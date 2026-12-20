@@ -4,22 +4,17 @@
 //
 // From experimental/redline/core/environment.cc, experimental/redline/core/environment.h
 
-use crate::experimental::fuzztests::modules_fuzztest::{AssignMove, Destroy, New};
-use crate::experimental::redline::base::json_parser::{ConstructCopy, JsonValue};
+use crate::experimental::redline::base::json_parser::JsonValue;
 use crate::experimental::redline::core_::builder::JsType;
+use crate::include::v8_maybe::{AssignMove, Destroy, NewWithZone};
 use crate::lib::deque::deque;
-use crate::lib::initializer_list::{InitializerListStringView, initializer_list};
-use crate::lib::memory::{UniquePtrEnvironment, allocator};
+use crate::lib::initializer_list::initializer_list;
+use crate::lib::memory::{allocator, default_delete, unique_ptr};
 use crate::lib::span::span;
-use crate::lib::string::{CharTraitsI8, add_move_move, add_move_str, basic_string, eq_str};
-use crate::lib::string_view::{basic_string_view, eq};
-use crate::lib::utility::PairStringViewBasicStringViewStringView;
-use crate::lib::vector::{
-    VectorArgSpec, VectorBuiltinFunction, VectorBuiltinGlobalAllocator, VectorBuiltinGlobalPtrAllocator,
-    VectorBuiltinType, VectorDiscoveredApi, VectorDiscoveredMember, VectorDiscoveredSignatureEntry, VectorEnumList,
-    VectorF64Allocator, VectorJsonValue, VectorNativeFunction, VectorOptionKey, VectorOptionsBag,
-    VectorStringViewAllocator, VectorStringViewPairAllocatorStringView,
-};
+use crate::lib::string::{add, add_str_string, eq_str, string};
+use crate::lib::string_view::{eq, string_view};
+use crate::lib::utility::pair;
+use crate::lib::vector::{VectorStringViewStringView, vector};
 
 /// What a parameter of a builtin needs beyond its coarse JsType. The CodeGen
 /// helper argument_for() uses a visible variable of the kind or makes a new
@@ -59,7 +54,7 @@ pub struct ArgSpec {
     pub type_: JsType,
     pub min: i32,
     pub max: i32,
-    pub name: basic_string_view<i8, CharTraitsI8>,
+    pub name: string_view,
     /// the caller can stop before this parameter
     pub optional: bool,
     /// the parameter takes 0 or more values
@@ -74,7 +69,7 @@ impl ArgSpec {
             type_: JsType::Unknown,
             min: 0,
             max: 0,
-            name: basic_string_view::<i8, CharTraitsI8>::new(),
+            name: string_view::new(),
             optional: false,
             rest: false,
         }
@@ -125,14 +120,14 @@ pub unsafe fn callback(arity: i32) -> ArgSpec {
 }
 
 #[inline]
-pub unsafe fn options(bag: basic_string_view<i8, CharTraitsI8>) -> ArgSpec {
+pub unsafe fn options(bag: string_view) -> ArgSpec {
     let mut a = make(ArgKind::Options, JsType::Object);
     a.name = bag;
     a
 }
 
 #[inline]
-pub unsafe fn enum_(list: basic_string_view<i8, CharTraitsI8>) -> ArgSpec {
+pub unsafe fn enum_(list: string_view) -> ArgSpec {
     let mut a = make(ArgKind::Enum, JsType::String);
     a.name = list;
     a
@@ -158,7 +153,7 @@ pub unsafe fn rest(mut a: ArgSpec) -> ArgSpec {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BuiltinFunction {
-    pub name: basic_string_view<i8, CharTraitsI8>,
+    pub name: string_view,
     pub min_args: i32,
     pub max_args: i32,
     pub result: JsType,
@@ -173,7 +168,7 @@ impl BuiltinFunction {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            name: basic_string_view::<i8, CharTraitsI8>::new(),
+            name: string_view::new(),
             min_args: 0,
             max_args: 0,
             result: JsType::Unknown,
@@ -188,68 +183,64 @@ impl BuiltinFunction {
 #[derive(Clone, Copy)]
 pub struct BuiltinType {
     pub type_: JsType,
-    pub methods: VectorBuiltinFunction,
-    pub properties: VectorStringViewAllocator,
+    pub methods: vector<BuiltinFunction, allocator<BuiltinFunction>>,
+    pub properties: vector<string_view, allocator<string_view>>,
     /// The properties that a store changes: data properties, not the getters
     /// of the prototype. Empty if the model does not know them.
-    pub writable: VectorStringViewAllocator,
+    pub writable: vector<string_view, allocator<string_view>>,
 }
 
 impl BuiltinType {
     #[inline]
-    pub unsafe fn new_move(p1: *mut Self) -> Self {
+    pub unsafe fn new_copy(other: *const Self) -> Self {
         Self {
-            type_: (*p1).type_,
-            methods: VectorBuiltinFunction::new_move(&raw mut (*p1).methods),
-            properties: VectorStringViewAllocator::new_move(&raw mut (*p1).properties),
-            writable: VectorStringViewAllocator::new_move(&raw mut (*p1).writable),
+            type_: (*other).type_,
+            methods: vector::<BuiltinFunction, allocator<BuiltinFunction>>::new_copy(&raw const (*other).methods),
+            properties: vector::<string_view, allocator<string_view>>::new_copy(&raw const (*other).properties),
+            writable: vector::<string_view, allocator<string_view>>::new_copy(&raw const (*other).writable),
         }
     }
 
     #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, p1: *const Self) {
-        (*this).type_ = (*p1).type_;
-        VectorBuiltinFunction::construct_copy(&raw mut (*this).methods, &raw const (*p1).methods);
-        VectorStringViewAllocator::construct_copy(&raw mut (*this).properties, &raw const (*p1).properties);
-        VectorStringViewAllocator::construct_copy(&raw mut (*this).writable, &raw const (*p1).writable);
+    pub unsafe fn new_move(other: *mut Self) -> Self {
+        Self {
+            type_: (*other).type_,
+            methods: vector::<BuiltinFunction, allocator<BuiltinFunction>>::new_move(&raw mut (*other).methods),
+            properties: vector::<string_view, allocator<string_view>>::new_move(&raw mut (*other).properties),
+            writable: vector::<string_view, allocator<string_view>>::new_move(&raw mut (*other).writable),
+        }
     }
 
     #[inline]
-    pub unsafe fn assign(this: *mut Self, p1: *const Self) -> *mut Self {
-        (*this).type_ = (*p1).type_;
-        VectorBuiltinFunction::assign_x(&raw mut (*this).methods, &raw const (*p1).methods);
-        VectorStringViewAllocator::assign_x(&raw mut (*this).properties, &raw const (*p1).properties);
-        VectorStringViewAllocator::assign_x(&raw mut (*this).writable, &raw const (*p1).writable);
+    pub unsafe fn assign(this: *mut Self, other: *const Self) -> *mut Self {
+        (*this).type_ = (*other).type_;
+        vector::<BuiltinFunction, allocator<BuiltinFunction>>::assign_x(
+            &raw mut (*this).methods,
+            &raw const (*other).methods,
+        );
+        vector::<string_view, allocator<string_view>>::assign_x(
+            &raw mut (*this).properties,
+            &raw const (*other).properties,
+        );
+        vector::<string_view, allocator<string_view>>::assign_x(
+            &raw mut (*this).writable,
+            &raw const (*other).writable,
+        );
         this
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        VectorStringViewAllocator::destroy(&raw mut (*this).writable);
-        VectorStringViewAllocator::destroy(&raw mut (*this).properties);
-        VectorBuiltinFunction::destroy(&raw mut (*this).methods);
+        vector::<string_view, allocator<string_view>>::destroy(&raw mut (*this).writable);
+        vector::<string_view, allocator<string_view>>::destroy(&raw mut (*this).properties);
+        vector::<BuiltinFunction, allocator<BuiltinFunction>>::destroy(&raw mut (*this).methods);
     }
 }
 
-impl New<*mut BuiltinType, false, (), (), (), false> for BuiltinType {
-    #[inline(always)]
-    unsafe fn new(p1: *mut Self) -> Self { BuiltinType::new_move(p1) }
-}
-
-impl ConstructCopy<*const BuiltinType, 0, (), (), (), (), (), (), (), (), (), (), 0> for BuiltinType {
-    #[inline(always)]
-    unsafe fn construct_copy(this: *mut Self, p1: *const Self) { BuiltinType::construct_copy(this, p1) }
-}
-
-impl AssignMove<*const BuiltinType, (), ()> for BuiltinType {
-    #[inline(always)]
-    unsafe fn assign_move(this: *mut Self, p1: *const Self) -> *mut Self { BuiltinType::assign(this, p1) }
-}
-
-impl Destroy<(), (), (), 0, 0, 0> for BuiltinType {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { BuiltinType::destroy(this) }
-}
+rt::forward!(BuiltinType as NewWithZone<*const BuiltinType, (), false, (), (), false>: new(other: *const Self) -> Self = Self::new_copy);
+rt::forward!(BuiltinType as NewWithZone<*mut BuiltinType, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
+rt::forward!(BuiltinType as AssignMove<*const BuiltinType, (), (), ()>: assign_move(this: *mut Self, other: *const Self) -> *mut Self = Self::assign);
+rt::forward!(BuiltinType as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 impl rt::Destroy for BuiltinType {
     #[inline(always)]
@@ -261,7 +252,7 @@ impl rt::Destroy for BuiltinType {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BuiltinGlobal {
-    pub name: basic_string_view<i8, CharTraitsI8>,
+    pub name: string_view,
     /// type of the global itself
     pub type_: JsType,
     /// `new Name(...)` makes sense
@@ -270,8 +261,8 @@ pub struct BuiltinGlobal {
     pub instance_type: JsType,
     pub min_args: i32,
     pub max_args: i32,
-    pub static_methods: VectorBuiltinFunction,
-    pub static_properties: VectorStringViewAllocator,
+    pub static_methods: vector<BuiltinFunction, allocator<BuiltinFunction>>,
+    pub static_properties: vector<string_view, allocator<string_view>>,
     /// The parameters of `new Name(...)` (or of `Name(...)` for a function), if
     /// the model knows them. Empty if it knows only the arity.
     pub params: span<ArgSpec, *const ArgSpec>,
@@ -279,76 +270,74 @@ pub struct BuiltinGlobal {
 
 impl BuiltinGlobal {
     #[inline]
-    pub unsafe fn new_move(p1: *mut Self) -> Self {
+    pub unsafe fn new_copy(other: *const Self) -> Self {
         Self {
-            name: (*p1).name,
-            type_: (*p1).type_,
-            constructible: (*p1).constructible,
-            instance_type: (*p1).instance_type,
-            min_args: (*p1).min_args,
-            max_args: (*p1).max_args,
-            static_methods: VectorBuiltinFunction::new_move(&raw mut (*p1).static_methods),
-            static_properties: VectorStringViewAllocator::new_move(&raw mut (*p1).static_properties),
-            params: (*p1).params,
+            name: (*other).name,
+            type_: (*other).type_,
+            constructible: (*other).constructible,
+            instance_type: (*other).instance_type,
+            min_args: (*other).min_args,
+            max_args: (*other).max_args,
+            static_methods: vector::<BuiltinFunction, allocator<BuiltinFunction>>::new_copy(
+                &raw const (*other).static_methods,
+            ),
+            static_properties: vector::<string_view, allocator<string_view>>::new_copy(
+                &raw const (*other).static_properties,
+            ),
+            params: (*other).params,
         }
     }
 
     #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, p1: *const Self) {
-        (*this).name = (*p1).name;
-        (*this).type_ = (*p1).type_;
-        (*this).constructible = (*p1).constructible;
-        (*this).instance_type = (*p1).instance_type;
-        (*this).min_args = (*p1).min_args;
-        (*this).max_args = (*p1).max_args;
-        VectorBuiltinFunction::construct_copy(&raw mut (*this).static_methods, &raw const (*p1).static_methods);
-        VectorStringViewAllocator::construct_copy(
-            &raw mut (*this).static_properties,
-            &raw const (*p1).static_properties,
-        );
-        (*this).params = (*p1).params;
+    pub unsafe fn new_move(other: *mut Self) -> Self {
+        Self {
+            name: (*other).name,
+            type_: (*other).type_,
+            constructible: (*other).constructible,
+            instance_type: (*other).instance_type,
+            min_args: (*other).min_args,
+            max_args: (*other).max_args,
+            static_methods: vector::<BuiltinFunction, allocator<BuiltinFunction>>::new_move(
+                &raw mut (*other).static_methods,
+            ),
+            static_properties: vector::<string_view, allocator<string_view>>::new_move(
+                &raw mut (*other).static_properties,
+            ),
+            params: (*other).params,
+        }
     }
 
     #[inline]
-    pub unsafe fn assign(this: *mut Self, p1: *const Self) -> *mut Self {
-        (*this).name = (*p1).name;
-        (*this).type_ = (*p1).type_;
-        (*this).constructible = (*p1).constructible;
-        (*this).instance_type = (*p1).instance_type;
-        (*this).min_args = (*p1).min_args;
-        (*this).max_args = (*p1).max_args;
-        VectorBuiltinFunction::assign_x(&raw mut (*this).static_methods, &raw const (*p1).static_methods);
-        VectorStringViewAllocator::assign_x(&raw mut (*this).static_properties, &raw const (*p1).static_properties);
-        (*this).params = (*p1).params;
+    pub unsafe fn assign(this: *mut Self, other: *const Self) -> *mut Self {
+        (*this).name = (*other).name;
+        (*this).type_ = (*other).type_;
+        (*this).constructible = (*other).constructible;
+        (*this).instance_type = (*other).instance_type;
+        (*this).min_args = (*other).min_args;
+        (*this).max_args = (*other).max_args;
+        vector::<BuiltinFunction, allocator<BuiltinFunction>>::assign_x(
+            &raw mut (*this).static_methods,
+            &raw const (*other).static_methods,
+        );
+        vector::<string_view, allocator<string_view>>::assign_x(
+            &raw mut (*this).static_properties,
+            &raw const (*other).static_properties,
+        );
+        (*this).params = (*other).params;
         this
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        VectorStringViewAllocator::destroy(&raw mut (*this).static_properties);
-        VectorBuiltinFunction::destroy(&raw mut (*this).static_methods);
+        vector::<string_view, allocator<string_view>>::destroy(&raw mut (*this).static_properties);
+        vector::<BuiltinFunction, allocator<BuiltinFunction>>::destroy(&raw mut (*this).static_methods);
     }
 }
 
-impl New<*mut BuiltinGlobal, false, (), (), (), false> for BuiltinGlobal {
-    #[inline(always)]
-    unsafe fn new(p1: *mut Self) -> Self { BuiltinGlobal::new_move(p1) }
-}
-
-impl ConstructCopy<*const BuiltinGlobal, 0, (), (), (), (), (), (), (), (), (), (), 0> for BuiltinGlobal {
-    #[inline(always)]
-    unsafe fn construct_copy(this: *mut Self, p1: *const Self) { BuiltinGlobal::construct_copy(this, p1) }
-}
-
-impl AssignMove<*const BuiltinGlobal, (), ()> for BuiltinGlobal {
-    #[inline(always)]
-    unsafe fn assign_move(this: *mut Self, p1: *const Self) -> *mut Self { BuiltinGlobal::assign(this, p1) }
-}
-
-impl Destroy<(), (), (), 0, 0, 0> for BuiltinGlobal {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { BuiltinGlobal::destroy(this) }
-}
+rt::forward!(BuiltinGlobal as NewWithZone<*const BuiltinGlobal, (), false, (), (), false>: new(other: *const Self) -> Self = Self::new_copy);
+rt::forward!(BuiltinGlobal as NewWithZone<*mut BuiltinGlobal, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
+rt::forward!(BuiltinGlobal as AssignMove<*const BuiltinGlobal, (), (), ()>: assign_move(this: *mut Self, other: *const Self) -> *mut Self = Self::assign);
+rt::forward!(BuiltinGlobal as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 impl rt::Destroy for BuiltinGlobal {
     #[inline(always)]
@@ -359,29 +348,27 @@ impl rt::Destroy for BuiltinGlobal {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct EnumList {
-    pub name: basic_string_view<i8, CharTraitsI8>,
-    pub values: VectorStringViewAllocator,
+    pub name: string_view,
+    pub values: vector<string_view, allocator<string_view>>,
 }
 
 impl EnumList {
     #[inline]
-    pub unsafe fn new_move(p1: *mut Self) -> Self {
-        Self { name: (*p1).name, values: VectorStringViewAllocator::new_move(&raw mut (*p1).values) }
+    pub unsafe fn new_move(other: *mut Self) -> Self {
+        Self {
+            name: (*other).name,
+            values: vector::<string_view, allocator<string_view>>::new_move(&raw mut (*other).values),
+        }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { VectorStringViewAllocator::destroy(&raw mut (*this).values); }
+    pub unsafe fn destroy(this: *mut Self) {
+        vector::<string_view, allocator<string_view>>::destroy(&raw mut (*this).values);
+    }
 }
 
-impl New<*mut EnumList, false, (), (), (), false> for EnumList {
-    #[inline(always)]
-    unsafe fn new(p1: *mut Self) -> Self { EnumList::new_move(p1) }
-}
-
-impl Destroy<(), (), (), 0, 0, 0> for EnumList {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { EnumList::destroy(this) }
-}
+rt::forward!(EnumList as NewWithZone<*mut EnumList, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
+rt::forward!(EnumList as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 impl rt::Destroy for EnumList {
     #[inline(always)]
@@ -393,7 +380,7 @@ impl rt::Destroy for EnumList {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OptionKey {
-    pub key: basic_string_view<i8, CharTraitsI8>,
+    pub key: string_view,
     pub value: ArgSpec,
     pub required: bool,
 }
@@ -403,30 +390,29 @@ pub struct OptionKey {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OptionsBag {
-    pub name: basic_string_view<i8, CharTraitsI8>,
-    pub keys: VectorOptionKey,
+    pub name: string_view,
+    pub keys: vector<OptionKey, allocator<OptionKey>>,
     pub min_keys: i32,
 }
 
 impl OptionsBag {
     #[inline]
-    pub unsafe fn new_move(p1: *mut Self) -> Self {
-        Self { name: (*p1).name, keys: VectorOptionKey::new_move(&raw mut (*p1).keys), min_keys: (*p1).min_keys }
+    pub unsafe fn new_move(other: *mut Self) -> Self {
+        Self {
+            name: (*other).name,
+            keys: vector::<OptionKey, allocator<OptionKey>>::new_move(&raw mut (*other).keys),
+            min_keys: (*other).min_keys,
+        }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { VectorOptionKey::destroy(&raw mut (*this).keys); }
+    pub unsafe fn destroy(this: *mut Self) {
+        vector::<OptionKey, allocator<OptionKey>>::destroy(&raw mut (*this).keys);
+    }
 }
 
-impl New<*mut OptionsBag, false, (), (), (), false> for OptionsBag {
-    #[inline(always)]
-    unsafe fn new(p1: *mut Self) -> Self { OptionsBag::new_move(p1) }
-}
-
-impl Destroy<(), (), (), 0, 0, 0> for OptionsBag {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { OptionsBag::destroy(this) }
-}
+rt::forward!(OptionsBag as NewWithZone<*mut OptionsBag, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
+rt::forward!(OptionsBag as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 impl rt::Destroy for OptionsBag {
     #[inline(always)]
@@ -437,7 +423,7 @@ impl rt::Destroy for OptionsBag {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct NativeFunction {
-    pub name: basic_string_view<i8, CharTraitsI8>,
+    pub name: string_view,
     /// number of arguments
     pub args: i32,
     /// type of the (first) argument, kFunction for most
@@ -449,7 +435,7 @@ pub struct NativeFunction {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DiscoveredMember {
-    pub name: basic_string_view<i8, CharTraitsI8>,
+    pub name: string_view,
     /// Function.length; -1 for getters/plain properties
     pub arity: i32,
     /// True for a static that the target also reported as a constructor of its
@@ -462,60 +448,53 @@ pub struct DiscoveredMember {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DiscoveredApi {
-    pub path: basic_string_view<i8, CharTraitsI8>,
+    pub path: string_view,
     pub kind: DiscoveredApiKind,
     /// for functions/constructors
     pub arity: i32,
     /// own function-valued properties
-    pub statics: VectorDiscoveredMember,
+    pub statics: vector<DiscoveredMember, allocator<DiscoveredMember>>,
     /// prototype methods (constructors)
-    pub methods: VectorDiscoveredMember,
+    pub methods: vector<DiscoveredMember, allocator<DiscoveredMember>>,
     /// prototype accessors
-    pub getters: VectorDiscoveredMember,
+    pub getters: vector<DiscoveredMember, allocator<DiscoveredMember>>,
 }
 
 impl DiscoveredApi {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            path: basic_string_view::<i8, CharTraitsI8>::new(),
+            path: string_view::new(),
             kind: DiscoveredApiKind::Namespace,
             arity: 0,
-            statics: VectorDiscoveredMember::new(),
-            methods: VectorDiscoveredMember::new(),
-            getters: VectorDiscoveredMember::new(),
+            statics: vector::<DiscoveredMember, allocator<DiscoveredMember>>::new(),
+            methods: vector::<DiscoveredMember, allocator<DiscoveredMember>>::new(),
+            getters: vector::<DiscoveredMember, allocator<DiscoveredMember>>::new(),
         }
     }
 
     #[inline]
-    pub unsafe fn new_move(p1: *mut Self) -> Self {
+    pub unsafe fn new_move(other: *mut Self) -> Self {
         Self {
-            path: (*p1).path,
-            kind: (*p1).kind,
-            arity: (*p1).arity,
-            statics: VectorDiscoveredMember::new_move(&raw mut (*p1).statics),
-            methods: VectorDiscoveredMember::new_move(&raw mut (*p1).methods),
-            getters: VectorDiscoveredMember::new_move(&raw mut (*p1).getters),
+            path: (*other).path,
+            kind: (*other).kind,
+            arity: (*other).arity,
+            statics: vector::<DiscoveredMember, allocator<DiscoveredMember>>::new_move(&raw mut (*other).statics),
+            methods: vector::<DiscoveredMember, allocator<DiscoveredMember>>::new_move(&raw mut (*other).methods),
+            getters: vector::<DiscoveredMember, allocator<DiscoveredMember>>::new_move(&raw mut (*other).getters),
         }
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        VectorDiscoveredMember::destroy(&raw mut (*this).getters);
-        VectorDiscoveredMember::destroy(&raw mut (*this).methods);
-        VectorDiscoveredMember::destroy(&raw mut (*this).statics);
+        vector::<DiscoveredMember, allocator<DiscoveredMember>>::destroy(&raw mut (*this).getters);
+        vector::<DiscoveredMember, allocator<DiscoveredMember>>::destroy(&raw mut (*this).methods);
+        vector::<DiscoveredMember, allocator<DiscoveredMember>>::destroy(&raw mut (*this).statics);
     }
 }
 
-impl New<*mut DiscoveredApi, false, (), (), (), false> for DiscoveredApi {
-    #[inline(always)]
-    unsafe fn new(p1: *mut Self) -> Self { DiscoveredApi::new_move(p1) }
-}
-
-impl Destroy<(), (), (), 0, 0, 0> for DiscoveredApi {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { DiscoveredApi::destroy(this) }
-}
+rt::forward!(DiscoveredApi as NewWithZone<*mut DiscoveredApi, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
+rt::forward!(DiscoveredApi as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 #[repr(i32)]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -537,89 +516,94 @@ impl rt::Destroy for DiscoveredApi {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Environment {
-    pub globals: VectorBuiltinGlobalAllocator,
-    pub types: VectorBuiltinType,
-    pub natives: VectorNativeFunction,
-    pub property_names: VectorStringViewAllocator,
-    pub numbers: VectorF64Allocator,
-    pub strings: VectorStringViewAllocator,
-    pub regexps: VectorStringViewPairAllocatorStringView,
-    pub discovered: VectorDiscoveredApi,
+    pub globals: vector<BuiltinGlobal, allocator<BuiltinGlobal>>,
+    pub types: vector<BuiltinType, allocator<BuiltinType>>,
+    pub natives: vector<NativeFunction, allocator<NativeFunction>>,
+    pub property_names: vector<string_view, allocator<string_view>>,
+    pub numbers: vector<f64, allocator<f64>>,
+    pub strings: vector<string_view, allocator<string_view>>,
+    pub regexps: VectorStringViewStringView,
+    pub discovered: vector<DiscoveredApi, allocator<DiscoveredApi>>,
     /// Backing storage for the string_views of discovered entries.
-    pub owned_strings: deque<basic_string<i8>>,
+    pub owned_strings: deque<string>,
     /// Backing storage for the parameter lists (spans) of the typed model.
-    pub owned_params: deque<VectorArgSpec>,
-    pub enums: VectorEnumList,
-    pub options: VectorOptionsBag,
-    pub discovered_signatures: VectorDiscoveredSignatureEntry,
+    pub owned_params: deque<vector<ArgSpec, allocator<ArgSpec>>>,
+    pub enums: vector<EnumList, allocator<EnumList>>,
+    pub options: vector<OptionsBag, allocator<OptionsBag>>,
+    pub discovered_signatures: vector<DiscoveredSignatureEntry, allocator<DiscoveredSignatureEntry>>,
 }
 
 impl Environment {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        VectorDiscoveredSignatureEntry::destroy(&raw mut (*this).discovered_signatures);
-        VectorOptionsBag::destroy_2(&raw mut (*this).options);
-        VectorEnumList::destroy_2(&raw mut (*this).enums);
-        deque::<VectorArgSpec>::destroy_2::<21, 21>(&raw mut (*this).owned_params);
-        deque::<basic_string<i8>>::destroy_2::<21, 21>(&raw mut (*this).owned_strings);
-        VectorDiscoveredApi::destroy_2(&raw mut (*this).discovered);
-        VectorStringViewPairAllocatorStringView::destroy(&raw mut (*this).regexps);
-        VectorStringViewAllocator::destroy(&raw mut (*this).strings);
-        VectorF64Allocator::destroy(&raw mut (*this).numbers);
-        VectorStringViewAllocator::destroy(&raw mut (*this).property_names);
-        VectorNativeFunction::destroy(&raw mut (*this).natives);
-        VectorBuiltinType::destroy_2(&raw mut (*this).types);
-        VectorBuiltinGlobalAllocator::destroy_2(&raw mut (*this).globals);
+        vector::<DiscoveredSignatureEntry, allocator<DiscoveredSignatureEntry>>::destroy(
+            &raw mut (*this).discovered_signatures,
+        );
+        vector::<OptionsBag, allocator<OptionsBag>>::destroy_2(&raw mut (*this).options);
+        vector::<EnumList, allocator<EnumList>>::destroy_2(&raw mut (*this).enums);
+        deque::<vector<ArgSpec, allocator<ArgSpec>>>::destroy_2::<21, 21>(&raw mut (*this).owned_params);
+        deque::<string>::destroy_2::<21, 21>(&raw mut (*this).owned_strings);
+        vector::<DiscoveredApi, allocator<DiscoveredApi>>::destroy_2(&raw mut (*this).discovered);
+        VectorStringViewStringView::destroy(&raw mut (*this).regexps);
+        vector::<string_view, allocator<string_view>>::destroy(&raw mut (*this).strings);
+        vector::<f64, allocator<f64>>::destroy(&raw mut (*this).numbers);
+        vector::<string_view, allocator<string_view>>::destroy(&raw mut (*this).property_names);
+        vector::<NativeFunction, allocator<NativeFunction>>::destroy(&raw mut (*this).natives);
+        vector::<BuiltinType, allocator<BuiltinType>>::destroy_2(&raw mut (*this).types);
+        vector::<BuiltinGlobal, allocator<BuiltinGlobal>>::destroy_2(&raw mut (*this).globals);
     }
 }
 
-impl Destroy<(), (), (), 0, 0, 0> for Environment {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { Environment::destroy(this) }
-}
+rt::forward!(Environment as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 /// A signature for a discovered path that the static model does not
 /// cover (d8.test, the base64 methods of Uint8Array, ...).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DiscoveredSignatureEntry {
-    pub path: basic_string_view<i8, CharTraitsI8>,
-    pub member: basic_string_view<i8, CharTraitsI8>,
+    pub path: string_view,
+    pub member: string_view,
     pub prototype: bool,
     pub function: BuiltinFunction,
 }
 
 impl Environment {
     #[inline]
-    pub unsafe fn globals(this: *const Self) -> *const VectorBuiltinGlobalAllocator { &raw const (*this).globals }
+    pub unsafe fn globals(this: *const Self) -> *const vector<BuiltinGlobal, allocator<BuiltinGlobal>> {
+        &raw const (*this).globals
+    }
 
     #[inline]
-    pub unsafe fn natives(this: *const Self) -> *const VectorNativeFunction { &raw const (*this).natives }
+    pub unsafe fn natives(this: *const Self) -> *const vector<NativeFunction, allocator<NativeFunction>> {
+        &raw const (*this).natives
+    }
 
     #[inline]
-    pub unsafe fn discovered(this: *const Self) -> *const VectorDiscoveredApi { &raw const (*this).discovered }
+    pub unsafe fn discovered(this: *const Self) -> *const vector<DiscoveredApi, allocator<DiscoveredApi>> {
+        &raw const (*this).discovered
+    }
 
     /// Common property names for synthesized objects/accesses.
     #[inline]
-    pub unsafe fn property_names(this: *const Self) -> *const VectorStringViewAllocator {
+    pub unsafe fn property_names(this: *const Self) -> *const vector<string_view, allocator<string_view>> {
         &raw const (*this).property_names
     }
 
     /// Interesting numbers, strings and regexps.
     #[inline]
-    pub unsafe fn numbers(this: *const Self) -> *const VectorF64Allocator { &raw const (*this).numbers }
+    pub unsafe fn numbers(this: *const Self) -> *const vector<f64, allocator<f64>> { &raw const (*this).numbers }
 
     #[inline]
-    pub unsafe fn strings(this: *const Self) -> *const VectorStringViewAllocator { &raw const (*this).strings }
-
-    #[inline]
-    pub unsafe fn regexps(this: *const Self) -> *const VectorStringViewPairAllocatorStringView {
-        &raw const (*this).regexps
+    pub unsafe fn strings(this: *const Self) -> *const vector<string_view, allocator<string_view>> {
+        &raw const (*this).strings
     }
+
+    #[inline]
+    pub unsafe fn regexps(this: *const Self) -> *const VectorStringViewStringView { &raw const (*this).regexps }
 }
 
 pub unsafe fn f(
-    name: basic_string_view<i8, CharTraitsI8>,
+    name: string_view,
     min_args: i32,
     max_args: i32,
     result: JsType,
@@ -660,177 +644,52 @@ pub static DEFAULT_INSTANCE_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 impl Environment {
     /// NOLINT(readability/fn_size)
     pub unsafe fn construct(this: *mut Self) {
-        (*this).globals = VectorBuiltinGlobalAllocator::new();
-        (*this).types = VectorBuiltinType::new();
-        (*this).natives = VectorNativeFunction::new();
-        (*this).property_names = VectorStringViewAllocator::new();
-        (*this).numbers = VectorF64Allocator::new();
-        (*this).strings = VectorStringViewAllocator::new();
-        (*this).regexps = VectorStringViewPairAllocatorStringView::new();
-        (*this).discovered = VectorDiscoveredApi::new();
-        (*this).owned_strings = deque::<basic_string<i8>>::new();
-        (*this).owned_params = deque::<VectorArgSpec>::new();
-        (*this).enums = VectorEnumList::new();
-        (*this).options = VectorOptionsBag::new();
-        (*this).discovered_signatures = VectorDiscoveredSignatureEntry::new();
+        (*this).globals = vector::<BuiltinGlobal, allocator<BuiltinGlobal>>::new();
+        (*this).types = vector::<BuiltinType, allocator<BuiltinType>>::new();
+        (*this).natives = vector::<NativeFunction, allocator<NativeFunction>>::new();
+        (*this).property_names = vector::<string_view, allocator<string_view>>::new();
+        (*this).numbers = vector::<f64, allocator<f64>>::new();
+        (*this).strings = vector::<string_view, allocator<string_view>>::new();
+        (*this).regexps = VectorStringViewStringView::new();
+        (*this).discovered = vector::<DiscoveredApi, allocator<DiscoveredApi>>::new();
+        (*this).owned_strings = deque::<string>::new();
+        (*this).owned_params = deque::<vector<ArgSpec, allocator<ArgSpec>>>::new();
+        (*this).enums = vector::<EnumList, allocator<EnumList>>::new();
+        (*this).options = vector::<OptionsBag, allocator<OptionsBag>>::new();
+        (*this).discovered_signatures = vector::<DiscoveredSignatureEntry, allocator<DiscoveredSignatureEntry>>::new();
         // --- values by type -------------------------------------------------------
         // No resize() and grow(): they throw for the buffers that are not
         // resizable. The ResizableBuffer generator calls them on buffers
         // that are.
         {
-            rt::temp!(t, [BuiltinType; 16]);
-            let a = t.p() as *mut BuiltinType;
-            (*a).type_ = JsType::Array;
-            let t_2: [BuiltinFunction; 35] = [
+            let mut t = rt::room!([string_view; 4]);
+            let mut t_2 = rt::room!([string_view; 3]);
+            let mut t_4 = rt::room!([string_view; 13]);
+            let mut t_6 = rt::room!([string_view; 3]);
+            let mut t_10 = rt::room!([string_view; 3]);
+            let mut t_12 = rt::room!([string_view; 5]);
+            let mut t_14 = rt::room!([string_view; 1]);
+            let mut t_16 = rt::room!([string_view; 1]);
+            let mut t_18 = rt::room!([string_view; 6]);
+            let mut t_20 = rt::room!([string_view; 5]);
+            let mut t_23 = rt::room!([string_view; 3]);
+            let mut t_25 = rt::room!([string_view; 1]);
+            rt::temp!(t_28, [BuiltinType; 16]);
+            let a = t_28.p() as *mut BuiltinType;
+            let mut t_3: [BuiltinFunction; 35] = [
+                f(string_view::of(c"push"), 0, 3, JsType::Number, JsType::Unknown, JsType::Unknown, JsType::Unknown),
+                f(string_view::of(c"pop"), 0, 0, JsType::Unknown, JsType::Unknown, JsType::Unknown, JsType::Unknown),
+                f(string_view::of(c"shift"), 0, 0, JsType::Unknown, JsType::Unknown, JsType::Unknown, JsType::Unknown),
+                f(string_view::of(c"unshift"), 0, 3, JsType::Number, JsType::Unknown, JsType::Unknown, JsType::Unknown),
+                f(string_view::of(c"slice"), 0, 2, JsType::Array, JsType::Number, JsType::Number, JsType::Unknown),
+                f(string_view::of(c"splice"), 1, 3, JsType::Array, JsType::Number, JsType::Number, JsType::Unknown),
+                f(string_view::of(c"concat"), 0, 2, JsType::Array, JsType::Unknown, JsType::Unknown, JsType::Unknown),
+                f(string_view::of(c"join"), 0, 1, JsType::String, JsType::String, JsType::Unknown, JsType::Unknown),
+                f(string_view::of(c"reverse"), 0, 0, JsType::Array, JsType::Unknown, JsType::Unknown, JsType::Unknown),
+                f(string_view::of(c"sort"), 0, 1, JsType::Array, JsType::Function, JsType::Unknown, JsType::Unknown),
+                f(string_view::of(c"indexOf"), 1, 2, JsType::Number, JsType::Unknown, JsType::Unknown, JsType::Unknown),
                 f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"push".as_ptr(),
-                        __size: 4,
-                        _of: std::marker::PhantomData,
-                    },
-                    0,
-                    3,
-                    JsType::Number,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"pop".as_ptr(),
-                        __size: 3,
-                        _of: std::marker::PhantomData,
-                    },
-                    0,
-                    0,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"shift".as_ptr(),
-                        __size: 5,
-                        _of: std::marker::PhantomData,
-                    },
-                    0,
-                    0,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"unshift".as_ptr(),
-                        __size: 7,
-                        _of: std::marker::PhantomData,
-                    },
-                    0,
-                    3,
-                    JsType::Number,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"slice".as_ptr(),
-                        __size: 5,
-                        _of: std::marker::PhantomData,
-                    },
-                    0,
-                    2,
-                    JsType::Array,
-                    JsType::Number,
-                    JsType::Number,
-                    JsType::Unknown,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"splice".as_ptr(),
-                        __size: 6,
-                        _of: std::marker::PhantomData,
-                    },
-                    1,
-                    3,
-                    JsType::Array,
-                    JsType::Number,
-                    JsType::Number,
-                    JsType::Unknown,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"concat".as_ptr(),
-                        __size: 6,
-                        _of: std::marker::PhantomData,
-                    },
-                    0,
-                    2,
-                    JsType::Array,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"join".as_ptr(),
-                        __size: 4,
-                        _of: std::marker::PhantomData,
-                    },
-                    0,
-                    1,
-                    JsType::String,
-                    JsType::String,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"reverse".as_ptr(),
-                        __size: 7,
-                        _of: std::marker::PhantomData,
-                    },
-                    0,
-                    0,
-                    JsType::Array,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"sort".as_ptr(),
-                        __size: 4,
-                        _of: std::marker::PhantomData,
-                    },
-                    0,
-                    1,
-                    JsType::Array,
-                    JsType::Function,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"indexOf".as_ptr(),
-                        __size: 7,
-                        _of: std::marker::PhantomData,
-                    },
-                    1,
-                    2,
-                    JsType::Number,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"includes".as_ptr(),
-                        __size: 8,
-                        _of: std::marker::PhantomData,
-                    },
+                    string_view::of(c"includes"),
                     1,
                     2,
                     JsType::Boolean,
@@ -838,38 +697,10 @@ impl Environment {
                     JsType::Unknown,
                     JsType::Unknown,
                 ),
+                f(string_view::of(c"map"), 1, 2, JsType::Array, JsType::Function, JsType::Object, JsType::Unknown),
+                f(string_view::of(c"filter"), 1, 2, JsType::Array, JsType::Function, JsType::Object, JsType::Unknown),
                 f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"map".as_ptr(),
-                        __size: 3,
-                        _of: std::marker::PhantomData,
-                    },
-                    1,
-                    2,
-                    JsType::Array,
-                    JsType::Function,
-                    JsType::Object,
-                    JsType::Unknown,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"filter".as_ptr(),
-                        __size: 6,
-                        _of: std::marker::PhantomData,
-                    },
-                    1,
-                    2,
-                    JsType::Array,
-                    JsType::Function,
-                    JsType::Object,
-                    JsType::Unknown,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"forEach".as_ptr(),
-                        __size: 7,
-                        _of: std::marker::PhantomData,
-                    },
+                    string_view::of(c"forEach"),
                     1,
                     2,
                     JsType::Nullish,
@@ -878,11 +709,7 @@ impl Environment {
                     JsType::Unknown,
                 ),
                 f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"reduce".as_ptr(),
-                        __size: 6,
-                        _of: std::marker::PhantomData,
-                    },
+                    string_view::of(c"reduce"),
                     1,
                     2,
                     JsType::Unknown,
@@ -890,51 +717,11 @@ impl Environment {
                     JsType::Unknown,
                     JsType::Unknown,
                 ),
+                f(string_view::of(c"some"), 1, 2, JsType::Boolean, JsType::Function, JsType::Object, JsType::Unknown),
+                f(string_view::of(c"every"), 1, 2, JsType::Boolean, JsType::Function, JsType::Object, JsType::Unknown),
+                f(string_view::of(c"find"), 1, 2, JsType::Unknown, JsType::Function, JsType::Object, JsType::Unknown),
                 f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"some".as_ptr(),
-                        __size: 4,
-                        _of: std::marker::PhantomData,
-                    },
-                    1,
-                    2,
-                    JsType::Boolean,
-                    JsType::Function,
-                    JsType::Object,
-                    JsType::Unknown,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"every".as_ptr(),
-                        __size: 5,
-                        _of: std::marker::PhantomData,
-                    },
-                    1,
-                    2,
-                    JsType::Boolean,
-                    JsType::Function,
-                    JsType::Object,
-                    JsType::Unknown,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"find".as_ptr(),
-                        __size: 4,
-                        _of: std::marker::PhantomData,
-                    },
-                    1,
-                    2,
-                    JsType::Unknown,
-                    JsType::Function,
-                    JsType::Object,
-                    JsType::Unknown,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"findIndex".as_ptr(),
-                        __size: 9,
-                        _of: std::marker::PhantomData,
-                    },
+                    string_view::of(c"findIndex"),
                     1,
                     2,
                     JsType::Number,
@@ -943,11 +730,7 @@ impl Environment {
                     JsType::Unknown,
                 ),
                 f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"findLast".as_ptr(),
-                        __size: 8,
-                        _of: std::marker::PhantomData,
-                    },
+                    string_view::of(c"findLast"),
                     1,
                     2,
                     JsType::Unknown,
@@ -956,11 +739,7 @@ impl Environment {
                     JsType::Unknown,
                 ),
                 f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"findLastIndex".as_ptr(),
-                        __size: 13,
-                        _of: std::marker::PhantomData,
-                    },
+                    string_view::of(c"findLastIndex"),
                     1,
                     2,
                     JsType::Number,
@@ -968,116 +747,16 @@ impl Environment {
                     JsType::Object,
                     JsType::Unknown,
                 ),
+                f(string_view::of(c"fill"), 1, 3, JsType::Array, JsType::Unknown, JsType::Number, JsType::Number),
+                f(string_view::of(c"flat"), 0, 1, JsType::Array, JsType::Number, JsType::Unknown, JsType::Unknown),
+                f(string_view::of(c"flatMap"), 1, 2, JsType::Array, JsType::Function, JsType::Object, JsType::Unknown),
+                f(string_view::of(c"at"), 1, 1, JsType::Unknown, JsType::Number, JsType::Unknown, JsType::Unknown),
+                f(string_view::of(c"keys"), 0, 0, JsType::Object, JsType::Unknown, JsType::Unknown, JsType::Unknown),
+                f(string_view::of(c"values"), 0, 0, JsType::Object, JsType::Unknown, JsType::Unknown, JsType::Unknown),
+                f(string_view::of(c"entries"), 0, 0, JsType::Object, JsType::Unknown, JsType::Unknown, JsType::Unknown),
+                f(string_view::of(c"copyWithin"), 2, 3, JsType::Array, JsType::Number, JsType::Number, JsType::Unknown),
                 f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"fill".as_ptr(),
-                        __size: 4,
-                        _of: std::marker::PhantomData,
-                    },
-                    1,
-                    3,
-                    JsType::Array,
-                    JsType::Unknown,
-                    JsType::Number,
-                    JsType::Number,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"flat".as_ptr(),
-                        __size: 4,
-                        _of: std::marker::PhantomData,
-                    },
-                    0,
-                    1,
-                    JsType::Array,
-                    JsType::Number,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"flatMap".as_ptr(),
-                        __size: 7,
-                        _of: std::marker::PhantomData,
-                    },
-                    1,
-                    2,
-                    JsType::Array,
-                    JsType::Function,
-                    JsType::Object,
-                    JsType::Unknown,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"at".as_ptr(),
-                        __size: 2,
-                        _of: std::marker::PhantomData,
-                    },
-                    1,
-                    1,
-                    JsType::Unknown,
-                    JsType::Number,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"keys".as_ptr(),
-                        __size: 4,
-                        _of: std::marker::PhantomData,
-                    },
-                    0,
-                    0,
-                    JsType::Object,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"values".as_ptr(),
-                        __size: 6,
-                        _of: std::marker::PhantomData,
-                    },
-                    0,
-                    0,
-                    JsType::Object,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"entries".as_ptr(),
-                        __size: 7,
-                        _of: std::marker::PhantomData,
-                    },
-                    0,
-                    0,
-                    JsType::Object,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"copyWithin".as_ptr(),
-                        __size: 10,
-                        _of: std::marker::PhantomData,
-                    },
-                    2,
-                    3,
-                    JsType::Array,
-                    JsType::Number,
-                    JsType::Number,
-                    JsType::Unknown,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"lastIndexOf".as_ptr(),
-                        __size: 11,
-                        _of: std::marker::PhantomData,
-                    },
+                    string_view::of(c"lastIndexOf"),
                     1,
                     1,
                     JsType::Number,
@@ -1086,11 +765,7 @@ impl Environment {
                     JsType::Unknown,
                 ),
                 f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"toString".as_ptr(),
-                        __size: 8,
-                        _of: std::marker::PhantomData,
-                    },
+                    string_view::of(c"toString"),
                     0,
                     0,
                     JsType::String,
@@ -1099,11 +774,7 @@ impl Environment {
                     JsType::Unknown,
                 ),
                 f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"toSorted".as_ptr(),
-                        __size: 8,
-                        _of: std::marker::PhantomData,
-                    },
+                    string_view::of(c"toSorted"),
                     0,
                     1,
                     JsType::Array,
@@ -1112,11 +783,7 @@ impl Environment {
                     JsType::Unknown,
                 ),
                 f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"toReversed".as_ptr(),
-                        __size: 10,
-                        _of: std::marker::PhantomData,
-                    },
+                    string_view::of(c"toReversed"),
                     0,
                     0,
                     JsType::Array,
@@ -1124,76 +791,31 @@ impl Environment {
                     JsType::Unknown,
                     JsType::Unknown,
                 ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"with".as_ptr(),
-                        __size: 4,
-                        _of: std::marker::PhantomData,
-                    },
-                    2,
-                    2,
-                    JsType::Array,
-                    JsType::Number,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                ),
+                f(string_view::of(c"with"), 2, 2, JsType::Array, JsType::Number, JsType::Unknown, JsType::Unknown),
             ];
-            VectorBuiltinFunction::construct_from_initializer_list(
-                &raw mut (*a).methods,
-                initializer_list::<BuiltinFunction> { __begin: &raw const t_2 as *const BuiltinFunction, __size: 35 },
-            );
-            let t_3: [basic_string_view<i8, CharTraitsI8>; 4] = [
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"length".as_ptr(),
-                    __size: 6,
-                    _of: std::marker::PhantomData,
-                },
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"0".as_ptr(),
-                    __size: 1,
-                    _of: std::marker::PhantomData,
-                },
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"1".as_ptr(),
-                    __size: 1,
-                    _of: std::marker::PhantomData,
-                },
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"constructor".as_ptr(),
-                    __size: 11,
-                    _of: std::marker::PhantomData,
-                },
-            ];
-            VectorStringViewAllocator::construct_from_initializer_list(
-                &raw mut (*a).properties,
-                InitializerListStringView {
-                    __begin: &raw const t_3 as *const basic_string_view<i8, CharTraitsI8>,
-                    __size: 4,
-                },
-            );
-            (*a).writable = VectorStringViewAllocator::new();
-            let v = a.add(1);
-            (*v).type_ = JsType::String;
-            let t_4: [BuiltinFunction; 29] = [
+            *a =
+                BuiltinType {
+                    type_: JsType::Array,
+                    methods: vector::<BuiltinFunction, allocator<BuiltinFunction>>::from_initializer_list(
+                        initializer_list::<BuiltinFunction>::of(&raw const t_3),
+                    ),
+                    properties: vector::<string_view, allocator<string_view>>::from_initializer_list(
+                        initializer_list::<string_view>::of({
+                            t = [
+                                string_view::of(c"length"),
+                                string_view::of(c"0"),
+                                string_view::of(c"1"),
+                                string_view::of(c"constructor"),
+                            ];
+                            &raw const t
+                        }),
+                    ),
+                    writable: vector::<string_view, allocator<string_view>>::new(),
+                };
+            let mut t_5: [BuiltinFunction; 29] = [
+                f(string_view::of(c"charAt"), 1, 1, JsType::String, JsType::Number, JsType::Unknown, JsType::Unknown),
                 f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"charAt".as_ptr(),
-                        __size: 6,
-                        _of: std::marker::PhantomData,
-                    },
-                    1,
-                    1,
-                    JsType::String,
-                    JsType::Number,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"charCodeAt".as_ptr(),
-                        __size: 10,
-                        _of: std::marker::PhantomData,
-                    },
+                    string_view::of(c"charCodeAt"),
                     1,
                     1,
                     JsType::Number,
@@ -1202,11 +824,7 @@ impl Environment {
                     JsType::Unknown,
                 ),
                 f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"codePointAt".as_ptr(),
-                        __size: 11,
-                        _of: std::marker::PhantomData,
-                    },
+                    string_view::of(c"codePointAt"),
                     1,
                     1,
                     JsType::Number,
@@ -1214,38 +832,10 @@ impl Environment {
                     JsType::Unknown,
                     JsType::Unknown,
                 ),
+                f(string_view::of(c"concat"), 1, 2, JsType::String, JsType::String, JsType::Unknown, JsType::Unknown),
+                f(string_view::of(c"indexOf"), 1, 2, JsType::Number, JsType::String, JsType::Unknown, JsType::Unknown),
                 f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"concat".as_ptr(),
-                        __size: 6,
-                        _of: std::marker::PhantomData,
-                    },
-                    1,
-                    2,
-                    JsType::String,
-                    JsType::String,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"indexOf".as_ptr(),
-                        __size: 7,
-                        _of: std::marker::PhantomData,
-                    },
-                    1,
-                    2,
-                    JsType::Number,
-                    JsType::String,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"includes".as_ptr(),
-                        __size: 8,
-                        _of: std::marker::PhantomData,
-                    },
+                    string_view::of(c"includes"),
                     1,
                     1,
                     JsType::Boolean,
@@ -1254,11 +844,7 @@ impl Environment {
                     JsType::Unknown,
                 ),
                 f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"startsWith".as_ptr(),
-                        __size: 10,
-                        _of: std::marker::PhantomData,
-                    },
+                    string_view::of(c"startsWith"),
                     1,
                     1,
                     JsType::Boolean,
@@ -1267,11 +853,7 @@ impl Environment {
                     JsType::Unknown,
                 ),
                 f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"endsWith".as_ptr(),
-                        __size: 8,
-                        _of: std::marker::PhantomData,
-                    },
+                    string_view::of(c"endsWith"),
                     1,
                     1,
                     JsType::Boolean,
@@ -1279,77 +861,13 @@ impl Environment {
                     JsType::Unknown,
                     JsType::Unknown,
                 ),
+                f(string_view::of(c"slice"), 1, 2, JsType::String, JsType::Number, JsType::Number, JsType::Unknown),
+                f(string_view::of(c"substring"), 1, 2, JsType::String, JsType::Number, JsType::Number, JsType::Unknown),
+                f(string_view::of(c"substr"), 1, 2, JsType::String, JsType::Number, JsType::Number, JsType::Unknown),
+                f(string_view::of(c"split"), 0, 2, JsType::Array, JsType::String, JsType::Number, JsType::Unknown),
+                f(string_view::of(c"replace"), 2, 2, JsType::String, JsType::Unknown, JsType::Unknown, JsType::Unknown),
                 f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"slice".as_ptr(),
-                        __size: 5,
-                        _of: std::marker::PhantomData,
-                    },
-                    1,
-                    2,
-                    JsType::String,
-                    JsType::Number,
-                    JsType::Number,
-                    JsType::Unknown,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"substring".as_ptr(),
-                        __size: 9,
-                        _of: std::marker::PhantomData,
-                    },
-                    1,
-                    2,
-                    JsType::String,
-                    JsType::Number,
-                    JsType::Number,
-                    JsType::Unknown,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"substr".as_ptr(),
-                        __size: 6,
-                        _of: std::marker::PhantomData,
-                    },
-                    1,
-                    2,
-                    JsType::String,
-                    JsType::Number,
-                    JsType::Number,
-                    JsType::Unknown,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"split".as_ptr(),
-                        __size: 5,
-                        _of: std::marker::PhantomData,
-                    },
-                    0,
-                    2,
-                    JsType::Array,
-                    JsType::String,
-                    JsType::Number,
-                    JsType::Unknown,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"replace".as_ptr(),
-                        __size: 7,
-                        _of: std::marker::PhantomData,
-                    },
-                    2,
-                    2,
-                    JsType::String,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"replaceAll".as_ptr(),
-                        __size: 10,
-                        _of: std::marker::PhantomData,
-                    },
+                    string_view::of(c"replaceAll"),
                     2,
                     2,
                     JsType::String,
@@ -1357,51 +875,12 @@ impl Environment {
                     JsType::String,
                     JsType::Unknown,
                 ),
+                f(string_view::of(c"repeat"), 1, 1, JsType::String, JsType::Number, JsType::Unknown, JsType::Unknown),
+                f(string_view::of(c"padStart"), 1, 2, JsType::String, JsType::Number, JsType::String, JsType::Unknown),
+                f(string_view::of(c"padEnd"), 1, 2, JsType::String, JsType::Number, JsType::String, JsType::Unknown),
+                f(string_view::of(c"trim"), 0, 0, JsType::String, JsType::Unknown, JsType::Unknown, JsType::Unknown),
                 f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"repeat".as_ptr(),
-                        __size: 6,
-                        _of: std::marker::PhantomData,
-                    },
-                    1,
-                    1,
-                    JsType::String,
-                    JsType::Number,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"padStart".as_ptr(),
-                        __size: 8,
-                        _of: std::marker::PhantomData,
-                    },
-                    1,
-                    2,
-                    JsType::String,
-                    JsType::Number,
-                    JsType::String,
-                    JsType::Unknown,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"padEnd".as_ptr(),
-                        __size: 6,
-                        _of: std::marker::PhantomData,
-                    },
-                    1,
-                    2,
-                    JsType::String,
-                    JsType::Number,
-                    JsType::String,
-                    JsType::Unknown,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"trim".as_ptr(),
-                        __size: 4,
-                        _of: std::marker::PhantomData,
-                    },
+                    string_view::of(c"toUpperCase"),
                     0,
                     0,
                     JsType::String,
@@ -1410,11 +889,7 @@ impl Environment {
                     JsType::Unknown,
                 ),
                 f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"toUpperCase".as_ptr(),
-                        __size: 11,
-                        _of: std::marker::PhantomData,
-                    },
+                    string_view::of(c"toLowerCase"),
                     0,
                     0,
                     JsType::String,
@@ -1422,77 +897,12 @@ impl Environment {
                     JsType::Unknown,
                     JsType::Unknown,
                 ),
+                f(string_view::of(c"at"), 1, 1, JsType::String, JsType::Number, JsType::Unknown, JsType::Unknown),
+                f(string_view::of(c"match"), 1, 1, JsType::Unknown, JsType::RegExp, JsType::Unknown, JsType::Unknown),
+                f(string_view::of(c"matchAll"), 1, 1, JsType::Object, JsType::RegExp, JsType::Unknown, JsType::Unknown),
+                f(string_view::of(c"search"), 1, 1, JsType::Number, JsType::RegExp, JsType::Unknown, JsType::Unknown),
                 f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"toLowerCase".as_ptr(),
-                        __size: 11,
-                        _of: std::marker::PhantomData,
-                    },
-                    0,
-                    0,
-                    JsType::String,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"at".as_ptr(),
-                        __size: 2,
-                        _of: std::marker::PhantomData,
-                    },
-                    1,
-                    1,
-                    JsType::String,
-                    JsType::Number,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"match".as_ptr(),
-                        __size: 5,
-                        _of: std::marker::PhantomData,
-                    },
-                    1,
-                    1,
-                    JsType::Unknown,
-                    JsType::RegExp,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"matchAll".as_ptr(),
-                        __size: 8,
-                        _of: std::marker::PhantomData,
-                    },
-                    1,
-                    1,
-                    JsType::Object,
-                    JsType::RegExp,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"search".as_ptr(),
-                        __size: 6,
-                        _of: std::marker::PhantomData,
-                    },
-                    1,
-                    1,
-                    JsType::Number,
-                    JsType::RegExp,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"localeCompare".as_ptr(),
-                        __size: 13,
-                        _of: std::marker::PhantomData,
-                    },
+                    string_view::of(c"localeCompare"),
                     1,
                     1,
                     JsType::Number,
@@ -1501,11 +911,7 @@ impl Environment {
                     JsType::Unknown,
                 ),
                 f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"normalize".as_ptr(),
-                        __size: 9,
-                        _of: std::marker::PhantomData,
-                    },
+                    string_view::of(c"normalize"),
                     0,
                     1,
                     JsType::String,
@@ -1513,12 +919,9 @@ impl Environment {
                     JsType::Unknown,
                     JsType::Unknown,
                 ),
+                f(string_view::of(c"valueOf"), 0, 0, JsType::String, JsType::Unknown, JsType::Unknown, JsType::Unknown),
                 f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"valueOf".as_ptr(),
-                        __size: 7,
-                        _of: std::marker::PhantomData,
-                    },
+                    string_view::of(c"toString"),
                     0,
                     0,
                     JsType::String,
@@ -1527,24 +930,7 @@ impl Environment {
                     JsType::Unknown,
                 ),
                 f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"toString".as_ptr(),
-                        __size: 8,
-                        _of: std::marker::PhantomData,
-                    },
-                    0,
-                    0,
-                    JsType::String,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"isWellFormed".as_ptr(),
-                        __size: 12,
-                        _of: std::marker::PhantomData,
-                    },
+                    string_view::of(c"isWellFormed"),
                     0,
                     0,
                     JsType::Boolean,
@@ -1553,155 +939,66 @@ impl Environment {
                     JsType::Unknown,
                 ),
             ];
-            VectorBuiltinFunction::construct_from_initializer_list(
-                &raw mut (*v).methods,
-                initializer_list::<BuiltinFunction> { __begin: &raw const t_4 as *const BuiltinFunction, __size: 29 },
-            );
-            let t_5: [basic_string_view<i8, CharTraitsI8>; 3] = [
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"length".as_ptr(),
-                    __size: 6,
-                    _of: std::marker::PhantomData,
-                },
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"0".as_ptr(),
-                    __size: 1,
-                    _of: std::marker::PhantomData,
-                },
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"constructor".as_ptr(),
-                    __size: 11,
-                    _of: std::marker::PhantomData,
-                },
+            *a.add(1) =
+                BuiltinType {
+                    type_: JsType::String,
+                    methods: vector::<BuiltinFunction, allocator<BuiltinFunction>>::from_initializer_list(
+                        initializer_list::<BuiltinFunction>::of(&raw const t_5),
+                    ),
+                    properties: vector::<string_view, allocator<string_view>>::from_initializer_list(
+                        initializer_list::<string_view>::of({
+                            t_2 = [string_view::of(c"length"), string_view::of(c"0"), string_view::of(c"constructor")];
+                            &raw const t_2
+                        }),
+                    ),
+                    writable: vector::<string_view, allocator<string_view>>::new(),
+                };
+            let mut t_7: [BuiltinFunction; 5] = [
+                f(string_view::of(c"toString"), 0, 1, JsType::String, JsType::Number, JsType::Unknown, JsType::Unknown),
+                f(string_view::of(c"toFixed"), 0, 1, JsType::String, JsType::Number, JsType::Unknown, JsType::Unknown),
+                f(
+                    string_view::of(c"toPrecision"),
+                    0,
+                    1,
+                    JsType::String,
+                    JsType::Number,
+                    JsType::Unknown,
+                    JsType::Unknown,
+                ),
+                f(
+                    string_view::of(c"toExponential"),
+                    0,
+                    1,
+                    JsType::String,
+                    JsType::Number,
+                    JsType::Unknown,
+                    JsType::Unknown,
+                ),
+                f(string_view::of(c"valueOf"), 0, 0, JsType::Number, JsType::Unknown, JsType::Unknown, JsType::Unknown),
             ];
-            VectorStringViewAllocator::construct_from_initializer_list(
-                &raw mut (*v).properties,
-                InitializerListStringView {
-                    __begin: &raw const t_5 as *const basic_string_view<i8, CharTraitsI8>,
-                    __size: 3,
-                },
-            );
-            (*v).writable = VectorStringViewAllocator::new();
-            let v_2 = a.add(2);
-            (*v_2).type_ = JsType::Number;
-            let t_6: [BuiltinFunction; 5] = [
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"toString".as_ptr(),
-                        __size: 8,
-                        _of: std::marker::PhantomData,
-                    },
-                    0,
-                    1,
-                    JsType::String,
-                    JsType::Number,
-                    JsType::Unknown,
-                    JsType::Unknown,
+            *a.add(2) = BuiltinType {
+                type_: JsType::Number,
+                methods: vector::<BuiltinFunction, allocator<BuiltinFunction>>::from_initializer_list(
+                    initializer_list::<BuiltinFunction>::of(&raw const t_7),
                 ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"toFixed".as_ptr(),
-                        __size: 7,
-                        _of: std::marker::PhantomData,
-                    },
-                    0,
-                    1,
-                    JsType::String,
-                    JsType::Number,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"toPrecision".as_ptr(),
-                        __size: 11,
-                        _of: std::marker::PhantomData,
-                    },
-                    0,
-                    1,
-                    JsType::String,
-                    JsType::Number,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"toExponential".as_ptr(),
-                        __size: 13,
-                        _of: std::marker::PhantomData,
-                    },
-                    0,
-                    1,
-                    JsType::String,
-                    JsType::Number,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"valueOf".as_ptr(),
-                        __size: 7,
-                        _of: std::marker::PhantomData,
-                    },
-                    0,
-                    0,
-                    JsType::Number,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                ),
+                properties: vector::<string_view, allocator<string_view>>::new(),
+                writable: vector::<string_view, allocator<string_view>>::new(),
+            };
+            let mut t_8: [BuiltinFunction; 2] = [
+                f(string_view::of(c"toString"), 0, 1, JsType::String, JsType::Number, JsType::Unknown, JsType::Unknown),
+                f(string_view::of(c"valueOf"), 0, 0, JsType::BigInt, JsType::Unknown, JsType::Unknown, JsType::Unknown),
             ];
-            VectorBuiltinFunction::construct_from_initializer_list(
-                &raw mut (*v_2).methods,
-                initializer_list::<BuiltinFunction> { __begin: &raw const t_6 as *const BuiltinFunction, __size: 5 },
-            );
-            (*v_2).properties = VectorStringViewAllocator::new();
-            (*v_2).writable = VectorStringViewAllocator::new();
-            let v_3 = a.add(3);
-            (*v_3).type_ = JsType::BigInt;
-            let t_7: [BuiltinFunction; 2] = [
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"toString".as_ptr(),
-                        __size: 8,
-                        _of: std::marker::PhantomData,
-                    },
-                    0,
-                    1,
-                    JsType::String,
-                    JsType::Number,
-                    JsType::Unknown,
-                    JsType::Unknown,
+            *a.add(3) = BuiltinType {
+                type_: JsType::BigInt,
+                methods: vector::<BuiltinFunction, allocator<BuiltinFunction>>::from_initializer_list(
+                    initializer_list::<BuiltinFunction>::of(&raw const t_8),
                 ),
+                properties: vector::<string_view, allocator<string_view>>::new(),
+                writable: vector::<string_view, allocator<string_view>>::new(),
+            };
+            let mut t_9: [BuiltinFunction; 5] = [
                 f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"valueOf".as_ptr(),
-                        __size: 7,
-                        _of: std::marker::PhantomData,
-                    },
-                    0,
-                    0,
-                    JsType::BigInt,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                ),
-            ];
-            VectorBuiltinFunction::construct_from_initializer_list(
-                &raw mut (*v_3).methods,
-                initializer_list::<BuiltinFunction> { __begin: &raw const t_7 as *const BuiltinFunction, __size: 2 },
-            );
-            (*v_3).properties = VectorStringViewAllocator::new();
-            (*v_3).writable = VectorStringViewAllocator::new();
-            let v_4 = a.add(4);
-            (*v_4).type_ = JsType::Object;
-            let t_8: [BuiltinFunction; 5] = [
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"hasOwnProperty".as_ptr(),
-                        __size: 14,
-                        _of: std::marker::PhantomData,
-                    },
+                    string_view::of(c"hasOwnProperty"),
                     1,
                     1,
                     JsType::Boolean,
@@ -1710,11 +1007,7 @@ impl Environment {
                     JsType::Unknown,
                 ),
                 f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"toString".as_ptr(),
-                        __size: 8,
-                        _of: std::marker::PhantomData,
-                    },
+                    string_view::of(c"toString"),
                     0,
                     0,
                     JsType::String,
@@ -1723,11 +1016,7 @@ impl Environment {
                     JsType::Unknown,
                 ),
                 f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"valueOf".as_ptr(),
-                        __size: 7,
-                        _of: std::marker::PhantomData,
-                    },
+                    string_view::of(c"valueOf"),
                     0,
                     0,
                     JsType::Unknown,
@@ -1736,11 +1025,7 @@ impl Environment {
                     JsType::Unknown,
                 ),
                 f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"isPrototypeOf".as_ptr(),
-                        __size: 13,
-                        _of: std::marker::PhantomData,
-                    },
+                    string_view::of(c"isPrototypeOf"),
                     1,
                     1,
                     JsType::Boolean,
@@ -1749,11 +1034,7 @@ impl Environment {
                     JsType::Unknown,
                 ),
                 f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"propertyIsEnumerable".as_ptr(),
-                        __size: 20,
-                        _of: std::marker::PhantomData,
-                    },
+                    string_view::of(c"propertyIsEnumerable"),
                     1,
                     1,
                     JsType::Boolean,
@@ -1762,133 +1043,40 @@ impl Environment {
                     JsType::Unknown,
                 ),
             ];
-            VectorBuiltinFunction::construct_from_initializer_list(
-                &raw mut (*v_4).methods,
-                initializer_list::<BuiltinFunction> { __begin: &raw const t_8 as *const BuiltinFunction, __size: 5 },
-            );
-            let t_9: [basic_string_view<i8, CharTraitsI8>; 13] = [
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"a".as_ptr(),
-                    __size: 1,
-                    _of: std::marker::PhantomData,
-                },
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"b".as_ptr(),
-                    __size: 1,
-                    _of: std::marker::PhantomData,
-                },
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"c".as_ptr(),
-                    __size: 1,
-                    _of: std::marker::PhantomData,
-                },
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"x".as_ptr(),
-                    __size: 1,
-                    _of: std::marker::PhantomData,
-                },
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"y".as_ptr(),
-                    __size: 1,
-                    _of: std::marker::PhantomData,
-                },
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"length".as_ptr(),
-                    __size: 6,
-                    _of: std::marker::PhantomData,
-                },
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"constructor".as_ptr(),
-                    __size: 11,
-                    _of: std::marker::PhantomData,
-                },
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"__proto__".as_ptr(),
-                    __size: 9,
-                    _of: std::marker::PhantomData,
-                },
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"valueOf".as_ptr(),
-                    __size: 7,
-                    _of: std::marker::PhantomData,
-                },
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"toString".as_ptr(),
-                    __size: 8,
-                    _of: std::marker::PhantomData,
-                },
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"0".as_ptr(),
-                    __size: 1,
-                    _of: std::marker::PhantomData,
-                },
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"1".as_ptr(),
-                    __size: 1,
-                    _of: std::marker::PhantomData,
-                },
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"name".as_ptr(),
-                    __size: 4,
-                    _of: std::marker::PhantomData,
-                },
-            ];
-            VectorStringViewAllocator::construct_from_initializer_list(
-                &raw mut (*v_4).properties,
-                InitializerListStringView {
-                    __begin: &raw const t_9 as *const basic_string_view<i8, CharTraitsI8>,
-                    __size: 13,
-                },
-            );
-            (*v_4).writable = VectorStringViewAllocator::new();
-            let v_5 = a.add(5);
-            (*v_5).type_ = JsType::Function;
-            let t_10: [BuiltinFunction; 4] = [
+            *a.add(4) =
+                BuiltinType {
+                    type_: JsType::Object,
+                    methods: vector::<BuiltinFunction, allocator<BuiltinFunction>>::from_initializer_list(
+                        initializer_list::<BuiltinFunction>::of(&raw const t_9),
+                    ),
+                    properties: vector::<string_view, allocator<string_view>>::from_initializer_list(
+                        initializer_list::<string_view>::of({
+                            t_4 = [
+                                string_view::of(c"a"),
+                                string_view::of(c"b"),
+                                string_view::of(c"c"),
+                                string_view::of(c"x"),
+                                string_view::of(c"y"),
+                                string_view::of(c"length"),
+                                string_view::of(c"constructor"),
+                                string_view::of(c"__proto__"),
+                                string_view::of(c"valueOf"),
+                                string_view::of(c"toString"),
+                                string_view::of(c"0"),
+                                string_view::of(c"1"),
+                                string_view::of(c"name"),
+                            ];
+                            &raw const t_4
+                        }),
+                    ),
+                    writable: vector::<string_view, allocator<string_view>>::new(),
+                };
+            let mut t_11: [BuiltinFunction; 4] = [
+                f(string_view::of(c"call"), 0, 3, JsType::Unknown, JsType::Unknown, JsType::Unknown, JsType::Unknown),
+                f(string_view::of(c"apply"), 0, 2, JsType::Unknown, JsType::Unknown, JsType::Array, JsType::Unknown),
+                f(string_view::of(c"bind"), 0, 2, JsType::Function, JsType::Unknown, JsType::Unknown, JsType::Unknown),
                 f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"call".as_ptr(),
-                        __size: 4,
-                        _of: std::marker::PhantomData,
-                    },
-                    0,
-                    3,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"apply".as_ptr(),
-                        __size: 5,
-                        _of: std::marker::PhantomData,
-                    },
-                    0,
-                    2,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                    JsType::Array,
-                    JsType::Unknown,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"bind".as_ptr(),
-                        __size: 4,
-                        _of: std::marker::PhantomData,
-                    },
-                    0,
-                    2,
-                    JsType::Function,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"toString".as_ptr(),
-                        __size: 8,
-                        _of: std::marker::PhantomData,
-                    },
+                    string_view::of(c"toString"),
                     0,
                     0,
                     JsType::String,
@@ -1897,43 +1085,22 @@ impl Environment {
                     JsType::Unknown,
                 ),
             ];
-            VectorBuiltinFunction::construct_from_initializer_list(
-                &raw mut (*v_5).methods,
-                initializer_list::<BuiltinFunction> { __begin: &raw const t_10 as *const BuiltinFunction, __size: 4 },
-            );
-            let t_11: [basic_string_view<i8, CharTraitsI8>; 3] = [
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"length".as_ptr(),
-                    __size: 6,
-                    _of: std::marker::PhantomData,
-                },
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"name".as_ptr(),
-                    __size: 4,
-                    _of: std::marker::PhantomData,
-                },
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"prototype".as_ptr(),
-                    __size: 9,
-                    _of: std::marker::PhantomData,
-                },
-            ];
-            VectorStringViewAllocator::construct_from_initializer_list(
-                &raw mut (*v_5).properties,
-                InitializerListStringView {
-                    __begin: &raw const t_11 as *const basic_string_view<i8, CharTraitsI8>,
-                    __size: 3,
-                },
-            );
-            (*v_5).writable = VectorStringViewAllocator::new();
-            let v_6 = a.add(6);
-            (*v_6).type_ = JsType::Class;
-            let t_12: [BuiltinFunction; 1] = [f(
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"toString".as_ptr(),
-                    __size: 8,
-                    _of: std::marker::PhantomData,
-                },
+            *a.add(5) =
+                BuiltinType {
+                    type_: JsType::Function,
+                    methods: vector::<BuiltinFunction, allocator<BuiltinFunction>>::from_initializer_list(
+                        initializer_list::<BuiltinFunction>::of(&raw const t_11),
+                    ),
+                    properties: vector::<string_view, allocator<string_view>>::from_initializer_list(
+                        initializer_list::<string_view>::of({
+                            t_6 = [string_view::of(c"length"), string_view::of(c"name"), string_view::of(c"prototype")];
+                            &raw const t_6
+                        }),
+                    ),
+                    writable: vector::<string_view, allocator<string_view>>::new(),
+                };
+            let mut t_13: [BuiltinFunction; 1] = [f(
+                string_view::of(c"toString"),
                 0,
                 0,
                 JsType::String,
@@ -1941,70 +1108,26 @@ impl Environment {
                 JsType::Unknown,
                 JsType::Unknown,
             )];
-            VectorBuiltinFunction::construct_from_initializer_list(
-                &raw mut (*v_6).methods,
-                initializer_list::<BuiltinFunction> { __begin: &raw const t_12 as *const BuiltinFunction, __size: 1 },
-            );
-            let t_13: [basic_string_view<i8, CharTraitsI8>; 3] = [
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"prototype".as_ptr(),
-                    __size: 9,
-                    _of: std::marker::PhantomData,
-                },
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"name".as_ptr(),
-                    __size: 4,
-                    _of: std::marker::PhantomData,
-                },
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"length".as_ptr(),
-                    __size: 6,
-                    _of: std::marker::PhantomData,
-                },
-            ];
-            VectorStringViewAllocator::construct_from_initializer_list(
-                &raw mut (*v_6).properties,
-                InitializerListStringView {
-                    __begin: &raw const t_13 as *const basic_string_view<i8, CharTraitsI8>,
-                    __size: 3,
-                },
-            );
-            (*v_6).writable = VectorStringViewAllocator::new();
-            let v_7 = a.add(7);
-            (*v_7).type_ = JsType::RegExp;
-            let t_14: [BuiltinFunction; 3] = [
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"test".as_ptr(),
-                        __size: 4,
-                        _of: std::marker::PhantomData,
-                    },
-                    1,
-                    1,
-                    JsType::Boolean,
-                    JsType::String,
-                    JsType::Unknown,
-                    JsType::Unknown,
+            *a.add(6) = BuiltinType {
+                type_: JsType::Class,
+                methods: vector::<BuiltinFunction, allocator<BuiltinFunction>>::from_initializer_list(
+                    initializer_list::<BuiltinFunction>::of(&raw const t_13),
                 ),
+                properties: vector::<string_view, allocator<string_view>>::from_initializer_list(initializer_list::<
+                    string_view,
+                >::of(
+                    {
+                    t_10 = [string_view::of(c"prototype"), string_view::of(c"name"), string_view::of(c"length")];
+                    &raw const t_10
+                }
+                )),
+                writable: vector::<string_view, allocator<string_view>>::new(),
+            };
+            let mut t_15: [BuiltinFunction; 3] = [
+                f(string_view::of(c"test"), 1, 1, JsType::Boolean, JsType::String, JsType::Unknown, JsType::Unknown),
+                f(string_view::of(c"exec"), 1, 1, JsType::Unknown, JsType::String, JsType::Unknown, JsType::Unknown),
                 f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"exec".as_ptr(),
-                        __size: 4,
-                        _of: std::marker::PhantomData,
-                    },
-                    1,
-                    1,
-                    JsType::Unknown,
-                    JsType::String,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"toString".as_ptr(),
-                        __size: 8,
-                        _of: std::marker::PhantomData,
-                    },
+                    string_view::of(c"toString"),
                     0,
                     0,
                     JsType::String,
@@ -2013,158 +1136,37 @@ impl Environment {
                     JsType::Unknown,
                 ),
             ];
-            VectorBuiltinFunction::construct_from_initializer_list(
-                &raw mut (*v_7).methods,
-                initializer_list::<BuiltinFunction> { __begin: &raw const t_14 as *const BuiltinFunction, __size: 3 },
-            );
-            let t_15: [basic_string_view<i8, CharTraitsI8>; 5] = [
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"lastIndex".as_ptr(),
-                    __size: 9,
-                    _of: std::marker::PhantomData,
-                },
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"source".as_ptr(),
-                    __size: 6,
-                    _of: std::marker::PhantomData,
-                },
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"flags".as_ptr(),
-                    __size: 5,
-                    _of: std::marker::PhantomData,
-                },
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"global".as_ptr(),
-                    __size: 6,
-                    _of: std::marker::PhantomData,
-                },
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"sticky".as_ptr(),
-                    __size: 6,
-                    _of: std::marker::PhantomData,
-                },
-            ];
-            VectorStringViewAllocator::construct_from_initializer_list(
-                &raw mut (*v_7).properties,
-                InitializerListStringView {
-                    __begin: &raw const t_15 as *const basic_string_view<i8, CharTraitsI8>,
-                    __size: 5,
-                },
-            );
-            (*v_7).writable = VectorStringViewAllocator::new();
-            let v_8 = a.add(8);
-            (*v_8).type_ = JsType::Map;
-            let t_16: [BuiltinFunction; 9] = [
+            *a.add(7) =
+                BuiltinType {
+                    type_: JsType::RegExp,
+                    methods: vector::<BuiltinFunction, allocator<BuiltinFunction>>::from_initializer_list(
+                        initializer_list::<BuiltinFunction>::of(&raw const t_15),
+                    ),
+                    properties: vector::<string_view, allocator<string_view>>::from_initializer_list(
+                        initializer_list::<string_view>::of({
+                            t_12 = [
+                                string_view::of(c"lastIndex"),
+                                string_view::of(c"source"),
+                                string_view::of(c"flags"),
+                                string_view::of(c"global"),
+                                string_view::of(c"sticky"),
+                            ];
+                            &raw const t_12
+                        }),
+                    ),
+                    writable: vector::<string_view, allocator<string_view>>::new(),
+                };
+            let mut t_17: [BuiltinFunction; 9] = [
+                f(string_view::of(c"get"), 1, 1, JsType::Unknown, JsType::Unknown, JsType::Unknown, JsType::Unknown),
+                f(string_view::of(c"set"), 2, 2, JsType::Map, JsType::Unknown, JsType::Unknown, JsType::Unknown),
+                f(string_view::of(c"has"), 1, 1, JsType::Boolean, JsType::Unknown, JsType::Unknown, JsType::Unknown),
+                f(string_view::of(c"delete"), 1, 1, JsType::Boolean, JsType::Unknown, JsType::Unknown, JsType::Unknown),
+                f(string_view::of(c"clear"), 0, 0, JsType::Nullish, JsType::Unknown, JsType::Unknown, JsType::Unknown),
+                f(string_view::of(c"keys"), 0, 0, JsType::Object, JsType::Unknown, JsType::Unknown, JsType::Unknown),
+                f(string_view::of(c"values"), 0, 0, JsType::Object, JsType::Unknown, JsType::Unknown, JsType::Unknown),
+                f(string_view::of(c"entries"), 0, 0, JsType::Object, JsType::Unknown, JsType::Unknown, JsType::Unknown),
                 f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"get".as_ptr(),
-                        __size: 3,
-                        _of: std::marker::PhantomData,
-                    },
-                    1,
-                    1,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"set".as_ptr(),
-                        __size: 3,
-                        _of: std::marker::PhantomData,
-                    },
-                    2,
-                    2,
-                    JsType::Map,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"has".as_ptr(),
-                        __size: 3,
-                        _of: std::marker::PhantomData,
-                    },
-                    1,
-                    1,
-                    JsType::Boolean,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"delete".as_ptr(),
-                        __size: 6,
-                        _of: std::marker::PhantomData,
-                    },
-                    1,
-                    1,
-                    JsType::Boolean,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"clear".as_ptr(),
-                        __size: 5,
-                        _of: std::marker::PhantomData,
-                    },
-                    0,
-                    0,
-                    JsType::Nullish,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"keys".as_ptr(),
-                        __size: 4,
-                        _of: std::marker::PhantomData,
-                    },
-                    0,
-                    0,
-                    JsType::Object,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"values".as_ptr(),
-                        __size: 6,
-                        _of: std::marker::PhantomData,
-                    },
-                    0,
-                    0,
-                    JsType::Object,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"entries".as_ptr(),
-                        __size: 7,
-                        _of: std::marker::PhantomData,
-                    },
-                    0,
-                    0,
-                    JsType::Object,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"forEach".as_ptr(),
-                        __size: 7,
-                        _of: std::marker::PhantomData,
-                    },
+                    string_view::of(c"forEach"),
                     1,
                     2,
                     JsType::Nullish,
@@ -2173,97 +1175,28 @@ impl Environment {
                     JsType::Unknown,
                 ),
             ];
-            VectorBuiltinFunction::construct_from_initializer_list(
-                &raw mut (*v_8).methods,
-                initializer_list::<BuiltinFunction> { __begin: &raw const t_16 as *const BuiltinFunction, __size: 9 },
-            );
-            let t_17: [basic_string_view<i8, CharTraitsI8>; 1] = [basic_string_view::<i8, CharTraitsI8> {
-                __data: c"size".as_ptr(),
-                __size: 4,
-                _of: std::marker::PhantomData,
-            }];
-            VectorStringViewAllocator::construct_from_initializer_list(
-                &raw mut (*v_8).properties,
-                InitializerListStringView {
-                    __begin: &raw const t_17 as *const basic_string_view<i8, CharTraitsI8>,
-                    __size: 1,
-                },
-            );
-            (*v_8).writable = VectorStringViewAllocator::new();
-            let v_9 = a.add(9);
-            (*v_9).type_ = JsType::Set;
-            let t_18: [BuiltinFunction; 8] = [
+            *a.add(8) =
+                BuiltinType {
+                    type_: JsType::Map,
+                    methods: vector::<BuiltinFunction, allocator<BuiltinFunction>>::from_initializer_list(
+                        initializer_list::<BuiltinFunction>::of(&raw const t_17),
+                    ),
+                    properties: vector::<string_view, allocator<string_view>>::from_initializer_list(
+                        initializer_list::<string_view>::of({
+                            t_14 = [string_view::of(c"size")];
+                            &raw const t_14
+                        }),
+                    ),
+                    writable: vector::<string_view, allocator<string_view>>::new(),
+                };
+            let mut t_19: [BuiltinFunction; 8] = [
+                f(string_view::of(c"add"), 1, 1, JsType::Set, JsType::Unknown, JsType::Unknown, JsType::Unknown),
+                f(string_view::of(c"has"), 1, 1, JsType::Boolean, JsType::Unknown, JsType::Unknown, JsType::Unknown),
+                f(string_view::of(c"delete"), 1, 1, JsType::Boolean, JsType::Unknown, JsType::Unknown, JsType::Unknown),
+                f(string_view::of(c"clear"), 0, 0, JsType::Nullish, JsType::Unknown, JsType::Unknown, JsType::Unknown),
+                f(string_view::of(c"values"), 0, 0, JsType::Object, JsType::Unknown, JsType::Unknown, JsType::Unknown),
                 f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"add".as_ptr(),
-                        __size: 3,
-                        _of: std::marker::PhantomData,
-                    },
-                    1,
-                    1,
-                    JsType::Set,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"has".as_ptr(),
-                        __size: 3,
-                        _of: std::marker::PhantomData,
-                    },
-                    1,
-                    1,
-                    JsType::Boolean,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"delete".as_ptr(),
-                        __size: 6,
-                        _of: std::marker::PhantomData,
-                    },
-                    1,
-                    1,
-                    JsType::Boolean,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"clear".as_ptr(),
-                        __size: 5,
-                        _of: std::marker::PhantomData,
-                    },
-                    0,
-                    0,
-                    JsType::Nullish,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"values".as_ptr(),
-                        __size: 6,
-                        _of: std::marker::PhantomData,
-                    },
-                    0,
-                    0,
-                    JsType::Object,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"forEach".as_ptr(),
-                        __size: 7,
-                        _of: std::marker::PhantomData,
-                    },
+                    string_view::of(c"forEach"),
                     1,
                     2,
                     JsType::Nullish,
@@ -2271,85 +1204,28 @@ impl Environment {
                     JsType::Object,
                     JsType::Unknown,
                 ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"union".as_ptr(),
-                        __size: 5,
-                        _of: std::marker::PhantomData,
-                    },
-                    1,
-                    1,
-                    JsType::Set,
-                    JsType::Set,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"intersection".as_ptr(),
-                        __size: 12,
-                        _of: std::marker::PhantomData,
-                    },
-                    1,
-                    1,
-                    JsType::Set,
-                    JsType::Set,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                ),
+                f(string_view::of(c"union"), 1, 1, JsType::Set, JsType::Set, JsType::Unknown, JsType::Unknown),
+                f(string_view::of(c"intersection"), 1, 1, JsType::Set, JsType::Set, JsType::Unknown, JsType::Unknown),
             ];
-            VectorBuiltinFunction::construct_from_initializer_list(
-                &raw mut (*v_9).methods,
-                initializer_list::<BuiltinFunction> { __begin: &raw const t_18 as *const BuiltinFunction, __size: 8 },
-            );
-            let t_19: [basic_string_view<i8, CharTraitsI8>; 1] = [basic_string_view::<i8, CharTraitsI8> {
-                __data: c"size".as_ptr(),
-                __size: 4,
-                _of: std::marker::PhantomData,
-            }];
-            VectorStringViewAllocator::construct_from_initializer_list(
-                &raw mut (*v_9).properties,
-                InitializerListStringView {
-                    __begin: &raw const t_19 as *const basic_string_view<i8, CharTraitsI8>,
-                    __size: 1,
-                },
-            );
-            (*v_9).writable = VectorStringViewAllocator::new();
-            let v_10 = a.add(10);
-            (*v_10).type_ = JsType::Promise;
-            let t_20: [BuiltinFunction; 3] = [
+            *a.add(9) =
+                BuiltinType {
+                    type_: JsType::Set,
+                    methods: vector::<BuiltinFunction, allocator<BuiltinFunction>>::from_initializer_list(
+                        initializer_list::<BuiltinFunction>::of(&raw const t_19),
+                    ),
+                    properties: vector::<string_view, allocator<string_view>>::from_initializer_list(
+                        initializer_list::<string_view>::of({
+                            t_16 = [string_view::of(c"size")];
+                            &raw const t_16
+                        }),
+                    ),
+                    writable: vector::<string_view, allocator<string_view>>::new(),
+                };
+            let mut t_21: [BuiltinFunction; 3] = [
+                f(string_view::of(c"then"), 1, 2, JsType::Promise, JsType::Function, JsType::Function, JsType::Unknown),
+                f(string_view::of(c"catch"), 1, 1, JsType::Promise, JsType::Function, JsType::Unknown, JsType::Unknown),
                 f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"then".as_ptr(),
-                        __size: 4,
-                        _of: std::marker::PhantomData,
-                    },
-                    1,
-                    2,
-                    JsType::Promise,
-                    JsType::Function,
-                    JsType::Function,
-                    JsType::Unknown,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"catch".as_ptr(),
-                        __size: 5,
-                        _of: std::marker::PhantomData,
-                    },
-                    1,
-                    1,
-                    JsType::Promise,
-                    JsType::Function,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"finally".as_ptr(),
-                        __size: 7,
-                        _of: std::marker::PhantomData,
-                    },
+                    string_view::of(c"finally"),
                     1,
                     1,
                     JsType::Promise,
@@ -2358,47 +1234,19 @@ impl Environment {
                     JsType::Unknown,
                 ),
             ];
-            VectorBuiltinFunction::construct_from_initializer_list(
-                &raw mut (*v_10).methods,
-                initializer_list::<BuiltinFunction> { __begin: &raw const t_20 as *const BuiltinFunction, __size: 3 },
-            );
-            (*v_10).properties = VectorStringViewAllocator::new();
-            (*v_10).writable = VectorStringViewAllocator::new();
-            let v_11 = a.add(11);
-            (*v_11).type_ = JsType::TypedArray;
-            let t_21: [BuiltinFunction; 11] = [
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"fill".as_ptr(),
-                        __size: 4,
-                        _of: std::marker::PhantomData,
-                    },
-                    1,
-                    3,
-                    JsType::TypedArray,
-                    JsType::Number,
-                    JsType::Number,
-                    JsType::Number,
+            *a.add(10) = BuiltinType {
+                type_: JsType::Promise,
+                methods: vector::<BuiltinFunction, allocator<BuiltinFunction>>::from_initializer_list(
+                    initializer_list::<BuiltinFunction>::of(&raw const t_21),
                 ),
+                properties: vector::<string_view, allocator<string_view>>::new(),
+                writable: vector::<string_view, allocator<string_view>>::new(),
+            };
+            let mut t_22: [BuiltinFunction; 11] = [
+                f(string_view::of(c"fill"), 1, 3, JsType::TypedArray, JsType::Number, JsType::Number, JsType::Number),
+                f(string_view::of(c"set"), 1, 2, JsType::Nullish, JsType::Array, JsType::Number, JsType::Unknown),
                 f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"set".as_ptr(),
-                        __size: 3,
-                        _of: std::marker::PhantomData,
-                    },
-                    1,
-                    2,
-                    JsType::Nullish,
-                    JsType::Array,
-                    JsType::Number,
-                    JsType::Unknown,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"subarray".as_ptr(),
-                        __size: 8,
-                        _of: std::marker::PhantomData,
-                    },
+                    string_view::of(c"subarray"),
                     0,
                     2,
                     JsType::TypedArray,
@@ -2406,38 +1254,10 @@ impl Environment {
                     JsType::Number,
                     JsType::Unknown,
                 ),
+                f(string_view::of(c"slice"), 0, 2, JsType::TypedArray, JsType::Number, JsType::Number, JsType::Unknown),
+                f(string_view::of(c"map"), 1, 2, JsType::TypedArray, JsType::Function, JsType::Object, JsType::Unknown),
                 f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"slice".as_ptr(),
-                        __size: 5,
-                        _of: std::marker::PhantomData,
-                    },
-                    0,
-                    2,
-                    JsType::TypedArray,
-                    JsType::Number,
-                    JsType::Number,
-                    JsType::Unknown,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"map".as_ptr(),
-                        __size: 3,
-                        _of: std::marker::PhantomData,
-                    },
-                    1,
-                    2,
-                    JsType::TypedArray,
-                    JsType::Function,
-                    JsType::Object,
-                    JsType::Unknown,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"sort".as_ptr(),
-                        __size: 4,
-                        _of: std::marker::PhantomData,
-                    },
+                    string_view::of(c"sort"),
                     0,
                     1,
                     JsType::TypedArray,
@@ -2445,38 +1265,10 @@ impl Environment {
                     JsType::Unknown,
                     JsType::Unknown,
                 ),
+                f(string_view::of(c"indexOf"), 1, 1, JsType::Number, JsType::Number, JsType::Unknown, JsType::Unknown),
+                f(string_view::of(c"join"), 0, 1, JsType::String, JsType::Unknown, JsType::Unknown, JsType::Unknown),
                 f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"indexOf".as_ptr(),
-                        __size: 7,
-                        _of: std::marker::PhantomData,
-                    },
-                    1,
-                    1,
-                    JsType::Number,
-                    JsType::Number,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"join".as_ptr(),
-                        __size: 4,
-                        _of: std::marker::PhantomData,
-                    },
-                    0,
-                    1,
-                    JsType::String,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"reverse".as_ptr(),
-                        __size: 7,
-                        _of: std::marker::PhantomData,
-                    },
+                    string_view::of(c"reverse"),
                     0,
                     0,
                     JsType::TypedArray,
@@ -2484,25 +1276,9 @@ impl Environment {
                     JsType::Unknown,
                     JsType::Unknown,
                 ),
+                f(string_view::of(c"at"), 1, 1, JsType::Number, JsType::Number, JsType::Unknown, JsType::Unknown),
                 f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"at".as_ptr(),
-                        __size: 2,
-                        _of: std::marker::PhantomData,
-                    },
-                    1,
-                    1,
-                    JsType::Number,
-                    JsType::Number,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"copyWithin".as_ptr(),
-                        __size: 10,
-                        _of: std::marker::PhantomData,
-                    },
+                    string_view::of(c"copyWithin"),
                     2,
                     3,
                     JsType::TypedArray,
@@ -2511,59 +1287,30 @@ impl Environment {
                     JsType::Unknown,
                 ),
             ];
-            VectorBuiltinFunction::construct_from_initializer_list(
-                &raw mut (*v_11).methods,
-                initializer_list::<BuiltinFunction> { __begin: &raw const t_21 as *const BuiltinFunction, __size: 11 },
-            );
-            let t_22: [basic_string_view<i8, CharTraitsI8>; 6] = [
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"length".as_ptr(),
-                    __size: 6,
-                    _of: std::marker::PhantomData,
-                },
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"byteLength".as_ptr(),
-                    __size: 10,
-                    _of: std::marker::PhantomData,
-                },
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"byteOffset".as_ptr(),
-                    __size: 10,
-                    _of: std::marker::PhantomData,
-                },
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"buffer".as_ptr(),
-                    __size: 6,
-                    _of: std::marker::PhantomData,
-                },
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"0".as_ptr(),
-                    __size: 1,
-                    _of: std::marker::PhantomData,
-                },
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"1".as_ptr(),
-                    __size: 1,
-                    _of: std::marker::PhantomData,
-                },
-            ];
-            VectorStringViewAllocator::construct_from_initializer_list(
-                &raw mut (*v_11).properties,
-                InitializerListStringView {
-                    __begin: &raw const t_22 as *const basic_string_view<i8, CharTraitsI8>,
-                    __size: 6,
-                },
-            );
-            (*v_11).writable = VectorStringViewAllocator::new();
-            let v_12 = a.add(12);
-            (*v_12).type_ = JsType::ArrayBuffer;
-            let t_23: [BuiltinFunction; 2] = [
+            *a.add(11) =
+                BuiltinType {
+                    type_: JsType::TypedArray,
+                    methods: vector::<BuiltinFunction, allocator<BuiltinFunction>>::from_initializer_list(
+                        initializer_list::<BuiltinFunction>::of(&raw const t_22),
+                    ),
+                    properties: vector::<string_view, allocator<string_view>>::from_initializer_list(
+                        initializer_list::<string_view>::of({
+                            t_18 = [
+                                string_view::of(c"length"),
+                                string_view::of(c"byteLength"),
+                                string_view::of(c"byteOffset"),
+                                string_view::of(c"buffer"),
+                                string_view::of(c"0"),
+                                string_view::of(c"1"),
+                            ];
+                            &raw const t_18
+                        }),
+                    ),
+                    writable: vector::<string_view, allocator<string_view>>::new(),
+                };
+            let mut t_24: [BuiltinFunction; 2] = [
                 f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"slice".as_ptr(),
-                        __size: 5,
-                        _of: std::marker::PhantomData,
-                    },
+                    string_view::of(c"slice"),
                     0,
                     2,
                     JsType::ArrayBuffer,
@@ -2572,11 +1319,7 @@ impl Environment {
                     JsType::Unknown,
                 ),
                 f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"transfer".as_ptr(),
-                        __size: 8,
-                        _of: std::marker::PhantomData,
-                    },
+                    string_view::of(c"transfer"),
                     0,
                     1,
                     JsType::ArrayBuffer,
@@ -2585,54 +1328,30 @@ impl Environment {
                     JsType::Unknown,
                 ),
             ];
-            VectorBuiltinFunction::construct_from_initializer_list(
-                &raw mut (*v_12).methods,
-                initializer_list::<BuiltinFunction> { __begin: &raw const t_23 as *const BuiltinFunction, __size: 2 },
-            );
-            let t_24: [basic_string_view<i8, CharTraitsI8>; 5] = [
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"byteLength".as_ptr(),
-                    __size: 10,
-                    _of: std::marker::PhantomData,
-                },
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"maxByteLength".as_ptr(),
-                    __size: 13,
-                    _of: std::marker::PhantomData,
-                },
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"resizable".as_ptr(),
-                    __size: 9,
-                    _of: std::marker::PhantomData,
-                },
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"detached".as_ptr(),
-                    __size: 8,
-                    _of: std::marker::PhantomData,
-                },
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"growable".as_ptr(),
-                    __size: 8,
-                    _of: std::marker::PhantomData,
-                },
-            ];
-            VectorStringViewAllocator::construct_from_initializer_list(
-                &raw mut (*v_12).properties,
-                InitializerListStringView {
-                    __begin: &raw const t_24 as *const basic_string_view<i8, CharTraitsI8>,
-                    __size: 5,
-                },
-            );
-            (*v_12).writable = VectorStringViewAllocator::new();
-            let v_13 = a.add(13);
-            (*v_13).type_ = JsType::Date;
-            let t_25: [BuiltinFunction; 5] = [
+            *a.add(12) =
+                BuiltinType {
+                    type_: JsType::ArrayBuffer,
+                    methods: vector::<BuiltinFunction, allocator<BuiltinFunction>>::from_initializer_list(
+                        initializer_list::<BuiltinFunction>::of(&raw const t_24),
+                    ),
+                    properties: vector::<string_view, allocator<string_view>>::from_initializer_list(
+                        initializer_list::<string_view>::of({
+                            t_20 = [
+                                string_view::of(c"byteLength"),
+                                string_view::of(c"maxByteLength"),
+                                string_view::of(c"resizable"),
+                                string_view::of(c"detached"),
+                                string_view::of(c"growable"),
+                            ];
+                            &raw const t_20
+                        }),
+                    ),
+                    writable: vector::<string_view, allocator<string_view>>::new(),
+                };
+            let mut t_26: [BuiltinFunction; 5] = [
+                f(string_view::of(c"getTime"), 0, 0, JsType::Number, JsType::Unknown, JsType::Unknown, JsType::Unknown),
                 f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"getTime".as_ptr(),
-                        __size: 7,
-                        _of: std::marker::PhantomData,
-                    },
+                    string_view::of(c"getFullYear"),
                     0,
                     0,
                     JsType::Number,
@@ -2641,24 +1360,7 @@ impl Environment {
                     JsType::Unknown,
                 ),
                 f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"getFullYear".as_ptr(),
-                        __size: 11,
-                        _of: std::marker::PhantomData,
-                    },
-                    0,
-                    0,
-                    JsType::Number,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"toISOString".as_ptr(),
-                        __size: 11,
-                        _of: std::marker::PhantomData,
-                    },
+                    string_view::of(c"toISOString"),
                     0,
                     0,
                     JsType::String,
@@ -2666,47 +1368,19 @@ impl Environment {
                     JsType::Unknown,
                     JsType::Unknown,
                 ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"setTime".as_ptr(),
-                        __size: 7,
-                        _of: std::marker::PhantomData,
-                    },
-                    1,
-                    1,
-                    JsType::Number,
-                    JsType::Number,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"valueOf".as_ptr(),
-                        __size: 7,
-                        _of: std::marker::PhantomData,
-                    },
-                    0,
-                    0,
-                    JsType::Number,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                ),
+                f(string_view::of(c"setTime"), 1, 1, JsType::Number, JsType::Number, JsType::Unknown, JsType::Unknown),
+                f(string_view::of(c"valueOf"), 0, 0, JsType::Number, JsType::Unknown, JsType::Unknown, JsType::Unknown),
             ];
-            VectorBuiltinFunction::construct_from_initializer_list(
-                &raw mut (*v_13).methods,
-                initializer_list::<BuiltinFunction> { __begin: &raw const t_25 as *const BuiltinFunction, __size: 5 },
-            );
-            (*v_13).properties = VectorStringViewAllocator::new();
-            (*v_13).writable = VectorStringViewAllocator::new();
-            let v_14 = a.add(14);
-            (*v_14).type_ = JsType::Error;
-            let t_26: [BuiltinFunction; 1] = [f(
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"toString".as_ptr(),
-                    __size: 8,
-                    _of: std::marker::PhantomData,
-                },
+            *a.add(13) = BuiltinType {
+                type_: JsType::Date,
+                methods: vector::<BuiltinFunction, allocator<BuiltinFunction>>::from_initializer_list(
+                    initializer_list::<BuiltinFunction>::of(&raw const t_26),
+                ),
+                properties: vector::<string_view, allocator<string_view>>::new(),
+                writable: vector::<string_view, allocator<string_view>>::new(),
+            };
+            let mut t_27: [BuiltinFunction; 1] = [f(
+                string_view::of(c"toString"),
                 0,
                 0,
                 JsType::String,
@@ -2714,43 +1388,22 @@ impl Environment {
                 JsType::Unknown,
                 JsType::Unknown,
             )];
-            VectorBuiltinFunction::construct_from_initializer_list(
-                &raw mut (*v_14).methods,
-                initializer_list::<BuiltinFunction> { __begin: &raw const t_26 as *const BuiltinFunction, __size: 1 },
-            );
-            let t_27: [basic_string_view<i8, CharTraitsI8>; 3] = [
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"message".as_ptr(),
-                    __size: 7,
-                    _of: std::marker::PhantomData,
-                },
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"name".as_ptr(),
-                    __size: 4,
-                    _of: std::marker::PhantomData,
-                },
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"stack".as_ptr(),
-                    __size: 5,
-                    _of: std::marker::PhantomData,
-                },
-            ];
-            VectorStringViewAllocator::construct_from_initializer_list(
-                &raw mut (*v_14).properties,
-                InitializerListStringView {
-                    __begin: &raw const t_27 as *const basic_string_view<i8, CharTraitsI8>,
-                    __size: 3,
-                },
-            );
-            (*v_14).writable = VectorStringViewAllocator::new();
-            let v_15 = a.add(15);
-            (*v_15).type_ = JsType::Symbol;
-            let t_28: [BuiltinFunction; 1] = [f(
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"toString".as_ptr(),
-                    __size: 8,
-                    _of: std::marker::PhantomData,
-                },
+            *a.add(14) =
+                BuiltinType {
+                    type_: JsType::Error,
+                    methods: vector::<BuiltinFunction, allocator<BuiltinFunction>>::from_initializer_list(
+                        initializer_list::<BuiltinFunction>::of(&raw const t_27),
+                    ),
+                    properties: vector::<string_view, allocator<string_view>>::from_initializer_list(
+                        initializer_list::<string_view>::of({
+                            t_23 = [string_view::of(c"message"), string_view::of(c"name"), string_view::of(c"stack")];
+                            &raw const t_23
+                        }),
+                    ),
+                    writable: vector::<string_view, allocator<string_view>>::new(),
+                };
+            let t_29: [BuiltinFunction; 1] = [f(
+                string_view::of(c"toString"),
                 0,
                 0,
                 JsType::String,
@@ -2758,129 +1411,64 @@ impl Environment {
                 JsType::Unknown,
                 JsType::Unknown,
             )];
-            VectorBuiltinFunction::construct_from_initializer_list(
-                &raw mut (*v_15).methods,
-                initializer_list::<BuiltinFunction> { __begin: &raw const t_28 as *const BuiltinFunction, __size: 1 },
-            );
-            let t_29: [basic_string_view<i8, CharTraitsI8>; 1] = [basic_string_view::<i8, CharTraitsI8> {
-                __data: c"description".as_ptr(),
-                __size: 11,
-                _of: std::marker::PhantomData,
-            }];
-            VectorStringViewAllocator::construct_from_initializer_list(
-                &raw mut (*v_15).properties,
-                InitializerListStringView {
-                    __begin: &raw const t_29 as *const basic_string_view<i8, CharTraitsI8>,
-                    __size: 1,
-                },
-            );
-            (*v_15).writable = VectorStringViewAllocator::new();
-            VectorBuiltinType::assign_initializer_list_initializer_list_2(
+            *a.add(15) =
+                BuiltinType {
+                    type_: JsType::Symbol,
+                    methods: vector::<BuiltinFunction, allocator<BuiltinFunction>>::from_initializer_list(
+                        initializer_list::<BuiltinFunction>::of(&raw const t_29),
+                    ),
+                    properties: vector::<string_view, allocator<string_view>>::from_initializer_list(
+                        initializer_list::<string_view>::of({
+                            t_25 = [string_view::of(c"description")];
+                            &raw const t_25
+                        }),
+                    ),
+                    writable: vector::<string_view, allocator<string_view>>::new(),
+                };
+            vector::<BuiltinType, allocator<BuiltinType>>::assign_initializer_list_initializer_list_2(
                 &raw mut (*this).types,
-                initializer_list::<BuiltinType> { __begin: t.live() as *const BuiltinType, __size: 16 },
+                initializer_list::<BuiltinType>::of(t_28.live()),
             );
         }
         // A store to a getter of a prototype does nothing (or throws in strict
         // code). These properties are data properties that a store changes.
         for type_ in rt::each(
-            VectorBuiltinType::begin(&raw mut (*this).types).__i,
-            VectorBuiltinType::end(&raw mut (*this).types).__i,
+            vector::<BuiltinType, allocator<BuiltinType>>::begin_mut(&raw mut (*this).types).__i,
+            vector::<BuiltinType, allocator<BuiltinType>>::end_mut(&raw mut (*this).types).__i,
         ) {
             match (*type_).type_ {
                 JsType::Array => {
-                    VectorStringViewAllocator::assign_initializer_list(
+                    vector::<string_view, allocator<string_view>>::assign_initializer_list(
                         &raw mut (*type_).writable,
-                        InitializerListStringView {
-                            __begin: &[
-                                basic_string_view::<i8, CharTraitsI8> {
-                                    __data: c"length".as_ptr(),
-                                    __size: 6,
-                                    _of: std::marker::PhantomData,
-                                },
-                                basic_string_view::<i8, CharTraitsI8> {
-                                    __data: c"0".as_ptr(),
-                                    __size: 1,
-                                    _of: std::marker::PhantomData,
-                                },
-                                basic_string_view::<i8, CharTraitsI8> {
-                                    __data: c"1".as_ptr(),
-                                    __size: 1,
-                                    _of: std::marker::PhantomData,
-                                },
-                            ] as *const [basic_string_view<i8, CharTraitsI8>; 3]
-                                as *const basic_string_view<i8, CharTraitsI8>,
-                            __size: 3,
-                        },
+                        initializer_list::of(&[
+                            string_view::of(c"length"),
+                            string_view::of(c"0"),
+                            string_view::of(c"1"),
+                        ]),
                     );
                 }
                 JsType::RegExp => {
-                    VectorStringViewAllocator::assign_initializer_list(
+                    vector::<string_view, allocator<string_view>>::assign_initializer_list(
                         &raw mut (*type_).writable,
-                        InitializerListStringView {
-                            __begin: &[basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"lastIndex".as_ptr(),
-                                __size: 9,
-                                _of: std::marker::PhantomData,
-                            }] as *const [basic_string_view<i8, CharTraitsI8>; 1]
-                                as *const basic_string_view<i8, CharTraitsI8>,
-                            __size: 1,
-                        },
+                        initializer_list::of(&[string_view::of(c"lastIndex")]),
                     );
                 }
                 JsType::TypedArray => {
-                    VectorStringViewAllocator::assign_initializer_list(
+                    vector::<string_view, allocator<string_view>>::assign_initializer_list(
                         &raw mut (*type_).writable,
-                        InitializerListStringView {
-                            __begin: &[
-                                basic_string_view::<i8, CharTraitsI8> {
-                                    __data: c"0".as_ptr(),
-                                    __size: 1,
-                                    _of: std::marker::PhantomData,
-                                },
-                                basic_string_view::<i8, CharTraitsI8> {
-                                    __data: c"1".as_ptr(),
-                                    __size: 1,
-                                    _of: std::marker::PhantomData,
-                                },
-                            ] as *const [basic_string_view<i8, CharTraitsI8>; 2]
-                                as *const basic_string_view<i8, CharTraitsI8>,
-                            __size: 2,
-                        },
+                        initializer_list::of(&[string_view::of(c"0"), string_view::of(c"1")]),
                     );
                 }
                 JsType::Function => {
-                    VectorStringViewAllocator::assign_initializer_list(
+                    vector::<string_view, allocator<string_view>>::assign_initializer_list(
                         &raw mut (*type_).writable,
-                        InitializerListStringView {
-                            __begin: &[basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"prototype".as_ptr(),
-                                __size: 9,
-                                _of: std::marker::PhantomData,
-                            }] as *const [basic_string_view<i8, CharTraitsI8>; 1]
-                                as *const basic_string_view<i8, CharTraitsI8>,
-                            __size: 1,
-                        },
+                        initializer_list::of(&[string_view::of(c"prototype")]),
                     );
                 }
                 JsType::Error => {
-                    VectorStringViewAllocator::assign_initializer_list(
+                    vector::<string_view, allocator<string_view>>::assign_initializer_list(
                         &raw mut (*type_).writable,
-                        InitializerListStringView {
-                            __begin: &[
-                                basic_string_view::<i8, CharTraitsI8> {
-                                    __data: c"message".as_ptr(),
-                                    __size: 7,
-                                    _of: std::marker::PhantomData,
-                                },
-                                basic_string_view::<i8, CharTraitsI8> {
-                                    __data: c"name".as_ptr(),
-                                    __size: 4,
-                                    _of: std::marker::PhantomData,
-                                },
-                            ] as *const [basic_string_view<i8, CharTraitsI8>; 2]
-                                as *const basic_string_view<i8, CharTraitsI8>,
-                            __size: 2,
-                        },
+                        initializer_list::of(&[string_view::of(c"message"), string_view::of(c"name")]),
                     );
                 }
                 _ => {}
@@ -2888,2171 +1476,1546 @@ impl Environment {
         }
         // --- globals --------------------------------------------------------------
         {
-            rt::temp!(t, [BuiltinGlobal; 50]);
-            let a = t.p() as *mut BuiltinGlobal;
-            (*a).name = basic_string_view::<i8, CharTraitsI8> {
-                __data: c"Object".as_ptr(),
-                __size: 6,
-                _of: std::marker::PhantomData,
+            let mut t = rt::room!([BuiltinFunction; 18]);
+            let mut t_2 = rt::room!([string_view; 1]);
+            let mut t_3 = rt::room!([BuiltinFunction; 3]);
+            let mut t_4 = rt::room!([string_view; 1]);
+            let mut t_5 = rt::room!([string_view; 1]);
+            let mut t_6 = rt::room!([BuiltinFunction; 3]);
+            let mut t_7 = rt::room!([string_view; 1]);
+            let mut t_8 = rt::room!([BuiltinFunction; 6]);
+            let mut t_9 = rt::room!([string_view; 8]);
+            let mut t_10 = rt::room!([BuiltinFunction; 1]);
+            let mut t_11 = rt::room!([string_view; 12]);
+            let mut t_12 = rt::room!([BuiltinFunction; 2]);
+            let mut t_13 = rt::room!([BuiltinFunction; 22]);
+            let mut t_14 = rt::room!([string_view; 4]);
+            let mut t_15 = rt::room!([BuiltinFunction; 3]);
+            let mut t_16 = rt::room!([BuiltinFunction; 10]);
+            let mut t_17 = rt::room!([BuiltinFunction; 1]);
+            let mut t_18 = rt::room!([BuiltinFunction; 8]);
+            let mut t_19 = rt::room!([BuiltinFunction; 1]);
+            let mut t_20 = rt::room!([BuiltinFunction; 1]);
+            let mut t_21 = rt::room!([BuiltinFunction; 1]);
+            let mut t_22 = rt::room!([BuiltinFunction; 2]);
+            let mut t_23 = rt::room!([string_view; 1]);
+            let mut t_24 = rt::room!([BuiltinFunction; 1]);
+            let mut t_25 = rt::room!([BuiltinFunction; 4]);
+            let mut t_26 = rt::room!([BuiltinFunction; 1]);
+            let mut t_27 = rt::room!([string_view; 1]);
+            rt::temp!(t_28, [BuiltinGlobal; 50]);
+            let a = t_28.p() as *mut BuiltinGlobal;
+            *a = BuiltinGlobal {
+                name: string_view::of(c"Object"),
+                type_: JsType::Class,
+                constructible: true,
+                instance_type: JsType::Object,
+                min_args: 0,
+                max_args: 1,
+                static_methods: vector::<BuiltinFunction, allocator<BuiltinFunction>>::from_initializer_list(
+                    initializer_list::<BuiltinFunction>::of({
+                        t = [
+                            f(
+                                string_view::of(c"keys"),
+                                1,
+                                1,
+                                JsType::Array,
+                                JsType::Object,
+                                JsType::Unknown,
+                                JsType::Unknown,
+                            ),
+                            f(
+                                string_view::of(c"values"),
+                                1,
+                                1,
+                                JsType::Array,
+                                JsType::Object,
+                                JsType::Unknown,
+                                JsType::Unknown,
+                            ),
+                            f(
+                                string_view::of(c"entries"),
+                                1,
+                                1,
+                                JsType::Array,
+                                JsType::Object,
+                                JsType::Unknown,
+                                JsType::Unknown,
+                            ),
+                            f(
+                                string_view::of(c"assign"),
+                                1,
+                                3,
+                                JsType::Object,
+                                JsType::Object,
+                                JsType::Object,
+                                JsType::Unknown,
+                            ),
+                            f(
+                                string_view::of(c"freeze"),
+                                1,
+                                1,
+                                JsType::Object,
+                                JsType::Object,
+                                JsType::Unknown,
+                                JsType::Unknown,
+                            ),
+                            f(
+                                string_view::of(c"seal"),
+                                1,
+                                1,
+                                JsType::Object,
+                                JsType::Object,
+                                JsType::Unknown,
+                                JsType::Unknown,
+                            ),
+                            f(
+                                string_view::of(c"preventExtensions"),
+                                1,
+                                1,
+                                JsType::Object,
+                                JsType::Object,
+                                JsType::Unknown,
+                                JsType::Unknown,
+                            ),
+                            f(
+                                string_view::of(c"isFrozen"),
+                                1,
+                                1,
+                                JsType::Boolean,
+                                JsType::Unknown,
+                                JsType::Unknown,
+                                JsType::Unknown,
+                            ),
+                            f(
+                                string_view::of(c"create"),
+                                1,
+                                2,
+                                JsType::Object,
+                                JsType::Object,
+                                JsType::Unknown,
+                                JsType::Unknown,
+                            ),
+                            f(
+                                string_view::of(c"getPrototypeOf"),
+                                1,
+                                1,
+                                JsType::Object,
+                                JsType::Object,
+                                JsType::Unknown,
+                                JsType::Unknown,
+                            ),
+                            f(
+                                string_view::of(c"setPrototypeOf"),
+                                2,
+                                2,
+                                JsType::Object,
+                                JsType::Object,
+                                JsType::Object,
+                                JsType::Unknown,
+                            ),
+                            f(
+                                string_view::of(c"defineProperty"),
+                                3,
+                                3,
+                                JsType::Object,
+                                JsType::Object,
+                                JsType::String,
+                                JsType::Object,
+                            ),
+                            f(
+                                string_view::of(c"getOwnPropertyNames"),
+                                1,
+                                1,
+                                JsType::Array,
+                                JsType::Object,
+                                JsType::Unknown,
+                                JsType::Unknown,
+                            ),
+                            f(
+                                string_view::of(c"getOwnPropertyDescriptor"),
+                                2,
+                                2,
+                                JsType::Object,
+                                JsType::Object,
+                                JsType::String,
+                                JsType::Unknown,
+                            ),
+                            f(
+                                string_view::of(c"fromEntries"),
+                                1,
+                                1,
+                                JsType::Object,
+                                JsType::Array,
+                                JsType::Unknown,
+                                JsType::Unknown,
+                            ),
+                            f(
+                                string_view::of(c"groupBy"),
+                                2,
+                                2,
+                                JsType::Object,
+                                JsType::Array,
+                                JsType::Function,
+                                JsType::Unknown,
+                            ),
+                            f(
+                                string_view::of(c"is"),
+                                2,
+                                2,
+                                JsType::Boolean,
+                                JsType::Unknown,
+                                JsType::Unknown,
+                                JsType::Unknown,
+                            ),
+                            f(
+                                string_view::of(c"hasOwn"),
+                                2,
+                                2,
+                                JsType::Boolean,
+                                JsType::Object,
+                                JsType::String,
+                                JsType::Unknown,
+                            ),
+                        ];
+                        &raw const t
+                    }),
+                ),
+                static_properties: vector::<string_view, allocator<string_view>>::from_initializer_list(
+                    initializer_list::<string_view>::of({
+                        t_2 = [string_view::of(c"prototype")];
+                        &raw const t_2
+                    }),
+                ),
+                params: span::<ArgSpec, *const ArgSpec>::new(),
             };
-            (*a).type_ = JsType::Class;
-            (*a).constructible = true;
-            (*a).instance_type = JsType::Object;
-            (*a).min_args = 0;
-            (*a).max_args = 1;
-            let t_2: [BuiltinFunction; 18] = [
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"keys".as_ptr(),
-                        __size: 4,
-                        _of: std::marker::PhantomData,
-                    },
-                    1,
-                    1,
-                    JsType::Array,
-                    JsType::Object,
-                    JsType::Unknown,
-                    JsType::Unknown,
+            *a.add(1) = BuiltinGlobal {
+                name: string_view::of(c"Array"),
+                type_: JsType::Class,
+                constructible: true,
+                instance_type: JsType::Array,
+                min_args: 0,
+                max_args: 3,
+                static_methods: vector::<BuiltinFunction, allocator<BuiltinFunction>>::from_initializer_list(
+                    initializer_list::<BuiltinFunction>::of({
+                        t_3 = [
+                            f(
+                                string_view::of(c"from"),
+                                1,
+                                2,
+                                JsType::Array,
+                                JsType::Unknown,
+                                JsType::Function,
+                                JsType::Unknown,
+                            ),
+                            f(
+                                string_view::of(c"of"),
+                                0,
+                                3,
+                                JsType::Array,
+                                JsType::Unknown,
+                                JsType::Unknown,
+                                JsType::Unknown,
+                            ),
+                            f(
+                                string_view::of(c"isArray"),
+                                1,
+                                1,
+                                JsType::Boolean,
+                                JsType::Unknown,
+                                JsType::Unknown,
+                                JsType::Unknown,
+                            ),
+                        ];
+                        &raw const t_3
+                    }),
                 ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"values".as_ptr(),
-                        __size: 6,
-                        _of: std::marker::PhantomData,
-                    },
-                    1,
-                    1,
-                    JsType::Array,
-                    JsType::Object,
-                    JsType::Unknown,
-                    JsType::Unknown,
+                static_properties: vector::<string_view, allocator<string_view>>::from_initializer_list(
+                    initializer_list::<string_view>::of({
+                        t_4 = [string_view::of(c"prototype")];
+                        &raw const t_4
+                    }),
                 ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"entries".as_ptr(),
-                        __size: 7,
-                        _of: std::marker::PhantomData,
-                    },
-                    1,
-                    1,
-                    JsType::Array,
-                    JsType::Object,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"assign".as_ptr(),
-                        __size: 6,
-                        _of: std::marker::PhantomData,
-                    },
-                    1,
-                    3,
-                    JsType::Object,
-                    JsType::Object,
-                    JsType::Object,
-                    JsType::Unknown,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"freeze".as_ptr(),
-                        __size: 6,
-                        _of: std::marker::PhantomData,
-                    },
-                    1,
-                    1,
-                    JsType::Object,
-                    JsType::Object,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"seal".as_ptr(),
-                        __size: 4,
-                        _of: std::marker::PhantomData,
-                    },
-                    1,
-                    1,
-                    JsType::Object,
-                    JsType::Object,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"preventExtensions".as_ptr(),
-                        __size: 17,
-                        _of: std::marker::PhantomData,
-                    },
-                    1,
-                    1,
-                    JsType::Object,
-                    JsType::Object,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"isFrozen".as_ptr(),
-                        __size: 8,
-                        _of: std::marker::PhantomData,
-                    },
-                    1,
-                    1,
-                    JsType::Boolean,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"create".as_ptr(),
-                        __size: 6,
-                        _of: std::marker::PhantomData,
-                    },
-                    1,
-                    2,
-                    JsType::Object,
-                    JsType::Object,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"getPrototypeOf".as_ptr(),
-                        __size: 14,
-                        _of: std::marker::PhantomData,
-                    },
-                    1,
-                    1,
-                    JsType::Object,
-                    JsType::Object,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"setPrototypeOf".as_ptr(),
-                        __size: 14,
-                        _of: std::marker::PhantomData,
-                    },
-                    2,
-                    2,
-                    JsType::Object,
-                    JsType::Object,
-                    JsType::Object,
-                    JsType::Unknown,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"defineProperty".as_ptr(),
-                        __size: 14,
-                        _of: std::marker::PhantomData,
-                    },
-                    3,
-                    3,
-                    JsType::Object,
-                    JsType::Object,
-                    JsType::String,
-                    JsType::Object,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"getOwnPropertyNames".as_ptr(),
-                        __size: 19,
-                        _of: std::marker::PhantomData,
-                    },
-                    1,
-                    1,
-                    JsType::Array,
-                    JsType::Object,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"getOwnPropertyDescriptor".as_ptr(),
-                        __size: 24,
-                        _of: std::marker::PhantomData,
-                    },
-                    2,
-                    2,
-                    JsType::Object,
-                    JsType::Object,
-                    JsType::String,
-                    JsType::Unknown,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"fromEntries".as_ptr(),
-                        __size: 11,
-                        _of: std::marker::PhantomData,
-                    },
-                    1,
-                    1,
-                    JsType::Object,
-                    JsType::Array,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"groupBy".as_ptr(),
-                        __size: 7,
-                        _of: std::marker::PhantomData,
-                    },
-                    2,
-                    2,
-                    JsType::Object,
-                    JsType::Array,
-                    JsType::Function,
-                    JsType::Unknown,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"is".as_ptr(),
-                        __size: 2,
-                        _of: std::marker::PhantomData,
-                    },
-                    2,
-                    2,
-                    JsType::Boolean,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"hasOwn".as_ptr(),
-                        __size: 6,
-                        _of: std::marker::PhantomData,
-                    },
-                    2,
-                    2,
-                    JsType::Boolean,
-                    JsType::Object,
-                    JsType::String,
-                    JsType::Unknown,
-                ),
-            ];
-            VectorBuiltinFunction::construct_from_initializer_list(
-                &raw mut (*a).static_methods,
-                initializer_list::<BuiltinFunction> { __begin: &raw const t_2 as *const BuiltinFunction, __size: 18 },
-            );
-            let t_3: [basic_string_view<i8, CharTraitsI8>; 1] = [basic_string_view::<i8, CharTraitsI8> {
-                __data: c"prototype".as_ptr(),
-                __size: 9,
-                _of: std::marker::PhantomData,
-            }];
-            VectorStringViewAllocator::construct_from_initializer_list(
-                &raw mut (*a).static_properties,
-                InitializerListStringView {
-                    __begin: &raw const t_3 as *const basic_string_view<i8, CharTraitsI8>,
-                    __size: 1,
-                },
-            );
-            (*a).params = span::<ArgSpec, *const ArgSpec>::new();
-            let v = a.add(1);
-            (*v).name = basic_string_view::<i8, CharTraitsI8> {
-                __data: c"Array".as_ptr(),
-                __size: 5,
-                _of: std::marker::PhantomData,
+                params: span::<ArgSpec, *const ArgSpec>::new(),
             };
-            (*v).type_ = JsType::Class;
-            (*v).constructible = true;
-            (*v).instance_type = JsType::Array;
-            (*v).min_args = 0;
-            (*v).max_args = 3;
-            let t_4: [BuiltinFunction; 3] = [
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"from".as_ptr(),
-                        __size: 4,
-                        _of: std::marker::PhantomData,
-                    },
-                    1,
-                    2,
-                    JsType::Array,
-                    JsType::Unknown,
-                    JsType::Function,
-                    JsType::Unknown,
+            *a.add(2) = BuiltinGlobal {
+                name: string_view::of(c"Function"),
+                type_: JsType::Class,
+                constructible: true,
+                instance_type: JsType::Function,
+                min_args: 0,
+                max_args: 2,
+                static_methods: vector::<BuiltinFunction, allocator<BuiltinFunction>>::new(),
+                static_properties: vector::<string_view, allocator<string_view>>::from_initializer_list(
+                    initializer_list::<string_view>::of({
+                        t_5 = [string_view::of(c"prototype")];
+                        &raw const t_5
+                    }),
                 ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"of".as_ptr(),
-                        __size: 2,
-                        _of: std::marker::PhantomData,
-                    },
-                    0,
-                    3,
-                    JsType::Array,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"isArray".as_ptr(),
-                        __size: 7,
-                        _of: std::marker::PhantomData,
-                    },
-                    1,
-                    1,
-                    JsType::Boolean,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                ),
-            ];
-            VectorBuiltinFunction::construct_from_initializer_list(
-                &raw mut (*v).static_methods,
-                initializer_list::<BuiltinFunction> { __begin: &raw const t_4 as *const BuiltinFunction, __size: 3 },
-            );
-            let t_5: [basic_string_view<i8, CharTraitsI8>; 1] = [basic_string_view::<i8, CharTraitsI8> {
-                __data: c"prototype".as_ptr(),
-                __size: 9,
-                _of: std::marker::PhantomData,
-            }];
-            VectorStringViewAllocator::construct_from_initializer_list(
-                &raw mut (*v).static_properties,
-                InitializerListStringView {
-                    __begin: &raw const t_5 as *const basic_string_view<i8, CharTraitsI8>,
-                    __size: 1,
-                },
-            );
-            (*v).params = span::<ArgSpec, *const ArgSpec>::new();
-            let v_2 = a.add(2);
-            (*v_2).name = basic_string_view::<i8, CharTraitsI8> {
-                __data: c"Function".as_ptr(),
-                __size: 8,
-                _of: std::marker::PhantomData,
+                params: span::<ArgSpec, *const ArgSpec>::new(),
             };
-            (*v_2).type_ = JsType::Class;
-            (*v_2).constructible = true;
-            (*v_2).instance_type = JsType::Function;
-            (*v_2).min_args = 0;
-            (*v_2).max_args = 2;
-            (*v_2).static_methods = VectorBuiltinFunction::new();
-            let t_6: [basic_string_view<i8, CharTraitsI8>; 1] = [basic_string_view::<i8, CharTraitsI8> {
-                __data: c"prototype".as_ptr(),
-                __size: 9,
-                _of: std::marker::PhantomData,
-            }];
-            VectorStringViewAllocator::construct_from_initializer_list(
-                &raw mut (*v_2).static_properties,
-                InitializerListStringView {
-                    __begin: &raw const t_6 as *const basic_string_view<i8, CharTraitsI8>,
-                    __size: 1,
-                },
-            );
-            (*v_2).params = span::<ArgSpec, *const ArgSpec>::new();
-            let v_3 = a.add(3);
-            (*v_3).name = basic_string_view::<i8, CharTraitsI8> {
-                __data: c"String".as_ptr(),
-                __size: 6,
-                _of: std::marker::PhantomData,
+            *a.add(3) = BuiltinGlobal {
+                name: string_view::of(c"String"),
+                type_: JsType::Class,
+                constructible: false,
+                instance_type: JsType::String,
+                min_args: 0,
+                max_args: 1,
+                static_methods: vector::<BuiltinFunction, allocator<BuiltinFunction>>::from_initializer_list(
+                    initializer_list::<BuiltinFunction>::of({
+                        t_6 = [
+                            f(
+                                string_view::of(c"fromCharCode"),
+                                0,
+                                3,
+                                JsType::String,
+                                JsType::Number,
+                                JsType::Number,
+                                JsType::Number,
+                            ),
+                            f(
+                                string_view::of(c"fromCodePoint"),
+                                0,
+                                2,
+                                JsType::String,
+                                JsType::Number,
+                                JsType::Number,
+                                JsType::Unknown,
+                            ),
+                            f(
+                                string_view::of(c"raw"),
+                                1,
+                                1,
+                                JsType::String,
+                                JsType::Object,
+                                JsType::Unknown,
+                                JsType::Unknown,
+                            ),
+                        ];
+                        &raw const t_6
+                    }),
+                ),
+                static_properties: vector::<string_view, allocator<string_view>>::from_initializer_list(
+                    initializer_list::<string_view>::of({
+                        t_7 = [string_view::of(c"prototype")];
+                        &raw const t_7
+                    }),
+                ),
+                params: span::<ArgSpec, *const ArgSpec>::new(),
             };
-            (*v_3).type_ = JsType::Class;
-            (*v_3).constructible = false;
-            (*v_3).instance_type = JsType::String;
-            (*v_3).min_args = 0;
-            (*v_3).max_args = 1;
-            let t_7: [BuiltinFunction; 3] = [
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"fromCharCode".as_ptr(),
-                        __size: 12,
-                        _of: std::marker::PhantomData,
-                    },
-                    0,
-                    3,
-                    JsType::String,
-                    JsType::Number,
-                    JsType::Number,
-                    JsType::Number,
+            *a.add(4) = BuiltinGlobal {
+                name: string_view::of(c"Number"),
+                type_: JsType::Class,
+                constructible: false,
+                instance_type: JsType::Number,
+                min_args: 0,
+                max_args: 1,
+                static_methods: vector::<BuiltinFunction, allocator<BuiltinFunction>>::from_initializer_list(
+                    initializer_list::<BuiltinFunction>::of({
+                        t_8 = [
+                            f(
+                                string_view::of(c"isInteger"),
+                                1,
+                                1,
+                                JsType::Boolean,
+                                JsType::Unknown,
+                                JsType::Unknown,
+                                JsType::Unknown,
+                            ),
+                            f(
+                                string_view::of(c"isSafeInteger"),
+                                1,
+                                1,
+                                JsType::Boolean,
+                                JsType::Unknown,
+                                JsType::Unknown,
+                                JsType::Unknown,
+                            ),
+                            f(
+                                string_view::of(c"isNaN"),
+                                1,
+                                1,
+                                JsType::Boolean,
+                                JsType::Unknown,
+                                JsType::Unknown,
+                                JsType::Unknown,
+                            ),
+                            f(
+                                string_view::of(c"isFinite"),
+                                1,
+                                1,
+                                JsType::Boolean,
+                                JsType::Unknown,
+                                JsType::Unknown,
+                                JsType::Unknown,
+                            ),
+                            f(
+                                string_view::of(c"parseFloat"),
+                                1,
+                                1,
+                                JsType::Number,
+                                JsType::String,
+                                JsType::Unknown,
+                                JsType::Unknown,
+                            ),
+                            f(
+                                string_view::of(c"parseInt"),
+                                1,
+                                2,
+                                JsType::Number,
+                                JsType::String,
+                                JsType::Number,
+                                JsType::Unknown,
+                            ),
+                        ];
+                        &raw const t_8
+                    }),
                 ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"fromCodePoint".as_ptr(),
-                        __size: 13,
-                        _of: std::marker::PhantomData,
-                    },
-                    0,
-                    2,
-                    JsType::String,
-                    JsType::Number,
-                    JsType::Number,
-                    JsType::Unknown,
+                static_properties: vector::<string_view, allocator<string_view>>::from_initializer_list(
+                    initializer_list::<string_view>::of({
+                        t_9 = [
+                            string_view::of(c"MAX_SAFE_INTEGER"),
+                            string_view::of(c"MIN_SAFE_INTEGER"),
+                            string_view::of(c"MAX_VALUE"),
+                            string_view::of(c"MIN_VALUE"),
+                            string_view::of(c"EPSILON"),
+                            string_view::of(c"NaN"),
+                            string_view::of(c"POSITIVE_INFINITY"),
+                            string_view::of(c"NEGATIVE_INFINITY"),
+                        ];
+                        &raw const t_9
+                    }),
                 ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"raw".as_ptr(),
-                        __size: 3,
-                        _of: std::marker::PhantomData,
-                    },
-                    1,
-                    1,
-                    JsType::String,
-                    JsType::Object,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                ),
-            ];
-            VectorBuiltinFunction::construct_from_initializer_list(
-                &raw mut (*v_3).static_methods,
-                initializer_list::<BuiltinFunction> { __begin: &raw const t_7 as *const BuiltinFunction, __size: 3 },
-            );
-            let t_8: [basic_string_view<i8, CharTraitsI8>; 1] = [basic_string_view::<i8, CharTraitsI8> {
-                __data: c"prototype".as_ptr(),
-                __size: 9,
-                _of: std::marker::PhantomData,
-            }];
-            VectorStringViewAllocator::construct_from_initializer_list(
-                &raw mut (*v_3).static_properties,
-                InitializerListStringView {
-                    __begin: &raw const t_8 as *const basic_string_view<i8, CharTraitsI8>,
-                    __size: 1,
-                },
-            );
-            (*v_3).params = span::<ArgSpec, *const ArgSpec>::new();
-            let v_4 = a.add(4);
-            (*v_4).name = basic_string_view::<i8, CharTraitsI8> {
-                __data: c"Number".as_ptr(),
-                __size: 6,
-                _of: std::marker::PhantomData,
+                params: span::<ArgSpec, *const ArgSpec>::new(),
             };
-            (*v_4).type_ = JsType::Class;
-            (*v_4).constructible = false;
-            (*v_4).instance_type = JsType::Number;
-            (*v_4).min_args = 0;
-            (*v_4).max_args = 1;
-            let t_9: [BuiltinFunction; 6] = [
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"isInteger".as_ptr(),
-                        __size: 9,
-                        _of: std::marker::PhantomData,
-                    },
-                    1,
-                    1,
-                    JsType::Boolean,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"isSafeInteger".as_ptr(),
-                        __size: 13,
-                        _of: std::marker::PhantomData,
-                    },
-                    1,
-                    1,
-                    JsType::Boolean,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"isNaN".as_ptr(),
-                        __size: 5,
-                        _of: std::marker::PhantomData,
-                    },
-                    1,
-                    1,
-                    JsType::Boolean,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"isFinite".as_ptr(),
-                        __size: 8,
-                        _of: std::marker::PhantomData,
-                    },
-                    1,
-                    1,
-                    JsType::Boolean,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"parseFloat".as_ptr(),
-                        __size: 10,
-                        _of: std::marker::PhantomData,
-                    },
-                    1,
-                    1,
-                    JsType::Number,
-                    JsType::String,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"parseInt".as_ptr(),
-                        __size: 8,
-                        _of: std::marker::PhantomData,
-                    },
-                    1,
-                    2,
-                    JsType::Number,
-                    JsType::String,
-                    JsType::Number,
-                    JsType::Unknown,
-                ),
-            ];
-            VectorBuiltinFunction::construct_from_initializer_list(
-                &raw mut (*v_4).static_methods,
-                initializer_list::<BuiltinFunction> { __begin: &raw const t_9 as *const BuiltinFunction, __size: 6 },
-            );
-            let t_10: [basic_string_view<i8, CharTraitsI8>; 8] = [
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"MAX_SAFE_INTEGER".as_ptr(),
-                    __size: 16,
-                    _of: std::marker::PhantomData,
-                },
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"MIN_SAFE_INTEGER".as_ptr(),
-                    __size: 16,
-                    _of: std::marker::PhantomData,
-                },
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"MAX_VALUE".as_ptr(),
-                    __size: 9,
-                    _of: std::marker::PhantomData,
-                },
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"MIN_VALUE".as_ptr(),
-                    __size: 9,
-                    _of: std::marker::PhantomData,
-                },
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"EPSILON".as_ptr(),
-                    __size: 7,
-                    _of: std::marker::PhantomData,
-                },
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"NaN".as_ptr(),
-                    __size: 3,
-                    _of: std::marker::PhantomData,
-                },
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"POSITIVE_INFINITY".as_ptr(),
-                    __size: 17,
-                    _of: std::marker::PhantomData,
-                },
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"NEGATIVE_INFINITY".as_ptr(),
-                    __size: 17,
-                    _of: std::marker::PhantomData,
-                },
-            ];
-            VectorStringViewAllocator::construct_from_initializer_list(
-                &raw mut (*v_4).static_properties,
-                InitializerListStringView {
-                    __begin: &raw const t_10 as *const basic_string_view<i8, CharTraitsI8>,
-                    __size: 8,
-                },
-            );
-            (*v_4).params = span::<ArgSpec, *const ArgSpec>::new();
             *a.add(5) = BuiltinGlobal {
-                name: basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"Boolean".as_ptr(),
-                    __size: 7,
-                    _of: std::marker::PhantomData,
-                },
+                name: string_view::of(c"Boolean"),
                 type_: JsType::Class,
                 constructible: false,
                 instance_type: JsType::Boolean,
                 min_args: 0,
                 max_args: 1,
-                static_methods: VectorBuiltinFunction::new(),
-                static_properties: VectorStringViewAllocator::new(),
+                static_methods: vector::<BuiltinFunction, allocator<BuiltinFunction>>::new(),
+                static_properties: vector::<string_view, allocator<string_view>>::new(),
                 params: span::<ArgSpec, *const ArgSpec>::new(),
             };
-            let v_5 = a.add(6);
-            (*v_5).name = basic_string_view::<i8, CharTraitsI8> {
-                __data: c"Symbol".as_ptr(),
-                __size: 6,
-                _of: std::marker::PhantomData,
-            };
-            (*v_5).type_ = JsType::Function;
-            (*v_5).constructible = false;
-            (*v_5).instance_type = JsType::Symbol;
-            (*v_5).min_args = 0;
-            (*v_5).max_args = 1;
-            let t_11: [BuiltinFunction; 1] = [f(
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"for".as_ptr(),
-                    __size: 3,
-                    _of: std::marker::PhantomData,
-                },
-                1,
-                1,
-                JsType::Symbol,
-                JsType::String,
-                JsType::Unknown,
-                JsType::Unknown,
-            )];
-            VectorBuiltinFunction::construct_from_initializer_list(
-                &raw mut (*v_5).static_methods,
-                initializer_list::<BuiltinFunction> { __begin: &raw const t_11 as *const BuiltinFunction, __size: 1 },
-            );
-            let t_12: [basic_string_view<i8, CharTraitsI8>; 12] = [
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"iterator".as_ptr(),
-                    __size: 8,
-                    _of: std::marker::PhantomData,
-                },
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"asyncIterator".as_ptr(),
-                    __size: 13,
-                    _of: std::marker::PhantomData,
-                },
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"hasInstance".as_ptr(),
-                    __size: 11,
-                    _of: std::marker::PhantomData,
-                },
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"toPrimitive".as_ptr(),
-                    __size: 11,
-                    _of: std::marker::PhantomData,
-                },
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"toStringTag".as_ptr(),
-                    __size: 11,
-                    _of: std::marker::PhantomData,
-                },
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"species".as_ptr(),
-                    __size: 7,
-                    _of: std::marker::PhantomData,
-                },
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"isConcatSpreadable".as_ptr(),
-                    __size: 18,
-                    _of: std::marker::PhantomData,
-                },
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"match".as_ptr(),
-                    __size: 5,
-                    _of: std::marker::PhantomData,
-                },
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"replace".as_ptr(),
-                    __size: 7,
-                    _of: std::marker::PhantomData,
-                },
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"split".as_ptr(),
-                    __size: 5,
-                    _of: std::marker::PhantomData,
-                },
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"unscopables".as_ptr(),
-                    __size: 11,
-                    _of: std::marker::PhantomData,
-                },
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"dispose".as_ptr(),
-                    __size: 7,
-                    _of: std::marker::PhantomData,
-                },
-            ];
-            VectorStringViewAllocator::construct_from_initializer_list(
-                &raw mut (*v_5).static_properties,
-                InitializerListStringView {
-                    __begin: &raw const t_12 as *const basic_string_view<i8, CharTraitsI8>,
-                    __size: 12,
-                },
-            );
-            (*v_5).params = span::<ArgSpec, *const ArgSpec>::new();
-            let v_6 = a.add(7);
-            (*v_6).name = basic_string_view::<i8, CharTraitsI8> {
-                __data: c"BigInt".as_ptr(),
-                __size: 6,
-                _of: std::marker::PhantomData,
-            };
-            (*v_6).type_ = JsType::Function;
-            (*v_6).constructible = false;
-            (*v_6).instance_type = JsType::BigInt;
-            (*v_6).min_args = 1;
-            (*v_6).max_args = 1;
-            let t_13: [BuiltinFunction; 2] = [
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"asIntN".as_ptr(),
-                        __size: 6,
-                        _of: std::marker::PhantomData,
-                    },
-                    2,
-                    2,
-                    JsType::BigInt,
-                    JsType::Number,
-                    JsType::BigInt,
-                    JsType::Unknown,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"asUintN".as_ptr(),
-                        __size: 7,
-                        _of: std::marker::PhantomData,
-                    },
-                    2,
-                    2,
-                    JsType::BigInt,
-                    JsType::Number,
-                    JsType::BigInt,
-                    JsType::Unknown,
-                ),
-            ];
-            VectorBuiltinFunction::construct_from_initializer_list(
-                &raw mut (*v_6).static_methods,
-                initializer_list::<BuiltinFunction> { __begin: &raw const t_13 as *const BuiltinFunction, __size: 2 },
-            );
-            (*v_6).static_properties = VectorStringViewAllocator::new();
-            (*v_6).params = span::<ArgSpec, *const ArgSpec>::new();
-            let v_7 = a.add(8);
-            (*v_7).name = basic_string_view::<i8, CharTraitsI8> {
-                __data: c"Math".as_ptr(),
-                __size: 4,
-                _of: std::marker::PhantomData,
-            };
-            (*v_7).type_ = JsType::Object;
-            (*v_7).constructible = false;
-            (*v_7).instance_type = JsType::Object;
-            (*v_7).min_args = 0;
-            (*v_7).max_args = 0;
-            let t_14: [BuiltinFunction; 22] = [
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"abs".as_ptr(),
-                        __size: 3,
-                        _of: std::marker::PhantomData,
-                    },
-                    1,
-                    1,
-                    JsType::Number,
-                    JsType::Number,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"floor".as_ptr(),
-                        __size: 5,
-                        _of: std::marker::PhantomData,
-                    },
-                    1,
-                    1,
-                    JsType::Number,
-                    JsType::Number,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"ceil".as_ptr(),
-                        __size: 4,
-                        _of: std::marker::PhantomData,
-                    },
-                    1,
-                    1,
-                    JsType::Number,
-                    JsType::Number,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"round".as_ptr(),
-                        __size: 5,
-                        _of: std::marker::PhantomData,
-                    },
-                    1,
-                    1,
-                    JsType::Number,
-                    JsType::Number,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"trunc".as_ptr(),
-                        __size: 5,
-                        _of: std::marker::PhantomData,
-                    },
-                    1,
-                    1,
-                    JsType::Number,
-                    JsType::Number,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"sign".as_ptr(),
-                        __size: 4,
-                        _of: std::marker::PhantomData,
-                    },
-                    1,
-                    1,
-                    JsType::Number,
-                    JsType::Number,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"sqrt".as_ptr(),
-                        __size: 4,
-                        _of: std::marker::PhantomData,
-                    },
-                    1,
-                    1,
-                    JsType::Number,
-                    JsType::Number,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"cbrt".as_ptr(),
-                        __size: 4,
-                        _of: std::marker::PhantomData,
-                    },
-                    1,
-                    1,
-                    JsType::Number,
-                    JsType::Number,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"pow".as_ptr(),
-                        __size: 3,
-                        _of: std::marker::PhantomData,
-                    },
-                    2,
-                    2,
-                    JsType::Number,
-                    JsType::Number,
-                    JsType::Number,
-                    JsType::Unknown,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"max".as_ptr(),
-                        __size: 3,
-                        _of: std::marker::PhantomData,
-                    },
-                    0,
-                    3,
-                    JsType::Number,
-                    JsType::Number,
-                    JsType::Number,
-                    JsType::Number,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"min".as_ptr(),
-                        __size: 3,
-                        _of: std::marker::PhantomData,
-                    },
-                    0,
-                    3,
-                    JsType::Number,
-                    JsType::Number,
-                    JsType::Number,
-                    JsType::Number,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"random".as_ptr(),
-                        __size: 6,
-                        _of: std::marker::PhantomData,
-                    },
-                    0,
-                    0,
-                    JsType::Number,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"sin".as_ptr(),
-                        __size: 3,
-                        _of: std::marker::PhantomData,
-                    },
-                    1,
-                    1,
-                    JsType::Number,
-                    JsType::Number,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"cos".as_ptr(),
-                        __size: 3,
-                        _of: std::marker::PhantomData,
-                    },
-                    1,
-                    1,
-                    JsType::Number,
-                    JsType::Number,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"atan2".as_ptr(),
-                        __size: 5,
-                        _of: std::marker::PhantomData,
-                    },
-                    2,
-                    2,
-                    JsType::Number,
-                    JsType::Number,
-                    JsType::Number,
-                    JsType::Unknown,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"log".as_ptr(),
-                        __size: 3,
-                        _of: std::marker::PhantomData,
-                    },
-                    1,
-                    1,
-                    JsType::Number,
-                    JsType::Number,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"exp".as_ptr(),
-                        __size: 3,
-                        _of: std::marker::PhantomData,
-                    },
-                    1,
-                    1,
-                    JsType::Number,
-                    JsType::Number,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"imul".as_ptr(),
-                        __size: 4,
-                        _of: std::marker::PhantomData,
-                    },
-                    2,
-                    2,
-                    JsType::Number,
-                    JsType::Number,
-                    JsType::Number,
-                    JsType::Unknown,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"clz32".as_ptr(),
-                        __size: 5,
-                        _of: std::marker::PhantomData,
-                    },
-                    1,
-                    1,
-                    JsType::Number,
-                    JsType::Number,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"fround".as_ptr(),
-                        __size: 6,
-                        _of: std::marker::PhantomData,
-                    },
-                    1,
-                    1,
-                    JsType::Number,
-                    JsType::Number,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"hypot".as_ptr(),
-                        __size: 5,
-                        _of: std::marker::PhantomData,
-                    },
-                    0,
-                    3,
-                    JsType::Number,
-                    JsType::Number,
-                    JsType::Number,
-                    JsType::Number,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"f16round".as_ptr(),
-                        __size: 8,
-                        _of: std::marker::PhantomData,
-                    },
-                    1,
-                    1,
-                    JsType::Number,
-                    JsType::Number,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                ),
-            ];
-            VectorBuiltinFunction::construct_from_initializer_list(
-                &raw mut (*v_7).static_methods,
-                initializer_list::<BuiltinFunction> { __begin: &raw const t_14 as *const BuiltinFunction, __size: 22 },
-            );
-            let t_15: [basic_string_view<i8, CharTraitsI8>; 4] = [
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"PI".as_ptr(),
-                    __size: 2,
-                    _of: std::marker::PhantomData,
-                },
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"E".as_ptr(),
-                    __size: 1,
-                    _of: std::marker::PhantomData,
-                },
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"LN2".as_ptr(),
-                    __size: 3,
-                    _of: std::marker::PhantomData,
-                },
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"SQRT2".as_ptr(),
-                    __size: 5,
-                    _of: std::marker::PhantomData,
-                },
-            ];
-            VectorStringViewAllocator::construct_from_initializer_list(
-                &raw mut (*v_7).static_properties,
-                InitializerListStringView {
-                    __begin: &raw const t_15 as *const basic_string_view<i8, CharTraitsI8>,
-                    __size: 4,
-                },
-            );
-            (*v_7).params = span::<ArgSpec, *const ArgSpec>::new();
-            let v_8 = a.add(9);
-            (*v_8).name = basic_string_view::<i8, CharTraitsI8> {
-                __data: c"JSON".as_ptr(),
-                __size: 4,
-                _of: std::marker::PhantomData,
-            };
-            (*v_8).type_ = JsType::Object;
-            (*v_8).constructible = false;
-            (*v_8).instance_type = JsType::Object;
-            (*v_8).min_args = 0;
-            (*v_8).max_args = 0;
-            let t_16: [BuiltinFunction; 3] = [
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"stringify".as_ptr(),
-                        __size: 9,
-                        _of: std::marker::PhantomData,
-                    },
-                    1,
-                    3,
-                    JsType::String,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"parse".as_ptr(),
-                        __size: 5,
-                        _of: std::marker::PhantomData,
-                    },
-                    1,
-                    2,
-                    JsType::Unknown,
-                    JsType::String,
-                    JsType::Function,
-                    JsType::Unknown,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"rawJSON".as_ptr(),
-                        __size: 7,
-                        _of: std::marker::PhantomData,
-                    },
-                    1,
-                    1,
-                    JsType::Object,
-                    JsType::String,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                ),
-            ];
-            VectorBuiltinFunction::construct_from_initializer_list(
-                &raw mut (*v_8).static_methods,
-                initializer_list::<BuiltinFunction> { __begin: &raw const t_16 as *const BuiltinFunction, __size: 3 },
-            );
-            (*v_8).static_properties = VectorStringViewAllocator::new();
-            (*v_8).params = span::<ArgSpec, *const ArgSpec>::new();
-            let v_9 = a.add(10);
-            (*v_9).name = basic_string_view::<i8, CharTraitsI8> {
-                __data: c"Reflect".as_ptr(),
-                __size: 7,
-                _of: std::marker::PhantomData,
-            };
-            (*v_9).type_ = JsType::Object;
-            (*v_9).constructible = false;
-            (*v_9).instance_type = JsType::Object;
-            (*v_9).min_args = 0;
-            (*v_9).max_args = 0;
-            let t_17: [BuiltinFunction; 10] = [
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"get".as_ptr(),
-                        __size: 3,
-                        _of: std::marker::PhantomData,
-                    },
-                    2,
-                    3,
-                    JsType::Unknown,
-                    JsType::Object,
-                    JsType::String,
-                    JsType::Unknown,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"set".as_ptr(),
-                        __size: 3,
-                        _of: std::marker::PhantomData,
-                    },
-                    3,
-                    3,
-                    JsType::Boolean,
-                    JsType::Object,
-                    JsType::String,
-                    JsType::Unknown,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"has".as_ptr(),
-                        __size: 3,
-                        _of: std::marker::PhantomData,
-                    },
-                    2,
-                    2,
-                    JsType::Boolean,
-                    JsType::Object,
-                    JsType::String,
-                    JsType::Unknown,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"ownKeys".as_ptr(),
-                        __size: 7,
-                        _of: std::marker::PhantomData,
-                    },
-                    1,
-                    1,
-                    JsType::Array,
-                    JsType::Object,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"apply".as_ptr(),
-                        __size: 5,
-                        _of: std::marker::PhantomData,
-                    },
-                    3,
-                    3,
-                    JsType::Unknown,
-                    JsType::Function,
-                    JsType::Unknown,
-                    JsType::Array,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"construct".as_ptr(),
-                        __size: 9,
-                        _of: std::marker::PhantomData,
-                    },
-                    2,
-                    3,
-                    JsType::Object,
-                    JsType::Class,
-                    JsType::Array,
-                    JsType::Unknown,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"defineProperty".as_ptr(),
-                        __size: 14,
-                        _of: std::marker::PhantomData,
-                    },
-                    3,
-                    3,
-                    JsType::Boolean,
-                    JsType::Object,
-                    JsType::String,
-                    JsType::Object,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"deleteProperty".as_ptr(),
-                        __size: 14,
-                        _of: std::marker::PhantomData,
-                    },
-                    2,
-                    2,
-                    JsType::Boolean,
-                    JsType::Object,
-                    JsType::String,
-                    JsType::Unknown,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"getPrototypeOf".as_ptr(),
-                        __size: 14,
-                        _of: std::marker::PhantomData,
-                    },
-                    1,
-                    1,
-                    JsType::Object,
-                    JsType::Object,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"setPrototypeOf".as_ptr(),
-                        __size: 14,
-                        _of: std::marker::PhantomData,
-                    },
-                    2,
-                    2,
-                    JsType::Boolean,
-                    JsType::Object,
-                    JsType::Object,
-                    JsType::Unknown,
-                ),
-            ];
-            VectorBuiltinFunction::construct_from_initializer_list(
-                &raw mut (*v_9).static_methods,
-                initializer_list::<BuiltinFunction> { __begin: &raw const t_17 as *const BuiltinFunction, __size: 10 },
-            );
-            (*v_9).static_properties = VectorStringViewAllocator::new();
-            (*v_9).params = span::<ArgSpec, *const ArgSpec>::new();
-            let v_10 = a.add(11);
-            (*v_10).name = basic_string_view::<i8, CharTraitsI8> {
-                __data: c"Map".as_ptr(),
-                __size: 3,
-                _of: std::marker::PhantomData,
-            };
-            (*v_10).type_ = JsType::Class;
-            (*v_10).constructible = true;
-            (*v_10).instance_type = JsType::Map;
-            (*v_10).min_args = 0;
-            (*v_10).max_args = 1;
-            let t_18: [BuiltinFunction; 1] = [f(
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"groupBy".as_ptr(),
-                    __size: 7,
-                    _of: std::marker::PhantomData,
-                },
-                2,
-                2,
-                JsType::Map,
-                JsType::Array,
-                JsType::Function,
-                JsType::Unknown,
-            )];
-            VectorBuiltinFunction::construct_from_initializer_list(
-                &raw mut (*v_10).static_methods,
-                initializer_list::<BuiltinFunction> { __begin: &raw const t_18 as *const BuiltinFunction, __size: 1 },
-            );
-            (*v_10).static_properties = VectorStringViewAllocator::new();
-            (*v_10).params = span::<ArgSpec, *const ArgSpec>::new();
-            *a.add(12) = BuiltinGlobal {
-                name: basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"Set".as_ptr(),
-                    __size: 3,
-                    _of: std::marker::PhantomData,
-                },
-                type_: JsType::Class,
-                constructible: true,
-                instance_type: JsType::Set,
+            *a.add(6) = BuiltinGlobal {
+                name: string_view::of(c"Symbol"),
+                type_: JsType::Function,
+                constructible: false,
+                instance_type: JsType::Symbol,
                 min_args: 0,
                 max_args: 1,
-                static_methods: VectorBuiltinFunction::new(),
-                static_properties: VectorStringViewAllocator::new(),
+                static_methods: vector::<BuiltinFunction, allocator<BuiltinFunction>>::from_initializer_list(
+                    initializer_list::<BuiltinFunction>::of({
+                        t_10 = [f(
+                            string_view::of(c"for"),
+                            1,
+                            1,
+                            JsType::Symbol,
+                            JsType::String,
+                            JsType::Unknown,
+                            JsType::Unknown,
+                        )];
+                        &raw const t_10
+                    }),
+                ),
+                static_properties: vector::<string_view, allocator<string_view>>::from_initializer_list(
+                    initializer_list::<string_view>::of({
+                        t_11 = [
+                            string_view::of(c"iterator"),
+                            string_view::of(c"asyncIterator"),
+                            string_view::of(c"hasInstance"),
+                            string_view::of(c"toPrimitive"),
+                            string_view::of(c"toStringTag"),
+                            string_view::of(c"species"),
+                            string_view::of(c"isConcatSpreadable"),
+                            string_view::of(c"match"),
+                            string_view::of(c"replace"),
+                            string_view::of(c"split"),
+                            string_view::of(c"unscopables"),
+                            string_view::of(c"dispose"),
+                        ];
+                        &raw const t_11
+                    }),
+                ),
                 params: span::<ArgSpec, *const ArgSpec>::new(),
             };
-            *a.add(13) = BuiltinGlobal {
-                name: basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"WeakMap".as_ptr(),
-                    __size: 7,
-                    _of: std::marker::PhantomData,
-                },
-                type_: JsType::Class,
-                constructible: true,
-                instance_type: JsType::WeakMap,
-                min_args: 0,
-                max_args: 1,
-                static_methods: VectorBuiltinFunction::new(),
-                static_properties: VectorStringViewAllocator::new(),
-                params: span::<ArgSpec, *const ArgSpec>::new(),
-            };
-            *a.add(14) = BuiltinGlobal {
-                name: basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"WeakSet".as_ptr(),
-                    __size: 7,
-                    _of: std::marker::PhantomData,
-                },
-                type_: JsType::Class,
-                constructible: true,
-                instance_type: JsType::WeakSet,
-                min_args: 0,
-                max_args: 1,
-                static_methods: VectorBuiltinFunction::new(),
-                static_properties: VectorStringViewAllocator::new(),
-                params: span::<ArgSpec, *const ArgSpec>::new(),
-            };
-            *a.add(15) = BuiltinGlobal {
-                name: basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"WeakRef".as_ptr(),
-                    __size: 7,
-                    _of: std::marker::PhantomData,
-                },
-                type_: JsType::Class,
-                constructible: true,
-                instance_type: JsType::WeakRef,
+            *a.add(7) = BuiltinGlobal {
+                name: string_view::of(c"BigInt"),
+                type_: JsType::Function,
+                constructible: false,
+                instance_type: JsType::BigInt,
                 min_args: 1,
                 max_args: 1,
-                static_methods: VectorBuiltinFunction::new(),
-                static_properties: VectorStringViewAllocator::new(),
-                params: span::<ArgSpec, *const ArgSpec>::new(),
-            };
-            *a.add(16) = BuiltinGlobal {
-                name: basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"FinalizationRegistry".as_ptr(),
-                    __size: 20,
-                    _of: std::marker::PhantomData,
-                },
-                type_: JsType::Class,
-                constructible: true,
-                instance_type: JsType::FinalizationRegistry,
-                min_args: 1,
-                max_args: 1,
-                static_methods: VectorBuiltinFunction::new(),
-                static_properties: VectorStringViewAllocator::new(),
-                params: span::<ArgSpec, *const ArgSpec>::new(),
-            };
-            let v_11 = a.add(17);
-            (*v_11).name = basic_string_view::<i8, CharTraitsI8> {
-                __data: c"Promise".as_ptr(),
-                __size: 7,
-                _of: std::marker::PhantomData,
-            };
-            (*v_11).type_ = JsType::Class;
-            (*v_11).constructible = true;
-            (*v_11).instance_type = JsType::Promise;
-            (*v_11).min_args = 1;
-            (*v_11).max_args = 1;
-            let t_19: [BuiltinFunction; 8] = [
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"resolve".as_ptr(),
-                        __size: 7,
-                        _of: std::marker::PhantomData,
-                    },
-                    0,
-                    1,
-                    JsType::Promise,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                    JsType::Unknown,
+                static_methods: vector::<BuiltinFunction, allocator<BuiltinFunction>>::from_initializer_list(
+                    initializer_list::<BuiltinFunction>::of({
+                        t_12 = [
+                            f(
+                                string_view::of(c"asIntN"),
+                                2,
+                                2,
+                                JsType::BigInt,
+                                JsType::Number,
+                                JsType::BigInt,
+                                JsType::Unknown,
+                            ),
+                            f(
+                                string_view::of(c"asUintN"),
+                                2,
+                                2,
+                                JsType::BigInt,
+                                JsType::Number,
+                                JsType::BigInt,
+                                JsType::Unknown,
+                            ),
+                        ];
+                        &raw const t_12
+                    }),
                 ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"reject".as_ptr(),
-                        __size: 6,
-                        _of: std::marker::PhantomData,
-                    },
-                    0,
-                    1,
-                    JsType::Promise,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"all".as_ptr(),
-                        __size: 3,
-                        _of: std::marker::PhantomData,
-                    },
-                    1,
-                    1,
-                    JsType::Promise,
-                    JsType::Array,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"allSettled".as_ptr(),
-                        __size: 10,
-                        _of: std::marker::PhantomData,
-                    },
-                    1,
-                    1,
-                    JsType::Promise,
-                    JsType::Array,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"race".as_ptr(),
-                        __size: 4,
-                        _of: std::marker::PhantomData,
-                    },
-                    1,
-                    1,
-                    JsType::Promise,
-                    JsType::Array,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"any".as_ptr(),
-                        __size: 3,
-                        _of: std::marker::PhantomData,
-                    },
-                    1,
-                    1,
-                    JsType::Promise,
-                    JsType::Array,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"withResolvers".as_ptr(),
-                        __size: 13,
-                        _of: std::marker::PhantomData,
-                    },
-                    0,
-                    0,
-                    JsType::Object,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"try".as_ptr(),
-                        __size: 3,
-                        _of: std::marker::PhantomData,
-                    },
-                    1,
-                    2,
-                    JsType::Promise,
-                    JsType::Function,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                ),
-            ];
-            VectorBuiltinFunction::construct_from_initializer_list(
-                &raw mut (*v_11).static_methods,
-                initializer_list::<BuiltinFunction> { __begin: &raw const t_19 as *const BuiltinFunction, __size: 8 },
-            );
-            (*v_11).static_properties = VectorStringViewAllocator::new();
-            (*v_11).params = span::<ArgSpec, *const ArgSpec>::new();
-            *a.add(18) = BuiltinGlobal {
-                name: basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"RegExp".as_ptr(),
-                    __size: 6,
-                    _of: std::marker::PhantomData,
-                },
-                type_: JsType::Class,
-                constructible: true,
-                instance_type: JsType::RegExp,
-                min_args: 1,
-                max_args: 2,
-                static_methods: VectorBuiltinFunction::new(),
-                static_properties: VectorStringViewAllocator::new(),
+                static_properties: vector::<string_view, allocator<string_view>>::new(),
                 params: span::<ArgSpec, *const ArgSpec>::new(),
             };
-            let v_12 = a.add(19);
-            (*v_12).name = basic_string_view::<i8, CharTraitsI8> {
-                __data: c"Date".as_ptr(),
-                __size: 4,
-                _of: std::marker::PhantomData,
-            };
-            (*v_12).type_ = JsType::Class;
-            (*v_12).constructible = true;
-            (*v_12).instance_type = JsType::Date;
-            (*v_12).min_args = 0;
-            (*v_12).max_args = 1;
-            let t_20: [BuiltinFunction; 1] = [f(
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"now".as_ptr(),
-                    __size: 3,
-                    _of: std::marker::PhantomData,
-                },
-                0,
-                0,
-                JsType::Number,
-                JsType::Unknown,
-                JsType::Unknown,
-                JsType::Unknown,
-            )];
-            VectorBuiltinFunction::construct_from_initializer_list(
-                &raw mut (*v_12).static_methods,
-                initializer_list::<BuiltinFunction> { __begin: &raw const t_20 as *const BuiltinFunction, __size: 1 },
-            );
-            (*v_12).static_properties = VectorStringViewAllocator::new();
-            (*v_12).params = span::<ArgSpec, *const ArgSpec>::new();
-            let v_13 = a.add(20);
-            (*v_13).name = basic_string_view::<i8, CharTraitsI8> {
-                __data: c"Error".as_ptr(),
-                __size: 5,
-                _of: std::marker::PhantomData,
-            };
-            (*v_13).type_ = JsType::Class;
-            (*v_13).constructible = true;
-            (*v_13).instance_type = JsType::Error;
-            (*v_13).min_args = 0;
-            (*v_13).max_args = 2;
-            let t_21: [BuiltinFunction; 1] = [f(
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"captureStackTrace".as_ptr(),
-                    __size: 17,
-                    _of: std::marker::PhantomData,
-                },
-                1,
-                1,
-                JsType::Nullish,
-                JsType::Object,
-                JsType::Unknown,
-                JsType::Unknown,
-            )];
-            VectorBuiltinFunction::construct_from_initializer_list(
-                &raw mut (*v_13).static_methods,
-                initializer_list::<BuiltinFunction> { __begin: &raw const t_21 as *const BuiltinFunction, __size: 1 },
-            );
-            (*v_13).static_properties = VectorStringViewAllocator::new();
-            (*v_13).params = span::<ArgSpec, *const ArgSpec>::new();
-            *a.add(21) = BuiltinGlobal {
-                name: basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"TypeError".as_ptr(),
-                    __size: 9,
-                    _of: std::marker::PhantomData,
-                },
-                type_: JsType::Class,
-                constructible: true,
-                instance_type: JsType::Error,
-                min_args: 0,
-                max_args: 1,
-                static_methods: VectorBuiltinFunction::new(),
-                static_properties: VectorStringViewAllocator::new(),
-                params: span::<ArgSpec, *const ArgSpec>::new(),
-            };
-            *a.add(22) = BuiltinGlobal {
-                name: basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"RangeError".as_ptr(),
-                    __size: 10,
-                    _of: std::marker::PhantomData,
-                },
-                type_: JsType::Class,
-                constructible: true,
-                instance_type: JsType::Error,
-                min_args: 0,
-                max_args: 1,
-                static_methods: VectorBuiltinFunction::new(),
-                static_properties: VectorStringViewAllocator::new(),
-                params: span::<ArgSpec, *const ArgSpec>::new(),
-            };
-            let v_14 = a.add(23);
-            (*v_14).name = basic_string_view::<i8, CharTraitsI8> {
-                __data: c"ArrayBuffer".as_ptr(),
-                __size: 11,
-                _of: std::marker::PhantomData,
-            };
-            (*v_14).type_ = JsType::Class;
-            (*v_14).constructible = true;
-            (*v_14).instance_type = JsType::ArrayBuffer;
-            (*v_14).min_args = 1;
-            (*v_14).max_args = 2;
-            let t_22: [BuiltinFunction; 1] = [f(
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"isView".as_ptr(),
-                    __size: 6,
-                    _of: std::marker::PhantomData,
-                },
-                1,
-                1,
-                JsType::Boolean,
-                JsType::Unknown,
-                JsType::Unknown,
-                JsType::Unknown,
-            )];
-            VectorBuiltinFunction::construct_from_initializer_list(
-                &raw mut (*v_14).static_methods,
-                initializer_list::<BuiltinFunction> { __begin: &raw const t_22 as *const BuiltinFunction, __size: 1 },
-            );
-            (*v_14).static_properties = VectorStringViewAllocator::new();
-            (*v_14).params = span::<ArgSpec, *const ArgSpec>::new();
-            *a.add(24) = BuiltinGlobal {
-                name: basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"SharedArrayBuffer".as_ptr(),
-                    __size: 17,
-                    _of: std::marker::PhantomData,
-                },
-                type_: JsType::Class,
-                constructible: true,
-                instance_type: JsType::SharedArrayBuffer,
-                min_args: 1,
-                max_args: 2,
-                static_methods: VectorBuiltinFunction::new(),
-                static_properties: VectorStringViewAllocator::new(),
-                params: span::<ArgSpec, *const ArgSpec>::new(),
-            };
-            *a.add(25) = BuiltinGlobal {
-                name: basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"DataView".as_ptr(),
-                    __size: 8,
-                    _of: std::marker::PhantomData,
-                },
-                type_: JsType::Class,
-                constructible: true,
-                instance_type: JsType::DataView,
-                min_args: 1,
-                max_args: 3,
-                static_methods: VectorBuiltinFunction::new(),
-                static_properties: VectorStringViewAllocator::new(),
-                params: span::<ArgSpec, *const ArgSpec>::new(),
-            };
-            let v_15 = a.add(26);
-            (*v_15).name = basic_string_view::<i8, CharTraitsI8> {
-                __data: c"Uint8Array".as_ptr(),
-                __size: 10,
-                _of: std::marker::PhantomData,
-            };
-            (*v_15).type_ = JsType::Class;
-            (*v_15).constructible = true;
-            (*v_15).instance_type = JsType::TypedArray;
-            (*v_15).min_args = 0;
-            (*v_15).max_args = 3;
-            let t_23: [BuiltinFunction; 2] = [
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"from".as_ptr(),
-                        __size: 4,
-                        _of: std::marker::PhantomData,
-                    },
-                    1,
-                    1,
-                    JsType::TypedArray,
-                    JsType::Array,
-                    JsType::Unknown,
-                    JsType::Unknown,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"of".as_ptr(),
-                        __size: 2,
-                        _of: std::marker::PhantomData,
-                    },
-                    0,
-                    3,
-                    JsType::TypedArray,
-                    JsType::Number,
-                    JsType::Number,
-                    JsType::Number,
-                ),
-            ];
-            VectorBuiltinFunction::construct_from_initializer_list(
-                &raw mut (*v_15).static_methods,
-                initializer_list::<BuiltinFunction> { __begin: &raw const t_23 as *const BuiltinFunction, __size: 2 },
-            );
-            let t_24: [basic_string_view<i8, CharTraitsI8>; 1] = [basic_string_view::<i8, CharTraitsI8> {
-                __data: c"BYTES_PER_ELEMENT".as_ptr(),
-                __size: 17,
-                _of: std::marker::PhantomData,
-            }];
-            VectorStringViewAllocator::construct_from_initializer_list(
-                &raw mut (*v_15).static_properties,
-                InitializerListStringView {
-                    __begin: &raw const t_24 as *const basic_string_view<i8, CharTraitsI8>,
-                    __size: 1,
-                },
-            );
-            (*v_15).params = span::<ArgSpec, *const ArgSpec>::new();
-            *a.add(27) = BuiltinGlobal {
-                name: basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"Int8Array".as_ptr(),
-                    __size: 9,
-                    _of: std::marker::PhantomData,
-                },
-                type_: JsType::Class,
-                constructible: true,
-                instance_type: JsType::TypedArray,
-                min_args: 0,
-                max_args: 3,
-                static_methods: VectorBuiltinFunction::new(),
-                static_properties: VectorStringViewAllocator::new(),
-                params: span::<ArgSpec, *const ArgSpec>::new(),
-            };
-            *a.add(28) = BuiltinGlobal {
-                name: basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"Uint8ClampedArray".as_ptr(),
-                    __size: 17,
-                    _of: std::marker::PhantomData,
-                },
-                type_: JsType::Class,
-                constructible: true,
-                instance_type: JsType::TypedArray,
-                min_args: 0,
-                max_args: 3,
-                static_methods: VectorBuiltinFunction::new(),
-                static_properties: VectorStringViewAllocator::new(),
-                params: span::<ArgSpec, *const ArgSpec>::new(),
-            };
-            *a.add(29) = BuiltinGlobal {
-                name: basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"Int16Array".as_ptr(),
-                    __size: 10,
-                    _of: std::marker::PhantomData,
-                },
-                type_: JsType::Class,
-                constructible: true,
-                instance_type: JsType::TypedArray,
-                min_args: 0,
-                max_args: 3,
-                static_methods: VectorBuiltinFunction::new(),
-                static_properties: VectorStringViewAllocator::new(),
-                params: span::<ArgSpec, *const ArgSpec>::new(),
-            };
-            *a.add(30) = BuiltinGlobal {
-                name: basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"Uint16Array".as_ptr(),
-                    __size: 11,
-                    _of: std::marker::PhantomData,
-                },
-                type_: JsType::Class,
-                constructible: true,
-                instance_type: JsType::TypedArray,
-                min_args: 0,
-                max_args: 3,
-                static_methods: VectorBuiltinFunction::new(),
-                static_properties: VectorStringViewAllocator::new(),
-                params: span::<ArgSpec, *const ArgSpec>::new(),
-            };
-            *a.add(31) = BuiltinGlobal {
-                name: basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"Int32Array".as_ptr(),
-                    __size: 10,
-                    _of: std::marker::PhantomData,
-                },
-                type_: JsType::Class,
-                constructible: true,
-                instance_type: JsType::TypedArray,
-                min_args: 0,
-                max_args: 3,
-                static_methods: VectorBuiltinFunction::new(),
-                static_properties: VectorStringViewAllocator::new(),
-                params: span::<ArgSpec, *const ArgSpec>::new(),
-            };
-            *a.add(32) = BuiltinGlobal {
-                name: basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"Uint32Array".as_ptr(),
-                    __size: 11,
-                    _of: std::marker::PhantomData,
-                },
-                type_: JsType::Class,
-                constructible: true,
-                instance_type: JsType::TypedArray,
-                min_args: 0,
-                max_args: 3,
-                static_methods: VectorBuiltinFunction::new(),
-                static_properties: VectorStringViewAllocator::new(),
-                params: span::<ArgSpec, *const ArgSpec>::new(),
-            };
-            *a.add(33) = BuiltinGlobal {
-                name: basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"Float32Array".as_ptr(),
-                    __size: 12,
-                    _of: std::marker::PhantomData,
-                },
-                type_: JsType::Class,
-                constructible: true,
-                instance_type: JsType::TypedArray,
-                min_args: 0,
-                max_args: 3,
-                static_methods: VectorBuiltinFunction::new(),
-                static_properties: VectorStringViewAllocator::new(),
-                params: span::<ArgSpec, *const ArgSpec>::new(),
-            };
-            *a.add(34) = BuiltinGlobal {
-                name: basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"Float64Array".as_ptr(),
-                    __size: 12,
-                    _of: std::marker::PhantomData,
-                },
-                type_: JsType::Class,
-                constructible: true,
-                instance_type: JsType::TypedArray,
-                min_args: 0,
-                max_args: 3,
-                static_methods: VectorBuiltinFunction::new(),
-                static_properties: VectorStringViewAllocator::new(),
-                params: span::<ArgSpec, *const ArgSpec>::new(),
-            };
-            *a.add(35) = BuiltinGlobal {
-                name: basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"BigInt64Array".as_ptr(),
-                    __size: 13,
-                    _of: std::marker::PhantomData,
-                },
-                type_: JsType::Class,
-                constructible: true,
-                instance_type: JsType::TypedArray,
-                min_args: 0,
-                max_args: 3,
-                static_methods: VectorBuiltinFunction::new(),
-                static_properties: VectorStringViewAllocator::new(),
-                params: span::<ArgSpec, *const ArgSpec>::new(),
-            };
-            *a.add(36) = BuiltinGlobal {
-                name: basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"BigUint64Array".as_ptr(),
-                    __size: 14,
-                    _of: std::marker::PhantomData,
-                },
-                type_: JsType::Class,
-                constructible: true,
-                instance_type: JsType::TypedArray,
-                min_args: 0,
-                max_args: 3,
-                static_methods: VectorBuiltinFunction::new(),
-                static_properties: VectorStringViewAllocator::new(),
-                params: span::<ArgSpec, *const ArgSpec>::new(),
-            };
-            *a.add(37) = BuiltinGlobal {
-                name: basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"Float16Array".as_ptr(),
-                    __size: 12,
-                    _of: std::marker::PhantomData,
-                },
-                type_: JsType::Class,
-                constructible: true,
-                instance_type: JsType::TypedArray,
-                min_args: 0,
-                max_args: 3,
-                static_methods: VectorBuiltinFunction::new(),
-                static_properties: VectorStringViewAllocator::new(),
-                params: span::<ArgSpec, *const ArgSpec>::new(),
-            };
-            let v_16 = a.add(38);
-            (*v_16).name = basic_string_view::<i8, CharTraitsI8> {
-                __data: c"Proxy".as_ptr(),
-                __size: 5,
-                _of: std::marker::PhantomData,
-            };
-            (*v_16).type_ = JsType::Class;
-            (*v_16).constructible = true;
-            (*v_16).instance_type = JsType::Object;
-            (*v_16).min_args = 2;
-            (*v_16).max_args = 2;
-            let t_25: [BuiltinFunction; 1] = [f(
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"revocable".as_ptr(),
-                    __size: 9,
-                    _of: std::marker::PhantomData,
-                },
-                2,
-                2,
-                JsType::Object,
-                JsType::Object,
-                JsType::Object,
-                JsType::Unknown,
-            )];
-            VectorBuiltinFunction::construct_from_initializer_list(
-                &raw mut (*v_16).static_methods,
-                initializer_list::<BuiltinFunction> { __begin: &raw const t_25 as *const BuiltinFunction, __size: 1 },
-            );
-            (*v_16).static_properties = VectorStringViewAllocator::new();
-            (*v_16).params = span::<ArgSpec, *const ArgSpec>::new();
-            let v_17 = a.add(39);
-            (*v_17).name = basic_string_view::<i8, CharTraitsI8> {
-                __data: c"Atomics".as_ptr(),
-                __size: 7,
-                _of: std::marker::PhantomData,
-            };
-            (*v_17).type_ = JsType::Object;
-            (*v_17).constructible = false;
-            (*v_17).instance_type = JsType::Object;
-            (*v_17).min_args = 0;
-            (*v_17).max_args = 0;
-            let t_26: [BuiltinFunction; 4] = [
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"add".as_ptr(),
-                        __size: 3,
-                        _of: std::marker::PhantomData,
-                    },
-                    3,
-                    3,
-                    JsType::Number,
-                    JsType::TypedArray,
-                    JsType::Number,
-                    JsType::Number,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"load".as_ptr(),
-                        __size: 4,
-                        _of: std::marker::PhantomData,
-                    },
-                    2,
-                    2,
-                    JsType::Number,
-                    JsType::TypedArray,
-                    JsType::Number,
-                    JsType::Unknown,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"store".as_ptr(),
-                        __size: 5,
-                        _of: std::marker::PhantomData,
-                    },
-                    3,
-                    3,
-                    JsType::Number,
-                    JsType::TypedArray,
-                    JsType::Number,
-                    JsType::Number,
-                ),
-                f(
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"compareExchange".as_ptr(),
-                        __size: 15,
-                        _of: std::marker::PhantomData,
-                    },
-                    4,
-                    4,
-                    JsType::Number,
-                    JsType::TypedArray,
-                    JsType::Number,
-                    JsType::Number,
-                ),
-            ];
-            VectorBuiltinFunction::construct_from_initializer_list(
-                &raw mut (*v_17).static_methods,
-                initializer_list::<BuiltinFunction> { __begin: &raw const t_26 as *const BuiltinFunction, __size: 4 },
-            );
-            (*v_17).static_properties = VectorStringViewAllocator::new();
-            (*v_17).params = span::<ArgSpec, *const ArgSpec>::new();
-            let v_18 = a.add(40);
-            (*v_18).name = basic_string_view::<i8, CharTraitsI8> {
-                __data: c"Iterator".as_ptr(),
-                __size: 8,
-                _of: std::marker::PhantomData,
-            };
-            (*v_18).type_ = JsType::Class;
-            (*v_18).constructible = false;
-            (*v_18).instance_type = JsType::Object;
-            (*v_18).min_args = 0;
-            (*v_18).max_args = 0;
-            let t_27: [BuiltinFunction; 1] = [f(
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"from".as_ptr(),
-                    __size: 4,
-                    _of: std::marker::PhantomData,
-                },
-                1,
-                1,
-                JsType::Object,
-                JsType::Unknown,
-                JsType::Unknown,
-                JsType::Unknown,
-            )];
-            VectorBuiltinFunction::construct_from_initializer_list(
-                &raw mut (*v_18).static_methods,
-                initializer_list::<BuiltinFunction> { __begin: &raw const t_27 as *const BuiltinFunction, __size: 1 },
-            );
-            let t_28: [basic_string_view<i8, CharTraitsI8>; 1] = [basic_string_view::<i8, CharTraitsI8> {
-                __data: c"prototype".as_ptr(),
-                __size: 9,
-                _of: std::marker::PhantomData,
-            }];
-            VectorStringViewAllocator::construct_from_initializer_list(
-                &raw mut (*v_18).static_properties,
-                InitializerListStringView {
-                    __begin: &raw const t_28 as *const basic_string_view<i8, CharTraitsI8>,
-                    __size: 1,
-                },
-            );
-            (*v_18).params = span::<ArgSpec, *const ArgSpec>::new();
-            *a.add(41) = BuiltinGlobal {
-                name: basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"globalThis".as_ptr(),
-                    __size: 10,
-                    _of: std::marker::PhantomData,
-                },
+            *a.add(8) = BuiltinGlobal {
+                name: string_view::of(c"Math"),
                 type_: JsType::Object,
                 constructible: false,
                 instance_type: JsType::Object,
                 min_args: 0,
                 max_args: 0,
-                static_methods: VectorBuiltinFunction::new(),
-                static_properties: VectorStringViewAllocator::new(),
+                static_methods: vector::<BuiltinFunction, allocator<BuiltinFunction>>::from_initializer_list(
+                    initializer_list::<BuiltinFunction>::of({
+                        t_13 = [
+                            f(
+                                string_view::of(c"abs"),
+                                1,
+                                1,
+                                JsType::Number,
+                                JsType::Number,
+                                JsType::Unknown,
+                                JsType::Unknown,
+                            ),
+                            f(
+                                string_view::of(c"floor"),
+                                1,
+                                1,
+                                JsType::Number,
+                                JsType::Number,
+                                JsType::Unknown,
+                                JsType::Unknown,
+                            ),
+                            f(
+                                string_view::of(c"ceil"),
+                                1,
+                                1,
+                                JsType::Number,
+                                JsType::Number,
+                                JsType::Unknown,
+                                JsType::Unknown,
+                            ),
+                            f(
+                                string_view::of(c"round"),
+                                1,
+                                1,
+                                JsType::Number,
+                                JsType::Number,
+                                JsType::Unknown,
+                                JsType::Unknown,
+                            ),
+                            f(
+                                string_view::of(c"trunc"),
+                                1,
+                                1,
+                                JsType::Number,
+                                JsType::Number,
+                                JsType::Unknown,
+                                JsType::Unknown,
+                            ),
+                            f(
+                                string_view::of(c"sign"),
+                                1,
+                                1,
+                                JsType::Number,
+                                JsType::Number,
+                                JsType::Unknown,
+                                JsType::Unknown,
+                            ),
+                            f(
+                                string_view::of(c"sqrt"),
+                                1,
+                                1,
+                                JsType::Number,
+                                JsType::Number,
+                                JsType::Unknown,
+                                JsType::Unknown,
+                            ),
+                            f(
+                                string_view::of(c"cbrt"),
+                                1,
+                                1,
+                                JsType::Number,
+                                JsType::Number,
+                                JsType::Unknown,
+                                JsType::Unknown,
+                            ),
+                            f(
+                                string_view::of(c"pow"),
+                                2,
+                                2,
+                                JsType::Number,
+                                JsType::Number,
+                                JsType::Number,
+                                JsType::Unknown,
+                            ),
+                            f(
+                                string_view::of(c"max"),
+                                0,
+                                3,
+                                JsType::Number,
+                                JsType::Number,
+                                JsType::Number,
+                                JsType::Number,
+                            ),
+                            f(
+                                string_view::of(c"min"),
+                                0,
+                                3,
+                                JsType::Number,
+                                JsType::Number,
+                                JsType::Number,
+                                JsType::Number,
+                            ),
+                            f(
+                                string_view::of(c"random"),
+                                0,
+                                0,
+                                JsType::Number,
+                                JsType::Unknown,
+                                JsType::Unknown,
+                                JsType::Unknown,
+                            ),
+                            f(
+                                string_view::of(c"sin"),
+                                1,
+                                1,
+                                JsType::Number,
+                                JsType::Number,
+                                JsType::Unknown,
+                                JsType::Unknown,
+                            ),
+                            f(
+                                string_view::of(c"cos"),
+                                1,
+                                1,
+                                JsType::Number,
+                                JsType::Number,
+                                JsType::Unknown,
+                                JsType::Unknown,
+                            ),
+                            f(
+                                string_view::of(c"atan2"),
+                                2,
+                                2,
+                                JsType::Number,
+                                JsType::Number,
+                                JsType::Number,
+                                JsType::Unknown,
+                            ),
+                            f(
+                                string_view::of(c"log"),
+                                1,
+                                1,
+                                JsType::Number,
+                                JsType::Number,
+                                JsType::Unknown,
+                                JsType::Unknown,
+                            ),
+                            f(
+                                string_view::of(c"exp"),
+                                1,
+                                1,
+                                JsType::Number,
+                                JsType::Number,
+                                JsType::Unknown,
+                                JsType::Unknown,
+                            ),
+                            f(
+                                string_view::of(c"imul"),
+                                2,
+                                2,
+                                JsType::Number,
+                                JsType::Number,
+                                JsType::Number,
+                                JsType::Unknown,
+                            ),
+                            f(
+                                string_view::of(c"clz32"),
+                                1,
+                                1,
+                                JsType::Number,
+                                JsType::Number,
+                                JsType::Unknown,
+                                JsType::Unknown,
+                            ),
+                            f(
+                                string_view::of(c"fround"),
+                                1,
+                                1,
+                                JsType::Number,
+                                JsType::Number,
+                                JsType::Unknown,
+                                JsType::Unknown,
+                            ),
+                            f(
+                                string_view::of(c"hypot"),
+                                0,
+                                3,
+                                JsType::Number,
+                                JsType::Number,
+                                JsType::Number,
+                                JsType::Number,
+                            ),
+                            f(
+                                string_view::of(c"f16round"),
+                                1,
+                                1,
+                                JsType::Number,
+                                JsType::Number,
+                                JsType::Unknown,
+                                JsType::Unknown,
+                            ),
+                        ];
+                        &raw const t_13
+                    }),
+                ),
+                static_properties: vector::<string_view, allocator<string_view>>::from_initializer_list(
+                    initializer_list::<string_view>::of({
+                        t_14 = [
+                            string_view::of(c"PI"),
+                            string_view::of(c"E"),
+                            string_view::of(c"LN2"),
+                            string_view::of(c"SQRT2"),
+                        ];
+                        &raw const t_14
+                    }),
+                ),
+                params: span::<ArgSpec, *const ArgSpec>::new(),
+            };
+            *a.add(9) = BuiltinGlobal {
+                name: string_view::of(c"JSON"),
+                type_: JsType::Object,
+                constructible: false,
+                instance_type: JsType::Object,
+                min_args: 0,
+                max_args: 0,
+                static_methods: vector::<BuiltinFunction, allocator<BuiltinFunction>>::from_initializer_list(
+                    initializer_list::<BuiltinFunction>::of({
+                        t_15 = [
+                            f(
+                                string_view::of(c"stringify"),
+                                1,
+                                3,
+                                JsType::String,
+                                JsType::Unknown,
+                                JsType::Unknown,
+                                JsType::Unknown,
+                            ),
+                            f(
+                                string_view::of(c"parse"),
+                                1,
+                                2,
+                                JsType::Unknown,
+                                JsType::String,
+                                JsType::Function,
+                                JsType::Unknown,
+                            ),
+                            f(
+                                string_view::of(c"rawJSON"),
+                                1,
+                                1,
+                                JsType::Object,
+                                JsType::String,
+                                JsType::Unknown,
+                                JsType::Unknown,
+                            ),
+                        ];
+                        &raw const t_15
+                    }),
+                ),
+                static_properties: vector::<string_view, allocator<string_view>>::new(),
+                params: span::<ArgSpec, *const ArgSpec>::new(),
+            };
+            *a.add(10) = BuiltinGlobal {
+                name: string_view::of(c"Reflect"),
+                type_: JsType::Object,
+                constructible: false,
+                instance_type: JsType::Object,
+                min_args: 0,
+                max_args: 0,
+                static_methods: vector::<BuiltinFunction, allocator<BuiltinFunction>>::from_initializer_list(
+                    initializer_list::<BuiltinFunction>::of({
+                        t_16 = [
+                            f(
+                                string_view::of(c"get"),
+                                2,
+                                3,
+                                JsType::Unknown,
+                                JsType::Object,
+                                JsType::String,
+                                JsType::Unknown,
+                            ),
+                            f(
+                                string_view::of(c"set"),
+                                3,
+                                3,
+                                JsType::Boolean,
+                                JsType::Object,
+                                JsType::String,
+                                JsType::Unknown,
+                            ),
+                            f(
+                                string_view::of(c"has"),
+                                2,
+                                2,
+                                JsType::Boolean,
+                                JsType::Object,
+                                JsType::String,
+                                JsType::Unknown,
+                            ),
+                            f(
+                                string_view::of(c"ownKeys"),
+                                1,
+                                1,
+                                JsType::Array,
+                                JsType::Object,
+                                JsType::Unknown,
+                                JsType::Unknown,
+                            ),
+                            f(
+                                string_view::of(c"apply"),
+                                3,
+                                3,
+                                JsType::Unknown,
+                                JsType::Function,
+                                JsType::Unknown,
+                                JsType::Array,
+                            ),
+                            f(
+                                string_view::of(c"construct"),
+                                2,
+                                3,
+                                JsType::Object,
+                                JsType::Class,
+                                JsType::Array,
+                                JsType::Unknown,
+                            ),
+                            f(
+                                string_view::of(c"defineProperty"),
+                                3,
+                                3,
+                                JsType::Boolean,
+                                JsType::Object,
+                                JsType::String,
+                                JsType::Object,
+                            ),
+                            f(
+                                string_view::of(c"deleteProperty"),
+                                2,
+                                2,
+                                JsType::Boolean,
+                                JsType::Object,
+                                JsType::String,
+                                JsType::Unknown,
+                            ),
+                            f(
+                                string_view::of(c"getPrototypeOf"),
+                                1,
+                                1,
+                                JsType::Object,
+                                JsType::Object,
+                                JsType::Unknown,
+                                JsType::Unknown,
+                            ),
+                            f(
+                                string_view::of(c"setPrototypeOf"),
+                                2,
+                                2,
+                                JsType::Boolean,
+                                JsType::Object,
+                                JsType::Object,
+                                JsType::Unknown,
+                            ),
+                        ];
+                        &raw const t_16
+                    }),
+                ),
+                static_properties: vector::<string_view, allocator<string_view>>::new(),
+                params: span::<ArgSpec, *const ArgSpec>::new(),
+            };
+            *a.add(11) = BuiltinGlobal {
+                name: string_view::of(c"Map"),
+                type_: JsType::Class,
+                constructible: true,
+                instance_type: JsType::Map,
+                min_args: 0,
+                max_args: 1,
+                static_methods: vector::<BuiltinFunction, allocator<BuiltinFunction>>::from_initializer_list(
+                    initializer_list::<BuiltinFunction>::of({
+                        t_17 = [f(
+                            string_view::of(c"groupBy"),
+                            2,
+                            2,
+                            JsType::Map,
+                            JsType::Array,
+                            JsType::Function,
+                            JsType::Unknown,
+                        )];
+                        &raw const t_17
+                    }),
+                ),
+                static_properties: vector::<string_view, allocator<string_view>>::new(),
+                params: span::<ArgSpec, *const ArgSpec>::new(),
+            };
+            *a.add(12) = BuiltinGlobal {
+                name: string_view::of(c"Set"),
+                type_: JsType::Class,
+                constructible: true,
+                instance_type: JsType::Set,
+                min_args: 0,
+                max_args: 1,
+                static_methods: vector::<BuiltinFunction, allocator<BuiltinFunction>>::new(),
+                static_properties: vector::<string_view, allocator<string_view>>::new(),
+                params: span::<ArgSpec, *const ArgSpec>::new(),
+            };
+            *a.add(13) = BuiltinGlobal {
+                name: string_view::of(c"WeakMap"),
+                type_: JsType::Class,
+                constructible: true,
+                instance_type: JsType::WeakMap,
+                min_args: 0,
+                max_args: 1,
+                static_methods: vector::<BuiltinFunction, allocator<BuiltinFunction>>::new(),
+                static_properties: vector::<string_view, allocator<string_view>>::new(),
+                params: span::<ArgSpec, *const ArgSpec>::new(),
+            };
+            *a.add(14) = BuiltinGlobal {
+                name: string_view::of(c"WeakSet"),
+                type_: JsType::Class,
+                constructible: true,
+                instance_type: JsType::WeakSet,
+                min_args: 0,
+                max_args: 1,
+                static_methods: vector::<BuiltinFunction, allocator<BuiltinFunction>>::new(),
+                static_properties: vector::<string_view, allocator<string_view>>::new(),
+                params: span::<ArgSpec, *const ArgSpec>::new(),
+            };
+            *a.add(15) = BuiltinGlobal {
+                name: string_view::of(c"WeakRef"),
+                type_: JsType::Class,
+                constructible: true,
+                instance_type: JsType::WeakRef,
+                min_args: 1,
+                max_args: 1,
+                static_methods: vector::<BuiltinFunction, allocator<BuiltinFunction>>::new(),
+                static_properties: vector::<string_view, allocator<string_view>>::new(),
+                params: span::<ArgSpec, *const ArgSpec>::new(),
+            };
+            *a.add(16) = BuiltinGlobal {
+                name: string_view::of(c"FinalizationRegistry"),
+                type_: JsType::Class,
+                constructible: true,
+                instance_type: JsType::FinalizationRegistry,
+                min_args: 1,
+                max_args: 1,
+                static_methods: vector::<BuiltinFunction, allocator<BuiltinFunction>>::new(),
+                static_properties: vector::<string_view, allocator<string_view>>::new(),
+                params: span::<ArgSpec, *const ArgSpec>::new(),
+            };
+            *a.add(17) = BuiltinGlobal {
+                name: string_view::of(c"Promise"),
+                type_: JsType::Class,
+                constructible: true,
+                instance_type: JsType::Promise,
+                min_args: 1,
+                max_args: 1,
+                static_methods: vector::<BuiltinFunction, allocator<BuiltinFunction>>::from_initializer_list(
+                    initializer_list::<BuiltinFunction>::of({
+                        t_18 = [
+                            f(
+                                string_view::of(c"resolve"),
+                                0,
+                                1,
+                                JsType::Promise,
+                                JsType::Unknown,
+                                JsType::Unknown,
+                                JsType::Unknown,
+                            ),
+                            f(
+                                string_view::of(c"reject"),
+                                0,
+                                1,
+                                JsType::Promise,
+                                JsType::Unknown,
+                                JsType::Unknown,
+                                JsType::Unknown,
+                            ),
+                            f(
+                                string_view::of(c"all"),
+                                1,
+                                1,
+                                JsType::Promise,
+                                JsType::Array,
+                                JsType::Unknown,
+                                JsType::Unknown,
+                            ),
+                            f(
+                                string_view::of(c"allSettled"),
+                                1,
+                                1,
+                                JsType::Promise,
+                                JsType::Array,
+                                JsType::Unknown,
+                                JsType::Unknown,
+                            ),
+                            f(
+                                string_view::of(c"race"),
+                                1,
+                                1,
+                                JsType::Promise,
+                                JsType::Array,
+                                JsType::Unknown,
+                                JsType::Unknown,
+                            ),
+                            f(
+                                string_view::of(c"any"),
+                                1,
+                                1,
+                                JsType::Promise,
+                                JsType::Array,
+                                JsType::Unknown,
+                                JsType::Unknown,
+                            ),
+                            f(
+                                string_view::of(c"withResolvers"),
+                                0,
+                                0,
+                                JsType::Object,
+                                JsType::Unknown,
+                                JsType::Unknown,
+                                JsType::Unknown,
+                            ),
+                            f(
+                                string_view::of(c"try"),
+                                1,
+                                2,
+                                JsType::Promise,
+                                JsType::Function,
+                                JsType::Unknown,
+                                JsType::Unknown,
+                            ),
+                        ];
+                        &raw const t_18
+                    }),
+                ),
+                static_properties: vector::<string_view, allocator<string_view>>::new(),
+                params: span::<ArgSpec, *const ArgSpec>::new(),
+            };
+            *a.add(18) = BuiltinGlobal {
+                name: string_view::of(c"RegExp"),
+                type_: JsType::Class,
+                constructible: true,
+                instance_type: JsType::RegExp,
+                min_args: 1,
+                max_args: 2,
+                static_methods: vector::<BuiltinFunction, allocator<BuiltinFunction>>::new(),
+                static_properties: vector::<string_view, allocator<string_view>>::new(),
+                params: span::<ArgSpec, *const ArgSpec>::new(),
+            };
+            *a.add(19) = BuiltinGlobal {
+                name: string_view::of(c"Date"),
+                type_: JsType::Class,
+                constructible: true,
+                instance_type: JsType::Date,
+                min_args: 0,
+                max_args: 1,
+                static_methods: vector::<BuiltinFunction, allocator<BuiltinFunction>>::from_initializer_list(
+                    initializer_list::<BuiltinFunction>::of({
+                        t_19 = [f(
+                            string_view::of(c"now"),
+                            0,
+                            0,
+                            JsType::Number,
+                            JsType::Unknown,
+                            JsType::Unknown,
+                            JsType::Unknown,
+                        )];
+                        &raw const t_19
+                    }),
+                ),
+                static_properties: vector::<string_view, allocator<string_view>>::new(),
+                params: span::<ArgSpec, *const ArgSpec>::new(),
+            };
+            *a.add(20) = BuiltinGlobal {
+                name: string_view::of(c"Error"),
+                type_: JsType::Class,
+                constructible: true,
+                instance_type: JsType::Error,
+                min_args: 0,
+                max_args: 2,
+                static_methods: vector::<BuiltinFunction, allocator<BuiltinFunction>>::from_initializer_list(
+                    initializer_list::<BuiltinFunction>::of({
+                        t_20 = [f(
+                            string_view::of(c"captureStackTrace"),
+                            1,
+                            1,
+                            JsType::Nullish,
+                            JsType::Object,
+                            JsType::Unknown,
+                            JsType::Unknown,
+                        )];
+                        &raw const t_20
+                    }),
+                ),
+                static_properties: vector::<string_view, allocator<string_view>>::new(),
+                params: span::<ArgSpec, *const ArgSpec>::new(),
+            };
+            *a.add(21) = BuiltinGlobal {
+                name: string_view::of(c"TypeError"),
+                type_: JsType::Class,
+                constructible: true,
+                instance_type: JsType::Error,
+                min_args: 0,
+                max_args: 1,
+                static_methods: vector::<BuiltinFunction, allocator<BuiltinFunction>>::new(),
+                static_properties: vector::<string_view, allocator<string_view>>::new(),
+                params: span::<ArgSpec, *const ArgSpec>::new(),
+            };
+            *a.add(22) = BuiltinGlobal {
+                name: string_view::of(c"RangeError"),
+                type_: JsType::Class,
+                constructible: true,
+                instance_type: JsType::Error,
+                min_args: 0,
+                max_args: 1,
+                static_methods: vector::<BuiltinFunction, allocator<BuiltinFunction>>::new(),
+                static_properties: vector::<string_view, allocator<string_view>>::new(),
+                params: span::<ArgSpec, *const ArgSpec>::new(),
+            };
+            *a.add(23) = BuiltinGlobal {
+                name: string_view::of(c"ArrayBuffer"),
+                type_: JsType::Class,
+                constructible: true,
+                instance_type: JsType::ArrayBuffer,
+                min_args: 1,
+                max_args: 2,
+                static_methods: vector::<BuiltinFunction, allocator<BuiltinFunction>>::from_initializer_list(
+                    initializer_list::<BuiltinFunction>::of({
+                        t_21 = [f(
+                            string_view::of(c"isView"),
+                            1,
+                            1,
+                            JsType::Boolean,
+                            JsType::Unknown,
+                            JsType::Unknown,
+                            JsType::Unknown,
+                        )];
+                        &raw const t_21
+                    }),
+                ),
+                static_properties: vector::<string_view, allocator<string_view>>::new(),
+                params: span::<ArgSpec, *const ArgSpec>::new(),
+            };
+            *a.add(24) = BuiltinGlobal {
+                name: string_view::of(c"SharedArrayBuffer"),
+                type_: JsType::Class,
+                constructible: true,
+                instance_type: JsType::SharedArrayBuffer,
+                min_args: 1,
+                max_args: 2,
+                static_methods: vector::<BuiltinFunction, allocator<BuiltinFunction>>::new(),
+                static_properties: vector::<string_view, allocator<string_view>>::new(),
+                params: span::<ArgSpec, *const ArgSpec>::new(),
+            };
+            *a.add(25) = BuiltinGlobal {
+                name: string_view::of(c"DataView"),
+                type_: JsType::Class,
+                constructible: true,
+                instance_type: JsType::DataView,
+                min_args: 1,
+                max_args: 3,
+                static_methods: vector::<BuiltinFunction, allocator<BuiltinFunction>>::new(),
+                static_properties: vector::<string_view, allocator<string_view>>::new(),
+                params: span::<ArgSpec, *const ArgSpec>::new(),
+            };
+            *a.add(26) = BuiltinGlobal {
+                name: string_view::of(c"Uint8Array"),
+                type_: JsType::Class,
+                constructible: true,
+                instance_type: JsType::TypedArray,
+                min_args: 0,
+                max_args: 3,
+                static_methods: vector::<BuiltinFunction, allocator<BuiltinFunction>>::from_initializer_list(
+                    initializer_list::<BuiltinFunction>::of({
+                        t_22 = [
+                            f(
+                                string_view::of(c"from"),
+                                1,
+                                1,
+                                JsType::TypedArray,
+                                JsType::Array,
+                                JsType::Unknown,
+                                JsType::Unknown,
+                            ),
+                            f(
+                                string_view::of(c"of"),
+                                0,
+                                3,
+                                JsType::TypedArray,
+                                JsType::Number,
+                                JsType::Number,
+                                JsType::Number,
+                            ),
+                        ];
+                        &raw const t_22
+                    }),
+                ),
+                static_properties: vector::<string_view, allocator<string_view>>::from_initializer_list(
+                    initializer_list::<string_view>::of({
+                        t_23 = [string_view::of(c"BYTES_PER_ELEMENT")];
+                        &raw const t_23
+                    }),
+                ),
+                params: span::<ArgSpec, *const ArgSpec>::new(),
+            };
+            *a.add(27) = BuiltinGlobal {
+                name: string_view::of(c"Int8Array"),
+                type_: JsType::Class,
+                constructible: true,
+                instance_type: JsType::TypedArray,
+                min_args: 0,
+                max_args: 3,
+                static_methods: vector::<BuiltinFunction, allocator<BuiltinFunction>>::new(),
+                static_properties: vector::<string_view, allocator<string_view>>::new(),
+                params: span::<ArgSpec, *const ArgSpec>::new(),
+            };
+            *a.add(28) = BuiltinGlobal {
+                name: string_view::of(c"Uint8ClampedArray"),
+                type_: JsType::Class,
+                constructible: true,
+                instance_type: JsType::TypedArray,
+                min_args: 0,
+                max_args: 3,
+                static_methods: vector::<BuiltinFunction, allocator<BuiltinFunction>>::new(),
+                static_properties: vector::<string_view, allocator<string_view>>::new(),
+                params: span::<ArgSpec, *const ArgSpec>::new(),
+            };
+            *a.add(29) = BuiltinGlobal {
+                name: string_view::of(c"Int16Array"),
+                type_: JsType::Class,
+                constructible: true,
+                instance_type: JsType::TypedArray,
+                min_args: 0,
+                max_args: 3,
+                static_methods: vector::<BuiltinFunction, allocator<BuiltinFunction>>::new(),
+                static_properties: vector::<string_view, allocator<string_view>>::new(),
+                params: span::<ArgSpec, *const ArgSpec>::new(),
+            };
+            *a.add(30) = BuiltinGlobal {
+                name: string_view::of(c"Uint16Array"),
+                type_: JsType::Class,
+                constructible: true,
+                instance_type: JsType::TypedArray,
+                min_args: 0,
+                max_args: 3,
+                static_methods: vector::<BuiltinFunction, allocator<BuiltinFunction>>::new(),
+                static_properties: vector::<string_view, allocator<string_view>>::new(),
+                params: span::<ArgSpec, *const ArgSpec>::new(),
+            };
+            *a.add(31) = BuiltinGlobal {
+                name: string_view::of(c"Int32Array"),
+                type_: JsType::Class,
+                constructible: true,
+                instance_type: JsType::TypedArray,
+                min_args: 0,
+                max_args: 3,
+                static_methods: vector::<BuiltinFunction, allocator<BuiltinFunction>>::new(),
+                static_properties: vector::<string_view, allocator<string_view>>::new(),
+                params: span::<ArgSpec, *const ArgSpec>::new(),
+            };
+            *a.add(32) = BuiltinGlobal {
+                name: string_view::of(c"Uint32Array"),
+                type_: JsType::Class,
+                constructible: true,
+                instance_type: JsType::TypedArray,
+                min_args: 0,
+                max_args: 3,
+                static_methods: vector::<BuiltinFunction, allocator<BuiltinFunction>>::new(),
+                static_properties: vector::<string_view, allocator<string_view>>::new(),
+                params: span::<ArgSpec, *const ArgSpec>::new(),
+            };
+            *a.add(33) = BuiltinGlobal {
+                name: string_view::of(c"Float32Array"),
+                type_: JsType::Class,
+                constructible: true,
+                instance_type: JsType::TypedArray,
+                min_args: 0,
+                max_args: 3,
+                static_methods: vector::<BuiltinFunction, allocator<BuiltinFunction>>::new(),
+                static_properties: vector::<string_view, allocator<string_view>>::new(),
+                params: span::<ArgSpec, *const ArgSpec>::new(),
+            };
+            *a.add(34) = BuiltinGlobal {
+                name: string_view::of(c"Float64Array"),
+                type_: JsType::Class,
+                constructible: true,
+                instance_type: JsType::TypedArray,
+                min_args: 0,
+                max_args: 3,
+                static_methods: vector::<BuiltinFunction, allocator<BuiltinFunction>>::new(),
+                static_properties: vector::<string_view, allocator<string_view>>::new(),
+                params: span::<ArgSpec, *const ArgSpec>::new(),
+            };
+            *a.add(35) = BuiltinGlobal {
+                name: string_view::of(c"BigInt64Array"),
+                type_: JsType::Class,
+                constructible: true,
+                instance_type: JsType::TypedArray,
+                min_args: 0,
+                max_args: 3,
+                static_methods: vector::<BuiltinFunction, allocator<BuiltinFunction>>::new(),
+                static_properties: vector::<string_view, allocator<string_view>>::new(),
+                params: span::<ArgSpec, *const ArgSpec>::new(),
+            };
+            *a.add(36) = BuiltinGlobal {
+                name: string_view::of(c"BigUint64Array"),
+                type_: JsType::Class,
+                constructible: true,
+                instance_type: JsType::TypedArray,
+                min_args: 0,
+                max_args: 3,
+                static_methods: vector::<BuiltinFunction, allocator<BuiltinFunction>>::new(),
+                static_properties: vector::<string_view, allocator<string_view>>::new(),
+                params: span::<ArgSpec, *const ArgSpec>::new(),
+            };
+            *a.add(37) = BuiltinGlobal {
+                name: string_view::of(c"Float16Array"),
+                type_: JsType::Class,
+                constructible: true,
+                instance_type: JsType::TypedArray,
+                min_args: 0,
+                max_args: 3,
+                static_methods: vector::<BuiltinFunction, allocator<BuiltinFunction>>::new(),
+                static_properties: vector::<string_view, allocator<string_view>>::new(),
+                params: span::<ArgSpec, *const ArgSpec>::new(),
+            };
+            *a.add(38) = BuiltinGlobal {
+                name: string_view::of(c"Proxy"),
+                type_: JsType::Class,
+                constructible: true,
+                instance_type: JsType::Object,
+                min_args: 2,
+                max_args: 2,
+                static_methods: vector::<BuiltinFunction, allocator<BuiltinFunction>>::from_initializer_list(
+                    initializer_list::<BuiltinFunction>::of({
+                        t_24 = [f(
+                            string_view::of(c"revocable"),
+                            2,
+                            2,
+                            JsType::Object,
+                            JsType::Object,
+                            JsType::Object,
+                            JsType::Unknown,
+                        )];
+                        &raw const t_24
+                    }),
+                ),
+                static_properties: vector::<string_view, allocator<string_view>>::new(),
+                params: span::<ArgSpec, *const ArgSpec>::new(),
+            };
+            *a.add(39) = BuiltinGlobal {
+                name: string_view::of(c"Atomics"),
+                type_: JsType::Object,
+                constructible: false,
+                instance_type: JsType::Object,
+                min_args: 0,
+                max_args: 0,
+                static_methods: vector::<BuiltinFunction, allocator<BuiltinFunction>>::from_initializer_list(
+                    initializer_list::<BuiltinFunction>::of({
+                        t_25 = [
+                            f(
+                                string_view::of(c"add"),
+                                3,
+                                3,
+                                JsType::Number,
+                                JsType::TypedArray,
+                                JsType::Number,
+                                JsType::Number,
+                            ),
+                            f(
+                                string_view::of(c"load"),
+                                2,
+                                2,
+                                JsType::Number,
+                                JsType::TypedArray,
+                                JsType::Number,
+                                JsType::Unknown,
+                            ),
+                            f(
+                                string_view::of(c"store"),
+                                3,
+                                3,
+                                JsType::Number,
+                                JsType::TypedArray,
+                                JsType::Number,
+                                JsType::Number,
+                            ),
+                            f(
+                                string_view::of(c"compareExchange"),
+                                4,
+                                4,
+                                JsType::Number,
+                                JsType::TypedArray,
+                                JsType::Number,
+                                JsType::Number,
+                            ),
+                        ];
+                        &raw const t_25
+                    }),
+                ),
+                static_properties: vector::<string_view, allocator<string_view>>::new(),
+                params: span::<ArgSpec, *const ArgSpec>::new(),
+            };
+            *a.add(40) = BuiltinGlobal {
+                name: string_view::of(c"Iterator"),
+                type_: JsType::Class,
+                constructible: false,
+                instance_type: JsType::Object,
+                min_args: 0,
+                max_args: 0,
+                static_methods: vector::<BuiltinFunction, allocator<BuiltinFunction>>::from_initializer_list(
+                    initializer_list::<BuiltinFunction>::of({
+                        t_26 = [f(
+                            string_view::of(c"from"),
+                            1,
+                            1,
+                            JsType::Object,
+                            JsType::Unknown,
+                            JsType::Unknown,
+                            JsType::Unknown,
+                        )];
+                        &raw const t_26
+                    }),
+                ),
+                static_properties: vector::<string_view, allocator<string_view>>::from_initializer_list(
+                    initializer_list::<string_view>::of({
+                        t_27 = [string_view::of(c"prototype")];
+                        &raw const t_27
+                    }),
+                ),
+                params: span::<ArgSpec, *const ArgSpec>::new(),
+            };
+            *a.add(41) = BuiltinGlobal {
+                name: string_view::of(c"globalThis"),
+                type_: JsType::Object,
+                constructible: false,
+                instance_type: JsType::Object,
+                min_args: 0,
+                max_args: 0,
+                static_methods: vector::<BuiltinFunction, allocator<BuiltinFunction>>::new(),
+                static_properties: vector::<string_view, allocator<string_view>>::new(),
                 params: span::<ArgSpec, *const ArgSpec>::new(),
             };
             *a.add(42) = BuiltinGlobal {
-                name: basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"parseInt".as_ptr(),
-                    __size: 8,
-                    _of: std::marker::PhantomData,
-                },
+                name: string_view::of(c"parseInt"),
                 type_: JsType::Function,
                 constructible: false,
                 instance_type: JsType::Number,
                 min_args: 1,
                 max_args: 2,
-                static_methods: VectorBuiltinFunction::new(),
-                static_properties: VectorStringViewAllocator::new(),
+                static_methods: vector::<BuiltinFunction, allocator<BuiltinFunction>>::new(),
+                static_properties: vector::<string_view, allocator<string_view>>::new(),
                 params: span::<ArgSpec, *const ArgSpec>::new(),
             };
             *a.add(43) = BuiltinGlobal {
-                name: basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"parseFloat".as_ptr(),
-                    __size: 10,
-                    _of: std::marker::PhantomData,
-                },
+                name: string_view::of(c"parseFloat"),
                 type_: JsType::Function,
                 constructible: false,
                 instance_type: JsType::Number,
                 min_args: 1,
                 max_args: 1,
-                static_methods: VectorBuiltinFunction::new(),
-                static_properties: VectorStringViewAllocator::new(),
+                static_methods: vector::<BuiltinFunction, allocator<BuiltinFunction>>::new(),
+                static_properties: vector::<string_view, allocator<string_view>>::new(),
                 params: span::<ArgSpec, *const ArgSpec>::new(),
             };
             *a.add(44) = BuiltinGlobal {
-                name: basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"isNaN".as_ptr(),
-                    __size: 5,
-                    _of: std::marker::PhantomData,
-                },
+                name: string_view::of(c"isNaN"),
                 type_: JsType::Function,
                 constructible: false,
                 instance_type: JsType::Boolean,
                 min_args: 1,
                 max_args: 1,
-                static_methods: VectorBuiltinFunction::new(),
-                static_properties: VectorStringViewAllocator::new(),
+                static_methods: vector::<BuiltinFunction, allocator<BuiltinFunction>>::new(),
+                static_properties: vector::<string_view, allocator<string_view>>::new(),
                 params: span::<ArgSpec, *const ArgSpec>::new(),
             };
             *a.add(45) = BuiltinGlobal {
-                name: basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"isFinite".as_ptr(),
-                    __size: 8,
-                    _of: std::marker::PhantomData,
-                },
+                name: string_view::of(c"isFinite"),
                 type_: JsType::Function,
                 constructible: false,
                 instance_type: JsType::Boolean,
                 min_args: 1,
                 max_args: 1,
-                static_methods: VectorBuiltinFunction::new(),
-                static_properties: VectorStringViewAllocator::new(),
+                static_methods: vector::<BuiltinFunction, allocator<BuiltinFunction>>::new(),
+                static_properties: vector::<string_view, allocator<string_view>>::new(),
                 params: span::<ArgSpec, *const ArgSpec>::new(),
             };
             *a.add(46) = BuiltinGlobal {
-                name: basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"encodeURIComponent".as_ptr(),
-                    __size: 18,
-                    _of: std::marker::PhantomData,
-                },
+                name: string_view::of(c"encodeURIComponent"),
                 type_: JsType::Function,
                 constructible: false,
                 instance_type: JsType::String,
                 min_args: 1,
                 max_args: 1,
-                static_methods: VectorBuiltinFunction::new(),
-                static_properties: VectorStringViewAllocator::new(),
+                static_methods: vector::<BuiltinFunction, allocator<BuiltinFunction>>::new(),
+                static_properties: vector::<string_view, allocator<string_view>>::new(),
                 params: span::<ArgSpec, *const ArgSpec>::new(),
             };
             *a.add(47) = BuiltinGlobal {
-                name: basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"decodeURIComponent".as_ptr(),
-                    __size: 18,
-                    _of: std::marker::PhantomData,
-                },
+                name: string_view::of(c"decodeURIComponent"),
                 type_: JsType::Function,
                 constructible: false,
                 instance_type: JsType::String,
                 min_args: 1,
                 max_args: 1,
-                static_methods: VectorBuiltinFunction::new(),
-                static_properties: VectorStringViewAllocator::new(),
+                static_methods: vector::<BuiltinFunction, allocator<BuiltinFunction>>::new(),
+                static_properties: vector::<string_view, allocator<string_view>>::new(),
                 params: span::<ArgSpec, *const ArgSpec>::new(),
             };
             *a.add(48) = BuiltinGlobal {
-                name: basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"escape".as_ptr(),
-                    __size: 6,
-                    _of: std::marker::PhantomData,
-                },
+                name: string_view::of(c"escape"),
                 type_: JsType::Function,
                 constructible: false,
                 instance_type: JsType::String,
                 min_args: 1,
                 max_args: 1,
-                static_methods: VectorBuiltinFunction::new(),
-                static_properties: VectorStringViewAllocator::new(),
+                static_methods: vector::<BuiltinFunction, allocator<BuiltinFunction>>::new(),
+                static_properties: vector::<string_view, allocator<string_view>>::new(),
                 params: span::<ArgSpec, *const ArgSpec>::new(),
             };
             *a.add(49) = BuiltinGlobal {
-                name: basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"gc".as_ptr(),
-                    __size: 2,
-                    _of: std::marker::PhantomData,
-                },
+                name: string_view::of(c"gc"),
                 type_: JsType::Function,
                 constructible: false,
                 instance_type: JsType::Nullish,
                 min_args: 0,
                 max_args: 1,
-                static_methods: VectorBuiltinFunction::new(),
-                static_properties: VectorStringViewAllocator::new(),
+                static_methods: vector::<BuiltinFunction, allocator<BuiltinFunction>>::new(),
+                static_properties: vector::<string_view, allocator<string_view>>::new(),
                 params: span::<ArgSpec, *const ArgSpec>::new(),
             };
-            VectorBuiltinGlobalAllocator::assign_initializer_list_initializer_list_2(
+            vector::<BuiltinGlobal, allocator<BuiltinGlobal>>::assign_initializer_list_initializer_list_2(
                 &raw mut (*this).globals,
-                initializer_list::<BuiltinGlobal> { __begin: t.live() as *const BuiltinGlobal, __size: 50 },
+                initializer_list::<BuiltinGlobal>::of(t_28.live()),
             );
         }
         // --- natives (all safe with --fuzzing)
@@ -5060,816 +3023,267 @@ impl Environment {
         // Special values and GC natives of Fuzzilli's V8 profile. The
         // NativeCall generator gives several of them a fixed argument shape
         // (generators/values_generators.cc).
-        VectorNativeFunction::assign_initializer_list_native_function(
+        vector::<NativeFunction, allocator<NativeFunction>>::assign_initializer_list_native_function(
             &raw mut (*this).natives,
-            initializer_list::<NativeFunction> {
-                __begin: &[
-                    NativeFunction {
-                        name: basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"PrepareFunctionForOptimization".as_ptr(),
-                            __size: 30,
-                            _of: std::marker::PhantomData,
-                        },
-                        args: 1,
-                        arg_type: JsType::Function,
-                    },
-                    NativeFunction {
-                        name: basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"OptimizeFunctionOnNextCall".as_ptr(),
-                            __size: 26,
-                            _of: std::marker::PhantomData,
-                        },
-                        args: 1,
-                        arg_type: JsType::Function,
-                    },
-                    NativeFunction {
-                        name: basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"OptimizeMaglevOnNextCall".as_ptr(),
-                            __size: 24,
-                            _of: std::marker::PhantomData,
-                        },
-                        args: 1,
-                        arg_type: JsType::Function,
-                    },
-                    NativeFunction {
-                        name: basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"CompileBaseline".as_ptr(),
-                            __size: 15,
-                            _of: std::marker::PhantomData,
-                        },
-                        args: 1,
-                        arg_type: JsType::Function,
-                    },
-                    NativeFunction {
-                        name: basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"DeoptimizeFunction".as_ptr(),
-                            __size: 18,
-                            _of: std::marker::PhantomData,
-                        },
-                        args: 1,
-                        arg_type: JsType::Function,
-                    },
-                    NativeFunction {
-                        name: basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"DeoptimizeNow".as_ptr(),
-                            __size: 13,
-                            _of: std::marker::PhantomData,
-                        },
-                        args: 0,
-                        arg_type: JsType::Unknown,
-                    },
-                    NativeFunction {
-                        name: basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"NeverOptimizeFunction".as_ptr(),
-                            __size: 21,
-                            _of: std::marker::PhantomData,
-                        },
-                        args: 1,
-                        arg_type: JsType::Function,
-                    },
-                    NativeFunction {
-                        name: basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"OptimizeOsr".as_ptr(),
-                            __size: 11,
-                            _of: std::marker::PhantomData,
-                        },
-                        args: 0,
-                        arg_type: JsType::Unknown,
-                    },
-                    NativeFunction {
-                        name: basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"BaselineOsr".as_ptr(),
-                            __size: 11,
-                            _of: std::marker::PhantomData,
-                        },
-                        args: 0,
-                        arg_type: JsType::Unknown,
-                    },
-                    NativeFunction {
-                        name: basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"SimulateNewspaceFull".as_ptr(),
-                            __size: 20,
-                            _of: std::marker::PhantomData,
-                        },
-                        args: 0,
-                        arg_type: JsType::Unknown,
-                    },
-                    NativeFunction {
-                        name: basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"ArrayBufferDetach".as_ptr(),
-                            __size: 17,
-                            _of: std::marker::PhantomData,
-                        },
-                        args: 1,
-                        arg_type: JsType::ArrayBuffer,
-                    },
-                    NativeFunction {
-                        name: basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"HaveSameMap".as_ptr(),
-                            __size: 11,
-                            _of: std::marker::PhantomData,
-                        },
-                        args: 2,
-                        arg_type: JsType::Object,
-                    },
-                    NativeFunction {
-                        name: basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"HasFastProperties".as_ptr(),
-                            __size: 17,
-                            _of: std::marker::PhantomData,
-                        },
-                        args: 1,
-                        arg_type: JsType::Object,
-                    },
-                    NativeFunction {
-                        name: basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"HasSmiElements".as_ptr(),
-                            __size: 14,
-                            _of: std::marker::PhantomData,
-                        },
-                        args: 1,
-                        arg_type: JsType::Array,
-                    },
-                    NativeFunction {
-                        name: basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"HasDoubleElements".as_ptr(),
-                            __size: 17,
-                            _of: std::marker::PhantomData,
-                        },
-                        args: 1,
-                        arg_type: JsType::Array,
-                    },
-                    NativeFunction {
-                        name: basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"HasHoleyElements".as_ptr(),
-                            __size: 16,
-                            _of: std::marker::PhantomData,
-                        },
-                        args: 1,
-                        arg_type: JsType::Array,
-                    },
-                    NativeFunction {
-                        name: basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"HasDictionaryElements".as_ptr(),
-                            __size: 21,
-                            _of: std::marker::PhantomData,
-                        },
-                        args: 1,
-                        arg_type: JsType::Array,
-                    },
-                    NativeFunction {
-                        name: basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"NormalizeElements".as_ptr(),
-                            __size: 17,
-                            _of: std::marker::PhantomData,
-                        },
-                        args: 1,
-                        arg_type: JsType::Array,
-                    },
-                    NativeFunction {
-                        name: basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"ToFastProperties".as_ptr(),
-                            __size: 16,
-                            _of: std::marker::PhantomData,
-                        },
-                        args: 1,
-                        arg_type: JsType::Object,
-                    },
-                    NativeFunction {
-                        name: basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"InternalizeString".as_ptr(),
-                            __size: 17,
-                            _of: std::marker::PhantomData,
-                        },
-                        args: 1,
-                        arg_type: JsType::String,
-                    },
-                    NativeFunction {
-                        name: basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"ConstructConsString".as_ptr(),
-                            __size: 19,
-                            _of: std::marker::PhantomData,
-                        },
-                        args: 2,
-                        arg_type: JsType::String,
-                    },
-                    NativeFunction {
-                        name: basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"ConstructSlicedString".as_ptr(),
-                            __size: 21,
-                            _of: std::marker::PhantomData,
-                        },
-                        args: 2,
-                        arg_type: JsType::String,
-                    },
-                    NativeFunction {
-                        name: basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"FlattenString".as_ptr(),
-                            __size: 13,
-                            _of: std::marker::PhantomData,
-                        },
-                        args: 1,
-                        arg_type: JsType::String,
-                    },
-                    NativeFunction {
-                        name: basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"IsBeingInterpreted".as_ptr(),
-                            __size: 18,
-                            _of: std::marker::PhantomData,
-                        },
-                        args: 0,
-                        arg_type: JsType::Unknown,
-                    },
-                    NativeFunction {
-                        name: basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"SetAllocationTimeout".as_ptr(),
-                            __size: 20,
-                            _of: std::marker::PhantomData,
-                        },
-                        args: 2,
-                        arg_type: JsType::Number,
-                    },
-                    NativeFunction {
-                        name: basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"WasmStruct".as_ptr(),
-                            __size: 10,
-                            _of: std::marker::PhantomData,
-                        },
-                        args: 0,
-                        arg_type: JsType::Unknown,
-                    },
-                    NativeFunction {
-                        name: basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"WasmArray".as_ptr(),
-                            __size: 9,
-                            _of: std::marker::PhantomData,
-                        },
-                        args: 0,
-                        arg_type: JsType::Unknown,
-                    },
-                    NativeFunction {
-                        name: basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"GetHoleNaN".as_ptr(),
-                            __size: 10,
-                            _of: std::marker::PhantomData,
-                        },
-                        args: 0,
-                        arg_type: JsType::Unknown,
-                    },
-                    NativeFunction {
-                        name: basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"GetUndefinedNaN".as_ptr(),
-                            __size: 15,
-                            _of: std::marker::PhantomData,
-                        },
-                        args: 0,
-                        arg_type: JsType::Unknown,
-                    },
-                    NativeFunction {
-                        name: basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"AllocateHeapNumberWithValue".as_ptr(),
-                            __size: 27,
-                            _of: std::marker::PhantomData,
-                        },
-                        args: 1,
-                        arg_type: JsType::Number,
-                    },
-                    NativeFunction {
-                        name: basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"ConstructThinString".as_ptr(),
-                            __size: 19,
-                            _of: std::marker::PhantomData,
-                        },
-                        args: 1,
-                        arg_type: JsType::String,
-                    },
-                    NativeFunction {
-                        name: basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"ConstructInternalizedString".as_ptr(),
-                            __size: 27,
-                            _of: std::marker::PhantomData,
-                        },
-                        args: 1,
-                        arg_type: JsType::String,
-                    },
-                    NativeFunction {
-                        name: basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"MajorGCForCompilerTesting".as_ptr(),
-                            __size: 25,
-                            _of: std::marker::PhantomData,
-                        },
-                        args: 0,
-                        arg_type: JsType::Unknown,
-                    },
-                    NativeFunction {
-                        name: basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"SetDispatchTableGCInterval".as_ptr(),
-                            __size: 26,
-                            _of: std::marker::PhantomData,
-                        },
-                        args: 1,
-                        arg_type: JsType::Number,
-                    },
-                    NativeFunction {
-                        name: basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"VerifyType".as_ptr(),
-                            __size: 10,
-                            _of: std::marker::PhantomData,
-                        },
-                        args: 1,
-                        arg_type: JsType::Unknown,
-                    },
-                ] as *const [NativeFunction; 35] as *const NativeFunction,
-                __size: 35,
-            },
+            initializer_list::of(&[
+                NativeFunction {
+                    name: string_view::of(c"PrepareFunctionForOptimization"),
+                    args: 1,
+                    arg_type: JsType::Function,
+                },
+                NativeFunction {
+                    name: string_view::of(c"OptimizeFunctionOnNextCall"),
+                    args: 1,
+                    arg_type: JsType::Function,
+                },
+                NativeFunction {
+                    name: string_view::of(c"OptimizeMaglevOnNextCall"),
+                    args: 1,
+                    arg_type: JsType::Function,
+                },
+                NativeFunction { name: string_view::of(c"CompileBaseline"), args: 1, arg_type: JsType::Function },
+                NativeFunction { name: string_view::of(c"DeoptimizeFunction"), args: 1, arg_type: JsType::Function },
+                NativeFunction { name: string_view::of(c"DeoptimizeNow"), args: 0, arg_type: JsType::Unknown },
+                NativeFunction { name: string_view::of(c"NeverOptimizeFunction"), args: 1, arg_type: JsType::Function },
+                NativeFunction { name: string_view::of(c"OptimizeOsr"), args: 0, arg_type: JsType::Unknown },
+                NativeFunction { name: string_view::of(c"BaselineOsr"), args: 0, arg_type: JsType::Unknown },
+                NativeFunction { name: string_view::of(c"SimulateNewspaceFull"), args: 0, arg_type: JsType::Unknown },
+                NativeFunction { name: string_view::of(c"ArrayBufferDetach"), args: 1, arg_type: JsType::ArrayBuffer },
+                NativeFunction { name: string_view::of(c"HaveSameMap"), args: 2, arg_type: JsType::Object },
+                NativeFunction { name: string_view::of(c"HasFastProperties"), args: 1, arg_type: JsType::Object },
+                NativeFunction { name: string_view::of(c"HasSmiElements"), args: 1, arg_type: JsType::Array },
+                NativeFunction { name: string_view::of(c"HasDoubleElements"), args: 1, arg_type: JsType::Array },
+                NativeFunction { name: string_view::of(c"HasHoleyElements"), args: 1, arg_type: JsType::Array },
+                NativeFunction { name: string_view::of(c"HasDictionaryElements"), args: 1, arg_type: JsType::Array },
+                NativeFunction { name: string_view::of(c"NormalizeElements"), args: 1, arg_type: JsType::Array },
+                NativeFunction { name: string_view::of(c"ToFastProperties"), args: 1, arg_type: JsType::Object },
+                NativeFunction { name: string_view::of(c"InternalizeString"), args: 1, arg_type: JsType::String },
+                NativeFunction { name: string_view::of(c"ConstructConsString"), args: 2, arg_type: JsType::String },
+                NativeFunction { name: string_view::of(c"ConstructSlicedString"), args: 2, arg_type: JsType::String },
+                NativeFunction { name: string_view::of(c"FlattenString"), args: 1, arg_type: JsType::String },
+                NativeFunction { name: string_view::of(c"IsBeingInterpreted"), args: 0, arg_type: JsType::Unknown },
+                NativeFunction { name: string_view::of(c"SetAllocationTimeout"), args: 2, arg_type: JsType::Number },
+                NativeFunction { name: string_view::of(c"WasmStruct"), args: 0, arg_type: JsType::Unknown },
+                NativeFunction { name: string_view::of(c"WasmArray"), args: 0, arg_type: JsType::Unknown },
+                NativeFunction { name: string_view::of(c"GetHoleNaN"), args: 0, arg_type: JsType::Unknown },
+                NativeFunction { name: string_view::of(c"GetUndefinedNaN"), args: 0, arg_type: JsType::Unknown },
+                NativeFunction {
+                    name: string_view::of(c"AllocateHeapNumberWithValue"),
+                    args: 1,
+                    arg_type: JsType::Number,
+                },
+                NativeFunction { name: string_view::of(c"ConstructThinString"), args: 1, arg_type: JsType::String },
+                NativeFunction {
+                    name: string_view::of(c"ConstructInternalizedString"),
+                    args: 1,
+                    arg_type: JsType::String,
+                },
+                NativeFunction {
+                    name: string_view::of(c"MajorGCForCompilerTesting"),
+                    args: 0,
+                    arg_type: JsType::Unknown,
+                },
+                NativeFunction {
+                    name: string_view::of(c"SetDispatchTableGCInterval"),
+                    args: 1,
+                    arg_type: JsType::Number,
+                },
+                NativeFunction { name: string_view::of(c"VerifyType"), args: 1, arg_type: JsType::Unknown },
+            ]),
         );
-        VectorStringViewAllocator::assign_initializer_list(
+        vector::<string_view, allocator<string_view>>::assign_initializer_list(
             &raw mut (*this).property_names,
-            InitializerListStringView {
-                __begin: &[
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"a".as_ptr(),
-                        __size: 1,
-                        _of: std::marker::PhantomData,
-                    },
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"b".as_ptr(),
-                        __size: 1,
-                        _of: std::marker::PhantomData,
-                    },
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"c".as_ptr(),
-                        __size: 1,
-                        _of: std::marker::PhantomData,
-                    },
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"d".as_ptr(),
-                        __size: 1,
-                        _of: std::marker::PhantomData,
-                    },
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"x".as_ptr(),
-                        __size: 1,
-                        _of: std::marker::PhantomData,
-                    },
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"y".as_ptr(),
-                        __size: 1,
-                        _of: std::marker::PhantomData,
-                    },
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"z".as_ptr(),
-                        __size: 1,
-                        _of: std::marker::PhantomData,
-                    },
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"foo".as_ptr(),
-                        __size: 3,
-                        _of: std::marker::PhantomData,
-                    },
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"bar".as_ptr(),
-                        __size: 3,
-                        _of: std::marker::PhantomData,
-                    },
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"baz".as_ptr(),
-                        __size: 3,
-                        _of: std::marker::PhantomData,
-                    },
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"length".as_ptr(),
-                        __size: 6,
-                        _of: std::marker::PhantomData,
-                    },
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"name".as_ptr(),
-                        __size: 4,
-                        _of: std::marker::PhantomData,
-                    },
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"value".as_ptr(),
-                        __size: 5,
-                        _of: std::marker::PhantomData,
-                    },
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"valueOf".as_ptr(),
-                        __size: 7,
-                        _of: std::marker::PhantomData,
-                    },
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"toString".as_ptr(),
-                        __size: 8,
-                        _of: std::marker::PhantomData,
-                    },
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"constructor".as_ptr(),
-                        __size: 11,
-                        _of: std::marker::PhantomData,
-                    },
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"prototype".as_ptr(),
-                        __size: 9,
-                        _of: std::marker::PhantomData,
-                    },
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"__proto__".as_ptr(),
-                        __size: 9,
-                        _of: std::marker::PhantomData,
-                    },
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"get".as_ptr(),
-                        __size: 3,
-                        _of: std::marker::PhantomData,
-                    },
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"set".as_ptr(),
-                        __size: 3,
-                        _of: std::marker::PhantomData,
-                    },
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"then".as_ptr(),
-                        __size: 4,
-                        _of: std::marker::PhantomData,
-                    },
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"next".as_ptr(),
-                        __size: 4,
-                        _of: std::marker::PhantomData,
-                    },
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"done".as_ptr(),
-                        __size: 4,
-                        _of: std::marker::PhantomData,
-                    },
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"0".as_ptr(),
-                        __size: 1,
-                        _of: std::marker::PhantomData,
-                    },
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"1".as_ptr(),
-                        __size: 1,
-                        _of: std::marker::PhantomData,
-                    },
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"2".as_ptr(),
-                        __size: 1,
-                        _of: std::marker::PhantomData,
-                    },
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"100".as_ptr(),
-                        __size: 3,
-                        _of: std::marker::PhantomData,
-                    },
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"4294967295".as_ptr(),
-                        __size: 10,
-                        _of: std::marker::PhantomData,
-                    },
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"-1".as_ptr(),
-                        __size: 2,
-                        _of: std::marker::PhantomData,
-                    },
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"1.5".as_ptr(),
-                        __size: 3,
-                        _of: std::marker::PhantomData,
-                    },
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"key".as_ptr(),
-                        __size: 3,
-                        _of: std::marker::PhantomData,
-                    },
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"size".as_ptr(),
-                        __size: 4,
-                        _of: std::marker::PhantomData,
-                    },
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"callee".as_ptr(),
-                        __size: 6,
-                        _of: std::marker::PhantomData,
-                    },
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"caller".as_ptr(),
-                        __size: 6,
-                        _of: std::marker::PhantomData,
-                    },
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"arguments".as_ptr(),
-                        __size: 9,
-                        _of: std::marker::PhantomData,
-                    },
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"Symbol.iterator".as_ptr(),
-                        __size: 15,
-                        _of: std::marker::PhantomData,
-                    },
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"Symbol.toPrimitive".as_ptr(),
-                        __size: 18,
-                        _of: std::marker::PhantomData,
-                    },
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"Symbol.hasInstance".as_ptr(),
-                        __size: 18,
-                        _of: std::marker::PhantomData,
-                    },
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"Symbol.species".as_ptr(),
-                        __size: 14,
-                        _of: std::marker::PhantomData,
-                    },
-                ] as *const [basic_string_view<i8, CharTraitsI8>; 39]
-                    as *const basic_string_view<i8, CharTraitsI8>,
-                __size: 39,
-            },
+            initializer_list::of(&[
+                string_view::of(c"a"),
+                string_view::of(c"b"),
+                string_view::of(c"c"),
+                string_view::of(c"d"),
+                string_view::of(c"x"),
+                string_view::of(c"y"),
+                string_view::of(c"z"),
+                string_view::of(c"foo"),
+                string_view::of(c"bar"),
+                string_view::of(c"baz"),
+                string_view::of(c"length"),
+                string_view::of(c"name"),
+                string_view::of(c"value"),
+                string_view::of(c"valueOf"),
+                string_view::of(c"toString"),
+                string_view::of(c"constructor"),
+                string_view::of(c"prototype"),
+                string_view::of(c"__proto__"),
+                string_view::of(c"get"),
+                string_view::of(c"set"),
+                string_view::of(c"then"),
+                string_view::of(c"next"),
+                string_view::of(c"done"),
+                string_view::of(c"0"),
+                string_view::of(c"1"),
+                string_view::of(c"2"),
+                string_view::of(c"100"),
+                string_view::of(c"4294967295"),
+                string_view::of(c"-1"),
+                string_view::of(c"1.5"),
+                string_view::of(c"key"),
+                string_view::of(c"size"),
+                string_view::of(c"callee"),
+                string_view::of(c"caller"),
+                string_view::of(c"arguments"),
+                string_view::of(c"Symbol.iterator"),
+                string_view::of(c"Symbol.toPrimitive"),
+                string_view::of(c"Symbol.hasInstance"),
+                string_view::of(c"Symbol.species"),
+            ]),
         );
-        VectorF64Allocator::assign_initializer_list(
+        vector::<f64, allocator<f64>>::assign_initializer_list(
             &raw mut (*this).numbers,
-            initializer_list::<f64> {
-                __begin: &[
-                    0.0f64,
-                    -0.0,
-                    1.0,
-                    -1.0,
-                    2.0,
-                    3.0,
-                    4.0,
-                    7.0,
-                    8.0,
-                    1e01,
-                    16.0,
-                    31.0,
-                    32.0,
-                    42.0,
-                    63.0,
-                    64.0,
-                    1e02,
-                    127.0,
-                    128.0,
-                    255.0,
-                    256.0,
-                    1e03,
-                    1023.0,
-                    1024.0,
-                    4095.0,
-                    4096.0,
-                    65535.0,
-                    65536.0,
-                    1e5,
-                    1e6,
-                    16777215.0,
-                    16777216.0,
-                    /* the largest Smi with 31-bit Smis */ 1073741823.0,
-                    /* one more: a heap number with 31-bit Smis */ 1073741824.0,
-                    /* the smallest Smi with 31-bit Smis */ -1073741824.0,
-                    /* one less */ -1073741825.0,
-                    2147483647.0,
-                    2147483648.0,
-                    -2147483648.0,
-                    -2147483649.0,
-                    4294967295.0,
-                    4294967296.0,
-                    1e10,
-                    9007199254740991.0,
-                    9007199254740992.0,
-                    -9007199254740991.0,
-                    1e21,
-                    1e300,
-                    f64::MAX,
-                    5e-324,
-                    f64::MIN_POSITIVE,
-                    0.1,
-                    0.5,
-                    1.5,
-                    -1.5,
-                    0.3,
-                    1.0 / 3.0,
-                    f64::NAN,
-                    f64::INFINITY,
-                    -f64::INFINITY,
-                ] as *const [f64; 60] as *const f64,
-                __size: 60,
-            },
+            initializer_list::<f64>::of(&[
+                0.0,
+                -0.0,
+                1.0,
+                -1.0,
+                2.0,
+                3.0,
+                4.0,
+                7.0,
+                8.0,
+                1e01,
+                16.0,
+                31.0,
+                32.0,
+                42.0,
+                63.0,
+                64.0,
+                1e02,
+                127.0,
+                128.0,
+                255.0,
+                256.0,
+                1e03,
+                1023.0,
+                1024.0,
+                4095.0,
+                4096.0,
+                65535.0,
+                65536.0,
+                1e5,
+                1e6,
+                16777215.0,
+                16777216.0,
+                /* the largest Smi with 31-bit Smis */ 1073741823.0,
+                /* one more: a heap number with 31-bit Smis */ 1073741824.0,
+                /* the smallest Smi with 31-bit Smis */ -1073741824.0,
+                /* one less */ -1073741825.0,
+                2147483647.0,
+                2147483648.0,
+                -2147483648.0,
+                -2147483649.0,
+                4294967295.0,
+                4294967296.0,
+                1e10,
+                9007199254740991.0,
+                9007199254740992.0,
+                -9007199254740991.0,
+                1e21,
+                1e300,
+                f64::MAX,
+                5e-324,
+                f64::MIN_POSITIVE,
+                0.1,
+                0.5,
+                1.5,
+                -1.5,
+                0.3,
+                1.0 / 3.0,
+                f64::NAN,
+                f64::INFINITY,
+                -f64::INFINITY,
+            ]),
         );
-        VectorStringViewAllocator::assign_initializer_list(
+        vector::<string_view, allocator<string_view>>::assign_initializer_list(
             &raw mut (*this).strings,
-            InitializerListStringView {
-                __begin: &[
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: rt::EMPTY.as_ptr(),
-                        __size: 0,
-                        _of: std::marker::PhantomData,
-                    },
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"a".as_ptr(),
-                        __size: 1,
-                        _of: std::marker::PhantomData,
-                    },
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"ab".as_ptr(),
-                        __size: 2,
-                        _of: std::marker::PhantomData,
-                    },
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"abc".as_ptr(),
-                        __size: 3,
-                        _of: std::marker::PhantomData,
-                    },
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"foo".as_ptr(),
-                        __size: 3,
-                        _of: std::marker::PhantomData,
-                    },
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"bar".as_ptr(),
-                        __size: 3,
-                        _of: std::marker::PhantomData,
-                    },
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"0".as_ptr(),
-                        __size: 1,
-                        _of: std::marker::PhantomData,
-                    },
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"1".as_ptr(),
-                        __size: 1,
-                        _of: std::marker::PhantomData,
-                    },
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"-1".as_ptr(),
-                        __size: 2,
-                        _of: std::marker::PhantomData,
-                    },
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"1.5".as_ptr(),
-                        __size: 3,
-                        _of: std::marker::PhantomData,
-                    },
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"NaN".as_ptr(),
-                        __size: 3,
-                        _of: std::marker::PhantomData,
-                    },
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"undefined".as_ptr(),
-                        __size: 9,
-                        _of: std::marker::PhantomData,
-                    },
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"null".as_ptr(),
-                        __size: 4,
-                        _of: std::marker::PhantomData,
-                    },
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"true".as_ptr(),
-                        __size: 4,
-                        _of: std::marker::PhantomData,
-                    },
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"length".as_ptr(),
-                        __size: 6,
-                        _of: std::marker::PhantomData,
-                    },
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"constructor".as_ptr(),
-                        __size: 11,
-                        _of: std::marker::PhantomData,
-                    },
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"__proto__".as_ptr(),
-                        __size: 9,
-                        _of: std::marker::PhantomData,
-                    },
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"valueOf".as_ptr(),
-                        __size: 7,
-                        _of: std::marker::PhantomData,
-                    },
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"toString".as_ptr(),
-                        __size: 8,
-                        _of: std::marker::PhantomData,
-                    },
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"prototype".as_ptr(),
-                        __size: 9,
-                        _of: std::marker::PhantomData,
-                    },
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"hello world".as_ptr(),
-                        __size: 11,
-                        _of: std::marker::PhantomData,
-                    },
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"éèà".as_ptr(),
-                        __size: 6,
-                        _of: std::marker::PhantomData,
-                    },
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"€".as_ptr(),
-                        __size: 3,
-                        _of: std::marker::PhantomData,
-                    },
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"😀".as_ptr(),
-                        __size: 4,
-                        _of: std::marker::PhantomData,
-                    },
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"\\u0000".as_ptr(),
-                        __size: 6,
-                        _of: std::marker::PhantomData,
-                    },
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c" ".as_ptr(),
-                        __size: 1,
-                        _of: std::marker::PhantomData,
-                    },
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"\t\n".as_ptr(),
-                        __size: 2,
-                        _of: std::marker::PhantomData,
-                    },
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"x".as_ptr(),
-                        __size: 1,
-                        _of: std::marker::PhantomData,
-                    },
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"\x7f".as_ptr(),
-                        __size: 1,
-                        _of: std::marker::PhantomData,
-                    },
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"\\n".as_ptr(),
-                        __size: 2,
-                        _of: std::marker::PhantomData,
-                    },
-                ] as *const [basic_string_view<i8, CharTraitsI8>; 30]
-                    as *const basic_string_view<i8, CharTraitsI8>,
-                __size: 30,
-            },
+            initializer_list::of(&[
+                string_view { __data: rt::EMPTY.as_ptr(), __size: 0, _of: std::marker::PhantomData },
+                string_view::of(c"a"),
+                string_view::of(c"ab"),
+                string_view::of(c"abc"),
+                string_view::of(c"foo"),
+                string_view::of(c"bar"),
+                string_view::of(c"0"),
+                string_view::of(c"1"),
+                string_view::of(c"-1"),
+                string_view::of(c"1.5"),
+                string_view::of(c"NaN"),
+                string_view::of(c"undefined"),
+                string_view::of(c"null"),
+                string_view::of(c"true"),
+                string_view::of(c"length"),
+                string_view::of(c"constructor"),
+                string_view::of(c"__proto__"),
+                string_view::of(c"valueOf"),
+                string_view::of(c"toString"),
+                string_view::of(c"prototype"),
+                string_view::of(c"hello world"),
+                string_view::of(c"éèà"),
+                string_view::of(c"€"),
+                string_view::of(c"😀"),
+                string_view::of(c"\\u0000"),
+                string_view::of(c" "),
+                string_view::of(c"\t\n"),
+                string_view::of(c"x"),
+                string_view::of(c"\x7f"),
+                string_view::of(c"\\n"),
+            ]),
         );
-        VectorStringViewPairAllocatorStringView::assign_initializer_list_string_view(
+        VectorStringViewStringView::assign_initializer_list_string_view(
             &raw mut (*this).regexps,
-            initializer_list::<PairStringViewBasicStringViewStringView> {
-                __begin: &[
-                    PairStringViewBasicStringViewStringView::with_u1_i8_2::<2, 1>(
-                        rt::literal(b"a\0"),
-                        rt::EMPTY.as_ptr() as *const [i8; 1],
-                    ),
-                    PairStringViewBasicStringViewStringView::with_u1_i8_2::<7, 2>(
-                        rt::literal(b"(a|b)*\0"),
-                        rt::literal(b"g\0"),
-                    ),
-                    PairStringViewBasicStringViewStringView::with_u1_i8_2::<4, 2>(
-                        rt::literal(b"\\d+\0"),
-                        rt::literal(b"u\0"),
-                    ),
-                    PairStringViewBasicStringViewStringView::with_u1_i8_2::<3, 2>(
-                        rt::literal(b"^$\0"),
-                        rt::literal(b"m\0"),
-                    ),
-                    PairStringViewBasicStringViewStringView::with_u1_i8_2::<7, 3>(
-                        rt::literal(b"[a-z]+\0"),
-                        rt::literal(b"gi\0"),
-                    ),
-                    PairStringViewBasicStringViewStringView::with_u1_i8_2::<13, 1>(
-                        rt::literal(b"(?<x>a)\\k<x>\0"),
-                        rt::EMPTY.as_ptr() as *const [i8; 1],
-                    ),
-                    PairStringViewBasicStringViewStringView::with_u1_i8_2::<2, 2>(
-                        rt::literal(b".\0"),
-                        rt::literal(b"s\0"),
-                    ),
-                    PairStringViewBasicStringViewStringView::with_u1_i8_2::<4, 2>(
-                        rt::literal(b"a*?\0"),
-                        rt::literal(b"y\0"),
-                    ),
-                    PairStringViewBasicStringViewStringView::with_u1_i8_2::<6, 2>(
-                        rt::literal(b"\\p{L}\0"),
-                        rt::literal(b"v\0"),
-                    ),
-                    PairStringViewBasicStringViewStringView::with_u1_i8_2::<5, 2>(
-                        rt::literal(b"(?:)\0"),
-                        rt::literal(b"d\0"),
-                    ),
-                ] as *const [PairStringViewBasicStringViewStringView; 10]
-                    as *const PairStringViewBasicStringViewStringView,
-                __size: 10,
-            },
+            initializer_list::of(&[
+                pair::<string_view, string_view>::with_u1_i8_array_i8::<2, 1>(
+                    rt::literal(b"a\0"),
+                    rt::EMPTY.as_ptr() as *const [i8; 1],
+                ),
+                pair::<string_view, string_view>::with_u1_i8_array_i8::<7, 2>(
+                    rt::literal(b"(a|b)*\0"),
+                    rt::literal(b"g\0"),
+                ),
+                pair::<string_view, string_view>::with_u1_i8_array_i8::<4, 2>(
+                    rt::literal(b"\\d+\0"),
+                    rt::literal(b"u\0"),
+                ),
+                pair::<string_view, string_view>::with_u1_i8_array_i8::<3, 2>(
+                    rt::literal(b"^$\0"),
+                    rt::literal(b"m\0"),
+                ),
+                pair::<string_view, string_view>::with_u1_i8_array_i8::<7, 3>(
+                    rt::literal(b"[a-z]+\0"),
+                    rt::literal(b"gi\0"),
+                ),
+                pair::<string_view, string_view>::with_u1_i8_array_i8::<13, 1>(
+                    rt::literal(b"(?<x>a)\\k<x>\0"),
+                    rt::EMPTY.as_ptr() as *const [i8; 1],
+                ),
+                pair::<string_view, string_view>::with_u1_i8_array_i8::<2, 2>(rt::literal(b".\0"), rt::literal(b"s\0")),
+                pair::<string_view, string_view>::with_u1_i8_array_i8::<4, 2>(
+                    rt::literal(b"a*?\0"),
+                    rt::literal(b"y\0"),
+                ),
+                pair::<string_view, string_view>::with_u1_i8_array_i8::<6, 2>(
+                    rt::literal(b"\\p{L}\0"),
+                    rt::literal(b"v\0"),
+                ),
+                pair::<string_view, string_view>::with_u1_i8_array_i8::<5, 2>(
+                    rt::literal(b"(?:)\0"),
+                    rt::literal(b"d\0"),
+                ),
+            ]),
         );
         Self::add_typed_model(this);
     }
 
     pub unsafe fn for_type(this: *const Self, type_: JsType) -> *const BuiltinType {
         for t in rt::each(
-            VectorBuiltinType::begin_const(&raw const (*this).types).__i,
-            VectorBuiltinType::end_const(&raw const (*this).types).__i,
+            vector::<BuiltinType, allocator<BuiltinType>>::begin(&raw const (*this).types).__i,
+            vector::<BuiltinType, allocator<BuiltinType>>::end(&raw const (*this).types).__i,
         ) {
             if (*t).type_ == type_ {
                 return t;
@@ -5878,10 +3292,10 @@ impl Environment {
         std::ptr::null::<BuiltinType>()
     }
 
-    pub unsafe fn global(this: *const Self, name: basic_string_view<i8, CharTraitsI8>) -> *const BuiltinGlobal {
+    pub unsafe fn global(this: *const Self, name: string_view) -> *const BuiltinGlobal {
         for g in rt::each(
-            VectorBuiltinGlobalAllocator::begin_const(&raw const (*this).globals).__i,
-            VectorBuiltinGlobalAllocator::end_const(&raw const (*this).globals).__i,
+            vector::<BuiltinGlobal, allocator<BuiltinGlobal>>::begin(&raw const (*this).globals).__i,
+            vector::<BuiltinGlobal, allocator<BuiltinGlobal>>::end(&raw const (*this).globals).__i,
         ) {
             if eq((*g).name, name) {
                 return g;
@@ -5891,15 +3305,19 @@ impl Environment {
     }
 
     /// Globals whose instance_type is `type` and that are constructible.
-    pub unsafe fn constructors_of(ret: *mut VectorBuiltinGlobalPtrAllocator, this: *const Self, type_: JsType) {
-        *ret = VectorBuiltinGlobalPtrAllocator::new();
+    pub unsafe fn constructors_of(
+        ret: *mut vector<*const BuiltinGlobal, allocator<*const BuiltinGlobal>>,
+        this: *const Self,
+        type_: JsType,
+    ) {
+        *ret = vector::<*const BuiltinGlobal, allocator<*const BuiltinGlobal>>::new();
         let _result = rt::guard(ret);
         for g in rt::each(
-            VectorBuiltinGlobalAllocator::begin_const(&raw const (*this).globals).__i,
-            VectorBuiltinGlobalAllocator::end_const(&raw const (*this).globals).__i,
+            vector::<BuiltinGlobal, allocator<BuiltinGlobal>>::begin(&raw const (*this).globals).__i,
+            vector::<BuiltinGlobal, allocator<BuiltinGlobal>>::end(&raw const (*this).globals).__i,
         ) {
             if (*g).constructible && (*g).instance_type == type_ {
-                VectorBuiltinGlobalPtrAllocator::push_back_move_move(ret, g);
+                vector::<*const BuiltinGlobal, allocator<*const BuiltinGlobal>>::push_back_move(ret, g);
             }
         }
         core::mem::forget(_result);
@@ -5909,29 +3327,30 @@ impl Environment {
     pub unsafe fn discovered_member_count(this: *const Self) -> usize {
         let mut n: usize = 0;
         for api in rt::each(
-            VectorDiscoveredApi::begin_const(&raw const (*this).discovered).__i,
-            VectorDiscoveredApi::end_const(&raw const (*this).discovered).__i,
+            vector::<DiscoveredApi, allocator<DiscoveredApi>>::begin(&raw const (*this).discovered).__i,
+            vector::<DiscoveredApi, allocator<DiscoveredApi>>::end(&raw const (*this).discovered).__i,
         ) {
             n = n.wrapping_add(
-                VectorDiscoveredMember::size(&raw const (*api).statics)
-                    .wrapping_add(VectorDiscoveredMember::size(&raw const (*api).methods))
-                    .wrapping_add(VectorDiscoveredMember::size(&raw const (*api).getters)),
+                vector::<DiscoveredMember, allocator<DiscoveredMember>>::size(&raw const (*api).statics)
+                    .wrapping_add(vector::<DiscoveredMember, allocator<DiscoveredMember>>::size(
+                        &raw const (*api).methods,
+                    ))
+                    .wrapping_add(vector::<DiscoveredMember, allocator<DiscoveredMember>>::size(
+                        &raw const (*api).getters,
+                    )),
             );
         }
         n
     }
 
-    pub unsafe fn intern(
-        this: *mut Self,
-        mut text: basic_string_view<i8, CharTraitsI8>,
-    ) -> basic_string_view<i8, CharTraitsI8> {
-        deque::<basic_string<i8>>::emplace_back_string_view(&raw mut (*this).owned_strings, &raw mut text);
-        <basic_string<i8>>::to_string_view(deque::<basic_string<i8>>::back::<21>(&raw mut (*this).owned_strings))
+    pub unsafe fn intern(this: *mut Self, mut text: string_view) -> string_view {
+        deque::<string>::emplace_back_string_view(&raw mut (*this).owned_strings, &raw mut text);
+        string::to_string_view(deque::<string>::back_mut::<21>(&raw mut (*this).owned_strings))
     }
 
     /// JavaScript that enumerates the target's globals and prints them as one
     /// JSON line via redline('REDLINE_PRINT', ...).
-    pub unsafe fn introspection_script() -> basic_string_view<i8, CharTraitsI8> {
+    pub unsafe fn introspection_script() -> string_view {
         // Printed as one JSON line: [{"p": "Intl.NumberFormat", "k": "C", "a": 0,
         // "s": [["supportedLocalesOf", 1]], "m": [["format", 1], ...], "g":
         // ["<getter name>", ...]}, ...]. Kinds: F function, C constructor, N
@@ -5939,7 +3358,7 @@ impl Environment {
         // are left out on purpose. The deny list names globals and members
         // (`d8.terminateNow`). A call of d8.terminateNow() ends the script, and no
         // try/catch can stop it.
-        basic_string_view::<i8, CharTraitsI8>::from_s(INTROSPECTION_SCRIPT_SCRIPT.p() as *const i8)
+        string_view::from_s(INTROSPECTION_SCRIPT_SCRIPT.p() as *const i8)
     }
 }
 
@@ -5958,53 +3377,99 @@ impl Environment {
     /// The hand-written model extended with the target's answer to
     /// introspection_script() (the JSON it printed on fuzzout). Returns nullptr
     /// with *error set if the JSON is unusable.
-    pub unsafe fn with_discovered(json: *const basic_string<i8>, error: *mut basic_string<i8>) -> UniquePtrEnvironment {
+    pub unsafe fn with_discovered(json: *const string, error: *mut string) -> unique_ptr<Self, default_delete<Self>> {
         let p = rt::operator_new(size_of::<Self>()) as *mut Self;
         Self::construct(p);
-        rt::scoped!(UniquePtrEnvironment, env = UniquePtrEnvironment::with_p(p));
-        let read_members = WithDiscoveredClosure { env: &raw mut env };
-        rt::object!(root = JsonValue::construct());
+        rt::scoped!(unique_ptr<Self, default_delete<Self>>, env = unique_ptr::<Self, default_delete<Self>>::with_p(p));
+        let read_members = {
+            let env = &raw const env;
+            move |array: *const JsonValue, out: *mut vector<DiscoveredMember, allocator<DiscoveredMember>>| {
+                if !JsonValue::is_array(array) {
+                    return;
+                }
+                let range = JsonValue::as_array(array);
+                for item in rt::each(
+                    vector::<JsonValue, allocator<JsonValue>>::begin(range).__i,
+                    vector::<JsonValue, allocator<JsonValue>>::end(range).__i,
+                ) {
+                    if JsonValue::is_string(item) {
+                        vector::<DiscoveredMember, allocator<DiscoveredMember>>::push_back_move_4(
+                            out,
+                            &mut DiscoveredMember {
+                                name: Self::intern((*env).arrow(), string::to_string_view(JsonValue::as_string(item))),
+                                arity: -1,
+                                constructor: false,
+                            },
+                        );
+                    } else if JsonValue::is_array(item)
+                        && vector::<JsonValue, allocator<JsonValue>>::size(JsonValue::as_array(item)) == 2
+                        && JsonValue::is_string(vector::<JsonValue, allocator<JsonValue>>::index(
+                            JsonValue::as_array(item),
+                            0,
+                        ))
+                    {
+                        let arity = vector::<JsonValue, allocator<JsonValue>>::index(JsonValue::as_array(item), 1);
+                        vector::<DiscoveredMember, allocator<DiscoveredMember>>::push_back_move_4(
+                            out,
+                            &mut DiscoveredMember {
+                                name: Self::intern(
+                                    (*env).arrow(),
+                                    string::to_string_view(JsonValue::as_string(vector::<
+                                        JsonValue,
+                                        allocator<JsonValue>,
+                                    >::index(
+                                        JsonValue::as_array(item), 0
+                                    ))),
+                                ),
+                                arity: if JsonValue::is_number(arity) {
+                                    rt::f64_to_i32(JsonValue::as_number(arity))
+                                } else {
+                                    1
+                                },
+                                constructor: false,
+                            },
+                        );
+                    }
+                }
+            }
+        };
+        rt::scoped!(JsonValue, root = JsonValue::new());
         // The target may have printed other things first; take the last line
         // that looks like a JSON array.
-        let start = <basic_string<i8>>::rfind_str(json, c"\n[".as_ptr(), usize::MAX);
-        let mut text = rt::room!(basic_string<i8>);
+        let start = string::rfind_str(json, c"\n[".as_ptr(), usize::MAX);
+        let mut text = rt::room!(string);
         if start == usize::MAX {
-            <basic_string<i8>>::construct_copy(&raw mut text, json);
+            text = string::new_copy(json);
         } else {
-            <basic_string<i8>>::substr(&raw mut text, json, start + 1, usize::MAX);
+            string::substr(&raw mut text, json, start + 1, usize::MAX);
         }
         let _text = rt::guard(&raw mut text);
-        if !JsonValue::parse(<basic_string<i8>>::to_string_view(&raw const text), root, error) {
-            return UniquePtrEnvironment::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
+        if !JsonValue::parse(string::to_string_view(&raw const text), &raw mut root, error) {
+            return unique_ptr::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
         }
-        if !JsonValue::is_array(root) {
-            <basic_string<i8>>::assign_str_2(error, c"introspection output is not a JSON array".as_ptr());
-            return UniquePtrEnvironment::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
+        if !JsonValue::is_array(&raw const root) {
+            string::assign_str_2(error, c"introspection output is not a JSON array".as_ptr());
+            return unique_ptr::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
         }
-        let range = JsonValue::as_array(root);
-        for item in rt::each(VectorJsonValue::begin_const(range).__i, VectorJsonValue::end_const(range).__i) {
+        let range = JsonValue::as_array(&raw const root);
+        for item in rt::each(
+            vector::<JsonValue, allocator<JsonValue>>::begin(range).__i,
+            vector::<JsonValue, allocator<JsonValue>>::end(range).__i,
+        ) {
             if !JsonValue::is_object(item) {
                 continue;
             }
             rt::scoped!(DiscoveredApi, api = DiscoveredApi::new());
             {
-                rt::temp!(t, basic_string<i8>);
+                rt::temp!(t, string);
                 api.path = Self::intern(
                     env.arrow(),
-                    <basic_string<i8>>::to_string_view({
+                    string::to_string_view({
                         JsonValue::get_string(
                             t.p(),
                             item,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"p".as_ptr(),
-                                __size: 1,
-                                _of: std::marker::PhantomData,
-                            },
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: rt::EMPTY.as_ptr(),
-                                __size: 0,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"p"),
+                            string_view { __data: rt::EMPTY.as_ptr(), __size: 0, _of: std::marker::PhantomData },
                         );
                         t.live()
                     }),
@@ -6013,22 +3478,7 @@ impl Environment {
             if api.path.empty() {
                 continue;
             }
-            rt::object!(
-                basic_string<i8>,
-                kind = JsonValue::get_string(
-                    item,
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"k".as_ptr(),
-                        __size: 1,
-                        _of: std::marker::PhantomData
-                    },
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"N".as_ptr(),
-                        __size: 1,
-                        _of: std::marker::PhantomData
-                    }
-                )
-            );
+            rt::object!(string, kind = JsonValue::get_string(item, string_view::of(c"k"), string_view::of(c"N")));
             api.kind = if eq_str(kind, c"C".as_ptr()) {
                 DiscoveredApiKind::Constructor
             } else if eq_str(kind, c"F".as_ptr()) {
@@ -6036,98 +3486,66 @@ impl Environment {
             } else {
                 DiscoveredApiKind::Namespace
             };
-            api.arity = JsonValue::get_int(
-                item,
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"a".as_ptr(),
-                    __size: 1,
-                    _of: std::marker::PhantomData,
-                },
-                0,
-            ) as i32;
+            api.arity = JsonValue::get_int(item, string_view::of(c"a"), 0) as i32;
             if api.arity < 0 || api.arity > 8 {
                 api.arity = 1;
             }
-            WithDiscoveredClosure::call(
-                &raw const read_members,
-                JsonValue::get(
-                    item,
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"s".as_ptr(),
-                        __size: 1,
-                        _of: std::marker::PhantomData,
-                    },
-                ),
-                &raw mut api.statics,
-            );
-            WithDiscoveredClosure::call(
-                &raw const read_members,
-                JsonValue::get(
-                    item,
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"m".as_ptr(),
-                        __size: 1,
-                        _of: std::marker::PhantomData,
-                    },
-                ),
-                &raw mut api.methods,
-            );
-            WithDiscoveredClosure::call(
-                &raw const read_members,
-                JsonValue::get(
-                    item,
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"g".as_ptr(),
-                        __size: 1,
-                        _of: std::marker::PhantomData,
-                    },
-                ),
-                &raw mut api.getters,
-            );
+            read_members(JsonValue::get(item, string_view::of(c"s")), &raw mut api.statics);
+            read_members(JsonValue::get(item, string_view::of(c"m")), &raw mut api.methods);
+            read_members(JsonValue::get(item, string_view::of(c"g")), &raw mut api.getters);
             // Namespaces without anything callable are useless to the generators.
             if matches!(api.kind, DiscoveredApiKind::Namespace)
-                && VectorDiscoveredMember::empty(&raw const api.statics)
-                && VectorDiscoveredMember::empty(&raw const api.getters)
+                && vector::<DiscoveredMember, allocator<DiscoveredMember>>::empty(&raw const api.statics)
+                && vector::<DiscoveredMember, allocator<DiscoveredMember>>::empty(&raw const api.getters)
             {
                 continue;
             }
-            VectorDiscoveredApi::push_back_move_move_6(&raw mut (*env.arrow()).discovered, &raw mut api);
+            vector::<DiscoveredApi, allocator<DiscoveredApi>>::push_back_move_6(
+                &raw mut (*env.arrow()).discovered,
+                &raw mut api,
+            );
         }
-        if VectorDiscoveredApi::empty(&raw const (*env.arrow()).discovered) {
-            <basic_string<i8>>::assign_str_2(error, c"introspection found no usable globals".as_ptr());
-            return UniquePtrEnvironment::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
+        if vector::<DiscoveredApi, allocator<DiscoveredApi>>::empty(&raw const (*env.arrow()).discovered) {
+            string::assign_str_2(error, c"introspection found no usable globals".as_ptr());
+            return unique_ptr::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
         }
         // A static that the target also reported as a constructor of its own
         // (Intl.Locale, Temporal.PlainDate) needs `new`.
         let range_2 = &raw mut (*env.arrow()).discovered;
-        for api in rt::each(VectorDiscoveredApi::begin(range_2).__i, VectorDiscoveredApi::end(range_2).__i) {
+        for api in rt::each(
+            vector::<DiscoveredApi, allocator<DiscoveredApi>>::begin_mut(range_2).__i,
+            vector::<DiscoveredApi, allocator<DiscoveredApi>>::end_mut(range_2).__i,
+        ) {
             for m in rt::each(
-                VectorDiscoveredMember::begin(&raw mut (*api).statics).__i,
-                VectorDiscoveredMember::end(&raw mut (*api).statics).__i,
+                vector::<DiscoveredMember, allocator<DiscoveredMember>>::begin_mut(&raw mut (*api).statics).__i,
+                vector::<DiscoveredMember, allocator<DiscoveredMember>>::end_mut(&raw mut (*api).statics).__i,
             ) {
-                let mut path = rt::room!(basic_string<i8>);
+                let mut path = rt::room!(string);
                 {
-                    rt::temp!(t, basic_string<i8>);
-                    rt::temp!(t_2, basic_string<i8>);
-                    rt::temp!(t_3, basic_string<i8>);
-                    add_move_str(
+                    rt::temp!(t, string);
+                    rt::temp!(t_2, string);
+                    rt::temp!(t_3, string);
+                    add_str_string(
                         t_2.p(),
                         {
-                            <basic_string<i8>>::construct_with_t(t.p(), (*api).path, rt::zeroed!(allocator<i8>));
+                            *t.p() = string::with_t((*api).path, rt::zeroed!(allocator<i8>));
                             t.live()
                         },
                         c".".as_ptr(),
                     );
-                    add_move_move(&raw mut path, t_2.live(), {
-                        <basic_string<i8>>::construct_with_t(t_3.p(), (*m).name, rt::zeroed!(allocator<i8>));
+                    add(&raw mut path, t_2.live(), {
+                        *t_3.p() = string::with_t((*m).name, rt::zeroed!(allocator<i8>));
                         t_3.live()
                     });
                 }
                 let _path = rt::guard(&raw mut path);
                 let range_3 = &raw mut (*env.arrow()).discovered;
-                for other in rt::each(VectorDiscoveredApi::begin(range_3).__i, VectorDiscoveredApi::end(range_3).__i) {
+                for other in rt::each(
+                    vector::<DiscoveredApi, allocator<DiscoveredApi>>::begin_mut(range_3).__i,
+                    vector::<DiscoveredApi, allocator<DiscoveredApi>>::end_mut(range_3).__i,
+                ) {
                     if matches!((*other).kind, DiscoveredApiKind::Constructor)
-                        && eq((*other).path, <basic_string<i8>>::to_string_view(&raw const path))
+                        && eq((*other).path, string::to_string_view(&raw const path))
                     {
                         (*m).constructor = true;
                         break;
@@ -6135,60 +3553,6 @@ impl Environment {
                 }
             }
         }
-        UniquePtrEnvironment::new_move(&raw mut env)
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct WithDiscoveredClosure {
-    pub env: *mut UniquePtrEnvironment,
-}
-
-impl WithDiscoveredClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, array: *const JsonValue, out: *mut VectorDiscoveredMember) {
-        if !JsonValue::is_array(array) {
-            return;
-        }
-        let range = JsonValue::as_array(array);
-        for item in rt::each(VectorJsonValue::begin_const(range).__i, VectorJsonValue::end_const(range).__i) {
-            if JsonValue::is_string(item) {
-                VectorDiscoveredMember::push_back_move_move_2(
-                    out,
-                    &mut DiscoveredMember {
-                        name: Environment::intern(
-                            (*(*this).env).arrow(),
-                            <basic_string<i8>>::to_string_view(JsonValue::as_string(item)),
-                        ),
-                        arity: -1,
-                        constructor: false,
-                    },
-                );
-            } else if JsonValue::is_array(item)
-                && VectorJsonValue::size(JsonValue::as_array(item)) == 2
-                && JsonValue::is_string(VectorJsonValue::index_const(JsonValue::as_array(item), 0))
-            {
-                let arity = VectorJsonValue::index_const(JsonValue::as_array(item), 1);
-                VectorDiscoveredMember::push_back_move_move_2(
-                    out,
-                    &mut DiscoveredMember {
-                        name: Environment::intern(
-                            (*(*this).env).arrow(),
-                            <basic_string<i8>>::to_string_view(JsonValue::as_string(VectorJsonValue::index_const(
-                                JsonValue::as_array(item),
-                                0,
-                            ))),
-                        ),
-                        arity: if JsonValue::is_number(arity) {
-                            rt::f64_to_i32(JsonValue::as_number(arity))
-                        } else {
-                            1
-                        },
-                        constructor: false,
-                    },
-                );
-            }
-        }
+        unique_ptr::new_move(&raw mut env)
     }
 }

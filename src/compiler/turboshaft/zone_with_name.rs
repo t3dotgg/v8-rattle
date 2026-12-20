@@ -6,7 +6,7 @@
 
 use crate::src::codegen::register_configuration::RegisterConfiguration;
 use crate::src::codegen::tick_counter::TickCounter;
-use crate::src::compiler::backend::instruction::{InstructionBlock, InstructionSequence};
+use crate::src::compiler::backend::instruction::InstructionSequence;
 use crate::src::compiler::backend::register_allocator::RegisterAllocationData;
 use crate::src::compiler::frame::Frame;
 use crate::src::compiler::node_origin_table::NodeOriginTable;
@@ -14,7 +14,7 @@ use crate::src::compiler::turboshaft::graph::{Graph, GraphOrigin};
 use crate::src::compiler::zone_stats::{ZoneStats, ZoneStatsScope};
 use crate::src::execution::isolate::Isolate;
 use crate::src::zone::zone::Zone;
-use crate::src::zone::zone_containers::ZoneVector;
+use crate::src::zone::zone_containers::InstructionBlocks;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -67,7 +67,7 @@ impl ZoneWithName {
         this: *mut Self,
         args: *mut *mut Isolate,
         args_2: *mut Self,
-        args_3: *mut *mut ZoneVector<*mut InstructionBlock>,
+        args_3: *mut *mut InstructionBlocks,
     ) -> *mut InstructionSequence {
         Zone::make_instruction_sequence(Self::get(this), *args, Self::to_zone_ptr(args_2), *args_3)
     }
@@ -94,7 +94,7 @@ impl ZoneWithName {
     }
 
     #[inline]
-    pub unsafe fn destroy_2(this: *mut Self) { ZoneStatsScope::destroy_2(&raw mut (*this).scope); }
+    pub unsafe fn dispose(this: *mut Self) { ZoneStatsScope::dispose(&raw mut (*this).scope); }
 }
 
 impl rt::Destroy for ZoneWithName {

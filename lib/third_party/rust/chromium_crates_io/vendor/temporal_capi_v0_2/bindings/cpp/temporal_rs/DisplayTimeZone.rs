@@ -1,7 +1,7 @@
 // From third_party/rust/chromium_crates_io/vendor/temporal_capi-v0_2/bindings/cpp/temporal_rs/DisplayTimeZone.d.hpp, third_party/rust/chromium_crates_io/vendor/temporal_capi-v0_2/bindings/cpp/temporal_rs/DisplayTimeZone.hpp
 
-use crate::experimental::redline::fast::scope::New;
-use crate::src::handles::maybe_handles;
+use crate::include::v8_maybe::New;
+use crate::lib::optional::NewWithNullMaybeType;
 
 pub type CapiDisplayTimeZone = u32;
 pub const DISPLAY_TIME_ZONE_AUTO: CapiDisplayTimeZone = 0;
@@ -28,15 +28,8 @@ impl DisplayTimeZone {
     pub unsafe fn from_display_time_zone_value(v: DisplayTimeZoneValue) -> Self { Self { value: v } }
 }
 
-impl New for DisplayTimeZone {
-    #[inline(always)]
-    unsafe fn new() -> Self { DisplayTimeZone::new() }
-}
-
-impl maybe_handles::New<DisplayTimeZoneValue> for DisplayTimeZone {
-    #[inline(always)]
-    unsafe fn new(v: DisplayTimeZoneValue) -> Self { DisplayTimeZone::from_display_time_zone_value(v) }
-}
+rt::forward!(DisplayTimeZone as New: new() -> Self = Self::new);
+rt::forward!(DisplayTimeZone as NewWithNullMaybeType<DisplayTimeZoneValue>: new(v: DisplayTimeZoneValue) -> Self = Self::from_display_time_zone_value);
 
 impl DisplayTimeZone {
     #[inline]

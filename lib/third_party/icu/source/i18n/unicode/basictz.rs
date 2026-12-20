@@ -15,7 +15,6 @@ use crate::lib::third_party::icu::source::i18n::unicode::tzrule::{AnnualTimeZone
 use crate::lib::third_party::icu::source::i18n::unicode::tztrans::TimeZoneTransition;
 use crate::lib::third_party::icu::source::i18n::unicode::ucal::UTimeZoneLocalOption;
 
-/// *
 /// <code>BasicTimeZone</code> is an abstract class extending <code>TimeZone</code>.
 /// This class provides some additional methods to access time zone transitions and rules.
 /// All ICU <code>TimeZone</code> concrete subclasses extend this class.

@@ -9,9 +9,8 @@ use crate::include::v8_exception::TryCatch;
 use crate::include::v8_isolate::{GarbageCollectionType, Isolate, IsolateScope};
 use crate::include::v8_json::JSON;
 use crate::include::v8_local_handle::{HandleScope, Local, MaybeLocal};
-use crate::include::v8_message::ScriptOrigin;
 use crate::include::v8_primitive::{NewStringType, String};
-use crate::lib::optional::{NULLOPT, OptionalMoveBaseScriptOrigin, optional_2};
+use crate::lib::optional::{NULLOPT, OptionalScriptOrigin};
 use crate::test_::fuzzer::fuzzer_support::FuzzerSupport;
 
 #[cfg(feature = "v8_simple_json_fuzzer")]
@@ -42,12 +41,7 @@ pub unsafe fn llvm_fuzzer_test_one_input(data: *const u8, size: usize) -> i32 {
     ) {
         return 0;
     }
-    JSON::parse(
-        FuzzerSupport::get_context(support),
-        source,
-        optional_2::<ScriptOrigin, OptionalMoveBaseScriptOrigin>::from_nullopt_t(NULLOPT),
-    )
-    .is_empty();
+    JSON::parse(FuzzerSupport::get_context(support), source, OptionalScriptOrigin::from_nullopt_t(NULLOPT)).is_empty();
     Isolate::request_garbage_collection_for_testing(isolate, GarbageCollectionType::FullGarbageCollection);
     0
 }

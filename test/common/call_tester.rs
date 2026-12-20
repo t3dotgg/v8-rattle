@@ -4,39 +4,33 @@
 //
 // From test/common/call-tester.h
 
-use crate::src::codegen::machine_type::MachineType;
-use crate::src::codegen::signature::Signature;
+use crate::src::codegen::signature::MachineSignature;
+use crate::src::execution::simulator;
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::simulator::{
-    Call, Call_2, Call_3, Call_4, Call_5, Call_6, Call_7, FromAddress, FromAddress_12, FromAddress_2, FromAddress_3,
-    FromAddress_4, FromAddress_5, FromAddress_6, FromAddress_7, FromAddress_8, GeneratedCode, GeneratedCodeIsize,
-    GeneratedCodeIsizeF64, GeneratedCodeVoidVoid, GeneratedCodeVoidVoidVoid, GeneratedCodeVoidVoidVoid_2,
-    GeneratedCodeVoidVoid_2, GeneratedCode_2, GeneratedCode_3, GeneratedCode_4, GeneratedCode_5, GeneratedCode_6,
+    Call, CallWith10Args, CallWith20Args, CallWith2Args, CallWith3Args, CallWith4Args, CallWithArgs, GeneratedCode,
+    GeneratedCodeF64IsizeIsize_3, GeneratedCodeVoidVoid,
 };
 use crate::src::handles::handles::{DirectHandle, Handle};
 use crate::src::objects::code::Code;
 use crate::src::objects::instruction_stream::InstructionStream;
 use crate::src::objects::tagged::TaggedObject;
-use crate::test_::common::c_signature::{
-    CSignature, VerifyParams, VerifyParams_2, VerifyParams_3, VerifyParams_4, VerifyParams_5, VerifyParams_6,
-    VerifyParams_7,
-};
-use crate::test_::unittests::compiler::codegen_tester::{Generate, RawMachineAssemblerTesterVtable};
-use crate::test_::unittests::copies::src::execution::simulator::{GeneratedCodeIsizeF64F64, GeneratedCodeVoidVoidI32};
+use crate::test_::common::c_signature::CSignature;
+use crate::test_::unittests::compiler::codegen_tester::RawMachineAssemblerTester;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CallHelper<R> {
     pub vptr: *const rt::Table,
-    pub csig: *mut Signature<MachineType>,
+    pub csig: *mut MachineSignature,
     pub isolate: *mut Isolate,
     pub _of: std::marker::PhantomData<R>,
 }
 
 impl CallHelper<bool> {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate, csig: *mut Signature<MachineType>) {
-        (*this).vptr = &raw const CALL_HELPER_BOOL_VTABLE.0.0.slots as *const rt::Table;
+    pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate, csig: *mut MachineSignature) {
+        (*this).vptr = rt::table!(CALL_HELPER_BOOL_VTABLE);
         (*this).csig = csig;
         (*this).isolate = isolate;
     }
@@ -47,8 +41,8 @@ impl CallHelper<bool> {
 
 impl CallHelper<f64> {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate, csig: *mut Signature<MachineType>) {
-        (*this).vptr = &raw const CALL_HELPER_F64_VTABLE.0.0.slots as *const rt::Table;
+    pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate, csig: *mut MachineSignature) {
+        (*this).vptr = rt::table!(CALL_HELPER_F64_VTABLE);
         (*this).csig = csig;
         (*this).isolate = isolate;
     }
@@ -59,8 +53,8 @@ impl CallHelper<f64> {
 
 impl CallHelper<*mut i32> {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate, csig: *mut Signature<MachineType>) {
-        (*this).vptr = &raw const CALL_HELPER_I32_PTR_VTABLE.0.0.slots as *const rt::Table;
+    pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate, csig: *mut MachineSignature) {
+        (*this).vptr = rt::table!(CALL_HELPER_I32_PTR_VTABLE);
         (*this).csig = csig;
         (*this).isolate = isolate;
     }
@@ -71,8 +65,8 @@ impl CallHelper<*mut i32> {
 
 impl CallHelper<i32> {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate, csig: *mut Signature<MachineType>) {
-        (*this).vptr = &raw const CALL_HELPER_I32_VTABLE.0.0.slots as *const rt::Table;
+    pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate, csig: *mut MachineSignature) {
+        (*this).vptr = rt::table!(CALL_HELPER_I32_VTABLE);
         (*this).csig = csig;
         (*this).isolate = isolate;
     }
@@ -83,29 +77,29 @@ impl CallHelper<i32> {
     #[inline]
     pub unsafe fn call_isize(this: *mut Self, args: isize) -> i32 {
         CSignature::verify_params_isize((*this).csig);
-        let entry: usize = ((**(this as *const *const CallHelper_2<i32>)).generate)(this);
-        let mut fn_ = <GeneratedCode_4<i32, isize>>::from_address((*this).isolate, entry);
-        <GeneratedCode_4<i32, isize>>::call_sandboxed(&raw mut fn_, args)
+        let entry = Self::generate(this);
+        let mut fn_ = GeneratedCode::<unsafe fn(isize) -> i32>::from_address_i32_usize_isize((*this).isolate, entry);
+        GeneratedCode::<unsafe fn(isize) -> i32>::call_sandboxed(&raw mut fn_, args)
     }
 
     #[inline]
     pub unsafe fn call_u32(this: *mut Self, args: u32) -> i32 {
         CSignature::verify_params_u32((*this).csig);
-        let entry: usize = ((**(this as *const *const CallHelper_2<i32>)).generate)(this);
-        let mut fn_ = <GeneratedCode_4<i32, u32>>::from_address((*this).isolate, entry);
-        <GeneratedCode_4<i32, u32>>::call_sandboxed(&raw mut fn_, args)
+        let entry = Self::generate(this);
+        let mut fn_ = GeneratedCode::<unsafe fn(u32) -> i32>::from_address_i32_usize_u32((*this).isolate, entry);
+        GeneratedCode::<unsafe fn(u32) -> i32>::call_sandboxed(&raw mut fn_, args)
     }
 
     #[inline]
     pub unsafe fn call_usize(this: *mut Self, args: usize) -> i32 {
         CSignature::verify_params_usize((*this).csig);
-        let entry: usize = ((**(this as *const *const CallHelper_2<i32>)).generate)(this);
-        let mut fn_ = <GeneratedCode_4<i32, usize>>::from_address((*this).isolate, entry);
-        <GeneratedCode_4<i32, usize>>::call_sandboxed(&raw mut fn_, args)
+        let entry = Self::generate(this);
+        let mut fn_ = GeneratedCode::<unsafe fn(usize) -> i32>::from_address_i32_usize_usize((*this).isolate, entry);
+        GeneratedCode::<unsafe fn(usize) -> i32>::call_sandboxed(&raw mut fn_, args)
     }
 
     #[inline]
-    pub unsafe fn call_void_ptr_void_ptr(
+    pub unsafe fn call_void_ptr_void_ptr_ptr(
         this: *mut Self,
         args: *mut rt::c_void,
         args_2: *mut rt::c_void,
@@ -114,24 +108,25 @@ impl CallHelper<i32> {
         args_5: *mut rt::c_void,
     ) -> i32 {
         CSignature::verify_params_void_void_void((*this).csig);
-        let entry: usize = ((**(this as *const *const CallHelper_2<i32>)).generate)(this);
-        let mut fn_ = GeneratedCodeVoidVoidI32::from_address((*this).isolate, entry);
-        GeneratedCodeVoidVoidI32::call_sandboxed(&raw mut fn_, args, args_2, args_3, args_4, args_5)
+        let entry = Self::generate(this);
+        let mut fn_ = GeneratedCodeVoidVoid::from_address_i32_void_void((*this).isolate, entry);
+        GeneratedCodeVoidVoid::call_sandboxed_i32_void(&raw mut fn_, args, args_2, args_3, args_4, args_5)
     }
 
     #[inline]
     pub unsafe fn call_void_ptr_i32(this: *mut Self, args: *mut rt::c_void) -> i32 {
         CSignature::verify_params_void((*this).csig);
-        let entry: usize = ((**(this as *const *const CallHelper_2<i32>)).generate)(this);
-        let mut fn_ = <GeneratedCode_4<i32, *mut rt::c_void>>::from_address((*this).isolate, entry);
-        <GeneratedCode_4<i32, *mut rt::c_void>>::call_sandboxed(&raw mut fn_, args)
+        let entry = Self::generate(this);
+        let mut fn_ =
+            GeneratedCode::<unsafe fn(*mut rt::c_void) -> i32>::from_address_i32_usize_void((*this).isolate, entry);
+        GeneratedCode::<unsafe fn(*mut rt::c_void) -> i32>::call_sandboxed(&raw mut fn_, args)
     }
 }
 
 impl CallHelper<isize> {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate, csig: *mut Signature<MachineType>) {
-        (*this).vptr = &raw const CALL_HELPER_ISIZE_VTABLE.0.0.slots as *const rt::Table;
+    pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate, csig: *mut MachineSignature) {
+        (*this).vptr = rt::table!(CALL_HELPER_ISIZE_VTABLE);
         (*this).csig = csig;
         (*this).isolate = isolate;
     }
@@ -140,7 +135,7 @@ impl CallHelper<isize> {
     pub unsafe fn destroy(this: *mut Self) {}
 
     #[inline]
-    pub unsafe fn call_f64(
+    pub unsafe fn call_isize_f64(
         this: *mut Self,
         args: isize,
         args_2: f64,
@@ -155,10 +150,9 @@ impl CallHelper<isize> {
         args_11: isize,
     ) -> isize {
         CSignature::verify_params_isize_isize_isize_2((*this).csig);
-        let entry: usize =
-            RawMachineAssemblerTesterVtable::<isize>::generate(this as *mut RawMachineAssemblerTesterVtable<isize>);
-        let mut fn_ = GeneratedCodeIsizeF64F64::from_address((*this).isolate, entry);
-        GeneratedCodeIsizeF64F64::call_sandboxed(
+        let entry = RawMachineAssemblerTester::<isize>::generate(this as *mut RawMachineAssemblerTester<isize>);
+        let mut fn_ = GeneratedCodeF64IsizeIsize_3::from_address_isize_isize_isolate((*this).isolate, entry);
+        GeneratedCodeF64IsizeIsize_3::call_sandboxed_isize(
             &raw mut fn_,
             args,
             args_2,
@@ -175,19 +169,19 @@ impl CallHelper<isize> {
     }
 
     #[inline]
-    pub unsafe fn call_isize(this: *mut Self, args: isize, args_2: f64, args_3: isize) -> isize {
+    pub unsafe fn call_isize_isize(this: *mut Self, args: isize, args_2: f64, args_3: isize) -> isize {
         CSignature::verify_params_isize_isize((*this).csig);
-        let entry: usize =
-            RawMachineAssemblerTesterVtable::<isize>::generate(this as *mut RawMachineAssemblerTesterVtable<isize>);
-        let mut fn_ = GeneratedCodeIsizeF64::from_address((*this).isolate, entry);
-        GeneratedCodeIsizeF64::call_sandboxed(&raw mut fn_, args, args_2, args_3)
+        let entry = RawMachineAssemblerTester::<isize>::generate(this as *mut RawMachineAssemblerTester<isize>);
+        let mut fn_ =
+            GeneratedCode::<unsafe fn(isize, f64, isize) -> isize>::from_address_isize_isize((*this).isolate, entry);
+        GeneratedCode::<unsafe fn(isize, f64, isize) -> isize>::call_sandboxed_4(&raw mut fn_, args, args_2, args_3)
     }
 }
 
 impl CallHelper<i16> {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate, csig: *mut Signature<MachineType>) {
-        (*this).vptr = &raw const CALL_HELPER_I16_VTABLE.0.0.slots as *const rt::Table;
+    pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate, csig: *mut MachineSignature) {
+        (*this).vptr = rt::table!(CALL_HELPER_I16_VTABLE);
         (*this).csig = csig;
         (*this).isolate = isolate;
     }
@@ -198,8 +192,8 @@ impl CallHelper<i16> {
 
 impl CallHelper<i8> {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate, csig: *mut Signature<MachineType>) {
-        (*this).vptr = &raw const CALL_HELPER_I8_VTABLE.0.0.slots as *const rt::Table;
+    pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate, csig: *mut MachineSignature) {
+        (*this).vptr = rt::table!(CALL_HELPER_I8_VTABLE);
         (*this).csig = csig;
         (*this).isolate = isolate;
     }
@@ -210,8 +204,8 @@ impl CallHelper<i8> {
 
 impl CallHelper<u8> {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate, csig: *mut Signature<MachineType>) {
-        (*this).vptr = &raw const CALL_HELPER_U8_VTABLE.0.0.slots as *const rt::Table;
+    pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate, csig: *mut MachineSignature) {
+        (*this).vptr = rt::table!(CALL_HELPER_U8_VTABLE);
         (*this).csig = csig;
         (*this).isolate = isolate;
     }
@@ -222,8 +216,8 @@ impl CallHelper<u8> {
 
 impl CallHelper<u32> {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate, csig: *mut Signature<MachineType>) {
-        (*this).vptr = &raw const CALL_HELPER_U32_VTABLE.0.0.slots as *const rt::Table;
+    pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate, csig: *mut MachineSignature) {
+        (*this).vptr = rt::table!(CALL_HELPER_U32_VTABLE);
         (*this).csig = csig;
         (*this).isolate = isolate;
     }
@@ -234,8 +228,8 @@ impl CallHelper<u32> {
 
 impl CallHelper<usize> {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate, csig: *mut Signature<MachineType>) {
-        (*this).vptr = &raw const CALL_HELPER_USIZE_VTABLE.0.0.slots as *const rt::Table;
+    pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate, csig: *mut MachineSignature) {
+        (*this).vptr = rt::table!(CALL_HELPER_USIZE_VTABLE);
         (*this).csig = csig;
         (*this).isolate = isolate;
     }
@@ -246,8 +240,8 @@ impl CallHelper<usize> {
 
 impl CallHelper<u16> {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate, csig: *mut Signature<MachineType>) {
-        (*this).vptr = &raw const CALL_HELPER_U16_VTABLE.0.0.slots as *const rt::Table;
+    pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate, csig: *mut MachineSignature) {
+        (*this).vptr = rt::table!(CALL_HELPER_U16_VTABLE);
         (*this).csig = csig;
         (*this).isolate = isolate;
     }
@@ -258,8 +252,8 @@ impl CallHelper<u16> {
 
 impl CallHelper<TaggedObject> {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate, csig: *mut Signature<MachineType>) {
-        (*this).vptr = &raw const CALL_HELPER_OBJECT_VTABLE.0.0.slots as *const rt::Table;
+    pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate, csig: *mut MachineSignature) {
+        (*this).vptr = rt::table!(CALL_HELPER_OBJECT_VTABLE);
         (*this).csig = csig;
         (*this).isolate = isolate;
     }
@@ -270,28 +264,26 @@ impl CallHelper<TaggedObject> {
     #[inline]
     pub unsafe fn call_object(this: *mut Self) -> TaggedObject {
         CSignature::verify_params_machine_signature((*this).csig);
-        let entry: usize = RawMachineAssemblerTesterVtable::<TaggedObject>::generate(
-            this as *mut RawMachineAssemblerTesterVtable<TaggedObject>,
-        );
-        let mut fn_ = <GeneratedCode_3<usize>>::from_address((*this).isolate, entry);
-        TaggedObject::with_o(<GeneratedCode_3<usize>>::call_sandboxed(&raw mut fn_))
+        let entry =
+            RawMachineAssemblerTester::<TaggedObject>::generate(this as *mut RawMachineAssemblerTester<TaggedObject>);
+        let mut fn_ = GeneratedCode::<unsafe fn() -> usize>::from_address_usize_isolate((*this).isolate, entry);
+        TaggedObject::with_o(GeneratedCode::<unsafe fn() -> usize>::call_sandboxed_2(&raw mut fn_))
     }
 
     #[inline]
     pub unsafe fn call_i32(this: *mut Self, args: i32) -> TaggedObject {
         CSignature::verify_params_i32((*this).csig);
-        let entry: usize = RawMachineAssemblerTesterVtable::<TaggedObject>::generate(
-            this as *mut RawMachineAssemblerTesterVtable<TaggedObject>,
-        );
-        let mut fn_ = <GeneratedCode_4<usize, i32>>::from_address((*this).isolate, entry);
-        TaggedObject::with_o(<GeneratedCode_4<usize, i32>>::call_sandboxed(&raw mut fn_, args))
+        let entry =
+            RawMachineAssemblerTester::<TaggedObject>::generate(this as *mut RawMachineAssemblerTester<TaggedObject>);
+        let mut fn_ = GeneratedCode::<unsafe fn(i32) -> usize>::from_address_usize_i32((*this).isolate, entry);
+        TaggedObject::with_o(GeneratedCode::<unsafe fn(i32) -> usize>::call_sandboxed(&raw mut fn_, args))
     }
 }
 
 impl CallHelper<*mut rt::c_void> {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate, csig: *mut Signature<MachineType>) {
-        (*this).vptr = &raw const CALL_HELPER_VOID_PTR_VTABLE.0.0.slots as *const rt::Table;
+    pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate, csig: *mut MachineSignature) {
+        (*this).vptr = rt::table!(CALL_HELPER_VOID_PTR_VTABLE);
         (*this).csig = csig;
         (*this).isolate = isolate;
     }
@@ -302,8 +294,8 @@ impl CallHelper<*mut rt::c_void> {
 
 impl CallHelper<()> {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate, csig: *mut Signature<MachineType>) {
-        (*this).vptr = &raw const CALL_HELPER_VOID_VTABLE.0.0.slots as *const rt::Table;
+    pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate, csig: *mut MachineSignature) {
+        (*this).vptr = rt::table!(CALL_HELPER_VOID_VTABLE);
         (*this).csig = csig;
         (*this).isolate = isolate;
     }
@@ -314,9 +306,23 @@ impl CallHelper<()> {
     #[inline]
     pub unsafe fn call_void(this: *mut Self) {
         CSignature::verify_params_machine_signature((*this).csig);
-        let entry: usize = ((**(this as *const *const CallHelper_2<()>)).generate)(this);
-        let mut fn_ = GeneratedCode_3::<(), unsafe fn()>::from_address((*this).isolate, entry);
-        GeneratedCode_3::<(), unsafe fn()>::call_sandboxed_void(&raw mut fn_);
+        let entry = Self::generate(this);
+        let mut fn_ = GeneratedCode::<unsafe fn()>::from_address_void((*this).isolate, entry);
+        GeneratedCode::<unsafe fn()>::call_sandboxed_void(&raw mut fn_);
+    }
+
+    #[inline]
+    pub unsafe fn call_void_ptr_void_ptr_ptr(
+        this: *mut Self,
+        args: *mut rt::c_void,
+        args_2: *mut rt::c_void,
+        args_3: *mut rt::c_void,
+        args_4: *mut rt::c_void,
+    ) {
+        CSignature::verify_params_void_void_machine_signature((*this).csig);
+        let entry = Self::generate(this);
+        let mut fn_ = GeneratedCode::<unsafe fn(*mut rt::c_void, *mut rt::c_void, *mut rt::c_void, *mut rt::c_void)>::from_address_void_void_void((*this).isolate, entry);
+        GeneratedCode::<unsafe fn(*mut rt::c_void, *mut rt::c_void, *mut rt::c_void, *mut rt::c_void)>::call_sandboxed_void_void_void(&raw mut fn_, args, args_2, args_3, args_4);
     }
 
     #[inline]
@@ -325,41 +331,39 @@ impl CallHelper<()> {
         args: *mut rt::c_void,
         args_2: *mut rt::c_void,
         args_3: *mut rt::c_void,
-        args_4: *mut rt::c_void,
-    ) {
-        CSignature::verify_params_void_void_machine_signature((*this).csig);
-        let entry: usize = ((**(this as *const *const CallHelper_2<()>)).generate)(this);
-        let mut fn_ = GeneratedCodeVoidVoidVoid::from_address((*this).isolate, entry);
-        GeneratedCodeVoidVoidVoid::call_sandboxed_void(&raw mut fn_, args, args_2, args_3, args_4);
-    }
-
-    #[inline]
-    pub unsafe fn call_void_2(
-        this: *mut Self,
-        args: *mut rt::c_void,
-        args_2: *mut rt::c_void,
-        args_3: *mut rt::c_void,
     ) {
         CSignature::verify_params_void_void((*this).csig);
-        let entry: usize = ((**(this as *const *const CallHelper_2<()>)).generate)(this);
-        let mut fn_ = GeneratedCodeVoidVoidVoid_2::from_address((*this).isolate, entry);
-        GeneratedCodeVoidVoidVoid_2::call_sandboxed_void(&raw mut fn_, args, args_2, args_3);
+        let entry = Self::generate(this);
+        let mut fn_ = GeneratedCode::<unsafe fn(*mut rt::c_void, *mut rt::c_void, *mut rt::c_void)>::from_address_void_void_isolate((*this).isolate, entry);
+        GeneratedCode::<unsafe fn(*mut rt::c_void, *mut rt::c_void, *mut rt::c_void)>::call_sandboxed_void_void_void_2(
+            &raw mut fn_,
+            args,
+            args_2,
+            args_3,
+        );
     }
 
     #[inline]
-    pub unsafe fn call_void_ptr(this: *mut Self, args: *mut rt::c_void, args_2: *mut rt::c_void) {
+    pub unsafe fn call_void_2(this: *mut Self, args: *mut rt::c_void, args_2: *mut rt::c_void) {
         CSignature::verify_params_void_machine_signature((*this).csig);
-        let entry: usize = ((**(this as *const *const CallHelper_2<()>)).generate)(this);
-        let mut fn_ = GeneratedCodeVoidVoid::from_address((*this).isolate, entry);
-        GeneratedCodeVoidVoid::call_sandboxed_void(&raw mut fn_, args, args_2);
+        let entry = Self::generate(this);
+        let mut fn_ = GeneratedCode::<unsafe fn(*mut rt::c_void, *mut rt::c_void)>::from_address_void_isolate(
+            (*this).isolate,
+            entry,
+        );
+        GeneratedCode::<unsafe fn(*mut rt::c_void, *mut rt::c_void)>::call_sandboxed_void_void_void_3(
+            &raw mut fn_,
+            args,
+            args_2,
+        );
     }
 
     #[inline]
     pub unsafe fn call_void_ptr_void(this: *mut Self, args: *mut rt::c_void) {
         CSignature::verify_params_void((*this).csig);
-        let entry: usize = ((**(this as *const *const CallHelper_2<()>)).generate)(this);
-        let mut fn_ = GeneratedCodeVoidVoid_2::from_address((*this).isolate, entry);
-        GeneratedCodeVoidVoid_2::call_sandboxed_void(&raw mut fn_, args);
+        let entry = Self::generate(this);
+        let mut fn_ = GeneratedCode::<unsafe fn(*mut rt::c_void)>::from_address_void_usize((*this).isolate, entry);
+        GeneratedCode::<unsafe fn(*mut rt::c_void)>::call_sandboxed_void_void(&raw mut fn_, args);
     }
 }
 
@@ -368,35 +372,24 @@ impl<R: Copy> CallHelper<R> {
     pub unsafe fn call_9<Params0: Copy>(this: *mut Self, args: Params0, args_2: Params0) -> R
     where
         CSignature: VerifyParams_3<Params0, Params0>,
-        RawMachineAssemblerTesterVtable<R>: Generate,
-        GeneratedCode<R, Params0, Params0, unsafe fn(Params0, Params0) -> R>: FromAddress_6 + Call_5<Params0, R>,
+        GeneratedCode<unsafe fn(Params0, Params0) -> R>: FromAddress_5 + CallWith2Args<Params0, R>,
     {
         <CSignature as VerifyParams_3<Params0, Params0>>::verify_params((*this).csig);
-        let entry: usize =
-            <RawMachineAssemblerTesterVtable<R> as Generate>::generate(this as *mut RawMachineAssemblerTesterVtable<R>);
+        let entry = RawMachineAssemblerTester::<R>::generate(this as *mut RawMachineAssemblerTester<R>);
         let mut fn_ =
-            <GeneratedCode<R, Params0, Params0, unsafe fn(Params0, Params0) -> R> as FromAddress_6>::from_address(
-                (*this).isolate,
-                entry,
-            );
-        GeneratedCode::<R, Params0, Params0, unsafe fn(Params0, Params0) -> R>::call_sandboxed(
-            &raw mut fn_,
-            args,
-            args_2,
-        )
+            <GeneratedCode<unsafe fn(Params0, Params0) -> R> as FromAddress_5>::from_address((*this).isolate, entry);
+        GeneratedCode::<unsafe fn(Params0, Params0) -> R>::call_sandboxed_3(&raw mut fn_, args, args_2)
     }
 
     #[inline]
     pub unsafe fn call_2(this: *mut Self) -> R
     where
-        RawMachineAssemblerTesterVtable<R>: Generate,
-        GeneratedCode_3<R>: FromAddress + Call<R>,
+        GeneratedCode<unsafe fn() -> R>: simulator::FromAddress + Call<R>,
     {
         CSignature::verify_params_machine_signature((*this).csig);
-        let entry: usize =
-            <RawMachineAssemblerTesterVtable<R> as Generate>::generate(this as *mut RawMachineAssemblerTesterVtable<R>);
-        let mut fn_ = <GeneratedCode_3<R> as FromAddress>::from_address((*this).isolate, entry);
-        <GeneratedCode_3<R>>::call_sandboxed(&raw mut fn_)
+        let entry = RawMachineAssemblerTester::<R>::generate(this as *mut RawMachineAssemblerTester<R>);
+        let mut fn_ = <GeneratedCode<unsafe fn() -> R> as simulator::FromAddress>::from_address((*this).isolate, entry);
+        GeneratedCode::<unsafe fn() -> R>::call_sandboxed_2(&raw mut fn_)
     }
 
     #[inline]
@@ -415,73 +408,19 @@ impl<R: Copy> CallHelper<R> {
     ) -> R
     where
         CSignature: VerifyParams_7<Params0, Params9>,
-        RawMachineAssemblerTesterVtable<R>: Generate,
-        GeneratedCode_6<R, Params0, Params9>: FromAddress_5 + Call_7<Params0, Params9, R>,
+        GeneratedCode<
+            unsafe fn(Params0, Params0, Params0, Params0, Params0, Params0, Params0, Params0, Params0, Params9) -> R,
+        >: FromAddress_4 + CallWith10Args<Params0, Params9, R>,
     {
         <CSignature as VerifyParams_7<Params0, Params9>>::verify_params((*this).csig);
-        let entry: usize =
-            <RawMachineAssemblerTesterVtable<R> as Generate>::generate(this as *mut RawMachineAssemblerTesterVtable<R>);
-        let mut fn_ = <GeneratedCode_6<R, Params0, Params9> as FromAddress_5>::from_address((*this).isolate, entry);
-        GeneratedCode_6::<R, Params0, Params9>::call_sandboxed(
-            &raw mut fn_,
-            args,
-            args_2,
-            args_3,
-            args_4,
-            args_5,
-            args_6,
-            args_7,
-            args_8,
-            args_9,
-            args_10,
-        )
-    }
-
-    #[inline]
-    pub unsafe fn call_3(this: *mut Self, args: R) -> R
-    where
-        CSignature: VerifyParams<R>,
-        RawMachineAssemblerTesterVtable<R>: Generate,
-        GeneratedCode_4<R, R, unsafe fn(R) -> R>: FromAddress_8 + Call_2<R, R>,
-    {
-        <CSignature as VerifyParams<R>>::verify_params((*this).csig);
-        let entry: usize =
-            <RawMachineAssemblerTesterVtable<R> as Generate>::generate(this as *mut RawMachineAssemblerTesterVtable<R>);
-        let mut fn_ = <GeneratedCode_4<R, R, unsafe fn(R) -> R> as FromAddress_8>::from_address((*this).isolate, entry);
-        GeneratedCode_4::<R, R, unsafe fn(R) -> R>::call_sandboxed(&raw mut fn_, args)
-    }
-
-    #[inline]
-    pub unsafe fn call(this: *mut Self) -> R
-    where
-        GeneratedCode_3<R>: FromAddress + Call<R>,
-    {
-        CSignature::verify_params_machine_signature((*this).csig);
-        let entry: usize = ((**(this as *const *const CallHelper_2<R>)).generate)(this);
-        let mut fn_ = <GeneratedCode_3<R> as FromAddress>::from_address((*this).isolate, entry);
-        <GeneratedCode_3<R>>::call_sandboxed(&raw mut fn_)
-    }
-
-    #[inline]
-    pub unsafe fn call_8<Params0: Copy, Params1: Copy, Params2: Copy>(
-        this: *mut Self,
-        args: Params0,
-        args_2: Params1,
-        args_3: Params2,
-    ) -> R
-    where
-        CSignature: VerifyParams_4<Params0, Params1, Params2>,
-        GeneratedCode_2<R, Params0, Params1, Params2, unsafe fn(Params0, Params1, Params2) -> R>:
-            FromAddress_2 + Call_3<Params0, Params1, Params2, R>,
-    {
-        <CSignature as VerifyParams_4<Params0, Params1, Params2>>::verify_params((*this).csig);
-        let entry: usize = ((**(this as *const *const CallHelper_2<R>)).generate)(this);
-        let mut fn_ = <GeneratedCode_2<R, Params0, Params1, Params2, unsafe fn(Params0, Params1, Params2) -> R> as FromAddress_2>::from_address((*this).isolate, entry);
-        GeneratedCode_2::<R, Params0, Params1, Params2, unsafe fn(Params0, Params1, Params2) -> R>::call_sandboxed(
-            &raw mut fn_,
-            args,
-            args_2,
-            args_3,
+        let entry = RawMachineAssemblerTester::<R>::generate(this as *mut RawMachineAssemblerTester<R>);
+        let mut fn_ = <GeneratedCode<
+            unsafe fn(Params0, Params0, Params0, Params0, Params0, Params0, Params0, Params0, Params0, Params9) -> R,
+        > as FromAddress_4>::from_address((*this).isolate, entry);
+        GeneratedCode::<
+            unsafe fn(Params0, Params0, Params0, Params0, Params0, Params0, Params0, Params0, Params0, Params9) -> R,
+        >::call_sandboxed_7(
+            &raw mut fn_, args, args_2, args_3, args_4, args_5, args_6, args_7, args_8, args_9, args_10
         )
     }
 
@@ -489,17 +428,60 @@ impl<R: Copy> CallHelper<R> {
     pub unsafe fn call_4(this: *mut Self, args: R) -> R
     where
         CSignature: VerifyParams<R>,
-        GeneratedCode_4<R, R, unsafe fn(R) -> R>: FromAddress_12 + Call_2<R, R>,
+        GeneratedCode<unsafe fn(R) -> R>: FromAddress_7 + CallWithArgs<R, R>,
     {
         <CSignature as VerifyParams<R>>::verify_params((*this).csig);
-        let entry: usize = ((**(this as *const *const CallHelper_2<R>)).generate)(this);
-        let mut fn_ =
-            <GeneratedCode_4<R, R, unsafe fn(R) -> R> as FromAddress_12>::from_address((*this).isolate, entry);
-        GeneratedCode_4::<R, R, unsafe fn(R) -> R>::call_sandboxed(&raw mut fn_, args)
+        let entry = RawMachineAssemblerTester::<R>::generate(this as *mut RawMachineAssemblerTester<R>);
+        let mut fn_ = <GeneratedCode<unsafe fn(R) -> R> as FromAddress_7>::from_address((*this).isolate, entry);
+        GeneratedCode::<unsafe fn(R) -> R>::call_sandboxed(&raw mut fn_, args)
     }
 
     #[inline]
-    pub unsafe fn call_5<Params0: Copy, Params2: Copy, Params3: Copy>(
+    pub unsafe fn call(this: *mut Self) -> R
+    where
+        GeneratedCode<unsafe fn() -> R>: simulator::FromAddress + Call<R>,
+    {
+        CSignature::verify_params_machine_signature((*this).csig);
+        let entry = Self::generate(this);
+        let mut fn_ = <GeneratedCode<unsafe fn() -> R> as simulator::FromAddress>::from_address((*this).isolate, entry);
+        GeneratedCode::<unsafe fn() -> R>::call_sandboxed_2(&raw mut fn_)
+    }
+
+    #[inline]
+    pub unsafe fn call_5<Params0: Copy, Params1: Copy, Params2: Copy>(
+        this: *mut Self,
+        args: Params0,
+        args_2: Params1,
+        args_3: Params2,
+    ) -> R
+    where
+        CSignature: VerifyParams_4<Params0, Params1, Params2>,
+        GeneratedCode<unsafe fn(Params0, Params1, Params2) -> R>:
+            FromAddress + CallWith3Args<Params0, Params1, Params2, R>,
+    {
+        <CSignature as VerifyParams_4<Params0, Params1, Params2>>::verify_params((*this).csig);
+        let entry = Self::generate(this);
+        let mut fn_ = <GeneratedCode<unsafe fn(Params0, Params1, Params2) -> R> as FromAddress>::from_address(
+            (*this).isolate,
+            entry,
+        );
+        GeneratedCode::<unsafe fn(Params0, Params1, Params2) -> R>::call_sandboxed_4(&raw mut fn_, args, args_2, args_3)
+    }
+
+    #[inline]
+    pub unsafe fn call_3(this: *mut Self, args: R) -> R
+    where
+        CSignature: VerifyParams<R>,
+        GeneratedCode<unsafe fn(R) -> R>: FromAddress_8 + CallWithArgs<R, R>,
+    {
+        <CSignature as VerifyParams<R>>::verify_params((*this).csig);
+        let entry = Self::generate(this);
+        let mut fn_ = <GeneratedCode<unsafe fn(R) -> R> as FromAddress_8>::from_address((*this).isolate, entry);
+        GeneratedCode::<unsafe fn(R) -> R>::call_sandboxed(&raw mut fn_, args)
+    }
+
+    #[inline]
+    pub unsafe fn call_8<Params0: Copy, Params2: Copy, Params3: Copy>(
         this: *mut Self,
         args: Params0,
         args_2: Params0,
@@ -508,20 +490,28 @@ impl<R: Copy> CallHelper<R> {
     ) -> R
     where
         CSignature: VerifyParams_2<Params0, Params2, Params3>,
-        GeneratedCode_5<R, Params0, Params0, Params2, Params3, unsafe fn(Params0, Params0, Params2, Params3) -> R>:
-            FromAddress_3 + Call_4<Params0, Params0, Params2, Params3, R>,
+        GeneratedCode<unsafe fn(Params0, Params0, Params2, Params3) -> R>:
+            FromAddress_2 + CallWith4Args<Params0, Params0, Params2, Params3, R>,
     {
         <CSignature as VerifyParams_2<Params0, Params2, Params3>>::verify_params((*this).csig);
-        let entry: usize = ((**(this as *const *const CallHelper_2<R>)).generate)(this);
-        let mut fn_ = <GeneratedCode_5<
-            R,
-            Params0,
-            Params0,
-            Params2,
-            Params3,
-            unsafe fn(Params0, Params0, Params2, Params3) -> R,
-        > as FromAddress_3>::from_address((*this).isolate, entry);
-        GeneratedCode_5::<R, Params0, Params0, Params2, Params3, unsafe fn(Params0, Params0, Params2, Params3) -> R>::call_sandboxed(&raw mut fn_, args, args_2, args_3, args_4)
+        let entry = Self::generate(this);
+        let mut fn_ =
+            <GeneratedCode<unsafe fn(Params0, Params0, Params2, Params3) -> R> as FromAddress_2>::from_address(
+                (*this).isolate,
+                entry,
+            );
+        GeneratedCode::<unsafe fn(Params0, Params0, Params2, Params3) -> R>::call_sandboxed_5(
+            &raw mut fn_,
+            args,
+            args_2,
+            args_3,
+            args_4,
+        )
+    }
+
+    #[inline(always)]
+    pub unsafe fn generate(this: *mut Self) -> usize {
+        ((**(this as *const *const CallHelperVtable<R>)).generate)(this)
     }
 }
 
@@ -530,20 +520,13 @@ impl CallHelper<i32> {
     pub unsafe fn call_6<Params0: Copy>(this: *mut Self, args: Params0, args_2: Params0) -> i32
     where
         CSignature: VerifyParams_6<Params0>,
-        GeneratedCode<i32, Params0, Params0, unsafe fn(Params0, Params0) -> i32>: FromAddress_7 + Call_5<Params0, i32>,
+        GeneratedCode<unsafe fn(Params0, Params0) -> i32>: FromAddress_6 + CallWith2Args<Params0, i32>,
     {
         <CSignature as VerifyParams_6<Params0>>::verify_params((*this).csig);
-        let entry: usize = ((**(this as *const *const CallHelper_2<i32>)).generate)(this);
+        let entry = Self::generate(this);
         let mut fn_ =
-            <GeneratedCode<i32, Params0, Params0, unsafe fn(Params0, Params0) -> i32> as FromAddress_7>::from_address(
-                (*this).isolate,
-                entry,
-            );
-        GeneratedCode::<i32, Params0, Params0, unsafe fn(Params0, Params0) -> i32>::call_sandboxed(
-            &raw mut fn_,
-            args,
-            args_2,
-        )
+            <GeneratedCode<unsafe fn(Params0, Params0) -> i32> as FromAddress_6>::from_address((*this).isolate, entry);
+        GeneratedCode::<unsafe fn(Params0, Params0) -> i32>::call_sandboxed_3(&raw mut fn_, args, args_2)
     }
 }
 
@@ -574,17 +557,81 @@ impl CallHelper<isize> {
     ) -> isize
     where
         CSignature: VerifyParams_5<Params0, Params1, Params10, Params11>,
-        GeneratedCodeIsize<Params0, Params1, Params10, Params11>:
-            FromAddress_4 + Call_6<Params0, Params1, Params10, Params11>,
+        GeneratedCode<
+            unsafe fn(
+                Params0,
+                Params1,
+                Params0,
+                Params1,
+                Params0,
+                Params1,
+                Params0,
+                Params1,
+                Params0,
+                Params1,
+                Params10,
+                Params11,
+                Params10,
+                Params11,
+                Params10,
+                Params11,
+                Params10,
+                Params11,
+                Params10,
+                Params11,
+            ) -> isize,
+        >: FromAddress_3 + CallWith20Args<Params0, Params1, Params10, Params11>,
     {
         <CSignature as VerifyParams_5<Params0, Params1, Params10, Params11>>::verify_params((*this).csig);
-        let entry: usize =
-            RawMachineAssemblerTesterVtable::<isize>::generate(this as *mut RawMachineAssemblerTesterVtable<isize>);
-        let mut fn_ = <GeneratedCodeIsize<Params0, Params1, Params10, Params11> as FromAddress_4>::from_address(
-            (*this).isolate,
-            entry,
-        );
-        GeneratedCodeIsize::<Params0, Params1, Params10, Params11>::call_sandboxed(
+        let entry = RawMachineAssemblerTester::<isize>::generate(this as *mut RawMachineAssemblerTester<isize>);
+        let mut fn_ = <GeneratedCode<
+            unsafe fn(
+                Params0,
+                Params1,
+                Params0,
+                Params1,
+                Params0,
+                Params1,
+                Params0,
+                Params1,
+                Params0,
+                Params1,
+                Params10,
+                Params11,
+                Params10,
+                Params11,
+                Params10,
+                Params11,
+                Params10,
+                Params11,
+                Params10,
+                Params11,
+            ) -> isize,
+        > as FromAddress_3>::from_address((*this).isolate, entry);
+        GeneratedCode::<
+            unsafe fn(
+                Params0,
+                Params1,
+                Params0,
+                Params1,
+                Params0,
+                Params1,
+                Params0,
+                Params1,
+                Params0,
+                Params1,
+                Params10,
+                Params11,
+                Params10,
+                Params11,
+                Params10,
+                Params11,
+                Params10,
+                Params11,
+                Params10,
+                Params11,
+            ) -> isize,
+        >::call_sandboxed_6(
             &raw mut fn_,
             args,
             args_2,
@@ -612,17 +659,17 @@ impl CallHelper<isize> {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct CallHelper_2<R> {
+pub struct CallHelperVtable<R> {
     pub destroy: unsafe fn(*mut CallHelper<R>),
     pub delete: unsafe fn(*mut CallHelper<R>),
     pub generate: unsafe fn(*mut CallHelper<R>) -> usize,
     pub _of: std::marker::PhantomData<R>,
 }
 
-pub static CALL_HELPER_BOOL_VTABLE: rt::Const<(rt::VTable<CallHelper_2<bool>>,)> = rt::Const::new((rt::VTable {
+pub static CALL_HELPER_BOOL_VTABLE: rt::Const<(rt::VTable<CallHelperVtable<bool>>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: CallHelper_2::<bool> {
+    slots: CallHelperVtable::<bool> {
         destroy: CallHelper::<bool>::destroy,
         delete: |p0| unsafe {
             CallHelper::<bool>::destroy(p0);
@@ -633,10 +680,10 @@ pub static CALL_HELPER_BOOL_VTABLE: rt::Const<(rt::VTable<CallHelper_2<bool>>,)>
     },
 },));
 
-pub static CALL_HELPER_F64_VTABLE: rt::Const<(rt::VTable<CallHelper_2<f64>>,)> = rt::Const::new((rt::VTable {
+pub static CALL_HELPER_F64_VTABLE: rt::Const<(rt::VTable<CallHelperVtable<f64>>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: CallHelper_2::<f64> {
+    slots: CallHelperVtable::<f64> {
         destroy: CallHelper::<f64>::destroy,
         delete: |p0| unsafe {
             CallHelper::<f64>::destroy(p0);
@@ -647,11 +694,11 @@ pub static CALL_HELPER_F64_VTABLE: rt::Const<(rt::VTable<CallHelper_2<f64>>,)> =
     },
 },));
 
-pub static CALL_HELPER_I32_PTR_VTABLE: rt::Const<(rt::VTable<CallHelper_2<*mut i32>>,)> =
+pub static CALL_HELPER_I32_PTR_VTABLE: rt::Const<(rt::VTable<CallHelperVtable<*mut i32>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: CallHelper_2::<*mut i32> {
+        slots: CallHelperVtable::<*mut i32> {
             destroy: CallHelper::<*mut i32>::destroy,
             delete: |p0| unsafe {
                 CallHelper::<*mut i32>::destroy(p0);
@@ -662,10 +709,10 @@ pub static CALL_HELPER_I32_PTR_VTABLE: rt::Const<(rt::VTable<CallHelper_2<*mut i
         },
     },));
 
-pub static CALL_HELPER_I32_VTABLE: rt::Const<(rt::VTable<CallHelper_2<i32>>,)> = rt::Const::new((rt::VTable {
+pub static CALL_HELPER_I32_VTABLE: rt::Const<(rt::VTable<CallHelperVtable<i32>>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: CallHelper_2::<i32> {
+    slots: CallHelperVtable::<i32> {
         destroy: CallHelper::<i32>::destroy,
         delete: |p0| unsafe {
             CallHelper::<i32>::destroy(p0);
@@ -676,10 +723,10 @@ pub static CALL_HELPER_I32_VTABLE: rt::Const<(rt::VTable<CallHelper_2<i32>>,)> =
     },
 },));
 
-pub static CALL_HELPER_ISIZE_VTABLE: rt::Const<(rt::VTable<CallHelper_2<isize>>,)> = rt::Const::new((rt::VTable {
+pub static CALL_HELPER_ISIZE_VTABLE: rt::Const<(rt::VTable<CallHelperVtable<isize>>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: CallHelper_2::<isize> {
+    slots: CallHelperVtable::<isize> {
         destroy: CallHelper::<isize>::destroy,
         delete: |p0| unsafe {
             CallHelper::<isize>::destroy(p0);
@@ -690,10 +737,10 @@ pub static CALL_HELPER_ISIZE_VTABLE: rt::Const<(rt::VTable<CallHelper_2<isize>>,
     },
 },));
 
-pub static CALL_HELPER_I16_VTABLE: rt::Const<(rt::VTable<CallHelper_2<i16>>,)> = rt::Const::new((rt::VTable {
+pub static CALL_HELPER_I16_VTABLE: rt::Const<(rt::VTable<CallHelperVtable<i16>>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: CallHelper_2::<i16> {
+    slots: CallHelperVtable::<i16> {
         destroy: CallHelper::<i16>::destroy,
         delete: |p0| unsafe {
             CallHelper::<i16>::destroy(p0);
@@ -704,10 +751,10 @@ pub static CALL_HELPER_I16_VTABLE: rt::Const<(rt::VTable<CallHelper_2<i16>>,)> =
     },
 },));
 
-pub static CALL_HELPER_I8_VTABLE: rt::Const<(rt::VTable<CallHelper_2<i8>>,)> = rt::Const::new((rt::VTable {
+pub static CALL_HELPER_I8_VTABLE: rt::Const<(rt::VTable<CallHelperVtable<i8>>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: CallHelper_2::<i8> {
+    slots: CallHelperVtable::<i8> {
         destroy: CallHelper::<i8>::destroy,
         delete: |p0| unsafe {
             CallHelper::<i8>::destroy(p0);
@@ -718,10 +765,10 @@ pub static CALL_HELPER_I8_VTABLE: rt::Const<(rt::VTable<CallHelper_2<i8>>,)> = r
     },
 },));
 
-pub static CALL_HELPER_U8_VTABLE: rt::Const<(rt::VTable<CallHelper_2<u8>>,)> = rt::Const::new((rt::VTable {
+pub static CALL_HELPER_U8_VTABLE: rt::Const<(rt::VTable<CallHelperVtable<u8>>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: CallHelper_2::<u8> {
+    slots: CallHelperVtable::<u8> {
         destroy: CallHelper::<u8>::destroy,
         delete: |p0| unsafe {
             CallHelper::<u8>::destroy(p0);
@@ -732,10 +779,10 @@ pub static CALL_HELPER_U8_VTABLE: rt::Const<(rt::VTable<CallHelper_2<u8>>,)> = r
     },
 },));
 
-pub static CALL_HELPER_U32_VTABLE: rt::Const<(rt::VTable<CallHelper_2<u32>>,)> = rt::Const::new((rt::VTable {
+pub static CALL_HELPER_U32_VTABLE: rt::Const<(rt::VTable<CallHelperVtable<u32>>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: CallHelper_2::<u32> {
+    slots: CallHelperVtable::<u32> {
         destroy: CallHelper::<u32>::destroy,
         delete: |p0| unsafe {
             CallHelper::<u32>::destroy(p0);
@@ -746,10 +793,10 @@ pub static CALL_HELPER_U32_VTABLE: rt::Const<(rt::VTable<CallHelper_2<u32>>,)> =
     },
 },));
 
-pub static CALL_HELPER_USIZE_VTABLE: rt::Const<(rt::VTable<CallHelper_2<usize>>,)> = rt::Const::new((rt::VTable {
+pub static CALL_HELPER_USIZE_VTABLE: rt::Const<(rt::VTable<CallHelperVtable<usize>>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: CallHelper_2::<usize> {
+    slots: CallHelperVtable::<usize> {
         destroy: CallHelper::<usize>::destroy,
         delete: |p0| unsafe {
             CallHelper::<usize>::destroy(p0);
@@ -760,10 +807,10 @@ pub static CALL_HELPER_USIZE_VTABLE: rt::Const<(rt::VTable<CallHelper_2<usize>>,
     },
 },));
 
-pub static CALL_HELPER_U16_VTABLE: rt::Const<(rt::VTable<CallHelper_2<u16>>,)> = rt::Const::new((rt::VTable {
+pub static CALL_HELPER_U16_VTABLE: rt::Const<(rt::VTable<CallHelperVtable<u16>>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: CallHelper_2::<u16> {
+    slots: CallHelperVtable::<u16> {
         destroy: CallHelper::<u16>::destroy,
         delete: |p0| unsafe {
             CallHelper::<u16>::destroy(p0);
@@ -774,11 +821,11 @@ pub static CALL_HELPER_U16_VTABLE: rt::Const<(rt::VTable<CallHelper_2<u16>>,)> =
     },
 },));
 
-pub static CALL_HELPER_OBJECT_VTABLE: rt::Const<(rt::VTable<CallHelper_2<TaggedObject>>,)> =
+pub static CALL_HELPER_OBJECT_VTABLE: rt::Const<(rt::VTable<CallHelperVtable<TaggedObject>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: CallHelper_2::<TaggedObject> {
+        slots: CallHelperVtable::<TaggedObject> {
             destroy: CallHelper::<TaggedObject>::destroy,
             delete: |p0| unsafe {
                 CallHelper::<TaggedObject>::destroy(p0);
@@ -789,11 +836,11 @@ pub static CALL_HELPER_OBJECT_VTABLE: rt::Const<(rt::VTable<CallHelper_2<TaggedO
         },
     },));
 
-pub static CALL_HELPER_VOID_PTR_VTABLE: rt::Const<(rt::VTable<CallHelper_2<*mut rt::c_void>>,)> =
+pub static CALL_HELPER_VOID_PTR_VTABLE: rt::Const<(rt::VTable<CallHelperVtable<*mut rt::c_void>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: CallHelper_2::<*mut rt::c_void> {
+        slots: CallHelperVtable::<*mut rt::c_void> {
             destroy: CallHelper::<*mut rt::c_void>::destroy,
             delete: |p0| unsafe {
                 CallHelper::<*mut rt::c_void>::destroy(p0);
@@ -804,10 +851,10 @@ pub static CALL_HELPER_VOID_PTR_VTABLE: rt::Const<(rt::VTable<CallHelper_2<*mut 
         },
     },));
 
-pub static CALL_HELPER_VOID_VTABLE: rt::Const<(rt::VTable<CallHelper_2<()>>,)> = rt::Const::new((rt::VTable {
+pub static CALL_HELPER_VOID_VTABLE: rt::Const<(rt::VTable<CallHelperVtable<()>>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: CallHelper_2::<()> {
+    slots: CallHelperVtable::<()> {
         destroy: CallHelper::<()>::destroy,
         delete: |p0| unsafe {
             CallHelper::<()>::destroy(p0);
@@ -817,6 +864,66 @@ pub static CALL_HELPER_VOID_VTABLE: rt::Const<(rt::VTable<CallHelper_2<()>>,)> =
         _of: std::marker::PhantomData,
     },
 },));
+
+pub trait FromAddress_5: Sized {
+    unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self;
+}
+
+pub trait FromAddress_4: Sized {
+    unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self;
+}
+
+pub trait FromAddress_7: Sized {
+    unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self;
+}
+
+pub trait FromAddress: Sized {
+    unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self;
+}
+
+pub trait FromAddress_6: Sized {
+    unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self;
+}
+
+pub trait FromAddress_8: Sized {
+    unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self;
+}
+
+pub trait FromAddress_2: Sized {
+    unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self;
+}
+
+pub trait FromAddress_3: Sized {
+    unsafe fn from_address(isolate: *mut Isolate, addr: usize) -> Self;
+}
+
+pub trait VerifyParams_5<Params0, Params1, Params10, Params11>: Sized {
+    unsafe fn verify_params(sig: *mut MachineSignature);
+}
+
+pub trait VerifyParams_7<Params0, Params9>: Sized {
+    unsafe fn verify_params(sig: *mut MachineSignature);
+}
+
+pub trait VerifyParams_2<Params0, Params2, Params3>: Sized {
+    unsafe fn verify_params(sig: *mut MachineSignature);
+}
+
+pub trait VerifyParams_3<Params0, Params1>: Sized {
+    unsafe fn verify_params(sig: *mut MachineSignature);
+}
+
+pub trait VerifyParams<Params0>: Sized {
+    unsafe fn verify_params(sig: *mut MachineSignature);
+}
+
+pub trait VerifyParams_6<Params0>: Sized {
+    unsafe fn verify_params(sig: *mut MachineSignature);
+}
+
+pub trait VerifyParams_4<Params0, Params1, Params2>: Sized {
+    unsafe fn verify_params(sig: *mut MachineSignature);
+}
 
 /// A call helper that calls the given code object assuming C calling convention.
 #[repr(C)]
@@ -832,10 +939,10 @@ impl CodeRunner {
         this: *mut Self,
         isolate: *mut Isolate,
         code: DirectHandle<Code>,
-        csig: *mut Signature<MachineType>,
+        csig: *mut MachineSignature,
     ) {
         CallHelper::<i32>::construct(this as *mut CallHelper<i32>, isolate, csig);
-        (*this).base.vptr = &raw const CODE_RUNNER_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(CODE_RUNNER_VTABLE);
         (*this).istream =
             Handle::<InstructionStream>::with_object(Code::instruction_stream(code.arrow().arrow().arrow()), isolate);
     }

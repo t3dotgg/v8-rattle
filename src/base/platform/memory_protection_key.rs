@@ -14,8 +14,13 @@ use crate::lib::array::array;
 use crate::lib::x86_64_linux_gnu::bits::confname::_SC_PAGESIZE;
 use crate::lib::x86_64_linux_gnu::bits::pthreadtypes::pthread_attr_t;
 use crate::src::base::address_region::AddressRegion;
-use crate::src::base::logging::{check, check_eq, check_gt_2, check_lt_3, cmp_eq_impl_i32, cmp_lt_impl, v8_fatal};
+use crate::src::base::logging::{check, check_eq, check_gt_2, check_lt_3, cmp_lt_impl, v8_fatal};
 use crate::src::base::macros::round_up_usize;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::base::logging::cmp_eq_impl_i32;
+#[cfg(feature = "v8")]
+#[cfg(feature = "libv8.so")]
+use crate::src::copies::base::logging::cmp_eq_impl_i32;
 
 /// ----------------------------------------------------------------------------
 /// MemoryProtectionKey
@@ -65,8 +70,8 @@ impl MemoryProtectionKey {
 impl MemoryProtectionKeyPermission {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn permission(number: u32) -> Self {
-        if !matches!(number, 0..=2) {
+    pub const fn from_raw(number: u32) -> Self {
+        if number > Self::DisableWrite as u32 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -105,11 +110,11 @@ impl MemoryProtectionKey {
     /// available. It does not test whether the CPU and/or the kernel support
     /// PKEYs. For that, use the more expensive test_key_allocation() routine.
     pub unsafe fn has_memory_protection_key_apis() -> bool {
-        if !rt::if_defined(
+        if rt::if_defined(
             address_of_pkey_mprotect(),
             Some(pkey_mprotect_plain as unsafe fn(*mut rt::c_void, usize, i32, i32) -> i32),
         )
-        .is_some()
+        .is_none()
         {
             return false;
         }
@@ -148,14 +153,14 @@ impl MemoryProtectionKey {
 
     /// Allocates a new key. Returns NO_MEMORY_PROTECTION_KEY on error.
     pub unsafe fn allocate_key() -> i32 {
-        if !rt::if_defined(address_of_pkey_alloc(), Some(pkey_alloc_plain as unsafe fn(u32, u32) -> i32)).is_some() {
+        if rt::if_defined(address_of_pkey_alloc(), Some(pkey_alloc_plain as unsafe fn(u32, u32) -> i32)).is_none() {
             return Self::NO_MEMORY_PROTECTION_KEY;
         }
         let key = pkey_alloc(0, MemoryProtectionKeyPermission::NoRestrictions as u32);
         if key != Self::NO_MEMORY_PROTECTION_KEY {
             let _cmp = cmp_lt_impl(key, MAX_AVAILABLE_KEYS);
             rt::check!(_cmp, v8_fatal, c"key < kMaxAvailableKeys");
-            *array::<bool, 16>::index(G_ACTIVE_KEYS.p(), key as usize) = true;
+            *array::<bool, 16>::index_mut(G_ACTIVE_KEYS.p(), key as usize) = true;
         }
         key
     }
@@ -163,7 +168,7 @@ impl MemoryProtectionKey {
     /// Frees the given key which must have been obtained through allocate_key.
     pub unsafe fn free_key(key: i32) {
         check_eq!(pkey_free(key), 0, c"pkey_free(key) == 0");
-        *array::<bool, 16>::index(G_ACTIVE_KEYS.p(), key as usize) = false;
+        *array::<bool, 16>::index_mut(G_ACTIVE_KEYS.p(), key as usize) = false;
     }
 
     /// Register a memory protection key that was allocated through other means.
@@ -176,7 +181,7 @@ impl MemoryProtectionKey {
     pub unsafe fn register_externally_allocated_key(key: i32) {
         let _cmp = cmp_lt_impl(key, MAX_AVAILABLE_KEYS);
         rt::check!(_cmp, v8_fatal, c"key < kMaxAvailableKeys");
-        *array::<bool, 16>::index(G_ACTIVE_KEYS.p(), key as usize) = true;
+        *array::<bool, 16>::index_mut(G_ACTIVE_KEYS.p(), key as usize) = true;
     }
 
     /// Associates a memory protection {key} with the given {region}.
@@ -192,11 +197,11 @@ impl MemoryProtectionKey {
     /// key, use {set_permissions_for_key()} instead.
     pub unsafe fn set_permissions_and_key(region: AddressRegion, permissions: PagePermissions, key: i32) -> bool {
         rt::check!(
-            !rt::if_defined(
+            rt::if_defined(
                 address_of_pkey_mprotect(),
                 Some(pkey_mprotect_plain as unsafe fn(*mut rt::c_void, usize, i32, i32) -> i32)
             )
-            .is_none(),
+            .is_some(),
             v8_fatal,
             c"(pkey_mprotect) != nullptr"
         );
@@ -229,7 +234,7 @@ impl MemoryProtectionKey {
                 || permission == MemoryProtectionKeyPermission::DisableWrite as i32,
             c"permission == kNoRestrictions || permission == kDisableAccess || permission == kDisableWrite"
         );
-        MemoryProtectionKeyPermission::permission(permission as u32)
+        MemoryProtectionKeyPermission::from_raw(permission as u32)
     }
 
     /// Compute the register mask for switching the permissions of the given key.
@@ -271,7 +276,7 @@ impl MemoryProtectionKey {
             MemoryProtectionKeyPermission::DisableWrite
         };
         for key in 0..MAX_AVAILABLE_KEYS {
-            if *array::<bool, 16>::index(G_ACTIVE_KEYS.p(), key as usize) {
+            if *array::<bool, 16>::index_mut(G_ACTIVE_KEYS.p(), key as usize) {
                 Self::set_permissions_for_key(key, permission);
             }
         }

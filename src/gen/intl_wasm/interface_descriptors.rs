@@ -1,6 +1,7 @@
 // From src/gen/intl-wasm/interface-descriptors.inc
 
 use crate::src::codegen::interface_descriptors::{MAX_TFS_BUILTIN_REGISTER_PARAMS, StaticCallInterfaceDescriptor};
+use crate::src::compiler::turboshaft::wasm_wrappers::New;
 
 #[cfg(feature = "cctest")]
 #[repr(C)]
@@ -26,7 +27,7 @@ pub enum FlattenIntoArrayWithMapFnDescriptorParameterIndices {
 
 #[cfg(feature = "cctest")]
 impl FlattenIntoArrayWithMapFnDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 #[cfg(feature = "cctest")]
@@ -53,7 +54,7 @@ pub enum BigIntAddNoThrowDescriptorParameterIndices {
 }
 
 impl BigIntAddNoThrowDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl BigIntAddNoThrowDescriptor {
@@ -130,7 +131,7 @@ pub enum BigIntEqualDescriptorParameterIndices {
 }
 
 impl BigIntEqualDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl BigIntEqualDescriptor {
@@ -164,7 +165,7 @@ pub enum BigIntUnaryMinusDescriptorParameterIndices {
 }
 
 impl BigIntUnaryMinusDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl BigIntUnaryMinusDescriptor {
@@ -186,7 +187,7 @@ pub enum ToStringDescriptorParameterIndices {
 }
 
 impl ToStringDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl ToStringDescriptor {
@@ -215,7 +216,7 @@ pub enum FastNewClosureBaselineDescriptorParameterIndices {
 }
 
 impl FastNewClosureBaselineDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl FastNewClosureBaselineDescriptor {
@@ -238,7 +239,7 @@ pub enum FastNewFunctionContextEvalDescriptorParameterIndices {
 }
 
 impl FastNewFunctionContextEvalDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl FastNewFunctionContextEvalDescriptor {
@@ -261,7 +262,7 @@ pub enum FastNewFunctionContextFunctionDescriptorParameterIndices {
 }
 
 impl FastNewFunctionContextFunctionDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl FastNewFunctionContextFunctionDescriptor {
@@ -292,7 +293,7 @@ pub enum CreateRegExpLiteralDescriptorParameterIndices {
 }
 
 impl CreateRegExpLiteralDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl CreateRegExpLiteralDescriptor {
@@ -317,7 +318,7 @@ pub enum CreateShallowArrayLiteralDescriptorParameterIndices {
 }
 
 impl CreateShallowArrayLiteralDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl CreateShallowArrayLiteralDescriptor {
@@ -348,7 +349,7 @@ pub enum CreateShallowObjectLiteralDescriptorParameterIndices {
 }
 
 impl CreateShallowObjectLiteralDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl CreateShallowObjectLiteralDescriptor {
@@ -382,7 +383,7 @@ pub enum NumberToStringDescriptorParameterIndices {
 }
 
 impl NumberToStringDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 #[repr(C)]
@@ -400,7 +401,7 @@ pub enum SmiToStringDescriptorParameterIndices {
 }
 
 impl SmiToStringDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 #[repr(C)]
@@ -418,7 +419,7 @@ pub enum Int32ToStringDescriptorParameterIndices {
 }
 
 impl Int32ToStringDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 #[repr(C)]
@@ -456,7 +457,7 @@ pub enum ToNameDescriptorParameterIndices {
 }
 
 impl ToNameDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl ToNameDescriptor {
@@ -478,7 +479,7 @@ pub enum ToObjectDescriptorParameterIndices {
 }
 
 impl ToObjectDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl ToObjectDescriptor {
@@ -509,7 +510,7 @@ pub enum GetTemplateObjectDescriptorParameterIndices {
 }
 
 impl GetTemplateObjectDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl GetTemplateObjectDescriptor {
@@ -536,7 +537,7 @@ pub enum ForInNextDescriptorParameterIndices {
 }
 
 impl ForInNextDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl ForInNextDescriptor {
@@ -571,7 +572,7 @@ pub enum GetIteratorWithFeedbackDescriptorParameterIndices {
 }
 
 impl GetIteratorWithFeedbackDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl GetIteratorWithFeedbackDescriptor {
@@ -626,7 +627,7 @@ pub enum FulfillPromiseDescriptorParameterIndices {
 }
 
 impl FulfillPromiseDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl FulfillPromiseDescriptor {
@@ -665,7 +666,7 @@ pub enum NewSloppyArgumentsElementsDescriptorParameterIndices {
 }
 
 impl NewSloppyArgumentsElementsDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 #[repr(C)]
@@ -745,7 +746,7 @@ pub enum DetachContextCellDescriptorParameterIndices {
 }
 
 impl DetachContextCellDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 #[repr(C)]
@@ -782,14 +783,7 @@ impl WasmTaggedNonSmiToInt32Descriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-pub trait New: Sized {
-    unsafe fn new() -> Self;
-}
-
-impl New for WasmTaggedNonSmiToInt32Descriptor {
-    #[inline(always)]
-    unsafe fn new() -> Self { WasmTaggedNonSmiToInt32Descriptor::new() }
-}
+rt::forward!(WasmTaggedNonSmiToInt32Descriptor as New: new() -> Self = Self::new);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -802,10 +796,7 @@ impl WasmTaggedToFloat64Descriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl New for WasmTaggedToFloat64Descriptor {
-    #[inline(always)]
-    unsafe fn new() -> Self { WasmTaggedToFloat64Descriptor::new() }
-}
+rt::forward!(WasmTaggedToFloat64Descriptor as New: new() -> Self = Self::new);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -824,10 +815,7 @@ impl WasmInternalFunctionCreateExternalDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl New for WasmInternalFunctionCreateExternalDescriptor {
-    #[inline(always)]
-    unsafe fn new() -> Self { WasmInternalFunctionCreateExternalDescriptor::new() }
-}
+rt::forward!(WasmInternalFunctionCreateExternalDescriptor as New: new() -> Self = Self::new);
 
 #[cfg(feature = "builtins")]
 #[repr(C)]
@@ -852,7 +840,7 @@ pub enum WasmRethrowExplicitContextDescriptorParameterIndices {
 }
 
 impl WasmRethrowExplicitContextDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl WasmRethrowExplicitContextDescriptor {
@@ -913,7 +901,4 @@ impl WasmAllocateJSArrayDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl New for WasmAllocateJSArrayDescriptor {
-    #[inline(always)]
-    unsafe fn new() -> Self { WasmAllocateJSArrayDescriptor::new() }
-}
+rt::forward!(WasmAllocateJSArrayDescriptor as New: new() -> Self = Self::new);

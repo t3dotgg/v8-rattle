@@ -4,7 +4,6 @@
 //
 // From src/d8/async-hooks-wrapper.cc, src/d8/async-hooks-wrapper.h
 
-use crate::experimental::fuzztests::modules_fuzztest::{Destroy, New};
 use crate::include::v8_data::Data;
 use crate::include::v8_exception::TryCatch;
 use crate::include::v8_fast_api_calls::CFunction;
@@ -13,15 +12,16 @@ use crate::include::v8_function_callback::FunctionCallbackInfo;
 use crate::include::v8_internal::ManagedTypeId;
 use crate::include::v8_isolate::Isolate;
 use crate::include::v8_local_handle::{EscapableHandleScope, HandleScope, Local, MaybeLocal};
-use crate::include::v8_maybe::Maybe;
+use crate::include::v8_maybe::{Destroy, Maybe, NewWithZone};
 use crate::include::v8_object::{NONE, Object, Private, SideEffectType};
 use crate::include::v8_persistent_handle::{Persistent, PersistentBase};
 use crate::include::v8_primitive::{Integer, NewStringType, String, undefined};
 use crate::include::v8_promise::{Promise, PromiseHookType};
 use crate::include::v8_template::{ConstructorBehavior, FunctionTemplate, ObjectTemplate, Signature, Template};
 use crate::include::v8_value::Value;
+use crate::lib::deque::deque;
 use crate::lib::memory::{make_shared, shared_ptr};
-use crate::lib::stack::StackAsyncContext;
+use crate::lib::stack::stack;
 use crate::lib::vector::VectorAsyncHooksWrap;
 use crate::src::api::api::Utils;
 use crate::src::base::logging::check;
@@ -64,10 +64,7 @@ impl AsyncHooksWrap {
     }
 }
 
-impl Destroy<(), (), (), 0, 0, 0> for AsyncHooksWrap {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { AsyncHooksWrap::destroy(this) }
-}
+rt::forward!(AsyncHooksWrap as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 impl AsyncHooksWrap {
     pub const TYPE_ID: ManagedTypeId = ManagedTypeId::D8AsyncHooksWrap;
@@ -88,10 +85,7 @@ impl AsyncHooksWrap {
     pub unsafe fn is_enabled(this: *const Self) -> bool { (*this).enabled }
 }
 
-impl New<*mut Isolate, false, (), (), (), false> for AsyncHooksWrap {
-    #[inline(always)]
-    unsafe fn new(isolate: *mut Isolate) -> Self { AsyncHooksWrap::new(isolate) }
-}
+rt::forward!(AsyncHooksWrap as NewWithZone<*mut Isolate, (), false, (), (), false>: new(isolate: *mut Isolate) -> Self = Self::new);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -102,7 +96,7 @@ pub struct AsyncHooks {
     pub async_hooks_templ: Persistent<ObjectTemplate>,
     pub async_id_symbol: Persistent<Private>,
     pub trigger_id_symbol: Persistent<Private>,
-    pub async_contexts: StackAsyncContext,
+    pub async_contexts: stack<AsyncContext, deque<AsyncContext>>,
     pub current_async_id: f64,
     /// We might end up in an invalid state after skipping steps due to
     /// terminations.
@@ -111,7 +105,7 @@ pub struct AsyncHooks {
 
 impl AsyncHooks {
     pub unsafe fn shell_promise_hook_plain(p0: i32, p1: usize, p2: usize) {
-        Self::shell_promise_hook(PromiseHookType::promise_hook_type(p0), rt::same_bytes(p1), rt::same_bytes(p2))
+        Self::shell_promise_hook(PromiseHookType::from_raw(p0), rt::same_bytes(p1), rt::same_bytes(p2))
     }
 }
 
@@ -153,14 +147,14 @@ pub unsafe fn unwrap_hook(info: *const FunctionCallbackInfo<Value>) -> CppGCMana
 pub unsafe fn enable_hook(info: *const FunctionCallbackInfo<Value>) {
     rt::scoped!(CppGCManagedPtr<AsyncHooksWrap>, wrap = unwrap_hook(info));
     if CppGCManagedPtr::<AsyncHooksWrap>::to_bool(&raw const wrap) {
-        AsyncHooksWrap::enable(CppGCManagedPtr::<AsyncHooksWrap>::arrow(&raw mut wrap));
+        AsyncHooksWrap::enable(CppGCManagedPtr::<AsyncHooksWrap>::arrow_mut(&raw mut wrap));
     }
 }
 
 pub unsafe fn disable_hook(info: *const FunctionCallbackInfo<Value>) {
     rt::scoped!(CppGCManagedPtr<AsyncHooksWrap>, wrap = unwrap_hook(info));
     if CppGCManagedPtr::<AsyncHooksWrap>::to_bool(&raw const wrap) {
-        AsyncHooksWrap::disable(CppGCManagedPtr::<AsyncHooksWrap>::arrow(&raw mut wrap));
+        AsyncHooksWrap::disable(CppGCManagedPtr::<AsyncHooksWrap>::arrow_mut(&raw mut wrap));
     }
 }
 
@@ -172,12 +166,12 @@ impl AsyncHooks {
         (*this).async_hooks_templ = Persistent::<ObjectTemplate>::new();
         (*this).async_id_symbol = Persistent::<Private>::new();
         (*this).trigger_id_symbol = Persistent::<Private>::new();
-        (*this).async_contexts = StackAsyncContext::new();
+        (*this).async_contexts = stack::<AsyncContext, deque<AsyncContext>>::new();
         (*this).skip_after_termination = false;
         let mut ctx = rt::room!(AsyncContext);
         ctx.execution_async_id = 1.0;
         ctx.trigger_async_id = 0.0;
-        StackAsyncContext::push_2::<32>(&raw mut (*this).async_contexts, &raw const ctx);
+        stack::<AsyncContext, deque<AsyncContext>>::push_copy::<32>(&raw mut (*this).async_contexts, &raw const ctx);
         (*this).current_async_id = 1.0;
         let _handle_scope = rt::scoped(HandleScope::new((*this).v8_isolate));
         PersistentBase::<FunctionTemplate>::reset_with_isolate(
@@ -282,7 +276,7 @@ impl AsyncHooks {
     pub unsafe fn destroy(this: *mut Self) {
         Isolate::set_promise_hook((*this).v8_isolate, None);
         VectorAsyncHooksWrap::clear_2(&raw mut (*this).async_wraps);
-        StackAsyncContext::destroy::<32, 32>(&raw mut (*this).async_contexts);
+        stack::<AsyncContext, deque<AsyncContext>>::destroy::<32, 32>(&raw mut (*this).async_contexts);
         Persistent::<Private>::destroy(&raw mut (*this).trigger_id_symbol);
         Persistent::<Private>::destroy(&raw mut (*this).async_id_symbol);
         Persistent::<ObjectTemplate>::destroy(&raw mut (*this).async_hooks_templ);
@@ -355,11 +349,11 @@ impl AsyncHooksWrap {
 
 impl AsyncHooks {
     pub unsafe fn get_execution_async_id(this: *const Self) -> f64 {
-        (*StackAsyncContext::top_const(&raw const (*this).async_contexts)).execution_async_id
+        (*stack::<AsyncContext, deque<AsyncContext>>::top(&raw const (*this).async_contexts)).execution_async_id
     }
 
     pub unsafe fn get_trigger_async_id(this: *const Self) -> f64 {
-        (*StackAsyncContext::top_const(&raw const (*this).async_contexts)).trigger_async_id
+        (*stack::<AsyncContext, deque<AsyncContext>>::top(&raw const (*this).async_contexts)).trigger_async_id
     }
 
     pub unsafe fn create_hook(this: *mut Self, info: *const FunctionCallbackInfo<Value>) -> Local<Object> {
@@ -468,7 +462,7 @@ impl AsyncHooks {
             0,
             Local::<Data>::from_local_value(Utils::to_local_object(managed)),
         );
-        VectorAsyncHooksWrap::push_back_move(&raw mut (*this).async_wraps, &raw mut wrap);
+        VectorAsyncHooksWrap::push_back(&raw mut (*this).async_wraps, &raw mut wrap);
         EscapableHandleScope::escape::<Object>(handle_scope, obj)
     }
 
@@ -550,9 +544,12 @@ impl AsyncHooks {
                     ))
                     .as_integer(),
                 )) as f64;
-                StackAsyncContext::push_2::<32>(&raw mut (*hooks).async_contexts, &raw const ctx);
+                stack::<AsyncContext, deque<AsyncContext>>::push_copy::<32>(
+                    &raw mut (*hooks).async_contexts,
+                    &raw const ctx,
+                );
             } else if matches!(type_, PromiseHookType::After) {
-                StackAsyncContext::pop_2::<32>(&raw mut (*hooks).async_contexts);
+                stack::<AsyncContext, deque<AsyncContext>>::pop::<32>(&raw mut (*hooks).async_contexts);
             }
             if !StackLimitCheck::new(i_isolate).has_overflowed() {
                 let mut i: usize = 0;
@@ -560,7 +557,7 @@ impl AsyncHooks {
                     {
                         rt::scoped!(
                             shared_ptr<AsyncHooksWrap>,
-                            wrap = <shared_ptr<AsyncHooksWrap>>::new_copy(*VectorAsyncHooksWrap::index(
+                            wrap = <shared_ptr<AsyncHooksWrap>>::new_copy(*VectorAsyncHooksWrap::index_mut(
                                 &raw mut (*hooks).async_wraps,
                                 i
                             ))

@@ -5,21 +5,20 @@
 // From src/compiler/turboshaft/loop-peeling-reducer.h
 
 use crate::src::base::enum_set::EnumSet;
-use crate::src::base::template_meta_programming::list::list1;
+use crate::src::base::template_meta_programming::list::List1GraphEmitter;
 use crate::src::common::scoped_modification::ScopedModification;
 use crate::src::compiler::js_heap_broker::JSHeapBroker;
 use crate::src::compiler::turboshaft::assembler::{
-    AssemblerData, AssemblerOpInterface, EmitProjectionReducerLoopPeelingReducer,
-    GraphEmitterLoopPeelingReducerGraphVisitor, ReducerBase,
+    AssemblerData, AssemblerOpInterfaceLoopPeelingReducerGraphVisitor, EmitProjectionReducer,
 };
 use crate::src::compiler::turboshaft::copying_phase::GraphVisitor;
 use crate::src::compiler::turboshaft::graph::Block;
-use crate::src::compiler::turboshaft::index::{None_, OpIndex, V};
+use crate::src::compiler::turboshaft::index::{Any, None_, OpIndex, V};
 use crate::src::compiler::turboshaft::loop_finder::{ConfigFlags, LoopFinder};
 use crate::src::compiler::turboshaft::loop_peeling_reducer::{MAX_SIZE_FOR_PEELING, PeelingStatus};
 use crate::src::compiler::turboshaft::operations::{GotoOp, JSStackCheckOp, PhiOp, WasmStackCheckOp};
 use crate::src::compiler::turboshaft::phase::PipelineData;
-use crate::src::compiler::turboshaft::uniform_reducer_adapter::UniformReducerAdapterLoopPeelingReducer;
+use crate::src::compiler::turboshaft::uniform_reducer_adapter::UniformReducerAdapter;
 use crate::src::compiler::turboshaft::utils::should_skip_optimization_step;
 use crate::src::compiler::turboshaft::variable_reducer::VariableReducer;
 use crate::src::zone::zone_containers::ZoneSetBlock;
@@ -32,7 +31,7 @@ use crate::test_::unittests::copies::src::compiler::turboshaft::assembler::Assem
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LoopPeelingReducerAssembler {
-    pub base: EmitProjectionReducerLoopPeelingReducer,
+    pub base: EmitProjectionReducer<AssemblerOpInterfaceLoopPeelingReducerGraphVisitor>,
     pub peeling: PeelingStatus,
     pub current_loop_header: *const Block,
     pub loop_finder: LoopFinder,
@@ -42,8 +41,8 @@ pub struct LoopPeelingReducerAssembler {
 impl LoopPeelingReducerAssembler {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        EmitProjectionReducerLoopPeelingReducer::construct::<(), ()>(
-            this as *mut EmitProjectionReducerLoopPeelingReducer,
+        EmitProjectionReducer::<AssemblerOpInterfaceLoopPeelingReducerGraphVisitor>::construct::<(), ()>(
+            this as *mut EmitProjectionReducer<AssemblerOpInterfaceLoopPeelingReducerGraphVisitor>,
         );
         (*this).peeling = PeelingStatus::NotPeeling;
         (*this).current_loop_header = std::ptr::null::<Block>();
@@ -51,7 +50,7 @@ impl LoopPeelingReducerAssembler {
             &raw mut (*this).loop_finder,
             AssemblerLoopPeelingReducer::phase_zone(Self::asm(this)),
             AssemblerLoopPeelingReducer::modifiable_input_graph(Self::asm(this)),
-            EnumSet::<ConfigFlags, i8>::new_2(),
+            EnumSet::<ConfigFlags, i8>::new(),
         );
         (*this).broker = PipelineData::broker(AssemblerLoopPeelingReducer::data(Self::asm(this)));
     }
@@ -59,7 +58,9 @@ impl LoopPeelingReducerAssembler {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         LoopFinder::destroy(&raw mut (*this).loop_finder);
-        EmitProjectionReducerLoopPeelingReducer::destroy(this as *mut EmitProjectionReducerLoopPeelingReducer);
+        EmitProjectionReducer::<AssemblerOpInterfaceLoopPeelingReducerGraphVisitor>::destroy(
+            this as *mut EmitProjectionReducer<AssemblerOpInterfaceLoopPeelingReducerGraphVisitor>,
+        );
     }
 
     #[inline]
@@ -84,10 +85,13 @@ impl LoopPeelingReducerAssembler {
                 return V::new();
             }
         }
-        V::from_op_index(UniformReducerAdapterLoopPeelingReducer::reduce_input_graph_goto_3::<
-            AssemblerLoopPeelingReducer,
-            list1,
-        >(this as *mut UniformReducerAdapterLoopPeelingReducer, ig_idx.base, gto))
+        V::from_op_index(
+            UniformReducerAdapter::<AssemblerOpInterfaceLoopPeelingReducerGraphVisitor>::reduce_input_graph_goto_2(
+                this as *mut UniformReducerAdapter<AssemblerOpInterfaceLoopPeelingReducerGraphVisitor>,
+                ig_idx.base,
+                gto,
+            ),
+        )
     }
 
     #[inline]
@@ -97,12 +101,7 @@ impl LoopPeelingReducerAssembler {
         stack_check: *const JSStackCheckOp,
     ) -> V<None_> {
         if should_skip_optimization_step() || !Self::is_emitting_peeled_iteration(this) {
-            return V::from_op_index(UniformReducerAdapterLoopPeelingReducer::reduce_input_graph_js_stack_check_3::<
-                AssemblerLoopPeelingReducer,
-                list1,
-            >(
-                this as *mut UniformReducerAdapterLoopPeelingReducer, ig_idx.base, stack_check
-            ));
+            return V::from_op_index(UniformReducerAdapter::<AssemblerOpInterfaceLoopPeelingReducerGraphVisitor>::reduce_input_graph_js_stack_check_2(this as *mut UniformReducerAdapter<AssemblerOpInterfaceLoopPeelingReducerGraphVisitor>, ig_idx.base, stack_check));
         }
         // We remove the stack check of the peeled iteration.
         V::invalid()
@@ -115,12 +114,7 @@ impl LoopPeelingReducerAssembler {
         stack_check: *const WasmStackCheckOp,
     ) -> V<None_> {
         if should_skip_optimization_step() || !Self::is_emitting_peeled_iteration(this) {
-            return V::from_op_index(UniformReducerAdapterLoopPeelingReducer::reduce_input_graph_wasm_stack_check_3::<
-                AssemblerLoopPeelingReducer,
-                list1,
-            >(
-                this as *mut UniformReducerAdapterLoopPeelingReducer, ig_idx.base, stack_check
-            ));
+            return V::from_op_index(UniformReducerAdapter::<AssemblerOpInterfaceLoopPeelingReducerGraphVisitor>::reduce_input_graph_wasm_stack_check_2(this as *mut UniformReducerAdapter<AssemblerOpInterfaceLoopPeelingReducerGraphVisitor>, ig_idx.base, stack_check));
         }
         // We remove the stack check of the peeled iteration.
         V::invalid()
@@ -129,22 +123,20 @@ impl LoopPeelingReducerAssembler {
     #[inline]
     pub unsafe fn reduce_input_graph_phi(this: *mut Self, ig_idx: OpIndex, phi: *const PhiOp) -> OpIndex {
         if !Self::is_emitting_unpeeled_body(this)
-            || GraphVisitor::<Self>::current_input_block(&raw mut (*Self::asm(this)).base_reducer_stack)
+            || GraphVisitor::<Self>::current_input_block(rt::base_after::<AssemblerData, _, _>(Self::asm(this)))
                 != (*this).current_loop_header
         {
-            return UniformReducerAdapterLoopPeelingReducer::reduce_input_graph_phi_3::<
-                AssemblerLoopPeelingReducer,
-                list1,
-            >(this as *mut UniformReducerAdapterLoopPeelingReducer, ig_idx, phi);
+            return UniformReducerAdapter::<AssemblerOpInterfaceLoopPeelingReducerGraphVisitor>::reduce_input_graph_phi_2(this as *mut UniformReducerAdapter<AssemblerOpInterfaceLoopPeelingReducerGraphVisitor>, ig_idx, phi);
         }
         // The 1st input of the loop phis of the unpeeled loop header should be the
         // 2nd input of the original loop phis, since with the peeling, they
         // actually come from the backedge of the peeled iteration.
-        AssemblerOpInterface::<ReducerBase<GraphEmitterLoopPeelingReducerGraphVisitor>>::pending_loop_phi_op_index(
-            &raw mut (*Self::asm(this)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterLoopPeelingReducerGraphVisitor>>,
-            GraphVisitor::<Self>::map_to_new_graph_v_any(
-                &raw mut (*Self::asm(this)).base_reducer_stack,
+        AssemblerOpInterfaceLoopPeelingReducerGraphVisitor::pending_loop_phi_op_index_2::<
+            AssemblerOpInterfaceLoopPeelingReducerGraphVisitor,
+        >(
+            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+            GraphVisitor::<Self>::map_to_new_graph_v::<Any, false, AssemblerLoopPeelingReducer>(
+                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 PhiOp::back_edge(phi),
                 -1,
             )
@@ -165,7 +157,7 @@ impl LoopPeelingReducerAssembler {
             .op_count
             .wrapping_mul(number_of_loop_copies as usize);
         if !VariableReducer::<Self>::can_create_n_variables::<AssemblerLoopPeelingReducer>(
-            &raw mut (*Self::asm(this)).base_reducer_stack as *mut VariableReducer<Self>,
+            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
             op_count_upper_bound,
         ) {
             return false;
@@ -174,8 +166,8 @@ impl LoopPeelingReducerAssembler {
         rt::object!(ZoneSetBlock, loop_body = LoopFinder::get_loop_body(&raw mut (*this).loop_finder, header));
         {
             rt::temp!(t, ZoneSetBlock);
-            GraphVisitor::<Self>::clone_sub_graph(
-                &raw mut (*Self::asm(this)).base_reducer_stack,
+            GraphVisitor::<Self>::clone_sub_graph::<AssemblerLoopPeelingReducer, List1GraphEmitter, (), ()>(
+                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 {
                     ZoneSetBlock::construct_copy(t.p(), loop_body);
                     t.live()
@@ -191,8 +183,8 @@ impl LoopPeelingReducerAssembler {
         // is_loop_after_peeling
         {
             rt::temp!(t, ZoneSetBlock);
-            GraphVisitor::<Self>::clone_sub_graph(
-                &raw mut (*Self::asm(this)).base_reducer_stack,
+            GraphVisitor::<Self>::clone_sub_graph::<AssemblerLoopPeelingReducer, List1GraphEmitter, (), ()>(
+                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 {
                     ZoneSetBlock::construct_copy(t.p(), loop_body);
                     t.live()

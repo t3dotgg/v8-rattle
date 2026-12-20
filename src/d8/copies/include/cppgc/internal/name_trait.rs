@@ -29,7 +29,7 @@ impl NameTrait<D8Console> {
     }
 
     pub unsafe fn get_name_plain_d8_console(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_d8_console(p0, HeapObjectNameForUnnamedObject::heap_object_name_for_unnamed_object(p1))
+        Self::get_name_d8_console(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 
     #[inline]

@@ -5,7 +5,7 @@
 // From test/unittests/heap/strong-root-allocator-unittest.cc
 
 use crate::include::v8_data::FixedArray;
-use crate::include::v8_internal::{StrongRootAllocator, StrongRootAllocatorUsizeTreeNode};
+use crate::include::v8_internal::StrongRootAllocator;
 use crate::include::v8_local_handle::{EscapableHandleScope, HandleScope, LocalVector};
 use crate::include::v8_persistent_handle::{Global, PersistentBase};
 use crate::lib::list::list;
@@ -17,10 +17,9 @@ use crate::lib::memory::{
     allocator, make_unique,
 };
 use crate::lib::set::SetUsizeStrongRootAllocator;
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::basic_string_view;
-use crate::lib::tree::__tree_node;
-use crate::lib::vector::{VectorTestBodyWrapped, vector_2};
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
+use crate::lib::vector::{vector, vector_2};
 use crate::src::api::api::Utils;
 use crate::src::common::globals::{AllocationHint, AllocationType};
 use crate::src::handles::handles::DirectHandle;
@@ -30,12 +29,9 @@ use crate::src::heap::heap::{DisableConservativeStackScanningScopeForTesting, St
 use crate::src::objects::fixed_array;
 use crate::src::objects::heap_object::HeapObject;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_test_with_heap_internals;
-use crate::test_::unittests::heap::heap_utils::{
-    ManualGCScope,
-    WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
-};
+use crate::test_::unittests::heap::heap_utils::{ManualGCScope, TestWithHeapInternals, WithCppHeap};
 use crate::test_::unittests::test_utils::{
-    WithInternalIsolateMixin, WithIsolateMixinTestWithPlatformWithCppHeap, WithIsolateScopeMixinVtable,
+    CountersMode, TestWithPlatform, WithInternalIsolateMixinWithCppHeap, WithIsolateMixin, WithIsolateScopeMixin,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
@@ -46,7 +42,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{
     get_bool_assertion_failure_message, make_and_register_test_info,
@@ -55,54 +51,57 @@ use crate::third_party::googletest::src::googletest::src::gtest::{
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StrongRootAllocatorTestAddressRetainedTest {
-    pub base: WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
+    pub base: TestWithHeapInternals,
 }
 
 impl StrongRootAllocatorTestAddressRetainedTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(
-            manual_gc_scope = ManualGCScope::construct(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithCppHeap,
+            manual_gc_scope = ManualGCScope::construct(WithIsolateScopeMixin::<
+                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             >::i_isolate(
-                this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>
+                this as *const WithIsolateScopeMixin<
+                    WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+                >
             ))
         );
         rt::scoped!(Global<FixedArray>, weak = Global::<FixedArray>::new());
-        let mut allocator = StrongRootAllocatorUsize::new(WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::heap(this as *const WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin));
+        let mut allocator =
+            StrongRootAllocatorUsize::new(TestWithHeapInternals::heap(this as *const TestWithHeapInternals));
         let allocated = StrongRootAllocatorUsize::allocate(&raw mut allocator, 10);
         {
-            let _scope = rt::scoped(HandleScope::new(WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+            let _scope = rt::scoped(HandleScope::new(WithIsolateMixin::<
+                WithCppHeap<TestWithPlatform>,
+                { CountersMode::NoCounters as u32 },
+            >::v8_isolate(
+                this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             )));
-            let h =
-                DirectHandle::<fixed_array::FixedArray>::from_handle(
-                    FactoryBase::<Factory>::new_fixed_array(
-                        WithInternalIsolateMixin::<
-                            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
-                        >::factory_test_with_platform(
-                            this as *const WithInternalIsolateMixin<
-                                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
-                            >,
-                        ) as *mut FactoryBase<Factory>,
-                        10,
-                        AllocationType::Old,
-                        AllocationHint::new(),
-                    ),
-                );
+            let h = DirectHandle::<fixed_array::FixedArray>::from_handle(FactoryBase::<Factory>::new_fixed_array(
+                WithInternalIsolateMixinWithCppHeap::factory_test_with_platform(
+                    this as *const WithInternalIsolateMixinWithCppHeap,
+                ) as *mut FactoryBase<Factory>,
+                10,
+                AllocationType::Old,
+                AllocationHint::new(),
+            ));
             *allocated.add(7) = HeapObject::ptr(h.arrow().arrow().arrow() as *const HeapObject);
             let l = Utils::fixed_array_to_local_direct_handle(h);
             PersistentBase::<FixedArray>::reset_with_isolate(
                 &raw mut weak.base,
-                WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-                    this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+                WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                    this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
                 ),
                 &raw const l,
             );
             PersistentBase::<FixedArray>::set_weak(&raw mut weak.base);
         }
         {
-            rt::object!(no_stack_scanning = DisableConservativeStackScanningScopeForTesting::construct(WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::heap(this as *const WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin)));
-            WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::invoke_major_gc(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
+            rt::object!(
+                no_stack_scanning = DisableConservativeStackScanningScopeForTesting::construct(
+                    TestWithHeapInternals::heap(this as *const TestWithHeapInternals)
+                )
+            );
+            TestWithHeapInternals::invoke_major_gc(this as *mut TestWithHeapInternals);
         }
         {
             rt::scoped!(
@@ -115,20 +114,16 @@ impl StrongRootAllocatorTestAddressRetainedTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/strong-root-allocator-unittest.cc".as_ptr(),
-                            __size: 59,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/strong-root-allocator-unittest.cc"),
                         40,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -145,8 +140,12 @@ impl StrongRootAllocatorTestAddressRetainedTest {
         }
         StrongRootAllocatorUsize::deallocate(&raw mut allocator, allocated, 10);
         {
-            rt::object!(no_stack_scanning = DisableConservativeStackScanningScopeForTesting::construct(WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::heap(this as *const WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin)));
-            WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::invoke_major_gc(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
+            rt::object!(
+                no_stack_scanning = DisableConservativeStackScanningScopeForTesting::construct(
+                    TestWithHeapInternals::heap(this as *const TestWithHeapInternals)
+                )
+            );
+            TestWithHeapInternals::invoke_major_gc(this as *mut TestWithHeapInternals);
         }
         {
             rt::scoped!(
@@ -159,20 +158,16 @@ impl StrongRootAllocatorTestAddressRetainedTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/strong-root-allocator-unittest.cc".as_ptr(),
-                            __size: 59,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/strong-root-allocator-unittest.cc"),
                         48,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -194,36 +189,19 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrStrongRootAllocatorTestAddressRetainedTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"StrongRootAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(t.live(), c"AddressRetained".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::construct(t_2.p(), {
-                <basic_string<i8>>::construct_with_s(t_3.p(), c"../../test/unittests/heap/strong-root-allocator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 19);
-            t_2.live()
-        }, get_type_id_test_with_heap_internals(), SuiteApiResolver::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::get_set_up_case_or_suite(c"../../test/unittests/heap/strong-root-allocator-unittest.cc".as_ptr(), 19), SuiteApiResolver::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::get_tear_down_case_or_suite(c"../../test/unittests/heap/strong-root-allocator-unittest.cc".as_ptr(), 19), UniquePtrStrongRootAllocatorTestAddressRetainedTest::release({
-            *t_4.p() = make_unique::<TestFactoryImplVtable<StrongRootAllocatorTestAddressRetainedTest>>(TestFactoryImplVtable::<StrongRootAllocatorTestAddressRetainedTest>::new_strong_root_allocator_test_address_retained_test());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"StrongRootAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AddressRetained".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/strong-root-allocator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 19)).0, get_type_id_test_with_heap_internals(), SuiteApiResolver::<TestWithHeapInternals>::get_set_up_case_or_suite(c"../../test/unittests/heap/strong-root-allocator-unittest.cc".as_ptr(), 19), SuiteApiResolver::<TestWithHeapInternals>::get_tear_down_case_or_suite(c"../../test/unittests/heap/strong-root-allocator-unittest.cc".as_ptr(), 19), UniquePtrStrongRootAllocatorTestAddressRetainedTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<StrongRootAllocatorTestAddressRetainedTest>, UniquePtrStrongRootAllocatorTestAddressRetainedTest>(TestFactoryImpl::<StrongRootAllocatorTestAddressRetainedTest>::new_strong_root_allocator_test_address_retained_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl StrongRootAllocatorTestAddressRetainedTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::construct(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
-        *(this as *mut *const rt::Table) =
-            &raw const STRONG_ROOT_ALLOCATOR_TEST_ADDRESS_RETAINED_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithHeapInternals::construct(this as *mut TestWithHeapInternals);
+        *(this as *mut *const rt::Table) = rt::table!(STRONG_ROOT_ALLOCATOR_TEST_ADDRESS_RETAINED_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::destroy(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithHeapInternals::destroy(this as *mut TestWithHeapInternals); }
 }
 
 #[repr(C)]
@@ -258,57 +236,61 @@ pub static STRONG_ROOT_ALLOCATOR_TEST_ADDRESS_RETAINED_TEST_VTABLE: rt::Const<(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StrongRootAllocatorTestStructNotRetainedTest {
-    pub base: WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
+    pub base: TestWithHeapInternals,
 }
 
 impl StrongRootAllocatorTestStructNotRetainedTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(
-            manual_gc_scope = ManualGCScope::construct(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithCppHeap,
+            manual_gc_scope = ManualGCScope::construct(WithIsolateScopeMixin::<
+                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             >::i_isolate(
-                this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>
+                this as *const WithIsolateScopeMixin<
+                    WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+                >
             ))
         );
         rt::scoped!(Global<FixedArray>, weak = Global::<FixedArray>::new());
-        let mut allocator = StrongRootAllocator::<StrongRootAllocatorTestStructNotRetainedTestTestBodyWrapped>::new(WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::heap(this as *const WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin));
+        let mut allocator = StrongRootAllocator::<StrongRootAllocatorTestStructNotRetainedTestTestBodyWrapped>::new(
+            TestWithHeapInternals::heap(this as *const TestWithHeapInternals),
+        );
         let allocated = allocator::<StrongRootAllocatorTestStructNotRetainedTestTestBodyWrapped>::allocate(
             &raw mut allocator as *mut allocator<StrongRootAllocatorTestStructNotRetainedTestTestBodyWrapped>,
             10,
         );
         {
-            let _scope = rt::scoped(HandleScope::new(WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+            let _scope = rt::scoped(HandleScope::new(WithIsolateMixin::<
+                WithCppHeap<TestWithPlatform>,
+                { CountersMode::NoCounters as u32 },
+            >::v8_isolate(
+                this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             )));
-            let h =
-                DirectHandle::<fixed_array::FixedArray>::from_handle(
-                    FactoryBase::<Factory>::new_fixed_array(
-                        WithInternalIsolateMixin::<
-                            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
-                        >::factory_test_with_platform(
-                            this as *const WithInternalIsolateMixin<
-                                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
-                            >,
-                        ) as *mut FactoryBase<Factory>,
-                        10,
-                        AllocationType::Old,
-                        AllocationHint::new(),
-                    ),
-                );
+            let h = DirectHandle::<fixed_array::FixedArray>::from_handle(FactoryBase::<Factory>::new_fixed_array(
+                WithInternalIsolateMixinWithCppHeap::factory_test_with_platform(
+                    this as *const WithInternalIsolateMixinWithCppHeap,
+                ) as *mut FactoryBase<Factory>,
+                10,
+                AllocationType::Old,
+                AllocationHint::new(),
+            ));
             (*allocated.add(7)).content = HeapObject::ptr(h.arrow().arrow().arrow() as *const HeapObject);
             let l = Utils::fixed_array_to_local_direct_handle(h);
             PersistentBase::<FixedArray>::reset_with_isolate(
                 &raw mut weak.base,
-                WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-                    this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+                WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                    this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
                 ),
                 &raw const l,
             );
             PersistentBase::<FixedArray>::set_weak(&raw mut weak.base);
         }
         {
-            rt::object!(no_stack_scanning = DisableConservativeStackScanningScopeForTesting::construct(WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::heap(this as *const WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin)));
-            WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::invoke_major_gc(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
+            rt::object!(
+                no_stack_scanning = DisableConservativeStackScanningScopeForTesting::construct(
+                    TestWithHeapInternals::heap(this as *const TestWithHeapInternals)
+                )
+            );
+            TestWithHeapInternals::invoke_major_gc(this as *mut TestWithHeapInternals);
         }
         {
             rt::scoped!(
@@ -321,20 +303,16 @@ impl StrongRootAllocatorTestStructNotRetainedTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/strong-root-allocator-unittest.cc".as_ptr(),
-                            __size: 59,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/strong-root-allocator-unittest.cc"),
                         76,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -361,21 +339,7 @@ pub static STRONG_ROOT_ALLOCATOR_TEST_STRUCT_NOT_RETAINED_TEST_TEST_INFO: rt::La
 
 pub unsafe fn start_strong_root_allocator_test_struct_not_retained_test_test_info() {
     *STRONG_ROOT_ALLOCATOR_TEST_STRUCT_NOT_RETAINED_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrStrongRootAllocatorTestStructNotRetainedTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"StrongRootAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(t.live(), c"StructNotRetained".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::construct(t_2.p(), {
-                <basic_string<i8>>::construct_with_s(t_3.p(), c"../../test/unittests/heap/strong-root-allocator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 51);
-            t_2.live()
-        }, get_type_id_test_with_heap_internals(), SuiteApiResolver::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::get_set_up_case_or_suite(c"../../test/unittests/heap/strong-root-allocator-unittest.cc".as_ptr(), 51), SuiteApiResolver::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::get_tear_down_case_or_suite(c"../../test/unittests/heap/strong-root-allocator-unittest.cc".as_ptr(), 51), UniquePtrStrongRootAllocatorTestStructNotRetainedTest::release({
-            *t_4.p() = make_unique::<TestFactoryImplVtable<StrongRootAllocatorTestStructNotRetainedTest>>(TestFactoryImplVtable::<StrongRootAllocatorTestStructNotRetainedTest>::new_strong_root_allocator_test_struct_not_retained_test());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"StrongRootAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"StructNotRetained".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/strong-root-allocator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 51)).0, get_type_id_test_with_heap_internals(), SuiteApiResolver::<TestWithHeapInternals>::get_set_up_case_or_suite(c"../../test/unittests/heap/strong-root-allocator-unittest.cc".as_ptr(), 51), SuiteApiResolver::<TestWithHeapInternals>::get_tear_down_case_or_suite(c"../../test/unittests/heap/strong-root-allocator-unittest.cc".as_ptr(), 51), UniquePtrStrongRootAllocatorTestStructNotRetainedTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<StrongRootAllocatorTestStructNotRetainedTest>, UniquePtrStrongRootAllocatorTestStructNotRetainedTest>(TestFactoryImpl::<StrongRootAllocatorTestStructNotRetainedTest>::new_strong_root_allocator_test_struct_not_retained_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -388,15 +352,12 @@ pub struct StrongRootAllocatorTestStructNotRetainedTestTestBodyWrapped {
 impl StrongRootAllocatorTestStructNotRetainedTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::construct(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
-        *(this as *mut *const rt::Table) =
-            &raw const STRONG_ROOT_ALLOCATOR_TEST_STRUCT_NOT_RETAINED_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithHeapInternals::construct(this as *mut TestWithHeapInternals);
+        *(this as *mut *const rt::Table) = rt::table!(STRONG_ROOT_ALLOCATOR_TEST_STRUCT_NOT_RETAINED_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::destroy(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithHeapInternals::destroy(this as *mut TestWithHeapInternals); }
 }
 
 #[repr(C)]
@@ -431,54 +392,62 @@ pub static STRONG_ROOT_ALLOCATOR_TEST_STRUCT_NOT_RETAINED_TEST_VTABLE: rt::Const
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StrongRootAllocatorTestVectorRetainedTest {
-    pub base: WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
+    pub base: TestWithHeapInternals,
 }
 
 impl StrongRootAllocatorTestVectorRetainedTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(
-            manual_gc_scope = ManualGCScope::construct(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithCppHeap,
+            manual_gc_scope = ManualGCScope::construct(WithIsolateScopeMixin::<
+                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             >::i_isolate(
-                this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>
+                this as *const WithIsolateScopeMixin<
+                    WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+                >
             ))
         );
         rt::scoped!(Global<FixedArray>, weak = Global::<FixedArray>::new());
         {
-            let allocator = StrongRootAllocatorUsize::new(WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::heap(this as *const WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin));
+            let allocator =
+                StrongRootAllocatorUsize::new(TestWithHeapInternals::heap(this as *const TestWithHeapInternals));
             rt::object!(v = vector_2::<usize, StrongRootAllocatorUsize>::construct(10, allocator));
             {
-                let _scope = rt::scoped(HandleScope::new(WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-                    this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+                let _scope = rt::scoped(HandleScope::new(WithIsolateMixin::<
+                    WithCppHeap<TestWithPlatform>,
+                    { CountersMode::NoCounters as u32 },
+                >::v8_isolate(
+                    this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
                 )));
-                let h =
-                    DirectHandle::<fixed_array::FixedArray>::from_handle(FactoryBase::<Factory>::new_fixed_array(
-                        WithInternalIsolateMixin::<
-                            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
-                        >::factory_test_with_platform(
-                            this as *const WithInternalIsolateMixin<
-                                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
-                            >,
-                        ) as *mut FactoryBase<Factory>,
-                        10,
-                        AllocationType::Old,
-                        AllocationHint::new(),
-                    ));
+                let h = DirectHandle::<fixed_array::FixedArray>::from_handle(FactoryBase::<Factory>::new_fixed_array(
+                    WithInternalIsolateMixinWithCppHeap::factory_test_with_platform(
+                        this as *const WithInternalIsolateMixinWithCppHeap,
+                    ) as *mut FactoryBase<Factory>,
+                    10,
+                    AllocationType::Old,
+                    AllocationHint::new(),
+                ));
                 *vector_2::<usize, StrongRootAllocatorUsize>::index(v, 7) =
                     HeapObject::ptr(h.arrow().arrow().arrow() as *const HeapObject);
                 let l = Utils::fixed_array_to_local_direct_handle(h);
                 PersistentBase::<FixedArray>::reset_with_isolate(
                     &raw mut weak.base,
-                    WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-                        this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+                    WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                        this as *const WithIsolateMixin<
+                            WithCppHeap<TestWithPlatform>,
+                            { CountersMode::NoCounters as u32 },
+                        >,
                     ),
                     &raw const l,
                 );
                 PersistentBase::<FixedArray>::set_weak(&raw mut weak.base);
             }
             {
-                rt::object!(no_stack_scanning = DisableConservativeStackScanningScopeForTesting::construct(WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::heap(this as *const WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin)));
-                WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::invoke_major_gc(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
+                rt::object!(
+                    no_stack_scanning = DisableConservativeStackScanningScopeForTesting::construct(
+                        TestWithHeapInternals::heap(this as *const TestWithHeapInternals)
+                    )
+                );
+                TestWithHeapInternals::invoke_major_gc(this as *mut TestWithHeapInternals);
             }
             {
                 rt::scoped!(
@@ -491,20 +460,16 @@ impl StrongRootAllocatorTestVectorRetainedTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/heap/strong-root-allocator-unittest.cc".as_ptr(),
-                                __size: 59,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/heap/strong-root-allocator-unittest.cc"),
                             103,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -521,8 +486,12 @@ impl StrongRootAllocatorTestVectorRetainedTest {
             }
         }
         {
-            rt::object!(no_stack_scanning = DisableConservativeStackScanningScopeForTesting::construct(WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::heap(this as *const WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin)));
-            WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::invoke_major_gc(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
+            rt::object!(
+                no_stack_scanning = DisableConservativeStackScanningScopeForTesting::construct(
+                    TestWithHeapInternals::heap(this as *const TestWithHeapInternals)
+                )
+            );
+            TestWithHeapInternals::invoke_major_gc(this as *mut TestWithHeapInternals);
         }
         {
             rt::scoped!(
@@ -535,20 +504,16 @@ impl StrongRootAllocatorTestVectorRetainedTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/strong-root-allocator-unittest.cc".as_ptr(),
-                            __size: 59,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/strong-root-allocator-unittest.cc"),
                         110,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -570,36 +535,19 @@ pub static STRONG_ROOT_ALLOCATOR_TEST_VECTOR_RETAINED_TEST_TEST_INFO: rt::Late<*
 
 pub unsafe fn start_strong_root_allocator_test_vector_retained_test_test_info() {
     *STRONG_ROOT_ALLOCATOR_TEST_VECTOR_RETAINED_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrStrongRootAllocatorTestVectorRetainedTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"StrongRootAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(t.live(), c"VectorRetained".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::construct(t_2.p(), {
-                <basic_string<i8>>::construct_with_s(t_3.p(), c"../../test/unittests/heap/strong-root-allocator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 81);
-            t_2.live()
-        }, get_type_id_test_with_heap_internals(), SuiteApiResolver::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::get_set_up_case_or_suite(c"../../test/unittests/heap/strong-root-allocator-unittest.cc".as_ptr(), 81), SuiteApiResolver::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::get_tear_down_case_or_suite(c"../../test/unittests/heap/strong-root-allocator-unittest.cc".as_ptr(), 81), UniquePtrStrongRootAllocatorTestVectorRetainedTest::release({
-            *t_4.p() = make_unique::<TestFactoryImplVtable<StrongRootAllocatorTestVectorRetainedTest>>(TestFactoryImplVtable::<StrongRootAllocatorTestVectorRetainedTest>::new_strong_root_allocator_test_vector_retained_test());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"StrongRootAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"VectorRetained".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/strong-root-allocator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 81)).0, get_type_id_test_with_heap_internals(), SuiteApiResolver::<TestWithHeapInternals>::get_set_up_case_or_suite(c"../../test/unittests/heap/strong-root-allocator-unittest.cc".as_ptr(), 81), SuiteApiResolver::<TestWithHeapInternals>::get_tear_down_case_or_suite(c"../../test/unittests/heap/strong-root-allocator-unittest.cc".as_ptr(), 81), UniquePtrStrongRootAllocatorTestVectorRetainedTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<StrongRootAllocatorTestVectorRetainedTest>, UniquePtrStrongRootAllocatorTestVectorRetainedTest>(TestFactoryImpl::<StrongRootAllocatorTestVectorRetainedTest>::new_strong_root_allocator_test_vector_retained_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl StrongRootAllocatorTestVectorRetainedTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::construct(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
-        *(this as *mut *const rt::Table) =
-            &raw const STRONG_ROOT_ALLOCATOR_TEST_VECTOR_RETAINED_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithHeapInternals::construct(this as *mut TestWithHeapInternals);
+        *(this as *mut *const rt::Table) = rt::table!(STRONG_ROOT_ALLOCATOR_TEST_VECTOR_RETAINED_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::destroy(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithHeapInternals::destroy(this as *mut TestWithHeapInternals); }
 }
 
 #[repr(C)]
@@ -634,55 +582,62 @@ pub static STRONG_ROOT_ALLOCATOR_TEST_VECTOR_RETAINED_TEST_VTABLE: rt::Const<(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StrongRootAllocatorTestVectorOfStructNotRetainedTest {
-    pub base: WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
+    pub base: TestWithHeapInternals,
 }
 
 impl StrongRootAllocatorTestVectorOfStructNotRetainedTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(
-            manual_gc_scope = ManualGCScope::construct(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithCppHeap,
+            manual_gc_scope = ManualGCScope::construct(WithIsolateScopeMixin::<
+                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             >::i_isolate(
-                this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>
+                this as *const WithIsolateScopeMixin<
+                    WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+                >
             ))
         );
         rt::scoped!(Global<FixedArray>, weak = Global::<FixedArray>::new());
-        let allocator = StrongRootAllocator::<StrongRootAllocatorTestVectorOfStructNotRetainedTestTestBodyWrapped>::new(WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::heap(this as *const WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin));
-        rt::object!(v = VectorTestBodyWrapped::construct_with_a(10, allocator));
+        let allocator = StrongRootAllocator::<StrongRootAllocatorTestVectorOfStructNotRetainedTestTestBodyWrapped>::new(
+            TestWithHeapInternals::heap(this as *const TestWithHeapInternals),
+        );
+        rt::scoped!(vector<StrongRootAllocatorTestVectorOfStructNotRetainedTestTestBodyWrapped, StrongRootAllocator<StrongRootAllocatorTestVectorOfStructNotRetainedTestTestBodyWrapped>>, v = vector::<StrongRootAllocatorTestVectorOfStructNotRetainedTestTestBodyWrapped, StrongRootAllocator<StrongRootAllocatorTestVectorOfStructNotRetainedTestTestBodyWrapped>>::with_n_and_a(10, allocator));
         {
-            let _scope = rt::scoped(HandleScope::new(WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+            let _scope = rt::scoped(HandleScope::new(WithIsolateMixin::<
+                WithCppHeap<TestWithPlatform>,
+                { CountersMode::NoCounters as u32 },
+            >::v8_isolate(
+                this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             )));
-            let h =
-                DirectHandle::<fixed_array::FixedArray>::from_handle(
-                    FactoryBase::<Factory>::new_fixed_array(
-                        WithInternalIsolateMixin::<
-                            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
-                        >::factory_test_with_platform(
-                            this as *const WithInternalIsolateMixin<
-                                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
-                            >,
-                        ) as *mut FactoryBase<Factory>,
-                        10,
-                        AllocationType::Old,
-                        AllocationHint::new(),
-                    ),
-                );
-            (*VectorTestBodyWrapped::index(v, 7)).content =
-                HeapObject::ptr(h.arrow().arrow().arrow() as *const HeapObject);
+            let h = DirectHandle::<fixed_array::FixedArray>::from_handle(FactoryBase::<Factory>::new_fixed_array(
+                WithInternalIsolateMixinWithCppHeap::factory_test_with_platform(
+                    this as *const WithInternalIsolateMixinWithCppHeap,
+                ) as *mut FactoryBase<Factory>,
+                10,
+                AllocationType::Old,
+                AllocationHint::new(),
+            ));
+            (*vector::<
+                StrongRootAllocatorTestVectorOfStructNotRetainedTestTestBodyWrapped,
+                StrongRootAllocator<StrongRootAllocatorTestVectorOfStructNotRetainedTestTestBodyWrapped>,
+            >::index_mut(&raw mut v, 7))
+            .content = HeapObject::ptr(h.arrow().arrow().arrow() as *const HeapObject);
             let l = Utils::fixed_array_to_local_direct_handle(h);
             PersistentBase::<FixedArray>::reset_with_isolate(
                 &raw mut weak.base,
-                WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-                    this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+                WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                    this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
                 ),
                 &raw const l,
             );
             PersistentBase::<FixedArray>::set_weak(&raw mut weak.base);
         }
         {
-            rt::object!(no_stack_scanning = DisableConservativeStackScanningScopeForTesting::construct(WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::heap(this as *const WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin)));
-            WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::invoke_major_gc(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
+            rt::object!(
+                no_stack_scanning = DisableConservativeStackScanningScopeForTesting::construct(
+                    TestWithHeapInternals::heap(this as *const TestWithHeapInternals)
+                )
+            );
+            TestWithHeapInternals::invoke_major_gc(this as *mut TestWithHeapInternals);
         }
         {
             rt::scoped!(
@@ -695,20 +650,16 @@ impl StrongRootAllocatorTestVectorOfStructNotRetainedTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/strong-root-allocator-unittest.cc".as_ptr(),
-                            __size: 59,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/strong-root-allocator-unittest.cc"),
                         138,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -731,21 +682,40 @@ pub static STRONG_ROOT_ALLOCATOR_TEST_VECTOR_OF_STRUCT_NOT_RETAINED_TEST_TEST_IN
 
 pub unsafe fn start_strong_root_allocator_test_vector_of_struct_not_retained_test_test_info() {
     *STRONG_ROOT_ALLOCATOR_TEST_VECTOR_OF_STRUCT_NOT_RETAINED_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrStrongRootAllocatorTestVectorOfStructNotRetainedTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"StrongRootAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(t.live(), c"VectorOfStructNotRetained".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::construct(t_2.p(), {
-                <basic_string<i8>>::construct_with_s(t_3.p(), c"../../test/unittests/heap/strong-root-allocator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 113);
-            t_2.live()
-        }, get_type_id_test_with_heap_internals(), SuiteApiResolver::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::get_set_up_case_or_suite(c"../../test/unittests/heap/strong-root-allocator-unittest.cc".as_ptr(), 113), SuiteApiResolver::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::get_tear_down_case_or_suite(c"../../test/unittests/heap/strong-root-allocator-unittest.cc".as_ptr(), 113), UniquePtrStrongRootAllocatorTestVectorOfStructNotRetainedTest::release({
-            *t_4.p() = make_unique::<TestFactoryImplVtable<StrongRootAllocatorTestVectorOfStructNotRetainedTest>>(TestFactoryImplVtable::<StrongRootAllocatorTestVectorOfStructNotRetainedTest>::new_strong_root_allocator_test_vector_of_struct_not_retained_test());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        make_and_register_test_info(
+            &mut rt::scoped(string::with_s(c"StrongRootAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            c"VectorOfStructNotRetained".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/heap/strong-root-allocator-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                113,
+            ))
+            .0,
+            get_type_id_test_with_heap_internals(),
+            SuiteApiResolver::<TestWithHeapInternals>::get_set_up_case_or_suite(
+                c"../../test/unittests/heap/strong-root-allocator-unittest.cc".as_ptr(),
+                113,
+            ),
+            SuiteApiResolver::<TestWithHeapInternals>::get_tear_down_case_or_suite(
+                c"../../test/unittests/heap/strong-root-allocator-unittest.cc".as_ptr(),
+                113,
+            ),
+            UniquePtrStrongRootAllocatorTestVectorOfStructNotRetainedTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<StrongRootAllocatorTestVectorOfStructNotRetainedTest>,
+                    UniquePtrStrongRootAllocatorTestVectorOfStructNotRetainedTest,
+                >(TestFactoryImpl::<
+                    StrongRootAllocatorTestVectorOfStructNotRetainedTest,
+                >::new_strong_root_allocator_test_vector_of_struct_not_retained_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
+        )
     };
 }
 
@@ -758,16 +728,13 @@ pub struct StrongRootAllocatorTestVectorOfStructNotRetainedTestTestBodyWrapped {
 impl StrongRootAllocatorTestVectorOfStructNotRetainedTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::construct(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
+        TestWithHeapInternals::construct(this as *mut TestWithHeapInternals);
         *(this as *mut *const rt::Table) =
-            &raw const STRONG_ROOT_ALLOCATOR_TEST_VECTOR_OF_STRUCT_NOT_RETAINED_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(STRONG_ROOT_ALLOCATOR_TEST_VECTOR_OF_STRUCT_NOT_RETAINED_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::destroy(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithHeapInternals::destroy(this as *mut TestWithHeapInternals); }
 }
 
 #[repr(C)]
@@ -803,57 +770,60 @@ pub static STRONG_ROOT_ALLOCATOR_TEST_VECTOR_OF_STRUCT_NOT_RETAINED_TEST_VTABLE:
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StrongRootAllocatorTestListNotRetainedTest {
-    pub base: WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
+    pub base: TestWithHeapInternals,
 }
 
 impl StrongRootAllocatorTestListNotRetainedTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(
-            manual_gc_scope = ManualGCScope::construct(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithCppHeap,
+            manual_gc_scope = ManualGCScope::construct(WithIsolateScopeMixin::<
+                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             >::i_isolate(
-                this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>
+                this as *const WithIsolateScopeMixin<
+                    WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+                >
             ))
         );
         rt::scoped!(Global<FixedArray>, weak = Global::<FixedArray>::new());
-        let allocator = StrongRootAllocatorUsize::new(WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::heap(this as *const WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin));
+        let allocator =
+            StrongRootAllocatorUsize::new(TestWithHeapInternals::heap(this as *const TestWithHeapInternals));
         rt::object!(list = list::<usize, StrongRootAllocatorUsize>::construct_with_a(&raw const allocator));
         {
-            let _scope = rt::scoped(HandleScope::new(WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+            let _scope = rt::scoped(HandleScope::new(WithIsolateMixin::<
+                WithCppHeap<TestWithPlatform>,
+                { CountersMode::NoCounters as u32 },
+            >::v8_isolate(
+                this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             )));
-            let h =
-                DirectHandle::<fixed_array::FixedArray>::from_handle(
-                    FactoryBase::<Factory>::new_fixed_array(
-                        WithInternalIsolateMixin::<
-                            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
-                        >::factory_test_with_platform(
-                            this as *const WithInternalIsolateMixin<
-                                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
-                            >,
-                        ) as *mut FactoryBase<Factory>,
-                        10,
-                        AllocationType::Old,
-                        AllocationHint::new(),
-                    ),
-                );
-            list::<usize, StrongRootAllocatorUsize>::push_back_move(
+            let h = DirectHandle::<fixed_array::FixedArray>::from_handle(FactoryBase::<Factory>::new_fixed_array(
+                WithInternalIsolateMixinWithCppHeap::factory_test_with_platform(
+                    this as *const WithInternalIsolateMixinWithCppHeap,
+                ) as *mut FactoryBase<Factory>,
+                10,
+                AllocationType::Old,
+                AllocationHint::new(),
+            ));
+            list::<usize, StrongRootAllocatorUsize>::push_back(
                 list,
                 &mut HeapObject::ptr(h.arrow().arrow().arrow() as *const HeapObject),
             );
             let l = Utils::fixed_array_to_local_direct_handle(h);
             PersistentBase::<FixedArray>::reset_with_isolate(
                 &raw mut weak.base,
-                WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-                    this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+                WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                    this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
                 ),
                 &raw const l,
             );
             PersistentBase::<FixedArray>::set_weak(&raw mut weak.base);
         }
         {
-            rt::object!(no_stack_scanning = DisableConservativeStackScanningScopeForTesting::construct(WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::heap(this as *const WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin)));
-            WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::invoke_major_gc(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
+            rt::object!(
+                no_stack_scanning = DisableConservativeStackScanningScopeForTesting::construct(
+                    TestWithHeapInternals::heap(this as *const TestWithHeapInternals)
+                )
+            );
+            TestWithHeapInternals::invoke_major_gc(this as *mut TestWithHeapInternals);
         }
         {
             rt::scoped!(
@@ -866,20 +836,16 @@ impl StrongRootAllocatorTestListNotRetainedTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/strong-root-allocator-unittest.cc".as_ptr(),
-                            __size: 59,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/strong-root-allocator-unittest.cc"),
                         162,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -901,36 +867,19 @@ pub static STRONG_ROOT_ALLOCATOR_TEST_LIST_NOT_RETAINED_TEST_TEST_INFO: rt::Late
 
 pub unsafe fn start_strong_root_allocator_test_list_not_retained_test_test_info() {
     *STRONG_ROOT_ALLOCATOR_TEST_LIST_NOT_RETAINED_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrStrongRootAllocatorTestListNotRetainedTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"StrongRootAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(t.live(), c"ListNotRetained".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::construct(t_2.p(), {
-                <basic_string<i8>>::construct_with_s(t_3.p(), c"../../test/unittests/heap/strong-root-allocator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 141);
-            t_2.live()
-        }, get_type_id_test_with_heap_internals(), SuiteApiResolver::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::get_set_up_case_or_suite(c"../../test/unittests/heap/strong-root-allocator-unittest.cc".as_ptr(), 141), SuiteApiResolver::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::get_tear_down_case_or_suite(c"../../test/unittests/heap/strong-root-allocator-unittest.cc".as_ptr(), 141), UniquePtrStrongRootAllocatorTestListNotRetainedTest::release({
-            *t_4.p() = make_unique::<TestFactoryImplVtable<StrongRootAllocatorTestListNotRetainedTest>>(TestFactoryImplVtable::<StrongRootAllocatorTestListNotRetainedTest>::new_strong_root_allocator_test_list_not_retained_test());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"StrongRootAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ListNotRetained".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/strong-root-allocator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 141)).0, get_type_id_test_with_heap_internals(), SuiteApiResolver::<TestWithHeapInternals>::get_set_up_case_or_suite(c"../../test/unittests/heap/strong-root-allocator-unittest.cc".as_ptr(), 141), SuiteApiResolver::<TestWithHeapInternals>::get_tear_down_case_or_suite(c"../../test/unittests/heap/strong-root-allocator-unittest.cc".as_ptr(), 141), UniquePtrStrongRootAllocatorTestListNotRetainedTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<StrongRootAllocatorTestListNotRetainedTest>, UniquePtrStrongRootAllocatorTestListNotRetainedTest>(TestFactoryImpl::<StrongRootAllocatorTestListNotRetainedTest>::new_strong_root_allocator_test_list_not_retained_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl StrongRootAllocatorTestListNotRetainedTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::construct(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
-        *(this as *mut *const rt::Table) =
-            &raw const STRONG_ROOT_ALLOCATOR_TEST_LIST_NOT_RETAINED_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithHeapInternals::construct(this as *mut TestWithHeapInternals);
+        *(this as *mut *const rt::Table) = rt::table!(STRONG_ROOT_ALLOCATOR_TEST_LIST_NOT_RETAINED_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::destroy(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithHeapInternals::destroy(this as *mut TestWithHeapInternals); }
 }
 
 #[repr(C)]
@@ -965,62 +914,63 @@ pub static STRONG_ROOT_ALLOCATOR_TEST_LIST_NOT_RETAINED_TEST_VTABLE: rt::Const<(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StrongRootAllocatorTestSetNotRetainedTest {
-    pub base: WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
+    pub base: TestWithHeapInternals,
 }
 
 impl StrongRootAllocatorTestSetNotRetainedTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(
-            manual_gc_scope = ManualGCScope::construct(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithCppHeap,
+            manual_gc_scope = ManualGCScope::construct(WithIsolateScopeMixin::<
+                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             >::i_isolate(
-                this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>
+                this as *const WithIsolateScopeMixin<
+                    WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+                >
             ))
         );
         rt::scoped!(Global<FixedArray>, weak = Global::<FixedArray>::new());
-        let allocator = StrongRootAllocatorUsize::new(WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::heap(this as *const WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin));
+        let allocator =
+            StrongRootAllocatorUsize::new(TestWithHeapInternals::heap(this as *const TestWithHeapInternals));
         rt::object!(
             SetUsizeStrongRootAllocator,
             s = SetUsizeStrongRootAllocator::construct_with_a::<*const StrongRootAllocatorUsize>(&raw const allocator)
         );
         {
-            let _scope = rt::scoped(HandleScope::new(WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+            let _scope = rt::scoped(HandleScope::new(WithIsolateMixin::<
+                WithCppHeap<TestWithPlatform>,
+                { CountersMode::NoCounters as u32 },
+            >::v8_isolate(
+                this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             )));
-            let h =
-                DirectHandle::<fixed_array::FixedArray>::from_handle(
-                    FactoryBase::<Factory>::new_fixed_array(
-                        WithInternalIsolateMixin::<
-                            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
-                        >::factory_test_with_platform(
-                            this as *const WithInternalIsolateMixin<
-                                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
-                            >,
-                        ) as *mut FactoryBase<Factory>,
-                        10,
-                        AllocationType::Old,
-                        AllocationHint::new(),
-                    ),
-                );
-            SetUsizeStrongRootAllocator::insert_move_move_2::<
-                __tree_node<usize, usize>,
-                (),
-                (),
-                StrongRootAllocatorUsizeTreeNode,
-            >(s, &mut HeapObject::ptr(h.arrow().arrow().arrow() as *const HeapObject));
+            let h = DirectHandle::<fixed_array::FixedArray>::from_handle(FactoryBase::<Factory>::new_fixed_array(
+                WithInternalIsolateMixinWithCppHeap::factory_test_with_platform(
+                    this as *const WithInternalIsolateMixinWithCppHeap,
+                ) as *mut FactoryBase<Factory>,
+                10,
+                AllocationType::Old,
+                AllocationHint::new(),
+            ));
+            SetUsizeStrongRootAllocator::insert_usize(
+                s,
+                &mut HeapObject::ptr(h.arrow().arrow().arrow() as *const HeapObject),
+            );
             let l = Utils::fixed_array_to_local_direct_handle(h);
             PersistentBase::<FixedArray>::reset_with_isolate(
                 &raw mut weak.base,
-                WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-                    this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+                WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                    this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
                 ),
                 &raw const l,
             );
             PersistentBase::<FixedArray>::set_weak(&raw mut weak.base);
         }
         {
-            rt::object!(no_stack_scanning = DisableConservativeStackScanningScopeForTesting::construct(WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::heap(this as *const WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin)));
-            WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::invoke_major_gc(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
+            rt::object!(
+                no_stack_scanning = DisableConservativeStackScanningScopeForTesting::construct(
+                    TestWithHeapInternals::heap(this as *const TestWithHeapInternals)
+                )
+            );
+            TestWithHeapInternals::invoke_major_gc(this as *mut TestWithHeapInternals);
         }
         {
             rt::scoped!(
@@ -1033,20 +983,16 @@ impl StrongRootAllocatorTestSetNotRetainedTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/strong-root-allocator-unittest.cc".as_ptr(),
-                            __size: 59,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/strong-root-allocator-unittest.cc"),
                         187,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1068,36 +1014,19 @@ pub static STRONG_ROOT_ALLOCATOR_TEST_SET_NOT_RETAINED_TEST_TEST_INFO: rt::Late<
 
 pub unsafe fn start_strong_root_allocator_test_set_not_retained_test_test_info() {
     *STRONG_ROOT_ALLOCATOR_TEST_SET_NOT_RETAINED_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrStrongRootAllocatorTestSetNotRetainedTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"StrongRootAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(t.live(), c"SetNotRetained".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::construct(t_2.p(), {
-                <basic_string<i8>>::construct_with_s(t_3.p(), c"../../test/unittests/heap/strong-root-allocator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 165);
-            t_2.live()
-        }, get_type_id_test_with_heap_internals(), SuiteApiResolver::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::get_set_up_case_or_suite(c"../../test/unittests/heap/strong-root-allocator-unittest.cc".as_ptr(), 165), SuiteApiResolver::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::get_tear_down_case_or_suite(c"../../test/unittests/heap/strong-root-allocator-unittest.cc".as_ptr(), 165), UniquePtrStrongRootAllocatorTestSetNotRetainedTest::release({
-            *t_4.p() = make_unique::<TestFactoryImplVtable<StrongRootAllocatorTestSetNotRetainedTest>>(TestFactoryImplVtable::<StrongRootAllocatorTestSetNotRetainedTest>::new_strong_root_allocator_test_set_not_retained_test());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"StrongRootAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SetNotRetained".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/strong-root-allocator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 165)).0, get_type_id_test_with_heap_internals(), SuiteApiResolver::<TestWithHeapInternals>::get_set_up_case_or_suite(c"../../test/unittests/heap/strong-root-allocator-unittest.cc".as_ptr(), 165), SuiteApiResolver::<TestWithHeapInternals>::get_tear_down_case_or_suite(c"../../test/unittests/heap/strong-root-allocator-unittest.cc".as_ptr(), 165), UniquePtrStrongRootAllocatorTestSetNotRetainedTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<StrongRootAllocatorTestSetNotRetainedTest>, UniquePtrStrongRootAllocatorTestSetNotRetainedTest>(TestFactoryImpl::<StrongRootAllocatorTestSetNotRetainedTest>::new_strong_root_allocator_test_set_not_retained_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl StrongRootAllocatorTestSetNotRetainedTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::construct(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
-        *(this as *mut *const rt::Table) =
-            &raw const STRONG_ROOT_ALLOCATOR_TEST_SET_NOT_RETAINED_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithHeapInternals::construct(this as *mut TestWithHeapInternals);
+        *(this as *mut *const rt::Table) = rt::table!(STRONG_ROOT_ALLOCATOR_TEST_SET_NOT_RETAINED_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::destroy(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithHeapInternals::destroy(this as *mut TestWithHeapInternals); }
 }
 
 #[repr(C)]
@@ -1132,66 +1061,83 @@ pub static STRONG_ROOT_ALLOCATOR_TEST_SET_NOT_RETAINED_TEST_VTABLE: rt::Const<(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StrongRootAllocatorTestLocalVectorTest {
-    pub base: WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
+    pub base: TestWithHeapInternals,
 }
 
 impl StrongRootAllocatorTestLocalVectorTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(
-            manual_gc_scope = ManualGCScope::construct(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithCppHeap,
+            manual_gc_scope = ManualGCScope::construct(WithIsolateScopeMixin::<
+                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             >::i_isolate(
-                this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>
+                this as *const WithIsolateScopeMixin<
+                    WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+                >
             ))
         );
         rt::scoped!(Global<FixedArray>, weak = Global::<FixedArray>::new());
         {
-            let _outer_scope = rt::scoped(HandleScope::new(WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+            let _outer_scope = rt::scoped(HandleScope::new(WithIsolateMixin::<
+                WithCppHeap<TestWithPlatform>,
+                { CountersMode::NoCounters as u32 },
+            >::v8_isolate(
+                this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             )));
             // LocalVector uses the StrongRootAllocator for its backing store.
-            rt::object!(
-                v = LocalVector::<FixedArray>::construct(
-                    WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-                        this as *const WithIsolateMixinTestWithPlatformWithCppHeap
+            rt::scoped!(
+                LocalVector<FixedArray>,
+                v = LocalVector::<FixedArray>::with_n(
+                    WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                        this as *const WithIsolateMixin<
+                            WithCppHeap<TestWithPlatform>,
+                            { CountersMode::NoCounters as u32 },
+                        >
                     ),
                     10
                 )
             );
             {
                 rt::object!(
-                    inner_scope =
-                        EscapableHandleScope::construct(WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-                            this as *const WithIsolateMixinTestWithPlatformWithCppHeap
-                        ))
+                    inner_scope = EscapableHandleScope::construct(WithIsolateMixin::<
+                        WithCppHeap<TestWithPlatform>,
+                        { CountersMode::NoCounters as u32 },
+                    >::v8_isolate(
+                        this as *const WithIsolateMixin<
+                            WithCppHeap<TestWithPlatform>,
+                            { CountersMode::NoCounters as u32 },
+                        >
+                    ))
                 );
-                let h =
-                    DirectHandle::<fixed_array::FixedArray>::from_handle(FactoryBase::<Factory>::new_fixed_array(
-                        WithInternalIsolateMixin::<
-                            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
-                        >::factory_test_with_platform(
-                            this as *const WithInternalIsolateMixin<
-                                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
-                            >,
-                        ) as *mut FactoryBase<Factory>,
-                        10,
-                        AllocationType::Old,
-                        AllocationHint::new(),
-                    ));
+                let h = DirectHandle::<fixed_array::FixedArray>::from_handle(FactoryBase::<Factory>::new_fixed_array(
+                    WithInternalIsolateMixinWithCppHeap::factory_test_with_platform(
+                        this as *const WithInternalIsolateMixinWithCppHeap,
+                    ) as *mut FactoryBase<Factory>,
+                    10,
+                    AllocationType::Old,
+                    AllocationHint::new(),
+                ));
                 let l = Utils::fixed_array_to_local_direct_handle(h);
                 PersistentBase::<FixedArray>::reset_with_isolate(
                     &raw mut weak.base,
-                    WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-                        this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+                    WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                        this as *const WithIsolateMixin<
+                            WithCppHeap<TestWithPlatform>,
+                            { CountersMode::NoCounters as u32 },
+                        >,
                     ),
                     &raw const l,
                 );
                 PersistentBase::<FixedArray>::set_weak(&raw mut weak.base);
-                *LocalVector::<FixedArray>::index(v, 7) = EscapableHandleScope::escape::<FixedArray>(inner_scope, l);
+                *LocalVector::<FixedArray>::index(&raw mut v, 7) =
+                    EscapableHandleScope::escape::<FixedArray>(inner_scope, l);
             }
             {
-                rt::object!(no_stack_scanning = DisableConservativeStackScanningScopeForTesting::construct(WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::heap(this as *const WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin)));
-                WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::invoke_major_gc(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
+                rt::object!(
+                    no_stack_scanning = DisableConservativeStackScanningScopeForTesting::construct(
+                        TestWithHeapInternals::heap(this as *const TestWithHeapInternals)
+                    )
+                );
+                TestWithHeapInternals::invoke_major_gc(this as *mut TestWithHeapInternals);
             }
             {
                 rt::scoped!(
@@ -1204,20 +1150,16 @@ impl StrongRootAllocatorTestLocalVectorTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/heap/strong-root-allocator-unittest.cc".as_ptr(),
-                                __size: 59,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/heap/strong-root-allocator-unittest.cc"),
                             213,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1234,8 +1176,12 @@ impl StrongRootAllocatorTestLocalVectorTest {
             }
         }
         {
-            rt::object!(no_stack_scanning = DisableConservativeStackScanningScopeForTesting::construct(WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::heap(this as *const WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin)));
-            WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::invoke_major_gc(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
+            rt::object!(
+                no_stack_scanning = DisableConservativeStackScanningScopeForTesting::construct(
+                    TestWithHeapInternals::heap(this as *const TestWithHeapInternals)
+                )
+            );
+            TestWithHeapInternals::invoke_major_gc(this as *mut TestWithHeapInternals);
         }
         {
             rt::scoped!(
@@ -1248,20 +1194,16 @@ impl StrongRootAllocatorTestLocalVectorTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/strong-root-allocator-unittest.cc".as_ptr(),
-                            __size: 59,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/strong-root-allocator-unittest.cc"),
                         220,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1283,36 +1225,19 @@ pub static STRONG_ROOT_ALLOCATOR_TEST_LOCAL_VECTOR_TEST_TEST_INFO: rt::Late<*mut
 
 pub unsafe fn start_strong_root_allocator_test_local_vector_test_test_info() {
     *STRONG_ROOT_ALLOCATOR_TEST_LOCAL_VECTOR_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrStrongRootAllocatorTestLocalVectorTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"StrongRootAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(t.live(), c"LocalVector".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::construct(t_2.p(), {
-                <basic_string<i8>>::construct_with_s(t_3.p(), c"../../test/unittests/heap/strong-root-allocator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 190);
-            t_2.live()
-        }, get_type_id_test_with_heap_internals(), SuiteApiResolver::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::get_set_up_case_or_suite(c"../../test/unittests/heap/strong-root-allocator-unittest.cc".as_ptr(), 190), SuiteApiResolver::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::get_tear_down_case_or_suite(c"../../test/unittests/heap/strong-root-allocator-unittest.cc".as_ptr(), 190), UniquePtrStrongRootAllocatorTestLocalVectorTest::release({
-            *t_4.p() = make_unique::<TestFactoryImplVtable<StrongRootAllocatorTestLocalVectorTest>>(TestFactoryImplVtable::<StrongRootAllocatorTestLocalVectorTest>::new_strong_root_allocator_test_local_vector_test());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"StrongRootAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LocalVector".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/strong-root-allocator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 190)).0, get_type_id_test_with_heap_internals(), SuiteApiResolver::<TestWithHeapInternals>::get_set_up_case_or_suite(c"../../test/unittests/heap/strong-root-allocator-unittest.cc".as_ptr(), 190), SuiteApiResolver::<TestWithHeapInternals>::get_tear_down_case_or_suite(c"../../test/unittests/heap/strong-root-allocator-unittest.cc".as_ptr(), 190), UniquePtrStrongRootAllocatorTestLocalVectorTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<StrongRootAllocatorTestLocalVectorTest>, UniquePtrStrongRootAllocatorTestLocalVectorTest>(TestFactoryImpl::<StrongRootAllocatorTestLocalVectorTest>::new_strong_root_allocator_test_local_vector_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl StrongRootAllocatorTestLocalVectorTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::construct(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
-        *(this as *mut *const rt::Table) =
-            &raw const STRONG_ROOT_ALLOCATOR_TEST_LOCAL_VECTOR_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithHeapInternals::construct(this as *mut TestWithHeapInternals);
+        *(this as *mut *const rt::Table) = rt::table!(STRONG_ROOT_ALLOCATOR_TEST_LOCAL_VECTOR_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::destroy(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithHeapInternals::destroy(this as *mut TestWithHeapInternals); }
 }
 
 #[repr(C)]

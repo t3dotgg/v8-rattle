@@ -97,9 +97,8 @@ use crate::imports::{append_pieces, cat_pieces};
 use crate::lib::absl::strings::internal::stringify_sink::{StringifySink, extract_stringification};
 use crate::lib::absl::strings::str_cat::AlphaNum;
 use crate::lib::absl::time::time::Duration;
-use crate::lib::initializer_list::InitializerListStringView;
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::basic_string_view;
+use crate::lib::initializer_list::initializer_list;
+use crate::lib::string::string;
 
 impl AlphaNum {
     #[inline]
@@ -111,7 +110,7 @@ impl AlphaNum {
 /// Support 5 or more arguments
 #[inline]
 pub unsafe fn str_cat_alpha_num(
-    ret: *mut basic_string<i8>,
+    ret: *mut string,
     a: *const AlphaNum,
     b: *const AlphaNum,
     c: *const AlphaNum,
@@ -120,51 +119,43 @@ pub unsafe fn str_cat_alpha_num(
 ) {
     cat_pieces(
         ret,
-        InitializerListStringView {
-            __begin: &[
-                AlphaNum::piece(a),
-                AlphaNum::piece(b),
-                AlphaNum::piece(c),
-                AlphaNum::piece(d),
-                AlphaNum::piece(e),
-            ] as *const [basic_string_view<i8, CharTraitsI8>; 5]
-                as *const basic_string_view<i8, CharTraitsI8>,
-            __size: 5,
-        },
+        initializer_list::of(&[
+            AlphaNum::piece(a),
+            AlphaNum::piece(b),
+            AlphaNum::piece(c),
+            AlphaNum::piece(d),
+            AlphaNum::piece(e),
+        ]),
     );
 }
 
 #[inline]
 pub unsafe fn str_cat_string(
-    ret: *mut basic_string<i8>,
+    ret: *mut string,
     a: *const AlphaNum,
     b: *const AlphaNum,
     c: *const AlphaNum,
     d: *const AlphaNum,
     e: *const AlphaNum,
-    args: *const basic_string<i8>,
+    args: *const string,
 ) {
     cat_pieces(
         ret,
-        InitializerListStringView {
-            __begin: &[
-                AlphaNum::piece(a),
-                AlphaNum::piece(b),
-                AlphaNum::piece(c),
-                AlphaNum::piece(d),
-                AlphaNum::piece(e),
-                AlphaNum::piece(&AlphaNum::from_string(args)),
-            ] as *const [basic_string_view<i8, CharTraitsI8>; 6]
-                as *const basic_string_view<i8, CharTraitsI8>,
-            __size: 6,
-        },
+        initializer_list::of(&[
+            AlphaNum::piece(a),
+            AlphaNum::piece(b),
+            AlphaNum::piece(c),
+            AlphaNum::piece(d),
+            AlphaNum::piece(e),
+            AlphaNum::piece(&AlphaNum::from_string(args)),
+        ]),
     );
 }
 
 /// Support 5 or more arguments
 #[inline]
 pub unsafe fn str_append(
-    dest: *mut basic_string<i8>,
+    dest: *mut string,
     a: *const AlphaNum,
     b: *const AlphaNum,
     c: *const AlphaNum,
@@ -174,17 +165,13 @@ pub unsafe fn str_append(
 ) {
     append_pieces(
         dest,
-        InitializerListStringView {
-            __begin: &[
-                AlphaNum::piece(a),
-                AlphaNum::piece(b),
-                AlphaNum::piece(c),
-                AlphaNum::piece(d),
-                AlphaNum::piece(e),
-                AlphaNum::piece(&AlphaNum::new(args as *const i8)),
-            ] as *const [basic_string_view<i8, CharTraitsI8>; 6]
-                as *const basic_string_view<i8, CharTraitsI8>,
-            __size: 6,
-        },
+        initializer_list::of(&[
+            AlphaNum::piece(a),
+            AlphaNum::piece(b),
+            AlphaNum::piece(c),
+            AlphaNum::piece(d),
+            AlphaNum::piece(e),
+            AlphaNum::piece(&AlphaNum::new(args as *const i8)),
+        ]),
     );
 }

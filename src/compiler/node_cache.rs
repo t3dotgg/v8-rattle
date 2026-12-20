@@ -6,19 +6,21 @@
 
 use crate::lib::functional::equal_to;
 use crate::lib::hash_table::{
-    Call_2, HashTableEmplaceUniqueClosureTuple, HashTableZoneAllocator, __hash_iterator, __hash_node,
+    ConstructNodePiecewiseConstructTLoadOp, HashTableEmplaceUniqueClosureTuple, HashTableZoneAllocator,
+    NodeInsertUniqueLoadOp, __hash_iterator, __hash_node, __hash_node_destructor,
 };
-use crate::lib::tuple::{tuple, tuple_5};
+use crate::lib::memory::unique_ptr_2;
+use crate::lib::tuple::{tuple_0, tuple_1};
 use crate::lib::unordered_map::{
     UnorderedMapPairZoneAllocator, __hash_map_iterator, __unordered_map_equal, __unordered_map_hasher, eq,
 };
-use crate::lib::utility::{pair, piecewise_construct_t};
+use crate::lib::utility::{CallWithKeyI32PiecewiseConstructT, pair};
 use crate::opaque::__hash_value_type;
 use crate::src::base::hashing::hash;
 use crate::src::compiler::node::Node;
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_allocator::ZoneAllocator;
-use crate::src::zone::zone_containers::{ZoneUnorderedMap, ZoneVector};
+use crate::src::zone::zone_containers::{NodeVector, ZoneUnorderedMap};
 
 /// A cache for nodes based on a key. Useful for implementing canonicalization of
 /// nodes such as constants, parameters, etc.
@@ -29,9 +31,13 @@ pub struct NodeCache<Key> {
     pub _of: std::marker::PhantomData<Key>,
 }
 
-pub type NodeCacheI32 = NodeCache<pair<i32, i8>>;
+pub type Int32NodeCache = NodeCache<i32>;
 
-pub type NodeCacheIsize = NodeCache<pair<isize, i8>>;
+pub type Int64NodeCache = NodeCache<isize>;
+
+pub type RelocInt32NodeCache = NodeCache<pair<i32, i8>>;
+
+pub type RelocInt64NodeCache = NodeCache<pair<isize, i8>>;
 
 impl<Key: Copy> NodeCache<Key> {
     #[inline]
@@ -52,31 +58,33 @@ impl<Key: Copy> NodeCache<Key> {
     #[inline]
     pub unsafe fn find(this: *mut Self, key: Key) -> *mut *mut Node
     where
+        unique_ptr_2<
+            __hash_node<__hash_value_type<Key, *mut Node>, pair<Key, *mut Node>>,
+            __hash_node_destructor<ZoneAllocator<__hash_node<__hash_value_type<Key, *mut Node>, pair<Key, *mut Node>>>>,
+        >: rt::Destroy,
         HashTableEmplaceUniqueClosureTuple<
             __hash_value_type<Key, *mut Node>,
             __unordered_map_hasher<Key, pair<Key, *mut Node>, hash<Key>, equal_to<Key>>,
             __unordered_map_equal<Key, pair<Key, *mut Node>, equal_to<Key>, hash<Key>>,
             ZoneAllocator<pair<Key, *mut Node>>,
-            tuple<*const Key>,
-            tuple_5,
+            tuple_1<*const Key>,
+            tuple_0,
             HashTableZoneAllocator<
                 __hash_value_type<Key, *mut Node>,
                 __unordered_map_hasher<Key, pair<Key, *mut Node>, hash<Key>, equal_to<Key>>,
                 __unordered_map_equal<Key, pair<Key, *mut Node>, equal_to<Key>, hash<Key>>,
                 pair<Key, *mut Node>,
             >,
-        >: Call_2<
-                Key,
-                *const piecewise_construct_t,
-                *const Key,
-                *mut tuple_5,
-                __hash_iterator<*mut __hash_node<__hash_value_type<Key, *mut Node>, pair<Key, *mut Node>>>,
-                (),
-                (),
-                (),
-            >,
+        >: CallWithKeyI32PiecewiseConstructT<Key, tuple_1<*const Key>, tuple_0, *mut Node, ()>,
+        HashTableZoneAllocator<
+            __hash_value_type<Key, *mut Node>,
+            __unordered_map_hasher<Key, pair<Key, *mut Node>, hash<Key>, equal_to<Key>>,
+            __unordered_map_equal<Key, pair<Key, *mut Node>, equal_to<Key>, hash<Key>>,
+            pair<Key, *mut Node>,
+        >: ConstructNodePiecewiseConstructTLoadOp<tuple_1<*const Key>, Key, *mut Node, ()>
+            + NodeInsertUniqueLoadOp<Key, *mut Node>,
     {
-        UnorderedMapPairZoneAllocator::<Key, *mut Node, hash<Key>, equal_to<Key>>::index(
+        UnorderedMapPairZoneAllocator::<Key, *mut Node, hash<Key>, equal_to<Key>>::index_copy(
             &raw mut (*this).map.base,
             &raw const key,
         )
@@ -84,15 +92,17 @@ impl<Key: Copy> NodeCache<Key> {
 
     /// Appends all nodes from this cache to {nodes}.
     #[inline]
-    pub unsafe fn get_cached_nodes(this: *mut Self, nodes: *mut ZoneVector<*mut Node>) {
-        let mut begin =
-            UnorderedMapPairZoneAllocator::<Key, *mut Node, hash<Key>, equal_to<Key>>::begin(&raw mut (*this).map.base);
-        let end =
-            UnorderedMapPairZoneAllocator::<Key, *mut Node, hash<Key>, equal_to<Key>>::end(&raw mut (*this).map.base);
+    pub unsafe fn get_cached_nodes(this: *mut Self, nodes: *mut NodeVector) {
+        let mut begin = UnorderedMapPairZoneAllocator::<Key, *mut Node, hash<Key>, equal_to<Key>>::begin_mut(
+            &raw mut (*this).map.base,
+        );
+        let end = UnorderedMapPairZoneAllocator::<Key, *mut Node, hash<Key>, equal_to<Key>>::end_mut(
+            &raw mut (*this).map.base,
+        );
         while !eq::<Key, *mut Node>(begin, end) {
             let entry = begin.deref() as *const pair<Key, *mut Node>;
             if !(*entry).second.is_null() {
-                ZoneVector::<*mut Node>::push_back(nodes, &raw const (*entry).second);
+                NodeVector::push_back_copy(nodes, &raw const (*entry).second);
             }
             __hash_map_iterator::<
                 __hash_iterator<*mut __hash_node<__hash_value_type<Key, *mut Node>, pair<Key, *mut Node>>>,

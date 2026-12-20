@@ -6,34 +6,27 @@
 // From src/init/isolate-group.cc, src/init/isolate-group.h
 
 use crate::include::v8_internal::{PTR_COMPR_CAGE_BASE_ALIGNMENT, PTR_COMPR_CAGE_RESERVATION_SIZE};
-use crate::include::v8_platform::{
-    Allocator, PageAllocator, PageAllocatorPermission, PageAllocatorVtable, PagePermissions, VirtualAddressSpace,
-    VirtualAddressSpaceVtable,
-};
+use crate::include::v8_platform::{Allocator, PageAllocator, PageAllocatorPermission, PagePermissions, VirtualAddressSpace};
 use crate::lib::atomic::{
-    AtomicBaseI32, AtomicBaseIsolate, AtomicBaseTrue, AtomicI32, AtomicPtr, AtomicU8, MEMORY_ORDER_RELAXED,
-    MEMORY_ORDER_SEQ_CST,
+    AtomicBaseTrue, AtomicPtr, MEMORY_ORDER_RELAXED, MEMORY_ORDER_SEQ_CST, __atomic_base, __cxx_atomic_base_impl,
+    atomic,
 };
-use crate::lib::memory::{
-    UniquePtrCodeRange, UniquePtrGlobalSafepoint, UniquePtrMemoryPool, UniquePtrOptimizingCompileTaskExecutor,
-    UniquePtrPageAllocator, UniquePtrReadOnlyArtifacts, default_delete, make_unique_2, make_unique_3, make_unique_7,
-    weak_ptr,
-};
+use crate::lib::memory::{default_delete, make_unique_2, make_unique_3, make_unique_7, unique_ptr, weak_ptr};
 use crate::lib::span::span;
 use crate::src::base::address_region::AddressRegion;
-use crate::src::base::bounded_page_allocator::{BoundedPageAllocator, PageFreeingMode, PageInitializationMode};
+use crate::src::base::bounded_page_allocator::{PageFreeingMode, PageInitializationMode};
 use crate::src::base::build_config::{PAGE_SIZE_BITS, REGULAR_PAGE_SIZE};
 use crate::src::base::logging::{
-    check, check_eq, check_eq_3, check_not_null, check_null, cmp_eq_impl_13, cmp_eq_impl_ptr_5, cmp_eq_impl_ptr_ptr_3,
+    check, check_eq, check_eq_3, check_not_null, check_null, cmp_eq_impl_i32_lhs, cmp_eq_impl_ptr_5, cmp_eq_impl_ptr_6,
     fatal, v8_fatal,
 };
 use crate::src::base::macros::{round_down_usize, round_up_usize};
-use crate::src::base::platform::mutex::{LockGuard, Mutex};
+use crate::src::base::platform::mutex::{Mutex, MutexGuard};
 use crate::src::codegen::external_reference_table::ExternalReferenceTable;
 use crate::src::common::globals::{CONTIGUOUS_READ_ONLY_RESERVATION_SIZE, MAXIMAL_TRUSTED_RANGE_SIZE, SYSTEM_POINTER_SIZE};
-use crate::src::common::ptr_compr::{ExternalCodeCompressionScheme, MainCage, TrustedCage, V8HeapCompressionSchemeImpl};
+use crate::src::common::ptr_compr::{ExternalCodeCompressionScheme, TrustedSpaceCompressionScheme, V8HeapCompressionScheme};
 use crate::src::compiler_dispatcher::optimizing_compile_dispatcher::OptimizingCompileTaskExecutor;
-use crate::src::copies::base::logging::cmp_eq_impl_void_2;
+use crate::src::copies::base::logging::cmp_eq_impl_void;
 use crate::src::copies::base::once::call_once_code_range;
 use crate::src::copies::lib::memory::{make_unique_bounded_page_allocator, make_unique_global_safepoint};
 use crate::src::execution::isolate::Isolate;
@@ -42,7 +35,7 @@ use crate::src::heap::base_page::BasePage;
 use crate::src::heap::code_range::CodeRange;
 use crate::src::heap::memory_chunk::MemoryChunk;
 use crate::src::heap::memory_chunk_constants::MemoryChunkConstants;
-use crate::src::heap::memory_pool::{MemoryPool, MemoryPoolConfig, ReleasePooledChunksTaskRunInternalClosure};
+use crate::src::heap::memory_pool::{MemoryPool, MemoryPoolConfig};
 use crate::src::heap::read_only_heap::ReadOnlyHeap;
 use crate::src::heap::read_only_spaces::ReadOnlyArtifacts;
 use crate::src::heap::safepoint::GlobalSafepoint;
@@ -55,10 +48,11 @@ use crate::src::utils::allocation::{
 };
 use crate::third_party::abseil_cpp::absl::container::flat_hash_set::{FlatHashSetIsolate, FlatHashSetPolicy};
 use crate::third_party::abseil_cpp::absl::container::internal::hash_function_defaults::HashEqHash;
-use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
-    RawHashSetIteratorIsolatePtrFlatHashSetPolicy, ne, raw_hash_set,
-};
+use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{ne, raw_hash_set_2, raw_hash_set_iterator};
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::base::bounded_page_allocator::BoundedPageAllocator;
 
+#[cfg(not(feature = "libv8.so"))]
 /// An IsolateGroup allows an API user to control which isolates get allocated
 /// together in a shared pointer cage.
 ///
@@ -84,26 +78,27 @@ use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct IsolateGroup {
-    pub reference_count: AtomicI32,
+    pub reference_count: atomic<i32, AtomicBaseTrue<i32>>,
     pub page_allocator: *mut PageAllocator,
-    pub read_only_page_allocator: UniquePtrPageAllocator,
+    pub read_only_page_allocator: unique_ptr<PageAllocator, default_delete<PageAllocator>>,
     pub trusted_pointer_compression_cage: *mut VirtualMemoryCage,
     pub pointer_compression_cage: *mut VirtualMemoryCage,
     pub reservation: VirtualMemoryCage,
-    pub memory_pool: UniquePtrMemoryPool,
-    pub init_code_range: AtomicU8,
-    pub code_range: UniquePtrCodeRange,
+    pub memory_pool: unique_ptr<MemoryPool, default_delete<MemoryPool>>,
+    pub init_code_range: atomic<u8, AtomicBaseTrue<u8>>,
+    pub code_range: unique_ptr<CodeRange, default_delete<CodeRange>>,
     pub external_ref_table: [usize; ExternalReferenceTable::SIZE_ISOLATE_INDEPENDENT as usize],
     pub process_wide: bool,
     /// Mutex used to synchronize adding and removing of isolates to this group. It
     /// is also used to ensure that ReadOnlyArtifacts creation is only done once.
     pub mutex: Mutex,
-    pub read_only_artifacts: UniquePtrReadOnlyArtifacts,
+    pub read_only_artifacts: unique_ptr<ReadOnlyArtifacts, default_delete<ReadOnlyArtifacts>>,
     pub shared_read_only_heap: *mut ReadOnlyHeap,
     pub shared_space_isolate: *mut Isolate,
     /// Used to track and safepoint all isolates in this isolate group.
-    pub global_safepoint: UniquePtrGlobalSafepoint,
-    pub optimizing_compile_task_executor: UniquePtrOptimizingCompileTaskExecutor,
+    pub global_safepoint: unique_ptr<GlobalSafepoint, default_delete<GlobalSafepoint>>,
+    pub optimizing_compile_task_executor:
+        unique_ptr<OptimizingCompileTaskExecutor, default_delete<OptimizingCompileTaskExecutor>>,
     /// Set of isolates currently in the IsolateGroup. Guarded by mutex.
     pub isolates: FlatHashSetIsolate,
     /// The first isolate to join the group. However, it will be replaced by
@@ -139,7 +134,7 @@ impl BasePageTableEntry {
         // don't allow nesting of DisallowSandboxAccess in AllowSandboxAccess
         // scopes. There's no sandbox access in the condition so this replacement
         // is fine.
-        let _cmp = cmp_eq_impl_ptr_ptr_3::<Isolate, Isolate>(self.isolate, isolate);
+        let _cmp = cmp_eq_impl_ptr_6::<Isolate>(self.isolate, isolate);
         rt::check!(_cmp, v8_fatal, c"isolate_ == isolate");
     }
 
@@ -207,7 +202,7 @@ impl IsolateGroup {
 
     #[inline]
     pub unsafe fn external_ref_table(this: *mut Self) -> span<usize> {
-        <span<usize>>::from_arr_array_ref::<1578>(&raw mut (*this).external_ref_table)
+        <span<usize>>::from_arr::<1578>(&raw mut (*this).external_ref_table)
     }
 
     #[inline]
@@ -245,7 +240,10 @@ impl IsolateGroup {
 
     #[inline]
     pub unsafe fn main_isolate(this: *const Self) -> *mut Isolate {
-        AtomicBaseIsolate::load(&raw const (*this).main_isolate.base, MEMORY_ORDER_RELAXED)
+        __atomic_base::<*mut Isolate, __cxx_atomic_base_impl<*mut Isolate>>::load(
+            &raw const (*this).main_isolate.base,
+            MEMORY_ORDER_RELAXED,
+        )
     }
 
     #[inline]
@@ -255,36 +253,42 @@ impl IsolateGroup {
     pub unsafe fn find_another_isolate_locked(
         this: *mut Self,
         isolate: *mut Isolate,
-        callback: ReleasePooledChunksTaskRunInternalClosure,
+        callback: impl Fn(*mut Isolate) + Copy,
     ) -> bool {
         // Holding this mutex while invoking the callback avoids the isolate tearing
         // down in the mean time.
-        let _group_guard = rt::scoped(LockGuard::<Mutex>::from_mutex(&raw mut (*this).mutex));
+        let _group_guard = rt::scoped(MutexGuard::from_mutex(&raw mut (*this).mutex));
         let mut target_isolate: *mut Isolate = std::ptr::null_mut::<Isolate>();
         // main_isolate can be set nullptr when the IsolateGroup is being
         // destructed.
-        let main_ = AtomicBaseIsolate::load(&raw const (*this).main_isolate.base, MEMORY_ORDER_RELAXED);
+        let main_ = __atomic_base::<*mut Isolate, __cxx_atomic_base_impl<*mut Isolate>>::load(
+            &raw const (*this).main_isolate.base,
+            MEMORY_ORDER_RELAXED,
+        );
         if main_.is_null() {
             return false;
         }
         if main_ != isolate {
             target_isolate = main_;
         } else {
-            let mut begin =
-                raw_hash_set::<FlatHashSetPolicy<*mut Isolate>>::begin::<*mut Isolate>(&raw mut (*this).isolates.base);
-            let end =
-                raw_hash_set::<FlatHashSetPolicy<*mut Isolate>>::end::<*mut Isolate>(&raw mut (*this).isolates.base);
+            let mut begin = raw_hash_set_2::<FlatHashSetPolicy<*mut Isolate>>::begin_mut::<*mut Isolate>(
+                &raw mut (*this).isolates.base,
+            );
+            let end = raw_hash_set_2::<FlatHashSetPolicy<*mut Isolate>>::end_mut::<*mut Isolate>(
+                &raw mut (*this).isolates.base,
+            );
             while ne::<FlatHashSetPolicy<*mut Isolate>, *mut Isolate>(&raw const begin, &raw const end) {
-                let entry = *RawHashSetIteratorIsolatePtrFlatHashSetPolicy::deref(&raw const begin);
+                let entry =
+                    *raw_hash_set_iterator::<FlatHashSetPolicy<*mut Isolate>, *mut Isolate>::deref(&raw const begin);
                 if entry != isolate {
                     target_isolate = entry;
                     break;
                 }
-                RawHashSetIteratorIsolatePtrFlatHashSetPolicy::inc(&raw mut begin);
+                raw_hash_set_iterator::<FlatHashSetPolicy<*mut Isolate>, *mut Isolate>::inc(&raw mut begin);
             }
         }
         if !target_isolate.is_null() {
-            ReleasePooledChunksTaskRunInternalClosure::call(&raw const callback, target_isolate);
+            callback(target_isolate);
             return true;
         }
         false
@@ -293,24 +297,26 @@ impl IsolateGroup {
     #[inline(always)]
     pub unsafe fn get_default() -> *mut Self { *DEFAULT_ISOLATE_GROUP.p() }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        (*this).reference_count = AtomicI32::from_d(1);
+        (*this).reference_count = atomic::<i32, AtomicBaseTrue<i32>>::from_d(1);
         (*this).page_allocator = std::ptr::null_mut::<PageAllocator>();
-        (*this).read_only_page_allocator = UniquePtrPageAllocator::new();
+        (*this).read_only_page_allocator = unique_ptr::<PageAllocator, default_delete<PageAllocator>>::new();
         (*this).trusted_pointer_compression_cage = std::ptr::null_mut::<VirtualMemoryCage>();
         (*this).pointer_compression_cage = std::ptr::null_mut::<VirtualMemoryCage>();
         VirtualMemoryCage::construct(&raw mut (*this).reservation);
-        (*this).memory_pool = UniquePtrMemoryPool::new();
-        (*this).init_code_range = AtomicU8::from_d(0);
-        (*this).code_range = UniquePtrCodeRange::new();
+        (*this).memory_pool = unique_ptr::<MemoryPool, default_delete<MemoryPool>>::new();
+        (*this).init_code_range = atomic::<u8, AtomicBaseTrue<u8>>::from_d(0);
+        (*this).code_range = unique_ptr::<CodeRange, default_delete<CodeRange>>::new();
         (*this).external_ref_table = [0; ExternalReferenceTable::SIZE_ISOLATE_INDEPENDENT as usize];
         Mutex::construct(&raw mut (*this).mutex);
-        (*this).read_only_artifacts = UniquePtrReadOnlyArtifacts::new();
+        (*this).read_only_artifacts = unique_ptr::<ReadOnlyArtifacts, default_delete<ReadOnlyArtifacts>>::new();
         (*this).shared_read_only_heap = std::ptr::null_mut::<ReadOnlyHeap>();
         (*this).shared_space_isolate = std::ptr::null_mut::<Isolate>();
-        (*this).global_safepoint = UniquePtrGlobalSafepoint::new();
-        (*this).optimizing_compile_task_executor = UniquePtrOptimizingCompileTaskExecutor::new();
+        (*this).global_safepoint = unique_ptr::<GlobalSafepoint, default_delete<GlobalSafepoint>>::new();
+        (*this).optimizing_compile_task_executor =
+            unique_ptr::<OptimizingCompileTaskExecutor, default_delete<OptimizingCompileTaskExecutor>>::new();
         (*this).isolates = FlatHashSetIsolate::new();
         (*this).main_isolate = AtomicPtr::<*mut Isolate>::from_d(std::ptr::null_mut::<Isolate>());
         (*this).sandbox = std::ptr::null_mut::<Sandbox>();
@@ -344,6 +350,7 @@ pub struct PtrComprCageReservationParams {
     pub base: ReservationParams,
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl PtrComprCageReservationParams {
     #[inline]
     pub unsafe fn new() -> Self {
@@ -353,16 +360,10 @@ impl PtrComprCageReservationParams {
         this.base.base_alignment = PTR_COMPR_CAGE_BASE_ALIGNMENT;
         // Simplify BoundedPageAllocator's life by configuring it to use same page
         // size as the Heap will use (MemoryChunk::kPageSize).
-        this.base.page_size = round_up_usize(
-            1 << PAGE_SIZE_BITS,
-            ((**(this.base.page_allocator as *const *const PageAllocatorVtable)).allocate_page_size)(
-                this.base.page_allocator,
-            ) as isize,
-        );
+        this.base.page_size =
+            round_up_usize(1 << PAGE_SIZE_BITS, PageAllocator::allocate_page_size(this.base.page_allocator) as isize);
         this.base.requested_start_hint = round_down_usize(
-            ((**(this.base.page_allocator as *const *const PageAllocatorVtable)).get_random_mmap_addr)(
-                this.base.page_allocator,
-            ) as usize,
+            PageAllocator::get_random_mmap_addr(this.base.page_allocator) as usize,
             this.base.base_alignment as isize,
         );
         this.base.permissions = PageAllocatorPermission::NoAccess;
@@ -373,6 +374,7 @@ impl PtrComprCageReservationParams {
 }
 
 impl IsolateGroup {
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn destroy(this: *mut Self) {
         if (*this).memory_pool.to_bool() {
             MemoryPool::tear_down((*this).memory_pool.arrow());
@@ -380,7 +382,10 @@ impl IsolateGroup {
         VirtualMemoryCage::free(&raw mut (*this).trusted_range.base);
         // Reset before `reservation` for pointer compression but disabled external
         // code space.
-        UniquePtrCodeRange::reset_code_range(&raw mut (*this).code_range, std::ptr::null_mut::<CodeRange>());
+        unique_ptr::<CodeRange, default_delete<CodeRange>>::reset_ptr::<(), (), ()>(
+            &raw mut (*this).code_range,
+            std::ptr::null_mut::<CodeRange>(),
+        );
         VirtualMemoryCage::free(&raw mut (*this).reservation);
         Sandbox::tear_down((*this).sandbox);
         if !(*this).process_wide {
@@ -391,16 +396,25 @@ impl IsolateGroup {
         }
         TrustedRange::destroy(&raw mut (*this).trusted_range);
         FlatHashSetIsolate::destroy(&raw mut (*this).isolates);
-        UniquePtrOptimizingCompileTaskExecutor::destroy_2::<()>(&raw mut (*this).optimizing_compile_task_executor);
-        UniquePtrGlobalSafepoint::destroy_2::<()>(&raw mut (*this).global_safepoint);
-        UniquePtrReadOnlyArtifacts::destroy_2::<()>(&raw mut (*this).read_only_artifacts);
+        unique_ptr::<OptimizingCompileTaskExecutor, default_delete<OptimizingCompileTaskExecutor>>::destroy_2::<()>(
+            &raw mut (*this).optimizing_compile_task_executor,
+        );
+        unique_ptr::<GlobalSafepoint, default_delete<GlobalSafepoint>>::destroy_2::<()>(
+            &raw mut (*this).global_safepoint,
+        );
+        unique_ptr::<ReadOnlyArtifacts, default_delete<ReadOnlyArtifacts>>::destroy_2::<()>(
+            &raw mut (*this).read_only_artifacts,
+        );
         Mutex::destroy(&raw mut (*this).mutex);
-        UniquePtrCodeRange::destroy::<(), (), ()>(&raw mut (*this).code_range);
-        UniquePtrMemoryPool::destroy_2::<()>(&raw mut (*this).memory_pool);
+        unique_ptr::<CodeRange, default_delete<CodeRange>>::destroy::<(), (), ()>(&raw mut (*this).code_range);
+        unique_ptr::<MemoryPool, default_delete<MemoryPool>>::destroy_2::<()>(&raw mut (*this).memory_pool);
         VirtualMemoryCage::destroy(&raw mut (*this).reservation);
-        UniquePtrPageAllocator::destroy::<(), (), ()>(&raw mut (*this).read_only_page_allocator);
+        unique_ptr::<PageAllocator, default_delete<PageAllocator>>::destroy::<(), (), ()>(
+            &raw mut (*this).read_only_page_allocator,
+        );
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn initialize(this: *mut Self, process_wide: bool, sandbox: *mut Sandbox) {
         // metadata_pointer_table is a large array (~512K), which is initially
         // zero-filled and is only partly used at runtime.
@@ -415,17 +429,16 @@ impl IsolateGroup {
                 .wrapping_sub(start_aligned.wrapping_sub(start)),
             page_size as isize,
         );
-        ((**(as_ as *const *const VirtualAddressSpaceVtable)).discard_system_pages)(as_, start_aligned, discard_len);
+        VirtualAddressSpace::dyn_discard_system_pages(as_, start_aligned, discard_len);
         check!(Sandbox::is_initialized(sandbox), c"sandbox->is_initialized()");
         (*this).process_wide = process_wide;
         let mut params = PtrComprCageReservationParams::new();
-        let object = Sandbox::address_space(sandbox);
-        let base: usize = ((**(object as *const *const VirtualAddressSpaceVtable)).allocate_pages)(
-            object,
+        let base = VirtualAddressSpace::allocate_pages(
+            Sandbox::address_space(sandbox),
             Sandbox::base(sandbox),
             params.base.reservation_size,
             params.base.base_alignment,
-            PagePermissions::NoAccess as i32,
+            PagePermissions::NoAccess,
         );
         check_eq_3!(Sandbox::base(sandbox), base, c"sandbox->base() == base");
         let existing_reservation = AddressRegion::with_address(base, params.base.reservation_size);
@@ -445,17 +458,19 @@ impl IsolateGroup {
             VirtualMemoryCage::page_allocator(&raw const (*this).reservation) as *mut PageAllocator;
         (*this).pointer_compression_cage = &raw mut (*this).reservation;
         let cage_base = VirtualMemoryCage::base(&raw const (*this).reservation) as *mut rt::c_void;
-        let read_only_reservation_start = ((**((*this).page_allocator as *const *const PageAllocatorVtable))
-            .allocate_pages)(
+        let read_only_reservation_start = PageAllocator::allocate_pages(
             (*this).page_allocator,
             cage_base,
             CONTIGUOUS_READ_ONLY_RESERVATION_SIZE,
             MemoryChunk::get_alignment_for_allocation() as usize,
-            PageAllocatorPermission::NoAccess as u32,
+            PageAllocatorPermission::NoAccess,
         ) as *const rt::c_void;
-        let _cmp = cmp_eq_impl_void_2(read_only_reservation_start, cage_base);
+        let _cmp = cmp_eq_impl_void(read_only_reservation_start, cage_base);
         rt::check!(_cmp, v8_fatal, c"read_only_reservation_start == cage_base");
-        UniquePtrPageAllocator::assign::<BoundedPageAllocator, default_delete<BoundedPageAllocator>>(
+        unique_ptr::<PageAllocator, default_delete<PageAllocator>>::assign::<
+            BoundedPageAllocator,
+            default_delete<BoundedPageAllocator>,
+        >(
             &raw mut (*this).read_only_page_allocator,
             &mut rt::scoped(make_unique_bounded_page_allocator(
                 (*this).page_allocator,
@@ -476,21 +491,18 @@ impl IsolateGroup {
         }
         (*this).trusted_pointer_compression_cage = &raw mut (*this).trusted_range as *mut VirtualMemoryCage;
         (*this).sandbox = sandbox;
-        UniquePtrOptimizingCompileTaskExecutor::assign_move_unique_ptr_move(
-            &raw mut (*this).optimizing_compile_task_executor,
-            &mut rt::scoped(make_unique_2::<OptimizingCompileTaskExecutor>()).0,
-        );
-        if (*V8_FLAGS.p()).memory_pool.to_bool() {
-            UniquePtrMemoryPool::assign_move_unique_ptr_move(
+        unique_ptr::<OptimizingCompileTaskExecutor, default_delete<OptimizingCompileTaskExecutor>>::assign_move_unique_ptr(&raw mut (*this).optimizing_compile_task_executor, &mut rt::scoped(make_unique_2::<OptimizingCompileTaskExecutor>()).0);
+        if V8_FLAGS.memory_pool.to_bool() {
+            unique_ptr::<MemoryPool, default_delete<MemoryPool>>::assign_move_unique_ptr(
                 &raw mut (*this).memory_pool,
                 &mut rt::scoped(make_unique_7::<Self, MemoryPoolConfig, MemoryPool>(
                     this,
                     MemoryPoolConfig {
-                        single_threaded: (*V8_FLAGS.p()).single_threaded.to_bool(),
-                        share_memory_on_teardown: (*V8_FLAGS.p()).memory_pool_share_memory_on_teardown.to_bool(),
-                        trace_gc_nvp: (*V8_FLAGS.p()).trace_gc_nvp.to_bool(),
-                        max_large_page_pool_size: (*V8_FLAGS.p()).max_large_page_pool_size.to_usize(),
-                        timeout_in_sec: (*V8_FLAGS.p()).memory_pool_timeout.to_usize(),
+                        single_threaded: V8_FLAGS.single_threaded.to_bool(),
+                        share_memory_on_teardown: V8_FLAGS.memory_pool_share_memory_on_teardown.to_bool(),
+                        trace_gc_nvp: V8_FLAGS.trace_gc_nvp.to_bool(),
+                        max_large_page_pool_size: V8_FLAGS.max_large_page_pool_size.to_usize(),
+                        timeout_in_sec: V8_FLAGS.memory_pool_timeout.to_usize(),
                     },
                 ))
                 .0,
@@ -506,12 +518,12 @@ impl IsolateGroup {
         let group = Self::get_default();
         Self::initialize(group, true, Sandbox::get_default());
         check_not_null!((*group).page_allocator, c"(group->page_allocator_) != nullptr");
-        V8HeapCompressionSchemeImpl::<MainCage>::init_base(Self::get_ptr_compr_cage_base(group));
-        V8HeapCompressionSchemeImpl::<TrustedCage>::init_base(Self::get_trusted_ptr_compr_cage_base(group));
+        V8HeapCompressionScheme::init_base(Self::get_ptr_compr_cage_base(group));
+        TrustedSpaceCompressionScheme::init_base(Self::get_trusted_ptr_compr_cage_base(group));
         // Speculatively set the code cage base to the same value in case jitless
         // mode will be used. Once the process-wide CodeRange instance is created
         // the code cage base will be set accordingly.
-        ExternalCodeCompressionScheme::init_base(V8HeapCompressionSchemeImpl::<MainCage>::base());
+        ExternalCodeCompressionScheme::init_base(V8HeapCompressionScheme::base());
     }
 
     pub unsafe fn tear_down_once_per_process() { Self::release_default(); }
@@ -529,7 +541,7 @@ impl IsolateGroup {
 }
 
 pub unsafe fn init_code_range_once(
-    code_range_member: *mut UniquePtrCodeRange,
+    code_range_member: *mut unique_ptr<CodeRange, default_delete<CodeRange>>,
     page_allocator: *mut PageAllocator,
     requested_size: usize,
     immutable: bool,
@@ -544,7 +556,7 @@ pub unsafe fn init_code_range_once(
             NO_OOM_DETAILS.p(),
         );
     }
-    UniquePtrCodeRange::reset_code_range(code_range_member, code_range);
+    unique_ptr::<CodeRange, default_delete<CodeRange>>::reset_ptr::<(), (), ()>(code_range_member, code_range);
     ExternalCodeCompressionScheme::init_base(ExternalCodeCompressionScheme::prepare_cage_base_address(
         VirtualMemoryCage::base(code_range as *const VirtualMemoryCage),
     ));
@@ -564,7 +576,7 @@ impl IsolateGroup {
     }
 
     pub unsafe fn initialize_read_only_artifacts(this: *mut Self) -> *mut ReadOnlyArtifacts {
-        UniquePtrReadOnlyArtifacts::assign_move_unique_ptr_move(
+        unique_ptr::<ReadOnlyArtifacts, default_delete<ReadOnlyArtifacts>>::assign_move_unique_ptr(
             &raw mut (*this).read_only_artifacts,
             &mut rt::scoped(make_unique_3::<ReadOnlyArtifacts>()).0,
         );
@@ -585,22 +597,31 @@ impl IsolateGroup {
         read_only_snapshot_data: *mut SnapshotData,
         can_rehash: bool,
     ) {
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
+        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
         ReadOnlyHeap::set_up(isolate, read_only_snapshot_data, can_rehash);
     }
 
     pub unsafe fn add_isolate(this: *mut Self, isolate: *mut Isolate) {
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
+        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
         let inserted =
-            raw_hash_set::<FlatHashSetPolicy<*mut Isolate>>::insert_2(&raw mut (*this).isolates.base, isolate).second;
+            raw_hash_set_2::<FlatHashSetPolicy<*mut Isolate>>::insert(&raw mut (*this).isolates.base, isolate).second;
         check!(inserted, c"inserted");
-        if AtomicBaseIsolate::load(&raw const (*this).main_isolate.base, MEMORY_ORDER_RELAXED).is_null() {
-            AtomicBaseIsolate::store(&raw mut (*this).main_isolate.base, isolate, MEMORY_ORDER_RELAXED);
+        if __atomic_base::<*mut Isolate, __cxx_atomic_base_impl<*mut Isolate>>::load(
+            &raw const (*this).main_isolate.base,
+            MEMORY_ORDER_RELAXED,
+        )
+        .is_null()
+        {
+            __atomic_base::<*mut Isolate, __cxx_atomic_base_impl<*mut Isolate>>::store(
+                &raw mut (*this).main_isolate.base,
+                isolate,
+                MEMORY_ORDER_RELAXED,
+            );
         }
         OptimizingCompileTaskExecutor::ensure_started((*this).optimizing_compile_task_executor.arrow());
-        if (*V8_FLAGS.p()).shared_heap.to_bool() {
+        if V8_FLAGS.shared_heap.to_bool() {
             if !(*this).global_safepoint.to_bool() {
-                UniquePtrGlobalSafepoint::assign_move_unique_ptr_move(
+                unique_ptr::<GlobalSafepoint, default_delete<GlobalSafepoint>>::assign_move_unique_ptr(
                     &raw mut (*this).global_safepoint,
                     &mut rt::scoped(make_unique_global_safepoint(this)).0,
                 );
@@ -615,9 +636,9 @@ impl IsolateGroup {
     }
 
     pub unsafe fn remove_isolate(this: *mut Self, isolate: *mut Isolate) {
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
-        if raw_hash_set::<FlatHashSetPolicy<*mut Isolate>>::size(&raw const (*this).isolates.base) == 1 {
-            UniquePtrReadOnlyArtifacts::reset::<()>(
+        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
+        if raw_hash_set_2::<FlatHashSetPolicy<*mut Isolate>>::size(&raw const (*this).isolates.base) == 1 {
+            unique_ptr::<ReadOnlyArtifacts, default_delete<ReadOnlyArtifacts>>::reset::<()>(
                 &raw mut (*this).read_only_artifacts,
                 std::ptr::null_mut::<ReadOnlyArtifacts>(),
             );
@@ -632,8 +653,8 @@ impl IsolateGroup {
         } else {
             // The shared space isolate needs to be removed last.
         }
-        let _cmp = cmp_eq_impl_13::<usize, i32>(
-            raw_hash_set::<FlatHashSetPolicy<*mut Isolate>>::erase::<
+        let _cmp = cmp_eq_impl_i32_lhs::<usize>(
+            raw_hash_set_2::<FlatHashSetPolicy<*mut Isolate>>::erase::<
                 *mut Isolate,
                 *mut Isolate,
                 (),
@@ -643,18 +664,22 @@ impl IsolateGroup {
             1,
         );
         rt::check!(_cmp, v8_fatal, c"isolates_.erase(isolate) == 1");
-        if AtomicBaseIsolate::load(&raw const (*this).main_isolate.base, MEMORY_ORDER_RELAXED) == isolate {
+        if __atomic_base::<*mut Isolate, __cxx_atomic_base_impl<*mut Isolate>>::load(
+            &raw const (*this).main_isolate.base,
+            MEMORY_ORDER_RELAXED,
+        ) == isolate
+        {
             {
-                let mut t = rt::room!(RawHashSetIteratorIsolatePtrFlatHashSetPolicy);
-                AtomicBaseIsolate::store(
+                let mut t = rt::room!(raw_hash_set_iterator<FlatHashSetPolicy<*mut Isolate>, *mut Isolate>);
+                __atomic_base::<*mut Isolate, __cxx_atomic_base_impl<*mut Isolate>>::store(
                     &raw mut (*this).main_isolate.base,
-                    if raw_hash_set::<FlatHashSetPolicy<*mut Isolate>>::empty(&raw const (*this).isolates.base) {
+                    if raw_hash_set_2::<FlatHashSetPolicy<*mut Isolate>>::empty(&raw const (*this).isolates.base) {
                         std::ptr::null_mut::<Isolate>()
                     } else {
-                        t = raw_hash_set::<FlatHashSetPolicy<*mut Isolate>>::begin::<*mut Isolate>(
+                        t = raw_hash_set_2::<FlatHashSetPolicy<*mut Isolate>>::begin_mut::<*mut Isolate>(
                             &raw mut (*this).isolates.base,
                         );
-                        *RawHashSetIteratorIsolatePtrFlatHashSetPolicy::deref(&raw const t)
+                        *raw_hash_set_iterator::<FlatHashSetPolicy<*mut Isolate>, *mut Isolate>::deref(&raw const t)
                     },
                     MEMORY_ORDER_RELAXED,
                 );
@@ -663,8 +688,8 @@ impl IsolateGroup {
     }
 
     pub unsafe fn get_isolate_count(this: *mut Self) -> usize {
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
-        raw_hash_set::<FlatHashSetPolicy<*mut Isolate>>::size(&raw const (*this).isolates.base)
+        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
+        raw_hash_set_2::<FlatHashSetPolicy<*mut Isolate>>::size(&raw const (*this).isolates.base)
     }
 
     /// Create a new isolate group, allocating a fresh pointer cage if pointer
@@ -697,7 +722,10 @@ impl IsolateGroup {
     pub unsafe fn release_default() {
         let group = Self::get_default();
         check_eq!(
-            AtomicBaseI32::load(&raw const (*group).reference_count.base.base, MEMORY_ORDER_SEQ_CST),
+            __atomic_base::<i32, __cxx_atomic_base_impl<i32>>::load(
+                &raw const (*group).reference_count.base.base,
+                MEMORY_ORDER_SEQ_CST
+            ),
             1,
             c"group->reference_count_.load() == 1"
         );
@@ -714,3 +742,9 @@ impl IsolateGroup {
         (*this).optimizing_compile_task_executor.get()
     }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../embed/src/init/isolate_group.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

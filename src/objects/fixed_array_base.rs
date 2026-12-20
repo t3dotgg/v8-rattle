@@ -4,12 +4,13 @@
 //
 // From src/objects/fixed-array-base-inl.h, src/objects/fixed-array-base.h
 
-use crate::opaque::HeapObjectSizeTag;
-use crate::src::base::atomic_utils::{AsAtomicImpl, AsAtomicImplCastHelper};
-use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::atomic_utils::{AsAtomic32, AsAtomicImplCastHelper};
+use crate::src::base::strong_alias::SafeHeapObjectSize;
 use crate::src::common::globals::{AcquireLoadTag, MAX_REGULAR_HEAP_OBJECT_SIZE, ReleaseStoreTag, UINT32_SIZE};
+use crate::src::heap::factory::SetLength;
 use crate::src::heap::read_only_heap::ReadOnlyHeap;
 use crate::src::objects::elements_kind::{ElementsKind, elements_kind_to_shift_size};
+use crate::src::objects::fixed_primitive_array::{Length, LengthWithTag, Ulength};
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::tagged::TaggedHeapObject;
 use crate::src::objects::trusted_object::TrustedObject;
@@ -45,128 +46,76 @@ pub struct TrustedFixedArrayBase {
     pub length: u32,
 }
 
-pub trait Length: Sized {
-    unsafe fn length(this: *const Self) -> StrongAlias<HeapObjectSizeTag, u32>;
-}
-
 impl FixedArrayBase {
     // Include the non-inl header before the rest of the headers.
 
     // Has to be the last include (doesn't have include guards):
 
     #[inline]
-    pub unsafe fn length(this: *const Self) -> StrongAlias<HeapObjectSizeTag, u32> {
-        StrongAlias::<HeapObjectSizeTag, u32>::new((*this).length)
-    }
+    pub unsafe fn length(this: *const Self) -> SafeHeapObjectSize { SafeHeapObjectSize::from_copy((*this).length) }
 }
 
-impl Length for FixedArrayBase {
-    #[inline(always)]
-    unsafe fn length(this: *const Self) -> StrongAlias<HeapObjectSizeTag, u32> { FixedArrayBase::length(this) }
-}
-
-pub trait Ulength: Sized {
-    unsafe fn ulength(this: *const Self) -> StrongAlias<HeapObjectSizeTag, u32>;
-}
+rt::forward!(FixedArrayBase as Length: length(this: *const Self) -> SafeHeapObjectSize = Self::length);
 
 impl FixedArrayBase {
     #[inline]
-    pub unsafe fn ulength(this: *const Self) -> StrongAlias<HeapObjectSizeTag, u32> { Self::length(this) }
+    pub unsafe fn ulength(this: *const Self) -> SafeHeapObjectSize { Self::length(this) }
 }
 
-impl Ulength for FixedArrayBase {
-    #[inline(always)]
-    unsafe fn ulength(this: *const Self) -> StrongAlias<HeapObjectSizeTag, u32> { FixedArrayBase::ulength(this) }
-}
-
-pub trait Length_2: Sized {
-    unsafe fn length(this: *const Self, tag: AcquireLoadTag) -> StrongAlias<HeapObjectSizeTag, u32>;
-}
+rt::forward!(FixedArrayBase as Ulength: ulength(this: *const Self) -> SafeHeapObjectSize = Self::ulength);
 
 impl FixedArrayBase {
     #[inline]
-    pub unsafe fn length_with_tag(this: *const Self, tag: AcquireLoadTag) -> StrongAlias<HeapObjectSizeTag, u32> {
-        StrongAlias::<HeapObjectSizeTag, u32>::from_move(AsAtomicImpl::<i32>::acquire_load_const::<u32>(
-            &raw const (*this).length,
-        ))
+    pub unsafe fn length_with_tag(this: *const Self, tag: AcquireLoadTag) -> SafeHeapObjectSize {
+        SafeHeapObjectSize::new(AsAtomic32::acquire_load_const::<u32>(&raw const (*this).length))
     }
 }
 
-impl Length_2 for FixedArrayBase {
-    #[inline(always)]
-    unsafe fn length(this: *const Self, tag: AcquireLoadTag) -> StrongAlias<HeapObjectSizeTag, u32> {
-        FixedArrayBase::length_with_tag(this, tag)
-    }
-}
-
-pub trait SetLength: Sized {
-    unsafe fn set_length(this: *mut Self, value: u32);
-}
+rt::forward!(FixedArrayBase as LengthWithTag: length(this: *const Self, tag: AcquireLoadTag) -> SafeHeapObjectSize = Self::length_with_tag);
 
 impl FixedArrayBase {
     #[inline]
     pub unsafe fn set_length(this: *mut Self, value: u32) { (*this).length = value; }
 }
 
-impl SetLength for FixedArrayBase {
-    #[inline(always)]
-    unsafe fn set_length(this: *mut Self, value: u32) { FixedArrayBase::set_length(this, value) }
-}
+rt::forward!(FixedArrayBase as SetLength: set_length(this: *mut Self, value: u32) = Self::set_length);
 
 impl FixedArrayBase {
     #[inline]
     pub unsafe fn set_length_with_tag(this: *mut Self, value: u32, tag: ReleaseStoreTag) {
-        AsAtomicImpl::<i32>::release_store::<u32, AsAtomicImplCastHelper<i32, u32>>(&raw mut (*this).length, value);
+        AsAtomic32::release_store::<u32, AsAtomicImplCastHelper<i32, u32>>(&raw mut (*this).length, value);
     }
 }
 
 impl TrustedFixedArrayBase {
     #[inline]
-    pub unsafe fn length(this: *const Self) -> StrongAlias<HeapObjectSizeTag, u32> {
-        StrongAlias::<HeapObjectSizeTag, u32>::new((*this).length)
-    }
+    pub unsafe fn length(this: *const Self) -> SafeHeapObjectSize { SafeHeapObjectSize::from_copy((*this).length) }
 }
 
-impl Length for TrustedFixedArrayBase {
-    #[inline(always)]
-    unsafe fn length(this: *const Self) -> StrongAlias<HeapObjectSizeTag, u32> { TrustedFixedArrayBase::length(this) }
-}
+rt::forward!(TrustedFixedArrayBase as Length: length(this: *const Self) -> SafeHeapObjectSize = Self::length);
 
 impl TrustedFixedArrayBase {
     #[inline]
-    pub unsafe fn ulength(this: *const Self) -> StrongAlias<HeapObjectSizeTag, u32> { Self::length(this) }
+    pub unsafe fn ulength(this: *const Self) -> SafeHeapObjectSize { Self::length(this) }
 }
 
-impl Ulength for TrustedFixedArrayBase {
-    #[inline(always)]
-    unsafe fn ulength(this: *const Self) -> StrongAlias<HeapObjectSizeTag, u32> { TrustedFixedArrayBase::ulength(this) }
-}
+rt::forward!(TrustedFixedArrayBase as Ulength: ulength(this: *const Self) -> SafeHeapObjectSize = Self::ulength);
 
 impl TrustedFixedArrayBase {
     #[inline]
-    pub unsafe fn length_with_tag(this: *const Self, tag: AcquireLoadTag) -> StrongAlias<HeapObjectSizeTag, u32> {
-        StrongAlias::<HeapObjectSizeTag, u32>::from_move(AsAtomicImpl::<i32>::acquire_load_const::<u32>(
-            &raw const (*this).length,
-        ))
+    pub unsafe fn length_with_tag(this: *const Self, tag: AcquireLoadTag) -> SafeHeapObjectSize {
+        SafeHeapObjectSize::new(AsAtomic32::acquire_load_const::<u32>(&raw const (*this).length))
     }
 }
 
-impl Length_2 for TrustedFixedArrayBase {
-    #[inline(always)]
-    unsafe fn length(this: *const Self, tag: AcquireLoadTag) -> StrongAlias<HeapObjectSizeTag, u32> {
-        TrustedFixedArrayBase::length_with_tag(this, tag)
-    }
-}
+rt::forward!(TrustedFixedArrayBase as LengthWithTag: length(this: *const Self, tag: AcquireLoadTag) -> SafeHeapObjectSize = Self::length_with_tag);
 
 impl TrustedFixedArrayBase {
     #[inline]
     pub unsafe fn set_length(this: *mut Self, value: u32) { (*this).length = value; }
 }
 
-impl SetLength for TrustedFixedArrayBase {
-    #[inline(always)]
-    unsafe fn set_length(this: *mut Self, value: u32) { TrustedFixedArrayBase::set_length(this, value) }
-}
+rt::forward!(TrustedFixedArrayBase as SetLength: set_length(this: *mut Self, value: u32) = Self::set_length);
 
 impl FixedArrayBase {
     #[inline]

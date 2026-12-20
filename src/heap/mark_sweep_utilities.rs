@@ -12,7 +12,7 @@ use crate::src::objects::casting::cast;
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::object_predicates::is_heap_object;
 use crate::src::objects::objects::Object;
-use crate::src::objects::slots::{FullObjectSlot, SlotBaseFullObjectSlot};
+use crate::src::objects::slots::{FullObjectSlot, SlotBase};
 use crate::src::objects::tagged::{TaggedHeapObject, TaggedObject};
 use crate::src::objects::visitors::{Root, RootVisitor, SyncTag};
 use crate::src::roots::roots::ReadOnlyRoots;
@@ -31,7 +31,7 @@ impl ExternalStringTableCleanerVisitor {
     #[inline]
     pub unsafe fn new(heap: *mut Heap) -> Self {
         let mut this = Self { base: RootVisitor::new(), heap };
-        this.base.vptr = &raw const EXTERNAL_STRING_TABLE_CLEANER_VISITOR_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(EXTERNAL_STRING_TABLE_CLEANER_VISITOR_VTABLE);
         this
     }
 }
@@ -63,19 +63,19 @@ pub static EXTERNAL_STRING_TABLE_CLEANER_VISITOR_VTABLE: rt::Const<(
         visit_root_pointers: |p0, p1, p2, p3, p4| unsafe {
             ExternalStringTableCleanerVisitor::visit_root_pointers(
                 p0,
-                Root::root(p1),
+                Root::from_raw(p1),
                 p2,
                 rt::same_bytes(p3),
                 rt::same_bytes(p4),
             )
         },
         visit_root_pointer: |p0, p1, p2, p3| unsafe {
-            RootVisitor::visit_root_pointer(p0 as *mut RootVisitor, Root::root(p1), p2, rt::same_bytes(p3))
+            RootVisitor::visit_root_pointer(p0 as *mut RootVisitor, Root::from_raw(p1), p2, rt::same_bytes(p3))
         },
         visit_compressed_root_pointers: |p0, p1, p2, p3, p4| unsafe {
             RootVisitor::visit_compressed_root_pointers(
                 p0 as *mut RootVisitor,
-                Root::root(p1),
+                Root::from_raw(p1),
                 p2,
                 rt::same_bytes(p3),
                 rt::same_bytes(p4),
@@ -84,7 +84,7 @@ pub static EXTERNAL_STRING_TABLE_CLEANER_VISITOR_VTABLE: rt::Const<(
         visit_running_code: |p0, p1, p2| unsafe {
             RootVisitor::visit_running_code(p0 as *mut RootVisitor, rt::same_bytes(p1), rt::same_bytes(p2))
         },
-        synchronize: |p0, p1| unsafe { RootVisitor::synchronize(p0 as *mut RootVisitor, SyncTag::sync_tag(p1)) },
+        synchronize: |p0, p1| unsafe { RootVisitor::synchronize(p0 as *mut RootVisitor, SyncTag::from_raw(p1)) },
         collector: |p0| unsafe { RootVisitor::collector(p0 as *const RootVisitor) as i32 },
     },
 },));
@@ -127,7 +127,7 @@ impl ExternalStringTableCleanerVisitor {
                 // the ExternalStringResourceWrapper destructor.
                 p.store(the_hole);
             }
-            SlotBaseFullObjectSlot::inc_2(&raw mut p.base);
+            SlotBase::<FullObjectSlot, usize, 8>::inc(&raw mut p.base);
         }
     }
 }

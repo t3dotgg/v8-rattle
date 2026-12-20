@@ -7,26 +7,23 @@
 
 use crate::include::v8_isolate;
 use crate::include::v8_exception::TryCatch;
-use crate::include::v8_internal::MESSAGE_LISTENER_TAG;
 use crate::include::v8_isolate::UseCounterFeature;
 use crate::include::v8_local_handle::Local;
-use crate::include::v8_maybe::{Maybe, NULL_MAYBE, just_move};
+use crate::include::v8_maybe::{Maybe, NULL_MAYBE, just};
 use crate::include::v8_message::Message;
 use crate::include::v8_value::Value;
-use crate::lib::array::ArrayObjectDirectHandle2;
+use crate::lib::array::array;
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::memory::UniquePtrI8Array;
-use crate::lib::string::CharTraitsI8;
-use crate::lib::string_view::basic_string_view;
-use crate::opaque::{AllowAllocationTag, HeapObjectSizeTag, ReportStatisticsModeTag};
-use crate::src::api::api::{Utils, to_c_data};
+use crate::lib::memory::UniquePtrArray_2;
+use crate::lib::string_view::string_view;
+use crate::src::api::api::Utils;
 use crate::src::ast::ast::{Assignment, AstNode, Expression, Literal};
 use crate::src::ast::ast_value_factory::{AstRawString, AstValueFactory};
 use crate::src::ast::prettyprinter::{CallPrinter, ErrorHint, SpreadErrorInArgsHint};
-use crate::src::base::logging::{fatal, fatal_no_security_impact, unreachable, v8_fatal};
+use crate::src::base::logging::{fatal_no_security_impact, unreachable, v8_fatal};
 use crate::src::base::macros::{Use, use_};
 use crate::src::base::small_vector::SmallVector;
-use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::strong_alias::{AllowAllocation, ReportStatisticsMode, SafeHeapObjectSize};
 use crate::src::base::vector::{
     ConstVector, Vector, vector_of_array_ref_2, vector_of_initializer_list, vector_of_with_size,
 };
@@ -35,8 +32,7 @@ use crate::src::common::globals::{AllocationHint, AllocationType, NewJSObjectTyp
 use crate::src::common::message_template::MessageTemplate;
 use crate::src::execution::execution::Execution;
 use crate::src::execution::frames::{
-    CommonFrameWithJSLinkage, CommonFrameWithJSLinkageVtable, FrameSummaries, FrameSummary, JavaScriptFrameSummary,
-    JavaScriptStackFrameIterator,
+    CommonFrameWithJSLinkage, FrameSummaries, FrameSummary, JavaScriptFrameSummary, JavaScriptStackFrameIterator,
 };
 use crate::src::execution::isolate::{ExceptionScope, Isolate, StackLimitCheck, maybe_return, return_on_exception};
 use crate::src::flags::flags::V8_FLAGS;
@@ -53,11 +49,11 @@ use crate::src::objects::casting::{cast, try_cast_object_direct_handle};
 use crate::src::objects::contexts::{Context, NativeContext};
 use crate::src::objects::debug_objects::{ErrorStackData, StackTraceInfo};
 use crate::src::objects::elements_kind::ElementsKind;
-use crate::src::objects::fixed_array::{ArrayList, DEFAULT_MODE, FixedArray, TaggedArrayBase, TaggedArrayBaseArrayList};
+use crate::src::objects::fixed_array::{ArrayList, DEFAULT_MODE, FixedArray, TaggedArrayBase};
 use crate::src::objects::fixed_array_base::FixedArrayBase;
 use crate::src::objects::foreign::Foreign;
 use crate::src::objects::heap_object::{
-    is_error_stack_data, is_fixed_array, is_js_error, is_js_error_heap_object, is_js_function,
+    HeapObject, is_error_stack_data, is_fixed_array, is_js_error, is_js_error_heap_object, is_js_function,
     is_js_global_object_heap_object, is_js_object, is_js_receiver, is_script, is_string,
 };
 use crate::src::objects::js_array::JSArray;
@@ -80,7 +76,7 @@ use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::{InternalizedString, String};
 use crate::src::objects::tagged::{Tagged, TaggedObject, TaggedUnion};
-use crate::src::objects::union::{UnionHeapNumberBigInt, UnionHeapNumberFunctionTemplateInfo};
+use crate::src::objects::union::{JSAny, UnionStringFunctionTemplateInfo};
 use crate::src::parsing::parse_info::{
     ParseInfo, ReusableUnoptimizedCompileState, UnoptimizedCompileFlags, UnoptimizedCompileState,
 };
@@ -88,6 +84,10 @@ use crate::src::parsing::parsing::parse_any;
 use crate::src::roots::roots::ReadOnlyRoots;
 use crate::src::strings::string_builder::IncrementalStringBuilder;
 use crate::src::utils::utils::print_f;
+#[cfg(not(feature = "libv8.so"))]
+use crate::include::v8_internal::MESSAGE_LISTENER_TAG;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::api::api::to_c_data;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -231,7 +231,7 @@ impl MessageHandler {
         loc: *const MessageLocation,
         message_obj: DirectHandle<Object>,
     ) {
-        rt::scoped!(UniquePtrI8Array, str_ = Self::get_localized_message(isolate, message_obj));
+        rt::scoped!(UniquePtrArray_2<[i8; 0], *mut i8>, str_ = Self::get_localized_message(isolate, message_obj));
         if loc.is_null() {
             print_f(c"%s\n".as_ptr(), rt::va!(str_.get()));
         } else {
@@ -240,9 +240,9 @@ impl MessageHandler {
                 Script::name(MessageLocation::script(loc).arrow().arrow()),
                 isolate,
             );
-            rt::scoped!(UniquePtrI8Array, data_str = UniquePtrI8Array::new());
+            rt::scoped!(UniquePtrArray_2<[i8; 0], *mut i8>, data_str = UniquePtrArray_2::<[i8; 0], *mut i8>::new());
             if is_string(data.deref_object()) {
-                UniquePtrI8Array::assign_move(
+                UniquePtrArray_2::<[i8; 0], *mut i8>::assign_move(
                     &raw mut data_str,
                     &mut rt::scoped(String::to_c_string(
                         cast::<DirectHandle<Object>, DirectHandle<String>, String, Object>(data)
@@ -277,7 +277,7 @@ impl MessageHandler {
         let mut bytecode_offset: i32 = -1;
         let mut script_handle = DirectHandle::<Script>::from_handle(Factory::empty_script(Isolate::factory(isolate)));
         let mut shared_info = DirectHandle::<SharedFunctionInfo>::new();
-        if !location.is_null() && !(*V8_FLAGS.p()).correctness_fuzzer_suppressions.to_bool() {
+        if !location.is_null() && !V8_FLAGS.correctness_fuzzer_suppressions.to_bool() {
             start = MessageLocation::start_pos(location);
             end = MessageLocation::end_pos(location);
             script_handle = DirectHandle::<Script>::from_handle(MessageLocation::script(location));
@@ -372,6 +372,7 @@ impl MessageHandler {
         );
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn report_message_no_exceptions(
         isolate: *mut Isolate,
         loc: *const MessageLocation,
@@ -382,25 +383,27 @@ impl MessageHandler {
         let error_level = Message::error_level(Local::<Message>::arrow(&raw const api_message_obj));
         let global_listeners =
             DirectHandle::<ArrayList>::from_handle(Factory::message_listeners(Isolate::factory(isolate)));
-        let global_length = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut ArrayList::ulength(
-            global_listeners.arrow().arrow().arrow(),
-        ));
+        let global_length =
+            *SafeHeapObjectSize::value_move(&mut ArrayList::ulength(global_listeners.arrow().arrow().arrow()));
         if global_length == 0 {
             Self::default_message_report(isolate, loc, message);
         } else {
             for i in 0..global_length {
                 let _scope = rt::scoped(HandleScope::new(isolate));
-                if is_undefined_object(TaggedArrayBaseArrayList::get(
-                    global_listeners.arrow().arrow().arrow() as *const TaggedArrayBaseArrayList,
+                if is_undefined_object(TaggedArrayBase::<ArrayList, Object, HeapObject>::get(
+                    global_listeners.arrow().arrow().arrow() as *const TaggedArrayBase<ArrayList, Object, HeapObject>,
                     i,
                 )) {
                     continue;
                 }
-                let listener =
-                    cast::<TaggedObject, Tagged<FixedArray>, FixedArray, Object>(TaggedArrayBaseArrayList::get(
-                        global_listeners.arrow().arrow().arrow() as *const TaggedArrayBaseArrayList,
-                        i,
-                    ));
+                let listener = cast::<TaggedObject, Tagged<FixedArray>, FixedArray, Object>(TaggedArrayBase::<
+                    ArrayList,
+                    Object,
+                    HeapObject,
+                >::get(
+                    global_listeners.arrow().arrow().arrow() as *const TaggedArrayBase<ArrayList, Object, HeapObject>,
+                    i,
+                ));
                 let callback_obj =
                     cast::<TaggedObject, Tagged<Foreign>, Foreign, Object>(<TaggedArrayBase<FixedArray, Object>>::get(
                         listener.arrow() as *const TaggedArrayBase<FixedArray, Object>,
@@ -455,16 +458,18 @@ impl MessageHandler {
                     ConstVector::<DirectHandle<Object>>::new()
                 } else {
                     t = [arg];
-                    vector_of_initializer_list::<DirectHandle<Object>>(initializer_list::<DirectHandle<Object>> {
-                        __begin: &raw const t as *const DirectHandle<Object>,
-                        __size: 1,
-                    })
+                    vector_of_initializer_list::<DirectHandle<Object>>(initializer_list::<DirectHandle<Object>>::of(
+                        &raw const t,
+                    ))
                 },
             )
         }
     }
 
-    pub unsafe fn get_localized_message(isolate: *mut Isolate, data: DirectHandle<Object>) -> UniquePtrI8Array {
+    pub unsafe fn get_localized_message(
+        isolate: *mut Isolate,
+        data: DirectHandle<Object>,
+    ) -> UniquePtrArray_2<[i8; 0], *mut i8> {
         let _scope = rt::scoped(HandleScope::new(isolate));
         String::to_c_string(Self::get_message(isolate, data).arrow().arrow().arrow(), std::ptr::null_mut::<usize>())
     }
@@ -476,7 +481,7 @@ pub unsafe fn get_stack_frames(
     isolate: *mut Isolate,
     raw_data_for_call_site_infos: DirectHandle<FixedArray>,
 ) -> MaybeDirectHandle<JSArray> {
-    let frame_count = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
+    let frame_count = *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
         raw_data_for_call_site_infos.arrow().arrow().arrow() as *const FixedArrayBase,
     )) / CallSiteInfoFields::Count as u32;
     let constructor = DirectHandle::<JSFunction>::from_handle(Isolate::callsite_function(isolate));
@@ -602,8 +607,8 @@ impl ErrorUtils {
         isolate: *mut Isolate,
         error: DirectHandle<JSObject>,
         raw_stack: DirectHandle<Object>,
-    ) -> MaybeDirectHandle<UnionHeapNumberBigInt> {
-        if (*V8_FLAGS.p()).correctness_fuzzer_suppressions.to_bool() {
+    ) -> MaybeDirectHandle<JSAny> {
+        if V8_FLAGS.correctness_fuzzer_suppressions.to_bool() {
             return MaybeDirectHandle::from_handle::<InternalizedString>(FactoryBase::<Factory>::empty_string(
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             ));
@@ -634,8 +639,8 @@ impl ErrorUtils {
                 }
                 return MaybeDirectHandle::from_direct_handle(cast::<
                     DirectHandle<Object>,
-                    DirectHandle<UnionHeapNumberBigInt>,
-                    UnionHeapNumberBigInt,
+                    DirectHandle<JSAny>,
+                    JSAny,
                     Object,
                 >(result));
             } else {
@@ -663,10 +668,10 @@ impl ErrorUtils {
                     if !get_stack_frames(isolate, raw_data_for_call_site_infos).to(&raw mut sites) {
                         return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
                     }
-                    let mut args = ArrayObjectDirectHandle2::new();
+                    let mut args = array::<DirectHandle<Object>, 2>::new();
                     if is_js_global_object_heap_object(error.deref().base) {
                         // Pass global proxy instead of global object.
-                        *ArrayObjectDirectHandle2::index(&raw mut args, 0) =
+                        *array::<DirectHandle<Object>, 2>::index_mut(&raw mut args, 0) =
                             DirectHandle::<Object>::from_direct_handle_js_global_proxy(direct_handle_tagged::<
                                 Tagged<JSGlobalProxy>,
                                 JSGlobalProxy,
@@ -680,17 +685,17 @@ impl ErrorUtils {
                                 isolate,
                             ));
                     } else {
-                        *ArrayObjectDirectHandle2::index(&raw mut args, 0) =
+                        *array::<DirectHandle<Object>, 2>::index_mut(&raw mut args, 0) =
                             DirectHandle::<Object>::from_direct_handle_js_object(error);
                     }
-                    *ArrayObjectDirectHandle2::index(&raw mut args, 1) =
+                    *array::<DirectHandle<Object>, 2>::index_mut(&raw mut args, 1) =
                         DirectHandle::<Object>::from_direct_handle_js_array(sites);
                     let mut result = DirectHandle::<Object>::new();
                     if !Execution::call(
                         isolate,
                         prepare_stack_trace,
                         DirectHandle::<Object>::from_direct_handle_js_function(global_error),
-                        vector_of_array_ref_2::<ArrayObjectDirectHandle2, DirectHandle<Object>>(&raw mut args)
+                        vector_of_array_ref_2::<array<DirectHandle<Object>, 2>, DirectHandle<Object>>(&raw mut args)
                             .to_object_direct_handle_vector(),
                     )
                     .to_direct_handle(&raw mut result)
@@ -699,8 +704,8 @@ impl ErrorUtils {
                     }
                     return MaybeDirectHandle::from_direct_handle(cast::<
                         DirectHandle<Object>,
-                        DirectHandle<UnionHeapNumberBigInt>,
-                        UnionHeapNumberBigInt,
+                        DirectHandle<JSAny>,
+                        JSAny,
                         Object,
                     >(result));
                 }
@@ -712,7 +717,7 @@ impl ErrorUtils {
         {
             return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
         }
-        let elems_len = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
+        let elems_len = *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
             raw_data_for_call_site_infos.arrow().arrow().arrow() as *const FixedArrayBase,
         )) / CallSiteInfoFields::Count as u32;
         for i in 0..elems_len {
@@ -785,11 +790,7 @@ impl MessageFormatter {
         if !maybe_result_string.to_handle(&raw mut result_string) {
             return DirectHandle::from_handle_internalized_string(FactoryBase::<Factory>::internalize_string(
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"<error>".as_ptr(),
-                    __size: 7,
-                    _of: std::marker::PhantomData,
-                },
+                string_view::of(c"<error>"),
             ));
         }
         // A string that has been obtained from JS code in this way is
@@ -868,7 +869,7 @@ impl MessageFormatter {
             MessageTemplate::TypedArrayDetachedErrorOperation => c"Cannot perform % on a detached ArrayBuffer".as_ptr(),
             MessageTemplate::TypedArrayOOBErrorOperation => c"Cannot perform % out-of-bounds of the ArrayBuffer".as_ptr(),
             MessageTemplate::TypedArrayValidateErrorOperation => c"Cannot perform % on a detached or out-of-bounds ArrayBuffer".as_ptr(),
-            MessageTemplate::TypedArrayValidateWriteErrorOperation => if (*V8_FLAGS.p()).js_immutable_arraybuffer.to_bool() { c"Cannot perform % on a detached or out-of-bounds or immutable ArrayBuffer".as_ptr() } else { c"Cannot perform % on a detached or out-of-bounds ArrayBuffer".as_ptr() }
+            MessageTemplate::TypedArrayValidateWriteErrorOperation => if V8_FLAGS.js_immutable_arraybuffer.to_bool() { c"Cannot perform % on a detached or out-of-bounds or immutable ArrayBuffer".as_ptr() } else { c"Cannot perform % on a detached or out-of-bounds ArrayBuffer".as_ptr() }
             MessageTemplate::TypedArrayImmutableBufferErrorOperation => c"Cannot perform % on an immutable ArrayBuffer".as_ptr(),
             MessageTemplate::DoNotUse => c"Do not use %; %".as_ptr(),
             MessageTemplate::DuplicateTemplateProperty => c"Object template has duplicate property '%'".as_ptr(),
@@ -1315,7 +1316,10 @@ impl MessageFormatter {
                     c = c.add(1);
                     IncrementalStringBuilder::append_character(builder, b'%');
                 } else if remaining_args.empty() {
-                    fatal!(c"Missing argument to template (got %zu): %s".as_ptr(), args.size(), template_string);
+                    v8_fatal(
+                        c"Missing argument to template (got %zu): %s".as_ptr(),
+                        rt::va!(args.size(), template_string),
+                    );
                 } else {
                     let arg = *remaining_args.index(0);
                     ConstVector::<DirectHandle<String>>::add_assign(&raw mut remaining_args, 1);
@@ -1375,7 +1379,7 @@ impl ErrorUtils {
         caller: DirectHandle<Object>,
         stack_trace_collection: StackTraceCollection,
     ) -> MaybeHandle<JSObject> {
-        if (*V8_FLAGS.p()).correctness_fuzzer_suppressions.to_bool() {
+        if V8_FLAGS.correctness_fuzzer_suppressions.to_bool() {
             // Abort range errors in correctness fuzzing, as their causes differ
             // across correctness-fuzzing scenarios.
             if target.is_identical_to::<JSFunction>(Isolate::range_error_function(isolate)) {
@@ -1385,11 +1389,7 @@ impl ErrorUtils {
             // room for undefined behavior.
             message = DirectHandle::<Object>::from_handle_string(Factory::internalize_utf8_string(
                 Isolate::factory(isolate),
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"Message suppressed for fuzzers (--correctness-fuzzer-suppressions)".as_ptr(),
-                    __size: 66,
-                    _of: std::marker::PhantomData,
-                },
+                string_view::of(c"Message suppressed for fuzzers (--correctness-fuzzer-suppressions)"),
             ));
         }
         // 1. If NewTarget is undefined, let newTarget be the active function object,
@@ -1433,7 +1433,7 @@ impl ErrorUtils {
                 DirectHandle::<Object>::from_direct_handle(msg_string),
                 DONT_ENUM
             ));
-            if (*V8_FLAGS.p()).use_original_message_for_stack_trace.to_bool() {
+            if V8_FLAGS.use_original_message_for_stack_trace.to_bool() {
                 return_on_exception!(JSObject::set_own_property_ignore_attributes(
                     DirectHandle::<JSObject>::from_handle(err),
                     DirectHandle::<Name>::from_handle_symbol(FactoryBase::<Factory>::error_message_symbol::<Isolate>(
@@ -1519,7 +1519,7 @@ impl ErrorUtils {
             Isolate::throw(
                 isolate,
                 TaggedObject::from_tagged_impl(
-                    Factory::new_type_error_with_args_and_args_object_string(
+                    Factory::new_type_error_with_2_args_object_string(
                         Isolate::factory(isolate),
                         MessageTemplate::IncompatibleMethodReceiver,
                         FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -1569,15 +1569,14 @@ impl ErrorUtils {
             rt::local!(
                 it = LookupIterator::construct(
                     isolate,
-                    DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_receiver(recv),
+                    DirectHandle::<JSAny>::from_direct_handle_js_receiver(recv),
                     DirectHandle::<Name>::from_handle_symbol(FactoryBase::<Factory>::error_message_symbol::<Isolate>(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>
                     )),
                     LookupIteratorConfiguration::OWN_SKIP_INTERCEPTOR
                 )
             );
-            let mut result =
-                JSReceiver::get_data_property(it, StrongAlias::<AllowAllocationTag, bool>::from_move(true));
+            let mut result = JSReceiver::get_data_property(it, AllowAllocation::new(true));
             if LookupIterator::is_found(it) && is_undefined_object(result.deref_object()) {
                 msg = msg_default;
             } else if LookupIterator::is_found(it) {
@@ -1630,7 +1629,7 @@ impl ErrorUtils {
         // No JS execution may happen here as the message is already a string, and
         // callers rely on this for sandbox guarantees.
         rt::object!(no_js = DisallowJavascriptExecution::construct_with_isolate(isolate));
-        if (*V8_FLAGS.p()).clear_exceptions_on_js_entry.to_bool() {
+        if V8_FLAGS.clear_exceptions_on_js_entry.to_bool() {
             // This function used to be implemented in JavaScript, and js_entry
             // clears any exceptions - so whenever we'd call this from C++,
             // exceptions would be cleared. Preserve this behavior.
@@ -1662,7 +1661,7 @@ impl ErrorUtils {
         index: MessageTemplate,
         args: ConstVector<DirectHandle<Object>>,
     ) -> DirectHandle<JSObject> {
-        if (*V8_FLAGS.p()).clear_exceptions_on_js_entry.to_bool() {
+        if V8_FLAGS.clear_exceptions_on_js_entry.to_bool() {
             // This function used to be implemented in JavaScript, and js_entry
             // clears any exceptions - so whenever we'd call this from C++,
             // exceptions would be cleared. Preserve this behavior.
@@ -1730,13 +1729,13 @@ impl ErrorUtils {
             // created from built-in error constructor should not throw.
             Object::set_property_isolate(
                 isolate,
-                DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_object(new_error),
+                DirectHandle::<JSAny>::from_direct_handle_js_object(new_error),
                 DirectHandle::<Name>::from_handle_symbol(FactoryBase::<Factory>::error_stack_symbol::<Isolate>(
                     Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                 )),
                 error_stack,
                 StoreOrigin::MaybeKeyed,
-                just_move::<ShouldThrow>(ShouldThrow::ThrowOnError),
+                just::<ShouldThrow>(ShouldThrow::ThrowOnError),
             )
             .check();
         }
@@ -1751,17 +1750,17 @@ pub unsafe fn compute_location(isolate: *mut Isolate, target: *mut MessageLocati
         // baseline code. For optimized code this will use the deoptimization
         // information to get canonical location information.
         rt::local!(summaries, FrameSummaries);
-        let object = JavaScriptStackFrameIterator::frame(it) as *const CommonFrameWithJSLinkage;
-        ((**(object as *const *const CommonFrameWithJSLinkageVtable)).summarize)(
+        CommonFrameWithJSLinkage::dyn_summarize(
             summaries,
-            object,
-            rt::same_bytes(StrongAlias::<AllowAllocationTag, bool>::from_move(true)),
+            JavaScriptStackFrameIterator::frame(it) as *const CommonFrameWithJSLinkage,
+            AllowAllocation::new(true),
         );
         let _summaries = rt::guard(summaries);
         if FrameSummaries::size(summaries) == 0 {
             return false;
         }
-        let summary = FrameSummary::as_java_script(<SmallVector<FrameSummary, 3>>::back(&raw mut (*summaries).frames));
+        let summary =
+            FrameSummary::as_java_script(<SmallVector<FrameSummary, 3>>::back_mut(&raw mut (*summaries).frames));
         let shared = Handle::<SharedFunctionInfo>::with_object(
             JSFunction::shared(JavaScriptFrameSummary::function(summary).arrow().arrow()),
             isolate,
@@ -1853,7 +1852,7 @@ pub unsafe fn render_call_site(
             info,
             DirectHandle::<SharedFunctionInfo>::from_handle(MessageLocation::shared(location)),
             isolate,
-            StrongAlias::<ReportStatisticsModeTag, bool>::from_move(false),
+            ReportStatisticsMode::new(false),
         ) {
             AstValueFactory::internalize::<Isolate, Factory>(ParseInfo::ast_value_factory(info), isolate);
             rt::object!(
@@ -1897,7 +1896,7 @@ impl ErrorUtils {
             let iterator_symbol = DirectHandle::<Symbol>::from_handle(FactoryBase::<Factory>::iterator_symbol(
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             ));
-            return DirectHandle::from_handle(Factory::new_type_error_with_args_and_args::<
+            return DirectHandle::from_handle(Factory::new_type_error_with_2_args::<
                 DirectHandle<String>,
                 DirectHandle<Symbol>,
                 String,
@@ -1931,7 +1930,7 @@ impl ErrorUtils {
                 info,
                 DirectHandle::<SharedFunctionInfo>::from_handle(MessageLocation::shared(location)),
                 isolate,
-                StrongAlias::<ReportStatisticsModeTag, bool>::from_move(false),
+                ReportStatisticsMode::new(false),
             ) {
                 AstValueFactory::internalize::<Isolate, Factory>(ParseInfo::ast_value_factory(info), isolate);
                 rt::object!(
@@ -1980,7 +1979,7 @@ impl ErrorUtils {
             Isolate::throw_at(
                 isolate,
                 DirectHandle::<JSObject>::from_handle(
-                    Factory::new_type_error_with_args_and_args_object_direct_handle::<String>(
+                    Factory::new_type_error_with_2_args_object_direct_handle::<String>(
                         Isolate::factory(isolate),
                         id,
                         callsite,
@@ -2063,7 +2062,7 @@ impl ErrorUtils {
                 info,
                 DirectHandle::<SharedFunctionInfo>::from_handle(MessageLocation::shared(location)),
                 isolate,
-                StrongAlias::<ReportStatisticsModeTag, bool>::from_move(false),
+                ReportStatisticsMode::new(false),
             ) {
                 AstValueFactory::internalize::<Isolate, Factory>(ParseInfo::ast_value_factory(info), isolate);
                 rt::object!(
@@ -2089,7 +2088,7 @@ impl ErrorUtils {
                         && Expression::is_property_name((*destructuring_prop).base.key())
                     {
                         maybe_property_name = MaybeDirectHandle::<String>::from_handle::<InternalizedString>(
-                            AstRawString::string(Literal::as_raw_property_name(AstNode::as_literal(
+                            AstRawString::string(Literal::as_raw_property_name(AstNode::as_literal_mut(
                                 (*destructuring_prop).base.key() as *mut AstNode,
                             ))),
                         );
@@ -2126,18 +2125,16 @@ impl ErrorUtils {
         let mut property_name = DirectHandle::<String>::new();
         let error: DirectHandle<JSObject> = if is_destructuring {
             if maybe_property_name.to_handle(&raw mut property_name) {
-                DirectHandle::<JSObject>::from_handle(
-                    Factory::new_type_error_with_args_and_args_and_args_string_direct_handle(
-                        Isolate::factory(isolate),
-                        MessageTemplate::NonCoercibleWithProperty,
-                        property_name,
-                        callsite,
-                        object,
-                    ),
-                )
+                DirectHandle::<JSObject>::from_handle(Factory::new_type_error_with_3_args_string_direct_handle(
+                    Isolate::factory(isolate),
+                    MessageTemplate::NonCoercibleWithProperty,
+                    property_name,
+                    callsite,
+                    object,
+                ))
             } else {
                 DirectHandle::<JSObject>::from_handle(
-                    Factory::new_type_error_with_args_and_args_object_direct_handle::<String>(
+                    Factory::new_type_error_with_2_args_object_direct_handle::<String>(
                         Isolate::factory(isolate),
                         MessageTemplate::NonCoercible,
                         callsite,
@@ -2159,7 +2156,7 @@ impl ErrorUtils {
         {
             Self::new_iterator_error(isolate, object)
         } else {
-            DirectHandle::<JSObject>::from_handle(Factory::new_type_error_with_args_and_args_direct_handle::<String>(
+            DirectHandle::<JSObject>::from_handle(Factory::new_type_error_with_2_args_direct_handle::<String>(
                 Isolate::factory(isolate),
                 MessageTemplate::NonObjectPropertyLoadWithProperty,
                 object,
@@ -2206,14 +2203,14 @@ impl ErrorUtils {
         rt::local!(
             it = LookupIterator::construct(
                 isolate,
-                DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_receiver(maybe_error_object),
+                DirectHandle::<JSAny>::from_direct_handle_js_receiver(maybe_error_object),
                 DirectHandle::<Name>::from_handle_symbol(FactoryBase::<Factory>::error_stack_symbol::<Isolate>(
                     Isolate::factory(isolate) as *mut FactoryBase<Factory>
                 )),
                 LookupIteratorConfiguration::OWN_SKIP_INTERCEPTOR
             )
         );
-        let result = JSReceiver::get_data_property(it, StrongAlias::<AllowAllocationTag, bool>::from_move(true));
+        let result = JSReceiver::get_data_property(it, AllowAllocation::new(true));
         if !LookupIterator::is_found(it) {
             return StackPropertyLookupResult {
                 error_stack_symbol_holder: MaybeDirectHandle::<JSObject>::new(),
@@ -2255,8 +2252,8 @@ impl ErrorUtils {
                 cast::<Handle<Object>, Handle<ErrorStackData>, ErrorStackData, Object>(lookup.error_stack);
             if ErrorStackData::has_formatted_stack(error_stack_data.arrow().arrow()) {
                 return MaybeDirectHandle::<Object>::from_direct_handle_js_any(direct_handle_tagged::<
-                    TaggedUnion<UnionHeapNumberBigInt, TaggedObject>,
-                    UnionHeapNumberBigInt,
+                    TaggedUnion<JSAny, TaggedObject>,
+                    JSAny,
                 >(
                     ErrorStackData::formatted_stack(error_stack_data.arrow().arrow()),
                     isolate,
@@ -2282,9 +2279,7 @@ impl ErrorUtils {
             }
             ErrorStackData::set_formatted_stack(
                 error_stack_data.arrow().arrow(),
-                cast::<TaggedObject, TaggedUnion<UnionHeapNumberBigInt, TaggedObject>, UnionHeapNumberBigInt, Object>(
-                    formatted_stack.deref_object(),
-                ),
+                cast::<TaggedObject, TaggedUnion<JSAny, TaggedObject>, JSAny, Object>(formatted_stack.deref_object()),
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
             return MaybeDirectHandle::from_direct_handle(formatted_stack);
@@ -2310,13 +2305,13 @@ impl ErrorUtils {
             }
             if Object::set_property_isolate(
                 isolate,
-                DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_object(error_object),
+                DirectHandle::<JSAny>::from_direct_handle_js_object(error_object),
                 DirectHandle::<Name>::from_handle_symbol(FactoryBase::<Factory>::error_stack_symbol::<Isolate>(
                     Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                 )),
                 formatted_stack,
                 StoreOrigin::MaybeKeyed,
-                just_move::<ShouldThrow>(ShouldThrow::ThrowOnError),
+                just::<ShouldThrow>(ShouldThrow::ThrowOnError),
             )
             .is_empty()
             {
@@ -2330,7 +2325,7 @@ impl ErrorUtils {
     pub unsafe fn set_formatted_stack(
         isolate: *mut Isolate,
         maybe_error_object: DirectHandle<JSObject>,
-        formatted_stack: DirectHandle<UnionHeapNumberBigInt>,
+        formatted_stack: DirectHandle<JSAny>,
     ) {
         if is_access_check_needed_heap_object(maybe_error_object.deref().base)
             && !Isolate::may_access(
@@ -2360,19 +2355,19 @@ impl ErrorUtils {
                 cast::<Handle<Object>, Handle<ErrorStackData>, ErrorStackData, Object>(lookup.error_stack);
             ErrorStackData::set_formatted_stack(
                 error_stack_data.arrow().arrow(),
-                formatted_stack.deref_3(),
+                formatted_stack.deref_2(),
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
         } else {
             Object::set_property_isolate(
                 isolate,
-                DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_object(error_object),
+                DirectHandle::<JSAny>::from_direct_handle_js_object(error_object),
                 DirectHandle::<Name>::from_handle_symbol(FactoryBase::<Factory>::error_stack_symbol::<Isolate>(
                     Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                 )),
                 DirectHandle::<Object>::from_direct_handle_js_any(formatted_stack),
                 StoreOrigin::MaybeKeyed,
-                just_move::<ShouldThrow>(ShouldThrow::ThrowOnError),
+                just::<ShouldThrow>(ShouldThrow::ThrowOnError),
             )
             .check();
         }
@@ -2415,13 +2410,13 @@ impl ErrorUtils {
         PropertyDescriptor::set_configurable(&raw mut desc, true);
         PropertyDescriptor::set_get(
             &raw mut desc,
-            DirectHandle::<UnionHeapNumberFunctionTemplateInfo>::from_handle_function_template_info(
+            DirectHandle::<UnionStringFunctionTemplateInfo>::from_handle_function_template_info(
                 Factory::error_stack_getter_fun_template(factory),
             ),
         );
         PropertyDescriptor::set_set(
             &raw mut desc,
-            DirectHandle::<UnionHeapNumberFunctionTemplateInfo>::from_handle_function_template_info(
+            DirectHandle::<UnionStringFunctionTemplateInfo>::from_handle_function_template_info(
                 Factory::error_stack_setter_fun_template(factory),
             ),
         );
@@ -2430,7 +2425,7 @@ impl ErrorUtils {
             DirectHandle::<JSReceiver>::from_direct_handle_js_object(object),
             DirectHandle::<Object>::from_handle_name(name),
             &raw mut desc,
-            just_move::<ShouldThrow>(ShouldThrow::ThrowOnError),
+            just::<ShouldThrow>(ShouldThrow::ThrowOnError),
         );
         maybe_return!(success, MaybeHandle::<Object>::new());
         // Collect the stack trace and store it in |object|'s private
@@ -2443,3 +2438,9 @@ impl ErrorUtils {
         ))
     }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../embed/src/execution/messages.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

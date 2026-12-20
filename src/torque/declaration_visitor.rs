@@ -6,14 +6,10 @@
 
 use crate::lib::memory::allocator;
 use crate::lib::optional::{NULLOPT, OptionalStringBasicString, optional};
-use crate::lib::ostream::{basic_ostream, print_str, print_string};
-use crate::lib::sstream::basic_stringstream;
-use crate::lib::string::basic_string;
-use crate::lib::vector::{
-    VectorDeclarablePtrAllocator, VectorDeclarableUniquePtrAllocator, VectorDeclarationPtrAllocator,
-    VectorGenericCallablePtrAllocator, VectorGenericParameter, VectorIdentifier_2, VectorNamespacePtrAllocator,
-    VectorTypeExpression, VectorTypePtrAllocator, VectorTypePtrOptionalAllocator,
-};
+use crate::lib::ostream::{ostream, print_str, print_string};
+use crate::lib::sstream::stringstream;
+use crate::lib::string::string;
+use crate::lib::vector::{GenericParameters, NameVector, TypeVector, VectorDeclarable, VectorTypePtr, vector};
 use crate::src::base::contextual::{ContextualVariable, ContextualVariableScope};
 use crate::src::base::flags::Flags;
 use crate::src::base::logging::{UNIMPLEMENTED_CODE_MESSAGE, fatal_no_security_impact};
@@ -23,11 +19,11 @@ use crate::src::torque::ast::{
     ExternConstDeclaration, ExternalBuiltinDeclaration, ExternalMacroDeclaration, ExternalRuntimeDeclaration,
     GenericCallableDeclaration, GenericTypeDeclaration, Identifier, IntrinsicDeclaration, MacroDeclaration,
     NamespaceDeclaration, SpecializationDeclaration, Statement, StructDeclaration, TorqueBuiltinDeclaration,
-    TorqueMacroDeclaration, TypeAliasDeclaration, TypeDeclaration, print_identifier,
+    TorqueMacroDeclaration, TypeAliasDeclaration, TypeDeclaration, TypeExpression, print_identifier,
 };
 use crate::src::torque::declarable::{
     Builtin, BuiltinFlag, BuiltinKind, Callable, CurrentScope, Declarable, ExternConstant, GenericCallable,
-    GenericDeclarableVtable, Intrinsic, Macro, Namespace, NamespaceConstant, QualifiedName, RuntimeFunction, Scope,
+    GenericDeclarable, Intrinsic, Macro, Namespace, NamespaceConstant, QualifiedName, RuntimeFunction, Scope,
     SpecializationRequester, TypeAlias, Value, print_generic_callable,
 };
 use crate::src::torque::declarations::{Declarations, filter_declarables};
@@ -38,9 +34,7 @@ use crate::src::torque::source_positions::{CurrentSourcePosition, SourcePosition
 use crate::src::torque::type_inference::TypeArgumentInference;
 use crate::src::torque::type_oracle::TypeOracle;
 use crate::src::torque::type_visitor::TypeVisitor;
-use crate::src::torque::types::{
-    ParameterMode, Signature, SpecializationKey, Type, TypeVtable, print_signature_2, print_type,
-};
+use crate::src::torque::types::{ParameterMode, Signature, SpecializationKey, Type, print_signature_2, print_type};
 use crate::src::torque::utils::{
     MessageBuilder, error, error_i8_4, error_i8_6, error_i8_7, error_type, report_error, report_error_5,
     report_error_i8, report_error_i8_3,
@@ -58,15 +52,16 @@ impl PredeclarationVisitor {
     #[inline]
     pub unsafe fn predeclare(ast: *mut Ast) {
         rt::local!(current_namespace, ContextualVariableScope<CurrentScope, *mut Scope>);
-        ContextualVariableScope::<CurrentScope, *mut Scope>::construct_5::<Namespace>(
+        ContextualVariableScope::<CurrentScope, *mut Scope>::construct::<Namespace>(
             current_namespace,
             GlobalContext::get_default_namespace(),
         );
         let _current_namespace = rt::guard(current_namespace);
-        let range: *mut VectorDeclarationPtrAllocator = Ast::declarations(ast);
-        for child in
-            rt::values(VectorDeclarationPtrAllocator::begin(range).__i, VectorDeclarationPtrAllocator::end(range).__i)
-        {
+        let range: *mut vector<*mut Declaration, allocator<*mut Declaration>> = Ast::declarations(ast);
+        for child in rt::values(
+            vector::<*mut Declaration, allocator<*mut Declaration>>::begin_mut(range).__i,
+            vector::<*mut Declaration, allocator<*mut Declaration>>::end_mut(range).__i,
+        ) {
             rt::ok!(Self::predeclare_declaration(child));
         }
     }
@@ -74,14 +69,14 @@ impl PredeclarationVisitor {
     #[inline]
     pub unsafe fn predeclare_namespace_declaration(decl: *mut NamespaceDeclaration) {
         rt::local!(current_scope, ContextualVariableScope<CurrentScope, *mut Scope>);
-        ContextualVariableScope::<CurrentScope, *mut Scope>::construct_5::<Namespace>(
+        ContextualVariableScope::<CurrentScope, *mut Scope>::construct::<Namespace>(
             current_scope,
             rt::ok!(get_or_create_namespace(&raw const (*decl).name)),
         );
         let _current_scope = rt::guard(current_scope);
         for child in rt::values(
-            VectorDeclarationPtrAllocator::begin(&raw mut (*decl).declarations).__i,
-            VectorDeclarationPtrAllocator::end(&raw mut (*decl).declarations).__i,
+            vector::<*mut Declaration, allocator<*mut Declaration>>::begin_mut(&raw mut (*decl).declarations).__i,
+            vector::<*mut Declaration, allocator<*mut Declaration>>::end_mut(&raw mut (*decl).declarations).__i,
         ) {
             rt::ok!(Self::predeclare_declaration(child));
         }
@@ -129,15 +124,16 @@ impl DeclarationVisitor {
     #[inline]
     pub unsafe fn visit(ast: *mut Ast) {
         rt::local!(current_namespace, ContextualVariableScope<CurrentScope, *mut Scope>);
-        ContextualVariableScope::<CurrentScope, *mut Scope>::construct_5::<Namespace>(
+        ContextualVariableScope::<CurrentScope, *mut Scope>::construct::<Namespace>(
             current_namespace,
             GlobalContext::get_default_namespace(),
         );
         let _current_namespace = rt::guard(current_namespace);
-        let range: *mut VectorDeclarationPtrAllocator = Ast::declarations(ast);
-        for child in
-            rt::values(VectorDeclarationPtrAllocator::begin(range).__i, VectorDeclarationPtrAllocator::end(range).__i)
-        {
+        let range: *mut vector<*mut Declaration, allocator<*mut Declaration>> = Ast::declarations(ast);
+        for child in rt::values(
+            vector::<*mut Declaration, allocator<*mut Declaration>>::begin_mut(range).__i,
+            vector::<*mut Declaration, allocator<*mut Declaration>>::end_mut(range).__i,
+        ) {
             rt::ok!(Self::visit_declaration(child));
         }
     }
@@ -145,14 +141,14 @@ impl DeclarationVisitor {
     #[inline]
     pub unsafe fn visit_namespace_declaration(decl: *mut NamespaceDeclaration) {
         rt::local!(current_scope, ContextualVariableScope<CurrentScope, *mut Scope>);
-        ContextualVariableScope::<CurrentScope, *mut Scope>::construct_5::<Namespace>(
+        ContextualVariableScope::<CurrentScope, *mut Scope>::construct::<Namespace>(
             current_scope,
             rt::ok!(get_or_create_namespace(&raw const (*decl).name)),
         );
         let _current_scope = rt::guard(current_scope);
         for child in rt::values(
-            VectorDeclarationPtrAllocator::begin(&raw mut (*decl).declarations).__i,
-            VectorDeclarationPtrAllocator::end(&raw mut (*decl).declarations).__i,
+            vector::<*mut Declaration, allocator<*mut Declaration>>::begin_mut(&raw mut (*decl).declarations).__i,
+            vector::<*mut Declaration, allocator<*mut Declaration>>::end_mut(&raw mut (*decl).declarations).__i,
         ) {
             rt::ok!(Self::visit_declaration(child));
         }
@@ -171,16 +167,16 @@ impl DeclarationVisitor {
     }
 }
 
-pub unsafe fn get_or_create_namespace(name: *const basic_string<i8>) -> *mut Namespace {
-    let mut existing_namespaces = rt::room!(VectorNamespacePtrAllocator);
+pub unsafe fn get_or_create_namespace(name: *const string) -> *mut Namespace {
+    let mut existing_namespaces = rt::room!(vector<*mut Namespace, allocator<*mut Namespace>>);
     {
-        rt::temp!(t, basic_string<i8>);
+        rt::temp!(t, string);
         rt::temp!(t_2, QualifiedName);
-        rt::temp!(t_3, VectorDeclarablePtrAllocator);
+        rt::temp!(t_3, vector<*mut Declarable, allocator<*mut Declarable>>);
         filter_declarables::<Namespace>(&raw mut existing_namespaces, {
             rt::ok!(Declarations::try_lookup_shallow(t_3.p(), {
-                QualifiedName::construct(t_2.p(), {
-                    <basic_string<i8>>::construct_copy(t.p(), name);
+                *t_2.p() = QualifiedName::new({
+                    *t.p() = string::new_copy(name);
                     t.live()
                 });
                 t_2.live()
@@ -189,10 +185,10 @@ pub unsafe fn get_or_create_namespace(name: *const basic_string<i8>) -> *mut Nam
         });
     }
     let _existing_namespaces = rt::guard(&raw mut existing_namespaces);
-    if VectorNamespacePtrAllocator::empty(&raw const existing_namespaces) {
+    if vector::<*mut Namespace, allocator<*mut Namespace>>::empty(&raw const existing_namespaces) {
         return Declarations::declare_namespace(name);
     }
-    *VectorNamespacePtrAllocator::front(&raw mut existing_namespaces)
+    *vector::<*mut Namespace, allocator<*mut Namespace>>::front_mut(&raw mut existing_namespaces)
 }
 
 impl PredeclarationVisitor {
@@ -316,8 +312,8 @@ impl DeclarationVisitor {
 
     pub unsafe fn create_builtin(
         decl: *mut BuiltinDeclaration,
-        external_name: *mut basic_string<i8>,
-        readable_name: *mut basic_string<i8>,
+        external_name: *mut string,
+        readable_name: *mut string,
         signature: *mut Signature,
         use_counter_name: *mut OptionalStringBasicString,
         body: optional<*mut Statement>,
@@ -351,10 +347,7 @@ impl DeclarationVisitor {
             }
         }
         if javascript {
-            if !((**((*signature).return_type as *const *const TypeVtable)).is_subtype_of)(
-                (*signature).return_type,
-                rt::ok!(TypeOracle::get_js_any_type()),
-            ) {
+            if !Type::dyn_is_subtype_of((*signature).return_type, rt::ok!(TypeOracle::get_js_any_type())) {
                 {
                     rt::temp!(t, MessageBuilder);
                     MessageBuilder::position(
@@ -383,10 +376,9 @@ impl DeclarationVisitor {
             // which will validate the parameter types at C++ compile time.
             if !matches!((*(decl as *mut AstNode)).kind, AstNodeKind::ExternalBuiltinDeclaration) {
                 let mut i = (*signature).implicit_count;
-                while i < VectorTypePtrAllocator::size(&raw const (*signature).parameter_types.types) {
-                    let parameter_type = *VectorTypePtrAllocator::index(&raw mut (*signature).parameter_types.types, i);
-                    let object = rt::ok!(TypeOracle::get_js_any_type());
-                    if !((**(object as *const *const TypeVtable)).is_subtype_of)(object, parameter_type) {
+                while i < TypeVector::size(&raw const (*signature).parameter_types.types) {
+                    let parameter_type = *TypeVector::index_mut(&raw mut (*signature).parameter_types.types, i);
+                    if !Type::dyn_is_subtype_of(rt::ok!(TypeOracle::get_js_any_type()), parameter_type) {
                         {
                             rt::temp!(t, MessageBuilder);
                             MessageBuilder::position(
@@ -394,7 +386,12 @@ impl DeclarationVisitor {
                                     error::<*const [i8; 75], *const [i8; 75]>(t.p(), rt::literal(b"Parameters of JavaScript-linkage builtins have to be a supertype of JSAny.\0"));
                                     t.live()
                                 },
-                                (**VectorTypeExpression::index(&raw mut (*decl).base.parameters.types, i)).base.pos,
+                                (**vector::<*mut TypeExpression, allocator<*mut TypeExpression>>::index_mut(
+                                    &raw mut (*decl).base.parameters.types,
+                                    i,
+                                ))
+                                .base
+                                .pos,
                             );
                         }
                     }
@@ -403,17 +400,17 @@ impl DeclarationVisitor {
             }
         }
         let mut i: usize = 0;
-        while i < VectorTypePtrAllocator::size(Signature::types(signature)) {
-            let parameter_type = *VectorTypePtrAllocator::index_const(Signature::types(signature), i);
+        while i < TypeVector::size(Signature::types(signature)) {
+            let parameter_type = *TypeVector::index(Signature::types(signature), i);
             if Type::struct_supertype(parameter_type).to_bool() {
                 {
                     rt::temp!(t, MessageBuilder);
                     rt::ok!(error_i8_4::<59, *mut *mut Identifier, 11, Type>(
                         t.p(),
                         rt::literal(b"Builtin do not support structs as arguments, but argument \0"),
-                        VectorIdentifier_2::index(&raw mut (*signature).parameter_names, i),
+                        NameVector::index_mut(&raw mut (*signature).parameter_names, i),
                         rt::literal(b" has type \0"),
-                        *VectorTypePtrAllocator::index_const(Signature::types(signature), i),
+                        *TypeVector::index(Signature::types(signature), i),
                         rt::literal(b".\0")
                     ));
                     t.live();
@@ -423,7 +420,7 @@ impl DeclarationVisitor {
                 if !has_custom_interface_descriptor {
                     {
                         rt::temp!(t, MessageBuilder);
-                        rt::ok!(error_type::<9, *mut basic_string<i8>, 60, 15, *mut Identifier, 176, *mut *mut Identifier>(t.p(), rt::literal(b"Builtin \0"), external_name, rt::literal(b" needs a custom interface descriptor, because it uses type \0"), parameter_type, rt::literal(b" for argument \0"), VectorIdentifier_2::index(&raw mut (*signature).parameter_names, i), rt::literal(b". One reason being that the default descriptor defines xmm0 to be the first floating point argument register, which is current used as scratch on ia32 and cannot be allocated.\0")));
+                        rt::ok!(error_type::<9, *mut string, 60, 15, *mut Identifier, 176, *mut *mut Identifier>(t.p(), rt::literal(b"Builtin \0"), external_name, rt::literal(b" needs a custom interface descriptor, because it uses type \0"), parameter_type, rt::literal(b" for argument \0"), NameVector::index_mut(&raw mut (*signature).parameter_names, i), rt::literal(b". One reason being that the default descriptor defines xmm0 to be the first floating point argument register, which is current used as scratch on ia32 and cannot be allocated.\0")));
                         t.live();
                     }
                 }
@@ -460,17 +457,17 @@ impl DeclarationVisitor {
             <Flags<BuiltinFlag, i32>>::bitor_assign(&raw mut flags, BuiltinFlag::SupportsTSA);
         }
         let builtin: *mut Builtin = {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t, string);
+            rt::temp!(t_2, string);
             rt::temp!(t_3, Signature);
             rt::temp!(t_4, OptionalStringBasicString);
             Declarations::create_builtin(
                 {
-                    <basic_string<i8>>::construct_move(t.p(), external_name);
+                    *t.p() = string::new_move(external_name);
                     t.live()
                 },
                 {
-                    <basic_string<i8>>::construct_move(t_2.p(), readable_name);
+                    *t_2.p() = string::new_move(readable_name);
                     t_2.live()
                 },
                 kind,
@@ -480,7 +477,7 @@ impl DeclarationVisitor {
                     t_3.live()
                 },
                 {
-                    OptionalStringBasicString::construct_move(t_4.p(), use_counter_name);
+                    OptionalStringBasicString::construct_move_optional_move(t_4.p(), use_counter_name);
                     t_4.live()
                 },
                 body,
@@ -493,18 +490,18 @@ impl DeclarationVisitor {
 
     pub unsafe fn visit_external_builtin_declaration(decl: *mut ExternalBuiltinDeclaration) {
         let builtin: *mut Builtin = {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t, string);
+            rt::temp!(t_2, string);
             rt::temp!(t_3, Signature);
             rt::temp!(t_4, OptionalStringBasicString);
             rt::ok!(Self::create_builtin(
                 decl as *mut BuiltinDeclaration,
                 {
-                    <basic_string<i8>>::construct_copy(t.p(), &raw const (*(*decl).base.base.name).value);
+                    *t.p() = string::new_copy(&raw const (*(*decl).base.base.name).value);
                     t.live()
                 },
                 {
-                    <basic_string<i8>>::construct_copy(t_2.p(), &raw const (*(*decl).base.base.name).value);
+                    *t_2.p() = string::new_copy(&raw const (*(*decl).base.base.name).value);
                     t_2.live()
                 },
                 {
@@ -515,7 +512,7 @@ impl DeclarationVisitor {
                     *t_4.p() = OptionalStringBasicString::from_nullopt_t(NULLOPT);
                     t_4.live()
                 },
-                optional::<*mut Statement>::from_nullopt_t_nullopt_t_3(NULLOPT)
+                optional::<*mut Statement>::from_nullopt_t_nullopt_t(NULLOPT)
             ))
         };
         Declarable::set_identifier_position(builtin as *mut Declarable, &raw const (*(*decl).base.base.name).base.pos);
@@ -526,7 +523,7 @@ impl DeclarationVisitor {
         rt::local!(signature, Signature);
         rt::ok!(TypeVisitor::make_signature(signature, decl as *const CallableDeclaration));
         let _signature = rt::guard(signature);
-        if VectorTypePtrAllocator::empty(&raw const (*signature).parameter_types.types) {
+        if TypeVector::empty(&raw const (*signature).parameter_types.types) {
             {
                 report_error::<*const [i8; 85], *const [i8; 85]>(rt::literal(
                     b"Missing parameters for runtime function, at least the context parameter is required.\0",
@@ -534,20 +531,18 @@ impl DeclarationVisitor {
                 return rt::nothing();
             };
         }
-        if !(*VectorTypePtrAllocator::index(&raw mut (*signature).parameter_types.types, 0)
+        if !(*TypeVector::index_mut(&raw mut (*signature).parameter_types.types, 0)
             == rt::ok!(TypeOracle::get_context_type())
-            || *VectorTypePtrAllocator::index(&raw mut (*signature).parameter_types.types, 0)
+            || *TypeVector::index_mut(&raw mut (*signature).parameter_types.types, 0)
                 == rt::ok!(TypeOracle::get_no_context_type()))
         {
             {
-                report_error_5::<[i8; 111], Type>(rt::literal(b"first parameter to runtime functions has to be the context and have type Context or NoContext, but found type \0"), *VectorTypePtrAllocator::index(&raw mut (*signature).parameter_types.types, 0));
+                report_error_5::<[i8; 111], Type>(rt::literal(b"first parameter to runtime functions has to be the context and have type Context or NoContext, but found type \0"), *TypeVector::index_mut(&raw mut (*signature).parameter_types.types, 0));
                 return rt::nothing();
             };
         }
-        if !(((**((*signature).return_type as *const *const TypeVtable)).is_subtype_of)(
-            (*signature).return_type,
-            rt::ok!(TypeOracle::get_strong_tagged_type()),
-        ) || (*signature).return_type == rt::ok!(TypeOracle::get_void_type())
+        if !(Type::dyn_is_subtype_of((*signature).return_type, rt::ok!(TypeOracle::get_strong_tagged_type()))
+            || (*signature).return_type == rt::ok!(TypeOracle::get_void_type())
             || (*signature).return_type == rt::ok!(TypeOracle::get_never_type()))
         {
             {
@@ -559,13 +554,10 @@ impl DeclarationVisitor {
             };
         }
         for parameter_type in rt::values(
-            VectorTypePtrAllocator::begin(&raw mut (*signature).parameter_types.types).__i,
-            VectorTypePtrAllocator::end(&raw mut (*signature).parameter_types.types).__i,
+            TypeVector::begin_mut(&raw mut (*signature).parameter_types.types).__i,
+            TypeVector::end_mut(&raw mut (*signature).parameter_types.types).__i,
         ) {
-            if !((**(parameter_type as *const *const TypeVtable)).is_subtype_of)(
-                parameter_type,
-                rt::ok!(TypeOracle::get_strong_tagged_type()),
-            ) {
+            if !Type::dyn_is_subtype_of(parameter_type, rt::ok!(TypeOracle::get_strong_tagged_type())) {
                 {
                     report_error_5::<[i8; 74], Type>(
                         rt::literal(b"runtime functions can only take strong tagged parameters, but found type \0"),
@@ -587,23 +579,23 @@ impl DeclarationVisitor {
     pub unsafe fn visit_external_macro_declaration(decl: *mut ExternalMacroDeclaration) {
         let macro_: *mut Macro = {
             rt::temp!(t, OptionalStringBasicString);
-            rt::temp!(t_2, Signature);
-            rt::temp!(t_3, OptionalStringBasicString);
+            rt::temp!(t_3, Signature);
+            rt::temp!(t_2, OptionalStringBasicString);
             rt::ok!(Declarations::declare_macro(
                 &raw const (*(*decl).base.base.name).value,
                 true,
                 {
-                    OptionalStringBasicString::construct_from_v_ref(t.p(), &raw mut (*decl).external_assembler_name);
+                    *t.p() = OptionalStringBasicString::from_v_ref(&raw mut (*decl).external_assembler_name);
                     t.live()
                 },
                 {
-                    rt::ok!(TypeVisitor::make_signature(t_2.p(), decl as *const CallableDeclaration));
-                    t_2.live()
-                },
-                optional::<*mut Statement>::from_nullopt_t_nullopt_t_3(NULLOPT),
-                {
-                    OptionalStringBasicString::construct_copy(t_3.p(), &raw const (*decl).base.op);
+                    rt::ok!(TypeVisitor::make_signature(t_3.p(), decl as *const CallableDeclaration));
                     t_3.live()
+                },
+                optional::<*mut Statement>::from_nullopt_t_nullopt_t(NULLOPT),
+                {
+                    OptionalStringBasicString::construct_copy(t_2.p(), &raw const (*decl).base.op);
+                    t_2.live()
                 },
                 true
             ))
@@ -620,39 +612,38 @@ impl DeclarationVisitor {
         rt::ok!(TypeVisitor::make_signature(signature, decl as *const CallableDeclaration));
         let _signature = rt::guard(signature);
         if OptionalStringBasicString::to_bool(&raw const (*decl).use_counter_name)
-            && (VectorTypePtrAllocator::empty(Signature::types(signature))
-                || (*VectorTypePtrAllocator::index_const(Signature::types(signature), 0)
+            && (TypeVector::empty(Signature::types(signature))
+                || (*TypeVector::index(Signature::types(signature), 0)
                     != rt::ok!(TypeOracle::get_native_context_type())
-                    && *VectorTypePtrAllocator::index_const(Signature::types(signature), 0)
-                        != rt::ok!(TypeOracle::get_context_type())))
+                    && *TypeVector::index(Signature::types(signature), 0) != rt::ok!(TypeOracle::get_context_type())))
         {
             {
-                report_error_5::<[i8; 116], Type>(rt::literal(b"@incrementUseCounter requires the builtin's first parameter to be of type Context or NativeContext, but found type \0"), *VectorTypePtrAllocator::index_const(Signature::types(signature), 0));
+                report_error_5::<[i8; 116], Type>(rt::literal(b"@incrementUseCounter requires the builtin's first parameter to be of type Context or NativeContext, but found type \0"), *TypeVector::index(Signature::types(signature), 0));
                 return rt::nothing();
             };
         }
         let builtin: *mut Builtin = {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_2, basic_string<i8>);
-            rt::temp!(t_3, Signature);
-            rt::temp!(t_4, OptionalStringBasicString);
+            rt::temp!(t, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_4, Signature);
+            rt::temp!(t_2, OptionalStringBasicString);
             rt::ok!(Self::create_builtin(
                 decl as *mut BuiltinDeclaration,
                 {
-                    <basic_string<i8>>::construct_copy(t.p(), &raw const (*(*decl).base.name).value);
+                    *t.p() = string::new_copy(&raw const (*(*decl).base.name).value);
                     t.live()
                 },
                 {
-                    <basic_string<i8>>::construct_copy(t_2.p(), &raw const (*(*decl).base.name).value);
-                    t_2.live()
-                },
-                {
-                    Signature::construct_copy(t_3.p(), signature);
+                    *t_3.p() = string::new_copy(&raw const (*(*decl).base.name).value);
                     t_3.live()
                 },
                 {
-                    OptionalStringBasicString::construct_copy(t_4.p(), &raw const (*decl).use_counter_name);
+                    Signature::construct_copy(t_4.p(), signature);
                     t_4.live()
+                },
+                {
+                    OptionalStringBasicString::construct_copy(t_2.p(), &raw const (*decl).use_counter_name);
+                    t_2.live()
                 },
                 (*decl).body
             ))
@@ -721,7 +712,7 @@ impl DeclarationVisitor {
     }
 
     pub unsafe fn visit_specialization_declaration(decl: *mut SpecializationDeclaration) {
-        rt::local!(generic_list, VectorGenericCallablePtrAllocator);
+        rt::local!(generic_list, vector<*mut GenericCallable, allocator<*mut GenericCallable>>);
         rt::ok!(Declarations::lookup_generic(generic_list, &raw const (*(*decl).base.name).value));
         let _generic_list = rt::guard(generic_list);
         // Find the matching generic specialization based on the concrete parameter
@@ -732,15 +723,15 @@ impl DeclarationVisitor {
         let _signature_with_types = rt::guard(signature_with_types);
         {
             for generic in rt::values(
-                VectorGenericCallablePtrAllocator::begin(generic_list).__i,
-                VectorGenericCallablePtrAllocator::end(generic_list).__i,
+                vector::<*mut GenericCallable, allocator<*mut GenericCallable>>::begin_mut(generic_list).__i,
+                vector::<*mut GenericCallable, allocator<*mut GenericCallable>>::end_mut(generic_list).__i,
             ) {
                 // This argument inference is just to trigger constraint checking on the
                 // generic arguments.
                 rt::local!(inference, TypeArgumentInference);
                 {
-                    rt::temp!(t, VectorTypePtrAllocator);
-                    rt::temp!(t_2, VectorTypePtrOptionalAllocator);
+                    rt::temp!(t, TypeVector);
+                    rt::temp!(t_2, VectorTypePtr);
                     rt::ok!(GenericCallable::infer_specialization_types(
                         inference,
                         generic,
@@ -749,7 +740,7 @@ impl DeclarationVisitor {
                             t.live()
                         },
                         {
-                            *t_2.p() = VectorTypePtrOptionalAllocator::new();
+                            *t_2.p() = VectorTypePtr::new();
                             t_2.live()
                         }
                     ));
@@ -778,8 +769,8 @@ impl DeclarationVisitor {
                     ParameterMode::IgnoreImplicit,
                 ) {
                     if !matching_generic.is_null() {
-                        rt::local!(stream, basic_stringstream);
-                        basic_stringstream::construct(stream);
+                        rt::local!(stream, stringstream);
+                        stringstream::construct(stream);
                         let _stream = rt::guard(stream);
                         print_str(
                             print_generic_callable(
@@ -788,8 +779,8 @@ impl DeclarationVisitor {
                                         print_str(
                                             print_identifier(
                                                 print_str(
-                                                    (stream as *mut u8).add(offset_of!(basic_stringstream, vptr_16))
-                                                        as *mut basic_ostream,
+                                                    (stream as *mut u8).add(offset_of!(stringstream, vptr_16))
+                                                        as *mut ostream,
                                                     c"specialization of ".as_ptr(),
                                                 ),
                                                 (*decl).base.name,
@@ -805,10 +796,10 @@ impl DeclarationVisitor {
                             c")".as_ptr(),
                         );
                         {
-                            rt::temp!(t, basic_string<i8>);
+                            rt::temp!(t, string);
                             {
-                                report_error::<*mut basic_string<i8>, basic_string<i8>>({
-                                    basic_stringstream::str(t.p(), stream);
+                                report_error::<*mut string, string>({
+                                    stringstream::str(t.p(), stream);
                                     t.live()
                                 });
                                 return rt::nothing();
@@ -820,22 +811,22 @@ impl DeclarationVisitor {
             }
         }
         if matching_generic.is_null() {
-            rt::local!(stream, basic_stringstream);
-            basic_stringstream::construct(stream);
+            rt::local!(stream, stringstream);
+            stringstream::construct(stream);
             let _stream = rt::guard(stream);
-            if VectorGenericCallablePtrAllocator::empty(generic_list) {
+            if vector::<*mut GenericCallable, allocator<*mut GenericCallable>>::empty(generic_list) {
                 print_identifier(
                     print_str(
-                        (stream as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                        (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                         c"no generic defined with the name ".as_ptr(),
                     ),
                     (*decl).base.name,
                 );
                 {
-                    rt::temp!(t, basic_string<i8>);
+                    rt::temp!(t, string);
                     {
-                        report_error::<*mut basic_string<i8>, basic_string<i8>>({
-                            basic_stringstream::str(t.p(), stream);
+                        report_error::<*mut string, string>({
+                            stringstream::str(t.p(), stream);
                             t.live()
                         });
                         return rt::nothing();
@@ -845,7 +836,7 @@ impl DeclarationVisitor {
             print_str(
                 print_identifier(
                     print_str(
-                        (stream as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                        (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                         c"specialization of ".as_ptr(),
                     ),
                     (*decl).base.name,
@@ -853,30 +844,27 @@ impl DeclarationVisitor {
                 c" doesn't match any generic declaration\n".as_ptr(),
             );
             print_str(
-                (stream as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"specialization signature:".as_ptr(),
             );
             rt::ok!(print_signature_2(
-                print_str(
-                    (stream as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
-                    c"\n  ".as_ptr()
-                ),
+                print_str((stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream, c"\n  ".as_ptr()),
                 signature_with_types
             ));
             print_str(
-                (stream as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"\ncandidates are:".as_ptr(),
             );
             for generic in rt::values(
-                VectorGenericCallablePtrAllocator::begin(generic_list).__i,
-                VectorGenericCallablePtrAllocator::end(generic_list).__i,
+                vector::<*mut GenericCallable, allocator<*mut GenericCallable>>::begin_mut(generic_list).__i,
+                vector::<*mut GenericCallable, allocator<*mut GenericCallable>>::end_mut(generic_list).__i,
             ) {
                 {
                     rt::temp!(t, SpecializationKey<GenericCallable>);
                     rt::temp!(t_2, Signature);
                     rt::ok!(print_signature_2(
                         print_str(
-                            (stream as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                            (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                             c"\n  ".as_ptr()
                         ),
                         {
@@ -895,10 +883,10 @@ impl DeclarationVisitor {
                 }
             }
             {
-                rt::temp!(t, basic_string<i8>);
+                rt::temp!(t, string);
                 {
-                    report_error::<*mut basic_string<i8>, basic_string<i8>>({
-                        basic_stringstream::str(t.p(), stream);
+                    report_error::<*mut string, string>({
+                        stringstream::str(t.p(), stream);
                         t.live()
                     });
                     return rt::nothing();
@@ -912,8 +900,8 @@ impl DeclarationVisitor {
             );
         }
         let generic_declaration: *mut CallableDeclaration =
-            GenericDeclarableVtable::<*mut Callable, *mut GenericCallableDeclaration>::declaration(
-                matching_generic as *const GenericDeclarableVtable<*mut Callable, *mut GenericCallableDeclaration>,
+            GenericDeclarable::<*mut Callable, *mut GenericCallableDeclaration>::declaration(
+                matching_generic as *const GenericDeclarable<*mut Callable, *mut GenericCallableDeclaration>,
             );
         {
             rt::temp!(t, SpecializationKey<GenericCallable>);
@@ -937,14 +925,14 @@ impl DeclarationVisitor {
 
     pub unsafe fn visit_extern_const_declaration(decl: *mut ExternConstDeclaration) {
         let type_: *const Type = rt::ok!(TypeVisitor::compute_type((*decl).type_));
-        if !((**(type_ as *const *const TypeVtable)).is_constexpr)(type_) {
-            rt::local!(stream, basic_stringstream);
-            basic_stringstream::construct(stream);
+        if !Type::dyn_is_constexpr(type_) {
+            rt::local!(stream, stringstream);
+            stringstream::construct(stream);
             let _stream = rt::guard(stream);
             print_str(
                 rt::ok!(print_type(
                     print_str(
-                        (stream as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                        (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                         c"extern constants must have constexpr type, but found: \"".as_ptr()
                     ),
                     type_
@@ -952,69 +940,57 @@ impl DeclarationVisitor {
                 c"\"\n".as_ptr(),
             );
             {
-                rt::temp!(t, basic_string<i8>);
+                rt::temp!(t, string);
                 {
-                    report_error::<*mut basic_string<i8>, basic_string<i8>>({
-                        basic_stringstream::str(t.p(), stream);
+                    report_error::<*mut string, string>({
+                        stringstream::str(t.p(), stream);
                         t.live()
                     });
                     return rt::nothing();
                 }
             }
         }
-        let constant: *mut ExternConstant = {
-            rt::temp!(t, basic_string<i8>);
-            rt::ok!(Declarations::declare_extern_constant((*decl).name, type_, {
-                <basic_string<i8>>::construct_copy(t.p(), &raw const (*decl).literal);
-                t.live()
-            }))
-        };
+        let constant: *mut ExternConstant = rt::ok!(Declarations::declare_extern_constant(
+            (*decl).name,
+            type_,
+            &mut rt::scoped(string::new_copy(&raw const (*decl).literal)).0
+        ));
         if GlobalContext::collect_kythe_data() {
             KytheData::add_constant_definition(constant as *const Value);
         }
     }
 
     pub unsafe fn visit_cpp_include_declaration(decl: *mut CppIncludeDeclaration) {
-        {
-            rt::temp!(t, basic_string<i8>);
-            GlobalContext::add_cpp_include(
-                {
-                    <basic_string<i8>>::construct_copy(t.p(), &raw const (*decl).include_path);
-                    t.live()
-                },
-                (*decl).include_selector,
-            );
-        }
+        GlobalContext::add_cpp_include(
+            &mut rt::scoped(string::new_copy(&raw const (*decl).include_path)).0,
+            (*decl).include_selector,
+        );
     }
 
     pub unsafe fn declare_specialized_types(key: *const SpecializationKey<GenericCallable>) {
         let mut i: usize = 0;
-        let generic_parameter_count: usize = VectorGenericParameter::size(GenericDeclarableVtable::<
+        let generic_parameter_count: usize = GenericParameters::size(GenericDeclarable::<
             *mut Callable,
             *mut GenericCallableDeclaration,
         >::generic_parameters(
-            (*key).generic as *const GenericDeclarableVtable<*mut Callable, *mut GenericCallableDeclaration>,
+            (*key).generic as *const GenericDeclarable<*mut Callable, *mut GenericCallableDeclaration>,
         ));
-        if generic_parameter_count != VectorTypePtrAllocator::size(&raw const (*key).specialized_types) {
-            rt::local!(stream, basic_stringstream);
-            basic_stringstream::construct(stream);
+        if generic_parameter_count != TypeVector::size(&raw const (*key).specialized_types) {
+            rt::local!(stream, stringstream);
+            stringstream::construct(stream);
             let _stream = rt::guard(stream);
-            basic_ostream::shl_usize(
+            ostream::shl_usize(
                 print_str(
-                    basic_ostream::shl_usize(
+                    ostream::shl_usize(
                         print_str(
                             print_string(
                                 print_str(
-                                    (stream as *mut u8).add(offset_of!(basic_stringstream, vptr_16))
-                                        as *mut basic_ostream,
+                                    (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                                     c"Wrong generic argument count for specialization of \"".as_ptr(),
                                 ),
-                                GenericDeclarableVtable::<*mut Callable, *mut GenericCallableDeclaration>::name(
+                                GenericDeclarable::<*mut Callable, *mut GenericCallableDeclaration>::name(
                                     (*key).generic
-                                        as *const GenericDeclarableVtable<
-                                            *mut Callable,
-                                            *mut GenericCallableDeclaration,
-                                        >,
+                                        as *const GenericDeclarable<*mut Callable, *mut GenericCallableDeclaration>,
                                 ),
                             ),
                             c"\", expected: ".as_ptr(),
@@ -1023,13 +999,13 @@ impl DeclarationVisitor {
                     ),
                     c", actual: ".as_ptr(),
                 ),
-                VectorTypePtrAllocator::size(&raw const (*key).specialized_types),
+                TypeVector::size(&raw const (*key).specialized_types),
             );
             {
-                rt::temp!(t, basic_string<i8>);
+                rt::temp!(t, string);
                 {
-                    report_error::<*mut basic_string<i8>, basic_string<i8>>({
-                        basic_stringstream::str(t.p(), stream);
+                    report_error::<*mut string, string>({
+                        stringstream::str(t.p(), stream);
                         t.live()
                     });
                     return rt::nothing();
@@ -1037,12 +1013,12 @@ impl DeclarationVisitor {
             }
         }
         for type_ in rt::values(
-            VectorTypePtrAllocator::begin_const(&raw const (*key).specialized_types).__i,
-            VectorTypePtrAllocator::end_const(&raw const (*key).specialized_types).__i,
+            TypeVector::begin(&raw const (*key).specialized_types).__i,
+            TypeVector::end(&raw const (*key).specialized_types).__i,
         ) {
-            let generic_type_name = (*VectorGenericParameter::index_const(
-                GenericDeclarableVtable::<*mut Callable, *mut GenericCallableDeclaration>::generic_parameters(
-                    (*key).generic as *const GenericDeclarableVtable<*mut Callable, *mut GenericCallableDeclaration>,
+            let generic_type_name = (*GenericParameters::index(
+                GenericDeclarable::<*mut Callable, *mut GenericCallableDeclaration>::generic_parameters(
+                    (*key).generic as *const GenericDeclarable<*mut Callable, *mut GenericCallableDeclaration>,
                 ),
                 i,
             ))
@@ -1055,7 +1031,7 @@ impl DeclarationVisitor {
 
     pub unsafe fn make_specialized_signature(ret: *mut Signature, key: *const SpecializationKey<GenericCallable>) {
         rt::local!(generic_scope, ContextualVariableScope<CurrentScope, *mut Scope>);
-        ContextualVariableScope::<CurrentScope, *mut Scope>::construct_6(
+        ContextualVariableScope::<CurrentScope, *mut Scope>::construct_5(
             generic_scope,
             Declarable::parent_scope((*key).generic as *const Declarable),
         );
@@ -1063,25 +1039,19 @@ impl DeclarationVisitor {
         // Create a temporary fake-namespace just to temporarily declare the
         // specialization aliases for the generic types to create a signature.
         rt::local!(tmp_namespace, Namespace);
-        {
-            rt::temp!(t, basic_string<i8>);
-            Namespace::construct(tmp_namespace, {
-                <basic_string<i8>>::construct_with_s(t.p(), c"_tmp".as_ptr(), rt::zeroed!(allocator<i8>));
-                t.live()
-            });
-        }
+        Namespace::construct(
+            tmp_namespace,
+            &rt::scoped(string::with_s(c"_tmp".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+        );
         let _tmp_namespace = rt::guard(tmp_namespace);
         rt::local!(tmp_namespace_scope, ContextualVariableScope<CurrentScope, *mut Scope>);
-        ContextualVariableScope::<CurrentScope, *mut Scope>::construct_5::<Namespace>(
-            tmp_namespace_scope,
-            tmp_namespace,
-        );
+        ContextualVariableScope::<CurrentScope, *mut Scope>::construct::<Namespace>(tmp_namespace_scope, tmp_namespace);
         let _tmp_namespace_scope = rt::guard(tmp_namespace_scope);
         rt::ok!(Self::declare_specialized_types(key));
         rt::ok!(TypeVisitor::make_signature(
             ret,
-            GenericDeclarableVtable::<*mut Callable, *mut GenericCallableDeclaration>::declaration(
-                (*key).generic as *const GenericDeclarableVtable<*mut Callable, *mut GenericCallableDeclaration>
+            GenericDeclarable::<*mut Callable, *mut GenericCallableDeclaration>::declaration(
+                (*key).generic as *const GenericDeclarable<*mut Callable, *mut GenericCallableDeclaration>
             )
         ));
     }
@@ -1089,28 +1059,18 @@ impl DeclarationVisitor {
     pub unsafe fn specialize_implicit(key: *const SpecializationKey<GenericCallable>) -> *mut Callable {
         let body: optional<*mut Statement> = GenericCallable::callable_body((*key).generic);
         if !body.to_bool()
-            && IntrinsicDeclaration::dynamic_cast(GenericDeclarableVtable::<
-                *mut Callable,
-                *mut GenericCallableDeclaration,
-            >::declaration(
-                (*key).generic as *const GenericDeclarableVtable<*mut Callable, *mut GenericCallableDeclaration>,
-            ) as *mut AstNode)
+            && IntrinsicDeclaration::dynamic_cast(
+                GenericDeclarable::<*mut Callable, *mut GenericCallableDeclaration>::declaration(
+                    (*key).generic as *const GenericDeclarable<*mut Callable, *mut GenericCallableDeclaration>,
+                ) as *mut AstNode,
+            )
             .is_null()
         {
             {
-                report_error_i8::<
-                    27,
-                    *const basic_string<i8>,
-                    14,
-                    VectorTypePtrAllocator,
-                    15,
-                    *mut SourcePosition,
-                    SourcePosition,
-                >(
+                report_error_i8::<27, *const string, 14, TypeVector, 15, *mut SourcePosition, SourcePosition>(
                     rt::literal(b"missing specialization of \0"),
-                    GenericDeclarableVtable::<*mut Callable, *mut GenericCallableDeclaration>::name(
-                        (*key).generic
-                            as *const GenericDeclarableVtable<*mut Callable, *mut GenericCallableDeclaration>,
+                    GenericDeclarable::<*mut Callable, *mut GenericCallableDeclaration>::name(
+                        (*key).generic as *const GenericDeclarable<*mut Callable, *mut GenericCallableDeclaration>,
                     ),
                     rt::literal(b" with types <\0"),
                     &raw const (*key).specialized_types,
@@ -1121,39 +1081,33 @@ impl DeclarationVisitor {
             };
         }
         rt::local!(requester, SpecializationRequester);
-        {
-            rt::temp!(t, basic_string<i8>);
-            SpecializationRequester::construct(
-                requester,
-                *ContextualVariable::<CurrentSourcePosition, SourcePosition>::get(),
-                *ContextualVariable::<CurrentScope, *mut Scope>::get(),
-                {
-                    <basic_string<i8>>::construct_with_s(t.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
-                    t.live()
-                },
-            );
-        }
+        SpecializationRequester::construct(
+            requester,
+            *ContextualVariable::<CurrentSourcePosition, SourcePosition>::get(),
+            *ContextualVariable::<CurrentScope, *mut Scope>::get(),
+            &mut rt::scoped(string::with_s(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>))).0,
+        );
         let _requester = rt::guard(requester);
         rt::local!(generic_scope, ContextualVariableScope<CurrentScope, *mut Scope>);
-        ContextualVariableScope::<CurrentScope, *mut Scope>::construct_6(
+        ContextualVariableScope::<CurrentScope, *mut Scope>::construct_5(
             generic_scope,
             Declarable::parent_scope((*key).generic as *const Declarable),
         );
         let _generic_scope = rt::guard(generic_scope);
         let result: *mut Callable = rt::ok!(Self::specialize(
             key,
-            GenericDeclarableVtable::<*mut Callable, *mut GenericCallableDeclaration>::declaration(
-                (*key).generic as *const GenericDeclarableVtable<*mut Callable, *mut GenericCallableDeclaration>
+            GenericDeclarable::<*mut Callable, *mut GenericCallableDeclaration>::declaration(
+                (*key).generic as *const GenericDeclarable<*mut Callable, *mut GenericCallableDeclaration>
             ),
-            optional::<*const SpecializationDeclaration>::from_nullopt_t_nullopt_t_2(NULLOPT),
+            optional::<*const SpecializationDeclaration>::from_nullopt_t_nullopt_t(NULLOPT),
             body,
             *ContextualVariable::<CurrentSourcePosition, SourcePosition>::get()
         ));
         Declarable::set_is_user_defined(result as *mut Declarable, false);
-        <basic_string<i8>>::assign_str_str_2(&raw mut (*requester).name, Callable::readable_name(result));
+        string::assign_str_str_2(&raw mut (*requester).name, Callable::readable_name(result));
         Scope::set_specialization_requester(result as *mut Scope, requester);
         rt::local!(callable_scope, ContextualVariableScope<CurrentScope, *mut Scope>);
-        ContextualVariableScope::<CurrentScope, *mut Scope>::construct_5::<Callable>(callable_scope, result);
+        ContextualVariableScope::<CurrentScope, *mut Scope>::construct::<Callable>(callable_scope, result);
         let _callable_scope = rt::guard(callable_scope);
         rt::ok!(Self::declare_specialized_types(key));
         result
@@ -1169,19 +1123,19 @@ impl DeclarationVisitor {
         rt::local!(pos_scope, ContextualVariableScope<CurrentSourcePosition, SourcePosition>);
         ContextualVariableScope::<CurrentSourcePosition, SourcePosition>::construct(pos_scope, &raw mut position);
         let _pos_scope = rt::guard(pos_scope);
-        let generic_parameter_count: usize = VectorGenericParameter::size(GenericDeclarableVtable::<
+        let generic_parameter_count: usize = GenericParameters::size(GenericDeclarable::<
             *mut Callable,
             *mut GenericCallableDeclaration,
         >::generic_parameters(
-            (*key).generic as *const GenericDeclarableVtable<*mut Callable, *mut GenericCallableDeclaration>,
+            (*key).generic as *const GenericDeclarable<*mut Callable, *mut GenericCallableDeclaration>,
         ));
-        if generic_parameter_count != VectorTypePtrAllocator::size(&raw const (*key).specialized_types) {
-            rt::local!(stream, basic_stringstream);
-            basic_stringstream::construct(stream);
+        if generic_parameter_count != TypeVector::size(&raw const (*key).specialized_types) {
+            rt::local!(stream, stringstream);
+            stringstream::construct(stream);
             let _stream = rt::guard(stream);
             {
-                rt::temp!(t, basic_string<i8>);
-                rt::temp!(t_2, basic_string<i8>);
+                rt::temp!(t, string);
+                rt::temp!(t_2, string);
                 print_str(
                     print_string(
                         print_str(
@@ -1189,14 +1143,13 @@ impl DeclarationVisitor {
                                 print_str(
                                     print_string(
                                         print_str(
-                                            (stream as *mut u8).add(offset_of!(basic_stringstream, vptr_16))
-                                                as *mut basic_ostream,
+                                            (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                                             c"number of template parameters (".as_ptr(),
                                         ),
                                         {
                                             to_string_usize(
                                                 t.p(),
-                                                VectorTypePtrAllocator::size(&raw const (*key).specialized_types),
+                                                TypeVector::size(&raw const (*key).specialized_types),
                                             );
                                             t.live()
                                         },
@@ -1216,28 +1169,27 @@ impl DeclarationVisitor {
                 );
             }
             {
-                rt::temp!(t, basic_string<i8>);
+                rt::temp!(t, string);
                 {
-                    report_error::<*mut basic_string<i8>, basic_string<i8>>({
-                        basic_stringstream::str(t.p(), stream);
+                    report_error::<*mut string, string>({
+                        stringstream::str(t.p(), stream);
                         t.live()
                     });
                     return rt::nothing();
                 }
             }
         }
-        if GenericDeclarableVtable::<*mut Callable, *mut GenericCallableDeclaration>::get_specialization(
-            (*key).generic as *const GenericDeclarableVtable<*mut Callable, *mut GenericCallableDeclaration>,
+        if GenericDeclarable::<*mut Callable, *mut GenericCallableDeclaration>::get_specialization(
+            (*key).generic as *const GenericDeclarable<*mut Callable, *mut GenericCallableDeclaration>,
             &raw const (*key).specialized_types,
         )
         .to_bool()
         {
             {
-                report_error_i8_3::<36, *const basic_string<i8>, 14, VectorTypePtrAllocator>(
+                report_error_i8_3::<36, *const string, 14, TypeVector>(
                     rt::literal(b"cannot redeclare specialization of \0"),
-                    GenericDeclarableVtable::<*mut Callable, *mut GenericCallableDeclaration>::name(
-                        (*key).generic
-                            as *const GenericDeclarableVtable<*mut Callable, *mut GenericCallableDeclaration>,
+                    GenericDeclarable::<*mut Callable, *mut GenericCallableDeclaration>::name(
+                        (*key).generic as *const GenericDeclarable<*mut Callable, *mut GenericCallableDeclaration>,
                     ),
                     rt::literal(b" with types <\0"),
                     &raw const (*key).specialized_types,
@@ -1257,19 +1209,19 @@ impl DeclarationVisitor {
             rt::ok!(Self::make_specialized_signature(type_signature, key));
         }
         let _type_signature = rt::guard(type_signature);
-        rt::local!(generated_name, basic_string<i8>);
+        rt::local!(generated_name, string);
         rt::ok!(Declarations::get_generated_callable_name(
             generated_name,
             &raw const (*(*declaration).name).value,
             &raw const (*key).specialized_types
         ));
         let _generated_name = rt::guard(generated_name);
-        rt::local!(readable_name, basic_stringstream);
-        basic_stringstream::construct(readable_name);
+        rt::local!(readable_name, stringstream);
+        stringstream::construct(readable_name);
         let _readable_name = rt::guard(readable_name);
         print_str(
             print_string(
-                (readable_name as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                (readable_name as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 &raw const (*(*declaration).name).value,
             ),
             c"<".as_ptr(),
@@ -1277,38 +1229,35 @@ impl DeclarationVisitor {
         let mut first = true;
         {
             for t in rt::values(
-                VectorTypePtrAllocator::begin_const(&raw const (*key).specialized_types).__i,
-                VectorTypePtrAllocator::end_const(&raw const (*key).specialized_types).__i,
+                TypeVector::begin(&raw const (*key).specialized_types).__i,
+                TypeVector::end(&raw const (*key).specialized_types).__i,
             ) {
                 if !first {
                     print_str(
-                        (readable_name as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                        (readable_name as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                         c", ".as_ptr(),
                     );
                 }
                 rt::ok!(print_type(
-                    (readable_name as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                    (readable_name as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                     t
                 ));
                 first = false;
             }
         }
-        print_str(
-            (readable_name as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
-            c">".as_ptr(),
-        );
+        print_str((readable_name as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream, c">".as_ptr());
         let callable: *mut Callable = if !MacroDeclaration::dynamic_cast(declaration as *mut AstNode).is_null() {
             {
-                rt::temp!(t, basic_string<i8>);
-                rt::temp!(t_2, basic_string<i8>);
+                rt::temp!(t, string);
+                rt::temp!(t_2, string);
                 rt::temp!(t_3, Signature);
                 rt::ok!(Declarations::create_torque_macro(
                     {
-                        <basic_string<i8>>::construct_copy(t.p(), generated_name);
+                        *t.p() = string::new_copy(generated_name);
                         t.live()
                     },
                     {
-                        basic_stringstream::str(t_2.p(), readable_name);
+                        stringstream::str(t_2.p(), readable_name);
                         t_2.live()
                     },
                     false,
@@ -1337,8 +1286,8 @@ impl DeclarationVisitor {
                 OptionalStringBasicString::assign(&raw mut use_counter_name, NULLOPT);
             }
             {
-                rt::temp!(t, basic_string<i8>);
-                rt::temp!(t_2, basic_string<i8>);
+                rt::temp!(t, string);
+                rt::temp!(t_2, string);
                 rt::temp!(t_3, Signature);
                 rt::temp!(t_4, OptionalStringBasicString);
                 rt::ok!(Self::create_builtin(
@@ -1348,7 +1297,7 @@ impl DeclarationVisitor {
                         t.live()
                     },
                     {
-                        basic_stringstream::str(t_2.p(), readable_name);
+                        stringstream::str(t_2.p(), readable_name);
                         t_2.live()
                     },
                     {
@@ -1380,8 +1329,8 @@ impl DeclarationVisitor {
         if GlobalContext::collect_kythe_data() && Intrinsic::dynamic_cast(callable as *mut Declarable).is_null() {
             KytheData::add_function_definition(callable);
         }
-        rt::ok!(GenericDeclarableVtable::<*mut Callable, *mut GenericCallableDeclaration>::add_specialization(
-            (*key).generic as *mut GenericDeclarableVtable<*mut Callable, *mut GenericCallableDeclaration>,
+        rt::ok!(GenericDeclarable::<*mut Callable, *mut GenericCallableDeclaration>::add_specialization(
+            (*key).generic as *mut GenericDeclarable<*mut Callable, *mut GenericCallableDeclaration>,
             &raw const (*key).specialized_types,
             callable
         ));
@@ -1391,15 +1340,14 @@ impl DeclarationVisitor {
 
 impl PredeclarationVisitor {
     pub unsafe fn resolve_predeclarations() {
-        let all_declarables: *const VectorDeclarableUniquePtrAllocator = GlobalContext::all_declarables();
+        let all_declarables: *const VectorDeclarable = GlobalContext::all_declarables();
         let mut i: usize = 0;
-        while i < VectorDeclarableUniquePtrAllocator::size(all_declarables) {
-            let declarable: *mut Declarable =
-                (*VectorDeclarableUniquePtrAllocator::index_const(all_declarables, i)).get();
+        while i < VectorDeclarable::size(all_declarables) {
+            let declarable: *mut Declarable = (*VectorDeclarable::index(all_declarables, i)).get();
             let alias = TypeAlias::dynamic_cast(declarable) as *const TypeAlias;
             if !alias.is_null() {
                 rt::local!(scope_activator, ContextualVariableScope<CurrentScope, *mut Scope>);
-                ContextualVariableScope::<CurrentScope, *mut Scope>::construct_6(
+                ContextualVariableScope::<CurrentScope, *mut Scope>::construct_5(
                     scope_activator,
                     Declarable::parent_scope(alias as *const Declarable),
                 );

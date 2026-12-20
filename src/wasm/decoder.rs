@@ -8,22 +8,22 @@ use crate::builtin::__va_list_tag;
 use crate::lib::array::array;
 use crate::lib::memory::{allocator, shared_ptr};
 use crate::lib::span::span;
-use crate::lib::string::basic_string;
+use crate::lib::string::string;
 use crate::lib::utility::pair;
 use crate::src::base::logging::{check_lt, unreachable};
 use crate::src::base::memory::read_little_endian_value;
 use crate::src::base::strings::vsn_print_f;
 use crate::src::base::vector::ConstVector;
-use crate::src::codegen::signature::Signature;
+use crate::src::codegen::signature::FunctionSig;
 use crate::src::copies::base::bits::{
     count_trailing_zeros_non_zero_u16, count_trailing_zeros_non_zero_u32, count_trailing_zeros_non_zero_usize,
 };
 use crate::src::flags::flags::FlagValues;
 use crate::src::utils::utils::print_f;
-use crate::src::wasm::value_type::{ModuleTypeIndex, ValueType};
+use crate::src::wasm::value_type::{HeapType, ModuleTypeIndex, ValueType};
 use crate::src::wasm::wasm_module::{WasmFunction, WasmModule};
 use crate::src::wasm::wasm_opcodes::{EXPR_UNREACHABLE, WasmOpcode};
-use crate::src::wasm::wasm_result::{Construct, Construct_2, Result, WasmError};
+use crate::src::wasm::wasm_result::{Result, WasmError};
 
 macro_rules! trace_if {
     ($cond:expr, $a:expr, $a_2:expr) => {
@@ -40,13 +40,6 @@ macro_rules! trace_if {
             crate::src::utils::utils::print_f($a, rt::va!($a_2, $a_3));
         }
     };
-    ($cond:expr, $a:expr) => {
-        if crate::src::flags::flags::FlagValues::TRACE_WASM_DECODER.to_bool()
-            && !matches!($cond, crate::src::wasm::decoder::TraceFlag::NoTrace)
-        {
-            crate::src::utils::utils::print_f($a, rt::va!());
-        }
-    };
 }
 pub(crate) use trace_if;
 
@@ -58,12 +51,152 @@ pub struct ITracer {
 
 impl ITracer {
     #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: &raw const I_TRACER_VTABLE.0.0.slots as *const rt::Table } }
+    pub unsafe fn new() -> Self { Self { vptr: rt::table!(I_TRACER_VTABLE) } }
 }
 
 pub static NO_TRACE: rt::Const<*mut ITracer> = rt::Const::new(std::ptr::null_mut::<ITracer>());
 
 impl ITracer {
+    /// Hooks for extracting byte offsets of things.
+    #[inline(always)]
+    pub unsafe fn type_offset(this: *mut Self, offset: u32) {
+        ((**(this as *const *const ITracerVtable)).type_offset)(this, offset)
+    }
+
+    #[inline(always)]
+    pub unsafe fn import_offset(this: *mut Self, offset: u32) {
+        ((**(this as *const *const ITracerVtable)).import_offset)(this, offset)
+    }
+
+    #[inline(always)]
+    pub unsafe fn imports_done(this: *mut Self, module: *const WasmModule) {
+        ((**(this as *const *const ITracerVtable)).imports_done)(this, module)
+    }
+
+    #[inline(always)]
+    pub unsafe fn table_offset(this: *mut Self, offset: u32) {
+        ((**(this as *const *const ITracerVtable)).table_offset)(this, offset)
+    }
+
+    #[inline(always)]
+    pub unsafe fn memory_offset(this: *mut Self, offset: u32) {
+        ((**(this as *const *const ITracerVtable)).memory_offset)(this, offset)
+    }
+
+    #[inline(always)]
+    pub unsafe fn tag_offset(this: *mut Self, offset: u32) {
+        ((**(this as *const *const ITracerVtable)).tag_offset)(this, offset)
+    }
+
+    #[inline(always)]
+    pub unsafe fn global_offset(this: *mut Self, offset: u32) {
+        ((**(this as *const *const ITracerVtable)).global_offset)(this, offset)
+    }
+
+    #[inline(always)]
+    pub unsafe fn start_offset(this: *mut Self, offset: u32) {
+        ((**(this as *const *const ITracerVtable)).start_offset)(this, offset)
+    }
+
+    #[inline(always)]
+    pub unsafe fn element_offset(this: *mut Self, offset: u32) {
+        ((**(this as *const *const ITracerVtable)).element_offset)(this, offset)
+    }
+
+    #[inline(always)]
+    pub unsafe fn data_offset(this: *mut Self, offset: u32) {
+        ((**(this as *const *const ITracerVtable)).data_offset)(this, offset)
+    }
+
+    #[inline(always)]
+    pub unsafe fn string_offset(this: *mut Self, offset: u32) {
+        ((**(this as *const *const ITracerVtable)).string_offset)(this, offset)
+    }
+
+    #[inline(always)]
+    pub unsafe fn rec_group_offset(this: *mut Self, offset: u32, group_size: u32) {
+        ((**(this as *const *const ITracerVtable)).rec_group_offset)(this, offset, group_size)
+    }
+
+    /// Hooks for annotated hex dumps.
+    #[inline(always)]
+    pub unsafe fn bytes(this: *mut Self, start: *const u8, count: u32) {
+        ((**(this as *const *const ITracerVtable)).bytes)(this, start, count)
+    }
+
+    #[inline(always)]
+    pub unsafe fn description(this: *mut Self, desc: *const i8) {
+        ((**(this as *const *const ITracerVtable)).description)(this, desc)
+    }
+
+    #[inline(always)]
+    pub unsafe fn description_with_length(this: *mut Self, desc: *const i8, length: usize) {
+        ((**(this as *const *const ITracerVtable)).description_2)(this, desc, length)
+    }
+
+    #[inline(always)]
+    pub unsafe fn description_u32(this: *mut Self, number: u32) {
+        ((**(this as *const *const ITracerVtable)).description_3)(this, number)
+    }
+
+    #[inline(always)]
+    pub unsafe fn description_usize(this: *mut Self, number: usize) {
+        ((**(this as *const *const ITracerVtable)).description_4)(this, number)
+    }
+
+    #[inline(always)]
+    pub unsafe fn description_value_type(this: *mut Self, type_: ValueType) {
+        ((**(this as *const *const ITracerVtable)).description_5)(this, rt::same_bytes(type_))
+    }
+
+    #[inline(always)]
+    pub unsafe fn description_heap_type(this: *mut Self, type_: HeapType) {
+        ((**(this as *const *const ITracerVtable)).description_6)(this, rt::same_bytes(type_))
+    }
+
+    #[inline(always)]
+    pub unsafe fn description_function_sig(this: *mut Self, sig: *const FunctionSig) {
+        ((**(this as *const *const ITracerVtable)).description_7)(this, sig)
+    }
+
+    #[inline(always)]
+    pub unsafe fn next_line(this: *mut Self) { ((**(this as *const *const ITracerVtable)).next_line)(this) }
+
+    #[inline(always)]
+    pub unsafe fn next_line_if_full(this: *mut Self) {
+        ((**(this as *const *const ITracerVtable)).next_line_if_full)(this)
+    }
+
+    #[inline(always)]
+    pub unsafe fn next_line_if_non_empty(this: *mut Self) {
+        ((**(this as *const *const ITracerVtable)).next_line_if_non_empty)(this)
+    }
+
+    #[inline(always)]
+    pub unsafe fn initializer_expression(this: *mut Self, start: *const u8, end: *const u8, expected_type: ValueType) {
+        ((**(this as *const *const ITracerVtable)).initializer_expression)(
+            this,
+            start,
+            end,
+            rt::same_bytes(expected_type),
+        )
+    }
+
+    #[inline(always)]
+    pub unsafe fn function_body(this: *mut Self, func: *const WasmFunction, start: *const u8) {
+        ((**(this as *const *const ITracerVtable)).function_body)(this, func, start)
+    }
+
+    #[inline(always)]
+    pub unsafe fn function_name(this: *mut Self, func_index: u32) {
+        ((**(this as *const *const ITracerVtable)).function_name)(this, func_index)
+    }
+
+    #[inline(always)]
+    pub unsafe fn name_section(this: *mut Self, start: *const u8, end: *const u8, offset: u32) {
+        ((**(this as *const *const ITracerVtable)).name_section)(this, start, end, offset)
+    }
+
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {}
 }
@@ -90,7 +223,7 @@ pub struct ITracerVtable {
     pub description_4: unsafe fn(*mut ITracer, usize),
     pub description_5: unsafe fn(*mut ITracer, u32),
     pub description_6: unsafe fn(*mut ITracer, u32),
-    pub description_7: unsafe fn(*mut ITracer, *const Signature<ValueType>),
+    pub description_7: unsafe fn(*mut ITracer, *const FunctionSig),
     pub next_line: unsafe fn(*mut ITracer),
     pub next_line_if_full: unsafe fn(*mut ITracer),
     pub next_line_if_non_empty: unsafe fn(*mut ITracer),
@@ -200,8 +333,8 @@ pub enum TraceFlag {
 impl TraceFlag {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn trace_flag(number: u8) -> Self {
-        if !matches!(number, 0..=1) {
+    pub const fn from_raw(number: u8) -> Self {
+        if number > Self::Trace as u8 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -210,34 +343,30 @@ impl TraceFlag {
 
 impl Decoder {
     #[inline]
-    pub unsafe fn construct_with_start(this: *mut Self, start: *const u8, end: *const u8, buffer_offset: u32) {
-        Self::construct_with_start_and_end(this, start, start, end, buffer_offset);
+    pub unsafe fn with_start(start: *const u8, end: *const u8, buffer_offset: u32) -> Self {
+        let mut this = rt::room!(Self);
+        Self::construct(&raw mut this, start, start, end, buffer_offset);
+        this
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, bytes: ConstVector<u8>, buffer_offset: u32) {
-        Self::construct_with_start(this, bytes.begin(), bytes.end(), buffer_offset);
+    pub unsafe fn new(bytes: ConstVector<u8>, buffer_offset: u32) -> Self {
+        Self::with_start(bytes.begin(), bytes.end(), buffer_offset)
     }
 
     #[inline]
-    pub unsafe fn construct_with_start_and_end(
-        this: *mut Self,
-        start: *const u8,
-        pc: *const u8,
-        end: *const u8,
-        buffer_offset: u32,
-    ) {
-        (*this).vptr = &raw const DECODER_VTABLE.0.0.slots as *const rt::Table;
+    pub unsafe fn construct(this: *mut Self, start: *const u8, pc: *const u8, end: *const u8, buffer_offset: u32) {
+        (*this).vptr = rt::table!(DECODER_VTABLE);
         (*this).start = start;
         (*this).pc = pc;
         (*this).end = end;
         (*this).buffer_offset = buffer_offset;
-        WasmError::construct(&raw mut (*this).error);
+        (*this).error = WasmError::new();
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).vptr = &raw const DECODER_VTABLE.0.0.slots as *const rt::Table;
+        (*this).vptr = rt::table!(DECODER_VTABLE);
         WasmError::destroy(&raw mut (*this).error);
     }
 
@@ -273,9 +402,9 @@ impl Decoder {
     #[inline]
     pub unsafe fn read_u32v<T: Copy, ValidationTag: Copy>(this: *mut Self, pc: *const u8, name: T) -> pair<u32, u32>
     where
-        Self: ReadLeb_3<T, ValidationTag, { TraceFlag::NoTrace as u8 }, false>,
+        Self: ReadLeb_2<T, ValidationTag, { TraceFlag::NoTrace as u8 }, false>,
     {
-        <Self as ReadLeb_3<T, ValidationTag, { TraceFlag::NoTrace as u8 }, false>>::read_leb(this, pc, name)
+        <Self as ReadLeb_2<T, ValidationTag, { TraceFlag::NoTrace as u8 }, false>>::read_leb(this, pc, name)
     }
 
     /// Reads a variable-length signed integer (little endian). Returns the read
@@ -283,9 +412,9 @@ impl Decoder {
     #[inline]
     pub unsafe fn read_i32v<T: Copy, ValidationTag: Copy>(this: *mut Self, pc: *const u8, name: T) -> pair<i32, u32>
     where
-        Self: ReadLeb_2<T, ValidationTag, { TraceFlag::NoTrace as u8 }, false>,
+        Self: ReadLeb_3<T, ValidationTag, { TraceFlag::NoTrace as u8 }, false>,
     {
-        <Self as ReadLeb_2<T, ValidationTag, { TraceFlag::NoTrace as u8 }, false>>::read_leb(this, pc, name)
+        <Self as ReadLeb_3<T, ValidationTag, { TraceFlag::NoTrace as u8 }, false>>::read_leb(this, pc, name)
     }
 
     /// Reads a variable-length unsigned integer (little endian). Returns the read
@@ -323,20 +452,20 @@ impl Decoder {
         this: *mut Self,
         format: *const i8,
         args: Args0,
-        args_3: Args1,
-        args_4: Args2,
+        args_2: Args1,
+        args_3: Args2,
     ) where
-        Self: Errorf<Args0, Args1, Args2>,
+        Self: ErrorfStr<Args0, Args1, Args2>,
     {
-        <Self as Errorf<Args0, Args1, Args2>>::errorf(this, Self::pc_offset(this), format, args, args_3, args_4);
+        <Self as ErrorfStr<Args0, Args1, Args2>>::errorf(this, Self::pc_offset(this), format, args, args_2, args_3);
     }
 
     #[inline(never)]
-    pub unsafe fn errorf_str_2<Args0: Copy, Args1: Copy>(this: *mut Self, format: *const i8, args: Args0, args_3: Args1)
+    pub unsafe fn errorf_str_2<Args0: Copy, Args1: Copy>(this: *mut Self, format: *const i8, args: Args0, args_2: Args1)
     where
-        Self: Errorf_2<Args0, Args1>,
+        Self: ErrorfWithArgs<Args0, Args1>,
     {
-        <Self as Errorf_2<Args0, Args1>>::errorf(this, Self::pc_offset(this), format, args, args_3);
+        <Self as ErrorfWithArgs<Args0, Args1>>::errorf(this, Self::pc_offset(this), format, args, args_2);
     }
 
     #[inline(never)]
@@ -344,21 +473,21 @@ impl Decoder {
         this: *mut Self,
         format: *const i8,
         args: *const i8,
-        args_3: Args1,
-        args_4: Args2,
-        args_5: *const i8,
+        args_2: Args1,
+        args_3: Args2,
+        args_4: *const i8,
     ) where
-        Self: Errorf_6<Args1, Args2>,
+        Self: ErrorfStrU32<Args1, Args2>,
     {
-        <Self as Errorf_6<Args1, Args2>>::errorf(this, Self::pc_offset(this), format, args, args_3, args_4, args_5);
+        <Self as ErrorfStrU32<Args1, Args2>>::errorf(this, Self::pc_offset(this), format, args, args_2, args_3, args_4);
     }
 
     #[inline(never)]
     pub unsafe fn errorf<Args0: Copy>(this: *mut Self, format: *const i8, args: Args0)
     where
-        Self: Errorf_3<Args0>,
+        Self: Errorf<Args0>,
     {
-        <Self as Errorf_3<Args0>>::errorf(this, Self::pc_offset(this), format, args);
+        <Self as Errorf<Args0>>::errorf(this, Self::pc_offset(this), format, args);
     }
 
     #[inline(never)]
@@ -367,20 +496,20 @@ impl Decoder {
         pc: *const u8,
         format: *const i8,
         args: Args0,
-        args_4: Args1,
-        args_5: Args2,
-        args_6: Args3,
+        args_2: Args1,
+        args_3: Args2,
+        args_4: Args3,
     ) where
-        Self: Errorf_4<Args0, Args1, Args2, Args3>,
+        Self: ErrorfStrWithArgs<Args0, Args1, Args2, Args3>,
     {
-        <Self as Errorf_4<Args0, Args1, Args2, Args3>>::errorf(
+        <Self as ErrorfStrWithArgs<Args0, Args1, Args2, Args3>>::errorf(
             this,
             Self::pc_offset_with_pc(this, pc),
             format,
             args,
+            args_2,
+            args_3,
             args_4,
-            args_5,
-            args_6,
         );
     }
 
@@ -390,11 +519,11 @@ impl Decoder {
         pc: *const u8,
         format: *const i8,
         args: Args0,
-        args_4: Args1,
+        args_2: Args1,
     ) where
-        Self: Errorf_2<Args0, Args1>,
+        Self: ErrorfWithArgs<Args0, Args1>,
     {
-        <Self as Errorf_2<Args0, Args1>>::errorf(this, Self::pc_offset_with_pc(this, pc), format, args, args_4);
+        <Self as ErrorfWithArgs<Args0, Args1>>::errorf(this, Self::pc_offset_with_pc(this, pc), format, args, args_2);
     }
 
     #[inline(never)]
@@ -403,22 +532,22 @@ impl Decoder {
         pc: *const u8,
         format: *const i8,
         args: Args0,
-        args_4: Args1,
+        args_2: Args1,
+        args_3: *const i8,
+        args_4: Args3,
         args_5: *const i8,
-        args_6: Args3,
-        args_7: *const i8,
     ) where
-        Self: Errorf_5<Args0, Args1, Args3>,
+        Self: ErrorfStrI32<Args0, Args1, Args3>,
     {
-        <Self as Errorf_5<Args0, Args1, Args3>>::errorf(
+        <Self as ErrorfStrI32<Args0, Args1, Args3>>::errorf(
             this,
             Self::pc_offset_with_pc(this, pc),
             format,
             args,
+            args_2,
+            args_3,
             args_4,
             args_5,
-            args_6,
-            args_7,
         );
     }
 
@@ -428,32 +557,32 @@ impl Decoder {
         pc: *const u8,
         format: *const i8,
         args: Args0,
-        args_4: Args1,
-        args_5: Args2,
+        args_2: Args1,
+        args_3: Args2,
     ) where
-        Self: Errorf<Args0, Args1, Args2>,
+        Self: ErrorfStr<Args0, Args1, Args2>,
     {
-        <Self as Errorf<Args0, Args1, Args2>>::errorf(
+        <Self as ErrorfStr<Args0, Args1, Args2>>::errorf(
             this,
             Self::pc_offset_with_pc(this, pc),
             format,
             args,
-            args_4,
-            args_5,
+            args_2,
+            args_3,
         );
     }
 
     #[inline(never)]
     pub unsafe fn errorf_str_3<Args0: Copy>(this: *mut Self, pc: *const u8, format: *const i8, args: Args0)
     where
-        Self: Errorf_3<Args0>,
+        Self: Errorf<Args0>,
     {
-        <Self as Errorf_3<Args0>>::errorf(this, Self::pc_offset_with_pc(this, pc), format, args);
+        <Self as Errorf<Args0>>::errorf(this, Self::pc_offset_with_pc(this, pc), format, args);
     }
 
     #[inline(never)]
-    pub unsafe fn errorf_u32_u8(this: *mut Self, offset: u32, format: *const i8, args: u8, args_4: u8) {
-        Self::verrorf(this, offset, format, rt::va!(args as i32, args_4 as i32));
+    pub unsafe fn errorf_u32_u8(this: *mut Self, offset: u32, format: *const i8, args: u8, args_2: u8) {
+        Self::verrorf(this, offset, format, rt::va!(args as i32, args_2 as i32));
     }
 
     #[inline(never)]
@@ -465,28 +594,24 @@ impl Decoder {
     #[inline]
     pub unsafe fn to_result<T: Copy>(ret: *mut Result<T>, this: *mut Self, val: *mut T)
     where
-        Result<T>: Construct_2 + Construct<*mut T>,
+        Result<T>: New + NewWithValue<T>,
     {
         if Self::failed(this) {
             if FlagValues::TRACE_WASM_DECODER.to_bool() {
                 print_f(
                     c"Result error: %s\n".as_ptr(),
-                    rt::va!(<basic_string<i8>>::c_str(WasmError::message(&raw const (*this).error))),
+                    rt::va!(string::c_str(WasmError::message(&raw const (*this).error))),
                 );
             }
-            {
-                rt::temp!(t, WasmError);
-                WasmError::construct_copy(t.p(), &raw const (*this).error);
-                <Result<T> as Construct_2>::construct(ret, t.live());
-            }
+            *ret = { <Result<T> as New>::new(&mut rt::scoped(WasmError::new_copy(&raw const (*this).error)).0) };
             return;
         }
-        <Result<T> as Construct<*mut T>>::construct(ret, val);
+        *ret = <Result<T> as NewWithValue<T>>::new(val);
     }
 
     #[inline]
     pub unsafe fn consume_little_endian<const N: bool>(this: *mut Self, name: *const i8) -> u8 {
-        trace_if!(TraceFlag::trace_flag(N as u8), c"  +%u  %-20s: ".as_ptr(), Self::pc_offset(this), name);
+        trace_if!(TraceFlag::from_raw(N as u8), c"  +%u  %-20s: ".as_ptr(), Self::pc_offset(this), name);
         if !Self::check_available(this, size_of::<u8>() as u32) {
             Self::trace_off_end(this);
             (*this).pc = (*this).end;
@@ -494,7 +619,7 @@ impl Decoder {
         }
         let val = Self::read_little_endian_u8_no_validation_tag(this, (*this).pc, DecoderNoName::new(name));
         Self::trace_byte_range(this, (*this).pc, (*this).pc.add(size_of::<u8>()));
-        trace_if!(TraceFlag::trace_flag(N as u8), c"= %d\n".as_ptr(), val as i32);
+        trace_if!(TraceFlag::from_raw(N as u8), c"= %d\n".as_ptr(), val as i32);
         (*this).pc = (*this).pc.add(size_of::<u8>());
         val
     }
@@ -507,16 +632,16 @@ impl Decoder {
         pc: *const u8,
         name: *const i8,
     ) -> pair<i32, u32> {
-        trace_if!(TraceFlag::trace_flag(N as u8), c"  +%u  %-20s: ".as_ptr(), Self::pc_offset(this), name);
+        trace_if!(TraceFlag::from_raw(N as u8), c"  +%u  %-20s: ".as_ptr(), Self::pc_offset(this), name);
         // Fast path for single-byte integers.
         if (!FullValidationTag::VALIDATE || pc < (*this).end) && (*pc & 0x80) == 0 {
-            trace_if!(TraceFlag::trace_flag(N as u8), c"%02x ".as_ptr(), *pc as i32);
+            trace_if!(TraceFlag::from_raw(N as u8), c"%02x ".as_ptr(), *pc as i32);
             let mut result = *pc as i32;
             // Perform sign extension.
             let sign_ext_shift = (8 * size_of::<i32>()) as i32 - 7;
             result = (result << sign_ext_shift) >> sign_ext_shift;
-            trace_if!(TraceFlag::trace_flag(N as u8), c"= %li\n".as_ptr(), result as isize);
-            return pair::with_u1_4(result, 1);
+            trace_if!(TraceFlag::from_raw(N as u8), c"= %li\n".as_ptr(), result as isize);
+            return pair::with_u1_3(result, 1);
         }
         // Multi-byte unsigned 32-bit LEBs (indices, counts, prefixed opcodes) and
         // 33-bit signed LEBs (wasm_gc heap/block type indices) are almost always 2
@@ -524,7 +649,7 @@ impl Decoder {
         // bytes. Try a narrow SWAR load first for those, while sending general
         // signed constants (i32.const, i64.const) straight to the 8-byte SWAR load.
         let mut decoded = pair::<i32, u32>::new_i32();
-        if !matches!(TraceFlag::trace_flag(N as u8), TraceFlag::NoTrace) && FlagValues::TRACE_WASM_DECODER.to_bool() {
+        if !matches!(TraceFlag::from_raw(N as u8), TraceFlag::NoTrace) && FlagValues::TRACE_WASM_DECODER.to_bool() {
             pair::<i32, u32>::assign_move(&raw mut decoded, &mut Self::read_leb_byte_by_byte::<N>(this, pc, name));
         } else {
             pair::<i32, u32>::assign_move(
@@ -548,16 +673,16 @@ impl Decoder {
     where
         Self: ReadLebSwar<*const i8, FullValidationTag, SIZE_IN_BITS, T, { FullValidationTag::VALIDATE }, true, M>,
     {
-        trace_if!(TraceFlag::trace_flag(false as u8), c"  +%u  %-20s: ".as_ptr(), Self::pc_offset(this), name);
+        trace_if!(TraceFlag::from_raw(false as u8), c"  +%u  %-20s: ".as_ptr(), Self::pc_offset(this), name);
         // Fast path for single-byte integers.
         if (!FullValidationTag::VALIDATE || pc < (*this).end) && (*pc & 0x80) == 0 {
-            trace_if!(TraceFlag::trace_flag(false as u8), c"%02x ".as_ptr(), *pc as i32);
+            trace_if!(TraceFlag::from_raw(false as u8), c"%02x ".as_ptr(), *pc as i32);
             let mut result = *pc as isize;
             // Perform sign extension.
             let sign_ext_shift = (8 * size_of::<isize>()) as i32 - 7;
             result = (result << sign_ext_shift) >> sign_ext_shift;
-            trace_if!(TraceFlag::trace_flag(false as u8), c"= %li\n".as_ptr(), result);
-            return pair::with_u1_4(result, 1);
+            trace_if!(TraceFlag::from_raw(false as u8), c"= %li\n".as_ptr(), result);
+            return pair::with_u1_3(result, 1);
         }
         // Multi-byte unsigned 32-bit LEBs (indices, counts, prefixed opcodes) and
         // 33-bit signed LEBs (wasm_gc heap/block type indices) are almost always 2
@@ -565,8 +690,7 @@ impl Decoder {
         // bytes. Try a narrow SWAR load first for those, while sending general
         // signed constants (i32.const, i64.const) straight to the 8-byte SWAR load.
         let mut decoded = pair::<isize, u32>::new_isize();
-        if !matches!(TraceFlag::trace_flag(false as u8), TraceFlag::NoTrace) && FlagValues::TRACE_WASM_DECODER.to_bool()
-        {
+        if !matches!(TraceFlag::from_raw(false as u8), TraceFlag::NoTrace) && FlagValues::TRACE_WASM_DECODER.to_bool() {
             pair::<isize, u32>::assign_move(
                 &raw mut decoded,
                 &mut Self::read_leb_byte_by_byte_isize_full_validation_tag::<N>(this, pc, name),
@@ -599,16 +723,16 @@ impl Decoder {
     where
         Self: ReadLebSwar<DecoderNoName, NoValidationTag, SIZE_IN_BITS, T, { NoValidationTag::VALIDATE }, false, M>,
     {
-        trace_if!(TraceFlag::trace_flag(false as u8), c"  +%u  %-20s: ".as_ptr(), Self::pc_offset(this), name.to_str());
+        trace_if!(TraceFlag::from_raw(false as u8), c"  +%u  %-20s: ".as_ptr(), Self::pc_offset(this), name.to_str());
         // Fast path for single-byte integers.
         if (!NoValidationTag::VALIDATE || pc < (*this).end) && (*pc & 0x80) == 0 {
-            trace_if!(TraceFlag::trace_flag(false as u8), c"%02x ".as_ptr(), *pc as i32);
+            trace_if!(TraceFlag::from_raw(false as u8), c"%02x ".as_ptr(), *pc as i32);
             let mut result = *pc as isize;
             // Perform sign extension.
             let sign_ext_shift = (8 * size_of::<isize>()) as i32 - 7;
             result = (result << sign_ext_shift) >> sign_ext_shift;
-            trace_if!(TraceFlag::trace_flag(false as u8), c"= %li\n".as_ptr(), result);
-            return pair::with_u1_4(result, 1);
+            trace_if!(TraceFlag::from_raw(false as u8), c"= %li\n".as_ptr(), result);
+            return pair::with_u1_3(result, 1);
         }
         // Multi-byte unsigned 32-bit LEBs (indices, counts, prefixed opcodes) and
         // 33-bit signed LEBs (wasm_gc heap/block type indices) are almost always 2
@@ -616,8 +740,7 @@ impl Decoder {
         // bytes. Try a narrow SWAR load first for those, while sending general
         // signed constants (i32.const, i64.const) straight to the 8-byte SWAR load.
         let mut decoded = pair::<isize, u32>::new_isize();
-        if !matches!(TraceFlag::trace_flag(false as u8), TraceFlag::NoTrace) && FlagValues::TRACE_WASM_DECODER.to_bool()
-        {
+        if !matches!(TraceFlag::from_raw(false as u8), TraceFlag::NoTrace) && FlagValues::TRACE_WASM_DECODER.to_bool() {
             pair::<isize, u32>::assign_move(
                 &raw mut decoded,
                 &mut Self::read_leb_byte_by_byte_isize_no_validation_tag::<N>(this, pc, name),
@@ -643,13 +766,13 @@ impl Decoder {
 
     #[inline(always)]
     pub unsafe fn read_leb<const N: bool>(this: *mut Self, pc: *const u8, name: *const i8) -> pair<u32, u32> {
-        trace_if!(TraceFlag::trace_flag(N as u8), c"  +%u  %-20s: ".as_ptr(), Self::pc_offset(this), name);
+        trace_if!(TraceFlag::from_raw(N as u8), c"  +%u  %-20s: ".as_ptr(), Self::pc_offset(this), name);
         // Fast path for single-byte integers.
         if (!FullValidationTag::VALIDATE || pc < (*this).end) && (*pc & 0x80) == 0 {
-            trace_if!(TraceFlag::trace_flag(N as u8), c"%02x ".as_ptr(), *pc as i32);
+            trace_if!(TraceFlag::from_raw(N as u8), c"%02x ".as_ptr(), *pc as i32);
             let result = *pc as u32;
-            trace_if!(TraceFlag::trace_flag(N as u8), c"= %lu\n".as_ptr(), result as usize);
-            return pair::with_u1_4(result, 1);
+            trace_if!(TraceFlag::from_raw(N as u8), c"= %lu\n".as_ptr(), result as usize);
+            return pair::with_u1_3(result, 1);
         }
         // Multi-byte unsigned 32-bit LEBs (indices, counts, prefixed opcodes) and
         // 33-bit signed LEBs (wasm_gc heap/block type indices) are almost always 2
@@ -657,7 +780,7 @@ impl Decoder {
         // bytes. Try a narrow SWAR load first for those, while sending general
         // signed constants (i32.const, i64.const) straight to the 8-byte SWAR load.
         let mut decoded = pair::<u32, u32>::new_u32();
-        if !matches!(TraceFlag::trace_flag(N as u8), TraceFlag::NoTrace) && FlagValues::TRACE_WASM_DECODER.to_bool() {
+        if !matches!(TraceFlag::from_raw(N as u8), TraceFlag::NoTrace) && FlagValues::TRACE_WASM_DECODER.to_bool() {
             pair::<u32, u32>::assign_move(
                 &raw mut decoded,
                 &mut Self::read_leb_byte_by_byte_u32_full_validation_tag::<N>(this, pc, name),
@@ -1052,7 +1175,7 @@ impl Decoder {
             let mut b: u8 = 0;
             if !at_end {
                 b = *pc;
-                trace_if!(TraceFlag::trace_flag(N as u8), c"%02x ".as_ptr(), b as i32);
+                trace_if!(TraceFlag::from_raw(N as u8), c"%02x ".as_ptr(), b as i32);
                 result |= ((b & 0x7f) as u32) << shift;
             }
             if !is_last_byte && (b & 0x80) != 0 {
@@ -1060,10 +1183,11 @@ impl Decoder {
                 continue;
             }
             if at_end || (b & 0x80) != 0 {
-                trace_if!(
-                    TraceFlag::trace_flag(N as u8),
-                    if at_end { c"<end> ".as_ptr() } else { c"<length overflow> ".as_ptr() }
-                );
+                if FlagValues::TRACE_WASM_DECODER.to_bool()
+                    && !matches!(TraceFlag::from_raw(N as u8), TraceFlag::NoTrace)
+                {
+                    print_f(if at_end { c"<end> ".as_ptr() } else { c"<length overflow> ".as_ptr() }, rt::va!());
+                }
                 Self::errorf_str_str_str::<*const i8, *const i8>(
                     this,
                     pc,
@@ -1071,20 +1195,20 @@ impl Decoder {
                     if at_end { c"reached end".as_ptr() } else { c"length overflow".as_ptr() },
                     name,
                 );
-                return pair::with_u1_4(0, 0);
+                return pair::with_u1_3(0, 0);
             }
             if is_last_byte {
                 let valid_extra_bits = Self::is_valid_leb_last_byte::<32>(b);
                 if !valid_extra_bits {
                     Self::error_with_pc(this, pc, c"extra bits in varint".as_ptr());
-                    return pair::with_u1_4(0, 0);
+                    return pair::with_u1_3(0, 0);
                 }
             }
             // Clamps to 0 when the final byte already reaches the MSB of IntType
             // (e.g. 5th byte of int32_t or 10th byte of int64_t).
             let sign_ext_shift = ((8 * size_of::<i32>()) as i32).wrapping_sub(shift).wrapping_sub(7).max(0);
             let signed_result = (result.wrapping_shl(sign_ext_shift as u32) as i32).wrapping_shr(sign_ext_shift as u32);
-            trace_if!(TraceFlag::trace_flag(N as u8), c"= %li\n".as_ptr(), signed_result as isize);
+            trace_if!(TraceFlag::from_raw(N as u8), c"= %li\n".as_ptr(), signed_result as isize);
             return pair::with_u1(signed_result, (byte_index + 1) as u32);
         }
         unreachable!()
@@ -1105,7 +1229,7 @@ impl Decoder {
             let mut b: u8 = 0;
             if !at_end {
                 b = *pc;
-                trace_if!(TraceFlag::trace_flag(false as u8), c"%02x ".as_ptr(), b as i32);
+                trace_if!(TraceFlag::from_raw(false as u8), c"%02x ".as_ptr(), b as i32);
                 result |= ((b & 0x7f) as usize) << shift;
             }
             if !is_last_byte && (b & 0x80) != 0 {
@@ -1113,10 +1237,11 @@ impl Decoder {
                 continue;
             }
             if at_end || (b & 0x80) != 0 {
-                trace_if!(
-                    TraceFlag::trace_flag(false as u8),
-                    if at_end { c"<end> ".as_ptr() } else { c"<length overflow> ".as_ptr() }
-                );
+                if FlagValues::TRACE_WASM_DECODER.to_bool()
+                    && !matches!(TraceFlag::from_raw(false as u8), TraceFlag::NoTrace)
+                {
+                    print_f(if at_end { c"<end> ".as_ptr() } else { c"<length overflow> ".as_ptr() }, rt::va!());
+                }
                 Self::errorf_str_str_str::<*const i8, *const i8>(
                     this,
                     pc,
@@ -1138,7 +1263,7 @@ impl Decoder {
             let sign_ext_shift = ((8 * size_of::<isize>()) as i32).wrapping_sub(shift).wrapping_sub(7).max(0);
             let signed_result =
                 (result.wrapping_shl(sign_ext_shift as u32) as isize).wrapping_shr(sign_ext_shift as u32);
-            trace_if!(TraceFlag::trace_flag(false as u8), c"= %li\n".as_ptr(), signed_result);
+            trace_if!(TraceFlag::from_raw(false as u8), c"= %li\n".as_ptr(), signed_result);
             return pair::with_u1(signed_result, (byte_index + 1) as u32);
         }
         unreachable!()
@@ -1159,7 +1284,7 @@ impl Decoder {
             let mut b: u8 = 0;
             if !at_end {
                 b = *pc;
-                trace_if!(TraceFlag::trace_flag(false as u8), c"%02x ".as_ptr(), b as i32);
+                trace_if!(TraceFlag::from_raw(false as u8), c"%02x ".as_ptr(), b as i32);
                 result |= ((b & 0x7f) as usize) << shift;
             }
             if !is_last_byte && (b & 0x80) != 0 {
@@ -1171,7 +1296,7 @@ impl Decoder {
             let sign_ext_shift = ((8 * size_of::<isize>()) as i32).wrapping_sub(shift).wrapping_sub(7).max(0);
             let signed_result =
                 (result.wrapping_shl(sign_ext_shift as u32) as isize).wrapping_shr(sign_ext_shift as u32);
-            trace_if!(TraceFlag::trace_flag(false as u8), c"= %li\n".as_ptr(), signed_result);
+            trace_if!(TraceFlag::from_raw(false as u8), c"= %li\n".as_ptr(), signed_result);
             return pair::with_u1(signed_result, (byte_index + 1) as u32);
         }
         unreachable!()
@@ -1192,7 +1317,7 @@ impl Decoder {
             let mut b: u8 = 0;
             if !at_end {
                 b = *pc;
-                trace_if!(TraceFlag::trace_flag(N as u8), c"%02x ".as_ptr(), b as i32);
+                trace_if!(TraceFlag::from_raw(N as u8), c"%02x ".as_ptr(), b as i32);
                 result |= ((b & 0x7f) as u32) << shift;
             }
             if !is_last_byte && (b & 0x80) != 0 {
@@ -1200,10 +1325,11 @@ impl Decoder {
                 continue;
             }
             if at_end || (b & 0x80) != 0 {
-                trace_if!(
-                    TraceFlag::trace_flag(N as u8),
-                    if at_end { c"<end> ".as_ptr() } else { c"<length overflow> ".as_ptr() }
-                );
+                if FlagValues::TRACE_WASM_DECODER.to_bool()
+                    && !matches!(TraceFlag::from_raw(N as u8), TraceFlag::NoTrace)
+                {
+                    print_f(if at_end { c"<end> ".as_ptr() } else { c"<length overflow> ".as_ptr() }, rt::va!());
+                }
                 Self::errorf_str_str_str::<*const i8, *const i8>(
                     this,
                     pc,
@@ -1220,7 +1346,7 @@ impl Decoder {
                     return pair::<u32, u32>::with_u1_i32_u32(0, 0);
                 }
             }
-            trace_if!(TraceFlag::trace_flag(N as u8), c"= %lu\n".as_ptr(), result as usize);
+            trace_if!(TraceFlag::from_raw(N as u8), c"= %lu\n".as_ptr(), result as usize);
             return pair::with_u1(result, (byte_index + 1) as u32);
         }
         unreachable!()
@@ -1240,7 +1366,7 @@ impl Decoder {
         if FullValidationTag::VALIDATE && index > 0xfff {
             Self::errorf_str_3::<u32>(this, pc, c"Invalid prefixed opcode %d".as_ptr(), index);
             // On validation failure we return "unreachable" (opcode 0).
-            return pair::with_u1_4(EXPR_UNREACHABLE, 0);
+            return pair::with_u1_3(EXPR_UNREACHABLE, 0);
         }
         if index > 0xff {
             return pair::with_u1(((*pc as u32) << 12) | index, length);
@@ -1262,7 +1388,7 @@ impl Decoder {
         if NoValidationTag::VALIDATE && index > 0xfff {
             Self::errorf_str_3::<u32>(this, pc, c"Invalid prefixed opcode %d".as_ptr(), index);
             // On validation failure we return "unreachable" (opcode 0).
-            return pair::with_u1_4(EXPR_UNREACHABLE, 0);
+            return pair::with_u1_3(EXPR_UNREACHABLE, 0);
         }
         if index > 0xff {
             return pair::with_u1(((*pc as u32) << 12) | index, length);
@@ -1277,8 +1403,8 @@ impl Decoder {
     #[inline]
     pub unsafe fn consume_u8_with_tracer(this: *mut Self, name: *const i8, tracer: *mut ITracer) -> u8 {
         if !tracer.is_null() {
-            ((**(tracer as *const *const ITracerVtable)).bytes)(tracer, (*this).pc, size_of::<u8>() as u32);
-            ((**(tracer as *const *const ITracerVtable)).description)(tracer, name);
+            ITracer::bytes(tracer, (*this).pc, size_of::<u8>() as u32);
+            ITracer::description(tracer, name);
         }
         Self::consume_little_endian::<false>(this, name)
     }
@@ -1287,8 +1413,8 @@ impl Decoder {
     #[inline]
     pub unsafe fn consume_u32(this: *mut Self, name: *const i8, tracer: *mut ITracer) -> u32 {
         if !tracer.is_null() {
-            ((**(tracer as *const *const ITracerVtable)).bytes)(tracer, (*this).pc, size_of::<u32>() as u32);
-            ((**(tracer as *const *const ITracerVtable)).description)(tracer, name);
+            ITracer::bytes(tracer, (*this).pc, size_of::<u32>() as u32);
+            ITracer::description(tracer, name);
         }
         Self::consume_little_endian_u32(this, name)
     }
@@ -1305,8 +1431,8 @@ impl Decoder {
     pub unsafe fn consume_u32v_with_tracer(this: *mut Self, name: *const i8, tracer: *mut ITracer) -> u32 {
         let pair { first: result, second: length } = Self::read_leb::<false>(this, (*this).pc, name);
         if !tracer.is_null() {
-            ((**(tracer as *const *const ITracerVtable)).bytes)(tracer, (*this).pc, length);
-            ((**(tracer as *const *const ITracerVtable)).description)(tracer, name);
+            ITracer::bytes(tracer, (*this).pc, length);
+            ITracer::description(tracer, name);
         }
         (*this).pc = (*this).pc.offset(length as isize);
         result
@@ -1326,8 +1452,8 @@ impl Decoder {
     pub unsafe fn consume_u64v(this: *mut Self, name: *const i8, tracer: *mut ITracer) -> usize {
         let pair { first: result, second: length } = Self::read_leb_usize_full_validation_tag(this, (*this).pc, name);
         if !tracer.is_null() {
-            ((**(tracer as *const *const ITracerVtable)).bytes)(tracer, (*this).pc, length);
-            ((**(tracer as *const *const ITracerVtable)).description)(tracer, name);
+            ITracer::bytes(tracer, (*this).pc, length);
+            ITracer::description(tracer, name);
         }
         (*this).pc = (*this).pc.offset(length as isize);
         result
@@ -1350,8 +1476,8 @@ impl Decoder {
     #[inline]
     pub unsafe fn consume_bytes_with_tracer(this: *mut Self, size: u32, name: *const i8, tracer: *mut ITracer) {
         if !tracer.is_null() {
-            ((**(tracer as *const *const ITracerVtable)).bytes)(tracer, (*this).pc, size);
-            ((**(tracer as *const *const ITracerVtable)).description)(tracer, name);
+            ITracer::bytes(tracer, (*this).pc, size);
+            ITracer::description(tracer, name);
         }
         Self::consume_bytes(this, size, std::ptr::null::<i8>());
     }
@@ -1397,22 +1523,22 @@ impl Decoder {
         pc: *const u8,
         format: *const i8,
         args: i32,
-        args_4: *const i8,
+        args_2: *const i8,
+        args_3: *const i8,
+        args_4: u32,
         args_5: *const i8,
         args_6: u32,
-        args_7: *const i8,
-        args_8: u32,
     ) {
         Self::errorf_u32_i32_u32(
             this,
             Self::pc_offset_with_pc(this, pc),
             format,
             args,
+            args_2,
+            args_3,
             args_4,
             args_5,
             args_6,
-            args_7,
-            args_8,
         );
     }
 
@@ -1422,26 +1548,26 @@ impl Decoder {
         pc: *const u8,
         format: *const i8,
         args: u32,
+        args_2: u32,
+        args_3: u32,
         args_4: u32,
         args_5: u32,
         args_6: u32,
         args_7: u32,
         args_8: u32,
-        args_9: u32,
-        args_10: u32,
     ) {
         Self::errorf_u32_u32_u32_u32_2(
             this,
             Self::pc_offset_with_pc(this, pc),
             format,
             args,
+            args_2,
+            args_3,
             args_4,
             args_5,
             args_6,
             args_7,
             args_8,
-            args_9,
-            args_10,
         );
     }
 
@@ -1451,11 +1577,11 @@ impl Decoder {
         offset: u32,
         format: *const i8,
         args: *const i8,
+        args_2: *const i8,
+        args_3: *const i8,
         args_4: *const i8,
-        args_5: *const i8,
-        args_6: *const i8,
     ) {
-        Self::verrorf(this, offset, format, rt::va!(args, args_4, args_5, args_6));
+        Self::verrorf(this, offset, format, rt::va!(args, args_2, args_3, args_4));
     }
 
     #[inline(never)]
@@ -1464,10 +1590,10 @@ impl Decoder {
         offset: u32,
         format: *const i8,
         args: *const i8,
-        args_4: *const i8,
-        args_5: *const i8,
+        args_2: *const i8,
+        args_3: *const i8,
     ) {
-        Self::verrorf(this, offset, format, rt::va!(args, args_4, args_5));
+        Self::verrorf(this, offset, format, rt::va!(args, args_2, args_3));
     }
 
     #[inline(never)]
@@ -1476,9 +1602,9 @@ impl Decoder {
         offset: u32,
         format: *const i8,
         args: *const i8,
-        args_4: *const i8,
+        args_2: *const i8,
     ) {
-        Self::verrorf(this, offset, format, rt::va!(args, args_4));
+        Self::verrorf(this, offset, format, rt::va!(args, args_2));
     }
 
     #[inline(never)]
@@ -1487,12 +1613,12 @@ impl Decoder {
         offset: u32,
         format: *const i8,
         args: *const i8,
-        args_4: i32,
+        args_2: i32,
+        args_3: *const i8,
+        args_4: *const i8,
         args_5: *const i8,
-        args_6: *const i8,
-        args_7: *const i8,
     ) {
-        Self::verrorf(this, offset, format, rt::va!(args, args_4, args_5, args_6, args_7));
+        Self::verrorf(this, offset, format, rt::va!(args, args_2, args_3, args_4, args_5));
     }
 
     #[inline(never)]
@@ -1501,10 +1627,10 @@ impl Decoder {
         offset: u32,
         format: *const i8,
         args: *const i8,
-        args_4: i32,
-        args_5: i32,
+        args_2: i32,
+        args_3: i32,
     ) {
-        Self::verrorf(this, offset, format, rt::va!(args, args_4, args_5));
+        Self::verrorf(this, offset, format, rt::va!(args, args_2, args_3));
     }
 
     #[inline(never)]
@@ -1513,15 +1639,15 @@ impl Decoder {
         offset: u32,
         format: *const i8,
         args: *const i8,
-        args_4: u8,
-        args_5: u8,
+        args_2: u8,
+        args_3: u8,
     ) {
-        Self::verrorf(this, offset, format, rt::va!(args, args_4 as i32, args_5 as i32));
+        Self::verrorf(this, offset, format, rt::va!(args, args_2 as i32, args_3 as i32));
     }
 
     #[inline(never)]
-    pub unsafe fn errorf_u32_str_u8(this: *mut Self, offset: u32, format: *const i8, args: *const i8, args_4: u8) {
-        Self::verrorf(this, offset, format, rt::va!(args, args_4 as i32));
+    pub unsafe fn errorf_u32_str_u8(this: *mut Self, offset: u32, format: *const i8, args: *const i8, args_2: u8) {
+        Self::verrorf(this, offset, format, rt::va!(args, args_2 as i32));
     }
 
     #[inline(never)]
@@ -1530,11 +1656,11 @@ impl Decoder {
         offset: u32,
         format: *const i8,
         args: *const i8,
-        args_4: u32,
-        args_5: *const i8,
-        args_6: *const i8,
+        args_2: u32,
+        args_3: *const i8,
+        args_4: *const i8,
     ) {
-        Self::verrorf(this, offset, format, rt::va!(args, args_4, args_5, args_6));
+        Self::verrorf(this, offset, format, rt::va!(args, args_2, args_3, args_4));
     }
 
     #[inline(never)]
@@ -1543,10 +1669,10 @@ impl Decoder {
         offset: u32,
         format: *const i8,
         args: *const i8,
-        args_4: u32,
-        args_5: *const i8,
+        args_2: u32,
+        args_3: *const i8,
     ) {
-        Self::verrorf(this, offset, format, rt::va!(args, args_4, args_5));
+        Self::verrorf(this, offset, format, rt::va!(args, args_2, args_3));
     }
 
     #[inline(never)]
@@ -1555,11 +1681,11 @@ impl Decoder {
         offset: u32,
         format: *const i8,
         args: *const i8,
-        args_4: u32,
-        args_5: i32,
-        args_6: *const i8,
+        args_2: u32,
+        args_3: i32,
+        args_4: *const i8,
     ) {
-        Self::verrorf(this, offset, format, rt::va!(args, args_4, args_5, args_6));
+        Self::verrorf(this, offset, format, rt::va!(args, args_2, args_3, args_4));
     }
 
     #[inline(never)]
@@ -1568,11 +1694,11 @@ impl Decoder {
         offset: u32,
         format: *const i8,
         args: *const i8,
-        args_4: u32,
-        args_5: u32,
-        args_6: *const i8,
+        args_2: u32,
+        args_3: u32,
+        args_4: *const i8,
     ) {
-        Self::verrorf(this, offset, format, rt::va!(args, args_4, args_5, args_6));
+        Self::verrorf(this, offset, format, rt::va!(args, args_2, args_3, args_4));
     }
 
     #[inline(never)]
@@ -1581,10 +1707,10 @@ impl Decoder {
         offset: u32,
         format: *const i8,
         args: *const i8,
-        args_4: u32,
-        args_5: u32,
+        args_2: u32,
+        args_3: u32,
     ) {
-        Self::verrorf(this, offset, format, rt::va!(args, args_4, args_5));
+        Self::verrorf(this, offset, format, rt::va!(args, args_2, args_3));
     }
 
     #[inline(never)]
@@ -1593,15 +1719,15 @@ impl Decoder {
         offset: u32,
         format: *const i8,
         args: *const i8,
-        args_4: u32,
-        args_5: usize,
+        args_2: u32,
+        args_3: usize,
     ) {
-        Self::verrorf(this, offset, format, rt::va!(args, args_4, args_5));
+        Self::verrorf(this, offset, format, rt::va!(args, args_2, args_3));
     }
 
     #[inline(never)]
-    pub unsafe fn errorf_u32_str_u32(this: *mut Self, offset: u32, format: *const i8, args: *const i8, args_4: u32) {
-        Self::verrorf(this, offset, format, rt::va!(args, args_4));
+    pub unsafe fn errorf_u32_str_u32(this: *mut Self, offset: u32, format: *const i8, args: *const i8, args_2: u32) {
+        Self::verrorf(this, offset, format, rt::va!(args, args_2));
     }
 
     #[inline(never)]
@@ -1610,12 +1736,12 @@ impl Decoder {
         offset: u32,
         format: *const i8,
         args: *const i8,
-        args_4: usize,
+        args_2: usize,
+        args_3: *const i8,
+        args_4: u32,
         args_5: *const i8,
-        args_6: u32,
-        args_7: *const i8,
     ) {
-        Self::verrorf(this, offset, format, rt::va!(args, args_4, args_5, args_6, args_7));
+        Self::verrorf(this, offset, format, rt::va!(args, args_2, args_3, args_4, args_5));
     }
 
     #[inline(never)]
@@ -1624,12 +1750,12 @@ impl Decoder {
         offset: u32,
         format: *const i8,
         args: *const i8,
+        args_2: usize,
+        args_3: *const i8,
         args_4: usize,
         args_5: *const i8,
-        args_6: usize,
-        args_7: *const i8,
     ) {
-        Self::verrorf(this, offset, format, rt::va!(args, args_4, args_5, args_6, args_7));
+        Self::verrorf(this, offset, format, rt::va!(args, args_2, args_3, args_4, args_5));
     }
 
     #[inline(never)]
@@ -1638,10 +1764,10 @@ impl Decoder {
         offset: u32,
         format: *const i8,
         args: *const i8,
-        args_4: usize,
-        args_5: usize,
+        args_2: usize,
+        args_3: usize,
     ) {
-        Self::verrorf(this, offset, format, rt::va!(args, args_4, args_5));
+        Self::verrorf(this, offset, format, rt::va!(args, args_2, args_3));
     }
 
     #[inline(never)]
@@ -1650,10 +1776,10 @@ impl Decoder {
         offset: u32,
         format: *const i8,
         args: *const i8,
-        args_4: ModuleTypeIndex,
-        args_5: *const i8,
+        args_2: ModuleTypeIndex,
+        args_3: *const i8,
     ) {
-        Self::verrorf(this, offset, format, rt::va!(args, rt::word_of::<ModuleTypeIndex>(args_4), args_5));
+        Self::verrorf(this, offset, format, rt::va!(args, rt::word_of::<ModuleTypeIndex>(args_2), args_3));
     }
 
     #[inline(never)]
@@ -1662,11 +1788,11 @@ impl Decoder {
         offset: u32,
         format: *const i8,
         args: *const i8,
-        args_4: ModuleTypeIndex,
-        args_5: u32,
-        args_6: *const i8,
+        args_2: ModuleTypeIndex,
+        args_3: u32,
+        args_4: *const i8,
     ) {
-        Self::verrorf(this, offset, format, rt::va!(args, rt::word_of::<ModuleTypeIndex>(args_4), args_5, args_6));
+        Self::verrorf(this, offset, format, rt::va!(args, rt::word_of::<ModuleTypeIndex>(args_2), args_3, args_4));
     }
 
     #[inline(never)]
@@ -1680,18 +1806,18 @@ impl Decoder {
         offset: u32,
         format: *const i8,
         args: i32,
-        args_4: *const i8,
+        args_2: *const i8,
+        args_3: *const i8,
+        args_4: u32,
         args_5: *const i8,
         args_6: u32,
-        args_7: *const i8,
-        args_8: u32,
     ) {
-        Self::verrorf(this, offset, format, rt::va!(args, args_4, args_5, args_6, args_7, args_8));
+        Self::verrorf(this, offset, format, rt::va!(args, args_2, args_3, args_4, args_5, args_6));
     }
 
     #[inline(never)]
-    pub unsafe fn errorf_u32_i32_str(this: *mut Self, offset: u32, format: *const i8, args: i32, args_4: u32) {
-        Self::verrorf(this, offset, format, rt::va!(args, args_4));
+    pub unsafe fn errorf_u32_i32_str(this: *mut Self, offset: u32, format: *const i8, args: i32, args_2: u32) {
+        Self::verrorf(this, offset, format, rt::va!(args, args_2));
     }
 
     #[inline(never)]
@@ -1710,16 +1836,16 @@ impl Decoder {
         offset: u32,
         format: *const i8,
         args: u8,
-        args_4: *const i8,
-        args_5: u32,
-        args_6: u32,
+        args_2: *const i8,
+        args_3: u32,
+        args_4: u32,
     ) {
-        Self::verrorf(this, offset, format, rt::va!(args as i32, args_4, args_5, args_6));
+        Self::verrorf(this, offset, format, rt::va!(args as i32, args_2, args_3, args_4));
     }
 
     #[inline(never)]
-    pub unsafe fn errorf_u32_u8_u32(this: *mut Self, offset: u32, format: *const i8, args: u8, args_4: u32) {
-        Self::verrorf(this, offset, format, rt::va!(args as i32, args_4));
+    pub unsafe fn errorf_u32_u8_u32(this: *mut Self, offset: u32, format: *const i8, args: u8, args_2: u32) {
+        Self::verrorf(this, offset, format, rt::va!(args as i32, args_2));
     }
 
     #[inline(never)]
@@ -1728,12 +1854,12 @@ impl Decoder {
         offset: u32,
         format: *const i8,
         args: u32,
-        args_4: *const i8,
+        args_2: *const i8,
+        args_3: *const i8,
+        args_4: u32,
         args_5: *const i8,
-        args_6: u32,
-        args_7: *const i8,
     ) {
-        Self::verrorf(this, offset, format, rt::va!(args, args_4, args_5, args_6, args_7));
+        Self::verrorf(this, offset, format, rt::va!(args, args_2, args_3, args_4, args_5));
     }
 
     #[inline(never)]
@@ -1742,10 +1868,10 @@ impl Decoder {
         offset: u32,
         format: *const i8,
         args: u32,
-        args_4: *const i8,
-        args_5: *const i8,
+        args_2: *const i8,
+        args_3: *const i8,
     ) {
-        Self::verrorf(this, offset, format, rt::va!(args, args_4, args_5));
+        Self::verrorf(this, offset, format, rt::va!(args, args_2, args_3));
     }
 
     #[inline(never)]
@@ -1754,10 +1880,10 @@ impl Decoder {
         offset: u32,
         format: *const i8,
         args: u32,
-        args_4: *const i8,
-        args_5: u32,
+        args_2: *const i8,
+        args_3: u32,
     ) {
-        Self::verrorf(this, offset, format, rt::va!(args, args_4, args_5));
+        Self::verrorf(this, offset, format, rt::va!(args, args_2, args_3));
     }
 
     #[inline(never)]
@@ -1766,14 +1892,14 @@ impl Decoder {
         offset: u32,
         format: *const i8,
         args: u32,
-        args_4: *const i8,
+        args_2: *const i8,
     ) {
-        Self::verrorf(this, offset, format, rt::va!(args, args_4));
+        Self::verrorf(this, offset, format, rt::va!(args, args_2));
     }
 
     #[inline(never)]
-    pub unsafe fn errorf_u32_u32_i32(this: *mut Self, offset: u32, format: *const i8, args: u32, args_4: i32) {
-        Self::verrorf(this, offset, format, rt::va!(args, args_4));
+    pub unsafe fn errorf_u32_u32_i32(this: *mut Self, offset: u32, format: *const i8, args: u32, args_2: i32) {
+        Self::verrorf(this, offset, format, rt::va!(args, args_2));
     }
 
     #[inline(never)]
@@ -1782,10 +1908,10 @@ impl Decoder {
         offset: u32,
         format: *const i8,
         args: u32,
-        args_4: u32,
-        args_5: *const i8,
+        args_2: u32,
+        args_3: *const i8,
     ) {
-        Self::verrorf(this, offset, format, rt::va!(args, args_4, args_5));
+        Self::verrorf(this, offset, format, rt::va!(args, args_2, args_3));
     }
 
     #[inline(never)]
@@ -1794,15 +1920,15 @@ impl Decoder {
         offset: u32,
         format: *const i8,
         args: u32,
+        args_2: u32,
+        args_3: u32,
         args_4: u32,
         args_5: u32,
         args_6: u32,
         args_7: u32,
         args_8: u32,
-        args_9: u32,
-        args_10: u32,
     ) {
-        Self::verrorf(this, offset, format, rt::va!(args, args_4, args_5, args_6, args_7, args_8, args_9, args_10));
+        Self::verrorf(this, offset, format, rt::va!(args, args_2, args_3, args_4, args_5, args_6, args_7, args_8));
     }
 
     #[inline(never)]
@@ -1811,16 +1937,16 @@ impl Decoder {
         offset: u32,
         format: *const i8,
         args: u32,
+        args_2: u32,
+        args_3: u32,
         args_4: u32,
-        args_5: u32,
-        args_6: u32,
     ) {
-        Self::verrorf(this, offset, format, rt::va!(args, args_4, args_5, args_6));
+        Self::verrorf(this, offset, format, rt::va!(args, args_2, args_3, args_4));
     }
 
     #[inline(never)]
-    pub unsafe fn errorf_u32_u32_u32(this: *mut Self, offset: u32, format: *const i8, args: u32, args_4: u32) {
-        Self::verrorf(this, offset, format, rt::va!(args, args_4));
+    pub unsafe fn errorf_u32_u32_u32(this: *mut Self, offset: u32, format: *const i8, args: u32, args_2: u32) {
+        Self::verrorf(this, offset, format, rt::va!(args, args_2));
     }
 
     #[inline(never)]
@@ -1829,15 +1955,15 @@ impl Decoder {
         offset: u32,
         format: *const i8,
         args: u32,
-        args_4: usize,
-        args_5: *const i8,
+        args_2: usize,
+        args_3: *const i8,
     ) {
-        Self::verrorf(this, offset, format, rt::va!(args, args_4, args_5));
+        Self::verrorf(this, offset, format, rt::va!(args, args_2, args_3));
     }
 
     #[inline(never)]
-    pub unsafe fn errorf_u32_u32_usize(this: *mut Self, offset: u32, format: *const i8, args: u32, args_4: usize) {
-        Self::verrorf(this, offset, format, rt::va!(args, args_4));
+    pub unsafe fn errorf_u32_u32_usize(this: *mut Self, offset: u32, format: *const i8, args: u32, args_2: usize) {
+        Self::verrorf(this, offset, format, rt::va!(args, args_2));
     }
 
     #[inline(never)]
@@ -1851,15 +1977,15 @@ impl Decoder {
         offset: u32,
         format: *const i8,
         args: usize,
-        args_4: u32,
-        args_5: usize,
+        args_2: u32,
+        args_3: usize,
     ) {
-        Self::verrorf(this, offset, format, rt::va!(args, args_4, args_5));
+        Self::verrorf(this, offset, format, rt::va!(args, args_2, args_3));
     }
 
     #[inline(never)]
-    pub unsafe fn errorf_u32_usize_u32(this: *mut Self, offset: u32, format: *const i8, args: usize, args_4: u32) {
-        Self::verrorf(this, offset, format, rt::va!(args, args_4));
+    pub unsafe fn errorf_u32_usize_u32(this: *mut Self, offset: u32, format: *const i8, args: usize, args_2: u32) {
+        Self::verrorf(this, offset, format, rt::va!(args, args_2));
     }
 
     #[inline(never)]
@@ -1873,9 +1999,9 @@ impl Decoder {
         offset: u32,
         format: *const i8,
         args: ModuleTypeIndex,
-        args_4: *const i8,
+        args_2: *const i8,
     ) {
-        Self::verrorf(this, offset, format, rt::va!(rt::word_of::<ModuleTypeIndex>(args), args_4));
+        Self::verrorf(this, offset, format, rt::va!(rt::word_of::<ModuleTypeIndex>(args), args_2));
     }
 
     #[inline(never)]
@@ -1891,6 +2017,11 @@ impl Decoder {
     #[inline(never)]
     pub unsafe fn errorf_u32_wasm_opcode(this: *mut Self, offset: u32, format: *const i8, args: WasmOpcode) {
         Self::verrorf(this, offset, format, rt::va!(args as i32));
+    }
+
+    #[inline(always)]
+    pub unsafe fn dyn_on_first_error(this: *mut Self) {
+        ((**(this as *const *const DecoderVtable)).on_first_error)(this)
     }
 
     /// Behavior triggered on first error, overridden in subclasses.
@@ -1928,17 +2059,17 @@ impl Decoder {
             if FlagValues::TRACE_WASM_DECODER.to_bool() {
                 print_f(
                     c"Result error: %s\n".as_ptr(),
-                    rt::va!(<basic_string<i8>>::c_str(WasmError::message(&raw const (*this).error))),
+                    rt::va!(string::c_str(WasmError::message(&raw const (*this).error))),
                 );
             }
-            {
-                rt::temp!(t, WasmError);
-                WasmError::construct_copy(t.p(), &raw const (*this).error);
-                Result::<shared_ptr<WasmModule>>::construct_from_wasm_error(ret, t.live());
-            }
+            *ret = {
+                Result::<shared_ptr<WasmModule>>::from_wasm_error(
+                    &mut rt::scoped(WasmError::new_copy(&raw const (*this).error)).0,
+                )
+            };
             return;
         }
-        Result::<shared_ptr<WasmModule>>::construct::<shared_ptr<WasmModule>>(ret, *val);
+        *ret = Result::<shared_ptr<WasmModule>>::from_wasm_module(*val);
     }
 
     /// Resets the boundaries of this decoder.
@@ -1948,11 +2079,7 @@ impl Decoder {
         (*this).pc = start;
         (*this).end = end;
         (*this).buffer_offset = buffer_offset;
-        {
-            rt::temp!(t, WasmError);
-            WasmError::construct(t.p());
-            WasmError::assign_move(&raw mut (*this).error, t.live());
-        }
+        WasmError::assign_move(&raw mut (*this).error, &mut rt::scoped(WasmError::new()).0);
     }
 
     #[inline]
@@ -2012,6 +2139,7 @@ impl Decoder {
         rt::ptr_diff((*this).end, (*this).pc) > offset as isize && *(*this).pc.offset(offset as isize) == expected
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline(never)]
     pub unsafe fn verrorf(this: *mut Self, offset: u32, format: *const i8, va_: rt::Varargs) {
         // Only report the first error.
@@ -2022,26 +2150,25 @@ impl Decoder {
         let mut args = rt::room!([__va_list_tag; 1]);
         rt::va_start(&raw mut args as *mut rt::VaList, va_);
         let len = vsn_print_f(
-            <span<i8>>::from_array::<array<i8, 256>, 256>(buffer),
+            <span<i8>>::from_array_mut::<array<i8, 256>, 256>(buffer),
             format,
             &raw mut args as *mut __va_list_tag,
         );
         check_lt!(0, len, c"0 < len");
-        {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_2, WasmError);
-            WasmError::construct_with_offset(t_2.p(), offset, {
-                <basic_string<i8>>::construct_with_s_and_n(
-                    t.p(),
-                    array::<i8, 256>::data(buffer),
+        WasmError::assign_move(
+            &raw mut (*this).error,
+            &mut rt::scoped(WasmError::with_offset(
+                offset,
+                &mut rt::scoped(string::with_s_and_n(
+                    array::<i8, 256>::data_mut(buffer),
                     len as usize,
                     rt::zeroed!(allocator<i8>),
-                );
-                t.live()
-            });
-            WasmError::assign_move(&raw mut (*this).error, t_2.live());
-        }
-        ((**(this as *const *const DecoderVtable)).on_first_error)(this);
+                ))
+                .0,
+            ))
+            .0,
+        );
+        Self::dyn_on_first_error(this);
     }
 
     #[inline]
@@ -2120,7 +2247,7 @@ impl Decoder {
 
     #[inline]
     pub unsafe fn consume_little_endian_u32(this: *mut Self, name: *const i8) -> u32 {
-        trace_if!(TraceFlag::trace_flag(false as u8), c"  +%u  %-20s: ".as_ptr(), Self::pc_offset(this), name);
+        trace_if!(TraceFlag::from_raw(false as u8), c"  +%u  %-20s: ".as_ptr(), Self::pc_offset(this), name);
         if !Self::check_available(this, size_of::<u32>() as u32) {
             Self::trace_off_end(this);
             (*this).pc = (*this).end;
@@ -2128,7 +2255,7 @@ impl Decoder {
         }
         let val = Self::read_little_endian_u32_no_validation_tag(this, (*this).pc, DecoderNoName::new(name));
         Self::trace_byte_range(this, (*this).pc, (*this).pc.add(size_of::<u32>()));
-        trace_if!(TraceFlag::trace_flag(false as u8), c"= %d\n".as_ptr(), val);
+        trace_if!(TraceFlag::from_raw(false as u8), c"= %d\n".as_ptr(), val);
         (*this).pc = (*this).pc.add(size_of::<u32>());
         val
     }
@@ -2139,16 +2266,16 @@ impl Decoder {
         pc: *const u8,
         name: DecoderNoName,
     ) -> pair<i32, u32> {
-        trace_if!(TraceFlag::trace_flag(false as u8), c"  +%u  %-20s: ".as_ptr(), Self::pc_offset(this), name.to_str());
+        trace_if!(TraceFlag::from_raw(false as u8), c"  +%u  %-20s: ".as_ptr(), Self::pc_offset(this), name.to_str());
         // Fast path for single-byte integers.
         if (!NoValidationTag::VALIDATE || pc < (*this).end) && (*pc & 0x80) == 0 {
-            trace_if!(TraceFlag::trace_flag(false as u8), c"%02x ".as_ptr(), *pc as i32);
+            trace_if!(TraceFlag::from_raw(false as u8), c"%02x ".as_ptr(), *pc as i32);
             let mut result = *pc as i32;
             // Perform sign extension.
             let sign_ext_shift = (8 * size_of::<i32>()) as i32 - 7;
             result = (result << sign_ext_shift) >> sign_ext_shift;
-            trace_if!(TraceFlag::trace_flag(false as u8), c"= %li\n".as_ptr(), result as isize);
-            return pair::with_u1_4(result, 1);
+            trace_if!(TraceFlag::from_raw(false as u8), c"= %li\n".as_ptr(), result as isize);
+            return pair::with_u1_3(result, 1);
         }
         // Multi-byte unsigned 32-bit LEBs (indices, counts, prefixed opcodes) and
         // 33-bit signed LEBs (wasm_gc heap/block type indices) are almost always 2
@@ -2156,8 +2283,7 @@ impl Decoder {
         // bytes. Try a narrow SWAR load first for those, while sending general
         // signed constants (i32.const, i64.const) straight to the 8-byte SWAR load.
         let mut decoded = pair::<i32, u32>::new_i32();
-        if !matches!(TraceFlag::trace_flag(false as u8), TraceFlag::NoTrace) && FlagValues::TRACE_WASM_DECODER.to_bool()
-        {
+        if !matches!(TraceFlag::from_raw(false as u8), TraceFlag::NoTrace) && FlagValues::TRACE_WASM_DECODER.to_bool() {
             pair::<i32, u32>::assign_move(&raw mut decoded, &mut Self::read_leb_byte_by_byte_i32(this, pc, name));
         } else {
             pair::<i32, u32>::assign_move(
@@ -2174,13 +2300,13 @@ impl Decoder {
 
     #[inline(always)]
     pub unsafe fn read_leb_u32(this: *mut Self, pc: *const u8, name: DecoderNoName) -> pair<u32, u32> {
-        trace_if!(TraceFlag::trace_flag(false as u8), c"  +%u  %-20s: ".as_ptr(), Self::pc_offset(this), name.to_str());
+        trace_if!(TraceFlag::from_raw(false as u8), c"  +%u  %-20s: ".as_ptr(), Self::pc_offset(this), name.to_str());
         // Fast path for single-byte integers.
         if (!NoValidationTag::VALIDATE || pc < (*this).end) && (*pc & 0x80) == 0 {
-            trace_if!(TraceFlag::trace_flag(false as u8), c"%02x ".as_ptr(), *pc as i32);
+            trace_if!(TraceFlag::from_raw(false as u8), c"%02x ".as_ptr(), *pc as i32);
             let result = *pc as u32;
-            trace_if!(TraceFlag::trace_flag(false as u8), c"= %lu\n".as_ptr(), result as usize);
-            return pair::with_u1_4(result, 1);
+            trace_if!(TraceFlag::from_raw(false as u8), c"= %lu\n".as_ptr(), result as usize);
+            return pair::with_u1_3(result, 1);
         }
         // Multi-byte unsigned 32-bit LEBs (indices, counts, prefixed opcodes) and
         // 33-bit signed LEBs (wasm_gc heap/block type indices) are almost always 2
@@ -2188,8 +2314,7 @@ impl Decoder {
         // bytes. Try a narrow SWAR load first for those, while sending general
         // signed constants (i32.const, i64.const) straight to the 8-byte SWAR load.
         let mut decoded = pair::<u32, u32>::new_u32();
-        if !matches!(TraceFlag::trace_flag(false as u8), TraceFlag::NoTrace) && FlagValues::TRACE_WASM_DECODER.to_bool()
-        {
+        if !matches!(TraceFlag::from_raw(false as u8), TraceFlag::NoTrace) && FlagValues::TRACE_WASM_DECODER.to_bool() {
             pair::<u32, u32>::assign_move(
                 &raw mut decoded,
                 &mut Self::read_leb_byte_by_byte_u32_no_validation_tag(this, pc, name),
@@ -2213,13 +2338,13 @@ impl Decoder {
         pc: *const u8,
         name: *const i8,
     ) -> pair<usize, u32> {
-        trace_if!(TraceFlag::trace_flag(false as u8), c"  +%u  %-20s: ".as_ptr(), Self::pc_offset(this), name);
+        trace_if!(TraceFlag::from_raw(false as u8), c"  +%u  %-20s: ".as_ptr(), Self::pc_offset(this), name);
         // Fast path for single-byte integers.
         if (!FullValidationTag::VALIDATE || pc < (*this).end) && (*pc & 0x80) == 0 {
-            trace_if!(TraceFlag::trace_flag(false as u8), c"%02x ".as_ptr(), *pc as i32);
+            trace_if!(TraceFlag::from_raw(false as u8), c"%02x ".as_ptr(), *pc as i32);
             let result = *pc as usize;
-            trace_if!(TraceFlag::trace_flag(false as u8), c"= %lu\n".as_ptr(), result);
-            return pair::with_u1_4(result, 1);
+            trace_if!(TraceFlag::from_raw(false as u8), c"= %lu\n".as_ptr(), result);
+            return pair::with_u1_3(result, 1);
         }
         // Multi-byte unsigned 32-bit LEBs (indices, counts, prefixed opcodes) and
         // 33-bit signed LEBs (wasm_gc heap/block type indices) are almost always 2
@@ -2227,8 +2352,7 @@ impl Decoder {
         // bytes. Try a narrow SWAR load first for those, while sending general
         // signed constants (i32.const, i64.const) straight to the 8-byte SWAR load.
         let mut decoded = pair::<usize, u32>::new_usize();
-        if !matches!(TraceFlag::trace_flag(false as u8), TraceFlag::NoTrace) && FlagValues::TRACE_WASM_DECODER.to_bool()
-        {
+        if !matches!(TraceFlag::from_raw(false as u8), TraceFlag::NoTrace) && FlagValues::TRACE_WASM_DECODER.to_bool() {
             pair::<usize, u32>::assign_move(
                 &raw mut decoded,
                 &mut Self::read_leb_byte_by_byte_usize_full_validation_tag(this, pc, name),
@@ -2252,13 +2376,13 @@ impl Decoder {
         pc: *const u8,
         name: DecoderNoName,
     ) -> pair<usize, u32> {
-        trace_if!(TraceFlag::trace_flag(false as u8), c"  +%u  %-20s: ".as_ptr(), Self::pc_offset(this), name.to_str());
+        trace_if!(TraceFlag::from_raw(false as u8), c"  +%u  %-20s: ".as_ptr(), Self::pc_offset(this), name.to_str());
         // Fast path for single-byte integers.
         if (!NoValidationTag::VALIDATE || pc < (*this).end) && (*pc & 0x80) == 0 {
-            trace_if!(TraceFlag::trace_flag(false as u8), c"%02x ".as_ptr(), *pc as i32);
+            trace_if!(TraceFlag::from_raw(false as u8), c"%02x ".as_ptr(), *pc as i32);
             let result = *pc as usize;
-            trace_if!(TraceFlag::trace_flag(false as u8), c"= %lu\n".as_ptr(), result);
-            return pair::with_u1_4(result, 1);
+            trace_if!(TraceFlag::from_raw(false as u8), c"= %lu\n".as_ptr(), result);
+            return pair::with_u1_3(result, 1);
         }
         // Multi-byte unsigned 32-bit LEBs (indices, counts, prefixed opcodes) and
         // 33-bit signed LEBs (wasm_gc heap/block type indices) are almost always 2
@@ -2266,8 +2390,7 @@ impl Decoder {
         // bytes. Try a narrow SWAR load first for those, while sending general
         // signed constants (i32.const, i64.const) straight to the 8-byte SWAR load.
         let mut decoded = pair::<usize, u32>::new_usize();
-        if !matches!(TraceFlag::trace_flag(false as u8), TraceFlag::NoTrace) && FlagValues::TRACE_WASM_DECODER.to_bool()
-        {
+        if !matches!(TraceFlag::from_raw(false as u8), TraceFlag::NoTrace) && FlagValues::TRACE_WASM_DECODER.to_bool() {
             pair::<usize, u32>::assign_move(
                 &raw mut decoded,
                 &mut Self::read_leb_byte_by_byte_usize_no_validation_tag(this, pc, name),
@@ -2336,7 +2459,7 @@ impl Decoder {
             let mut b: u8 = 0;
             if !at_end {
                 b = *pc;
-                trace_if!(TraceFlag::trace_flag(false as u8), c"%02x ".as_ptr(), b as i32);
+                trace_if!(TraceFlag::from_raw(false as u8), c"%02x ".as_ptr(), b as i32);
                 result |= ((b & 0x7f) as u32) << shift;
             }
             if !is_last_byte && (b & 0x80) != 0 {
@@ -2347,7 +2470,7 @@ impl Decoder {
             // (e.g. 5th byte of int32_t or 10th byte of int64_t).
             let sign_ext_shift = ((8 * size_of::<i32>()) as i32).wrapping_sub(shift).wrapping_sub(7).max(0);
             let signed_result = (result.wrapping_shl(sign_ext_shift as u32) as i32).wrapping_shr(sign_ext_shift as u32);
-            trace_if!(TraceFlag::trace_flag(false as u8), c"= %li\n".as_ptr(), signed_result as isize);
+            trace_if!(TraceFlag::from_raw(false as u8), c"= %li\n".as_ptr(), signed_result as isize);
             return pair::with_u1(signed_result, (byte_index + 1) as u32);
         }
         unreachable!()
@@ -2368,14 +2491,14 @@ impl Decoder {
             let mut b: u8 = 0;
             if !at_end {
                 b = *pc;
-                trace_if!(TraceFlag::trace_flag(false as u8), c"%02x ".as_ptr(), b as i32);
+                trace_if!(TraceFlag::from_raw(false as u8), c"%02x ".as_ptr(), b as i32);
                 result |= ((b & 0x7f) as u32) << shift;
             }
             if !is_last_byte && (b & 0x80) != 0 {
                 pc = pc.add(1);
                 continue;
             }
-            trace_if!(TraceFlag::trace_flag(false as u8), c"= %lu\n".as_ptr(), result as usize);
+            trace_if!(TraceFlag::from_raw(false as u8), c"= %lu\n".as_ptr(), result as usize);
             return pair::with_u1(result, (byte_index + 1) as u32);
         }
         unreachable!()
@@ -2396,7 +2519,7 @@ impl Decoder {
             let mut b: u8 = 0;
             if !at_end {
                 b = *pc;
-                trace_if!(TraceFlag::trace_flag(false as u8), c"%02x ".as_ptr(), b as i32);
+                trace_if!(TraceFlag::from_raw(false as u8), c"%02x ".as_ptr(), b as i32);
                 result |= ((b & 0x7f) as usize) << shift;
             }
             if !is_last_byte && (b & 0x80) != 0 {
@@ -2404,10 +2527,11 @@ impl Decoder {
                 continue;
             }
             if at_end || (b & 0x80) != 0 {
-                trace_if!(
-                    TraceFlag::trace_flag(false as u8),
-                    if at_end { c"<end> ".as_ptr() } else { c"<length overflow> ".as_ptr() }
-                );
+                if FlagValues::TRACE_WASM_DECODER.to_bool()
+                    && !matches!(TraceFlag::from_raw(false as u8), TraceFlag::NoTrace)
+                {
+                    print_f(if at_end { c"<end> ".as_ptr() } else { c"<length overflow> ".as_ptr() }, rt::va!());
+                }
                 Self::errorf_str_str_str::<*const i8, *const i8>(
                     this,
                     pc,
@@ -2424,7 +2548,7 @@ impl Decoder {
                     return pair::<usize, u32>::with_u1_i32_usize(0, 0);
                 }
             }
-            trace_if!(TraceFlag::trace_flag(false as u8), c"= %lu\n".as_ptr(), result);
+            trace_if!(TraceFlag::from_raw(false as u8), c"= %lu\n".as_ptr(), result);
             return pair::with_u1(result, (byte_index + 1) as u32);
         }
         unreachable!()
@@ -2445,14 +2569,14 @@ impl Decoder {
             let mut b: u8 = 0;
             if !at_end {
                 b = *pc;
-                trace_if!(TraceFlag::trace_flag(false as u8), c"%02x ".as_ptr(), b as i32);
+                trace_if!(TraceFlag::from_raw(false as u8), c"%02x ".as_ptr(), b as i32);
                 result |= ((b & 0x7f) as usize) << shift;
             }
             if !is_last_byte && (b & 0x80) != 0 {
                 pc = pc.add(1);
                 continue;
             }
-            trace_if!(TraceFlag::trace_flag(false as u8), c"= %lu\n".as_ptr(), result);
+            trace_if!(TraceFlag::from_raw(false as u8), c"= %lu\n".as_ptr(), result);
             return pair::with_u1(result, (byte_index + 1) as u32);
         }
         unreachable!()
@@ -2485,448 +2609,6 @@ pub static DECODER_VTABLE: rt::Const<(rt::VTable<DecoderVtable>,)> = rt::Const::
     },
 },));
 
-pub trait Errorf_4<Args0, Args1, Args2, Args3>: Sized {
-    unsafe fn errorf(
-        this: *mut Decoder,
-        offset: u32,
-        format: *const i8,
-        args: Args0,
-        args_4: Args1,
-        args_5: Args2,
-        args_6: Args3,
-    );
-}
-
-pub trait Errorf<Args0, Args1, Args2>: Sized {
-    unsafe fn errorf(this: *mut Decoder, offset: u32, format: *const i8, args: Args0, args_4: Args1, args_5: Args2);
-}
-
-pub trait Errorf_2<Args0, Args1>: Sized {
-    unsafe fn errorf(this: *mut Decoder, offset: u32, format: *const i8, args: Args0, args_4: Args1);
-}
-
-pub trait Errorf_5<Args0, Args1, Args3>: Sized {
-    unsafe fn errorf(
-        this: *mut Decoder,
-        offset: u32,
-        format: *const i8,
-        args: Args0,
-        args_4: Args1,
-        args_5: *const i8,
-        args_6: Args3,
-        args_7: *const i8,
-    );
-}
-
-pub trait Errorf_6<Args1, Args2>: Sized {
-    unsafe fn errorf(
-        this: *mut Decoder,
-        offset: u32,
-        format: *const i8,
-        args: *const i8,
-        args_4: Args1,
-        args_5: Args2,
-        args_6: *const i8,
-    );
-}
-
-pub trait Errorf_3<Args0>: Sized {
-    unsafe fn errorf(this: *mut Decoder, offset: u32, format: *const i8, args: Args0);
-}
-
-impl Errorf_4<*const i8, *const i8, *const i8, *const i8> for Decoder {
-    #[inline(always)]
-    unsafe fn errorf(
-        this: *mut Self,
-        offset: u32,
-        format: *const i8,
-        args: *const i8,
-        args_4: *const i8,
-        args_5: *const i8,
-        args_6: *const i8,
-    ) {
-        Decoder::errorf_u32_str_str_str(this, offset, format, args, args_4, args_5, args_6)
-    }
-}
-
-impl Errorf<*const i8, *const i8, *const i8> for Decoder {
-    #[inline(always)]
-    unsafe fn errorf(
-        this: *mut Self,
-        offset: u32,
-        format: *const i8,
-        args: *const i8,
-        args_4: *const i8,
-        args_5: *const i8,
-    ) {
-        Decoder::errorf_u32_str_str_str_2(this, offset, format, args, args_4, args_5)
-    }
-}
-
-impl Errorf_2<*const i8, *const i8> for Decoder {
-    #[inline(always)]
-    unsafe fn errorf(this: *mut Self, offset: u32, format: *const i8, args: *const i8, args_4: *const i8) {
-        Decoder::errorf_u32_str_str(this, offset, format, args, args_4)
-    }
-}
-
-impl Errorf_5<*const i8, i32, *const i8> for Decoder {
-    #[inline(always)]
-    unsafe fn errorf(
-        this: *mut Self,
-        offset: u32,
-        format: *const i8,
-        args: *const i8,
-        args_4: i32,
-        args_5: *const i8,
-        args_6: *const i8,
-        args_7: *const i8,
-    ) {
-        Decoder::errorf_u32_str_str_i32(this, offset, format, args, args_4, args_5, args_6, args_7)
-    }
-}
-
-impl Errorf<*const i8, i32, i32> for Decoder {
-    #[inline(always)]
-    unsafe fn errorf(this: *mut Self, offset: u32, format: *const i8, args: *const i8, args_4: i32, args_5: i32) {
-        Decoder::errorf_u32_str_i32(this, offset, format, args, args_4, args_5)
-    }
-}
-
-impl Errorf<*const i8, u8, u8> for Decoder {
-    #[inline(always)]
-    unsafe fn errorf(this: *mut Self, offset: u32, format: *const i8, args: *const i8, args_4: u8, args_5: u8) {
-        Decoder::errorf_u32_str_u8_2(this, offset, format, args, args_4, args_5)
-    }
-}
-
-impl Errorf_2<*const i8, u8> for Decoder {
-    #[inline(always)]
-    unsafe fn errorf(this: *mut Self, offset: u32, format: *const i8, args: *const i8, args_4: u8) {
-        Decoder::errorf_u32_str_u8(this, offset, format, args, args_4)
-    }
-}
-
-impl Errorf_6<u32, *const i8> for Decoder {
-    #[inline(always)]
-    unsafe fn errorf(
-        this: *mut Self,
-        offset: u32,
-        format: *const i8,
-        args: *const i8,
-        args_4: u32,
-        args_5: *const i8,
-        args_6: *const i8,
-    ) {
-        Decoder::errorf_u32_str_str_u32(this, offset, format, args, args_4, args_5, args_6)
-    }
-}
-
-impl Errorf<*const i8, u32, *const i8> for Decoder {
-    #[inline(always)]
-    unsafe fn errorf(this: *mut Self, offset: u32, format: *const i8, args: *const i8, args_4: u32, args_5: *const i8) {
-        Decoder::errorf_u32_str_u32_str(this, offset, format, args, args_4, args_5)
-    }
-}
-
-impl Errorf_4<*const i8, u32, i32, *const i8> for Decoder {
-    #[inline(always)]
-    unsafe fn errorf(
-        this: *mut Self,
-        offset: u32,
-        format: *const i8,
-        args: *const i8,
-        args_4: u32,
-        args_5: i32,
-        args_6: *const i8,
-    ) {
-        Decoder::errorf_u32_str_str_u32_2(this, offset, format, args, args_4, args_5, args_6)
-    }
-}
-
-impl Errorf_6<u32, u32> for Decoder {
-    #[inline(always)]
-    unsafe fn errorf(
-        this: *mut Self,
-        offset: u32,
-        format: *const i8,
-        args: *const i8,
-        args_4: u32,
-        args_5: u32,
-        args_6: *const i8,
-    ) {
-        Decoder::errorf_u32_str_str_u32_3(this, offset, format, args, args_4, args_5, args_6)
-    }
-}
-
-impl Errorf<*const i8, u32, u32> for Decoder {
-    #[inline(always)]
-    unsafe fn errorf(this: *mut Self, offset: u32, format: *const i8, args: *const i8, args_4: u32, args_5: u32) {
-        Decoder::errorf_u32_str_u32_u32(this, offset, format, args, args_4, args_5)
-    }
-}
-
-impl Errorf<*const i8, u32, usize> for Decoder {
-    #[inline(always)]
-    unsafe fn errorf(this: *mut Self, offset: u32, format: *const i8, args: *const i8, args_4: u32, args_5: usize) {
-        Decoder::errorf_u32_str_u32_usize(this, offset, format, args, args_4, args_5)
-    }
-}
-
-impl Errorf_2<*const i8, u32> for Decoder {
-    #[inline(always)]
-    unsafe fn errorf(this: *mut Self, offset: u32, format: *const i8, args: *const i8, args_4: u32) {
-        Decoder::errorf_u32_str_u32(this, offset, format, args, args_4)
-    }
-}
-
-impl Errorf_5<*const i8, usize, u32> for Decoder {
-    #[inline(always)]
-    unsafe fn errorf(
-        this: *mut Self,
-        offset: u32,
-        format: *const i8,
-        args: *const i8,
-        args_4: usize,
-        args_5: *const i8,
-        args_6: u32,
-        args_7: *const i8,
-    ) {
-        Decoder::errorf_u32_str_str_usize(this, offset, format, args, args_4, args_5, args_6, args_7)
-    }
-}
-
-impl Errorf_5<*const i8, usize, usize> for Decoder {
-    #[inline(always)]
-    unsafe fn errorf(
-        this: *mut Self,
-        offset: u32,
-        format: *const i8,
-        args: *const i8,
-        args_4: usize,
-        args_5: *const i8,
-        args_6: usize,
-        args_7: *const i8,
-    ) {
-        Decoder::errorf_u32_str_str_usize_2(this, offset, format, args, args_4, args_5, args_6, args_7)
-    }
-}
-
-impl Errorf<*const i8, usize, usize> for Decoder {
-    #[inline(always)]
-    unsafe fn errorf(this: *mut Self, offset: u32, format: *const i8, args: *const i8, args_4: usize, args_5: usize) {
-        Decoder::errorf_u32_str_usize(this, offset, format, args, args_4, args_5)
-    }
-}
-
-impl Errorf<*const i8, ModuleTypeIndex, *const i8> for Decoder {
-    #[inline(always)]
-    unsafe fn errorf(
-        this: *mut Self,
-        offset: u32,
-        format: *const i8,
-        args: *const i8,
-        args_4: ModuleTypeIndex,
-        args_5: *const i8,
-    ) {
-        Decoder::errorf_u32_str_module_type_index(this, offset, format, args, args_4, args_5)
-    }
-}
-
-impl Errorf_6<ModuleTypeIndex, u32> for Decoder {
-    #[inline(always)]
-    unsafe fn errorf(
-        this: *mut Self,
-        offset: u32,
-        format: *const i8,
-        args: *const i8,
-        args_4: ModuleTypeIndex,
-        args_5: u32,
-        args_6: *const i8,
-    ) {
-        Decoder::errorf_u32_str_str_module_type_index(this, offset, format, args, args_4, args_5, args_6)
-    }
-}
-
-impl Errorf_3<*const i8> for Decoder {
-    #[inline(always)]
-    unsafe fn errorf(this: *mut Self, offset: u32, format: *const i8, args: *const i8) {
-        Decoder::errorf_u32_str(this, offset, format, args)
-    }
-}
-
-impl Errorf_3<i32> for Decoder {
-    #[inline(always)]
-    unsafe fn errorf(this: *mut Self, offset: u32, format: *const i8, args: i32) {
-        Decoder::errorf_u32_i32_i32(this, offset, format, args)
-    }
-}
-
-impl Errorf_3<isize> for Decoder {
-    #[inline(always)]
-    unsafe fn errorf(this: *mut Self, offset: u32, format: *const i8, args: isize) {
-        Decoder::errorf_u32_isize(this, offset, format, args)
-    }
-}
-
-impl Errorf_4<u8, *const i8, u32, u32> for Decoder {
-    #[inline(always)]
-    unsafe fn errorf(
-        this: *mut Self,
-        offset: u32,
-        format: *const i8,
-        args: u8,
-        args_4: *const i8,
-        args_5: u32,
-        args_6: u32,
-    ) {
-        Decoder::errorf_u32_u8_str(this, offset, format, args, args_4, args_5, args_6)
-    }
-}
-
-impl Errorf_2<u8, u8> for Decoder {
-    #[inline(always)]
-    unsafe fn errorf(this: *mut Self, offset: u32, format: *const i8, args: u8, args_4: u8) {
-        Decoder::errorf_u32_u8(this, offset, format, args, args_4)
-    }
-}
-
-impl Errorf_3<u8> for Decoder {
-    #[inline(always)]
-    unsafe fn errorf(this: *mut Self, offset: u32, format: *const i8, args: u8) {
-        Decoder::errorf_u32(this, offset, format, args)
-    }
-}
-
-impl Errorf_5<u32, *const i8, u32> for Decoder {
-    #[inline(always)]
-    unsafe fn errorf(
-        this: *mut Self,
-        offset: u32,
-        format: *const i8,
-        args: u32,
-        args_4: *const i8,
-        args_5: *const i8,
-        args_6: u32,
-        args_7: *const i8,
-    ) {
-        Decoder::errorf_u32_u32_u32_str(this, offset, format, args, args_4, args_5, args_6, args_7)
-    }
-}
-
-impl Errorf<u32, *const i8, *const i8> for Decoder {
-    #[inline(always)]
-    unsafe fn errorf(this: *mut Self, offset: u32, format: *const i8, args: u32, args_4: *const i8, args_5: *const i8) {
-        Decoder::errorf_u32_u32_u32_str_2(this, offset, format, args, args_4, args_5)
-    }
-}
-
-impl Errorf<u32, *const i8, u32> for Decoder {
-    #[inline(always)]
-    unsafe fn errorf(this: *mut Self, offset: u32, format: *const i8, args: u32, args_4: *const i8, args_5: u32) {
-        Decoder::errorf_u32_u32_u32_str_3(this, offset, format, args, args_4, args_5)
-    }
-}
-
-impl Errorf_2<u32, *const i8> for Decoder {
-    #[inline(always)]
-    unsafe fn errorf(this: *mut Self, offset: u32, format: *const i8, args: u32, args_4: *const i8) {
-        Decoder::errorf_u32_u32_str_str(this, offset, format, args, args_4)
-    }
-}
-
-impl Errorf_2<u32, i32> for Decoder {
-    #[inline(always)]
-    unsafe fn errorf(this: *mut Self, offset: u32, format: *const i8, args: u32, args_4: i32) {
-        Decoder::errorf_u32_u32_i32(this, offset, format, args, args_4)
-    }
-}
-
-impl Errorf<u32, u32, *const i8> for Decoder {
-    #[inline(always)]
-    unsafe fn errorf(this: *mut Self, offset: u32, format: *const i8, args: u32, args_4: u32, args_5: *const i8) {
-        Decoder::errorf_u32_u32_u32_u32(this, offset, format, args, args_4, args_5)
-    }
-}
-
-impl Errorf_4<u32, u32, u32, u32> for Decoder {
-    #[inline(always)]
-    unsafe fn errorf(
-        this: *mut Self,
-        offset: u32,
-        format: *const i8,
-        args: u32,
-        args_4: u32,
-        args_5: u32,
-        args_6: u32,
-    ) {
-        Decoder::errorf_u32_u32_str_u32(this, offset, format, args, args_4, args_5, args_6)
-    }
-}
-
-impl Errorf_2<u32, u32> for Decoder {
-    #[inline(always)]
-    unsafe fn errorf(this: *mut Self, offset: u32, format: *const i8, args: u32, args_4: u32) {
-        Decoder::errorf_u32_u32_u32(this, offset, format, args, args_4)
-    }
-}
-
-impl Errorf<u32, usize, *const i8> for Decoder {
-    #[inline(always)]
-    unsafe fn errorf(this: *mut Self, offset: u32, format: *const i8, args: u32, args_4: usize, args_5: *const i8) {
-        Decoder::errorf_u32_u32_u32_usize(this, offset, format, args, args_4, args_5)
-    }
-}
-
-impl Errorf_2<u32, usize> for Decoder {
-    #[inline(always)]
-    unsafe fn errorf(this: *mut Self, offset: u32, format: *const i8, args: u32, args_4: usize) {
-        Decoder::errorf_u32_u32_usize(this, offset, format, args, args_4)
-    }
-}
-
-impl Errorf_3<u32> for Decoder {
-    #[inline(always)]
-    unsafe fn errorf(this: *mut Self, offset: u32, format: *const i8, args: u32) {
-        Decoder::errorf_u32_u32(this, offset, format, args)
-    }
-}
-
-impl Errorf<usize, u32, usize> for Decoder {
-    #[inline(always)]
-    unsafe fn errorf(this: *mut Self, offset: u32, format: *const i8, args: usize, args_4: u32, args_5: usize) {
-        Decoder::errorf_u32_usize_usize(this, offset, format, args, args_4, args_5)
-    }
-}
-
-impl Errorf_2<usize, u32> for Decoder {
-    #[inline(always)]
-    unsafe fn errorf(this: *mut Self, offset: u32, format: *const i8, args: usize, args_4: u32) {
-        Decoder::errorf_u32_usize_u32(this, offset, format, args, args_4)
-    }
-}
-
-impl Errorf_3<usize> for Decoder {
-    #[inline(always)]
-    unsafe fn errorf(this: *mut Self, offset: u32, format: *const i8, args: usize) {
-        Decoder::errorf_u32_usize_str(this, offset, format, args)
-    }
-}
-
-impl Errorf_2<ModuleTypeIndex, *const i8> for Decoder {
-    #[inline(always)]
-    unsafe fn errorf(this: *mut Self, offset: u32, format: *const i8, args: ModuleTypeIndex, args_4: *const i8) {
-        Decoder::errorf_u32_module_type_index_str(this, offset, format, args, args_4)
-    }
-}
-
-impl Errorf_3<ModuleTypeIndex> for Decoder {
-    #[inline(always)]
-    unsafe fn errorf(this: *mut Self, offset: u32, format: *const i8, args: ModuleTypeIndex) {
-        Decoder::errorf_u32_module_type_index_u32(this, offset, format, args)
-    }
-}
-
 pub trait ReadLittleEndian<T, ValidationTag>: Sized {
     unsafe fn read_little_endian(this: *mut Decoder, pc: *const u8, msg: T) -> u8;
 }
@@ -2939,77 +2621,155 @@ pub trait ReadLittleEndian_3<T, ValidationTag>: Sized {
     unsafe fn read_little_endian(this: *mut Decoder, pc: *const u8, msg: T) -> usize;
 }
 
-impl ReadLittleEndian<*const i8, FullValidationTag> for Decoder {
-    #[inline(always)]
-    unsafe fn read_little_endian(this: *mut Self, pc: *const u8, msg: *const i8) -> u8 {
-        Decoder::read_little_endian_u8_full_validation_tag(this, pc, msg)
-    }
-}
-
-impl ReadLittleEndian<DecoderNoName, NoValidationTag> for Decoder {
-    #[inline(always)]
-    unsafe fn read_little_endian(this: *mut Self, pc: *const u8, msg: DecoderNoName) -> u8 {
-        Decoder::read_little_endian_u8_no_validation_tag(this, pc, msg)
-    }
-}
-
-impl ReadLittleEndian_2<*const i8, FullValidationTag> for Decoder {
-    #[inline(always)]
-    unsafe fn read_little_endian(this: *mut Self, pc: *const u8, msg: *const i8) -> u32 {
-        Decoder::read_little_endian_u32_full_validation_tag(this, pc, msg)
-    }
-}
-
-impl ReadLittleEndian_2<DecoderNoName, NoValidationTag> for Decoder {
-    #[inline(always)]
-    unsafe fn read_little_endian(this: *mut Self, pc: *const u8, msg: DecoderNoName) -> u32 {
-        Decoder::read_little_endian_u32_no_validation_tag(this, pc, msg)
-    }
-}
-
-impl ReadLittleEndian_3<*const i8, FullValidationTag> for Decoder {
-    #[inline(always)]
-    unsafe fn read_little_endian(this: *mut Self, pc: *const u8, msg: *const i8) -> usize {
-        Decoder::read_little_endian_usize_full_validation_tag(this, pc, msg)
-    }
-}
-
-impl ReadLittleEndian_3<DecoderNoName, NoValidationTag> for Decoder {
-    #[inline(always)]
-    unsafe fn read_little_endian(this: *mut Self, pc: *const u8, msg: DecoderNoName) -> usize {
-        Decoder::read_little_endian_usize_no_validation_tag(this, pc, msg)
-    }
-}
-
 pub trait ReadLeb_2<T, ValidationTag, const TRACE: u8, const N: bool>: Sized {
-    unsafe fn read_leb(this: *mut Decoder, pc: *const u8, name: T) -> pair<i32, u32>;
-}
-
-pub trait ReadLeb<T, ValidationTag, const SIZE_IN_BITS: usize, const N: i32, U, const M: i32>: Sized {
-    unsafe fn read_leb(this: *mut Decoder, pc: *const u8, name: T) -> pair<isize, u32>;
+    unsafe fn read_leb(this: *mut Decoder, pc: *const u8, name: T) -> pair<u32, u32>;
 }
 
 pub trait ReadLeb_3<T, ValidationTag, const TRACE: u8, const N: bool>: Sized {
-    unsafe fn read_leb(this: *mut Decoder, pc: *const u8, name: T) -> pair<u32, u32>;
+    unsafe fn read_leb(this: *mut Decoder, pc: *const u8, name: T) -> pair<i32, u32>;
 }
 
 pub trait ReadLeb_4<T, ValidationTag>: Sized {
     unsafe fn read_leb(this: *mut Decoder, pc: *const u8, name: T) -> pair<usize, u32>;
 }
 
-impl<const N: u8, const N_2: bool> ReadLeb_2<*const i8, FullValidationTag, N, N_2> for Decoder {
+pub trait ReadLeb<T, ValidationTag, const SIZE_IN_BITS: usize, const N: i32, U, const M: i32>: Sized {
+    unsafe fn read_leb(this: *mut Decoder, pc: *const u8, name: T) -> pair<isize, u32>;
+}
+
+pub trait ErrorfStr<Args0, Args1, Args2>: Sized {
+    unsafe fn errorf(this: *mut Decoder, offset: u32, format: *const i8, args: Args0, args_2: Args1, args_3: Args2);
+}
+
+pub trait ErrorfWithArgs<Args0, Args1>: Sized {
+    unsafe fn errorf(this: *mut Decoder, offset: u32, format: *const i8, args: Args0, args_2: Args1);
+}
+
+pub trait ErrorfStrU32<Args1, Args2>: Sized {
+    unsafe fn errorf(
+        this: *mut Decoder,
+        offset: u32,
+        format: *const i8,
+        args: *const i8,
+        args_2: Args1,
+        args_3: Args2,
+        args_4: *const i8,
+    );
+}
+
+pub trait Errorf<Args0>: Sized {
+    unsafe fn errorf(this: *mut Decoder, offset: u32, format: *const i8, args: Args0);
+}
+
+pub trait ErrorfStrWithArgs<Args0, Args1, Args2, Args3>: Sized {
+    unsafe fn errorf(
+        this: *mut Decoder,
+        offset: u32,
+        format: *const i8,
+        args: Args0,
+        args_2: Args1,
+        args_3: Args2,
+        args_4: Args3,
+    );
+}
+
+pub trait ErrorfStrI32<Args0, Args1, Args3>: Sized {
+    unsafe fn errorf(
+        this: *mut Decoder,
+        offset: u32,
+        format: *const i8,
+        args: Args0,
+        args_2: Args1,
+        args_3: *const i8,
+        args_4: Args3,
+        args_5: *const i8,
+    );
+}
+
+rt::forward!(Decoder as ErrorfStrWithArgs<*const i8, *const i8, *const i8, *const i8>: errorf(this: *mut Self, offset: u32, format: *const i8, args: *const i8, args_2: *const i8, args_3: *const i8, args_4: *const i8) = Self::errorf_u32_str_str_str);
+rt::forward!(Decoder as ErrorfStr<*const i8, *const i8, *const i8>: errorf(this: *mut Self, offset: u32, format: *const i8, args: *const i8, args_2: *const i8, args_3: *const i8) = Self::errorf_u32_str_str_str_2);
+rt::forward!(Decoder as ErrorfWithArgs<*const i8, *const i8>: errorf(this: *mut Self, offset: u32, format: *const i8, args: *const i8, args_2: *const i8) = Self::errorf_u32_str_str);
+rt::forward!(Decoder as ErrorfStrI32<*const i8, i32, *const i8>: errorf(this: *mut Self, offset: u32, format: *const i8, args: *const i8, args_2: i32, args_3: *const i8, args_4: *const i8, args_5: *const i8) = Self::errorf_u32_str_str_i32);
+rt::forward!(Decoder as ErrorfStr<*const i8, i32, i32>: errorf(this: *mut Self, offset: u32, format: *const i8, args: *const i8, args_2: i32, args_3: i32) = Self::errorf_u32_str_i32);
+rt::forward!(Decoder as ErrorfStr<*const i8, u8, u8>: errorf(this: *mut Self, offset: u32, format: *const i8, args: *const i8, args_2: u8, args_3: u8) = Self::errorf_u32_str_u8_2);
+rt::forward!(Decoder as ErrorfWithArgs<*const i8, u8>: errorf(this: *mut Self, offset: u32, format: *const i8, args: *const i8, args_2: u8) = Self::errorf_u32_str_u8);
+rt::forward!(Decoder as ErrorfStrU32<u32, *const i8>: errorf(this: *mut Self, offset: u32, format: *const i8, args: *const i8, args_2: u32, args_3: *const i8, args_4: *const i8) = Self::errorf_u32_str_str_u32);
+rt::forward!(Decoder as ErrorfStr<*const i8, u32, *const i8>: errorf(this: *mut Self, offset: u32, format: *const i8, args: *const i8, args_2: u32, args_3: *const i8) = Self::errorf_u32_str_u32_str);
+rt::forward!(Decoder as ErrorfStrWithArgs<*const i8, u32, i32, *const i8>: errorf(this: *mut Self, offset: u32, format: *const i8, args: *const i8, args_2: u32, args_3: i32, args_4: *const i8) = Self::errorf_u32_str_str_u32_2);
+rt::forward!(Decoder as ErrorfStrU32<u32, u32>: errorf(this: *mut Self, offset: u32, format: *const i8, args: *const i8, args_2: u32, args_3: u32, args_4: *const i8) = Self::errorf_u32_str_str_u32_3);
+rt::forward!(Decoder as ErrorfStr<*const i8, u32, u32>: errorf(this: *mut Self, offset: u32, format: *const i8, args: *const i8, args_2: u32, args_3: u32) = Self::errorf_u32_str_u32_u32);
+rt::forward!(Decoder as ErrorfStr<*const i8, u32, usize>: errorf(this: *mut Self, offset: u32, format: *const i8, args: *const i8, args_2: u32, args_3: usize) = Self::errorf_u32_str_u32_usize);
+rt::forward!(Decoder as ErrorfWithArgs<*const i8, u32>: errorf(this: *mut Self, offset: u32, format: *const i8, args: *const i8, args_2: u32) = Self::errorf_u32_str_u32);
+rt::forward!(Decoder as ErrorfStrI32<*const i8, usize, u32>: errorf(this: *mut Self, offset: u32, format: *const i8, args: *const i8, args_2: usize, args_3: *const i8, args_4: u32, args_5: *const i8) = Self::errorf_u32_str_str_usize);
+rt::forward!(Decoder as ErrorfStrI32<*const i8, usize, usize>: errorf(this: *mut Self, offset: u32, format: *const i8, args: *const i8, args_2: usize, args_3: *const i8, args_4: usize, args_5: *const i8) = Self::errorf_u32_str_str_usize_2);
+rt::forward!(Decoder as ErrorfStr<*const i8, usize, usize>: errorf(this: *mut Self, offset: u32, format: *const i8, args: *const i8, args_2: usize, args_3: usize) = Self::errorf_u32_str_usize);
+rt::forward!(Decoder as ErrorfStr<*const i8, ModuleTypeIndex, *const i8>: errorf(this: *mut Self, offset: u32, format: *const i8, args: *const i8, args_2: ModuleTypeIndex, args_3: *const i8) = Self::errorf_u32_str_module_type_index);
+rt::forward!(Decoder as ErrorfStrU32<ModuleTypeIndex, u32>: errorf(this: *mut Self, offset: u32, format: *const i8, args: *const i8, args_2: ModuleTypeIndex, args_3: u32, args_4: *const i8) = Self::errorf_u32_str_str_module_type_index);
+rt::forward!(Decoder as Errorf<*const i8>: errorf(this: *mut Self, offset: u32, format: *const i8, args: *const i8) = Self::errorf_u32_str);
+rt::forward!(Decoder as Errorf<i32>: errorf(this: *mut Self, offset: u32, format: *const i8, args: i32) = Self::errorf_u32_i32_i32);
+rt::forward!(Decoder as Errorf<isize>: errorf(this: *mut Self, offset: u32, format: *const i8, args: isize) = Self::errorf_u32_isize);
+rt::forward!(Decoder as ErrorfStrWithArgs<u8, *const i8, u32, u32>: errorf(this: *mut Self, offset: u32, format: *const i8, args: u8, args_2: *const i8, args_3: u32, args_4: u32) = Self::errorf_u32_u8_str);
+
+impl ErrorfWithArgs<u8, u8> for Decoder {
+    #[inline(always)]
+    unsafe fn errorf(this: *mut Self, offset: u32, format: *const i8, args: u8, args_2: u8) {
+        Decoder::errorf_u32_u8(this, offset, format, args, args_2)
+    }
+}
+
+impl Errorf<u8> for Decoder {
+    #[inline(always)]
+    unsafe fn errorf(this: *mut Self, offset: u32, format: *const i8, args: u8) {
+        Decoder::errorf_u32(this, offset, format, args)
+    }
+}
+
+rt::forward!(Decoder as ErrorfStrI32<u32, *const i8, u32>: errorf(this: *mut Self, offset: u32, format: *const i8, args: u32, args_2: *const i8, args_3: *const i8, args_4: u32, args_5: *const i8) = Self::errorf_u32_u32_u32_str);
+rt::forward!(Decoder as ErrorfStr<u32, *const i8, *const i8>: errorf(this: *mut Self, offset: u32, format: *const i8, args: u32, args_2: *const i8, args_3: *const i8) = Self::errorf_u32_u32_u32_str_2);
+rt::forward!(Decoder as ErrorfStr<u32, *const i8, u32>: errorf(this: *mut Self, offset: u32, format: *const i8, args: u32, args_2: *const i8, args_3: u32) = Self::errorf_u32_u32_u32_str_3);
+rt::forward!(Decoder as ErrorfWithArgs<u32, *const i8>: errorf(this: *mut Self, offset: u32, format: *const i8, args: u32, args_2: *const i8) = Self::errorf_u32_u32_str_str);
+rt::forward!(Decoder as ErrorfWithArgs<u32, i32>: errorf(this: *mut Self, offset: u32, format: *const i8, args: u32, args_2: i32) = Self::errorf_u32_u32_i32);
+rt::forward!(Decoder as ErrorfStr<u32, u32, *const i8>: errorf(this: *mut Self, offset: u32, format: *const i8, args: u32, args_2: u32, args_3: *const i8) = Self::errorf_u32_u32_u32_u32);
+rt::forward!(Decoder as ErrorfStrWithArgs<u32, u32, u32, u32>: errorf(this: *mut Self, offset: u32, format: *const i8, args: u32, args_2: u32, args_3: u32, args_4: u32) = Self::errorf_u32_u32_str_u32);
+rt::forward!(Decoder as ErrorfWithArgs<u32, u32>: errorf(this: *mut Self, offset: u32, format: *const i8, args: u32, args_2: u32) = Self::errorf_u32_u32_u32);
+rt::forward!(Decoder as ErrorfStr<u32, usize, *const i8>: errorf(this: *mut Self, offset: u32, format: *const i8, args: u32, args_2: usize, args_3: *const i8) = Self::errorf_u32_u32_u32_usize);
+rt::forward!(Decoder as ErrorfWithArgs<u32, usize>: errorf(this: *mut Self, offset: u32, format: *const i8, args: u32, args_2: usize) = Self::errorf_u32_u32_usize);
+rt::forward!(Decoder as Errorf<u32>: errorf(this: *mut Self, offset: u32, format: *const i8, args: u32) = Self::errorf_u32_u32);
+rt::forward!(Decoder as ErrorfStr<usize, u32, usize>: errorf(this: *mut Self, offset: u32, format: *const i8, args: usize, args_2: u32, args_3: usize) = Self::errorf_u32_usize_usize);
+rt::forward!(Decoder as ErrorfWithArgs<usize, u32>: errorf(this: *mut Self, offset: u32, format: *const i8, args: usize, args_2: u32) = Self::errorf_u32_usize_u32);
+rt::forward!(Decoder as Errorf<usize>: errorf(this: *mut Self, offset: u32, format: *const i8, args: usize) = Self::errorf_u32_usize_str);
+rt::forward!(Decoder as ErrorfWithArgs<ModuleTypeIndex, *const i8>: errorf(this: *mut Self, offset: u32, format: *const i8, args: ModuleTypeIndex, args_2: *const i8) = Self::errorf_u32_module_type_index_str);
+rt::forward!(Decoder as Errorf<ModuleTypeIndex>: errorf(this: *mut Self, offset: u32, format: *const i8, args: ModuleTypeIndex) = Self::errorf_u32_module_type_index_u32);
+
+pub trait NewWithValue<T>: Sized {
+    unsafe fn new(value: *mut T) -> Self;
+}
+
+pub trait New: Sized {
+    unsafe fn new(error: *mut WasmError) -> Self;
+}
+
+rt::forward!(Decoder as ReadLittleEndian<*const i8, FullValidationTag>: read_little_endian(this: *mut Self, pc: *const u8, msg: *const i8) -> u8 = Self::read_little_endian_u8_full_validation_tag);
+rt::forward!(Decoder as ReadLittleEndian<DecoderNoName, NoValidationTag>: read_little_endian(this: *mut Self, pc: *const u8, msg: DecoderNoName) -> u8 = Self::read_little_endian_u8_no_validation_tag);
+rt::forward!(Decoder as ReadLittleEndian_2<*const i8, FullValidationTag>: read_little_endian(this: *mut Self, pc: *const u8, msg: *const i8) -> u32 = Self::read_little_endian_u32_full_validation_tag);
+rt::forward!(Decoder as ReadLittleEndian_2<DecoderNoName, NoValidationTag>: read_little_endian(this: *mut Self, pc: *const u8, msg: DecoderNoName) -> u32 = Self::read_little_endian_u32_no_validation_tag);
+rt::forward!(Decoder as ReadLittleEndian_3<*const i8, FullValidationTag>: read_little_endian(this: *mut Self, pc: *const u8, msg: *const i8) -> usize = Self::read_little_endian_usize_full_validation_tag);
+rt::forward!(Decoder as ReadLittleEndian_3<DecoderNoName, NoValidationTag>: read_little_endian(this: *mut Self, pc: *const u8, msg: DecoderNoName) -> usize = Self::read_little_endian_usize_no_validation_tag);
+
+pub trait ReadLebSwar<T, ValidationTag, const SIZE_IN_BITS: usize, SwarWord, const N: bool, const M: bool, const K: i32>:
+    Sized
+{
+    unsafe fn read_leb_swar(this: *mut Decoder, pc: *const u8, name: T) -> pair<isize, u32>;
+}
+
+impl<const N: u8, const N_2: bool> ReadLeb_3<*const i8, FullValidationTag, N, N_2> for Decoder {
     #[inline(always)]
     unsafe fn read_leb(this: *mut Self, pc: *const u8, name: *const i8) -> pair<i32, u32> {
         Decoder::read_leb_i32_full_validation_tag::<N_2>(this, pc, name)
     }
 }
 
-impl ReadLeb_2<DecoderNoName, NoValidationTag, { TraceFlag::NoTrace as u8 }, false> for Decoder {
-    #[inline(always)]
-    unsafe fn read_leb(this: *mut Self, pc: *const u8, name: DecoderNoName) -> pair<i32, u32> {
-        Decoder::read_leb_i32_no_validation_tag(this, pc, name)
-    }
-}
+rt::forward!(Decoder as ReadLeb_3<DecoderNoName, NoValidationTag, { TraceFlag::NoTrace as u8 }, false>: read_leb(this: *mut Self, pc: *const u8, name: DecoderNoName) -> pair<i32, u32> = Self::read_leb_i32_no_validation_tag);
 
 impl<const SIZE_IN_BITS: usize, const N: i32, T: Copy, const M: i32>
     ReadLeb<*const i8, FullValidationTag, SIZE_IN_BITS, N, T, M> for Decoder
@@ -3033,37 +2793,16 @@ where
     }
 }
 
-impl<const N: u8, const N_2: bool> ReadLeb_3<*const i8, FullValidationTag, N, N_2> for Decoder {
+impl<const N: u8, const N_2: bool> ReadLeb_2<*const i8, FullValidationTag, N, N_2> for Decoder {
     #[inline(always)]
     unsafe fn read_leb(this: *mut Self, pc: *const u8, name: *const i8) -> pair<u32, u32> {
         Decoder::read_leb::<N_2>(this, pc, name)
     }
 }
 
-impl ReadLeb_3<DecoderNoName, NoValidationTag, { TraceFlag::NoTrace as u8 }, false> for Decoder {
-    #[inline(always)]
-    unsafe fn read_leb(this: *mut Self, pc: *const u8, name: DecoderNoName) -> pair<u32, u32> {
-        Decoder::read_leb_u32(this, pc, name)
-    }
-}
-
-impl ReadLeb_4<*const i8, FullValidationTag> for Decoder {
-    #[inline(always)]
-    unsafe fn read_leb(this: *mut Self, pc: *const u8, name: *const i8) -> pair<usize, u32> {
-        Decoder::read_leb_usize_full_validation_tag(this, pc, name)
-    }
-}
-
-impl ReadLeb_4<DecoderNoName, NoValidationTag> for Decoder {
-    #[inline(always)]
-    unsafe fn read_leb(this: *mut Self, pc: *const u8, name: DecoderNoName) -> pair<usize, u32> {
-        Decoder::read_leb_usize_no_validation_tag(this, pc, name)
-    }
-}
-
-pub trait IsValidLebLastByte<const SIZE_IN_BITS: usize, const IS_SIGNED: bool, const N: i32>: Sized {
-    unsafe fn is_valid_leb_last_byte(byte: u8) -> bool;
-}
+rt::forward!(Decoder as ReadLeb_2<DecoderNoName, NoValidationTag, { TraceFlag::NoTrace as u8 }, false>: read_leb(this: *mut Self, pc: *const u8, name: DecoderNoName) -> pair<u32, u32> = Self::read_leb_u32);
+rt::forward!(Decoder as ReadLeb_4<*const i8, FullValidationTag>: read_leb(this: *mut Self, pc: *const u8, name: *const i8) -> pair<usize, u32> = Self::read_leb_usize_full_validation_tag);
+rt::forward!(Decoder as ReadLeb_4<DecoderNoName, NoValidationTag>: read_leb(this: *mut Self, pc: *const u8, name: DecoderNoName) -> pair<usize, u32> = Self::read_leb_usize_no_validation_tag);
 
 impl<const N: usize, const N_2: i32> IsValidLebLastByte<N, false, N_2> for Decoder {
     #[inline(always)]
@@ -3075,8 +2814,8 @@ impl<const N: usize, const N_2: i32> IsValidLebLastByte<N, true, N_2> for Decode
     unsafe fn is_valid_leb_last_byte(byte: u8) -> bool { Decoder::is_valid_leb_last_byte::<N_2>(byte) }
 }
 
-pub trait CanDecodeLebSwar<const SIZE_IN_BITS: usize, const IS_SIGNED: bool, const VALIDATE: bool>: Sized {
-    unsafe fn can_decode_leb_swar(word: usize, terminators: usize) -> bool;
+pub trait IsValidLebLastByte<const SIZE_IN_BITS: usize, const IS_SIGNED: bool, const N: i32>: Sized {
+    unsafe fn is_valid_leb_last_byte(byte: u8) -> bool;
 }
 
 impl<const N: bool> CanDecodeLebSwar<32, N, false> for Decoder {
@@ -3086,12 +2825,7 @@ impl<const N: bool> CanDecodeLebSwar<32, N, false> for Decoder {
     }
 }
 
-impl CanDecodeLebSwar<33, true, false> for Decoder {
-    #[inline(always)]
-    unsafe fn can_decode_leb_swar(word: usize, terminators: usize) -> bool {
-        Decoder::can_decode_leb_swar_usize_no_validate(word, terminators)
-    }
-}
+rt::forward!(Decoder as CanDecodeLebSwar<33, true, false>: can_decode_leb_swar(word: usize, terminators: usize) -> bool = Self::can_decode_leb_swar_usize_no_validate);
 
 impl<const N: bool> CanDecodeLebSwar<32, N, true> for Decoder
 where
@@ -3103,12 +2837,7 @@ where
     }
 }
 
-impl CanDecodeLebSwar<33, true, true> for Decoder {
-    #[inline(always)]
-    unsafe fn can_decode_leb_swar(word: usize, terminators: usize) -> bool {
-        Decoder::can_decode_leb_swar_usize_validate::<33, true, 33>(word, terminators)
-    }
-}
+rt::forward!(Decoder as CanDecodeLebSwar<33, true, true>: can_decode_leb_swar(word: usize, terminators: usize) -> bool = Self::can_decode_leb_swar_usize_validate::<33, true, 33>);
 
 impl<const N: bool, const M: bool> CanDecodeLebSwar<64, N, M> for Decoder {
     #[inline(always)]
@@ -3117,24 +2846,31 @@ impl<const N: bool, const M: bool> CanDecodeLebSwar<64, N, M> for Decoder {
     }
 }
 
+rt::forward!(Decoder as GatherLebBytes<33>: gather_leb_bytes(word: usize) -> usize = Self::gather_leb_bytes_33);
+rt::forward!(Decoder as GatherLebBytes<64>: gather_leb_bytes(word: usize) -> usize = Self::gather_leb_bytes_64_usize);
+
+pub trait CanDecodeLebSwar<const SIZE_IN_BITS: usize, const IS_SIGNED: bool, const VALIDATE: bool>: Sized {
+    unsafe fn can_decode_leb_swar(word: usize, terminators: usize) -> bool;
+}
+
 pub trait GatherLebBytes<const SIZE_IN_BITS: usize>: Sized {
     unsafe fn gather_leb_bytes(word: usize) -> usize;
 }
 
-impl GatherLebBytes<33> for Decoder {
-    #[inline(always)]
-    unsafe fn gather_leb_bytes(word: usize) -> usize { Decoder::gather_leb_bytes_33(word) }
+pub trait ReadLebByteByByte_4<T, ValidationTag, const TRACE: u8, const N: bool>: Sized {
+    unsafe fn read_leb_byte_by_byte(this: *mut Decoder, pc: *const u8, name: T) -> pair<i32, u32>;
 }
 
-impl GatherLebBytes<64> for Decoder {
-    #[inline(always)]
-    unsafe fn gather_leb_bytes(word: usize) -> usize { Decoder::gather_leb_bytes_64_usize(word) }
+pub trait ReadLebByteByByte<T, ValidationTag, const SIZE_IN_BITS: usize, const N: i32>: Sized {
+    unsafe fn read_leb_byte_by_byte(this: *mut Decoder, pc: *const u8, name: T) -> pair<isize, u32>;
 }
 
-pub trait ReadLebSwar<T, ValidationTag, const SIZE_IN_BITS: usize, SwarWord, const N: bool, const M: bool, const K: i32>:
-    Sized
-{
-    unsafe fn read_leb_swar(this: *mut Decoder, pc: *const u8, name: T) -> pair<isize, u32>;
+pub trait ReadLebByteByByte_2<T, ValidationTag, const TRACE: u8, const N: bool>: Sized {
+    unsafe fn read_leb_byte_by_byte(this: *mut Decoder, pc: *const u8, name: T) -> pair<u32, u32>;
+}
+
+pub trait ReadLebByteByByte_3<T, ValidationTag>: Sized {
+    unsafe fn read_leb_byte_by_byte(this: *mut Decoder, pc: *const u8, name: T) -> pair<usize, u32>;
 }
 
 impl<T: Copy, ValidationTag: Copy, const SIZE_IN_BITS: usize, const N: bool, const M: bool, const K: i32>
@@ -3161,22 +2897,6 @@ where
     }
 }
 
-pub trait ReadLebByteByByte_4<T, ValidationTag, const TRACE: u8, const N: bool>: Sized {
-    unsafe fn read_leb_byte_by_byte(this: *mut Decoder, pc: *const u8, name: T) -> pair<i32, u32>;
-}
-
-pub trait ReadLebByteByByte<T, ValidationTag, const SIZE_IN_BITS: usize, const N: i32>: Sized {
-    unsafe fn read_leb_byte_by_byte(this: *mut Decoder, pc: *const u8, name: T) -> pair<isize, u32>;
-}
-
-pub trait ReadLebByteByByte_2<T, ValidationTag, const TRACE: u8, const N: bool>: Sized {
-    unsafe fn read_leb_byte_by_byte(this: *mut Decoder, pc: *const u8, name: T) -> pair<u32, u32>;
-}
-
-pub trait ReadLebByteByByte_3<T, ValidationTag>: Sized {
-    unsafe fn read_leb_byte_by_byte(this: *mut Decoder, pc: *const u8, name: T) -> pair<usize, u32>;
-}
-
 impl<const N: u8, const N_2: bool> ReadLebByteByByte_4<*const i8, FullValidationTag, N, N_2> for Decoder {
     #[inline(always)]
     unsafe fn read_leb_byte_by_byte(this: *mut Self, pc: *const u8, name: *const i8) -> pair<i32, u32> {
@@ -3184,12 +2904,7 @@ impl<const N: u8, const N_2: bool> ReadLebByteByByte_4<*const i8, FullValidation
     }
 }
 
-impl ReadLebByteByByte_4<DecoderNoName, NoValidationTag, { TraceFlag::NoTrace as u8 }, false> for Decoder {
-    #[inline(always)]
-    unsafe fn read_leb_byte_by_byte(this: *mut Self, pc: *const u8, name: DecoderNoName) -> pair<i32, u32> {
-        Decoder::read_leb_byte_by_byte_i32(this, pc, name)
-    }
-}
+rt::forward!(Decoder as ReadLebByteByByte_4<DecoderNoName, NoValidationTag, { TraceFlag::NoTrace as u8 }, false>: read_leb_byte_by_byte(this: *mut Self, pc: *const u8, name: DecoderNoName) -> pair<i32, u32> = Self::read_leb_byte_by_byte_i32);
 
 impl<const N: usize, const N_2: i32> ReadLebByteByByte<*const i8, FullValidationTag, N, N_2> for Decoder {
     #[inline(always)]
@@ -3212,23 +2927,12 @@ impl<const N: u8, const N_2: bool> ReadLebByteByByte_2<*const i8, FullValidation
     }
 }
 
-impl ReadLebByteByByte_2<DecoderNoName, NoValidationTag, { TraceFlag::NoTrace as u8 }, false> for Decoder {
-    #[inline(always)]
-    unsafe fn read_leb_byte_by_byte(this: *mut Self, pc: *const u8, name: DecoderNoName) -> pair<u32, u32> {
-        Decoder::read_leb_byte_by_byte_u32_no_validation_tag(this, pc, name)
-    }
-}
+rt::forward!(Decoder as ReadLebByteByByte_2<DecoderNoName, NoValidationTag, { TraceFlag::NoTrace as u8 }, false>: read_leb_byte_by_byte(this: *mut Self, pc: *const u8, name: DecoderNoName) -> pair<u32, u32> = Self::read_leb_byte_by_byte_u32_no_validation_tag);
+rt::forward!(Decoder as ReadLebByteByByte_3<*const i8, FullValidationTag>: read_leb_byte_by_byte(this: *mut Self, pc: *const u8, name: *const i8) -> pair<usize, u32> = Self::read_leb_byte_by_byte_usize_full_validation_tag);
+rt::forward!(Decoder as ReadLebByteByByte_3<DecoderNoName, NoValidationTag>: read_leb_byte_by_byte(this: *mut Self, pc: *const u8, name: DecoderNoName) -> pair<usize, u32> = Self::read_leb_byte_by_byte_usize_no_validation_tag);
 
-impl ReadLebByteByByte_3<*const i8, FullValidationTag> for Decoder {
-    #[inline(always)]
-    unsafe fn read_leb_byte_by_byte(this: *mut Self, pc: *const u8, name: *const i8) -> pair<usize, u32> {
-        Decoder::read_leb_byte_by_byte_usize_full_validation_tag(this, pc, name)
-    }
-}
-
-impl ReadLebByteByByte_3<DecoderNoName, NoValidationTag> for Decoder {
-    #[inline(always)]
-    unsafe fn read_leb_byte_by_byte(this: *mut Self, pc: *const u8, name: DecoderNoName) -> pair<usize, u32> {
-        Decoder::read_leb_byte_by_byte_usize_no_validation_tag(this, pc, name)
-    }
-}
+#[cfg(feature = "libv8.so")]
+#[path = "../../embed/src/wasm/decoder.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

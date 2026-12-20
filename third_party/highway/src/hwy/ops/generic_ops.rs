@@ -18,12 +18,11 @@
 //
 // From third_party/highway/src/hwy/ops/generic_ops-inl.h
 
-use crate::third_party::highway::src::hwy::base::{SizeTag, type_tag};
-use crate::third_party::highway::src::hwy::ops::inside::{PromoteEvenTo, promote_even_to, promote_odd_to};
+use crate::third_party::highway::src::hwy::base::{SizeTag, UnsignedTag, type_tag};
+use crate::third_party::highway::src::hwy::ops::inside::{PromoteEvenTo, ShiftRight, promote_even_to, promote_odd_to};
 use crate::third_party::highway::src::hwy::ops::shared::Simd;
 use crate::third_party::highway::src::hwy::ops::x86_128::{
-    Add, Eq, GetLane, Gt, Mask128, ShiftRight, Sub, Vec128, ge_i8, gt_vec128, lt_2, reverse2, reverse2_u32, reverse4,
-    reverse4_u32, reverse8,
+    Gt, Mask128, Vec128, ge_i8, gt_vec128, lt_2, reverse2, reverse2_u32, reverse4, reverse4_u32, reverse8,
 };
 
 // ------------------------------ Reductions
@@ -61,10 +60,6 @@ pub unsafe fn reduce_across_blocks<T: Copy, const N: usize>(
     v
 }
 
-pub trait ReduceWithinBlocks<T, const N: usize>: Sized {
-    unsafe fn reduce_within_blocks(d: Self, f: AddFunc, v3210: Vec128<T, N>) -> Vec128<T, N>;
-}
-
 #[inline(always)]
 pub unsafe fn reduce_within_blocks(d: Simd<u32, 4>, f: AddFunc, v3210: Vec128<u32, 4>) -> Vec128<u32, 4> {
     let v0123 = reverse4_u32(d, v3210);
@@ -73,12 +68,7 @@ pub unsafe fn reduce_within_blocks(d: Simd<u32, 4>, f: AddFunc, v3210: Vec128<u3
     f.call::<u32, 4>(v03_12_12_03, v12_03_03_12)
 }
 
-impl ReduceWithinBlocks<u32, 4> for Simd<u32, 4> {
-    #[inline(always)]
-    unsafe fn reduce_within_blocks(d: Self, f: AddFunc, v3210: Vec128<u32, 4>) -> Vec128<u32, 4> {
-        reduce_within_blocks(d, f, v3210)
-    }
-}
+rt::forward!(Simd<u32, 4> as ReduceWithinBlocks<u32, 4>: reduce_within_blocks(d: Self, f: AddFunc, v3210: Vec128<u32, 4>) -> Vec128<u32, 4> = reduce_within_blocks);
 
 #[inline(always)]
 pub unsafe fn reduce_within_blocks_u16(d: Simd<u16, 8>, f: AddFunc, v76543210: Vec128<u16, 8>) -> Vec128<u16, 8> {
@@ -88,11 +78,10 @@ pub unsafe fn reduce_within_blocks_u16(d: Simd<u16, 8>, f: AddFunc, v76543210: V
     f.call::<u16, 8>(v0347_1625_1625_0347, reverse2(d, v0347_1625_1625_0347))
 }
 
-impl ReduceWithinBlocks<u16, 8> for Simd<u16, 8> {
-    #[inline(always)]
-    unsafe fn reduce_within_blocks(d: Self, f: AddFunc, v76543210: Vec128<u16, 8>) -> Vec128<u16, 8> {
-        reduce_within_blocks_u16(d, f, v76543210)
-    }
+rt::forward!(Simd<u16, 8> as ReduceWithinBlocks<u16, 8>: reduce_within_blocks(d: Self, f: AddFunc, v76543210: Vec128<u16, 8>) -> Vec128<u16, 8> = reduce_within_blocks_u16);
+
+pub trait ReduceWithinBlocks<T, const N: usize>: Sized {
+    unsafe fn reduce_within_blocks(d: Self, f: AddFunc, v3210: Vec128<T, N>) -> Vec128<T, N>;
 }
 
 #[inline(always)]
@@ -114,6 +103,10 @@ where
     <Vec128<T, N> as GetLane<T>>::get_lane(sum_of_lanes::<T, N>(d, v))
 }
 
+pub trait GetLane<T>: Sized {
+    unsafe fn get_lane(v: Self) -> T;
+}
+
 // ------------------------------ sums_of2
 
 #[inline(always)]
@@ -126,13 +119,13 @@ pub unsafe fn sums_of2_unsigned_tag<
     const K: usize,
     const L: i32,
 >(
-    p1: SizeTag<0>,
+    p1: UnsignedTag,
     p2: SizeTag<LANE_SIZE>,
     v: Vec128<T, N>,
 ) -> Vec128<U, M>
 where
     Vec128<U, M>: Add + ShiftRight<L>,
-    SizeTag<0>: PromoteEvenTo<K, U, M, T, N, Simd<U, M>, Vec128<T, N>>,
+    UnsignedTag: PromoteEvenTo<K, U, M, T, N, Simd<U, M>, Vec128<T, N>>,
 {
     let dw = rt::room::<Simd<U, M>>();
     add::<U, M>(promote_even_to::<U, M, T, N, K>(dw, v), promote_odd_to::<U, M, T, N, K, L>(dw, v))
@@ -152,7 +145,7 @@ pub unsafe fn sums_of2<
 ) -> Vec128<U, M>
 where
     Vec128<U, M>: Add + ShiftRight<N2>,
-    SizeTag<0>: PromoteEvenTo<L, U, M, T, N, Simd<U, M>, Vec128<T, N>>,
+    UnsignedTag: PromoteEvenTo<L, U, M, T, N, Simd<U, M>, Vec128<T, N>>,
 {
     sums_of2_unsigned_tag::<K, T, N, U, M, L, N2>(type_tag::<0>(), rt::zeroed::<SizeTag<K>>(), v)
 }
@@ -170,12 +163,20 @@ where
     <Vec128<T, N> as Add>::add(a, b)
 }
 
+pub trait Add: Sized {
+    unsafe fn add(a: Self, b: Self) -> Self;
+}
+
 #[inline(always)]
 pub unsafe fn sub<T: Copy, const N: usize>(a: Vec128<T, N>, b: Vec128<T, N>) -> Vec128<T, N>
 where
     Vec128<T, N>: Sub,
 {
     <Vec128<T, N> as Sub>::sub(a, b)
+}
+
+pub trait Sub: Sized {
+    unsafe fn sub(a: Self, b: Self) -> Self;
 }
 
 #[inline(always)]
@@ -186,10 +187,14 @@ where
     <Vec128<T, N> as Eq<T, N>>::eq(a, b)
 }
 
+pub trait Eq<T, const N: usize>: Sized {
+    unsafe fn eq(a: Self, b: Self) -> Mask128<T, N>;
+}
+
 #[inline(always)]
 pub unsafe fn lt<T: Copy, const N: usize>(a: Vec128<T, N>, b: Vec128<T, N>) -> Mask128<T, N>
 where
-    SizeTag<0>: Gt<T, N>,
+    UnsignedTag: Gt<T, N>,
 {
     lt_2::<T, N>(a, b)
 }

@@ -8,9 +8,19 @@
 // From src/base/strong-alias.h
 
 use crate::lib::functional::__hash_impl;
-use crate::lib::ostream::basic_ostream;
-use crate::opaque::{HexAddressTag, JSDispatchHandleAliasTag};
-use crate::src::base::hashing::HashValue_4;
+use crate::lib::ostream::ostream;
+use crate::opaque::{
+    AdaptArgumentsTag, AlignmentCheckTag, AllowAllocationTag, ByteSizeTag, CanThrowTag, ClearFreedMemoryModeTag,
+    ClearRecordedSlotsTag, CodeObjectRequiredTag, CreateSourcePositionsTag, CustomDeleterTag, EmptyDeleterTag,
+    EmptyNamesTag, EnforceBoundsCheckTag, GCEpochTag, HasGuardRegionsTag, HeapObjectSizeTag, HexAddressTag,
+    ImmutableFlagTag, InSharedSpaceTag, InferNameTag, InitializedFlagTag, InvalidateExternalPointerSlotsTag,
+    InvalidateRecordedSlotsTag, JSDispatchHandleAliasTag, KeepFlagTag, LazyDeoptOnThrowTag, PerformHeapLimitCheckTag,
+    PerformIneffectiveMarkCompactCheckTag, ReportStatisticsModeTag, ResizableFlagTag, SharedFlagTag,
+    UpdateTypeOnContradictionTag, ValidationFlagTag,
+};
+use crate::src::base::hashing::HashValueWithVNode;
+use crate::src::base::logging::EqWithLhs;
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_printers::PrintGcEpoch;
 
 // Slightly adapted for inclusion in V8.
 // Copyright 2024 the V8 project authors. All rights reserved.
@@ -77,31 +87,97 @@ pub struct StrongAlias<TagType, UnderlyingType> {
     pub _of: std::marker::PhantomData<TagType>,
 }
 
+pub type ByteSize = StrongAlias<ByteSizeTag, usize>;
+
+pub type KeepFlag = StrongAlias<KeepFlagTag, bool>;
+
+pub type AdaptArguments = StrongAlias<AdaptArgumentsTag, bool>;
+
+pub type AllowAllocation = StrongAlias<AllowAllocationTag, bool>;
+
+pub type ClearFreedMemoryMode = StrongAlias<ClearFreedMemoryModeTag, bool>;
+
+pub type ClearRecordedSlots = StrongAlias<ClearRecordedSlotsTag, bool>;
+
+pub type CodeObjectRequired = StrongAlias<CodeObjectRequiredTag, bool>;
+
+pub type CreateSourcePositions = StrongAlias<CreateSourcePositionsTag, bool>;
+
+pub type CustomDeleter = StrongAlias<CustomDeleterTag, bool>;
+
+pub type EmptyDeleter = StrongAlias<EmptyDeleterTag, bool>;
+
+pub type GCEpoch = StrongAlias<GCEpochTag, u32>;
+
+pub type HasGuardRegions = StrongAlias<HasGuardRegionsTag, bool>;
+
+pub type SafeHeapObjectSize = StrongAlias<HeapObjectSizeTag, u32>;
+
+pub type HexAddress = StrongAlias<HexAddressTag, usize>;
+
+pub type ImmutableFlag = StrongAlias<ImmutableFlagTag, bool>;
+
+pub type InSharedSpace = StrongAlias<InSharedSpaceTag, bool>;
+
+pub type InferName = StrongAlias<InferNameTag, bool>;
+
+pub type InitializedFlag = StrongAlias<InitializedFlagTag, bool>;
+
+pub type InvalidateExternalPointerSlots = StrongAlias<InvalidateExternalPointerSlotsTag, bool>;
+
+pub type InvalidateRecordedSlots = StrongAlias<InvalidateRecordedSlotsTag, bool>;
+
+pub type JSDispatchHandle = StrongAlias<JSDispatchHandleAliasTag, u32>;
+
+pub type PerformHeapLimitCheck = StrongAlias<PerformHeapLimitCheckTag, bool>;
+
+pub type PerformIneffectiveMarkCompactCheck = StrongAlias<PerformIneffectiveMarkCompactCheckTag, bool>;
+
+pub type ResizableFlag = StrongAlias<ResizableFlagTag, bool>;
+
+pub type SharedFlag = StrongAlias<SharedFlagTag, bool>;
+
+pub type AlignmentCheck = StrongAlias<AlignmentCheckTag, bool>;
+
+pub type CanThrow = StrongAlias<CanThrowTag, bool>;
+
+pub type EnforceBoundsCheck = StrongAlias<EnforceBoundsCheckTag, bool>;
+
+pub type LazyDeoptOnThrow = StrongAlias<LazyDeoptOnThrowTag, bool>;
+
+pub type UpdateTypeOnContradiction = StrongAlias<UpdateTypeOnContradictionTag, bool>;
+
+pub type ReportStatisticsMode = StrongAlias<ReportStatisticsModeTag, bool>;
+
+pub type EmptyNames = StrongAlias<EmptyNamesTag, bool>;
+
+pub type Validation = StrongAlias<ValidationFlagTag, bool>;
+
 impl<TagType: Copy, UnderlyingType: Copy> StrongAlias<TagType, UnderlyingType> {
+    #[inline]
+    pub unsafe fn from_copy(v: UnderlyingType) -> Self { Self { value: v, _of: std::marker::PhantomData } }
+
     #[inline]
     pub unsafe fn new(v: UnderlyingType) -> Self { Self { value: v, _of: std::marker::PhantomData } }
 
     #[inline]
-    pub unsafe fn from_move(v: UnderlyingType) -> Self { Self { value: v, _of: std::marker::PhantomData } }
+    pub unsafe fn value_mut(this: *mut Self) -> *mut UnderlyingType { &raw mut (*this).value }
 
     #[inline]
-    pub unsafe fn value(this: *mut Self) -> *mut UnderlyingType { &raw mut (*this).value }
+    pub unsafe fn value(this: *const Self) -> *const UnderlyingType { &raw const (*this).value }
 
     #[inline]
-    pub unsafe fn value_const(this: *const Self) -> *const UnderlyingType { &raw const (*this).value }
-
-    #[inline]
-    pub unsafe fn value_2(this: *mut Self) -> *mut UnderlyingType { &raw mut (*this).value }
+    pub unsafe fn value_move(this: *mut Self) -> *mut UnderlyingType { &raw mut (*this).value }
 }
 
-impl StrongAlias<JSDispatchHandleAliasTag, u32> {
+impl JSDispatchHandle {
     #[inline]
-    pub unsafe fn deref(this: *mut Self) -> *mut u32 { &raw mut (*this).value }
+    pub unsafe fn deref_mut(this: *mut Self) -> *mut u32 { &raw mut (*this).value }
 }
 
-impl StrongAlias<HexAddressTag, usize> {
+impl HexAddress {
     #[inline]
-    pub unsafe fn deref_const(this: *const Self) -> *const usize { &raw const (*this).value }
+    pub unsafe fn deref(this: *const Self) -> *const usize { &raw const (*this).value }
 }
 
 impl<TagType: Copy> StrongAlias<TagType, bool> {
@@ -119,33 +195,25 @@ pub unsafe fn eq_2<TagType: Copy>(lhs: StrongAlias<TagType, u32>, rhs: StrongAli
     lhs.value == rhs.value
 }
 
-pub trait Eq<TagType, UnderlyingType>: Sized {
-    unsafe fn eq(lhs: Self, rhs: Self) -> bool;
-}
-
-impl<TagType: Copy> Eq<TagType, bool> for StrongAlias<TagType, bool> {
+impl<TagType: Copy> EqWithLhs<TagType, bool> for StrongAlias<TagType, bool> {
     #[inline(always)]
     unsafe fn eq(lhs: Self, rhs: Self) -> bool { eq::<TagType>(lhs, rhs) }
 }
 
-impl<TagType: Copy> Eq<TagType, u32> for StrongAlias<TagType, u32> {
+impl<TagType: Copy> EqWithLhs<TagType, u32> for StrongAlias<TagType, u32> {
     #[inline(always)]
     unsafe fn eq(lhs: Self, rhs: Self) -> bool { eq_2::<TagType>(lhs, rhs) }
 }
 
 /// Stream operator for convenience, streams the UnderlyingType.
 pub unsafe fn print_gc_epoch<TagType: Copy>(
-    stream: *mut basic_ostream,
+    stream: *mut ostream,
     alias: *const StrongAlias<TagType, u32>,
-) -> *mut basic_ostream {
-    basic_ostream::shl_u32(stream, *StrongAlias::<TagType, u32>::value_const(alias))
+) -> *mut ostream {
+    ostream::shl_u32(stream, *StrongAlias::<TagType, u32>::value(alias))
 }
 
-pub trait PrintGcEpoch<T, TagType, UnderlyingType>: Sized {
-    unsafe fn print_gc_epoch(stream: *mut basic_ostream, alias: *const T) -> *mut basic_ostream;
-}
-
-impl<TagType: Copy> PrintGcEpoch<StrongAlias<TagType, u32>, TagType, u32> for *mut basic_ostream {
+impl<TagType: Copy> PrintGcEpoch<StrongAlias<TagType, u32>, TagType, u32> for *mut ostream {
     #[inline(always)]
     unsafe fn print_gc_epoch(stream: Self, alias: *const StrongAlias<TagType, u32>) -> Self {
         print_gc_epoch::<TagType>(stream, alias)
@@ -154,24 +222,23 @@ impl<TagType: Copy> PrintGcEpoch<StrongAlias<TagType, u32>, TagType, u32> for *m
 
 #[inline(always)]
 pub unsafe fn hash_value<TagType: Copy>(v: *const StrongAlias<TagType, bool>) -> usize {
-    __hash_impl::<bool> { _empty: 0, _of: std::marker::PhantomData }.call(*StrongAlias::<TagType, bool>::value_const(v))
+    __hash_impl::<bool> { _empty: 0, _of: std::marker::PhantomData }.call(*StrongAlias::<TagType, bool>::value(v))
 }
 
-impl<TagType: Copy> HashValue_4<TagType, bool> for *const StrongAlias<TagType, bool> {
+impl<TagType: Copy> HashValueWithVNode<TagType, bool> for *const StrongAlias<TagType, bool> {
     #[inline(always)]
     unsafe fn hash_value(v: Self) -> usize { hash_value::<TagType>(v) }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct HashJSDispatchHandle {
+pub struct HashStrongAlias {
     pub _empty: u8,
 }
 
-impl HashJSDispatchHandle {
+impl HashStrongAlias {
     #[inline]
-    pub unsafe fn call(self, id: *const StrongAlias<JSDispatchHandleAliasTag, u32>) -> usize {
-        __hash_impl::<u32> { _empty: 0, _of: std::marker::PhantomData }
-            .call(*StrongAlias::<JSDispatchHandleAliasTag, u32>::value_const(id))
+    pub unsafe fn call(self, id: *const JSDispatchHandle) -> usize {
+        __hash_impl::<u32> { _empty: 0, _of: std::marker::PhantomData }.call(*JSDispatchHandle::value(id))
     }
 }

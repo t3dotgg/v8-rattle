@@ -6,30 +6,31 @@
 
 use crate::src::base::bit_field::{
     BIT_FIELD_SHIFT_0, BIT_FIELD_SHIFT_17, BIT_FIELD_SHIFT_20, BIT_FIELD_SHIFT_6, BIT_FIELD_SHIFT_9, BIT_FIELD_SIZE_10,
-    BIT_FIELD_SIZE_11, BIT_FIELD_SIZE_3, BIT_FIELD_SIZE_8, BitFieldElementsKind9, BitFieldRepresentationKind,
-    BitFieldU32_0_8, BitFieldU32_20, BitFieldU32_6_10, BitFieldU32_6_25,
+    BIT_FIELD_SIZE_11, BIT_FIELD_SIZE_3, BIT_FIELD_SIZE_8, BitField,
 };
+use crate::src::objects::elements_kind::ElementsKind;
+use crate::src::objects::property_details::RepresentationKind;
 
-impl BitFieldU32_0_8 {
+impl BitField<u32, 0, 8, u32> {
     pub const MASK_U32: u32 = (1 << BIT_FIELD_SHIFT_0 << BIT_FIELD_SIZE_8) - (1 << BIT_FIELD_SHIFT_0);
 }
 
-impl BitFieldU32_20 {
+impl BitField<u32, 20, 11, u32> {
     pub const MASK_U32: u32 = (1 << BIT_FIELD_SHIFT_20 << BIT_FIELD_SIZE_11) - (1 << BIT_FIELD_SHIFT_20);
 }
 
-impl BitFieldU32_6_10 {
+impl BitField<u32, 6, 10, u32> {
     pub const MASK_U32: u32 = (1 << BIT_FIELD_SHIFT_6 << BIT_FIELD_SIZE_10) - (1 << BIT_FIELD_SHIFT_6);
 }
 
-impl BitFieldU32_6_25 {
+impl BitField<u32, 6, 25, u32> {
     pub const MASK_U32: u32 = (1 << BIT_FIELD_SHIFT_6 << Self::SIZE) - (1 << BIT_FIELD_SHIFT_6);
 }
 
-impl BitFieldElementsKind9 {
+impl BitField<ElementsKind, 9, 8> {
     pub const MASK_ELEMENTS_KIND: u32 = (1 << BIT_FIELD_SHIFT_9 << BIT_FIELD_SIZE_8) - (1 << BIT_FIELD_SHIFT_9);
 }
 
-impl BitFieldRepresentationKind {
+impl BitField<RepresentationKind, 17, 3> {
     pub const MASK_REPRESENTATION_KIND: u32 = (1 << BIT_FIELD_SHIFT_17 << BIT_FIELD_SIZE_3) - (1 << BIT_FIELD_SHIFT_17);
 }

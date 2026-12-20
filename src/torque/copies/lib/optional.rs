@@ -9,55 +9,49 @@
 // From third_party/libc++/src/include/__optional/comparison.h, third_party/libc++/src/include/__optional/optional.h
 
 use crate::lib::functional::function;
-use crate::lib::memory::{__construct_at_3, __construct_at_ptr_12, __construct_at_ptr_ptr_2};
+use crate::lib::memory::{__construct_at_2, __construct_at_ptr_11, __construct_at_ptr_ptr_4, allocator};
 use crate::lib::optional::{
-    OptionalCopyAssignBaseDefinitionLocation, OptionalCopyAssignBaseFalse, OptionalCopyAssignBaseFn_19,
-    OptionalCopyAssignBaseGenericType, OptionalCopyAssignBaseI32Pair, OptionalCopyAssignBaseLocalLabel,
-    OptionalCopyAssignBaseStringBasicString, OptionalCopyAssignBaseStringStack, OptionalCopyAssignBaseTypePtrStack,
-    OptionalCopyBaseAnnotationParameter, OptionalCopyBaseBitField, OptionalCopyBaseCfgAssembler,
-    OptionalCopyBaseDefinitionLocation, OptionalCopyBaseFnFunction_19, OptionalCopyBaseGenericType,
-    OptionalCopyBaseImplicitParameters, OptionalCopyBaseIncludeGuardScope, OptionalCopyBaseLocalLabel,
-    OptionalCopyBaseLocationReference, OptionalCopyBaseNameAndType, OptionalCopyBaseParseResult,
-    OptionalCopyBaseSourceFileMap, OptionalCopyBaseStringStack, OptionalCopyBaseTorqueMessage,
-    OptionalCopyBaseTypeConstraint, OptionalCopyBaseTypeExpression, OptionalCopyBaseTypePtrStack,
-    OptionalCopyBaseTypePtrVector, OptionalCopyBaseUsizeTuple, OptionalCopyBaseVisitResult, OptionalDefinitionLocation,
-    OptionalDestructBaseI32Pair, OptionalDestructBaseStringStack, OptionalDestructBaseTrue, OptionalFn_19,
-    OptionalGenericType, OptionalLocalLabel, OptionalMoveAssignBaseDefinitionLocation, OptionalMoveAssignBaseFalse,
-    OptionalMoveAssignBaseFn_19, OptionalMoveAssignBaseGenericType, OptionalMoveAssignBaseLocalLabel,
-    OptionalMoveAssignBaseStringBasicString, OptionalMoveAssignBaseStringStack, OptionalMoveAssignBaseTypePtrStack,
-    OptionalMoveBaseAnnotationParameter, OptionalMoveBaseBitField, OptionalMoveBaseBuiltinKind,
-    OptionalMoveBaseCfgAssembler, OptionalMoveBaseDefinitionLocationStack, OptionalMoveBaseFnFunction_19,
-    OptionalMoveBaseGenericTypeSpecializationKey, OptionalMoveBaseImplicitParameters,
-    OptionalMoveBaseIncludeGuardScope, OptionalMoveBaseLocalLabelBinding, OptionalMoveBaseLocationReference,
-    OptionalMoveBaseNameAndType, OptionalMoveBaseObjectSlotKind, OptionalMoveBaseParseResult,
-    OptionalMoveBaseSourceFileMap, OptionalMoveBaseSpecializationDeclaration, OptionalMoveBaseStorageCategory,
-    OptionalMoveBaseStringStack, OptionalMoveBaseTorqueMessage, OptionalMoveBaseTypeConstraint,
-    OptionalMoveBaseTypeExpressionPtrVector, OptionalMoveBaseTypePtrStack, OptionalMoveBaseTypePtrVector,
-    OptionalMoveBaseUsizeTuple, OptionalMoveBaseVisitResult, OptionalStorageBaseAggregateType,
-    OptionalStorageBaseAnnotationParameter, OptionalStorageBaseBitField, OptionalStorageBaseBuiltinKind,
-    OptionalStorageBaseCallable, OptionalStorageBaseCallable_2, OptionalStorageBaseCfgAssembler,
-    OptionalStorageBaseClassFieldIndexInfo, OptionalStorageBaseDefinitionLocationStack,
-    OptionalStorageBaseFnFunction_19, OptionalStorageBaseGenericTypeSpecializationKey, OptionalStorageBaseI32Pair,
-    OptionalStorageBaseImplicitParameters, OptionalStorageBaseIncludeGuardScope, OptionalStorageBaseLocalLabelBinding,
-    OptionalStorageBaseLocationReference, OptionalStorageBaseNameAndType, OptionalStorageBaseObjectSlotKind,
-    OptionalStorageBaseParseResult, OptionalStorageBaseSourceFileMap, OptionalStorageBaseSourcePosition,
-    OptionalStorageBaseSpecializationDeclaration, OptionalStorageBaseStorageCategory,
-    OptionalStorageBaseStringBasicString, OptionalStorageBaseStringStack, OptionalStorageBaseTorqueMessage,
-    OptionalStorageBaseTypeConstraint, OptionalStorageBaseTypeExpressionPtrVector, OptionalStorageBaseTypePtr,
-    OptionalStorageBaseTypePtrStack, OptionalStorageBaseTypePtrVector, OptionalStorageBaseUsizeTuple,
-    OptionalStorageBaseVisitResult, OptionalStringBasicString, OptionalStringStack, OptionalTypePtrStack,
-    __optional_copy_assign_base, __optional_copy_base, __optional_destruct_base, __optional_move_assign_base,
-    __throw_bad_optional_access, nullopt_t, optional, optional_2,
+    MaybeSpecializationKey, OptionalAnnotationParameter, OptionalBitField, OptionalCfgAssembler,
+    OptionalCopyAssignBaseAnnotationParameter, OptionalCopyAssignBaseBitField, OptionalCopyAssignBaseCfgAssembler,
+    OptionalCopyAssignBaseImplicitParameters, OptionalCopyAssignBaseIncludeGuardScope,
+    OptionalCopyAssignBaseLocationReference, OptionalCopyAssignBaseNameAndType, OptionalCopyAssignBaseParseResult,
+    OptionalCopyAssignBaseSourceFileMap, OptionalCopyAssignBaseStringBasicString, OptionalCopyAssignBaseTorqueMessage,
+    OptionalCopyAssignBaseTrue, OptionalCopyAssignBaseTypeConstraint, OptionalCopyAssignBaseTypeExpression,
+    OptionalCopyAssignBaseTypeVector, OptionalCopyAssignBaseUsizeTuple, OptionalCopyAssignBaseVisitResult,
+    OptionalCopyBaseDefinitionLocation, OptionalCopyBaseFalse, OptionalCopyBaseFnFunction_19,
+    OptionalCopyBaseGenericType, OptionalCopyBaseLocalLabel, OptionalCopyBaseStringStack, OptionalCopyBaseType,
+    OptionalCopyBaseTypeConstraint, OptionalCopyBaseTypeExpression, OptionalDestructBaseTrue,
+    OptionalImplicitParameters, OptionalIncludeGuardScope, OptionalLocationReference,
+    OptionalMoveAssignBaseAnnotationParameter, OptionalMoveAssignBaseBitField, OptionalMoveAssignBaseCfgAssembler,
+    OptionalMoveAssignBaseImplicitParameters, OptionalMoveAssignBaseIncludeGuardScope,
+    OptionalMoveAssignBaseLocationReference, OptionalMoveAssignBaseNameAndType, OptionalMoveAssignBaseParseResult,
+    OptionalMoveAssignBaseSourceFileMap, OptionalMoveAssignBaseStringBasicString, OptionalMoveAssignBaseTorqueMessage,
+    OptionalMoveAssignBaseTrue, OptionalMoveAssignBaseTypeConstraint, OptionalMoveAssignBaseTypeExpression,
+    OptionalMoveAssignBaseTypeVector, OptionalMoveAssignBaseUsizeTuple, OptionalMoveAssignBaseVisitResult,
+    OptionalMoveBaseDefinitionLocation, OptionalMoveBaseFnFunction_19, OptionalMoveBaseGenericType,
+    OptionalMoveBaseI32Pair, OptionalMoveBaseLocalLabel, OptionalMoveBaseStringStack, OptionalMoveBaseTrue,
+    OptionalMoveBaseTypeConstraint, OptionalMoveBaseTypeExpression, OptionalMoveBaseTypePtr, OptionalParseResult,
+    OptionalSourceFileMap, OptionalStorageBaseDefinitionLocation, OptionalStorageBaseFnFunction_19,
+    OptionalStorageBaseGenericType, OptionalStorageBaseI32Pair, OptionalStorageBaseLocalLabel,
+    OptionalStorageBaseStringStack, OptionalStorageBaseTypeConstraint, OptionalStorageBaseTypeExpression,
+    OptionalStorageBaseTypePtr, OptionalStringBasicString, OptionalTorqueMessage, OptionalTypeConstraint,
+    OptionalTypeExpression, OptionalTypeVector, OptionalUsizeTuple, OptionalVisitResult, __optional_copy_assign_base,
+    __optional_copy_base, __optional_destruct_base, __optional_move_assign_base, __optional_move_base,
+    __optional_storage_base, __throw_bad_optional_access, nullopt_t, optional, optional_2,
 };
-use crate::lib::string::{basic_string, eq};
-use crate::lib::tuple::TupleStringBasicStringUsize;
+use crate::lib::string::{eq, string};
 use crate::lib::utility::{IN_PLACE, in_place_t, pair};
-use crate::lib::vector::{VectorTypeConstraint, VectorTypeExpression, VectorTypePtrAllocator};
-use crate::src::torque::ast::{AnnotationParameter, ClassFieldIndexInfo, ImplicitParameters, SpecializationDeclaration};
+use crate::lib::vector::{TypeVector, vector};
+use crate::src::torque::ast::{
+    AnnotationParameter, ClassFieldIndexInfo, ImplicitParameters, SpecializationDeclaration, TypeExpression,
+};
 use crate::src::torque::cfg::CfgAssembler;
-use crate::src::torque::copies::lib::memory::__construct_at_callable;
+use crate::src::torque::copies::lib::memory::{
+    __construct_at_callable, __construct_at_type_vector_ptr, __construct_at_visit_result,
+};
+use crate::src::torque::copies::lib::tuple::TupleUsizeString;
 use crate::src::torque::cpp_builder::{File, IncludeGuardScope};
-use crate::src::torque::declarable::{BuiltinKind, Callable, GenericType};
+use crate::src::torque::declarable::{BuiltinKind, Callable, GenericType, TypeConstraint};
 use crate::src::torque::earley_parser::ParseResult;
 use crate::src::torque::implementation_visitor::{Binding, BindingsManager, LocalLabel, LocationReference};
 use crate::src::torque::instructions::DefinitionLocation;
@@ -123,28 +117,28 @@ pub unsafe fn ne_struct_type(__x: *const optional<*const StructType>, __v: *cons
     true
 }
 
-impl OptionalDestructBaseStringStack {
+impl __optional_destruct_base<Stack<string>> {
     #[inline]
     pub unsafe fn destroy_string_stack(this: *mut Self) {
         if (*this).__engaged {
-            Stack::<basic_string<i8>>::destroy_string(&raw mut (*this).__val);
+            Stack::<string>::destroy_string(&raw mut (*this).__val);
         }
     }
 
     #[inline]
     pub unsafe fn reset_string(this: *mut Self) {
         if (*this).__engaged {
-            Stack::<basic_string<i8>>::destroy_string(&raw mut (*this).__val);
+            Stack::<string>::destroy_string(&raw mut (*this).__val);
             (*this).__engaged = false;
         }
     }
 }
 
-impl __optional_destruct_base<VectorTypePtrAllocator> {
+impl __optional_destruct_base<TypeVector> {
     #[inline]
-    pub unsafe fn reset_type(this: *mut Self) {
+    pub unsafe fn reset_type_vector(this: *mut Self) {
         if (*this).__engaged {
-            VectorTypePtrAllocator::destroy_3(&raw mut (*this).__val);
+            TypeVector::destroy_3(&raw mut (*this).__val);
             (*this).__engaged = false;
         }
     }
@@ -157,31 +151,33 @@ impl rt::Destroy for __optional_destruct_base<function<*mut LocationReference>> 
     }
 }
 
-impl rt::Destroy for __optional_destruct_base<TupleStringBasicStringUsize> {
+impl rt::Destroy for __optional_destruct_base<TupleUsizeString> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __optional_destruct_base<TupleStringBasicStringUsize>) {
-        __optional_destruct_base::<TupleStringBasicStringUsize>::destroy_3(this)
+    unsafe fn destroy(this: *mut __optional_destruct_base<TupleUsizeString>) {
+        __optional_destruct_base::<TupleUsizeString>::destroy(this)
     }
 }
 
-impl rt::Destroy for __optional_destruct_base<VectorTypePtrAllocator> {
+impl rt::Destroy for __optional_destruct_base<TypeVector> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __optional_destruct_base<VectorTypePtrAllocator>) {
-        __optional_destruct_base::<VectorTypePtrAllocator>::destroy_7(this)
+    unsafe fn destroy(this: *mut __optional_destruct_base<TypeVector>) {
+        __optional_destruct_base::<TypeVector>::destroy_2(this)
     }
 }
 
-impl rt::Destroy for __optional_destruct_base<VectorTypeConstraint> {
+impl rt::Destroy for __optional_destruct_base<vector<TypeConstraint, allocator<TypeConstraint>>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __optional_destruct_base<VectorTypeConstraint>) {
-        __optional_destruct_base::<VectorTypeConstraint>::destroy_7(this)
+    unsafe fn destroy(this: *mut __optional_destruct_base<vector<TypeConstraint, allocator<TypeConstraint>>>) {
+        __optional_destruct_base::<vector<TypeConstraint, allocator<TypeConstraint>>>::destroy_2(this)
     }
 }
 
-impl rt::Destroy for __optional_destruct_base<VectorTypeExpression> {
+impl rt::Destroy for __optional_destruct_base<vector<*mut TypeExpression, allocator<*mut TypeExpression>>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __optional_destruct_base<VectorTypeExpression>) {
-        __optional_destruct_base::<VectorTypeExpression>::destroy_7(this)
+    unsafe fn destroy(
+        this: *mut __optional_destruct_base<vector<*mut TypeExpression, allocator<*mut TypeExpression>>>,
+    ) {
+        __optional_destruct_base::<vector<*mut TypeExpression, allocator<*mut TypeExpression>>>::destroy_2(this)
     }
 }
 
@@ -263,10 +259,10 @@ impl rt::Destroy for __optional_destruct_base<Stack<*const Type>> {
     }
 }
 
-impl rt::Destroy for OptionalDestructBaseStringStack {
+impl rt::Destroy for __optional_destruct_base<Stack<string>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalDestructBaseStringStack) {
-        OptionalDestructBaseStringStack::destroy_string_stack(this)
+    unsafe fn destroy(this: *mut __optional_destruct_base<Stack<string>>) {
+        __optional_destruct_base::<Stack<string>>::destroy_string_stack(this)
     }
 }
 
@@ -324,7 +320,12 @@ impl OptionalDestructBaseTrue<*const SpecializationDeclaration> {
     }
 }
 
-impl OptionalStorageBaseSpecializationDeclaration {
+impl
+    __optional_storage_base<
+        *const SpecializationDeclaration,
+        OptionalDestructBaseTrue<*const SpecializationDeclaration>,
+    >
+{
     #[inline]
     pub unsafe fn with_in_place_t_and_specialization_declaration(
         p1: in_place_t,
@@ -340,7 +341,7 @@ impl OptionalStorageBaseSpecializationDeclaration {
     }
 }
 
-impl OptionalStorageBaseStorageCategory {
+impl __optional_storage_base<StorageCategory, OptionalDestructBaseTrue<StorageCategory>> {
     #[inline]
     pub unsafe fn new_storage_category() -> Self {
         Self {
@@ -350,14 +351,14 @@ impl OptionalStorageBaseStorageCategory {
     }
 }
 
-impl OptionalStorageBaseBuiltinKind {
+impl __optional_storage_base<BuiltinKind, OptionalDestructBaseTrue<BuiltinKind>> {
     #[inline]
     pub unsafe fn new_builtin_kind() -> Self {
         Self { base: OptionalDestructBaseTrue::<BuiltinKind>::new_builtin_kind(), _of: std::marker::PhantomData }
     }
 }
 
-impl OptionalStorageBaseObjectSlotKind {
+impl __optional_storage_base<ObjectSlotKind, OptionalDestructBaseTrue<ObjectSlotKind>> {
     #[inline]
     pub unsafe fn new_object_slot_kind() -> Self {
         Self { base: OptionalDestructBaseTrue::<ObjectSlotKind>::new_object_slot_kind(), _of: std::marker::PhantomData }
@@ -367,27 +368,31 @@ impl OptionalStorageBaseObjectSlotKind {
 impl OptionalStorageBaseStringStack {
     #[inline]
     pub unsafe fn destroy_string_stack(this: *mut Self) {
-        OptionalDestructBaseStringStack::destroy_string_stack(this as *mut OptionalDestructBaseStringStack);
+        __optional_destruct_base::<Stack<string>>::destroy_string_stack(
+            this as *mut __optional_destruct_base<Stack<string>>,
+        );
     }
 
     #[inline]
-    pub unsafe fn __assign_from_string_stack_optional_move_assign_base(
+    pub unsafe fn __assign_from_string_stack(
         this: *mut Self,
-        __opt: *mut OptionalMoveAssignBaseStringStack,
+        __opt: *mut __optional_move_assign_base<Stack<string>, OptionalMoveBaseStringStack>,
     ) {
-        if (*this).base.__engaged == Self::has_value_2(__opt as *const Self) {
+        if (*this).base.__engaged == Self::has_value(__opt as *const Self) {
             if (*this).base.__engaged {
-                Stack::<basic_string<i8>>::assign_move(&raw mut (*this).base.__val, Self::__get_3(__opt as *mut Self));
+                Stack::<string>::assign_move(&raw mut (*this).base.__val, Self::__get_move(__opt as *mut Self));
             }
         } else if (*this).base.__engaged {
-            OptionalDestructBaseStringStack::reset_string(this as *mut OptionalDestructBaseStringStack);
+            __optional_destruct_base::<Stack<string>>::reset_string(
+                this as *mut __optional_destruct_base<Stack<string>>,
+            );
         } else {
-            Self::__construct_10::<*mut Stack<basic_string<i8>>>(this, Self::__get_3(__opt as *mut Self));
+            Self::__construct_6::<*mut Stack<string>>(this, Self::__get_move(__opt as *mut Self));
         }
     }
 }
 
-impl OptionalStorageBaseCallable {
+impl __optional_storage_base<*const Callable, OptionalDestructBaseTrue<*const Callable>> {
     #[inline]
     pub unsafe fn __construct_callable(this: *mut Self, __args: *mut Callable) {
         __construct_at_callable(&raw mut (*this).base.__val, __args);
@@ -395,25 +400,50 @@ impl OptionalStorageBaseCallable {
     }
 
     #[inline]
-    pub unsafe fn __construct_from_callable(this: *mut Self, __opt: *mut optional<*mut Callable>) {
+    pub unsafe fn __construct_from(this: *mut Self, __opt: *mut optional<*mut Callable>) {
         if (*__opt).base.base.base.base.base.has_value() {
             Self::__construct_callable(
                 this,
-                *OptionalStorageBaseCallable_2::__get_4(__opt as *mut OptionalStorageBaseCallable_2),
+                *__optional_storage_base::<*mut Callable, OptionalDestructBaseTrue<*mut Callable>>::__get_move(
+                    __opt as *mut __optional_storage_base<*mut Callable, OptionalDestructBaseTrue<*mut Callable>>,
+                ),
             );
         }
     }
 }
 
-impl OptionalStorageBaseLocalLabelBinding {
+impl __optional_storage_base<TypeVector, __optional_destruct_base<TypeVector>> {
     #[inline]
-    pub unsafe fn __construct_local_label(
+    pub unsafe fn __construct_type_vector(this: *mut Self, __args: *mut TypeVector) {
+        __construct_at_type_vector_ptr(&raw mut (*this).base.__val, __args);
+        (*this).base.__engaged = true;
+    }
+
+    #[inline]
+    pub unsafe fn __assign_from_type_vector(this: *mut Self, __opt: *mut OptionalMoveAssignBaseTypeVector) {
+        if (*this).base.__engaged == Self::has_value(__opt as *const Self) {
+            if (*this).base.__engaged {
+                TypeVector::assign_move_move_2(&raw mut (*this).base.__val, Self::__get_move(__opt as *mut Self));
+            }
+        } else if (*this).base.__engaged {
+            __optional_destruct_base::<TypeVector>::reset_type_vector(
+                this as *mut __optional_destruct_base<TypeVector>,
+            );
+        } else {
+            Self::__construct_6::<*mut TypeVector>(this, Self::__get_move(__opt as *mut Self));
+        }
+    }
+}
+
+impl OptionalStorageBaseLocalLabel {
+    #[inline]
+    pub unsafe fn __construct_str(
         this: *mut Self,
         __args: *mut BindingsManager<LocalLabel>,
         __args_2: *const i8,
         __args_3: *mut LocalLabel,
     ) {
-        __construct_at_3::<
+        __construct_at_2::<
             Binding<LocalLabel>,
             *mut BindingsManager<LocalLabel>,
             *const i8,
@@ -426,18 +456,39 @@ impl OptionalStorageBaseLocalLabelBinding {
     }
 }
 
-impl OptionalStorageBaseSourcePosition {
+impl __optional_storage_base<SourcePosition, OptionalDestructBaseTrue<SourcePosition>> {
     #[inline]
     pub unsafe fn __construct_source_position(this: *mut Self, __args: *mut SourcePosition) {
-        __construct_at_ptr_12::<SourcePosition>(&raw mut (*this).base.__val, __args);
+        __construct_at_ptr_11::<SourcePosition>(&raw mut (*this).base.__val, __args);
         (*this).base.__engaged = true;
     }
 }
 
-impl OptionalStorageBaseIncludeGuardScope {
+impl __optional_storage_base<VisitResult, __optional_destruct_base<VisitResult>> {
     #[inline]
-    pub unsafe fn __construct_file(this: *mut Self, __args: *mut File, __args_2: *mut basic_string<i8>) {
-        __construct_at_ptr_ptr_2::<IncludeGuardScope, *mut File, *mut basic_string<i8>, *mut File, basic_string<i8>>(
+    pub unsafe fn __construct_visit_result(this: *mut Self, __args: *mut VisitResult) {
+        __construct_at_visit_result(&raw mut (*this).base.__val, __args);
+        (*this).base.__engaged = true;
+    }
+
+    #[inline]
+    pub unsafe fn __assign_from_visit_result(this: *mut Self, __opt: *mut OptionalMoveAssignBaseVisitResult) {
+        if (*this).base.__engaged == Self::has_value(__opt as *const Self) {
+            if (*this).base.__engaged {
+                VisitResult::assign_move(&raw mut (*this).base.__val, Self::__get_move(__opt as *mut Self));
+            }
+        } else if (*this).base.__engaged {
+            __optional_destruct_base::<VisitResult>::reset(this as *mut __optional_destruct_base<VisitResult>);
+        } else {
+            Self::__construct_7::<*mut VisitResult>(this, Self::__get_move(__opt as *mut Self));
+        }
+    }
+}
+
+impl __optional_storage_base<IncludeGuardScope, __optional_destruct_base<IncludeGuardScope>> {
+    #[inline]
+    pub unsafe fn __construct_string(this: *mut Self, __args: *mut File, __args_2: *mut string) {
+        __construct_at_ptr_ptr_4::<IncludeGuardScope, *mut File, *mut string, *mut File, string>(
             &raw mut (*this).base.__val,
             __args,
             __args_2,
@@ -446,81 +497,38 @@ impl OptionalStorageBaseIncludeGuardScope {
     }
 }
 
-impl OptionalStorageBaseFnFunction_19 {
-    #[inline]
-    pub unsafe fn __construct_from_fn_fn_function(this: *mut Self, __opt: *const OptionalCopyBaseFnFunction_19) {
-        if Self::has_value_2(__opt as *const Self) {
-            Self::__construct_10::<*const function<*mut LocationReference>>(
-                this,
-                Self::__get_const_2(__opt as *const Self),
-            );
-        }
-    }
-}
-
 impl OptionalStorageBaseI32Pair {
     #[inline]
-    pub unsafe fn __assign_from_i32(this: *mut Self, __opt: *const OptionalCopyAssignBaseI32Pair) {
+    pub unsafe fn __assign_from_i32(
+        this: *mut Self,
+        __opt: *const __optional_copy_assign_base<pair<i32, i32>, OptionalMoveBaseI32Pair>,
+    ) {
         if (*this).base.__engaged == (*__opt).base.base.base.has_value() {
             if (*this).base.__engaged {
-                pair::<i32, i32>::assign(
-                    &raw mut (*this).base.__val,
-                    Self::__get_const(&raw const (*__opt).base.base.base),
-                );
+                pair::<i32, i32>::assign(&raw mut (*this).base.__val, Self::__get(&raw const (*__opt).base.base.base));
             }
         } else if (*this).base.__engaged {
-            OptionalDestructBaseI32Pair::reset(this as *mut OptionalDestructBaseI32Pair);
+            OptionalDestructBaseTrue::<pair<i32, i32>>::reset(this as *mut OptionalDestructBaseTrue<pair<i32, i32>>);
         } else {
-            Self::__construct_11(this, *Self::__get_const(&raw const (*__opt).base.base.base));
+            Self::__construct_5(this, *Self::__get(&raw const (*__opt).base.base.base));
         }
     }
 }
 
-impl OptionalStorageBaseStringBasicString {
+impl __optional_storage_base<string, __optional_destruct_base<string>> {
     #[inline]
-    pub unsafe fn __assign_from_string___optional_copy_assign_base(
+    pub unsafe fn __assign_from_string_optional_copy_assign_base(
         this: *mut Self,
         __opt: *const OptionalCopyAssignBaseStringBasicString,
     ) {
-        if (*this).base.__engaged == Self::has_value_2(&raw const (*__opt).base.base.base) {
+        if (*this).base.__engaged == Self::has_value(&raw const (*__opt).base.base.base) {
             if (*this).base.__engaged {
-                <basic_string<i8>>::assign_str_str_2(
-                    &raw mut (*this).base.__val,
-                    Self::__get_const_2(&raw const (*__opt).base.base.base),
-                );
+                string::assign_str_str_2(&raw mut (*this).base.__val, Self::__get(&raw const (*__opt).base.base.base));
             }
         } else if (*this).base.__engaged {
-            __optional_destruct_base::<basic_string<i8>>::reset(
-                this as *mut __optional_destruct_base<basic_string<i8>>,
-            );
+            __optional_destruct_base::<string>::reset(this as *mut __optional_destruct_base<string>);
         } else {
-            Self::__construct_13::<*const basic_string<i8>>(
-                this,
-                Self::__get_const_2(&raw const (*__opt).base.base.base),
-            );
-        }
-    }
-}
-
-impl OptionalStorageBaseTypePtrVector {
-    #[inline]
-    pub unsafe fn __assign_from_type(
-        this: *mut Self,
-        __opt: *mut OptionalMoveAssignBaseFalse<VectorTypePtrAllocator, OptionalMoveBaseTypePtrVector>,
-    ) {
-        if (*this).base.__engaged == Self::has_value_2(__opt as *const Self) {
-            if (*this).base.__engaged {
-                VectorTypePtrAllocator::assign_move_vector_move(
-                    &raw mut (*this).base.__val,
-                    Self::__get_3(__opt as *mut Self),
-                );
-            }
-        } else if (*this).base.__engaged {
-            __optional_destruct_base::<VectorTypePtrAllocator>::reset_type(
-                this as *mut __optional_destruct_base<VectorTypePtrAllocator>,
-            );
-        } else {
-            Self::__construct_10::<*mut VectorTypePtrAllocator>(this, Self::__get_3(__opt as *mut Self));
+            Self::__construct_6::<*const string>(this, Self::__get(&raw const (*__opt).base.base.base));
         }
     }
 }
@@ -530,94 +538,114 @@ impl rt::Destroy for OptionalStorageBaseFnFunction_19 {
     unsafe fn destroy(this: *mut OptionalStorageBaseFnFunction_19) { OptionalStorageBaseFnFunction_19::destroy(this) }
 }
 
-impl rt::Destroy for OptionalStorageBaseUsizeTuple {
+impl rt::Destroy for __optional_storage_base<TupleUsizeString, __optional_destruct_base<TupleUsizeString>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalStorageBaseUsizeTuple) { OptionalStorageBaseUsizeTuple::destroy_3(this) }
+    unsafe fn destroy(
+        this: *mut __optional_storage_base<TupleUsizeString, __optional_destruct_base<TupleUsizeString>>,
+    ) {
+        __optional_storage_base::<TupleUsizeString, __optional_destruct_base<TupleUsizeString>>::destroy(this)
+    }
 }
 
-impl rt::Destroy for OptionalStorageBaseTypePtrVector {
+impl rt::Destroy for __optional_storage_base<TypeVector, __optional_destruct_base<TypeVector>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalStorageBaseTypePtrVector) { OptionalStorageBaseTypePtrVector::destroy_7(this) }
+    unsafe fn destroy(this: *mut __optional_storage_base<TypeVector, __optional_destruct_base<TypeVector>>) {
+        __optional_storage_base::<TypeVector, __optional_destruct_base<TypeVector>>::destroy_2(this)
+    }
 }
 
 impl rt::Destroy for OptionalStorageBaseTypeConstraint {
     #[inline(always)]
     unsafe fn destroy(this: *mut OptionalStorageBaseTypeConstraint) {
-        OptionalStorageBaseTypeConstraint::destroy_7(this)
+        OptionalStorageBaseTypeConstraint::destroy_2(this)
     }
 }
 
-impl rt::Destroy for OptionalStorageBaseTypeExpressionPtrVector {
+impl rt::Destroy for OptionalStorageBaseTypeExpression {
     #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalStorageBaseTypeExpressionPtrVector) {
-        OptionalStorageBaseTypeExpressionPtrVector::destroy_7(this)
+    unsafe fn destroy(this: *mut OptionalStorageBaseTypeExpression) {
+        OptionalStorageBaseTypeExpression::destroy_2(this)
     }
 }
 
-impl rt::Destroy for OptionalStorageBaseAnnotationParameter {
+impl rt::Destroy for __optional_storage_base<AnnotationParameter, __optional_destruct_base<AnnotationParameter>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalStorageBaseAnnotationParameter) {
-        OptionalStorageBaseAnnotationParameter::destroy(this)
+    unsafe fn destroy(
+        this: *mut __optional_storage_base<AnnotationParameter, __optional_destruct_base<AnnotationParameter>>,
+    ) {
+        __optional_storage_base::<AnnotationParameter, __optional_destruct_base<AnnotationParameter>>::destroy(this)
     }
 }
 
-impl rt::Destroy for OptionalStorageBaseLocalLabelBinding {
+impl rt::Destroy for OptionalStorageBaseLocalLabel {
     #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalStorageBaseLocalLabelBinding) {
+    unsafe fn destroy(this: *mut OptionalStorageBaseLocalLabel) {
         let _hidden = rt::hide_thrown();
-        OptionalStorageBaseLocalLabelBinding::destroy(this)
+        OptionalStorageBaseLocalLabel::destroy(this)
     }
 }
 
-impl rt::Destroy for OptionalStorageBaseBitField {
+impl rt::Destroy for __optional_storage_base<BitField, __optional_destruct_base<BitField>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalStorageBaseBitField) { OptionalStorageBaseBitField::destroy(this) }
-}
-
-impl rt::Destroy for OptionalStorageBaseCfgAssembler {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalStorageBaseCfgAssembler) { OptionalStorageBaseCfgAssembler::destroy(this) }
-}
-
-impl rt::Destroy for OptionalStorageBaseImplicitParameters {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalStorageBaseImplicitParameters) {
-        OptionalStorageBaseImplicitParameters::destroy(this)
+    unsafe fn destroy(this: *mut __optional_storage_base<BitField, __optional_destruct_base<BitField>>) {
+        __optional_storage_base::<BitField, __optional_destruct_base<BitField>>::destroy(this)
     }
 }
 
-impl rt::Destroy for OptionalStorageBaseLocationReference {
+impl rt::Destroy for __optional_storage_base<CfgAssembler, __optional_destruct_base<CfgAssembler>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalStorageBaseLocationReference) {
-        OptionalStorageBaseLocationReference::destroy(this)
+    unsafe fn destroy(this: *mut __optional_storage_base<CfgAssembler, __optional_destruct_base<CfgAssembler>>) {
+        __optional_storage_base::<CfgAssembler, __optional_destruct_base<CfgAssembler>>::destroy(this)
     }
 }
 
-impl rt::Destroy for OptionalStorageBaseNameAndType {
+impl rt::Destroy for __optional_storage_base<ImplicitParameters, __optional_destruct_base<ImplicitParameters>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalStorageBaseNameAndType) { OptionalStorageBaseNameAndType::destroy(this) }
-}
-
-impl rt::Destroy for OptionalStorageBaseParseResult {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalStorageBaseParseResult) { OptionalStorageBaseParseResult::destroy(this) }
-}
-
-impl rt::Destroy for OptionalStorageBaseSourceFileMap {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalStorageBaseSourceFileMap) { OptionalStorageBaseSourceFileMap::destroy(this) }
-}
-
-impl rt::Destroy for OptionalStorageBaseGenericTypeSpecializationKey {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalStorageBaseGenericTypeSpecializationKey) {
-        OptionalStorageBaseGenericTypeSpecializationKey::destroy(this)
+    unsafe fn destroy(
+        this: *mut __optional_storage_base<ImplicitParameters, __optional_destruct_base<ImplicitParameters>>,
+    ) {
+        __optional_storage_base::<ImplicitParameters, __optional_destruct_base<ImplicitParameters>>::destroy(this)
     }
 }
 
-impl rt::Destroy for OptionalStorageBaseTypePtrStack {
+impl rt::Destroy for __optional_storage_base<LocationReference, __optional_destruct_base<LocationReference>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalStorageBaseTypePtrStack) { OptionalStorageBaseTypePtrStack::destroy(this) }
+    unsafe fn destroy(
+        this: *mut __optional_storage_base<LocationReference, __optional_destruct_base<LocationReference>>,
+    ) {
+        __optional_storage_base::<LocationReference, __optional_destruct_base<LocationReference>>::destroy(this)
+    }
+}
+
+impl rt::Destroy for __optional_storage_base<NameAndType, __optional_destruct_base<NameAndType>> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut __optional_storage_base<NameAndType, __optional_destruct_base<NameAndType>>) {
+        __optional_storage_base::<NameAndType, __optional_destruct_base<NameAndType>>::destroy(this)
+    }
+}
+
+impl rt::Destroy for __optional_storage_base<ParseResult, __optional_destruct_base<ParseResult>> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut __optional_storage_base<ParseResult, __optional_destruct_base<ParseResult>>) {
+        __optional_storage_base::<ParseResult, __optional_destruct_base<ParseResult>>::destroy(this)
+    }
+}
+
+impl rt::Destroy for __optional_storage_base<SourceFileMap, __optional_destruct_base<SourceFileMap>> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut __optional_storage_base<SourceFileMap, __optional_destruct_base<SourceFileMap>>) {
+        __optional_storage_base::<SourceFileMap, __optional_destruct_base<SourceFileMap>>::destroy(this)
+    }
+}
+
+impl rt::Destroy for OptionalStorageBaseGenericType {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut OptionalStorageBaseGenericType) { OptionalStorageBaseGenericType::destroy(this) }
+}
+
+impl rt::Destroy for OptionalStorageBaseTypePtr {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut OptionalStorageBaseTypePtr) { OptionalStorageBaseTypePtr::destroy(this) }
 }
 
 impl rt::Destroy for OptionalStorageBaseStringStack {
@@ -627,28 +655,34 @@ impl rt::Destroy for OptionalStorageBaseStringStack {
     }
 }
 
-impl rt::Destroy for OptionalStorageBaseDefinitionLocationStack {
+impl rt::Destroy for OptionalStorageBaseDefinitionLocation {
     #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalStorageBaseDefinitionLocationStack) {
-        OptionalStorageBaseDefinitionLocationStack::destroy(this)
+    unsafe fn destroy(this: *mut OptionalStorageBaseDefinitionLocation) {
+        OptionalStorageBaseDefinitionLocation::destroy(this)
     }
 }
 
-impl rt::Destroy for OptionalStorageBaseTorqueMessage {
+impl rt::Destroy for __optional_storage_base<TorqueMessage, __optional_destruct_base<TorqueMessage>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalStorageBaseTorqueMessage) { OptionalStorageBaseTorqueMessage::destroy(this) }
+    unsafe fn destroy(this: *mut __optional_storage_base<TorqueMessage, __optional_destruct_base<TorqueMessage>>) {
+        __optional_storage_base::<TorqueMessage, __optional_destruct_base<TorqueMessage>>::destroy(this)
+    }
 }
 
-impl rt::Destroy for OptionalStorageBaseVisitResult {
+impl rt::Destroy for __optional_storage_base<VisitResult, __optional_destruct_base<VisitResult>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalStorageBaseVisitResult) { OptionalStorageBaseVisitResult::destroy(this) }
+    unsafe fn destroy(this: *mut __optional_storage_base<VisitResult, __optional_destruct_base<VisitResult>>) {
+        __optional_storage_base::<VisitResult, __optional_destruct_base<VisitResult>>::destroy(this)
+    }
 }
 
-impl rt::Destroy for OptionalStorageBaseIncludeGuardScope {
+impl rt::Destroy for __optional_storage_base<IncludeGuardScope, __optional_destruct_base<IncludeGuardScope>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalStorageBaseIncludeGuardScope) {
+    unsafe fn destroy(
+        this: *mut __optional_storage_base<IncludeGuardScope, __optional_destruct_base<IncludeGuardScope>>,
+    ) {
         let _hidden = rt::hide_thrown();
-        OptionalStorageBaseIncludeGuardScope::destroy(this)
+        __optional_storage_base::<IncludeGuardScope, __optional_destruct_base<IncludeGuardScope>>::destroy(this)
     }
 }
 
@@ -659,7 +693,10 @@ impl __optional_copy_base<*const SpecializationDeclaration> {
         p2: *mut SpecializationDeclaration,
     ) -> Self {
         Self {
-            base: OptionalStorageBaseSpecializationDeclaration::with_in_place_t_and_specialization_declaration(p1, p2),
+            base: __optional_storage_base::<
+                *const SpecializationDeclaration,
+                OptionalDestructBaseTrue<*const SpecializationDeclaration>,
+            >::with_in_place_t_and_specialization_declaration(p1, p2),
         }
     }
 }
@@ -667,19 +704,21 @@ impl __optional_copy_base<*const SpecializationDeclaration> {
 impl __optional_copy_base<StorageCategory> {
     #[inline]
     pub unsafe fn new_storage_category() -> Self {
-        Self { base: OptionalStorageBaseStorageCategory::new_storage_category() }
+        Self { base: __optional_storage_base::<StorageCategory, OptionalDestructBaseTrue<StorageCategory>>::new_storage_category() }
     }
 }
 
 impl __optional_copy_base<BuiltinKind> {
     #[inline]
-    pub unsafe fn new_builtin_kind() -> Self { Self { base: OptionalStorageBaseBuiltinKind::new_builtin_kind() } }
+    pub unsafe fn new_builtin_kind() -> Self {
+        Self { base: __optional_storage_base::<BuiltinKind, OptionalDestructBaseTrue<BuiltinKind>>::new_builtin_kind() }
+    }
 }
 
 impl __optional_copy_base<ObjectSlotKind> {
     #[inline]
     pub unsafe fn new_object_slot_kind() -> Self {
-        Self { base: OptionalStorageBaseObjectSlotKind::new_object_slot_kind() }
+        Self { base: __optional_storage_base::<ObjectSlotKind, OptionalDestructBaseTrue<ObjectSlotKind>>::new_object_slot_kind() }
     }
 }
 
@@ -690,32 +729,29 @@ impl OptionalCopyBaseStringStack {
     }
 }
 
-impl OptionalCopyBaseFnFunction_19 {
+impl OptionalCopyBaseFalse<LocationReference, __optional_destruct_base<LocationReference>> {
     #[inline]
-    pub unsafe fn construct_copy_fn(this: *mut Self, __opt: *const Self) {
-        let made = OptionalStorageBaseFnFunction_19::new();
-        rt::copy_bytes(
-            this as *mut u8,
-            &raw const made as *const u8,
-            offset_of!(OptionalStorageBaseFnFunction_19, base.__engaged) + size_of::<bool>(),
+    pub unsafe fn construct_copy_location_reference(this: *mut Self, __opt: *const Self) {
+        __optional_storage_base::<LocationReference, __optional_destruct_base<LocationReference>>::construct(
+            this as *mut __optional_storage_base<LocationReference, __optional_destruct_base<LocationReference>>,
         );
 
-        OptionalStorageBaseFnFunction_19::__construct_from_fn_fn_function(
-            this as *mut OptionalStorageBaseFnFunction_19,
-            __opt,
-        );
+        __optional_storage_base::<LocationReference, __optional_destruct_base<LocationReference>>::__construct_from_optional_copy_base(this as *mut __optional_storage_base<LocationReference, __optional_destruct_base<LocationReference>>, __opt);
     }
 }
 
-impl OptionalCopyBaseLocationReference {
+impl OptionalCopyBaseFalse<VisitResult, __optional_destruct_base<VisitResult>> {
     #[inline]
-    pub unsafe fn construct_copy_location_reference(this: *mut Self, __opt: *const Self) {
-        OptionalStorageBaseLocationReference::construct(this as *mut OptionalStorageBaseLocationReference);
-
-        OptionalStorageBaseLocationReference::__construct_from_optional_copy_base(
-            this as *mut OptionalStorageBaseLocationReference,
-            __opt,
+    pub unsafe fn construct_copy_visit_result(this: *mut Self, __opt: *const Self) {
+        let made = __optional_storage_base::<VisitResult, __optional_destruct_base<VisitResult>>::new();
+        rt::copy_bytes(
+            this as *mut u8,
+            &raw const made as *const u8,
+            offset_of!(__optional_storage_base<VisitResult, __optional_destruct_base<VisitResult>>, base.__engaged)
+                + size_of::<bool>(),
         );
+
+        __optional_storage_base::<VisitResult, __optional_destruct_base<VisitResult>>::__construct_from_optional_copy_base(this as *mut __optional_storage_base<VisitResult, __optional_destruct_base<VisitResult>>, __opt);
     }
 }
 
@@ -724,30 +760,36 @@ impl rt::Destroy for OptionalCopyBaseFnFunction_19 {
     unsafe fn destroy(this: *mut OptionalCopyBaseFnFunction_19) { OptionalCopyBaseFnFunction_19::destroy(this) }
 }
 
-impl rt::Destroy for OptionalCopyBaseUsizeTuple {
+impl rt::Destroy for OptionalCopyBaseFalse<TupleUsizeString, __optional_destruct_base<TupleUsizeString>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalCopyBaseUsizeTuple) { OptionalCopyBaseUsizeTuple::destroy_3(this) }
+    unsafe fn destroy(this: *mut OptionalCopyBaseFalse<TupleUsizeString, __optional_destruct_base<TupleUsizeString>>) {
+        OptionalCopyBaseFalse::<TupleUsizeString, __optional_destruct_base<TupleUsizeString>>::destroy(this)
+    }
 }
 
-impl rt::Destroy for OptionalCopyBaseTypePtrVector {
+impl rt::Destroy for OptionalCopyBaseFalse<TypeVector, __optional_destruct_base<TypeVector>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalCopyBaseTypePtrVector) { OptionalCopyBaseTypePtrVector::destroy_7(this) }
+    unsafe fn destroy(this: *mut OptionalCopyBaseFalse<TypeVector, __optional_destruct_base<TypeVector>>) {
+        OptionalCopyBaseFalse::<TypeVector, __optional_destruct_base<TypeVector>>::destroy_2(this)
+    }
 }
 
 impl rt::Destroy for OptionalCopyBaseTypeConstraint {
     #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalCopyBaseTypeConstraint) { OptionalCopyBaseTypeConstraint::destroy_7(this) }
+    unsafe fn destroy(this: *mut OptionalCopyBaseTypeConstraint) { OptionalCopyBaseTypeConstraint::destroy_2(this) }
 }
 
 impl rt::Destroy for OptionalCopyBaseTypeExpression {
     #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalCopyBaseTypeExpression) { OptionalCopyBaseTypeExpression::destroy_7(this) }
+    unsafe fn destroy(this: *mut OptionalCopyBaseTypeExpression) { OptionalCopyBaseTypeExpression::destroy_2(this) }
 }
 
-impl rt::Destroy for OptionalCopyBaseAnnotationParameter {
+impl rt::Destroy for OptionalCopyBaseFalse<AnnotationParameter, __optional_destruct_base<AnnotationParameter>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalCopyBaseAnnotationParameter) {
-        OptionalCopyBaseAnnotationParameter::destroy(this)
+    unsafe fn destroy(
+        this: *mut OptionalCopyBaseFalse<AnnotationParameter, __optional_destruct_base<AnnotationParameter>>,
+    ) {
+        OptionalCopyBaseFalse::<AnnotationParameter, __optional_destruct_base<AnnotationParameter>>::destroy(this)
     }
 }
 
@@ -759,41 +801,57 @@ impl rt::Destroy for OptionalCopyBaseLocalLabel {
     }
 }
 
-impl rt::Destroy for OptionalCopyBaseBitField {
+impl rt::Destroy for OptionalCopyBaseFalse<BitField, __optional_destruct_base<BitField>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalCopyBaseBitField) { OptionalCopyBaseBitField::destroy(this) }
-}
-
-impl rt::Destroy for OptionalCopyBaseCfgAssembler {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalCopyBaseCfgAssembler) { OptionalCopyBaseCfgAssembler::destroy(this) }
-}
-
-impl rt::Destroy for OptionalCopyBaseImplicitParameters {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalCopyBaseImplicitParameters) {
-        OptionalCopyBaseImplicitParameters::destroy(this)
+    unsafe fn destroy(this: *mut OptionalCopyBaseFalse<BitField, __optional_destruct_base<BitField>>) {
+        OptionalCopyBaseFalse::<BitField, __optional_destruct_base<BitField>>::destroy(this)
     }
 }
 
-impl rt::Destroy for OptionalCopyBaseLocationReference {
+impl rt::Destroy for OptionalCopyBaseFalse<CfgAssembler, __optional_destruct_base<CfgAssembler>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalCopyBaseLocationReference) { OptionalCopyBaseLocationReference::destroy(this) }
+    unsafe fn destroy(this: *mut OptionalCopyBaseFalse<CfgAssembler, __optional_destruct_base<CfgAssembler>>) {
+        OptionalCopyBaseFalse::<CfgAssembler, __optional_destruct_base<CfgAssembler>>::destroy(this)
+    }
 }
 
-impl rt::Destroy for OptionalCopyBaseNameAndType {
+impl rt::Destroy for OptionalCopyBaseFalse<ImplicitParameters, __optional_destruct_base<ImplicitParameters>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalCopyBaseNameAndType) { OptionalCopyBaseNameAndType::destroy(this) }
+    unsafe fn destroy(
+        this: *mut OptionalCopyBaseFalse<ImplicitParameters, __optional_destruct_base<ImplicitParameters>>,
+    ) {
+        OptionalCopyBaseFalse::<ImplicitParameters, __optional_destruct_base<ImplicitParameters>>::destroy(this)
+    }
 }
 
-impl rt::Destroy for OptionalCopyBaseParseResult {
+impl rt::Destroy for OptionalCopyBaseFalse<LocationReference, __optional_destruct_base<LocationReference>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalCopyBaseParseResult) { OptionalCopyBaseParseResult::destroy(this) }
+    unsafe fn destroy(
+        this: *mut OptionalCopyBaseFalse<LocationReference, __optional_destruct_base<LocationReference>>,
+    ) {
+        OptionalCopyBaseFalse::<LocationReference, __optional_destruct_base<LocationReference>>::destroy(this)
+    }
 }
 
-impl rt::Destroy for OptionalCopyBaseSourceFileMap {
+impl rt::Destroy for OptionalCopyBaseFalse<NameAndType, __optional_destruct_base<NameAndType>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalCopyBaseSourceFileMap) { OptionalCopyBaseSourceFileMap::destroy(this) }
+    unsafe fn destroy(this: *mut OptionalCopyBaseFalse<NameAndType, __optional_destruct_base<NameAndType>>) {
+        OptionalCopyBaseFalse::<NameAndType, __optional_destruct_base<NameAndType>>::destroy(this)
+    }
+}
+
+impl rt::Destroy for OptionalCopyBaseFalse<ParseResult, __optional_destruct_base<ParseResult>> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut OptionalCopyBaseFalse<ParseResult, __optional_destruct_base<ParseResult>>) {
+        OptionalCopyBaseFalse::<ParseResult, __optional_destruct_base<ParseResult>>::destroy(this)
+    }
+}
+
+impl rt::Destroy for OptionalCopyBaseFalse<SourceFileMap, __optional_destruct_base<SourceFileMap>> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut OptionalCopyBaseFalse<SourceFileMap, __optional_destruct_base<SourceFileMap>>) {
+        OptionalCopyBaseFalse::<SourceFileMap, __optional_destruct_base<SourceFileMap>>::destroy(this)
+    }
 }
 
 impl rt::Destroy for OptionalCopyBaseGenericType {
@@ -801,9 +859,9 @@ impl rt::Destroy for OptionalCopyBaseGenericType {
     unsafe fn destroy(this: *mut OptionalCopyBaseGenericType) { OptionalCopyBaseGenericType::destroy(this) }
 }
 
-impl rt::Destroy for OptionalCopyBaseTypePtrStack {
+impl rt::Destroy for OptionalCopyBaseType {
     #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalCopyBaseTypePtrStack) { OptionalCopyBaseTypePtrStack::destroy(this) }
+    unsafe fn destroy(this: *mut OptionalCopyBaseType) { OptionalCopyBaseType::destroy(this) }
 }
 
 impl rt::Destroy for OptionalCopyBaseStringStack {
@@ -820,25 +878,31 @@ impl rt::Destroy for OptionalCopyBaseDefinitionLocation {
     }
 }
 
-impl rt::Destroy for OptionalCopyBaseTorqueMessage {
+impl rt::Destroy for OptionalCopyBaseFalse<TorqueMessage, __optional_destruct_base<TorqueMessage>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalCopyBaseTorqueMessage) { OptionalCopyBaseTorqueMessage::destroy(this) }
-}
-
-impl rt::Destroy for OptionalCopyBaseVisitResult {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalCopyBaseVisitResult) { OptionalCopyBaseVisitResult::destroy(this) }
-}
-
-impl rt::Destroy for OptionalCopyBaseIncludeGuardScope {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalCopyBaseIncludeGuardScope) {
-        let _hidden = rt::hide_thrown();
-        OptionalCopyBaseIncludeGuardScope::destroy(this)
+    unsafe fn destroy(this: *mut OptionalCopyBaseFalse<TorqueMessage, __optional_destruct_base<TorqueMessage>>) {
+        OptionalCopyBaseFalse::<TorqueMessage, __optional_destruct_base<TorqueMessage>>::destroy(this)
     }
 }
 
-impl OptionalMoveBaseSpecializationDeclaration {
+impl rt::Destroy for OptionalCopyBaseFalse<VisitResult, __optional_destruct_base<VisitResult>> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut OptionalCopyBaseFalse<VisitResult, __optional_destruct_base<VisitResult>>) {
+        OptionalCopyBaseFalse::<VisitResult, __optional_destruct_base<VisitResult>>::destroy(this)
+    }
+}
+
+impl rt::Destroy for OptionalCopyBaseFalse<IncludeGuardScope, __optional_destruct_base<IncludeGuardScope>> {
+    #[inline(always)]
+    unsafe fn destroy(
+        this: *mut OptionalCopyBaseFalse<IncludeGuardScope, __optional_destruct_base<IncludeGuardScope>>,
+    ) {
+        let _hidden = rt::hide_thrown();
+        OptionalCopyBaseFalse::<IncludeGuardScope, __optional_destruct_base<IncludeGuardScope>>::destroy(this)
+    }
+}
+
+impl OptionalMoveBaseTrue<*const SpecializationDeclaration, __optional_copy_base<*const SpecializationDeclaration>> {
     #[inline]
     pub unsafe fn with_in_place_t_and_specialization_declaration(
         p1: in_place_t,
@@ -854,21 +918,21 @@ impl OptionalMoveBaseSpecializationDeclaration {
     }
 }
 
-impl OptionalMoveBaseStorageCategory {
+impl OptionalMoveBaseTrue<StorageCategory, __optional_copy_base<StorageCategory>> {
     #[inline]
     pub unsafe fn new_storage_category() -> Self {
         Self { base: __optional_copy_base::<StorageCategory>::new_storage_category(), _of: std::marker::PhantomData }
     }
 }
 
-impl OptionalMoveBaseBuiltinKind {
+impl OptionalMoveBaseTrue<BuiltinKind, __optional_copy_base<BuiltinKind>> {
     #[inline]
     pub unsafe fn new_builtin_kind() -> Self {
         Self { base: __optional_copy_base::<BuiltinKind>::new_builtin_kind(), _of: std::marker::PhantomData }
     }
 }
 
-impl OptionalMoveBaseObjectSlotKind {
+impl OptionalMoveBaseTrue<ObjectSlotKind, __optional_copy_base<ObjectSlotKind>> {
     #[inline]
     pub unsafe fn new_object_slot_kind() -> Self {
         Self { base: __optional_copy_base::<ObjectSlotKind>::new_object_slot_kind(), _of: std::marker::PhantomData }
@@ -882,30 +946,55 @@ impl OptionalMoveBaseStringStack {
     }
 }
 
-impl OptionalMoveBaseFnFunction_19 {
+impl __optional_move_base<LocationReference, __optional_destruct_base<LocationReference>> {
     #[inline]
-    pub unsafe fn construct_copy_fn(this: *mut Self, p1: *const Self) {
-        OptionalCopyBaseFnFunction_19::construct_copy_fn(
-            this as *mut OptionalCopyBaseFnFunction_19,
-            p1 as *const OptionalCopyBaseFnFunction_19,
-        );
-    }
-}
-
-impl OptionalMoveBaseLocationReference {
-    #[inline]
-    pub unsafe fn construct_copy_location_reference(this: *mut Self, p1: *const Self) {
-        OptionalCopyBaseLocationReference::construct_copy_location_reference(
-            this as *mut OptionalCopyBaseLocationReference,
-            p1 as *const OptionalCopyBaseLocationReference,
-        );
+    pub unsafe fn construct_copy_location_reference(this: *mut Self, other: *const Self) {
+        OptionalCopyBaseFalse::<LocationReference, __optional_destruct_base<LocationReference>>::construct_copy_location_reference(this as *mut OptionalCopyBaseFalse<LocationReference, __optional_destruct_base<LocationReference>>, other as *const OptionalCopyBaseFalse<LocationReference, __optional_destruct_base<LocationReference>>);
     }
 
     #[inline]
     pub unsafe fn construct_move_location_reference(this: *mut Self, __opt: *mut Self) {
-        OptionalCopyBaseLocationReference::construct(this as *mut OptionalCopyBaseLocationReference);
-        OptionalStorageBaseLocationReference::__construct_from(
-            this as *mut OptionalStorageBaseLocationReference,
+        OptionalCopyBaseFalse::<LocationReference, __optional_destruct_base<LocationReference>>::construct(
+            this as *mut OptionalCopyBaseFalse<LocationReference, __optional_destruct_base<LocationReference>>,
+        );
+        __optional_storage_base::<LocationReference, __optional_destruct_base<LocationReference>>::__construct_from_optional_move_base(this as *mut __optional_storage_base<LocationReference, __optional_destruct_base<LocationReference>>, __opt);
+    }
+}
+
+impl __optional_move_base<VisitResult, __optional_destruct_base<VisitResult>> {
+    #[inline]
+    pub unsafe fn construct_copy_visit_result(this: *mut Self, other: *const Self) {
+        OptionalCopyBaseFalse::<VisitResult, __optional_destruct_base<VisitResult>>::construct_copy_visit_result(
+            this as *mut OptionalCopyBaseFalse<VisitResult, __optional_destruct_base<VisitResult>>,
+            other as *const OptionalCopyBaseFalse<VisitResult, __optional_destruct_base<VisitResult>>,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn construct_move_visit_result(this: *mut Self, __opt: *mut Self) {
+        let made = OptionalCopyBaseFalse::<VisitResult, __optional_destruct_base<VisitResult>>::new();
+        rt::copy_bytes(
+            this as *mut u8,
+            &raw const made as *const u8,
+            offset_of!(OptionalCopyBaseFalse<VisitResult, __optional_destruct_base<VisitResult>>, base.base.__engaged)
+                + size_of::<bool>(),
+        );
+        __optional_storage_base::<VisitResult, __optional_destruct_base<VisitResult>>::__construct_from_optional_move_base(this as *mut __optional_storage_base<VisitResult, __optional_destruct_base<VisitResult>>, __opt);
+    }
+}
+
+impl __optional_move_base<BitField, __optional_destruct_base<BitField>> {
+    #[inline]
+    pub unsafe fn construct_move_bit_field(this: *mut Self, __opt: *mut Self) {
+        let made = OptionalCopyBaseFalse::<BitField, __optional_destruct_base<BitField>>::new();
+        rt::copy_bytes(
+            this as *mut u8,
+            &raw const made as *const u8,
+            offset_of!(OptionalCopyBaseFalse<BitField, __optional_destruct_base<BitField>>, base.base.__engaged)
+                + size_of::<bool>(),
+        );
+        __optional_storage_base::<BitField, __optional_destruct_base<BitField>>::__construct_from(
+            this as *mut __optional_storage_base<BitField, __optional_destruct_base<BitField>>,
             __opt,
         );
     }
@@ -916,90 +1005,106 @@ impl rt::Destroy for OptionalMoveBaseFnFunction_19 {
     unsafe fn destroy(this: *mut OptionalMoveBaseFnFunction_19) { OptionalMoveBaseFnFunction_19::destroy(this) }
 }
 
-impl rt::Destroy for OptionalMoveBaseUsizeTuple {
+impl rt::Destroy for __optional_move_base<TupleUsizeString, __optional_destruct_base<TupleUsizeString>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalMoveBaseUsizeTuple) { OptionalMoveBaseUsizeTuple::destroy_3(this) }
+    unsafe fn destroy(this: *mut __optional_move_base<TupleUsizeString, __optional_destruct_base<TupleUsizeString>>) {
+        __optional_move_base::<TupleUsizeString, __optional_destruct_base<TupleUsizeString>>::destroy(this)
+    }
 }
 
-impl rt::Destroy for OptionalMoveBaseTypePtrVector {
+impl rt::Destroy for __optional_move_base<TypeVector, __optional_destruct_base<TypeVector>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalMoveBaseTypePtrVector) { OptionalMoveBaseTypePtrVector::destroy_7(this) }
+    unsafe fn destroy(this: *mut __optional_move_base<TypeVector, __optional_destruct_base<TypeVector>>) {
+        __optional_move_base::<TypeVector, __optional_destruct_base<TypeVector>>::destroy_2(this)
+    }
 }
 
 impl rt::Destroy for OptionalMoveBaseTypeConstraint {
     #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalMoveBaseTypeConstraint) { OptionalMoveBaseTypeConstraint::destroy_7(this) }
+    unsafe fn destroy(this: *mut OptionalMoveBaseTypeConstraint) { OptionalMoveBaseTypeConstraint::destroy_2(this) }
 }
 
-impl rt::Destroy for OptionalMoveBaseTypeExpressionPtrVector {
+impl rt::Destroy for OptionalMoveBaseTypeExpression {
     #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalMoveBaseTypeExpressionPtrVector) {
-        OptionalMoveBaseTypeExpressionPtrVector::destroy_7(this)
+    unsafe fn destroy(this: *mut OptionalMoveBaseTypeExpression) { OptionalMoveBaseTypeExpression::destroy_2(this) }
+}
+
+impl rt::Destroy for __optional_move_base<AnnotationParameter, __optional_destruct_base<AnnotationParameter>> {
+    #[inline(always)]
+    unsafe fn destroy(
+        this: *mut __optional_move_base<AnnotationParameter, __optional_destruct_base<AnnotationParameter>>,
+    ) {
+        __optional_move_base::<AnnotationParameter, __optional_destruct_base<AnnotationParameter>>::destroy(this)
     }
 }
 
-impl rt::Destroy for OptionalMoveBaseAnnotationParameter {
+impl rt::Destroy for OptionalMoveBaseLocalLabel {
     #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalMoveBaseAnnotationParameter) {
-        OptionalMoveBaseAnnotationParameter::destroy(this)
-    }
-}
-
-impl rt::Destroy for OptionalMoveBaseLocalLabelBinding {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalMoveBaseLocalLabelBinding) {
+    unsafe fn destroy(this: *mut OptionalMoveBaseLocalLabel) {
         let _hidden = rt::hide_thrown();
-        OptionalMoveBaseLocalLabelBinding::destroy(this)
+        OptionalMoveBaseLocalLabel::destroy(this)
     }
 }
 
-impl rt::Destroy for OptionalMoveBaseBitField {
+impl rt::Destroy for __optional_move_base<BitField, __optional_destruct_base<BitField>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalMoveBaseBitField) { OptionalMoveBaseBitField::destroy(this) }
-}
-
-impl rt::Destroy for OptionalMoveBaseCfgAssembler {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalMoveBaseCfgAssembler) { OptionalMoveBaseCfgAssembler::destroy(this) }
-}
-
-impl rt::Destroy for OptionalMoveBaseImplicitParameters {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalMoveBaseImplicitParameters) {
-        OptionalMoveBaseImplicitParameters::destroy(this)
+    unsafe fn destroy(this: *mut __optional_move_base<BitField, __optional_destruct_base<BitField>>) {
+        __optional_move_base::<BitField, __optional_destruct_base<BitField>>::destroy(this)
     }
 }
 
-impl rt::Destroy for OptionalMoveBaseLocationReference {
+impl rt::Destroy for __optional_move_base<CfgAssembler, __optional_destruct_base<CfgAssembler>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalMoveBaseLocationReference) { OptionalMoveBaseLocationReference::destroy(this) }
-}
-
-impl rt::Destroy for OptionalMoveBaseNameAndType {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalMoveBaseNameAndType) { OptionalMoveBaseNameAndType::destroy(this) }
-}
-
-impl rt::Destroy for OptionalMoveBaseParseResult {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalMoveBaseParseResult) { OptionalMoveBaseParseResult::destroy(this) }
-}
-
-impl rt::Destroy for OptionalMoveBaseSourceFileMap {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalMoveBaseSourceFileMap) { OptionalMoveBaseSourceFileMap::destroy(this) }
-}
-
-impl rt::Destroy for OptionalMoveBaseGenericTypeSpecializationKey {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalMoveBaseGenericTypeSpecializationKey) {
-        OptionalMoveBaseGenericTypeSpecializationKey::destroy(this)
+    unsafe fn destroy(this: *mut __optional_move_base<CfgAssembler, __optional_destruct_base<CfgAssembler>>) {
+        __optional_move_base::<CfgAssembler, __optional_destruct_base<CfgAssembler>>::destroy(this)
     }
 }
 
-impl rt::Destroy for OptionalMoveBaseTypePtrStack {
+impl rt::Destroy for __optional_move_base<ImplicitParameters, __optional_destruct_base<ImplicitParameters>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalMoveBaseTypePtrStack) { OptionalMoveBaseTypePtrStack::destroy(this) }
+    unsafe fn destroy(
+        this: *mut __optional_move_base<ImplicitParameters, __optional_destruct_base<ImplicitParameters>>,
+    ) {
+        __optional_move_base::<ImplicitParameters, __optional_destruct_base<ImplicitParameters>>::destroy(this)
+    }
+}
+
+impl rt::Destroy for __optional_move_base<LocationReference, __optional_destruct_base<LocationReference>> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut __optional_move_base<LocationReference, __optional_destruct_base<LocationReference>>) {
+        __optional_move_base::<LocationReference, __optional_destruct_base<LocationReference>>::destroy(this)
+    }
+}
+
+impl rt::Destroy for __optional_move_base<NameAndType, __optional_destruct_base<NameAndType>> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut __optional_move_base<NameAndType, __optional_destruct_base<NameAndType>>) {
+        __optional_move_base::<NameAndType, __optional_destruct_base<NameAndType>>::destroy(this)
+    }
+}
+
+impl rt::Destroy for __optional_move_base<ParseResult, __optional_destruct_base<ParseResult>> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut __optional_move_base<ParseResult, __optional_destruct_base<ParseResult>>) {
+        __optional_move_base::<ParseResult, __optional_destruct_base<ParseResult>>::destroy(this)
+    }
+}
+
+impl rt::Destroy for __optional_move_base<SourceFileMap, __optional_destruct_base<SourceFileMap>> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut __optional_move_base<SourceFileMap, __optional_destruct_base<SourceFileMap>>) {
+        __optional_move_base::<SourceFileMap, __optional_destruct_base<SourceFileMap>>::destroy(this)
+    }
+}
+
+impl rt::Destroy for OptionalMoveBaseGenericType {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut OptionalMoveBaseGenericType) { OptionalMoveBaseGenericType::destroy(this) }
+}
+
+impl rt::Destroy for OptionalMoveBaseTypePtr {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut OptionalMoveBaseTypePtr) { OptionalMoveBaseTypePtr::destroy(this) }
 }
 
 impl rt::Destroy for OptionalMoveBaseStringStack {
@@ -1009,96 +1114,124 @@ impl rt::Destroy for OptionalMoveBaseStringStack {
     }
 }
 
-impl rt::Destroy for OptionalMoveBaseDefinitionLocationStack {
+impl rt::Destroy for OptionalMoveBaseDefinitionLocation {
     #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalMoveBaseDefinitionLocationStack) {
-        OptionalMoveBaseDefinitionLocationStack::destroy(this)
+    unsafe fn destroy(this: *mut OptionalMoveBaseDefinitionLocation) {
+        OptionalMoveBaseDefinitionLocation::destroy(this)
     }
 }
 
-impl rt::Destroy for OptionalMoveBaseTorqueMessage {
+impl rt::Destroy for __optional_move_base<TorqueMessage, __optional_destruct_base<TorqueMessage>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalMoveBaseTorqueMessage) { OptionalMoveBaseTorqueMessage::destroy(this) }
+    unsafe fn destroy(this: *mut __optional_move_base<TorqueMessage, __optional_destruct_base<TorqueMessage>>) {
+        __optional_move_base::<TorqueMessage, __optional_destruct_base<TorqueMessage>>::destroy(this)
+    }
 }
 
-impl rt::Destroy for OptionalMoveBaseVisitResult {
+impl rt::Destroy for __optional_move_base<VisitResult, __optional_destruct_base<VisitResult>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalMoveBaseVisitResult) { OptionalMoveBaseVisitResult::destroy(this) }
+    unsafe fn destroy(this: *mut __optional_move_base<VisitResult, __optional_destruct_base<VisitResult>>) {
+        __optional_move_base::<VisitResult, __optional_destruct_base<VisitResult>>::destroy(this)
+    }
 }
 
-impl rt::Destroy for OptionalMoveBaseIncludeGuardScope {
+impl rt::Destroy for __optional_move_base<IncludeGuardScope, __optional_destruct_base<IncludeGuardScope>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalMoveBaseIncludeGuardScope) {
+    unsafe fn destroy(this: *mut __optional_move_base<IncludeGuardScope, __optional_destruct_base<IncludeGuardScope>>) {
         let _hidden = rt::hide_thrown();
-        OptionalMoveBaseIncludeGuardScope::destroy(this)
+        __optional_move_base::<IncludeGuardScope, __optional_destruct_base<IncludeGuardScope>>::destroy(this)
     }
 }
 
-impl __optional_copy_assign_base<*const SpecializationDeclaration> {
+impl OptionalCopyAssignBaseTrue<*const SpecializationDeclaration> {
     #[inline]
     pub unsafe fn with_in_place_t_and_specialization_declaration(
         p1: in_place_t,
         p2: *mut SpecializationDeclaration,
     ) -> Self {
-        Self { base: OptionalMoveBaseSpecializationDeclaration::with_in_place_t_and_specialization_declaration(p1, p2) }
+        Self {
+            base: OptionalMoveBaseTrue::<
+                *const SpecializationDeclaration,
+                __optional_copy_base<*const SpecializationDeclaration>,
+            >::with_in_place_t_and_specialization_declaration(p1, p2),
+        }
     }
 }
 
-impl __optional_copy_assign_base<StorageCategory> {
+impl OptionalCopyAssignBaseTrue<StorageCategory> {
     #[inline]
     pub unsafe fn new_storage_category() -> Self {
-        Self { base: OptionalMoveBaseStorageCategory::new_storage_category() }
+        Self {
+            base: OptionalMoveBaseTrue::<StorageCategory, __optional_copy_base<StorageCategory>>::new_storage_category(
+            ),
+        }
     }
 }
 
-impl __optional_copy_assign_base<BuiltinKind> {
+impl OptionalCopyAssignBaseTrue<BuiltinKind> {
     #[inline]
-    pub unsafe fn new_builtin_kind() -> Self { Self { base: OptionalMoveBaseBuiltinKind::new_builtin_kind() } }
+    pub unsafe fn new_builtin_kind() -> Self {
+        Self { base: OptionalMoveBaseTrue::<BuiltinKind, __optional_copy_base<BuiltinKind>>::new_builtin_kind() }
+    }
 }
 
-impl __optional_copy_assign_base<ObjectSlotKind> {
+impl OptionalCopyAssignBaseTrue<ObjectSlotKind> {
     #[inline]
     pub unsafe fn new_object_slot_kind() -> Self {
-        Self { base: OptionalMoveBaseObjectSlotKind::new_object_slot_kind() }
+        Self {
+            base: OptionalMoveBaseTrue::<ObjectSlotKind, __optional_copy_base<ObjectSlotKind>>::new_object_slot_kind(),
+        }
     }
 }
 
-impl OptionalCopyAssignBaseStringStack {
+impl __optional_copy_assign_base<Stack<string>, OptionalMoveBaseStringStack> {
     #[inline]
     pub unsafe fn destroy_string_stack(this: *mut Self) {
         OptionalMoveBaseStringStack::destroy_string_stack(this as *mut OptionalMoveBaseStringStack);
     }
 }
 
-impl OptionalCopyAssignBaseFn_19 {
+impl OptionalCopyAssignBaseLocationReference {
     #[inline]
-    pub unsafe fn construct_copy_fn(this: *mut Self, p1: *const Self) {
-        OptionalMoveBaseFnFunction_19::construct_copy_fn(
-            this as *mut OptionalMoveBaseFnFunction_19,
-            p1 as *const OptionalMoveBaseFnFunction_19,
+    pub unsafe fn construct_copy_location_reference(this: *mut Self, other: *const Self) {
+        __optional_move_base::<LocationReference, __optional_destruct_base<LocationReference>>::construct_copy_location_reference(this as *mut __optional_move_base<LocationReference, __optional_destruct_base<LocationReference>>, other as *const __optional_move_base<LocationReference, __optional_destruct_base<LocationReference>>);
+    }
+
+    #[inline]
+    pub unsafe fn construct_move_location_reference(this: *mut Self, other: *mut Self) {
+        __optional_move_base::<LocationReference, __optional_destruct_base<LocationReference>>::construct_move_location_reference(this as *mut __optional_move_base<LocationReference, __optional_destruct_base<LocationReference>>, other as *mut __optional_move_base<LocationReference, __optional_destruct_base<LocationReference>>);
+    }
+}
+
+impl OptionalCopyAssignBaseVisitResult {
+    #[inline]
+    pub unsafe fn construct_copy_visit_result(this: *mut Self, other: *const Self) {
+        __optional_move_base::<VisitResult, __optional_destruct_base<VisitResult>>::construct_copy_visit_result(
+            this as *mut __optional_move_base<VisitResult, __optional_destruct_base<VisitResult>>,
+            other as *const __optional_move_base<VisitResult, __optional_destruct_base<VisitResult>>,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn construct_move_visit_result(this: *mut Self, other: *mut Self) {
+        __optional_move_base::<VisitResult, __optional_destruct_base<VisitResult>>::construct_move_visit_result(
+            this as *mut __optional_move_base<VisitResult, __optional_destruct_base<VisitResult>>,
+            other as *mut __optional_move_base<VisitResult, __optional_destruct_base<VisitResult>>,
         );
     }
 }
 
-impl OptionalCopyAssignBaseFalse<LocationReference, OptionalMoveBaseLocationReference> {
+impl OptionalCopyAssignBaseBitField {
     #[inline]
-    pub unsafe fn construct_copy_location_reference(this: *mut Self, p1: *const Self) {
-        OptionalMoveBaseLocationReference::construct_copy_location_reference(
-            this as *mut OptionalMoveBaseLocationReference,
-            p1 as *const OptionalMoveBaseLocationReference,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn construct_move_location_reference(this: *mut Self, p1: *mut Self) {
-        OptionalMoveBaseLocationReference::construct_move_location_reference(
-            this as *mut OptionalMoveBaseLocationReference,
-            p1 as *mut OptionalMoveBaseLocationReference,
+    pub unsafe fn construct_move_bit_field(this: *mut Self, other: *mut Self) {
+        __optional_move_base::<BitField, __optional_destruct_base<BitField>>::construct_move_bit_field(
+            this as *mut __optional_move_base<BitField, __optional_destruct_base<BitField>>,
+            other as *mut __optional_move_base<BitField, __optional_destruct_base<BitField>>,
         );
     }
 }
 
-impl OptionalCopyAssignBaseI32Pair {
+impl __optional_copy_assign_base<pair<i32, i32>, OptionalMoveBaseI32Pair> {
     #[inline]
     pub unsafe fn assign_i32(this: *mut Self, __opt: *const Self) -> *mut Self {
         OptionalStorageBaseI32Pair::__assign_from_i32(&raw mut (*this).base.base.base, __opt);
@@ -1109,245 +1242,274 @@ impl OptionalCopyAssignBaseI32Pair {
 impl OptionalCopyAssignBaseStringBasicString {
     #[inline]
     pub unsafe fn assign_string(this: *mut Self, __opt: *const Self) -> *mut Self {
-        OptionalStorageBaseStringBasicString::__assign_from_string___optional_copy_assign_base(
-            &raw mut (*this).base.base.base,
-            __opt,
-        );
+        __optional_storage_base::<string, __optional_destruct_base<string>>::__assign_from_string_optional_copy_assign_base(&raw mut (*this).base.base.base, __opt);
         this
     }
 }
 
-impl rt::Destroy for OptionalCopyAssignBaseFn_19 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalCopyAssignBaseFn_19) { OptionalCopyAssignBaseFn_19::destroy(this) }
-}
-
-impl rt::Destroy for OptionalCopyAssignBaseFalse<TupleStringBasicStringUsize, OptionalMoveBaseUsizeTuple> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalCopyAssignBaseFalse<TupleStringBasicStringUsize, OptionalMoveBaseUsizeTuple>) {
-        OptionalCopyAssignBaseFalse::<TupleStringBasicStringUsize, OptionalMoveBaseUsizeTuple>::destroy_3(this)
-    }
-}
-
-impl rt::Destroy for OptionalCopyAssignBaseFalse<VectorTypePtrAllocator, OptionalMoveBaseTypePtrVector> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalCopyAssignBaseFalse<VectorTypePtrAllocator, OptionalMoveBaseTypePtrVector>) {
-        OptionalCopyAssignBaseFalse::<VectorTypePtrAllocator, OptionalMoveBaseTypePtrVector>::destroy_7(this)
-    }
-}
-
-impl rt::Destroy for OptionalCopyAssignBaseFalse<VectorTypeConstraint, OptionalMoveBaseTypeConstraint> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalCopyAssignBaseFalse<VectorTypeConstraint, OptionalMoveBaseTypeConstraint>) {
-        OptionalCopyAssignBaseFalse::<VectorTypeConstraint, OptionalMoveBaseTypeConstraint>::destroy_7(this)
-    }
-}
-
-impl rt::Destroy for OptionalCopyAssignBaseFalse<VectorTypeExpression, OptionalMoveBaseTypeExpressionPtrVector> {
+impl rt::Destroy for __optional_copy_assign_base<function<*mut LocationReference>, OptionalMoveBaseFnFunction_19> {
     #[inline(always)]
     unsafe fn destroy(
-        this: *mut OptionalCopyAssignBaseFalse<VectorTypeExpression, OptionalMoveBaseTypeExpressionPtrVector>,
+        this: *mut __optional_copy_assign_base<function<*mut LocationReference>, OptionalMoveBaseFnFunction_19>,
     ) {
-        OptionalCopyAssignBaseFalse::<VectorTypeExpression, OptionalMoveBaseTypeExpressionPtrVector>::destroy_7(this)
+        __optional_copy_assign_base::<function<*mut LocationReference>, OptionalMoveBaseFnFunction_19>::destroy(this)
     }
 }
 
-impl rt::Destroy for OptionalCopyAssignBaseFalse<AnnotationParameter, OptionalMoveBaseAnnotationParameter> {
+impl rt::Destroy for OptionalCopyAssignBaseUsizeTuple {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut OptionalCopyAssignBaseUsizeTuple) { OptionalCopyAssignBaseUsizeTuple::destroy(this) }
+}
+
+impl rt::Destroy for OptionalCopyAssignBaseTypeVector {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut OptionalCopyAssignBaseTypeVector) { OptionalCopyAssignBaseTypeVector::destroy_2(this) }
+}
+
+impl rt::Destroy for OptionalCopyAssignBaseTypeConstraint {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut OptionalCopyAssignBaseTypeConstraint) {
+        OptionalCopyAssignBaseTypeConstraint::destroy_2(this)
+    }
+}
+
+impl rt::Destroy for OptionalCopyAssignBaseTypeExpression {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut OptionalCopyAssignBaseTypeExpression) {
+        OptionalCopyAssignBaseTypeExpression::destroy_2(this)
+    }
+}
+
+impl rt::Destroy for OptionalCopyAssignBaseAnnotationParameter {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut OptionalCopyAssignBaseAnnotationParameter) {
+        OptionalCopyAssignBaseAnnotationParameter::destroy(this)
+    }
+}
+
+impl rt::Destroy for __optional_copy_assign_base<Binding<LocalLabel>, OptionalMoveBaseLocalLabel> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut __optional_copy_assign_base<Binding<LocalLabel>, OptionalMoveBaseLocalLabel>) {
+        let _hidden = rt::hide_thrown();
+        __optional_copy_assign_base::<Binding<LocalLabel>, OptionalMoveBaseLocalLabel>::destroy(this)
+    }
+}
+
+impl rt::Destroy for OptionalCopyAssignBaseBitField {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut OptionalCopyAssignBaseBitField) { OptionalCopyAssignBaseBitField::destroy(this) }
+}
+
+impl rt::Destroy for OptionalCopyAssignBaseCfgAssembler {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut OptionalCopyAssignBaseCfgAssembler) {
+        OptionalCopyAssignBaseCfgAssembler::destroy(this)
+    }
+}
+
+impl rt::Destroy for OptionalCopyAssignBaseImplicitParameters {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut OptionalCopyAssignBaseImplicitParameters) {
+        OptionalCopyAssignBaseImplicitParameters::destroy(this)
+    }
+}
+
+impl rt::Destroy for OptionalCopyAssignBaseLocationReference {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut OptionalCopyAssignBaseLocationReference) {
+        OptionalCopyAssignBaseLocationReference::destroy(this)
+    }
+}
+
+impl rt::Destroy for OptionalCopyAssignBaseNameAndType {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut OptionalCopyAssignBaseNameAndType) { OptionalCopyAssignBaseNameAndType::destroy(this) }
+}
+
+impl rt::Destroy for OptionalCopyAssignBaseParseResult {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut OptionalCopyAssignBaseParseResult) { OptionalCopyAssignBaseParseResult::destroy(this) }
+}
+
+impl rt::Destroy for OptionalCopyAssignBaseSourceFileMap {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut OptionalCopyAssignBaseSourceFileMap) {
+        OptionalCopyAssignBaseSourceFileMap::destroy(this)
+    }
+}
+
+impl rt::Destroy for __optional_copy_assign_base<SpecializationKey<GenericType>, OptionalMoveBaseGenericType> {
     #[inline(always)]
     unsafe fn destroy(
-        this: *mut OptionalCopyAssignBaseFalse<AnnotationParameter, OptionalMoveBaseAnnotationParameter>,
+        this: *mut __optional_copy_assign_base<SpecializationKey<GenericType>, OptionalMoveBaseGenericType>,
     ) {
-        OptionalCopyAssignBaseFalse::<AnnotationParameter, OptionalMoveBaseAnnotationParameter>::destroy(this)
+        __optional_copy_assign_base::<SpecializationKey<GenericType>, OptionalMoveBaseGenericType>::destroy(this)
     }
 }
 
-impl rt::Destroy for OptionalCopyAssignBaseLocalLabel {
+impl rt::Destroy for __optional_copy_assign_base<Stack<*const Type>, OptionalMoveBaseTypePtr> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalCopyAssignBaseLocalLabel) {
+    unsafe fn destroy(this: *mut __optional_copy_assign_base<Stack<*const Type>, OptionalMoveBaseTypePtr>) {
+        __optional_copy_assign_base::<Stack<*const Type>, OptionalMoveBaseTypePtr>::destroy(this)
+    }
+}
+
+impl rt::Destroy for __optional_copy_assign_base<Stack<string>, OptionalMoveBaseStringStack> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut __optional_copy_assign_base<Stack<string>, OptionalMoveBaseStringStack>) {
+        __optional_copy_assign_base::<Stack<string>, OptionalMoveBaseStringStack>::destroy_string_stack(this)
+    }
+}
+
+impl rt::Destroy for __optional_copy_assign_base<Stack<DefinitionLocation>, OptionalMoveBaseDefinitionLocation> {
+    #[inline(always)]
+    unsafe fn destroy(
+        this: *mut __optional_copy_assign_base<Stack<DefinitionLocation>, OptionalMoveBaseDefinitionLocation>,
+    ) {
+        __optional_copy_assign_base::<Stack<DefinitionLocation>, OptionalMoveBaseDefinitionLocation>::destroy(this)
+    }
+}
+
+impl rt::Destroy for OptionalCopyAssignBaseTorqueMessage {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut OptionalCopyAssignBaseTorqueMessage) {
+        OptionalCopyAssignBaseTorqueMessage::destroy(this)
+    }
+}
+
+impl rt::Destroy for OptionalCopyAssignBaseVisitResult {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut OptionalCopyAssignBaseVisitResult) { OptionalCopyAssignBaseVisitResult::destroy(this) }
+}
+
+impl rt::Destroy for OptionalCopyAssignBaseIncludeGuardScope {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut OptionalCopyAssignBaseIncludeGuardScope) {
         let _hidden = rt::hide_thrown();
-        OptionalCopyAssignBaseLocalLabel::destroy(this)
+        OptionalCopyAssignBaseIncludeGuardScope::destroy(this)
     }
 }
 
-impl rt::Destroy for OptionalCopyAssignBaseFalse<BitField, OptionalMoveBaseBitField> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalCopyAssignBaseFalse<BitField, OptionalMoveBaseBitField>) {
-        OptionalCopyAssignBaseFalse::<BitField, OptionalMoveBaseBitField>::destroy(this)
-    }
-}
-
-impl rt::Destroy for OptionalCopyAssignBaseFalse<CfgAssembler, OptionalMoveBaseCfgAssembler> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalCopyAssignBaseFalse<CfgAssembler, OptionalMoveBaseCfgAssembler>) {
-        OptionalCopyAssignBaseFalse::<CfgAssembler, OptionalMoveBaseCfgAssembler>::destroy(this)
-    }
-}
-
-impl rt::Destroy for OptionalCopyAssignBaseFalse<ImplicitParameters, OptionalMoveBaseImplicitParameters> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalCopyAssignBaseFalse<ImplicitParameters, OptionalMoveBaseImplicitParameters>) {
-        OptionalCopyAssignBaseFalse::<ImplicitParameters, OptionalMoveBaseImplicitParameters>::destroy(this)
-    }
-}
-
-impl rt::Destroy for OptionalCopyAssignBaseFalse<LocationReference, OptionalMoveBaseLocationReference> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalCopyAssignBaseFalse<LocationReference, OptionalMoveBaseLocationReference>) {
-        OptionalCopyAssignBaseFalse::<LocationReference, OptionalMoveBaseLocationReference>::destroy(this)
-    }
-}
-
-impl rt::Destroy for OptionalCopyAssignBaseFalse<NameAndType, OptionalMoveBaseNameAndType> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalCopyAssignBaseFalse<NameAndType, OptionalMoveBaseNameAndType>) {
-        OptionalCopyAssignBaseFalse::<NameAndType, OptionalMoveBaseNameAndType>::destroy(this)
-    }
-}
-
-impl rt::Destroy for OptionalCopyAssignBaseFalse<ParseResult, OptionalMoveBaseParseResult> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalCopyAssignBaseFalse<ParseResult, OptionalMoveBaseParseResult>) {
-        OptionalCopyAssignBaseFalse::<ParseResult, OptionalMoveBaseParseResult>::destroy(this)
-    }
-}
-
-impl rt::Destroy for OptionalCopyAssignBaseFalse<SourceFileMap, OptionalMoveBaseSourceFileMap> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalCopyAssignBaseFalse<SourceFileMap, OptionalMoveBaseSourceFileMap>) {
-        OptionalCopyAssignBaseFalse::<SourceFileMap, OptionalMoveBaseSourceFileMap>::destroy(this)
-    }
-}
-
-impl rt::Destroy for OptionalCopyAssignBaseGenericType {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalCopyAssignBaseGenericType) { OptionalCopyAssignBaseGenericType::destroy(this) }
-}
-
-impl rt::Destroy for OptionalCopyAssignBaseTypePtrStack {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalCopyAssignBaseTypePtrStack) {
-        OptionalCopyAssignBaseTypePtrStack::destroy(this)
-    }
-}
-
-impl rt::Destroy for OptionalCopyAssignBaseStringStack {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalCopyAssignBaseStringStack) {
-        OptionalCopyAssignBaseStringStack::destroy_string_stack(this)
-    }
-}
-
-impl rt::Destroy for OptionalCopyAssignBaseDefinitionLocation {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalCopyAssignBaseDefinitionLocation) {
-        OptionalCopyAssignBaseDefinitionLocation::destroy(this)
-    }
-}
-
-impl rt::Destroy for OptionalCopyAssignBaseFalse<TorqueMessage, OptionalMoveBaseTorqueMessage> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalCopyAssignBaseFalse<TorqueMessage, OptionalMoveBaseTorqueMessage>) {
-        OptionalCopyAssignBaseFalse::<TorqueMessage, OptionalMoveBaseTorqueMessage>::destroy(this)
-    }
-}
-
-impl rt::Destroy for OptionalCopyAssignBaseFalse<VisitResult, OptionalMoveBaseVisitResult> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalCopyAssignBaseFalse<VisitResult, OptionalMoveBaseVisitResult>) {
-        OptionalCopyAssignBaseFalse::<VisitResult, OptionalMoveBaseVisitResult>::destroy(this)
-    }
-}
-
-impl rt::Destroy for OptionalCopyAssignBaseFalse<IncludeGuardScope, OptionalMoveBaseIncludeGuardScope> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalCopyAssignBaseFalse<IncludeGuardScope, OptionalMoveBaseIncludeGuardScope>) {
-        let _hidden = rt::hide_thrown();
-        OptionalCopyAssignBaseFalse::<IncludeGuardScope, OptionalMoveBaseIncludeGuardScope>::destroy(this)
-    }
-}
-
-impl __optional_move_assign_base<*const SpecializationDeclaration> {
+impl OptionalMoveAssignBaseTrue<*const SpecializationDeclaration> {
     #[inline]
     pub unsafe fn with_in_place_t_and_specialization_declaration(
         p1: in_place_t,
         p2: *mut SpecializationDeclaration,
     ) -> Self {
-        Self { base: __optional_copy_assign_base::<*const SpecializationDeclaration>::with_in_place_t_and_specialization_declaration(p1, p2) }
+        Self { base: OptionalCopyAssignBaseTrue::<*const SpecializationDeclaration>::with_in_place_t_and_specialization_declaration(p1, p2) }
     }
 }
 
-impl __optional_move_assign_base<StorageCategory> {
+impl OptionalMoveAssignBaseTrue<StorageCategory> {
     #[inline]
     pub unsafe fn new_storage_category() -> Self {
-        Self { base: __optional_copy_assign_base::<StorageCategory>::new_storage_category() }
+        Self { base: OptionalCopyAssignBaseTrue::<StorageCategory>::new_storage_category() }
     }
 }
 
-impl __optional_move_assign_base<BuiltinKind> {
+impl OptionalMoveAssignBaseTrue<BuiltinKind> {
     #[inline]
     pub unsafe fn new_builtin_kind() -> Self {
-        Self { base: __optional_copy_assign_base::<BuiltinKind>::new_builtin_kind() }
+        Self { base: OptionalCopyAssignBaseTrue::<BuiltinKind>::new_builtin_kind() }
     }
 }
 
-impl __optional_move_assign_base<ObjectSlotKind> {
+impl OptionalMoveAssignBaseTrue<ObjectSlotKind> {
     #[inline]
     pub unsafe fn new_object_slot_kind() -> Self {
-        Self { base: __optional_copy_assign_base::<ObjectSlotKind>::new_object_slot_kind() }
+        Self { base: OptionalCopyAssignBaseTrue::<ObjectSlotKind>::new_object_slot_kind() }
     }
 }
 
-impl OptionalMoveAssignBaseStringStack {
+impl __optional_move_assign_base<Stack<string>, OptionalMoveBaseStringStack> {
     #[inline]
     pub unsafe fn destroy_string_stack(this: *mut Self) {
-        OptionalCopyAssignBaseStringStack::destroy_string_stack(this as *mut OptionalCopyAssignBaseStringStack);
+        __optional_copy_assign_base::<Stack<string>, OptionalMoveBaseStringStack>::destroy_string_stack(
+            this as *mut __optional_copy_assign_base<Stack<string>, OptionalMoveBaseStringStack>,
+        );
     }
 
     #[inline]
     pub unsafe fn assign_move_string_stack(this: *mut Self, __opt: *mut Self) -> *mut Self {
-        OptionalStorageBaseStringStack::__assign_from_string_stack_optional_move_assign_base(
-            &raw mut (*this).base.base.base.base,
+        OptionalStorageBaseStringStack::__assign_from_string_stack(&raw mut (*this).base.base.base.base, __opt);
+        this
+    }
+}
+
+impl OptionalMoveAssignBaseLocationReference {
+    #[inline]
+    pub unsafe fn construct_copy_location_reference(this: *mut Self, __opt: *const Self) {
+        OptionalCopyAssignBaseLocationReference::construct_copy_location_reference(
+            this as *mut OptionalCopyAssignBaseLocationReference,
+            __opt as *const OptionalCopyAssignBaseLocationReference,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn construct_move_location_reference(this: *mut Self, other: *mut Self) {
+        OptionalCopyAssignBaseLocationReference::construct_move_location_reference(
+            this as *mut OptionalCopyAssignBaseLocationReference,
+            other as *mut OptionalCopyAssignBaseLocationReference,
+        );
+    }
+}
+
+impl OptionalMoveAssignBaseVisitResult {
+    #[inline]
+    pub unsafe fn construct_copy_visit_result(this: *mut Self, __opt: *const Self) {
+        OptionalCopyAssignBaseVisitResult::construct_copy_visit_result(
+            this as *mut OptionalCopyAssignBaseVisitResult,
+            __opt as *const OptionalCopyAssignBaseVisitResult,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn construct_move_visit_result(this: *mut Self, other: *mut Self) {
+        OptionalCopyAssignBaseVisitResult::construct_move_visit_result(
+            this as *mut OptionalCopyAssignBaseVisitResult,
+            other as *mut OptionalCopyAssignBaseVisitResult,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn assign_move_visit_result(this: *mut Self, __opt: *mut Self) -> *mut Self {
+        __optional_storage_base::<VisitResult, __optional_destruct_base<VisitResult>>::__assign_from_visit_result(
+            this as *mut __optional_storage_base<VisitResult, __optional_destruct_base<VisitResult>>,
             __opt,
         );
         this
     }
 }
 
-impl OptionalMoveAssignBaseFn_19 {
+impl OptionalMoveAssignBaseBitField {
     #[inline]
-    pub unsafe fn construct_copy_fn(this: *mut Self, __opt: *const Self) {
-        OptionalCopyAssignBaseFn_19::construct_copy_fn(
-            this as *mut OptionalCopyAssignBaseFn_19,
-            __opt as *const OptionalCopyAssignBaseFn_19,
+    pub unsafe fn construct_move_bit_field(this: *mut Self, other: *mut Self) {
+        OptionalCopyAssignBaseBitField::construct_move_bit_field(
+            this as *mut OptionalCopyAssignBaseBitField,
+            other as *mut OptionalCopyAssignBaseBitField,
         );
     }
-}
-
-impl OptionalMoveAssignBaseFalse<LocationReference, OptionalMoveBaseLocationReference> {
-    #[inline]
-    pub unsafe fn construct_copy_location_reference(this: *mut Self, __opt: *const Self) {
-        OptionalCopyAssignBaseFalse::<LocationReference, OptionalMoveBaseLocationReference>::construct_copy_location_reference(this as *mut OptionalCopyAssignBaseFalse<LocationReference, OptionalMoveBaseLocationReference>, __opt as *const OptionalCopyAssignBaseFalse<LocationReference, OptionalMoveBaseLocationReference>);
-    }
 
     #[inline]
-    pub unsafe fn construct_move_location_reference(this: *mut Self, p1: *mut Self) {
-        OptionalCopyAssignBaseFalse::<LocationReference, OptionalMoveBaseLocationReference>::construct_move_location_reference(this as *mut OptionalCopyAssignBaseFalse<LocationReference, OptionalMoveBaseLocationReference>, p1 as *mut OptionalCopyAssignBaseFalse<LocationReference, OptionalMoveBaseLocationReference>);
+    pub unsafe fn assign_move_bit_field(this: *mut Self, __opt: *mut Self) -> *mut Self {
+        __optional_storage_base::<BitField, __optional_destruct_base<BitField>>::__assign_from_optional_move_assign_base(this as *mut __optional_storage_base<BitField, __optional_destruct_base<BitField>>, __opt);
+        this
     }
 }
 
 impl OptionalMoveAssignBaseStringBasicString {
     #[inline]
-    pub unsafe fn assign_string(this: *mut Self, p1: *const Self) -> *mut Self {
+    pub unsafe fn assign_string(this: *mut Self, other: *const Self) -> *mut Self {
         OptionalCopyAssignBaseStringBasicString::assign_string(
             this as *mut OptionalCopyAssignBaseStringBasicString,
-            p1 as *const OptionalCopyAssignBaseStringBasicString,
+            other as *const OptionalCopyAssignBaseStringBasicString,
         );
         this
     }
 
     #[inline]
     pub unsafe fn assign_move_string_basic_string(this: *mut Self, __opt: *mut Self) -> *mut Self {
-        OptionalStorageBaseStringBasicString::__assign_from_optional_move_assign_base(
+        __optional_storage_base::<string, __optional_destruct_base<string>>::__assign_from_optional_move_assign_base(
             &raw mut (*this).base.base.base.base,
             __opt,
         );
@@ -1355,17 +1517,24 @@ impl OptionalMoveAssignBaseStringBasicString {
     }
 }
 
-impl OptionalMoveAssignBaseFalse<VectorTypePtrAllocator, OptionalMoveBaseTypePtrVector> {
+impl OptionalMoveAssignBaseTypeVector {
     #[inline]
-    pub unsafe fn assign_move_type(this: *mut Self, __opt: *mut Self) -> *mut Self {
-        OptionalStorageBaseTypePtrVector::__assign_from_type(&raw mut (*this).base.base.base.base, __opt);
+    pub unsafe fn assign_move_type_vector(this: *mut Self, __opt: *mut Self) -> *mut Self {
+        __optional_storage_base::<TypeVector, __optional_destruct_base<TypeVector>>::__assign_from_type_vector(
+            &raw mut (*this).base.base.base.base,
+            __opt,
+        );
         this
     }
 }
 
-impl rt::Destroy for OptionalMoveAssignBaseFn_19 {
+impl rt::Destroy for __optional_move_assign_base<function<*mut LocationReference>, OptionalMoveBaseFnFunction_19> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalMoveAssignBaseFn_19) { OptionalMoveAssignBaseFn_19::destroy(this) }
+    unsafe fn destroy(
+        this: *mut __optional_move_assign_base<function<*mut LocationReference>, OptionalMoveBaseFnFunction_19>,
+    ) {
+        __optional_move_assign_base::<function<*mut LocationReference>, OptionalMoveBaseFnFunction_19>::destroy(this)
+    }
 }
 
 impl rt::Destroy for OptionalMoveAssignBaseStringBasicString {
@@ -1375,312 +1544,367 @@ impl rt::Destroy for OptionalMoveAssignBaseStringBasicString {
     }
 }
 
-impl rt::Destroy for OptionalMoveAssignBaseFalse<TupleStringBasicStringUsize, OptionalMoveBaseUsizeTuple> {
+impl rt::Destroy for OptionalMoveAssignBaseUsizeTuple {
     #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalMoveAssignBaseFalse<TupleStringBasicStringUsize, OptionalMoveBaseUsizeTuple>) {
-        OptionalMoveAssignBaseFalse::<TupleStringBasicStringUsize, OptionalMoveBaseUsizeTuple>::destroy_3(this)
+    unsafe fn destroy(this: *mut OptionalMoveAssignBaseUsizeTuple) { OptionalMoveAssignBaseUsizeTuple::destroy(this) }
+}
+
+impl rt::Destroy for OptionalMoveAssignBaseTypeVector {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut OptionalMoveAssignBaseTypeVector) { OptionalMoveAssignBaseTypeVector::destroy_2(this) }
+}
+
+impl rt::Destroy for OptionalMoveAssignBaseTypeConstraint {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut OptionalMoveAssignBaseTypeConstraint) {
+        OptionalMoveAssignBaseTypeConstraint::destroy_2(this)
     }
 }
 
-impl rt::Destroy for OptionalMoveAssignBaseFalse<VectorTypePtrAllocator, OptionalMoveBaseTypePtrVector> {
+impl rt::Destroy for OptionalMoveAssignBaseTypeExpression {
     #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalMoveAssignBaseFalse<VectorTypePtrAllocator, OptionalMoveBaseTypePtrVector>) {
-        OptionalMoveAssignBaseFalse::<VectorTypePtrAllocator, OptionalMoveBaseTypePtrVector>::destroy_7(this)
+    unsafe fn destroy(this: *mut OptionalMoveAssignBaseTypeExpression) {
+        OptionalMoveAssignBaseTypeExpression::destroy_2(this)
     }
 }
 
-impl rt::Destroy for OptionalMoveAssignBaseFalse<VectorTypeConstraint, OptionalMoveBaseTypeConstraint> {
+impl rt::Destroy for OptionalMoveAssignBaseAnnotationParameter {
     #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalMoveAssignBaseFalse<VectorTypeConstraint, OptionalMoveBaseTypeConstraint>) {
-        OptionalMoveAssignBaseFalse::<VectorTypeConstraint, OptionalMoveBaseTypeConstraint>::destroy_7(this)
+    unsafe fn destroy(this: *mut OptionalMoveAssignBaseAnnotationParameter) {
+        OptionalMoveAssignBaseAnnotationParameter::destroy(this)
     }
 }
 
-impl rt::Destroy for OptionalMoveAssignBaseFalse<VectorTypeExpression, OptionalMoveBaseTypeExpressionPtrVector> {
+impl rt::Destroy for __optional_move_assign_base<Binding<LocalLabel>, OptionalMoveBaseLocalLabel> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut __optional_move_assign_base<Binding<LocalLabel>, OptionalMoveBaseLocalLabel>) {
+        let _hidden = rt::hide_thrown();
+        __optional_move_assign_base::<Binding<LocalLabel>, OptionalMoveBaseLocalLabel>::destroy(this)
+    }
+}
+
+impl rt::Destroy for OptionalMoveAssignBaseBitField {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut OptionalMoveAssignBaseBitField) { OptionalMoveAssignBaseBitField::destroy(this) }
+}
+
+impl rt::Destroy for OptionalMoveAssignBaseCfgAssembler {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut OptionalMoveAssignBaseCfgAssembler) {
+        OptionalMoveAssignBaseCfgAssembler::destroy(this)
+    }
+}
+
+impl rt::Destroy for OptionalMoveAssignBaseImplicitParameters {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut OptionalMoveAssignBaseImplicitParameters) {
+        OptionalMoveAssignBaseImplicitParameters::destroy(this)
+    }
+}
+
+impl rt::Destroy for OptionalMoveAssignBaseLocationReference {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut OptionalMoveAssignBaseLocationReference) {
+        OptionalMoveAssignBaseLocationReference::destroy(this)
+    }
+}
+
+impl rt::Destroy for OptionalMoveAssignBaseNameAndType {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut OptionalMoveAssignBaseNameAndType) { OptionalMoveAssignBaseNameAndType::destroy(this) }
+}
+
+impl rt::Destroy for OptionalMoveAssignBaseParseResult {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut OptionalMoveAssignBaseParseResult) { OptionalMoveAssignBaseParseResult::destroy(this) }
+}
+
+impl rt::Destroy for OptionalMoveAssignBaseSourceFileMap {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut OptionalMoveAssignBaseSourceFileMap) {
+        OptionalMoveAssignBaseSourceFileMap::destroy(this)
+    }
+}
+
+impl rt::Destroy for __optional_move_assign_base<SpecializationKey<GenericType>, OptionalMoveBaseGenericType> {
     #[inline(always)]
     unsafe fn destroy(
-        this: *mut OptionalMoveAssignBaseFalse<VectorTypeExpression, OptionalMoveBaseTypeExpressionPtrVector>,
+        this: *mut __optional_move_assign_base<SpecializationKey<GenericType>, OptionalMoveBaseGenericType>,
     ) {
-        OptionalMoveAssignBaseFalse::<VectorTypeExpression, OptionalMoveBaseTypeExpressionPtrVector>::destroy_7(this)
+        __optional_move_assign_base::<SpecializationKey<GenericType>, OptionalMoveBaseGenericType>::destroy(this)
     }
 }
 
-impl rt::Destroy for OptionalMoveAssignBaseFalse<AnnotationParameter, OptionalMoveBaseAnnotationParameter> {
+impl rt::Destroy for __optional_move_assign_base<Stack<*const Type>, OptionalMoveBaseTypePtr> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut __optional_move_assign_base<Stack<*const Type>, OptionalMoveBaseTypePtr>) {
+        __optional_move_assign_base::<Stack<*const Type>, OptionalMoveBaseTypePtr>::destroy(this)
+    }
+}
+
+impl rt::Destroy for __optional_move_assign_base<Stack<string>, OptionalMoveBaseStringStack> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut __optional_move_assign_base<Stack<string>, OptionalMoveBaseStringStack>) {
+        __optional_move_assign_base::<Stack<string>, OptionalMoveBaseStringStack>::destroy_string_stack(this)
+    }
+}
+
+impl rt::Destroy for __optional_move_assign_base<Stack<DefinitionLocation>, OptionalMoveBaseDefinitionLocation> {
     #[inline(always)]
     unsafe fn destroy(
-        this: *mut OptionalMoveAssignBaseFalse<AnnotationParameter, OptionalMoveBaseAnnotationParameter>,
+        this: *mut __optional_move_assign_base<Stack<DefinitionLocation>, OptionalMoveBaseDefinitionLocation>,
     ) {
-        OptionalMoveAssignBaseFalse::<AnnotationParameter, OptionalMoveBaseAnnotationParameter>::destroy(this)
+        __optional_move_assign_base::<Stack<DefinitionLocation>, OptionalMoveBaseDefinitionLocation>::destroy(this)
     }
 }
 
-impl rt::Destroy for OptionalMoveAssignBaseLocalLabel {
+impl rt::Destroy for OptionalMoveAssignBaseTorqueMessage {
     #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalMoveAssignBaseLocalLabel) {
+    unsafe fn destroy(this: *mut OptionalMoveAssignBaseTorqueMessage) {
+        OptionalMoveAssignBaseTorqueMessage::destroy(this)
+    }
+}
+
+impl rt::Destroy for OptionalMoveAssignBaseVisitResult {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut OptionalMoveAssignBaseVisitResult) { OptionalMoveAssignBaseVisitResult::destroy(this) }
+}
+
+impl rt::Destroy for OptionalMoveAssignBaseIncludeGuardScope {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut OptionalMoveAssignBaseIncludeGuardScope) {
         let _hidden = rt::hide_thrown();
-        OptionalMoveAssignBaseLocalLabel::destroy(this)
+        OptionalMoveAssignBaseIncludeGuardScope::destroy(this)
     }
 }
 
-impl rt::Destroy for OptionalMoveAssignBaseFalse<BitField, OptionalMoveBaseBitField> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalMoveAssignBaseFalse<BitField, OptionalMoveBaseBitField>) {
-        OptionalMoveAssignBaseFalse::<BitField, OptionalMoveBaseBitField>::destroy(this)
-    }
-}
-
-impl rt::Destroy for OptionalMoveAssignBaseFalse<CfgAssembler, OptionalMoveBaseCfgAssembler> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalMoveAssignBaseFalse<CfgAssembler, OptionalMoveBaseCfgAssembler>) {
-        OptionalMoveAssignBaseFalse::<CfgAssembler, OptionalMoveBaseCfgAssembler>::destroy(this)
-    }
-}
-
-impl rt::Destroy for OptionalMoveAssignBaseFalse<ImplicitParameters, OptionalMoveBaseImplicitParameters> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalMoveAssignBaseFalse<ImplicitParameters, OptionalMoveBaseImplicitParameters>) {
-        OptionalMoveAssignBaseFalse::<ImplicitParameters, OptionalMoveBaseImplicitParameters>::destroy(this)
-    }
-}
-
-impl rt::Destroy for OptionalMoveAssignBaseFalse<LocationReference, OptionalMoveBaseLocationReference> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalMoveAssignBaseFalse<LocationReference, OptionalMoveBaseLocationReference>) {
-        OptionalMoveAssignBaseFalse::<LocationReference, OptionalMoveBaseLocationReference>::destroy(this)
-    }
-}
-
-impl rt::Destroy for OptionalMoveAssignBaseFalse<NameAndType, OptionalMoveBaseNameAndType> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalMoveAssignBaseFalse<NameAndType, OptionalMoveBaseNameAndType>) {
-        OptionalMoveAssignBaseFalse::<NameAndType, OptionalMoveBaseNameAndType>::destroy(this)
-    }
-}
-
-impl rt::Destroy for OptionalMoveAssignBaseFalse<ParseResult, OptionalMoveBaseParseResult> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalMoveAssignBaseFalse<ParseResult, OptionalMoveBaseParseResult>) {
-        OptionalMoveAssignBaseFalse::<ParseResult, OptionalMoveBaseParseResult>::destroy(this)
-    }
-}
-
-impl rt::Destroy for OptionalMoveAssignBaseFalse<SourceFileMap, OptionalMoveBaseSourceFileMap> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalMoveAssignBaseFalse<SourceFileMap, OptionalMoveBaseSourceFileMap>) {
-        OptionalMoveAssignBaseFalse::<SourceFileMap, OptionalMoveBaseSourceFileMap>::destroy(this)
-    }
-}
-
-impl rt::Destroy for OptionalMoveAssignBaseGenericType {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalMoveAssignBaseGenericType) { OptionalMoveAssignBaseGenericType::destroy(this) }
-}
-
-impl rt::Destroy for OptionalMoveAssignBaseTypePtrStack {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalMoveAssignBaseTypePtrStack) {
-        OptionalMoveAssignBaseTypePtrStack::destroy(this)
-    }
-}
-
-impl rt::Destroy for OptionalMoveAssignBaseStringStack {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalMoveAssignBaseStringStack) {
-        OptionalMoveAssignBaseStringStack::destroy_string_stack(this)
-    }
-}
-
-impl rt::Destroy for OptionalMoveAssignBaseDefinitionLocation {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalMoveAssignBaseDefinitionLocation) {
-        OptionalMoveAssignBaseDefinitionLocation::destroy(this)
-    }
-}
-
-impl rt::Destroy for OptionalMoveAssignBaseFalse<TorqueMessage, OptionalMoveBaseTorqueMessage> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalMoveAssignBaseFalse<TorqueMessage, OptionalMoveBaseTorqueMessage>) {
-        OptionalMoveAssignBaseFalse::<TorqueMessage, OptionalMoveBaseTorqueMessage>::destroy(this)
-    }
-}
-
-impl rt::Destroy for OptionalMoveAssignBaseFalse<VisitResult, OptionalMoveBaseVisitResult> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalMoveAssignBaseFalse<VisitResult, OptionalMoveBaseVisitResult>) {
-        OptionalMoveAssignBaseFalse::<VisitResult, OptionalMoveBaseVisitResult>::destroy(this)
-    }
-}
-
-impl rt::Destroy for OptionalMoveAssignBaseFalse<IncludeGuardScope, OptionalMoveBaseIncludeGuardScope> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalMoveAssignBaseFalse<IncludeGuardScope, OptionalMoveBaseIncludeGuardScope>) {
-        let _hidden = rt::hide_thrown();
-        OptionalMoveAssignBaseFalse::<IncludeGuardScope, OptionalMoveBaseIncludeGuardScope>::destroy(this)
-    }
-}
-
-impl OptionalStringStack {
+impl optional_2<Stack<string>, OptionalMoveBaseStringStack> {
     #[inline]
     pub unsafe fn destroy_string_stack(this: *mut Self) {
-        OptionalMoveAssignBaseStringStack::destroy_string_stack(this as *mut OptionalMoveAssignBaseStringStack);
+        __optional_move_assign_base::<Stack<string>, OptionalMoveBaseStringStack>::destroy_string_stack(
+            this as *mut __optional_move_assign_base<Stack<string>, OptionalMoveBaseStringStack>,
+        );
     }
 
     #[inline]
-    pub unsafe fn assign_move_string_stack(this: *mut Self, p1: *mut Self) -> *mut Self {
-        OptionalMoveAssignBaseStringStack::assign_move_string_stack(
-            this as *mut OptionalMoveAssignBaseStringStack,
-            p1 as *mut OptionalMoveAssignBaseStringStack,
+    pub unsafe fn assign_move_string_stack(this: *mut Self, other: *mut Self) -> *mut Self {
+        __optional_move_assign_base::<Stack<string>, OptionalMoveBaseStringStack>::assign_move_string_stack(
+            this as *mut __optional_move_assign_base<Stack<string>, OptionalMoveBaseStringStack>,
+            other as *mut __optional_move_assign_base<Stack<string>, OptionalMoveBaseStringStack>,
         );
         this
     }
 }
 
-impl OptionalFn_19 {
+impl OptionalLocationReference {
     #[inline]
-    pub unsafe fn construct_copy_fn(this: *mut Self, p1: *const Self) {
-        OptionalMoveAssignBaseFn_19::construct_copy_fn(
-            this as *mut OptionalMoveAssignBaseFn_19,
-            p1 as *const OptionalMoveAssignBaseFn_19,
+    pub unsafe fn construct_copy_location_reference(this: *mut Self, other: *const Self) {
+        OptionalMoveAssignBaseLocationReference::construct_copy_location_reference(
+            this as *mut OptionalMoveAssignBaseLocationReference,
+            other as *const OptionalMoveAssignBaseLocationReference,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn construct_move_location_reference(this: *mut Self, other: *mut Self) {
+        OptionalMoveAssignBaseLocationReference::construct_move_location_reference(
+            this as *mut OptionalMoveAssignBaseLocationReference,
+            other as *mut OptionalMoveAssignBaseLocationReference,
         );
     }
 }
 
-impl optional_2<LocationReference, OptionalMoveBaseLocationReference> {
+impl OptionalVisitResult {
     #[inline]
-    pub unsafe fn construct_copy_location_reference(this: *mut Self, p1: *const Self) {
-        OptionalMoveAssignBaseFalse::<LocationReference, OptionalMoveBaseLocationReference>::construct_copy_location_reference(this as *mut OptionalMoveAssignBaseFalse<LocationReference, OptionalMoveBaseLocationReference>, p1 as *const OptionalMoveAssignBaseFalse<LocationReference, OptionalMoveBaseLocationReference>);
-    }
-
-    #[inline]
-    pub unsafe fn construct_move_location_reference(this: *mut Self, p1: *mut Self) {
-        OptionalMoveAssignBaseFalse::<LocationReference, OptionalMoveBaseLocationReference>::construct_move_location_reference(this as *mut OptionalMoveAssignBaseFalse<LocationReference, OptionalMoveBaseLocationReference>, p1 as *mut OptionalMoveAssignBaseFalse<LocationReference, OptionalMoveBaseLocationReference>);
-    }
-}
-
-impl optional<StorageCategory> {
-    #[inline]
-    pub unsafe fn from_nullopt_t_storage_category(p1: nullopt_t) -> Self {
-        Self { base: __optional_move_assign_base::<StorageCategory>::new_storage_category() }
-    }
-}
-
-impl optional<BuiltinKind> {
-    #[inline]
-    pub unsafe fn from_nullopt_t_builtin_kind(p1: nullopt_t) -> Self {
-        Self { base: __optional_move_assign_base::<BuiltinKind>::new_builtin_kind() }
-    }
-}
-
-impl optional<ObjectSlotKind> {
-    #[inline]
-    pub unsafe fn from_nullopt_t_object_slot_kind(p1: nullopt_t) -> Self {
-        Self { base: __optional_move_assign_base::<ObjectSlotKind>::new_object_slot_kind() }
-    }
-}
-
-impl optional<*const SpecializationDeclaration> {
-    #[inline]
-    pub unsafe fn from_v_specialization_declaration(__v: *mut SpecializationDeclaration) -> Self {
-        Self { base: __optional_move_assign_base::<*const SpecializationDeclaration>::with_in_place_t_and_specialization_declaration(IN_PLACE, __v) }
-    }
-}
-
-impl OptionalStringBasicString {
-    #[inline]
-    pub unsafe fn construct_from_v_string(this: *mut Self, __v: *const basic_string<i8>) {
-        OptionalMoveAssignBaseStringBasicString::construct_with_in_place_t::<
-            *const basic_string<i8>,
-            basic_string<i8>,
-            0,
-        >(this as *mut OptionalMoveAssignBaseStringBasicString, IN_PLACE, __v);
-    }
-
-    #[inline]
-    pub unsafe fn assign_optional_string(this: *mut Self, p1: *const Self) -> *mut Self {
-        OptionalMoveAssignBaseStringBasicString::assign_string(
-            this as *mut OptionalMoveAssignBaseStringBasicString,
-            p1 as *const OptionalMoveAssignBaseStringBasicString,
+    pub unsafe fn construct_copy_visit_result(this: *mut Self, other: *const Self) {
+        OptionalMoveAssignBaseVisitResult::construct_copy_visit_result(
+            this as *mut OptionalMoveAssignBaseVisitResult,
+            other as *const OptionalMoveAssignBaseVisitResult,
         );
-        this
     }
 
     #[inline]
-    pub unsafe fn assign_move_string_basic_string(this: *mut Self, p1: *mut Self) -> *mut Self {
-        OptionalMoveAssignBaseStringBasicString::assign_move_string_basic_string(
-            this as *mut OptionalMoveAssignBaseStringBasicString,
-            p1 as *mut OptionalMoveAssignBaseStringBasicString,
+    pub unsafe fn construct_move_visit_result(this: *mut Self, other: *mut Self) {
+        OptionalMoveAssignBaseVisitResult::construct_move_visit_result(
+            this as *mut OptionalMoveAssignBaseVisitResult,
+            other as *mut OptionalMoveAssignBaseVisitResult,
         );
-        this
     }
 
     #[inline]
-    pub unsafe fn value_mut_string(this: *mut Self) -> *mut basic_string<i8> {
-        if !OptionalStorageBaseStringBasicString::has_value_2(&raw const (*this).base.base.base.base.base) {
-            __throw_bad_optional_access();
-        }
-        OptionalStorageBaseStringBasicString::__get(&raw mut (*this).base.base.base.base.base)
-    }
-}
-
-impl optional<*const Callable> {
-    /// LWG2756: conditionally explicit conversion from optional<_Up>&&
-    #[inline]
-    pub unsafe fn construct_from_optional_move(this: *mut Self, __v: *mut optional<*mut Callable>) {
-        let made = __optional_move_assign_base::<*const Callable>::new_3();
-        rt::copy_bytes(
-            this as *mut u8,
-            &raw const made as *const u8,
-            offset_of!(__optional_move_assign_base<*const Callable>, base.base.base.base.base.__engaged)
-                + size_of::<bool>(),
-        );
-        OptionalStorageBaseCallable::__construct_from_callable(&raw mut (*this).base.base.base.base.base, __v);
-    }
-}
-
-impl optional_2<VectorTypePtrAllocator, OptionalMoveBaseTypePtrVector> {
-    #[inline]
-    pub unsafe fn assign_move_type(this: *mut Self, p1: *mut Self) -> *mut Self {
-        OptionalMoveAssignBaseFalse::<VectorTypePtrAllocator, OptionalMoveBaseTypePtrVector>::assign_move_type(
-            this as *mut OptionalMoveAssignBaseFalse<VectorTypePtrAllocator, OptionalMoveBaseTypePtrVector>,
-            p1 as *mut OptionalMoveAssignBaseFalse<VectorTypePtrAllocator, OptionalMoveBaseTypePtrVector>,
+    pub unsafe fn assign_move_visit_result(this: *mut Self, other: *mut Self) -> *mut Self {
+        OptionalMoveAssignBaseVisitResult::assign_move_visit_result(
+            this as *mut OptionalMoveAssignBaseVisitResult,
+            other as *mut OptionalMoveAssignBaseVisitResult,
         );
         this
     }
 
     /// LWG2756
     #[inline]
-    pub unsafe fn assign_v_type(this: *mut Self, __v: *mut VectorTypePtrAllocator) -> *mut Self {
-        if OptionalStorageBaseTypePtrVector::has_value_2(&raw const (*this).base.base.base.base.base) {
-            VectorTypePtrAllocator::assign_x_vector(
-                OptionalStorageBaseTypePtrVector::__get(&raw mut (*this).base.base.base.base.base),
+    pub unsafe fn assign_v_visit_result(this: *mut Self, __v: *mut VisitResult) -> *mut Self {
+        if __optional_storage_base::<VisitResult, __optional_destruct_base<VisitResult>>::has_value(
+            this as *const __optional_storage_base<VisitResult, __optional_destruct_base<VisitResult>>,
+        ) {
+            VisitResult::assign(
+                __optional_storage_base::<VisitResult, __optional_destruct_base<VisitResult>>::__get_mut(
+                    this as *mut __optional_storage_base<VisitResult, __optional_destruct_base<VisitResult>>,
+                ),
                 __v,
             );
         } else {
-            OptionalStorageBaseTypePtrVector::__construct_ref(&raw mut (*this).base.base.base.base.base, __v);
+            __optional_storage_base::<VisitResult, __optional_destruct_base<VisitResult>>::__construct_visit_result(
+                this as *mut __optional_storage_base<VisitResult, __optional_destruct_base<VisitResult>>,
+                __v,
+            );
         }
         this
     }
 }
 
-impl optional<ClassFieldIndexInfo> {
+impl OptionalBitField {
     #[inline]
-    pub unsafe fn assign_v_class_field_index_info(this: *mut Self, __v: ClassFieldIndexInfo) -> *mut Self {
-        if OptionalStorageBaseClassFieldIndexInfo::has_value_3(&raw const (*this).base.base.base.base.base) {
-            *OptionalStorageBaseClassFieldIndexInfo::__get_2(&raw mut (*this).base.base.base.base.base) = __v;
+    pub unsafe fn construct_move_bit_field(this: *mut Self, other: *mut Self) {
+        OptionalMoveAssignBaseBitField::construct_move_bit_field(
+            this as *mut OptionalMoveAssignBaseBitField,
+            other as *mut OptionalMoveAssignBaseBitField,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn assign_move_bit_field(this: *mut Self, other: *mut Self) -> *mut Self {
+        OptionalMoveAssignBaseBitField::assign_move_bit_field(
+            this as *mut OptionalMoveAssignBaseBitField,
+            other as *mut OptionalMoveAssignBaseBitField,
+        );
+        this
+    }
+
+    #[inline]
+    pub unsafe fn assign_v_bit_field(this: *mut Self, __v: *mut BitField) -> *mut Self {
+        if __optional_storage_base::<BitField, __optional_destruct_base<BitField>>::has_value(
+            this as *const __optional_storage_base<BitField, __optional_destruct_base<BitField>>,
+        ) {
+            BitField::assign_move(
+                __optional_storage_base::<BitField, __optional_destruct_base<BitField>>::__get_mut(
+                    this as *mut __optional_storage_base<BitField, __optional_destruct_base<BitField>>,
+                ),
+                __v,
+            );
         } else {
-            OptionalStorageBaseClassFieldIndexInfo::__construct_11(&raw mut (*this).base.base.base.base.base, __v);
+            __optional_storage_base::<BitField, __optional_destruct_base<BitField>>::__construct_6::<*mut BitField>(
+                this as *mut __optional_storage_base<BitField, __optional_destruct_base<BitField>>,
+                __v,
+            );
         }
         this
     }
 }
 
-impl optional<SourcePosition> {
+impl optional<StorageCategory> {
     #[inline]
-    pub unsafe fn assign_v_source_position(this: *mut Self, __v: *mut SourcePosition) -> *mut Self {
-        if OptionalStorageBaseSourcePosition::has_value_3(&raw const (*this).base.base.base.base.base) {
-            *OptionalStorageBaseSourcePosition::__get_2(&raw mut (*this).base.base.base.base.base) = *__v;
+    pub unsafe fn from_nullopt_t_storage_category(p1: nullopt_t) -> Self {
+        Self { base: OptionalMoveAssignBaseTrue::<StorageCategory>::new_storage_category() }
+    }
+}
+
+impl optional<BuiltinKind> {
+    #[inline]
+    pub unsafe fn from_nullopt_t_builtin_kind(p1: nullopt_t) -> Self {
+        Self { base: OptionalMoveAssignBaseTrue::<BuiltinKind>::new_builtin_kind() }
+    }
+}
+
+impl optional<ObjectSlotKind> {
+    #[inline]
+    pub unsafe fn from_nullopt_t_object_slot_kind(p1: nullopt_t) -> Self {
+        Self { base: OptionalMoveAssignBaseTrue::<ObjectSlotKind>::new_object_slot_kind() }
+    }
+}
+
+impl optional<*const SpecializationDeclaration> {
+    #[inline]
+    pub unsafe fn from_v_specialization_declaration(__v: *mut SpecializationDeclaration) -> Self {
+        Self { base: OptionalMoveAssignBaseTrue::<*const SpecializationDeclaration>::with_in_place_t_and_specialization_declaration(IN_PLACE, __v) }
+    }
+}
+
+impl OptionalStringBasicString {
+    #[inline]
+    pub unsafe fn from_v_string(__v: *const string) -> Self {
+        Self {
+            base: OptionalMoveAssignBaseStringBasicString::with_in_place_t::<*const string, string>(IN_PLACE, __v),
+            _of: std::marker::PhantomData,
+        }
+    }
+
+    #[inline]
+    pub unsafe fn assign_optional_string(this: *mut Self, other: *const Self) -> *mut Self {
+        OptionalMoveAssignBaseStringBasicString::assign_string(
+            this as *mut OptionalMoveAssignBaseStringBasicString,
+            other as *const OptionalMoveAssignBaseStringBasicString,
+        );
+        this
+    }
+
+    #[inline]
+    pub unsafe fn assign_move_string_basic_string(this: *mut Self, other: *mut Self) -> *mut Self {
+        OptionalMoveAssignBaseStringBasicString::assign_move_string_basic_string(
+            this as *mut OptionalMoveAssignBaseStringBasicString,
+            other as *mut OptionalMoveAssignBaseStringBasicString,
+        );
+        this
+    }
+
+    #[inline]
+    pub unsafe fn value_mut_string(this: *mut Self) -> *mut string {
+        if !__optional_storage_base::<string, __optional_destruct_base<string>>::has_value(
+            &raw const (*this).base.base.base.base.base,
+        ) {
+            __throw_bad_optional_access();
+        }
+        __optional_storage_base::<string, __optional_destruct_base<string>>::__get_mut(
+            &raw mut (*this).base.base.base.base.base,
+        )
+    }
+}
+
+impl optional<*const Callable> {
+    /// LWG2756: conditionally explicit conversion from optional<_Up>&&
+    #[inline]
+    pub unsafe fn from_optional(__v: *mut optional<*mut Callable>) -> Self {
+        let mut this = Self { base: OptionalMoveAssignBaseTrue::<*const Callable>::new_2() };
+        __optional_storage_base::<*const Callable, OptionalDestructBaseTrue<*const Callable>>::__construct_from(
+            &raw mut this.base.base.base.base.base,
+            __v,
+        );
+        this
+    }
+}
+
+impl OptionalTypeVector {
+    #[inline]
+    pub unsafe fn assign_move_type_vector(this: *mut Self, other: *mut Self) -> *mut Self {
+        OptionalMoveAssignBaseTypeVector::assign_move_type_vector(
+            this as *mut OptionalMoveAssignBaseTypeVector,
+            other as *mut OptionalMoveAssignBaseTypeVector,
+        );
+        this
+    }
+
+    #[inline]
+    pub unsafe fn assign_v_type_vector(this: *mut Self, __v: *mut TypeVector) -> *mut Self {
+        if __optional_storage_base::<TypeVector, __optional_destruct_base<TypeVector>>::has_value(
+            &raw const (*this).base.base.base.base.base,
+        ) {
+            TypeVector::assign_x_2(
+                __optional_storage_base::<TypeVector, __optional_destruct_base<TypeVector>>::__get_mut(
+                    &raw mut (*this).base.base.base.base.base,
+                ),
+                __v,
+            );
         } else {
-            OptionalStorageBaseSourcePosition::__construct_source_position(
+            __optional_storage_base::<TypeVector, __optional_destruct_base<TypeVector>>::__construct_type_vector(
                 &raw mut (*this).base.base.base.base.base,
                 __v,
             );
@@ -1689,7 +1913,82 @@ impl optional<SourcePosition> {
     }
 }
 
-impl OptionalLocalLabel {
+impl OptionalTypeConstraint {
+    #[inline]
+    pub unsafe fn assign_v_type_constraint(
+        this: *mut Self,
+        __v: *mut vector<TypeConstraint, allocator<TypeConstraint>>,
+    ) -> *mut Self {
+        if OptionalStorageBaseTypeConstraint::has_value(&raw const (*this).base.base.base.base.base) {
+            vector::<TypeConstraint, allocator<TypeConstraint>>::assign_move_move_2(
+                OptionalStorageBaseTypeConstraint::__get_mut(&raw mut (*this).base.base.base.base.base),
+                __v,
+            );
+        } else {
+            OptionalStorageBaseTypeConstraint::__construct_6::<*mut vector<TypeConstraint, allocator<TypeConstraint>>>(
+                &raw mut (*this).base.base.base.base.base,
+                __v,
+            );
+        }
+        this
+    }
+}
+
+impl optional<ClassFieldIndexInfo> {
+    #[inline]
+    pub unsafe fn assign_v_class_field_index_info(this: *mut Self, __v: ClassFieldIndexInfo) -> *mut Self {
+        if __optional_storage_base::<ClassFieldIndexInfo, OptionalDestructBaseTrue<ClassFieldIndexInfo>>::has_value_2(
+            &raw const (*this).base.base.base.base.base,
+        ) {
+            *__optional_storage_base::<ClassFieldIndexInfo, OptionalDestructBaseTrue<ClassFieldIndexInfo>>::__get_mut(
+                &raw mut (*this).base.base.base.base.base,
+            ) = __v;
+        } else {
+            __optional_storage_base::<ClassFieldIndexInfo, OptionalDestructBaseTrue<ClassFieldIndexInfo>>::__construct_5(&raw mut (*this).base.base.base.base.base, __v);
+        }
+        this
+    }
+}
+
+impl optional<SourcePosition> {
+    #[inline]
+    pub unsafe fn assign_v_source_position(this: *mut Self, __v: *mut SourcePosition) -> *mut Self {
+        if __optional_storage_base::<SourcePosition, OptionalDestructBaseTrue<SourcePosition>>::has_value_2(
+            &raw const (*this).base.base.base.base.base,
+        ) {
+            *__optional_storage_base::<SourcePosition, OptionalDestructBaseTrue<SourcePosition>>::__get_mut(
+                &raw mut (*this).base.base.base.base.base,
+            ) = *__v;
+        } else {
+            __optional_storage_base::<SourcePosition, OptionalDestructBaseTrue<SourcePosition>>::__construct_source_position(&raw mut (*this).base.base.base.base.base, __v);
+        }
+        this
+    }
+}
+
+impl OptionalTorqueMessage {
+    #[inline]
+    pub unsafe fn assign_v_torque_message(this: *mut Self, __v: *mut TorqueMessage) -> *mut Self {
+        if __optional_storage_base::<TorqueMessage, __optional_destruct_base<TorqueMessage>>::has_value(
+            this as *const __optional_storage_base<TorqueMessage, __optional_destruct_base<TorqueMessage>>,
+        ) {
+            TorqueMessage::assign(
+                __optional_storage_base::<TorqueMessage, __optional_destruct_base<TorqueMessage>>::__get_mut(
+                    this as *mut __optional_storage_base<TorqueMessage, __optional_destruct_base<TorqueMessage>>,
+                ),
+                __v,
+            );
+        } else {
+            __optional_storage_base::<TorqueMessage, __optional_destruct_base<TorqueMessage>>::__construct_ref(
+                this as *mut __optional_storage_base<TorqueMessage, __optional_destruct_base<TorqueMessage>>,
+                __v,
+            );
+        }
+        this
+    }
+}
+
+impl optional_2<Binding<LocalLabel>, OptionalMoveBaseLocalLabel> {
     #[inline]
     pub unsafe fn emplace_local_label(
         this: *mut Self,
@@ -1700,40 +1999,42 @@ impl OptionalLocalLabel {
         __optional_destruct_base::<Binding<LocalLabel>>::reset(
             this as *mut __optional_destruct_base<Binding<LocalLabel>>,
         );
-        OptionalStorageBaseLocalLabelBinding::__construct_local_label(
-            this as *mut OptionalStorageBaseLocalLabelBinding,
+        OptionalStorageBaseLocalLabel::__construct_str(
+            this as *mut OptionalStorageBaseLocalLabel,
             *__args,
             *__args_2,
             __args_3,
         );
-        OptionalStorageBaseLocalLabelBinding::__get(this as *mut OptionalStorageBaseLocalLabelBinding)
+        OptionalStorageBaseLocalLabel::__get_mut(this as *mut OptionalStorageBaseLocalLabel)
     }
 }
 
-impl optional_2<IncludeGuardScope, OptionalMoveBaseIncludeGuardScope> {
+impl OptionalIncludeGuardScope {
     #[inline]
     pub unsafe fn emplace_file(
         this: *mut Self,
         __args: *mut *mut File,
-        __args_2: *mut basic_string<i8>,
+        __args_2: *mut string,
     ) -> *mut IncludeGuardScope {
         __optional_destruct_base::<IncludeGuardScope>::reset(&raw mut (*this).base.base.base.base.base.base);
-        OptionalStorageBaseIncludeGuardScope::__construct_file(
+        __optional_storage_base::<IncludeGuardScope, __optional_destruct_base<IncludeGuardScope>>::__construct_string(
             &raw mut (*this).base.base.base.base.base,
             *__args,
             __args_2,
         );
-        OptionalStorageBaseIncludeGuardScope::__get(&raw mut (*this).base.base.base.base.base)
+        __optional_storage_base::<IncludeGuardScope, __optional_destruct_base<IncludeGuardScope>>::__get_mut(
+            &raw mut (*this).base.base.base.base.base,
+        )
     }
 }
 
-impl OptionalGenericType {
+impl MaybeSpecializationKey {
     #[inline]
     pub unsafe fn value_generic_type(this: *const Self) -> *const SpecializationKey<GenericType> {
-        if !OptionalStorageBaseGenericTypeSpecializationKey::has_value_2(&raw const (*this).base.base.base.base.base) {
+        if !OptionalStorageBaseGenericType::has_value(&raw const (*this).base.base.base.base.base) {
             __throw_bad_optional_access();
         }
-        OptionalStorageBaseGenericTypeSpecializationKey::__get_const_2(&raw const (*this).base.base.base.base.base)
+        OptionalStorageBaseGenericType::__get(&raw const (*this).base.base.base.base.base)
     }
 }
 
@@ -1741,7 +2042,9 @@ impl optional<*const Type> {
     #[inline]
     pub unsafe fn value_or_type(this: *const Self, __v: *mut *mut rt::c_void) -> *const Type {
         if (*this).base.base.base.base.base.has_value() {
-            *OptionalStorageBaseTypePtr::__get_const(&raw const (*this).base.base.base.base.base)
+            *__optional_storage_base::<*const Type, OptionalDestructBaseTrue<*const Type>>::__get(
+                &raw const (*this).base.base.base.base.base,
+            )
         } else {
             std::ptr::null::<Type>()
         }
@@ -1750,143 +2053,127 @@ impl optional<*const Type> {
 
 impl optional<*const AggregateType> {
     #[inline]
-    pub unsafe fn value_or_mut_aggregate_type(this: *mut Self, __v: *mut *mut rt::c_void) -> *const AggregateType {
+    pub unsafe fn value_or_move_aggregate_type(this: *mut Self, __v: *mut *mut rt::c_void) -> *const AggregateType {
         if (*this).base.base.base.base.base.has_value() {
-            *OptionalStorageBaseAggregateType::__get_2(&raw mut (*this).base.base.base.base.base)
+            *__optional_storage_base::<*const AggregateType, OptionalDestructBaseTrue<*const AggregateType>>::__get_mut(
+                &raw mut (*this).base.base.base.base.base,
+            )
         } else {
             std::ptr::null::<AggregateType>()
         }
     }
 }
 
-impl rt::Destroy for OptionalFn_19 {
+impl rt::Destroy for optional_2<function<*mut LocationReference>, OptionalMoveBaseFnFunction_19> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalFn_19) { OptionalFn_19::destroy(this) }
-}
-
-impl rt::Destroy for optional_2<TupleStringBasicStringUsize, OptionalMoveBaseUsizeTuple> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut optional_2<TupleStringBasicStringUsize, OptionalMoveBaseUsizeTuple>) {
-        optional_2::<TupleStringBasicStringUsize, OptionalMoveBaseUsizeTuple>::destroy_3(this)
+    unsafe fn destroy(this: *mut optional_2<function<*mut LocationReference>, OptionalMoveBaseFnFunction_19>) {
+        optional_2::<function<*mut LocationReference>, OptionalMoveBaseFnFunction_19>::destroy(this)
     }
 }
 
-impl rt::Destroy for optional_2<VectorTypePtrAllocator, OptionalMoveBaseTypePtrVector> {
+impl rt::Destroy for OptionalUsizeTuple {
     #[inline(always)]
-    unsafe fn destroy(this: *mut optional_2<VectorTypePtrAllocator, OptionalMoveBaseTypePtrVector>) {
-        optional_2::<VectorTypePtrAllocator, OptionalMoveBaseTypePtrVector>::destroy_7(this)
-    }
+    unsafe fn destroy(this: *mut OptionalUsizeTuple) { OptionalUsizeTuple::destroy(this) }
 }
 
-impl rt::Destroy for optional_2<VectorTypeConstraint, OptionalMoveBaseTypeConstraint> {
+impl rt::Destroy for OptionalTypeVector {
     #[inline(always)]
-    unsafe fn destroy(this: *mut optional_2<VectorTypeConstraint, OptionalMoveBaseTypeConstraint>) {
-        optional_2::<VectorTypeConstraint, OptionalMoveBaseTypeConstraint>::destroy_7(this)
-    }
+    unsafe fn destroy(this: *mut OptionalTypeVector) { OptionalTypeVector::destroy_3(this) }
 }
 
-impl rt::Destroy for optional_2<VectorTypeExpression, OptionalMoveBaseTypeExpressionPtrVector> {
+impl rt::Destroy for OptionalTypeConstraint {
     #[inline(always)]
-    unsafe fn destroy(this: *mut optional_2<VectorTypeExpression, OptionalMoveBaseTypeExpressionPtrVector>) {
-        optional_2::<VectorTypeExpression, OptionalMoveBaseTypeExpressionPtrVector>::destroy_7(this)
-    }
+    unsafe fn destroy(this: *mut OptionalTypeConstraint) { OptionalTypeConstraint::destroy_3(this) }
 }
 
-impl rt::Destroy for optional_2<AnnotationParameter, OptionalMoveBaseAnnotationParameter> {
+impl rt::Destroy for OptionalTypeExpression {
     #[inline(always)]
-    unsafe fn destroy(this: *mut optional_2<AnnotationParameter, OptionalMoveBaseAnnotationParameter>) {
-        optional_2::<AnnotationParameter, OptionalMoveBaseAnnotationParameter>::destroy(this)
-    }
+    unsafe fn destroy(this: *mut OptionalTypeExpression) { OptionalTypeExpression::destroy_3(this) }
 }
 
-impl rt::Destroy for OptionalLocalLabel {
+impl rt::Destroy for OptionalAnnotationParameter {
     #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalLocalLabel) {
+    unsafe fn destroy(this: *mut OptionalAnnotationParameter) { OptionalAnnotationParameter::destroy(this) }
+}
+
+impl rt::Destroy for optional_2<Binding<LocalLabel>, OptionalMoveBaseLocalLabel> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut optional_2<Binding<LocalLabel>, OptionalMoveBaseLocalLabel>) {
         let _hidden = rt::hide_thrown();
-        OptionalLocalLabel::destroy(this)
+        optional_2::<Binding<LocalLabel>, OptionalMoveBaseLocalLabel>::destroy(this)
     }
 }
 
-impl rt::Destroy for optional_2<BitField, OptionalMoveBaseBitField> {
+impl rt::Destroy for OptionalBitField {
     #[inline(always)]
-    unsafe fn destroy(this: *mut optional_2<BitField, OptionalMoveBaseBitField>) {
-        optional_2::<BitField, OptionalMoveBaseBitField>::destroy(this)
+    unsafe fn destroy(this: *mut OptionalBitField) { OptionalBitField::destroy(this) }
+}
+
+impl rt::Destroy for OptionalCfgAssembler {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut OptionalCfgAssembler) { OptionalCfgAssembler::destroy(this) }
+}
+
+impl rt::Destroy for OptionalImplicitParameters {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut OptionalImplicitParameters) { OptionalImplicitParameters::destroy(this) }
+}
+
+impl rt::Destroy for OptionalLocationReference {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut OptionalLocationReference) { OptionalLocationReference::destroy(this) }
+}
+
+impl rt::Destroy for OptionalParseResult {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut OptionalParseResult) { OptionalParseResult::destroy(this) }
+}
+
+impl rt::Destroy for OptionalSourceFileMap {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut OptionalSourceFileMap) { OptionalSourceFileMap::destroy(this) }
+}
+
+impl rt::Destroy for MaybeSpecializationKey {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut MaybeSpecializationKey) { MaybeSpecializationKey::destroy(this) }
+}
+
+impl rt::Destroy for optional_2<Stack<*const Type>, OptionalMoveBaseTypePtr> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut optional_2<Stack<*const Type>, OptionalMoveBaseTypePtr>) {
+        optional_2::<Stack<*const Type>, OptionalMoveBaseTypePtr>::destroy(this)
     }
 }
 
-impl rt::Destroy for optional_2<CfgAssembler, OptionalMoveBaseCfgAssembler> {
+impl rt::Destroy for optional_2<Stack<string>, OptionalMoveBaseStringStack> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut optional_2<CfgAssembler, OptionalMoveBaseCfgAssembler>) {
-        optional_2::<CfgAssembler, OptionalMoveBaseCfgAssembler>::destroy(this)
+    unsafe fn destroy(this: *mut optional_2<Stack<string>, OptionalMoveBaseStringStack>) {
+        optional_2::<Stack<string>, OptionalMoveBaseStringStack>::destroy_string_stack(this)
     }
 }
 
-impl rt::Destroy for optional_2<ImplicitParameters, OptionalMoveBaseImplicitParameters> {
+impl rt::Destroy for optional_2<Stack<DefinitionLocation>, OptionalMoveBaseDefinitionLocation> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut optional_2<ImplicitParameters, OptionalMoveBaseImplicitParameters>) {
-        optional_2::<ImplicitParameters, OptionalMoveBaseImplicitParameters>::destroy(this)
+    unsafe fn destroy(this: *mut optional_2<Stack<DefinitionLocation>, OptionalMoveBaseDefinitionLocation>) {
+        optional_2::<Stack<DefinitionLocation>, OptionalMoveBaseDefinitionLocation>::destroy(this)
     }
 }
 
-impl rt::Destroy for optional_2<LocationReference, OptionalMoveBaseLocationReference> {
+impl rt::Destroy for OptionalTorqueMessage {
     #[inline(always)]
-    unsafe fn destroy(this: *mut optional_2<LocationReference, OptionalMoveBaseLocationReference>) {
-        optional_2::<LocationReference, OptionalMoveBaseLocationReference>::destroy(this)
-    }
+    unsafe fn destroy(this: *mut OptionalTorqueMessage) { OptionalTorqueMessage::destroy(this) }
 }
 
-impl rt::Destroy for optional_2<ParseResult, OptionalMoveBaseParseResult> {
+impl rt::Destroy for OptionalVisitResult {
     #[inline(always)]
-    unsafe fn destroy(this: *mut optional_2<ParseResult, OptionalMoveBaseParseResult>) {
-        optional_2::<ParseResult, OptionalMoveBaseParseResult>::destroy(this)
-    }
+    unsafe fn destroy(this: *mut OptionalVisitResult) { OptionalVisitResult::destroy(this) }
 }
 
-impl rt::Destroy for optional_2<SourceFileMap, OptionalMoveBaseSourceFileMap> {
+impl rt::Destroy for OptionalIncludeGuardScope {
     #[inline(always)]
-    unsafe fn destroy(this: *mut optional_2<SourceFileMap, OptionalMoveBaseSourceFileMap>) {
-        optional_2::<SourceFileMap, OptionalMoveBaseSourceFileMap>::destroy(this)
-    }
-}
-
-impl rt::Destroy for OptionalGenericType {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalGenericType) { OptionalGenericType::destroy(this) }
-}
-
-impl rt::Destroy for OptionalTypePtrStack {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalTypePtrStack) { OptionalTypePtrStack::destroy(this) }
-}
-
-impl rt::Destroy for OptionalStringStack {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalStringStack) { OptionalStringStack::destroy_string_stack(this) }
-}
-
-impl rt::Destroy for OptionalDefinitionLocation {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalDefinitionLocation) { OptionalDefinitionLocation::destroy(this) }
-}
-
-impl rt::Destroy for optional_2<TorqueMessage, OptionalMoveBaseTorqueMessage> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut optional_2<TorqueMessage, OptionalMoveBaseTorqueMessage>) {
-        optional_2::<TorqueMessage, OptionalMoveBaseTorqueMessage>::destroy(this)
-    }
-}
-
-impl rt::Destroy for optional_2<VisitResult, OptionalMoveBaseVisitResult> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut optional_2<VisitResult, OptionalMoveBaseVisitResult>) {
-        optional_2::<VisitResult, OptionalMoveBaseVisitResult>::destroy(this)
-    }
-}
-
-impl rt::Destroy for optional_2<IncludeGuardScope, OptionalMoveBaseIncludeGuardScope> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut optional_2<IncludeGuardScope, OptionalMoveBaseIncludeGuardScope>) {
+    unsafe fn destroy(this: *mut OptionalIncludeGuardScope) {
         let _hidden = rt::hide_thrown();
-        optional_2::<IncludeGuardScope, OptionalMoveBaseIncludeGuardScope>::destroy(this)
+        OptionalIncludeGuardScope::destroy(this)
     }
 }

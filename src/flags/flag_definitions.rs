@@ -13,7 +13,6 @@ use crate::src::wasm::wasm_limits::{V8_MAX_WASM_DEFINED_FUNCTIONS, V8_MAX_WASM_M
 
 //
 // Flags in all modes.
-//
 
 /// Experimental features: Features that are still considered experimental and
 /// which are not ready for fuzz testing should be defined using this macro. The
@@ -4430,7 +4429,6 @@ pub static FLAGDEFAULT_TEXT_IS_READABLE_STATIC: rt::Const<bool> = rt::Const::new
 
 ///
 /// Minor mark sweep collector flags.
-///
 pub const FLAGDEFAULT_TRACE_MINOR_MS_PARALLEL_MARKING: bool = false;
 
 pub static FLAGDEFAULT_TRACE_MINOR_MS_PARALLEL_MARKING_STATIC: rt::Const<bool> =
@@ -4486,7 +4484,6 @@ pub static FLAGDEFAULT_HANDLE_WEAK_REF_WEAKLY_IN_MINOR_GC_STATIC: rt::Const<bool
 
 //
 // Dev shell flags
-//
 
 pub const FLAGDEFAULT_HELP: bool = false;
 
@@ -4529,7 +4526,6 @@ pub static FLAGDEFAULT_MULTI_MAPPED_MOCK_ALLOCATOR_STATIC: rt::Const<bool> =
 
 //
 // GDB JIT integration flags.
-//
 
 pub const FLAGDEFAULT_GDBJIT: bool = false;
 
@@ -4890,7 +4886,6 @@ pub static FLAGDEFAULT_PRINT_BUILTIN_SIZE_STATIC: rt::Const<bool> = rt::Const::n
 
 //
 // Disassembler only flags
-//
 
 /// elements.cc
 pub const FLAGDEFAULT_TRACE_ELEMENTS_TRANSITIONS: bool = false;
@@ -4984,7 +4979,6 @@ pub static PRINT_REGEXP_BYTECODE_STATIC: rt::Const<FlagValue<bool>> = rt::Const:
 
 //
 // Predictable mode related flags.
-//
 
 pub const FLAGDEFAULT_PREDICTABLE: bool = false;
 
@@ -4997,7 +4991,6 @@ pub static FLAGDEFAULT_PREDICTABLE_GC_SCHEDULE_STATIC: rt::Const<bool> =
 
 //
 // Threading related flags.
-//
 
 pub const FLAGDEFAULT_SINGLE_THREADED: bool = false;
 
@@ -5005,7 +4998,6 @@ pub static FLAGDEFAULT_SINGLE_THREADED_STATIC: rt::Const<bool> = rt::Const::new(
 
 ///
 /// Parallel and concurrent GC (Orinoco) related flags.
-///
 pub const FLAGDEFAULT_SINGLE_THREADED_GC: bool = false;
 
 pub static FLAGDEFAULT_SINGLE_THREADED_GC_STATIC: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_SINGLE_THREADED_GC);

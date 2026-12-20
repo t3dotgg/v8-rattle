@@ -12,16 +12,17 @@ use crate::include::v8_source_location::SourceLocation;
 use crate::lib::optional::optional;
 use crate::lib::source_location::source_location;
 use crate::lib::utility::make_pair;
-use crate::src::base::bit_field::{BIT_FIELD_SHIFT_0, BitFieldPropertyKind};
+use crate::src::base::bit_field::{BIT_FIELD_SHIFT_0, BitField};
 use crate::src::builtins::builtins::Generate;
+use crate::src::builtins::builtins_array_gen::Parameter;
 use crate::src::builtins::builtins_descriptors::{
     BuiltinArrayIncludesInterfaceDescriptorParameterIndices_125,
     BuiltinArrayIncludesInterfaceDescriptorParameterIndices_34,
 };
 use crate::src::builtins::copies::lib::source_location::{
-    SOURCE_LOCATION_IMPL_1130_VALUE, SOURCE_LOCATION_IMPL_1619_VALUE, SOURCE_LOCATION_IMPL_1653_VALUE,
-    SOURCE_LOCATION_IMPL_501_VALUE, SOURCE_LOCATION_IMPL_750_VALUE, SOURCE_LOCATION_IMPL_841_VALUE,
-    SOURCE_LOCATION_IMPL_860_VALUE, SOURCE_LOCATION_IMPL_970_VALUE,
+    SOURCE_LOCATION_IMPL_1128_VALUE, SOURCE_LOCATION_IMPL_1617_VALUE, SOURCE_LOCATION_IMPL_1651_VALUE,
+    SOURCE_LOCATION_IMPL_501_VALUE, SOURCE_LOCATION_IMPL_746_VALUE, SOURCE_LOCATION_IMPL_837_VALUE,
+    SOURCE_LOCATION_IMPL_856_VALUE, SOURCE_LOCATION_IMPL_966_VALUE,
 };
 use crate::src::builtins::copies::src::codegen::tnode::{
     PHI_MACHINE_REPRESENTATION_OF_HEAP_OBJECT, PHI_MACHINE_REPRESENTATION_OF_INT_PTR_T,
@@ -42,7 +43,7 @@ use crate::src::codegen::tnode::{
 };
 use crate::src::common::globals::GotoHint;
 use crate::src::compiler::code_assembler::{
-    CodeAssembler, CodeAssemblerCheckedNode, CodeAssemblerLabel, CodeAssemblerLabelType, CodeAssemblerState, Parameter,
+    CodeAssembler, CodeAssemblerCheckedNode, CodeAssemblerLabel, CodeAssemblerLabelType, CodeAssemblerState,
     TypedCodeAssemblerVariable, cast_2, cast_4,
 };
 use crate::src::execution::frame_constants::{BuiltinFrameConstants, CommonFrameConstants, WasmFrameConstants};
@@ -58,7 +59,7 @@ use crate::src::objects::oddball::Undefined;
 use crate::src::objects::property_details::PropertyKind;
 use crate::src::objects::string::String;
 use crate::src::objects::tagged::ReadOnly;
-use crate::src::objects::union::UnionHeapObject;
+use crate::src::objects::union::MaybeObject;
 use crate::src::runtime::runtime::FunctionId;
 use crate::src::sandbox::trusted_pointer_tag::WASM_TRUSTED_INSTANCE_DATA_TRUSTED_POINTER_TAG;
 use crate::src::wasm::wasm_objects::{
@@ -145,7 +146,7 @@ impl WasmBuiltinsAssembler {
             &raw mut (*this).base.base_code_assembler,
             TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_not_smi(
                 this as *mut CodeStubAssembler,
-                TNode::<UnionHeapObject>::from_t_node_object(marker_or_context),
+                TNode::<MaybeObject>::from_t_node_object(marker_or_context),
             )),
             is_js_function,
             GotoHint::None,
@@ -225,7 +226,7 @@ impl WasmBuiltinsAssembler {
         this: *mut Self,
         trusted_data: TNode<WasmTrustedInstanceData>,
     ) -> TNode<FixedArray> {
-        CodeStubAssembler::load_object_field_fixed_array(
+        CodeStubAssembler::load_object_field_as_fixed_array(
             this as *mut CodeStubAssembler,
             TNode::<HeapObject>::from_t_node_wasm_trusted_instance_data(trusted_data),
             WasmTrustedInstanceData::TABLES_OFFSET as i32,
@@ -236,7 +237,7 @@ impl WasmBuiltinsAssembler {
         this: *mut Self,
         trusted_data: TNode<WasmTrustedInstanceData>,
     ) -> TNode<FixedArray> {
-        CodeStubAssembler::load_object_field_fixed_array(
+        CodeStubAssembler::load_object_field_as_fixed_array(
             this as *mut CodeStubAssembler,
             TNode::<HeapObject>::from_t_node_wasm_trusted_instance_data(trusted_data),
             WasmTrustedInstanceData::FUNC_REFS_OFFSET as i32,
@@ -247,7 +248,7 @@ impl WasmBuiltinsAssembler {
         this: *mut Self,
         trusted_data: TNode<WasmTrustedInstanceData>,
     ) -> TNode<FixedArray> {
-        CodeStubAssembler::load_object_field_fixed_array(
+        CodeStubAssembler::load_object_field_as_fixed_array(
             this as *mut CodeStubAssembler,
             TNode::<HeapObject>::from_t_node_wasm_trusted_instance_data(trusted_data),
             WasmTrustedInstanceData::MANAGED_OBJECT_MAPS_OFFSET as i32,
@@ -453,7 +454,7 @@ impl JSToWasmLazyDeoptContinuationAssembler {
         let value = Self::parameter(
             this,
             SingleParameterOnStackDescriptorParameterIndices::Argument,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_860_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_856_VALUE.p() }),
         );
         CodeAssembler::return_(&raw mut (*this).base.base.base_code_assembler, value);
     }
@@ -567,7 +568,7 @@ pub struct WasmToJsWrapperInvalidSigAssembler {
 impl WasmToJsWrapperInvalidSigAssembler {
     pub unsafe fn generate_wasm_to_js_wrapper_invalid_sig_impl(this: *mut Self) {
         let data = Self::unchecked_parameter(this, WasmToJSWrapperDescriptorParameterIndices::WasmImportData);
-        let context = CodeStubAssembler::load_object_field_context(
+        let context = CodeStubAssembler::load_object_field_as_context(
             &raw mut (*this).base.base,
             TNode::<HeapObject>::from_t_node_wasm_import_data(data),
             offset_of!(WasmImportData, native_context) as i32,
@@ -682,7 +683,7 @@ impl WasmConstructorWrapperAssembler {
         let context = Self::parameter::<Context>(
             this,
             BuiltinArrayIncludesInterfaceDescriptorParameterIndices_34::Context,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1619_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1617_VALUE.p() }),
         );
         let target =
             <CodeAssemblerCheckedNode<Object, true>>::to_js_function_t_node(&mut CodeAssembler::cast_t_node::<Object>(
@@ -697,7 +698,7 @@ impl WasmConstructorWrapperAssembler {
         let new_target = Self::parameter::<Object>(
             this,
             BuiltinArrayIncludesInterfaceDescriptorParameterIndices_34::JSNewTarget,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1653_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1651_VALUE.p() }),
         );
         rt::object!(
             non_construct_call = CodeAssemblerLabel::construct(
@@ -716,7 +717,7 @@ impl WasmConstructorWrapperAssembler {
             TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_undefined(
                 &raw mut (*this).base.base,
                 new_target,
-                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1130_VALUE.p() }),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1128_VALUE.p() }),
             )),
             non_construct_call,
             GotoHint::None,
@@ -738,7 +739,7 @@ impl WasmConstructorWrapperAssembler {
             &raw mut (*this).base.base.base_code_assembler,
             TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_smi(
                 &raw mut (*this).base.base,
-                TNode::<UnionHeapObject>::from_t_node_object(result),
+                TNode::<MaybeObject>::from_t_node_object(result),
             )),
             create_object,
             GotoHint::Fallthrough,
@@ -978,7 +979,7 @@ impl WasmMethodWrapperAssembler {
         let context = Self::parameter(
             this,
             BuiltinArrayIncludesInterfaceDescriptorParameterIndices_125::Context,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_750_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_746_VALUE.p() }),
         );
         let target =
             <CodeAssemblerCheckedNode<Object, true>>::to_js_function_t_node(&mut CodeAssembler::cast_t_node::<Object>(
@@ -1198,12 +1199,12 @@ impl WasmGetOwnPropertyAssembler {
         let object = Self::parameter::<Object>(
             this,
             ArrayIncludesHoleyDoublesDescriptorParameterIndices_51::Object,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_841_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_837_VALUE.p() }),
         );
         let symbol = Self::parameter::<Symbol>(
             this,
             ArrayIncludesHoleyDoublesDescriptorParameterIndices_51::Symbol,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_970_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_966_VALUE.p() }),
         );
         rt::object!(
             return_undefined = CodeAssemblerLabel::construct(
@@ -1215,7 +1216,7 @@ impl WasmGetOwnPropertyAssembler {
             &raw mut (*this).base.base.base_code_assembler,
             TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_smi(
                 &raw mut (*this).base.base,
-                TNode::<UnionHeapObject>::from_t_node_object(object),
+                TNode::<MaybeObject>::from_t_node_object(object),
             )),
             return_undefined,
             GotoHint::None,
@@ -1344,7 +1345,7 @@ impl WasmGetOwnPropertyAssembler {
             bind_2!(this, got_value);
             let kind = CodeStubAssembler::decode_word32::<
                 { BIT_FIELD_SHIFT_0 },
-                { BitFieldPropertyKind::MASK_PROPERTY_KIND },
+                { <BitField<PropertyKind, 0, 1>>::MASK_PROPERTY_KIND },
             >(
                 &raw mut (*this).base.base,
                 TNode::<Word32T>::from_t_node_uint32_t(TypedCodeAssemblerVariable::<Uint32T>::value(var_details)),

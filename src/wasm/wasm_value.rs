@@ -7,14 +7,15 @@
 use crate::lib::algorithm::{count, reverse};
 use crate::lib::ios::{dec, hex};
 use crate::lib::iterator::__wrap_iter;
-use crate::lib::ostream::{basic_ostream, print_i8, print_str};
-use crate::lib::sstream::basic_stringstream;
-use crate::lib::string::{add_move_str, add_str_move, basic_string};
-use crate::lib::vector::VectorWasmType;
+use crate::lib::memory::allocator;
+use crate::lib::ostream::{ostream, print_i8, print_str};
+use crate::lib::sstream::stringstream;
+use crate::lib::string::{add_str, add_str_string, string};
+use crate::lib::vector::vector;
 use crate::src::base::logging::unreachable;
 use crate::src::base::macros::arraysize;
 use crate::src::base::memory::{
-    read_unaligned_value, read_unaligned_value_3, write_unaligned_value, write_unaligned_value_2,
+    read_unaligned_value, read_unaligned_value_2, write_unaligned_value, write_unaligned_value_2,
 };
 use crate::src::common::simd128::Simd128;
 use crate::src::handles::handles::{DirectHandle, Handle, indirect_handle};
@@ -24,6 +25,7 @@ use crate::src::wasm::value_type::{
     CanonicalValueType, ValueKind, ValueType, WASM_F32, WASM_F64, WASM_I16, WASM_I32, WASM_I64, WASM_I8, WASM_S128,
     WASM_VOID,
 };
+use crate::test_::unittests::wasm::wasm_breakpoints_unittest::Construct;
 use crate::third_party::fp16::src::include::fp16::fp16::fp16_ieee_to_fp32_value;
 use crate::third_party::libc__::src::src::string::{
     to_string, to_string_f32, to_string_f64, to_string_isize, to_string_usize,
@@ -138,7 +140,7 @@ impl WasmValue {
 
     #[inline]
     pub unsafe fn to_f32_boxed_unchecked(this: *const Self) -> Float32 {
-        read_unaligned_value_3::<Float32>(&raw const (*this).bit_pattern as *const u8 as usize)
+        read_unaligned_value_2::<Float32>(&raw const (*this).bit_pattern as *const u8 as usize)
     }
 
     #[inline]
@@ -154,7 +156,7 @@ impl WasmValue {
 
     #[inline]
     pub unsafe fn to_f64_boxed_unchecked(this: *const Self) -> Float64 {
-        read_unaligned_value_3::<Float64>(&raw const (*this).bit_pattern as *const u8 as usize)
+        read_unaligned_value_2::<Float64>(&raw const (*this).bit_pattern as *const u8 as usize)
     }
 
     #[inline]
@@ -199,7 +201,7 @@ impl WasmValue {
 
     #[inline]
     pub unsafe fn to_s128_unchecked(this: *const Self) -> Simd128 {
-        read_unaligned_value_3::<Simd128>(&raw const (*this).bit_pattern as *const u8 as usize)
+        read_unaligned_value_2::<Simd128>(&raw const (*this).bit_pattern as *const u8 as usize)
     }
 
     #[inline]
@@ -241,7 +243,7 @@ impl WasmValue {
 
     #[inline]
     pub unsafe fn to_ref(this: *const Self) -> DirectHandle<Object> {
-        DirectHandle::<Object>::from_handle(read_unaligned_value_3::<Handle<Object>>(
+        DirectHandle::<Object>::from_handle(read_unaligned_value_2::<Handle<Object>>(
             &raw const (*this).bit_pattern as *const u8 as usize,
         ))
     }
@@ -301,7 +303,7 @@ impl WasmValue {
     }
 
     #[inline]
-    pub unsafe fn to_string(ret: *mut basic_string<i8>, this: *const Self) {
+    pub unsafe fn to_string(ret: *mut string, this: *const Self) {
         match (*this).type_.base.kind() {
             ValueKind::I8 => {
                 to_string(ret, Self::to_i8(this) as i32);
@@ -325,55 +327,47 @@ impl WasmValue {
                 to_string_f64(ret, Self::to_f64(this));
             }
             ValueKind::S128 => {
-                rt::object!(stream = basic_stringstream::construct());
-                basic_ostream::shl_2(
+                rt::object!(stream = stringstream::construct());
+                ostream::shl_2(
                     print_str(
-                        (stream as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                        (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                         c"0x".as_ptr(),
                     ),
                     Some(hex),
                 );
-                rt::object!(
-                    VectorWasmType,
-                    native_pattern = VectorWasmType::construct_with_first_first_5::<*const u8>(
-                        &raw const (*this).bit_pattern as *const u8,
-                        (&raw const (*this).bit_pattern as *const u8).add(arraysize!((*this).bit_pattern))
-                    )
-                );
+                rt::scoped!(vector<u8, allocator<u8>>, native_pattern = vector::<u8, allocator<u8>>::with_first_first_2::<*const u8>(&raw const (*this).bit_pattern as *const u8, (&raw const (*this).bit_pattern as *const u8).add(arraysize!((*this).bit_pattern))));
                 reverse::<__wrap_iter<*mut u8>, 0>(
-                    VectorWasmType::begin(native_pattern),
-                    VectorWasmType::end(native_pattern),
+                    vector::<u8, allocator<u8>>::begin_mut(&raw mut native_pattern),
+                    vector::<u8, allocator<u8>>::end_mut(&raw mut native_pattern),
                 );
                 {
-                    for byte in
-                        rt::values(VectorWasmType::begin(native_pattern).__i, VectorWasmType::end(native_pattern).__i)
-                    {
+                    for byte in rt::values(
+                        vector::<u8, allocator<u8>>::begin_mut(&raw mut native_pattern).__i,
+                        vector::<u8, allocator<u8>>::end_mut(&raw mut native_pattern).__i,
+                    ) {
                         if (byte & 0xf0) == 0 {
                             print_i8(
-                                (stream as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                                 b'0' as i8,
                             );
                         }
-                        basic_ostream::shl_u32(
-                            (stream as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                        ostream::shl_u32(
+                            (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                             byte as u32,
                         );
                     }
                 }
-                basic_ostream::shl_2(
-                    (stream as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
-                    Some(dec),
-                );
-                basic_stringstream::str(ret, stream);
+                ostream::shl_2((stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream, Some(dec));
+                stringstream::str(ret, stream);
             }
             ValueKind::RefNull | ValueKind::Ref => {
-                rt::temp!(t, basic_string<i8>);
-                rt::temp!(t_2, basic_string<i8>);
-                add_str_move(t_2.p(), c"DirectHandle [".as_ptr(), {
+                rt::temp!(t, string);
+                rt::temp!(t_2, string);
+                add_str(t_2.p(), c"DirectHandle [".as_ptr(), {
                     to_string_usize(t.p(), Self::to_ref(this).address());
                     t.live()
                 });
-                add_move_str(ret, t_2.live(), c"]".as_ptr());
+                add_str_string(ret, t_2.live(), c"]".as_ptr());
             }
             ValueKind::Void | ValueKind::Top | ValueKind::Bottom => {
                 unreachable!();
@@ -393,24 +387,9 @@ impl WasmValue {
     }
 }
 
-pub trait Construct<T>: Sized {
-    unsafe fn construct(this: *mut WasmValue, v: T);
-}
-
-impl Construct<f32> for WasmValue {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self, v: f32) { WasmValue::construct_from_f32(this, v) }
-}
-
-impl Construct<f64> for WasmValue {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self, v: f64) { WasmValue::construct_from_f64(this, v) }
-}
-
-impl Construct<i32> for WasmValue {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self, v: i32) { WasmValue::construct_from_i32(this, v) }
-}
+rt::forward!(WasmValue as Construct<f32>: construct(this: *mut Self, v: f32) = Self::construct_from_f32);
+rt::forward!(WasmValue as Construct<f64>: construct(this: *mut Self, v: f64) = Self::construct_from_f64);
+rt::forward!(WasmValue as Construct<i32>: construct(this: *mut Self, v: i32) = Self::construct_from_i32);
 
 impl WasmValue {
     #[inline]

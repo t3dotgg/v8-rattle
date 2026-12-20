@@ -10,21 +10,18 @@ use crate::include::v8_context::Context;
 use crate::include::v8_data::Data;
 use crate::include::v8_internal::SYNTHETIC_MODULE_TAG;
 use crate::include::v8_local_handle::{Local, MaybeLocal};
-use crate::include::v8_maybe::{Maybe, just_move, nothing_bool};
+use crate::include::v8_maybe::{Maybe, just};
 use crate::include::v8_promise::Promise;
 use crate::include::v8_value::Value;
-use crate::opaque::HeapObjectSizeTag;
 use crate::src::api::api::Utils;
 use crate::src::base::logging::check;
-use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::strong_alias::SafeHeapObjectSize;
 use crate::src::common::message_template::MessageTemplate;
 use crate::src::copies::common::globals::function_cast;
+use crate::src::copies::include::v8_maybe::nothing_bool;
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::messages::MessageLocation;
-use crate::src::handles::handles::{
-    DirectHandle, DirectHandleLinkedSyntheticModule, DirectHandlePreLinkingSyntheticModule, Handle,
-    HandlePreLinkingSyntheticModule, direct_handle_tagged,
-};
+use crate::src::handles::handles::{DirectHandle, DirectHandleSyntheticModule, Handle, direct_handle_tagged};
 use crate::src::handles::maybe_handles::{MaybeDirectHandle, MaybeHandle, NULL_MAYBE_HANDLE};
 use crate::src::heap::factory::Factory;
 use crate::src::objects::casting::cast;
@@ -37,12 +34,14 @@ use crate::src::objects::hash_table::{ObjectHashTable, ObjectHashTableBase, Obje
 use crate::src::objects::heap_object::{is_cell, is_js_promise};
 use crate::src::objects::js_objects::JSObject;
 use crate::src::objects::js_promise::JSPromise;
-use crate::src::objects::module::{Module, ModuleInState, ModuleInStateLinkingSyntheticModule, ModuleStatus};
+use crate::src::objects::module::{InState, Module, ModuleStatus};
 use crate::src::objects::objects::{Object, WriteBarrierMode};
+use crate::src::objects::oddball::Undefined;
 use crate::src::objects::oddball_predicates::{is_the_hole_object, is_undefined};
 use crate::src::objects::string::String;
-use crate::src::objects::tagged::{Tagged, TaggedJSPromise, TaggedObject};
+use crate::src::objects::tagged::{Tagged, TaggedObject, TaggedUnion};
 use crate::src::objects::tagged_field::TaggedMember;
+use crate::src::objects::union::Union;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -143,7 +142,7 @@ impl SyntheticModule {
             export_value.deref_object(),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
-        just_move::<bool>(true)
+        just::<bool>(true)
     }
 
     /// The following redundant method should be deleted when the deprecated
@@ -177,7 +176,7 @@ impl SyntheticModule {
     /// https://heycam.github.io/webidl/#smr-resolveexport
     pub unsafe fn resolve_export(
         isolate: *mut Isolate,
-        module: DirectHandle<ModuleInStateLinkingSyntheticModule>,
+        module: DirectHandleSyntheticModule,
         module_specifier: DirectHandle<String>,
         export_name: DirectHandle<String>,
         mut loc: MessageLocation,
@@ -199,14 +198,12 @@ impl SyntheticModule {
         }
         Isolate::throw_at(
             isolate,
-            DirectHandle::<JSObject>::from_handle(
-                Factory::new_syntax_error_with_args_and_args_string_direct_handle_string_direct_handle(
-                    Isolate::factory(isolate),
-                    MessageTemplate::UnresolvableExport,
-                    module_specifier,
-                    export_name,
-                ),
-            ),
+            DirectHandle::<JSObject>::from_handle(Factory::new_syntax_error_with_2_args_direct_handle_direct_handle(
+                Isolate::factory(isolate),
+                MessageTemplate::UnresolvableExport,
+                module_specifier,
+                export_name,
+            )),
             &raw mut loc,
         );
         MaybeHandle::from_null_maybe_handle_type(NULL_MAYBE_HANDLE)
@@ -216,7 +213,7 @@ impl SyntheticModule {
     /// https://heycam.github.io/webidl/#smr-instantiate
     pub unsafe fn prepare_instantiate(
         isolate: *mut Isolate,
-        module: DirectHandlePreLinkingSyntheticModule,
+        module: DirectHandle<InState<Self, { ModuleStatus::PreLinking as i32 }>>,
         context: Local<Context>,
     ) -> bool {
         let mut exports = Handle::<ObjectHashTable>::with_object(
@@ -228,7 +225,7 @@ impl SyntheticModule {
             isolate,
         );
         // Spec step 7: For each export_name in module->export_names...
-        let export_names_len = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
+        let export_names_len = *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
             export_names.arrow().arrow().arrow() as *const FixedArrayBase,
         ));
         for i in 0..export_names_len {
@@ -256,7 +253,7 @@ impl SyntheticModule {
                 DirectHandle::<Object>::from_direct_handle_cell(cell),
             );
         }
-        ModuleInState::<Self, { ModuleStatus::PreLinking as i32 }>::set_exports(
+        InState::<Self, { ModuleStatus::PreLinking as i32 }>::set_exports(
             module.arrow().arrow().arrow(),
             exports.deref(),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
@@ -267,7 +264,10 @@ impl SyntheticModule {
     /// Second step of module instantiation.  No real work to do for SyntheticModule
     /// as there are no imports or indirect exports to resolve;
     /// just update status.
-    pub unsafe fn finish_instantiate(isolate: *mut Isolate, module: HandlePreLinkingSyntheticModule) -> bool {
+    pub unsafe fn finish_instantiate(
+        isolate: *mut Isolate,
+        module: Handle<InState<Self, { ModuleStatus::PreLinking as i32 }>>,
+    ) -> bool {
         let linked =
             Module::transition_status::<Self, { ModuleStatus::PreLinking as i32 }, { ModuleStatus::Linked as i32 }>(
                 module,
@@ -276,13 +276,14 @@ impl SyntheticModule {
         if !is_undefined(Module::module_namespace(linked.arrow().arrow() as *const Module).base) {
             Module::get_module_namespace(
                 isolate,
-                Handle::<Module>::from_handle::<ModuleInState<Self, { ModuleStatus::Linked as i32 }>>(linked),
+                Handle::<Module>::from_handle::<InState<Self, { ModuleStatus::Linked as i32 }>>(linked),
                 ModuleImportPhase::Evaluation,
             );
         }
         true
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     /// Implements Synthetic Module Record's Evaluate concrete method:
     /// https://heycam.github.io/webidl/#smr-evaluate
     /// The callback may have been created through the deprecated
@@ -295,7 +296,7 @@ impl SyntheticModule {
     /// deprecated overload is gone.
     pub unsafe fn evaluate(
         isolate: *mut Isolate,
-        module: DirectHandleLinkedSyntheticModule,
+        module: DirectHandle<InState<Self, { ModuleStatus::Linked as i32 }>>,
     ) -> MaybeDirectHandle<JSPromise> {
         // Module::evaluate returns the top-level capability of an already evaluated
         // or errored synthetic module.
@@ -337,9 +338,15 @@ impl SyntheticModule {
         >(evaluating);
         Module::set_top_level_capability(
             evaluated.arrow().arrow().arrow() as *mut Module,
-            TaggedJSPromise::from_tagged::<JSPromise>(capability.deref()),
+            <TaggedUnion<Union<JSPromise, Undefined>>>::from_tagged::<JSPromise>(capability.deref()),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
         MaybeDirectHandle::from_direct_handle(capability)
     }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../embed/src/objects/synthetic_module.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

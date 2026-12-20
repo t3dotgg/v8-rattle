@@ -28,12 +28,9 @@ use crate::imports::{
     temporal_rs_zoned_date_time_with_timezone_with_provider, temporal_rs_zoned_date_time_with_with_provider,
     temporal_rs_zoned_date_time_year, temporal_rs_zoned_date_time_year_of_week,
 };
-use crate::lib::memory::{
-    UniquePtrDuration, UniquePtrInstant, UniquePtrPlainDate, UniquePtrPlainDateTime, UniquePtrPlainTime,
-    UniquePtrZonedDateTime,
-};
+use crate::lib::memory::{OperatorDelete, default_delete, unique_ptr};
 use crate::lib::optional::{NULLOPT, optional};
-use crate::lib::string::basic_string;
+use crate::lib::string::string;
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::AnyCalendarKind::AnyCalendarKind;
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::ArithmeticOverflow::{ArithmeticOverflow,
 ArithmeticOverflowOption};
@@ -51,11 +48,8 @@ use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_
 OffsetDisambiguationOption};
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::ParsedZonedDateTime::ParsedZonedDateTime;
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::PartialZonedDateTime::PartialZonedDateTime;
-use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::PlainDate::{
-    Day, Month, PlainDate, Year,
-};
-use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::PlainDateTime::{Hour,
-Microsecond, Millisecond, Minute, Nanosecond, PlainDateTime, Second};
+use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::PlainDate::PlainDate;
+use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::PlainDateTime::PlainDateTime;
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::PlainTime::PlainTime;
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::Provider::Provider;
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::RoundingOptions::RoundingOptions;
@@ -65,8 +59,12 @@ use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::ToStringRoundingOptions::ToStringRoundingOptions;
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::TransitionDirection::TransitionDirection;
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::diplomat_runtime::{Err,
-Ok, ResultBool, ResultF64, ResultString, result, write_from_string};
-use crate::src::objects::string_forwarding_table::OperatorDelete;
+Ok, ResultDuration, ResultZonedDateTime, result, write_from_string};
+use crate::lib::variant::{VariantBool, VariantF64, VariantString};
+use crate::src::objects::js_date_time_format;
+use crate::src::objects::js_temporal_objects::{
+    Day, Hour, Microsecond, Millisecond, Minute, Month, Nanosecond, Second, Year,
+};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -76,7 +74,7 @@ pub struct ZonedDateTime {
 
 impl ZonedDateTime {
     pub unsafe fn to_ixdtf_string_with_provider_plain(
-        p0: *mut ResultString,
+        p0: *mut result<string, TemporalError, VariantString>,
         p1: *const Self,
         p2: u32,
         p3: u32,
@@ -88,7 +86,7 @@ impl ZonedDateTime {
     }
 
     pub unsafe fn add_with_provider_plain(
-        p0: *mut result<UniquePtrZonedDateTime, TemporalError>,
+        p0: *mut ResultZonedDateTime,
         p1: *const Self,
         p2: *const Duration,
         p3: usize,
@@ -98,7 +96,7 @@ impl ZonedDateTime {
     }
 
     pub unsafe fn subtract_with_provider_plain(
-        p0: *mut result<UniquePtrZonedDateTime, TemporalError>,
+        p0: *mut ResultZonedDateTime,
         p1: *const Self,
         p2: *const Duration,
         p3: usize,
@@ -390,7 +388,7 @@ pub struct TemporalRsZonedDateTimeEraYearResult {
 impl ZonedDateTime {
     #[inline]
     pub unsafe fn try_new_with_provider(
-        ret: *mut result<UniquePtrZonedDateTime, TemporalError>,
+        ret: *mut ResultZonedDateTime,
         nanosecond: I128Nanoseconds,
         calendar: AnyCalendarKind,
         time_zone: TimeZone,
@@ -404,23 +402,24 @@ impl ZonedDateTime {
         );
         *ret = {
             if result.is_ok {
-                <result<UniquePtrZonedDateTime, TemporalError>>::new(
-                    &mut rt::scoped(Ok::<UniquePtrZonedDateTime>::new(
-                        &mut rt::scoped(UniquePtrZonedDateTime::with_p(Self::from_ffi(*result.ok()))).0,
+                ResultZonedDateTime::new(
+                    &mut rt::scoped(Ok::<unique_ptr<Self, default_delete<Self>>>::new(
+                        &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_p(Self::from_ffi(*result.ok())))
+                            .0,
                     ))
                     .0,
                 )
             } else {
-                <result<UniquePtrZonedDateTime, TemporalError>>::from_err(&mut Err::<TemporalError>::new(
-                    &mut TemporalError::from_ffi(*result.err()),
-                ))
+                ResultZonedDateTime::from_err(&mut Err::<TemporalError>::new(&mut TemporalError::from_ffi(
+                    *result.err(),
+                )))
             }
         };
     }
 
     #[inline]
     pub unsafe fn from_partial_with_provider(
-        ret: *mut result<UniquePtrZonedDateTime, TemporalError>,
+        ret: *mut ResultZonedDateTime,
         partial: PartialZonedDateTime,
         mut overflow: optional<ArithmeticOverflow>,
         mut disambiguation: optional<Disambiguation>,
@@ -459,23 +458,24 @@ impl ZonedDateTime {
         );
         *ret = {
             if result.is_ok {
-                <result<UniquePtrZonedDateTime, TemporalError>>::new(
-                    &mut rt::scoped(Ok::<UniquePtrZonedDateTime>::new(
-                        &mut rt::scoped(UniquePtrZonedDateTime::with_p(Self::from_ffi(*result.ok()))).0,
+                ResultZonedDateTime::new(
+                    &mut rt::scoped(Ok::<unique_ptr<Self, default_delete<Self>>>::new(
+                        &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_p(Self::from_ffi(*result.ok())))
+                            .0,
                     ))
                     .0,
                 )
             } else {
-                <result<UniquePtrZonedDateTime, TemporalError>>::from_err(&mut Err::<TemporalError>::new(
-                    &mut TemporalError::from_ffi(*result.err()),
-                ))
+                ResultZonedDateTime::from_err(&mut Err::<TemporalError>::new(&mut TemporalError::from_ffi(
+                    *result.err(),
+                )))
             }
         };
     }
 
     #[inline]
     pub unsafe fn from_parsed_with_provider(
-        ret: *mut result<UniquePtrZonedDateTime, TemporalError>,
+        ret: *mut ResultZonedDateTime,
         parsed: *const ParsedZonedDateTime,
         disambiguation: Disambiguation,
         offset_option: OffsetDisambiguation,
@@ -489,16 +489,17 @@ impl ZonedDateTime {
         );
         *ret = {
             if result.is_ok {
-                <result<UniquePtrZonedDateTime, TemporalError>>::new(
-                    &mut rt::scoped(Ok::<UniquePtrZonedDateTime>::new(
-                        &mut rt::scoped(UniquePtrZonedDateTime::with_p(Self::from_ffi(*result.ok()))).0,
+                ResultZonedDateTime::new(
+                    &mut rt::scoped(Ok::<unique_ptr<Self, default_delete<Self>>>::new(
+                        &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_p(Self::from_ffi(*result.ok())))
+                            .0,
                     ))
                     .0,
                 )
             } else {
-                <result<UniquePtrZonedDateTime, TemporalError>>::from_err(&mut Err::<TemporalError>::new(
-                    &mut TemporalError::from_ffi(*result.err()),
-                ))
+                ResultZonedDateTime::from_err(&mut Err::<TemporalError>::new(&mut TemporalError::from_ffi(
+                    *result.err(),
+                )))
             }
         };
     }
@@ -522,14 +523,14 @@ impl ZonedDateTime {
     }
 
     #[inline]
-    pub unsafe fn to_instant(this: *const Self) -> UniquePtrInstant {
+    pub unsafe fn to_instant(this: *const Self) -> unique_ptr<Instant, default_delete<Instant>> {
         let result = temporal_rs_zoned_date_time_to_instant(Self::as_ffi(this));
-        UniquePtrInstant::with_p(Instant::from_ffi(result))
+        unique_ptr::with_p(Instant::from_ffi(result))
     }
 
     #[inline]
     pub unsafe fn with_with_provider(
-        ret: *mut result<UniquePtrZonedDateTime, TemporalError>,
+        ret: *mut ResultZonedDateTime,
         this: *const Self,
         partial: PartialZonedDateTime,
         mut disambiguation: optional<Disambiguation>,
@@ -570,23 +571,24 @@ impl ZonedDateTime {
         );
         *ret = {
             if result.is_ok {
-                <result<UniquePtrZonedDateTime, TemporalError>>::new(
-                    &mut rt::scoped(Ok::<UniquePtrZonedDateTime>::new(
-                        &mut rt::scoped(UniquePtrZonedDateTime::with_p(Self::from_ffi(*result.ok()))).0,
+                ResultZonedDateTime::new(
+                    &mut rt::scoped(Ok::<unique_ptr<Self, default_delete<Self>>>::new(
+                        &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_p(Self::from_ffi(*result.ok())))
+                            .0,
                     ))
                     .0,
                 )
             } else {
-                <result<UniquePtrZonedDateTime, TemporalError>>::from_err(&mut Err::<TemporalError>::new(
-                    &mut TemporalError::from_ffi(*result.err()),
-                ))
+                ResultZonedDateTime::from_err(&mut Err::<TemporalError>::new(&mut TemporalError::from_ffi(
+                    *result.err(),
+                )))
             }
         };
     }
 
     #[inline]
     pub unsafe fn with_timezone_with_provider(
-        ret: *mut result<UniquePtrZonedDateTime, TemporalError>,
+        ret: *mut ResultZonedDateTime,
         this: *const Self,
         zone: TimeZone,
         p: *const Provider,
@@ -598,16 +600,17 @@ impl ZonedDateTime {
         );
         *ret = {
             if result.is_ok {
-                <result<UniquePtrZonedDateTime, TemporalError>>::new(
-                    &mut rt::scoped(Ok::<UniquePtrZonedDateTime>::new(
-                        &mut rt::scoped(UniquePtrZonedDateTime::with_p(Self::from_ffi(*result.ok()))).0,
+                ResultZonedDateTime::new(
+                    &mut rt::scoped(Ok::<unique_ptr<Self, default_delete<Self>>>::new(
+                        &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_p(Self::from_ffi(*result.ok())))
+                            .0,
                     ))
                     .0,
                 )
             } else {
-                <result<UniquePtrZonedDateTime, TemporalError>>::from_err(&mut Err::<TemporalError>::new(
-                    &mut TemporalError::from_ffi(*result.err()),
-                ))
+                ResultZonedDateTime::from_err(&mut Err::<TemporalError>::new(&mut TemporalError::from_ffi(
+                    *result.err(),
+                )))
             }
         };
     }
@@ -625,62 +628,67 @@ impl ZonedDateTime {
     }
 
     #[inline]
-    pub unsafe fn equals_with_provider(this: *const Self, other: *const Self, p: *const Provider) -> ResultBool {
+    pub unsafe fn equals_with_provider(
+        this: *const Self,
+        other: *const Self,
+        p: *const Provider,
+    ) -> result<bool, TemporalError, VariantBool> {
         let mut result = temporal_rs_zoned_date_time_equals_with_provider(
             Self::as_ffi(this),
             Self::as_ffi(other),
             Provider::as_ffi(p),
         );
         if result.is_ok {
-            ResultBool::from_ok_move(Ok::<bool>::from_i(*result.ok()))
+            result::<bool, TemporalError, VariantBool>::from_ok_move(Ok::<bool>::from_copy(*result.ok()))
         } else {
-            ResultBool::from_err(&mut Err::<TemporalError>::new(&mut TemporalError::from_ffi(result.err)))
+            result::<bool, TemporalError, VariantBool>::from_err_2(&mut Err::<TemporalError>::new(
+                &mut TemporalError::from_ffi(result.err),
+            ))
         }
     }
 
     #[inline]
-    pub unsafe fn offset(ret: *mut ResultString, this: *const Self) {
-        rt::object!(basic_string<i8>, output = <basic_string<i8>>::construct());
-        let mut write = write_from_string(output);
+    pub unsafe fn offset(ret: *mut result<string, TemporalError, VariantString>, this: *const Self) {
+        rt::scoped!(string, output = string::new());
+        let mut write = write_from_string(&raw mut output);
         let result = temporal_rs_zoned_date_time_offset(Self::as_ffi(this), &raw mut write);
-        {
-            rt::temp!(t, Ok<basic_string<i8>>);
-            if result.is_ok {
-                Ok::<basic_string<i8>>::construct(t.p(), output);
-                ResultString::construct(ret, t.live());
-            } else {
-                *ret = ResultString::from_err(&mut Err::<TemporalError>::new(&mut TemporalError::from_ffi(result.err)));
-            }
-        }
-    }
-
-    #[inline]
-    pub unsafe fn start_of_day_with_provider(
-        ret: *mut result<UniquePtrZonedDateTime, TemporalError>,
-        this: *const Self,
-        p: *const Provider,
-    ) {
-        let mut result =
-            temporal_rs_zoned_date_time_start_of_day_with_provider(Self::as_ffi(this), Provider::as_ffi(p));
         *ret = {
             if result.is_ok {
-                <result<UniquePtrZonedDateTime, TemporalError>>::new(
-                    &mut rt::scoped(Ok::<UniquePtrZonedDateTime>::new(
-                        &mut rt::scoped(UniquePtrZonedDateTime::with_p(Self::from_ffi(*result.ok()))).0,
-                    ))
-                    .0,
+                result::<string, TemporalError, VariantString>::new(
+                    &mut rt::scoped(Ok::<string>::new(&raw mut output)).0,
                 )
             } else {
-                <result<UniquePtrZonedDateTime, TemporalError>>::from_err(&mut Err::<TemporalError>::new(
-                    &mut TemporalError::from_ffi(*result.err()),
+                result::<string, TemporalError, VariantString>::from_err(&mut Err::<TemporalError>::new(
+                    &mut TemporalError::from_ffi(result.err),
                 ))
             }
         };
     }
 
     #[inline]
+    pub unsafe fn start_of_day_with_provider(ret: *mut ResultZonedDateTime, this: *const Self, p: *const Provider) {
+        let mut result =
+            temporal_rs_zoned_date_time_start_of_day_with_provider(Self::as_ffi(this), Provider::as_ffi(p));
+        *ret = {
+            if result.is_ok {
+                ResultZonedDateTime::new(
+                    &mut rt::scoped(Ok::<unique_ptr<Self, default_delete<Self>>>::new(
+                        &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_p(Self::from_ffi(*result.ok())))
+                            .0,
+                    ))
+                    .0,
+                )
+            } else {
+                ResultZonedDateTime::from_err(&mut Err::<TemporalError>::new(&mut TemporalError::from_ffi(
+                    *result.err(),
+                )))
+            }
+        };
+    }
+
+    #[inline]
     pub unsafe fn get_time_zone_transition_with_provider(
-        ret: *mut result<UniquePtrZonedDateTime, TemporalError>,
+        ret: *mut ResultZonedDateTime,
         this: *const Self,
         direction: TransitionDirection,
         p: *const Provider,
@@ -692,52 +700,58 @@ impl ZonedDateTime {
         );
         *ret = {
             if result.is_ok {
-                <result<UniquePtrZonedDateTime, TemporalError>>::new(
-                    &mut rt::scoped(Ok::<UniquePtrZonedDateTime>::new(
-                        &mut rt::scoped(UniquePtrZonedDateTime::with_p(Self::from_ffi(*result.ok()))).0,
+                ResultZonedDateTime::new(
+                    &mut rt::scoped(Ok::<unique_ptr<Self, default_delete<Self>>>::new(
+                        &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_p(Self::from_ffi(*result.ok())))
+                            .0,
                     ))
                     .0,
                 )
             } else {
-                <result<UniquePtrZonedDateTime, TemporalError>>::from_err(&mut Err::<TemporalError>::new(
-                    &mut TemporalError::from_ffi(*result.err()),
-                ))
+                ResultZonedDateTime::from_err(&mut Err::<TemporalError>::new(&mut TemporalError::from_ffi(
+                    *result.err(),
+                )))
             }
         };
     }
 
     #[inline]
-    pub unsafe fn hours_in_day_with_provider(this: *const Self, p: *const Provider) -> ResultF64 {
+    pub unsafe fn hours_in_day_with_provider(
+        this: *const Self,
+        p: *const Provider,
+    ) -> result<f64, TemporalError, VariantF64> {
         let mut result =
             temporal_rs_zoned_date_time_hours_in_day_with_provider(Self::as_ffi(this), Provider::as_ffi(p));
         if result.is_ok {
-            ResultF64::from_ok_move(Ok::<f64>::from_i(*result.ok()))
+            result::<f64, TemporalError, VariantF64>::from_ok_move(Ok::<f64>::from_copy(*result.ok()))
         } else {
-            ResultF64::from_err(&mut Err::<TemporalError>::new(&mut TemporalError::from_ffi(*result.err())))
+            result::<f64, TemporalError, VariantF64>::from_err(&mut Err::<TemporalError>::new(
+                &mut TemporalError::from_ffi(*result.err()),
+            ))
         }
     }
 
     #[inline]
-    pub unsafe fn to_plain_datetime(this: *const Self) -> UniquePtrPlainDateTime {
+    pub unsafe fn to_plain_datetime(this: *const Self) -> unique_ptr<PlainDateTime, default_delete<PlainDateTime>> {
         let result = temporal_rs_zoned_date_time_to_plain_datetime(Self::as_ffi(this));
-        UniquePtrPlainDateTime::with_p(PlainDateTime::from_ffi(result))
+        unique_ptr::with_p(PlainDateTime::from_ffi(result))
     }
 
     #[inline]
-    pub unsafe fn to_plain_date(this: *const Self) -> UniquePtrPlainDate {
+    pub unsafe fn to_plain_date(this: *const Self) -> unique_ptr<PlainDate, default_delete<PlainDate>> {
         let result = temporal_rs_zoned_date_time_to_plain_date(Self::as_ffi(this));
-        UniquePtrPlainDate::with_p(PlainDate::from_ffi(result))
+        unique_ptr::with_p(PlainDate::from_ffi(result))
     }
 
     #[inline]
-    pub unsafe fn to_plain_time(this: *const Self) -> UniquePtrPlainTime {
+    pub unsafe fn to_plain_time(this: *const Self) -> unique_ptr<PlainTime, default_delete<PlainTime>> {
         let result = temporal_rs_zoned_date_time_to_plain_time(Self::as_ffi(this));
-        UniquePtrPlainTime::with_p(PlainTime::from_ffi(result))
+        unique_ptr::with_p(PlainTime::from_ffi(result))
     }
 
     #[inline]
     pub unsafe fn to_ixdtf_string_with_provider(
-        ret: *mut ResultString,
+        ret: *mut result<string, TemporalError, VariantString>,
         this: *const Self,
         display_offset: DisplayOffset,
         display_timezone: DisplayTimeZone,
@@ -745,8 +759,8 @@ impl ZonedDateTime {
         options: ToStringRoundingOptions,
         p: *const Provider,
     ) {
-        rt::object!(basic_string<i8>, output = <basic_string<i8>>::construct());
-        let mut write = write_from_string(output);
+        rt::scoped!(string, output = string::new());
+        let mut write = write_from_string(&raw mut output);
         let result = temporal_rs_zoned_date_time_to_ixdtf_string_with_provider(
             Self::as_ffi(this),
             display_offset.as_ffi(),
@@ -756,26 +770,31 @@ impl ZonedDateTime {
             Provider::as_ffi(p),
             &raw mut write,
         );
-        {
-            rt::temp!(t, Ok<basic_string<i8>>);
+        *ret = {
             if result.is_ok {
-                Ok::<basic_string<i8>>::construct(t.p(), output);
-                ResultString::construct(ret, t.live());
+                result::<string, TemporalError, VariantString>::new(
+                    &mut rt::scoped(Ok::<string>::new(&raw mut output)).0,
+                )
             } else {
-                *ret = ResultString::from_err(&mut Err::<TemporalError>::new(&mut TemporalError::from_ffi(result.err)));
+                result::<string, TemporalError, VariantString>::from_err(&mut Err::<TemporalError>::new(
+                    &mut TemporalError::from_ffi(result.err),
+                ))
             }
-        }
+        };
     }
 
     #[inline]
-    pub unsafe fn with_calendar(this: *const Self, calendar: AnyCalendarKind) -> UniquePtrZonedDateTime {
+    pub unsafe fn with_calendar(
+        this: *const Self,
+        calendar: AnyCalendarKind,
+    ) -> unique_ptr<Self, default_delete<Self>> {
         let result = temporal_rs_zoned_date_time_with_calendar(Self::as_ffi(this), calendar.as_ffi());
-        UniquePtrZonedDateTime::with_p(Self::from_ffi(result))
+        unique_ptr::with_p(Self::from_ffi(result))
     }
 
     #[inline]
     pub unsafe fn with_plain_time_and_provider(
-        ret: *mut result<UniquePtrZonedDateTime, TemporalError>,
+        ret: *mut ResultZonedDateTime,
         this: *const Self,
         time: *const PlainTime,
         p: *const Provider,
@@ -787,23 +806,24 @@ impl ZonedDateTime {
         );
         *ret = {
             if result.is_ok {
-                <result<UniquePtrZonedDateTime, TemporalError>>::new(
-                    &mut rt::scoped(Ok::<UniquePtrZonedDateTime>::new(
-                        &mut rt::scoped(UniquePtrZonedDateTime::with_p(Self::from_ffi(*result.ok()))).0,
+                ResultZonedDateTime::new(
+                    &mut rt::scoped(Ok::<unique_ptr<Self, default_delete<Self>>>::new(
+                        &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_p(Self::from_ffi(*result.ok())))
+                            .0,
                     ))
                     .0,
                 )
             } else {
-                <result<UniquePtrZonedDateTime, TemporalError>>::from_err(&mut Err::<TemporalError>::new(
-                    &mut TemporalError::from_ffi(*result.err()),
-                ))
+                ResultZonedDateTime::from_err(&mut Err::<TemporalError>::new(&mut TemporalError::from_ffi(
+                    *result.err(),
+                )))
             }
         };
     }
 
     #[inline]
     pub unsafe fn add_with_provider(
-        ret: *mut result<UniquePtrZonedDateTime, TemporalError>,
+        ret: *mut ResultZonedDateTime,
         this: *const Self,
         duration: *const Duration,
         mut overflow: optional<ArithmeticOverflow>,
@@ -824,23 +844,24 @@ impl ZonedDateTime {
         );
         *ret = {
             if result.is_ok {
-                <result<UniquePtrZonedDateTime, TemporalError>>::new(
-                    &mut rt::scoped(Ok::<UniquePtrZonedDateTime>::new(
-                        &mut rt::scoped(UniquePtrZonedDateTime::with_p(Self::from_ffi(*result.ok()))).0,
+                ResultZonedDateTime::new(
+                    &mut rt::scoped(Ok::<unique_ptr<Self, default_delete<Self>>>::new(
+                        &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_p(Self::from_ffi(*result.ok())))
+                            .0,
                     ))
                     .0,
                 )
             } else {
-                <result<UniquePtrZonedDateTime, TemporalError>>::from_err(&mut Err::<TemporalError>::new(
-                    &mut TemporalError::from_ffi(*result.err()),
-                ))
+                ResultZonedDateTime::from_err(&mut Err::<TemporalError>::new(&mut TemporalError::from_ffi(
+                    *result.err(),
+                )))
             }
         };
     }
 
     #[inline]
     pub unsafe fn subtract_with_provider(
-        ret: *mut result<UniquePtrZonedDateTime, TemporalError>,
+        ret: *mut ResultZonedDateTime,
         this: *const Self,
         duration: *const Duration,
         mut overflow: optional<ArithmeticOverflow>,
@@ -861,23 +882,24 @@ impl ZonedDateTime {
         );
         *ret = {
             if result.is_ok {
-                <result<UniquePtrZonedDateTime, TemporalError>>::new(
-                    &mut rt::scoped(Ok::<UniquePtrZonedDateTime>::new(
-                        &mut rt::scoped(UniquePtrZonedDateTime::with_p(Self::from_ffi(*result.ok()))).0,
+                ResultZonedDateTime::new(
+                    &mut rt::scoped(Ok::<unique_ptr<Self, default_delete<Self>>>::new(
+                        &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_p(Self::from_ffi(*result.ok())))
+                            .0,
                     ))
                     .0,
                 )
             } else {
-                <result<UniquePtrZonedDateTime, TemporalError>>::from_err(&mut Err::<TemporalError>::new(
-                    &mut TemporalError::from_ffi(*result.err()),
-                ))
+                ResultZonedDateTime::from_err(&mut Err::<TemporalError>::new(&mut TemporalError::from_ffi(
+                    *result.err(),
+                )))
             }
         };
     }
 
     #[inline]
     pub unsafe fn until_with_provider(
-        ret: *mut result<UniquePtrDuration, TemporalError>,
+        ret: *mut ResultDuration,
         this: *const Self,
         other: *const Self,
         settings: DifferenceSettings,
@@ -891,23 +913,24 @@ impl ZonedDateTime {
         );
         *ret = {
             if result.is_ok {
-                <result<UniquePtrDuration, TemporalError>>::new(
-                    &mut rt::scoped(Ok::<UniquePtrDuration>::new(
-                        &mut rt::scoped(UniquePtrDuration::with_p(Duration::from_ffi(*result.ok()))).0,
+                ResultDuration::new(
+                    &mut rt::scoped(Ok::<unique_ptr<Duration, default_delete<Duration>>>::new(
+                        &mut rt::scoped(unique_ptr::<Duration, default_delete<Duration>>::with_p(Duration::from_ffi(
+                            *result.ok(),
+                        )))
+                        .0,
                     ))
                     .0,
                 )
             } else {
-                <result<UniquePtrDuration, TemporalError>>::from_err(&mut Err::<TemporalError>::new(
-                    &mut TemporalError::from_ffi(*result.err()),
-                ))
+                ResultDuration::from_err(&mut Err::<TemporalError>::new(&mut TemporalError::from_ffi(*result.err())))
             }
         };
     }
 
     #[inline]
     pub unsafe fn since_with_provider(
-        ret: *mut result<UniquePtrDuration, TemporalError>,
+        ret: *mut ResultDuration,
         this: *const Self,
         other: *const Self,
         settings: DifferenceSettings,
@@ -921,23 +944,24 @@ impl ZonedDateTime {
         );
         *ret = {
             if result.is_ok {
-                <result<UniquePtrDuration, TemporalError>>::new(
-                    &mut rt::scoped(Ok::<UniquePtrDuration>::new(
-                        &mut rt::scoped(UniquePtrDuration::with_p(Duration::from_ffi(*result.ok()))).0,
+                ResultDuration::new(
+                    &mut rt::scoped(Ok::<unique_ptr<Duration, default_delete<Duration>>>::new(
+                        &mut rt::scoped(unique_ptr::<Duration, default_delete<Duration>>::with_p(Duration::from_ffi(
+                            *result.ok(),
+                        )))
+                        .0,
                     ))
                     .0,
                 )
             } else {
-                <result<UniquePtrDuration, TemporalError>>::from_err(&mut Err::<TemporalError>::new(
-                    &mut TemporalError::from_ffi(*result.err()),
-                ))
+                ResultDuration::from_err(&mut Err::<TemporalError>::new(&mut TemporalError::from_ffi(*result.err())))
             }
         };
     }
 
     #[inline]
     pub unsafe fn round_with_provider(
-        ret: *mut result<UniquePtrZonedDateTime, TemporalError>,
+        ret: *mut ResultZonedDateTime,
         this: *const Self,
         options: RoundingOptions,
         p: *const Provider,
@@ -949,16 +973,17 @@ impl ZonedDateTime {
         );
         *ret = {
             if result.is_ok {
-                <result<UniquePtrZonedDateTime, TemporalError>>::new(
-                    &mut rt::scoped(Ok::<UniquePtrZonedDateTime>::new(
-                        &mut rt::scoped(UniquePtrZonedDateTime::with_p(Self::from_ffi(*result.ok()))).0,
+                ResultZonedDateTime::new(
+                    &mut rt::scoped(Ok::<unique_ptr<Self, default_delete<Self>>>::new(
+                        &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_p(Self::from_ffi(*result.ok())))
+                            .0,
                     ))
                     .0,
                 )
             } else {
-                <result<UniquePtrZonedDateTime, TemporalError>>::from_err(&mut Err::<TemporalError>::new(
-                    &mut TemporalError::from_ffi(*result.err()),
-                ))
+                ResultZonedDateTime::from_err(&mut Err::<TemporalError>::new(&mut TemporalError::from_ffi(
+                    *result.err(),
+                )))
             }
         };
     }
@@ -970,10 +995,7 @@ impl ZonedDateTime {
     }
 }
 
-impl Hour for ZonedDateTime {
-    #[inline(always)]
-    unsafe fn hour(this: *const Self) -> u8 { ZonedDateTime::hour(this) }
-}
+rt::forward!(ZonedDateTime as Hour: hour(this: *const Self) -> u8 = Self::hour);
 
 impl ZonedDateTime {
     #[inline]
@@ -983,10 +1005,7 @@ impl ZonedDateTime {
     }
 }
 
-impl Minute for ZonedDateTime {
-    #[inline(always)]
-    unsafe fn minute(this: *const Self) -> u8 { ZonedDateTime::minute(this) }
-}
+rt::forward!(ZonedDateTime as Minute: minute(this: *const Self) -> u8 = Self::minute);
 
 impl ZonedDateTime {
     #[inline]
@@ -996,10 +1015,7 @@ impl ZonedDateTime {
     }
 }
 
-impl Second for ZonedDateTime {
-    #[inline(always)]
-    unsafe fn second(this: *const Self) -> u8 { ZonedDateTime::second(this) }
-}
+rt::forward!(ZonedDateTime as Second: second(this: *const Self) -> u8 = Self::second);
 
 impl ZonedDateTime {
     #[inline]
@@ -1009,10 +1025,7 @@ impl ZonedDateTime {
     }
 }
 
-impl Millisecond for ZonedDateTime {
-    #[inline(always)]
-    unsafe fn millisecond(this: *const Self) -> u16 { ZonedDateTime::millisecond(this) }
-}
+rt::forward!(ZonedDateTime as Millisecond: millisecond(this: *const Self) -> u16 = Self::millisecond);
 
 impl ZonedDateTime {
     #[inline]
@@ -1022,10 +1035,7 @@ impl ZonedDateTime {
     }
 }
 
-impl Microsecond for ZonedDateTime {
-    #[inline(always)]
-    unsafe fn microsecond(this: *const Self) -> u16 { ZonedDateTime::microsecond(this) }
-}
+rt::forward!(ZonedDateTime as Microsecond: microsecond(this: *const Self) -> u16 = Self::microsecond);
 
 impl ZonedDateTime {
     #[inline]
@@ -1035,10 +1045,7 @@ impl ZonedDateTime {
     }
 }
 
-impl Nanosecond for ZonedDateTime {
-    #[inline(always)]
-    unsafe fn nanosecond(this: *const Self) -> u16 { ZonedDateTime::nanosecond(this) }
-}
+rt::forward!(ZonedDateTime as Nanosecond: nanosecond(this: *const Self) -> u16 = Self::nanosecond);
 
 impl ZonedDateTime {
     #[inline]
@@ -1048,10 +1055,7 @@ impl ZonedDateTime {
     }
 }
 
-impl crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::PlainDate::Calendar for ZonedDateTime {
-    #[inline(always)]
-    unsafe fn calendar(this: *const Self) -> *const Calendar { ZonedDateTime::calendar(this) }
-}
+rt::forward!(ZonedDateTime as js_date_time_format::Calendar: calendar(this: *const Self) -> *const Calendar = Self::calendar);
 
 impl ZonedDateTime {
     #[inline]
@@ -1061,10 +1065,7 @@ impl ZonedDateTime {
     }
 }
 
-impl Year for ZonedDateTime {
-    #[inline(always)]
-    unsafe fn year(this: *const Self) -> i32 { ZonedDateTime::year(this) }
-}
+rt::forward!(ZonedDateTime as Year: year(this: *const Self) -> i32 = Self::year);
 
 impl ZonedDateTime {
     #[inline]
@@ -1074,15 +1075,12 @@ impl ZonedDateTime {
     }
 }
 
-impl Month for ZonedDateTime {
-    #[inline(always)]
-    unsafe fn month(this: *const Self) -> u8 { ZonedDateTime::month(this) }
-}
+rt::forward!(ZonedDateTime as Month: month(this: *const Self) -> u8 = Self::month);
 
 impl ZonedDateTime {
     #[inline]
-    pub unsafe fn month_code(ret: *mut basic_string<i8>, this: *const Self) {
-        <basic_string<i8>>::construct(ret);
+    pub unsafe fn month_code(ret: *mut string, this: *const Self) {
+        *ret = string::new();
         let _output = rt::guard(ret);
         let mut write = write_from_string(ret);
         temporal_rs_zoned_date_time_month_code(Self::as_ffi(this), &raw mut write);
@@ -1096,10 +1094,7 @@ impl ZonedDateTime {
     }
 }
 
-impl Day for ZonedDateTime {
-    #[inline(always)]
-    unsafe fn day(this: *const Self) -> u8 { ZonedDateTime::day(this) }
-}
+rt::forward!(ZonedDateTime as Day: day(this: *const Self) -> u8 = Self::day);
 
 impl ZonedDateTime {
     #[inline]
@@ -1167,8 +1162,8 @@ impl ZonedDateTime {
     }
 
     #[inline]
-    pub unsafe fn era(ret: *mut basic_string<i8>, this: *const Self) {
-        <basic_string<i8>>::construct(ret);
+    pub unsafe fn era(ret: *mut string, this: *const Self) {
+        *ret = string::new();
         let _output = rt::guard(ret);
         let mut write = write_from_string(ret);
         temporal_rs_zoned_date_time_era(Self::as_ffi(this), &raw mut write);
@@ -1187,9 +1182,9 @@ impl ZonedDateTime {
     }
 
     #[inline]
-    pub unsafe fn clone(this: *const Self) -> UniquePtrZonedDateTime {
+    pub unsafe fn clone(this: *const Self) -> unique_ptr<Self, default_delete<Self>> {
         let result = temporal_rs_zoned_date_time_clone(Self::as_ffi(this));
-        UniquePtrZonedDateTime::with_p(Self::from_ffi(result))
+        unique_ptr::with_p(Self::from_ffi(result))
     }
 
     #[inline]
@@ -1204,7 +1199,4 @@ impl ZonedDateTime {
     }
 }
 
-impl OperatorDelete for ZonedDateTime {
-    #[inline(always)]
-    unsafe fn operator_delete(ptr: *mut rt::c_void) { ZonedDateTime::operator_delete(ptr) }
-}
+rt::forward!(ZonedDateTime as OperatorDelete: operator_delete(ptr: *mut rt::c_void) = Self::operator_delete);

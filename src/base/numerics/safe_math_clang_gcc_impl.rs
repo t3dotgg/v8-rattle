@@ -7,6 +7,7 @@
 //
 // From src/base/numerics/safe_math_clang_gcc_impl.h
 
+use crate::src::base::numerics::checked_math_impl::{Do, Do_2};
 use crate::src::base::numerics::safe_conversions_impl::CheckOnFailure;
 
 // Slightly adapted for inclusion in V8.
@@ -71,19 +72,8 @@ impl CheckedAddFastOp<u32> {
     }
 }
 
-pub trait Do<U>: Sized {
-    unsafe fn do_(x: i32, y: U, result: *mut i32) -> bool;
-}
-
-impl Do<i32> for CheckedAddFastOp<i32> {
-    #[inline(always)]
-    unsafe fn do_(x: i32, y: i32, result: *mut i32) -> bool { CheckedAddFastOp::<i32>::do_(x, y, result) }
-}
-
-impl Do<u32> for CheckedAddFastOp<u32> {
-    #[inline(always)]
-    unsafe fn do_(x: i32, y: u32, result: *mut i32) -> bool { CheckedAddFastOp::<u32>::do_(x, y, result) }
-}
+rt::forward!(CheckedAddFastOp<i32> as Do<i32>: do_(x: i32, y: i32, result: *mut i32) -> bool = CheckedAddFastOp::<i32>::do_);
+rt::forward!(CheckedAddFastOp<u32> as Do<u32>: do_(x: i32, y: u32, result: *mut i32) -> bool = CheckedAddFastOp::<u32>::do_);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -140,31 +130,10 @@ impl CheckedMulFastOp<usize, usize> {
     }
 }
 
-pub trait Do_2<T, U, V>: Sized {
-    unsafe fn do_(x: T, y: U, result: *mut V) -> bool;
-}
-
-impl Do_2<i32, i32, i32> for CheckedMulFastOp<i32, i32> {
-    #[inline(always)]
-    unsafe fn do_(x: i32, y: i32, result: *mut i32) -> bool { CheckedMulFastOp::<i32, i32>::do_(x, y, result) }
-}
-
-impl Do_2<i32, u32, u32> for CheckedMulFastOp<i32, u32> {
-    #[inline(always)]
-    unsafe fn do_(x: i32, y: u32, result: *mut u32) -> bool { CheckedMulFastOp::<i32, u32>::do_(x, y, result) }
-}
-
-impl Do_2<u32, usize, u32> for CheckedMulFastOp<u32, usize> {
-    #[inline(always)]
-    unsafe fn do_(x: u32, y: usize, result: *mut u32) -> bool { CheckedMulFastOp::<u32, usize>::do_(x, y, result) }
-}
-
-impl Do_2<usize, usize, usize> for CheckedMulFastOp<usize, usize> {
-    #[inline(always)]
-    unsafe fn do_(x: usize, y: usize, result: *mut usize) -> bool {
-        CheckedMulFastOp::<usize, usize>::do_(x, y, result)
-    }
-}
+rt::forward!(CheckedMulFastOp<i32, i32> as Do_2<i32, i32, i32>: do_(x: i32, y: i32, result: *mut i32) -> bool = CheckedMulFastOp::<i32, i32>::do_);
+rt::forward!(CheckedMulFastOp<i32, u32> as Do_2<i32, u32, u32>: do_(x: i32, y: u32, result: *mut u32) -> bool = CheckedMulFastOp::<i32, u32>::do_);
+rt::forward!(CheckedMulFastOp<u32, usize> as Do_2<u32, usize, u32>: do_(x: u32, y: usize, result: *mut u32) -> bool = CheckedMulFastOp::<u32, usize>::do_);
+rt::forward!(CheckedMulFastOp<usize, usize> as Do_2<usize, usize, usize>: do_(x: usize, y: usize, result: *mut usize) -> bool = CheckedMulFastOp::<usize, usize>::do_);
 
 #[repr(C)]
 #[derive(Clone, Copy)]

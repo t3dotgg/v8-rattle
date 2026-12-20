@@ -90,7 +90,7 @@ impl NodeMarker<usize> {
 impl NodeMarker<EffectGraphReducerState> {
     #[inline(always)]
     pub unsafe fn get(this: *mut Self, node: *const Node) -> EffectGraphReducerState {
-        EffectGraphReducerState::state(NodeMarkerBase::get(this as *mut NodeMarkerBase, node) as u8)
+        EffectGraphReducerState::from_raw(NodeMarkerBase::get(this as *mut NodeMarkerBase, node) as u8)
     }
 
     #[inline(always)]
@@ -102,7 +102,7 @@ impl NodeMarker<EffectGraphReducerState> {
 impl NodeMarker<GraphReducerState> {
     #[inline(always)]
     pub unsafe fn get(this: *mut Self, node: *const Node) -> GraphReducerState {
-        GraphReducerState::state(NodeMarkerBase::get(this as *mut NodeMarkerBase, node) as u8)
+        GraphReducerState::from_raw(NodeMarkerBase::get(this as *mut NodeMarkerBase, node) as u8)
     }
 
     #[inline(always)]

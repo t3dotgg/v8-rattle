@@ -4,56 +4,54 @@
 //
 // From src/heap/visit-object.cc
 
-use crate::opaque::JSDispatchHandleAliasTag;
 use crate::src::base::logging::unreachable;
-use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::strong_alias::JSDispatchHandle;
 use crate::src::codegen::reloc_info::RelocInfo;
 use crate::src::common::globals::TrustedPointerMode;
-use crate::src::common::ptr_compr::{ExternalCodeCompressionScheme, TrustedCage, V8HeapCompressionSchemeImpl};
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::local_isolate::LocalIsolate;
-use crate::src::heap::heap::{VisitCppHeapPointer, VisitExternalPointer};
-use crate::src::heap::heap_visitor::{HeapVisitorVtable, ShouldVisitFullJsObject, VisitMapPointer};
-use crate::src::heap::mark_compact::{
-    VisitInstructionStreamPointer, VisitPointer, VisitPointer_2, VisitPointers, VisitPointers_2, VisitProtectedPointer,
-    VisitProtectedPointer_2,
-};
-use crate::src::heap::scavenger::VisitEphemeron;
+use crate::src::heap::heap_visitor::{HeapVisitor, ShouldVisitFullJsObject, VisitMapPointer};
 use crate::src::objects::code::Code;
 use crate::src::objects::compressed_slots::{
-    CompressedMaybeObjectSlot, CompressedObjectSlot, OffHeapCompressedMaybeObjectSlot, OffHeapCompressedObjectSlot,
+    CompressedMaybeObjectSlot, CompressedObjectSlot, InstructionStreamSlot, ProtectedMaybeObjectSlot,
+    ProtectedPointerSlot,
 };
 use crate::src::objects::instruction_stream::InstructionStream;
 use crate::src::objects::map::Map;
+use crate::src::objects::objects_body_descriptors::{
+    VisitCppHeapPointer_2, VisitEphemeron, VisitExternalPointer_2, VisitPointer, VisitPointerCompressedMaybeObjectSlot,
+    VisitPointers, VisitPointersCompressedMaybeObjectSlot, VisitProtectedPointerProtectedMaybeObjectSlot_2,
+    VisitProtectedPointer_2,
+};
 use crate::src::objects::slots::{CppHeapPointerSlot, ExternalPointerSlot, TrustedPointerSlot};
 use crate::src::objects::tagged::{Tagged, TaggedHeapObject};
 use crate::src::objects::trusted_object::TrustedObject;
-use crate::src::objects::visitors::{ObjectVisitor, ObjectVisitorVtable};
+use crate::src::objects::visitors::ObjectVisitor;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ObjectVisitorForwarder {
-    pub base: HeapVisitorVtable<ObjectVisitorForwarder>,
+    pub base: HeapVisitor<ObjectVisitorForwarder>,
     pub visitor: *mut ObjectVisitor,
 }
 
 impl ObjectVisitorForwarder {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { HeapVisitorVtable::<Self>::destroy(this as *mut HeapVisitorVtable<Self>); }
+    pub unsafe fn destroy(this: *mut Self) {
+        HeapVisitor::<Self>::destroy_object_visitor_forwarder(this as *mut HeapVisitor<Self>);
+    }
 
     #[inline]
     pub unsafe fn new(isolate: *mut Isolate, visitor: *mut ObjectVisitor) -> Self {
-        let mut this = Self { base: HeapVisitorVtable::<Self>::from_isolate(isolate), visitor };
-        *(&raw mut this as *mut *const rt::Table) =
-            &raw const OBJECT_VISITOR_FORWARDER_VTABLE.0.0.slots as *const rt::Table;
+        let mut this = Self { base: HeapVisitor::<Self>::from_isolate_object_visitor_forwarder(isolate), visitor };
+        *(&raw mut this as *mut *const rt::Table) = rt::table!(OBJECT_VISITOR_FORWARDER_VTABLE);
         this
     }
 
     #[inline]
     pub unsafe fn new_local_isolate(isolate: *mut LocalIsolate, visitor: *mut ObjectVisitor) -> Self {
-        let mut this = Self { base: HeapVisitorVtable::<Self>::new(isolate), visitor };
-        *(&raw mut this as *mut *const rt::Table) =
-            &raw const OBJECT_VISITOR_FORWARDER_VTABLE.0.0.slots as *const rt::Table;
+        let mut this = Self { base: HeapVisitor::<Self>::new(isolate), visitor };
+        *(&raw mut this as *mut *const rt::Table) = rt::table!(OBJECT_VISITOR_FORWARDER_VTABLE);
         this
     }
 
@@ -67,12 +65,7 @@ impl ObjectVisitorForwarder {
         start: CompressedObjectSlot,
         end: CompressedObjectSlot,
     ) {
-        ((**((*this).visitor as *const *const ObjectVisitorVtable)).visit_pointers)(
-            (*this).visitor,
-            rt::same_bytes(host),
-            rt::same_bytes(start),
-            rt::same_bytes(end),
-        );
+        ObjectVisitor::visit_pointers((*this).visitor, host, start, end);
     }
 
     #[inline]
@@ -82,25 +75,12 @@ impl ObjectVisitorForwarder {
         start: CompressedMaybeObjectSlot,
         end: CompressedMaybeObjectSlot,
     ) {
-        ((**((*this).visitor as *const *const ObjectVisitorVtable)).visit_pointers_2)(
-            (*this).visitor,
-            rt::same_bytes(host),
-            rt::same_bytes(start),
-            rt::same_bytes(end),
-        );
+        ObjectVisitor::visit_pointers_compressed_maybe_object_slot((*this).visitor, host, start, end);
     }
 
     #[inline]
-    pub unsafe fn visit_instruction_stream_pointer(
-        this: *mut Self,
-        host: Tagged<Code>,
-        slot: OffHeapCompressedObjectSlot<ExternalCodeCompressionScheme>,
-    ) {
-        ((**((*this).visitor as *const *const ObjectVisitorVtable)).visit_instruction_stream_pointer)(
-            (*this).visitor,
-            rt::same_bytes(host),
-            rt::same_bytes(slot),
-        );
+    pub unsafe fn visit_instruction_stream_pointer(this: *mut Self, host: Tagged<Code>, slot: InstructionStreamSlot) {
+        ObjectVisitor::visit_instruction_stream_pointer((*this).visitor, host, slot);
     }
 
     #[inline]
@@ -110,22 +90,12 @@ impl ObjectVisitorForwarder {
         start: CompressedObjectSlot,
         end: CompressedObjectSlot,
     ) {
-        ((**((*this).visitor as *const *const ObjectVisitorVtable)).visit_custom_weak_pointers)(
-            (*this).visitor,
-            rt::same_bytes(host),
-            rt::same_bytes(start),
-            rt::same_bytes(end),
-        );
+        ObjectVisitor::dyn_visit_custom_weak_pointers((*this).visitor, host, start, end);
     }
 
     #[inline]
     pub unsafe fn visit_pointer(this: *mut Self, host: TaggedHeapObject, slot: CompressedObjectSlot) {
-        ((**((*this).visitor as *const *const ObjectVisitorVtable)).visit_pointers)(
-            (*this).visitor,
-            rt::same_bytes(host),
-            rt::same_bytes(slot),
-            rt::same_bytes(slot.base.add(1)),
-        );
+        ObjectVisitor::visit_pointers((*this).visitor, host, slot, slot.base.add(1));
     }
 
     #[inline]
@@ -134,84 +104,47 @@ impl ObjectVisitorForwarder {
         host: TaggedHeapObject,
         slot: CompressedMaybeObjectSlot,
     ) {
-        ((**((*this).visitor as *const *const ObjectVisitorVtable)).visit_pointers_2)(
-            (*this).visitor,
-            rt::same_bytes(host),
-            rt::same_bytes(slot),
-            rt::same_bytes(slot.base.add(1)),
-        );
+        ObjectVisitor::visit_pointers_compressed_maybe_object_slot((*this).visitor, host, slot, slot.base.add(1));
     }
 
     #[inline]
     pub unsafe fn visit_custom_weak_pointer(this: *mut Self, host: TaggedHeapObject, slot: CompressedObjectSlot) {
-        ((**((*this).visitor as *const *const ObjectVisitorVtable)).visit_custom_weak_pointer)(
-            (*this).visitor,
-            rt::same_bytes(host),
-            rt::same_bytes(slot),
-        );
+        ObjectVisitor::dyn_visit_custom_weak_pointer((*this).visitor, host, slot);
     }
 
     #[inline]
     pub unsafe fn visit_code_target(this: *mut Self, host: Tagged<InstructionStream>, rinfo: *mut RelocInfo) {
-        ((**((*this).visitor as *const *const ObjectVisitorVtable)).visit_code_target)(
-            (*this).visitor,
-            rt::same_bytes(host),
-            rinfo,
-        );
+        ObjectVisitor::dyn_visit_code_target((*this).visitor, host, rinfo);
     }
 
     #[inline]
     pub unsafe fn visit_embedded_pointer(this: *mut Self, host: Tagged<InstructionStream>, rinfo: *mut RelocInfo) {
-        ((**((*this).visitor as *const *const ObjectVisitorVtable)).visit_embedded_pointer)(
-            (*this).visitor,
-            rt::same_bytes(host),
-            rinfo,
-        );
+        ObjectVisitor::dyn_visit_embedded_pointer((*this).visitor, host, rinfo);
     }
 
     #[inline]
     pub unsafe fn visit_external_reference(this: *mut Self, host: Tagged<InstructionStream>, rinfo: *mut RelocInfo) {
-        ((**((*this).visitor as *const *const ObjectVisitorVtable)).visit_external_reference)(
-            (*this).visitor,
-            rt::same_bytes(host),
-            rinfo,
-        );
+        ObjectVisitor::dyn_visit_external_reference((*this).visitor, host, rinfo);
     }
 
     #[inline]
     pub unsafe fn visit_internal_reference(this: *mut Self, host: Tagged<InstructionStream>, rinfo: *mut RelocInfo) {
-        ((**((*this).visitor as *const *const ObjectVisitorVtable)).visit_internal_reference)(
-            (*this).visitor,
-            rt::same_bytes(host),
-            rinfo,
-        );
+        ObjectVisitor::dyn_visit_internal_reference((*this).visitor, host, rinfo);
     }
 
     #[inline]
     pub unsafe fn visit_off_heap_target(this: *mut Self, host: Tagged<InstructionStream>, rinfo: *mut RelocInfo) {
-        ((**((*this).visitor as *const *const ObjectVisitorVtable)).visit_off_heap_target)(
-            (*this).visitor,
-            rt::same_bytes(host),
-            rinfo,
-        );
+        ObjectVisitor::dyn_visit_off_heap_target((*this).visitor, host, rinfo);
     }
 
     #[inline]
     pub unsafe fn visit_external_pointer(this: *mut Self, host: TaggedHeapObject, slot: ExternalPointerSlot) {
-        ((**((*this).visitor as *const *const ObjectVisitorVtable)).visit_external_pointer)(
-            (*this).visitor,
-            rt::same_bytes(host),
-            slot,
-        );
+        ObjectVisitor::dyn_visit_external_pointer((*this).visitor, host, slot);
     }
 
     #[inline]
     pub unsafe fn visit_cpp_heap_pointer(this: *mut Self, host: TaggedHeapObject, slot: CppHeapPointerSlot) {
-        ((**((*this).visitor as *const *const ObjectVisitorVtable)).visit_cpp_heap_pointer)(
-            (*this).visitor,
-            rt::same_bytes(host),
-            rt::same_bytes(slot),
-        );
+        ObjectVisitor::dyn_visit_cpp_heap_pointer((*this).visitor, host, slot);
     }
 
     #[inline]
@@ -222,13 +155,7 @@ impl ObjectVisitorForwarder {
         key: CompressedObjectSlot,
         value: CompressedObjectSlot,
     ) {
-        ((**((*this).visitor as *const *const ObjectVisitorVtable)).visit_ephemeron)(
-            (*this).visitor,
-            rt::same_bytes(host),
-            index,
-            rt::same_bytes(key),
-            rt::same_bytes(value),
-        );
+        ObjectVisitor::dyn_visit_ephemeron((*this).visitor, host, index, key, value);
     }
 
     #[inline]
@@ -238,60 +165,31 @@ impl ObjectVisitorForwarder {
         slot: TrustedPointerSlot,
         mode: TrustedPointerMode,
     ) {
-        ((**((*this).visitor as *const *const ObjectVisitorVtable)).visit_trusted_pointer)(
-            (*this).visitor,
-            rt::same_bytes(host),
-            slot,
-            mode as i32,
-        );
+        ObjectVisitor::dyn_visit_trusted_pointer((*this).visitor, host, slot, mode);
     }
 
     #[inline]
-    pub unsafe fn visit_protected_pointer(
-        this: *mut Self,
-        host: Tagged<TrustedObject>,
-        slot: OffHeapCompressedObjectSlot<V8HeapCompressionSchemeImpl<TrustedCage>>,
-    ) {
-        ((**((*this).visitor as *const *const ObjectVisitorVtable)).visit_protected_pointer)(
-            (*this).visitor,
-            rt::same_bytes(host),
-            rt::same_bytes(slot),
-        );
+    pub unsafe fn visit_protected_pointer(this: *mut Self, host: Tagged<TrustedObject>, slot: ProtectedPointerSlot) {
+        ObjectVisitor::dyn_visit_protected_pointer((*this).visitor, host, slot);
     }
 
     #[inline]
     pub unsafe fn visit_protected_pointer_protected_maybe_object_slot(
         this: *mut Self,
         host: Tagged<TrustedObject>,
-        slot: OffHeapCompressedMaybeObjectSlot,
+        slot: ProtectedMaybeObjectSlot,
     ) {
-        ((**((*this).visitor as *const *const ObjectVisitorVtable)).visit_protected_pointer_2)(
-            (*this).visitor,
-            rt::same_bytes(host),
-            rt::same_bytes(slot),
-        );
+        ObjectVisitor::dyn_visit_protected_pointer_protected_maybe_object_slot((*this).visitor, host, slot);
     }
 
     #[inline]
     pub unsafe fn visit_trusted_pointer_table_entry(this: *mut Self, host: TaggedHeapObject, slot: TrustedPointerSlot) {
-        ((**((*this).visitor as *const *const ObjectVisitorVtable)).visit_trusted_pointer_table_entry)(
-            (*this).visitor,
-            rt::same_bytes(host),
-            slot,
-        );
+        ObjectVisitor::dyn_visit_trusted_pointer_table_entry((*this).visitor, host, slot);
     }
 
     #[inline]
-    pub unsafe fn visit_js_dispatch_table_entry(
-        this: *mut Self,
-        host: TaggedHeapObject,
-        handle: StrongAlias<JSDispatchHandleAliasTag, u32>,
-    ) {
-        ((**((*this).visitor as *const *const ObjectVisitorVtable)).visit_js_dispatch_table_entry)(
-            (*this).visitor,
-            rt::same_bytes(host),
-            rt::same_bytes(handle),
-        );
+    pub unsafe fn visit_js_dispatch_table_entry(this: *mut Self, host: TaggedHeapObject, handle: JSDispatchHandle) {
+        ObjectVisitor::dyn_visit_js_dispatch_table_entry((*this).visitor, host, handle);
     }
 
     #[inline]
@@ -407,7 +305,7 @@ pub static OBJECT_VISITOR_FORWARDER_VTABLE: rt::Const<(rt::VTable<ObjectVisitorF
                     p0,
                     rt::same_bytes(p1),
                     p2,
-                    TrustedPointerMode::trusted_pointer_mode(p3),
+                    TrustedPointerMode::from_raw(p3),
                 )
             },
             visit_protected_pointer: |p0, p1, p2| unsafe {
@@ -437,120 +335,22 @@ pub static OBJECT_VISITOR_FORWARDER_VTABLE: rt::Const<(rt::VTable<ObjectVisitorF
         },
     },));
 
-impl ShouldVisitFullJsObject for ObjectVisitorForwarder {
-    #[inline(always)]
-    unsafe fn should_visit_full_js_object() -> bool { ObjectVisitorForwarder::should_visit_full_js_object() }
-}
-
-impl VisitPointers for ObjectVisitorForwarder {
-    #[inline(always)]
-    unsafe fn visit_pointers(
-        this: *mut Self,
-        host: TaggedHeapObject,
-        start: CompressedObjectSlot,
-        end: CompressedObjectSlot,
-    ) {
-        ObjectVisitorForwarder::visit_pointers(this, host, start, end)
-    }
-}
-
-impl VisitPointers_2 for ObjectVisitorForwarder {
-    #[inline(always)]
-    unsafe fn visit_pointers(
-        this: *mut Self,
-        host: TaggedHeapObject,
-        start: CompressedMaybeObjectSlot,
-        end: CompressedMaybeObjectSlot,
-    ) {
-        ObjectVisitorForwarder::visit_pointers_compressed_maybe_object_slot(this, host, start, end)
-    }
-}
-
-impl VisitInstructionStreamPointer for ObjectVisitorForwarder {
-    #[inline(always)]
-    unsafe fn visit_instruction_stream_pointer(
-        this: *mut Self,
-        host: Tagged<Code>,
-        slot: OffHeapCompressedObjectSlot<ExternalCodeCompressionScheme>,
-    ) {
-        ObjectVisitorForwarder::visit_instruction_stream_pointer(this, host, slot)
-    }
-}
-
-impl VisitPointer for ObjectVisitorForwarder {
-    #[inline(always)]
-    unsafe fn visit_pointer(this: *mut Self, host: TaggedHeapObject, slot: CompressedObjectSlot) {
-        ObjectVisitorForwarder::visit_pointer(this, host, slot)
-    }
-}
-
-impl VisitPointer_2 for ObjectVisitorForwarder {
-    #[inline(always)]
-    unsafe fn visit_pointer(this: *mut Self, host: TaggedHeapObject, slot: CompressedMaybeObjectSlot) {
-        ObjectVisitorForwarder::visit_pointer_compressed_maybe_object_slot(this, host, slot)
-    }
-}
-
-impl VisitExternalPointer for ObjectVisitorForwarder {
-    #[inline(always)]
-    unsafe fn visit_external_pointer(this: *mut Self, host: TaggedHeapObject, slot: ExternalPointerSlot) {
-        ObjectVisitorForwarder::visit_external_pointer(this, host, slot)
-    }
-}
-
-impl VisitCppHeapPointer for ObjectVisitorForwarder {
-    #[inline(always)]
-    unsafe fn visit_cpp_heap_pointer(this: *mut Self, host: TaggedHeapObject, slot: CppHeapPointerSlot) {
-        ObjectVisitorForwarder::visit_cpp_heap_pointer(this, host, slot)
-    }
-}
-
-impl VisitEphemeron for ObjectVisitorForwarder {
-    #[inline(always)]
-    unsafe fn visit_ephemeron(
-        this: *mut Self,
-        host: TaggedHeapObject,
-        index: i32,
-        key: CompressedObjectSlot,
-        value: CompressedObjectSlot,
-    ) {
-        ObjectVisitorForwarder::visit_ephemeron(this, host, index, key, value)
-    }
-}
-
-impl VisitProtectedPointer_2 for ObjectVisitorForwarder {
-    #[inline(always)]
-    unsafe fn visit_protected_pointer(
-        this: *mut Self,
-        host: Tagged<TrustedObject>,
-        slot: OffHeapCompressedObjectSlot<V8HeapCompressionSchemeImpl<TrustedCage>>,
-    ) {
-        ObjectVisitorForwarder::visit_protected_pointer(this, host, slot)
-    }
-}
-
-impl VisitProtectedPointer for ObjectVisitorForwarder {
-    #[inline(always)]
-    unsafe fn visit_protected_pointer(
-        this: *mut Self,
-        host: Tagged<TrustedObject>,
-        slot: OffHeapCompressedMaybeObjectSlot,
-    ) {
-        ObjectVisitorForwarder::visit_protected_pointer_protected_maybe_object_slot(this, host, slot)
-    }
-}
-
-impl VisitMapPointer for ObjectVisitorForwarder {
-    #[inline(always)]
-    unsafe fn visit_map_pointer(this: *mut Self, host: TaggedHeapObject) {
-        ObjectVisitorForwarder::visit_map_pointer(this, host)
-    }
-}
+rt::forward!(ObjectVisitorForwarder as ShouldVisitFullJsObject: should_visit_full_js_object() -> bool = Self::should_visit_full_js_object);
+rt::forward!(ObjectVisitorForwarder as VisitPointers: visit_pointers(this: *mut Self, host: TaggedHeapObject, start: CompressedObjectSlot, end: CompressedObjectSlot) = Self::visit_pointers);
+rt::forward!(ObjectVisitorForwarder as VisitPointersCompressedMaybeObjectSlot: visit_pointers(this: *mut Self, host: TaggedHeapObject, start: CompressedMaybeObjectSlot, end: CompressedMaybeObjectSlot) = Self::visit_pointers_compressed_maybe_object_slot);
+rt::forward!(ObjectVisitorForwarder as VisitPointer: visit_pointer(this: *mut Self, host: TaggedHeapObject, slot: CompressedObjectSlot) = Self::visit_pointer);
+rt::forward!(ObjectVisitorForwarder as VisitPointerCompressedMaybeObjectSlot: visit_pointer(this: *mut Self, host: TaggedHeapObject, slot: CompressedMaybeObjectSlot) = Self::visit_pointer_compressed_maybe_object_slot);
+rt::forward!(ObjectVisitorForwarder as VisitExternalPointer_2: visit_external_pointer(this: *mut Self, host: TaggedHeapObject, slot: ExternalPointerSlot) = Self::visit_external_pointer);
+rt::forward!(ObjectVisitorForwarder as VisitCppHeapPointer_2: visit_cpp_heap_pointer(this: *mut Self, host: TaggedHeapObject, slot: CppHeapPointerSlot) = Self::visit_cpp_heap_pointer);
+rt::forward!(ObjectVisitorForwarder as VisitEphemeron: visit_ephemeron(this: *mut Self, host: TaggedHeapObject, index: i32, key: CompressedObjectSlot, value: CompressedObjectSlot) = Self::visit_ephemeron);
+rt::forward!(ObjectVisitorForwarder as VisitProtectedPointer_2: visit_protected_pointer(this: *mut Self, host: Tagged<TrustedObject>, slot: ProtectedPointerSlot) = Self::visit_protected_pointer);
+rt::forward!(ObjectVisitorForwarder as VisitProtectedPointerProtectedMaybeObjectSlot_2: visit_protected_pointer(this: *mut Self, host: Tagged<TrustedObject>, slot: ProtectedMaybeObjectSlot) = Self::visit_protected_pointer_protected_maybe_object_slot);
+rt::forward!(ObjectVisitorForwarder as VisitMapPointer: visit_map_pointer(this: *mut Self, host: TaggedHeapObject) = Self::visit_map_pointer);
 
 pub unsafe fn visit_object(isolate: *mut Isolate, object: TaggedHeapObject, visitor: *mut ObjectVisitor) {
-    ((**(visitor as *const *const ObjectVisitorVtable)).visit_map_pointer)(visitor, rt::same_bytes(object));
+    ObjectVisitor::dyn_visit_map_pointer(visitor, object);
     let mut forward_visitor = ObjectVisitorForwarder::new(isolate, visitor);
-    HeapVisitorVtable::<ObjectVisitorForwarder>::visit(&raw mut forward_visitor.base, object);
+    HeapVisitor::<ObjectVisitorForwarder>::visit(&raw mut forward_visitor.base, object);
 }
 
 pub unsafe fn visit_object_local_isolate(
@@ -558,14 +358,14 @@ pub unsafe fn visit_object_local_isolate(
     object: TaggedHeapObject,
     visitor: *mut ObjectVisitor,
 ) {
-    ((**(visitor as *const *const ObjectVisitorVtable)).visit_map_pointer)(visitor, rt::same_bytes(object));
+    ObjectVisitor::dyn_visit_map_pointer(visitor, object);
     let mut forward_visitor = ObjectVisitorForwarder::new_local_isolate(isolate, visitor);
-    HeapVisitorVtable::<ObjectVisitorForwarder>::visit(&raw mut forward_visitor.base, object);
+    HeapVisitor::<ObjectVisitorForwarder>::visit(&raw mut forward_visitor.base, object);
 }
 
 pub unsafe fn visit_object_body(isolate: *mut Isolate, object: TaggedHeapObject, visitor: *mut ObjectVisitor) {
     let mut forward_visitor = ObjectVisitorForwarder::new(isolate, visitor);
-    HeapVisitorVtable::<ObjectVisitorForwarder>::visit(&raw mut forward_visitor.base, object);
+    HeapVisitor::<ObjectVisitorForwarder>::visit(&raw mut forward_visitor.base, object);
 }
 
 pub unsafe fn visit_object_body_map(
@@ -575,7 +375,11 @@ pub unsafe fn visit_object_body_map(
     visitor: *mut ObjectVisitor,
 ) {
     let mut forward_visitor = ObjectVisitorForwarder::new(isolate, visitor);
-    HeapVisitorVtable::<ObjectVisitorForwarder>::visit_map_(&raw mut forward_visitor.base, map, object);
+    HeapVisitor::<ObjectVisitorForwarder>::visit_map_object_visitor_forwarder(
+        &raw mut forward_visitor.base,
+        map,
+        object,
+    );
 }
 
 pub unsafe fn visit_object_body_local_isolate(
@@ -584,5 +388,5 @@ pub unsafe fn visit_object_body_local_isolate(
     visitor: *mut ObjectVisitor,
 ) {
     let mut forward_visitor = ObjectVisitorForwarder::new_local_isolate(isolate, visitor);
-    HeapVisitorVtable::<ObjectVisitorForwarder>::visit(&raw mut forward_visitor.base, object);
+    HeapVisitor::<ObjectVisitorForwarder>::visit(&raw mut forward_visitor.base, object);
 }

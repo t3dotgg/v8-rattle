@@ -8,7 +8,7 @@ use crate::lib::memory::{
     UniquePtrAddressRegionTestConstexprTest, UniquePtrAddressRegionTestContainsTest,
     UniquePtrAddressRegionTestGetOverlapTest, allocator, make_unique,
 };
-use crate::lib::string::basic_string;
+use crate::lib::string::string;
 use crate::src::base::address_region::AddressRegion;
 use crate::src::base::logging::check;
 use crate::src::base::macros::arraysize;
@@ -19,7 +19,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{get_test_type_id, make_and_register_test_info};
 
@@ -85,31 +85,20 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrAddressRegionTestContainsTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"AddressRegionTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"AddressRegionTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Contains".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/base/address-region-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    13,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/base/address-region-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                13,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/address-region-unittest.cc".as_ptr(),
@@ -119,12 +108,15 @@ pub unsafe fn start_test_info() {
                 c"../../test/unittests/base/address-region-unittest.cc".as_ptr(),
                 13,
             ),
-            UniquePtrAddressRegionTestContainsTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<AddressRegionTestContainsTest>>(
-                    TestFactoryImplVtable::<AddressRegionTestContainsTest>::new_address_region_test_contains_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrAddressRegionTestContainsTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<AddressRegionTestContainsTest>,
+                    UniquePtrAddressRegionTestContainsTest,
+                >(
+                    TestFactoryImpl::<AddressRegionTestContainsTest>::new_address_region_test_contains_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -140,7 +132,7 @@ impl AddressRegionTestContainsTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const ADDRESS_REGION_TEST_CONTAINS_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(ADDRESS_REGION_TEST_CONTAINS_TEST_VTABLE);
     }
 
     #[inline]
@@ -521,31 +513,20 @@ pub static ADDRESS_REGION_TEST_GET_OVERLAP_TEST_TEST_INFO: rt::Late<*mut TestInf
 
 pub unsafe fn start_address_region_test_get_overlap_test_test_info() {
     *ADDRESS_REGION_TEST_GET_OVERLAP_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrAddressRegionTestGetOverlapTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"AddressRegionTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"AddressRegionTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"GetOverlap".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/base/address-region-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    64,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/base/address-region-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                64,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/address-region-unittest.cc".as_ptr(),
@@ -555,13 +536,15 @@ pub unsafe fn start_address_region_test_get_overlap_test_test_info() {
                 c"../../test/unittests/base/address-region-unittest.cc".as_ptr(),
                 64,
             ),
-            UniquePtrAddressRegionTestGetOverlapTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<AddressRegionTestGetOverlapTest>>(
-                    TestFactoryImplVtable::<AddressRegionTestGetOverlapTest>::new_address_region_test_get_overlap_test(
-                    ),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrAddressRegionTestGetOverlapTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<AddressRegionTestGetOverlapTest>,
+                    UniquePtrAddressRegionTestGetOverlapTest,
+                >(
+                    TestFactoryImpl::<AddressRegionTestGetOverlapTest>::new_address_region_test_get_overlap_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -570,7 +553,7 @@ impl AddressRegionTestGetOverlapTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const ADDRESS_REGION_TEST_GET_OVERLAP_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(ADDRESS_REGION_TEST_GET_OVERLAP_TEST_VTABLE);
     }
 
     #[inline]
@@ -620,31 +603,20 @@ pub static ADDRESS_REGION_TEST_CONSTEXPR_TEST_TEST_INFO: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_address_region_test_constexpr_test_test_info() {
     *ADDRESS_REGION_TEST_CONSTEXPR_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrAddressRegionTestConstexprTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"AddressRegionTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"AddressRegionTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Constexpr".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/base/address-region-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    86,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/base/address-region-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                86,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/address-region-unittest.cc".as_ptr(),
@@ -654,12 +626,15 @@ pub unsafe fn start_address_region_test_constexpr_test_test_info() {
                 c"../../test/unittests/base/address-region-unittest.cc".as_ptr(),
                 86,
             ),
-            UniquePtrAddressRegionTestConstexprTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<AddressRegionTestConstexprTest>>(
-                    TestFactoryImplVtable::<AddressRegionTestConstexprTest>::new_address_region_test_constexpr_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrAddressRegionTestConstexprTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<AddressRegionTestConstexprTest>,
+                    UniquePtrAddressRegionTestConstexprTest,
+                >(
+                    TestFactoryImpl::<AddressRegionTestConstexprTest>::new_address_region_test_constexpr_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -668,7 +643,7 @@ impl AddressRegionTestConstexprTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const ADDRESS_REGION_TEST_CONSTEXPR_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(ADDRESS_REGION_TEST_CONSTEXPR_TEST_VTABLE);
     }
 
     #[inline]

@@ -8,14 +8,14 @@ use crate::lib::memory::{
     UniquePtrBytecodeOperandsTestIsScalableSignedByteTest, UniquePtrBytecodeOperandsTestIsScalableUnsignedByteTest,
     allocator, make_unique,
 };
-use crate::lib::string::basic_string;
+use crate::lib::string::string;
 use crate::src::base::logging::v8_fatal;
 use crate::src::interpreter::bytecode_operands::{BytecodeOperands, OperandType};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{get_test_type_id, make_and_register_test_info};
 
@@ -149,45 +149,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrBytecodeOperandsTestIsScalableSignedByteTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"BytecodeOperandsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"IsScalableSignedByte".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/interpreter/bytecode-operands-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    17,
-                );
-                t_2.live()
-            },
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/interpreter/bytecode-operands-unittest.cc".as_ptr(),
-                17,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/interpreter/bytecode-operands-unittest.cc".as_ptr(),
-                17,
-            ),
-            UniquePtrBytecodeOperandsTestIsScalableSignedByteTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<BytecodeOperandsTestIsScalableSignedByteTest>>(TestFactoryImplVtable::<BytecodeOperandsTestIsScalableSignedByteTest>::new_bytecode_operands_test_is_scalable_signed_byte_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BytecodeOperandsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IsScalableSignedByte".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/interpreter/bytecode-operands-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 17)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/interpreter/bytecode-operands-unittest.cc".as_ptr(), 17), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/interpreter/bytecode-operands-unittest.cc".as_ptr(), 17), UniquePtrBytecodeOperandsTestIsScalableSignedByteTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BytecodeOperandsTestIsScalableSignedByteTest>, UniquePtrBytecodeOperandsTestIsScalableSignedByteTest>(TestFactoryImpl::<BytecodeOperandsTestIsScalableSignedByteTest>::new_bytecode_operands_test_is_scalable_signed_byte_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -195,8 +157,7 @@ impl BytecodeOperandsTestIsScalableSignedByteTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr =
-            &raw const BYTECODE_OPERANDS_TEST_IS_SCALABLE_SIGNED_BYTE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(BYTECODE_OPERANDS_TEST_IS_SCALABLE_SIGNED_BYTE_TEST_VTABLE);
     }
 
     #[inline]
@@ -363,45 +324,7 @@ pub static BYTECODE_OPERANDS_TEST_IS_SCALABLE_UNSIGNED_BYTE_TEST_TEST_INFO: rt::
 
 pub unsafe fn start_bytecode_operands_test_is_scalable_unsigned_byte_test_test_info() {
     *BYTECODE_OPERANDS_TEST_IS_SCALABLE_UNSIGNED_BYTE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrBytecodeOperandsTestIsScalableUnsignedByteTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"BytecodeOperandsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"IsScalableUnsignedByte".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/interpreter/bytecode-operands-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    31,
-                );
-                t_2.live()
-            },
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/interpreter/bytecode-operands-unittest.cc".as_ptr(),
-                31,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/interpreter/bytecode-operands-unittest.cc".as_ptr(),
-                31,
-            ),
-            UniquePtrBytecodeOperandsTestIsScalableUnsignedByteTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<BytecodeOperandsTestIsScalableUnsignedByteTest>>(TestFactoryImplVtable::<BytecodeOperandsTestIsScalableUnsignedByteTest>::new_bytecode_operands_test_is_scalable_unsigned_byte_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BytecodeOperandsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IsScalableUnsignedByte".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/interpreter/bytecode-operands-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 31)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/interpreter/bytecode-operands-unittest.cc".as_ptr(), 31), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/interpreter/bytecode-operands-unittest.cc".as_ptr(), 31), UniquePtrBytecodeOperandsTestIsScalableUnsignedByteTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BytecodeOperandsTestIsScalableUnsignedByteTest>, UniquePtrBytecodeOperandsTestIsScalableUnsignedByteTest>(TestFactoryImpl::<BytecodeOperandsTestIsScalableUnsignedByteTest>::new_bytecode_operands_test_is_scalable_unsigned_byte_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -409,8 +332,7 @@ impl BytecodeOperandsTestIsScalableUnsignedByteTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr =
-            &raw const BYTECODE_OPERANDS_TEST_IS_SCALABLE_UNSIGNED_BYTE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(BYTECODE_OPERANDS_TEST_IS_SCALABLE_UNSIGNED_BYTE_TEST_VTABLE);
     }
 
     #[inline]

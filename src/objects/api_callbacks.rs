@@ -8,25 +8,27 @@ use crate::include::v8_internal::{
     ACCESSOR_INFO_GETTER_TAG, ACCESSOR_INFO_SETTER_TAG, API_INDEXED_PROPERTY_DEFINER_CALLBACK_TAG,
     API_INDEXED_PROPERTY_DELETER_CALLBACK_TAG, API_INDEXED_PROPERTY_DESCRIPTOR_CALLBACK_TAG,
     API_INDEXED_PROPERTY_ENUMERATOR_CALLBACK_TAG, API_INDEXED_PROPERTY_GETTER_CALLBACK_TAG,
-    API_INDEXED_PROPERTY_INDEX_OF_CALLBACK_TAG, API_INDEXED_PROPERTY_QUERY_CALLBACK_TAG,
-    API_INDEXED_PROPERTY_SETTER_CALLBACK_TAG, API_NAMED_PROPERTY_DEFINER_CALLBACK_TAG,
-    API_NAMED_PROPERTY_DELETER_CALLBACK_TAG, API_NAMED_PROPERTY_DESCRIPTOR_CALLBACK_TAG,
-    API_NAMED_PROPERTY_ENUMERATOR_CALLBACK_TAG, API_NAMED_PROPERTY_GETTER_CALLBACK_TAG,
+    API_INDEXED_PROPERTY_INDEX_OF_CALLBACK_TAG, API_INDEXED_PROPERTY_ITERABLE_TO_LIST_CALLBACK_TAG,
+    API_INDEXED_PROPERTY_QUERY_CALLBACK_TAG, API_INDEXED_PROPERTY_SETTER_CALLBACK_TAG,
+    API_NAMED_PROPERTY_DEFINER_CALLBACK_TAG, API_NAMED_PROPERTY_DELETER_CALLBACK_TAG,
+    API_NAMED_PROPERTY_DESCRIPTOR_CALLBACK_TAG, API_NAMED_PROPERTY_ENUMERATOR_CALLBACK_TAG,
+    API_NAMED_PROPERTY_GETTER_CALLBACK_TAG, API_NAMED_PROPERTY_QUERY_CALLBACK_TAG,
     API_NAMED_PROPERTY_SETTER_CALLBACK_TAG, Internals, NULL_ADDRESS,
 };
 use crate::include::v8_object::SideEffectType;
 use crate::src::base::bit_field::{
     BIT_FIELD_SHIFT_0, BIT_FIELD_SHIFT_1, BIT_FIELD_SHIFT_2, BIT_FIELD_SHIFT_3, BIT_FIELD_SHIFT_4, BIT_FIELD_SHIFT_5,
-    BIT_FIELD_SHIFT_6, BitFieldBool0U32, BitFieldBool1U32, BitFieldBool2U32, BitFieldBool3U32, BitFieldBool5U32,
-    BitFieldSideEffectType2, BitFieldSideEffectType4, BitFieldU32_6_3,
+    BIT_FIELD_SHIFT_6, BitField,
 };
 use crate::src::base::logging::{check, v8_fatal};
 use crate::src::codegen::external_reference::{ExternalReference, ExternalReferenceType};
 use crate::src::copies::base::logging::cmp_ne_impl_side_effect_type;
 use crate::src::copies::lib::algorithm::fill_n_u8;
 use crate::src::execution::isolate::Isolate;
-use crate::src::objects::bit_field_group::BitFieldGroup;
+use crate::src::heap::factory_base::Construct;
+use crate::src::objects::bit_field_group::{BitFieldGroup, New};
 use crate::src::objects::casting::{cast, try_cast_tagged};
+use crate::src::objects::foreign::Foreign;
 use crate::src::objects::heap_object::{AllocationWitness, HeapObject};
 use crate::src::objects::js_objects::{JSGlobalObject, JSGlobalProxy, JSObject};
 use crate::src::objects::name::Name;
@@ -35,9 +37,9 @@ use crate::src::objects::oddball::Undefined;
 use crate::src::objects::property_details::PropertyAttributes;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::struct_::Struct;
-use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedObject, TaggedUnion};
+use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedObject, TaggedUnionForeign, TaggedUnionInterceptorInfo};
 use crate::src::objects::tagged_field::TaggedMember;
-use crate::src::objects::union::{UnionForeign, UnionInterceptorInfo};
+use crate::src::objects::union::Union3;
 use crate::src::sandbox::external_pointer::{ExternalPointerMember, ExternalPointerMember_2};
 use crate::src::sandbox::isolate::IsolateForSandbox;
 use rt::offset_of;
@@ -62,12 +64,12 @@ pub struct AccessorInfoFlags {
 impl AccessorInfoFlags {
     #[inline]
     pub unsafe fn setter_side_effect_type(self) -> SideEffectType {
-        self.base.get::<SideEffectType, 4, 2, { BitFieldSideEffectType4::MASK_SIDE_EFFECT_TYPE }, { BIT_FIELD_SHIFT_4 }, 0, 0>()
+        self.base.get::<SideEffectType, 4, 2, { <BitField<SideEffectType, 4, 2>>::MASK_SIDE_EFFECT_TYPE }, { BIT_FIELD_SHIFT_4 }, 0, 0>()
     }
 
     #[inline]
     pub unsafe fn with_setter_side_effect_type(self, value: SideEffectType) -> Self {
-        self.base.with::<SideEffectType, 4, 2, { BitFieldSideEffectType4::MASK_SIDE_EFFECT_TYPE }, { BIT_FIELD_SHIFT_4 }, 0, 0, 0>(value)
+        self.base.with::<SideEffectType, 4, 2, { <BitField<SideEffectType, 4, 2>>::MASK_SIDE_EFFECT_TYPE }, { BIT_FIELD_SHIFT_4 }, 0, 0, 0>(value)
     }
 
     #[inline]
@@ -77,14 +79,7 @@ impl AccessorInfoFlags {
     pub unsafe fn new() -> Self { Self { base: BitFieldGroup::<Self, u32>::new() } }
 }
 
-pub trait New<T>: Sized {
-    unsafe fn new(p1: T) -> Self;
-}
-
-impl New<u32> for AccessorInfoFlags {
-    #[inline(always)]
-    unsafe fn new(p1: u32) -> Self { AccessorInfoFlags::from_u32(p1) }
-}
+rt::forward!(AccessorInfoFlags as New<u32>: new(p1: u32) -> Self = Self::from_u32);
 
 impl AccessorInfo {
     pub const OPTIONAL_PADDING_OFFSET: i32 = (offset_of!(Self, flags) + size_of::<u32>()) as i32;
@@ -100,9 +95,9 @@ impl AccessorInfo {
 #[derive(Clone, Copy)]
 pub struct AccessCheckInfo {
     pub base: Struct,
-    pub callback: TaggedMember<UnionForeign>,
-    pub named_interceptor: TaggedMember<UnionInterceptorInfo>,
-    pub indexed_interceptor: TaggedMember<UnionInterceptorInfo>,
+    pub callback: TaggedMember<Union3<Smi, Foreign, Undefined>>,
+    pub named_interceptor: TaggedMember<Union3<Smi, InterceptorInfo, Undefined>>,
+    pub indexed_interceptor: TaggedMember<Union3<Smi, InterceptorInfo, Undefined>>,
     pub data: TaggedMember<Object>,
 }
 
@@ -131,11 +126,11 @@ pub struct InterceptorInfoFlags {
 
 impl InterceptorInfoFlags {
     #[inline]
-    pub unsafe fn named(self) -> bool { self.base.get::<bool, 2, 1, { BitFieldBool2U32::MASK_BOOL }, 0, 0, 0>() }
+    pub unsafe fn named(self) -> bool { self.base.get::<bool, 2, 1, { <BitField<bool, 2, 1>>::MASK_BOOL }, 0, 0, 0>() }
 
     #[inline]
     pub unsafe fn with_named(self, value: bool) -> Self {
-        self.base.with::<bool, 2, 1, { BitFieldBool2U32::MASK_BOOL }, { BIT_FIELD_SHIFT_2 }, 0, 0, 0>(value)
+        self.base.with::<bool, 2, 1, { <BitField<bool, 2, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_2 }, 0, 0, 0>(value)
     }
 
     #[inline]
@@ -145,10 +140,7 @@ impl InterceptorInfoFlags {
     pub unsafe fn new() -> Self { Self { base: BitFieldGroup::<Self, u32>::new() } }
 }
 
-impl New<u32> for InterceptorInfoFlags {
-    #[inline(always)]
-    unsafe fn new(p1: u32) -> Self { InterceptorInfoFlags::from_u32(p1) }
-}
+rt::forward!(InterceptorInfoFlags as New<u32>: new(p1: u32) -> Self = Self::from_u32);
 
 impl InterceptorInfo {
     pub const OPTIONAL_PADDING_OFFSET: i32 = (offset_of!(Self, flags) + size_of::<u32>()) as i32;
@@ -166,23 +158,19 @@ const _: () = assert!(Internals::CALLBACK_INFO_DATA_OFFSET as usize == offset_of
 
 const _: () = assert!(Internals::CALLBACK_INFO_DATA_OFFSET as usize == offset_of!(InterceptorInfo, data));
 
-pub trait Construct: Sized {
-    unsafe fn construct(this: *mut Self, witness: *const AllocationWitness);
-}
-
 impl AccessCheckInfo {
     #[inline]
     pub unsafe fn construct(this: *mut Self, witness: *const AllocationWitness) {
         Struct::construct(this as *mut Struct, AllocationWitness::roots(witness).access_check_info_map());
-        <TaggedMember<UnionForeign>>::construct_from_read_only::<Undefined, TaggedUnion<UnionForeign, TaggedObject>>(
+        <TaggedMember<Union3<Smi, Foreign, Undefined>>>::construct_from_read_only::<Undefined, TaggedUnionForeign>(
             &raw mut (*this).callback,
             AllocationWitness::roots(witness).undefined_value(),
         );
-        <TaggedMember<UnionInterceptorInfo>>::construct::<TaggedObject>(
+        <TaggedMember<Union3<Smi, InterceptorInfo, Undefined>>>::construct::<TaggedObject>(
             &raw mut (*this).named_interceptor,
             Smi::zero(),
         );
-        <TaggedMember<UnionInterceptorInfo>>::construct::<TaggedObject>(
+        <TaggedMember<Union3<Smi, InterceptorInfo, Undefined>>>::construct::<TaggedObject>(
             &raw mut (*this).indexed_interceptor,
             Smi::zero(),
         );
@@ -193,24 +181,15 @@ impl AccessCheckInfo {
     }
 }
 
-impl Construct for AccessCheckInfo {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self, witness: *const AllocationWitness) {
-        AccessCheckInfo::construct(this, witness)
-    }
-}
+rt::forward!(AccessCheckInfo as Construct: construct(this: *mut Self, witness: *const AllocationWitness) = Self::construct);
 
 impl AccessCheckInfo {
     #[inline]
-    pub unsafe fn callback(this: *const Self) -> TaggedUnion<UnionForeign, TaggedObject> { (*this).callback.load_3() }
+    pub unsafe fn callback(this: *const Self) -> TaggedUnionForeign { (*this).callback.load_3() }
 
     #[inline]
-    pub unsafe fn set_callback(
-        this: *mut Self,
-        value: TaggedUnion<UnionForeign, TaggedObject>,
-        mode: WriteBarrierMode,
-    ) {
-        <TaggedMember<UnionForeign>>::store_heap_object_ptr_2(
+    pub unsafe fn set_callback(this: *mut Self, value: TaggedUnionForeign, mode: WriteBarrierMode) {
+        <TaggedMember<Union3<Smi, Foreign, Undefined>>>::store_heap_object_ptr_2(
             &raw mut (*this).callback,
             &raw mut (*this).base.base,
             value,
@@ -219,17 +198,13 @@ impl AccessCheckInfo {
     }
 
     #[inline]
-    pub unsafe fn named_interceptor(this: *const Self) -> TaggedUnion<UnionInterceptorInfo, TaggedObject> {
+    pub unsafe fn named_interceptor(this: *const Self) -> TaggedUnionInterceptorInfo {
         (*this).named_interceptor.load_3()
     }
 
     #[inline]
-    pub unsafe fn set_named_interceptor(
-        this: *mut Self,
-        value: TaggedUnion<UnionInterceptorInfo, TaggedObject>,
-        mode: WriteBarrierMode,
-    ) {
-        <TaggedMember<UnionInterceptorInfo>>::store_heap_object_ptr_2(
+    pub unsafe fn set_named_interceptor(this: *mut Self, value: TaggedUnionInterceptorInfo, mode: WriteBarrierMode) {
+        <TaggedMember<Union3<Smi, InterceptorInfo, Undefined>>>::store_heap_object_ptr_2(
             &raw mut (*this).named_interceptor,
             &raw mut (*this).base.base,
             value,
@@ -238,17 +213,13 @@ impl AccessCheckInfo {
     }
 
     #[inline]
-    pub unsafe fn indexed_interceptor(this: *const Self) -> TaggedUnion<UnionInterceptorInfo, TaggedObject> {
+    pub unsafe fn indexed_interceptor(this: *const Self) -> TaggedUnionInterceptorInfo {
         (*this).indexed_interceptor.load_3()
     }
 
     #[inline]
-    pub unsafe fn set_indexed_interceptor(
-        this: *mut Self,
-        value: TaggedUnion<UnionInterceptorInfo, TaggedObject>,
-        mode: WriteBarrierMode,
-    ) {
-        <TaggedMember<UnionInterceptorInfo>>::store_heap_object_ptr_2(
+    pub unsafe fn set_indexed_interceptor(this: *mut Self, value: TaggedUnionInterceptorInfo, mode: WriteBarrierMode) {
+        <TaggedMember<Union3<Smi, InterceptorInfo, Undefined>>>::store_heap_object_ptr_2(
             &raw mut (*this).indexed_interceptor,
             &raw mut (*this).base.base,
             value,
@@ -325,7 +296,7 @@ impl AccessorInfo {
 
     #[inline]
     pub unsafe fn init_getter(this: *mut Self, isolate: IsolateForSandbox, initial_value: usize) {
-        HeapObject::init_external_pointer_field::<59>(
+        HeapObject::init_external_pointer_field::<{ ACCESSOR_INFO_GETTER_TAG }>(
             this as *mut HeapObject,
             offset_of!(Self, getter),
             isolate,
@@ -342,7 +313,7 @@ impl AccessorInfo {
             return;
         }
         value = ExternalReference::redirect(value, ExternalReferenceType::DIRECT_GETTER_CALL);
-        HeapObject::write_external_pointer_field::<59>(
+        HeapObject::write_external_pointer_field::<{ ACCESSOR_INFO_GETTER_TAG }>(
             this as *mut HeapObject,
             offset_of!(Self, getter),
             isolate,
@@ -357,7 +328,7 @@ impl AccessorInfo {
             return;
         }
         value = ExternalReference::unwrap_redirection(value);
-        HeapObject::write_external_pointer_field::<59>(
+        HeapObject::write_external_pointer_field::<{ ACCESSOR_INFO_GETTER_TAG }>(
             this as *mut HeapObject,
             offset_of!(Self, getter),
             isolate,
@@ -367,7 +338,7 @@ impl AccessorInfo {
 
     #[inline]
     pub unsafe fn set_getter(this: *mut Self, isolate: IsolateForSandbox, value: usize) {
-        HeapObject::write_external_pointer_field::<59>(
+        HeapObject::write_external_pointer_field::<{ ACCESSOR_INFO_GETTER_TAG }>(
             this as *mut HeapObject,
             offset_of!(Self, getter),
             isolate,
@@ -380,7 +351,7 @@ impl AccessorInfo {
     #[inline]
     pub unsafe fn init_setter(this: *mut Self, isolate: IsolateForSandbox, initial_value: usize) {
         let the_value = initial_value as *const SetSetterC2440_2 as usize;
-        HeapObject::init_external_pointer_field::<60>(
+        HeapObject::init_external_pointer_field::<{ ACCESSOR_INFO_SETTER_TAG }>(
             this as *mut HeapObject,
             offset_of!(Self, setter),
             isolate,
@@ -392,7 +363,7 @@ impl AccessorInfo {
     #[inline]
     pub unsafe fn set_setter(this: *mut Self, isolate: IsolateForSandbox, value: usize) {
         let the_value = value as *const SetSetterC2440 as usize;
-        HeapObject::write_external_pointer_field::<60>(
+        HeapObject::write_external_pointer_field::<{ ACCESSOR_INFO_SETTER_TAG }>(
             this as *mut HeapObject,
             offset_of!(Self, setter),
             isolate,
@@ -442,7 +413,7 @@ impl AccessorInfo {
 
     #[inline]
     pub unsafe fn replace_on_access(this: *const Self) -> bool {
-        Self::flags(this).base.get::<bool, 1, 1, { BitFieldBool1U32::MASK_BOOL }, 0, 0, 0>()
+        Self::flags(this).base.get::<bool, 1, 1, { <BitField<bool, 1, 1>>::MASK_BOOL }, 0, 0, 0>()
     }
 
     #[inline]
@@ -451,13 +422,13 @@ impl AccessorInfo {
             this,
             Self::flags(this)
                 .base
-                .with::<bool, 1, 1, { BitFieldBool1U32::MASK_BOOL }, { BIT_FIELD_SHIFT_1 }, 0, 0, 0>(value),
+                .with::<bool, 1, 1, { <BitField<bool, 1, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_1 }, 0, 0, 0>(value),
         );
     }
 
     #[inline]
     pub unsafe fn is_sloppy(this: *const Self) -> bool {
-        Self::flags(this).base.get::<bool, 0, 1, { BitFieldBool0U32::MASK_BOOL }, 0, 0, 0>()
+        Self::flags(this).base.get::<bool, 0, 1, { <BitField<bool, 0, 1>>::MASK_BOOL }, 0, 0, 0>()
     }
 
     #[inline]
@@ -466,18 +437,18 @@ impl AccessorInfo {
             this,
             Self::flags(this)
                 .base
-                .with::<bool, 0, 1, { BitFieldBool0U32::MASK_BOOL }, { BIT_FIELD_SHIFT_0 }, 0, 0, 0>(value),
+                .with::<bool, 0, 1, { <BitField<bool, 0, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_0 }, 0, 0, 0>(value),
         );
     }
 
     #[inline]
     pub unsafe fn getter_side_effect_type(this: *const Self) -> SideEffectType {
-        Self::flags(this).base.get::<SideEffectType, 2, 2, { BitFieldSideEffectType2::MASK_SIDE_EFFECT_TYPE }, { BIT_FIELD_SHIFT_2 }, 0, 0>()
+        Self::flags(this).base.get::<SideEffectType, 2, 2, { <BitField<SideEffectType, 2, 2>>::MASK_SIDE_EFFECT_TYPE }, { BIT_FIELD_SHIFT_2 }, 0, 0>()
     }
 
     #[inline]
     pub unsafe fn set_getter_side_effect_type(this: *mut Self, value: SideEffectType) {
-        Self::set_flags(this, Self::flags(this).base.with::<SideEffectType, 2, 2, { BitFieldSideEffectType2::MASK_SIDE_EFFECT_TYPE }, { BIT_FIELD_SHIFT_2 }, 0, 0, 0>(value));
+        Self::set_flags(this, Self::flags(this).base.with::<SideEffectType, 2, 2, { <BitField<SideEffectType, 2, 2>>::MASK_SIDE_EFFECT_TYPE }, { BIT_FIELD_SHIFT_2 }, 0, 0, 0>(value));
     }
 
     #[inline]
@@ -501,7 +472,7 @@ impl AccessorInfo {
     /// the actual attributes of a property.
     #[inline]
     pub unsafe fn initial_property_attributes(this: *const Self) -> PropertyAttributes {
-        Self::flags(this).base.get::<PropertyAttributes, 6, 3, { BitFieldU32_6_3::MASK_PROPERTY_ATTRIBUTES }, { BIT_FIELD_SHIFT_6 }, 0, 0>()
+        Self::flags(this).base.get::<PropertyAttributes, 6, 3, { BitField::<u32, 6, 3, u32>::MASK_PROPERTY_ATTRIBUTES }, { BIT_FIELD_SHIFT_6 }, 0, 0>()
     }
 
     #[inline]
@@ -582,7 +553,7 @@ impl InterceptorInfo {
             return;
         }
         value = ExternalReference::redirect(value, ExternalReferenceType::DIRECT_GETTER_CALL);
-        HeapObject::write_lazily_initialized_external_pointer_field::<62>(
+        HeapObject::write_lazily_initialized_external_pointer_field::<{ API_NAMED_PROPERTY_GETTER_CALLBACK_TAG }>(
             this as *mut HeapObject,
             offset_of!(Self, getter),
             isolate,
@@ -615,7 +586,7 @@ impl InterceptorInfo {
             return;
         }
         value = ExternalReference::unwrap_redirection(value);
-        HeapObject::write_lazily_initialized_external_pointer_field::<62>(
+        HeapObject::write_lazily_initialized_external_pointer_field::<{ API_NAMED_PROPERTY_GETTER_CALLBACK_TAG }>(
             this as *mut HeapObject,
             offset_of!(Self, getter),
             isolate,
@@ -625,7 +596,7 @@ impl InterceptorInfo {
 
     #[inline]
     pub unsafe fn set_named_getter(this: *mut Self, isolate: IsolateForSandbox, value: usize) {
-        HeapObject::write_lazily_initialized_external_pointer_field::<62>(
+        HeapObject::write_lazily_initialized_external_pointer_field::<{ API_NAMED_PROPERTY_GETTER_CALLBACK_TAG }>(
             this as *mut HeapObject,
             offset_of!(Self, getter),
             isolate,
@@ -654,7 +625,7 @@ impl InterceptorInfo {
             return;
         }
         value = ExternalReference::redirect(value, ExternalReferenceType::DIRECT_SETTER_CALL);
-        HeapObject::write_lazily_initialized_external_pointer_field::<63>(
+        HeapObject::write_lazily_initialized_external_pointer_field::<{ API_NAMED_PROPERTY_SETTER_CALLBACK_TAG }>(
             this as *mut HeapObject,
             offset_of!(Self, setter),
             isolate,
@@ -687,7 +658,7 @@ impl InterceptorInfo {
             return;
         }
         value = ExternalReference::unwrap_redirection(value);
-        HeapObject::write_lazily_initialized_external_pointer_field::<63>(
+        HeapObject::write_lazily_initialized_external_pointer_field::<{ API_NAMED_PROPERTY_SETTER_CALLBACK_TAG }>(
             this as *mut HeapObject,
             offset_of!(Self, setter),
             isolate,
@@ -697,7 +668,7 @@ impl InterceptorInfo {
 
     #[inline]
     pub unsafe fn set_named_setter(this: *mut Self, isolate: IsolateForSandbox, value: usize) {
-        HeapObject::write_lazily_initialized_external_pointer_field::<63>(
+        HeapObject::write_lazily_initialized_external_pointer_field::<{ API_NAMED_PROPERTY_SETTER_CALLBACK_TAG }>(
             this as *mut HeapObject,
             offset_of!(Self, setter),
             isolate,
@@ -732,7 +703,7 @@ impl InterceptorInfo {
     #[inline]
     pub unsafe fn set_named_query(this: *mut Self, isolate: IsolateForSandbox, value: usize) {
         let the_value = value as *const SetNamedQueryC2440 as usize;
-        HeapObject::write_lazily_initialized_external_pointer_field::<61>(
+        HeapObject::write_lazily_initialized_external_pointer_field::<{ API_NAMED_PROPERTY_QUERY_CALLBACK_TAG }>(
             this as *mut HeapObject,
             offset_of!(Self, query),
             isolate,
@@ -783,7 +754,7 @@ impl InterceptorInfo {
     #[inline]
     pub unsafe fn set_named_descriptor(this: *mut Self, isolate: IsolateForSandbox, value: usize) {
         let the_value = value as *const NamedDescriptorC2440_2 as usize;
-        HeapObject::write_lazily_initialized_external_pointer_field::<64>(
+        HeapObject::write_lazily_initialized_external_pointer_field::<{ API_NAMED_PROPERTY_DESCRIPTOR_CALLBACK_TAG }>(
             this as *mut HeapObject,
             offset_of!(Self, descriptor),
             isolate,
@@ -831,7 +802,7 @@ impl InterceptorInfo {
     #[inline]
     pub unsafe fn set_named_deleter(this: *mut Self, isolate: IsolateForSandbox, value: usize) {
         let the_value = value as *const NamedDeleterC2440_2 as usize;
-        HeapObject::write_lazily_initialized_external_pointer_field::<66>(
+        HeapObject::write_lazily_initialized_external_pointer_field::<{ API_NAMED_PROPERTY_DELETER_CALLBACK_TAG }>(
             this as *mut HeapObject,
             offset_of!(Self, deleter),
             isolate,
@@ -882,7 +853,7 @@ impl InterceptorInfo {
     #[inline]
     pub unsafe fn set_named_enumerator(this: *mut Self, isolate: IsolateForSandbox, value: usize) {
         let the_value = value as *const NamedEnumeratorC2440_2 as usize;
-        HeapObject::write_lazily_initialized_external_pointer_field::<67>(
+        HeapObject::write_lazily_initialized_external_pointer_field::<{ API_NAMED_PROPERTY_ENUMERATOR_CALLBACK_TAG }>(
             this as *mut HeapObject,
             offset_of!(Self, enumerator),
             isolate,
@@ -930,7 +901,7 @@ impl InterceptorInfo {
     #[inline]
     pub unsafe fn set_named_definer(this: *mut Self, isolate: IsolateForSandbox, value: usize) {
         let the_value = value as *const SetNamedDefinerC2440 as usize;
-        HeapObject::write_lazily_initialized_external_pointer_field::<65>(
+        HeapObject::write_lazily_initialized_external_pointer_field::<{ API_NAMED_PROPERTY_DEFINER_CALLBACK_TAG }>(
             this as *mut HeapObject,
             offset_of!(Self, definer),
             isolate,
@@ -966,7 +937,7 @@ impl InterceptorInfo {
     #[inline]
     pub unsafe fn set_indexed_getter(this: *mut Self, isolate: IsolateForSandbox, value: usize) {
         let the_value = value as *const IndexedGetterC2440_2 as usize;
-        HeapObject::write_lazily_initialized_external_pointer_field::<69>(
+        HeapObject::write_lazily_initialized_external_pointer_field::<{ API_INDEXED_PROPERTY_GETTER_CALLBACK_TAG }>(
             this as *mut HeapObject,
             offset_of!(Self, getter),
             isolate,
@@ -1001,7 +972,7 @@ impl InterceptorInfo {
     #[inline]
     pub unsafe fn set_indexed_setter(this: *mut Self, isolate: IsolateForSandbox, value: usize) {
         let the_value = value as *const IndexedSetterC2440_2 as usize;
-        HeapObject::write_lazily_initialized_external_pointer_field::<70>(
+        HeapObject::write_lazily_initialized_external_pointer_field::<{ API_INDEXED_PROPERTY_SETTER_CALLBACK_TAG }>(
             this as *mut HeapObject,
             offset_of!(Self, setter),
             isolate,
@@ -1036,7 +1007,7 @@ impl InterceptorInfo {
     #[inline]
     pub unsafe fn set_indexed_query(this: *mut Self, isolate: IsolateForSandbox, value: usize) {
         let the_value = value as *const SetIndexedQueryC2440 as usize;
-        HeapObject::write_lazily_initialized_external_pointer_field::<68>(
+        HeapObject::write_lazily_initialized_external_pointer_field::<{ API_INDEXED_PROPERTY_QUERY_CALLBACK_TAG }>(
             this as *mut HeapObject,
             offset_of!(Self, query),
             isolate,
@@ -1071,7 +1042,7 @@ impl InterceptorInfo {
     #[inline]
     pub unsafe fn set_indexed_descriptor(this: *mut Self, isolate: IsolateForSandbox, value: usize) {
         let the_value = value as *const SetIndexedDescriptorC2440 as usize;
-        HeapObject::write_lazily_initialized_external_pointer_field::<71>(
+        HeapObject::write_lazily_initialized_external_pointer_field::<{ API_INDEXED_PROPERTY_DESCRIPTOR_CALLBACK_TAG }>(
             this as *mut HeapObject,
             offset_of!(Self, descriptor),
             isolate,
@@ -1106,7 +1077,7 @@ impl InterceptorInfo {
     #[inline]
     pub unsafe fn set_indexed_deleter(this: *mut Self, isolate: IsolateForSandbox, value: usize) {
         let the_value = value as *const IndexedDeleterC2440_2 as usize;
-        HeapObject::write_lazily_initialized_external_pointer_field::<73>(
+        HeapObject::write_lazily_initialized_external_pointer_field::<{ API_INDEXED_PROPERTY_DELETER_CALLBACK_TAG }>(
             this as *mut HeapObject,
             offset_of!(Self, deleter),
             isolate,
@@ -1141,7 +1112,7 @@ impl InterceptorInfo {
     #[inline]
     pub unsafe fn set_indexed_enumerator(this: *mut Self, isolate: IsolateForSandbox, value: usize) {
         let the_value = value as *const IndexedEnumeratorC2440_2 as usize;
-        HeapObject::write_lazily_initialized_external_pointer_field::<74>(
+        HeapObject::write_lazily_initialized_external_pointer_field::<{ API_INDEXED_PROPERTY_ENUMERATOR_CALLBACK_TAG }>(
             this as *mut HeapObject,
             offset_of!(Self, enumerator),
             isolate,
@@ -1176,7 +1147,7 @@ impl InterceptorInfo {
     #[inline]
     pub unsafe fn set_indexed_definer(this: *mut Self, isolate: IsolateForSandbox, value: usize) {
         let the_value = value as *const IndexedDefinerC2440_2 as usize;
-        HeapObject::write_lazily_initialized_external_pointer_field::<72>(
+        HeapObject::write_lazily_initialized_external_pointer_field::<{ API_INDEXED_PROPERTY_DEFINER_CALLBACK_TAG }>(
             this as *mut HeapObject,
             offset_of!(Self, definer),
             isolate,
@@ -1228,7 +1199,7 @@ impl InterceptorInfo {
     #[inline]
     pub unsafe fn set_indexed_index_of(this: *mut Self, isolate: IsolateForSandbox, value: usize) {
         let the_value = value as *const IndexedIndexOfC2440_2 as usize;
-        HeapObject::write_lazily_initialized_external_pointer_field::<75>(
+        HeapObject::write_lazily_initialized_external_pointer_field::<{ API_INDEXED_PROPERTY_INDEX_OF_CALLBACK_TAG }>(
             this as *mut HeapObject,
             offset_of!(Self, index_of),
             isolate,
@@ -1279,12 +1250,9 @@ impl InterceptorInfo {
     #[inline]
     pub unsafe fn set_indexed_iterable_to_list(this: *mut Self, isolate: IsolateForSandbox, value: usize) {
         let the_value = value as *const IndexedIterableToListC2440_2 as usize;
-        HeapObject::write_lazily_initialized_external_pointer_field::<76>(
-            this as *mut HeapObject,
-            offset_of!(Self, iterable_to_list),
-            isolate,
-            the_value,
-        );
+        HeapObject::write_lazily_initialized_external_pointer_field::<
+            { API_INDEXED_PROPERTY_ITERABLE_TO_LIST_CALLBACK_TAG },
+        >(this as *mut HeapObject, offset_of!(Self, iterable_to_list), isolate, the_value);
     }
 }
 
@@ -1303,7 +1271,7 @@ pub struct IndexedIterableToListC2440_2 {
 impl InterceptorInfo {
     #[inline]
     pub unsafe fn can_intercept_symbols(this: *const Self) -> bool {
-        Self::flags(this).base.get::<bool, 0, 1, { BitFieldBool0U32::MASK_BOOL }, 0, 0, 0>()
+        Self::flags(this).base.get::<bool, 0, 1, { <BitField<bool, 0, 1>>::MASK_BOOL }, 0, 0, 0>()
     }
 
     #[inline]
@@ -1312,13 +1280,13 @@ impl InterceptorInfo {
             this,
             Self::flags(this)
                 .base
-                .with::<bool, 0, 1, { BitFieldBool0U32::MASK_BOOL }, { BIT_FIELD_SHIFT_0 }, 0, 0, 0>(value),
+                .with::<bool, 0, 1, { <BitField<bool, 0, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_0 }, 0, 0, 0>(value),
         );
     }
 
     #[inline]
     pub unsafe fn non_masking(this: *const Self) -> bool {
-        Self::flags(this).base.get::<bool, 1, 1, { BitFieldBool1U32::MASK_BOOL }, 0, 0, 0>()
+        Self::flags(this).base.get::<bool, 1, 1, { <BitField<bool, 1, 1>>::MASK_BOOL }, 0, 0, 0>()
     }
 
     #[inline]
@@ -1327,7 +1295,7 @@ impl InterceptorInfo {
             this,
             Self::flags(this)
                 .base
-                .with::<bool, 1, 1, { BitFieldBool1U32::MASK_BOOL }, { BIT_FIELD_SHIFT_1 }, 0, 0, 0>(value),
+                .with::<bool, 1, 1, { <BitField<bool, 1, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_1 }, 0, 0, 0>(value),
         );
     }
 
@@ -1336,7 +1304,7 @@ impl InterceptorInfo {
 
     #[inline]
     pub unsafe fn has_no_side_effect(this: *const Self) -> bool {
-        Self::flags(this).base.get::<bool, 3, 1, { BitFieldBool3U32::MASK_BOOL }, 0, 0, 0>()
+        Self::flags(this).base.get::<bool, 3, 1, { <BitField<bool, 3, 1>>::MASK_BOOL }, 0, 0, 0>()
     }
 
     #[inline]
@@ -1345,13 +1313,13 @@ impl InterceptorInfo {
             this,
             Self::flags(this)
                 .base
-                .with::<bool, 3, 1, { BitFieldBool3U32::MASK_BOOL }, { BIT_FIELD_SHIFT_3 }, 0, 0, 0>(value),
+                .with::<bool, 3, 1, { <BitField<bool, 3, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_3 }, 0, 0, 0>(value),
         );
     }
 
     #[inline]
     pub unsafe fn has_dont_delete_property(this: *const Self) -> bool {
-        Self::flags(this).base.get::<bool, 5, 1, { BitFieldBool5U32::MASK_BOOL }, 0, 0, 0>()
+        Self::flags(this).base.get::<bool, 5, 1, { <BitField<bool, 5, 1>>::MASK_BOOL }, 0, 0, 0>()
     }
 
     #[inline]
@@ -1360,7 +1328,7 @@ impl InterceptorInfo {
             this,
             Self::flags(this)
                 .base
-                .with::<bool, 5, 1, { BitFieldBool5U32::MASK_BOOL }, { BIT_FIELD_SHIFT_5 }, 0, 0, 0>(value),
+                .with::<bool, 5, 1, { <BitField<bool, 5, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_5 }, 0, 0, 0>(value),
         );
     }
 

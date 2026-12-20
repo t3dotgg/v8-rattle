@@ -5,17 +5,18 @@
 // From test/wasm-api-tests/reflect.cc
 
 use crate::imports::strncmp;
-use crate::lib::memory::{UniquePtrWasmCapiTestReflectTest, allocator, make_unique};
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::basic_string_view;
+use crate::lib::memory::{UniquePtrWasmCapiTestReflectTest, allocator, make_unique, unique_ptr};
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
 use crate::src::base::logging::unreachable;
-use crate::src::codegen::signature::Signature;
+use crate::src::codegen::signature::FunctionSig;
 use crate::src::wasm::value_type::{ValueType, WASM_EXTERN_REF, WASM_F32, WASM_F64, WASM_FUNC_REF, WASM_I32, WASM_I64};
 use crate::src::wasm::wasm_constants::{EXTERNAL_MEMORY, EXTERNAL_TABLE};
 use crate::src::wasm::wasm_init_expr::WasmInitExpr;
 use crate::src::wasm::wasm_module::AddressType;
 use crate::src::wasm::wasm_module_builder::WasmModuleBuilder;
 use crate::src::wasm::wasm_opcodes::EXPR_UNREACHABLE;
+use crate::test_::wasm_api_tests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_wasm_capi_test;
 use crate::test_::wasm_api_tests::wasm_api_test::WasmCapiTest;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
@@ -24,12 +25,12 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable, get_type_id_wasm_capi_test,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
 use crate::third_party::wasm_api::wasm::{
-    ExportType, Extern, ExternKind, ExternType, Func, FuncType, GlobalType, MemoryType, Module, Mutability, TableType,
-    ValKind, ValType, VecExportType, VecExtern, VecValType, vec,
+    ExportType, Extern, ExternKind, ExternType, Func, FuncType, GlobalType, MemoryType, Module, Mutability, Name,
+    TableType, ValKind, ValType, destroyer, vec,
 };
 
 pub static FUNC_NAME: rt::Global<*const i8> = rt::Global::new(c"func1".as_ptr());
@@ -40,7 +41,7 @@ pub static TABLE_NAME: rt::Global<*const i8> = rt::Global::new(c"table3".as_ptr(
 
 pub static MEMORY_NAME: rt::Global<*const i8> = rt::Global::new(c"memory4".as_ptr());
 
-pub unsafe fn expect_name(expected: *const i8, name: *const vec<i8>) {
+pub unsafe fn expect_name(expected: *const i8, name: *const Name) {
     let len: usize = rt::strlen(expected);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
@@ -49,7 +50,7 @@ pub unsafe fn expect_name(expected: *const i8, name: *const vec<i8>) {
             c"len".as_ptr(),
             c"name.size()".as_ptr(),
             &raw const len,
-            &vec::<i8>::size(name),
+            &Name::size(name),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -76,7 +77,7 @@ pub unsafe fn expect_name(expected: *const i8, name: *const vec<i8>) {
             c"0".as_ptr(),
             c"strncmp(expected, name.get(), len)".as_ptr(),
             &0,
-            &strncmp(expected, vec::<i8>::get(name), len),
+            &strncmp(expected, Name::get(name), len),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -116,12 +117,12 @@ impl WasmCapiTestReflectTest {
             WASM_F32.to_value_type(),
             WASM_F64.to_value_type(),
         ];
-        let mut sig = Signature::<ValueType>::new(2, 4, &raw mut types as *const ValueType);
+        let mut sig = FunctionSig::new(2, 4, &raw mut types as *const ValueType);
         WasmCapiTest::add_exported_function(
             this as *mut WasmCapiTest,
-            basic_string_view::<i8, CharTraitsI8>::from_s(*FUNC_NAME.p()),
+            string_view::from_s(*FUNC_NAME.p()),
             &raw mut code as *mut u8,
-            size_of::<[u8; 1]>(),
+            rt::len(&raw const code),
             &raw mut sig,
         );
         WasmModuleBuilder::add_exported_global(
@@ -129,7 +130,7 @@ impl WasmCapiTestReflectTest {
             WASM_F64.to_value_type(),
             false,
             WasmInitExpr::from_f64(0.0),
-            basic_string_view::<i8, CharTraitsI8>::from_s(*GLOBAL_NAME.p()),
+            string_view::from_s(*GLOBAL_NAME.p()),
         );
         WasmModuleBuilder::add_table_with_max_size(
             WasmCapiTest::builder(this as *mut WasmCapiTest),
@@ -140,14 +141,14 @@ impl WasmCapiTestReflectTest {
         );
         WasmModuleBuilder::add_export_import_export_kind_code(
             WasmCapiTest::builder(this as *mut WasmCapiTest),
-            basic_string_view::<i8, CharTraitsI8>::from_s(*TABLE_NAME.p()),
+            string_view::from_s(*TABLE_NAME.p()),
             EXTERNAL_TABLE,
             0,
         );
         WasmModuleBuilder::add_memory(WasmCapiTest::builder(this as *mut WasmCapiTest), 1);
         WasmModuleBuilder::add_export_import_export_kind_code(
             WasmCapiTest::builder(this as *mut WasmCapiTest),
-            basic_string_view::<i8, CharTraitsI8>::from_s(*MEMORY_NAME.p()),
+            string_view::from_s(*MEMORY_NAME.p()),
             EXTERNAL_MEMORY,
             0,
         );
@@ -155,7 +156,10 @@ impl WasmCapiTestReflectTest {
         vec::<*mut Extern>::make_uninitialized(&raw mut imports, 0);
         let _imports = rt::guard(&raw mut imports);
         WasmCapiTest::instantiate(this as *mut WasmCapiTest, &raw mut imports);
-        rt::object!(VecExportType, export_types = Module::exports(WasmCapiTest::module(this as *mut WasmCapiTest)));
+        rt::object!(
+            vec<unique_ptr<ExportType, destroyer>>,
+            export_types = Module::exports(WasmCapiTest::module(this as *mut WasmCapiTest))
+        );
         let exports = WasmCapiTest::exports(this as *mut WasmCapiTest);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -163,8 +167,8 @@ impl WasmCapiTestReflectTest {
                 &raw mut gtest_ar,
                 c"exports.size()".as_ptr(),
                 c"export_types.size()".as_ptr(),
-                &VecExtern::size(exports),
-                &VecExportType::size(export_types),
+                &vec::<unique_ptr<Extern, destroyer>>::size(exports),
+                &vec::<unique_ptr<ExportType, destroyer>>::size(export_types),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -191,7 +195,7 @@ impl WasmCapiTestReflectTest {
                 c"4u".as_ptr(),
                 c"exports.size()".as_ptr(),
                 &4,
-                &VecExtern::size(exports),
+                &vec::<unique_ptr<Extern, destroyer>>::size(exports),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -212,9 +216,10 @@ impl WasmCapiTestReflectTest {
             }
         }
         let mut i: usize = 0;
-        while i < VecExtern::size(exports) {
-            let kind = Extern::kind((*VecExtern::index_const(exports, i)).arrow());
-            let extern_type = ExportType::type_((*VecExportType::index(export_types, i)).arrow());
+        while i < vec::<unique_ptr<Extern, destroyer>>::size(exports) {
+            let kind = Extern::kind((*vec::<unique_ptr<Extern, destroyer>>::index(exports, i)).arrow());
+            let extern_type =
+                ExportType::type_((*vec::<unique_ptr<ExportType, destroyer>>::index_mut(export_types, i)).arrow());
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 EqHelper::compare::<ExternKind, ExternKind>(
@@ -243,8 +248,11 @@ impl WasmCapiTestReflectTest {
                 }
             }
             if matches!(kind, ExternKind::FUNC) {
-                expect_name(*FUNC_NAME.p(), ExportType::name((*VecExportType::index(export_types, i)).arrow()));
-                let type_ = ExternType::func_const(extern_type);
+                expect_name(
+                    *FUNC_NAME.p(),
+                    ExportType::name((*vec::<unique_ptr<ExportType, destroyer>>::index_mut(export_types, i)).arrow()),
+                );
+                let type_ = ExternType::func(extern_type);
                 let params = FuncType::params(type_);
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
@@ -253,7 +261,7 @@ impl WasmCapiTestReflectTest {
                         c"4u".as_ptr(),
                         c"params.size()".as_ptr(),
                         &4,
-                        &VecValType::size(params),
+                        &vec::<unique_ptr<ValType, destroyer>>::size(params),
                     );
                     let _gtest_ar = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -280,7 +288,7 @@ impl WasmCapiTestReflectTest {
                         c"::wasm::ValKind::I32".as_ptr(),
                         c"params[0]->kind()".as_ptr(),
                         &ValKind::I32,
-                        &ValType::kind((*VecValType::index_const(params, 0)).arrow()),
+                        &ValType::kind((*vec::<unique_ptr<ValType, destroyer>>::index(params, 0)).arrow()),
                     );
                     let _gtest_ar = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -307,7 +315,7 @@ impl WasmCapiTestReflectTest {
                         c"::wasm::ValKind::I64".as_ptr(),
                         c"params[1]->kind()".as_ptr(),
                         &ValKind::I64,
-                        &ValType::kind((*VecValType::index_const(params, 1)).arrow()),
+                        &ValType::kind((*vec::<unique_ptr<ValType, destroyer>>::index(params, 1)).arrow()),
                     );
                     let _gtest_ar = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -334,7 +342,7 @@ impl WasmCapiTestReflectTest {
                         c"::wasm::ValKind::F32".as_ptr(),
                         c"params[2]->kind()".as_ptr(),
                         &ValKind::F32,
-                        &ValType::kind((*VecValType::index_const(params, 2)).arrow()),
+                        &ValType::kind((*vec::<unique_ptr<ValType, destroyer>>::index(params, 2)).arrow()),
                     );
                     let _gtest_ar = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -361,7 +369,7 @@ impl WasmCapiTestReflectTest {
                         c"::wasm::ValKind::F64".as_ptr(),
                         c"params[3]->kind()".as_ptr(),
                         &ValKind::F64,
-                        &ValType::kind((*VecValType::index_const(params, 3)).arrow()),
+                        &ValType::kind((*vec::<unique_ptr<ValType, destroyer>>::index(params, 3)).arrow()),
                     );
                     let _gtest_ar = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -389,7 +397,7 @@ impl WasmCapiTestReflectTest {
                         c"2u".as_ptr(),
                         c"results.size()".as_ptr(),
                         &2,
-                        &VecValType::size(results),
+                        &vec::<unique_ptr<ValType, destroyer>>::size(results),
                     );
                     let _gtest_ar = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -416,7 +424,7 @@ impl WasmCapiTestReflectTest {
                         c"::wasm::ValKind::I32".as_ptr(),
                         c"results[0]->kind()".as_ptr(),
                         &ValKind::I32,
-                        &ValType::kind((*VecValType::index_const(results, 0)).arrow()),
+                        &ValType::kind((*vec::<unique_ptr<ValType, destroyer>>::index(results, 0)).arrow()),
                     );
                     let _gtest_ar = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -443,7 +451,7 @@ impl WasmCapiTestReflectTest {
                         c"::wasm::ValKind::EXTERNREF".as_ptr(),
                         c"results[1]->kind()".as_ptr(),
                         &ValKind::EXTERNREF,
-                        &ValType::kind((*VecValType::index_const(results, 1)).arrow()),
+                        &ValType::kind((*vec::<unique_ptr<ValType, destroyer>>::index(results, 1)).arrow()),
                     );
                     let _gtest_ar = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -463,7 +471,8 @@ impl WasmCapiTestReflectTest {
                         }
                     }
                 }
-                let func = Extern::func((*VecExtern::index_const(exports, i)).arrow()) as *const Func;
+                let func =
+                    Extern::func_mut((*vec::<unique_ptr<Extern, destroyer>>::index(exports, i)).arrow()) as *const Func;
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
                     EqHelper::compare::<u32, usize>(
@@ -519,8 +528,11 @@ impl WasmCapiTestReflectTest {
                     }
                 }
             } else if matches!(kind, ExternKind::GLOBAL) {
-                expect_name(*GLOBAL_NAME.p(), ExportType::name((*VecExportType::index(export_types, i)).arrow()));
-                let type_ = ExternType::global_const(extern_type);
+                expect_name(
+                    *GLOBAL_NAME.p(),
+                    ExportType::name((*vec::<unique_ptr<ExportType, destroyer>>::index_mut(export_types, i)).arrow()),
+                );
+                let type_ = ExternType::global(extern_type);
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
                     EqHelper::compare::<ValKind, ValKind>(
@@ -576,8 +588,11 @@ impl WasmCapiTestReflectTest {
                     }
                 }
             } else if matches!(kind, ExternKind::TABLE) {
-                expect_name(*TABLE_NAME.p(), ExportType::name((*VecExportType::index(export_types, i)).arrow()));
-                let type_ = ExternType::table_const(extern_type);
+                expect_name(
+                    *TABLE_NAME.p(),
+                    ExportType::name((*vec::<unique_ptr<ExportType, destroyer>>::index_mut(export_types, i)).arrow()),
+                );
+                let type_ = ExternType::table(extern_type);
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
                     EqHelper::compare::<ValKind, ValKind>(
@@ -661,8 +676,11 @@ impl WasmCapiTestReflectTest {
                     }
                 }
             } else if matches!(kind, ExternKind::MEMORY) {
-                expect_name(*MEMORY_NAME.p(), ExportType::name((*VecExportType::index(export_types, i)).arrow()));
-                let type_ = ExternType::memory_const(extern_type);
+                expect_name(
+                    *MEMORY_NAME.p(),
+                    ExportType::name((*vec::<unique_ptr<ExportType, destroyer>>::index_mut(export_types, i)).arrow()),
+                );
+                let type_ = ExternType::memory(extern_type);
                 let limits = *MemoryType::limits(type_);
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
@@ -730,31 +748,20 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrWasmCapiTestReflectTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"WasmCapiTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"WasmCapiTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Reflect".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/wasm-api-tests/reflect.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    36,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/wasm-api-tests/reflect.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                36,
+            ))
+            .0,
             get_type_id_wasm_capi_test(),
             SuiteApiResolver::<WasmCapiTest>::get_set_up_case_or_suite(
                 c"../../test/wasm-api-tests/reflect.cc".as_ptr(),
@@ -764,14 +771,15 @@ pub unsafe fn start_test_info() {
                 c"../../test/wasm-api-tests/reflect.cc".as_ptr(),
                 36,
             ),
-            UniquePtrWasmCapiTestReflectTest::release({
-                *t_4.p() =
-                    make_unique::<TestFactoryImplVtable<WasmCapiTestReflectTest>>(TestFactoryImplVtable::<
-                        WasmCapiTestReflectTest,
-                    >::new_wasm_capi_test_reflect_test(
-                    ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrWasmCapiTestReflectTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<WasmCapiTestReflectTest>,
+                    UniquePtrWasmCapiTestReflectTest,
+                >(
+                    TestFactoryImpl::<WasmCapiTestReflectTest>::new_wasm_capi_test_reflect_test()
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -780,7 +788,7 @@ impl WasmCapiTestReflectTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         WasmCapiTest::construct(this as *mut WasmCapiTest);
-        (*this).base.base.vptr = &raw const WASM_CAPI_TEST_REFLECT_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(WASM_CAPI_TEST_REFLECT_TEST_VTABLE);
     }
 
     #[inline]

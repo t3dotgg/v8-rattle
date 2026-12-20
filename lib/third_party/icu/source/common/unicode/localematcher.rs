@@ -3,7 +3,7 @@
 //
 // From third_party/icu/source/common/unicode/localematcher.h
 
-use crate::imports::{destroy_7, destroy_8, destroy_9};
+use crate::imports::{dispose_6, dispose_7, dispose_8};
 use crate::lib::third_party::icu::source::common::unicode::locid::Locale;
 use crate::lib::third_party::icu::source::common::unicode::utypes::{UErrorCode, U_ZERO_ERROR};
 use crate::opaque::{LSR, LikelySubtags, LocaleDistance, UHashtable, UVector};
@@ -14,41 +14,34 @@ use crate::opaque::{LSR, LikelySubtags, LocaleDistance, UHashtable, UVector};
 // localematcher.h
 // created: 2019may08 Markus W. Scherer
 
-// *
 // \file
 // \brief C++ API: Locale matcher: User's desired locales vs. application's supported locales.
 
-/// *
 /// Builder option for whether the language subtag or the script subtag is most important.
 ///
 /// @see LocaleMatcher::Builder#setFavorSubtag(ULocMatchFavorSubtag)
 /// @stable ICU 65
 pub type ULocMatchFavorSubtag = u32;
-/// *
 /// Language differences are most important, then script differences, then region differences.
 /// (This is the default behavior.)
 ///
 /// @stable ICU 65
 pub const ULOCMATCH_FAVOR_LANGUAGE: ULocMatchFavorSubtag = 0;
-/// *
 /// Makes script differences matter relatively more than language differences.
 ///
 /// @stable ICU 65
 pub const ULOCMATCH_FAVOR_SCRIPT: ULocMatchFavorSubtag = 1;
 
-/// *
 /// Builder option for whether all desired locales are treated equally or
 /// earlier ones are preferred.
 ///
 /// @see LocaleMatcher::Builder#setDemotionPerDesiredLocale(ULocMatchDemotion)
 /// @stable ICU 65
 pub type ULocMatchDemotion = u32;
-/// *
 /// All desired locales are treated equally.
 ///
 /// @stable ICU 65
 pub const ULOCMATCH_DEMOTION_NONE: ULocMatchDemotion = 0;
-/// *
 /// Earlier desired locales are preferred.
 ///
 /// <p>From each desired locale to the next,
@@ -75,7 +68,6 @@ pub const ULOCMATCH_DEMOTION_NONE: ULocMatchDemotion = 0;
 /// @stable ICU 65
 pub const ULOCMATCH_DEMOTION_REGION: ULocMatchDemotion = 1;
 
-/// *
 /// Builder option for whether to include or ignore one-way (fallback) match data.
 /// The LocaleMatcher uses CLDR languageMatch data which includes fallback (oneway=true) entries.
 /// Sometimes it is desirable to ignore those.
@@ -92,19 +84,16 @@ pub const ULOCMATCH_DEMOTION_REGION: ULocMatchDemotion = 1;
 /// @see LocaleMatcher::Builder#setDirection(ULocMatchDirection)
 /// @stable ICU 67
 pub type ULocMatchDirection = u32;
-/// *
 /// Locale matching includes one-way matches such as Breton→French. (default)
 ///
 /// @stable ICU 67
 pub const ULOCMATCH_DIRECTION_WITH_ONE_WAY: ULocMatchDirection = 0;
-/// *
 /// Locale matching limited to two-way matches including e.g. Danish↔Norwegian
 /// but ignoring one-way matches.
 ///
 /// @stable ICU 67
 pub const ULOCMATCH_DIRECTION_ONLY_TWO_WAY: ULocMatchDirection = 1;
 
-/// *
 /// Immutable class that picks the best match between a user's desired locales and
 /// an application's supported locales.
 /// Movable but not copyable.
@@ -171,7 +160,6 @@ pub struct LocaleMatcher {
     pub default_locale: *const Locale,
 }
 
-/// *
 /// Data for the best-matching pair of a desired and a supported locale.
 /// Movable but not copyable.
 ///
@@ -187,7 +175,6 @@ pub struct LocaleMatcherResult {
 }
 
 impl LocaleMatcherResult {
-    /// *
     /// Returns the index of the best-matching supported locale in the
     /// constructor’s or builder’s input order (“set” Collection plus “added” locales).
     /// If the matcher was built from a locale list string, then the iteration order is that
@@ -202,10 +189,9 @@ impl LocaleMatcherResult {
 
 impl rt::Destroy for LocaleMatcherResult {
     #[inline(always)]
-    unsafe fn destroy(this: *mut LocaleMatcherResult) { destroy_7(this) }
+    unsafe fn destroy(this: *mut LocaleMatcherResult) { dispose_6(this) }
 }
 
-/// *
 /// LocaleMatcher builder.
 /// Movable but not copyable.
 ///
@@ -226,7 +212,6 @@ pub struct LocaleMatcherBuilder {
 }
 
 impl LocaleMatcherBuilder {
-    /// *
     /// Constructs a builder used in chaining parameters for building a LocaleMatcher.
     ///
     /// @return a new Builder object
@@ -250,10 +235,10 @@ impl LocaleMatcherBuilder {
 
 impl rt::Destroy for LocaleMatcherBuilder {
     #[inline(always)]
-    unsafe fn destroy(this: *mut LocaleMatcherBuilder) { destroy_8(this) }
+    unsafe fn destroy(this: *mut LocaleMatcherBuilder) { dispose_7(this) }
 }
 
 impl rt::Destroy for LocaleMatcher {
     #[inline(always)]
-    unsafe fn destroy(this: *mut LocaleMatcher) { destroy_9(this) }
+    unsafe fn destroy(this: *mut LocaleMatcher) { dispose_8(this) }
 }

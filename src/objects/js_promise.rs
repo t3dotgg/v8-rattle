@@ -5,18 +5,14 @@
 // From src/objects/js-promise-inl.h, src/objects/js-promise.h
 
 use crate::include::v8_promise::PromiseState;
-use crate::src::base::bit_field::{
-    BIT_FIELD_SHIFT_2, BIT_FIELD_SHIFT_3, BIT_FIELD_SHIFT_4, BIT_FIELD_SHIFT_5, BitFieldBool2U32, BitFieldBool3U32,
-    BitFieldBool4U32, BitFieldPromiseState, BitFieldU32_5,
-};
-use crate::src::objects::api_callbacks::New;
-use crate::src::objects::bit_field_group::BitFieldGroup;
+use crate::src::base::bit_field::{BIT_FIELD_SHIFT_2, BIT_FIELD_SHIFT_3, BIT_FIELD_SHIFT_4, BIT_FIELD_SHIFT_5, BitField};
+use crate::src::objects::bit_field_group::{BitFieldGroup, New};
 use crate::src::objects::js_function::JSFunctionWithPrototype;
 use crate::src::objects::js_objects::JSObjectWithEmbedderSlots;
 use crate::src::objects::objects::WriteBarrierMode;
 use crate::src::objects::tagged::{TaggedObject, TaggedUnion};
 use crate::src::objects::tagged_field::{SmiBitFieldMember, TaggedMember};
-use crate::src::objects::union::UnionPromiseReaction;
+use crate::src::objects::union::UnionBigIntPromiseReaction;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -24,7 +20,7 @@ pub struct JSPromise {
     pub base: JSObjectWithEmbedderSlots,
     /// Smi 0 terminated list of PromiseReaction objects in case the JSPromise
     /// was not settled yet, otherwise the result.
-    pub reactions_or_result: TaggedMember<UnionPromiseReaction>,
+    pub reactions_or_result: TaggedMember<UnionBigIntPromiseReaction>,
     pub flags: SmiBitFieldMember<JSPromiseFlags>,
 }
 const _: () = assert!(PromiseState::Pending as i32 == 0);
@@ -44,17 +40,17 @@ impl JSPromiseFlags {
 
     #[inline]
     pub unsafe fn with_status(self, value: PromiseState) -> Self {
-        self.base.with::<PromiseState, 0, 2, { BitFieldPromiseState::MASK_PROMISE_STATE }, 0, 0, 0, 0>(value)
+        self.base.with::<PromiseState, 0, 2, { <BitField<PromiseState, 0, 2>>::MASK_PROMISE_STATE }, 0, 0, 0, 0>(value)
     }
 
     #[inline]
     pub unsafe fn async_task_id(self) -> u32 {
-        self.base.get::<u32, 5, 26, { BitFieldU32_5::MASK_U32 }, { BIT_FIELD_SHIFT_5 }, 0, 0>()
+        self.base.get::<u32, 5, 26, { BitField::<u32, 5, 26, u32>::MASK_U32 }, { BIT_FIELD_SHIFT_5 }, 0, 0>()
     }
 
     #[inline]
     pub unsafe fn with_async_task_id(self, value: u32) -> Self {
-        self.base.with_u32::<5, 26, { BitFieldU32_5::MASK_U32 }, { BitFieldU32_5::MAX }, { BIT_FIELD_SHIFT_5 }>(value)
+        self.base.with_u32::<5, 26, { BitField::<u32, 5, 26, u32>::MASK_U32 }, { BitField::<u32, 5, 26, u32>::MAX }, { BIT_FIELD_SHIFT_5 }>(value)
     }
 }
 
@@ -70,10 +66,7 @@ impl JSPromiseFlags {
     pub unsafe fn new() -> Self { Self { base: BitFieldGroup::<Self, u32>::new() } }
 }
 
-impl New<u32> for JSPromiseFlags {
-    #[inline(always)]
-    unsafe fn new(p1: u32) -> Self { JSPromiseFlags::from_u32(p1) }
-}
+rt::forward!(JSPromiseFlags as New<u32>: new(p1: u32) -> Self = Self::from_u32);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -87,17 +80,17 @@ impl JSPromise {
     // Has to be the last include (doesn't have include guards):
 
     #[inline]
-    pub unsafe fn reactions_or_result(this: *const Self) -> TaggedUnion<UnionPromiseReaction, TaggedObject> {
+    pub unsafe fn reactions_or_result(this: *const Self) -> TaggedUnion<UnionBigIntPromiseReaction, TaggedObject> {
         (*this).reactions_or_result.load_3()
     }
 
     #[inline]
     pub unsafe fn set_reactions_or_result(
         this: *mut Self,
-        value: TaggedUnion<UnionPromiseReaction, TaggedObject>,
+        value: TaggedUnion<UnionBigIntPromiseReaction, TaggedObject>,
         mode: WriteBarrierMode,
     ) {
-        <TaggedMember<UnionPromiseReaction>>::store_heap_object_ptr_2(
+        <TaggedMember<UnionBigIntPromiseReaction>>::store_heap_object_ptr_2(
             &raw mut (*this).reactions_or_result,
             &raw mut (*this).base.base.base.base,
             value,
@@ -121,7 +114,7 @@ impl JSPromise {
     /// promise.
     #[inline]
     pub unsafe fn is_native_resolver_invoked(this: *const Self) -> bool {
-        Self::flags(this).base.get::<bool, 2, 1, { BitFieldBool2U32::MASK_BOOL }, 0, 0, 0>()
+        Self::flags(this).base.get::<bool, 2, 1, { <BitField<bool, 2, 1>>::MASK_BOOL }, 0, 0, 0>()
     }
 
     #[inline]
@@ -130,14 +123,14 @@ impl JSPromise {
             this,
             Self::flags(this)
                 .base
-                .with::<bool, 2, 1, { BitFieldBool2U32::MASK_BOOL }, { BIT_FIELD_SHIFT_2 }, 0, 0, 0>(value),
+                .with::<bool, 2, 1, { <BitField<bool, 2, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_2 }, 0, 0, 0>(value),
         );
     }
 
     /// [has_handler]: Whether this promise has a reject handler or not.
     #[inline]
     pub unsafe fn has_handler(this: *const Self) -> bool {
-        Self::flags(this).base.get::<bool, 3, 1, { BitFieldBool3U32::MASK_BOOL }, 0, 0, 0>()
+        Self::flags(this).base.get::<bool, 3, 1, { <BitField<bool, 3, 1>>::MASK_BOOL }, 0, 0, 0>()
     }
 
     #[inline]
@@ -146,7 +139,7 @@ impl JSPromise {
             this,
             Self::flags(this)
                 .base
-                .with::<bool, 3, 1, { BitFieldBool3U32::MASK_BOOL }, { BIT_FIELD_SHIFT_3 }, 0, 0, 0>(value),
+                .with::<bool, 3, 1, { <BitField<bool, 3, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_3 }, 0, 0, 0>(value),
         );
     }
 
@@ -154,7 +147,7 @@ impl JSPromise {
     /// rejected.
     #[inline]
     pub unsafe fn is_silent(this: *const Self) -> bool {
-        Self::flags(this).base.get::<bool, 4, 1, { BitFieldBool4U32::MASK_BOOL }, 0, 0, 0>()
+        Self::flags(this).base.get::<bool, 4, 1, { <BitField<bool, 4, 1>>::MASK_BOOL }, 0, 0, 0>()
     }
 
     #[inline]
@@ -163,7 +156,7 @@ impl JSPromise {
             this,
             Self::flags(this)
                 .base
-                .with::<bool, 4, 1, { BitFieldBool4U32::MASK_BOOL }, { BIT_FIELD_SHIFT_4 }, 0, 0, 0>(value),
+                .with::<bool, 4, 1, { <BitField<bool, 4, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_4 }, 0, 0, 0>(value),
         );
     }
 
@@ -173,7 +166,7 @@ impl JSPromise {
     pub unsafe fn get_next_async_task_id(mut async_task_id: u32) -> u32 {
         loop {
             async_task_id = async_task_id.wrapping_add(1);
-            async_task_id &= BitFieldU32_5::MAX;
+            async_task_id &= BitField::<u32, 5, 26, u32>::MAX;
             if async_task_id != Self::INVALID_ASYNC_TASK_ID {
                 break;
             }

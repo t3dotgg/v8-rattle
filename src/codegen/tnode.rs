@@ -4,30 +4,30 @@
 //
 // From src/codegen/tnode.h
 
-use crate::experimental::redline::fast::scope;
-use crate::include::v8_local_handle;
+use crate::include::v8_maybe;
+use crate::src::api::api;
+use crate::src::codegen::code_stub_assembler;
 use crate::src::codegen::external_reference::ExternalReference;
 use crate::src::codegen::machine_type::{MachineRepresentation, MachineSemantic, MachineType};
+use crate::src::common::globals::SYSTEM_POINTER_SIZE;
 use crate::src::compiler::node::Node;
-use crate::src::ic::handler_configuration::{LoadHandler, StoreHandler};
+use crate::src::ic::handler_configuration::StoreHandler;
 use crate::src::objects::allocation_site::AllocationSite;
-use crate::src::objects::api_callbacks::{AccessCheckInfo, InterceptorInfo};
 use crate::src::objects::arguments::JSArgumentsObject;
 use crate::src::objects::bigint::BigInt;
 use crate::src::objects::bytecode_array::BytecodeArray;
 use crate::src::objects::cell::Cell;
 use crate::src::objects::code::Code;
 use crate::src::objects::contexts::{Context, ContextCell, NativeContext, ScriptContextTable};
-use crate::src::objects::debug_objects::{CoverageInfo, StackTraceInfo};
 use crate::src::objects::descriptor_array::DescriptorArray;
 use crate::src::objects::dictionary::{GlobalDictionary, NameDictionary, NumberDictionary, SimpleNameDictionary};
 use crate::src::objects::feedback_cell::FeedbackCell;
 use crate::src::objects::feedback_vector::{ClosureFeedbackCellArray, FeedbackVector};
-use crate::src::objects::fixed_array::{ArrayList, FixedArray, TrustedFixedArray, WeakArrayList, WeakFixedArray};
+use crate::src::objects::fixed_array::{ArrayList, FixedArray, TrustedFixedArray, WeakFixedArray};
 use crate::src::objects::fixed_array_base::FixedArrayBase;
 use crate::src::objects::fixed_primitive_array::{ByteArray, FixedDoubleArray};
-use crate::src::objects::hash_table::{EphemeronHashTable, HashTableBase, NameToIndexHashTable};
-use crate::src::objects::heap_number::{HeapNumber, UninitializedHeapNumber};
+use crate::src::objects::hash_table::EphemeronHashTable;
+use crate::src::objects::heap_number::HeapNumber;
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::hole::{HashTableHole, Hole, StaleRegister, TdzHole, TheHole};
 use crate::src::objects::instruction_stream::InstructionStream;
@@ -38,46 +38,40 @@ use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::js_generator::{
     AsyncGeneratorRequest, JSAsyncFunctionObject, JSAsyncGeneratorObject, JSGeneratorObject,
 };
-use crate::src::objects::js_list_format::JSListFormat;
 use crate::src::objects::js_objects::{JSGlobalProxy, JSMessageObject, JSObject, JSReceiver};
 use crate::src::objects::js_promise::JSPromise;
 use crate::src::objects::js_proxy::JSProxy;
 use crate::src::objects::js_regexp::{JSRegExp, JSRegExpResult, RegExpData};
-use crate::src::objects::js_weak_refs::{JSFinalizationRegistry, WeakCell};
-use crate::src::objects::literal_objects::{
-    ArrayBoilerplateDescription, ObjectBoilerplateDescription, PrototypeSharedClosureInfo,
-};
-use crate::src::objects::managed::CppGCManagedBase;
 use crate::src::objects::map::Map;
 use crate::src::objects::microtask::Microtask;
-use crate::src::objects::module::JSModuleNamespace;
 use crate::src::objects::name::{Name, Symbol};
 use crate::src::objects::objects::Object;
 use crate::src::objects::oddball::{Boolean, False, Null, Oddball, True, Undefined};
 use crate::src::objects::ordered_hash_table::{OrderedHashMap, OrderedHashSet, OrderedNameDictionary};
-use crate::src::objects::promise::PromiseReaction;
 use crate::src::objects::property_array::PropertyArray;
 use crate::src::objects::property_cell::PropertyCell;
-use crate::src::objects::property_descriptor_object::PropertyDescriptorObject;
 use crate::src::objects::regexp_match_info::RegExpMatchInfo;
 use crate::src::objects::scope_info::ScopeInfo;
-use crate::src::objects::script::Script;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::smi::Smi;
-use crate::src::objects::source_text_module::SourceTextModule;
-use crate::src::objects::string::{InternalizedString, SeqOneByteString, SeqTwoByteString, String};
-use crate::src::objects::struct_::ForInEnumeratorHolder;
+use crate::src::objects::string::{InternalizedString, String};
+use crate::src::objects::struct_::{ForInEnumeratorHolder, Tuple2};
 use crate::src::objects::swiss_name_dictionary::SwissNameDictionary;
 use crate::src::objects::tagged::{ClearedWeakValue, ReadOnly, Weak};
 use crate::src::objects::tagged_index::TaggedIndex;
-use crate::src::objects::templates::{FunctionTemplateInfo, FunctionTemplateRareData, ObjectTemplateInfo};
 use crate::src::objects::transitions::TransitionArray;
 use crate::src::objects::union::{
-    Union, UnionBigInt_2, UnionHeapNumberBigInt, UnionHeapNumberBigInt_4, UnionHeapNumberSharedFunctionInfo,
-    UnionHeapNumberTheHole, UnionHeapObject, UnionHeapObjectWeakHeapObject, UnionMapTheHole, UnionNameDictionary,
-    UnionSmiHeapObject,
+    HeapObjectReference, JSAny, JSAnyNotSmi, JSAnyOrSharedFunctionInfo, JSPrototype, MaybeObject, Number, Numeric,
+    Union, Union3, Union4, UnionStringTheHole,
 };
-use crate::src::wasm::wasm_objects::{WasmCustomMapWrapper, WasmImportData, WasmStruct, WasmTrustedInstanceData};
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::objects::hash_table::{HashTableBase, NameToIndexHashTable};
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::objects::js_list_format::JSListFormat;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::objects::literal_objects::{ArrayBoilerplateDescription, ObjectBoilerplateDescription};
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::objects::module::JSModuleNamespace;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -98,7 +92,8 @@ pub struct WordT {
 }
 
 impl WordT {
-    pub const MACHINE_REPRESENTATION: MachineRepresentation = MachineRepresentation::Word64;
+    pub const MACHINE_REPRESENTATION: MachineRepresentation =
+        if SYSTEM_POINTER_SIZE == 4 { MachineRepresentation::Word32 } else { MachineRepresentation::Word64 };
 }
 
 #[repr(C)]
@@ -401,20 +396,20 @@ pub struct I8x16T {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MachineTypeOf_2<Type> {
+pub struct MachineTypeOf<Type> {
     pub _empty: u8,
     pub _of: std::marker::PhantomData<Type>,
 }
 
-impl MachineTypeOf_2<Float32T> {
+impl MachineTypeOf<Float32T> {
     pub const VALUE: MachineType = Float32T::MACHINE_TYPE;
 }
 
-impl MachineTypeOf_2<Float64T> {
+impl MachineTypeOf<Float64T> {
     pub const VALUE: MachineType = Float64T::MACHINE_TYPE;
 }
 
-impl MachineTypeOf_2<RawPtrT> {
+impl MachineTypeOf<RawPtrT> {
     pub const VALUE: MachineType = RawPtrT::MACHINE_TYPE;
 }
 
@@ -453,7 +448,7 @@ impl MachineTypeOfSmi {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MachineTypeOf_3<Type> {
+pub struct MachineTypeOf_2<Type> {
     pub _empty: u8,
     pub _of: std::marker::PhantomData<Type>,
 }
@@ -471,112 +466,19 @@ impl MachineTypeOfExternalReference {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MachineTypeOf<Type> {
+pub struct MachineTypeOfUnion<Type> {
     pub _empty: u8,
     pub _of: std::marker::PhantomData<Type>,
 }
 
-pub type MachineTypeOfAccessCheckInfo = MachineTypeOf<Union<AccessCheckInfo, Undefined>>;
+pub type MachineTypeOfUnionBigInt = MachineTypeOfUnion<Union4<BigInt, HeapNumber, Smi, Undefined>>;
 
-pub type MachineTypeOfArrayList = MachineTypeOf<Union<ArrayList, Undefined>>;
+pub type MachineTypeOfUnionCell = MachineTypeOfUnion<Union3<Cell, Smi, Weak<HeapObject>>>;
 
-pub type MachineTypeOfAsyncGeneratorRequest = MachineTypeOf<Union<AsyncGeneratorRequest, Undefined>>;
+pub type MachineTypeOfUnionFixedArrayBase =
+    MachineTypeOfUnion<Union4<FixedArrayBase, PropertyArray, Smi, SwissNameDictionary>>;
 
-pub type MachineTypeOfByteArrayFixedArray = MachineTypeOf<Union<ByteArray, FixedArray>>;
-
-pub type MachineTypeOfByteArraySmi = MachineTypeOf<Union<ByteArray, Smi>>;
-
-pub type MachineTypeOfCellSmi = MachineTypeOf<Union<Cell, Smi>>;
-
-pub type MachineTypeOfCellUndefined = MachineTypeOf<Union<Cell, Undefined>>;
-
-pub type MachineTypeOfCode = MachineTypeOf<Union<Code, Smi>>;
-
-pub type MachineTypeOfCoverageInfo = MachineTypeOf<Union<CoverageInfo, Undefined>>;
-
-pub type MachineTypeOfCppGCManagedBase = MachineTypeOf<Union<CppGCManagedBase, Smi>>;
-
-pub type MachineTypeOfDescriptorArray = MachineTypeOf<Union<DescriptorArray, WasmStruct>>;
-
-pub type MachineTypeOfFixedArraySmi = MachineTypeOf<Union<FixedArray, Smi>>;
-
-pub type MachineTypeOfFixedArrayUndefined = MachineTypeOf<Union<FixedArray, Undefined>>;
-
-pub type MachineTypeOfFixedDoubleArray = MachineTypeOf<Union<FixedDoubleArray, Undefined>>;
-
-pub type MachineTypeOfFunctionTemplateInfo = MachineTypeOf<Union<FunctionTemplateInfo, Undefined>>;
-
-pub type MachineTypeOfFunctionTemplateRareData = MachineTypeOf<Union<FunctionTemplateRareData, Undefined>>;
-
-pub type MachineTypeOfHeapNumber = MachineTypeOf<Union<HeapNumber, Smi>>;
-
-pub type MachineTypeOfInterceptorInfo = MachineTypeOf<Union<InterceptorInfo, Undefined>>;
-
-pub type MachineTypeOfJSArrayBuffer = MachineTypeOf<Union<JSArrayBuffer, Undefined>>;
-
-pub type MachineTypeOfJSFinalizationRegistry = MachineTypeOf<Union<JSFinalizationRegistry, Undefined>>;
-
-pub type MachineTypeOfJSFunctionSmi = MachineTypeOf<Union<JSFunction, Smi>>;
-
-pub type MachineTypeOfJSFunctionUndefined = MachineTypeOf<Union<JSFunction, Undefined>>;
-
-pub type MachineTypeOfJSModuleNamespace = MachineTypeOf<Union<JSModuleNamespace, Undefined>>;
-
-pub type MachineTypeOfJSObject = MachineTypeOf<Union<JSObject, TheHole>>;
-
-pub type MachineTypeOfJSObjectOrUndefined = MachineTypeOf<Union<JSObject, Undefined>>;
-
-pub type MachineTypeOfJSPromise = MachineTypeOf<Union<JSPromise, Undefined>>;
-
-pub type MachineTypeOfJSProxy = MachineTypeOf<Union<JSProxy, Null>>;
-
-pub type MachineTypeOfJSPrototype = MachineTypeOf<Union<JSReceiver, Null>>;
-
-pub type MachineTypeOfJSReceiver = MachineTypeOf<Union<JSReceiver, Undefined>>;
-
-pub type MachineTypeOfLoadHandler = MachineTypeOf<Union<LoadHandler, Smi>>;
-
-pub type MachineTypeOfMap = MachineTypeOf<Union<Map, WeakArrayList>>;
-
-pub type MachineTypeOfName = MachineTypeOf<Union<Name, Undefined>>;
-
-pub type MachineTypeOfNull = MachineTypeOf<Union<Null, WasmCustomMapWrapper>>;
-
-pub type MachineTypeOfObjectTemplateInfo = MachineTypeOf<Union<ObjectTemplateInfo, Undefined>>;
-
-pub type MachineTypeOfPromiseReaction = MachineTypeOf<Union<PromiseReaction, Smi>>;
-
-pub type MachineTypeOfPrototypeSharedClosureInfo = MachineTypeOf<Union<PrototypeSharedClosureInfo, Undefined>>;
-
-pub type MachineTypeOfScopeInfo = MachineTypeOf<Union<ScopeInfo, Undefined>>;
-
-pub type MachineTypeOfScriptSharedFunctionInfo = MachineTypeOf<Union<Script, SharedFunctionInfo>>;
-
-pub type MachineTypeOfScriptUndefined = MachineTypeOf<Union<Script, Undefined>>;
-
-pub type MachineTypeOfSharedFunctionInfoSmi = MachineTypeOf<Union<SharedFunctionInfo, Smi>>;
-
-pub type MachineTypeOfSharedFunctionInfoUndefined = MachineTypeOf<Union<SharedFunctionInfo, Undefined>>;
-
-pub type MachineTypeOfNumber = MachineTypeOf<Union<Smi, HeapNumber>>;
-
-pub type MachineTypeOfSmiUnionTheHole = MachineTypeOf<Union<Smi, TheHole>>;
-
-pub type MachineTypeOfSmiUnionUndefined = MachineTypeOf<Union<Smi, Undefined>>;
-
-pub type MachineTypeOfSmiUnionWeakArrayList = MachineTypeOf<Union<Smi, WeakArrayList>>;
-
-pub type MachineTypeOfSourceTextModule = MachineTypeOf<Union<SourceTextModule, TheHole>>;
-
-pub type MachineTypeOfStackTraceInfo = MachineTypeOf<Union<StackTraceInfo, TheHole>>;
-
-pub type MachineTypeOfString = MachineTypeOf<Union<String, Undefined>>;
-
-pub type MachineTypeOfUndefinedWeakArrayList = MachineTypeOf<Union<Undefined, WeakArrayList>>;
-
-pub type MachineTypeOfUndefinedWeakCell = MachineTypeOf<Union<Undefined, WeakCell>>;
-
-pub type MachineTypeOfWeakArrayList = MachineTypeOf<Union<WeakArrayList, WeakFixedArray>>;
+pub type MachineTypeOfUnionHeapObject = MachineTypeOfUnion<Union3<HeapObject, Smi, Weak<HeapObject>>>;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -603,117 +505,14 @@ pub struct MachineRepresentationOf<Type> {
     pub _of: std::marker::PhantomData<Type>,
 }
 
-pub type MachineRepresentationOfAccessCheckInfo = MachineRepresentationOf<Union<AccessCheckInfo, Undefined>>;
+pub type MachineRepresentationOfBigInt = MachineRepresentationOf<Union4<BigInt, HeapNumber, Smi, Undefined>>;
 
-pub type MachineRepresentationOfArrayList = MachineRepresentationOf<Union<ArrayList, Undefined>>;
+pub type MachineRepresentationOfCell = MachineRepresentationOf<Union3<Cell, Smi, Weak<HeapObject>>>;
 
-pub type MachineRepresentationOfAsyncGeneratorRequest =
-    MachineRepresentationOf<Union<AsyncGeneratorRequest, Undefined>>;
+pub type MachineRepresentationOfFixedArrayBase =
+    MachineRepresentationOf<Union4<FixedArrayBase, PropertyArray, Smi, SwissNameDictionary>>;
 
-pub type MachineRepresentationOfByteArrayFixedArray = MachineRepresentationOf<Union<ByteArray, FixedArray>>;
-
-pub type MachineRepresentationOfByteArraySmi = MachineRepresentationOf<Union<ByteArray, Smi>>;
-
-pub type MachineRepresentationOfCellSmi = MachineRepresentationOf<Union<Cell, Smi>>;
-
-pub type MachineRepresentationOfCellUndefined = MachineRepresentationOf<Union<Cell, Undefined>>;
-
-pub type MachineRepresentationOfCode = MachineRepresentationOf<Union<Code, Smi>>;
-
-pub type MachineRepresentationOfCoverageInfo = MachineRepresentationOf<Union<CoverageInfo, Undefined>>;
-
-pub type MachineRepresentationOfCppGCManagedBase = MachineRepresentationOf<Union<CppGCManagedBase, Smi>>;
-
-pub type MachineRepresentationOfDescriptorArray = MachineRepresentationOf<Union<DescriptorArray, WasmStruct>>;
-
-pub type MachineRepresentationOfFixedArrayForInEnumeratorHolder =
-    MachineRepresentationOf<Union<FixedArray, ForInEnumeratorHolder>>;
-
-pub type MachineRepresentationOfFixedArrayPropertyArray = MachineRepresentationOf<Union<FixedArray, PropertyArray>>;
-
-pub type MachineRepresentationOfFixedArraySmi = MachineRepresentationOf<Union<FixedArray, Smi>>;
-
-pub type MachineRepresentationOfFixedArrayUndefined = MachineRepresentationOf<Union<FixedArray, Undefined>>;
-
-pub type MachineRepresentationOfFunctionTemplateInfo = MachineRepresentationOf<Union<FunctionTemplateInfo, Undefined>>;
-
-pub type MachineRepresentationOfFunctionTemplateRareData =
-    MachineRepresentationOf<Union<FunctionTemplateRareData, Undefined>>;
-
-pub type MachineRepresentationOfHeapNumber = MachineRepresentationOf<Union<HeapNumber, Smi>>;
-
-pub type MachineRepresentationOfInterceptorInfo = MachineRepresentationOf<Union<InterceptorInfo, Undefined>>;
-
-pub type MachineRepresentationOfJSArrayBuffer = MachineRepresentationOf<Union<JSArrayBuffer, Undefined>>;
-
-pub type MachineRepresentationOfJSFinalizationRegistry =
-    MachineRepresentationOf<Union<JSFinalizationRegistry, Undefined>>;
-
-pub type MachineRepresentationOfJSFunctionSmi = MachineRepresentationOf<Union<JSFunction, Smi>>;
-
-pub type MachineRepresentationOfJSFunctionUndefined = MachineRepresentationOf<Union<JSFunction, Undefined>>;
-
-pub type MachineRepresentationOfJSModuleNamespace = MachineRepresentationOf<Union<JSModuleNamespace, Undefined>>;
-
-pub type MachineRepresentationOfJSObject = MachineRepresentationOf<Union<JSObject, TheHole>>;
-
-pub type MachineRepresentationOfJSObjectOrUndefined = MachineRepresentationOf<Union<JSObject, Undefined>>;
-
-pub type MachineRepresentationOfJSPromise = MachineRepresentationOf<Union<JSPromise, Undefined>>;
-
-pub type MachineRepresentationOfJSProxy = MachineRepresentationOf<Union<JSProxy, Null>>;
-
-pub type MachineRepresentationOfJSPrototype = MachineRepresentationOf<Union<JSReceiver, Null>>;
-
-pub type MachineRepresentationOfJSReceiver = MachineRepresentationOf<Union<JSReceiver, Undefined>>;
-
-pub type MachineRepresentationOfLoadHandler = MachineRepresentationOf<Union<LoadHandler, Smi>>;
-
-pub type MachineRepresentationOfMap = MachineRepresentationOf<Union<Map, WeakArrayList>>;
-
-pub type MachineRepresentationOfNullJSArray = MachineRepresentationOf<Union<Null, JSArray>>;
-
-pub type MachineRepresentationOfNullWasmCustomMapWrapper = MachineRepresentationOf<Union<Null, WasmCustomMapWrapper>>;
-
-pub type MachineRepresentationOfObjectTemplateInfo = MachineRepresentationOf<Union<ObjectTemplateInfo, Undefined>>;
-
-pub type MachineRepresentationOfPromiseReaction = MachineRepresentationOf<Union<PromiseReaction, Smi>>;
-
-pub type MachineRepresentationOfPrototypeSharedClosureInfo =
-    MachineRepresentationOf<Union<PrototypeSharedClosureInfo, Undefined>>;
-
-pub type MachineRepresentationOfScopeInfo = MachineRepresentationOf<Union<ScopeInfo, Undefined>>;
-
-pub type MachineRepresentationOfScriptSharedFunctionInfo = MachineRepresentationOf<Union<Script, SharedFunctionInfo>>;
-
-pub type MachineRepresentationOfScriptUndefined = MachineRepresentationOf<Union<Script, Undefined>>;
-
-pub type MachineRepresentationOfSharedFunctionInfoSmi = MachineRepresentationOf<Union<SharedFunctionInfo, Smi>>;
-
-pub type MachineRepresentationOfSharedFunctionInfoUndefined =
-    MachineRepresentationOf<Union<SharedFunctionInfo, Undefined>>;
-
-pub type MachineRepresentationOfNumber = MachineRepresentationOf<Union<Smi, HeapNumber>>;
-
-pub type MachineRepresentationOfSmiTheHole = MachineRepresentationOf<Union<Smi, TheHole>>;
-
-pub type MachineRepresentationOfSmiUndefined = MachineRepresentationOf<Union<Smi, Undefined>>;
-
-pub type MachineRepresentationOfSmiWeakArrayList = MachineRepresentationOf<Union<Smi, WeakArrayList>>;
-
-pub type MachineRepresentationOfSourceTextModule = MachineRepresentationOf<Union<SourceTextModule, TheHole>>;
-
-pub type MachineRepresentationOfStackTraceInfo = MachineRepresentationOf<Union<StackTraceInfo, TheHole>>;
-
-pub type MachineRepresentationOfString = MachineRepresentationOf<Union<String, Undefined>>;
-
-pub type MachineRepresentationOfUndefinedJSObject = MachineRepresentationOf<Union<Undefined, JSObject>>;
-
-pub type MachineRepresentationOfUndefinedWeakArrayList = MachineRepresentationOf<Union<Undefined, WeakArrayList>>;
-
-pub type MachineRepresentationOfUndefinedWeakCell = MachineRepresentationOf<Union<Undefined, WeakCell>>;
-
-pub type MachineRepresentationOfWeakArrayList = MachineRepresentationOf<Union<WeakArrayList, WeakFixedArray>>;
+pub type MachineRepresentationOfHeapObject = MachineRepresentationOf<Union3<HeapObject, Smi, Weak<HeapObject>>>;
 
 pub const MACHINE_REPRESENTATION_OF_VALUE_2: MachineRepresentation = MachineRepresentation::TaggedPointer;
 
@@ -762,153 +561,19 @@ pub struct TNode<T> {
     pub _of: std::marker::PhantomData<T>,
 }
 
-pub type TNodeInt32T = TNode<PairT<Int32T, BoolT>>;
+pub type TNodeBigInt = TNode<Union4<BigInt, HeapNumber, Smi, Undefined>>;
 
-pub type TNodeInt64T = TNode<PairT<Int64T, BoolT>>;
+pub type TNodeCell = TNode<Union3<Cell, Smi, Weak<HeapObject>>>;
 
-pub type TNodeIntPtrT = TNode<PairT<IntPtrT, BoolT>>;
+pub type TNodeFixedArray = TNode<Union4<FixedArray, NameDictionary, PropertyArray, SwissNameDictionary>>;
 
-pub type TNodeObjectObject = TNode<PairT<Object, Object>>;
+pub type TNodeFixedArrayBase = TNode<Union4<FixedArrayBase, PropertyArray, Smi, SwissNameDictionary>>;
 
-pub type TNodeObjectSmi = TNode<PairT<Object, Smi>>;
+pub type TNodeHeapObject = TNode<Union3<HeapObject, Smi, Weak<HeapObject>>>;
 
-pub type TNodeWord32T = TNode<PairT<Word32T, Word32T>>;
+pub type TNodeJSReceiverTheHole = TNode<Union4<JSReceiver, Map, TheHole, Tuple2>>;
 
-pub type TNodeAccessCheckInfo = TNode<Union<AccessCheckInfo, Undefined>>;
-
-pub type TNodeArrayList = TNode<Union<ArrayList, Undefined>>;
-
-pub type TNodeAsyncGeneratorRequest = TNode<Union<AsyncGeneratorRequest, Undefined>>;
-
-pub type TNodeByteArrayFixedArray = TNode<Union<ByteArray, FixedArray>>;
-
-pub type TNodeByteArraySmi = TNode<Union<ByteArray, Smi>>;
-
-pub type TNodeCellSmi = TNode<Union<Cell, Smi>>;
-
-pub type TNodeCellUndefined = TNode<Union<Cell, Undefined>>;
-
-pub type TNodeCode = TNode<Union<Code, Smi>>;
-
-pub type TNodeCoverageInfo = TNode<Union<CoverageInfo, Undefined>>;
-
-pub type TNodeCppGCManagedBase = TNode<Union<CppGCManagedBase, Smi>>;
-
-pub type TNodeDescriptorArray = TNode<Union<DescriptorArray, WasmStruct>>;
-
-pub type TNodeFeedbackVector = TNode<Union<FeedbackVector, Undefined>>;
-
-pub type TNodeFixedArrayForInEnumeratorHolder = TNode<Union<FixedArray, ForInEnumeratorHolder>>;
-
-pub type TNodeFixedArrayPropertyArray = TNode<Union<FixedArray, PropertyArray>>;
-
-pub type TNodeFixedArraySmi = TNode<Union<FixedArray, Smi>>;
-
-pub type TNodeFixedArrayUndefined = TNode<Union<FixedArray, Undefined>>;
-
-pub type TNodeFixedDoubleArray = TNode<Union<FixedDoubleArray, Undefined>>;
-
-pub type TNodeFunctionTemplateInfo = TNode<Union<FunctionTemplateInfo, Undefined>>;
-
-pub type TNodeFunctionTemplateRareData = TNode<Union<FunctionTemplateRareData, Undefined>>;
-
-pub type TNodeHeapNumberSmi = TNode<Union<HeapNumber, Smi>>;
-
-pub type TNodeHeapNumberUninitializedHeapNumber = TNode<Union<HeapNumber, UninitializedHeapNumber>>;
-
-pub type TNodeHeapObject = TNode<Union<HeapObject, TaggedIndex>>;
-
-pub type TNodeInterceptorInfo = TNode<Union<InterceptorInfo, Undefined>>;
-
-pub type TNodeJSArrayBuffer = TNode<Union<JSArrayBuffer, Undefined>>;
-
-pub type TNodeJSFinalizationRegistry = TNode<Union<JSFinalizationRegistry, Undefined>>;
-
-pub type TNodeJSFunctionSmi = TNode<Union<JSFunction, Smi>>;
-
-pub type TNodeJSFunctionUndefined = TNode<Union<JSFunction, Undefined>>;
-
-pub type TNodeJSMessageObject = TNode<Union<JSMessageObject, TheHole>>;
-
-pub type TNodeJSModuleNamespace = TNode<Union<JSModuleNamespace, Undefined>>;
-
-pub type TNodeJSObject = TNode<Union<JSObject, TheHole>>;
-
-pub type TNodeJSObjectOrUndefined = TNode<Union<JSObject, Undefined>>;
-
-pub type TNodeJSPromise = TNode<Union<JSPromise, Undefined>>;
-
-pub type TNodeJSProxy = TNode<Union<JSProxy, Null>>;
-
-pub type TNodeJSPrototype = TNode<Union<JSReceiver, Null>>;
-
-pub type TNodeJSReceiver = TNode<Union<JSReceiver, Undefined>>;
-
-pub type TNodeLoadHandler = TNode<Union<LoadHandler, Smi>>;
-
-pub type TNodeMap = TNode<Union<Map, WeakArrayList>>;
-
-pub type TNodeName = TNode<Union<Name, Undefined>>;
-
-pub type TNodeNullJSArray = TNode<Union<Null, JSArray>>;
-
-pub type TNodeNullJSReceiver = TNode<Union<Null, JSReceiver>>;
-
-pub type TNodeNullWasmCustomMapWrapper = TNode<Union<Null, WasmCustomMapWrapper>>;
-
-pub type TNodeObjectTemplateInfo = TNode<Union<ObjectTemplateInfo, Undefined>>;
-
-pub type TNodePromiseReaction = TNode<Union<PromiseReaction, Smi>>;
-
-pub type TNodePropertyDescriptorObject = TNode<Union<PropertyDescriptorObject, Undefined>>;
-
-pub type TNodePrototypeSharedClosureInfo = TNode<Union<PrototypeSharedClosureInfo, Undefined>>;
-
-pub type TNodeScopeInfo = TNode<Union<ScopeInfo, Undefined>>;
-
-pub type TNodeScriptSharedFunctionInfo = TNode<Union<Script, SharedFunctionInfo>>;
-
-pub type TNodeScriptUndefined = TNode<Union<Script, Undefined>>;
-
-pub type TNodeSeqOneByteString = TNode<Union<SeqOneByteString, String>>;
-
-pub type TNodeSeqTwoByteString = TNode<Union<SeqTwoByteString, String>>;
-
-pub type TNodeSharedFunctionInfoSmi = TNode<Union<SharedFunctionInfo, Smi>>;
-
-pub type TNodeSharedFunctionInfoUndefined = TNode<Union<SharedFunctionInfo, Undefined>>;
-
-pub type TNodeSmiContext = TNode<Union<Smi, Context>>;
-
-pub type TNodeNumber = TNode<Union<Smi, HeapNumber>>;
-
-pub type TNodeSmiTheHole = TNode<Union<Smi, TheHole>>;
-
-pub type TNodeSmiTrustedFixedArray = TNode<Union<Smi, TrustedFixedArray>>;
-
-pub type TNodeSmiUndefined = TNode<Union<Smi, Undefined>>;
-
-pub type TNodeSmiWeakArrayList = TNode<Union<Smi, WeakArrayList>>;
-
-pub type TNodeSourceTextModule = TNode<Union<SourceTextModule, TheHole>>;
-
-pub type TNodeStackTraceInfo = TNode<Union<StackTraceInfo, TheHole>>;
-
-pub type TNodeString = TNode<Union<String, Undefined>>;
-
-pub type TNodeTheHole = TNode<Union<TheHole, JSMessageObject>>;
-
-pub type TNodeUndefinedFeedbackVector = TNode<Union<Undefined, FeedbackVector>>;
-
-pub type TNodeUndefinedJSObject = TNode<Union<Undefined, JSObject>>;
-
-pub type TNodeUndefinedWeakArrayList = TNode<Union<Undefined, WeakArrayList>>;
-
-pub type TNodeUndefinedWeakCell = TNode<Union<Undefined, WeakCell>>;
-
-pub type TNodeWasmImportData = TNode<Union<WasmImportData, WasmTrustedInstanceData>>;
-
-pub type TNodeWeakArrayList = TNode<Union<WeakArrayList, WeakFixedArray>>;
+pub type TNodeJSReceiverTuple2 = TNode<Union4<JSReceiver, Map, Tuple2, TheHole>>;
 
 impl<T: Copy> TNode<T> {
     #[inline]
@@ -1247,32 +912,32 @@ impl<T: Copy> TNode<T> {
     }
 
     #[inline]
-    pub unsafe fn from_t_node_feedback_vector_union(other: TNodeFeedbackVector) -> Self {
+    pub unsafe fn from_t_node_feedback_vector_union(other: TNode<Union<FeedbackVector, Undefined>>) -> Self {
         Self { node: other.node, _of: std::marker::PhantomData }
     }
 
     #[inline]
-    pub unsafe fn from_t_node_fixed_array_union_fixed_array(other: TNodeFixedArrayPropertyArray) -> Self {
+    pub unsafe fn from_t_node_fixed_array_union_fixed_array(other: TNode<Union<FixedArray, PropertyArray>>) -> Self {
         Self { node: other.node, _of: std::marker::PhantomData }
     }
 
     #[inline]
-    pub unsafe fn from_t_node_js_any_not_smi(other: TNode<UnionBigInt_2>) -> Self {
+    pub unsafe fn from_t_node_js_any_not_smi(other: TNode<JSAnyNotSmi>) -> Self {
         Self { node: other.node, _of: std::marker::PhantomData }
     }
 
     #[inline]
-    pub unsafe fn from_t_node_js_receiver_union_js_receiver_union_t_node(other: TNode<UnionMapTheHole>) -> Self {
+    pub unsafe fn from_t_node_js_receiver_union_t_node(other: TNodeJSReceiverTuple2) -> Self {
         Self { node: other.node, _of: std::marker::PhantomData }
     }
 
     #[inline]
-    pub unsafe fn from_t_node_js_prototype(other: TNodeJSPrototype) -> Self {
+    pub unsafe fn from_t_node_js_prototype(other: TNode<JSPrototype>) -> Self {
         Self { node: other.node, _of: std::marker::PhantomData }
     }
 
     #[inline]
-    pub unsafe fn from_t_node_the_hole_union(other: TNodeTheHole) -> Self {
+    pub unsafe fn from_t_node_the_hole_union(other: TNode<Union<TheHole, JSMessageObject>>) -> Self {
         Self { node: other.node, _of: std::marker::PhantomData }
     }
 
@@ -1415,32 +1080,32 @@ impl<T: Copy> TNode<T> {
     }
 
     #[inline]
-    pub unsafe fn from_t_node_null_union_null(other: TNodeNullJSReceiver) -> Self {
+    pub unsafe fn from_t_node_null_union_null(other: TNode<Union<Null, JSReceiver>>) -> Self {
         Self { node: other.node, _of: std::marker::PhantomData }
     }
 
     #[inline]
-    pub unsafe fn from_t_node_js_any_or_shared_function_info(other: TNode<UnionHeapNumberSharedFunctionInfo>) -> Self {
+    pub unsafe fn from_t_node_js_any_or_shared_function_info(other: TNode<JSAnyOrSharedFunctionInfo>) -> Self {
         Self { node: other.node, _of: std::marker::PhantomData }
     }
 
     #[inline]
-    pub unsafe fn from_t_node_smi_union_smi_union_t_node(other: TNode<UnionHeapNumberTheHole>) -> Self {
+    pub unsafe fn from_t_node_smi_union_smi_t_node(other: TNode<UnionStringTheHole>) -> Self {
         Self { node: other.node, _of: std::marker::PhantomData }
     }
 
     #[inline]
-    pub unsafe fn from_t_node_js_any(other: TNode<UnionHeapNumberBigInt>) -> Self {
+    pub unsafe fn from_t_node_js_any(other: TNode<JSAny>) -> Self {
         Self { node: other.node, _of: std::marker::PhantomData }
     }
 
     #[inline]
-    pub unsafe fn from_t_node_numeric(other: TNode<UnionHeapNumberBigInt_4>) -> Self {
+    pub unsafe fn from_t_node_numeric(other: TNode<Numeric>) -> Self {
         Self { node: other.node, _of: std::marker::PhantomData }
     }
 
     #[inline]
-    pub unsafe fn from_t_node_number(other: TNodeNumber) -> Self {
+    pub unsafe fn from_t_node_number(other: TNode<Number>) -> Self {
         Self { node: other.node, _of: std::marker::PhantomData }
     }
 
@@ -1450,7 +1115,7 @@ impl<T: Copy> TNode<T> {
     }
 
     #[inline]
-    pub unsafe fn from_t_node_maybe_object(other: TNode<UnionHeapObject>) -> Self {
+    pub unsafe fn from_t_node_maybe_object(other: TNode<MaybeObject>) -> Self {
         Self { node: other.node, _of: std::marker::PhantomData }
     }
 
@@ -1470,12 +1135,12 @@ impl<T: Copy> TNode<T> {
     }
 
     #[inline]
-    pub unsafe fn from_t_node_heap_object_union_heap_object(other: TNode<UnionSmiHeapObject>) -> Self {
+    pub unsafe fn from_t_node_heap_object_union_heap_object(other: TNodeHeapObject) -> Self {
         Self { node: other.node, _of: std::marker::PhantomData }
     }
 
     #[inline]
-    pub unsafe fn from_t_node_heap_object_reference(other: TNode<UnionHeapObjectWeakHeapObject>) -> Self {
+    pub unsafe fn from_t_node_heap_object_reference(other: TNode<HeapObjectReference>) -> Self {
         Self { node: other.node, _of: std::marker::PhantomData }
     }
 
@@ -1555,271 +1220,252 @@ impl TNode<WordT> {
     }
 }
 
-pub trait New<U>: Sized {
-    unsafe fn new(other: TNode<U>) -> Self;
-}
-
-pub trait New_2<U>: Sized {
-    unsafe fn new(other: TNode<U>) -> Self;
-}
-
-impl<T: Copy> v8_local_handle::New<TNode<RegExpData>, RegExpData> for TNode<T> {
+impl<T: Copy> api::New<TNode<RegExpData>, RegExpData> for TNode<T> {
     #[inline(always)]
     unsafe fn new(other: TNode<RegExpData>) -> Self { TNode::<T>::from_t_node_regexp_data(other) }
 }
 
-impl<T: Copy> v8_local_handle::New<TNode<GlobalDictionary>, GlobalDictionary> for TNode<T> {
+impl<T: Copy> api::New<TNode<GlobalDictionary>, GlobalDictionary> for TNode<T> {
     #[inline(always)]
     unsafe fn new(other: TNode<GlobalDictionary>) -> Self { TNode::<T>::from_t_node_global_dictionary(other) }
 }
 
 #[cfg(feature = "builtins")]
-impl v8_local_handle::New<TNode<HashTableBase>, HashTableBase> for TNode<FixedArray> {
-    #[inline(always)]
-    unsafe fn new(other: TNode<HashTableBase>) -> Self { TNode::<FixedArray>::from_t_node_hash_table_base(other) }
-}
+rt::forward!(TNode<FixedArray> as api::New<TNode<HashTableBase>, HashTableBase>: new(other: TNode<HashTableBase>) -> Self = TNode::<FixedArray>::from_t_node_hash_table_base);
 
-impl<T: Copy> v8_local_handle::New<TNode<NameDictionary>, NameDictionary> for TNode<T> {
+impl<T: Copy> api::New<TNode<NameDictionary>, NameDictionary> for TNode<T> {
     #[inline(always)]
     unsafe fn new(other: TNode<NameDictionary>) -> Self { TNode::<T>::from_t_node_name_dictionary(other) }
 }
 
 #[cfg(feature = "builtins")]
-impl v8_local_handle::New<TNode<NameToIndexHashTable>, NameToIndexHashTable> for TNode<FixedArray> {
-    #[inline(always)]
-    unsafe fn new(other: TNode<NameToIndexHashTable>) -> Self {
-        TNode::<FixedArray>::from_t_node_name_to_index_hash_table(other)
-    }
-}
+rt::forward!(TNode<FixedArray> as api::New<TNode<NameToIndexHashTable>, NameToIndexHashTable>: new(other: TNode<NameToIndexHashTable>) -> Self = TNode::<FixedArray>::from_t_node_name_to_index_hash_table);
 
-impl<T: Copy> v8_local_handle::New<TNode<NumberDictionary>, NumberDictionary> for TNode<T> {
+impl<T: Copy> api::New<TNode<NumberDictionary>, NumberDictionary> for TNode<T> {
     #[inline(always)]
     unsafe fn new(other: TNode<NumberDictionary>) -> Self { TNode::<T>::from_t_node_number_dictionary(other) }
 }
 
-impl<T: Copy> v8_local_handle::New<TNode<OrderedHashMap>, OrderedHashMap> for TNode<T> {
+impl<T: Copy> api::New<TNode<OrderedHashMap>, OrderedHashMap> for TNode<T> {
     #[inline(always)]
     unsafe fn new(other: TNode<OrderedHashMap>) -> Self { TNode::<T>::from_t_node_ordered_hash_map(other) }
 }
 
-impl<T: Copy> v8_local_handle::New<TNode<OrderedHashSet>, OrderedHashSet> for TNode<T> {
+impl<T: Copy> api::New<TNode<OrderedHashSet>, OrderedHashSet> for TNode<T> {
     #[inline(always)]
     unsafe fn new(other: TNode<OrderedHashSet>) -> Self { TNode::<T>::from_t_node_ordered_hash_set(other) }
 }
 
-impl<T: Copy> v8_local_handle::New<TNode<OrderedNameDictionary>, OrderedNameDictionary> for TNode<T> {
+impl<T: Copy> api::New<TNode<OrderedNameDictionary>, OrderedNameDictionary> for TNode<T> {
     #[inline(always)]
     unsafe fn new(other: TNode<OrderedNameDictionary>) -> Self {
         TNode::<T>::from_t_node_ordered_name_dictionary(other)
     }
 }
 
-impl<T: Copy> v8_local_handle::New<TNode<SimpleNameDictionary>, SimpleNameDictionary> for TNode<T> {
+impl<T: Copy> api::New<TNode<SimpleNameDictionary>, SimpleNameDictionary> for TNode<T> {
     #[inline(always)]
     unsafe fn new(other: TNode<SimpleNameDictionary>) -> Self { TNode::<T>::from_t_node_simple_name_dictionary(other) }
 }
 
-impl<T: Copy> v8_local_handle::New<TNode<FixedArray>, FixedArray> for TNode<T> {
+impl<T: Copy> api::New<TNode<FixedArray>, FixedArray> for TNode<T> {
     #[inline(always)]
     unsafe fn new(other: TNode<FixedArray>) -> Self { TNode::<T>::from_t_node_fixed_array(other) }
 }
 
-impl<T: Copy> v8_local_handle::New<TNode<ReadOnly<FixedArray>>, ReadOnly<FixedArray>> for TNode<T> {
+impl<T: Copy> api::New<TNode<ReadOnly<FixedArray>>, ReadOnly<FixedArray>> for TNode<T> {
     #[inline(always)]
     unsafe fn new(other: TNode<ReadOnly<FixedArray>>) -> Self { TNode::<T>::from_t_node_fixed_array_read_only(other) }
 }
 
-impl<T: Copy> v8_local_handle::New<TNode<BigInt>, BigInt> for TNode<T> {
+impl<T: Copy> api::New<TNode<BigInt>, BigInt> for TNode<T> {
     #[inline(always)]
     unsafe fn new(other: TNode<BigInt>) -> Self { TNode::<T>::from_t_node_bigint(other) }
 }
 
-impl<T: Copy> v8_local_handle::New<TNode<BytecodeArray>, BytecodeArray> for TNode<T> {
+impl<T: Copy> api::New<TNode<BytecodeArray>, BytecodeArray> for TNode<T> {
     #[inline(always)]
     unsafe fn new(other: TNode<BytecodeArray>) -> Self { TNode::<T>::from_t_node_bytecode_array(other) }
 }
 
-impl<T: Copy> New<ClosureFeedbackCellArray> for TNode<T> {
+impl<T: Copy> code_stub_assembler::New<ClosureFeedbackCellArray> for TNode<T> {
     #[inline(always)]
     unsafe fn new(other: TNode<ClosureFeedbackCellArray>) -> Self {
         TNode::<T>::from_t_node_closure_feedback_cell_array(other)
     }
 }
 
-impl<T: Copy> v8_local_handle::New<TNode<Context>, Context> for TNode<T> {
+impl<T: Copy> api::New<TNode<Context>, Context> for TNode<T> {
     #[inline(always)]
     unsafe fn new(other: TNode<Context>) -> Self { TNode::<T>::from_t_node_context(other) }
 }
 
-impl<T: Copy> v8_local_handle::New<TNode<DescriptorArray>, DescriptorArray> for TNode<T> {
+impl<T: Copy> api::New<TNode<DescriptorArray>, DescriptorArray> for TNode<T> {
     #[inline(always)]
     unsafe fn new(other: TNode<DescriptorArray>) -> Self { TNode::<T>::from_t_node_descriptor_array(other) }
 }
 
-impl<T: Copy> v8_local_handle::New<TNode<FeedbackCell>, FeedbackCell> for TNode<T> {
+impl<T: Copy> api::New<TNode<FeedbackCell>, FeedbackCell> for TNode<T> {
     #[inline(always)]
     unsafe fn new(other: TNode<FeedbackCell>) -> Self { TNode::<T>::from_t_node_feedback_cell(other) }
 }
 
-impl<T: Copy> v8_local_handle::New<TNode<FeedbackVector>, FeedbackVector> for TNode<T> {
+impl<T: Copy> api::New<TNode<FeedbackVector>, FeedbackVector> for TNode<T> {
     #[inline(always)]
     unsafe fn new(other: TNode<FeedbackVector>) -> Self { TNode::<T>::from_t_node_feedback_vector(other) }
 }
 
-impl<T: Copy> v8_local_handle::New<TNode<HeapNumber>, HeapNumber> for TNode<T> {
+impl<T: Copy> api::New<TNode<HeapNumber>, HeapNumber> for TNode<T> {
     #[inline(always)]
     unsafe fn new(other: TNode<HeapNumber>) -> Self { TNode::<T>::from_t_node_heap_number(other) }
 }
 
-impl<T: Copy> v8_local_handle::New<TNode<JSArray>, JSArray> for TNode<T> {
+impl<T: Copy> api::New<TNode<JSArray>, JSArray> for TNode<T> {
     #[inline(always)]
     unsafe fn new(other: TNode<JSArray>) -> Self { TNode::<T>::from_t_node_js_array(other) }
 }
 
-impl<T: Copy> v8_local_handle::New<TNode<JSFunction>, JSFunction> for TNode<T> {
+impl<T: Copy> api::New<TNode<JSFunction>, JSFunction> for TNode<T> {
     #[inline(always)]
     unsafe fn new(other: TNode<JSFunction>) -> Self { TNode::<T>::from_t_node_js_function(other) }
 }
 
-impl<T: Copy> v8_local_handle::New<TNode<JSGeneratorObject>, JSGeneratorObject> for TNode<T> {
+impl<T: Copy> api::New<TNode<JSGeneratorObject>, JSGeneratorObject> for TNode<T> {
     #[inline(always)]
     unsafe fn new(other: TNode<JSGeneratorObject>) -> Self { TNode::<T>::from_t_node_js_generator_object(other) }
 }
 
-impl<T: Copy> v8_local_handle::New<TNode<JSMap>, JSMap> for TNode<T> {
+impl<T: Copy> api::New<TNode<JSMap>, JSMap> for TNode<T> {
     #[inline(always)]
     unsafe fn new(other: TNode<JSMap>) -> Self { TNode::<T>::from_t_node_js_map(other) }
 }
 
-impl<T: Copy> v8_local_handle::New<TNode<JSObject>, JSObject> for TNode<T> {
+impl<T: Copy> api::New<TNode<JSObject>, JSObject> for TNode<T> {
     #[inline(always)]
     unsafe fn new(other: TNode<JSObject>) -> Self { TNode::<T>::from_t_node_js_object(other) }
 }
 
-impl<T: Copy> v8_local_handle::New<TNode<JSPromise>, JSPromise> for TNode<T> {
+impl<T: Copy> api::New<TNode<JSPromise>, JSPromise> for TNode<T> {
     #[inline(always)]
     unsafe fn new(other: TNode<JSPromise>) -> Self { TNode::<T>::from_t_node_js_promise(other) }
 }
 
-impl<T: Copy> v8_local_handle::New<TNode<JSReceiver>, JSReceiver> for TNode<T> {
+impl<T: Copy> api::New<TNode<JSReceiver>, JSReceiver> for TNode<T> {
     #[inline(always)]
     unsafe fn new(other: TNode<JSReceiver>) -> Self { TNode::<T>::from_t_node_js_receiver(other) }
 }
 
-impl<T: Copy> v8_local_handle::New<TNode<JSRegExp>, JSRegExp> for TNode<T> {
+impl<T: Copy> api::New<TNode<JSRegExp>, JSRegExp> for TNode<T> {
     #[inline(always)]
     unsafe fn new(other: TNode<JSRegExp>) -> Self { TNode::<T>::from_t_node_js_regexp(other) }
 }
 
-impl<T: Copy> v8_local_handle::New<TNode<JSTypedArray>, JSTypedArray> for TNode<T> {
+impl<T: Copy> api::New<TNode<JSTypedArray>, JSTypedArray> for TNode<T> {
     #[inline(always)]
     unsafe fn new(other: TNode<JSTypedArray>) -> Self { TNode::<T>::from_t_node_js_typed_array(other) }
 }
 
-impl<T: Copy> v8_local_handle::New<TNode<JSWeakCollection>, JSWeakCollection> for TNode<T> {
+impl<T: Copy> api::New<TNode<JSWeakCollection>, JSWeakCollection> for TNode<T> {
     #[inline(always)]
     unsafe fn new(other: TNode<JSWeakCollection>) -> Self { TNode::<T>::from_t_node_js_weak_collection(other) }
 }
 
-impl<T: Copy> v8_local_handle::New<TNode<Map>, Map> for TNode<T> {
+impl<T: Copy> api::New<TNode<Map>, Map> for TNode<T> {
     #[inline(always)]
     unsafe fn new(other: TNode<Map>) -> Self { TNode::<T>::from_t_node_map(other) }
 }
 
-impl<T: Copy> v8_local_handle::New<TNode<Name>, Name> for TNode<T> {
+impl<T: Copy> api::New<TNode<Name>, Name> for TNode<T> {
     #[inline(always)]
     unsafe fn new(other: TNode<Name>) -> Self { TNode::<T>::from_t_node_name(other) }
 }
 
-impl<T: Copy> v8_local_handle::New<TNode<PropertyArray>, PropertyArray> for TNode<T> {
+impl<T: Copy> api::New<TNode<PropertyArray>, PropertyArray> for TNode<T> {
     #[inline(always)]
     unsafe fn new(other: TNode<PropertyArray>) -> Self { TNode::<T>::from_t_node_property_array(other) }
 }
 
-impl<T: Copy> v8_local_handle::New<TNode<ReadOnly<Null>>, ReadOnly<Null>> for TNode<T> {
+impl<T: Copy> api::New<TNode<ReadOnly<Null>>, ReadOnly<Null>> for TNode<T> {
     #[inline(always)]
     unsafe fn new(other: TNode<ReadOnly<Null>>) -> Self { TNode::<T>::from_t_node_null_read_only(other) }
 }
 
-impl<T: Copy> v8_local_handle::New<TNode<ReadOnly<Undefined>>, ReadOnly<Undefined>> for TNode<T> {
+impl<T: Copy> api::New<TNode<ReadOnly<Undefined>>, ReadOnly<Undefined>> for TNode<T> {
     #[inline(always)]
     unsafe fn new(other: TNode<ReadOnly<Undefined>>) -> Self { TNode::<T>::from_t_node_undefined_read_only(other) }
 }
 
-impl<T: Copy> v8_local_handle::New<TNode<RegExpMatchInfo>, RegExpMatchInfo> for TNode<T> {
+impl<T: Copy> api::New<TNode<RegExpMatchInfo>, RegExpMatchInfo> for TNode<T> {
     #[inline(always)]
     unsafe fn new(other: TNode<RegExpMatchInfo>) -> Self { TNode::<T>::from_t_node_regexp_match_info(other) }
 }
 
-impl<T: Copy> v8_local_handle::New<TNode<ScopeInfo>, ScopeInfo> for TNode<T> {
+impl<T: Copy> api::New<TNode<ScopeInfo>, ScopeInfo> for TNode<T> {
     #[inline(always)]
     unsafe fn new(other: TNode<ScopeInfo>) -> Self { TNode::<T>::from_t_node_scope_info(other) }
 }
 
-impl<T: Copy> New<ScriptContextTable> for TNode<T> {
+impl<T: Copy> code_stub_assembler::New<ScriptContextTable> for TNode<T> {
     #[inline(always)]
     unsafe fn new(other: TNode<ScriptContextTable>) -> Self { TNode::<T>::from_t_node_script_context_table(other) }
 }
 
-impl<T: Copy> v8_local_handle::New<TNode<SharedFunctionInfo>, SharedFunctionInfo> for TNode<T> {
+impl<T: Copy> api::New<TNode<SharedFunctionInfo>, SharedFunctionInfo> for TNode<T> {
     #[inline(always)]
     unsafe fn new(other: TNode<SharedFunctionInfo>) -> Self { TNode::<T>::from_t_node_shared_function_info(other) }
 }
 
-impl<T: Copy> v8_local_handle::New<TNode<String>, String> for TNode<T> {
+impl<T: Copy> api::New<TNode<String>, String> for TNode<T> {
     #[inline(always)]
     unsafe fn new(other: TNode<String>) -> Self { TNode::<T>::from_t_node_string(other) }
 }
 
-impl<T: Copy> v8_local_handle::New<TNode<TrustedFixedArray>, TrustedFixedArray> for TNode<T> {
+impl<T: Copy> api::New<TNode<TrustedFixedArray>, TrustedFixedArray> for TNode<T> {
     #[inline(always)]
     unsafe fn new(other: TNode<TrustedFixedArray>) -> Self { TNode::<T>::from_t_node_trusted_fixed_array(other) }
 }
 
-impl<T: Copy> v8_local_handle::New<TNodeFeedbackVector, Union<FeedbackVector, Undefined>> for TNode<T> {
+impl<T: Copy> api::New<TNode<Union<FeedbackVector, Undefined>>, Union<FeedbackVector, Undefined>> for TNode<T> {
     #[inline(always)]
-    unsafe fn new(other: TNodeFeedbackVector) -> Self { TNode::<T>::from_t_node_feedback_vector_union(other) }
-}
-
-#[cfg(feature = "builtins")]
-impl v8_local_handle::New<TNode<UnionNameDictionary>, UnionNameDictionary> for TNode<HeapObject> {
-    #[inline(always)]
-    unsafe fn new(other: TNode<UnionNameDictionary>) -> Self {
-        TNode::<HeapObject>::from_t_node_fixed_array_union_heap_object(other)
+    unsafe fn new(other: TNode<Union<FeedbackVector, Undefined>>) -> Self {
+        TNode::<T>::from_t_node_feedback_vector_union(other)
     }
 }
 
-impl<T: Copy> v8_local_handle::New<TNode<UnionBigInt_2>, UnionBigInt_2> for TNode<T> {
+#[cfg(feature = "builtins")]
+rt::forward!(TNode<HeapObject> as api::New<TNodeFixedArray, Union4<FixedArray, NameDictionary, PropertyArray, SwissNameDictionary>>: new(other: TNodeFixedArray) -> Self = TNode::<HeapObject>::from_t_node_fixed_array_union_heap_object);
+
+impl<T: Copy> api::New<TNode<JSAnyNotSmi>, JSAnyNotSmi> for TNode<T> {
     #[inline(always)]
-    unsafe fn new(other: TNode<UnionBigInt_2>) -> Self { TNode::<T>::from_t_node_js_any_not_smi(other) }
+    unsafe fn new(other: TNode<JSAnyNotSmi>) -> Self { TNode::<T>::from_t_node_js_any_not_smi(other) }
 }
 
-impl<T: Copy> v8_local_handle::New<TNodeJSPrototype, Union<JSReceiver, Null>> for TNode<T> {
+impl<T: Copy> api::New<TNode<JSPrototype>, JSPrototype> for TNode<T> {
     #[inline(always)]
-    unsafe fn new(other: TNodeJSPrototype) -> Self { TNode::<T>::from_t_node_js_prototype(other) }
+    unsafe fn new(other: TNode<JSPrototype>) -> Self { TNode::<T>::from_t_node_js_prototype(other) }
 }
 
-impl<T: Copy> v8_local_handle::New<TNode<WeakFixedArray>, WeakFixedArray> for TNode<T> {
+impl<T: Copy> api::New<TNode<WeakFixedArray>, WeakFixedArray> for TNode<T> {
     #[inline(always)]
     unsafe fn new(other: TNode<WeakFixedArray>) -> Self { TNode::<T>::from_t_node_weak_fixed_array(other) }
 }
 
-impl<T: Copy> New_2<BoolT> for TNode<T> {
+impl<T: Copy> New<BoolT> for TNode<T> {
     #[inline(always)]
     unsafe fn new(other: TNode<BoolT>) -> Self { TNode::<T>::from_t_node(other) }
 }
 
-impl<T: Copy> New_2<Int32T> for TNode<T> {
+impl<T: Copy> New<Int32T> for TNode<T> {
     #[inline(always)]
     unsafe fn new(other: TNode<Int32T>) -> Self { TNode::<T>::from_t_node_int32_t(other) }
 }
 
-impl<T: Copy> New_2<Uint32T> for TNode<T> {
+impl<T: Copy> New<Uint32T> for TNode<T> {
     #[inline(always)]
     unsafe fn new(other: TNode<Uint32T>) -> Self { TNode::<T>::from_t_node_uint32_t(other) }
 }
 
-impl<T: Copy> v8_local_handle::New<TNode<ReadOnly<InternalizedString>>, ReadOnly<InternalizedString>> for TNode<T> {
+impl<T: Copy> api::New<TNode<ReadOnly<InternalizedString>>, ReadOnly<InternalizedString>> for TNode<T> {
     #[inline(always)]
     unsafe fn new(other: TNode<ReadOnly<InternalizedString>>) -> Self {
         TNode::<T>::from_t_node_internalized_string_read_only(other)
@@ -1827,84 +1473,66 @@ impl<T: Copy> v8_local_handle::New<TNode<ReadOnly<InternalizedString>>, ReadOnly
 }
 
 #[cfg(feature = "builtins")]
-impl v8_local_handle::New<TNode<ArrayBoilerplateDescription>, ArrayBoilerplateDescription> for TNode<Object> {
-    #[inline(always)]
-    unsafe fn new(other: TNode<ArrayBoilerplateDescription>) -> Self {
-        TNode::<Object>::from_t_node_array_boilerplate_description(other)
-    }
-}
+rt::forward!(TNode<Object> as api::New<TNode<ArrayBoilerplateDescription>, ArrayBoilerplateDescription>: new(other: TNode<ArrayBoilerplateDescription>) -> Self = TNode::<Object>::from_t_node_array_boilerplate_description);
 
-impl<T: Copy> v8_local_handle::New<TNode<Boolean>, Boolean> for TNode<T> {
+impl<T: Copy> api::New<TNode<Boolean>, Boolean> for TNode<T> {
     #[inline(always)]
     unsafe fn new(other: TNode<Boolean>) -> Self { TNode::<T>::from_t_node_boolean(other) }
 }
 
-impl<T: Copy> v8_local_handle::New<TNode<HeapObject>, HeapObject> for TNode<T> {
+impl<T: Copy> api::New<TNode<HeapObject>, HeapObject> for TNode<T> {
     #[inline(always)]
     unsafe fn new(other: TNode<HeapObject>) -> Self { TNode::<T>::from_t_node_heap_object(other) }
 }
 
-impl<T: Copy> v8_local_handle::New<TNode<InternalizedString>, InternalizedString> for TNode<T> {
+impl<T: Copy> api::New<TNode<InternalizedString>, InternalizedString> for TNode<T> {
     #[inline(always)]
     unsafe fn new(other: TNode<InternalizedString>) -> Self { TNode::<T>::from_t_node_internalized_string(other) }
 }
 
 #[cfg(feature = "builtins")]
-impl v8_local_handle::New<TNode<JSListFormat>, JSListFormat> for TNode<Object> {
-    #[inline(always)]
-    unsafe fn new(other: TNode<JSListFormat>) -> Self { TNode::<Object>::from_t_node_js_list_format(other) }
-}
-
+rt::forward!(TNode<Object> as api::New<TNode<JSListFormat>, JSListFormat>: new(other: TNode<JSListFormat>) -> Self = TNode::<Object>::from_t_node_js_list_format);
 #[cfg(feature = "builtins")]
-impl v8_local_handle::New<TNode<JSModuleNamespace>, JSModuleNamespace> for TNode<Object> {
-    #[inline(always)]
-    unsafe fn new(other: TNode<JSModuleNamespace>) -> Self { TNode::<Object>::from_t_node_js_module_namespace(other) }
-}
-
+rt::forward!(TNode<Object> as api::New<TNode<JSModuleNamespace>, JSModuleNamespace>: new(other: TNode<JSModuleNamespace>) -> Self = TNode::<Object>::from_t_node_js_module_namespace);
 #[cfg(feature = "builtins")]
-impl v8_local_handle::New<TNode<ObjectBoilerplateDescription>, ObjectBoilerplateDescription> for TNode<Object> {
-    #[inline(always)]
-    unsafe fn new(other: TNode<ObjectBoilerplateDescription>) -> Self {
-        TNode::<Object>::from_t_node_object_boilerplate_description(other)
-    }
-}
+rt::forward!(TNode<Object> as api::New<TNode<ObjectBoilerplateDescription>, ObjectBoilerplateDescription>: new(other: TNode<ObjectBoilerplateDescription>) -> Self = TNode::<Object>::from_t_node_object_boilerplate_description);
 
-impl<T: Copy> v8_local_handle::New<TNode<ReadOnly<ContextCell>>, ReadOnly<ContextCell>> for TNode<T> {
+impl<T: Copy> api::New<TNode<ReadOnly<ContextCell>>, ReadOnly<ContextCell>> for TNode<T> {
     #[inline(always)]
     unsafe fn new(other: TNode<ReadOnly<ContextCell>>) -> Self { TNode::<T>::from_t_node_context_cell_read_only(other) }
 }
 
-impl<T: Copy> v8_local_handle::New<TNode<ReadOnly<Map>>, ReadOnly<Map>> for TNode<T> {
+impl<T: Copy> api::New<TNode<ReadOnly<Map>>, ReadOnly<Map>> for TNode<T> {
     #[inline(always)]
     unsafe fn new(other: TNode<ReadOnly<Map>>) -> Self { TNode::<T>::from_t_node_map_read_only(other) }
 }
 
-impl<T: Copy> v8_local_handle::New<TNode<Smi>, Smi> for TNode<T> {
+impl<T: Copy> api::New<TNode<Smi>, Smi> for TNode<T> {
     #[inline(always)]
     unsafe fn new(other: TNode<Smi>) -> Self { TNode::<T>::from_t_node_smi(other) }
 }
 
-impl<T: Copy> v8_local_handle::New<TNode<TaggedIndex>, TaggedIndex> for TNode<T> {
+impl<T: Copy> api::New<TNode<TaggedIndex>, TaggedIndex> for TNode<T> {
     #[inline(always)]
     unsafe fn new(other: TNode<TaggedIndex>) -> Self { TNode::<T>::from_t_node_tagged_index(other) }
 }
 
-impl<T: Copy> v8_local_handle::New<TNode<TransitionArray>, TransitionArray> for TNode<T> {
+impl<T: Copy> api::New<TNode<TransitionArray>, TransitionArray> for TNode<T> {
     #[inline(always)]
     unsafe fn new(other: TNode<TransitionArray>) -> Self { TNode::<T>::from_t_node_transition_array(other) }
 }
 
-impl<T: Copy> v8_local_handle::New<TNode<UnionHeapNumberBigInt>, UnionHeapNumberBigInt> for TNode<T> {
+impl<T: Copy> api::New<TNode<JSAny>, JSAny> for TNode<T> {
     #[inline(always)]
-    unsafe fn new(other: TNode<UnionHeapNumberBigInt>) -> Self { TNode::<T>::from_t_node_js_any(other) }
+    unsafe fn new(other: TNode<JSAny>) -> Self { TNode::<T>::from_t_node_js_any(other) }
 }
 
-impl<T: Copy> v8_local_handle::New<TNodeNumber, Union<Smi, HeapNumber>> for TNode<T> {
+impl<T: Copy> api::New<TNode<Number>, Number> for TNode<T> {
     #[inline(always)]
-    unsafe fn new(other: TNodeNumber) -> Self { TNode::<T>::from_t_node_number(other) }
+    unsafe fn new(other: TNode<Number>) -> Self { TNode::<T>::from_t_node_number(other) }
 }
 
-impl<T: Copy> scope::New for TNode<T> {
+impl<T: Copy> v8_maybe::New for TNode<T> {
     #[inline(always)]
     unsafe fn new() -> Self { TNode::<T>::new() }
 }
@@ -1934,8 +1562,12 @@ impl SloppyTNode<Word32T> {
     #[inline]
     pub unsafe fn from_t_node_2<U: Copy>(other: TNode<U>) -> Self
     where
-        TNode<Word32T>: New_2<U>,
+        TNode<Word32T>: New<U>,
     {
-        Self { base: <TNode<Word32T> as New_2<U>>::new(other), _of: std::marker::PhantomData }
+        Self { base: <TNode<Word32T> as New<U>>::new(other), _of: std::marker::PhantomData }
     }
+}
+
+pub trait New<U>: Sized {
+    unsafe fn new(other: TNode<U>) -> Self;
 }

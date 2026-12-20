@@ -4,10 +4,10 @@
 //
 // From src/base/file-utils.cc
 
-use crate::lib::memory::{UniquePtrI8Array, make_unique_with_n};
+use crate::lib::memory::{UniquePtrArray_2, make_unique_with_n};
 use crate::src::base::platform::platform::OS;
 
-pub unsafe fn relative_path(exec_path: *const i8, name: *const i8) -> UniquePtrI8Array {
+pub unsafe fn relative_path(exec_path: *const i8, name: *const i8) -> UniquePtrArray_2<[i8; 0], *mut i8> {
     let mut basename_start: usize = rt::strlen(exec_path);
     while basename_start > 0 && !OS::is_directory_separator(*exec_path.add(basename_start - 1)) {
         basename_start -= 1;

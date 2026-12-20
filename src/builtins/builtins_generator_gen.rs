@@ -8,11 +8,12 @@ use crate::instance_types;
 use crate::builtin_definitions::builtin;
 use crate::gen_::torque_generated::exported_macros_assembler::TorqueGeneratedExportedMacrosAssembler;
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::functional::function_91;
+use crate::lib::functional::{__policy_storage, function};
 use crate::lib::source_location::source_location;
+use crate::lib::type_traits::CallWithArgs;
 use crate::src::base::logging::unreachable;
 use crate::src::builtins::builtins::Generate;
-use crate::src::builtins::builtins_array_gen::Call;
+use crate::src::builtins::builtins_array_gen::Parameter;
 use crate::src::builtins::builtins_descriptors::{
     BuiltinArrayIncludesInterfaceDescriptorParameterIndices_100,
     BuiltinArrayIncludesInterfaceDescriptorParameterIndices_78,
@@ -20,9 +21,9 @@ use crate::src::builtins::builtins_descriptors::{
     BuiltinArrayIncludesInterfaceDescriptorParameterIndices_99,
 };
 use crate::src::builtins::copies::lib::source_location::{
-    SOURCE_LOCATION_IMPL_1291_VALUE, SOURCE_LOCATION_IMPL_1487_VALUE, SOURCE_LOCATION_IMPL_1758_VALUE,
-    SOURCE_LOCATION_IMPL_1918_VALUE, SOURCE_LOCATION_IMPL_2036_VALUE, SOURCE_LOCATION_IMPL_756_VALUE,
-    SOURCE_LOCATION_IMPL_827_VALUE, SOURCE_LOCATION_IMPL_960_VALUE, SOURCE_LOCATION_IMPL_979_VALUE,
+    SOURCE_LOCATION_IMPL_1288_VALUE, SOURCE_LOCATION_IMPL_1484_VALUE, SOURCE_LOCATION_IMPL_1756_VALUE,
+    SOURCE_LOCATION_IMPL_1918_VALUE, SOURCE_LOCATION_IMPL_2036_VALUE, SOURCE_LOCATION_IMPL_752_VALUE,
+    SOURCE_LOCATION_IMPL_823_VALUE, SOURCE_LOCATION_IMPL_957_VALUE, SOURCE_LOCATION_IMPL_975_VALUE,
 };
 use crate::src::codegen::code_stub_assembler::{CodeStubArguments, CodeStubAssembler, IndexAdvanceMode};
 use crate::src::codegen::define_code_stub_assembler_macros::{bind, bind_2};
@@ -37,7 +38,7 @@ use crate::src::codegen::tnode::{
 use crate::src::common::globals::GotoHint;
 use crate::src::common::message_template::MessageTemplate;
 use crate::src::compiler::code_assembler::{
-    CodeAssembler, CodeAssemblerCheckedNode, CodeAssemblerLabel, CodeAssemblerLabelType, CodeAssemblerState, Parameter,
+    CodeAssembler, CodeAssemblerCheckedNode, CodeAssemblerLabel, CodeAssemblerLabelType, CodeAssemblerState,
     ScopedExceptionHandler, TypedCodeAssemblerVariable,
 };
 use crate::src::interpreter::bytecode_register::Register;
@@ -50,7 +51,7 @@ use crate::src::objects::objects::{Object, WriteBarrierMode};
 use crate::src::objects::oddball::{True, Undefined};
 use crate::src::objects::smi::Smi;
 use crate::src::objects::tagged::ReadOnly;
-use crate::src::objects::union::UnionHeapNumberBigInt;
+use crate::src::objects::union::JSAny;
 use crate::src::runtime::runtime::FunctionId;
 use rt::offset_of;
 
@@ -100,7 +101,7 @@ impl GeneratorBuiltinsAssembler {
         method_name: *const i8,
     ) {
         // Check if the {receiver} is running or already closed.
-        let receiver_continuation = CodeStubAssembler::load_object_field_smi(
+        let receiver_continuation = CodeStubAssembler::load_object_field_as_smi(
             this as *mut CodeStubAssembler,
             TNode::<HeapObject>::from_t_node_js_generator_object(receiver),
             offset_of!(JSGeneratorObject, continuation) as i32,
@@ -171,7 +172,7 @@ impl GeneratorBuiltinsAssembler {
                 CodeAssemblerLabelType::NonDeferred
             )
         );
-        let result: TNode<UnionHeapNumberBigInt> = {
+        let result: TNode<JSAny> = {
             rt::object!(
                 handler = ScopedExceptionHandler::construct_code_assembler_label(
                     &raw mut (*this).base.base_code_assembler,
@@ -179,7 +180,7 @@ impl GeneratorBuiltinsAssembler {
                     var_exception
                 )
             );
-            CodeAssembler::call_builtin::<Object, JSGeneratorObject, UnionHeapNumberBigInt>(
+            CodeAssembler::call_builtin::<Object, JSGeneratorObject, JSAny>(
                 &raw mut (*this).base.base_code_assembler,
                 builtin::ResumeGeneratorTrampoline,
                 TNode::<Object>::from_t_node_context(context),
@@ -189,7 +190,7 @@ impl GeneratorBuiltinsAssembler {
         };
         // If the generator is not suspended (i.e., its state is 'executing'),
         // close it and wrap the return value in IteratorResult.
-        let result_continuation = CodeStubAssembler::load_object_field_smi(
+        let result_continuation = CodeStubAssembler::load_object_field_as_smi(
             this as *mut CodeStubAssembler,
             TNode::<HeapObject>::from_t_node_js_generator_object(receiver),
             offset_of!(JSGeneratorObject, continuation) as i32,
@@ -225,7 +226,7 @@ impl GeneratorBuiltinsAssembler {
         // Return the wrapped result.
         CodeStubArguments::pop_and_return(
             args,
-            CodeAssembler::call_builtin::<UnionHeapNumberBigInt, ReadOnly<True>, UnionHeapNumberBigInt>(
+            CodeAssembler::call_builtin::<JSAny, ReadOnly<True>, JSAny>(
                 &raw mut (*this).base.base_code_assembler,
                 builtin::CreateIterResultObject,
                 TNode::<Object>::from_t_node_context(context),
@@ -235,24 +236,22 @@ impl GeneratorBuiltinsAssembler {
         );
         bind!(this, if_receiverisclosed);
         // The {receiver} is closed already.
-        let builtin_result: TNode<UnionHeapNumberBigInt> = match resume_mode {
-            ResumeMode::Next => {
-                CodeAssembler::call_builtin::<ReadOnly<Undefined>, ReadOnly<True>, UnionHeapNumberBigInt>(
-                    &raw mut (*this).base.base_code_assembler,
-                    builtin::CreateIterResultObject,
-                    TNode::<Object>::from_t_node_context(context),
-                    CodeStubAssembler::undefined_constant(this as *mut CodeStubAssembler),
-                    CodeStubAssembler::true_constant(this as *mut CodeStubAssembler),
-                )
-            }
-            ResumeMode::Return => CodeAssembler::call_builtin::<Object, ReadOnly<True>, UnionHeapNumberBigInt>(
+        let builtin_result: TNode<JSAny> = match resume_mode {
+            ResumeMode::Next => CodeAssembler::call_builtin::<ReadOnly<Undefined>, ReadOnly<True>, JSAny>(
+                &raw mut (*this).base.base_code_assembler,
+                builtin::CreateIterResultObject,
+                TNode::<Object>::from_t_node_context(context),
+                CodeStubAssembler::undefined_constant(this as *mut CodeStubAssembler),
+                CodeStubAssembler::true_constant(this as *mut CodeStubAssembler),
+            ),
+            ResumeMode::Return => CodeAssembler::call_builtin::<Object, ReadOnly<True>, JSAny>(
                 &raw mut (*this).base.base_code_assembler,
                 builtin::CreateIterResultObject,
                 TNode::<Object>::from_t_node_context(context),
                 value,
                 CodeStubAssembler::true_constant(this as *mut CodeStubAssembler),
             ),
-            ResumeMode::Throw => CodeAssembler::call_runtime_object_function_id_2::<UnionHeapNumberBigInt>(
+            ResumeMode::Throw => CodeAssembler::call_runtime_object_function_id_2::<JSAny>(
                 &raw mut (*this).base.base_code_assembler,
                 FunctionId::Throw,
                 TNode::<Object>::from_t_node_context(context),
@@ -344,7 +343,7 @@ impl AsyncModuleEvaluateAssembler {
         let context = Self::parameter(
             this,
             BuiltinArrayIncludesInterfaceDescriptorParameterIndices_78::Context,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1487_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1484_VALUE.p() }),
         );
         // AsyncModules act like JSAsyncFunctions. Thus we check here
         // that the {receiver} is a JSAsyncFunction.
@@ -459,7 +458,7 @@ impl GeneratorPrototypeNextAssembler {
         let context = Self::parameter(
             this,
             BuiltinArrayIncludesInterfaceDescriptorParameterIndices_98::Context,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_827_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_823_VALUE.p() }),
         );
         GeneratorBuiltinsAssembler::generator_prototype_resume(
             this as *mut GeneratorBuiltinsAssembler,
@@ -544,7 +543,7 @@ impl GeneratorPrototypeReturnAssembler {
         let context = Self::parameter(
             this,
             BuiltinArrayIncludesInterfaceDescriptorParameterIndices_99::Context,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_979_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_975_VALUE.p() }),
         );
         GeneratorBuiltinsAssembler::generator_prototype_resume(
             this as *mut GeneratorBuiltinsAssembler,
@@ -631,7 +630,7 @@ impl GeneratorPrototypeThrowAssembler {
         let context = Self::parameter(
             this,
             BuiltinArrayIncludesInterfaceDescriptorParameterIndices_100::Context,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1291_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1288_VALUE.p() }),
         );
         GeneratorBuiltinsAssembler::generator_prototype_resume(
             this as *mut GeneratorBuiltinsAssembler,
@@ -707,7 +706,7 @@ impl SuspendGeneratorBaselineAssembler {
         let generator = Self::parameter(
             this,
             SuspendGeneratorBaselineDescriptorParameterIndices::GeneratorObject,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_756_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_752_VALUE.p() }),
         );
         let context = CodeStubAssembler::load_context_from_baseline(&raw mut (*this).base.base);
         TorqueGeneratedExportedMacrosAssembler::StoreJSGeneratorObjectContext(
@@ -768,13 +767,13 @@ impl SuspendGeneratorBaselineAssembler {
         let parent_frame_pointer =
             CodeAssembler::load_parent_frame_pointer(&raw mut (*this).base.base.base_code_assembler);
         {
-            rt::temp!(t, function_91);
+            rt::temp!(t, function<*const __policy_storage, *mut TNode<IntPtrT>>);
             CodeStubAssembler::build_fast_loop(
                 &raw mut (*this).base.base,
                 CodeAssembler::int_ptr_constant(&raw mut (*this).base.base.base_code_assembler, 0),
                 parameter_count,
                 {
-                    function_91::construct::<
+                    function::<*const __policy_storage, *mut TNode<IntPtrT>>::construct::<
                         SuspendGeneratorBaselineAssemblerGenerateSuspendGeneratorBaselineImplClosure,
                     >(
                         t.p(),
@@ -816,8 +815,10 @@ impl SuspendGeneratorBaselineAssembler {
             ),
         );
         {
-            rt::temp!(t, function_91);
-            function_91::construct::<SuspendGeneratorBaselineAssemblerGenerateSuspendGeneratorBaselineImplClosure_2>(
+            rt::temp!(t, function<*const __policy_storage, *mut TNode<IntPtrT>>);
+            function::<*const __policy_storage, *mut TNode<IntPtrT>>::construct::<
+                SuspendGeneratorBaselineAssemblerGenerateSuspendGeneratorBaselineImplClosure_2,
+            >(
                 t.p(),
                 SuspendGeneratorBaselineAssemblerGenerateSuspendGeneratorBaselineImplClosure_2 {
                     this_: this,
@@ -949,19 +950,8 @@ impl rt::Destroy for SuspendGeneratorBaselineAssembler {
     unsafe fn destroy(this: *mut SuspendGeneratorBaselineAssembler) { SuspendGeneratorBaselineAssembler::destroy(this) }
 }
 
-impl Call<TNode<IntPtrT>, ()> for SuspendGeneratorBaselineAssemblerGenerateSuspendGeneratorBaselineImplClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, index: TNode<IntPtrT>) {
-        SuspendGeneratorBaselineAssemblerGenerateSuspendGeneratorBaselineImplClosure::call(this, index)
-    }
-}
-
-impl Call<TNode<IntPtrT>, ()> for SuspendGeneratorBaselineAssemblerGenerateSuspendGeneratorBaselineImplClosure_2 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, index: TNode<IntPtrT>) {
-        SuspendGeneratorBaselineAssemblerGenerateSuspendGeneratorBaselineImplClosure_2::call(this, index)
-    }
-}
+rt::forward!(SuspendGeneratorBaselineAssemblerGenerateSuspendGeneratorBaselineImplClosure as CallWithArgs<TNode<IntPtrT>, ()>: call(this: *const Self, index: TNode<IntPtrT>) = Self::call);
+rt::forward!(SuspendGeneratorBaselineAssemblerGenerateSuspendGeneratorBaselineImplClosure_2 as CallWithArgs<TNode<IntPtrT>, ()>: call(this: *const Self, index: TNode<IntPtrT>) = Self::call);
 
 impl Generate {
     /// TODO(cbruni): Merge with corresponding bytecode handler.
@@ -990,7 +980,7 @@ impl ResumeGeneratorBaselineAssembler {
         let generator = Self::parameter(
             this,
             ResumeGeneratorBaselineDescriptorParameterIndices::GeneratorObject,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_960_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_957_VALUE.p() }),
         );
         let parameter_count = GeneratorBuiltinsAssembler::load_parameter_count_without_receiver_from_baseline(
             this as *mut GeneratorBuiltinsAssembler,
@@ -1029,8 +1019,10 @@ impl ResumeGeneratorBaselineAssembler {
         let parent_frame_pointer =
             CodeAssembler::load_parent_frame_pointer(&raw mut (*this).base.base.base_code_assembler);
         {
-            rt::temp!(t, function_91);
-            function_91::construct::<GenerateResumeGeneratorBaselineImplClosure>(
+            rt::temp!(t, function<*const __policy_storage, *mut TNode<IntPtrT>>);
+            function::<*const __policy_storage, *mut TNode<IntPtrT>>::construct::<
+                GenerateResumeGeneratorBaselineImplClosure,
+            >(
                 t.p(),
                 GenerateResumeGeneratorBaselineImplClosure {
                     this_: this,
@@ -1138,12 +1130,7 @@ impl rt::Destroy for ResumeGeneratorBaselineAssembler {
     unsafe fn destroy(this: *mut ResumeGeneratorBaselineAssembler) { ResumeGeneratorBaselineAssembler::destroy(this) }
 }
 
-impl Call<TNode<IntPtrT>, ()> for GenerateResumeGeneratorBaselineImplClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, index: TNode<IntPtrT>) {
-        GenerateResumeGeneratorBaselineImplClosure::call(this, index)
-    }
-}
+rt::forward!(GenerateResumeGeneratorBaselineImplClosure as CallWithArgs<TNode<IntPtrT>, ()>: call(this: *const Self, index: TNode<IntPtrT>) = Self::call);
 
 impl Generate {
     pub unsafe fn ResumeGeneratorTrampoline_WithCatch(state: *mut CodeAssemblerState) {
@@ -1173,7 +1160,7 @@ impl ResumeGeneratorTrampolineWithCatchAssembler {
         let value = Self::parameter::<Object>(
             this,
             ResumeGeneratorDescriptorParameterIndices::Value,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1758_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1756_VALUE.p() }),
         );
         let receiver = Self::parameter::<JSGeneratorObject>(
             this,
@@ -1182,7 +1169,7 @@ impl ResumeGeneratorTrampolineWithCatchAssembler {
         );
         let context = Self::parameter::<Context>(
             this,
-            ResumeGeneratorDescriptorParameterIndices::Context,
+            ResumeGeneratorDescriptorParameterIndices::CONTEXT,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1918_VALUE.p() }),
         );
         rt::object!(
@@ -1197,7 +1184,7 @@ impl ResumeGeneratorTrampolineWithCatchAssembler {
                 CodeAssemblerLabelType::Deferred
             )
         );
-        let result: TNode<UnionHeapNumberBigInt> = {
+        let result: TNode<JSAny> = {
             rt::object!(
                 handler = ScopedExceptionHandler::construct_code_assembler_label(
                     &raw mut (*this).base.base.base_code_assembler,
@@ -1205,7 +1192,7 @@ impl ResumeGeneratorTrampolineWithCatchAssembler {
                     var_exception
                 )
             );
-            CodeAssembler::call_builtin::<Object, JSGeneratorObject, UnionHeapNumberBigInt>(
+            CodeAssembler::call_builtin::<Object, JSGeneratorObject, JSAny>(
                 &raw mut (*this).base.base.base_code_assembler,
                 builtin::ResumeGeneratorTrampoline,
                 TNode::<Object>::from_t_node_context(context),

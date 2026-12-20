@@ -34,22 +34,19 @@
 //
 // From third_party/abseil-cpp/absl/container/inlined_vector.h
 
-use crate::experimental::fuzztests::modules_fuzztest::Destroy;
 use crate::imports::throw_std_length_error;
-use crate::include::v8_local_handle::Data;
+use crate::include::v8_maybe::Destroy;
 use crate::lib::absl::base::internal::hardening::{
     hardening_assert_ge, hardening_assert_lt_payload, hardening_assert_lt_usize,
 };
+use crate::lib::absl::types::internal::span::Data;
 use crate::lib::absl::types::source_location::SourceLocation;
 use crate::lib::iterator::distance;
 use crate::lib::memory::{allocator, allocator_traits};
 use crate::third_party::abseil_cpp::absl::container::internal::inlined_vector::{
-    EmplaceBack, GetAllocatedCapacity, GetAllocatedData, GetAllocatedData_2, GetInlinedData, GetInlinedData_2,
-    IteratorValueAdapterSourceLocationPtr, Storage, StorageData, StorageDataSourceLocation, StorageSourceLocation,
+    GetAllocatedCapacity, IteratorValueAdapter, Storage, StorageData, StorageDataSourceLocation,
 };
 use crate::third_party::abseil_cpp::absl::status::internal::status_internal::Payload;
-#[cfg(feature = "unittests")]
-use crate::test_::unittests::copies::third_party::abseil_cpp::absl::container::internal::inlined_vector::StorageDataU8;
 #[cfg(feature = "v8")]
 use crate::lib::absl::strings::internal::str_format::arg::FormatArgImpl;
 
@@ -70,13 +67,10 @@ pub struct InlinedVector<T, const N: usize, U = StorageData<T, N>> {
     pub _of: std::marker::PhantomData<T>,
 }
 
-pub type InlinedVectorSourceLocation = InlinedVector<SourceLocation, 1, StorageDataSourceLocation>;
+pub type Payloads = InlinedVector<Payload, 1>;
 
 #[cfg(feature = "v8")]
 pub type InlinedVectorFormatArgImpl = InlinedVector<FormatArgImpl, 4, StorageData<FormatArgImpl, 4>>;
-
-#[cfg(feature = "unittests")]
-pub type InlinedVectorU8 = InlinedVector<u8, 2048, StorageDataU8>;
 
 impl<T: Copy, U: Copy> InlinedVector<T, 1, U> {
     // ---------------------------------------------------------------------------
@@ -113,16 +107,12 @@ impl<T: Copy, U: Copy> InlinedVector<T, 1, U> {
     }
 }
 
-impl InlinedVector<Payload, 1> {
+impl Payloads {
     /// Creates an inlined vector by copying the contents of `other` using
     /// `other`'s allocator.
     #[inline]
     pub unsafe fn construct_copy(this: *mut Self, other: *const Self) {
-        Self::construct_with_other(
-            this,
-            other,
-            *<Storage<Payload, 1>>::get_allocator_const(&raw const (*other).storage),
-        );
+        Self::construct_with_other(this, other, *<Storage<Payload, 1>>::get_allocator(&raw const (*other).storage));
     }
 
     /// Creates an inlined vector by copying the contents of `other` using the
@@ -148,24 +138,24 @@ impl InlinedVector<Payload, 1> {
     ///
     /// Returns a `reference` to the `i`th element of the inlined vector.
     #[inline]
-    pub unsafe fn index(this: *mut Self, i: usize) -> *mut Payload {
+    pub unsafe fn index_mut(this: *mut Self, i: usize) -> *mut Payload {
         hardening_assert_lt_usize(i, Self::size(this));
-        Self::data(this).add(i)
+        Self::data_mut(this).add(i)
     }
 
     /// Overload of `InlinedVector::operator[](...)` that returns a
     /// `const_reference` to the `i`th element of the inlined vector.
     #[inline]
-    pub unsafe fn index_const(this: *const Self, i: usize) -> *const Payload {
+    pub unsafe fn index(this: *const Self, i: usize) -> *const Payload {
         hardening_assert_lt_usize(i, Self::size(this));
-        Self::data_const(this).add(i)
+        Self::data(this).add(i)
     }
 
     /// `InlinedVector::begin()`
     ///
     /// Returns an `iterator` to the beginning of the inlined vector.
     #[inline]
-    pub unsafe fn begin(this: *mut Self) -> *mut Payload { Self::data(this) }
+    pub unsafe fn begin_mut(this: *mut Self) -> *mut Payload { Self::data_mut(this) }
 
     /// Overload of `InlinedVector::push_back(...)` for inserting `v` at `end()`
     /// using move semantics.
@@ -218,7 +208,7 @@ impl<T: Copy, const N: usize, U: Copy> InlinedVector<T, N, U> {
         // vector contains allocated memory. As a result, the maximum size that the
         // inlined vector can express is the minimum of the limit of how many
         // objects we can allocate and std::numeric_limits<size_type>::max() / 2.
-        allocator_traits::<allocator<T>>::max_size::<allocator<T>, T>(*Storage::<T, N, U>::get_allocator_const(
+        allocator_traits::<allocator<T>>::max_size::<allocator<T>, T>(*Storage::<T, N, U>::get_allocator(
             &raw const (*this).storage,
         ))
         .min(usize::MAX / 2)
@@ -231,7 +221,7 @@ impl<T: Copy, const N: usize, U: Copy> InlinedVector<T, N, U> {
     ///
     /// NOTE: only elements within [`data()`, `data() + size()`) are valid.
     #[inline]
-    pub unsafe fn data(this: *mut Self) -> *mut T
+    pub unsafe fn data_mut(this: *mut Self) -> *mut T
     where
         Storage<T, N, U>: GetAllocatedData<T> + GetInlinedData_2<T>,
     {
@@ -248,7 +238,7 @@ impl<T: Copy, const N: usize, U: Copy> InlinedVector<T, N, U> {
     ///
     /// NOTE: only elements within [`data()`, `data() + size()`) are valid.
     #[inline]
-    pub unsafe fn data_const(this: *const Self) -> *const T
+    pub unsafe fn data(this: *const Self) -> *const T
     where
         Storage<T, N, U>: GetAllocatedData_2<T> + GetInlinedData<T>,
     {
@@ -262,21 +252,21 @@ impl<T: Copy, const N: usize, U: Copy> InlinedVector<T, N, U> {
     /// Overload of `InlinedVector::begin()` that returns a `const_iterator` to
     /// the beginning of the inlined vector.
     #[inline]
-    pub unsafe fn begin_const(this: *const Self) -> *const T
+    pub unsafe fn begin(this: *const Self) -> *const T
     where
         Storage<T, N, U>: GetAllocatedData_2<T> + GetInlinedData<T>,
     {
-        Self::data_const(this)
+        Self::data(this)
     }
 
     /// Overload of `InlinedVector::end()` that returns a `const_iterator` to the
     /// end of the inlined vector.
     #[inline]
-    pub unsafe fn end_const(this: *const Self) -> *const T
+    pub unsafe fn end(this: *const Self) -> *const T
     where
         Storage<T, N, U>: GetAllocatedData_2<T> + GetInlinedData<T>,
     {
-        Self::data_const(this).add(Self::size(this))
+        Self::data(this).add(Self::size(this))
     }
 
     /// `InlinedVector::cbegin()`
@@ -287,7 +277,7 @@ impl<T: Copy, const N: usize, U: Copy> InlinedVector<T, N, U> {
     where
         Storage<T, N, U>: GetAllocatedData_2<T> + GetInlinedData<T>,
     {
-        Self::begin_const(this)
+        Self::begin(this)
     }
 
     /// `InlinedVector::cend()`
@@ -298,17 +288,17 @@ impl<T: Copy, const N: usize, U: Copy> InlinedVector<T, N, U> {
     where
         Storage<T, N, U>: GetAllocatedData_2<T> + GetInlinedData<T>,
     {
-        Self::end_const(this)
+        Self::end(this)
     }
 }
 
-impl InlinedVectorSourceLocation {
+impl InlinedVector<SourceLocation, 1, StorageDataSourceLocation> {
     /// Overload of `InlinedVector::operator=(...)` that replaces the elements of
     /// the inlined vector with copies of the elements of `other`.
     #[inline]
     pub unsafe fn assign_inlined_vector(this: *mut Self, other: *const Self) -> *mut Self {
         if this as *const Self != other {
-            let other_data = Self::data_const(other);
+            let other_data = Self::data(other);
             Self::assign(this, other_data, other_data.add(Self::size(other)));
         }
         this
@@ -324,7 +314,11 @@ impl InlinedVectorSourceLocation {
         if s > Self::max_size(this) {
             throw_std_length_error(c"InlinedVector::assign failed length check".as_ptr());
         }
-        StorageSourceLocation::assign(&raw mut (*this).storage, IteratorValueAdapterSourceLocationPtr::new(first), s);
+        Storage::<SourceLocation, 1, StorageDataSourceLocation>::assign(
+            &raw mut (*this).storage,
+            IteratorValueAdapter::<allocator<SourceLocation>, *const SourceLocation>::new(first),
+            s,
+        );
     }
 
     /// `InlinedVector::push_back(...)`
@@ -336,14 +330,27 @@ impl InlinedVectorSourceLocation {
     }
 }
 
-impl rt::Destroy for InlinedVector<Payload, 1> {
+impl rt::Destroy for Payloads {
     #[inline(always)]
-    unsafe fn destroy(this: *mut InlinedVector<Payload, 1>) { <InlinedVector<Payload, 1>>::destroy_payload(this) }
+    unsafe fn destroy(this: *mut Payloads) { Payloads::destroy_payload(this) }
 }
 
-impl Destroy<(), (), (), 0, 0, 0> for InlinedVector<Payload, 1> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { <InlinedVector<Payload, 1>>::destroy_payload(this) }
+rt::forward!(Payloads as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy_payload);
+
+pub trait GetAllocatedData<T>: Sized {
+    unsafe fn get_allocated_data(this: *mut Self) -> *mut T;
+}
+
+pub trait GetInlinedData_2<T>: Sized {
+    unsafe fn get_inlined_data(this: *mut Self) -> *mut T;
+}
+
+pub trait GetAllocatedData_2<T>: Sized {
+    unsafe fn get_allocated_data(this: *const Self) -> *const T;
+}
+
+pub trait GetInlinedData<T>: Sized {
+    unsafe fn get_inlined_data(this: *const Self) -> *const T;
 }
 
 impl<T: Copy, const N: usize, U: Copy> Data<*const InlinedVector<T, N, U>, *const T> for InlinedVector<T, N, U>
@@ -351,5 +358,9 @@ where
     Storage<T, N, U>: GetAllocatedData_2<T> + GetInlinedData<T>,
 {
     #[inline(always)]
-    unsafe fn data(this: *const Self) -> *const T { InlinedVector::<T, N, U>::data_const(this) }
+    unsafe fn data(this: *const Self) -> *const T { InlinedVector::<T, N, U>::data(this) }
+}
+
+pub trait EmplaceBack<T, T_2, Args0>: Sized {
+    unsafe fn emplace_back(this: *mut Self, args: T) -> *mut T_2;
 }

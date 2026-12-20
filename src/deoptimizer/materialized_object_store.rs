@@ -5,13 +5,13 @@
 // From src/deoptimizer/materialized-object-store.cc, src/deoptimizer/materialized-object-store.h
 
 use crate::lib::algorithm::find_usize;
-use crate::lib::iterator::{__wrap_iter, distance_4, eq_wrap_iter};
+use crate::lib::iterator::{__wrap_iter, distance_2, eq_wrap_iter};
+use crate::lib::memory::allocator;
 use crate::lib::optional::{NULLOPT, make_optional, optional};
-use crate::lib::vector::VectorElementOfImplCorpusTypeAllocator;
-use crate::opaque::HeapObjectSizeTag;
+use crate::lib::vector::vector;
 use crate::src::base::logging::{check_lt_2, v8_fatal};
 use crate::src::base::numerics::safe_conversions::checked_cast_u32_usize;
-use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::strong_alias::SafeHeapObjectSize;
 use crate::src::common::globals::{AllocationHint, AllocationType};
 use crate::src::copies::base::logging::cmp_gt_impl_lhs_u32;
 use crate::src::execution::isolate::Isolate;
@@ -30,18 +30,16 @@ use crate::src::roots::roots::ReadOnlyRoots;
 #[derive(Clone, Copy)]
 pub struct MaterializedObjectStore {
     pub isolate: *mut Isolate,
-    pub frame_fps: VectorElementOfImplCorpusTypeAllocator,
+    pub frame_fps: vector<usize, allocator<usize>>,
 }
 
 impl MaterializedObjectStore {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        VectorElementOfImplCorpusTypeAllocator::destroy(&raw mut (*this).frame_fps);
-    }
+    pub unsafe fn destroy(this: *mut Self) { vector::<usize, allocator<usize>>::destroy(&raw mut (*this).frame_fps); }
 
     #[inline]
     pub unsafe fn new(isolate: *mut Isolate) -> Self {
-        Self { isolate, frame_fps: VectorElementOfImplCorpusTypeAllocator::new() }
+        Self { isolate, frame_fps: vector::<usize, allocator<usize>>::new() }
     }
 
     #[inline]
@@ -54,8 +52,8 @@ impl MaterializedObjectStore {
         }
         let array = Self::get_stack_entries(this);
         let _cmp = cmp_gt_impl_lhs_u32(
-            *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
-                array.arrow().arrow().arrow() as *const FixedArrayBase,
+            *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
+                array.arrow().arrow().arrow() as *const FixedArrayBase
             )),
             *optional::<u32>::deref_mut(&raw mut index),
         );
@@ -74,10 +72,10 @@ impl MaterializedObjectStore {
     pub unsafe fn set(this: *mut Self, fp: usize, materialized_objects: DirectHandle<FixedArray>) {
         let mut index = Self::stack_id_to_index(this, fp);
         if !index.base.base.base.base.base.has_value() {
-            index = optional::<u32>::from_v(checked_cast_u32_usize(VectorElementOfImplCorpusTypeAllocator::size(
+            index = optional::<u32>::from_v(checked_cast_u32_usize(vector::<usize, allocator<usize>>::size(
                 &raw const (*this).frame_fps,
             )));
-            VectorElementOfImplCorpusTypeAllocator::push_back_usize_2(&raw mut (*this).frame_fps, fp);
+            vector::<usize, allocator<usize>>::push_back_copy_usize_2(&raw mut (*this).frame_fps, fp);
         }
         let array = Self::ensure_stack_entries(this, (*optional::<u32>::deref_mut(&raw mut index)).wrapping_add(1));
         <TaggedArrayBase<FixedArray, Object>>::set_value(
@@ -90,31 +88,28 @@ impl MaterializedObjectStore {
 
     pub unsafe fn remove(this: *mut Self, fp: usize) -> bool {
         let it = find_usize::<*mut usize>(
-            VectorElementOfImplCorpusTypeAllocator::begin(&raw mut (*this).frame_fps),
-            VectorElementOfImplCorpusTypeAllocator::end(&raw mut (*this).frame_fps),
+            vector::<usize, allocator<usize>>::begin_mut(&raw mut (*this).frame_fps),
+            vector::<usize, allocator<usize>>::end_mut(&raw mut (*this).frame_fps),
             fp,
         );
-        if eq_wrap_iter::<usize>(it, VectorElementOfImplCorpusTypeAllocator::end(&raw mut (*this).frame_fps)) {
+        if eq_wrap_iter::<usize>(it, vector::<usize, allocator<usize>>::end_mut(&raw mut (*this).frame_fps)) {
             return false;
         }
-        let index = distance_4::<__wrap_iter<*mut usize>, *mut usize>(
-            VectorElementOfImplCorpusTypeAllocator::begin(&raw mut (*this).frame_fps),
+        let index = distance_2::<__wrap_iter<*mut usize>, *mut usize>(
+            vector::<usize, allocator<usize>>::begin_mut(&raw mut (*this).frame_fps),
             it,
         ) as u32;
-        VectorElementOfImplCorpusTypeAllocator::erase_ptr___wrap_iter(
+        vector::<usize, allocator<usize>>::erase_ptr(
             &raw mut (*this).frame_fps,
             __wrap_iter::<*const usize>::from_ptr(it),
         );
-        let array = Heap::materialized_objects(Isolate::heap(Self::isolate(this)));
+        let array = Heap::materialized_objects(Isolate::heap_mut(Self::isolate(this)));
         check_lt_2!(
             index,
-            *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
-                array.arrow() as *const FixedArrayBase
-            )),
+            *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(array.arrow() as *const FixedArrayBase)),
             c"index < array->ulength().value()"
         );
-        let fps_size =
-            checked_cast_u32_usize(VectorElementOfImplCorpusTypeAllocator::size(&raw const (*this).frame_fps));
+        let fps_size = checked_cast_u32_usize(vector::<usize, allocator<usize>>::size(&raw const (*this).frame_fps));
         for i in index..fps_size {
             <TaggedArrayBase<FixedArray, Object>>::set_value(
                 array.arrow() as *mut TaggedArrayBase<FixedArray, Object>,
@@ -139,28 +134,31 @@ impl MaterializedObjectStore {
 
     pub unsafe fn stack_id_to_index(this: *mut Self, fp: usize) -> optional<u32> {
         let it = find_usize::<*mut usize>(
-            VectorElementOfImplCorpusTypeAllocator::begin(&raw mut (*this).frame_fps),
-            VectorElementOfImplCorpusTypeAllocator::end(&raw mut (*this).frame_fps),
+            vector::<usize, allocator<usize>>::begin_mut(&raw mut (*this).frame_fps),
+            vector::<usize, allocator<usize>>::end_mut(&raw mut (*this).frame_fps),
             fp,
         );
-        if eq_wrap_iter::<usize>(it, VectorElementOfImplCorpusTypeAllocator::end(&raw mut (*this).frame_fps)) {
+        if eq_wrap_iter::<usize>(it, vector::<usize, allocator<usize>>::end_mut(&raw mut (*this).frame_fps)) {
             optional::<u32>::from_nullopt_t_u32(NULLOPT)
         } else {
-            make_optional::<u32>(distance_4::<__wrap_iter<*mut usize>, *mut usize>(
-                VectorElementOfImplCorpusTypeAllocator::begin(&raw mut (*this).frame_fps),
+            make_optional::<u32>(distance_2::<__wrap_iter<*mut usize>, *mut usize>(
+                vector::<usize, allocator<usize>>::begin_mut(&raw mut (*this).frame_fps),
                 it,
             ) as u32)
         }
     }
 
     pub unsafe fn get_stack_entries(this: *mut Self) -> DirectHandle<FixedArray> {
-        DirectHandle::with_object(Heap::materialized_objects(Isolate::heap(Self::isolate(this))), Self::isolate(this))
+        DirectHandle::with_object(
+            Heap::materialized_objects(Isolate::heap_mut(Self::isolate(this))),
+            Self::isolate(this),
+        )
     }
 
     pub unsafe fn ensure_stack_entries(this: *mut Self, length: u32) -> DirectHandle<FixedArray> {
         let array = Self::get_stack_entries(this);
-        let array_len = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
-            array.arrow().arrow().arrow() as *const FixedArrayBase,
+        let array_len = *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
+            array.arrow().arrow().arrow() as *const FixedArrayBase
         ));
         if array_len >= length {
             return array;
@@ -195,7 +193,7 @@ impl MaterializedObjectStore {
                 DEFAULT_MODE,
             );
         }
-        Heap::set_root_materialized_objects(Isolate::heap(Self::isolate(this)), new_array.deref());
+        Heap::set_root_materialized_objects(Isolate::heap_mut(Self::isolate(this)), new_array.deref());
         new_array
     }
 }

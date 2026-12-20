@@ -22,27 +22,19 @@
 //
 // From third_party/abseil-cpp/absl/strings/numbers.h
 
-use crate::lib::string::CharTraitsI8;
-use crate::lib::string_view::basic_string_view;
+use crate::lib::string_view::string_view;
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::copies::lib::absl::strings::numbers::{safe_strtoi_base_i32, safe_strtoi_base_usize};
 
 pub const FAST_TO_BUFFER_SIZE: i32 = 32;
 
+#[cfg(feature = "unittests")]
+rt::forward!(string_view as SafeStrtoiBase<i32>: safe_strtoi_base(s: Self, out: *mut i32, base: i32) -> bool = safe_strtoi_base_i32);
+#[cfg(feature = "unittests")]
+rt::forward!(string_view as SafeStrtoiBase<usize>: safe_strtoi_base(s: Self, out: *mut usize, base: i32) -> bool = safe_strtoi_base_usize);
+
 pub trait SafeStrtoiBase<int_type>: Sized {
-    unsafe fn safe_strtoi_base(s: basic_string_view<i8, CharTraitsI8>, out: *mut int_type, base: i32) -> bool;
-}
-
-#[cfg(feature = "unittests")]
-impl SafeStrtoiBase<i32> for basic_string_view<i8, CharTraitsI8> {
-    #[inline(always)]
-    unsafe fn safe_strtoi_base(s: Self, out: *mut i32, base: i32) -> bool { safe_strtoi_base_i32(s, out, base) }
-}
-
-#[cfg(feature = "unittests")]
-impl SafeStrtoiBase<usize> for basic_string_view<i8, CharTraitsI8> {
-    #[inline(always)]
-    unsafe fn safe_strtoi_base(s: Self, out: *mut usize, base: i32) -> bool { safe_strtoi_base_usize(s, out, base) }
+    unsafe fn safe_strtoi_base(s: string_view, out: *mut int_type, base: i32) -> bool;
 }
 
 /// simple_atoi()
@@ -53,9 +45,9 @@ impl SafeStrtoiBase<usize> for basic_string_view<i8, CharTraitsI8> {
 /// integer type (optionally preceded by a `+` or `-`). If any errors are
 /// encountered, this function returns `false`, leaving `out` in an unspecified
 /// state.
-pub unsafe fn simple_atoi<int_type: Copy>(str_: basic_string_view<i8, CharTraitsI8>, out: *mut int_type) -> bool
+pub unsafe fn simple_atoi<int_type: Copy>(str_: string_view, out: *mut int_type) -> bool
 where
-    basic_string_view<i8, CharTraitsI8>: SafeStrtoiBase<int_type>,
+    string_view: SafeStrtoiBase<int_type>,
 {
-    <basic_string_view<i8, CharTraitsI8> as SafeStrtoiBase<int_type>>::safe_strtoi_base(str_, out, 10)
+    <string_view as SafeStrtoiBase<int_type>>::safe_strtoi_base(str_, out, 10)
 }

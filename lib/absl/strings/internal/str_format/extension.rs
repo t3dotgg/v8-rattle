@@ -15,15 +15,18 @@
 //
 // From third_party/abseil-cpp/absl/strings/internal/str_format/extension.h
 
-use crate::lib::absl::strings::str_format::{FormatConversionChar, FormatConversionCharSet, FormatSink};
-use crate::lib::ostream::basic_ostream;
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::basic_string_view;
-#[cfg(feature = "unittests")]
-use crate::lib::absl::strings::internal::str_format::output::invoke_flush;
-#[cfg(feature = "unittests")]
-use crate::third_party::fuzztest::src::fuzztest::internal::runtime::{AbslFormatFlush, FILESink};
+use crate::lib::absl::strings::str_format::{FormatConversionChar, FormatConversionCharSet};
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
 use rt::offset_of;
+#[cfg(feature = "unittests")]
+use crate::lib::absl::strings::internal::str_format::output::{AbslFormatFlush, invoke_flush};
+#[cfg(feature = "unittests")]
+use crate::third_party::fuzztest::src::fuzztest::internal::runtime::FILESink;
+#[cfg(not(feature = "libv8.so"))]
+use crate::lib::absl::strings::str_format::{FormatSink, NewWithRaw};
+#[cfg(not(feature = "libv8.so"))]
+use crate::lib::ostream::ostream;
 
 pub type LengthMod = u8;
 pub mod length_mod {
@@ -43,18 +46,16 @@ pub mod length_mod {
 #[derive(Clone, Copy)]
 pub struct FormatRawSinkImpl {
     pub sink: *mut rt::c_void,
-    pub write: Option<unsafe extern "C" fn(*mut rt::c_void, basic_string_view<i8, CharTraitsI8>)>,
+    pub write: Option<unsafe extern "C" fn(*mut rt::c_void, string_view)>,
 }
 
 impl FormatRawSinkImpl {
     #[inline]
-    pub unsafe fn write(this: *mut Self, s: basic_string_view<i8, CharTraitsI8>) {
-        rt::known((*this).write)((*this).sink, s);
-    }
+    pub unsafe fn write(this: *mut Self, s: string_view) { rt::known((*this).write)((*this).sink, s); }
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn flush<T: Copy>(r: *mut rt::c_void, s: basic_string_view<i8, CharTraitsI8>)
+    pub unsafe fn flush<T: Copy>(r: *mut rt::c_void, s: string_view)
     where
         *mut T: AbslFormatFlush,
     {
@@ -62,33 +63,14 @@ impl FormatRawSinkImpl {
     }
 }
 
-pub trait New<T>: Sized {
-    unsafe fn new(raw: *mut T) -> FormatRawSinkImpl;
-}
-
 #[cfg(feature = "unittests")]
-impl New<FormatSink> for FormatRawSinkImpl {
-    #[inline(always)]
-    unsafe fn new(raw: *mut FormatSink) -> Self { FormatRawSinkImpl::from_format_sink(raw) }
-}
-
+rt::forward!(FormatRawSinkImpl as NewWithRaw<FormatSink>: new(raw: *mut FormatSink) -> Self = Self::from_format_sink);
 #[cfg(feature = "unittests")]
-impl New<FILESink> for FormatRawSinkImpl {
-    #[inline(always)]
-    unsafe fn new(raw: *mut FILESink) -> Self { FormatRawSinkImpl::from_file_sink(raw) }
-}
-
+rt::forward!(FormatRawSinkImpl as NewWithRaw<FILESink>: new(raw: *mut FILESink) -> Self = Self::from_file_sink);
 #[cfg(feature = "unittests")]
-impl New<basic_ostream> for FormatRawSinkImpl {
-    #[inline(always)]
-    unsafe fn new(raw: *mut basic_ostream) -> Self { FormatRawSinkImpl::from_ostream(raw) }
-}
-
+rt::forward!(FormatRawSinkImpl as NewWithRaw<ostream>: new(raw: *mut ostream) -> Self = Self::from_ostream);
 #[cfg(feature = "unittests")]
-impl New<basic_string<i8>> for FormatRawSinkImpl {
-    #[inline(always)]
-    unsafe fn new(raw: *mut basic_string<i8>) -> Self { FormatRawSinkImpl::from_string(raw) }
-}
+rt::forward!(FormatRawSinkImpl as NewWithRaw<string>: new(raw: *mut string) -> Self = Self::from_string);
 
 /// An abstraction to which conversions write their string data.
 #[repr(C)]
@@ -105,7 +87,7 @@ impl FormatSinkImpl {
     pub unsafe fn flush(this: *mut Self) {
         FormatRawSinkImpl::write(
             &raw mut (*this).raw,
-            basic_string_view::<i8, CharTraitsI8>::with_s(
+            string_view::with_s(
                 &raw mut (*this).buf as *const i8,
                 rt::ptr_diff((*this).pos, &raw mut (*this).buf as *const i8) as usize,
             ),
@@ -114,7 +96,7 @@ impl FormatSinkImpl {
     }
 
     #[inline]
-    pub unsafe fn append(this: *mut Self, v: basic_string_view<i8, CharTraitsI8>) {
+    pub unsafe fn append(this: *mut Self, v: string_view) {
         let n = v.size();
         if n == 0 {
             return;
@@ -131,7 +113,7 @@ impl FormatSinkImpl {
 
     #[inline]
     pub unsafe fn avail(this: *const Self) -> usize {
-        rt::ptr_diff((&raw const (*this).buf as *const i8).add(size_of::<[i8; 1024]>()), (*this).pos) as usize
+        rt::ptr_diff((&raw const (*this).buf as *const i8).add(rt::len(&raw const (*this).buf)), (*this).pos) as usize
     }
 }
 

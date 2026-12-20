@@ -5,15 +5,14 @@
 //
 // From src/wasm/compilation-environment-inl.h, src/wasm/compilation-environment.h
 
-use crate::experimental::fuzztests::modules_fuzztest::{Destroy, New};
-use crate::include::v8_array_buffer::OperatorDelete;
-use crate::lib::memory::{SharedPtrFastApiData, shared_ptr};
+use crate::include::v8_maybe::{Destroy, NewWithZone};
+use crate::lib::memory::{Delete, OperatorDelete_2, shared_ptr};
 use crate::lib::optional::optional;
 use crate::src::base::vector::ConstVector;
 use crate::src::wasm::wasm_code_coverage::WasmModuleCoverageData;
-use crate::src::wasm::wasm_code_manager::NativeModule;
+use crate::src::wasm::wasm_code_manager::{FastApiData, NativeModule};
 use crate::src::wasm::wasm_features::WasmEnabledFeatures;
-use crate::src::wasm::wasm_module::{ModuleWireBytes, WasmModule};
+use crate::src::wasm::wasm_module::{ModuleWireBytes, WasmModule, WireBytesRef};
 
 /// The {CompilationEnv} encapsulates the module data that is used during
 /// compilation. CompilationEnvs are shareable across multiple compilations.
@@ -24,44 +23,39 @@ pub struct CompilationEnv {
     pub module: *const WasmModule,
     /// Features enabled for this compilation.
     pub enabled_features: WasmEnabledFeatures,
-    pub fast_api_data: SharedPtrFastApiData,
+    pub fast_api_data: shared_ptr<[FastApiData; 0], *mut FastApiData>,
     pub module_coverage_data: shared_ptr<WasmModuleCoverageData>,
 }
 
 impl CompilationEnv {
     #[inline]
-    pub unsafe fn new_move(p1: *mut Self) -> Self {
+    pub unsafe fn new_move(other: *mut Self) -> Self {
         Self {
-            module: (*p1).module,
-            enabled_features: (*p1).enabled_features,
-            fast_api_data: SharedPtrFastApiData::new_copy((*p1).fast_api_data),
-            module_coverage_data: <shared_ptr<WasmModuleCoverageData>>::new_move(&raw mut (*p1).module_coverage_data),
+            module: (*other).module,
+            enabled_features: (*other).enabled_features,
+            fast_api_data: shared_ptr::<[FastApiData; 0], *mut FastApiData>::new_copy((*other).fast_api_data),
+            module_coverage_data: <shared_ptr<WasmModuleCoverageData>>::new_move(
+                &raw mut (*other).module_coverage_data,
+            ),
         }
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         <shared_ptr<WasmModuleCoverageData>>::destroy(&raw mut (*this).module_coverage_data);
-        SharedPtrFastApiData::destroy(&raw mut (*this).fast_api_data);
+        shared_ptr::<[FastApiData; 0], *mut FastApiData>::destroy(&raw mut (*this).fast_api_data);
     }
 }
 
-impl New<*mut CompilationEnv, false, (), (), (), false> for CompilationEnv {
-    #[inline(always)]
-    unsafe fn new(p1: *mut Self) -> Self { CompilationEnv::new_move(p1) }
-}
-
-impl Destroy<(), (), (), 0, 0, 0> for CompilationEnv {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { CompilationEnv::destroy(this) }
-}
+rt::forward!(CompilationEnv as NewWithZone<*mut CompilationEnv, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
+rt::forward!(CompilationEnv as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 impl CompilationEnv {
     #[inline]
     pub unsafe fn new(
         module: *const WasmModule,
         enabled_features: WasmEnabledFeatures,
-        mut fast_api_data: SharedPtrFastApiData,
+        mut fast_api_data: shared_ptr<[FastApiData; 0], *mut FastApiData>,
         mut module_coverage_data: shared_ptr<WasmModuleCoverageData>,
     ) -> Self {
         let _fast_api_data = rt::guard(&raw mut fast_api_data);
@@ -69,7 +63,7 @@ impl CompilationEnv {
         Self {
             module,
             enabled_features,
-            fast_api_data: SharedPtrFastApiData::new_move(&raw mut fast_api_data),
+            fast_api_data: shared_ptr::<[FastApiData; 0], *mut FastApiData>::new_move(&raw mut fast_api_data),
             module_coverage_data: <shared_ptr<WasmModuleCoverageData>>::new_move(&raw mut module_coverage_data),
         }
     }
@@ -90,10 +84,22 @@ pub struct WireBytesStorage {
 
 impl WireBytesStorage {
     #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: &raw const WIRE_BYTES_STORAGE_VTABLE.0.0.slots as *const rt::Table } }
+    pub unsafe fn new() -> Self { Self { vptr: rt::table!(WIRE_BYTES_STORAGE_VTABLE) } }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {}
+
+    #[inline(always)]
+    pub unsafe fn get_code(this: *const Self, p1: WireBytesRef) -> ConstVector<u8> {
+        ((**(this as *const *const WireBytesStorageVtable)).get_code)(this, rt::same_bytes(p1))
+    }
+
+    /// Returns the ModuleWireBytes corresponding to the underlying module if
+    /// available. Not supported if the wire bytes are owned by a StreamingDecoder.
+    #[inline(always)]
+    pub unsafe fn get_module_bytes(this: *const Self) -> optional<ModuleWireBytes> {
+        ((**(this as *const *const WireBytesStorageVtable)).get_module_bytes)(this)
+    }
 }
 
 #[repr(C)]
@@ -132,8 +138,8 @@ pub enum CompilationEvent {
 impl CompilationEvent {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn compilation_event(number: u8) -> Self {
-        if !matches!(number, 0..=2) {
+    pub const fn from_raw(number: u8) -> Self {
+        if number > Self::FailedCompilation as u8 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -148,9 +154,7 @@ pub struct CompilationEventCallback {
 
 impl CompilationEventCallback {
     #[inline]
-    pub unsafe fn new() -> Self {
-        Self { vptr: &raw const COMPILATION_EVENT_CALLBACK_VTABLE.0.0.slots as *const rt::Table }
-    }
+    pub unsafe fn new() -> Self { Self { vptr: rt::table!(COMPILATION_EVENT_CALLBACK_VTABLE) } }
 }
 
 #[repr(u8)]
@@ -161,15 +165,23 @@ pub enum ReleaseAfterFinalEvent {
 }
 
 impl CompilationEventCallback {
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const CompilationEventCallbackVtable)).delete)(this) }
+
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {}
+
+    #[inline(always)]
+    pub unsafe fn call(this: *mut Self, event: CompilationEvent) {
+        ((**(this as *const *const CompilationEventCallbackVtable)).call)(this, event as u8)
+    }
 }
 
 impl ReleaseAfterFinalEvent {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn release_after_final_event(number: u8) -> Self {
-        if !matches!(number, 0..=1) {
+    pub const fn from_raw(number: u8) -> Self {
+        if number > Self::ReleaseAfterFinalEvent as u8 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -177,6 +189,13 @@ impl ReleaseAfterFinalEvent {
 }
 
 impl CompilationEventCallback {
+    #[inline(always)]
+    pub unsafe fn dyn_release_after_final_event(this: *mut Self) -> ReleaseAfterFinalEvent {
+        ReleaseAfterFinalEvent::from_raw(
+            ((**(this as *const *const CompilationEventCallbackVtable)).release_after_final_event)(this)
+        )
+    }
+
     /// Tells the module compiler whether to keep or to release a callback when the
     /// compilation state finishes all compilation units. Most callbacks should be
     /// released, that's why there is a default implementation, but the callback
@@ -211,6 +230,8 @@ pub static COMPILATION_EVENT_CALLBACK_VTABLE: rt::Const<(rt::VTable<CompilationE
         },
     },));
 
+rt::forward!(CompilationEventCallback as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
+
 /// The implementation of {CompilationState} lives in module-compiler.cc.
 /// This is the PIMPL interface to that private class.
 #[repr(C)]
@@ -226,10 +247,7 @@ impl CompilationState {
     pub unsafe fn operator_delete(ptr: *mut rt::c_void) { rt::operator_delete(ptr); }
 }
 
-impl OperatorDelete for CompilationState {
-    #[inline(always)]
-    unsafe fn operator_delete(ptr: *mut rt::c_void) { CompilationState::operator_delete(ptr) }
-}
+rt::forward!(CompilationState as OperatorDelete_2: operator_delete(ptr: *mut rt::c_void) = Self::operator_delete);
 
 impl CompilationEnv {
     // Include the non-inl header before the rest of the headers.
@@ -242,7 +260,7 @@ impl CompilationEnv {
         Self::new(
             NativeModule::module(native_module),
             NativeModule::enabled_features(native_module),
-            SharedPtrFastApiData::new_copy(*NativeModule::fast_api_data(native_module)),
+            shared_ptr::<[FastApiData; 0], *mut FastApiData>::new_copy(*NativeModule::fast_api_data(native_module)),
             <shared_ptr<WasmModuleCoverageData>>::new_copy(*NativeModule::coverage_data(native_module)),
         )
     }

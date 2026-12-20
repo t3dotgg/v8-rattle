@@ -6,21 +6,17 @@
 
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::memory::{UniquePtrOpmaskTestFullMaskTest, UniquePtrOpmaskTestPartialMaskTest, allocator, make_unique};
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::basic_string_view;
-use crate::lib::type_traits::{
-    IsSameV, IsSameV_10, IsSameV_2, IsSameV_3, IsSameV_4, IsSameV_5, IsSameV_6, IsSameV_7, IsSameV_8, IsSameV_9,
-};
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
 use crate::src::compiler::turboshaft::operations::{
-    FixedArityOperationT, OPERATION_T_OPCODE, OP_MASK_T_MASK_18446744069414584575, OP_MASK_T_MASK_281470681743615,
-    OP_MASK_T_VALUE_4294967378, OP_MASK_T_VALUE_82, OpMaskT1294784892869017682, OpMaskT1294784897163984978,
-    OpMaskT19756849561682, OpMaskT281474976710738, OpMaskT282574488338514, OpMaskT4294967378MyFakeOp,
-    OpMaskT72057598332895314, OpMaskT72077350887489618, OpMaskT82_18446744069414584575, Operation,
+    A0, A1, A11F8, B0, B0100, B11F8, C1, D0, D0100, FixedArityOperationT, OPERATION_T_OPCODE,
+    OP_MASK_T_MASK_18446744069414584575, OP_MASK_T_MASK_281470681743615, OP_MASK_T_VALUE_4294967378,
+    OP_MASK_T_VALUE_82, Operation,
 };
 use crate::test_::unittests::copies::src::compiler::turboshaft::operations::OP_MASK_T_VALUE;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_opmask_test;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, assert_eq_2,
+    AssertHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, assert_eq_2, assert_false,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
     AssertionResult, AssertionResultExpectation,
@@ -28,7 +24,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{
     get_bool_assertion_failure_message, make_and_register_test_info,
@@ -73,7 +69,7 @@ impl OpmaskTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const OPMASK_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(OPMASK_TEST_VTABLE);
     }
 
     #[inline]
@@ -190,7 +186,7 @@ impl MaskListA11F8 {
         Expected: IsSameV_2 + IsSameV,
     {
         assert_eq_2!(
-            &Operation::is_op_mask_t::<{ OP_MASK_T_MASK_18446744069414584575 }, { OpMaskT1294784892869017682::VALUE }>(
+            &Operation::is_op_mask_t::<{ OP_MASK_T_MASK_18446744069414584575 }, { A11F8::VALUE }>(
                 &raw const (*op).base.base.base
             ),
             <Expected as IsSameV_2>::value().p()
@@ -206,7 +202,7 @@ impl MaskListB11F8 {
         Expected: IsSameV,
     {
         assert_eq_2!(
-            &Operation::is_op_mask_t::<{ OP_MASK_T_MASK_18446744069414584575 }, { OpMaskT1294784897163984978::VALUE }>(
+            &Operation::is_op_mask_t::<{ OP_MASK_T_MASK_18446744069414584575 }, { B11F8::VALUE }>(
                 &raw const (*op).base.base.base
             ),
             <Expected as IsSameV>::value().p()
@@ -221,7 +217,7 @@ impl MaskListD0 {
         Expected: IsSameV_7 + IsSameV_6 + IsSameV_5 + IsSameV_4 + IsSameV_3 + IsSameV_2 + IsSameV,
     {
         assert_eq_2!(
-            &Operation::is_op_mask_t::<{ OP_MASK_T_MASK_18446744069414584575 }, { OpMaskT19756849561682::VALUE }>(
+            &Operation::is_op_mask_t::<{ OP_MASK_T_MASK_18446744069414584575 }, { D0::VALUE }>(
                 &raw const (*op).base.base.base
             ),
             <Expected as IsSameV_7>::value().p()
@@ -237,7 +233,7 @@ impl MaskListA1 {
         Expected: IsSameV_6 + IsSameV_5 + IsSameV_4 + IsSameV_3 + IsSameV_2 + IsSameV,
     {
         assert_eq_2!(
-            &Operation::is_op_mask_t::<{ OP_MASK_T_MASK_18446744069414584575 }, { OpMaskT281474976710738::VALUE }>(
+            &Operation::is_op_mask_t::<{ OP_MASK_T_MASK_18446744069414584575 }, { A1::VALUE }>(
                 &raw const (*op).base.base.base
             ),
             <Expected as IsSameV_6>::value().p()
@@ -253,7 +249,7 @@ impl MaskListC1 {
         Expected: IsSameV_5 + IsSameV_4 + IsSameV_3 + IsSameV_2 + IsSameV,
     {
         assert_eq_2!(
-            &Operation::is_op_mask_t::<{ OP_MASK_T_MASK_18446744069414584575 }, { OpMaskT282574488338514::VALUE }>(
+            &Operation::is_op_mask_t::<{ OP_MASK_T_MASK_18446744069414584575 }, { C1::VALUE }>(
                 &raw const (*op).base.base.base
             ),
             <Expected as IsSameV_5>::value().p()
@@ -286,7 +282,7 @@ impl MaskListB0100 {
         Expected: IsSameV_4 + IsSameV_3 + IsSameV_2 + IsSameV,
     {
         assert_eq_2!(
-            &Operation::is_op_mask_t::<{ OP_MASK_T_MASK_18446744069414584575 }, { OpMaskT72057598332895314::VALUE }>(
+            &Operation::is_op_mask_t::<{ OP_MASK_T_MASK_18446744069414584575 }, { B0100::VALUE }>(
                 &raw const (*op).base.base.base
             ),
             <Expected as IsSameV_4>::value().p()
@@ -302,7 +298,7 @@ impl MaskListD0100 {
         Expected: IsSameV_3 + IsSameV_2 + IsSameV,
     {
         assert_eq_2!(
-            &Operation::is_op_mask_t::<{ OP_MASK_T_MASK_18446744069414584575 }, { OpMaskT72077350887489618::VALUE }>(
+            &Operation::is_op_mask_t::<{ OP_MASK_T_MASK_18446744069414584575 }, { D0100::VALUE }>(
                 &raw const (*op).base.base.base
             ),
             <Expected as IsSameV_3>::value().p()
@@ -336,6 +332,46 @@ impl MaskListA0 {
     }
 }
 
+pub trait IsSameV_8: Sized {
+    unsafe fn value() -> &'static rt::Const<bool>;
+}
+
+pub trait IsSameV_2: Sized {
+    unsafe fn value() -> &'static rt::Const<bool>;
+}
+
+pub trait IsSameV: Sized {
+    unsafe fn value() -> &'static rt::Const<bool>;
+}
+
+pub trait IsSameV_7: Sized {
+    unsafe fn value() -> &'static rt::Const<bool>;
+}
+
+pub trait IsSameV_6: Sized {
+    unsafe fn value() -> &'static rt::Const<bool>;
+}
+
+pub trait IsSameV_5: Sized {
+    unsafe fn value() -> &'static rt::Const<bool>;
+}
+
+pub trait IsSameV_9: Sized {
+    unsafe fn value() -> &'static rt::Const<bool>;
+}
+
+pub trait IsSameV_4: Sized {
+    unsafe fn value() -> &'static rt::Const<bool>;
+}
+
+pub trait IsSameV_3: Sized {
+    unsafe fn value() -> &'static rt::Const<bool>;
+}
+
+pub trait IsSameV_10: Sized {
+    unsafe fn value() -> &'static rt::Const<bool>;
+}
+
 pub unsafe fn check<Expected: Copy>(op: *const MyFakeOp)
 where
     Expected: IsSameV_10
@@ -361,17 +397,17 @@ pub struct OpmaskTestFullMaskTest {
 impl OpmaskTestFullMaskTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::local!(op_a0 = MyFakeOp::construct(MyFakeOpKind::A, 0));
-        check::<OpMaskT82_18446744069414584575>(op_a0);
+        check::<A0>(op_a0);
         rt::local!(op_b0 = MyFakeOp::construct(MyFakeOpKind::B, 0));
-        check::<OpMaskT4294967378MyFakeOp>(op_b0);
+        check::<B0>(op_b0);
         rt::local!(op_c1 = MyFakeOp::construct(MyFakeOpKind::C, 1));
-        check::<OpMaskT282574488338514>(op_c1);
+        check::<C1>(op_c1);
         rt::local!(op_b0100 = MyFakeOp::construct(MyFakeOpKind::B, 0x0100));
-        check::<OpMaskT72057598332895314>(op_b0100);
+        check::<B0100>(op_b0100);
         rt::local!(op_d0100 = MyFakeOp::construct(MyFakeOpKind::D, 0x0100));
-        check::<OpMaskT72077350887489618>(op_d0100);
+        check::<D0100>(op_d0100);
         rt::local!(op_a11_f8 = MyFakeOp::construct(MyFakeOpKind::A, 0x11F8));
-        check::<OpMaskT1294784892869017682>(op_a11_f8);
+        check::<A11F8>(op_a11_f8);
         // Ops that should not match any mask.
         rt::local!(op_other1 = MyFakeOp::construct(MyFakeOpKind::E, 0));
         check::<()>(op_other1);
@@ -390,31 +426,20 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrOpmaskTestFullMaskTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"OpmaskTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"OpmaskTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"FullMask".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/turboshaft/opmask-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    80,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/turboshaft/opmask-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                80,
+            ))
+            .0,
             get_type_id_opmask_test(),
             SuiteApiResolver::<OpmaskTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/turboshaft/opmask-unittest.cc".as_ptr(),
@@ -424,13 +449,14 @@ pub unsafe fn start_test_info() {
                 c"../../test/unittests/compiler/turboshaft/opmask-unittest.cc".as_ptr(),
                 80,
             ),
-            UniquePtrOpmaskTestFullMaskTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<OpmaskTestFullMaskTest>>(TestFactoryImplVtable::<
-                    OpmaskTestFullMaskTest,
-                >::new_opmask_test_full_mask_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrOpmaskTestFullMaskTest::release(
+                &mut rt::scoped(
+                    make_unique::<TestFactoryImpl<OpmaskTestFullMaskTest>, UniquePtrOpmaskTestFullMaskTest>(
+                        TestFactoryImpl::<OpmaskTestFullMaskTest>::new_opmask_test_full_mask_test(),
+                    ),
+                )
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -439,7 +465,7 @@ impl OpmaskTestFullMaskTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         OpmaskTest::construct(this as *mut OpmaskTest);
-        (*this).base.base.vptr = &raw const OPMASK_TEST_FULL_MASK_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(OPMASK_TEST_FULL_MASK_TEST_VTABLE);
     }
 
     #[inline]
@@ -490,7 +516,7 @@ impl OpmaskTestPartialMaskTest {
             *(t as *mut i32).add(3) = 0x0100;
             *(t as *mut i32).add(4) = 0x0101;
             *(t as *mut i32).add(5) = 0x11F8;
-            let range = initializer_list::<i32> { __begin: t as *const i32, __size: 6 };
+            let range = initializer_list::<i32>::of(t);
             for at_1 in rt::each(range.begin(), range.end()) {
                 let v = *at_1 as u16;
                 rt::local!(op = MyFakeOp::construct(MyFakeOpKind::A, v));
@@ -510,20 +536,16 @@ impl OpmaskTestPartialMaskTest {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_2, Message);
-                            rt::temp!(t_3, basic_string<i8>);
+                            rt::temp!(t_3, string);
                             rt::temp!(t_4, AssertHelper);
                             Message::construct(t_2.p());
                             let a = t_2.live() as *const Message;
                             AssertHelper::construct_string_view(
                                 t_4.p(),
                                 TestPartResultType::FatalFailure,
-                                basic_string_view::<i8, CharTraitsI8> {
-                                    __data: c"../../test/unittests/compiler/turboshaft/opmask-unittest.cc".as_ptr(),
-                                    __size: 59,
-                                    _of: std::marker::PhantomData,
-                                },
+                                string_view::of(c"../../test/unittests/compiler/turboshaft/opmask-unittest.cc"),
                                 115,
-                                <basic_string<i8>>::to_string_view({
+                                string::to_string_view({
                                     get_bool_assertion_failure_message(
                                         t_3.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -555,20 +577,16 @@ impl OpmaskTestPartialMaskTest {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_2, Message);
-                            rt::temp!(t_3, basic_string<i8>);
+                            rt::temp!(t_3, string);
                             rt::temp!(t_4, AssertHelper);
                             Message::construct(t_2.p());
                             let a = t_2.live() as *const Message;
                             AssertHelper::construct_string_view(
                                 t_4.p(),
                                 TestPartResultType::FatalFailure,
-                                basic_string_view::<i8, CharTraitsI8> {
-                                    __data: c"../../test/unittests/compiler/turboshaft/opmask-unittest.cc".as_ptr(),
-                                    __size: 59,
-                                    _of: std::marker::PhantomData,
-                                },
+                                string_view::of(c"../../test/unittests/compiler/turboshaft/opmask-unittest.cc"),
                                 116,
-                                <basic_string<i8>>::to_string_view({
+                                string::to_string_view({
                                     get_bool_assertion_failure_message(
                                         t_3.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -594,55 +612,17 @@ impl OpmaskTestPartialMaskTest {
             *(t as *mut i32).add(3) = 0x0100;
             *(t as *mut i32).add(4) = 0x0101;
             *(t as *mut i32).add(5) = 0x11F8;
-            let range = initializer_list::<i32> { __begin: t as *const i32, __size: 6 };
+            let range = initializer_list::<i32>::of(t);
             for at_2 in rt::each(range.begin(), range.end()) {
                 let v = *at_2 as u16;
                 rt::local!(op = MyFakeOp::construct(MyFakeOpKind::C, v));
-                {
-                    rt::scoped!(
-                        AssertionResultExpectation,
-                        gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(Operation::is_op_mask_t::<
-                                { OP_MASK_T_MASK_281470681743615 },
-                                { OP_MASK_T_VALUE_82 },
-                            >(
-                                &raw const (*op).base.base.base
-                            )),
-                            expected_result: false
-                        }
-                    );
-                    if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                        {
-                            rt::temp!(t_2, Message);
-                            rt::temp!(t_3, basic_string<i8>);
-                            rt::temp!(t_4, AssertHelper);
-                            Message::construct(t_2.p());
-                            let a = t_2.live() as *const Message;
-                            AssertHelper::construct_string_view(
-                                t_4.p(),
-                                TestPartResultType::FatalFailure,
-                                basic_string_view::<i8, CharTraitsI8> {
-                                    __data: c"../../test/unittests/compiler/turboshaft/opmask-unittest.cc".as_ptr(),
-                                    __size: 59,
-                                    _of: std::marker::PhantomData,
-                                },
-                                121,
-                                <basic_string<i8>>::to_string_view({
-                                    get_bool_assertion_failure_message(
-                                        t_3.p(),
-                                        &raw const gtest_are_.assertion_result,
-                                        c"op.Is<kA>()".as_ptr(),
-                                        c"true".as_ptr(),
-                                        c"false".as_ptr(),
-                                    );
-                                    t_3.live()
-                                }),
-                            );
-                            AssertHelper::assign(t_4.live(), a);
-                        }
-                        return;
-                    }
-                }
+                assert_false!(
+                    Operation::is_op_mask_t::<{ OP_MASK_T_MASK_281470681743615 }, { OP_MASK_T_VALUE_82 }>(
+                        &raw const (*op).base.base.base
+                    ),
+                    c"../../test/unittests/compiler/turboshaft/opmask-unittest.cc",
+                    c"op.Is<kA>()"
+                );
                 {
                     rt::scoped!(
                         AssertionResultExpectation,
@@ -659,20 +639,16 @@ impl OpmaskTestPartialMaskTest {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_2, Message);
-                            rt::temp!(t_3, basic_string<i8>);
+                            rt::temp!(t_3, string);
                             rt::temp!(t_4, AssertHelper);
                             Message::construct(t_2.p());
                             let a = t_2.live() as *const Message;
                             AssertHelper::construct_string_view(
                                 t_4.p(),
                                 TestPartResultType::FatalFailure,
-                                basic_string_view::<i8, CharTraitsI8> {
-                                    __data: c"../../test/unittests/compiler/turboshaft/opmask-unittest.cc".as_ptr(),
-                                    __size: 59,
-                                    _of: std::marker::PhantomData,
-                                },
+                                string_view::of(c"../../test/unittests/compiler/turboshaft/opmask-unittest.cc"),
                                 122,
-                                <basic_string<i8>>::to_string_view({
+                                string::to_string_view({
                                     get_bool_assertion_failure_message(
                                         t_3.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -696,57 +672,48 @@ impl OpmaskTestPartialMaskTest {
 pub static OPMASK_TEST_PARTIAL_MASK_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_opmask_test_partial_mask_test_test_info() {
-    *OPMASK_TEST_PARTIAL_MASK_TEST_TEST_INFO.start() =
-        {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, UniquePtrOpmaskTestPartialMaskTest);
-            <basic_string<i8>>::construct_with_s(t.p(), c"OpmaskTest".as_ptr(), rt::zeroed!(allocator<i8>));
-            make_and_register_test_info(
-                t.live(),
-                c"PartialMask".as_ptr(),
-                std::ptr::null::<i8>(),
-                std::ptr::null::<i8>(),
-                {
-                    CodeLocation::construct(
-                        t_2.p(),
-                        {
-                            <basic_string<i8>>::construct_with_s(
-                                t_3.p(),
-                                c"../../test/unittests/compiler/turboshaft/opmask-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_3.live()
-                        },
-                        112,
-                    );
-                    t_2.live()
-                },
-                get_type_id_opmask_test(),
-                SuiteApiResolver::<OpmaskTest>::get_set_up_case_or_suite(
+    *OPMASK_TEST_PARTIAL_MASK_TEST_TEST_INFO.start() = {
+        make_and_register_test_info(
+            &mut rt::scoped(string::with_s(c"OpmaskTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            c"PartialMask".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
                     c"../../test/unittests/compiler/turboshaft/opmask-unittest.cc".as_ptr(),
-                    112,
-                ),
-                SuiteApiResolver::<OpmaskTest>::get_tear_down_case_or_suite(
-                    c"../../test/unittests/compiler/turboshaft/opmask-unittest.cc".as_ptr(),
-                    112,
-                ),
-                UniquePtrOpmaskTestPartialMaskTest::release({
-                    *t_4.p() = make_unique::<TestFactoryImplVtable<OpmaskTestPartialMaskTest>>(
-                        TestFactoryImplVtable::<OpmaskTestPartialMaskTest>::new_opmask_test_partial_mask_test(),
-                    );
-                    t_4.live()
-                }) as *mut TestFactoryBase,
-            )
-        };
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                112,
+            ))
+            .0,
+            get_type_id_opmask_test(),
+            SuiteApiResolver::<OpmaskTest>::get_set_up_case_or_suite(
+                c"../../test/unittests/compiler/turboshaft/opmask-unittest.cc".as_ptr(),
+                112,
+            ),
+            SuiteApiResolver::<OpmaskTest>::get_tear_down_case_or_suite(
+                c"../../test/unittests/compiler/turboshaft/opmask-unittest.cc".as_ptr(),
+                112,
+            ),
+            UniquePtrOpmaskTestPartialMaskTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<OpmaskTestPartialMaskTest>,
+                    UniquePtrOpmaskTestPartialMaskTest,
+                >(
+                    TestFactoryImpl::<OpmaskTestPartialMaskTest>::new_opmask_test_partial_mask_test()
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
+        )
+    };
 }
 
 impl OpmaskTestPartialMaskTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         OpmaskTest::construct(this as *mut OpmaskTest);
-        (*this).base.base.vptr = &raw const OPMASK_TEST_PARTIAL_MASK_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(OPMASK_TEST_PARTIAL_MASK_TEST_VTABLE);
     }
 
     #[inline]

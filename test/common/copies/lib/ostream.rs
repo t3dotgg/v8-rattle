@@ -8,14 +8,14 @@
 //
 // From third_party/libc++/src/include/__ostream/basic_ostream.h
 
-use crate::lib::ios::{basic_ios, ios_base};
+use crate::lib::ios::{ios, ios_base};
 use crate::lib::iterator::{istreambuf_iterator, ostreambuf_iterator};
-use crate::lib::ostream::{basic_ostream, basic_ostream_sentry};
-use crate::lib::streambuf::basic_streambuf;
+use crate::lib::ostream::{basic_ostream_sentry, ostream};
+use crate::lib::streambuf::streambuf;
 use crate::test_::common::copies::lib::iterator::eq;
 
-impl basic_ostream {
-    pub unsafe fn shl_streambuf(this: *mut Self, __sb: *mut basic_streambuf) -> *mut Self {
+impl ostream {
+    pub unsafe fn shl_streambuf(this: *mut Self, __sb: *mut streambuf) -> *mut Self {
         rt::scoped!(basic_ostream_sentry, s = basic_ostream_sentry::new(this));
         if basic_ostream_sentry::to_bool(&raw const s) {
             if !__sb.is_null() {
@@ -33,10 +33,10 @@ impl basic_ostream {
                     c = c.wrapping_add(1);
                 }
                 if c == 0 {
-                    basic_ios::setstate(rt::virtual_base::<Self, basic_ios>(this, -3), ios_base::FAILBIT);
+                    ios::setstate(rt::virtual_base::<Self, ios>(this, -3), ios_base::FAILBIT);
                 }
             } else {
-                basic_ios::setstate(rt::virtual_base::<Self, basic_ios>(this, -3), ios_base::BADBIT);
+                ios::setstate(rt::virtual_base::<Self, ios>(this, -3), ios_base::BADBIT);
             }
         }
         this

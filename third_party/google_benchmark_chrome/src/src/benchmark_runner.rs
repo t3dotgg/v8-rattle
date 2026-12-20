@@ -14,25 +14,21 @@
 //
 // From third_party/google_benchmark_chrome/src/src/benchmark_runner.cc, third_party/google_benchmark_chrome/src/src/benchmark_runner.h
 
-use crate::experimental::fuzztests::modules_fuzztest::Destroy;
-use crate::experimental::redline::base::json_parser::ConstructCopy;
 use crate::imports::{__errno_location, join, strtod, strtol};
-use crate::lib::functional::{__policy_storage, function, function_3};
-use crate::lib::map::MapCounter;
-use crate::lib::memory::{
-    UniquePtrStringValueTypeTreeNodeCounter, UniquePtrThreadManager, UniquePtrThreadRunnerBase,
-    UniquePtrThreadRunnerDefault, allocator,
-};
-use crate::lib::string::basic_string;
+use crate::include::v8_maybe::Destroy;
+use crate::lib::functional::{__policy_storage, function, function_14};
+use crate::lib::map::UserCounters;
+use crate::lib::memory::{Delete, allocator, default_delete, make_unique, unique_ptr};
+use crate::lib::string::string;
 use crate::lib::thread::thread;
-use crate::lib::vector::{VectorBenchmarkReporterRun, VectorThread};
-use crate::src::builtins::builtins_array_gen::Call;
-use crate::test_::benchmarks::cpp::copies::lib::memory::make_unique;
+use crate::lib::type_traits::CallWithArgs;
+use crate::lib::vector::vector;
+use crate::src::heap::memory_pool::ConstructMove;
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::benchmark_api::{
     DEFAULT_MIN_TIME_STR, ThreadRunnerBase,
 };
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::managers::{
-    MemoryManager, MemoryManagerResult, MemoryManagerVtable, ProfilerManager,
+    MemoryManager, MemoryManagerResult, ProfilerManager,
 };
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::reporter::{
     BenchmarkName, BenchmarkReporterRun, PerFamilyRunReports,
@@ -57,8 +53,8 @@ use crate::third_party::google_benchmark_chrome::src::src::thread_timer::ThreadT
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunResults {
-    pub non_aggregates: VectorBenchmarkReporterRun,
-    pub aggregates_only: VectorBenchmarkReporterRun,
+    pub non_aggregates: vector<BenchmarkReporterRun, allocator<BenchmarkReporterRun>>,
+    pub aggregates_only: vector<BenchmarkReporterRun, allocator<BenchmarkReporterRun>>,
     pub display_report_aggregates_only: bool,
     pub file_report_aggregates_only: bool,
 }
@@ -67,27 +63,31 @@ impl RunResults {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            non_aggregates: VectorBenchmarkReporterRun::new(),
-            aggregates_only: VectorBenchmarkReporterRun::new(),
+            non_aggregates: vector::<BenchmarkReporterRun, allocator<BenchmarkReporterRun>>::new(),
+            aggregates_only: vector::<BenchmarkReporterRun, allocator<BenchmarkReporterRun>>::new(),
             display_report_aggregates_only: false,
             file_report_aggregates_only: false,
         }
     }
 
     #[inline]
-    pub unsafe fn new_move(p1: *mut Self) -> Self {
+    pub unsafe fn new_move(other: *mut Self) -> Self {
         Self {
-            non_aggregates: VectorBenchmarkReporterRun::new_move(&raw mut (*p1).non_aggregates),
-            aggregates_only: VectorBenchmarkReporterRun::new_move(&raw mut (*p1).aggregates_only),
-            display_report_aggregates_only: (*p1).display_report_aggregates_only,
-            file_report_aggregates_only: (*p1).file_report_aggregates_only,
+            non_aggregates: vector::<BenchmarkReporterRun, allocator<BenchmarkReporterRun>>::new_move(
+                &raw mut (*other).non_aggregates,
+            ),
+            aggregates_only: vector::<BenchmarkReporterRun, allocator<BenchmarkReporterRun>>::new_move(
+                &raw mut (*other).aggregates_only,
+            ),
+            display_report_aggregates_only: (*other).display_report_aggregates_only,
+            file_report_aggregates_only: (*other).file_report_aggregates_only,
         }
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        VectorBenchmarkReporterRun::destroy_2(&raw mut (*this).aggregates_only);
-        VectorBenchmarkReporterRun::destroy_2(&raw mut (*this).non_aggregates);
+        vector::<BenchmarkReporterRun, allocator<BenchmarkReporterRun>>::destroy_2(&raw mut (*this).aggregates_only);
+        vector::<BenchmarkReporterRun, allocator<BenchmarkReporterRun>>::destroy_2(&raw mut (*this).non_aggregates);
     }
 }
 
@@ -128,7 +128,7 @@ pub struct BenchmarkRunner {
     pub repeats: i32,
     pub has_explicit_iteration_count: bool,
     pub num_repetitions_done: i32,
-    pub thread_runner: UniquePtrThreadRunnerBase,
+    pub thread_runner: unique_ptr<ThreadRunnerBase, default_delete<ThreadRunnerBase>>,
     /// preserved between repetitions!
     pub iters: isize,
     // So only the first repetition has to find/calculate it,
@@ -138,38 +138,34 @@ pub struct BenchmarkRunner {
 
 impl BenchmarkRunner {
     #[inline]
-    pub unsafe fn construct_move(this: *mut Self, p1: *mut Self) {
-        (*this).run_results = RunResults::new_move(&raw mut (*p1).run_results);
-        (*this).b = (*p1).b;
-        (*this).reports_for_family = (*p1).reports_for_family;
-        (*this).parsed_benchtime_flag = (*p1).parsed_benchtime_flag;
-        (*this).min_time = (*p1).min_time;
-        (*this).min_warmup_time = (*p1).min_warmup_time;
-        (*this).warmup_done = (*p1).warmup_done;
-        (*this).repeats = (*p1).repeats;
-        (*this).has_explicit_iteration_count = (*p1).has_explicit_iteration_count;
-        (*this).num_repetitions_done = (*p1).num_repetitions_done;
-        (*this).thread_runner = UniquePtrThreadRunnerBase::new_move(&raw mut (*p1).thread_runner);
-        (*this).iters = (*p1).iters;
-        (*this).perf_counters_measurement_ptr = (*p1).perf_counters_measurement_ptr;
+    pub unsafe fn construct_move(this: *mut Self, other: *mut Self) {
+        (*this).run_results = RunResults::new_move(&raw mut (*other).run_results);
+        (*this).b = (*other).b;
+        (*this).reports_for_family = (*other).reports_for_family;
+        (*this).parsed_benchtime_flag = (*other).parsed_benchtime_flag;
+        (*this).min_time = (*other).min_time;
+        (*this).min_warmup_time = (*other).min_warmup_time;
+        (*this).warmup_done = (*other).warmup_done;
+        (*this).repeats = (*other).repeats;
+        (*this).has_explicit_iteration_count = (*other).has_explicit_iteration_count;
+        (*this).num_repetitions_done = (*other).num_repetitions_done;
+        (*this).thread_runner =
+            unique_ptr::<ThreadRunnerBase, default_delete<ThreadRunnerBase>>::new_move(&raw mut (*other).thread_runner);
+        (*this).iters = (*other).iters;
+        (*this).perf_counters_measurement_ptr = (*other).perf_counters_measurement_ptr;
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        UniquePtrThreadRunnerBase::destroy::<(), (), ()>(&raw mut (*this).thread_runner);
+        unique_ptr::<ThreadRunnerBase, default_delete<ThreadRunnerBase>>::destroy::<(), (), ()>(
+            &raw mut (*this).thread_runner,
+        );
         RunResults::destroy(&raw mut (*this).run_results);
     }
 }
 
-impl ConstructCopy<*mut BenchmarkRunner, 0, (), (), (), (), (), (), (), (), (), (), 0> for BenchmarkRunner {
-    #[inline(always)]
-    unsafe fn construct_copy(this: *mut Self, p1: *mut Self) { BenchmarkRunner::construct_move(this, p1) }
-}
-
-impl Destroy<(), (), (), 0, 0, 0> for BenchmarkRunner {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { BenchmarkRunner::destroy(this) }
-}
+rt::forward!(BenchmarkRunner as ConstructMove<*mut BenchmarkRunner, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *mut Self) = Self::construct_move);
+rt::forward!(BenchmarkRunner as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -211,10 +207,10 @@ impl IterationResults {
     pub unsafe fn construct(this: *mut Self) { ThreadManagerResult::construct(&raw mut (*this).results); }
 
     #[inline]
-    pub unsafe fn assign_move(this: *mut Self, p1: *mut Self) -> *mut Self {
-        ThreadManagerResult::assign_move(&raw mut (*this).results, &raw mut (*p1).results);
-        (*this).iters = (*p1).iters;
-        (*this).seconds = (*p1).seconds;
+    pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
+        ThreadManagerResult::assign_move(&raw mut (*this).results, &raw mut (*other).results);
+        (*this).iters = (*other).iters;
+        (*this).seconds = (*other).seconds;
         this
     }
 
@@ -253,8 +249,8 @@ pub unsafe fn create_run_report(
     (*ret).family_index = BenchmarkInstance::family_index(b) as isize;
     (*ret).per_family_instance_index = BenchmarkInstance::per_family_instance_index(b) as isize;
     (*ret).skipped = (*results).skipped;
-    <basic_string<i8>>::assign_str_str_2(&raw mut (*ret).skip_message, &raw const (*results).skip_message);
-    <basic_string<i8>>::assign_str_str_2(&raw mut (*ret).report_label, &raw const (*results).report_label);
+    string::assign_str_str_2(&raw mut (*ret).skip_message, &raw const (*results).skip_message);
+    string::assign_str_str_2(&raw mut (*ret).report_label, &raw const (*results).report_label);
     // This is the total iterations across all threads.
     (*ret).iterations = (*results).iterations;
     (*ret).time_unit = BenchmarkInstance::time_unit(b);
@@ -273,10 +269,7 @@ pub unsafe fn create_run_report(
         (*ret).complexity = BenchmarkInstance::complexity(b);
         (*ret).complexity_lambda = BenchmarkInstance::complexity_lambda(b);
         (*ret).statistics = BenchmarkInstance::statistics(b);
-        MapCounter::assign::<UniquePtrStringValueTypeTreeNodeCounter>(
-            &raw mut (*ret).counters,
-            &raw const (*results).counters,
-        );
+        UserCounters::assign(&raw mut (*ret).counters, &raw const (*results).counters);
         if memory_iterations > 0 {
             (*ret).memory_result = *memory_result;
             (*ret).allocs_per_iter = if memory_iterations != 0 {
@@ -328,11 +321,7 @@ pub unsafe fn run_in_thread(
         )
     );
     if !(State::skipped(st) || State::iterations(st) >= (*st).max_iterations) {
-        {
-            rt::temp!(t, basic_string<i8>);
-            <basic_string<i8>>::construct_with_s(t.p(), c"The benchmark didn't run, nor was it explicitly skipped. Please call 'SkipWithXXX` in your benchmark as appropriate.".as_ptr(), rt::zeroed!(allocator<i8>));
-            State::skip_with_error(st, t.live());
-        }
+        State::skip_with_error(st, &rt::scoped(string::with_s(c"The benchmark didn't run, nor was it explicitly skipped. Please call 'SkipWithXXX` in your benchmark as appropriate.".as_ptr(), rt::zeroed!(allocator<i8>))).0);
     }
     {
         let _l = rt::scoped(MutexLock::new(ThreadManager::get_benchmark_mutex(manager)));
@@ -373,29 +362,39 @@ pub unsafe fn compute_iters(b: *const BenchmarkInstance, iters_or_time: *const B
 #[derive(Clone, Copy)]
 pub struct ThreadRunnerDefault {
     pub base: ThreadRunnerBase,
-    pub pool: VectorThread,
+    pub pool: vector<thread, allocator<thread>>,
 }
 
 impl ThreadRunnerDefault {
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.vptr = &raw const THREAD_RUNNER_DEFAULT_VTABLE.0.0.slots as *const rt::Table;
-        VectorThread::destroy_thread(&raw mut (*this).pool);
-        ThreadRunnerBase::destroy(this as *mut ThreadRunnerBase);
-    }
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const ThreadRunnerDefaultVtable)).delete)(this) }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, num_threads: i32) {
-        *(this as *mut ThreadRunnerBase) = ThreadRunnerBase::new();
-        (*this).base.vptr = &raw const THREAD_RUNNER_DEFAULT_VTABLE.0.0.slots as *const rt::Table;
-        VectorThread::construct(&raw mut (*this).pool, num_threads.wrapping_sub(1) as usize);
+    pub unsafe fn destroy(this: *mut Self) {
+        (*this).base.vptr = rt::table!(THREAD_RUNNER_DEFAULT_VTABLE);
+        vector::<thread, allocator<thread>>::destroy_thread(&raw mut (*this).pool);
+        ThreadRunnerBase::destroy(this as *mut ThreadRunnerBase);
+    }
+}
+
+rt::forward!(ThreadRunnerDefault as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
+
+impl ThreadRunnerDefault {
+    #[inline]
+    pub unsafe fn new(num_threads: i32) -> Self {
+        let mut this = Self {
+            base: ThreadRunnerBase::new(),
+            pool: vector::<thread, allocator<thread>>::with_n(num_threads.wrapping_sub(1) as usize),
+        };
+        this.base.vptr = rt::table!(THREAD_RUNNER_DEFAULT_VTABLE);
+        this
     }
 
     #[inline]
     pub unsafe fn run_threads(this: *mut Self, fn_: *const function<*const __policy_storage, i32>) {
         // Run all but one thread in separate threads
         let mut ti: usize = 0;
-        while ti < VectorThread::size(&raw const (*this).pool) {
+        while ti < vector::<thread, allocator<thread>>::size(&raw const (*this).pool) {
             {
                 let mut t = rt::room!(i32);
                 rt::temp!(t_2, thread);
@@ -404,18 +403,19 @@ impl ThreadRunnerDefault {
                     &raw mut t
                 });
                 let a = t_2.live();
-                thread::assign_move(VectorThread::index(&raw mut (*this).pool, ti), a);
+                thread::assign_move(vector::<thread, allocator<thread>>::index_mut(&raw mut (*this).pool, ti), a);
             }
             ti += 1;
         }
         // And run one thread here directly.
         // (If we were asked to run just one thread, we don't create new threads.)
         // Yes, we need to do this here *after* we start the separate threads.
-        function::<*const __policy_storage, i32>::call_3(fn_, 0);
+        function::<*const __policy_storage, i32>::call_2(fn_, 0);
         // The main thread has finished. Now let's wait for the other threads.
-        for thread in
-            rt::each(VectorThread::begin(&raw mut (*this).pool).__i, VectorThread::end(&raw mut (*this).pool).__i)
-        {
+        for thread in rt::each(
+            vector::<thread, allocator<thread>>::begin_mut(&raw mut (*this).pool).__i,
+            vector::<thread, allocator<thread>>::end_mut(&raw mut (*this).pool).__i,
+        ) {
             join(thread);
         }
     }
@@ -444,30 +444,37 @@ pub static THREAD_RUNNER_DEFAULT_VTABLE: rt::Const<(rt::VTable<ThreadRunnerDefau
     },));
 
 pub unsafe fn get_thread_runner(
-    user_thread_runner_factory: *const function_3<i32, UniquePtrThreadRunnerBase>,
+    user_thread_runner_factory: *const function_14,
     num_threads: i32,
-) -> UniquePtrThreadRunnerBase {
-    if function_3::<i32, UniquePtrThreadRunnerBase>::to_bool(user_thread_runner_factory) {
-        function_3::<i32, UniquePtrThreadRunnerBase>::call(user_thread_runner_factory, num_threads)
+) -> unique_ptr<ThreadRunnerBase, default_delete<ThreadRunnerBase>> {
+    if function_14::to_bool(user_thread_runner_factory) {
+        function_14::call(user_thread_runner_factory, num_threads)
     } else {
-        UniquePtrThreadRunnerBase::from_unique_ptr::<UniquePtrThreadRunnerDefault, ThreadRunnerDefault>(
-            &mut rt::scoped(make_unique(num_threads)).0,
+        unique_ptr::<ThreadRunnerBase, default_delete<ThreadRunnerBase>>::from_unique_ptr::<
+            unique_ptr<ThreadRunnerDefault, default_delete<ThreadRunnerDefault>>,
+            ThreadRunnerDefault,
+        >(
+            &mut rt::scoped(make_unique::<
+                ThreadRunnerDefault,
+                unique_ptr<ThreadRunnerDefault, default_delete<ThreadRunnerDefault>>,
+            >(ThreadRunnerDefault::new(num_threads)))
+            .0,
         )
     }
 }
 
-pub unsafe fn parse_bench_min_time(value: *const basic_string<i8>) -> BenchTimeType {
+pub unsafe fn parse_bench_min_time(value: *const string) -> BenchTimeType {
     let mut ret_ = BenchTimeType { tag: 0, iters: 0 };
-    if <basic_string<i8>>::empty(value) {
+    if string::empty(value) {
         ret_.tag = BenchTimeType::TIME;
         *ret_.time() = 0.0;
         return ret_;
     }
-    if *<basic_string<i8>>::back_const(value) as u8 == b'x' {
+    if *string::back(value) as u8 == b'x' {
         let mut p_end: *mut i8 = std::ptr::null_mut::<i8>();
         // Reset errno before it's changed by strtol.
         *__errno_location() = 0;
-        let num_iters = strtol(<basic_string<i8>>::c_str(value), &raw mut p_end, 10);
+        let num_iters = strtol(string::c_str(value), &raw mut p_end, 10);
         // After a valid parse, p_end should have been set to
         // point to the 'x' suffix.
         shl_i8_array::<45>(
@@ -484,7 +491,7 @@ pub unsafe fn parse_bench_min_time(value: *const basic_string<i8>) -> BenchTimeT
         ret_.iters = num_iters;
         return ret_;
     }
-    let has_suffix = *<basic_string<i8>>::back_const(value) as u8 == b's';
+    let has_suffix = *string::back(value) as u8 == b's';
     if !has_suffix {
         shl_i8_array::<86>(
             bm_vlog!(0, &0),
@@ -494,7 +501,7 @@ pub unsafe fn parse_bench_min_time(value: *const basic_string<i8>) -> BenchTimeT
     let mut p_end: *mut i8 = std::ptr::null_mut::<i8>();
     // Reset errno before it's changed by strtod.
     *__errno_location() = 0;
-    let min_time = strtod(<basic_string<i8>>::c_str(value), &raw mut p_end);
+    let min_time = strtod(string::c_str(value), &raw mut p_end);
     // After a successful parse, p_end should point to the suffix 's',
     // or the end of the string if the suffix was omitted.
     shl_i8_array::<43>(
@@ -581,7 +588,7 @@ impl BenchmarkRunner {
 
     pub unsafe fn do_n_iterations(ret: *mut IterationResults, this: *mut Self) {
         {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             shl_i8_array::<2>(
                 shl::<isize>(
                     shl_i8_array::<6>(
@@ -596,14 +603,13 @@ impl BenchmarkRunner {
                 rt::literal(b"\n\0"),
             );
         }
-        rt::scoped!(UniquePtrThreadManager, manager = UniquePtrThreadManager::new());
+        rt::scoped!(unique_ptr<ThreadManager, default_delete<ThreadManager>>, manager = unique_ptr::<ThreadManager, default_delete<ThreadManager>>::new());
         let p = rt::operator_new(size_of::<ThreadManager>()) as *mut ThreadManager;
         ThreadManager::construct(p, BenchmarkInstance::threads((*this).b));
-        UniquePtrThreadManager::reset::<()>(&raw mut manager, p);
+        unique_ptr::<ThreadManager, default_delete<ThreadManager>>::reset::<()>(&raw mut manager, p);
         {
             rt::temp!(t, function<*const __policy_storage, i32>);
-            let object = (*this).thread_runner.arrow();
-            ThreadRunnerDefault::run_threads(object as *mut ThreadRunnerDefault, {
+            ThreadRunnerDefault::run_threads((*this).thread_runner.arrow() as *mut ThreadRunnerDefault, {
                 function::<*const __policy_storage, i32>::construct::<DoNIterationsClosure>(
                     t.p(),
                     DoNIterationsClosure { this_: this, manager: &raw mut manager },
@@ -619,7 +625,10 @@ impl BenchmarkRunner {
             ThreadManagerResult::assign(&raw mut (*ret).results, &raw const (*manager.arrow()).results);
         }
         // And get rid of the manager.
-        UniquePtrThreadManager::reset::<()>(&raw mut manager, std::ptr::null_mut::<ThreadManager>());
+        unique_ptr::<ThreadManager, default_delete<ThreadManager>>::reset::<()>(
+            &raw mut manager,
+            std::ptr::null_mut::<ThreadManager>(),
+        );
         shl_i8_array::<2>(
             shl::<f64>(
                 shl_i8_array::<2>(
@@ -651,7 +660,7 @@ impl BenchmarkRunner {
 #[derive(Clone, Copy)]
 pub struct DoNIterationsClosure {
     pub this_: *mut BenchmarkRunner,
-    pub manager: *mut UniquePtrThreadManager,
+    pub manager: *mut unique_ptr<ThreadManager, default_delete<ThreadManager>>,
 }
 
 impl DoNIterationsClosure {
@@ -668,17 +677,14 @@ impl DoNIterationsClosure {
     }
 }
 
-impl Call<i32, ()> for DoNIterationsClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, thread_idx: i32) { DoNIterationsClosure::call(this, thread_idx) }
-}
+rt::forward!(DoNIterationsClosure as CallWithArgs<i32, ()>: call(this: *const Self, thread_idx: i32) = Self::call);
 
 impl BenchmarkRunner {
     pub unsafe fn predict_num_iters_needed(this: *const Self, i: *const IterationResults) -> isize {
         // See how much iterations should be increased by.
         // Note: Avoid division by zero with max(seconds, 1ns).
         let mut multiplier = Self::get_min_time_to_apply(this) * 1.4 / rt::max((*i).seconds, 1e-9f64);
-        // If our last run was at least 10% of FLAGS_BENCHMARK_MIN_TIME then we
+        // If our last run was at least 10% of FLAGS_benchmark_min_time then we
         // use the multiplier directly.
         // Otherwise we use at most 10 times expansion.
         // NOTE: When the last run was at least 10% of the min time the max
@@ -772,13 +778,12 @@ impl BenchmarkRunner {
     }
 
     pub unsafe fn run_memory_manager(this: *mut Self, memory_iterations: isize) -> MemoryManagerResult {
-        rt::scoped!(UniquePtrThreadManager, manager = UniquePtrThreadManager::new());
+        rt::scoped!(unique_ptr<ThreadManager, default_delete<ThreadManager>>, manager = unique_ptr::<ThreadManager, default_delete<ThreadManager>>::new());
         let p = rt::operator_new(size_of::<ThreadManager>()) as *mut ThreadManager;
         ThreadManager::construct(p, 1);
-        UniquePtrThreadManager::reset::<()>(&raw mut manager, p);
+        unique_ptr::<ThreadManager, default_delete<ThreadManager>>::reset::<()>(&raw mut manager, p);
         BenchmarkInstance::setup((*this).b);
-        let object = *MEMORY_MANAGER.p();
-        ((**(object as *const *const MemoryManagerVtable)).start)(object);
+        MemoryManager::start(*MEMORY_MANAGER.p());
         run_in_thread(
             (*this).b,
             memory_iterations,
@@ -788,19 +793,21 @@ impl BenchmarkRunner {
             /* profiler_manager= */ std::ptr::null_mut::<ProfilerManager>(),
         );
         let mut memory_result = MemoryManagerResult::new();
-        let object_2 = *MEMORY_MANAGER.p();
-        ((**(object_2 as *const *const MemoryManagerVtable)).stop)(object_2, &raw mut memory_result);
-        UniquePtrThreadManager::reset::<()>(&raw mut manager, std::ptr::null_mut::<ThreadManager>());
+        MemoryManager::stop(*MEMORY_MANAGER.p(), &raw mut memory_result);
+        unique_ptr::<ThreadManager, default_delete<ThreadManager>>::reset::<()>(
+            &raw mut manager,
+            std::ptr::null_mut::<ThreadManager>(),
+        );
         BenchmarkInstance::teardown((*this).b);
         memory_result.memory_iterations = memory_iterations;
         memory_result
     }
 
     pub unsafe fn run_profiler_manager(this: *mut Self, profile_iterations: isize) {
-        rt::scoped!(UniquePtrThreadManager, manager = UniquePtrThreadManager::new());
+        rt::scoped!(unique_ptr<ThreadManager, default_delete<ThreadManager>>, manager = unique_ptr::<ThreadManager, default_delete<ThreadManager>>::new());
         let p = rt::operator_new(size_of::<ThreadManager>()) as *mut ThreadManager;
         ThreadManager::construct(p, 1);
-        UniquePtrThreadManager::reset::<()>(&raw mut manager, p);
+        unique_ptr::<ThreadManager, default_delete<ThreadManager>>::reset::<()>(&raw mut manager, p);
         BenchmarkInstance::setup((*this).b);
         run_in_thread(
             (*this).b,
@@ -810,7 +817,10 @@ impl BenchmarkRunner {
             /* perf_counters_measurement_ptr= */ std::ptr::null_mut::<PerfCountersMeasurement>(),
             /* profiler_manager= */ *PROFILER_MANAGER.p(),
         );
-        UniquePtrThreadManager::reset::<()>(&raw mut manager, std::ptr::null_mut::<ThreadManager>());
+        unique_ptr::<ThreadManager, default_delete<ThreadManager>>::reset::<()>(
+            &raw mut manager,
+            std::ptr::null_mut::<ThreadManager>(),
+        );
         BenchmarkInstance::teardown((*this).b);
     }
 
@@ -887,19 +897,28 @@ impl BenchmarkRunner {
         if !(*this).reports_for_family.is_null() {
             (*(*this).reports_for_family).num_runs_done = (*(*this).reports_for_family).num_runs_done.wrapping_add(1);
             if matches!((*report).skipped, Skipped::NotSkipped) {
-                VectorBenchmarkReporterRun::push_back_2(&raw mut (*(*this).reports_for_family).runs, report);
+                vector::<BenchmarkReporterRun, allocator<BenchmarkReporterRun>>::push_back_copy_2(
+                    &raw mut (*(*this).reports_for_family).runs,
+                    report,
+                );
             }
         }
-        VectorBenchmarkReporterRun::push_back_2(&raw mut (*this).run_results.non_aggregates, report);
+        vector::<BenchmarkReporterRun, allocator<BenchmarkReporterRun>>::push_back_copy_2(
+            &raw mut (*this).run_results.non_aggregates,
+            report,
+        );
         (*this).num_repetitions_done = (*this).num_repetitions_done.wrapping_add(1);
     }
 
     pub unsafe fn get_results(this: *mut Self) -> *mut RunResults {
         // Calculate additional statistics over the repetitions of this instance.
         {
-            rt::temp!(t, VectorBenchmarkReporterRun);
+            rt::temp!(t, vector<BenchmarkReporterRun, allocator<BenchmarkReporterRun>>);
             compute_stats(t.p(), &raw const (*this).run_results.non_aggregates);
-            VectorBenchmarkReporterRun::assign_move_move(&raw mut (*this).run_results.aggregates_only, t.live());
+            vector::<BenchmarkReporterRun, allocator<BenchmarkReporterRun>>::assign_move_move(
+                &raw mut (*this).run_results.aggregates_only,
+                t.live(),
+            );
         }
         &raw mut (*this).run_results
     }

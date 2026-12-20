@@ -16,9 +16,12 @@
 
 use crate::imports::log1p;
 use crate::lib::math;
-use crate::lib::absl::random::internal::fast_uniform_bits::{FastUniformBits, GENERATE_ITERS, GENERATE_SHIFT};
+use crate::lib::absl::random::internal::fast_uniform_bits::FastUniformBits;
 use crate::lib::absl::random::internal::generate_real::{
     generate_real_from_bits_generate_negative_tag_f32, generate_real_from_bits_generate_negative_tag_f64,
+};
+use crate::test_::unittests::copies::lib::absl::random::internal::fast_uniform_bits::{
+    GENERATE_ITERS, GENERATE_MIN, GENERATE_SHIFT,
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::fuzzing_mock_stream::FuzzingMockStream;
 
@@ -80,18 +83,11 @@ impl<RealType: Copy> exponential_distribution<RealType> {
     }
 }
 
+rt::forward!(exponential_distribution_param_type<f64> as New<f64>: new(lambda: f64) -> Self = exponential_distribution_param_type::<f64>::new);
+rt::forward!(exponential_distribution_param_type<f32> as New<f32>: new(lambda: f32) -> Self = exponential_distribution_param_type::<f32>::new);
+
 pub trait New<RealType>: Sized {
     unsafe fn new(lambda: RealType) -> Self;
-}
-
-impl New<f64> for exponential_distribution_param_type<f64> {
-    #[inline(always)]
-    unsafe fn new(lambda: f64) -> Self { exponential_distribution_param_type::<f64>::new(lambda) }
-}
-
-impl New<f32> for exponential_distribution_param_type<f32> {
-    #[inline(always)]
-    unsafe fn new(lambda: f32) -> Self { exponential_distribution_param_type::<f32>::new(lambda) }
 }
 
 pub trait Call<RealType>: Sized {
@@ -109,7 +105,7 @@ impl exponential_distribution<f64> {
         p: *const exponential_distribution_param_type<f64>,
     ) -> f64 {
         let u = generate_real_from_bits_generate_negative_tag_f64(
-            FastUniformBits::<usize>::call::<FuzzingMockStream, { GENERATE_ITERS }, { GENERATE_SHIFT }>(
+            FastUniformBits::<usize>::call::<FuzzingMockStream, { GENERATE_MIN }, { GENERATE_ITERS }, { GENERATE_SHIFT }>(
                 &raw mut (*this).fast_u64,
                 g,
             ),
@@ -128,7 +124,7 @@ impl exponential_distribution<f32> {
         p: *const exponential_distribution_param_type<f32>,
     ) -> f32 {
         let u = generate_real_from_bits_generate_negative_tag_f32(
-            FastUniformBits::<usize>::call::<FuzzingMockStream, { GENERATE_ITERS }, { GENERATE_SHIFT }>(
+            FastUniformBits::<usize>::call::<FuzzingMockStream, { GENERATE_MIN }, { GENERATE_ITERS }, { GENERATE_SHIFT }>(
                 &raw mut (*this).fast_u64,
                 g,
             ),
@@ -140,24 +136,5 @@ impl exponential_distribution<f32> {
     }
 }
 
-impl Call<f64> for exponential_distribution<f64> {
-    #[inline(always)]
-    unsafe fn call(
-        this: *mut Self,
-        g: *mut FuzzingMockStream,
-        p: *const exponential_distribution_param_type<f64>,
-    ) -> f64 {
-        exponential_distribution::<f64>::call_with_p(this, g, p)
-    }
-}
-
-impl Call<f32> for exponential_distribution<f32> {
-    #[inline(always)]
-    unsafe fn call(
-        this: *mut Self,
-        g: *mut FuzzingMockStream,
-        p: *const exponential_distribution_param_type<f32>,
-    ) -> f32 {
-        exponential_distribution::<f32>::call_with_p(this, g, p)
-    }
-}
+rt::forward!(exponential_distribution<f64> as Call<f64>: call(this: *mut Self, g: *mut FuzzingMockStream, p: *const exponential_distribution_param_type<f64>) -> f64 = exponential_distribution::<f64>::call_with_p);
+rt::forward!(exponential_distribution<f32> as Call<f32>: call(this: *mut Self, g: *mut FuzzingMockStream, p: *const exponential_distribution_param_type<f32>) -> f32 = exponential_distribution::<f32>::call_with_p);

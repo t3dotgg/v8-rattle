@@ -5,7 +5,7 @@
 // From src/builtins/growable-fixed-array-gen.cc, src/builtins/growable-fixed-array-gen.h
 
 use crate::lib::optional::{NULLOPT, optional};
-use crate::src::base::flags::FlagsPropertyHandlerFlags;
+use crate::src::base::flags::Flags;
 use crate::src::builtins::copies::src::codegen::tnode::{
     PHI_MACHINE_REPRESENTATION_OF_FIXED_ARRAY, PHI_MACHINE_REPRESENTATION_OF_INT_PTR_T,
 };
@@ -310,8 +310,8 @@ impl GrowableFixedArray {
         new_capacity: TNode<IntPtrT>,
     ) -> TNode<FixedArray> {
         let from_array = TypedCodeAssemblerVariable::<FixedArray>::value(&raw const (*this).var_array);
-        let mut flags = FlagsPropertyHandlerFlags::new_2();
-        FlagsPropertyHandlerFlags::bitor_assign(&raw mut flags, extract_fixed_array_flag::FIXED_ARRAYS);
+        let mut flags = Flags::<i32, i32, i32>::new();
+        Flags::<i32, i32, i32>::bitor_assign(&raw mut flags, extract_fixed_array_flag::FIXED_ARRAYS);
         let to_array =
             <CodeAssemblerCheckedNode<FixedArrayBase, true>>::to_fixed_array_t_node(&mut CodeAssembler::cast_t_node::<
                 FixedArrayBase,

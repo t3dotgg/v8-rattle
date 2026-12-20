@@ -36,5 +36,5 @@ impl SizeFn {
 
     /// `[range.prim.size]`: `auto(t.size())` is a valid expression.
     #[inline]
-    pub unsafe fn call_t_u8_span_ref(self, __t: span<u8, *const u8>) -> usize { __t.size() }
+    pub unsafe fn call_t_u8_span(self, __t: span<u8, *const u8>) -> usize { __t.size() }
 }

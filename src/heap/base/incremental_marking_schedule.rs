@@ -4,8 +4,8 @@
 //
 // From src/heap/base/incremental-marking-schedule.cc, src/heap/base/incremental-marking-schedule.h
 
-use crate::lib::atomic::{AtomicBaseTrue, AtomicBaseUsize, AtomicUsize, MEMORY_ORDER_RELAXED};
-use crate::lib::memory::UniquePtrIncrementalMarkingSchedule;
+use crate::lib::atomic::{AtomicBaseTrue, MEMORY_ORDER_RELAXED, __atomic_base, __cxx_atomic_base_impl, atomic};
+use crate::lib::memory::{default_delete, unique_ptr};
 use crate::lib::optional::{OptionalDestructBaseTrue, optional};
 use crate::src::base::platform::time::{TimeDelta, TimeTicks};
 
@@ -23,7 +23,7 @@ use crate::src::base::platform::time::{TimeDelta, TimeTicks};
 pub struct IncrementalMarkingSchedule {
     pub incremental_marking_start_time: TimeTicks,
     pub mutator_thread_marked_bytes: usize,
-    pub concurrently_marked_bytes: AtomicUsize,
+    pub concurrently_marked_bytes: atomic<usize, AtomicBaseTrue<usize>>,
     pub last_estimated_live_bytes: usize,
     pub ephemeron_pairs_flushing_ratio_target: f64,
     pub current_step: StepInfo,
@@ -94,25 +94,25 @@ pub static TIME_DELTA_FOR_PREDICTABLE_SCHEDULE_STATIC: rt::Const<TimeDelta> =
     rt::Const::new(TIME_DELTA_FOR_PREDICTABLE_SCHEDULE);
 
 impl IncrementalMarkingSchedule {
-    pub unsafe fn create(predictable_schedule: bool) -> UniquePtrIncrementalMarkingSchedule {
+    pub unsafe fn create(predictable_schedule: bool) -> unique_ptr<Self, default_delete<Self>> {
         let p = rt::operator_new(size_of::<Self>()) as *mut Self;
         Self::construct(p, 0, predictable_schedule);
-        UniquePtrIncrementalMarkingSchedule::with_p(p)
+        unique_ptr::with_p(p)
     }
 
     pub unsafe fn create_with_marked_bytes_per_step_for_testing(
         min_marked_bytes_per_step: usize,
         predictable_schedule: bool,
-    ) -> UniquePtrIncrementalMarkingSchedule {
+    ) -> unique_ptr<Self, default_delete<Self>> {
         let p = rt::operator_new(size_of::<Self>()) as *mut Self;
         Self::construct(p, min_marked_bytes_per_step, predictable_schedule);
-        UniquePtrIncrementalMarkingSchedule::with_p(p)
+        unique_ptr::with_p(p)
     }
 
     pub unsafe fn construct(this: *mut Self, min_marked_bytes_per_step: usize, predictable_schedule: bool) {
         (*this).incremental_marking_start_time = TimeTicks::new();
         (*this).mutator_thread_marked_bytes = 0;
-        (*this).concurrently_marked_bytes = AtomicUsize::from_d(0);
+        (*this).concurrently_marked_bytes = atomic::<usize, AtomicBaseTrue<usize>>::from_d(0);
         (*this).last_estimated_live_bytes = 0;
         (*this).ephemeron_pairs_flushing_ratio_target = 0.25;
         (*this).current_step = StepInfo::new();
@@ -122,7 +122,7 @@ impl IncrementalMarkingSchedule {
         (*this).last_concurrently_marked_bytes = 0;
         (*this).last_concurrently_marked_bytes_update = TimeTicks::new();
         if (*this).predictable_schedule {
-            optional::<TimeDelta>::emplace_0(
+            optional::<TimeDelta>::emplace_0_2(
                 &raw mut (*this).elapsed_time_override,
                 TIME_DELTA_FOR_PREDICTABLE_SCHEDULE_STATIC.p(),
             );
@@ -174,7 +174,10 @@ impl IncrementalMarkingSchedule {
     /// Returns the reported concurrently marked bytes. Only as accurate as
     /// `add_concurrently_marked_bytes()` is.
     pub unsafe fn get_concurrently_marked_bytes(this: *const Self) -> usize {
-        AtomicBaseUsize::load(&raw const (*this).concurrently_marked_bytes.base.base, MEMORY_ORDER_RELAXED)
+        __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+            &raw const (*this).concurrently_marked_bytes.base.base,
+            MEMORY_ORDER_RELAXED,
+        )
     }
 
     pub unsafe fn get_elapsed_time_since_marking_start(this: *mut Self) -> TimeDelta {

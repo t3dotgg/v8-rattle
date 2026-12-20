@@ -5,12 +5,11 @@
 // From tools/debug_helper/get-object-properties.cc
 
 use crate::instance_types;
-use crate::experimental::fuzztests::modules_fuzztest::{Destroy, New};
 use crate::gen_::tools::debug_helper::heap_constants_gen::{
     fill_in_unknown_heap_addresses, find_known_object_in_old_space, find_known_object_in_read_only_space,
 };
 use crate::gen_::torque_generated::class_debug_readers::{
-    GetCharsAddress, TQ_OBJECT_VISITOR_TYPE_INFO, TqAccessCheckInfo, TqAccessorInfo, TqAliasedArgumentsEntry,
+    TQ_OBJECT_VISITOR_TYPE_INFO, TqAccessCheckInfo, TqAccessorInfo, TqAliasedArgumentsEntry,
     TqArrayBoilerplateDescription, TqArrayList, TqAsyncGeneratorRequest, TqAsyncResumeTask, TqAtomRegExpData,
     TqBoolean, TqBreakPoint, TqBreakPointInfo, TqByteArray, TqBytecodeArray, TqBytecodeWrapper, TqCallSiteInfo,
     TqCallableTask, TqCallbackTask, TqCell, TqClassBoilerplate, TqClosureFeedbackCellArray, TqConsString, TqContext,
@@ -50,55 +49,52 @@ use crate::gen_::torque_generated::class_debug_readers::{
     TqScriptContextTable, TqScriptOrModule, TqSeqOneByteString, TqSeqString, TqSeqTwoByteString, TqSharedFunctionInfo,
     TqSharedFunctionInfoWrapper, TqSlicedString, TqSloppyArgumentsElements, TqSmallOrderedHashMap,
     TqSmallOrderedHashSet, TqSmallOrderedHashTable, TqSmallOrderedNameDictionary, TqSortState, TqSourceTextModule,
-    TqSourceTextModuleInfoEntry, TqStackFrameInfo, TqStackTraceInfo, TqString, TqStringVtable, TqStruct,
-    TqSwissNameDictionary, TqSymbol, TqSyntheticModule, TqTemplateInfo, TqTemplateInfoWithProperties,
-    TqTemplateLiteralObject, TqTemplateObjectDescription, TqThinString, TqTrue, TqTrustedByteArray,
-    TqTrustedFixedArray, TqTrustedFixedArrayBase, TqTrustedForeign, TqTrustedObject, TqTrustedWeakFixedArray,
-    TqTurbofanBitsetType, TqTurbofanHeapConstantType, TqTurbofanOtherNumberConstantType, TqTurbofanRangeType,
-    TqTurbofanType, TqTurbofanUnionType, TqTurboshaftFloat64RangeType, TqTurboshaftFloat64SetType,
-    TqTurboshaftFloat64Type, TqTurboshaftType, TqTurboshaftWord32RangeType, TqTurboshaftWord32SetType,
-    TqTurboshaftWord32Type, TqTurboshaftWord64RangeType, TqTurboshaftWord64SetType, TqTurboshaftWord64Type,
-    TqUncompiledData, TqUncompiledDataWithPreparseData, TqUncompiledDataWithPreparseDataAndJob,
-    TqUncompiledDataWithoutPreparseData, TqUncompiledDataWithoutPreparseDataWithJob, TqUndefined,
-    TqUninitializedHeapNumber, TqWasmArray, TqWasmCapiFunctionData, TqWasmContinuationObject, TqWasmCustomMap,
-    TqWasmCustomMapWrapper, TqWasmExceptionTag, TqWasmExportedFunctionData, TqWasmFastApiCallData, TqWasmFuncRef,
-    TqWasmFunctionData, TqWasmGlobalObject, TqWasmImportData, TqWasmInstanceObject, TqWasmInternalFunction,
-    TqWasmMemoryObject, TqWasmModuleObject, TqWasmNull, TqWasmObject, TqWasmResumeData, TqWasmStackObject,
-    TqWasmStringViewIter, TqWasmStruct, TqWasmSuspenderObject, TqWasmSuspendingObject, TqWasmTableObject,
-    TqWasmTagObject, TqWasmTypeInfo, TqWeakArrayList, TqWeakCell, TqWeakFixedArray, TqWeakHomomorphicFixedArray,
+    TqSourceTextModuleInfoEntry, TqStackFrameInfo, TqStackTraceInfo, TqString, TqStruct, TqSwissNameDictionary,
+    TqSymbol, TqSyntheticModule, TqTemplateInfo, TqTemplateInfoWithProperties, TqTemplateLiteralObject,
+    TqTemplateObjectDescription, TqThinString, TqTrue, TqTrustedByteArray, TqTrustedFixedArray,
+    TqTrustedFixedArrayBase, TqTrustedForeign, TqTrustedObject, TqTrustedWeakFixedArray, TqTurbofanBitsetType,
+    TqTurbofanHeapConstantType, TqTurbofanOtherNumberConstantType, TqTurbofanRangeType, TqTurbofanType,
+    TqTurbofanUnionType, TqTurboshaftFloat64RangeType, TqTurboshaftFloat64SetType, TqTurboshaftFloat64Type,
+    TqTurboshaftType, TqTurboshaftWord32RangeType, TqTurboshaftWord32SetType, TqTurboshaftWord32Type,
+    TqTurboshaftWord64RangeType, TqTurboshaftWord64SetType, TqTurboshaftWord64Type, TqUncompiledData,
+    TqUncompiledDataWithPreparseData, TqUncompiledDataWithPreparseDataAndJob, TqUncompiledDataWithoutPreparseData,
+    TqUncompiledDataWithoutPreparseDataWithJob, TqUndefined, TqUninitializedHeapNumber, TqWasmArray,
+    TqWasmCapiFunctionData, TqWasmContinuationObject, TqWasmCustomMap, TqWasmCustomMapWrapper, TqWasmExceptionTag,
+    TqWasmExportedFunctionData, TqWasmFastApiCallData, TqWasmFuncRef, TqWasmFunctionData, TqWasmGlobalObject,
+    TqWasmImportData, TqWasmInstanceObject, TqWasmInternalFunction, TqWasmMemoryObject, TqWasmModuleObject, TqWasmNull,
+    TqWasmObject, TqWasmResumeData, TqWasmStackObject, TqWasmStringViewIter, TqWasmStruct, TqWasmSuspenderObject,
+    TqWasmSuspendingObject, TqWasmTableObject, TqWasmTagObject, TqWasmTypeInfo, TqWeakArrayList, TqWeakCell,
+    TqWeakFixedArray, TqWeakHomomorphicFixedArray,
 };
 use crate::imports::strcmp;
 use crate::include::v8_internal::{
     EXTERNAL_POINTER_INDEX_SHIFT, EXTERNAL_POINTER_PAYLOAD_MASK, HEAP_OBJECT_TAG, HEAP_OBJECT_TAG_MASK, Internals,
-    SMI_SHIFT_SIZE, SMI_TAG_SIZE, SmiTagging, WEAK_HEAP_OBJECT_TAG,
+    PlatformSmiTagging, SMI_SHIFT_SIZE, SMI_TAG_SIZE, WEAK_HEAP_OBJECT_TAG,
 };
+use crate::include::v8_maybe::{Destroy, NewWithZone};
 use crate::lib::ios::{dec, hex};
 use crate::lib::memory::{
-    UniquePtrObjectPropertiesResult, UniquePtrObjectProperty, UniquePtrStackFrameResult, UniquePtrStructProperty,
-    UniquePtrTqHeapObject, UniquePtrTqObject, allocator, make_unique, make_unique_with_args, make_unique_with_args_5,
-    make_unique_with_args_i32_2, make_unique_with_args_i32_i32, make_unique_with_args_i32_i8,
+    allocator, default_delete, make_unique, make_unique_with_args, make_unique_with_args_5,
+    make_unique_with_args_i32_2, make_unique_with_args_i32_i32, make_unique_with_args_i32_i8, unique_ptr,
 };
-use crate::lib::optional::{OptionalStorageBaseStringBasicString, OptionalStringBasicString};
-use crate::lib::ostream::{basic_ostream, print_str};
-use crate::lib::sstream::basic_stringstream;
+use crate::lib::optional::{OptionalStringBasicString, __optional_destruct_base, __optional_storage_base};
+use crate::lib::ostream::{ostream, print_str};
+use crate::lib::sstream::stringstream;
 use crate::lib::string::{
-    BasicStringU16, add, add_move, add_move_move, add_move_str, add_str, add_str_string, basic_string, eq_str,
+    add, add_copy, add_copy_copy, add_copy_copy_str, add_str_copy, add_str_string, eq_str, string, u16string,
 };
-use crate::lib::utility::PairStringBasicStringObjectProperty;
-use crate::lib::vector::{
-    VectorI8Allocator, VectorObjectPropertyUniquePtrAllocator, VectorStringAllocator,
-    VectorStructPropertyUniquePtrAllocator, VectorTypedObject, VectorU16Allocator,
-};
+use crate::lib::utility::pair;
+use crate::lib::vector::{VectorObjectProperty, VectorStructProperty, vector};
 use crate::src::base::bit_field::{
     BIT_FIELD_SHIFT_0, BIT_FIELD_SHIFT_12, BIT_FIELD_SHIFT_23, BIT_FIELD_SHIFT_4, BIT_FIELD_SHIFT_5, BIT_FIELD_SHIFT_6,
-    BIT_FIELD_SHIFT_7, BitField, BitFieldBool10U32, BitFieldScopeType, BitFieldVariableAllocationInfo12, KSize,
+    BIT_FIELD_SHIFT_7, BitField,
 };
 use crate::src::common::globals::{
     CLEARED_WEAK_HEAP_OBJECT_LOWER32, InitializationFlag, IsStaticFlag, MaybeAssignedFlag,
     SCOPE_INFO_MAX_INLINED_LOCAL_NAMES_SIZE, SYSTEM_POINTER_SIZE, SYSTEM_POINTER_SIZE_STATIC, ScopeType, TAGGED_SIZE,
     TAGGED_SIZE_STATIC, VariableAllocationInfo, VariableMode, WEAK_HEAP_OBJECT_MASK, kJSArgcReceiverSlots,
 };
-use crate::src::common::ptr_compr::{MainCage, V8HeapCompressionSchemeImpl};
+use crate::src::common::ptr_compr::V8HeapCompressionScheme;
 use crate::src::execution::frame_constants::{CommonFrameConstants, StandardFrameConstants};
 use crate::src::execution::frames::StackFrame;
 use crate::src::execution::isolate::Isolate;
@@ -116,18 +112,16 @@ use crate::src::objects::scope_info::ScopeInfo;
 use crate::src::objects::string::String;
 use crate::src::roots::roots::RootIndex;
 use crate::src::strings::unicode::{Utf16, Utf8};
-use crate::tools::debug_helper::{debug_helper, debug_helper_internal};
+use crate::tools::debug_helper::debug_helper;
 use crate::tools::debug_helper::copies::lib::memory::{
     make_unique_0, make_unique_i8_object_properties_result, make_unique_i8_object_property, make_unique_str_i32,
-    make_unique_str_ref, make_unique_str_usize, make_unique_string_basic_string,
-    make_unique_string_ref_type_check_result, make_unique_string_ref_type_check_result_ref,
+    make_unique_str_ref, make_unique_str_usize, make_unique_string_basic_string, make_unique_string_ref,
+    make_unique_string_ref_ref,
 };
-use crate::tools::debug_helper::debug_helper::{
-    HeapAddresses, MemoryAccessResult, PropertyKind, StackFrameResult, TypeCheckResult,
-};
+use crate::tools::debug_helper::debug_helper::{HeapAddresses, MemoryAccessResult, PropertyKind, TypeCheckResult};
 use crate::tools::debug_helper::debug_helper_internal::{
-    ObjectPropertiesResult, ObjectPropertiesResultExtended, ObjectProperty, StackFrameResultExtended, TqObject,
-    TqObjectVtable, Value, ensure_decompressed, is_pointer_compressed,
+    ObjectPropertiesResult, ObjectPropertiesResultExtended, ObjectProperty, StackFrameResult, StackFrameResultExtended,
+    StructProperty, TqObject, Value, ensure_decompressed, is_pointer_compressed,
 };
 use crate::tools::debug_helper::heap_constants::{
     KnownInstanceType, KnownInstanceTypeConfidence, find_known_map_instance_types, find_known_object,
@@ -143,22 +137,16 @@ pub static HEAP_OBJECT: rt::Const<[i8; 25]> = rt::Const::new(rt::chars(b"v8::int
 pub static OBJECT_AS_STORED_IN_HEAP: rt::Const<[i8; 49]> =
     rt::Const::new(rt::chars(b"v8::internal::TaggedMember<v8::internal::Object>"));
 
-pub unsafe fn append_address_and_type(
-    ret: *mut basic_string<i8>,
-    brief: *const basic_string<i8>,
-    address: usize,
-    type_: *const i8,
-) {
-    rt::object!(brief_stream = basic_stringstream::construct());
+pub unsafe fn append_address_and_type(ret: *mut string, brief: *const string, address: usize, type_: *const i8) {
+    rt::object!(brief_stream = stringstream::construct());
     print_str(
         print_str(
             print_str(
-                basic_ostream::shl_2(
-                    basic_ostream::shl_usize(
-                        basic_ostream::shl_2(
+                ostream::shl_2(
+                    ostream::shl_usize(
+                        ostream::shl_2(
                             print_str(
-                                (brief_stream as *mut u8).add(offset_of!(basic_stringstream, vptr_16))
-                                    as *mut basic_ostream,
+                                (brief_stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                                 c"0x".as_ptr(),
                             ),
                             Some(hex),
@@ -174,36 +162,36 @@ pub unsafe fn append_address_and_type(
         c">".as_ptr(),
     );
     {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_2, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        if <basic_string<i8>>::empty(brief) {
-            basic_stringstream::str(ret, brief_stream);
+        rt::temp!(t, string);
+        rt::temp!(t_2, string);
+        rt::temp!(t_3, string);
+        if string::empty(brief) {
+            stringstream::str(ret, brief_stream);
         } else {
-            add_move_move(
+            add(
                 t_3.p(),
                 {
-                    add_str_string(t.p(), brief, c" (".as_ptr());
+                    add_copy_copy_str(t.p(), brief, c" (".as_ptr());
                     t.live()
                 },
                 {
-                    basic_stringstream::str(t_2.p(), brief_stream);
+                    stringstream::str(t_2.p(), brief_stream);
                     t_2.live()
                 },
             );
-            add_move_str(ret, t_3.live(), c")".as_ptr());
+            add_str_string(ret, t_3.live(), c")".as_ptr());
         }
     }
 }
 
-pub unsafe fn join_with_space(ret: *mut basic_string<i8>, a: *const basic_string<i8>, b: *const basic_string<i8>) {
+pub unsafe fn join_with_space(ret: *mut string, a: *const string, b: *const string) {
     {
-        rt::temp!(t, basic_string<i8>);
-        if <basic_string<i8>>::empty(a) || <basic_string<i8>>::empty(b) {
-            add(ret, a, b);
+        rt::temp!(t, string);
+        if string::empty(a) || string::empty(b) {
+            add_copy_copy(ret, a, b);
         } else {
-            add_str_string(t.p(), a, c" ".as_ptr());
-            add_move(ret, t.live(), b);
+            add_copy_copy_str(t.p(), a, c" ".as_ptr());
+            add_copy(ret, t.live(), b);
         }
     }
 }
@@ -215,55 +203,57 @@ pub struct TypedObject {
     pub type_check_result: TypeCheckResult,
     /// Pointer to some TqObject subclass, representing the most specific known
     /// type for the object.
-    pub object: UniquePtrTqObject,
+    pub object: unique_ptr<TqObject, default_delete<TqObject>>,
     /// Collection of other guesses at more specific types than the one represented
     /// by |object|.
-    pub possible_types: VectorTypedObject,
+    pub possible_types: vector<TypedObject, allocator<TypedObject>>,
 }
 
 impl TypedObject {
     #[inline]
-    pub unsafe fn new_move(p1: *mut Self) -> Self {
+    pub unsafe fn new_move(other: *mut Self) -> Self {
         Self {
-            type_check_result: (*p1).type_check_result,
-            object: UniquePtrTqObject::new_move(&raw mut (*p1).object),
-            possible_types: VectorTypedObject::new_move(&raw mut (*p1).possible_types),
+            type_check_result: (*other).type_check_result,
+            object: unique_ptr::<TqObject, default_delete<TqObject>>::new_move(&raw mut (*other).object),
+            possible_types: vector::<Self, allocator<Self>>::new_move(&raw mut (*other).possible_types),
         }
     }
 
     #[inline]
-    pub unsafe fn assign_move(this: *mut Self, p1: *mut Self) -> *mut Self {
-        (*this).type_check_result = (*p1).type_check_result;
-        UniquePtrTqObject::assign_move::<(), ()>(&raw mut (*this).object, &raw mut (*p1).object);
-        VectorTypedObject::assign_move_move(&raw mut (*this).possible_types, &raw mut (*p1).possible_types);
+    pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
+        (*this).type_check_result = (*other).type_check_result;
+        unique_ptr::<TqObject, default_delete<TqObject>>::assign_move::<(), (), ()>(
+            &raw mut (*this).object,
+            &raw mut (*other).object,
+        );
+        vector::<Self, allocator<Self>>::assign_move_move(
+            &raw mut (*this).possible_types,
+            &raw mut (*other).possible_types,
+        );
         this
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        VectorTypedObject::destroy_2(&raw mut (*this).possible_types);
-        UniquePtrTqObject::destroy::<(), (), ()>(&raw mut (*this).object);
+        vector::<Self, allocator<Self>>::destroy_2(&raw mut (*this).possible_types);
+        unique_ptr::<TqObject, default_delete<TqObject>>::destroy::<(), (), ()>(&raw mut (*this).object);
     }
 }
 
-impl New<*mut TypedObject, false, (), (), (), false> for TypedObject {
-    #[inline(always)]
-    unsafe fn new(p1: *mut Self) -> Self { TypedObject::new_move(p1) }
-}
-
-impl Destroy<(), (), (), 0, 0, 0> for TypedObject {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { TypedObject::destroy(this) }
-}
+rt::forward!(TypedObject as NewWithZone<*mut TypedObject, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
+rt::forward!(TypedObject as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 impl TypedObject {
     #[inline]
-    pub unsafe fn new(type_check_result: TypeCheckResult, mut object: UniquePtrTqObject) -> Self {
+    pub unsafe fn new(
+        type_check_result: TypeCheckResult,
+        mut object: unique_ptr<TqObject, default_delete<TqObject>>,
+    ) -> Self {
         let _object = rt::guard(&raw mut object);
         Self {
             type_check_result,
-            object: UniquePtrTqObject::new_move(&raw mut object),
-            possible_types: VectorTypedObject::new(),
+            object: unique_ptr::<TqObject, default_delete<TqObject>>::new_move(&raw mut object),
+            possible_types: vector::<Self, allocator<Self>>::new(),
         }
     }
 }
@@ -273,13 +263,16 @@ impl rt::Destroy for TypedObject {
     unsafe fn destroy(this: *mut TypedObject) { TypedObject::destroy(this) }
 }
 
-pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, type_hint_string: *mut basic_string<i8>) {
+pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, type_hint_string: *mut string) {
     if eq_str(type_hint_string, c"v8::internal::Symbol".as_ptr()) {
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_symbol(
-                    &mut rt::scoped(make_unique::<TqSymbol>(TqSymbol::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_symbol(
+                    &mut rt::scoped(make_unique::<TqSymbol, unique_ptr<TqSymbol, default_delete<TqSymbol>>>(
+                        TqSymbol::new(address),
+                    ))
+                    .0,
                 ),
             )
         };
@@ -289,8 +282,13 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_heap_number(
-                    &mut rt::scoped(make_unique::<TqHeapNumber>(TqHeapNumber::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_heap_number(
+                    &mut rt::scoped(
+                        make_unique::<TqHeapNumber, unique_ptr<TqHeapNumber, default_delete<TqHeapNumber>>>(
+                            TqHeapNumber::new(address),
+                        ),
+                    )
+                    .0,
                 ),
             )
         };
@@ -300,8 +298,11 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_oddball(
-                    &mut rt::scoped(make_unique::<TqOddball>(TqOddball::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_oddball(
+                    &mut rt::scoped(make_unique::<TqOddball, unique_ptr<TqOddball, default_delete<TqOddball>>>(
+                        TqOddball::new(address),
+                    ))
+                    .0,
                 ),
             )
         };
@@ -311,10 +312,11 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_promise_fulfill_reaction_job_task(
-                    &mut rt::scoped(make_unique::<TqPromiseFulfillReactionJobTask>(
-                        TqPromiseFulfillReactionJobTask::new(address),
-                    ))
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_promise_fulfill_reaction_job_task(
+                    &mut rt::scoped(make_unique::<
+                        TqPromiseFulfillReactionJobTask,
+                        unique_ptr<TqPromiseFulfillReactionJobTask, default_delete<TqPromiseFulfillReactionJobTask>>,
+                    >(TqPromiseFulfillReactionJobTask::new(address)))
                     .0,
                 ),
             )
@@ -325,10 +327,11 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_promise_reject_reaction_job_task(
-                    &mut rt::scoped(make_unique::<TqPromiseRejectReactionJobTask>(
-                        TqPromiseRejectReactionJobTask::new(address),
-                    ))
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_promise_reject_reaction_job_task(
+                    &mut rt::scoped(make_unique::<
+                        TqPromiseRejectReactionJobTask,
+                        unique_ptr<TqPromiseRejectReactionJobTask, default_delete<TqPromiseRejectReactionJobTask>>,
+                    >(TqPromiseRejectReactionJobTask::new(address)))
                     .0,
                 ),
             )
@@ -339,8 +342,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_async_resume_task(
-                    &mut rt::scoped(make_unique::<TqAsyncResumeTask>(TqAsyncResumeTask::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_async_resume_task(
+                    &mut rt::scoped(make_unique::<
+                        TqAsyncResumeTask,
+                        unique_ptr<TqAsyncResumeTask, default_delete<TqAsyncResumeTask>>,
+                    >(TqAsyncResumeTask::new(address)))
+                    .0,
                 ),
             )
         };
@@ -350,8 +357,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_callable_task(
-                    &mut rt::scoped(make_unique::<TqCallableTask>(TqCallableTask::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_callable_task(
+                    &mut rt::scoped(make_unique::<
+                        TqCallableTask,
+                        unique_ptr<TqCallableTask, default_delete<TqCallableTask>>,
+                    >(TqCallableTask::new(address)))
+                    .0,
                 ),
             )
         };
@@ -361,8 +372,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_callback_task(
-                    &mut rt::scoped(make_unique::<TqCallbackTask>(TqCallbackTask::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_callback_task(
+                    &mut rt::scoped(make_unique::<
+                        TqCallbackTask,
+                        unique_ptr<TqCallbackTask, default_delete<TqCallbackTask>>,
+                    >(TqCallbackTask::new(address)))
+                    .0,
                 ),
             )
         };
@@ -372,10 +387,11 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_promise_resolve_thenable_job_task(
-                    &mut rt::scoped(make_unique::<TqPromiseResolveThenableJobTask>(
-                        TqPromiseResolveThenableJobTask::new(address),
-                    ))
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_promise_resolve_thenable_job_task(
+                    &mut rt::scoped(make_unique::<
+                        TqPromiseResolveThenableJobTask,
+                        unique_ptr<TqPromiseResolveThenableJobTask, default_delete<TqPromiseResolveThenableJobTask>>,
+                    >(TqPromiseResolveThenableJobTask::new(address)))
                     .0,
                 ),
             )
@@ -386,8 +402,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_access_check_info(
-                    &mut rt::scoped(make_unique::<TqAccessCheckInfo>(TqAccessCheckInfo::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_access_check_info(
+                    &mut rt::scoped(make_unique::<
+                        TqAccessCheckInfo,
+                        unique_ptr<TqAccessCheckInfo, default_delete<TqAccessCheckInfo>>,
+                    >(TqAccessCheckInfo::new(address)))
+                    .0,
                 ),
             )
         };
@@ -397,8 +417,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_aliased_arguments_entry(
-                    &mut rt::scoped(make_unique::<TqAliasedArgumentsEntry>(TqAliasedArgumentsEntry::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_aliased_arguments_entry(
+                    &mut rt::scoped(make_unique::<
+                        TqAliasedArgumentsEntry,
+                        unique_ptr<TqAliasedArgumentsEntry, default_delete<TqAliasedArgumentsEntry>>,
+                    >(TqAliasedArgumentsEntry::new(address)))
+                    .0,
                 ),
             )
         };
@@ -408,10 +432,11 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_array_boilerplate_description(
-                    &mut rt::scoped(make_unique::<TqArrayBoilerplateDescription>(TqArrayBoilerplateDescription::new(
-                        address,
-                    )))
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_array_boilerplate_description(
+                    &mut rt::scoped(make_unique::<
+                        TqArrayBoilerplateDescription,
+                        unique_ptr<TqArrayBoilerplateDescription, default_delete<TqArrayBoilerplateDescription>>,
+                    >(TqArrayBoilerplateDescription::new(address)))
                     .0,
                 ),
             )
@@ -422,8 +447,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_async_generator_request(
-                    &mut rt::scoped(make_unique::<TqAsyncGeneratorRequest>(TqAsyncGeneratorRequest::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_async_generator_request(
+                    &mut rt::scoped(make_unique::<
+                        TqAsyncGeneratorRequest,
+                        unique_ptr<TqAsyncGeneratorRequest, default_delete<TqAsyncGeneratorRequest>>,
+                    >(TqAsyncGeneratorRequest::new(address)))
+                    .0,
                 ),
             )
         };
@@ -433,8 +462,13 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_break_point(
-                    &mut rt::scoped(make_unique::<TqBreakPoint>(TqBreakPoint::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_break_point(
+                    &mut rt::scoped(
+                        make_unique::<TqBreakPoint, unique_ptr<TqBreakPoint, default_delete<TqBreakPoint>>>(
+                            TqBreakPoint::new(address),
+                        ),
+                    )
+                    .0,
                 ),
             )
         };
@@ -444,8 +478,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_break_point_info(
-                    &mut rt::scoped(make_unique::<TqBreakPointInfo>(TqBreakPointInfo::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_break_point_info(
+                    &mut rt::scoped(make_unique::<
+                        TqBreakPointInfo,
+                        unique_ptr<TqBreakPointInfo, default_delete<TqBreakPointInfo>>,
+                    >(TqBreakPointInfo::new(address)))
+                    .0,
                 ),
             )
         };
@@ -455,8 +493,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_bytecode_wrapper(
-                    &mut rt::scoped(make_unique::<TqBytecodeWrapper>(TqBytecodeWrapper::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_bytecode_wrapper(
+                    &mut rt::scoped(make_unique::<
+                        TqBytecodeWrapper,
+                        unique_ptr<TqBytecodeWrapper, default_delete<TqBytecodeWrapper>>,
+                    >(TqBytecodeWrapper::new(address)))
+                    .0,
                 ),
             )
         };
@@ -466,8 +508,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_call_site_info(
-                    &mut rt::scoped(make_unique::<TqCallSiteInfo>(TqCallSiteInfo::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_call_site_info(
+                    &mut rt::scoped(make_unique::<
+                        TqCallSiteInfo,
+                        unique_ptr<TqCallSiteInfo, default_delete<TqCallSiteInfo>>,
+                    >(TqCallSiteInfo::new(address)))
+                    .0,
                 ),
             )
         };
@@ -477,8 +523,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_class_boilerplate(
-                    &mut rt::scoped(make_unique::<TqClassBoilerplate>(TqClassBoilerplate::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_class_boilerplate(
+                    &mut rt::scoped(make_unique::<
+                        TqClassBoilerplate,
+                        unique_ptr<TqClassBoilerplate, default_delete<TqClassBoilerplate>>,
+                    >(TqClassBoilerplate::new(address)))
+                    .0,
                 ),
             )
         };
@@ -488,8 +538,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_debug_script_scope_info(
-                    &mut rt::scoped(make_unique::<TqDebugScriptScopeInfo>(TqDebugScriptScopeInfo::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_debug_script_scope_info(
+                    &mut rt::scoped(make_unique::<
+                        TqDebugScriptScopeInfo,
+                        unique_ptr<TqDebugScriptScopeInfo, default_delete<TqDebugScriptScopeInfo>>,
+                    >(TqDebugScriptScopeInfo::new(address)))
+                    .0,
                 ),
             )
         };
@@ -499,8 +553,11 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_enum_cache(
-                    &mut rt::scoped(make_unique::<TqEnumCache>(TqEnumCache::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_enum_cache(
+                    &mut rt::scoped(make_unique::<TqEnumCache, unique_ptr<TqEnumCache, default_delete<TqEnumCache>>>(
+                        TqEnumCache::new(address),
+                    ))
+                    .0,
                 ),
             )
         };
@@ -510,8 +567,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_error_stack_data(
-                    &mut rt::scoped(make_unique::<TqErrorStackData>(TqErrorStackData::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_error_stack_data(
+                    &mut rt::scoped(make_unique::<
+                        TqErrorStackData,
+                        unique_ptr<TqErrorStackData, default_delete<TqErrorStackData>>,
+                    >(TqErrorStackData::new(address)))
+                    .0,
                 ),
             )
         };
@@ -521,8 +582,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_feedback_cell(
-                    &mut rt::scoped(make_unique::<TqFeedbackCell>(TqFeedbackCell::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_feedback_cell(
+                    &mut rt::scoped(make_unique::<
+                        TqFeedbackCell,
+                        unique_ptr<TqFeedbackCell, default_delete<TqFeedbackCell>>,
+                    >(TqFeedbackCell::new(address)))
+                    .0,
                 ),
             )
         };
@@ -532,8 +597,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_for_in_enumerator_holder(
-                    &mut rt::scoped(make_unique::<TqForInEnumeratorHolder>(TqForInEnumeratorHolder::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_for_in_enumerator_holder(
+                    &mut rt::scoped(make_unique::<
+                        TqForInEnumeratorHolder,
+                        unique_ptr<TqForInEnumeratorHolder, default_delete<TqForInEnumeratorHolder>>,
+                    >(TqForInEnumeratorHolder::new(address)))
+                    .0,
                 ),
             )
         };
@@ -543,10 +612,11 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_function_template_rare_data(
-                    &mut rt::scoped(make_unique::<TqFunctionTemplateRareData>(TqFunctionTemplateRareData::new(
-                        address,
-                    )))
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_function_template_rare_data(
+                    &mut rt::scoped(make_unique::<
+                        TqFunctionTemplateRareData,
+                        unique_ptr<TqFunctionTemplateRareData, default_delete<TqFunctionTemplateRareData>>,
+                    >(TqFunctionTemplateRareData::new(address)))
                     .0,
                 ),
             )
@@ -557,8 +627,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_module_request(
-                    &mut rt::scoped(make_unique::<TqModuleRequest>(TqModuleRequest::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_module_request(
+                    &mut rt::scoped(make_unique::<
+                        TqModuleRequest,
+                        unique_ptr<TqModuleRequest, default_delete<TqModuleRequest>>,
+                    >(TqModuleRequest::new(address)))
+                    .0,
                 ),
             )
         };
@@ -568,8 +642,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_promise_capability(
-                    &mut rt::scoped(make_unique::<TqPromiseCapability>(TqPromiseCapability::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_promise_capability(
+                    &mut rt::scoped(make_unique::<
+                        TqPromiseCapability,
+                        unique_ptr<TqPromiseCapability, default_delete<TqPromiseCapability>>,
+                    >(TqPromiseCapability::new(address)))
+                    .0,
                 ),
             )
         };
@@ -579,8 +657,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_promise_reaction(
-                    &mut rt::scoped(make_unique::<TqPromiseReaction>(TqPromiseReaction::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_promise_reaction(
+                    &mut rt::scoped(make_unique::<
+                        TqPromiseReaction,
+                        unique_ptr<TqPromiseReaction, default_delete<TqPromiseReaction>>,
+                    >(TqPromiseReaction::new(address)))
+                    .0,
                 ),
             )
         };
@@ -590,10 +672,11 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_property_descriptor_object(
-                    &mut rt::scoped(make_unique::<TqPropertyDescriptorObject>(TqPropertyDescriptorObject::new(
-                        address,
-                    )))
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_property_descriptor_object(
+                    &mut rt::scoped(make_unique::<
+                        TqPropertyDescriptorObject,
+                        unique_ptr<TqPropertyDescriptorObject, default_delete<TqPropertyDescriptorObject>>,
+                    >(TqPropertyDescriptorObject::new(address)))
                     .0,
                 ),
             )
@@ -604,8 +687,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_prototype_info(
-                    &mut rt::scoped(make_unique::<TqPrototypeInfo>(TqPrototypeInfo::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_prototype_info(
+                    &mut rt::scoped(make_unique::<
+                        TqPrototypeInfo,
+                        unique_ptr<TqPrototypeInfo, default_delete<TqPrototypeInfo>>,
+                    >(TqPrototypeInfo::new(address)))
+                    .0,
                 ),
             )
         };
@@ -615,10 +702,11 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_prototype_shared_closure_info(
-                    &mut rt::scoped(make_unique::<TqPrototypeSharedClosureInfo>(TqPrototypeSharedClosureInfo::new(
-                        address,
-                    )))
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_prototype_shared_closure_info(
+                    &mut rt::scoped(make_unique::<
+                        TqPrototypeSharedClosureInfo,
+                        unique_ptr<TqPrototypeSharedClosureInfo, default_delete<TqPrototypeSharedClosureInfo>>,
+                    >(TqPrototypeSharedClosureInfo::new(address)))
                     .0,
                 ),
             )
@@ -629,10 +717,11 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_regexp_boilerplate_description(
-                    &mut rt::scoped(make_unique::<TqRegExpBoilerplateDescription>(
-                        TqRegExpBoilerplateDescription::new(address),
-                    ))
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_regexp_boilerplate_description(
+                    &mut rt::scoped(make_unique::<
+                        TqRegExpBoilerplateDescription,
+                        unique_ptr<TqRegExpBoilerplateDescription, default_delete<TqRegExpBoilerplateDescription>>,
+                    >(TqRegExpBoilerplateDescription::new(address)))
                     .0,
                 ),
             )
@@ -643,8 +732,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_regexp_data_wrapper(
-                    &mut rt::scoped(make_unique::<TqRegExpDataWrapper>(TqRegExpDataWrapper::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_regexp_data_wrapper(
+                    &mut rt::scoped(make_unique::<
+                        TqRegExpDataWrapper,
+                        unique_ptr<TqRegExpDataWrapper, default_delete<TqRegExpDataWrapper>>,
+                    >(TqRegExpDataWrapper::new(address)))
+                    .0,
                 ),
             )
         };
@@ -654,8 +747,11 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_script(
-                    &mut rt::scoped(make_unique::<TqScript>(TqScript::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_script(
+                    &mut rt::scoped(make_unique::<TqScript, unique_ptr<TqScript, default_delete<TqScript>>>(
+                        TqScript::new(address),
+                    ))
+                    .0,
                 ),
             )
         };
@@ -665,8 +761,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_script_or_module(
-                    &mut rt::scoped(make_unique::<TqScriptOrModule>(TqScriptOrModule::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_script_or_module(
+                    &mut rt::scoped(make_unique::<
+                        TqScriptOrModule,
+                        unique_ptr<TqScriptOrModule, default_delete<TqScriptOrModule>>,
+                    >(TqScriptOrModule::new(address)))
+                    .0,
                 ),
             )
         };
@@ -676,10 +776,11 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_source_text_module_info_entry(
-                    &mut rt::scoped(make_unique::<TqSourceTextModuleInfoEntry>(TqSourceTextModuleInfoEntry::new(
-                        address,
-                    )))
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_source_text_module_info_entry(
+                    &mut rt::scoped(make_unique::<
+                        TqSourceTextModuleInfoEntry,
+                        unique_ptr<TqSourceTextModuleInfoEntry, default_delete<TqSourceTextModuleInfoEntry>>,
+                    >(TqSourceTextModuleInfoEntry::new(address)))
                     .0,
                 ),
             )
@@ -690,8 +791,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_stack_frame_info(
-                    &mut rt::scoped(make_unique::<TqStackFrameInfo>(TqStackFrameInfo::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_stack_frame_info(
+                    &mut rt::scoped(make_unique::<
+                        TqStackFrameInfo,
+                        unique_ptr<TqStackFrameInfo, default_delete<TqStackFrameInfo>>,
+                    >(TqStackFrameInfo::new(address)))
+                    .0,
                 ),
             )
         };
@@ -701,8 +806,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_stack_trace_info(
-                    &mut rt::scoped(make_unique::<TqStackTraceInfo>(TqStackTraceInfo::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_stack_trace_info(
+                    &mut rt::scoped(make_unique::<
+                        TqStackTraceInfo,
+                        unique_ptr<TqStackTraceInfo, default_delete<TqStackTraceInfo>>,
+                    >(TqStackTraceInfo::new(address)))
+                    .0,
                 ),
             )
         };
@@ -712,10 +821,11 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_template_object_description(
-                    &mut rt::scoped(make_unique::<TqTemplateObjectDescription>(TqTemplateObjectDescription::new(
-                        address,
-                    )))
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_template_object_description(
+                    &mut rt::scoped(make_unique::<
+                        TqTemplateObjectDescription,
+                        unique_ptr<TqTemplateObjectDescription, default_delete<TqTemplateObjectDescription>>,
+                    >(TqTemplateObjectDescription::new(address)))
                     .0,
                 ),
             )
@@ -726,8 +836,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_wasm_exception_tag(
-                    &mut rt::scoped(make_unique::<TqWasmExceptionTag>(TqWasmExceptionTag::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_wasm_exception_tag(
+                    &mut rt::scoped(make_unique::<
+                        TqWasmExceptionTag,
+                        unique_ptr<TqWasmExceptionTag, default_delete<TqWasmExceptionTag>>,
+                    >(TqWasmExceptionTag::new(address)))
+                    .0,
                 ),
             )
         };
@@ -735,29 +849,13 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
     }
     if eq_str(type_hint_string, c"v8::internal::UncompiledDataWithPreparseDataAndJob".as_ptr()) {
         *ret = {
-            TypedObject::new(
-                TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_uncompiled_data_with_preparse_data_and_job(
-                    &mut rt::scoped(make_unique::<TqUncompiledDataWithPreparseDataAndJob>(
-                        TqUncompiledDataWithPreparseDataAndJob::new(address),
-                    ))
-                    .0,
-                ),
-            )
+            TypedObject::new(TypeCheckResult::UsedTypeHint, unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_uncompiled_data_with_preparse_data_and_job(&mut rt::scoped(make_unique::<TqUncompiledDataWithPreparseDataAndJob, unique_ptr<TqUncompiledDataWithPreparseDataAndJob, default_delete<TqUncompiledDataWithPreparseDataAndJob>>>(TqUncompiledDataWithPreparseDataAndJob::new(address))).0))
         };
         return;
     }
     if eq_str(type_hint_string, c"v8::internal::UncompiledDataWithoutPreparseDataWithJob".as_ptr()) {
         *ret = {
-            TypedObject::new(
-                TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_uncompiled_data_without_preparse_data_with_job(
-                    &mut rt::scoped(make_unique::<TqUncompiledDataWithoutPreparseDataWithJob>(
-                        TqUncompiledDataWithoutPreparseDataWithJob::new(address),
-                    ))
-                    .0,
-                ),
-            )
+            TypedObject::new(TypeCheckResult::UsedTypeHint, unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_uncompiled_data_without_preparse_data_with_job(&mut rt::scoped(make_unique::<TqUncompiledDataWithoutPreparseDataWithJob, unique_ptr<TqUncompiledDataWithoutPreparseDataWithJob, default_delete<TqUncompiledDataWithoutPreparseDataWithJob>>>(TqUncompiledDataWithoutPreparseDataWithJob::new(address))).0))
         };
         return;
     }
@@ -765,8 +863,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_atom_regexp_data(
-                    &mut rt::scoped(make_unique::<TqAtomRegExpData>(TqAtomRegExpData::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_atom_regexp_data(
+                    &mut rt::scoped(make_unique::<
+                        TqAtomRegExpData,
+                        unique_ptr<TqAtomRegExpData, default_delete<TqAtomRegExpData>>,
+                    >(TqAtomRegExpData::new(address)))
+                    .0,
                 ),
             )
         };
@@ -776,8 +878,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_ir_regexp_data(
-                    &mut rt::scoped(make_unique::<TqIrRegExpData>(TqIrRegExpData::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_ir_regexp_data(
+                    &mut rt::scoped(make_unique::<
+                        TqIrRegExpData,
+                        unique_ptr<TqIrRegExpData, default_delete<TqIrRegExpData>>,
+                    >(TqIrRegExpData::new(address)))
+                    .0,
                 ),
             )
         };
@@ -787,8 +893,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_wasm_capi_function_data(
-                    &mut rt::scoped(make_unique::<TqWasmCapiFunctionData>(TqWasmCapiFunctionData::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_wasm_capi_function_data(
+                    &mut rt::scoped(make_unique::<
+                        TqWasmCapiFunctionData,
+                        unique_ptr<TqWasmCapiFunctionData, default_delete<TqWasmCapiFunctionData>>,
+                    >(TqWasmCapiFunctionData::new(address)))
+                    .0,
                 ),
             )
         };
@@ -798,10 +908,11 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_wasm_exported_function_data(
-                    &mut rt::scoped(make_unique::<TqWasmExportedFunctionData>(TqWasmExportedFunctionData::new(
-                        address,
-                    )))
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_wasm_exported_function_data(
+                    &mut rt::scoped(make_unique::<
+                        TqWasmExportedFunctionData,
+                        unique_ptr<TqWasmExportedFunctionData, default_delete<TqWasmExportedFunctionData>>,
+                    >(TqWasmExportedFunctionData::new(address)))
                     .0,
                 ),
             )
@@ -812,8 +923,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_bytecode_array(
-                    &mut rt::scoped(make_unique::<TqBytecodeArray>(TqBytecodeArray::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_bytecode_array(
+                    &mut rt::scoped(make_unique::<
+                        TqBytecodeArray,
+                        unique_ptr<TqBytecodeArray, default_delete<TqBytecodeArray>>,
+                    >(TqBytecodeArray::new(address)))
+                    .0,
                 ),
             )
         };
@@ -823,8 +938,11 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_debug_info(
-                    &mut rt::scoped(make_unique::<TqDebugInfo>(TqDebugInfo::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_debug_info(
+                    &mut rt::scoped(make_unique::<TqDebugInfo, unique_ptr<TqDebugInfo, default_delete<TqDebugInfo>>>(
+                        TqDebugInfo::new(address),
+                    ))
+                    .0,
                 ),
             )
         };
@@ -834,8 +952,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_interpreter_data(
-                    &mut rt::scoped(make_unique::<TqInterpreterData>(TqInterpreterData::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_interpreter_data(
+                    &mut rt::scoped(make_unique::<
+                        TqInterpreterData,
+                        unique_ptr<TqInterpreterData, default_delete<TqInterpreterData>>,
+                    >(TqInterpreterData::new(address)))
+                    .0,
                 ),
             )
         };
@@ -845,8 +967,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_wasm_internal_function(
-                    &mut rt::scoped(make_unique::<TqWasmInternalFunction>(TqWasmInternalFunction::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_wasm_internal_function(
+                    &mut rt::scoped(make_unique::<
+                        TqWasmInternalFunction,
+                        unique_ptr<TqWasmInternalFunction, default_delete<TqWasmInternalFunction>>,
+                    >(TqWasmInternalFunction::new(address)))
+                    .0,
                 ),
             )
         };
@@ -856,8 +982,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_wasm_suspender_object(
-                    &mut rt::scoped(make_unique::<TqWasmSuspenderObject>(TqWasmSuspenderObject::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_wasm_suspender_object(
+                    &mut rt::scoped(make_unique::<
+                        TqWasmSuspenderObject,
+                        unique_ptr<TqWasmSuspenderObject, default_delete<TqWasmSuspenderObject>>,
+                    >(TqWasmSuspenderObject::new(address)))
+                    .0,
                 ),
             )
         };
@@ -867,8 +997,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_protected_fixed_array(
-                    &mut rt::scoped(make_unique::<TqProtectedFixedArray>(TqProtectedFixedArray::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_protected_fixed_array(
+                    &mut rt::scoped(make_unique::<
+                        TqProtectedFixedArray,
+                        unique_ptr<TqProtectedFixedArray, default_delete<TqProtectedFixedArray>>,
+                    >(TqProtectedFixedArray::new(address)))
+                    .0,
                 ),
             )
         };
@@ -878,9 +1012,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_protected_weak_fixed_array(
-                    &mut rt::scoped(make_unique::<TqProtectedWeakFixedArray>(TqProtectedWeakFixedArray::new(address)))
-                        .0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_protected_weak_fixed_array(
+                    &mut rt::scoped(make_unique::<
+                        TqProtectedWeakFixedArray,
+                        unique_ptr<TqProtectedWeakFixedArray, default_delete<TqProtectedWeakFixedArray>>,
+                    >(TqProtectedWeakFixedArray::new(address)))
+                    .0,
                 ),
             )
         };
@@ -890,8 +1027,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_trusted_byte_array(
-                    &mut rt::scoped(make_unique::<TqTrustedByteArray>(TqTrustedByteArray::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_trusted_byte_array(
+                    &mut rt::scoped(make_unique::<
+                        TqTrustedByteArray,
+                        unique_ptr<TqTrustedByteArray, default_delete<TqTrustedByteArray>>,
+                    >(TqTrustedByteArray::new(address)))
+                    .0,
                 ),
             )
         };
@@ -901,8 +1042,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_trusted_fixed_array(
-                    &mut rt::scoped(make_unique::<TqTrustedFixedArray>(TqTrustedFixedArray::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_trusted_fixed_array(
+                    &mut rt::scoped(make_unique::<
+                        TqTrustedFixedArray,
+                        unique_ptr<TqTrustedFixedArray, default_delete<TqTrustedFixedArray>>,
+                    >(TqTrustedFixedArray::new(address)))
+                    .0,
                 ),
             )
         };
@@ -912,8 +1057,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_trusted_weak_fixed_array(
-                    &mut rt::scoped(make_unique::<TqTrustedWeakFixedArray>(TqTrustedWeakFixedArray::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_trusted_weak_fixed_array(
+                    &mut rt::scoped(make_unique::<
+                        TqTrustedWeakFixedArray,
+                        unique_ptr<TqTrustedWeakFixedArray, default_delete<TqTrustedWeakFixedArray>>,
+                    >(TqTrustedWeakFixedArray::new(address)))
+                    .0,
                 ),
             )
         };
@@ -923,10 +1072,11 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_shared_function_info_wrapper(
-                    &mut rt::scoped(make_unique::<TqSharedFunctionInfoWrapper>(TqSharedFunctionInfoWrapper::new(
-                        address,
-                    )))
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_shared_function_info_wrapper(
+                    &mut rt::scoped(make_unique::<
+                        TqSharedFunctionInfoWrapper,
+                        unique_ptr<TqSharedFunctionInfoWrapper, default_delete<TqSharedFunctionInfoWrapper>>,
+                    >(TqSharedFunctionInfoWrapper::new(address)))
                     .0,
                 ),
             )
@@ -937,8 +1087,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_trusted_foreign(
-                    &mut rt::scoped(make_unique::<TqTrustedForeign>(TqTrustedForeign::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_trusted_foreign(
+                    &mut rt::scoped(make_unique::<
+                        TqTrustedForeign,
+                        unique_ptr<TqTrustedForeign, default_delete<TqTrustedForeign>>,
+                    >(TqTrustedForeign::new(address)))
+                    .0,
                 ),
             )
         };
@@ -948,8 +1102,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_wasm_import_data(
-                    &mut rt::scoped(make_unique::<TqWasmImportData>(TqWasmImportData::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_wasm_import_data(
+                    &mut rt::scoped(make_unique::<
+                        TqWasmImportData,
+                        unique_ptr<TqWasmImportData, default_delete<TqWasmImportData>>,
+                    >(TqWasmImportData::new(address)))
+                    .0,
                 ),
             )
         };
@@ -959,8 +1117,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_wasm_custom_map(
-                    &mut rt::scoped(make_unique::<TqWasmCustomMap>(TqWasmCustomMap::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_wasm_custom_map(
+                    &mut rt::scoped(make_unique::<
+                        TqWasmCustomMap,
+                        unique_ptr<TqWasmCustomMap, default_delete<TqWasmCustomMap>>,
+                    >(TqWasmCustomMap::new(address)))
+                    .0,
                 ),
             )
         };
@@ -970,8 +1132,11 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_foreign(
-                    &mut rt::scoped(make_unique::<TqForeign>(TqForeign::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_foreign(
+                    &mut rt::scoped(make_unique::<TqForeign, unique_ptr<TqForeign, default_delete<TqForeign>>>(
+                        TqForeign::new(address),
+                    ))
+                    .0,
                 ),
             )
         };
@@ -981,8 +1146,11 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_byte_array(
-                    &mut rt::scoped(make_unique::<TqByteArray>(TqByteArray::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_byte_array(
+                    &mut rt::scoped(make_unique::<TqByteArray, unique_ptr<TqByteArray, default_delete<TqByteArray>>>(
+                        TqByteArray::new(address),
+                    ))
+                    .0,
                 ),
             )
         };
@@ -992,10 +1160,11 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_closure_feedback_cell_array(
-                    &mut rt::scoped(make_unique::<TqClosureFeedbackCellArray>(TqClosureFeedbackCellArray::new(
-                        address,
-                    )))
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_closure_feedback_cell_array(
+                    &mut rt::scoped(make_unique::<
+                        TqClosureFeedbackCellArray,
+                        unique_ptr<TqClosureFeedbackCellArray, default_delete<TqClosureFeedbackCellArray>>,
+                    >(TqClosureFeedbackCellArray::new(address)))
                     .0,
                 ),
             )
@@ -1006,8 +1175,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_fixed_double_array(
-                    &mut rt::scoped(make_unique::<TqFixedDoubleArray>(TqFixedDoubleArray::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_fixed_double_array(
+                    &mut rt::scoped(make_unique::<
+                        TqFixedDoubleArray,
+                        unique_ptr<TqFixedDoubleArray, default_delete<TqFixedDoubleArray>>,
+                    >(TqFixedDoubleArray::new(address)))
+                    .0,
                 ),
             )
         };
@@ -1017,10 +1190,11 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_object_boilerplate_description(
-                    &mut rt::scoped(make_unique::<TqObjectBoilerplateDescription>(
-                        TqObjectBoilerplateDescription::new(address),
-                    ))
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_object_boilerplate_description(
+                    &mut rt::scoped(make_unique::<
+                        TqObjectBoilerplateDescription,
+                        unique_ptr<TqObjectBoilerplateDescription, default_delete<TqObjectBoilerplateDescription>>,
+                    >(TqObjectBoilerplateDescription::new(address)))
                     .0,
                 ),
             )
@@ -1031,8 +1205,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_regexp_match_info(
-                    &mut rt::scoped(make_unique::<TqRegExpMatchInfo>(TqRegExpMatchInfo::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_regexp_match_info(
+                    &mut rt::scoped(make_unique::<
+                        TqRegExpMatchInfo,
+                        unique_ptr<TqRegExpMatchInfo, default_delete<TqRegExpMatchInfo>>,
+                    >(TqRegExpMatchInfo::new(address)))
+                    .0,
                 ),
             )
         };
@@ -1042,9 +1220,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_sloppy_arguments_elements(
-                    &mut rt::scoped(make_unique::<TqSloppyArgumentsElements>(TqSloppyArgumentsElements::new(address)))
-                        .0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_sloppy_arguments_elements(
+                    &mut rt::scoped(make_unique::<
+                        TqSloppyArgumentsElements,
+                        unique_ptr<TqSloppyArgumentsElements, default_delete<TqSloppyArgumentsElements>>,
+                    >(TqSloppyArgumentsElements::new(address)))
+                    .0,
                 ),
             )
         };
@@ -1054,10 +1235,11 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_weak_homomorphic_fixed_array(
-                    &mut rt::scoped(make_unique::<TqWeakHomomorphicFixedArray>(TqWeakHomomorphicFixedArray::new(
-                        address,
-                    )))
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_weak_homomorphic_fixed_array(
+                    &mut rt::scoped(make_unique::<
+                        TqWeakHomomorphicFixedArray,
+                        unique_ptr<TqWeakHomomorphicFixedArray, default_delete<TqWeakHomomorphicFixedArray>>,
+                    >(TqWeakHomomorphicFixedArray::new(address)))
                     .0,
                 ),
             )
@@ -1068,10 +1250,11 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_turboshaft_float64_range_type(
-                    &mut rt::scoped(make_unique::<TqTurboshaftFloat64RangeType>(TqTurboshaftFloat64RangeType::new(
-                        address,
-                    )))
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_turboshaft_float64_range_type(
+                    &mut rt::scoped(make_unique::<
+                        TqTurboshaftFloat64RangeType,
+                        unique_ptr<TqTurboshaftFloat64RangeType, default_delete<TqTurboshaftFloat64RangeType>>,
+                    >(TqTurboshaftFloat64RangeType::new(address)))
                     .0,
                 ),
             )
@@ -1082,10 +1265,11 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_turboshaft_float64_set_type(
-                    &mut rt::scoped(make_unique::<TqTurboshaftFloat64SetType>(TqTurboshaftFloat64SetType::new(
-                        address,
-                    )))
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_turboshaft_float64_set_type(
+                    &mut rt::scoped(make_unique::<
+                        TqTurboshaftFloat64SetType,
+                        unique_ptr<TqTurboshaftFloat64SetType, default_delete<TqTurboshaftFloat64SetType>>,
+                    >(TqTurboshaftFloat64SetType::new(address)))
                     .0,
                 ),
             )
@@ -1096,10 +1280,11 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_turboshaft_word32_range_type(
-                    &mut rt::scoped(make_unique::<TqTurboshaftWord32RangeType>(TqTurboshaftWord32RangeType::new(
-                        address,
-                    )))
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_turboshaft_word32_range_type(
+                    &mut rt::scoped(make_unique::<
+                        TqTurboshaftWord32RangeType,
+                        unique_ptr<TqTurboshaftWord32RangeType, default_delete<TqTurboshaftWord32RangeType>>,
+                    >(TqTurboshaftWord32RangeType::new(address)))
                     .0,
                 ),
             )
@@ -1110,9 +1295,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_turboshaft_word32_set_type(
-                    &mut rt::scoped(make_unique::<TqTurboshaftWord32SetType>(TqTurboshaftWord32SetType::new(address)))
-                        .0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_turboshaft_word32_set_type(
+                    &mut rt::scoped(make_unique::<
+                        TqTurboshaftWord32SetType,
+                        unique_ptr<TqTurboshaftWord32SetType, default_delete<TqTurboshaftWord32SetType>>,
+                    >(TqTurboshaftWord32SetType::new(address)))
+                    .0,
                 ),
             )
         };
@@ -1122,10 +1310,11 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_turboshaft_word64_range_type(
-                    &mut rt::scoped(make_unique::<TqTurboshaftWord64RangeType>(TqTurboshaftWord64RangeType::new(
-                        address,
-                    )))
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_turboshaft_word64_range_type(
+                    &mut rt::scoped(make_unique::<
+                        TqTurboshaftWord64RangeType,
+                        unique_ptr<TqTurboshaftWord64RangeType, default_delete<TqTurboshaftWord64RangeType>>,
+                    >(TqTurboshaftWord64RangeType::new(address)))
                     .0,
                 ),
             )
@@ -1136,9 +1325,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_turboshaft_word64_set_type(
-                    &mut rt::scoped(make_unique::<TqTurboshaftWord64SetType>(TqTurboshaftWord64SetType::new(address)))
-                        .0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_turboshaft_word64_set_type(
+                    &mut rt::scoped(make_unique::<
+                        TqTurboshaftWord64SetType,
+                        unique_ptr<TqTurboshaftWord64SetType, default_delete<TqTurboshaftWord64SetType>>,
+                    >(TqTurboshaftWord64SetType::new(address)))
+                    .0,
                 ),
             )
         };
@@ -1148,8 +1340,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_turbofan_bitset_type(
-                    &mut rt::scoped(make_unique::<TqTurbofanBitsetType>(TqTurbofanBitsetType::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_turbofan_bitset_type(
+                    &mut rt::scoped(make_unique::<
+                        TqTurbofanBitsetType,
+                        unique_ptr<TqTurbofanBitsetType, default_delete<TqTurbofanBitsetType>>,
+                    >(TqTurbofanBitsetType::new(address)))
+                    .0,
                 ),
             )
         };
@@ -1159,10 +1355,11 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_turbofan_heap_constant_type(
-                    &mut rt::scoped(make_unique::<TqTurbofanHeapConstantType>(TqTurbofanHeapConstantType::new(
-                        address,
-                    )))
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_turbofan_heap_constant_type(
+                    &mut rt::scoped(make_unique::<
+                        TqTurbofanHeapConstantType,
+                        unique_ptr<TqTurbofanHeapConstantType, default_delete<TqTurbofanHeapConstantType>>,
+                    >(TqTurbofanHeapConstantType::new(address)))
                     .0,
                 ),
             )
@@ -1171,15 +1368,7 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
     }
     if eq_str(type_hint_string, c"v8::internal::TurbofanOtherNumberConstantType".as_ptr()) {
         *ret = {
-            TypedObject::new(
-                TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_turbofan_other_number_constant_type(
-                    &mut rt::scoped(make_unique::<TqTurbofanOtherNumberConstantType>(
-                        TqTurbofanOtherNumberConstantType::new(address),
-                    ))
-                    .0,
-                ),
-            )
+            TypedObject::new(TypeCheckResult::UsedTypeHint, unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_turbofan_other_number_constant_type(&mut rt::scoped(make_unique::<TqTurbofanOtherNumberConstantType, unique_ptr<TqTurbofanOtherNumberConstantType, default_delete<TqTurbofanOtherNumberConstantType>>>(TqTurbofanOtherNumberConstantType::new(address))).0))
         };
         return;
     }
@@ -1187,8 +1376,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_turbofan_range_type(
-                    &mut rt::scoped(make_unique::<TqTurbofanRangeType>(TqTurbofanRangeType::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_turbofan_range_type(
+                    &mut rt::scoped(make_unique::<
+                        TqTurbofanRangeType,
+                        unique_ptr<TqTurbofanRangeType, default_delete<TqTurbofanRangeType>>,
+                    >(TqTurbofanRangeType::new(address)))
+                    .0,
                 ),
             )
         };
@@ -1198,8 +1391,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_turbofan_union_type(
-                    &mut rt::scoped(make_unique::<TqTurbofanUnionType>(TqTurbofanUnionType::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_turbofan_union_type(
+                    &mut rt::scoped(make_unique::<
+                        TqTurbofanUnionType,
+                        unique_ptr<TqTurbofanUnionType, default_delete<TqTurbofanUnionType>>,
+                    >(TqTurbofanUnionType::new(address)))
+                    .0,
                 ),
             )
         };
@@ -1209,8 +1406,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_small_ordered_hash_map(
-                    &mut rt::scoped(make_unique::<TqSmallOrderedHashMap>(TqSmallOrderedHashMap::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_small_ordered_hash_map(
+                    &mut rt::scoped(make_unique::<
+                        TqSmallOrderedHashMap,
+                        unique_ptr<TqSmallOrderedHashMap, default_delete<TqSmallOrderedHashMap>>,
+                    >(TqSmallOrderedHashMap::new(address)))
+                    .0,
                 ),
             )
         };
@@ -1220,8 +1421,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_small_ordered_hash_set(
-                    &mut rt::scoped(make_unique::<TqSmallOrderedHashSet>(TqSmallOrderedHashSet::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_small_ordered_hash_set(
+                    &mut rt::scoped(make_unique::<
+                        TqSmallOrderedHashSet,
+                        unique_ptr<TqSmallOrderedHashSet, default_delete<TqSmallOrderedHashSet>>,
+                    >(TqSmallOrderedHashSet::new(address)))
+                    .0,
                 ),
             )
         };
@@ -1231,10 +1436,11 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_small_ordered_name_dictionary(
-                    &mut rt::scoped(make_unique::<TqSmallOrderedNameDictionary>(TqSmallOrderedNameDictionary::new(
-                        address,
-                    )))
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_small_ordered_name_dictionary(
+                    &mut rt::scoped(make_unique::<
+                        TqSmallOrderedNameDictionary,
+                        unique_ptr<TqSmallOrderedNameDictionary, default_delete<TqSmallOrderedNameDictionary>>,
+                    >(TqSmallOrderedNameDictionary::new(address)))
                     .0,
                 ),
             )
@@ -1245,8 +1451,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_function_template_info(
-                    &mut rt::scoped(make_unique::<TqFunctionTemplateInfo>(TqFunctionTemplateInfo::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_function_template_info(
+                    &mut rt::scoped(make_unique::<
+                        TqFunctionTemplateInfo,
+                        unique_ptr<TqFunctionTemplateInfo, default_delete<TqFunctionTemplateInfo>>,
+                    >(TqFunctionTemplateInfo::new(address)))
+                    .0,
                 ),
             )
         };
@@ -1256,8 +1466,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_object_template_info(
-                    &mut rt::scoped(make_unique::<TqObjectTemplateInfo>(TqObjectTemplateInfo::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_object_template_info(
+                    &mut rt::scoped(make_unique::<
+                        TqObjectTemplateInfo,
+                        unique_ptr<TqObjectTemplateInfo, default_delete<TqObjectTemplateInfo>>,
+                    >(TqObjectTemplateInfo::new(address)))
+                    .0,
                 ),
             )
         };
@@ -1267,8 +1481,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_dictionary_template_info(
-                    &mut rt::scoped(make_unique::<TqDictionaryTemplateInfo>(TqDictionaryTemplateInfo::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_dictionary_template_info(
+                    &mut rt::scoped(make_unique::<
+                        TqDictionaryTemplateInfo,
+                        unique_ptr<TqDictionaryTemplateInfo, default_delete<TqDictionaryTemplateInfo>>,
+                    >(TqDictionaryTemplateInfo::new(address)))
+                    .0,
                 ),
             )
         };
@@ -1278,8 +1496,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_source_text_module(
-                    &mut rt::scoped(make_unique::<TqSourceTextModule>(TqSourceTextModule::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_source_text_module(
+                    &mut rt::scoped(make_unique::<
+                        TqSourceTextModule,
+                        unique_ptr<TqSourceTextModule, default_delete<TqSourceTextModule>>,
+                    >(TqSourceTextModule::new(address)))
+                    .0,
                 ),
             )
         };
@@ -1289,8 +1511,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_synthetic_module(
-                    &mut rt::scoped(make_unique::<TqSyntheticModule>(TqSyntheticModule::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_synthetic_module(
+                    &mut rt::scoped(make_unique::<
+                        TqSyntheticModule,
+                        unique_ptr<TqSyntheticModule, default_delete<TqSyntheticModule>>,
+                    >(TqSyntheticModule::new(address)))
+                    .0,
                 ),
             )
         };
@@ -1300,8 +1526,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_accessor_info(
-                    &mut rt::scoped(make_unique::<TqAccessorInfo>(TqAccessorInfo::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_accessor_info(
+                    &mut rt::scoped(make_unique::<
+                        TqAccessorInfo,
+                        unique_ptr<TqAccessorInfo, default_delete<TqAccessorInfo>>,
+                    >(TqAccessorInfo::new(address)))
+                    .0,
                 ),
             )
         };
@@ -1311,8 +1541,11 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_array_list(
-                    &mut rt::scoped(make_unique::<TqArrayList>(TqArrayList::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_array_list(
+                    &mut rt::scoped(make_unique::<TqArrayList, unique_ptr<TqArrayList, default_delete<TqArrayList>>>(
+                        TqArrayList::new(address),
+                    ))
+                    .0,
                 ),
             )
         };
@@ -1322,8 +1555,11 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_cell(
-                    &mut rt::scoped(make_unique::<TqCell>(TqCell::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_cell(
+                    &mut rt::scoped(make_unique::<TqCell, unique_ptr<TqCell, default_delete<TqCell>>>(TqCell::new(
+                        address,
+                    )))
+                    .0,
                 ),
             )
         };
@@ -1333,8 +1569,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_context_cell(
-                    &mut rt::scoped(make_unique::<TqContextCell>(TqContextCell::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_context_cell(
+                    &mut rt::scoped(make_unique::<
+                        TqContextCell,
+                        unique_ptr<TqContextCell, default_delete<TqContextCell>>,
+                    >(TqContextCell::new(address)))
+                    .0,
                 ),
             )
         };
@@ -1344,8 +1584,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_coverage_info(
-                    &mut rt::scoped(make_unique::<TqCoverageInfo>(TqCoverageInfo::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_coverage_info(
+                    &mut rt::scoped(make_unique::<
+                        TqCoverageInfo,
+                        unique_ptr<TqCoverageInfo, default_delete<TqCoverageInfo>>,
+                    >(TqCoverageInfo::new(address)))
+                    .0,
                 ),
             )
         };
@@ -1355,8 +1599,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_cpp_gc_managed_base(
-                    &mut rt::scoped(make_unique::<TqCppGCManagedBase>(TqCppGCManagedBase::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_cpp_gc_managed_base(
+                    &mut rt::scoped(make_unique::<
+                        TqCppGCManagedBase,
+                        unique_ptr<TqCppGCManagedBase, default_delete<TqCppGCManagedBase>>,
+                    >(TqCppGCManagedBase::new(address)))
+                    .0,
                 ),
             )
         };
@@ -1366,8 +1614,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_cpp_heap_external_object(
-                    &mut rt::scoped(make_unique::<TqCppHeapExternalObject>(TqCppHeapExternalObject::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_cpp_heap_external_object(
+                    &mut rt::scoped(make_unique::<
+                        TqCppHeapExternalObject,
+                        unique_ptr<TqCppHeapExternalObject, default_delete<TqCppHeapExternalObject>>,
+                    >(TqCppHeapExternalObject::new(address)))
+                    .0,
                 ),
             )
         };
@@ -1377,8 +1629,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_descriptor_array(
-                    &mut rt::scoped(make_unique::<TqDescriptorArray>(TqDescriptorArray::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_descriptor_array(
+                    &mut rt::scoped(make_unique::<
+                        TqDescriptorArray,
+                        unique_ptr<TqDescriptorArray, default_delete<TqDescriptorArray>>,
+                    >(TqDescriptorArray::new(address)))
+                    .0,
                 ),
             )
         };
@@ -1388,8 +1644,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_embedder_data_array(
-                    &mut rt::scoped(make_unique::<TqEmbedderDataArray>(TqEmbedderDataArray::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_embedder_data_array(
+                    &mut rt::scoped(make_unique::<
+                        TqEmbedderDataArray,
+                        unique_ptr<TqEmbedderDataArray, default_delete<TqEmbedderDataArray>>,
+                    >(TqEmbedderDataArray::new(address)))
+                    .0,
                 ),
             )
         };
@@ -1399,8 +1659,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_feedback_metadata(
-                    &mut rt::scoped(make_unique::<TqFeedbackMetadata>(TqFeedbackMetadata::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_feedback_metadata(
+                    &mut rt::scoped(make_unique::<
+                        TqFeedbackMetadata,
+                        unique_ptr<TqFeedbackMetadata, default_delete<TqFeedbackMetadata>>,
+                    >(TqFeedbackMetadata::new(address)))
+                    .0,
                 ),
             )
         };
@@ -1410,8 +1674,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_feedback_vector(
-                    &mut rt::scoped(make_unique::<TqFeedbackVector>(TqFeedbackVector::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_feedback_vector(
+                    &mut rt::scoped(make_unique::<
+                        TqFeedbackVector,
+                        unique_ptr<TqFeedbackVector, default_delete<TqFeedbackVector>>,
+                    >(TqFeedbackVector::new(address)))
+                    .0,
                 ),
             )
         };
@@ -1421,8 +1689,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_interceptor_info(
-                    &mut rt::scoped(make_unique::<TqInterceptorInfo>(TqInterceptorInfo::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_interceptor_info(
+                    &mut rt::scoped(make_unique::<
+                        TqInterceptorInfo,
+                        unique_ptr<TqInterceptorInfo, default_delete<TqInterceptorInfo>>,
+                    >(TqInterceptorInfo::new(address)))
+                    .0,
                 ),
             )
         };
@@ -1432,8 +1704,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_mega_dom_handler(
-                    &mut rt::scoped(make_unique::<TqMegaDomHandler>(TqMegaDomHandler::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_mega_dom_handler(
+                    &mut rt::scoped(make_unique::<
+                        TqMegaDomHandler,
+                        unique_ptr<TqMegaDomHandler, default_delete<TqMegaDomHandler>>,
+                    >(TqMegaDomHandler::new(address)))
+                    .0,
                 ),
             )
         };
@@ -1443,10 +1719,11 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_on_heap_basic_block_profiler_data(
-                    &mut rt::scoped(make_unique::<TqOnHeapBasicBlockProfilerData>(
-                        TqOnHeapBasicBlockProfilerData::new(address),
-                    ))
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_on_heap_basic_block_profiler_data(
+                    &mut rt::scoped(make_unique::<
+                        TqOnHeapBasicBlockProfilerData,
+                        unique_ptr<TqOnHeapBasicBlockProfilerData, default_delete<TqOnHeapBasicBlockProfilerData>>,
+                    >(TqOnHeapBasicBlockProfilerData::new(address)))
                     .0,
                 ),
             )
@@ -1457,8 +1734,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_preparse_data(
-                    &mut rt::scoped(make_unique::<TqPreparseData>(TqPreparseData::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_preparse_data(
+                    &mut rt::scoped(make_unique::<
+                        TqPreparseData,
+                        unique_ptr<TqPreparseData, default_delete<TqPreparseData>>,
+                    >(TqPreparseData::new(address)))
+                    .0,
                 ),
             )
         };
@@ -1468,8 +1749,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_property_array(
-                    &mut rt::scoped(make_unique::<TqPropertyArray>(TqPropertyArray::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_property_array(
+                    &mut rt::scoped(make_unique::<
+                        TqPropertyArray,
+                        unique_ptr<TqPropertyArray, default_delete<TqPropertyArray>>,
+                    >(TqPropertyArray::new(address)))
+                    .0,
                 ),
             )
         };
@@ -1479,8 +1764,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_property_cell(
-                    &mut rt::scoped(make_unique::<TqPropertyCell>(TqPropertyCell::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_property_cell(
+                    &mut rt::scoped(make_unique::<
+                        TqPropertyCell,
+                        unique_ptr<TqPropertyCell, default_delete<TqPropertyCell>>,
+                    >(TqPropertyCell::new(address)))
+                    .0,
                 ),
             )
         };
@@ -1490,8 +1779,11 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_scope_info(
-                    &mut rt::scoped(make_unique::<TqScopeInfo>(TqScopeInfo::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_scope_info(
+                    &mut rt::scoped(make_unique::<TqScopeInfo, unique_ptr<TqScopeInfo, default_delete<TqScopeInfo>>>(
+                        TqScopeInfo::new(address),
+                    ))
+                    .0,
                 ),
             )
         };
@@ -1501,8 +1793,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_script_context_table(
-                    &mut rt::scoped(make_unique::<TqScriptContextTable>(TqScriptContextTable::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_script_context_table(
+                    &mut rt::scoped(make_unique::<
+                        TqScriptContextTable,
+                        unique_ptr<TqScriptContextTable, default_delete<TqScriptContextTable>>,
+                    >(TqScriptContextTable::new(address)))
+                    .0,
                 ),
             )
         };
@@ -1512,8 +1808,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_shared_function_info(
-                    &mut rt::scoped(make_unique::<TqSharedFunctionInfo>(TqSharedFunctionInfo::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_shared_function_info(
+                    &mut rt::scoped(make_unique::<
+                        TqSharedFunctionInfo,
+                        unique_ptr<TqSharedFunctionInfo, default_delete<TqSharedFunctionInfo>>,
+                    >(TqSharedFunctionInfo::new(address)))
+                    .0,
                 ),
             )
         };
@@ -1523,8 +1823,11 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_sort_state(
-                    &mut rt::scoped(make_unique::<TqSortState>(TqSortState::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_sort_state(
+                    &mut rt::scoped(make_unique::<TqSortState, unique_ptr<TqSortState, default_delete<TqSortState>>>(
+                        TqSortState::new(address),
+                    ))
+                    .0,
                 ),
             )
         };
@@ -1534,8 +1837,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_swiss_name_dictionary(
-                    &mut rt::scoped(make_unique::<TqSwissNameDictionary>(TqSwissNameDictionary::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_swiss_name_dictionary(
+                    &mut rt::scoped(make_unique::<
+                        TqSwissNameDictionary,
+                        unique_ptr<TqSwissNameDictionary, default_delete<TqSwissNameDictionary>>,
+                    >(TqSwissNameDictionary::new(address)))
+                    .0,
                 ),
             )
         };
@@ -1545,9 +1852,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_uninitialized_heap_number(
-                    &mut rt::scoped(make_unique::<TqUninitializedHeapNumber>(TqUninitializedHeapNumber::new(address)))
-                        .0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_uninitialized_heap_number(
+                    &mut rt::scoped(make_unique::<
+                        TqUninitializedHeapNumber,
+                        unique_ptr<TqUninitializedHeapNumber, default_delete<TqUninitializedHeapNumber>>,
+                    >(TqUninitializedHeapNumber::new(address)))
+                    .0,
                 ),
             )
         };
@@ -1557,8 +1867,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_wasm_continuation_object(
-                    &mut rt::scoped(make_unique::<TqWasmContinuationObject>(TqWasmContinuationObject::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_wasm_continuation_object(
+                    &mut rt::scoped(make_unique::<
+                        TqWasmContinuationObject,
+                        unique_ptr<TqWasmContinuationObject, default_delete<TqWasmContinuationObject>>,
+                    >(TqWasmContinuationObject::new(address)))
+                    .0,
                 ),
             )
         };
@@ -1568,8 +1882,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_wasm_fast_api_call_data(
-                    &mut rt::scoped(make_unique::<TqWasmFastApiCallData>(TqWasmFastApiCallData::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_wasm_fast_api_call_data(
+                    &mut rt::scoped(make_unique::<
+                        TqWasmFastApiCallData,
+                        unique_ptr<TqWasmFastApiCallData, default_delete<TqWasmFastApiCallData>>,
+                    >(TqWasmFastApiCallData::new(address)))
+                    .0,
                 ),
             )
         };
@@ -1579,8 +1897,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_wasm_func_ref(
-                    &mut rt::scoped(make_unique::<TqWasmFuncRef>(TqWasmFuncRef::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_wasm_func_ref(
+                    &mut rt::scoped(make_unique::<
+                        TqWasmFuncRef,
+                        unique_ptr<TqWasmFuncRef, default_delete<TqWasmFuncRef>>,
+                    >(TqWasmFuncRef::new(address)))
+                    .0,
                 ),
             )
         };
@@ -1590,8 +1912,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_wasm_resume_data(
-                    &mut rt::scoped(make_unique::<TqWasmResumeData>(TqWasmResumeData::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_wasm_resume_data(
+                    &mut rt::scoped(make_unique::<
+                        TqWasmResumeData,
+                        unique_ptr<TqWasmResumeData, default_delete<TqWasmResumeData>>,
+                    >(TqWasmResumeData::new(address)))
+                    .0,
                 ),
             )
         };
@@ -1601,8 +1927,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_wasm_stack_object(
-                    &mut rt::scoped(make_unique::<TqWasmStackObject>(TqWasmStackObject::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_wasm_stack_object(
+                    &mut rt::scoped(make_unique::<
+                        TqWasmStackObject,
+                        unique_ptr<TqWasmStackObject, default_delete<TqWasmStackObject>>,
+                    >(TqWasmStackObject::new(address)))
+                    .0,
                 ),
             )
         };
@@ -1612,8 +1942,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_wasm_string_view_iter(
-                    &mut rt::scoped(make_unique::<TqWasmStringViewIter>(TqWasmStringViewIter::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_wasm_string_view_iter(
+                    &mut rt::scoped(make_unique::<
+                        TqWasmStringViewIter,
+                        unique_ptr<TqWasmStringViewIter, default_delete<TqWasmStringViewIter>>,
+                    >(TqWasmStringViewIter::new(address)))
+                    .0,
                 ),
             )
         };
@@ -1623,8 +1957,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_wasm_type_info(
-                    &mut rt::scoped(make_unique::<TqWasmTypeInfo>(TqWasmTypeInfo::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_wasm_type_info(
+                    &mut rt::scoped(make_unique::<
+                        TqWasmTypeInfo,
+                        unique_ptr<TqWasmTypeInfo, default_delete<TqWasmTypeInfo>>,
+                    >(TqWasmTypeInfo::new(address)))
+                    .0,
                 ),
             )
         };
@@ -1634,8 +1972,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_weak_array_list(
-                    &mut rt::scoped(make_unique::<TqWeakArrayList>(TqWeakArrayList::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_weak_array_list(
+                    &mut rt::scoped(make_unique::<
+                        TqWeakArrayList,
+                        unique_ptr<TqWeakArrayList, default_delete<TqWeakArrayList>>,
+                    >(TqWeakArrayList::new(address)))
+                    .0,
                 ),
             )
         };
@@ -1645,8 +1987,11 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_weak_cell(
-                    &mut rt::scoped(make_unique::<TqWeakCell>(TqWeakCell::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_weak_cell(
+                    &mut rt::scoped(make_unique::<TqWeakCell, unique_ptr<TqWeakCell, default_delete<TqWeakCell>>>(
+                        TqWeakCell::new(address),
+                    ))
+                    .0,
                 ),
             )
         };
@@ -1656,8 +2001,11 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_wasm_array(
-                    &mut rt::scoped(make_unique::<TqWasmArray>(TqWasmArray::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_wasm_array(
+                    &mut rt::scoped(make_unique::<TqWasmArray, unique_ptr<TqWasmArray, default_delete<TqWasmArray>>>(
+                        TqWasmArray::new(address),
+                    ))
+                    .0,
                 ),
             )
         };
@@ -1667,8 +2015,13 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_wasm_struct(
-                    &mut rt::scoped(make_unique::<TqWasmStruct>(TqWasmStruct::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_wasm_struct(
+                    &mut rt::scoped(
+                        make_unique::<TqWasmStruct, unique_ptr<TqWasmStruct, default_delete<TqWasmStruct>>>(
+                            TqWasmStruct::new(address),
+                        ),
+                    )
+                    .0,
                 ),
             )
         };
@@ -1678,8 +2031,11 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_js_proxy(
-                    &mut rt::scoped(make_unique::<TqJSProxy>(TqJSProxy::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_proxy(
+                    &mut rt::scoped(make_unique::<TqJSProxy, unique_ptr<TqJSProxy, default_delete<TqJSProxy>>>(
+                        TqJSProxy::new(address),
+                    ))
+                    .0,
                 ),
             )
         };
@@ -1689,10 +2045,11 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_js_deferred_module_namespace(
-                    &mut rt::scoped(make_unique::<TqJSDeferredModuleNamespace>(TqJSDeferredModuleNamespace::new(
-                        address,
-                    )))
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_deferred_module_namespace(
+                    &mut rt::scoped(make_unique::<
+                        TqJSDeferredModuleNamespace,
+                        unique_ptr<TqJSDeferredModuleNamespace, default_delete<TqJSDeferredModuleNamespace>>,
+                    >(TqJSDeferredModuleNamespace::new(address)))
                     .0,
                 ),
             )
@@ -1703,8 +2060,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_js_global_object(
-                    &mut rt::scoped(make_unique::<TqJSGlobalObject>(TqJSGlobalObject::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_global_object(
+                    &mut rt::scoped(make_unique::<
+                        TqJSGlobalObject,
+                        unique_ptr<TqJSGlobalObject, default_delete<TqJSGlobalObject>>,
+                    >(TqJSGlobalObject::new(address)))
+                    .0,
                 ),
             )
         };
@@ -1714,8 +2075,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_js_global_proxy(
-                    &mut rt::scoped(make_unique::<TqJSGlobalProxy>(TqJSGlobalProxy::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_global_proxy(
+                    &mut rt::scoped(make_unique::<
+                        TqJSGlobalProxy,
+                        unique_ptr<TqJSGlobalProxy, default_delete<TqJSGlobalProxy>>,
+                    >(TqJSGlobalProxy::new(address)))
+                    .0,
                 ),
             )
         };
@@ -1725,8 +2090,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_js_primitive_wrapper(
-                    &mut rt::scoped(make_unique::<TqJSPrimitiveWrapper>(TqJSPrimitiveWrapper::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_primitive_wrapper(
+                    &mut rt::scoped(make_unique::<
+                        TqJSPrimitiveWrapper,
+                        unique_ptr<TqJSPrimitiveWrapper, default_delete<TqJSPrimitiveWrapper>>,
+                    >(TqJSPrimitiveWrapper::new(address)))
+                    .0,
                 ),
             )
         };
@@ -1736,8 +2105,13 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_js_data_view(
-                    &mut rt::scoped(make_unique::<TqJSDataView>(TqJSDataView::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_data_view(
+                    &mut rt::scoped(
+                        make_unique::<TqJSDataView, unique_ptr<TqJSDataView, default_delete<TqJSDataView>>>(
+                            TqJSDataView::new(address),
+                        ),
+                    )
+                    .0,
                 ),
             )
         };
@@ -1747,8 +2121,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_js_rab_gsab_data_view(
-                    &mut rt::scoped(make_unique::<TqJSRabGsabDataView>(TqJSRabGsabDataView::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_rab_gsab_data_view(
+                    &mut rt::scoped(make_unique::<
+                        TqJSRabGsabDataView,
+                        unique_ptr<TqJSRabGsabDataView, default_delete<TqJSRabGsabDataView>>,
+                    >(TqJSRabGsabDataView::new(address)))
+                    .0,
                 ),
             )
         };
@@ -1758,8 +2136,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_js_detached_typed_array(
-                    &mut rt::scoped(make_unique::<TqJSDetachedTypedArray>(TqJSDetachedTypedArray::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_detached_typed_array(
+                    &mut rt::scoped(make_unique::<
+                        TqJSDetachedTypedArray,
+                        unique_ptr<TqJSDetachedTypedArray, default_delete<TqJSDetachedTypedArray>>,
+                    >(TqJSDetachedTypedArray::new(address)))
+                    .0,
                 ),
             )
         };
@@ -1769,8 +2151,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_js_array_buffer(
-                    &mut rt::scoped(make_unique::<TqJSArrayBuffer>(TqJSArrayBuffer::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_array_buffer(
+                    &mut rt::scoped(make_unique::<
+                        TqJSArrayBuffer,
+                        unique_ptr<TqJSArrayBuffer, default_delete<TqJSArrayBuffer>>,
+                    >(TqJSArrayBuffer::new(address)))
+                    .0,
                 ),
             )
         };
@@ -1780,10 +2166,11 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_js_function_without_prototype(
-                    &mut rt::scoped(make_unique::<TqJSFunctionWithoutPrototype>(TqJSFunctionWithoutPrototype::new(
-                        address,
-                    )))
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_function_without_prototype(
+                    &mut rt::scoped(make_unique::<
+                        TqJSFunctionWithoutPrototype,
+                        unique_ptr<TqJSFunctionWithoutPrototype, default_delete<TqJSFunctionWithoutPrototype>>,
+                    >(TqJSFunctionWithoutPrototype::new(address)))
                     .0,
                 ),
             )
@@ -1794,8 +2181,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_js_bound_function(
-                    &mut rt::scoped(make_unique::<TqJSBoundFunction>(TqJSBoundFunction::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_bound_function(
+                    &mut rt::scoped(make_unique::<
+                        TqJSBoundFunction,
+                        unique_ptr<TqJSBoundFunction, default_delete<TqJSBoundFunction>>,
+                    >(TqJSBoundFunction::new(address)))
+                    .0,
                 ),
             )
         };
@@ -1805,8 +2196,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_js_wrapped_function(
-                    &mut rt::scoped(make_unique::<TqJSWrappedFunction>(TqJSWrappedFunction::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_wrapped_function(
+                    &mut rt::scoped(make_unique::<
+                        TqJSWrappedFunction,
+                        unique_ptr<TqJSWrappedFunction, default_delete<TqJSWrappedFunction>>,
+                    >(TqJSWrappedFunction::new(address)))
+                    .0,
                 ),
             )
         };
@@ -1816,8 +2211,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_js_iterator_concat_helper(
-                    &mut rt::scoped(make_unique::<TqJSIteratorConcatHelper>(TqJSIteratorConcatHelper::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_iterator_concat_helper(
+                    &mut rt::scoped(make_unique::<
+                        TqJSIteratorConcatHelper,
+                        unique_ptr<TqJSIteratorConcatHelper, default_delete<TqJSIteratorConcatHelper>>,
+                    >(TqJSIteratorConcatHelper::new(address)))
+                    .0,
                 ),
             )
         };
@@ -1827,8 +2226,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_js_iterator_drop_helper(
-                    &mut rt::scoped(make_unique::<TqJSIteratorDropHelper>(TqJSIteratorDropHelper::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_iterator_drop_helper(
+                    &mut rt::scoped(make_unique::<
+                        TqJSIteratorDropHelper,
+                        unique_ptr<TqJSIteratorDropHelper, default_delete<TqJSIteratorDropHelper>>,
+                    >(TqJSIteratorDropHelper::new(address)))
+                    .0,
                 ),
             )
         };
@@ -1838,8 +2241,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_js_iterator_filter_helper(
-                    &mut rt::scoped(make_unique::<TqJSIteratorFilterHelper>(TqJSIteratorFilterHelper::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_iterator_filter_helper(
+                    &mut rt::scoped(make_unique::<
+                        TqJSIteratorFilterHelper,
+                        unique_ptr<TqJSIteratorFilterHelper, default_delete<TqJSIteratorFilterHelper>>,
+                    >(TqJSIteratorFilterHelper::new(address)))
+                    .0,
                 ),
             )
         };
@@ -1849,9 +2256,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_js_iterator_flat_map_helper(
-                    &mut rt::scoped(make_unique::<TqJSIteratorFlatMapHelper>(TqJSIteratorFlatMapHelper::new(address)))
-                        .0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_iterator_flat_map_helper(
+                    &mut rt::scoped(make_unique::<
+                        TqJSIteratorFlatMapHelper,
+                        unique_ptr<TqJSIteratorFlatMapHelper, default_delete<TqJSIteratorFlatMapHelper>>,
+                    >(TqJSIteratorFlatMapHelper::new(address)))
+                    .0,
                 ),
             )
         };
@@ -1861,8 +2271,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_js_iterator_map_helper(
-                    &mut rt::scoped(make_unique::<TqJSIteratorMapHelper>(TqJSIteratorMapHelper::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_iterator_map_helper(
+                    &mut rt::scoped(make_unique::<
+                        TqJSIteratorMapHelper,
+                        unique_ptr<TqJSIteratorMapHelper, default_delete<TqJSIteratorMapHelper>>,
+                    >(TqJSIteratorMapHelper::new(address)))
+                    .0,
                 ),
             )
         };
@@ -1872,8 +2286,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_js_iterator_take_helper(
-                    &mut rt::scoped(make_unique::<TqJSIteratorTakeHelper>(TqJSIteratorTakeHelper::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_iterator_take_helper(
+                    &mut rt::scoped(make_unique::<
+                        TqJSIteratorTakeHelper,
+                        unique_ptr<TqJSIteratorTakeHelper, default_delete<TqJSIteratorTakeHelper>>,
+                    >(TqJSIteratorTakeHelper::new(address)))
+                    .0,
                 ),
             )
         };
@@ -1883,10 +2301,11 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_js_iterator_zip_keyed_helper(
-                    &mut rt::scoped(make_unique::<TqJSIteratorZipKeyedHelper>(TqJSIteratorZipKeyedHelper::new(
-                        address,
-                    )))
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_iterator_zip_keyed_helper(
+                    &mut rt::scoped(make_unique::<
+                        TqJSIteratorZipKeyedHelper,
+                        unique_ptr<TqJSIteratorZipKeyedHelper, default_delete<TqJSIteratorZipKeyedHelper>>,
+                    >(TqJSIteratorZipKeyedHelper::new(address)))
                     .0,
                 ),
             )
@@ -1897,8 +2316,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_js_async_disposable_stack(
-                    &mut rt::scoped(make_unique::<TqJSAsyncDisposableStack>(TqJSAsyncDisposableStack::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_async_disposable_stack(
+                    &mut rt::scoped(make_unique::<
+                        TqJSAsyncDisposableStack,
+                        unique_ptr<TqJSAsyncDisposableStack, default_delete<TqJSAsyncDisposableStack>>,
+                    >(TqJSAsyncDisposableStack::new(address)))
+                    .0,
                 ),
             )
         };
@@ -1908,8 +2331,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_js_sync_disposable_stack(
-                    &mut rt::scoped(make_unique::<TqJSSyncDisposableStack>(TqJSSyncDisposableStack::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_sync_disposable_stack(
+                    &mut rt::scoped(make_unique::<
+                        TqJSSyncDisposableStack,
+                        unique_ptr<TqJSSyncDisposableStack, default_delete<TqJSSyncDisposableStack>>,
+                    >(TqJSSyncDisposableStack::new(address)))
+                    .0,
                 ),
             )
         };
@@ -1919,8 +2346,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_js_async_function_object(
-                    &mut rt::scoped(make_unique::<TqJSAsyncFunctionObject>(TqJSAsyncFunctionObject::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_async_function_object(
+                    &mut rt::scoped(make_unique::<
+                        TqJSAsyncFunctionObject,
+                        unique_ptr<TqJSAsyncFunctionObject, default_delete<TqJSAsyncFunctionObject>>,
+                    >(TqJSAsyncFunctionObject::new(address)))
+                    .0,
                 ),
             )
         };
@@ -1930,8 +2361,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_js_async_generator_object(
-                    &mut rt::scoped(make_unique::<TqJSAsyncGeneratorObject>(TqJSAsyncGeneratorObject::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_async_generator_object(
+                    &mut rt::scoped(make_unique::<
+                        TqJSAsyncGeneratorObject,
+                        unique_ptr<TqJSAsyncGeneratorObject, default_delete<TqJSAsyncGeneratorObject>>,
+                    >(TqJSAsyncGeneratorObject::new(address)))
+                    .0,
                 ),
             )
         };
@@ -1941,8 +2376,11 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_js_map(
-                    &mut rt::scoped(make_unique::<TqJSMap>(TqJSMap::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_map(
+                    &mut rt::scoped(make_unique::<TqJSMap, unique_ptr<TqJSMap, default_delete<TqJSMap>>>(
+                        TqJSMap::new(address),
+                    ))
+                    .0,
                 ),
             )
         };
@@ -1952,8 +2390,11 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_js_set(
-                    &mut rt::scoped(make_unique::<TqJSSet>(TqJSSet::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_set(
+                    &mut rt::scoped(make_unique::<TqJSSet, unique_ptr<TqJSSet, default_delete<TqJSSet>>>(
+                        TqJSSet::new(address),
+                    ))
+                    .0,
                 ),
             )
         };
@@ -1963,8 +2404,11 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_js_promise(
-                    &mut rt::scoped(make_unique::<TqJSPromise>(TqJSPromise::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_promise(
+                    &mut rt::scoped(make_unique::<TqJSPromise, unique_ptr<TqJSPromise, default_delete<TqJSPromise>>>(
+                        TqJSPromise::new(address),
+                    ))
+                    .0,
                 ),
             )
         };
@@ -1974,8 +2418,11 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_js_weak_map(
-                    &mut rt::scoped(make_unique::<TqJSWeakMap>(TqJSWeakMap::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_weak_map(
+                    &mut rt::scoped(make_unique::<TqJSWeakMap, unique_ptr<TqJSWeakMap, default_delete<TqJSWeakMap>>>(
+                        TqJSWeakMap::new(address),
+                    ))
+                    .0,
                 ),
             )
         };
@@ -1985,8 +2432,11 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_js_weak_set(
-                    &mut rt::scoped(make_unique::<TqJSWeakSet>(TqJSWeakSet::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_weak_set(
+                    &mut rt::scoped(make_unique::<TqJSWeakSet, unique_ptr<TqJSWeakSet, default_delete<TqJSWeakSet>>>(
+                        TqJSWeakSet::new(address),
+                    ))
+                    .0,
                 ),
             )
         };
@@ -1996,8 +2446,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_js_arguments_object(
-                    &mut rt::scoped(make_unique::<TqJSArgumentsObject>(TqJSArgumentsObject::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_arguments_object(
+                    &mut rt::scoped(make_unique::<
+                        TqJSArgumentsObject,
+                        unique_ptr<TqJSArgumentsObject, default_delete<TqJSArgumentsObject>>,
+                    >(TqJSArgumentsObject::new(address)))
+                    .0,
                 ),
             )
         };
@@ -2007,8 +2461,11 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_js_array(
-                    &mut rt::scoped(make_unique::<TqJSArray>(TqJSArray::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_array(
+                    &mut rt::scoped(make_unique::<TqJSArray, unique_ptr<TqJSArray, default_delete<TqJSArray>>>(
+                        TqJSArray::new(address),
+                    ))
+                    .0,
                 ),
             )
         };
@@ -2018,8 +2475,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_js_array_iterator(
-                    &mut rt::scoped(make_unique::<TqJSArrayIterator>(TqJSArrayIterator::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_array_iterator(
+                    &mut rt::scoped(make_unique::<
+                        TqJSArrayIterator,
+                        unique_ptr<TqJSArrayIterator, default_delete<TqJSArrayIterator>>,
+                    >(TqJSArrayIterator::new(address)))
+                    .0,
                 ),
             )
         };
@@ -2029,9 +2490,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_js_async_from_sync_iterator(
-                    &mut rt::scoped(make_unique::<TqJSAsyncFromSyncIterator>(TqJSAsyncFromSyncIterator::new(address)))
-                        .0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_async_from_sync_iterator(
+                    &mut rt::scoped(make_unique::<
+                        TqJSAsyncFromSyncIterator,
+                        unique_ptr<TqJSAsyncFromSyncIterator, default_delete<TqJSAsyncFromSyncIterator>>,
+                    >(TqJSAsyncFromSyncIterator::new(address)))
+                    .0,
                 ),
             )
         };
@@ -2041,8 +2505,13 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_js_collator(
-                    &mut rt::scoped(make_unique::<TqJSCollator>(TqJSCollator::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_collator(
+                    &mut rt::scoped(
+                        make_unique::<TqJSCollator, unique_ptr<TqJSCollator, default_delete<TqJSCollator>>>(
+                            TqJSCollator::new(address),
+                        ),
+                    )
+                    .0,
                 ),
             )
         };
@@ -2052,8 +2521,11 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_js_date(
-                    &mut rt::scoped(make_unique::<TqJSDate>(TqJSDate::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_date(
+                    &mut rt::scoped(make_unique::<TqJSDate, unique_ptr<TqJSDate, default_delete<TqJSDate>>>(
+                        TqJSDate::new(address),
+                    ))
+                    .0,
                 ),
             )
         };
@@ -2063,8 +2535,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_js_date_time_format(
-                    &mut rt::scoped(make_unique::<TqJSDateTimeFormat>(TqJSDateTimeFormat::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_date_time_format(
+                    &mut rt::scoped(make_unique::<
+                        TqJSDateTimeFormat,
+                        unique_ptr<TqJSDateTimeFormat, default_delete<TqJSDateTimeFormat>>,
+                    >(TqJSDateTimeFormat::new(address)))
+                    .0,
                 ),
             )
         };
@@ -2074,8 +2550,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_js_display_names(
-                    &mut rt::scoped(make_unique::<TqJSDisplayNames>(TqJSDisplayNames::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_display_names(
+                    &mut rt::scoped(make_unique::<
+                        TqJSDisplayNames,
+                        unique_ptr<TqJSDisplayNames, default_delete<TqJSDisplayNames>>,
+                    >(TqJSDisplayNames::new(address)))
+                    .0,
                 ),
             )
         };
@@ -2085,8 +2565,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_js_duration_format(
-                    &mut rt::scoped(make_unique::<TqJSDurationFormat>(TqJSDurationFormat::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_duration_format(
+                    &mut rt::scoped(make_unique::<
+                        TqJSDurationFormat,
+                        unique_ptr<TqJSDurationFormat, default_delete<TqJSDurationFormat>>,
+                    >(TqJSDurationFormat::new(address)))
+                    .0,
                 ),
             )
         };
@@ -2096,8 +2580,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_js_external_object(
-                    &mut rt::scoped(make_unique::<TqJSExternalObject>(TqJSExternalObject::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_external_object(
+                    &mut rt::scoped(make_unique::<
+                        TqJSExternalObject,
+                        unique_ptr<TqJSExternalObject, default_delete<TqJSExternalObject>>,
+                    >(TqJSExternalObject::new(address)))
+                    .0,
                 ),
             )
         };
@@ -2107,8 +2595,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_js_finalization_registry(
-                    &mut rt::scoped(make_unique::<TqJSFinalizationRegistry>(TqJSFinalizationRegistry::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_finalization_registry(
+                    &mut rt::scoped(make_unique::<
+                        TqJSFinalizationRegistry,
+                        unique_ptr<TqJSFinalizationRegistry, default_delete<TqJSFinalizationRegistry>>,
+                    >(TqJSFinalizationRegistry::new(address)))
+                    .0,
                 ),
             )
         };
@@ -2118,8 +2610,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_js_list_format(
-                    &mut rt::scoped(make_unique::<TqJSListFormat>(TqJSListFormat::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_list_format(
+                    &mut rt::scoped(make_unique::<
+                        TqJSListFormat,
+                        unique_ptr<TqJSListFormat, default_delete<TqJSListFormat>>,
+                    >(TqJSListFormat::new(address)))
+                    .0,
                 ),
             )
         };
@@ -2129,8 +2625,11 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_js_locale(
-                    &mut rt::scoped(make_unique::<TqJSLocale>(TqJSLocale::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_locale(
+                    &mut rt::scoped(make_unique::<TqJSLocale, unique_ptr<TqJSLocale, default_delete<TqJSLocale>>>(
+                        TqJSLocale::new(address),
+                    ))
+                    .0,
                 ),
             )
         };
@@ -2140,8 +2639,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_js_message_object(
-                    &mut rt::scoped(make_unique::<TqJSMessageObject>(TqJSMessageObject::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_message_object(
+                    &mut rt::scoped(make_unique::<
+                        TqJSMessageObject,
+                        unique_ptr<TqJSMessageObject, default_delete<TqJSMessageObject>>,
+                    >(TqJSMessageObject::new(address)))
+                    .0,
                 ),
             )
         };
@@ -2151,8 +2654,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_js_number_format(
-                    &mut rt::scoped(make_unique::<TqJSNumberFormat>(TqJSNumberFormat::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_number_format(
+                    &mut rt::scoped(make_unique::<
+                        TqJSNumberFormat,
+                        unique_ptr<TqJSNumberFormat, default_delete<TqJSNumberFormat>>,
+                    >(TqJSNumberFormat::new(address)))
+                    .0,
                 ),
             )
         };
@@ -2162,8 +2669,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_js_plural_rules(
-                    &mut rt::scoped(make_unique::<TqJSPluralRules>(TqJSPluralRules::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_plural_rules(
+                    &mut rt::scoped(make_unique::<
+                        TqJSPluralRules,
+                        unique_ptr<TqJSPluralRules, default_delete<TqJSPluralRules>>,
+                    >(TqJSPluralRules::new(address)))
+                    .0,
                 ),
             )
         };
@@ -2173,8 +2684,11 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_js_raw_json(
-                    &mut rt::scoped(make_unique::<TqJSRawJson>(TqJSRawJson::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_raw_json(
+                    &mut rt::scoped(make_unique::<TqJSRawJson, unique_ptr<TqJSRawJson, default_delete<TqJSRawJson>>>(
+                        TqJSRawJson::new(address),
+                    ))
+                    .0,
                 ),
             )
         };
@@ -2184,8 +2698,11 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_js_regexp(
-                    &mut rt::scoped(make_unique::<TqJSRegExp>(TqJSRegExp::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_regexp(
+                    &mut rt::scoped(make_unique::<TqJSRegExp, unique_ptr<TqJSRegExp, default_delete<TqJSRegExp>>>(
+                        TqJSRegExp::new(address),
+                    ))
+                    .0,
                 ),
             )
         };
@@ -2195,8 +2712,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_js_regexp_string_iterator(
-                    &mut rt::scoped(make_unique::<TqJSRegExpStringIterator>(TqJSRegExpStringIterator::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_regexp_string_iterator(
+                    &mut rt::scoped(make_unique::<
+                        TqJSRegExpStringIterator,
+                        unique_ptr<TqJSRegExpStringIterator, default_delete<TqJSRegExpStringIterator>>,
+                    >(TqJSRegExpStringIterator::new(address)))
+                    .0,
                 ),
             )
         };
@@ -2206,8 +2727,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_js_relative_time_format(
-                    &mut rt::scoped(make_unique::<TqJSRelativeTimeFormat>(TqJSRelativeTimeFormat::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_relative_time_format(
+                    &mut rt::scoped(make_unique::<
+                        TqJSRelativeTimeFormat,
+                        unique_ptr<TqJSRelativeTimeFormat, default_delete<TqJSRelativeTimeFormat>>,
+                    >(TqJSRelativeTimeFormat::new(address)))
+                    .0,
                 ),
             )
         };
@@ -2217,8 +2742,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_js_segment_iterator(
-                    &mut rt::scoped(make_unique::<TqJSSegmentIterator>(TqJSSegmentIterator::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_segment_iterator(
+                    &mut rt::scoped(make_unique::<
+                        TqJSSegmentIterator,
+                        unique_ptr<TqJSSegmentIterator, default_delete<TqJSSegmentIterator>>,
+                    >(TqJSSegmentIterator::new(address)))
+                    .0,
                 ),
             )
         };
@@ -2228,8 +2757,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_js_segmenter(
-                    &mut rt::scoped(make_unique::<TqJSSegmenter>(TqJSSegmenter::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_segmenter(
+                    &mut rt::scoped(make_unique::<
+                        TqJSSegmenter,
+                        unique_ptr<TqJSSegmenter, default_delete<TqJSSegmenter>>,
+                    >(TqJSSegmenter::new(address)))
+                    .0,
                 ),
             )
         };
@@ -2239,8 +2772,13 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_js_segments(
-                    &mut rt::scoped(make_unique::<TqJSSegments>(TqJSSegments::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_segments(
+                    &mut rt::scoped(
+                        make_unique::<TqJSSegments, unique_ptr<TqJSSegments, default_delete<TqJSSegments>>>(
+                            TqJSSegments::new(address),
+                        ),
+                    )
+                    .0,
                 ),
             )
         };
@@ -2250,8 +2788,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_js_shadow_realm(
-                    &mut rt::scoped(make_unique::<TqJSShadowRealm>(TqJSShadowRealm::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_shadow_realm(
+                    &mut rt::scoped(make_unique::<
+                        TqJSShadowRealm,
+                        unique_ptr<TqJSShadowRealm, default_delete<TqJSShadowRealm>>,
+                    >(TqJSShadowRealm::new(address)))
+                    .0,
                 ),
             )
         };
@@ -2261,8 +2803,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_js_string_iterator(
-                    &mut rt::scoped(make_unique::<TqJSStringIterator>(TqJSStringIterator::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_string_iterator(
+                    &mut rt::scoped(make_unique::<
+                        TqJSStringIterator,
+                        unique_ptr<TqJSStringIterator, default_delete<TqJSStringIterator>>,
+                    >(TqJSStringIterator::new(address)))
+                    .0,
                 ),
             )
         };
@@ -2272,8 +2818,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_js_temporal_duration(
-                    &mut rt::scoped(make_unique::<TqJSTemporalDuration>(TqJSTemporalDuration::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_temporal_duration(
+                    &mut rt::scoped(make_unique::<
+                        TqJSTemporalDuration,
+                        unique_ptr<TqJSTemporalDuration, default_delete<TqJSTemporalDuration>>,
+                    >(TqJSTemporalDuration::new(address)))
+                    .0,
                 ),
             )
         };
@@ -2283,8 +2833,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_js_temporal_instant(
-                    &mut rt::scoped(make_unique::<TqJSTemporalInstant>(TqJSTemporalInstant::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_temporal_instant(
+                    &mut rt::scoped(make_unique::<
+                        TqJSTemporalInstant,
+                        unique_ptr<TqJSTemporalInstant, default_delete<TqJSTemporalInstant>>,
+                    >(TqJSTemporalInstant::new(address)))
+                    .0,
                 ),
             )
         };
@@ -2294,8 +2848,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_js_temporal_plain_date(
-                    &mut rt::scoped(make_unique::<TqJSTemporalPlainDate>(TqJSTemporalPlainDate::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_temporal_plain_date(
+                    &mut rt::scoped(make_unique::<
+                        TqJSTemporalPlainDate,
+                        unique_ptr<TqJSTemporalPlainDate, default_delete<TqJSTemporalPlainDate>>,
+                    >(TqJSTemporalPlainDate::new(address)))
+                    .0,
                 ),
             )
         };
@@ -2305,9 +2863,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_js_temporal_plain_date_time(
-                    &mut rt::scoped(make_unique::<TqJSTemporalPlainDateTime>(TqJSTemporalPlainDateTime::new(address)))
-                        .0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_temporal_plain_date_time(
+                    &mut rt::scoped(make_unique::<
+                        TqJSTemporalPlainDateTime,
+                        unique_ptr<TqJSTemporalPlainDateTime, default_delete<TqJSTemporalPlainDateTime>>,
+                    >(TqJSTemporalPlainDateTime::new(address)))
+                    .0,
                 ),
             )
         };
@@ -2317,9 +2878,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_js_temporal_plain_month_day(
-                    &mut rt::scoped(make_unique::<TqJSTemporalPlainMonthDay>(TqJSTemporalPlainMonthDay::new(address)))
-                        .0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_temporal_plain_month_day(
+                    &mut rt::scoped(make_unique::<
+                        TqJSTemporalPlainMonthDay,
+                        unique_ptr<TqJSTemporalPlainMonthDay, default_delete<TqJSTemporalPlainMonthDay>>,
+                    >(TqJSTemporalPlainMonthDay::new(address)))
+                    .0,
                 ),
             )
         };
@@ -2329,8 +2893,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_js_temporal_plain_time(
-                    &mut rt::scoped(make_unique::<TqJSTemporalPlainTime>(TqJSTemporalPlainTime::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_temporal_plain_time(
+                    &mut rt::scoped(make_unique::<
+                        TqJSTemporalPlainTime,
+                        unique_ptr<TqJSTemporalPlainTime, default_delete<TqJSTemporalPlainTime>>,
+                    >(TqJSTemporalPlainTime::new(address)))
+                    .0,
                 ),
             )
         };
@@ -2340,10 +2908,11 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_js_temporal_plain_year_month(
-                    &mut rt::scoped(make_unique::<TqJSTemporalPlainYearMonth>(TqJSTemporalPlainYearMonth::new(
-                        address,
-                    )))
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_temporal_plain_year_month(
+                    &mut rt::scoped(make_unique::<
+                        TqJSTemporalPlainYearMonth,
+                        unique_ptr<TqJSTemporalPlainYearMonth, default_delete<TqJSTemporalPlainYearMonth>>,
+                    >(TqJSTemporalPlainYearMonth::new(address)))
                     .0,
                 ),
             )
@@ -2354,9 +2923,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_js_temporal_zoned_date_time(
-                    &mut rt::scoped(make_unique::<TqJSTemporalZonedDateTime>(TqJSTemporalZonedDateTime::new(address)))
-                        .0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_temporal_zoned_date_time(
+                    &mut rt::scoped(make_unique::<
+                        TqJSTemporalZonedDateTime,
+                        unique_ptr<TqJSTemporalZonedDateTime, default_delete<TqJSTemporalZonedDateTime>>,
+                    >(TqJSTemporalZonedDateTime::new(address)))
+                    .0,
                 ),
             )
         };
@@ -2366,8 +2938,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_jsv8_break_iterator(
-                    &mut rt::scoped(make_unique::<TqJSV8BreakIterator>(TqJSV8BreakIterator::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_jsv8_break_iterator(
+                    &mut rt::scoped(make_unique::<
+                        TqJSV8BreakIterator,
+                        unique_ptr<TqJSV8BreakIterator, default_delete<TqJSV8BreakIterator>>,
+                    >(TqJSV8BreakIterator::new(address)))
+                    .0,
                 ),
             )
         };
@@ -2377,8 +2953,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_js_valid_iterator_wrapper(
-                    &mut rt::scoped(make_unique::<TqJSValidIteratorWrapper>(TqJSValidIteratorWrapper::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_valid_iterator_wrapper(
+                    &mut rt::scoped(make_unique::<
+                        TqJSValidIteratorWrapper,
+                        unique_ptr<TqJSValidIteratorWrapper, default_delete<TqJSValidIteratorWrapper>>,
+                    >(TqJSValidIteratorWrapper::new(address)))
+                    .0,
                 ),
             )
         };
@@ -2388,8 +2968,11 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_js_weak_ref(
-                    &mut rt::scoped(make_unique::<TqJSWeakRef>(TqJSWeakRef::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_weak_ref(
+                    &mut rt::scoped(make_unique::<TqJSWeakRef, unique_ptr<TqJSWeakRef, default_delete<TqJSWeakRef>>>(
+                        TqJSWeakRef::new(address),
+                    ))
+                    .0,
                 ),
             )
         };
@@ -2399,8 +2982,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_wasm_custom_map_wrapper(
-                    &mut rt::scoped(make_unique::<TqWasmCustomMapWrapper>(TqWasmCustomMapWrapper::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_wasm_custom_map_wrapper(
+                    &mut rt::scoped(make_unique::<
+                        TqWasmCustomMapWrapper,
+                        unique_ptr<TqWasmCustomMapWrapper, default_delete<TqWasmCustomMapWrapper>>,
+                    >(TqWasmCustomMapWrapper::new(address)))
+                    .0,
                 ),
             )
         };
@@ -2410,8 +2997,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_wasm_global_object(
-                    &mut rt::scoped(make_unique::<TqWasmGlobalObject>(TqWasmGlobalObject::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_wasm_global_object(
+                    &mut rt::scoped(make_unique::<
+                        TqWasmGlobalObject,
+                        unique_ptr<TqWasmGlobalObject, default_delete<TqWasmGlobalObject>>,
+                    >(TqWasmGlobalObject::new(address)))
+                    .0,
                 ),
             )
         };
@@ -2421,8 +3012,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_wasm_instance_object(
-                    &mut rt::scoped(make_unique::<TqWasmInstanceObject>(TqWasmInstanceObject::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_wasm_instance_object(
+                    &mut rt::scoped(make_unique::<
+                        TqWasmInstanceObject,
+                        unique_ptr<TqWasmInstanceObject, default_delete<TqWasmInstanceObject>>,
+                    >(TqWasmInstanceObject::new(address)))
+                    .0,
                 ),
             )
         };
@@ -2432,8 +3027,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_wasm_memory_object(
-                    &mut rt::scoped(make_unique::<TqWasmMemoryObject>(TqWasmMemoryObject::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_wasm_memory_object(
+                    &mut rt::scoped(make_unique::<
+                        TqWasmMemoryObject,
+                        unique_ptr<TqWasmMemoryObject, default_delete<TqWasmMemoryObject>>,
+                    >(TqWasmMemoryObject::new(address)))
+                    .0,
                 ),
             )
         };
@@ -2443,8 +3042,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_wasm_module_object(
-                    &mut rt::scoped(make_unique::<TqWasmModuleObject>(TqWasmModuleObject::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_wasm_module_object(
+                    &mut rt::scoped(make_unique::<
+                        TqWasmModuleObject,
+                        unique_ptr<TqWasmModuleObject, default_delete<TqWasmModuleObject>>,
+                    >(TqWasmModuleObject::new(address)))
+                    .0,
                 ),
             )
         };
@@ -2454,8 +3057,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_wasm_suspending_object(
-                    &mut rt::scoped(make_unique::<TqWasmSuspendingObject>(TqWasmSuspendingObject::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_wasm_suspending_object(
+                    &mut rt::scoped(make_unique::<
+                        TqWasmSuspendingObject,
+                        unique_ptr<TqWasmSuspendingObject, default_delete<TqWasmSuspendingObject>>,
+                    >(TqWasmSuspendingObject::new(address)))
+                    .0,
                 ),
             )
         };
@@ -2465,8 +3072,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_wasm_table_object(
-                    &mut rt::scoped(make_unique::<TqWasmTableObject>(TqWasmTableObject::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_wasm_table_object(
+                    &mut rt::scoped(make_unique::<
+                        TqWasmTableObject,
+                        unique_ptr<TqWasmTableObject, default_delete<TqWasmTableObject>>,
+                    >(TqWasmTableObject::new(address)))
+                    .0,
                 ),
             )
         };
@@ -2476,8 +3087,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_wasm_tag_object(
-                    &mut rt::scoped(make_unique::<TqWasmTagObject>(TqWasmTagObject::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_wasm_tag_object(
+                    &mut rt::scoped(make_unique::<
+                        TqWasmTagObject,
+                        unique_ptr<TqWasmTagObject, default_delete<TqWasmTagObject>>,
+                    >(TqWasmTagObject::new(address)))
+                    .0,
                 ),
             )
         };
@@ -2487,8 +3102,11 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_string(
-                    &mut rt::scoped(make_unique::<TqString>(TqString::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_string(
+                    &mut rt::scoped(make_unique::<TqString, unique_ptr<TqString, default_delete<TqString>>>(
+                        TqString::new(address),
+                    ))
+                    .0,
                 ),
             )
         };
@@ -2498,8 +3116,11 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_name(
-                    &mut rt::scoped(make_unique::<TqName>(TqName::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_name(
+                    &mut rt::scoped(make_unique::<TqName, unique_ptr<TqName, default_delete<TqName>>>(TqName::new(
+                        address,
+                    )))
+                    .0,
                 ),
             )
         };
@@ -2509,8 +3130,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_primitive_heap_object(
-                    &mut rt::scoped(make_unique::<TqPrimitiveHeapObject>(TqPrimitiveHeapObject::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_primitive_heap_object(
+                    &mut rt::scoped(make_unique::<
+                        TqPrimitiveHeapObject,
+                        unique_ptr<TqPrimitiveHeapObject, default_delete<TqPrimitiveHeapObject>>,
+                    >(TqPrimitiveHeapObject::new(address)))
+                    .0,
                 ),
             )
         };
@@ -2520,8 +3145,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_promise_reaction_job_task(
-                    &mut rt::scoped(make_unique::<TqPromiseReactionJobTask>(TqPromiseReactionJobTask::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_promise_reaction_job_task(
+                    &mut rt::scoped(make_unique::<
+                        TqPromiseReactionJobTask,
+                        unique_ptr<TqPromiseReactionJobTask, default_delete<TqPromiseReactionJobTask>>,
+                    >(TqPromiseReactionJobTask::new(address)))
+                    .0,
                 ),
             )
         };
@@ -2531,8 +3160,11 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_microtask(
-                    &mut rt::scoped(make_unique::<TqMicrotask>(TqMicrotask::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_microtask(
+                    &mut rt::scoped(make_unique::<TqMicrotask, unique_ptr<TqMicrotask, default_delete<TqMicrotask>>>(
+                        TqMicrotask::new(address),
+                    ))
+                    .0,
                 ),
             )
         };
@@ -2542,8 +3174,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_data_handler(
-                    &mut rt::scoped(make_unique::<TqDataHandler>(TqDataHandler::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_data_handler(
+                    &mut rt::scoped(make_unique::<
+                        TqDataHandler,
+                        unique_ptr<TqDataHandler, default_delete<TqDataHandler>>,
+                    >(TqDataHandler::new(address)))
+                    .0,
                 ),
             )
         };
@@ -2553,8 +3189,11 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_struct(
-                    &mut rt::scoped(make_unique::<TqStruct>(TqStruct::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_struct(
+                    &mut rt::scoped(make_unique::<TqStruct, unique_ptr<TqStruct, default_delete<TqStruct>>>(
+                        TqStruct::new(address),
+                    ))
+                    .0,
                 ),
             )
         };
@@ -2564,10 +3203,11 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_uncompiled_data_with_preparse_data(
-                    &mut rt::scoped(make_unique::<TqUncompiledDataWithPreparseData>(
-                        TqUncompiledDataWithPreparseData::new(address),
-                    ))
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_uncompiled_data_with_preparse_data(
+                    &mut rt::scoped(make_unique::<
+                        TqUncompiledDataWithPreparseData,
+                        unique_ptr<TqUncompiledDataWithPreparseData, default_delete<TqUncompiledDataWithPreparseData>>,
+                    >(TqUncompiledDataWithPreparseData::new(address)))
                     .0,
                 ),
             )
@@ -2576,15 +3216,7 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
     }
     if eq_str(type_hint_string, c"v8::internal::UncompiledDataWithoutPreparseData".as_ptr()) {
         *ret = {
-            TypedObject::new(
-                TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_uncompiled_data_without_preparse_data(
-                    &mut rt::scoped(make_unique::<TqUncompiledDataWithoutPreparseData>(
-                        TqUncompiledDataWithoutPreparseData::new(address),
-                    ))
-                    .0,
-                ),
-            )
+            TypedObject::new(TypeCheckResult::UsedTypeHint, unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_uncompiled_data_without_preparse_data(&mut rt::scoped(make_unique::<TqUncompiledDataWithoutPreparseData, unique_ptr<TqUncompiledDataWithoutPreparseData, default_delete<TqUncompiledDataWithoutPreparseData>>>(TqUncompiledDataWithoutPreparseData::new(address))).0))
         };
         return;
     }
@@ -2592,8 +3224,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_uncompiled_data(
-                    &mut rt::scoped(make_unique::<TqUncompiledData>(TqUncompiledData::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_uncompiled_data(
+                    &mut rt::scoped(make_unique::<
+                        TqUncompiledData,
+                        unique_ptr<TqUncompiledData, default_delete<TqUncompiledData>>,
+                    >(TqUncompiledData::new(address)))
+                    .0,
                 ),
             )
         };
@@ -2603,8 +3239,13 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_regexp_data(
-                    &mut rt::scoped(make_unique::<TqRegExpData>(TqRegExpData::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_regexp_data(
+                    &mut rt::scoped(
+                        make_unique::<TqRegExpData, unique_ptr<TqRegExpData, default_delete<TqRegExpData>>>(
+                            TqRegExpData::new(address),
+                        ),
+                    )
+                    .0,
                 ),
             )
         };
@@ -2614,8 +3255,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_wasm_function_data(
-                    &mut rt::scoped(make_unique::<TqWasmFunctionData>(TqWasmFunctionData::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_wasm_function_data(
+                    &mut rt::scoped(make_unique::<
+                        TqWasmFunctionData,
+                        unique_ptr<TqWasmFunctionData, default_delete<TqWasmFunctionData>>,
+                    >(TqWasmFunctionData::new(address)))
+                    .0,
                 ),
             )
         };
@@ -2625,8 +3270,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_exposed_trusted_object(
-                    &mut rt::scoped(make_unique::<TqExposedTrustedObject>(TqExposedTrustedObject::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_exposed_trusted_object(
+                    &mut rt::scoped(make_unique::<
+                        TqExposedTrustedObject,
+                        unique_ptr<TqExposedTrustedObject, default_delete<TqExposedTrustedObject>>,
+                    >(TqExposedTrustedObject::new(address)))
+                    .0,
                 ),
             )
         };
@@ -2636,8 +3285,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_trusted_fixed_array_base(
-                    &mut rt::scoped(make_unique::<TqTrustedFixedArrayBase>(TqTrustedFixedArrayBase::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_trusted_fixed_array_base(
+                    &mut rt::scoped(make_unique::<
+                        TqTrustedFixedArrayBase,
+                        unique_ptr<TqTrustedFixedArrayBase, default_delete<TqTrustedFixedArrayBase>>,
+                    >(TqTrustedFixedArrayBase::new(address)))
+                    .0,
                 ),
             )
         };
@@ -2647,8 +3300,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_trusted_object(
-                    &mut rt::scoped(make_unique::<TqTrustedObject>(TqTrustedObject::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_trusted_object(
+                    &mut rt::scoped(make_unique::<
+                        TqTrustedObject,
+                        unique_ptr<TqTrustedObject, default_delete<TqTrustedObject>>,
+                    >(TqTrustedObject::new(address)))
+                    .0,
                 ),
             )
         };
@@ -2658,7 +3315,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_map(&mut rt::scoped(make_unique::<TqMap>(TqMap::new(address))).0),
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_map(
+                    &mut rt::scoped(make_unique::<TqMap, unique_ptr<TqMap, default_delete<TqMap>>>(TqMap::new(
+                        address,
+                    )))
+                    .0,
+                ),
             )
         };
         return;
@@ -2667,8 +3329,13 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_fixed_array(
-                    &mut rt::scoped(make_unique::<TqFixedArray>(TqFixedArray::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_fixed_array(
+                    &mut rt::scoped(
+                        make_unique::<TqFixedArray, unique_ptr<TqFixedArray, default_delete<TqFixedArray>>>(
+                            TqFixedArray::new(address),
+                        ),
+                    )
+                    .0,
                 ),
             )
         };
@@ -2678,8 +3345,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_weak_fixed_array(
-                    &mut rt::scoped(make_unique::<TqWeakFixedArray>(TqWeakFixedArray::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_weak_fixed_array(
+                    &mut rt::scoped(make_unique::<
+                        TqWeakFixedArray,
+                        unique_ptr<TqWeakFixedArray, default_delete<TqWeakFixedArray>>,
+                    >(TqWeakFixedArray::new(address)))
+                    .0,
                 ),
             )
         };
@@ -2689,8 +3360,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_fixed_array_base(
-                    &mut rt::scoped(make_unique::<TqFixedArrayBase>(TqFixedArrayBase::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_fixed_array_base(
+                    &mut rt::scoped(make_unique::<
+                        TqFixedArrayBase,
+                        unique_ptr<TqFixedArrayBase, default_delete<TqFixedArrayBase>>,
+                    >(TqFixedArrayBase::new(address)))
+                    .0,
                 ),
             )
         };
@@ -2700,8 +3375,11 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_context(
-                    &mut rt::scoped(make_unique::<TqContext>(TqContext::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_context(
+                    &mut rt::scoped(make_unique::<TqContext, unique_ptr<TqContext, default_delete<TqContext>>>(
+                        TqContext::new(address),
+                    ))
+                    .0,
                 ),
             )
         };
@@ -2711,8 +3389,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_turboshaft_float64_type(
-                    &mut rt::scoped(make_unique::<TqTurboshaftFloat64Type>(TqTurboshaftFloat64Type::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_turboshaft_float64_type(
+                    &mut rt::scoped(make_unique::<
+                        TqTurboshaftFloat64Type,
+                        unique_ptr<TqTurboshaftFloat64Type, default_delete<TqTurboshaftFloat64Type>>,
+                    >(TqTurboshaftFloat64Type::new(address)))
+                    .0,
                 ),
             )
         };
@@ -2722,8 +3404,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_turboshaft_word32_type(
-                    &mut rt::scoped(make_unique::<TqTurboshaftWord32Type>(TqTurboshaftWord32Type::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_turboshaft_word32_type(
+                    &mut rt::scoped(make_unique::<
+                        TqTurboshaftWord32Type,
+                        unique_ptr<TqTurboshaftWord32Type, default_delete<TqTurboshaftWord32Type>>,
+                    >(TqTurboshaftWord32Type::new(address)))
+                    .0,
                 ),
             )
         };
@@ -2733,8 +3419,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_turboshaft_word64_type(
-                    &mut rt::scoped(make_unique::<TqTurboshaftWord64Type>(TqTurboshaftWord64Type::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_turboshaft_word64_type(
+                    &mut rt::scoped(make_unique::<
+                        TqTurboshaftWord64Type,
+                        unique_ptr<TqTurboshaftWord64Type, default_delete<TqTurboshaftWord64Type>>,
+                    >(TqTurboshaftWord64Type::new(address)))
+                    .0,
                 ),
             )
         };
@@ -2744,8 +3434,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_turboshaft_type(
-                    &mut rt::scoped(make_unique::<TqTurboshaftType>(TqTurboshaftType::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_turboshaft_type(
+                    &mut rt::scoped(make_unique::<
+                        TqTurboshaftType,
+                        unique_ptr<TqTurboshaftType, default_delete<TqTurboshaftType>>,
+                    >(TqTurboshaftType::new(address)))
+                    .0,
                 ),
             )
         };
@@ -2755,8 +3449,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_turbofan_type(
-                    &mut rt::scoped(make_unique::<TqTurbofanType>(TqTurbofanType::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_turbofan_type(
+                    &mut rt::scoped(make_unique::<
+                        TqTurbofanType,
+                        unique_ptr<TqTurbofanType, default_delete<TqTurbofanType>>,
+                    >(TqTurbofanType::new(address)))
+                    .0,
                 ),
             )
         };
@@ -2766,8 +3464,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_small_ordered_hash_table(
-                    &mut rt::scoped(make_unique::<TqSmallOrderedHashTable>(TqSmallOrderedHashTable::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_small_ordered_hash_table(
+                    &mut rt::scoped(make_unique::<
+                        TqSmallOrderedHashTable,
+                        unique_ptr<TqSmallOrderedHashTable, default_delete<TqSmallOrderedHashTable>>,
+                    >(TqSmallOrderedHashTable::new(address)))
+                    .0,
                 ),
             )
         };
@@ -2777,10 +3479,11 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_template_info_with_properties(
-                    &mut rt::scoped(make_unique::<TqTemplateInfoWithProperties>(TqTemplateInfoWithProperties::new(
-                        address,
-                    )))
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_template_info_with_properties(
+                    &mut rt::scoped(make_unique::<
+                        TqTemplateInfoWithProperties,
+                        unique_ptr<TqTemplateInfoWithProperties, default_delete<TqTemplateInfoWithProperties>>,
+                    >(TqTemplateInfoWithProperties::new(address)))
                     .0,
                 ),
             )
@@ -2791,8 +3494,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_template_info(
-                    &mut rt::scoped(make_unique::<TqTemplateInfo>(TqTemplateInfo::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_template_info(
+                    &mut rt::scoped(make_unique::<
+                        TqTemplateInfo,
+                        unique_ptr<TqTemplateInfo, default_delete<TqTemplateInfo>>,
+                    >(TqTemplateInfo::new(address)))
+                    .0,
                 ),
             )
         };
@@ -2802,8 +3509,11 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_module(
-                    &mut rt::scoped(make_unique::<TqModule>(TqModule::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_module(
+                    &mut rt::scoped(make_unique::<TqModule, unique_ptr<TqModule, default_delete<TqModule>>>(
+                        TqModule::new(address),
+                    ))
+                    .0,
                 ),
             )
         };
@@ -2813,8 +3523,13 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_wasm_object(
-                    &mut rt::scoped(make_unique::<TqWasmObject>(TqWasmObject::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_wasm_object(
+                    &mut rt::scoped(
+                        make_unique::<TqWasmObject, unique_ptr<TqWasmObject, default_delete<TqWasmObject>>>(
+                            TqWasmObject::new(address),
+                        ),
+                    )
+                    .0,
                 ),
             )
         };
@@ -2824,8 +3539,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_js_module_namespace(
-                    &mut rt::scoped(make_unique::<TqJSModuleNamespace>(TqJSModuleNamespace::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_module_namespace(
+                    &mut rt::scoped(make_unique::<
+                        TqJSModuleNamespace,
+                        unique_ptr<TqJSModuleNamespace, default_delete<TqJSModuleNamespace>>,
+                    >(TqJSModuleNamespace::new(address)))
+                    .0,
                 ),
             )
         };
@@ -2835,8 +3554,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_js_special_object(
-                    &mut rt::scoped(make_unique::<TqJSSpecialObject>(TqJSSpecialObject::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_special_object(
+                    &mut rt::scoped(make_unique::<
+                        TqJSSpecialObject,
+                        unique_ptr<TqJSSpecialObject, default_delete<TqJSSpecialObject>>,
+                    >(TqJSSpecialObject::new(address)))
+                    .0,
                 ),
             )
         };
@@ -2846,8 +3569,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_js_custom_elements_object(
-                    &mut rt::scoped(make_unique::<TqJSCustomElementsObject>(TqJSCustomElementsObject::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_custom_elements_object(
+                    &mut rt::scoped(make_unique::<
+                        TqJSCustomElementsObject,
+                        unique_ptr<TqJSCustomElementsObject, default_delete<TqJSCustomElementsObject>>,
+                    >(TqJSCustomElementsObject::new(address)))
+                    .0,
                 ),
             )
         };
@@ -2857,10 +3584,11 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_js_data_view_or_rab_gsab_data_view(
-                    &mut rt::scoped(make_unique::<TqJSDataViewOrRabGsabDataView>(TqJSDataViewOrRabGsabDataView::new(
-                        address,
-                    )))
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_data_view_or_rab_gsab_data_view(
+                    &mut rt::scoped(make_unique::<
+                        TqJSDataViewOrRabGsabDataView,
+                        unique_ptr<TqJSDataViewOrRabGsabDataView, default_delete<TqJSDataViewOrRabGsabDataView>>,
+                    >(TqJSDataViewOrRabGsabDataView::new(address)))
                     .0,
                 ),
             )
@@ -2871,8 +3599,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_js_typed_array(
-                    &mut rt::scoped(make_unique::<TqJSTypedArray>(TqJSTypedArray::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_typed_array(
+                    &mut rt::scoped(make_unique::<
+                        TqJSTypedArray,
+                        unique_ptr<TqJSTypedArray, default_delete<TqJSTypedArray>>,
+                    >(TqJSTypedArray::new(address)))
+                    .0,
                 ),
             )
         };
@@ -2882,8 +3614,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_js_array_buffer_view(
-                    &mut rt::scoped(make_unique::<TqJSArrayBufferView>(TqJSArrayBufferView::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_array_buffer_view(
+                    &mut rt::scoped(make_unique::<
+                        TqJSArrayBufferView,
+                        unique_ptr<TqJSArrayBufferView, default_delete<TqJSArrayBufferView>>,
+                    >(TqJSArrayBufferView::new(address)))
+                    .0,
                 ),
             )
         };
@@ -2893,10 +3629,11 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_jsapi_object_with_embedder_slots(
-                    &mut rt::scoped(make_unique::<TqJSAPIObjectWithEmbedderSlots>(
-                        TqJSAPIObjectWithEmbedderSlots::new(address),
-                    ))
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_jsapi_object_with_embedder_slots(
+                    &mut rt::scoped(make_unique::<
+                        TqJSAPIObjectWithEmbedderSlots,
+                        unique_ptr<TqJSAPIObjectWithEmbedderSlots, default_delete<TqJSAPIObjectWithEmbedderSlots>>,
+                    >(TqJSAPIObjectWithEmbedderSlots::new(address)))
                     .0,
                 ),
             )
@@ -2907,9 +3644,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_js_function_with_prototype(
-                    &mut rt::scoped(make_unique::<TqJSFunctionWithPrototype>(TqJSFunctionWithPrototype::new(address)))
-                        .0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_function_with_prototype(
+                    &mut rt::scoped(make_unique::<
+                        TqJSFunctionWithPrototype,
+                        unique_ptr<TqJSFunctionWithPrototype, default_delete<TqJSFunctionWithPrototype>>,
+                    >(TqJSFunctionWithPrototype::new(address)))
+                    .0,
                 ),
             )
         };
@@ -2919,8 +3659,13 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_js_function(
-                    &mut rt::scoped(make_unique::<TqJSFunction>(TqJSFunction::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_function(
+                    &mut rt::scoped(
+                        make_unique::<TqJSFunction, unique_ptr<TqJSFunction, default_delete<TqJSFunction>>>(
+                            TqJSFunction::new(address),
+                        ),
+                    )
+                    .0,
                 ),
             )
         };
@@ -2928,15 +3673,7 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
     }
     if eq_str(type_hint_string, c"v8::internal::JSFunctionOrBoundFunctionOrWrappedFunction".as_ptr()) {
         *ret = {
-            TypedObject::new(
-                TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_js_function_or_bound_function_or_wrapped_function(
-                    &mut rt::scoped(make_unique::<TqJSFunctionOrBoundFunctionOrWrappedFunction>(
-                        TqJSFunctionOrBoundFunctionOrWrappedFunction::new(address),
-                    ))
-                    .0,
-                ),
-            )
+            TypedObject::new(TypeCheckResult::UsedTypeHint, unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_function_or_bound_function_or_wrapped_function(&mut rt::scoped(make_unique::<TqJSFunctionOrBoundFunctionOrWrappedFunction, unique_ptr<TqJSFunctionOrBoundFunctionOrWrappedFunction, default_delete<TqJSFunctionOrBoundFunctionOrWrappedFunction>>>(TqJSFunctionOrBoundFunctionOrWrappedFunction::new(address))).0))
         };
         return;
     }
@@ -2944,8 +3681,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_js_iterator_helper_simple(
-                    &mut rt::scoped(make_unique::<TqJSIteratorHelperSimple>(TqJSIteratorHelperSimple::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_iterator_helper_simple(
+                    &mut rt::scoped(make_unique::<
+                        TqJSIteratorHelperSimple,
+                        unique_ptr<TqJSIteratorHelperSimple, default_delete<TqJSIteratorHelperSimple>>,
+                    >(TqJSIteratorHelperSimple::new(address)))
+                    .0,
                 ),
             )
         };
@@ -2955,8 +3696,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_js_iterator_zip_helper(
-                    &mut rt::scoped(make_unique::<TqJSIteratorZipHelper>(TqJSIteratorZipHelper::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_iterator_zip_helper(
+                    &mut rt::scoped(make_unique::<
+                        TqJSIteratorZipHelper,
+                        unique_ptr<TqJSIteratorZipHelper, default_delete<TqJSIteratorZipHelper>>,
+                    >(TqJSIteratorZipHelper::new(address)))
+                    .0,
                 ),
             )
         };
@@ -2966,8 +3711,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_js_iterator_helper(
-                    &mut rt::scoped(make_unique::<TqJSIteratorHelper>(TqJSIteratorHelper::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_iterator_helper(
+                    &mut rt::scoped(make_unique::<
+                        TqJSIteratorHelper,
+                        unique_ptr<TqJSIteratorHelper, default_delete<TqJSIteratorHelper>>,
+                    >(TqJSIteratorHelper::new(address)))
+                    .0,
                 ),
             )
         };
@@ -2977,8 +3726,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_js_map_iterator(
-                    &mut rt::scoped(make_unique::<TqJSMapIterator>(TqJSMapIterator::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_map_iterator(
+                    &mut rt::scoped(make_unique::<
+                        TqJSMapIterator,
+                        unique_ptr<TqJSMapIterator, default_delete<TqJSMapIterator>>,
+                    >(TqJSMapIterator::new(address)))
+                    .0,
                 ),
             )
         };
@@ -2988,8 +3741,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_js_set_iterator(
-                    &mut rt::scoped(make_unique::<TqJSSetIterator>(TqJSSetIterator::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_set_iterator(
+                    &mut rt::scoped(make_unique::<
+                        TqJSSetIterator,
+                        unique_ptr<TqJSSetIterator, default_delete<TqJSSetIterator>>,
+                    >(TqJSSetIterator::new(address)))
+                    .0,
                 ),
             )
         };
@@ -2999,8 +3756,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_js_collection_iterator(
-                    &mut rt::scoped(make_unique::<TqJSCollectionIterator>(TqJSCollectionIterator::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_collection_iterator(
+                    &mut rt::scoped(make_unique::<
+                        TqJSCollectionIterator,
+                        unique_ptr<TqJSCollectionIterator, default_delete<TqJSCollectionIterator>>,
+                    >(TqJSCollectionIterator::new(address)))
+                    .0,
                 ),
             )
         };
@@ -3010,8 +3771,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_js_disposable_stack_base(
-                    &mut rt::scoped(make_unique::<TqJSDisposableStackBase>(TqJSDisposableStackBase::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_disposable_stack_base(
+                    &mut rt::scoped(make_unique::<
+                        TqJSDisposableStackBase,
+                        unique_ptr<TqJSDisposableStackBase, default_delete<TqJSDisposableStackBase>>,
+                    >(TqJSDisposableStackBase::new(address)))
+                    .0,
                 ),
             )
         };
@@ -3021,8 +3786,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_js_generator_object(
-                    &mut rt::scoped(make_unique::<TqJSGeneratorObject>(TqJSGeneratorObject::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_generator_object(
+                    &mut rt::scoped(make_unique::<
+                        TqJSGeneratorObject,
+                        unique_ptr<TqJSGeneratorObject, default_delete<TqJSGeneratorObject>>,
+                    >(TqJSGeneratorObject::new(address)))
+                    .0,
                 ),
             )
         };
@@ -3032,8 +3801,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_js_collection(
-                    &mut rt::scoped(make_unique::<TqJSCollection>(TqJSCollection::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_collection(
+                    &mut rt::scoped(make_unique::<
+                        TqJSCollection,
+                        unique_ptr<TqJSCollection, default_delete<TqJSCollection>>,
+                    >(TqJSCollection::new(address)))
+                    .0,
                 ),
             )
         };
@@ -3043,10 +3816,11 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_js_object_with_embedder_slots(
-                    &mut rt::scoped(make_unique::<TqJSObjectWithEmbedderSlots>(TqJSObjectWithEmbedderSlots::new(
-                        address,
-                    )))
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_object_with_embedder_slots(
+                    &mut rt::scoped(make_unique::<
+                        TqJSObjectWithEmbedderSlots,
+                        unique_ptr<TqJSObjectWithEmbedderSlots, default_delete<TqJSObjectWithEmbedderSlots>>,
+                    >(TqJSObjectWithEmbedderSlots::new(address)))
                     .0,
                 ),
             )
@@ -3057,8 +3831,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_js_weak_collection(
-                    &mut rt::scoped(make_unique::<TqJSWeakCollection>(TqJSWeakCollection::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_weak_collection(
+                    &mut rt::scoped(make_unique::<
+                        TqJSWeakCollection,
+                        unique_ptr<TqJSWeakCollection, default_delete<TqJSWeakCollection>>,
+                    >(TqJSWeakCollection::new(address)))
+                    .0,
                 ),
             )
         };
@@ -3068,8 +3846,11 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_js_object(
-                    &mut rt::scoped(make_unique::<TqJSObject>(TqJSObject::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_object(
+                    &mut rt::scoped(make_unique::<TqJSObject, unique_ptr<TqJSObject, default_delete<TqJSObject>>>(
+                        TqJSObject::new(address),
+                    ))
+                    .0,
                 ),
             )
         };
@@ -3079,8 +3860,13 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_js_receiver(
-                    &mut rt::scoped(make_unique::<TqJSReceiver>(TqJSReceiver::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_receiver(
+                    &mut rt::scoped(
+                        make_unique::<TqJSReceiver, unique_ptr<TqJSReceiver, default_delete<TqJSReceiver>>>(
+                            TqJSReceiver::new(address),
+                        ),
+                    )
+                    .0,
                 ),
             )
         };
@@ -3090,8 +3876,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_seq_one_byte_string(
-                    &mut rt::scoped(make_unique::<TqSeqOneByteString>(TqSeqOneByteString::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_seq_one_byte_string(
+                    &mut rt::scoped(make_unique::<
+                        TqSeqOneByteString,
+                        unique_ptr<TqSeqOneByteString, default_delete<TqSeqOneByteString>>,
+                    >(TqSeqOneByteString::new(address)))
+                    .0,
                 ),
             )
         };
@@ -3101,8 +3891,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_seq_two_byte_string(
-                    &mut rt::scoped(make_unique::<TqSeqTwoByteString>(TqSeqTwoByteString::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_seq_two_byte_string(
+                    &mut rt::scoped(make_unique::<
+                        TqSeqTwoByteString,
+                        unique_ptr<TqSeqTwoByteString, default_delete<TqSeqTwoByteString>>,
+                    >(TqSeqTwoByteString::new(address)))
+                    .0,
                 ),
             )
         };
@@ -3112,8 +3906,13 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_cons_string(
-                    &mut rt::scoped(make_unique::<TqConsString>(TqConsString::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_cons_string(
+                    &mut rt::scoped(
+                        make_unique::<TqConsString, unique_ptr<TqConsString, default_delete<TqConsString>>>(
+                            TqConsString::new(address),
+                        ),
+                    )
+                    .0,
                 ),
             )
         };
@@ -3123,8 +3922,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_external_one_byte_string(
-                    &mut rt::scoped(make_unique::<TqExternalOneByteString>(TqExternalOneByteString::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_external_one_byte_string(
+                    &mut rt::scoped(make_unique::<
+                        TqExternalOneByteString,
+                        unique_ptr<TqExternalOneByteString, default_delete<TqExternalOneByteString>>,
+                    >(TqExternalOneByteString::new(address)))
+                    .0,
                 ),
             )
         };
@@ -3134,8 +3937,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_external_two_byte_string(
-                    &mut rt::scoped(make_unique::<TqExternalTwoByteString>(TqExternalTwoByteString::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_external_two_byte_string(
+                    &mut rt::scoped(make_unique::<
+                        TqExternalTwoByteString,
+                        unique_ptr<TqExternalTwoByteString, default_delete<TqExternalTwoByteString>>,
+                    >(TqExternalTwoByteString::new(address)))
+                    .0,
                 ),
             )
         };
@@ -3145,8 +3952,12 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_sliced_string(
-                    &mut rt::scoped(make_unique::<TqSlicedString>(TqSlicedString::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_sliced_string(
+                    &mut rt::scoped(make_unique::<
+                        TqSlicedString,
+                        unique_ptr<TqSlicedString, default_delete<TqSlicedString>>,
+                    >(TqSlicedString::new(address)))
+                    .0,
                 ),
             )
         };
@@ -3156,8 +3967,13 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UsedTypeHint,
-                UniquePtrTqObject::from_unique_ptr_tq_thin_string(
-                    &mut rt::scoped(make_unique::<TqThinString>(TqThinString::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_thin_string(
+                    &mut rt::scoped(
+                        make_unique::<TqThinString, unique_ptr<TqThinString, default_delete<TqThinString>>>(
+                            TqThinString::new(address),
+                        ),
+                    )
+                    .0,
                 ),
             )
         };
@@ -3166,8 +3982,14 @@ pub unsafe fn get_typed_object_by_hint(ret: *mut TypedObject, address: usize, ty
     *ret = {
         TypedObject::new(
             TypeCheckResult::UnknownTypeHint,
-            UniquePtrTqObject::from_unique_ptr::<UniquePtrTqHeapObject, TqHeapObject>(
-                &mut rt::scoped(make_unique::<TqHeapObject>(TqHeapObject::new(address))).0,
+            unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr::<
+                unique_ptr<TqHeapObject, default_delete<TqHeapObject>>,
+                TqHeapObject,
+            >(
+                &mut rt::scoped(make_unique::<TqHeapObject, unique_ptr<TqHeapObject, default_delete<TqHeapObject>>>(
+                    TqHeapObject::new(address),
+                ))
+                .0,
             ),
         )
     };
@@ -3194,8 +4016,13 @@ impl StringGetDispatcher {
         *ret = {
             TypedObject::new(
                 type_source,
-                UniquePtrTqObject::from_unique_ptr_tq_cons_string(
-                    &mut rt::scoped(make_unique::<TqConsString>(TqConsString::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_cons_string(
+                    &mut rt::scoped(
+                        make_unique::<TqConsString, unique_ptr<TqConsString, default_delete<TqConsString>>>(
+                            TqConsString::new(address),
+                        ),
+                    )
+                    .0,
                 ),
             )
         };
@@ -3206,8 +4033,12 @@ impl StringGetDispatcher {
         *ret = {
             TypedObject::new(
                 type_source,
-                UniquePtrTqObject::from_unique_ptr_tq_external_one_byte_string(
-                    &mut rt::scoped(make_unique::<TqExternalOneByteString>(TqExternalOneByteString::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_external_one_byte_string(
+                    &mut rt::scoped(make_unique::<
+                        TqExternalOneByteString,
+                        unique_ptr<TqExternalOneByteString, default_delete<TqExternalOneByteString>>,
+                    >(TqExternalOneByteString::new(address)))
+                    .0,
                 ),
             )
         };
@@ -3218,8 +4049,12 @@ impl StringGetDispatcher {
         *ret = {
             TypedObject::new(
                 type_source,
-                UniquePtrTqObject::from_unique_ptr_tq_external_two_byte_string(
-                    &mut rt::scoped(make_unique::<TqExternalTwoByteString>(TqExternalTwoByteString::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_external_two_byte_string(
+                    &mut rt::scoped(make_unique::<
+                        TqExternalTwoByteString,
+                        unique_ptr<TqExternalTwoByteString, default_delete<TqExternalTwoByteString>>,
+                    >(TqExternalTwoByteString::new(address)))
+                    .0,
                 ),
             )
         };
@@ -3230,8 +4065,12 @@ impl StringGetDispatcher {
         *ret = {
             TypedObject::new(
                 type_source,
-                UniquePtrTqObject::from_unique_ptr_tq_seq_one_byte_string(
-                    &mut rt::scoped(make_unique::<TqSeqOneByteString>(TqSeqOneByteString::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_seq_one_byte_string(
+                    &mut rt::scoped(make_unique::<
+                        TqSeqOneByteString,
+                        unique_ptr<TqSeqOneByteString, default_delete<TqSeqOneByteString>>,
+                    >(TqSeqOneByteString::new(address)))
+                    .0,
                 ),
             )
         };
@@ -3242,8 +4081,12 @@ impl StringGetDispatcher {
         *ret = {
             TypedObject::new(
                 type_source,
-                UniquePtrTqObject::from_unique_ptr_tq_seq_two_byte_string(
-                    &mut rt::scoped(make_unique::<TqSeqTwoByteString>(TqSeqTwoByteString::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_seq_two_byte_string(
+                    &mut rt::scoped(make_unique::<
+                        TqSeqTwoByteString,
+                        unique_ptr<TqSeqTwoByteString, default_delete<TqSeqTwoByteString>>,
+                    >(TqSeqTwoByteString::new(address)))
+                    .0,
                 ),
             )
         };
@@ -3254,8 +4097,12 @@ impl StringGetDispatcher {
         *ret = {
             TypedObject::new(
                 type_source,
-                UniquePtrTqObject::from_unique_ptr_tq_sliced_string(
-                    &mut rt::scoped(make_unique::<TqSlicedString>(TqSlicedString::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_sliced_string(
+                    &mut rt::scoped(make_unique::<
+                        TqSlicedString,
+                        unique_ptr<TqSlicedString, default_delete<TqSlicedString>>,
+                    >(TqSlicedString::new(address)))
+                    .0,
                 ),
             )
         };
@@ -3266,8 +4113,13 @@ impl StringGetDispatcher {
         *ret = {
             TypedObject::new(
                 type_source,
-                UniquePtrTqObject::from_unique_ptr_tq_thin_string(
-                    &mut rt::scoped(make_unique::<TqThinString>(TqThinString::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_thin_string(
+                    &mut rt::scoped(
+                        make_unique::<TqThinString, unique_ptr<TqThinString, default_delete<TqThinString>>>(
+                            TqThinString::new(address),
+                        ),
+                    )
+                    .0,
                 ),
             )
         };
@@ -3278,8 +4130,11 @@ impl StringGetDispatcher {
         *ret = {
             TypedObject::new(
                 TypeCheckResult::UnknownInstanceType,
-                UniquePtrTqObject::from_unique_ptr_tq_string(
-                    &mut rt::scoped(make_unique::<TqString>(TqString::new(address))).0,
+                unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_string(
+                    &mut rt::scoped(make_unique::<TqString, unique_ptr<TqString, default_delete<TqString>>>(
+                        TqString::new(address),
+                    ))
+                    .0,
                 ),
             )
         };
@@ -3297,8 +4152,11 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_symbol(
-                        &mut rt::scoped(make_unique::<TqSymbol>(TqSymbol::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_symbol(
+                        &mut rt::scoped(make_unique::<TqSymbol, unique_ptr<TqSymbol, default_delete<TqSymbol>>>(
+                            TqSymbol::new(address),
+                        ))
+                        .0,
                     ),
                 )
             };
@@ -3307,8 +4165,12 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_heap_number(
-                        &mut rt::scoped(make_unique::<TqHeapNumber>(TqHeapNumber::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_heap_number(
+                        &mut rt::scoped(make_unique::<
+                            TqHeapNumber,
+                            unique_ptr<TqHeapNumber, default_delete<TqHeapNumber>>,
+                        >(TqHeapNumber::new(address)))
+                        .0,
                     ),
                 )
             };
@@ -3317,44 +4179,35 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_oddball(
-                        &mut rt::scoped(make_unique::<TqOddball>(TqOddball::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_oddball(
+                        &mut rt::scoped(make_unique::<TqOddball, unique_ptr<TqOddball, default_delete<TqOddball>>>(
+                            TqOddball::new(address),
+                        ))
+                        .0,
                     ),
                 )
             };
         }
         instance_types::PROMISE_FULFILL_REACTION_JOB_TASK_TYPE => {
             *ret = {
-                TypedObject::new(
-                    type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_promise_fulfill_reaction_job_task(
-                        &mut rt::scoped(make_unique::<TqPromiseFulfillReactionJobTask>(
-                            TqPromiseFulfillReactionJobTask::new(address),
-                        ))
-                        .0,
-                    ),
-                )
+                TypedObject::new(type_source, unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_promise_fulfill_reaction_job_task(&mut rt::scoped(make_unique::<TqPromiseFulfillReactionJobTask, unique_ptr<TqPromiseFulfillReactionJobTask, default_delete<TqPromiseFulfillReactionJobTask>>>(TqPromiseFulfillReactionJobTask::new(address))).0))
             };
         }
         instance_types::PROMISE_REJECT_REACTION_JOB_TASK_TYPE => {
             *ret = {
-                TypedObject::new(
-                    type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_promise_reject_reaction_job_task(
-                        &mut rt::scoped(make_unique::<TqPromiseRejectReactionJobTask>(
-                            TqPromiseRejectReactionJobTask::new(address),
-                        ))
-                        .0,
-                    ),
-                )
+                TypedObject::new(type_source, unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_promise_reject_reaction_job_task(&mut rt::scoped(make_unique::<TqPromiseRejectReactionJobTask, unique_ptr<TqPromiseRejectReactionJobTask, default_delete<TqPromiseRejectReactionJobTask>>>(TqPromiseRejectReactionJobTask::new(address))).0))
             };
         }
         instance_types::ASYNC_RESUME_TASK_TYPE => {
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_async_resume_task(
-                        &mut rt::scoped(make_unique::<TqAsyncResumeTask>(TqAsyncResumeTask::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_async_resume_task(
+                        &mut rt::scoped(make_unique::<
+                            TqAsyncResumeTask,
+                            unique_ptr<TqAsyncResumeTask, default_delete<TqAsyncResumeTask>>,
+                        >(TqAsyncResumeTask::new(address)))
+                        .0,
                     ),
                 )
             };
@@ -3363,8 +4216,12 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_callable_task(
-                        &mut rt::scoped(make_unique::<TqCallableTask>(TqCallableTask::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_callable_task(
+                        &mut rt::scoped(make_unique::<
+                            TqCallableTask,
+                            unique_ptr<TqCallableTask, default_delete<TqCallableTask>>,
+                        >(TqCallableTask::new(address)))
+                        .0,
                     ),
                 )
             };
@@ -3373,31 +4230,31 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_callback_task(
-                        &mut rt::scoped(make_unique::<TqCallbackTask>(TqCallbackTask::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_callback_task(
+                        &mut rt::scoped(make_unique::<
+                            TqCallbackTask,
+                            unique_ptr<TqCallbackTask, default_delete<TqCallbackTask>>,
+                        >(TqCallbackTask::new(address)))
+                        .0,
                     ),
                 )
             };
         }
         instance_types::PROMISE_RESOLVE_THENABLE_JOB_TASK_TYPE => {
             *ret = {
-                TypedObject::new(
-                    type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_promise_resolve_thenable_job_task(
-                        &mut rt::scoped(make_unique::<TqPromiseResolveThenableJobTask>(
-                            TqPromiseResolveThenableJobTask::new(address),
-                        ))
-                        .0,
-                    ),
-                )
+                TypedObject::new(type_source, unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_promise_resolve_thenable_job_task(&mut rt::scoped(make_unique::<TqPromiseResolveThenableJobTask, unique_ptr<TqPromiseResolveThenableJobTask, default_delete<TqPromiseResolveThenableJobTask>>>(TqPromiseResolveThenableJobTask::new(address))).0))
             };
         }
         instance_types::ACCESS_CHECK_INFO_TYPE => {
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_access_check_info(
-                        &mut rt::scoped(make_unique::<TqAccessCheckInfo>(TqAccessCheckInfo::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_access_check_info(
+                        &mut rt::scoped(make_unique::<
+                            TqAccessCheckInfo,
+                            unique_ptr<TqAccessCheckInfo, default_delete<TqAccessCheckInfo>>,
+                        >(TqAccessCheckInfo::new(address)))
+                        .0,
                     ),
                 )
             };
@@ -3406,9 +4263,12 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_aliased_arguments_entry(
-                        &mut rt::scoped(make_unique::<TqAliasedArgumentsEntry>(TqAliasedArgumentsEntry::new(address)))
-                            .0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_aliased_arguments_entry(
+                        &mut rt::scoped(make_unique::<
+                            TqAliasedArgumentsEntry,
+                            unique_ptr<TqAliasedArgumentsEntry, default_delete<TqAliasedArgumentsEntry>>,
+                        >(TqAliasedArgumentsEntry::new(address)))
+                        .0,
                     ),
                 )
             };
@@ -3417,10 +4277,11 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_array_boilerplate_description(
-                        &mut rt::scoped(make_unique::<TqArrayBoilerplateDescription>(
-                            TqArrayBoilerplateDescription::new(address),
-                        ))
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_array_boilerplate_description(
+                        &mut rt::scoped(make_unique::<
+                            TqArrayBoilerplateDescription,
+                            unique_ptr<TqArrayBoilerplateDescription, default_delete<TqArrayBoilerplateDescription>>,
+                        >(TqArrayBoilerplateDescription::new(address)))
                         .0,
                     ),
                 )
@@ -3430,9 +4291,12 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_async_generator_request(
-                        &mut rt::scoped(make_unique::<TqAsyncGeneratorRequest>(TqAsyncGeneratorRequest::new(address)))
-                            .0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_async_generator_request(
+                        &mut rt::scoped(make_unique::<
+                            TqAsyncGeneratorRequest,
+                            unique_ptr<TqAsyncGeneratorRequest, default_delete<TqAsyncGeneratorRequest>>,
+                        >(TqAsyncGeneratorRequest::new(address)))
+                        .0,
                     ),
                 )
             };
@@ -3441,8 +4305,12 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_break_point(
-                        &mut rt::scoped(make_unique::<TqBreakPoint>(TqBreakPoint::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_break_point(
+                        &mut rt::scoped(make_unique::<
+                            TqBreakPoint,
+                            unique_ptr<TqBreakPoint, default_delete<TqBreakPoint>>,
+                        >(TqBreakPoint::new(address)))
+                        .0,
                     ),
                 )
             };
@@ -3451,8 +4319,12 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_break_point_info(
-                        &mut rt::scoped(make_unique::<TqBreakPointInfo>(TqBreakPointInfo::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_break_point_info(
+                        &mut rt::scoped(make_unique::<
+                            TqBreakPointInfo,
+                            unique_ptr<TqBreakPointInfo, default_delete<TqBreakPointInfo>>,
+                        >(TqBreakPointInfo::new(address)))
+                        .0,
                     ),
                 )
             };
@@ -3461,8 +4333,12 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_bytecode_wrapper(
-                        &mut rt::scoped(make_unique::<TqBytecodeWrapper>(TqBytecodeWrapper::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_bytecode_wrapper(
+                        &mut rt::scoped(make_unique::<
+                            TqBytecodeWrapper,
+                            unique_ptr<TqBytecodeWrapper, default_delete<TqBytecodeWrapper>>,
+                        >(TqBytecodeWrapper::new(address)))
+                        .0,
                     ),
                 )
             };
@@ -3471,8 +4347,12 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_call_site_info(
-                        &mut rt::scoped(make_unique::<TqCallSiteInfo>(TqCallSiteInfo::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_call_site_info(
+                        &mut rt::scoped(make_unique::<
+                            TqCallSiteInfo,
+                            unique_ptr<TqCallSiteInfo, default_delete<TqCallSiteInfo>>,
+                        >(TqCallSiteInfo::new(address)))
+                        .0,
                     ),
                 )
             };
@@ -3481,8 +4361,12 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_class_boilerplate(
-                        &mut rt::scoped(make_unique::<TqClassBoilerplate>(TqClassBoilerplate::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_class_boilerplate(
+                        &mut rt::scoped(make_unique::<
+                            TqClassBoilerplate,
+                            unique_ptr<TqClassBoilerplate, default_delete<TqClassBoilerplate>>,
+                        >(TqClassBoilerplate::new(address)))
+                        .0,
                     ),
                 )
             };
@@ -3491,8 +4375,12 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_debug_script_scope_info(
-                        &mut rt::scoped(make_unique::<TqDebugScriptScopeInfo>(TqDebugScriptScopeInfo::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_debug_script_scope_info(
+                        &mut rt::scoped(make_unique::<
+                            TqDebugScriptScopeInfo,
+                            unique_ptr<TqDebugScriptScopeInfo, default_delete<TqDebugScriptScopeInfo>>,
+                        >(TqDebugScriptScopeInfo::new(address)))
+                        .0,
                     ),
                 )
             };
@@ -3501,8 +4389,13 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_enum_cache(
-                        &mut rt::scoped(make_unique::<TqEnumCache>(TqEnumCache::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_enum_cache(
+                        &mut rt::scoped(
+                            make_unique::<TqEnumCache, unique_ptr<TqEnumCache, default_delete<TqEnumCache>>>(
+                                TqEnumCache::new(address),
+                            ),
+                        )
+                        .0,
                     ),
                 )
             };
@@ -3511,8 +4404,12 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_error_stack_data(
-                        &mut rt::scoped(make_unique::<TqErrorStackData>(TqErrorStackData::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_error_stack_data(
+                        &mut rt::scoped(make_unique::<
+                            TqErrorStackData,
+                            unique_ptr<TqErrorStackData, default_delete<TqErrorStackData>>,
+                        >(TqErrorStackData::new(address)))
+                        .0,
                     ),
                 )
             };
@@ -3521,8 +4418,12 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_feedback_cell(
-                        &mut rt::scoped(make_unique::<TqFeedbackCell>(TqFeedbackCell::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_feedback_cell(
+                        &mut rt::scoped(make_unique::<
+                            TqFeedbackCell,
+                            unique_ptr<TqFeedbackCell, default_delete<TqFeedbackCell>>,
+                        >(TqFeedbackCell::new(address)))
+                        .0,
                     ),
                 )
             };
@@ -3531,9 +4432,12 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_for_in_enumerator_holder(
-                        &mut rt::scoped(make_unique::<TqForInEnumeratorHolder>(TqForInEnumeratorHolder::new(address)))
-                            .0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_for_in_enumerator_holder(
+                        &mut rt::scoped(make_unique::<
+                            TqForInEnumeratorHolder,
+                            unique_ptr<TqForInEnumeratorHolder, default_delete<TqForInEnumeratorHolder>>,
+                        >(TqForInEnumeratorHolder::new(address)))
+                        .0,
                     ),
                 )
             };
@@ -3542,10 +4446,11 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_function_template_rare_data(
-                        &mut rt::scoped(make_unique::<TqFunctionTemplateRareData>(TqFunctionTemplateRareData::new(
-                            address,
-                        )))
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_function_template_rare_data(
+                        &mut rt::scoped(make_unique::<
+                            TqFunctionTemplateRareData,
+                            unique_ptr<TqFunctionTemplateRareData, default_delete<TqFunctionTemplateRareData>>,
+                        >(TqFunctionTemplateRareData::new(address)))
                         .0,
                     ),
                 )
@@ -3555,8 +4460,12 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_module_request(
-                        &mut rt::scoped(make_unique::<TqModuleRequest>(TqModuleRequest::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_module_request(
+                        &mut rt::scoped(make_unique::<
+                            TqModuleRequest,
+                            unique_ptr<TqModuleRequest, default_delete<TqModuleRequest>>,
+                        >(TqModuleRequest::new(address)))
+                        .0,
                     ),
                 )
             };
@@ -3565,8 +4474,12 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_promise_capability(
-                        &mut rt::scoped(make_unique::<TqPromiseCapability>(TqPromiseCapability::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_promise_capability(
+                        &mut rt::scoped(make_unique::<
+                            TqPromiseCapability,
+                            unique_ptr<TqPromiseCapability, default_delete<TqPromiseCapability>>,
+                        >(TqPromiseCapability::new(address)))
+                        .0,
                     ),
                 )
             };
@@ -3575,8 +4488,12 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_promise_reaction(
-                        &mut rt::scoped(make_unique::<TqPromiseReaction>(TqPromiseReaction::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_promise_reaction(
+                        &mut rt::scoped(make_unique::<
+                            TqPromiseReaction,
+                            unique_ptr<TqPromiseReaction, default_delete<TqPromiseReaction>>,
+                        >(TqPromiseReaction::new(address)))
+                        .0,
                     ),
                 )
             };
@@ -3585,10 +4502,11 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_property_descriptor_object(
-                        &mut rt::scoped(make_unique::<TqPropertyDescriptorObject>(TqPropertyDescriptorObject::new(
-                            address,
-                        )))
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_property_descriptor_object(
+                        &mut rt::scoped(make_unique::<
+                            TqPropertyDescriptorObject,
+                            unique_ptr<TqPropertyDescriptorObject, default_delete<TqPropertyDescriptorObject>>,
+                        >(TqPropertyDescriptorObject::new(address)))
                         .0,
                     ),
                 )
@@ -3598,8 +4516,12 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_prototype_info(
-                        &mut rt::scoped(make_unique::<TqPrototypeInfo>(TqPrototypeInfo::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_prototype_info(
+                        &mut rt::scoped(make_unique::<
+                            TqPrototypeInfo,
+                            unique_ptr<TqPrototypeInfo, default_delete<TqPrototypeInfo>>,
+                        >(TqPrototypeInfo::new(address)))
+                        .0,
                     ),
                 )
             };
@@ -3608,10 +4530,11 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_prototype_shared_closure_info(
-                        &mut rt::scoped(make_unique::<TqPrototypeSharedClosureInfo>(
-                            TqPrototypeSharedClosureInfo::new(address),
-                        ))
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_prototype_shared_closure_info(
+                        &mut rt::scoped(make_unique::<
+                            TqPrototypeSharedClosureInfo,
+                            unique_ptr<TqPrototypeSharedClosureInfo, default_delete<TqPrototypeSharedClosureInfo>>,
+                        >(TqPrototypeSharedClosureInfo::new(address)))
                         .0,
                     ),
                 )
@@ -3621,10 +4544,11 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_regexp_boilerplate_description(
-                        &mut rt::scoped(make_unique::<TqRegExpBoilerplateDescription>(
-                            TqRegExpBoilerplateDescription::new(address),
-                        ))
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_regexp_boilerplate_description(
+                        &mut rt::scoped(make_unique::<
+                            TqRegExpBoilerplateDescription,
+                            unique_ptr<TqRegExpBoilerplateDescription, default_delete<TqRegExpBoilerplateDescription>>,
+                        >(TqRegExpBoilerplateDescription::new(address)))
                         .0,
                     ),
                 )
@@ -3634,8 +4558,12 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_regexp_data_wrapper(
-                        &mut rt::scoped(make_unique::<TqRegExpDataWrapper>(TqRegExpDataWrapper::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_regexp_data_wrapper(
+                        &mut rt::scoped(make_unique::<
+                            TqRegExpDataWrapper,
+                            unique_ptr<TqRegExpDataWrapper, default_delete<TqRegExpDataWrapper>>,
+                        >(TqRegExpDataWrapper::new(address)))
+                        .0,
                     ),
                 )
             };
@@ -3644,8 +4572,11 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_script(
-                        &mut rt::scoped(make_unique::<TqScript>(TqScript::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_script(
+                        &mut rt::scoped(make_unique::<TqScript, unique_ptr<TqScript, default_delete<TqScript>>>(
+                            TqScript::new(address),
+                        ))
+                        .0,
                     ),
                 )
             };
@@ -3654,8 +4585,12 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_script_or_module(
-                        &mut rt::scoped(make_unique::<TqScriptOrModule>(TqScriptOrModule::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_script_or_module(
+                        &mut rt::scoped(make_unique::<
+                            TqScriptOrModule,
+                            unique_ptr<TqScriptOrModule, default_delete<TqScriptOrModule>>,
+                        >(TqScriptOrModule::new(address)))
+                        .0,
                     ),
                 )
             };
@@ -3664,10 +4599,11 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_source_text_module_info_entry(
-                        &mut rt::scoped(make_unique::<TqSourceTextModuleInfoEntry>(TqSourceTextModuleInfoEntry::new(
-                            address,
-                        )))
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_source_text_module_info_entry(
+                        &mut rt::scoped(make_unique::<
+                            TqSourceTextModuleInfoEntry,
+                            unique_ptr<TqSourceTextModuleInfoEntry, default_delete<TqSourceTextModuleInfoEntry>>,
+                        >(TqSourceTextModuleInfoEntry::new(address)))
                         .0,
                     ),
                 )
@@ -3677,8 +4613,12 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_stack_frame_info(
-                        &mut rt::scoped(make_unique::<TqStackFrameInfo>(TqStackFrameInfo::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_stack_frame_info(
+                        &mut rt::scoped(make_unique::<
+                            TqStackFrameInfo,
+                            unique_ptr<TqStackFrameInfo, default_delete<TqStackFrameInfo>>,
+                        >(TqStackFrameInfo::new(address)))
+                        .0,
                     ),
                 )
             };
@@ -3687,8 +4627,12 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_stack_trace_info(
-                        &mut rt::scoped(make_unique::<TqStackTraceInfo>(TqStackTraceInfo::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_stack_trace_info(
+                        &mut rt::scoped(make_unique::<
+                            TqStackTraceInfo,
+                            unique_ptr<TqStackTraceInfo, default_delete<TqStackTraceInfo>>,
+                        >(TqStackTraceInfo::new(address)))
+                        .0,
                     ),
                 )
             };
@@ -3697,10 +4641,11 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_template_object_description(
-                        &mut rt::scoped(make_unique::<TqTemplateObjectDescription>(TqTemplateObjectDescription::new(
-                            address,
-                        )))
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_template_object_description(
+                        &mut rt::scoped(make_unique::<
+                            TqTemplateObjectDescription,
+                            unique_ptr<TqTemplateObjectDescription, default_delete<TqTemplateObjectDescription>>,
+                        >(TqTemplateObjectDescription::new(address)))
                         .0,
                     ),
                 )
@@ -3710,44 +4655,36 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_wasm_exception_tag(
-                        &mut rt::scoped(make_unique::<TqWasmExceptionTag>(TqWasmExceptionTag::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_wasm_exception_tag(
+                        &mut rt::scoped(make_unique::<
+                            TqWasmExceptionTag,
+                            unique_ptr<TqWasmExceptionTag, default_delete<TqWasmExceptionTag>>,
+                        >(TqWasmExceptionTag::new(address)))
+                        .0,
                     ),
                 )
             };
         }
         instance_types::UNCOMPILED_DATA_WITH_PREPARSE_DATA_AND_JOB_TYPE => {
             *ret = {
-                TypedObject::new(
-                    type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_uncompiled_data_with_preparse_data_and_job(
-                        &mut rt::scoped(make_unique::<TqUncompiledDataWithPreparseDataAndJob>(
-                            TqUncompiledDataWithPreparseDataAndJob::new(address),
-                        ))
-                        .0,
-                    ),
-                )
+                TypedObject::new(type_source, unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_uncompiled_data_with_preparse_data_and_job(&mut rt::scoped(make_unique::<TqUncompiledDataWithPreparseDataAndJob, unique_ptr<TqUncompiledDataWithPreparseDataAndJob, default_delete<TqUncompiledDataWithPreparseDataAndJob>>>(TqUncompiledDataWithPreparseDataAndJob::new(address))).0))
             };
         }
         instance_types::UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_WITH_JOB_TYPE => {
             *ret = {
-                TypedObject::new(
-                    type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_uncompiled_data_without_preparse_data_with_job(
-                        &mut rt::scoped(make_unique::<TqUncompiledDataWithoutPreparseDataWithJob>(
-                            TqUncompiledDataWithoutPreparseDataWithJob::new(address),
-                        ))
-                        .0,
-                    ),
-                )
+                TypedObject::new(type_source, unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_uncompiled_data_without_preparse_data_with_job(&mut rt::scoped(make_unique::<TqUncompiledDataWithoutPreparseDataWithJob, unique_ptr<TqUncompiledDataWithoutPreparseDataWithJob, default_delete<TqUncompiledDataWithoutPreparseDataWithJob>>>(TqUncompiledDataWithoutPreparseDataWithJob::new(address))).0))
             };
         }
         instance_types::ATOM_REG_EXP_DATA_TYPE => {
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_atom_regexp_data(
-                        &mut rt::scoped(make_unique::<TqAtomRegExpData>(TqAtomRegExpData::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_atom_regexp_data(
+                        &mut rt::scoped(make_unique::<
+                            TqAtomRegExpData,
+                            unique_ptr<TqAtomRegExpData, default_delete<TqAtomRegExpData>>,
+                        >(TqAtomRegExpData::new(address)))
+                        .0,
                     ),
                 )
             };
@@ -3756,8 +4693,12 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_ir_regexp_data(
-                        &mut rt::scoped(make_unique::<TqIrRegExpData>(TqIrRegExpData::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_ir_regexp_data(
+                        &mut rt::scoped(make_unique::<
+                            TqIrRegExpData,
+                            unique_ptr<TqIrRegExpData, default_delete<TqIrRegExpData>>,
+                        >(TqIrRegExpData::new(address)))
+                        .0,
                     ),
                 )
             };
@@ -3766,8 +4707,12 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_wasm_capi_function_data(
-                        &mut rt::scoped(make_unique::<TqWasmCapiFunctionData>(TqWasmCapiFunctionData::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_wasm_capi_function_data(
+                        &mut rt::scoped(make_unique::<
+                            TqWasmCapiFunctionData,
+                            unique_ptr<TqWasmCapiFunctionData, default_delete<TqWasmCapiFunctionData>>,
+                        >(TqWasmCapiFunctionData::new(address)))
+                        .0,
                     ),
                 )
             };
@@ -3776,10 +4721,11 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_wasm_exported_function_data(
-                        &mut rt::scoped(make_unique::<TqWasmExportedFunctionData>(TqWasmExportedFunctionData::new(
-                            address,
-                        )))
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_wasm_exported_function_data(
+                        &mut rt::scoped(make_unique::<
+                            TqWasmExportedFunctionData,
+                            unique_ptr<TqWasmExportedFunctionData, default_delete<TqWasmExportedFunctionData>>,
+                        >(TqWasmExportedFunctionData::new(address)))
                         .0,
                     ),
                 )
@@ -3789,8 +4735,12 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_bytecode_array(
-                        &mut rt::scoped(make_unique::<TqBytecodeArray>(TqBytecodeArray::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_bytecode_array(
+                        &mut rt::scoped(make_unique::<
+                            TqBytecodeArray,
+                            unique_ptr<TqBytecodeArray, default_delete<TqBytecodeArray>>,
+                        >(TqBytecodeArray::new(address)))
+                        .0,
                     ),
                 )
             };
@@ -3799,8 +4749,13 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_debug_info(
-                        &mut rt::scoped(make_unique::<TqDebugInfo>(TqDebugInfo::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_debug_info(
+                        &mut rt::scoped(
+                            make_unique::<TqDebugInfo, unique_ptr<TqDebugInfo, default_delete<TqDebugInfo>>>(
+                                TqDebugInfo::new(address),
+                            ),
+                        )
+                        .0,
                     ),
                 )
             };
@@ -3809,8 +4764,12 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_interpreter_data(
-                        &mut rt::scoped(make_unique::<TqInterpreterData>(TqInterpreterData::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_interpreter_data(
+                        &mut rt::scoped(make_unique::<
+                            TqInterpreterData,
+                            unique_ptr<TqInterpreterData, default_delete<TqInterpreterData>>,
+                        >(TqInterpreterData::new(address)))
+                        .0,
                     ),
                 )
             };
@@ -3819,8 +4778,12 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_wasm_internal_function(
-                        &mut rt::scoped(make_unique::<TqWasmInternalFunction>(TqWasmInternalFunction::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_wasm_internal_function(
+                        &mut rt::scoped(make_unique::<
+                            TqWasmInternalFunction,
+                            unique_ptr<TqWasmInternalFunction, default_delete<TqWasmInternalFunction>>,
+                        >(TqWasmInternalFunction::new(address)))
+                        .0,
                     ),
                 )
             };
@@ -3829,8 +4792,12 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_wasm_suspender_object(
-                        &mut rt::scoped(make_unique::<TqWasmSuspenderObject>(TqWasmSuspenderObject::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_wasm_suspender_object(
+                        &mut rt::scoped(make_unique::<
+                            TqWasmSuspenderObject,
+                            unique_ptr<TqWasmSuspenderObject, default_delete<TqWasmSuspenderObject>>,
+                        >(TqWasmSuspenderObject::new(address)))
+                        .0,
                     ),
                 )
             };
@@ -3839,8 +4806,12 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_protected_fixed_array(
-                        &mut rt::scoped(make_unique::<TqProtectedFixedArray>(TqProtectedFixedArray::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_protected_fixed_array(
+                        &mut rt::scoped(make_unique::<
+                            TqProtectedFixedArray,
+                            unique_ptr<TqProtectedFixedArray, default_delete<TqProtectedFixedArray>>,
+                        >(TqProtectedFixedArray::new(address)))
+                        .0,
                     ),
                 )
             };
@@ -3849,10 +4820,11 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_protected_weak_fixed_array(
-                        &mut rt::scoped(make_unique::<TqProtectedWeakFixedArray>(TqProtectedWeakFixedArray::new(
-                            address,
-                        )))
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_protected_weak_fixed_array(
+                        &mut rt::scoped(make_unique::<
+                            TqProtectedWeakFixedArray,
+                            unique_ptr<TqProtectedWeakFixedArray, default_delete<TqProtectedWeakFixedArray>>,
+                        >(TqProtectedWeakFixedArray::new(address)))
                         .0,
                     ),
                 )
@@ -3862,8 +4834,12 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_trusted_byte_array(
-                        &mut rt::scoped(make_unique::<TqTrustedByteArray>(TqTrustedByteArray::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_trusted_byte_array(
+                        &mut rt::scoped(make_unique::<
+                            TqTrustedByteArray,
+                            unique_ptr<TqTrustedByteArray, default_delete<TqTrustedByteArray>>,
+                        >(TqTrustedByteArray::new(address)))
+                        .0,
                     ),
                 )
             };
@@ -3872,8 +4848,12 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_trusted_fixed_array(
-                        &mut rt::scoped(make_unique::<TqTrustedFixedArray>(TqTrustedFixedArray::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_trusted_fixed_array(
+                        &mut rt::scoped(make_unique::<
+                            TqTrustedFixedArray,
+                            unique_ptr<TqTrustedFixedArray, default_delete<TqTrustedFixedArray>>,
+                        >(TqTrustedFixedArray::new(address)))
+                        .0,
                     ),
                 )
             };
@@ -3882,9 +4862,12 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_trusted_weak_fixed_array(
-                        &mut rt::scoped(make_unique::<TqTrustedWeakFixedArray>(TqTrustedWeakFixedArray::new(address)))
-                            .0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_trusted_weak_fixed_array(
+                        &mut rt::scoped(make_unique::<
+                            TqTrustedWeakFixedArray,
+                            unique_ptr<TqTrustedWeakFixedArray, default_delete<TqTrustedWeakFixedArray>>,
+                        >(TqTrustedWeakFixedArray::new(address)))
+                        .0,
                     ),
                 )
             };
@@ -3893,10 +4876,11 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_shared_function_info_wrapper(
-                        &mut rt::scoped(make_unique::<TqSharedFunctionInfoWrapper>(TqSharedFunctionInfoWrapper::new(
-                            address,
-                        )))
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_shared_function_info_wrapper(
+                        &mut rt::scoped(make_unique::<
+                            TqSharedFunctionInfoWrapper,
+                            unique_ptr<TqSharedFunctionInfoWrapper, default_delete<TqSharedFunctionInfoWrapper>>,
+                        >(TqSharedFunctionInfoWrapper::new(address)))
                         .0,
                     ),
                 )
@@ -3906,8 +4890,12 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_trusted_foreign(
-                        &mut rt::scoped(make_unique::<TqTrustedForeign>(TqTrustedForeign::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_trusted_foreign(
+                        &mut rt::scoped(make_unique::<
+                            TqTrustedForeign,
+                            unique_ptr<TqTrustedForeign, default_delete<TqTrustedForeign>>,
+                        >(TqTrustedForeign::new(address)))
+                        .0,
                     ),
                 )
             };
@@ -3916,8 +4904,12 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_wasm_import_data(
-                        &mut rt::scoped(make_unique::<TqWasmImportData>(TqWasmImportData::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_wasm_import_data(
+                        &mut rt::scoped(make_unique::<
+                            TqWasmImportData,
+                            unique_ptr<TqWasmImportData, default_delete<TqWasmImportData>>,
+                        >(TqWasmImportData::new(address)))
+                        .0,
                     ),
                 )
             };
@@ -3926,8 +4918,12 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_wasm_custom_map(
-                        &mut rt::scoped(make_unique::<TqWasmCustomMap>(TqWasmCustomMap::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_wasm_custom_map(
+                        &mut rt::scoped(make_unique::<
+                            TqWasmCustomMap,
+                            unique_ptr<TqWasmCustomMap, default_delete<TqWasmCustomMap>>,
+                        >(TqWasmCustomMap::new(address)))
+                        .0,
                     ),
                 )
             };
@@ -3936,8 +4932,11 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_foreign(
-                        &mut rt::scoped(make_unique::<TqForeign>(TqForeign::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_foreign(
+                        &mut rt::scoped(make_unique::<TqForeign, unique_ptr<TqForeign, default_delete<TqForeign>>>(
+                            TqForeign::new(address),
+                        ))
+                        .0,
                     ),
                 )
             };
@@ -3946,8 +4945,13 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_byte_array(
-                        &mut rt::scoped(make_unique::<TqByteArray>(TqByteArray::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_byte_array(
+                        &mut rt::scoped(
+                            make_unique::<TqByteArray, unique_ptr<TqByteArray, default_delete<TqByteArray>>>(
+                                TqByteArray::new(address),
+                            ),
+                        )
+                        .0,
                     ),
                 )
             };
@@ -3956,10 +4960,11 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_closure_feedback_cell_array(
-                        &mut rt::scoped(make_unique::<TqClosureFeedbackCellArray>(TqClosureFeedbackCellArray::new(
-                            address,
-                        )))
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_closure_feedback_cell_array(
+                        &mut rt::scoped(make_unique::<
+                            TqClosureFeedbackCellArray,
+                            unique_ptr<TqClosureFeedbackCellArray, default_delete<TqClosureFeedbackCellArray>>,
+                        >(TqClosureFeedbackCellArray::new(address)))
                         .0,
                     ),
                 )
@@ -3969,8 +4974,12 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_fixed_double_array(
-                        &mut rt::scoped(make_unique::<TqFixedDoubleArray>(TqFixedDoubleArray::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_fixed_double_array(
+                        &mut rt::scoped(make_unique::<
+                            TqFixedDoubleArray,
+                            unique_ptr<TqFixedDoubleArray, default_delete<TqFixedDoubleArray>>,
+                        >(TqFixedDoubleArray::new(address)))
+                        .0,
                     ),
                 )
             };
@@ -3979,10 +4988,11 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_object_boilerplate_description(
-                        &mut rt::scoped(make_unique::<TqObjectBoilerplateDescription>(
-                            TqObjectBoilerplateDescription::new(address),
-                        ))
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_object_boilerplate_description(
+                        &mut rt::scoped(make_unique::<
+                            TqObjectBoilerplateDescription,
+                            unique_ptr<TqObjectBoilerplateDescription, default_delete<TqObjectBoilerplateDescription>>,
+                        >(TqObjectBoilerplateDescription::new(address)))
                         .0,
                     ),
                 )
@@ -3992,8 +5002,12 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_regexp_match_info(
-                        &mut rt::scoped(make_unique::<TqRegExpMatchInfo>(TqRegExpMatchInfo::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_regexp_match_info(
+                        &mut rt::scoped(make_unique::<
+                            TqRegExpMatchInfo,
+                            unique_ptr<TqRegExpMatchInfo, default_delete<TqRegExpMatchInfo>>,
+                        >(TqRegExpMatchInfo::new(address)))
+                        .0,
                     ),
                 )
             };
@@ -4002,10 +5016,11 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_sloppy_arguments_elements(
-                        &mut rt::scoped(make_unique::<TqSloppyArgumentsElements>(TqSloppyArgumentsElements::new(
-                            address,
-                        )))
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_sloppy_arguments_elements(
+                        &mut rt::scoped(make_unique::<
+                            TqSloppyArgumentsElements,
+                            unique_ptr<TqSloppyArgumentsElements, default_delete<TqSloppyArgumentsElements>>,
+                        >(TqSloppyArgumentsElements::new(address)))
                         .0,
                     ),
                 )
@@ -4015,10 +5030,11 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_weak_homomorphic_fixed_array(
-                        &mut rt::scoped(make_unique::<TqWeakHomomorphicFixedArray>(TqWeakHomomorphicFixedArray::new(
-                            address,
-                        )))
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_weak_homomorphic_fixed_array(
+                        &mut rt::scoped(make_unique::<
+                            TqWeakHomomorphicFixedArray,
+                            unique_ptr<TqWeakHomomorphicFixedArray, default_delete<TqWeakHomomorphicFixedArray>>,
+                        >(TqWeakHomomorphicFixedArray::new(address)))
                         .0,
                     ),
                 )
@@ -4028,10 +5044,11 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_turboshaft_float64_range_type(
-                        &mut rt::scoped(make_unique::<TqTurboshaftFloat64RangeType>(
-                            TqTurboshaftFloat64RangeType::new(address),
-                        ))
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_turboshaft_float64_range_type(
+                        &mut rt::scoped(make_unique::<
+                            TqTurboshaftFloat64RangeType,
+                            unique_ptr<TqTurboshaftFloat64RangeType, default_delete<TqTurboshaftFloat64RangeType>>,
+                        >(TqTurboshaftFloat64RangeType::new(address)))
                         .0,
                     ),
                 )
@@ -4041,10 +5058,11 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_turboshaft_float64_set_type(
-                        &mut rt::scoped(make_unique::<TqTurboshaftFloat64SetType>(TqTurboshaftFloat64SetType::new(
-                            address,
-                        )))
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_turboshaft_float64_set_type(
+                        &mut rt::scoped(make_unique::<
+                            TqTurboshaftFloat64SetType,
+                            unique_ptr<TqTurboshaftFloat64SetType, default_delete<TqTurboshaftFloat64SetType>>,
+                        >(TqTurboshaftFloat64SetType::new(address)))
                         .0,
                     ),
                 )
@@ -4054,10 +5072,11 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_turboshaft_word32_range_type(
-                        &mut rt::scoped(make_unique::<TqTurboshaftWord32RangeType>(TqTurboshaftWord32RangeType::new(
-                            address,
-                        )))
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_turboshaft_word32_range_type(
+                        &mut rt::scoped(make_unique::<
+                            TqTurboshaftWord32RangeType,
+                            unique_ptr<TqTurboshaftWord32RangeType, default_delete<TqTurboshaftWord32RangeType>>,
+                        >(TqTurboshaftWord32RangeType::new(address)))
                         .0,
                     ),
                 )
@@ -4067,10 +5086,11 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_turboshaft_word32_set_type(
-                        &mut rt::scoped(make_unique::<TqTurboshaftWord32SetType>(TqTurboshaftWord32SetType::new(
-                            address,
-                        )))
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_turboshaft_word32_set_type(
+                        &mut rt::scoped(make_unique::<
+                            TqTurboshaftWord32SetType,
+                            unique_ptr<TqTurboshaftWord32SetType, default_delete<TqTurboshaftWord32SetType>>,
+                        >(TqTurboshaftWord32SetType::new(address)))
                         .0,
                     ),
                 )
@@ -4080,10 +5100,11 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_turboshaft_word64_range_type(
-                        &mut rt::scoped(make_unique::<TqTurboshaftWord64RangeType>(TqTurboshaftWord64RangeType::new(
-                            address,
-                        )))
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_turboshaft_word64_range_type(
+                        &mut rt::scoped(make_unique::<
+                            TqTurboshaftWord64RangeType,
+                            unique_ptr<TqTurboshaftWord64RangeType, default_delete<TqTurboshaftWord64RangeType>>,
+                        >(TqTurboshaftWord64RangeType::new(address)))
                         .0,
                     ),
                 )
@@ -4093,10 +5114,11 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_turboshaft_word64_set_type(
-                        &mut rt::scoped(make_unique::<TqTurboshaftWord64SetType>(TqTurboshaftWord64SetType::new(
-                            address,
-                        )))
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_turboshaft_word64_set_type(
+                        &mut rt::scoped(make_unique::<
+                            TqTurboshaftWord64SetType,
+                            unique_ptr<TqTurboshaftWord64SetType, default_delete<TqTurboshaftWord64SetType>>,
+                        >(TqTurboshaftWord64SetType::new(address)))
                         .0,
                     ),
                 )
@@ -4106,8 +5128,12 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_turbofan_bitset_type(
-                        &mut rt::scoped(make_unique::<TqTurbofanBitsetType>(TqTurbofanBitsetType::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_turbofan_bitset_type(
+                        &mut rt::scoped(make_unique::<
+                            TqTurbofanBitsetType,
+                            unique_ptr<TqTurbofanBitsetType, default_delete<TqTurbofanBitsetType>>,
+                        >(TqTurbofanBitsetType::new(address)))
+                        .0,
                     ),
                 )
             };
@@ -4116,10 +5142,11 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_turbofan_heap_constant_type(
-                        &mut rt::scoped(make_unique::<TqTurbofanHeapConstantType>(TqTurbofanHeapConstantType::new(
-                            address,
-                        )))
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_turbofan_heap_constant_type(
+                        &mut rt::scoped(make_unique::<
+                            TqTurbofanHeapConstantType,
+                            unique_ptr<TqTurbofanHeapConstantType, default_delete<TqTurbofanHeapConstantType>>,
+                        >(TqTurbofanHeapConstantType::new(address)))
                         .0,
                     ),
                 )
@@ -4127,23 +5154,19 @@ pub unsafe fn get_typed_object_by_instance_type(
         }
         instance_types::TURBOFAN_OTHER_NUMBER_CONSTANT_TYPE_TYPE => {
             *ret = {
-                TypedObject::new(
-                    type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_turbofan_other_number_constant_type(
-                        &mut rt::scoped(make_unique::<TqTurbofanOtherNumberConstantType>(
-                            TqTurbofanOtherNumberConstantType::new(address),
-                        ))
-                        .0,
-                    ),
-                )
+                TypedObject::new(type_source, unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_turbofan_other_number_constant_type(&mut rt::scoped(make_unique::<TqTurbofanOtherNumberConstantType, unique_ptr<TqTurbofanOtherNumberConstantType, default_delete<TqTurbofanOtherNumberConstantType>>>(TqTurbofanOtherNumberConstantType::new(address))).0))
             };
         }
         instance_types::TURBOFAN_RANGE_TYPE_TYPE => {
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_turbofan_range_type(
-                        &mut rt::scoped(make_unique::<TqTurbofanRangeType>(TqTurbofanRangeType::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_turbofan_range_type(
+                        &mut rt::scoped(make_unique::<
+                            TqTurbofanRangeType,
+                            unique_ptr<TqTurbofanRangeType, default_delete<TqTurbofanRangeType>>,
+                        >(TqTurbofanRangeType::new(address)))
+                        .0,
                     ),
                 )
             };
@@ -4152,8 +5175,12 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_turbofan_union_type(
-                        &mut rt::scoped(make_unique::<TqTurbofanUnionType>(TqTurbofanUnionType::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_turbofan_union_type(
+                        &mut rt::scoped(make_unique::<
+                            TqTurbofanUnionType,
+                            unique_ptr<TqTurbofanUnionType, default_delete<TqTurbofanUnionType>>,
+                        >(TqTurbofanUnionType::new(address)))
+                        .0,
                     ),
                 )
             };
@@ -4162,8 +5189,12 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_small_ordered_hash_map(
-                        &mut rt::scoped(make_unique::<TqSmallOrderedHashMap>(TqSmallOrderedHashMap::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_small_ordered_hash_map(
+                        &mut rt::scoped(make_unique::<
+                            TqSmallOrderedHashMap,
+                            unique_ptr<TqSmallOrderedHashMap, default_delete<TqSmallOrderedHashMap>>,
+                        >(TqSmallOrderedHashMap::new(address)))
+                        .0,
                     ),
                 )
             };
@@ -4172,8 +5203,12 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_small_ordered_hash_set(
-                        &mut rt::scoped(make_unique::<TqSmallOrderedHashSet>(TqSmallOrderedHashSet::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_small_ordered_hash_set(
+                        &mut rt::scoped(make_unique::<
+                            TqSmallOrderedHashSet,
+                            unique_ptr<TqSmallOrderedHashSet, default_delete<TqSmallOrderedHashSet>>,
+                        >(TqSmallOrderedHashSet::new(address)))
+                        .0,
                     ),
                 )
             };
@@ -4182,10 +5217,11 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_small_ordered_name_dictionary(
-                        &mut rt::scoped(make_unique::<TqSmallOrderedNameDictionary>(
-                            TqSmallOrderedNameDictionary::new(address),
-                        ))
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_small_ordered_name_dictionary(
+                        &mut rt::scoped(make_unique::<
+                            TqSmallOrderedNameDictionary,
+                            unique_ptr<TqSmallOrderedNameDictionary, default_delete<TqSmallOrderedNameDictionary>>,
+                        >(TqSmallOrderedNameDictionary::new(address)))
                         .0,
                     ),
                 )
@@ -4195,8 +5231,12 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_function_template_info(
-                        &mut rt::scoped(make_unique::<TqFunctionTemplateInfo>(TqFunctionTemplateInfo::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_function_template_info(
+                        &mut rt::scoped(make_unique::<
+                            TqFunctionTemplateInfo,
+                            unique_ptr<TqFunctionTemplateInfo, default_delete<TqFunctionTemplateInfo>>,
+                        >(TqFunctionTemplateInfo::new(address)))
+                        .0,
                     ),
                 )
             };
@@ -4205,8 +5245,12 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_object_template_info(
-                        &mut rt::scoped(make_unique::<TqObjectTemplateInfo>(TqObjectTemplateInfo::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_object_template_info(
+                        &mut rt::scoped(make_unique::<
+                            TqObjectTemplateInfo,
+                            unique_ptr<TqObjectTemplateInfo, default_delete<TqObjectTemplateInfo>>,
+                        >(TqObjectTemplateInfo::new(address)))
+                        .0,
                     ),
                 )
             };
@@ -4215,10 +5259,11 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_dictionary_template_info(
-                        &mut rt::scoped(make_unique::<TqDictionaryTemplateInfo>(TqDictionaryTemplateInfo::new(
-                            address,
-                        )))
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_dictionary_template_info(
+                        &mut rt::scoped(make_unique::<
+                            TqDictionaryTemplateInfo,
+                            unique_ptr<TqDictionaryTemplateInfo, default_delete<TqDictionaryTemplateInfo>>,
+                        >(TqDictionaryTemplateInfo::new(address)))
                         .0,
                     ),
                 )
@@ -4228,8 +5273,12 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_source_text_module(
-                        &mut rt::scoped(make_unique::<TqSourceTextModule>(TqSourceTextModule::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_source_text_module(
+                        &mut rt::scoped(make_unique::<
+                            TqSourceTextModule,
+                            unique_ptr<TqSourceTextModule, default_delete<TqSourceTextModule>>,
+                        >(TqSourceTextModule::new(address)))
+                        .0,
                     ),
                 )
             };
@@ -4238,8 +5287,12 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_synthetic_module(
-                        &mut rt::scoped(make_unique::<TqSyntheticModule>(TqSyntheticModule::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_synthetic_module(
+                        &mut rt::scoped(make_unique::<
+                            TqSyntheticModule,
+                            unique_ptr<TqSyntheticModule, default_delete<TqSyntheticModule>>,
+                        >(TqSyntheticModule::new(address)))
+                        .0,
                     ),
                 )
             };
@@ -4248,8 +5301,12 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_accessor_info(
-                        &mut rt::scoped(make_unique::<TqAccessorInfo>(TqAccessorInfo::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_accessor_info(
+                        &mut rt::scoped(make_unique::<
+                            TqAccessorInfo,
+                            unique_ptr<TqAccessorInfo, default_delete<TqAccessorInfo>>,
+                        >(TqAccessorInfo::new(address)))
+                        .0,
                     ),
                 )
             };
@@ -4258,8 +5315,13 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_array_list(
-                        &mut rt::scoped(make_unique::<TqArrayList>(TqArrayList::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_array_list(
+                        &mut rt::scoped(
+                            make_unique::<TqArrayList, unique_ptr<TqArrayList, default_delete<TqArrayList>>>(
+                                TqArrayList::new(address),
+                            ),
+                        )
+                        .0,
                     ),
                 )
             };
@@ -4268,8 +5330,11 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_cell(
-                        &mut rt::scoped(make_unique::<TqCell>(TqCell::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_cell(
+                        &mut rt::scoped(make_unique::<TqCell, unique_ptr<TqCell, default_delete<TqCell>>>(
+                            TqCell::new(address),
+                        ))
+                        .0,
                     ),
                 )
             };
@@ -4278,8 +5343,12 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_context_cell(
-                        &mut rt::scoped(make_unique::<TqContextCell>(TqContextCell::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_context_cell(
+                        &mut rt::scoped(make_unique::<
+                            TqContextCell,
+                            unique_ptr<TqContextCell, default_delete<TqContextCell>>,
+                        >(TqContextCell::new(address)))
+                        .0,
                     ),
                 )
             };
@@ -4288,8 +5357,12 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_coverage_info(
-                        &mut rt::scoped(make_unique::<TqCoverageInfo>(TqCoverageInfo::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_coverage_info(
+                        &mut rt::scoped(make_unique::<
+                            TqCoverageInfo,
+                            unique_ptr<TqCoverageInfo, default_delete<TqCoverageInfo>>,
+                        >(TqCoverageInfo::new(address)))
+                        .0,
                     ),
                 )
             };
@@ -4298,8 +5371,12 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_cpp_gc_managed_base(
-                        &mut rt::scoped(make_unique::<TqCppGCManagedBase>(TqCppGCManagedBase::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_cpp_gc_managed_base(
+                        &mut rt::scoped(make_unique::<
+                            TqCppGCManagedBase,
+                            unique_ptr<TqCppGCManagedBase, default_delete<TqCppGCManagedBase>>,
+                        >(TqCppGCManagedBase::new(address)))
+                        .0,
                     ),
                 )
             };
@@ -4308,9 +5385,12 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_cpp_heap_external_object(
-                        &mut rt::scoped(make_unique::<TqCppHeapExternalObject>(TqCppHeapExternalObject::new(address)))
-                            .0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_cpp_heap_external_object(
+                        &mut rt::scoped(make_unique::<
+                            TqCppHeapExternalObject,
+                            unique_ptr<TqCppHeapExternalObject, default_delete<TqCppHeapExternalObject>>,
+                        >(TqCppHeapExternalObject::new(address)))
+                        .0,
                     ),
                 )
             };
@@ -4319,8 +5399,12 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_descriptor_array(
-                        &mut rt::scoped(make_unique::<TqDescriptorArray>(TqDescriptorArray::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_descriptor_array(
+                        &mut rt::scoped(make_unique::<
+                            TqDescriptorArray,
+                            unique_ptr<TqDescriptorArray, default_delete<TqDescriptorArray>>,
+                        >(TqDescriptorArray::new(address)))
+                        .0,
                     ),
                 )
             };
@@ -4329,8 +5413,12 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_embedder_data_array(
-                        &mut rt::scoped(make_unique::<TqEmbedderDataArray>(TqEmbedderDataArray::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_embedder_data_array(
+                        &mut rt::scoped(make_unique::<
+                            TqEmbedderDataArray,
+                            unique_ptr<TqEmbedderDataArray, default_delete<TqEmbedderDataArray>>,
+                        >(TqEmbedderDataArray::new(address)))
+                        .0,
                     ),
                 )
             };
@@ -4339,8 +5427,12 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_feedback_metadata(
-                        &mut rt::scoped(make_unique::<TqFeedbackMetadata>(TqFeedbackMetadata::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_feedback_metadata(
+                        &mut rt::scoped(make_unique::<
+                            TqFeedbackMetadata,
+                            unique_ptr<TqFeedbackMetadata, default_delete<TqFeedbackMetadata>>,
+                        >(TqFeedbackMetadata::new(address)))
+                        .0,
                     ),
                 )
             };
@@ -4349,8 +5441,12 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_feedback_vector(
-                        &mut rt::scoped(make_unique::<TqFeedbackVector>(TqFeedbackVector::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_feedback_vector(
+                        &mut rt::scoped(make_unique::<
+                            TqFeedbackVector,
+                            unique_ptr<TqFeedbackVector, default_delete<TqFeedbackVector>>,
+                        >(TqFeedbackVector::new(address)))
+                        .0,
                     ),
                 )
             };
@@ -4359,8 +5455,12 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_interceptor_info(
-                        &mut rt::scoped(make_unique::<TqInterceptorInfo>(TqInterceptorInfo::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_interceptor_info(
+                        &mut rt::scoped(make_unique::<
+                            TqInterceptorInfo,
+                            unique_ptr<TqInterceptorInfo, default_delete<TqInterceptorInfo>>,
+                        >(TqInterceptorInfo::new(address)))
+                        .0,
                     ),
                 )
             };
@@ -4369,31 +5469,31 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_mega_dom_handler(
-                        &mut rt::scoped(make_unique::<TqMegaDomHandler>(TqMegaDomHandler::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_mega_dom_handler(
+                        &mut rt::scoped(make_unique::<
+                            TqMegaDomHandler,
+                            unique_ptr<TqMegaDomHandler, default_delete<TqMegaDomHandler>>,
+                        >(TqMegaDomHandler::new(address)))
+                        .0,
                     ),
                 )
             };
         }
         instance_types::ON_HEAP_BASIC_BLOCK_PROFILER_DATA_TYPE => {
             *ret = {
-                TypedObject::new(
-                    type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_on_heap_basic_block_profiler_data(
-                        &mut rt::scoped(make_unique::<TqOnHeapBasicBlockProfilerData>(
-                            TqOnHeapBasicBlockProfilerData::new(address),
-                        ))
-                        .0,
-                    ),
-                )
+                TypedObject::new(type_source, unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_on_heap_basic_block_profiler_data(&mut rt::scoped(make_unique::<TqOnHeapBasicBlockProfilerData, unique_ptr<TqOnHeapBasicBlockProfilerData, default_delete<TqOnHeapBasicBlockProfilerData>>>(TqOnHeapBasicBlockProfilerData::new(address))).0))
             };
         }
         instance_types::PREPARSE_DATA_TYPE => {
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_preparse_data(
-                        &mut rt::scoped(make_unique::<TqPreparseData>(TqPreparseData::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_preparse_data(
+                        &mut rt::scoped(make_unique::<
+                            TqPreparseData,
+                            unique_ptr<TqPreparseData, default_delete<TqPreparseData>>,
+                        >(TqPreparseData::new(address)))
+                        .0,
                     ),
                 )
             };
@@ -4402,8 +5502,12 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_property_array(
-                        &mut rt::scoped(make_unique::<TqPropertyArray>(TqPropertyArray::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_property_array(
+                        &mut rt::scoped(make_unique::<
+                            TqPropertyArray,
+                            unique_ptr<TqPropertyArray, default_delete<TqPropertyArray>>,
+                        >(TqPropertyArray::new(address)))
+                        .0,
                     ),
                 )
             };
@@ -4412,8 +5516,12 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_property_cell(
-                        &mut rt::scoped(make_unique::<TqPropertyCell>(TqPropertyCell::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_property_cell(
+                        &mut rt::scoped(make_unique::<
+                            TqPropertyCell,
+                            unique_ptr<TqPropertyCell, default_delete<TqPropertyCell>>,
+                        >(TqPropertyCell::new(address)))
+                        .0,
                     ),
                 )
             };
@@ -4422,8 +5530,13 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_scope_info(
-                        &mut rt::scoped(make_unique::<TqScopeInfo>(TqScopeInfo::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_scope_info(
+                        &mut rt::scoped(
+                            make_unique::<TqScopeInfo, unique_ptr<TqScopeInfo, default_delete<TqScopeInfo>>>(
+                                TqScopeInfo::new(address),
+                            ),
+                        )
+                        .0,
                     ),
                 )
             };
@@ -4432,8 +5545,12 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_script_context_table(
-                        &mut rt::scoped(make_unique::<TqScriptContextTable>(TqScriptContextTable::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_script_context_table(
+                        &mut rt::scoped(make_unique::<
+                            TqScriptContextTable,
+                            unique_ptr<TqScriptContextTable, default_delete<TqScriptContextTable>>,
+                        >(TqScriptContextTable::new(address)))
+                        .0,
                     ),
                 )
             };
@@ -4442,8 +5559,12 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_shared_function_info(
-                        &mut rt::scoped(make_unique::<TqSharedFunctionInfo>(TqSharedFunctionInfo::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_shared_function_info(
+                        &mut rt::scoped(make_unique::<
+                            TqSharedFunctionInfo,
+                            unique_ptr<TqSharedFunctionInfo, default_delete<TqSharedFunctionInfo>>,
+                        >(TqSharedFunctionInfo::new(address)))
+                        .0,
                     ),
                 )
             };
@@ -4452,8 +5573,13 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_sort_state(
-                        &mut rt::scoped(make_unique::<TqSortState>(TqSortState::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_sort_state(
+                        &mut rt::scoped(
+                            make_unique::<TqSortState, unique_ptr<TqSortState, default_delete<TqSortState>>>(
+                                TqSortState::new(address),
+                            ),
+                        )
+                        .0,
                     ),
                 )
             };
@@ -4462,8 +5588,12 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_swiss_name_dictionary(
-                        &mut rt::scoped(make_unique::<TqSwissNameDictionary>(TqSwissNameDictionary::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_swiss_name_dictionary(
+                        &mut rt::scoped(make_unique::<
+                            TqSwissNameDictionary,
+                            unique_ptr<TqSwissNameDictionary, default_delete<TqSwissNameDictionary>>,
+                        >(TqSwissNameDictionary::new(address)))
+                        .0,
                     ),
                 )
             };
@@ -4472,10 +5602,11 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_uninitialized_heap_number(
-                        &mut rt::scoped(make_unique::<TqUninitializedHeapNumber>(TqUninitializedHeapNumber::new(
-                            address,
-                        )))
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_uninitialized_heap_number(
+                        &mut rt::scoped(make_unique::<
+                            TqUninitializedHeapNumber,
+                            unique_ptr<TqUninitializedHeapNumber, default_delete<TqUninitializedHeapNumber>>,
+                        >(TqUninitializedHeapNumber::new(address)))
                         .0,
                     ),
                 )
@@ -4485,10 +5616,11 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_wasm_continuation_object(
-                        &mut rt::scoped(make_unique::<TqWasmContinuationObject>(TqWasmContinuationObject::new(
-                            address,
-                        )))
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_wasm_continuation_object(
+                        &mut rt::scoped(make_unique::<
+                            TqWasmContinuationObject,
+                            unique_ptr<TqWasmContinuationObject, default_delete<TqWasmContinuationObject>>,
+                        >(TqWasmContinuationObject::new(address)))
                         .0,
                     ),
                 )
@@ -4498,8 +5630,12 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_wasm_fast_api_call_data(
-                        &mut rt::scoped(make_unique::<TqWasmFastApiCallData>(TqWasmFastApiCallData::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_wasm_fast_api_call_data(
+                        &mut rt::scoped(make_unique::<
+                            TqWasmFastApiCallData,
+                            unique_ptr<TqWasmFastApiCallData, default_delete<TqWasmFastApiCallData>>,
+                        >(TqWasmFastApiCallData::new(address)))
+                        .0,
                     ),
                 )
             };
@@ -4508,8 +5644,12 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_wasm_func_ref(
-                        &mut rt::scoped(make_unique::<TqWasmFuncRef>(TqWasmFuncRef::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_wasm_func_ref(
+                        &mut rt::scoped(make_unique::<
+                            TqWasmFuncRef,
+                            unique_ptr<TqWasmFuncRef, default_delete<TqWasmFuncRef>>,
+                        >(TqWasmFuncRef::new(address)))
+                        .0,
                     ),
                 )
             };
@@ -4518,8 +5658,12 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_wasm_resume_data(
-                        &mut rt::scoped(make_unique::<TqWasmResumeData>(TqWasmResumeData::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_wasm_resume_data(
+                        &mut rt::scoped(make_unique::<
+                            TqWasmResumeData,
+                            unique_ptr<TqWasmResumeData, default_delete<TqWasmResumeData>>,
+                        >(TqWasmResumeData::new(address)))
+                        .0,
                     ),
                 )
             };
@@ -4528,8 +5672,12 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_wasm_stack_object(
-                        &mut rt::scoped(make_unique::<TqWasmStackObject>(TqWasmStackObject::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_wasm_stack_object(
+                        &mut rt::scoped(make_unique::<
+                            TqWasmStackObject,
+                            unique_ptr<TqWasmStackObject, default_delete<TqWasmStackObject>>,
+                        >(TqWasmStackObject::new(address)))
+                        .0,
                     ),
                 )
             };
@@ -4538,8 +5686,12 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_wasm_string_view_iter(
-                        &mut rt::scoped(make_unique::<TqWasmStringViewIter>(TqWasmStringViewIter::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_wasm_string_view_iter(
+                        &mut rt::scoped(make_unique::<
+                            TqWasmStringViewIter,
+                            unique_ptr<TqWasmStringViewIter, default_delete<TqWasmStringViewIter>>,
+                        >(TqWasmStringViewIter::new(address)))
+                        .0,
                     ),
                 )
             };
@@ -4548,8 +5700,12 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_wasm_type_info(
-                        &mut rt::scoped(make_unique::<TqWasmTypeInfo>(TqWasmTypeInfo::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_wasm_type_info(
+                        &mut rt::scoped(make_unique::<
+                            TqWasmTypeInfo,
+                            unique_ptr<TqWasmTypeInfo, default_delete<TqWasmTypeInfo>>,
+                        >(TqWasmTypeInfo::new(address)))
+                        .0,
                     ),
                 )
             };
@@ -4558,8 +5714,12 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_weak_array_list(
-                        &mut rt::scoped(make_unique::<TqWeakArrayList>(TqWeakArrayList::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_weak_array_list(
+                        &mut rt::scoped(make_unique::<
+                            TqWeakArrayList,
+                            unique_ptr<TqWeakArrayList, default_delete<TqWeakArrayList>>,
+                        >(TqWeakArrayList::new(address)))
+                        .0,
                     ),
                 )
             };
@@ -4568,8 +5728,11 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_weak_cell(
-                        &mut rt::scoped(make_unique::<TqWeakCell>(TqWeakCell::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_weak_cell(
+                        &mut rt::scoped(make_unique::<TqWeakCell, unique_ptr<TqWeakCell, default_delete<TqWeakCell>>>(
+                            TqWeakCell::new(address),
+                        ))
+                        .0,
                     ),
                 )
             };
@@ -4578,8 +5741,13 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_wasm_array(
-                        &mut rt::scoped(make_unique::<TqWasmArray>(TqWasmArray::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_wasm_array(
+                        &mut rt::scoped(
+                            make_unique::<TqWasmArray, unique_ptr<TqWasmArray, default_delete<TqWasmArray>>>(
+                                TqWasmArray::new(address),
+                            ),
+                        )
+                        .0,
                     ),
                 )
             };
@@ -4588,8 +5756,12 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_wasm_struct(
-                        &mut rt::scoped(make_unique::<TqWasmStruct>(TqWasmStruct::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_wasm_struct(
+                        &mut rt::scoped(make_unique::<
+                            TqWasmStruct,
+                            unique_ptr<TqWasmStruct, default_delete<TqWasmStruct>>,
+                        >(TqWasmStruct::new(address)))
+                        .0,
                     ),
                 )
             };
@@ -4598,8 +5770,11 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_js_proxy(
-                        &mut rt::scoped(make_unique::<TqJSProxy>(TqJSProxy::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_proxy(
+                        &mut rt::scoped(make_unique::<TqJSProxy, unique_ptr<TqJSProxy, default_delete<TqJSProxy>>>(
+                            TqJSProxy::new(address),
+                        ))
+                        .0,
                     ),
                 )
             };
@@ -4608,10 +5783,11 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_js_deferred_module_namespace(
-                        &mut rt::scoped(make_unique::<TqJSDeferredModuleNamespace>(TqJSDeferredModuleNamespace::new(
-                            address,
-                        )))
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_deferred_module_namespace(
+                        &mut rt::scoped(make_unique::<
+                            TqJSDeferredModuleNamespace,
+                            unique_ptr<TqJSDeferredModuleNamespace, default_delete<TqJSDeferredModuleNamespace>>,
+                        >(TqJSDeferredModuleNamespace::new(address)))
                         .0,
                     ),
                 )
@@ -4621,8 +5797,12 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_js_global_object(
-                        &mut rt::scoped(make_unique::<TqJSGlobalObject>(TqJSGlobalObject::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_global_object(
+                        &mut rt::scoped(make_unique::<
+                            TqJSGlobalObject,
+                            unique_ptr<TqJSGlobalObject, default_delete<TqJSGlobalObject>>,
+                        >(TqJSGlobalObject::new(address)))
+                        .0,
                     ),
                 )
             };
@@ -4631,8 +5811,12 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_js_global_proxy(
-                        &mut rt::scoped(make_unique::<TqJSGlobalProxy>(TqJSGlobalProxy::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_global_proxy(
+                        &mut rt::scoped(make_unique::<
+                            TqJSGlobalProxy,
+                            unique_ptr<TqJSGlobalProxy, default_delete<TqJSGlobalProxy>>,
+                        >(TqJSGlobalProxy::new(address)))
+                        .0,
                     ),
                 )
             };
@@ -4641,8 +5825,12 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_js_primitive_wrapper(
-                        &mut rt::scoped(make_unique::<TqJSPrimitiveWrapper>(TqJSPrimitiveWrapper::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_primitive_wrapper(
+                        &mut rt::scoped(make_unique::<
+                            TqJSPrimitiveWrapper,
+                            unique_ptr<TqJSPrimitiveWrapper, default_delete<TqJSPrimitiveWrapper>>,
+                        >(TqJSPrimitiveWrapper::new(address)))
+                        .0,
                     ),
                 )
             };
@@ -4651,8 +5839,12 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_js_data_view(
-                        &mut rt::scoped(make_unique::<TqJSDataView>(TqJSDataView::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_data_view(
+                        &mut rt::scoped(make_unique::<
+                            TqJSDataView,
+                            unique_ptr<TqJSDataView, default_delete<TqJSDataView>>,
+                        >(TqJSDataView::new(address)))
+                        .0,
                     ),
                 )
             };
@@ -4661,8 +5853,12 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_js_rab_gsab_data_view(
-                        &mut rt::scoped(make_unique::<TqJSRabGsabDataView>(TqJSRabGsabDataView::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_rab_gsab_data_view(
+                        &mut rt::scoped(make_unique::<
+                            TqJSRabGsabDataView,
+                            unique_ptr<TqJSRabGsabDataView, default_delete<TqJSRabGsabDataView>>,
+                        >(TqJSRabGsabDataView::new(address)))
+                        .0,
                     ),
                 )
             };
@@ -4671,8 +5867,12 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_js_detached_typed_array(
-                        &mut rt::scoped(make_unique::<TqJSDetachedTypedArray>(TqJSDetachedTypedArray::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_detached_typed_array(
+                        &mut rt::scoped(make_unique::<
+                            TqJSDetachedTypedArray,
+                            unique_ptr<TqJSDetachedTypedArray, default_delete<TqJSDetachedTypedArray>>,
+                        >(TqJSDetachedTypedArray::new(address)))
+                        .0,
                     ),
                 )
             };
@@ -4681,8 +5881,12 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_js_array_buffer(
-                        &mut rt::scoped(make_unique::<TqJSArrayBuffer>(TqJSArrayBuffer::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_array_buffer(
+                        &mut rt::scoped(make_unique::<
+                            TqJSArrayBuffer,
+                            unique_ptr<TqJSArrayBuffer, default_delete<TqJSArrayBuffer>>,
+                        >(TqJSArrayBuffer::new(address)))
+                        .0,
                     ),
                 )
             };
@@ -4691,10 +5895,11 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_js_function_without_prototype(
-                        &mut rt::scoped(make_unique::<TqJSFunctionWithoutPrototype>(
-                            TqJSFunctionWithoutPrototype::new(address),
-                        ))
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_function_without_prototype(
+                        &mut rt::scoped(make_unique::<
+                            TqJSFunctionWithoutPrototype,
+                            unique_ptr<TqJSFunctionWithoutPrototype, default_delete<TqJSFunctionWithoutPrototype>>,
+                        >(TqJSFunctionWithoutPrototype::new(address)))
                         .0,
                     ),
                 )
@@ -4704,8 +5909,12 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_js_bound_function(
-                        &mut rt::scoped(make_unique::<TqJSBoundFunction>(TqJSBoundFunction::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_bound_function(
+                        &mut rt::scoped(make_unique::<
+                            TqJSBoundFunction,
+                            unique_ptr<TqJSBoundFunction, default_delete<TqJSBoundFunction>>,
+                        >(TqJSBoundFunction::new(address)))
+                        .0,
                     ),
                 )
             };
@@ -4714,8 +5923,12 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_js_wrapped_function(
-                        &mut rt::scoped(make_unique::<TqJSWrappedFunction>(TqJSWrappedFunction::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_wrapped_function(
+                        &mut rt::scoped(make_unique::<
+                            TqJSWrappedFunction,
+                            unique_ptr<TqJSWrappedFunction, default_delete<TqJSWrappedFunction>>,
+                        >(TqJSWrappedFunction::new(address)))
+                        .0,
                     ),
                 )
             };
@@ -4724,10 +5937,11 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_js_iterator_concat_helper(
-                        &mut rt::scoped(make_unique::<TqJSIteratorConcatHelper>(TqJSIteratorConcatHelper::new(
-                            address,
-                        )))
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_iterator_concat_helper(
+                        &mut rt::scoped(make_unique::<
+                            TqJSIteratorConcatHelper,
+                            unique_ptr<TqJSIteratorConcatHelper, default_delete<TqJSIteratorConcatHelper>>,
+                        >(TqJSIteratorConcatHelper::new(address)))
                         .0,
                     ),
                 )
@@ -4737,8 +5951,12 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_js_iterator_drop_helper(
-                        &mut rt::scoped(make_unique::<TqJSIteratorDropHelper>(TqJSIteratorDropHelper::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_iterator_drop_helper(
+                        &mut rt::scoped(make_unique::<
+                            TqJSIteratorDropHelper,
+                            unique_ptr<TqJSIteratorDropHelper, default_delete<TqJSIteratorDropHelper>>,
+                        >(TqJSIteratorDropHelper::new(address)))
+                        .0,
                     ),
                 )
             };
@@ -4747,10 +5965,11 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_js_iterator_filter_helper(
-                        &mut rt::scoped(make_unique::<TqJSIteratorFilterHelper>(TqJSIteratorFilterHelper::new(
-                            address,
-                        )))
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_iterator_filter_helper(
+                        &mut rt::scoped(make_unique::<
+                            TqJSIteratorFilterHelper,
+                            unique_ptr<TqJSIteratorFilterHelper, default_delete<TqJSIteratorFilterHelper>>,
+                        >(TqJSIteratorFilterHelper::new(address)))
                         .0,
                     ),
                 )
@@ -4760,10 +5979,11 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_js_iterator_flat_map_helper(
-                        &mut rt::scoped(make_unique::<TqJSIteratorFlatMapHelper>(TqJSIteratorFlatMapHelper::new(
-                            address,
-                        )))
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_iterator_flat_map_helper(
+                        &mut rt::scoped(make_unique::<
+                            TqJSIteratorFlatMapHelper,
+                            unique_ptr<TqJSIteratorFlatMapHelper, default_delete<TqJSIteratorFlatMapHelper>>,
+                        >(TqJSIteratorFlatMapHelper::new(address)))
                         .0,
                     ),
                 )
@@ -4773,8 +5993,12 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_js_iterator_map_helper(
-                        &mut rt::scoped(make_unique::<TqJSIteratorMapHelper>(TqJSIteratorMapHelper::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_iterator_map_helper(
+                        &mut rt::scoped(make_unique::<
+                            TqJSIteratorMapHelper,
+                            unique_ptr<TqJSIteratorMapHelper, default_delete<TqJSIteratorMapHelper>>,
+                        >(TqJSIteratorMapHelper::new(address)))
+                        .0,
                     ),
                 )
             };
@@ -4783,8 +6007,12 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_js_iterator_take_helper(
-                        &mut rt::scoped(make_unique::<TqJSIteratorTakeHelper>(TqJSIteratorTakeHelper::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_iterator_take_helper(
+                        &mut rt::scoped(make_unique::<
+                            TqJSIteratorTakeHelper,
+                            unique_ptr<TqJSIteratorTakeHelper, default_delete<TqJSIteratorTakeHelper>>,
+                        >(TqJSIteratorTakeHelper::new(address)))
+                        .0,
                     ),
                 )
             };
@@ -4793,10 +6021,11 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_js_iterator_zip_keyed_helper(
-                        &mut rt::scoped(make_unique::<TqJSIteratorZipKeyedHelper>(TqJSIteratorZipKeyedHelper::new(
-                            address,
-                        )))
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_iterator_zip_keyed_helper(
+                        &mut rt::scoped(make_unique::<
+                            TqJSIteratorZipKeyedHelper,
+                            unique_ptr<TqJSIteratorZipKeyedHelper, default_delete<TqJSIteratorZipKeyedHelper>>,
+                        >(TqJSIteratorZipKeyedHelper::new(address)))
                         .0,
                     ),
                 )
@@ -4806,10 +6035,11 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_js_async_disposable_stack(
-                        &mut rt::scoped(make_unique::<TqJSAsyncDisposableStack>(TqJSAsyncDisposableStack::new(
-                            address,
-                        )))
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_async_disposable_stack(
+                        &mut rt::scoped(make_unique::<
+                            TqJSAsyncDisposableStack,
+                            unique_ptr<TqJSAsyncDisposableStack, default_delete<TqJSAsyncDisposableStack>>,
+                        >(TqJSAsyncDisposableStack::new(address)))
                         .0,
                     ),
                 )
@@ -4819,9 +6049,12 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_js_sync_disposable_stack(
-                        &mut rt::scoped(make_unique::<TqJSSyncDisposableStack>(TqJSSyncDisposableStack::new(address)))
-                            .0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_sync_disposable_stack(
+                        &mut rt::scoped(make_unique::<
+                            TqJSSyncDisposableStack,
+                            unique_ptr<TqJSSyncDisposableStack, default_delete<TqJSSyncDisposableStack>>,
+                        >(TqJSSyncDisposableStack::new(address)))
+                        .0,
                     ),
                 )
             };
@@ -4830,9 +6063,12 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_js_async_function_object(
-                        &mut rt::scoped(make_unique::<TqJSAsyncFunctionObject>(TqJSAsyncFunctionObject::new(address)))
-                            .0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_async_function_object(
+                        &mut rt::scoped(make_unique::<
+                            TqJSAsyncFunctionObject,
+                            unique_ptr<TqJSAsyncFunctionObject, default_delete<TqJSAsyncFunctionObject>>,
+                        >(TqJSAsyncFunctionObject::new(address)))
+                        .0,
                     ),
                 )
             };
@@ -4841,10 +6077,11 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_js_async_generator_object(
-                        &mut rt::scoped(make_unique::<TqJSAsyncGeneratorObject>(TqJSAsyncGeneratorObject::new(
-                            address,
-                        )))
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_async_generator_object(
+                        &mut rt::scoped(make_unique::<
+                            TqJSAsyncGeneratorObject,
+                            unique_ptr<TqJSAsyncGeneratorObject, default_delete<TqJSAsyncGeneratorObject>>,
+                        >(TqJSAsyncGeneratorObject::new(address)))
                         .0,
                     ),
                 )
@@ -4854,8 +6091,11 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_js_map(
-                        &mut rt::scoped(make_unique::<TqJSMap>(TqJSMap::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_map(
+                        &mut rt::scoped(make_unique::<TqJSMap, unique_ptr<TqJSMap, default_delete<TqJSMap>>>(
+                            TqJSMap::new(address),
+                        ))
+                        .0,
                     ),
                 )
             };
@@ -4864,8 +6104,11 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_js_set(
-                        &mut rt::scoped(make_unique::<TqJSSet>(TqJSSet::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_set(
+                        &mut rt::scoped(make_unique::<TqJSSet, unique_ptr<TqJSSet, default_delete<TqJSSet>>>(
+                            TqJSSet::new(address),
+                        ))
+                        .0,
                     ),
                 )
             };
@@ -4874,8 +6117,13 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_js_promise(
-                        &mut rt::scoped(make_unique::<TqJSPromise>(TqJSPromise::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_promise(
+                        &mut rt::scoped(
+                            make_unique::<TqJSPromise, unique_ptr<TqJSPromise, default_delete<TqJSPromise>>>(
+                                TqJSPromise::new(address),
+                            ),
+                        )
+                        .0,
                     ),
                 )
             };
@@ -4884,8 +6132,13 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_js_weak_map(
-                        &mut rt::scoped(make_unique::<TqJSWeakMap>(TqJSWeakMap::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_weak_map(
+                        &mut rt::scoped(
+                            make_unique::<TqJSWeakMap, unique_ptr<TqJSWeakMap, default_delete<TqJSWeakMap>>>(
+                                TqJSWeakMap::new(address),
+                            ),
+                        )
+                        .0,
                     ),
                 )
             };
@@ -4894,8 +6147,13 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_js_weak_set(
-                        &mut rt::scoped(make_unique::<TqJSWeakSet>(TqJSWeakSet::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_weak_set(
+                        &mut rt::scoped(
+                            make_unique::<TqJSWeakSet, unique_ptr<TqJSWeakSet, default_delete<TqJSWeakSet>>>(
+                                TqJSWeakSet::new(address),
+                            ),
+                        )
+                        .0,
                     ),
                 )
             };
@@ -4904,8 +6162,12 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_js_arguments_object(
-                        &mut rt::scoped(make_unique::<TqJSArgumentsObject>(TqJSArgumentsObject::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_arguments_object(
+                        &mut rt::scoped(make_unique::<
+                            TqJSArgumentsObject,
+                            unique_ptr<TqJSArgumentsObject, default_delete<TqJSArgumentsObject>>,
+                        >(TqJSArgumentsObject::new(address)))
+                        .0,
                     ),
                 )
             };
@@ -4914,8 +6176,11 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_js_array(
-                        &mut rt::scoped(make_unique::<TqJSArray>(TqJSArray::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_array(
+                        &mut rt::scoped(make_unique::<TqJSArray, unique_ptr<TqJSArray, default_delete<TqJSArray>>>(
+                            TqJSArray::new(address),
+                        ))
+                        .0,
                     ),
                 )
             };
@@ -4924,8 +6189,12 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_js_array_iterator(
-                        &mut rt::scoped(make_unique::<TqJSArrayIterator>(TqJSArrayIterator::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_array_iterator(
+                        &mut rt::scoped(make_unique::<
+                            TqJSArrayIterator,
+                            unique_ptr<TqJSArrayIterator, default_delete<TqJSArrayIterator>>,
+                        >(TqJSArrayIterator::new(address)))
+                        .0,
                     ),
                 )
             };
@@ -4934,10 +6203,11 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_js_async_from_sync_iterator(
-                        &mut rt::scoped(make_unique::<TqJSAsyncFromSyncIterator>(TqJSAsyncFromSyncIterator::new(
-                            address,
-                        )))
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_async_from_sync_iterator(
+                        &mut rt::scoped(make_unique::<
+                            TqJSAsyncFromSyncIterator,
+                            unique_ptr<TqJSAsyncFromSyncIterator, default_delete<TqJSAsyncFromSyncIterator>>,
+                        >(TqJSAsyncFromSyncIterator::new(address)))
                         .0,
                     ),
                 )
@@ -4947,8 +6217,12 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_js_collator(
-                        &mut rt::scoped(make_unique::<TqJSCollator>(TqJSCollator::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_collator(
+                        &mut rt::scoped(make_unique::<
+                            TqJSCollator,
+                            unique_ptr<TqJSCollator, default_delete<TqJSCollator>>,
+                        >(TqJSCollator::new(address)))
+                        .0,
                     ),
                 )
             };
@@ -4957,8 +6231,11 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_js_date(
-                        &mut rt::scoped(make_unique::<TqJSDate>(TqJSDate::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_date(
+                        &mut rt::scoped(make_unique::<TqJSDate, unique_ptr<TqJSDate, default_delete<TqJSDate>>>(
+                            TqJSDate::new(address),
+                        ))
+                        .0,
                     ),
                 )
             };
@@ -4967,8 +6244,12 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_js_date_time_format(
-                        &mut rt::scoped(make_unique::<TqJSDateTimeFormat>(TqJSDateTimeFormat::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_date_time_format(
+                        &mut rt::scoped(make_unique::<
+                            TqJSDateTimeFormat,
+                            unique_ptr<TqJSDateTimeFormat, default_delete<TqJSDateTimeFormat>>,
+                        >(TqJSDateTimeFormat::new(address)))
+                        .0,
                     ),
                 )
             };
@@ -4977,8 +6258,12 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_js_display_names(
-                        &mut rt::scoped(make_unique::<TqJSDisplayNames>(TqJSDisplayNames::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_display_names(
+                        &mut rt::scoped(make_unique::<
+                            TqJSDisplayNames,
+                            unique_ptr<TqJSDisplayNames, default_delete<TqJSDisplayNames>>,
+                        >(TqJSDisplayNames::new(address)))
+                        .0,
                     ),
                 )
             };
@@ -4987,8 +6272,12 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_js_duration_format(
-                        &mut rt::scoped(make_unique::<TqJSDurationFormat>(TqJSDurationFormat::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_duration_format(
+                        &mut rt::scoped(make_unique::<
+                            TqJSDurationFormat,
+                            unique_ptr<TqJSDurationFormat, default_delete<TqJSDurationFormat>>,
+                        >(TqJSDurationFormat::new(address)))
+                        .0,
                     ),
                 )
             };
@@ -4997,8 +6286,12 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_js_external_object(
-                        &mut rt::scoped(make_unique::<TqJSExternalObject>(TqJSExternalObject::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_external_object(
+                        &mut rt::scoped(make_unique::<
+                            TqJSExternalObject,
+                            unique_ptr<TqJSExternalObject, default_delete<TqJSExternalObject>>,
+                        >(TqJSExternalObject::new(address)))
+                        .0,
                     ),
                 )
             };
@@ -5007,10 +6300,11 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_js_finalization_registry(
-                        &mut rt::scoped(make_unique::<TqJSFinalizationRegistry>(TqJSFinalizationRegistry::new(
-                            address,
-                        )))
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_finalization_registry(
+                        &mut rt::scoped(make_unique::<
+                            TqJSFinalizationRegistry,
+                            unique_ptr<TqJSFinalizationRegistry, default_delete<TqJSFinalizationRegistry>>,
+                        >(TqJSFinalizationRegistry::new(address)))
                         .0,
                     ),
                 )
@@ -5020,8 +6314,12 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_js_list_format(
-                        &mut rt::scoped(make_unique::<TqJSListFormat>(TqJSListFormat::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_list_format(
+                        &mut rt::scoped(make_unique::<
+                            TqJSListFormat,
+                            unique_ptr<TqJSListFormat, default_delete<TqJSListFormat>>,
+                        >(TqJSListFormat::new(address)))
+                        .0,
                     ),
                 )
             };
@@ -5030,8 +6328,11 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_js_locale(
-                        &mut rt::scoped(make_unique::<TqJSLocale>(TqJSLocale::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_locale(
+                        &mut rt::scoped(make_unique::<TqJSLocale, unique_ptr<TqJSLocale, default_delete<TqJSLocale>>>(
+                            TqJSLocale::new(address),
+                        ))
+                        .0,
                     ),
                 )
             };
@@ -5040,8 +6341,12 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_js_message_object(
-                        &mut rt::scoped(make_unique::<TqJSMessageObject>(TqJSMessageObject::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_message_object(
+                        &mut rt::scoped(make_unique::<
+                            TqJSMessageObject,
+                            unique_ptr<TqJSMessageObject, default_delete<TqJSMessageObject>>,
+                        >(TqJSMessageObject::new(address)))
+                        .0,
                     ),
                 )
             };
@@ -5050,8 +6355,12 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_js_number_format(
-                        &mut rt::scoped(make_unique::<TqJSNumberFormat>(TqJSNumberFormat::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_number_format(
+                        &mut rt::scoped(make_unique::<
+                            TqJSNumberFormat,
+                            unique_ptr<TqJSNumberFormat, default_delete<TqJSNumberFormat>>,
+                        >(TqJSNumberFormat::new(address)))
+                        .0,
                     ),
                 )
             };
@@ -5060,8 +6369,12 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_js_plural_rules(
-                        &mut rt::scoped(make_unique::<TqJSPluralRules>(TqJSPluralRules::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_plural_rules(
+                        &mut rt::scoped(make_unique::<
+                            TqJSPluralRules,
+                            unique_ptr<TqJSPluralRules, default_delete<TqJSPluralRules>>,
+                        >(TqJSPluralRules::new(address)))
+                        .0,
                     ),
                 )
             };
@@ -5070,8 +6383,13 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_js_raw_json(
-                        &mut rt::scoped(make_unique::<TqJSRawJson>(TqJSRawJson::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_raw_json(
+                        &mut rt::scoped(
+                            make_unique::<TqJSRawJson, unique_ptr<TqJSRawJson, default_delete<TqJSRawJson>>>(
+                                TqJSRawJson::new(address),
+                            ),
+                        )
+                        .0,
                     ),
                 )
             };
@@ -5080,8 +6398,11 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_js_regexp(
-                        &mut rt::scoped(make_unique::<TqJSRegExp>(TqJSRegExp::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_regexp(
+                        &mut rt::scoped(make_unique::<TqJSRegExp, unique_ptr<TqJSRegExp, default_delete<TqJSRegExp>>>(
+                            TqJSRegExp::new(address),
+                        ))
+                        .0,
                     ),
                 )
             };
@@ -5090,10 +6411,11 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_js_regexp_string_iterator(
-                        &mut rt::scoped(make_unique::<TqJSRegExpStringIterator>(TqJSRegExpStringIterator::new(
-                            address,
-                        )))
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_regexp_string_iterator(
+                        &mut rt::scoped(make_unique::<
+                            TqJSRegExpStringIterator,
+                            unique_ptr<TqJSRegExpStringIterator, default_delete<TqJSRegExpStringIterator>>,
+                        >(TqJSRegExpStringIterator::new(address)))
                         .0,
                     ),
                 )
@@ -5103,8 +6425,12 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_js_relative_time_format(
-                        &mut rt::scoped(make_unique::<TqJSRelativeTimeFormat>(TqJSRelativeTimeFormat::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_relative_time_format(
+                        &mut rt::scoped(make_unique::<
+                            TqJSRelativeTimeFormat,
+                            unique_ptr<TqJSRelativeTimeFormat, default_delete<TqJSRelativeTimeFormat>>,
+                        >(TqJSRelativeTimeFormat::new(address)))
+                        .0,
                     ),
                 )
             };
@@ -5113,8 +6439,12 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_js_segment_iterator(
-                        &mut rt::scoped(make_unique::<TqJSSegmentIterator>(TqJSSegmentIterator::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_segment_iterator(
+                        &mut rt::scoped(make_unique::<
+                            TqJSSegmentIterator,
+                            unique_ptr<TqJSSegmentIterator, default_delete<TqJSSegmentIterator>>,
+                        >(TqJSSegmentIterator::new(address)))
+                        .0,
                     ),
                 )
             };
@@ -5123,8 +6453,12 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_js_segmenter(
-                        &mut rt::scoped(make_unique::<TqJSSegmenter>(TqJSSegmenter::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_segmenter(
+                        &mut rt::scoped(make_unique::<
+                            TqJSSegmenter,
+                            unique_ptr<TqJSSegmenter, default_delete<TqJSSegmenter>>,
+                        >(TqJSSegmenter::new(address)))
+                        .0,
                     ),
                 )
             };
@@ -5133,8 +6467,12 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_js_segments(
-                        &mut rt::scoped(make_unique::<TqJSSegments>(TqJSSegments::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_segments(
+                        &mut rt::scoped(make_unique::<
+                            TqJSSegments,
+                            unique_ptr<TqJSSegments, default_delete<TqJSSegments>>,
+                        >(TqJSSegments::new(address)))
+                        .0,
                     ),
                 )
             };
@@ -5143,8 +6481,12 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_js_shadow_realm(
-                        &mut rt::scoped(make_unique::<TqJSShadowRealm>(TqJSShadowRealm::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_shadow_realm(
+                        &mut rt::scoped(make_unique::<
+                            TqJSShadowRealm,
+                            unique_ptr<TqJSShadowRealm, default_delete<TqJSShadowRealm>>,
+                        >(TqJSShadowRealm::new(address)))
+                        .0,
                     ),
                 )
             };
@@ -5153,8 +6495,12 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_js_string_iterator(
-                        &mut rt::scoped(make_unique::<TqJSStringIterator>(TqJSStringIterator::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_string_iterator(
+                        &mut rt::scoped(make_unique::<
+                            TqJSStringIterator,
+                            unique_ptr<TqJSStringIterator, default_delete<TqJSStringIterator>>,
+                        >(TqJSStringIterator::new(address)))
+                        .0,
                     ),
                 )
             };
@@ -5163,8 +6509,12 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_js_temporal_duration(
-                        &mut rt::scoped(make_unique::<TqJSTemporalDuration>(TqJSTemporalDuration::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_temporal_duration(
+                        &mut rt::scoped(make_unique::<
+                            TqJSTemporalDuration,
+                            unique_ptr<TqJSTemporalDuration, default_delete<TqJSTemporalDuration>>,
+                        >(TqJSTemporalDuration::new(address)))
+                        .0,
                     ),
                 )
             };
@@ -5173,8 +6523,12 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_js_temporal_instant(
-                        &mut rt::scoped(make_unique::<TqJSTemporalInstant>(TqJSTemporalInstant::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_temporal_instant(
+                        &mut rt::scoped(make_unique::<
+                            TqJSTemporalInstant,
+                            unique_ptr<TqJSTemporalInstant, default_delete<TqJSTemporalInstant>>,
+                        >(TqJSTemporalInstant::new(address)))
+                        .0,
                     ),
                 )
             };
@@ -5183,8 +6537,12 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_js_temporal_plain_date(
-                        &mut rt::scoped(make_unique::<TqJSTemporalPlainDate>(TqJSTemporalPlainDate::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_temporal_plain_date(
+                        &mut rt::scoped(make_unique::<
+                            TqJSTemporalPlainDate,
+                            unique_ptr<TqJSTemporalPlainDate, default_delete<TqJSTemporalPlainDate>>,
+                        >(TqJSTemporalPlainDate::new(address)))
+                        .0,
                     ),
                 )
             };
@@ -5193,10 +6551,11 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_js_temporal_plain_date_time(
-                        &mut rt::scoped(make_unique::<TqJSTemporalPlainDateTime>(TqJSTemporalPlainDateTime::new(
-                            address,
-                        )))
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_temporal_plain_date_time(
+                        &mut rt::scoped(make_unique::<
+                            TqJSTemporalPlainDateTime,
+                            unique_ptr<TqJSTemporalPlainDateTime, default_delete<TqJSTemporalPlainDateTime>>,
+                        >(TqJSTemporalPlainDateTime::new(address)))
                         .0,
                     ),
                 )
@@ -5206,10 +6565,11 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_js_temporal_plain_month_day(
-                        &mut rt::scoped(make_unique::<TqJSTemporalPlainMonthDay>(TqJSTemporalPlainMonthDay::new(
-                            address,
-                        )))
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_temporal_plain_month_day(
+                        &mut rt::scoped(make_unique::<
+                            TqJSTemporalPlainMonthDay,
+                            unique_ptr<TqJSTemporalPlainMonthDay, default_delete<TqJSTemporalPlainMonthDay>>,
+                        >(TqJSTemporalPlainMonthDay::new(address)))
                         .0,
                     ),
                 )
@@ -5219,8 +6579,12 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_js_temporal_plain_time(
-                        &mut rt::scoped(make_unique::<TqJSTemporalPlainTime>(TqJSTemporalPlainTime::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_temporal_plain_time(
+                        &mut rt::scoped(make_unique::<
+                            TqJSTemporalPlainTime,
+                            unique_ptr<TqJSTemporalPlainTime, default_delete<TqJSTemporalPlainTime>>,
+                        >(TqJSTemporalPlainTime::new(address)))
+                        .0,
                     ),
                 )
             };
@@ -5229,10 +6593,11 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_js_temporal_plain_year_month(
-                        &mut rt::scoped(make_unique::<TqJSTemporalPlainYearMonth>(TqJSTemporalPlainYearMonth::new(
-                            address,
-                        )))
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_temporal_plain_year_month(
+                        &mut rt::scoped(make_unique::<
+                            TqJSTemporalPlainYearMonth,
+                            unique_ptr<TqJSTemporalPlainYearMonth, default_delete<TqJSTemporalPlainYearMonth>>,
+                        >(TqJSTemporalPlainYearMonth::new(address)))
                         .0,
                     ),
                 )
@@ -5242,10 +6607,11 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_js_temporal_zoned_date_time(
-                        &mut rt::scoped(make_unique::<TqJSTemporalZonedDateTime>(TqJSTemporalZonedDateTime::new(
-                            address,
-                        )))
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_temporal_zoned_date_time(
+                        &mut rt::scoped(make_unique::<
+                            TqJSTemporalZonedDateTime,
+                            unique_ptr<TqJSTemporalZonedDateTime, default_delete<TqJSTemporalZonedDateTime>>,
+                        >(TqJSTemporalZonedDateTime::new(address)))
                         .0,
                     ),
                 )
@@ -5255,8 +6621,12 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_jsv8_break_iterator(
-                        &mut rt::scoped(make_unique::<TqJSV8BreakIterator>(TqJSV8BreakIterator::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_jsv8_break_iterator(
+                        &mut rt::scoped(make_unique::<
+                            TqJSV8BreakIterator,
+                            unique_ptr<TqJSV8BreakIterator, default_delete<TqJSV8BreakIterator>>,
+                        >(TqJSV8BreakIterator::new(address)))
+                        .0,
                     ),
                 )
             };
@@ -5265,10 +6635,11 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_js_valid_iterator_wrapper(
-                        &mut rt::scoped(make_unique::<TqJSValidIteratorWrapper>(TqJSValidIteratorWrapper::new(
-                            address,
-                        )))
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_valid_iterator_wrapper(
+                        &mut rt::scoped(make_unique::<
+                            TqJSValidIteratorWrapper,
+                            unique_ptr<TqJSValidIteratorWrapper, default_delete<TqJSValidIteratorWrapper>>,
+                        >(TqJSValidIteratorWrapper::new(address)))
                         .0,
                     ),
                 )
@@ -5278,8 +6649,13 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_js_weak_ref(
-                        &mut rt::scoped(make_unique::<TqJSWeakRef>(TqJSWeakRef::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_weak_ref(
+                        &mut rt::scoped(
+                            make_unique::<TqJSWeakRef, unique_ptr<TqJSWeakRef, default_delete<TqJSWeakRef>>>(
+                                TqJSWeakRef::new(address),
+                            ),
+                        )
+                        .0,
                     ),
                 )
             };
@@ -5288,8 +6664,12 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_wasm_custom_map_wrapper(
-                        &mut rt::scoped(make_unique::<TqWasmCustomMapWrapper>(TqWasmCustomMapWrapper::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_wasm_custom_map_wrapper(
+                        &mut rt::scoped(make_unique::<
+                            TqWasmCustomMapWrapper,
+                            unique_ptr<TqWasmCustomMapWrapper, default_delete<TqWasmCustomMapWrapper>>,
+                        >(TqWasmCustomMapWrapper::new(address)))
+                        .0,
                     ),
                 )
             };
@@ -5298,8 +6678,12 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_wasm_global_object(
-                        &mut rt::scoped(make_unique::<TqWasmGlobalObject>(TqWasmGlobalObject::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_wasm_global_object(
+                        &mut rt::scoped(make_unique::<
+                            TqWasmGlobalObject,
+                            unique_ptr<TqWasmGlobalObject, default_delete<TqWasmGlobalObject>>,
+                        >(TqWasmGlobalObject::new(address)))
+                        .0,
                     ),
                 )
             };
@@ -5308,8 +6692,12 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_wasm_instance_object(
-                        &mut rt::scoped(make_unique::<TqWasmInstanceObject>(TqWasmInstanceObject::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_wasm_instance_object(
+                        &mut rt::scoped(make_unique::<
+                            TqWasmInstanceObject,
+                            unique_ptr<TqWasmInstanceObject, default_delete<TqWasmInstanceObject>>,
+                        >(TqWasmInstanceObject::new(address)))
+                        .0,
                     ),
                 )
             };
@@ -5318,8 +6706,12 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_wasm_memory_object(
-                        &mut rt::scoped(make_unique::<TqWasmMemoryObject>(TqWasmMemoryObject::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_wasm_memory_object(
+                        &mut rt::scoped(make_unique::<
+                            TqWasmMemoryObject,
+                            unique_ptr<TqWasmMemoryObject, default_delete<TqWasmMemoryObject>>,
+                        >(TqWasmMemoryObject::new(address)))
+                        .0,
                     ),
                 )
             };
@@ -5328,8 +6720,12 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_wasm_module_object(
-                        &mut rt::scoped(make_unique::<TqWasmModuleObject>(TqWasmModuleObject::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_wasm_module_object(
+                        &mut rt::scoped(make_unique::<
+                            TqWasmModuleObject,
+                            unique_ptr<TqWasmModuleObject, default_delete<TqWasmModuleObject>>,
+                        >(TqWasmModuleObject::new(address)))
+                        .0,
                     ),
                 )
             };
@@ -5338,8 +6734,12 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_wasm_suspending_object(
-                        &mut rt::scoped(make_unique::<TqWasmSuspendingObject>(TqWasmSuspendingObject::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_wasm_suspending_object(
+                        &mut rt::scoped(make_unique::<
+                            TqWasmSuspendingObject,
+                            unique_ptr<TqWasmSuspendingObject, default_delete<TqWasmSuspendingObject>>,
+                        >(TqWasmSuspendingObject::new(address)))
+                        .0,
                     ),
                 )
             };
@@ -5348,8 +6748,12 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_wasm_table_object(
-                        &mut rt::scoped(make_unique::<TqWasmTableObject>(TqWasmTableObject::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_wasm_table_object(
+                        &mut rt::scoped(make_unique::<
+                            TqWasmTableObject,
+                            unique_ptr<TqWasmTableObject, default_delete<TqWasmTableObject>>,
+                        >(TqWasmTableObject::new(address)))
+                        .0,
                     ),
                 )
             };
@@ -5358,44 +6762,36 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_wasm_tag_object(
-                        &mut rt::scoped(make_unique::<TqWasmTagObject>(TqWasmTagObject::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_wasm_tag_object(
+                        &mut rt::scoped(make_unique::<
+                            TqWasmTagObject,
+                            unique_ptr<TqWasmTagObject, default_delete<TqWasmTagObject>>,
+                        >(TqWasmTagObject::new(address)))
+                        .0,
                     ),
                 )
             };
         }
         instance_types::UNCOMPILED_DATA_WITH_PREPARSE_DATA_TYPE => {
             *ret = {
-                TypedObject::new(
-                    type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_uncompiled_data_with_preparse_data(
-                        &mut rt::scoped(make_unique::<TqUncompiledDataWithPreparseData>(
-                            TqUncompiledDataWithPreparseData::new(address),
-                        ))
-                        .0,
-                    ),
-                )
+                TypedObject::new(type_source, unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_uncompiled_data_with_preparse_data(&mut rt::scoped(make_unique::<TqUncompiledDataWithPreparseData, unique_ptr<TqUncompiledDataWithPreparseData, default_delete<TqUncompiledDataWithPreparseData>>>(TqUncompiledDataWithPreparseData::new(address))).0))
             };
         }
         instance_types::UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_TYPE => {
             *ret = {
-                TypedObject::new(
-                    type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_uncompiled_data_without_preparse_data(
-                        &mut rt::scoped(make_unique::<TqUncompiledDataWithoutPreparseData>(
-                            TqUncompiledDataWithoutPreparseData::new(address),
-                        ))
-                        .0,
-                    ),
-                )
+                TypedObject::new(type_source, unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_uncompiled_data_without_preparse_data(&mut rt::scoped(make_unique::<TqUncompiledDataWithoutPreparseData, unique_ptr<TqUncompiledDataWithoutPreparseData, default_delete<TqUncompiledDataWithoutPreparseData>>>(TqUncompiledDataWithoutPreparseData::new(address))).0))
             };
         }
         instance_types::REG_EXP_DATA_TYPE => {
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_regexp_data(
-                        &mut rt::scoped(make_unique::<TqRegExpData>(TqRegExpData::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_regexp_data(
+                        &mut rt::scoped(make_unique::<
+                            TqRegExpData,
+                            unique_ptr<TqRegExpData, default_delete<TqRegExpData>>,
+                        >(TqRegExpData::new(address)))
+                        .0,
                     ),
                 )
             };
@@ -5404,8 +6800,12 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_wasm_function_data(
-                        &mut rt::scoped(make_unique::<TqWasmFunctionData>(TqWasmFunctionData::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_wasm_function_data(
+                        &mut rt::scoped(make_unique::<
+                            TqWasmFunctionData,
+                            unique_ptr<TqWasmFunctionData, default_delete<TqWasmFunctionData>>,
+                        >(TqWasmFunctionData::new(address)))
+                        .0,
                     ),
                 )
             };
@@ -5414,8 +6814,11 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_map(
-                        &mut rt::scoped(make_unique::<TqMap>(TqMap::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_map(
+                        &mut rt::scoped(make_unique::<TqMap, unique_ptr<TqMap, default_delete<TqMap>>>(TqMap::new(
+                            address,
+                        )))
+                        .0,
                     ),
                 )
             };
@@ -5424,8 +6827,12 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_fixed_array(
-                        &mut rt::scoped(make_unique::<TqFixedArray>(TqFixedArray::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_fixed_array(
+                        &mut rt::scoped(make_unique::<
+                            TqFixedArray,
+                            unique_ptr<TqFixedArray, default_delete<TqFixedArray>>,
+                        >(TqFixedArray::new(address)))
+                        .0,
                     ),
                 )
             };
@@ -5434,8 +6841,12 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_weak_fixed_array(
-                        &mut rt::scoped(make_unique::<TqWeakFixedArray>(TqWeakFixedArray::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_weak_fixed_array(
+                        &mut rt::scoped(make_unique::<
+                            TqWeakFixedArray,
+                            unique_ptr<TqWeakFixedArray, default_delete<TqWeakFixedArray>>,
+                        >(TqWeakFixedArray::new(address)))
+                        .0,
                     ),
                 )
             };
@@ -5444,8 +6855,11 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_js_object(
-                        &mut rt::scoped(make_unique::<TqJSObject>(TqJSObject::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_object(
+                        &mut rt::scoped(make_unique::<TqJSObject, unique_ptr<TqJSObject, default_delete<TqJSObject>>>(
+                            TqJSObject::new(address),
+                        ))
+                        .0,
                     ),
                 )
             };
@@ -5454,8 +6868,12 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_js_module_namespace(
-                        &mut rt::scoped(make_unique::<TqJSModuleNamespace>(TqJSModuleNamespace::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_module_namespace(
+                        &mut rt::scoped(make_unique::<
+                            TqJSModuleNamespace,
+                            unique_ptr<TqJSModuleNamespace, default_delete<TqJSModuleNamespace>>,
+                        >(TqJSModuleNamespace::new(address)))
+                        .0,
                     ),
                 )
             };
@@ -5464,8 +6882,12 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_js_typed_array(
-                        &mut rt::scoped(make_unique::<TqJSTypedArray>(TqJSTypedArray::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_typed_array(
+                        &mut rt::scoped(make_unique::<
+                            TqJSTypedArray,
+                            unique_ptr<TqJSTypedArray, default_delete<TqJSTypedArray>>,
+                        >(TqJSTypedArray::new(address)))
+                        .0,
                     ),
                 )
             };
@@ -5474,10 +6896,11 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_js_function_with_prototype(
-                        &mut rt::scoped(make_unique::<TqJSFunctionWithPrototype>(TqJSFunctionWithPrototype::new(
-                            address,
-                        )))
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_function_with_prototype(
+                        &mut rt::scoped(make_unique::<
+                            TqJSFunctionWithPrototype,
+                            unique_ptr<TqJSFunctionWithPrototype, default_delete<TqJSFunctionWithPrototype>>,
+                        >(TqJSFunctionWithPrototype::new(address)))
                         .0,
                     ),
                 )
@@ -5487,8 +6910,12 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_js_iterator_zip_helper(
-                        &mut rt::scoped(make_unique::<TqJSIteratorZipHelper>(TqJSIteratorZipHelper::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_iterator_zip_helper(
+                        &mut rt::scoped(make_unique::<
+                            TqJSIteratorZipHelper,
+                            unique_ptr<TqJSIteratorZipHelper, default_delete<TqJSIteratorZipHelper>>,
+                        >(TqJSIteratorZipHelper::new(address)))
+                        .0,
                     ),
                 )
             };
@@ -5497,9 +6924,12 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_js_disposable_stack_base(
-                        &mut rt::scoped(make_unique::<TqJSDisposableStackBase>(TqJSDisposableStackBase::new(address)))
-                            .0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_disposable_stack_base(
+                        &mut rt::scoped(make_unique::<
+                            TqJSDisposableStackBase,
+                            unique_ptr<TqJSDisposableStackBase, default_delete<TqJSDisposableStackBase>>,
+                        >(TqJSDisposableStackBase::new(address)))
+                        .0,
                     ),
                 )
             };
@@ -5508,8 +6938,12 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_js_generator_object(
-                        &mut rt::scoped(make_unique::<TqJSGeneratorObject>(TqJSGeneratorObject::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_generator_object(
+                        &mut rt::scoped(make_unique::<
+                            TqJSGeneratorObject,
+                            unique_ptr<TqJSGeneratorObject, default_delete<TqJSGeneratorObject>>,
+                        >(TqJSGeneratorObject::new(address)))
+                        .0,
                     ),
                 )
             };
@@ -5518,10 +6952,11 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     type_source,
-                    UniquePtrTqObject::from_unique_ptr_tq_js_object_with_embedder_slots(
-                        &mut rt::scoped(make_unique::<TqJSObjectWithEmbedderSlots>(TqJSObjectWithEmbedderSlots::new(
-                            address,
-                        )))
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_object_with_embedder_slots(
+                        &mut rt::scoped(make_unique::<
+                            TqJSObjectWithEmbedderSlots,
+                            unique_ptr<TqJSObjectWithEmbedderSlots, default_delete<TqJSObjectWithEmbedderSlots>>,
+                        >(TqJSObjectWithEmbedderSlots::new(address)))
                         .0,
                     ),
                 )
@@ -5539,8 +6974,11 @@ pub unsafe fn get_typed_object_by_instance_type(
                 *ret = {
                     TypedObject::new(
                         type_source,
-                        UniquePtrTqObject::from_unique_ptr_tq_string(
-                            &mut rt::scoped(make_unique::<TqString>(TqString::new(address))).0,
+                        unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_string(
+                            &mut rt::scoped(make_unique::<TqString, unique_ptr<TqString, default_delete<TqString>>>(
+                                TqString::new(address),
+                            ))
+                            .0,
                         ),
                     )
                 };
@@ -5550,8 +6988,11 @@ pub unsafe fn get_typed_object_by_instance_type(
                 *ret = {
                     TypedObject::new(
                         type_source,
-                        UniquePtrTqObject::from_unique_ptr_tq_name(
-                            &mut rt::scoped(make_unique::<TqName>(TqName::new(address))).0,
+                        unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_name(
+                            &mut rt::scoped(make_unique::<TqName, unique_ptr<TqName, default_delete<TqName>>>(
+                                TqName::new(address),
+                            ))
+                            .0,
                         ),
                     )
                 };
@@ -5563,9 +7004,12 @@ pub unsafe fn get_typed_object_by_instance_type(
                 *ret = {
                     TypedObject::new(
                         type_source,
-                        UniquePtrTqObject::from_unique_ptr_tq_primitive_heap_object(
-                            &mut rt::scoped(make_unique::<TqPrimitiveHeapObject>(TqPrimitiveHeapObject::new(address)))
-                                .0,
+                        unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_primitive_heap_object(
+                            &mut rt::scoped(make_unique::<
+                                TqPrimitiveHeapObject,
+                                unique_ptr<TqPrimitiveHeapObject, default_delete<TqPrimitiveHeapObject>>,
+                            >(TqPrimitiveHeapObject::new(address)))
+                            .0,
                         ),
                     )
                 };
@@ -5577,10 +7021,11 @@ pub unsafe fn get_typed_object_by_instance_type(
                 *ret = {
                     TypedObject::new(
                         type_source,
-                        UniquePtrTqObject::from_unique_ptr_tq_promise_reaction_job_task(
-                            &mut rt::scoped(make_unique::<TqPromiseReactionJobTask>(TqPromiseReactionJobTask::new(
-                                address,
-                            )))
+                        unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_promise_reaction_job_task(
+                            &mut rt::scoped(make_unique::<
+                                TqPromiseReactionJobTask,
+                                unique_ptr<TqPromiseReactionJobTask, default_delete<TqPromiseReactionJobTask>>,
+                            >(TqPromiseReactionJobTask::new(address)))
                             .0,
                         ),
                     )
@@ -5591,8 +7036,12 @@ pub unsafe fn get_typed_object_by_instance_type(
                 *ret = {
                     TypedObject::new(
                         type_source,
-                        UniquePtrTqObject::from_unique_ptr_tq_microtask(
-                            &mut rt::scoped(make_unique::<TqMicrotask>(TqMicrotask::new(address))).0,
+                        unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_microtask(
+                            &mut rt::scoped(make_unique::<
+                                TqMicrotask,
+                                unique_ptr<TqMicrotask, default_delete<TqMicrotask>>,
+                            >(TqMicrotask::new(address)))
+                            .0,
                         ),
                     )
                 };
@@ -5602,8 +7051,12 @@ pub unsafe fn get_typed_object_by_instance_type(
                 *ret = {
                     TypedObject::new(
                         type_source,
-                        UniquePtrTqObject::from_unique_ptr_tq_data_handler(
-                            &mut rt::scoped(make_unique::<TqDataHandler>(TqDataHandler::new(address))).0,
+                        unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_data_handler(
+                            &mut rt::scoped(make_unique::<
+                                TqDataHandler,
+                                unique_ptr<TqDataHandler, default_delete<TqDataHandler>>,
+                            >(TqDataHandler::new(address)))
+                            .0,
                         ),
                     )
                 };
@@ -5613,8 +7066,11 @@ pub unsafe fn get_typed_object_by_instance_type(
                 *ret = {
                     TypedObject::new(
                         type_source,
-                        UniquePtrTqObject::from_unique_ptr_tq_struct(
-                            &mut rt::scoped(make_unique::<TqStruct>(TqStruct::new(address))).0,
+                        unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_struct(
+                            &mut rt::scoped(make_unique::<TqStruct, unique_ptr<TqStruct, default_delete<TqStruct>>>(
+                                TqStruct::new(address),
+                            ))
+                            .0,
                         ),
                     )
                 };
@@ -5624,15 +7080,7 @@ pub unsafe fn get_typed_object_by_instance_type(
                 && type_ <= instance_types::LAST_UNCOMPILED_DATA_WITH_PREPARSE_DATA_TYPE
             {
                 *ret = {
-                    TypedObject::new(
-                        type_source,
-                        UniquePtrTqObject::from_unique_ptr_tq_uncompiled_data_with_preparse_data(
-                            &mut rt::scoped(make_unique::<TqUncompiledDataWithPreparseData>(
-                                TqUncompiledDataWithPreparseData::new(address),
-                            ))
-                            .0,
-                        ),
-                    )
+                    TypedObject::new(type_source, unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_uncompiled_data_with_preparse_data(&mut rt::scoped(make_unique::<TqUncompiledDataWithPreparseData, unique_ptr<TqUncompiledDataWithPreparseData, default_delete<TqUncompiledDataWithPreparseData>>>(TqUncompiledDataWithPreparseData::new(address))).0))
                 };
                 return;
             }
@@ -5640,15 +7088,7 @@ pub unsafe fn get_typed_object_by_instance_type(
                 && type_ <= instance_types::LAST_UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_TYPE
             {
                 *ret = {
-                    TypedObject::new(
-                        type_source,
-                        UniquePtrTqObject::from_unique_ptr_tq_uncompiled_data_without_preparse_data(
-                            &mut rt::scoped(make_unique::<TqUncompiledDataWithoutPreparseData>(
-                                TqUncompiledDataWithoutPreparseData::new(address),
-                            ))
-                            .0,
-                        ),
-                    )
+                    TypedObject::new(type_source, unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_uncompiled_data_without_preparse_data(&mut rt::scoped(make_unique::<TqUncompiledDataWithoutPreparseData, unique_ptr<TqUncompiledDataWithoutPreparseData, default_delete<TqUncompiledDataWithoutPreparseData>>>(TqUncompiledDataWithoutPreparseData::new(address))).0))
                 };
                 return;
             }
@@ -5657,8 +7097,12 @@ pub unsafe fn get_typed_object_by_instance_type(
                 *ret = {
                     TypedObject::new(
                         type_source,
-                        UniquePtrTqObject::from_unique_ptr_tq_uncompiled_data(
-                            &mut rt::scoped(make_unique::<TqUncompiledData>(TqUncompiledData::new(address))).0,
+                        unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_uncompiled_data(
+                            &mut rt::scoped(make_unique::<
+                                TqUncompiledData,
+                                unique_ptr<TqUncompiledData, default_delete<TqUncompiledData>>,
+                            >(TqUncompiledData::new(address)))
+                            .0,
                         ),
                     )
                 };
@@ -5668,8 +7112,12 @@ pub unsafe fn get_typed_object_by_instance_type(
                 *ret = {
                     TypedObject::new(
                         type_source,
-                        UniquePtrTqObject::from_unique_ptr_tq_regexp_data(
-                            &mut rt::scoped(make_unique::<TqRegExpData>(TqRegExpData::new(address))).0,
+                        unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_regexp_data(
+                            &mut rt::scoped(make_unique::<
+                                TqRegExpData,
+                                unique_ptr<TqRegExpData, default_delete<TqRegExpData>>,
+                            >(TqRegExpData::new(address)))
+                            .0,
                         ),
                     )
                 };
@@ -5681,8 +7129,12 @@ pub unsafe fn get_typed_object_by_instance_type(
                 *ret = {
                     TypedObject::new(
                         type_source,
-                        UniquePtrTqObject::from_unique_ptr_tq_wasm_function_data(
-                            &mut rt::scoped(make_unique::<TqWasmFunctionData>(TqWasmFunctionData::new(address))).0,
+                        unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_wasm_function_data(
+                            &mut rt::scoped(make_unique::<
+                                TqWasmFunctionData,
+                                unique_ptr<TqWasmFunctionData, default_delete<TqWasmFunctionData>>,
+                            >(TqWasmFunctionData::new(address)))
+                            .0,
                         ),
                     )
                 };
@@ -5694,10 +7146,11 @@ pub unsafe fn get_typed_object_by_instance_type(
                 *ret = {
                     TypedObject::new(
                         type_source,
-                        UniquePtrTqObject::from_unique_ptr_tq_exposed_trusted_object(
-                            &mut rt::scoped(make_unique::<TqExposedTrustedObject>(TqExposedTrustedObject::new(
-                                address,
-                            )))
+                        unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_exposed_trusted_object(
+                            &mut rt::scoped(make_unique::<
+                                TqExposedTrustedObject,
+                                unique_ptr<TqExposedTrustedObject, default_delete<TqExposedTrustedObject>>,
+                            >(TqExposedTrustedObject::new(address)))
                             .0,
                         ),
                     )
@@ -5710,10 +7163,11 @@ pub unsafe fn get_typed_object_by_instance_type(
                 *ret = {
                     TypedObject::new(
                         type_source,
-                        UniquePtrTqObject::from_unique_ptr_tq_trusted_fixed_array_base(
-                            &mut rt::scoped(make_unique::<TqTrustedFixedArrayBase>(TqTrustedFixedArrayBase::new(
-                                address,
-                            )))
+                        unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_trusted_fixed_array_base(
+                            &mut rt::scoped(make_unique::<
+                                TqTrustedFixedArrayBase,
+                                unique_ptr<TqTrustedFixedArrayBase, default_delete<TqTrustedFixedArrayBase>>,
+                            >(TqTrustedFixedArrayBase::new(address)))
                             .0,
                         ),
                     )
@@ -5724,8 +7178,12 @@ pub unsafe fn get_typed_object_by_instance_type(
                 *ret = {
                     TypedObject::new(
                         type_source,
-                        UniquePtrTqObject::from_unique_ptr_tq_trusted_object(
-                            &mut rt::scoped(make_unique::<TqTrustedObject>(TqTrustedObject::new(address))).0,
+                        unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_trusted_object(
+                            &mut rt::scoped(make_unique::<
+                                TqTrustedObject,
+                                unique_ptr<TqTrustedObject, default_delete<TqTrustedObject>>,
+                            >(TqTrustedObject::new(address)))
+                            .0,
                         ),
                     )
                 };
@@ -5735,8 +7193,11 @@ pub unsafe fn get_typed_object_by_instance_type(
                 *ret = {
                     TypedObject::new(
                         type_source,
-                        UniquePtrTqObject::from_unique_ptr_tq_map(
-                            &mut rt::scoped(make_unique::<TqMap>(TqMap::new(address))).0,
+                        unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_map(
+                            &mut rt::scoped(make_unique::<TqMap, unique_ptr<TqMap, default_delete<TqMap>>>(
+                                TqMap::new(address),
+                            ))
+                            .0,
                         ),
                     )
                 };
@@ -5746,8 +7207,12 @@ pub unsafe fn get_typed_object_by_instance_type(
                 *ret = {
                     TypedObject::new(
                         type_source,
-                        UniquePtrTqObject::from_unique_ptr_tq_fixed_array(
-                            &mut rt::scoped(make_unique::<TqFixedArray>(TqFixedArray::new(address))).0,
+                        unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_fixed_array(
+                            &mut rt::scoped(make_unique::<
+                                TqFixedArray,
+                                unique_ptr<TqFixedArray, default_delete<TqFixedArray>>,
+                            >(TqFixedArray::new(address)))
+                            .0,
                         ),
                     )
                 };
@@ -5759,8 +7224,12 @@ pub unsafe fn get_typed_object_by_instance_type(
                 *ret = {
                     TypedObject::new(
                         type_source,
-                        UniquePtrTqObject::from_unique_ptr_tq_weak_fixed_array(
-                            &mut rt::scoped(make_unique::<TqWeakFixedArray>(TqWeakFixedArray::new(address))).0,
+                        unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_weak_fixed_array(
+                            &mut rt::scoped(make_unique::<
+                                TqWeakFixedArray,
+                                unique_ptr<TqWeakFixedArray, default_delete<TqWeakFixedArray>>,
+                            >(TqWeakFixedArray::new(address)))
+                            .0,
                         ),
                     )
                 };
@@ -5772,8 +7241,12 @@ pub unsafe fn get_typed_object_by_instance_type(
                 *ret = {
                     TypedObject::new(
                         type_source,
-                        UniquePtrTqObject::from_unique_ptr_tq_fixed_array_base(
-                            &mut rt::scoped(make_unique::<TqFixedArrayBase>(TqFixedArrayBase::new(address))).0,
+                        unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_fixed_array_base(
+                            &mut rt::scoped(make_unique::<
+                                TqFixedArrayBase,
+                                unique_ptr<TqFixedArrayBase, default_delete<TqFixedArrayBase>>,
+                            >(TqFixedArrayBase::new(address)))
+                            .0,
                         ),
                     )
                 };
@@ -5783,8 +7256,13 @@ pub unsafe fn get_typed_object_by_instance_type(
                 *ret = {
                     TypedObject::new(
                         type_source,
-                        UniquePtrTqObject::from_unique_ptr_tq_context(
-                            &mut rt::scoped(make_unique::<TqContext>(TqContext::new(address))).0,
+                        unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_context(
+                            &mut rt::scoped(
+                                make_unique::<TqContext, unique_ptr<TqContext, default_delete<TqContext>>>(
+                                    TqContext::new(address),
+                                ),
+                            )
+                            .0,
                         ),
                     )
                 };
@@ -5796,10 +7274,11 @@ pub unsafe fn get_typed_object_by_instance_type(
                 *ret = {
                     TypedObject::new(
                         type_source,
-                        UniquePtrTqObject::from_unique_ptr_tq_turboshaft_float64_type(
-                            &mut rt::scoped(make_unique::<TqTurboshaftFloat64Type>(TqTurboshaftFloat64Type::new(
-                                address,
-                            )))
+                        unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_turboshaft_float64_type(
+                            &mut rt::scoped(make_unique::<
+                                TqTurboshaftFloat64Type,
+                                unique_ptr<TqTurboshaftFloat64Type, default_delete<TqTurboshaftFloat64Type>>,
+                            >(TqTurboshaftFloat64Type::new(address)))
                             .0,
                         ),
                     )
@@ -5812,10 +7291,11 @@ pub unsafe fn get_typed_object_by_instance_type(
                 *ret = {
                     TypedObject::new(
                         type_source,
-                        UniquePtrTqObject::from_unique_ptr_tq_turboshaft_word32_type(
-                            &mut rt::scoped(make_unique::<TqTurboshaftWord32Type>(TqTurboshaftWord32Type::new(
-                                address,
-                            )))
+                        unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_turboshaft_word32_type(
+                            &mut rt::scoped(make_unique::<
+                                TqTurboshaftWord32Type,
+                                unique_ptr<TqTurboshaftWord32Type, default_delete<TqTurboshaftWord32Type>>,
+                            >(TqTurboshaftWord32Type::new(address)))
                             .0,
                         ),
                     )
@@ -5828,10 +7308,11 @@ pub unsafe fn get_typed_object_by_instance_type(
                 *ret = {
                     TypedObject::new(
                         type_source,
-                        UniquePtrTqObject::from_unique_ptr_tq_turboshaft_word64_type(
-                            &mut rt::scoped(make_unique::<TqTurboshaftWord64Type>(TqTurboshaftWord64Type::new(
-                                address,
-                            )))
+                        unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_turboshaft_word64_type(
+                            &mut rt::scoped(make_unique::<
+                                TqTurboshaftWord64Type,
+                                unique_ptr<TqTurboshaftWord64Type, default_delete<TqTurboshaftWord64Type>>,
+                            >(TqTurboshaftWord64Type::new(address)))
                             .0,
                         ),
                     )
@@ -5843,8 +7324,12 @@ pub unsafe fn get_typed_object_by_instance_type(
                 *ret = {
                     TypedObject::new(
                         type_source,
-                        UniquePtrTqObject::from_unique_ptr_tq_turboshaft_type(
-                            &mut rt::scoped(make_unique::<TqTurboshaftType>(TqTurboshaftType::new(address))).0,
+                        unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_turboshaft_type(
+                            &mut rt::scoped(make_unique::<
+                                TqTurboshaftType,
+                                unique_ptr<TqTurboshaftType, default_delete<TqTurboshaftType>>,
+                            >(TqTurboshaftType::new(address)))
+                            .0,
                         ),
                     )
                 };
@@ -5854,8 +7339,12 @@ pub unsafe fn get_typed_object_by_instance_type(
                 *ret = {
                     TypedObject::new(
                         type_source,
-                        UniquePtrTqObject::from_unique_ptr_tq_turbofan_type(
-                            &mut rt::scoped(make_unique::<TqTurbofanType>(TqTurbofanType::new(address))).0,
+                        unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_turbofan_type(
+                            &mut rt::scoped(make_unique::<
+                                TqTurbofanType,
+                                unique_ptr<TqTurbofanType, default_delete<TqTurbofanType>>,
+                            >(TqTurbofanType::new(address)))
+                            .0,
                         ),
                     )
                 };
@@ -5867,10 +7356,11 @@ pub unsafe fn get_typed_object_by_instance_type(
                 *ret = {
                     TypedObject::new(
                         type_source,
-                        UniquePtrTqObject::from_unique_ptr_tq_small_ordered_hash_table(
-                            &mut rt::scoped(make_unique::<TqSmallOrderedHashTable>(TqSmallOrderedHashTable::new(
-                                address,
-                            )))
+                        unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_small_ordered_hash_table(
+                            &mut rt::scoped(make_unique::<
+                                TqSmallOrderedHashTable,
+                                unique_ptr<TqSmallOrderedHashTable, default_delete<TqSmallOrderedHashTable>>,
+                            >(TqSmallOrderedHashTable::new(address)))
                             .0,
                         ),
                     )
@@ -5881,15 +7371,7 @@ pub unsafe fn get_typed_object_by_instance_type(
                 && type_ <= instance_types::LAST_TEMPLATE_INFO_WITH_PROPERTIES_TYPE
             {
                 *ret = {
-                    TypedObject::new(
-                        type_source,
-                        UniquePtrTqObject::from_unique_ptr_tq_template_info_with_properties(
-                            &mut rt::scoped(make_unique::<TqTemplateInfoWithProperties>(
-                                TqTemplateInfoWithProperties::new(address),
-                            ))
-                            .0,
-                        ),
-                    )
+                    TypedObject::new(type_source, unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_template_info_with_properties(&mut rt::scoped(make_unique::<TqTemplateInfoWithProperties, unique_ptr<TqTemplateInfoWithProperties, default_delete<TqTemplateInfoWithProperties>>>(TqTemplateInfoWithProperties::new(address))).0))
                 };
                 return;
             }
@@ -5897,8 +7379,12 @@ pub unsafe fn get_typed_object_by_instance_type(
                 *ret = {
                     TypedObject::new(
                         type_source,
-                        UniquePtrTqObject::from_unique_ptr_tq_template_info(
-                            &mut rt::scoped(make_unique::<TqTemplateInfo>(TqTemplateInfo::new(address))).0,
+                        unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_template_info(
+                            &mut rt::scoped(make_unique::<
+                                TqTemplateInfo,
+                                unique_ptr<TqTemplateInfo, default_delete<TqTemplateInfo>>,
+                            >(TqTemplateInfo::new(address)))
+                            .0,
                         ),
                     )
                 };
@@ -5908,8 +7394,11 @@ pub unsafe fn get_typed_object_by_instance_type(
                 *ret = {
                     TypedObject::new(
                         type_source,
-                        UniquePtrTqObject::from_unique_ptr_tq_module(
-                            &mut rt::scoped(make_unique::<TqModule>(TqModule::new(address))).0,
+                        unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_module(
+                            &mut rt::scoped(make_unique::<TqModule, unique_ptr<TqModule, default_delete<TqModule>>>(
+                                TqModule::new(address),
+                            ))
+                            .0,
                         ),
                     )
                 };
@@ -5919,8 +7408,12 @@ pub unsafe fn get_typed_object_by_instance_type(
                 *ret = {
                     TypedObject::new(
                         type_source,
-                        UniquePtrTqObject::from_unique_ptr_tq_wasm_object(
-                            &mut rt::scoped(make_unique::<TqWasmObject>(TqWasmObject::new(address))).0,
+                        unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_wasm_object(
+                            &mut rt::scoped(make_unique::<
+                                TqWasmObject,
+                                unique_ptr<TqWasmObject, default_delete<TqWasmObject>>,
+                            >(TqWasmObject::new(address)))
+                            .0,
                         ),
                     )
                 };
@@ -5932,8 +7425,12 @@ pub unsafe fn get_typed_object_by_instance_type(
                 *ret = {
                     TypedObject::new(
                         type_source,
-                        UniquePtrTqObject::from_unique_ptr_tq_js_module_namespace(
-                            &mut rt::scoped(make_unique::<TqJSModuleNamespace>(TqJSModuleNamespace::new(address))).0,
+                        unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_module_namespace(
+                            &mut rt::scoped(make_unique::<
+                                TqJSModuleNamespace,
+                                unique_ptr<TqJSModuleNamespace, default_delete<TqJSModuleNamespace>>,
+                            >(TqJSModuleNamespace::new(address)))
+                            .0,
                         ),
                     )
                 };
@@ -5945,8 +7442,12 @@ pub unsafe fn get_typed_object_by_instance_type(
                 *ret = {
                     TypedObject::new(
                         type_source,
-                        UniquePtrTqObject::from_unique_ptr_tq_js_special_object(
-                            &mut rt::scoped(make_unique::<TqJSSpecialObject>(TqJSSpecialObject::new(address))).0,
+                        unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_special_object(
+                            &mut rt::scoped(make_unique::<
+                                TqJSSpecialObject,
+                                unique_ptr<TqJSSpecialObject, default_delete<TqJSSpecialObject>>,
+                            >(TqJSSpecialObject::new(address)))
+                            .0,
                         ),
                     )
                 };
@@ -5958,10 +7459,11 @@ pub unsafe fn get_typed_object_by_instance_type(
                 *ret = {
                     TypedObject::new(
                         type_source,
-                        UniquePtrTqObject::from_unique_ptr_tq_js_custom_elements_object(
-                            &mut rt::scoped(make_unique::<TqJSCustomElementsObject>(TqJSCustomElementsObject::new(
-                                address,
-                            )))
+                        unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_custom_elements_object(
+                            &mut rt::scoped(make_unique::<
+                                TqJSCustomElementsObject,
+                                unique_ptr<TqJSCustomElementsObject, default_delete<TqJSCustomElementsObject>>,
+                            >(TqJSCustomElementsObject::new(address)))
                             .0,
                         ),
                     )
@@ -5972,15 +7474,7 @@ pub unsafe fn get_typed_object_by_instance_type(
                 && type_ <= instance_types::LAST_JS_DATA_VIEW_OR_RAB_GSAB_DATA_VIEW_TYPE
             {
                 *ret = {
-                    TypedObject::new(
-                        type_source,
-                        UniquePtrTqObject::from_unique_ptr_tq_js_data_view_or_rab_gsab_data_view(
-                            &mut rt::scoped(make_unique::<TqJSDataViewOrRabGsabDataView>(
-                                TqJSDataViewOrRabGsabDataView::new(address),
-                            ))
-                            .0,
-                        ),
-                    )
+                    TypedObject::new(type_source, unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_data_view_or_rab_gsab_data_view(&mut rt::scoped(make_unique::<TqJSDataViewOrRabGsabDataView, unique_ptr<TqJSDataViewOrRabGsabDataView, default_delete<TqJSDataViewOrRabGsabDataView>>>(TqJSDataViewOrRabGsabDataView::new(address))).0))
                 };
                 return;
             }
@@ -5988,8 +7482,12 @@ pub unsafe fn get_typed_object_by_instance_type(
                 *ret = {
                     TypedObject::new(
                         type_source,
-                        UniquePtrTqObject::from_unique_ptr_tq_js_typed_array(
-                            &mut rt::scoped(make_unique::<TqJSTypedArray>(TqJSTypedArray::new(address))).0,
+                        unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_typed_array(
+                            &mut rt::scoped(make_unique::<
+                                TqJSTypedArray,
+                                unique_ptr<TqJSTypedArray, default_delete<TqJSTypedArray>>,
+                            >(TqJSTypedArray::new(address)))
+                            .0,
                         ),
                     )
                 };
@@ -6001,8 +7499,12 @@ pub unsafe fn get_typed_object_by_instance_type(
                 *ret = {
                     TypedObject::new(
                         type_source,
-                        UniquePtrTqObject::from_unique_ptr_tq_js_array_buffer_view(
-                            &mut rt::scoped(make_unique::<TqJSArrayBufferView>(TqJSArrayBufferView::new(address))).0,
+                        unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_array_buffer_view(
+                            &mut rt::scoped(make_unique::<
+                                TqJSArrayBufferView,
+                                unique_ptr<TqJSArrayBufferView, default_delete<TqJSArrayBufferView>>,
+                            >(TqJSArrayBufferView::new(address)))
+                            .0,
                         ),
                     )
                 };
@@ -6012,15 +7514,7 @@ pub unsafe fn get_typed_object_by_instance_type(
                 && type_ <= instance_types::LAST_JS_APIOBJECT_WITH_EMBEDDER_SLOTS_TYPE
             {
                 *ret = {
-                    TypedObject::new(
-                        type_source,
-                        UniquePtrTqObject::from_unique_ptr_tq_jsapi_object_with_embedder_slots(
-                            &mut rt::scoped(make_unique::<TqJSAPIObjectWithEmbedderSlots>(
-                                TqJSAPIObjectWithEmbedderSlots::new(address),
-                            ))
-                            .0,
-                        ),
-                    )
+                    TypedObject::new(type_source, unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_jsapi_object_with_embedder_slots(&mut rt::scoped(make_unique::<TqJSAPIObjectWithEmbedderSlots, unique_ptr<TqJSAPIObjectWithEmbedderSlots, default_delete<TqJSAPIObjectWithEmbedderSlots>>>(TqJSAPIObjectWithEmbedderSlots::new(address))).0))
                 };
                 return;
             }
@@ -6030,10 +7524,11 @@ pub unsafe fn get_typed_object_by_instance_type(
                 *ret = {
                     TypedObject::new(
                         type_source,
-                        UniquePtrTqObject::from_unique_ptr_tq_js_function_with_prototype(
-                            &mut rt::scoped(make_unique::<TqJSFunctionWithPrototype>(TqJSFunctionWithPrototype::new(
-                                address,
-                            )))
+                        unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_function_with_prototype(
+                            &mut rt::scoped(make_unique::<
+                                TqJSFunctionWithPrototype,
+                                unique_ptr<TqJSFunctionWithPrototype, default_delete<TqJSFunctionWithPrototype>>,
+                            >(TqJSFunctionWithPrototype::new(address)))
                             .0,
                         ),
                     )
@@ -6044,8 +7539,12 @@ pub unsafe fn get_typed_object_by_instance_type(
                 *ret = {
                     TypedObject::new(
                         type_source,
-                        UniquePtrTqObject::from_unique_ptr_tq_js_function(
-                            &mut rt::scoped(make_unique::<TqJSFunction>(TqJSFunction::new(address))).0,
+                        unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_function(
+                            &mut rt::scoped(make_unique::<
+                                TqJSFunction,
+                                unique_ptr<TqJSFunction, default_delete<TqJSFunction>>,
+                            >(TqJSFunction::new(address)))
+                            .0,
                         ),
                     )
                 };
@@ -6055,15 +7554,7 @@ pub unsafe fn get_typed_object_by_instance_type(
                 && type_ <= instance_types::LAST_JS_FUNCTION_OR_BOUND_FUNCTION_OR_WRAPPED_FUNCTION_TYPE
             {
                 *ret = {
-                    TypedObject::new(
-                        type_source,
-                        UniquePtrTqObject::from_unique_ptr_tq_js_function_or_bound_function_or_wrapped_function(
-                            &mut rt::scoped(make_unique::<TqJSFunctionOrBoundFunctionOrWrappedFunction>(
-                                TqJSFunctionOrBoundFunctionOrWrappedFunction::new(address),
-                            ))
-                            .0,
-                        ),
-                    )
+                    TypedObject::new(type_source, unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_function_or_bound_function_or_wrapped_function(&mut rt::scoped(make_unique::<TqJSFunctionOrBoundFunctionOrWrappedFunction, unique_ptr<TqJSFunctionOrBoundFunctionOrWrappedFunction, default_delete<TqJSFunctionOrBoundFunctionOrWrappedFunction>>>(TqJSFunctionOrBoundFunctionOrWrappedFunction::new(address))).0))
                 };
                 return;
             }
@@ -6073,10 +7564,11 @@ pub unsafe fn get_typed_object_by_instance_type(
                 *ret = {
                     TypedObject::new(
                         type_source,
-                        UniquePtrTqObject::from_unique_ptr_tq_js_iterator_helper_simple(
-                            &mut rt::scoped(make_unique::<TqJSIteratorHelperSimple>(TqJSIteratorHelperSimple::new(
-                                address,
-                            )))
+                        unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_iterator_helper_simple(
+                            &mut rt::scoped(make_unique::<
+                                TqJSIteratorHelperSimple,
+                                unique_ptr<TqJSIteratorHelperSimple, default_delete<TqJSIteratorHelperSimple>>,
+                            >(TqJSIteratorHelperSimple::new(address)))
                             .0,
                         ),
                     )
@@ -6089,9 +7581,12 @@ pub unsafe fn get_typed_object_by_instance_type(
                 *ret = {
                     TypedObject::new(
                         type_source,
-                        UniquePtrTqObject::from_unique_ptr_tq_js_iterator_zip_helper(
-                            &mut rt::scoped(make_unique::<TqJSIteratorZipHelper>(TqJSIteratorZipHelper::new(address)))
-                                .0,
+                        unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_iterator_zip_helper(
+                            &mut rt::scoped(make_unique::<
+                                TqJSIteratorZipHelper,
+                                unique_ptr<TqJSIteratorZipHelper, default_delete<TqJSIteratorZipHelper>>,
+                            >(TqJSIteratorZipHelper::new(address)))
+                            .0,
                         ),
                     )
                 };
@@ -6103,8 +7598,12 @@ pub unsafe fn get_typed_object_by_instance_type(
                 *ret = {
                     TypedObject::new(
                         type_source,
-                        UniquePtrTqObject::from_unique_ptr_tq_js_iterator_helper(
-                            &mut rt::scoped(make_unique::<TqJSIteratorHelper>(TqJSIteratorHelper::new(address))).0,
+                        unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_iterator_helper(
+                            &mut rt::scoped(make_unique::<
+                                TqJSIteratorHelper,
+                                unique_ptr<TqJSIteratorHelper, default_delete<TqJSIteratorHelper>>,
+                            >(TqJSIteratorHelper::new(address)))
+                            .0,
                         ),
                     )
                 };
@@ -6115,8 +7614,12 @@ pub unsafe fn get_typed_object_by_instance_type(
                 *ret = {
                     TypedObject::new(
                         type_source,
-                        UniquePtrTqObject::from_unique_ptr_tq_js_map_iterator(
-                            &mut rt::scoped(make_unique::<TqJSMapIterator>(TqJSMapIterator::new(address))).0,
+                        unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_map_iterator(
+                            &mut rt::scoped(make_unique::<
+                                TqJSMapIterator,
+                                unique_ptr<TqJSMapIterator, default_delete<TqJSMapIterator>>,
+                            >(TqJSMapIterator::new(address)))
+                            .0,
                         ),
                     )
                 };
@@ -6127,8 +7630,12 @@ pub unsafe fn get_typed_object_by_instance_type(
                 *ret = {
                     TypedObject::new(
                         type_source,
-                        UniquePtrTqObject::from_unique_ptr_tq_js_set_iterator(
-                            &mut rt::scoped(make_unique::<TqJSSetIterator>(TqJSSetIterator::new(address))).0,
+                        unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_set_iterator(
+                            &mut rt::scoped(make_unique::<
+                                TqJSSetIterator,
+                                unique_ptr<TqJSSetIterator, default_delete<TqJSSetIterator>>,
+                            >(TqJSSetIterator::new(address)))
+                            .0,
                         ),
                     )
                 };
@@ -6140,10 +7647,11 @@ pub unsafe fn get_typed_object_by_instance_type(
                 *ret = {
                     TypedObject::new(
                         type_source,
-                        UniquePtrTqObject::from_unique_ptr_tq_js_collection_iterator(
-                            &mut rt::scoped(make_unique::<TqJSCollectionIterator>(TqJSCollectionIterator::new(
-                                address,
-                            )))
+                        unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_collection_iterator(
+                            &mut rt::scoped(make_unique::<
+                                TqJSCollectionIterator,
+                                unique_ptr<TqJSCollectionIterator, default_delete<TqJSCollectionIterator>>,
+                            >(TqJSCollectionIterator::new(address)))
                             .0,
                         ),
                     )
@@ -6156,10 +7664,11 @@ pub unsafe fn get_typed_object_by_instance_type(
                 *ret = {
                     TypedObject::new(
                         type_source,
-                        UniquePtrTqObject::from_unique_ptr_tq_js_disposable_stack_base(
-                            &mut rt::scoped(make_unique::<TqJSDisposableStackBase>(TqJSDisposableStackBase::new(
-                                address,
-                            )))
+                        unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_disposable_stack_base(
+                            &mut rt::scoped(make_unique::<
+                                TqJSDisposableStackBase,
+                                unique_ptr<TqJSDisposableStackBase, default_delete<TqJSDisposableStackBase>>,
+                            >(TqJSDisposableStackBase::new(address)))
                             .0,
                         ),
                     )
@@ -6172,8 +7681,12 @@ pub unsafe fn get_typed_object_by_instance_type(
                 *ret = {
                     TypedObject::new(
                         type_source,
-                        UniquePtrTqObject::from_unique_ptr_tq_js_generator_object(
-                            &mut rt::scoped(make_unique::<TqJSGeneratorObject>(TqJSGeneratorObject::new(address))).0,
+                        unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_generator_object(
+                            &mut rt::scoped(make_unique::<
+                                TqJSGeneratorObject,
+                                unique_ptr<TqJSGeneratorObject, default_delete<TqJSGeneratorObject>>,
+                            >(TqJSGeneratorObject::new(address)))
+                            .0,
                         ),
                     )
                 };
@@ -6183,8 +7696,12 @@ pub unsafe fn get_typed_object_by_instance_type(
                 *ret = {
                     TypedObject::new(
                         type_source,
-                        UniquePtrTqObject::from_unique_ptr_tq_js_collection(
-                            &mut rt::scoped(make_unique::<TqJSCollection>(TqJSCollection::new(address))).0,
+                        unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_collection(
+                            &mut rt::scoped(make_unique::<
+                                TqJSCollection,
+                                unique_ptr<TqJSCollection, default_delete<TqJSCollection>>,
+                            >(TqJSCollection::new(address)))
+                            .0,
                         ),
                     )
                 };
@@ -6194,15 +7711,7 @@ pub unsafe fn get_typed_object_by_instance_type(
                 && type_ <= instance_types::LAST_JS_OBJECT_WITH_EMBEDDER_SLOTS_TYPE
             {
                 *ret = {
-                    TypedObject::new(
-                        type_source,
-                        UniquePtrTqObject::from_unique_ptr_tq_js_object_with_embedder_slots(
-                            &mut rt::scoped(make_unique::<TqJSObjectWithEmbedderSlots>(
-                                TqJSObjectWithEmbedderSlots::new(address),
-                            ))
-                            .0,
-                        ),
-                    )
+                    TypedObject::new(type_source, unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_object_with_embedder_slots(&mut rt::scoped(make_unique::<TqJSObjectWithEmbedderSlots, unique_ptr<TqJSObjectWithEmbedderSlots, default_delete<TqJSObjectWithEmbedderSlots>>>(TqJSObjectWithEmbedderSlots::new(address))).0))
                 };
                 return;
             }
@@ -6212,8 +7721,12 @@ pub unsafe fn get_typed_object_by_instance_type(
                 *ret = {
                     TypedObject::new(
                         type_source,
-                        UniquePtrTqObject::from_unique_ptr_tq_js_weak_collection(
-                            &mut rt::scoped(make_unique::<TqJSWeakCollection>(TqJSWeakCollection::new(address))).0,
+                        unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_weak_collection(
+                            &mut rt::scoped(make_unique::<
+                                TqJSWeakCollection,
+                                unique_ptr<TqJSWeakCollection, default_delete<TqJSWeakCollection>>,
+                            >(TqJSWeakCollection::new(address)))
+                            .0,
                         ),
                     )
                 };
@@ -6223,8 +7736,12 @@ pub unsafe fn get_typed_object_by_instance_type(
                 *ret = {
                     TypedObject::new(
                         type_source,
-                        UniquePtrTqObject::from_unique_ptr_tq_js_object(
-                            &mut rt::scoped(make_unique::<TqJSObject>(TqJSObject::new(address))).0,
+                        unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_object(
+                            &mut rt::scoped(make_unique::<
+                                TqJSObject,
+                                unique_ptr<TqJSObject, default_delete<TqJSObject>>,
+                            >(TqJSObject::new(address)))
+                            .0,
                         ),
                     )
                 };
@@ -6234,8 +7751,12 @@ pub unsafe fn get_typed_object_by_instance_type(
                 *ret = {
                     TypedObject::new(
                         type_source,
-                        UniquePtrTqObject::from_unique_ptr_tq_js_receiver(
-                            &mut rt::scoped(make_unique::<TqJSReceiver>(TqJSReceiver::new(address))).0,
+                        unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr_tq_js_receiver(
+                            &mut rt::scoped(make_unique::<
+                                TqJSReceiver,
+                                unique_ptr<TqJSReceiver, default_delete<TqJSReceiver>>,
+                            >(TqJSReceiver::new(address)))
+                            .0,
                         ),
                     )
                 };
@@ -6244,8 +7765,15 @@ pub unsafe fn get_typed_object_by_instance_type(
             *ret = {
                 TypedObject::new(
                     TypeCheckResult::UnknownInstanceType,
-                    UniquePtrTqObject::from_unique_ptr::<UniquePtrTqHeapObject, TqHeapObject>(
-                        &mut rt::scoped(make_unique::<TqHeapObject>(TqHeapObject::new(address))).0,
+                    unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr::<
+                        unique_ptr<TqHeapObject, default_delete<TqHeapObject>>,
+                        TqHeapObject,
+                    >(
+                        &mut rt::scoped(make_unique::<
+                            TqHeapObject,
+                            unique_ptr<TqHeapObject, default_delete<TqHeapObject>>,
+                        >(TqHeapObject::new(address)))
+                        .0,
                     ),
                 )
             };
@@ -6258,7 +7786,7 @@ pub unsafe fn is_typed_heap_object_instance_type_of(
     accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> i32>,
     instance_type: InstanceType,
 ) -> bool {
-    rt::scoped!(UniquePtrTqHeapObject, heap_object = make_unique::<TqHeapObject>(TqHeapObject::new(address)));
+    rt::scoped!(unique_ptr<TqHeapObject, default_delete<TqHeapObject>>, heap_object = make_unique::<TqHeapObject, unique_ptr<TqHeapObject, default_delete<TqHeapObject>>>(TqHeapObject::new(address)));
     let map_ptr = TqHeapObject::get_map_value(heap_object.arrow(), accessor);
     if matches!(map_ptr.validity, MemoryAccessResult::Ok) {
         let type_ = TqMap::get_instance_type_value(&rt::scoped(TqMap::new(map_ptr.value)).0, accessor);
@@ -6276,7 +7804,7 @@ pub unsafe fn get_typed_heap_object(
     type_hint: *const i8,
     heap_addresses: *const HeapAddresses,
 ) {
-    rt::scoped!(UniquePtrTqHeapObject, heap_object = make_unique::<TqHeapObject>(TqHeapObject::new(address)));
+    rt::scoped!(unique_ptr<TqHeapObject, default_delete<TqHeapObject>>, heap_object = make_unique::<TqHeapObject, unique_ptr<TqHeapObject, default_delete<TqHeapObject>>>(TqHeapObject::new(address)));
     let map_ptr = TqHeapObject::get_map_value(heap_object.arrow(), accessor);
     if !matches!(map_ptr.validity, MemoryAccessResult::Ok) {
         // If we can't read the Map pointer from the object, then we likely can't
@@ -6288,7 +7816,10 @@ pub unsafe fn get_typed_heap_object(
             } else {
                 TypeCheckResult::ObjectPointerValidButInaccessible
             },
-            UniquePtrTqObject::from_unique_ptr::<UniquePtrTqHeapObject, TqHeapObject>(&raw mut heap_object),
+            unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr::<
+                unique_ptr<TqHeapObject, default_delete<TqHeapObject>>,
+                TqHeapObject,
+            >(&raw mut heap_object),
         );
         return;
     }
@@ -6304,7 +7835,7 @@ pub unsafe fn get_typed_heap_object(
         get_typed_object_by_instance_type(
             ret,
             address,
-            *VectorU16Allocator::index(&raw mut (*known_map_type).types, 0),
+            *vector::<u16, allocator<u16>>::index_mut(&raw mut (*known_map_type).types, 0),
             TypeCheckResult::KnownMapPointer,
         );
         return;
@@ -6317,22 +7848,24 @@ pub unsafe fn get_typed_heap_object(
         } else {
             TypeCheckResult::MapPointerValidButInaccessible
         },
-        UniquePtrTqObject::from_unique_ptr::<UniquePtrTqHeapObject, TqHeapObject>(&raw mut heap_object),
+        unique_ptr::<TqObject, default_delete<TqObject>>::from_unique_ptr::<
+            unique_ptr<TqHeapObject, default_delete<TqHeapObject>>,
+            TqHeapObject,
+        >(&raw mut heap_object),
     );
     let _result = rt::guard(ret);
     // If a type hint is available, it may give us something more specific than
     // HeapObject. However, a type hint of Object would be even less specific, so
     // we'll only use the type hint if it's a subclass of HeapObject.
     if !type_hint.is_null() {
-        rt::local!(hint_result, TypedObject);
-        {
-            rt::temp!(t, basic_string<i8>);
-            <basic_string<i8>>::construct_with_s(t.p(), type_hint, rt::zeroed!(allocator<i8>));
-            get_typed_object_by_hint(hint_result, address, t.live());
-        }
-        let _hint_result = rt::guard(hint_result);
-        let object = (*ret).object.arrow() as *const TqObject;
-        if ((**(object as *const *const TqObjectVtable)).is_superclass_of)(object, (*hint_result).object.get()) {
+        rt::object!(
+            TypedObject,
+            hint_result = get_typed_object_by_hint(
+                address,
+                &mut rt::scoped(string::with_s(type_hint, rt::zeroed!(allocator<i8>))).0
+            )
+        );
+        if TqObject::dyn_is_superclass_of((*ret).object.arrow(), (*hint_result).object.get()) {
             TypedObject::assign_move(ret, hint_result);
         }
     }
@@ -6340,16 +7873,18 @@ pub unsafe fn get_typed_heap_object(
     // if they don't contradict the primary type and would provide some additional
     // specificity.
     for type_guess in rt::values(
-        VectorU16Allocator::begin(&raw mut (*known_map_type).types).__i,
-        VectorU16Allocator::end(&raw mut (*known_map_type).types).__i,
+        vector::<u16, allocator<u16>>::begin_mut(&raw mut (*known_map_type).types).__i,
+        vector::<u16, allocator<u16>>::end_mut(&raw mut (*known_map_type).types).__i,
     ) {
         rt::object!(
             TypedObject,
             guess_result = get_typed_object_by_instance_type(address, type_guess, TypeCheckResult::KnownMapPointer)
         );
-        let object = (*ret).object.arrow() as *const TqObject;
-        if ((**(object as *const *const TqObjectVtable)).is_superclass_of)(object, (*guess_result).object.get()) {
-            VectorTypedObject::push_back_move_move_6(&raw mut (*ret).possible_types, guess_result);
+        if TqObject::dyn_is_superclass_of((*ret).object.arrow(), (*guess_result).object.get()) {
+            vector::<TypedObject, allocator<TypedObject>>::push_back_move_6(
+                &raw mut (*ret).possible_types,
+                guess_result,
+            );
         }
     }
     core::mem::forget(_result);
@@ -6361,7 +7896,7 @@ pub unsafe fn get_typed_heap_object(
 pub struct ReadStringVisitor {
     pub base: TqObjectVisitor,
     /// Result string.
-    pub string: BasicStringU16,
+    pub string: u16string,
     pub accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> i32>,
     pub heap_addresses: *const HeapAddresses,
     /// Index of next char to read.
@@ -6386,8 +7921,8 @@ pub struct ReadStringVisitor {
 impl ReadStringVisitor {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.vptr = &raw const READ_STRING_VISITOR_VTABLE.0.0.slots as *const rt::Table;
-        BasicStringU16::destroy_u16(&raw mut (*this).string);
+        (*this).base.vptr = rt::table!(READ_STRING_VISITOR_VTABLE);
+        u16string::destroy_u16(&raw mut (*this).string);
     }
 }
 
@@ -6395,7 +7930,7 @@ impl ReadStringVisitor {
 #[derive(Clone, Copy)]
 pub struct ReadStringVisitorResult {
     pub maybe_truncated_string: OptionalStringBasicString,
-    pub maybe_raw_characters_property: UniquePtrObjectProperty,
+    pub maybe_raw_characters_property: unique_ptr<ObjectProperty, default_delete<ObjectProperty>>,
 }
 
 impl rt::Destroy for ReadStringVisitorResult {
@@ -6437,7 +7972,9 @@ impl rt::Destroy for IndexModifier {
 impl ReadStringVisitorResult {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        UniquePtrObjectProperty::destroy_2::<()>(&raw mut (*this).maybe_raw_characters_property);
+        unique_ptr::<ObjectProperty, default_delete<ObjectProperty>>::destroy_2::<()>(
+            &raw mut (*this).maybe_raw_characters_property,
+        );
         OptionalStringBasicString::destroy(&raw mut (*this).maybe_truncated_string);
     }
 }
@@ -6450,10 +7987,10 @@ impl ReadStringVisitor {
         heap_addresses: *const HeapAddresses,
         object: *const TqString,
     ) {
-        rt::object!(visitor = Self::construct(accessor, heap_addresses));
-        ((**(object as *const *const TqStringVtable)).visit)(object, visitor as *mut TqObjectVisitor);
-        Self::get_string(&raw mut (*ret).maybe_truncated_string, visitor);
-        (*ret).maybe_raw_characters_property = Self::get_raw_characters_property(visitor);
+        rt::scoped!(Self, visitor = Self::new(accessor, heap_addresses));
+        TqString::dyn_visit(object, &raw mut visitor as *mut TqObjectVisitor);
+        Self::get_string(&raw mut (*ret).maybe_truncated_string, &raw mut visitor);
+        (*ret).maybe_raw_characters_property = Self::get_raw_characters_property(&raw mut visitor);
     }
 
     /// Returns the result as UTF-8 once visiting is complete.
@@ -6463,19 +8000,14 @@ impl ReadStringVisitor {
             *ret = OptionalStringBasicString::new();
             return;
         }
-        rt::object!(
-            result = VectorI8Allocator::construct_from_usize(
-                BasicStringU16::size(&raw const (*this).string)
-                    .wrapping_mul(Utf16::MAX_EXTRA_UTF8_BYTES_FOR_ONE_UTF16_CODE_UNIT as usize)
-            )
-        );
+        rt::scoped!(vector<i8, allocator<i8>>, result = vector::<i8, allocator<i8>>::with_n_usize(u16string::size(&raw const (*this).string).wrapping_mul(Utf16::MAX_EXTRA_UTF8_BYTES_FOR_ONE_UTF16_CODE_UNIT as usize)));
         let mut write_index: u32 = 0;
         let mut prev_char = Utf16::NO_PREVIOUS_CHARACTER;
         let mut read_index: usize = 0;
-        while read_index < BasicStringU16::size(&raw const (*this).string) {
-            let character = *BasicStringU16::index_mut(&raw mut (*this).string, read_index);
+        while read_index < u16string::size(&raw const (*this).string) {
+            let character = *u16string::index_mut(&raw mut (*this).string, read_index);
             write_index = write_index.wrapping_add(Utf8::encode(
-                VectorI8Allocator::data(result).offset(write_index as isize),
+                vector::<i8, allocator<i8>>::data_mut(&raw mut result).offset(write_index as isize),
                 character as u32,
                 prev_char,
                 /* replace_invalid= */ true,
@@ -6483,24 +8015,26 @@ impl ReadStringVisitor {
             prev_char = character as i32;
             read_index += 1;
         }
-        {
-            rt::temp!(t, basic_string<i8>);
-            <basic_string<i8>>::construct_with_s_and_n(
-                t.p(),
-                VectorI8Allocator::data(result),
-                write_index as usize,
-                rt::zeroed!(allocator<i8>),
-            );
-            OptionalStringBasicString::construct_from_v(ret, t.live());
-        }
+        *ret = {
+            OptionalStringBasicString::from_v(
+                &mut rt::scoped(string::with_s_and_n(
+                    vector::<i8, allocator<i8>>::data_mut(&raw mut result),
+                    write_index as usize,
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+            )
+        };
     }
 
     /// Returns a property referring to the address of the flattened character
     /// array, if possible, once visiting is complete.
     #[inline]
-    pub unsafe fn get_raw_characters_property(this: *mut Self) -> UniquePtrObjectProperty {
+    pub unsafe fn get_raw_characters_property(
+        this: *mut Self,
+    ) -> unique_ptr<ObjectProperty, default_delete<ObjectProperty>> {
         if (*this).failed || (*this).raw_characters_address == 0 {
-            return UniquePtrObjectProperty::new();
+            return unique_ptr::new();
         }
         let mut type_: *const i8 =
             if (*this).size_per_character == 1 { c"char".as_ptr() } else { c"char16_t".as_ptr() };
@@ -6510,7 +8044,7 @@ impl ReadStringVisitor {
             &raw mut (*this).raw_characters_address,
             &raw mut (*this).num_characters,
             &raw mut (*this).size_per_character,
-            &mut rt::scoped(VectorStructPropertyUniquePtrAllocator::new()).0,
+            &mut rt::scoped(VectorStructProperty::new()).0,
             &mut PropertyKind::ArrayOfKnownSize,
         )
     }
@@ -6518,7 +8052,7 @@ impl ReadStringVisitor {
     #[inline]
     pub unsafe fn read_value_u16(this: *mut Self, data_address: usize, index: i32) -> Value<u16> {
         let mut value: u16 = 0;
-        let validity = MemoryAccessResult::memory_access_result(rt::known((*this).accessor)(
+        let validity = MemoryAccessResult::from_raw(rt::known((*this).accessor)(
             data_address.wrapping_add((index as usize).wrapping_mul(size_of::<u16>())),
             &raw mut value as *mut rt::c_void,
             size_of::<u16>(),
@@ -6529,7 +8063,7 @@ impl ReadStringVisitor {
     #[inline]
     pub unsafe fn read_value_i8(this: *mut Self, data_address: usize, index: i32) -> Value<i8> {
         let mut value: i8 = 0;
-        let validity = MemoryAccessResult::memory_access_result(rt::known((*this).accessor)(
+        let validity = MemoryAccessResult::from_raw(rt::known((*this).accessor)(
             data_address.wrapping_add(index as usize * size_of::<i8>()),
             &raw mut value as *mut rt::c_void,
             size_of::<i8>(),
@@ -6540,7 +8074,7 @@ impl ReadStringVisitor {
     #[inline]
     pub unsafe fn read_value_u32(this: *mut Self, data_address: usize, index: i32) -> Value<u32> {
         let mut value: u32 = 0;
-        let validity = MemoryAccessResult::memory_access_result(rt::known((*this).accessor)(
+        let validity = MemoryAccessResult::from_raw(rt::known((*this).accessor)(
             data_address.wrapping_add((index as usize).wrapping_mul(size_of::<u32>())),
             &raw mut value as *mut rt::c_void,
             size_of::<u32>(),
@@ -6551,7 +8085,7 @@ impl ReadStringVisitor {
     #[inline]
     pub unsafe fn read_value_usize(this: *mut Self, data_address: usize, index: i32) -> Value<usize> {
         let mut value: usize = 0;
-        let validity = MemoryAccessResult::memory_access_result(rt::known((*this).accessor)(
+        let validity = MemoryAccessResult::from_raw(rt::known((*this).accessor)(
             data_address.wrapping_add((index as usize).wrapping_mul(size_of::<usize>())),
             &raw mut value as *mut rt::c_void,
             size_of::<usize>(),
@@ -6566,7 +8100,7 @@ impl ReadStringVisitor {
         index: i32,
     ) -> Value<BasePageTableEntry> {
         let mut value = BasePageTableEntry::new();
-        let validity = MemoryAccessResult::memory_access_result(rt::known((*this).accessor)(
+        let validity = MemoryAccessResult::from_raw(rt::known((*this).accessor)(
             data_address.wrapping_add((index as usize).wrapping_mul(size_of::<BasePageTableEntry>())),
             &raw mut value as *mut rt::c_void,
             size_of::<BasePageTableEntry>(),
@@ -6577,7 +8111,7 @@ impl ReadStringVisitor {
     #[inline]
     pub unsafe fn read_string_characters_u16(this: *mut Self, object: *const TqString, data_address: usize) {
         let length = Self::get_or_finish::<i32>(this, TqString::get_length_value(object, (*this).accessor));
-        if BasicStringU16::size(&raw const (*this).string) == 0 {
+        if u16string::size(&raw const (*this).string) == 0 {
             (*this).raw_characters_address =
                 data_address.wrapping_add(((*this).index as usize).wrapping_mul(size_of::<u16>()));
             (*this).size_per_character = size_of::<u16>() as i32;
@@ -6595,7 +8129,7 @@ impl ReadStringVisitor {
     #[inline]
     pub unsafe fn read_string_characters_i8(this: *mut Self, object: *const TqString, data_address: usize) {
         let length = Self::get_or_finish::<i32>(this, TqString::get_length_value(object, (*this).accessor));
-        if BasicStringU16::size(&raw const (*this).string) == 0 {
+        if u16string::size(&raw const (*this).string) == 0 {
             (*this).raw_characters_address = data_address.wrapping_add((*this).index as usize * size_of::<i8>());
             (*this).size_per_character = size_of::<i8>() as i32;
             (*this).num_characters = length.min((*this).limit).wrapping_sub((*this).index);
@@ -6726,22 +8260,12 @@ impl ReadStringVisitor {
         if (*this).done {
             return;
         }
-        rt::scoped!(
-            UniquePtrTqObject,
-            first = {
-                rt::temp!(t, TypedObject);
-                get_typed_heap_object(
-                    t.p(),
-                    first_address,
-                    (*this).accessor,
-                    std::ptr::null::<i8>(),
-                    (*this).heap_addresses,
-                );
-                UniquePtrTqObject::new_move(&raw mut (*t.live()).object)
-            }
-        );
-        let object_2 = first.arrow() as *const TqObject;
-        ((**(object_2 as *const *const TqObjectVtable)).visit)(object_2, this as *mut TqObjectVisitor);
+        rt::scoped!(unique_ptr<TqObject, default_delete<TqObject>>, first = {
+            rt::temp!(t, TypedObject);
+            get_typed_heap_object(t.p(), first_address, (*this).accessor, std::ptr::null::<i8>(), (*this).heap_addresses);
+            unique_ptr::<TqObject, default_delete<TqObject>>::new_move(&raw mut (*t.live()).object)
+        });
+        TqObject::dyn_visit(first.arrow(), this as *mut TqObjectVisitor);
         // Cons strings don't have all of their characters in a contiguous memory
         // region, so it would be confusing to show the user a raw pointer to the
         // character storage for only part of the cons string.
@@ -6761,8 +8285,7 @@ impl ReadStringVisitor {
         {
             rt::temp!(t, TypedObject);
             get_typed_heap_object(t.p(), second, (*this).accessor, std::ptr::null::<i8>(), (*this).heap_addresses);
-            let object_3 = (*t.live()).object.arrow() as *const TqObject;
-            ((**(object_3 as *const *const TqObjectVtable)).visit)(object_3, this as *mut TqObjectVisitor);
+            TqObject::dyn_visit((*t.live()).object.arrow(), this as *mut TqObjectVisitor);
         }
     }
 
@@ -6771,7 +8294,7 @@ impl ReadStringVisitor {
         let parent = Self::get_or_finish::<usize>(this, TqSlicedString::get_parent_value(object, (*this).accessor));
         let length =
             Self::get_or_finish::<i32>(this, TqString::get_length_value(object as *const TqString, (*this).accessor));
-        let offset = SmiTagging::smi_to_int(Self::get_or_finish::<usize>(
+        let offset = PlatformSmiTagging::smi_to_int(Self::get_or_finish::<usize>(
             this,
             TqSlicedString::get_offset_value(object, (*this).accessor),
         ));
@@ -6783,8 +8306,7 @@ impl ReadStringVisitor {
         {
             rt::temp!(t, TypedObject);
             get_typed_heap_object(t.p(), parent, (*this).accessor, std::ptr::null::<i8>(), (*this).heap_addresses);
-            let object_2 = (*t.live()).object.arrow() as *const TqObject;
-            ((**(object_2 as *const *const TqObjectVtable)).visit)(object_2, this as *mut TqObjectVisitor);
+            TqObject::dyn_visit((*t.live()).object.arrow(), this as *mut TqObjectVisitor);
         }
     }
 
@@ -6797,8 +8319,7 @@ impl ReadStringVisitor {
         {
             rt::temp!(t, TypedObject);
             get_typed_heap_object(t.p(), actual, (*this).accessor, std::ptr::null::<i8>(), (*this).heap_addresses);
-            let object_2 = (*t.live()).object.arrow() as *const TqObject;
-            ((**(object_2 as *const *const TqObjectVtable)).visit)(object_2, this as *mut TqObjectVisitor);
+            TqObject::dyn_visit((*t.live()).object.arrow(), this as *mut TqObjectVisitor);
         }
     }
 
@@ -6817,8 +8338,8 @@ impl ReadStringVisitor {
         // space). The "uncached" flag on that instance type tells us whether it's
         // safe to read the cached data.
         for type_ in rt::each(
-            VectorU16Allocator::begin(&raw mut (*instance_types).types).__i,
-            VectorU16Allocator::end(&raw mut (*instance_types).types).__i,
+            vector::<u16, allocator<u16>>::begin_mut(&raw mut (*instance_types).types).__i,
+            vector::<u16, allocator<u16>>::end_mut(&raw mut (*instance_types).types).__i,
         ) {
             if (*type_ as u32 & IS_NOT_STRING_MASK) == STRING_TAG
                 && (*type_ as u32 & STRING_REPRESENTATION_MASK) == kExternalStringTag
@@ -6851,43 +8372,45 @@ impl ReadStringVisitor {
     }
 
     #[inline]
-    pub unsafe fn construct(
-        this: *mut Self,
+    pub unsafe fn new(
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> i32>,
         heap_addresses: *const HeapAddresses,
-    ) {
-        *(this as *mut TqObjectVisitor) = TqObjectVisitor::new();
-        (*this).base.vptr = &raw const READ_STRING_VISITOR_VTABLE.0.0.slots as *const rt::Table;
-        BasicStringU16::construct(&raw mut (*this).string);
-        (*this).accessor = accessor;
-        (*this).heap_addresses = heap_addresses;
-        (*this).index = 0;
-        (*this).limit = i32::MAX;
-        (*this).done = false;
-        (*this).failed = false;
-        (*this).raw_characters_address = 0;
-        (*this).size_per_character = 0;
-        (*this).num_characters = 0;
+    ) -> Self {
+        let mut this = Self {
+            base: TqObjectVisitor::new(),
+            string: u16string::new(),
+            accessor,
+            heap_addresses,
+            index: 0,
+            limit: i32::MAX,
+            done: false,
+            failed: false,
+            raw_characters_address: 0,
+            size_per_character: 0,
+            num_characters: 0,
+        };
+        this.base.vptr = rt::table!(READ_STRING_VISITOR_VTABLE);
+        this
     }
 
     #[inline]
     pub unsafe fn add_ellipsis_and_finish(this: *mut Self) {
         if !(*this).done {
             (*this).done = true;
-            if BasicStringU16::empty(&raw const (*this).string) {
+            if u16string::empty(&raw const (*this).string) {
                 (*this).failed = true;
             } else {
-                BasicStringU16::add_assign_2(&raw mut (*this).string, (const { &rt::utf16::<4>("...") }).as_ptr());
+                u16string::add_assign_2(&raw mut (*this).string, (const { &rt::utf16::<4>("...") }).as_ptr());
             }
         }
     }
 
     #[inline]
     pub unsafe fn add_character(this: *mut Self, c: u16) {
-        if BasicStringU16::size(&raw const (*this).string) >= Self::MAX_CHARACTERS as usize {
+        if u16string::size(&raw const (*this).string) >= Self::MAX_CHARACTERS as usize {
             Self::add_ellipsis_and_finish(this);
         } else {
-            BasicStringU16::push_back(&raw mut (*this).string, c);
+            u16string::push_back(&raw mut (*this).string, c);
         }
     }
 
@@ -7900,22 +9423,15 @@ pub static READ_STRING_VISITOR_VTABLE: rt::Const<(rt::VTable<ReadStringVisitorVt
         },
     },));
 
+rt::forward!(ReadStringVisitor as ReadStringCharacters<u16>: read_string_characters(this: *mut Self, object: *const TqString, data_address: usize) = Self::read_string_characters_u16);
+rt::forward!(ReadStringVisitor as ReadStringCharacters<i8>: read_string_characters(this: *mut Self, object: *const TqString, data_address: usize) = Self::read_string_characters_i8);
+
+pub trait GetCharsAddress: Sized {
+    unsafe fn get_chars_address(this: *const Self) -> usize;
+}
+
 pub trait ReadStringCharacters<TChar>: Sized {
     unsafe fn read_string_characters(this: *mut ReadStringVisitor, object: *const TqString, data_address: usize);
-}
-
-impl ReadStringCharacters<u16> for ReadStringVisitor {
-    #[inline(always)]
-    unsafe fn read_string_characters(this: *mut Self, object: *const TqString, data_address: usize) {
-        ReadStringVisitor::read_string_characters_u16(this, object, data_address)
-    }
-}
-
-impl ReadStringCharacters<i8> for ReadStringVisitor {
-    #[inline(always)]
-    unsafe fn read_string_characters(this: *mut Self, object: *const TqString, data_address: usize) {
-        ReadStringVisitor::read_string_characters_i8(this, object, data_address)
-    }
 }
 
 /// An object visitor that supplies extra information for some types.
@@ -7928,18 +9444,18 @@ pub struct AddInfoVisitor {
     pub heap_addresses: *const HeapAddresses,
     // Outputs generated by this visitor:
     /// A brief description of the object.
-    pub brief: basic_string<i8>,
+    pub brief: string,
     /// A list of extra properties to append after the automatic ones that are
     /// created for all Torque-defined class fields.
-    pub properties: VectorObjectPropertyUniquePtrAllocator,
+    pub properties: VectorObjectProperty,
 }
 
 impl AddInfoVisitor {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.vptr = &raw const ADD_INFO_VISITOR_VTABLE.0.0.slots as *const rt::Table;
-        VectorObjectPropertyUniquePtrAllocator::destroy_12(&raw mut (*this).properties);
-        <basic_string<i8>>::destroy(&raw mut (*this).brief);
+        (*this).base.vptr = rt::table!(ADD_INFO_VISITOR_VTABLE);
+        VectorObjectProperty::destroy_5(&raw mut (*this).properties);
+        string::destroy(&raw mut (*this).brief);
     }
 
     /// Returns a descriptive string and a list of properties for the given object.
@@ -7947,17 +9463,16 @@ impl AddInfoVisitor {
     /// the Torque-generated data about the object.
     #[inline]
     pub unsafe fn visit(
-        ret: *mut PairStringBasicStringObjectProperty,
+        ret: *mut pair<string, VectorObjectProperty>,
         object: *const TqObject,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> i32>,
         heap_addresses: *const HeapAddresses,
     ) {
-        rt::object!(visitor = Self::construct(accessor, heap_addresses));
-        ((**(object as *const *const TqObjectVtable)).visit)(object, visitor as *mut TqObjectVisitor);
-        PairStringBasicStringObjectProperty::construct_with_u1_move::<*mut basic_string<i8>>(
-            ret,
-            &raw mut (*visitor).brief,
-            &raw mut (*visitor).properties,
+        rt::scoped!(Self, visitor = Self::new(accessor, heap_addresses));
+        TqObject::dyn_visit(object, &raw mut visitor as *mut TqObjectVisitor);
+        *ret = pair::<string, VectorObjectProperty>::with_u1_move_3::<*mut string>(
+            &raw mut visitor.brief,
+            &raw mut visitor.properties,
         );
     }
 
@@ -7969,26 +9484,28 @@ impl AddInfoVisitor {
         rt::object!(
             str_ = OptionalStringBasicString::construct_copy_optional(&raw const visit_result.maybe_truncated_string)
         );
-        if OptionalStorageBaseStringBasicString::has_value_2(&raw const (*str_).base.base.base.base.base) {
+        if __optional_storage_base::<string, __optional_destruct_base<string>>::has_value(
+            &raw const (*str_).base.base.base.base.base,
+        ) {
             {
-                rt::temp!(t, basic_string<i8>);
-                rt::temp!(t_2, basic_string<i8>);
-                add_move_str(
+                rt::temp!(t, string);
+                rt::temp!(t_2, string);
+                add_str_string(
                     t_2.p(),
                     {
-                        add_str(t.p(), c"\"".as_ptr(), OptionalStringBasicString::deref_mut(str_));
+                        add_str_copy(t.p(), c"\"".as_ptr(), OptionalStringBasicString::deref_mut(str_));
                         t.live()
                     },
                     c"\"".as_ptr(),
                 );
-                <basic_string<i8>>::assign_move(&raw mut (*this).brief, t_2.live());
+                string::assign_move(&raw mut (*this).brief, t_2.live());
             }
         }
         // Sequential strings already have a "chars" property based on the Torque
         // type definition, so there's no need to duplicate it. Otherwise, it is
         // useful to display a pointer to the flattened character data if possible.
         if !is_sequential && visit_result.maybe_raw_characters_property.to_bool() {
-            VectorObjectPropertyUniquePtrAllocator::push_back_move(
+            VectorObjectProperty::push_back(
                 &raw mut (*this).properties,
                 &raw mut visit_result.maybe_raw_characters_property,
             );
@@ -8031,7 +9548,7 @@ impl AddInfoVisitor {
         }
         let mut num_properties = instance_size.value as i32 - start_offset.value as i32;
         if num_properties > 0 {
-            VectorObjectPropertyUniquePtrAllocator::push_back_move(
+            VectorObjectProperty::push_back(
                 &raw mut (*this).properties,
                 &mut rt::scoped(make_unique_with_args_i32_2::<21>(
                     rt::literal(b"in-object properties\0"),
@@ -8040,7 +9557,7 @@ impl AddInfoVisitor {
                         .wrapping_add((start_offset.value as i32 * TAGGED_SIZE) as usize),
                     &raw mut num_properties,
                     TAGGED_SIZE_STATIC.p(),
-                    &mut rt::scoped(VectorStructPropertyUniquePtrAllocator::new()).0,
+                    &mut rt::scoped(VectorStructProperty::new()).0,
                     &mut PropertyKind::ArrayOfKnownSize,
                 ))
                 .0,
@@ -8049,17 +9566,19 @@ impl AddInfoVisitor {
     }
 
     #[inline]
-    pub unsafe fn construct(
-        this: *mut Self,
+    pub unsafe fn new(
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> i32>,
         heap_addresses: *const HeapAddresses,
-    ) {
-        *(this as *mut TqObjectVisitor) = TqObjectVisitor::new();
-        (*this).base.vptr = &raw const ADD_INFO_VISITOR_VTABLE.0.0.slots as *const rt::Table;
-        (*this).accessor = accessor;
-        (*this).heap_addresses = heap_addresses;
-        <basic_string<i8>>::construct(&raw mut (*this).brief);
-        (*this).properties = VectorObjectPropertyUniquePtrAllocator::new();
+    ) -> Self {
+        let mut this = Self {
+            base: TqObjectVisitor::new(),
+            accessor,
+            heap_addresses,
+            brief: string::new(),
+            properties: VectorObjectProperty::new(),
+        };
+        this.base.vptr = rt::table!(ADD_INFO_VISITOR_VTABLE);
+        this
     }
 }
 
@@ -9030,48 +10549,43 @@ pub unsafe fn get_heap_object_properties_not_compressed(
     accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> i32>,
     type_hint: *const i8,
     heap_addresses: *const HeapAddresses,
-) -> UniquePtrObjectPropertiesResult {
+) -> unique_ptr<ObjectPropertiesResult, default_delete<ObjectPropertiesResult>> {
     // Regardless of whether we can read the object itself, maybe we can find its
     // pointer in the list of known objects.
-    rt::object!(basic_string<i8>, brief = find_known_object(address, heap_addresses));
+    rt::object!(string, brief = find_known_object(address, heap_addresses));
     rt::object!(TypedObject, typed = get_typed_heap_object(address, accessor, type_hint, heap_addresses));
-    rt::local!(props, VectorObjectPropertyUniquePtrAllocator);
-    let object = (*typed).object.arrow() as *const TqObject;
-    ((**(object as *const *const TqObjectVtable)).get_properties)(props, object, accessor);
+    rt::local!(props, VectorObjectProperty);
+    TqObject::dyn_get_properties(props, (*typed).object.arrow(), accessor);
     let _props = rt::guard(props);
     // Use the AddInfoVisitor to get any extra properties or descriptive text that
     // can't be directly derived from Torque class definitions.
-    let mut extra_info = rt::room!(PairStringBasicStringObjectProperty);
+    let mut extra_info = rt::room!(pair<string, VectorObjectProperty>);
     AddInfoVisitor::visit(&raw mut extra_info, (*typed).object.get(), accessor, heap_addresses);
     let _extra_info = rt::guard(&raw mut extra_info);
     {
-        rt::temp!(t, basic_string<i8>);
+        rt::temp!(t, string);
         join_with_space(t.p(), brief, &raw const extra_info.first);
-        <basic_string<i8>>::assign_move(brief, t.live());
+        string::assign_move(brief, t.live());
     }
     // Overwrite existing properties if they have the same name.
     let mut i: usize = 0;
-    while i < VectorObjectPropertyUniquePtrAllocator::size(&raw const extra_info.second) {
+    while i < VectorObjectProperty::size(&raw const extra_info.second) {
         'next: {
             let mut overwrite = false;
             let mut j: usize = 0;
-            while j < VectorObjectPropertyUniquePtrAllocator::size(props) {
+            while j < VectorObjectProperty::size(props) {
                 if strcmp(
+                    (*ObjectProperty::get_public_view((*VectorObjectProperty::index_mut(props, j)).arrow())).base.name,
                     (*ObjectProperty::get_public_view(
-                        (*VectorObjectPropertyUniquePtrAllocator::index(props, j)).arrow(),
-                    ))
-                    .base
-                    .name,
-                    (*ObjectProperty::get_public_view(
-                        (*VectorObjectPropertyUniquePtrAllocator::index(&raw mut extra_info.second, i)).arrow(),
+                        (*VectorObjectProperty::index_mut(&raw mut extra_info.second, i)).arrow(),
                     ))
                     .base
                     .name,
                 ) == 0
                 {
-                    UniquePtrObjectProperty::assign_move_unique_ptr_move(
-                        VectorObjectPropertyUniquePtrAllocator::index(props, j),
-                        VectorObjectPropertyUniquePtrAllocator::index(&raw mut extra_info.second, i),
+                    unique_ptr::<ObjectProperty, default_delete<ObjectProperty>>::assign_move_unique_ptr(
+                        VectorObjectProperty::index_mut(props, j),
+                        VectorObjectProperty::index_mut(&raw mut extra_info.second, i),
                     );
                     overwrite = true;
                     break;
@@ -9081,45 +10595,38 @@ pub unsafe fn get_heap_object_properties_not_compressed(
             if overwrite {
                 break 'next;
             }
-            VectorObjectPropertyUniquePtrAllocator::push_back_move(
-                props,
-                VectorObjectPropertyUniquePtrAllocator::index(&raw mut extra_info.second, i),
-            );
+            VectorObjectProperty::push_back(props, VectorObjectProperty::index_mut(&raw mut extra_info.second, i));
         }
         i += 1;
     }
     {
-        rt::temp!(t, basic_string<i8>);
-        append_address_and_type(t.p(), brief, address, {
-            let object_2 = (*typed).object.arrow() as *const TqObject;
-            ((**(object_2 as *const *const TqObjectVtable)).get_name)(object_2)
-        });
-        <basic_string<i8>>::assign_move(brief, t.live());
+        rt::temp!(t, string);
+        append_address_and_type(t.p(), brief, address, TqObject::dyn_get_name((*typed).object.arrow()));
+        string::assign_move(brief, t.live());
     }
     // Convert the low-confidence guessed types to a list of strings as expected
     // for the response.
-    rt::scoped!(VectorStringAllocator, guessed_types = VectorStringAllocator::new());
+    rt::scoped!(vector<string, allocator<string>>, guessed_types = vector::<string, allocator<string>>::new());
     for guess in rt::each(
-        VectorTypedObject::begin(&raw mut (*typed).possible_types).__i,
-        VectorTypedObject::end(&raw mut (*typed).possible_types).__i,
+        vector::<TypedObject, allocator<TypedObject>>::begin_mut(&raw mut (*typed).possible_types).__i,
+        vector::<TypedObject, allocator<TypedObject>>::end_mut(&raw mut (*typed).possible_types).__i,
     ) {
-        {
-            rt::temp!(t, basic_string<i8>);
-            <basic_string<i8>>::construct_with_s(
-                t.p(),
-                {
-                    let object_2 = (*guess).object.arrow() as *const TqObject;
-                    ((**(object_2 as *const *const TqObjectVtable)).get_name)(object_2)
-                },
+        vector::<string, allocator<string>>::push_back(
+            &raw mut guessed_types,
+            &mut rt::scoped(string::with_s(
+                TqObject::dyn_get_name((*guess).object.arrow()),
                 rt::zeroed!(allocator<i8>),
-            );
-            VectorStringAllocator::push_back_move_string_basic_string(&raw mut guessed_types, t.live());
-        }
+            ))
+            .0,
+        );
     }
     let p = &raw mut (*typed).type_check_result;
-    let object_2 = (*typed).object.arrow() as *const TqObject;
-    let mut t: *const i8 = ((**(object_2 as *const *const TqObjectVtable)).get_name)(object_2);
-    make_unique_string_ref_type_check_result_ref(*p, brief, &raw mut t, props, &raw mut guessed_types)
+    let mut t = TqObject::dyn_get_name((*typed).object.arrow());
+    make_unique_string_ref_ref(*p, brief, &raw mut t, props, &raw mut guessed_types)
+}
+
+pub trait Size: Sized {
+    unsafe fn value() -> &'static rt::Const<i32>;
 }
 
 /// Describes one bitfield of a SmiTagged<...> slot as a struct property. The
@@ -9137,15 +10644,15 @@ pub unsafe fn get_heap_object_properties_not_compressed(
 pub unsafe fn smi_bit_field_property<T: Copy, const N: i32, const M: i32, const K: i32>(
     name: *const i8,
     mut type_: *const i8,
-) -> UniquePtrStructProperty
+) -> unique_ptr<StructProperty, default_delete<StructProperty>>
 where
-    BitField<T, N, M, u32>: KSize,
+    BitField<T, N, M, u32>: Size,
 {
     make_unique_str_ref(
         name,
         &raw mut type_,
         &mut 0,
-        <BitField<T, N, M, u32> as KSize>::value().p(),
+        <BitField<T, N, M, u32> as Size>::value().p(),
         &mut (SMI_TAG_SIZE + SMI_SHIFT_SIZE + K),
     )
 }
@@ -9158,14 +10665,14 @@ pub unsafe fn first_page_from_root(
     memory_accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> i32>,
     root: RootIndex,
     name: *const i8,
-    lookup: Option<unsafe fn(*mut basic_string<i8>, usize)>,
+    lookup: Option<unsafe fn(*mut string, usize)>,
 ) -> usize {
     let slot = isolate_address
         .wrapping_add(Internals::ISOLATE_ROOTS_OFFSET as usize)
         .wrapping_add(root as usize * SYSTEM_POINTER_SIZE as usize);
     let mut address: usize = 0;
     if !matches!(
-        MemoryAccessResult::memory_access_result(rt::known(memory_accessor)(
+        MemoryAccessResult::from_raw(rt::known(memory_accessor)(
             slot,
             &raw mut address as *mut rt::c_void,
             size_of::<usize>()
@@ -9175,7 +10682,7 @@ pub unsafe fn first_page_from_root(
         return 0;
     }
     if {
-        rt::temp!(t, basic_string<i8>);
+        rt::temp!(t, string);
         rt::known(lookup)(t.p(), MemoryChunk::address_to_offset(address) as usize);
         !eq_str(t.live(), name)
     } {
@@ -9227,7 +10734,7 @@ pub unsafe fn get_heap_object_properties_maybe_compressed(
     memory_accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> i32>,
     mut heap_addresses: HeapAddresses,
     type_hint: *const i8,
-) -> UniquePtrObjectPropertiesResult {
+) -> unique_ptr<ObjectPropertiesResult, default_delete<ObjectPropertiesResult>> {
     // Try to figure out the heap range, for pointer compression (this is unused
     // if pointer compression is disabled).
     let mut any_uncompressed_ptr: usize = 0;
@@ -9246,9 +10753,9 @@ pub unsafe fn get_heap_object_properties_maybe_compressed(
     if any_uncompressed_ptr == 0 {
         any_uncompressed_ptr = heap_addresses.read_only_space_first_page;
     }
-    let base = V8HeapCompressionSchemeImpl::<MainCage>::get_ptr_compr_cage_base_address(any_uncompressed_ptr);
-    if base != V8HeapCompressionSchemeImpl::<MainCage>::base() {
-        V8HeapCompressionSchemeImpl::<MainCage>::init_base(base);
+    let base = V8HeapCompressionScheme::get_ptr_compr_cage_base_address(any_uncompressed_ptr);
+    if base != V8HeapCompressionScheme::base() {
+        V8HeapCompressionScheme::init_base(base);
     }
     fill_in_unknown_heap_addresses(&raw mut heap_addresses, any_uncompressed_ptr);
     if heap_addresses.isolate != 0 {
@@ -9256,13 +10763,13 @@ pub unsafe fn get_heap_object_properties_maybe_compressed(
     }
     if any_uncompressed_ptr == 0 {
         // We can't figure out the heap range. Just check for known objects.
-        rt::object!(basic_string<i8>, brief = find_known_object(address, &raw const heap_addresses));
+        rt::object!(string, brief = find_known_object(address, &raw const heap_addresses));
         {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             append_address_and_type(t.p(), brief, address, TAGGED_VALUE.p() as *const i8);
-            <basic_string<i8>>::assign_move(brief, t.live());
+            string::assign_move(brief, t.live());
         }
-        return make_unique_string_ref_type_check_result(TypeCheckResult::UnableToDecompress, brief, TAGGED_VALUE.p());
+        return make_unique_string_ref(TypeCheckResult::UnableToDecompress, brief, TAGGED_VALUE.p());
     }
     address = ensure_decompressed(address, any_uncompressed_ptr);
     get_heap_object_properties_not_compressed(address, memory_accessor, type_hint, &raw const heap_addresses)
@@ -9273,7 +10780,7 @@ pub unsafe fn get_object_properties(
     memory_accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> i32>,
     heap_addresses: *const HeapAddresses,
     type_hint: *const i8,
-) -> UniquePtrObjectPropertiesResult {
+) -> unique_ptr<ObjectPropertiesResult, default_delete<ObjectPropertiesResult>> {
     if address as u32 == CLEARED_WEAK_HEAP_OBJECT_LOWER32 {
         return make_unique_i8_object_properties_result(
             TypeCheckResult::WeakRef,
@@ -9297,15 +10804,15 @@ pub unsafe fn get_object_properties(
     }
     // For smi values, construct a response with a description representing the
     // untagged value.
-    let value = SmiTagging::smi_to_int(address);
-    rt::object!(stream = basic_stringstream::construct());
+    let value = PlatformSmiTagging::smi_to_int(address);
+    rt::object!(stream = stringstream::construct());
     print_str(
-        basic_ostream::shl_2(
-            basic_ostream::shl_i32(
-                basic_ostream::shl_2(
+        ostream::shl_2(
+            ostream::shl_i32(
+                ostream::shl_2(
                     print_str(
-                        basic_ostream::shl_i32(
-                            (stream as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                        ostream::shl_i32(
+                            (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                             value,
                         ),
                         c" (0x".as_ptr(),
@@ -9319,8 +10826,8 @@ pub unsafe fn get_object_properties(
         c")".as_ptr(),
     );
     {
-        rt::temp!(t, basic_string<i8>);
-        basic_stringstream::str(t.p(), stream);
+        rt::temp!(t, string);
+        stringstream::str(t.p(), stream);
         make_unique_string_basic_string(TypeCheckResult::Smi, t.live(), SMI.p())
     }
 }
@@ -9328,20 +10835,20 @@ pub unsafe fn get_object_properties(
 pub unsafe fn get_stack_frame(
     frame_pointer: usize,
     memory_accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> i32>,
-) -> UniquePtrStackFrameResult {
+) -> unique_ptr<StackFrameResult, default_delete<StackFrameResult>> {
     // Read the data at frame_pointer + CONTEXT_OR_FRAME_TYPE_OFFSET.
     let mut context_or_frame_type: isize = 0;
-    let mut validity = MemoryAccessResult::memory_access_result(rt::known(memory_accessor)(
+    let mut validity = MemoryAccessResult::from_raw(rt::known(memory_accessor)(
         frame_pointer.wrapping_add(CommonFrameConstants::CONTEXT_OR_FRAME_TYPE_OFFSET as usize),
         &raw mut context_or_frame_type as *mut rt::c_void,
         size_of::<isize>(),
     ));
-    rt::scoped!(VectorObjectPropertyUniquePtrAllocator, props = VectorObjectPropertyUniquePtrAllocator::new());
+    rt::scoped!(VectorObjectProperty, props = VectorObjectProperty::new());
     if matches!(validity, MemoryAccessResult::Ok) {
         // If it is context, not frame marker then add new property
         // "currently_executing_function".
         if !StackFrame::is_type_marker(context_or_frame_type as usize) {
-            VectorObjectPropertyUniquePtrAllocator::push_back_move(
+            VectorObjectProperty::push_back(
                 &raw mut props,
                 &mut rt::scoped(make_unique_str_i32(
                     rt::literal(b"currently_executing_jsfunction\0"),
@@ -9349,7 +10856,7 @@ pub unsafe fn get_stack_frame(
                     &mut frame_pointer.wrapping_add(StandardFrameConstants::FUNCTION_OFFSET as usize),
                     &mut 1,
                     &mut size_of::<JSFunction>(),
-                    &mut rt::scoped(VectorStructPropertyUniquePtrAllocator::new()).0,
+                    &mut rt::scoped(VectorStructProperty::new()).0,
                     &mut PropertyKind::Single,
                 ))
                 .0,
@@ -9359,7 +10866,7 @@ pub unsafe fn get_stack_frame(
             // that the user doesn’t need to dig through the shared_function_info to
             // find them.
             let mut js_function_ptr: isize = 0;
-            validity = MemoryAccessResult::memory_access_result(rt::known(memory_accessor)(
+            validity = MemoryAccessResult::from_raw(rt::known(memory_accessor)(
                 frame_pointer.wrapping_add(StandardFrameConstants::FUNCTION_OFFSET as usize),
                 &raw mut js_function_ptr as *mut rt::c_void,
                 size_of::<isize>(),
@@ -9378,7 +10885,7 @@ pub unsafe fn get_stack_frame(
                         if is_typed_heap_object_instance_type_of(address, memory_accessor, instance_types::SCRIPT_TYPE)
                         {
                             let script = TqScript::new(script_ptr.value);
-                            VectorObjectPropertyUniquePtrAllocator::push_back_move(
+                            VectorObjectProperty::push_back(
                                 &raw mut props,
                                 &mut rt::scoped(make_unique_with_args_i32_2::<12>(
                                     rt::literal(b"script_name\0"),
@@ -9386,12 +10893,12 @@ pub unsafe fn get_stack_frame(
                                     &mut TqScript::get_name_address(&raw const script),
                                     &mut 1,
                                     TAGGED_SIZE_STATIC.p(),
-                                    &mut rt::scoped(VectorStructPropertyUniquePtrAllocator::new()).0,
+                                    &mut rt::scoped(VectorStructProperty::new()).0,
                                     &mut PropertyKind::Single,
                                 ))
                                 .0,
                             );
-                            VectorObjectPropertyUniquePtrAllocator::push_back_move(
+                            VectorObjectProperty::push_back(
                                 &raw mut props,
                                 &mut rt::scoped(make_unique_with_args_i32_2::<14>(
                                     rt::literal(b"script_source\0"),
@@ -9399,7 +10906,7 @@ pub unsafe fn get_stack_frame(
                                     &mut TqScript::get_source_address(&raw const script),
                                     &mut 1,
                                     TAGGED_SIZE_STATIC.p(),
-                                    &mut rt::scoped(VectorStructPropertyUniquePtrAllocator::new()).0,
+                                    &mut rt::scoped(VectorStructProperty::new()).0,
                                     &mut PropertyKind::Single,
                                 ))
                                 .0,
@@ -9428,17 +10935,16 @@ pub unsafe fn get_stack_frame(
                             if matches!(flags.validity, MemoryAccessResult::Ok)
                                 && matches!(context_local_count.validity, MemoryAccessResult::Ok)
                             {
-                                let local_count = SmiTagging::smi_to_int(context_local_count.value);
-                                let is_module = matches!(
-                                    BitFieldScopeType::decode_scope_type(flags.value),
-                                    ScopeType::MODULE_SCOPE
-                                );
+                                let local_count = PlatformSmiTagging::smi_to_int(context_local_count.value);
+                                let is_module =
+                                    matches!(<BitField<ScopeType, 0, 4>>::decode(flags.value), ScopeType::MODULE_SCOPE);
                                 let has_hashtable = local_count >= SCOPE_INFO_MAX_INLINED_LOCAL_NAMES_SIZE;
-                                let has_saved_class_variable =
-                                    BitFieldBool10U32::decode::<{ BitFieldBool10U32::MASK_BOOL }>(flags.value);
+                                let has_saved_class_variable = <BitField<bool, 10, 1>>::decode::<
+                                    { <BitField<bool, 10, 1>>::MASK_BOOL },
+                                >(flags.value);
                                 let has_function_variable = !matches!(
-                                    BitFieldVariableAllocationInfo12::decode_u32_16::<
-                                        { BitFieldVariableAllocationInfo12::MASK_VARIABLE_ALLOCATION_INFO },
+                                    <BitField<VariableAllocationInfo, 12, 2>>::decode::<
+                                        { <BitField<VariableAllocationInfo, 12, 2>>::MASK_VARIABLE_ALLOCATION_INFO },
                                         { BIT_FIELD_SHIFT_12 },
                                     >(flags.value),
                                     VariableAllocationInfo::NONE
@@ -9454,7 +10960,7 @@ pub unsafe fn get_stack_frame(
                                         .wrapping_add(if has_saved_class_variable { 1 } else { 0 })
                                         .wrapping_mul(TAGGED_SIZE) as usize,
                                 );
-                                VectorObjectPropertyUniquePtrAllocator::push_back_move(
+                                VectorObjectProperty::push_back(
                                     &raw mut props,
                                     &mut rt::scoped(make_unique_with_args_i32_2::<14>(
                                         rt::literal(b"function_name\0"),
@@ -9464,14 +10970,14 @@ pub unsafe fn get_stack_frame(
                                             .wrapping_add(function_variable_info_offset),
                                         &mut if has_function_variable { 1 } else { 0 },
                                         TAGGED_SIZE_STATIC.p(),
-                                        &mut rt::scoped(VectorStructPropertyUniquePtrAllocator::new()).0,
+                                        &mut rt::scoped(VectorStructProperty::new()).0,
                                         &mut PropertyKind::Single,
                                     ))
                                     .0,
                                 );
                                 // Pass the context local info to consumers to recover the
                                 // context-allocated (closure-captured) parameter names.
-                                VectorObjectPropertyUniquePtrAllocator::push_back_move(
+                                VectorObjectProperty::push_back(
                                     &raw mut props,
                                     &mut rt::scoped(make_unique_with_args_i32_i32::<20>(
                                         rt::literal(b"context_local_names\0"),
@@ -9481,16 +10987,13 @@ pub unsafe fn get_stack_frame(
                                             .wrapping_add(context_local_names_offset),
                                         &mut if has_hashtable { 0 } else { local_count },
                                         TAGGED_SIZE_STATIC.p(),
-                                        &mut rt::scoped(VectorStructPropertyUniquePtrAllocator::new()).0,
+                                        &mut rt::scoped(VectorStructProperty::new()).0,
                                         &mut PropertyKind::ArrayOfKnownSize,
                                     ))
                                     .0,
                                 );
-                                rt::scoped!(
-                                    VectorStructPropertyUniquePtrAllocator,
-                                    info_fields = VectorStructPropertyUniquePtrAllocator::new()
-                                );
-                                VectorStructPropertyUniquePtrAllocator::push_back_move(
+                                rt::scoped!(VectorStructProperty, info_fields = VectorStructProperty::new());
+                                VectorStructProperty::push_back(
                                     &raw mut info_fields,
                                     &mut rt::scoped(
                                         smi_bit_field_property::<VariableMode, 0, 4, { BIT_FIELD_SHIFT_0 }>(
@@ -9500,7 +11003,7 @@ pub unsafe fn get_stack_frame(
                                     )
                                     .0,
                                 );
-                                VectorStructPropertyUniquePtrAllocator::push_back_move(
+                                VectorStructProperty::push_back(
                                     &raw mut info_fields,
                                     &mut rt::scoped(smi_bit_field_property::<
                                         InitializationFlag,
@@ -9512,7 +11015,7 @@ pub unsafe fn get_stack_frame(
                                     ))
                                     .0,
                                 );
-                                VectorStructPropertyUniquePtrAllocator::push_back_move(
+                                VectorStructProperty::push_back(
                                     &raw mut info_fields,
                                     &mut rt::scoped(smi_bit_field_property::<
                                         MaybeAssignedFlag,
@@ -9524,7 +11027,7 @@ pub unsafe fn get_stack_frame(
                                     ))
                                     .0,
                                 );
-                                VectorStructPropertyUniquePtrAllocator::push_back_move(
+                                VectorStructProperty::push_back(
                                     &raw mut info_fields,
                                     &mut rt::scoped(smi_bit_field_property::<bool, 6, 1, { BIT_FIELD_SHIFT_6 }>(
                                         c"is_parameter".as_ptr(),
@@ -9532,7 +11035,7 @@ pub unsafe fn get_stack_frame(
                                     ))
                                     .0,
                                 );
-                                VectorStructPropertyUniquePtrAllocator::push_back_move(
+                                VectorStructProperty::push_back(
                                     &raw mut info_fields,
                                     &mut rt::scoped(smi_bit_field_property::<u32, 7, 16, { BIT_FIELD_SHIFT_7 }>(
                                         c"parameter_number_or_position".as_ptr(),
@@ -9540,7 +11043,7 @@ pub unsafe fn get_stack_frame(
                                     ))
                                     .0,
                                 );
-                                VectorStructPropertyUniquePtrAllocator::push_back_move(
+                                VectorStructProperty::push_back(
                                     &raw mut info_fields,
                                     &mut rt::scoped(smi_bit_field_property::<
                                         IsStaticFlag,
@@ -9552,7 +11055,7 @@ pub unsafe fn get_stack_frame(
                                     ))
                                     .0,
                                 );
-                                VectorObjectPropertyUniquePtrAllocator::push_back_move(
+                                VectorObjectProperty::push_back(
                                     &raw mut props,
                                     &mut rt::scoped(make_unique_i8_object_property(
                                         rt::literal(b"context_local_infos\0"),
@@ -9569,10 +11072,10 @@ pub unsafe fn get_stack_frame(
                                 );
                             }
                             rt::scoped!(
-                                VectorStructPropertyUniquePtrAllocator,
-                                position_info_struct_field_list = VectorStructPropertyUniquePtrAllocator::new()
+                                VectorStructProperty,
+                                position_info_struct_field_list = VectorStructProperty::new()
                             );
-                            VectorStructPropertyUniquePtrAllocator::push_back_move(
+                            VectorStructProperty::push_back(
                                 &raw mut position_info_struct_field_list,
                                 &mut rt::scoped(make_unique_with_args_i32_i8::<6, 49>(
                                     rt::literal(b"start\0"),
@@ -9583,7 +11086,7 @@ pub unsafe fn get_stack_frame(
                                 ))
                                 .0,
                             );
-                            VectorStructPropertyUniquePtrAllocator::push_back_move(
+                            VectorStructProperty::push_back(
                                 &raw mut position_info_struct_field_list,
                                 &mut rt::scoped(make_unique_with_args_i32_i8::<4, 49>(
                                     rt::literal(b"end\0"),
@@ -9594,7 +11097,7 @@ pub unsafe fn get_stack_frame(
                                 ))
                                 .0,
                             );
-                            VectorObjectPropertyUniquePtrAllocator::push_back_move(
+                            VectorObjectProperty::push_back(
                                 &raw mut props,
                                 &mut rt::scoped(make_unique_with_args::<26, 1>(
                                     rt::literal(b"function_character_offset\0"),
@@ -9615,7 +11118,7 @@ pub unsafe fn get_stack_frame(
             // right above the return address. The slots hold uncompressed pointers
             // even on pointer-compressed builds, so report them as Tagged values
             // with the system pointer size.
-            VectorObjectPropertyUniquePtrAllocator::push_back_move(
+            VectorObjectProperty::push_back(
                 &raw mut props,
                 &mut rt::scoped(make_unique_with_args_i32_i32::<9>(
                     rt::literal(b"receiver\0"),
@@ -9623,7 +11126,7 @@ pub unsafe fn get_stack_frame(
                     &mut frame_pointer.wrapping_add(CommonFrameConstants::CALLER_SP_OFFSET as usize),
                     &mut 1,
                     SYSTEM_POINTER_SIZE_STATIC.p(),
-                    &mut rt::scoped(VectorStructPropertyUniquePtrAllocator::new()).0,
+                    &mut rt::scoped(VectorStructProperty::new()).0,
                     &mut PropertyKind::Single,
                 ))
                 .0,
@@ -9635,7 +11138,7 @@ pub unsafe fn get_stack_frame(
             let mut argc: isize = 0;
             let mut argument_count: usize = 0;
             let mut arguments_kind = PropertyKind::ArrayOfUnknownSizeDueToInvalidMemory;
-            let argc_validity = MemoryAccessResult::memory_access_result(rt::known(memory_accessor)(
+            let argc_validity = MemoryAccessResult::from_raw(rt::known(memory_accessor)(
                 frame_pointer.wrapping_add(StandardFrameConstants::ARG_C_OFFSET as usize),
                 &raw mut argc as *mut rt::c_void,
                 size_of::<isize>(),
@@ -9649,7 +11152,7 @@ pub unsafe fn get_stack_frame(
             } else if matches!(argc_validity, MemoryAccessResult::AddressValidButInaccessible) {
                 arguments_kind = PropertyKind::ArrayOfUnknownSizeDueToValidButInaccessibleMemory;
             }
-            VectorObjectPropertyUniquePtrAllocator::push_back_move(
+            VectorObjectProperty::push_back(
                 &raw mut props,
                 &mut rt::scoped(make_unique_str_usize(
                     rt::literal(b"arguments\0"),
@@ -9659,7 +11162,7 @@ pub unsafe fn get_stack_frame(
                         .wrapping_add(SYSTEM_POINTER_SIZE as usize),
                     &raw mut argument_count,
                     SYSTEM_POINTER_SIZE_STATIC.p(),
-                    &mut rt::scoped(VectorStructPropertyUniquePtrAllocator::new()).0,
+                    &mut rt::scoped(VectorStructProperty::new()).0,
                     &raw mut arguments_kind,
                 ))
                 .0,
@@ -9687,9 +11190,11 @@ pub unsafe fn _v8_debug_helper_get_object_properties(
     heap_addresses: *const HeapAddresses,
     type_hint: *const i8,
 ) -> *mut debug_helper::ObjectPropertiesResult {
-    ObjectPropertiesResult::get_public_view(UniquePtrObjectPropertiesResult::release(
-        &mut rt::scoped(get_object_properties(object, memory_accessor, heap_addresses, type_hint)).0,
-    ))
+    ObjectPropertiesResult::get_public_view(
+        unique_ptr::<ObjectPropertiesResult, default_delete<ObjectPropertiesResult>>::release(
+            &mut rt::scoped(get_object_properties(object, memory_accessor, heap_addresses, type_hint)).0,
+        ),
+    )
 }
 
 #[unsafe(export_name = "_v8_debug_helper_Free_ObjectPropertiesResult")]
@@ -9700,32 +11205,35 @@ pub unsafe extern "C" fn _v8_debug_helper_free_object_properties_result_c(
 }
 
 pub unsafe fn _v8_debug_helper_free_object_properties_result(result: *mut debug_helper::ObjectPropertiesResult) {
-    let _ptr =
-        rt::scoped(UniquePtrObjectPropertiesResult::with_p((*(result as *mut ObjectPropertiesResultExtended)).base));
+    let _ptr = rt::scoped(unique_ptr::<ObjectPropertiesResult, default_delete<ObjectPropertiesResult>>::with_p(
+        (*(result as *mut ObjectPropertiesResultExtended)).base,
+    ));
 }
 
 #[unsafe(export_name = "_v8_debug_helper_GetStackFrame")]
 pub unsafe extern "C" fn _v8_debug_helper_get_stack_frame_c(
     p0: usize,
     p1: Option<unsafe extern "C" fn(usize, *mut rt::c_void, usize) -> i32>,
-) -> *mut StackFrameResult {
+) -> *mut debug_helper::StackFrameResult {
     _v8_debug_helper_get_stack_frame(p0, rt::plain_callback(p1))
 }
 
 pub unsafe fn _v8_debug_helper_get_stack_frame(
     frame_pointer: usize,
     memory_accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> i32>,
-) -> *mut StackFrameResult {
-    debug_helper_internal::StackFrameResult::get_public_view(UniquePtrStackFrameResult::release(
+) -> *mut debug_helper::StackFrameResult {
+    StackFrameResult::get_public_view(unique_ptr::<StackFrameResult, default_delete<StackFrameResult>>::release(
         &mut rt::scoped(get_stack_frame(frame_pointer, memory_accessor)).0,
     ))
 }
 
 #[unsafe(export_name = "_v8_debug_helper_Free_StackFrameResult")]
-pub unsafe extern "C" fn _v8_debug_helper_free_stack_frame_result_c(p0: *mut StackFrameResult) {
+pub unsafe extern "C" fn _v8_debug_helper_free_stack_frame_result_c(p0: *mut debug_helper::StackFrameResult) {
     _v8_debug_helper_free_stack_frame_result(p0)
 }
 
-pub unsafe fn _v8_debug_helper_free_stack_frame_result(result: *mut StackFrameResult) {
-    let _ptr = rt::scoped(UniquePtrStackFrameResult::with_p((*(result as *mut StackFrameResultExtended)).base));
+pub unsafe fn _v8_debug_helper_free_stack_frame_result(result: *mut debug_helper::StackFrameResult) {
+    let _ptr = rt::scoped(unique_ptr::<StackFrameResult, default_delete<StackFrameResult>>::with_p(
+        (*(result as *mut StackFrameResultExtended)).base,
+    ));
 }

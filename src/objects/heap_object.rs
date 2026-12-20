@@ -5,8 +5,7 @@
 // From src/objects/heap-object-inl.h, src/objects/heap-object.h
 
 use crate::include::v8_internal::{HEAP_OBJECT_TAG, Internals};
-use crate::opaque::HeapObjectSizeTag;
-use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::strong_alias::SafeHeapObjectSize;
 use crate::src::common::globals::{ACQUIRE_LOAD, AcquireLoadTag, HeapObjectReferenceType, RELAXED_LOAD, RelaxedLoadTag};
 use crate::src::common::ptr_compr::{read_maybe_unaligned_value, write_maybe_unaligned_value};
 use crate::src::heap::heap_layout::AllowFrom;
@@ -82,10 +81,10 @@ use crate::src::objects::map::Map;
 use crate::src::objects::map_word::MapWord;
 use crate::src::objects::object_predicates::{is_heap_object, is_smi, is_smi_object};
 use crate::src::objects::objects::{Object, WriteBarrierMode};
-use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedMaybeObject, TaggedObject, TaggedUnion};
+use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedObject, TaggedUnion, TaggedUnionSwissNameDictionary};
 use crate::src::objects::tagged_field::{TaggedField, TaggedMember};
 use crate::src::objects::tagged_impl::TaggedImpl;
-use crate::src::objects::union::UnionSwissNameDictionary;
+use crate::src::objects::union::MaybeObject;
 use crate::src::roots::roots::ReadOnlyRoots;
 use rt::offset_of;
 
@@ -178,8 +177,8 @@ impl HeapObject {
 impl EmitWriteBarrier {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn emit_write_barrier(number: i32) -> Self {
-        if !matches!(number, 0..=1) {
+    pub const fn from_raw(number: i32) -> Self {
+        if number < Self::Yes as i32 || number > Self::No as i32 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -198,13 +197,15 @@ const _: () = assert!(offset_of!(HeapObject, map) == Internals::HEAP_OBJECT_MAP_
 impl HeapObject {
     pub unsafe fn is_smi_object(obj: TaggedObject) -> bool { is_smi_object(obj) }
 
-    pub unsafe fn is_smi_maybe_object(obj: TaggedMaybeObject) -> bool { is_smi(obj.base) }
+    pub unsafe fn is_smi_maybe_object(
+        obj: TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
+    ) -> bool {
+        is_smi(obj.base)
+    }
 
     pub unsafe fn is_heap_object_object(obj: TaggedObject) -> bool { is_heap_object(obj) }
 
-    pub unsafe fn is_heap_object_smi(obj: TaggedUnion<UnionSwissNameDictionary, TaggedObject>) -> bool {
-        is_heap_object(obj.base)
-    }
+    pub unsafe fn is_heap_object_smi(obj: TaggedUnionSwissNameDictionary) -> bool { is_heap_object(obj.base) }
 }
 
 impl TaggedHeapObject {
@@ -253,9 +254,7 @@ impl HeapObject {
     pub unsafe fn size(this: *const Self) -> i32 { Self::size_from_map(this, Self::map(this)) }
 
     #[inline]
-    pub unsafe fn safe_size(this: *const Self) -> StrongAlias<HeapObjectSizeTag, u32> {
-        Self::safe_size_from_map(this, Self::map(this))
-    }
+    pub unsafe fn safe_size(this: *const Self) -> SafeHeapObjectSize { Self::safe_size_from_map(this, Self::map(this)) }
 }
 
 #[inline(always)]
@@ -2980,15 +2979,8 @@ pub struct CastTraitsByteArray {
     pub _empty: u8,
 }
 
-impl AllowFrom<TaggedObject, ()> for CastTraitsByteArray {
-    #[inline(always)]
-    unsafe fn allow_from(value: TaggedObject) -> bool { CastTraitsByteArray::allow_from(value) }
-}
-
-impl AllowFrom<TaggedHeapObject, ()> for CastTraitsByteArray {
-    #[inline(always)]
-    unsafe fn allow_from(value: TaggedHeapObject) -> bool { CastTraitsByteArray::allow_from_heap_object(value) }
-}
+rt::forward!(CastTraitsByteArray as AllowFrom<TaggedObject, ()>: allow_from(value: TaggedObject) -> bool = Self::allow_from);
+rt::forward!(CastTraitsByteArray as AllowFrom<TaggedHeapObject, ()>: allow_from(value: TaggedHeapObject) -> bool = Self::allow_from_heap_object);
 
 impl CastTraitsByteArray {
     #[inline]
@@ -3004,10 +2996,7 @@ pub struct CastTraitsExternalOneByteString {
     pub _empty: u8,
 }
 
-impl AllowFrom<TaggedHeapObject, ()> for CastTraitsExternalOneByteString {
-    #[inline(always)]
-    unsafe fn allow_from(value: TaggedHeapObject) -> bool { CastTraitsExternalOneByteString::allow_from(value) }
-}
+rt::forward!(CastTraitsExternalOneByteString as AllowFrom<TaggedHeapObject, ()>: allow_from(value: TaggedHeapObject) -> bool = Self::allow_from);
 
 impl CastTraitsExternalOneByteString {
     #[inline]
@@ -3020,10 +3009,7 @@ pub struct CastTraitsExternalString {
     pub _empty: u8,
 }
 
-impl AllowFrom<TaggedHeapObject, ()> for CastTraitsExternalString {
-    #[inline(always)]
-    unsafe fn allow_from(value: TaggedHeapObject) -> bool { CastTraitsExternalString::allow_from(value) }
-}
+rt::forward!(CastTraitsExternalString as AllowFrom<TaggedHeapObject, ()>: allow_from(value: TaggedHeapObject) -> bool = Self::allow_from);
 
 impl CastTraitsExternalString {
     #[inline]
@@ -3036,15 +3022,8 @@ pub struct CastTraitsFixedArray {
     pub _empty: u8,
 }
 
-impl AllowFrom<TaggedObject, ()> for CastTraitsFixedArray {
-    #[inline(always)]
-    unsafe fn allow_from(value: TaggedObject) -> bool { CastTraitsFixedArray::allow_from(value) }
-}
-
-impl AllowFrom<TaggedHeapObject, ()> for CastTraitsFixedArray {
-    #[inline(always)]
-    unsafe fn allow_from(value: TaggedHeapObject) -> bool { CastTraitsFixedArray::allow_from_heap_object(value) }
-}
+rt::forward!(CastTraitsFixedArray as AllowFrom<TaggedObject, ()>: allow_from(value: TaggedObject) -> bool = Self::allow_from);
+rt::forward!(CastTraitsFixedArray as AllowFrom<TaggedHeapObject, ()>: allow_from(value: TaggedHeapObject) -> bool = Self::allow_from_heap_object);
 
 impl CastTraitsFixedArray {
     #[inline]
@@ -3060,10 +3039,7 @@ pub struct CastTraitsFreeSpace {
     pub _empty: u8,
 }
 
-impl AllowFrom<TaggedHeapObject, ()> for CastTraitsFreeSpace {
-    #[inline(always)]
-    unsafe fn allow_from(value: TaggedHeapObject) -> bool { CastTraitsFreeSpace::allow_from(value) }
-}
+rt::forward!(CastTraitsFreeSpace as AllowFrom<TaggedHeapObject, ()>: allow_from(value: TaggedHeapObject) -> bool = Self::allow_from);
 
 impl CastTraitsFreeSpace {
     #[inline]
@@ -3076,15 +3052,8 @@ pub struct CastTraitsHeapNumber {
     pub _empty: u8,
 }
 
-impl AllowFrom<TaggedObject, ()> for CastTraitsHeapNumber {
-    #[inline(always)]
-    unsafe fn allow_from(value: TaggedObject) -> bool { CastTraitsHeapNumber::allow_from(value) }
-}
-
-impl AllowFrom<TaggedHeapObject, ()> for CastTraitsHeapNumber {
-    #[inline(always)]
-    unsafe fn allow_from(value: TaggedHeapObject) -> bool { CastTraitsHeapNumber::allow_from_heap_object(value) }
-}
+rt::forward!(CastTraitsHeapNumber as AllowFrom<TaggedObject, ()>: allow_from(value: TaggedObject) -> bool = Self::allow_from);
+rt::forward!(CastTraitsHeapNumber as AllowFrom<TaggedHeapObject, ()>: allow_from(value: TaggedHeapObject) -> bool = Self::allow_from_heap_object);
 
 impl CastTraitsHeapNumber {
     #[inline]
@@ -3100,17 +3069,8 @@ pub struct CastTraitsInternalizedString {
     pub _empty: u8,
 }
 
-impl AllowFrom<TaggedObject, ()> for CastTraitsInternalizedString {
-    #[inline(always)]
-    unsafe fn allow_from(value: TaggedObject) -> bool { CastTraitsInternalizedString::allow_from(value) }
-}
-
-impl AllowFrom<TaggedHeapObject, ()> for CastTraitsInternalizedString {
-    #[inline(always)]
-    unsafe fn allow_from(value: TaggedHeapObject) -> bool {
-        CastTraitsInternalizedString::allow_from_heap_object(value)
-    }
-}
+rt::forward!(CastTraitsInternalizedString as AllowFrom<TaggedObject, ()>: allow_from(value: TaggedObject) -> bool = Self::allow_from);
+rt::forward!(CastTraitsInternalizedString as AllowFrom<TaggedHeapObject, ()>: allow_from(value: TaggedHeapObject) -> bool = Self::allow_from_heap_object);
 
 impl CastTraitsInternalizedString {
     #[inline]
@@ -3126,10 +3086,7 @@ pub struct CastTraitsJSProxy {
     pub _empty: u8,
 }
 
-impl AllowFrom<TaggedHeapObject, ()> for CastTraitsJSProxy {
-    #[inline(always)]
-    unsafe fn allow_from(value: TaggedHeapObject) -> bool { CastTraitsJSProxy::allow_from(value) }
-}
+rt::forward!(CastTraitsJSProxy as AllowFrom<TaggedHeapObject, ()>: allow_from(value: TaggedHeapObject) -> bool = Self::allow_from);
 
 impl CastTraitsJSProxy {
     #[inline]
@@ -3142,15 +3099,8 @@ pub struct CastTraitsMap {
     pub _empty: u8,
 }
 
-impl AllowFrom<TaggedObject, ()> for CastTraitsMap {
-    #[inline(always)]
-    unsafe fn allow_from(value: TaggedObject) -> bool { CastTraitsMap::allow_from(value) }
-}
-
-impl AllowFrom<TaggedHeapObject, ()> for CastTraitsMap {
-    #[inline(always)]
-    unsafe fn allow_from(value: TaggedHeapObject) -> bool { CastTraitsMap::allow_from_heap_object(value) }
-}
+rt::forward!(CastTraitsMap as AllowFrom<TaggedObject, ()>: allow_from(value: TaggedObject) -> bool = Self::allow_from);
+rt::forward!(CastTraitsMap as AllowFrom<TaggedHeapObject, ()>: allow_from(value: TaggedHeapObject) -> bool = Self::allow_from_heap_object);
 
 impl CastTraitsMap {
     #[inline]
@@ -3166,10 +3116,7 @@ pub struct CastTraitsName {
     pub _empty: u8,
 }
 
-impl AllowFrom<TaggedHeapObject, ()> for CastTraitsName {
-    #[inline(always)]
-    unsafe fn allow_from(value: TaggedHeapObject) -> bool { CastTraitsName::allow_from(value) }
-}
+rt::forward!(CastTraitsName as AllowFrom<TaggedHeapObject, ()>: allow_from(value: TaggedHeapObject) -> bool = Self::allow_from);
 
 impl CastTraitsName {
     #[inline]
@@ -3182,15 +3129,8 @@ pub struct CastTraitsScopeInfo {
     pub _empty: u8,
 }
 
-impl AllowFrom<TaggedObject, ()> for CastTraitsScopeInfo {
-    #[inline(always)]
-    unsafe fn allow_from(value: TaggedObject) -> bool { CastTraitsScopeInfo::allow_from(value) }
-}
-
-impl AllowFrom<TaggedHeapObject, ()> for CastTraitsScopeInfo {
-    #[inline(always)]
-    unsafe fn allow_from(value: TaggedHeapObject) -> bool { CastTraitsScopeInfo::allow_from_heap_object(value) }
-}
+rt::forward!(CastTraitsScopeInfo as AllowFrom<TaggedObject, ()>: allow_from(value: TaggedObject) -> bool = Self::allow_from);
+rt::forward!(CastTraitsScopeInfo as AllowFrom<TaggedHeapObject, ()>: allow_from(value: TaggedHeapObject) -> bool = Self::allow_from_heap_object);
 
 impl CastTraitsScopeInfo {
     #[inline]
@@ -3206,10 +3146,7 @@ pub struct CastTraitsSeqOneByteString {
     pub _empty: u8,
 }
 
-impl AllowFrom<TaggedHeapObject, ()> for CastTraitsSeqOneByteString {
-    #[inline(always)]
-    unsafe fn allow_from(value: TaggedHeapObject) -> bool { CastTraitsSeqOneByteString::allow_from(value) }
-}
+rt::forward!(CastTraitsSeqOneByteString as AllowFrom<TaggedHeapObject, ()>: allow_from(value: TaggedHeapObject) -> bool = Self::allow_from);
 
 impl CastTraitsSeqOneByteString {
     #[inline]
@@ -3222,10 +3159,7 @@ pub struct CastTraitsSlicedString {
     pub _empty: u8,
 }
 
-impl AllowFrom<TaggedObject, ()> for CastTraitsSlicedString {
-    #[inline(always)]
-    unsafe fn allow_from(value: TaggedObject) -> bool { CastTraitsSlicedString::allow_from(value) }
-}
+rt::forward!(CastTraitsSlicedString as AllowFrom<TaggedObject, ()>: allow_from(value: TaggedObject) -> bool = Self::allow_from);
 
 impl CastTraitsSlicedString {
     #[inline]
@@ -3238,15 +3172,8 @@ pub struct CastTraitsString {
     pub _empty: u8,
 }
 
-impl AllowFrom<TaggedObject, ()> for CastTraitsString {
-    #[inline(always)]
-    unsafe fn allow_from(value: TaggedObject) -> bool { CastTraitsString::allow_from(value) }
-}
-
-impl AllowFrom<TaggedHeapObject, ()> for CastTraitsString {
-    #[inline(always)]
-    unsafe fn allow_from(value: TaggedHeapObject) -> bool { CastTraitsString::allow_from_heap_object(value) }
-}
+rt::forward!(CastTraitsString as AllowFrom<TaggedObject, ()>: allow_from(value: TaggedObject) -> bool = Self::allow_from);
+rt::forward!(CastTraitsString as AllowFrom<TaggedHeapObject, ()>: allow_from(value: TaggedHeapObject) -> bool = Self::allow_from_heap_object);
 
 impl CastTraitsString {
     #[inline]
@@ -3262,15 +3189,8 @@ pub struct CastTraitsSymbol {
     pub _empty: u8,
 }
 
-impl AllowFrom<TaggedObject, ()> for CastTraitsSymbol {
-    #[inline(always)]
-    unsafe fn allow_from(value: TaggedObject) -> bool { CastTraitsSymbol::allow_from(value) }
-}
-
-impl AllowFrom<TaggedHeapObject, ()> for CastTraitsSymbol {
-    #[inline(always)]
-    unsafe fn allow_from(value: TaggedHeapObject) -> bool { CastTraitsSymbol::allow_from_heap_object(value) }
-}
+rt::forward!(CastTraitsSymbol as AllowFrom<TaggedObject, ()>: allow_from(value: TaggedObject) -> bool = Self::allow_from);
+rt::forward!(CastTraitsSymbol as AllowFrom<TaggedHeapObject, ()>: allow_from(value: TaggedHeapObject) -> bool = Self::allow_from_heap_object);
 
 impl CastTraitsSymbol {
     #[inline]
@@ -3286,10 +3206,7 @@ pub struct CastTraitsThinString {
     pub _empty: u8,
 }
 
-impl AllowFrom<TaggedHeapObject, ()> for CastTraitsThinString {
-    #[inline(always)]
-    unsafe fn allow_from(value: TaggedHeapObject) -> bool { CastTraitsThinString::allow_from(value) }
-}
+rt::forward!(CastTraitsThinString as AllowFrom<TaggedHeapObject, ()>: allow_from(value: TaggedHeapObject) -> bool = Self::allow_from);
 
 impl CastTraitsThinString {
     #[inline]
@@ -3338,50 +3255,15 @@ pub struct CastTraitsTuple2 {
     pub _empty: u8,
 }
 
-impl AllowFrom<TaggedObject, ()> for CastTraitsAccessorPair {
-    #[inline(always)]
-    unsafe fn allow_from(value: TaggedObject) -> bool { CastTraitsAccessorPair::allow_from(value) }
-}
-
-impl AllowFrom<TaggedHeapObject, ()> for CastTraitsArrayBoilerplateDescription {
-    #[inline(always)]
-    unsafe fn allow_from(value: TaggedHeapObject) -> bool { CastTraitsArrayBoilerplateDescription::allow_from(value) }
-}
-
-impl AllowFrom<TaggedObject, ()> for CastTraitsPrototypeInfo {
-    #[inline(always)]
-    unsafe fn allow_from(value: TaggedObject) -> bool { CastTraitsPrototypeInfo::allow_from(value) }
-}
-
-impl AllowFrom<TaggedObject, ()> for CastTraitsPrototypeSharedClosureInfo {
-    #[inline(always)]
-    unsafe fn allow_from(value: TaggedObject) -> bool { CastTraitsPrototypeSharedClosureInfo::allow_from(value) }
-}
-
-impl AllowFrom<TaggedHeapObject, ()> for CastTraitsRegExpDataWrapper {
-    #[inline(always)]
-    unsafe fn allow_from(value: TaggedHeapObject) -> bool { CastTraitsRegExpDataWrapper::allow_from(value) }
-}
-
-impl AllowFrom<TaggedObject, ()> for CastTraitsScript {
-    #[inline(always)]
-    unsafe fn allow_from(value: TaggedObject) -> bool { CastTraitsScript::allow_from(value) }
-}
-
-impl AllowFrom<TaggedHeapObject, ()> for CastTraitsScript {
-    #[inline(always)]
-    unsafe fn allow_from(value: TaggedHeapObject) -> bool { CastTraitsScript::allow_from_heap_object(value) }
-}
-
-impl AllowFrom<TaggedObject, ()> for CastTraitsTuple2 {
-    #[inline(always)]
-    unsafe fn allow_from(value: TaggedObject) -> bool { CastTraitsTuple2::allow_from(value) }
-}
-
-impl AllowFrom<TaggedHeapObject, ()> for CastTraitsTuple2 {
-    #[inline(always)]
-    unsafe fn allow_from(value: TaggedHeapObject) -> bool { CastTraitsTuple2::allow_from_heap_object(value) }
-}
+rt::forward!(CastTraitsAccessorPair as AllowFrom<TaggedObject, ()>: allow_from(value: TaggedObject) -> bool = Self::allow_from);
+rt::forward!(CastTraitsArrayBoilerplateDescription as AllowFrom<TaggedHeapObject, ()>: allow_from(value: TaggedHeapObject) -> bool = Self::allow_from);
+rt::forward!(CastTraitsPrototypeInfo as AllowFrom<TaggedObject, ()>: allow_from(value: TaggedObject) -> bool = Self::allow_from);
+rt::forward!(CastTraitsPrototypeSharedClosureInfo as AllowFrom<TaggedObject, ()>: allow_from(value: TaggedObject) -> bool = Self::allow_from);
+rt::forward!(CastTraitsRegExpDataWrapper as AllowFrom<TaggedHeapObject, ()>: allow_from(value: TaggedHeapObject) -> bool = Self::allow_from);
+rt::forward!(CastTraitsScript as AllowFrom<TaggedObject, ()>: allow_from(value: TaggedObject) -> bool = Self::allow_from);
+rt::forward!(CastTraitsScript as AllowFrom<TaggedHeapObject, ()>: allow_from(value: TaggedHeapObject) -> bool = Self::allow_from_heap_object);
+rt::forward!(CastTraitsTuple2 as AllowFrom<TaggedObject, ()>: allow_from(value: TaggedObject) -> bool = Self::allow_from);
+rt::forward!(CastTraitsTuple2 as AllowFrom<TaggedHeapObject, ()>: allow_from(value: TaggedHeapObject) -> bool = Self::allow_from_heap_object);
 
 impl CastTraitsAccessorPair {
     #[inline]

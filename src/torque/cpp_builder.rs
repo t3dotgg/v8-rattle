@@ -4,19 +4,19 @@
 //
 // From src/torque/cpp-builder.cc, src/torque/cpp-builder.h
 
-use crate::experimental::fuzztests::modules_fuzztest::Destroy;
-use crate::experimental::redline::base::json_parser::ConstructCopy;
+use crate::include::v8_maybe::{Destroy, NewWithZone};
+use crate::lib::deque::deque;
 use crate::lib::functional::{__policy_storage, function, function_7};
-use crate::lib::ios::fpos;
+use crate::lib::ios::streampos;
 use crate::lib::iterator::back_inserter;
 use crate::lib::memory::allocator;
-use crate::lib::ostream::{basic_ostream, print_str, print_string};
+use crate::lib::ostream::{ostream, print_str, print_string};
 use crate::lib::set::SetStringString;
-use crate::lib::stack::StackString_2;
-use crate::lib::string::basic_string;
-use crate::lib::vector::{VectorFunctionParameter, VectorStringAllocator, VectorTemplateParameter};
+use crate::lib::stack::stack;
+use crate::lib::string::string;
+use crate::lib::vector::vector;
 use crate::src::base::contextual::ContextualVariable;
-use crate::src::base::flags::{FlagsFooEnum, bitand_4};
+use crate::src::base::flags::{Flags, bitand_4};
 use crate::src::torque::copies::lib::algorithm::transform_function_parameter;
 use crate::src::torque::copies::lib::ios::ne;
 use crate::src::torque::source_positions::{CurrentSourcePosition, SourcePosition, print_source_position};
@@ -24,42 +24,29 @@ use crate::src::torque::source_positions::{CurrentSourcePosition, SourcePosition
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TemplateParameter {
-    pub name: basic_string<i8>,
-    pub type_: basic_string<i8>,
+    pub name: string,
+    pub type_: string,
 }
 
 impl TemplateParameter {
     #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, p1: *const Self) {
-        <basic_string<i8>>::construct_copy(&raw mut (*this).name, &raw const (*p1).name);
-
-        <basic_string<i8>>::construct_copy(&raw mut (*this).type_, &raw const (*p1).type_);
+    pub unsafe fn new_copy(other: *const Self) -> Self {
+        Self { name: string::new_copy(&raw const (*other).name), type_: string::new_copy(&raw const (*other).type_) }
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        <basic_string<i8>>::destroy(&raw mut (*this).type_);
-        <basic_string<i8>>::destroy(&raw mut (*this).name);
+        string::destroy(&raw mut (*this).type_);
+        string::destroy(&raw mut (*this).name);
     }
 }
 
-impl ConstructCopy<*const TemplateParameter, 0, (), (), (), (), (), (), (), (), (), (), 0> for TemplateParameter {
-    #[inline(always)]
-    unsafe fn construct_copy(this: *mut Self, p1: *const Self) { TemplateParameter::construct_copy(this, p1) }
-}
-
-impl Destroy<(), (), (), 0, 0, 0> for TemplateParameter {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { TemplateParameter::destroy(this) }
-}
+rt::forward!(TemplateParameter as NewWithZone<*const TemplateParameter, (), false, (), (), false>: new(other: *const Self) -> Self = Self::new_copy);
+rt::forward!(TemplateParameter as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 impl TemplateParameter {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, name: *mut basic_string<i8>) {
-        <basic_string<i8>>::construct_move(&raw mut (*this).name, name);
-
-        <basic_string<i8>>::construct(&raw mut (*this).type_);
-    }
+    pub unsafe fn new(name: *mut string) -> Self { Self { name: string::new_move(name), type_: string::new() } }
 }
 
 impl rt::Destroy for TemplateParameter {
@@ -70,43 +57,49 @@ impl rt::Destroy for TemplateParameter {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Class {
-    pub template_parameters: VectorTemplateParameter,
-    pub name: basic_string<i8>,
+    pub template_parameters: vector<TemplateParameter, allocator<TemplateParameter>>,
+    pub name: string,
 }
 
 impl Class {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        <basic_string<i8>>::destroy(&raw mut (*this).name);
-        VectorTemplateParameter::destroy_8(&raw mut (*this).template_parameters);
+        string::destroy(&raw mut (*this).name);
+        vector::<TemplateParameter, allocator<TemplateParameter>>::destroy_4(&raw mut (*this).template_parameters);
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, name: *mut basic_string<i8>) {
-        (*this).template_parameters = VectorTemplateParameter::new();
-
-        <basic_string<i8>>::construct_move(&raw mut (*this).name, name);
+    pub unsafe fn new(name: *mut string) -> Self {
+        Self {
+            template_parameters: vector::<TemplateParameter, allocator<TemplateParameter>>::new(),
+            name: string::new_move(name),
+        }
     }
 
     #[inline]
-    pub unsafe fn construct_with_template_parameters(
-        this: *mut Self,
-        template_parameters: *mut VectorTemplateParameter,
-        name: *mut basic_string<i8>,
+    pub unsafe fn with_template_parameters(
+        template_parameters: *mut vector<TemplateParameter, allocator<TemplateParameter>>,
+        name: *mut string,
+    ) -> Self {
+        Self {
+            template_parameters: vector::<TemplateParameter, allocator<TemplateParameter>>::new_move(
+                template_parameters,
+            ),
+            name: string::new_move(name),
+        }
+    }
+
+    #[inline]
+    pub unsafe fn get_name(ret: *mut string, this: *const Self) { *ret = string::new_copy(&raw const (*this).name); }
+
+    #[inline]
+    pub unsafe fn get_template_parameters(
+        ret: *mut vector<TemplateParameter, allocator<TemplateParameter>>,
+        this: *const Self,
     ) {
-        (*this).template_parameters = VectorTemplateParameter::new_move(template_parameters);
-
-        <basic_string<i8>>::construct_move(&raw mut (*this).name, name);
-    }
-
-    #[inline]
-    pub unsafe fn get_name(ret: *mut basic_string<i8>, this: *const Self) {
-        <basic_string<i8>>::construct_copy(ret, &raw const (*this).name);
-    }
-
-    #[inline]
-    pub unsafe fn get_template_parameters(ret: *mut VectorTemplateParameter, this: *const Self) {
-        VectorTemplateParameter::construct_copy_3(ret, &raw const (*this).template_parameters);
+        *ret = vector::<TemplateParameter, allocator<TemplateParameter>>::new_copy_3(
+            &raw const (*this).template_parameters,
+        );
     }
 }
 
@@ -120,12 +113,12 @@ impl rt::Destroy for Class {
 pub struct Function {
     pub pos: SourcePosition,
     pub owning_class: *mut Class,
-    pub description: basic_string<i8>,
-    pub name: basic_string<i8>,
-    pub return_type: basic_string<i8>,
-    pub parameters: VectorFunctionParameter,
-    pub flags: FlagsFooEnum,
-    pub kythe_cb: function_7<*mut basic_ostream, usize>,
+    pub description: string,
+    pub name: string,
+    pub return_type: string,
+    pub parameters: vector<FunctionParameter, allocator<FunctionParameter>>,
+    pub flags: Flags<u32, u32, u32>,
+    pub kythe_cb: function_7<*mut ostream, usize>,
 }
 
 pub type FunctionFlag = u32;
@@ -142,89 +135,69 @@ impl Function {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FunctionParameter {
-    pub type_: basic_string<i8>,
-    pub name: basic_string<i8>,
-    pub default_value: basic_string<i8>,
+    pub type_: string,
+    pub name: string,
+    pub default_value: string,
 }
 
 impl FunctionParameter {
     #[inline]
-    pub unsafe fn construct(
-        this: *mut Self,
-        type_: *mut basic_string<i8>,
-        name: *mut basic_string<i8>,
-        default_value: *mut basic_string<i8>,
-    ) {
-        <basic_string<i8>>::construct_move(&raw mut (*this).type_, type_);
-
-        <basic_string<i8>>::construct_move(&raw mut (*this).name, name);
-
-        <basic_string<i8>>::construct_move(&raw mut (*this).default_value, default_value);
+    pub unsafe fn new(type_: *mut string, name: *mut string, default_value: *mut string) -> Self {
+        Self {
+            type_: string::new_move(type_),
+            name: string::new_move(name),
+            default_value: string::new_move(default_value),
+        }
     }
 
     #[inline]
-    pub unsafe fn construct_move(this: *mut Self, p1: *mut Self) {
-        <basic_string<i8>>::construct_move(&raw mut (*this).type_, &raw mut (*p1).type_);
-        <basic_string<i8>>::construct_move(&raw mut (*this).name, &raw mut (*p1).name);
-        <basic_string<i8>>::construct_move(&raw mut (*this).default_value, &raw mut (*p1).default_value);
+    pub unsafe fn new_move(other: *mut Self) -> Self {
+        Self {
+            type_: string::new_move(&raw mut (*other).type_),
+            name: string::new_move(&raw mut (*other).name),
+            default_value: string::new_move(&raw mut (*other).default_value),
+        }
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        <basic_string<i8>>::destroy(&raw mut (*this).default_value);
-        <basic_string<i8>>::destroy(&raw mut (*this).name);
-        <basic_string<i8>>::destroy(&raw mut (*this).type_);
+        string::destroy(&raw mut (*this).default_value);
+        string::destroy(&raw mut (*this).name);
+        string::destroy(&raw mut (*this).type_);
     }
 }
 
 impl Function {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, owning_class: *mut Class, name: *mut basic_string<i8>) {
+    pub unsafe fn construct(this: *mut Self, owning_class: *mut Class, name: *mut string) {
         (*this).pos = *ContextualVariable::<CurrentSourcePosition, SourcePosition>::get();
         (*this).owning_class = owning_class;
-        <basic_string<i8>>::construct(&raw mut (*this).description);
+        (*this).description = string::new();
 
-        <basic_string<i8>>::construct_move(&raw mut (*this).name, name);
+        (*this).name = string::new_move(name);
 
-        <basic_string<i8>>::construct(&raw mut (*this).return_type);
+        (*this).return_type = string::new();
 
-        (*this).parameters = VectorFunctionParameter::new();
+        (*this).parameters = vector::<FunctionParameter, allocator<FunctionParameter>>::new();
 
-        (*this).flags = FlagsFooEnum::new();
-        (*this).kythe_cb = <function_7<*mut basic_ostream, usize>>::new();
+        (*this).flags = Flags::<u32, u32, u32>::new();
+        (*this).kythe_cb = <function_7<*mut ostream, usize>>::new();
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        <function_7<*mut basic_ostream, usize>>::destroy(&raw mut (*this).kythe_cb);
-        VectorFunctionParameter::destroy_8(&raw mut (*this).parameters);
-        <basic_string<i8>>::destroy(&raw mut (*this).return_type);
-        <basic_string<i8>>::destroy(&raw mut (*this).name);
-        <basic_string<i8>>::destroy(&raw mut (*this).description);
+        <function_7<*mut ostream, usize>>::destroy(&raw mut (*this).kythe_cb);
+        vector::<FunctionParameter, allocator<FunctionParameter>>::destroy_4(&raw mut (*this).parameters);
+        string::destroy(&raw mut (*this).return_type);
+        string::destroy(&raw mut (*this).name);
+        string::destroy(&raw mut (*this).description);
     }
 
     #[inline]
-    pub unsafe fn default_getter(
-        ret: *mut Self,
-        return_type: *mut basic_string<i8>,
-        owner: *mut Class,
-        name: *mut basic_string<i8>,
-    ) {
-        {
-            rt::temp!(t, basic_string<i8>);
-            Self::construct(ret, owner, {
-                <basic_string<i8>>::construct_move(t.p(), name);
-                t.live()
-            });
-        }
+    pub unsafe fn default_getter(ret: *mut Self, return_type: *mut string, owner: *mut Class, name: *mut string) {
+        Self::construct(ret, owner, &mut rt::scoped(string::new_move(name)).0);
         let _getter = rt::guard(ret);
-        {
-            rt::temp!(t, basic_string<i8>);
-            Self::set_return_type(ret, {
-                <basic_string<i8>>::construct_move(t.p(), return_type);
-                t.live()
-            });
-        }
+        Self::set_return_type(ret, &mut rt::scoped(string::new_move(return_type)).0);
         Self::set_inline(ret, true);
         Self::set_const(ret, true);
         core::mem::forget(_getter);
@@ -232,12 +205,12 @@ impl Function {
 
     #[inline]
     pub unsafe fn set_flag(this: *mut Self, flag: FunctionFlag, value: bool) {
-        FlagsFooEnum::set(&raw mut (*this).flags, flag, value);
+        Flags::<u32, u32, u32>::set(&raw mut (*this).flags, flag, value);
     }
 
     #[inline]
     pub unsafe fn has_flag(this: *const Self, flag: FunctionFlag) -> bool {
-        bitand_4::<FunctionFlag, u32>((*this).flags, flag).eq_3(flag)
+        bitand_4::<FunctionFlag, u32>((*this).flags, flag).eq_2(flag)
     }
 
     #[inline]
@@ -265,18 +238,13 @@ impl Function {
     pub unsafe fn set_inline(this: *mut Self, v: bool) { Self::set_flag(this, Self::INLINE, v); }
 
     #[inline]
-    pub unsafe fn set_return_type(this: *mut Self, return_type: *mut basic_string<i8>) {
-        <basic_string<i8>>::assign_move(&raw mut (*this).return_type, return_type);
+    pub unsafe fn set_return_type(this: *mut Self, return_type: *mut string) {
+        string::assign_move(&raw mut (*this).return_type, return_type);
     }
 
     #[inline]
-    pub unsafe fn add_parameter(
-        this: *mut Self,
-        type_: *mut basic_string<i8>,
-        name: *mut basic_string<i8>,
-        default_value: *mut basic_string<i8>,
-    ) {
-        VectorFunctionParameter::emplace_back_string_basic_string(
+    pub unsafe fn add_parameter(this: *mut Self, type_: *mut string, name: *mut string, default_value: *mut string) {
+        vector::<FunctionParameter, allocator<FunctionParameter>>::emplace_back_string_basic_string(
             &raw mut (*this).parameters,
             type_,
             name,
@@ -285,13 +253,13 @@ impl Function {
     }
 
     #[inline]
-    pub unsafe fn get_parameter_names(ret: *mut VectorStringAllocator, this: *const Self) {
-        *ret = VectorStringAllocator::new();
+    pub unsafe fn get_parameter_names(ret: *mut vector<string, allocator<string>>, this: *const Self) {
+        *ret = vector::<string, allocator<string>>::new();
         let _names = rt::guard(ret);
         transform_function_parameter(
-            VectorFunctionParameter::begin_const(&raw const (*this).parameters),
-            VectorFunctionParameter::end_const(&raw const (*this).parameters),
-            back_inserter::<VectorStringAllocator>(ret),
+            vector::<FunctionParameter, allocator<FunctionParameter>>::begin(&raw const (*this).parameters),
+            vector::<FunctionParameter, allocator<FunctionParameter>>::end(&raw const (*this).parameters),
+            back_inserter::<vector<string, allocator<string>>>(ret),
             GetParameterNamesClosure { _empty: 0 },
         );
         core::mem::forget(_names);
@@ -306,8 +274,8 @@ pub struct GetParameterNamesClosure {
 
 impl GetParameterNamesClosure {
     #[inline]
-    pub unsafe fn call(ret: *mut basic_string<i8>, this: *const Self, p: *const FunctionParameter) {
-        <basic_string<i8>>::construct_copy(ret, &raw const (*p).name);
+    pub unsafe fn call(ret: *mut string, this: *const Self, p: *const FunctionParameter) {
+        *ret = string::new_copy(&raw const (*p).name);
     }
 }
 
@@ -315,8 +283,8 @@ impl Function {
     pub const AUTOMATIC_INDENTATION: i32 = -1;
 
     #[inline]
-    pub unsafe fn set_kythe_callback(this: *mut Self, cb: *mut function_7<*mut basic_ostream, usize>) {
-        <function_7<*mut basic_ostream, usize>>::assign_move(&raw mut (*this).kythe_cb, cb);
+    pub unsafe fn set_kythe_callback(this: *mut Self, cb: *mut function_7<*mut ostream, usize>) {
+        <function_7<*mut ostream, usize>>::assign_move(&raw mut (*this).kythe_cb, cb);
     }
 }
 
@@ -325,37 +293,30 @@ impl rt::Destroy for Function {
     unsafe fn destroy(this: *mut Function) { Function::destroy(this) }
 }
 
-impl ConstructCopy<*mut FunctionParameter, 0, (), (), (), (), (), (), (), (), (), (), 0> for FunctionParameter {
-    #[inline(always)]
-    unsafe fn construct_copy(this: *mut Self, p1: *mut Self) { FunctionParameter::construct_move(this, p1) }
-}
-
-impl Destroy<(), (), (), 0, 0, 0> for FunctionParameter {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { FunctionParameter::destroy(this) }
-}
+rt::forward!(FunctionParameter as NewWithZone<*mut FunctionParameter, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
+rt::forward!(FunctionParameter as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct File {
-    pub stream: *mut basic_ostream,
+    pub stream: *mut ostream,
     pub includes: SetStringString,
-    pub namespaces: StackString_2,
+    pub namespaces: stack<string, deque<string>>,
 }
 
 impl File {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        StackString_2::destroy_string(&raw mut (*this).namespaces);
-        SetStringString::destroy_6(&raw mut (*this).includes);
+        stack::<string, deque<string>>::destroy_string(&raw mut (*this).namespaces);
+        SetStringString::destroy_4(&raw mut (*this).includes);
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, stream: *mut basic_ostream) {
+    pub unsafe fn construct(this: *mut Self, stream: *mut ostream) {
         (*this).stream = stream;
         SetStringString::construct(&raw mut (*this).includes);
 
-        (*this).namespaces = StackString_2::new();
+        (*this).namespaces = stack::<string, deque<string>>::new();
     }
 
     #[inline]
@@ -371,13 +332,13 @@ impl File {
     }
 
     #[inline]
-    pub unsafe fn shl_string(this: *mut Self, value: *const basic_string<i8>) -> *mut Self {
+    pub unsafe fn shl_string(this: *mut Self, value: *const string) -> *mut Self {
         print_string(Self::s(this), value);
         this
     }
 
     #[inline]
-    pub unsafe fn s(this: *mut Self) -> *mut basic_ostream { (*this).stream }
+    pub unsafe fn s(this: *mut Self) -> *mut ostream { (*this).stream }
 }
 
 impl rt::Destroy for File {
@@ -389,14 +350,14 @@ impl rt::Destroy for File {
 #[derive(Clone, Copy)]
 pub struct IncludeGuardScope {
     pub file: *mut File,
-    pub name: basic_string<i8>,
+    pub name: string,
 }
 
 impl IncludeGuardScope {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, file: *mut File, name: *mut basic_string<i8>) {
+    pub unsafe fn construct(this: *mut Self, file: *mut File, name: *mut string) {
         (*this).file = file;
-        <basic_string<i8>>::construct_move(&raw mut (*this).name, name);
+        (*this).name = string::new_move(name);
 
         File::begin_include_guard((*this).file, &raw const (*this).name);
     }
@@ -406,73 +367,46 @@ impl IncludeGuardScope {
         if !(*this).file.is_null() {
             File::end_include_guard((*this).file, &raw const (*this).name);
         }
-        <basic_string<i8>>::destroy(&raw mut (*this).name);
+        string::destroy(&raw mut (*this).name);
     }
 }
 
-impl Destroy<(), (), (), 0, 0, 0> for IncludeGuardScope {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { IncludeGuardScope::destroy(this) }
-}
+rt::forward!(IncludeGuardScope as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 impl Function {
-    pub unsafe fn print_declaration_header(this: *const Self, stream: *mut basic_ostream, indentation: i32) {
-        if !<basic_string<i8>>::empty(&raw const (*this).description) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                print_str(
-                    print_string(
-                        print_str(
-                            print_string(stream, {
-                                <basic_string<i8>>::construct_with_n(
-                                    t.p(),
-                                    indentation as usize,
-                                    b' ' as i8,
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                t.live()
-                            }),
-                            c"// ".as_ptr(),
-                        ),
-                        &raw const (*this).description,
-                    ),
-                    c"\n".as_ptr(),
-                );
-            }
-        }
-        {
-            rt::temp!(t, basic_string<i8>);
+    pub unsafe fn print_declaration_header(this: *const Self, stream: *mut ostream, indentation: i32) {
+        if !string::empty(&raw const (*this).description) {
             print_str(
-                print_source_position(
+                print_string(
                     print_str(
-                        print_string(stream, {
-                            <basic_string<i8>>::construct_with_n(
-                                t.p(),
-                                indentation as usize,
-                                b' ' as i8,
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t.live()
-                        }),
+                        print_string(
+                            stream,
+                            &rt::scoped(string::with_n(indentation as usize, b' ' as i8, rt::zeroed!(allocator<i8>))).0,
+                        ),
                         c"// ".as_ptr(),
                     ),
-                    (*this).pos,
+                    &raw const (*this).description,
                 ),
                 c"\n".as_ptr(),
             );
         }
-        {
-            rt::temp!(t, basic_string<i8>);
-            print_string(stream, {
-                <basic_string<i8>>::construct_with_n(
-                    t.p(),
-                    indentation as usize,
-                    b' ' as i8,
-                    rt::zeroed!(allocator<i8>),
-                );
-                t.live()
-            });
-        }
+        print_str(
+            print_source_position(
+                print_str(
+                    print_string(
+                        stream,
+                        &rt::scoped(string::with_n(indentation as usize, b' ' as i8, rt::zeroed!(allocator<i8>))).0,
+                    ),
+                    c"// ".as_ptr(),
+                ),
+                (*this).pos,
+            ),
+            c"\n".as_ptr(),
+        );
+        print_string(
+            stream,
+            &rt::scoped(string::with_n(indentation as usize, b' ' as i8, rt::zeroed!(allocator<i8>))).0,
+        );
         if Self::is_export(this) {
             print_str(stream, c"V8_EXPORT_PRIVATE ".as_ptr());
         }
@@ -488,11 +422,11 @@ impl Function {
             print_str(stream, c"constexpr ".as_ptr());
         }
         print_str(print_string(stream, &raw const (*this).return_type), c" ".as_ptr());
-        let begin: fpos = basic_ostream::tellp(stream);
+        let begin: streampos = ostream::tellp(stream);
         print_string(stream, &raw const (*this).name);
-        let end: fpos = basic_ostream::tellp(stream);
-        if <function_7<*mut basic_ostream, usize>>::to_bool(&raw const (*this).kythe_cb) && ne(end, fpos::new(-1)) {
-            <function_7<*mut basic_ostream, usize>>::call(
+        let end: streampos = ostream::tellp(stream);
+        if <function_7<*mut ostream, usize>>::to_bool(&raw const (*this).kythe_cb) && ne(end, streampos::new(-1)) {
+            <function_7<*mut ostream, usize>>::call(
                 &raw const (*this).kythe_cb,
                 stream,
                 begin.to_i64() as usize,
@@ -502,17 +436,17 @@ impl Function {
         print_str(stream, c"(".as_ptr());
         let mut first = true;
         for p in rt::each(
-            VectorFunctionParameter::begin_const(&raw const (*this).parameters).__i,
-            VectorFunctionParameter::end_const(&raw const (*this).parameters).__i,
+            vector::<FunctionParameter, allocator<FunctionParameter>>::begin(&raw const (*this).parameters).__i,
+            vector::<FunctionParameter, allocator<FunctionParameter>>::end(&raw const (*this).parameters).__i,
         ) {
             if !first {
                 print_str(stream, c", ".as_ptr());
             }
             print_string(stream, &raw const (*p).type_);
-            if !<basic_string<i8>>::empty(&raw const (*p).name) {
+            if !string::empty(&raw const (*p).name) {
                 print_string(print_str(stream, c" ".as_ptr()), &raw const (*p).name);
             }
-            if !<basic_string<i8>>::empty(&raw const (*p).default_value) {
+            if !string::empty(&raw const (*p).default_value) {
                 print_string(print_str(stream, c" = ".as_ptr()), &raw const (*p).default_value);
             }
             first = false;
@@ -523,7 +457,7 @@ impl Function {
         }
     }
 
-    pub unsafe fn print_declaration(this: *const Self, stream: *mut basic_ostream, mut indentation: i32) {
+    pub unsafe fn print_declaration(this: *const Self, stream: *mut ostream, mut indentation: i32) {
         if indentation == Self::AUTOMATIC_INDENTATION {
             indentation = if !(*this).owning_class.is_null() { 2 } else { 0 };
         }
@@ -533,92 +467,80 @@ impl Function {
 
     pub unsafe fn print_definition(
         this: *const Self,
-        stream: *mut basic_ostream,
-        builder: *const function<*const __policy_storage, *mut basic_ostream>,
+        stream: *mut ostream,
+        builder: *const function<*const __policy_storage, *mut ostream>,
         indentation: i32,
     ) {
         Self::print_begin_definition(this, stream, indentation);
-        if function::<*const __policy_storage, *mut basic_ostream>::to_bool(builder) {
-            rt::ok!(function::<*const __policy_storage, *mut basic_ostream>::call_ostream(builder, stream));
+        if function::<*const __policy_storage, *mut ostream>::to_bool(builder) {
+            rt::ok!(function::<*const __policy_storage, *mut ostream>::call_ostream(builder, stream));
         }
         Self::print_end_definition(this, stream, indentation);
     }
 
     pub unsafe fn print_inline_definition(
         this: *const Self,
-        stream: *mut basic_ostream,
-        builder: *const function<*const __policy_storage, *mut basic_ostream>,
+        stream: *mut ostream,
+        builder: *const function<*const __policy_storage, *mut ostream>,
         indentation: i32,
     ) {
         Self::print_declaration_header(this, stream, indentation);
         print_str(stream, c" {\n".as_ptr());
-        if function::<*const __policy_storage, *mut basic_ostream>::to_bool(builder) {
-            function::<*const __policy_storage, *mut basic_ostream>::call_ostream(builder, stream);
+        if function::<*const __policy_storage, *mut ostream>::to_bool(builder) {
+            function::<*const __policy_storage, *mut ostream>::call_ostream(builder, stream);
         }
         Self::print_end_definition(this, stream, indentation);
     }
 
-    pub unsafe fn print_begin_definition(this: *const Self, stream: *mut basic_ostream, indentation: i32) {
-        {
-            rt::temp!(t, basic_string<i8>);
-            print_str(
-                print_source_position(
-                    print_str(
-                        print_string(stream, {
-                            <basic_string<i8>>::construct_with_n(
-                                t.p(),
-                                indentation as usize,
-                                b' ' as i8,
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t.live()
-                        }),
-                        c"// ".as_ptr(),
+    pub unsafe fn print_begin_definition(this: *const Self, stream: *mut ostream, indentation: i32) {
+        print_str(
+            print_source_position(
+                print_str(
+                    print_string(
+                        stream,
+                        &rt::scoped(string::with_n(indentation as usize, b' ' as i8, rt::zeroed!(allocator<i8>))).0,
                     ),
-                    (*this).pos,
+                    c"// ".as_ptr(),
                 ),
-                c"\n".as_ptr(),
-            );
-        }
-        rt::local!(scope, basic_string<i8>);
-        <basic_string<i8>>::construct(scope);
-        let _scope = rt::guard(scope);
+                (*this).pos,
+            ),
+            c"\n".as_ptr(),
+        );
+        rt::scoped!(string, scope = string::new());
         if !(*this).owning_class.is_null() {
             {
-                rt::temp!(t, basic_string<i8>);
-                <basic_string<i8>>::assign_move(scope, {
+                rt::temp!(t, string);
+                string::assign_move(&raw mut scope, {
                     Class::get_name(t.p(), (*this).owning_class);
                     t.live()
                 });
             }
-            let mut class_template_parameters = rt::room!(VectorTemplateParameter);
+            let mut class_template_parameters = rt::room!(vector<TemplateParameter, allocator<TemplateParameter>>);
             Class::get_template_parameters(&raw mut class_template_parameters, (*this).owning_class);
             let _class_template_parameters = rt::guard(&raw mut class_template_parameters);
-            if !VectorTemplateParameter::empty(&raw const class_template_parameters) {
-                {
-                    rt::temp!(t, basic_string<i8>);
-                    print_string(stream, {
-                        <basic_string<i8>>::construct_with_n(
-                            t.p(),
-                            indentation as usize,
-                            b' ' as i8,
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t.live()
-                    });
-                }
+            if !vector::<TemplateParameter, allocator<TemplateParameter>>::empty(&raw const class_template_parameters) {
+                print_string(
+                    stream,
+                    &rt::scoped(string::with_n(indentation as usize, b' ' as i8, rt::zeroed!(allocator<i8>))).0,
+                );
                 print_str(stream, c"template<".as_ptr());
-                <basic_string<i8>>::add_assign_i8(scope, b'<' as i8);
+                string::add_assign_i8(&raw mut scope, b'<' as i8);
                 let mut first = true;
                 for p in rt::each(
-                    VectorTemplateParameter::begin_const(&raw const class_template_parameters).__i,
-                    VectorTemplateParameter::end_const(&raw const class_template_parameters).__i,
+                    vector::<TemplateParameter, allocator<TemplateParameter>>::begin(
+                        &raw const class_template_parameters,
+                    )
+                    .__i,
+                    vector::<TemplateParameter, allocator<TemplateParameter>>::end(
+                        &raw const class_template_parameters,
+                    )
+                    .__i,
                 ) {
                     if !first {
                         print_str(stream, c", ".as_ptr());
-                        <basic_string<i8>>::add_assign_2(scope, c", ".as_ptr());
+                        string::add_assign_2(&raw mut scope, c", ".as_ptr());
                     }
-                    if <basic_string<i8>>::empty(&raw const (*p).type_) {
+                    if string::empty(&raw const (*p).type_) {
                         print_string(print_str(stream, c"class ".as_ptr()), &raw const (*p).name);
                     } else {
                         print_string(
@@ -626,40 +548,32 @@ impl Function {
                             &raw const (*p).name,
                         );
                     }
-                    <basic_string<i8>>::add_assign(scope, &raw const (*p).name);
+                    string::add_assign(&raw mut scope, &raw const (*p).name);
                     first = false;
                 }
                 print_str(stream, c">\n".as_ptr());
-                <basic_string<i8>>::add_assign_i8(scope, b'>' as i8);
+                string::add_assign_i8(&raw mut scope, b'>' as i8);
             }
-            <basic_string<i8>>::add_assign_2(scope, c"::".as_ptr());
+            string::add_assign_2(&raw mut scope, c"::".as_ptr());
         }
-        {
-            rt::temp!(t, basic_string<i8>);
-            print_string(
-                print_str(
+        print_string(
+            print_str(
+                print_string(
                     print_string(
-                        print_string(stream, {
-                            <basic_string<i8>>::construct_with_n(
-                                t.p(),
-                                indentation as usize,
-                                b' ' as i8,
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t.live()
-                        }),
-                        &raw const (*this).return_type,
+                        stream,
+                        &rt::scoped(string::with_n(indentation as usize, b' ' as i8, rt::zeroed!(allocator<i8>))).0,
                     ),
-                    c" ".as_ptr(),
+                    &raw const (*this).return_type,
                 ),
-                scope,
-            );
-        }
-        let begin: fpos = basic_ostream::tellp(stream);
+                c" ".as_ptr(),
+            ),
+            &raw const scope,
+        );
+        let begin: streampos = ostream::tellp(stream);
         print_string(stream, &raw const (*this).name);
-        let end: fpos = basic_ostream::tellp(stream);
-        if <function_7<*mut basic_ostream, usize>>::to_bool(&raw const (*this).kythe_cb) && ne(end, fpos::new(-1)) {
-            <function_7<*mut basic_ostream, usize>>::call(
+        let end: streampos = ostream::tellp(stream);
+        if <function_7<*mut ostream, usize>>::to_bool(&raw const (*this).kythe_cb) && ne(end, streampos::new(-1)) {
+            <function_7<*mut ostream, usize>>::call(
                 &raw const (*this).kythe_cb,
                 stream,
                 begin.to_i64() as usize,
@@ -669,14 +583,14 @@ impl Function {
         print_str(stream, c"(".as_ptr());
         let mut first = true;
         for p in rt::each(
-            VectorFunctionParameter::begin_const(&raw const (*this).parameters).__i,
-            VectorFunctionParameter::end_const(&raw const (*this).parameters).__i,
+            vector::<FunctionParameter, allocator<FunctionParameter>>::begin(&raw const (*this).parameters).__i,
+            vector::<FunctionParameter, allocator<FunctionParameter>>::end(&raw const (*this).parameters).__i,
         ) {
             if !first {
                 print_str(stream, c", ".as_ptr());
             }
             print_string(stream, &raw const (*p).type_);
-            if !<basic_string<i8>>::empty(&raw const (*p).name) {
+            if !string::empty(&raw const (*p).name) {
                 print_string(print_str(stream, c" ".as_ptr()), &raw const (*p).name);
             }
             first = false;
@@ -688,25 +602,17 @@ impl Function {
         print_str(stream, c" {\n".as_ptr());
     }
 
-    pub unsafe fn print_end_definition(this: *const Self, stream: *mut basic_ostream, indentation: i32) {
-        {
-            rt::temp!(t, basic_string<i8>);
-            print_string(stream, {
-                <basic_string<i8>>::construct_with_n(
-                    t.p(),
-                    indentation as usize,
-                    b' ' as i8,
-                    rt::zeroed!(allocator<i8>),
-                );
-                t.live()
-            });
-        }
+    pub unsafe fn print_end_definition(this: *const Self, stream: *mut ostream, indentation: i32) {
+        print_string(
+            stream,
+            &rt::scoped(string::with_n(indentation as usize, b' ' as i8, rt::zeroed!(allocator<i8>))).0,
+        );
         print_str(stream, c"}\n\n".as_ptr());
     }
 }
 
 impl File {
-    pub unsafe fn begin_include_guard(this: *mut Self, name: *const basic_string<i8>) {
+    pub unsafe fn begin_include_guard(this: *mut Self, name: *const string) {
         print_str(
             print_string(
                 print_str(print_string(print_str(Self::s(this), c"#ifndef ".as_ptr()), name), c"\n#define ".as_ptr()),
@@ -716,52 +622,32 @@ impl File {
         );
     }
 
-    pub unsafe fn end_include_guard(this: *mut Self, name: *const basic_string<i8>) {
+    pub unsafe fn end_include_guard(this: *mut Self, name: *const string) {
         print_str(print_string(print_str(Self::s(this), c"#endif // ".as_ptr()), name), c"\n".as_ptr());
     }
 
-    pub unsafe fn begin_namespace(this: *mut Self, name: *mut basic_string<i8>) {
+    pub unsafe fn begin_namespace(this: *mut Self, name: *mut string) {
         print_str(print_string(print_str(Self::s(this), c"namespace ".as_ptr()), name), c" {\n".as_ptr());
-        StackString_2::push_move_string(&raw mut (*this).namespaces, name);
+        stack::<string, deque<string>>::push_string(&raw mut (*this).namespaces, name);
     }
 
-    pub unsafe fn begin_namespace_with_name1(
-        this: *mut Self,
-        name0: *mut basic_string<i8>,
-        name1: *mut basic_string<i8>,
-    ) {
-        {
-            rt::temp!(t, basic_string<i8>);
-            Self::begin_namespace(this, {
-                <basic_string<i8>>::construct_copy(t.p(), name0);
-                t.live()
-            });
-        }
-        {
-            rt::temp!(t, basic_string<i8>);
-            Self::begin_namespace(this, {
-                <basic_string<i8>>::construct_copy(t.p(), name1);
-                t.live()
-            });
-        }
+    pub unsafe fn begin_namespace_with_name1(this: *mut Self, name0: *mut string, name1: *mut string) {
+        Self::begin_namespace(this, &mut rt::scoped(string::new_copy(name0)).0);
+        Self::begin_namespace(this, &mut rt::scoped(string::new_copy(name1)).0);
     }
 
-    pub unsafe fn end_namespace(this: *mut Self, name: *const basic_string<i8>) {
+    pub unsafe fn end_namespace(this: *mut Self, name: *const string) {
         print_str(
             print_string(
                 print_str(Self::s(this), c"} // namespace ".as_ptr()),
-                StackString_2::top_string(&raw mut (*this).namespaces),
+                stack::<string, deque<string>>::top_mut_string(&raw mut (*this).namespaces),
             ),
             c"\n".as_ptr(),
         );
-        StackString_2::pop_string(&raw mut (*this).namespaces);
+        stack::<string, deque<string>>::pop_string(&raw mut (*this).namespaces);
     }
 
-    pub unsafe fn end_namespace_with_name1(
-        this: *mut Self,
-        name0: *const basic_string<i8>,
-        name1: *const basic_string<i8>,
-    ) {
+    pub unsafe fn end_namespace_with_name1(this: *mut Self, name0: *const string, name1: *const string) {
         Self::end_namespace(this, name1);
         Self::end_namespace(this, name0);
     }

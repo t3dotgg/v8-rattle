@@ -90,13 +90,29 @@ macro_rules! local {
     (@path $name:ident [$($type:tt)*] $next:tt $($rest:tt)*) => { $crate::local!(@path $name [$($type)* $next] $($rest)*); };
     (@call $name:ident [$($type:tt)*] [$($f:tt)*] ($($arg:tt)*)) => {
         $crate::local!($name, $($type)*);
-        $($f)*($name, $($arg)*);
+        $($f)*($crate::to_fill!($name), $($arg)*);
     };
     (@call $name:ident [$($type:tt)*] [$($f:tt)*] $a:tt $b:tt $c:tt $d:tt $e:tt $g:tt $h:tt $i:tt $x:tt $($rest:tt)*) => {
         $crate::local!(@call $name [$($type)*] [$($f)* $a $b $c $d $e $g $h $i] $x $($rest)*);
     };
     (@call $name:ident [$($type:tt)*] [$($f:tt)*] $next:tt $($rest:tt)*) => { $crate::local!(@call $name [$($type)*] [$($f)* $next] $($rest)*); };
     ($type:ty, $name:ident = $($call:tt)*) => { $crate::local!(@call $name [$type] [] $($call)*); };
+}
+
+/// The place that `local!` gives to a call. With the feature `pointers` a constructor takes a `&self`, all others a `Ptr`.
+#[cfg(not(feature = "pointers"))]
+#[macro_export]
+macro_rules! to_fill {
+    ($name:ident) => {
+        $name
+    };
+}
+#[cfg(feature = "pointers")]
+#[macro_export]
+macro_rules! to_fill {
+    ($name:ident) => {
+        $crate::to_fill($name)
+    };
 }
 
 /// Declares `list`, a pointer to an object that a call builds in its place, and destroys the object at the end of the block:

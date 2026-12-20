@@ -13,12 +13,11 @@ use crate::lib::memory::{
     UniquePtrThreadedListTestPrependTest, UniquePtrThreadedListTestRemoveAtTest, UniquePtrThreadedListTestRemoveTest,
     UniquePtrThreadedListTestRewindTest, allocator, make_unique,
 };
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::basic_string_view;
-use crate::src::ast::ast::{Next, Next_2};
-use crate::src::base::logging::{check, check_eq, check_ne, check_null, cmp_eq_impl_i32_usize, cmp_eq_impl_ptr_2, v8_fatal};
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
+use crate::src::base::logging::{check, check_eq, check_ne, check_null, cmp_eq_impl_i32_usize, cmp_eq_impl_ptr, v8_fatal};
 use crate::src::base::threaded_list::{
-    ThreadedListBase, ThreadedListBaseConstIterator, ThreadedListBaseIterator, ThreadedListBaseThreadedListTestNode,
+    Next, NextWithT, ThreadedListBase, ThreadedListBaseConstIterator, ThreadedListBaseIterator, ThreadedListTraits,
 };
 use crate::test_::unittests::copies::lib::iterator::advance;
 use crate::test_::unittests::copies::src::base::logging::cmp_eq_impl_threaded_list_base_iterator;
@@ -32,7 +31,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{
     get_bool_assertion_failure_message, make_and_register_test_info,
@@ -71,15 +70,8 @@ impl ThreadedListTestNode {
     pub unsafe fn other_next(this: *mut Self) -> *mut *mut Self { &raw mut (*this).other_next }
 }
 
-impl Next_2 for ThreadedListTestNode {
-    #[inline(always)]
-    unsafe fn next(this: *mut Self) -> *mut *mut ThreadedListTestNode { ThreadedListTestNode::next(this) }
-}
-
-impl Next<ThreadedListTestNode> for OtherTraits {
-    #[inline(always)]
-    unsafe fn next(t: *mut ThreadedListTestNode) -> *mut *mut ThreadedListTestNode { OtherTraits::next(t) }
-}
+rt::forward!(ThreadedListTestNode as Next: next(this: *mut Self) -> *mut *mut ThreadedListTestNode = Self::next);
+rt::forward!(OtherTraits as NextWithT<ThreadedListTestNode>: next(t: *mut ThreadedListTestNode) -> *mut *mut ThreadedListTestNode = Self::next);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -87,9 +79,9 @@ pub struct ThreadedListTest {
     pub base: Test,
     pub nodes: [ThreadedListTestNode; ThreadedListTest::INIT_NODES],
     pub list: ThreadedListBase<ThreadedListTestNode, OtherTraits>,
-    pub normal_next_list: ThreadedListBaseThreadedListTestNode,
+    pub normal_next_list: ThreadedListBase<ThreadedListTestNode, ThreadedListTraits<ThreadedListTestNode>>,
     pub extra_test_list: ThreadedListBase<ThreadedListTestNode, OtherTraits>,
-    pub normal_extra_test_list: ThreadedListBaseThreadedListTestNode,
+    pub normal_extra_test_list: ThreadedListBase<ThreadedListTestNode, ThreadedListTraits<ThreadedListTestNode>>,
     pub extra_test_node_0: ThreadedListTestNode,
     pub extra_test_node_1: ThreadedListTestNode,
     pub extra_test_node_2: ThreadedListTestNode,
@@ -104,16 +96,20 @@ impl ThreadedListTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const THREADED_LIST_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(THREADED_LIST_TEST_VTABLE);
         rt::construct_array(
             &raw mut (*this).nodes as *mut ThreadedListTestNode,
             rt::len(&raw const (*this).nodes),
             |e_1| *e_1 = ThreadedListTestNode::new(),
         );
         ThreadedListBase::<ThreadedListTestNode, OtherTraits>::construct(&raw mut (*this).list);
-        ThreadedListBaseThreadedListTestNode::construct(&raw mut (*this).normal_next_list);
+        ThreadedListBase::<ThreadedListTestNode, ThreadedListTraits<ThreadedListTestNode>>::construct(
+            &raw mut (*this).normal_next_list,
+        );
         ThreadedListBase::<ThreadedListTestNode, OtherTraits>::construct(&raw mut (*this).extra_test_list);
-        ThreadedListBaseThreadedListTestNode::construct(&raw mut (*this).normal_extra_test_list);
+        ThreadedListBase::<ThreadedListTestNode, ThreadedListTraits<ThreadedListTestNode>>::construct(
+            &raw mut (*this).normal_extra_test_list,
+        );
         (*this).extra_test_node_0 = ThreadedListTestNode::new();
         (*this).extra_test_node_1 = ThreadedListTestNode::new();
         (*this).extra_test_node_2 = ThreadedListTestNode::new();
@@ -129,7 +125,7 @@ impl ThreadedListTest {
                 &raw mut (*this).list,
                 (&raw mut (*this).nodes as *mut ThreadedListTestNode).add(i),
             );
-            ThreadedListBaseThreadedListTestNode::add(
+            ThreadedListBase::<ThreadedListTestNode, ThreadedListTraits<ThreadedListTestNode>>::add(
                 &raw mut (*this).normal_next_list,
                 (&raw mut (*this).nodes as *mut ThreadedListTestNode).add(i),
             );
@@ -145,11 +141,15 @@ impl ThreadedListTest {
         );
         rt::check!(_cmp, v8_fatal, c"list.LengthForTest() == INIT_NODES");
         check!(
-            ThreadedListBaseThreadedListTestNode::verify(&raw const (*this).normal_next_list),
+            ThreadedListBase::<ThreadedListTestNode, ThreadedListTraits<ThreadedListTestNode>>::verify(
+                &raw const (*this).normal_next_list
+            ),
             c"normal_next_list.Verify()"
         );
         let _cmp = cmp_eq_impl_i32_usize(
-            ThreadedListBaseThreadedListTestNode::length_for_test(&raw mut (*this).normal_next_list),
+            ThreadedListBase::<ThreadedListTestNode, ThreadedListTraits<ThreadedListTestNode>>::length_for_test(
+                &raw mut (*this).normal_next_list,
+            ),
             Self::INIT_NODES,
         );
         rt::check!(_cmp, v8_fatal, c"normal_next_list.LengthForTest() == INIT_NODES");
@@ -177,25 +177,29 @@ impl ThreadedListTest {
             ThreadedListBase::<ThreadedListTestNode, OtherTraits>::verify(&raw const (*this).extra_test_list),
             c"extra_test_list.Verify()"
         );
-        ThreadedListBaseThreadedListTestNode::add(
+        ThreadedListBase::<ThreadedListTestNode, ThreadedListTraits<ThreadedListTestNode>>::add(
             &raw mut (*this).normal_extra_test_list,
             &raw mut (*this).extra_test_node_0,
         );
-        ThreadedListBaseThreadedListTestNode::add(
+        ThreadedListBase::<ThreadedListTestNode, ThreadedListTraits<ThreadedListTestNode>>::add(
             &raw mut (*this).normal_extra_test_list,
             &raw mut (*this).extra_test_node_1,
         );
-        ThreadedListBaseThreadedListTestNode::add(
+        ThreadedListBase::<ThreadedListTestNode, ThreadedListTraits<ThreadedListTestNode>>::add(
             &raw mut (*this).normal_extra_test_list,
             &raw mut (*this).extra_test_node_2,
         );
         check_eq!(
-            ThreadedListBaseThreadedListTestNode::length_for_test(&raw mut (*this).normal_extra_test_list),
+            ThreadedListBase::<ThreadedListTestNode, ThreadedListTraits<ThreadedListTestNode>>::length_for_test(
+                &raw mut (*this).normal_extra_test_list
+            ),
             3,
             c"normal_extra_test_list.LengthForTest() == 3"
         );
         check!(
-            ThreadedListBaseThreadedListTestNode::verify(&raw const (*this).normal_extra_test_list),
+            ThreadedListBase::<ThreadedListTestNode, ThreadedListTraits<ThreadedListTestNode>>::verify(
+                &raw const (*this).normal_extra_test_list
+            ),
             c"normal_extra_test_list.Verify()"
         );
     }
@@ -204,40 +208,60 @@ impl ThreadedListTest {
     pub unsafe fn tear_down(this: *mut Self) {
         // Check if the normal list threaded through next is still untouched.
         check!(
-            ThreadedListBaseThreadedListTestNode::verify(&raw const (*this).normal_next_list),
+            ThreadedListBase::<ThreadedListTestNode, ThreadedListTraits<ThreadedListTestNode>>::verify(
+                &raw const (*this).normal_next_list
+            ),
             c"normal_next_list.Verify()"
         );
         let _cmp = cmp_eq_impl_i32_usize(
-            ThreadedListBaseThreadedListTestNode::length_for_test(&raw mut (*this).normal_next_list),
+            ThreadedListBase::<ThreadedListTestNode, ThreadedListTraits<ThreadedListTestNode>>::length_for_test(
+                &raw mut (*this).normal_next_list,
+            ),
             Self::INIT_NODES,
         );
         rt::check!(_cmp, v8_fatal, c"normal_next_list.LengthForTest() == INIT_NODES");
-        let _cmp = cmp_eq_impl_ptr_2::<ThreadedListTestNode>(
-            ThreadedListBaseThreadedListTestNode::at_for_test(&raw mut (*this).normal_next_list, 0),
+        let _cmp = cmp_eq_impl_ptr::<ThreadedListTestNode>(
+            ThreadedListBase::<ThreadedListTestNode, ThreadedListTraits<ThreadedListTestNode>>::at_for_test(
+                &raw mut (*this).normal_next_list,
+                0,
+            ),
             &raw mut (*this).nodes[0],
         );
         rt::check!(_cmp, v8_fatal, c"normal_next_list.AtForTest(0) == &nodes[0]");
-        let _cmp = cmp_eq_impl_ptr_2::<ThreadedListTestNode>(
-            ThreadedListBaseThreadedListTestNode::at_for_test(&raw mut (*this).normal_next_list, 4),
+        let _cmp = cmp_eq_impl_ptr::<ThreadedListTestNode>(
+            ThreadedListBase::<ThreadedListTestNode, ThreadedListTraits<ThreadedListTestNode>>::at_for_test(
+                &raw mut (*this).normal_next_list,
+                4,
+            ),
             &raw mut (*this).nodes[4],
         );
         rt::check!(_cmp, v8_fatal, c"normal_next_list.AtForTest(4) == &nodes[4]");
         check!(
-            ThreadedListBaseThreadedListTestNode::verify(&raw const (*this).normal_extra_test_list),
+            ThreadedListBase::<ThreadedListTestNode, ThreadedListTraits<ThreadedListTestNode>>::verify(
+                &raw const (*this).normal_extra_test_list
+            ),
             c"normal_extra_test_list.Verify()"
         );
         check_eq!(
-            ThreadedListBaseThreadedListTestNode::length_for_test(&raw mut (*this).normal_extra_test_list),
+            ThreadedListBase::<ThreadedListTestNode, ThreadedListTraits<ThreadedListTestNode>>::length_for_test(
+                &raw mut (*this).normal_extra_test_list
+            ),
             3,
             c"normal_extra_test_list.LengthForTest() == 3"
         );
-        let _cmp = cmp_eq_impl_ptr_2::<ThreadedListTestNode>(
-            ThreadedListBaseThreadedListTestNode::at_for_test(&raw mut (*this).normal_extra_test_list, 0),
+        let _cmp = cmp_eq_impl_ptr::<ThreadedListTestNode>(
+            ThreadedListBase::<ThreadedListTestNode, ThreadedListTraits<ThreadedListTestNode>>::at_for_test(
+                &raw mut (*this).normal_extra_test_list,
+                0,
+            ),
             &raw mut (*this).extra_test_node_0,
         );
         rt::check!(_cmp, v8_fatal, c"normal_extra_test_list.AtForTest(0) == &extra_test_node_0");
-        let _cmp = cmp_eq_impl_ptr_2::<ThreadedListTestNode>(
-            ThreadedListBaseThreadedListTestNode::at_for_test(&raw mut (*this).normal_extra_test_list, 2),
+        let _cmp = cmp_eq_impl_ptr::<ThreadedListTestNode>(
+            ThreadedListBase::<ThreadedListTestNode, ThreadedListTraits<ThreadedListTestNode>>::at_for_test(
+                &raw mut (*this).normal_extra_test_list,
+                2,
+            ),
             &raw mut (*this).extra_test_node_2,
         );
         rt::check!(_cmp, v8_fatal, c"normal_extra_test_list.AtForTest(2) == &extra_test_node_2");
@@ -295,7 +319,7 @@ impl ThreadedListTestAddTest {
             6,
             c"list.LengthForTest() == 6"
         );
-        let _cmp = cmp_eq_impl_ptr_2::<ThreadedListTestNode>(
+        let _cmp = cmp_eq_impl_ptr::<ThreadedListTestNode>(
             ThreadedListBase::<ThreadedListTestNode, OtherTraits>::at_for_test(&raw mut (*this).base.list, 5),
             &raw mut new_node,
         );
@@ -315,7 +339,7 @@ impl ThreadedListTestAddTest {
             1,
             c"list.LengthForTest() == 1"
         );
-        let _cmp = cmp_eq_impl_ptr_2::<ThreadedListTestNode>(
+        let _cmp = cmp_eq_impl_ptr::<ThreadedListTestNode>(
             ThreadedListBase::<ThreadedListTestNode, OtherTraits>::at_for_test(&raw mut (*this).base.list, 0),
             &raw mut new_node,
         );
@@ -327,31 +351,20 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrThreadedListTestAddTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ThreadedListTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"ThreadedListTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Add".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/base/threaded-list-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    101,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/base/threaded-list-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                101,
+            ))
+            .0,
             get_type_id_threaded_list_test(),
             SuiteApiResolver::<ThreadedListTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/threaded-list-unittest.cc".as_ptr(),
@@ -361,14 +374,15 @@ pub unsafe fn start_test_info() {
                 c"../../test/unittests/base/threaded-list-unittest.cc".as_ptr(),
                 101,
             ),
-            UniquePtrThreadedListTestAddTest::release({
-                *t_4.p() =
-                    make_unique::<TestFactoryImplVtable<ThreadedListTestAddTest>>(TestFactoryImplVtable::<
-                        ThreadedListTestAddTest,
-                    >::new_threaded_list_test_add_test(
-                    ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrThreadedListTestAddTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<ThreadedListTestAddTest>,
+                    UniquePtrThreadedListTestAddTest,
+                >(
+                    TestFactoryImpl::<ThreadedListTestAddTest>::new_threaded_list_test_add_test()
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -377,7 +391,7 @@ impl ThreadedListTestAddTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         ThreadedListTest::construct(this as *mut ThreadedListTest);
-        (*this).base.base.vptr = &raw const THREADED_LIST_TEST_ADD_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(THREADED_LIST_TEST_ADD_TEST_VTABLE);
     }
 
     #[inline]
@@ -434,7 +448,7 @@ impl ThreadedListTestAddFrontTest {
             6,
             c"list.LengthForTest() == 6"
         );
-        let _cmp = cmp_eq_impl_ptr_2::<ThreadedListTestNode>(
+        let _cmp = cmp_eq_impl_ptr::<ThreadedListTestNode>(
             ThreadedListBase::<ThreadedListTestNode, OtherTraits>::first(&raw const (*this).base.list),
             &raw mut new_node,
         );
@@ -454,7 +468,7 @@ impl ThreadedListTestAddFrontTest {
             1,
             c"list.LengthForTest() == 1"
         );
-        let _cmp = cmp_eq_impl_ptr_2::<ThreadedListTestNode>(
+        let _cmp = cmp_eq_impl_ptr::<ThreadedListTestNode>(
             ThreadedListBase::<ThreadedListTestNode, OtherTraits>::first(&raw const (*this).base.list),
             &raw mut new_node,
         );
@@ -466,31 +480,20 @@ pub static THREADED_LIST_TEST_ADD_FRONT_TEST_TEST_INFO: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_threaded_list_test_add_front_test_test_info() {
     *THREADED_LIST_TEST_ADD_FRONT_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrThreadedListTestAddFrontTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ThreadedListTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"ThreadedListTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"AddFront".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/base/threaded-list-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    121,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/base/threaded-list-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                121,
+            ))
+            .0,
             get_type_id_threaded_list_test(),
             SuiteApiResolver::<ThreadedListTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/threaded-list-unittest.cc".as_ptr(),
@@ -500,12 +503,15 @@ pub unsafe fn start_threaded_list_test_add_front_test_test_info() {
                 c"../../test/unittests/base/threaded-list-unittest.cc".as_ptr(),
                 121,
             ),
-            UniquePtrThreadedListTestAddFrontTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ThreadedListTestAddFrontTest>>(
-                    TestFactoryImplVtable::<ThreadedListTestAddFrontTest>::new_threaded_list_test_add_front_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrThreadedListTestAddFrontTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<ThreadedListTestAddFrontTest>,
+                    UniquePtrThreadedListTestAddFrontTest,
+                >(
+                    TestFactoryImpl::<ThreadedListTestAddFrontTest>::new_threaded_list_test_add_front_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -514,7 +520,7 @@ impl ThreadedListTestAddFrontTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         ThreadedListTest::construct(this as *mut ThreadedListTest);
-        (*this).base.base.vptr = &raw const THREADED_LIST_TEST_ADD_FRONT_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(THREADED_LIST_TEST_ADD_FRONT_TEST_VTABLE);
     }
 
     #[inline]
@@ -564,14 +570,14 @@ impl ThreadedListTestDropHeadTest {
             3,
             c"extra_test_list.LengthForTest() == 3"
         );
-        let _cmp = cmp_eq_impl_ptr_2::<ThreadedListTestNode>(
+        let _cmp = cmp_eq_impl_ptr::<ThreadedListTestNode>(
             ThreadedListBase::<ThreadedListTestNode, OtherTraits>::first(&raw const (*this).base.extra_test_list),
             &raw mut (*this).base.extra_test_node_0,
         );
         rt::check!(_cmp, v8_fatal, c"extra_test_list.first() == &extra_test_node_0");
         ThreadedListBase::<ThreadedListTestNode, OtherTraits>::drop_head(&raw mut (*this).base.extra_test_list);
         ThreadedListBase::<ThreadedListTestNode, OtherTraits>::verify(&raw const (*this).base.extra_test_list);
-        let _cmp = cmp_eq_impl_ptr_2::<ThreadedListTestNode>(
+        let _cmp = cmp_eq_impl_ptr::<ThreadedListTestNode>(
             ThreadedListBase::<ThreadedListTestNode, OtherTraits>::first(&raw const (*this).base.extra_test_list),
             &raw mut (*this).base.extra_test_node_1,
         );
@@ -590,31 +596,20 @@ pub static THREADED_LIST_TEST_DROP_HEAD_TEST_TEST_INFO: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_threaded_list_test_drop_head_test_test_info() {
     *THREADED_LIST_TEST_DROP_HEAD_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrThreadedListTestDropHeadTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ThreadedListTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"ThreadedListTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"DropHead".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/base/threaded-list-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    141,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/base/threaded-list-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                141,
+            ))
+            .0,
             get_type_id_threaded_list_test(),
             SuiteApiResolver::<ThreadedListTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/threaded-list-unittest.cc".as_ptr(),
@@ -624,12 +619,15 @@ pub unsafe fn start_threaded_list_test_drop_head_test_test_info() {
                 c"../../test/unittests/base/threaded-list-unittest.cc".as_ptr(),
                 141,
             ),
-            UniquePtrThreadedListTestDropHeadTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ThreadedListTestDropHeadTest>>(
-                    TestFactoryImplVtable::<ThreadedListTestDropHeadTest>::new_threaded_list_test_drop_head_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrThreadedListTestDropHeadTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<ThreadedListTestDropHeadTest>,
+                    UniquePtrThreadedListTestDropHeadTest,
+                >(
+                    TestFactoryImpl::<ThreadedListTestDropHeadTest>::new_threaded_list_test_drop_head_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -638,7 +636,7 @@ impl ThreadedListTestDropHeadTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         ThreadedListTest::construct(this as *mut ThreadedListTest);
-        (*this).base.base.vptr = &raw const THREADED_LIST_TEST_DROP_HEAD_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(THREADED_LIST_TEST_DROP_HEAD_TEST_VTABLE);
     }
 
     #[inline]
@@ -682,7 +680,7 @@ pub struct ThreadedListTestAppendTest {
 impl ThreadedListTestAppendTest {
     pub unsafe fn test_body(this: *mut Self) {
         let initial_extra_list_end =
-            ThreadedListBase::<ThreadedListTestNode, OtherTraits>::end(&raw mut (*this).base.extra_test_list);
+            ThreadedListBase::<ThreadedListTestNode, OtherTraits>::end_mut(&raw mut (*this).base.extra_test_list);
         check_eq!(
             ThreadedListBase::<ThreadedListTestNode, OtherTraits>::length_for_test(&raw mut (*this).base.list),
             5,
@@ -703,18 +701,18 @@ impl ThreadedListTestAppendTest {
             8,
             c"list.LengthForTest() == 8"
         );
-        let _cmp = cmp_eq_impl_ptr_2::<ThreadedListTestNode>(
+        let _cmp = cmp_eq_impl_ptr::<ThreadedListTestNode>(
             ThreadedListBase::<ThreadedListTestNode, OtherTraits>::at_for_test(&raw mut (*this).base.list, 4),
             &raw mut (*this).base.nodes[4],
         );
         rt::check!(_cmp, v8_fatal, c"list.AtForTest(4) == &nodes[4]");
-        let _cmp = cmp_eq_impl_ptr_2::<ThreadedListTestNode>(
+        let _cmp = cmp_eq_impl_ptr::<ThreadedListTestNode>(
             ThreadedListBase::<ThreadedListTestNode, OtherTraits>::at_for_test(&raw mut (*this).base.list, 5),
             &raw mut (*this).base.extra_test_node_0,
         );
         rt::check!(_cmp, v8_fatal, c"list.AtForTest(5) == &extra_test_node_0");
         let _cmp = cmp_eq_impl_threaded_list_base_iterator(
-            ThreadedListBase::<ThreadedListTestNode, OtherTraits>::end(&raw mut (*this).base.list),
+            ThreadedListBase::<ThreadedListTestNode, OtherTraits>::end_mut(&raw mut (*this).base.list),
             initial_extra_list_end,
         );
         rt::check!(_cmp, v8_fatal, c"list.end() == initial_extra_list_end");
@@ -725,31 +723,20 @@ pub static THREADED_LIST_TEST_APPEND_TEST_TEST_INFO: rt::Late<*mut TestInfo> = r
 
 pub unsafe fn start_threaded_list_test_append_test_test_info() {
     *THREADED_LIST_TEST_APPEND_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrThreadedListTestAppendTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ThreadedListTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"ThreadedListTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Append".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/base/threaded-list-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    150,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/base/threaded-list-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                150,
+            ))
+            .0,
             get_type_id_threaded_list_test(),
             SuiteApiResolver::<ThreadedListTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/threaded-list-unittest.cc".as_ptr(),
@@ -759,12 +746,15 @@ pub unsafe fn start_threaded_list_test_append_test_test_info() {
                 c"../../test/unittests/base/threaded-list-unittest.cc".as_ptr(),
                 150,
             ),
-            UniquePtrThreadedListTestAppendTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ThreadedListTestAppendTest>>(
-                    TestFactoryImplVtable::<ThreadedListTestAppendTest>::new_threaded_list_test_append_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrThreadedListTestAppendTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<ThreadedListTestAppendTest>,
+                    UniquePtrThreadedListTestAppendTest,
+                >(
+                    TestFactoryImpl::<ThreadedListTestAppendTest>::new_threaded_list_test_append_test()
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -773,7 +763,7 @@ impl ThreadedListTestAppendTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         ThreadedListTest::construct(this as *mut ThreadedListTest);
-        (*this).base.base.vptr = &raw const THREADED_LIST_TEST_APPEND_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(THREADED_LIST_TEST_APPEND_TEST_VTABLE);
     }
 
     #[inline]
@@ -839,12 +829,12 @@ impl ThreadedListTestAppendOutOfScopeTest {
             6,
             c"list.LengthForTest() == 6"
         );
-        let _cmp = cmp_eq_impl_ptr_2::<ThreadedListTestNode>(
+        let _cmp = cmp_eq_impl_ptr::<ThreadedListTestNode>(
             ThreadedListBase::<ThreadedListTestNode, OtherTraits>::at_for_test(&raw mut (*this).base.list, 4),
             &raw mut (*this).base.nodes[4],
         );
         rt::check!(_cmp, v8_fatal, c"list.AtForTest(4) == &nodes[4]");
-        let _cmp = cmp_eq_impl_ptr_2::<ThreadedListTestNode>(
+        let _cmp = cmp_eq_impl_ptr::<ThreadedListTestNode>(
             ThreadedListBase::<ThreadedListTestNode, OtherTraits>::at_for_test(&raw mut (*this).base.list, 5),
             &raw mut local_extra_test_node_0,
         );
@@ -856,45 +846,7 @@ pub static THREADED_LIST_TEST_APPEND_OUT_OF_SCOPE_TEST_TEST_INFO: rt::Late<*mut 
 
 pub unsafe fn start_threaded_list_test_append_out_of_scope_test_test_info() {
     *THREADED_LIST_TEST_APPEND_OUT_OF_SCOPE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrThreadedListTestAppendOutOfScopeTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ThreadedListTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"AppendOutOfScope".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/base/threaded-list-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    163,
-                );
-                t_2.live()
-            },
-            get_type_id_threaded_list_test(),
-            SuiteApiResolver::<ThreadedListTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/base/threaded-list-unittest.cc".as_ptr(),
-                163,
-            ),
-            SuiteApiResolver::<ThreadedListTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/base/threaded-list-unittest.cc".as_ptr(),
-                163,
-            ),
-            UniquePtrThreadedListTestAppendOutOfScopeTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ThreadedListTestAppendOutOfScopeTest>>(TestFactoryImplVtable::<ThreadedListTestAppendOutOfScopeTest>::new_threaded_list_test_append_out_of_scope_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ThreadedListTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AppendOutOfScope".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/base/threaded-list-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 163)).0, get_type_id_threaded_list_test(), SuiteApiResolver::<ThreadedListTest>::get_set_up_case_or_suite(c"../../test/unittests/base/threaded-list-unittest.cc".as_ptr(), 163), SuiteApiResolver::<ThreadedListTest>::get_tear_down_case_or_suite(c"../../test/unittests/base/threaded-list-unittest.cc".as_ptr(), 163), UniquePtrThreadedListTestAppendOutOfScopeTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ThreadedListTestAppendOutOfScopeTest>, UniquePtrThreadedListTestAppendOutOfScopeTest>(TestFactoryImpl::<ThreadedListTestAppendOutOfScopeTest>::new_threaded_list_test_append_out_of_scope_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -902,8 +854,7 @@ impl ThreadedListTestAppendOutOfScopeTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         ThreadedListTest::construct(this as *mut ThreadedListTest);
-        (*this).base.base.vptr =
-            &raw const THREADED_LIST_TEST_APPEND_OUT_OF_SCOPE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(THREADED_LIST_TEST_APPEND_OUT_OF_SCOPE_TEST_VTABLE);
     }
 
     #[inline]
@@ -967,17 +918,17 @@ impl ThreadedListTestPrependTest {
             8,
             c"list.LengthForTest() == 8"
         );
-        let _cmp = cmp_eq_impl_ptr_2::<ThreadedListTestNode>(
+        let _cmp = cmp_eq_impl_ptr::<ThreadedListTestNode>(
             ThreadedListBase::<ThreadedListTestNode, OtherTraits>::first(&raw const (*this).base.list),
             &raw mut (*this).base.extra_test_node_0,
         );
         rt::check!(_cmp, v8_fatal, c"list.first() == &extra_test_node_0");
-        let _cmp = cmp_eq_impl_ptr_2::<ThreadedListTestNode>(
+        let _cmp = cmp_eq_impl_ptr::<ThreadedListTestNode>(
             ThreadedListBase::<ThreadedListTestNode, OtherTraits>::at_for_test(&raw mut (*this).base.list, 2),
             &raw mut (*this).base.extra_test_node_2,
         );
         rt::check!(_cmp, v8_fatal, c"list.AtForTest(2) == &extra_test_node_2");
-        let _cmp = cmp_eq_impl_ptr_2::<ThreadedListTestNode>(
+        let _cmp = cmp_eq_impl_ptr::<ThreadedListTestNode>(
             ThreadedListBase::<ThreadedListTestNode, OtherTraits>::at_for_test(&raw mut (*this).base.list, 3),
             &raw mut (*this).base.nodes[0],
         );
@@ -989,31 +940,20 @@ pub static THREADED_LIST_TEST_PREPEND_TEST_TEST_INFO: rt::Late<*mut TestInfo> = 
 
 pub unsafe fn start_threaded_list_test_prepend_test_test_info() {
     *THREADED_LIST_TEST_PREPEND_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrThreadedListTestPrependTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ThreadedListTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"ThreadedListTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Prepend".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/base/threaded-list-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    180,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/base/threaded-list-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                180,
+            ))
+            .0,
             get_type_id_threaded_list_test(),
             SuiteApiResolver::<ThreadedListTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/threaded-list-unittest.cc".as_ptr(),
@@ -1023,12 +963,15 @@ pub unsafe fn start_threaded_list_test_prepend_test_test_info() {
                 c"../../test/unittests/base/threaded-list-unittest.cc".as_ptr(),
                 180,
             ),
-            UniquePtrThreadedListTestPrependTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ThreadedListTestPrependTest>>(
-                    TestFactoryImplVtable::<ThreadedListTestPrependTest>::new_threaded_list_test_prepend_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrThreadedListTestPrependTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<ThreadedListTestPrependTest>,
+                    UniquePtrThreadedListTestPrependTest,
+                >(
+                    TestFactoryImpl::<ThreadedListTestPrependTest>::new_threaded_list_test_prepend_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -1037,7 +980,7 @@ impl ThreadedListTestPrependTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         ThreadedListTest::construct(this as *mut ThreadedListTest);
-        (*this).base.base.vptr = &raw const THREADED_LIST_TEST_PREPEND_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(THREADED_LIST_TEST_PREPEND_TEST_VTABLE);
     }
 
     #[inline]
@@ -1101,57 +1044,48 @@ impl ThreadedListTestClearTest {
 pub static THREADED_LIST_TEST_CLEAR_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_threaded_list_test_clear_test_test_info() {
-    *THREADED_LIST_TEST_CLEAR_TEST_TEST_INFO.start() =
-        {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, UniquePtrThreadedListTestClearTest);
-            <basic_string<i8>>::construct_with_s(t.p(), c"ThreadedListTest".as_ptr(), rt::zeroed!(allocator<i8>));
-            make_and_register_test_info(
-                t.live(),
-                c"Clear".as_ptr(),
-                std::ptr::null::<i8>(),
-                std::ptr::null::<i8>(),
-                {
-                    CodeLocation::construct(
-                        t_2.p(),
-                        {
-                            <basic_string<i8>>::construct_with_s(
-                                t_3.p(),
-                                c"../../test/unittests/base/threaded-list-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_3.live()
-                        },
-                        192,
-                    );
-                    t_2.live()
-                },
-                get_type_id_threaded_list_test(),
-                SuiteApiResolver::<ThreadedListTest>::get_set_up_case_or_suite(
+    *THREADED_LIST_TEST_CLEAR_TEST_TEST_INFO.start() = {
+        make_and_register_test_info(
+            &mut rt::scoped(string::with_s(c"ThreadedListTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            c"Clear".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
                     c"../../test/unittests/base/threaded-list-unittest.cc".as_ptr(),
-                    192,
-                ),
-                SuiteApiResolver::<ThreadedListTest>::get_tear_down_case_or_suite(
-                    c"../../test/unittests/base/threaded-list-unittest.cc".as_ptr(),
-                    192,
-                ),
-                UniquePtrThreadedListTestClearTest::release({
-                    *t_4.p() = make_unique::<TestFactoryImplVtable<ThreadedListTestClearTest>>(
-                        TestFactoryImplVtable::<ThreadedListTestClearTest>::new_threaded_list_test_clear_test(),
-                    );
-                    t_4.live()
-                }) as *mut TestFactoryBase,
-            )
-        };
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                192,
+            ))
+            .0,
+            get_type_id_threaded_list_test(),
+            SuiteApiResolver::<ThreadedListTest>::get_set_up_case_or_suite(
+                c"../../test/unittests/base/threaded-list-unittest.cc".as_ptr(),
+                192,
+            ),
+            SuiteApiResolver::<ThreadedListTest>::get_tear_down_case_or_suite(
+                c"../../test/unittests/base/threaded-list-unittest.cc".as_ptr(),
+                192,
+            ),
+            UniquePtrThreadedListTestClearTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<ThreadedListTestClearTest>,
+                    UniquePtrThreadedListTestClearTest,
+                >(
+                    TestFactoryImpl::<ThreadedListTestClearTest>::new_threaded_list_test_clear_test()
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
+        )
+    };
 }
 
 impl ThreadedListTestClearTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         ThreadedListTest::construct(this as *mut ThreadedListTest);
-        (*this).base.base.vptr = &raw const THREADED_LIST_TEST_CLEAR_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(THREADED_LIST_TEST_CLEAR_TEST_VTABLE);
     }
 
     #[inline]
@@ -1207,7 +1141,7 @@ impl ThreadedListTestMoveAssignTest {
             &raw mut (*this).base.extra_test_list,
         );
         ThreadedListBase::<ThreadedListTestNode, OtherTraits>::verify(m_list);
-        let _cmp = cmp_eq_impl_ptr_2::<ThreadedListTestNode>(
+        let _cmp = cmp_eq_impl_ptr::<ThreadedListTestNode>(
             ThreadedListBase::<ThreadedListTestNode, OtherTraits>::first(m_list),
             &raw mut (*this).base.extra_test_node_0,
         );
@@ -1247,31 +1181,20 @@ pub static THREADED_LIST_TEST_MOVE_ASSIGN_TEST_TEST_INFO: rt::Late<*mut TestInfo
 
 pub unsafe fn start_threaded_list_test_move_assign_test_test_info() {
     *THREADED_LIST_TEST_MOVE_ASSIGN_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrThreadedListTestMoveAssignTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ThreadedListTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"ThreadedListTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"MoveAssign".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/base/threaded-list-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    199,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/base/threaded-list-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                199,
+            ))
+            .0,
             get_type_id_threaded_list_test(),
             SuiteApiResolver::<ThreadedListTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/threaded-list-unittest.cc".as_ptr(),
@@ -1281,12 +1204,15 @@ pub unsafe fn start_threaded_list_test_move_assign_test_test_info() {
                 c"../../test/unittests/base/threaded-list-unittest.cc".as_ptr(),
                 199,
             ),
-            UniquePtrThreadedListTestMoveAssignTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ThreadedListTestMoveAssignTest>>(
-                    TestFactoryImplVtable::<ThreadedListTestMoveAssignTest>::new_threaded_list_test_move_assign_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrThreadedListTestMoveAssignTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<ThreadedListTestMoveAssignTest>,
+                    UniquePtrThreadedListTestMoveAssignTest,
+                >(
+                    TestFactoryImpl::<ThreadedListTestMoveAssignTest>::new_threaded_list_test_move_assign_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -1295,7 +1221,7 @@ impl ThreadedListTestMoveAssignTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         ThreadedListTest::construct(this as *mut ThreadedListTest);
-        (*this).base.base.vptr = &raw const THREADED_LIST_TEST_MOVE_ASSIGN_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(THREADED_LIST_TEST_MOVE_ASSIGN_TEST_VTABLE);
     }
 
     #[inline]
@@ -1356,7 +1282,7 @@ impl ThreadedListTestMoveCtorTest {
             3,
             c"m_list.LengthForTest() == 3"
         );
-        let _cmp = cmp_eq_impl_ptr_2::<ThreadedListTestNode>(
+        let _cmp = cmp_eq_impl_ptr::<ThreadedListTestNode>(
             ThreadedListBase::<ThreadedListTestNode, OtherTraits>::first(m_list),
             &raw mut (*this).base.extra_test_node_0,
         );
@@ -1392,31 +1318,20 @@ pub static THREADED_LIST_TEST_MOVE_CTOR_TEST_TEST_INFO: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_threaded_list_test_move_ctor_test_test_info() {
     *THREADED_LIST_TEST_MOVE_CTOR_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrThreadedListTestMoveCtorTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ThreadedListTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"ThreadedListTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"MoveCtor".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/base/threaded-list-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    218,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/base/threaded-list-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                218,
+            ))
+            .0,
             get_type_id_threaded_list_test(),
             SuiteApiResolver::<ThreadedListTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/threaded-list-unittest.cc".as_ptr(),
@@ -1426,12 +1341,15 @@ pub unsafe fn start_threaded_list_test_move_ctor_test_test_info() {
                 c"../../test/unittests/base/threaded-list-unittest.cc".as_ptr(),
                 218,
             ),
-            UniquePtrThreadedListTestMoveCtorTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ThreadedListTestMoveCtorTest>>(
-                    TestFactoryImplVtable::<ThreadedListTestMoveCtorTest>::new_threaded_list_test_move_ctor_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrThreadedListTestMoveCtorTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<ThreadedListTestMoveCtorTest>,
+                    UniquePtrThreadedListTestMoveCtorTest,
+                >(
+                    TestFactoryImpl::<ThreadedListTestMoveCtorTest>::new_threaded_list_test_move_ctor_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -1440,7 +1358,7 @@ impl ThreadedListTestMoveCtorTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         ThreadedListTest::construct(this as *mut ThreadedListTest);
-        (*this).base.base.vptr = &raw const THREADED_LIST_TEST_MOVE_CTOR_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(THREADED_LIST_TEST_MOVE_CTOR_TEST_VTABLE);
     }
 
     #[inline]
@@ -1489,7 +1407,7 @@ impl ThreadedListTestRemoveTest {
             c"list.LengthForTest() == 5"
         );
         // Remove first
-        let _cmp = cmp_eq_impl_ptr_2::<ThreadedListTestNode>(
+        let _cmp = cmp_eq_impl_ptr::<ThreadedListTestNode>(
             ThreadedListBase::<ThreadedListTestNode, OtherTraits>::first(&raw const (*this).base.list),
             &raw mut (*this).base.nodes[0],
         );
@@ -1499,7 +1417,7 @@ impl ThreadedListTestRemoveTest {
             &raw mut (*this).base.nodes[0],
         );
         ThreadedListBase::<ThreadedListTestNode, OtherTraits>::verify(&raw const (*this).base.list);
-        let _cmp = cmp_eq_impl_ptr_2::<ThreadedListTestNode>(
+        let _cmp = cmp_eq_impl_ptr::<ThreadedListTestNode>(
             ThreadedListBase::<ThreadedListTestNode, OtherTraits>::first(&raw const (*this).base.list),
             &raw mut (*this).base.nodes[1],
         );
@@ -1520,12 +1438,12 @@ impl ThreadedListTestRemoveTest {
             3,
             c"list.LengthForTest() == 3"
         );
-        let _cmp = cmp_eq_impl_ptr_2::<ThreadedListTestNode>(
+        let _cmp = cmp_eq_impl_ptr::<ThreadedListTestNode>(
             ThreadedListBase::<ThreadedListTestNode, OtherTraits>::first(&raw const (*this).base.list),
             &raw mut (*this).base.nodes[1],
         );
         rt::check!(_cmp, v8_fatal, c"list.first() == &nodes[1]");
-        let _cmp = cmp_eq_impl_ptr_2::<ThreadedListTestNode>(
+        let _cmp = cmp_eq_impl_ptr::<ThreadedListTestNode>(
             ThreadedListBase::<ThreadedListTestNode, OtherTraits>::at_for_test(&raw mut (*this).base.list, 1),
             &raw mut (*this).base.nodes[3],
         );
@@ -1541,12 +1459,12 @@ impl ThreadedListTestRemoveTest {
             2,
             c"list.LengthForTest() == 2"
         );
-        let _cmp = cmp_eq_impl_ptr_2::<ThreadedListTestNode>(
+        let _cmp = cmp_eq_impl_ptr::<ThreadedListTestNode>(
             ThreadedListBase::<ThreadedListTestNode, OtherTraits>::first(&raw const (*this).base.list),
             &raw mut (*this).base.nodes[1],
         );
         rt::check!(_cmp, v8_fatal, c"list.first() == &nodes[1]");
-        let _cmp = cmp_eq_impl_ptr_2::<ThreadedListTestNode>(
+        let _cmp = cmp_eq_impl_ptr::<ThreadedListTestNode>(
             ThreadedListBase::<ThreadedListTestNode, OtherTraits>::at_for_test(&raw mut (*this).base.list, 1),
             &raw mut (*this).base.nodes[3],
         );
@@ -1584,31 +1502,20 @@ pub static THREADED_LIST_TEST_REMOVE_TEST_TEST_INFO: rt::Late<*mut TestInfo> = r
 
 pub unsafe fn start_threaded_list_test_remove_test_test_info() {
     *THREADED_LIST_TEST_REMOVE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrThreadedListTestRemoveTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ThreadedListTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"ThreadedListTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Remove".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/base/threaded-list-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    238,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/base/threaded-list-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                238,
+            ))
+            .0,
             get_type_id_threaded_list_test(),
             SuiteApiResolver::<ThreadedListTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/threaded-list-unittest.cc".as_ptr(),
@@ -1618,12 +1525,15 @@ pub unsafe fn start_threaded_list_test_remove_test_test_info() {
                 c"../../test/unittests/base/threaded-list-unittest.cc".as_ptr(),
                 238,
             ),
-            UniquePtrThreadedListTestRemoveTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ThreadedListTestRemoveTest>>(
-                    TestFactoryImplVtable::<ThreadedListTestRemoveTest>::new_threaded_list_test_remove_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrThreadedListTestRemoveTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<ThreadedListTestRemoveTest>,
+                    UniquePtrThreadedListTestRemoveTest,
+                >(
+                    TestFactoryImpl::<ThreadedListTestRemoveTest>::new_threaded_list_test_remove_test()
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -1632,7 +1542,7 @@ impl ThreadedListTestRemoveTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         ThreadedListTest::construct(this as *mut ThreadedListTest);
-        (*this).base.base.vptr = &raw const THREADED_LIST_TEST_REMOVE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(THREADED_LIST_TEST_REMOVE_TEST_VTABLE);
     }
 
     #[inline]
@@ -1683,9 +1593,10 @@ impl ThreadedListTestRewindTest {
             c"extra_test_list.LengthForTest() == 3"
         );
         let mut iter =
-            ThreadedListBase::<ThreadedListTestNode, OtherTraits>::begin(&raw mut (*this).base.extra_test_list);
+            ThreadedListBase::<ThreadedListTestNode, OtherTraits>::begin_mut(&raw mut (*this).base.extra_test_list);
         while !{
-            let a = ThreadedListBase::<ThreadedListTestNode, OtherTraits>::end(&raw mut (*this).base.extra_test_list);
+            let a =
+                ThreadedListBase::<ThreadedListTestNode, OtherTraits>::end_mut(&raw mut (*this).base.extra_test_list);
             iter.eq(a)
         } {
             if *ThreadedListBaseIterator::<ThreadedListTestNode, OtherTraits>::deref(&raw mut iter)
@@ -1707,21 +1618,21 @@ impl ThreadedListTestRewindTest {
             c"extra_test_list.LengthForTest() == 2"
         );
         let mut iter =
-            ThreadedListBase::<ThreadedListTestNode, OtherTraits>::begin(&raw mut (*this).base.extra_test_list);
-        let _cmp = cmp_eq_impl_ptr_2::<ThreadedListTestNode>(
+            ThreadedListBase::<ThreadedListTestNode, OtherTraits>::begin_mut(&raw mut (*this).base.extra_test_list);
+        let _cmp = cmp_eq_impl_ptr::<ThreadedListTestNode>(
             *ThreadedListBaseIterator::<ThreadedListTestNode, OtherTraits>::deref(&raw mut iter),
             &raw mut (*this).base.extra_test_node_0,
         );
         rt::check!(_cmp, v8_fatal, c"*iter == &extra_test_node_0");
         advance(&raw mut iter, 1);
-        let _cmp = cmp_eq_impl_ptr_2::<ThreadedListTestNode>(
+        let _cmp = cmp_eq_impl_ptr::<ThreadedListTestNode>(
             *ThreadedListBaseIterator::<ThreadedListTestNode, OtherTraits>::deref(&raw mut iter),
             &raw mut (*this).base.extra_test_node_1,
         );
         rt::check!(_cmp, v8_fatal, c"*iter == &extra_test_node_1");
         ThreadedListBase::<ThreadedListTestNode, OtherTraits>::rewind(
             &raw mut (*this).base.extra_test_list,
-            ThreadedListBase::<ThreadedListTestNode, OtherTraits>::begin(&raw mut (*this).base.extra_test_list),
+            ThreadedListBase::<ThreadedListTestNode, OtherTraits>::begin_mut(&raw mut (*this).base.extra_test_list),
         );
         check_eq!(
             ThreadedListBase::<ThreadedListTestNode, OtherTraits>::length_for_test(
@@ -1737,31 +1648,20 @@ pub static THREADED_LIST_TEST_REWIND_TEST_TEST_INFO: rt::Late<*mut TestInfo> = r
 
 pub unsafe fn start_threaded_list_test_rewind_test_test_info() {
     *THREADED_LIST_TEST_REWIND_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrThreadedListTestRewindTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ThreadedListTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"ThreadedListTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Rewind".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/base/threaded-list-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    274,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/base/threaded-list-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                274,
+            ))
+            .0,
             get_type_id_threaded_list_test(),
             SuiteApiResolver::<ThreadedListTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/threaded-list-unittest.cc".as_ptr(),
@@ -1771,12 +1671,15 @@ pub unsafe fn start_threaded_list_test_rewind_test_test_info() {
                 c"../../test/unittests/base/threaded-list-unittest.cc".as_ptr(),
                 274,
             ),
-            UniquePtrThreadedListTestRewindTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ThreadedListTestRewindTest>>(
-                    TestFactoryImplVtable::<ThreadedListTestRewindTest>::new_threaded_list_test_rewind_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrThreadedListTestRewindTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<ThreadedListTestRewindTest>,
+                    UniquePtrThreadedListTestRewindTest,
+                >(
+                    TestFactoryImpl::<ThreadedListTestRewindTest>::new_threaded_list_test_rewind_test()
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -1785,7 +1688,7 @@ impl ThreadedListTestRewindTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         ThreadedListTest::construct(this as *mut ThreadedListTest);
-        (*this).base.base.vptr = &raw const THREADED_LIST_TEST_REWIND_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(THREADED_LIST_TEST_REWIND_TEST_VTABLE);
     }
 
     #[inline]
@@ -1834,13 +1737,13 @@ impl ThreadedListTestIterCompTest {
             )
         );
         let mut found_first = false;
-        let mut iter = ThreadedListBase::<ThreadedListTestNode, OtherTraits>::begin(c_list);
+        let mut iter = ThreadedListBase::<ThreadedListTestNode, OtherTraits>::begin_mut(c_list);
         while !{
-            let a = ThreadedListBase::<ThreadedListTestNode, OtherTraits>::end(c_list);
+            let a = ThreadedListBase::<ThreadedListTestNode, OtherTraits>::end_mut(c_list);
             iter.eq(a)
         } {
             // This triggers the operator== on the iterator
-            if iter.eq(ThreadedListBase::<ThreadedListTestNode, OtherTraits>::begin(c_list)) {
+            if iter.eq(ThreadedListBase::<ThreadedListTestNode, OtherTraits>::begin_mut(c_list)) {
                 found_first = true;
             }
             ThreadedListBaseIterator::<ThreadedListTestNode, OtherTraits>::inc(&raw mut iter);
@@ -1853,31 +1756,20 @@ pub static THREADED_LIST_TEST_ITER_COMP_TEST_TEST_INFO: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_threaded_list_test_iter_comp_test_test_info() {
     *THREADED_LIST_TEST_ITER_COMP_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrThreadedListTestIterCompTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ThreadedListTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"ThreadedListTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"IterComp".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/base/threaded-list-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    293,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/base/threaded-list-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                293,
+            ))
+            .0,
             get_type_id_threaded_list_test(),
             SuiteApiResolver::<ThreadedListTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/threaded-list-unittest.cc".as_ptr(),
@@ -1887,12 +1779,15 @@ pub unsafe fn start_threaded_list_test_iter_comp_test_test_info() {
                 c"../../test/unittests/base/threaded-list-unittest.cc".as_ptr(),
                 293,
             ),
-            UniquePtrThreadedListTestIterCompTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ThreadedListTestIterCompTest>>(
-                    TestFactoryImplVtable::<ThreadedListTestIterCompTest>::new_threaded_list_test_iter_comp_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrThreadedListTestIterCompTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<ThreadedListTestIterCompTest>,
+                    UniquePtrThreadedListTestIterCompTest,
+                >(
+                    TestFactoryImpl::<ThreadedListTestIterCompTest>::new_threaded_list_test_iter_comp_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -1901,7 +1796,7 @@ impl ThreadedListTestIterCompTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         ThreadedListTest::construct(this as *mut ThreadedListTest);
-        (*this).base.base.vptr = &raw const THREADED_LIST_TEST_ITER_COMP_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(THREADED_LIST_TEST_ITER_COMP_TEST_VTABLE);
     }
 
     #[inline]
@@ -1950,13 +1845,13 @@ impl ThreadedListTestConstIterCompTest {
             )
         );
         let mut found_first = false;
-        let mut iter = ThreadedListBase::<ThreadedListTestNode, OtherTraits>::begin_const(c_list);
+        let mut iter = ThreadedListBase::<ThreadedListTestNode, OtherTraits>::begin(c_list);
         while !{
-            let a = ThreadedListBase::<ThreadedListTestNode, OtherTraits>::end_const(c_list);
+            let a = ThreadedListBase::<ThreadedListTestNode, OtherTraits>::end(c_list);
             iter.eq(a)
         } {
             // This triggers the operator== on the iterator
-            if iter.eq(ThreadedListBase::<ThreadedListTestNode, OtherTraits>::begin_const(c_list)) {
+            if iter.eq(ThreadedListBase::<ThreadedListTestNode, OtherTraits>::begin(c_list)) {
                 found_first = true;
             }
             ThreadedListBaseConstIterator::<ThreadedListTestNode, OtherTraits>::inc(&raw mut iter);
@@ -1969,31 +1864,20 @@ pub static THREADED_LIST_TEST_CONST_ITER_COMP_TEST_TEST_INFO: rt::Late<*mut Test
 
 pub unsafe fn start_threaded_list_test_const_iter_comp_test_test_info() {
     *THREADED_LIST_TEST_CONST_ITER_COMP_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrThreadedListTestConstIterCompTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ThreadedListTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"ThreadedListTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"ConstIterComp".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/base/threaded-list-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    306,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/base/threaded-list-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                306,
+            ))
+            .0,
             get_type_id_threaded_list_test(),
             SuiteApiResolver::<ThreadedListTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/threaded-list-unittest.cc".as_ptr(),
@@ -2003,10 +1887,15 @@ pub unsafe fn start_threaded_list_test_const_iter_comp_test_test_info() {
                 c"../../test/unittests/base/threaded-list-unittest.cc".as_ptr(),
                 306,
             ),
-            UniquePtrThreadedListTestConstIterCompTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ThreadedListTestConstIterCompTest>>(TestFactoryImplVtable::<ThreadedListTestConstIterCompTest>::new_threaded_list_test_const_iter_comp_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrThreadedListTestConstIterCompTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<ThreadedListTestConstIterCompTest>,
+                    UniquePtrThreadedListTestConstIterCompTest,
+                >(
+                    TestFactoryImpl::<ThreadedListTestConstIterCompTest>::new_threaded_list_test_const_iter_comp_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -2015,8 +1904,7 @@ impl ThreadedListTestConstIterCompTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         ThreadedListTest::construct(this as *mut ThreadedListTest);
-        (*this).base.base.vptr =
-            &raw const THREADED_LIST_TEST_CONST_ITER_COMP_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(THREADED_LIST_TEST_CONST_ITER_COMP_TEST_VTABLE);
     }
 
     #[inline]
@@ -2060,7 +1948,7 @@ pub struct ThreadedListTestRemoveAtTest {
 
 impl ThreadedListTestRemoveAtTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let mut it = ThreadedListBase::<ThreadedListTestNode, OtherTraits>::begin(&raw mut (*this).base.list);
+        let mut it = ThreadedListBase::<ThreadedListTestNode, OtherTraits>::begin_mut(&raw mut (*this).base.list);
         // Removing first
         let mut to_remove = ThreadedListBase::<ThreadedListTestNode, OtherTraits>::first(&raw const (*this).base.list);
         it = ThreadedListBase::<ThreadedListTestNode, OtherTraits>::remove_at(&raw mut (*this).base.list, it);
@@ -2128,7 +2016,7 @@ impl ThreadedListTestRemoveAtTest {
                 c"it".as_ptr(),
                 c"list.begin()".as_ptr(),
                 &raw const it,
-                &ThreadedListBase::<ThreadedListTestNode, OtherTraits>::begin(&raw mut (*this).base.list),
+                &ThreadedListBase::<ThreadedListTestNode, OtherTraits>::begin_mut(&raw mut (*this).base.list),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2218,20 +2106,16 @@ impl ThreadedListTestRemoveAtTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/base/threaded-list-unittest.cc".as_ptr(),
-                            __size: 51,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/base/threaded-list-unittest.cc"),
                         330,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2321,20 +2205,16 @@ impl ThreadedListTestRemoveAtTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/base/threaded-list-unittest.cc".as_ptr(),
-                            __size: 51,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/base/threaded-list-unittest.cc"),
                         339,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2445,7 +2325,7 @@ impl ThreadedListTestRemoveAtTest {
                 c"it".as_ptr(),
                 c"list.end()".as_ptr(),
                 &raw const it,
-                &ThreadedListBase::<ThreadedListTestNode, OtherTraits>::end(&raw mut (*this).base.list),
+                &ThreadedListBase::<ThreadedListTestNode, OtherTraits>::end_mut(&raw mut (*this).base.list),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2481,20 +2361,16 @@ impl ThreadedListTestRemoveAtTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/base/threaded-list-unittest.cc".as_ptr(),
-                            __size: 51,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/base/threaded-list-unittest.cc"),
                         350,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2571,31 +2447,20 @@ pub static THREADED_LIST_TEST_REMOVE_AT_TEST_TEST_INFO: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_threaded_list_test_remove_at_test_test_info() {
     *THREADED_LIST_TEST_REMOVE_AT_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrThreadedListTestRemoveAtTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ThreadedListTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"ThreadedListTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"RemoveAt".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/base/threaded-list-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    319,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/base/threaded-list-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                319,
+            ))
+            .0,
             get_type_id_threaded_list_test(),
             SuiteApiResolver::<ThreadedListTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/threaded-list-unittest.cc".as_ptr(),
@@ -2605,12 +2470,15 @@ pub unsafe fn start_threaded_list_test_remove_at_test_test_info() {
                 c"../../test/unittests/base/threaded-list-unittest.cc".as_ptr(),
                 319,
             ),
-            UniquePtrThreadedListTestRemoveAtTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ThreadedListTestRemoveAtTest>>(
-                    TestFactoryImplVtable::<ThreadedListTestRemoveAtTest>::new_threaded_list_test_remove_at_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrThreadedListTestRemoveAtTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<ThreadedListTestRemoveAtTest>,
+                    UniquePtrThreadedListTestRemoveAtTest,
+                >(
+                    TestFactoryImpl::<ThreadedListTestRemoveAtTest>::new_threaded_list_test_remove_at_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -2619,7 +2487,7 @@ impl ThreadedListTestRemoveAtTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         ThreadedListTest::construct(this as *mut ThreadedListTest);
-        (*this).base.base.vptr = &raw const THREADED_LIST_TEST_REMOVE_AT_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(THREADED_LIST_TEST_REMOVE_AT_TEST_VTABLE);
     }
 
     #[inline]

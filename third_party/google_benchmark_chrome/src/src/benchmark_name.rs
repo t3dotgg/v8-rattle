@@ -14,235 +14,227 @@
 //
 // From third_party/google_benchmark_chrome/src/src/benchmark_name.cc
 
-use crate::lib::string::basic_string;
+use crate::lib::string::string;
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::reporter::BenchmarkName;
 
 /// Compute the total size of a pack of std::strings
 pub unsafe fn size_impl() -> usize { 0 }
 
-pub unsafe fn size_impl_with_head_string_basic_string_string_basic_string_string_basic_string(
-    head: *const basic_string<i8>,
-    tail: *const basic_string<i8>,
-    tail_3: *const basic_string<i8>,
-    tail_4: *const basic_string<i8>,
-    tail_5: *const basic_string<i8>,
-    tail_6: *const basic_string<i8>,
-    tail_7: *const basic_string<i8>,
-    tail_8: *const basic_string<i8>,
+pub unsafe fn size_impl_with_head_string_basic_string_string_basic_string_basic_string(
+    head: *const string,
+    tail: *const string,
+    tail_2: *const string,
+    tail_3: *const string,
+    tail_4: *const string,
+    tail_5: *const string,
+    tail_6: *const string,
+    tail_7: *const string,
 ) -> usize {
-    <basic_string<i8>>::size(head).wrapping_add(size_impl_with_head_string_basic_string_string_basic_string_string(
-        tail, tail_3, tail_4, tail_5, tail_6, tail_7, tail_8,
+    string::size(head).wrapping_add(size_impl_with_head_string_basic_string_string_basic_string_3(
+        tail, tail_2, tail_3, tail_4, tail_5, tail_6, tail_7,
     ))
 }
 
-pub unsafe fn size_impl_with_head_string_basic_string_string_basic_string_string(
-    head: *const basic_string<i8>,
-    tail: *const basic_string<i8>,
-    tail_3: *const basic_string<i8>,
-    tail_4: *const basic_string<i8>,
-    tail_5: *const basic_string<i8>,
-    tail_6: *const basic_string<i8>,
-    tail_7: *const basic_string<i8>,
+pub unsafe fn size_impl_with_head_string_basic_string_string_basic_string_3(
+    head: *const string,
+    tail: *const string,
+    tail_2: *const string,
+    tail_3: *const string,
+    tail_4: *const string,
+    tail_5: *const string,
+    tail_6: *const string,
 ) -> usize {
-    <basic_string<i8>>::size(head).wrapping_add(size_impl_with_head_string_basic_string_string_string_basic_string(
-        tail, tail_3, tail_4, tail_5, tail_6, tail_7,
+    string::size(head).wrapping_add(size_impl_with_head_string_basic_string_string_basic_string(
+        tail, tail_2, tail_3, tail_4, tail_5, tail_6,
     ))
 }
 
-pub unsafe fn size_impl_with_head_string_basic_string_string_string_basic_string(
-    head: *const basic_string<i8>,
-    tail: *const basic_string<i8>,
-    tail_3: *const basic_string<i8>,
-    tail_4: *const basic_string<i8>,
-    tail_5: *const basic_string<i8>,
-    tail_6: *const basic_string<i8>,
+pub unsafe fn size_impl_with_head_string_basic_string_string_basic_string(
+    head: *const string,
+    tail: *const string,
+    tail_2: *const string,
+    tail_3: *const string,
+    tail_4: *const string,
+    tail_5: *const string,
 ) -> usize {
-    <basic_string<i8>>::size(head).wrapping_add(size_impl_with_head_string_basic_string_string_string_basic_string_2(
-        tail, tail_3, tail_4, tail_5, tail_6,
+    string::size(head).wrapping_add(size_impl_with_head_string_basic_string_string_basic_string_2(
+        tail, tail_2, tail_3, tail_4, tail_5,
     ))
 }
 
-pub unsafe fn size_impl_with_head_string_basic_string_string_string_basic_string_2(
-    head: *const basic_string<i8>,
-    tail: *const basic_string<i8>,
-    tail_3: *const basic_string<i8>,
-    tail_4: *const basic_string<i8>,
-    tail_5: *const basic_string<i8>,
+pub unsafe fn size_impl_with_head_string_basic_string_string_basic_string_2(
+    head: *const string,
+    tail: *const string,
+    tail_2: *const string,
+    tail_3: *const string,
+    tail_4: *const string,
 ) -> usize {
-    <basic_string<i8>>::size(head)
-        .wrapping_add(size_impl_with_head_string_basic_string_string_string(tail, tail_3, tail_4, tail_5))
+    string::size(head).wrapping_add(size_impl_with_head_string_basic_string_string(tail, tail_2, tail_3, tail_4))
 }
 
-pub unsafe fn size_impl_with_head_string_basic_string_string_string(
-    head: *const basic_string<i8>,
-    tail: *const basic_string<i8>,
-    tail_3: *const basic_string<i8>,
-    tail_4: *const basic_string<i8>,
+pub unsafe fn size_impl_with_head_string_basic_string_string(
+    head: *const string,
+    tail: *const string,
+    tail_2: *const string,
+    tail_3: *const string,
 ) -> usize {
-    <basic_string<i8>>::size(head).wrapping_add(size_impl_with_head_string_basic_string(tail, tail_3, tail_4))
+    string::size(head).wrapping_add(size_impl_with_head_string_basic_string(tail, tail_2, tail_3))
 }
 
 pub unsafe fn size_impl_with_head_string_basic_string(
-    head: *const basic_string<i8>,
-    tail: *const basic_string<i8>,
-    tail_3: *const basic_string<i8>,
+    head: *const string,
+    tail: *const string,
+    tail_2: *const string,
 ) -> usize {
-    <basic_string<i8>>::size(head).wrapping_add(size_impl_with_head_string(tail, tail_3))
+    string::size(head).wrapping_add(size_impl_with_head_string(tail, tail_2))
 }
 
-pub unsafe fn size_impl_with_head_string(head: *const basic_string<i8>, tail: *const basic_string<i8>) -> usize {
-    <basic_string<i8>>::size(head).wrapping_add(size_impl_with_head(tail))
+pub unsafe fn size_impl_with_head_string(head: *const string, tail: *const string) -> usize {
+    string::size(head).wrapping_add(size_impl_with_head(tail))
 }
 
-pub unsafe fn size_impl_with_head(head: *const basic_string<i8>) -> usize {
-    <basic_string<i8>>::size(head).wrapping_add(size_impl())
-}
+pub unsafe fn size_impl_with_head(head: *const string) -> usize { string::size(head).wrapping_add(size_impl()) }
 
 pub unsafe fn join_impl_string_basic_string_string_basic_string(
-    s: *mut basic_string<i8>,
+    s: *mut string,
     delimiter: i8,
-    head: *const basic_string<i8>,
-    tail: *const basic_string<i8>,
-    tail_5: *const basic_string<i8>,
-    tail_6: *const basic_string<i8>,
-    tail_7: *const basic_string<i8>,
-    tail_8: *const basic_string<i8>,
-    tail_9: *const basic_string<i8>,
-    tail_10: *const basic_string<i8>,
+    head: *const string,
+    tail: *const string,
+    tail_2: *const string,
+    tail_3: *const string,
+    tail_4: *const string,
+    tail_5: *const string,
+    tail_6: *const string,
+    tail_7: *const string,
 ) {
-    if !<basic_string<i8>>::empty(s) && !<basic_string<i8>>::empty(head) {
-        <basic_string<i8>>::add_assign_i8(s, delimiter);
+    if !string::empty(s) && !string::empty(head) {
+        string::add_assign_i8(s, delimiter);
     }
-    <basic_string<i8>>::add_assign(s, head);
-    join_impl_string_basic_string_string_ref(s, delimiter, tail, tail_5, tail_6, tail_7, tail_8, tail_9, tail_10);
+    string::add_assign(s, head);
+    join_impl_string_basic_string_string_ref(s, delimiter, tail, tail_2, tail_3, tail_4, tail_5, tail_6, tail_7);
 }
 
 pub unsafe fn join_impl_string_basic_string_string_ref(
-    s: *mut basic_string<i8>,
+    s: *mut string,
     delimiter: i8,
-    head: *const basic_string<i8>,
-    tail: *const basic_string<i8>,
-    tail_5: *const basic_string<i8>,
-    tail_6: *const basic_string<i8>,
-    tail_7: *const basic_string<i8>,
-    tail_8: *const basic_string<i8>,
-    tail_9: *const basic_string<i8>,
+    head: *const string,
+    tail: *const string,
+    tail_2: *const string,
+    tail_3: *const string,
+    tail_4: *const string,
+    tail_5: *const string,
+    tail_6: *const string,
 ) {
-    if !<basic_string<i8>>::empty(s) && !<basic_string<i8>>::empty(head) {
-        <basic_string<i8>>::add_assign_i8(s, delimiter);
+    if !string::empty(s) && !string::empty(head) {
+        string::add_assign_i8(s, delimiter);
     }
-    <basic_string<i8>>::add_assign(s, head);
-    join_impl_string_basic_string_i8(s, delimiter, tail, tail_5, tail_6, tail_7, tail_8, tail_9);
+    string::add_assign(s, head);
+    join_impl_string_basic_string_i8(s, delimiter, tail, tail_2, tail_3, tail_4, tail_5, tail_6);
 }
 
 pub unsafe fn join_impl_string_basic_string_i8(
-    s: *mut basic_string<i8>,
+    s: *mut string,
     delimiter: i8,
-    head: *const basic_string<i8>,
-    tail: *const basic_string<i8>,
-    tail_5: *const basic_string<i8>,
-    tail_6: *const basic_string<i8>,
-    tail_7: *const basic_string<i8>,
-    tail_8: *const basic_string<i8>,
+    head: *const string,
+    tail: *const string,
+    tail_2: *const string,
+    tail_3: *const string,
+    tail_4: *const string,
+    tail_5: *const string,
 ) {
-    if !<basic_string<i8>>::empty(s) && !<basic_string<i8>>::empty(head) {
-        <basic_string<i8>>::add_assign_i8(s, delimiter);
+    if !string::empty(s) && !string::empty(head) {
+        string::add_assign_i8(s, delimiter);
     }
-    <basic_string<i8>>::add_assign(s, head);
-    join_impl_string_basic_string_string(s, delimiter, tail, tail_5, tail_6, tail_7, tail_8);
+    string::add_assign(s, head);
+    join_impl_string_basic_string_string(s, delimiter, tail, tail_2, tail_3, tail_4, tail_5);
 }
 
 pub unsafe fn join_impl_string_basic_string_string(
-    s: *mut basic_string<i8>,
+    s: *mut string,
     delimiter: i8,
-    head: *const basic_string<i8>,
-    tail: *const basic_string<i8>,
-    tail_5: *const basic_string<i8>,
-    tail_6: *const basic_string<i8>,
-    tail_7: *const basic_string<i8>,
+    head: *const string,
+    tail: *const string,
+    tail_2: *const string,
+    tail_3: *const string,
+    tail_4: *const string,
 ) {
-    if !<basic_string<i8>>::empty(s) && !<basic_string<i8>>::empty(head) {
-        <basic_string<i8>>::add_assign_i8(s, delimiter);
+    if !string::empty(s) && !string::empty(head) {
+        string::add_assign_i8(s, delimiter);
     }
-    <basic_string<i8>>::add_assign(s, head);
-    join_impl_string_ref(s, delimiter, tail, tail_5, tail_6, tail_7);
+    string::add_assign(s, head);
+    join_impl_string_ref(s, delimiter, tail, tail_2, tail_3, tail_4);
 }
 
 pub unsafe fn join_impl_string_ref(
-    s: *mut basic_string<i8>,
+    s: *mut string,
     delimiter: i8,
-    head: *const basic_string<i8>,
-    tail: *const basic_string<i8>,
-    tail_5: *const basic_string<i8>,
-    tail_6: *const basic_string<i8>,
+    head: *const string,
+    tail: *const string,
+    tail_2: *const string,
+    tail_3: *const string,
 ) {
-    if !<basic_string<i8>>::empty(s) && !<basic_string<i8>>::empty(head) {
-        <basic_string<i8>>::add_assign_i8(s, delimiter);
+    if !string::empty(s) && !string::empty(head) {
+        string::add_assign_i8(s, delimiter);
     }
-    <basic_string<i8>>::add_assign(s, head);
-    join_impl_i8(s, delimiter, tail, tail_5, tail_6);
+    string::add_assign(s, head);
+    join_impl_i8(s, delimiter, tail, tail_2, tail_3);
 }
 
 pub unsafe fn join_impl_i8(
-    s: *mut basic_string<i8>,
+    s: *mut string,
     delimiter: i8,
-    head: *const basic_string<i8>,
-    tail: *const basic_string<i8>,
-    tail_5: *const basic_string<i8>,
+    head: *const string,
+    tail: *const string,
+    tail_2: *const string,
 ) {
-    if !<basic_string<i8>>::empty(s) && !<basic_string<i8>>::empty(head) {
-        <basic_string<i8>>::add_assign_i8(s, delimiter);
+    if !string::empty(s) && !string::empty(head) {
+        string::add_assign_i8(s, delimiter);
     }
-    <basic_string<i8>>::add_assign(s, head);
-    join_impl_string(s, delimiter, tail, tail_5);
+    string::add_assign(s, head);
+    join_impl_string(s, delimiter, tail, tail_2);
 }
 
-pub unsafe fn join_impl_string(
-    s: *mut basic_string<i8>,
-    delimiter: i8,
-    head: *const basic_string<i8>,
-    tail: *const basic_string<i8>,
-) {
-    if !<basic_string<i8>>::empty(s) && !<basic_string<i8>>::empty(head) {
-        <basic_string<i8>>::add_assign_i8(s, delimiter);
+pub unsafe fn join_impl_string(s: *mut string, delimiter: i8, head: *const string, tail: *const string) {
+    if !string::empty(s) && !string::empty(head) {
+        string::add_assign_i8(s, delimiter);
     }
-    <basic_string<i8>>::add_assign(s, head);
+    string::add_assign(s, head);
     join_impl(s, delimiter, tail);
 }
 
-pub unsafe fn join_impl(s: *mut basic_string<i8>, delimiter: i8, head: *const basic_string<i8>) {
-    if !<basic_string<i8>>::empty(s) && !<basic_string<i8>>::empty(head) {
-        <basic_string<i8>>::add_assign_i8(s, delimiter);
+pub unsafe fn join_impl(s: *mut string, delimiter: i8, head: *const string) {
+    if !string::empty(s) && !string::empty(head) {
+        string::add_assign_i8(s, delimiter);
     }
-    <basic_string<i8>>::add_assign(s, head);
+    string::add_assign(s, head);
 }
 
 pub unsafe fn join(
-    ret: *mut basic_string<i8>,
+    ret: *mut string,
     delimiter: i8,
-    ts: *const basic_string<i8>,
-    ts_3: *const basic_string<i8>,
-    ts_4: *const basic_string<i8>,
-    ts_5: *const basic_string<i8>,
-    ts_6: *const basic_string<i8>,
-    ts_7: *const basic_string<i8>,
-    ts_8: *const basic_string<i8>,
-    ts_9: *const basic_string<i8>,
+    ts: *const string,
+    ts_2: *const string,
+    ts_3: *const string,
+    ts_4: *const string,
+    ts_5: *const string,
+    ts_6: *const string,
+    ts_7: *const string,
+    ts_8: *const string,
 ) {
-    <basic_string<i8>>::construct(ret);
+    *ret = string::new();
     let _s = rt::guard(ret);
-    <basic_string<i8>>::reserve(
+    string::reserve(
         ret,
-        8usize.wrapping_add(size_impl_with_head_string_basic_string_string_basic_string_string_basic_string(
-            ts, ts_3, ts_4, ts_5, ts_6, ts_7, ts_8, ts_9,
+        8usize.wrapping_add(size_impl_with_head_string_basic_string_string_basic_string_basic_string(
+            ts, ts_2, ts_3, ts_4, ts_5, ts_6, ts_7, ts_8,
         )),
     );
-    join_impl_string_basic_string_string_basic_string(ret, delimiter, ts, ts_3, ts_4, ts_5, ts_6, ts_7, ts_8, ts_9);
+    join_impl_string_basic_string_string_basic_string(ret, delimiter, ts, ts_2, ts_3, ts_4, ts_5, ts_6, ts_7, ts_8);
     core::mem::forget(_s);
 }
 
 impl BenchmarkName {
-    pub unsafe fn str(ret: *mut basic_string<i8>, this: *const Self) {
+    pub unsafe fn str(ret: *mut string, this: *const Self) {
         join(
             ret,
             b'/' as i8,

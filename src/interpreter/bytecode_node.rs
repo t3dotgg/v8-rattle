@@ -4,8 +4,8 @@
 //
 // From src/interpreter/bytecode-node.cc, src/interpreter/bytecode-node.h
 
-use crate::include::v8_maybe::Eq;
-use crate::lib::ostream::basic_ostream;
+use crate::lib::ostream::ostream;
+use crate::src::base::logging::{Eq, Ne};
 use crate::src::interpreter::bytecode_operands::{BytecodeOperands, OperandScale, OperandType, operand_scale};
 use crate::src::interpreter::bytecode_source_info::BytecodeSourceInfo;
 use crate::src::interpreter::bytecodes::{Bytecode, Bytecodes};
@@ -105,12 +105,12 @@ impl BytecodeNode {
     }
 
     #[inline(always)]
-    pub unsafe fn mov(source_info: *mut BytecodeSourceInfo, operands: u32, operands_3: u32) -> Self {
+    pub unsafe fn mov(source_info: *mut BytecodeSourceInfo, operands: u32, operands_2: u32) -> Self {
         Self::create_with_operand0_and_operand1::<
             { OperandType::Reg as u8 },
             { OperandType::RegOut as u8 },
             { Bytecode::Mov as u8 },
-        >(&mut { *source_info }, operands, operands_3)
+        >(&mut { *source_info }, operands, operands_2)
     }
 
     #[inline(always)]
@@ -174,7 +174,7 @@ impl BytecodeNode {
     #[inline(always)]
     pub unsafe fn create<const BYTECODE: u8>(source_info: *mut BytecodeSourceInfo) -> Self {
         Self::with_operand_count(
-            Bytecode::bytecode(BYTECODE),
+            Bytecode::from_raw(BYTECODE),
             0,
             operand_scale::SINGLE,
             &mut { *source_info },
@@ -193,7 +193,7 @@ impl BytecodeNode {
     ) -> Self {
         let mut scale = operand_scale::SINGLE;
         scale = scale.max(Self::scale_for_operand::<OPERAND0_TYPE>(operand0));
-        Self::with_operand_count(Bytecode::bytecode(BYTECODE), 1, scale, &mut { *source_info }, operand0, 0, 0, 0, 0)
+        Self::with_operand_count(Bytecode::from_raw(BYTECODE), 1, scale, &mut { *source_info }, operand0, 0, 0, 0, 0)
     }
 
     #[inline(always)]
@@ -210,7 +210,7 @@ impl BytecodeNode {
         scale = scale.max(Self::scale_for_operand::<OPERAND0_TYPE>(operand0));
         scale = scale.max(Self::scale_for_operand::<OPERAND1_TYPE>(operand1));
         Self::with_operand_count(
-            Bytecode::bytecode(BYTECODE),
+            Bytecode::from_raw(BYTECODE),
             2,
             scale,
             &mut { *source_info },
@@ -239,7 +239,7 @@ impl BytecodeNode {
         scale = scale.max(Self::scale_for_operand::<OPERAND1_TYPE>(operand1));
         scale = scale.max(Self::scale_for_operand::<OPERAND2_TYPE>(operand2));
         Self::with_operand_count(
-            Bytecode::bytecode(BYTECODE),
+            Bytecode::from_raw(BYTECODE),
             3,
             scale,
             &mut { *source_info },
@@ -271,7 +271,7 @@ impl BytecodeNode {
         scale = scale.max(Self::scale_for_operand::<OPERAND2_TYPE>(operand2));
         scale = scale.max(Self::scale_for_operand::<OPERAND3_TYPE>(operand3));
         Self::with_operand_count(
-            Bytecode::bytecode(BYTECODE),
+            Bytecode::from_raw(BYTECODE),
             4,
             scale,
             &mut { *source_info },
@@ -303,7 +303,7 @@ impl BytecodeNode {
         scale = scale.max(Self::scale_for_operand::<{ OperandType::Reg as u8 }>(operand3));
         scale = scale.max(Self::scale_for_operand::<{ OperandType::FeedbackSlot as u8 }>(operand4));
         Self::with_operand_count(
-            Bytecode::bytecode(BYTECODE),
+            Bytecode::from_raw(BYTECODE),
             5,
             scale,
             &mut { *source_info },
@@ -317,9 +317,9 @@ impl BytecodeNode {
 
     #[inline(always)]
     pub unsafe fn scale_for_operand<const OPERAND_TYPE: u8>(operand: u32) -> OperandScale {
-        if BytecodeOperands::is_scalable_unsigned_byte(OperandType::operand_type(OPERAND_TYPE)) {
+        if BytecodeOperands::is_scalable_unsigned_byte(OperandType::from_raw(OPERAND_TYPE)) {
             Bytecodes::scale_for_unsigned_operand(operand)
-        } else if BytecodeOperands::is_scalable_signed_byte(OperandType::operand_type(OPERAND_TYPE)) {
+        } else if BytecodeOperands::is_scalable_signed_byte(OperandType::from_raw(OPERAND_TYPE)) {
             Bytecodes::scale_for_signed_operand(operand as i32)
         } else {
             operand_scale::SINGLE
@@ -342,20 +342,11 @@ impl BytecodeNode {
     }
 }
 
-pub trait Ne: Sized {
-    unsafe fn ne(this: *const Self, other: *const Self) -> bool;
-}
-
-impl Ne for BytecodeNode {
-    #[inline(always)]
-    unsafe fn ne(this: *const Self, other: *const Self) -> bool { BytecodeNode::ne(this, other) }
-}
+rt::forward!(BytecodeNode as Ne: ne(this: *const Self, other: *const Self) -> bool = Self::ne);
 
 impl BytecodeNode {
     /// Print to stream |os|.
-    pub unsafe fn print(this: *const Self, os: *mut basic_ostream) {
-        basic_ostream::shl_void(os, this as *const rt::c_void);
-    }
+    pub unsafe fn print(this: *const Self, os: *mut ostream) { ostream::shl_void(os, this as *const rt::c_void); }
 
     pub unsafe fn eq(this: *const Self, other: *const Self) -> bool {
         if this == other {
@@ -375,12 +366,9 @@ impl BytecodeNode {
     }
 }
 
-impl Eq<*const BytecodeNode> for BytecodeNode {
-    #[inline(always)]
-    unsafe fn eq(this: *const Self, other: *const Self) -> bool { BytecodeNode::eq(this, other) }
-}
+rt::forward!(BytecodeNode as Eq<*const BytecodeNode>: eq(this: *const Self, other: *const Self) -> bool = Self::eq);
 
-pub unsafe fn print_bytecode_node(os: *mut basic_ostream, node: *const BytecodeNode) -> *mut basic_ostream {
+pub unsafe fn print_bytecode_node(os: *mut ostream, node: *const BytecodeNode) -> *mut ostream {
     BytecodeNode::print(node, os);
     os
 }

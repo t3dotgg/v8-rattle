@@ -6,6 +6,7 @@
 
 use crate::include::v8_callbacks::LogEventStatus;
 use crate::include::v8_embedder_state_scope::EmbedderStateTag;
+use crate::include::v8_fast_api_calls::CTypeInfoType;
 use crate::include::v8_isolate::IsolateGroup;
 use crate::include::v8_metrics::RecorderContextId;
 use crate::include::v8_primitive::{ExternalOneByteStringResource, ExternalStringResourceBase};
@@ -15,28 +16,42 @@ use crate::include::v8_profiler::{
 };
 use crate::include::v8_promise::{PromiseRejectEvent, PromiseState};
 use crate::lib::compare::{CmpUnspecifiedParam, lt_strong_ordering_2};
+use crate::lib::memory::allocator;
 use crate::lib::optional::optional;
-use crate::lib::string::CharTraitsI8;
-use crate::lib::string_view::{basic_string_view, eq};
-use crate::lib::vector::VectorStringAllocator;
-use crate::opaque::GCEpochTag;
+use crate::lib::string::string;
+use crate::lib::string_view::{eq, string_view};
+use crate::lib::vector::vector;
 use crate::src::base::platform::time::TimeDelta;
-use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::strong_alias::GCEpoch;
 use crate::src::compiler::opcodes::IrOpcodeValue;
-use crate::src::copies::lib::vector;
 use crate::src::ic::stub_cache::StubCacheTable;
+use crate::src::objects::instance_type::InstanceType;
+use crate::src::objects::js_objects::JSReceiver;
 use crate::src::objects::map::Map;
 use crate::src::objects::module::ModuleStatus;
-use crate::src::objects::tagged::{Tagged, TaggedJSReceiver, TaggedObject, TaggedUnion};
-use crate::src::objects::union::UnionMapTheHole;
+use crate::src::objects::oddball::{True, Undefined};
+use crate::src::objects::tagged::{ReadOnly, Tagged, TaggedObject, TaggedReadOnly, TaggedUnion, TaggedUnionMapJSReceiver};
+use crate::src::objects::union::Union;
 use crate::src::profiler::profile_generator::CpuProfile;
 use crate::test_::cctest::cctest::InitializationState;
 use crate::test_::cctest::test_api::{ContextId, TestOneByteResource, TestResource};
 use crate::test_::cctest::test_disasm_regex_helper::RegexParserStatus;
+use crate::test_::cctest::test_sampler_api::SampleEnum;
 use crate::test_::shared::copies::src::base::strong_alias::cmp;
 
 #[inline(always)]
-pub unsafe fn cmp_eq_impl_test_one_byte_resource(
+pub unsafe fn cmp_eq_impl_sample_enum(lhs: SampleEnum, rhs: usize) -> bool { lhs as usize == rhs }
+
+#[inline(always)]
+pub unsafe fn cmp_eq_impl_test_one_byte_resource_external_one_byte_string_resource(
+    lhs: *mut TestOneByteResource,
+    rhs: *const ExternalOneByteStringResource,
+) -> bool {
+    lhs as *const ExternalOneByteStringResource == rhs
+}
+
+#[inline(always)]
+pub unsafe fn cmp_eq_impl_test_one_byte_resource_external_string_resource_base(
     lhs: *mut TestOneByteResource,
     rhs: *mut ExternalStringResourceBase,
 ) -> bool {
@@ -49,16 +64,14 @@ pub unsafe fn cmp_eq_impl_test_resource(lhs: *mut TestResource, rhs: *mut Extern
 }
 
 #[inline(always)]
-pub unsafe fn cmp_eq_impl_string_view(
-    lhs: basic_string_view<i8, CharTraitsI8>,
-    rhs: basic_string_view<i8, CharTraitsI8>,
-) -> bool {
-    eq(lhs, rhs)
-}
+pub unsafe fn cmp_eq_impl_string_view(lhs: string_view, rhs: string_view) -> bool { eq(lhs, rhs) }
 
 #[inline(always)]
-pub unsafe fn cmp_eq_impl_string(lhs: *const VectorStringAllocator, rhs: *const VectorStringAllocator) -> bool {
-    vector::eq(lhs, rhs)
+pub unsafe fn cmp_eq_impl_string(
+    lhs: *const vector<string, allocator<string>>,
+    rhs: *const vector<string, allocator<string>>,
+) -> bool {
+    crate::src::copies::lib::vector::eq(lhs, rhs)
 }
 
 #[inline(always)]
@@ -89,10 +102,20 @@ pub unsafe fn cmp_eq_impl_external_string_resource_base_external_string_resource
 pub unsafe fn cmp_eq_impl_time_delta(lhs: TimeDelta, rhs: TimeDelta) -> bool { lhs.eq(rhs) }
 
 #[inline(always)]
-pub unsafe fn cmp_eq_impl_object(lhs: TaggedObject, rhs: TaggedJSReceiver) -> bool { lhs.base.eq(rhs.base.base) }
+pub unsafe fn cmp_eq_impl_object_true(lhs: TaggedObject, rhs: TaggedReadOnly<ReadOnly<True>, Tagged<True>>) -> bool {
+    lhs.base.eq(rhs.base.base.base)
+}
 
 #[inline(always)]
-pub unsafe fn cmp_eq_impl_js_receiver(lhs: TaggedUnion<UnionMapTheHole>, rhs: Tagged<Map>) -> bool {
+pub unsafe fn cmp_eq_impl_object_js_receiver(
+    lhs: TaggedObject,
+    rhs: TaggedUnion<Union<JSReceiver, Undefined>>,
+) -> bool {
+    lhs.base.eq(rhs.base.base)
+}
+
+#[inline(always)]
+pub unsafe fn cmp_eq_impl_js_receiver(lhs: TaggedUnionMapJSReceiver, rhs: Tagged<Map>) -> bool {
     lhs.base.base.eq(rhs.base.base)
 }
 
@@ -129,6 +152,9 @@ pub unsafe fn cmp_eq_impl_usize_usize(lhs: usize, rhs: *const optional<usize>) -
 
 #[inline(always)]
 pub unsafe fn cmp_eq_impl_usize_u64(lhs: usize, rhs: u64) -> bool { lhs as u64 == rhs }
+
+#[inline(always)]
+pub unsafe fn cmp_eq_impl_c_type_info_type(lhs: CTypeInfoType, rhs: CTypeInfoType) -> bool { lhs == rhs }
 
 #[inline(always)]
 pub unsafe fn cmp_eq_impl_source_type(lhs: CpuProfileNodeSourceType, rhs: CpuProfileNodeSourceType) -> bool {
@@ -181,9 +207,12 @@ pub unsafe fn cmp_ne_impl_lhs_cpu_profile(lhs: *mut CpuProfile, rhs: *mut rt::c_
 pub unsafe fn cmp_le_impl(lhs: i32, rhs: f64) -> bool { lhs as f64 <= rhs }
 
 #[inline(always)]
-pub unsafe fn cmp_lt_impl(lhs: StrongAlias<GCEpochTag, u32>, rhs: StrongAlias<GCEpochTag, u32>) -> bool {
+pub unsafe fn cmp_lt_impl(lhs: GCEpoch, rhs: GCEpoch) -> bool {
     lt_strong_ordering_2(cmp(lhs, rhs), CmpUnspecifiedParam { _empty: 0 })
 }
+
+#[inline(always)]
+pub unsafe fn cmp_eq_impl_instance_type(lhs: i32, rhs: InstanceType) -> bool { lhs >= 0 && lhs as u32 == rhs as u32 }
 
 #[inline(always)]
 pub unsafe fn cmp_eq_impl_usize(lhs: i64, rhs: usize) -> bool { lhs >= 0 && lhs as u64 == rhs as u64 }

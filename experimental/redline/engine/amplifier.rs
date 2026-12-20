@@ -4,60 +4,39 @@
 //
 // From experimental/redline/engine/amplifier.cc, experimental/redline/engine/amplifier.h
 
-use crate::copies::lib::istream::basic_istream;
-use crate::experimental::fuzztests::modules_fuzztest;
-use crate::experimental::fuzztests::modules_fuzztest::Destroy;
-use crate::experimental::redline::base::json_parser::{ConstructCopy, JsonValue};
-use crate::experimental::redline::commands::minimize_command::Call;
-use crate::lib::algorithm::{clamp, none_of};
+use crate::copies::lib::istream::istream;
+use crate::experimental::redline::base::file_util::write_string_to_file;
+use crate::experimental::redline::base::json::JsonObject;
+use crate::experimental::redline::base::json_parser::JsonValue;
+use crate::experimental::redline::base::log::{LogLevel, log, string_printf};
+use crate::experimental::redline::base::time_util::Stopwatch;
+use crate::experimental::redline::copies::lib::algorithm::none_of_param_spec;
+use crate::experimental::redline::core_::ast_builder::try_;
+use crate::experimental::redline::core_::random::Random;
+use crate::experimental::redline::core_::selection::{ParamSpec, ParamSpecType};
+use crate::experimental::redline::engine::crash::CrashSignature;
+use crate::experimental::redline::exec::process_run::{ProcessResult, run_process};
+use crate::experimental::redline::exec::target_options::TargetOptions;
+use crate::experimental::redline::fast::ast::{ExpressionStatement, Node, Statement};
+use crate::experimental::redline::fast::parser::{ParseError, ParseOptions, Parser};
+use crate::experimental::redline::fast::printer::{PrintOptions, print};
+use crate::experimental::redline::fast::tree::Tree;
+use crate::include::v8_maybe::{Destroy, NewWithZone};
+use crate::lib::algorithm::clamp;
 use crate::lib::functional::function_2;
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::ios::{basic_ios, ios_base};
+use crate::lib::ios::{ios, ios_base};
 use crate::lib::iterator::{__wrap_iter, eq_wrap_iter_wrap_iter};
-use crate::lib::memory::{allocator, default_delete, eq_unique_ptr, make_unique, make_unique_with_args_move};
-use crate::lib::string::{
-    CharTraitsI8, add_move, add_move_move, add_move_str, add_str, add_str_move, add_str_string, basic_string,
+use crate::lib::memory::{
+    Delete, NewWithData, allocator, default_delete, eq_unique_ptr, make_unique, make_unique_with_args_move, unique_ptr,
 };
-use crate::lib::string_view::{basic_string_view, eq};
-use crate::lib::utility::PairStringBasicStringJsonValue;
-use crate::lib::vector::{
-    VectorJsonValue, VectorStringAllocator, VectorStringPairAllocatorJsonValue, VectorStringPairAllocatorString,
-};
+use crate::lib::string::{add, add_copy, add_copy_copy_str, add_str, add_str_copy, add_str_string, string};
+use crate::lib::string_view::{eq, string_view};
+use crate::lib::utility::pair;
+use crate::lib::vector::{VectorStringPairJsonValue, VectorStringPairString, vector};
 use crate::src::copies::lib::istream::shr;
-use crate::src::copies::lib::sstream::basic_istringstream;
+use crate::src::copies::lib::sstream::istringstream;
 use crate::third_party::libc__::src::src::string::{to_string, to_string_usize};
-#[cfg(feature = "redline")]
-use crate::experimental::redline::base::file_util::write_string_to_file;
-#[cfg(feature = "redline")]
-use crate::experimental::redline::base::json::JsonObject;
-#[cfg(feature = "redline")]
-use crate::experimental::redline::base::log::{LogLevel, log, string_printf};
-#[cfg(feature = "redline")]
-use crate::experimental::redline::base::time_util::Stopwatch;
-#[cfg(feature = "redline")]
-use crate::experimental::redline::core_::ast_builder::try_;
-#[cfg(feature = "redline")]
-use crate::experimental::redline::core_::random::Random;
-#[cfg(feature = "redline")]
-use crate::experimental::redline::core_::selection::{ParamSpec, ParamSpecType};
-#[cfg(feature = "redline")]
-use crate::experimental::redline::engine::crash::CrashSignature;
-#[cfg(feature = "redline")]
-use crate::experimental::redline::exec::process_run::{ProcessResult, run_process};
-#[cfg(feature = "redline")]
-use crate::experimental::redline::exec::target_options::TargetOptions;
-#[cfg(feature = "redline")]
-use crate::experimental::redline::fast::ast::{ExpressionStatement, Node, Statement};
-#[cfg(feature = "redline")]
-use crate::experimental::redline::fast::parser::{ParseError, ParseOptions, Parser};
-#[cfg(feature = "redline")]
-use crate::experimental::redline::fast::printer::{PrintOptions, print};
-#[cfg(feature = "redline")]
-use crate::experimental::redline::fast::tree::Tree;
-#[cfg(feature = "redline")]
-use crate::lib::memory::{UniquePtrAmplifyStrategy, UniquePtrFlagsStrategy, UniquePtrNoneStrategy, UniquePtrTree};
-#[cfg(feature = "redline")]
-use crate::lib::vector::{VectorAmplifyStrategyInfo, VectorParamSpec, VectorRuleAllocator, VectorStatementPtrAllocator};
 
 // Crash amplification (DESIGN.md 5.8). Some crashes do not reproduce in a
 // fresh target because they depend on timing: a profiler signal, a concurrent
@@ -75,38 +54,36 @@ use crate::lib::vector::{VectorAmplifyStrategyInfo, VectorParamSpec, VectorRuleA
 //   flags  candidates from stack rules, then the plain loop (default).
 
 /// One crash to amplify.
-#[cfg(feature = "redline")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AmplifyRequest {
     /// executable, args (with the session's flags), extra env
     pub target: TargetOptions,
     /// the crashing program, without the prelude
-    pub program: basic_string<i8>,
+    pub program: string,
     /// put in front of the program (empty: none)
-    pub prelude: basic_string<i8>,
+    pub prelude: string,
     /// where to write the script for the plain runs
-    pub script_path: basic_string<i8>,
+    pub script_path: string,
     /// the crash to reproduce
     pub signature: CrashSignature,
     /// of the original crash (stack frames for the rules)
-    pub stderr_text: basic_string<i8>,
+    pub stderr_text: string,
     /// the longest execution seen for this program
     pub exec_time_us: usize,
     /// optional: true when the fuzzer stops
     pub stopping: function_2<bool>,
 }
 
-#[cfg(feature = "redline")]
 impl AmplifyRequest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         TargetOptions::construct(&raw mut (*this).target);
-        <basic_string<i8>>::construct(&raw mut (*this).program);
-        <basic_string<i8>>::construct(&raw mut (*this).prelude);
-        <basic_string<i8>>::construct(&raw mut (*this).script_path);
-        CrashSignature::construct(&raw mut (*this).signature);
-        <basic_string<i8>>::construct(&raw mut (*this).stderr_text);
+        (*this).program = string::new();
+        (*this).prelude = string::new();
+        (*this).script_path = string::new();
+        (*this).signature = CrashSignature::new();
+        (*this).stderr_text = string::new();
         (*this).exec_time_us = 0;
         (*this).stopping = function_2::<bool>::new();
     }
@@ -114,16 +91,15 @@ impl AmplifyRequest {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         function_2::<bool>::destroy(&raw mut (*this).stopping);
-        <basic_string<i8>>::destroy(&raw mut (*this).stderr_text);
+        string::destroy(&raw mut (*this).stderr_text);
         CrashSignature::destroy(&raw mut (*this).signature);
-        <basic_string<i8>>::destroy(&raw mut (*this).script_path);
-        <basic_string<i8>>::destroy(&raw mut (*this).prelude);
-        <basic_string<i8>>::destroy(&raw mut (*this).program);
+        string::destroy(&raw mut (*this).script_path);
+        string::destroy(&raw mut (*this).prelude);
+        string::destroy(&raw mut (*this).program);
         TargetOptions::destroy(&raw mut (*this).target);
     }
 }
 
-#[cfg(feature = "redline")]
 impl rt::Destroy for AmplifyRequest {
     #[inline(always)]
     unsafe fn destroy(this: *mut AmplifyRequest) { AmplifyRequest::destroy(this) }
@@ -134,7 +110,7 @@ impl rt::Destroy for AmplifyRequest {
 pub struct AmplifyResult {
     pub amplified: bool,
     /// extra d8 flags that reproduce it, with --stress-runs=K
-    pub args: basic_string<i8>,
+    pub args: string,
     /// crashes with the same signature, best candidate
     pub hits: i32,
     /// processes run for the best candidate
@@ -143,44 +119,46 @@ pub struct AmplifyResult {
     pub total_processes: i32,
     pub time_sec: f64,
     /// one line: what was tried
-    pub note: basic_string<i8>,
+    pub note: string,
     /// Set if the step changed the program: its statements wrapped in
     /// try/catch, because an uncaught exception ends the --stress-runs loop.
     /// The args reproduce this program, not the original.
-    pub program: basic_string<i8>,
+    pub program: string,
 }
 
 impl AmplifyResult {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        (*this).amplified = false;
-        <basic_string<i8>>::construct(&raw mut (*this).args);
-        (*this).hits = 0;
-        (*this).processes = 0;
-        (*this).total_processes = 0;
-        (*this).time_sec = 0.0;
-        <basic_string<i8>>::construct(&raw mut (*this).note);
-        <basic_string<i8>>::construct(&raw mut (*this).program);
+    pub unsafe fn new() -> Self {
+        Self {
+            amplified: false,
+            args: string::new(),
+            hits: 0,
+            processes: 0,
+            total_processes: 0,
+            time_sec: 0.0,
+            note: string::new(),
+            program: string::new(),
+        }
     }
 
     #[inline]
-    pub unsafe fn assign_move(this: *mut Self, p1: *mut Self) -> *mut Self {
-        (*this).amplified = (*p1).amplified;
-        <basic_string<i8>>::assign_move(&raw mut (*this).args, &raw mut (*p1).args);
-        (*this).hits = (*p1).hits;
-        (*this).processes = (*p1).processes;
-        (*this).total_processes = (*p1).total_processes;
-        (*this).time_sec = (*p1).time_sec;
-        <basic_string<i8>>::assign_move(&raw mut (*this).note, &raw mut (*p1).note);
-        <basic_string<i8>>::assign_move(&raw mut (*this).program, &raw mut (*p1).program);
+    pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
+        (*this).amplified = (*other).amplified;
+        string::assign_move(&raw mut (*this).args, &raw mut (*other).args);
+        (*this).hits = (*other).hits;
+        (*this).processes = (*other).processes;
+        (*this).total_processes = (*other).total_processes;
+        (*this).time_sec = (*other).time_sec;
+        string::assign_move(&raw mut (*this).note, &raw mut (*other).note);
+        string::assign_move(&raw mut (*this).program, &raw mut (*other).program);
         this
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        <basic_string<i8>>::destroy(&raw mut (*this).program);
-        <basic_string<i8>>::destroy(&raw mut (*this).note);
-        <basic_string<i8>>::destroy(&raw mut (*this).args);
+        string::destroy(&raw mut (*this).program);
+        string::destroy(&raw mut (*this).note);
+        string::destroy(&raw mut (*this).args);
     }
 }
 
@@ -196,31 +174,41 @@ pub struct AmplifyStrategy {
 }
 
 impl AmplifyStrategy {
-    #[cfg(feature = "redline")]
     #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: &raw const AMPLIFY_STRATEGY_VTABLE.0.0.slots as *const rt::Table } }
+    pub unsafe fn new() -> Self { Self { vptr: rt::table!(AMPLIFY_STRATEGY_VTABLE) } }
+
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const AmplifyStrategyVtable)).delete)(this) }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {}
+
+    #[inline(always)]
+    pub unsafe fn amplify(ret: *mut AmplifyResult, this: *mut Self, request: *const AmplifyRequest, rng: *mut Random) {
+        ((**(this as *const *const AmplifyStrategyVtable)).amplify)(ret, this, request, rng)
+    }
+
+    #[inline(always)]
+    pub unsafe fn dyn_per_signature(this: *const Self) -> i32 {
+        ((**(this as *const *const AmplifyStrategyVtable)).per_signature)(this)
+    }
 
     /// How many times the step may run for one signature in one session.
     #[inline]
     pub unsafe fn per_signature(this: *const Self) -> i32 { 1 }
 }
 
-#[cfg(feature = "redline")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AmplifyStrategyVtable {
     pub destroy: unsafe fn(*mut AmplifyStrategy),
     pub delete: unsafe fn(*mut AmplifyStrategy),
-    pub name: unsafe fn(*const AmplifyStrategy) -> basic_string_view<i8, CharTraitsI8>,
+    pub name: unsafe fn(*const AmplifyStrategy) -> string_view,
     pub amplify: unsafe fn(*mut AmplifyResult, *mut AmplifyStrategy, *const AmplifyRequest, *mut Random),
     pub params: unsafe fn(*mut JsonObject, *const AmplifyStrategy),
     pub per_signature: unsafe fn(*const AmplifyStrategy) -> i32,
 }
 
-#[cfg(feature = "redline")]
 pub static AMPLIFY_STRATEGY_VTABLE: rt::Const<(rt::VTable<AmplifyStrategyVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
@@ -237,42 +225,36 @@ pub static AMPLIFY_STRATEGY_VTABLE: rt::Const<(rt::VTable<AmplifyStrategyVtable>
     },
 },));
 
+rt::forward!(AmplifyStrategy as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
+
 /// Name, parameters and documentation of every strategy, for --help-config.
-#[cfg(feature = "redline")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AmplifyStrategyInfo {
-    pub name: basic_string_view<i8, CharTraitsI8>,
-    pub doc: basic_string_view<i8, CharTraitsI8>,
-    pub params: VectorParamSpec,
+    pub name: string_view,
+    pub doc: string_view,
+    pub params: vector<ParamSpec, allocator<ParamSpec>>,
 }
 
-#[cfg(feature = "redline")]
 impl AmplifyStrategyInfo {
     #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, p1: *const Self) {
-        (*this).name = (*p1).name;
-        (*this).doc = (*p1).doc;
-        VectorParamSpec::construct_copy(&raw mut (*this).params, &raw const (*p1).params);
+    pub unsafe fn new_copy(other: *const Self) -> Self {
+        Self {
+            name: (*other).name,
+            doc: (*other).doc,
+            params: vector::<ParamSpec, allocator<ParamSpec>>::new_copy(&raw const (*other).params),
+        }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { VectorParamSpec::destroy(&raw mut (*this).params); }
+    pub unsafe fn destroy(this: *mut Self) {
+        vector::<ParamSpec, allocator<ParamSpec>>::destroy(&raw mut (*this).params);
+    }
 }
 
-#[cfg(feature = "redline")]
-impl ConstructCopy<*const AmplifyStrategyInfo, 0, (), (), (), (), (), (), (), (), (), (), 0> for AmplifyStrategyInfo {
-    #[inline(always)]
-    unsafe fn construct_copy(this: *mut Self, p1: *const Self) { AmplifyStrategyInfo::construct_copy(this, p1) }
-}
+rt::forward!(AmplifyStrategyInfo as NewWithZone<*const AmplifyStrategyInfo, (), false, (), (), false>: new(other: *const Self) -> Self = Self::new_copy);
+rt::forward!(AmplifyStrategyInfo as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
-#[cfg(feature = "redline")]
-impl Destroy<(), (), (), 0, 0, 0> for AmplifyStrategyInfo {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { AmplifyStrategyInfo::destroy(this) }
-}
-
-#[cfg(feature = "redline")]
 impl rt::Destroy for AmplifyStrategyInfo {
     #[inline(always)]
     unsafe fn destroy(this: *mut AmplifyStrategyInfo) { AmplifyStrategyInfo::destroy(this) }
@@ -280,16 +262,13 @@ impl rt::Destroy for AmplifyStrategyInfo {
 
 pub static LOG: rt::Const<[i8; 8]> = rt::Const::new(rt::chars(b"amplify"));
 
-pub unsafe fn split_args(ret: *mut VectorStringAllocator, text: *const basic_string<i8>) {
-    *ret = VectorStringAllocator::new();
+pub unsafe fn split_args(ret: *mut vector<string, allocator<string>>, text: *const string) {
+    *ret = vector::<string, allocator<string>>::new();
     let _out = rt::guard(ret);
-    rt::object!(stream = basic_istringstream::construct(text, ios_base::IN));
-    rt::object!(basic_string<i8>, piece = <basic_string<i8>>::construct());
-    while basic_ios::to_bool(rt::virtual_base_const::<basic_istream, basic_ios>(
-        shr(stream as *mut basic_istream, piece),
-        -3,
-    )) {
-        VectorStringAllocator::push_back_string_basic_string_2(ret, piece);
+    rt::object!(stream = istringstream::construct_copy(text, ios_base::IN));
+    rt::scoped!(string, piece = string::new());
+    while ios::to_bool(rt::virtual_base_const::<istream, ios>(shr(stream as *mut istream, &raw mut piece), -3)) {
+        vector::<string, allocator<string>>::push_back_copy_string_basic_string_2(ret, &raw const piece);
     }
     core::mem::forget(_out);
 }
@@ -298,192 +277,173 @@ pub unsafe fn split_args(ret: *mut VectorStringAllocator, text: *const basic_str
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Rule {
-    pub frames: VectorStringAllocator,
-    pub args: basic_string<i8>,
+    pub frames: vector<string, allocator<string>>,
+    pub args: string,
 }
 
 impl Rule {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        (*this).frames = VectorStringAllocator::new();
-        <basic_string<i8>>::construct(&raw mut (*this).args);
+    pub unsafe fn new() -> Self { Self { frames: vector::<string, allocator<string>>::new(), args: string::new() } }
+
+    #[inline]
+    pub unsafe fn new_copy(other: *const Self) -> Self {
+        Self {
+            frames: vector::<string, allocator<string>>::new_copy_vector_2(&raw const (*other).frames),
+            args: string::new_copy(&raw const (*other).args),
+        }
     }
 
     #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, p1: *const Self) {
-        VectorStringAllocator::construct_copy_string(&raw mut (*this).frames, &raw const (*p1).frames);
-        <basic_string<i8>>::construct_copy(&raw mut (*this).args, &raw const (*p1).args);
-    }
-
-    #[inline]
-    pub unsafe fn construct_move(this: *mut Self, p1: *mut Self) {
-        (*this).frames = VectorStringAllocator::new_move(&raw mut (*p1).frames);
-        <basic_string<i8>>::construct_move(&raw mut (*this).args, &raw mut (*p1).args);
+    pub unsafe fn new_move(other: *mut Self) -> Self {
+        Self {
+            frames: vector::<string, allocator<string>>::new_move(&raw mut (*other).frames),
+            args: string::new_move(&raw mut (*other).args),
+        }
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        <basic_string<i8>>::destroy(&raw mut (*this).args);
-        VectorStringAllocator::destroy_2(&raw mut (*this).frames);
+        string::destroy(&raw mut (*this).args);
+        vector::<string, allocator<string>>::destroy_2(&raw mut (*this).frames);
     }
 }
 
-impl ConstructCopy<*const Rule, 0, (), (), (), (), (), (), (), (), (), (), 0> for Rule {
-    #[inline(always)]
-    unsafe fn construct_copy(this: *mut Self, p1: *const Self) { Rule::construct_copy(this, p1) }
-}
-
-impl ConstructCopy<*mut Rule, 0, (), (), (), (), (), (), (), (), (), (), 0> for Rule {
-    #[inline(always)]
-    unsafe fn construct_copy(this: *mut Self, p1: *mut Self) { Rule::construct_move(this, p1) }
-}
-
-impl Destroy<(), (), (), 0, 0, 0> for Rule {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { Rule::destroy(this) }
-}
+rt::forward!(Rule as NewWithZone<*const Rule, (), false, (), (), false>: new(other: *const Self) -> Self = Self::new_copy);
+rt::forward!(Rule as NewWithZone<*mut Rule, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
+rt::forward!(Rule as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 impl rt::Destroy for Rule {
     #[inline(always)]
     unsafe fn destroy(this: *mut Rule) { Rule::destroy(this) }
 }
 
-#[cfg(feature = "redline")]
-pub unsafe fn default_rules(ret: *mut VectorRuleAllocator) {
-    {
-        rt::temp!(t, [basic_string<i8>; 3]);
-        rt::temp!(t_2, [basic_string<i8>; 4]);
-        rt::temp!(t_3, [Rule; 2]);
-        let a = t_3.p() as *mut Rule;
-        let a_2 = t.p() as *mut basic_string<i8>;
-        <basic_string<i8>>::construct_with_s(a_2, c"HandleProfilerSignal".as_ptr(), rt::zeroed!(allocator<i8>));
-        <basic_string<i8>>::construct_with_s(a_2.add(1), c"CpuSampler".as_ptr(), rt::zeroed!(allocator<i8>));
-        <basic_string<i8>>::construct_with_s(a_2.add(2), c"TickSample".as_ptr(), rt::zeroed!(allocator<i8>));
-        VectorStringAllocator::construct_from_initializer_list_string_basic_string(
-            &raw mut (*a).frames,
-            initializer_list::<basic_string<i8>> { __begin: t.live() as *const basic_string<i8>, __size: 3 },
-        );
-        <basic_string<i8>>::construct_with_s(
-            &raw mut (*a).args,
-            c"--cpu-profiler --cpu-profiler-sampling-interval=10".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
-        let v = a.add(1);
-        let a_3 = t_2.p() as *mut basic_string<i8>;
-        <basic_string<i8>>::construct_with_s(a_3, c"MarkCompactCollector".as_ptr(), rt::zeroed!(allocator<i8>));
-        <basic_string<i8>>::construct_with_s(a_3.add(1), c"Scavenger".as_ptr(), rt::zeroed!(allocator<i8>));
-        <basic_string<i8>>::construct_with_s(a_3.add(2), c"ConcurrentMarking".as_ptr(), rt::zeroed!(allocator<i8>));
-        <basic_string<i8>>::construct_with_s(a_3.add(3), c"Sweeper".as_ptr(), rt::zeroed!(allocator<i8>));
-        VectorStringAllocator::construct_from_initializer_list_string_basic_string(
-            &raw mut (*v).frames,
-            initializer_list::<basic_string<i8>> { __begin: t_2.live() as *const basic_string<i8>, __size: 4 },
-        );
-        <basic_string<i8>>::construct_with_s(
-            &raw mut (*v).args,
-            c"--stress-compaction".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
-        VectorRuleAllocator::construct_from_initializer_list_initializer_list(
-            ret,
-            initializer_list::<Rule> { __begin: t_3.live() as *const Rule, __size: 2 },
-        );
-    }
+pub unsafe fn default_rules(ret: *mut vector<Rule, allocator<Rule>>) {
+    *ret = {
+        vector::<Rule, allocator<Rule>>::from_initializer_list_initializer_list_2(initializer_list::<Rule>::of(
+            &rt::scoped([
+                Rule {
+                    frames: vector::<string, allocator<string>>::from_initializer_list_initializer_list_2(
+                        initializer_list::<string>::of(
+                            &rt::scoped([
+                                string::with_s(c"HandleProfilerSignal".as_ptr(), rt::zeroed!(allocator<i8>)),
+                                string::with_s(c"CpuSampler".as_ptr(), rt::zeroed!(allocator<i8>)),
+                                string::with_s(c"TickSample".as_ptr(), rt::zeroed!(allocator<i8>)),
+                            ])
+                            .0,
+                        ),
+                    ),
+                    args: string::with_s(
+                        c"--cpu-profiler --cpu-profiler-sampling-interval=10".as_ptr(),
+                        rt::zeroed!(allocator<i8>),
+                    ),
+                },
+                Rule {
+                    frames: vector::<string, allocator<string>>::from_initializer_list_initializer_list_2(
+                        initializer_list::<string>::of(
+                            &rt::scoped([
+                                string::with_s(c"MarkCompactCollector".as_ptr(), rt::zeroed!(allocator<i8>)),
+                                string::with_s(c"Scavenger".as_ptr(), rt::zeroed!(allocator<i8>)),
+                                string::with_s(c"ConcurrentMarking".as_ptr(), rt::zeroed!(allocator<i8>)),
+                                string::with_s(c"Sweeper".as_ptr(), rt::zeroed!(allocator<i8>)),
+                            ])
+                            .0,
+                        ),
+                    ),
+                    args: string::with_s(c"--stress-compaction".as_ptr(), rt::zeroed!(allocator<i8>)),
+                },
+            ])
+            .0,
+        ))
+    };
 }
 
-#[cfg(feature = "redline")]
-pub unsafe fn rules_json(ret: *mut basic_string<i8>, rules: *const VectorRuleAllocator) {
-    rt::object!(
-        basic_string<i8>,
-        out = <basic_string<i8>>::construct_with_s(c"[".as_ptr(), rt::zeroed!(allocator<i8>))
-    );
+pub unsafe fn rules_json(ret: *mut string, rules: *const vector<Rule, allocator<Rule>>) {
+    rt::scoped!(string, out = string::with_s(c"[".as_ptr(), rt::zeroed!(allocator<i8>)));
     let mut i: usize = 0;
-    while i < VectorRuleAllocator::size(rules) {
+    while i < vector::<Rule, allocator<Rule>>::size(rules) {
         {
-            rt::object!(o = JsonObject::construct());
+            rt::scoped!(JsonObject, o = JsonObject::new());
             JsonObject::add_array_string(
-                o,
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"frames".as_ptr(),
-                    __size: 6,
-                    _of: std::marker::PhantomData,
-                },
-                &raw const (*VectorRuleAllocator::index_const(rules, i)).frames,
+                &raw mut o,
+                string_view::of(c"frames"),
+                &raw const (*vector::<Rule, allocator<Rule>>::index(rules, i)).frames,
             );
             JsonObject::add(
-                o,
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"args".as_ptr(),
-                    __size: 4,
-                    _of: std::marker::PhantomData,
-                },
-                <basic_string<i8>>::to_string_view(&raw const (*VectorRuleAllocator::index_const(rules, i)).args),
+                &raw mut o,
+                string_view::of(c"args"),
+                string::to_string_view(&raw const (*vector::<Rule, allocator<Rule>>::index(rules, i)).args),
             );
             {
-                rt::temp!(t, basic_string<i8>);
-                rt::temp!(t_2, basic_string<i8>);
-                add_str_move(t_2.p(), if i > 0 { c",".as_ptr() } else { rt::EMPTY.as_ptr() }, {
-                    JsonObject::to_string(t.p(), o);
+                rt::temp!(t, string);
+                rt::temp!(t_2, string);
+                add_str(t_2.p(), if i > 0 { c",".as_ptr() } else { rt::EMPTY.as_ptr() }, {
+                    JsonObject::to_string(t.p(), &raw const o);
                     t.live()
                 });
-                <basic_string<i8>>::add_assign(out, t_2.live());
+                string::add_assign(&raw mut out, t_2.live());
             }
         }
         i += 1;
     }
-    add_str_string(ret, out, c"]".as_ptr());
+    add_copy_copy_str(ret, &raw const out, c"]".as_ptr());
 }
 
 /// The session's flags with a new --random-seed (appended if absent), then
 /// the candidate's flags, then --stress-runs.
-#[cfg(feature = "redline")]
 pub unsafe fn process_args(
-    ret: *mut VectorStringAllocator,
-    base: *const VectorStringAllocator,
-    extra: *const basic_string<i8>,
+    ret: *mut vector<string, allocator<string>>,
+    base: *const vector<string, allocator<string>>,
+    extra: *const string,
     stress_runs: i32,
     rng: *mut Random,
 ) {
-    let mut seed = rt::room!(basic_string<i8>);
+    let mut seed = rt::room!(string);
     {
-        rt::temp!(t, basic_string<i8>);
-        add_str_move(&raw mut seed, c"--random-seed=".as_ptr(), {
+        rt::temp!(t, string);
+        add_str(&raw mut seed, c"--random-seed=".as_ptr(), {
             to_string_usize(t.p(), 1usize.wrapping_add(Random::index(rng, 2000000000)));
             t.live()
         });
     }
     let _seed = rt::guard(&raw mut seed);
-    *ret = VectorStringAllocator::new();
+    *ret = vector::<string, allocator<string>>::new();
     let _args = rt::guard(ret);
     let mut seeded = false;
-    for arg in rt::each(VectorStringAllocator::begin_const(base).__i, VectorStringAllocator::end_const(base).__i) {
-        if <basic_string<i8>>::starts_with_str(arg, c"--random-seed=".as_ptr())
-            || <basic_string<i8>>::starts_with_str(arg, c"--random_seed=".as_ptr())
+    for arg in rt::each(
+        vector::<string, allocator<string>>::begin(base).__i,
+        vector::<string, allocator<string>>::end(base).__i,
+    ) {
+        if string::starts_with_str(arg, c"--random-seed=".as_ptr())
+            || string::starts_with_str(arg, c"--random_seed=".as_ptr())
         {
-            VectorStringAllocator::push_back_string_basic_string_2(ret, &raw const seed);
+            vector::<string, allocator<string>>::push_back_copy_string_basic_string_2(ret, &raw const seed);
             seeded = true;
-        } else if !<basic_string<i8>>::starts_with_str(arg, c"--stress-runs=".as_ptr())
-            && !<basic_string<i8>>::starts_with_str(arg, c"--stress_runs=".as_ptr())
+        } else if !string::starts_with_str(arg, c"--stress-runs=".as_ptr())
+            && !string::starts_with_str(arg, c"--stress_runs=".as_ptr())
         {
-            VectorStringAllocator::push_back_string_basic_string_2(ret, arg);
+            vector::<string, allocator<string>>::push_back_copy_string_basic_string_2(ret, arg);
         }
     }
     if !seeded {
-        VectorStringAllocator::push_back_string_basic_string_2(ret, &raw const seed);
+        vector::<string, allocator<string>>::push_back_copy_string_basic_string_2(ret, &raw const seed);
     }
     {
-        rt::object!(VectorStringAllocator, range = split_args(extra));
-        for arg in rt::each(VectorStringAllocator::begin(range).__i, VectorStringAllocator::end(range).__i) {
-            VectorStringAllocator::push_back_move_string_basic_string(ret, arg);
+        rt::object!(vector<string, allocator<string>>, range = split_args(extra));
+        for arg in rt::each(
+            vector::<string, allocator<string>>::begin_mut(range).__i,
+            vector::<string, allocator<string>>::end_mut(range).__i,
+        ) {
+            vector::<string, allocator<string>>::push_back(ret, arg);
         }
     }
     {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_2, basic_string<i8>);
-        add_str_move(t_2.p(), c"--stress-runs=".as_ptr(), {
+        rt::temp!(t, string);
+        rt::temp!(t_2, string);
+        add_str(t_2.p(), c"--stress-runs=".as_ptr(), {
             to_string(t.p(), stress_runs);
             t.live()
         });
-        VectorStringAllocator::push_back_move_string_basic_string(ret, t_2.live());
+        vector::<string, allocator<string>>::push_back(ret, t_2.live());
     }
     core::mem::forget(_args);
 }
@@ -495,52 +455,52 @@ pub struct NoneStrategy {
 }
 
 impl NoneStrategy {
-    #[cfg(feature = "redline")]
     #[inline]
     pub unsafe fn new() -> Self {
         let mut this = Self { base: AmplifyStrategy::new() };
-        this.base.vptr = &raw const NONE_STRATEGY_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(NONE_STRATEGY_VTABLE);
         this
     }
 
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const NoneStrategyVtable)).delete)(this) }
+
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { AmplifyStrategy::destroy(this as *mut AmplifyStrategy); }
+}
 
+rt::forward!(NoneStrategy as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
+
+impl NoneStrategy {
     #[inline]
-    pub unsafe fn name(this: *const Self) -> basic_string_view<i8, CharTraitsI8> {
-        basic_string_view::<i8, CharTraitsI8> { __data: c"none".as_ptr(), __size: 4, _of: std::marker::PhantomData }
-    }
+    pub unsafe fn name(this: *const Self) -> string_view { string_view::of(c"none") }
 
-    #[cfg(feature = "redline")]
     #[inline]
     pub unsafe fn amplify(ret: *mut AmplifyResult, this: *mut Self, p1: *const AmplifyRequest, p2: *mut Random) {
-        AmplifyResult::construct(ret);
+        *ret = AmplifyResult::new();
         let _r = rt::guard(ret);
-        <basic_string<i8>>::assign_str_2(&raw mut (*ret).note, c"amplify strategy none".as_ptr());
+        string::assign_str_2(&raw mut (*ret).note, c"amplify strategy none".as_ptr());
         core::mem::forget(_r);
     }
 
-    #[cfg(feature = "redline")]
     #[inline]
-    pub unsafe fn params(ret: *mut JsonObject, this: *const Self) { JsonObject::construct(ret); }
+    pub unsafe fn params(ret: *mut JsonObject, this: *const Self) { *ret = JsonObject::new(); }
 
     #[inline]
     pub unsafe fn per_signature(this: *const Self) -> i32 { 0 }
 }
 
-#[cfg(feature = "redline")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct NoneStrategyVtable {
     pub destroy: unsafe fn(*mut NoneStrategy),
     pub delete: unsafe fn(*mut NoneStrategy),
-    pub name: unsafe fn(*const NoneStrategy) -> basic_string_view<i8, CharTraitsI8>,
+    pub name: unsafe fn(*const NoneStrategy) -> string_view,
     pub amplify: unsafe fn(*mut AmplifyResult, *mut NoneStrategy, *const AmplifyRequest, *mut Random),
     pub params: unsafe fn(*mut JsonObject, *const NoneStrategy),
     pub per_signature: unsafe fn(*const NoneStrategy) -> i32,
 }
 
-#[cfg(feature = "redline")]
 pub static NONE_STRATEGY_VTABLE: rt::Const<(rt::VTable<NoneStrategyVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
@@ -557,7 +517,6 @@ pub static NONE_STRATEGY_VTABLE: rt::Const<(rt::VTable<NoneStrategyVtable>,)> = 
     },
 },));
 
-#[cfg(feature = "redline")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FlagsStrategy {
@@ -565,8 +524,10 @@ pub struct FlagsStrategy {
     pub s: FlagsStrategySettings,
 }
 
-#[cfg(feature = "redline")]
 impl FlagsStrategy {
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const FlagsStrategyVtable)).delete)(this) }
+
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         FlagsStrategySettings::destroy(&raw mut (*this).s);
@@ -574,7 +535,8 @@ impl FlagsStrategy {
     }
 }
 
-#[cfg(feature = "redline")]
+rt::forward!(FlagsStrategy as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FlagsStrategySettings {
@@ -586,248 +548,215 @@ pub struct FlagsStrategySettings {
     pub run_timeout_sec: f64,
     pub per_signature: i32,
     pub wrap: bool,
-    pub rules: VectorRuleAllocator,
+    pub rules: vector<Rule, allocator<Rule>>,
 }
 
-#[cfg(feature = "redline")]
 impl rt::Destroy for FlagsStrategySettings {
     #[inline(always)]
     unsafe fn destroy(this: *mut FlagsStrategySettings) { FlagsStrategySettings::destroy(this) }
 }
 
-#[cfg(feature = "redline")]
 impl FlagsStrategySettings {
     #[inline]
-    pub unsafe fn new_move(p1: *mut Self) -> Self {
+    pub unsafe fn new() -> Self {
+        let mut this = Self {
+            budget_sec: 1.8e02,
+            processes: 5,
+            min_hits: 4,
+            loop_time_sec: 1e01,
+            max_loops: 100,
+            run_timeout_sec: 3e01,
+            per_signature: 1,
+            wrap: true,
+            rules: rt::zeroed!(vector<Rule, allocator<Rule>>),
+        };
+        default_rules(&raw mut this.rules);
+        this
+    }
+
+    #[inline]
+    pub unsafe fn new_move(other: *mut Self) -> Self {
         Self {
-            budget_sec: (*p1).budget_sec,
-            processes: (*p1).processes,
-            min_hits: (*p1).min_hits,
-            loop_time_sec: (*p1).loop_time_sec,
-            max_loops: (*p1).max_loops,
-            run_timeout_sec: (*p1).run_timeout_sec,
-            per_signature: (*p1).per_signature,
-            wrap: (*p1).wrap,
-            rules: VectorRuleAllocator::new_move(&raw mut (*p1).rules),
+            budget_sec: (*other).budget_sec,
+            processes: (*other).processes,
+            min_hits: (*other).min_hits,
+            loop_time_sec: (*other).loop_time_sec,
+            max_loops: (*other).max_loops,
+            run_timeout_sec: (*other).run_timeout_sec,
+            per_signature: (*other).per_signature,
+            wrap: (*other).wrap,
+            rules: vector::<Rule, allocator<Rule>>::new_move(&raw mut (*other).rules),
         }
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        (*this).budget_sec = 1.8e02;
-        (*this).processes = 5;
-        (*this).min_hits = 4;
-        (*this).loop_time_sec = 1e01;
-        (*this).max_loops = 100;
-        (*this).run_timeout_sec = 3e01;
-        (*this).per_signature = 1;
-        (*this).wrap = true;
-        default_rules(&raw mut (*this).rules);
-    }
-
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) { VectorRuleAllocator::destroy_2(&raw mut (*this).rules); }
+    pub unsafe fn destroy(this: *mut Self) { vector::<Rule, allocator<Rule>>::destroy_2(&raw mut (*this).rules); }
 }
 
-#[cfg(feature = "redline")]
 impl FlagsStrategy {
     #[inline]
-    pub unsafe fn specs(ret: *mut VectorParamSpec) {
-        VectorParamSpec::construct_from_initializer_list(ret, initializer_list::<ParamSpec> { __begin: &[ParamSpec { name: basic_string_view::<i8, CharTraitsI8> { __data: c"budget_sec".as_ptr(), __size: 10, _of: std::marker::PhantomData }, type_: ParamSpecType::Number, default_value: basic_string_view::<i8, CharTraitsI8> { __data: c"180".as_ptr(), __size: 3, _of: std::marker::PhantomData }, doc: basic_string_view::<i8, CharTraitsI8> { __data: c"time limit of the search for one crash".as_ptr(), __size: 38, _of: std::marker::PhantomData } }, ParamSpec { name: basic_string_view::<i8, CharTraitsI8> { __data: c"processes".as_ptr(), __size: 9, _of: std::marker::PhantomData }, type_: ParamSpecType::Number, default_value: basic_string_view::<i8, CharTraitsI8> { __data: c"5".as_ptr(), __size: 1, _of: std::marker::PhantomData }, doc: basic_string_view::<i8, CharTraitsI8> { __data: c"fresh d8 processes per candidate".as_ptr(), __size: 32, _of: std::marker::PhantomData } }, ParamSpec { name: basic_string_view::<i8, CharTraitsI8> { __data: c"min_hits".as_ptr(), __size: 8, _of: std::marker::PhantomData }, type_: ParamSpecType::Number, default_value: basic_string_view::<i8, CharTraitsI8> { __data: c"4".as_ptr(), __size: 1, _of: std::marker::PhantomData }, doc: basic_string_view::<i8, CharTraitsI8> { __data: c"processes with the same signature that make it amplified".as_ptr(), __size: 56, _of: std::marker::PhantomData } }, ParamSpec { name: basic_string_view::<i8, CharTraitsI8> { __data: c"loop_time_sec".as_ptr(), __size: 13, _of: std::marker::PhantomData }, type_: ParamSpecType::Number, default_value: basic_string_view::<i8, CharTraitsI8> { __data: c"10".as_ptr(), __size: 2, _of: std::marker::PhantomData }, doc: basic_string_view::<i8, CharTraitsI8> { __data: c"target duration of one process (sets --stress-runs)".as_ptr(), __size: 51, _of: std::marker::PhantomData } }, ParamSpec { name: basic_string_view::<i8, CharTraitsI8> { __data: c"max_loops".as_ptr(), __size: 9, _of: std::marker::PhantomData }, type_: ParamSpecType::Number, default_value: basic_string_view::<i8, CharTraitsI8> { __data: c"100".as_ptr(), __size: 3, _of: std::marker::PhantomData }, doc: basic_string_view::<i8, CharTraitsI8> { __data: c"largest --stress-runs value".as_ptr(), __size: 27, _of: std::marker::PhantomData } }, ParamSpec { name: basic_string_view::<i8, CharTraitsI8> { __data: c"run_timeout_sec".as_ptr(), __size: 15, _of: std::marker::PhantomData }, type_: ParamSpecType::Number, default_value: basic_string_view::<i8, CharTraitsI8> { __data: c"30".as_ptr(), __size: 2, _of: std::marker::PhantomData }, doc: basic_string_view::<i8, CharTraitsI8> { __data: c"a process is killed after this time".as_ptr(), __size: 35, _of: std::marker::PhantomData } }, ParamSpec { name: basic_string_view::<i8, CharTraitsI8> { __data: c"per_signature".as_ptr(), __size: 13, _of: std::marker::PhantomData }, type_: ParamSpecType::Number, default_value: basic_string_view::<i8, CharTraitsI8> { __data: c"1".as_ptr(), __size: 1, _of: std::marker::PhantomData }, doc: basic_string_view::<i8, CharTraitsI8> { __data: c"searches per signature and session".as_ptr(), __size: 34, _of: std::marker::PhantomData } }, ParamSpec { name: basic_string_view::<i8, CharTraitsI8> { __data: c"wrap".as_ptr(), __size: 4, _of: std::marker::PhantomData }, type_: ParamSpecType::Bool, default_value: basic_string_view::<i8, CharTraitsI8> { __data: c"true".as_ptr(), __size: 4, _of: std::marker::PhantomData }, doc: basic_string_view::<i8, CharTraitsI8> { __data: c"if the program throws an uncaught exception, wrap its statements in try/catch".as_ptr(), __size: 77, _of: std::marker::PhantomData } }, ParamSpec { name: basic_string_view::<i8, CharTraitsI8> { __data: c"rules".as_ptr(), __size: 5, _of: std::marker::PhantomData }, type_: ParamSpecType::Object, default_value: basic_string_view::<i8, CharTraitsI8> { __data: c"built-in".as_ptr(), __size: 8, _of: std::marker::PhantomData }, doc: basic_string_view::<i8, CharTraitsI8> { __data: c"[{\"frames\": [substrings], \"args\": \"extra d8 flags\"}, ...]: candidates from the crash stack".as_ptr(), __size: 90, _of: std::marker::PhantomData } }] as *const [ParamSpec; 9] as *const ParamSpec, __size: 9 });
+    pub unsafe fn specs(ret: *mut vector<ParamSpec, allocator<ParamSpec>>) {
+        *ret = vector::<ParamSpec, allocator<ParamSpec>>::from_initializer_list(initializer_list::of(&[
+            ParamSpec {
+                name: string_view::of(c"budget_sec"),
+                type_: ParamSpecType::Number,
+                default_value: string_view::of(c"180"),
+                doc: string_view::of(c"time limit of the search for one crash"),
+            },
+            ParamSpec {
+                name: string_view::of(c"processes"),
+                type_: ParamSpecType::Number,
+                default_value: string_view::of(c"5"),
+                doc: string_view::of(c"fresh d8 processes per candidate"),
+            },
+            ParamSpec {
+                name: string_view::of(c"min_hits"),
+                type_: ParamSpecType::Number,
+                default_value: string_view::of(c"4"),
+                doc: string_view::of(c"processes with the same signature that make it amplified"),
+            },
+            ParamSpec {
+                name: string_view::of(c"loop_time_sec"),
+                type_: ParamSpecType::Number,
+                default_value: string_view::of(c"10"),
+                doc: string_view::of(c"target duration of one process (sets --stress-runs)"),
+            },
+            ParamSpec {
+                name: string_view::of(c"max_loops"),
+                type_: ParamSpecType::Number,
+                default_value: string_view::of(c"100"),
+                doc: string_view::of(c"largest --stress-runs value"),
+            },
+            ParamSpec {
+                name: string_view::of(c"run_timeout_sec"),
+                type_: ParamSpecType::Number,
+                default_value: string_view::of(c"30"),
+                doc: string_view::of(c"a process is killed after this time"),
+            },
+            ParamSpec {
+                name: string_view::of(c"per_signature"),
+                type_: ParamSpecType::Number,
+                default_value: string_view::of(c"1"),
+                doc: string_view::of(c"searches per signature and session"),
+            },
+            ParamSpec {
+                name: string_view::of(c"wrap"),
+                type_: ParamSpecType::Bool,
+                default_value: string_view::of(c"true"),
+                doc: string_view::of(c"if the program throws an uncaught exception, wrap its statements in try/catch"),
+            },
+            ParamSpec {
+                name: string_view::of(c"rules"),
+                type_: ParamSpecType::Object,
+                default_value: string_view::of(c"built-in"),
+                doc: string_view::of(
+                    c"[{\"frames\": [substrings], \"args\": \"extra d8 flags\"}, ...]: candidates from the crash stack",
+                ),
+            },
+        ]));
     }
 
     #[inline]
-    pub unsafe fn read(params: *const JsonValue, s: *mut FlagsStrategySettings, error: *mut basic_string<i8>) -> bool {
+    pub unsafe fn read(params: *const JsonValue, s: *mut FlagsStrategySettings, error: *mut string) -> bool {
         if !JsonValue::is_null(params) && !JsonValue::is_object(params) {
-            <basic_string<i8>>::assign_str_2(error, c"amplify.params must be an object".as_ptr());
+            string::assign_str_2(error, c"amplify.params must be an object".as_ptr());
             return false;
         }
         if JsonValue::is_object(params) {
             let range = JsonValue::as_object(params);
-            let mut begin = VectorStringPairAllocatorJsonValue::begin_const(range);
-            let end = VectorStringPairAllocatorJsonValue::end_const(range);
-            while !eq_wrap_iter_wrap_iter::<PairStringBasicStringJsonValue>(begin, end) {
+            let mut begin = VectorStringPairJsonValue::begin(range);
+            let end = VectorStringPairJsonValue::end(range);
+            while !eq_wrap_iter_wrap_iter::<pair<string, JsonValue>>(begin, end) {
                 {
                     let parts = begin.deref();
                     let key = &raw const (*parts).first;
-                    let mut specs = rt::room!(VectorParamSpec);
+                    let mut specs = rt::room!(vector<ParamSpec, allocator<ParamSpec>>);
                     Self::specs(&raw mut specs);
                     let _specs = rt::guard(&raw mut specs);
-                    if none_of::<*const ParamSpec, FlagsStrategyReadClosure>(
-                        VectorParamSpec::begin_const(&raw const specs),
-                        VectorParamSpec::end_const(&raw const specs),
-                        FlagsStrategyReadClosure { key },
+                    if none_of_param_spec(
+                        vector::<ParamSpec, allocator<ParamSpec>>::begin(&raw const specs),
+                        vector::<ParamSpec, allocator<ParamSpec>>::end(&raw const specs),
+                        move |p: *const ParamSpec| eq((*p).name, string::to_string_view(key)),
                     ) {
                         {
-                            rt::temp!(t, basic_string<i8>);
-                            rt::temp!(t_2, basic_string<i8>);
-                            add_move_str(
+                            rt::temp!(t, string);
+                            rt::temp!(t_2, string);
+                            add_str_string(
                                 t_2.p(),
                                 {
-                                    add_str(t.p(), c"unknown amplify param \"".as_ptr(), key);
+                                    add_str_copy(t.p(), c"unknown amplify param \"".as_ptr(), key);
                                     t.live()
                                 },
                                 c"\" for strategy flags".as_ptr(),
                             );
-                            <basic_string<i8>>::assign_move(error, t_2.live());
+                            string::assign_move(error, t_2.live());
                         }
                         return false;
                     }
                 }
-                __wrap_iter::<*const PairStringBasicStringJsonValue>::inc(&raw mut begin);
+                __wrap_iter::<*const pair<string, JsonValue>>::inc(&raw mut begin);
             }
         }
-        (*s).budget_sec = JsonValue::get_number(
-            params,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"budget_sec".as_ptr(),
-                __size: 10,
-                _of: std::marker::PhantomData,
-            },
-            (*s).budget_sec,
-        );
-        (*s).processes = JsonValue::get_int(
-            params,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"processes".as_ptr(),
-                __size: 9,
-                _of: std::marker::PhantomData,
-            },
-            (*s).processes as isize,
-        ) as i32;
-        (*s).min_hits = JsonValue::get_int(
-            params,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"min_hits".as_ptr(),
-                __size: 8,
-                _of: std::marker::PhantomData,
-            },
-            (*s).min_hits as isize,
-        ) as i32;
-        (*s).loop_time_sec = JsonValue::get_number(
-            params,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"loop_time_sec".as_ptr(),
-                __size: 13,
-                _of: std::marker::PhantomData,
-            },
-            (*s).loop_time_sec,
-        );
-        (*s).max_loops = JsonValue::get_int(
-            params,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"max_loops".as_ptr(),
-                __size: 9,
-                _of: std::marker::PhantomData,
-            },
-            (*s).max_loops as isize,
-        ) as i32;
-        (*s).run_timeout_sec = JsonValue::get_number(
-            params,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"run_timeout_sec".as_ptr(),
-                __size: 15,
-                _of: std::marker::PhantomData,
-            },
-            (*s).run_timeout_sec,
-        );
-        (*s).per_signature = JsonValue::get_int(
-            params,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"per_signature".as_ptr(),
-                __size: 13,
-                _of: std::marker::PhantomData,
-            },
-            (*s).per_signature as isize,
-        ) as i32;
-        (*s).wrap = JsonValue::get_bool(
-            params,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"wrap".as_ptr(),
-                __size: 4,
-                _of: std::marker::PhantomData,
-            },
-            (*s).wrap,
-        );
-        let rules = JsonValue::get(
-            params,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"rules".as_ptr(),
-                __size: 5,
-                _of: std::marker::PhantomData,
-            },
-        );
+        (*s).budget_sec = JsonValue::get_number(params, string_view::of(c"budget_sec"), (*s).budget_sec);
+        (*s).processes = JsonValue::get_int(params, string_view::of(c"processes"), (*s).processes as isize) as i32;
+        (*s).min_hits = JsonValue::get_int(params, string_view::of(c"min_hits"), (*s).min_hits as isize) as i32;
+        (*s).loop_time_sec = JsonValue::get_number(params, string_view::of(c"loop_time_sec"), (*s).loop_time_sec);
+        (*s).max_loops = JsonValue::get_int(params, string_view::of(c"max_loops"), (*s).max_loops as isize) as i32;
+        (*s).run_timeout_sec = JsonValue::get_number(params, string_view::of(c"run_timeout_sec"), (*s).run_timeout_sec);
+        (*s).per_signature =
+            JsonValue::get_int(params, string_view::of(c"per_signature"), (*s).per_signature as isize) as i32;
+        (*s).wrap = JsonValue::get_bool(params, string_view::of(c"wrap"), (*s).wrap);
+        let rules = JsonValue::get(params, string_view::of(c"rules"));
         if !JsonValue::is_null(rules) {
             if !JsonValue::is_array(rules) {
-                <basic_string<i8>>::assign_str_2(error, c"amplify.params.rules must be a list".as_ptr());
+                string::assign_str_2(error, c"amplify.params.rules must be a list".as_ptr());
                 return false;
             }
-            VectorRuleAllocator::clear_2(&raw mut (*s).rules);
+            vector::<Rule, allocator<Rule>>::clear_2(&raw mut (*s).rules);
             let range = JsonValue::as_array(rules);
-            for rule in rt::each(VectorJsonValue::begin_const(range).__i, VectorJsonValue::end_const(range).__i) {
-                if !JsonValue::is_object(rule)
-                    || !JsonValue::is_array(JsonValue::get(
-                        rule,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"frames".as_ptr(),
-                            __size: 6,
-                            _of: std::marker::PhantomData,
-                        },
-                    ))
+            for rule in rt::each(
+                vector::<JsonValue, allocator<JsonValue>>::begin(range).__i,
+                vector::<JsonValue, allocator<JsonValue>>::end(range).__i,
+            ) {
+                if !JsonValue::is_object(rule) || !JsonValue::is_array(JsonValue::get(rule, string_view::of(c"frames")))
                 {
-                    <basic_string<i8>>::assign_str_2(
+                    string::assign_str_2(
                         error,
                         c"every amplify rule needs \"frames\" (non-empty strings) and \"args\"".as_ptr(),
                     );
                     return false;
                 }
-                rt::object!(r = Rule::construct());
+                rt::scoped!(Rule, r = Rule::new());
                 {
-                    rt::temp!(t, basic_string<i8>);
+                    rt::temp!(t, string);
                     JsonValue::get_string(
                         t.p(),
                         rule,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"args".as_ptr(),
-                            __size: 4,
-                            _of: std::marker::PhantomData,
-                        },
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: rt::EMPTY.as_ptr(),
-                            __size: 0,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"args"),
+                        string_view { __data: rt::EMPTY.as_ptr(), __size: 0, _of: std::marker::PhantomData },
                     );
-                    <basic_string<i8>>::assign_move(&raw mut (*r).args, t.live());
+                    string::assign_move(&raw mut r.args, t.live());
                 }
-                let range_2 = JsonValue::as_array(JsonValue::get(
-                    rule,
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"frames".as_ptr(),
-                        __size: 6,
-                        _of: std::marker::PhantomData,
-                    },
-                ));
-                for frame in
-                    rt::each(VectorJsonValue::begin_const(range_2).__i, VectorJsonValue::end_const(range_2).__i)
-                {
-                    if JsonValue::is_string(frame) && !<basic_string<i8>>::empty(JsonValue::as_string(frame)) {
-                        VectorStringAllocator::push_back_string_basic_string_2(
-                            &raw mut (*r).frames,
+                let range_2 = JsonValue::as_array(JsonValue::get(rule, string_view::of(c"frames")));
+                for frame in rt::each(
+                    vector::<JsonValue, allocator<JsonValue>>::begin(range_2).__i,
+                    vector::<JsonValue, allocator<JsonValue>>::end(range_2).__i,
+                ) {
+                    if JsonValue::is_string(frame) && !string::empty(JsonValue::as_string(frame)) {
+                        vector::<string, allocator<string>>::push_back_copy_string_basic_string_2(
+                            &raw mut r.frames,
                             JsonValue::as_string(frame),
                         );
                     }
                 }
-                if VectorStringAllocator::empty(&raw const (*r).frames)
-                    || <basic_string<i8>>::empty(&raw const (*r).args)
-                {
-                    <basic_string<i8>>::assign_str_2(
+                if vector::<string, allocator<string>>::empty(&raw const r.frames) || string::empty(&raw const r.args) {
+                    string::assign_str_2(
                         error,
                         c"every amplify rule needs \"frames\" (non-empty strings) and \"args\"".as_ptr(),
                     );
                     return false;
                 }
-                VectorRuleAllocator::push_back_move_move_3(&raw mut (*s).rules, r);
+                vector::<Rule, allocator<Rule>>::push_back_move_6(&raw mut (*s).rules, &raw mut r);
             }
         }
         if (*s).budget_sec <= 0.0
@@ -839,126 +768,55 @@ impl FlagsStrategy {
             || (*s).run_timeout_sec <= 0.0
             || (*s).per_signature < 0
         {
-            <basic_string<i8>>::assign_str_2(error, c"amplify flags: need budget_sec > 0, 1 <= min_hits <= processes, loop_time_sec > 0, max_loops >= 2, run_timeout_sec > 0, per_signature >= 0".as_ptr());
+            string::assign_str_2(error, c"amplify flags: need budget_sec > 0, 1 <= min_hits <= processes, loop_time_sec > 0, max_loops >= 2, run_timeout_sec > 0, per_signature >= 0".as_ptr());
             return false;
         }
         true
     }
-}
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct FlagsStrategyReadClosure {
-    pub key: *const basic_string<i8>,
-}
-
-impl FlagsStrategyReadClosure {
-    #[cfg(feature = "redline")]
-    #[inline]
-    pub unsafe fn call(this: *const Self, p: *const ParamSpec) -> bool {
-        eq((*p).name, <basic_string<i8>>::to_string_view((*this).key))
-    }
-}
-
-#[cfg(feature = "redline")]
-impl FlagsStrategy {
     #[inline]
     pub unsafe fn new(settings: *mut FlagsStrategySettings) -> Self {
         let mut this = Self { base: AmplifyStrategy::new(), s: FlagsStrategySettings::new_move(settings) };
-        this.base.vptr = &raw const FLAGS_STRATEGY_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(FLAGS_STRATEGY_VTABLE);
         this
     }
 
     #[inline]
-    pub unsafe fn name(this: *const Self) -> basic_string_view<i8, CharTraitsI8> {
-        basic_string_view::<i8, CharTraitsI8> { __data: c"flags".as_ptr(), __size: 5, _of: std::marker::PhantomData }
-    }
+    pub unsafe fn name(this: *const Self) -> string_view { string_view::of(c"flags") }
 
     #[inline]
     pub unsafe fn per_signature(this: *const Self) -> i32 { (*this).s.per_signature }
 
     #[inline]
     pub unsafe fn params(ret: *mut JsonObject, this: *const Self) {
-        JsonObject::construct(ret);
+        *ret = JsonObject::new();
         let _o = rt::guard(ret);
         JsonObject::add_i32(
             JsonObject::add_i32(
-                JsonObject::add_f64(
-                    ret,
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"budget_sec".as_ptr(),
-                        __size: 10,
-                        _of: std::marker::PhantomData,
-                    },
-                    (*this).s.budget_sec,
-                ),
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"processes".as_ptr(),
-                    __size: 9,
-                    _of: std::marker::PhantomData,
-                },
+                JsonObject::add_f64(ret, string_view::of(c"budget_sec"), (*this).s.budget_sec),
+                string_view::of(c"processes"),
                 (*this).s.processes,
             ),
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"min_hits".as_ptr(),
-                __size: 8,
-                _of: std::marker::PhantomData,
-            },
+            string_view::of(c"min_hits"),
             (*this).s.min_hits,
         );
         JsonObject::add_i32(
-            JsonObject::add_f64(
-                ret,
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"loop_time_sec".as_ptr(),
-                    __size: 13,
-                    _of: std::marker::PhantomData,
-                },
-                (*this).s.loop_time_sec,
-            ),
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"max_loops".as_ptr(),
-                __size: 9,
-                _of: std::marker::PhantomData,
-            },
+            JsonObject::add_f64(ret, string_view::of(c"loop_time_sec"), (*this).s.loop_time_sec),
+            string_view::of(c"max_loops"),
             (*this).s.max_loops,
         );
         JsonObject::add_i32(
-            JsonObject::add_f64(
-                ret,
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"run_timeout_sec".as_ptr(),
-                    __size: 15,
-                    _of: std::marker::PhantomData,
-                },
-                (*this).s.run_timeout_sec,
-            ),
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"per_signature".as_ptr(),
-                __size: 13,
-                _of: std::marker::PhantomData,
-            },
+            JsonObject::add_f64(ret, string_view::of(c"run_timeout_sec"), (*this).s.run_timeout_sec),
+            string_view::of(c"per_signature"),
             (*this).s.per_signature,
         );
-        JsonObject::add_bool(
-            ret,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"wrap".as_ptr(),
-                __size: 4,
-                _of: std::marker::PhantomData,
-            },
-            (*this).s.wrap,
-        );
+        JsonObject::add_bool(ret, string_view::of(c"wrap"), (*this).s.wrap);
         {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             JsonObject::add_raw(
                 ret,
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"rules".as_ptr(),
-                    __size: 5,
-                    _of: std::marker::PhantomData,
-                },
-                <basic_string<i8>>::to_string_view({
+                string_view::of(c"rules"),
+                string::to_string_view({
                     rules_json(t.p(), &raw const (*this).s.rules);
                     t.live()
                 }),
@@ -969,29 +827,72 @@ impl FlagsStrategy {
 
     #[inline]
     pub unsafe fn amplify(ret: *mut AmplifyResult, this: *mut Self, request: *const AmplifyRequest, rng: *mut Random) {
-        AmplifyResult::construct(ret);
+        *ret = AmplifyResult::new();
         let _result = rt::guard(ret);
         let clock = Stopwatch::new();
         let timeout_us: usize = rt::f64_to_usize((*this).s.run_timeout_sec * 1e6);
-        rt::object!(
-            VectorStringPairAllocatorString,
-            env = TargetOptions::plain_environment(&raw const (*request).target)
-        );
-        let write = AmplifyClosure { request, result: ret };
-        if !AmplifyClosure::call(&raw const write, &raw const (*request).program) {
+        rt::object!(VectorStringPairString, env = TargetOptions::plain_environment(&raw const (*request).target));
+        let write = move |program: *const string| -> bool {
+            let mut script = rt::room!(string);
+            {
+                rt::temp!(t, string);
+                if string::empty(&raw const (*request).prelude) {
+                    script = string::new_copy(program);
+                } else {
+                    add_copy_copy_str(t.p(), &raw const (*request).prelude, c"\n".as_ptr());
+                    add_copy(&raw mut script, t.live(), program);
+                }
+            }
+            let _script = rt::guard(&raw mut script);
+            rt::scoped!(string, write_error = string::new());
+            if !write_string_to_file(
+                &raw const (*request).script_path,
+                string::to_string_view(&raw const script),
+                &raw mut write_error,
+            ) {
+                {
+                    rt::temp!(t, string);
+                    rt::temp!(t_3, string);
+                    rt::temp!(t_2, string);
+                    add_copy(
+                        t_2.p(),
+                        {
+                            add_str_string(
+                                t_3.p(),
+                                {
+                                    add_str_copy(t.p(), c"cannot write ".as_ptr(), &raw const (*request).script_path);
+                                    t.live()
+                                },
+                                c": ".as_ptr(),
+                            );
+                            t_3.live()
+                        },
+                        &raw const write_error,
+                    );
+                    string::assign_move(&raw mut (*ret).note, t_2.live());
+                }
+                return false;
+            }
+            true
+        };
+        if !write(&raw const (*request).program) {
             core::mem::forget(_result);
             return;
         }
         // One plain run without extra flags: if the program ends with an
         // uncaught exception, d8 would end every --stress-runs loop after the
         // first run. Then the candidates run on the wrapped program.
-        rt::object!(basic_string<i8>, wrapped = <basic_string<i8>>::construct());
+        rt::scoped!(string, wrapped = string::new());
         if (*this).s.wrap {
-            rt::object!(args = VectorStringAllocator::construct_copy_string(&raw const (*request).target.args));
-            VectorStringAllocator::push_back_string_basic_string_2(args, &raw const (*request).script_path);
+            rt::scoped!(vector<string, allocator<string>>, args = vector::<string, allocator<string>>::new_copy_vector_2(&raw const (*request).target.args));
+            vector::<string, allocator<string>>::push_back_copy_string_basic_string_2(
+                &raw mut args,
+                &raw const (*request).script_path,
+            );
             rt::object!(
                 ProcessResult,
-                probe = run_process(&raw const (*request).target.executable, args, env, timeout_us, 256 * 1024)
+                probe =
+                    run_process(&raw const (*request).target.executable, &raw const args, env, timeout_us, 256 * 1024)
             );
             (*ret).total_processes = (*ret).total_processes.wrapping_add(1);
             let throws: bool = {
@@ -1015,28 +916,28 @@ impl FlagsStrategy {
             };
             if throws {
                 {
-                    rt::temp!(t, basic_string<i8>);
+                    rt::temp!(t, string);
                     wrap_in_try(t.p(), &raw const (*request).program);
-                    <basic_string<i8>>::assign_move(wrapped, t.live());
+                    string::assign_move(&raw mut wrapped, t.live());
                 }
-                if !<basic_string<i8>>::empty(wrapped) && !AmplifyClosure::call(&raw const write, wrapped) {
+                if !string::empty(&raw const wrapped) && !write(&raw const wrapped) {
                     core::mem::forget(_result);
                     return;
                 }
             }
         }
         // Candidates: the matching rules in their order, then the plain loop.
-        rt::scoped!(VectorStringAllocator, candidates = VectorStringAllocator::new());
+        rt::scoped!(vector<string, allocator<string>>, candidates = vector::<string, allocator<string>>::new());
         for rule in rt::each(
-            VectorRuleAllocator::begin(&raw mut (*this).s.rules).__i,
-            VectorRuleAllocator::end(&raw mut (*this).s.rules).__i,
+            vector::<Rule, allocator<Rule>>::begin_mut(&raw mut (*this).s.rules).__i,
+            vector::<Rule, allocator<Rule>>::end_mut(&raw mut (*this).s.rules).__i,
         ) {
             for frame in rt::each(
-                VectorStringAllocator::begin_const(&raw const (*rule).frames).__i,
-                VectorStringAllocator::end_const(&raw const (*rule).frames).__i,
+                vector::<string, allocator<string>>::begin(&raw const (*rule).frames).__i,
+                vector::<string, allocator<string>>::end(&raw const (*rule).frames).__i,
             ) {
-                if <basic_string<i8>>::find(&raw const (*request).stderr_text, frame, 0) != usize::MAX {
-                    VectorStringAllocator::push_back_string_basic_string_2(
+                if string::find(&raw const (*request).stderr_text, frame, 0) != usize::MAX {
+                    vector::<string, allocator<string>>::push_back_copy_string_basic_string_2(
                         &raw mut candidates,
                         &raw const (*rule).args,
                     );
@@ -1044,13 +945,13 @@ impl FlagsStrategy {
                 }
             }
         }
-        VectorStringAllocator::emplace_back_3(&raw mut candidates);
+        vector::<string, allocator<string>>::emplace_back_2(&raw mut candidates);
         let loops = stress_runs_for((*request).exec_time_us, (*this).s.loop_time_sec, (*this).s.max_loops);
         let budget_us: usize = rt::f64_to_usize((*this).s.budget_sec * 1e6);
-        rt::object!(
-            basic_string<i8>,
-            tried = <basic_string<i8>>::construct_with_s(
-                if <basic_string<i8>>::empty(wrapped) {
+        rt::scoped!(
+            string,
+            tried = string::with_s(
+                if string::empty(&raw const wrapped) {
                     rt::EMPTY.as_ptr()
                 } else {
                     c"program wrapped in try/catch; ".as_ptr()
@@ -1059,8 +960,8 @@ impl FlagsStrategy {
             )
         );
         for extra in rt::each(
-            VectorStringAllocator::begin(&raw mut candidates).__i,
-            VectorStringAllocator::end(&raw mut candidates).__i,
+            vector::<string, allocator<string>>::begin_mut(&raw mut candidates).__i,
+            vector::<string, allocator<string>>::end_mut(&raw mut candidates).__i,
         ) {
             let mut hits: i32 = 0;
             let mut runs: i32 = 0;
@@ -1076,20 +977,17 @@ impl FlagsStrategy {
                     if hits.wrapping_add((*this).s.processes.wrapping_sub(runs)) < (*this).s.min_hits {
                         break;
                     }
-                    rt::object!(
-                        VectorStringAllocator,
-                        args = process_args(&raw const (*request).target.args, extra, loops, rng)
-                    );
-                    rt::object!(with_script = VectorStringAllocator::construct_copy_string(args));
-                    VectorStringAllocator::push_back_string_basic_string_2(
-                        with_script,
+                    rt::object!(vector<string, allocator<string>>, args = process_args(&raw const (*request).target.args, extra, loops, rng));
+                    rt::scoped!(vector<string, allocator<string>>, with_script = vector::<string, allocator<string>>::new_copy_vector_2(args));
+                    vector::<string, allocator<string>>::push_back_copy_string_basic_string_2(
+                        &raw mut with_script,
                         &raw const (*request).script_path,
                     );
                     rt::object!(
                         ProcessResult,
                         run = run_process(
                             &raw const (*request).target.executable,
-                            with_script,
+                            &raw const with_script,
                             env,
                             timeout_us,
                             256 * 1024
@@ -1098,9 +996,9 @@ impl FlagsStrategy {
                     (*ret).total_processes = (*ret).total_processes.wrapping_add(1);
                     if !(*run).started {
                         {
-                            rt::temp!(t, basic_string<i8>);
-                            add_str(t.p(), c"cannot start d8: ".as_ptr(), &raw const (*run).error);
-                            <basic_string<i8>>::assign_move(&raw mut (*ret).note, t.live());
+                            rt::temp!(t, string);
+                            add_str_copy(t.p(), c"cannot start d8: ".as_ptr(), &raw const (*run).error);
+                            string::assign_move(&raw mut (*ret).note, t.live());
                         }
                         core::mem::forget(_result);
                         return;
@@ -1127,49 +1025,41 @@ impl FlagsStrategy {
                 runs += 1;
             }
             {
-                rt::temp!(t, basic_string<i8>);
+                rt::temp!(t, string);
                 string_printf(
                     t.p(),
                     c"%s[%s]: %d/%d".as_ptr(),
                     rt::va!(
-                        if <basic_string<i8>>::empty(tried) || *<basic_string<i8>>::back(tried) as u8 == b' ' {
+                        if string::empty(&raw const tried) || *string::back_mut(&raw mut tried) as u8 == b' ' {
                             rt::EMPTY.as_ptr()
                         } else {
                             c"; ".as_ptr()
                         },
-                        if <basic_string<i8>>::empty(extra) {
-                            c"loop".as_ptr()
-                        } else {
-                            <basic_string<i8>>::c_str(extra)
-                        },
+                        if string::empty(extra) { c"loop".as_ptr() } else { string::c_str(extra) },
                         hits,
                         runs
                     ),
                 );
-                <basic_string<i8>>::add_assign(tried, t.live());
+                string::add_assign(&raw mut tried, t.live());
             }
             if hits > (*ret).hits || (*ret).processes == 0 {
                 (*ret).hits = hits;
                 (*ret).processes = runs;
                 {
-                    rt::temp!(t, basic_string<i8>);
-                    rt::temp!(t_2, basic_string<i8>);
-                    rt::temp!(t_3, basic_string<i8>);
-                    rt::temp!(t_4, basic_string<i8>);
-                    add_move_move(
+                    rt::temp!(t, string);
+                    rt::temp!(t_2, string);
+                    rt::temp!(t_3, string);
+                    rt::temp!(t_4, string);
+                    add(
                         t_4.p(),
                         {
-                            add_move_str(
+                            add_str_string(
                                 t_2.p(),
                                 {
-                                    if <basic_string<i8>>::empty(extra) {
-                                        <basic_string<i8>>::construct_with_s(
-                                            t.p(),
-                                            rt::EMPTY.as_ptr(),
-                                            rt::zeroed!(allocator<i8>),
-                                        );
+                                    if string::empty(extra) {
+                                        *t.p() = string::with_s(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
                                     } else {
-                                        add_str_string(t.p(), extra, c" ".as_ptr());
+                                        add_copy_copy_str(t.p(), extra, c" ".as_ptr());
                                     }
                                     t.live()
                                 },
@@ -1182,7 +1072,7 @@ impl FlagsStrategy {
                             t_3.live()
                         },
                     );
-                    <basic_string<i8>>::assign_move(&raw mut (*ret).args, t_4.live());
+                    string::assign_move(&raw mut (*ret).args, t_4.live());
                 }
             }
             if hits >= (*this).s.min_hits {
@@ -1197,9 +1087,9 @@ impl FlagsStrategy {
             }
         }
         (*ret).time_sec = Stopwatch::elapsed_us(&raw const clock) as f64 / 1e6;
-        <basic_string<i8>>::assign_str_str_2(&raw mut (*ret).note, tried);
+        string::assign_str_str_2(&raw mut (*ret).note, &raw const tried);
         if (*ret).amplified {
-            <basic_string<i8>>::assign_str_str_2(&raw mut (*ret).program, wrapped); // empty if the program did not change
+            string::assign_str_str_2(&raw mut (*ret).program, &raw const wrapped); // empty if the program did not change
         }
         log(
             LogLevel::Info,
@@ -1209,88 +1099,24 @@ impl FlagsStrategy {
                 if (*ret).amplified { c"amplified".as_ptr() } else { c"not amplified".as_ptr() },
                 (*ret).total_processes,
                 (*ret).time_sec,
-                <basic_string<i8>>::c_str(tried)
+                string::c_str(&raw const tried)
             ),
         );
         core::mem::forget(_result);
     }
 }
 
-#[cfg(feature = "redline")]
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct AmplifyClosure {
-    pub request: *const AmplifyRequest,
-    pub result: *mut AmplifyResult,
-}
-
-#[cfg(feature = "redline")]
-impl AmplifyClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, program: *const basic_string<i8>) -> bool {
-        let mut script = rt::room!(basic_string<i8>);
-        {
-            rt::temp!(t, basic_string<i8>);
-            if <basic_string<i8>>::empty(&raw const (*(*this).request).prelude) {
-                <basic_string<i8>>::construct_copy(&raw mut script, program);
-            } else {
-                add_str_string(t.p(), &raw const (*(*this).request).prelude, c"\n".as_ptr());
-                add_move(&raw mut script, t.live(), program);
-            }
-        }
-        let _script = rt::guard(&raw mut script);
-        rt::object!(basic_string<i8>, write_error = <basic_string<i8>>::construct());
-        if !write_string_to_file(
-            &raw const (*(*this).request).script_path,
-            <basic_string<i8>>::to_string_view(&raw const script),
-            write_error,
-        ) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                rt::temp!(t_3, basic_string<i8>);
-                rt::temp!(t_2, basic_string<i8>);
-                <basic_string<i8>>::assign_move(&raw mut (*(*this).result).note, {
-                    add_move(
-                        t_2.p(),
-                        {
-                            add_move_str(
-                                t_3.p(),
-                                {
-                                    add_str(
-                                        t.p(),
-                                        c"cannot write ".as_ptr(),
-                                        &raw const (*(*this).request).script_path,
-                                    );
-                                    t.live()
-                                },
-                                c": ".as_ptr(),
-                            );
-                            t_3.live()
-                        },
-                        write_error,
-                    );
-                    t_2.live()
-                });
-            }
-            return false;
-        }
-        true
-    }
-}
-
-#[cfg(feature = "redline")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FlagsStrategyVtable {
     pub destroy: unsafe fn(*mut FlagsStrategy),
     pub delete: unsafe fn(*mut FlagsStrategy),
-    pub name: unsafe fn(*const FlagsStrategy) -> basic_string_view<i8, CharTraitsI8>,
+    pub name: unsafe fn(*const FlagsStrategy) -> string_view,
     pub amplify: unsafe fn(*mut AmplifyResult, *mut FlagsStrategy, *const AmplifyRequest, *mut Random),
     pub params: unsafe fn(*mut JsonObject, *const FlagsStrategy),
     pub per_signature: unsafe fn(*const FlagsStrategy) -> i32,
 }
 
-#[cfg(feature = "redline")]
 pub static FLAGS_STRATEGY_VTABLE: rt::Const<(rt::VTable<FlagsStrategyVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
@@ -1307,27 +1133,8 @@ pub static FLAGS_STRATEGY_VTABLE: rt::Const<(rt::VTable<FlagsStrategyVtable>,)> 
     },
 },));
 
-#[cfg(feature = "redline")]
-impl modules_fuzztest::New<*mut FlagsStrategySettings, false, (), (), (), false> for FlagsStrategySettings {
-    #[inline(always)]
-    unsafe fn new(p1: *mut Self) -> Self { FlagsStrategySettings::new_move(p1) }
-}
-
-#[cfg(feature = "redline")]
-impl Call<*const ParamSpec, bool, 0, (), 0> for FlagsStrategyReadClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, p: *const ParamSpec) -> bool { FlagsStrategyReadClosure::call(this, p) }
-}
-
-pub trait New<T>: Sized {
-    unsafe fn new(data: *mut T) -> Self;
-}
-
-#[cfg(feature = "redline")]
-impl New<FlagsStrategySettings> for FlagsStrategy {
-    #[inline(always)]
-    unsafe fn new(settings: *mut FlagsStrategySettings) -> Self { FlagsStrategy::new(settings) }
-}
+rt::forward!(FlagsStrategySettings as NewWithZone<*mut FlagsStrategySettings, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
+rt::forward!(FlagsStrategy as NewWithData<FlagsStrategySettings>: new(settings: *mut FlagsStrategySettings) -> Self = Self::new);
 
 /// The --stress-runs count for one process: about loop_time_sec of runs,
 /// between 2 and max_loops.
@@ -1340,152 +1147,126 @@ pub unsafe fn stress_runs_for(exec_time_us: usize, loop_time_sec: f64, max_loops
 /// `program` with its statements inside try { ... } catch (e) {} (a directive
 /// prologue stays in front), so that an uncaught exception does not end a
 /// --stress-runs loop. Empty if the program does not parse or is empty.
-#[cfg(feature = "redline")]
-pub unsafe fn wrap_in_try(ret: *mut basic_string<i8>, program: *const basic_string<i8>) {
-    rt::object!(error = ParseError::construct());
-    rt::scoped!(
-        UniquePtrTree,
-        tree = Parser::parse_script(<basic_string<i8>>::to_string_view(program), &ParseOptions::new(), error)
-    );
+pub unsafe fn wrap_in_try(ret: *mut string, program: *const string) {
+    rt::scoped!(ParseError, error = ParseError::new());
+    rt::scoped!(unique_ptr<Tree, default_delete<Tree>>, tree = Parser::parse_script(string::to_string_view(program), &ParseOptions::new(), &raw mut error));
     if eq_unique_ptr::<Tree, default_delete<Tree>>(tree, std::ptr::null_mut::<rt::c_void>())
         || Tree::root(tree.arrow()).is_null()
     {
-        <basic_string<i8>>::construct_with_s(ret, rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+        *ret = string::with_s(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
         return;
     }
     let root = Tree::root(tree.arrow());
-    rt::scoped!(VectorStatementPtrAllocator, head = VectorStatementPtrAllocator::new());
-    rt::scoped!(VectorStatementPtrAllocator, body = VectorStatementPtrAllocator::new());
+    rt::scoped!(
+        vector<*mut Statement, allocator<*mut Statement>>,
+        head = vector::<*mut Statement, allocator<*mut Statement>>::new()
+    );
+    rt::scoped!(
+        vector<*mut Statement, allocator<*mut Statement>>,
+        body = vector::<*mut Statement, allocator<*mut Statement>>::new()
+    );
     for statement in rt::values(
-        VectorStatementPtrAllocator::begin(&raw mut (*root).body).__i,
-        VectorStatementPtrAllocator::end(&raw mut (*root).body).__i,
+        vector::<*mut Statement, allocator<*mut Statement>>::begin_mut(&raw mut (*root).body).__i,
+        vector::<*mut Statement, allocator<*mut Statement>>::end_mut(&raw mut (*root).body).__i,
     ) {
-        let expression = Node::as_::<ExpressionStatement, { ExpressionStatement::KIND as u8 }>(statement as *mut Node)
-            as *const ExpressionStatement;
-        if VectorStatementPtrAllocator::empty(&raw const body) && !expression.is_null() && (*expression).is_directive {
-            VectorStatementPtrAllocator::push_back(&raw mut head, statement); // the directive prologue stays in front
+        let expression =
+            Node::as_mut::<ExpressionStatement, { ExpressionStatement::KIND as u8 }>(statement as *mut Node)
+                as *const ExpressionStatement;
+        if vector::<*mut Statement, allocator<*mut Statement>>::empty(&raw const body)
+            && !expression.is_null()
+            && (*expression).is_directive
+        {
+            vector::<*mut Statement, allocator<*mut Statement>>::push_back_copy(&raw mut head, statement); // the directive prologue stays in front
         } else {
-            VectorStatementPtrAllocator::push_back(&raw mut body, statement);
+            vector::<*mut Statement, allocator<*mut Statement>>::push_back_copy(&raw mut body, statement);
         }
     }
-    if VectorStatementPtrAllocator::empty(&raw const body) {
-        <basic_string<i8>>::construct_with_s(ret, rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+    if vector::<*mut Statement, allocator<*mut Statement>>::empty(&raw const body) {
+        *ret = string::with_s(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
         return;
     }
-    {
-        rt::temp!(t, VectorStatementPtrAllocator);
-        rt::temp!(t_2, VectorStatementPtrAllocator);
-        VectorStatementPtrAllocator::push_back_move_move(
-            &raw mut head,
-            try_(
-                tree.get(),
-                {
-                    VectorStatementPtrAllocator::construct_copy(t.p(), &raw const body);
-                    t.live()
-                },
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"redline_exception".as_ptr(),
-                    __size: 17,
-                    _of: std::marker::PhantomData,
-                },
-                {
-                    *t_2.p() = VectorStatementPtrAllocator::new();
-                    t_2.live()
-                },
-                std::ptr::null_mut::<VectorStatementPtrAllocator>(),
-            ) as *mut Statement,
-        );
-    }
-    VectorStatementPtrAllocator::assign_move(&raw mut (*root).body, &raw mut head);
+    vector::<*mut Statement, allocator<*mut Statement>>::push_back_move(
+        &raw mut head,
+        try_(
+            tree.get(),
+            &mut rt::scoped(vector::<*mut Statement, allocator<*mut Statement>>::new_copy(&raw const body)).0,
+            string_view::of(c"redline_exception"),
+            &mut rt::scoped(vector::<*mut Statement, allocator<*mut Statement>>::new()).0,
+            std::ptr::null_mut::<vector<*mut Statement, allocator<*mut Statement>>>(),
+        ) as *mut Statement,
+    );
+    vector::<*mut Statement, allocator<*mut Statement>>::assign_move(&raw mut (*root).body, &raw mut head);
     print(ret, root as *const Node, &PrintOptions::new());
 }
 
 /// Builds a strategy from its name and params; nullptr with a message if the
 /// name or a parameter is unknown or out of range.
-#[cfg(feature = "redline")]
 pub unsafe fn create_amplify_strategy(
-    name: basic_string_view<i8, CharTraitsI8>,
+    name: string_view,
     params: *const JsonValue,
-    error: *mut basic_string<i8>,
-) -> UniquePtrAmplifyStrategy {
-    if name.empty()
-        || eq(
-            name,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"flags".as_ptr(),
-                __size: 5,
-                _of: std::marker::PhantomData,
-            },
-        )
-    {
-        rt::object!(settings = FlagsStrategySettings::construct());
-        if !FlagsStrategy::read(params, settings, error) {
-            return UniquePtrAmplifyStrategy::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
+    error: *mut string,
+) -> unique_ptr<AmplifyStrategy, default_delete<AmplifyStrategy>> {
+    if name.empty() || eq(name, string_view::of(c"flags")) {
+        rt::scoped!(FlagsStrategySettings, settings = FlagsStrategySettings::new());
+        if !FlagsStrategy::read(params, &raw mut settings, error) {
+            return unique_ptr::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
         }
-        return UniquePtrAmplifyStrategy::from_unique_ptr::<UniquePtrFlagsStrategy, FlagsStrategy>(
-            &mut rt::scoped(make_unique_with_args_move::<FlagsStrategySettings, FlagsStrategy>(settings)).0,
+        return unique_ptr::<AmplifyStrategy, default_delete<AmplifyStrategy>>::from_unique_ptr::<
+            unique_ptr<FlagsStrategy, default_delete<FlagsStrategy>>,
+            FlagsStrategy,
+        >(
+            &mut rt::scoped(make_unique_with_args_move::<FlagsStrategySettings, FlagsStrategy>(&raw mut settings)).0,
         );
     }
-    if eq(
-        name,
-        basic_string_view::<i8, CharTraitsI8> { __data: c"none".as_ptr(), __size: 4, _of: std::marker::PhantomData },
-    ) {
-        if JsonValue::is_object(params) && !VectorStringPairAllocatorJsonValue::empty(JsonValue::as_object(params)) {
-            <basic_string<i8>>::assign_str_2(error, c"amplify strategy none takes no params".as_ptr());
-            return UniquePtrAmplifyStrategy::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
+    if eq(name, string_view::of(c"none")) {
+        if JsonValue::is_object(params) && !VectorStringPairJsonValue::empty(JsonValue::as_object(params)) {
+            string::assign_str_2(error, c"amplify strategy none takes no params".as_ptr());
+            return unique_ptr::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
         }
-        return UniquePtrAmplifyStrategy::from_unique_ptr::<UniquePtrNoneStrategy, NoneStrategy>(
-            &mut rt::scoped(make_unique::<NoneStrategy>(NoneStrategy::new())).0,
+        return unique_ptr::<AmplifyStrategy, default_delete<AmplifyStrategy>>::from_unique_ptr::<
+            unique_ptr<NoneStrategy, default_delete<NoneStrategy>>,
+            NoneStrategy,
+        >(
+            &mut rt::scoped(make_unique::<NoneStrategy, unique_ptr<NoneStrategy, default_delete<NoneStrategy>>>(
+                NoneStrategy::new(),
+            ))
+            .0,
         );
     }
     {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_2, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        add_move_str(
+        rt::temp!(t, string);
+        rt::temp!(t_2, string);
+        rt::temp!(t_3, string);
+        add_str_string(
             t_3.p(),
             {
-                add_str_move(t_2.p(), c"unknown amplify strategy \"".as_ptr(), {
-                    <basic_string<i8>>::construct_with_t(t.p(), name, rt::zeroed!(allocator<i8>));
+                add_str(t_2.p(), c"unknown amplify strategy \"".as_ptr(), {
+                    *t.p() = string::with_t(name, rt::zeroed!(allocator<i8>));
                     t.live()
                 });
                 t_2.live()
             },
             c"\" (known: flags, none)".as_ptr(),
         );
-        <basic_string<i8>>::assign_move(error, t_3.live());
+        string::assign_move(error, t_3.live());
     }
-    UniquePtrAmplifyStrategy::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())
+    unique_ptr::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())
 }
 
-#[cfg(feature = "redline")]
-pub unsafe fn amplify_strategies(ret: *mut VectorAmplifyStrategyInfo) {
-    {
+pub unsafe fn amplify_strategies(ret: *mut vector<AmplifyStrategyInfo, allocator<AmplifyStrategyInfo>>) {
+    *ret = {
         rt::temp!(t, [AmplifyStrategyInfo; 2]);
         let a = t.p() as *mut AmplifyStrategyInfo;
-        (*a).name = basic_string_view::<i8, CharTraitsI8> {
-            __data: c"flags".as_ptr(),
-            __size: 5,
-            _of: std::marker::PhantomData,
-        };
-        (*a).doc = basic_string_view::<i8, CharTraitsI8> { __data: c"extra d8 flags from stack rules, then the plain loop; each candidate runs fresh processes with --stress-runs".as_ptr(), __size: 108, _of: std::marker::PhantomData };
+        (*a).name = string_view::of(c"flags");
+        (*a).doc = string_view::of(c"extra d8 flags from stack rules, then the plain loop; each candidate runs fresh processes with --stress-runs");
         FlagsStrategy::specs(&raw mut (*a).params);
         *a.add(1) = AmplifyStrategyInfo {
-            name: basic_string_view::<i8, CharTraitsI8> {
-                __data: c"none".as_ptr(),
-                __size: 4,
-                _of: std::marker::PhantomData,
-            },
-            doc: basic_string_view::<i8, CharTraitsI8> {
-                __data: c"the amplify step is off".as_ptr(),
-                __size: 23,
-                _of: std::marker::PhantomData,
-            },
-            params: VectorParamSpec::new(),
+            name: string_view::of(c"none"),
+            doc: string_view::of(c"the amplify step is off"),
+            params: vector::<ParamSpec, allocator<ParamSpec>>::new(),
         };
-        VectorAmplifyStrategyInfo::construct_from_initializer_list_initializer_list(
-            ret,
-            initializer_list::<AmplifyStrategyInfo> { __begin: t.live() as *const AmplifyStrategyInfo, __size: 2 },
-        );
-    }
+        vector::<AmplifyStrategyInfo, allocator<AmplifyStrategyInfo>>::from_initializer_list_initializer_list_2(
+            initializer_list::<AmplifyStrategyInfo>::of(t.live()),
+        )
+    };
 }

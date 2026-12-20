@@ -4,13 +4,8 @@
 //
 // From src/snapshot/embedded/platform-embedded-file-writer-base.cc, src/snapshot/embedded/platform-embedded-file-writer-base.h
 
-use crate::lib::memory::{
-    UniquePtrPlatformEmbeddedFileWriterAIX, UniquePtrPlatformEmbeddedFileWriterBase,
-    UniquePtrPlatformEmbeddedFileWriterGeneric, UniquePtrPlatformEmbeddedFileWriterMac,
-    UniquePtrPlatformEmbeddedFileWriterWin, UniquePtrPlatformEmbeddedFileWriterZOS, allocator, make_unique,
-    make_unique_embedded_target_arch,
-};
-use crate::lib::string::{basic_string, eq_str};
+use crate::lib::memory::{Delete, allocator, default_delete, make_unique, make_unique_embedded_target_arch, unique_ptr};
+use crate::lib::string::{eq_str, string};
 use crate::lib::x86_64_linux_gnu::bits::types::struct_FILE::IOFILE;
 use crate::src::base::logging::{cmp_eq_impl_i32, unreachable, v8_fatal};
 use crate::src::common::globals::SYSTEM_POINTER_SIZE;
@@ -33,8 +28,8 @@ pub enum DataDirective {
 impl DataDirective {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn data_directive(number: u32) -> Self {
-        if !matches!(number, 0..=3) {
+    pub const fn from_raw(number: u32) -> Self {
+        if number > Self::Octa as u32 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -79,10 +74,12 @@ pub struct PlatformEmbeddedFileWriterBase {
 impl PlatformEmbeddedFileWriterBase {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self {
-            vptr: &raw const PLATFORM_EMBEDDED_FILE_WRITER_BASE_VTABLE.0.0.slots as *const rt::Table,
-            fp: std::ptr::null_mut::<IOFILE>(),
-        }
+        Self { vptr: rt::table!(PLATFORM_EMBEDDED_FILE_WRITER_BASE_VTABLE), fp: std::ptr::null_mut::<IOFILE>() }
+    }
+
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) {
+        ((**(this as *const *const PlatformEmbeddedFileWriterBaseVtable)).delete)(this)
     }
 
     #[inline]
@@ -94,20 +91,132 @@ impl PlatformEmbeddedFileWriterBase {
     #[inline]
     pub unsafe fn fp(this: *const Self) -> *mut IOFILE { (*this).fp }
 
+    #[inline(always)]
+    pub unsafe fn section_text(this: *mut Self) {
+        ((**(this as *const *const PlatformEmbeddedFileWriterBaseVtable)).section_text)(this)
+    }
+
+    #[inline(always)]
+    pub unsafe fn section_ro_data(this: *mut Self) {
+        ((**(this as *const *const PlatformEmbeddedFileWriterBaseVtable)).section_ro_data)(this)
+    }
+
+    #[inline(always)]
+    pub unsafe fn align_to_code_alignment(this: *mut Self) {
+        ((**(this as *const *const PlatformEmbeddedFileWriterBaseVtable)).align_to_code_alignment)(this)
+    }
+
+    #[inline(always)]
+    pub unsafe fn dyn_align_to_page_size_if_needed(this: *mut Self) {
+        ((**(this as *const *const PlatformEmbeddedFileWriterBaseVtable)).align_to_page_size_if_needed)(this)
+    }
+
     #[inline]
     pub unsafe fn align_to_page_size_if_needed(this: *mut Self) {}
+
+    #[inline(always)]
+    pub unsafe fn align_to_data_alignment(this: *mut Self) {
+        ((**(this as *const *const PlatformEmbeddedFileWriterBaseVtable)).align_to_data_alignment)(this)
+    }
+
+    #[inline(always)]
+    pub unsafe fn declare_uint32(this: *mut Self, name: *const i8, value: u32) {
+        ((**(this as *const *const PlatformEmbeddedFileWriterBaseVtable)).declare_uint32)(this, name, value)
+    }
+
+    #[inline(always)]
+    pub unsafe fn declare_symbol_global(this: *mut Self, name: *const i8) {
+        ((**(this as *const *const PlatformEmbeddedFileWriterBaseVtable)).declare_symbol_global)(this, name)
+    }
+
+    #[inline(always)]
+    pub unsafe fn declare_label(this: *mut Self, name: *const i8) {
+        ((**(this as *const *const PlatformEmbeddedFileWriterBaseVtable)).declare_label)(this, name)
+    }
+
+    #[inline(always)]
+    pub unsafe fn dyn_declare_label_prolog(this: *mut Self, name: *const i8) {
+        ((**(this as *const *const PlatformEmbeddedFileWriterBaseVtable)).declare_label_prolog)(this, name)
+    }
 
     #[inline]
     pub unsafe fn declare_label_prolog(this: *mut Self, name: *const i8) {}
 
+    #[inline(always)]
+    pub unsafe fn dyn_declare_label_epilogue(this: *mut Self) {
+        ((**(this as *const *const PlatformEmbeddedFileWriterBaseVtable)).declare_label_epilogue)(this)
+    }
+
     #[inline]
     pub unsafe fn declare_label_epilogue(this: *mut Self) {}
+
+    #[inline(always)]
+    pub unsafe fn source_info(this: *mut Self, fileid: i32, filename: *const i8, line: i32) {
+        ((**(this as *const *const PlatformEmbeddedFileWriterBaseVtable)).source_info)(this, fileid, filename, line)
+    }
+
+    #[inline(always)]
+    pub unsafe fn declare_function_begin(this: *mut Self, name: *const i8, size: u32) {
+        ((**(this as *const *const PlatformEmbeddedFileWriterBaseVtable)).declare_function_begin)(this, name, size)
+    }
+
+    #[inline(always)]
+    pub unsafe fn declare_function_end(this: *mut Self, name: *const i8) {
+        ((**(this as *const *const PlatformEmbeddedFileWriterBaseVtable)).declare_function_end)(this, name)
+    }
+
+    #[inline(always)]
+    pub unsafe fn dyn_hex_literal(this: *mut Self, value: usize) -> i32 {
+        ((**(this as *const *const PlatformEmbeddedFileWriterBaseVtable)).hex_literal)(this, value)
+    }
+
+    #[inline(always)]
+    pub unsafe fn comment(this: *mut Self, string: *const i8) {
+        ((**(this as *const *const PlatformEmbeddedFileWriterBaseVtable)).comment)(this, string)
+    }
 
     #[inline]
     pub unsafe fn newline(this: *mut Self) { rt::fprintf((*this).fp, c"\n".as_ptr(), rt::va!()); }
 
+    #[inline(always)]
+    pub unsafe fn file_prologue(this: *mut Self) {
+        ((**(this as *const *const PlatformEmbeddedFileWriterBaseVtable)).file_prologue)(this)
+    }
+
+    #[inline(always)]
+    pub unsafe fn declare_external_filename(this: *mut Self, fileid: i32, filename: *const i8) {
+        ((**(this as *const *const PlatformEmbeddedFileWriterBaseVtable)).declare_external_filename)(
+            this, fileid, filename,
+        )
+    }
+
+    #[inline(always)]
+    pub unsafe fn file_epilogue(this: *mut Self) {
+        ((**(this as *const *const PlatformEmbeddedFileWriterBaseVtable)).file_epilogue)(this)
+    }
+
+    #[inline(always)]
+    pub unsafe fn indented_data_directive(this: *mut Self, directive: DataDirective) -> i32 {
+        ((**(this as *const *const PlatformEmbeddedFileWriterBaseVtable)).indented_data_directive)(
+            this,
+            directive as u32,
+        )
+    }
+
+    #[inline(always)]
+    pub unsafe fn dyn_byte_chunk_data_directive(this: *const Self) -> DataDirective {
+        DataDirective::from_raw(
+            ((**(this as *const *const PlatformEmbeddedFileWriterBaseVtable)).byte_chunk_data_directive)(this)
+        )
+    }
+
     #[inline]
     pub unsafe fn byte_chunk_data_directive(this: *const Self) -> DataDirective { DataDirective::Octa }
+
+    #[inline(always)]
+    pub unsafe fn dyn_write_byte_chunk(this: *mut Self, data: *const u8) -> i32 {
+        ((**(this as *const *const PlatformEmbeddedFileWriterBaseVtable)).write_byte_chunk)(this, data)
+    }
 
     /// This awkward interface works around the fact that unwind data emission
     /// is both high-level and platform-dependent. The former implies it should
@@ -194,6 +303,8 @@ pub static PLATFORM_EMBEDDED_FILE_WRITER_BASE_VTABLE: rt::Const<(rt::VTable<Plat
         },
     },));
 
+rt::forward!(PlatformEmbeddedFileWriterBase as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
+
 pub unsafe fn pointer_size_directive() -> DataDirective {
     if SYSTEM_POINTER_SIZE == 8 {
         DataDirective::Quad
@@ -222,9 +333,7 @@ pub unsafe fn data_directive_size(directive: DataDirective) -> i32 {
 
 impl PlatformEmbeddedFileWriterBase {
     pub unsafe fn write_byte_chunk(this: *mut Self, data: *const u8) -> i32 {
-        let size = data_directive_size(DataDirective::data_directive(((**(this
-            as *const *const PlatformEmbeddedFileWriterBaseVtable))
-            .byte_chunk_data_directive)(this))) as usize;
+        let size = data_directive_size(Self::dyn_byte_chunk_data_directive(this)) as usize;
         let half_size = size / 2;
         let mut high: usize = 0;
         let mut low: usize = 0;
@@ -260,14 +369,14 @@ pub unsafe fn to_embedded_target_arch(s: *const i8) -> EmbeddedTargetArch {
     if s.is_null() {
         return default_embedded_target_arch();
     }
-    rt::object!(basic_string<i8>, string = <basic_string<i8>>::construct_with_s(s, rt::zeroed!(allocator<i8>)));
-    if eq_str(string, c"arm".as_ptr()) {
+    rt::scoped!(string, string = string::with_s(s, rt::zeroed!(allocator<i8>)));
+    if eq_str(&raw const string, c"arm".as_ptr()) {
         EmbeddedTargetArch::Arm
-    } else if eq_str(string, c"arm64".as_ptr()) {
+    } else if eq_str(&raw const string, c"arm64".as_ptr()) {
         EmbeddedTargetArch::Arm64
-    } else if eq_str(string, c"ia32".as_ptr()) {
+    } else if eq_str(&raw const string, c"ia32".as_ptr()) {
         EmbeddedTargetArch::IA32
-    } else if eq_str(string, c"x64".as_ptr()) {
+    } else if eq_str(&raw const string, c"x64".as_ptr()) {
         EmbeddedTargetArch::X64
     } else {
         EmbeddedTargetArch::Generic
@@ -280,23 +389,23 @@ pub unsafe fn to_embedded_target_os(s: *const i8) -> EmbeddedTargetOs {
     if s.is_null() {
         return default_embedded_target_os();
     }
-    rt::object!(basic_string<i8>, string = <basic_string<i8>>::construct_with_s(s, rt::zeroed!(allocator<i8>)));
+    rt::scoped!(string, string = string::with_s(s, rt::zeroed!(allocator<i8>)));
     // Python 3.9+ on IBM i returns os400 as sys.platform instead of aix
-    if eq_str(string, c"aix".as_ptr()) || eq_str(string, c"os400".as_ptr()) {
+    if eq_str(&raw const string, c"aix".as_ptr()) || eq_str(&raw const string, c"os400".as_ptr()) {
         EmbeddedTargetOs::AIX
-    } else if eq_str(string, c"android".as_ptr()) {
+    } else if eq_str(&raw const string, c"android".as_ptr()) {
         EmbeddedTargetOs::Android
-    } else if eq_str(string, c"chromeos".as_ptr()) {
+    } else if eq_str(&raw const string, c"chromeos".as_ptr()) {
         EmbeddedTargetOs::ChromeOS
-    } else if eq_str(string, c"fuchsia".as_ptr()) {
+    } else if eq_str(&raw const string, c"fuchsia".as_ptr()) {
         EmbeddedTargetOs::Fuchsia
-    } else if eq_str(string, c"ios".as_ptr()) || eq_str(string, c"mac".as_ptr()) {
+    } else if eq_str(&raw const string, c"ios".as_ptr()) || eq_str(&raw const string, c"mac".as_ptr()) {
         EmbeddedTargetOs::Mac
-    } else if eq_str(string, c"win".as_ptr()) {
+    } else if eq_str(&raw const string, c"win".as_ptr()) {
         EmbeddedTargetOs::Win
-    } else if eq_str(string, c"starboard".as_ptr()) {
+    } else if eq_str(&raw const string, c"starboard".as_ptr()) {
         EmbeddedTargetOs::Starboard
-    } else if eq_str(string, c"zos".as_ptr()) {
+    } else if eq_str(&raw const string, c"zos".as_ptr()) {
         EmbeddedTargetOs::ZOS
     } else {
         EmbeddedTargetOs::Generic
@@ -307,7 +416,7 @@ pub unsafe fn to_embedded_target_os(s: *const i8) -> EmbeddedTargetOs {
 pub unsafe fn new_platform_embedded_file_writer(
     target_arch: *const i8,
     target_os: *const i8,
-) -> UniquePtrPlatformEmbeddedFileWriterBase {
+) -> unique_ptr<PlatformEmbeddedFileWriterBase, default_delete<PlatformEmbeddedFileWriterBase>> {
     let embedded_target_arch = to_embedded_target_arch(target_arch);
     let mut embedded_target_os = to_embedded_target_os(target_os);
     if matches!(embedded_target_os, EmbeddedTargetOs::Starboard) {
@@ -329,8 +438,8 @@ pub unsafe fn new_platform_embedded_file_writer(
         }
     }
     if matches!(embedded_target_os, EmbeddedTargetOs::AIX) {
-        UniquePtrPlatformEmbeddedFileWriterBase::from_unique_ptr::<
-            UniquePtrPlatformEmbeddedFileWriterAIX,
+        unique_ptr::<PlatformEmbeddedFileWriterBase, default_delete<PlatformEmbeddedFileWriterBase>>::from_unique_ptr::<
+            unique_ptr<PlatformEmbeddedFileWriterAIX, default_delete<PlatformEmbeddedFileWriterAIX>>,
             PlatformEmbeddedFileWriterAIX,
         >(
             &mut rt::scoped(make_unique_embedded_target_arch::<PlatformEmbeddedFileWriterAIX>(
@@ -340,8 +449,8 @@ pub unsafe fn new_platform_embedded_file_writer(
             .0,
         )
     } else if matches!(embedded_target_os, EmbeddedTargetOs::Mac) {
-        UniquePtrPlatformEmbeddedFileWriterBase::from_unique_ptr::<
-            UniquePtrPlatformEmbeddedFileWriterMac,
+        unique_ptr::<PlatformEmbeddedFileWriterBase, default_delete<PlatformEmbeddedFileWriterBase>>::from_unique_ptr::<
+            unique_ptr<PlatformEmbeddedFileWriterMac, default_delete<PlatformEmbeddedFileWriterMac>>,
             PlatformEmbeddedFileWriterMac,
         >(
             &mut rt::scoped(make_unique_embedded_target_arch::<PlatformEmbeddedFileWriterMac>(
@@ -351,8 +460,8 @@ pub unsafe fn new_platform_embedded_file_writer(
             .0,
         )
     } else if matches!(embedded_target_os, EmbeddedTargetOs::Win) {
-        UniquePtrPlatformEmbeddedFileWriterBase::from_unique_ptr::<
-            UniquePtrPlatformEmbeddedFileWriterWin,
+        unique_ptr::<PlatformEmbeddedFileWriterBase, default_delete<PlatformEmbeddedFileWriterBase>>::from_unique_ptr::<
+            unique_ptr<PlatformEmbeddedFileWriterWin, default_delete<PlatformEmbeddedFileWriterWin>>,
             PlatformEmbeddedFileWriterWin,
         >(
             &mut rt::scoped(make_unique_embedded_target_arch::<PlatformEmbeddedFileWriterWin>(
@@ -362,8 +471,8 @@ pub unsafe fn new_platform_embedded_file_writer(
             .0,
         )
     } else if matches!(embedded_target_os, EmbeddedTargetOs::ZOS) {
-        UniquePtrPlatformEmbeddedFileWriterBase::from_unique_ptr::<
-            UniquePtrPlatformEmbeddedFileWriterZOS,
+        unique_ptr::<PlatformEmbeddedFileWriterBase, default_delete<PlatformEmbeddedFileWriterBase>>::from_unique_ptr::<
+            unique_ptr<PlatformEmbeddedFileWriterZOS, default_delete<PlatformEmbeddedFileWriterZOS>>,
             PlatformEmbeddedFileWriterZOS,
         >(
             &mut rt::scoped(make_unique_embedded_target_arch::<PlatformEmbeddedFileWriterZOS>(
@@ -373,11 +482,14 @@ pub unsafe fn new_platform_embedded_file_writer(
             .0,
         )
     } else {
-        UniquePtrPlatformEmbeddedFileWriterBase::from_unique_ptr::<
-            UniquePtrPlatformEmbeddedFileWriterGeneric,
+        unique_ptr::<PlatformEmbeddedFileWriterBase, default_delete<PlatformEmbeddedFileWriterBase>>::from_unique_ptr::<
+            unique_ptr<PlatformEmbeddedFileWriterGeneric, default_delete<PlatformEmbeddedFileWriterGeneric>>,
             PlatformEmbeddedFileWriterGeneric,
         >(
-            &mut rt::scoped(make_unique::<PlatformEmbeddedFileWriterGeneric>(PlatformEmbeddedFileWriterGeneric::new(
+            &mut rt::scoped(make_unique::<
+                PlatformEmbeddedFileWriterGeneric,
+                unique_ptr<PlatformEmbeddedFileWriterGeneric, default_delete<PlatformEmbeddedFileWriterGeneric>>,
+            >(PlatformEmbeddedFileWriterGeneric::new(
                 embedded_target_arch,
                 embedded_target_os,
             )))

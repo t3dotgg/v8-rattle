@@ -4,13 +4,15 @@
 //
 // From src/codegen/x64/macro-assembler-x64.h
 
-use crate::src::base::bit_field::{BIT_FIELD_SHIFT_0, BitFieldCodeKind, BitFieldFunctionKind0};
+use crate::src::base::bit_field::{BIT_FIELD_SHIFT_0, BitField};
+use crate::src::objects::code_kind::CodeKind;
+use crate::src::objects::function_kind::FunctionKind;
 
 pub const DECODE_FIELD_SHIFT_FUNCTION_KIND: i32 = BIT_FIELD_SHIFT_0;
 
 pub const DECODE_FIELD_SHIFT_CODE_KIND: i32 = BIT_FIELD_SHIFT_0;
 
-pub const DECODE_FIELD_MASK_CODE_KIND: i32 = (BitFieldCodeKind::MASK_CODE_KIND >> BIT_FIELD_SHIFT_0) as i32;
+pub const DECODE_FIELD_MASK_CODE_KIND: i32 = (<BitField<CodeKind, 0, 4>>::MASK_CODE_KIND >> BIT_FIELD_SHIFT_0) as i32;
 
 pub const DECODE_FIELD_MASK_FUNCTION_KIND: i32 =
-    (BitFieldFunctionKind0::MASK_FUNCTION_KIND >> BIT_FIELD_SHIFT_0) as i32;
+    (<BitField<FunctionKind, 0, 5>>::MASK_FUNCTION_KIND >> BIT_FIELD_SHIFT_0) as i32;

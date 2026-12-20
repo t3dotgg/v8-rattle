@@ -11,6 +11,7 @@ use crate::lib::optional::{NULLOPT, optional};
 use crate::lib::source_location::source_location;
 use crate::lib::utility::make_pair;
 use crate::src::builtins::builtins::{Builtins, Generate};
+use crate::src::builtins::builtins_array_gen::Parameter;
 use crate::src::builtins::builtins_descriptors::{
     BuiltinArrayIncludesInterfaceDescriptorParameterIndices_22,
     BuiltinArrayIncludesInterfaceDescriptorParameterIndices_79,
@@ -34,21 +35,21 @@ use crate::src::builtins::builtins_descriptors::{
     BuiltinArrayIncludesInterfaceDescriptorParameterIndices_97,
 };
 use crate::src::builtins::copies::lib::source_location::{
-    SOURCE_LOCATION_IMPL_1058_VALUE, SOURCE_LOCATION_IMPL_1079_VALUE, SOURCE_LOCATION_IMPL_1135_VALUE,
-    SOURCE_LOCATION_IMPL_1144_VALUE, SOURCE_LOCATION_IMPL_1150_VALUE, SOURCE_LOCATION_IMPL_1167_VALUE,
-    SOURCE_LOCATION_IMPL_1169_VALUE, SOURCE_LOCATION_IMPL_1173_VALUE, SOURCE_LOCATION_IMPL_129_VALUE,
-    SOURCE_LOCATION_IMPL_1300_VALUE, SOURCE_LOCATION_IMPL_1366_VALUE, SOURCE_LOCATION_IMPL_1398_VALUE,
-    SOURCE_LOCATION_IMPL_1456_VALUE, SOURCE_LOCATION_IMPL_1476_VALUE, SOURCE_LOCATION_IMPL_1582_VALUE,
-    SOURCE_LOCATION_IMPL_1598_VALUE, SOURCE_LOCATION_IMPL_1603_VALUE, SOURCE_LOCATION_IMPL_1630_VALUE,
-    SOURCE_LOCATION_IMPL_1647_VALUE, SOURCE_LOCATION_IMPL_1697_VALUE, SOURCE_LOCATION_IMPL_16_VALUE,
-    SOURCE_LOCATION_IMPL_1871_VALUE, SOURCE_LOCATION_IMPL_1876_VALUE, SOURCE_LOCATION_IMPL_1892_VALUE,
+    SOURCE_LOCATION_IMPL_1054_VALUE, SOURCE_LOCATION_IMPL_1077_VALUE, SOURCE_LOCATION_IMPL_1133_VALUE,
+    SOURCE_LOCATION_IMPL_1142_VALUE, SOURCE_LOCATION_IMPL_1148_VALUE, SOURCE_LOCATION_IMPL_1164_VALUE,
+    SOURCE_LOCATION_IMPL_1166_VALUE, SOURCE_LOCATION_IMPL_1170_VALUE, SOURCE_LOCATION_IMPL_1297_VALUE,
+    SOURCE_LOCATION_IMPL_129_VALUE, SOURCE_LOCATION_IMPL_1363_VALUE, SOURCE_LOCATION_IMPL_1395_VALUE,
+    SOURCE_LOCATION_IMPL_1453_VALUE, SOURCE_LOCATION_IMPL_1473_VALUE, SOURCE_LOCATION_IMPL_1579_VALUE,
+    SOURCE_LOCATION_IMPL_1596_VALUE, SOURCE_LOCATION_IMPL_1601_VALUE, SOURCE_LOCATION_IMPL_1628_VALUE,
+    SOURCE_LOCATION_IMPL_1645_VALUE, SOURCE_LOCATION_IMPL_1695_VALUE, SOURCE_LOCATION_IMPL_16_VALUE,
+    SOURCE_LOCATION_IMPL_1872_VALUE, SOURCE_LOCATION_IMPL_1877_VALUE, SOURCE_LOCATION_IMPL_1892_VALUE,
     SOURCE_LOCATION_IMPL_1905_VALUE, SOURCE_LOCATION_IMPL_1951_VALUE, SOURCE_LOCATION_IMPL_1962_VALUE,
     SOURCE_LOCATION_IMPL_1981_VALUE, SOURCE_LOCATION_IMPL_2000_VALUE, SOURCE_LOCATION_IMPL_2001_VALUE,
-    SOURCE_LOCATION_IMPL_200_VALUE, SOURCE_LOCATION_IMPL_246_VALUE, SOURCE_LOCATION_IMPL_317_VALUE,
-    SOURCE_LOCATION_IMPL_375_VALUE, SOURCE_LOCATION_IMPL_419_VALUE, SOURCE_LOCATION_IMPL_479_VALUE,
-    SOURCE_LOCATION_IMPL_608_VALUE, SOURCE_LOCATION_IMPL_644_VALUE, SOURCE_LOCATION_IMPL_655_VALUE,
-    SOURCE_LOCATION_IMPL_737_VALUE, SOURCE_LOCATION_IMPL_746_VALUE, SOURCE_LOCATION_IMPL_779_VALUE,
-    SOURCE_LOCATION_IMPL_795_VALUE, SOURCE_LOCATION_IMPL_866_VALUE, SOURCE_LOCATION_IMPL_950_VALUE,
+    SOURCE_LOCATION_IMPL_200_VALUE, SOURCE_LOCATION_IMPL_245_VALUE, SOURCE_LOCATION_IMPL_317_VALUE,
+    SOURCE_LOCATION_IMPL_375_VALUE, SOURCE_LOCATION_IMPL_420_VALUE, SOURCE_LOCATION_IMPL_479_VALUE,
+    SOURCE_LOCATION_IMPL_606_VALUE, SOURCE_LOCATION_IMPL_642_VALUE, SOURCE_LOCATION_IMPL_652_VALUE,
+    SOURCE_LOCATION_IMPL_733_VALUE, SOURCE_LOCATION_IMPL_742_VALUE, SOURCE_LOCATION_IMPL_775_VALUE,
+    SOURCE_LOCATION_IMPL_791_VALUE, SOURCE_LOCATION_IMPL_862_VALUE, SOURCE_LOCATION_IMPL_947_VALUE,
 };
 use crate::src::codegen::code_stub_assembler::CodeStubAssembler;
 use crate::src::codegen::define_code_stub_assembler_macros::bind;
@@ -58,8 +59,7 @@ use crate::src::codegen::tnode::{Int32T, IntegralT, TNode};
 use crate::src::common::globals::{BranchHint, GotoHint, OrdinaryToPrimitiveHint, TAGGED_SIZE};
 use crate::src::common::message_template::MessageTemplate;
 use crate::src::compiler::code_assembler::{
-    CodeAssembler, CodeAssemblerCheckedNode, CodeAssemblerLabel, CodeAssemblerLabelType, CodeAssemblerState, Parameter,
-    cast_2,
+    CodeAssembler, CodeAssemblerCheckedNode, CodeAssemblerLabel, CodeAssemblerLabelType, CodeAssemblerState, cast_2,
 };
 use crate::src::date::date::DateCache;
 use crate::src::execution::isolate_data_fields::IsolateFieldId;
@@ -69,7 +69,7 @@ use crate::src::objects::js_objects::{JSDate, JSDateFieldIndex};
 use crate::src::objects::objects::Object;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::String;
-use crate::src::objects::union::{UnionHeapObject, UnionObject};
+use crate::src::objects::union::{MaybeObject, UnionHeapObject};
 use rt::offset_of;
 
 // -----------------------------------------------------------------------------
@@ -107,7 +107,7 @@ impl DateBuiltinsAssembler {
             &raw mut (*this).base.base_code_assembler,
             TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_smi(
                 this as *mut CodeStubAssembler,
-                TNode::<UnionHeapObject>::from_t_node_object(receiver),
+                TNode::<MaybeObject>::from_t_node_object(receiver),
             )),
             receiver_not_date,
             GotoHint::None,
@@ -151,7 +151,7 @@ impl DateBuiltinsAssembler {
                 rt::EMPTY.as_ptr(),
             ));
         // Load the specified date field, falling back to the runtime as necessary.
-        if field_index < JSDateFieldIndex::FirstUncachedField as i32 {
+        if field_index < JSDateFieldIndex::FIRST_UNCACHED_FIELD as i32 {
             rt::object!(
                 stamp_mismatch = CodeAssemblerLabel::construct(
                     &raw mut (*this).base.base_code_assembler,
@@ -172,8 +172,8 @@ impl DateBuiltinsAssembler {
                 &raw mut (*this).base.base_code_assembler,
                 TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_not_equal(
                     this as *mut CodeStubAssembler,
-                    TNode::<UnionObject>::from_t_node_object(date_cache_stamp),
-                    TNode::<UnionObject>::from_t_node_object(cache_stamp),
+                    TNode::<UnionHeapObject>::from_t_node_object(date_cache_stamp),
+                    TNode::<UnionHeapObject>::from_t_node_object(cache_stamp),
                     SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_16_VALUE.p() }),
                 )),
                 stamp_mismatch,
@@ -217,7 +217,7 @@ impl DateBuiltinsAssembler {
             // DisallowGarbageCollection and cannot allocate the HeapNumber that a
             // fractional-minute offset needs. Divide here instead. The cached path
             // above would skip this, so the field must be uncached.
-            const { assert!(JSDateFieldIndex::TimezoneOffset as i32 >= JSDateFieldIndex::FirstUncachedField as i32) };
+            const { assert!(JSDateFieldIndex::TimezoneOffset as i32 >= JSDateFieldIndex::FIRST_UNCACHED_FIELD as i32) };
             rt::object!(
                 if_nan = CodeAssemblerLabel::construct(
                     &raw mut (*this).base.base_code_assembler,
@@ -228,7 +228,7 @@ impl DateBuiltinsAssembler {
                 &raw mut (*this).base.base_code_assembler,
                 TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_smi(
                     this as *mut CodeStubAssembler,
-                    TNode::<UnionHeapObject>::from_t_node_object(result),
+                    TNode::<MaybeObject>::from_t_node_object(result),
                 )),
                 if_nan,
                 GotoHint::None,
@@ -286,12 +286,12 @@ impl DatePrototypeGetDateAssembler {
         let context = Self::parameter::<Context>(
             this,
             BuiltinArrayIncludesInterfaceDescriptorParameterIndices_79::Context,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1456_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1453_VALUE.p() }),
         );
         let receiver = Self::parameter::<Object>(
             this,
             BuiltinArrayIncludesInterfaceDescriptorParameterIndices_79::Receiver,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1476_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1473_VALUE.p() }),
         );
         DateBuiltinsAssembler::generate_date_prototype_get_field(
             this as *mut DateBuiltinsAssembler,
@@ -361,7 +361,7 @@ impl DatePrototypeGetDayAssembler {
         let receiver = Self::parameter::<Object>(
             this,
             BuiltinArrayIncludesInterfaceDescriptorParameterIndices_80::Receiver,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1582_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1579_VALUE.p() }),
         );
         DateBuiltinsAssembler::generate_date_prototype_get_field(
             this as *mut DateBuiltinsAssembler,
@@ -426,12 +426,12 @@ impl DatePrototypeGetFullYearAssembler {
         let context = Self::parameter::<Context>(
             this,
             BuiltinArrayIncludesInterfaceDescriptorParameterIndices_81::Context,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1173_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1170_VALUE.p() }),
         );
         let receiver = Self::parameter::<Object>(
             this,
             BuiltinArrayIncludesInterfaceDescriptorParameterIndices_81::Receiver,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_746_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_742_VALUE.p() }),
         );
         DateBuiltinsAssembler::generate_date_prototype_get_field(
             this as *mut DateBuiltinsAssembler,
@@ -496,12 +496,12 @@ impl DatePrototypeGetHoursAssembler {
         let context = Self::parameter::<Context>(
             this,
             BuiltinArrayIncludesInterfaceDescriptorParameterIndices_82::Context,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1630_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1628_VALUE.p() }),
         );
         let receiver = Self::parameter::<Object>(
             this,
             BuiltinArrayIncludesInterfaceDescriptorParameterIndices_82::Receiver,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_737_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_733_VALUE.p() }),
         );
         DateBuiltinsAssembler::generate_date_prototype_get_field(
             this as *mut DateBuiltinsAssembler,
@@ -643,7 +643,7 @@ impl DatePrototypeGetMinutesAssembler {
         let receiver = Self::parameter::<Object>(
             this,
             BuiltinArrayIncludesInterfaceDescriptorParameterIndices_84::Receiver,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1167_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1164_VALUE.p() }),
         );
         DateBuiltinsAssembler::generate_date_prototype_get_field(
             this as *mut DateBuiltinsAssembler,
@@ -708,7 +708,7 @@ impl DatePrototypeGetMonthAssembler {
         let context = Self::parameter::<Context>(
             this,
             BuiltinArrayIncludesInterfaceDescriptorParameterIndices_85::Context,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_246_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_245_VALUE.p() }),
         );
         let receiver = Self::parameter::<Object>(
             this,
@@ -778,12 +778,12 @@ impl DatePrototypeGetSecondsAssembler {
         let context = Self::parameter::<Context>(
             this,
             BuiltinArrayIncludesInterfaceDescriptorParameterIndices_86::Context,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_644_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_642_VALUE.p() }),
         );
         let receiver = Self::parameter::<Object>(
             this,
             BuiltinArrayIncludesInterfaceDescriptorParameterIndices_86::Receiver,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_866_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_862_VALUE.p() }),
         );
         DateBuiltinsAssembler::generate_date_prototype_get_field(
             this as *mut DateBuiltinsAssembler,
@@ -848,12 +848,12 @@ impl DatePrototypeGetTimeAssembler {
         let context = Self::parameter::<Context>(
             this,
             BuiltinArrayIncludesInterfaceDescriptorParameterIndices_87::Context,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1603_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1601_VALUE.p() }),
         );
         let receiver = Self::parameter::<Object>(
             this,
             BuiltinArrayIncludesInterfaceDescriptorParameterIndices_87::Receiver,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_779_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_775_VALUE.p() }),
         );
         DateBuiltinsAssembler::generate_is_date_check(this as *mut DateBuiltinsAssembler, context, receiver);
         let date_receiver =
@@ -866,7 +866,7 @@ impl DatePrototypeGetTimeAssembler {
             &raw mut (*this).base.base.base_code_assembler,
             TNode::<Object>::from_t_node_number(CodeStubAssembler::change_float64_to_tagged(
                 &raw mut (*this).base.base,
-                CodeStubAssembler::load_object_field_float64_t(
+                CodeStubAssembler::load_object_field_as_float64_t(
                     &raw mut (*this).base.base,
                     TNode::<HeapObject>::from_t_node_js_date(date_receiver),
                     offset_of!(JSDate, value) as i32,
@@ -933,12 +933,12 @@ impl DatePrototypeGetTimezoneOffsetAssembler {
         let context = Self::parameter::<Context>(
             this,
             BuiltinArrayIncludesInterfaceDescriptorParameterIndices_88::Context,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_655_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_652_VALUE.p() }),
         );
         let receiver = Self::parameter::<Object>(
             this,
             BuiltinArrayIncludesInterfaceDescriptorParameterIndices_88::Receiver,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_795_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_791_VALUE.p() }),
         );
         DateBuiltinsAssembler::generate_date_prototype_get_field(
             this as *mut DateBuiltinsAssembler,
@@ -1005,7 +1005,7 @@ impl DatePrototypeGetUTCDateAssembler {
         let context = Self::parameter::<Context>(
             this,
             BuiltinArrayIncludesInterfaceDescriptorParameterIndices_89::Context,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1398_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1395_VALUE.p() }),
         );
         let receiver = Self::parameter::<Object>(
             this,
@@ -1080,7 +1080,7 @@ impl DatePrototypeGetUTCDayAssembler {
         let receiver = Self::parameter::<Object>(
             this,
             BuiltinArrayIncludesInterfaceDescriptorParameterIndices_90::Receiver,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1300_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1297_VALUE.p() }),
         );
         DateBuiltinsAssembler::generate_date_prototype_get_field(
             this as *mut DateBuiltinsAssembler,
@@ -1145,12 +1145,12 @@ impl DatePrototypeGetUTCFullYearAssembler {
         let context = Self::parameter::<Context>(
             this,
             BuiltinArrayIncludesInterfaceDescriptorParameterIndices_91::Context,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1135_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1133_VALUE.p() }),
         );
         let receiver = Self::parameter::<Object>(
             this,
             BuiltinArrayIncludesInterfaceDescriptorParameterIndices_91::Receiver,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1079_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1077_VALUE.p() }),
         );
         DateBuiltinsAssembler::generate_date_prototype_get_field(
             this as *mut DateBuiltinsAssembler,
@@ -1217,7 +1217,7 @@ impl DatePrototypeGetUTCHoursAssembler {
         let context = Self::parameter::<Context>(
             this,
             BuiltinArrayIncludesInterfaceDescriptorParameterIndices_92::Context,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1366_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1363_VALUE.p() }),
         );
         let receiver = Self::parameter::<Object>(
             this,
@@ -1290,12 +1290,12 @@ impl DatePrototypeGetUTCMillisecondsAssembler {
         let context = Self::parameter::<Context>(
             this,
             BuiltinArrayIncludesInterfaceDescriptorParameterIndices_93::Context,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1598_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1596_VALUE.p() }),
         );
         let receiver = Self::parameter::<Object>(
             this,
             BuiltinArrayIncludesInterfaceDescriptorParameterIndices_93::Receiver,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1647_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1645_VALUE.p() }),
         );
         DateBuiltinsAssembler::generate_date_prototype_get_field(
             this as *mut DateBuiltinsAssembler,
@@ -1367,7 +1367,7 @@ impl DatePrototypeGetUTCMinutesAssembler {
         let receiver = Self::parameter::<Object>(
             this,
             BuiltinArrayIncludesInterfaceDescriptorParameterIndices_94::Receiver,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1150_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1148_VALUE.p() }),
         );
         DateBuiltinsAssembler::generate_date_prototype_get_field(
             this as *mut DateBuiltinsAssembler,
@@ -1434,12 +1434,12 @@ impl DatePrototypeGetUTCMonthAssembler {
         let context = Self::parameter::<Context>(
             this,
             BuiltinArrayIncludesInterfaceDescriptorParameterIndices_95::Context,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_419_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_420_VALUE.p() }),
         );
         let receiver = Self::parameter::<Object>(
             this,
             BuiltinArrayIncludesInterfaceDescriptorParameterIndices_95::Receiver,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_950_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_947_VALUE.p() }),
         );
         DateBuiltinsAssembler::generate_date_prototype_get_field(
             this as *mut DateBuiltinsAssembler,
@@ -1504,12 +1504,12 @@ impl DatePrototypeGetUTCSecondsAssembler {
         let context = Self::parameter::<Context>(
             this,
             BuiltinArrayIncludesInterfaceDescriptorParameterIndices_96::Context,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1169_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1166_VALUE.p() }),
         );
         let receiver = Self::parameter::<Object>(
             this,
             BuiltinArrayIncludesInterfaceDescriptorParameterIndices_96::Receiver,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1871_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1872_VALUE.p() }),
         );
         DateBuiltinsAssembler::generate_date_prototype_get_field(
             this as *mut DateBuiltinsAssembler,
@@ -1594,7 +1594,7 @@ impl DatePrototypeValueOfAssembler {
             &raw mut (*this).base.base.base_code_assembler,
             TNode::<Object>::from_t_node_number(CodeStubAssembler::change_float64_to_tagged(
                 &raw mut (*this).base.base,
-                CodeStubAssembler::load_object_field_float64_t(
+                CodeStubAssembler::load_object_field_as_float64_t(
                     &raw mut (*this).base.base,
                     TNode::<HeapObject>::from_t_node_js_date(date_receiver),
                     offset_of!(JSDate, value) as i32,
@@ -1658,17 +1658,17 @@ impl DatePrototypeToPrimitiveAssembler {
         let context = Self::parameter::<Context>(
             this,
             BuiltinArrayIncludesInterfaceDescriptorParameterIndices_22::Context,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1144_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1142_VALUE.p() }),
         );
         let receiver = Self::parameter::<Object>(
             this,
             BuiltinArrayIncludesInterfaceDescriptorParameterIndices_22::Receiver,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1697_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1695_VALUE.p() }),
         );
         let hint = Self::parameter::<Object>(
             this,
             BuiltinArrayIncludesInterfaceDescriptorParameterIndices_22::Hint,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_608_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_606_VALUE.p() }),
         );
         // Check if the {receiver} is actually a JSReceiver.
         rt::object!(
@@ -1681,7 +1681,7 @@ impl DatePrototypeToPrimitiveAssembler {
             &raw mut (*this).base.base_code_assembler,
             TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_smi(
                 this as *mut CodeStubAssembler,
-                TNode::<UnionHeapObject>::from_t_node_object(receiver),
+                TNode::<MaybeObject>::from_t_node_object(receiver),
             )),
             receiver_is_invalid,
             GotoHint::None,
@@ -1722,8 +1722,8 @@ impl DatePrototypeToPrimitiveAssembler {
             &raw mut (*this).base.base_code_assembler,
             TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
                 this as *mut CodeStubAssembler,
-                TNode::<UnionObject>::from_t_node_object(hint),
-                TNode::<UnionObject>::from_t_node_string(number_string),
+                TNode::<UnionHeapObject>::from_t_node_object(hint),
+                TNode::<UnionHeapObject>::from_t_node_string(number_string),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1981_VALUE.p() }),
             )),
             hint_is_number,
@@ -1736,9 +1736,9 @@ impl DatePrototypeToPrimitiveAssembler {
             &raw mut (*this).base.base_code_assembler,
             TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
                 this as *mut CodeStubAssembler,
-                TNode::<UnionObject>::from_t_node_object(hint),
-                TNode::<UnionObject>::from_t_node_string(default_string),
-                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1876_VALUE.p() }),
+                TNode::<UnionHeapObject>::from_t_node_object(hint),
+                TNode::<UnionHeapObject>::from_t_node_string(default_string),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1877_VALUE.p() }),
             )),
             hint_is_string,
             GotoHint::None,
@@ -1750,9 +1750,9 @@ impl DatePrototypeToPrimitiveAssembler {
             &raw mut (*this).base.base_code_assembler,
             TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
                 this as *mut CodeStubAssembler,
-                TNode::<UnionObject>::from_t_node_object(hint),
-                TNode::<UnionObject>::from_t_node_string(string_string),
-                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1058_VALUE.p() }),
+                TNode::<UnionHeapObject>::from_t_node_object(hint),
+                TNode::<UnionHeapObject>::from_t_node_string(string_string),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1054_VALUE.p() }),
             )),
             hint_is_string,
             GotoHint::None,
@@ -1762,7 +1762,7 @@ impl DatePrototypeToPrimitiveAssembler {
             &raw mut (*this).base.base_code_assembler,
             TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_smi(
                 this as *mut CodeStubAssembler,
-                TNode::<UnionHeapObject>::from_t_node_object(hint),
+                TNode::<MaybeObject>::from_t_node_object(hint),
             )),
             hint_is_invalid,
             GotoHint::None,
@@ -1854,7 +1854,7 @@ impl DatePrototypeToPrimitiveAssembler {
             this as *mut CodeStubAssembler,
             context,
             MessageTemplate::IncompatibleMethodReceiver,
-            optional::<TNode<Object>>::from_v_6::<TNode<String>, String>(CodeAssembler::string_constant(
+            optional::<TNode<Object>>::from_v_3::<TNode<String>, String>(CodeAssembler::string_constant(
                 &raw mut (*this).base.base_code_assembler,
                 c"Date.prototype [ @@toPrimitive ]".as_ptr(),
             )),

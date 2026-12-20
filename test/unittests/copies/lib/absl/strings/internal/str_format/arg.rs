@@ -23,19 +23,19 @@ use crate::imports::{
     format_convert_impl_i8_2, format_convert_impl_int128, format_convert_impl_isize, format_convert_impl_string_view,
     format_convert_impl_uint128,
 };
-use crate::lib::absl::numeric::int128::{int128, uint128};
+use crate::lib::absl::numeric::int128::{Int128, Uint128};
 use crate::lib::absl::strings::internal::str_format::arg;
 use crate::lib::absl::strings::internal::str_format::arg::{
-    ArgConvertResult, FormatArgImpl, FormatArgImplData, FormatArgImplManager, FormatArgImplManagerByPointer,
-    FormatArgImplManagerStringView, VoidPtr, argument_to_conv_2,
+    ArgConvertResult, CharConvertResult, FloatingConvertResult, FormatArgImpl, FormatArgImplData, FormatArgImplManager,
+    FormatArgImplManagerByPointer, IntegralConvertResult, StringConvertResult, VoidPtr, argument_to_conv_2,
+    argument_to_conv_3,
 };
 use crate::lib::absl::strings::internal::str_format::extension::{
     FormatConversionCharInternal, FormatConversionSpecImpl, FormatSinkImpl, contains,
 };
-use crate::lib::absl::strings::str_format::FormatConversionCharSet;
-use crate::lib::string::CharTraitsI8;
-use crate::lib::string_view::basic_string_view;
-use crate::lib::type_traits::integral_constant;
+use crate::lib::absl::strings::str_format::{FormatConversionCharSet, format_conversion_char_set};
+use crate::lib::string_view::string_view;
+use crate::lib::type_traits::false_type;
 use crate::src::common::simd128::Simd128;
 use crate::src::utils::boxed_float::Float32;
 use crate::third_party::re2::src::re2::dfa::DFAState;
@@ -47,7 +47,7 @@ impl VoidPtr {
 }
 
 #[inline]
-pub unsafe fn extract_char_set(p1: ArgConvertResult<0x1fffb>) -> FormatConversionCharSet { 0x1fffb }
+pub unsafe fn extract_char_set(p1: CharConvertResult) -> FormatConversionCharSet { 0x1fffb }
 
 /// This function needs to be a template due to ambiguity regarding type
 /// conversions.
@@ -55,17 +55,15 @@ pub unsafe fn format_convert_impl(
     v: bool,
     conv: FormatConversionSpecImpl,
     sink: *mut FormatSinkImpl,
-) -> ArgConvertResult<655355> {
+) -> IntegralConvertResult {
     if conv.conversion_char() == FormatConversionCharInternal::V {
-        return ArgConvertResult::<655355> { value: convert_bool_arg(v, sink) };
+        return IntegralConvertResult { value: convert_bool_arg(v, sink) };
     }
     rt::same_bytes(format_convert_impl_i32(v as i32, conv, sink))
 }
 
 #[inline]
-pub unsafe fn argument_to_conv() -> FormatConversionCharSet {
-    extract_char_set(ArgConvertResult::<0x1fffb> { value: false })
-}
+pub unsafe fn argument_to_conv() -> FormatConversionCharSet { extract_char_set(CharConvertResult { value: false }) }
 
 impl FormatArgImplManager<VoidPtr> {
     #[inline]
@@ -115,8 +113,8 @@ impl FormatArgImpl {
     }
 
     #[inline]
-    pub unsafe fn init_int128(this: *mut Self, value: *const int128) {
-        (*this).data = FormatArgImplManagerByPointer::<int128>::set_value(value);
+    pub unsafe fn init_int128(this: *mut Self, value: *const Int128) {
+        (*this).data = FormatArgImplManagerByPointer::<Int128>::set_value(value);
         (*this).dispatcher = Some(Self::dispatch_c_int128);
     }
 
@@ -127,8 +125,8 @@ impl FormatArgImpl {
     }
 
     #[inline]
-    pub unsafe fn init_uint128(this: *mut Self, value: *const uint128) {
-        (*this).data = FormatArgImplManagerByPointer::<uint128>::set_value(value);
+    pub unsafe fn init_uint128(this: *mut Self, value: *const Uint128) {
+        (*this).data = FormatArgImplManagerByPointer::<Uint128>::set_value(value);
         (*this).dispatcher = Some(Self::dispatch_c_uint128);
     }
 
@@ -169,8 +167,8 @@ impl FormatArgImpl {
     }
 
     #[inline]
-    pub unsafe fn init_string_view(this: *mut Self, value: *const basic_string_view<i8, CharTraitsI8>) {
-        (*this).data = FormatArgImplManagerStringView::set_value(value);
+    pub unsafe fn init_string_view(this: *mut Self, value: *const string_view) {
+        (*this).data = FormatArgImplManagerByPointer::<string_view>::set_value(value);
         (*this).dispatcher = Some(Self::dispatch_c_string_view);
     }
 
@@ -251,12 +249,7 @@ impl FormatArgImpl {
     }
 
     #[inline]
-    pub unsafe fn to_int_bool(
-        arg: FormatArgImplData,
-        out: *mut i32,
-        p3: integral_constant<bool>,
-        p4: integral_constant<bool>,
-    ) -> bool {
+    pub unsafe fn to_int_bool(arg: FormatArgImplData, out: *mut i32, p3: false_type, p4: false_type) -> bool {
         *out = Self::to_int_val_bool(FormatArgImplManager::<bool>::value_bool(arg));
         true
     }
@@ -272,15 +265,15 @@ impl FormatArgImpl {
             return Self::to_int_false_type(
                 arg,
                 out as *mut i32,
-                integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData },
-                integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData },
+                false_type { _empty: 0, _of: std::marker::PhantomData },
+                false_type { _empty: 0, _of: std::marker::PhantomData },
             );
         }
         if !contains(arg::argument_to_conv::<655355>(), spec_.conversion_char()) {
             return false;
         }
-        rt::same_bytes::<_, ArgConvertResult<655355>>(format_convert_impl_int128(
-            *FormatArgImplManagerByPointer::<int128>::value(arg),
+        rt::same_bytes::<_, IntegralConvertResult>(format_convert_impl_int128(
+            *FormatArgImplManagerByPointer::<Int128>::value(arg),
             spec_,
             out as *mut FormatSinkImpl,
         ))
@@ -302,14 +295,14 @@ impl FormatArgImpl {
             return Self::to_int_false_type(
                 arg,
                 out as *mut i32,
-                integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData },
-                integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData },
+                false_type { _empty: 0, _of: std::marker::PhantomData },
+                false_type { _empty: 0, _of: std::marker::PhantomData },
             );
         }
-        if !contains(arg::argument_to_conv::<262144>(), spec_.conversion_char()) {
+        if !contains(argument_to_conv_2::<{ format_conversion_char_set::P }>(), spec_.conversion_char()) {
             return false;
         }
-        rt::same_bytes::<_, ArgConvertResult<262144>>(imports::format_convert_impl(
+        rt::same_bytes::<_, ArgConvertResult<{ format_conversion_char_set::P }>>(imports::format_convert_impl(
             rt::same_bytes(FormatArgImplManager::<VoidPtr>::value_void_ptr(arg)),
             spec_,
             out as *mut FormatSinkImpl,
@@ -332,15 +325,15 @@ impl FormatArgImpl {
             return Self::to_int_false_type(
                 arg,
                 out as *mut i32,
-                integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData },
-                integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData },
+                false_type { _empty: 0, _of: std::marker::PhantomData },
+                false_type { _empty: 0, _of: std::marker::PhantomData },
             );
         }
         if !contains(arg::argument_to_conv::<655355>(), spec_.conversion_char()) {
             return false;
         }
-        rt::same_bytes::<_, ArgConvertResult<655355>>(format_convert_impl_uint128(
-            rt::same_bytes(*FormatArgImplManagerByPointer::<uint128>::value(arg)),
+        rt::same_bytes::<_, IntegralConvertResult>(format_convert_impl_uint128(
+            rt::same_bytes(*FormatArgImplManagerByPointer::<Uint128>::value(arg)),
             spec_,
             out as *mut FormatSinkImpl,
         ))
@@ -358,8 +351,8 @@ impl FormatArgImpl {
             return Self::to_int_bool(
                 arg,
                 out as *mut i32,
-                integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData },
-                integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData },
+                false_type { _empty: 0, _of: std::marker::PhantomData },
+                false_type { _empty: 0, _of: std::marker::PhantomData },
             );
         }
         if !contains(arg::argument_to_conv::<655355>(), spec_.conversion_char()) {
@@ -379,14 +372,14 @@ impl FormatArgImpl {
             return Self::to_int::<i8>(
                 arg,
                 out as *mut i32,
-                integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData },
-                integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData },
+                false_type { _empty: 0, _of: std::marker::PhantomData },
+                false_type { _empty: 0, _of: std::marker::PhantomData },
             );
         }
         if !contains(argument_to_conv(), spec_.conversion_char()) {
             return false;
         }
-        rt::same_bytes::<_, ArgConvertResult<0x1fffb>>(format_convert_impl_i8(
+        rt::same_bytes::<_, CharConvertResult>(format_convert_impl_i8(
             FormatArgImplManager::<i8>::value(arg),
             spec_,
             out as *mut FormatSinkImpl,
@@ -409,14 +402,14 @@ impl FormatArgImpl {
             return Self::to_int_false_type(
                 arg,
                 out as *mut i32,
-                integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData },
-                integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData },
+                false_type { _empty: 0, _of: std::marker::PhantomData },
+                false_type { _empty: 0, _of: std::marker::PhantomData },
             );
         }
-        if !contains(argument_to_conv_2(), spec_.conversion_char()) {
+        if !contains(argument_to_conv_3(), spec_.conversion_char()) {
             return false;
         }
-        rt::same_bytes::<_, ArgConvertResult<0x9fe00>>(rt::gap::<u8>("value at the border to a library: absl::str_format_internal::FormatConvertImpl, third_party/abseil-cpp/absl/strings/internal/str_format/arg.h:595")).value
+        rt::same_bytes::<_, FloatingConvertResult>(rt::gap::<u8>("value at the border to a library: absl::str_format_internal::FormatConvertImpl, third_party/abseil-cpp/absl/strings/internal/str_format/arg.h:595")).value
     }
 
     pub unsafe extern "C" fn dispatch_c_rtf80(p0: usize, p1: FormatConversionSpecImpl, p2: *mut rt::c_void) -> bool {
@@ -434,14 +427,14 @@ impl FormatArgImpl {
             return Self::to_int::<isize>(
                 arg,
                 out as *mut i32,
-                integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData },
-                integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData },
+                false_type { _empty: 0, _of: std::marker::PhantomData },
+                false_type { _empty: 0, _of: std::marker::PhantomData },
             );
         }
         if !contains(arg::argument_to_conv::<655355>(), spec_.conversion_char()) {
             return false;
         }
-        rt::same_bytes::<_, ArgConvertResult<655355>>(format_convert_impl_isize(
+        rt::same_bytes::<_, IntegralConvertResult>(format_convert_impl_isize(
             FormatArgImplManager::<isize>::value(arg),
             spec_,
             out as *mut FormatSinkImpl,
@@ -460,14 +453,14 @@ impl FormatArgImpl {
             return Self::to_int::<i16>(
                 arg,
                 out as *mut i32,
-                integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData },
-                integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData },
+                false_type { _empty: 0, _of: std::marker::PhantomData },
+                false_type { _empty: 0, _of: std::marker::PhantomData },
             );
         }
         if !contains(arg::argument_to_conv::<655355>(), spec_.conversion_char()) {
             return false;
         }
-        rt::same_bytes::<_, ArgConvertResult<655355>>(format_convert_impl_i16(
+        rt::same_bytes::<_, IntegralConvertResult>(format_convert_impl_i16(
             FormatArgImplManager::<i16>::value(arg),
             spec_,
             out as *mut FormatSinkImpl,
@@ -486,14 +479,14 @@ impl FormatArgImpl {
             return Self::to_int::<i8>(
                 arg,
                 out as *mut i32,
-                integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData },
-                integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData },
+                false_type { _empty: 0, _of: std::marker::PhantomData },
+                false_type { _empty: 0, _of: std::marker::PhantomData },
             );
         }
         if !contains(arg::argument_to_conv::<655355>(), spec_.conversion_char()) {
             return false;
         }
-        rt::same_bytes::<_, ArgConvertResult<655355>>(format_convert_impl_i8_2(
+        rt::same_bytes::<_, IntegralConvertResult>(format_convert_impl_i8_2(
             FormatArgImplManager::<i8>::value(arg),
             spec_,
             out as *mut FormatSinkImpl,
@@ -516,15 +509,15 @@ impl FormatArgImpl {
             return Self::to_int_false_type(
                 arg,
                 out as *mut i32,
-                integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData },
-                integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData },
+                false_type { _empty: 0, _of: std::marker::PhantomData },
+                false_type { _empty: 0, _of: std::marker::PhantomData },
             );
         }
         if !contains(arg::argument_to_conv::<524292>(), spec_.conversion_char()) {
             return false;
         }
-        rt::same_bytes::<_, ArgConvertResult<524292>>(format_convert_impl_string_view(
-            *FormatArgImplManagerStringView::value(arg),
+        rt::same_bytes::<_, StringConvertResult>(format_convert_impl_string_view(
+            *FormatArgImplManagerByPointer::<string_view>::value(arg),
             spec_,
             out as *mut FormatSinkImpl,
         ))

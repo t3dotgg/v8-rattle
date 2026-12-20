@@ -7,6 +7,9 @@
 use crate::include::v8_internal::MAX_SAFE_BUFFER_SIZE_FOR_SANDBOX;
 use crate::include::v8_platform::PageAllocator;
 use crate::include::v8_value::Value;
+use crate::lib::memory::OperatorDelete_2;
+#[cfg(not(feature = "libv8.so"))]
+use crate::lib::memory::Delete;
 
 #[repr(i32)]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -22,7 +25,6 @@ pub enum BackingStoreOnFailureMode {
     OutOfMemory,
 }
 
-/// *
 /// A wrapper around the backing store (i.e. the raw memory) of an array buffer.
 /// See a document linked in http://crbug.com/v8/9908 for more information.
 ///
@@ -41,7 +43,6 @@ pub struct BackingStore {
 }
 
 impl BackingStore {
-    /// *
     /// Prevent implicit instantiation of operator delete with size_t argument.
     /// The size_t argument would be incorrect because ptr points to the
     /// internal BackingStore object.
@@ -49,16 +50,8 @@ impl BackingStore {
     pub unsafe fn operator_delete(ptr: *mut rt::c_void) { rt::operator_delete(ptr); }
 }
 
-pub trait OperatorDelete: Sized {
-    unsafe fn operator_delete(ptr: *mut rt::c_void);
-}
+rt::forward!(BackingStore as OperatorDelete_2: operator_delete(ptr: *mut rt::c_void) = Self::operator_delete);
 
-impl OperatorDelete for BackingStore {
-    #[inline(always)]
-    unsafe fn operator_delete(ptr: *mut rt::c_void) { BackingStore::operator_delete(ptr) }
-}
-
-/// *
 /// A base class for an instance of the built-in ArrayBuffer or SharedArrayBuffer
 /// constructor.
 #[repr(C)]
@@ -75,7 +68,6 @@ impl ArrayBufferBase {
     pub const MAX_BYTE_LENGTH: usize = MAX_SAFE_BUFFER_SIZE_FOR_SANDBOX;
 }
 
-/// *
 /// An instance of the built-in ArrayBuffer constructor (ES6 draft 15.13.5).
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -83,7 +75,6 @@ pub struct ArrayBuffer {
     pub _empty: u8,
 }
 
-/// *
 /// A thread-safe allocator that V8 uses to allocate |ArrayBuffer|'s memory.
 /// The allocator is a global V8 setting. It has to be set via
 /// Isolate::CreateParams.
@@ -104,10 +95,43 @@ pub struct ArrayBufferAllocator {
 }
 
 impl ArrayBufferAllocator {
+    #[cfg(not(feature = "libv8.so"))]
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const ArrayBufferAllocatorVtable)).delete)(this) }
+
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {}
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
+    /// Allocate |length| bytes. Return nullptr if allocation is not successful.
+    /// Memory should be initialized to zeroes.
+    #[inline(always)]
+    pub unsafe fn allocate(this: *mut Self, length: usize) -> *mut rt::c_void {
+        ((**(this as *const *const ArrayBufferAllocatorVtable)).allocate)(this, length)
+    }
+
+    #[cfg(not(feature = "libv8.so"))]
+    /// Allocate |length| bytes. Return nullptr if allocation is not successful.
+    /// Memory does not have to be initialized.
+    #[inline(always)]
+    pub unsafe fn allocate_uninitialized(this: *mut Self, length: usize) -> *mut rt::c_void {
+        ((**(this as *const *const ArrayBufferAllocatorVtable)).allocate_uninitialized)(this, length)
+    }
+
+    #[cfg(not(feature = "libv8.so"))]
+    /// Free the memory block of size |length|, pointed to by |data|.
+    /// That memory is guaranteed to be previously allocated by |Allocate|.
+    #[inline(always)]
+    pub unsafe fn free(this: *mut Self, data: *mut rt::c_void, length: usize) {
+        ((**(this as *const *const ArrayBufferAllocatorVtable)).free)(this, data, length)
+    }
+
+    #[cfg(not(feature = "libv8.so"))]
+    #[inline(always)]
+    pub unsafe fn dyn_max_allocation_size(this: *const Self) -> usize {
+        ((**(this as *const *const ArrayBufferAllocatorVtable)).max_allocation_size)(this)
+    }
+
     /// Returns a size_t that determines the largest ArrayBuffer that can be
     /// allocated.  Override if your Allocator is more restrictive than the
     /// default.  Will only be called once, and the value returned will be
@@ -116,7 +140,12 @@ impl ArrayBufferAllocator {
     #[inline]
     pub unsafe fn max_allocation_size(this: *const Self) -> usize { ArrayBufferBase::MAX_BYTE_LENGTH }
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
+    #[inline(always)]
+    pub unsafe fn dyn_get_page_allocator(this: *mut Self) -> *mut PageAllocator {
+        ((**(this as *const *const ArrayBufferAllocatorVtable)).get_page_allocator)(this)
+    }
+
     /// Returns page allocator used by this Allocator instance.
     ///
     /// When the sandbox used by Allocator it is expected that this returns
@@ -126,6 +155,7 @@ impl ArrayBufferAllocator {
     pub unsafe fn get_page_allocator(this: *mut Self) -> *mut PageAllocator { std::ptr::null_mut::<PageAllocator>() }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ArrayBufferAllocatorVtable {
@@ -140,11 +170,10 @@ pub struct ArrayBufferAllocatorVtable {
 
 impl ArrayBufferAllocator {
     #[inline]
-    pub unsafe fn new() -> Self {
-        Self { vptr: &raw const ARRAY_BUFFER_ALLOCATOR_VTABLE.0.0.slots as *const rt::Table }
-    }
+    pub unsafe fn new() -> Self { Self { vptr: rt::table!(ARRAY_BUFFER_ALLOCATOR_VTABLE) } }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub static ARRAY_BUFFER_ALLOCATOR_VTABLE: rt::Const<(rt::VTable<ArrayBufferAllocatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
@@ -168,9 +197,11 @@ impl ArrayBuffer {
     pub unsafe fn cast(value: *mut Value) -> *mut Self { value as *mut Self }
 }
 
+#[cfg(not(feature = "libv8.so"))]
+rt::forward!(ArrayBufferAllocator as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
+
 // Defined using gn arg `v8_array_buffer_view_internal_field_count`.
 
-/// *
 /// A base class for an instance of one of "views" over ArrayBuffer,
 /// including TypedArrays and DataView (ES6 draft 15.13).
 #[repr(C)]
@@ -185,7 +216,6 @@ impl ArrayBufferView {
     pub const EMBEDDER_FIELD_COUNT: i32 = Self::INTERNAL_FIELD_COUNT;
 }
 
-/// *
 /// An instance of DataView constructor (ES6 draft 15.13.7).
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -198,10 +228,15 @@ impl DataView {
     pub unsafe fn cast(value: *mut Value) -> *mut Self { value as *mut Self }
 }
 
-/// *
 /// An instance of the built-in SharedArrayBuffer constructor.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SharedArrayBuffer {
     pub _empty: u8,
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../embed/include/v8_array_buffer.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

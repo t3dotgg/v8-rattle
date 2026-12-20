@@ -4,33 +4,28 @@
 //
 // From src/heap/minor-mark-sweep-inl.h, src/heap/minor-mark-sweep.cc, src/heap/minor-mark-sweep.h
 
-use crate::experimental::fuzztests::modules_fuzztest::Destroy;
-use crate::include::v8_profiler;
 use crate::include::cppgc::common::EmbedderStackState;
 use crate::include::v8_internal::ANY_EXTERNAL_POINTER_TAG_RANGE;
+use crate::include::v8_maybe::Destroy;
 use crate::include::v8_platform::TaskPriority;
 use crate::include::v8_sandbox::ANY_CPP_HEAP_POINTER;
 use crate::lib::array::array;
-use crate::lib::atomic::{AtomicBaseBool, AtomicBaseTrue, AtomicBaseUsize, AtomicUsize, MEMORY_ORDER_RELAXED, atomic};
-use crate::lib::hash_table::HashIteratorEphemeronHashTable;
+use crate::lib::atomic::{AtomicBaseTrue, AtomicBool, MEMORY_ORDER_RELAXED, __atomic_base, __cxx_atomic_base_impl, atomic};
+use crate::lib::hash_table::{HashNodeI32FlatHashSet, __hash_iterator};
 use crate::lib::memory::{
-    UniquePtrEphemeronHashTableTaggedWorklist, UniquePtrMarkingWorklists, UniquePtrYoungGenerationMarkingVisitor,
-    UniquePtrYoungGenerationRememberedSetsMarkingWorklist, make_unique_3, make_unique_4, shared_ptr,
+    NewWith3T, NewWithIsolateAndState, UniquePtrEphemeronHashTable, UniquePtrYoungGenerationMarkingVisitor, allocator,
+    default_delete, make_unique_3, make_unique_5, shared_ptr, unique_ptr,
 };
 use crate::lib::optional::{OptionalDestructBaseTrue, optional};
 use crate::lib::unordered_map::{UnorderedMapI32FlatHashSet, __hash_map_iterator, eq};
-use crate::lib::utility::PairHeapObjectTagged;
-use crate::lib::vector::VectorMarkingItem;
-use crate::opaque::HeapObjectSizeTag;
+use crate::lib::utility::pair;
+use crate::lib::vector::vector;
 use crate::src::base::enum_set::EnumSet;
 use crate::src::base::flags::Flags;
 use crate::src::base::logging::{check, check_eq_3};
 use crate::src::base::platform::time::TimeDelta;
-use crate::src::base::strong_alias::StrongAlias;
-use crate::src::codegen::safepoint_table::New;
-use crate::src::common::globals::{
-    AccessMode, AllocationSpace, ConcurrencyMode, GarbageCollector, HeapObjectReferenceType, ThreadKind,
-};
+use crate::src::base::strong_alias::SafeHeapObjectSize;
+use crate::src::common::globals::{AllocationSpace, ConcurrencyMode, GarbageCollector, HeapObjectReferenceType, ThreadKind};
 use crate::src::common::ptr_compr::MainCage;
 use crate::src::copies::lib::optional::lt_usize;
 use crate::src::execution::isolate::Isolate;
@@ -38,19 +33,16 @@ use crate::src::execution::stack_guard::StackGuard;
 use crate::src::flags::flags::{FlagValues, V8_FLAGS};
 use crate::src::handles::global_handles::GlobalHandles;
 use crate::src::handles::traced_handles::TracedHandles;
-use crate::src::heap::mark_compact;
 use crate::src::heap::array_buffer_sweeper::{ArrayBufferSweeper, ArrayBufferSweeperSweepingType, TreatAllYoungAsPromoted};
 use crate::src::heap::base::basic_slot_set::{BasicSlotSet, BasicSlotSetAccessMode, EmptyBucketMode, SlotCallbackResult};
 use crate::src::heap::base::incremental_marking_schedule::IncrementalMarkingSchedule;
-use crate::src::heap::base::worklist::{WorklistEphemeronHashTable128, WorklistLocalEphemeronHashTable128};
+use crate::src::heap::base::worklist::{Worklist, WorklistLocal};
 use crate::src::heap::base_page::BasePage;
-use crate::src::heap::base_space::{BaseSpace, BaseSpaceVtable};
-use crate::src::heap::collection_barrier::Construct;
+use crate::src::heap::base_space::BaseSpace;
 use crate::src::heap::concurrent_marking::ConcurrentMarking;
 use crate::src::heap::conservative_stack_visitor::{
     ConservativeStackVisitorBase, FilterLargeObject, FilterNormalObject, FilterPage,
 };
-use crate::src::heap::cppgc_internal::remembered_set;
 use crate::src::heap::cppgc_internal::heap_base::HeapBase;
 use crate::src::heap::cppgc_internal::heap_config::CollectionType;
 use crate::src::heap::cppgc_js::cpp_heap::{CppHeap, GarbageCollectionFlagValues};
@@ -60,14 +52,13 @@ use crate::src::heap::free_list::FreeMode;
 use crate::src::heap::gc_tracer::{GCTracer, GCTracerScope, ScopeId};
 use crate::src::heap::heap::{Heap, IterateRootsMode, SkipRoot, StackScanMode};
 use crate::src::heap::heap_layout::HeapLayout;
-use crate::src::heap::heap_visitor::HeapVisitorVtable;
+use crate::src::heap::heap_visitor::HeapVisitor;
 use crate::src::heap::incremental_marking::IncrementalMarking;
 use crate::src::heap::index_generator::IndexGenerator;
 use crate::src::heap::large_page::LargePage;
 use crate::src::heap::large_spaces::{LargeObjectSpace, OldLargeObjectSpace};
 use crate::src::heap::live_object_range::{LiveObjectRange, LiveObjectRangeIterator};
 use crate::src::heap::local_heap::LocalHeap;
-use crate::src::heap::mark_compact::Call_2;
 use crate::src::heap::mark_sweep_utilities::is_cpp_heap_marking_finished;
 use crate::src::heap::marking::MarkingBitmap;
 use crate::src::heap::marking_barrier::MarkingBarrier;
@@ -78,16 +69,16 @@ use crate::src::heap::memory_allocator::{MemoryAllocator, MemoryAllocatorFreeMod
 use crate::src::heap::memory_chunk::{MemoryChunk, MemoryChunkFlag};
 use crate::src::heap::memory_chunk_layout::MemoryChunkLayout;
 use crate::src::heap::mutable_page::{MutablePage, RememberedSetType};
-use crate::src::heap::new_spaces::{NewSpace, NewSpaceVtable, PagedNewSpace, PagedSpaceForNewSpace};
+use crate::src::heap::new_spaces::{NewSpace, PagedNewSpace, PagedSpaceForNewSpace};
 use crate::src::heap::normal_page::NormalPage;
 use crate::src::heap::paged_spaces::{OldGenerationMemoryChunkIterator, PagedSpaceBase, StickySpace};
 use crate::src::heap::parallel_work_item::ParallelWorkItem;
 use crate::src::heap::remembered_set::{RememberedSet, UpdateTypedSlotHelper};
-use crate::src::heap::slot_set::{SlotSet, SlotType, TypedSlotSet, TypedSlotSetVtable};
-use crate::src::heap::spaces::PageIteratorImpl;
+use crate::src::heap::slot_set::{SlotSet, SlotType, TypedSlotSet};
+use crate::src::heap::spaces::{LargePageIterator, PageIterator};
 use crate::src::heap::sweeper::{PauseMajorSweepingScope, Sweeper};
 use crate::src::heap::young_generation_marking_visitor::{
-    VisitObjectViaSlotInRememberedSet, YoungGenerationMarkingVisitationMode, YoungGenerationMarkingVisitorVtable,
+    YoungGenerationMarkingVisitationMode, YoungGenerationMarkingVisitor,
 };
 use crate::src::objects::casting::cast;
 use crate::src::objects::compressed_slots::{CompressedHeapObjectSlot, CompressedMaybeObjectSlot, CompressedObjectSlot};
@@ -102,25 +93,25 @@ use crate::src::objects::internal_index::{InternalIndex, InternalIndexRange};
 use crate::src::objects::map::Map;
 use crate::src::objects::map_word::MapWord;
 use crate::src::objects::objects::Object;
-use crate::src::objects::slots::{FullMaybeObjectSlot, FullObjectSlot, SlotBaseFullObjectSlot};
+use crate::src::objects::slots::{FullMaybeObjectSlot, FullObjectSlot, SlotBase};
 use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedObject, TaggedUnion};
 use crate::src::objects::tagged_impl::TaggedImpl;
-use crate::src::objects::union::UnionCppHeapExternalObject;
+use crate::src::objects::union::UnionCppGCManagedBase;
 use crate::src::objects::visitors::{Root, RootVisitor, SyncTag};
 use crate::src::sandbox::compactible_external_entity_table::EvacuateMarkMode;
-use crate::src::sandbox::external_pointer_table::{ExternalPointerTable, ExternalPointerTableSpace};
+use crate::src::sandbox::external_pointer_table::ExternalPointerTable;
 use crate::src::sandbox::isolate::IsolateForPointerCompression;
 use crate::src::utils::utils::print_isolate;
 use crate::third_party::abseil_cpp::absl::container::flat_hash_set::{FlatHashSetI32Allocator, FlatHashSetPolicy};
-use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
-    RawHashSetIteratorI32FlatHashSetPolicy, ne, raw_hash_set,
-};
+use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{ne, raw_hash_set_2, raw_hash_set_iterator};
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::heap::concurrent_marking::Construct;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct YoungGenerationRememberedSetsMarkingWorklist {
-    pub remembered_sets_marking_items: VectorMarkingItem,
-    pub remaining_remembered_sets_marking_items: AtomicUsize,
+    pub remembered_sets_marking_items: vector<MarkingItem, allocator<MarkingItem>>,
+    pub remaining_remembered_sets_marking_items: atomic<usize, AtomicBaseTrue<usize>>,
     pub remembered_sets_marking_index_generator: IndexGenerator,
 }
 
@@ -140,10 +131,10 @@ impl YoungGenerationRememberedSetsMarkingWorklistLocal {
     #[inline]
     pub unsafe fn process_next_item<const N: i32>(
         this: *mut Self,
-        visitor: *mut YoungGenerationMarkingVisitorVtable<N>,
+        visitor: *mut YoungGenerationMarkingVisitor<N>,
     ) -> bool
     where
-        YoungGenerationMarkingVisitorVtable<N>: VisitObjectViaSlotInRememberedSet<CompressedMaybeObjectSlot>
+        YoungGenerationMarkingVisitor<N>: VisitObjectViaSlotInRememberedSet<CompressedMaybeObjectSlot>
             + VisitObjectViaSlotInRememberedSet<FullMaybeObjectSlot>,
     {
         YoungGenerationRememberedSetsMarkingWorklist::process_next_item::<N>(
@@ -207,38 +198,22 @@ impl MarkingItem {
 impl YoungGenerationRememberedSetsMarkingWorklist {
     #[inline]
     pub unsafe fn remaining_remembered_sets_marking_iteams(this: *const Self) -> usize {
-        AtomicBaseUsize::load(
+        __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
             &raw const (*this).remaining_remembered_sets_marking_items.base.base,
             MEMORY_ORDER_RELAXED,
         )
     }
 }
 
-impl New<*mut MutablePage, SlotsType, *mut SlotSet, *mut SlotSet> for MarkingItem {
-    #[inline(always)]
-    unsafe fn new(
-        chunk: *mut MutablePage,
-        slots_type: SlotsType,
-        slot_set: *mut SlotSet,
-        background_slot_set: *mut SlotSet,
-    ) -> Self {
-        MarkingItem::with_slot_set(chunk, slots_type, slot_set, background_slot_set)
-    }
-}
-
-impl v8_profiler::New<*mut MutablePage, SlotsType, *mut TypedSlotSet> for MarkingItem {
-    #[inline(always)]
-    unsafe fn new(chunk: *mut MutablePage, slots_type: SlotsType, typed_slot_set: *mut TypedSlotSet) -> Self {
-        MarkingItem::new(chunk, slots_type, typed_slot_set)
-    }
-}
+rt::forward!(MarkingItem as NewWithIsolateAndState<*mut MutablePage, SlotsType, *mut SlotSet, *mut SlotSet>: new(chunk: *mut MutablePage, slots_type: SlotsType, slot_set: *mut SlotSet, background_slot_set: *mut SlotSet) -> Self = Self::with_slot_set);
+rt::forward!(MarkingItem as NewWith3T<*mut MutablePage, SlotsType, *mut TypedSlotSet, (), ()>: new(chunk: *mut MutablePage, slots_type: SlotsType, typed_slot_set: *mut TypedSlotSet) -> Self = Self::new);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct YoungGenerationRootMarkingVisitor {
     pub base: RootVisitor,
     pub main_marking_visitor:
-        *mut YoungGenerationMarkingVisitorVtable<{ YoungGenerationMarkingVisitationMode::Parallel as i32 }>,
+        *mut YoungGenerationMarkingVisitor<{ YoungGenerationMarkingVisitationMode::Parallel as i32 }>,
 }
 
 impl YoungGenerationRootMarkingVisitor {
@@ -278,19 +253,19 @@ pub static YOUNG_GENERATION_ROOT_MARKING_VISITOR_VTABLE: rt::Const<(
         visit_root_pointers: |p0, p1, p2, p3, p4| unsafe {
             YoungGenerationRootMarkingVisitor::visit_root_pointers(
                 p0,
-                Root::root(p1),
+                Root::from_raw(p1),
                 p2,
                 rt::same_bytes(p3),
                 rt::same_bytes(p4),
             )
         },
         visit_root_pointer: |p0, p1, p2, p3| unsafe {
-            YoungGenerationRootMarkingVisitor::visit_root_pointer(p0, Root::root(p1), p2, rt::same_bytes(p3))
+            YoungGenerationRootMarkingVisitor::visit_root_pointer(p0, Root::from_raw(p1), p2, rt::same_bytes(p3))
         },
         visit_compressed_root_pointers: |p0, p1, p2, p3, p4| unsafe {
             RootVisitor::visit_compressed_root_pointers(
                 p0 as *mut RootVisitor,
-                Root::root(p1),
+                Root::from_raw(p1),
                 p2,
                 rt::same_bytes(p3),
                 rt::same_bytes(p4),
@@ -299,7 +274,7 @@ pub static YOUNG_GENERATION_ROOT_MARKING_VISITOR_VTABLE: rt::Const<(
         visit_running_code: |p0, p1, p2| unsafe {
             RootVisitor::visit_running_code(p0 as *mut RootVisitor, rt::same_bytes(p1), rt::same_bytes(p2))
         },
-        synchronize: |p0, p1| unsafe { RootVisitor::synchronize(p0 as *mut RootVisitor, SyncTag::sync_tag(p1)) },
+        synchronize: |p0, p1| unsafe { RootVisitor::synchronize(p0 as *mut RootVisitor, SyncTag::from_raw(p1)) },
         collector: |p0| unsafe { YoungGenerationRootMarkingVisitor::collector(p0) as i32 },
     },
 },));
@@ -309,23 +284,26 @@ pub static YOUNG_GENERATION_ROOT_MARKING_VISITOR_VTABLE: rt::Const<(
 #[derive(Clone, Copy)]
 pub struct MinorMarkSweepCollector {
     pub heap: *mut Heap,
-    pub marking_worklists: UniquePtrMarkingWorklists,
-    pub ephemeron_table_list: UniquePtrEphemeronHashTableTaggedWorklist,
+    pub marking_worklists: unique_ptr<MarkingWorklists, default_delete<MarkingWorklists>>,
+    pub ephemeron_table_list: UniquePtrEphemeronHashTable,
     pub main_marking_visitor: UniquePtrYoungGenerationMarkingVisitor,
     pub marking_state: *mut MarkingState,
     pub non_atomic_marking_state: *mut NonAtomicMarkingState,
     pub sweeper: *mut Sweeper,
-    pub remembered_sets_marking_handler: UniquePtrYoungGenerationRememberedSetsMarkingWorklist,
+    pub remembered_sets_marking_handler: unique_ptr<
+        YoungGenerationRememberedSetsMarkingWorklist,
+        default_delete<YoungGenerationRememberedSetsMarkingWorklist>,
+    >,
     pub use_background_threads_in_cycle: optional<bool>,
-    pub is_in_atomic_pause: atomic<bool, AtomicBaseBool>,
-    pub gc_finalization_requested: atomic<bool, AtomicBaseBool>,
+    pub is_in_atomic_pause: AtomicBool,
+    pub gc_finalization_requested: AtomicBool,
 }
 
 impl MinorMarkSweepCollector {
     pub const MAX_PARALLEL_TASKS: usize = 8;
 
     #[inline]
-    pub unsafe fn ephemeron_table_list(this: *const Self) -> *mut WorklistEphemeronHashTable128 {
+    pub unsafe fn ephemeron_table_list(this: *const Self) -> *mut Worklist<Tagged<EphemeronHashTable>, 128> {
         (*this).ephemeron_table_list.get()
     }
 
@@ -334,7 +312,7 @@ impl MinorMarkSweepCollector {
 
     #[inline]
     pub unsafe fn local_marking_worklists(this: *mut Self) -> *mut MarkingWorklistsLocal {
-        YoungGenerationMarkingVisitorVtable::<{ YoungGenerationMarkingVisitationMode::Parallel as i32 }>::marking_worklists_local((*this).main_marking_visitor.arrow())
+        YoungGenerationMarkingVisitor::<{ YoungGenerationMarkingVisitationMode::Parallel as i32 }>::marking_worklists_local((*this).main_marking_visitor.arrow())
     }
 
     #[inline]
@@ -347,18 +325,24 @@ impl MinorMarkSweepCollector {
     #[inline]
     pub unsafe fn main_marking_visitor(
         this: *mut Self,
-    ) -> *mut YoungGenerationMarkingVisitorVtable<{ YoungGenerationMarkingVisitationMode::Parallel as i32 }> {
+    ) -> *mut YoungGenerationMarkingVisitor<{ YoungGenerationMarkingVisitationMode::Parallel as i32 }> {
         (*this).main_marking_visitor.get()
     }
 
     #[inline]
     pub unsafe fn is_in_atomic_pause(this: *const Self) -> bool {
-        AtomicBaseBool::load(&raw const (*this).is_in_atomic_pause.base, MEMORY_ORDER_RELAXED)
+        __atomic_base::<bool, __cxx_atomic_base_impl<bool>>::load(
+            &raw const (*this).is_in_atomic_pause.base,
+            MEMORY_ORDER_RELAXED,
+        )
     }
 
     #[inline]
     pub unsafe fn gc_finalization_requsted(this: *const Self) -> bool {
-        AtomicBaseBool::load(&raw const (*this).gc_finalization_requested.base, MEMORY_ORDER_RELAXED)
+        __atomic_base::<bool, __cxx_atomic_base_impl<bool>>::load(
+            &raw const (*this).gc_finalization_requested.base,
+            MEMORY_ORDER_RELAXED,
+        )
     }
 
     #[inline]
@@ -375,7 +359,7 @@ impl YoungGenerationRootMarkingVisitor {
 
     #[inline(always)]
     pub unsafe fn visit_root_pointer(this: *mut Self, root: Root, description: *const i8, p: FullObjectSlot) {
-        Self::visit_pointers_impl(this, root, p, p.base.add_u32(1));
+        Self::visit_pointers_impl(this, root, p, p.base.add(1));
     }
 
     #[inline(always)]
@@ -393,14 +377,14 @@ impl YoungGenerationRootMarkingVisitor {
         if matches!(root, Root::StackRoots) {
             let mut slot = start;
             while slot.base.lt(end.base) {
-                YoungGenerationMarkingVisitorVtable::<{ YoungGenerationMarkingVisitationMode::Parallel as i32 }>::visit_object_via_slot::<FullObjectSlot>((*this).main_marking_visitor, slot);
-                SlotBaseFullObjectSlot::inc_2(&raw mut slot as *mut SlotBaseFullObjectSlot);
+                YoungGenerationMarkingVisitor::<{ YoungGenerationMarkingVisitationMode::Parallel as i32 }>::visit_object_via_slot::<FullObjectSlot>((*this).main_marking_visitor, slot);
+                SlotBase::<FullObjectSlot, usize, 8>::inc(&raw mut slot as *mut SlotBase<FullObjectSlot, usize, 8>);
             }
         } else {
             let mut slot = start;
             while slot.base.lt(end.base) {
-                YoungGenerationMarkingVisitorVtable::<{ YoungGenerationMarkingVisitationMode::Parallel as i32 }>::visit_object_via_slot::<FullObjectSlot>((*this).main_marking_visitor, slot);
-                SlotBaseFullObjectSlot::inc_2(&raw mut slot as *mut SlotBaseFullObjectSlot);
+                YoungGenerationMarkingVisitor::<{ YoungGenerationMarkingVisitationMode::Parallel as i32 }>::visit_object_via_slot::<FullObjectSlot>((*this).main_marking_visitor, slot);
+                SlotBase::<FullObjectSlot, usize, 8>::inc(&raw mut slot as *mut SlotBase<FullObjectSlot, usize, 8>);
             }
         }
     }
@@ -409,14 +393,14 @@ impl YoungGenerationRootMarkingVisitor {
 impl YoungGenerationRememberedSetsMarkingWorklist {
     pub unsafe fn process_next_item<const N: i32>(
         this: *mut Self,
-        visitor: *mut YoungGenerationMarkingVisitorVtable<N>,
+        visitor: *mut YoungGenerationMarkingVisitor<N>,
         index: *mut optional<usize>,
     ) -> bool
     where
-        YoungGenerationMarkingVisitorVtable<N>: VisitObjectViaSlotInRememberedSet<CompressedMaybeObjectSlot>
+        YoungGenerationMarkingVisitor<N>: VisitObjectViaSlotInRememberedSet<CompressedMaybeObjectSlot>
             + VisitObjectViaSlotInRememberedSet<FullMaybeObjectSlot>,
     {
-        if AtomicBaseUsize::load(
+        if __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
             &raw const (*this).remaining_remembered_sets_marking_items.base.base,
             MEMORY_ORDER_RELAXED,
         ) == 0
@@ -425,9 +409,14 @@ impl YoungGenerationRememberedSetsMarkingWorklist {
         }
         loop {
             if (*index).to_bool()
-                && lt_usize(index, &VectorMarkingItem::size(&raw const (*this).remembered_sets_marking_items))
+                && lt_usize(
+                    index,
+                    &vector::<MarkingItem, allocator<MarkingItem>>::size(
+                        &raw const (*this).remembered_sets_marking_items,
+                    ),
+                )
             {
-                let work_item = VectorMarkingItem::index(
+                let work_item = vector::<MarkingItem, allocator<MarkingItem>>::index_mut(
                     &raw mut (*this).remembered_sets_marking_items,
                     *optional::<usize>::deref_mut(index),
                 );
@@ -455,9 +444,9 @@ impl YoungGenerationRememberedSetsMarkingWorklist {
 }
 
 impl MarkingItem {
-    pub unsafe fn process<const N: i32>(this: *mut Self, visitor: *mut YoungGenerationMarkingVisitorVtable<N>)
+    pub unsafe fn process<const N: i32>(this: *mut Self, visitor: *mut YoungGenerationMarkingVisitor<N>)
     where
-        YoungGenerationMarkingVisitorVtable<N>: VisitObjectViaSlotInRememberedSet<CompressedMaybeObjectSlot>
+        YoungGenerationMarkingVisitor<N>: VisitObjectViaSlotInRememberedSet<CompressedMaybeObjectSlot>
             + VisitObjectViaSlotInRememberedSet<FullMaybeObjectSlot>,
     {
         if matches!((*this).slots_type, SlotsType::RegularSlots) {
@@ -467,18 +456,16 @@ impl MarkingItem {
         }
     }
 
-    pub unsafe fn mark_untyped_pointers<const N: i32>(
-        this: *mut Self,
-        visitor: *mut YoungGenerationMarkingVisitorVtable<N>,
-    ) where
-        YoungGenerationMarkingVisitorVtable<N>: VisitObjectViaSlotInRememberedSet<CompressedMaybeObjectSlot>,
+    pub unsafe fn mark_untyped_pointers<const N: i32>(this: *mut Self, visitor: *mut YoungGenerationMarkingVisitor<N>)
+    where
+        YoungGenerationMarkingVisitor<N>: VisitObjectViaSlotInRememberedSet<CompressedMaybeObjectSlot>,
     {
-        let callback = MarkUntypedPointersClosure::<YoungGenerationMarkingVisitorVtable<N>> { this_: this, visitor };
+        let callback = move |slot: CompressedMaybeObjectSlot| {
+            Self::check_and_mark_object::<N, CompressedMaybeObjectSlot>(this, visitor, slot)
+        };
         if !(*this).slot_set.is_null() {
             let slot_count =
                 RememberedSet::<{ RememberedSetType::OLD_TO_NEW as u32 }>::iterate_slot_set::<
-                    MarkUntypedPointersClosure<YoungGenerationMarkingVisitorVtable<N>>,
-                    { AccessMode::NON_ATOMIC as i32 },
                     { BasicSlotSetAccessMode::NON_ATOMIC as u8 },
                 >((*this).slot_set, (*this).chunk, callback, EmptyBucketMode::FREE_EMPTY_BUCKETS);
             if slot_count == 0 {
@@ -489,8 +476,6 @@ impl MarkingItem {
         if !(*this).background_slot_set.is_null() {
             let slot_count =
                 RememberedSet::<{ RememberedSetType::OLD_TO_NEW_BACKGROUND as u32 }>::iterate_slot_set::<
-                    MarkUntypedPointersClosure<YoungGenerationMarkingVisitorVtable<N>>,
-                    { AccessMode::NON_ATOMIC as i32 },
                     { BasicSlotSetAccessMode::NON_ATOMIC as u8 },
                 >(
                     (*this).background_slot_set, (*this).chunk, callback, EmptyBucketMode::FREE_EMPTY_BUCKETS
@@ -502,22 +487,24 @@ impl MarkingItem {
         }
     }
 
-    pub unsafe fn mark_typed_pointers<const N: i32>(
-        this: *mut Self,
-        visitor: *mut YoungGenerationMarkingVisitorVtable<N>,
-    ) where
-        YoungGenerationMarkingVisitorVtable<N>: VisitObjectViaSlotInRememberedSet<FullMaybeObjectSlot>,
+    pub unsafe fn mark_typed_pointers<const N: i32>(this: *mut Self, visitor: *mut YoungGenerationMarkingVisitor<N>)
+    where
+        YoungGenerationMarkingVisitor<N>: VisitObjectViaSlotInRememberedSet<FullMaybeObjectSlot>,
     {
-        let slot_count = RememberedSet::<{ RememberedSetType::OLD_TO_NEW as u32 }>::iterate_typed_typed_slot_set::<
-            MarkTypedPointersClosure<YoungGenerationMarkingVisitorVtable<N>>,
-        >(
+        let slot_count = RememberedSet::<{ RememberedSetType::OLD_TO_NEW as u32 }>::iterate_typed_typed_slot_set(
             *(*this).typed_slot_set(),
-            MarkTypedPointersClosure::<YoungGenerationMarkingVisitorVtable<N>> { this_: this, visitor },
+            move |slot_type: SlotType, slot_address: usize| -> SlotCallbackResult {
+                let mut object = UpdateTypedSlotHelper::get_target_object(Self::heap(this), slot_type, slot_address);
+                let slot = FullMaybeObjectSlot::from_tagged_impl(
+                    &raw mut object as *mut TaggedImpl<{ HeapObjectReferenceType::STRONG as i32 }, usize>,
+                );
+                Self::check_and_mark_object::<N, FullMaybeObjectSlot>(this, visitor, slot)
+            },
         );
         if slot_count == 0 {
             let p = *(*this).typed_slot_set();
             if !p.is_null() {
-                ((**(p as *const *const TypedSlotSetVtable)).delete)(p);
+                TypedSlotSet::delete(p);
             }
             *(*this).typed_slot_set() = std::ptr::null_mut::<TypedSlotSet>();
         }
@@ -526,73 +513,18 @@ impl MarkingItem {
     #[inline(always)]
     pub unsafe fn check_and_mark_object<const N: i32, TSlot: Copy>(
         this: *mut Self,
-        visitor: *mut YoungGenerationMarkingVisitorVtable<N>,
+        visitor: *mut YoungGenerationMarkingVisitor<N>,
         slot: TSlot,
     ) -> SlotCallbackResult
     where
-        YoungGenerationMarkingVisitorVtable<N>: VisitObjectViaSlotInRememberedSet<TSlot>,
+        YoungGenerationMarkingVisitor<N>: VisitObjectViaSlotInRememberedSet<TSlot>,
     {
-        if <YoungGenerationMarkingVisitorVtable<N> as VisitObjectViaSlotInRememberedSet<TSlot>>::visit_object_via_slot_in_remembered_set(visitor, slot) { SlotCallbackResult::KEEP_SLOT } else { SlotCallbackResult::REMOVE_SLOT }
+        if <YoungGenerationMarkingVisitor<N> as VisitObjectViaSlotInRememberedSet<TSlot>>::visit_object_via_slot_in_remembered_set(visitor, slot) { SlotCallbackResult::KEEP_SLOT } else { SlotCallbackResult::REMOVE_SLOT }
     }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MarkUntypedPointersClosure<Visitor> {
-    pub this_: *mut MarkingItem,
-    pub visitor: *mut Visitor,
-}
-
-impl<const N: i32> MarkUntypedPointersClosure<YoungGenerationMarkingVisitorVtable<N>> {
-    #[inline]
-    pub unsafe fn call(this: *const Self, slot: CompressedMaybeObjectSlot) -> SlotCallbackResult
-    where
-        YoungGenerationMarkingVisitorVtable<N>: VisitObjectViaSlotInRememberedSet<CompressedMaybeObjectSlot>,
-    {
-        MarkingItem::check_and_mark_object::<N, CompressedMaybeObjectSlot>((*this).this_, (*this).visitor, slot)
-    }
-}
-
-impl<const N: i32> mark_compact::Call for MarkUntypedPointersClosure<YoungGenerationMarkingVisitorVtable<N>>
-where
-    YoungGenerationMarkingVisitorVtable<N>: VisitObjectViaSlotInRememberedSet<CompressedMaybeObjectSlot>,
-{
-    #[inline(always)]
-    unsafe fn call(this: *const Self, slot: CompressedMaybeObjectSlot) -> SlotCallbackResult {
-        MarkUntypedPointersClosure::<YoungGenerationMarkingVisitorVtable<N>>::call(this, slot)
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MarkTypedPointersClosure<Visitor> {
-    pub this_: *mut MarkingItem,
-    pub visitor: *mut Visitor,
-}
-
-impl<const N: i32> MarkTypedPointersClosure<YoungGenerationMarkingVisitorVtable<N>> {
-    #[inline]
-    pub unsafe fn call(this: *const Self, slot_type: SlotType, slot_address: usize) -> SlotCallbackResult
-    where
-        YoungGenerationMarkingVisitorVtable<N>: VisitObjectViaSlotInRememberedSet<FullMaybeObjectSlot>,
-    {
-        let mut object =
-            UpdateTypedSlotHelper::get_target_object(MarkingItem::heap((*this).this_), slot_type, slot_address);
-        let slot = FullMaybeObjectSlot::from_tagged_impl(
-            &raw mut object as *mut TaggedImpl<{ HeapObjectReferenceType::STRONG as i32 }, usize>,
-        );
-        MarkingItem::check_and_mark_object::<N, FullMaybeObjectSlot>((*this).this_, (*this).visitor, slot)
-    }
-}
-
-impl<const N: i32> Call_2 for MarkTypedPointersClosure<YoungGenerationMarkingVisitorVtable<N>>
-where
-    YoungGenerationMarkingVisitorVtable<N>: VisitObjectViaSlotInRememberedSet<FullMaybeObjectSlot>,
-{
-    #[inline(always)]
-    unsafe fn call(this: *const Self, slot_type: SlotType, slot_address: usize) -> SlotCallbackResult {
-        MarkTypedPointersClosure::<YoungGenerationMarkingVisitorVtable<N>>::call(this, slot_type, slot_address)
-    }
+pub trait VisitObjectViaSlotInRememberedSet<TSlot>: Sized {
+    unsafe fn visit_object_via_slot_in_remembered_set(this: *mut Self, slot: TSlot) -> bool;
 }
 
 // =============================================================================
@@ -618,68 +550,47 @@ pub unsafe fn estimate_max_number_of_remebered_sets(heap: *mut Heap) -> i32 {
 }
 
 impl YoungGenerationRememberedSetsMarkingWorklist {
-    pub unsafe fn collect_items(ret: *mut VectorMarkingItem, heap: *mut Heap) {
-        *ret = VectorMarkingItem::new();
+    pub unsafe fn collect_items(ret: *mut vector<MarkingItem, allocator<MarkingItem>>, heap: *mut Heap) {
+        *ret = vector::<MarkingItem, allocator<MarkingItem>>::new();
         let _items = rt::guard(ret);
         let max_remembered_set_count = estimate_max_number_of_remebered_sets(heap);
-        VectorMarkingItem::reserve(ret, max_remembered_set_count as usize);
-        OldGenerationMemoryChunkIterator::for_all::<CollectItemsClosure>(heap, CollectItemsClosure { items: ret });
+        vector::<MarkingItem, allocator<MarkingItem>>::reserve(ret, max_remembered_set_count as usize);
+        OldGenerationMemoryChunkIterator::for_all(heap, move |chunk: *mut MutablePage| {
+            let slot_set = MutablePage::extract_slot_set::<{ RememberedSetType::OLD_TO_NEW as u32 }>(chunk);
+            let background_slot_set =
+                MutablePage::extract_slot_set::<{ RememberedSetType::OLD_TO_NEW_BACKGROUND as u32 }>(chunk);
+            if !slot_set.is_null() || !background_slot_set.is_null() {
+                vector::<MarkingItem, allocator<MarkingItem>>::emplace_back_ref_ref::<
+                    *mut MutablePage,
+                    SlotsType,
+                    *mut SlotSet,
+                    *mut SlotSet,
+                >(ret, chunk, SlotsType::RegularSlots, slot_set, background_slot_set);
+            }
+            let typed_slot_set = MutablePage::extract_typed_slot_set(chunk);
+            if !typed_slot_set.is_null() {
+                vector::<MarkingItem, allocator<MarkingItem>>::emplace_back_5::<
+                    *mut MutablePage,
+                    SlotsType,
+                    *mut TypedSlotSet,
+                >(ret, chunk, SlotsType::TypedSlots, typed_slot_set);
+            }
+        });
         core::mem::forget(_items);
     }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CollectItemsClosure {
-    pub items: *mut VectorMarkingItem,
-}
-
-impl CollectItemsClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, chunk: *mut MutablePage) {
-        let slot_set = MutablePage::extract_slot_set::<0>(chunk);
-        let background_slot_set = MutablePage::extract_slot_set::<1>(chunk);
-        if !slot_set.is_null() || !background_slot_set.is_null() {
-            VectorMarkingItem::emplace_back_ref_ref::<*mut MutablePage, SlotsType, *mut SlotSet, *mut SlotSet>(
-                (*this).items,
-                chunk,
-                SlotsType::RegularSlots,
-                slot_set,
-                background_slot_set,
-            );
-        }
-        let typed_slot_set = MutablePage::extract_typed_slot_set(chunk);
-        if !typed_slot_set.is_null() {
-            VectorMarkingItem::emplace_back_21::<*mut MutablePage, SlotsType, *mut TypedSlotSet>(
-                (*this).items,
-                chunk,
-                SlotsType::TypedSlots,
-                typed_slot_set,
-            );
-        }
-    }
-}
-
-pub trait Call: Sized {
-    unsafe fn call(this: *const Self, chunk: *mut MutablePage);
-}
-
-impl Call for CollectItemsClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, chunk: *mut MutablePage) { CollectItemsClosure::call(this, chunk) }
 }
 
 impl MarkingItem {
     pub unsafe fn merge_and_delete_remembered_sets(this: *mut Self) {
         if matches!((*this).slots_type, SlotsType::RegularSlots) {
             if !(*this).slot_set.is_null() {
-                RememberedSet::<{ RememberedSetType::OLD_TO_NEW as u32 }>::merge_and_delete::<0>(
+                RememberedSet::<{ RememberedSetType::OLD_TO_NEW as u32 }>::merge_and_delete(
                     (*this).chunk,
                     (*this).slot_set,
                 );
             }
             if !(*this).background_slot_set.is_null() {
-                RememberedSet::<{ RememberedSetType::OLD_TO_NEW_BACKGROUND as u32 }>::merge_and_delete::<1>(
+                RememberedSet::<{ RememberedSetType::OLD_TO_NEW_BACKGROUND as u32 }>::merge_and_delete(
                     (*this).chunk,
                     (*this).background_slot_set,
                 );
@@ -716,7 +627,7 @@ impl MarkingItem {
         } else if !(*(*this).typed_slot_set()).is_null() {
             let p = *(*this).typed_slot_set();
             if !p.is_null() {
-                ((**(p as *const *const TypedSlotSetVtable)).delete)(p);
+                TypedSlotSet::delete(p);
             }
         }
     }
@@ -726,26 +637,25 @@ impl YoungGenerationRememberedSetsMarkingWorklist {
     pub unsafe fn construct(this: *mut Self, heap: *mut Heap) {
         Self::collect_items(&raw mut (*this).remembered_sets_marking_items, heap);
         (*this).remaining_remembered_sets_marking_items =
-            AtomicUsize::from_d(VectorMarkingItem::size(&raw const (*this).remembered_sets_marking_items));
+            atomic::<usize, AtomicBaseTrue<usize>>::from_d(vector::<MarkingItem, allocator<MarkingItem>>::size(
+                &raw const (*this).remembered_sets_marking_items,
+            ));
         IndexGenerator::construct(
             &raw mut (*this).remembered_sets_marking_index_generator,
-            VectorMarkingItem::size(&raw const (*this).remembered_sets_marking_items),
+            vector::<MarkingItem, allocator<MarkingItem>>::size(&raw const (*this).remembered_sets_marking_items),
         );
     }
 }
 
-impl Construct<Heap> for YoungGenerationRememberedSetsMarkingWorklist {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self, heap: *mut Heap) {
-        YoungGenerationRememberedSetsMarkingWorklist::construct(this, heap)
-    }
-}
+#[cfg(not(feature = "libv8.so"))]
+rt::forward!(YoungGenerationRememberedSetsMarkingWorklist as Construct<Heap>: construct(this: *mut Self, heap: *mut Heap) = Self::construct);
 
 impl YoungGenerationRememberedSetsMarkingWorklist {
     pub unsafe fn destroy(this: *mut Self) {
         for item in rt::each(
-            VectorMarkingItem::begin(&raw mut (*this).remembered_sets_marking_items).__i,
-            VectorMarkingItem::end(&raw mut (*this).remembered_sets_marking_items).__i,
+            vector::<MarkingItem, allocator<MarkingItem>>::begin_mut(&raw mut (*this).remembered_sets_marking_items)
+                .__i,
+            vector::<MarkingItem, allocator<MarkingItem>>::end_mut(&raw mut (*this).remembered_sets_marking_items).__i,
         ) {
             if FlagValues::STICKY_MARK_BITS.to_bool() {
                 MarkingItem::delete_remembered_sets(item);
@@ -754,25 +664,23 @@ impl YoungGenerationRememberedSetsMarkingWorklist {
             }
         }
         IndexGenerator::destroy(&raw mut (*this).remembered_sets_marking_index_generator);
-        VectorMarkingItem::destroy(&raw mut (*this).remembered_sets_marking_items);
+        vector::<MarkingItem, allocator<MarkingItem>>::destroy(&raw mut (*this).remembered_sets_marking_items);
     }
 }
 
-impl Destroy<(), (), (), 0, 0, 0> for YoungGenerationRememberedSetsMarkingWorklist {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { YoungGenerationRememberedSetsMarkingWorklist::destroy(this) }
-}
+rt::forward!(YoungGenerationRememberedSetsMarkingWorklist as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 impl YoungGenerationRememberedSetsMarkingWorklist {
     pub unsafe fn tear_down(this: *mut Self) {
         for item in rt::each(
-            VectorMarkingItem::begin(&raw mut (*this).remembered_sets_marking_items).__i,
-            VectorMarkingItem::end(&raw mut (*this).remembered_sets_marking_items).__i,
+            vector::<MarkingItem, allocator<MarkingItem>>::begin_mut(&raw mut (*this).remembered_sets_marking_items)
+                .__i,
+            vector::<MarkingItem, allocator<MarkingItem>>::end_mut(&raw mut (*this).remembered_sets_marking_items).__i,
         ) {
             MarkingItem::delete_sets_on_tear_down(item);
         }
-        VectorMarkingItem::clear(&raw mut (*this).remembered_sets_marking_items);
-        AtomicBaseUsize::store(
+        vector::<MarkingItem, allocator<MarkingItem>>::clear(&raw mut (*this).remembered_sets_marking_items);
+        __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::store(
             &raw mut (*this).remaining_remembered_sets_marking_items.base.base,
             0,
             MEMORY_ORDER_RELAXED,
@@ -783,7 +691,7 @@ impl YoungGenerationRememberedSetsMarkingWorklist {
 impl YoungGenerationRootMarkingVisitor {
     pub unsafe fn construct(this: *mut Self, collector: *mut MinorMarkSweepCollector) {
         *(this as *mut RootVisitor) = RootVisitor::new();
-        (*this).base.vptr = &raw const YOUNG_GENERATION_ROOT_MARKING_VISITOR_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(YOUNG_GENERATION_ROOT_MARKING_VISITOR_VTABLE);
         (*this).main_marking_visitor = MinorMarkSweepCollector::main_marking_visitor(collector);
     }
 
@@ -793,16 +701,19 @@ impl YoungGenerationRootMarkingVisitor {
 impl MinorMarkSweepCollector {
     pub unsafe fn construct(this: *mut Self, heap: *mut Heap) {
         (*this).heap = heap;
-        (*this).marking_worklists = UniquePtrMarkingWorklists::new();
-        (*this).ephemeron_table_list = UniquePtrEphemeronHashTableTaggedWorklist::new();
+        (*this).marking_worklists = unique_ptr::<MarkingWorklists, default_delete<MarkingWorklists>>::new();
+        (*this).ephemeron_table_list = UniquePtrEphemeronHashTable::new();
         (*this).main_marking_visitor = UniquePtrYoungGenerationMarkingVisitor::new();
         (*this).marking_state = Heap::marking_state((*this).heap);
         (*this).non_atomic_marking_state = Heap::non_atomic_marking_state((*this).heap);
         (*this).sweeper = Heap::sweeper((*this).heap);
-        (*this).remembered_sets_marking_handler = UniquePtrYoungGenerationRememberedSetsMarkingWorklist::new();
+        (*this).remembered_sets_marking_handler = unique_ptr::<
+            YoungGenerationRememberedSetsMarkingWorklist,
+            default_delete<YoungGenerationRememberedSetsMarkingWorklist>,
+        >::new();
         (*this).use_background_threads_in_cycle = optional::<bool>::new_bool();
-        (*this).is_in_atomic_pause = atomic::<bool, AtomicBaseBool>::from_d(false);
-        (*this).gc_finalization_requested = atomic::<bool, AtomicBaseBool>::from_d(false);
+        (*this).is_in_atomic_pause = AtomicBool::from_d(false);
+        (*this).gc_finalization_requested = AtomicBool::from_d(false);
     }
 
     /// Perform Wrapper Tracing if in use.
@@ -822,34 +733,34 @@ impl MinorMarkSweepCollector {
     }
 
     pub unsafe fn destroy(this: *mut Self) {
-        UniquePtrYoungGenerationRememberedSetsMarkingWorklist::destroy_2::<()>(
-            &raw mut (*this).remembered_sets_marking_handler,
-        );
+        unique_ptr::<
+            YoungGenerationRememberedSetsMarkingWorklist,
+            default_delete<YoungGenerationRememberedSetsMarkingWorklist>,
+        >::destroy_2::<()>(&raw mut (*this).remembered_sets_marking_handler);
         UniquePtrYoungGenerationMarkingVisitor::destroy::<(), (), ()>(&raw mut (*this).main_marking_visitor);
-        UniquePtrEphemeronHashTableTaggedWorklist::destroy_2::<()>(&raw mut (*this).ephemeron_table_list);
-        UniquePtrMarkingWorklists::destroy_2::<()>(&raw mut (*this).marking_worklists);
+        UniquePtrEphemeronHashTable::destroy_2::<()>(&raw mut (*this).ephemeron_table_list);
+        unique_ptr::<MarkingWorklists, default_delete<MarkingWorklists>>::destroy_2::<()>(
+            &raw mut (*this).marking_worklists,
+        );
     }
 }
 
-impl Destroy<(), (), (), 0, 0, 0> for MinorMarkSweepCollector {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { MinorMarkSweepCollector::destroy(this) }
-}
+rt::forward!(MinorMarkSweepCollector as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 impl MinorMarkSweepCollector {
     pub unsafe fn tear_down(this: *mut Self) {
         if IncrementalMarking::is_minor_marking(Heap::incremental_marking((*this).heap)) {
             YoungGenerationRememberedSetsMarkingWorklist::tear_down((*this).remembered_sets_marking_handler.arrow());
-            YoungGenerationMarkingVisitorVtable::<{ YoungGenerationMarkingVisitationMode::Parallel as i32 }>::publish_worklists((*this).main_marking_visitor.arrow());
+            YoungGenerationMarkingVisitor::<{ YoungGenerationMarkingVisitationMode::Parallel as i32 }>::publish_worklists((*this).main_marking_visitor.arrow());
             MarkingBarrier::publish_if_needed(LocalHeap::marking_barrier((*(*this).heap).main_thread_local_heap));
             // Marking barriers of LocalHeaps will be published in their destructors.
             MarkingWorklists::clear((*this).marking_worklists.arrow());
-            WorklistEphemeronHashTable128::clear((*this).ephemeron_table_list.arrow());
+            Worklist::<Tagged<EphemeronHashTable>, 128>::clear((*this).ephemeron_table_list.arrow());
         }
     }
 
     pub unsafe fn finish_concurrent_marking(this: *mut Self) {
-        if (*V8_FLAGS.p()).concurrent_minor_ms_marking.to_bool() || (*V8_FLAGS.p()).parallel_marking.to_bool() {
+        if V8_FLAGS.concurrent_minor_ms_marking.to_bool() || V8_FLAGS.parallel_marking.to_bool() {
             ConcurrentMarking::join(Heap::concurrent_marking((*this).heap));
         }
         check!(
@@ -895,26 +806,29 @@ impl MinorMarkSweepCollector {
                 ),
             );
         }
-        UniquePtrEphemeronHashTableTaggedWorklist::assign_move_unique_ptr_move(
+        UniquePtrEphemeronHashTable::assign_move_unique_ptr(
             &raw mut (*this).ephemeron_table_list,
-            &mut rt::scoped(make_unique_3::<WorklistEphemeronHashTable128>()).0,
+            &mut rt::scoped(make_unique_3::<Worklist<Tagged<EphemeronHashTable>, 128>>()).0,
         );
-        UniquePtrMarkingWorklists::assign_move_unique_ptr_move(
+        unique_ptr::<MarkingWorklists, default_delete<MarkingWorklists>>::assign_move_unique_ptr(
             &raw mut (*this).marking_worklists,
             &mut rt::scoped(make_unique_3::<MarkingWorklists>()).0,
         );
         FlagValues::STICKY_MARK_BITS.to_bool();
-        UniquePtrYoungGenerationMarkingVisitor::assign_move::<(), ()>(
+        UniquePtrYoungGenerationMarkingVisitor::assign_move::<(), (), ()>(
             &raw mut (*this).main_marking_visitor,
-            &mut rt::scoped(make_unique_4::<
+            &mut rt::scoped(make_unique_5::<
                 Heap,
-                YoungGenerationMarkingVisitorVtable<{ YoungGenerationMarkingVisitationMode::Parallel as i32 }>,
+                YoungGenerationMarkingVisitor<{ YoungGenerationMarkingVisitationMode::Parallel as i32 }>,
             >((*this).heap))
             .0,
         );
-        UniquePtrYoungGenerationRememberedSetsMarkingWorklist::assign_move_unique_ptr_move(
+        unique_ptr::<
+            YoungGenerationRememberedSetsMarkingWorklist,
+            default_delete<YoungGenerationRememberedSetsMarkingWorklist>,
+        >::assign_move_unique_ptr(
             &raw mut (*this).remembered_sets_marking_handler,
-            &mut rt::scoped(make_unique_4::<Heap, YoungGenerationRememberedSetsMarkingWorklist>((*this).heap)).0,
+            &mut rt::scoped(make_unique_5::<Heap, YoungGenerationRememberedSetsMarkingWorklist>((*this).heap)).0,
         );
         if !cpp_heap.is_null() && HeapBase::generational_gc_supported(cpp_heap as *const HeapBase) {
             let _gc_tracer_scope_2 = rt::scoped(GCTracerScope::with_thread_kind(
@@ -946,14 +860,17 @@ impl MinorMarkSweepCollector {
             Heap::resize_new_space((*this).heap);
         }
         if !FlagValues::STICKY_MARK_BITS.to_bool() {
-            let object = Heap::new_space((*this).heap);
-            ((**(object as *const *const NewSpaceVtable)).garbage_collection_epilogue)(object);
+            NewSpace::garbage_collection_epilogue(Heap::new_space((*this).heap));
         }
     }
 
     pub unsafe fn collect_garbage(this: *mut Self) {
         FlagValues::STICKY_MARK_BITS.to_bool();
-        AtomicBaseBool::store(&raw mut (*this).is_in_atomic_pause.base, true, MEMORY_ORDER_RELAXED);
+        __atomic_base::<bool, __cxx_atomic_base_impl<bool>>::store(
+            &raw mut (*this).is_in_atomic_pause.base,
+            true,
+            MEMORY_ORDER_RELAXED,
+        );
         Self::mark_live_objects(this);
         CppHeap::process_cross_thread_weakness(CppHeap::from((*(*this).heap).cpp_heap));
         Self::clear_non_live_references(this);
@@ -964,8 +881,16 @@ impl MinorMarkSweepCollector {
         GlobalHandles::update_list_of_young_nodes(Isolate::global_handles(isolate));
         TracedHandles::update_list_of_young_nodes(Isolate::traced_handles(isolate));
         StackGuard::clear_gc(Isolate::stack_guard(isolate));
-        AtomicBaseBool::store(&raw mut (*this).gc_finalization_requested.base, false, MEMORY_ORDER_RELAXED);
-        AtomicBaseBool::store(&raw mut (*this).is_in_atomic_pause.base, false, MEMORY_ORDER_RELAXED);
+        __atomic_base::<bool, __cxx_atomic_base_impl<bool>>::store(
+            &raw mut (*this).gc_finalization_requested.base,
+            false,
+            MEMORY_ORDER_RELAXED,
+        );
+        __atomic_base::<bool, __cxx_atomic_base_impl<bool>>::store(
+            &raw mut (*this).is_in_atomic_pause.base,
+            false,
+            MEMORY_ORDER_RELAXED,
+        );
     }
 }
 
@@ -1026,12 +951,15 @@ impl MinorMarkSweepCollector {
         // Worklist is collected during marking.
         {
             rt::scoped!(
-                WorklistLocalEphemeronHashTable128,
+                WorklistLocal<Tagged<EphemeronHashTable>, 128>,
                 local_ephemeron_table_list =
-                    WorklistLocalEphemeronHashTable128::new((*this).ephemeron_table_list.deref())
+                    WorklistLocal::<Tagged<EphemeronHashTable>, 128>::new((*this).ephemeron_table_list.deref())
             );
             let mut table = <Tagged<EphemeronHashTable>>::new();
-            while WorklistLocalEphemeronHashTable128::pop(&raw mut local_ephemeron_table_list, &raw mut table) {
+            while WorklistLocal::<Tagged<EphemeronHashTable>, 128>::pop(
+                &raw mut local_ephemeron_table_list,
+                &raw mut table,
+            ) {
                 let mut range = HashTableBase::iterate_entries(table.arrow() as *const HashTableBase);
                 let mut begin = InternalIndexRange::begin(&raw mut range);
                 let end = InternalIndexRange::end(&raw mut range);
@@ -1065,9 +993,9 @@ impl MinorMarkSweepCollector {
                 }
             }
         }
-        UniquePtrEphemeronHashTableTaggedWorklist::reset::<()>(
+        UniquePtrEphemeronHashTable::reset::<()>(
             &raw mut (*this).ephemeron_table_list,
-            std::ptr::null_mut::<WorklistEphemeronHashTable128>(),
+            std::ptr::null_mut::<Worklist<Tagged<EphemeronHashTable>, 128>>(),
         );
         // Clear ephemeron entries from EphemeronHashTables in the old generation
         // whenever the entry has a dead young generation key.
@@ -1076,18 +1004,20 @@ impl MinorMarkSweepCollector {
         // treating keys as strong. The set is populated from the write barrier and
         // the sweeper during promoted pages iteration.
         let table_map = EphemeronRememberedSet::tables(Heap::ephemeron_remembered_set((*this).heap));
-        let mut it = UnorderedMapI32FlatHashSet::begin(table_map);
-        while !eq::<Tagged<EphemeronHashTable>, FlatHashSetI32Allocator>(it, UnorderedMapI32FlatHashSet::end(table_map))
-        {
+        let mut it = UnorderedMapI32FlatHashSet::begin_mut(table_map);
+        while !eq::<Tagged<EphemeronHashTable>, FlatHashSetI32Allocator>(
+            it,
+            UnorderedMapI32FlatHashSet::end_mut(table_map),
+        ) {
             let mut table = (*it.arrow()).first;
             let indices = &raw mut (*it.arrow()).second;
-            let mut iti = raw_hash_set::<FlatHashSetPolicy<i32>>::begin::<i32>(
-                indices as *mut raw_hash_set<FlatHashSetPolicy<i32>>,
+            let mut iti = raw_hash_set_2::<FlatHashSetPolicy<i32>>::begin_mut::<i32>(
+                indices as *mut raw_hash_set_2<FlatHashSetPolicy<i32>>,
             );
             while ne::<FlatHashSetPolicy<i32>, i32>(
                 &raw const iti,
-                &raw_hash_set::<FlatHashSetPolicy<i32>>::end::<i32>(
-                    indices as *mut raw_hash_set<FlatHashSetPolicy<i32>>,
+                &raw_hash_set_2::<FlatHashSetPolicy<i32>>::end_mut::<i32>(
+                    indices as *mut raw_hash_set_2<FlatHashSetPolicy<i32>>,
                 ),
             ) {
                 // Keys in EphemeronHashTables must be heap objects.
@@ -1097,9 +1027,9 @@ impl MinorMarkSweepCollector {
                         HashTable::<EphemeronHashTable, EphemeronHashTableShape>::entry_to_index::<
                             { ENTRY_SIZE },
                             { ELEMENTS_START_INDEX },
-                        >(InternalIndex::new(*RawHashSetIteratorI32FlatHashSetPolicy::deref(
-                            &raw const iti,
-                        ) as usize)) as u32,
+                        >(InternalIndex::new(
+                            *raw_hash_set_iterator::<FlatHashSetPolicy<i32>, i32>::deref(&raw const iti) as usize,
+                        )) as u32,
                     )
                     .base,
                 );
@@ -1107,27 +1037,30 @@ impl MinorMarkSweepCollector {
                 // There may be old generation entries left in the remembered set as
                 // MinorMS only promotes pages after clearing non-live references.
                 if !HeapLayout::in_young_generation_heap_object(key) {
-                    raw_hash_set::<FlatHashSetPolicy<i32>>::erase_raw_hash_set_iterator::<i32>(
-                        indices as *mut raw_hash_set<FlatHashSetPolicy<i32>>,
-                        RawHashSetIteratorI32FlatHashSetPolicy::post_inc(&raw mut iti, 0),
+                    raw_hash_set_2::<FlatHashSetPolicy<i32>>::erase_raw_hash_set_iterator::<i32>(
+                        indices as *mut raw_hash_set_2<FlatHashSetPolicy<i32>>,
+                        raw_hash_set_iterator::<FlatHashSetPolicy<i32>, i32>::post_inc(&raw mut iti, 0),
                     );
                 } else if (*(*this).non_atomic_marking_state).base.is_unmarked(key) {
                     ObjectHashTableBase::<EphemeronHashTable, EphemeronHashTableShape>::remove_entry(
                         table.arrow() as *mut ObjectHashTableBase<EphemeronHashTable, EphemeronHashTableShape>,
-                        InternalIndex::new(*RawHashSetIteratorI32FlatHashSetPolicy::deref(&raw const iti) as usize),
+                        InternalIndex::new(
+                            *raw_hash_set_iterator::<FlatHashSetPolicy<i32>, i32>::deref(&raw const iti) as usize,
+                        ),
                     );
-                    raw_hash_set::<FlatHashSetPolicy<i32>>::erase_raw_hash_set_iterator::<i32>(
-                        indices as *mut raw_hash_set<FlatHashSetPolicy<i32>>,
-                        RawHashSetIteratorI32FlatHashSetPolicy::post_inc(&raw mut iti, 0),
+                    raw_hash_set_2::<FlatHashSetPolicy<i32>>::erase_raw_hash_set_iterator::<i32>(
+                        indices as *mut raw_hash_set_2<FlatHashSetPolicy<i32>>,
+                        raw_hash_set_iterator::<FlatHashSetPolicy<i32>, i32>::post_inc(&raw mut iti, 0),
                     );
                 } else {
-                    RawHashSetIteratorI32FlatHashSetPolicy::inc(&raw mut iti);
+                    raw_hash_set_iterator::<FlatHashSetPolicy<i32>, i32>::inc(&raw mut iti);
                 }
             }
-            if raw_hash_set::<FlatHashSetPolicy<i32>>::empty(indices as *const raw_hash_set<FlatHashSetPolicy<i32>>) {
+            if raw_hash_set_2::<FlatHashSetPolicy<i32>>::empty(indices as *const raw_hash_set_2<FlatHashSetPolicy<i32>>)
+            {
                 it = UnorderedMapI32FlatHashSet::erase(table_map, it);
             } else {
-                __hash_map_iterator::<HashIteratorEphemeronHashTable>::inc(&raw mut it);
+                __hash_map_iterator::<__hash_iterator<*mut HashNodeI32FlatHashSet>>::inc(&raw mut it);
             }
         }
     }
@@ -1135,7 +1068,7 @@ impl MinorMarkSweepCollector {
 
 pub unsafe fn visit_object_with_cpp_heap_pointer_field(
     isolate: *mut Isolate,
-    object: TaggedUnion<UnionCppHeapExternalObject>,
+    object: TaggedUnion<UnionCppGCManagedBase>,
     worklist: *mut MarkingWorklistsLocal,
 ) {
     // Wrapper using cpp_heap_wrappable field.
@@ -1166,7 +1099,13 @@ impl MinorMarkSweepCollector {
             // Visit the V8-to-Oilpan remembered set.
             CppHeap::visit_cross_heap_remembered_set_if_needed(
                 cpp_heap,
-                MarkRootsFromTracedHandlesClosure { this_: this },
+                move |obj: TaggedUnion<UnionCppGCManagedBase>| {
+                    visit_object_with_cpp_heap_pointer_field(
+                        Heap::isolate((*this).heap),
+                        obj,
+                        Self::local_marking_worklists(this),
+                    );
+                },
             );
         } else {
             // Otherwise, visit all young roots.
@@ -1176,26 +1115,7 @@ impl MinorMarkSweepCollector {
             );
         }
     }
-}
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MarkRootsFromTracedHandlesClosure {
-    pub this_: *mut MinorMarkSweepCollector,
-}
-
-impl MarkRootsFromTracedHandlesClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, obj: TaggedUnion<UnionCppHeapExternalObject>) {
-        visit_object_with_cpp_heap_pointer_field(
-            Heap::isolate((*(*this).this_).heap),
-            obj,
-            MinorMarkSweepCollector::local_marking_worklists((*this).this_),
-        );
-    }
-}
-
-impl MinorMarkSweepCollector {
     pub unsafe fn mark_roots(
         this: *mut Self,
         root_visitor: *mut YoungGenerationRootMarkingVisitor,
@@ -1244,7 +1164,7 @@ impl MinorMSConservativeStackVisitor {
     pub unsafe fn new(isolate: *mut Isolate, root_visitor: *mut YoungGenerationRootMarkingVisitor) -> Self {
         let mut this =
             Self { base: ConservativeStackVisitorBase::<Self>::new(isolate, root_visitor as *mut RootVisitor) };
-        this.base.base.vptr = &raw const MINOR_MS_CONSERVATIVE_STACK_VISITOR_VTABLE.0.0.slots as *const rt::Table;
+        this.base.base.vptr = rt::table!(MINOR_MS_CONSERVATIVE_STACK_VISITOR_VTABLE);
         this
     }
 
@@ -1291,24 +1211,9 @@ pub static MINOR_MS_CONSERVATIVE_STACK_VISITOR_VTABLE: rt::Const<(rt::VTable<Min
         },
     },));
 
-impl FilterPage for MinorMSConservativeStackVisitor {
-    #[inline(always)]
-    unsafe fn filter_page(chunk: *const MemoryChunk) -> bool { MinorMSConservativeStackVisitor::filter_page(chunk) }
-}
-
-impl FilterLargeObject for MinorMSConservativeStackVisitor {
-    #[inline(always)]
-    unsafe fn filter_large_object(p1: TaggedHeapObject, p2: MapWord) -> bool {
-        MinorMSConservativeStackVisitor::filter_large_object(p1, p2)
-    }
-}
-
-impl FilterNormalObject for MinorMSConservativeStackVisitor {
-    #[inline(always)]
-    unsafe fn filter_normal_object(p1: TaggedHeapObject, p2: MapWord, p3: *mut MarkingBitmap) -> bool {
-        MinorMSConservativeStackVisitor::filter_normal_object(p1, p2, p3)
-    }
-}
+rt::forward!(MinorMSConservativeStackVisitor as FilterPage: filter_page(chunk: *const MemoryChunk) -> bool = Self::filter_page);
+rt::forward!(MinorMSConservativeStackVisitor as FilterLargeObject: filter_large_object(p1: TaggedHeapObject, p2: MapWord) -> bool = Self::filter_large_object);
+rt::forward!(MinorMSConservativeStackVisitor as FilterNormalObject: filter_normal_object(p1: TaggedHeapObject, p2: MapWord, p3: *mut MarkingBitmap) -> bool = Self::filter_normal_object);
 
 impl MinorMarkSweepCollector {
     pub unsafe fn mark_roots_from_conservative_stack(
@@ -1362,7 +1267,7 @@ impl MinorMarkSweepCollector {
                 ScopeId::MINOR_MS_MARK_CLOSURE_PARALLEL,
                 ThreadKind::Main,
             ));
-            if (*V8_FLAGS.p()).parallel_marking.to_bool() {
+            if V8_FLAGS.parallel_marking.to_bool() {
                 ConcurrentMarking::reschedule_job_if_needed(
                     Heap::concurrent_marking((*this).heap),
                     GarbageCollector::MINOR_MARK_SWEEPER,
@@ -1399,21 +1304,24 @@ impl MinorMarkSweepCollector {
             rt::object!(pause_sweeping_scope = PauseMajorSweepingScope::construct(Heap::sweeper((*this).heap)));
             MarkingBarrier::deactivate_young((*this).heap);
         }
-        UniquePtrYoungGenerationMarkingVisitor::reset_young_generation_marking_visitor(
+        UniquePtrYoungGenerationMarkingVisitor::reset_ptr::<(), (), ()>(
             &raw mut (*this).main_marking_visitor,
             std::ptr::null_mut::<
-                YoungGenerationMarkingVisitorVtable<{ YoungGenerationMarkingVisitationMode::Parallel as i32 }>,
+                YoungGenerationMarkingVisitor<{ YoungGenerationMarkingVisitationMode::Parallel as i32 }>,
             >(),
         );
-        UniquePtrMarkingWorklists::reset::<()>(
+        unique_ptr::<MarkingWorklists, default_delete<MarkingWorklists>>::reset::<()>(
             &raw mut (*this).marking_worklists,
             std::ptr::null_mut::<MarkingWorklists>(),
         );
-        UniquePtrYoungGenerationRememberedSetsMarkingWorklist::reset::<()>(
+        unique_ptr::<
+            YoungGenerationRememberedSetsMarkingWorklist,
+            default_delete<YoungGenerationRememberedSetsMarkingWorklist>,
+        >::reset::<()>(
             &raw mut (*this).remembered_sets_marking_handler,
             std::ptr::null_mut::<YoungGenerationRememberedSetsMarkingWorklist>(),
         );
-        if (*V8_FLAGS.p()).minor_ms_trace_fragmentation.to_bool() {
+        if V8_FLAGS.minor_ms_trace_fragmentation.to_bool() {
             Self::trace_fragmentation(this);
         }
     }
@@ -1431,20 +1339,18 @@ impl MinorMarkSweepCollector {
                 // atomics.
                 let map =
                     cast::<TaggedObject, Tagged<Map>, Map, Object>(HeapObject::map_slot(heap_object.arrow()).deref());
-                let visited_size = HeapVisitorVtable::<
-                    YoungGenerationMarkingVisitorVtable<{ YoungGenerationMarkingVisitationMode::Parallel as i32 }>,
-                >::visit_map_(
+                let visited_size = HeapVisitor::<
+                    YoungGenerationMarkingVisitor<{ YoungGenerationMarkingVisitationMode::Parallel as i32 }>,
+                >::visit_map_young_generation_marking_visitor_parallel(
                     (*this).main_marking_visitor.arrow()
-                        as *mut HeapVisitorVtable<
-                            YoungGenerationMarkingVisitorVtable<
-                                { YoungGenerationMarkingVisitationMode::Parallel as i32 },
-                            >,
+                        as *mut HeapVisitor<
+                            YoungGenerationMarkingVisitor<{ YoungGenerationMarkingVisitationMode::Parallel as i32 }>,
                         >,
                     map,
                     heap_object,
                 );
                 if visited_size != 0 {
-                    YoungGenerationMarkingVisitorVtable::<{ YoungGenerationMarkingVisitationMode::Parallel as i32 }>::increment_live_bytes_cached::<{ YoungGenerationMarkingVisitorVtable::<{ YoungGenerationMarkingVisitationMode::Parallel as i32 }>::ENTRIES_MASK }>((*this).main_marking_visitor.arrow(), MutablePage::from_heap_object(Heap::isolate((*this).heap), heap_object), visited_size as isize);
+                    YoungGenerationMarkingVisitor::<{ YoungGenerationMarkingVisitationMode::Parallel as i32 }>::increment_live_bytes_cached::<{ YoungGenerationMarkingVisitor::<{ YoungGenerationMarkingVisitationMode::Parallel as i32 }>::ENTRIES_MASK_PARALLEL }>((*this).main_marking_visitor.arrow(), MutablePage::from_heap_object(Heap::isolate((*this).heap), heap_object), visited_size as isize);
                 }
             }
             if !(YoungGenerationRememberedSetsMarkingWorklistLocal::process_next_item::<
@@ -1461,29 +1367,29 @@ impl MinorMarkSweepCollector {
         let new_space: *mut PagedSpaceBase = if FlagValues::STICKY_MARK_BITS.to_bool() {
             Heap::sticky_space((*this).heap) as *mut PagedSpaceBase
         } else {
-            PagedNewSpace::paged_space(Heap::paged_new_space((*this).heap)) as *mut PagedSpaceBase
+            PagedNewSpace::paged_space_mut(Heap::paged_new_space((*this).heap)) as *mut PagedSpaceBase
         };
         let mut free_bytes_of_class: [usize; 4] = [0; 4];
         let mut live_bytes: usize = 0;
         let mut allocatable_bytes: usize = 0;
-        let mut begin = PagedSpaceBase::begin(new_space);
-        let end = PagedSpaceBase::end(new_space);
+        let mut begin = PagedSpaceBase::begin_mut(new_space);
+        let end = PagedSpaceBase::end_mut(new_space);
         while begin.ne(end) {
-            let p = PageIteratorImpl::<NormalPage, *mut NormalPage>::deref(&raw mut begin);
+            let p = PageIterator::deref(&raw mut begin);
             let mut free_start = BasePage::area_start(p as *const BasePage);
             let mut range = LiveObjectRange::<{ ConcurrencyMode::Synchronous as u8 }>::new(p);
             let mut begin_2 = LiveObjectRange::<{ ConcurrencyMode::Synchronous as u8 }>::begin(&raw mut range);
             let end_2 = LiveObjectRange::<{ ConcurrencyMode::Synchronous as u8 }>::end(&raw mut range);
             while LiveObjectRangeIterator::<{ ConcurrencyMode::Synchronous as u8 }>::ne(&raw const begin_2, end_2) {
-                let PairHeapObjectTagged { first: object, second: mut size } =
+                let pair { first: object, second: mut size } =
                     LiveObjectRangeIterator::<{ ConcurrencyMode::Synchronous as u8 }>::deref(&raw mut begin_2);
                 let free_end = object.address();
                 if free_end != free_start {
                     let free_bytes = free_end.wrapping_sub(free_start);
                     let mut free_bytes_index: i32 = 0;
                     for free_size_class_limit in rt::values(
-                        array::<usize, 4>::begin_const(FREE_SIZE_CLASS_LIMITS.p()).__i,
-                        array::<usize, 4>::end_const(FREE_SIZE_CLASS_LIMITS.p()).__i,
+                        array::<usize, 4>::begin(FREE_SIZE_CLASS_LIMITS.p()).__i,
+                        array::<usize, 4>::end(FREE_SIZE_CLASS_LIMITS.p()).__i,
                     ) {
                         if free_bytes >= free_size_class_limit {
                             let p_2 = (&raw mut free_bytes_of_class as *mut usize).offset(free_bytes_index as isize);
@@ -1492,10 +1398,8 @@ impl MinorMarkSweepCollector {
                         free_bytes_index = free_bytes_index.wrapping_add(1);
                     }
                 }
-                live_bytes =
-                    live_bytes.wrapping_add(*StrongAlias::<HeapObjectSizeTag, u32>::value(&raw mut size) as usize);
-                free_start =
-                    free_end.wrapping_add(*StrongAlias::<HeapObjectSizeTag, u32>::value(&raw mut size) as usize);
+                live_bytes = live_bytes.wrapping_add(*SafeHeapObjectSize::value_mut(&raw mut size) as usize);
+                free_start = free_end.wrapping_add(*SafeHeapObjectSize::value_mut(&raw mut size) as usize);
                 LiveObjectRangeIterator::<{ ConcurrencyMode::Synchronous as u8 }>::inc(&raw mut begin_2);
             }
             let top = Heap::new_space_top((*this).heap);
@@ -1508,8 +1412,8 @@ impl MinorMarkSweepCollector {
                 let free_bytes = area_end.wrapping_sub(free_start);
                 let mut free_bytes_index: i32 = 0;
                 for free_size_class_limit in rt::values(
-                    array::<usize, 4>::begin_const(FREE_SIZE_CLASS_LIMITS.p()).__i,
-                    array::<usize, 4>::end_const(FREE_SIZE_CLASS_LIMITS.p()).__i,
+                    array::<usize, 4>::begin(FREE_SIZE_CLASS_LIMITS.p()).__i,
+                    array::<usize, 4>::end(FREE_SIZE_CLASS_LIMITS.p()).__i,
                 ) {
                     if free_bytes >= free_size_class_limit {
                         let p_2 = (&raw mut free_bytes_of_class as *mut usize).offset(free_bytes_index as isize);
@@ -1525,7 +1429,7 @@ impl MinorMarkSweepCollector {
                 live_bytes.wrapping_add(free_bytes_of_class[0]),
                 c"allocatable_bytes == live_bytes + free_bytes_of_class[0]"
             );
-            PageIteratorImpl::<NormalPage, *mut NormalPage>::inc(&raw mut begin);
+            PageIterator::inc(&raw mut begin);
         }
         print_isolate(Heap::isolate((*this).heap) as *mut rt::c_void, c"Minor Mark-Sweep Fragmentation: allocatable_bytes=%zu live_bytes=%zu free_bytes=%zu free_bytes_1K=%zu free_bytes_2K=%zu free_bytes_4K=%zu\n".as_ptr(), rt::va!(allocatable_bytes, live_bytes, free_bytes_of_class[0], free_bytes_of_class[1], free_bytes_of_class[2], free_bytes_of_class[3]));
     }
@@ -1537,7 +1441,7 @@ pub static FREE_SIZE_CLASS_LIMITS: rt::Const<array<usize, 4>> =
 /// NewSpacePages with more live bytes than this threshold qualify for fast
 /// evacuation.
 pub unsafe fn new_space_page_evacuation_threshold() -> isize {
-    (((*V8_FLAGS.p()).minor_ms_page_promotion_threshold.to_i32() as usize)
+    ((V8_FLAGS.minor_ms_page_promotion_threshold.to_i32() as usize)
         .wrapping_mul(MemoryChunkLayout::allocatable_memory_in_data_page())
         / 100) as isize
 }
@@ -1546,17 +1450,13 @@ pub unsafe fn should_move_page(p: *mut NormalPage, live_bytes: isize, wasted_byt
     let heap = BasePage::heap(p as *const BasePage);
     let should_move_page = (live_bytes.wrapping_add(wasted_bytes) > new_space_page_evacuation_threshold()
         || MutablePage::allocated_lab_size(p as *const MutablePage) == 0)
-        && {
-            let object = Heap::new_space(heap) as *const NewSpace;
-            ((**(object as *const *const NewSpaceVtable)).is_promotion_candidate)(object, p as *const MutablePage)
-        }
+        && NewSpace::is_promotion_candidate(Heap::new_space(heap), p as *const MutablePage)
         && Heap::can_expand_old_generation(heap, live_bytes as usize);
-    if (*V8_FLAGS.p()).trace_page_promotions.to_bool() {
+    if V8_FLAGS.trace_page_promotions.to_bool() {
         print_isolate(Heap::isolate(heap) as *mut rt::c_void, c"[Page Promotion] %p: collector=mms, should move: %d, live bytes = %zu, wasted bytes = %zu, promotion threshold = %zu, allocated labs size = %zu\n".as_ptr(), rt::va!(p, should_move_page as i32, live_bytes, wasted_bytes, new_space_page_evacuation_threshold(), MutablePage::allocated_lab_size(p as *const MutablePage)));
     }
     if !should_move_page
-        && MutablePage::age_in_new_space(p as *const MutablePage)
-            == (*V8_FLAGS.p()).minor_ms_max_page_age.to_u32() as usize
+        && MutablePage::age_in_new_space(p as *const MutablePage) == V8_FLAGS.minor_ms_max_page_age.to_u32() as usize
     {
         // Don't allocate on old pages so that recently allocated objects on the
         // page get a chance to die young. The page will be force promoted on the
@@ -1568,18 +1468,30 @@ pub unsafe fn should_move_page(p: *mut NormalPage, live_bytes: isize, wasted_byt
 
 impl MinorMarkSweepCollector {
     pub unsafe fn evacuate_external_pointer_references_during_sweeping(this: *mut Self, p: *mut MutablePage) {
-        let slots = MutablePage::slot_set::<7>(p) as *mut BasicSlotSet<4>;
+        let slots = MutablePage::slot_set::<{ RememberedSetType::SURVIVOR_TO_EXTERNAL_POINTER as u32 }>(p)
+            as *mut BasicSlotSet<4>;
         if slots.is_null() {
             return;
         }
         let table = Isolate::external_pointer_table(Heap::isolate((*this).heap));
         let young = Heap::young_external_pointer_space((*this).heap);
         let old = Heap::old_external_pointer_space((*this).heap);
-        let callback = EvacuateExternalPointerReferencesDuringSweepingClosure { table, young, old };
+        let callback = move |handle_location: usize| -> SlotCallbackResult {
+            let handle = *(handle_location as *mut u32);
+            ExternalPointerTable::evacuate(
+                table,
+                young,
+                old,
+                handle,
+                handle_location,
+                EvacuateMarkMode::ClearMark,
+                ANY_EXTERNAL_POINTER_TAG_RANGE,
+            );
+            SlotCallbackResult::KEEP_SLOT
+        };
         BasicSlotSet::<4>::iterate::<
-            EvacuateExternalPointerReferencesDuringSweepingClosure,
-            { BasicSlotSetAccessMode::NON_ATOMIC as u8 },
             { BasicSlotSet::<4>::BITS_PER_BUCKET_LOG2 },
+            { BasicSlotSetAccessMode::NON_ATOMIC as u8 },
         >(
             slots,
             BasePage::chunk_address(p as *const BasePage),
@@ -1591,41 +1503,7 @@ impl MinorMarkSweepCollector {
         // SURVIVOR_TO_EXTERNAL_POINTER remembered set will be freed later by the
         // sweeper.
     }
-}
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct EvacuateExternalPointerReferencesDuringSweepingClosure {
-    pub table: *mut ExternalPointerTable,
-    pub young: *mut ExternalPointerTableSpace,
-    pub old: *mut ExternalPointerTableSpace,
-}
-
-impl EvacuateExternalPointerReferencesDuringSweepingClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, handle_location: usize) -> SlotCallbackResult {
-        let handle = *(handle_location as *mut u32);
-        ExternalPointerTable::evacuate(
-            (*this).table,
-            (*this).young,
-            (*this).old,
-            handle,
-            handle_location,
-            EvacuateMarkMode::ClearMark,
-            ANY_EXTERNAL_POINTER_TAG_RANGE,
-        );
-        SlotCallbackResult::KEEP_SLOT
-    }
-}
-
-impl remembered_set::Call for EvacuateExternalPointerReferencesDuringSweepingClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, handle_location: usize) -> SlotCallbackResult {
-        EvacuateExternalPointerReferencesDuringSweepingClosure::call(this, handle_location)
-    }
-}
-
-impl MinorMarkSweepCollector {
     /// 'StartSweepNewSpace' and 'SweepNewLargeSpace' return true if any pages were
     /// promoted.
     pub unsafe fn start_sweep_new_space(this: *mut Self) -> bool {
@@ -1634,22 +1512,19 @@ impl MinorMarkSweepCollector {
             ScopeId::MINOR_MS_SWEEP_NEW,
             ThreadKind::Main,
         ));
-        let paged_space = PagedNewSpace::paged_space(Heap::paged_new_space((*this).heap));
+        let paged_space = PagedNewSpace::paged_space_mut(Heap::paged_new_space((*this).heap));
         PagedSpaceBase::clear_allocator_state(paged_space as *mut PagedSpaceBase);
         let mut has_promoted_pages = false;
         Heap::start_resize_new_space((*this).heap);
-        let mut it = PagedSpaceBase::begin(paged_space as *mut PagedSpaceBase);
-        while it.ne(PagedSpaceBase::end(paged_space as *mut PagedSpaceBase)) {
-            let p = PageIteratorImpl::<NormalPage, *mut NormalPage>::deref(&mut PageIteratorImpl::<
-                NormalPage,
-                *mut NormalPage,
-            >::post_inc(&raw mut it, 0));
+        let mut it = PagedSpaceBase::begin_mut(paged_space as *mut PagedSpaceBase);
+        while it.ne(PagedSpaceBase::end_mut(paged_space as *mut PagedSpaceBase)) {
+            let p = PageIterator::deref(&mut PageIterator::post_inc(&raw mut it, 0));
             let live_bytes_on_page = MutablePage::live_bytes(p as *const MutablePage) as isize;
             if live_bytes_on_page == 0 {
                 if PagedSpaceForNewSpace::should_release_empty_page(paged_space) {
                     PagedSpaceForNewSpace::remove_page_from_space(paged_space, p);
                     MemoryAllocator::free(
-                        Heap::memory_allocator((*this).heap),
+                        Heap::memory_allocator_mut((*this).heap),
                         MemoryAllocatorFreeMode::Pool,
                         p as *mut MutablePage,
                     );
@@ -1689,12 +1564,9 @@ impl MinorMarkSweepCollector {
         ));
         let paged_space = Heap::sticky_space((*this).heap) as *mut PagedSpaceBase;
         PagedSpaceBase::clear_allocator_state(paged_space);
-        let mut it = PagedSpaceBase::begin(paged_space);
-        while it.ne(PagedSpaceBase::end(paged_space)) {
-            let p = PageIteratorImpl::<NormalPage, *mut NormalPage>::deref(&mut PageIteratorImpl::<
-                NormalPage,
-                *mut NormalPage,
-            >::post_inc(&raw mut it, 0));
+        let mut it = PagedSpaceBase::begin_mut(paged_space);
+        while it.ne(PagedSpaceBase::end_mut(paged_space)) {
+            let p = PageIterator::deref(&mut PageIterator::post_inc(&raw mut it, 0));
             let live_bytes_on_page = MutablePage::live_bytes(p as *const MutablePage) as isize;
             if live_bytes_on_page == 0 {
                 // Don't release empty pages with sticky bits, since there may be other
@@ -1724,16 +1596,16 @@ impl MinorMarkSweepCollector {
         let new_lo_space = Heap::new_lo_space((*this).heap);
         let mut has_promoted_pages = false;
         let old_lo_space = Heap::lo_space((*this).heap);
-        let mut it = LargeObjectSpace::begin(new_lo_space as *mut LargeObjectSpace);
-        while it.ne(LargeObjectSpace::end(new_lo_space as *mut LargeObjectSpace)) {
-            let current = PageIteratorImpl::<LargePage, *mut LargePage>::deref(&raw mut it);
-            PageIteratorImpl::<LargePage, *mut LargePage>::post_inc(&raw mut it, 0);
+        let mut it = LargeObjectSpace::begin_mut(new_lo_space as *mut LargeObjectSpace);
+        while it.ne(LargeObjectSpace::end_mut(new_lo_space as *mut LargeObjectSpace)) {
+            let current = LargePageIterator::deref(&raw mut it);
+            LargePageIterator::post_inc(&raw mut it, 0);
             let object = LargePage::get_object(current);
             if !(*(*this).non_atomic_marking_state).base.is_marked(object) {
                 // Object is dead and page can be released.
                 LargeObjectSpace::remove_page(new_lo_space as *mut LargeObjectSpace, current);
                 MemoryAllocator::free(
-                    Heap::memory_allocator((*this).heap),
+                    Heap::memory_allocator_mut((*this).heap),
                     MemoryAllocatorFreeMode::Immediately,
                     current as *mut MutablePage,
                 );
@@ -1771,8 +1643,7 @@ impl MinorMarkSweepCollector {
         let empty_new_space: bool = if FlagValues::STICKY_MARK_BITS.to_bool() {
             StickySpace::young_objects_size(Heap::sticky_space((*this).heap)) == 0
         } else {
-            let object = Heap::new_space((*this).heap) as *const BaseSpace;
-            ((**(object as *const *const BaseSpaceVtable)).size)(object) == 0
+            BaseSpace::size(Heap::new_space((*this).heap) as *const BaseSpace) == 0
         };
         ArrayBufferSweeper::request_sweep(
             Heap::array_buffer_sweeper((*this).heap),
@@ -1785,9 +1656,19 @@ impl MinorMarkSweepCollector {
         if Self::is_in_atomic_pause(this) {
             return;
         }
-        if AtomicBaseBool::exchange(&raw mut (*this).gc_finalization_requested.base, true, MEMORY_ORDER_RELAXED) {
+        if __atomic_base::<bool, __cxx_atomic_base_impl<bool>>::exchange(
+            &raw mut (*this).gc_finalization_requested.base,
+            true,
+            MEMORY_ORDER_RELAXED,
+        ) {
             return;
         }
         StackGuard::request_gc(Isolate::stack_guard(Heap::isolate((*this).heap)));
     }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../embed/src/heap/minor_mark_sweep.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

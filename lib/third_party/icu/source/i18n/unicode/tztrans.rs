@@ -9,11 +9,10 @@
 //
 // From third_party/icu/source/i18n/unicode/tztrans.h
 
-use crate::imports::destroy_32;
+use crate::imports::dispose_31;
 use crate::lib::third_party::icu::source::common::unicode::uobject::UObject;
 use crate::lib::third_party::icu::source::i18n::unicode::tzrule::TimeZoneRule;
 
-/// *
 /// <code>TimeZoneTransition</code> is a class representing a time zone transition.
 /// An instance has a time of transition and rules for both before and after the transition.
 /// @stable ICU 3.8
@@ -28,5 +27,5 @@ pub struct TimeZoneTransition {
 
 impl rt::Destroy for TimeZoneTransition {
     #[inline(always)]
-    unsafe fn destroy(this: *mut TimeZoneTransition) { destroy_32(this) }
+    unsafe fn destroy(this: *mut TimeZoneTransition) { dispose_31(this) }
 }

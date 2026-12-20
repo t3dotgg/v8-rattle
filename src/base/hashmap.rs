@@ -4,33 +4,24 @@
 //
 // From src/base/hashmap.h
 
-use crate::src::ast::ast::{CalculateEmitStoreClosure, Call_2, Literal};
-use crate::src::ast::ast_value_factory::{
-    AstRawString, AstRawStringMapMatcher, AstValueFactoryGetStringClosure, AstValueFactoryGetStringClosure_2,
-};
-use crate::src::base::hashmap_entry;
-use crate::src::base::flags::FlagsFooEnum;
+use crate::src::ast::ast::Literal;
+use crate::src::ast::ast_value_factory::{AstRawString, AstRawStringMapMatcher};
+use crate::src::base::flags::Flags;
 use crate::src::base::hashmap_entry::{
     HASH_VALUE_MASK, NoHashMapValue, TemplateHashMapEntry, TemplateHashMapEntryAstRawString, TemplateHashMapEntryMap,
-    TemplateHashMapEntryName, TemplateHashMapEntrySharedFunctionInfo,
 };
 use crate::src::base::logging::fatal;
 use crate::src::base::platform::memory::{free, malloc};
 use crate::src::compiler::compilation_dependencies::HandleValueEqual;
 use crate::src::compiler::heap_refs::ObjectData;
 use crate::src::compiler::refs_map::AddressMatcher;
-use crate::src::debug::debug_coverage::SharedToCounterMapAddClosure;
 use crate::src::handles::handles::{DirectHandle, Handle};
 use crate::src::interpreter::bytecode_generator::Accessors;
-use crate::src::interpreter::constant_array_builder::{
-    ConstantArrayBuilderInsertClosure, ConstantArrayBuilderInsertClosure_2, ConstantArrayBuilderInsertClosure_3,
-    ConstantArrayBuilderInsertClosure_4,
-};
 use crate::src::objects::keys::NameComparator;
 use crate::src::objects::name::Name;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::tagged::{Tagged, TaggedObject};
-use crate::src::objects::union::UnionPropertyCell;
+use crate::src::objects::union::UnionContextCell;
 use crate::src::zone::zone::ZoneAllocationPolicy;
 
 // The reason we write our own hash map instead of using unordered_map in STL,
@@ -51,10 +42,6 @@ impl DefaultAllocationPolicy {
 
     #[inline(always)]
     pub unsafe fn delete_array<T: Copy>(this: *mut Self, p: *mut T, length: usize) { free(p as *mut rt::c_void); }
-}
-
-pub trait AllocateArray<T>: Sized {
-    unsafe fn allocate_array(this: *mut Self, length: usize) -> *mut T;
 }
 
 impl<T: Copy> AllocateArray<T> for DefaultAllocationPolicy {
@@ -79,42 +66,47 @@ pub struct TemplateHashMapImpl<Key, Value, MatchFun, AllocationPolicy, T> {
     pub _of: std::marker::PhantomData<(Key, Value, MatchFun, AllocationPolicy)>,
 }
 
-pub type TemplateHashMapImplAstRawStringMapMatcher = TemplateHashMapImpl<
+pub type AstRawStringMap = TemplateHashMapImpl<
     *const AstRawString,
     NoHashMapValue,
     AstRawStringMapMatcher,
     DefaultAllocationPolicy,
-    TemplateHashMapImplImplAstRawStringMapMatcher,
+    TemplateHashMapImplImplDefaultAllocationPolicy<
+        *const AstRawString,
+        NoHashMapValue,
+        AstRawStringMapMatcher,
+        TemplateHashMapEntryAstRawString,
+    >,
 >;
 
 pub type TemplateHashMapImplIsizeIsize =
-    TemplateHashMapImpl<isize, u32, KeyEqualityMatcher<isize>, ZoneAllocationPolicy, TemplateHashMapImplImplIsizeIsize>;
+    TemplateHashMapImpl<isize, u32, KeyEqualityMatcher<isize>, ZoneAllocationPolicy, TemplateHashMapImplImplIsize>;
 
-pub type TemplateHashMapImplIsizeUsize = TemplateHashMapImpl<
-    usize,
-    u32,
-    KeyEqualityMatcher<isize>,
-    DefaultAllocationPolicy,
-    TemplateHashMapImplImplIsizeUsize,
->;
+pub type TemplateHashMapImplIsizeUsize =
+    TemplateHashMapImpl<usize, u32, KeyEqualityMatcher<isize>, DefaultAllocationPolicy, TemplateHashMapImplImplUsize>;
 
 pub type TemplateHashMapImplAddressMatcher = TemplateHashMapImpl<
     usize,
     *mut ObjectData,
     AddressMatcher,
     ZoneAllocationPolicy,
-    TemplateHashMapImplImplAddressMatcher,
+    TemplateHashMapImplImpl<usize, *mut ObjectData, AddressMatcher, ZoneAllocationPolicy>,
 >;
 
-pub type TemplateHashMapImplNameComparator =
-    TemplateHashMapImpl<Handle<Name>, i32, NameComparator, ZoneAllocationPolicy, TemplateHashMapImplImplNameComparator>;
+pub type TemplateHashMapImplNameComparator = TemplateHashMapImpl<
+    Handle<Name>,
+    i32,
+    NameComparator,
+    ZoneAllocationPolicy,
+    TemplateHashMapImplImplZoneAllocationPolicy<Handle<Name>, i32, NameComparator>,
+>;
 
 pub type TemplateHashMapImplHandleValueEqual = TemplateHashMapImpl<
-    Handle<UnionPropertyCell>,
-    FlagsFooEnum,
+    Handle<UnionContextCell>,
+    Flags<u32, u32, u32>,
     HandleValueEqual,
     ZoneAllocationPolicy,
-    TemplateHashMapImplImplHandleValueEqual,
+    TemplateHashMapImplImplMap,
 >;
 
 pub type TemplateHashMapImplLiteral = TemplateHashMapImpl<
@@ -122,7 +114,7 @@ pub type TemplateHashMapImplLiteral = TemplateHashMapImpl<
     i32,
     HashEqualityThenKeyMatcher<*mut Literal>,
     ZoneAllocationPolicy,
-    TemplateHashMapImplImplLiteral,
+    TemplateHashMapImplImplZoneAllocationPolicy<*mut Literal, i32, HashEqualityThenKeyMatcher<*mut Literal>>,
 >;
 
 pub type TemplateHashMapImplObject = TemplateHashMapImpl<
@@ -130,39 +122,47 @@ pub type TemplateHashMapImplObject = TemplateHashMapImpl<
     u32,
     KeyEqualityMatcher<TaggedObject>,
     DefaultAllocationPolicy,
-    TemplateHashMapImplImplObject,
+    TemplateHashMapImplImplSharedFunctionInfo,
 >;
 
-pub type TemplateHashMapImplVoidPtrHashEqualityThenKeyMatcherDefaultAllocationPolicy = TemplateHashMapImpl<
+pub type TemplateHashMapImplVoidHashEqualityThenKeyMatcherDefaultAllocationPolicy = TemplateHashMapImpl<
     *mut rt::c_void,
     *mut rt::c_void,
     HashEqualityThenKeyMatcher<*mut rt::c_void>,
     DefaultAllocationPolicy,
-    TemplateHashMapImplImplVoidPtrHashEqualityThenKeyMatcherDefaultAllocationPolicy,
+    TemplateHashMapImplImplVoidHashEqualityThenKeyMatcher,
 >;
 
-pub type TemplateHashMapImplVoidPtrHashEqualityThenKeyMatcherZoneAllocationPolicy = TemplateHashMapImpl<
+pub type TemplateHashMapImplVoidHashEqualityThenKeyMatcherZoneAllocationPolicy = TemplateHashMapImpl<
     *mut rt::c_void,
     *mut rt::c_void,
     HashEqualityThenKeyMatcher<*mut rt::c_void>,
     ZoneAllocationPolicy,
-    TemplateHashMapImplImplVoidPtrHashEqualityThenKeyMatcherZoneAllocationPolicy,
+    TemplateHashMapImplImplZoneAllocationPolicy<
+        *mut rt::c_void,
+        *mut rt::c_void,
+        HashEqualityThenKeyMatcher<*mut rt::c_void>,
+    >,
 >;
 
-pub type TemplateHashMapImplVoidPtrKeyEqualityMatcherDefaultAllocationPolicy = TemplateHashMapImpl<
+pub type TemplateHashMapImplVoidKeyEqualityMatcherDefaultAllocationPolicy = TemplateHashMapImpl<
     *mut rt::c_void,
     *mut rt::c_void,
     KeyEqualityMatcher<*mut rt::c_void>,
     DefaultAllocationPolicy,
-    TemplateHashMapImplImplVoidPtrKeyEqualityMatcherDefaultAllocationPolicy,
+    TemplateHashMapImplImplDefaultAllocationPolicy<
+        *mut rt::c_void,
+        *mut rt::c_void,
+        KeyEqualityMatcher<*mut rt::c_void>,
+    >,
 >;
 
-pub type TemplateHashMapImplVoidPtrKeyEqualityMatcherZoneAllocationPolicy = TemplateHashMapImpl<
+pub type TemplateHashMapImplVoidKeyEqualityMatcherZoneAllocationPolicy = TemplateHashMapImpl<
     *mut rt::c_void,
     *mut rt::c_void,
     KeyEqualityMatcher<*mut rt::c_void>,
     ZoneAllocationPolicy,
-    TemplateHashMapImplImplVoidPtrKeyEqualityMatcherZoneAllocationPolicy,
+    TemplateHashMapImplImplVoidKeyEqualityMatcher,
 >;
 
 /// To support matcher and allocator that may not be possible to
@@ -264,12 +264,9 @@ impl<Key: Copy, Value: Copy, MatchFun: Copy> TemplateHashMapImplImplZoneAllocati
     pub unsafe fn allocator(this: *mut Self) -> *mut ZoneAllocationPolicy { &raw mut (*this).base_allocation_policy }
 }
 
-impl TemplateHashMapImplImplVoidPtrHashEqualityThenKeyMatcherDefaultAllocationPolicy {
+impl TemplateHashMapImplImplVoidHashEqualityThenKeyMatcher {
     #[inline]
-    pub unsafe fn new_void(
-        match_: HashEqualityThenKeyMatcher<*mut rt::c_void>,
-        allocator: DefaultAllocationPolicy,
-    ) -> Self {
+    pub unsafe fn new(match_: HashEqualityThenKeyMatcher<*mut rt::c_void>, allocator: DefaultAllocationPolicy) -> Self {
         Self {
             base: match_,
             map: std::ptr::null_mut::<TemplateHashMapEntry<*mut rt::c_void, *mut rt::c_void>>(),
@@ -290,7 +287,7 @@ impl<Key: Copy, Value: Copy, MatchFun: Copy, AllocationPolicy: Copy, T: Copy>
     pub unsafe fn allocator_mut(this: *mut Self) -> *mut AllocationPolicy { this as *mut AllocationPolicy }
 }
 
-impl TemplateHashMapImplImplVoidPtrKeyEqualityMatcherZoneAllocationPolicy {
+impl TemplateHashMapImplImplVoidKeyEqualityMatcher {
     #[inline]
     pub unsafe fn allocator(this: *const Self) -> *const ZoneAllocationPolicy { this as *const ZoneAllocationPolicy }
 }
@@ -300,41 +297,35 @@ impl TemplateHashMapImplImplVoidPtrKeyEqualityMatcherZoneAllocationPolicy {
 /// default value of capacity specified by the implementation.
 pub const DEFAULT_HASH_MAP_CAPACITY: u32 = 8;
 
-impl TemplateHashMapImplVoidPtrKeyEqualityMatcherZoneAllocationPolicy {
+impl TemplateHashMapImplVoidKeyEqualityMatcherZoneAllocationPolicy {
     #[inline]
     pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
-        TemplateHashMapImplImplVoidPtrKeyEqualityMatcherZoneAllocationPolicy::assign_move(
-            &raw mut (*this).impl_,
-            &raw mut (*other).impl_,
-        );
+        TemplateHashMapImplImplVoidKeyEqualityMatcher::assign_move(&raw mut (*this).impl_, &raw mut (*other).impl_);
         this
     }
 
     #[inline]
     pub unsafe fn allocator(this: *const Self) -> ZoneAllocationPolicy {
-        *TemplateHashMapImplImplVoidPtrKeyEqualityMatcherZoneAllocationPolicy::allocator(&raw const (*this).impl_)
+        *TemplateHashMapImplImplVoidKeyEqualityMatcher::allocator(&raw const (*this).impl_)
     }
 
-    pub unsafe fn probe_void_ptr_key_equality_matcher(
+    pub unsafe fn probe_void_key_equality_matcher(
         this: *const Self,
         key: *const *mut rt::c_void,
         mut hash: u32,
     ) -> *mut TemplateHashMapEntry<*mut rt::c_void, *mut rt::c_void> {
         hash &= 0x7FFFFFFF;
-        let mut i = (hash & Self::capacity_2(this).wrapping_sub(1)) as usize;
+        let mut i = (hash & Self::capacity(this).wrapping_sub(1)) as usize;
         let map = (*this).impl_.map;
-        while TemplateHashMapEntry::<*mut rt::c_void, *mut rt::c_void>::exists(map.add(i))
-            && !(*TemplateHashMapImplImplVoidPtrKeyEqualityMatcherZoneAllocationPolicy::match_(
-                &raw const (*this).impl_,
-            ))
-            .call(
+        while TemplateHashMapEntry::<*mut rt::c_void, *mut rt::c_void>::exists_2(map.add(i))
+            && !(*TemplateHashMapImplImplVoidKeyEqualityMatcher::match_(&raw const (*this).impl_)).call(
                 hash,
                 TemplateHashMapEntry::<*mut rt::c_void, *mut rt::c_void>::hash(map.add(i)),
                 *key,
                 (*map.add(i)).key,
             )
         {
-            i = i.wrapping_add(1) & Self::capacity_2(this).wrapping_sub(1) as usize;
+            i = i.wrapping_add(1) & Self::capacity(this).wrapping_sub(1) as usize;
         }
         map.add(i)
     }
@@ -370,23 +361,18 @@ impl<Key: Copy, Value: Copy, MatchFun: Copy>
         let old_map = (*this).impl_.map;
         let mut n = Self::occupancy(this);
         // Allocate larger map.
-        Self::initialize(this, Self::capacity_2(this).wrapping_mul(2));
+        Self::initialize(this, Self::capacity(this).wrapping_mul(2));
         // Rehash all current entries.
         let mut entry = old_map;
         while n > 0 {
-            if (*entry).exists_2() {
+            if (*entry).exists() {
                 let mut new_entry = <Self as Probe<Key, TemplateHashMapEntry<Key, Value>>>::probe(
                     this,
                     &raw const (*entry).key,
                     (*entry).hash_2(),
                 );
-                new_entry = Self::fill_empty_entry_2(
-                    this,
-                    new_entry,
-                    &raw const (*entry).key,
-                    (*entry).value,
-                    (*entry).hash_2(),
-                );
+                new_entry =
+                    Self::fill_empty_entry(this, new_entry, &raw const (*entry).key, (*entry).value, (*entry).hash_2());
                 n -= 1;
             }
             entry = entry.add(1);
@@ -406,7 +392,7 @@ impl<Key: Copy, Value: Copy, MatchFun: Copy, T: Copy>
 {
     /// The number of (non-empty) entries in the table.
     #[inline]
-    pub unsafe fn occupancy_2(this: *const Self) -> u32 { (*this).impl_.occupancy }
+    pub unsafe fn occupancy(this: *const Self) -> u32 { (*this).impl_.occupancy }
 
     /// The capacity of the table. The implementation
     /// makes sure that occupancy is at most 80% of
@@ -427,7 +413,7 @@ impl<Key: Copy, Value: Copy, MatchFun: Copy, T: Copy>
     }
 
     /// Empties the hash map (occupancy() == 0).
-    pub unsafe fn clear_2(this: *mut Self) {
+    pub unsafe fn clear(this: *mut Self) {
         // Mark all entries as empty.
         rt::memset((*this).impl_.map as *mut rt::c_void, 0i32, Self::capacity(this) as usize * size_of::<T>());
         (*this).impl_.occupancy = 0;
@@ -441,23 +427,23 @@ impl<Key: Copy, Value: Copy, MatchFun: Copy, T: Copy>
         mut hash: u32,
     ) -> *mut T
     where
-        T: hashmap_entry::New<Key, Value>,
+        T: NewWithKey<Key, Value>,
         Self: Resize_2 + Probe<Key, T>,
     {
         // The entry stores hash in 31 bits; mask the top bit to match Probe's
         // masking and avoid base::BitField's CHECK on overflow.
         hash &= N;
-        rt::new_at(entry, <T as hashmap_entry::New<Key, Value>>::new(*key, value, hash));
+        rt::new_at(entry, <T as NewWithKey<Key, Value>>::new(*key, value, hash));
         (*this).impl_.occupancy = (*this).impl_.occupancy.wrapping_add(1);
         // Grow the map if we reached >= 80% occupancy.
-        if Self::occupancy_2(this).wrapping_add(Self::occupancy_2(this) / 4) >= Self::capacity(this) {
+        if Self::occupancy(this).wrapping_add(Self::occupancy(this) / 4) >= Self::capacity(this) {
             <Self as Resize_2>::resize(this);
             entry = <Self as Probe<Key, T>>::probe(this, key, hash);
         }
         entry
     }
 
-    pub unsafe fn initialize_2(this: *mut Self, capacity: u32) {
+    pub unsafe fn initialize(this: *mut Self, capacity: u32) {
         (*this).impl_.map = DefaultAllocationPolicy::allocate_array::<T>(
             TemplateHashMapImplImplDefaultAllocationPolicy::<Key, Value, MatchFun, T>::allocator(
                 &raw mut (*this).impl_,
@@ -468,7 +454,7 @@ impl<Key: Copy, Value: Copy, MatchFun: Copy, T: Copy>
             fatal!(c"Out of memory: HashMap::Initialize");
         }
         (*this).impl_.capacity = capacity;
-        Self::clear_2(this);
+        Self::clear(this);
     }
 }
 
@@ -485,7 +471,7 @@ impl<Key: Copy, Value: Copy, MatchFun: Copy, AllocationPolicy: Copy, T: Copy>
     pub unsafe fn occupancy(this: *const Self) -> u32 { (*this).impl_.occupancy }
 
     #[inline]
-    pub unsafe fn capacity_2(this: *const Self) -> u32 { (*this).impl_.capacity }
+    pub unsafe fn capacity(this: *const Self) -> u32 { (*this).impl_.capacity }
 
     #[inline]
     pub unsafe fn map_end(this: *const Self) -> *mut TemplateHashMapEntry<Key, Value> {
@@ -497,7 +483,7 @@ impl<Key: Copy, Value: Copy, MatchFun: Copy, AllocationPolicy: Copy, T: Copy>
         rt::memset(
             (*this).impl_.map as *mut rt::c_void,
             0i32,
-            Self::capacity_2(this) as usize * size_of::<TemplateHashMapEntry<Key, Value>>(),
+            Self::capacity(this) as usize * size_of::<TemplateHashMapEntry<Key, Value>>(),
         );
         (*this).impl_.occupancy = 0;
     }
@@ -517,7 +503,7 @@ impl<Key: Copy, Value: Copy, MatchFun: Copy, AllocationPolicy: Copy, T: Copy>
         <Self as Next<Key, Value>>::next(this, (*this).impl_.map.sub(1))
     }
 
-    pub unsafe fn fill_empty_entry_2(
+    pub unsafe fn fill_empty_entry(
         this: *mut Self,
         mut entry: *mut TemplateHashMapEntry<Key, Value>,
         key: *const Key,
@@ -533,7 +519,7 @@ impl<Key: Copy, Value: Copy, MatchFun: Copy, AllocationPolicy: Copy, T: Copy>
         rt::new_at(entry, TemplateHashMapEntry::<Key, Value>::new(*key, value, hash));
         (*this).impl_.occupancy = (*this).impl_.occupancy.wrapping_add(1);
         // Grow the map if we reached >= 80% occupancy.
-        if Self::occupancy(this).wrapping_add(Self::occupancy(this) / 4) >= Self::capacity_2(this) {
+        if Self::occupancy(this).wrapping_add(Self::occupancy(this) / 4) >= Self::capacity(this) {
             <Self as Resize>::resize(this);
             entry = <Self as Probe<Key, TemplateHashMapEntry<Key, Value>>>::probe(this, key, hash);
         }
@@ -566,22 +552,22 @@ impl<Key: Copy, Value: Copy, MatchFun: Copy>
     >
 {
     #[inline]
-    pub unsafe fn occupancy_3(this: *const Self) -> u32 { (*this).impl_.occupancy }
+    pub unsafe fn occupancy(this: *const Self) -> u32 { (*this).impl_.occupancy }
 
     #[inline]
-    pub unsafe fn capacity_3(this: *const Self) -> u32 { (*this).impl_.capacity }
+    pub unsafe fn capacity(this: *const Self) -> u32 { (*this).impl_.capacity }
 
-    pub unsafe fn clear_3(this: *mut Self) {
+    pub unsafe fn clear(this: *mut Self) {
         // Mark all entries as empty.
         rt::memset(
             (*this).impl_.map as *mut rt::c_void,
             0i32,
-            Self::capacity_3(this) as usize * size_of::<TemplateHashMapEntry<Key, Value>>(),
+            Self::capacity(this) as usize * size_of::<TemplateHashMapEntry<Key, Value>>(),
         );
         (*this).impl_.occupancy = 0;
     }
 
-    pub unsafe fn fill_empty_entry_3(
+    pub unsafe fn fill_empty_entry(
         this: *mut Self,
         mut entry: *mut TemplateHashMapEntry<Key, Value>,
         key: *const Key,
@@ -597,14 +583,14 @@ impl<Key: Copy, Value: Copy, MatchFun: Copy>
         rt::new_at(entry, TemplateHashMapEntry::<Key, Value>::new(*key, value, hash));
         (*this).impl_.occupancy = (*this).impl_.occupancy.wrapping_add(1);
         // Grow the map if we reached >= 80% occupancy.
-        if Self::occupancy_3(this).wrapping_add(Self::occupancy_3(this) / 4) >= Self::capacity_3(this) {
+        if Self::occupancy(this).wrapping_add(Self::occupancy(this) / 4) >= Self::capacity(this) {
             <Self as Resize_3>::resize(this);
             entry = <Self as Probe<Key, TemplateHashMapEntry<Key, Value>>>::probe(this, key, hash);
         }
         entry
     }
 
-    pub unsafe fn initialize_3(this: *mut Self, capacity: u32) {
+    pub unsafe fn initialize(this: *mut Self, capacity: u32) {
         (*this).impl_.map = ZoneAllocationPolicy::allocate_array::<TemplateHashMapEntry<Key, Value>>(
             TemplateHashMapImplImplZoneAllocationPolicy::<Key, Value, MatchFun>::allocator(&raw mut (*this).impl_),
             capacity as usize,
@@ -613,13 +599,13 @@ impl<Key: Copy, Value: Copy, MatchFun: Copy>
             fatal!(c"Out of memory: HashMap::Initialize");
         }
         (*this).impl_.capacity = capacity;
-        Self::clear_3(this);
+        Self::clear(this);
     }
 }
 
-impl TemplateHashMapImplVoidPtrKeyEqualityMatcherDefaultAllocationPolicy {
+impl TemplateHashMapImplVoidKeyEqualityMatcherDefaultAllocationPolicy {
     #[inline]
-    pub unsafe fn map_end_void(this: *const Self) -> *mut TemplateHashMapEntry<*mut rt::c_void, *mut rt::c_void> {
+    pub unsafe fn map_end(this: *const Self) -> *mut TemplateHashMapEntry<*mut rt::c_void, *mut rt::c_void> {
         (*this).impl_.map.offset((*this).impl_.capacity as isize)
     }
 
@@ -631,18 +617,12 @@ impl TemplateHashMapImplVoidPtrKeyEqualityMatcherDefaultAllocationPolicy {
         key: *const *mut rt::c_void,
         hash: u32,
     ) -> *mut TemplateHashMapEntry<*mut rt::c_void, *mut rt::c_void> {
-        Self::lookup_or_insert_with_value_func_lookup_or_insert_closure::<{ HASH_VALUE_MASK }>(
-            this,
-            key,
-            hash,
-            &TemplateHashMapImplLookupOrInsertClosureVoidDefaultAllocationPolicyVoidPtrKeyEqualityMatcher {
-                _empty: 0,
-                _of: std::marker::PhantomData,
-            },
-        )
+        Self::lookup_or_insert_with_value_func::<{ HASH_VALUE_MASK }>(this, key, hash, || -> *mut rt::c_void {
+            std::ptr::null_mut::<rt::c_void>()
+        })
     }
 
-    pub unsafe fn remove_void(
+    pub unsafe fn remove(
         this: *mut Self,
         mut p: *mut TemplateHashMapEntry<*mut rt::c_void, *mut rt::c_void>,
     ) -> *mut rt::c_void {
@@ -666,13 +646,13 @@ impl TemplateHashMapImplVoidPtrKeyEqualityMatcherDefaultAllocationPolicy {
         loop {
             // Move q to the next entry.
             q = q.add(1);
-            if q == Self::map_end_void(this) {
+            if q == Self::map_end(this) {
                 q = (*this).impl_.map;
             }
             // All entries between p and q have their initial position between p and q
             // and the entry p can be cleared without breaking the search for these
             // entries.
-            if !TemplateHashMapEntry::<*mut rt::c_void, *mut rt::c_void>::exists(q) {
+            if !TemplateHashMapEntry::<*mut rt::c_void, *mut rt::c_void>::exists_2(q) {
                 break;
             }
             // Find the initial position for the entry at position q.
@@ -694,11 +674,11 @@ impl TemplateHashMapImplVoidPtrKeyEqualityMatcherDefaultAllocationPolicy {
         value
     }
 
-    pub unsafe fn start_void(this: *const Self) -> *mut TemplateHashMapEntry<*mut rt::c_void, *mut rt::c_void> {
+    pub unsafe fn start(this: *const Self) -> *mut TemplateHashMapEntry<*mut rt::c_void, *mut rt::c_void> {
         Self::next(this, (*this).impl_.map.sub(1))
     }
 
-    pub unsafe fn probe_void_ptr_key_equality_matcher(
+    pub unsafe fn probe_void_key_equality_matcher(
         this: *const Self,
         key: *const *mut rt::c_void,
         mut hash: u32,
@@ -706,10 +686,12 @@ impl TemplateHashMapImplVoidPtrKeyEqualityMatcherDefaultAllocationPolicy {
         hash &= 0x7FFFFFFF;
         let mut i = (hash & Self::capacity(this).wrapping_sub(1)) as usize;
         let map = (*this).impl_.map;
-        while TemplateHashMapEntry::<*mut rt::c_void, *mut rt::c_void>::exists(map.add(i))
-            && !(*TemplateHashMapImplImplVoidPtrKeyEqualityMatcherDefaultAllocationPolicy::match_(
-                &raw const (*this).impl_,
-            ))
+        while TemplateHashMapEntry::<*mut rt::c_void, *mut rt::c_void>::exists_2(map.add(i))
+            && !(*<TemplateHashMapImplImplDefaultAllocationPolicy<
+                *mut rt::c_void,
+                *mut rt::c_void,
+                KeyEqualityMatcher<*mut rt::c_void>,
+            >>::match_(&raw const (*this).impl_))
             .call(
                 hash,
                 TemplateHashMapEntry::<*mut rt::c_void, *mut rt::c_void>::hash(map.add(i)),
@@ -722,17 +704,17 @@ impl TemplateHashMapImplVoidPtrKeyEqualityMatcherDefaultAllocationPolicy {
         map.add(i)
     }
 
-    pub unsafe fn resize_void_ptr_key_equality_matcher(this: *mut Self) {
+    pub unsafe fn resize(this: *mut Self) {
         let old_map = (*this).impl_.map;
         let old_capacity = Self::capacity(this);
-        let mut n = Self::occupancy_2(this);
+        let mut n = Self::occupancy(this);
         // Allocate larger map.
-        Self::initialize_2(this, Self::capacity(this).wrapping_mul(2));
+        Self::initialize(this, Self::capacity(this).wrapping_mul(2));
         // Rehash all current entries.
         let mut entry = old_map;
         while n > 0 {
-            if TemplateHashMapEntry::<*mut rt::c_void, *mut rt::c_void>::exists(entry) {
-                let mut new_entry = Self::probe_void_ptr_key_equality_matcher(
+            if TemplateHashMapEntry::<*mut rt::c_void, *mut rt::c_void>::exists_2(entry) {
+                let mut new_entry = Self::probe_void_key_equality_matcher(
                     this,
                     &raw const (*entry).key,
                     TemplateHashMapEntry::<*mut rt::c_void, *mut rt::c_void>::hash(entry),
@@ -750,29 +732,15 @@ impl TemplateHashMapImplVoidPtrKeyEqualityMatcherDefaultAllocationPolicy {
         }
         // Delete old map.
         DefaultAllocationPolicy::delete_array::<TemplateHashMapEntry<*mut rt::c_void, *mut rt::c_void>>(
-            TemplateHashMapImplImplVoidPtrKeyEqualityMatcherDefaultAllocationPolicy::allocator(&raw mut (*this).impl_),
+            <TemplateHashMapImplImplDefaultAllocationPolicy<
+                *mut rt::c_void,
+                *mut rt::c_void,
+                KeyEqualityMatcher<*mut rt::c_void>,
+            >>::allocator(&raw mut (*this).impl_),
             old_map,
             old_capacity as usize,
         );
     }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TemplateHashMapImplLookupOrInsertClosure<Key, Value, MatchFun, AllocationPolicy> {
-    pub _empty: u8,
-    pub _of: std::marker::PhantomData<(Key, Value, MatchFun, AllocationPolicy)>,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TemplateHashMapImplLookupOrInsertClosure_2<Key, Value, MatchFun, AllocationPolicy, Func> {
-    pub key: *const Key,
-    pub _of: std::marker::PhantomData<(Value, MatchFun, AllocationPolicy, Func)>,
-}
-
-pub trait MapEnd<Key, Value>: Sized {
-    unsafe fn map_end(this: *const Self) -> *mut TemplateHashMapEntry<Key, Value>;
 }
 
 impl<Key: Copy, Value: Copy, MatchFun: Copy, AllocationPolicy: Copy, T: Copy> MapEnd<Key, Value>
@@ -796,50 +764,29 @@ impl<Key: Copy, Value: Copy, MatchFun: Copy, AllocationPolicy: Copy, T: Copy> Ma
     }
 }
 
-impl MapEnd<*mut rt::c_void, *mut rt::c_void> for TemplateHashMapImplVoidPtrKeyEqualityMatcherDefaultAllocationPolicy {
-    #[inline(always)]
-    unsafe fn map_end(this: *const Self) -> *mut TemplateHashMapEntry<*mut rt::c_void, *mut rt::c_void> {
-        TemplateHashMapImplVoidPtrKeyEqualityMatcherDefaultAllocationPolicy::map_end_void(this)
-    }
-}
+rt::forward!(TemplateHashMapImplVoidKeyEqualityMatcherDefaultAllocationPolicy as MapEnd<*mut rt::c_void, *mut rt::c_void>: map_end(this: *const Self) -> *mut TemplateHashMapEntry<*mut rt::c_void, *mut rt::c_void> = Self::map_end);
 
-pub type TemplateHashMapImplImplAstRawStringMapMatcher = TemplateHashMapImplImplDefaultAllocationPolicy<
-    *const AstRawString,
-    NoHashMapValue,
-    AstRawStringMapMatcher,
-    TemplateHashMapEntryAstRawString,
->;
-
-pub type TemplateHashMapImplImplIsizeIsize =
+pub type TemplateHashMapImplImplIsize =
     TemplateHashMapImplImpl<isize, u32, KeyEqualityMatcher<isize>, ZoneAllocationPolicy>;
 
-pub type TemplateHashMapImplImplIsizeUsize = TemplateHashMapImplImplDefaultAllocationPolicy<
+pub type TemplateHashMapImplImplUsize = TemplateHashMapImplImplDefaultAllocationPolicy<
     usize,
     u32,
     KeyEqualityMatcher<isize>,
     TemplateHashMapEntry<usize, u32>,
 >;
 
-pub type TemplateHashMapImplImplAddressMatcher =
-    TemplateHashMapImplImpl<usize, *mut ObjectData, AddressMatcher, ZoneAllocationPolicy>;
+pub type TemplateHashMapImplImplMap =
+    TemplateHashMapImplImpl<Handle<UnionContextCell>, Flags<u32, u32, u32>, HandleValueEqual, ZoneAllocationPolicy>;
 
-pub type TemplateHashMapImplImplNameComparator =
-    TemplateHashMapImplImplZoneAllocationPolicy<Handle<Name>, i32, NameComparator>;
-
-pub type TemplateHashMapImplImplHandleValueEqual =
-    TemplateHashMapImplImpl<Handle<UnionPropertyCell>, FlagsFooEnum, HandleValueEqual, ZoneAllocationPolicy>;
-
-pub type TemplateHashMapImplImplLiteral =
-    TemplateHashMapImplImplZoneAllocationPolicy<*mut Literal, i32, HashEqualityThenKeyMatcher<*mut Literal>>;
-
-pub type TemplateHashMapImplImplObject = TemplateHashMapImplImplDefaultAllocationPolicy<
+pub type TemplateHashMapImplImplSharedFunctionInfo = TemplateHashMapImplImplDefaultAllocationPolicy<
     Tagged<SharedFunctionInfo>,
     u32,
     KeyEqualityMatcher<TaggedObject>,
-    TemplateHashMapEntrySharedFunctionInfo,
+    TemplateHashMapEntry<Tagged<SharedFunctionInfo>, u32>,
 >;
 
-pub type TemplateHashMapImplImplVoidPtrHashEqualityThenKeyMatcherDefaultAllocationPolicy = TemplateHashMapImplImpl<
+pub type TemplateHashMapImplImplVoidHashEqualityThenKeyMatcher = TemplateHashMapImplImpl<
     *mut rt::c_void,
     *mut rt::c_void,
     HashEqualityThenKeyMatcher<*mut rt::c_void>,
@@ -847,30 +794,12 @@ pub type TemplateHashMapImplImplVoidPtrHashEqualityThenKeyMatcherDefaultAllocati
     HashEqualityThenKeyMatcher<*mut rt::c_void>,
 >;
 
-pub type TemplateHashMapImplImplVoidPtrHashEqualityThenKeyMatcherZoneAllocationPolicy =
-    TemplateHashMapImplImplZoneAllocationPolicy<
-        *mut rt::c_void,
-        *mut rt::c_void,
-        HashEqualityThenKeyMatcher<*mut rt::c_void>,
-    >;
-
-pub type TemplateHashMapImplImplVoidPtrKeyEqualityMatcherDefaultAllocationPolicy =
-    TemplateHashMapImplImplDefaultAllocationPolicy<
-        *mut rt::c_void,
-        *mut rt::c_void,
-        KeyEqualityMatcher<*mut rt::c_void>,
-    >;
-
-pub type TemplateHashMapImplImplVoidPtrKeyEqualityMatcherZoneAllocationPolicy = TemplateHashMapImplImpl<
+pub type TemplateHashMapImplImplVoidKeyEqualityMatcher = TemplateHashMapImplImpl<
     *mut rt::c_void,
     *mut rt::c_void,
     KeyEqualityMatcher<*mut rt::c_void>,
     ZoneAllocationPolicy,
 >;
-
-pub trait New<MatchFun, AllocationPolicy>: Sized {
-    unsafe fn new(match_: MatchFun, allocator: AllocationPolicy) -> Self;
-}
 
 impl<MatchFun: Copy, Key: Copy, Value: Copy, T: Copy> New<MatchFun, DefaultAllocationPolicy>
     for TemplateHashMapImplImplDefaultAllocationPolicy<Key, Value, MatchFun, T>
@@ -899,13 +828,10 @@ impl<MatchFun: Copy, Key: Copy, Value: Copy> New<MatchFun, ZoneAllocationPolicy>
     }
 }
 
-impl New<HashEqualityThenKeyMatcher<*mut rt::c_void>, DefaultAllocationPolicy>
-    for TemplateHashMapImplImplVoidPtrHashEqualityThenKeyMatcherDefaultAllocationPolicy
-{
-    #[inline(always)]
-    unsafe fn new(match_: HashEqualityThenKeyMatcher<*mut rt::c_void>, allocator: DefaultAllocationPolicy) -> Self {
-        TemplateHashMapImplImplVoidPtrHashEqualityThenKeyMatcherDefaultAllocationPolicy::new_void(match_, allocator)
-    }
+rt::forward!(TemplateHashMapImplImplVoidHashEqualityThenKeyMatcher as New<HashEqualityThenKeyMatcher<*mut rt::c_void>, DefaultAllocationPolicy>: new(match_: HashEqualityThenKeyMatcher<*mut rt::c_void>, allocator: DefaultAllocationPolicy) -> Self = Self::new);
+
+pub trait New<MatchFun, AllocationPolicy>: Sized {
+    unsafe fn new(match_: MatchFun, allocator: AllocationPolicy) -> Self;
 }
 
 impl<Key: Copy, Value: Copy, MatchFun: Copy, AllocationPolicy: Copy, T: Copy>
@@ -933,57 +859,47 @@ impl<Key: Copy, Value: Copy, MatchFun: Copy, AllocationPolicy: Copy, T: Copy>
         Self: Probe<Key, TemplateHashMapEntry<Key, Value>>,
     {
         let entry = <Self as Probe<Key, TemplateHashMapEntry<Key, Value>>>::probe(this, key, hash);
-        if (*entry).exists_2() { entry } else { std::ptr::null_mut::<TemplateHashMapEntry<Key, Value>>() }
+        if (*entry).exists() { entry } else { std::ptr::null_mut::<TemplateHashMapEntry<Key, Value>>() }
     }
+}
 
-    pub unsafe fn lookup_or_insert_2<const N: u32>(
-        this: *mut Self,
-        key: *const Key,
-        hash: u32,
-    ) -> *mut TemplateHashMapEntry<Key, Value>
-    where
-        Self: Probe<Key, TemplateHashMapEntry<Key, Value>>
-            + FillEmptyEntry<TemplateHashMapEntry<Key, Value>, Key, Value, N>,
-        TemplateHashMapImplLookupOrInsertClosure<Key, Value, MatchFun, AllocationPolicy>: Call_2<Value>,
-    {
-        Self::lookup_or_insert_with_value_func::<
-            TemplateHashMapImplLookupOrInsertClosure<Key, Value, MatchFun, AllocationPolicy>,
-            N,
-        >(
-            this,
-            key,
-            hash,
-            &TemplateHashMapImplLookupOrInsertClosure::<Key, Value, MatchFun, AllocationPolicy> {
-                _empty: 0,
-                _of: std::marker::PhantomData,
-            },
-        )
-    }
+pub trait Initialize: Sized {
+    unsafe fn initialize(this: *mut Self, capacity: u32);
+}
 
-    /// If an entry with matching key is found, returns that entry.
-    /// If no matching entry is found, a new entry is inserted with
-    /// corresponding key, key hash, and value created by func.
-    pub unsafe fn lookup_or_insert_with_value_func<Func: Copy, const N: u32>(
-        this: *mut Self,
-        key: *const Key,
-        hash: u32,
-        value_func: *const Func,
-    ) -> *mut TemplateHashMapEntry<Key, Value>
-    where
-        Self: Probe<Key, TemplateHashMapEntry<Key, Value>>
-            + FillEmptyEntry<TemplateHashMapEntry<Key, Value>, Key, Value, N>,
-        Func: Call_2<Value>,
-    {
-        Self::lookup_or_insert_with_key_func::<Func, N>(
-            this,
-            key,
-            hash,
-            &TemplateHashMapImplLookupOrInsertClosure_2::<Key, Value, MatchFun, AllocationPolicy, Func> {
-                key,
-                _of: std::marker::PhantomData,
-            },
-            value_func,
-        )
+impl AstRawStringMap {
+    /// Clones the given hashmap and creates a copy with the same entries.
+    pub unsafe fn construct(this: *mut Self, original: *const Self, allocator: DefaultAllocationPolicy) {
+        (*this).impl_ = TemplateHashMapImplImplDefaultAllocationPolicy::<
+            *const AstRawString,
+            NoHashMapValue,
+            AstRawStringMapMatcher,
+            TemplateHashMapEntryAstRawString,
+        >::new(
+            *TemplateHashMapImplImplDefaultAllocationPolicy::<
+                *const AstRawString,
+                NoHashMapValue,
+                AstRawStringMapMatcher,
+                TemplateHashMapEntryAstRawString,
+            >::match_(&raw const (*original).impl_),
+            allocator,
+        );
+        (*this).impl_.capacity = Self::capacity(original);
+        (*this).impl_.occupancy = Self::occupancy(original);
+        (*this).impl_.map = DefaultAllocationPolicy::allocate_array::<TemplateHashMapEntryAstRawString>(
+            TemplateHashMapImplImplDefaultAllocationPolicy::<
+                *const AstRawString,
+                NoHashMapValue,
+                AstRawStringMapMatcher,
+                TemplateHashMapEntryAstRawString,
+            >::allocator(&raw mut (*this).impl_),
+            Self::capacity(this) as usize,
+        );
+        rt::memcpy(
+            (*this).impl_.map as *mut rt::c_void,
+            (*original).impl_.map as *const rt::c_void,
+            Self::capacity(this) as usize * size_of::<TemplateHashMapEntryAstRawString>(),
+        );
     }
 
     /// Heterogeneous version of lookup_or_insert, which allows a
@@ -996,61 +912,12 @@ impl<Key: Copy, Value: Copy, MatchFun: Copy, AllocationPolicy: Copy, T: Copy>
     /// If no matching entry is found, a new entry is inserted with
     /// a key created by key_func, key hash, and value created by
     /// value_func.
-    pub unsafe fn lookup_or_insert_with_key_func<ValueFunc: Copy, const N: u32>(
-        this: *mut Self,
-        lookup_key: *const Key,
-        hash: u32,
-        key_func: *const TemplateHashMapImplLookupOrInsertClosure_2<Key, Value, MatchFun, AllocationPolicy, ValueFunc>,
-        value_func: *const ValueFunc,
-    ) -> *mut TemplateHashMapEntry<Key, Value>
-    where
-        Self: Probe<Key, TemplateHashMapEntry<Key, Value>>
-            + FillEmptyEntry<TemplateHashMapEntry<Key, Value>, Key, Value, N>,
-        ValueFunc: Call_2<Value>,
-    {
-        // Find a matching entry.
-        let entry = <Self as Probe<Key, TemplateHashMapEntry<Key, Value>>>::probe(this, lookup_key, hash);
-        if (*entry).exists_2() {
-            return entry;
-        }
-        <Self as FillEmptyEntry<TemplateHashMapEntry<Key, Value>, Key, Value, N>>::fill_empty_entry(
-            this,
-            entry,
-            &TemplateHashMapImplLookupOrInsertClosure_2::<Key, Value, MatchFun, AllocationPolicy, ValueFunc>::call(
-                key_func,
-            ),
-            <ValueFunc as Call_2<Value>>::call(value_func),
-            hash,
-        )
-    }
-}
-
-impl TemplateHashMapImplAstRawStringMapMatcher {
-    /// Clones the given hashmap and creates a copy with the same entries.
-    pub unsafe fn construct_ast_raw_string(this: *mut Self, original: *const Self, allocator: DefaultAllocationPolicy) {
-        (*this).impl_ = TemplateHashMapImplImplAstRawStringMapMatcher::new(
-            *TemplateHashMapImplImplAstRawStringMapMatcher::match_(&raw const (*original).impl_),
-            allocator,
-        );
-        (*this).impl_.capacity = Self::capacity(original);
-        (*this).impl_.occupancy = Self::occupancy_2(original);
-        (*this).impl_.map = DefaultAllocationPolicy::allocate_array::<TemplateHashMapEntryAstRawString>(
-            TemplateHashMapImplImplAstRawStringMapMatcher::allocator(&raw mut (*this).impl_),
-            Self::capacity(this) as usize,
-        );
-        rt::memcpy(
-            (*this).impl_.map as *mut rt::c_void,
-            (*original).impl_.map as *const rt::c_void,
-            Self::capacity(this) as usize * size_of::<TemplateHashMapEntryAstRawString>(),
-        );
-    }
-
-    pub unsafe fn lookup_or_insert_with_key_func_ast_raw_string(
+    pub unsafe fn lookup_or_insert_with_key_func(
         this: *mut Self,
         lookup_key: *const *mut AstRawString,
         hash: u32,
-        key_func: *const AstValueFactoryGetStringClosure_2,
-        value_func: *const AstValueFactoryGetStringClosure,
+        key_func: impl Fn() -> *mut AstRawString + Copy,
+        value_func: impl Fn() -> NoHashMapValue + Copy,
     ) -> *mut TemplateHashMapEntryAstRawString {
         // Find a matching entry.
         let entry = Self::probe_ast_raw_string_map_matcher_2(this, lookup_key, hash);
@@ -1060,14 +927,13 @@ impl TemplateHashMapImplAstRawStringMapMatcher {
         Self::fill_empty_entry::<{ TemplateHashMapEntryAstRawString::HASH_VALUE_MASK }>(
             this,
             entry,
-            &AstValueFactoryGetStringClosure_2::call(key_func) as *const *mut AstRawString
-                as *const *const AstRawString,
-            AstValueFactoryGetStringClosure::call(value_func),
+            &key_func() as *const *mut AstRawString as *const *const AstRawString,
+            value_func(),
             hash,
         )
     }
 
-    pub unsafe fn insert_new_ast_raw_string(
+    pub unsafe fn insert_new(
         this: *mut Self,
         key: *const *const AstRawString,
         hash: u32,
@@ -1091,12 +957,13 @@ impl TemplateHashMapImplAstRawStringMapMatcher {
         let mut i = (hash & Self::capacity(this).wrapping_sub(1)) as usize;
         let map = (*this).impl_.map;
         while (*map.add(i)).exists()
-            && !(*TemplateHashMapImplImplAstRawStringMapMatcher::match_(&raw const (*this).impl_)).call(
-                hash,
-                (*map.add(i)).hash(),
-                *key,
-                (*map.add(i)).key,
-            )
+            && !(*TemplateHashMapImplImplDefaultAllocationPolicy::<
+                *const AstRawString,
+                NoHashMapValue,
+                AstRawStringMapMatcher,
+                TemplateHashMapEntryAstRawString,
+            >::match_(&raw const (*this).impl_))
+            .call(hash, (*map.add(i)).hash(), *key, (*map.add(i)).key)
         {
             i = i.wrapping_add(1) & Self::capacity(this).wrapping_sub(1) as usize;
         }
@@ -1112,24 +979,25 @@ impl TemplateHashMapImplAstRawStringMapMatcher {
         let mut i = (hash & Self::capacity(this).wrapping_sub(1)) as usize;
         let map = (*this).impl_.map;
         while (*map.add(i)).exists()
-            && !(*TemplateHashMapImplImplAstRawStringMapMatcher::match_(&raw const (*this).impl_)).call(
-                hash,
-                (*map.add(i)).hash(),
-                *key,
-                (*map.add(i)).key,
-            )
+            && !(*TemplateHashMapImplImplDefaultAllocationPolicy::<
+                *const AstRawString,
+                NoHashMapValue,
+                AstRawStringMapMatcher,
+                TemplateHashMapEntryAstRawString,
+            >::match_(&raw const (*this).impl_))
+            .call(hash, (*map.add(i)).hash(), *key, (*map.add(i)).key)
         {
             i = i.wrapping_add(1) & Self::capacity(this).wrapping_sub(1) as usize;
         }
         map.add(i)
     }
 
-    pub unsafe fn resize_ast_raw_string_map_matcher(this: *mut Self) {
+    pub unsafe fn resize(this: *mut Self) {
         let old_map = (*this).impl_.map;
         let old_capacity = Self::capacity(this);
-        let mut n = Self::occupancy_2(this);
+        let mut n = Self::occupancy(this);
         // Allocate larger map.
-        Self::initialize_2(this, Self::capacity(this).wrapping_mul(2));
+        Self::initialize(this, Self::capacity(this).wrapping_mul(2));
         // Rehash all current entries.
         let mut entry = old_map;
         while n > 0 {
@@ -1149,7 +1017,12 @@ impl TemplateHashMapImplAstRawStringMapMatcher {
         }
         // Delete old map.
         DefaultAllocationPolicy::delete_array::<TemplateHashMapEntryAstRawString>(
-            TemplateHashMapImplImplAstRawStringMapMatcher::allocator(&raw mut (*this).impl_),
+            TemplateHashMapImplImplDefaultAllocationPolicy::<
+                *const AstRawString,
+                NoHashMapValue,
+                AstRawStringMapMatcher,
+                TemplateHashMapEntryAstRawString,
+            >::allocator(&raw mut (*this).impl_),
             old_map,
             old_capacity as usize,
         );
@@ -1172,39 +1045,39 @@ impl<Key: Copy, T: Copy, MatchFun: Copy>
             ),
             allocator,
         );
-        (*this).impl_.capacity = Self::capacity_2(original);
+        (*this).impl_.capacity = Self::capacity(original);
         (*this).impl_.occupancy = Self::occupancy(original);
         (*this).impl_.map = ZoneAllocationPolicy::allocate_array::<TemplateHashMapEntry<Key, *mut T>>(
             <TemplateHashMapImplImpl<Key, *mut T, MatchFun, ZoneAllocationPolicy>>::allocator_mut(
                 &raw mut (*this).impl_,
             ),
-            Self::capacity_2(this) as usize,
+            Self::capacity(this) as usize,
         );
         rt::memcpy(
             (*this).impl_.map as *mut rt::c_void,
             (*original).impl_.map as *const rt::c_void,
-            Self::capacity_2(this) as usize * size_of::<TemplateHashMapEntry<Key, *mut T>>(),
+            Self::capacity(this) as usize * size_of::<TemplateHashMapEntry<Key, *mut T>>(),
         );
     }
 
-    pub unsafe fn resize_3(this: *mut Self)
+    pub unsafe fn resize_2(this: *mut Self)
     where
         Self: Probe<Key, TemplateHashMapEntry<Key, *mut T>> + Resize,
     {
         let old_map = (*this).impl_.map;
         let mut n = Self::occupancy(this);
         // Allocate larger map.
-        Self::initialize(this, Self::capacity_2(this).wrapping_mul(2));
+        Self::initialize(this, Self::capacity(this).wrapping_mul(2));
         // Rehash all current entries.
         let mut entry = old_map;
         while n > 0 {
-            if TemplateHashMapEntry::<Key, *mut T>::exists(entry) {
+            if TemplateHashMapEntry::<Key, *mut T>::exists_2(entry) {
                 let mut new_entry = <Self as Probe<Key, TemplateHashMapEntry<Key, *mut T>>>::probe(
                     this,
                     &raw const (*entry).key,
                     TemplateHashMapEntry::<Key, *mut T>::hash(entry),
                 );
-                new_entry = Self::fill_empty_entry_2(
+                new_entry = Self::fill_empty_entry(
                     this,
                     new_entry,
                     &raw const (*entry).key,
@@ -1219,59 +1092,54 @@ impl<Key: Copy, T: Copy, MatchFun: Copy>
     }
 }
 
-impl TemplateHashMapImplVoidPtrHashEqualityThenKeyMatcherDefaultAllocationPolicy {
-    pub unsafe fn destroy_void(this: *mut Self) {
+impl TemplateHashMapImplVoidHashEqualityThenKeyMatcherDefaultAllocationPolicy {
+    pub unsafe fn destroy(this: *mut Self) {
         if !(*this).impl_.map.is_null() {
             DefaultAllocationPolicy::delete_array::<TemplateHashMapEntry<*mut rt::c_void, *mut rt::c_void>>(
-                TemplateHashMapImplImplVoidPtrHashEqualityThenKeyMatcherDefaultAllocationPolicy::allocator_mut(
-                    &raw mut (*this).impl_,
-                ),
+                TemplateHashMapImplImplVoidHashEqualityThenKeyMatcher::allocator_mut(&raw mut (*this).impl_),
                 (*this).impl_.map,
-                Self::capacity_2(this) as usize,
+                Self::capacity(this) as usize,
             );
         }
     }
 
-    pub unsafe fn probe_void_ptr_hash_equality_then_key_matcher(
+    pub unsafe fn probe_void_hash_equality_then_key_matcher(
         this: *const Self,
         key: *const *mut rt::c_void,
         mut hash: u32,
     ) -> *mut TemplateHashMapEntry<*mut rt::c_void, *mut rt::c_void> {
         hash &= 0x7FFFFFFF;
-        let mut i = (hash & Self::capacity_2(this).wrapping_sub(1)) as usize;
+        let mut i = (hash & Self::capacity(this).wrapping_sub(1)) as usize;
         let map = (*this).impl_.map;
-        while TemplateHashMapEntry::<*mut rt::c_void, *mut rt::c_void>::exists(map.add(i))
-            && !(*TemplateHashMapImplImplVoidPtrHashEqualityThenKeyMatcherDefaultAllocationPolicy::match_(
-                &raw const (*this).impl_,
-            ))
-            .call(
+        while TemplateHashMapEntry::<*mut rt::c_void, *mut rt::c_void>::exists_2(map.add(i))
+            && !(*TemplateHashMapImplImplVoidHashEqualityThenKeyMatcher::match_(&raw const (*this).impl_)).call(
                 hash,
                 TemplateHashMapEntry::<*mut rt::c_void, *mut rt::c_void>::hash(map.add(i)),
                 key,
                 &raw const (*map.add(i)).key,
             )
         {
-            i = i.wrapping_add(1) & Self::capacity_2(this).wrapping_sub(1) as usize;
+            i = i.wrapping_add(1) & Self::capacity(this).wrapping_sub(1) as usize;
         }
         map.add(i)
     }
 
-    pub unsafe fn resize_void_ptr_hash_equality_then_key_matcher(this: *mut Self) {
+    pub unsafe fn resize(this: *mut Self) {
         let old_map = (*this).impl_.map;
-        let old_capacity = Self::capacity_2(this);
+        let old_capacity = Self::capacity(this);
         let mut n = Self::occupancy(this);
         // Allocate larger map.
-        Self::initialize(this, Self::capacity_2(this).wrapping_mul(2));
+        Self::initialize(this, Self::capacity(this).wrapping_mul(2));
         // Rehash all current entries.
         let mut entry = old_map;
         while n > 0 {
-            if TemplateHashMapEntry::<*mut rt::c_void, *mut rt::c_void>::exists(entry) {
-                let mut new_entry = Self::probe_void_ptr_hash_equality_then_key_matcher(
+            if TemplateHashMapEntry::<*mut rt::c_void, *mut rt::c_void>::exists_2(entry) {
+                let mut new_entry = Self::probe_void_hash_equality_then_key_matcher(
                     this,
                     &raw const (*entry).key,
                     TemplateHashMapEntry::<*mut rt::c_void, *mut rt::c_void>::hash(entry),
                 );
-                new_entry = Self::fill_empty_entry_2(
+                new_entry = Self::fill_empty_entry(
                     this,
                     new_entry,
                     &raw const (*entry).key,
@@ -1284,9 +1152,7 @@ impl TemplateHashMapImplVoidPtrHashEqualityThenKeyMatcherDefaultAllocationPolicy
         }
         // Delete old map.
         DefaultAllocationPolicy::delete_array::<TemplateHashMapEntry<*mut rt::c_void, *mut rt::c_void>>(
-            TemplateHashMapImplImplVoidPtrHashEqualityThenKeyMatcherDefaultAllocationPolicy::allocator_mut(
-                &raw mut (*this).impl_,
-            ),
+            TemplateHashMapImplImplVoidHashEqualityThenKeyMatcher::allocator_mut(&raw mut (*this).impl_),
             old_map,
             old_capacity as usize,
         );
@@ -1301,7 +1167,7 @@ impl<Key: Copy, T: Copy, MatchFun: Copy, AllocationPolicy: Copy, U: Copy>
         Self: Probe<Key, TemplateHashMapEntry<Key, *mut T>>,
     {
         let entry = <Self as Probe<Key, TemplateHashMapEntry<Key, *mut T>>>::probe(this, key, hash);
-        if TemplateHashMapEntry::<Key, *mut T>::exists(entry) {
+        if TemplateHashMapEntry::<Key, *mut T>::exists_2(entry) {
             entry
         } else {
             std::ptr::null_mut::<TemplateHashMapEntry<Key, *mut T>>()
@@ -1317,11 +1183,198 @@ impl<Key: Copy, T: Copy, MatchFun: Copy, AllocationPolicy: Copy, U: Copy>
     {
         // Lookup the entry for the key to remove.
         let p = <Self as Probe<Key, TemplateHashMapEntry<Key, *mut T>>>::probe(this, key, hash);
-        if !TemplateHashMapEntry::<Key, *mut T>::exists(p) {
+        if !TemplateHashMapEntry::<Key, *mut T>::exists_2(p) {
             // Key not found nothing to remove.
             return std::ptr::null_mut::<T>();
         }
         <Self as Remove<Key, T>>::remove(this, p)
+    }
+}
+
+pub trait Probe<Key, T>: Sized {
+    unsafe fn probe(this: *const Self, key: *const Key, hash: u32) -> *mut T;
+}
+
+impl TemplateHashMapImplIsizeUsize {
+    pub unsafe fn lookup_or_insert(
+        this: *mut Self,
+        key: *const usize,
+        hash: u32,
+    ) -> *mut TemplateHashMapEntry<usize, u32> {
+        Self::lookup_or_insert_with_value_func(this, key, hash, || -> u32 { 0 })
+    }
+
+    /// If an entry with matching key is found, returns that entry.
+    /// If no matching entry is found, a new entry is inserted with
+    /// corresponding key, key hash, and value created by func.
+    pub unsafe fn lookup_or_insert_with_value_func(
+        this: *mut Self,
+        key: *const usize,
+        hash: u32,
+        value_func: impl Fn() -> u32 + Copy,
+    ) -> *mut TemplateHashMapEntry<usize, u32> {
+        Self::lookup_or_insert_with_key_func(this, key, hash, move || *key, value_func)
+    }
+
+    pub unsafe fn lookup_or_insert_with_key_func(
+        this: *mut Self,
+        lookup_key: *const usize,
+        hash: u32,
+        key_func: impl Fn() -> usize + Copy,
+        value_func: impl Fn() -> u32 + Copy,
+    ) -> *mut TemplateHashMapEntry<usize, u32> {
+        // Find a matching entry.
+        let entry = Self::probe_isize(this, lookup_key, hash);
+        if (*entry).exists() {
+            return entry;
+        }
+        Self::fill_empty_entry::<{ HASH_VALUE_MASK }>(this, entry, &key_func(), value_func(), hash)
+    }
+
+    pub unsafe fn probe_isize(
+        this: *const Self,
+        key: *const usize,
+        mut hash: u32,
+    ) -> *mut TemplateHashMapEntry<usize, u32> {
+        hash &= 0x7FFFFFFF;
+        let mut i = (hash & Self::capacity(this).wrapping_sub(1)) as usize;
+        let map = (*this).impl_.map;
+        while (*map.add(i)).exists()
+            && !(*TemplateHashMapImplImplUsize::match_(&raw const (*this).impl_)).call(
+                hash,
+                (*map.add(i)).hash_2(),
+                *key as isize,
+                (*map.add(i)).key as isize,
+            )
+        {
+            i = i.wrapping_add(1) & Self::capacity(this).wrapping_sub(1) as usize;
+        }
+        map.add(i)
+    }
+}
+
+impl TemplateHashMapImplNameComparator {
+    pub unsafe fn lookup_or_insert(
+        this: *mut Self,
+        key: *const Handle<Name>,
+        hash: u32,
+    ) -> *mut TemplateHashMapEntry<Handle<Name>, i32> {
+        Self::lookup_or_insert_with_value_func(this, key, hash, || -> i32 { 0 })
+    }
+
+    pub unsafe fn lookup_or_insert_with_value_func(
+        this: *mut Self,
+        key: *const Handle<Name>,
+        hash: u32,
+        value_func: impl Fn() -> i32 + Copy,
+    ) -> *mut TemplateHashMapEntry<Handle<Name>, i32> {
+        Self::lookup_or_insert_with_key_func(this, key, hash, move || *key, value_func)
+    }
+
+    pub unsafe fn lookup_or_insert_with_key_func(
+        this: *mut Self,
+        lookup_key: *const Handle<Name>,
+        hash: u32,
+        key_func: impl Fn() -> Handle<Name> + Copy,
+        value_func: impl Fn() -> i32 + Copy,
+    ) -> *mut TemplateHashMapEntry<Handle<Name>, i32> {
+        // Find a matching entry.
+        let entry = Self::probe_name_comparator(this, lookup_key, hash);
+        if (*entry).exists() {
+            return entry;
+        }
+        Self::fill_empty_entry(this, entry, &key_func(), value_func(), hash)
+    }
+
+    pub unsafe fn probe_name_comparator(
+        this: *const Self,
+        key: *const Handle<Name>,
+        mut hash: u32,
+    ) -> *mut TemplateHashMapEntry<Handle<Name>, i32> {
+        hash &= 0x7FFFFFFF;
+        let mut i = (hash & Self::capacity(this).wrapping_sub(1)) as usize;
+        let map = (*this).impl_.map;
+        while (*map.add(i)).exists()
+            && !(*TemplateHashMapImplImplZoneAllocationPolicy::<Handle<Name>, i32, NameComparator>::match_(
+                &raw const (*this).impl_,
+            ))
+            .call(
+                hash,
+                (*map.add(i)).hash_2(),
+                DirectHandle::<Name>::from_handle(*key),
+                DirectHandle::<Name>::from_handle((*map.add(i)).key),
+            )
+        {
+            i = i.wrapping_add(1) & Self::capacity(this).wrapping_sub(1) as usize;
+        }
+        map.add(i)
+    }
+}
+
+impl TemplateHashMapImplHandleValueEqual {
+    pub unsafe fn lookup_or_insert(
+        this: *mut Self,
+        key: *const Handle<UnionContextCell>,
+        hash: u32,
+    ) -> *mut TemplateHashMapEntryMap {
+        Self::lookup_or_insert_with_value_func(this, key, hash, || Flags::<u32, u32, u32>::new())
+    }
+
+    pub unsafe fn lookup_or_insert_with_value_func(
+        this: *mut Self,
+        key: *const Handle<UnionContextCell>,
+        hash: u32,
+        value_func: impl Fn() -> Flags<u32, u32, u32> + Copy,
+    ) -> *mut TemplateHashMapEntryMap {
+        Self::lookup_or_insert_with_key_func(this, key, hash, move || *key, value_func)
+    }
+
+    pub unsafe fn lookup_or_insert_with_key_func(
+        this: *mut Self,
+        lookup_key: *const Handle<UnionContextCell>,
+        hash: u32,
+        key_func: impl Fn() -> Handle<UnionContextCell> + Copy,
+        value_func: impl Fn() -> Flags<u32, u32, u32> + Copy,
+    ) -> *mut TemplateHashMapEntryMap {
+        // Find a matching entry.
+        let entry = Self::probe_handle_value_equal(this, lookup_key, hash);
+        if (*entry).exists() {
+            return entry;
+        }
+        Self::fill_empty_entry(this, entry, &key_func(), value_func(), hash)
+    }
+
+    pub unsafe fn next(this: *const Self, mut entry: *mut TemplateHashMapEntryMap) -> *mut TemplateHashMapEntryMap {
+        let end = Self::map_end(this) as *const TemplateHashMapEntryMap;
+        entry = entry.add(1);
+        while (entry as *const TemplateHashMapEntryMap) < end {
+            if (*entry).exists() {
+                return entry;
+            }
+            entry = entry.add(1);
+        }
+        std::ptr::null_mut::<TemplateHashMapEntryMap>()
+    }
+
+    pub unsafe fn probe_handle_value_equal(
+        this: *const Self,
+        key: *const Handle<UnionContextCell>,
+        mut hash: u32,
+    ) -> *mut TemplateHashMapEntryMap {
+        hash &= 0x7FFFFFFF;
+        let mut i = (hash & Self::capacity(this).wrapping_sub(1)) as usize;
+        let map = (*this).impl_.map;
+        while (*map.add(i)).exists()
+            && !(*TemplateHashMapImplImplMap::match_(&raw const (*this).impl_)).call(
+                hash,
+                (*map.add(i)).hash_2(),
+                DirectHandle::<UnionContextCell>::from_handle(*key),
+                (*map.add(i)).key,
+            )
+        {
+            i = i.wrapping_add(1) & Self::capacity(this).wrapping_sub(1) as usize;
+        }
+        map.add(i)
     }
 }
 
@@ -1337,67 +1390,30 @@ impl<MatchFun: Copy, AllocationPolicy: Copy, T: Copy>
         Self: Probe<*mut rt::c_void, TemplateHashMapEntry<*mut rt::c_void, *mut rt::c_void>>
             + FillEmptyEntry<TemplateHashMapEntry<*mut rt::c_void, *mut rt::c_void>, *mut rt::c_void, *mut rt::c_void, 0>,
     {
-        Self::lookup_or_insert_with_value_func_lookup_or_insert_closure::<0>(
-            this,
-            key,
-            hash,
-            &TemplateHashMapImplLookupOrInsertClosure::<*mut rt::c_void, *mut rt::c_void, MatchFun, AllocationPolicy> {
-                _empty: 0,
-                _of: std::marker::PhantomData,
-            },
-        )
+        Self::lookup_or_insert_with_value_func::<0>(this, key, hash, || -> *mut rt::c_void {
+            std::ptr::null_mut::<rt::c_void>()
+        })
     }
 
-    pub unsafe fn lookup_or_insert_with_value_func_lookup_or_insert_closure<const N: u32>(
+    pub unsafe fn lookup_or_insert_with_value_func<const N: u32>(
         this: *mut Self,
         key: *const *mut rt::c_void,
         hash: u32,
-        value_func: *const TemplateHashMapImplLookupOrInsertClosure<
-            *mut rt::c_void,
-            *mut rt::c_void,
-            MatchFun,
-            AllocationPolicy,
-        >,
+        value_func: impl Fn() -> *mut rt::c_void + Copy,
     ) -> *mut TemplateHashMapEntry<*mut rt::c_void, *mut rt::c_void>
     where
         Self: Probe<*mut rt::c_void, TemplateHashMapEntry<*mut rt::c_void, *mut rt::c_void>>
             + FillEmptyEntry<TemplateHashMapEntry<*mut rt::c_void, *mut rt::c_void>, *mut rt::c_void, *mut rt::c_void, N>,
     {
-        Self::lookup_or_insert_with_key_func_void::<N>(
-            this,
-            key,
-            hash,
-            &TemplateHashMapImplLookupOrInsertClosure_2::<
-                *mut rt::c_void,
-                *mut rt::c_void,
-                MatchFun,
-                AllocationPolicy,
-                TemplateHashMapImplLookupOrInsertClosure<*mut rt::c_void, *mut rt::c_void, MatchFun, AllocationPolicy>,
-            > {
-                key,
-                _of: std::marker::PhantomData,
-            },
-            value_func,
-        )
+        Self::lookup_or_insert_with_key_func::<N>(this, key, hash, move || *key, value_func)
     }
 
-    pub unsafe fn lookup_or_insert_with_key_func_void<const N: u32>(
+    pub unsafe fn lookup_or_insert_with_key_func<const N: u32>(
         this: *mut Self,
         lookup_key: *const *mut rt::c_void,
         hash: u32,
-        key_func: *const TemplateHashMapImplLookupOrInsertClosure_2<
-            *mut rt::c_void,
-            *mut rt::c_void,
-            MatchFun,
-            AllocationPolicy,
-            TemplateHashMapImplLookupOrInsertClosure<*mut rt::c_void, *mut rt::c_void, MatchFun, AllocationPolicy>,
-        >,
-        value_func: *const TemplateHashMapImplLookupOrInsertClosure<
-            *mut rt::c_void,
-            *mut rt::c_void,
-            MatchFun,
-            AllocationPolicy,
-        >,
+        key_func: impl Fn() -> *mut rt::c_void + Copy,
+        value_func: impl Fn() -> *mut rt::c_void + Copy,
     ) -> *mut TemplateHashMapEntry<*mut rt::c_void, *mut rt::c_void>
     where
         Self: Probe<*mut rt::c_void, TemplateHashMapEntry<*mut rt::c_void, *mut rt::c_void>>
@@ -1407,10 +1423,15 @@ impl<MatchFun: Copy, AllocationPolicy: Copy, T: Copy>
         let entry = <Self as Probe<*mut rt::c_void, TemplateHashMapEntry<*mut rt::c_void, *mut rt::c_void>>>::probe(
             this, lookup_key, hash,
         );
-        if TemplateHashMapEntry::<*mut rt::c_void, *mut rt::c_void>::exists(entry) {
+        if TemplateHashMapEntry::<*mut rt::c_void, *mut rt::c_void>::exists_2(entry) {
             return entry;
         }
-        <Self as FillEmptyEntry<TemplateHashMapEntry<*mut rt::c_void, *mut rt::c_void>, *mut rt::c_void, *mut rt::c_void, N>>::fill_empty_entry(this, entry, &TemplateHashMapImplLookupOrInsertClosure_2::<*mut rt::c_void, *mut rt::c_void, MatchFun, AllocationPolicy, TemplateHashMapImplLookupOrInsertClosure<*mut rt::c_void, *mut rt::c_void, MatchFun, AllocationPolicy>>::call(key_func), TemplateHashMapImplLookupOrInsertClosure::<*mut rt::c_void, *mut rt::c_void, MatchFun, AllocationPolicy>::call(value_func), hash)
+        <Self as FillEmptyEntry<
+            TemplateHashMapEntry<*mut rt::c_void, *mut rt::c_void>,
+            *mut rt::c_void,
+            *mut rt::c_void,
+            N,
+        >>::fill_empty_entry(this, entry, &key_func(), value_func(), hash)
     }
 
     pub unsafe fn next(
@@ -1424,7 +1445,7 @@ impl<MatchFun: Copy, AllocationPolicy: Copy, T: Copy>
             as *const TemplateHashMapEntry<*mut rt::c_void, *mut rt::c_void>;
         entry = entry.add(1);
         while (entry as *const TemplateHashMapEntry<*mut rt::c_void, *mut rt::c_void>) < end {
-            if TemplateHashMapEntry::<*mut rt::c_void, *mut rt::c_void>::exists(entry) {
+            if TemplateHashMapEntry::<*mut rt::c_void, *mut rt::c_void>::exists_2(entry) {
                 return entry;
             }
             entry = entry.add(1);
@@ -1433,137 +1454,114 @@ impl<MatchFun: Copy, AllocationPolicy: Copy, T: Copy>
     }
 }
 
-impl TemplateHashMapImplLookupOrInsertClosureU32 {
-    #[inline]
-    pub unsafe fn call_usize(this: *const Self) -> u32 { 0 }
+impl TemplateHashMapImplIsizeIsize {
+    pub unsafe fn lookup_or_insert_with_value_func(
+        this: *mut Self,
+        key: *const isize,
+        hash: u32,
+        value_func: impl Fn() -> u32 + Copy,
+    ) -> *mut TemplateHashMapEntry<isize, u32> {
+        Self::lookup_or_insert_with_key_func(this, key, hash, move || *key, value_func)
+    }
+
+    pub unsafe fn lookup_or_insert_with_key_func(
+        this: *mut Self,
+        lookup_key: *const isize,
+        hash: u32,
+        key_func: impl Fn() -> isize + Copy,
+        value_func: impl Fn() -> u32 + Copy,
+    ) -> *mut TemplateHashMapEntry<isize, u32> {
+        // Find a matching entry.
+        let entry = TemplateHashMapImplIsizeIsize::probe_isize(this, lookup_key, hash);
+        if (*entry).exists() {
+            return entry;
+        }
+        Self::fill_empty_entry(this, entry, &key_func(), value_func(), hash)
+    }
 }
 
-impl TemplateHashMapImplLookupOrInsertClosureI32 {
-    #[inline]
-    pub unsafe fn call_name(this: *const Self) -> i32 { 0 }
-}
+impl TemplateHashMapImplLiteral {
+    pub unsafe fn lookup_or_insert_with_value_func(
+        this: *mut Self,
+        key: *const *mut Literal,
+        hash: u32,
+        value_func: impl Fn() -> i32 + Copy,
+    ) -> *mut TemplateHashMapEntry<*mut Literal, i32> {
+        Self::lookup_or_insert_with_key_func(this, key, hash, move || *key, value_func)
+    }
 
-impl TemplateHashMapImplLookupOrInsertClosureDependencyGroup {
-    #[inline]
-    pub unsafe fn call_map(this: *const Self) -> FlagsFooEnum { FlagsFooEnum::new() }
-}
+    pub unsafe fn lookup_or_insert_with_key_func(
+        this: *mut Self,
+        lookup_key: *const *mut Literal,
+        hash: u32,
+        key_func: impl Fn() -> *mut Literal + Copy,
+        value_func: impl Fn() -> i32 + Copy,
+    ) -> *mut TemplateHashMapEntry<*mut Literal, i32> {
+        // Find a matching entry.
+        let entry = Self::probe_literal(this, lookup_key, hash);
+        if (*entry).exists() {
+            return entry;
+        }
+        Self::fill_empty_entry(this, entry, &key_func(), value_func(), hash)
+    }
 
-impl<MatchFun: Copy, AllocationPolicy: Copy>
-    TemplateHashMapImplLookupOrInsertClosure<*mut rt::c_void, *mut rt::c_void, MatchFun, AllocationPolicy>
-{
-    #[inline]
-    pub unsafe fn call(this: *const Self) -> *mut rt::c_void { std::ptr::null_mut::<rt::c_void>() }
-}
-
-pub type TemplateHashMapImplLookupOrInsertClosureU32 =
-    TemplateHashMapImplLookupOrInsertClosure<usize, u32, KeyEqualityMatcher<isize>, DefaultAllocationPolicy>;
-
-pub type TemplateHashMapImplLookupOrInsertClosureVoidDefaultAllocationPolicyVoidPtrKeyEqualityMatcher =
-    TemplateHashMapImplLookupOrInsertClosure<
-        *mut rt::c_void,
-        *mut rt::c_void,
-        KeyEqualityMatcher<*mut rt::c_void>,
-        DefaultAllocationPolicy,
-    >;
-
-pub type TemplateHashMapImplLookupOrInsertClosureVoidZoneAllocationPolicyVoidPtrKeyEqualityMatcher =
-    TemplateHashMapImplLookupOrInsertClosure<
-        *mut rt::c_void,
-        *mut rt::c_void,
-        KeyEqualityMatcher<*mut rt::c_void>,
-        ZoneAllocationPolicy,
-    >;
-
-pub type TemplateHashMapImplLookupOrInsertClosureI32 =
-    TemplateHashMapImplLookupOrInsertClosure<Handle<Name>, i32, NameComparator, ZoneAllocationPolicy>;
-
-pub type TemplateHashMapImplLookupOrInsertClosureDependencyGroup = TemplateHashMapImplLookupOrInsertClosure<
-    Handle<UnionPropertyCell>,
-    FlagsFooEnum,
-    HandleValueEqual,
-    ZoneAllocationPolicy,
->;
-
-pub type TemplateHashMapImplLookupOrInsertClosureVoidZoneAllocationPolicyVoidPtrHashEqualityThenKeyMatcher =
-    TemplateHashMapImplLookupOrInsertClosure<
-        *mut rt::c_void,
-        *mut rt::c_void,
-        HashEqualityThenKeyMatcher<*mut rt::c_void>,
-        ZoneAllocationPolicy,
-    >;
-
-pub type TemplateHashMapImplLookupOrInsertClosureVoidDefaultAllocationPolicyVoidPtrHashEqualityThenKeyMatcher =
-    TemplateHashMapImplLookupOrInsertClosure<
-        *mut rt::c_void,
-        *mut rt::c_void,
-        HashEqualityThenKeyMatcher<*mut rt::c_void>,
-        DefaultAllocationPolicy,
-    >;
-
-impl Call_2<u32> for TemplateHashMapImplLookupOrInsertClosureU32 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) -> u32 { TemplateHashMapImplLookupOrInsertClosureU32::call_usize(this) }
-}
-
-impl Call_2<i32> for TemplateHashMapImplLookupOrInsertClosureI32 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) -> i32 { TemplateHashMapImplLookupOrInsertClosureI32::call_name(this) }
-}
-
-impl Call_2<FlagsFooEnum> for TemplateHashMapImplLookupOrInsertClosureDependencyGroup {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) -> FlagsFooEnum {
-        TemplateHashMapImplLookupOrInsertClosureDependencyGroup::call_map(this)
+    pub unsafe fn probe_literal(
+        this: *const Self,
+        key: *const *mut Literal,
+        mut hash: u32,
+    ) -> *mut TemplateHashMapEntry<*mut Literal, i32> {
+        hash &= 0x7FFFFFFF;
+        let mut i = (hash & Self::capacity(this).wrapping_sub(1)) as usize;
+        let map = (*this).impl_.map;
+        while (*map.add(i)).exists()
+            && !(*TemplateHashMapImplImplZoneAllocationPolicy::<
+                *mut Literal,
+                i32,
+                HashEqualityThenKeyMatcher<*mut Literal>,
+            >::match_(&raw const (*this).impl_))
+            .call(hash, (*map.add(i)).hash_2(), key, &raw const (*map.add(i)).key)
+        {
+            i = i.wrapping_add(1) & Self::capacity(this).wrapping_sub(1) as usize;
+        }
+        map.add(i)
     }
 }
 
 impl TemplateHashMapImplObject {
-    pub unsafe fn lookup_or_insert_with_value_func_add_closure(
+    pub unsafe fn lookup_or_insert_with_value_func(
         this: *mut Self,
         key: *const Tagged<SharedFunctionInfo>,
         hash: u32,
-        value_func: *const SharedToCounterMapAddClosure,
-    ) -> *mut TemplateHashMapEntrySharedFunctionInfo {
-        Self::lookup_or_insert_with_key_func_shared_function_info(
-            this,
-            key,
-            hash,
-            &TemplateHashMapImplLookupOrInsertClosureSharedFunctionInfo { key, _of: std::marker::PhantomData },
-            value_func,
-        )
+        value_func: impl Fn() -> i32 + Copy,
+    ) -> *mut TemplateHashMapEntry<Tagged<SharedFunctionInfo>, u32> {
+        Self::lookup_or_insert_with_key_func(this, key, hash, move || *key, value_func)
     }
 
-    pub unsafe fn lookup_or_insert_with_key_func_shared_function_info(
+    pub unsafe fn lookup_or_insert_with_key_func(
         this: *mut Self,
         lookup_key: *const Tagged<SharedFunctionInfo>,
         hash: u32,
-        key_func: *const TemplateHashMapImplLookupOrInsertClosureSharedFunctionInfo,
-        value_func: *const SharedToCounterMapAddClosure,
-    ) -> *mut TemplateHashMapEntrySharedFunctionInfo {
+        key_func: impl Fn() -> Tagged<SharedFunctionInfo> + Copy,
+        value_func: impl Fn() -> i32 + Copy,
+    ) -> *mut TemplateHashMapEntry<Tagged<SharedFunctionInfo>, u32> {
         // Find a matching entry.
         let entry = Self::probe_object(this, lookup_key, hash);
-        if (*entry).exists_2() {
+        if (*entry).exists() {
             return entry;
         }
-        Self::fill_empty_entry::<{ HASH_VALUE_MASK }>(
-            this,
-            entry,
-            &TemplateHashMapImplLookupOrInsertClosureSharedFunctionInfo::call(key_func),
-            SharedToCounterMapAddClosure::call(value_func) as u32,
-            hash,
-        )
+        Self::fill_empty_entry::<{ HASH_VALUE_MASK }>(this, entry, &key_func(), value_func() as u32, hash)
     }
 
     pub unsafe fn probe_object(
         this: *const Self,
         key: *const Tagged<SharedFunctionInfo>,
         mut hash: u32,
-    ) -> *mut TemplateHashMapEntrySharedFunctionInfo {
+    ) -> *mut TemplateHashMapEntry<Tagged<SharedFunctionInfo>, u32> {
         hash &= 0x7FFFFFFF;
         let mut i = (hash & Self::capacity(this).wrapping_sub(1)) as usize;
         let map = (*this).impl_.map;
-        while (*map.add(i)).exists_2()
-            && !(*TemplateHashMapImplImplObject::match_(&raw const (*this).impl_)).call(
+        while (*map.add(i)).exists()
+            && !(*TemplateHashMapImplImplSharedFunctionInfo::match_(&raw const (*this).impl_)).call(
                 hash,
                 (*map.add(i)).hash_2(),
                 TaggedObject::from_tagged_impl((*key).base.base),
@@ -1576,120 +1574,9 @@ impl TemplateHashMapImplObject {
     }
 }
 
-impl<Key: Copy, Value: Copy, MatchFun: Copy, AllocationPolicy: Copy, Func: Copy>
-    TemplateHashMapImplLookupOrInsertClosure_2<Key, Value, MatchFun, AllocationPolicy, Func>
-{
-    #[inline]
-    pub unsafe fn call(this: *const Self) -> Key { *(*this).key }
+pub trait FillEmptyEntry<T, Key, Value, const N: u32>: Sized {
+    unsafe fn fill_empty_entry(this: *mut Self, entry: *mut T, key: *const Key, value: Value, hash: u32) -> *mut T;
 }
-
-pub type TemplateHashMapImplLookupOrInsertClosureName = TemplateHashMapImplLookupOrInsertClosure_2<
-    Handle<Name>,
-    i32,
-    NameComparator,
-    ZoneAllocationPolicy,
-    TemplateHashMapImplLookupOrInsertClosureI32,
->;
-
-pub type TemplateHashMapImplLookupOrInsertClosureMap = TemplateHashMapImplLookupOrInsertClosure_2<
-    Handle<UnionPropertyCell>,
-    FlagsFooEnum,
-    HandleValueEqual,
-    ZoneAllocationPolicy,
-    TemplateHashMapImplLookupOrInsertClosureDependencyGroup,
->;
-
-pub type TemplateHashMapImplLookupOrInsertClosureSharedFunctionInfo = TemplateHashMapImplLookupOrInsertClosure_2<
-    Tagged<SharedFunctionInfo>,
-    u32,
-    KeyEqualityMatcher<TaggedObject>,
-    DefaultAllocationPolicy,
-    SharedToCounterMapAddClosure,
->;
-
-pub type TemplateHashMapImplLookupOrInsertClosureLiteral = TemplateHashMapImplLookupOrInsertClosure_2<
-    *mut Literal,
-    i32,
-    HashEqualityThenKeyMatcher<*mut Literal>,
-    ZoneAllocationPolicy,
-    CalculateEmitStoreClosure,
->;
-
-pub type TemplateHashMapImplLookupOrInsertClosureVoidVoidPtrHashEqualityThenKeyMatcherDefaultAllocationPolicy =
-    TemplateHashMapImplLookupOrInsertClosure_2<
-        *mut rt::c_void,
-        *mut rt::c_void,
-        HashEqualityThenKeyMatcher<*mut rt::c_void>,
-        DefaultAllocationPolicy,
-        TemplateHashMapImplLookupOrInsertClosureVoidDefaultAllocationPolicyVoidPtrHashEqualityThenKeyMatcher,
-    >;
-
-pub type TemplateHashMapImplLookupOrInsertClosureVoidVoidPtrKeyEqualityMatcherDefaultAllocationPolicy =
-    TemplateHashMapImplLookupOrInsertClosure_2<
-        *mut rt::c_void,
-        *mut rt::c_void,
-        KeyEqualityMatcher<*mut rt::c_void>,
-        DefaultAllocationPolicy,
-        TemplateHashMapImplLookupOrInsertClosureVoidDefaultAllocationPolicyVoidPtrKeyEqualityMatcher,
-    >;
-
-pub type TemplateHashMapImplLookupOrInsertClosureVoidVoidPtrHashEqualityThenKeyMatcherZoneAllocationPolicy =
-    TemplateHashMapImplLookupOrInsertClosure_2<
-        *mut rt::c_void,
-        *mut rt::c_void,
-        HashEqualityThenKeyMatcher<*mut rt::c_void>,
-        ZoneAllocationPolicy,
-        TemplateHashMapImplLookupOrInsertClosureVoidZoneAllocationPolicyVoidPtrHashEqualityThenKeyMatcher,
-    >;
-
-pub type TemplateHashMapImplLookupOrInsertClosureVoidVoidPtrKeyEqualityMatcherZoneAllocationPolicy =
-    TemplateHashMapImplLookupOrInsertClosure_2<
-        *mut rt::c_void,
-        *mut rt::c_void,
-        KeyEqualityMatcher<*mut rt::c_void>,
-        ZoneAllocationPolicy,
-        TemplateHashMapImplLookupOrInsertClosureVoidZoneAllocationPolicyVoidPtrKeyEqualityMatcher,
-    >;
-
-pub type TemplateHashMapImplLookupOrInsertClosureIsize = TemplateHashMapImplLookupOrInsertClosure_2<
-    isize,
-    u32,
-    KeyEqualityMatcher<isize>,
-    ZoneAllocationPolicy,
-    ConstantArrayBuilderInsertClosure_2,
->;
-
-pub type TemplateHashMapImplLookupOrInsertClosureIsize_2 = TemplateHashMapImplLookupOrInsertClosure_2<
-    isize,
-    u32,
-    KeyEqualityMatcher<isize>,
-    ZoneAllocationPolicy,
-    ConstantArrayBuilderInsertClosure_3,
->;
-
-pub type TemplateHashMapImplLookupOrInsertClosureIsize_3 = TemplateHashMapImplLookupOrInsertClosure_2<
-    isize,
-    u32,
-    KeyEqualityMatcher<isize>,
-    ZoneAllocationPolicy,
-    ConstantArrayBuilderInsertClosure,
->;
-
-pub type TemplateHashMapImplLookupOrInsertClosureIsize_4 = TemplateHashMapImplLookupOrInsertClosure_2<
-    isize,
-    u32,
-    KeyEqualityMatcher<isize>,
-    ZoneAllocationPolicy,
-    ConstantArrayBuilderInsertClosure_4,
->;
-
-pub type TemplateHashMapImplLookupOrInsertClosureUsize = TemplateHashMapImplLookupOrInsertClosure_2<
-    usize,
-    u32,
-    KeyEqualityMatcher<isize>,
-    DefaultAllocationPolicy,
-    TemplateHashMapImplLookupOrInsertClosureU32,
->;
 
 impl<Key: Copy, T: Copy, MatchFun: Copy, AllocationPolicy: Copy, U: Copy>
     TemplateHashMapImpl<
@@ -1705,7 +1592,7 @@ impl<Key: Copy, T: Copy, MatchFun: Copy, AllocationPolicy: Copy, U: Copy>
         Self: Probe<Key, TemplateHashMapEntry<Key, *mut T>> + Resize,
     {
         let entry = <Self as Probe<Key, TemplateHashMapEntry<Key, *mut T>>>::probe(this, key, hash);
-        Self::fill_empty_entry_2(this, entry, key, std::ptr::null_mut::<T>(), hash)
+        Self::fill_empty_entry(this, entry, key, std::ptr::null_mut::<T>(), hash)
     }
 
     pub unsafe fn remove(this: *mut Self, mut p: *mut TemplateHashMapEntry<Key, *mut T>) -> *mut T {
@@ -1735,13 +1622,14 @@ impl<Key: Copy, T: Copy, MatchFun: Copy, AllocationPolicy: Copy, U: Copy>
             // All entries between p and q have their initial position between p and q
             // and the entry p can be cleared without breaking the search for these
             // entries.
-            if !TemplateHashMapEntry::<Key, *mut T>::exists(q) {
+            if !TemplateHashMapEntry::<Key, *mut T>::exists_2(q) {
                 break;
             }
             // Find the initial position for the entry at position q.
-            let r = (*this).impl_.map.offset(
-                (TemplateHashMapEntry::<Key, *mut T>::hash(q) & Self::capacity_2(this).wrapping_sub(1)) as isize,
-            );
+            let r = (*this)
+                .impl_
+                .map
+                .offset((TemplateHashMapEntry::<Key, *mut T>::hash(q) & Self::capacity(this).wrapping_sub(1)) as isize);
             // If the entry at position q has its initial position outside the range
             // between p and q it can be moved forward to position p and will still be
             // found. There is now a new candidate entry for clearing.
@@ -1782,15 +1670,7 @@ impl<Key: Copy, T: Copy, MatchFun: Copy, AllocationPolicy: Copy, U: Copy> Remove
     }
 }
 
-impl Remove<*mut rt::c_void, rt::c_void> for TemplateHashMapImplVoidPtrKeyEqualityMatcherDefaultAllocationPolicy {
-    #[inline(always)]
-    unsafe fn remove(
-        this: *mut Self,
-        p: *mut TemplateHashMapEntry<*mut rt::c_void, *mut rt::c_void>,
-    ) -> *mut rt::c_void {
-        TemplateHashMapImplVoidPtrKeyEqualityMatcherDefaultAllocationPolicy::remove_void(this, p)
-    }
-}
+rt::forward!(TemplateHashMapImplVoidKeyEqualityMatcherDefaultAllocationPolicy as Remove<*mut rt::c_void, rt::c_void>: remove(this: *mut Self, p: *mut TemplateHashMapEntry<*mut rt::c_void, *mut rt::c_void>) -> *mut rt::c_void = Self::remove);
 
 pub trait Next<Key, Value>: Sized {
     unsafe fn next(
@@ -1799,47 +1679,11 @@ pub trait Next<Key, Value>: Sized {
     ) -> *mut TemplateHashMapEntry<Key, Value>;
 }
 
-impl TemplateHashMapImplHandleValueEqual {
-    pub unsafe fn next_map(this: *const Self, mut entry: *mut TemplateHashMapEntryMap) -> *mut TemplateHashMapEntryMap {
-        let end = Self::map_end(this) as *const TemplateHashMapEntryMap;
-        entry = entry.add(1);
-        while (entry as *const TemplateHashMapEntryMap) < end {
-            if (*entry).exists_2() {
-                return entry;
-            }
-            entry = entry.add(1);
-        }
-        std::ptr::null_mut::<TemplateHashMapEntryMap>()
-    }
-
-    pub unsafe fn probe_handle_value_equal(
-        this: *const Self,
-        key: *const Handle<UnionPropertyCell>,
-        mut hash: u32,
-    ) -> *mut TemplateHashMapEntryMap {
-        hash &= 0x7FFFFFFF;
-        let mut i = (hash & Self::capacity_2(this).wrapping_sub(1)) as usize;
-        let map = (*this).impl_.map;
-        while (*map.add(i)).exists_2()
-            && !(*TemplateHashMapImplImplHandleValueEqual::match_(&raw const (*this).impl_)).call(
-                hash,
-                (*map.add(i)).hash_2(),
-                DirectHandle::<UnionPropertyCell>::from_handle(*key),
-                (*map.add(i)).key,
-            )
-        {
-            i = i.wrapping_add(1) & Self::capacity_2(this).wrapping_sub(1) as usize;
-        }
-        map.add(i)
-    }
+pub trait MapEnd<Key, Value>: Sized {
+    unsafe fn map_end(this: *const Self) -> *mut TemplateHashMapEntry<Key, Value>;
 }
 
-impl Next<Handle<UnionPropertyCell>, FlagsFooEnum> for TemplateHashMapImplHandleValueEqual {
-    #[inline(always)]
-    unsafe fn next(this: *const Self, entry: *mut TemplateHashMapEntryMap) -> *mut TemplateHashMapEntryMap {
-        TemplateHashMapImplHandleValueEqual::next_map(this, entry)
-    }
-}
+rt::forward!(TemplateHashMapImplHandleValueEqual as Next<Handle<UnionContextCell>, Flags<u32, u32, u32>>: next(this: *const Self, entry: *mut TemplateHashMapEntryMap) -> *mut TemplateHashMapEntryMap = Self::next);
 
 impl<MatchFun: Copy, AllocationPolicy: Copy, T: Copy> Next<*mut rt::c_void, *mut rt::c_void>
     for TemplateHashMapImpl<*mut rt::c_void, *mut rt::c_void, MatchFun, AllocationPolicy, T>
@@ -1855,10 +1699,6 @@ where
     }
 }
 
-pub trait Probe<Key, T>: Sized {
-    unsafe fn probe(this: *const Self, key: *const Key, hash: u32) -> *mut T;
-}
-
 impl TemplateHashMapImplIsizeIsize {
     pub unsafe fn probe_isize(
         this: *const Self,
@@ -1866,37 +1706,14 @@ impl TemplateHashMapImplIsizeIsize {
         mut hash: u32,
     ) -> *mut TemplateHashMapEntry<isize, u32> {
         hash &= 0x7FFFFFFF;
-        let mut i = (hash & Self::capacity_2(this).wrapping_sub(1)) as usize;
+        let mut i = (hash & Self::capacity(this).wrapping_sub(1)) as usize;
         let map = (*this).impl_.map;
-        while (*map.add(i)).exists_2()
-            && !(*TemplateHashMapImplImplIsizeIsize::match_(&raw const (*this).impl_)).call(
+        while (*map.add(i)).exists()
+            && !(*TemplateHashMapImplImplIsize::match_(&raw const (*this).impl_)).call(
                 hash,
                 (*map.add(i)).hash_2(),
                 *key,
                 (*map.add(i)).key,
-            )
-        {
-            i = i.wrapping_add(1) & Self::capacity_2(this).wrapping_sub(1) as usize;
-        }
-        map.add(i)
-    }
-}
-
-impl TemplateHashMapImplIsizeUsize {
-    pub unsafe fn probe_isize(
-        this: *const Self,
-        key: *const usize,
-        mut hash: u32,
-    ) -> *mut TemplateHashMapEntry<usize, u32> {
-        hash &= 0x7FFFFFFF;
-        let mut i = (hash & Self::capacity(this).wrapping_sub(1)) as usize;
-        let map = (*this).impl_.map;
-        while (*map.add(i)).exists_2()
-            && !(*TemplateHashMapImplImplIsizeUsize::match_(&raw const (*this).impl_)).call(
-                hash,
-                (*map.add(i)).hash_2(),
-                *key as isize,
-                (*map.add(i)).key as isize,
             )
         {
             i = i.wrapping_add(1) & Self::capacity(this).wrapping_sub(1) as usize;
@@ -1912,81 +1729,40 @@ impl TemplateHashMapImplAddressMatcher {
         mut hash: u32,
     ) -> *mut TemplateHashMapEntry<usize, *mut ObjectData> {
         hash &= 0x7FFFFFFF;
-        let mut i = (hash & Self::capacity_2(this).wrapping_sub(1)) as usize;
+        let mut i = (hash & Self::capacity(this).wrapping_sub(1)) as usize;
         let map = (*this).impl_.map;
-        while TemplateHashMapEntry::<usize, *mut ObjectData>::exists(map.add(i))
-            && !(*TemplateHashMapImplImplAddressMatcher::match_(&raw const (*this).impl_)).call(
+        while TemplateHashMapEntry::<usize, *mut ObjectData>::exists_2(map.add(i))
+            && !(*<TemplateHashMapImplImpl<usize, *mut ObjectData, AddressMatcher, ZoneAllocationPolicy>>::match_(
+                &raw const (*this).impl_,
+            ))
+            .call(
                 hash,
                 TemplateHashMapEntry::<usize, *mut ObjectData>::hash(map.add(i)),
                 *key,
                 (*map.add(i)).key,
             )
         {
-            i = i.wrapping_add(1) & Self::capacity_2(this).wrapping_sub(1) as usize;
+            i = i.wrapping_add(1) & Self::capacity(this).wrapping_sub(1) as usize;
         }
         map.add(i)
     }
 }
 
-impl TemplateHashMapImplNameComparator {
-    pub unsafe fn probe_name_comparator(
-        this: *const Self,
-        key: *const Handle<Name>,
-        mut hash: u32,
-    ) -> *mut TemplateHashMapEntryName {
-        hash &= 0x7FFFFFFF;
-        let mut i = (hash & Self::capacity_3(this).wrapping_sub(1)) as usize;
-        let map = (*this).impl_.map;
-        while (*map.add(i)).exists_2()
-            && !(*TemplateHashMapImplImplNameComparator::match_(&raw const (*this).impl_)).call(
-                hash,
-                (*map.add(i)).hash_2(),
-                DirectHandle::<Name>::from_handle(*key),
-                DirectHandle::<Name>::from_handle((*map.add(i)).key),
-            )
-        {
-            i = i.wrapping_add(1) & Self::capacity_3(this).wrapping_sub(1) as usize;
-        }
-        map.add(i)
-    }
-}
-
-impl TemplateHashMapImplLiteral {
-    pub unsafe fn probe_literal(
-        this: *const Self,
-        key: *const *mut Literal,
-        mut hash: u32,
-    ) -> *mut TemplateHashMapEntry<*mut Literal, i32> {
-        hash &= 0x7FFFFFFF;
-        let mut i = (hash & Self::capacity_3(this).wrapping_sub(1)) as usize;
-        let map = (*this).impl_.map;
-        while (*map.add(i)).exists_2()
-            && !(*TemplateHashMapImplImplLiteral::match_(&raw const (*this).impl_)).call(
-                hash,
-                (*map.add(i)).hash_2(),
-                key,
-                &raw const (*map.add(i)).key,
-            )
-        {
-            i = i.wrapping_add(1) & Self::capacity_3(this).wrapping_sub(1) as usize;
-        }
-        map.add(i)
-    }
-}
-
-impl TemplateHashMapImplVoidPtrHashEqualityThenKeyMatcherZoneAllocationPolicy {
-    pub unsafe fn probe_void_ptr_hash_equality_then_key_matcher(
+impl TemplateHashMapImplVoidHashEqualityThenKeyMatcherZoneAllocationPolicy {
+    pub unsafe fn probe_void_hash_equality_then_key_matcher(
         this: *const Self,
         key: *const *mut rt::c_void,
         mut hash: u32,
     ) -> *mut TemplateHashMapEntry<*mut rt::c_void, *mut rt::c_void> {
         hash &= 0x7FFFFFFF;
-        let mut i = (hash & Self::capacity_3(this).wrapping_sub(1)) as usize;
+        let mut i = (hash & Self::capacity(this).wrapping_sub(1)) as usize;
         let map = (*this).impl_.map;
-        while TemplateHashMapEntry::<*mut rt::c_void, *mut rt::c_void>::exists(map.add(i))
-            && !(*TemplateHashMapImplImplVoidPtrHashEqualityThenKeyMatcherZoneAllocationPolicy::match_(
-                &raw const (*this).impl_,
-            ))
+        while TemplateHashMapEntry::<*mut rt::c_void, *mut rt::c_void>::exists_2(map.add(i))
+            && !(*TemplateHashMapImplImplZoneAllocationPolicy::<
+                *mut rt::c_void,
+                *mut rt::c_void,
+                HashEqualityThenKeyMatcher<*mut rt::c_void>,
+            >::match_(&raw const (*this).impl_))
             .call(
                 hash,
                 TemplateHashMapEntry::<*mut rt::c_void, *mut rt::c_void>::hash(map.add(i)),
@@ -1994,26 +1770,26 @@ impl TemplateHashMapImplVoidPtrHashEqualityThenKeyMatcherZoneAllocationPolicy {
                 &raw const (*map.add(i)).key,
             )
         {
-            i = i.wrapping_add(1) & Self::capacity_3(this).wrapping_sub(1) as usize;
+            i = i.wrapping_add(1) & Self::capacity(this).wrapping_sub(1) as usize;
         }
         map.add(i)
     }
 
-    pub unsafe fn resize_void_ptr_hash_equality_then_key_matcher(this: *mut Self) {
+    pub unsafe fn resize(this: *mut Self) {
         let old_map = (*this).impl_.map;
-        let mut n = Self::occupancy_3(this);
+        let mut n = Self::occupancy(this);
         // Allocate larger map.
-        Self::initialize_3(this, Self::capacity_3(this).wrapping_mul(2));
+        Self::initialize(this, Self::capacity(this).wrapping_mul(2));
         // Rehash all current entries.
         let mut entry = old_map;
         while n > 0 {
-            if TemplateHashMapEntry::<*mut rt::c_void, *mut rt::c_void>::exists(entry) {
-                let mut new_entry = Self::probe_void_ptr_hash_equality_then_key_matcher(
+            if TemplateHashMapEntry::<*mut rt::c_void, *mut rt::c_void>::exists_2(entry) {
+                let mut new_entry = Self::probe_void_hash_equality_then_key_matcher(
                     this,
                     &raw const (*entry).key,
                     TemplateHashMapEntry::<*mut rt::c_void, *mut rt::c_void>::hash(entry),
                 );
-                new_entry = Self::fill_empty_entry_3(
+                new_entry = Self::fill_empty_entry(
                     this,
                     new_entry,
                     &raw const (*entry).key,
@@ -2028,140 +1804,33 @@ impl TemplateHashMapImplVoidPtrHashEqualityThenKeyMatcherZoneAllocationPolicy {
     }
 }
 
-impl Probe<*const AstRawString, TemplateHashMapEntryAstRawString> for TemplateHashMapImplAstRawStringMapMatcher {
-    #[inline(always)]
-    unsafe fn probe(
-        this: *const Self,
-        key: *const *const AstRawString,
-        hash: u32,
-    ) -> *mut TemplateHashMapEntryAstRawString {
-        TemplateHashMapImplAstRawStringMapMatcher::probe_ast_raw_string_map_matcher(this, key, hash)
-    }
+rt::forward!(AstRawStringMap as Probe<*const AstRawString, TemplateHashMapEntryAstRawString>: probe(this: *const Self, key: *const *const AstRawString, hash: u32) -> *mut TemplateHashMapEntryAstRawString = Self::probe_ast_raw_string_map_matcher);
+rt::forward!(TemplateHashMapImplIsizeIsize as Probe<isize, TemplateHashMapEntry<isize, u32>>: probe(this: *const Self, key: *const isize, hash: u32) -> *mut TemplateHashMapEntry<isize, u32> = Self::probe_isize);
+rt::forward!(TemplateHashMapImplIsizeUsize as Probe<usize, TemplateHashMapEntry<usize, u32>>: probe(this: *const Self, key: *const usize, hash: u32) -> *mut TemplateHashMapEntry<usize, u32> = Self::probe_isize);
+rt::forward!(TemplateHashMapImplAddressMatcher as Probe<usize, TemplateHashMapEntry<usize, *mut ObjectData>>: probe(this: *const Self, key: *const usize, hash: u32) -> *mut TemplateHashMapEntry<usize, *mut ObjectData> = Self::probe_address_matcher);
+rt::forward!(TemplateHashMapImplNameComparator as Probe<Handle<Name>, TemplateHashMapEntry<Handle<Name>, i32>>: probe(this: *const Self, key: *const Handle<Name>, hash: u32) -> *mut TemplateHashMapEntry<Handle<Name>, i32> = Self::probe_name_comparator);
+rt::forward!(TemplateHashMapImplHandleValueEqual as Probe<Handle<UnionContextCell>, TemplateHashMapEntryMap>: probe(this: *const Self, key: *const Handle<UnionContextCell>, hash: u32) -> *mut TemplateHashMapEntryMap = Self::probe_handle_value_equal);
+rt::forward!(TemplateHashMapImplLiteral as Probe<*mut Literal, TemplateHashMapEntry<*mut Literal, i32>>: probe(this: *const Self, key: *const *mut Literal, hash: u32) -> *mut TemplateHashMapEntry<*mut Literal, i32> = Self::probe_literal);
+rt::forward!(TemplateHashMapImplObject as Probe<Tagged<SharedFunctionInfo>, TemplateHashMapEntry<Tagged<SharedFunctionInfo>, u32>>: probe(this: *const Self, key: *const Tagged<SharedFunctionInfo>, hash: u32) -> *mut TemplateHashMapEntry<Tagged<SharedFunctionInfo>, u32> = Self::probe_object);
+rt::forward!(TemplateHashMapImplVoidHashEqualityThenKeyMatcherDefaultAllocationPolicy as Probe<*mut rt::c_void, TemplateHashMapEntry<*mut rt::c_void, *mut rt::c_void>>: probe(this: *const Self, key: *const *mut rt::c_void, hash: u32) -> *mut TemplateHashMapEntry<*mut rt::c_void, *mut rt::c_void> = Self::probe_void_hash_equality_then_key_matcher);
+rt::forward!(TemplateHashMapImplVoidHashEqualityThenKeyMatcherZoneAllocationPolicy as Probe<*mut rt::c_void, TemplateHashMapEntry<*mut rt::c_void, *mut rt::c_void>>: probe(this: *const Self, key: *const *mut rt::c_void, hash: u32) -> *mut TemplateHashMapEntry<*mut rt::c_void, *mut rt::c_void> = Self::probe_void_hash_equality_then_key_matcher);
+rt::forward!(TemplateHashMapImplVoidKeyEqualityMatcherDefaultAllocationPolicy as Probe<*mut rt::c_void, TemplateHashMapEntry<*mut rt::c_void, *mut rt::c_void>>: probe(this: *const Self, key: *const *mut rt::c_void, hash: u32) -> *mut TemplateHashMapEntry<*mut rt::c_void, *mut rt::c_void> = Self::probe_void_key_equality_matcher);
+rt::forward!(TemplateHashMapImplVoidKeyEqualityMatcherZoneAllocationPolicy as Probe<*mut rt::c_void, TemplateHashMapEntry<*mut rt::c_void, *mut rt::c_void>>: probe(this: *const Self, key: *const *mut rt::c_void, hash: u32) -> *mut TemplateHashMapEntry<*mut rt::c_void, *mut rt::c_void> = Self::probe_void_key_equality_matcher);
+
+pub trait NewWithKey<Key, Value>: Sized {
+    unsafe fn new(key: Key, value: Value, hash: u32) -> Self;
 }
 
-impl Probe<isize, TemplateHashMapEntry<isize, u32>> for TemplateHashMapImplIsizeIsize {
-    #[inline(always)]
-    unsafe fn probe(this: *const Self, key: *const isize, hash: u32) -> *mut TemplateHashMapEntry<isize, u32> {
-        TemplateHashMapImplIsizeIsize::probe_isize(this, key, hash)
-    }
+pub trait Resize_2: Sized {
+    unsafe fn resize(this: *mut Self);
 }
 
-impl Probe<usize, TemplateHashMapEntry<usize, u32>> for TemplateHashMapImplIsizeUsize {
-    #[inline(always)]
-    unsafe fn probe(this: *const Self, key: *const usize, hash: u32) -> *mut TemplateHashMapEntry<usize, u32> {
-        TemplateHashMapImplIsizeUsize::probe_isize(this, key, hash)
-    }
+pub trait Resize: Sized {
+    unsafe fn resize(this: *mut Self);
 }
 
-impl Probe<usize, TemplateHashMapEntry<usize, *mut ObjectData>> for TemplateHashMapImplAddressMatcher {
-    #[inline(always)]
-    unsafe fn probe(
-        this: *const Self,
-        key: *const usize,
-        hash: u32,
-    ) -> *mut TemplateHashMapEntry<usize, *mut ObjectData> {
-        TemplateHashMapImplAddressMatcher::probe_address_matcher(this, key, hash)
-    }
-}
-
-impl Probe<Handle<Name>, TemplateHashMapEntryName> for TemplateHashMapImplNameComparator {
-    #[inline(always)]
-    unsafe fn probe(this: *const Self, key: *const Handle<Name>, hash: u32) -> *mut TemplateHashMapEntryName {
-        TemplateHashMapImplNameComparator::probe_name_comparator(this, key, hash)
-    }
-}
-
-impl Probe<Handle<UnionPropertyCell>, TemplateHashMapEntryMap> for TemplateHashMapImplHandleValueEqual {
-    #[inline(always)]
-    unsafe fn probe(
-        this: *const Self,
-        key: *const Handle<UnionPropertyCell>,
-        hash: u32,
-    ) -> *mut TemplateHashMapEntryMap {
-        TemplateHashMapImplHandleValueEqual::probe_handle_value_equal(this, key, hash)
-    }
-}
-
-impl Probe<*mut Literal, TemplateHashMapEntry<*mut Literal, i32>> for TemplateHashMapImplLiteral {
-    #[inline(always)]
-    unsafe fn probe(
-        this: *const Self,
-        key: *const *mut Literal,
-        hash: u32,
-    ) -> *mut TemplateHashMapEntry<*mut Literal, i32> {
-        TemplateHashMapImplLiteral::probe_literal(this, key, hash)
-    }
-}
-
-impl Probe<Tagged<SharedFunctionInfo>, TemplateHashMapEntrySharedFunctionInfo> for TemplateHashMapImplObject {
-    #[inline(always)]
-    unsafe fn probe(
-        this: *const Self,
-        key: *const Tagged<SharedFunctionInfo>,
-        hash: u32,
-    ) -> *mut TemplateHashMapEntrySharedFunctionInfo {
-        TemplateHashMapImplObject::probe_object(this, key, hash)
-    }
-}
-
-impl Probe<*mut rt::c_void, TemplateHashMapEntry<*mut rt::c_void, *mut rt::c_void>>
-    for TemplateHashMapImplVoidPtrHashEqualityThenKeyMatcherDefaultAllocationPolicy
-{
-    #[inline(always)]
-    unsafe fn probe(
-        this: *const Self,
-        key: *const *mut rt::c_void,
-        hash: u32,
-    ) -> *mut TemplateHashMapEntry<*mut rt::c_void, *mut rt::c_void> {
-        TemplateHashMapImplVoidPtrHashEqualityThenKeyMatcherDefaultAllocationPolicy::probe_void_ptr_hash_equality_then_key_matcher(this, key, hash)
-    }
-}
-
-impl Probe<*mut rt::c_void, TemplateHashMapEntry<*mut rt::c_void, *mut rt::c_void>>
-    for TemplateHashMapImplVoidPtrHashEqualityThenKeyMatcherZoneAllocationPolicy
-{
-    #[inline(always)]
-    unsafe fn probe(
-        this: *const Self,
-        key: *const *mut rt::c_void,
-        hash: u32,
-    ) -> *mut TemplateHashMapEntry<*mut rt::c_void, *mut rt::c_void> {
-        TemplateHashMapImplVoidPtrHashEqualityThenKeyMatcherZoneAllocationPolicy::probe_void_ptr_hash_equality_then_key_matcher(this, key, hash)
-    }
-}
-
-impl Probe<*mut rt::c_void, TemplateHashMapEntry<*mut rt::c_void, *mut rt::c_void>>
-    for TemplateHashMapImplVoidPtrKeyEqualityMatcherDefaultAllocationPolicy
-{
-    #[inline(always)]
-    unsafe fn probe(
-        this: *const Self,
-        key: *const *mut rt::c_void,
-        hash: u32,
-    ) -> *mut TemplateHashMapEntry<*mut rt::c_void, *mut rt::c_void> {
-        TemplateHashMapImplVoidPtrKeyEqualityMatcherDefaultAllocationPolicy::probe_void_ptr_key_equality_matcher(
-            this, key, hash,
-        )
-    }
-}
-
-impl Probe<*mut rt::c_void, TemplateHashMapEntry<*mut rt::c_void, *mut rt::c_void>>
-    for TemplateHashMapImplVoidPtrKeyEqualityMatcherZoneAllocationPolicy
-{
-    #[inline(always)]
-    unsafe fn probe(
-        this: *const Self,
-        key: *const *mut rt::c_void,
-        hash: u32,
-    ) -> *mut TemplateHashMapEntry<*mut rt::c_void, *mut rt::c_void> {
-        TemplateHashMapImplVoidPtrKeyEqualityMatcherZoneAllocationPolicy::probe_void_ptr_key_equality_matcher(
-            this, key, hash,
-        )
-    }
-}
-
-pub trait FillEmptyEntry<T, Key, Value, const N: u32>: Sized {
-    unsafe fn fill_empty_entry(this: *mut Self, entry: *mut T, key: *const Key, value: Value, hash: u32) -> *mut T;
+pub trait Resize_3: Sized {
+    unsafe fn resize(this: *mut Self);
 }
 
 impl<T: Copy, Key: Copy, Value: Copy, MatchFun: Copy, const N: u32> FillEmptyEntry<T, Key, Value, N>
@@ -2173,7 +1842,7 @@ impl<T: Copy, Key: Copy, Value: Copy, MatchFun: Copy, const N: u32> FillEmptyEnt
         TemplateHashMapImplImplDefaultAllocationPolicy<Key, Value, MatchFun, T>,
     >
 where
-    T: hashmap_entry::New<Key, Value>,
+    T: NewWithKey<Key, Value>,
     Self: Resize_2 + Probe<Key, T>,
 {
     #[inline(always)]
@@ -2214,7 +1883,7 @@ where
             MatchFun,
             AllocationPolicy,
             TemplateHashMapImplImpl<Key, Value, MatchFun, AllocationPolicy, T>,
-        >::fill_empty_entry_2(this, entry, key, value, hash)
+        >::fill_empty_entry(this, entry, key, value, hash)
     }
 }
 
@@ -2243,12 +1912,12 @@ where
             MatchFun,
             ZoneAllocationPolicy,
             TemplateHashMapImplImplZoneAllocationPolicy<Key, Value, MatchFun>,
-        >::fill_empty_entry_3(this, entry, key, value, hash)
+        >::fill_empty_entry(this, entry, key, value, hash)
     }
 }
 
-pub trait Initialize: Sized {
-    unsafe fn initialize(this: *mut Self, capacity: u32);
+pub trait AllocateArray<T>: Sized {
+    unsafe fn allocate_array(this: *mut Self, length: usize) -> *mut T;
 }
 
 impl<Key: Copy, Value: Copy, MatchFun: Copy, T: Copy> Initialize
@@ -2268,7 +1937,7 @@ impl<Key: Copy, Value: Copy, MatchFun: Copy, T: Copy> Initialize
             MatchFun,
             DefaultAllocationPolicy,
             TemplateHashMapImplImplDefaultAllocationPolicy<Key, Value, MatchFun, T>,
-        >::initialize_2(this, capacity)
+        >::initialize(this, capacity)
     }
 }
 
@@ -2312,16 +1981,8 @@ impl<Key: Copy, Value: Copy, MatchFun: Copy> Initialize
             MatchFun,
             ZoneAllocationPolicy,
             TemplateHashMapImplImplZoneAllocationPolicy<Key, Value, MatchFun>,
-        >::initialize_3(this, capacity)
+        >::initialize(this, capacity)
     }
-}
-
-pub trait Resize_2: Sized {
-    unsafe fn resize(this: *mut Self);
-}
-
-pub trait Resize: Sized {
-    unsafe fn resize(this: *mut Self);
 }
 
 impl<Key: Copy, T: Copy>
@@ -2333,19 +1994,19 @@ impl<Key: Copy, T: Copy>
         TemplateHashMapImplImplDefaultAllocationPolicy<Key, u32, KeyEqualityMatcher<T>, TemplateHashMapEntry<Key, u32>>,
     >
 {
-    pub unsafe fn resize_2(this: *mut Self)
+    pub unsafe fn resize(this: *mut Self)
     where
         Self: Probe<Key, TemplateHashMapEntry<Key, u32>>,
     {
         let old_map = (*this).impl_.map;
         let old_capacity = Self::capacity(this);
-        let mut n = Self::occupancy_2(this);
+        let mut n = Self::occupancy(this);
         // Allocate larger map.
-        Self::initialize_2(this, Self::capacity(this).wrapping_mul(2));
+        Self::initialize(this, Self::capacity(this).wrapping_mul(2));
         // Rehash all current entries.
         let mut entry = old_map;
         while n > 0 {
-            if (*entry).exists_2() {
+            if (*entry).exists() {
                 let mut new_entry = <Self as Probe<Key, TemplateHashMapEntry<Key, u32>>>::probe(
                     this,
                     &raw const (*entry).key,
@@ -2385,30 +2046,25 @@ impl<Key: Copy, MatchFun: Copy>
         TemplateHashMapImplImplZoneAllocationPolicy<Key, i32, MatchFun>,
     >
 {
-    pub unsafe fn resize_4(this: *mut Self)
+    pub unsafe fn resize(this: *mut Self)
     where
         Self: Probe<Key, TemplateHashMapEntry<Key, i32>>,
     {
         let old_map = (*this).impl_.map;
-        let mut n = Self::occupancy_3(this);
+        let mut n = Self::occupancy(this);
         // Allocate larger map.
-        Self::initialize_3(this, Self::capacity_3(this).wrapping_mul(2));
+        Self::initialize(this, Self::capacity(this).wrapping_mul(2));
         // Rehash all current entries.
         let mut entry = old_map;
         while n > 0 {
-            if (*entry).exists_2() {
+            if (*entry).exists() {
                 let mut new_entry = <Self as Probe<Key, TemplateHashMapEntry<Key, i32>>>::probe(
                     this,
                     &raw const (*entry).key,
                     (*entry).hash_2(),
                 );
-                new_entry = Self::fill_empty_entry_3(
-                    this,
-                    new_entry,
-                    &raw const (*entry).key,
-                    (*entry).value,
-                    (*entry).hash_2(),
-                );
+                new_entry =
+                    Self::fill_empty_entry(this, new_entry, &raw const (*entry).key, (*entry).value, (*entry).hash_2());
                 n -= 1;
             }
             entry = entry.add(1);
@@ -2417,26 +2073,9 @@ impl<Key: Copy, MatchFun: Copy>
     }
 }
 
-pub trait Resize_3: Sized {
-    unsafe fn resize(this: *mut Self);
-}
-
-impl Resize_2 for TemplateHashMapImplAstRawStringMapMatcher {
-    #[inline(always)]
-    unsafe fn resize(this: *mut Self) {
-        TemplateHashMapImplAstRawStringMapMatcher::resize_ast_raw_string_map_matcher(this)
-    }
-}
-
-impl Resize for TemplateHashMapImplIsizeIsize {
-    #[inline(always)]
-    unsafe fn resize(this: *mut Self) { TemplateHashMapImplIsizeIsize::resize(this) }
-}
-
-impl Resize for TemplateHashMapImplHandleValueEqual {
-    #[inline(always)]
-    unsafe fn resize(this: *mut Self) { TemplateHashMapImplHandleValueEqual::resize(this) }
-}
+rt::forward!(AstRawStringMap as Resize_2: resize(this: *mut Self) = Self::resize);
+rt::forward!(TemplateHashMapImplIsizeIsize as Resize: resize(this: *mut Self) = Self::resize);
+rt::forward!(TemplateHashMapImplHandleValueEqual as Resize: resize(this: *mut Self) = Self::resize);
 
 impl<Key: Copy, T: Copy> Resize_2
     for TemplateHashMapImpl<
@@ -2462,21 +2101,12 @@ where
                 KeyEqualityMatcher<T>,
                 TemplateHashMapEntry<Key, u32>,
             >,
-        >::resize_2(this)
+        >::resize(this)
     }
 }
 
-impl Resize for TemplateHashMapImplAddressMatcher {
-    #[inline(always)]
-    unsafe fn resize(this: *mut Self) { TemplateHashMapImplAddressMatcher::resize_3(this) }
-}
-
-impl Resize for TemplateHashMapImplVoidPtrKeyEqualityMatcherZoneAllocationPolicy {
-    #[inline(always)]
-    unsafe fn resize(this: *mut Self) {
-        TemplateHashMapImplVoidPtrKeyEqualityMatcherZoneAllocationPolicy::resize_3(this)
-    }
-}
+rt::forward!(TemplateHashMapImplAddressMatcher as Resize: resize(this: *mut Self) = Self::resize_2);
+rt::forward!(TemplateHashMapImplVoidKeyEqualityMatcherZoneAllocationPolicy as Resize: resize(this: *mut Self) = Self::resize_2);
 
 impl<Key: Copy, MatchFun: Copy> Resize_3
     for TemplateHashMapImpl<
@@ -2497,30 +2127,13 @@ where
             MatchFun,
             ZoneAllocationPolicy,
             TemplateHashMapImplImplZoneAllocationPolicy<Key, i32, MatchFun>,
-        >::resize_4(this)
+        >::resize(this)
     }
 }
 
-impl Resize for TemplateHashMapImplVoidPtrHashEqualityThenKeyMatcherDefaultAllocationPolicy {
-    #[inline(always)]
-    unsafe fn resize(this: *mut Self) {
-        TemplateHashMapImplVoidPtrHashEqualityThenKeyMatcherDefaultAllocationPolicy::resize_void_ptr_hash_equality_then_key_matcher(this)
-    }
-}
-
-impl Resize_3 for TemplateHashMapImplVoidPtrHashEqualityThenKeyMatcherZoneAllocationPolicy {
-    #[inline(always)]
-    unsafe fn resize(this: *mut Self) {
-        TemplateHashMapImplVoidPtrHashEqualityThenKeyMatcherZoneAllocationPolicy::resize_void_ptr_hash_equality_then_key_matcher(this)
-    }
-}
-
-impl Resize_2 for TemplateHashMapImplVoidPtrKeyEqualityMatcherDefaultAllocationPolicy {
-    #[inline(always)]
-    unsafe fn resize(this: *mut Self) {
-        TemplateHashMapImplVoidPtrKeyEqualityMatcherDefaultAllocationPolicy::resize_void_ptr_key_equality_matcher(this)
-    }
-}
+rt::forward!(TemplateHashMapImplVoidHashEqualityThenKeyMatcherDefaultAllocationPolicy as Resize: resize(this: *mut Self) = Self::resize);
+rt::forward!(TemplateHashMapImplVoidHashEqualityThenKeyMatcherZoneAllocationPolicy as Resize_3: resize(this: *mut Self) = Self::resize);
+rt::forward!(TemplateHashMapImplVoidKeyEqualityMatcherDefaultAllocationPolicy as Resize_2: resize(this: *mut Self) = Self::resize);
 
 /// Match function which compares hashes before executing a (potentially
 /// expensive) key comparison.
@@ -2581,14 +2194,25 @@ pub struct CustomMatcherTemplateHashMapImpl<
     pub _of: std::marker::PhantomData<AllocationPolicy>,
 }
 
-impl CustomMatcherTemplateHashMapImpl<DefaultAllocationPolicy> {
+pub type CustomMatcherHashMap = CustomMatcherTemplateHashMapImpl<DefaultAllocationPolicy>;
+
+impl CustomMatcherHashMap {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        TemplateHashMapImplVoidPtrHashEqualityThenKeyMatcherDefaultAllocationPolicy::destroy_void(
-            this as *mut TemplateHashMapImplVoidPtrHashEqualityThenKeyMatcherDefaultAllocationPolicy,
+        TemplateHashMapImplVoidHashEqualityThenKeyMatcherDefaultAllocationPolicy::destroy(
+            this as *mut TemplateHashMapImplVoidHashEqualityThenKeyMatcherDefaultAllocationPolicy,
         );
     }
 }
+
+pub type CustomMatcherTemplateHashMapImplZoneAllocationPolicy = CustomMatcherTemplateHashMapImpl<
+    ZoneAllocationPolicy,
+    TemplateHashMapImplImplZoneAllocationPolicy<
+        *mut rt::c_void,
+        *mut rt::c_void,
+        HashEqualityThenKeyMatcher<*mut rt::c_void>,
+    >,
+>;
 
 impl<AllocationPolicy: Copy, T: Copy> CustomMatcherTemplateHashMapImpl<AllocationPolicy, T> {
     #[inline]
@@ -2673,16 +2297,20 @@ pub struct PointerTemplateHashMapImpl<
     pub _of: std::marker::PhantomData<AllocationPolicy>,
 }
 
-impl
-    PointerTemplateHashMapImpl<
-        DefaultAllocationPolicy,
-        TemplateHashMapImplImplVoidPtrKeyEqualityMatcherDefaultAllocationPolicy,
-    >
-{
+pub type HashMap = PointerTemplateHashMapImpl<
+    DefaultAllocationPolicy,
+    TemplateHashMapImplImplDefaultAllocationPolicy<
+        *mut rt::c_void,
+        *mut rt::c_void,
+        KeyEqualityMatcher<*mut rt::c_void>,
+    >,
+>;
+
+impl HashMap {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        TemplateHashMapImplVoidPtrKeyEqualityMatcherDefaultAllocationPolicy::destroy(
-            this as *mut TemplateHashMapImplVoidPtrKeyEqualityMatcherDefaultAllocationPolicy,
+        TemplateHashMapImplVoidKeyEqualityMatcherDefaultAllocationPolicy::destroy(
+            this as *mut TemplateHashMapImplVoidKeyEqualityMatcherDefaultAllocationPolicy,
         );
     }
 }
@@ -2702,18 +2330,18 @@ impl<AllocationPolicy: Copy, T: Copy> PointerTemplateHashMapImpl<AllocationPolic
 impl PointerTemplateHashMapImpl<ZoneAllocationPolicy> {
     #[inline]
     pub unsafe fn construct_copy(this: *mut Self, other: *const Self, allocator: ZoneAllocationPolicy) {
-        TemplateHashMapImplVoidPtrKeyEqualityMatcherZoneAllocationPolicy::construct(
-            this as *mut TemplateHashMapImplVoidPtrKeyEqualityMatcherZoneAllocationPolicy,
-            other as *const TemplateHashMapImplVoidPtrKeyEqualityMatcherZoneAllocationPolicy,
+        TemplateHashMapImplVoidKeyEqualityMatcherZoneAllocationPolicy::construct(
+            this as *mut TemplateHashMapImplVoidKeyEqualityMatcherZoneAllocationPolicy,
+            other as *const TemplateHashMapImplVoidKeyEqualityMatcherZoneAllocationPolicy,
             allocator,
         );
     }
 
     #[inline]
     pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
-        TemplateHashMapImplVoidPtrKeyEqualityMatcherZoneAllocationPolicy::assign_move(
+        TemplateHashMapImplVoidKeyEqualityMatcherZoneAllocationPolicy::assign_move(
             &raw mut (*this).base,
-            other as *mut TemplateHashMapImplVoidPtrKeyEqualityMatcherZoneAllocationPolicy,
+            other as *mut TemplateHashMapImplVoidKeyEqualityMatcherZoneAllocationPolicy,
         );
         this
     }
@@ -2723,7 +2351,7 @@ impl PointerTemplateHashMapImpl<ZoneAllocationPolicy> {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TemplateHashMap<Value> {
-    pub base: TemplateHashMapImplVoidPtrHashEqualityThenKeyMatcherZoneAllocationPolicy,
+    pub base: TemplateHashMapImplVoidHashEqualityThenKeyMatcherZoneAllocationPolicy,
     pub _of: std::marker::PhantomData<Value>,
 }
 
@@ -2737,7 +2365,7 @@ pub struct value_type<Value> {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TemplateHashMapIterator<Value> {
-    pub map: *const TemplateHashMapImplVoidPtrHashEqualityThenKeyMatcherZoneAllocationPolicy,
+    pub map: *const TemplateHashMapImplVoidHashEqualityThenKeyMatcherZoneAllocationPolicy,
     pub entry: *mut TemplateHashMapEntry<*mut rt::c_void, *mut rt::c_void>,
     pub _of: std::marker::PhantomData<Value>,
 }
@@ -2750,7 +2378,7 @@ impl<T: Copy> TemplateHashMapIterator<Accessors<T>> {
 
     #[inline]
     pub unsafe fn new(
-        map: *const TemplateHashMapImplVoidPtrHashEqualityThenKeyMatcherZoneAllocationPolicy,
+        map: *const TemplateHashMapImplVoidHashEqualityThenKeyMatcherZoneAllocationPolicy,
         entry: *mut TemplateHashMapEntry<*mut rt::c_void, *mut rt::c_void>,
     ) -> Self {
         Self { map, entry, _of: std::marker::PhantomData }
@@ -2764,8 +2392,8 @@ impl<T: Copy> TemplateHashMap<Accessors<T>> {
         match_: Option<unsafe fn(*mut rt::c_void, *mut rt::c_void) -> bool>,
         allocator: ZoneAllocationPolicy,
     ) {
-        TemplateHashMapImplVoidPtrHashEqualityThenKeyMatcherZoneAllocationPolicy::construct_with_initial_capacity(
-            this as *mut TemplateHashMapImplVoidPtrHashEqualityThenKeyMatcherZoneAllocationPolicy,
+        TemplateHashMapImplVoidHashEqualityThenKeyMatcherZoneAllocationPolicy::construct_with_initial_capacity(
+            this as *mut TemplateHashMapImplVoidHashEqualityThenKeyMatcherZoneAllocationPolicy,
             DEFAULT_HASH_MAP_CAPACITY,
             HashEqualityThenKeyMatcher::<*mut rt::c_void>::new(match_),
             allocator,
@@ -2776,18 +2404,18 @@ impl<T: Copy> TemplateHashMap<Accessors<T>> {
     pub unsafe fn find(this: *mut Self, key: *mut Literal, insert: bool) -> TemplateHashMapIterator<Accessors<T>> {
         if insert {
             return TemplateHashMapIterator::new(
-                this as *const TemplateHashMapImplVoidPtrHashEqualityThenKeyMatcherZoneAllocationPolicy,
-                TemplateHashMapImplVoidPtrHashEqualityThenKeyMatcherZoneAllocationPolicy::lookup_or_insert(
-                    this as *mut TemplateHashMapImplVoidPtrHashEqualityThenKeyMatcherZoneAllocationPolicy,
+                this as *const TemplateHashMapImplVoidHashEqualityThenKeyMatcherZoneAllocationPolicy,
+                TemplateHashMapImplVoidHashEqualityThenKeyMatcherZoneAllocationPolicy::lookup_or_insert(
+                    this as *mut TemplateHashMapImplVoidHashEqualityThenKeyMatcherZoneAllocationPolicy,
                     &(key as *mut rt::c_void),
                     Literal::hash(key),
                 ),
             );
         }
         TemplateHashMapIterator::new(
-            this as *const TemplateHashMapImplVoidPtrHashEqualityThenKeyMatcherZoneAllocationPolicy,
-            TemplateHashMapImplVoidPtrHashEqualityThenKeyMatcherZoneAllocationPolicy::lookup(
-                this as *const TemplateHashMapImplVoidPtrHashEqualityThenKeyMatcherZoneAllocationPolicy,
+            this as *const TemplateHashMapImplVoidHashEqualityThenKeyMatcherZoneAllocationPolicy,
+            TemplateHashMapImplVoidHashEqualityThenKeyMatcherZoneAllocationPolicy::lookup(
+                this as *const TemplateHashMapImplVoidHashEqualityThenKeyMatcherZoneAllocationPolicy,
                 &(key as *mut rt::c_void),
                 Literal::hash(key),
             ),

@@ -28,12 +28,12 @@ impl stackvec {
     }
 
     #[inline]
-    pub unsafe fn index(this: *mut Self, index: usize) -> *mut usize {
+    pub unsafe fn index_mut(this: *mut Self, index: usize) -> *mut usize {
         (&raw mut (*this).data as *mut usize).add(index)
     }
 
     #[inline]
-    pub unsafe fn index_const(this: *const Self, index: usize) -> *const usize {
+    pub unsafe fn index(this: *const Self, index: usize) -> *const usize {
         (&raw const (*this).data as *const usize).add(index)
     }
 
@@ -206,7 +206,7 @@ pub unsafe fn small_add_from(vec: *mut stackvec, y: usize, start: usize) -> bool
     let mut carry = y;
     let mut overflow = false;
     while carry != 0 && index < stackvec::len(vec) {
-        *stackvec::index(vec, index) = scalar_add(*stackvec::index(vec, index), carry, &raw mut overflow);
+        *stackvec::index_mut(vec, index) = scalar_add(*stackvec::index_mut(vec, index), carry, &raw mut overflow);
         carry = overflow as usize;
         index += 1;
     }
@@ -228,7 +228,7 @@ pub unsafe fn small_mul(vec: *mut stackvec, y: usize) -> bool {
     let mut carry: usize = 0;
     let mut index: usize = 0;
     while index < stackvec::len(vec) {
-        *stackvec::index(vec, index) = scalar_mul(*stackvec::index(vec, index), y, &raw mut carry);
+        *stackvec::index_mut(vec, index) = scalar_mul(*stackvec::index_mut(vec, index), y, &raw mut carry);
         index += 1;
     }
     if carry != 0 {
@@ -252,7 +252,7 @@ pub unsafe fn large_add_from(x: *mut stackvec, y: span<usize>, start: usize) -> 
     }
     let mut carry = false;
     for index in 0..y.len() {
-        let mut xi = *stackvec::index(x, index.wrapping_add(start));
+        let mut xi = *stackvec::index_mut(x, index.wrapping_add(start));
         let yi = *y.index(index);
         let mut c1 = false;
         let mut c2 = false;
@@ -260,7 +260,7 @@ pub unsafe fn large_add_from(x: *mut stackvec, y: span<usize>, start: usize) -> 
         if carry {
             xi = scalar_add(xi, 1, &raw mut c2);
         }
-        *stackvec::index(x, index.wrapping_add(start)) = xi;
+        *stackvec::index_mut(x, index.wrapping_add(start)) = xi;
         carry = c1 | c2;
     }
     // handle overflow
@@ -428,8 +428,8 @@ impl bigint {
         } else {
             let mut index = stackvec::len(&raw const (*this).vec);
             while index > 0 {
-                let xi = *stackvec::index_const(&raw const (*this).vec, index - 1);
-                let yi = *stackvec::index_const(&raw const (*other).vec, index - 1);
+                let xi = *stackvec::index(&raw const (*this).vec, index - 1);
+                let yi = *stackvec::index(&raw const (*other).vec, index - 1);
                 if xi > yi {
                     return 1;
                 } else if xi < yi {
@@ -455,8 +455,9 @@ impl bigint {
         let mut prev: usize = 0;
         let mut index: usize = 0;
         while index < stackvec::len(&raw const (*this).vec) {
-            let xi = *stackvec::index(&raw mut (*this).vec, index);
-            *stackvec::index(&raw mut (*this).vec, index) = xi.wrapping_shl(shl as u32) | prev.wrapping_shr(shr as u32);
+            let xi = *stackvec::index_mut(&raw mut (*this).vec, index);
+            *stackvec::index_mut(&raw mut (*this).vec, index) =
+                xi.wrapping_shl(shl as u32) | prev.wrapping_shr(shr as u32);
             prev = xi;
             index += 1;
         }
@@ -541,7 +542,7 @@ impl bigint {
     #[inline]
     pub unsafe fn pow5(this: *mut Self, mut exp: u32) -> bool {
         // multiply by a power of 5
-        let large_length: usize = size_of::<[usize; 5]>() / size_of::<usize>();
+        let large_length: usize = rt::len(LARGE_POWER_OF_5.p());
         let large = span::<usize>::with_ptr(LARGE_POWER_OF_5.p() as *const usize, large_length);
         while exp >= pow5_tables::LARGE_STEP {
             if !large_mul(&raw mut (*this).vec, large) {

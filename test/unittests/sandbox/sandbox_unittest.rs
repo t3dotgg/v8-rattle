@@ -6,17 +6,17 @@
 
 use crate::include::v8_platform;
 use crate::include::v8_internal::{GB, NULL_ADDRESS_STATIC, SANDBOX_GUARD_REGION_SIZE, SANDBOX_SIZE};
-use crate::include::v8_platform::{PagePermissions, SharedMemoryHandle, VirtualAddressSpaceVtable};
+use crate::include::v8_platform::PagePermissions;
 use crate::lib::memory::{
     UniquePtrSandboxTestContainsTest, UniquePtrSandboxTestInitializationTest,
     UniquePtrSandboxTestInitializationWithSizeTest, UniquePtrSandboxTestPageAllocationTest,
-    UniquePtrSandboxTestPartiallyReservedSandboxTest, UniquePtrSandboxTestSandboxNameTest,
-    UniquePtrVirtualAddressSpace, allocator, make_unique,
+    UniquePtrSandboxTestPartiallyReservedSandboxTest, UniquePtrSandboxTestSandboxNameTest, allocator, default_delete,
+    make_unique, unique_ptr,
 };
-use crate::lib::optional::{NULLOPT, optional};
-use crate::lib::string::{CharTraitsI8, basic_string, strstr};
-use crate::lib::string_view::basic_string_view;
-use crate::lib::vector::VectorElementOfImplCorpusTypeAllocator;
+use crate::lib::optional::{NULLOPT, PlatformSharedMemoryHandle, optional};
+use crate::lib::string::{string, strstr};
+use crate::lib::string_view::string_view;
+use crate::lib::vector::vector;
 use crate::src::base::platform::platform_linux::{MemoryRegion, SignalSafeMapsParser};
 use crate::src::base::utils::random_number_generator::RandomNumberGenerator;
 use crate::src::base::virtual_address_space::VirtualAddressSpace;
@@ -25,9 +25,10 @@ use crate::test_::unittests::copies::third_party::googletest::src::googletest::i
     cmp_helper_gt_usize_usize, cmp_helper_ne_usize,
 };
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_sandbox_test;
-use crate::test_::unittests::test_utils::WithDefaultPlatformMixinVtable;
+use crate::test_::unittests::test_utils::TestWithPlatform;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
+    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, expect_false, expect_true, expect_true_2,
+    expect_true_3, expect_true_4,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
     AssertionResult, AssertionResultExpectation,
@@ -35,7 +36,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{
     FLAGS_GTEST_RANDOM_SEED, get_bool_assertion_failure_message, make_and_register_test_info,
@@ -44,20 +45,18 @@ use crate::third_party::googletest::src::googletest::src::gtest::{
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SandboxTest {
-    pub base: WithDefaultPlatformMixinVtable<Test>,
+    pub base: TestWithPlatform,
 }
 
 impl SandboxTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::construct(this as *mut WithDefaultPlatformMixinVtable<Test>);
-        (*this).base.base.vptr = &raw const SANDBOX_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithPlatform::construct(this as *mut TestWithPlatform);
+        (*this).base.base.vptr = rt::table!(SANDBOX_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::destroy(this as *mut WithDefaultPlatformMixinVtable<Test>);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithPlatform::destroy(this as *mut TestWithPlatform); }
 }
 
 #[repr(C)]
@@ -108,20 +107,16 @@ impl SandboxTestInitializationTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/sandbox/sandbox-unittest.cc".as_ptr(),
-                            __size: 48,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/sandbox/sandbox-unittest.cc"),
                         30,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -147,20 +142,16 @@ impl SandboxTestInitializationTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/sandbox/sandbox-unittest.cc".as_ptr(),
-                            __size: 48,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/sandbox/sandbox-unittest.cc"),
                         31,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -204,7 +195,7 @@ impl SandboxTestInitializationTest {
         }
         Sandbox::initialize(
             &raw mut sandbox,
-            WithDefaultPlatformMixinVtable::<Test>::platform(&raw const (*this).base.base),
+            TestWithPlatform::platform(&raw const (*this).base.base),
             &raw mut (*vas).base.base,
         );
         {
@@ -218,20 +209,16 @@ impl SandboxTestInitializationTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/sandbox/sandbox-unittest.cc".as_ptr(),
-                            __size: 48,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/sandbox/sandbox-unittest.cc"),
                         36,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -312,20 +299,16 @@ impl SandboxTestInitializationTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/sandbox/sandbox-unittest.cc".as_ptr(),
-                            __size: 48,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/sandbox/sandbox-unittest.cc"),
                         42,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -347,31 +330,20 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrSandboxTestInitializationTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"SandboxTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"SandboxTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Initialization".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/sandbox/sandbox-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    25,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/sandbox/sandbox-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                25,
+            ))
+            .0,
             get_type_id_sandbox_test(),
             SuiteApiResolver::<SandboxTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/sandbox/sandbox-unittest.cc".as_ptr(),
@@ -381,12 +353,15 @@ pub unsafe fn start_test_info() {
                 c"../../test/unittests/sandbox/sandbox-unittest.cc".as_ptr(),
                 25,
             ),
-            UniquePtrSandboxTestInitializationTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<SandboxTestInitializationTest>>(
-                    TestFactoryImplVtable::<SandboxTestInitializationTest>::new_sandbox_test_initialization_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrSandboxTestInitializationTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<SandboxTestInitializationTest>,
+                    UniquePtrSandboxTestInitializationTest,
+                >(
+                    TestFactoryImpl::<SandboxTestInitializationTest>::new_sandbox_test_initialization_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -395,8 +370,7 @@ impl SandboxTestInitializationTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         SandboxTest::construct(this as *mut SandboxTest);
-        *(this as *mut *const rt::Table) =
-            &raw const SANDBOX_TEST_INITIALIZATION_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(SANDBOX_TEST_INITIALIZATION_TEST_VTABLE);
     }
 
     #[inline]
@@ -449,7 +423,7 @@ impl SandboxTestInitializationWithSizeTest {
         let use_guard_regions = false;
         Sandbox::initialize_with_size(
             &raw mut sandbox,
-            WithDefaultPlatformMixinVtable::<Test>::platform(&raw const (*this).base.base),
+            TestWithPlatform::platform(&raw const (*this).base.base),
             &raw mut (*vas).base.base,
             size,
             use_guard_regions,
@@ -465,20 +439,16 @@ impl SandboxTestInitializationWithSizeTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/sandbox/sandbox-unittest.cc".as_ptr(),
-                            __size: 48,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/sandbox/sandbox-unittest.cc"),
                         55,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -504,20 +474,16 @@ impl SandboxTestInitializationWithSizeTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/sandbox/sandbox-unittest.cc".as_ptr(),
-                            __size: 48,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/sandbox/sandbox-unittest.cc"),
                         56,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -567,45 +533,7 @@ pub static SANDBOX_TEST_INITIALIZATION_WITH_SIZE_TEST_TEST_INFO: rt::Late<*mut T
 
 pub unsafe fn start_sandbox_test_initialization_with_size_test_test_info() {
     *SANDBOX_TEST_INITIALIZATION_WITH_SIZE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrSandboxTestInitializationWithSizeTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"SandboxTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"InitializationWithSize".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/sandbox/sandbox-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    45,
-                );
-                t_2.live()
-            },
-            get_type_id_sandbox_test(),
-            SuiteApiResolver::<SandboxTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/sandbox/sandbox-unittest.cc".as_ptr(),
-                45,
-            ),
-            SuiteApiResolver::<SandboxTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/sandbox/sandbox-unittest.cc".as_ptr(),
-                45,
-            ),
-            UniquePtrSandboxTestInitializationWithSizeTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<SandboxTestInitializationWithSizeTest>>(TestFactoryImplVtable::<SandboxTestInitializationWithSizeTest>::new_sandbox_test_initialization_with_size_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SandboxTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"InitializationWithSize".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/sandbox/sandbox-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 45)).0, get_type_id_sandbox_test(), SuiteApiResolver::<SandboxTest>::get_set_up_case_or_suite(c"../../test/unittests/sandbox/sandbox-unittest.cc".as_ptr(), 45), SuiteApiResolver::<SandboxTest>::get_tear_down_case_or_suite(c"../../test/unittests/sandbox/sandbox-unittest.cc".as_ptr(), 45), UniquePtrSandboxTestInitializationWithSizeTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SandboxTestInitializationWithSizeTest>, UniquePtrSandboxTestInitializationWithSizeTest>(TestFactoryImpl::<SandboxTestInitializationWithSizeTest>::new_sandbox_test_initialization_with_size_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -613,8 +541,7 @@ impl SandboxTestInitializationWithSizeTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         SandboxTest::construct(this as *mut SandboxTest);
-        *(this as *mut *const rt::Table) =
-            &raw const SANDBOX_TEST_INITIALIZATION_WITH_SIZE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(SANDBOX_TEST_INITIALIZATION_WITH_SIZE_TEST_VTABLE);
     }
 
     #[inline]
@@ -672,7 +599,7 @@ impl SandboxTestPartiallyReservedSandboxTest {
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(Sandbox::initialize_as_partially_reserved_sandbox(
                         &raw mut sandbox,
-                        WithDefaultPlatformMixinVtable::<Test>::platform(&raw const (*this).base.base),
+                        TestWithPlatform::platform(&raw const (*this).base.base),
                         &raw mut (*vas).base.base,
                         size,
                         reserved_size
@@ -683,20 +610,16 @@ impl SandboxTestPartiallyReservedSandboxTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/sandbox/sandbox-unittest.cc".as_ptr(),
-                            __size: 48,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/sandbox/sandbox-unittest.cc"),
                         71,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -723,20 +646,16 @@ impl SandboxTestPartiallyReservedSandboxTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/sandbox/sandbox-unittest.cc".as_ptr(),
-                            __size: 48,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/sandbox/sandbox-unittest.cc"),
                         73,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -762,20 +681,16 @@ impl SandboxTestPartiallyReservedSandboxTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/sandbox/sandbox-unittest.cc".as_ptr(),
-                            __size: 48,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/sandbox/sandbox-unittest.cc"),
                         74,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -885,20 +800,16 @@ impl SandboxTestPartiallyReservedSandboxTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/sandbox/sandbox-unittest.cc".as_ptr(),
-                            __size: 48,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/sandbox/sandbox-unittest.cc"),
                         79,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -927,20 +838,16 @@ impl SandboxTestPartiallyReservedSandboxTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/sandbox/sandbox-unittest.cc".as_ptr(),
-                            __size: 48,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/sandbox/sandbox-unittest.cc"),
                         80,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -969,20 +876,16 @@ impl SandboxTestPartiallyReservedSandboxTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/sandbox/sandbox-unittest.cc".as_ptr(),
-                            __size: 48,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/sandbox/sandbox-unittest.cc"),
                         81,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1011,20 +914,16 @@ impl SandboxTestPartiallyReservedSandboxTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/sandbox/sandbox-unittest.cc".as_ptr(),
-                            __size: 48,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/sandbox/sandbox-unittest.cc"),
                         82,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1051,20 +950,16 @@ impl SandboxTestPartiallyReservedSandboxTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/sandbox/sandbox-unittest.cc".as_ptr(),
-                            __size: 48,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/sandbox/sandbox-unittest.cc"),
                         86,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1086,45 +981,7 @@ pub static SANDBOX_TEST_PARTIALLY_RESERVED_SANDBOX_TEST_TEST_INFO: rt::Late<*mut
 
 pub unsafe fn start_sandbox_test_partially_reserved_sandbox_test_test_info() {
     *SANDBOX_TEST_PARTIALLY_RESERVED_SANDBOX_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrSandboxTestPartiallyReservedSandboxTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"SandboxTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"PartiallyReservedSandbox".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/sandbox/sandbox-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    62,
-                );
-                t_2.live()
-            },
-            get_type_id_sandbox_test(),
-            SuiteApiResolver::<SandboxTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/sandbox/sandbox-unittest.cc".as_ptr(),
-                62,
-            ),
-            SuiteApiResolver::<SandboxTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/sandbox/sandbox-unittest.cc".as_ptr(),
-                62,
-            ),
-            UniquePtrSandboxTestPartiallyReservedSandboxTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<SandboxTestPartiallyReservedSandboxTest>>(TestFactoryImplVtable::<SandboxTestPartiallyReservedSandboxTest>::new_sandbox_test_partially_reserved_sandbox_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SandboxTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"PartiallyReservedSandbox".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/sandbox/sandbox-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 62)).0, get_type_id_sandbox_test(), SuiteApiResolver::<SandboxTest>::get_set_up_case_or_suite(c"../../test/unittests/sandbox/sandbox-unittest.cc".as_ptr(), 62), SuiteApiResolver::<SandboxTest>::get_tear_down_case_or_suite(c"../../test/unittests/sandbox/sandbox-unittest.cc".as_ptr(), 62), UniquePtrSandboxTestPartiallyReservedSandboxTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SandboxTestPartiallyReservedSandboxTest>, UniquePtrSandboxTestPartiallyReservedSandboxTest>(TestFactoryImpl::<SandboxTestPartiallyReservedSandboxTest>::new_sandbox_test_partially_reserved_sandbox_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1132,8 +989,7 @@ impl SandboxTestPartiallyReservedSandboxTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         SandboxTest::construct(this as *mut SandboxTest);
-        *(this as *mut *const rt::Table) =
-            &raw const SANDBOX_TEST_PARTIALLY_RESERVED_SANDBOX_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(SANDBOX_TEST_PARTIALLY_RESERVED_SANDBOX_TEST_VTABLE);
     }
 
     #[inline]
@@ -1181,7 +1037,7 @@ impl SandboxTestContainsTest {
         rt::scoped!(Sandbox, sandbox = Sandbox::new());
         Sandbox::initialize(
             &raw mut sandbox,
-            WithDefaultPlatformMixinVtable::<Test>::platform(&raw const (*this).base.base),
+            TestWithPlatform::platform(&raw const (*this).base.base),
             &raw mut (*vas).base.base,
         );
         if Sandbox::is_partially_reserved(&raw const sandbox) {
@@ -1203,20 +1059,16 @@ impl SandboxTestContainsTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/sandbox/sandbox-unittest.cc".as_ptr(),
-                            __size: 48,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/sandbox/sandbox-unittest.cc"),
                         105,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1231,48 +1083,13 @@ impl SandboxTestContainsTest {
                 }
             }
         }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Sandbox::contains(
-                        &raw const sandbox,
-                        base.wrapping_add(size).wrapping_sub(1)
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/sandbox/sandbox-unittest.cc".as_ptr(),
-                            __size: 48,
-                            _of: std::marker::PhantomData,
-                        },
-                        106,
-                        <basic_string<i8>>::to_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"sandbox.Contains(base + size - 1)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        expect_true_3!(
+            t,
+            a,
+            Sandbox::contains(&raw const sandbox, base.wrapping_add(size).wrapping_sub(1)),
+            c"../../test/unittests/sandbox/sandbox-unittest.cc",
+            c"sandbox.Contains(base + size - 1)"
+        );
         {
             rt::scoped!(
                 AssertionResultExpectation,
@@ -1287,20 +1104,16 @@ impl SandboxTestContainsTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/sandbox/sandbox-unittest.cc".as_ptr(),
-                            __size: 48,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/sandbox/sandbox-unittest.cc"),
                         108,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1329,20 +1142,16 @@ impl SandboxTestContainsTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/sandbox/sandbox-unittest.cc".as_ptr(),
-                            __size: 48,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/sandbox/sandbox-unittest.cc"),
                         109,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1373,20 +1182,16 @@ impl SandboxTestContainsTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/sandbox/sandbox-unittest.cc".as_ptr(),
-                                __size: 48,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/sandbox/sandbox-unittest.cc"),
                             113,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1415,20 +1220,16 @@ impl SandboxTestContainsTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/sandbox/sandbox-unittest.cc".as_ptr(),
-                                __size: 48,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/sandbox/sandbox-unittest.cc"),
                             114,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1444,48 +1245,13 @@ impl SandboxTestContainsTest {
                 }
             }
         }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Sandbox::contains(
-                        &raw const sandbox,
-                        base.wrapping_sub(1)
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/sandbox/sandbox-unittest.cc".as_ptr(),
-                            __size: 48,
-                            _of: std::marker::PhantomData,
-                        },
-                        117,
-                        <basic_string<i8>>::to_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"sandbox.Contains(base - 1)".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        expect_false!(
+            t,
+            a,
+            Sandbox::contains(&raw const sandbox, base.wrapping_sub(1)),
+            c"../../test/unittests/sandbox/sandbox-unittest.cc",
+            c"sandbox.Contains(base - 1)"
+        );
         {
             rt::scoped!(
                 AssertionResultExpectation,
@@ -1500,20 +1266,16 @@ impl SandboxTestContainsTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/sandbox/sandbox-unittest.cc".as_ptr(),
-                            __size: 48,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/sandbox/sandbox-unittest.cc"),
                         118,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1529,132 +1291,27 @@ impl SandboxTestContainsTest {
             }
         }
         // reservation_contains also takes the guard regions into account.
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Sandbox::reservation_contains(
-                        &raw const sandbox,
-                        base.wrapping_sub(1)
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/sandbox/sandbox-unittest.cc".as_ptr(),
-                            __size: 48,
-                            _of: std::marker::PhantomData,
-                        },
-                        121,
-                        <basic_string<i8>>::to_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"sandbox.ReservationContains(base - 1)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Sandbox::reservation_contains(
-                        &raw const sandbox,
-                        base.wrapping_sub(SANDBOX_GUARD_REGION_SIZE)
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/sandbox/sandbox-unittest.cc".as_ptr(),
-                            __size: 48,
-                            _of: std::marker::PhantomData,
-                        },
-                        122,
-                        <basic_string<i8>>::to_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"sandbox.ReservationContains(base - kSandboxGuardRegionSize)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Sandbox::reservation_contains(
-                        &raw const sandbox,
-                        base.wrapping_add(size)
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/sandbox/sandbox-unittest.cc".as_ptr(),
-                            __size: 48,
-                            _of: std::marker::PhantomData,
-                        },
-                        123,
-                        <basic_string<i8>>::to_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"sandbox.ReservationContains(base + size)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        expect_true!(
+            t,
+            a,
+            Sandbox::reservation_contains(&raw const sandbox, base.wrapping_sub(1)),
+            c"../../test/unittests/sandbox/sandbox-unittest.cc",
+            c"sandbox.ReservationContains(base - 1)"
+        );
+        expect_true_4!(
+            t,
+            a,
+            Sandbox::reservation_contains(&raw const sandbox, base.wrapping_sub(SANDBOX_GUARD_REGION_SIZE)),
+            c"../../test/unittests/sandbox/sandbox-unittest.cc",
+            c"sandbox.ReservationContains(base - kSandboxGuardRegionSize)"
+        );
+        expect_true_2!(
+            t,
+            a,
+            Sandbox::reservation_contains(&raw const sandbox, base.wrapping_add(size)),
+            c"../../test/unittests/sandbox/sandbox-unittest.cc",
+            c"sandbox.ReservationContains(base + size)"
+        );
         {
             rt::scoped!(
                 AssertionResultExpectation,
@@ -1669,20 +1326,16 @@ impl SandboxTestContainsTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/sandbox/sandbox-unittest.cc".as_ptr(),
-                            __size: 48,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/sandbox/sandbox-unittest.cc"),
                         124,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1711,20 +1364,16 @@ impl SandboxTestContainsTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/sandbox/sandbox-unittest.cc".as_ptr(),
-                            __size: 48,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/sandbox/sandbox-unittest.cc"),
                         126,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1753,20 +1402,16 @@ impl SandboxTestContainsTest {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t, Message);
-                            rt::temp!(t_2, basic_string<i8>);
+                            rt::temp!(t_2, string);
                             rt::temp!(t_3, AssertHelper);
                             Message::construct(t.p());
                             let a = t.live() as *const Message;
                             AssertHelper::construct_string_view(
                                 t_3.p(),
                                 TestPartResultType::NonFatalFailure,
-                                basic_string_view::<i8, CharTraitsI8> {
-                                    __data: c"../../test/unittests/sandbox/sandbox-unittest.cc".as_ptr(),
-                                    __size: 48,
-                                    _of: std::marker::PhantomData,
-                                },
+                                string_view::of(c"../../test/unittests/sandbox/sandbox-unittest.cc"),
                                 131,
-                                <basic_string<i8>>::to_string_view({
+                                string::to_string_view({
                                     get_bool_assertion_failure_message(
                                         t_2.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -1799,20 +1444,16 @@ impl SandboxTestContainsTest {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t, Message);
-                            rt::temp!(t_2, basic_string<i8>);
+                            rt::temp!(t_2, string);
                             rt::temp!(t_3, AssertHelper);
                             Message::construct(t.p());
                             let a = t.live() as *const Message;
                             AssertHelper::construct_string_view(
                                 t_3.p(),
                                 TestPartResultType::NonFatalFailure,
-                                basic_string_view::<i8, CharTraitsI8> {
-                                    __data: c"../../test/unittests/sandbox/sandbox-unittest.cc".as_ptr(),
-                                    __size: 48,
-                                    _of: std::marker::PhantomData,
-                                },
+                                string_view::of(c"../../test/unittests/sandbox/sandbox-unittest.cc"),
                                 135,
-                                <basic_string<i8>>::to_string_view({
+                                string::to_string_view({
                                     get_bool_assertion_failure_message(
                                         t_2.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -1837,31 +1478,20 @@ pub static SANDBOX_TEST_CONTAINS_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::L
 
 pub unsafe fn start_sandbox_test_contains_test_test_info() {
     *SANDBOX_TEST_CONTAINS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrSandboxTestContainsTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"SandboxTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"SandboxTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Contains".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/sandbox/sandbox-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    89,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/sandbox/sandbox-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                89,
+            ))
+            .0,
             get_type_id_sandbox_test(),
             SuiteApiResolver::<SandboxTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/sandbox/sandbox-unittest.cc".as_ptr(),
@@ -1871,14 +1501,15 @@ pub unsafe fn start_sandbox_test_contains_test_test_info() {
                 c"../../test/unittests/sandbox/sandbox-unittest.cc".as_ptr(),
                 89,
             ),
-            UniquePtrSandboxTestContainsTest::release({
-                *t_4.p() =
-                    make_unique::<TestFactoryImplVtable<SandboxTestContainsTest>>(TestFactoryImplVtable::<
-                        SandboxTestContainsTest,
-                    >::new_sandbox_test_contains_test(
-                    ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrSandboxTestContainsTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<SandboxTestContainsTest>,
+                    UniquePtrSandboxTestContainsTest,
+                >(
+                    TestFactoryImpl::<SandboxTestContainsTest>::new_sandbox_test_contains_test()
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -1887,7 +1518,7 @@ impl SandboxTestContainsTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         SandboxTest::construct(this as *mut SandboxTest);
-        *(this as *mut *const rt::Table) = &raw const SANDBOX_TEST_CONTAINS_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(SANDBOX_TEST_CONTAINS_TEST_VTABLE);
     }
 
     #[inline]
@@ -1934,26 +1565,23 @@ impl SandboxTestPageAllocationTest {
         rt::scoped!(Sandbox, sandbox = Sandbox::new());
         Sandbox::initialize(
             &raw mut sandbox,
-            WithDefaultPlatformMixinVtable::<Test>::platform(&raw const (*this).base.base),
+            TestWithPlatform::platform(&raw const (*this).base.base),
             &raw mut (*root_vas).base.base,
         );
         let num_allocations = rt::len(ALLOCATIN_SIZES_IN_PAGES.p()) as i32;
         let vas = Sandbox::address_space(&raw const sandbox);
         let allocation_granularity = v8_platform::VirtualAddressSpace::allocation_granularity(vas);
-        rt::scoped!(
-            VectorElementOfImplCorpusTypeAllocator,
-            allocations = VectorElementOfImplCorpusTypeAllocator::new()
-        );
+        rt::scoped!(vector<usize, allocator<usize>>, allocations = vector::<usize, allocator<usize>>::new());
         for i in 0..num_allocations {
             let length =
                 allocation_granularity.wrapping_mul(*(ALLOCATIN_SIZES_IN_PAGES.p() as *const usize).offset(i as isize));
             let alignment = allocation_granularity;
-            let ptr: usize = ((**(vas as *const *const VirtualAddressSpaceVtable)).allocate_pages)(
+            let ptr = v8_platform::VirtualAddressSpace::allocate_pages(
                 vas,
                 v8_platform::VirtualAddressSpace::NO_HINT,
                 length,
                 alignment,
-                PagePermissions::NoAccess as i32,
+                PagePermissions::NoAccess,
             );
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
@@ -1993,20 +1621,16 @@ impl SandboxTestPageAllocationTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/sandbox/sandbox-unittest.cc".as_ptr(),
-                                __size: 48,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/sandbox/sandbox-unittest.cc"),
                             159,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -2021,14 +1645,14 @@ impl SandboxTestPageAllocationTest {
                     }
                 }
             }
-            VectorElementOfImplCorpusTypeAllocator::push_back_usize_2(&raw mut allocations, ptr);
+            vector::<usize, allocator<usize>>::push_back_copy_usize_2(&raw mut allocations, ptr);
         }
         for i in 0..num_allocations {
             let length =
                 allocation_granularity.wrapping_mul(*(ALLOCATIN_SIZES_IN_PAGES.p() as *const usize).offset(i as isize));
-            ((**(vas as *const *const VirtualAddressSpaceVtable)).free_pages)(
+            v8_platform::VirtualAddressSpace::free_pages(
                 vas,
-                *VectorElementOfImplCorpusTypeAllocator::index(&raw mut allocations, i as usize),
+                *vector::<usize, allocator<usize>>::index_mut(&raw mut allocations, i as usize),
                 length,
             );
         }
@@ -2040,31 +1664,20 @@ pub static SANDBOX_TEST_PAGE_ALLOCATION_TEST_TEST_INFO: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_sandbox_test_page_allocation_test_test_info() {
     *SANDBOX_TEST_PAGE_ALLOCATION_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrSandboxTestPageAllocationTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"SandboxTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"SandboxTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"PageAllocation".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/sandbox/sandbox-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    142,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/sandbox/sandbox-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                142,
+            ))
+            .0,
             get_type_id_sandbox_test(),
             SuiteApiResolver::<SandboxTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/sandbox/sandbox-unittest.cc".as_ptr(),
@@ -2074,12 +1687,15 @@ pub unsafe fn start_sandbox_test_page_allocation_test_test_info() {
                 c"../../test/unittests/sandbox/sandbox-unittest.cc".as_ptr(),
                 142,
             ),
-            UniquePtrSandboxTestPageAllocationTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<SandboxTestPageAllocationTest>>(
-                    TestFactoryImplVtable::<SandboxTestPageAllocationTest>::new_sandbox_test_page_allocation_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrSandboxTestPageAllocationTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<SandboxTestPageAllocationTest>,
+                    UniquePtrSandboxTestPageAllocationTest,
+                >(
+                    TestFactoryImpl::<SandboxTestPageAllocationTest>::new_sandbox_test_page_allocation_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -2090,8 +1706,7 @@ impl SandboxTestPageAllocationTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         SandboxTest::construct(this as *mut SandboxTest);
-        *(this as *mut *const rt::Table) =
-            &raw const SANDBOX_TEST_PAGE_ALLOCATION_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(SANDBOX_TEST_PAGE_ALLOCATION_TEST_VTABLE);
     }
 
     #[inline]
@@ -2156,7 +1771,7 @@ impl SandboxTestSandboxNameTest {
         rt::scoped!(Sandbox, sandbox = Sandbox::new());
         Sandbox::initialize(
             &raw mut sandbox,
-            WithDefaultPlatformMixinVtable::<Test>::platform(&raw const (*this).base.base),
+            TestWithPlatform::platform(&raw const (*this).base.base),
             &raw mut (*vas).base.base,
         );
         rt::object!(parser = SignalSafeMapsParser::construct(-1, true));
@@ -2171,20 +1786,16 @@ impl SandboxTestSandboxNameTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/sandbox/sandbox-unittest.cc".as_ptr(),
-                            __size: 48,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/sandbox/sandbox-unittest.cc"),
                         181,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2201,26 +1812,11 @@ impl SandboxTestSandboxNameTest {
             }
         }
         // Check if the system supports naming.
-        rt::scoped!(
-            UniquePtrVirtualAddressSpace,
-            control_subspace = VirtualAddressSpace::allocate_subspace(
-                vas,
-                0,
-                v8_platform::VirtualAddressSpace::allocation_granularity(&raw const (*vas).base.base),
-                v8_platform::VirtualAddressSpace::allocation_granularity(&raw const (*vas).base.base),
-                PagePermissions::ReadWrite,
-                optional::<i32>::from_nullopt_t_nullopt_t(NULLOPT),
-                optional::<SharedMemoryHandle>::from_nullopt_t(NULLOPT)
-            )
-        );
-        if {
-            rt::temp!(t, basic_string<i8>);
-            let object = control_subspace.arrow();
-            !((**(object as *const *const VirtualAddressSpaceVtable)).set_name)(object, {
-                <basic_string<i8>>::construct_with_s(t.p(), c"test-name".as_ptr(), rt::zeroed!(allocator<i8>));
-                t.live()
-            })
-        } {
+        rt::scoped!(unique_ptr<v8_platform::VirtualAddressSpace, default_delete<v8_platform::VirtualAddressSpace>>, control_subspace = VirtualAddressSpace::allocate_subspace(vas, 0, v8_platform::VirtualAddressSpace::allocation_granularity(&raw const (*vas).base.base), v8_platform::VirtualAddressSpace::allocation_granularity(&raw const (*vas).base.base), PagePermissions::ReadWrite, optional::<i32>::from_nullopt_t_nullopt_t(NULLOPT), PlatformSharedMemoryHandle::from_nullopt_t(NULLOPT)));
+        if !v8_platform::VirtualAddressSpace::dyn_set_name(
+            control_subspace.arrow(),
+            &rt::scoped(string::with_s(c"test-name".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+        ) {
             {
                 rt::temp!(t, Message);
                 rt::temp!(t_2, AssertHelper);
@@ -2265,20 +1861,16 @@ impl SandboxTestSandboxNameTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/sandbox/sandbox-unittest.cc".as_ptr(),
-                            __size: 48,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/sandbox/sandbox-unittest.cc"),
                         197,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2301,31 +1893,20 @@ pub static SANDBOX_TEST_SANDBOX_NAME_TEST_TEST_INFO: rt::Late<*mut TestInfo> = r
 
 pub unsafe fn start_sandbox_test_sandbox_name_test_test_info() {
     *SANDBOX_TEST_SANDBOX_NAME_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrSandboxTestSandboxNameTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"SandboxTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"SandboxTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"SandboxName".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/sandbox/sandbox-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    172,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/sandbox/sandbox-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                172,
+            ))
+            .0,
             get_type_id_sandbox_test(),
             SuiteApiResolver::<SandboxTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/sandbox/sandbox-unittest.cc".as_ptr(),
@@ -2335,12 +1916,15 @@ pub unsafe fn start_sandbox_test_sandbox_name_test_test_info() {
                 c"../../test/unittests/sandbox/sandbox-unittest.cc".as_ptr(),
                 172,
             ),
-            UniquePtrSandboxTestSandboxNameTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<SandboxTestSandboxNameTest>>(
-                    TestFactoryImplVtable::<SandboxTestSandboxNameTest>::new_sandbox_test_sandbox_name_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrSandboxTestSandboxNameTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<SandboxTestSandboxNameTest>,
+                    UniquePtrSandboxTestSandboxNameTest,
+                >(
+                    TestFactoryImpl::<SandboxTestSandboxNameTest>::new_sandbox_test_sandbox_name_test()
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -2349,8 +1933,7 @@ impl SandboxTestSandboxNameTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         SandboxTest::construct(this as *mut SandboxTest);
-        *(this as *mut *const rt::Table) =
-            &raw const SANDBOX_TEST_SANDBOX_NAME_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(SANDBOX_TEST_SANDBOX_NAME_TEST_VTABLE);
     }
 
     #[inline]

@@ -4,9 +4,9 @@
 //
 // From src/execution/vm-state-inl.h, src/execution/vm-state.h
 
-use crate::experimental::fuzztests::modules_fuzztest::{Destroy, New};
 use crate::include::v8_exception::ExceptionContext;
 use crate::include::v8_internal::NULL_ADDRESS;
+use crate::include::v8_maybe::{Destroy, NewWithZone};
 use crate::include::v8_unwinder::StateTag;
 use crate::src::execution::isolate::Isolate;
 use crate::src::logging::counters::Counters;
@@ -90,7 +90,7 @@ impl<const TAG: u16> VMState<TAG> {
     #[inline]
     pub unsafe fn new(isolate: *mut Isolate) -> Self {
         let this = Self { isolate, previous_tag: Isolate::current_vm_state(isolate) };
-        Isolate::set_current_vm_state(this.isolate, StateTag::state_tag(TAG));
+        Isolate::set_current_vm_state(this.isolate, StateTag::from_raw(TAG));
         this
     }
 
@@ -98,7 +98,7 @@ impl<const TAG: u16> VMState<TAG> {
     pub unsafe fn destroy(this: *mut Self) { Isolate::set_current_vm_state((*this).isolate, (*this).previous_tag); }
 }
 
-impl<const TAG: u16> New<*mut Isolate, false, (), (), (), false> for VMState<TAG> {
+impl<const TAG: u16> NewWithZone<*mut Isolate, (), false, (), (), false> for VMState<TAG> {
     #[inline(always)]
     unsafe fn new(isolate: *mut Isolate) -> Self { VMState::<TAG>::new(isolate) }
 }

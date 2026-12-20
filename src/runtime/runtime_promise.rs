@@ -11,10 +11,9 @@ use crate::include::v8_promise::{PromiseHookType, PromiseRejectEvent};
 use crate::src::api::api::{Utils, to_c_data_microtask_callback_data_tag, to_c_data_microtask_callback_tag};
 use crate::src::base::logging::check;
 use crate::src::base::vector::{Vector, vector_of_with_size};
-use crate::src::common::globals::ArgumentsType;
 use crate::src::common::message_template::MessageTemplate;
 use crate::src::debug::debug::Debug;
-use crate::src::execution::arguments::Arguments;
+use crate::src::execution::arguments::RuntimeArguments;
 use crate::src::execution::isolate::{
     Isolate, assign_return_failure_on_exception_2, assign_return_failure_on_exception_3, return_failure_if_exception,
 };
@@ -40,13 +39,13 @@ pub unsafe fn runtime_promise_reject_event_from_stack(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_promise_reject_event_from_stack_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
 pub unsafe fn runtime_promise_reject_event_from_stack_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    args: RuntimeArguments,
     isolate: *mut Isolate,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
@@ -82,15 +81,12 @@ pub unsafe fn runtime_promise_reject_event_from_stack_impl(
 }
 
 pub unsafe fn runtime_promise_revoke_reject(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_promise_revoke_reject_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_promise_revoke_reject_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_promise_revoke_reject_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let promise = DirectHandle::<JSPromise>::from_handle(args.at::<JSPromise>(0));
     // At this point, no revocation has been issued before
@@ -108,15 +104,12 @@ pub unsafe fn runtime_promise_revoke_reject_impl(
 }
 
 pub unsafe fn runtime_enqueue_microtask(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_enqueue_microtask_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_enqueue_microtask_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_enqueue_microtask_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let function = DirectHandle::<JSFunction>::from_handle(args.at::<JSFunction>(0));
     let microtask = Factory::new_callable_task(
@@ -143,15 +136,12 @@ pub unsafe fn runtime_perform_microtask_checkpoint(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_perform_microtask_checkpoint_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_perform_microtask_checkpoint_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_perform_microtask_checkpoint_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     MicrotasksScope::perform_checkpoint(isolate as *mut v8_isolate::Isolate);
     return_failure_if_exception!(isolate);
@@ -163,15 +153,13 @@ pub unsafe fn runtime_run_microtask_callback(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_run_microtask_callback_impl(args, isolate).base.ptr()
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[inline(always)]
-pub unsafe fn runtime_run_microtask_callback_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_run_microtask_callback_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let microtask_callback = args.index(0);
     let microtask_data = args.index(1);
@@ -231,15 +219,12 @@ pub unsafe fn runtime_run_microtask_callback_impl(
 }
 
 pub unsafe fn runtime_promise_hook_init(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_promise_hook_init_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_promise_hook_init_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_promise_hook_init_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let promise = DirectHandle::<JSPromise>::from_handle(args.at::<JSPromise>(0));
     let parent = DirectHandle::<Object>::from_handle(args.at::<Object>(1));
@@ -251,15 +236,12 @@ pub unsafe fn runtime_promise_hook_init_impl(
 }
 
 pub unsafe fn runtime_promise_hook_before(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_promise_hook_before_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_promise_hook_before_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_promise_hook_before_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let promise = DirectHandle::<JSReceiver>::from_handle(args.at::<JSReceiver>(0));
     if is_js_promise_heap_object(promise.deref().base) {
@@ -275,15 +257,12 @@ pub unsafe fn runtime_promise_hook_before_impl(
 }
 
 pub unsafe fn runtime_promise_hook_after(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_promise_hook_after_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_promise_hook_after_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_promise_hook_after_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let promise = DirectHandle::<JSReceiver>::from_handle(args.at::<JSReceiver>(0));
     if is_js_promise_heap_object(promise.deref().base) {
@@ -299,15 +278,12 @@ pub unsafe fn runtime_promise_hook_after_impl(
 }
 
 pub unsafe fn runtime_reject_promise(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_reject_promise_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_reject_promise_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_reject_promise_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let promise = DirectHandle::<JSPromise>::from_handle(args.at::<JSPromise>(0));
     let reason = DirectHandle::<Object>::from_handle(args.at::<Object>(1));
@@ -326,15 +302,12 @@ pub unsafe fn runtime_reject_promise_impl(
 }
 
 pub unsafe fn runtime_resolve_promise(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_resolve_promise_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_resolve_promise_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_resolve_promise_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let promise = DirectHandle::<JSPromise>::from_handle(args.at::<JSPromise>(0));
     let resolution = DirectHandle::<Object>::from_handle(args.at::<Object>(1));
@@ -352,13 +325,13 @@ pub unsafe fn runtime_construct_aggregate_error_helper(
 ) -> usize {
     // A helper function to be called when constructing AggregateError objects. This
     // takes care of the Error-related construction, e.g., stack traces.
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_construct_aggregate_error_helper_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
 pub unsafe fn runtime_construct_aggregate_error_helper_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    args: RuntimeArguments,
     isolate: *mut Isolate,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
@@ -384,13 +357,13 @@ pub unsafe fn runtime_construct_internal_aggregate_error_helper(
 ) -> usize {
     // A helper function to be called when constructing AggregateError objects. This
     // takes care of the Error-related construction, e.g., stack traces.
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_construct_internal_aggregate_error_helper_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
 pub unsafe fn runtime_construct_internal_aggregate_error_helper_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    args: RuntimeArguments,
     isolate: *mut Isolate,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
@@ -414,7 +387,7 @@ pub unsafe fn runtime_construct_internal_aggregate_error_helper_impl(
     });
     let message_string = DirectHandle::<Object>::from_direct_handle(MessageFormatter::format(
         isolate,
-        MessageTemplate::message_template(message_template_index),
+        MessageTemplate::from_raw(message_template_index),
         vector_of_with_size::<*mut DirectHandle<Object>, Vector<DirectHandle<Object>>>(
             &raw mut message_args as *mut DirectHandle<Object>,
             num_message_args as usize,
@@ -441,15 +414,12 @@ pub unsafe fn runtime_construct_suppressed_error(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_construct_suppressed_error_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_construct_suppressed_error_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_construct_suppressed_error_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let target = DirectHandle::<JSFunction>::from_handle(args.at::<JSFunction>(0));
     let new_target = DirectHandle::<Object>::from_handle(args.at::<Object>(1));
@@ -471,3 +441,9 @@ pub unsafe fn runtime_construct_suppressed_error_impl(
     );
     result.deref_object()
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../embed/src/runtime/runtime_promise.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

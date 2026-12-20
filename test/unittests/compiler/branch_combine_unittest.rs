@@ -38,30 +38,27 @@ use crate::lib::memory::{
     UniquePtrBranchCombineTestBranchCombineWord32EqualZeroChainTest,
     UniquePtrBranchCombineTestBranchCombineZeroLessThanInt32_1Test, allocator, make_unique,
 };
-use crate::lib::string::basic_string;
+use crate::lib::string::string;
 use crate::src::base::logging::check_eq;
 use crate::src::base::macros::arraysize;
-use crate::src::base::overflowing_math::add_with_wraparound;
 use crate::src::codegen::machine_type::{MachineRepresentation, MachineType};
 use crate::src::common::globals::BranchHint;
 use crate::src::compiler::node::Node;
 use crate::src::compiler::opcodes::IrOpcodeValue;
 use crate::src::compiler::raw_machine_assembler::{RawMachineAssembler, RawMachineLabel, RawMachineLabelType};
+use crate::src::copies::base::overflowing_math::add_with_wraparound_i32;
 use crate::test_::common::call_tester::CallHelper;
 use crate::test_::common::value_helper::ValueHelper;
 use crate::test_::unittests::compiler::codegen_tester::{
-    BinopGen, CompareWrapper, Int32BinopInputShapeTester, RawMachineAssemblerTesterVtable,
+    BinopGen, CompareWrapper, Int32BinopInputShapeTester, RawMachineAssemblerTester,
 };
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_test_with_isolate_and_zone;
-use crate::test_::unittests::test_utils::{
-    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters, WithIsolateScopeMixinVtable,
-    WithZoneMixinTestWithIsolate,
-};
+use crate::test_::unittests::test_utils::{TestWithIsolate, TestWithIsolateAndZone};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
 
@@ -76,43 +73,49 @@ pub static INT32CMP_OPCODES: rt::Global<[IrOpcodeValue; 5]> = rt::Global::new([
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BranchCombineTestBranchCombineWord32EqualZero1Test {
-    pub base: WithZoneMixinTestWithIsolate,
+    pub base: TestWithIsolateAndZone,
 }
 
 impl BranchCombineTestBranchCombineWord32EqualZero1Test {
     pub unsafe fn test_body(this: *mut Self) {
         // Test combining a branch with x == 0
-        rt::object!(m = RawMachineAssemblerTesterVtable::<i32>::construct_machine_type_i32(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate), MachineType::Int32()));
+        rt::object!(
+            m = RawMachineAssemblerTester::<i32>::construct_machine_type_i32(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                MachineType::Int32()
+            )
+        );
         let eq_constant: i32 = -1033;
         let ne_constant: i32 = 825118;
-        let p0 = RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 0);
+        let p0 = RawMachineAssembler::parameter(rt::base_after::<CallHelper<i32>, _, _>(m), 0);
         rt::scoped!(RawMachineLabel, blocka = RawMachineLabel::new(RawMachineLabelType::NonDeferred));
         rt::scoped!(RawMachineLabel, blockb = RawMachineLabel::new(RawMachineLabelType::NonDeferred));
         RawMachineAssembler::branch(
-            &raw mut (*m).base_raw_machine_assembler,
+            rt::base_after::<CallHelper<i32>, _, _>(m),
             RawMachineAssembler::word32_equal(
-                &raw mut (*m).base_raw_machine_assembler,
+                rt::base_after::<CallHelper<i32>, _, _>(m),
                 p0,
-                RawMachineAssembler::int32_constant(&raw mut (*m).base_raw_machine_assembler, 0),
+                RawMachineAssembler::int32_constant(rt::base_after::<CallHelper<i32>, _, _>(m), 0),
             ),
             &raw mut blocka,
             &raw mut blockb,
             BranchHint::None,
         );
-        RawMachineAssembler::bind(&raw mut (*m).base_raw_machine_assembler, &raw mut blocka);
+        RawMachineAssembler::bind(rt::base_after::<CallHelper<i32>, _, _>(m), &raw mut blocka);
         RawMachineAssembler::return_(
-            &raw mut (*m).base_raw_machine_assembler,
-            RawMachineAssembler::int32_constant(&raw mut (*m).base_raw_machine_assembler, eq_constant),
+            rt::base_after::<CallHelper<i32>, _, _>(m),
+            RawMachineAssembler::int32_constant(rt::base_after::<CallHelper<i32>, _, _>(m), eq_constant),
         );
-        RawMachineAssembler::bind(&raw mut (*m).base_raw_machine_assembler, &raw mut blockb);
+        RawMachineAssembler::bind(rt::base_after::<CallHelper<i32>, _, _>(m), &raw mut blockb);
         RawMachineAssembler::return_(
-            &raw mut (*m).base_raw_machine_assembler,
-            RawMachineAssembler::int32_constant(&raw mut (*m).base_raw_machine_assembler, ne_constant),
+            rt::base_after::<CallHelper<i32>, _, _>(m),
+            RawMachineAssembler::int32_constant(rt::base_after::<CallHelper<i32>, _, _>(m), ne_constant),
         );
         let range = ValueHelper::int32_vector();
         for a in rt::values(range.begin(), range.end()) {
             let expect: i32 = if a == 0 { eq_constant } else { ne_constant };
-            check_eq!(expect, CallHelper::<i32>::call_4(m as *mut CallHelper<i32>, a), c"expect == m.Call(a)");
+            check_eq!(expect, CallHelper::<i32>::call_3(m as *mut CallHelper<i32>, a), c"expect == m.Call(a)");
         }
     }
 }
@@ -121,60 +124,20 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrBranchCombineTestBranchCombineWord32EqualZero1Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"BranchCombineWord32EqualZero_1".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    23,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_isolate_and_zone(),
-            SuiteApiResolver::<WithZoneMixinTestWithIsolate>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(),
-                23,
-            ),
-            SuiteApiResolver::<WithZoneMixinTestWithIsolate>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(),
-                23,
-            ),
-            UniquePtrBranchCombineTestBranchCombineWord32EqualZero1Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<BranchCombineTestBranchCombineWord32EqualZero1Test>>(TestFactoryImplVtable::<BranchCombineTestBranchCombineWord32EqualZero1Test>::new_branch_combine_test_branch_combine_word32_equal_zero_1_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineWord32EqualZero_1".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 23)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 23), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 23), UniquePtrBranchCombineTestBranchCombineWord32EqualZero1Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BranchCombineTestBranchCombineWord32EqualZero1Test>, UniquePtrBranchCombineTestBranchCombineWord32EqualZero1Test>(TestFactoryImpl::<BranchCombineTestBranchCombineWord32EqualZero1Test>::new_branch_combine_test_branch_combine_word32_equal_zero_1_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl BranchCombineTestBranchCombineWord32EqualZero1Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithZoneMixinTestWithIsolate::construct(this as *mut WithZoneMixinTestWithIsolate);
+        TestWithIsolateAndZone::construct(this as *mut TestWithIsolateAndZone);
         *(this as *mut *const rt::Table) =
-            &raw const BRANCH_COMBINE_TEST_BRANCH_COMBINE_WORD32_EQUAL_ZERO1_TEST_VTABLE.0.0.slots as *const rt::Table;
+            rt::table!(BRANCH_COMBINE_TEST_BRANCH_COMBINE_WORD32_EQUAL_ZERO1_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithZoneMixinTestWithIsolate::destroy(this as *mut WithZoneMixinTestWithIsolate);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithIsolateAndZone::destroy(this as *mut TestWithIsolateAndZone); }
 }
 
 #[repr(C)]
@@ -209,7 +172,7 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_WORD32_EQUAL_ZERO1_TEST_VTABLE: rt
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BranchCombineTestBranchCombineWord32EqualZeroChainTest {
-    pub base: WithZoneMixinTestWithIsolate,
+    pub base: TestWithIsolateAndZone,
 }
 
 impl BranchCombineTestBranchCombineWord32EqualZeroChainTest {
@@ -218,34 +181,40 @@ impl BranchCombineTestBranchCombineWord32EqualZeroChainTest {
         let eq_constant: i32 = -1133;
         let ne_constant: i32 = 815118;
         for k in 0..6i32 {
-            rt::object!(m = RawMachineAssemblerTesterVtable::<i32>::construct_machine_type_i32(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate), MachineType::Int32()));
-            let p0 = RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 0);
+            rt::object!(
+                m = RawMachineAssemblerTester::<i32>::construct_machine_type_i32(
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                    TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                    MachineType::Int32()
+                )
+            );
+            let p0 = RawMachineAssembler::parameter(rt::base_after::<CallHelper<i32>, _, _>(m), 0);
             rt::scoped!(RawMachineLabel, blocka = RawMachineLabel::new(RawMachineLabelType::NonDeferred));
             rt::scoped!(RawMachineLabel, blockb = RawMachineLabel::new(RawMachineLabelType::NonDeferred));
             let mut cond = p0;
             for _ in 0..k {
                 cond = RawMachineAssembler::word32_equal(
-                    &raw mut (*m).base_raw_machine_assembler,
+                    rt::base_after::<CallHelper<i32>, _, _>(m),
                     cond,
-                    RawMachineAssembler::int32_constant(&raw mut (*m).base_raw_machine_assembler, 0),
+                    RawMachineAssembler::int32_constant(rt::base_after::<CallHelper<i32>, _, _>(m), 0),
                 );
             }
             RawMachineAssembler::branch(
-                &raw mut (*m).base_raw_machine_assembler,
+                rt::base_after::<CallHelper<i32>, _, _>(m),
                 cond,
                 &raw mut blocka,
                 &raw mut blockb,
                 BranchHint::None,
             );
-            RawMachineAssembler::bind(&raw mut (*m).base_raw_machine_assembler, &raw mut blocka);
+            RawMachineAssembler::bind(rt::base_after::<CallHelper<i32>, _, _>(m), &raw mut blocka);
             RawMachineAssembler::return_(
-                &raw mut (*m).base_raw_machine_assembler,
-                RawMachineAssembler::int32_constant(&raw mut (*m).base_raw_machine_assembler, eq_constant),
+                rt::base_after::<CallHelper<i32>, _, _>(m),
+                RawMachineAssembler::int32_constant(rt::base_after::<CallHelper<i32>, _, _>(m), eq_constant),
             );
-            RawMachineAssembler::bind(&raw mut (*m).base_raw_machine_assembler, &raw mut blockb);
+            RawMachineAssembler::bind(rt::base_after::<CallHelper<i32>, _, _>(m), &raw mut blockb);
             RawMachineAssembler::return_(
-                &raw mut (*m).base_raw_machine_assembler,
-                RawMachineAssembler::int32_constant(&raw mut (*m).base_raw_machine_assembler, ne_constant),
+                rt::base_after::<CallHelper<i32>, _, _>(m),
+                RawMachineAssembler::int32_constant(rt::base_after::<CallHelper<i32>, _, _>(m), ne_constant),
             );
             let range = ValueHelper::int32_vector();
             for a in rt::values(range.begin(), range.end()) {
@@ -256,7 +225,7 @@ impl BranchCombineTestBranchCombineWord32EqualZeroChainTest {
                 } else {
                     eq_constant
                 };
-                check_eq!(expect, CallHelper::<i32>::call_4(m as *mut CallHelper<i32>, a), c"expect == m.Call(a)");
+                check_eq!(expect, CallHelper::<i32>::call_3(m as *mut CallHelper<i32>, a), c"expect == m.Call(a)");
             }
         }
     }
@@ -267,44 +236,39 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_WORD32_EQUAL_ZERO_CHAIN_TEST_TEST_
 
 pub unsafe fn start_branch_combine_test_branch_combine_word32_equal_zero_chain_test_test_info() {
     *BRANCH_COMBINE_TEST_BRANCH_COMBINE_WORD32_EQUAL_ZERO_CHAIN_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrBranchCombineTestBranchCombineWord32EqualZeroChainTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"BranchCombineWord32EqualZero_chain".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    44,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                44,
+            ))
+            .0,
             get_type_id_test_with_isolate_and_zone(),
-            SuiteApiResolver::<WithZoneMixinTestWithIsolate>::get_set_up_case_or_suite(
+            SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(),
                 44,
             ),
-            SuiteApiResolver::<WithZoneMixinTestWithIsolate>::get_tear_down_case_or_suite(
+            SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(
                 c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(),
                 44,
             ),
-            UniquePtrBranchCombineTestBranchCombineWord32EqualZeroChainTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<BranchCombineTestBranchCombineWord32EqualZeroChainTest>>(TestFactoryImplVtable::<BranchCombineTestBranchCombineWord32EqualZeroChainTest>::new_branch_combine_test_branch_combine_word32_equal_zero_chain_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrBranchCombineTestBranchCombineWord32EqualZeroChainTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<BranchCombineTestBranchCombineWord32EqualZeroChainTest>,
+                    UniquePtrBranchCombineTestBranchCombineWord32EqualZeroChainTest,
+                >(TestFactoryImpl::<
+                    BranchCombineTestBranchCombineWord32EqualZeroChainTest,
+                >::new_branch_combine_test_branch_combine_word32_equal_zero_chain_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -312,16 +276,13 @@ pub unsafe fn start_branch_combine_test_branch_combine_word32_equal_zero_chain_t
 impl BranchCombineTestBranchCombineWord32EqualZeroChainTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithZoneMixinTestWithIsolate::construct(this as *mut WithZoneMixinTestWithIsolate);
+        TestWithIsolateAndZone::construct(this as *mut TestWithIsolateAndZone);
         *(this as *mut *const rt::Table) =
-            &raw const BRANCH_COMBINE_TEST_BRANCH_COMBINE_WORD32_EQUAL_ZERO_CHAIN_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(BRANCH_COMBINE_TEST_BRANCH_COMBINE_WORD32_EQUAL_ZERO_CHAIN_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithZoneMixinTestWithIsolate::destroy(this as *mut WithZoneMixinTestWithIsolate);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithIsolateAndZone::destroy(this as *mut TestWithIsolateAndZone); }
 }
 
 #[repr(C)]
@@ -357,43 +318,49 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_WORD32_EQUAL_ZERO_CHAIN_TEST_VTABL
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BranchCombineTestBranchCombineInt32LessThanZero1Test {
-    pub base: WithZoneMixinTestWithIsolate,
+    pub base: TestWithIsolateAndZone,
 }
 
 impl BranchCombineTestBranchCombineInt32LessThanZero1Test {
     pub unsafe fn test_body(this: *mut Self) {
         // Test combining a branch with x < 0
-        rt::object!(m = RawMachineAssemblerTesterVtable::<i32>::construct_machine_type_i32(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate), MachineType::Int32()));
+        rt::object!(
+            m = RawMachineAssemblerTester::<i32>::construct_machine_type_i32(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                MachineType::Int32()
+            )
+        );
         let eq_constant: i32 = -1433;
         let ne_constant: i32 = 845118;
-        let p0 = RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 0);
+        let p0 = RawMachineAssembler::parameter(rt::base_after::<CallHelper<i32>, _, _>(m), 0);
         rt::scoped!(RawMachineLabel, blocka = RawMachineLabel::new(RawMachineLabelType::NonDeferred));
         rt::scoped!(RawMachineLabel, blockb = RawMachineLabel::new(RawMachineLabelType::NonDeferred));
         RawMachineAssembler::branch(
-            &raw mut (*m).base_raw_machine_assembler,
+            rt::base_after::<CallHelper<i32>, _, _>(m),
             RawMachineAssembler::int32_less_than(
-                &raw mut (*m).base_raw_machine_assembler,
+                rt::base_after::<CallHelper<i32>, _, _>(m),
                 p0,
-                RawMachineAssembler::int32_constant(&raw mut (*m).base_raw_machine_assembler, 0),
+                RawMachineAssembler::int32_constant(rt::base_after::<CallHelper<i32>, _, _>(m), 0),
             ),
             &raw mut blocka,
             &raw mut blockb,
             BranchHint::None,
         );
-        RawMachineAssembler::bind(&raw mut (*m).base_raw_machine_assembler, &raw mut blocka);
+        RawMachineAssembler::bind(rt::base_after::<CallHelper<i32>, _, _>(m), &raw mut blocka);
         RawMachineAssembler::return_(
-            &raw mut (*m).base_raw_machine_assembler,
-            RawMachineAssembler::int32_constant(&raw mut (*m).base_raw_machine_assembler, eq_constant),
+            rt::base_after::<CallHelper<i32>, _, _>(m),
+            RawMachineAssembler::int32_constant(rt::base_after::<CallHelper<i32>, _, _>(m), eq_constant),
         );
-        RawMachineAssembler::bind(&raw mut (*m).base_raw_machine_assembler, &raw mut blockb);
+        RawMachineAssembler::bind(rt::base_after::<CallHelper<i32>, _, _>(m), &raw mut blockb);
         RawMachineAssembler::return_(
-            &raw mut (*m).base_raw_machine_assembler,
-            RawMachineAssembler::int32_constant(&raw mut (*m).base_raw_machine_assembler, ne_constant),
+            rt::base_after::<CallHelper<i32>, _, _>(m),
+            RawMachineAssembler::int32_constant(rt::base_after::<CallHelper<i32>, _, _>(m), ne_constant),
         );
         let range = ValueHelper::int32_vector();
         for a in rt::values(range.begin(), range.end()) {
             let expect: i32 = if a < 0 { eq_constant } else { ne_constant };
-            check_eq!(expect, CallHelper::<i32>::call_4(m as *mut CallHelper<i32>, a), c"expect == m.Call(a)");
+            check_eq!(expect, CallHelper::<i32>::call_3(m as *mut CallHelper<i32>, a), c"expect == m.Call(a)");
         }
     }
 }
@@ -403,44 +370,39 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_LESS_THAN_ZERO_1_TEST_TEST_I
 
 pub unsafe fn start_branch_combine_test_branch_combine_int32_less_than_zero_1_test_test_info() {
     *BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_LESS_THAN_ZERO_1_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrBranchCombineTestBranchCombineInt32LessThanZero1Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"BranchCombineInt32LessThanZero_1".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    72,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                72,
+            ))
+            .0,
             get_type_id_test_with_isolate_and_zone(),
-            SuiteApiResolver::<WithZoneMixinTestWithIsolate>::get_set_up_case_or_suite(
+            SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(),
                 72,
             ),
-            SuiteApiResolver::<WithZoneMixinTestWithIsolate>::get_tear_down_case_or_suite(
+            SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(
                 c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(),
                 72,
             ),
-            UniquePtrBranchCombineTestBranchCombineInt32LessThanZero1Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<BranchCombineTestBranchCombineInt32LessThanZero1Test>>(TestFactoryImplVtable::<BranchCombineTestBranchCombineInt32LessThanZero1Test>::new_branch_combine_test_branch_combine_int32_less_than_zero_1_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrBranchCombineTestBranchCombineInt32LessThanZero1Test::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<BranchCombineTestBranchCombineInt32LessThanZero1Test>,
+                    UniquePtrBranchCombineTestBranchCombineInt32LessThanZero1Test,
+                >(TestFactoryImpl::<
+                    BranchCombineTestBranchCombineInt32LessThanZero1Test,
+                >::new_branch_combine_test_branch_combine_int32_less_than_zero_1_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -448,16 +410,13 @@ pub unsafe fn start_branch_combine_test_branch_combine_int32_less_than_zero_1_te
 impl BranchCombineTestBranchCombineInt32LessThanZero1Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithZoneMixinTestWithIsolate::construct(this as *mut WithZoneMixinTestWithIsolate);
+        TestWithIsolateAndZone::construct(this as *mut TestWithIsolateAndZone);
         *(this as *mut *const rt::Table) =
-            &raw const BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_LESS_THAN_ZERO1_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_LESS_THAN_ZERO1_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithZoneMixinTestWithIsolate::destroy(this as *mut WithZoneMixinTestWithIsolate);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithIsolateAndZone::destroy(this as *mut TestWithIsolateAndZone); }
 }
 
 #[repr(C)]
@@ -493,38 +452,44 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_LESS_THAN_ZERO1_TEST_VTABLE:
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BranchCombineTestBranchCombineUint32LessThan100_1Test {
-    pub base: WithZoneMixinTestWithIsolate,
+    pub base: TestWithIsolateAndZone,
 }
 
 impl BranchCombineTestBranchCombineUint32LessThan100_1Test {
     pub unsafe fn test_body(this: *mut Self) {
         // Test combining a branch with x < 100
-        rt::object!(m = RawMachineAssemblerTesterVtable::<i32>::construct_machine_type_i32(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate), MachineType::Uint32()));
+        rt::object!(
+            m = RawMachineAssemblerTester::<i32>::construct_machine_type_i32(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                MachineType::Uint32()
+            )
+        );
         let eq_constant: i32 = 1471;
         let ne_constant: i32 = 88845718;
-        let p0 = RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 0);
+        let p0 = RawMachineAssembler::parameter(rt::base_after::<CallHelper<i32>, _, _>(m), 0);
         rt::scoped!(RawMachineLabel, blocka = RawMachineLabel::new(RawMachineLabelType::NonDeferred));
         rt::scoped!(RawMachineLabel, blockb = RawMachineLabel::new(RawMachineLabelType::NonDeferred));
         RawMachineAssembler::branch(
-            &raw mut (*m).base_raw_machine_assembler,
+            rt::base_after::<CallHelper<i32>, _, _>(m),
             RawMachineAssembler::uint32_less_than(
-                &raw mut (*m).base_raw_machine_assembler,
+                rt::base_after::<CallHelper<i32>, _, _>(m),
                 p0,
-                RawMachineAssembler::int32_constant(&raw mut (*m).base_raw_machine_assembler, 100),
+                RawMachineAssembler::int32_constant(rt::base_after::<CallHelper<i32>, _, _>(m), 100),
             ),
             &raw mut blocka,
             &raw mut blockb,
             BranchHint::None,
         );
-        RawMachineAssembler::bind(&raw mut (*m).base_raw_machine_assembler, &raw mut blocka);
+        RawMachineAssembler::bind(rt::base_after::<CallHelper<i32>, _, _>(m), &raw mut blocka);
         RawMachineAssembler::return_(
-            &raw mut (*m).base_raw_machine_assembler,
-            RawMachineAssembler::int32_constant(&raw mut (*m).base_raw_machine_assembler, eq_constant),
+            rt::base_after::<CallHelper<i32>, _, _>(m),
+            RawMachineAssembler::int32_constant(rt::base_after::<CallHelper<i32>, _, _>(m), eq_constant),
         );
-        RawMachineAssembler::bind(&raw mut (*m).base_raw_machine_assembler, &raw mut blockb);
+        RawMachineAssembler::bind(rt::base_after::<CallHelper<i32>, _, _>(m), &raw mut blockb);
         RawMachineAssembler::return_(
-            &raw mut (*m).base_raw_machine_assembler,
-            RawMachineAssembler::int32_constant(&raw mut (*m).base_raw_machine_assembler, ne_constant),
+            rt::base_after::<CallHelper<i32>, _, _>(m),
+            RawMachineAssembler::int32_constant(rt::base_after::<CallHelper<i32>, _, _>(m), ne_constant),
         );
         let range = ValueHelper::uint32_vector();
         for a in rt::values(range.begin(), range.end()) {
@@ -539,44 +504,39 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_UINT32_LESS_THAN100_1_TEST_TEST_IN
 
 pub unsafe fn start_branch_combine_test_branch_combine_uint32_less_than100_1_test_test_info() {
     *BRANCH_COMBINE_TEST_BRANCH_COMBINE_UINT32_LESS_THAN100_1_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrBranchCombineTestBranchCombineUint32LessThan100_1Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"BranchCombineUint32LessThan100_1".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    93,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                93,
+            ))
+            .0,
             get_type_id_test_with_isolate_and_zone(),
-            SuiteApiResolver::<WithZoneMixinTestWithIsolate>::get_set_up_case_or_suite(
+            SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(),
                 93,
             ),
-            SuiteApiResolver::<WithZoneMixinTestWithIsolate>::get_tear_down_case_or_suite(
+            SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(
                 c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(),
                 93,
             ),
-            UniquePtrBranchCombineTestBranchCombineUint32LessThan100_1Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<BranchCombineTestBranchCombineUint32LessThan100_1Test>>(TestFactoryImplVtable::<BranchCombineTestBranchCombineUint32LessThan100_1Test>::new_branch_combine_test_branch_combine_uint32_less_than100_1_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrBranchCombineTestBranchCombineUint32LessThan100_1Test::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<BranchCombineTestBranchCombineUint32LessThan100_1Test>,
+                    UniquePtrBranchCombineTestBranchCombineUint32LessThan100_1Test,
+                >(TestFactoryImpl::<
+                    BranchCombineTestBranchCombineUint32LessThan100_1Test,
+                >::new_branch_combine_test_branch_combine_uint32_less_than100_1_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -584,16 +544,13 @@ pub unsafe fn start_branch_combine_test_branch_combine_uint32_less_than100_1_tes
 impl BranchCombineTestBranchCombineUint32LessThan100_1Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithZoneMixinTestWithIsolate::construct(this as *mut WithZoneMixinTestWithIsolate);
+        TestWithIsolateAndZone::construct(this as *mut TestWithIsolateAndZone);
         *(this as *mut *const rt::Table) =
-            &raw const BRANCH_COMBINE_TEST_BRANCH_COMBINE_UINT32_LESS_THAN100_1_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(BRANCH_COMBINE_TEST_BRANCH_COMBINE_UINT32_LESS_THAN100_1_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithZoneMixinTestWithIsolate::destroy(this as *mut WithZoneMixinTestWithIsolate);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithIsolateAndZone::destroy(this as *mut TestWithIsolateAndZone); }
 }
 
 #[repr(C)]
@@ -629,38 +586,44 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_UINT32_LESS_THAN100_1_TEST_VTABLE:
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BranchCombineTestBranchCombineUint32LessThanOrEqual100_1Test {
-    pub base: WithZoneMixinTestWithIsolate,
+    pub base: TestWithIsolateAndZone,
 }
 
 impl BranchCombineTestBranchCombineUint32LessThanOrEqual100_1Test {
     pub unsafe fn test_body(this: *mut Self) {
         // Test combining a branch with x <= 100
-        rt::object!(m = RawMachineAssemblerTesterVtable::<i32>::construct_machine_type_i32(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate), MachineType::Uint32()));
+        rt::object!(
+            m = RawMachineAssemblerTester::<i32>::construct_machine_type_i32(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                MachineType::Uint32()
+            )
+        );
         let eq_constant: i32 = 1479;
         let ne_constant: i32 = 77845719;
-        let p0 = RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 0);
+        let p0 = RawMachineAssembler::parameter(rt::base_after::<CallHelper<i32>, _, _>(m), 0);
         rt::scoped!(RawMachineLabel, blocka = RawMachineLabel::new(RawMachineLabelType::NonDeferred));
         rt::scoped!(RawMachineLabel, blockb = RawMachineLabel::new(RawMachineLabelType::NonDeferred));
         RawMachineAssembler::branch(
-            &raw mut (*m).base_raw_machine_assembler,
+            rt::base_after::<CallHelper<i32>, _, _>(m),
             RawMachineAssembler::uint32_less_than_or_equal(
-                &raw mut (*m).base_raw_machine_assembler,
+                rt::base_after::<CallHelper<i32>, _, _>(m),
                 p0,
-                RawMachineAssembler::int32_constant(&raw mut (*m).base_raw_machine_assembler, 100),
+                RawMachineAssembler::int32_constant(rt::base_after::<CallHelper<i32>, _, _>(m), 100),
             ),
             &raw mut blocka,
             &raw mut blockb,
             BranchHint::None,
         );
-        RawMachineAssembler::bind(&raw mut (*m).base_raw_machine_assembler, &raw mut blocka);
+        RawMachineAssembler::bind(rt::base_after::<CallHelper<i32>, _, _>(m), &raw mut blocka);
         RawMachineAssembler::return_(
-            &raw mut (*m).base_raw_machine_assembler,
-            RawMachineAssembler::int32_constant(&raw mut (*m).base_raw_machine_assembler, eq_constant),
+            rt::base_after::<CallHelper<i32>, _, _>(m),
+            RawMachineAssembler::int32_constant(rt::base_after::<CallHelper<i32>, _, _>(m), eq_constant),
         );
-        RawMachineAssembler::bind(&raw mut (*m).base_raw_machine_assembler, &raw mut blockb);
+        RawMachineAssembler::bind(rt::base_after::<CallHelper<i32>, _, _>(m), &raw mut blockb);
         RawMachineAssembler::return_(
-            &raw mut (*m).base_raw_machine_assembler,
-            RawMachineAssembler::int32_constant(&raw mut (*m).base_raw_machine_assembler, ne_constant),
+            rt::base_after::<CallHelper<i32>, _, _>(m),
+            RawMachineAssembler::int32_constant(rt::base_after::<CallHelper<i32>, _, _>(m), ne_constant),
         );
         let range = ValueHelper::uint32_vector();
         for a in rt::values(range.begin(), range.end()) {
@@ -675,44 +638,41 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_UINT32_LESS_THAN_OR_EQUAL100_1_TES
 
 pub unsafe fn start_branch_combine_test_branch_combine_uint32_less_than_or_equal100_1_test_test_info() {
     *BRANCH_COMBINE_TEST_BRANCH_COMBINE_UINT32_LESS_THAN_OR_EQUAL100_1_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrBranchCombineTestBranchCombineUint32LessThanOrEqual100_1Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"BranchCombineUint32LessThanOrEqual100_1".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    114,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                114,
+            ))
+            .0,
             get_type_id_test_with_isolate_and_zone(),
-            SuiteApiResolver::<WithZoneMixinTestWithIsolate>::get_set_up_case_or_suite(
+            SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(),
                 114,
             ),
-            SuiteApiResolver::<WithZoneMixinTestWithIsolate>::get_tear_down_case_or_suite(
+            SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(
                 c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(),
                 114,
             ),
-            UniquePtrBranchCombineTestBranchCombineUint32LessThanOrEqual100_1Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<BranchCombineTestBranchCombineUint32LessThanOrEqual100_1Test>>(TestFactoryImplVtable::<BranchCombineTestBranchCombineUint32LessThanOrEqual100_1Test>::new_branch_combine_test_branch_combine_uint32_less_than_or_equal100_1_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrBranchCombineTestBranchCombineUint32LessThanOrEqual100_1Test::release(
+                &mut rt::scoped(
+                    make_unique::<
+                        TestFactoryImpl<BranchCombineTestBranchCombineUint32LessThanOrEqual100_1Test>,
+                        UniquePtrBranchCombineTestBranchCombineUint32LessThanOrEqual100_1Test,
+                    >(TestFactoryImpl::<
+                        BranchCombineTestBranchCombineUint32LessThanOrEqual100_1Test,
+                    >::new_branch_combine_test_branch_combine_uint32_less_than_or_equal100_1_test(
+                    )),
+                )
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -720,16 +680,13 @@ pub unsafe fn start_branch_combine_test_branch_combine_uint32_less_than_or_equal
 impl BranchCombineTestBranchCombineUint32LessThanOrEqual100_1Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithZoneMixinTestWithIsolate::construct(this as *mut WithZoneMixinTestWithIsolate);
+        TestWithIsolateAndZone::construct(this as *mut TestWithIsolateAndZone);
         *(this as *mut *const rt::Table) =
-            &raw const BRANCH_COMBINE_TEST_BRANCH_COMBINE_UINT32_LESS_THAN_OR_EQUAL100_1_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(BRANCH_COMBINE_TEST_BRANCH_COMBINE_UINT32_LESS_THAN_OR_EQUAL100_1_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithZoneMixinTestWithIsolate::destroy(this as *mut WithZoneMixinTestWithIsolate);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithIsolateAndZone::destroy(this as *mut TestWithIsolateAndZone); }
 }
 
 #[repr(C)]
@@ -766,43 +723,49 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_UINT32_LESS_THAN_OR_EQUAL100_1_TES
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BranchCombineTestBranchCombineZeroLessThanInt32_1Test {
-    pub base: WithZoneMixinTestWithIsolate,
+    pub base: TestWithIsolateAndZone,
 }
 
 impl BranchCombineTestBranchCombineZeroLessThanInt32_1Test {
     pub unsafe fn test_body(this: *mut Self) {
         // Test combining a branch with 0 < x
-        rt::object!(m = RawMachineAssemblerTesterVtable::<i32>::construct_machine_type_i32(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate), MachineType::Int32()));
+        rt::object!(
+            m = RawMachineAssemblerTester::<i32>::construct_machine_type_i32(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                MachineType::Int32()
+            )
+        );
         let eq_constant: i32 = -2033;
         let ne_constant: i32 = 225118;
-        let p0 = RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 0);
+        let p0 = RawMachineAssembler::parameter(rt::base_after::<CallHelper<i32>, _, _>(m), 0);
         rt::scoped!(RawMachineLabel, blocka = RawMachineLabel::new(RawMachineLabelType::NonDeferred));
         rt::scoped!(RawMachineLabel, blockb = RawMachineLabel::new(RawMachineLabelType::NonDeferred));
         RawMachineAssembler::branch(
-            &raw mut (*m).base_raw_machine_assembler,
+            rt::base_after::<CallHelper<i32>, _, _>(m),
             RawMachineAssembler::int32_less_than(
-                &raw mut (*m).base_raw_machine_assembler,
-                RawMachineAssembler::int32_constant(&raw mut (*m).base_raw_machine_assembler, 0),
+                rt::base_after::<CallHelper<i32>, _, _>(m),
+                RawMachineAssembler::int32_constant(rt::base_after::<CallHelper<i32>, _, _>(m), 0),
                 p0,
             ),
             &raw mut blocka,
             &raw mut blockb,
             BranchHint::None,
         );
-        RawMachineAssembler::bind(&raw mut (*m).base_raw_machine_assembler, &raw mut blocka);
+        RawMachineAssembler::bind(rt::base_after::<CallHelper<i32>, _, _>(m), &raw mut blocka);
         RawMachineAssembler::return_(
-            &raw mut (*m).base_raw_machine_assembler,
-            RawMachineAssembler::int32_constant(&raw mut (*m).base_raw_machine_assembler, eq_constant),
+            rt::base_after::<CallHelper<i32>, _, _>(m),
+            RawMachineAssembler::int32_constant(rt::base_after::<CallHelper<i32>, _, _>(m), eq_constant),
         );
-        RawMachineAssembler::bind(&raw mut (*m).base_raw_machine_assembler, &raw mut blockb);
+        RawMachineAssembler::bind(rt::base_after::<CallHelper<i32>, _, _>(m), &raw mut blockb);
         RawMachineAssembler::return_(
-            &raw mut (*m).base_raw_machine_assembler,
-            RawMachineAssembler::int32_constant(&raw mut (*m).base_raw_machine_assembler, ne_constant),
+            rt::base_after::<CallHelper<i32>, _, _>(m),
+            RawMachineAssembler::int32_constant(rt::base_after::<CallHelper<i32>, _, _>(m), ne_constant),
         );
         let range = ValueHelper::int32_vector();
         for a in rt::values(range.begin(), range.end()) {
             let expect: i32 = if 0 < a { eq_constant } else { ne_constant };
-            check_eq!(expect, CallHelper::<i32>::call_4(m as *mut CallHelper<i32>, a), c"expect == m.Call(a)");
+            check_eq!(expect, CallHelper::<i32>::call_3(m as *mut CallHelper<i32>, a), c"expect == m.Call(a)");
         }
     }
 }
@@ -812,44 +775,39 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_ZERO_LESS_THAN_INT32_1_TEST_TEST_I
 
 pub unsafe fn start_branch_combine_test_branch_combine_zero_less_than_int32_1_test_test_info() {
     *BRANCH_COMBINE_TEST_BRANCH_COMBINE_ZERO_LESS_THAN_INT32_1_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrBranchCombineTestBranchCombineZeroLessThanInt32_1Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"BranchCombineZeroLessThanInt32_1".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    135,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                135,
+            ))
+            .0,
             get_type_id_test_with_isolate_and_zone(),
-            SuiteApiResolver::<WithZoneMixinTestWithIsolate>::get_set_up_case_or_suite(
+            SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(),
                 135,
             ),
-            SuiteApiResolver::<WithZoneMixinTestWithIsolate>::get_tear_down_case_or_suite(
+            SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(
                 c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(),
                 135,
             ),
-            UniquePtrBranchCombineTestBranchCombineZeroLessThanInt32_1Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<BranchCombineTestBranchCombineZeroLessThanInt32_1Test>>(TestFactoryImplVtable::<BranchCombineTestBranchCombineZeroLessThanInt32_1Test>::new_branch_combine_test_branch_combine_zero_less_than_int32_1_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrBranchCombineTestBranchCombineZeroLessThanInt32_1Test::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<BranchCombineTestBranchCombineZeroLessThanInt32_1Test>,
+                    UniquePtrBranchCombineTestBranchCombineZeroLessThanInt32_1Test,
+                >(TestFactoryImpl::<
+                    BranchCombineTestBranchCombineZeroLessThanInt32_1Test,
+                >::new_branch_combine_test_branch_combine_zero_less_than_int32_1_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -857,16 +815,13 @@ pub unsafe fn start_branch_combine_test_branch_combine_zero_less_than_int32_1_te
 impl BranchCombineTestBranchCombineZeroLessThanInt32_1Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithZoneMixinTestWithIsolate::construct(this as *mut WithZoneMixinTestWithIsolate);
+        TestWithIsolateAndZone::construct(this as *mut TestWithIsolateAndZone);
         *(this as *mut *const rt::Table) =
-            &raw const BRANCH_COMBINE_TEST_BRANCH_COMBINE_ZERO_LESS_THAN_INT32_1_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(BRANCH_COMBINE_TEST_BRANCH_COMBINE_ZERO_LESS_THAN_INT32_1_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithZoneMixinTestWithIsolate::destroy(this as *mut WithZoneMixinTestWithIsolate);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithIsolateAndZone::destroy(this as *mut TestWithIsolateAndZone); }
 }
 
 #[repr(C)]
@@ -902,43 +857,49 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_ZERO_LESS_THAN_INT32_1_TEST_VTABLE
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BranchCombineTestBranchCombineInt32GreaterThanZero1Test {
-    pub base: WithZoneMixinTestWithIsolate,
+    pub base: TestWithIsolateAndZone,
 }
 
 impl BranchCombineTestBranchCombineInt32GreaterThanZero1Test {
     pub unsafe fn test_body(this: *mut Self) {
         // Test combining a branch with x > 0
-        rt::object!(m = RawMachineAssemblerTesterVtable::<i32>::construct_machine_type_i32(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate), MachineType::Int32()));
+        rt::object!(
+            m = RawMachineAssemblerTester::<i32>::construct_machine_type_i32(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                MachineType::Int32()
+            )
+        );
         let eq_constant: i32 = -1073;
         let ne_constant: i32 = 825178;
-        let p0 = RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 0);
+        let p0 = RawMachineAssembler::parameter(rt::base_after::<CallHelper<i32>, _, _>(m), 0);
         rt::scoped!(RawMachineLabel, blocka = RawMachineLabel::new(RawMachineLabelType::NonDeferred));
         rt::scoped!(RawMachineLabel, blockb = RawMachineLabel::new(RawMachineLabelType::NonDeferred));
         RawMachineAssembler::branch(
-            &raw mut (*m).base_raw_machine_assembler,
+            rt::base_after::<CallHelper<i32>, _, _>(m),
             RawMachineAssembler::int32_greater_than(
-                &raw mut (*m).base_raw_machine_assembler,
+                rt::base_after::<CallHelper<i32>, _, _>(m),
                 p0,
-                RawMachineAssembler::int32_constant(&raw mut (*m).base_raw_machine_assembler, 0),
+                RawMachineAssembler::int32_constant(rt::base_after::<CallHelper<i32>, _, _>(m), 0),
             ),
             &raw mut blocka,
             &raw mut blockb,
             BranchHint::None,
         );
-        RawMachineAssembler::bind(&raw mut (*m).base_raw_machine_assembler, &raw mut blocka);
+        RawMachineAssembler::bind(rt::base_after::<CallHelper<i32>, _, _>(m), &raw mut blocka);
         RawMachineAssembler::return_(
-            &raw mut (*m).base_raw_machine_assembler,
-            RawMachineAssembler::int32_constant(&raw mut (*m).base_raw_machine_assembler, eq_constant),
+            rt::base_after::<CallHelper<i32>, _, _>(m),
+            RawMachineAssembler::int32_constant(rt::base_after::<CallHelper<i32>, _, _>(m), eq_constant),
         );
-        RawMachineAssembler::bind(&raw mut (*m).base_raw_machine_assembler, &raw mut blockb);
+        RawMachineAssembler::bind(rt::base_after::<CallHelper<i32>, _, _>(m), &raw mut blockb);
         RawMachineAssembler::return_(
-            &raw mut (*m).base_raw_machine_assembler,
-            RawMachineAssembler::int32_constant(&raw mut (*m).base_raw_machine_assembler, ne_constant),
+            rt::base_after::<CallHelper<i32>, _, _>(m),
+            RawMachineAssembler::int32_constant(rt::base_after::<CallHelper<i32>, _, _>(m), ne_constant),
         );
         let range = ValueHelper::int32_vector();
         for a in rt::values(range.begin(), range.end()) {
             let expect: i32 = if a > 0 { eq_constant } else { ne_constant };
-            check_eq!(expect, CallHelper::<i32>::call_4(m as *mut CallHelper<i32>, a), c"expect == m.Call(a)");
+            check_eq!(expect, CallHelper::<i32>::call_3(m as *mut CallHelper<i32>, a), c"expect == m.Call(a)");
         }
     }
 }
@@ -948,61 +909,20 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_GREATER_THAN_ZERO_1_TEST_TES
 
 pub unsafe fn start_branch_combine_test_branch_combine_int32_greater_than_zero_1_test_test_info() {
     *BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_GREATER_THAN_ZERO_1_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrBranchCombineTestBranchCombineInt32GreaterThanZero1Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"BranchCombineInt32GreaterThanZero_1".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    156,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_isolate_and_zone(),
-            SuiteApiResolver::<WithZoneMixinTestWithIsolate>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(),
-                156,
-            ),
-            SuiteApiResolver::<WithZoneMixinTestWithIsolate>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(),
-                156,
-            ),
-            UniquePtrBranchCombineTestBranchCombineInt32GreaterThanZero1Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<BranchCombineTestBranchCombineInt32GreaterThanZero1Test>>(TestFactoryImplVtable::<BranchCombineTestBranchCombineInt32GreaterThanZero1Test>::new_branch_combine_test_branch_combine_int32_greater_than_zero_1_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineInt32GreaterThanZero_1".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 156)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 156), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 156), UniquePtrBranchCombineTestBranchCombineInt32GreaterThanZero1Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BranchCombineTestBranchCombineInt32GreaterThanZero1Test>, UniquePtrBranchCombineTestBranchCombineInt32GreaterThanZero1Test>(TestFactoryImpl::<BranchCombineTestBranchCombineInt32GreaterThanZero1Test>::new_branch_combine_test_branch_combine_int32_greater_than_zero_1_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl BranchCombineTestBranchCombineInt32GreaterThanZero1Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithZoneMixinTestWithIsolate::construct(this as *mut WithZoneMixinTestWithIsolate);
+        TestWithIsolateAndZone::construct(this as *mut TestWithIsolateAndZone);
         *(this as *mut *const rt::Table) =
-            &raw const BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_GREATER_THAN_ZERO1_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_GREATER_THAN_ZERO1_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithZoneMixinTestWithIsolate::destroy(this as *mut WithZoneMixinTestWithIsolate);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithIsolateAndZone::destroy(this as *mut TestWithIsolateAndZone); }
 }
 
 #[repr(C)]
@@ -1038,35 +958,42 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_GREATER_THAN_ZERO1_TEST_VTAB
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BranchCombineTestBranchCombineWord32EqualPTest {
-    pub base: WithZoneMixinTestWithIsolate,
+    pub base: TestWithIsolateAndZone,
 }
 
 impl BranchCombineTestBranchCombineWord32EqualPTest {
     pub unsafe fn test_body(this: *mut Self) {
         // Test combining a branch with an Word32Equal.
-        rt::object!(m = RawMachineAssemblerTesterVtable::<i32>::construct_machine_type_machine_type_i32(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate), MachineType::Int32(), MachineType::Int32()));
+        rt::object!(
+            m = RawMachineAssemblerTester::<i32>::construct_machine_type_machine_type_i32(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                MachineType::Int32(),
+                MachineType::Int32()
+            )
+        );
         let eq_constant: i32 = -1035;
         let ne_constant: i32 = 825018;
-        let p0 = RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 0);
-        let p1 = RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 1);
+        let p0 = RawMachineAssembler::parameter(rt::base_after::<CallHelper<i32>, _, _>(m), 0);
+        let p1 = RawMachineAssembler::parameter(rt::base_after::<CallHelper<i32>, _, _>(m), 1);
         rt::scoped!(RawMachineLabel, blocka = RawMachineLabel::new(RawMachineLabelType::NonDeferred));
         rt::scoped!(RawMachineLabel, blockb = RawMachineLabel::new(RawMachineLabelType::NonDeferred));
         RawMachineAssembler::branch(
-            &raw mut (*m).base_raw_machine_assembler,
-            RawMachineAssembler::word32_equal(&raw mut (*m).base_raw_machine_assembler, p0, p1),
+            rt::base_after::<CallHelper<i32>, _, _>(m),
+            RawMachineAssembler::word32_equal(rt::base_after::<CallHelper<i32>, _, _>(m), p0, p1),
             &raw mut blocka,
             &raw mut blockb,
             BranchHint::None,
         );
-        RawMachineAssembler::bind(&raw mut (*m).base_raw_machine_assembler, &raw mut blocka);
+        RawMachineAssembler::bind(rt::base_after::<CallHelper<i32>, _, _>(m), &raw mut blocka);
         RawMachineAssembler::return_(
-            &raw mut (*m).base_raw_machine_assembler,
-            RawMachineAssembler::int32_constant(&raw mut (*m).base_raw_machine_assembler, eq_constant),
+            rt::base_after::<CallHelper<i32>, _, _>(m),
+            RawMachineAssembler::int32_constant(rt::base_after::<CallHelper<i32>, _, _>(m), eq_constant),
         );
-        RawMachineAssembler::bind(&raw mut (*m).base_raw_machine_assembler, &raw mut blockb);
+        RawMachineAssembler::bind(rt::base_after::<CallHelper<i32>, _, _>(m), &raw mut blockb);
         RawMachineAssembler::return_(
-            &raw mut (*m).base_raw_machine_assembler,
-            RawMachineAssembler::int32_constant(&raw mut (*m).base_raw_machine_assembler, ne_constant),
+            rt::base_after::<CallHelper<i32>, _, _>(m),
+            RawMachineAssembler::int32_constant(rt::base_after::<CallHelper<i32>, _, _>(m), ne_constant),
         );
         let range = ValueHelper::int32_vector();
         for a in rt::values(range.begin(), range.end()) {
@@ -1088,60 +1015,19 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_WORD32_EQUAL_P_TEST_TEST_INFO: rt:
 
 pub unsafe fn start_branch_combine_test_branch_combine_word32_equal_p_test_test_info() {
     *BRANCH_COMBINE_TEST_BRANCH_COMBINE_WORD32_EQUAL_P_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrBranchCombineTestBranchCombineWord32EqualPTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"BranchCombineWord32EqualP".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    177,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_isolate_and_zone(),
-            SuiteApiResolver::<WithZoneMixinTestWithIsolate>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(),
-                177,
-            ),
-            SuiteApiResolver::<WithZoneMixinTestWithIsolate>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(),
-                177,
-            ),
-            UniquePtrBranchCombineTestBranchCombineWord32EqualPTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<BranchCombineTestBranchCombineWord32EqualPTest>>(TestFactoryImplVtable::<BranchCombineTestBranchCombineWord32EqualPTest>::new_branch_combine_test_branch_combine_word32_equal_p_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineWord32EqualP".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 177)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 177), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 177), UniquePtrBranchCombineTestBranchCombineWord32EqualPTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BranchCombineTestBranchCombineWord32EqualPTest>, UniquePtrBranchCombineTestBranchCombineWord32EqualPTest>(TestFactoryImpl::<BranchCombineTestBranchCombineWord32EqualPTest>::new_branch_combine_test_branch_combine_word32_equal_p_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl BranchCombineTestBranchCombineWord32EqualPTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithZoneMixinTestWithIsolate::construct(this as *mut WithZoneMixinTestWithIsolate);
-        *(this as *mut *const rt::Table) =
-            &raw const BRANCH_COMBINE_TEST_BRANCH_COMBINE_WORD32_EQUAL_P_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithIsolateAndZone::construct(this as *mut TestWithIsolateAndZone);
+        *(this as *mut *const rt::Table) = rt::table!(BRANCH_COMBINE_TEST_BRANCH_COMBINE_WORD32_EQUAL_P_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithZoneMixinTestWithIsolate::destroy(this as *mut WithZoneMixinTestWithIsolate);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithIsolateAndZone::destroy(this as *mut TestWithIsolateAndZone); }
 }
 
 #[repr(C)]
@@ -1176,7 +1062,7 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_WORD32_EQUAL_P_TEST_VTABLE: rt::Co
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BranchCombineTestBranchCombineWord32EqualITest {
-    pub base: WithZoneMixinTestWithIsolate,
+    pub base: TestWithIsolateAndZone,
 }
 
 impl BranchCombineTestBranchCombineWord32EqualITest {
@@ -1187,27 +1073,20 @@ impl BranchCombineTestBranchCombineWord32EqualITest {
             let range = ValueHelper::int32_vector();
             for a in rt::values(range.begin(), range.end()) {
                 rt::object!(
-                    m =
-                        RawMachineAssemblerTesterVtable::<i32>::construct_machine_type_i32(
-                            WithIsolateScopeMixinVtable::<
-                                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                            >::i_isolate(
-                                this as *const WithIsolateScopeMixinVtable<
-                                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                                >
-                            ),
-                            WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate),
-                            MachineType::Int32()
-                        )
+                    m = RawMachineAssemblerTester::<i32>::construct_machine_type_i32(
+                        TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                        TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                        MachineType::Int32()
+                    )
                 );
-                let p0 = RawMachineAssembler::int32_constant(&raw mut (*m).base_raw_machine_assembler, a);
-                let p1 = RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 0);
+                let p0 = RawMachineAssembler::int32_constant(rt::base_after::<CallHelper<i32>, _, _>(m), a);
+                let p1 = RawMachineAssembler::parameter(rt::base_after::<CallHelper<i32>, _, _>(m), 0);
                 rt::scoped!(RawMachineLabel, blocka = RawMachineLabel::new(RawMachineLabelType::NonDeferred));
                 rt::scoped!(RawMachineLabel, blockb = RawMachineLabel::new(RawMachineLabelType::NonDeferred));
                 if left == 1 {
                     RawMachineAssembler::branch(
-                        &raw mut (*m).base_raw_machine_assembler,
-                        RawMachineAssembler::word32_equal(&raw mut (*m).base_raw_machine_assembler, p0, p1),
+                        rt::base_after::<CallHelper<i32>, _, _>(m),
+                        RawMachineAssembler::word32_equal(rt::base_after::<CallHelper<i32>, _, _>(m), p0, p1),
                         &raw mut blocka,
                         &raw mut blockb,
                         BranchHint::None,
@@ -1215,27 +1094,27 @@ impl BranchCombineTestBranchCombineWord32EqualITest {
                 }
                 if left == 0 {
                     RawMachineAssembler::branch(
-                        &raw mut (*m).base_raw_machine_assembler,
-                        RawMachineAssembler::word32_equal(&raw mut (*m).base_raw_machine_assembler, p1, p0),
+                        rt::base_after::<CallHelper<i32>, _, _>(m),
+                        RawMachineAssembler::word32_equal(rt::base_after::<CallHelper<i32>, _, _>(m), p1, p0),
                         &raw mut blocka,
                         &raw mut blockb,
                         BranchHint::None,
                     );
                 }
-                RawMachineAssembler::bind(&raw mut (*m).base_raw_machine_assembler, &raw mut blocka);
+                RawMachineAssembler::bind(rt::base_after::<CallHelper<i32>, _, _>(m), &raw mut blocka);
                 RawMachineAssembler::return_(
-                    &raw mut (*m).base_raw_machine_assembler,
-                    RawMachineAssembler::int32_constant(&raw mut (*m).base_raw_machine_assembler, eq_constant),
+                    rt::base_after::<CallHelper<i32>, _, _>(m),
+                    RawMachineAssembler::int32_constant(rt::base_after::<CallHelper<i32>, _, _>(m), eq_constant),
                 );
-                RawMachineAssembler::bind(&raw mut (*m).base_raw_machine_assembler, &raw mut blockb);
+                RawMachineAssembler::bind(rt::base_after::<CallHelper<i32>, _, _>(m), &raw mut blockb);
                 RawMachineAssembler::return_(
-                    &raw mut (*m).base_raw_machine_assembler,
-                    RawMachineAssembler::int32_constant(&raw mut (*m).base_raw_machine_assembler, ne_constant),
+                    rt::base_after::<CallHelper<i32>, _, _>(m),
+                    RawMachineAssembler::int32_constant(rt::base_after::<CallHelper<i32>, _, _>(m), ne_constant),
                 );
                 let range_2 = ValueHelper::int32_vector();
                 for b in rt::values(range_2.begin(), range_2.end()) {
                     let expect: i32 = if a == b { eq_constant } else { ne_constant };
-                    check_eq!(expect, CallHelper::<i32>::call_4(m as *mut CallHelper<i32>, b), c"expect == m.Call(b)");
+                    check_eq!(expect, CallHelper::<i32>::call_3(m as *mut CallHelper<i32>, b), c"expect == m.Call(b)");
                 }
             }
         }
@@ -1247,60 +1126,19 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_WORD32_EQUAL_I_TEST_TEST_INFO: rt:
 
 pub unsafe fn start_branch_combine_test_branch_combine_word32_equal_i_test_test_info() {
     *BRANCH_COMBINE_TEST_BRANCH_COMBINE_WORD32_EQUAL_I_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrBranchCombineTestBranchCombineWord32EqualITest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"BranchCombineWord32EqualI".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    201,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_isolate_and_zone(),
-            SuiteApiResolver::<WithZoneMixinTestWithIsolate>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(),
-                201,
-            ),
-            SuiteApiResolver::<WithZoneMixinTestWithIsolate>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(),
-                201,
-            ),
-            UniquePtrBranchCombineTestBranchCombineWord32EqualITest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<BranchCombineTestBranchCombineWord32EqualITest>>(TestFactoryImplVtable::<BranchCombineTestBranchCombineWord32EqualITest>::new_branch_combine_test_branch_combine_word32_equal_i_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineWord32EqualI".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 201)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 201), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 201), UniquePtrBranchCombineTestBranchCombineWord32EqualITest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BranchCombineTestBranchCombineWord32EqualITest>, UniquePtrBranchCombineTestBranchCombineWord32EqualITest>(TestFactoryImpl::<BranchCombineTestBranchCombineWord32EqualITest>::new_branch_combine_test_branch_combine_word32_equal_i_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl BranchCombineTestBranchCombineWord32EqualITest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithZoneMixinTestWithIsolate::construct(this as *mut WithZoneMixinTestWithIsolate);
-        *(this as *mut *const rt::Table) =
-            &raw const BRANCH_COMBINE_TEST_BRANCH_COMBINE_WORD32_EQUAL_I_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithIsolateAndZone::construct(this as *mut TestWithIsolateAndZone);
+        *(this as *mut *const rt::Table) = rt::table!(BRANCH_COMBINE_TEST_BRANCH_COMBINE_WORD32_EQUAL_I_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithZoneMixinTestWithIsolate::destroy(this as *mut WithZoneMixinTestWithIsolate);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithIsolateAndZone::destroy(this as *mut TestWithIsolateAndZone); }
 }
 
 #[repr(C)]
@@ -1335,7 +1173,7 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_WORD32_EQUAL_I_TEST_VTABLE: rt::Co
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BranchCombineTestBranchCombineInt32CmpPTest {
-    pub base: WithZoneMixinTestWithIsolate,
+    pub base: TestWithIsolateAndZone,
 }
 
 impl BranchCombineTestBranchCombineInt32CmpPTest {
@@ -1343,15 +1181,22 @@ impl BranchCombineTestBranchCombineInt32CmpPTest {
         let eq_constant: i32 = -1235;
         let ne_constant: i32 = 725018;
         for op in 0..2i32 {
-            rt::object!(m = RawMachineAssemblerTesterVtable::<i32>::construct_machine_type_machine_type_i32(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate), MachineType::Int32(), MachineType::Int32()));
-            let p0 = RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 0);
-            let p1 = RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 1);
+            rt::object!(
+                m = RawMachineAssemblerTester::<i32>::construct_machine_type_machine_type_i32(
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                    TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                    MachineType::Int32(),
+                    MachineType::Int32()
+                )
+            );
+            let p0 = RawMachineAssembler::parameter(rt::base_after::<CallHelper<i32>, _, _>(m), 0);
+            let p1 = RawMachineAssembler::parameter(rt::base_after::<CallHelper<i32>, _, _>(m), 1);
             rt::scoped!(RawMachineLabel, blocka = RawMachineLabel::new(RawMachineLabelType::NonDeferred));
             rt::scoped!(RawMachineLabel, blockb = RawMachineLabel::new(RawMachineLabelType::NonDeferred));
             if op == 0 {
                 RawMachineAssembler::branch(
-                    &raw mut (*m).base_raw_machine_assembler,
-                    RawMachineAssembler::int32_less_than(&raw mut (*m).base_raw_machine_assembler, p0, p1),
+                    rt::base_after::<CallHelper<i32>, _, _>(m),
+                    RawMachineAssembler::int32_less_than(rt::base_after::<CallHelper<i32>, _, _>(m), p0, p1),
                     &raw mut blocka,
                     &raw mut blockb,
                     BranchHint::None,
@@ -1359,22 +1204,22 @@ impl BranchCombineTestBranchCombineInt32CmpPTest {
             }
             if op == 1 {
                 RawMachineAssembler::branch(
-                    &raw mut (*m).base_raw_machine_assembler,
-                    RawMachineAssembler::int32_less_than_or_equal(&raw mut (*m).base_raw_machine_assembler, p0, p1),
+                    rt::base_after::<CallHelper<i32>, _, _>(m),
+                    RawMachineAssembler::int32_less_than_or_equal(rt::base_after::<CallHelper<i32>, _, _>(m), p0, p1),
                     &raw mut blocka,
                     &raw mut blockb,
                     BranchHint::None,
                 );
             }
-            RawMachineAssembler::bind(&raw mut (*m).base_raw_machine_assembler, &raw mut blocka);
+            RawMachineAssembler::bind(rt::base_after::<CallHelper<i32>, _, _>(m), &raw mut blocka);
             RawMachineAssembler::return_(
-                &raw mut (*m).base_raw_machine_assembler,
-                RawMachineAssembler::int32_constant(&raw mut (*m).base_raw_machine_assembler, eq_constant),
+                rt::base_after::<CallHelper<i32>, _, _>(m),
+                RawMachineAssembler::int32_constant(rt::base_after::<CallHelper<i32>, _, _>(m), eq_constant),
             );
-            RawMachineAssembler::bind(&raw mut (*m).base_raw_machine_assembler, &raw mut blockb);
+            RawMachineAssembler::bind(rt::base_after::<CallHelper<i32>, _, _>(m), &raw mut blockb);
             RawMachineAssembler::return_(
-                &raw mut (*m).base_raw_machine_assembler,
-                RawMachineAssembler::int32_constant(&raw mut (*m).base_raw_machine_assembler, ne_constant),
+                rt::base_after::<CallHelper<i32>, _, _>(m),
+                RawMachineAssembler::int32_constant(rt::base_after::<CallHelper<i32>, _, _>(m), ne_constant),
             );
             let range = ValueHelper::int32_vector();
             for a in rt::values(range.begin(), range.end()) {
@@ -1402,60 +1247,19 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_CMP_P_TEST_TEST_INFO: rt::La
 
 pub unsafe fn start_branch_combine_test_branch_combine_int32_cmp_p_test_test_info() {
     *BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_CMP_P_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrBranchCombineTestBranchCombineInt32CmpPTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"BranchCombineInt32CmpP".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    229,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_isolate_and_zone(),
-            SuiteApiResolver::<WithZoneMixinTestWithIsolate>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(),
-                229,
-            ),
-            SuiteApiResolver::<WithZoneMixinTestWithIsolate>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(),
-                229,
-            ),
-            UniquePtrBranchCombineTestBranchCombineInt32CmpPTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<BranchCombineTestBranchCombineInt32CmpPTest>>(TestFactoryImplVtable::<BranchCombineTestBranchCombineInt32CmpPTest>::new_branch_combine_test_branch_combine_int32_cmp_p_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineInt32CmpP".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 229)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 229), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 229), UniquePtrBranchCombineTestBranchCombineInt32CmpPTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BranchCombineTestBranchCombineInt32CmpPTest>, UniquePtrBranchCombineTestBranchCombineInt32CmpPTest>(TestFactoryImpl::<BranchCombineTestBranchCombineInt32CmpPTest>::new_branch_combine_test_branch_combine_int32_cmp_p_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl BranchCombineTestBranchCombineInt32CmpPTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithZoneMixinTestWithIsolate::construct(this as *mut WithZoneMixinTestWithIsolate);
-        *(this as *mut *const rt::Table) =
-            &raw const BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_CMP_P_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithIsolateAndZone::construct(this as *mut TestWithIsolateAndZone);
+        *(this as *mut *const rt::Table) = rt::table!(BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_CMP_P_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithZoneMixinTestWithIsolate::destroy(this as *mut WithZoneMixinTestWithIsolate);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithIsolateAndZone::destroy(this as *mut TestWithIsolateAndZone); }
 }
 
 #[repr(C)]
@@ -1490,7 +1294,7 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_CMP_P_TEST_VTABLE: rt::Const
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BranchCombineTestBranchCombineInt32CmpITest {
-    pub base: WithZoneMixinTestWithIsolate,
+    pub base: TestWithIsolateAndZone,
 }
 
 impl BranchCombineTestBranchCombineInt32CmpITest {
@@ -1501,27 +1305,20 @@ impl BranchCombineTestBranchCombineInt32CmpITest {
             let range = ValueHelper::int32_vector();
             for a in rt::values(range.begin(), range.end()) {
                 rt::object!(
-                    m =
-                        RawMachineAssemblerTesterVtable::<i32>::construct_machine_type_i32(
-                            WithIsolateScopeMixinVtable::<
-                                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                            >::i_isolate(
-                                this as *const WithIsolateScopeMixinVtable<
-                                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                                >
-                            ),
-                            WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate),
-                            MachineType::Int32()
-                        )
+                    m = RawMachineAssemblerTester::<i32>::construct_machine_type_i32(
+                        TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                        TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                        MachineType::Int32()
+                    )
                 );
-                let p0 = RawMachineAssembler::int32_constant(&raw mut (*m).base_raw_machine_assembler, a);
-                let p1 = RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 0);
+                let p0 = RawMachineAssembler::int32_constant(rt::base_after::<CallHelper<i32>, _, _>(m), a);
+                let p1 = RawMachineAssembler::parameter(rt::base_after::<CallHelper<i32>, _, _>(m), 0);
                 rt::scoped!(RawMachineLabel, blocka = RawMachineLabel::new(RawMachineLabelType::NonDeferred));
                 rt::scoped!(RawMachineLabel, blockb = RawMachineLabel::new(RawMachineLabelType::NonDeferred));
                 if op == 0 {
                     RawMachineAssembler::branch(
-                        &raw mut (*m).base_raw_machine_assembler,
-                        RawMachineAssembler::int32_less_than(&raw mut (*m).base_raw_machine_assembler, p0, p1),
+                        rt::base_after::<CallHelper<i32>, _, _>(m),
+                        RawMachineAssembler::int32_less_than(rt::base_after::<CallHelper<i32>, _, _>(m), p0, p1),
                         &raw mut blocka,
                         &raw mut blockb,
                         BranchHint::None,
@@ -1529,22 +1326,26 @@ impl BranchCombineTestBranchCombineInt32CmpITest {
                 }
                 if op == 1 {
                     RawMachineAssembler::branch(
-                        &raw mut (*m).base_raw_machine_assembler,
-                        RawMachineAssembler::int32_less_than_or_equal(&raw mut (*m).base_raw_machine_assembler, p0, p1),
+                        rt::base_after::<CallHelper<i32>, _, _>(m),
+                        RawMachineAssembler::int32_less_than_or_equal(
+                            rt::base_after::<CallHelper<i32>, _, _>(m),
+                            p0,
+                            p1,
+                        ),
                         &raw mut blocka,
                         &raw mut blockb,
                         BranchHint::None,
                     );
                 }
-                RawMachineAssembler::bind(&raw mut (*m).base_raw_machine_assembler, &raw mut blocka);
+                RawMachineAssembler::bind(rt::base_after::<CallHelper<i32>, _, _>(m), &raw mut blocka);
                 RawMachineAssembler::return_(
-                    &raw mut (*m).base_raw_machine_assembler,
-                    RawMachineAssembler::int32_constant(&raw mut (*m).base_raw_machine_assembler, eq_constant),
+                    rt::base_after::<CallHelper<i32>, _, _>(m),
+                    RawMachineAssembler::int32_constant(rt::base_after::<CallHelper<i32>, _, _>(m), eq_constant),
                 );
-                RawMachineAssembler::bind(&raw mut (*m).base_raw_machine_assembler, &raw mut blockb);
+                RawMachineAssembler::bind(rt::base_after::<CallHelper<i32>, _, _>(m), &raw mut blockb);
                 RawMachineAssembler::return_(
-                    &raw mut (*m).base_raw_machine_assembler,
-                    RawMachineAssembler::int32_constant(&raw mut (*m).base_raw_machine_assembler, ne_constant),
+                    rt::base_after::<CallHelper<i32>, _, _>(m),
+                    RawMachineAssembler::int32_constant(rt::base_after::<CallHelper<i32>, _, _>(m), ne_constant),
                 );
                 let range_2 = ValueHelper::int32_vector();
                 for b in rt::values(range_2.begin(), range_2.end()) {
@@ -1555,7 +1356,7 @@ impl BranchCombineTestBranchCombineInt32CmpITest {
                     if op == 1 {
                         expect = if a <= b { eq_constant } else { ne_constant };
                     }
-                    check_eq!(expect, CallHelper::<i32>::call_4(m as *mut CallHelper<i32>, b), c"expect == m.Call(b)");
+                    check_eq!(expect, CallHelper::<i32>::call_3(m as *mut CallHelper<i32>, b), c"expect == m.Call(b)");
                 }
             }
         }
@@ -1566,60 +1367,19 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_CMP_I_TEST_TEST_INFO: rt::La
 
 pub unsafe fn start_branch_combine_test_branch_combine_int32_cmp_i_test_test_info() {
     *BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_CMP_I_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrBranchCombineTestBranchCombineInt32CmpITest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"BranchCombineInt32CmpI".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    258,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_isolate_and_zone(),
-            SuiteApiResolver::<WithZoneMixinTestWithIsolate>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(),
-                258,
-            ),
-            SuiteApiResolver::<WithZoneMixinTestWithIsolate>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(),
-                258,
-            ),
-            UniquePtrBranchCombineTestBranchCombineInt32CmpITest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<BranchCombineTestBranchCombineInt32CmpITest>>(TestFactoryImplVtable::<BranchCombineTestBranchCombineInt32CmpITest>::new_branch_combine_test_branch_combine_int32_cmp_i_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineInt32CmpI".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 258)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 258), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 258), UniquePtrBranchCombineTestBranchCombineInt32CmpITest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BranchCombineTestBranchCombineInt32CmpITest>, UniquePtrBranchCombineTestBranchCombineInt32CmpITest>(TestFactoryImpl::<BranchCombineTestBranchCombineInt32CmpITest>::new_branch_combine_test_branch_combine_int32_cmp_i_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl BranchCombineTestBranchCombineInt32CmpITest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithZoneMixinTestWithIsolate::construct(this as *mut WithZoneMixinTestWithIsolate);
-        *(this as *mut *const rt::Table) =
-            &raw const BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_CMP_I_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithIsolateAndZone::construct(this as *mut TestWithIsolateAndZone);
+        *(this as *mut *const rt::Table) = rt::table!(BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_CMP_I_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithZoneMixinTestWithIsolate::destroy(this as *mut WithZoneMixinTestWithIsolate);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithIsolateAndZone::destroy(this as *mut TestWithIsolateAndZone); }
 }
 
 #[repr(C)]
@@ -1669,21 +1429,21 @@ impl CmpMaterializeBoolGen {
     #[inline]
     pub unsafe fn new(opcode: IrOpcodeValue, i: bool) -> Self {
         let mut this = Self { base: BinopGen::new(), w: CompareWrapper::new(opcode), invert: i };
-        this.base.vptr = &raw const CMP_MATERIALIZE_BOOL_GEN_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(CMP_MATERIALIZE_BOOL_GEN_VTABLE);
         this
     }
 
     #[inline]
-    pub unsafe fn gen_(this: *mut Self, m: *mut RawMachineAssemblerTesterVtable<i32>, a: *mut Node, b: *mut Node) {
+    pub unsafe fn gen_(this: *mut Self, m: *mut RawMachineAssemblerTester<i32>, a: *mut Node, b: *mut Node) {
         let mut cond = (*this).w.make_node(m, a, b);
         if (*this).invert {
             cond = RawMachineAssembler::word32_equal(
-                &raw mut (*m).base_raw_machine_assembler,
+                rt::base_after::<CallHelper<i32>, _, _>(m),
                 cond,
-                RawMachineAssembler::int32_constant(&raw mut (*m).base_raw_machine_assembler, 0),
+                RawMachineAssembler::int32_constant(rt::base_after::<CallHelper<i32>, _, _>(m), 0),
             );
         }
-        RawMachineAssembler::return_(&raw mut (*m).base_raw_machine_assembler, cond);
+        RawMachineAssembler::return_(rt::base_after::<CallHelper<i32>, _, _>(m), cond);
     }
 
     #[inline]
@@ -1698,7 +1458,7 @@ impl CmpMaterializeBoolGen {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CmpMaterializeBoolGenVtable {
-    pub gen_: unsafe fn(*mut CmpMaterializeBoolGen, *mut RawMachineAssemblerTesterVtable<i32>, *mut Node, *mut Node),
+    pub gen_: unsafe fn(*mut CmpMaterializeBoolGen, *mut RawMachineAssemblerTester<i32>, *mut Node, *mut Node),
     pub expected: unsafe fn(*mut CmpMaterializeBoolGen, i32, i32) -> i32,
     pub destroy: unsafe fn(*mut CmpMaterializeBoolGen),
     pub delete: unsafe fn(*mut CmpMaterializeBoolGen),
@@ -1745,50 +1505,50 @@ impl CmpBranchGen {
             eq_constant: eq,
             ne_constant: ne,
         };
-        this.base.vptr = &raw const CMP_BRANCH_GEN_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(CMP_BRANCH_GEN_VTABLE);
         this
     }
 
     #[inline]
-    pub unsafe fn gen_(this: *mut Self, m: *mut RawMachineAssemblerTesterVtable<i32>, a: *mut Node, b: *mut Node) {
+    pub unsafe fn gen_(this: *mut Self, m: *mut RawMachineAssemblerTester<i32>, a: *mut Node, b: *mut Node) {
         rt::scoped!(RawMachineLabel, blocka = RawMachineLabel::new(RawMachineLabelType::NonDeferred));
         rt::scoped!(RawMachineLabel, blockb = RawMachineLabel::new(RawMachineLabelType::NonDeferred));
         let mut cond = (*this).w.make_node(m, a, b);
         if (*this).invert {
             cond = RawMachineAssembler::word32_equal(
-                &raw mut (*m).base_raw_machine_assembler,
+                rt::base_after::<CallHelper<i32>, _, _>(m),
                 cond,
-                RawMachineAssembler::int32_constant(&raw mut (*m).base_raw_machine_assembler, 0),
+                RawMachineAssembler::int32_constant(rt::base_after::<CallHelper<i32>, _, _>(m), 0),
             );
         }
         RawMachineAssembler::branch(
-            &raw mut (*m).base_raw_machine_assembler,
+            rt::base_after::<CallHelper<i32>, _, _>(m),
             cond,
             &raw mut blocka,
             &raw mut blockb,
             BranchHint::None,
         );
         if (*this).true_first {
-            RawMachineAssembler::bind(&raw mut (*m).base_raw_machine_assembler, &raw mut blocka);
+            RawMachineAssembler::bind(rt::base_after::<CallHelper<i32>, _, _>(m), &raw mut blocka);
             RawMachineAssembler::return_(
-                &raw mut (*m).base_raw_machine_assembler,
-                RawMachineAssembler::int32_constant(&raw mut (*m).base_raw_machine_assembler, (*this).eq_constant),
+                rt::base_after::<CallHelper<i32>, _, _>(m),
+                RawMachineAssembler::int32_constant(rt::base_after::<CallHelper<i32>, _, _>(m), (*this).eq_constant),
             );
-            RawMachineAssembler::bind(&raw mut (*m).base_raw_machine_assembler, &raw mut blockb);
+            RawMachineAssembler::bind(rt::base_after::<CallHelper<i32>, _, _>(m), &raw mut blockb);
             RawMachineAssembler::return_(
-                &raw mut (*m).base_raw_machine_assembler,
-                RawMachineAssembler::int32_constant(&raw mut (*m).base_raw_machine_assembler, (*this).ne_constant),
+                rt::base_after::<CallHelper<i32>, _, _>(m),
+                RawMachineAssembler::int32_constant(rt::base_after::<CallHelper<i32>, _, _>(m), (*this).ne_constant),
             );
         } else {
-            RawMachineAssembler::bind(&raw mut (*m).base_raw_machine_assembler, &raw mut blockb);
+            RawMachineAssembler::bind(rt::base_after::<CallHelper<i32>, _, _>(m), &raw mut blockb);
             RawMachineAssembler::return_(
-                &raw mut (*m).base_raw_machine_assembler,
-                RawMachineAssembler::int32_constant(&raw mut (*m).base_raw_machine_assembler, (*this).ne_constant),
+                rt::base_after::<CallHelper<i32>, _, _>(m),
+                RawMachineAssembler::int32_constant(rt::base_after::<CallHelper<i32>, _, _>(m), (*this).ne_constant),
             );
-            RawMachineAssembler::bind(&raw mut (*m).base_raw_machine_assembler, &raw mut blocka);
+            RawMachineAssembler::bind(rt::base_after::<CallHelper<i32>, _, _>(m), &raw mut blocka);
             RawMachineAssembler::return_(
-                &raw mut (*m).base_raw_machine_assembler,
-                RawMachineAssembler::int32_constant(&raw mut (*m).base_raw_machine_assembler, (*this).eq_constant),
+                rt::base_after::<CallHelper<i32>, _, _>(m),
+                RawMachineAssembler::int32_constant(rt::base_after::<CallHelper<i32>, _, _>(m), (*this).eq_constant),
             );
         }
     }
@@ -1805,7 +1565,7 @@ impl CmpBranchGen {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CmpBranchGenVtable {
-    pub gen_: unsafe fn(*mut CmpBranchGen, *mut RawMachineAssemblerTesterVtable<i32>, *mut Node, *mut Node),
+    pub gen_: unsafe fn(*mut CmpBranchGen, *mut RawMachineAssemblerTester<i32>, *mut Node, *mut Node),
     pub expected: unsafe fn(*mut CmpBranchGen, i32, i32) -> i32,
     pub destroy: unsafe fn(*mut CmpBranchGen),
     pub delete: unsafe fn(*mut CmpBranchGen),
@@ -1828,7 +1588,7 @@ pub static CMP_BRANCH_GEN_VTABLE: rt::Const<(rt::VTable<CmpBranchGenVtable>,)> =
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BranchCombineTestBranchCombineInt32CmpAllInputShapesMaterializedTest {
-    pub base: WithZoneMixinTestWithIsolate,
+    pub base: TestWithIsolateAndZone,
 }
 
 impl BranchCombineTestBranchCombineInt32CmpAllInputShapesMaterializedTest {
@@ -1836,7 +1596,11 @@ impl BranchCombineTestBranchCombineInt32CmpAllInputShapesMaterializedTest {
         let mut i: usize = 0;
         while i < rt::len(INT32CMP_OPCODES.p()) {
             let mut gen_ = CmpMaterializeBoolGen::new(*(INT32CMP_OPCODES.p() as *mut IrOpcodeValue).add(i), false);
-            let mut tester = Int32BinopInputShapeTester::new(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate), &raw mut gen_ as *mut BinopGen);
+            let mut tester = Int32BinopInputShapeTester::new(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                &raw mut gen_ as *mut BinopGen,
+            );
             Int32BinopInputShapeTester::test_all_input_shapes(&raw mut tester);
             i += 1;
         }
@@ -1849,61 +1613,20 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_CMP_ALL_INPUT_SHAPES_MATERIA
 
 pub unsafe fn start_branch_combine_test_branch_combine_int32_cmp_all_input_shapes_materialized_test_test_info() {
     *BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_CMP_ALL_INPUT_SHAPES_MATERIALIZED_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrBranchCombineTestBranchCombineInt32CmpAllInputShapesMaterializedTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"BranchCombineInt32CmpAllInputShapes_materialized".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    344,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_isolate_and_zone(),
-            SuiteApiResolver::<WithZoneMixinTestWithIsolate>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(),
-                344,
-            ),
-            SuiteApiResolver::<WithZoneMixinTestWithIsolate>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(),
-                344,
-            ),
-            UniquePtrBranchCombineTestBranchCombineInt32CmpAllInputShapesMaterializedTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<BranchCombineTestBranchCombineInt32CmpAllInputShapesMaterializedTest>>(TestFactoryImplVtable::<BranchCombineTestBranchCombineInt32CmpAllInputShapesMaterializedTest>::new_branch_combine_test_branch_combine_int32_cmp_all_input_shapes_materialized_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineInt32CmpAllInputShapes_materialized".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 344)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 344), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 344), UniquePtrBranchCombineTestBranchCombineInt32CmpAllInputShapesMaterializedTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BranchCombineTestBranchCombineInt32CmpAllInputShapesMaterializedTest>, UniquePtrBranchCombineTestBranchCombineInt32CmpAllInputShapesMaterializedTest>(TestFactoryImpl::<BranchCombineTestBranchCombineInt32CmpAllInputShapesMaterializedTest>::new_branch_combine_test_branch_combine_int32_cmp_all_input_shapes_materialized_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl BranchCombineTestBranchCombineInt32CmpAllInputShapesMaterializedTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithZoneMixinTestWithIsolate::construct(this as *mut WithZoneMixinTestWithIsolate);
+        TestWithIsolateAndZone::construct(this as *mut TestWithIsolateAndZone);
         *(this as *mut *const rt::Table) =
-            &raw const BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_CMP_ALL_INPUT_SHAPES_MATERIALIZED_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_CMP_ALL_INPUT_SHAPES_MATERIALIZED_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithZoneMixinTestWithIsolate::destroy(this as *mut WithZoneMixinTestWithIsolate);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithIsolateAndZone::destroy(this as *mut TestWithIsolateAndZone); }
 }
 
 #[repr(C)]
@@ -1940,7 +1663,7 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_CMP_ALL_INPUT_SHAPES_MATERIA
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BranchCombineTestBranchCombineInt32CmpAllInputShapesInvertedMaterializedTest {
-    pub base: WithZoneMixinTestWithIsolate,
+    pub base: TestWithIsolateAndZone,
 }
 
 impl BranchCombineTestBranchCombineInt32CmpAllInputShapesInvertedMaterializedTest {
@@ -1948,7 +1671,11 @@ impl BranchCombineTestBranchCombineInt32CmpAllInputShapesInvertedMaterializedTes
         let mut i: usize = 0;
         while i < rt::len(INT32CMP_OPCODES.p()) {
             let mut gen_ = CmpMaterializeBoolGen::new(*(INT32CMP_OPCODES.p() as *mut IrOpcodeValue).add(i), true);
-            let mut tester = Int32BinopInputShapeTester::new(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate), &raw mut gen_ as *mut BinopGen);
+            let mut tester = Int32BinopInputShapeTester::new(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                &raw mut gen_ as *mut BinopGen,
+            );
             Int32BinopInputShapeTester::test_all_input_shapes(&raw mut tester);
             i += 1;
         }
@@ -1961,73 +1688,20 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_CMP_ALL_INPUT_SHAPES_INVERTE
 pub unsafe fn start_branch_combine_test_branch_combine_int32_cmp_all_input_shapes_inverted_materialized_test_test_info()
 {
     *BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_CMP_ALL_INPUT_SHAPES_INVERTED_MATERIALIZED_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrBranchCombineTestBranchCombineInt32CmpAllInputShapesInvertedMaterializedTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"BranchCombineInt32CmpAllInputShapes_inverted_materialized".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    353,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_isolate_and_zone(),
-            SuiteApiResolver::<WithZoneMixinTestWithIsolate>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(),
-                353,
-            ),
-            SuiteApiResolver::<WithZoneMixinTestWithIsolate>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(),
-                353,
-            ),
-            UniquePtrBranchCombineTestBranchCombineInt32CmpAllInputShapesInvertedMaterializedTest::release({
-                *t_4.p() =
-                    make_unique::<
-                        TestFactoryImplVtable<
-                            BranchCombineTestBranchCombineInt32CmpAllInputShapesInvertedMaterializedTest,
-                        >,
-                    >(
-                        TestFactoryImplVtable::<
-                            BranchCombineTestBranchCombineInt32CmpAllInputShapesInvertedMaterializedTest,
-                        >::new_branch_combine_test_branch_combine_int32_cmp_all_input_shapes_inverted_materialized_test(
-                        ),
-                    );
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineInt32CmpAllInputShapes_inverted_materialized".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 353)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 353), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 353), UniquePtrBranchCombineTestBranchCombineInt32CmpAllInputShapesInvertedMaterializedTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BranchCombineTestBranchCombineInt32CmpAllInputShapesInvertedMaterializedTest>, UniquePtrBranchCombineTestBranchCombineInt32CmpAllInputShapesInvertedMaterializedTest>(TestFactoryImpl::<BranchCombineTestBranchCombineInt32CmpAllInputShapesInvertedMaterializedTest>::new_branch_combine_test_branch_combine_int32_cmp_all_input_shapes_inverted_materialized_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl BranchCombineTestBranchCombineInt32CmpAllInputShapesInvertedMaterializedTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithZoneMixinTestWithIsolate::construct(this as *mut WithZoneMixinTestWithIsolate);
+        TestWithIsolateAndZone::construct(this as *mut TestWithIsolateAndZone);
         *(this as *mut *const rt::Table) =
-            &raw const BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_CMP_ALL_INPUT_SHAPES_INVERTED_MATERIALIZED_TEST_VTABLE
-                .0
-                .0
-                .slots as *const rt::Table;
+            rt::table!(BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_CMP_ALL_INPUT_SHAPES_INVERTED_MATERIALIZED_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithZoneMixinTestWithIsolate::destroy(this as *mut WithZoneMixinTestWithIsolate);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithIsolateAndZone::destroy(this as *mut TestWithIsolateAndZone); }
 }
 
 #[repr(C)]
@@ -2064,7 +1738,7 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_CMP_ALL_INPUT_SHAPES_INVERTE
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BranchCombineTestBranchCombineInt32CmpAllInputShapesBranchTrueTest {
-    pub base: WithZoneMixinTestWithIsolate,
+    pub base: TestWithIsolateAndZone,
 }
 
 impl BranchCombineTestBranchCombineInt32CmpAllInputShapesBranchTrueTest {
@@ -2078,7 +1752,11 @@ impl BranchCombineTestBranchCombineInt32CmpAllInputShapesBranchTrueTest {
                 995 + i,
                 -1011 - i,
             );
-            let mut tester = Int32BinopInputShapeTester::new(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate), &raw mut gen_ as *mut BinopGen);
+            let mut tester = Int32BinopInputShapeTester::new(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                &raw mut gen_ as *mut BinopGen,
+            );
             Int32BinopInputShapeTester::test_all_input_shapes(&raw mut tester);
             i += 1;
         }
@@ -2091,61 +1769,20 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_CMP_ALL_INPUT_SHAPES_BRANCH_
 
 pub unsafe fn start_branch_combine_test_branch_combine_int32_cmp_all_input_shapes_branch_true_test_test_info() {
     *BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_CMP_ALL_INPUT_SHAPES_BRANCH_TRUE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrBranchCombineTestBranchCombineInt32CmpAllInputShapesBranchTrueTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"BranchCombineInt32CmpAllInputShapes_branch_true".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    361,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_isolate_and_zone(),
-            SuiteApiResolver::<WithZoneMixinTestWithIsolate>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(),
-                361,
-            ),
-            SuiteApiResolver::<WithZoneMixinTestWithIsolate>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(),
-                361,
-            ),
-            UniquePtrBranchCombineTestBranchCombineInt32CmpAllInputShapesBranchTrueTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<BranchCombineTestBranchCombineInt32CmpAllInputShapesBranchTrueTest>>(TestFactoryImplVtable::<BranchCombineTestBranchCombineInt32CmpAllInputShapesBranchTrueTest>::new_branch_combine_test_branch_combine_int32_cmp_all_input_shapes_branch_true_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineInt32CmpAllInputShapes_branch_true".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 361)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 361), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 361), UniquePtrBranchCombineTestBranchCombineInt32CmpAllInputShapesBranchTrueTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BranchCombineTestBranchCombineInt32CmpAllInputShapesBranchTrueTest>, UniquePtrBranchCombineTestBranchCombineInt32CmpAllInputShapesBranchTrueTest>(TestFactoryImpl::<BranchCombineTestBranchCombineInt32CmpAllInputShapesBranchTrueTest>::new_branch_combine_test_branch_combine_int32_cmp_all_input_shapes_branch_true_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl BranchCombineTestBranchCombineInt32CmpAllInputShapesBranchTrueTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithZoneMixinTestWithIsolate::construct(this as *mut WithZoneMixinTestWithIsolate);
+        TestWithIsolateAndZone::construct(this as *mut TestWithIsolateAndZone);
         *(this as *mut *const rt::Table) =
-            &raw const BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_CMP_ALL_INPUT_SHAPES_BRANCH_TRUE_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_CMP_ALL_INPUT_SHAPES_BRANCH_TRUE_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithZoneMixinTestWithIsolate::destroy(this as *mut WithZoneMixinTestWithIsolate);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithIsolateAndZone::destroy(this as *mut TestWithIsolateAndZone); }
 }
 
 #[repr(C)]
@@ -2182,7 +1819,7 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_CMP_ALL_INPUT_SHAPES_BRANCH_
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BranchCombineTestBranchCombineInt32CmpAllInputShapesBranchFalseTest {
-    pub base: WithZoneMixinTestWithIsolate,
+    pub base: TestWithIsolateAndZone,
 }
 
 impl BranchCombineTestBranchCombineInt32CmpAllInputShapesBranchFalseTest {
@@ -2196,7 +1833,11 @@ impl BranchCombineTestBranchCombineInt32CmpAllInputShapesBranchFalseTest {
                 795 + i,
                 -2011 - i,
             );
-            let mut tester = Int32BinopInputShapeTester::new(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate), &raw mut gen_ as *mut BinopGen);
+            let mut tester = Int32BinopInputShapeTester::new(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                &raw mut gen_ as *mut BinopGen,
+            );
             Int32BinopInputShapeTester::test_all_input_shapes(&raw mut tester);
             i += 1;
         }
@@ -2209,61 +1850,20 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_CMP_ALL_INPUT_SHAPES_BRANCH_
 
 pub unsafe fn start_branch_combine_test_branch_combine_int32_cmp_all_input_shapes_branch_false_test_test_info() {
     *BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_CMP_ALL_INPUT_SHAPES_BRANCH_FALSE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrBranchCombineTestBranchCombineInt32CmpAllInputShapesBranchFalseTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"BranchCombineInt32CmpAllInputShapes_branch_false".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    369,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_isolate_and_zone(),
-            SuiteApiResolver::<WithZoneMixinTestWithIsolate>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(),
-                369,
-            ),
-            SuiteApiResolver::<WithZoneMixinTestWithIsolate>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(),
-                369,
-            ),
-            UniquePtrBranchCombineTestBranchCombineInt32CmpAllInputShapesBranchFalseTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<BranchCombineTestBranchCombineInt32CmpAllInputShapesBranchFalseTest>>(TestFactoryImplVtable::<BranchCombineTestBranchCombineInt32CmpAllInputShapesBranchFalseTest>::new_branch_combine_test_branch_combine_int32_cmp_all_input_shapes_branch_false_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineInt32CmpAllInputShapes_branch_false".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 369)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 369), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 369), UniquePtrBranchCombineTestBranchCombineInt32CmpAllInputShapesBranchFalseTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BranchCombineTestBranchCombineInt32CmpAllInputShapesBranchFalseTest>, UniquePtrBranchCombineTestBranchCombineInt32CmpAllInputShapesBranchFalseTest>(TestFactoryImpl::<BranchCombineTestBranchCombineInt32CmpAllInputShapesBranchFalseTest>::new_branch_combine_test_branch_combine_int32_cmp_all_input_shapes_branch_false_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl BranchCombineTestBranchCombineInt32CmpAllInputShapesBranchFalseTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithZoneMixinTestWithIsolate::construct(this as *mut WithZoneMixinTestWithIsolate);
+        TestWithIsolateAndZone::construct(this as *mut TestWithIsolateAndZone);
         *(this as *mut *const rt::Table) =
-            &raw const BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_CMP_ALL_INPUT_SHAPES_BRANCH_FALSE_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_CMP_ALL_INPUT_SHAPES_BRANCH_FALSE_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithZoneMixinTestWithIsolate::destroy(this as *mut WithZoneMixinTestWithIsolate);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithIsolateAndZone::destroy(this as *mut TestWithIsolateAndZone); }
 }
 
 #[repr(C)]
@@ -2300,7 +1900,7 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_CMP_ALL_INPUT_SHAPES_BRANCH_
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BranchCombineTestBranchCombineInt32CmpAllInputShapesInverseBranchTrueTest {
-    pub base: WithZoneMixinTestWithIsolate,
+    pub base: TestWithIsolateAndZone,
 }
 
 impl BranchCombineTestBranchCombineInt32CmpAllInputShapesInverseBranchTrueTest {
@@ -2314,7 +1914,11 @@ impl BranchCombineTestBranchCombineInt32CmpAllInputShapesInverseBranchTrueTest {
                 695 + i,
                 -3011 - i,
             );
-            let mut tester = Int32BinopInputShapeTester::new(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate), &raw mut gen_ as *mut BinopGen);
+            let mut tester = Int32BinopInputShapeTester::new(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                &raw mut gen_ as *mut BinopGen,
+            );
             Int32BinopInputShapeTester::test_all_input_shapes(&raw mut tester);
             i += 1;
         }
@@ -2327,73 +1931,20 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_CMP_ALL_INPUT_SHAPES_INVERSE
 
 pub unsafe fn start_branch_combine_test_branch_combine_int32_cmp_all_input_shapes_inverse_branch_true_test_test_info() {
     *BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_CMP_ALL_INPUT_SHAPES_INVERSE_BRANCH_TRUE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrBranchCombineTestBranchCombineInt32CmpAllInputShapesInverseBranchTrueTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"BranchCombineInt32CmpAllInputShapes_inverse_branch_true".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    378,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_isolate_and_zone(),
-            SuiteApiResolver::<WithZoneMixinTestWithIsolate>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(),
-                378,
-            ),
-            SuiteApiResolver::<WithZoneMixinTestWithIsolate>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(),
-                378,
-            ),
-            UniquePtrBranchCombineTestBranchCombineInt32CmpAllInputShapesInverseBranchTrueTest::release({
-                *t_4.p() =
-                    make_unique::<
-                        TestFactoryImplVtable<
-                            BranchCombineTestBranchCombineInt32CmpAllInputShapesInverseBranchTrueTest,
-                        >,
-                    >(
-                        TestFactoryImplVtable::<
-                            BranchCombineTestBranchCombineInt32CmpAllInputShapesInverseBranchTrueTest,
-                        >::new_branch_combine_test_branch_combine_int32_cmp_all_input_shapes_inverse_branch_true_test(
-                        ),
-                    );
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineInt32CmpAllInputShapes_inverse_branch_true".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 378)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 378), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 378), UniquePtrBranchCombineTestBranchCombineInt32CmpAllInputShapesInverseBranchTrueTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BranchCombineTestBranchCombineInt32CmpAllInputShapesInverseBranchTrueTest>, UniquePtrBranchCombineTestBranchCombineInt32CmpAllInputShapesInverseBranchTrueTest>(TestFactoryImpl::<BranchCombineTestBranchCombineInt32CmpAllInputShapesInverseBranchTrueTest>::new_branch_combine_test_branch_combine_int32_cmp_all_input_shapes_inverse_branch_true_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl BranchCombineTestBranchCombineInt32CmpAllInputShapesInverseBranchTrueTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithZoneMixinTestWithIsolate::construct(this as *mut WithZoneMixinTestWithIsolate);
+        TestWithIsolateAndZone::construct(this as *mut TestWithIsolateAndZone);
         *(this as *mut *const rt::Table) =
-            &raw const BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_CMP_ALL_INPUT_SHAPES_INVERSE_BRANCH_TRUE_TEST_VTABLE
-                .0
-                .0
-                .slots as *const rt::Table;
+            rt::table!(BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_CMP_ALL_INPUT_SHAPES_INVERSE_BRANCH_TRUE_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithZoneMixinTestWithIsolate::destroy(this as *mut WithZoneMixinTestWithIsolate);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithIsolateAndZone::destroy(this as *mut TestWithIsolateAndZone); }
 }
 
 #[repr(C)]
@@ -2430,7 +1981,7 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_CMP_ALL_INPUT_SHAPES_INVERSE
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BranchCombineTestBranchCombineInt32CmpAllInputShapesInverseBranchFalseTest {
-    pub base: WithZoneMixinTestWithIsolate,
+    pub base: TestWithIsolateAndZone,
 }
 
 impl BranchCombineTestBranchCombineInt32CmpAllInputShapesInverseBranchFalseTest {
@@ -2444,7 +1995,11 @@ impl BranchCombineTestBranchCombineInt32CmpAllInputShapesInverseBranchFalseTest 
                 595 + i,
                 -4011 - i,
             );
-            let mut tester = Int32BinopInputShapeTester::new(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate), &raw mut gen_ as *mut BinopGen);
+            let mut tester = Int32BinopInputShapeTester::new(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                &raw mut gen_ as *mut BinopGen,
+            );
             Int32BinopInputShapeTester::test_all_input_shapes(&raw mut tester);
             i += 1;
         }
@@ -2458,73 +2013,20 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_CMP_ALL_INPUT_SHAPES_INVERSE
 pub unsafe fn start_branch_combine_test_branch_combine_int32_cmp_all_input_shapes_inverse_branch_false_test_test_info()
 {
     *BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_CMP_ALL_INPUT_SHAPES_INVERSE_BRANCH_FALSE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrBranchCombineTestBranchCombineInt32CmpAllInputShapesInverseBranchFalseTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"BranchCombineInt32CmpAllInputShapes_inverse_branch_false".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    387,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_isolate_and_zone(),
-            SuiteApiResolver::<WithZoneMixinTestWithIsolate>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(),
-                387,
-            ),
-            SuiteApiResolver::<WithZoneMixinTestWithIsolate>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(),
-                387,
-            ),
-            UniquePtrBranchCombineTestBranchCombineInt32CmpAllInputShapesInverseBranchFalseTest::release({
-                *t_4.p() =
-                    make_unique::<
-                        TestFactoryImplVtable<
-                            BranchCombineTestBranchCombineInt32CmpAllInputShapesInverseBranchFalseTest,
-                        >,
-                    >(
-                        TestFactoryImplVtable::<
-                            BranchCombineTestBranchCombineInt32CmpAllInputShapesInverseBranchFalseTest,
-                        >::new_branch_combine_test_branch_combine_int32_cmp_all_input_shapes_inverse_branch_false_test(
-                        ),
-                    );
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineInt32CmpAllInputShapes_inverse_branch_false".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 387)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 387), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 387), UniquePtrBranchCombineTestBranchCombineInt32CmpAllInputShapesInverseBranchFalseTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BranchCombineTestBranchCombineInt32CmpAllInputShapesInverseBranchFalseTest>, UniquePtrBranchCombineTestBranchCombineInt32CmpAllInputShapesInverseBranchFalseTest>(TestFactoryImpl::<BranchCombineTestBranchCombineInt32CmpAllInputShapesInverseBranchFalseTest>::new_branch_combine_test_branch_combine_int32_cmp_all_input_shapes_inverse_branch_false_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl BranchCombineTestBranchCombineInt32CmpAllInputShapesInverseBranchFalseTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithZoneMixinTestWithIsolate::construct(this as *mut WithZoneMixinTestWithIsolate);
+        TestWithIsolateAndZone::construct(this as *mut TestWithIsolateAndZone);
         *(this as *mut *const rt::Table) =
-            &raw const BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_CMP_ALL_INPUT_SHAPES_INVERSE_BRANCH_FALSE_TEST_VTABLE
-                .0
-                .0
-                .slots as *const rt::Table;
+            rt::table!(BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_CMP_ALL_INPUT_SHAPES_INVERSE_BRANCH_FALSE_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithZoneMixinTestWithIsolate::destroy(this as *mut WithZoneMixinTestWithIsolate);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithIsolateAndZone::destroy(this as *mut TestWithIsolateAndZone); }
 }
 
 #[repr(C)]
@@ -2561,7 +2063,7 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_CMP_ALL_INPUT_SHAPES_INVERSE
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BranchCombineTestBranchCombineFloat64ComparesTest {
-    pub base: WithZoneMixinTestWithIsolate,
+    pub base: TestWithIsolateAndZone,
 }
 
 impl BranchCombineTestBranchCombineFloat64ComparesTest {
@@ -2583,26 +2085,19 @@ impl BranchCombineTestBranchCombineFloat64ComparesTest {
             let cmp = *(&raw mut cmps as *mut CompareWrapper).add(c);
             for invert in 0..2i32 {
                 rt::object!(
-                    m =
-                        RawMachineAssemblerTesterVtable::<i32>::construct_i32(
-                            WithIsolateScopeMixinVtable::<
-                                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                            >::i_isolate(
-                                this as *const WithIsolateScopeMixinVtable<
-                                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                                >
-                            ),
-                            WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate)
-                        )
+                    m = RawMachineAssemblerTester::<i32>::construct_i32(
+                        TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                        TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone)
+                    )
                 );
                 let a = RawMachineAssembler::load_from_pointer(
-                    &raw mut (*m).base_raw_machine_assembler,
+                    rt::base_after::<CallHelper<i32>, _, _>(m),
                     &raw mut input_a as *mut rt::c_void,
                     MachineType::Float64(),
                     0,
                 );
                 let b = RawMachineAssembler::load_from_pointer(
-                    &raw mut (*m).base_raw_machine_assembler,
+                    rt::base_after::<CallHelper<i32>, _, _>(m),
                     &raw mut input_b as *mut rt::c_void,
                     MachineType::Float64(),
                     0,
@@ -2612,27 +2107,27 @@ impl BranchCombineTestBranchCombineFloat64ComparesTest {
                 let mut cond = cmp.make_node(m, a, b);
                 if invert != 0 {
                     cond = RawMachineAssembler::word32_equal(
-                        &raw mut (*m).base_raw_machine_assembler,
+                        rt::base_after::<CallHelper<i32>, _, _>(m),
                         cond,
-                        RawMachineAssembler::int32_constant(&raw mut (*m).base_raw_machine_assembler, 0),
+                        RawMachineAssembler::int32_constant(rt::base_after::<CallHelper<i32>, _, _>(m), 0),
                     );
                 }
                 RawMachineAssembler::branch(
-                    &raw mut (*m).base_raw_machine_assembler,
+                    rt::base_after::<CallHelper<i32>, _, _>(m),
                     cond,
                     &raw mut blocka,
                     &raw mut blockb,
                     BranchHint::None,
                 );
-                RawMachineAssembler::bind(&raw mut (*m).base_raw_machine_assembler, &raw mut blocka);
+                RawMachineAssembler::bind(rt::base_after::<CallHelper<i32>, _, _>(m), &raw mut blocka);
                 RawMachineAssembler::return_(
-                    &raw mut (*m).base_raw_machine_assembler,
-                    RawMachineAssembler::int32_constant(&raw mut (*m).base_raw_machine_assembler, eq_constant),
+                    rt::base_after::<CallHelper<i32>, _, _>(m),
+                    RawMachineAssembler::int32_constant(rt::base_after::<CallHelper<i32>, _, _>(m), eq_constant),
                 );
-                RawMachineAssembler::bind(&raw mut (*m).base_raw_machine_assembler, &raw mut blockb);
+                RawMachineAssembler::bind(rt::base_after::<CallHelper<i32>, _, _>(m), &raw mut blockb);
                 RawMachineAssembler::return_(
-                    &raw mut (*m).base_raw_machine_assembler,
-                    RawMachineAssembler::int32_constant(&raw mut (*m).base_raw_machine_assembler, ne_constant),
+                    rt::base_after::<CallHelper<i32>, _, _>(m),
+                    RawMachineAssembler::int32_constant(rt::base_after::<CallHelper<i32>, _, _>(m), ne_constant),
                 );
                 let mut i: usize = 0;
                 while i < arraysize!(inputs) {
@@ -2667,60 +2162,19 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_FLOAT64_COMPARES_TEST_TEST_INFO: r
 
 pub unsafe fn start_branch_combine_test_branch_combine_float64_compares_test_test_info() {
     *BRANCH_COMBINE_TEST_BRANCH_COMBINE_FLOAT64_COMPARES_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrBranchCombineTestBranchCombineFloat64ComparesTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"BranchCombineFloat64Compares".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    395,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_isolate_and_zone(),
-            SuiteApiResolver::<WithZoneMixinTestWithIsolate>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(),
-                395,
-            ),
-            SuiteApiResolver::<WithZoneMixinTestWithIsolate>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(),
-                395,
-            ),
-            UniquePtrBranchCombineTestBranchCombineFloat64ComparesTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<BranchCombineTestBranchCombineFloat64ComparesTest>>(TestFactoryImplVtable::<BranchCombineTestBranchCombineFloat64ComparesTest>::new_branch_combine_test_branch_combine_float64_compares_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineFloat64Compares".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 395)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 395), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 395), UniquePtrBranchCombineTestBranchCombineFloat64ComparesTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BranchCombineTestBranchCombineFloat64ComparesTest>, UniquePtrBranchCombineTestBranchCombineFloat64ComparesTest>(TestFactoryImpl::<BranchCombineTestBranchCombineFloat64ComparesTest>::new_branch_combine_test_branch_combine_float64_compares_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl BranchCombineTestBranchCombineFloat64ComparesTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithZoneMixinTestWithIsolate::construct(this as *mut WithZoneMixinTestWithIsolate);
-        *(this as *mut *const rt::Table) =
-            &raw const BRANCH_COMBINE_TEST_BRANCH_COMBINE_FLOAT64_COMPARES_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithIsolateAndZone::construct(this as *mut TestWithIsolateAndZone);
+        *(this as *mut *const rt::Table) = rt::table!(BRANCH_COMBINE_TEST_BRANCH_COMBINE_FLOAT64_COMPARES_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithZoneMixinTestWithIsolate::destroy(this as *mut WithZoneMixinTestWithIsolate);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithIsolateAndZone::destroy(this as *mut TestWithIsolateAndZone); }
 }
 
 #[repr(C)]
@@ -2755,7 +2209,7 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_FLOAT64_COMPARES_TEST_VTABLE: rt::
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BranchCombineTestBranchCombineEffectLevelTest {
-    pub base: WithZoneMixinTestWithIsolate,
+    pub base: TestWithIsolateAndZone,
 }
 
 impl BranchCombineTestBranchCombineEffectLevelTest {
@@ -2763,47 +2217,52 @@ impl BranchCombineTestBranchCombineEffectLevelTest {
         // Test that the load doesn't get folded into the branch, as there's a store
         // between them. See http://crbug.com/611976.
         let mut input: i32 = 0;
-        rt::object!(m = RawMachineAssemblerTesterVtable::<i32>::construct_i32(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate)));
+        rt::object!(
+            m = RawMachineAssemblerTester::<i32>::construct_i32(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone)
+            )
+        );
         let a = RawMachineAssembler::load_from_pointer(
-            &raw mut (*m).base_raw_machine_assembler,
+            rt::base_after::<CallHelper<i32>, _, _>(m),
             &raw mut input as *mut rt::c_void,
             MachineType::Int32(),
             0,
         );
         let compare = RawMachineAssembler::word32_and(
-            &raw mut (*m).base_raw_machine_assembler,
+            rt::base_after::<CallHelper<i32>, _, _>(m),
             a,
-            RawMachineAssembler::int32_constant(&raw mut (*m).base_raw_machine_assembler, 1),
+            RawMachineAssembler::int32_constant(rt::base_after::<CallHelper<i32>, _, _>(m), 1),
         );
         let equal = RawMachineAssembler::word32_equal(
-            &raw mut (*m).base_raw_machine_assembler,
+            rt::base_after::<CallHelper<i32>, _, _>(m),
             compare,
-            RawMachineAssembler::int32_constant(&raw mut (*m).base_raw_machine_assembler, 0),
+            RawMachineAssembler::int32_constant(rt::base_after::<CallHelper<i32>, _, _>(m), 0),
         );
         RawMachineAssembler::store_to_pointer(
-            &raw mut (*m).base_raw_machine_assembler,
+            rt::base_after::<CallHelper<i32>, _, _>(m),
             &raw mut input as *mut rt::c_void,
             MachineRepresentation::Word32,
-            RawMachineAssembler::int32_constant(&raw mut (*m).base_raw_machine_assembler, 1),
+            RawMachineAssembler::int32_constant(rt::base_after::<CallHelper<i32>, _, _>(m), 1),
         );
         rt::scoped!(RawMachineLabel, blocka = RawMachineLabel::new(RawMachineLabelType::NonDeferred));
         rt::scoped!(RawMachineLabel, blockb = RawMachineLabel::new(RawMachineLabelType::NonDeferred));
         RawMachineAssembler::branch(
-            &raw mut (*m).base_raw_machine_assembler,
+            rt::base_after::<CallHelper<i32>, _, _>(m),
             equal,
             &raw mut blocka,
             &raw mut blockb,
             BranchHint::None,
         );
-        RawMachineAssembler::bind(&raw mut (*m).base_raw_machine_assembler, &raw mut blocka);
+        RawMachineAssembler::bind(rt::base_after::<CallHelper<i32>, _, _>(m), &raw mut blocka);
         RawMachineAssembler::return_(
-            &raw mut (*m).base_raw_machine_assembler,
-            RawMachineAssembler::int32_constant(&raw mut (*m).base_raw_machine_assembler, 42),
+            rt::base_after::<CallHelper<i32>, _, _>(m),
+            RawMachineAssembler::int32_constant(rt::base_after::<CallHelper<i32>, _, _>(m), 42),
         );
-        RawMachineAssembler::bind(&raw mut (*m).base_raw_machine_assembler, &raw mut blockb);
+        RawMachineAssembler::bind(rt::base_after::<CallHelper<i32>, _, _>(m), &raw mut blockb);
         RawMachineAssembler::return_(
-            &raw mut (*m).base_raw_machine_assembler,
-            RawMachineAssembler::int32_constant(&raw mut (*m).base_raw_machine_assembler, 0),
+            rt::base_after::<CallHelper<i32>, _, _>(m),
+            RawMachineAssembler::int32_constant(rt::base_after::<CallHelper<i32>, _, _>(m), 0),
         );
         check_eq!(42, CallHelper::<i32>::call(m as *mut CallHelper<i32>), c"42 == m.Call()");
     }
@@ -2813,60 +2272,19 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_EFFECT_LEVEL_TEST_TEST_INFO: rt::L
 
 pub unsafe fn start_branch_combine_test_branch_combine_effect_level_test_test_info() {
     *BRANCH_COMBINE_TEST_BRANCH_COMBINE_EFFECT_LEVEL_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrBranchCombineTestBranchCombineEffectLevelTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"BranchCombineEffectLevel".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    442,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_isolate_and_zone(),
-            SuiteApiResolver::<WithZoneMixinTestWithIsolate>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(),
-                442,
-            ),
-            SuiteApiResolver::<WithZoneMixinTestWithIsolate>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(),
-                442,
-            ),
-            UniquePtrBranchCombineTestBranchCombineEffectLevelTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<BranchCombineTestBranchCombineEffectLevelTest>>(TestFactoryImplVtable::<BranchCombineTestBranchCombineEffectLevelTest>::new_branch_combine_test_branch_combine_effect_level_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineEffectLevel".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 442)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 442), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 442), UniquePtrBranchCombineTestBranchCombineEffectLevelTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BranchCombineTestBranchCombineEffectLevelTest>, UniquePtrBranchCombineTestBranchCombineEffectLevelTest>(TestFactoryImpl::<BranchCombineTestBranchCombineEffectLevelTest>::new_branch_combine_test_branch_combine_effect_level_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl BranchCombineTestBranchCombineEffectLevelTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithZoneMixinTestWithIsolate::construct(this as *mut WithZoneMixinTestWithIsolate);
-        *(this as *mut *const rt::Table) =
-            &raw const BRANCH_COMBINE_TEST_BRANCH_COMBINE_EFFECT_LEVEL_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithIsolateAndZone::construct(this as *mut TestWithIsolateAndZone);
+        *(this as *mut *const rt::Table) = rt::table!(BRANCH_COMBINE_TEST_BRANCH_COMBINE_EFFECT_LEVEL_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithZoneMixinTestWithIsolate::destroy(this as *mut WithZoneMixinTestWithIsolate);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithIsolateAndZone::destroy(this as *mut TestWithIsolateAndZone); }
 }
 
 #[repr(C)]
@@ -2901,46 +2319,53 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_EFFECT_LEVEL_TEST_VTABLE: rt::Cons
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BranchCombineTestBranchCombineInt32AddLessThanZeroTest {
-    pub base: WithZoneMixinTestWithIsolate,
+    pub base: TestWithIsolateAndZone,
 }
 
 impl BranchCombineTestBranchCombineInt32AddLessThanZeroTest {
     pub unsafe fn test_body(this: *mut Self) {
         let t_constant: i32 = -1033;
         let f_constant: i32 = 825118;
-        rt::object!(m = RawMachineAssemblerTesterVtable::<i32>::construct_machine_type_machine_type_i32(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate), MachineType::Int32(), MachineType::Int32()));
-        let p0 = RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 0);
-        let p1 = RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 1);
-        let add = RawMachineAssembler::int32_add(&raw mut (*m).base_raw_machine_assembler, p0, p1);
+        rt::object!(
+            m = RawMachineAssemblerTester::<i32>::construct_machine_type_machine_type_i32(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                MachineType::Int32(),
+                MachineType::Int32()
+            )
+        );
+        let p0 = RawMachineAssembler::parameter(rt::base_after::<CallHelper<i32>, _, _>(m), 0);
+        let p1 = RawMachineAssembler::parameter(rt::base_after::<CallHelper<i32>, _, _>(m), 1);
+        let add = RawMachineAssembler::int32_add(rt::base_after::<CallHelper<i32>, _, _>(m), p0, p1);
         let compare = RawMachineAssembler::int32_less_than(
-            &raw mut (*m).base_raw_machine_assembler,
+            rt::base_after::<CallHelper<i32>, _, _>(m),
             add,
-            RawMachineAssembler::int32_constant(&raw mut (*m).base_raw_machine_assembler, 0),
+            RawMachineAssembler::int32_constant(rt::base_after::<CallHelper<i32>, _, _>(m), 0),
         );
         rt::scoped!(RawMachineLabel, blocka = RawMachineLabel::new(RawMachineLabelType::NonDeferred));
         rt::scoped!(RawMachineLabel, blockb = RawMachineLabel::new(RawMachineLabelType::NonDeferred));
         RawMachineAssembler::branch(
-            &raw mut (*m).base_raw_machine_assembler,
+            rt::base_after::<CallHelper<i32>, _, _>(m),
             compare,
             &raw mut blocka,
             &raw mut blockb,
             BranchHint::None,
         );
-        RawMachineAssembler::bind(&raw mut (*m).base_raw_machine_assembler, &raw mut blocka);
+        RawMachineAssembler::bind(rt::base_after::<CallHelper<i32>, _, _>(m), &raw mut blocka);
         RawMachineAssembler::return_(
-            &raw mut (*m).base_raw_machine_assembler,
-            RawMachineAssembler::int32_constant(&raw mut (*m).base_raw_machine_assembler, t_constant),
+            rt::base_after::<CallHelper<i32>, _, _>(m),
+            RawMachineAssembler::int32_constant(rt::base_after::<CallHelper<i32>, _, _>(m), t_constant),
         );
-        RawMachineAssembler::bind(&raw mut (*m).base_raw_machine_assembler, &raw mut blockb);
+        RawMachineAssembler::bind(rt::base_after::<CallHelper<i32>, _, _>(m), &raw mut blockb);
         RawMachineAssembler::return_(
-            &raw mut (*m).base_raw_machine_assembler,
-            RawMachineAssembler::int32_constant(&raw mut (*m).base_raw_machine_assembler, f_constant),
+            rt::base_after::<CallHelper<i32>, _, _>(m),
+            RawMachineAssembler::int32_constant(rt::base_after::<CallHelper<i32>, _, _>(m), f_constant),
         );
         let range = ValueHelper::int32_vector();
         for a in rt::values(range.begin(), range.end()) {
             let range_2 = ValueHelper::int32_vector();
             for b in rt::values(range_2.begin(), range_2.end()) {
-                let expect: i32 = if add_with_wraparound(a, b) < 0 { t_constant } else { f_constant };
+                let expect: i32 = if add_with_wraparound_i32(a, b) < 0 { t_constant } else { f_constant };
                 check_eq!(
                     expect,
                     CallHelper::<i32>::call_6::<i32>(m as *mut CallHelper<i32>, a, b),
@@ -2956,61 +2381,20 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_ADD_LESS_THAN_ZERO_TEST_TEST
 
 pub unsafe fn start_branch_combine_test_branch_combine_int32_add_less_than_zero_test_test_info() {
     *BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_ADD_LESS_THAN_ZERO_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrBranchCombineTestBranchCombineInt32AddLessThanZeroTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"BranchCombineInt32AddLessThanZero".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    463,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_isolate_and_zone(),
-            SuiteApiResolver::<WithZoneMixinTestWithIsolate>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(),
-                463,
-            ),
-            SuiteApiResolver::<WithZoneMixinTestWithIsolate>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(),
-                463,
-            ),
-            UniquePtrBranchCombineTestBranchCombineInt32AddLessThanZeroTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<BranchCombineTestBranchCombineInt32AddLessThanZeroTest>>(TestFactoryImplVtable::<BranchCombineTestBranchCombineInt32AddLessThanZeroTest>::new_branch_combine_test_branch_combine_int32_add_less_than_zero_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineInt32AddLessThanZero".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 463)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 463), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 463), UniquePtrBranchCombineTestBranchCombineInt32AddLessThanZeroTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BranchCombineTestBranchCombineInt32AddLessThanZeroTest>, UniquePtrBranchCombineTestBranchCombineInt32AddLessThanZeroTest>(TestFactoryImpl::<BranchCombineTestBranchCombineInt32AddLessThanZeroTest>::new_branch_combine_test_branch_combine_int32_add_less_than_zero_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl BranchCombineTestBranchCombineInt32AddLessThanZeroTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithZoneMixinTestWithIsolate::construct(this as *mut WithZoneMixinTestWithIsolate);
+        TestWithIsolateAndZone::construct(this as *mut TestWithIsolateAndZone);
         *(this as *mut *const rt::Table) =
-            &raw const BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_ADD_LESS_THAN_ZERO_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_ADD_LESS_THAN_ZERO_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithZoneMixinTestWithIsolate::destroy(this as *mut WithZoneMixinTestWithIsolate);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithIsolateAndZone::destroy(this as *mut TestWithIsolateAndZone); }
 }
 
 #[repr(C)]
@@ -3046,46 +2430,53 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_ADD_LESS_THAN_ZERO_TEST_VTAB
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BranchCombineTestBranchCombineInt32AddGreaterThanOrEqualZeroTest {
-    pub base: WithZoneMixinTestWithIsolate,
+    pub base: TestWithIsolateAndZone,
 }
 
 impl BranchCombineTestBranchCombineInt32AddGreaterThanOrEqualZeroTest {
     pub unsafe fn test_body(this: *mut Self) {
         let t_constant: i32 = -1033;
         let f_constant: i32 = 825118;
-        rt::object!(m = RawMachineAssemblerTesterVtable::<i32>::construct_machine_type_machine_type_i32(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate), MachineType::Int32(), MachineType::Int32()));
-        let p0 = RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 0);
-        let p1 = RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 1);
-        let add = RawMachineAssembler::int32_add(&raw mut (*m).base_raw_machine_assembler, p0, p1);
+        rt::object!(
+            m = RawMachineAssemblerTester::<i32>::construct_machine_type_machine_type_i32(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                MachineType::Int32(),
+                MachineType::Int32()
+            )
+        );
+        let p0 = RawMachineAssembler::parameter(rt::base_after::<CallHelper<i32>, _, _>(m), 0);
+        let p1 = RawMachineAssembler::parameter(rt::base_after::<CallHelper<i32>, _, _>(m), 1);
+        let add = RawMachineAssembler::int32_add(rt::base_after::<CallHelper<i32>, _, _>(m), p0, p1);
         let compare = RawMachineAssembler::int32_greater_than_or_equal(
-            &raw mut (*m).base_raw_machine_assembler,
+            rt::base_after::<CallHelper<i32>, _, _>(m),
             add,
-            RawMachineAssembler::int32_constant(&raw mut (*m).base_raw_machine_assembler, 0),
+            RawMachineAssembler::int32_constant(rt::base_after::<CallHelper<i32>, _, _>(m), 0),
         );
         rt::scoped!(RawMachineLabel, blocka = RawMachineLabel::new(RawMachineLabelType::NonDeferred));
         rt::scoped!(RawMachineLabel, blockb = RawMachineLabel::new(RawMachineLabelType::NonDeferred));
         RawMachineAssembler::branch(
-            &raw mut (*m).base_raw_machine_assembler,
+            rt::base_after::<CallHelper<i32>, _, _>(m),
             compare,
             &raw mut blocka,
             &raw mut blockb,
             BranchHint::None,
         );
-        RawMachineAssembler::bind(&raw mut (*m).base_raw_machine_assembler, &raw mut blocka);
+        RawMachineAssembler::bind(rt::base_after::<CallHelper<i32>, _, _>(m), &raw mut blocka);
         RawMachineAssembler::return_(
-            &raw mut (*m).base_raw_machine_assembler,
-            RawMachineAssembler::int32_constant(&raw mut (*m).base_raw_machine_assembler, t_constant),
+            rt::base_after::<CallHelper<i32>, _, _>(m),
+            RawMachineAssembler::int32_constant(rt::base_after::<CallHelper<i32>, _, _>(m), t_constant),
         );
-        RawMachineAssembler::bind(&raw mut (*m).base_raw_machine_assembler, &raw mut blockb);
+        RawMachineAssembler::bind(rt::base_after::<CallHelper<i32>, _, _>(m), &raw mut blockb);
         RawMachineAssembler::return_(
-            &raw mut (*m).base_raw_machine_assembler,
-            RawMachineAssembler::int32_constant(&raw mut (*m).base_raw_machine_assembler, f_constant),
+            rt::base_after::<CallHelper<i32>, _, _>(m),
+            RawMachineAssembler::int32_constant(rt::base_after::<CallHelper<i32>, _, _>(m), f_constant),
         );
         let range = ValueHelper::int32_vector();
         for a in rt::values(range.begin(), range.end()) {
             let range_2 = ValueHelper::int32_vector();
             for b in rt::values(range_2.begin(), range_2.end()) {
-                let expect: i32 = if add_with_wraparound(a, b) >= 0 { t_constant } else { f_constant };
+                let expect: i32 = if add_with_wraparound_i32(a, b) >= 0 { t_constant } else { f_constant };
                 check_eq!(
                     expect,
                     CallHelper::<i32>::call_6::<i32>(m as *mut CallHelper<i32>, a, b),
@@ -3102,61 +2493,20 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_ADD_GREATER_THAN_OR_EQUAL_ZE
 
 pub unsafe fn start_branch_combine_test_branch_combine_int32_add_greater_than_or_equal_zero_test_test_info() {
     *BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_ADD_GREATER_THAN_OR_EQUAL_ZERO_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrBranchCombineTestBranchCombineInt32AddGreaterThanOrEqualZeroTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"BranchCombineInt32AddGreaterThanOrEqualZero".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    490,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_isolate_and_zone(),
-            SuiteApiResolver::<WithZoneMixinTestWithIsolate>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(),
-                490,
-            ),
-            SuiteApiResolver::<WithZoneMixinTestWithIsolate>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(),
-                490,
-            ),
-            UniquePtrBranchCombineTestBranchCombineInt32AddGreaterThanOrEqualZeroTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<BranchCombineTestBranchCombineInt32AddGreaterThanOrEqualZeroTest>>(TestFactoryImplVtable::<BranchCombineTestBranchCombineInt32AddGreaterThanOrEqualZeroTest>::new_branch_combine_test_branch_combine_int32_add_greater_than_or_equal_zero_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineInt32AddGreaterThanOrEqualZero".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 490)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 490), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 490), UniquePtrBranchCombineTestBranchCombineInt32AddGreaterThanOrEqualZeroTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BranchCombineTestBranchCombineInt32AddGreaterThanOrEqualZeroTest>, UniquePtrBranchCombineTestBranchCombineInt32AddGreaterThanOrEqualZeroTest>(TestFactoryImpl::<BranchCombineTestBranchCombineInt32AddGreaterThanOrEqualZeroTest>::new_branch_combine_test_branch_combine_int32_add_greater_than_or_equal_zero_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl BranchCombineTestBranchCombineInt32AddGreaterThanOrEqualZeroTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithZoneMixinTestWithIsolate::construct(this as *mut WithZoneMixinTestWithIsolate);
+        TestWithIsolateAndZone::construct(this as *mut TestWithIsolateAndZone);
         *(this as *mut *const rt::Table) =
-            &raw const BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_ADD_GREATER_THAN_OR_EQUAL_ZERO_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_ADD_GREATER_THAN_OR_EQUAL_ZERO_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithZoneMixinTestWithIsolate::destroy(this as *mut WithZoneMixinTestWithIsolate);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithIsolateAndZone::destroy(this as *mut TestWithIsolateAndZone); }
 }
 
 #[repr(C)]
@@ -3193,46 +2543,53 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_ADD_GREATER_THAN_OR_EQUAL_ZE
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BranchCombineTestBranchCombineInt32ZeroGreaterThanAddTest {
-    pub base: WithZoneMixinTestWithIsolate,
+    pub base: TestWithIsolateAndZone,
 }
 
 impl BranchCombineTestBranchCombineInt32ZeroGreaterThanAddTest {
     pub unsafe fn test_body(this: *mut Self) {
         let t_constant: i32 = -1033;
         let f_constant: i32 = 825118;
-        rt::object!(m = RawMachineAssemblerTesterVtable::<i32>::construct_machine_type_machine_type_i32(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate), MachineType::Int32(), MachineType::Int32()));
-        let p0 = RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 0);
-        let p1 = RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 1);
-        let add = RawMachineAssembler::int32_add(&raw mut (*m).base_raw_machine_assembler, p0, p1);
+        rt::object!(
+            m = RawMachineAssemblerTester::<i32>::construct_machine_type_machine_type_i32(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                MachineType::Int32(),
+                MachineType::Int32()
+            )
+        );
+        let p0 = RawMachineAssembler::parameter(rt::base_after::<CallHelper<i32>, _, _>(m), 0);
+        let p1 = RawMachineAssembler::parameter(rt::base_after::<CallHelper<i32>, _, _>(m), 1);
+        let add = RawMachineAssembler::int32_add(rt::base_after::<CallHelper<i32>, _, _>(m), p0, p1);
         let compare = RawMachineAssembler::int32_greater_than(
-            &raw mut (*m).base_raw_machine_assembler,
-            RawMachineAssembler::int32_constant(&raw mut (*m).base_raw_machine_assembler, 0),
+            rt::base_after::<CallHelper<i32>, _, _>(m),
+            RawMachineAssembler::int32_constant(rt::base_after::<CallHelper<i32>, _, _>(m), 0),
             add,
         );
         rt::scoped!(RawMachineLabel, blocka = RawMachineLabel::new(RawMachineLabelType::NonDeferred));
         rt::scoped!(RawMachineLabel, blockb = RawMachineLabel::new(RawMachineLabelType::NonDeferred));
         RawMachineAssembler::branch(
-            &raw mut (*m).base_raw_machine_assembler,
+            rt::base_after::<CallHelper<i32>, _, _>(m),
             compare,
             &raw mut blocka,
             &raw mut blockb,
             BranchHint::None,
         );
-        RawMachineAssembler::bind(&raw mut (*m).base_raw_machine_assembler, &raw mut blocka);
+        RawMachineAssembler::bind(rt::base_after::<CallHelper<i32>, _, _>(m), &raw mut blocka);
         RawMachineAssembler::return_(
-            &raw mut (*m).base_raw_machine_assembler,
-            RawMachineAssembler::int32_constant(&raw mut (*m).base_raw_machine_assembler, t_constant),
+            rt::base_after::<CallHelper<i32>, _, _>(m),
+            RawMachineAssembler::int32_constant(rt::base_after::<CallHelper<i32>, _, _>(m), t_constant),
         );
-        RawMachineAssembler::bind(&raw mut (*m).base_raw_machine_assembler, &raw mut blockb);
+        RawMachineAssembler::bind(rt::base_after::<CallHelper<i32>, _, _>(m), &raw mut blockb);
         RawMachineAssembler::return_(
-            &raw mut (*m).base_raw_machine_assembler,
-            RawMachineAssembler::int32_constant(&raw mut (*m).base_raw_machine_assembler, f_constant),
+            rt::base_after::<CallHelper<i32>, _, _>(m),
+            RawMachineAssembler::int32_constant(rt::base_after::<CallHelper<i32>, _, _>(m), f_constant),
         );
         let range = ValueHelper::int32_vector();
         for a in rt::values(range.begin(), range.end()) {
             let range_2 = ValueHelper::int32_vector();
             for b in rt::values(range_2.begin(), range_2.end()) {
-                let expect: i32 = if 0 > add_with_wraparound(a, b) { t_constant } else { f_constant };
+                let expect: i32 = if 0 > add_with_wraparound_i32(a, b) { t_constant } else { f_constant };
                 check_eq!(
                     expect,
                     CallHelper::<i32>::call_6::<i32>(m as *mut CallHelper<i32>, a, b),
@@ -3248,66 +2605,20 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_ZERO_GREATER_THAN_ADD_TEST_T
 
 pub unsafe fn start_branch_combine_test_branch_combine_int32_zero_greater_than_add_test_test_info() {
     *BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_ZERO_GREATER_THAN_ADD_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrBranchCombineTestBranchCombineInt32ZeroGreaterThanAddTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"BranchCombineInt32ZeroGreaterThanAdd".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    517,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_isolate_and_zone(),
-            SuiteApiResolver::<WithZoneMixinTestWithIsolate>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(),
-                517,
-            ),
-            SuiteApiResolver::<WithZoneMixinTestWithIsolate>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(),
-                517,
-            ),
-            UniquePtrBranchCombineTestBranchCombineInt32ZeroGreaterThanAddTest::release({
-                *t_4.p() = make_unique::<
-                    TestFactoryImplVtable<BranchCombineTestBranchCombineInt32ZeroGreaterThanAddTest>,
-                >(TestFactoryImplVtable::<
-                    BranchCombineTestBranchCombineInt32ZeroGreaterThanAddTest,
-                >::new_branch_combine_test_branch_combine_int32_zero_greater_than_add_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineInt32ZeroGreaterThanAdd".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 517)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 517), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 517), UniquePtrBranchCombineTestBranchCombineInt32ZeroGreaterThanAddTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BranchCombineTestBranchCombineInt32ZeroGreaterThanAddTest>, UniquePtrBranchCombineTestBranchCombineInt32ZeroGreaterThanAddTest>(TestFactoryImpl::<BranchCombineTestBranchCombineInt32ZeroGreaterThanAddTest>::new_branch_combine_test_branch_combine_int32_zero_greater_than_add_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl BranchCombineTestBranchCombineInt32ZeroGreaterThanAddTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithZoneMixinTestWithIsolate::construct(this as *mut WithZoneMixinTestWithIsolate);
+        TestWithIsolateAndZone::construct(this as *mut TestWithIsolateAndZone);
         *(this as *mut *const rt::Table) =
-            &raw const BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_ZERO_GREATER_THAN_ADD_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_ZERO_GREATER_THAN_ADD_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithZoneMixinTestWithIsolate::destroy(this as *mut WithZoneMixinTestWithIsolate);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithIsolateAndZone::destroy(this as *mut TestWithIsolateAndZone); }
 }
 
 #[repr(C)]
@@ -3343,46 +2654,53 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_ZERO_GREATER_THAN_ADD_TEST_V
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BranchCombineTestBranchCombineInt32ZeroLessThanOrEqualAddTest {
-    pub base: WithZoneMixinTestWithIsolate,
+    pub base: TestWithIsolateAndZone,
 }
 
 impl BranchCombineTestBranchCombineInt32ZeroLessThanOrEqualAddTest {
     pub unsafe fn test_body(this: *mut Self) {
         let t_constant: i32 = -1033;
         let f_constant: i32 = 825118;
-        rt::object!(m = RawMachineAssemblerTesterVtable::<i32>::construct_machine_type_machine_type_i32(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate), MachineType::Int32(), MachineType::Int32()));
-        let p0 = RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 0);
-        let p1 = RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 1);
-        let add = RawMachineAssembler::int32_add(&raw mut (*m).base_raw_machine_assembler, p0, p1);
+        rt::object!(
+            m = RawMachineAssemblerTester::<i32>::construct_machine_type_machine_type_i32(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                MachineType::Int32(),
+                MachineType::Int32()
+            )
+        );
+        let p0 = RawMachineAssembler::parameter(rt::base_after::<CallHelper<i32>, _, _>(m), 0);
+        let p1 = RawMachineAssembler::parameter(rt::base_after::<CallHelper<i32>, _, _>(m), 1);
+        let add = RawMachineAssembler::int32_add(rt::base_after::<CallHelper<i32>, _, _>(m), p0, p1);
         let compare = RawMachineAssembler::int32_less_than_or_equal(
-            &raw mut (*m).base_raw_machine_assembler,
-            RawMachineAssembler::int32_constant(&raw mut (*m).base_raw_machine_assembler, 0),
+            rt::base_after::<CallHelper<i32>, _, _>(m),
+            RawMachineAssembler::int32_constant(rt::base_after::<CallHelper<i32>, _, _>(m), 0),
             add,
         );
         rt::scoped!(RawMachineLabel, blocka = RawMachineLabel::new(RawMachineLabelType::NonDeferred));
         rt::scoped!(RawMachineLabel, blockb = RawMachineLabel::new(RawMachineLabelType::NonDeferred));
         RawMachineAssembler::branch(
-            &raw mut (*m).base_raw_machine_assembler,
+            rt::base_after::<CallHelper<i32>, _, _>(m),
             compare,
             &raw mut blocka,
             &raw mut blockb,
             BranchHint::None,
         );
-        RawMachineAssembler::bind(&raw mut (*m).base_raw_machine_assembler, &raw mut blocka);
+        RawMachineAssembler::bind(rt::base_after::<CallHelper<i32>, _, _>(m), &raw mut blocka);
         RawMachineAssembler::return_(
-            &raw mut (*m).base_raw_machine_assembler,
-            RawMachineAssembler::int32_constant(&raw mut (*m).base_raw_machine_assembler, t_constant),
+            rt::base_after::<CallHelper<i32>, _, _>(m),
+            RawMachineAssembler::int32_constant(rt::base_after::<CallHelper<i32>, _, _>(m), t_constant),
         );
-        RawMachineAssembler::bind(&raw mut (*m).base_raw_machine_assembler, &raw mut blockb);
+        RawMachineAssembler::bind(rt::base_after::<CallHelper<i32>, _, _>(m), &raw mut blockb);
         RawMachineAssembler::return_(
-            &raw mut (*m).base_raw_machine_assembler,
-            RawMachineAssembler::int32_constant(&raw mut (*m).base_raw_machine_assembler, f_constant),
+            rt::base_after::<CallHelper<i32>, _, _>(m),
+            RawMachineAssembler::int32_constant(rt::base_after::<CallHelper<i32>, _, _>(m), f_constant),
         );
         let range = ValueHelper::int32_vector();
         for a in rt::values(range.begin(), range.end()) {
             let range_2 = ValueHelper::int32_vector();
             for b in rt::values(range_2.begin(), range_2.end()) {
-                let expect: i32 = if 0 <= add_with_wraparound(a, b) { t_constant } else { f_constant };
+                let expect: i32 = if 0 <= add_with_wraparound_i32(a, b) { t_constant } else { f_constant };
                 check_eq!(
                     expect,
                     CallHelper::<i32>::call_6::<i32>(m as *mut CallHelper<i32>, a, b),
@@ -3399,61 +2717,20 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_ZERO_LESS_THAN_OR_EQUAL_ADD_
 
 pub unsafe fn start_branch_combine_test_branch_combine_int32_zero_less_than_or_equal_add_test_test_info() {
     *BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_ZERO_LESS_THAN_OR_EQUAL_ADD_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrBranchCombineTestBranchCombineInt32ZeroLessThanOrEqualAddTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"BranchCombineInt32ZeroLessThanOrEqualAdd".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    544,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_isolate_and_zone(),
-            SuiteApiResolver::<WithZoneMixinTestWithIsolate>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(),
-                544,
-            ),
-            SuiteApiResolver::<WithZoneMixinTestWithIsolate>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(),
-                544,
-            ),
-            UniquePtrBranchCombineTestBranchCombineInt32ZeroLessThanOrEqualAddTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<BranchCombineTestBranchCombineInt32ZeroLessThanOrEqualAddTest>>(TestFactoryImplVtable::<BranchCombineTestBranchCombineInt32ZeroLessThanOrEqualAddTest>::new_branch_combine_test_branch_combine_int32_zero_less_than_or_equal_add_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineInt32ZeroLessThanOrEqualAdd".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 544)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 544), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 544), UniquePtrBranchCombineTestBranchCombineInt32ZeroLessThanOrEqualAddTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BranchCombineTestBranchCombineInt32ZeroLessThanOrEqualAddTest>, UniquePtrBranchCombineTestBranchCombineInt32ZeroLessThanOrEqualAddTest>(TestFactoryImpl::<BranchCombineTestBranchCombineInt32ZeroLessThanOrEqualAddTest>::new_branch_combine_test_branch_combine_int32_zero_less_than_or_equal_add_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl BranchCombineTestBranchCombineInt32ZeroLessThanOrEqualAddTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithZoneMixinTestWithIsolate::construct(this as *mut WithZoneMixinTestWithIsolate);
+        TestWithIsolateAndZone::construct(this as *mut TestWithIsolateAndZone);
         *(this as *mut *const rt::Table) =
-            &raw const BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_ZERO_LESS_THAN_OR_EQUAL_ADD_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_ZERO_LESS_THAN_OR_EQUAL_ADD_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithZoneMixinTestWithIsolate::destroy(this as *mut WithZoneMixinTestWithIsolate);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithIsolateAndZone::destroy(this as *mut TestWithIsolateAndZone); }
 }
 
 #[repr(C)]
@@ -3490,40 +2767,47 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_ZERO_LESS_THAN_OR_EQUAL_ADD_
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BranchCombineTestBranchCombineUint32AddLessThanOrEqualZeroTest {
-    pub base: WithZoneMixinTestWithIsolate,
+    pub base: TestWithIsolateAndZone,
 }
 
 impl BranchCombineTestBranchCombineUint32AddLessThanOrEqualZeroTest {
     pub unsafe fn test_body(this: *mut Self) {
         let t_constant: i32 = -1033;
         let f_constant: i32 = 825118;
-        rt::object!(m = RawMachineAssemblerTesterVtable::<i32>::construct_machine_type_machine_type_i32(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate), MachineType::Uint32(), MachineType::Uint32()));
-        let p0 = RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 0);
-        let p1 = RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 1);
-        let add = RawMachineAssembler::int32_add(&raw mut (*m).base_raw_machine_assembler, p0, p1);
+        rt::object!(
+            m = RawMachineAssemblerTester::<i32>::construct_machine_type_machine_type_i32(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                MachineType::Uint32(),
+                MachineType::Uint32()
+            )
+        );
+        let p0 = RawMachineAssembler::parameter(rt::base_after::<CallHelper<i32>, _, _>(m), 0);
+        let p1 = RawMachineAssembler::parameter(rt::base_after::<CallHelper<i32>, _, _>(m), 1);
+        let add = RawMachineAssembler::int32_add(rt::base_after::<CallHelper<i32>, _, _>(m), p0, p1);
         let compare = RawMachineAssembler::uint32_less_than_or_equal(
-            &raw mut (*m).base_raw_machine_assembler,
+            rt::base_after::<CallHelper<i32>, _, _>(m),
             add,
-            RawMachineAssembler::int32_constant(&raw mut (*m).base_raw_machine_assembler, 0),
+            RawMachineAssembler::int32_constant(rt::base_after::<CallHelper<i32>, _, _>(m), 0),
         );
         rt::scoped!(RawMachineLabel, blocka = RawMachineLabel::new(RawMachineLabelType::NonDeferred));
         rt::scoped!(RawMachineLabel, blockb = RawMachineLabel::new(RawMachineLabelType::NonDeferred));
         RawMachineAssembler::branch(
-            &raw mut (*m).base_raw_machine_assembler,
+            rt::base_after::<CallHelper<i32>, _, _>(m),
             compare,
             &raw mut blocka,
             &raw mut blockb,
             BranchHint::None,
         );
-        RawMachineAssembler::bind(&raw mut (*m).base_raw_machine_assembler, &raw mut blocka);
+        RawMachineAssembler::bind(rt::base_after::<CallHelper<i32>, _, _>(m), &raw mut blocka);
         RawMachineAssembler::return_(
-            &raw mut (*m).base_raw_machine_assembler,
-            RawMachineAssembler::int32_constant(&raw mut (*m).base_raw_machine_assembler, t_constant),
+            rt::base_after::<CallHelper<i32>, _, _>(m),
+            RawMachineAssembler::int32_constant(rt::base_after::<CallHelper<i32>, _, _>(m), t_constant),
         );
-        RawMachineAssembler::bind(&raw mut (*m).base_raw_machine_assembler, &raw mut blockb);
+        RawMachineAssembler::bind(rt::base_after::<CallHelper<i32>, _, _>(m), &raw mut blockb);
         RawMachineAssembler::return_(
-            &raw mut (*m).base_raw_machine_assembler,
-            RawMachineAssembler::int32_constant(&raw mut (*m).base_raw_machine_assembler, f_constant),
+            rt::base_after::<CallHelper<i32>, _, _>(m),
+            RawMachineAssembler::int32_constant(rt::base_after::<CallHelper<i32>, _, _>(m), f_constant),
         );
         let range = ValueHelper::uint32_vector();
         for a in rt::values(range.begin(), range.end()) {
@@ -3546,61 +2830,20 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_UINT32_ADD_LESS_THAN_OR_EQUAL_ZERO
 
 pub unsafe fn start_branch_combine_test_branch_combine_uint32_add_less_than_or_equal_zero_test_test_info() {
     *BRANCH_COMBINE_TEST_BRANCH_COMBINE_UINT32_ADD_LESS_THAN_OR_EQUAL_ZERO_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrBranchCombineTestBranchCombineUint32AddLessThanOrEqualZeroTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"BranchCombineUint32AddLessThanOrEqualZero".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    571,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_isolate_and_zone(),
-            SuiteApiResolver::<WithZoneMixinTestWithIsolate>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(),
-                571,
-            ),
-            SuiteApiResolver::<WithZoneMixinTestWithIsolate>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(),
-                571,
-            ),
-            UniquePtrBranchCombineTestBranchCombineUint32AddLessThanOrEqualZeroTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<BranchCombineTestBranchCombineUint32AddLessThanOrEqualZeroTest>>(TestFactoryImplVtable::<BranchCombineTestBranchCombineUint32AddLessThanOrEqualZeroTest>::new_branch_combine_test_branch_combine_uint32_add_less_than_or_equal_zero_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineUint32AddLessThanOrEqualZero".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 571)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 571), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 571), UniquePtrBranchCombineTestBranchCombineUint32AddLessThanOrEqualZeroTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BranchCombineTestBranchCombineUint32AddLessThanOrEqualZeroTest>, UniquePtrBranchCombineTestBranchCombineUint32AddLessThanOrEqualZeroTest>(TestFactoryImpl::<BranchCombineTestBranchCombineUint32AddLessThanOrEqualZeroTest>::new_branch_combine_test_branch_combine_uint32_add_less_than_or_equal_zero_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl BranchCombineTestBranchCombineUint32AddLessThanOrEqualZeroTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithZoneMixinTestWithIsolate::construct(this as *mut WithZoneMixinTestWithIsolate);
+        TestWithIsolateAndZone::construct(this as *mut TestWithIsolateAndZone);
         *(this as *mut *const rt::Table) =
-            &raw const BRANCH_COMBINE_TEST_BRANCH_COMBINE_UINT32_ADD_LESS_THAN_OR_EQUAL_ZERO_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(BRANCH_COMBINE_TEST_BRANCH_COMBINE_UINT32_ADD_LESS_THAN_OR_EQUAL_ZERO_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithZoneMixinTestWithIsolate::destroy(this as *mut WithZoneMixinTestWithIsolate);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithIsolateAndZone::destroy(this as *mut TestWithIsolateAndZone); }
 }
 
 #[repr(C)]
@@ -3637,40 +2880,47 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_UINT32_ADD_LESS_THAN_OR_EQUAL_ZERO
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BranchCombineTestBranchCombineUint32AddGreaterThanZeroTest {
-    pub base: WithZoneMixinTestWithIsolate,
+    pub base: TestWithIsolateAndZone,
 }
 
 impl BranchCombineTestBranchCombineUint32AddGreaterThanZeroTest {
     pub unsafe fn test_body(this: *mut Self) {
         let t_constant: i32 = -1033;
         let f_constant: i32 = 825118;
-        rt::object!(m = RawMachineAssemblerTesterVtable::<i32>::construct_machine_type_machine_type_i32(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate), MachineType::Uint32(), MachineType::Uint32()));
-        let p0 = RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 0);
-        let p1 = RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 1);
-        let add = RawMachineAssembler::int32_add(&raw mut (*m).base_raw_machine_assembler, p0, p1);
+        rt::object!(
+            m = RawMachineAssemblerTester::<i32>::construct_machine_type_machine_type_i32(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                MachineType::Uint32(),
+                MachineType::Uint32()
+            )
+        );
+        let p0 = RawMachineAssembler::parameter(rt::base_after::<CallHelper<i32>, _, _>(m), 0);
+        let p1 = RawMachineAssembler::parameter(rt::base_after::<CallHelper<i32>, _, _>(m), 1);
+        let add = RawMachineAssembler::int32_add(rt::base_after::<CallHelper<i32>, _, _>(m), p0, p1);
         let compare = RawMachineAssembler::uint32_greater_than(
-            &raw mut (*m).base_raw_machine_assembler,
+            rt::base_after::<CallHelper<i32>, _, _>(m),
             add,
-            RawMachineAssembler::int32_constant(&raw mut (*m).base_raw_machine_assembler, 0),
+            RawMachineAssembler::int32_constant(rt::base_after::<CallHelper<i32>, _, _>(m), 0),
         );
         rt::scoped!(RawMachineLabel, blocka = RawMachineLabel::new(RawMachineLabelType::NonDeferred));
         rt::scoped!(RawMachineLabel, blockb = RawMachineLabel::new(RawMachineLabelType::NonDeferred));
         RawMachineAssembler::branch(
-            &raw mut (*m).base_raw_machine_assembler,
+            rt::base_after::<CallHelper<i32>, _, _>(m),
             compare,
             &raw mut blocka,
             &raw mut blockb,
             BranchHint::None,
         );
-        RawMachineAssembler::bind(&raw mut (*m).base_raw_machine_assembler, &raw mut blocka);
+        RawMachineAssembler::bind(rt::base_after::<CallHelper<i32>, _, _>(m), &raw mut blocka);
         RawMachineAssembler::return_(
-            &raw mut (*m).base_raw_machine_assembler,
-            RawMachineAssembler::int32_constant(&raw mut (*m).base_raw_machine_assembler, t_constant),
+            rt::base_after::<CallHelper<i32>, _, _>(m),
+            RawMachineAssembler::int32_constant(rt::base_after::<CallHelper<i32>, _, _>(m), t_constant),
         );
-        RawMachineAssembler::bind(&raw mut (*m).base_raw_machine_assembler, &raw mut blockb);
+        RawMachineAssembler::bind(rt::base_after::<CallHelper<i32>, _, _>(m), &raw mut blockb);
         RawMachineAssembler::return_(
-            &raw mut (*m).base_raw_machine_assembler,
-            RawMachineAssembler::int32_constant(&raw mut (*m).base_raw_machine_assembler, f_constant),
+            rt::base_after::<CallHelper<i32>, _, _>(m),
+            RawMachineAssembler::int32_constant(rt::base_after::<CallHelper<i32>, _, _>(m), f_constant),
         );
         let range = ValueHelper::uint32_vector();
         for a in rt::values(range.begin(), range.end()) {
@@ -3692,66 +2942,20 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_UINT32_ADD_GREATER_THAN_ZERO_TEST_
 
 pub unsafe fn start_branch_combine_test_branch_combine_uint32_add_greater_than_zero_test_test_info() {
     *BRANCH_COMBINE_TEST_BRANCH_COMBINE_UINT32_ADD_GREATER_THAN_ZERO_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrBranchCombineTestBranchCombineUint32AddGreaterThanZeroTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"BranchCombineUint32AddGreaterThanZero".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    597,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_isolate_and_zone(),
-            SuiteApiResolver::<WithZoneMixinTestWithIsolate>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(),
-                597,
-            ),
-            SuiteApiResolver::<WithZoneMixinTestWithIsolate>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(),
-                597,
-            ),
-            UniquePtrBranchCombineTestBranchCombineUint32AddGreaterThanZeroTest::release({
-                *t_4.p() = make_unique::<
-                    TestFactoryImplVtable<BranchCombineTestBranchCombineUint32AddGreaterThanZeroTest>,
-                >(TestFactoryImplVtable::<
-                    BranchCombineTestBranchCombineUint32AddGreaterThanZeroTest,
-                >::new_branch_combine_test_branch_combine_uint32_add_greater_than_zero_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineUint32AddGreaterThanZero".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 597)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 597), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 597), UniquePtrBranchCombineTestBranchCombineUint32AddGreaterThanZeroTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BranchCombineTestBranchCombineUint32AddGreaterThanZeroTest>, UniquePtrBranchCombineTestBranchCombineUint32AddGreaterThanZeroTest>(TestFactoryImpl::<BranchCombineTestBranchCombineUint32AddGreaterThanZeroTest>::new_branch_combine_test_branch_combine_uint32_add_greater_than_zero_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl BranchCombineTestBranchCombineUint32AddGreaterThanZeroTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithZoneMixinTestWithIsolate::construct(this as *mut WithZoneMixinTestWithIsolate);
+        TestWithIsolateAndZone::construct(this as *mut TestWithIsolateAndZone);
         *(this as *mut *const rt::Table) =
-            &raw const BRANCH_COMBINE_TEST_BRANCH_COMBINE_UINT32_ADD_GREATER_THAN_ZERO_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(BRANCH_COMBINE_TEST_BRANCH_COMBINE_UINT32_ADD_GREATER_THAN_ZERO_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithZoneMixinTestWithIsolate::destroy(this as *mut WithZoneMixinTestWithIsolate);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithIsolateAndZone::destroy(this as *mut TestWithIsolateAndZone); }
 }
 
 #[repr(C)]
@@ -3788,40 +2992,47 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_UINT32_ADD_GREATER_THAN_ZERO_TEST_
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BranchCombineTestBranchCombineUint32ZeroGreaterThanOrEqualAddTest {
-    pub base: WithZoneMixinTestWithIsolate,
+    pub base: TestWithIsolateAndZone,
 }
 
 impl BranchCombineTestBranchCombineUint32ZeroGreaterThanOrEqualAddTest {
     pub unsafe fn test_body(this: *mut Self) {
         let t_constant: i32 = -1033;
         let f_constant: i32 = 825118;
-        rt::object!(m = RawMachineAssemblerTesterVtable::<i32>::construct_machine_type_machine_type_i32(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate), MachineType::Uint32(), MachineType::Uint32()));
-        let p0 = RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 0);
-        let p1 = RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 1);
-        let add = RawMachineAssembler::int32_add(&raw mut (*m).base_raw_machine_assembler, p0, p1);
+        rt::object!(
+            m = RawMachineAssemblerTester::<i32>::construct_machine_type_machine_type_i32(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                MachineType::Uint32(),
+                MachineType::Uint32()
+            )
+        );
+        let p0 = RawMachineAssembler::parameter(rt::base_after::<CallHelper<i32>, _, _>(m), 0);
+        let p1 = RawMachineAssembler::parameter(rt::base_after::<CallHelper<i32>, _, _>(m), 1);
+        let add = RawMachineAssembler::int32_add(rt::base_after::<CallHelper<i32>, _, _>(m), p0, p1);
         let compare = RawMachineAssembler::uint32_greater_than_or_equal(
-            &raw mut (*m).base_raw_machine_assembler,
-            RawMachineAssembler::int32_constant(&raw mut (*m).base_raw_machine_assembler, 0),
+            rt::base_after::<CallHelper<i32>, _, _>(m),
+            RawMachineAssembler::int32_constant(rt::base_after::<CallHelper<i32>, _, _>(m), 0),
             add,
         );
         rt::scoped!(RawMachineLabel, blocka = RawMachineLabel::new(RawMachineLabelType::NonDeferred));
         rt::scoped!(RawMachineLabel, blockb = RawMachineLabel::new(RawMachineLabelType::NonDeferred));
         RawMachineAssembler::branch(
-            &raw mut (*m).base_raw_machine_assembler,
+            rt::base_after::<CallHelper<i32>, _, _>(m),
             compare,
             &raw mut blocka,
             &raw mut blockb,
             BranchHint::None,
         );
-        RawMachineAssembler::bind(&raw mut (*m).base_raw_machine_assembler, &raw mut blocka);
+        RawMachineAssembler::bind(rt::base_after::<CallHelper<i32>, _, _>(m), &raw mut blocka);
         RawMachineAssembler::return_(
-            &raw mut (*m).base_raw_machine_assembler,
-            RawMachineAssembler::int32_constant(&raw mut (*m).base_raw_machine_assembler, t_constant),
+            rt::base_after::<CallHelper<i32>, _, _>(m),
+            RawMachineAssembler::int32_constant(rt::base_after::<CallHelper<i32>, _, _>(m), t_constant),
         );
-        RawMachineAssembler::bind(&raw mut (*m).base_raw_machine_assembler, &raw mut blockb);
+        RawMachineAssembler::bind(rt::base_after::<CallHelper<i32>, _, _>(m), &raw mut blockb);
         RawMachineAssembler::return_(
-            &raw mut (*m).base_raw_machine_assembler,
-            RawMachineAssembler::int32_constant(&raw mut (*m).base_raw_machine_assembler, f_constant),
+            rt::base_after::<CallHelper<i32>, _, _>(m),
+            RawMachineAssembler::int32_constant(rt::base_after::<CallHelper<i32>, _, _>(m), f_constant),
         );
         let range = ValueHelper::uint32_vector();
         for a in rt::values(range.begin(), range.end()) {
@@ -3844,61 +3055,20 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_UINT32_ZERO_GREATER_THAN_OR_EQUAL_
 
 pub unsafe fn start_branch_combine_test_branch_combine_uint32_zero_greater_than_or_equal_add_test_test_info() {
     *BRANCH_COMBINE_TEST_BRANCH_COMBINE_UINT32_ZERO_GREATER_THAN_OR_EQUAL_ADD_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrBranchCombineTestBranchCombineUint32ZeroGreaterThanOrEqualAddTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"BranchCombineUint32ZeroGreaterThanOrEqualAdd".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    623,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_isolate_and_zone(),
-            SuiteApiResolver::<WithZoneMixinTestWithIsolate>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(),
-                623,
-            ),
-            SuiteApiResolver::<WithZoneMixinTestWithIsolate>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(),
-                623,
-            ),
-            UniquePtrBranchCombineTestBranchCombineUint32ZeroGreaterThanOrEqualAddTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<BranchCombineTestBranchCombineUint32ZeroGreaterThanOrEqualAddTest>>(TestFactoryImplVtable::<BranchCombineTestBranchCombineUint32ZeroGreaterThanOrEqualAddTest>::new_branch_combine_test_branch_combine_uint32_zero_greater_than_or_equal_add_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineUint32ZeroGreaterThanOrEqualAdd".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 623)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 623), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 623), UniquePtrBranchCombineTestBranchCombineUint32ZeroGreaterThanOrEqualAddTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BranchCombineTestBranchCombineUint32ZeroGreaterThanOrEqualAddTest>, UniquePtrBranchCombineTestBranchCombineUint32ZeroGreaterThanOrEqualAddTest>(TestFactoryImpl::<BranchCombineTestBranchCombineUint32ZeroGreaterThanOrEqualAddTest>::new_branch_combine_test_branch_combine_uint32_zero_greater_than_or_equal_add_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl BranchCombineTestBranchCombineUint32ZeroGreaterThanOrEqualAddTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithZoneMixinTestWithIsolate::construct(this as *mut WithZoneMixinTestWithIsolate);
+        TestWithIsolateAndZone::construct(this as *mut TestWithIsolateAndZone);
         *(this as *mut *const rt::Table) =
-            &raw const BRANCH_COMBINE_TEST_BRANCH_COMBINE_UINT32_ZERO_GREATER_THAN_OR_EQUAL_ADD_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(BRANCH_COMBINE_TEST_BRANCH_COMBINE_UINT32_ZERO_GREATER_THAN_OR_EQUAL_ADD_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithZoneMixinTestWithIsolate::destroy(this as *mut WithZoneMixinTestWithIsolate);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithIsolateAndZone::destroy(this as *mut TestWithIsolateAndZone); }
 }
 
 #[repr(C)]
@@ -3935,40 +3105,47 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_UINT32_ZERO_GREATER_THAN_OR_EQUAL_
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BranchCombineTestBranchCombineUint32ZeroLessThanAddTest {
-    pub base: WithZoneMixinTestWithIsolate,
+    pub base: TestWithIsolateAndZone,
 }
 
 impl BranchCombineTestBranchCombineUint32ZeroLessThanAddTest {
     pub unsafe fn test_body(this: *mut Self) {
         let t_constant: i32 = -1033;
         let f_constant: i32 = 825118;
-        rt::object!(m = RawMachineAssemblerTesterVtable::<i32>::construct_machine_type_machine_type_i32(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate), MachineType::Uint32(), MachineType::Uint32()));
-        let p0 = RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 0);
-        let p1 = RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 1);
-        let add = RawMachineAssembler::int32_add(&raw mut (*m).base_raw_machine_assembler, p0, p1);
+        rt::object!(
+            m = RawMachineAssemblerTester::<i32>::construct_machine_type_machine_type_i32(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                MachineType::Uint32(),
+                MachineType::Uint32()
+            )
+        );
+        let p0 = RawMachineAssembler::parameter(rt::base_after::<CallHelper<i32>, _, _>(m), 0);
+        let p1 = RawMachineAssembler::parameter(rt::base_after::<CallHelper<i32>, _, _>(m), 1);
+        let add = RawMachineAssembler::int32_add(rt::base_after::<CallHelper<i32>, _, _>(m), p0, p1);
         let compare = RawMachineAssembler::uint32_less_than(
-            &raw mut (*m).base_raw_machine_assembler,
-            RawMachineAssembler::int32_constant(&raw mut (*m).base_raw_machine_assembler, 0),
+            rt::base_after::<CallHelper<i32>, _, _>(m),
+            RawMachineAssembler::int32_constant(rt::base_after::<CallHelper<i32>, _, _>(m), 0),
             add,
         );
         rt::scoped!(RawMachineLabel, blocka = RawMachineLabel::new(RawMachineLabelType::NonDeferred));
         rt::scoped!(RawMachineLabel, blockb = RawMachineLabel::new(RawMachineLabelType::NonDeferred));
         RawMachineAssembler::branch(
-            &raw mut (*m).base_raw_machine_assembler,
+            rt::base_after::<CallHelper<i32>, _, _>(m),
             compare,
             &raw mut blocka,
             &raw mut blockb,
             BranchHint::None,
         );
-        RawMachineAssembler::bind(&raw mut (*m).base_raw_machine_assembler, &raw mut blocka);
+        RawMachineAssembler::bind(rt::base_after::<CallHelper<i32>, _, _>(m), &raw mut blocka);
         RawMachineAssembler::return_(
-            &raw mut (*m).base_raw_machine_assembler,
-            RawMachineAssembler::int32_constant(&raw mut (*m).base_raw_machine_assembler, t_constant),
+            rt::base_after::<CallHelper<i32>, _, _>(m),
+            RawMachineAssembler::int32_constant(rt::base_after::<CallHelper<i32>, _, _>(m), t_constant),
         );
-        RawMachineAssembler::bind(&raw mut (*m).base_raw_machine_assembler, &raw mut blockb);
+        RawMachineAssembler::bind(rt::base_after::<CallHelper<i32>, _, _>(m), &raw mut blockb);
         RawMachineAssembler::return_(
-            &raw mut (*m).base_raw_machine_assembler,
-            RawMachineAssembler::int32_constant(&raw mut (*m).base_raw_machine_assembler, f_constant),
+            rt::base_after::<CallHelper<i32>, _, _>(m),
+            RawMachineAssembler::int32_constant(rt::base_after::<CallHelper<i32>, _, _>(m), f_constant),
         );
         let range = ValueHelper::uint32_vector();
         for a in rt::values(range.begin(), range.end()) {
@@ -3990,61 +3167,20 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_UINT32_ZERO_LESS_THAN_ADD_TEST_TES
 
 pub unsafe fn start_branch_combine_test_branch_combine_uint32_zero_less_than_add_test_test_info() {
     *BRANCH_COMBINE_TEST_BRANCH_COMBINE_UINT32_ZERO_LESS_THAN_ADD_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrBranchCombineTestBranchCombineUint32ZeroLessThanAddTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"BranchCombineUint32ZeroLessThanAdd".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    649,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_isolate_and_zone(),
-            SuiteApiResolver::<WithZoneMixinTestWithIsolate>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(),
-                649,
-            ),
-            SuiteApiResolver::<WithZoneMixinTestWithIsolate>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(),
-                649,
-            ),
-            UniquePtrBranchCombineTestBranchCombineUint32ZeroLessThanAddTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<BranchCombineTestBranchCombineUint32ZeroLessThanAddTest>>(TestFactoryImplVtable::<BranchCombineTestBranchCombineUint32ZeroLessThanAddTest>::new_branch_combine_test_branch_combine_uint32_zero_less_than_add_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineUint32ZeroLessThanAdd".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 649)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 649), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 649), UniquePtrBranchCombineTestBranchCombineUint32ZeroLessThanAddTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BranchCombineTestBranchCombineUint32ZeroLessThanAddTest>, UniquePtrBranchCombineTestBranchCombineUint32ZeroLessThanAddTest>(TestFactoryImpl::<BranchCombineTestBranchCombineUint32ZeroLessThanAddTest>::new_branch_combine_test_branch_combine_uint32_zero_less_than_add_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl BranchCombineTestBranchCombineUint32ZeroLessThanAddTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithZoneMixinTestWithIsolate::construct(this as *mut WithZoneMixinTestWithIsolate);
+        TestWithIsolateAndZone::construct(this as *mut TestWithIsolateAndZone);
         *(this as *mut *const rt::Table) =
-            &raw const BRANCH_COMBINE_TEST_BRANCH_COMBINE_UINT32_ZERO_LESS_THAN_ADD_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(BRANCH_COMBINE_TEST_BRANCH_COMBINE_UINT32_ZERO_LESS_THAN_ADD_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithZoneMixinTestWithIsolate::destroy(this as *mut WithZoneMixinTestWithIsolate);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithIsolateAndZone::destroy(this as *mut TestWithIsolateAndZone); }
 }
 
 #[repr(C)]
@@ -4080,40 +3216,47 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_UINT32_ZERO_LESS_THAN_ADD_TEST_VTA
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BranchCombineTestBranchCombineWord32AndLessThanZeroTest {
-    pub base: WithZoneMixinTestWithIsolate,
+    pub base: TestWithIsolateAndZone,
 }
 
 impl BranchCombineTestBranchCombineWord32AndLessThanZeroTest {
     pub unsafe fn test_body(this: *mut Self) {
         let t_constant: i32 = -1033;
         let f_constant: i32 = 825118;
-        rt::object!(m = RawMachineAssemblerTesterVtable::<i32>::construct_machine_type_machine_type_i32(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate), MachineType::Int32(), MachineType::Int32()));
-        let p0 = RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 0);
-        let p1 = RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 1);
-        let add = RawMachineAssembler::word32_and(&raw mut (*m).base_raw_machine_assembler, p0, p1);
+        rt::object!(
+            m = RawMachineAssemblerTester::<i32>::construct_machine_type_machine_type_i32(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                MachineType::Int32(),
+                MachineType::Int32()
+            )
+        );
+        let p0 = RawMachineAssembler::parameter(rt::base_after::<CallHelper<i32>, _, _>(m), 0);
+        let p1 = RawMachineAssembler::parameter(rt::base_after::<CallHelper<i32>, _, _>(m), 1);
+        let add = RawMachineAssembler::word32_and(rt::base_after::<CallHelper<i32>, _, _>(m), p0, p1);
         let compare = RawMachineAssembler::int32_less_than(
-            &raw mut (*m).base_raw_machine_assembler,
+            rt::base_after::<CallHelper<i32>, _, _>(m),
             add,
-            RawMachineAssembler::int32_constant(&raw mut (*m).base_raw_machine_assembler, 0),
+            RawMachineAssembler::int32_constant(rt::base_after::<CallHelper<i32>, _, _>(m), 0),
         );
         rt::scoped!(RawMachineLabel, blocka = RawMachineLabel::new(RawMachineLabelType::NonDeferred));
         rt::scoped!(RawMachineLabel, blockb = RawMachineLabel::new(RawMachineLabelType::NonDeferred));
         RawMachineAssembler::branch(
-            &raw mut (*m).base_raw_machine_assembler,
+            rt::base_after::<CallHelper<i32>, _, _>(m),
             compare,
             &raw mut blocka,
             &raw mut blockb,
             BranchHint::None,
         );
-        RawMachineAssembler::bind(&raw mut (*m).base_raw_machine_assembler, &raw mut blocka);
+        RawMachineAssembler::bind(rt::base_after::<CallHelper<i32>, _, _>(m), &raw mut blocka);
         RawMachineAssembler::return_(
-            &raw mut (*m).base_raw_machine_assembler,
-            RawMachineAssembler::int32_constant(&raw mut (*m).base_raw_machine_assembler, t_constant),
+            rt::base_after::<CallHelper<i32>, _, _>(m),
+            RawMachineAssembler::int32_constant(rt::base_after::<CallHelper<i32>, _, _>(m), t_constant),
         );
-        RawMachineAssembler::bind(&raw mut (*m).base_raw_machine_assembler, &raw mut blockb);
+        RawMachineAssembler::bind(rt::base_after::<CallHelper<i32>, _, _>(m), &raw mut blockb);
         RawMachineAssembler::return_(
-            &raw mut (*m).base_raw_machine_assembler,
-            RawMachineAssembler::int32_constant(&raw mut (*m).base_raw_machine_assembler, f_constant),
+            rt::base_after::<CallHelper<i32>, _, _>(m),
+            RawMachineAssembler::int32_constant(rt::base_after::<CallHelper<i32>, _, _>(m), f_constant),
         );
         let range = ValueHelper::int32_vector();
         for a in rt::values(range.begin(), range.end()) {
@@ -4135,61 +3278,20 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_WORD32_AND_LESS_THAN_ZERO_TEST_TES
 
 pub unsafe fn start_branch_combine_test_branch_combine_word32_and_less_than_zero_test_test_info() {
     *BRANCH_COMBINE_TEST_BRANCH_COMBINE_WORD32_AND_LESS_THAN_ZERO_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrBranchCombineTestBranchCombineWord32AndLessThanZeroTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"BranchCombineWord32AndLessThanZero".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    675,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_isolate_and_zone(),
-            SuiteApiResolver::<WithZoneMixinTestWithIsolate>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(),
-                675,
-            ),
-            SuiteApiResolver::<WithZoneMixinTestWithIsolate>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(),
-                675,
-            ),
-            UniquePtrBranchCombineTestBranchCombineWord32AndLessThanZeroTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<BranchCombineTestBranchCombineWord32AndLessThanZeroTest>>(TestFactoryImplVtable::<BranchCombineTestBranchCombineWord32AndLessThanZeroTest>::new_branch_combine_test_branch_combine_word32_and_less_than_zero_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineWord32AndLessThanZero".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 675)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 675), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 675), UniquePtrBranchCombineTestBranchCombineWord32AndLessThanZeroTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BranchCombineTestBranchCombineWord32AndLessThanZeroTest>, UniquePtrBranchCombineTestBranchCombineWord32AndLessThanZeroTest>(TestFactoryImpl::<BranchCombineTestBranchCombineWord32AndLessThanZeroTest>::new_branch_combine_test_branch_combine_word32_and_less_than_zero_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl BranchCombineTestBranchCombineWord32AndLessThanZeroTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithZoneMixinTestWithIsolate::construct(this as *mut WithZoneMixinTestWithIsolate);
+        TestWithIsolateAndZone::construct(this as *mut TestWithIsolateAndZone);
         *(this as *mut *const rt::Table) =
-            &raw const BRANCH_COMBINE_TEST_BRANCH_COMBINE_WORD32_AND_LESS_THAN_ZERO_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(BRANCH_COMBINE_TEST_BRANCH_COMBINE_WORD32_AND_LESS_THAN_ZERO_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithZoneMixinTestWithIsolate::destroy(this as *mut WithZoneMixinTestWithIsolate);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithIsolateAndZone::destroy(this as *mut TestWithIsolateAndZone); }
 }
 
 #[repr(C)]
@@ -4225,40 +3327,47 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_WORD32_AND_LESS_THAN_ZERO_TEST_VTA
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BranchCombineTestBranchCombineWord32AndGreaterThanOrEqualZeroTest {
-    pub base: WithZoneMixinTestWithIsolate,
+    pub base: TestWithIsolateAndZone,
 }
 
 impl BranchCombineTestBranchCombineWord32AndGreaterThanOrEqualZeroTest {
     pub unsafe fn test_body(this: *mut Self) {
         let t_constant: i32 = -1033;
         let f_constant: i32 = 825118;
-        rt::object!(m = RawMachineAssemblerTesterVtable::<i32>::construct_machine_type_machine_type_i32(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate), MachineType::Int32(), MachineType::Int32()));
-        let p0 = RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 0);
-        let p1 = RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 1);
-        let add = RawMachineAssembler::word32_and(&raw mut (*m).base_raw_machine_assembler, p0, p1);
+        rt::object!(
+            m = RawMachineAssemblerTester::<i32>::construct_machine_type_machine_type_i32(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                MachineType::Int32(),
+                MachineType::Int32()
+            )
+        );
+        let p0 = RawMachineAssembler::parameter(rt::base_after::<CallHelper<i32>, _, _>(m), 0);
+        let p1 = RawMachineAssembler::parameter(rt::base_after::<CallHelper<i32>, _, _>(m), 1);
+        let add = RawMachineAssembler::word32_and(rt::base_after::<CallHelper<i32>, _, _>(m), p0, p1);
         let compare = RawMachineAssembler::int32_greater_than_or_equal(
-            &raw mut (*m).base_raw_machine_assembler,
+            rt::base_after::<CallHelper<i32>, _, _>(m),
             add,
-            RawMachineAssembler::int32_constant(&raw mut (*m).base_raw_machine_assembler, 0),
+            RawMachineAssembler::int32_constant(rt::base_after::<CallHelper<i32>, _, _>(m), 0),
         );
         rt::scoped!(RawMachineLabel, blocka = RawMachineLabel::new(RawMachineLabelType::NonDeferred));
         rt::scoped!(RawMachineLabel, blockb = RawMachineLabel::new(RawMachineLabelType::NonDeferred));
         RawMachineAssembler::branch(
-            &raw mut (*m).base_raw_machine_assembler,
+            rt::base_after::<CallHelper<i32>, _, _>(m),
             compare,
             &raw mut blocka,
             &raw mut blockb,
             BranchHint::None,
         );
-        RawMachineAssembler::bind(&raw mut (*m).base_raw_machine_assembler, &raw mut blocka);
+        RawMachineAssembler::bind(rt::base_after::<CallHelper<i32>, _, _>(m), &raw mut blocka);
         RawMachineAssembler::return_(
-            &raw mut (*m).base_raw_machine_assembler,
-            RawMachineAssembler::int32_constant(&raw mut (*m).base_raw_machine_assembler, t_constant),
+            rt::base_after::<CallHelper<i32>, _, _>(m),
+            RawMachineAssembler::int32_constant(rt::base_after::<CallHelper<i32>, _, _>(m), t_constant),
         );
-        RawMachineAssembler::bind(&raw mut (*m).base_raw_machine_assembler, &raw mut blockb);
+        RawMachineAssembler::bind(rt::base_after::<CallHelper<i32>, _, _>(m), &raw mut blockb);
         RawMachineAssembler::return_(
-            &raw mut (*m).base_raw_machine_assembler,
-            RawMachineAssembler::int32_constant(&raw mut (*m).base_raw_machine_assembler, f_constant),
+            rt::base_after::<CallHelper<i32>, _, _>(m),
+            RawMachineAssembler::int32_constant(rt::base_after::<CallHelper<i32>, _, _>(m), f_constant),
         );
         let range = ValueHelper::int32_vector();
         for a in rt::values(range.begin(), range.end()) {
@@ -4281,61 +3390,20 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_WORD32_AND_GREATER_THAN_OR_EQUAL_Z
 
 pub unsafe fn start_branch_combine_test_branch_combine_word32_and_greater_than_or_equal_zero_test_test_info() {
     *BRANCH_COMBINE_TEST_BRANCH_COMBINE_WORD32_AND_GREATER_THAN_OR_EQUAL_ZERO_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrBranchCombineTestBranchCombineWord32AndGreaterThanOrEqualZeroTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"BranchCombineWord32AndGreaterThanOrEqualZero".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    701,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_isolate_and_zone(),
-            SuiteApiResolver::<WithZoneMixinTestWithIsolate>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(),
-                701,
-            ),
-            SuiteApiResolver::<WithZoneMixinTestWithIsolate>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(),
-                701,
-            ),
-            UniquePtrBranchCombineTestBranchCombineWord32AndGreaterThanOrEqualZeroTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<BranchCombineTestBranchCombineWord32AndGreaterThanOrEqualZeroTest>>(TestFactoryImplVtable::<BranchCombineTestBranchCombineWord32AndGreaterThanOrEqualZeroTest>::new_branch_combine_test_branch_combine_word32_and_greater_than_or_equal_zero_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineWord32AndGreaterThanOrEqualZero".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 701)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 701), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 701), UniquePtrBranchCombineTestBranchCombineWord32AndGreaterThanOrEqualZeroTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BranchCombineTestBranchCombineWord32AndGreaterThanOrEqualZeroTest>, UniquePtrBranchCombineTestBranchCombineWord32AndGreaterThanOrEqualZeroTest>(TestFactoryImpl::<BranchCombineTestBranchCombineWord32AndGreaterThanOrEqualZeroTest>::new_branch_combine_test_branch_combine_word32_and_greater_than_or_equal_zero_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl BranchCombineTestBranchCombineWord32AndGreaterThanOrEqualZeroTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithZoneMixinTestWithIsolate::construct(this as *mut WithZoneMixinTestWithIsolate);
+        TestWithIsolateAndZone::construct(this as *mut TestWithIsolateAndZone);
         *(this as *mut *const rt::Table) =
-            &raw const BRANCH_COMBINE_TEST_BRANCH_COMBINE_WORD32_AND_GREATER_THAN_OR_EQUAL_ZERO_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(BRANCH_COMBINE_TEST_BRANCH_COMBINE_WORD32_AND_GREATER_THAN_OR_EQUAL_ZERO_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithZoneMixinTestWithIsolate::destroy(this as *mut WithZoneMixinTestWithIsolate);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithIsolateAndZone::destroy(this as *mut TestWithIsolateAndZone); }
 }
 
 #[repr(C)]
@@ -4372,40 +3440,47 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_WORD32_AND_GREATER_THAN_OR_EQUAL_Z
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BranchCombineTestBranchCombineInt32ZeroGreaterThanAndTest {
-    pub base: WithZoneMixinTestWithIsolate,
+    pub base: TestWithIsolateAndZone,
 }
 
 impl BranchCombineTestBranchCombineInt32ZeroGreaterThanAndTest {
     pub unsafe fn test_body(this: *mut Self) {
         let t_constant: i32 = -1033;
         let f_constant: i32 = 825118;
-        rt::object!(m = RawMachineAssemblerTesterVtable::<i32>::construct_machine_type_machine_type_i32(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate), MachineType::Int32(), MachineType::Int32()));
-        let p0 = RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 0);
-        let p1 = RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 1);
-        let add = RawMachineAssembler::word32_and(&raw mut (*m).base_raw_machine_assembler, p0, p1);
+        rt::object!(
+            m = RawMachineAssemblerTester::<i32>::construct_machine_type_machine_type_i32(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                MachineType::Int32(),
+                MachineType::Int32()
+            )
+        );
+        let p0 = RawMachineAssembler::parameter(rt::base_after::<CallHelper<i32>, _, _>(m), 0);
+        let p1 = RawMachineAssembler::parameter(rt::base_after::<CallHelper<i32>, _, _>(m), 1);
+        let add = RawMachineAssembler::word32_and(rt::base_after::<CallHelper<i32>, _, _>(m), p0, p1);
         let compare = RawMachineAssembler::int32_greater_than(
-            &raw mut (*m).base_raw_machine_assembler,
-            RawMachineAssembler::int32_constant(&raw mut (*m).base_raw_machine_assembler, 0),
+            rt::base_after::<CallHelper<i32>, _, _>(m),
+            RawMachineAssembler::int32_constant(rt::base_after::<CallHelper<i32>, _, _>(m), 0),
             add,
         );
         rt::scoped!(RawMachineLabel, blocka = RawMachineLabel::new(RawMachineLabelType::NonDeferred));
         rt::scoped!(RawMachineLabel, blockb = RawMachineLabel::new(RawMachineLabelType::NonDeferred));
         RawMachineAssembler::branch(
-            &raw mut (*m).base_raw_machine_assembler,
+            rt::base_after::<CallHelper<i32>, _, _>(m),
             compare,
             &raw mut blocka,
             &raw mut blockb,
             BranchHint::None,
         );
-        RawMachineAssembler::bind(&raw mut (*m).base_raw_machine_assembler, &raw mut blocka);
+        RawMachineAssembler::bind(rt::base_after::<CallHelper<i32>, _, _>(m), &raw mut blocka);
         RawMachineAssembler::return_(
-            &raw mut (*m).base_raw_machine_assembler,
-            RawMachineAssembler::int32_constant(&raw mut (*m).base_raw_machine_assembler, t_constant),
+            rt::base_after::<CallHelper<i32>, _, _>(m),
+            RawMachineAssembler::int32_constant(rt::base_after::<CallHelper<i32>, _, _>(m), t_constant),
         );
-        RawMachineAssembler::bind(&raw mut (*m).base_raw_machine_assembler, &raw mut blockb);
+        RawMachineAssembler::bind(rt::base_after::<CallHelper<i32>, _, _>(m), &raw mut blockb);
         RawMachineAssembler::return_(
-            &raw mut (*m).base_raw_machine_assembler,
-            RawMachineAssembler::int32_constant(&raw mut (*m).base_raw_machine_assembler, f_constant),
+            rt::base_after::<CallHelper<i32>, _, _>(m),
+            RawMachineAssembler::int32_constant(rt::base_after::<CallHelper<i32>, _, _>(m), f_constant),
         );
         let range = ValueHelper::int32_vector();
         for a in rt::values(range.begin(), range.end()) {
@@ -4427,66 +3502,20 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_ZERO_GREATER_THAN_AND_TEST_T
 
 pub unsafe fn start_branch_combine_test_branch_combine_int32_zero_greater_than_and_test_test_info() {
     *BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_ZERO_GREATER_THAN_AND_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrBranchCombineTestBranchCombineInt32ZeroGreaterThanAndTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"BranchCombineInt32ZeroGreaterThanAnd".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    727,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_isolate_and_zone(),
-            SuiteApiResolver::<WithZoneMixinTestWithIsolate>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(),
-                727,
-            ),
-            SuiteApiResolver::<WithZoneMixinTestWithIsolate>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(),
-                727,
-            ),
-            UniquePtrBranchCombineTestBranchCombineInt32ZeroGreaterThanAndTest::release({
-                *t_4.p() = make_unique::<
-                    TestFactoryImplVtable<BranchCombineTestBranchCombineInt32ZeroGreaterThanAndTest>,
-                >(TestFactoryImplVtable::<
-                    BranchCombineTestBranchCombineInt32ZeroGreaterThanAndTest,
-                >::new_branch_combine_test_branch_combine_int32_zero_greater_than_and_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineInt32ZeroGreaterThanAnd".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 727)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 727), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 727), UniquePtrBranchCombineTestBranchCombineInt32ZeroGreaterThanAndTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BranchCombineTestBranchCombineInt32ZeroGreaterThanAndTest>, UniquePtrBranchCombineTestBranchCombineInt32ZeroGreaterThanAndTest>(TestFactoryImpl::<BranchCombineTestBranchCombineInt32ZeroGreaterThanAndTest>::new_branch_combine_test_branch_combine_int32_zero_greater_than_and_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl BranchCombineTestBranchCombineInt32ZeroGreaterThanAndTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithZoneMixinTestWithIsolate::construct(this as *mut WithZoneMixinTestWithIsolate);
+        TestWithIsolateAndZone::construct(this as *mut TestWithIsolateAndZone);
         *(this as *mut *const rt::Table) =
-            &raw const BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_ZERO_GREATER_THAN_AND_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_ZERO_GREATER_THAN_AND_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithZoneMixinTestWithIsolate::destroy(this as *mut WithZoneMixinTestWithIsolate);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithIsolateAndZone::destroy(this as *mut TestWithIsolateAndZone); }
 }
 
 #[repr(C)]
@@ -4522,40 +3551,47 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_ZERO_GREATER_THAN_AND_TEST_V
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BranchCombineTestBranchCombineInt32ZeroLessThanOrEqualAndTest {
-    pub base: WithZoneMixinTestWithIsolate,
+    pub base: TestWithIsolateAndZone,
 }
 
 impl BranchCombineTestBranchCombineInt32ZeroLessThanOrEqualAndTest {
     pub unsafe fn test_body(this: *mut Self) {
         let t_constant: i32 = -1033;
         let f_constant: i32 = 825118;
-        rt::object!(m = RawMachineAssemblerTesterVtable::<i32>::construct_machine_type_machine_type_i32(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate), MachineType::Int32(), MachineType::Int32()));
-        let p0 = RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 0);
-        let p1 = RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 1);
-        let add = RawMachineAssembler::word32_and(&raw mut (*m).base_raw_machine_assembler, p0, p1);
+        rt::object!(
+            m = RawMachineAssemblerTester::<i32>::construct_machine_type_machine_type_i32(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                MachineType::Int32(),
+                MachineType::Int32()
+            )
+        );
+        let p0 = RawMachineAssembler::parameter(rt::base_after::<CallHelper<i32>, _, _>(m), 0);
+        let p1 = RawMachineAssembler::parameter(rt::base_after::<CallHelper<i32>, _, _>(m), 1);
+        let add = RawMachineAssembler::word32_and(rt::base_after::<CallHelper<i32>, _, _>(m), p0, p1);
         let compare = RawMachineAssembler::int32_less_than_or_equal(
-            &raw mut (*m).base_raw_machine_assembler,
-            RawMachineAssembler::int32_constant(&raw mut (*m).base_raw_machine_assembler, 0),
+            rt::base_after::<CallHelper<i32>, _, _>(m),
+            RawMachineAssembler::int32_constant(rt::base_after::<CallHelper<i32>, _, _>(m), 0),
             add,
         );
         rt::scoped!(RawMachineLabel, blocka = RawMachineLabel::new(RawMachineLabelType::NonDeferred));
         rt::scoped!(RawMachineLabel, blockb = RawMachineLabel::new(RawMachineLabelType::NonDeferred));
         RawMachineAssembler::branch(
-            &raw mut (*m).base_raw_machine_assembler,
+            rt::base_after::<CallHelper<i32>, _, _>(m),
             compare,
             &raw mut blocka,
             &raw mut blockb,
             BranchHint::None,
         );
-        RawMachineAssembler::bind(&raw mut (*m).base_raw_machine_assembler, &raw mut blocka);
+        RawMachineAssembler::bind(rt::base_after::<CallHelper<i32>, _, _>(m), &raw mut blocka);
         RawMachineAssembler::return_(
-            &raw mut (*m).base_raw_machine_assembler,
-            RawMachineAssembler::int32_constant(&raw mut (*m).base_raw_machine_assembler, t_constant),
+            rt::base_after::<CallHelper<i32>, _, _>(m),
+            RawMachineAssembler::int32_constant(rt::base_after::<CallHelper<i32>, _, _>(m), t_constant),
         );
-        RawMachineAssembler::bind(&raw mut (*m).base_raw_machine_assembler, &raw mut blockb);
+        RawMachineAssembler::bind(rt::base_after::<CallHelper<i32>, _, _>(m), &raw mut blockb);
         RawMachineAssembler::return_(
-            &raw mut (*m).base_raw_machine_assembler,
-            RawMachineAssembler::int32_constant(&raw mut (*m).base_raw_machine_assembler, f_constant),
+            rt::base_after::<CallHelper<i32>, _, _>(m),
+            RawMachineAssembler::int32_constant(rt::base_after::<CallHelper<i32>, _, _>(m), f_constant),
         );
         let range = ValueHelper::int32_vector();
         for a in rt::values(range.begin(), range.end()) {
@@ -4578,61 +3614,20 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_ZERO_LESS_THAN_OR_EQUAL_AND_
 
 pub unsafe fn start_branch_combine_test_branch_combine_int32_zero_less_than_or_equal_and_test_test_info() {
     *BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_ZERO_LESS_THAN_OR_EQUAL_AND_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrBranchCombineTestBranchCombineInt32ZeroLessThanOrEqualAndTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"BranchCombineInt32ZeroLessThanOrEqualAnd".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    753,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_isolate_and_zone(),
-            SuiteApiResolver::<WithZoneMixinTestWithIsolate>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(),
-                753,
-            ),
-            SuiteApiResolver::<WithZoneMixinTestWithIsolate>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(),
-                753,
-            ),
-            UniquePtrBranchCombineTestBranchCombineInt32ZeroLessThanOrEqualAndTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<BranchCombineTestBranchCombineInt32ZeroLessThanOrEqualAndTest>>(TestFactoryImplVtable::<BranchCombineTestBranchCombineInt32ZeroLessThanOrEqualAndTest>::new_branch_combine_test_branch_combine_int32_zero_less_than_or_equal_and_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineInt32ZeroLessThanOrEqualAnd".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 753)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 753), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 753), UniquePtrBranchCombineTestBranchCombineInt32ZeroLessThanOrEqualAndTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BranchCombineTestBranchCombineInt32ZeroLessThanOrEqualAndTest>, UniquePtrBranchCombineTestBranchCombineInt32ZeroLessThanOrEqualAndTest>(TestFactoryImpl::<BranchCombineTestBranchCombineInt32ZeroLessThanOrEqualAndTest>::new_branch_combine_test_branch_combine_int32_zero_less_than_or_equal_and_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl BranchCombineTestBranchCombineInt32ZeroLessThanOrEqualAndTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithZoneMixinTestWithIsolate::construct(this as *mut WithZoneMixinTestWithIsolate);
+        TestWithIsolateAndZone::construct(this as *mut TestWithIsolateAndZone);
         *(this as *mut *const rt::Table) =
-            &raw const BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_ZERO_LESS_THAN_OR_EQUAL_AND_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_ZERO_LESS_THAN_OR_EQUAL_AND_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithZoneMixinTestWithIsolate::destroy(this as *mut WithZoneMixinTestWithIsolate);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithIsolateAndZone::destroy(this as *mut TestWithIsolateAndZone); }
 }
 
 #[repr(C)]
@@ -4669,40 +3664,47 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_INT32_ZERO_LESS_THAN_OR_EQUAL_AND_
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BranchCombineTestBranchCombineUint32AndLessThanOrEqualZeroTest {
-    pub base: WithZoneMixinTestWithIsolate,
+    pub base: TestWithIsolateAndZone,
 }
 
 impl BranchCombineTestBranchCombineUint32AndLessThanOrEqualZeroTest {
     pub unsafe fn test_body(this: *mut Self) {
         let t_constant: i32 = -1033;
         let f_constant: i32 = 825118;
-        rt::object!(m = RawMachineAssemblerTesterVtable::<i32>::construct_machine_type_machine_type_i32(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate), MachineType::Uint32(), MachineType::Uint32()));
-        let p0 = RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 0);
-        let p1 = RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 1);
-        let add = RawMachineAssembler::word32_and(&raw mut (*m).base_raw_machine_assembler, p0, p1);
+        rt::object!(
+            m = RawMachineAssemblerTester::<i32>::construct_machine_type_machine_type_i32(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                MachineType::Uint32(),
+                MachineType::Uint32()
+            )
+        );
+        let p0 = RawMachineAssembler::parameter(rt::base_after::<CallHelper<i32>, _, _>(m), 0);
+        let p1 = RawMachineAssembler::parameter(rt::base_after::<CallHelper<i32>, _, _>(m), 1);
+        let add = RawMachineAssembler::word32_and(rt::base_after::<CallHelper<i32>, _, _>(m), p0, p1);
         let compare = RawMachineAssembler::uint32_less_than_or_equal(
-            &raw mut (*m).base_raw_machine_assembler,
+            rt::base_after::<CallHelper<i32>, _, _>(m),
             add,
-            RawMachineAssembler::int32_constant(&raw mut (*m).base_raw_machine_assembler, 0),
+            RawMachineAssembler::int32_constant(rt::base_after::<CallHelper<i32>, _, _>(m), 0),
         );
         rt::scoped!(RawMachineLabel, blocka = RawMachineLabel::new(RawMachineLabelType::NonDeferred));
         rt::scoped!(RawMachineLabel, blockb = RawMachineLabel::new(RawMachineLabelType::NonDeferred));
         RawMachineAssembler::branch(
-            &raw mut (*m).base_raw_machine_assembler,
+            rt::base_after::<CallHelper<i32>, _, _>(m),
             compare,
             &raw mut blocka,
             &raw mut blockb,
             BranchHint::None,
         );
-        RawMachineAssembler::bind(&raw mut (*m).base_raw_machine_assembler, &raw mut blocka);
+        RawMachineAssembler::bind(rt::base_after::<CallHelper<i32>, _, _>(m), &raw mut blocka);
         RawMachineAssembler::return_(
-            &raw mut (*m).base_raw_machine_assembler,
-            RawMachineAssembler::int32_constant(&raw mut (*m).base_raw_machine_assembler, t_constant),
+            rt::base_after::<CallHelper<i32>, _, _>(m),
+            RawMachineAssembler::int32_constant(rt::base_after::<CallHelper<i32>, _, _>(m), t_constant),
         );
-        RawMachineAssembler::bind(&raw mut (*m).base_raw_machine_assembler, &raw mut blockb);
+        RawMachineAssembler::bind(rt::base_after::<CallHelper<i32>, _, _>(m), &raw mut blockb);
         RawMachineAssembler::return_(
-            &raw mut (*m).base_raw_machine_assembler,
-            RawMachineAssembler::int32_constant(&raw mut (*m).base_raw_machine_assembler, f_constant),
+            rt::base_after::<CallHelper<i32>, _, _>(m),
+            RawMachineAssembler::int32_constant(rt::base_after::<CallHelper<i32>, _, _>(m), f_constant),
         );
         let range = ValueHelper::uint32_vector();
         for a in rt::values(range.begin(), range.end()) {
@@ -4725,61 +3727,20 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_UINT32_AND_LESS_THAN_OR_EQUAL_ZERO
 
 pub unsafe fn start_branch_combine_test_branch_combine_uint32_and_less_than_or_equal_zero_test_test_info() {
     *BRANCH_COMBINE_TEST_BRANCH_COMBINE_UINT32_AND_LESS_THAN_OR_EQUAL_ZERO_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrBranchCombineTestBranchCombineUint32AndLessThanOrEqualZeroTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"BranchCombineUint32AndLessThanOrEqualZero".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    779,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_isolate_and_zone(),
-            SuiteApiResolver::<WithZoneMixinTestWithIsolate>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(),
-                779,
-            ),
-            SuiteApiResolver::<WithZoneMixinTestWithIsolate>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(),
-                779,
-            ),
-            UniquePtrBranchCombineTestBranchCombineUint32AndLessThanOrEqualZeroTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<BranchCombineTestBranchCombineUint32AndLessThanOrEqualZeroTest>>(TestFactoryImplVtable::<BranchCombineTestBranchCombineUint32AndLessThanOrEqualZeroTest>::new_branch_combine_test_branch_combine_uint32_and_less_than_or_equal_zero_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineUint32AndLessThanOrEqualZero".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 779)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 779), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 779), UniquePtrBranchCombineTestBranchCombineUint32AndLessThanOrEqualZeroTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BranchCombineTestBranchCombineUint32AndLessThanOrEqualZeroTest>, UniquePtrBranchCombineTestBranchCombineUint32AndLessThanOrEqualZeroTest>(TestFactoryImpl::<BranchCombineTestBranchCombineUint32AndLessThanOrEqualZeroTest>::new_branch_combine_test_branch_combine_uint32_and_less_than_or_equal_zero_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl BranchCombineTestBranchCombineUint32AndLessThanOrEqualZeroTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithZoneMixinTestWithIsolate::construct(this as *mut WithZoneMixinTestWithIsolate);
+        TestWithIsolateAndZone::construct(this as *mut TestWithIsolateAndZone);
         *(this as *mut *const rt::Table) =
-            &raw const BRANCH_COMBINE_TEST_BRANCH_COMBINE_UINT32_AND_LESS_THAN_OR_EQUAL_ZERO_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(BRANCH_COMBINE_TEST_BRANCH_COMBINE_UINT32_AND_LESS_THAN_OR_EQUAL_ZERO_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithZoneMixinTestWithIsolate::destroy(this as *mut WithZoneMixinTestWithIsolate);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithIsolateAndZone::destroy(this as *mut TestWithIsolateAndZone); }
 }
 
 #[repr(C)]
@@ -4816,40 +3777,47 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_UINT32_AND_LESS_THAN_OR_EQUAL_ZERO
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BranchCombineTestBranchCombineUint32AndGreaterThanZeroTest {
-    pub base: WithZoneMixinTestWithIsolate,
+    pub base: TestWithIsolateAndZone,
 }
 
 impl BranchCombineTestBranchCombineUint32AndGreaterThanZeroTest {
     pub unsafe fn test_body(this: *mut Self) {
         let t_constant: i32 = -1033;
         let f_constant: i32 = 825118;
-        rt::object!(m = RawMachineAssemblerTesterVtable::<i32>::construct_machine_type_machine_type_i32(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate), MachineType::Uint32(), MachineType::Uint32()));
-        let p0 = RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 0);
-        let p1 = RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 1);
-        let add = RawMachineAssembler::word32_and(&raw mut (*m).base_raw_machine_assembler, p0, p1);
+        rt::object!(
+            m = RawMachineAssemblerTester::<i32>::construct_machine_type_machine_type_i32(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                MachineType::Uint32(),
+                MachineType::Uint32()
+            )
+        );
+        let p0 = RawMachineAssembler::parameter(rt::base_after::<CallHelper<i32>, _, _>(m), 0);
+        let p1 = RawMachineAssembler::parameter(rt::base_after::<CallHelper<i32>, _, _>(m), 1);
+        let add = RawMachineAssembler::word32_and(rt::base_after::<CallHelper<i32>, _, _>(m), p0, p1);
         let compare = RawMachineAssembler::uint32_greater_than(
-            &raw mut (*m).base_raw_machine_assembler,
+            rt::base_after::<CallHelper<i32>, _, _>(m),
             add,
-            RawMachineAssembler::int32_constant(&raw mut (*m).base_raw_machine_assembler, 0),
+            RawMachineAssembler::int32_constant(rt::base_after::<CallHelper<i32>, _, _>(m), 0),
         );
         rt::scoped!(RawMachineLabel, blocka = RawMachineLabel::new(RawMachineLabelType::NonDeferred));
         rt::scoped!(RawMachineLabel, blockb = RawMachineLabel::new(RawMachineLabelType::NonDeferred));
         RawMachineAssembler::branch(
-            &raw mut (*m).base_raw_machine_assembler,
+            rt::base_after::<CallHelper<i32>, _, _>(m),
             compare,
             &raw mut blocka,
             &raw mut blockb,
             BranchHint::None,
         );
-        RawMachineAssembler::bind(&raw mut (*m).base_raw_machine_assembler, &raw mut blocka);
+        RawMachineAssembler::bind(rt::base_after::<CallHelper<i32>, _, _>(m), &raw mut blocka);
         RawMachineAssembler::return_(
-            &raw mut (*m).base_raw_machine_assembler,
-            RawMachineAssembler::int32_constant(&raw mut (*m).base_raw_machine_assembler, t_constant),
+            rt::base_after::<CallHelper<i32>, _, _>(m),
+            RawMachineAssembler::int32_constant(rt::base_after::<CallHelper<i32>, _, _>(m), t_constant),
         );
-        RawMachineAssembler::bind(&raw mut (*m).base_raw_machine_assembler, &raw mut blockb);
+        RawMachineAssembler::bind(rt::base_after::<CallHelper<i32>, _, _>(m), &raw mut blockb);
         RawMachineAssembler::return_(
-            &raw mut (*m).base_raw_machine_assembler,
-            RawMachineAssembler::int32_constant(&raw mut (*m).base_raw_machine_assembler, f_constant),
+            rt::base_after::<CallHelper<i32>, _, _>(m),
+            RawMachineAssembler::int32_constant(rt::base_after::<CallHelper<i32>, _, _>(m), f_constant),
         );
         let range = ValueHelper::uint32_vector();
         for a in rt::values(range.begin(), range.end()) {
@@ -4871,66 +3839,20 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_UINT32_AND_GREATER_THAN_ZERO_TEST_
 
 pub unsafe fn start_branch_combine_test_branch_combine_uint32_and_greater_than_zero_test_test_info() {
     *BRANCH_COMBINE_TEST_BRANCH_COMBINE_UINT32_AND_GREATER_THAN_ZERO_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrBranchCombineTestBranchCombineUint32AndGreaterThanZeroTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"BranchCombineUint32AndGreaterThanZero".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    805,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_isolate_and_zone(),
-            SuiteApiResolver::<WithZoneMixinTestWithIsolate>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(),
-                805,
-            ),
-            SuiteApiResolver::<WithZoneMixinTestWithIsolate>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(),
-                805,
-            ),
-            UniquePtrBranchCombineTestBranchCombineUint32AndGreaterThanZeroTest::release({
-                *t_4.p() = make_unique::<
-                    TestFactoryImplVtable<BranchCombineTestBranchCombineUint32AndGreaterThanZeroTest>,
-                >(TestFactoryImplVtable::<
-                    BranchCombineTestBranchCombineUint32AndGreaterThanZeroTest,
-                >::new_branch_combine_test_branch_combine_uint32_and_greater_than_zero_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineUint32AndGreaterThanZero".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 805)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 805), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 805), UniquePtrBranchCombineTestBranchCombineUint32AndGreaterThanZeroTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BranchCombineTestBranchCombineUint32AndGreaterThanZeroTest>, UniquePtrBranchCombineTestBranchCombineUint32AndGreaterThanZeroTest>(TestFactoryImpl::<BranchCombineTestBranchCombineUint32AndGreaterThanZeroTest>::new_branch_combine_test_branch_combine_uint32_and_greater_than_zero_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl BranchCombineTestBranchCombineUint32AndGreaterThanZeroTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithZoneMixinTestWithIsolate::construct(this as *mut WithZoneMixinTestWithIsolate);
+        TestWithIsolateAndZone::construct(this as *mut TestWithIsolateAndZone);
         *(this as *mut *const rt::Table) =
-            &raw const BRANCH_COMBINE_TEST_BRANCH_COMBINE_UINT32_AND_GREATER_THAN_ZERO_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(BRANCH_COMBINE_TEST_BRANCH_COMBINE_UINT32_AND_GREATER_THAN_ZERO_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithZoneMixinTestWithIsolate::destroy(this as *mut WithZoneMixinTestWithIsolate);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithIsolateAndZone::destroy(this as *mut TestWithIsolateAndZone); }
 }
 
 #[repr(C)]
@@ -4967,40 +3889,47 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_UINT32_AND_GREATER_THAN_ZERO_TEST_
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BranchCombineTestBranchCombineUint32ZeroGreaterThanOrEqualAndTest {
-    pub base: WithZoneMixinTestWithIsolate,
+    pub base: TestWithIsolateAndZone,
 }
 
 impl BranchCombineTestBranchCombineUint32ZeroGreaterThanOrEqualAndTest {
     pub unsafe fn test_body(this: *mut Self) {
         let t_constant: i32 = -1033;
         let f_constant: i32 = 825118;
-        rt::object!(m = RawMachineAssemblerTesterVtable::<i32>::construct_machine_type_machine_type_i32(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate), MachineType::Uint32(), MachineType::Uint32()));
-        let p0 = RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 0);
-        let p1 = RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 1);
-        let add = RawMachineAssembler::word32_and(&raw mut (*m).base_raw_machine_assembler, p0, p1);
+        rt::object!(
+            m = RawMachineAssemblerTester::<i32>::construct_machine_type_machine_type_i32(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                MachineType::Uint32(),
+                MachineType::Uint32()
+            )
+        );
+        let p0 = RawMachineAssembler::parameter(rt::base_after::<CallHelper<i32>, _, _>(m), 0);
+        let p1 = RawMachineAssembler::parameter(rt::base_after::<CallHelper<i32>, _, _>(m), 1);
+        let add = RawMachineAssembler::word32_and(rt::base_after::<CallHelper<i32>, _, _>(m), p0, p1);
         let compare = RawMachineAssembler::uint32_greater_than_or_equal(
-            &raw mut (*m).base_raw_machine_assembler,
-            RawMachineAssembler::int32_constant(&raw mut (*m).base_raw_machine_assembler, 0),
+            rt::base_after::<CallHelper<i32>, _, _>(m),
+            RawMachineAssembler::int32_constant(rt::base_after::<CallHelper<i32>, _, _>(m), 0),
             add,
         );
         rt::scoped!(RawMachineLabel, blocka = RawMachineLabel::new(RawMachineLabelType::NonDeferred));
         rt::scoped!(RawMachineLabel, blockb = RawMachineLabel::new(RawMachineLabelType::NonDeferred));
         RawMachineAssembler::branch(
-            &raw mut (*m).base_raw_machine_assembler,
+            rt::base_after::<CallHelper<i32>, _, _>(m),
             compare,
             &raw mut blocka,
             &raw mut blockb,
             BranchHint::None,
         );
-        RawMachineAssembler::bind(&raw mut (*m).base_raw_machine_assembler, &raw mut blocka);
+        RawMachineAssembler::bind(rt::base_after::<CallHelper<i32>, _, _>(m), &raw mut blocka);
         RawMachineAssembler::return_(
-            &raw mut (*m).base_raw_machine_assembler,
-            RawMachineAssembler::int32_constant(&raw mut (*m).base_raw_machine_assembler, t_constant),
+            rt::base_after::<CallHelper<i32>, _, _>(m),
+            RawMachineAssembler::int32_constant(rt::base_after::<CallHelper<i32>, _, _>(m), t_constant),
         );
-        RawMachineAssembler::bind(&raw mut (*m).base_raw_machine_assembler, &raw mut blockb);
+        RawMachineAssembler::bind(rt::base_after::<CallHelper<i32>, _, _>(m), &raw mut blockb);
         RawMachineAssembler::return_(
-            &raw mut (*m).base_raw_machine_assembler,
-            RawMachineAssembler::int32_constant(&raw mut (*m).base_raw_machine_assembler, f_constant),
+            rt::base_after::<CallHelper<i32>, _, _>(m),
+            RawMachineAssembler::int32_constant(rt::base_after::<CallHelper<i32>, _, _>(m), f_constant),
         );
         let range = ValueHelper::uint32_vector();
         for a in rt::values(range.begin(), range.end()) {
@@ -5023,61 +3952,20 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_UINT32_ZERO_GREATER_THAN_OR_EQUAL_
 
 pub unsafe fn start_branch_combine_test_branch_combine_uint32_zero_greater_than_or_equal_and_test_test_info() {
     *BRANCH_COMBINE_TEST_BRANCH_COMBINE_UINT32_ZERO_GREATER_THAN_OR_EQUAL_AND_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrBranchCombineTestBranchCombineUint32ZeroGreaterThanOrEqualAndTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"BranchCombineUint32ZeroGreaterThanOrEqualAnd".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    831,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_isolate_and_zone(),
-            SuiteApiResolver::<WithZoneMixinTestWithIsolate>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(),
-                831,
-            ),
-            SuiteApiResolver::<WithZoneMixinTestWithIsolate>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(),
-                831,
-            ),
-            UniquePtrBranchCombineTestBranchCombineUint32ZeroGreaterThanOrEqualAndTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<BranchCombineTestBranchCombineUint32ZeroGreaterThanOrEqualAndTest>>(TestFactoryImplVtable::<BranchCombineTestBranchCombineUint32ZeroGreaterThanOrEqualAndTest>::new_branch_combine_test_branch_combine_uint32_zero_greater_than_or_equal_and_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineUint32ZeroGreaterThanOrEqualAnd".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 831)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 831), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 831), UniquePtrBranchCombineTestBranchCombineUint32ZeroGreaterThanOrEqualAndTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BranchCombineTestBranchCombineUint32ZeroGreaterThanOrEqualAndTest>, UniquePtrBranchCombineTestBranchCombineUint32ZeroGreaterThanOrEqualAndTest>(TestFactoryImpl::<BranchCombineTestBranchCombineUint32ZeroGreaterThanOrEqualAndTest>::new_branch_combine_test_branch_combine_uint32_zero_greater_than_or_equal_and_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl BranchCombineTestBranchCombineUint32ZeroGreaterThanOrEqualAndTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithZoneMixinTestWithIsolate::construct(this as *mut WithZoneMixinTestWithIsolate);
+        TestWithIsolateAndZone::construct(this as *mut TestWithIsolateAndZone);
         *(this as *mut *const rt::Table) =
-            &raw const BRANCH_COMBINE_TEST_BRANCH_COMBINE_UINT32_ZERO_GREATER_THAN_OR_EQUAL_AND_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(BRANCH_COMBINE_TEST_BRANCH_COMBINE_UINT32_ZERO_GREATER_THAN_OR_EQUAL_AND_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithZoneMixinTestWithIsolate::destroy(this as *mut WithZoneMixinTestWithIsolate);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithIsolateAndZone::destroy(this as *mut TestWithIsolateAndZone); }
 }
 
 #[repr(C)]
@@ -5114,40 +4002,47 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_UINT32_ZERO_GREATER_THAN_OR_EQUAL_
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BranchCombineTestBranchCombineUint32ZeroLessThanAndTest {
-    pub base: WithZoneMixinTestWithIsolate,
+    pub base: TestWithIsolateAndZone,
 }
 
 impl BranchCombineTestBranchCombineUint32ZeroLessThanAndTest {
     pub unsafe fn test_body(this: *mut Self) {
         let t_constant: i32 = -1033;
         let f_constant: i32 = 825118;
-        rt::object!(m = RawMachineAssemblerTesterVtable::<i32>::construct_machine_type_machine_type_i32(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate), MachineType::Uint32(), MachineType::Uint32()));
-        let p0 = RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 0);
-        let p1 = RawMachineAssembler::parameter(&raw mut (*m).base_raw_machine_assembler, 1);
-        let add = RawMachineAssembler::word32_and(&raw mut (*m).base_raw_machine_assembler, p0, p1);
+        rt::object!(
+            m = RawMachineAssemblerTester::<i32>::construct_machine_type_machine_type_i32(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                MachineType::Uint32(),
+                MachineType::Uint32()
+            )
+        );
+        let p0 = RawMachineAssembler::parameter(rt::base_after::<CallHelper<i32>, _, _>(m), 0);
+        let p1 = RawMachineAssembler::parameter(rt::base_after::<CallHelper<i32>, _, _>(m), 1);
+        let add = RawMachineAssembler::word32_and(rt::base_after::<CallHelper<i32>, _, _>(m), p0, p1);
         let compare = RawMachineAssembler::uint32_less_than(
-            &raw mut (*m).base_raw_machine_assembler,
-            RawMachineAssembler::int32_constant(&raw mut (*m).base_raw_machine_assembler, 0),
+            rt::base_after::<CallHelper<i32>, _, _>(m),
+            RawMachineAssembler::int32_constant(rt::base_after::<CallHelper<i32>, _, _>(m), 0),
             add,
         );
         rt::scoped!(RawMachineLabel, blocka = RawMachineLabel::new(RawMachineLabelType::NonDeferred));
         rt::scoped!(RawMachineLabel, blockb = RawMachineLabel::new(RawMachineLabelType::NonDeferred));
         RawMachineAssembler::branch(
-            &raw mut (*m).base_raw_machine_assembler,
+            rt::base_after::<CallHelper<i32>, _, _>(m),
             compare,
             &raw mut blocka,
             &raw mut blockb,
             BranchHint::None,
         );
-        RawMachineAssembler::bind(&raw mut (*m).base_raw_machine_assembler, &raw mut blocka);
+        RawMachineAssembler::bind(rt::base_after::<CallHelper<i32>, _, _>(m), &raw mut blocka);
         RawMachineAssembler::return_(
-            &raw mut (*m).base_raw_machine_assembler,
-            RawMachineAssembler::int32_constant(&raw mut (*m).base_raw_machine_assembler, t_constant),
+            rt::base_after::<CallHelper<i32>, _, _>(m),
+            RawMachineAssembler::int32_constant(rt::base_after::<CallHelper<i32>, _, _>(m), t_constant),
         );
-        RawMachineAssembler::bind(&raw mut (*m).base_raw_machine_assembler, &raw mut blockb);
+        RawMachineAssembler::bind(rt::base_after::<CallHelper<i32>, _, _>(m), &raw mut blockb);
         RawMachineAssembler::return_(
-            &raw mut (*m).base_raw_machine_assembler,
-            RawMachineAssembler::int32_constant(&raw mut (*m).base_raw_machine_assembler, f_constant),
+            rt::base_after::<CallHelper<i32>, _, _>(m),
+            RawMachineAssembler::int32_constant(rt::base_after::<CallHelper<i32>, _, _>(m), f_constant),
         );
         let range = ValueHelper::uint32_vector();
         for a in rt::values(range.begin(), range.end()) {
@@ -5169,61 +4064,20 @@ pub static BRANCH_COMBINE_TEST_BRANCH_COMBINE_UINT32_ZERO_LESS_THAN_AND_TEST_TES
 
 pub unsafe fn start_branch_combine_test_branch_combine_uint32_zero_less_than_and_test_test_info() {
     *BRANCH_COMBINE_TEST_BRANCH_COMBINE_UINT32_ZERO_LESS_THAN_AND_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrBranchCombineTestBranchCombineUint32ZeroLessThanAndTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"BranchCombineUint32ZeroLessThanAnd".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    857,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_isolate_and_zone(),
-            SuiteApiResolver::<WithZoneMixinTestWithIsolate>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(),
-                857,
-            ),
-            SuiteApiResolver::<WithZoneMixinTestWithIsolate>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(),
-                857,
-            ),
-            UniquePtrBranchCombineTestBranchCombineUint32ZeroLessThanAndTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<BranchCombineTestBranchCombineUint32ZeroLessThanAndTest>>(TestFactoryImplVtable::<BranchCombineTestBranchCombineUint32ZeroLessThanAndTest>::new_branch_combine_test_branch_combine_uint32_zero_less_than_and_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BranchCombineTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchCombineUint32ZeroLessThanAnd".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 857)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 857), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/branch-combine-unittest.cc".as_ptr(), 857), UniquePtrBranchCombineTestBranchCombineUint32ZeroLessThanAndTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BranchCombineTestBranchCombineUint32ZeroLessThanAndTest>, UniquePtrBranchCombineTestBranchCombineUint32ZeroLessThanAndTest>(TestFactoryImpl::<BranchCombineTestBranchCombineUint32ZeroLessThanAndTest>::new_branch_combine_test_branch_combine_uint32_zero_less_than_and_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl BranchCombineTestBranchCombineUint32ZeroLessThanAndTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithZoneMixinTestWithIsolate::construct(this as *mut WithZoneMixinTestWithIsolate);
+        TestWithIsolateAndZone::construct(this as *mut TestWithIsolateAndZone);
         *(this as *mut *const rt::Table) =
-            &raw const BRANCH_COMBINE_TEST_BRANCH_COMBINE_UINT32_ZERO_LESS_THAN_AND_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(BRANCH_COMBINE_TEST_BRANCH_COMBINE_UINT32_ZERO_LESS_THAN_AND_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithZoneMixinTestWithIsolate::destroy(this as *mut WithZoneMixinTestWithIsolate);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithIsolateAndZone::destroy(this as *mut TestWithIsolateAndZone); }
 }
 
 #[repr(C)]

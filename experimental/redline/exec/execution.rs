@@ -7,8 +7,8 @@
 use crate::lib::ctype::isalnum;
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::memory::allocator;
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::basic_string_view;
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
 
 /// How a script execution in the target ended. The classification follows
 /// Fuzzilli's so that numbers are directly comparable:
@@ -39,40 +39,42 @@ pub struct Execution {
     /// Output produced by the target during this execution. The "fuzzout"
     /// channel is what redline('REDLINE_PRINT', ...) writes to. stdout and
     /// stderr are only captured when enabled on the ReprlChild.
-    pub fuzzout: basic_string<i8>,
-    pub stdout_output: basic_string<i8>,
-    pub stderr_output: basic_string<i8>,
+    pub fuzzout: string,
+    pub stdout_output: string,
+    pub stderr_output: string,
 }
 
 impl Execution {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        (*this).outcome = Outcome::Succeeded;
-        (*this).exit_code = 0;
-        (*this).signal = 0;
-        (*this).exec_time_us = 0;
-        <basic_string<i8>>::construct(&raw mut (*this).fuzzout);
-        <basic_string<i8>>::construct(&raw mut (*this).stdout_output);
-        <basic_string<i8>>::construct(&raw mut (*this).stderr_output);
+    pub unsafe fn new() -> Self {
+        Self {
+            outcome: Outcome::Succeeded,
+            exit_code: 0,
+            signal: 0,
+            exec_time_us: 0,
+            fuzzout: string::new(),
+            stdout_output: string::new(),
+            stderr_output: string::new(),
+        }
     }
 
     #[inline]
-    pub unsafe fn assign_move(this: *mut Self, p1: *mut Self) -> *mut Self {
-        (*this).outcome = (*p1).outcome;
-        (*this).exit_code = (*p1).exit_code;
-        (*this).signal = (*p1).signal;
-        (*this).exec_time_us = (*p1).exec_time_us;
-        <basic_string<i8>>::assign_move(&raw mut (*this).fuzzout, &raw mut (*p1).fuzzout);
-        <basic_string<i8>>::assign_move(&raw mut (*this).stdout_output, &raw mut (*p1).stdout_output);
-        <basic_string<i8>>::assign_move(&raw mut (*this).stderr_output, &raw mut (*p1).stderr_output);
+    pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
+        (*this).outcome = (*other).outcome;
+        (*this).exit_code = (*other).exit_code;
+        (*this).signal = (*other).signal;
+        (*this).exec_time_us = (*other).exec_time_us;
+        string::assign_move(&raw mut (*this).fuzzout, &raw mut (*other).fuzzout);
+        string::assign_move(&raw mut (*this).stdout_output, &raw mut (*other).stdout_output);
+        string::assign_move(&raw mut (*this).stderr_output, &raw mut (*other).stderr_output);
         this
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        <basic_string<i8>>::destroy(&raw mut (*this).stderr_output);
-        <basic_string<i8>>::destroy(&raw mut (*this).stdout_output);
-        <basic_string<i8>>::destroy(&raw mut (*this).fuzzout);
+        string::destroy(&raw mut (*this).stderr_output);
+        string::destroy(&raw mut (*this).stdout_output);
+        string::destroy(&raw mut (*this).fuzzout);
     }
 
     #[inline]
@@ -101,10 +103,10 @@ pub unsafe fn outcome_name(outcome: Outcome) -> *const i8 {
 
 /// Finds "<Name>Error: ..." in `line` (d8 prints "file:line: type_error: msg"
 /// first, then the source line, then the bare "TypeError: msg" + stack).
-pub unsafe fn error_in(line: basic_string_view<i8, CharTraitsI8>) -> basic_string_view<i8, CharTraitsI8> {
+pub unsafe fn error_in(line: string_view) -> string_view {
     let pos = line.find_str_2(c"Error: ".as_ptr(), 0);
     if pos == usize::MAX {
-        return basic_string_view::new();
+        return string_view::new();
     }
     let mut begin = pos;
     while begin > 0
@@ -122,33 +124,30 @@ impl Execution {
     /// "TypeError: Cannot read properties of undefined (reading 'length')"
     /// (the first "<Name>Error: <message>" line of the output, without the
     /// "file:line:" prefix). Empty if no such line was captured.
-    pub unsafe fn exception_signature(ret: *mut basic_string<i8>, this: *const Self) {
+    pub unsafe fn exception_signature(ret: *mut string, this: *const Self) {
         {
-            let mut t = rt::room!([*const basic_string<i8>; 2]);
-            *(&raw mut t as *mut *const basic_string<i8>) = &raw const (*this).stdout_output;
-            *(&raw mut t as *mut *const basic_string<i8>).add(1) = &raw const (*this).stderr_output;
-            let range = initializer_list::<*const basic_string<i8>> {
-                __begin: &raw mut t as *const *const basic_string<i8>,
-                __size: 2,
-            };
+            let mut t = rt::room!([*const string; 2]);
+            *(&raw mut t as *mut *const string) = &raw const (*this).stdout_output;
+            *(&raw mut t as *mut *const string).add(1) = &raw const (*this).stderr_output;
+            let range = initializer_list::<*const string>::of(&raw mut t);
             for output in rt::values(range.begin(), range.end()) {
-                let mut rest = <basic_string<i8>>::to_string_view(output);
+                let mut rest = string::to_string_view(output);
                 while !rest.empty() {
                     let newline = rest.find_i8(b'\n' as i8, 0);
                     let line = rest.substr_i8(0, newline);
                     let error = error_in(line);
                     if !error.empty() {
-                        <basic_string<i8>>::construct_with_t(ret, error, rt::zeroed!(allocator<i8>));
+                        *ret = string::with_t(error, rt::zeroed!(allocator<i8>));
                         return;
                     }
                     if newline == usize::MAX {
                         break;
                     }
-                    basic_string_view::<i8, CharTraitsI8>::remove_prefix(&raw mut rest, newline + 1);
+                    string_view::remove_prefix(&raw mut rest, newline + 1);
                 }
             }
         }
-        <basic_string<i8>>::construct(ret);
+        *ret = string::new();
     }
 
     /// True if the target rejected the script itself as invalid JavaScript:
@@ -159,20 +158,17 @@ impl Execution {
         if !matches!((*this).outcome, Outcome::Failed) {
             return false;
         }
-        rt::object!(basic_string<i8>, signature = Self::exception_signature(this));
-        if !<basic_string<i8>>::to_string_view(signature).starts_with_str_2(c"SyntaxError".as_ptr()) {
+        rt::object!(string, signature = Self::exception_signature(this));
+        if !string::to_string_view(signature).starts_with_str_2(c"SyntaxError".as_ptr()) {
             return false;
         }
         {
-            let mut t = rt::room!([*const basic_string<i8>; 2]);
-            *(&raw mut t as *mut *const basic_string<i8>) = &raw const (*this).stdout_output;
-            *(&raw mut t as *mut *const basic_string<i8>).add(1) = &raw const (*this).stderr_output;
-            let range = initializer_list::<*const basic_string<i8>> {
-                __begin: &raw mut t as *const *const basic_string<i8>,
-                __size: 2,
-            };
+            let mut t = rt::room!([*const string; 2]);
+            *(&raw mut t as *mut *const string) = &raw const (*this).stdout_output;
+            *(&raw mut t as *mut *const string).add(1) = &raw const (*this).stderr_output;
+            let range = initializer_list::<*const string>::of(&raw mut t);
             for output in rt::values(range.begin(), range.end()) {
-                if <basic_string<i8>>::find_str(output, c"\n    at ".as_ptr(), 0) != usize::MAX {
+                if string::find_str(output, c"\n    at ".as_ptr(), 0) != usize::MAX {
                     return false;
                 }
             }

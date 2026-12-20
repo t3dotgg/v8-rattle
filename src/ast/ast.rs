@@ -7,28 +7,25 @@
 use crate::include::v8_callbacks::ModuleImportPhase;
 use crate::include::v8_extension::Extension;
 use crate::lib::forward_list::{ForwardListAstRawString, __forward_list_iterator, __forward_list_node, ne};
-use crate::lib::memory::UniquePtrI8Array;
-use crate::lib::vector::VectorI8Allocator;
-use crate::opaque::HeapObjectSizeTag;
-use crate::src::ast::ast_value_factory::{AstBigInt, AstConsString, AstRawString, AstValueFactory};
+use crate::lib::memory::{UniquePtrArray_2, allocator};
+use crate::lib::vector::vector;
+use crate::src::ast::modules;
+use crate::src::ast::ast_value_factory::{AstBigInt, AstConsString, AstRawString, AstValueFactory, EmptyString, Factory};
 use crate::src::ast::scopes::{ClassScope, DeclarationScope, Scope};
 use crate::src::ast::variables::Variable;
 use crate::src::base::bit_field::{
     BIT_FIELD_SHIFT_10, BIT_FIELD_SHIFT_11, BIT_FIELD_SHIFT_12, BIT_FIELD_SHIFT_13, BIT_FIELD_SHIFT_14,
     BIT_FIELD_SHIFT_2, BIT_FIELD_SHIFT_3, BIT_FIELD_SHIFT_4, BIT_FIELD_SHIFT_6, BIT_FIELD_SHIFT_7, BIT_FIELD_SHIFT_8,
-    BIT_FIELD_SHIFT_9, BitFieldBool10U32, BitFieldBool11U32, BitFieldBool12, BitFieldBool13U32, BitFieldBool14,
-    BitFieldBool2U32, BitFieldBool3U32, BitFieldBool6U32, BitFieldBool7U32, BitFieldBool8U32, BitFieldBool9U32,
-    BitFieldDepthKind, BitFieldElementsKind4, BitFieldFunctionSyntaxKind, BitFieldHoleCheckMode, BitFieldLiteralType,
-    BitFieldNodeType, BitFieldOnAbruptResume, BitFieldReturnStatementType, BitFieldSpreadPosition, BitFieldTokenValue6,
-    BitFieldTokenValue7, BitFieldTokenValue8, BitFieldU32_11,
+    BIT_FIELD_SHIFT_9, BitField,
 };
 use crate::src::base::bounds::is_in_range_node_type;
 use crate::src::base::hashing::hash64;
 use crate::src::base::hashmap::{DEFAULT_HASH_MAP_CAPACITY, HashEqualityThenKeyMatcher, TemplateHashMapImplLiteral};
 use crate::src::base::logging::{check_eq, unreachable};
 use crate::src::base::numbers::double::double_to_uint64;
-use crate::src::base::pointer_with_payload::PointerWithPayloadExpression;
-use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::pointer_with_payload::PointerWithPayload;
+use crate::src::base::strong_alias::SafeHeapObjectSize;
+use crate::src::base::threaded_list::{Next, NextWithT};
 use crate::src::builtins::builtins_constructor::ConstructorBuiltins;
 use crate::src::codegen::handler_table::CatchPrediction;
 use crate::src::common::globals::{
@@ -36,20 +33,20 @@ use crate::src::common::globals::{
     NO_SOURCE_POSITION, RELAXED_LOAD, RELEASE_STORE, VariableKind, VariableMode,
 };
 use crate::src::execution::isolate;
-use crate::src::execution::isolate::{BigintProcessor, Factory};
 use crate::src::execution::local_isolate::LocalIsolate;
-use crate::src::handles::handles::{DirectHandle, DirectHandle_2, Handle, HandleScope, Handle_2, handle};
+use crate::src::handles::handles;
+use crate::src::handles::handles::{Handle, HandleScope, handle};
 use crate::src::handles::local_handles::LocalHandleScope;
 use crate::src::handles::maybe_handles::MaybeHandle;
 use crate::src::heap::factory;
-use crate::src::heap::factory::AllocationTypeForInPlaceInternalizableString;
 use crate::src::heap::factory_base::{
-    AllocateRawWithImmortalMap, EmptyString, FactoryBase, Isolate, NewHeapNumber, NewNumber, NewRawStringWithMap,
-    NullValue, ReadOnlyRoots, TheHoleValue, ToBoolean, UndefinedValue, UninitializedValue,
+    AllocateRawWithImmortalMap, AllocationTypeForInPlaceInternalizableString, FactoryBase, Isolate,
+    MakeWithIsolateAndBoilerplate, NewHeapNumber, NewRawStringWithMap, ReadOnlyRoots,
 };
 use crate::src::heap::local_factory::LocalFactory;
 use crate::src::numbers::conversions::{
-    Construct, StringToBigIntHelper, bigint_literal, double_to_smi_integer, double_to_uint32_if_equal_to_self,
+    BigintProcessor, Construct, StringToBigIntHelper, bigint_literal, double_to_smi_integer,
+    double_to_uint32_if_equal_to_self,
 };
 use crate::src::objects::bigint::{FreshlyAllocatedBigInt, MutableBigInt, Terminate, ThrowBigintTooBig};
 use crate::src::objects::casting::cast;
@@ -61,17 +58,21 @@ use crate::src::objects::fixed_array_base::FixedArrayBase;
 use crate::src::objects::fixed_primitive_array::FixedDoubleArray;
 use crate::src::objects::function_kind::{FunctionKind, is_accessor_function, is_concise_method};
 use crate::src::objects::function_syntax_kind::FunctionSyntaxKind;
+use crate::src::objects::heap_number::HeapNumber;
 use crate::src::objects::heap_object::HeapObject;
-use crate::src::objects::literal_objects::{ArrayBoilerplateDescription, Make, ObjectBoilerplateDescription};
+use crate::src::objects::hole::{TheHole, UninitializedHole};
+use crate::src::objects::literal_objects::{ArrayBoilerplateDescription, ObjectBoilerplateDescription};
 use crate::src::objects::map::Map;
 use crate::src::objects::objects::{Object, WriteBarrierMode};
+use crate::src::objects::oddball::{Boolean, Null, Undefined};
 use crate::src::objects::oddball_predicates::{is_the_hole_object, is_uninitialized_hole_object};
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::{InternalizedString, SeqOneByteString, SeqTwoByteString, String};
 use crate::src::objects::tagged::{Tagged, TaggedObject, TaggedSmi};
 use crate::src::objects::template_objects::TemplateObjectDescription;
-use crate::src::objects::union::UnionInternalizedString;
+use crate::src::objects::union::{Number, Union3};
+use crate::src::parsing::parser_base;
 use crate::src::parsing::preparse_data::ProducedPreparseData;
 use crate::src::parsing::scanner::ScannerLocation;
 use crate::src::parsing::token::{Token, TokenValue};
@@ -80,8 +81,10 @@ use crate::src::runtime::runtime::{FunctionId, Runtime, RuntimeFunction};
 use crate::src::utils::scoped_list::ScopedList;
 use crate::src::utils::utils::double_to_boolean;
 use crate::src::zone::zone::{Zone, ZoneAllocationPolicy};
-use crate::src::zone::zone_containers::ZoneVector;
+use crate::src::zone::zone_containers::{NewWithKind, ZoneVector};
 use crate::src::zone::zone_list::ZoneList;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::interpreter::bytecode_generator::GetOrBuildDescription;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -217,8 +220,8 @@ pub enum AstNodeNodeType {
 impl AstNodeNodeType {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn node_type(number: u8) -> Self {
-        if !matches!(number, 0..=59) {
+    pub const fn from_raw(number: u8) -> Self {
+        if number > Self::FailureExpression as u8 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -227,14 +230,14 @@ impl AstNodeNodeType {
 
 impl AstNode {
     #[inline]
-    pub unsafe fn node_type(self) -> AstNodeNodeType { BitFieldNodeType::decode_node_type(self.bit_field) }
+    pub unsafe fn node_type(self) -> AstNodeNodeType { <BitField<AstNodeNodeType, 0, 6>>::decode(self.bit_field) }
 
     #[inline]
     pub unsafe fn position(self) -> i32 { self.position }
 
     #[inline]
     pub unsafe fn new(position: i32, type_: AstNodeNodeType) -> Self {
-        Self { position, bit_field: BitFieldNodeType::encode_node_type(type_) }
+        Self { position, bit_field: <BitField<AstNodeNodeType, 0, 6>>::encode(type_) }
     }
 }
 
@@ -270,23 +273,25 @@ impl Expression {
 
     #[inline]
     pub unsafe fn is_parenthesized(self) -> bool {
-        BitFieldBool6U32::decode::<{ BitFieldBool6U32::MASK_BOOL }>(self.base.bit_field)
+        <BitField<bool, 6, 1>>::decode::<{ <BitField<bool, 6, 1>>::MASK_BOOL }>(self.base.bit_field)
     }
 
     #[inline]
     pub unsafe fn mark_parenthesized(this: *mut Self) {
-        (*this).base.bit_field = BitFieldBool6U32::update::<{ BitFieldBool6U32::MASK_BOOL }, { BIT_FIELD_SHIFT_6 }, 0>(
-            (*this).base.bit_field,
-            true,
-        );
+        (*this).base.bit_field = <BitField<bool, 6, 1>>::update::<
+            { <BitField<bool, 6, 1>>::MASK_BOOL },
+            { BIT_FIELD_SHIFT_6 },
+            0,
+        >((*this).base.bit_field, true);
     }
 
     #[inline]
     pub unsafe fn clear_parenthesized(this: *mut Self) {
-        (*this).base.bit_field = BitFieldBool6U32::update::<{ BitFieldBool6U32::MASK_BOOL }, { BIT_FIELD_SHIFT_6 }, 0>(
-            (*this).base.bit_field,
-            false,
-        );
+        (*this).base.bit_field = <BitField<bool, 6, 1>>::update::<
+            { <BitField<bool, 6, 1>>::MASK_BOOL },
+            { BIT_FIELD_SHIFT_6 },
+            0,
+        >((*this).base.bit_field, false);
     }
 
     #[inline]
@@ -307,7 +312,7 @@ impl FailureExpression {
 }
 
 /// V8's notion of BreakableStatement does not correspond to the notion of
-/// BreakableStatement in ECMA_SCRIPT. In V8, the idea is that a
+/// BreakableStatement in ECMAScript. In V8, the idea is that a
 /// BreakableStatement is a statement that can be the target of a break
 /// statement.
 ///
@@ -344,17 +349,17 @@ impl Block {
 
     #[inline]
     pub unsafe fn ignore_completion_value(this: *const Self) -> bool {
-        BitFieldBool6U32::decode::<{ BitFieldBool6U32::MASK_BOOL }>((*this).base.base.base.bit_field)
+        <BitField<bool, 6, 1>>::decode::<{ <BitField<bool, 6, 1>>::MASK_BOOL }>((*this).base.base.base.bit_field)
     }
 
     #[inline]
     pub unsafe fn is_breakable(this: *const Self) -> bool {
-        BitFieldBool7U32::decode::<{ BitFieldBool7U32::MASK_BOOL }>((*this).base.base.base.bit_field)
+        <BitField<bool, 7, 1>>::decode::<{ <BitField<bool, 7, 1>>::MASK_BOOL }>((*this).base.base.base.bit_field)
     }
 
     #[inline]
     pub unsafe fn is_initialization_block_for_parameters(this: *const Self) -> bool {
-        BitFieldBool8U32::decode::<{ BitFieldBool8U32::MASK_BOOL }>((*this).base.base.base.bit_field)
+        <BitField<bool, 8, 1>>::decode::<{ <BitField<bool, 8, 1>>::MASK_BOOL }>((*this).base.base.base.bit_field)
     }
 
     #[inline]
@@ -392,9 +397,9 @@ impl Block {
             scope: std::ptr::null_mut::<Scope>(),
         };
         this.base.base.base.bit_field |=
-            BitFieldBool6U32::encode_bool::<{ BIT_FIELD_SHIFT_6 }>(ignore_completion_value)
-                | BitFieldBool7U32::encode_bool::<{ BIT_FIELD_SHIFT_7 }>(is_breakable)
-                | BitFieldBool8U32::encode_bool::<{ BIT_FIELD_SHIFT_8 }>(is_initialization_block_for_parameters);
+            <BitField<bool, 6, 1>>::encode::<{ BIT_FIELD_SHIFT_6 }>(ignore_completion_value)
+                | <BitField<bool, 7, 1>>::encode::<{ BIT_FIELD_SHIFT_7 }>(is_breakable)
+                | <BitField<bool, 8, 1>>::encode::<{ BIT_FIELD_SHIFT_8 }>(is_initialization_block_for_parameters);
         this
     }
 
@@ -443,14 +448,7 @@ impl Declaration {
     pub unsafe fn next(this: *mut Self) -> *mut *mut Self { &raw mut (*this).next }
 }
 
-pub trait Next_2: Sized {
-    unsafe fn next(this: *mut Self) -> *mut *mut Self;
-}
-
-impl Next_2 for Declaration {
-    #[inline(always)]
-    unsafe fn next(this: *mut Self) -> *mut *mut Declaration { Declaration::next(this) }
-}
+rt::forward!(Declaration as Next: next(this: *mut Self) -> *mut *mut Declaration = Self::next);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -462,10 +460,11 @@ impl VariableDeclaration {
     #[inline]
     pub unsafe fn new(pos: i32, is_nested: bool) -> Self {
         let mut this = Self { base: Declaration::new(pos, AstNodeNodeType::VariableDeclaration) };
-        this.base.base.bit_field = BitFieldBool6U32::update::<{ BitFieldBool6U32::MASK_BOOL }, { BIT_FIELD_SHIFT_6 }, 0>(
-            this.base.base.bit_field,
-            is_nested,
-        );
+        this.base.base.bit_field = <BitField<bool, 6, 1>>::update::<
+            { <BitField<bool, 6, 1>>::MASK_BOOL },
+            { BIT_FIELD_SHIFT_6 },
+            0,
+        >(this.base.base.bit_field, is_nested);
         this
     }
 }
@@ -492,7 +491,7 @@ impl NestedVariableDeclaration {
 impl VariableDeclaration {
     #[inline]
     pub unsafe fn as_nested(this: *mut Self) -> *mut NestedVariableDeclaration {
-        if BitFieldBool6U32::decode::<{ BitFieldBool6U32::MASK_BOOL }>((*this).base.base.bit_field) {
+        if <BitField<bool, 6, 1>>::decode::<{ <BitField<bool, 6, 1>>::MASK_BOOL }>((*this).base.base.bit_field) {
             this as *mut NestedVariableDeclaration
         } else {
             std::ptr::null_mut::<NestedVariableDeclaration>()
@@ -819,8 +818,8 @@ pub enum ReturnStatementType {
 impl ReturnStatementType {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn type_(number: u32) -> Self {
-        if !matches!(number, 0..=2) {
+    pub const fn from_raw(number: u32) -> Self {
+        if number > Self::SyntheticAsyncReturn as u32 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -833,7 +832,7 @@ impl ReturnStatement {
 
     #[inline]
     pub unsafe fn type_(this: *const Self) -> ReturnStatementType {
-        BitFieldReturnStatementType::decode_return_statement_type((*this).base.base.base.bit_field)
+        <BitField<ReturnStatementType, 6, 2>>::decode((*this).base.base.base.bit_field)
     }
 
     #[inline]
@@ -857,7 +856,7 @@ impl ReturnStatement {
     pub unsafe fn new(expression: *mut Expression, type_: ReturnStatementType, pos: i32, end_position: i32) -> Self {
         let mut this =
             Self { base: JumpStatement::new(pos, AstNodeNodeType::ReturnStatement), expression, end_position };
-        this.base.base.base.bit_field |= BitFieldReturnStatementType::encode_return_statement_type(type_);
+        this.base.base.base.bit_field |= <BitField<ReturnStatementType, 6, 2>>::encode(type_);
         this
     }
 }
@@ -1166,7 +1165,7 @@ impl SloppyBlockFunctionStatement {
 
     #[inline]
     pub unsafe fn init(this: *const Self) -> TokenValue {
-        BitFieldTokenValue6::decode_u32_15::<{ BitFieldTokenValue6::MASK_TOKEN_VALUE }, { BIT_FIELD_SHIFT_6 }>(
+        <BitField<TokenValue, 6, 8>>::decode::<{ <BitField<TokenValue, 6, 8>>::MASK_TOKEN_VALUE }, { BIT_FIELD_SHIFT_6 }>(
             (*this).base.base.bit_field,
         )
     }
@@ -1185,17 +1184,12 @@ impl SloppyBlockFunctionStatement {
             statement,
             next: std::ptr::null_mut::<Self>(),
         };
-        this.base.base.bit_field = BitFieldTokenValue6::update_token_value(this.base.base.bit_field, init);
+        this.base.base.bit_field = <BitField<TokenValue, 6, 8>>::update_6(this.base.base.bit_field, init);
         this
     }
 }
 
-impl Next_2 for SloppyBlockFunctionStatement {
-    #[inline(always)]
-    unsafe fn next(this: *mut Self) -> *mut *mut SloppyBlockFunctionStatement {
-        SloppyBlockFunctionStatement::next(this)
-    }
-}
+rt::forward!(SloppyBlockFunctionStatement as Next: next(this: *mut Self) -> *mut *mut SloppyBlockFunctionStatement = Self::next);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1238,8 +1232,8 @@ pub enum LiteralType {
 impl LiteralType {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn type_(number: u32) -> Self {
-        if !matches!(number, 0..=8) {
+    pub const fn from_raw(number: u32) -> Self {
+        if number > Self::TheHole as u32 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -1248,7 +1242,7 @@ impl LiteralType {
 
 impl Literal {
     #[inline]
-    pub unsafe fn type_(self) -> LiteralType { BitFieldLiteralType::decode_literal_type(self.base.base.bit_field) }
+    pub unsafe fn type_(self) -> LiteralType { <BitField<LiteralType, 7, 4>>::decode(self.base.base.bit_field) }
 
     #[inline]
     pub unsafe fn as_raw_property_name(this: *mut Self) -> *const AstRawString { (*this).string }
@@ -1296,10 +1290,11 @@ impl Literal {
             string: std::ptr::null::<AstRawString>(),
         };
         *this.smi() = smi;
-        this.base.base.bit_field = BitFieldLiteralType::update::<{ BitFieldLiteralType::MASK_LITERAL_TYPE }, 0, 0>(
-            this.base.base.bit_field,
-            LiteralType::Smi,
-        );
+        this.base.base.bit_field = <BitField<LiteralType, 7, 4>>::update::<
+            { <BitField<LiteralType, 7, 4>>::MASK_LITERAL_TYPE },
+            0,
+            0,
+        >(this.base.base.bit_field, LiteralType::Smi);
         this
     }
 
@@ -1310,10 +1305,11 @@ impl Literal {
             string: std::ptr::null::<AstRawString>(),
         };
         *this.number() = number;
-        this.base.base.bit_field = BitFieldLiteralType::update::<{ BitFieldLiteralType::MASK_LITERAL_TYPE }, 0, 0>(
-            this.base.base.bit_field,
-            LiteralType::HeapNumber,
-        );
+        this.base.base.bit_field = <BitField<LiteralType, 7, 4>>::update::<
+            { <BitField<LiteralType, 7, 4>>::MASK_LITERAL_TYPE },
+            0,
+            0,
+        >(this.base.base.bit_field, LiteralType::HeapNumber);
         this
     }
 
@@ -1324,20 +1320,22 @@ impl Literal {
             string: std::ptr::null::<AstRawString>(),
         };
         *this.bigint() = bigint;
-        this.base.base.bit_field = BitFieldLiteralType::update::<{ BitFieldLiteralType::MASK_LITERAL_TYPE }, 0, 0>(
-            this.base.base.bit_field,
-            LiteralType::BigInt,
-        );
+        this.base.base.bit_field = <BitField<LiteralType, 7, 4>>::update::<
+            { <BitField<LiteralType, 7, 4>>::MASK_LITERAL_TYPE },
+            0,
+            0,
+        >(this.base.base.bit_field, LiteralType::BigInt);
         this
     }
 
     #[inline]
     pub unsafe fn with_string(string: *const AstRawString, position: i32) -> Self {
         let mut this = Self { base: Expression::new(position, AstNodeNodeType::Literal), string };
-        this.base.base.bit_field = BitFieldLiteralType::update::<{ BitFieldLiteralType::MASK_LITERAL_TYPE }, 0, 0>(
-            this.base.base.bit_field,
-            LiteralType::String,
-        );
+        this.base.base.bit_field = <BitField<LiteralType, 7, 4>>::update::<
+            { <BitField<LiteralType, 7, 4>>::MASK_LITERAL_TYPE },
+            0,
+            0,
+        >(this.base.base.bit_field, LiteralType::String);
         this
     }
 
@@ -1348,10 +1346,11 @@ impl Literal {
             string: std::ptr::null::<AstRawString>(),
         };
         *this.cons_string() = string;
-        this.base.base.bit_field = BitFieldLiteralType::update::<{ BitFieldLiteralType::MASK_LITERAL_TYPE }, 0, 0>(
-            this.base.base.bit_field,
-            LiteralType::ConsString,
-        );
+        this.base.base.bit_field = <BitField<LiteralType, 7, 4>>::update::<
+            { <BitField<LiteralType, 7, 4>>::MASK_LITERAL_TYPE },
+            0,
+            0,
+        >(this.base.base.bit_field, LiteralType::ConsString);
         this
     }
 
@@ -1362,10 +1361,11 @@ impl Literal {
             string: std::ptr::null::<AstRawString>(),
         };
         *this.boolean() = boolean;
-        this.base.base.bit_field = BitFieldLiteralType::update::<{ BitFieldLiteralType::MASK_LITERAL_TYPE }, 0, 0>(
-            this.base.base.bit_field,
-            LiteralType::Boolean,
-        );
+        this.base.base.bit_field = <BitField<LiteralType, 7, 4>>::update::<
+            { <BitField<LiteralType, 7, 4>>::MASK_LITERAL_TYPE },
+            0,
+            0,
+        >(this.base.base.bit_field, LiteralType::Boolean);
         this
     }
 
@@ -1375,10 +1375,11 @@ impl Literal {
             base: Expression::new(position, AstNodeNodeType::Literal),
             string: std::ptr::null::<AstRawString>(),
         };
-        this.base.base.bit_field = BitFieldLiteralType::update::<{ BitFieldLiteralType::MASK_LITERAL_TYPE }, 0, 0>(
-            this.base.base.bit_field,
-            type_,
-        );
+        this.base.base.bit_field = <BitField<LiteralType, 7, 4>>::update::<
+            { <BitField<LiteralType, 7, 4>>::MASK_LITERAL_TYPE },
+            0,
+            0,
+        >(this.base.base.bit_field, type_);
         this
     }
 }
@@ -1406,8 +1407,8 @@ pub struct RegExpLiteral {
 
 impl RegExpLiteral {
     #[inline]
-    pub unsafe fn pattern(this: *const Self) -> DirectHandle<InternalizedString> {
-        DirectHandle::<InternalizedString>::from_handle(AstRawString::string((*this).pattern))
+    pub unsafe fn pattern(this: *const Self) -> handles::DirectHandle<InternalizedString> {
+        handles::DirectHandle::<InternalizedString>::from_handle(AstRawString::string((*this).pattern))
     }
 
     #[inline]
@@ -1462,8 +1463,8 @@ pub enum DepthKind {
 impl DepthKind {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn depth_kind(number: u32) -> Self {
-        if !matches!(number, 0..=2) {
+    pub const fn from_raw(number: u32) -> Self {
+        if number > Self::NotShallow as u32 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -1473,18 +1474,18 @@ impl DepthKind {
 impl LiteralBoilerplateBuilder {
     #[inline]
     pub unsafe fn is_initialized(self) -> bool {
-        !matches!(BitFieldDepthKind::decode_depth_kind(self.bit_field), DepthKind::Uninitialized)
+        !matches!(<BitField<DepthKind, 0, 2>>::decode(self.bit_field), DepthKind::Uninitialized)
     }
 
     #[inline]
-    pub unsafe fn depth(self) -> DepthKind { BitFieldDepthKind::decode_depth_kind(self.bit_field) }
+    pub unsafe fn depth(self) -> DepthKind { <BitField<DepthKind, 0, 2>>::decode(self.bit_field) }
 
     #[inline]
     pub unsafe fn is_shallow(self) -> bool { matches!(self.depth(), DepthKind::Shallow) }
 
     #[inline]
     pub unsafe fn needs_initial_allocation_site(self) -> bool {
-        BitFieldBool2U32::decode::<{ BitFieldBool2U32::MASK_BOOL }>(self.bit_field)
+        <BitField<bool, 2, 1>>::decode::<{ <BitField<bool, 2, 1>>::MASK_BOOL }>(self.bit_field)
     }
 
     #[inline]
@@ -1503,23 +1504,24 @@ impl LiteralBoilerplateBuilder {
     /// constants and simple object and array literals.
     #[inline]
     pub unsafe fn is_simple(self) -> bool {
-        BitFieldBool3U32::decode::<{ BitFieldBool3U32::MASK_BOOL }>(self.bit_field)
+        <BitField<bool, 3, 1>>::decode::<{ <BitField<bool, 3, 1>>::MASK_BOOL }>(self.bit_field)
     }
 
     #[inline]
     pub unsafe fn boilerplate_descriptor_kind(self) -> ElementsKind {
-        BitFieldElementsKind4::decode_u32_8::<{ BitFieldElementsKind4::MASK_ELEMENTS_KIND }, { BIT_FIELD_SHIFT_4 }>(
-            self.bit_field,
-        )
+        <BitField<ElementsKind, 4, 3>>::decode::<
+            { <BitField<ElementsKind, 4, 3>>::MASK_ELEMENTS_KIND },
+            { BIT_FIELD_SHIFT_4 },
+        >(self.bit_field)
     }
 
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            bit_field: BitFieldDepthKind::encode_depth_kind(DepthKind::Uninitialized)
-                | BitFieldBool2U32::encode_bool::<{ BIT_FIELD_SHIFT_2 }>(false)
-                | BitFieldBool3U32::encode_bool::<{ BIT_FIELD_SHIFT_3 }>(false)
-                | BitFieldElementsKind4::encode_elements_kind::<{ BIT_FIELD_SHIFT_4 }>(
+            bit_field: <BitField<DepthKind, 0, 2>>::encode(DepthKind::Uninitialized)
+                | <BitField<bool, 2, 1>>::encode::<{ BIT_FIELD_SHIFT_2 }>(false)
+                | <BitField<bool, 3, 1>>::encode::<{ BIT_FIELD_SHIFT_3 }>(false)
+                | <BitField<ElementsKind, 4, 3>>::encode::<{ BIT_FIELD_SHIFT_4 }>(
                     ElementsKind::FIRST_FAST_ELEMENTS_KIND,
                 ),
         }
@@ -1527,32 +1529,36 @@ impl LiteralBoilerplateBuilder {
 
     #[inline]
     pub unsafe fn set_is_simple(this: *mut Self, is_simple: bool) {
-        (*this).bit_field = BitFieldBool3U32::update::<{ BitFieldBool3U32::MASK_BOOL }, { BIT_FIELD_SHIFT_3 }, 0>(
-            (*this).bit_field,
-            is_simple,
-        );
+        (*this).bit_field = <BitField<bool, 3, 1>>::update::<
+            { <BitField<bool, 3, 1>>::MASK_BOOL },
+            { BIT_FIELD_SHIFT_3 },
+            0,
+        >((*this).bit_field, is_simple);
     }
 
     #[inline]
     pub unsafe fn set_boilerplate_descriptor_kind(this: *mut Self, kind: ElementsKind) {
-        (*this).bit_field = BitFieldElementsKind4::update_u32_elements_kind::<
-            { BitFieldElementsKind4::MASK_ELEMENTS_KIND },
+        (*this).bit_field = <BitField<ElementsKind, 4, 3>>::update_elements_kind::<
+            { <BitField<ElementsKind, 4, 3>>::MASK_ELEMENTS_KIND },
             { BIT_FIELD_SHIFT_4 },
         >((*this).bit_field, kind);
     }
 
     #[inline]
     pub unsafe fn set_depth(this: *mut Self, depth: DepthKind) {
-        (*this).bit_field =
-            BitFieldDepthKind::update::<{ BitFieldDepthKind::MASK_DEPTH_KIND }, 0, 0>((*this).bit_field, depth);
+        (*this).bit_field = <BitField<DepthKind, 0, 2>>::update::<{ <BitField<DepthKind, 0, 2>>::MASK_DEPTH_KIND }, 0, 0>(
+            (*this).bit_field,
+            depth,
+        );
     }
 
     #[inline]
     pub unsafe fn set_needs_initial_allocation_site(this: *mut Self, required: bool) {
-        (*this).bit_field = BitFieldBool2U32::update::<{ BitFieldBool2U32::MASK_BOOL }, { BIT_FIELD_SHIFT_2 }, 0>(
-            (*this).bit_field,
-            required,
-        );
+        (*this).bit_field = <BitField<bool, 2, 1>>::update::<
+            { <BitField<bool, 2, 1>>::MASK_BOOL },
+            { BIT_FIELD_SHIFT_2 },
+            0,
+        >((*this).bit_field, required);
     }
 }
 
@@ -1560,14 +1566,15 @@ impl LiteralBoilerplateBuilder {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LiteralProperty {
-    pub key_and_is_computed_name: PointerWithPayloadExpression,
+    pub key_and_is_computed_name: PointerWithPayload<Expression, bool, 1>,
     pub value: *mut Expression,
 }
 
 impl LiteralProperty {
     #[inline]
     pub unsafe fn key(self) -> *mut Expression {
-        self.key_and_is_computed_name.get_pointer::<Expression, { PointerWithPayloadExpression::POINTER_MASK }>()
+        self.key_and_is_computed_name
+            .get_pointer::<Expression, { PointerWithPayload::<Expression, bool, 1>::POINTER_MASK }>()
     }
 
     #[inline]
@@ -1579,10 +1586,9 @@ impl LiteralProperty {
     #[inline]
     pub unsafe fn new(key: *mut Expression, value: *mut Expression, is_computed_name: bool) -> Self {
         Self {
-            key_and_is_computed_name: PointerWithPayloadExpression::with_pointer_and_payload::<*mut Expression>(
-                key,
-                is_computed_name,
-            ),
+            key_and_is_computed_name: PointerWithPayload::<Expression, bool, 1>::with_pointer_and_payload::<
+                *mut Expression,
+            >(key, is_computed_name),
             value,
         }
     }
@@ -1681,16 +1687,16 @@ impl ObjectLiteralBoilerplateBuilder {
             boilerplate_properties,
             boilerplate_description: Handle::<ObjectBoilerplateDescription>::new(),
         };
-        this.base.bit_field |= BitFieldBool7U32::encode_bool::<{ BIT_FIELD_SHIFT_7 }>(false)
-            | BitFieldBool8U32::encode_bool::<{ BIT_FIELD_SHIFT_8 }>(has_rest_property)
-            | BitFieldBool9U32::encode_bool::<{ BIT_FIELD_SHIFT_9 }>(false)
-            | BitFieldBool10U32::encode_bool::<{ BIT_FIELD_SHIFT_10 }>(false);
+        this.base.bit_field |= <BitField<bool, 7, 1>>::encode::<{ BIT_FIELD_SHIFT_7 }>(false)
+            | <BitField<bool, 8, 1>>::encode::<{ BIT_FIELD_SHIFT_8 }>(has_rest_property)
+            | <BitField<bool, 9, 1>>::encode::<{ BIT_FIELD_SHIFT_9 }>(false)
+            | <BitField<bool, 10, 1>>::encode::<{ BIT_FIELD_SHIFT_10 }>(false);
         this
     }
 
     #[inline]
-    pub unsafe fn boilerplate_description(this: *const Self) -> DirectHandle<ObjectBoilerplateDescription> {
-        DirectHandle::<ObjectBoilerplateDescription>::from_handle((*this).boilerplate_description)
+    pub unsafe fn boilerplate_description(this: *const Self) -> handles::DirectHandle<ObjectBoilerplateDescription> {
+        handles::DirectHandle::<ObjectBoilerplateDescription>::from_handle((*this).boilerplate_description)
     }
 
     #[inline]
@@ -1701,22 +1707,22 @@ impl ObjectLiteralBoilerplateBuilder {
 
     #[inline]
     pub unsafe fn has_elements(this: *const Self) -> bool {
-        BitFieldBool7U32::decode::<{ BitFieldBool7U32::MASK_BOOL }>((*this).base.bit_field)
+        <BitField<bool, 7, 1>>::decode::<{ <BitField<bool, 7, 1>>::MASK_BOOL }>((*this).base.bit_field)
     }
 
     #[inline]
     pub unsafe fn has_rest_property(this: *const Self) -> bool {
-        BitFieldBool8U32::decode::<{ BitFieldBool8U32::MASK_BOOL }>((*this).base.bit_field)
+        <BitField<bool, 8, 1>>::decode::<{ <BitField<bool, 8, 1>>::MASK_BOOL }>((*this).base.bit_field)
     }
 
     #[inline]
     pub unsafe fn fast_elements(this: *const Self) -> bool {
-        BitFieldBool9U32::decode::<{ BitFieldBool9U32::MASK_BOOL }>((*this).base.bit_field)
+        <BitField<bool, 9, 1>>::decode::<{ <BitField<bool, 9, 1>>::MASK_BOOL }>((*this).base.bit_field)
     }
 
     #[inline]
     pub unsafe fn has_null_prototype(this: *const Self) -> bool {
-        BitFieldBool10U32::decode::<{ BitFieldBool10U32::MASK_BOOL }>((*this).base.bit_field)
+        <BitField<bool, 10, 1>>::decode::<{ <BitField<bool, 10, 1>>::MASK_BOOL }>((*this).base.bit_field)
     }
 
     /// Get the boilerplate description, populating it if necessary.
@@ -1727,7 +1733,7 @@ impl ObjectLiteralBoilerplateBuilder {
     ) -> Handle<ObjectBoilerplateDescription>
     where
         StringToBigIntHelper<IsolateT>: rt::Destroy + Construct<IsolateT>,
-        ObjectBoilerplateDescription: Make<IsolateT>,
+        ObjectBoilerplateDescription: MakeWithIsolateAndBoilerplate<IsolateT>,
         FactoryBase<T>: Isolate<IsolateT>
             + NewHeapNumber<{ AllocationType::Old as u8 }>
             + NewNumber
@@ -1743,10 +1749,10 @@ impl ObjectLiteralBoilerplateBuilder {
             + UninitializedValue,
         IsolateT: Factory<T> + BigintProcessor,
         ArrayLiteralBoilerplateBuilder: BuildBoilerplateDescription<IsolateT>,
-        TaggedSmi: Handle_2<IsolateT, Smi> + DirectHandle_2<IsolateT, Smi>,
+        TaggedSmi: modules::Handle<IsolateT, Smi> + DirectHandle<IsolateT, Smi>,
         T: AllocationTypeForInPlaceInternalizableString,
         *mut IsolateT: ThrowBigintTooBig<MutableBigInt> + Terminate,
-        Tagged<FreshlyAllocatedBigInt>: Handle_2<IsolateT, FreshlyAllocatedBigInt>,
+        Tagged<FreshlyAllocatedBigInt>: modules::Handle<IsolateT, FreshlyAllocatedBigInt>,
     {
         if (*this).boilerplate_description.base.is_null() {
             Self::build_boilerplate_description::<IsolateT, T>(this, isolate);
@@ -1758,7 +1764,7 @@ impl ObjectLiteralBoilerplateBuilder {
     pub unsafe fn build_boilerplate_description<IsolateT: Copy, T: Copy>(this: *mut Self, isolate: *mut IsolateT)
     where
         StringToBigIntHelper<IsolateT>: rt::Destroy + Construct<IsolateT>,
-        ObjectBoilerplateDescription: Make<IsolateT>,
+        ObjectBoilerplateDescription: MakeWithIsolateAndBoilerplate<IsolateT>,
         FactoryBase<T>: Isolate<IsolateT>
             + NewHeapNumber<{ AllocationType::Old as u8 }>
             + NewNumber
@@ -1774,10 +1780,10 @@ impl ObjectLiteralBoilerplateBuilder {
             + UninitializedValue,
         IsolateT: Factory<T> + BigintProcessor,
         ArrayLiteralBoilerplateBuilder: BuildBoilerplateDescription<IsolateT>,
-        TaggedSmi: Handle_2<IsolateT, Smi> + DirectHandle_2<IsolateT, Smi>,
+        TaggedSmi: modules::Handle<IsolateT, Smi> + DirectHandle<IsolateT, Smi>,
         T: AllocationTypeForInPlaceInternalizableString,
         *mut IsolateT: ThrowBigintTooBig<MutableBigInt> + Terminate,
-        Tagged<FreshlyAllocatedBigInt>: Handle_2<IsolateT, FreshlyAllocatedBigInt>,
+        Tagged<FreshlyAllocatedBigInt>: modules::Handle<IsolateT, FreshlyAllocatedBigInt>,
     {
         if !(*this).boilerplate_description.base.is_null() {
             return;
@@ -1797,7 +1803,7 @@ impl ObjectLiteralBoilerplateBuilder {
                     backing_store_size = backing_store_size.wrapping_add(1);
                     break 'next;
                 }
-                let key = AstNode::as_literal((*property).base.key() as *mut AstNode);
+                let key = AstNode::as_literal_mut((*property).base.key() as *mut AstNode);
                 if saw_computed_name {
                     if Literal::is_property_name(key) {
                         backing_store_size = backing_store_size.wrapping_add(1);
@@ -1853,27 +1859,27 @@ impl ObjectLiteralBoilerplateBuilder {
                 // Add CONSTANT and COMPUTED properties to boilerplate. Use the
                 // 'uninitialized' Oddball for COMPUTED properties, the real value is filled
                 // in at runtime. The enumeration order is maintained.
-                let key_literal = AstNode::as_literal((*property).base.key() as *mut AstNode);
+                let key_literal = AstNode::as_literal_mut((*property).base.key() as *mut AstNode);
                 let mut element_index: u32 = 0;
-                let key: DirectHandle<UnionInternalizedString> =
-                    if Literal::as_array_index(key_literal, &raw mut element_index) {
-                        DirectHandle::<UnionInternalizedString>::from_handle_number(
-                            FactoryBase::<T>::new_number_from_uint::<IsolateT, { AllocationType::Old as u8 }>(
-                                <IsolateT as Factory<T>>::factory(isolate) as *mut FactoryBase<T>,
-                                element_index,
-                            ),
-                        )
-                    } else {
-                        DirectHandle::<UnionInternalizedString>::from_handle_internalized_string(AstRawString::string(
-                            Literal::as_raw_property_name(key_literal),
-                        ))
-                    };
+                let key: handles::DirectHandle<Union3<Smi, InternalizedString, HeapNumber>> = if Literal::as_array_index(
+                    key_literal,
+                    &raw mut element_index,
+                ) {
+                    handles::DirectHandle::<Union3<Smi, InternalizedString, HeapNumber>>::from_handle_number(
+                        FactoryBase::<T>::new_number_from_uint::<IsolateT, { AllocationType::Old as u8 }>(
+                            <IsolateT as Factory<T>>::factory(isolate) as *mut FactoryBase<T>,
+                            element_index,
+                        ),
+                    )
+                } else {
+                    handles::DirectHandle::<Union3<Smi, InternalizedString, HeapNumber>>::from_handle_internalized_string(AstRawString::string(Literal::as_raw_property_name(key_literal)))
+                };
                 let value =
                     LiteralBoilerplateBuilder::get_boilerplate_value::<IsolateT, T>((*property).base.value(), isolate);
                 ObjectBoilerplateDescription::set_key_value(
                     boilerplate_description.arrow().arrow(),
                     position,
-                    key.deref_3(),
+                    key.deref_2(),
                     value.deref_object(),
                 );
                 position = position.wrapping_add(1);
@@ -1901,26 +1907,29 @@ impl ObjectLiteralBoilerplateBuilder {
 
     #[inline]
     pub unsafe fn set_has_elements(this: *mut Self, has_elements: bool) {
-        (*this).base.bit_field = BitFieldBool7U32::update::<{ BitFieldBool7U32::MASK_BOOL }, { BIT_FIELD_SHIFT_7 }, 0>(
-            (*this).base.bit_field,
-            has_elements,
-        );
+        (*this).base.bit_field = <BitField<bool, 7, 1>>::update::<
+            { <BitField<bool, 7, 1>>::MASK_BOOL },
+            { BIT_FIELD_SHIFT_7 },
+            0,
+        >((*this).base.bit_field, has_elements);
     }
 
     #[inline]
     pub unsafe fn set_fast_elements(this: *mut Self, fast_elements: bool) {
-        (*this).base.bit_field = BitFieldBool9U32::update::<{ BitFieldBool9U32::MASK_BOOL }, { BIT_FIELD_SHIFT_9 }, 0>(
-            (*this).base.bit_field,
-            fast_elements,
-        );
+        (*this).base.bit_field = <BitField<bool, 9, 1>>::update::<
+            { <BitField<bool, 9, 1>>::MASK_BOOL },
+            { BIT_FIELD_SHIFT_9 },
+            0,
+        >((*this).base.bit_field, fast_elements);
     }
 
     #[inline]
     pub unsafe fn set_has_null_protoype(this: *mut Self, has_null_prototype: bool) {
-        (*this).base.bit_field = BitFieldBool10U32::update::<{ BitFieldBool10U32::MASK_BOOL }, { BIT_FIELD_SHIFT_10 }, 0>(
-            (*this).base.bit_field,
-            has_null_prototype,
-        );
+        (*this).base.bit_field = <BitField<bool, 10, 1>>::update::<
+            { <BitField<bool, 10, 1>>::MASK_BOOL },
+            { BIT_FIELD_SHIFT_10 },
+            0,
+        >((*this).base.bit_field, has_null_prototype);
     }
 }
 
@@ -2002,8 +2011,8 @@ impl ArrayLiteralBoilerplateBuilder {
     }
 
     #[inline]
-    pub unsafe fn boilerplate_description(this: *const Self) -> DirectHandle<ArrayBoilerplateDescription> {
-        DirectHandle::<ArrayBoilerplateDescription>::from_handle((*this).boilerplate_description)
+    pub unsafe fn boilerplate_description(this: *const Self) -> handles::DirectHandle<ArrayBoilerplateDescription> {
+        handles::DirectHandle::<ArrayBoilerplateDescription>::from_handle((*this).boilerplate_description)
     }
 
     /// Assemble bitfield of flags for the CreateArrayLiteral helper.
@@ -2069,8 +2078,8 @@ impl ArrayLiteral {
 impl HoleCheckMode {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn hole_check_mode(number: i32) -> Self {
-        if !matches!(number, 0..=1) {
+    pub const fn from_raw(number: i32) -> Self {
+        if number < Self::Required as i32 || number > Self::Elided as i32 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -2147,8 +2156,8 @@ impl VariableProxy {
     pub unsafe fn is_valid_reference_expression(this: *const Self) -> bool { !Self::is_new_target(this) }
 
     #[inline]
-    pub unsafe fn name(this: *const Self) -> DirectHandle<InternalizedString> {
-        DirectHandle::<InternalizedString>::from_handle(AstRawString::string(Self::raw_name(this)))
+    pub unsafe fn name(this: *const Self) -> handles::DirectHandle<InternalizedString> {
+        handles::DirectHandle::<InternalizedString>::from_handle(AstRawString::string(Self::raw_name(this)))
     }
 
     #[inline]
@@ -2172,13 +2181,13 @@ impl VariableProxy {
 
     #[inline]
     pub unsafe fn is_assigned(this: *const Self) -> bool {
-        BitFieldBool7U32::decode::<{ BitFieldBool7U32::MASK_BOOL }>((*this).base.base.bit_field)
+        <BitField<bool, 7, 1>>::decode::<{ <BitField<bool, 7, 1>>::MASK_BOOL }>((*this).base.base.bit_field)
     }
 
     #[inline]
     pub unsafe fn set_is_assigned(this: *mut Self) {
-        (*this).base.base.bit_field = BitFieldBool7U32::update::<
-            { BitFieldBool7U32::MASK_BOOL },
+        (*this).base.base.bit_field = <BitField<bool, 7, 1>>::update::<
+            { <BitField<bool, 7, 1>>::MASK_BOOL },
             { BIT_FIELD_SHIFT_7 },
             0,
         >((*this).base.base.bit_field, true);
@@ -2189,8 +2198,8 @@ impl VariableProxy {
 
     #[inline]
     pub unsafe fn clear_is_assigned(this: *mut Self) {
-        (*this).base.base.bit_field = BitFieldBool7U32::update::<
-            { BitFieldBool7U32::MASK_BOOL },
+        (*this).base.base.bit_field = <BitField<bool, 7, 1>>::update::<
+            { <BitField<bool, 7, 1>>::MASK_BOOL },
             { BIT_FIELD_SHIFT_7 },
             0,
         >((*this).base.base.bit_field, false);
@@ -2198,13 +2207,13 @@ impl VariableProxy {
 
     #[inline]
     pub unsafe fn is_resolved(this: *const Self) -> bool {
-        BitFieldBool8U32::decode::<{ BitFieldBool8U32::MASK_BOOL }>((*this).base.base.bit_field)
+        <BitField<bool, 8, 1>>::decode::<{ <BitField<bool, 8, 1>>::MASK_BOOL }>((*this).base.base.bit_field)
     }
 
     #[inline]
     pub unsafe fn set_is_resolved(this: *mut Self) {
-        (*this).base.base.bit_field = BitFieldBool8U32::update::<
-            { BitFieldBool8U32::MASK_BOOL },
+        (*this).base.base.bit_field = <BitField<bool, 8, 1>>::update::<
+            { <BitField<bool, 8, 1>>::MASK_BOOL },
             { BIT_FIELD_SHIFT_8 },
             0,
         >((*this).base.base.bit_field, true);
@@ -2212,13 +2221,13 @@ impl VariableProxy {
 
     #[inline]
     pub unsafe fn is_new_target(this: *const Self) -> bool {
-        BitFieldBool10U32::decode::<{ BitFieldBool10U32::MASK_BOOL }>((*this).base.base.bit_field)
+        <BitField<bool, 10, 1>>::decode::<{ <BitField<bool, 10, 1>>::MASK_BOOL }>((*this).base.base.bit_field)
     }
 
     #[inline]
     pub unsafe fn set_is_new_target(this: *mut Self) {
-        (*this).base.base.bit_field = BitFieldBool10U32::update::<
-            { BitFieldBool10U32::MASK_BOOL },
+        (*this).base.base.bit_field = <BitField<bool, 10, 1>>::update::<
+            { <BitField<bool, 10, 1>>::MASK_BOOL },
             { BIT_FIELD_SHIFT_10 },
             0,
         >((*this).base.base.bit_field, true);
@@ -2226,20 +2235,20 @@ impl VariableProxy {
 
     #[inline]
     pub unsafe fn hole_check_mode(this: *const Self) -> HoleCheckMode {
-        let mode = BitFieldHoleCheckMode::decode_hole_check_mode((*this).base.base.bit_field);
+        let mode = <BitField<HoleCheckMode, 12, 1>>::decode((*this).base.base.bit_field);
         mode
     }
 
     #[inline]
     pub unsafe fn set_needs_hole_check(this: *mut Self) {
         (*this).base.base.bit_field =
-            BitFieldHoleCheckMode::update_hole_check_mode((*this).base.base.bit_field, HoleCheckMode::Required);
+            <BitField<HoleCheckMode, 12, 1>>::update_12((*this).base.base.bit_field, HoleCheckMode::Required);
     }
 
     #[inline]
     pub unsafe fn clear_needs_hole_check(this: *mut Self, var: *mut Variable) {
         (*this).base.base.bit_field =
-            BitFieldHoleCheckMode::update_hole_check_mode((*this).base.base.bit_field, HoleCheckMode::Elided);
+            <BitField<HoleCheckMode, 12, 1>>::update_12((*this).base.base.bit_field, HoleCheckMode::Elided);
     }
 
     #[inline]
@@ -2250,13 +2259,13 @@ impl VariableProxy {
 
     #[inline(always)]
     pub unsafe fn is_removed_from_unresolved(this: *const Self) -> bool {
-        BitFieldBool9U32::decode::<{ BitFieldBool9U32::MASK_BOOL }>((*this).base.base.bit_field)
+        <BitField<bool, 9, 1>>::decode::<{ <BitField<bool, 9, 1>>::MASK_BOOL }>((*this).base.base.bit_field)
     }
 
     #[inline]
     pub unsafe fn mark_removed_from_unresolved(this: *mut Self) {
-        (*this).base.base.bit_field = BitFieldBool9U32::update::<
-            { BitFieldBool9U32::MASK_BOOL },
+        (*this).base.base.bit_field = <BitField<bool, 9, 1>>::update::<
+            { <BitField<bool, 9, 1>>::MASK_BOOL },
             { BIT_FIELD_SHIFT_9 },
             0,
         >((*this).base.base.bit_field, true);
@@ -2264,13 +2273,13 @@ impl VariableProxy {
 
     #[inline]
     pub unsafe fn is_home_object(this: *const Self) -> bool {
-        BitFieldBool11U32::decode::<{ BitFieldBool11U32::MASK_BOOL }>((*this).base.base.bit_field)
+        <BitField<bool, 11, 1>>::decode::<{ <BitField<bool, 11, 1>>::MASK_BOOL }>((*this).base.base.bit_field)
     }
 
     #[inline]
     pub unsafe fn set_is_home_object(this: *mut Self) {
-        (*this).base.base.bit_field = BitFieldBool11U32::update::<
-            { BitFieldBool11U32::MASK_BOOL },
+        (*this).base.base.bit_field = <BitField<bool, 11, 1>>::update::<
+            { <BitField<bool, 11, 1>>::MASK_BOOL },
             { BIT_FIELD_SHIFT_11 },
             0,
         >((*this).base.base.bit_field, true);
@@ -2283,11 +2292,11 @@ impl VariableProxy {
             raw_name: name,
             next_unresolved: std::ptr::null_mut::<Self>(),
         };
-        this.base.base.bit_field |= BitFieldBool7U32::encode_bool::<{ BIT_FIELD_SHIFT_7 }>(false)
-            | BitFieldBool8U32::encode_bool::<{ BIT_FIELD_SHIFT_8 }>(false)
-            | BitFieldBool9U32::encode_bool::<{ BIT_FIELD_SHIFT_9 }>(false)
-            | BitFieldBool11U32::encode_bool::<{ BIT_FIELD_SHIFT_11 }>(false)
-            | BitFieldHoleCheckMode::encode_hole_check_mode(HoleCheckMode::Elided);
+        this.base.base.bit_field |= <BitField<bool, 7, 1>>::encode::<{ BIT_FIELD_SHIFT_7 }>(false)
+            | <BitField<bool, 8, 1>>::encode::<{ BIT_FIELD_SHIFT_8 }>(false)
+            | <BitField<bool, 9, 1>>::encode::<{ BIT_FIELD_SHIFT_9 }>(false)
+            | <BitField<bool, 11, 1>>::encode::<{ BIT_FIELD_SHIFT_11 }>(false)
+            | <BitField<HoleCheckMode, 12, 1>>::encode(HoleCheckMode::Elided);
         this
     }
 
@@ -2295,14 +2304,7 @@ impl VariableProxy {
     pub unsafe fn next(this: *mut Self) -> *mut *mut Self { &raw mut (*this).next_unresolved }
 }
 
-pub trait Next<T>: Sized {
-    unsafe fn next(t: *mut T) -> *mut *mut T;
-}
-
-impl Next<VariableProxy> for UnresolvedNext {
-    #[inline(always)]
-    unsafe fn next(t: *mut VariableProxy) -> *mut *mut VariableProxy { UnresolvedNext::next(t) }
-}
+rt::forward!(UnresolvedNext as NextWithT<VariableProxy>: next(t: *mut VariableProxy) -> *mut *mut VariableProxy = Self::next);
 
 /// Wraps an optional chain to provide a wrapper for jump labels.
 #[repr(C)]
@@ -2362,7 +2364,7 @@ pub struct Property {
 impl Property {
     #[inline]
     pub unsafe fn is_optional_chain_link(this: *const Self) -> bool {
-        BitFieldBool7U32::decode::<{ BitFieldBool7U32::MASK_BOOL }>((*this).base.base.bit_field)
+        <BitField<bool, 7, 1>>::decode::<{ <BitField<bool, 7, 1>>::MASK_BOOL }>((*this).base.base.bit_field)
     }
 
     #[inline]
@@ -2384,7 +2386,7 @@ impl Property {
             return AssignType::NON_PROPERTY;
         }
         if Self::is_private_reference(property) {
-            let proxy = AstNode::as_variable_proxy(Self::key(property) as *mut AstNode);
+            let proxy = AstNode::as_variable_proxy_mut(Self::key(property) as *mut AstNode);
             let var = VariableProxy::var(proxy);
             match Variable::mode(var) {
                 VariableMode::PrivateMethod => return AssignType::PRIVATE_METHOD,
@@ -2417,7 +2419,7 @@ impl Property {
     #[inline]
     pub unsafe fn new(obj: *mut Expression, key: *mut Expression, pos: i32, optional_chain: bool) -> Self {
         let mut this = Self { base: Expression::new(pos, AstNodeNodeType::Property), obj, key };
-        this.base.base.bit_field |= BitFieldBool7U32::encode_bool::<{ BIT_FIELD_SHIFT_7 }>(optional_chain);
+        this.base.base.bit_field |= <BitField<bool, 7, 1>>::encode::<{ BIT_FIELD_SHIFT_7 }>(optional_chain);
         this
     }
 }
@@ -2449,8 +2451,8 @@ impl CallBase {
 impl SpreadPosition {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn spread_position(number: u32) -> Self {
-        if !matches!(number, 0..=2) {
+    pub const fn from_raw(number: u32) -> Self {
+        if number > Self::HasNonFinalSpread as u32 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -2460,7 +2462,7 @@ impl SpreadPosition {
 impl CallBase {
     #[inline]
     pub unsafe fn spread_position(this: *const Self) -> SpreadPosition {
-        BitFieldSpreadPosition::decode_spread_position((*this).base.base.bit_field)
+        <BitField<SpreadPosition, 7, 2>>::decode((*this).base.base.bit_field)
     }
 
     #[inline]
@@ -2482,7 +2484,7 @@ impl CallBase {
         if has_spread {
             Self::compute_spread_position(this);
         } else {
-            (*this).base.base.bit_field |= BitFieldSpreadPosition::encode_spread_position(SpreadPosition::NoSpread);
+            (*this).base.base.bit_field |= <BitField<SpreadPosition, 7, 2>>::encode(SpreadPosition::NoSpread);
         }
     }
 }
@@ -2519,33 +2521,33 @@ pub enum TaggedTemplateTag {
 impl Call {
     #[inline]
     pub unsafe fn is_possibly_eval(this: *const Self) -> bool {
-        BitFieldU32_11::decode_u32_3::<{ BitFieldU32_11::MASK_U32 }, { BIT_FIELD_SHIFT_11 }>(
+        BitField::<u32, 11, 20, u32>::decode::<{ BitField::<u32, 11, 20, u32>::MASK_U32 }, { BIT_FIELD_SHIFT_11 }>(
             (*this).base.base.base.bit_field,
         ) > 0
     }
 
     #[inline]
     pub unsafe fn is_tagged_template(this: *const Self) -> bool {
-        BitFieldBool9U32::decode::<{ BitFieldBool9U32::MASK_BOOL }>((*this).base.base.base.bit_field)
+        <BitField<bool, 9, 1>>::decode::<{ <BitField<bool, 9, 1>>::MASK_BOOL }>((*this).base.base.base.bit_field)
     }
 
     #[inline]
     pub unsafe fn is_optional_chain_link(this: *const Self) -> bool {
-        BitFieldBool10U32::decode::<{ BitFieldBool10U32::MASK_BOOL }>((*this).base.base.base.bit_field)
+        <BitField<bool, 10, 1>>::decode::<{ <BitField<bool, 10, 1>>::MASK_BOOL }>((*this).base.base.base.bit_field)
     }
 
     #[inline]
     pub unsafe fn eval_scope_info_index(this: *const Self) -> u32 {
-        BitFieldU32_11::decode_u32_3::<{ BitFieldU32_11::MASK_U32 }, { BIT_FIELD_SHIFT_11 }>(
+        BitField::<u32, 11, 20, u32>::decode::<{ BitField::<u32, 11, 20, u32>::MASK_U32 }, { BIT_FIELD_SHIFT_11 }>(
             (*this).base.base.base.bit_field,
         )
     }
 
     #[inline]
     pub unsafe fn adjust_eval_scope_info_index(this: *mut Self, delta: i32) {
-        (*this).base.base.base.bit_field = BitFieldU32_11::update_u32_u32::<
-            { BitFieldU32_11::MASK_U32 },
-            { BitFieldU32_11::MAX },
+        (*this).base.base.base.bit_field = BitField::<u32, 11, 20, u32>::update_u32::<
+            { BitField::<u32, 11, 20, u32>::MASK_U32 },
+            { BitField::<u32, 11, 20, u32>::MAX },
             { BIT_FIELD_SHIFT_11 },
         >(
             (*this).base.base.base.bit_field,
@@ -2565,9 +2567,9 @@ impl Call {
         optional_chain: bool,
     ) {
         CallBase::construct(this as *mut CallBase, zone, AstNodeNodeType::Call, expression, arguments, pos, has_spread);
-        (*this).base.base.base.bit_field |= BitFieldBool9U32::encode_bool::<{ BIT_FIELD_SHIFT_9 }>(false)
-            | BitFieldBool10U32::encode_bool::<{ BIT_FIELD_SHIFT_10 }>(optional_chain)
-            | BitFieldU32_11::encode_u32::<{ BitFieldU32_11::MAX }, { BIT_FIELD_SHIFT_11 }>(
+        (*this).base.base.base.bit_field |= <BitField<bool, 9, 1>>::encode::<{ BIT_FIELD_SHIFT_9 }>(false)
+            | <BitField<bool, 10, 1>>::encode::<{ BIT_FIELD_SHIFT_10 }>(optional_chain)
+            | BitField::<u32, 11, 20, u32>::encode::<{ BitField::<u32, 11, 20, u32>::MAX }, { BIT_FIELD_SHIFT_11 }>(
                 eval_scope_info_index as u32,
             );
     }
@@ -2582,9 +2584,9 @@ impl Call {
         tag: TaggedTemplateTag,
     ) {
         CallBase::construct(this as *mut CallBase, zone, AstNodeNodeType::Call, expression, arguments, pos, false);
-        (*this).base.base.base.bit_field |= BitFieldBool9U32::encode_bool::<{ BIT_FIELD_SHIFT_9 }>(true)
-            | BitFieldBool10U32::encode_bool::<{ BIT_FIELD_SHIFT_10 }>(false)
-            | BitFieldU32_11::encode_u32::<{ BitFieldU32_11::MAX }, { BIT_FIELD_SHIFT_11 }>(0);
+        (*this).base.base.base.bit_field |= <BitField<bool, 9, 1>>::encode::<{ BIT_FIELD_SHIFT_9 }>(true)
+            | <BitField<bool, 10, 1>>::encode::<{ BIT_FIELD_SHIFT_10 }>(false)
+            | BitField::<u32, 11, 20, u32>::encode::<{ BitField::<u32, 11, 20, u32>::MAX }, { BIT_FIELD_SHIFT_11 }>(0);
     }
 }
 
@@ -2683,7 +2685,7 @@ pub struct UnaryOperation {
 impl UnaryOperation {
     #[inline]
     pub unsafe fn op(self) -> TokenValue {
-        BitFieldTokenValue7::decode_u32_15::<{ BitFieldTokenValue7::MASK_TOKEN_VALUE }, { BIT_FIELD_SHIFT_7 }>(
+        <BitField<TokenValue, 7, 7>>::decode::<{ <BitField<TokenValue, 7, 7>>::MASK_TOKEN_VALUE }, { BIT_FIELD_SHIFT_7 }>(
             self.base.base.bit_field,
         )
     }
@@ -2694,7 +2696,7 @@ impl UnaryOperation {
     #[inline]
     pub unsafe fn new(op: TokenValue, expression: *mut Expression, pos: i32) -> Self {
         let mut this = Self { base: Expression::new(pos, AstNodeNodeType::UnaryOperation), expression };
-        this.base.base.bit_field |= BitFieldTokenValue7::encode_token_value::<{ BIT_FIELD_SHIFT_7 }>(op);
+        this.base.base.bit_field |= <BitField<TokenValue, 7, 7>>::encode::<{ BIT_FIELD_SHIFT_7 }>(op);
         this
     }
 }
@@ -2710,7 +2712,7 @@ pub struct BinaryOperation {
 impl BinaryOperation {
     #[inline]
     pub unsafe fn op(this: *const Self) -> TokenValue {
-        BitFieldTokenValue7::decode_u32_15::<{ BitFieldTokenValue7::MASK_TOKEN_VALUE }, { BIT_FIELD_SHIFT_7 }>(
+        <BitField<TokenValue, 7, 7>>::decode::<{ <BitField<TokenValue, 7, 7>>::MASK_TOKEN_VALUE }, { BIT_FIELD_SHIFT_7 }>(
             (*this).base.base.bit_field,
         )
     }
@@ -2724,7 +2726,7 @@ impl BinaryOperation {
     #[inline]
     pub unsafe fn new(op: TokenValue, left: *mut Expression, right: *mut Expression, pos: i32) -> Self {
         let mut this = Self { base: Expression::new(pos, AstNodeNodeType::BinaryOperation), left, right };
-        this.base.base.bit_field |= BitFieldTokenValue7::encode_token_value::<{ BIT_FIELD_SHIFT_7 }>(op);
+        this.base.base.bit_field |= <BitField<TokenValue, 7, 7>>::encode::<{ BIT_FIELD_SHIFT_7 }>(op);
         this
     }
 }
@@ -2766,7 +2768,7 @@ impl NaryOperationEntry {
 impl NaryOperation {
     #[inline]
     pub unsafe fn op(this: *const Self) -> TokenValue {
-        BitFieldTokenValue7::decode_u32_15::<{ BitFieldTokenValue7::MASK_TOKEN_VALUE }, { BIT_FIELD_SHIFT_7 }>(
+        <BitField<TokenValue, 7, 7>>::decode::<{ <BitField<TokenValue, 7, 7>>::MASK_TOKEN_VALUE }, { BIT_FIELD_SHIFT_7 }>(
             (*this).base.base.bit_field,
         )
     }
@@ -2776,7 +2778,7 @@ impl NaryOperation {
 
     #[inline]
     pub unsafe fn subsequent(this: *const Self, index: usize) -> *mut Expression {
-        (*ZoneVector::<NaryOperationEntry>::index_const(&raw const (*this).subsequent, index)).expression
+        (*ZoneVector::<NaryOperationEntry>::index(&raw const (*this).subsequent, index)).expression
     }
 
     #[inline]
@@ -2786,12 +2788,12 @@ impl NaryOperation {
 
     #[inline]
     pub unsafe fn subsequent_op_position(this: *const Self, index: usize) -> i32 {
-        (*ZoneVector::<NaryOperationEntry>::index_const(&raw const (*this).subsequent, index)).op_position
+        (*ZoneVector::<NaryOperationEntry>::index(&raw const (*this).subsequent, index)).op_position
     }
 
     #[inline]
     pub unsafe fn add_subsequent(this: *mut Self, mut expr: *mut Expression, mut pos: i32) {
-        ZoneVector::<NaryOperationEntry>::emplace_back_2::<*mut Expression, i32>(
+        ZoneVector::<NaryOperationEntry>::emplace_back_3::<*mut Expression, i32>(
             &raw mut (*this).subsequent,
             &raw mut expr,
             &raw mut pos,
@@ -2800,7 +2802,7 @@ impl NaryOperation {
 
     #[inline]
     pub unsafe fn last(this: *const Self) -> *mut Expression {
-        (*ZoneVector::<NaryOperationEntry>::index_const(
+        (*ZoneVector::<NaryOperationEntry>::index(
             &raw const (*this).subsequent,
             ZoneVector::<NaryOperationEntry>::size(&raw const (*this).subsequent).wrapping_sub(1),
         ))
@@ -2809,7 +2811,7 @@ impl NaryOperation {
 
     #[inline]
     pub unsafe fn update_last(this: *mut Self, expr: *mut Expression) {
-        (*ZoneVector::<NaryOperationEntry>::index(
+        (*ZoneVector::<NaryOperationEntry>::index_mut(
             &raw mut (*this).subsequent,
             ZoneVector::<NaryOperationEntry>::size(&raw const (*this).subsequent).wrapping_sub(1),
         ))
@@ -2823,20 +2825,13 @@ impl NaryOperation {
             first,
             subsequent: ZoneVector::<NaryOperationEntry>::new(zone),
         };
-        this.base.base.bit_field |= BitFieldTokenValue7::encode_token_value::<{ BIT_FIELD_SHIFT_7 }>(op);
+        this.base.base.bit_field |= <BitField<TokenValue, 7, 7>>::encode::<{ BIT_FIELD_SHIFT_7 }>(op);
         ZoneVector::<NaryOperationEntry>::reserve(&raw mut this.subsequent, initial_subsequent_size);
         this
     }
 }
 
-pub trait New<T, U>: Sized {
-    unsafe fn new(kind: T, index: U) -> Self;
-}
-
-impl New<*mut Expression, i32> for NaryOperationEntry {
-    #[inline(always)]
-    unsafe fn new(e: *mut Expression, pos: i32) -> Self { NaryOperationEntry::new(e, pos) }
-}
+rt::forward!(NaryOperationEntry as NewWithKind<*mut Expression, i32>: new(e: *mut Expression, pos: i32) -> Self = Self::new);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -2848,7 +2843,7 @@ pub struct CountOperation {
 impl CountOperation {
     #[inline]
     pub unsafe fn is_prefix(self) -> bool {
-        BitFieldBool7U32::decode::<{ BitFieldBool7U32::MASK_BOOL }>(self.base.base.bit_field)
+        <BitField<bool, 7, 1>>::decode::<{ <BitField<bool, 7, 1>>::MASK_BOOL }>(self.base.base.bit_field)
     }
 
     #[inline]
@@ -2856,7 +2851,7 @@ impl CountOperation {
 
     #[inline]
     pub unsafe fn op(self) -> TokenValue {
-        BitFieldTokenValue8::decode_u32_15::<{ BitFieldTokenValue8::MASK_TOKEN_VALUE }, { BIT_FIELD_SHIFT_8 }>(
+        <BitField<TokenValue, 8, 7>>::decode::<{ <BitField<TokenValue, 8, 7>>::MASK_TOKEN_VALUE }, { BIT_FIELD_SHIFT_8 }>(
             self.base.base.bit_field,
         )
     }
@@ -2867,8 +2862,8 @@ impl CountOperation {
     #[inline]
     pub unsafe fn new(op: TokenValue, is_prefix: bool, expr: *mut Expression, pos: i32) -> Self {
         let mut this = Self { base: Expression::new(pos, AstNodeNodeType::CountOperation), expression: expr };
-        this.base.base.bit_field |= BitFieldBool7U32::encode_bool::<{ BIT_FIELD_SHIFT_7 }>(is_prefix)
-            | BitFieldTokenValue8::encode_token_value::<{ BIT_FIELD_SHIFT_8 }>(op);
+        this.base.base.bit_field |= <BitField<bool, 7, 1>>::encode::<{ BIT_FIELD_SHIFT_7 }>(is_prefix)
+            | <BitField<TokenValue, 8, 7>>::encode::<{ BIT_FIELD_SHIFT_8 }>(op);
         this
     }
 }
@@ -2884,7 +2879,7 @@ pub struct CompareOperation {
 impl CompareOperation {
     #[inline]
     pub unsafe fn op(this: *const Self) -> TokenValue {
-        BitFieldTokenValue7::decode_u32_15::<{ BitFieldTokenValue7::MASK_TOKEN_VALUE }, { BIT_FIELD_SHIFT_7 }>(
+        <BitField<TokenValue, 7, 7>>::decode::<{ <BitField<TokenValue, 7, 7>>::MASK_TOKEN_VALUE }, { BIT_FIELD_SHIFT_7 }>(
             (*this).base.base.bit_field,
         )
     }
@@ -2898,7 +2893,7 @@ impl CompareOperation {
     #[inline]
     pub unsafe fn new(op: TokenValue, left: *mut Expression, right: *mut Expression, pos: i32) -> Self {
         let mut this = Self { base: Expression::new(pos, AstNodeNodeType::CompareOperation), left, right };
-        this.base.base.bit_field |= BitFieldTokenValue7::encode_token_value::<{ BIT_FIELD_SHIFT_7 }>(op);
+        this.base.base.bit_field |= <BitField<TokenValue, 7, 7>>::encode::<{ BIT_FIELD_SHIFT_7 }>(op);
         this
     }
 }
@@ -2955,7 +2950,6 @@ pub struct ConditionalChain {
 // Example of a _not_ expected expression (only one chain entry):
 //
 //    Expression: v1 == 1 ? "a" : "b"
-//
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -2975,13 +2969,12 @@ impl ConditionalChainEntry {
 impl ConditionalChain {
     #[inline]
     pub unsafe fn condition_at(this: *const Self, index: usize) -> *mut Expression {
-        (*ZoneVector::<ConditionalChainEntry>::index_const(&raw const (*this).conditional_chain_entries, index))
-            .condition
+        (*ZoneVector::<ConditionalChainEntry>::index(&raw const (*this).conditional_chain_entries, index)).condition
     }
 
     #[inline]
     pub unsafe fn then_expression_at(this: *const Self, index: usize) -> *mut Expression {
-        (*ZoneVector::<ConditionalChainEntry>::index_const(&raw const (*this).conditional_chain_entries, index))
+        (*ZoneVector::<ConditionalChainEntry>::index(&raw const (*this).conditional_chain_entries, index))
             .then_expression
     }
 
@@ -2998,7 +2991,7 @@ impl ConditionalChain {
 
     #[inline]
     pub unsafe fn add_chain_entry(this: *mut Self, mut cond: *mut Expression, mut then: *mut Expression, mut pos: i32) {
-        ZoneVector::<ConditionalChainEntry>::emplace_back_expression(
+        ZoneVector::<ConditionalChainEntry>::emplace_back_conditional_chain_entry(
             &raw mut (*this).conditional_chain_entries,
             &raw mut cond,
             &raw mut then,
@@ -3064,7 +3057,7 @@ pub struct Assignment {
 impl Assignment {
     #[inline]
     pub unsafe fn op(this: *const Self) -> TokenValue {
-        BitFieldTokenValue7::decode_u32_15::<{ BitFieldTokenValue7::MASK_TOKEN_VALUE }, { BIT_FIELD_SHIFT_7 }>(
+        <BitField<TokenValue, 7, 7>>::decode::<{ <BitField<TokenValue, 7, 7>>::MASK_TOKEN_VALUE }, { BIT_FIELD_SHIFT_7 }>(
             (*this).base.base.bit_field,
         )
     }
@@ -3080,17 +3073,18 @@ impl Assignment {
     /// https://tc39.es/ecma262/#sec-block-level-function-declarations-web-legacy-compatibility-semantics
     #[inline]
     pub unsafe fn lookup_hoisting_mode(this: *const Self) -> LookupHoistingMode {
-        LookupHoistingMode::lookup_hoisting_mode(BitFieldBool14::decode::<{ BitFieldBool14::MASK_BOOL }>(
+        LookupHoistingMode::from_raw(<BitField<bool, 14, 1>>::decode::<{ <BitField<bool, 14, 1>>::MASK_BOOL }>(
             (*this).base.base.bit_field,
         ) as i32)
     }
 
     #[inline]
     pub unsafe fn set_lookup_hoisting_mode(this: *mut Self, mode: LookupHoistingMode) {
-        (*this).base.base.bit_field = BitFieldBool14::update::<{ BitFieldBool14::MASK_BOOL }, { BIT_FIELD_SHIFT_14 }, 0>(
-            (*this).base.base.bit_field,
-            !matches!(mode, LookupHoistingMode::Normal),
-        );
+        (*this).base.base.bit_field =
+            <BitField<bool, 14, 1>>::update::<{ <BitField<bool, 14, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_14 }, 0>(
+                (*this).base.base.bit_field,
+                !matches!(mode, LookupHoistingMode::Normal),
+            );
     }
 }
 
@@ -3149,8 +3143,8 @@ pub enum OnAbruptResume {
 
 impl OnAbruptResume {
     #[inline(always)]
-    pub const fn on_abrupt_resume(number: u32) -> Self {
-        if !matches!(number, 0..=1) {
+    pub const fn from_raw(number: u32) -> Self {
+        if number > Self::NoControl as u32 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -3163,7 +3157,7 @@ impl Suspend {
 
     #[inline]
     pub unsafe fn on_abrupt_resume(self) -> OnAbruptResume {
-        BitFieldOnAbruptResume::decode_on_abrupt_resume(self.base.base.bit_field)
+        <BitField<OnAbruptResume, 7, 1>>::decode(self.base.base.bit_field)
     }
 
     #[inline]
@@ -3174,7 +3168,7 @@ impl Suspend {
         on_abrupt_resume: OnAbruptResume,
     ) -> Self {
         let mut this = Self { base: Expression::new(pos, node_type), expression };
-        this.base.base.bit_field |= BitFieldOnAbruptResume::encode_on_abrupt_resume(on_abrupt_resume);
+        this.base.base.bit_field |= <BitField<OnAbruptResume, 7, 1>>::encode(on_abrupt_resume);
         this
     }
 }
@@ -3348,25 +3342,26 @@ impl FunctionLiteral {
     #[inline]
     pub unsafe fn has_duplicate_parameters(this: *const Self) -> bool {
         // Not valid for lazy functions.
-        BitFieldBool10U32::decode::<{ BitFieldBool10U32::MASK_BOOL }>((*this).base.base.bit_field)
+        <BitField<bool, 10, 1>>::decode::<{ <BitField<bool, 10, 1>>::MASK_BOOL }>((*this).base.base.bit_field)
     }
 
     #[inline]
     pub unsafe fn should_parallel_compile(this: *const Self) -> bool {
-        BitFieldBool14::decode::<{ BitFieldBool14::MASK_BOOL }>((*this).base.base.bit_field)
+        <BitField<bool, 14, 1>>::decode::<{ <BitField<bool, 14, 1>>::MASK_BOOL }>((*this).base.base.bit_field)
     }
 
     #[inline]
     pub unsafe fn set_should_parallel_compile(this: *mut Self) {
-        (*this).base.base.bit_field = BitFieldBool14::update::<{ BitFieldBool14::MASK_BOOL }, { BIT_FIELD_SHIFT_14 }, 0>(
-            (*this).base.base.bit_field,
-            true,
-        );
+        (*this).base.base.bit_field = <BitField<bool, 14, 1>>::update::<
+            { <BitField<bool, 14, 1>>::MASK_BOOL },
+            { BIT_FIELD_SHIFT_14 },
+            0,
+        >((*this).base.base.bit_field, true);
     }
 
     #[inline]
     pub unsafe fn syntax_kind(this: *const Self) -> FunctionSyntaxKind {
-        BitFieldFunctionSyntaxKind::decode_function_syntax_kind((*this).base.base.bit_field)
+        <BitField<FunctionSyntaxKind, 7, 3>>::decode((*this).base.base.bit_field)
     }
 
     #[inline]
@@ -3381,7 +3376,7 @@ impl FunctionLiteral {
     #[inline]
     pub unsafe fn return_position(this: *mut Self) -> i32 {
         Self::start_position(this).max(Self::end_position(this).wrapping_sub(
-            if BitFieldBool13U32::decode::<{ BitFieldBool13U32::MASK_BOOL }>((*this).base.base.bit_field) {
+            if <BitField<bool, 13, 1>>::decode::<{ <BitField<bool, 13, 1>>::MASK_BOOL }>((*this).base.base.bit_field) {
                 1
             } else {
                 0
@@ -3399,8 +3394,8 @@ impl FunctionLiteral {
 
     #[inline]
     pub unsafe fn set_requires_instance_members_initializer(this: *mut Self, value: bool) {
-        (*this).base.base.bit_field = BitFieldBool11U32::update::<
-            { BitFieldBool11U32::MASK_BOOL },
+        (*this).base.base.bit_field = <BitField<bool, 11, 1>>::update::<
+            { <BitField<bool, 11, 1>>::MASK_BOOL },
             { BIT_FIELD_SHIFT_11 },
             0,
         >((*this).base.base.bit_field, value);
@@ -3408,20 +3403,21 @@ impl FunctionLiteral {
 
     #[inline]
     pub unsafe fn requires_instance_members_initializer(this: *const Self) -> bool {
-        BitFieldBool11U32::decode::<{ BitFieldBool11U32::MASK_BOOL }>((*this).base.base.bit_field)
+        <BitField<bool, 11, 1>>::decode::<{ <BitField<bool, 11, 1>>::MASK_BOOL }>((*this).base.base.bit_field)
     }
 
     #[inline]
     pub unsafe fn set_has_static_private_methods_or_accessors(this: *mut Self, value: bool) {
-        (*this).base.base.bit_field = BitFieldBool12::update::<{ BitFieldBool12::MASK_BOOL }, { BIT_FIELD_SHIFT_12 }, 0>(
-            (*this).base.base.bit_field,
-            value,
-        );
+        (*this).base.base.bit_field = <BitField<bool, 12, 1>>::update::<
+            { <BitField<bool, 12, 1>>::MASK_BOOL },
+            { BIT_FIELD_SHIFT_12 },
+            0,
+        >((*this).base.base.bit_field, value);
     }
 
     #[inline]
     pub unsafe fn has_static_private_methods_or_accessors(this: *const Self) -> bool {
-        BitFieldBool12::decode::<{ BitFieldBool12::MASK_BOOL }>((*this).base.base.bit_field)
+        <BitField<bool, 12, 1>>::decode::<{ <BitField<bool, 12, 1>>::MASK_BOOL }>((*this).base.base.bit_field)
     }
 
     #[inline]
@@ -3462,14 +3458,14 @@ impl FunctionLiteral {
         (*this).raw_inferred_name = AstValueFactory::empty_cons_string(ast_value_factory);
         (*this).shared_function_info = Handle::<SharedFunctionInfo>::new();
         (*this).produced_preparse_data = produced_preparse_data;
-        (*this).base.base.bit_field |= BitFieldFunctionSyntaxKind::encode_function_syntax_kind(function_syntax_kind)
-            | BitFieldBool10U32::encode_bool::<{ BIT_FIELD_SHIFT_10 }>(matches!(
+        (*this).base.base.bit_field |= <BitField<FunctionSyntaxKind, 7, 3>>::encode(function_syntax_kind)
+            | <BitField<bool, 10, 1>>::encode::<{ BIT_FIELD_SHIFT_10 }>(matches!(
                 has_duplicate_parameters,
                 ParameterFlag::HasDuplicateParameters
             ))
-            | BitFieldBool11U32::encode_bool::<{ BIT_FIELD_SHIFT_11 }>(false)
-            | BitFieldBool13U32::encode_bool::<{ BIT_FIELD_SHIFT_13 }>(has_braces)
-            | BitFieldBool14::encode_bool::<{ BIT_FIELD_SHIFT_14 }>(false);
+            | <BitField<bool, 11, 1>>::encode::<{ BIT_FIELD_SHIFT_11 }>(false)
+            | <BitField<bool, 13, 1>>::encode::<{ BIT_FIELD_SHIFT_13 }>(has_braces)
+            | <BitField<bool, 14, 1>>::encode::<{ BIT_FIELD_SHIFT_14 }>(false);
         if matches!(eager_compile_hint, EagerCompileHint::ShouldEagerCompile) {
             Self::set_should_eager_compile(this);
         }
@@ -3755,7 +3751,7 @@ impl ClassLiteral {
 
     #[inline]
     pub unsafe fn is_anonymous_expression(this: *const Self) -> bool {
-        BitFieldBool8U32::decode::<{ BitFieldBool8U32::MASK_BOOL }>((*this).base.base.bit_field)
+        <BitField<bool, 8, 1>>::decode::<{ <BitField<bool, 8, 1>>::MASK_BOOL }>((*this).base.base.bit_field)
     }
 
     #[inline]
@@ -3804,8 +3800,8 @@ impl ClassLiteral {
         (*this).home_object = home_object;
         (*this).static_home_object = static_home_object;
         (*this).base.base.bit_field |=
-            BitFieldBool7U32::encode_bool::<{ BIT_FIELD_SHIFT_7 }>(has_static_computed_names)
-                | BitFieldBool8U32::encode_bool::<{ BIT_FIELD_SHIFT_8 }>(is_anonymous);
+            <BitField<bool, 7, 1>>::encode::<{ BIT_FIELD_SHIFT_7 }>(has_static_computed_names)
+                | <BitField<bool, 8, 1>>::encode::<{ BIT_FIELD_SHIFT_8 }>(is_anonymous);
     }
 }
 
@@ -3819,8 +3815,8 @@ pub struct NativeFunctionLiteral {
 
 impl NativeFunctionLiteral {
     #[inline]
-    pub unsafe fn name(this: *const Self) -> DirectHandle<InternalizedString> {
-        DirectHandle::<InternalizedString>::from_handle(AstRawString::string((*this).name))
+    pub unsafe fn name(this: *const Self) -> handles::DirectHandle<InternalizedString> {
+        handles::DirectHandle::<InternalizedString>::from_handle(AstRawString::string((*this).name))
     }
 
     #[inline]
@@ -4947,18 +4943,11 @@ impl AstNodeFactory {
     pub unsafe fn zone(this: *const Self) -> *mut Zone { (*this).zone }
 }
 
-pub trait AstNodeFactory_2: Sized {
-    unsafe fn ast_node_factory(this: *mut Self) -> *mut AstNodeFactory;
-}
-
-impl AstNodeFactory_2 for AstNodeFactory {
-    #[inline(always)]
-    unsafe fn ast_node_factory(this: *mut Self) -> *mut Self { AstNodeFactory::ast_node_factory(this) }
-}
+rt::forward!(AstNodeFactory as parser_base::AstNodeFactory: ast_node_factory(this: *mut Self) -> *mut Self = Self::ast_node_factory);
 
 impl AstNode {
     #[inline(always)]
-    pub unsafe fn as_array_literal_const(this: *const Self) -> *const ArrayLiteral {
+    pub unsafe fn as_array_literal(this: *const Self) -> *const ArrayLiteral {
         if matches!((*this).node_type(), AstNodeNodeType::ArrayLiteral) {
             this as *const ArrayLiteral
         } else {
@@ -4967,7 +4956,7 @@ impl AstNode {
     }
 
     #[inline(always)]
-    pub unsafe fn as_array_literal(this: *mut Self) -> *mut ArrayLiteral {
+    pub unsafe fn as_array_literal_mut(this: *mut Self) -> *mut ArrayLiteral {
         if matches!((*this).node_type(), AstNodeNodeType::ArrayLiteral) {
             this as *mut ArrayLiteral
         } else {
@@ -5012,7 +5001,7 @@ impl AstNode {
     }
 
     #[inline(always)]
-    pub unsafe fn as_class_literal_const(this: *const Self) -> *const ClassLiteral {
+    pub unsafe fn as_class_literal(this: *const Self) -> *const ClassLiteral {
         if matches!((*this).node_type(), AstNodeNodeType::ClassLiteral) {
             this as *const ClassLiteral
         } else {
@@ -5021,7 +5010,7 @@ impl AstNode {
     }
 
     #[inline(always)]
-    pub unsafe fn as_class_literal(this: *mut Self) -> *mut ClassLiteral {
+    pub unsafe fn as_class_literal_mut(this: *mut Self) -> *mut ClassLiteral {
         if matches!((*this).node_type(), AstNodeNodeType::ClassLiteral) {
             this as *mut ClassLiteral
         } else {
@@ -5066,7 +5055,7 @@ impl AstNode {
     }
 
     #[inline(always)]
-    pub unsafe fn as_function_literal_const(this: *const Self) -> *const FunctionLiteral {
+    pub unsafe fn as_function_literal(this: *const Self) -> *const FunctionLiteral {
         if matches!((*this).node_type(), AstNodeNodeType::FunctionLiteral) {
             this as *const FunctionLiteral
         } else {
@@ -5075,7 +5064,7 @@ impl AstNode {
     }
 
     #[inline(always)]
-    pub unsafe fn as_function_literal(this: *mut Self) -> *mut FunctionLiteral {
+    pub unsafe fn as_function_literal_mut(this: *mut Self) -> *mut FunctionLiteral {
         if matches!((*this).node_type(), AstNodeNodeType::FunctionLiteral) {
             this as *mut FunctionLiteral
         } else {
@@ -5093,7 +5082,7 @@ impl AstNode {
     }
 
     #[inline(always)]
-    pub unsafe fn as_literal_const(this: *const Self) -> *const Literal {
+    pub unsafe fn as_literal(this: *const Self) -> *const Literal {
         if matches!((*this).node_type(), AstNodeNodeType::Literal) {
             this as *const Literal
         } else {
@@ -5102,7 +5091,7 @@ impl AstNode {
     }
 
     #[inline(always)]
-    pub unsafe fn as_literal(this: *mut Self) -> *mut Literal {
+    pub unsafe fn as_literal_mut(this: *mut Self) -> *mut Literal {
         if matches!((*this).node_type(), AstNodeNodeType::Literal) {
             this as *mut Literal
         } else {
@@ -5120,7 +5109,7 @@ impl AstNode {
     }
 
     #[inline(always)]
-    pub unsafe fn as_object_literal_const(this: *const Self) -> *const ObjectLiteral {
+    pub unsafe fn as_object_literal(this: *const Self) -> *const ObjectLiteral {
         if matches!((*this).node_type(), AstNodeNodeType::ObjectLiteral) {
             this as *const ObjectLiteral
         } else {
@@ -5129,7 +5118,7 @@ impl AstNode {
     }
 
     #[inline(always)]
-    pub unsafe fn as_object_literal(this: *mut Self) -> *mut ObjectLiteral {
+    pub unsafe fn as_object_literal_mut(this: *mut Self) -> *mut ObjectLiteral {
         if matches!((*this).node_type(), AstNodeNodeType::ObjectLiteral) {
             this as *mut ObjectLiteral
         } else {
@@ -5228,7 +5217,7 @@ impl AstNode {
     }
 
     #[inline(always)]
-    pub unsafe fn as_variable_proxy_const(this: *const Self) -> *const VariableProxy {
+    pub unsafe fn as_variable_proxy(this: *const Self) -> *const VariableProxy {
         if matches!((*this).node_type(), AstNodeNodeType::VariableProxy) {
             this as *const VariableProxy
         } else {
@@ -5237,7 +5226,7 @@ impl AstNode {
     }
 
     #[inline(always)]
-    pub unsafe fn as_variable_proxy(this: *mut Self) -> *mut VariableProxy {
+    pub unsafe fn as_variable_proxy_mut(this: *mut Self) -> *mut VariableProxy {
         if matches!((*this).node_type(), AstNodeNodeType::VariableProxy) {
             this as *mut VariableProxy
         } else {
@@ -5368,48 +5357,46 @@ impl AstNode {
 impl Expression {
     /// True iff the expression is a literal represented as a smi.
     pub unsafe fn is_smi_literal(this: *const Self) -> bool {
-        (*this).base.is_literal()
-            && matches!((*AstNode::as_literal_const(this as *const AstNode)).type_(), LiteralType::Smi)
+        (*this).base.is_literal() && matches!((*AstNode::as_literal(this as *const AstNode)).type_(), LiteralType::Smi)
     }
 
     pub unsafe fn is_number_literal(this: *const Self) -> bool {
-        (*this).base.is_literal() && (*AstNode::as_literal_const(this as *const AstNode)).is_number()
+        (*this).base.is_literal() && (*AstNode::as_literal(this as *const AstNode)).is_number()
     }
 
     /// True iff the expression is a string literal.
     pub unsafe fn is_string_literal(this: *const Self) -> bool {
         (*this).base.is_literal()
-            && matches!((*AstNode::as_literal_const(this as *const AstNode)).type_(), LiteralType::String)
+            && matches!((*AstNode::as_literal(this as *const AstNode)).type_(), LiteralType::String)
     }
 
     /// True iff the expression is a cons string literal.
     pub unsafe fn is_cons_string_literal(this: *const Self) -> bool {
         (*this).base.is_literal()
-            && matches!((*AstNode::as_literal_const(this as *const AstNode)).type_(), LiteralType::ConsString)
+            && matches!((*AstNode::as_literal(this as *const AstNode)).type_(), LiteralType::ConsString)
     }
 
     /// Symbols that cannot be parsed as array indices are considered property
     /// names.  We do not treat symbols that can be array indexes as property
     /// names because [] for string objects is handled only by keyed ICs.
     pub unsafe fn is_property_name(this: *const Self) -> bool {
-        (*this).base.is_literal() && Literal::is_property_name(AstNode::as_literal_const(this as *const AstNode))
+        (*this).base.is_literal() && Literal::is_property_name(AstNode::as_literal(this as *const AstNode))
     }
 
     /// True iff the expression is the null literal.
     pub unsafe fn is_null_literal(this: *const Self) -> bool {
-        (*this).base.is_literal()
-            && matches!((*AstNode::as_literal_const(this as *const AstNode)).type_(), LiteralType::Null)
+        (*this).base.is_literal() && matches!((*AstNode::as_literal(this as *const AstNode)).type_(), LiteralType::Null)
     }
 
     pub unsafe fn is_boolean_literal(this: *const Self) -> bool {
         (*this).base.is_literal()
-            && matches!((*AstNode::as_literal_const(this as *const AstNode)).type_(), LiteralType::Boolean)
+            && matches!((*AstNode::as_literal(this as *const AstNode)).type_(), LiteralType::Boolean)
     }
 
     /// True iff the expression is the hole literal.
     pub unsafe fn is_the_hole_literal(this: *const Self) -> bool {
         (*this).base.is_literal()
-            && matches!((*AstNode::as_literal_const(this as *const AstNode)).type_(), LiteralType::TheHole)
+            && matches!((*AstNode::as_literal(this as *const AstNode)).type_(), LiteralType::TheHole)
     }
 
     pub unsafe fn is_compile_time_value(this: *mut Self) -> bool {
@@ -5427,11 +5414,11 @@ impl Expression {
     /// that this also checks for loads of the global "undefined" variable.
     pub unsafe fn is_undefined_literal(this: *const Self) -> bool {
         if (*this).base.is_literal()
-            && matches!((*AstNode::as_literal_const(this as *const AstNode)).type_(), LiteralType::Undefined)
+            && matches!((*AstNode::as_literal(this as *const AstNode)).type_(), LiteralType::Undefined)
         {
             return true;
         }
-        let var_proxy = AstNode::as_variable_proxy_const(this as *const AstNode);
+        let var_proxy = AstNode::as_variable_proxy(this as *const AstNode);
         if var_proxy.is_null() {
             return false;
         }
@@ -5450,51 +5437,45 @@ impl Expression {
 
     /// Helpers for ToBoolean conversion.
     pub unsafe fn to_boolean_is_true(this: *const Self) -> bool {
-        (*this).base.is_literal() && Literal::to_boolean_is_true(AstNode::as_literal_const(this as *const AstNode))
+        (*this).base.is_literal() && Literal::to_boolean_is_true(AstNode::as_literal(this as *const AstNode))
     }
 
     pub unsafe fn to_boolean_is_false(this: *const Self) -> bool {
-        (*this).base.is_literal() && Literal::to_boolean_is_false(AstNode::as_literal_const(this as *const AstNode))
+        (*this).base.is_literal() && Literal::to_boolean_is_false(AstNode::as_literal(this as *const AstNode))
     }
 
     /// True iff the expression is a private name.
     pub unsafe fn is_private_name(this: *const Self) -> bool {
         (*this).base.is_variable_proxy()
-            && VariableProxy::is_private_name(AstNode::as_variable_proxy_const(this as *const AstNode))
+            && VariableProxy::is_private_name(AstNode::as_variable_proxy(this as *const AstNode))
     }
 
     /// True iff the expression is a valid reference expression.
     pub unsafe fn is_valid_reference_expression(this: *const Self) -> bool {
         (*this).base.is_property()
             || ((*this).base.is_variable_proxy()
-                && VariableProxy::is_valid_reference_expression(AstNode::as_variable_proxy_const(
-                    this as *const AstNode,
-                )))
+                && VariableProxy::is_valid_reference_expression(AstNode::as_variable_proxy(this as *const AstNode)))
     }
 
     /// True iff the expression is a class or function expression without
     /// a syntactic name.
     pub unsafe fn is_anonymous_function_definition(this: *const Self) -> bool {
         ((*this).base.is_function_literal()
-            && FunctionLiteral::is_anonymous_function_definition(AstNode::as_function_literal_const(
-                this as *const AstNode,
-            )))
+            && FunctionLiteral::is_anonymous_function_definition(AstNode::as_function_literal(this as *const AstNode)))
             || ((*this).base.is_class_literal()
-                && ClassLiteral::is_anonymous_function_definition(AstNode::as_class_literal_const(
-                    this as *const AstNode,
-                )))
+                && ClassLiteral::is_anonymous_function_definition(AstNode::as_class_literal(this as *const AstNode)))
     }
 
     /// True iff the expression is a concise method definition.
     pub unsafe fn is_concise_method_definition(this: *const Self) -> bool {
         (*this).base.is_function_literal()
-            && is_concise_method(FunctionLiteral::kind(AstNode::as_function_literal_const(this as *const AstNode)))
+            && is_concise_method(FunctionLiteral::kind(AstNode::as_function_literal(this as *const AstNode)))
     }
 
     /// True iff the expression is an accessor function definition.
     pub unsafe fn is_accessor_function_definition(this: *const Self) -> bool {
         (*this).base.is_function_literal()
-            && is_accessor_function(FunctionLiteral::kind(AstNode::as_function_literal_const(this as *const AstNode)))
+            && is_accessor_function(FunctionLiteral::kind(AstNode::as_function_literal(this as *const AstNode)))
     }
 }
 
@@ -5503,9 +5484,9 @@ impl VariableProxy {
         *(this as *mut Expression) = Expression::new(start_position, AstNodeNodeType::VariableProxy);
         (*this).raw_name = Variable::raw_name(var);
         (*this).next_unresolved = std::ptr::null_mut::<Self>();
-        (*this).base.base.bit_field |= BitFieldBool7U32::encode_bool::<{ BIT_FIELD_SHIFT_7 }>(false)
-            | BitFieldBool8U32::encode_bool::<{ BIT_FIELD_SHIFT_8 }>(false)
-            | BitFieldHoleCheckMode::encode_hole_check_mode(HoleCheckMode::Elided);
+        (*this).base.base.bit_field |= <BitField<bool, 7, 1>>::encode::<{ BIT_FIELD_SHIFT_7 }>(false)
+            | <BitField<bool, 8, 1>>::encode::<{ BIT_FIELD_SHIFT_8 }>(false)
+            | <BitField<HoleCheckMode, 12, 1>>::encode(HoleCheckMode::Elided);
         Self::bind_to(this, var, BindingMode::MarkUse);
     }
 
@@ -5541,7 +5522,7 @@ impl Assignment {
         *(this as *mut Expression) = Expression::new(pos, node_type);
         (*this).target = target;
         (*this).value = value;
-        (*this).base.base.bit_field |= BitFieldTokenValue7::encode_token_value::<{ BIT_FIELD_SHIFT_7 }>(op);
+        (*this).base.base.bit_field |= <BitField<TokenValue, 7, 7>>::encode::<{ BIT_FIELD_SHIFT_7 }>(op);
     }
 }
 
@@ -5598,7 +5579,7 @@ impl FunctionLiteral {
     pub unsafe fn kind(this: *const Self) -> FunctionKind { DeclarationScope::function_kind(Self::scope(this)) }
 
     /// Returns either name or inferred name as a cstring.
-    pub unsafe fn get_debug_name(this: *const Self) -> UniquePtrI8Array {
+    pub unsafe fn get_debug_name(this: *const Self) -> UniquePtrArray_2<[i8; 0], *mut i8> {
         let cons_string: *const AstConsString =
             if !(*this).raw_name.is_null() && !AstConsString::is_empty((*this).raw_name) {
                 (*this).raw_name
@@ -5610,15 +5591,15 @@ impl FunctionLiteral {
                     std::ptr::null_mut::<usize>(),
                 );
             } else {
-                let empty_str = rt::operator_new(size_of::<[i8; 1]>()) as *mut i8;
+                let empty_str = rt::operator_new_array(size_of::<[i8; 1]>()) as *mut i8;
                 *empty_str.add(0) = 0;
-                return UniquePtrI8Array::with_ptr(empty_str);
+                return UniquePtrArray_2::<[i8; 0], *mut i8>::with_ptr(empty_str);
             };
         // TODO(rmcilroy): Deal with two-character strings.
-        rt::scoped!(VectorI8Allocator, result_vec = VectorI8Allocator::new());
+        rt::scoped!(vector<i8, allocator<i8>>, result_vec = vector::<i8, allocator<i8>>::new());
         rt::object!(ForwardListAstRawString, strings = AstConsString::to_raw_strings(cons_string));
-        let mut begin = ForwardListAstRawString::begin(strings);
-        let end = ForwardListAstRawString::end(strings);
+        let mut begin = ForwardListAstRawString::begin_mut(strings);
+        let end = ForwardListAstRawString::end_mut(strings);
         while ne::<*const AstRawString>(begin, end) {
             let string =
                 *__forward_list_iterator::<*mut __forward_list_node<*const AstRawString>>::deref(&raw const begin);
@@ -5627,7 +5608,7 @@ impl FunctionLiteral {
             }
             let mut i: i32 = 0;
             while i < AstRawString::length(string) {
-                VectorI8Allocator::push_back_move_move_4(
+                vector::<i8, allocator<i8>>::push_back_move_3(
                     &raw mut result_vec,
                     *AstRawString::raw_data(string).offset(i as isize) as i8,
                 );
@@ -5635,19 +5616,19 @@ impl FunctionLiteral {
             }
             __forward_list_iterator::<*mut __forward_list_node<*const AstRawString>>::inc(&raw mut begin);
         }
-        let mut result = UniquePtrI8Array::with_ptr(rt::operator_new(rt::array_size::<i8>(
-            VectorI8Allocator::size(&raw const result_vec).wrapping_add(1),
+        let mut result = UniquePtrArray_2::<[i8; 0], *mut i8>::with_ptr(rt::operator_new_array(rt::array_size::<i8>(
+            vector::<i8, allocator<i8>>::size(&raw const result_vec).wrapping_add(1),
             0,
         )) as *mut i8);
         let _result = rt::guard(&raw mut result);
-        if VectorI8Allocator::size(&raw const result_vec) != 0 {
+        if vector::<i8, allocator<i8>>::size(&raw const result_vec) != 0 {
             rt::memcpy(
                 result.get() as *mut rt::c_void,
-                VectorI8Allocator::data(&raw mut result_vec) as *const rt::c_void,
-                VectorI8Allocator::size(&raw const result_vec),
+                vector::<i8, allocator<i8>>::data_mut(&raw mut result_vec) as *const rt::c_void,
+                vector::<i8, allocator<i8>>::size(&raw const result_vec),
             );
         }
-        *result.index(VectorI8Allocator::size(&raw const result_vec)) = 0;
+        *result.index(vector::<i8, allocator<i8>>::size(&raw const result_vec)) = 0;
         core::mem::forget(_result);
         result
     }
@@ -5694,8 +5675,8 @@ impl ObjectLiteralProperty {
         (*this).is_complementary_accessor_candidate = false;
         (*this).value_index = -1;
         if !is_computed_name
-            && (*AstNode::as_literal(key as *mut AstNode)).is_raw_string()
-            && Literal::as_raw_string(AstNode::as_literal(key as *mut AstNode))
+            && (*AstNode::as_literal_mut(key as *mut AstNode)).is_raw_string()
+            && Literal::as_raw_string(AstNode::as_literal_mut(key as *mut AstNode))
                 == AstValueFactory::proto_string(ast_value_factory)
         {
             (*this).kind = ObjectLiteralPropertyKind::PROTOTYPE;
@@ -5790,13 +5771,13 @@ impl ObjectLiteral {
                 if ObjectLiteralProperty::is_prototype(property) {
                     break 'next;
                 }
-                let literal = AstNode::as_literal((*property).base.key() as *mut AstNode);
+                let literal = AstNode::as_literal_mut((*property).base.key() as *mut AstNode);
                 let hash = Literal::hash(literal);
-                let entry = TemplateHashMapImplLiteral::lookup_or_insert_with_value_func::<CalculateEmitStoreClosure, 0>(
+                let entry = TemplateHashMapImplLiteral::lookup_or_insert_with_value_func(
                     table,
                     &raw const literal,
                     hash,
-                    &CalculateEmitStoreClosure { _empty: 0 },
+                    || -> i32 { -1 },
                 );
                 if (*entry).value == -1 {
                     // First time we see this key (it's the last property in the literal).
@@ -5879,26 +5860,6 @@ impl ObjectLiteral {
     }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CalculateEmitStoreClosure {
-    pub _empty: u8,
-}
-
-impl CalculateEmitStoreClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self) -> i32 { -1 }
-}
-
-pub trait Call_2<T>: Sized {
-    unsafe fn call(this: *const Self) -> T;
-}
-
-impl Call_2<i32> for CalculateEmitStoreClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) -> i32 { CalculateEmitStoreClosure::call(this) }
-}
-
 impl ObjectLiteralBoilerplateBuilder {
     /// Assemble bitfield of flags for the CreateObjectLiteral helper.
     pub unsafe fn compute_flags(this: *const Self) -> i32 {
@@ -5977,7 +5938,7 @@ impl ObjectLiteralBoilerplateBuilder {
                     depth_acc = DepthKind::NotShallow;
                     needs_initial_allocation_site |= MaterializedLiteral::needs_initial_allocation_site(literal);
                 }
-                let key = AstNode::as_literal((*property).base.key() as *mut AstNode);
+                let key = AstNode::as_literal_mut((*property).base.key() as *mut AstNode);
                 let value = (*property).base.value();
                 let is_compile_time_value = Expression::is_compile_time_value(value);
                 is_simple = is_simple && is_compile_time_value;
@@ -6024,10 +5985,10 @@ impl LiteralBoilerplateBuilder {
     pub unsafe fn get_boilerplate_value<IsolateT: Copy, T: Copy>(
         expression: *mut Expression,
         isolate: *mut IsolateT,
-    ) -> DirectHandle<Object>
+    ) -> handles::DirectHandle<Object>
     where
         StringToBigIntHelper<IsolateT>: rt::Destroy + Construct<IsolateT>,
-        TaggedSmi: DirectHandle_2<IsolateT, Smi>,
+        TaggedSmi: DirectHandle<IsolateT, Smi>,
         FactoryBase<T>: NewNumber
             + EmptyString
             + ReadOnlyRoots
@@ -6043,27 +6004,27 @@ impl LiteralBoilerplateBuilder {
         IsolateT: Factory<T> + BigintProcessor,
         T: AllocationTypeForInPlaceInternalizableString,
         *mut IsolateT: ThrowBigintTooBig<MutableBigInt> + Terminate,
-        Tagged<FreshlyAllocatedBigInt>: Handle_2<IsolateT, FreshlyAllocatedBigInt>,
+        Tagged<FreshlyAllocatedBigInt>: modules::Handle<IsolateT, FreshlyAllocatedBigInt>,
     {
         if (*expression).base.is_literal() {
-            return Literal::build_value::<IsolateT, T>(AstNode::as_literal(expression as *mut AstNode), isolate);
+            return Literal::build_value::<IsolateT, T>(AstNode::as_literal_mut(expression as *mut AstNode), isolate);
         }
         if Expression::is_compile_time_value(expression) {
             if (*expression).base.is_object_literal() {
-                let object_literal = AstNode::as_object_literal(expression as *mut AstNode);
-                return DirectHandle::<Object>::from_direct_handle_object_boilerplate_description(
+                let object_literal = AstNode::as_object_literal_mut(expression as *mut AstNode);
+                return handles::DirectHandle::<Object>::from_direct_handle_object_boilerplate_description(
                     ObjectLiteralBoilerplateBuilder::boilerplate_description(ObjectLiteral::builder_mut(
                         object_literal,
                     )),
                 );
             } else {
-                let array_literal = AstNode::as_array_literal(expression as *mut AstNode);
-                return DirectHandle::<Object>::from_direct_handle_array_boilerplate_description(
+                let array_literal = AstNode::as_array_literal_mut(expression as *mut AstNode);
+                return handles::DirectHandle::<Object>::from_direct_handle_array_boilerplate_description(
                     ArrayLiteralBoilerplateBuilder::boilerplate_description(ArrayLiteral::builder_mut(array_literal)),
                 );
             }
         }
-        DirectHandle::<Object>::from_handle_uninitialized_hole(
+        handles::DirectHandle::<Object>::from_handle_uninitialized_hole(
             <FactoryBase<T> as UninitializedValue>::uninitialized_value(
                 <IsolateT as Factory<T>>::factory(isolate) as *mut FactoryBase<T>
             ),
@@ -6078,7 +6039,7 @@ impl LiteralBoilerplateBuilder {
     ) where
         StringToBigIntHelper<IsolateT>: rt::Destroy + Construct<IsolateT>,
         ArrayLiteralBoilerplateBuilder: BuildBoilerplateDescription<IsolateT>,
-        ObjectBoilerplateDescription: Make<IsolateT>,
+        ObjectBoilerplateDescription: MakeWithIsolateAndBoilerplate<IsolateT>,
         FactoryBase<T>: Isolate<IsolateT>
             + NewHeapNumber<{ AllocationType::Old as u8 }>
             + NewNumber
@@ -6093,25 +6054,29 @@ impl LiteralBoilerplateBuilder {
             + AllocateRawWithImmortalMap
             + UninitializedValue,
         IsolateT: Factory<T> + BigintProcessor,
-        TaggedSmi: Handle_2<IsolateT, Smi> + DirectHandle_2<IsolateT, Smi>,
+        TaggedSmi: modules::Handle<IsolateT, Smi> + DirectHandle<IsolateT, Smi>,
         T: AllocationTypeForInPlaceInternalizableString,
         *mut IsolateT: ThrowBigintTooBig<MutableBigInt> + Terminate,
-        Tagged<FreshlyAllocatedBigInt>: Handle_2<IsolateT, FreshlyAllocatedBigInt>,
+        Tagged<FreshlyAllocatedBigInt>: modules::Handle<IsolateT, FreshlyAllocatedBigInt>,
     {
         if (*expr).base.base.is_array_literal() {
             <ArrayLiteralBoilerplateBuilder as BuildBoilerplateDescription<IsolateT>>::build_boilerplate_description(
-                ArrayLiteral::builder_mut(AstNode::as_array_literal(&raw mut (*expr).base.base)),
+                ArrayLiteral::builder_mut(AstNode::as_array_literal_mut(&raw mut (*expr).base.base)),
                 isolate,
             );
             return;
         }
         if (*expr).base.base.is_object_literal() {
             ObjectLiteralBoilerplateBuilder::build_boilerplate_description::<IsolateT, T>(
-                ObjectLiteral::builder_mut(AstNode::as_object_literal(&raw mut (*expr).base.base)),
+                ObjectLiteral::builder_mut(AstNode::as_object_literal_mut(&raw mut (*expr).base.base)),
                 isolate,
             );
         }
     }
+}
+
+pub trait UninitializedValue: Sized {
+    unsafe fn uninitialized_value(this: *mut Self) -> Handle<UninitializedHole>;
 }
 
 impl ArrayLiteralBoilerplateBuilder {
@@ -6147,7 +6112,7 @@ impl ArrayLiteralBoilerplateBuilder {
                 // will return is_uninitialized, but that would require being on the main
                 // thread which we may not be.
             } else {
-                let literal = AstNode::as_literal(element as *mut AstNode);
+                let literal = AstNode::as_literal_mut(element as *mut AstNode);
                 if literal.is_null() {
                     // Only arrays and objects are compile-time values but not (primitive)
                     // literals.
@@ -6186,13 +6151,7 @@ impl ArrayLiteralBoilerplateBuilder {
         // elements transitions.
         LiteralBoilerplateBuilder::set_needs_initial_allocation_site(this as *mut LiteralBoilerplateBuilder, true);
     }
-}
 
-pub trait BuildBoilerplateDescription<IsolateT>: Sized {
-    unsafe fn build_boilerplate_description(this: *mut ArrayLiteralBoilerplateBuilder, isolate: *mut IsolateT);
-}
-
-impl ArrayLiteralBoilerplateBuilder {
     /// Populate the boilerplate description.
     pub unsafe fn build_boilerplate_description_isolate(this: *mut Self, isolate: *mut isolate::Isolate) {
         if !(*this).boilerplate_description.base.is_null() {
@@ -6205,14 +6164,16 @@ impl ArrayLiteralBoilerplateBuilder {
         };
         let kind = (*this).base.boilerplate_descriptor_kind();
         let use_doubles = is_double_elements_kind(kind);
-        let elements: DirectHandle<FixedArrayBase> = if use_doubles {
-            DirectHandle::<FixedArrayBase>::from_handle(FactoryBase::<factory::Factory>::new_fixed_double_array(
-                isolate::Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
-                constants_length as u32,
-                AllocationType::Old,
-            ))
+        let elements: handles::DirectHandle<FixedArrayBase> = if use_doubles {
+            handles::DirectHandle::<FixedArrayBase>::from_handle(
+                FactoryBase::<factory::Factory>::new_fixed_double_array(
+                    isolate::Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
+                    constants_length as u32,
+                    AllocationType::Old,
+                ),
+            )
         } else {
-            DirectHandle::<FixedArrayBase>::from_handle_fixed_array(
+            handles::DirectHandle::<FixedArrayBase>::from_handle_fixed_array(
                 FactoryBase::<factory::Factory>::new_fixed_array_with_holes::<isolate::Isolate>(
                     isolate::Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
                     constants_length as u32,
@@ -6226,7 +6187,7 @@ impl ArrayLiteralBoilerplateBuilder {
             'next: {
                 let element = *ZoneList::<*mut Expression>::at((*this).values, array_index);
                 if use_doubles {
-                    let literal = AstNode::as_literal(element as *mut AstNode);
+                    let literal = AstNode::as_literal_mut(element as *mut AstNode);
                     if !literal.is_null() && matches!((*literal).type_(), LiteralType::TheHole) {
                         FixedDoubleArray::set_the_hole(
                             cast::<Tagged<FixedArrayBase>, Tagged<FixedDoubleArray>, FixedDoubleArray, FixedArrayBase>(
@@ -6321,14 +6282,14 @@ impl ArrayLiteralBoilerplateBuilder {
         };
         let kind = (*this).base.boilerplate_descriptor_kind();
         let use_doubles = is_double_elements_kind(kind);
-        let elements: DirectHandle<FixedArrayBase> = if use_doubles {
-            DirectHandle::<FixedArrayBase>::from_handle(FactoryBase::<LocalFactory>::new_fixed_double_array(
+        let elements: handles::DirectHandle<FixedArrayBase> = if use_doubles {
+            handles::DirectHandle::<FixedArrayBase>::from_handle(FactoryBase::<LocalFactory>::new_fixed_double_array(
                 LocalIsolate::factory(isolate) as *mut FactoryBase<LocalFactory>,
                 constants_length as u32,
                 AllocationType::Old,
             ))
         } else {
-            DirectHandle::<FixedArrayBase>::from_handle_fixed_array(
+            handles::DirectHandle::<FixedArrayBase>::from_handle_fixed_array(
                 FactoryBase::<LocalFactory>::new_fixed_array_with_holes::<LocalIsolate>(
                     LocalIsolate::factory(isolate) as *mut FactoryBase<LocalFactory>,
                     constants_length as u32,
@@ -6342,7 +6303,7 @@ impl ArrayLiteralBoilerplateBuilder {
             'next: {
                 let element = *ZoneList::<*mut Expression>::at((*this).values, array_index);
                 if use_doubles {
-                    let literal = AstNode::as_literal(element as *mut AstNode);
+                    let literal = AstNode::as_literal_mut(element as *mut AstNode);
                     if !literal.is_null() && matches!((*literal).type_(), LiteralType::TheHole) {
                         FixedDoubleArray::set_the_hole(
                             cast::<Tagged<FixedArrayBase>, Tagged<FixedDoubleArray>, FixedDoubleArray, FixedArrayBase>(
@@ -6428,19 +6389,8 @@ impl ArrayLiteralBoilerplateBuilder {
     }
 }
 
-impl BuildBoilerplateDescription<isolate::Isolate> for ArrayLiteralBoilerplateBuilder {
-    #[inline(always)]
-    unsafe fn build_boilerplate_description(this: *mut Self, isolate: *mut isolate::Isolate) {
-        ArrayLiteralBoilerplateBuilder::build_boilerplate_description_isolate(this, isolate)
-    }
-}
-
-impl BuildBoilerplateDescription<LocalIsolate> for ArrayLiteralBoilerplateBuilder {
-    #[inline(always)]
-    unsafe fn build_boilerplate_description(this: *mut Self, isolate: *mut LocalIsolate) {
-        ArrayLiteralBoilerplateBuilder::build_boilerplate_description_local_isolate(this, isolate)
-    }
-}
+rt::forward!(ArrayLiteralBoilerplateBuilder as BuildBoilerplateDescription<isolate::Isolate>: build_boilerplate_description(this: *mut Self, isolate: *mut isolate::Isolate) = Self::build_boilerplate_description_isolate);
+rt::forward!(ArrayLiteralBoilerplateBuilder as BuildBoilerplateDescription<LocalIsolate>: build_boilerplate_description(this: *mut Self, isolate: *mut LocalIsolate) = Self::build_boilerplate_description_local_isolate);
 
 impl ArrayLiteralBoilerplateBuilder {
     /// Determines whether the {CreateShallowArrayLiteral} builtin can be used.
@@ -6456,12 +6406,10 @@ impl MaterializedLiteral {
     /// constants and simple object and array literals.
     pub unsafe fn is_simple(this: *const Self) -> bool {
         if (*this).base.base.is_array_literal() {
-            return (*ArrayLiteral::builder(AstNode::as_array_literal_const(&raw const (*this).base.base)))
-                .base
-                .is_simple();
+            return (*ArrayLiteral::builder(AstNode::as_array_literal(&raw const (*this).base.base))).base.is_simple();
         }
         if (*this).base.base.is_object_literal() {
-            return (*ObjectLiteral::builder(AstNode::as_object_literal_const(&raw const (*this).base.base)))
+            return (*ObjectLiteral::builder(AstNode::as_object_literal(&raw const (*this).base.base)))
                 .base
                 .is_simple();
         }
@@ -6473,14 +6421,14 @@ impl LiteralBoilerplateBuilder {
     /// Populate the depth field and any flags the literal builder has
     pub unsafe fn init_depth_and_flags(expr: *mut MaterializedLiteral) {
         if (*expr).base.base.is_array_literal() {
-            ArrayLiteralBoilerplateBuilder::init_depth_and_flags(ArrayLiteral::builder_mut(AstNode::as_array_literal(
-                &raw mut (*expr).base.base,
-            )));
+            ArrayLiteralBoilerplateBuilder::init_depth_and_flags(ArrayLiteral::builder_mut(
+                AstNode::as_array_literal_mut(&raw mut (*expr).base.base),
+            ));
             return;
         }
         if (*expr).base.base.is_object_literal() {
             ObjectLiteralBoilerplateBuilder::init_depth_and_flags(ObjectLiteral::builder_mut(
-                AstNode::as_object_literal(&raw mut (*expr).base.base),
+                AstNode::as_object_literal_mut(&raw mut (*expr).base.base),
             ));
         }
     }
@@ -6489,12 +6437,12 @@ impl LiteralBoilerplateBuilder {
 impl MaterializedLiteral {
     pub unsafe fn needs_initial_allocation_site(this: *mut Self) -> bool {
         if (*this).base.base.is_array_literal() {
-            return (*ArrayLiteral::builder_mut(AstNode::as_array_literal(&raw mut (*this).base.base)))
+            return (*ArrayLiteral::builder_mut(AstNode::as_array_literal_mut(&raw mut (*this).base.base)))
                 .base
                 .needs_initial_allocation_site();
         }
         if (*this).base.base.is_object_literal() {
-            return (*ObjectLiteral::builder_mut(AstNode::as_object_literal(&raw mut (*this).base.base)))
+            return (*ObjectLiteral::builder_mut(AstNode::as_object_literal_mut(&raw mut (*this).base.base)))
                 .base
                 .needs_initial_allocation_site();
         }
@@ -6502,11 +6450,8 @@ impl MaterializedLiteral {
     }
 }
 
-pub trait GetOrBuildDescription<IsolateT>: Sized {
-    unsafe fn get_or_build_description(
-        this: *mut GetTemplateObject,
-        isolate: *mut IsolateT,
-    ) -> Handle<TemplateObjectDescription>;
+pub trait BuildBoilerplateDescription<IsolateT>: Sized {
+    unsafe fn build_boilerplate_description(this: *mut ArrayLiteralBoilerplateBuilder, isolate: *mut IsolateT);
 }
 
 impl GetTemplateObject {
@@ -6515,7 +6460,7 @@ impl GetTemplateObject {
         isolate: *mut isolate::Isolate,
     ) -> Handle<TemplateObjectDescription> {
         let raw_strings_handle =
-            DirectHandle::<FixedArray>::from_handle(FactoryBase::<factory::Factory>::new_fixed_array(
+            handles::DirectHandle::<FixedArray>::from_handle(FactoryBase::<factory::Factory>::new_fixed_array(
                 isolate::Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
                 ZoneList::<*const AstRawString>::length(Self::raw_strings(this)) as u32,
                 AllocationType::Old,
@@ -6523,9 +6468,8 @@ impl GetTemplateObject {
             ));
         let mut raw_and_cooked_match = true;
         let raw_strings = raw_strings_handle.deref();
-        let raw_strings_len = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
-            raw_strings.arrow() as *const FixedArrayBase,
-        ));
+        let raw_strings_len =
+            *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(raw_strings.arrow() as *const FixedArrayBase));
         for i in 0..raw_strings_len {
             if *ZoneList::<*const AstRawString>::at(Self::raw_strings(this), i as i32)
                 != *ZoneList::<*const AstRawString>::at(Self::cooked_strings(this), i as i32)
@@ -6550,14 +6494,14 @@ impl GetTemplateObject {
         let mut cooked_strings_handle = raw_strings_handle;
         if !raw_and_cooked_match {
             cooked_strings_handle =
-                DirectHandle::<FixedArray>::from_handle(FactoryBase::<factory::Factory>::new_fixed_array(
+                handles::DirectHandle::<FixedArray>::from_handle(FactoryBase::<factory::Factory>::new_fixed_array(
                     isolate::Isolate::factory(isolate) as *mut FactoryBase<factory::Factory>,
                     ZoneList::<*const AstRawString>::length(Self::cooked_strings(this)) as u32,
                     AllocationType::Old,
                     AllocationHint::new(),
                 ));
             let cooked_strings = cooked_strings_handle.deref();
-            let cooked_strings_len = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
+            let cooked_strings_len = *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
                 cooked_strings.arrow() as *const FixedArrayBase,
             ));
             let roots = roots::ReadOnlyRoots::from_isolate(isolate);
@@ -6598,17 +6542,17 @@ impl GetTemplateObject {
         this: *mut Self,
         isolate: *mut LocalIsolate,
     ) -> Handle<TemplateObjectDescription> {
-        let raw_strings_handle = DirectHandle::<FixedArray>::from_handle(FactoryBase::<LocalFactory>::new_fixed_array(
-            LocalIsolate::factory(isolate) as *mut FactoryBase<LocalFactory>,
-            ZoneList::<*const AstRawString>::length(Self::raw_strings(this)) as u32,
-            AllocationType::Old,
-            AllocationHint::new(),
-        ));
+        let raw_strings_handle =
+            handles::DirectHandle::<FixedArray>::from_handle(FactoryBase::<LocalFactory>::new_fixed_array(
+                LocalIsolate::factory(isolate) as *mut FactoryBase<LocalFactory>,
+                ZoneList::<*const AstRawString>::length(Self::raw_strings(this)) as u32,
+                AllocationType::Old,
+                AllocationHint::new(),
+            ));
         let mut raw_and_cooked_match = true;
         let raw_strings = raw_strings_handle.deref();
-        let raw_strings_len = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
-            raw_strings.arrow() as *const FixedArrayBase,
-        ));
+        let raw_strings_len =
+            *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(raw_strings.arrow() as *const FixedArrayBase));
         for i in 0..raw_strings_len {
             if *ZoneList::<*const AstRawString>::at(Self::raw_strings(this), i as i32)
                 != *ZoneList::<*const AstRawString>::at(Self::cooked_strings(this), i as i32)
@@ -6633,14 +6577,14 @@ impl GetTemplateObject {
         let mut cooked_strings_handle = raw_strings_handle;
         if !raw_and_cooked_match {
             cooked_strings_handle =
-                DirectHandle::<FixedArray>::from_handle(FactoryBase::<LocalFactory>::new_fixed_array(
+                handles::DirectHandle::<FixedArray>::from_handle(FactoryBase::<LocalFactory>::new_fixed_array(
                     LocalIsolate::factory(isolate) as *mut FactoryBase<LocalFactory>,
                     ZoneList::<*const AstRawString>::length(Self::cooked_strings(this)) as u32,
                     AllocationType::Old,
                     AllocationHint::new(),
                 ));
             let cooked_strings = cooked_strings_handle.deref();
-            let cooked_strings_len = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
+            let cooked_strings_len = *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
                 cooked_strings.arrow() as *const FixedArrayBase,
             ));
             let roots = roots::ReadOnlyRoots::from_local_isolate(isolate);
@@ -6678,25 +6622,10 @@ impl GetTemplateObject {
     }
 }
 
-impl GetOrBuildDescription<isolate::Isolate> for GetTemplateObject {
-    #[inline(always)]
-    unsafe fn get_or_build_description(
-        this: *mut Self,
-        isolate: *mut isolate::Isolate,
-    ) -> Handle<TemplateObjectDescription> {
-        GetTemplateObject::get_or_build_description_isolate(this, isolate)
-    }
-}
-
-impl GetOrBuildDescription<LocalIsolate> for GetTemplateObject {
-    #[inline(always)]
-    unsafe fn get_or_build_description(
-        this: *mut Self,
-        isolate: *mut LocalIsolate,
-    ) -> Handle<TemplateObjectDescription> {
-        GetTemplateObject::get_or_build_description_local_isolate(this, isolate)
-    }
-}
+#[cfg(not(feature = "libv8.so"))]
+rt::forward!(GetTemplateObject as GetOrBuildDescription<isolate::Isolate>: get_or_build_description(this: *mut Self, isolate: *mut isolate::Isolate) -> Handle<TemplateObjectDescription> = Self::get_or_build_description_isolate);
+#[cfg(not(feature = "libv8.so"))]
+rt::forward!(GetTemplateObject as GetOrBuildDescription<LocalIsolate>: get_or_build_description(this: *mut Self, isolate: *mut LocalIsolate) -> Handle<TemplateObjectDescription> = Self::get_or_build_description_local_isolate);
 
 pub unsafe fn is_commutative_operation_with_smi_literal(op: TokenValue) -> bool {
     // Add is not commutative due to potential for string addition.
@@ -6712,7 +6641,7 @@ pub unsafe fn match_smi_literal_operation(
 ) -> bool {
     if Expression::is_smi_literal(right) {
         *expr = left;
-        *literal = (*AstNode::as_literal(right as *mut AstNode)).as_smi_literal();
+        *literal = (*AstNode::as_literal_mut(right as *mut AstNode)).as_smi_literal();
         return true;
     }
     false
@@ -6748,7 +6677,7 @@ pub unsafe fn match_literal_strict_compare_boolean(
 ) -> bool {
     if Expression::is_boolean_literal(left) && matches!(op, TokenValue::EqStrict) {
         *expr = right;
-        *literal = AstNode::as_literal(left as *mut AstNode);
+        *literal = AstNode::as_literal_mut(left as *mut AstNode);
         return true;
     }
     false
@@ -6821,11 +6750,11 @@ pub unsafe fn match_literal_compare_equal_variable(
     literal: *mut *mut Literal,
 ) -> bool {
     if Token::is_equality_op(op)
-        && !AstNode::as_variable_proxy(left as *mut AstNode).is_null()
+        && !AstNode::as_variable_proxy_mut(left as *mut AstNode).is_null()
         && Expression::is_string_literal(right)
     {
-        *expr = AstNode::as_variable_proxy(left as *mut AstNode) as *mut Expression;
-        *literal = AstNode::as_literal(right as *mut AstNode);
+        *expr = AstNode::as_variable_proxy_mut(left as *mut AstNode) as *mut Expression;
+        *literal = AstNode::as_literal_mut(right as *mut AstNode);
         return true;
     }
     false
@@ -6859,14 +6788,14 @@ impl CallBase {
         } else {
             position = SpreadPosition::HasNonFinalSpread;
         }
-        (*this).base.base.bit_field |= BitFieldSpreadPosition::encode_spread_position(position);
+        (*this).base.base.bit_field |= <BitField<SpreadPosition, 7, 2>>::encode(position);
     }
 }
 
 impl Call {
     /// Helpers to determine how to handle the call.
     pub unsafe fn get_call_type(this: *const Self) -> CallType {
-        let proxy = AstNode::as_variable_proxy(CallBase::expression(this as *const CallBase) as *mut AstNode);
+        let proxy = AstNode::as_variable_proxy_mut(CallBase::expression(this as *const CallBase) as *mut AstNode);
         if !proxy.is_null() {
             if Variable::is_unallocated(VariableProxy::var(proxy)) {
                 return CallType::GLOBAL_CALL;
@@ -6979,10 +6908,10 @@ impl Literal {
     pub unsafe fn build_value<IsolateT: Copy, T: Copy>(
         this: *const Self,
         isolate: *mut IsolateT,
-    ) -> DirectHandle<Object>
+    ) -> handles::DirectHandle<Object>
     where
         StringToBigIntHelper<IsolateT>: rt::Destroy + Construct<IsolateT>,
-        TaggedSmi: DirectHandle_2<IsolateT, Smi>,
+        TaggedSmi: DirectHandle<IsolateT, Smi>,
         FactoryBase<T>: NewNumber
             + EmptyString
             + ReadOnlyRoots
@@ -6997,58 +6926,83 @@ impl Literal {
         IsolateT: Factory<T> + BigintProcessor,
         T: AllocationTypeForInPlaceInternalizableString,
         *mut IsolateT: ThrowBigintTooBig<MutableBigInt> + Terminate,
-        Tagged<FreshlyAllocatedBigInt>: Handle_2<IsolateT, FreshlyAllocatedBigInt>,
+        Tagged<FreshlyAllocatedBigInt>: modules::Handle<IsolateT, FreshlyAllocatedBigInt>,
     {
         match (*this).type_() {
             LiteralType::Smi => {
-                DirectHandle::<Object>::from_direct_handle_smi(
-                    <TaggedSmi as DirectHandle_2<IsolateT, Smi>>::direct_handle(Smi::from_int(*(*this).smi()), isolate),
+                handles::DirectHandle::<Object>::from_direct_handle_smi(
+                    <TaggedSmi as DirectHandle<IsolateT, Smi>>::direct_handle(Smi::from_int(*(*this).smi()), isolate),
                 )
             }
             LiteralType::HeapNumber => {
-                DirectHandle::<Object>::from_handle_number(<FactoryBase<T> as NewNumber>::new_number(
+                handles::DirectHandle::<Object>::from_handle_number(<FactoryBase<T> as NewNumber>::new_number(
                     <IsolateT as Factory<T>>::factory(isolate) as *mut FactoryBase<T>,
                     *(*this).number(),
                 ))
             }
             LiteralType::String => {
-                DirectHandle::<Object>::from_handle_internalized_string(AstRawString::string((*this).string))
+                handles::DirectHandle::<Object>::from_handle_internalized_string(AstRawString::string((*this).string))
             }
-            LiteralType::ConsString => {
-                DirectHandle::<Object>::from_handle_string(AstConsString::allocate_flat::<IsolateT, T>(
-                    *(*this).cons_string(),
-                    isolate,
-                ))
-            }
+            LiteralType::ConsString => handles::DirectHandle::<Object>::from_handle_string(
+                AstConsString::allocate_flat::<IsolateT, T>(*(*this).cons_string(), isolate),
+            ),
             LiteralType::Boolean => {
-                DirectHandle::<Object>::from_handle_boolean(<FactoryBase<T> as ToBoolean>::to_boolean(
+                handles::DirectHandle::<Object>::from_handle_boolean(<FactoryBase<T> as ToBoolean>::to_boolean(
                     <IsolateT as Factory<T>>::factory(isolate) as *mut FactoryBase<T>,
                     *(*this).boolean(),
                 ))
             }
-            LiteralType::Null => DirectHandle::<Object>::from_handle_null(<FactoryBase<T> as NullValue>::null_value(
-                <IsolateT as Factory<T>>::factory(isolate) as *mut FactoryBase<T>,
-            )),
-            LiteralType::Undefined => {
-                DirectHandle::<Object>::from_handle_undefined(<FactoryBase<T> as UndefinedValue>::undefined_value(
+            LiteralType::Null => {
+                handles::DirectHandle::<Object>::from_handle_null(<FactoryBase<T> as NullValue>::null_value(
                     <IsolateT as Factory<T>>::factory(isolate) as *mut FactoryBase<T>,
                 ))
             }
+            LiteralType::Undefined => handles::DirectHandle::<Object>::from_handle_undefined(
+                <FactoryBase<T> as UndefinedValue>::undefined_value(
+                    <IsolateT as Factory<T>>::factory(isolate) as *mut FactoryBase<T>
+                ),
+            ),
             LiteralType::TheHole => {
-                DirectHandle::<Object>::from_handle_the_hole(<FactoryBase<T> as TheHoleValue>::the_hole_value(
+                handles::DirectHandle::<Object>::from_handle_the_hole(<FactoryBase<T> as TheHoleValue>::the_hole_value(
                     <IsolateT as Factory<T>>::factory(isolate) as *mut FactoryBase<T>,
                 ))
             }
             LiteralType::BigInt => {
                 // This should never fail: the parser will never create a BigInt
                 // literal that cannot be allocated.
-                DirectHandle::<Object>::from_handle_bigint(
+                handles::DirectHandle::<Object>::from_handle_bigint(
                     bigint_literal::<IsolateT, T>(isolate, (*(*this).bigint()).c_str()).to_handle_checked(),
                 )
             }
         }
     }
+}
 
+pub trait DirectHandle<T, T_2>: Sized {
+    unsafe fn direct_handle(object: Self, isolate: *mut T) -> handles::DirectHandle<T_2>;
+}
+
+pub trait NullValue: Sized {
+    unsafe fn null_value(this: *mut Self) -> Handle<Null>;
+}
+
+pub trait TheHoleValue: Sized {
+    unsafe fn the_hole_value(this: *mut Self) -> Handle<TheHole>;
+}
+
+pub trait UndefinedValue: Sized {
+    unsafe fn undefined_value(this: *mut Self) -> Handle<Undefined>;
+}
+
+pub trait ToBoolean: Sized {
+    unsafe fn to_boolean(this: *mut Self, value: bool) -> Handle<Boolean>;
+}
+
+pub trait NewNumber: Sized {
+    unsafe fn new_number(this: *mut Self, value: f64) -> Handle<Number>;
+}
+
+impl Literal {
     pub unsafe fn to_boolean_is_true(this: *const Self) -> bool {
         match (*this).type_() {
             LiteralType::Smi => *(*this).smi() != 0,

@@ -9,14 +9,16 @@
 //
 // From third_party/libc++/src/include/list
 
-use crate::lib::list::{ListConstIteratorI8, ListNodeBaseI8, ListNodeI8, ListU16};
-use crate::lib::memory::PointerTraitsI8PairPtr;
+use crate::lib::list::{ListU16, __list_const_iterator, __list_node, __list_node_base};
+use crate::lib::memory::pointer_traits;
 use crate::lib::utility::pair;
 
-impl ListConstIteratorI8 {
+impl __list_const_iterator<pair<i8, *const i8>> {
     #[inline]
     pub unsafe fn arrow(self) -> *const pair<i8, *const i8> {
-        PointerTraitsI8PairPtr::pointer_to(ListNodeI8::__get_value(ListNodeBaseI8::__as_node(self.__ptr)))
+        pointer_traits::<*const pair<i8, *const i8>>::pointer_to(__list_node::<pair<i8, *const i8>>::__get_value(
+            __list_node_base::<pair<i8, *const i8>>::__as_node(self.__ptr),
+        ))
     }
 }
 

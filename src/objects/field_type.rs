@@ -4,7 +4,7 @@
 //
 // From src/objects/field-type.cc, src/objects/field-type.h
 
-use crate::lib::ostream::{basic_ostream, print_str};
+use crate::lib::ostream::{ostream, print_str};
 use crate::src::execution::isolate::Isolate;
 use crate::src::handles::handles::{DirectHandle, direct_handle_tagged};
 use crate::src::objects::casting::cast;
@@ -112,14 +112,14 @@ impl FieldType {
         Self::now_is(type_, other.deref_field_type())
     }
 
-    pub unsafe fn print_to(type_: Tagged<Self, TaggedObject>, os: *mut basic_ostream) {
+    pub unsafe fn print_to(type_: Tagged<Self, TaggedObject>, os: *mut ostream) {
         if is_any(type_) {
             print_str(os, c"Any".as_ptr());
         } else if is_none(type_) {
             print_str(os, c"None".as_ptr());
         } else {
             print_str(
-                basic_ostream::shl_void(
+                ostream::shl_void(
                     print_str(os, c"Class(".as_ptr()),
                     Self::as_class(type_).base.base.ptr() as *mut rt::c_void,
                 ),

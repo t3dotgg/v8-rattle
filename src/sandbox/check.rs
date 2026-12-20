@@ -22,33 +22,37 @@ macro_rules! sbxcheck_eq {
 }
 pub(crate) use sbxcheck_eq;
 
+#[cfg(not(feature = "libv8.so"))]
 macro_rules! sbxcheck_ge {
     ($lhs:expr, $rhs:expr, $text:literal) => {
         let _cmp = crate::src::copies::base::logging::cmp_ge_impl_i32($lhs, $rhs);
         rt::check!(_cmp, crate::src::base::logging::v8_fatal, $text);
     };
     ($lhs:expr, $rhs:expr) => {
-        let _cmp = crate::src::copies::base::logging::cmp_ge_impl_u32_i32($lhs, $rhs);
+        let _cmp = crate::src::copies::base::logging::cmp_ge_impl_u32_2($lhs, $rhs);
         rt::check!(_cmp, crate::src::base::logging::v8_fatal, c"length >= 2");
     };
 }
+#[cfg(not(feature = "libv8.so"))]
 pub(crate) use sbxcheck_ge;
 
 macro_rules! sbxcheck_le {
     ($lhs:expr) => {
-        let _cmp = crate::src::copies::base::logging::cmp_le_impl_usize_3(
+        let _cmp = crate::src::base::logging::cmp_le_impl_i32_lhs::<usize>(
             $lhs,
             crate::src::maglev::maglev_ir::NodeBase::MAX_INPUTS,
         );
         rt::check!(_cmp, crate::src::base::logging::v8_fatal, c"input_count <= kMaxInputs");
     };
     ($lhs:expr, $rhs:expr, $text:literal) => {
-        let _cmp = crate::src::copies::base::logging::cmp_le_impl_u32($lhs, $rhs);
+        let _cmp = crate::src::copies::base::logging::cmp_le_impl_u32_u32($lhs, $rhs);
         rt::check!(_cmp, crate::src::base::logging::v8_fatal, $text);
     };
     ($lhs:expr, $text:literal) => {
-        let _cmp =
-            crate::src::copies::base::logging::cmp_le_impl_u32($lhs, crate::src::objects::string::String::MAX_LENGTH);
+        let _cmp = crate::src::copies::base::logging::cmp_le_impl_u32_u32(
+            $lhs,
+            crate::src::objects::string::String::MAX_LENGTH,
+        );
         rt::check!(_cmp, crate::src::base::logging::v8_fatal, $text);
     };
 }
@@ -56,8 +60,14 @@ pub(crate) use sbxcheck_le;
 
 macro_rules! sbxcheck_bounds {
     ($index:expr, $limit:expr, $text:literal) => {
-        let _cmp = crate::src::copies::base::logging::cmp_lt_impl_lhs_u32_2($index, $limit);
+        let _cmp = crate::src::copies::base::logging::cmp_lt_impl_lhs_u32_u32($index, $limit);
         rt::check!(_cmp, crate::src::base::logging::v8_fatal, $text);
     };
 }
 pub(crate) use sbxcheck_bounds;
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../embed/src/sandbox/check.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

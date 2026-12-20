@@ -6,8 +6,7 @@
 // From src/base/numbers/bignum.cc, src/base/numbers/bignum.h
 
 use crate::lib::array::array;
-use crate::lib::string::CharTraitsI8;
-use crate::lib::string_view::basic_string_view;
+use crate::lib::string_view::string_view;
 use crate::src::base::logging::{unimplemented, unreachable};
 use crate::src::base::strings::hex_char_of_value;
 
@@ -92,7 +91,7 @@ impl Bignum {
             return;
         }
         Self::ensure_capacity(this, 1);
-        *array::<u32, 128>::index(&raw mut (*this).bigits, 0) = value as u32;
+        *array::<u32, 128>::index_mut(&raw mut (*this).bigits, 0) = value as u32;
         (*this).used_digits = 1;
     }
 
@@ -105,7 +104,7 @@ impl Bignum {
         let needed_bigits = uint64_size / Self::BIGIT_SIZE + 1;
         Self::ensure_capacity(this, needed_bigits);
         for i in 0..needed_bigits {
-            *array::<u32, 128>::index(&raw mut (*this).bigits, i as usize) = value as u32 & Self::BIGIT_MASK;
+            *array::<u32, 128>::index_mut(&raw mut (*this).bigits, i as usize) = value as u32 & Self::BIGIT_MASK;
             value = value >> Self::BIGIT_SIZE;
         }
         (*this).used_digits = needed_bigits;
@@ -116,14 +115,14 @@ impl Bignum {
         (*this).exponent = (*other).exponent;
         let mut i: i32 = 0;
         while i < (*other).used_digits {
-            *array::<u32, 128>::index(&raw mut (*this).bigits, i as usize) =
-                *array::<u32, 128>::index_const(&raw const (*other).bigits, i as usize);
+            *array::<u32, 128>::index_mut(&raw mut (*this).bigits, i as usize) =
+                *array::<u32, 128>::index(&raw const (*other).bigits, i as usize);
             i += 1;
         }
         // Clear the excess digits (if there were any).
         let mut i = (*other).used_digits;
         while i < (*this).used_digits {
-            *array::<u32, 128>::index(&raw mut (*this).bigits, i as usize) = 0;
+            *array::<u32, 128>::index_mut(&raw mut (*this).bigits, i as usize) = 0;
             i += 1;
         }
         (*this).used_digits = (*other).used_digits;
@@ -144,7 +143,7 @@ pub unsafe fn hex_char_value(c: i8) -> i32 {
 }
 
 impl Bignum {
-    pub unsafe fn assign_hex_string(this: *mut Self, value: basic_string_view<i8, CharTraitsI8>) {
+    pub unsafe fn assign_hex_string(this: *mut Self, value: string_view) {
         Self::zero(this);
         let length = value.length() as i32;
         let needed_bigits = length.wrapping_mul(4) / Self::BIGIT_SIZE + 1;
@@ -158,7 +157,7 @@ impl Bignum {
                     current_bigit.wrapping_add((hex_char_value(*value.index(string_index as usize)) << (j * 4)) as u32);
                 string_index = string_index.wrapping_sub(1);
             }
-            *array::<u32, 128>::index(&raw mut (*this).bigits, i as usize) = current_bigit;
+            *array::<u32, 128>::index_mut(&raw mut (*this).bigits, i as usize) = current_bigit;
         }
         (*this).used_digits = needed_bigits - 1;
         let mut most_significant_bigit: u32 = 0; // Could be = 0;
@@ -170,7 +169,8 @@ impl Bignum {
             j = j.wrapping_add(1);
         }
         if most_significant_bigit != 0 {
-            *array::<u32, 128>::index(&raw mut (*this).bigits, (*this).used_digits as usize) = most_significant_bigit;
+            *array::<u32, 128>::index_mut(&raw mut (*this).bigits, (*this).used_digits as usize) =
+                most_significant_bigit;
             (*this).used_digits = (*this).used_digits.wrapping_add(1);
         }
         Self::clamp(this);
@@ -200,17 +200,17 @@ impl Bignum {
         let mut bigit_pos = (*other).exponent.wrapping_sub((*this).exponent);
         let mut i: i32 = 0;
         while i < (*other).used_digits {
-            let sum = (*array::<u32, 128>::index(&raw mut (*this).bigits, bigit_pos as usize))
-                .wrapping_add(*array::<u32, 128>::index_const(&raw const (*other).bigits, i as usize))
+            let sum = (*array::<u32, 128>::index_mut(&raw mut (*this).bigits, bigit_pos as usize))
+                .wrapping_add(*array::<u32, 128>::index(&raw const (*other).bigits, i as usize))
                 .wrapping_add(carry);
-            *array::<u32, 128>::index(&raw mut (*this).bigits, bigit_pos as usize) = sum & Self::BIGIT_MASK;
+            *array::<u32, 128>::index_mut(&raw mut (*this).bigits, bigit_pos as usize) = sum & Self::BIGIT_MASK;
             carry = sum >> Self::BIGIT_SIZE;
             bigit_pos = bigit_pos.wrapping_add(1);
             i += 1;
         }
         while carry != 0 {
-            let sum = (*array::<u32, 128>::index(&raw mut (*this).bigits, bigit_pos as usize)).wrapping_add(carry);
-            *array::<u32, 128>::index(&raw mut (*this).bigits, bigit_pos as usize) = sum & Self::BIGIT_MASK;
+            let sum = (*array::<u32, 128>::index_mut(&raw mut (*this).bigits, bigit_pos as usize)).wrapping_add(carry);
+            *array::<u32, 128>::index_mut(&raw mut (*this).bigits, bigit_pos as usize) = sum & Self::BIGIT_MASK;
             carry = sum >> Self::BIGIT_SIZE;
             bigit_pos = bigit_pos.wrapping_add(1);
         }
@@ -225,18 +225,18 @@ impl Bignum {
         let mut borrow: u32 = 0;
         let mut i: i32 = 0;
         while i < (*other).used_digits {
-            let difference = (*array::<u32, 128>::index(&raw mut (*this).bigits, i.wrapping_add(offset) as usize))
-                .wrapping_sub(*array::<u32, 128>::index_const(&raw const (*other).bigits, i as usize))
+            let difference = (*array::<u32, 128>::index_mut(&raw mut (*this).bigits, i.wrapping_add(offset) as usize))
+                .wrapping_sub(*array::<u32, 128>::index(&raw const (*other).bigits, i as usize))
                 .wrapping_sub(borrow);
-            *array::<u32, 128>::index(&raw mut (*this).bigits, i.wrapping_add(offset) as usize) =
+            *array::<u32, 128>::index_mut(&raw mut (*this).bigits, i.wrapping_add(offset) as usize) =
                 difference & Self::BIGIT_MASK;
             borrow = difference >> (Self::CHUNK_SIZE - 1);
             i += 1;
         }
         while borrow != 0 {
-            let difference = (*array::<u32, 128>::index(&raw mut (*this).bigits, i.wrapping_add(offset) as usize))
+            let difference = (*array::<u32, 128>::index_mut(&raw mut (*this).bigits, i.wrapping_add(offset) as usize))
                 .wrapping_sub(borrow);
-            *array::<u32, 128>::index(&raw mut (*this).bigits, i.wrapping_add(offset) as usize) =
+            *array::<u32, 128>::index_mut(&raw mut (*this).bigits, i.wrapping_add(offset) as usize) =
                 difference & Self::BIGIT_MASK;
             borrow = difference >> (Self::CHUNK_SIZE - 1);
             i = i.wrapping_add(1);
@@ -270,15 +270,16 @@ impl Bignum {
         let mut carry: usize = 0;
         let mut i: i32 = 0;
         while i < (*this).used_digits {
-            let product = (factor as usize * *array::<u32, 128>::index(&raw mut (*this).bigits, i as usize) as usize)
+            let product = (factor as usize
+                * *array::<u32, 128>::index_mut(&raw mut (*this).bigits, i as usize) as usize)
                 .wrapping_add(carry);
-            *array::<u32, 128>::index(&raw mut (*this).bigits, i as usize) = product as u32 & Self::BIGIT_MASK;
+            *array::<u32, 128>::index_mut(&raw mut (*this).bigits, i as usize) = product as u32 & Self::BIGIT_MASK;
             carry = product >> Self::BIGIT_SIZE;
             i += 1;
         }
         while carry != 0 {
             Self::ensure_capacity(this, (*this).used_digits.wrapping_add(1));
-            *array::<u32, 128>::index(&raw mut (*this).bigits, (*this).used_digits as usize) =
+            *array::<u32, 128>::index_mut(&raw mut (*this).bigits, (*this).used_digits as usize) =
                 carry as u32 & Self::BIGIT_MASK;
             (*this).used_digits = (*this).used_digits.wrapping_add(1);
             carry >>= Self::BIGIT_SIZE;
@@ -298,17 +299,17 @@ impl Bignum {
         let high = factor >> 32;
         let mut i: i32 = 0;
         while i < (*this).used_digits {
-            let product_low = low * *array::<u32, 128>::index(&raw mut (*this).bigits, i as usize) as usize;
-            let product_high = high * *array::<u32, 128>::index(&raw mut (*this).bigits, i as usize) as usize;
+            let product_low = low * *array::<u32, 128>::index_mut(&raw mut (*this).bigits, i as usize) as usize;
+            let product_high = high * *array::<u32, 128>::index_mut(&raw mut (*this).bigits, i as usize) as usize;
             let tmp = (carry & Self::BIGIT_MASK as usize) + product_low;
-            *array::<u32, 128>::index(&raw mut (*this).bigits, i as usize) = tmp as u32 & Self::BIGIT_MASK;
+            *array::<u32, 128>::index_mut(&raw mut (*this).bigits, i as usize) = tmp as u32 & Self::BIGIT_MASK;
             carry = ((carry >> Self::BIGIT_SIZE) + (tmp >> Self::BIGIT_SIZE))
                 .wrapping_add(product_high.wrapping_shl((32 - Self::BIGIT_SIZE) as u32));
             i += 1;
         }
         while carry != 0 {
             Self::ensure_capacity(this, (*this).used_digits.wrapping_add(1));
-            *array::<u32, 128>::index(&raw mut (*this).bigits, (*this).used_digits as usize) =
+            *array::<u32, 128>::index_mut(&raw mut (*this).bigits, (*this).used_digits as usize) =
                 carry as u32 & Self::BIGIT_MASK;
             (*this).used_digits = (*this).used_digits.wrapping_add(1);
             carry >>= Self::BIGIT_SIZE;
@@ -338,8 +339,8 @@ impl Bignum {
         let copy_offset = (*this).used_digits;
         let mut i: i32 = 0;
         while i < (*this).used_digits {
-            *array::<u32, 128>::index(&raw mut (*this).bigits, copy_offset.wrapping_add(i) as usize) =
-                *array::<u32, 128>::index(&raw mut (*this).bigits, i as usize);
+            *array::<u32, 128>::index_mut(&raw mut (*this).bigits, copy_offset.wrapping_add(i) as usize) =
+                *array::<u32, 128>::index_mut(&raw mut (*this).bigits, i as usize);
             i += 1;
         }
         // We have two loops to avoid some 'if's in the loop.
@@ -351,15 +352,19 @@ impl Bignum {
             let mut bigit_index2: i32 = 0;
             // Sum all of the sub-products.
             while bigit_index1 >= 0 {
-                let chunk1 =
-                    *array::<u32, 128>::index(&raw mut (*this).bigits, copy_offset.wrapping_add(bigit_index1) as usize);
-                let chunk2 =
-                    *array::<u32, 128>::index(&raw mut (*this).bigits, copy_offset.wrapping_add(bigit_index2) as usize);
+                let chunk1 = *array::<u32, 128>::index_mut(
+                    &raw mut (*this).bigits,
+                    copy_offset.wrapping_add(bigit_index1) as usize,
+                );
+                let chunk2 = *array::<u32, 128>::index_mut(
+                    &raw mut (*this).bigits,
+                    copy_offset.wrapping_add(bigit_index2) as usize,
+                );
                 accumulator = accumulator.wrapping_add(chunk1 as usize * chunk2 as usize);
                 bigit_index1 -= 1;
                 bigit_index2 = bigit_index2.wrapping_add(1);
             }
-            *array::<u32, 128>::index(&raw mut (*this).bigits, i as usize) = accumulator as u32 & Self::BIGIT_MASK;
+            *array::<u32, 128>::index_mut(&raw mut (*this).bigits, i as usize) = accumulator as u32 & Self::BIGIT_MASK;
             accumulator >>= Self::BIGIT_SIZE;
             i += 1;
         }
@@ -369,10 +374,14 @@ impl Bignum {
             // Invariant: sum of both indices is again equal to i.
             // Inner loop runs 0 times on last iteration, emptying accumulator.
             while bigit_index2 < (*this).used_digits {
-                let chunk1 =
-                    *array::<u32, 128>::index(&raw mut (*this).bigits, copy_offset.wrapping_add(bigit_index1) as usize);
-                let chunk2 =
-                    *array::<u32, 128>::index(&raw mut (*this).bigits, copy_offset.wrapping_add(bigit_index2) as usize);
+                let chunk1 = *array::<u32, 128>::index_mut(
+                    &raw mut (*this).bigits,
+                    copy_offset.wrapping_add(bigit_index1) as usize,
+                );
+                let chunk2 = *array::<u32, 128>::index_mut(
+                    &raw mut (*this).bigits,
+                    copy_offset.wrapping_add(bigit_index2) as usize,
+                );
                 accumulator = accumulator.wrapping_add(chunk1 as usize * chunk2 as usize);
                 bigit_index1 = bigit_index1.wrapping_sub(1);
                 bigit_index2 += 1;
@@ -380,7 +389,7 @@ impl Bignum {
             // The overwritten bigits[i] will never be read in further loop iterations,
             // because bigit_index1 and bigit_index2 are always greater
             // than i - used_digits.
-            *array::<u32, 128>::index(&raw mut (*this).bigits, i as usize) = accumulator as u32 & Self::BIGIT_MASK;
+            *array::<u32, 128>::index_mut(&raw mut (*this).bigits, i as usize) = accumulator as u32 & Self::BIGIT_MASK;
             accumulator >>= Self::BIGIT_SIZE;
         }
         // Since the result was guaranteed to lie inside the number the
@@ -478,27 +487,28 @@ impl Bignum {
             // the result should be small (less than 10).
             // Remove the multiples of the first digit.
             // Example this = 23 and other equals 9. -> Remove 2 multiples.
-            result = result.wrapping_add(*array::<u32, 128>::index(
+            result = result.wrapping_add(*array::<u32, 128>::index_mut(
                 &raw mut (*this).bigits,
                 (*this).used_digits.wrapping_sub(1) as usize,
             ) as u16);
             Self::subtract_times(
                 this,
                 other,
-                *array::<u32, 128>::index(&raw mut (*this).bigits, (*this).used_digits.wrapping_sub(1) as usize) as i32,
+                *array::<u32, 128>::index_mut(&raw mut (*this).bigits, (*this).used_digits.wrapping_sub(1) as usize)
+                    as i32,
             );
         }
         // Both bignums are at the same length now.
         // Since other has more than 0 digits we know that the access to
         // bigits[used_digits - 1] is safe.
         let this_bigit =
-            *array::<u32, 128>::index(&raw mut (*this).bigits, (*this).used_digits.wrapping_sub(1) as usize);
+            *array::<u32, 128>::index_mut(&raw mut (*this).bigits, (*this).used_digits.wrapping_sub(1) as usize);
         let other_bigit =
-            *array::<u32, 128>::index_const(&raw const (*other).bigits, (*other).used_digits.wrapping_sub(1) as usize);
+            *array::<u32, 128>::index(&raw const (*other).bigits, (*other).used_digits.wrapping_sub(1) as usize);
         if (*other).used_digits == 1 {
             // Shortcut for easy (and common) case.
             let quotient = rt::div(this_bigit, other_bigit) as i32;
-            *array::<u32, 128>::index(&raw mut (*this).bigits, (*this).used_digits.wrapping_sub(1) as usize) =
+            *array::<u32, 128>::index_mut(&raw mut (*this).bigits, (*this).used_digits.wrapping_sub(1) as usize) =
                 this_bigit.wrapping_sub(other_bigit.wrapping_mul(quotient as u32));
             result = result.wrapping_add(quotient as u16);
             Self::clamp(this);
@@ -545,7 +555,7 @@ impl Bignum {
         let needed_chars = Self::bigit_length(this)
             .wrapping_sub(1)
             .wrapping_mul(hex_chars_per_bigit)
-            .wrapping_add(size_in_hex_chars(*array::<u32, 128>::index_const(
+            .wrapping_add(size_in_hex_chars(*array::<u32, 128>::index(
                 &raw const (*this).bigits,
                 (*this).used_digits.wrapping_sub(1) as usize,
             )))
@@ -568,7 +578,7 @@ impl Bignum {
         }
         let mut i: i32 = 0;
         while i < (*this).used_digits.wrapping_sub(1) {
-            let mut current_bigit = *array::<u32, 128>::index_const(&raw const (*this).bigits, i as usize);
+            let mut current_bigit = *array::<u32, 128>::index(&raw const (*this).bigits, i as usize);
             for _ in 0..hex_chars_per_bigit {
                 let v_2 = string_index;
                 string_index = v_2.wrapping_sub(1);
@@ -579,7 +589,7 @@ impl Bignum {
         }
         // And finally the last bigit.
         let mut most_significant_bigit =
-            *array::<u32, 128>::index_const(&raw const (*this).bigits, (*this).used_digits.wrapping_sub(1) as usize);
+            *array::<u32, 128>::index(&raw const (*this).bigits, (*this).used_digits.wrapping_sub(1) as usize);
         while most_significant_bigit != 0 {
             let v_2 = string_index;
             string_index = v_2.wrapping_sub(1);
@@ -596,7 +606,7 @@ impl Bignum {
         if index < (*this).exponent {
             return 0;
         }
-        *array::<u32, 128>::index_const(&raw const (*this).bigits, index.wrapping_sub((*this).exponent) as usize)
+        *array::<u32, 128>::index(&raw const (*this).bigits, index.wrapping_sub((*this).exponent) as usize)
     }
 
     pub unsafe fn compare(a: *const Self, b: *const Self) -> i32 {
@@ -669,7 +679,7 @@ impl Bignum {
 
     pub unsafe fn clamp(this: *mut Self) {
         while (*this).used_digits > 0
-            && *array::<u32, 128>::index(&raw mut (*this).bigits, (*this).used_digits.wrapping_sub(1) as usize) == 0
+            && *array::<u32, 128>::index_mut(&raw mut (*this).bigits, (*this).used_digits.wrapping_sub(1) as usize) == 0
         {
             (*this).used_digits = (*this).used_digits.wrapping_sub(1);
         }
@@ -681,14 +691,13 @@ impl Bignum {
 
     pub unsafe fn is_clamped(this: *const Self) -> bool {
         (*this).used_digits == 0
-            || *array::<u32, 128>::index_const(&raw const (*this).bigits, (*this).used_digits.wrapping_sub(1) as usize)
-                != 0
+            || *array::<u32, 128>::index(&raw const (*this).bigits, (*this).used_digits.wrapping_sub(1) as usize) != 0
     }
 
     pub unsafe fn zero(this: *mut Self) {
         let mut i: i32 = 0;
         while i < (*this).used_digits {
-            *array::<u32, 128>::index(&raw mut (*this).bigits, i as usize) = 0;
+            *array::<u32, 128>::index_mut(&raw mut (*this).bigits, i as usize) = 0;
             i += 1;
         }
         (*this).used_digits = 0;
@@ -707,12 +716,12 @@ impl Bignum {
             Self::ensure_capacity(this, (*this).used_digits.wrapping_add(zero_digits));
             let mut i = (*this).used_digits.wrapping_sub(1);
             while i >= 0 {
-                *array::<u32, 128>::index(&raw mut (*this).bigits, i.wrapping_add(zero_digits) as usize) =
-                    *array::<u32, 128>::index(&raw mut (*this).bigits, i as usize);
+                *array::<u32, 128>::index_mut(&raw mut (*this).bigits, i.wrapping_add(zero_digits) as usize) =
+                    *array::<u32, 128>::index_mut(&raw mut (*this).bigits, i as usize);
                 i -= 1;
             }
             for i in 0..zero_digits {
-                *array::<u32, 128>::index(&raw mut (*this).bigits, i as usize) = 0;
+                *array::<u32, 128>::index_mut(&raw mut (*this).bigits, i as usize) = 0;
             }
             (*this).used_digits = (*this).used_digits.wrapping_add(zero_digits);
             (*this).exponent = (*this).exponent.wrapping_sub(zero_digits);
@@ -726,10 +735,10 @@ impl Bignum {
         let mut carry: u32 = 0;
         let mut i: i32 = 0;
         while i < (*this).used_digits {
-            let new_carry = (*array::<u32, 128>::index(&raw mut (*this).bigits, i as usize))
+            let new_carry = (*array::<u32, 128>::index_mut(&raw mut (*this).bigits, i as usize))
                 .wrapping_shr(Self::BIGIT_SIZE.wrapping_sub(shift_amount) as u32);
-            *array::<u32, 128>::index(&raw mut (*this).bigits, i as usize) =
-                (*array::<u32, 128>::index(&raw mut (*this).bigits, i as usize))
+            *array::<u32, 128>::index_mut(&raw mut (*this).bigits, i as usize) =
+                (*array::<u32, 128>::index_mut(&raw mut (*this).bigits, i as usize))
                     .wrapping_shl(shift_amount as u32)
                     .wrapping_add(carry)
                     & Self::BIGIT_MASK;
@@ -737,7 +746,7 @@ impl Bignum {
             i += 1;
         }
         if carry != 0 {
-            *array::<u32, 128>::index(&raw mut (*this).bigits, (*this).used_digits as usize) = carry;
+            *array::<u32, 128>::index_mut(&raw mut (*this).bigits, (*this).used_digits as usize) = carry;
             (*this).used_digits = (*this).used_digits.wrapping_add(1);
         }
     }
@@ -753,13 +762,12 @@ impl Bignum {
         let exponent_diff = (*other).exponent.wrapping_sub((*this).exponent);
         let mut i: i32 = 0;
         while i < (*other).used_digits {
-            let product =
-                factor as usize * *array::<u32, 128>::index_const(&raw const (*other).bigits, i as usize) as usize;
+            let product = factor as usize * *array::<u32, 128>::index(&raw const (*other).bigits, i as usize) as usize;
             let remove = borrow as usize + product;
             let difference =
-                (*array::<u32, 128>::index(&raw mut (*this).bigits, i.wrapping_add(exponent_diff) as usize))
+                (*array::<u32, 128>::index_mut(&raw mut (*this).bigits, i.wrapping_add(exponent_diff) as usize))
                     .wrapping_sub(remove as u32 & Self::BIGIT_MASK);
-            *array::<u32, 128>::index(&raw mut (*this).bigits, i.wrapping_add(exponent_diff) as usize) =
+            *array::<u32, 128>::index_mut(&raw mut (*this).bigits, i.wrapping_add(exponent_diff) as usize) =
                 difference & Self::BIGIT_MASK;
             borrow = (difference >> (Self::CHUNK_SIZE - 1)).wrapping_add((remove >> Self::BIGIT_SIZE) as u32);
             i += 1;
@@ -769,8 +777,8 @@ impl Bignum {
             if borrow == 0 {
                 return;
             }
-            let difference = (*array::<u32, 128>::index(&raw mut (*this).bigits, i as usize)).wrapping_sub(borrow);
-            *array::<u32, 128>::index(&raw mut (*this).bigits, i as usize) = difference & Self::BIGIT_MASK;
+            let difference = (*array::<u32, 128>::index_mut(&raw mut (*this).bigits, i as usize)).wrapping_sub(borrow);
+            *array::<u32, 128>::index_mut(&raw mut (*this).bigits, i as usize) = difference & Self::BIGIT_MASK;
             borrow = difference >> (Self::CHUNK_SIZE - 1);
             i += 1;
         }

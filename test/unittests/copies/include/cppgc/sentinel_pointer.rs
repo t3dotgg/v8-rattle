@@ -5,15 +5,15 @@
 // From include/cppgc/sentinel-pointer.h
 
 use crate::include::cppgc::sentinel_pointer::SentinelPointer;
+use crate::test_::unittests::heap::cppgc::heap_page_unittest;
 use crate::test_::unittests::heap::cppgc::ephemeron_pair_unittest::{EphemeronHolderForKeyWithCallback, KeyWithCallback};
-use crate::test_::unittests::heap::cppgc::heap_page_unittest::GCedVtable;
 use crate::test_::unittests::heap::cppgc::heap_unittest::{Cloner, ExpectAtomicPause};
 use crate::test_::unittests::heap::cppgc::marker_unittest::SimpleObject;
 use crate::test_::unittests::heap::cppgc::marking_visitor_unittest::{
     GCedWithInConstructionCallback, MixinWithInConstructionCallback,
 };
 use crate::test_::unittests::heap::cppgc::member_unittest::GCedWithMembers;
-use crate::test_::unittests::heap::cppgc::minor_gc_unittest::SimpleGCedVtable;
+use crate::test_::unittests::heap::cppgc::minor_gc_unittest::{Large, SimpleGCed, Small};
 use crate::test_::unittests::heap::cppgc::persistent_family_unittest::{Child, DestructionCounter, Parent, TraceCounter};
 use crate::test_::unittests::heap::cppgc::prefinalizer_unittest::{
     BaseMixin, GCedBase, GCedWithMixins, InheritingMixin, MutatingPrefinalizer,
@@ -33,13 +33,13 @@ impl SentinelPointer {
     pub unsafe fn to_child_ptr(self) -> *const Child { Self::SENTINEL_VALUE as usize as *const Child }
 
     #[inline]
-    pub unsafe fn to_cloner_ptr_cloner_const(self) -> *const Cloner { Self::SENTINEL_VALUE as usize as *const Cloner }
+    pub unsafe fn to_cloner_ptr_const(self) -> *const Cloner { Self::SENTINEL_VALUE as usize as *const Cloner }
 
     #[inline]
-    pub unsafe fn to_cloner_ptr_cloner_2(self) -> *const Cloner { Self::SENTINEL_VALUE as usize as *const Cloner }
+    pub unsafe fn to_cloner_ptr_cloner(self) -> *const Cloner { Self::SENTINEL_VALUE as usize as *const Cloner }
 
     #[inline]
-    pub unsafe fn to_destruction_counter_ptr_destruction_counter_const(self) -> *const DestructionCounter {
+    pub unsafe fn to_destruction_counter_ptr_const(self) -> *const DestructionCounter {
         Self::SENTINEL_VALUE as usize as *const DestructionCounter
     }
 
@@ -114,9 +114,7 @@ impl SentinelPointer {
     }
 
     #[inline]
-    pub unsafe fn to_wrappable_ptr_wrappable_const(self) -> *const Wrappable {
-        Self::SENTINEL_VALUE as usize as *const Wrappable
-    }
+    pub unsafe fn to_wrappable_ptr_const(self) -> *const Wrappable { Self::SENTINEL_VALUE as usize as *const Wrappable }
 
     #[inline]
     pub unsafe fn to_ephemeron_key_ptr(self) -> *const EphemeronKey {
@@ -127,10 +125,10 @@ impl SentinelPointer {
     pub unsafe fn to_cloner_ptr_cloner_cloner(self) -> *mut Cloner { Self::SENTINEL_VALUE as usize as *mut Cloner }
 
     #[inline]
-    pub unsafe fn to_cloner_ptr_cloner(self) -> *mut Cloner { Self::SENTINEL_VALUE as usize as *mut Cloner }
+    pub unsafe fn to_cloner_ptr(self) -> *mut Cloner { Self::SENTINEL_VALUE as usize as *mut Cloner }
 
     #[inline]
-    pub unsafe fn to_destruction_counter_ptr_destruction_counter(self) -> *mut DestructionCounter {
+    pub unsafe fn to_destruction_counter_ptr(self) -> *mut DestructionCounter {
         Self::SENTINEL_VALUE as usize as *mut DestructionCounter
     }
 
@@ -140,32 +138,28 @@ impl SentinelPointer {
     }
 
     #[inline]
-    pub unsafe fn to_g_ced_ptr_g_ced_g_ced(self) -> *mut GCedVtable<131072> {
-        Self::SENTINEL_VALUE as usize as *mut GCedVtable<131072>
+    pub unsafe fn to_g_ced_ptr_g_ced_g_ced(self) -> *mut heap_page_unittest::GCed<131072> {
+        Self::SENTINEL_VALUE as usize as *mut heap_page_unittest::GCed<131072>
     }
 
     #[inline]
-    pub unsafe fn to_g_ced_ptr_g_ced_g_ced_2(self) -> *mut GCedVtable<8> {
-        Self::SENTINEL_VALUE as usize as *mut GCedVtable<8>
+    pub unsafe fn to_g_ced_ptr_g_ced_g_ced_2(self) -> *mut heap_page_unittest::GCed<8> {
+        Self::SENTINEL_VALUE as usize as *mut heap_page_unittest::GCed<8>
     }
 
     #[inline]
-    pub unsafe fn to_large_ptr(self) -> *mut SimpleGCedVtable<131072> {
-        Self::SENTINEL_VALUE as usize as *mut SimpleGCedVtable<131072>
+    pub unsafe fn to_large_ptr(self) -> *mut Large { Self::SENTINEL_VALUE as usize as *mut Large }
+
+    #[inline]
+    pub unsafe fn to_simple_g_ced_ptr(self) -> *mut SimpleGCed<16> {
+        Self::SENTINEL_VALUE as usize as *mut SimpleGCed<16>
     }
 
     #[inline]
-    pub unsafe fn to_simple_g_ced_ptr(self) -> *mut SimpleGCedVtable<16> {
-        Self::SENTINEL_VALUE as usize as *mut SimpleGCedVtable<16>
-    }
+    pub unsafe fn to_small_ptr(self) -> *mut Small { Self::SENTINEL_VALUE as usize as *mut Small }
 
     #[inline]
-    pub unsafe fn to_small_ptr(self) -> *mut SimpleGCedVtable<64> {
-        Self::SENTINEL_VALUE as usize as *mut SimpleGCedVtable<64>
-    }
-
-    #[inline]
-    pub unsafe fn to_wrappable_ptr_wrappable(self) -> *mut Wrappable { Self::SENTINEL_VALUE as usize as *mut Wrappable }
+    pub unsafe fn to_wrappable_ptr(self) -> *mut Wrappable { Self::SENTINEL_VALUE as usize as *mut Wrappable }
 
     #[inline]
     pub unsafe fn to_wrapped_data_ptr(self) -> *mut WrappedData { Self::SENTINEL_VALUE as usize as *mut WrappedData }

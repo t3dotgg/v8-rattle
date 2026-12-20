@@ -14,7 +14,6 @@
 //
 // From third_party/fuzztest/src/fuzztest/fuzztest_macros.cc
 
-use crate::experimental::redline::commands::minimize_command::Call;
 use crate::imports::{
     c_unescape, construct_with_file_and_failure_msg, shl, shl_string_view, str_cat, str_cat_with_c,
     str_cat_with_c_and_d,
@@ -29,15 +28,18 @@ use crate::lib::filesystem::{
     begin_recursive_directory_iterator, directory_entry, directory_options_, end_recursive_directory_iterator,
     is_directory_path, ne_recursive_directory_iterator, path, recursive_directory_iterator,
 };
-use crate::lib::fstream::basic_ifstream;
-use crate::lib::functional::function_14;
-use crate::lib::ios::{basic_ios, ios_base};
-use crate::lib::ostream::basic_ostream;
-use crate::lib::sstream::basic_stringstream;
-use crate::lib::streambuf::basic_streambuf;
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::basic_string_view;
-use crate::lib::vector::{VectorStringAllocator, VectorStringTupleAllocatorI8Allocator};
+use crate::lib::fstream::ifstream;
+use crate::lib::functional::function_3;
+use crate::lib::ios::{ios, ios_base};
+use crate::lib::memory::allocator;
+use crate::lib::ostream::ostream;
+use crate::lib::sstream::stringstream;
+use crate::lib::streambuf::streambuf;
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
+use crate::lib::type_traits::CallWithSeed;
+use crate::lib::vector::vector;
+use crate::test_::unittests::copies::lib::tuple::TupleStringBasicStringI8;
 use crate::test_::unittests::copies::third_party::abseil_cpp::absl::status::status::invalid_argument_error;
 use crate::third_party::abseil_cpp::absl::status::internal::statusor_internal::OperatorBase;
 use crate::third_party::abseil_cpp::absl::status::status::Status;
@@ -45,39 +47,39 @@ use crate::third_party::abseil_cpp::absl::status::statusor::StatusOr;
 use crate::third_party::fuzztest::src::fuzztest::internal::runtime::Runtime;
 use rt::offset_of;
 
-pub unsafe fn parse_dictionary_entry(ret: *mut StatusOr<basic_string<i8>>, entry: basic_string_view<i8, CharTraitsI8>) {
+pub unsafe fn parse_dictionary_entry(ret: *mut StatusOr<string>, entry: string_view) {
     // We can't use absl::c_unescape directly on the string, because it assumes hex
     // codes can have more than 2 digits, which is not the case here. "\x41BC" is
     // a valid entry that should be unescaped to "ABC", but absl::c_unescape will
     // fail as it will interpret it as a 4-digit hex code, which does not fit
     // into a single byte.
     // We unescape "\\", "\"", as well as each 2-digit hex codes (e.g. "\xab").
-    rt::object!(basic_string<i8>, parsed_entry = <basic_string<i8>>::construct());
+    rt::scoped!(string, parsed_entry = string::new());
     let mut i: i32 = 0;
     while (i as usize) < entry.size() {
         if *entry.index(i as usize) != 92 {
             // Handle unescaped character
-            <basic_string<i8>>::push_back(parsed_entry, *entry.index(i as usize));
+            string::push_back(&raw mut parsed_entry, *entry.index(i as usize));
             i = i.wrapping_add(1);
         } else if (i.wrapping_add(1) as usize) < entry.size()
             && (*entry.index(i.wrapping_add(1) as usize) == 92
                 || *entry.index(i.wrapping_add(1) as usize) as u8 == b'"')
         {
             // Handle \\ and \"
-            <basic_string<i8>>::push_back(parsed_entry, *entry.index(i.wrapping_add(1) as usize));
+            string::push_back(&raw mut parsed_entry, *entry.index(i.wrapping_add(1) as usize));
             i = i.wrapping_add(2);
         } else if (i.wrapping_add(3) as usize) < entry.size() && *entry.index(i.wrapping_add(1) as usize) as u8 == b'x'
         {
             // Handle \xHH escape sequence
-            rt::object!(basic_string<i8>, unescaped_hex = <basic_string<i8>>::construct());
-            rt::object!(basic_string<i8>, error = <basic_string<i8>>::construct());
-            if !c_unescape(entry.substr_i8(i as usize, 4), unescaped_hex, error) {
+            rt::scoped!(string, unescaped_hex = string::new());
+            rt::scoped!(string, error = string::new());
+            if !c_unescape(entry.substr_i8(i as usize, 4), &raw mut unescaped_hex, &raw mut error) {
                 {
                     let mut t = rt::room!(AlphaNum);
                     let mut t_3 = rt::room!(AlphaNum);
                     let mut t_4 = rt::room!(AlphaNum);
                     let mut t_5 = rt::room!(AlphaNum);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_6, Status);
                     invalid_argument_error(
                         t_6.p(),
@@ -97,7 +99,7 @@ pub unsafe fn parse_dictionary_entry(ret: *mut StatusOr<basic_string<i8>>, entry
                                     &raw const t_4
                                 },
                                 {
-                                    t_5 = AlphaNum::from_string(error);
+                                    t_5 = AlphaNum::from_string(&raw const error);
                                     &raw const t_5
                                 },
                             );
@@ -109,15 +111,15 @@ pub unsafe fn parse_dictionary_entry(ret: *mut StatusOr<basic_string<i8>>, entry
                             c"../../third_party/fuzztest/src/fuzztest/fuzztest_macros.cc".as_ptr(),
                         ),
                     );
-                    <StatusOr<basic_string<i8>>>::construct_from_status(ret, t_6.live());
+                    <StatusOr<string>>::construct_from_status(ret, t_6.live());
                 }
                 return;
             }
-            if <basic_string<i8>>::size(unescaped_hex) != 1 {
+            if string::size(&raw const unescaped_hex) != 1 {
                 {
                     let mut t = rt::room!(AlphaNum);
                     let mut t_2 = rt::room!(AlphaNum);
-                    rt::temp!(t_3, basic_string<i8>);
+                    rt::temp!(t_3, string);
                     rt::temp!(t_4, Status);
                     invalid_argument_error(
                         t_4.p(),
@@ -141,18 +143,18 @@ pub unsafe fn parse_dictionary_entry(ret: *mut StatusOr<basic_string<i8>>, entry
                             c"../../third_party/fuzztest/src/fuzztest/fuzztest_macros.cc".as_ptr(),
                         ),
                     );
-                    <StatusOr<basic_string<i8>>>::construct_from_status(ret, t_4.live());
+                    <StatusOr<string>>::construct_from_status(ret, t_4.live());
                 }
                 return;
             }
-            <basic_string<i8>>::append(parsed_entry, unescaped_hex);
+            string::append(&raw mut parsed_entry, &raw const unescaped_hex);
             i = i.wrapping_add(4);
         } else {
             // No other escape sequences are allowed.
             {
                 let mut t = rt::room!(AlphaNum);
                 let mut t_2 = rt::room!(AlphaNum);
-                rt::temp!(t_3, basic_string<i8>);
+                rt::temp!(t_3, string);
                 rt::temp!(t_4, Status);
                 invalid_argument_error(
                     t_4.p(),
@@ -176,12 +178,12 @@ pub unsafe fn parse_dictionary_entry(ret: *mut StatusOr<basic_string<i8>>, entry
                         c"../../third_party/fuzztest/src/fuzztest/fuzztest_macros.cc".as_ptr(),
                     ),
                 );
-                <StatusOr<basic_string<i8>>>::construct_from_status(ret, t_4.live());
+                <StatusOr<string>>::construct_from_status(ret, t_4.live());
             }
             return;
         }
     }
-    <StatusOr<basic_string<i8>>>::construct_from_u_3::<*mut basic_string<i8>, basic_string<i8>>(ret, parsed_entry);
+    <StatusOr<string>>::construct_from_u(ret, &raw mut parsed_entry);
 }
 
 /// Reads files from the directory `dir` recursively. Returns the content strings
@@ -194,14 +196,16 @@ pub unsafe fn parse_dictionary_entry(ret: *mut StatusOr<basic_string<i8>>, entry
 ///   }
 ///   FUZZ_TEST(MySuite, MyThingNeverCrashes)
 ///     .WithSeeds(read_files_from_directory(kCorpusPath));
-///
 pub unsafe fn read_files_from_directory(
-    ret: *mut VectorStringTupleAllocatorI8Allocator,
-    dir: basic_string_view<i8, CharTraitsI8>,
+    ret: *mut vector<TupleStringBasicStringI8, allocator<TupleStringBasicStringI8>>,
+    dir: string_view,
 ) {
     {
-        rt::temp!(t, function_14);
-        function_14::construct_2::<ReadFilesFromDirectoryClosure>(t.p(), ReadFilesFromDirectoryClosure { _empty: 0 });
+        rt::temp!(t, function_3<*mut string_view>);
+        <function_3<*mut string_view>>::construct_2::<ReadFilesFromDirectoryClosure>(
+            t.p(),
+            ReadFilesFromDirectoryClosure { _empty: 0 },
+        );
         read_files_from_directory_with_filter(ret, dir, t.live());
     }
 }
@@ -214,15 +218,10 @@ pub struct ReadFilesFromDirectoryClosure {
 
 impl ReadFilesFromDirectoryClosure {
     #[inline]
-    pub unsafe fn call(this: *const Self, p1: basic_string_view<i8, CharTraitsI8>) -> bool { true }
+    pub unsafe fn call(this: *const Self, p1: string_view) -> bool { true }
 }
 
-impl Call<basic_string_view<i8, CharTraitsI8>, bool, 0, (), 0> for ReadFilesFromDirectoryClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, p1: basic_string_view<i8, CharTraitsI8>) -> bool {
-        ReadFilesFromDirectoryClosure::call(this, p1)
-    }
-}
+rt::forward!(ReadFilesFromDirectoryClosure as CallWithSeed<string_view, bool, 0, 0>: call(this: *const Self, p1: string_view) -> bool = Self::call);
 
 /// Reads files from the directory `dir` recursively, if the file name matches
 /// the `filter` function. Returns the content strings as a vector usable by
@@ -238,21 +237,17 @@ impl Call<basic_string_view<i8, CharTraitsI8>, bool, 0, (), 0> for ReadFilesFrom
 ///        kCorpusPath,
 ///        [](std::string_view name) { return absl::ends_with(name, ".xml"; });
 pub unsafe fn read_files_from_directory_with_filter(
-    ret: *mut VectorStringTupleAllocatorI8Allocator,
-    dir: basic_string_view<i8, CharTraitsI8>,
-    filter: *mut function_14,
+    ret: *mut vector<TupleStringBasicStringI8, allocator<TupleStringBasicStringI8>>,
+    dir: string_view,
+    filter: *mut function_3<*mut string_view>,
 ) {
-    *ret = VectorStringTupleAllocatorI8Allocator::new();
+    *ret = vector::<TupleStringBasicStringI8, allocator<TupleStringBasicStringI8>>::new();
     let _out = rt::guard(ret);
-    rt::object!(
-        path,
-        fs_dir =
-            path::construct_from_src::<basic_string_view<i8, CharTraitsI8>, basic_string_view<i8, CharTraitsI8>>(dir)
-    );
+    rt::object!(path, fs_dir = path::construct::<string_view, string_view>(dir));
     {
         {
             rt::temp!(t, LogMessageFatal);
-            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_2, string);
             if !is_directory_path(fs_dir) {
                 construct_with_file_and_failure_msg(
                     t.p(),
@@ -295,17 +290,17 @@ pub unsafe fn read_files_from_directory_with_filter(
                     break 'next;
                 }
                 if {
-                    rt::temp!(t, basic_string<i8>);
+                    rt::temp!(t, string);
                     path::string(t.p(), directory_entry::path(entry));
-                    !function_14::call_2(filter, <basic_string<i8>>::to_string_view(t.live()))
+                    !<function_3<*mut string_view>>::call_2(filter, string::to_string_view(t.live()))
                 } {
                     break 'next;
                 }
-                rt::object!(stream = basic_ifstream::construct(directory_entry::path(entry), ios_base::IN));
+                rt::object!(stream = ifstream::construct(directory_entry::path(entry), ios_base::IN));
                 {
                     rt::temp!(t, LogMessageFatal);
-                    rt::temp!(t_2, basic_string<i8>);
-                    if !basic_ios::good(rt::virtual_base_const::<basic_ifstream, basic_ios>(stream, -3)) {
+                    rt::temp!(t_2, string);
+                    if !ios::good(rt::virtual_base_const::<ifstream, ios>(stream, -3)) {
                         construct_with_file_and_failure_msg(
                             t.p(),
                             c"../../third_party/fuzztest/src/fuzztest/fuzztest_macros.cc".as_ptr(),
@@ -327,15 +322,15 @@ pub unsafe fn read_files_from_directory_with_filter(
                         ));
                     }
                 }
-                rt::object!(buffer = basic_stringstream::construct());
-                basic_ostream::shl_streambuf(
-                    (buffer as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
-                    basic_ifstream::rdbuf(stream) as *mut basic_streambuf,
+                rt::object!(buffer = stringstream::construct());
+                ostream::shl_streambuf(
+                    (buffer as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    ifstream::rdbuf(stream) as *mut streambuf,
                 );
                 {
-                    rt::temp!(t, basic_string<i8>);
-                    basic_stringstream::str_mut(t.p(), buffer);
-                    VectorStringTupleAllocatorI8Allocator::emplace_back_string_basic_string(ret, t.live());
+                    rt::temp!(t, string);
+                    stringstream::str_move(t.p(), buffer);
+                    vector::<TupleStringBasicStringI8, allocator<TupleStringBasicStringI8>>::emplace_back_string_basic_string(ret, t.live());
                 }
             }
             recursive_directory_iterator::inc(&raw mut begin);
@@ -347,14 +342,11 @@ pub unsafe fn read_files_from_directory_with_filter(
 /// Returns parsed dictionary entries from fuzzer dictionary definition in the
 /// format specified at https://llvm.org/docs/LibFuzzer.html#dictionaries.
 /// If dictionary is in wrong format, return error status.
-pub unsafe fn parse_dictionary(ret: *mut StatusOr<VectorStringAllocator>, text: basic_string_view<i8, CharTraitsI8>) {
-    rt::scoped!(VectorStringAllocator, parsed_entries = VectorStringAllocator::new());
+pub unsafe fn parse_dictionary(ret: *mut StatusOr<vector<string, allocator<string>>>, text: string_view) {
+    rt::scoped!(vector<string, allocator<string>>, parsed_entries = vector::<string, allocator<string>>::new());
     let mut line_number: i32 = 0;
     let range = str_split(
-        ConvertibleToStringView::from_string_view(basic_string_view::<i8, CharTraitsI8>::with_s(
-            text.data(),
-            text.size(),
-        )),
+        ConvertibleToStringView::from_string_view(string_view::with_s(text.data(), text.size())),
         b'\n' as i8,
     );
     let mut begin = Splitter::begin(&raw const range);
@@ -373,7 +365,7 @@ pub unsafe fn parse_dictionary(ret: *mut StatusOr<VectorStringAllocator>, text: 
                     rt::local!(t, AlphaNum);
                     let mut t_3 = rt::room!(AlphaNum);
                     let mut t_4 = rt::room!(AlphaNum);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_5, Status);
                     invalid_argument_error(
                         t_5.p(),
@@ -401,7 +393,7 @@ pub unsafe fn parse_dictionary(ret: *mut StatusOr<VectorStringAllocator>, text: 
                             c"../../third_party/fuzztest/src/fuzztest/fuzztest_macros.cc".as_ptr(),
                         ),
                     );
-                    <StatusOr<VectorStringAllocator>>::construct_from_status(ret, t_5.live());
+                    <StatusOr<vector<string, allocator<string>>>>::construct_from_status(ret, t_5.live());
                 }
                 return;
             }
@@ -410,7 +402,7 @@ pub unsafe fn parse_dictionary(ret: *mut StatusOr<VectorStringAllocator>, text: 
                     rt::local!(t, AlphaNum);
                     let mut t_2 = rt::room!(AlphaNum);
                     let mut t_3 = rt::room!(AlphaNum);
-                    rt::temp!(t_4, basic_string<i8>);
+                    rt::temp!(t_4, string);
                     rt::temp!(t_5, Status);
                     invalid_argument_error(
                         t_5.p(),
@@ -438,23 +430,23 @@ pub unsafe fn parse_dictionary(ret: *mut StatusOr<VectorStringAllocator>, text: 
                             c"../../third_party/fuzztest/src/fuzztest/fuzztest_macros.cc".as_ptr(),
                         ),
                     );
-                    <StatusOr<VectorStringAllocator>>::construct_from_status(ret, t_5.live());
+                    <StatusOr<vector<string, allocator<string>>>>::construct_from_status(ret, t_5.live());
                 }
                 return;
             }
             // Skip characters outside quotations.
             let entry = line.substr_i8(first_index + 1, last_index.wrapping_sub(first_index).wrapping_sub(1));
-            rt::object!(StatusOr<basic_string<i8>>, parsed_entry = parse_dictionary_entry(entry));
-            if !<StatusOr<basic_string<i8>>>::ok(parsed_entry) {
+            rt::object!(StatusOr<string>, parsed_entry = parse_dictionary_entry(entry));
+            if !<StatusOr<string>>::ok(parsed_entry) {
                 {
                     rt::local!(t, AlphaNum);
                     let mut t_2 = rt::room!(AlphaNum);
                     let mut t_3 = rt::room!(AlphaNum);
                     let mut t_4 = rt::room!(AlphaNum);
-                    rt::temp!(t_5, basic_string<i8>);
+                    rt::temp!(t_5, string);
                     rt::temp!(t_6, Status);
                     *t_6.p() = Status::with_code_and_msg_string(
-                        Status::code(<StatusOr<basic_string<i8>>>::status(parsed_entry)),
+                        Status::code(<StatusOr<string>>::status(parsed_entry)),
                         {
                             str_cat_with_c_and_d(
                                 t_5.p(),
@@ -471,9 +463,9 @@ pub unsafe fn parse_dictionary(ret: *mut StatusOr<VectorStringAllocator>, text: 
                                     &raw const t_3
                                 },
                                 {
-                                    t_4 = AlphaNum::from_string_view(Status::message(
-                                        <StatusOr<basic_string<i8>>>::status(parsed_entry),
-                                    ));
+                                    t_4 = AlphaNum::from_string_view(Status::message(<StatusOr<string>>::status(
+                                        parsed_entry,
+                                    )));
                                     &raw const t_4
                                 },
                             );
@@ -485,22 +477,22 @@ pub unsafe fn parse_dictionary(ret: *mut StatusOr<VectorStringAllocator>, text: 
                             c"../../third_party/fuzztest/src/fuzztest/fuzztest_macros.cc".as_ptr(),
                         ),
                     );
-                    <StatusOr<VectorStringAllocator>>::construct_from_status(ret, t_6.live());
+                    <StatusOr<vector<string, allocator<string>>>>::construct_from_status(ret, t_6.live());
                 }
                 return;
             }
-            VectorStringAllocator::emplace_back_string::<*mut basic_string<i8>>(
+            vector::<string, allocator<string>>::emplace_back_10::<*mut string>(
                 &raw mut parsed_entries,
-                OperatorBase::<basic_string<i8>>::deref_mut(parsed_entry as *mut OperatorBase<basic_string<i8>>),
+                OperatorBase::<string>::deref_mut(parsed_entry as *mut OperatorBase<string>),
             );
         }
         SplitIterator::inc(&raw mut begin);
     }
-    <StatusOr<VectorStringAllocator>>::construct_from_u(ret, &raw mut parsed_entries);
+    <StatusOr<vector<string, allocator<string>>>>::construct_from_u(ret, &raw mut parsed_entries);
 }
 
 /// Reads entries from `dictionary_file` and returns a vector usable by
-/// .with_dictionary().
+/// .WithDictionary().
 ///
 /// The dictionary file should be in the format specified at
 /// https://llvm.org/docs/LibFuzzer.html#dictionaries.
@@ -511,19 +503,13 @@ pub unsafe fn parse_dictionary(ret: *mut StatusOr<VectorStringAllocator>, text: 
 ///     DoThingsWith(s);
 ///   }
 ///   FUZZ_TEST(MySuite, MyThingNeverCrashes)
-///     .with_domains(String().with_dictionary(
+///     .with_domains(String().WithDictionary(
 ///       read_dictionary_from_file(kDictionaryPath)));
-pub unsafe fn read_dictionary_from_file(
-    ret: *mut VectorStringAllocator,
-    dictionary_file: basic_string_view<i8, CharTraitsI8>,
-) {
+pub unsafe fn read_dictionary_from_file(ret: *mut vector<string, allocator<string>>, dictionary_file: string_view) {
     {
         rt::temp!(t, path);
         rt::temp!(t_2, LogMessageFatal);
-        path::construct_from_src::<basic_string_view<i8, CharTraitsI8>, basic_string_view<i8, CharTraitsI8>>(
-            t.p(),
-            dictionary_file,
-        );
+        path::construct::<string_view, string_view>(t.p(), dictionary_file);
         if !!is_directory_path(t.live()) {
             construct_with_file_and_failure_msg(
                 t_2.p(),
@@ -543,17 +529,12 @@ pub unsafe fn read_dictionary_from_file(
             ));
         }
     }
-    rt::object!(
-        path,
-        fs_path = path::construct_from_src::<basic_string_view<i8, CharTraitsI8>, basic_string_view<i8, CharTraitsI8>>(
-            dictionary_file
-        )
-    );
-    rt::object!(stream = basic_ifstream::construct(fs_path, ios_base::IN));
+    rt::object!(path, fs_path = path::construct::<string_view, string_view>(dictionary_file));
+    rt::object!(stream = ifstream::construct(fs_path, ios_base::IN));
     {
         rt::temp!(t, LogMessageFatal);
-        rt::temp!(t_2, basic_string<i8>);
-        if !basic_ios::good(rt::virtual_base_const::<basic_ifstream, basic_ios>(stream, -3)) {
+        rt::temp!(t_2, string);
+        if !ios::good(rt::virtual_base_const::<ifstream, ios>(stream, -3)) {
             construct_with_file_and_failure_msg(
                 t.p(),
                 c"../../third_party/fuzztest/src/fuzztest/fuzztest_macros.cc".as_ptr(),
@@ -575,22 +556,22 @@ pub unsafe fn read_dictionary_from_file(
             ));
         }
     }
-    rt::object!(buffer = basic_stringstream::construct());
-    basic_ostream::shl_streambuf(
-        (buffer as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
-        basic_ifstream::rdbuf(stream) as *mut basic_streambuf,
+    rt::object!(buffer = stringstream::construct());
+    ostream::shl_streambuf(
+        (buffer as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+        ifstream::rdbuf(stream) as *mut streambuf,
     );
-    rt::local!(parsed_entries, StatusOr<VectorStringAllocator>);
+    rt::local!(parsed_entries, StatusOr<vector<string, allocator<string>>>);
     {
-        rt::temp!(t, basic_string<i8>);
-        basic_stringstream::str(t.p(), buffer);
-        parse_dictionary(parsed_entries, <basic_string<i8>>::to_string_view(t.live()));
+        rt::temp!(t, string);
+        stringstream::str(t.p(), buffer);
+        parse_dictionary(parsed_entries, string::to_string_view(t.live()));
     }
     let _parsed_entries = rt::guard(parsed_entries);
     {
         rt::temp!(t, LogMessageFatal);
-        rt::temp!(t_2, basic_string<i8>);
-        if !Status::ok(<StatusOr<VectorStringAllocator>>::status(parsed_entries)) {
+        rt::temp!(t_2, string);
+        if !Status::ok(<StatusOr<vector<string, allocator<string>>>>::status(parsed_entries)) {
             construct_with_file_and_failure_msg(
                 t.p(),
                 c"../../third_party/fuzztest/src/fuzztest/fuzztest_macros.cc".as_ptr(),
@@ -614,19 +595,20 @@ pub unsafe fn read_dictionary_from_file(
                     ),
                     rt::literal(b": \0"),
                 ),
-                <StatusOr<VectorStringAllocator>>::status(parsed_entries),
+                <StatusOr<vector<string, allocator<string>>>>::status(parsed_entries),
             ));
         }
     }
-    VectorStringAllocator::construct_copy_string(
-        ret,
-        OperatorBase::<VectorStringAllocator>::deref_mut(parsed_entries as *mut OperatorBase<VectorStringAllocator>),
+    *ret = vector::<string, allocator<string>>::new_copy_vector_2(
+        OperatorBase::<vector<string, allocator<string>>>::deref_mut(
+            parsed_entries as *mut OperatorBase<vector<string, allocator<string>>>,
+        ),
     );
 }
 
-/// When called during the fixture setup (in the constructor or set_up()), skips
+/// When called during the fixture setup (in the constructor or SetUp()), skips
 /// calling property functions until the matching teardown (destructor or
-/// tear_down()). When called in a property function, skips adding the current
+/// TearDown()). When called in a property function, skips adding the current
 /// input to the corpus when fuzzing.
 ///
 /// Note that this function should not be called frequently due to engine

@@ -9,8 +9,8 @@ use crate::src::common::globals::LanguageMode;
 
 impl Maybe<LanguageMode> {
     #[inline]
-    pub unsafe fn new_language_mode() -> Self { Self { has_value: false, value: LanguageMode::Sloppy } }
+    pub unsafe fn new() -> Self { Self { has_value: false, value: LanguageMode::Sloppy } }
 }
 
 #[inline]
-pub unsafe fn nothing() -> Maybe<LanguageMode> { Maybe::<LanguageMode>::new_language_mode() }
+pub unsafe fn nothing() -> Maybe<LanguageMode> { Maybe::<LanguageMode>::new() }

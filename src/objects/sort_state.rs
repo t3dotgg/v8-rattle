@@ -10,8 +10,8 @@ use crate::src::objects::js_objects::JSReceiver;
 use crate::src::objects::map::Map;
 use crate::src::objects::oddball::Boolean;
 use crate::src::objects::smi::Smi;
-use crate::src::objects::tagged_field::{TaggedMember, TaggedMemberNumber};
-use crate::src::objects::union::UnionJSFunctionUndefined;
+use crate::src::objects::tagged_field::TaggedMember;
+use crate::src::objects::union::{Number, UnionJSProxyUndefined};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -19,8 +19,8 @@ pub struct SortState {
     pub base: HeapObject,
     pub receiver: TaggedMember<JSReceiver>,
     pub initial_receiver_map: TaggedMember<Map>,
-    pub initial_receiver_length: TaggedMemberNumber,
-    pub user_cmp_fn: TaggedMember<UnionJSFunctionUndefined>,
+    pub initial_receiver_length: TaggedMember<Number>,
+    pub user_cmp_fn: TaggedMember<UnionJSProxyUndefined>,
     pub is_reset_to_generic: TaggedMember<Boolean>,
     pub min_gallop: TaggedMember<Smi>,
     pub pending_runs_size: TaggedMember<Smi>,

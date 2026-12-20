@@ -9,24 +9,24 @@
 //
 // From third_party/libc++/src/include/fstream
 
-use crate::copies::lib::istream::basic_istream;
-use crate::experimental::fuzztests::modules_fuzztest::Destroy;
+use crate::copies::lib::istream::istream;
 use crate::imports::{basic_filebuf_vtable, basic_ifstream_vtt, basic_ofstream_vtt, fclose, fopen64, fseek, setbuf};
-use crate::lib::ios::{basic_ios, fpos, ios_base, ios_base_seekdir};
-use crate::lib::locale_dir::{codecvt, has_facet, locale, use_facet_i8_codecvt};
-use crate::lib::memory::UniquePtrIOFILE;
-use crate::lib::ostream::basic_ostream;
+use crate::include::v8_maybe::Destroy;
+use crate::lib::ios::{ios, ios_base, ios_base_seekdir, streampos};
+use crate::lib::locale_dir::{codecvt, has_facet, locale, use_facet_codecvt};
+use crate::lib::memory::unique_ptr_2;
+use crate::lib::ostream::ostream;
 use crate::lib::stdio::fclose_plain;
-use crate::lib::streambuf::basic_streambuf;
-use crate::lib::string::basic_string;
+use crate::lib::streambuf::streambuf;
+use crate::lib::string::string;
 use crate::lib::x86_64_linux_gnu::bits::types::mbstate_t::__mbstate_t;
 use crate::lib::x86_64_linux_gnu::bits::types::struct_FILE::IOFILE;
 use rt::offset_of;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct basic_filebuf {
-    pub base: basic_streambuf,
+pub struct filebuf {
+    pub base: streambuf,
     pub __extbuf: *mut i8,
     pub __extbufnext: *const i8,
     pub __extbufend: *const i8,
@@ -77,7 +77,7 @@ pub struct basic_filebuf {
     pub __always_noconv: bool,
 }
 
-impl basic_filebuf {
+impl filebuf {
     /// Update the buffer so that __file is considered to be the underlying file and is opened as __mode. This is used in
     /// the open family of functions as well as various iostreams in sync_with_stdio(false) mode.
     #[inline]
@@ -104,7 +104,7 @@ impl basic_filebuf {
 
     /// 27.9.1.2 Constructors/destructor:
     pub unsafe fn construct(this: *mut Self) {
-        basic_streambuf::construct(this as *mut basic_streambuf);
+        streambuf::construct(this as *mut streambuf);
 
         (*this).base.vptr = (basic_filebuf_vtable.p() as *const usize).add(2) as *const rt::Table;
         (*this).__extbuf = std::ptr::null_mut::<i8>();
@@ -125,20 +125,20 @@ impl basic_filebuf {
         if {
             rt::temp!(t, locale);
             has_facet({
-                basic_streambuf::getloc(t.p(), this as *const basic_streambuf);
+                streambuf::getloc(t.p(), this as *const streambuf);
                 t.live()
             })
         } {
             {
                 rt::temp!(t, locale);
-                (*this).__cv = use_facet_i8_codecvt({
-                    basic_streambuf::getloc(t.p(), this as *const basic_streambuf);
+                (*this).__cv = use_facet_codecvt({
+                    streambuf::getloc(t.p(), this as *const streambuf);
                     t.live()
                 });
             }
             (*this).__always_noconv = codecvt::always_noconv((*this).__cv);
         }
-        ((**(this as *const *const BasicFilebufVtable)).setbuf)(this, std::ptr::null_mut::<i8>(), 4096);
+        ((**(this as *const *const FilebufVtable)).setbuf)(this, std::ptr::null_mut::<i8>(), 4096);
     }
 
     pub unsafe fn destroy(this: *mut Self) {
@@ -153,15 +153,15 @@ impl basic_filebuf {
         }
         if (*this).__owns_eb {
             if !(*this).__extbuf.is_null() {
-                rt::operator_delete((*this).__extbuf as *mut rt::c_void);
+                rt::operator_delete_array((*this).__extbuf as *mut rt::c_void);
             }
         }
         if (*this).__owns_ib {
             if !(*this).__intbuf.is_null() {
-                rt::operator_delete((*this).__intbuf as *mut rt::c_void);
+                rt::operator_delete_array((*this).__intbuf as *mut rt::c_void);
             }
         }
-        basic_streambuf::destroy(this as *mut basic_streambuf);
+        streambuf::destroy(this as *mut streambuf);
     }
 
     // Configures the fopen close-on-exec mode character, if any. This string will
@@ -203,32 +203,32 @@ impl basic_filebuf {
     }
 
     #[inline]
-    pub unsafe fn open_string(this: *mut Self, __s: *const basic_string<i8>, __mode: u32) -> *mut Self {
-        Self::open(this, <basic_string<i8>>::c_str(__s), __mode)
+    pub unsafe fn open_string(this: *mut Self, __s: *const string, __mode: u32) -> *mut Self {
+        Self::open(this, string::c_str(__s), __mode)
     }
 
     pub unsafe fn close(this: *mut Self) -> *mut Self {
         let mut rt_: *mut Self = std::ptr::null_mut::<Self>();
         if !(*this).__file.is_null() {
             rt_ = this;
-            rt::scoped!(UniquePtrIOFILE, h = UniquePtrIOFILE::with_p_move((*this).__file, Some(fclose_plain)));
-            if ((**(this as *const *const BasicFilebufVtable)).sync)(this) != 0 {
+            rt::scoped!(unique_ptr_2<IOFILE, Option<unsafe fn(*mut IOFILE) -> i32>>, h = <unique_ptr_2<IOFILE, Option<unsafe fn(*mut IOFILE) -> i32>>>::with_p_move((*this).__file, Some(fclose_plain)));
+            if ((**(this as *const *const FilebufVtable)).sync)(this) != 0 {
                 rt_ = std::ptr::null_mut::<Self>();
             }
-            if fclose(UniquePtrIOFILE::release(&raw mut h)) != 0 {
+            if fclose(<unique_ptr_2<IOFILE, Option<unsafe fn(*mut IOFILE) -> i32>>>::release(&raw mut h)) != 0 {
                 rt_ = std::ptr::null_mut::<Self>();
             }
             (*this).__file = std::ptr::null_mut::<IOFILE>();
             // Reset the get and the put areas without getting rid of the underlying buffers,
             // which might have been configured by the user. Make sure to keep the buffers
             // since the user may re-open the stream.
-            basic_streambuf::setg(
-                this as *mut basic_streambuf,
+            streambuf::setg(
+                this as *mut streambuf,
                 std::ptr::null_mut::<i8>(),
                 std::ptr::null_mut::<i8>(),
                 std::ptr::null_mut::<i8>(),
             );
-            basic_streambuf::setp(this as *mut basic_streambuf, std::ptr::null_mut::<i8>(), std::ptr::null_mut::<i8>());
+            streambuf::setp(this as *mut streambuf, std::ptr::null_mut::<i8>(), std::ptr::null_mut::<i8>());
             (*this).__cm = 32;
         }
         rt_
@@ -237,57 +237,57 @@ impl basic_filebuf {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BasicFilebufVtable {
-    pub destroy: unsafe extern "C" fn(*mut basic_filebuf),
-    pub delete: unsafe extern "C" fn(*mut basic_filebuf),
-    pub imbue: unsafe extern "C" fn(*mut basic_filebuf, *const locale),
-    pub setbuf: unsafe extern "C" fn(*mut basic_filebuf, *mut i8, isize) -> *mut basic_streambuf,
-    pub seekoff: unsafe extern "C" fn(*mut basic_filebuf, i64, ios_base_seekdir, u32) -> fpos,
-    pub seekpos: unsafe extern "C" fn(*mut basic_filebuf, fpos, u32) -> fpos,
-    pub sync: unsafe extern "C" fn(*mut basic_filebuf) -> i32,
-    pub showmanyc: unsafe extern "C" fn(*mut basic_filebuf) -> isize,
-    pub xsgetn: unsafe extern "C" fn(*mut basic_filebuf, *mut i8, isize) -> isize,
-    pub underflow: unsafe extern "C" fn(*mut basic_filebuf) -> i32,
-    pub uflow: unsafe extern "C" fn(*mut basic_filebuf) -> i32,
-    pub pbackfail: unsafe extern "C" fn(*mut basic_filebuf, i32) -> i32,
-    pub xsputn: unsafe extern "C" fn(*mut basic_filebuf, *const i8, isize) -> isize,
-    pub overflow: unsafe extern "C" fn(*mut basic_filebuf, i32) -> i32,
+pub struct FilebufVtable {
+    pub destroy: unsafe extern "C" fn(*mut filebuf),
+    pub delete: unsafe extern "C" fn(*mut filebuf),
+    pub imbue: unsafe extern "C" fn(*mut filebuf, *const locale),
+    pub setbuf: unsafe extern "C" fn(*mut filebuf, *mut i8, isize) -> *mut streambuf,
+    pub seekoff: unsafe extern "C" fn(*mut filebuf, i64, ios_base_seekdir, u32) -> streampos,
+    pub seekpos: unsafe extern "C" fn(*mut filebuf, streampos, u32) -> streampos,
+    pub sync: unsafe extern "C" fn(*mut filebuf) -> i32,
+    pub showmanyc: unsafe extern "C" fn(*mut filebuf) -> isize,
+    pub xsgetn: unsafe extern "C" fn(*mut filebuf, *mut i8, isize) -> isize,
+    pub underflow: unsafe extern "C" fn(*mut filebuf) -> i32,
+    pub uflow: unsafe extern "C" fn(*mut filebuf) -> i32,
+    pub pbackfail: unsafe extern "C" fn(*mut filebuf, i32) -> i32,
+    pub xsputn: unsafe extern "C" fn(*mut filebuf, *const i8, isize) -> isize,
+    pub overflow: unsafe extern "C" fn(*mut filebuf, i32) -> i32,
 }
 
-impl rt::Destroy for basic_filebuf {
+impl rt::Destroy for filebuf {
     #[inline(always)]
-    unsafe fn destroy(this: *mut basic_filebuf) { basic_filebuf::destroy(this) }
+    unsafe fn destroy(this: *mut filebuf) { filebuf::destroy(this) }
 }
 
 // basic_ifstream
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct basic_ifstream {
+pub struct ifstream {
     pub vptr: *const rt::Table,
     pub __gc: isize,
-    pub __sb: basic_filebuf,
-    pub base: basic_ios,
+    pub __sb: filebuf,
+    pub base: ios,
 }
 
-impl basic_ifstream {
+impl ifstream {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         Self::destroy_base(this, basic_ifstream_vtt.p() as *const *const rt::Table);
-        basic_ios::destroy((this as *mut u8).add(offset_of!(Self, base)) as *mut basic_ios);
+        ios::destroy((this as *mut u8).add(offset_of!(Self, base)) as *mut ios);
     }
 
     #[inline]
     pub unsafe fn destroy_base(this: *mut Self, vtt: *const *const rt::Table) {
         (*this).vptr = *vtt;
         *(rt::virtual_base::<Self, u8>(this, -3) as *mut *const rt::Table) = *vtt.add(3);
-        basic_filebuf::destroy(&raw mut (*this).__sb);
-        basic_istream::destroy_base(this as *mut basic_istream, vtt.add(1));
+        filebuf::destroy(&raw mut (*this).__sb);
+        istream::destroy_base(this as *mut istream, vtt.add(1));
     }
 
     #[inline]
     pub unsafe fn construct_with_s(this: *mut Self, __s: *const i8, __mode: u32) {
-        basic_ios::construct((this as *mut u8).add(offset_of!(Self, base)) as *mut basic_ios);
+        ios::construct((this as *mut u8).add(offset_of!(Self, base)) as *mut ios);
 
         Self::construct_base(this, basic_ifstream_vtt.p() as *const *const rt::Table, __s, __mode);
     }
@@ -296,25 +296,21 @@ impl basic_ifstream {
     pub unsafe fn construct_base(this: *mut Self, vtt: *const *const rt::Table, __s: *const i8, __mode: u32) {
         (*this).vptr = *vtt;
         *(rt::virtual_base::<Self, u8>(this, -3) as *mut *const rt::Table) = *vtt.add(3);
-        basic_istream::construct_base(
-            this as *mut basic_istream,
-            vtt.add(1),
-            &raw mut (*this).__sb as *mut basic_streambuf,
-        );
+        istream::construct_base(this as *mut istream, vtt.add(1), &raw mut (*this).__sb as *mut streambuf);
 
         (*this).vptr = *vtt;
         *(rt::virtual_base::<Self, u8>(this, -3) as *mut *const rt::Table) = *vtt.add(3);
-        basic_filebuf::construct(&raw mut (*this).__sb);
+        filebuf::construct(&raw mut (*this).__sb);
 
-        if basic_filebuf::open(&raw mut (*this).__sb, __s, __mode | ios_base::IN).is_null() {
-            basic_ios::setstate(rt::virtual_base::<Self, basic_ios>(this, -3), ios_base::FAILBIT);
+        if filebuf::open(&raw mut (*this).__sb, __s, __mode | ios_base::IN).is_null() {
+            ios::setstate(rt::virtual_base::<Self, ios>(this, -3), ios_base::FAILBIT);
         }
     }
 
     /// extension
     #[inline]
-    pub unsafe fn construct_with_s_string(this: *mut Self, __s: *const basic_string<i8>, __mode: u32) {
-        basic_ios::construct((this as *mut u8).add(offset_of!(Self, base)) as *mut basic_ios);
+    pub unsafe fn construct_with_s_string(this: *mut Self, __s: *const string, __mode: u32) {
+        ios::construct((this as *mut u8).add(offset_of!(Self, base)) as *mut ios);
 
         Self::construct_base_string(this, basic_ifstream_vtt.p() as *const *const rt::Table, __s, __mode);
     }
@@ -323,67 +319,63 @@ impl basic_ifstream {
     pub unsafe fn construct_base_string(
         this: *mut Self,
         vtt: *const *const rt::Table,
-        __s: *const basic_string<i8>,
+        __s: *const string,
         __mode: u32,
     ) {
         (*this).vptr = *vtt;
         *(rt::virtual_base::<Self, u8>(this, -3) as *mut *const rt::Table) = *vtt.add(3);
-        basic_istream::construct_base(
-            this as *mut basic_istream,
-            vtt.add(1),
-            &raw mut (*this).__sb as *mut basic_streambuf,
-        );
+        istream::construct_base(this as *mut istream, vtt.add(1), &raw mut (*this).__sb as *mut streambuf);
 
         (*this).vptr = *vtt;
         *(rt::virtual_base::<Self, u8>(this, -3) as *mut *const rt::Table) = *vtt.add(3);
-        basic_filebuf::construct(&raw mut (*this).__sb);
+        filebuf::construct(&raw mut (*this).__sb);
 
-        if basic_filebuf::open_string(&raw mut (*this).__sb, __s, __mode | ios_base::IN).is_null() {
-            basic_ios::setstate(rt::virtual_base::<Self, basic_ios>(this, -3), ios_base::FAILBIT);
+        if filebuf::open_string(&raw mut (*this).__sb, __s, __mode | ios_base::IN).is_null() {
+            ios::setstate(rt::virtual_base::<Self, ios>(this, -3), ios_base::FAILBIT);
         }
     }
 
     #[inline]
     pub unsafe fn close(this: *mut Self) {
-        if basic_filebuf::close(&raw mut (*this).__sb).is_null() {
-            basic_ios::setstate(rt::virtual_base::<Self, basic_ios>(this, -3), ios_base::FAILBIT);
+        if filebuf::close(&raw mut (*this).__sb).is_null() {
+            ios::setstate(rt::virtual_base::<Self, ios>(this, -3), ios_base::FAILBIT);
         }
     }
 }
 
-impl rt::Destroy for basic_ifstream {
+impl rt::Destroy for ifstream {
     #[inline(always)]
-    unsafe fn destroy(this: *mut basic_ifstream) { basic_ifstream::destroy(this) }
+    unsafe fn destroy(this: *mut ifstream) { ifstream::destroy(this) }
 }
 
 // basic_ofstream
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct basic_ofstream {
+pub struct ofstream {
     pub vptr: *const rt::Table,
-    pub __sb: basic_filebuf,
-    pub base: basic_ios,
+    pub __sb: filebuf,
+    pub base: ios,
 }
 
-impl basic_ofstream {
+impl ofstream {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         Self::destroy_base(this, basic_ofstream_vtt.p() as *const *const rt::Table);
-        basic_ios::destroy((this as *mut u8).add(offset_of!(Self, base)) as *mut basic_ios);
+        ios::destroy((this as *mut u8).add(offset_of!(Self, base)) as *mut ios);
     }
 
     #[inline]
     pub unsafe fn destroy_base(this: *mut Self, vtt: *const *const rt::Table) {
         (*this).vptr = *vtt;
         *(rt::virtual_base::<Self, u8>(this, -3) as *mut *const rt::Table) = *vtt.add(3);
-        basic_filebuf::destroy(&raw mut (*this).__sb);
-        basic_ostream::destroy_base(this as *mut basic_ostream, vtt.add(1));
+        filebuf::destroy(&raw mut (*this).__sb);
+        ostream::destroy_base(this as *mut ostream, vtt.add(1));
     }
 
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        basic_ios::construct((this as *mut u8).add(offset_of!(Self, base)) as *mut basic_ios);
+        ios::construct((this as *mut u8).add(offset_of!(Self, base)) as *mut ios);
 
         Self::construct_base(this, basic_ofstream_vtt.p() as *const *const rt::Table);
     }
@@ -392,20 +384,16 @@ impl basic_ofstream {
     pub unsafe fn construct_base(this: *mut Self, vtt: *const *const rt::Table) {
         (*this).vptr = *vtt;
         *(rt::virtual_base::<Self, u8>(this, -3) as *mut *const rt::Table) = *vtt.add(3);
-        basic_ostream::construct_base_with_sb(
-            this as *mut basic_ostream,
-            vtt.add(1),
-            &raw mut (*this).__sb as *mut basic_streambuf,
-        );
+        ostream::construct_base_with_sb(this as *mut ostream, vtt.add(1), &raw mut (*this).__sb as *mut streambuf);
 
         (*this).vptr = *vtt;
         *(rt::virtual_base::<Self, u8>(this, -3) as *mut *const rt::Table) = *vtt.add(3);
-        basic_filebuf::construct(&raw mut (*this).__sb);
+        filebuf::construct(&raw mut (*this).__sb);
     }
 
     #[inline]
     pub unsafe fn construct_with_s(this: *mut Self, __s: *const i8, __mode: u32) {
-        basic_ios::construct((this as *mut u8).add(offset_of!(Self, base)) as *mut basic_ios);
+        ios::construct((this as *mut u8).add(offset_of!(Self, base)) as *mut ios);
         Self::construct_base_with_s(this, basic_ofstream_vtt.p() as *const *const rt::Table, __s, __mode);
     }
 
@@ -413,49 +401,42 @@ impl basic_ofstream {
     pub unsafe fn construct_base_with_s(this: *mut Self, vtt: *const *const rt::Table, __s: *const i8, __mode: u32) {
         (*this).vptr = *vtt;
         *(rt::virtual_base::<Self, u8>(this, -3) as *mut *const rt::Table) = *vtt.add(3);
-        basic_ostream::construct_base_with_sb(
-            this as *mut basic_ostream,
-            vtt.add(1),
-            &raw mut (*this).__sb as *mut basic_streambuf,
-        );
+        ostream::construct_base_with_sb(this as *mut ostream, vtt.add(1), &raw mut (*this).__sb as *mut streambuf);
         (*this).vptr = *vtt;
         *(rt::virtual_base::<Self, u8>(this, -3) as *mut *const rt::Table) = *vtt.add(3);
-        basic_filebuf::construct(&raw mut (*this).__sb);
-        if basic_filebuf::open(&raw mut (*this).__sb, __s, __mode | ios_base::OUT).is_null() {
-            basic_ios::setstate(rt::virtual_base::<Self, basic_ios>(this, -3), ios_base::FAILBIT);
+        filebuf::construct(&raw mut (*this).__sb);
+        if filebuf::open(&raw mut (*this).__sb, __s, __mode | ios_base::OUT).is_null() {
+            ios::setstate(rt::virtual_base::<Self, ios>(this, -3), ios_base::FAILBIT);
         }
     }
 
     pub unsafe fn open_str(this: *mut Self, __s: *const i8, __mode: u32) {
-        if !basic_filebuf::open(&raw mut (*this).__sb, __s, __mode | ios_base::OUT).is_null() {
-            basic_ios::clear(rt::virtual_base::<Self, basic_ios>(this, -3), ios_base::GOODBIT);
+        if !filebuf::open(&raw mut (*this).__sb, __s, __mode | ios_base::OUT).is_null() {
+            ios::clear(rt::virtual_base::<Self, ios>(this, -3), ios_base::GOODBIT);
         } else {
-            basic_ios::setstate(rt::virtual_base::<Self, basic_ios>(this, -3), ios_base::FAILBIT);
+            ios::setstate(rt::virtual_base::<Self, ios>(this, -3), ios_base::FAILBIT);
         }
     }
 
-    pub unsafe fn open_string(this: *mut Self, __s: *const basic_string<i8>, __mode: u32) {
-        if !basic_filebuf::open_string(&raw mut (*this).__sb, __s, __mode | ios_base::OUT).is_null() {
-            basic_ios::clear(rt::virtual_base::<Self, basic_ios>(this, -3), ios_base::GOODBIT);
+    pub unsafe fn open_string(this: *mut Self, __s: *const string, __mode: u32) {
+        if !filebuf::open_string(&raw mut (*this).__sb, __s, __mode | ios_base::OUT).is_null() {
+            ios::clear(rt::virtual_base::<Self, ios>(this, -3), ios_base::GOODBIT);
         } else {
-            basic_ios::setstate(rt::virtual_base::<Self, basic_ios>(this, -3), ios_base::FAILBIT);
+            ios::setstate(rt::virtual_base::<Self, ios>(this, -3), ios_base::FAILBIT);
         }
     }
 
     #[inline]
     pub unsafe fn close(this: *mut Self) {
-        if basic_filebuf::close(&raw mut (*this).__sb).is_null() {
-            basic_ios::setstate(rt::virtual_base::<Self, basic_ios>(this, -3), ios_base::FAILBIT);
+        if filebuf::close(&raw mut (*this).__sb).is_null() {
+            ios::setstate(rt::virtual_base::<Self, ios>(this, -3), ios_base::FAILBIT);
         }
     }
 }
 
-impl Destroy<(), (), (), 0, 0, 0> for basic_ofstream {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { basic_ofstream::destroy(this) }
-}
+rt::forward!(ofstream as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
-impl rt::Destroy for basic_ofstream {
+impl rt::Destroy for ofstream {
     #[inline(always)]
-    unsafe fn destroy(this: *mut basic_ofstream) { basic_ofstream::destroy(this) }
+    unsafe fn destroy(this: *mut ofstream) { ofstream::destroy(this) }
 }

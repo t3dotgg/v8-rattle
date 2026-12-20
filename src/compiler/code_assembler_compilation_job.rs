@@ -4,17 +4,18 @@
 //
 // From src/compiler/code-assembler-compilation-job.h
 
-use crate::lib::functional::{__policy_storage, function, function_82};
-use crate::lib::memory::{UniquePtrJumpOptimizationInfo, UniquePtrTurbofanPipelineStatistics};
-use crate::lib::optional::{OptionalMoveBaseNodeOriginTable, optional_2};
+use crate::lib::functional::{__policy_storage, function, function_5};
+use crate::lib::memory::{Delete, default_delete, unique_ptr};
+use crate::lib::optional::OptionalNodeOriginTable;
+use crate::src::builtins::builtins::Builtin;
 use crate::src::builtins::profile_data_reader::ProfileDataFromFile;
-use crate::src::codegen::assembler::AssemblerOptions;
+use crate::src::codegen::assembler::{AssemblerOptions, JumpOptimizationInfo};
 use crate::src::codegen::compiler::TurbofanCompilationJob;
 use crate::src::codegen::optimized_compilation_info::OptimizedCompilationInfo;
 use crate::src::compiler::code_assembler::CodeAssemblerState;
 use crate::src::compiler::js_graph::JSGraph;
-use crate::src::compiler::node_origin_table::NodeOriginTable;
 use crate::src::compiler::pipeline::PipelineImpl;
+use crate::src::compiler::pipeline_statistics::TurbofanPipelineStatistics;
 use crate::src::compiler::raw_machine_assembler::RawMachineAssembler;
 use crate::src::compiler::zone_stats::ZoneStats;
 use crate::src::execution::isolate::Isolate;
@@ -30,7 +31,7 @@ use crate::src::zone::zone::Zone;
 pub struct CodeAssemblerCompilationJob {
     pub base: TurbofanCompilationJob,
     pub generator: function<*const __policy_storage, *mut CodeAssemblerState>,
-    pub installer: function_82,
+    pub installer: function_5<*const __policy_storage, Builtin, *mut Handle<Code>>,
     pub profile_data: *const ProfileDataFromFile,
     pub initial_graph_hash: i32,
     pub zone: Zone,
@@ -38,31 +39,43 @@ pub struct CodeAssemblerCompilationJob {
     pub code_assembler_state: CodeAssemblerState,
     pub assembler_options: AssemblerOptions,
     pub compilation_info: OptimizedCompilationInfo,
-    pub node_origins: optional_2<NodeOriginTable, OptionalMoveBaseNodeOriginTable>,
+    pub node_origins: OptionalNodeOriginTable,
     /// Conditionally allocated, depending on flags.
-    pub jump_opt: UniquePtrJumpOptimizationInfo,
-    pub pipeline_statistics: UniquePtrTurbofanPipelineStatistics,
+    pub jump_opt: unique_ptr<JumpOptimizationInfo, default_delete<JumpOptimizationInfo>>,
+    pub pipeline_statistics: unique_ptr<TurbofanPipelineStatistics, default_delete<TurbofanPipelineStatistics>>,
     /// Used to deterministically order finalization.
     pub finalize_order: i32,
 }
 
 impl CodeAssemblerCompilationJob {
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) {
+        ((**(this as *const *const CodeAssemblerCompilationJobVtable)).delete)(this)
+    }
+
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        *(this as *mut *const rt::Table) =
-            &raw const CODE_ASSEMBLER_COMPILATION_JOB_VTABLE.0.0.slots as *const rt::Table;
-        UniquePtrTurbofanPipelineStatistics::destroy_8::<Malloced>(&raw mut (*this).pipeline_statistics);
-        UniquePtrJumpOptimizationInfo::destroy_2::<()>(&raw mut (*this).jump_opt);
-        optional_2::<NodeOriginTable, OptionalMoveBaseNodeOriginTable>::destroy_8(&raw mut (*this).node_origins);
+        *(this as *mut *const rt::Table) = rt::table!(CODE_ASSEMBLER_COMPILATION_JOB_VTABLE);
+        unique_ptr::<TurbofanPipelineStatistics, default_delete<TurbofanPipelineStatistics>>::destroy_6::<Malloced>(
+            &raw mut (*this).pipeline_statistics,
+        );
+        unique_ptr::<JumpOptimizationInfo, default_delete<JumpOptimizationInfo>>::destroy_2::<()>(
+            &raw mut (*this).jump_opt,
+        );
+        OptionalNodeOriginTable::destroy_2(&raw mut (*this).node_origins);
         OptimizedCompilationInfo::destroy(&raw mut (*this).compilation_info);
         CodeAssemblerState::destroy(&raw mut (*this).code_assembler_state);
         ZoneStats::destroy(&raw mut (*this).zone_stats);
         Zone::destroy(&raw mut (*this).zone);
-        function_82::destroy(&raw mut (*this).installer);
+        function_5::<*const __policy_storage, Builtin, *mut Handle<Code>>::destroy(&raw mut (*this).installer);
         function::<*const __policy_storage, *mut CodeAssemblerState>::destroy(&raw mut (*this).generator);
         TurbofanCompilationJob::destroy(this as *mut TurbofanCompilationJob);
     }
+}
 
+rt::forward!(CodeAssemblerCompilationJob as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
+
+impl CodeAssemblerCompilationJob {
     #[inline]
     pub unsafe fn finalize_order(this: *const Self) -> i32 { (*this).finalize_order }
 

@@ -5,11 +5,11 @@
 // From src/trap-handler/handler-inside-posix.cc, src/trap-handler/handler-inside-posix.h
 
 use crate::imports::{pthread_sigmask, raise, sigaddset, sigemptyset};
-use crate::lib::atomic::AtomicBaseUsize;
+use crate::lib::atomic::{__atomic_base, __cxx_atomic_base_impl};
 use crate::lib::x86_64_linux_gnu::bits::siginfo_consts::{SI_ASYNCIO, SI_MESGQ, SI_QUEUE, SI_TIMER, SI_USER};
 use crate::lib::x86_64_linux_gnu::bits::types::siginfo_t::siginfo_t;
 use crate::lib::x86_64_linux_gnu::bits::types::sigset_t::__sigset_t;
-use crate::lib::x86_64_linux_gnu::sys::ucontext::ucontext_t;
+use crate::lib::x86_64_linux_gnu::sys::ucontext::{REG_R10, REG_RIP, ucontext_t};
 use crate::src::trap_handler::handler_inside::{is_accessed_memory_covered, is_fault_address_covered};
 use crate::src::trap_handler::handler_outside_posix::remove_trap_handler;
 use crate::src::trap_handler::handler_shared::G_LANDING_PAD;
@@ -111,14 +111,16 @@ pub unsafe fn try_handle_signal(signum: i32, info: *mut siginfo_t, context: *mut
     {
         rt::object!(unmask_oob_signal = UnmaskOobSignalScope::construct());
         let uc = context as *mut ucontext_t;
-        let context_ip = &raw mut (*uc).uc_mcontext.gregs[16];
+        let context_ip = &raw mut (*uc).uc_mcontext.gregs[REG_RIP as usize];
         let fault_addr = *context_ip as usize;
         if !is_fault_address_covered(fault_addr) {
             return false;
         }
         // Tell the caller to return to the landing pad.
-        *context_ip = AtomicBaseUsize::to_usize(&raw const (*G_LANDING_PAD.p()).base.base) as i64;
-        let fault_address_reg = &raw mut (*uc).uc_mcontext.gregs[2];
+        *context_ip =
+            __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::to_usize(&raw const (*G_LANDING_PAD.p()).base.base)
+                as i64;
+        let fault_address_reg = &raw mut (*uc).uc_mcontext.gregs[REG_R10 as usize];
         *fault_address_reg = fault_addr as i64;
     }
     true

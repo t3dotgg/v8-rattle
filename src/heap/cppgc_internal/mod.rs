@@ -54,3 +54,9 @@ pub mod unmarker;
 pub mod virtual_memory;
 pub mod visitor;
 pub mod write_barrier;
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../../embed/src/heap/cppgc_internal/mod.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

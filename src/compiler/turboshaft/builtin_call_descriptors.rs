@@ -5,17 +5,16 @@
 // From src/compiler/turboshaft/builtin-call-descriptors.h
 
 use crate::builtin_definitions::builtin;
-use crate::opaque::{CanThrowTag, LazyDeoptOnThrowTag};
 use crate::src::base::flags::{Flags, bitand_4};
 use crate::src::base::small_vector::SmallVector;
-use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::strong_alias::{CanThrow, LazyDeoptOnThrow};
 use crate::src::builtins::builtins::{Builtin, Builtins};
 use crate::src::common::globals::StubCallMode;
 use crate::src::compiler::js_operator::JSWasmCallParameters;
 use crate::src::compiler::linkage::{CallDescriptorFlag, Linkage};
 use crate::src::compiler::operator::OperatorProperty;
-use crate::src::compiler::turboshaft::call_descriptors_util::{IndexTag, IndexTag0};
-use crate::src::compiler::turboshaft::index::{FloatWithBits, OpIndex, V, VNumber, VStringUndefined, WordWithBits};
+use crate::src::compiler::turboshaft::call_descriptors_util::{CollectArguments, IndexTag, IndexTag0};
+use crate::src::compiler::turboshaft::index::{Float64, OpIndex, V, Word32, Word64};
 use crate::src::compiler::turboshaft::operations::{EffectDimensions, OpEffects, TSCallDescriptor};
 use crate::src::objects::contexts::Context;
 use crate::src::objects::feedback_cell::FeedbackCell;
@@ -24,14 +23,17 @@ use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::name::Name;
 use crate::src::objects::objects::Object;
+use crate::src::objects::oddball::Undefined;
 use crate::src::objects::scope_info::ScopeInfo;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::String;
 use crate::src::objects::turbofan_types::TurbofanType;
-use crate::src::objects::union::{UnionHeapNumberString, UnionStringBigInt};
+use crate::src::objects::union::{Number, Union, UnionBooleanSmi};
 use crate::src::wasm::wasm_objects::WasmTrustedInstanceData;
 use crate::src::zone::zone::Zone;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::objects::union::JSAnyNotNumber;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -42,10 +44,10 @@ pub struct BuiltinDescriptor<Derived> {
 
 impl BuiltinDescriptor<BuiltinAdd> {
     #[inline]
-    pub unsafe fn create_builtin_add(
+    pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         caller_can_deopt: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(BuiltinAdd::FUNCTION);
@@ -66,11 +68,7 @@ impl BuiltinDescriptor<BuiltinAdd> {
         let can_throw = bitand_4::<OperatorProperty, u8>(BuiltinAdd::PROPERTIES, OperatorProperty::NoThrow).not();
         TSCallDescriptor::create(
             descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
-            },
+            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
             std::ptr::null::<JSWasmCallParameters>(),
@@ -80,10 +78,10 @@ impl BuiltinDescriptor<BuiltinAdd> {
 
 impl BuiltinDescriptor<BitwiseAnd> {
     #[inline]
-    pub unsafe fn create_bitwise_and(
+    pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         caller_can_deopt: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(BitwiseAnd::FUNCTION);
@@ -104,11 +102,7 @@ impl BuiltinDescriptor<BitwiseAnd> {
         let can_throw = bitand_4::<OperatorProperty, u8>(BitwiseAnd::PROPERTIES, OperatorProperty::NoThrow).not();
         TSCallDescriptor::create(
             descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
-            },
+            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
             std::ptr::null::<JSWasmCallParameters>(),
@@ -118,10 +112,10 @@ impl BuiltinDescriptor<BitwiseAnd> {
 
 impl BuiltinDescriptor<BitwiseNot> {
     #[inline]
-    pub unsafe fn create_bitwise_not(
+    pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         caller_can_deopt: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(BitwiseNot::FUNCTION);
@@ -142,11 +136,7 @@ impl BuiltinDescriptor<BitwiseNot> {
         let can_throw = bitand_4::<OperatorProperty, u8>(BitwiseNot::PROPERTIES, OperatorProperty::NoThrow).not();
         TSCallDescriptor::create(
             descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
-            },
+            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
             std::ptr::null::<JSWasmCallParameters>(),
@@ -156,10 +146,10 @@ impl BuiltinDescriptor<BitwiseNot> {
 
 impl BuiltinDescriptor<BitwiseOr> {
     #[inline]
-    pub unsafe fn create_bitwise_or(
+    pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         caller_can_deopt: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(BitwiseOr::FUNCTION);
@@ -180,11 +170,7 @@ impl BuiltinDescriptor<BitwiseOr> {
         let can_throw = bitand_4::<OperatorProperty, u8>(BitwiseOr::PROPERTIES, OperatorProperty::NoThrow).not();
         TSCallDescriptor::create(
             descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
-            },
+            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
             std::ptr::null::<JSWasmCallParameters>(),
@@ -194,10 +180,10 @@ impl BuiltinDescriptor<BitwiseOr> {
 
 impl BuiltinDescriptor<BitwiseXor> {
     #[inline]
-    pub unsafe fn create_bitwise_xor(
+    pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         caller_can_deopt: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(BitwiseXor::FUNCTION);
@@ -218,11 +204,7 @@ impl BuiltinDescriptor<BitwiseXor> {
         let can_throw = bitand_4::<OperatorProperty, u8>(BitwiseXor::PROPERTIES, OperatorProperty::NoThrow).not();
         TSCallDescriptor::create(
             descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
-            },
+            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
             std::ptr::null::<JSWasmCallParameters>(),
@@ -232,10 +214,10 @@ impl BuiltinDescriptor<BitwiseXor> {
 
 impl BuiltinDescriptor<BuiltinCheckMaglevType> {
     #[inline]
-    pub unsafe fn create_check_maglev_type(
+    pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         caller_can_deopt: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(BuiltinCheckMaglevType::FUNCTION);
@@ -257,11 +239,7 @@ impl BuiltinDescriptor<BuiltinCheckMaglevType> {
             bitand_4::<OperatorProperty, u8>(BuiltinCheckMaglevType::PROPERTIES, OperatorProperty::NoThrow).not();
         TSCallDescriptor::create(
             descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
-            },
+            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
             std::ptr::null::<JSWasmCallParameters>(),
@@ -271,10 +249,10 @@ impl BuiltinDescriptor<BuiltinCheckMaglevType> {
 
 impl BuiltinDescriptor<CheckTurbofanType> {
     #[inline]
-    pub unsafe fn create_check_turbofan_type(
+    pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         caller_can_deopt: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(CheckTurbofanType::FUNCTION);
@@ -296,11 +274,7 @@ impl BuiltinDescriptor<CheckTurbofanType> {
             bitand_4::<OperatorProperty, u8>(CheckTurbofanType::PROPERTIES, OperatorProperty::NoThrow).not();
         TSCallDescriptor::create(
             descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
-            },
+            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
             std::ptr::null::<JSWasmCallParameters>(),
@@ -310,10 +284,10 @@ impl BuiltinDescriptor<CheckTurbofanType> {
 
 impl BuiltinDescriptor<CopyFastSmiOrObjectElements> {
     #[inline]
-    pub unsafe fn create_copy_fast_smi_or_object_elements(
+    pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         caller_can_deopt: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(CopyFastSmiOrObjectElements::FUNCTION);
@@ -335,11 +309,7 @@ impl BuiltinDescriptor<CopyFastSmiOrObjectElements> {
             bitand_4::<OperatorProperty, u8>(CopyFastSmiOrObjectElements::PROPERTIES, OperatorProperty::NoThrow).not();
         TSCallDescriptor::create(
             descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
-            },
+            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
             std::ptr::null::<JSWasmCallParameters>(),
@@ -349,10 +319,10 @@ impl BuiltinDescriptor<CopyFastSmiOrObjectElements> {
 
 impl<const N: i32> BuiltinDescriptor<BuiltinCreateFunctionContext<N>> {
     #[inline]
-    pub unsafe fn create_stub_call_mode<const M: i32>(
+    pub unsafe fn create<const M: i32>(
         call_mode: StubCallMode,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         caller_can_deopt: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(M);
@@ -374,11 +344,7 @@ impl<const N: i32> BuiltinDescriptor<BuiltinCreateFunctionContext<N>> {
             bitand_4::<OperatorProperty, u8>(CREATE_FUNCTION_CONTEXT_PROPERTIES, OperatorProperty::NoThrow).not();
         TSCallDescriptor::create(
             descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
-            },
+            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
             std::ptr::null::<JSWasmCallParameters>(),
@@ -388,10 +354,10 @@ impl<const N: i32> BuiltinDescriptor<BuiltinCreateFunctionContext<N>> {
 
 impl BuiltinDescriptor<BuiltinDecrement> {
     #[inline]
-    pub unsafe fn create_builtin_decrement(
+    pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         caller_can_deopt: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(BuiltinDecrement::FUNCTION);
@@ -412,11 +378,7 @@ impl BuiltinDescriptor<BuiltinDecrement> {
         let can_throw = bitand_4::<OperatorProperty, u8>(BuiltinDecrement::PROPERTIES, OperatorProperty::NoThrow).not();
         TSCallDescriptor::create(
             descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
-            },
+            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
             std::ptr::null::<JSWasmCallParameters>(),
@@ -426,10 +388,10 @@ impl BuiltinDescriptor<BuiltinDecrement> {
 
 impl BuiltinDescriptor<DetachContextCell> {
     #[inline]
-    pub unsafe fn create_detach_context_cell(
+    pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         caller_can_deopt: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(DetachContextCell::FUNCTION);
@@ -451,11 +413,7 @@ impl BuiltinDescriptor<DetachContextCell> {
             bitand_4::<OperatorProperty, u8>(DetachContextCell::PROPERTIES, OperatorProperty::NoThrow).not();
         TSCallDescriptor::create(
             descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
-            },
+            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
             std::ptr::null::<JSWasmCallParameters>(),
@@ -465,10 +423,10 @@ impl BuiltinDescriptor<DetachContextCell> {
 
 impl BuiltinDescriptor<BuiltinDivide> {
     #[inline]
-    pub unsafe fn create_builtin_divide(
+    pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         caller_can_deopt: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(BuiltinDivide::FUNCTION);
@@ -489,11 +447,7 @@ impl BuiltinDescriptor<BuiltinDivide> {
         let can_throw = bitand_4::<OperatorProperty, u8>(BuiltinDivide::PROPERTIES, OperatorProperty::NoThrow).not();
         TSCallDescriptor::create(
             descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
-            },
+            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
             std::ptr::null::<JSWasmCallParameters>(),
@@ -503,10 +457,10 @@ impl BuiltinDescriptor<BuiltinDivide> {
 
 impl BuiltinDescriptor<BuiltinEqual> {
     #[inline]
-    pub unsafe fn create_builtin_equal(
+    pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         caller_can_deopt: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(BuiltinEqual::FUNCTION);
@@ -527,11 +481,7 @@ impl BuiltinDescriptor<BuiltinEqual> {
         let can_throw = bitand_4::<OperatorProperty, u8>(BuiltinEqual::PROPERTIES, OperatorProperty::NoThrow).not();
         TSCallDescriptor::create(
             descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
-            },
+            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
             std::ptr::null::<JSWasmCallParameters>(),
@@ -541,10 +491,10 @@ impl BuiltinDescriptor<BuiltinEqual> {
 
 impl BuiltinDescriptor<BuiltinExponentiate> {
     #[inline]
-    pub unsafe fn create_builtin_exponentiate(
+    pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         caller_can_deopt: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(BuiltinExponentiate::FUNCTION);
@@ -566,11 +516,7 @@ impl BuiltinDescriptor<BuiltinExponentiate> {
             bitand_4::<OperatorProperty, u8>(BuiltinExponentiate::PROPERTIES, OperatorProperty::NoThrow).not();
         TSCallDescriptor::create(
             descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
-            },
+            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
             std::ptr::null::<JSWasmCallParameters>(),
@@ -580,10 +526,10 @@ impl BuiltinDescriptor<BuiltinExponentiate> {
 
 impl BuiltinDescriptor<FastNewClosure> {
     #[inline]
-    pub unsafe fn create_fast_new_closure(
+    pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         caller_can_deopt: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(FastNewClosure::FUNCTION);
@@ -604,11 +550,7 @@ impl BuiltinDescriptor<FastNewClosure> {
         let can_throw = bitand_4::<OperatorProperty, u8>(FastNewClosure::PROPERTIES, OperatorProperty::NoThrow).not();
         TSCallDescriptor::create(
             descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
-            },
+            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
             std::ptr::null::<JSWasmCallParameters>(),
@@ -618,10 +560,10 @@ impl BuiltinDescriptor<FastNewClosure> {
 
 impl<const N: i32> BuiltinDescriptor<FindOrderedHashEntry<N>> {
     #[inline]
-    pub unsafe fn create_stub_call_mode_2<const M: i32>(
+    pub unsafe fn create<const M: i32>(
         call_mode: StubCallMode,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         caller_can_deopt: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(M);
@@ -643,11 +585,7 @@ impl<const N: i32> BuiltinDescriptor<FindOrderedHashEntry<N>> {
             bitand_4::<OperatorProperty, u8>(FIND_ORDERED_HASH_ENTRY_PROPERTIES, OperatorProperty::NoThrow).not();
         TSCallDescriptor::create(
             descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
-            },
+            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
             std::ptr::null::<JSWasmCallParameters>(),
@@ -657,10 +595,10 @@ impl<const N: i32> BuiltinDescriptor<FindOrderedHashEntry<N>> {
 
 impl BuiltinDescriptor<BuiltinFloat64ToString> {
     #[inline]
-    pub unsafe fn create_float64_to_string(
+    pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         caller_can_deopt: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(BuiltinFloat64ToString::FUNCTION);
@@ -682,11 +620,7 @@ impl BuiltinDescriptor<BuiltinFloat64ToString> {
             bitand_4::<OperatorProperty, u8>(BuiltinFloat64ToString::PROPERTIES, OperatorProperty::NoThrow).not();
         TSCallDescriptor::create(
             descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
-            },
+            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
             std::ptr::null::<JSWasmCallParameters>(),
@@ -696,10 +630,10 @@ impl BuiltinDescriptor<BuiltinFloat64ToString> {
 
 impl BuiltinDescriptor<GreaterThan> {
     #[inline]
-    pub unsafe fn create_greater_than(
+    pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         caller_can_deopt: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(GreaterThan::FUNCTION);
@@ -720,11 +654,7 @@ impl BuiltinDescriptor<GreaterThan> {
         let can_throw = bitand_4::<OperatorProperty, u8>(GreaterThan::PROPERTIES, OperatorProperty::NoThrow).not();
         TSCallDescriptor::create(
             descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
-            },
+            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
             std::ptr::null::<JSWasmCallParameters>(),
@@ -734,10 +664,10 @@ impl BuiltinDescriptor<GreaterThan> {
 
 impl BuiltinDescriptor<GreaterThanOrEqual> {
     #[inline]
-    pub unsafe fn create_greater_than_or_equal(
+    pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         caller_can_deopt: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(GreaterThanOrEqual::FUNCTION);
@@ -759,11 +689,7 @@ impl BuiltinDescriptor<GreaterThanOrEqual> {
             bitand_4::<OperatorProperty, u8>(GreaterThanOrEqual::PROPERTIES, OperatorProperty::NoThrow).not();
         TSCallDescriptor::create(
             descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
-            },
+            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
             std::ptr::null::<JSWasmCallParameters>(),
@@ -773,10 +699,10 @@ impl BuiltinDescriptor<GreaterThanOrEqual> {
 
 impl<const N: i32> BuiltinDescriptor<GrowFastElements<N>> {
     #[inline]
-    pub unsafe fn create_stub_call_mode_3<const M: i32>(
+    pub unsafe fn create<const M: i32>(
         call_mode: StubCallMode,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         caller_can_deopt: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(M);
@@ -798,11 +724,7 @@ impl<const N: i32> BuiltinDescriptor<GrowFastElements<N>> {
             bitand_4::<OperatorProperty, u8>(GROW_FAST_ELEMENTS_PROPERTIES, OperatorProperty::NoThrow).not();
         TSCallDescriptor::create(
             descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
-            },
+            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
             std::ptr::null::<JSWasmCallParameters>(),
@@ -812,10 +734,10 @@ impl<const N: i32> BuiltinDescriptor<GrowFastElements<N>> {
 
 impl BuiltinDescriptor<BuiltinIncrement> {
     #[inline]
-    pub unsafe fn create_builtin_increment(
+    pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         caller_can_deopt: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(BuiltinIncrement::FUNCTION);
@@ -836,11 +758,7 @@ impl BuiltinDescriptor<BuiltinIncrement> {
         let can_throw = bitand_4::<OperatorProperty, u8>(BuiltinIncrement::PROPERTIES, OperatorProperty::NoThrow).not();
         TSCallDescriptor::create(
             descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
-            },
+            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
             std::ptr::null::<JSWasmCallParameters>(),
@@ -850,10 +768,10 @@ impl BuiltinDescriptor<BuiltinIncrement> {
 
 impl BuiltinDescriptor<BuiltinInt32ToString> {
     #[inline]
-    pub unsafe fn create_int32_to_string(
+    pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         caller_can_deopt: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(BuiltinInt32ToString::FUNCTION);
@@ -875,11 +793,7 @@ impl BuiltinDescriptor<BuiltinInt32ToString> {
             bitand_4::<OperatorProperty, u8>(BuiltinInt32ToString::PROPERTIES, OperatorProperty::NoThrow).not();
         TSCallDescriptor::create(
             descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
-            },
+            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
             std::ptr::null::<JSWasmCallParameters>(),
@@ -889,10 +803,10 @@ impl BuiltinDescriptor<BuiltinInt32ToString> {
 
 impl BuiltinDescriptor<LessThan> {
     #[inline]
-    pub unsafe fn create_less_than(
+    pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         caller_can_deopt: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(LessThan::FUNCTION);
@@ -913,11 +827,7 @@ impl BuiltinDescriptor<LessThan> {
         let can_throw = bitand_4::<OperatorProperty, u8>(LessThan::PROPERTIES, OperatorProperty::NoThrow).not();
         TSCallDescriptor::create(
             descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
-            },
+            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
             std::ptr::null::<JSWasmCallParameters>(),
@@ -927,10 +837,10 @@ impl BuiltinDescriptor<LessThan> {
 
 impl BuiltinDescriptor<LessThanOrEqual> {
     #[inline]
-    pub unsafe fn create_less_than_or_equal(
+    pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         caller_can_deopt: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(LessThanOrEqual::FUNCTION);
@@ -951,11 +861,7 @@ impl BuiltinDescriptor<LessThanOrEqual> {
         let can_throw = bitand_4::<OperatorProperty, u8>(LessThanOrEqual::PROPERTIES, OperatorProperty::NoThrow).not();
         TSCallDescriptor::create(
             descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
-            },
+            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
             std::ptr::null::<JSWasmCallParameters>(),
@@ -965,10 +871,10 @@ impl BuiltinDescriptor<LessThanOrEqual> {
 
 impl BuiltinDescriptor<BuiltinLoadIC> {
     #[inline]
-    pub unsafe fn create_load_ic(
+    pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         caller_can_deopt: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(BuiltinLoadIC::FUNCTION);
@@ -989,11 +895,7 @@ impl BuiltinDescriptor<BuiltinLoadIC> {
         let can_throw = bitand_4::<OperatorProperty, u8>(BuiltinLoadIC::PROPERTIES, OperatorProperty::NoThrow).not();
         TSCallDescriptor::create(
             descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
-            },
+            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
             std::ptr::null::<JSWasmCallParameters>(),
@@ -1003,10 +905,10 @@ impl BuiltinDescriptor<BuiltinLoadIC> {
 
 impl BuiltinDescriptor<LoadSuperIC> {
     #[inline]
-    pub unsafe fn create_load_super_ic(
+    pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         caller_can_deopt: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(LoadSuperIC::FUNCTION);
@@ -1027,11 +929,7 @@ impl BuiltinDescriptor<LoadSuperIC> {
         let can_throw = bitand_4::<OperatorProperty, u8>(LoadSuperIC::PROPERTIES, OperatorProperty::NoThrow).not();
         TSCallDescriptor::create(
             descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
-            },
+            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
             std::ptr::null::<JSWasmCallParameters>(),
@@ -1041,10 +939,10 @@ impl BuiltinDescriptor<LoadSuperIC> {
 
 impl BuiltinDescriptor<BuiltinModulus> {
     #[inline]
-    pub unsafe fn create_builtin_modulus(
+    pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         caller_can_deopt: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(BuiltinModulus::FUNCTION);
@@ -1065,11 +963,7 @@ impl BuiltinDescriptor<BuiltinModulus> {
         let can_throw = bitand_4::<OperatorProperty, u8>(BuiltinModulus::PROPERTIES, OperatorProperty::NoThrow).not();
         TSCallDescriptor::create(
             descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
-            },
+            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
             std::ptr::null::<JSWasmCallParameters>(),
@@ -1079,10 +973,10 @@ impl BuiltinDescriptor<BuiltinModulus> {
 
 impl BuiltinDescriptor<BuiltinMultiply> {
     #[inline]
-    pub unsafe fn create_builtin_multiply(
+    pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         caller_can_deopt: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(BuiltinMultiply::FUNCTION);
@@ -1103,11 +997,7 @@ impl BuiltinDescriptor<BuiltinMultiply> {
         let can_throw = bitand_4::<OperatorProperty, u8>(BuiltinMultiply::PROPERTIES, OperatorProperty::NoThrow).not();
         TSCallDescriptor::create(
             descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
-            },
+            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
             std::ptr::null::<JSWasmCallParameters>(),
@@ -1117,10 +1007,10 @@ impl BuiltinDescriptor<BuiltinMultiply> {
 
 impl BuiltinDescriptor<BuiltinNegate> {
     #[inline]
-    pub unsafe fn create_builtin_negate(
+    pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         caller_can_deopt: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(BuiltinNegate::FUNCTION);
@@ -1141,11 +1031,7 @@ impl BuiltinDescriptor<BuiltinNegate> {
         let can_throw = bitand_4::<OperatorProperty, u8>(BuiltinNegate::PROPERTIES, OperatorProperty::NoThrow).not();
         TSCallDescriptor::create(
             descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
-            },
+            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
             std::ptr::null::<JSWasmCallParameters>(),
@@ -1158,7 +1044,7 @@ impl<const N: i32> BuiltinDescriptor<NewArgumentsElements<N>> {
     pub unsafe fn create<const M: i32>(
         call_mode: StubCallMode,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         caller_can_deopt: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(M);
@@ -1180,11 +1066,7 @@ impl<const N: i32> BuiltinDescriptor<NewArgumentsElements<N>> {
             bitand_4::<OperatorProperty, u8>(NEW_ARGUMENTS_ELEMENTS_PROPERTIES, OperatorProperty::NoThrow).not();
         TSCallDescriptor::create(
             descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
-            },
+            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
             std::ptr::null::<JSWasmCallParameters>(),
@@ -1194,10 +1076,10 @@ impl<const N: i32> BuiltinDescriptor<NewArgumentsElements<N>> {
 
 impl BuiltinDescriptor<BuiltinNumberToString> {
     #[inline]
-    pub unsafe fn create_number_to_string(
+    pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         caller_can_deopt: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(BuiltinNumberToString::FUNCTION);
@@ -1219,11 +1101,7 @@ impl BuiltinDescriptor<BuiltinNumberToString> {
             bitand_4::<OperatorProperty, u8>(BuiltinNumberToString::PROPERTIES, OperatorProperty::NoThrow).not();
         TSCallDescriptor::create(
             descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
-            },
+            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
             std::ptr::null::<JSWasmCallParameters>(),
@@ -1233,10 +1111,10 @@ impl BuiltinDescriptor<BuiltinNumberToString> {
 
 impl BuiltinDescriptor<PlainPrimitiveToNumber> {
     #[inline]
-    pub unsafe fn create_plain_primitive_to_number(
+    pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         caller_can_deopt: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(PlainPrimitiveToNumber::FUNCTION);
@@ -1258,11 +1136,7 @@ impl BuiltinDescriptor<PlainPrimitiveToNumber> {
             bitand_4::<OperatorProperty, u8>(PlainPrimitiveToNumber::PROPERTIES, OperatorProperty::NoThrow).not();
         TSCallDescriptor::create(
             descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
-            },
+            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
             std::ptr::null::<JSWasmCallParameters>(),
@@ -1272,10 +1146,10 @@ impl BuiltinDescriptor<PlainPrimitiveToNumber> {
 
 impl BuiltinDescriptor<SameValue> {
     #[inline]
-    pub unsafe fn create_same_value(
+    pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         caller_can_deopt: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(SameValue::FUNCTION);
@@ -1296,11 +1170,7 @@ impl BuiltinDescriptor<SameValue> {
         let can_throw = bitand_4::<OperatorProperty, u8>(SameValue::PROPERTIES, OperatorProperty::NoThrow).not();
         TSCallDescriptor::create(
             descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
-            },
+            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
             std::ptr::null::<JSWasmCallParameters>(),
@@ -1310,10 +1180,10 @@ impl BuiltinDescriptor<SameValue> {
 
 impl BuiltinDescriptor<SameValueNumbersOnly> {
     #[inline]
-    pub unsafe fn create_same_value_numbers_only(
+    pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         caller_can_deopt: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(SameValueNumbersOnly::FUNCTION);
@@ -1335,11 +1205,7 @@ impl BuiltinDescriptor<SameValueNumbersOnly> {
             bitand_4::<OperatorProperty, u8>(SameValueNumbersOnly::PROPERTIES, OperatorProperty::NoThrow).not();
         TSCallDescriptor::create(
             descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
-            },
+            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
             std::ptr::null::<JSWasmCallParameters>(),
@@ -1349,10 +1215,10 @@ impl BuiltinDescriptor<SameValueNumbersOnly> {
 
 impl BuiltinDescriptor<ShiftLeft> {
     #[inline]
-    pub unsafe fn create_shift_left(
+    pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         caller_can_deopt: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(ShiftLeft::FUNCTION);
@@ -1373,11 +1239,7 @@ impl BuiltinDescriptor<ShiftLeft> {
         let can_throw = bitand_4::<OperatorProperty, u8>(ShiftLeft::PROPERTIES, OperatorProperty::NoThrow).not();
         TSCallDescriptor::create(
             descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
-            },
+            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
             std::ptr::null::<JSWasmCallParameters>(),
@@ -1385,38 +1247,33 @@ impl BuiltinDescriptor<ShiftLeft> {
     }
 }
 
-impl BuiltinDescriptor<BuiltinShiftRight> {
+impl BuiltinDescriptor<ShiftRight> {
     #[inline]
-    pub unsafe fn create_shift_right(
+    pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         caller_can_deopt: bool,
     ) -> *const TSCallDescriptor {
-        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(BuiltinShiftRight::FUNCTION);
+        let interface_descriptor = Builtins::CallInterfaceDescriptorFor(ShiftRight::FUNCTION);
         let descriptor = Linkage::get_stub_call_descriptor(
             zone,
             &raw const interface_descriptor,
             interface_descriptor.get_stack_parameter_count(),
             <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(
-                if BuiltinShiftRight::CAN_TRIGGER_LAZY_DEOPT && caller_can_deopt {
+                if ShiftRight::CAN_TRIGGER_LAZY_DEOPT && caller_can_deopt {
                     CallDescriptorFlag::NeedsFrameState
                 } else {
                     CallDescriptorFlag::NoFlags
                 },
             ),
-            BuiltinShiftRight::PROPERTIES,
+            ShiftRight::PROPERTIES,
             call_mode,
         );
-        let can_throw =
-            bitand_4::<OperatorProperty, u8>(BuiltinShiftRight::PROPERTIES, OperatorProperty::NoThrow).not();
+        let can_throw = bitand_4::<OperatorProperty, u8>(ShiftRight::PROPERTIES, OperatorProperty::NoThrow).not();
         TSCallDescriptor::create(
             descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
-            },
+            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
             std::ptr::null::<JSWasmCallParameters>(),
@@ -1426,10 +1283,10 @@ impl BuiltinDescriptor<BuiltinShiftRight> {
 
 impl BuiltinDescriptor<ShiftRightLogical> {
     #[inline]
-    pub unsafe fn create_shift_right_logical(
+    pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         caller_can_deopt: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(ShiftRightLogical::FUNCTION);
@@ -1451,11 +1308,7 @@ impl BuiltinDescriptor<ShiftRightLogical> {
             bitand_4::<OperatorProperty, u8>(ShiftRightLogical::PROPERTIES, OperatorProperty::NoThrow).not();
         TSCallDescriptor::create(
             descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
-            },
+            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
             std::ptr::null::<JSWasmCallParameters>(),
@@ -1465,10 +1318,10 @@ impl BuiltinDescriptor<ShiftRightLogical> {
 
 impl BuiltinDescriptor<BuiltinSmiToString> {
     #[inline]
-    pub unsafe fn create_smi_to_string(
+    pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         caller_can_deopt: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(BuiltinSmiToString::FUNCTION);
@@ -1490,11 +1343,7 @@ impl BuiltinDescriptor<BuiltinSmiToString> {
             bitand_4::<OperatorProperty, u8>(BuiltinSmiToString::PROPERTIES, OperatorProperty::NoThrow).not();
         TSCallDescriptor::create(
             descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
-            },
+            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
             std::ptr::null::<JSWasmCallParameters>(),
@@ -1504,10 +1353,10 @@ impl BuiltinDescriptor<BuiltinSmiToString> {
 
 impl BuiltinDescriptor<StrictEqual> {
     #[inline]
-    pub unsafe fn create_strict_equal(
+    pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         caller_can_deopt: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(StrictEqual::FUNCTION);
@@ -1528,11 +1377,7 @@ impl BuiltinDescriptor<StrictEqual> {
         let can_throw = bitand_4::<OperatorProperty, u8>(StrictEqual::PROPERTIES, OperatorProperty::NoThrow).not();
         TSCallDescriptor::create(
             descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
-            },
+            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
             std::ptr::null::<JSWasmCallParameters>(),
@@ -1542,10 +1387,10 @@ impl BuiltinDescriptor<StrictEqual> {
 
 impl BuiltinDescriptor<StringAddNoMapCheck> {
     #[inline]
-    pub unsafe fn create_string_add_no_map_check(
+    pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         caller_can_deopt: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(StringAddNoMapCheck::FUNCTION);
@@ -1567,11 +1412,7 @@ impl BuiltinDescriptor<StringAddNoMapCheck> {
             bitand_4::<OperatorProperty, u8>(StringAddNoMapCheck::PROPERTIES, OperatorProperty::NoThrow).not();
         TSCallDescriptor::create(
             descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
-            },
+            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
             std::ptr::null::<JSWasmCallParameters>(),
@@ -1581,10 +1422,10 @@ impl BuiltinDescriptor<StringAddNoMapCheck> {
 
 impl<const N: i32> BuiltinDescriptor<BuiltinStringComparison<N>> {
     #[inline]
-    pub unsafe fn create_stub_call_mode_4<const M: i32>(
+    pub unsafe fn create<const M: i32>(
         call_mode: StubCallMode,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         caller_can_deopt: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(M);
@@ -1605,11 +1446,7 @@ impl<const N: i32> BuiltinDescriptor<BuiltinStringComparison<N>> {
         let can_throw = bitand_4::<OperatorProperty, u8>(STRING_COMPARISON_PROPERTIES, OperatorProperty::NoThrow).not();
         TSCallDescriptor::create(
             descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
-            },
+            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
             std::ptr::null::<JSWasmCallParameters>(),
@@ -1619,10 +1456,10 @@ impl<const N: i32> BuiltinDescriptor<BuiltinStringComparison<N>> {
 
 impl BuiltinDescriptor<BuiltinStringEqual> {
     #[inline]
-    pub unsafe fn create_string_equal(
+    pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         caller_can_deopt: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(BuiltinStringEqual::FUNCTION);
@@ -1644,11 +1481,7 @@ impl BuiltinDescriptor<BuiltinStringEqual> {
             bitand_4::<OperatorProperty, u8>(BuiltinStringEqual::PROPERTIES, OperatorProperty::NoThrow).not();
         TSCallDescriptor::create(
             descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
-            },
+            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
             std::ptr::null::<JSWasmCallParameters>(),
@@ -1658,10 +1491,10 @@ impl BuiltinDescriptor<BuiltinStringEqual> {
 
 impl BuiltinDescriptor<StringFastLocaleCompare> {
     #[inline]
-    pub unsafe fn create_string_fast_locale_compare(
+    pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         caller_can_deopt: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(StringFastLocaleCompare::FUNCTION);
@@ -1683,11 +1516,7 @@ impl BuiltinDescriptor<StringFastLocaleCompare> {
             bitand_4::<OperatorProperty, u8>(StringFastLocaleCompare::PROPERTIES, OperatorProperty::NoThrow).not();
         TSCallDescriptor::create(
             descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
-            },
+            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
             std::ptr::null::<JSWasmCallParameters>(),
@@ -1697,10 +1526,10 @@ impl BuiltinDescriptor<StringFastLocaleCompare> {
 
 impl BuiltinDescriptor<StringFromCodePointAt> {
     #[inline]
-    pub unsafe fn create_string_from_code_point_at(
+    pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         caller_can_deopt: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(StringFromCodePointAt::FUNCTION);
@@ -1722,11 +1551,7 @@ impl BuiltinDescriptor<StringFromCodePointAt> {
             bitand_4::<OperatorProperty, u8>(StringFromCodePointAt::PROPERTIES, OperatorProperty::NoThrow).not();
         TSCallDescriptor::create(
             descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
-            },
+            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
             std::ptr::null::<JSWasmCallParameters>(),
@@ -1736,10 +1561,10 @@ impl BuiltinDescriptor<StringFromCodePointAt> {
 
 impl BuiltinDescriptor<BuiltinStringIndexOf> {
     #[inline]
-    pub unsafe fn create_string_index_of(
+    pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         caller_can_deopt: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(BuiltinStringIndexOf::FUNCTION);
@@ -1761,11 +1586,7 @@ impl BuiltinDescriptor<BuiltinStringIndexOf> {
             bitand_4::<OperatorProperty, u8>(BuiltinStringIndexOf::PROPERTIES, OperatorProperty::NoThrow).not();
         TSCallDescriptor::create(
             descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
-            },
+            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
             std::ptr::null::<JSWasmCallParameters>(),
@@ -1775,10 +1596,10 @@ impl BuiltinDescriptor<BuiltinStringIndexOf> {
 
 impl BuiltinDescriptor<BuiltinStringSubstring> {
     #[inline]
-    pub unsafe fn create_string_substring(
+    pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         caller_can_deopt: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(BuiltinStringSubstring::FUNCTION);
@@ -1800,11 +1621,7 @@ impl BuiltinDescriptor<BuiltinStringSubstring> {
             bitand_4::<OperatorProperty, u8>(BuiltinStringSubstring::PROPERTIES, OperatorProperty::NoThrow).not();
         TSCallDescriptor::create(
             descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
-            },
+            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
             std::ptr::null::<JSWasmCallParameters>(),
@@ -1814,10 +1631,10 @@ impl BuiltinDescriptor<BuiltinStringSubstring> {
 
 impl BuiltinDescriptor<StringToLowerCaseIntl> {
     #[inline]
-    pub unsafe fn create_string_to_lower_case_intl(
+    pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         caller_can_deopt: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(StringToLowerCaseIntl::FUNCTION);
@@ -1839,11 +1656,7 @@ impl BuiltinDescriptor<StringToLowerCaseIntl> {
             bitand_4::<OperatorProperty, u8>(StringToLowerCaseIntl::PROPERTIES, OperatorProperty::NoThrow).not();
         TSCallDescriptor::create(
             descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
-            },
+            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
             std::ptr::null::<JSWasmCallParameters>(),
@@ -1853,10 +1666,10 @@ impl BuiltinDescriptor<StringToLowerCaseIntl> {
 
 impl BuiltinDescriptor<StringToNumber> {
     #[inline]
-    pub unsafe fn create_string_to_number(
+    pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         caller_can_deopt: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(StringToNumber::FUNCTION);
@@ -1877,11 +1690,7 @@ impl BuiltinDescriptor<StringToNumber> {
         let can_throw = bitand_4::<OperatorProperty, u8>(StringToNumber::PROPERTIES, OperatorProperty::NoThrow).not();
         TSCallDescriptor::create(
             descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
-            },
+            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
             std::ptr::null::<JSWasmCallParameters>(),
@@ -1891,10 +1700,10 @@ impl BuiltinDescriptor<StringToNumber> {
 
 impl BuiltinDescriptor<BuiltinSubtract> {
     #[inline]
-    pub unsafe fn create_builtin_subtract(
+    pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         caller_can_deopt: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(BuiltinSubtract::FUNCTION);
@@ -1915,11 +1724,7 @@ impl BuiltinDescriptor<BuiltinSubtract> {
         let can_throw = bitand_4::<OperatorProperty, u8>(BuiltinSubtract::PROPERTIES, OperatorProperty::NoThrow).not();
         TSCallDescriptor::create(
             descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
-            },
+            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
             std::ptr::null::<JSWasmCallParameters>(),
@@ -1929,10 +1734,10 @@ impl BuiltinDescriptor<BuiltinSubtract> {
 
 impl BuiltinDescriptor<BuiltinToBoolean> {
     #[inline]
-    pub unsafe fn create_to_boolean(
+    pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         caller_can_deopt: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(BuiltinToBoolean::FUNCTION);
@@ -1953,11 +1758,7 @@ impl BuiltinDescriptor<BuiltinToBoolean> {
         let can_throw = bitand_4::<OperatorProperty, u8>(BuiltinToBoolean::PROPERTIES, OperatorProperty::NoThrow).not();
         TSCallDescriptor::create(
             descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
-            },
+            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
             std::ptr::null::<JSWasmCallParameters>(),
@@ -1967,10 +1768,10 @@ impl BuiltinDescriptor<BuiltinToBoolean> {
 
 impl BuiltinDescriptor<ToNumber> {
     #[inline]
-    pub unsafe fn create_to_number(
+    pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         caller_can_deopt: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(ToNumber::FUNCTION);
@@ -1991,11 +1792,7 @@ impl BuiltinDescriptor<ToNumber> {
         let can_throw = bitand_4::<OperatorProperty, u8>(ToNumber::PROPERTIES, OperatorProperty::NoThrow).not();
         TSCallDescriptor::create(
             descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
-            },
+            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
             std::ptr::null::<JSWasmCallParameters>(),
@@ -2005,10 +1802,10 @@ impl BuiltinDescriptor<ToNumber> {
 
 impl BuiltinDescriptor<ToNumeric> {
     #[inline]
-    pub unsafe fn create_to_numeric(
+    pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         caller_can_deopt: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(ToNumeric::FUNCTION);
@@ -2029,11 +1826,7 @@ impl BuiltinDescriptor<ToNumeric> {
         let can_throw = bitand_4::<OperatorProperty, u8>(ToNumeric::PROPERTIES, OperatorProperty::NoThrow).not();
         TSCallDescriptor::create(
             descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
-            },
+            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
             std::ptr::null::<JSWasmCallParameters>(),
@@ -2043,10 +1836,10 @@ impl BuiltinDescriptor<ToNumeric> {
 
 impl BuiltinDescriptor<BuiltinToObject> {
     #[inline]
-    pub unsafe fn create_to_object(
+    pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         caller_can_deopt: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(BuiltinToObject::FUNCTION);
@@ -2067,11 +1860,7 @@ impl BuiltinDescriptor<BuiltinToObject> {
         let can_throw = bitand_4::<OperatorProperty, u8>(BuiltinToObject::PROPERTIES, OperatorProperty::NoThrow).not();
         TSCallDescriptor::create(
             descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
-            },
+            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
             std::ptr::null::<JSWasmCallParameters>(),
@@ -2081,10 +1870,10 @@ impl BuiltinDescriptor<BuiltinToObject> {
 
 impl BuiltinDescriptor<BuiltinToString> {
     #[inline]
-    pub unsafe fn create_to_string(
+    pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         caller_can_deopt: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(BuiltinToString::FUNCTION);
@@ -2105,11 +1894,7 @@ impl BuiltinDescriptor<BuiltinToString> {
         let can_throw = bitand_4::<OperatorProperty, u8>(BuiltinToString::PROPERTIES, OperatorProperty::NoThrow).not();
         TSCallDescriptor::create(
             descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
-            },
+            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
             std::ptr::null::<JSWasmCallParameters>(),
@@ -2119,10 +1904,10 @@ impl BuiltinDescriptor<BuiltinToString> {
 
 impl BuiltinDescriptor<BuiltinTypeof> {
     #[inline]
-    pub unsafe fn create_builtin_typeof(
+    pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         caller_can_deopt: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(BuiltinTypeof::FUNCTION);
@@ -2143,11 +1928,7 @@ impl BuiltinDescriptor<BuiltinTypeof> {
         let can_throw = bitand_4::<OperatorProperty, u8>(BuiltinTypeof::PROPERTIES, OperatorProperty::NoThrow).not();
         TSCallDescriptor::create(
             descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
-            },
+            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
             std::ptr::null::<JSWasmCallParameters>(),
@@ -2157,10 +1938,10 @@ impl BuiltinDescriptor<BuiltinTypeof> {
 
 impl BuiltinDescriptor<WasmRefFunc> {
     #[inline]
-    pub unsafe fn create_wasm_ref_func(
+    pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         caller_can_deopt: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmRefFunc::FUNCTION);
@@ -2181,11 +1962,7 @@ impl BuiltinDescriptor<WasmRefFunc> {
         let can_throw = bitand_4::<OperatorProperty, u8>(WasmRefFunc::PROPERTIES, OperatorProperty::NoThrow).not();
         TSCallDescriptor::create(
             descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
-            },
+            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
             std::ptr::null::<JSWasmCallParameters>(),
@@ -2195,10 +1972,10 @@ impl BuiltinDescriptor<WasmRefFunc> {
 
 impl BuiltinDescriptor<WasmTypeAssertionFailed> {
     #[inline]
-    pub unsafe fn create_wasm_type_assertion_failed(
+    pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         caller_can_deopt: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmTypeAssertionFailed::FUNCTION);
@@ -2220,11 +1997,7 @@ impl BuiltinDescriptor<WasmTypeAssertionFailed> {
             bitand_4::<OperatorProperty, u8>(WasmTypeAssertionFailed::PROPERTIES, OperatorProperty::NoThrow).not();
         TSCallDescriptor::create(
             descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
-            },
+            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
             std::ptr::null::<JSWasmCallParameters>(),
@@ -2234,10 +2007,10 @@ impl BuiltinDescriptor<WasmTypeAssertionFailed> {
 
 impl BuiltinDescriptor<WeakMapLookupHashIndex> {
     #[inline]
-    pub unsafe fn create_weak_map_lookup_hash_index(
+    pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         caller_can_deopt: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WeakMapLookupHashIndex::FUNCTION);
@@ -2259,11 +2032,7 @@ impl BuiltinDescriptor<WeakMapLookupHashIndex> {
             bitand_4::<OperatorProperty, u8>(WeakMapLookupHashIndex::PROPERTIES, OperatorProperty::NoThrow).not();
         TSCallDescriptor::create(
             descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
-            },
+            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
             std::ptr::null::<JSWasmCallParameters>(),
@@ -2528,7 +2297,7 @@ pub struct ShiftLeft {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BuiltinShiftRight {
+pub struct ShiftRight {
     pub _empty: u8,
 }
 
@@ -3710,7 +3479,7 @@ impl ShiftLeft {
         Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::NoProperties as u8, _of: std::marker::PhantomData };
 }
 
-impl BuiltinShiftRight {
+impl ShiftRight {
     pub const CAN_TRIGGER_LAZY_DEOPT: bool = true;
 
     pub const EFFECTS: OpEffects = OpEffects {
@@ -3989,7 +3758,7 @@ pub struct DetachContextCell {
 pub struct DetachContextCellArguments {
     pub the_context: V<Context>,
     pub new_value: V<Object>,
-    pub i: V<WordWithBits<64>>,
+    pub i: V<Word64>,
 }
 
 impl DetachContextCellArguments {
@@ -4050,7 +3819,7 @@ impl DetachContextCellArguments {
     #[inline]
     pub unsafe fn collect_arguments_impl_word64(
         this: *const Self,
-        arg: V<WordWithBits<64>>,
+        arg: V<Word64>,
         args: *mut SmallVector<OpIndex, 8>,
         p3: bool,
         p4: IndexTag<2>,
@@ -4187,7 +3956,7 @@ pub struct NonNumberToNumeric {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct NonNumberToNumericArguments {
-    pub input: V<UnionStringBigInt>,
+    pub input: V<JSAnyNotNumber>,
 }
 
 #[cfg(feature = "builtins")]
@@ -4328,12 +4097,12 @@ impl<const B: i32> FindOrderedHashEntryArguments<B> {
     }
 }
 
-impl FindOrderedHashEntry<531> {
-    pub const FUNCTION: Builtin = 531;
+impl FindOrderedHashEntry<{ builtin::FindOrderedHashMapEntry }> {
+    pub const FUNCTION_FIND_ORDERED_HASH_MAP_ENTRY: Builtin = builtin::FindOrderedHashMapEntry;
 }
 
-impl FindOrderedHashEntry<763> {
-    pub const FUNCTION: Builtin = 763;
+impl FindOrderedHashEntry<{ builtin::FindOrderedHashSetEntry }> {
+    pub const FUNCTION_FIND_ORDERED_HASH_SET_ENTRY: Builtin = builtin::FindOrderedHashSetEntry;
 }
 
 pub const CAN_TRIGGER_LAZY_DEOPT: bool = false;
@@ -4481,12 +4250,12 @@ impl<const B: i32> GrowFastElementsArguments<B> {
     }
 }
 
-impl GrowFastElements<136> {
-    pub const FUNCTION: Builtin = 136;
+impl GrowFastElements<{ builtin::GrowFastDoubleElements }> {
+    pub const FUNCTION_GROW_FAST_DOUBLE_ELEMENTS: Builtin = builtin::GrowFastDoubleElements;
 }
 
-impl GrowFastElements<137> {
-    pub const FUNCTION: Builtin = 137;
+impl GrowFastElements<{ builtin::GrowFastSmiOrObjectElements }> {
+    pub const FUNCTION_GROW_FAST_SMI_OR_OBJECT_ELEMENTS: Builtin = builtin::GrowFastSmiOrObjectElements;
 }
 
 pub const GROW_FAST_ELEMENTS_CAN_TRIGGER_LAZY_DEOPT: bool = false;
@@ -4510,8 +4279,8 @@ pub struct NewArgumentsElements<const B: i32> {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct NewArgumentsElementsArguments<const B: i32> {
-    pub frame: V<WordWithBits<64>>,
-    pub formal_parameter_count: V<WordWithBits<64>>,
+    pub frame: V<Word64>,
+    pub formal_parameter_count: V<Word64>,
     pub arguments_count: V<Smi>,
 }
 
@@ -4533,7 +4302,7 @@ impl<const B: i32> NewArgumentsElementsArguments<B> {
     #[inline]
     pub unsafe fn collect_arguments_impl(
         this: *const Self,
-        arg: V<WordWithBits<64>>,
+        arg: V<Word64>,
         args: *mut SmallVector<OpIndex, 8>,
         p3: bool,
         p4: IndexTag0,
@@ -4557,7 +4326,7 @@ impl<const B: i32> NewArgumentsElementsArguments<B> {
     #[inline]
     pub unsafe fn collect_arguments_impl_2(
         this: *const Self,
-        arg: V<WordWithBits<64>>,
+        arg: V<Word64>,
         args: *mut SmallVector<OpIndex, 8>,
         p3: bool,
         p4: IndexTag<1>,
@@ -4588,16 +4357,16 @@ impl<const B: i32> NewArgumentsElementsArguments<B> {
     }
 }
 
-impl NewArgumentsElements<1414> {
-    pub const FUNCTION: Builtin = 1414;
+impl NewArgumentsElements<{ builtin::NewRestArgumentsElements }> {
+    pub const FUNCTION_NEW_REST_ARGUMENTS_ELEMENTS: Builtin = builtin::NewRestArgumentsElements;
 }
 
-impl NewArgumentsElements<1412> {
-    pub const FUNCTION: Builtin = 1412;
+impl NewArgumentsElements<{ builtin::NewSloppyArgumentsElements }> {
+    pub const FUNCTION_NEW_SLOPPY_ARGUMENTS_ELEMENTS: Builtin = builtin::NewSloppyArgumentsElements;
 }
 
-impl NewArgumentsElements<1413> {
-    pub const FUNCTION: Builtin = 1413;
+impl NewArgumentsElements<{ builtin::NewStrictArgumentsElements }> {
+    pub const FUNCTION_NEW_STRICT_ARGUMENTS_ELEMENTS: Builtin = builtin::NewStrictArgumentsElements;
 }
 
 pub const NEW_ARGUMENTS_ELEMENTS_CAN_TRIGGER_LAZY_DEOPT: bool = false;
@@ -4621,7 +4390,7 @@ pub struct BuiltinInt32ToString {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Int32ToStringArguments {
-    pub input: V<WordWithBits<32>>,
+    pub input: V<Word32>,
 }
 
 impl Int32ToStringArguments {
@@ -4638,7 +4407,7 @@ impl Int32ToStringArguments {
     #[inline]
     pub unsafe fn collect_arguments_impl(
         this: *const Self,
-        arg: V<WordWithBits<32>>,
+        arg: V<Word32>,
         args: *mut SmallVector<OpIndex, 8>,
         p3: bool,
         p4: IndexTag0,
@@ -4672,7 +4441,7 @@ pub struct BuiltinFloat64ToString {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Float64ToStringArguments {
-    pub input: V<FloatWithBits<64>>,
+    pub input: V<Float64>,
 }
 
 impl Float64ToStringArguments {
@@ -4689,7 +4458,7 @@ impl Float64ToStringArguments {
     #[inline]
     pub unsafe fn collect_arguments_impl(
         this: *const Self,
-        arg: V<FloatWithBits<64>>,
+        arg: V<Float64>,
         args: *mut SmallVector<OpIndex, 8>,
         p3: bool,
         p4: IndexTag0,
@@ -4774,7 +4543,7 @@ pub struct BuiltinNumberToString {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct NumberToStringArguments {
-    pub input: VNumber,
+    pub input: V<Number>,
 }
 
 impl NumberToStringArguments {
@@ -4791,7 +4560,7 @@ impl NumberToStringArguments {
     #[inline]
     pub unsafe fn collect_arguments_impl(
         this: *const Self,
-        arg: VNumber,
+        arg: V<Number>,
         args: *mut SmallVector<OpIndex, 8>,
         p3: bool,
         p4: IndexTag0,
@@ -4876,7 +4645,7 @@ pub struct PlainPrimitiveToNumber {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PlainPrimitiveToNumberArguments {
-    pub input: V<UnionHeapNumberString>,
+    pub input: V<UnionBooleanSmi>,
 }
 
 impl PlainPrimitiveToNumberArguments {
@@ -4893,7 +4662,7 @@ impl PlainPrimitiveToNumberArguments {
     #[inline]
     pub unsafe fn collect_arguments_impl(
         this: *const Self,
-        arg: V<UnionHeapNumberString>,
+        arg: V<UnionBooleanSmi>,
         args: *mut SmallVector<OpIndex, 8>,
         p3: bool,
         p4: IndexTag0,
@@ -5153,7 +4922,7 @@ pub struct BuiltinStringEqual {
 pub struct StringEqualArguments {
     pub left: V<String>,
     pub right: V<String>,
-    pub length: V<WordWithBits<64>>,
+    pub length: V<Word64>,
 }
 
 impl StringEqualArguments {
@@ -5214,7 +4983,7 @@ impl StringEqualArguments {
     #[inline]
     pub unsafe fn collect_arguments_impl_word64(
         this: *const Self,
-        arg: V<WordWithBits<64>>,
+        arg: V<Word64>,
         args: *mut SmallVector<OpIndex, 8>,
         p3: bool,
         p4: IndexTag<2>,
@@ -5251,7 +5020,7 @@ pub struct StringFromCodePointAt {
 #[derive(Clone, Copy)]
 pub struct StringFromCodePointAtArguments {
     pub receiver: V<String>,
-    pub position: V<WordWithBits<64>>,
+    pub position: V<Word64>,
 }
 
 impl StringFromCodePointAtArguments {
@@ -5290,7 +5059,7 @@ impl StringFromCodePointAtArguments {
     #[inline]
     pub unsafe fn collect_arguments_impl_word64(
         this: *const Self,
-        arg: V<WordWithBits<64>>,
+        arg: V<Word64>,
         args: *mut SmallVector<OpIndex, 8>,
         p3: bool,
         p4: IndexTag<1>,
@@ -5472,12 +5241,12 @@ impl<const B: i32> StringComparisonArguments<B> {
     }
 }
 
-impl BuiltinStringComparison<78> {
-    pub const FUNCTION: Builtin = 78;
+impl BuiltinStringComparison<{ builtin::StringLessThan }> {
+    pub const FUNCTION_STRING_LESS_THAN: Builtin = builtin::StringLessThan;
 }
 
-impl BuiltinStringComparison<79> {
-    pub const FUNCTION: Builtin = 79;
+impl BuiltinStringComparison<{ builtin::StringLessThanOrEqual }> {
+    pub const FUNCTION_STRING_LESS_THAN_OR_EQUAL: Builtin = builtin::StringLessThanOrEqual;
 }
 
 pub const STRING_COMPARISON_CAN_TRIGGER_LAZY_DEOPT: bool = false;
@@ -5502,8 +5271,8 @@ pub struct BuiltinStringSubstring {
 #[derive(Clone, Copy)]
 pub struct StringSubstringArguments {
     pub string: V<String>,
-    pub from: V<WordWithBits<64>>,
-    pub to: V<WordWithBits<64>>,
+    pub from: V<Word64>,
+    pub to: V<Word64>,
 }
 
 impl StringSubstringArguments {
@@ -5542,7 +5311,7 @@ impl StringSubstringArguments {
     #[inline]
     pub unsafe fn collect_arguments_impl_word64(
         this: *const Self,
-        arg: V<WordWithBits<64>>,
+        arg: V<Word64>,
         args: *mut SmallVector<OpIndex, 8>,
         p3: bool,
         p4: IndexTag<1>,
@@ -5564,7 +5333,7 @@ impl StringSubstringArguments {
     #[inline]
     pub unsafe fn collect_arguments_impl_word64_2(
         this: *const Self,
-        arg: V<WordWithBits<64>>,
+        arg: V<Word64>,
         args: *mut SmallVector<OpIndex, 8>,
         p3: bool,
         p4: IndexTag<2>,
@@ -5652,7 +5421,7 @@ pub struct StringFastLocaleCompareArguments {
     pub locale_compare_fn: V<JSFunction>,
     pub left: V<Object>,
     pub right: V<Object>,
-    pub locales: VStringUndefined,
+    pub locales: V<Union<String, Undefined>>,
 }
 
 impl StringFastLocaleCompareArguments {
@@ -5735,7 +5504,7 @@ impl StringFastLocaleCompareArguments {
     #[inline]
     pub unsafe fn collect_arguments_impl_string(
         this: *const Self,
-        arg: VStringUndefined,
+        arg: V<Union<String, Undefined>>,
         args: *mut SmallVector<OpIndex, 8>,
         p3: bool,
         p4: IndexTag<3>,
@@ -5925,7 +5694,7 @@ pub struct BuiltinCreateFunctionContext<const B: i32> {
 #[derive(Clone, Copy)]
 pub struct CreateFunctionContextArguments<const B: i32> {
     pub scope_info: V<ScopeInfo>,
-    pub slots: V<WordWithBits<32>>,
+    pub slots: V<Word32>,
 }
 
 impl<const B: i32> CreateFunctionContextArguments<B> {
@@ -5964,7 +5733,7 @@ impl<const B: i32> CreateFunctionContextArguments<B> {
     #[inline]
     pub unsafe fn collect_arguments_impl_word32(
         this: *const Self,
-        arg: V<WordWithBits<32>>,
+        arg: V<Word32>,
         args: *mut SmallVector<OpIndex, 8>,
         p3: bool,
         p4: IndexTag<1>,
@@ -5973,12 +5742,12 @@ impl<const B: i32> CreateFunctionContextArguments<B> {
     }
 }
 
-impl BuiltinCreateFunctionContext<1066> {
-    pub const FUNCTION: Builtin = 1066;
+impl BuiltinCreateFunctionContext<{ builtin::FastNewFunctionContextEval }> {
+    pub const FUNCTION_FAST_NEW_FUNCTION_CONTEXT_EVAL: Builtin = builtin::FastNewFunctionContextEval;
 }
 
-impl BuiltinCreateFunctionContext<1067> {
-    pub const FUNCTION: Builtin = 1067;
+impl BuiltinCreateFunctionContext<{ builtin::FastNewFunctionContextFunction }> {
+    pub const FUNCTION_FAST_NEW_FUNCTION_CONTEXT_FUNCTION: Builtin = builtin::FastNewFunctionContextFunction;
 }
 
 pub const CREATE_FUNCTION_CONTEXT_CAN_TRIGGER_LAZY_DEOPT: bool = true;
@@ -6150,7 +5919,7 @@ pub struct WasmRefFunc {
 #[derive(Clone, Copy)]
 pub struct WasmRefFuncArguments {
     pub wasm_instance: V<WasmTrustedInstanceData>,
-    pub function_index: V<WordWithBits<32>>,
+    pub function_index: V<Word32>,
 }
 
 impl WasmRefFuncArguments {
@@ -6189,7 +5958,7 @@ impl WasmRefFuncArguments {
     #[inline]
     pub unsafe fn collect_arguments_impl_word32(
         this: *const Self,
-        arg: V<WordWithBits<32>>,
+        arg: V<Word32>,
         args: *mut SmallVector<OpIndex, 8>,
         p3: bool,
         p4: IndexTag<1>,
@@ -6478,363 +6247,36 @@ impl LoadSuperIC {
     };
 }
 
-pub trait CollectArguments: Sized {
-    unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    );
-}
-
-impl CollectArguments for CheckTurbofanTypeArguments {
-    #[inline(always)]
-    unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        CheckTurbofanTypeArguments::collect_arguments(this, args, must_be_nullopt, tag)
-    }
-}
-
-impl CollectArguments for CheckMaglevTypeArguments {
-    #[inline(always)]
-    unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        CheckMaglevTypeArguments::collect_arguments(this, args, must_be_nullopt, tag)
-    }
-}
-
-impl CollectArguments for AddArguments {
-    #[inline(always)]
-    unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        AddArguments::collect_arguments(this, args, must_be_nullopt, tag)
-    }
-}
-
-impl CollectArguments for AddArguments_2 {
-    #[inline(always)]
-    unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        AddArguments_2::collect_arguments(this, args, must_be_nullopt, tag)
-    }
-}
-
-impl CollectArguments for AddArguments_3 {
-    #[inline(always)]
-    unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        AddArguments_3::collect_arguments(this, args, must_be_nullopt, tag)
-    }
-}
-
-impl CollectArguments for AddArguments_4 {
-    #[inline(always)]
-    unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        AddArguments_4::collect_arguments(this, args, must_be_nullopt, tag)
-    }
-}
-
-impl CollectArguments for AddArguments_5 {
-    #[inline(always)]
-    unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        AddArguments_5::collect_arguments(this, args, must_be_nullopt, tag)
-    }
-}
-
-impl CollectArguments for AddArguments_6 {
-    #[inline(always)]
-    unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        AddArguments_6::collect_arguments(this, args, must_be_nullopt, tag)
-    }
-}
-
-impl CollectArguments for AddArguments_7 {
-    #[inline(always)]
-    unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        AddArguments_7::collect_arguments(this, args, must_be_nullopt, tag)
-    }
-}
-
-impl CollectArguments for AddArguments_8 {
-    #[inline(always)]
-    unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        AddArguments_8::collect_arguments(this, args, must_be_nullopt, tag)
-    }
-}
-
-impl CollectArguments for AddArguments_9 {
-    #[inline(always)]
-    unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        AddArguments_9::collect_arguments(this, args, must_be_nullopt, tag)
-    }
-}
-
-impl CollectArguments for AddArguments_10 {
-    #[inline(always)]
-    unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        AddArguments_10::collect_arguments(this, args, must_be_nullopt, tag)
-    }
-}
-
-impl CollectArguments for AddArguments_11 {
-    #[inline(always)]
-    unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        AddArguments_11::collect_arguments(this, args, must_be_nullopt, tag)
-    }
-}
-
-impl CollectArguments for AddArguments_12 {
-    #[inline(always)]
-    unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        AddArguments_12::collect_arguments(this, args, must_be_nullopt, tag)
-    }
-}
-
-impl CollectArguments for AddArguments_13 {
-    #[inline(always)]
-    unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        AddArguments_13::collect_arguments(this, args, must_be_nullopt, tag)
-    }
-}
-
-impl CollectArguments for AddArguments_14 {
-    #[inline(always)]
-    unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        AddArguments_14::collect_arguments(this, args, must_be_nullopt, tag)
-    }
-}
-
-impl CollectArguments for AddArguments_15 {
-    #[inline(always)]
-    unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        AddArguments_15::collect_arguments(this, args, must_be_nullopt, tag)
-    }
-}
-
-impl CollectArguments for AddArguments_16 {
-    #[inline(always)]
-    unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        AddArguments_16::collect_arguments(this, args, must_be_nullopt, tag)
-    }
-}
-
-impl CollectArguments for AddArguments_17 {
-    #[inline(always)]
-    unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        AddArguments_17::collect_arguments(this, args, must_be_nullopt, tag)
-    }
-}
-
-impl CollectArguments for AddArguments_18 {
-    #[inline(always)]
-    unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        AddArguments_18::collect_arguments(this, args, must_be_nullopt, tag)
-    }
-}
-
-impl CollectArguments for BitwiseNotArguments {
-    #[inline(always)]
-    unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        BitwiseNotArguments::collect_arguments(this, args, must_be_nullopt, tag)
-    }
-}
-
-impl CollectArguments for BitwiseNotArguments_2 {
-    #[inline(always)]
-    unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        BitwiseNotArguments_2::collect_arguments(this, args, must_be_nullopt, tag)
-    }
-}
-
-impl CollectArguments for BitwiseNotArguments_3 {
-    #[inline(always)]
-    unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        BitwiseNotArguments_3::collect_arguments(this, args, must_be_nullopt, tag)
-    }
-}
-
-impl CollectArguments for BitwiseNotArguments_4 {
-    #[inline(always)]
-    unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        BitwiseNotArguments_4::collect_arguments(this, args, must_be_nullopt, tag)
-    }
-}
-
-impl CollectArguments for DetachContextCellArguments {
-    #[inline(always)]
-    unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        DetachContextCellArguments::collect_arguments(this, args, must_be_nullopt, tag)
-    }
-}
-
-impl CollectArguments for ToNumberArguments {
-    #[inline(always)]
-    unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        ToNumberArguments::collect_arguments(this, args, must_be_nullopt, tag)
-    }
-}
-
-impl CollectArguments for ToNumericArguments {
-    #[inline(always)]
-    unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        ToNumericArguments::collect_arguments(this, args, must_be_nullopt, tag)
-    }
-}
-
+rt::forward!(CheckTurbofanTypeArguments as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
+rt::forward!(CheckMaglevTypeArguments as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
+rt::forward!(AddArguments as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
+rt::forward!(AddArguments_2 as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
+rt::forward!(AddArguments_3 as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
+rt::forward!(AddArguments_4 as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
+rt::forward!(AddArguments_5 as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
+rt::forward!(AddArguments_6 as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
+rt::forward!(AddArguments_7 as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
+rt::forward!(AddArguments_8 as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
+rt::forward!(AddArguments_9 as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
+rt::forward!(AddArguments_10 as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
+rt::forward!(AddArguments_11 as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
+rt::forward!(AddArguments_12 as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
+rt::forward!(AddArguments_13 as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
+rt::forward!(AddArguments_14 as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
+rt::forward!(AddArguments_15 as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
+rt::forward!(AddArguments_16 as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
+rt::forward!(AddArguments_17 as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
+rt::forward!(AddArguments_18 as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
+rt::forward!(BitwiseNotArguments as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
+rt::forward!(BitwiseNotArguments_2 as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
+rt::forward!(BitwiseNotArguments_3 as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
+rt::forward!(BitwiseNotArguments_4 as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
+rt::forward!(DetachContextCellArguments as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
+rt::forward!(ToNumberArguments as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
+rt::forward!(ToNumericArguments as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
 #[cfg(feature = "builtins")]
-impl CollectArguments for NonNumberToNumericArguments {
-    #[inline(always)]
-    unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        NonNumberToNumericArguments::collect_arguments(this, args, must_be_nullopt, tag)
-    }
-}
-
-impl CollectArguments for CopyFastSmiOrObjectElementsArguments {
-    #[inline(always)]
-    unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        CopyFastSmiOrObjectElementsArguments::collect_arguments(this, args, must_be_nullopt, tag)
-    }
-}
+rt::forward!(NonNumberToNumericArguments as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
+rt::forward!(CopyFastSmiOrObjectElementsArguments as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
 
 impl<const B: i32> CollectArguments for FindOrderedHashEntryArguments<B> {
     #[inline(always)]
@@ -6848,17 +6290,7 @@ impl<const B: i32> CollectArguments for FindOrderedHashEntryArguments<B> {
     }
 }
 
-impl CollectArguments for WeakMapLookupHashIndexArguments {
-    #[inline(always)]
-    unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        WeakMapLookupHashIndexArguments::collect_arguments(this, args, must_be_nullopt, tag)
-    }
-}
+rt::forward!(WeakMapLookupHashIndexArguments as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
 
 impl<const B: i32> CollectArguments for GrowFastElementsArguments<B> {
     #[inline(always)]
@@ -6884,149 +6316,18 @@ impl<const B: i32> CollectArguments for NewArgumentsElementsArguments<B> {
     }
 }
 
-impl CollectArguments for Int32ToStringArguments {
-    #[inline(always)]
-    unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        Int32ToStringArguments::collect_arguments(this, args, must_be_nullopt, tag)
-    }
-}
-
-impl CollectArguments for Float64ToStringArguments {
-    #[inline(always)]
-    unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        Float64ToStringArguments::collect_arguments(this, args, must_be_nullopt, tag)
-    }
-}
-
-impl CollectArguments for SmiToStringArguments {
-    #[inline(always)]
-    unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        SmiToStringArguments::collect_arguments(this, args, must_be_nullopt, tag)
-    }
-}
-
-impl CollectArguments for NumberToStringArguments {
-    #[inline(always)]
-    unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        NumberToStringArguments::collect_arguments(this, args, must_be_nullopt, tag)
-    }
-}
-
-impl CollectArguments for ToStringArguments {
-    #[inline(always)]
-    unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        ToStringArguments::collect_arguments(this, args, must_be_nullopt, tag)
-    }
-}
-
-impl CollectArguments for PlainPrimitiveToNumberArguments {
-    #[inline(always)]
-    unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        PlainPrimitiveToNumberArguments::collect_arguments(this, args, must_be_nullopt, tag)
-    }
-}
-
-impl CollectArguments for SameValueArguments {
-    #[inline(always)]
-    unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        SameValueArguments::collect_arguments(this, args, must_be_nullopt, tag)
-    }
-}
-
-impl CollectArguments for SameValueNumbersOnlyArguments {
-    #[inline(always)]
-    unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        SameValueNumbersOnlyArguments::collect_arguments(this, args, must_be_nullopt, tag)
-    }
-}
-
-impl CollectArguments for StringAddNoMapCheckArguments {
-    #[inline(always)]
-    unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        StringAddNoMapCheckArguments::collect_arguments(this, args, must_be_nullopt, tag)
-    }
-}
-
-impl CollectArguments for StringEqualArguments {
-    #[inline(always)]
-    unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        StringEqualArguments::collect_arguments(this, args, must_be_nullopt, tag)
-    }
-}
-
-impl CollectArguments for StringFromCodePointAtArguments {
-    #[inline(always)]
-    unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        StringFromCodePointAtArguments::collect_arguments(this, args, must_be_nullopt, tag)
-    }
-}
-
-impl CollectArguments for StringIndexOfArguments {
-    #[inline(always)]
-    unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        StringIndexOfArguments::collect_arguments(this, args, must_be_nullopt, tag)
-    }
-}
+rt::forward!(Int32ToStringArguments as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
+rt::forward!(Float64ToStringArguments as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
+rt::forward!(SmiToStringArguments as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
+rt::forward!(NumberToStringArguments as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
+rt::forward!(ToStringArguments as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
+rt::forward!(PlainPrimitiveToNumberArguments as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
+rt::forward!(SameValueArguments as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
+rt::forward!(SameValueNumbersOnlyArguments as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
+rt::forward!(StringAddNoMapCheckArguments as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
+rt::forward!(StringEqualArguments as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
+rt::forward!(StringFromCodePointAtArguments as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
+rt::forward!(StringIndexOfArguments as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
 
 impl<const B: i32> CollectArguments for StringComparisonArguments<B> {
     #[inline(always)]
@@ -7040,77 +6341,12 @@ impl<const B: i32> CollectArguments for StringComparisonArguments<B> {
     }
 }
 
-impl CollectArguments for StringSubstringArguments {
-    #[inline(always)]
-    unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        StringSubstringArguments::collect_arguments(this, args, must_be_nullopt, tag)
-    }
-}
-
-impl CollectArguments for StringToLowerCaseIntlArguments {
-    #[inline(always)]
-    unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        StringToLowerCaseIntlArguments::collect_arguments(this, args, must_be_nullopt, tag)
-    }
-}
-
-impl CollectArguments for StringFastLocaleCompareArguments {
-    #[inline(always)]
-    unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        StringFastLocaleCompareArguments::collect_arguments(this, args, must_be_nullopt, tag)
-    }
-}
-
-impl CollectArguments for StringToNumberArguments {
-    #[inline(always)]
-    unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        StringToNumberArguments::collect_arguments(this, args, must_be_nullopt, tag)
-    }
-}
-
-impl CollectArguments for ToBooleanArguments {
-    #[inline(always)]
-    unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        ToBooleanArguments::collect_arguments(this, args, must_be_nullopt, tag)
-    }
-}
-
-impl CollectArguments for ToObjectArguments {
-    #[inline(always)]
-    unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        ToObjectArguments::collect_arguments(this, args, must_be_nullopt, tag)
-    }
-}
+rt::forward!(StringSubstringArguments as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
+rt::forward!(StringToLowerCaseIntlArguments as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
+rt::forward!(StringFastLocaleCompareArguments as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
+rt::forward!(StringToNumberArguments as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
+rt::forward!(ToBooleanArguments as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
+rt::forward!(ToObjectArguments as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
 
 impl<const B: i32> CollectArguments for CreateFunctionContextArguments<B> {
     #[inline(always)]
@@ -7124,65 +6360,11 @@ impl<const B: i32> CollectArguments for CreateFunctionContextArguments<B> {
     }
 }
 
-impl CollectArguments for FastNewClosureArguments {
-    #[inline(always)]
-    unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        FastNewClosureArguments::collect_arguments(this, args, must_be_nullopt, tag)
-    }
-}
-
-impl CollectArguments for TypeofArguments {
-    #[inline(always)]
-    unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        TypeofArguments::collect_arguments(this, args, must_be_nullopt, tag)
-    }
-}
-
-impl CollectArguments for WasmRefFuncArguments {
-    #[inline(always)]
-    unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        WasmRefFuncArguments::collect_arguments(this, args, must_be_nullopt, tag)
-    }
-}
-
-impl CollectArguments for LoadICArguments {
-    #[inline(always)]
-    unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        LoadICArguments::collect_arguments(this, args, must_be_nullopt, tag)
-    }
-}
-
-impl CollectArguments for LoadSuperICArguments {
-    #[inline(always)]
-    unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        LoadSuperICArguments::collect_arguments(this, args, must_be_nullopt, tag)
-    }
-}
+rt::forward!(FastNewClosureArguments as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
+rt::forward!(TypeofArguments as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
+rt::forward!(WasmRefFuncArguments as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
+rt::forward!(LoadICArguments as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
+rt::forward!(LoadSuperICArguments as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -7196,7 +6378,7 @@ impl BuiltinCallDescriptorDescriptor<ThrowDataViewDetachedError> {
     pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         compiling_builtins: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(ThrowDataViewDetachedError::FUNCTION);
@@ -7218,11 +6400,7 @@ impl BuiltinCallDescriptorDescriptor<ThrowDataViewDetachedError> {
             bitand_4::<OperatorProperty, u8>(ThrowDataViewDetachedError::PROPERTIES, OperatorProperty::NoThrow).not();
         TSCallDescriptor::create(
             descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
-            },
+            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
             std::ptr::null::<JSWasmCallParameters>(),
@@ -7235,7 +6413,7 @@ impl BuiltinCallDescriptorDescriptor<ThrowDataViewOutOfBounds> {
     pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         compiling_builtins: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(ThrowDataViewOutOfBounds::FUNCTION);
@@ -7257,11 +6435,7 @@ impl BuiltinCallDescriptorDescriptor<ThrowDataViewOutOfBounds> {
             bitand_4::<OperatorProperty, u8>(ThrowDataViewOutOfBounds::PROPERTIES, OperatorProperty::NoThrow).not();
         TSCallDescriptor::create(
             descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
-            },
+            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
             std::ptr::null::<JSWasmCallParameters>(),
@@ -7274,7 +6448,7 @@ impl BuiltinCallDescriptorDescriptor<ThrowDataViewTypeError> {
     pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         compiling_builtins: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(ThrowDataViewTypeError::FUNCTION);
@@ -7296,11 +6470,7 @@ impl BuiltinCallDescriptorDescriptor<ThrowDataViewTypeError> {
             bitand_4::<OperatorProperty, u8>(ThrowDataViewTypeError::PROPERTIES, OperatorProperty::NoThrow).not();
         TSCallDescriptor::create(
             descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
-            },
+            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
             std::ptr::null::<JSWasmCallParameters>(),
@@ -7313,7 +6483,7 @@ impl BuiltinCallDescriptorDescriptor<ThrowIndexOfCalledOnNull> {
     pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         compiling_builtins: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(ThrowIndexOfCalledOnNull::FUNCTION);
@@ -7335,11 +6505,7 @@ impl BuiltinCallDescriptorDescriptor<ThrowIndexOfCalledOnNull> {
             bitand_4::<OperatorProperty, u8>(ThrowIndexOfCalledOnNull::PROPERTIES, OperatorProperty::NoThrow).not();
         TSCallDescriptor::create(
             descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
-            },
+            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
             std::ptr::null::<JSWasmCallParameters>(),
@@ -7352,7 +6518,7 @@ impl BuiltinCallDescriptorDescriptor<ThrowToLowerCaseCalledOnNull> {
     pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         compiling_builtins: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(ThrowToLowerCaseCalledOnNull::FUNCTION);
@@ -7374,11 +6540,7 @@ impl BuiltinCallDescriptorDescriptor<ThrowToLowerCaseCalledOnNull> {
             bitand_4::<OperatorProperty, u8>(ThrowToLowerCaseCalledOnNull::PROPERTIES, OperatorProperty::NoThrow).not();
         TSCallDescriptor::create(
             descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
-            },
+            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
             std::ptr::null::<JSWasmCallParameters>(),
@@ -7391,7 +6553,7 @@ impl BuiltinCallDescriptorDescriptor<WasmAllocateDescriptorStruct> {
     pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         compiling_builtins: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmAllocateDescriptorStruct::FUNCTION);
@@ -7413,11 +6575,7 @@ impl BuiltinCallDescriptorDescriptor<WasmAllocateDescriptorStruct> {
             bitand_4::<OperatorProperty, u8>(WasmAllocateDescriptorStruct::PROPERTIES, OperatorProperty::NoThrow).not();
         TSCallDescriptor::create(
             descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
-            },
+            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
             std::ptr::null::<JSWasmCallParameters>(),
@@ -7430,7 +6588,7 @@ impl BuiltinCallDescriptorDescriptor<WasmAllocateFixedArray> {
     pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         compiling_builtins: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmAllocateFixedArray::FUNCTION);
@@ -7452,11 +6610,7 @@ impl BuiltinCallDescriptorDescriptor<WasmAllocateFixedArray> {
             bitand_4::<OperatorProperty, u8>(WasmAllocateFixedArray::PROPERTIES, OperatorProperty::NoThrow).not();
         TSCallDescriptor::create(
             descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
-            },
+            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
             std::ptr::null::<JSWasmCallParameters>(),
@@ -7469,7 +6623,7 @@ impl BuiltinCallDescriptorDescriptor<WasmArrayInitSegment> {
     pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         compiling_builtins: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmArrayInitSegment::FUNCTION);
@@ -7491,11 +6645,7 @@ impl BuiltinCallDescriptorDescriptor<WasmArrayInitSegment> {
             bitand_4::<OperatorProperty, u8>(WasmArrayInitSegment::PROPERTIES, OperatorProperty::NoThrow).not();
         TSCallDescriptor::create(
             descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
-            },
+            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
             std::ptr::null::<JSWasmCallParameters>(),
@@ -7508,7 +6658,7 @@ impl BuiltinCallDescriptorDescriptor<WasmArrayNewSegment> {
     pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         compiling_builtins: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmArrayNewSegment::FUNCTION);
@@ -7530,11 +6680,7 @@ impl BuiltinCallDescriptorDescriptor<WasmArrayNewSegment> {
             bitand_4::<OperatorProperty, u8>(WasmArrayNewSegment::PROPERTIES, OperatorProperty::NoThrow).not();
         TSCallDescriptor::create(
             descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
-            },
+            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
             std::ptr::null::<JSWasmCallParameters>(),
@@ -7547,7 +6693,7 @@ impl BuiltinCallDescriptorDescriptor<WasmFXResume> {
     pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         compiling_builtins: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmFXResume::FUNCTION);
@@ -7568,11 +6714,7 @@ impl BuiltinCallDescriptorDescriptor<WasmFXResume> {
         let can_throw = bitand_4::<OperatorProperty, u8>(WasmFXResume::PROPERTIES, OperatorProperty::NoThrow).not();
         TSCallDescriptor::create(
             descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
-            },
+            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
             std::ptr::null::<JSWasmCallParameters>(),
@@ -7585,7 +6727,7 @@ impl BuiltinCallDescriptorDescriptor<WasmFXResumeThrow> {
     pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         compiling_builtins: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmFXResumeThrow::FUNCTION);
@@ -7607,11 +6749,7 @@ impl BuiltinCallDescriptorDescriptor<WasmFXResumeThrow> {
             bitand_4::<OperatorProperty, u8>(WasmFXResumeThrow::PROPERTIES, OperatorProperty::NoThrow).not();
         TSCallDescriptor::create(
             descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
-            },
+            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
             std::ptr::null::<JSWasmCallParameters>(),
@@ -7624,7 +6762,7 @@ impl BuiltinCallDescriptorDescriptor<WasmFXResumeThrowRef> {
     pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         compiling_builtins: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmFXResumeThrowRef::FUNCTION);
@@ -7646,11 +6784,7 @@ impl BuiltinCallDescriptorDescriptor<WasmFXResumeThrowRef> {
             bitand_4::<OperatorProperty, u8>(WasmFXResumeThrowRef::PROPERTIES, OperatorProperty::NoThrow).not();
         TSCallDescriptor::create(
             descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
-            },
+            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
             std::ptr::null::<JSWasmCallParameters>(),
@@ -7663,7 +6797,7 @@ impl BuiltinCallDescriptorDescriptor<WasmFXSuspend> {
     pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         compiling_builtins: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmFXSuspend::FUNCTION);
@@ -7684,11 +6818,7 @@ impl BuiltinCallDescriptorDescriptor<WasmFXSuspend> {
         let can_throw = bitand_4::<OperatorProperty, u8>(WasmFXSuspend::PROPERTIES, OperatorProperty::NoThrow).not();
         TSCallDescriptor::create(
             descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
-            },
+            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
             std::ptr::null::<JSWasmCallParameters>(),
@@ -7701,7 +6831,7 @@ impl BuiltinCallDescriptorDescriptor<WasmFXSwitch> {
     pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         compiling_builtins: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmFXSwitch::FUNCTION);
@@ -7722,11 +6852,7 @@ impl BuiltinCallDescriptorDescriptor<WasmFXSwitch> {
         let can_throw = bitand_4::<OperatorProperty, u8>(WasmFXSwitch::PROPERTIES, OperatorProperty::NoThrow).not();
         TSCallDescriptor::create(
             descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
-            },
+            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
             std::ptr::null::<JSWasmCallParameters>(),
@@ -7739,7 +6865,7 @@ impl BuiltinCallDescriptorDescriptor<WasmFastApiCallTypeCheckAndUpdateIC> {
     pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         compiling_builtins: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmFastApiCallTypeCheckAndUpdateIC::FUNCTION);
@@ -7764,11 +6890,7 @@ impl BuiltinCallDescriptorDescriptor<WasmFastApiCallTypeCheckAndUpdateIC> {
         .not();
         TSCallDescriptor::create(
             descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
-            },
+            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
             std::ptr::null::<JSWasmCallParameters>(),
@@ -7781,7 +6903,7 @@ impl BuiltinCallDescriptorDescriptor<WasmFloat64ToString> {
     pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         compiling_builtins: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmFloat64ToString::FUNCTION);
@@ -7803,11 +6925,7 @@ impl BuiltinCallDescriptorDescriptor<WasmFloat64ToString> {
             bitand_4::<OperatorProperty, u8>(WasmFloat64ToString::PROPERTIES, OperatorProperty::NoThrow).not();
         TSCallDescriptor::create(
             descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
-            },
+            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
             std::ptr::null::<JSWasmCallParameters>(),
@@ -7820,7 +6938,7 @@ impl BuiltinCallDescriptorDescriptor<WasmFunctionTableGet> {
     pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         compiling_builtins: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmFunctionTableGet::FUNCTION);
@@ -7842,11 +6960,7 @@ impl BuiltinCallDescriptorDescriptor<WasmFunctionTableGet> {
             bitand_4::<OperatorProperty, u8>(WasmFunctionTableGet::PROPERTIES, OperatorProperty::NoThrow).not();
         TSCallDescriptor::create(
             descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
-            },
+            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
             std::ptr::null::<JSWasmCallParameters>(),
@@ -7859,7 +6973,7 @@ impl BuiltinCallDescriptorDescriptor<WasmGetOwnProperty> {
     pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         compiling_builtins: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmGetOwnProperty::FUNCTION);
@@ -7881,11 +6995,7 @@ impl BuiltinCallDescriptorDescriptor<WasmGetOwnProperty> {
             bitand_4::<OperatorProperty, u8>(WasmGetOwnProperty::PROPERTIES, OperatorProperty::NoThrow).not();
         TSCallDescriptor::create(
             descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
-            },
+            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
             std::ptr::null::<JSWasmCallParameters>(),
@@ -7898,7 +7008,7 @@ impl BuiltinCallDescriptorDescriptor<WasmI32AtomicWait> {
     pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         compiling_builtins: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmI32AtomicWait::FUNCTION);
@@ -7920,11 +7030,7 @@ impl BuiltinCallDescriptorDescriptor<WasmI32AtomicWait> {
             bitand_4::<OperatorProperty, u8>(WasmI32AtomicWait::PROPERTIES, OperatorProperty::NoThrow).not();
         TSCallDescriptor::create(
             descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
-            },
+            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
             std::ptr::null::<JSWasmCallParameters>(),
@@ -7937,7 +7043,7 @@ impl BuiltinCallDescriptorDescriptor<WasmI64AtomicWait> {
     pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         compiling_builtins: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmI64AtomicWait::FUNCTION);
@@ -7959,11 +7065,7 @@ impl BuiltinCallDescriptorDescriptor<WasmI64AtomicWait> {
             bitand_4::<OperatorProperty, u8>(WasmI64AtomicWait::PROPERTIES, OperatorProperty::NoThrow).not();
         TSCallDescriptor::create(
             descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
-            },
+            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
             std::ptr::null::<JSWasmCallParameters>(),
@@ -7976,7 +7078,7 @@ impl BuiltinCallDescriptorDescriptor<WasmIntToString> {
     pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         compiling_builtins: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmIntToString::FUNCTION);
@@ -7997,11 +7099,7 @@ impl BuiltinCallDescriptorDescriptor<WasmIntToString> {
         let can_throw = bitand_4::<OperatorProperty, u8>(WasmIntToString::PROPERTIES, OperatorProperty::NoThrow).not();
         TSCallDescriptor::create(
             descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
-            },
+            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
             std::ptr::null::<JSWasmCallParameters>(),
@@ -8014,7 +7112,7 @@ impl BuiltinCallDescriptorDescriptor<WasmJSStringEqual> {
     pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         compiling_builtins: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmJSStringEqual::FUNCTION);
@@ -8036,11 +7134,7 @@ impl BuiltinCallDescriptorDescriptor<WasmJSStringEqual> {
             bitand_4::<OperatorProperty, u8>(WasmJSStringEqual::PROPERTIES, OperatorProperty::NoThrow).not();
         TSCallDescriptor::create(
             descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
-            },
+            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
             std::ptr::null::<JSWasmCallParameters>(),
@@ -8053,7 +7147,7 @@ impl BuiltinCallDescriptorDescriptor<WasmManagedObjectWait32> {
     pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         compiling_builtins: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmManagedObjectWait32::FUNCTION);
@@ -8075,11 +7169,7 @@ impl BuiltinCallDescriptorDescriptor<WasmManagedObjectWait32> {
             bitand_4::<OperatorProperty, u8>(WasmManagedObjectWait32::PROPERTIES, OperatorProperty::NoThrow).not();
         TSCallDescriptor::create(
             descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
-            },
+            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
             std::ptr::null::<JSWasmCallParameters>(),
@@ -8092,7 +7182,7 @@ impl BuiltinCallDescriptorDescriptor<WasmManagedObjectWait64> {
     pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         compiling_builtins: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmManagedObjectWait64::FUNCTION);
@@ -8114,11 +7204,7 @@ impl BuiltinCallDescriptorDescriptor<WasmManagedObjectWait64> {
             bitand_4::<OperatorProperty, u8>(WasmManagedObjectWait64::PROPERTIES, OperatorProperty::NoThrow).not();
         TSCallDescriptor::create(
             descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
-            },
+            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
             std::ptr::null::<JSWasmCallParameters>(),
@@ -8131,7 +7217,7 @@ impl BuiltinCallDescriptorDescriptor<WasmManagedObjectWaitRef> {
     pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         compiling_builtins: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmManagedObjectWaitRef::FUNCTION);
@@ -8153,11 +7239,7 @@ impl BuiltinCallDescriptorDescriptor<WasmManagedObjectWaitRef> {
             bitand_4::<OperatorProperty, u8>(WasmManagedObjectWaitRef::PROPERTIES, OperatorProperty::NoThrow).not();
         TSCallDescriptor::create(
             descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
-            },
+            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
             std::ptr::null::<JSWasmCallParameters>(),
@@ -8170,7 +7252,7 @@ impl BuiltinCallDescriptorDescriptor<WasmMemoryGrow> {
     pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         compiling_builtins: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmMemoryGrow::FUNCTION);
@@ -8191,11 +7273,7 @@ impl BuiltinCallDescriptorDescriptor<WasmMemoryGrow> {
         let can_throw = bitand_4::<OperatorProperty, u8>(WasmMemoryGrow::PROPERTIES, OperatorProperty::NoThrow).not();
         TSCallDescriptor::create(
             descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
-            },
+            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
             std::ptr::null::<JSWasmCallParameters>(),
@@ -8208,7 +7286,7 @@ impl BuiltinCallDescriptorDescriptor<WasmPropagateException> {
     pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         compiling_builtins: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmPropagateException::FUNCTION);
@@ -8230,11 +7308,7 @@ impl BuiltinCallDescriptorDescriptor<WasmPropagateException> {
             bitand_4::<OperatorProperty, u8>(WasmPropagateException::PROPERTIES, OperatorProperty::NoThrow).not();
         TSCallDescriptor::create(
             descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
-            },
+            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
             std::ptr::null::<JSWasmCallParameters>(),
@@ -8247,7 +7321,7 @@ impl BuiltinCallDescriptorDescriptor<WasmRethrow> {
     pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         compiling_builtins: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmRethrow::FUNCTION);
@@ -8268,11 +7342,7 @@ impl BuiltinCallDescriptorDescriptor<WasmRethrow> {
         let can_throw = bitand_4::<OperatorProperty, u8>(WasmRethrow::PROPERTIES, OperatorProperty::NoThrow).not();
         TSCallDescriptor::create(
             descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
-            },
+            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
             std::ptr::null::<JSWasmCallParameters>(),
@@ -8285,7 +7355,7 @@ impl BuiltinCallDescriptorDescriptor<WasmStringAddNoMapCheck> {
     pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         compiling_builtins: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmStringAddNoMapCheck::FUNCTION);
@@ -8307,11 +7377,7 @@ impl BuiltinCallDescriptorDescriptor<WasmStringAddNoMapCheck> {
             bitand_4::<OperatorProperty, u8>(WasmStringAddNoMapCheck::PROPERTIES, OperatorProperty::NoThrow).not();
         TSCallDescriptor::create(
             descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
-            },
+            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
             std::ptr::null::<JSWasmCallParameters>(),
@@ -8324,7 +7390,7 @@ impl BuiltinCallDescriptorDescriptor<WasmStringAddNoMapCheckShared> {
     pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         compiling_builtins: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmStringAddNoMapCheckShared::FUNCTION);
@@ -8347,11 +7413,7 @@ impl BuiltinCallDescriptorDescriptor<WasmStringAddNoMapCheckShared> {
                 .not();
         TSCallDescriptor::create(
             descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
-            },
+            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
             std::ptr::null::<JSWasmCallParameters>(),
@@ -8364,7 +7426,7 @@ impl BuiltinCallDescriptorDescriptor<WasmStringAsIter> {
     pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         compiling_builtins: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmStringAsIter::FUNCTION);
@@ -8385,11 +7447,7 @@ impl BuiltinCallDescriptorDescriptor<WasmStringAsIter> {
         let can_throw = bitand_4::<OperatorProperty, u8>(WasmStringAsIter::PROPERTIES, OperatorProperty::NoThrow).not();
         TSCallDescriptor::create(
             descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
-            },
+            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
             std::ptr::null::<JSWasmCallParameters>(),
@@ -8402,7 +7460,7 @@ impl BuiltinCallDescriptorDescriptor<WasmStringAsWtf16> {
     pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         compiling_builtins: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmStringAsWtf16::FUNCTION);
@@ -8424,11 +7482,7 @@ impl BuiltinCallDescriptorDescriptor<WasmStringAsWtf16> {
             bitand_4::<OperatorProperty, u8>(WasmStringAsWtf16::PROPERTIES, OperatorProperty::NoThrow).not();
         TSCallDescriptor::create(
             descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
-            },
+            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
             std::ptr::null::<JSWasmCallParameters>(),
@@ -8441,7 +7495,7 @@ impl BuiltinCallDescriptorDescriptor<WasmStringAsWtf8> {
     pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         compiling_builtins: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmStringAsWtf8::FUNCTION);
@@ -8462,11 +7516,7 @@ impl BuiltinCallDescriptorDescriptor<WasmStringAsWtf8> {
         let can_throw = bitand_4::<OperatorProperty, u8>(WasmStringAsWtf8::PROPERTIES, OperatorProperty::NoThrow).not();
         TSCallDescriptor::create(
             descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
-            },
+            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
             std::ptr::null::<JSWasmCallParameters>(),
@@ -8479,7 +7529,7 @@ impl BuiltinCallDescriptorDescriptor<WasmStringCodePointAt> {
     pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         compiling_builtins: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmStringCodePointAt::FUNCTION);
@@ -8501,11 +7551,7 @@ impl BuiltinCallDescriptorDescriptor<WasmStringCodePointAt> {
             bitand_4::<OperatorProperty, u8>(WasmStringCodePointAt::PROPERTIES, OperatorProperty::NoThrow).not();
         TSCallDescriptor::create(
             descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
-            },
+            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
             std::ptr::null::<JSWasmCallParameters>(),
@@ -8518,7 +7564,7 @@ impl BuiltinCallDescriptorDescriptor<WasmStringCompare> {
     pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         compiling_builtins: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmStringCompare::FUNCTION);
@@ -8540,11 +7586,7 @@ impl BuiltinCallDescriptorDescriptor<WasmStringCompare> {
             bitand_4::<OperatorProperty, u8>(WasmStringCompare::PROPERTIES, OperatorProperty::NoThrow).not();
         TSCallDescriptor::create(
             descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
-            },
+            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
             std::ptr::null::<JSWasmCallParameters>(),
@@ -8557,7 +7599,7 @@ impl BuiltinCallDescriptorDescriptor<WasmStringConst> {
     pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         compiling_builtins: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmStringConst::FUNCTION);
@@ -8578,11 +7620,7 @@ impl BuiltinCallDescriptorDescriptor<WasmStringConst> {
         let can_throw = bitand_4::<OperatorProperty, u8>(WasmStringConst::PROPERTIES, OperatorProperty::NoThrow).not();
         TSCallDescriptor::create(
             descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
-            },
+            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
             std::ptr::null::<JSWasmCallParameters>(),
@@ -8595,7 +7633,7 @@ impl BuiltinCallDescriptorDescriptor<WasmStringEncodeWtf16> {
     pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         compiling_builtins: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmStringEncodeWtf16::FUNCTION);
@@ -8617,11 +7655,7 @@ impl BuiltinCallDescriptorDescriptor<WasmStringEncodeWtf16> {
             bitand_4::<OperatorProperty, u8>(WasmStringEncodeWtf16::PROPERTIES, OperatorProperty::NoThrow).not();
         TSCallDescriptor::create(
             descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
-            },
+            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
             std::ptr::null::<JSWasmCallParameters>(),
@@ -8634,7 +7668,7 @@ impl BuiltinCallDescriptorDescriptor<WasmStringEncodeWtf16Array> {
     pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         compiling_builtins: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmStringEncodeWtf16Array::FUNCTION);
@@ -8656,11 +7690,7 @@ impl BuiltinCallDescriptorDescriptor<WasmStringEncodeWtf16Array> {
             bitand_4::<OperatorProperty, u8>(WasmStringEncodeWtf16Array::PROPERTIES, OperatorProperty::NoThrow).not();
         TSCallDescriptor::create(
             descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
-            },
+            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
             std::ptr::null::<JSWasmCallParameters>(),
@@ -8673,7 +7703,7 @@ impl BuiltinCallDescriptorDescriptor<WasmStringEncodeWtf8> {
     pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         compiling_builtins: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmStringEncodeWtf8::FUNCTION);
@@ -8695,11 +7725,7 @@ impl BuiltinCallDescriptorDescriptor<WasmStringEncodeWtf8> {
             bitand_4::<OperatorProperty, u8>(WasmStringEncodeWtf8::PROPERTIES, OperatorProperty::NoThrow).not();
         TSCallDescriptor::create(
             descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
-            },
+            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
             std::ptr::null::<JSWasmCallParameters>(),
@@ -8712,7 +7738,7 @@ impl BuiltinCallDescriptorDescriptor<WasmStringEncodeWtf8Array> {
     pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         compiling_builtins: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmStringEncodeWtf8Array::FUNCTION);
@@ -8734,11 +7760,7 @@ impl BuiltinCallDescriptorDescriptor<WasmStringEncodeWtf8Array> {
             bitand_4::<OperatorProperty, u8>(WasmStringEncodeWtf8Array::PROPERTIES, OperatorProperty::NoThrow).not();
         TSCallDescriptor::create(
             descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
-            },
+            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
             std::ptr::null::<JSWasmCallParameters>(),
@@ -8751,7 +7773,7 @@ impl BuiltinCallDescriptorDescriptor<WasmStringFromCodePoint> {
     pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         compiling_builtins: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmStringFromCodePoint::FUNCTION);
@@ -8773,11 +7795,7 @@ impl BuiltinCallDescriptorDescriptor<WasmStringFromCodePoint> {
             bitand_4::<OperatorProperty, u8>(WasmStringFromCodePoint::PROPERTIES, OperatorProperty::NoThrow).not();
         TSCallDescriptor::create(
             descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
-            },
+            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
             std::ptr::null::<JSWasmCallParameters>(),
@@ -8790,7 +7808,7 @@ impl BuiltinCallDescriptorDescriptor<WasmStringFromDataSegment> {
     pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         compiling_builtins: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmStringFromDataSegment::FUNCTION);
@@ -8812,11 +7830,7 @@ impl BuiltinCallDescriptorDescriptor<WasmStringFromDataSegment> {
             bitand_4::<OperatorProperty, u8>(WasmStringFromDataSegment::PROPERTIES, OperatorProperty::NoThrow).not();
         TSCallDescriptor::create(
             descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
-            },
+            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
             std::ptr::null::<JSWasmCallParameters>(),
@@ -8829,7 +7843,7 @@ impl BuiltinCallDescriptorDescriptor<WasmStringHash> {
     pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         compiling_builtins: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmStringHash::FUNCTION);
@@ -8850,11 +7864,7 @@ impl BuiltinCallDescriptorDescriptor<WasmStringHash> {
         let can_throw = bitand_4::<OperatorProperty, u8>(WasmStringHash::PROPERTIES, OperatorProperty::NoThrow).not();
         TSCallDescriptor::create(
             descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
-            },
+            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
             std::ptr::null::<JSWasmCallParameters>(),
@@ -8867,7 +7877,7 @@ impl BuiltinCallDescriptorDescriptor<WasmStringIndexOf> {
     pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         compiling_builtins: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmStringIndexOf::FUNCTION);
@@ -8889,11 +7899,7 @@ impl BuiltinCallDescriptorDescriptor<WasmStringIndexOf> {
             bitand_4::<OperatorProperty, u8>(WasmStringIndexOf::PROPERTIES, OperatorProperty::NoThrow).not();
         TSCallDescriptor::create(
             descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
-            },
+            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
             std::ptr::null::<JSWasmCallParameters>(),
@@ -8906,7 +7912,7 @@ impl BuiltinCallDescriptorDescriptor<WasmStringIsUSVSequence> {
     pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         compiling_builtins: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmStringIsUSVSequence::FUNCTION);
@@ -8928,11 +7934,7 @@ impl BuiltinCallDescriptorDescriptor<WasmStringIsUSVSequence> {
             bitand_4::<OperatorProperty, u8>(WasmStringIsUSVSequence::PROPERTIES, OperatorProperty::NoThrow).not();
         TSCallDescriptor::create(
             descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
-            },
+            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
             std::ptr::null::<JSWasmCallParameters>(),
@@ -8945,7 +7947,7 @@ impl BuiltinCallDescriptorDescriptor<WasmStringMeasureUtf8> {
     pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         compiling_builtins: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmStringMeasureUtf8::FUNCTION);
@@ -8967,11 +7969,7 @@ impl BuiltinCallDescriptorDescriptor<WasmStringMeasureUtf8> {
             bitand_4::<OperatorProperty, u8>(WasmStringMeasureUtf8::PROPERTIES, OperatorProperty::NoThrow).not();
         TSCallDescriptor::create(
             descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
-            },
+            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
             std::ptr::null::<JSWasmCallParameters>(),
@@ -8984,7 +7982,7 @@ impl BuiltinCallDescriptorDescriptor<WasmStringMeasureWtf8> {
     pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         compiling_builtins: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmStringMeasureWtf8::FUNCTION);
@@ -9006,11 +8004,7 @@ impl BuiltinCallDescriptorDescriptor<WasmStringMeasureWtf8> {
             bitand_4::<OperatorProperty, u8>(WasmStringMeasureWtf8::PROPERTIES, OperatorProperty::NoThrow).not();
         TSCallDescriptor::create(
             descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
-            },
+            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
             std::ptr::null::<JSWasmCallParameters>(),
@@ -9023,7 +8017,7 @@ impl BuiltinCallDescriptorDescriptor<WasmStringNewWtf16> {
     pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         compiling_builtins: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmStringNewWtf16::FUNCTION);
@@ -9045,11 +8039,7 @@ impl BuiltinCallDescriptorDescriptor<WasmStringNewWtf16> {
             bitand_4::<OperatorProperty, u8>(WasmStringNewWtf16::PROPERTIES, OperatorProperty::NoThrow).not();
         TSCallDescriptor::create(
             descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
-            },
+            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
             std::ptr::null::<JSWasmCallParameters>(),
@@ -9062,7 +8052,7 @@ impl BuiltinCallDescriptorDescriptor<WasmStringNewWtf16Array> {
     pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         compiling_builtins: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmStringNewWtf16Array::FUNCTION);
@@ -9084,11 +8074,7 @@ impl BuiltinCallDescriptorDescriptor<WasmStringNewWtf16Array> {
             bitand_4::<OperatorProperty, u8>(WasmStringNewWtf16Array::PROPERTIES, OperatorProperty::NoThrow).not();
         TSCallDescriptor::create(
             descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
-            },
+            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
             std::ptr::null::<JSWasmCallParameters>(),
@@ -9101,7 +8087,7 @@ impl BuiltinCallDescriptorDescriptor<WasmStringNewWtf8> {
     pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         compiling_builtins: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmStringNewWtf8::FUNCTION);
@@ -9123,11 +8109,7 @@ impl BuiltinCallDescriptorDescriptor<WasmStringNewWtf8> {
             bitand_4::<OperatorProperty, u8>(WasmStringNewWtf8::PROPERTIES, OperatorProperty::NoThrow).not();
         TSCallDescriptor::create(
             descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
-            },
+            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
             std::ptr::null::<JSWasmCallParameters>(),
@@ -9140,7 +8122,7 @@ impl BuiltinCallDescriptorDescriptor<WasmStringNewWtf8Array> {
     pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         compiling_builtins: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmStringNewWtf8Array::FUNCTION);
@@ -9162,11 +8144,7 @@ impl BuiltinCallDescriptorDescriptor<WasmStringNewWtf8Array> {
             bitand_4::<OperatorProperty, u8>(WasmStringNewWtf8Array::PROPERTIES, OperatorProperty::NoThrow).not();
         TSCallDescriptor::create(
             descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
-            },
+            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
             std::ptr::null::<JSWasmCallParameters>(),
@@ -9179,7 +8157,7 @@ impl BuiltinCallDescriptorDescriptor<WasmStringSliceShared> {
     pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         compiling_builtins: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmStringSliceShared::FUNCTION);
@@ -9201,11 +8179,7 @@ impl BuiltinCallDescriptorDescriptor<WasmStringSliceShared> {
             bitand_4::<OperatorProperty, u8>(WasmStringSliceShared::PROPERTIES, OperatorProperty::NoThrow).not();
         TSCallDescriptor::create(
             descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
-            },
+            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
             std::ptr::null::<JSWasmCallParameters>(),
@@ -9218,7 +8192,7 @@ impl BuiltinCallDescriptorDescriptor<WasmStringToDouble> {
     pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         compiling_builtins: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmStringToDouble::FUNCTION);
@@ -9240,11 +8214,7 @@ impl BuiltinCallDescriptorDescriptor<WasmStringToDouble> {
             bitand_4::<OperatorProperty, u8>(WasmStringToDouble::PROPERTIES, OperatorProperty::NoThrow).not();
         TSCallDescriptor::create(
             descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
-            },
+            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
             std::ptr::null::<JSWasmCallParameters>(),
@@ -9257,7 +8227,7 @@ impl BuiltinCallDescriptorDescriptor<WasmStringToLowerCaseIntl> {
     pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         compiling_builtins: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmStringToLowerCaseIntl::FUNCTION);
@@ -9279,11 +8249,7 @@ impl BuiltinCallDescriptorDescriptor<WasmStringToLowerCaseIntl> {
             bitand_4::<OperatorProperty, u8>(WasmStringToLowerCaseIntl::PROPERTIES, OperatorProperty::NoThrow).not();
         TSCallDescriptor::create(
             descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
-            },
+            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
             std::ptr::null::<JSWasmCallParameters>(),
@@ -9296,7 +8262,7 @@ impl BuiltinCallDescriptorDescriptor<WasmStringToUtf8Array> {
     pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         compiling_builtins: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmStringToUtf8Array::FUNCTION);
@@ -9318,11 +8284,7 @@ impl BuiltinCallDescriptorDescriptor<WasmStringToUtf8Array> {
             bitand_4::<OperatorProperty, u8>(WasmStringToUtf8Array::PROPERTIES, OperatorProperty::NoThrow).not();
         TSCallDescriptor::create(
             descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
-            },
+            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
             std::ptr::null::<JSWasmCallParameters>(),
@@ -9335,7 +8297,7 @@ impl BuiltinCallDescriptorDescriptor<WasmStringViewIterAdvance> {
     pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         compiling_builtins: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmStringViewIterAdvance::FUNCTION);
@@ -9357,11 +8319,7 @@ impl BuiltinCallDescriptorDescriptor<WasmStringViewIterAdvance> {
             bitand_4::<OperatorProperty, u8>(WasmStringViewIterAdvance::PROPERTIES, OperatorProperty::NoThrow).not();
         TSCallDescriptor::create(
             descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
-            },
+            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
             std::ptr::null::<JSWasmCallParameters>(),
@@ -9374,7 +8332,7 @@ impl BuiltinCallDescriptorDescriptor<WasmStringViewIterNext> {
     pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         compiling_builtins: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmStringViewIterNext::FUNCTION);
@@ -9396,11 +8354,7 @@ impl BuiltinCallDescriptorDescriptor<WasmStringViewIterNext> {
             bitand_4::<OperatorProperty, u8>(WasmStringViewIterNext::PROPERTIES, OperatorProperty::NoThrow).not();
         TSCallDescriptor::create(
             descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
-            },
+            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
             std::ptr::null::<JSWasmCallParameters>(),
@@ -9413,7 +8367,7 @@ impl BuiltinCallDescriptorDescriptor<WasmStringViewIterRewind> {
     pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         compiling_builtins: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmStringViewIterRewind::FUNCTION);
@@ -9435,11 +8389,7 @@ impl BuiltinCallDescriptorDescriptor<WasmStringViewIterRewind> {
             bitand_4::<OperatorProperty, u8>(WasmStringViewIterRewind::PROPERTIES, OperatorProperty::NoThrow).not();
         TSCallDescriptor::create(
             descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
-            },
+            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
             std::ptr::null::<JSWasmCallParameters>(),
@@ -9452,7 +8402,7 @@ impl BuiltinCallDescriptorDescriptor<WasmStringViewIterSlice> {
     pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         compiling_builtins: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmStringViewIterSlice::FUNCTION);
@@ -9474,11 +8424,7 @@ impl BuiltinCallDescriptorDescriptor<WasmStringViewIterSlice> {
             bitand_4::<OperatorProperty, u8>(WasmStringViewIterSlice::PROPERTIES, OperatorProperty::NoThrow).not();
         TSCallDescriptor::create(
             descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
-            },
+            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
             std::ptr::null::<JSWasmCallParameters>(),
@@ -9491,7 +8437,7 @@ impl BuiltinCallDescriptorDescriptor<WasmStringViewWtf16Encode> {
     pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         compiling_builtins: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmStringViewWtf16Encode::FUNCTION);
@@ -9513,11 +8459,7 @@ impl BuiltinCallDescriptorDescriptor<WasmStringViewWtf16Encode> {
             bitand_4::<OperatorProperty, u8>(WasmStringViewWtf16Encode::PROPERTIES, OperatorProperty::NoThrow).not();
         TSCallDescriptor::create(
             descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
-            },
+            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
             std::ptr::null::<JSWasmCallParameters>(),
@@ -9530,7 +8472,7 @@ impl BuiltinCallDescriptorDescriptor<WasmStringViewWtf16GetCodeUnit> {
     pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         compiling_builtins: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmStringViewWtf16GetCodeUnit::FUNCTION);
@@ -9553,11 +8495,7 @@ impl BuiltinCallDescriptorDescriptor<WasmStringViewWtf16GetCodeUnit> {
                 .not();
         TSCallDescriptor::create(
             descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
-            },
+            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
             std::ptr::null::<JSWasmCallParameters>(),
@@ -9570,7 +8508,7 @@ impl BuiltinCallDescriptorDescriptor<WasmStringViewWtf16Slice> {
     pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         compiling_builtins: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmStringViewWtf16Slice::FUNCTION);
@@ -9592,11 +8530,7 @@ impl BuiltinCallDescriptorDescriptor<WasmStringViewWtf16Slice> {
             bitand_4::<OperatorProperty, u8>(WasmStringViewWtf16Slice::PROPERTIES, OperatorProperty::NoThrow).not();
         TSCallDescriptor::create(
             descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
-            },
+            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
             std::ptr::null::<JSWasmCallParameters>(),
@@ -9609,7 +8543,7 @@ impl BuiltinCallDescriptorDescriptor<WasmStringViewWtf8Advance> {
     pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         compiling_builtins: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmStringViewWtf8Advance::FUNCTION);
@@ -9631,11 +8565,7 @@ impl BuiltinCallDescriptorDescriptor<WasmStringViewWtf8Advance> {
             bitand_4::<OperatorProperty, u8>(WasmStringViewWtf8Advance::PROPERTIES, OperatorProperty::NoThrow).not();
         TSCallDescriptor::create(
             descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
-            },
+            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
             std::ptr::null::<JSWasmCallParameters>(),
@@ -9648,7 +8578,7 @@ impl BuiltinCallDescriptorDescriptor<WasmStringViewWtf8Encode> {
     pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         compiling_builtins: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmStringViewWtf8Encode::FUNCTION);
@@ -9670,11 +8600,7 @@ impl BuiltinCallDescriptorDescriptor<WasmStringViewWtf8Encode> {
             bitand_4::<OperatorProperty, u8>(WasmStringViewWtf8Encode::PROPERTIES, OperatorProperty::NoThrow).not();
         TSCallDescriptor::create(
             descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
-            },
+            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
             std::ptr::null::<JSWasmCallParameters>(),
@@ -9687,7 +8613,7 @@ impl BuiltinCallDescriptorDescriptor<WasmStringViewWtf8Slice> {
     pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         compiling_builtins: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmStringViewWtf8Slice::FUNCTION);
@@ -9709,11 +8635,7 @@ impl BuiltinCallDescriptorDescriptor<WasmStringViewWtf8Slice> {
             bitand_4::<OperatorProperty, u8>(WasmStringViewWtf8Slice::PROPERTIES, OperatorProperty::NoThrow).not();
         TSCallDescriptor::create(
             descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
-            },
+            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
             std::ptr::null::<JSWasmCallParameters>(),
@@ -9726,7 +8648,7 @@ impl BuiltinCallDescriptorDescriptor<WasmTableCopy> {
     pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         compiling_builtins: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmTableCopy::FUNCTION);
@@ -9747,11 +8669,7 @@ impl BuiltinCallDescriptorDescriptor<WasmTableCopy> {
         let can_throw = bitand_4::<OperatorProperty, u8>(WasmTableCopy::PROPERTIES, OperatorProperty::NoThrow).not();
         TSCallDescriptor::create(
             descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
-            },
+            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
             std::ptr::null::<JSWasmCallParameters>(),
@@ -9764,7 +8682,7 @@ impl BuiltinCallDescriptorDescriptor<WasmTableFill> {
     pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         compiling_builtins: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmTableFill::FUNCTION);
@@ -9785,11 +8703,7 @@ impl BuiltinCallDescriptorDescriptor<WasmTableFill> {
         let can_throw = bitand_4::<OperatorProperty, u8>(WasmTableFill::PROPERTIES, OperatorProperty::NoThrow).not();
         TSCallDescriptor::create(
             descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
-            },
+            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
             std::ptr::null::<JSWasmCallParameters>(),
@@ -9802,7 +8716,7 @@ impl BuiltinCallDescriptorDescriptor<WasmTableGrow> {
     pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         compiling_builtins: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmTableGrow::FUNCTION);
@@ -9823,11 +8737,7 @@ impl BuiltinCallDescriptorDescriptor<WasmTableGrow> {
         let can_throw = bitand_4::<OperatorProperty, u8>(WasmTableGrow::PROPERTIES, OperatorProperty::NoThrow).not();
         TSCallDescriptor::create(
             descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
-            },
+            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
             std::ptr::null::<JSWasmCallParameters>(),
@@ -9840,7 +8750,7 @@ impl BuiltinCallDescriptorDescriptor<WasmTableInit> {
     pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         compiling_builtins: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmTableInit::FUNCTION);
@@ -9861,11 +8771,7 @@ impl BuiltinCallDescriptorDescriptor<WasmTableInit> {
         let can_throw = bitand_4::<OperatorProperty, u8>(WasmTableInit::PROPERTIES, OperatorProperty::NoThrow).not();
         TSCallDescriptor::create(
             descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
-            },
+            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
             std::ptr::null::<JSWasmCallParameters>(),
@@ -9878,7 +8784,7 @@ impl BuiltinCallDescriptorDescriptor<WasmTableSet> {
     pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         compiling_builtins: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmTableSet::FUNCTION);
@@ -9899,11 +8805,7 @@ impl BuiltinCallDescriptorDescriptor<WasmTableSet> {
         let can_throw = bitand_4::<OperatorProperty, u8>(WasmTableSet::PROPERTIES, OperatorProperty::NoThrow).not();
         TSCallDescriptor::create(
             descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
-            },
+            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
             std::ptr::null::<JSWasmCallParameters>(),
@@ -9916,7 +8818,7 @@ impl BuiltinCallDescriptorDescriptor<WasmTableSetFuncRef> {
     pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         compiling_builtins: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmTableSetFuncRef::FUNCTION);
@@ -9938,11 +8840,7 @@ impl BuiltinCallDescriptorDescriptor<WasmTableSetFuncRef> {
             bitand_4::<OperatorProperty, u8>(WasmTableSetFuncRef::PROPERTIES, OperatorProperty::NoThrow).not();
         TSCallDescriptor::create(
             descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
-            },
+            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
             std::ptr::null::<JSWasmCallParameters>(),
@@ -9955,7 +8853,7 @@ impl BuiltinCallDescriptorDescriptor<WasmThrow> {
     pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         compiling_builtins: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmThrow::FUNCTION);
@@ -9976,11 +8874,7 @@ impl BuiltinCallDescriptorDescriptor<WasmThrow> {
         let can_throw = bitand_4::<OperatorProperty, u8>(WasmThrow::PROPERTIES, OperatorProperty::NoThrow).not();
         TSCallDescriptor::create(
             descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
-            },
+            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
             std::ptr::null::<JSWasmCallParameters>(),
@@ -9993,7 +8887,7 @@ impl BuiltinCallDescriptorDescriptor<WasmThrowRef> {
     pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         compiling_builtins: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmThrowRef::FUNCTION);
@@ -10014,11 +8908,7 @@ impl BuiltinCallDescriptorDescriptor<WasmThrowRef> {
         let can_throw = bitand_4::<OperatorProperty, u8>(WasmThrowRef::PROPERTIES, OperatorProperty::NoThrow).not();
         TSCallDescriptor::create(
             descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
-            },
+            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
             std::ptr::null::<JSWasmCallParameters>(),
@@ -10031,7 +8921,7 @@ impl BuiltinCallDescriptorDescriptor<WasmWaitqueueNew> {
     pub unsafe fn create(
         call_mode: StubCallMode,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         compiling_builtins: bool,
     ) -> *const TSCallDescriptor {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(WasmWaitqueueNew::FUNCTION);
@@ -10052,11 +8942,7 @@ impl BuiltinCallDescriptorDescriptor<WasmWaitqueueNew> {
         let can_throw = bitand_4::<OperatorProperty, u8>(WasmWaitqueueNew::PROPERTIES, OperatorProperty::NoThrow).not();
         TSCallDescriptor::create(
             descriptor,
-            if can_throw {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
-            } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
-            },
+            if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
             std::ptr::null::<JSWasmCallParameters>(),

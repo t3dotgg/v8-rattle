@@ -256,7 +256,7 @@ pub unsafe fn trace_protector_invalidation(protector_name: *const i8) {
 
 impl Protectors {
     pub unsafe fn invalidate_array_buffer_detaching(isolate: *mut Isolate) {
-        if (*V8_FLAGS.p()).trace_protector_invalidation.to_bool() {
+        if V8_FLAGS.trace_protector_invalidation.to_bool() {
             trace_protector_invalidation(c"ArrayBufferDetaching".as_ptr());
         }
         Isolate::count_usage(isolate, UseCounterFeature::InvalidatedArrayBufferDetachingProtector);
@@ -267,7 +267,7 @@ impl Protectors {
     }
 
     pub unsafe fn invalidate_array_buffer_mutable(isolate: *mut Isolate) {
-        if (*V8_FLAGS.p()).trace_protector_invalidation.to_bool() {
+        if V8_FLAGS.trace_protector_invalidation.to_bool() {
             trace_protector_invalidation(c"ArrayBufferMutable".as_ptr());
         }
         Isolate::count_usage(isolate, UseCounterFeature::InvalidatedArrayBufferMutableProtector);
@@ -278,7 +278,7 @@ impl Protectors {
     }
 
     pub unsafe fn invalidate_array_iterator_lookup_chain(isolate: *mut Isolate) {
-        if (*V8_FLAGS.p()).trace_protector_invalidation.to_bool() {
+        if V8_FLAGS.trace_protector_invalidation.to_bool() {
             trace_protector_invalidation(c"ArrayIteratorLookupChain".as_ptr());
         }
         Isolate::count_usage(isolate, UseCounterFeature::InvalidatedArrayIteratorLookupChainProtector);
@@ -289,7 +289,7 @@ impl Protectors {
     }
 
     pub unsafe fn invalidate_array_species_lookup_chain(isolate: *mut Isolate) {
-        if (*V8_FLAGS.p()).trace_protector_invalidation.to_bool() {
+        if V8_FLAGS.trace_protector_invalidation.to_bool() {
             trace_protector_invalidation(c"ArraySpeciesLookupChain".as_ptr());
         }
         Isolate::count_usage(isolate, UseCounterFeature::InvalidatedArraySpeciesLookupChainProtector);
@@ -300,7 +300,7 @@ impl Protectors {
     }
 
     pub unsafe fn invalidate_is_concat_spreadable_lookup_chain(isolate: *mut Isolate) {
-        if (*V8_FLAGS.p()).trace_protector_invalidation.to_bool() {
+        if V8_FLAGS.trace_protector_invalidation.to_bool() {
             trace_protector_invalidation(c"IsConcatSpreadableLookupChain".as_ptr());
         }
         Isolate::count_usage(isolate, UseCounterFeature::InvalidatedIsConcatSpreadableLookupChainProtector);
@@ -311,7 +311,7 @@ impl Protectors {
     }
 
     pub unsafe fn invalidate_map_iterator_lookup_chain(isolate: *mut Isolate) {
-        if (*V8_FLAGS.p()).trace_protector_invalidation.to_bool() {
+        if V8_FLAGS.trace_protector_invalidation.to_bool() {
             trace_protector_invalidation(c"MapIteratorLookupChain".as_ptr());
         }
         Isolate::count_usage(isolate, UseCounterFeature::InvalidatedMapIteratorLookupChainProtector);
@@ -322,7 +322,7 @@ impl Protectors {
     }
 
     pub unsafe fn invalidate_mega_dom(isolate: *mut Isolate) {
-        if (*V8_FLAGS.p()).trace_protector_invalidation.to_bool() {
+        if V8_FLAGS.trace_protector_invalidation.to_bool() {
             trace_protector_invalidation(c"MegaDOM".as_ptr());
         }
         Isolate::count_usage(isolate, UseCounterFeature::InvalidatedMegaDOMProtector);
@@ -333,7 +333,7 @@ impl Protectors {
     }
 
     pub unsafe fn invalidate_no_date_time_configuration_change(isolate: *mut Isolate) {
-        if (*V8_FLAGS.p()).trace_protector_invalidation.to_bool() {
+        if V8_FLAGS.trace_protector_invalidation.to_bool() {
             trace_protector_invalidation(c"NoDateTimeConfigurationChange".as_ptr());
         }
         Isolate::count_usage(isolate, UseCounterFeature::InvalidatedNoDateTimeConfigurationChangeProtector);
@@ -344,7 +344,7 @@ impl Protectors {
     }
 
     pub unsafe fn invalidate_no_elements(isolate: *mut Isolate) {
-        if (*V8_FLAGS.p()).trace_protector_invalidation.to_bool() {
+        if V8_FLAGS.trace_protector_invalidation.to_bool() {
             trace_protector_invalidation(c"NoElements".as_ptr());
         }
         Isolate::count_usage(isolate, UseCounterFeature::InvalidatedNoElementsProtector);
@@ -355,7 +355,7 @@ impl Protectors {
     }
 
     pub unsafe fn invalidate_no_profiling(isolate: *mut Isolate) {
-        if (*V8_FLAGS.p()).trace_protector_invalidation.to_bool() {
+        if V8_FLAGS.trace_protector_invalidation.to_bool() {
             trace_protector_invalidation(c"NoProfiling".as_ptr());
         }
         Isolate::count_usage(isolate, UseCounterFeature::InvalidatedNoProfilingProtector);
@@ -366,7 +366,7 @@ impl Protectors {
     }
 
     pub unsafe fn invalidate_no_undetectable_objects(isolate: *mut Isolate) {
-        if (*V8_FLAGS.p()).trace_protector_invalidation.to_bool() {
+        if V8_FLAGS.trace_protector_invalidation.to_bool() {
             trace_protector_invalidation(c"NoUndetectableObjects".as_ptr());
         }
         Isolate::count_usage(isolate, UseCounterFeature::InvalidatedNoUndetectableObjectsProtector);
@@ -377,7 +377,7 @@ impl Protectors {
     }
 
     pub unsafe fn invalidate_number_string_not_regexp_like(isolate: *mut Isolate) {
-        if (*V8_FLAGS.p()).trace_protector_invalidation.to_bool() {
+        if V8_FLAGS.trace_protector_invalidation.to_bool() {
             trace_protector_invalidation(c"NumberStringNotRegexpLike".as_ptr());
         }
         Isolate::count_usage(isolate, UseCounterFeature::InvalidatedNumberStringNotRegexpLikeProtector);
@@ -388,7 +388,7 @@ impl Protectors {
     }
 
     pub unsafe fn invalidate_promise_hook(isolate: *mut Isolate) {
-        if (*V8_FLAGS.p()).trace_protector_invalidation.to_bool() {
+        if V8_FLAGS.trace_protector_invalidation.to_bool() {
             trace_protector_invalidation(c"PromiseHook".as_ptr());
         }
         Isolate::count_usage(isolate, UseCounterFeature::InvalidatedPromiseHookProtector);
@@ -399,7 +399,7 @@ impl Protectors {
     }
 
     pub unsafe fn invalidate_promise_resolve_lookup_chain(isolate: *mut Isolate) {
-        if (*V8_FLAGS.p()).trace_protector_invalidation.to_bool() {
+        if V8_FLAGS.trace_protector_invalidation.to_bool() {
             trace_protector_invalidation(c"PromiseResolveLookupChain".as_ptr());
         }
         Isolate::count_usage(isolate, UseCounterFeature::InvalidatedPromiseResolveLookupChainProtector);
@@ -410,7 +410,7 @@ impl Protectors {
     }
 
     pub unsafe fn invalidate_promise_species_lookup_chain(isolate: *mut Isolate) {
-        if (*V8_FLAGS.p()).trace_protector_invalidation.to_bool() {
+        if V8_FLAGS.trace_protector_invalidation.to_bool() {
             trace_protector_invalidation(c"PromiseSpeciesLookupChain".as_ptr());
         }
         Isolate::count_usage(isolate, UseCounterFeature::InvalidatedPromiseSpeciesLookupChainProtector);
@@ -421,7 +421,7 @@ impl Protectors {
     }
 
     pub unsafe fn invalidate_promise_then_lookup_chain(isolate: *mut Isolate) {
-        if (*V8_FLAGS.p()).trace_protector_invalidation.to_bool() {
+        if V8_FLAGS.trace_protector_invalidation.to_bool() {
             trace_protector_invalidation(c"PromiseThenLookupChain".as_ptr());
         }
         Isolate::count_usage(isolate, UseCounterFeature::InvalidatedPromiseThenLookupChainProtector);
@@ -432,7 +432,7 @@ impl Protectors {
     }
 
     pub unsafe fn invalidate_regexp_species_lookup_chain(isolate: *mut Isolate) {
-        if (*V8_FLAGS.p()).trace_protector_invalidation.to_bool() {
+        if V8_FLAGS.trace_protector_invalidation.to_bool() {
             trace_protector_invalidation(c"RegExpSpeciesLookupChain".as_ptr());
         }
         Isolate::count_usage(isolate, UseCounterFeature::InvalidatedRegExpSpeciesLookupChainProtector);
@@ -443,7 +443,7 @@ impl Protectors {
     }
 
     pub unsafe fn invalidate_set_iterator_lookup_chain(isolate: *mut Isolate) {
-        if (*V8_FLAGS.p()).trace_protector_invalidation.to_bool() {
+        if V8_FLAGS.trace_protector_invalidation.to_bool() {
             trace_protector_invalidation(c"SetIteratorLookupChain".as_ptr());
         }
         Isolate::count_usage(isolate, UseCounterFeature::InvalidatedSetIteratorLookupChainProtector);
@@ -454,7 +454,7 @@ impl Protectors {
     }
 
     pub unsafe fn invalidate_string_iterator_lookup_chain(isolate: *mut Isolate) {
-        if (*V8_FLAGS.p()).trace_protector_invalidation.to_bool() {
+        if V8_FLAGS.trace_protector_invalidation.to_bool() {
             trace_protector_invalidation(c"StringIteratorLookupChain".as_ptr());
         }
         Isolate::count_usage(isolate, UseCounterFeature::InvalidatedStringIteratorLookupChainProtector);
@@ -465,7 +465,7 @@ impl Protectors {
     }
 
     pub unsafe fn invalidate_string_length_overflow_lookup_chain(isolate: *mut Isolate) {
-        if (*V8_FLAGS.p()).trace_protector_invalidation.to_bool() {
+        if V8_FLAGS.trace_protector_invalidation.to_bool() {
             trace_protector_invalidation(c"StringLengthOverflowLookupChain".as_ptr());
         }
         Isolate::count_usage(isolate, UseCounterFeature::InvalidatedStringLengthOverflowLookupChainProtector);
@@ -476,7 +476,7 @@ impl Protectors {
     }
 
     pub unsafe fn invalidate_string_wrapper_to_primitive(isolate: *mut Isolate) {
-        if (*V8_FLAGS.p()).trace_protector_invalidation.to_bool() {
+        if V8_FLAGS.trace_protector_invalidation.to_bool() {
             trace_protector_invalidation(c"StringWrapperToPrimitive".as_ptr());
         }
         Isolate::count_usage(isolate, UseCounterFeature::InvalidatedStringWrapperToPrimitiveProtector);
@@ -487,7 +487,7 @@ impl Protectors {
     }
 
     pub unsafe fn invalidate_typed_array_species_lookup_chain(isolate: *mut Isolate) {
-        if (*V8_FLAGS.p()).trace_protector_invalidation.to_bool() {
+        if V8_FLAGS.trace_protector_invalidation.to_bool() {
             trace_protector_invalidation(c"TypedArraySpeciesLookupChain".as_ptr());
         }
         Isolate::count_usage(isolate, UseCounterFeature::InvalidatedTypedArraySpeciesLookupChainProtector);

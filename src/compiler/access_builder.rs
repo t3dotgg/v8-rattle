@@ -7,9 +7,8 @@
 use crate::include::v8_internal::{
     EXTERNAL_POINTER_NULL_TAG, EXTERNAL_STRING_RESOURCE_DATA_TAG, FAST_API_EXTERNAL_TYPE_TAG,
 };
-use crate::opaque::SharedFlagTag;
 use crate::src::base::logging::unreachable;
-use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::strong_alias::SharedFlag;
 use crate::src::codegen::machine_type::MachineType;
 use crate::src::common::globals::{
     EXTERNAL_BIGINT64_ARRAY, EXTERNAL_BIG_UINT64_ARRAY, EXTERNAL_FLOAT16_ARRAY, EXTERNAL_FLOAT32_ARRAY,
@@ -17,7 +16,7 @@ use crate::src::common::globals::{
     EXTERNAL_UINT32_ARRAY, EXTERNAL_UINT8_ARRAY, EXTERNAL_UINT8_CLAMPED_ARRAY, ExternalArrayType, TAGGED_SIZE,
 };
 use crate::src::compiler::globals::BaseTaggedness;
-use crate::src::compiler::heap_refs::{MapRef, OptionalRef};
+use crate::src::compiler::heap_refs::{MapRef, OptionalMapRef};
 use crate::src::compiler::js_operator::ForInMode;
 use crate::src::compiler::simplified_operator::{ConstFieldInfo, ElementAccess, FieldAccess};
 use crate::src::compiler::turbofan_types::Type;
@@ -63,7 +62,7 @@ use crate::src::objects::source_text_module::SourceTextModule;
 use crate::src::objects::string::{
     ConsString, ExternalString, SeqOneByteString, SeqTwoByteString, SlicedString, String, ThinString,
 };
-use crate::src::objects::union::UnionHeapObject;
+use crate::src::objects::union::MaybeObject;
 use crate::src::sandbox::trusted_pointer_tag::{REGEXP_DATA_TRUSTED_POINTER_TAG, TRUSTED_POINTER_NULL_TAG};
 use crate::src::wasm::wasm_objects::{WasmArray, WasmDispatchTable};
 use rt::offset_of;
@@ -95,7 +94,7 @@ impl AccessBuilder {
                 BaseTaggedness::UntaggedBase,
                 0,
                 MaybeHandle::<Name>::new(),
-                OptionalRef::<MapRef>::new(),
+                OptionalMapRef::new(),
                 Type::any(),
                 MachineType::IntPtr(),
                 WriteBarrierKind::NoWriteBarrier,
@@ -106,7 +105,7 @@ impl AccessBuilder {
                 TRUSTED_POINTER_NULL_TAG,
                 false,
                 false,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false)
+                SharedFlag::new(false)
             )
         );
         *access
@@ -116,16 +115,13 @@ impl AccessBuilder {
     // Access to heap object fields and elements (based on tagged pointer).
 
     /// Provides access to HeapObject::map() field.
-    pub unsafe fn for_map(
-        write_barrier: WriteBarrierKind,
-        shared_base: StrongAlias<SharedFlagTag, bool>,
-    ) -> FieldAccess {
+    pub unsafe fn for_map(write_barrier: WriteBarrierKind, shared_base: SharedFlag) -> FieldAccess {
         rt::local!(
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset_of!(HeapObject, map) as i32,
                 MaybeHandle::<Name>::new(),
-                OptionalRef::<MapRef>::new(),
+                OptionalMapRef::new(),
                 Type::other_internal(),
                 MachineType::MapInHeader(),
                 write_barrier,
@@ -136,7 +132,7 @@ impl AccessBuilder {
                 TRUSTED_POINTER_NULL_TAG,
                 false,
                 false,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false)
+                SharedFlag::new(false)
             )
         );
         (*access).shared_base = shared_base;
@@ -150,7 +146,7 @@ impl AccessBuilder {
                 BaseTaggedness::TaggedBase,
                 offset_of!(HeapNumber, value) as i32,
                 MaybeHandle::<Name>::new(),
-                OptionalRef::<MapRef>::new(),
+                OptionalMapRef::new(),
                 (*TypeCache::get()).float64,
                 MachineType::Float64(),
                 WriteBarrierKind::NoWriteBarrier,
@@ -161,7 +157,7 @@ impl AccessBuilder {
                 TRUSTED_POINTER_NULL_TAG,
                 false,
                 false,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false)
+                SharedFlag::new(false)
             )
         );
         *access
@@ -174,7 +170,7 @@ impl AccessBuilder {
                 BaseTaggedness::TaggedBase,
                 offset_of!(ContextCell, state) as i32,
                 MaybeHandle::<Name>::new(),
-                OptionalRef::<MapRef>::new(),
+                OptionalMapRef::new(),
                 (*TypeCache::get()).int32,
                 MachineType::Int32(),
                 WriteBarrierKind::NoWriteBarrier,
@@ -185,7 +181,7 @@ impl AccessBuilder {
                 TRUSTED_POINTER_NULL_TAG,
                 false,
                 false,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false)
+                SharedFlag::new(false)
             )
         );
         *access
@@ -197,7 +193,7 @@ impl AccessBuilder {
                 BaseTaggedness::TaggedBase,
                 offset_of!(ContextCell, tagged_value) as i32,
                 MaybeHandle::<Name>::new(),
-                OptionalRef::<MapRef>::new(),
+                OptionalMapRef::new(),
                 Type::any(),
                 MachineType::AnyTagged(),
                 WriteBarrierKind::FullWriteBarrier,
@@ -208,7 +204,7 @@ impl AccessBuilder {
                 TRUSTED_POINTER_NULL_TAG,
                 false,
                 false,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false)
+                SharedFlag::new(false)
             )
         );
         *access
@@ -220,7 +216,7 @@ impl AccessBuilder {
                 BaseTaggedness::TaggedBase,
                 offset_of!(ContextCell, double_value) as i32,
                 MaybeHandle::<Name>::new(),
-                OptionalRef::<MapRef>::new(),
+                OptionalMapRef::new(),
                 (*TypeCache::get()).int32,
                 MachineType::Int32(),
                 WriteBarrierKind::NoWriteBarrier,
@@ -231,7 +227,7 @@ impl AccessBuilder {
                 TRUSTED_POINTER_NULL_TAG,
                 false,
                 false,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false)
+                SharedFlag::new(false)
             )
         );
         *access
@@ -243,7 +239,7 @@ impl AccessBuilder {
                 BaseTaggedness::TaggedBase,
                 offset_of!(ContextCell, double_value) as i32,
                 MaybeHandle::<Name>::new(),
-                OptionalRef::<MapRef>::new(),
+                OptionalMapRef::new(),
                 (*TypeCache::get()).float64,
                 MachineType::Float64(),
                 WriteBarrierKind::NoWriteBarrier,
@@ -254,7 +250,7 @@ impl AccessBuilder {
                 TRUSTED_POINTER_NULL_TAG,
                 false,
                 false,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false)
+                SharedFlag::new(false)
             )
         );
         *access
@@ -275,7 +271,7 @@ impl AccessBuilder {
                 BaseTaggedness::TaggedBase,
                 offset_of!(BigInt, base.bitfield) as i32,
                 MaybeHandle::<Name>::new(),
-                OptionalRef::<MapRef>::new(),
+                OptionalMapRef::new(),
                 (*TypeCache::get()).int32,
                 MachineType::Uint32(),
                 WriteBarrierKind::NoWriteBarrier,
@@ -286,7 +282,7 @@ impl AccessBuilder {
                 TRUSTED_POINTER_NULL_TAG,
                 false,
                 false,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false)
+                SharedFlag::new(false)
             )
         );
         *access
@@ -300,7 +296,7 @@ impl AccessBuilder {
                 BaseTaggedness::TaggedBase,
                 BigIntBase::offset_of_data_start(),
                 MaybeHandle::<Name>::new(),
-                OptionalRef::<MapRef>::new(),
+                OptionalMapRef::new(),
                 (*TypeCache::get()).big_uint64,
                 MachineType::Uint64(),
                 WriteBarrierKind::NoWriteBarrier,
@@ -311,7 +307,7 @@ impl AccessBuilder {
                 TRUSTED_POINTER_NULL_TAG,
                 false,
                 false,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false)
+                SharedFlag::new(false)
             )
         );
         *access
@@ -324,7 +320,7 @@ impl AccessBuilder {
                 BaseTaggedness::TaggedBase,
                 offset_of!(JSObject, base.properties_or_hash) as i32,
                 MaybeHandle::<Name>::new(),
-                OptionalRef::<MapRef>::new(),
+                OptionalMapRef::new(),
                 Type::any(),
                 MachineType::AnyTagged(),
                 WriteBarrierKind::FullWriteBarrier,
@@ -335,7 +331,7 @@ impl AccessBuilder {
                 TRUSTED_POINTER_NULL_TAG,
                 false,
                 false,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false)
+                SharedFlag::new(false)
             )
         );
         *access
@@ -348,7 +344,7 @@ impl AccessBuilder {
                 BaseTaggedness::TaggedBase,
                 offset_of!(JSObject, base.properties_or_hash) as i32,
                 MaybeHandle::<Name>::new(),
-                OptionalRef::<MapRef>::new(),
+                OptionalMapRef::new(),
                 Type::any(),
                 MachineType::AnyTagged(),
                 WriteBarrierKind::FullWriteBarrier,
@@ -359,7 +355,7 @@ impl AccessBuilder {
                 TRUSTED_POINTER_NULL_TAG,
                 false,
                 false,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false)
+                SharedFlag::new(false)
             )
         );
         *access
@@ -372,7 +368,7 @@ impl AccessBuilder {
                 BaseTaggedness::TaggedBase,
                 offset_of!(JSObject, elements) as i32,
                 MaybeHandle::<Name>::new(),
-                OptionalRef::<MapRef>::new(),
+                OptionalMapRef::new(),
                 Type::internal(),
                 MachineType::TaggedPointer(),
                 WriteBarrierKind::PointerWriteBarrier,
@@ -383,7 +379,7 @@ impl AccessBuilder {
                 TRUSTED_POINTER_NULL_TAG,
                 false,
                 false,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false)
+                SharedFlag::new(false)
             )
         );
         *access
@@ -397,7 +393,7 @@ impl AccessBuilder {
                 BaseTaggedness::TaggedBase,
                 offset,
                 MaybeHandle::<Name>::new(),
-                OptionalRef::<MapRef>::new(),
+                OptionalMapRef::new(),
                 Type::non_internal(),
                 machine_type,
                 WriteBarrierKind::FullWriteBarrier,
@@ -408,7 +404,7 @@ impl AccessBuilder {
                 TRUSTED_POINTER_NULL_TAG,
                 false,
                 false,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false)
+                SharedFlag::new(false)
             )
         );
         *access
@@ -420,7 +416,7 @@ impl AccessBuilder {
                 BaseTaggedness::TaggedBase,
                 offset,
                 MaybeHandle::<Name>::new(),
-                OptionalRef::<MapRef>::new(),
+                OptionalMapRef::new(),
                 Type::non_internal(),
                 MachineType::AnyTagged(),
                 write_barrier_kind,
@@ -431,7 +427,7 @@ impl AccessBuilder {
                 TRUSTED_POINTER_NULL_TAG,
                 false,
                 false,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false)
+                SharedFlag::new(false)
             )
         );
         *access
@@ -444,7 +440,7 @@ impl AccessBuilder {
                 BaseTaggedness::TaggedBase,
                 offset_of!(JSCollection, table) as i32,
                 MaybeHandle::<Name>::new(),
-                OptionalRef::<MapRef>::new(),
+                OptionalMapRef::new(),
                 Type::other_internal(),
                 MachineType::TaggedPointer(),
                 WriteBarrierKind::PointerWriteBarrier,
@@ -455,7 +451,7 @@ impl AccessBuilder {
                 TRUSTED_POINTER_NULL_TAG,
                 false,
                 false,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false)
+                SharedFlag::new(false)
             )
         );
         *access
@@ -469,7 +465,7 @@ impl AccessBuilder {
                 BaseTaggedness::TaggedBase,
                 offset_of!(JSWeakCollection, table) as i32,
                 MaybeHandle::<Name>::new(),
-                OptionalRef::<MapRef>::new(),
+                OptionalMapRef::new(),
                 Type::other_internal(),
                 MachineType::TaggedPointer(),
                 WriteBarrierKind::PointerWriteBarrier,
@@ -480,7 +476,7 @@ impl AccessBuilder {
                 TRUSTED_POINTER_NULL_TAG,
                 false,
                 false,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false)
+                SharedFlag::new(false)
             )
         );
         *access
@@ -493,7 +489,7 @@ impl AccessBuilder {
                 BaseTaggedness::TaggedBase,
                 offset_of!(JSCollectionIterator, table) as i32,
                 MaybeHandle::<Name>::new(),
-                OptionalRef::<MapRef>::new(),
+                OptionalMapRef::new(),
                 Type::other_internal(),
                 MachineType::TaggedPointer(),
                 WriteBarrierKind::PointerWriteBarrier,
@@ -504,7 +500,7 @@ impl AccessBuilder {
                 TRUSTED_POINTER_NULL_TAG,
                 false,
                 false,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false)
+                SharedFlag::new(false)
             )
         );
         *access
@@ -517,7 +513,7 @@ impl AccessBuilder {
                 BaseTaggedness::TaggedBase,
                 offset_of!(JSCollectionIterator, index) as i32,
                 MaybeHandle::<Name>::new(),
-                OptionalRef::<MapRef>::new(),
+                OptionalMapRef::new(),
                 (*TypeCache::get()).fixed_array_length_type,
                 MachineType::TaggedSigned(),
                 WriteBarrierKind::NoWriteBarrier,
@@ -528,7 +524,7 @@ impl AccessBuilder {
                 TRUSTED_POINTER_NULL_TAG,
                 false,
                 false,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false)
+                SharedFlag::new(false)
             )
         );
         *access
@@ -542,7 +538,7 @@ impl AccessBuilder {
                 BaseTaggedness::TaggedBase,
                 offset_of!(JSExternalObject, value) as i32,
                 MaybeHandle::<Name>::new(),
-                OptionalRef::<MapRef>::new(),
+                OptionalMapRef::new(),
                 Type::external_pointer(),
                 MachineType::Pointer(),
                 WriteBarrierKind::NoWriteBarrier,
@@ -553,7 +549,7 @@ impl AccessBuilder {
                 TRUSTED_POINTER_NULL_TAG,
                 false,
                 false,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false)
+                SharedFlag::new(false)
             )
         );
         *access
@@ -566,7 +562,7 @@ impl AccessBuilder {
                 BaseTaggedness::TaggedBase,
                 offset_of!(JSExternalObject, value) as i32,
                 MaybeHandle::<Name>::new(),
-                OptionalRef::<MapRef>::new(),
+                OptionalMapRef::new(),
                 (*TypeCache::get()).uint32,
                 MachineType::Uint32(),
                 WriteBarrierKind::NoWriteBarrier,
@@ -577,7 +573,7 @@ impl AccessBuilder {
                 TRUSTED_POINTER_NULL_TAG,
                 false,
                 false,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false)
+                SharedFlag::new(false)
             )
         );
         *access
@@ -590,7 +586,7 @@ impl AccessBuilder {
                 BaseTaggedness::TaggedBase,
                 offset_of!(JSFunctionWithPrototype, prototype_or_initial_map) as i32,
                 MaybeHandle::<Name>::new(),
-                OptionalRef::<MapRef>::new(),
+                OptionalMapRef::new(),
                 Type::any(),
                 MachineType::TaggedPointer(),
                 WriteBarrierKind::PointerWriteBarrier,
@@ -601,7 +597,7 @@ impl AccessBuilder {
                 TRUSTED_POINTER_NULL_TAG,
                 false,
                 false,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false)
+                SharedFlag::new(false)
             )
         );
         *access
@@ -614,7 +610,7 @@ impl AccessBuilder {
                 BaseTaggedness::TaggedBase,
                 offset_of!(JSFunction, context) as i32,
                 MaybeHandle::<Name>::new(),
-                OptionalRef::<MapRef>::new(),
+                OptionalMapRef::new(),
                 Type::internal(),
                 MachineType::TaggedPointer(),
                 WriteBarrierKind::PointerWriteBarrier,
@@ -625,7 +621,7 @@ impl AccessBuilder {
                 TRUSTED_POINTER_NULL_TAG,
                 false,
                 false,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false)
+                SharedFlag::new(false)
             )
         );
         (*access).is_immutable = true;
@@ -639,7 +635,7 @@ impl AccessBuilder {
                 BaseTaggedness::TaggedBase,
                 offset_of!(JSFunction, shared_function_info) as i32,
                 MaybeHandle::<Name>::from_handle::<Name>(Handle::<Name>::new()),
-                OptionalRef::<MapRef>::new(),
+                OptionalMapRef::new(),
                 Type::other_internal(),
                 MachineType::TaggedPointer(),
                 WriteBarrierKind::PointerWriteBarrier,
@@ -650,7 +646,7 @@ impl AccessBuilder {
                 TRUSTED_POINTER_NULL_TAG,
                 false,
                 false,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false)
+                SharedFlag::new(false)
             )
         );
         (*access).is_immutable = true;
@@ -664,7 +660,7 @@ impl AccessBuilder {
                 BaseTaggedness::TaggedBase,
                 offset_of!(JSFunction, feedback_cell) as i32,
                 MaybeHandle::<Name>::from_handle::<Name>(Handle::<Name>::new()),
-                OptionalRef::<MapRef>::new(),
+                OptionalMapRef::new(),
                 Type::internal(),
                 MachineType::TaggedPointer(),
                 WriteBarrierKind::PointerWriteBarrier,
@@ -675,7 +671,7 @@ impl AccessBuilder {
                 TRUSTED_POINTER_NULL_TAG,
                 false,
                 false,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false)
+                SharedFlag::new(false)
             )
         );
         // The feedback cell is only set when the JSFunction is allocated, so treat
@@ -695,7 +691,7 @@ impl AccessBuilder {
                 BaseTaggedness::TaggedBase,
                 offset_of!(JSFunction, dispatch_handle) as i32,
                 MaybeHandle::<Name>::from_handle::<Name>(Handle::<Name>::new()),
-                OptionalRef::<MapRef>::new(),
+                OptionalMapRef::new(),
                 (*TypeCache::get()).int32,
                 MachineType::Int32(),
                 WriteBarrierKind::NoWriteBarrier,
@@ -706,7 +702,7 @@ impl AccessBuilder {
                 TRUSTED_POINTER_NULL_TAG,
                 false,
                 false,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false)
+                SharedFlag::new(false)
             )
         );
         *access
@@ -719,7 +715,7 @@ impl AccessBuilder {
                 BaseTaggedness::TaggedBase,
                 offset_of!(JSBoundFunction, bound_target_function) as i32,
                 MaybeHandle::<Name>::from_handle::<Name>(Handle::<Name>::new()),
-                OptionalRef::<MapRef>::new(),
+                OptionalMapRef::new(),
                 Type::callable(),
                 MachineType::TaggedPointer(),
                 WriteBarrierKind::PointerWriteBarrier,
@@ -730,7 +726,7 @@ impl AccessBuilder {
                 TRUSTED_POINTER_NULL_TAG,
                 false,
                 false,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false)
+                SharedFlag::new(false)
             )
         );
         *access
@@ -743,7 +739,7 @@ impl AccessBuilder {
                 BaseTaggedness::TaggedBase,
                 offset_of!(JSBoundFunction, bound_this) as i32,
                 MaybeHandle::<Name>::from_handle::<Name>(Handle::<Name>::new()),
-                OptionalRef::<MapRef>::new(),
+                OptionalMapRef::new(),
                 Type::non_internal(),
                 MachineType::AnyTagged(),
                 WriteBarrierKind::FullWriteBarrier,
@@ -754,7 +750,7 @@ impl AccessBuilder {
                 TRUSTED_POINTER_NULL_TAG,
                 false,
                 false,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false)
+                SharedFlag::new(false)
             )
         );
         *access
@@ -767,7 +763,7 @@ impl AccessBuilder {
                 BaseTaggedness::TaggedBase,
                 offset_of!(JSBoundFunction, bound_arguments) as i32,
                 MaybeHandle::<Name>::from_handle::<Name>(Handle::<Name>::new()),
-                OptionalRef::<MapRef>::new(),
+                OptionalMapRef::new(),
                 Type::internal(),
                 MachineType::TaggedPointer(),
                 WriteBarrierKind::PointerWriteBarrier,
@@ -778,7 +774,7 @@ impl AccessBuilder {
                 TRUSTED_POINTER_NULL_TAG,
                 false,
                 false,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false)
+                SharedFlag::new(false)
             )
         );
         *access
@@ -791,7 +787,7 @@ impl AccessBuilder {
                 BaseTaggedness::TaggedBase,
                 offset_of!(JSGeneratorObject, context) as i32,
                 MaybeHandle::<Name>::from_handle::<Name>(Handle::<Name>::new()),
-                OptionalRef::<MapRef>::new(),
+                OptionalMapRef::new(),
                 Type::internal(),
                 MachineType::TaggedPointer(),
                 WriteBarrierKind::PointerWriteBarrier,
@@ -802,7 +798,7 @@ impl AccessBuilder {
                 TRUSTED_POINTER_NULL_TAG,
                 false,
                 false,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false)
+                SharedFlag::new(false)
             )
         );
         *access
@@ -815,7 +811,7 @@ impl AccessBuilder {
                 BaseTaggedness::TaggedBase,
                 offset_of!(JSGeneratorObject, function) as i32,
                 MaybeHandle::<Name>::from_handle::<Name>(Handle::<Name>::new()),
-                OptionalRef::<MapRef>::new(),
+                OptionalMapRef::new(),
                 Type::callable_function(),
                 MachineType::TaggedPointer(),
                 WriteBarrierKind::PointerWriteBarrier,
@@ -826,7 +822,7 @@ impl AccessBuilder {
                 TRUSTED_POINTER_NULL_TAG,
                 false,
                 false,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false)
+                SharedFlag::new(false)
             )
         );
         *access
@@ -839,7 +835,7 @@ impl AccessBuilder {
                 BaseTaggedness::TaggedBase,
                 offset_of!(JSGeneratorObject, receiver) as i32,
                 MaybeHandle::<Name>::from_handle::<Name>(Handle::<Name>::new()),
-                OptionalRef::<MapRef>::new(),
+                OptionalMapRef::new(),
                 Type::any(),
                 MachineType::AnyTagged(),
                 WriteBarrierKind::FullWriteBarrier,
@@ -850,7 +846,7 @@ impl AccessBuilder {
                 TRUSTED_POINTER_NULL_TAG,
                 false,
                 false,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false)
+                SharedFlag::new(false)
             )
         );
         *access
@@ -863,7 +859,7 @@ impl AccessBuilder {
                 BaseTaggedness::TaggedBase,
                 offset_of!(JSGeneratorObject, continuation) as i32,
                 MaybeHandle::<Name>::from_handle::<Name>(Handle::<Name>::new()),
-                OptionalRef::<MapRef>::new(),
+                OptionalMapRef::new(),
                 Type::signed_small(),
                 MachineType::TaggedSigned(),
                 WriteBarrierKind::NoWriteBarrier,
@@ -874,7 +870,7 @@ impl AccessBuilder {
                 TRUSTED_POINTER_NULL_TAG,
                 false,
                 false,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false)
+                SharedFlag::new(false)
             )
         );
         *access
@@ -887,7 +883,7 @@ impl AccessBuilder {
                 BaseTaggedness::TaggedBase,
                 offset_of!(JSGeneratorObject, input_or_debug_pos) as i32,
                 MaybeHandle::<Name>::from_handle::<Name>(Handle::<Name>::new()),
-                OptionalRef::<MapRef>::new(),
+                OptionalMapRef::new(),
                 Type::non_internal(),
                 MachineType::AnyTagged(),
                 WriteBarrierKind::FullWriteBarrier,
@@ -898,7 +894,7 @@ impl AccessBuilder {
                 TRUSTED_POINTER_NULL_TAG,
                 false,
                 false,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false)
+                SharedFlag::new(false)
             )
         );
         *access
@@ -911,7 +907,7 @@ impl AccessBuilder {
                 BaseTaggedness::TaggedBase,
                 offset_of!(JSGeneratorObject, parameters_and_registers) as i32,
                 MaybeHandle::<Name>::from_handle::<Name>(Handle::<Name>::new()),
-                OptionalRef::<MapRef>::new(),
+                OptionalMapRef::new(),
                 Type::internal(),
                 MachineType::TaggedPointer(),
                 WriteBarrierKind::PointerWriteBarrier,
@@ -922,7 +918,7 @@ impl AccessBuilder {
                 TRUSTED_POINTER_NULL_TAG,
                 false,
                 false,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false)
+                SharedFlag::new(false)
             )
         );
         *access
@@ -935,7 +931,7 @@ impl AccessBuilder {
                 BaseTaggedness::TaggedBase,
                 offset_of!(JSGeneratorObject, resume_mode) as i32,
                 MaybeHandle::<Name>::from_handle::<Name>(Handle::<Name>::new()),
-                OptionalRef::<MapRef>::new(),
+                OptionalMapRef::new(),
                 Type::signed_small(),
                 MachineType::TaggedSigned(),
                 WriteBarrierKind::NoWriteBarrier,
@@ -946,7 +942,7 @@ impl AccessBuilder {
                 TRUSTED_POINTER_NULL_TAG,
                 false,
                 false,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false)
+                SharedFlag::new(false)
             )
         );
         *access
@@ -959,7 +955,7 @@ impl AccessBuilder {
                 BaseTaggedness::TaggedBase,
                 offset_of!(JSAsyncFunctionObject, promise) as i32,
                 MaybeHandle::<Name>::from_handle::<Name>(Handle::<Name>::new()),
-                OptionalRef::<MapRef>::new(),
+                OptionalMapRef::new(),
                 Type::other_object(),
                 MachineType::TaggedPointer(),
                 WriteBarrierKind::PointerWriteBarrier,
@@ -970,7 +966,7 @@ impl AccessBuilder {
                 TRUSTED_POINTER_NULL_TAG,
                 false,
                 false,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false)
+                SharedFlag::new(false)
             )
         );
         *access
@@ -983,7 +979,7 @@ impl AccessBuilder {
                 BaseTaggedness::TaggedBase,
                 offset_of!(JSAsyncFunctionObject, await_resolve_closure) as i32,
                 MaybeHandle::<Name>::from_handle::<Name>(Handle::<Name>::new()),
-                OptionalRef::<MapRef>::new(),
+                OptionalMapRef::new(),
                 Type::any(),
                 MachineType::AnyTagged(),
                 WriteBarrierKind::FullWriteBarrier,
@@ -994,7 +990,7 @@ impl AccessBuilder {
                 TRUSTED_POINTER_NULL_TAG,
                 false,
                 false,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false)
+                SharedFlag::new(false)
             )
         );
         *access
@@ -1007,7 +1003,7 @@ impl AccessBuilder {
                 BaseTaggedness::TaggedBase,
                 offset_of!(JSAsyncFunctionObject, await_reject_closure) as i32,
                 MaybeHandle::<Name>::from_handle::<Name>(Handle::<Name>::new()),
-                OptionalRef::<MapRef>::new(),
+                OptionalMapRef::new(),
                 Type::any(),
                 MachineType::AnyTagged(),
                 WriteBarrierKind::FullWriteBarrier,
@@ -1018,7 +1014,7 @@ impl AccessBuilder {
                 TRUSTED_POINTER_NULL_TAG,
                 false,
                 false,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false)
+                SharedFlag::new(false)
             )
         );
         *access
@@ -1031,7 +1027,7 @@ impl AccessBuilder {
                 BaseTaggedness::TaggedBase,
                 offset_of!(JSAsyncGeneratorObject, queue) as i32,
                 MaybeHandle::<Name>::from_handle::<Name>(Handle::<Name>::new()),
-                OptionalRef::<MapRef>::new(),
+                OptionalMapRef::new(),
                 Type::non_internal(),
                 MachineType::AnyTagged(),
                 WriteBarrierKind::FullWriteBarrier,
@@ -1042,7 +1038,7 @@ impl AccessBuilder {
                 TRUSTED_POINTER_NULL_TAG,
                 false,
                 false,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false)
+                SharedFlag::new(false)
             )
         );
         *access
@@ -1055,7 +1051,7 @@ impl AccessBuilder {
                 BaseTaggedness::TaggedBase,
                 offset_of!(JSAsyncGeneratorObject, is_awaiting) as i32,
                 MaybeHandle::<Name>::from_handle::<Name>(Handle::<Name>::new()),
-                OptionalRef::<MapRef>::new(),
+                OptionalMapRef::new(),
                 Type::signed_small(),
                 MachineType::TaggedSigned(),
                 WriteBarrierKind::NoWriteBarrier,
@@ -1066,7 +1062,7 @@ impl AccessBuilder {
                 TRUSTED_POINTER_NULL_TAG,
                 false,
                 false,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false)
+                SharedFlag::new(false)
             )
         );
         *access
@@ -1096,7 +1092,7 @@ impl AccessBuilder {
                     BaseTaggedness::TaggedBase,
                     offset_of!(JSArray, length) as i32,
                     MaybeHandle::<Name>::from_handle::<Name>(Handle::<Name>::new()),
-                    OptionalRef::<MapRef>::new(),
+                    OptionalMapRef::new(),
                     (*type_cache).js_array_length_type,
                     MachineType::AnyTagged(),
                     WriteBarrierKind::FullWriteBarrier,
@@ -1107,7 +1103,7 @@ impl AccessBuilder {
                     TRUSTED_POINTER_NULL_TAG,
                     false,
                     false,
-                    StrongAlias::<SharedFlagTag, bool>::from_move(false)
+                    SharedFlag::new(false)
                 )
             );
             *v
@@ -1121,7 +1117,7 @@ impl AccessBuilder {
                 BaseTaggedness::TaggedBase,
                 offset_of!(JSArrayBuffer, bit_field) as i32,
                 MaybeHandle::<Name>::new(),
-                OptionalRef::<MapRef>::new(),
+                OptionalMapRef::new(),
                 (*TypeCache::get()).uint8,
                 MachineType::Uint32(),
                 WriteBarrierKind::NoWriteBarrier,
@@ -1132,7 +1128,7 @@ impl AccessBuilder {
                 TRUSTED_POINTER_NULL_TAG,
                 false,
                 false,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false)
+                SharedFlag::new(false)
             )
         );
         *access
@@ -1145,7 +1141,7 @@ impl AccessBuilder {
                 BaseTaggedness::TaggedBase,
                 offset_of!(JSArrayBuffer, raw_byte_length) as i32,
                 MaybeHandle::<Name>::new(),
-                OptionalRef::<MapRef>::new(),
+                OptionalMapRef::new(),
                 (*TypeCache::get()).js_array_buffer_byte_length_type,
                 MachineType::UintPtr(),
                 WriteBarrierKind::NoWriteBarrier,
@@ -1156,7 +1152,7 @@ impl AccessBuilder {
                 TRUSTED_POINTER_NULL_TAG,
                 false,
                 false,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false)
+                SharedFlag::new(false)
             )
         );
         (*access).is_bounded_size_access = true;
@@ -1170,7 +1166,7 @@ impl AccessBuilder {
                 BaseTaggedness::TaggedBase,
                 offset_of!(JSArrayBufferView, buffer) as i32,
                 MaybeHandle::<Name>::new(),
-                OptionalRef::<MapRef>::new(),
+                OptionalMapRef::new(),
                 Type::other_internal(),
                 MachineType::TaggedPointer(),
                 WriteBarrierKind::PointerWriteBarrier,
@@ -1181,7 +1177,7 @@ impl AccessBuilder {
                 TRUSTED_POINTER_NULL_TAG,
                 false,
                 false,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false)
+                SharedFlag::new(false)
             )
         );
         (*access).is_immutable = true;
@@ -1195,7 +1191,7 @@ impl AccessBuilder {
                 BaseTaggedness::TaggedBase,
                 offset_of!(JSArrayBufferView, raw_byte_length) as i32,
                 MaybeHandle::<Name>::new(),
-                OptionalRef::<MapRef>::new(),
+                OptionalMapRef::new(),
                 (*TypeCache::get()).js_array_buffer_view_byte_length_type,
                 MachineType::UintPtr(),
                 WriteBarrierKind::NoWriteBarrier,
@@ -1206,7 +1202,7 @@ impl AccessBuilder {
                 TRUSTED_POINTER_NULL_TAG,
                 false,
                 false,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false)
+                SharedFlag::new(false)
             )
         );
         (*access).is_bounded_size_access = true;
@@ -1220,7 +1216,7 @@ impl AccessBuilder {
                 BaseTaggedness::TaggedBase,
                 offset_of!(JSArrayBufferView, raw_byte_offset) as i32,
                 MaybeHandle::<Name>::new(),
-                OptionalRef::<MapRef>::new(),
+                OptionalMapRef::new(),
                 (*TypeCache::get()).js_array_buffer_view_byte_offset_type,
                 MachineType::UintPtr(),
                 WriteBarrierKind::NoWriteBarrier,
@@ -1231,7 +1227,7 @@ impl AccessBuilder {
                 TRUSTED_POINTER_NULL_TAG,
                 false,
                 false,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false)
+                SharedFlag::new(false)
             )
         );
         (*access).is_bounded_size_access = true;
@@ -1245,7 +1241,7 @@ impl AccessBuilder {
                 BaseTaggedness::TaggedBase,
                 offset_of!(JSArrayBufferView, bit_field) as i32,
                 MaybeHandle::<Name>::new(),
-                OptionalRef::<MapRef>::new(),
+                OptionalMapRef::new(),
                 (*TypeCache::get()).uint32,
                 MachineType::Uint32(),
                 WriteBarrierKind::NoWriteBarrier,
@@ -1256,7 +1252,7 @@ impl AccessBuilder {
                 TRUSTED_POINTER_NULL_TAG,
                 false,
                 false,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false)
+                SharedFlag::new(false)
             )
         );
         *access
@@ -1269,7 +1265,7 @@ impl AccessBuilder {
                 BaseTaggedness::TaggedBase,
                 offset_of!(JSTypedArray, base_pointer) as i32,
                 MaybeHandle::<Name>::new(),
-                OptionalRef::<MapRef>::new(),
+                OptionalMapRef::new(),
                 Type::other_internal(),
                 MachineType::AnyTagged(),
                 WriteBarrierKind::FullWriteBarrier,
@@ -1280,7 +1276,7 @@ impl AccessBuilder {
                 TRUSTED_POINTER_NULL_TAG,
                 false,
                 false,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false)
+                SharedFlag::new(false)
             )
         );
         *access
@@ -1293,7 +1289,7 @@ impl AccessBuilder {
                 BaseTaggedness::TaggedBase,
                 offset_of!(JSTypedArray, external_pointer) as i32,
                 MaybeHandle::<Name>::new(),
-                OptionalRef::<MapRef>::new(),
+                OptionalMapRef::new(),
                 Type::sandboxed_pointer(),
                 MachineType::SandboxedPointer(),
                 WriteBarrierKind::NoWriteBarrier,
@@ -1304,7 +1300,7 @@ impl AccessBuilder {
                 TRUSTED_POINTER_NULL_TAG,
                 false,
                 false,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false)
+                SharedFlag::new(false)
             )
         );
         *access
@@ -1317,7 +1313,7 @@ impl AccessBuilder {
                 BaseTaggedness::TaggedBase,
                 offset_of!(JSDataViewOrRabGsabDataView, data_pointer) as i32,
                 MaybeHandle::<Name>::new(),
-                OptionalRef::<MapRef>::new(),
+                OptionalMapRef::new(),
                 Type::sandboxed_pointer(),
                 MachineType::SandboxedPointer(),
                 WriteBarrierKind::NoWriteBarrier,
@@ -1328,7 +1324,7 @@ impl AccessBuilder {
                 TRUSTED_POINTER_NULL_TAG,
                 false,
                 false,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false)
+                SharedFlag::new(false)
             )
         );
         *access
@@ -1341,7 +1337,7 @@ impl AccessBuilder {
                 BaseTaggedness::TaggedBase,
                 offset_of!(JSDate, value) as i32,
                 MaybeHandle::<Name>::new(),
-                OptionalRef::<MapRef>::new(),
+                OptionalMapRef::new(),
                 (*TypeCache::get()).js_date_value_type,
                 MachineType::Float64(),
                 WriteBarrierKind::NoWriteBarrier,
@@ -1352,7 +1348,7 @@ impl AccessBuilder {
                 TRUSTED_POINTER_NULL_TAG,
                 false,
                 false,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false)
+                SharedFlag::new(false)
             )
         );
         *access
@@ -1365,7 +1361,7 @@ impl AccessBuilder {
                 BaseTaggedness::TaggedBase,
                 (offset_of!(JSDate, year) as i32).wrapping_add((index as i32).wrapping_mul(TAGGED_SIZE)),
                 MaybeHandle::<Name>::new(),
-                OptionalRef::<MapRef>::new(),
+                OptionalMapRef::new(),
                 *(&raw const (*TypeCache::get()).js_date_fields as *const Type).offset(index as isize),
                 MachineType::AnyTagged(),
                 WriteBarrierKind::FullWriteBarrier,
@@ -1376,7 +1372,7 @@ impl AccessBuilder {
                 TRUSTED_POINTER_NULL_TAG,
                 false,
                 false,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false)
+                SharedFlag::new(false)
             )
         );
         *access
@@ -1389,7 +1385,7 @@ impl AccessBuilder {
                 BaseTaggedness::TaggedBase,
                 JSIteratorResult::DONE_OFFSET as i32,
                 MaybeHandle::<Name>::new(),
-                OptionalRef::<MapRef>::new(),
+                OptionalMapRef::new(),
                 Type::non_internal(),
                 MachineType::AnyTagged(),
                 WriteBarrierKind::FullWriteBarrier,
@@ -1400,7 +1396,7 @@ impl AccessBuilder {
                 TRUSTED_POINTER_NULL_TAG,
                 false,
                 false,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false)
+                SharedFlag::new(false)
             )
         );
         *access
@@ -1413,7 +1409,7 @@ impl AccessBuilder {
                 BaseTaggedness::TaggedBase,
                 JSIteratorResult::VALUE_OFFSET as i32,
                 MaybeHandle::<Name>::new(),
-                OptionalRef::<MapRef>::new(),
+                OptionalMapRef::new(),
                 Type::non_internal(),
                 MachineType::AnyTagged(),
                 WriteBarrierKind::FullWriteBarrier,
@@ -1424,7 +1420,7 @@ impl AccessBuilder {
                 TRUSTED_POINTER_NULL_TAG,
                 false,
                 false,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false)
+                SharedFlag::new(false)
             )
         );
         *access
@@ -1436,7 +1432,7 @@ impl AccessBuilder {
                 BaseTaggedness::TaggedBase,
                 offset_of!(JSPrimitiveWrapper, value) as i32,
                 MaybeHandle::<Name>::new(),
-                OptionalRef::<MapRef>::new(),
+                OptionalMapRef::new(),
                 Type::non_internal(),
                 MachineType::AnyTagged(),
                 WriteBarrierKind::FullWriteBarrier,
@@ -1447,7 +1443,7 @@ impl AccessBuilder {
                 TRUSTED_POINTER_NULL_TAG,
                 false,
                 false,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false)
+                SharedFlag::new(false)
             )
         );
         *access
@@ -1460,7 +1456,7 @@ impl AccessBuilder {
                 BaseTaggedness::TaggedBase,
                 offset_of!(JSRegExp, data) as i32,
                 MaybeHandle::<Name>::new(),
-                OptionalRef::<MapRef>::new(),
+                OptionalMapRef::new(),
                 Type::other_internal(),
                 MachineType::TrustedPointer(),
                 WriteBarrierKind::TrustedPointerWriteBarrier,
@@ -1471,7 +1467,7 @@ impl AccessBuilder {
                 REGEXP_DATA_TRUSTED_POINTER_TAG,
                 false,
                 false,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false)
+                SharedFlag::new(false)
             )
         );
         *access
@@ -1484,7 +1480,7 @@ impl AccessBuilder {
                 BaseTaggedness::TaggedBase,
                 offset_of!(JSRegExp, flags) as i32,
                 MaybeHandle::<Name>::new(),
-                OptionalRef::<MapRef>::new(),
+                OptionalMapRef::new(),
                 Type::non_internal(),
                 MachineType::AnyTagged(),
                 WriteBarrierKind::FullWriteBarrier,
@@ -1495,7 +1491,7 @@ impl AccessBuilder {
                 TRUSTED_POINTER_NULL_TAG,
                 false,
                 false,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false)
+                SharedFlag::new(false)
             )
         );
         *access
@@ -1508,7 +1504,7 @@ impl AccessBuilder {
                 BaseTaggedness::TaggedBase,
                 JSRegExp::LAST_INDEX_OFFSET,
                 MaybeHandle::<Name>::new(),
-                OptionalRef::<MapRef>::new(),
+                OptionalMapRef::new(),
                 Type::non_internal(),
                 MachineType::AnyTagged(),
                 WriteBarrierKind::FullWriteBarrier,
@@ -1519,7 +1515,7 @@ impl AccessBuilder {
                 TRUSTED_POINTER_NULL_TAG,
                 false,
                 false,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false)
+                SharedFlag::new(false)
             )
         );
         *access
@@ -1541,7 +1537,7 @@ impl AccessBuilder {
                 BaseTaggedness::TaggedBase,
                 offset_of!(FixedArray, base.base.length) as i32,
                 MaybeHandle::<Name>::new(),
-                OptionalRef::<MapRef>::new(),
+                OptionalMapRef::new(),
                 (*TypeCache::get()).fixed_array_length_type,
                 MachineType::Uint32(),
                 WriteBarrierKind::NoWriteBarrier,
@@ -1552,7 +1548,7 @@ impl AccessBuilder {
                 TRUSTED_POINTER_NULL_TAG,
                 false,
                 false,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false)
+                SharedFlag::new(false)
             )
         );
         (*access).is_immutable = true;
@@ -1565,7 +1561,7 @@ impl AccessBuilder {
                 BaseTaggedness::TaggedBase,
                 offset_of!(FixedArray, base.base.length) as i32,
                 MaybeHandle::<Name>::new(),
-                OptionalRef::<MapRef>::new(),
+                OptionalMapRef::new(),
                 (*TypeCache::get()).fixed_array_length_type,
                 MachineType::Uint32(),
                 WriteBarrierKind::NoWriteBarrier,
@@ -1576,7 +1572,7 @@ impl AccessBuilder {
                 TRUSTED_POINTER_NULL_TAG,
                 false,
                 false,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false)
+                SharedFlag::new(false)
             )
         );
         (*access).is_immutable = true;
@@ -1590,7 +1586,7 @@ impl AccessBuilder {
                 BaseTaggedness::TaggedBase,
                 offset_of!(Context, length) as i32,
                 MaybeHandle::<Name>::new(),
-                OptionalRef::<MapRef>::new(),
+                OptionalMapRef::new(),
                 (*TypeCache::get()).context_length_type,
                 MachineType::TaggedSigned(),
                 WriteBarrierKind::NoWriteBarrier,
@@ -1601,7 +1597,7 @@ impl AccessBuilder {
                 TRUSTED_POINTER_NULL_TAG,
                 false,
                 false,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false)
+                SharedFlag::new(false)
             )
         );
         (*access).is_immutable = true;
@@ -1621,7 +1617,7 @@ impl AccessBuilder {
                 BaseTaggedness::TaggedBase,
                 offset_of!(WeakFixedArray, base.base.length) as i32,
                 MaybeHandle::<Name>::new(),
-                OptionalRef::<MapRef>::new(),
+                OptionalMapRef::new(),
                 (*TypeCache::get()).weak_fixed_array_length_type,
                 MachineType::Uint32(),
                 WriteBarrierKind::NoWriteBarrier,
@@ -1632,7 +1628,7 @@ impl AccessBuilder {
                 TRUSTED_POINTER_NULL_TAG,
                 false,
                 false,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false)
+                SharedFlag::new(false)
             )
         );
         (*access).is_immutable = true;
@@ -1646,7 +1642,7 @@ impl AccessBuilder {
                 BaseTaggedness::TaggedBase,
                 offset_of!(SloppyArgumentsElements, context) as i32,
                 MaybeHandle::<Name>::new(),
-                OptionalRef::<MapRef>::new(),
+                OptionalMapRef::new(),
                 Type::any(),
                 MachineType::TaggedPointer(),
                 WriteBarrierKind::PointerWriteBarrier,
@@ -1657,7 +1653,7 @@ impl AccessBuilder {
                 TRUSTED_POINTER_NULL_TAG,
                 false,
                 false,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false)
+                SharedFlag::new(false)
             )
         );
         *access
@@ -1670,7 +1666,7 @@ impl AccessBuilder {
                 BaseTaggedness::TaggedBase,
                 offset_of!(SloppyArgumentsElements, arguments) as i32,
                 MaybeHandle::<Name>::new(),
-                OptionalRef::<MapRef>::new(),
+                OptionalMapRef::new(),
                 Type::any(),
                 MachineType::TaggedPointer(),
                 WriteBarrierKind::PointerWriteBarrier,
@@ -1681,7 +1677,7 @@ impl AccessBuilder {
                 TRUSTED_POINTER_NULL_TAG,
                 false,
                 false,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false)
+                SharedFlag::new(false)
             )
         );
         *access
@@ -1694,7 +1690,7 @@ impl AccessBuilder {
                 BaseTaggedness::TaggedBase,
                 offset_of!(PropertyArray, length_and_hash) as i32,
                 MaybeHandle::<Name>::new(),
-                OptionalRef::<MapRef>::new(),
+                OptionalMapRef::new(),
                 Type::signed_small(),
                 MachineType::TaggedSigned(),
                 WriteBarrierKind::NoWriteBarrier,
@@ -1705,7 +1701,7 @@ impl AccessBuilder {
                 TRUSTED_POINTER_NULL_TAG,
                 false,
                 false,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false)
+                SharedFlag::new(false)
             )
         );
         *access
@@ -1718,7 +1714,7 @@ impl AccessBuilder {
                 BaseTaggedness::TaggedBase,
                 offset_of!(DescriptorArray, enum_cache) as i32,
                 MaybeHandle::<Name>::from_handle::<Name>(Handle::<Name>::new()),
-                OptionalRef::<MapRef>::new(),
+                OptionalMapRef::new(),
                 Type::other_internal(),
                 MachineType::TaggedPointer(),
                 WriteBarrierKind::PointerWriteBarrier,
@@ -1729,7 +1725,7 @@ impl AccessBuilder {
                 TRUSTED_POINTER_NULL_TAG,
                 false,
                 false,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false)
+                SharedFlag::new(false)
             )
         );
         *access
@@ -1742,7 +1738,7 @@ impl AccessBuilder {
                 BaseTaggedness::TaggedBase,
                 offset_of!(Map, bit_field) as i32,
                 MaybeHandle::<Name>::from_handle::<Name>(Handle::<Name>::new()),
-                OptionalRef::<MapRef>::new(),
+                OptionalMapRef::new(),
                 (*TypeCache::get()).uint8,
                 MachineType::Uint8(),
                 WriteBarrierKind::NoWriteBarrier,
@@ -1753,7 +1749,7 @@ impl AccessBuilder {
                 TRUSTED_POINTER_NULL_TAG,
                 false,
                 false,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false)
+                SharedFlag::new(false)
             )
         );
         *access
@@ -1766,7 +1762,7 @@ impl AccessBuilder {
                 BaseTaggedness::TaggedBase,
                 offset_of!(Map, bit_field2) as i32,
                 MaybeHandle::<Name>::from_handle::<Name>(Handle::<Name>::new()),
-                OptionalRef::<MapRef>::new(),
+                OptionalMapRef::new(),
                 (*TypeCache::get()).uint8,
                 MachineType::Uint8(),
                 WriteBarrierKind::NoWriteBarrier,
@@ -1777,7 +1773,7 @@ impl AccessBuilder {
                 TRUSTED_POINTER_NULL_TAG,
                 false,
                 false,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false)
+                SharedFlag::new(false)
             )
         );
         *access
@@ -1790,7 +1786,7 @@ impl AccessBuilder {
                 BaseTaggedness::TaggedBase,
                 offset_of!(Map, bit_field3) as i32,
                 MaybeHandle::<Name>::from_handle::<Name>(Handle::<Name>::new()),
-                OptionalRef::<MapRef>::new(),
+                OptionalMapRef::new(),
                 (*TypeCache::get()).int32,
                 MachineType::Int32(),
                 WriteBarrierKind::NoWriteBarrier,
@@ -1801,7 +1797,7 @@ impl AccessBuilder {
                 TRUSTED_POINTER_NULL_TAG,
                 false,
                 false,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false)
+                SharedFlag::new(false)
             )
         );
         *access
@@ -1814,7 +1810,7 @@ impl AccessBuilder {
                 BaseTaggedness::TaggedBase,
                 offset_of!(Map, instance_descriptors) as i32,
                 MaybeHandle::<Name>::from_handle::<Name>(Handle::<Name>::new()),
-                OptionalRef::<MapRef>::new(),
+                OptionalMapRef::new(),
                 Type::other_internal(),
                 MachineType::TaggedPointer(),
                 WriteBarrierKind::PointerWriteBarrier,
@@ -1825,7 +1821,7 @@ impl AccessBuilder {
                 TRUSTED_POINTER_NULL_TAG,
                 false,
                 false,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false)
+                SharedFlag::new(false)
             )
         );
         *access
@@ -1838,7 +1834,7 @@ impl AccessBuilder {
                 BaseTaggedness::TaggedBase,
                 offset_of!(Map, instance_type) as i32,
                 MaybeHandle::<Name>::from_handle::<Name>(Handle::<Name>::new()),
-                OptionalRef::<MapRef>::new(),
+                OptionalMapRef::new(),
                 (*TypeCache::get()).uint16,
                 MachineType::Uint16(),
                 WriteBarrierKind::NoWriteBarrier,
@@ -1849,7 +1845,7 @@ impl AccessBuilder {
                 TRUSTED_POINTER_NULL_TAG,
                 false,
                 false,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false)
+                SharedFlag::new(false)
             )
         );
         (*access).is_immutable = true;
@@ -1863,7 +1859,7 @@ impl AccessBuilder {
                 BaseTaggedness::TaggedBase,
                 offset_of!(Map, prototype) as i32,
                 MaybeHandle::<Name>::from_handle::<Name>(Handle::<Name>::new()),
-                OptionalRef::<MapRef>::new(),
+                OptionalMapRef::new(),
                 Type::any(),
                 MachineType::TaggedPointer(),
                 WriteBarrierKind::PointerWriteBarrier,
@@ -1874,7 +1870,7 @@ impl AccessBuilder {
                 TRUSTED_POINTER_NULL_TAG,
                 false,
                 false,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false)
+                SharedFlag::new(false)
             )
         );
         *access
@@ -1887,7 +1883,7 @@ impl AccessBuilder {
                 BaseTaggedness::TaggedBase,
                 offset_of!(Map, constructor_or_back_pointer_or_native_context) as i32,
                 MaybeHandle::<Name>::from_handle::<Name>(Handle::<Name>::new()),
-                OptionalRef::<MapRef>::new(),
+                OptionalMapRef::new(),
                 Type::any(),
                 MachineType::TaggedPointer(),
                 WriteBarrierKind::PointerWriteBarrier,
@@ -1898,7 +1894,7 @@ impl AccessBuilder {
                 TRUSTED_POINTER_NULL_TAG,
                 false,
                 false,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false)
+                SharedFlag::new(false)
             )
         );
         *access
@@ -1911,7 +1907,7 @@ impl AccessBuilder {
                 BaseTaggedness::TaggedBase,
                 offset_of!(SourceTextModule, regular_exports) as i32,
                 MaybeHandle::<Name>::from_handle::<Name>(Handle::<Name>::new()),
-                OptionalRef::<MapRef>::new(),
+                OptionalMapRef::new(),
                 Type::other_internal(),
                 MachineType::TaggedPointer(),
                 WriteBarrierKind::PointerWriteBarrier,
@@ -1922,7 +1918,7 @@ impl AccessBuilder {
                 TRUSTED_POINTER_NULL_TAG,
                 false,
                 false,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false)
+                SharedFlag::new(false)
             )
         );
         *access
@@ -1935,7 +1931,7 @@ impl AccessBuilder {
                 BaseTaggedness::TaggedBase,
                 offset_of!(SourceTextModule, regular_imports) as i32,
                 MaybeHandle::<Name>::from_handle::<Name>(Handle::<Name>::new()),
-                OptionalRef::<MapRef>::new(),
+                OptionalMapRef::new(),
                 Type::other_internal(),
                 MachineType::TaggedPointer(),
                 WriteBarrierKind::PointerWriteBarrier,
@@ -1946,7 +1942,7 @@ impl AccessBuilder {
                 TRUSTED_POINTER_NULL_TAG,
                 false,
                 false,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false)
+                SharedFlag::new(false)
             )
         );
         *access
@@ -1959,7 +1955,7 @@ impl AccessBuilder {
                 BaseTaggedness::TaggedBase,
                 offset_of!(Name, raw_hash_field) as i32,
                 MaybeHandle::<Name>::from_handle::<Name>(Handle::<Name>::new()),
-                OptionalRef::<MapRef>::new(),
+                OptionalMapRef::new(),
                 Type::unsigned32(),
                 MachineType::Uint32(),
                 WriteBarrierKind::NoWriteBarrier,
@@ -1970,7 +1966,7 @@ impl AccessBuilder {
                 TRUSTED_POINTER_NULL_TAG,
                 false,
                 false,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false)
+                SharedFlag::new(false)
             )
         );
         *access
@@ -1983,7 +1979,7 @@ impl AccessBuilder {
                 BaseTaggedness::TaggedBase,
                 offset_of!(String, length) as i32,
                 MaybeHandle::<Name>::from_handle::<Name>(Handle::<Name>::new()),
-                OptionalRef::<MapRef>::new(),
+                OptionalMapRef::new(),
                 (*TypeCache::get()).string_length_type,
                 MachineType::Uint32(),
                 WriteBarrierKind::NoWriteBarrier,
@@ -1994,7 +1990,7 @@ impl AccessBuilder {
                 TRUSTED_POINTER_NULL_TAG,
                 false,
                 false,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false)
+                SharedFlag::new(false)
             )
         );
         (*access).is_immutable = true;
@@ -2008,7 +2004,7 @@ impl AccessBuilder {
                 BaseTaggedness::TaggedBase,
                 offset_of!(ConsString, first) as i32,
                 MaybeHandle::<Name>::from_handle::<Name>(Handle::<Name>::new()),
-                OptionalRef::<MapRef>::new(),
+                OptionalMapRef::new(),
                 Type::string(),
                 MachineType::TaggedPointer(),
                 WriteBarrierKind::PointerWriteBarrier,
@@ -2019,7 +2015,7 @@ impl AccessBuilder {
                 TRUSTED_POINTER_NULL_TAG,
                 false,
                 false,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false)
+                SharedFlag::new(false)
             )
         );
         // Not immutable since flattening can mutate.
@@ -2034,7 +2030,7 @@ impl AccessBuilder {
                 BaseTaggedness::TaggedBase,
                 offset_of!(ConsString, second) as i32,
                 MaybeHandle::<Name>::from_handle::<Name>(Handle::<Name>::new()),
-                OptionalRef::<MapRef>::new(),
+                OptionalMapRef::new(),
                 Type::string(),
                 MachineType::TaggedPointer(),
                 WriteBarrierKind::PointerWriteBarrier,
@@ -2045,7 +2041,7 @@ impl AccessBuilder {
                 TRUSTED_POINTER_NULL_TAG,
                 false,
                 false,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false)
+                SharedFlag::new(false)
             )
         );
         // Not immutable since flattening can mutate.
@@ -2060,7 +2056,7 @@ impl AccessBuilder {
                 BaseTaggedness::TaggedBase,
                 offset_of!(ThinString, actual) as i32,
                 MaybeHandle::<Name>::from_handle::<Name>(Handle::<Name>::new()),
-                OptionalRef::<MapRef>::new(),
+                OptionalMapRef::new(),
                 Type::string(),
                 MachineType::TaggedPointer(),
                 WriteBarrierKind::PointerWriteBarrier,
@@ -2071,7 +2067,7 @@ impl AccessBuilder {
                 TRUSTED_POINTER_NULL_TAG,
                 false,
                 false,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false)
+                SharedFlag::new(false)
             )
         );
         (*access).is_immutable = true;
@@ -2085,7 +2081,7 @@ impl AccessBuilder {
                 BaseTaggedness::TaggedBase,
                 offset_of!(SlicedString, offset) as i32,
                 MaybeHandle::<Name>::from_handle::<Name>(Handle::<Name>::new()),
-                OptionalRef::<MapRef>::new(),
+                OptionalMapRef::new(),
                 Type::signed_small(),
                 MachineType::TaggedSigned(),
                 WriteBarrierKind::NoWriteBarrier,
@@ -2096,7 +2092,7 @@ impl AccessBuilder {
                 TRUSTED_POINTER_NULL_TAG,
                 false,
                 false,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false)
+                SharedFlag::new(false)
             )
         );
         (*access).is_immutable = true;
@@ -2110,7 +2106,7 @@ impl AccessBuilder {
                 BaseTaggedness::TaggedBase,
                 offset_of!(SlicedString, parent) as i32,
                 MaybeHandle::<Name>::from_handle::<Name>(Handle::<Name>::new()),
-                OptionalRef::<MapRef>::new(),
+                OptionalMapRef::new(),
                 Type::string(),
                 MachineType::TaggedPointer(),
                 WriteBarrierKind::PointerWriteBarrier,
@@ -2121,7 +2117,7 @@ impl AccessBuilder {
                 TRUSTED_POINTER_NULL_TAG,
                 false,
                 false,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false)
+                SharedFlag::new(false)
             )
         );
         (*access).is_immutable = true;
@@ -2135,7 +2131,7 @@ impl AccessBuilder {
                 BaseTaggedness::TaggedBase,
                 offset_of!(ExternalString, resource_data) as i32,
                 MaybeHandle::<Name>::from_handle::<Name>(Handle::<Name>::new()),
-                OptionalRef::<MapRef>::new(),
+                OptionalMapRef::new(),
                 Type::external_pointer(),
                 MachineType::Pointer(),
                 WriteBarrierKind::NoWriteBarrier,
@@ -2146,7 +2142,7 @@ impl AccessBuilder {
                 TRUSTED_POINTER_NULL_TAG,
                 false,
                 false,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false)
+                SharedFlag::new(false)
             )
         );
         *access
@@ -2183,7 +2179,7 @@ impl AccessBuilder {
                 BaseTaggedness::TaggedBase,
                 offset_of!(JSArrayIterator, iterated_object) as i32,
                 MaybeHandle::<Name>::from_handle::<Name>(Handle::<Name>::new()),
-                OptionalRef::<MapRef>::new(),
+                OptionalMapRef::new(),
                 Type::receiver(),
                 MachineType::TaggedPointer(),
                 WriteBarrierKind::PointerWriteBarrier,
@@ -2194,7 +2190,7 @@ impl AccessBuilder {
                 TRUSTED_POINTER_NULL_TAG,
                 false,
                 false,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false)
+                SharedFlag::new(false)
             )
         );
         *access
@@ -2209,7 +2205,7 @@ impl AccessBuilder {
                 BaseTaggedness::TaggedBase,
                 offset_of!(JSArrayIterator, next_index) as i32,
                 MaybeHandle::<Name>::from_handle::<Name>(Handle::<Name>::new()),
-                OptionalRef::<MapRef>::new(),
+                OptionalMapRef::new(),
                 (*TypeCache::get()).positive_safe_integer,
                 MachineType::AnyTagged(),
                 WriteBarrierKind::FullWriteBarrier,
@@ -2220,7 +2216,7 @@ impl AccessBuilder {
                 TRUSTED_POINTER_NULL_TAG,
                 false,
                 false,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false)
+                SharedFlag::new(false)
             )
         );
         *access
@@ -2233,7 +2229,7 @@ impl AccessBuilder {
                 BaseTaggedness::TaggedBase,
                 offset_of!(JSArrayIterator, kind) as i32,
                 MaybeHandle::<Name>::from_handle::<Name>(Handle::<Name>::new()),
-                OptionalRef::<MapRef>::new(),
+                OptionalMapRef::new(),
                 (*TypeCache::get()).js_array_iterator_kind_type,
                 MachineType::TaggedSigned(),
                 WriteBarrierKind::NoWriteBarrier,
@@ -2244,7 +2240,7 @@ impl AccessBuilder {
                 TRUSTED_POINTER_NULL_TAG,
                 false,
                 false,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false)
+                SharedFlag::new(false)
             )
         );
         *access
@@ -2257,7 +2253,7 @@ impl AccessBuilder {
                 BaseTaggedness::TaggedBase,
                 offset_of!(JSStringIterator, string) as i32,
                 MaybeHandle::<Name>::from_handle::<Name>(Handle::<Name>::new()),
-                OptionalRef::<MapRef>::new(),
+                OptionalMapRef::new(),
                 Type::string(),
                 MachineType::TaggedPointer(),
                 WriteBarrierKind::PointerWriteBarrier,
@@ -2268,7 +2264,7 @@ impl AccessBuilder {
                 TRUSTED_POINTER_NULL_TAG,
                 false,
                 false,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false)
+                SharedFlag::new(false)
             )
         );
         *access
@@ -2281,7 +2277,7 @@ impl AccessBuilder {
                 BaseTaggedness::TaggedBase,
                 offset_of!(JSStringIterator, index) as i32,
                 MaybeHandle::<Name>::from_handle::<Name>(Handle::<Name>::new()),
-                OptionalRef::<MapRef>::new(),
+                OptionalMapRef::new(),
                 (*TypeCache::get()).string_length_type,
                 MachineType::TaggedSigned(),
                 WriteBarrierKind::NoWriteBarrier,
@@ -2292,7 +2288,7 @@ impl AccessBuilder {
                 TRUSTED_POINTER_NULL_TAG,
                 false,
                 false,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false)
+                SharedFlag::new(false)
             )
         );
         *access
@@ -2307,7 +2303,7 @@ impl AccessBuilder {
                 BaseTaggedness::TaggedBase,
                 offset,
                 MaybeHandle::<Name>::from_handle::<Name>(Handle::<Name>::new()),
-                OptionalRef::<MapRef>::new(),
+                OptionalMapRef::new(),
                 Type::non_internal(),
                 MachineType::AnyTagged(),
                 WriteBarrierKind::FullWriteBarrier,
@@ -2318,7 +2314,7 @@ impl AccessBuilder {
                 TRUSTED_POINTER_NULL_TAG,
                 false,
                 false,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false)
+                SharedFlag::new(false)
             )
         );
         *access
@@ -2330,7 +2326,7 @@ impl AccessBuilder {
                 BaseTaggedness::TaggedBase,
                 JSSloppyArgumentsObject::CALLEE_OFFSET,
                 MaybeHandle::<Name>::from_handle::<Name>(Handle::<Name>::new()),
-                OptionalRef::<MapRef>::new(),
+                OptionalMapRef::new(),
                 Type::non_internal(),
                 MachineType::AnyTagged(),
                 WriteBarrierKind::FullWriteBarrier,
@@ -2341,7 +2337,7 @@ impl AccessBuilder {
                 TRUSTED_POINTER_NULL_TAG,
                 false,
                 false,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false)
+                SharedFlag::new(false)
             )
         );
         *access
@@ -2355,7 +2351,7 @@ impl AccessBuilder {
                 BaseTaggedness::TaggedBase,
                 offset,
                 MaybeHandle::<Name>::from_handle::<Name>(Handle::<Name>::new()),
-                OptionalRef::<MapRef>::new(),
+                OptionalMapRef::new(),
                 Type::any(),
                 MachineType::AnyTagged(),
                 write_barrier_kind,
@@ -2366,7 +2362,7 @@ impl AccessBuilder {
                 TRUSTED_POINTER_NULL_TAG,
                 false,
                 false,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false)
+                SharedFlag::new(false)
             )
         );
         *access
@@ -2379,7 +2375,7 @@ impl AccessBuilder {
                 BaseTaggedness::TaggedBase,
                 offset,
                 MaybeHandle::<Name>::from_handle::<Name>(Handle::<Name>::new()),
-                OptionalRef::<MapRef>::new(),
+                OptionalMapRef::new(),
                 Type::any(),
                 MachineType::AnyTagged(),
                 WriteBarrierKind::FullWriteBarrier,
@@ -2390,7 +2386,7 @@ impl AccessBuilder {
                 TRUSTED_POINTER_NULL_TAG,
                 false,
                 false,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false)
+                SharedFlag::new(false)
             )
         );
         *access
@@ -2432,7 +2428,7 @@ impl AccessBuilder {
                 BaseTaggedness::TaggedBase,
                 offset,
                 MaybeHandle::<Name>::from_handle::<Name>(Handle::<Name>::new()),
-                OptionalRef::<MapRef>::new(),
+                OptionalMapRef::new(),
                 Type::any(),
                 machine_type,
                 write_barrier,
@@ -2443,20 +2439,20 @@ impl AccessBuilder {
                 TRUSTED_POINTER_NULL_TAG,
                 false,
                 false,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false)
+                SharedFlag::new(false)
             )
         );
         *access
     }
 
     pub unsafe fn for_weak_fixed_array_slot(index: i32) -> FieldAccess {
-        let offset = <TaggedArrayBase<WeakFixedArray, UnionHeapObject>>::offset_of_element_at(index);
+        let offset = <TaggedArrayBase<WeakFixedArray, MaybeObject>>::offset_of_element_at(index);
         rt::local!(
             access = FieldAccess::construct(
                 BaseTaggedness::TaggedBase,
                 offset,
                 MaybeHandle::<Name>::from_handle::<Name>(Handle::<Name>::new()),
-                OptionalRef::<MapRef>::new(),
+                OptionalMapRef::new(),
                 Type::any(),
                 MachineType::AnyTagged(),
                 WriteBarrierKind::FullWriteBarrier,
@@ -2467,7 +2463,7 @@ impl AccessBuilder {
                 TRUSTED_POINTER_NULL_TAG,
                 false,
                 false,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false)
+                SharedFlag::new(false)
             )
         );
         *access
@@ -2480,7 +2476,7 @@ impl AccessBuilder {
                 BaseTaggedness::TaggedBase,
                 offset_of!(Cell, maybe_value) as i32,
                 MaybeHandle::<Name>::from_handle::<Name>(Handle::<Name>::new()),
-                OptionalRef::<MapRef>::new(),
+                OptionalMapRef::new(),
                 Type::any(),
                 MachineType::AnyTagged(),
                 WriteBarrierKind::FullWriteBarrier,
@@ -2491,7 +2487,7 @@ impl AccessBuilder {
                 TRUSTED_POINTER_NULL_TAG,
                 false,
                 false,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false)
+                SharedFlag::new(false)
             )
         );
         *access
@@ -2504,7 +2500,7 @@ impl AccessBuilder {
                 BaseTaggedness::TaggedBase,
                 offset_of!(ScopeInfo, flags) as i32,
                 MaybeHandle::<Name>::new(),
-                OptionalRef::<MapRef>::new(),
+                OptionalMapRef::new(),
                 Type::unsigned32(),
                 MachineType::Uint32(),
                 WriteBarrierKind::NoWriteBarrier,
@@ -2515,7 +2511,7 @@ impl AccessBuilder {
                 TRUSTED_POINTER_NULL_TAG,
                 false,
                 false,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false)
+                SharedFlag::new(false)
             )
         );
         *access
@@ -2529,7 +2525,7 @@ impl AccessBuilder {
                 BaseTaggedness::TaggedBase,
                 offset,
                 MaybeHandle::<Name>::from_handle::<Name>(Handle::<Name>::new()),
-                OptionalRef::<MapRef>::new(),
+                OptionalMapRef::new(),
                 Type::any(),
                 MachineType::AnyTagged(),
                 WriteBarrierKind::FullWriteBarrier,
@@ -2540,7 +2536,7 @@ impl AccessBuilder {
                 TRUSTED_POINTER_NULL_TAG,
                 false,
                 false,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false)
+                SharedFlag::new(false)
             )
         );
         *access
@@ -2554,7 +2550,7 @@ impl AccessBuilder {
                 BaseTaggedness::TaggedBase,
                 offset,
                 MaybeHandle::<Name>::from_handle::<Name>(Handle::<Name>::new()),
-                OptionalRef::<MapRef>::new(),
+                OptionalMapRef::new(),
                 Type::any(),
                 MachineType::TaggedPointer(),
                 WriteBarrierKind::PointerWriteBarrier,
@@ -2565,7 +2561,7 @@ impl AccessBuilder {
                 TRUSTED_POINTER_NULL_TAG,
                 false,
                 false,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false)
+                SharedFlag::new(false)
             )
         );
         *access
@@ -2579,7 +2575,7 @@ impl AccessBuilder {
                 BaseTaggedness::TaggedBase,
                 offset,
                 MaybeHandle::<Name>::from_handle::<Name>(Handle::<Name>::new()),
-                OptionalRef::<MapRef>::new(),
+                OptionalMapRef::new(),
                 Type::signed_small(),
                 MachineType::TaggedSigned(),
                 WriteBarrierKind::NoWriteBarrier,
@@ -2590,7 +2586,7 @@ impl AccessBuilder {
                 TRUSTED_POINTER_NULL_TAG,
                 false,
                 false,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false)
+                SharedFlag::new(false)
             )
         );
         *access
@@ -2690,7 +2686,7 @@ impl AccessBuilder {
                 BaseTaggedness::TaggedBase,
                 offset_of!(EnumCache, keys) as i32,
                 MaybeHandle::<Name>::new(),
-                OptionalRef::<MapRef>::new(),
+                OptionalMapRef::new(),
                 Type::other_internal(),
                 MachineType::TaggedPointer(),
                 WriteBarrierKind::PointerWriteBarrier,
@@ -2701,7 +2697,7 @@ impl AccessBuilder {
                 TRUSTED_POINTER_NULL_TAG,
                 false,
                 false,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false)
+                SharedFlag::new(false)
             )
         );
         *access
@@ -2714,7 +2710,7 @@ impl AccessBuilder {
                 BaseTaggedness::TaggedBase,
                 offset_of!(EnumCache, indices) as i32,
                 MaybeHandle::<Name>::new(),
-                OptionalRef::<MapRef>::new(),
+                OptionalMapRef::new(),
                 Type::other_internal(),
                 MachineType::TaggedPointer(),
                 WriteBarrierKind::PointerWriteBarrier,
@@ -2725,7 +2721,7 @@ impl AccessBuilder {
                 TRUSTED_POINTER_NULL_TAG,
                 false,
                 false,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false)
+                SharedFlag::new(false)
             )
         );
         *access
@@ -2875,7 +2871,7 @@ impl AccessBuilder {
                 BaseTaggedness::TaggedBase,
                 <TaggedArrayBase<FixedArray, Object>>::offset_of_element_at(HashTableBase::NUMBER_OF_ELEMENTS_INDEX),
                 MaybeHandle::<Name>::new(),
-                OptionalRef::<MapRef>::new(),
+                OptionalMapRef::new(),
                 Type::signed_small(),
                 MachineType::TaggedSigned(),
                 WriteBarrierKind::NoWriteBarrier,
@@ -2886,7 +2882,7 @@ impl AccessBuilder {
                 TRUSTED_POINTER_NULL_TAG,
                 false,
                 false,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false)
+                SharedFlag::new(false)
             )
         );
         *access
@@ -2900,7 +2896,7 @@ impl AccessBuilder {
                     HashTableBase::NUMBER_OF_DELETED_ELEMENTS_INDEX
                 ),
                 MaybeHandle::<Name>::new(),
-                OptionalRef::<MapRef>::new(),
+                OptionalMapRef::new(),
                 Type::signed_small(),
                 MachineType::TaggedSigned(),
                 WriteBarrierKind::NoWriteBarrier,
@@ -2911,7 +2907,7 @@ impl AccessBuilder {
                 TRUSTED_POINTER_NULL_TAG,
                 false,
                 false,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false)
+                SharedFlag::new(false)
             )
         );
         *access
@@ -2923,7 +2919,7 @@ impl AccessBuilder {
                 BaseTaggedness::TaggedBase,
                 <TaggedArrayBase<FixedArray, Object>>::offset_of_element_at(HashTableBase::CAPACITY_INDEX),
                 MaybeHandle::<Name>::new(),
-                OptionalRef::<MapRef>::new(),
+                OptionalMapRef::new(),
                 Type::signed_small(),
                 MachineType::TaggedSigned(),
                 WriteBarrierKind::NoWriteBarrier,
@@ -2934,7 +2930,7 @@ impl AccessBuilder {
                 TRUSTED_POINTER_NULL_TAG,
                 false,
                 false,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false)
+                SharedFlag::new(false)
             )
         );
         *access
@@ -2949,7 +2945,7 @@ impl AccessBuilder {
                 BaseTaggedness::TaggedBase,
                 OrderedHashTable::<OrderedHashMap, 2>::next_table_offset::<{ OrderedHashMap::PREFIX_SIZE }>(),
                 MaybeHandle::<Name>::new(),
-                OptionalRef::<MapRef>::new(),
+                OptionalMapRef::new(),
                 Type::any(),
                 MachineType::AnyTagged(),
                 WriteBarrierKind::FullWriteBarrier,
@@ -2960,7 +2956,7 @@ impl AccessBuilder {
                 TRUSTED_POINTER_NULL_TAG,
                 false,
                 false,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false)
+                SharedFlag::new(false)
             )
         );
         *access
@@ -2974,7 +2970,7 @@ impl AccessBuilder {
                 BaseTaggedness::TaggedBase,
                 OrderedHashTable::<OrderedHashMap, 2>::number_of_buckets_offset::<{ OrderedHashMap::PREFIX_SIZE }>(),
                 MaybeHandle::<Name>::new(),
-                OptionalRef::<MapRef>::new(),
+                OptionalMapRef::new(),
                 (*TypeCache::get()).fixed_array_length_type,
                 MachineType::TaggedSigned(),
                 WriteBarrierKind::NoWriteBarrier,
@@ -2985,7 +2981,7 @@ impl AccessBuilder {
                 TRUSTED_POINTER_NULL_TAG,
                 false,
                 false,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false)
+                SharedFlag::new(false)
             )
         );
         *access
@@ -3001,7 +2997,7 @@ impl AccessBuilder {
                     { OrderedHashMap::PREFIX_SIZE },
                 >(),
                 MaybeHandle::<Name>::new(),
-                OptionalRef::<MapRef>::new(),
+                OptionalMapRef::new(),
                 (*TypeCache::get()).fixed_array_length_type,
                 MachineType::TaggedSigned(),
                 WriteBarrierKind::NoWriteBarrier,
@@ -3012,7 +3008,7 @@ impl AccessBuilder {
                 TRUSTED_POINTER_NULL_TAG,
                 false,
                 false,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false)
+                SharedFlag::new(false)
             )
         );
         *access
@@ -3026,7 +3022,7 @@ impl AccessBuilder {
                 BaseTaggedness::TaggedBase,
                 OrderedHashTable::<OrderedHashMap, 2>::number_of_elements_offset(),
                 MaybeHandle::<Name>::new(),
-                OptionalRef::<MapRef>::new(),
+                OptionalMapRef::new(),
                 (*TypeCache::get()).fixed_array_length_type,
                 MachineType::TaggedSigned(),
                 WriteBarrierKind::NoWriteBarrier,
@@ -3037,7 +3033,7 @@ impl AccessBuilder {
                 TRUSTED_POINTER_NULL_TAG,
                 false,
                 false,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false)
+                SharedFlag::new(false)
             )
         );
         *access
@@ -3063,7 +3059,7 @@ impl AccessBuilder {
                 BaseTaggedness::TaggedBase,
                 <TaggedArrayBase<FixedArray, Object>>::offset_of_element_at(NEXT_ENUMERATION_INDEX_INDEX),
                 MaybeHandle::<Name>::new(),
-                OptionalRef::<MapRef>::new(),
+                OptionalMapRef::new(),
                 Type::signed_small(),
                 MachineType::TaggedSigned(),
                 WriteBarrierKind::NoWriteBarrier,
@@ -3074,7 +3070,7 @@ impl AccessBuilder {
                 TRUSTED_POINTER_NULL_TAG,
                 false,
                 false,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false)
+                SharedFlag::new(false)
             )
         );
         *access
@@ -3088,7 +3084,7 @@ impl AccessBuilder {
                     BaseNameDictionary::<NameDictionary, NameDictionaryShape>::OBJECT_HASH_INDEX
                 ),
                 MaybeHandle::<Name>::new(),
-                OptionalRef::<MapRef>::new(),
+                OptionalMapRef::new(),
                 Type::signed_small(),
                 MachineType::TaggedSigned(),
                 WriteBarrierKind::NoWriteBarrier,
@@ -3099,7 +3095,7 @@ impl AccessBuilder {
                 TRUSTED_POINTER_NULL_TAG,
                 false,
                 false,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false)
+                SharedFlag::new(false)
             )
         );
         *access
@@ -3112,7 +3108,7 @@ impl AccessBuilder {
                 BaseTaggedness::TaggedBase,
                 <TaggedArrayBase<FixedArray, Object>>::offset_of_element_at(NameDictionary::FLAGS_INDEX),
                 MaybeHandle::<Name>::new(),
-                OptionalRef::<MapRef>::new(),
+                OptionalMapRef::new(),
                 Type::signed_small(),
                 MachineType::TaggedSigned(),
                 WriteBarrierKind::NoWriteBarrier,
@@ -3123,7 +3119,7 @@ impl AccessBuilder {
                 TRUSTED_POINTER_NULL_TAG,
                 false,
                 false,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false)
+                SharedFlag::new(false)
             )
         );
         *access
@@ -3136,7 +3132,7 @@ impl AccessBuilder {
                 BaseTaggedness::TaggedBase,
                 offset_of!(FeedbackCell, interrupt_budget) as i32,
                 MaybeHandle::<Name>::from_handle::<Name>(Handle::<Name>::new()),
-                OptionalRef::<MapRef>::new(),
+                OptionalMapRef::new(),
                 (*TypeCache::get()).int32,
                 MachineType::Int32(),
                 WriteBarrierKind::NoWriteBarrier,
@@ -3147,7 +3143,7 @@ impl AccessBuilder {
                 TRUSTED_POINTER_NULL_TAG,
                 false,
                 false,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false)
+                SharedFlag::new(false)
             )
         );
         *access
@@ -3162,7 +3158,7 @@ impl AccessBuilder {
                 BaseTaggedness::TaggedBase,
                 offset_of!(FeedbackCell, dispatch_handle) as i32,
                 MaybeHandle::<Name>::from_handle::<Name>(Handle::<Name>::new()),
-                OptionalRef::<MapRef>::new(),
+                OptionalMapRef::new(),
                 (*TypeCache::get()).int32,
                 MachineType::Int32(),
                 WriteBarrierKind::NoWriteBarrier,
@@ -3173,7 +3169,7 @@ impl AccessBuilder {
                 TRUSTED_POINTER_NULL_TAG,
                 false,
                 false,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false)
+                SharedFlag::new(false)
             )
         );
         *access
@@ -3186,7 +3182,7 @@ impl AccessBuilder {
                 BaseTaggedness::TaggedBase,
                 offset_of!(FeedbackVector, invocation_count) as i32,
                 MaybeHandle::<Name>::from_handle::<Name>(Handle::<Name>::new()),
-                OptionalRef::<MapRef>::new(),
+                OptionalMapRef::new(),
                 (*TypeCache::get()).int32,
                 MachineType::Int32(),
                 WriteBarrierKind::NoWriteBarrier,
@@ -3197,7 +3193,7 @@ impl AccessBuilder {
                 TRUSTED_POINTER_NULL_TAG,
                 false,
                 false,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false)
+                SharedFlag::new(false)
             )
         );
         *access
@@ -3209,7 +3205,7 @@ impl AccessBuilder {
                 BaseTaggedness::TaggedBase,
                 offset_of!(FeedbackVector, flags) as i32,
                 MaybeHandle::<Name>::from_handle::<Name>(Handle::<Name>::new()),
-                OptionalRef::<MapRef>::new(),
+                OptionalMapRef::new(),
                 (*TypeCache::get()).uint16,
                 MachineType::Uint16(),
                 WriteBarrierKind::NoWriteBarrier,
@@ -3220,7 +3216,7 @@ impl AccessBuilder {
                 TRUSTED_POINTER_NULL_TAG,
                 false,
                 false,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false)
+                SharedFlag::new(false)
             )
         );
         *access
@@ -3232,7 +3228,7 @@ impl AccessBuilder {
                 BaseTaggedness::TaggedBase,
                 offset_of!(FeedbackVector, closure_feedback_cell_array) as i32,
                 MaybeHandle::<Name>::from_handle::<Name>(Handle::<Name>::new()),
-                OptionalRef::<MapRef>::new(),
+                OptionalMapRef::new(),
                 Type::any(),
                 MachineType::TaggedPointer(),
                 WriteBarrierKind::FullWriteBarrier,
@@ -3243,7 +3239,7 @@ impl AccessBuilder {
                 TRUSTED_POINTER_NULL_TAG,
                 false,
                 false,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false)
+                SharedFlag::new(false)
             )
         );
         *access
@@ -3255,7 +3251,7 @@ impl AccessBuilder {
                 BaseTaggedness::TaggedBase,
                 offset_of!(WasmArray, length) as i32,
                 MaybeHandle::<Name>::new(),
-                OptionalRef::<MapRef>::new(),
+                OptionalMapRef::new(),
                 Type::other_internal(),
                 MachineType::Uint32(),
                 WriteBarrierKind::NoWriteBarrier,
@@ -3266,7 +3262,7 @@ impl AccessBuilder {
                 TRUSTED_POINTER_NULL_TAG,
                 false,
                 false,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false)
+                SharedFlag::new(false)
             )
         );
         *v
@@ -3278,7 +3274,7 @@ impl AccessBuilder {
                 BaseTaggedness::TaggedBase,
                 WasmDispatchTable::LENGTH_OFFSET as i32,
                 MaybeHandle::<Name>::new(),
-                OptionalRef::<MapRef>::new(),
+                OptionalMapRef::new(),
                 Type::other_internal(),
                 MachineType::Uint32(),
                 WriteBarrierKind::NoWriteBarrier,
@@ -3289,7 +3285,7 @@ impl AccessBuilder {
                 TRUSTED_POINTER_NULL_TAG,
                 false,
                 false,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false)
+                SharedFlag::new(false)
             )
         );
         *v

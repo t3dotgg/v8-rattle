@@ -4,8 +4,6 @@
 //
 // From test/cctest/test-api-stack-traces.cc
 
-use crate::experimental::fuzztests::modules_fuzztest::Destroy;
-use crate::experimental::redline::base::json_parser::ConstructCopy;
 use crate::include::v8_container::Array;
 use crate::include::v8_context::{Context, ContextScope, ExtensionConfiguration};
 use crate::include::v8_data::Data;
@@ -16,7 +14,7 @@ use crate::include::v8_function::Function;
 use crate::include::v8_function_callback::{FunctionCallbackInfo, ReturnValue};
 use crate::include::v8_isolate::{CreateParams, Isolate};
 use crate::include::v8_local_handle::{HandleScope, Local, MaybeLocal};
-use crate::include::v8_maybe::Maybe;
+use crate::include::v8_maybe::{Destroy, Maybe};
 use crate::include::v8_message::{Message, ScriptOrigin};
 use crate::include::v8_object::{NONE, Object, SideEffectType};
 use crate::include::v8_persistent_handle::Global;
@@ -30,18 +28,16 @@ use crate::lib::array::array;
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::memory::allocator;
 use crate::lib::span::span;
-use crate::lib::string::{add_move_str, basic_string, strstr};
-use crate::lib::vector::{
-    VectorDynamicScriptCompiledEvent, VectorPersistentScriptData, VectorScriptData, VectorScriptIdAndContext,
-};
+use crate::lib::string::{add_str_string, string, strstr};
+use crate::lib::vector::vector;
 use crate::src::api::api::validate_callback_info_value;
 use crate::src::base::logging::{
-    check, check_eq, check_eq_3, check_eq_4, check_le_2, check_ne, check_not_null, check_null, cmp_eq_impl_13,
-    cmp_eq_impl_global, cmp_eq_impl_i32, cmp_eq_impl_local, v8_fatal,
+    check, check_eq, check_eq_3, check_eq_4, check_le_2, check_ne, check_not_null, check_null, cmp_eq_impl_global,
+    cmp_eq_impl_i32, cmp_eq_impl_i32_lhs, cmp_eq_impl_local, cmp_ne_impl_3, v8_fatal,
 };
 use crate::src::base::strings::sn_print_f;
-use crate::src::copies::base::logging::cmp_ne_impl_i32;
 use crate::src::flags::flags::{FlagValue, V8_FLAGS};
+use crate::src::heap::memory_pool::ConstructMove;
 use crate::test_::cctest::cctest::{
     ApiTestFuzzer, CcTest, LocalContext, RegisterThreadedTest, compile_run_str, compile_run_with_origin_str,
     compile_run_with_origin_str_with_line_number, compile_with_origin_str, compile_with_origin_str_str, v8_str,
@@ -88,7 +84,7 @@ pub unsafe fn test_isolate_prepare_stack_trace() {
     let v = compile_run_str(c"new Error().stack".as_ptr());
     check!(Value::is_number(Local::<Value>::arrow(&raw const v)), c"v->IsNumber()");
     check_eq!(
-        Maybe::<i32>::from_just_mut(&mut Value::int32_value(
+        Maybe::<i32>::from_just_move(&mut Value::int32_value(
             Local::<Number>::arrow(&v.as_number()) as *const Value,
             LocalContext::local(context)
         )),
@@ -181,7 +177,7 @@ pub unsafe fn throw_v8_exception(info: *const FunctionCallbackInfo<Value>) {
     check!(Value::is_object(Local::<Value>::arrow(&raw const error)), c"error->IsObject()");
     let context = Isolate::get_current_context(FunctionCallbackInfo::<Value>::get_isolate(info));
     check!(
-        Maybe::<bool>::from_just_mut(&mut Value::equals(
+        Maybe::<bool>::from_just_move(&mut Value::equals(
             Local::<Value>::arrow(&MaybeLocal::<Value>::to_local_checked(&mut Object::get(
                 Local::<Object>::arrow(&error.as_()),
                 context,
@@ -227,18 +223,18 @@ pub unsafe fn test_exception_create_message() {
         0,
     );
     let global = Context::global(LocalContext::arrow(context));
-    check!(Maybe::<bool>::from_just_mut(&mut Object::set(Local::<Object>::arrow(&raw const global), LocalContext::local(context), Local::<Value>::from_local(v8_str(c"throwV8Exception".as_ptr())), Local::<Value>::from_local_function(MaybeLocal::<Function>::to_local_checked(&mut FunctionTemplate::get_function(Local::<FunctionTemplate>::arrow(&raw const fun), LocalContext::local(context)))))), c"global ->Set(context.local(), v8_str(\"throwV8Exception\"), fun->GetFunction(context.local()).ToLocalChecked()) .FromJust()");
+    check!(Maybe::<bool>::from_just_move(&mut Object::set(Local::<Object>::arrow(&raw const global), LocalContext::local(context), Local::<Value>::from_local(v8_str(c"throwV8Exception".as_ptr())), Local::<Value>::from_local_function(MaybeLocal::<Function>::to_local_checked(&mut FunctionTemplate::get_function(Local::<FunctionTemplate>::arrow(&raw const fun), LocalContext::local(context)))))), c"global ->Set(context.local(), v8_str(\"throwV8Exception\"), fun->GetFunction(context.local()).ToLocalChecked()) .FromJust()");
     rt::object!(try_catch = TryCatch::construct(LocalContext::isolate(context)));
     compile_run_str(c"function f1() {\n  throwV8Exception();\n};\nf1();".as_ptr());
     check!(TryCatch::has_caught(try_catch), c"try_catch.HasCaught()");
     let mut error = TryCatch::exception(try_catch);
     check!(Value::is_object(Local::<Value>::arrow(&raw const error)), c"error->IsObject()");
-    check!(Maybe::<bool>::from_just_mut(&mut Value::equals(Local::<Value>::arrow(&MaybeLocal::<Value>::to_local_checked(&mut Object::get(Local::<Object>::arrow(&error.as_()), LocalContext::local(context), Local::<Value>::from_local(message_str)))), LocalContext::local(context), Local::<Value>::from_local(foo_str))), c"error.As<v8::Object>() ->Get(context.local(), message_str) .ToLocalChecked() ->Equals(context.local(), foo_str) .FromJust()");
+    check!(Maybe::<bool>::from_just_move(&mut Value::equals(Local::<Value>::arrow(&MaybeLocal::<Value>::to_local_checked(&mut Object::get(Local::<Object>::arrow(&error.as_()), LocalContext::local(context), Local::<Value>::from_local(message_str)))), LocalContext::local(context), Local::<Value>::from_local(foo_str))), c"error.As<v8::Object>() ->Get(context.local(), message_str) .ToLocalChecked() ->Equals(context.local(), foo_str) .FromJust()");
     let mut message = Exception::create_message(LocalContext::isolate(context), error);
     check!(!message.base.base.is_empty(), c"!message.IsEmpty()");
     check_eq!(
         2,
-        Maybe::<i32>::from_just_mut(&mut Message::get_line_number(
+        Maybe::<i32>::from_just_move(&mut Message::get_line_number(
             Local::<Message>::arrow(&raw const message),
             LocalContext::local(context)
         )),
@@ -246,7 +242,7 @@ pub unsafe fn test_exception_create_message() {
     );
     check_eq!(
         2,
-        Maybe::<i32>::from_just_mut(&mut Message::get_start_column_with_context(
+        Maybe::<i32>::from_just_move(&mut Message::get_start_column_with_context(
             Local::<Message>::arrow(&raw const message),
             LocalContext::local(context)
         )),
@@ -279,12 +275,12 @@ pub unsafe fn test_exception_create_message() {
     check!(TryCatch::has_caught(try_catch), c"try_catch.HasCaught()");
     error = TryCatch::exception(try_catch);
     check!(Value::is_object(Local::<Value>::arrow(&raw const error)), c"error->IsObject()");
-    check!(Maybe::<bool>::from_just_mut(&mut Value::equals(Local::<Value>::arrow(&MaybeLocal::<Value>::to_local_checked(&mut Object::get(Local::<Object>::arrow(&error.as_()), LocalContext::local(context), Local::<Value>::from_local(message_str)))), LocalContext::local(context), Local::<Value>::from_local(foo_str))), c"error.As<v8::Object>() ->Get(context.local(), message_str) .ToLocalChecked() ->Equals(context.local(), foo_str) .FromJust()");
+    check!(Maybe::<bool>::from_just_move(&mut Value::equals(Local::<Value>::arrow(&MaybeLocal::<Value>::to_local_checked(&mut Object::get(Local::<Object>::arrow(&error.as_()), LocalContext::local(context), Local::<Value>::from_local(message_str)))), LocalContext::local(context), Local::<Value>::from_local(foo_str))), c"error.As<v8::Object>() ->Get(context.local(), message_str) .ToLocalChecked() ->Equals(context.local(), foo_str) .FromJust()");
     message = Exception::create_message(LocalContext::isolate(context), error);
     check!(!message.base.base.is_empty(), c"!message.IsEmpty()");
     check_eq!(
         2,
-        Maybe::<i32>::from_just_mut(&mut Message::get_line_number(
+        Maybe::<i32>::from_just_move(&mut Message::get_line_number(
             Local::<Message>::arrow(&raw const message),
             LocalContext::local(context)
         )),
@@ -292,7 +288,7 @@ pub unsafe fn test_exception_create_message() {
     );
     check_eq!(
         9,
-        Maybe::<i32>::from_just_mut(&mut Message::get_start_column_with_context(
+        Maybe::<i32>::from_just_move(&mut Message::get_start_column_with_context(
             Local::<Message>::arrow(&raw const message),
             LocalContext::local(context)
         )),
@@ -380,7 +376,7 @@ pub unsafe fn test_stack_trace() {
         )
     );
     check_not_null!(
-        strstr(Utf8Value::deref(stack), c"at foo (stack-trace-test".as_ptr()),
+        strstr(Utf8Value::deref_mut(stack), c"at foo (stack-trace-test".as_ptr()),
         c"(strstr(*stack, \"at foo (stack-trace-test\")) != nullptr"
     );
 }
@@ -441,31 +437,31 @@ pub unsafe fn check_stack_frame(
             )))
         )
     );
-    if Utf8Value::deref(script_name).is_null() {
+    if Utf8Value::deref_mut(script_name).is_null() {
         // The situation where there is no associated script, like for evals.
         check_null!(expected_script_name, c"(expected_script_name) == nullptr");
     } else {
         check_not_null!(
-            strstr(Utf8Value::deref(script_name), expected_script_name),
+            strstr(Utf8Value::deref_mut(script_name), expected_script_name),
             c"(strstr(*script_name, expected_script_name)) != nullptr"
         );
     }
     check_not_null!(
-        strstr(Utf8Value::deref(script_source), expected_script_source),
+        strstr(Utf8Value::deref_mut(script_source), expected_script_source),
         c"(strstr(*script_source, expected_script_source)) != nullptr"
     );
-    if Utf8Value::deref(script_source_mapping_url).is_null() {
+    if Utf8Value::deref_mut(script_source_mapping_url).is_null() {
         check_null!(expected_script_source_mapping_url, c"(expected_script_source_mapping_url) == nullptr");
     } else {
         check_not_null!(expected_script_source_mapping_url, c"(expected_script_source_mapping_url) != nullptr");
         check_not_null!(
-            strstr(Utf8Value::deref(script_source_mapping_url), expected_script_source_mapping_url),
+            strstr(Utf8Value::deref_mut(script_source_mapping_url), expected_script_source_mapping_url),
             c"(strstr(*script_source_mapping_url, expected_script_source_mapping_url)) != nullptr"
         );
     }
     if !StackFrame::get_function_name(Local::<StackFrame>::arrow(&raw const frame)).base.base.is_empty() {
         check_not_null!(
-            strstr(Utf8Value::deref(func_name), expected_func_name),
+            strstr(Utf8Value::deref_mut(func_name), expected_func_name),
             c"(strstr(*func_name, expected_func_name)) != nullptr"
         );
     }
@@ -537,7 +533,7 @@ pub unsafe fn analyze_stack_in_native_code(info: *const FunctionCallbackInfo<Val
     check_eq!(FunctionCallbackInfo::<Value>::length(info), 1, c"info.Length() == 1");
     let context = Isolate::get_current_context(FunctionCallbackInfo::<Value>::get_isolate(info));
     let isolate = FunctionCallbackInfo::<Value>::get_isolate(info);
-    let test_group = Maybe::<i32>::from_just_mut(&mut Value::int32_value(
+    let test_group = Maybe::<i32>::from_just_move(&mut Value::int32_value(
         Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 0)),
         context,
     ));
@@ -1017,30 +1013,26 @@ pub unsafe fn test_capture_stack_trace_for_uncaught_exception_huge_stack_trace_l
         *(&raw mut t as *mut *const i8) = c"858993460".as_ptr();
         *(&raw mut t as *mut *const i8).add(1) = c"858993461".as_ptr();
         *(&raw mut t as *mut *const i8).add(2) = c"Infinity".as_ptr();
-        let range = initializer_list::<*const i8> { __begin: &raw mut t as *const *const i8, __size: 3 };
+        let range = initializer_list::<*const i8>::of(&raw mut t);
         for limit in rt::values(range.begin(), range.end()) {
-            let mut source = rt::room!(basic_string<i8>);
+            let mut source = rt::room!(string);
             {
-                rt::temp!(t_3, basic_string<i8>);
-                rt::temp!(t_2, basic_string<i8>);
-                add_move_str(
+                rt::temp!(t_3, string);
+                rt::temp!(t_2, string);
+                add_str_string(
                     t_2.p(),
                     {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"stackWithLimit(".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
+                        *t_3.p() = string::with_s(c"stackWithLimit(".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_3.live()
                     },
                     limit,
                 );
-                add_move_str(&raw mut source, t_2.live(), c")".as_ptr());
+                add_str_string(&raw mut source, t_2.live(), c")".as_ptr());
             }
             let _source = rt::guard(&raw mut source);
             check!(
                 Value::strict_equals(
-                    Local::<Value>::arrow(&compile_run_str(<basic_string<i8>>::c_str(&raw const source))),
+                    Local::<Value>::arrow(&compile_run_str(string::c_str(&raw const source))),
                     expected
                 ),
                 c"CompileRun(source.c_str())->StrictEquals(expected)"
@@ -1528,7 +1520,7 @@ pub unsafe fn analyze_stack_of_eval_with_source_url(info: *const FunctionCallbac
         )));
         check!(!name.base.base.is_empty(), c"!name.IsEmpty()");
         check!(
-            Maybe::<bool>::from_just_mut(&mut Value::equals(
+            Maybe::<bool>::from_just_move(&mut Value::equals(
                 Local::<String>::arrow(&raw const url) as *const Value,
                 Isolate::get_current_context(FunctionCallbackInfo::<Value>::get_isolate(info)),
                 Local::<Value>::from_local(name)
@@ -1567,21 +1559,21 @@ pub unsafe fn test_source_url_in_stack_trace() {
     let source: *const i8 = c"function outer() {\nfunction bar() {\n  AnalyzeStackOfEvalWithSourceURL();\n}\nfunction foo() {\n\n  bar();\n}\nfoo();\n}\neval('(' + outer +')()%s');".as_ptr();
     rt::local!(code, array<i8, 1024>);
     sn_print_f(
-        <span<i8>>::from_array::<array<i8, 1024>, 1024>(code),
+        <span<i8>>::from_array_mut::<array<i8, 1024>, 1024>(code),
         source,
         rt::va!(c"//# sourceURL=eval_url".as_ptr()),
     );
     check!(
-        Value::is_undefined(Local::<Value>::arrow(&compile_run_str(array::<i8, 1024>::data(code)))),
+        Value::is_undefined(Local::<Value>::arrow(&compile_run_str(array::<i8, 1024>::data_mut(code)))),
         c"CompileRun(code.data())->IsUndefined()"
     );
     sn_print_f(
-        <span<i8>>::from_array::<array<i8, 1024>, 1024>(code),
+        <span<i8>>::from_array_mut::<array<i8, 1024>, 1024>(code),
         source,
         rt::va!(c"//@ sourceURL=eval_url".as_ptr()),
     );
     check!(
-        Value::is_undefined(Local::<Value>::arrow(&compile_run_str(array::<i8, 1024>::data(code)))),
+        Value::is_undefined(Local::<Value>::arrow(&compile_run_str(array::<i8, 1024>::data_mut(code)))),
         c"CompileRun(code.data())->IsUndefined()"
     );
 }
@@ -1657,8 +1649,7 @@ pub unsafe fn test_script_id_in_stack_trace() {
         LocalContext::local(context),
     ));
     for i in 0..2i32 {
-        let _cmp =
-            cmp_ne_impl_i32(*(SCRIPT_ID_IN_STACK.p() as *mut i32).offset(i as isize), Message::NO_SCRIPT_ID_INFO);
+        let _cmp = cmp_ne_impl_3(*(SCRIPT_ID_IN_STACK.p() as *mut i32).offset(i as isize), Message::NO_SCRIPT_ID_INFO);
         rt::check!(_cmp, v8_fatal, c"scriptIdInStack[i] != v8::Message::kNoScriptIdInfo");
         check_eq!(
             *(SCRIPT_ID_IN_STACK.p() as *mut i32).offset(i as isize),
@@ -1751,7 +1742,8 @@ pub unsafe fn start_register_test_current_script_id_id() {
     rt::at_exit!(REGISTER_TEST_CURRENT_SCRIPT_ID_ID.p());
 }
 
-pub static EXPECTED_FRAMES: rt::Global<VectorScriptIdAndContext> = rt::Global::zeroed();
+pub static EXPECTED_FRAMES: rt::Global<vector<ScriptIdAndContext, allocator<ScriptIdAndContext>>> =
+    rt::Global::zeroed();
 
 pub unsafe fn start_expected_frames() {
     rt::at_exit!(EXPECTED_FRAMES.p());
@@ -1763,31 +1755,38 @@ pub unsafe fn capture_stack_ids_and_contexts(info: *const FunctionCallbackInfo<V
     let mut frame_limit: i32 = 10;
     // Was a frame limit specified in script?
     if FunctionCallbackInfo::<Value>::length(info) == 1 {
-        frame_limit = Maybe::<i32>::from_just_mut(&mut Value::int32_value(
+        frame_limit = Maybe::<i32>::from_just_move(&mut Value::int32_value(
             Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 0)),
             context,
         ));
     }
     check_le_2!(frame_limit, 10, c"frame_limit <= 10");
-    rt::object!(results = VectorScriptIdAndContext::construct(10));
+    rt::scoped!(vector<ScriptIdAndContext, allocator<ScriptIdAndContext>>, results = vector::<ScriptIdAndContext, allocator<ScriptIdAndContext>>::with_n(10));
     let result_span = StackTrace::current_script_ids_and_contexts(
         isolate,
-        <span<ScriptIdAndContext>>::with_first_ptr(VectorScriptIdAndContext::data(results), frame_limit as usize),
+        <span<ScriptIdAndContext>>::with_first(
+            vector::<ScriptIdAndContext, allocator<ScriptIdAndContext>>::data_mut(&raw mut results),
+            frame_limit as usize,
+        ),
     );
     check_eq_3!(
         result_span.size(),
-        VectorScriptIdAndContext::size(EXPECTED_FRAMES.p()),
+        vector::<ScriptIdAndContext, allocator<ScriptIdAndContext>>::size(EXPECTED_FRAMES.p()),
         c"result_span.size() == expectedFrames.size()"
     );
     for i in 0..result_span.size() {
         check_eq!(
-            (*result_span.index_2(i)).id,
-            (*VectorScriptIdAndContext::index(EXPECTED_FRAMES.p(), i)).id,
+            (*result_span.index(i)).id,
+            (*vector::<ScriptIdAndContext, allocator<ScriptIdAndContext>>::index_mut(EXPECTED_FRAMES.p(), i)).id,
             c"result_span[i].id == expectedFrames[i].id"
         );
         let _cmp = cmp_eq_impl_local::<Context, Context>(
-            &raw const (*result_span.index_2(i)).context,
-            &raw const (*VectorScriptIdAndContext::index(EXPECTED_FRAMES.p(), i)).context,
+            &raw const (*result_span.index(i)).context,
+            &raw const (*vector::<ScriptIdAndContext, allocator<ScriptIdAndContext>>::index_mut(
+                EXPECTED_FRAMES.p(),
+                i,
+            ))
+            .context,
         );
         rt::check!(_cmp, v8_fatal, c"result_span[i].context == expectedFrames[i].context");
     }
@@ -1830,15 +1829,14 @@ pub unsafe fn test_current_script_ids_and_contexts_follows_eval() {
         UnboundScript::script_id(Local::<UnboundScript>::arrow(&Script::get_unbound_script(Local::<Script>::arrow(
             &raw const script,
         ))));
-    {
-        let mut t = rt::room!(ScriptIdAndContext);
-        rt::temp!(t_2, VectorScriptIdAndContext);
-        VectorScriptIdAndContext::construct_with_x(t_2.p(), 3, {
-            t = ScriptIdAndContext { id: expected_id, context: LocalContext::local(context) };
-            &raw const t
-        });
-        VectorScriptIdAndContext::assign_move(EXPECTED_FRAMES.p(), t_2.live());
-    }
+    vector::<ScriptIdAndContext, allocator<ScriptIdAndContext>>::assign_move(
+        EXPECTED_FRAMES.p(),
+        &mut rt::scoped(vector::<ScriptIdAndContext, allocator<ScriptIdAndContext>>::with_n_and_x(
+            3,
+            &ScriptIdAndContext { id: expected_id, context: LocalContext::local(context) },
+        ))
+        .0,
+    );
     MaybeLocal::<Value>::to_local_checked(&mut Script::run(
         Local::<Script>::arrow(&raw const script),
         LocalContext::local(context),
@@ -1899,15 +1897,14 @@ pub unsafe fn test_current_script_ids_and_contexts_follows_new_function() {
         UnboundScript::script_id(Local::<UnboundScript>::arrow(&Script::get_unbound_script(Local::<Script>::arrow(
             &raw const script,
         ))));
-    {
-        let mut t = rt::room!(ScriptIdAndContext);
-        rt::temp!(t_2, VectorScriptIdAndContext);
-        VectorScriptIdAndContext::construct_with_x(t_2.p(), 3, {
-            t = ScriptIdAndContext { id: expected_id, context: LocalContext::local(context) };
-            &raw const t
-        });
-        VectorScriptIdAndContext::assign_move(EXPECTED_FRAMES.p(), t_2.live());
-    }
+    vector::<ScriptIdAndContext, allocator<ScriptIdAndContext>>::assign_move(
+        EXPECTED_FRAMES.p(),
+        &mut rt::scoped(vector::<ScriptIdAndContext, allocator<ScriptIdAndContext>>::with_n_and_x(
+            3,
+            &ScriptIdAndContext { id: expected_id, context: LocalContext::local(context) },
+        ))
+        .0,
+    );
     MaybeLocal::<Value>::to_local_checked(&mut Script::run(
         Local::<Script>::arrow(&raw const script),
         LocalContext::local(context),
@@ -1972,15 +1969,14 @@ pub unsafe fn test_current_script_ids_and_contexts_follows_nested_eval() {
         UnboundScript::script_id(Local::<UnboundScript>::arrow(&Script::get_unbound_script(Local::<Script>::arrow(
             &raw const script,
         ))));
-    {
-        let mut t = rt::room!(ScriptIdAndContext);
-        rt::temp!(t_2, VectorScriptIdAndContext);
-        VectorScriptIdAndContext::construct_with_x(t_2.p(), 4, {
-            t = ScriptIdAndContext { id: expected_id, context: LocalContext::local(context) };
-            &raw const t
-        });
-        VectorScriptIdAndContext::assign_move(EXPECTED_FRAMES.p(), t_2.live());
-    }
+    vector::<ScriptIdAndContext, allocator<ScriptIdAndContext>>::assign_move(
+        EXPECTED_FRAMES.p(),
+        &mut rt::scoped(vector::<ScriptIdAndContext, allocator<ScriptIdAndContext>>::with_n_and_x(
+            4,
+            &ScriptIdAndContext { id: expected_id, context: LocalContext::local(context) },
+        ))
+        .0,
+    );
     MaybeLocal::<Value>::to_local_checked(&mut Script::run(
         Local::<Script>::arrow(&raw const script),
         LocalContext::local(context),
@@ -2067,7 +2063,7 @@ pub unsafe fn test_current_script_ids_and_contexts_cross_context_scripting() {
     {
         rt::object!(context_scope = ContextScope::construct(LocalContext::local(context_b)));
         // Inject actor into B
-        Maybe::<bool>::from_just_mut(&mut Object::set(
+        Maybe::<bool>::from_just_move(&mut Object::set(
             Local::<Object>::arrow(&Context::global(LocalContext::arrow(context_b))),
             LocalContext::local(context_b),
             Local::<Value>::from_local(v8_str(c"publicMethod".as_ptr())),
@@ -2083,16 +2079,13 @@ pub unsafe fn test_current_script_ids_and_contexts_cross_context_scripting() {
             UnboundScript::script_id(Local::<UnboundScript>::arrow(&Script::get_unbound_script(
                 Local::<Script>::arrow(&raw const script_b),
             )));
-        VectorScriptIdAndContext::assign_initializer_list(
+        vector::<ScriptIdAndContext, allocator<ScriptIdAndContext>>::assign_initializer_list(
             EXPECTED_FRAMES.p(),
-            initializer_list::<ScriptIdAndContext> {
-                __begin: &[
-                    ScriptIdAndContext { id: script_a_id, context: LocalContext::local(context_a) },
-                    ScriptIdAndContext { id: script_b_id, context: LocalContext::local(context_b) },
-                    ScriptIdAndContext { id: script_b_id, context: LocalContext::local(context_b) },
-                ] as *const [ScriptIdAndContext; 3] as *const ScriptIdAndContext,
-                __size: 3,
-            },
+            initializer_list::of(&[
+                ScriptIdAndContext { id: script_a_id, context: LocalContext::local(context_a) },
+                ScriptIdAndContext { id: script_b_id, context: LocalContext::local(context_b) },
+                ScriptIdAndContext { id: script_b_id, context: LocalContext::local(context_b) },
+            ]),
         );
         MaybeLocal::<Value>::to_local_checked(&mut Script::run(
             Local::<Script>::arrow(&raw const script_b),
@@ -2153,15 +2146,14 @@ pub unsafe fn test_current_script_ids_and_contexts_frame_limit() {
         UnboundScript::script_id(Local::<UnboundScript>::arrow(&Script::get_unbound_script(Local::<Script>::arrow(
             &raw const script,
         ))));
-    {
-        let mut t = rt::room!(ScriptIdAndContext);
-        rt::temp!(t_2, VectorScriptIdAndContext);
-        VectorScriptIdAndContext::construct_with_x(t_2.p(), 3, {
-            t = ScriptIdAndContext { id: expected_id, context: LocalContext::local(context) };
-            &raw const t
-        });
-        VectorScriptIdAndContext::assign_move(EXPECTED_FRAMES.p(), t_2.live());
-    }
+    vector::<ScriptIdAndContext, allocator<ScriptIdAndContext>>::assign_move(
+        EXPECTED_FRAMES.p(),
+        &mut rt::scoped(vector::<ScriptIdAndContext, allocator<ScriptIdAndContext>>::with_n_and_x(
+            3,
+            &ScriptIdAndContext { id: expected_id, context: LocalContext::local(context) },
+        ))
+        .0,
+    );
     MaybeLocal::<Value>::to_local_checked(&mut Script::run(
         Local::<Script>::arrow(&raw const script),
         LocalContext::local(context),
@@ -2210,7 +2202,7 @@ pub unsafe fn test_current_script_ids_and_contexts_zero_limit() {
     rt::object!(
         context = LocalContext::construct(std::ptr::null_mut::<ExtensionConfiguration>(), templ, Local::<Value>::new())
     );
-    VectorScriptIdAndContext::assign_initializer_list(
+    vector::<ScriptIdAndContext, allocator<ScriptIdAndContext>>::assign_initializer_list(
         EXPECTED_FRAMES.p(),
         initializer_list::<ScriptIdAndContext>::new(),
     );
@@ -2269,15 +2261,14 @@ pub unsafe fn test_current_script_ids_and_contexts_skips_builtins() {
         UnboundScript::script_id(Local::<UnboundScript>::arrow(&Script::get_unbound_script(Local::<Script>::arrow(
             &raw const script,
         ))));
-    {
-        let mut t = rt::room!(ScriptIdAndContext);
-        rt::temp!(t_2, VectorScriptIdAndContext);
-        VectorScriptIdAndContext::construct_with_x(t_2.p(), 2, {
-            t = ScriptIdAndContext { id: expected_id, context: LocalContext::local(context) };
-            &raw const t
-        });
-        VectorScriptIdAndContext::assign_move(EXPECTED_FRAMES.p(), t_2.live());
-    }
+    vector::<ScriptIdAndContext, allocator<ScriptIdAndContext>>::assign_move(
+        EXPECTED_FRAMES.p(),
+        &mut rt::scoped(vector::<ScriptIdAndContext, allocator<ScriptIdAndContext>>::with_n_and_x(
+            2,
+            &ScriptIdAndContext { id: expected_id, context: LocalContext::local(context) },
+        ))
+        .0,
+    );
     MaybeLocal::<Value>::to_local_checked(&mut Script::run(
         Local::<Script>::arrow(&raw const script),
         LocalContext::local(context),
@@ -2333,15 +2324,14 @@ pub unsafe fn test_current_script_ids_and_contexts_bound_function() {
         UnboundScript::script_id(Local::<UnboundScript>::arrow(&Script::get_unbound_script(Local::<Script>::arrow(
             &raw const script,
         ))));
-    {
-        let mut t = rt::room!(ScriptIdAndContext);
-        rt::temp!(t_2, VectorScriptIdAndContext);
-        VectorScriptIdAndContext::construct_with_x(t_2.p(), 3, {
-            t = ScriptIdAndContext { id: expected_id, context: LocalContext::local(context) };
-            &raw const t
-        });
-        VectorScriptIdAndContext::assign_move(EXPECTED_FRAMES.p(), t_2.live());
-    }
+    vector::<ScriptIdAndContext, allocator<ScriptIdAndContext>>::assign_move(
+        EXPECTED_FRAMES.p(),
+        &mut rt::scoped(vector::<ScriptIdAndContext, allocator<ScriptIdAndContext>>::with_n_and_x(
+            3,
+            &ScriptIdAndContext { id: expected_id, context: LocalContext::local(context) },
+        ))
+        .0,
+    );
     MaybeLocal::<Value>::to_local_checked(&mut Script::run(
         Local::<Script>::arrow(&raw const script),
         LocalContext::local(context),
@@ -2374,10 +2364,10 @@ pub struct PersistentScriptData {
 
 impl PersistentScriptData {
     #[inline]
-    pub unsafe fn construct_move(this: *mut Self, p1: *mut Self) {
-        (*this).id = (*p1).id;
-        Global::<Function>::construct_move(&raw mut (*this).function, &raw mut (*p1).function);
-        Global::<Context>::construct_move(&raw mut (*this).context, &raw mut (*p1).context);
+    pub unsafe fn construct_move(this: *mut Self, other: *mut Self) {
+        (*this).id = (*other).id;
+        Global::<Function>::construct_move(&raw mut (*this).function, &raw mut (*other).function);
+        Global::<Context>::construct_move(&raw mut (*this).context, &raw mut (*other).context);
     }
 
     #[inline]
@@ -2387,22 +2377,16 @@ impl PersistentScriptData {
     }
 }
 
-impl ConstructCopy<*mut PersistentScriptData, 0, (), (), (), (), (), (), (), (), (), (), 0> for PersistentScriptData {
-    #[inline(always)]
-    unsafe fn construct_copy(this: *mut Self, p1: *mut Self) { PersistentScriptData::construct_move(this, p1) }
-}
-
-impl Destroy<(), (), (), 0, 0, 0> for PersistentScriptData {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { PersistentScriptData::destroy(this) }
-}
+rt::forward!(PersistentScriptData as ConstructMove<*mut PersistentScriptData, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *mut Self) = Self::construct_move);
+rt::forward!(PersistentScriptData as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 impl rt::Destroy for PersistentScriptData {
     #[inline(always)]
     unsafe fn destroy(this: *mut PersistentScriptData) { PersistentScriptData::destroy(this) }
 }
 
-pub static CAPTURED_FRAMES_SCRIPT_DATA: rt::Global<VectorPersistentScriptData> = rt::Global::zeroed();
+pub static CAPTURED_FRAMES_SCRIPT_DATA: rt::Global<vector<PersistentScriptData, allocator<PersistentScriptData>>> =
+    rt::Global::zeroed();
 
 pub unsafe fn start_captured_frames_script_data() {
     rt::at_exit!(CAPTURED_FRAMES_SCRIPT_DATA.p());
@@ -2416,7 +2400,9 @@ pub struct CapturedFramesScope {
 
 impl CapturedFramesScope {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { VectorPersistentScriptData::clear_2(CAPTURED_FRAMES_SCRIPT_DATA.p()); }
+    pub unsafe fn destroy(this: *mut Self) {
+        vector::<PersistentScriptData, allocator<PersistentScriptData>>::clear_2(CAPTURED_FRAMES_SCRIPT_DATA.p());
+    }
 }
 
 impl rt::Destroy for CapturedFramesScope {
@@ -2430,25 +2416,28 @@ pub unsafe fn capture_script_data(info: *const FunctionCallbackInfo<Value>) {
     let mut frame_limit: i32 = 10;
     // Was a frame limit specified in script?
     if FunctionCallbackInfo::<Value>::length(info) == 1 {
-        frame_limit = Maybe::<i32>::from_just_mut(&mut Value::int32_value(
+        frame_limit = Maybe::<i32>::from_just_move(&mut Value::int32_value(
             Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 0)),
             context,
         ));
     }
     check_le_2!(frame_limit, 10, c"frame_limit <= 10");
-    rt::object!(results = VectorScriptData::construct(10));
+    rt::scoped!(vector<StackTraceScriptData, allocator<StackTraceScriptData>>, results = vector::<StackTraceScriptData, allocator<StackTraceScriptData>>::with_n(10));
     let result_span = StackTrace::current_script_data(
         isolate,
-        <span<StackTraceScriptData>>::with_first_ptr(VectorScriptData::data(results), frame_limit as usize),
+        <span<StackTraceScriptData>>::with_first(
+            vector::<StackTraceScriptData, allocator<StackTraceScriptData>>::data_mut(&raw mut results),
+            frame_limit as usize,
+        ),
     );
-    VectorPersistentScriptData::clear_2(CAPTURED_FRAMES_SCRIPT_DATA.p());
+    vector::<PersistentScriptData, allocator<PersistentScriptData>>::clear_2(CAPTURED_FRAMES_SCRIPT_DATA.p());
     for i in 0..result_span.size() {
-        VectorPersistentScriptData::push_back_move_move_3(
+        vector::<PersistentScriptData, allocator<PersistentScriptData>>::push_back_move_2(
             CAPTURED_FRAMES_SCRIPT_DATA.p(),
             &mut rt::scoped(PersistentScriptData {
-                id: (*result_span.index_2(i)).id,
-                function: Global::<Function>::with_isolate(isolate, (*result_span.index_2(i)).function),
-                context: Global::<Context>::with_isolate(isolate, (*result_span.index_2(i)).context),
+                id: (*result_span.index(i)).id,
+                function: Global::<Function>::with_isolate(isolate, (*result_span.index(i)).function),
+                context: Global::<Context>::with_isolate(isolate, (*result_span.index(i)).context),
             })
             .0,
         );
@@ -2510,33 +2499,59 @@ pub unsafe fn test_current_script_data_follows_eval() {
         Local::<Value>::from_local(v8_str(c"main".as_ptr())),
     ))
     .as_function();
-    let _cmp = cmp_eq_impl_13::<usize, i32>(VectorPersistentScriptData::size(CAPTURED_FRAMES_SCRIPT_DATA.p()), 4);
+    let _cmp = cmp_eq_impl_i32_lhs::<usize>(
+        vector::<PersistentScriptData, allocator<PersistentScriptData>>::size(CAPTURED_FRAMES_SCRIPT_DATA.p()),
+        4,
+    );
     rt::check!(_cmp, v8_fatal, c"capturedFramesScriptData.size() == 4");
     let mut i: usize = 0;
-    while i < VectorPersistentScriptData::size(CAPTURED_FRAMES_SCRIPT_DATA.p()) {
+    while i < vector::<PersistentScriptData, allocator<PersistentScriptData>>::size(CAPTURED_FRAMES_SCRIPT_DATA.p()) {
         check_eq!(
-            (*VectorPersistentScriptData::index(CAPTURED_FRAMES_SCRIPT_DATA.p(), i)).id,
+            (*vector::<PersistentScriptData, allocator<PersistentScriptData>>::index_mut(
+                CAPTURED_FRAMES_SCRIPT_DATA.p(),
+                i
+            ))
+            .id,
             expected_id,
             c"capturedFramesScriptData[i].id == expected_id"
         );
         let _cmp = cmp_eq_impl_global::<Context>(
-            &raw const (*VectorPersistentScriptData::index(CAPTURED_FRAMES_SCRIPT_DATA.p(), i)).context,
+            &raw const (*vector::<PersistentScriptData, allocator<PersistentScriptData>>::index_mut(
+                CAPTURED_FRAMES_SCRIPT_DATA.p(),
+                i,
+            ))
+            .context,
             &LocalContext::local(context),
         );
         rt::check!(_cmp, v8_fatal, c"capturedFramesScriptData[i].context == context.local()");
         check!(
-            !(*VectorPersistentScriptData::index(CAPTURED_FRAMES_SCRIPT_DATA.p(), i)).function.base.base.is_empty(),
+            !(*vector::<PersistentScriptData, allocator<PersistentScriptData>>::index_mut(
+                CAPTURED_FRAMES_SCRIPT_DATA.p(),
+                i
+            ))
+            .function
+            .base
+            .base
+            .is_empty(),
             c"!capturedFramesScriptData[i].function.IsEmpty()"
         );
         i += 1;
     }
     let _cmp = cmp_eq_impl_global::<Function>(
-        &raw const (*VectorPersistentScriptData::index(CAPTURED_FRAMES_SCRIPT_DATA.p(), 1)).function,
+        &raw const (*vector::<PersistentScriptData, allocator<PersistentScriptData>>::index_mut(
+            CAPTURED_FRAMES_SCRIPT_DATA.p(),
+            1,
+        ))
+        .function,
         &raw const test_func,
     );
     rt::check!(_cmp, v8_fatal, c"capturedFramesScriptData[1].function == test_func");
     let _cmp = cmp_eq_impl_global::<Function>(
-        &raw const (*VectorPersistentScriptData::index(CAPTURED_FRAMES_SCRIPT_DATA.p(), 2)).function,
+        &raw const (*vector::<PersistentScriptData, allocator<PersistentScriptData>>::index_mut(
+            CAPTURED_FRAMES_SCRIPT_DATA.p(),
+            2,
+        ))
+        .function,
         &raw const main_func,
     );
     rt::check!(_cmp, v8_fatal, c"capturedFramesScriptData[2].function == main_func");
@@ -2613,33 +2628,59 @@ pub unsafe fn test_current_script_data_follows_new_function() {
         Local::<Value>::from_local(v8_str(c"main".as_ptr())),
     ))
     .as_function();
-    let _cmp = cmp_eq_impl_13::<usize, i32>(VectorPersistentScriptData::size(CAPTURED_FRAMES_SCRIPT_DATA.p()), 4);
+    let _cmp = cmp_eq_impl_i32_lhs::<usize>(
+        vector::<PersistentScriptData, allocator<PersistentScriptData>>::size(CAPTURED_FRAMES_SCRIPT_DATA.p()),
+        4,
+    );
     rt::check!(_cmp, v8_fatal, c"capturedFramesScriptData.size() == 4");
     let mut i: usize = 0;
-    while i < VectorPersistentScriptData::size(CAPTURED_FRAMES_SCRIPT_DATA.p()) {
+    while i < vector::<PersistentScriptData, allocator<PersistentScriptData>>::size(CAPTURED_FRAMES_SCRIPT_DATA.p()) {
         check_eq!(
-            (*VectorPersistentScriptData::index(CAPTURED_FRAMES_SCRIPT_DATA.p(), i)).id,
+            (*vector::<PersistentScriptData, allocator<PersistentScriptData>>::index_mut(
+                CAPTURED_FRAMES_SCRIPT_DATA.p(),
+                i
+            ))
+            .id,
             expected_id,
             c"capturedFramesScriptData[i].id == expected_id"
         );
         let _cmp = cmp_eq_impl_global::<Context>(
-            &raw const (*VectorPersistentScriptData::index(CAPTURED_FRAMES_SCRIPT_DATA.p(), i)).context,
+            &raw const (*vector::<PersistentScriptData, allocator<PersistentScriptData>>::index_mut(
+                CAPTURED_FRAMES_SCRIPT_DATA.p(),
+                i,
+            ))
+            .context,
             &LocalContext::local(context),
         );
         rt::check!(_cmp, v8_fatal, c"capturedFramesScriptData[i].context == context.local()");
         check!(
-            !(*VectorPersistentScriptData::index(CAPTURED_FRAMES_SCRIPT_DATA.p(), i)).function.base.base.is_empty(),
+            !(*vector::<PersistentScriptData, allocator<PersistentScriptData>>::index_mut(
+                CAPTURED_FRAMES_SCRIPT_DATA.p(),
+                i
+            ))
+            .function
+            .base
+            .base
+            .is_empty(),
             c"!capturedFramesScriptData[i].function.IsEmpty()"
         );
         i += 1;
     }
     let _cmp = cmp_eq_impl_global::<Function>(
-        &raw const (*VectorPersistentScriptData::index(CAPTURED_FRAMES_SCRIPT_DATA.p(), 1)).function,
+        &raw const (*vector::<PersistentScriptData, allocator<PersistentScriptData>>::index_mut(
+            CAPTURED_FRAMES_SCRIPT_DATA.p(),
+            1,
+        ))
+        .function,
         &raw const test_func,
     );
     rt::check!(_cmp, v8_fatal, c"capturedFramesScriptData[1].function == test_func");
     let _cmp = cmp_eq_impl_global::<Function>(
-        &raw const (*VectorPersistentScriptData::index(CAPTURED_FRAMES_SCRIPT_DATA.p(), 2)).function,
+        &raw const (*vector::<PersistentScriptData, allocator<PersistentScriptData>>::index_mut(
+            CAPTURED_FRAMES_SCRIPT_DATA.p(),
+            2,
+        ))
+        .function,
         &raw const main_func,
     );
     rt::check!(_cmp, v8_fatal, c"capturedFramesScriptData[2].function == main_func");
@@ -2719,33 +2760,59 @@ pub unsafe fn test_current_script_data_follows_nested_eval() {
         Local::<Value>::from_local(v8_str(c"main".as_ptr())),
     ))
     .as_function();
-    let _cmp = cmp_eq_impl_13::<usize, i32>(VectorPersistentScriptData::size(CAPTURED_FRAMES_SCRIPT_DATA.p()), 5);
+    let _cmp = cmp_eq_impl_i32_lhs::<usize>(
+        vector::<PersistentScriptData, allocator<PersistentScriptData>>::size(CAPTURED_FRAMES_SCRIPT_DATA.p()),
+        5,
+    );
     rt::check!(_cmp, v8_fatal, c"capturedFramesScriptData.size() == 5");
     let mut i: usize = 0;
-    while i < VectorPersistentScriptData::size(CAPTURED_FRAMES_SCRIPT_DATA.p()) {
+    while i < vector::<PersistentScriptData, allocator<PersistentScriptData>>::size(CAPTURED_FRAMES_SCRIPT_DATA.p()) {
         check_eq!(
-            (*VectorPersistentScriptData::index(CAPTURED_FRAMES_SCRIPT_DATA.p(), i)).id,
+            (*vector::<PersistentScriptData, allocator<PersistentScriptData>>::index_mut(
+                CAPTURED_FRAMES_SCRIPT_DATA.p(),
+                i
+            ))
+            .id,
             expected_id,
             c"capturedFramesScriptData[i].id == expected_id"
         );
         let _cmp = cmp_eq_impl_global::<Context>(
-            &raw const (*VectorPersistentScriptData::index(CAPTURED_FRAMES_SCRIPT_DATA.p(), i)).context,
+            &raw const (*vector::<PersistentScriptData, allocator<PersistentScriptData>>::index_mut(
+                CAPTURED_FRAMES_SCRIPT_DATA.p(),
+                i,
+            ))
+            .context,
             &LocalContext::local(context),
         );
         rt::check!(_cmp, v8_fatal, c"capturedFramesScriptData[i].context == context.local()");
         check!(
-            !(*VectorPersistentScriptData::index(CAPTURED_FRAMES_SCRIPT_DATA.p(), i)).function.base.base.is_empty(),
+            !(*vector::<PersistentScriptData, allocator<PersistentScriptData>>::index_mut(
+                CAPTURED_FRAMES_SCRIPT_DATA.p(),
+                i
+            ))
+            .function
+            .base
+            .base
+            .is_empty(),
             c"!capturedFramesScriptData[i].function.IsEmpty()"
         );
         i += 1;
     }
     let _cmp = cmp_eq_impl_global::<Function>(
-        &raw const (*VectorPersistentScriptData::index(CAPTURED_FRAMES_SCRIPT_DATA.p(), 2)).function,
+        &raw const (*vector::<PersistentScriptData, allocator<PersistentScriptData>>::index_mut(
+            CAPTURED_FRAMES_SCRIPT_DATA.p(),
+            2,
+        ))
+        .function,
         &raw const test_func,
     );
     rt::check!(_cmp, v8_fatal, c"capturedFramesScriptData[2].function == test_func");
     let _cmp = cmp_eq_impl_global::<Function>(
-        &raw const (*VectorPersistentScriptData::index(CAPTURED_FRAMES_SCRIPT_DATA.p(), 3)).function,
+        &raw const (*vector::<PersistentScriptData, allocator<PersistentScriptData>>::index_mut(
+            CAPTURED_FRAMES_SCRIPT_DATA.p(),
+            3,
+        ))
+        .function,
         &raw const main_func,
     );
     rt::check!(_cmp, v8_fatal, c"capturedFramesScriptData[3].function == main_func");
@@ -2832,7 +2899,7 @@ pub unsafe fn test_current_script_data_cross_context_scripting() {
     {
         rt::object!(context_scope = ContextScope::construct(LocalContext::local(context_b)));
         // Inject actor into B
-        Maybe::<bool>::from_just_mut(&mut Object::set(
+        Maybe::<bool>::from_just_move(&mut Object::set(
             Local::<Object>::arrow(&Context::global(LocalContext::arrow(context_b))),
             LocalContext::local(context_b),
             Local::<Value>::from_local(v8_str(c"publicMethod".as_ptr())),
@@ -2858,49 +2925,91 @@ pub unsafe fn test_current_script_data_cross_context_scripting() {
             Local::<Value>::from_local(v8_str(c"foo".as_ptr())),
         ))
         .as_function();
-        let _cmp = cmp_eq_impl_13::<usize, i32>(VectorPersistentScriptData::size(CAPTURED_FRAMES_SCRIPT_DATA.p()), 3);
+        let _cmp = cmp_eq_impl_i32_lhs::<usize>(
+            vector::<PersistentScriptData, allocator<PersistentScriptData>>::size(CAPTURED_FRAMES_SCRIPT_DATA.p()),
+            3,
+        );
         rt::check!(_cmp, v8_fatal, c"capturedFramesScriptData.size() == 3");
         check_eq!(
-            (*VectorPersistentScriptData::index(CAPTURED_FRAMES_SCRIPT_DATA.p(), 0)).id,
+            (*vector::<PersistentScriptData, allocator<PersistentScriptData>>::index_mut(
+                CAPTURED_FRAMES_SCRIPT_DATA.p(),
+                0
+            ))
+            .id,
             script_a_id,
             c"capturedFramesScriptData[0].id == script_a_id"
         );
         let _cmp = cmp_eq_impl_global::<Function>(
-            &raw const (*VectorPersistentScriptData::index(CAPTURED_FRAMES_SCRIPT_DATA.p(), 0)).function,
+            &raw const (*vector::<PersistentScriptData, allocator<PersistentScriptData>>::index_mut(
+                CAPTURED_FRAMES_SCRIPT_DATA.p(),
+                0,
+            ))
+            .function,
             &raw const actor_function,
         );
         rt::check!(_cmp, v8_fatal, c"capturedFramesScriptData[0].function == actor_function");
         let _cmp = cmp_eq_impl_global::<Context>(
-            &raw const (*VectorPersistentScriptData::index(CAPTURED_FRAMES_SCRIPT_DATA.p(), 0)).context,
+            &raw const (*vector::<PersistentScriptData, allocator<PersistentScriptData>>::index_mut(
+                CAPTURED_FRAMES_SCRIPT_DATA.p(),
+                0,
+            ))
+            .context,
             &LocalContext::local(context_a),
         );
         rt::check!(_cmp, v8_fatal, c"capturedFramesScriptData[0].context == context_a.local()");
         check_eq!(
-            (*VectorPersistentScriptData::index(CAPTURED_FRAMES_SCRIPT_DATA.p(), 1)).id,
+            (*vector::<PersistentScriptData, allocator<PersistentScriptData>>::index_mut(
+                CAPTURED_FRAMES_SCRIPT_DATA.p(),
+                1
+            ))
+            .id,
             script_b_id,
             c"capturedFramesScriptData[1].id == script_b_id"
         );
         let _cmp = cmp_eq_impl_global::<Function>(
-            &raw const (*VectorPersistentScriptData::index(CAPTURED_FRAMES_SCRIPT_DATA.p(), 1)).function,
+            &raw const (*vector::<PersistentScriptData, allocator<PersistentScriptData>>::index_mut(
+                CAPTURED_FRAMES_SCRIPT_DATA.p(),
+                1,
+            ))
+            .function,
             &raw const foo_func,
         );
         rt::check!(_cmp, v8_fatal, c"capturedFramesScriptData[1].function == foo_func");
         let _cmp = cmp_eq_impl_global::<Context>(
-            &raw const (*VectorPersistentScriptData::index(CAPTURED_FRAMES_SCRIPT_DATA.p(), 1)).context,
+            &raw const (*vector::<PersistentScriptData, allocator<PersistentScriptData>>::index_mut(
+                CAPTURED_FRAMES_SCRIPT_DATA.p(),
+                1,
+            ))
+            .context,
             &LocalContext::local(context_b),
         );
         rt::check!(_cmp, v8_fatal, c"capturedFramesScriptData[1].context == context_b.local()");
         check_eq!(
-            (*VectorPersistentScriptData::index(CAPTURED_FRAMES_SCRIPT_DATA.p(), 2)).id,
+            (*vector::<PersistentScriptData, allocator<PersistentScriptData>>::index_mut(
+                CAPTURED_FRAMES_SCRIPT_DATA.p(),
+                2
+            ))
+            .id,
             script_b_id,
             c"capturedFramesScriptData[2].id == script_b_id"
         );
         check!(
-            !(*VectorPersistentScriptData::index(CAPTURED_FRAMES_SCRIPT_DATA.p(), 2)).function.base.base.is_empty(),
+            !(*vector::<PersistentScriptData, allocator<PersistentScriptData>>::index_mut(
+                CAPTURED_FRAMES_SCRIPT_DATA.p(),
+                2
+            ))
+            .function
+            .base
+            .base
+            .is_empty(),
             c"!capturedFramesScriptData[2].function.IsEmpty()"
         );
         let _cmp = cmp_eq_impl_global::<Context>(
-            &raw const (*VectorPersistentScriptData::index(CAPTURED_FRAMES_SCRIPT_DATA.p(), 2)).context,
+            &raw const (*vector::<PersistentScriptData, allocator<PersistentScriptData>>::index_mut(
+                CAPTURED_FRAMES_SCRIPT_DATA.p(),
+                2,
+            ))
+            .context,
             &LocalContext::local(context_b),
         );
         rt::check!(_cmp, v8_fatal, c"capturedFramesScriptData[2].context == context_b.local()");
@@ -2981,38 +3090,68 @@ pub unsafe fn test_current_script_data_frame_limit() {
         Local::<Value>::from_local(v8_str(c"d".as_ptr())),
     ))
     .as_function();
-    let _cmp = cmp_eq_impl_13::<usize, i32>(VectorPersistentScriptData::size(CAPTURED_FRAMES_SCRIPT_DATA.p()), 3);
+    let _cmp = cmp_eq_impl_i32_lhs::<usize>(
+        vector::<PersistentScriptData, allocator<PersistentScriptData>>::size(CAPTURED_FRAMES_SCRIPT_DATA.p()),
+        3,
+    );
     rt::check!(_cmp, v8_fatal, c"capturedFramesScriptData.size() == 3");
     let mut i: usize = 0;
-    while i < VectorPersistentScriptData::size(CAPTURED_FRAMES_SCRIPT_DATA.p()) {
+    while i < vector::<PersistentScriptData, allocator<PersistentScriptData>>::size(CAPTURED_FRAMES_SCRIPT_DATA.p()) {
         check_eq!(
-            (*VectorPersistentScriptData::index(CAPTURED_FRAMES_SCRIPT_DATA.p(), i)).id,
+            (*vector::<PersistentScriptData, allocator<PersistentScriptData>>::index_mut(
+                CAPTURED_FRAMES_SCRIPT_DATA.p(),
+                i
+            ))
+            .id,
             expected_id,
             c"capturedFramesScriptData[i].id == expected_id"
         );
         let _cmp = cmp_eq_impl_global::<Context>(
-            &raw const (*VectorPersistentScriptData::index(CAPTURED_FRAMES_SCRIPT_DATA.p(), i)).context,
+            &raw const (*vector::<PersistentScriptData, allocator<PersistentScriptData>>::index_mut(
+                CAPTURED_FRAMES_SCRIPT_DATA.p(),
+                i,
+            ))
+            .context,
             &LocalContext::local(context),
         );
         rt::check!(_cmp, v8_fatal, c"capturedFramesScriptData[i].context == context.local()");
         check!(
-            !(*VectorPersistentScriptData::index(CAPTURED_FRAMES_SCRIPT_DATA.p(), i)).function.base.base.is_empty(),
+            !(*vector::<PersistentScriptData, allocator<PersistentScriptData>>::index_mut(
+                CAPTURED_FRAMES_SCRIPT_DATA.p(),
+                i
+            ))
+            .function
+            .base
+            .base
+            .is_empty(),
             c"!capturedFramesScriptData[i].function.IsEmpty()"
         );
         i += 1;
     }
     let _cmp = cmp_eq_impl_global::<Function>(
-        &raw const (*VectorPersistentScriptData::index(CAPTURED_FRAMES_SCRIPT_DATA.p(), 0)).function,
+        &raw const (*vector::<PersistentScriptData, allocator<PersistentScriptData>>::index_mut(
+            CAPTURED_FRAMES_SCRIPT_DATA.p(),
+            0,
+        ))
+        .function,
         &raw const d_func,
     );
     rt::check!(_cmp, v8_fatal, c"capturedFramesScriptData[0].function == d_func");
     let _cmp = cmp_eq_impl_global::<Function>(
-        &raw const (*VectorPersistentScriptData::index(CAPTURED_FRAMES_SCRIPT_DATA.p(), 1)).function,
+        &raw const (*vector::<PersistentScriptData, allocator<PersistentScriptData>>::index_mut(
+            CAPTURED_FRAMES_SCRIPT_DATA.p(),
+            1,
+        ))
+        .function,
         &raw const c_func,
     );
     rt::check!(_cmp, v8_fatal, c"capturedFramesScriptData[1].function == c_func");
     let _cmp = cmp_eq_impl_global::<Function>(
-        &raw const (*VectorPersistentScriptData::index(CAPTURED_FRAMES_SCRIPT_DATA.p(), 2)).function,
+        &raw const (*vector::<PersistentScriptData, allocator<PersistentScriptData>>::index_mut(
+            CAPTURED_FRAMES_SCRIPT_DATA.p(),
+            2,
+        ))
+        .function,
         &raw const b_func,
     );
     rt::check!(_cmp, v8_fatal, c"capturedFramesScriptData[2].function == b_func");
@@ -3063,7 +3202,10 @@ pub unsafe fn test_current_script_data_zero_limit() {
     );
     // This should not crash and should return a span of size 0
     compile_run_str(c"CaptureStack(0);".as_ptr());
-    let _cmp = cmp_eq_impl_13::<usize, i32>(VectorPersistentScriptData::size(CAPTURED_FRAMES_SCRIPT_DATA.p()), 0);
+    let _cmp = cmp_eq_impl_i32_lhs::<usize>(
+        vector::<PersistentScriptData, allocator<PersistentScriptData>>::size(CAPTURED_FRAMES_SCRIPT_DATA.p()),
+        0,
+    );
     rt::check!(_cmp, v8_fatal, c"capturedFramesScriptData.size() == 0");
 }
 
@@ -3136,33 +3278,59 @@ pub unsafe fn test_current_script_data_skips_builtins() {
         Local::<Value>::from_local(v8_str(c"main".as_ptr())),
     ))
     .as_function();
-    let _cmp = cmp_eq_impl_13::<usize, i32>(VectorPersistentScriptData::size(CAPTURED_FRAMES_SCRIPT_DATA.p()), 3);
+    let _cmp = cmp_eq_impl_i32_lhs::<usize>(
+        vector::<PersistentScriptData, allocator<PersistentScriptData>>::size(CAPTURED_FRAMES_SCRIPT_DATA.p()),
+        3,
+    );
     rt::check!(_cmp, v8_fatal, c"capturedFramesScriptData.size() == 3");
     let mut i: usize = 0;
-    while i < VectorPersistentScriptData::size(CAPTURED_FRAMES_SCRIPT_DATA.p()) {
+    while i < vector::<PersistentScriptData, allocator<PersistentScriptData>>::size(CAPTURED_FRAMES_SCRIPT_DATA.p()) {
         check_eq!(
-            (*VectorPersistentScriptData::index(CAPTURED_FRAMES_SCRIPT_DATA.p(), i)).id,
+            (*vector::<PersistentScriptData, allocator<PersistentScriptData>>::index_mut(
+                CAPTURED_FRAMES_SCRIPT_DATA.p(),
+                i
+            ))
+            .id,
             expected_id,
             c"capturedFramesScriptData[i].id == expected_id"
         );
         let _cmp = cmp_eq_impl_global::<Context>(
-            &raw const (*VectorPersistentScriptData::index(CAPTURED_FRAMES_SCRIPT_DATA.p(), i)).context,
+            &raw const (*vector::<PersistentScriptData, allocator<PersistentScriptData>>::index_mut(
+                CAPTURED_FRAMES_SCRIPT_DATA.p(),
+                i,
+            ))
+            .context,
             &LocalContext::local(context),
         );
         rt::check!(_cmp, v8_fatal, c"capturedFramesScriptData[i].context == context.local()");
         check!(
-            !(*VectorPersistentScriptData::index(CAPTURED_FRAMES_SCRIPT_DATA.p(), i)).function.base.base.is_empty(),
+            !(*vector::<PersistentScriptData, allocator<PersistentScriptData>>::index_mut(
+                CAPTURED_FRAMES_SCRIPT_DATA.p(),
+                i
+            ))
+            .function
+            .base
+            .base
+            .is_empty(),
             c"!capturedFramesScriptData[i].function.IsEmpty()"
         );
         i += 1;
     }
     let _cmp = cmp_eq_impl_global::<Function>(
-        &raw const (*VectorPersistentScriptData::index(CAPTURED_FRAMES_SCRIPT_DATA.p(), 0)).function,
+        &raw const (*vector::<PersistentScriptData, allocator<PersistentScriptData>>::index_mut(
+            CAPTURED_FRAMES_SCRIPT_DATA.p(),
+            0,
+        ))
+        .function,
         &raw const user_func,
     );
     rt::check!(_cmp, v8_fatal, c"capturedFramesScriptData[0].function == user_func");
     let _cmp = cmp_eq_impl_global::<Function>(
-        &raw const (*VectorPersistentScriptData::index(CAPTURED_FRAMES_SCRIPT_DATA.p(), 1)).function,
+        &raw const (*vector::<PersistentScriptData, allocator<PersistentScriptData>>::index_mut(
+            CAPTURED_FRAMES_SCRIPT_DATA.p(),
+            1,
+        ))
+        .function,
         &raw const main_func,
     );
     rt::check!(_cmp, v8_fatal, c"capturedFramesScriptData[1].function == main_func");
@@ -3240,38 +3408,68 @@ pub unsafe fn test_current_script_data_bound_function() {
         Local::<Value>::from_local(v8_str(c"main".as_ptr())),
     ))
     .as_function();
-    let _cmp = cmp_eq_impl_13::<usize, i32>(VectorPersistentScriptData::size(CAPTURED_FRAMES_SCRIPT_DATA.p()), 4);
+    let _cmp = cmp_eq_impl_i32_lhs::<usize>(
+        vector::<PersistentScriptData, allocator<PersistentScriptData>>::size(CAPTURED_FRAMES_SCRIPT_DATA.p()),
+        4,
+    );
     rt::check!(_cmp, v8_fatal, c"capturedFramesScriptData.size() == 4");
     let mut i: usize = 0;
-    while i < VectorPersistentScriptData::size(CAPTURED_FRAMES_SCRIPT_DATA.p()) {
+    while i < vector::<PersistentScriptData, allocator<PersistentScriptData>>::size(CAPTURED_FRAMES_SCRIPT_DATA.p()) {
         check_eq!(
-            (*VectorPersistentScriptData::index(CAPTURED_FRAMES_SCRIPT_DATA.p(), i)).id,
+            (*vector::<PersistentScriptData, allocator<PersistentScriptData>>::index_mut(
+                CAPTURED_FRAMES_SCRIPT_DATA.p(),
+                i
+            ))
+            .id,
             expected_id,
             c"capturedFramesScriptData[i].id == expected_id"
         );
         let _cmp = cmp_eq_impl_global::<Context>(
-            &raw const (*VectorPersistentScriptData::index(CAPTURED_FRAMES_SCRIPT_DATA.p(), i)).context,
+            &raw const (*vector::<PersistentScriptData, allocator<PersistentScriptData>>::index_mut(
+                CAPTURED_FRAMES_SCRIPT_DATA.p(),
+                i,
+            ))
+            .context,
             &LocalContext::local(context),
         );
         rt::check!(_cmp, v8_fatal, c"capturedFramesScriptData[i].context == context.local()");
         check!(
-            !(*VectorPersistentScriptData::index(CAPTURED_FRAMES_SCRIPT_DATA.p(), i)).function.base.base.is_empty(),
+            !(*vector::<PersistentScriptData, allocator<PersistentScriptData>>::index_mut(
+                CAPTURED_FRAMES_SCRIPT_DATA.p(),
+                i
+            ))
+            .function
+            .base
+            .base
+            .is_empty(),
             c"!capturedFramesScriptData[i].function.IsEmpty()"
         );
         i += 1;
     }
     let _cmp = cmp_eq_impl_global::<Function>(
-        &raw const (*VectorPersistentScriptData::index(CAPTURED_FRAMES_SCRIPT_DATA.p(), 0)).function,
+        &raw const (*vector::<PersistentScriptData, allocator<PersistentScriptData>>::index_mut(
+            CAPTURED_FRAMES_SCRIPT_DATA.p(),
+            0,
+        ))
+        .function,
         &raw const target_func,
     );
     rt::check!(_cmp, v8_fatal, c"capturedFramesScriptData[0].function == target_func");
     let _cmp = cmp_eq_impl_global::<Function>(
-        &raw const (*VectorPersistentScriptData::index(CAPTURED_FRAMES_SCRIPT_DATA.p(), 1)).function,
+        &raw const (*vector::<PersistentScriptData, allocator<PersistentScriptData>>::index_mut(
+            CAPTURED_FRAMES_SCRIPT_DATA.p(),
+            1,
+        ))
+        .function,
         &raw const caller_func,
     );
     rt::check!(_cmp, v8_fatal, c"capturedFramesScriptData[1].function == caller_func");
     let _cmp = cmp_eq_impl_global::<Function>(
-        &raw const (*VectorPersistentScriptData::index(CAPTURED_FRAMES_SCRIPT_DATA.p(), 2)).function,
+        &raw const (*vector::<PersistentScriptData, allocator<PersistentScriptData>>::index_mut(
+            CAPTURED_FRAMES_SCRIPT_DATA.p(),
+            2,
+        ))
+        .function,
         &raw const main_func,
     );
     rt::check!(_cmp, v8_fatal, c"capturedFramesScriptData[2].function == main_func");
@@ -3344,33 +3542,59 @@ pub unsafe fn test_current_script_data_regexp() {
     .as_function();
     // Expected stack: replacer, [RegExp Builtin], main, top-level
     // RegExp builtin should be skipped.
-    let _cmp = cmp_eq_impl_13::<usize, i32>(VectorPersistentScriptData::size(CAPTURED_FRAMES_SCRIPT_DATA.p()), 3);
+    let _cmp = cmp_eq_impl_i32_lhs::<usize>(
+        vector::<PersistentScriptData, allocator<PersistentScriptData>>::size(CAPTURED_FRAMES_SCRIPT_DATA.p()),
+        3,
+    );
     rt::check!(_cmp, v8_fatal, c"capturedFramesScriptData.size() == 3");
     let mut i: usize = 0;
-    while i < VectorPersistentScriptData::size(CAPTURED_FRAMES_SCRIPT_DATA.p()) {
+    while i < vector::<PersistentScriptData, allocator<PersistentScriptData>>::size(CAPTURED_FRAMES_SCRIPT_DATA.p()) {
         check_eq!(
-            (*VectorPersistentScriptData::index(CAPTURED_FRAMES_SCRIPT_DATA.p(), i)).id,
+            (*vector::<PersistentScriptData, allocator<PersistentScriptData>>::index_mut(
+                CAPTURED_FRAMES_SCRIPT_DATA.p(),
+                i
+            ))
+            .id,
             expected_id,
             c"capturedFramesScriptData[i].id == expected_id"
         );
         let _cmp = cmp_eq_impl_global::<Context>(
-            &raw const (*VectorPersistentScriptData::index(CAPTURED_FRAMES_SCRIPT_DATA.p(), i)).context,
+            &raw const (*vector::<PersistentScriptData, allocator<PersistentScriptData>>::index_mut(
+                CAPTURED_FRAMES_SCRIPT_DATA.p(),
+                i,
+            ))
+            .context,
             &LocalContext::local(context),
         );
         rt::check!(_cmp, v8_fatal, c"capturedFramesScriptData[i].context == context.local()");
         check!(
-            !(*VectorPersistentScriptData::index(CAPTURED_FRAMES_SCRIPT_DATA.p(), i)).function.base.base.is_empty(),
+            !(*vector::<PersistentScriptData, allocator<PersistentScriptData>>::index_mut(
+                CAPTURED_FRAMES_SCRIPT_DATA.p(),
+                i
+            ))
+            .function
+            .base
+            .base
+            .is_empty(),
             c"!capturedFramesScriptData[i].function.IsEmpty()"
         );
         i += 1;
     }
     let _cmp = cmp_eq_impl_global::<Function>(
-        &raw const (*VectorPersistentScriptData::index(CAPTURED_FRAMES_SCRIPT_DATA.p(), 0)).function,
+        &raw const (*vector::<PersistentScriptData, allocator<PersistentScriptData>>::index_mut(
+            CAPTURED_FRAMES_SCRIPT_DATA.p(),
+            0,
+        ))
+        .function,
         &raw const replacer_func,
     );
     rt::check!(_cmp, v8_fatal, c"capturedFramesScriptData[0].function == replacer_func");
     let _cmp = cmp_eq_impl_global::<Function>(
-        &raw const (*VectorPersistentScriptData::index(CAPTURED_FRAMES_SCRIPT_DATA.p(), 1)).function,
+        &raw const (*vector::<PersistentScriptData, allocator<PersistentScriptData>>::index_mut(
+            CAPTURED_FRAMES_SCRIPT_DATA.p(),
+            1,
+        ))
+        .function,
         &raw const main_func,
     );
     rt::check!(_cmp, v8_fatal, c"capturedFramesScriptData[1].function == main_func");
@@ -3394,7 +3618,7 @@ pub unsafe fn start_register_test_current_script_data_regexp() {
 
 pub unsafe fn test_current_script_data_wasm() {
     // Exit early if we don't have executable memory.
-    if (*V8_FLAGS.p()).jitless.to_bool() {
+    if V8_FLAGS.jitless.to_bool() {
         return;
     }
     let isolate = CcTest::isolate();
@@ -3449,33 +3673,59 @@ pub unsafe fn test_current_script_data_wasm() {
     .as_function();
     // Expected stack: userFunc, [Wasm Frame], main, top-level
     // Wasm frame should be skipped because it's not JavaScript.
-    let _cmp = cmp_eq_impl_13::<usize, i32>(VectorPersistentScriptData::size(CAPTURED_FRAMES_SCRIPT_DATA.p()), 3);
+    let _cmp = cmp_eq_impl_i32_lhs::<usize>(
+        vector::<PersistentScriptData, allocator<PersistentScriptData>>::size(CAPTURED_FRAMES_SCRIPT_DATA.p()),
+        3,
+    );
     rt::check!(_cmp, v8_fatal, c"capturedFramesScriptData.size() == 3");
     let mut i: usize = 0;
-    while i < VectorPersistentScriptData::size(CAPTURED_FRAMES_SCRIPT_DATA.p()) {
+    while i < vector::<PersistentScriptData, allocator<PersistentScriptData>>::size(CAPTURED_FRAMES_SCRIPT_DATA.p()) {
         check_eq!(
-            (*VectorPersistentScriptData::index(CAPTURED_FRAMES_SCRIPT_DATA.p(), i)).id,
+            (*vector::<PersistentScriptData, allocator<PersistentScriptData>>::index_mut(
+                CAPTURED_FRAMES_SCRIPT_DATA.p(),
+                i
+            ))
+            .id,
             expected_id,
             c"capturedFramesScriptData[i].id == expected_id"
         );
         let _cmp = cmp_eq_impl_global::<Context>(
-            &raw const (*VectorPersistentScriptData::index(CAPTURED_FRAMES_SCRIPT_DATA.p(), i)).context,
+            &raw const (*vector::<PersistentScriptData, allocator<PersistentScriptData>>::index_mut(
+                CAPTURED_FRAMES_SCRIPT_DATA.p(),
+                i,
+            ))
+            .context,
             &LocalContext::local(context),
         );
         rt::check!(_cmp, v8_fatal, c"capturedFramesScriptData[i].context == context.local()");
         check!(
-            !(*VectorPersistentScriptData::index(CAPTURED_FRAMES_SCRIPT_DATA.p(), i)).function.base.base.is_empty(),
+            !(*vector::<PersistentScriptData, allocator<PersistentScriptData>>::index_mut(
+                CAPTURED_FRAMES_SCRIPT_DATA.p(),
+                i
+            ))
+            .function
+            .base
+            .base
+            .is_empty(),
             c"!capturedFramesScriptData[i].function.IsEmpty()"
         );
         i += 1;
     }
     let _cmp = cmp_eq_impl_global::<Function>(
-        &raw const (*VectorPersistentScriptData::index(CAPTURED_FRAMES_SCRIPT_DATA.p(), 0)).function,
+        &raw const (*vector::<PersistentScriptData, allocator<PersistentScriptData>>::index_mut(
+            CAPTURED_FRAMES_SCRIPT_DATA.p(),
+            0,
+        ))
+        .function,
         &raw const user_func,
     );
     rt::check!(_cmp, v8_fatal, c"capturedFramesScriptData[0].function == user_func");
     let _cmp = cmp_eq_impl_global::<Function>(
-        &raw const (*VectorPersistentScriptData::index(CAPTURED_FRAMES_SCRIPT_DATA.p(), 1)).function,
+        &raw const (*vector::<PersistentScriptData, allocator<PersistentScriptData>>::index_mut(
+            CAPTURED_FRAMES_SCRIPT_DATA.p(),
+            1,
+        ))
+        .function,
         &raw const main_func,
     );
     rt::check!(_cmp, v8_fatal, c"capturedFramesScriptData[1].function == main_func");
@@ -3506,40 +3756,33 @@ pub struct DynamicScriptCompiledEvent {
 
 impl DynamicScriptCompiledEvent {
     #[inline]
-    pub unsafe fn construct_move(this: *mut Self, p1: *mut Self) {
-        Global::<Context>::construct_move(&raw mut (*this).context, &raw mut (*p1).context);
-        (*this).script_id = (*p1).script_id;
+    pub unsafe fn construct_move(this: *mut Self, other: *mut Self) {
+        Global::<Context>::construct_move(&raw mut (*this).context, &raw mut (*other).context);
+        (*this).script_id = (*other).script_id;
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { Global::<Context>::destroy(&raw mut (*this).context); }
 }
 
-impl ConstructCopy<*mut DynamicScriptCompiledEvent, 0, (), (), (), (), (), (), (), (), (), (), 0>
-    for DynamicScriptCompiledEvent
-{
-    #[inline(always)]
-    unsafe fn construct_copy(this: *mut Self, p1: *mut Self) { DynamicScriptCompiledEvent::construct_move(this, p1) }
-}
-
-impl Destroy<(), (), (), 0, 0, 0> for DynamicScriptCompiledEvent {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { DynamicScriptCompiledEvent::destroy(this) }
-}
+rt::forward!(DynamicScriptCompiledEvent as ConstructMove<*mut DynamicScriptCompiledEvent, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *mut Self) = Self::construct_move);
+rt::forward!(DynamicScriptCompiledEvent as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 impl rt::Destroy for DynamicScriptCompiledEvent {
     #[inline(always)]
     unsafe fn destroy(this: *mut DynamicScriptCompiledEvent) { DynamicScriptCompiledEvent::destroy(this) }
 }
 
-pub static DYNAMIC_SCRIPT_COMPILED_EVENTS: rt::Global<VectorDynamicScriptCompiledEvent> = rt::Global::zeroed();
+pub static DYNAMIC_SCRIPT_COMPILED_EVENTS: rt::Global<
+    vector<DynamicScriptCompiledEvent, allocator<DynamicScriptCompiledEvent>>,
+> = rt::Global::zeroed();
 
 pub unsafe fn start_dynamic_script_compiled_events() {
     rt::at_exit!(DYNAMIC_SCRIPT_COMPILED_EVENTS.p());
 }
 
 pub unsafe fn record_dynamic_script_compiled(context: Local<Context>, script_id: i32) {
-    VectorDynamicScriptCompiledEvent::push_back_move_move_3(
+    vector::<DynamicScriptCompiledEvent, allocator<DynamicScriptCompiledEvent>>::push_back_move_2(
         DYNAMIC_SCRIPT_COMPILED_EVENTS.p(),
         &mut rt::scoped(DynamicScriptCompiledEvent {
             context: Global::<Context>::with_isolate(CcTest::isolate(), context),
@@ -3563,7 +3806,9 @@ impl DynamicScriptCallbackScope {
     #[inline]
     pub unsafe fn new(isolate: *mut Isolate) -> Self {
         let this = Self { isolate };
-        VectorDynamicScriptCompiledEvent::clear_2(DYNAMIC_SCRIPT_COMPILED_EVENTS.p());
+        vector::<DynamicScriptCompiledEvent, allocator<DynamicScriptCompiledEvent>>::clear_2(
+            DYNAMIC_SCRIPT_COMPILED_EVENTS.p(),
+        );
         Isolate::set_dynamic_script_compiled_from_embedder_callback(
             this.isolate,
             Some(record_dynamic_script_compiled_plain),
@@ -3574,7 +3819,9 @@ impl DynamicScriptCallbackScope {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         Isolate::set_dynamic_script_compiled_from_embedder_callback((*this).isolate, None);
-        VectorDynamicScriptCompiledEvent::clear_2(DYNAMIC_SCRIPT_COMPILED_EVENTS.p());
+        vector::<DynamicScriptCompiledEvent, allocator<DynamicScriptCompiledEvent>>::clear_2(
+            DYNAMIC_SCRIPT_COMPILED_EVENTS.p(),
+        );
     }
 }
 
@@ -3625,39 +3872,73 @@ pub unsafe fn test_current_script_data_dynamic_script_compiled_from_embedder_eva
         1,
         &raw mut arg,
     ));
-    let _cmp =
-        cmp_eq_impl_13::<usize, i32>(VectorDynamicScriptCompiledEvent::size(DYNAMIC_SCRIPT_COMPILED_EVENTS.p()), 1);
+    let _cmp = cmp_eq_impl_i32_lhs::<usize>(
+        vector::<DynamicScriptCompiledEvent, allocator<DynamicScriptCompiledEvent>>::size(
+            DYNAMIC_SCRIPT_COMPILED_EVENTS.p(),
+        ),
+        1,
+    );
     rt::check!(_cmp, v8_fatal, c"dynamicScriptCompiledEvents.size() == 1");
     let _cmp = cmp_eq_impl_global::<Context>(
-        &raw const (*VectorDynamicScriptCompiledEvent::index(DYNAMIC_SCRIPT_COMPILED_EVENTS.p(), 0)).context,
+        &raw const (*vector::<DynamicScriptCompiledEvent, allocator<DynamicScriptCompiledEvent>>::index_mut(
+            DYNAMIC_SCRIPT_COMPILED_EVENTS.p(),
+            0,
+        ))
+        .context,
         &LocalContext::local(context),
     );
     rt::check!(_cmp, v8_fatal, c"dynamicScriptCompiledEvents[0].context == context.local()");
-    let script_id = (*VectorDynamicScriptCompiledEvent::index(DYNAMIC_SCRIPT_COMPILED_EVENTS.p(), 0)).script_id;
-    let _cmp = cmp_ne_impl_i32(script_id, UnboundScript::NO_SCRIPT_ID);
+    let script_id = (*vector::<DynamicScriptCompiledEvent, allocator<DynamicScriptCompiledEvent>>::index_mut(
+        DYNAMIC_SCRIPT_COMPILED_EVENTS.p(),
+        0,
+    ))
+    .script_id;
+    let _cmp = cmp_ne_impl_3(script_id, UnboundScript::NO_SCRIPT_ID);
     rt::check!(_cmp, v8_fatal, c"script_id != v8::UnboundScript::kNoScriptId");
-    let _cmp = cmp_eq_impl_13::<usize, i32>(VectorPersistentScriptData::size(CAPTURED_FRAMES_SCRIPT_DATA.p()), 1);
+    let _cmp = cmp_eq_impl_i32_lhs::<usize>(
+        vector::<PersistentScriptData, allocator<PersistentScriptData>>::size(CAPTURED_FRAMES_SCRIPT_DATA.p()),
+        1,
+    );
     rt::check!(_cmp, v8_fatal, c"capturedFramesScriptData.size() == 1");
     check_eq!(
-        (*VectorPersistentScriptData::index(CAPTURED_FRAMES_SCRIPT_DATA.p(), 0)).id,
+        (*vector::<PersistentScriptData, allocator<PersistentScriptData>>::index_mut(
+            CAPTURED_FRAMES_SCRIPT_DATA.p(),
+            0
+        ))
+        .id,
         script_id,
         c"capturedFramesScriptData[0].id == script_id"
     );
     let _cmp = cmp_eq_impl_global::<Context>(
-        &raw const (*VectorPersistentScriptData::index(CAPTURED_FRAMES_SCRIPT_DATA.p(), 0)).context,
+        &raw const (*vector::<PersistentScriptData, allocator<PersistentScriptData>>::index_mut(
+            CAPTURED_FRAMES_SCRIPT_DATA.p(),
+            0,
+        ))
+        .context,
         &LocalContext::local(context),
     );
     rt::check!(_cmp, v8_fatal, c"capturedFramesScriptData[0].context == context.local()");
     check!(
-        !(*VectorPersistentScriptData::index(CAPTURED_FRAMES_SCRIPT_DATA.p(), 0)).function.base.base.is_empty(),
+        !(*vector::<PersistentScriptData, allocator<PersistentScriptData>>::index_mut(
+            CAPTURED_FRAMES_SCRIPT_DATA.p(),
+            0
+        ))
+        .function
+        .base
+        .base
+        .is_empty(),
         c"!capturedFramesScriptData[0].function.IsEmpty()"
     );
     // When eval is called from a normal JS script with a JS caller on the stack,
     // DynamicScriptCompiledFromEmbedderCallback should not be called.
-    VectorDynamicScriptCompiledEvent::clear_2(DYNAMIC_SCRIPT_COMPILED_EVENTS.p());
+    vector::<DynamicScriptCompiledEvent, allocator<DynamicScriptCompiledEvent>>::clear_2(
+        DYNAMIC_SCRIPT_COMPILED_EVENTS.p(),
+    );
     compile_run_str(c"(0, eval)('CaptureStack()');".as_ptr());
     check!(
-        VectorDynamicScriptCompiledEvent::empty(DYNAMIC_SCRIPT_COMPILED_EVENTS.p()),
+        vector::<DynamicScriptCompiledEvent, allocator<DynamicScriptCompiledEvent>>::empty(
+            DYNAMIC_SCRIPT_COMPILED_EVENTS.p()
+        ),
         c"dynamicScriptCompiledEvents.empty()"
     );
     // A subsequent embedder call with the same source string must not hit the
@@ -3669,17 +3950,33 @@ pub unsafe fn test_current_script_data_dynamic_script_compiled_from_embedder_eva
         1,
         &raw mut arg,
     ));
-    let _cmp =
-        cmp_eq_impl_13::<usize, i32>(VectorDynamicScriptCompiledEvent::size(DYNAMIC_SCRIPT_COMPILED_EVENTS.p()), 1);
+    let _cmp = cmp_eq_impl_i32_lhs::<usize>(
+        vector::<DynamicScriptCompiledEvent, allocator<DynamicScriptCompiledEvent>>::size(
+            DYNAMIC_SCRIPT_COMPILED_EVENTS.p(),
+        ),
+        1,
+    );
     rt::check!(_cmp, v8_fatal, c"dynamicScriptCompiledEvents.size() == 1");
     check_ne!(
-        (*VectorDynamicScriptCompiledEvent::index(DYNAMIC_SCRIPT_COMPILED_EVENTS.p(), 0)).script_id,
+        (*vector::<DynamicScriptCompiledEvent, allocator<DynamicScriptCompiledEvent>>::index_mut(
+            DYNAMIC_SCRIPT_COMPILED_EVENTS.p(),
+            0
+        ))
+        .script_id,
         script_id,
         c"dynamicScriptCompiledEvents[0].script_id != script_id"
     );
     check_eq!(
-        (*VectorPersistentScriptData::index(CAPTURED_FRAMES_SCRIPT_DATA.p(), 0)).id,
-        (*VectorDynamicScriptCompiledEvent::index(DYNAMIC_SCRIPT_COMPILED_EVENTS.p(), 0)).script_id,
+        (*vector::<PersistentScriptData, allocator<PersistentScriptData>>::index_mut(
+            CAPTURED_FRAMES_SCRIPT_DATA.p(),
+            0
+        ))
+        .id,
+        (*vector::<DynamicScriptCompiledEvent, allocator<DynamicScriptCompiledEvent>>::index_mut(
+            DYNAMIC_SCRIPT_COMPILED_EVENTS.p(),
+            0
+        ))
+        .script_id,
         c"capturedFramesScriptData[0].id == dynamicScriptCompiledEvents[0].script_id"
     );
 }
@@ -3743,16 +4040,28 @@ pub unsafe fn test_current_script_data_dynamic_script_compiled_from_embedder_fun
         &raw mut arg,
     ))
     .as_function();
-    let _cmp =
-        cmp_eq_impl_13::<usize, i32>(VectorDynamicScriptCompiledEvent::size(DYNAMIC_SCRIPT_COMPILED_EVENTS.p()), 1);
+    let _cmp = cmp_eq_impl_i32_lhs::<usize>(
+        vector::<DynamicScriptCompiledEvent, allocator<DynamicScriptCompiledEvent>>::size(
+            DYNAMIC_SCRIPT_COMPILED_EVENTS.p(),
+        ),
+        1,
+    );
     rt::check!(_cmp, v8_fatal, c"dynamicScriptCompiledEvents.size() == 1");
     let _cmp = cmp_eq_impl_global::<Context>(
-        &raw const (*VectorDynamicScriptCompiledEvent::index(DYNAMIC_SCRIPT_COMPILED_EVENTS.p(), 0)).context,
+        &raw const (*vector::<DynamicScriptCompiledEvent, allocator<DynamicScriptCompiledEvent>>::index_mut(
+            DYNAMIC_SCRIPT_COMPILED_EVENTS.p(),
+            0,
+        ))
+        .context,
         &LocalContext::local(context),
     );
     rt::check!(_cmp, v8_fatal, c"dynamicScriptCompiledEvents[0].context == context.local()");
-    let script_id = (*VectorDynamicScriptCompiledEvent::index(DYNAMIC_SCRIPT_COMPILED_EVENTS.p(), 0)).script_id;
-    let _cmp = cmp_ne_impl_i32(script_id, UnboundScript::NO_SCRIPT_ID);
+    let script_id = (*vector::<DynamicScriptCompiledEvent, allocator<DynamicScriptCompiledEvent>>::index_mut(
+        DYNAMIC_SCRIPT_COMPILED_EVENTS.p(),
+        0,
+    ))
+    .script_id;
+    let _cmp = cmp_ne_impl_3(script_id, UnboundScript::NO_SCRIPT_ID);
     rt::check!(_cmp, v8_fatal, c"script_id != v8::UnboundScript::kNoScriptId");
     MaybeLocal::<Value>::to_local_checked(&mut Function::call(
         Local::<Function>::arrow(&raw const created_fn),
@@ -3761,33 +4070,56 @@ pub unsafe fn test_current_script_data_dynamic_script_compiled_from_embedder_fun
         0,
         std::ptr::null_mut::<Local<Value>>(),
     ));
-    let _cmp =
-        cmp_eq_impl_13::<usize, i32>(VectorDynamicScriptCompiledEvent::size(DYNAMIC_SCRIPT_COMPILED_EVENTS.p()), 1);
+    let _cmp = cmp_eq_impl_i32_lhs::<usize>(
+        vector::<DynamicScriptCompiledEvent, allocator<DynamicScriptCompiledEvent>>::size(
+            DYNAMIC_SCRIPT_COMPILED_EVENTS.p(),
+        ),
+        1,
+    );
     rt::check!(_cmp, v8_fatal, c"dynamicScriptCompiledEvents.size() == 1");
-    let _cmp = cmp_eq_impl_13::<usize, i32>(VectorPersistentScriptData::size(CAPTURED_FRAMES_SCRIPT_DATA.p()), 1);
+    let _cmp = cmp_eq_impl_i32_lhs::<usize>(
+        vector::<PersistentScriptData, allocator<PersistentScriptData>>::size(CAPTURED_FRAMES_SCRIPT_DATA.p()),
+        1,
+    );
     rt::check!(_cmp, v8_fatal, c"capturedFramesScriptData.size() == 1");
     check_eq!(
-        (*VectorPersistentScriptData::index(CAPTURED_FRAMES_SCRIPT_DATA.p(), 0)).id,
+        (*vector::<PersistentScriptData, allocator<PersistentScriptData>>::index_mut(
+            CAPTURED_FRAMES_SCRIPT_DATA.p(),
+            0
+        ))
+        .id,
         script_id,
         c"capturedFramesScriptData[0].id == script_id"
     );
     let _cmp = cmp_eq_impl_global::<Function>(
-        &raw const (*VectorPersistentScriptData::index(CAPTURED_FRAMES_SCRIPT_DATA.p(), 0)).function,
+        &raw const (*vector::<PersistentScriptData, allocator<PersistentScriptData>>::index_mut(
+            CAPTURED_FRAMES_SCRIPT_DATA.p(),
+            0,
+        ))
+        .function,
         &raw const created_fn,
     );
     rt::check!(_cmp, v8_fatal, c"capturedFramesScriptData[0].function == created_fn");
     let _cmp = cmp_eq_impl_global::<Context>(
-        &raw const (*VectorPersistentScriptData::index(CAPTURED_FRAMES_SCRIPT_DATA.p(), 0)).context,
+        &raw const (*vector::<PersistentScriptData, allocator<PersistentScriptData>>::index_mut(
+            CAPTURED_FRAMES_SCRIPT_DATA.p(),
+            0,
+        ))
+        .context,
         &LocalContext::local(context),
     );
     rt::check!(_cmp, v8_fatal, c"capturedFramesScriptData[0].context == context.local()");
     // When Function constructor is called from a normal JS script with a JS
     // caller on the stack, DynamicScriptCompiledFromEmbedderCallback should not
     // be called.
-    VectorDynamicScriptCompiledEvent::clear_2(DYNAMIC_SCRIPT_COMPILED_EVENTS.p());
+    vector::<DynamicScriptCompiledEvent, allocator<DynamicScriptCompiledEvent>>::clear_2(
+        DYNAMIC_SCRIPT_COMPILED_EVENTS.p(),
+    );
     compile_run_str(c"new Function('CaptureStack()')();".as_ptr());
     check!(
-        VectorDynamicScriptCompiledEvent::empty(DYNAMIC_SCRIPT_COMPILED_EVENTS.p()),
+        vector::<DynamicScriptCompiledEvent, allocator<DynamicScriptCompiledEvent>>::empty(
+            DYNAMIC_SCRIPT_COMPILED_EVENTS.p()
+        ),
         c"dynamicScriptCompiledEvents.empty()"
     );
     // A subsequent embedder call with the same source string must not hit the
@@ -3799,11 +4131,19 @@ pub unsafe fn test_current_script_data_dynamic_script_compiled_from_embedder_fun
         &raw mut arg,
     ))
     .as_function();
-    let _cmp =
-        cmp_eq_impl_13::<usize, i32>(VectorDynamicScriptCompiledEvent::size(DYNAMIC_SCRIPT_COMPILED_EVENTS.p()), 1);
+    let _cmp = cmp_eq_impl_i32_lhs::<usize>(
+        vector::<DynamicScriptCompiledEvent, allocator<DynamicScriptCompiledEvent>>::size(
+            DYNAMIC_SCRIPT_COMPILED_EVENTS.p(),
+        ),
+        1,
+    );
     rt::check!(_cmp, v8_fatal, c"dynamicScriptCompiledEvents.size() == 1");
     check_ne!(
-        (*VectorDynamicScriptCompiledEvent::index(DYNAMIC_SCRIPT_COMPILED_EVENTS.p(), 0)).script_id,
+        (*vector::<DynamicScriptCompiledEvent, allocator<DynamicScriptCompiledEvent>>::index_mut(
+            DYNAMIC_SCRIPT_COMPILED_EVENTS.p(),
+            0
+        ))
+        .script_id,
         script_id,
         c"dynamicScriptCompiledEvents[0].script_id != script_id"
     );
@@ -3815,8 +4155,16 @@ pub unsafe fn test_current_script_data_dynamic_script_compiled_from_embedder_fun
         std::ptr::null_mut::<Local<Value>>(),
     ));
     check_eq!(
-        (*VectorPersistentScriptData::index(CAPTURED_FRAMES_SCRIPT_DATA.p(), 0)).id,
-        (*VectorDynamicScriptCompiledEvent::index(DYNAMIC_SCRIPT_COMPILED_EVENTS.p(), 0)).script_id,
+        (*vector::<PersistentScriptData, allocator<PersistentScriptData>>::index_mut(
+            CAPTURED_FRAMES_SCRIPT_DATA.p(),
+            0
+        ))
+        .id,
+        (*vector::<DynamicScriptCompiledEvent, allocator<DynamicScriptCompiledEvent>>::index_mut(
+            DYNAMIC_SCRIPT_COMPILED_EVENTS.p(),
+            0
+        ))
+        .script_id,
         c"capturedFramesScriptData[0].id == dynamicScriptCompiledEvents[0].script_id"
     );
 }
@@ -3858,7 +4206,7 @@ pub unsafe fn analyze_stack_of_inline_script_with_source_url(info: *const Functi
         )));
         check!(!name.base.base.is_empty(), c"!name.IsEmpty()");
         check!(
-            Maybe::<bool>::from_just_mut(&mut Value::equals(
+            Maybe::<bool>::from_just_move(&mut Value::equals(
                 Local::<String>::arrow(&raw const url) as *const Value,
                 Isolate::get_current_context(FunctionCallbackInfo::<Value>::get_isolate(info)),
                 Local::<Value>::from_local(name)
@@ -3897,13 +4245,13 @@ pub unsafe fn test_inline_script_with_source_url_in_stack_trace() {
     let source: *const i8 = c"function outer() {\nfunction bar() {\n  AnalyzeStackOfInlineScriptWithSourceURL();\n}\nfunction foo() {\n\n  bar();\n}\nfoo();\n}\nouter()\n%s".as_ptr();
     rt::local!(code, array<i8, 1024>);
     sn_print_f(
-        <span<i8>>::from_array::<array<i8, 1024>, 1024>(code),
+        <span<i8>>::from_array_mut::<array<i8, 1024>, 1024>(code),
         source,
         rt::va!(c"//# sourceURL=source_url".as_ptr()),
     );
     check!(
         Value::is_undefined(Local::<Value>::arrow(&compile_run_with_origin_str_with_line_number(
-            array::<i8, 1024>::data(code),
+            array::<i8, 1024>::data_mut(code),
             c"url".as_ptr(),
             0,
             1
@@ -3911,13 +4259,13 @@ pub unsafe fn test_inline_script_with_source_url_in_stack_trace() {
         c"CompileRunWithOrigin(code.data(), \"url\", 0, 1)->IsUndefined()"
     );
     sn_print_f(
-        <span<i8>>::from_array::<array<i8, 1024>, 1024>(code),
+        <span<i8>>::from_array_mut::<array<i8, 1024>, 1024>(code),
         source,
         rt::va!(c"//@ sourceURL=source_url".as_ptr()),
     );
     check!(
         Value::is_undefined(Local::<Value>::arrow(&compile_run_with_origin_str_with_line_number(
-            array::<i8, 1024>::data(code),
+            array::<i8, 1024>::data_mut(code),
             c"url".as_ptr(),
             0,
             1
@@ -3961,7 +4309,7 @@ pub unsafe fn analyze_stack_of_dynamic_script_with_source_url(info: *const Funct
         )));
         check!(!name.base.base.is_empty(), c"!name.IsEmpty()");
         check!(
-            Maybe::<bool>::from_just_mut(&mut Value::equals(
+            Maybe::<bool>::from_just_move(&mut Value::equals(
                 Local::<String>::arrow(&raw const url) as *const Value,
                 Isolate::get_current_context(FunctionCallbackInfo::<Value>::get_isolate(info)),
                 Local::<Value>::from_local(name)
@@ -4000,13 +4348,13 @@ pub unsafe fn test_dynamic_with_source_url_in_stack_trace() {
     let source: *const i8 = c"function outer() {\nfunction bar() {\n  AnalyzeStackOfDynamicScriptWithSourceURL();\n}\nfunction foo() {\n\n  bar();\n}\nfoo();\n}\nouter()\n%s".as_ptr();
     rt::local!(code, array<i8, 1024>);
     sn_print_f(
-        <span<i8>>::from_array::<array<i8, 1024>, 1024>(code),
+        <span<i8>>::from_array_mut::<array<i8, 1024>, 1024>(code),
         source,
         rt::va!(c"//# sourceURL=source_url".as_ptr()),
     );
     check!(
         Value::is_undefined(Local::<Value>::arrow(&compile_run_with_origin_str_with_line_number(
-            array::<i8, 1024>::data(code),
+            array::<i8, 1024>::data_mut(code),
             c"url".as_ptr(),
             0,
             0
@@ -4014,13 +4362,13 @@ pub unsafe fn test_dynamic_with_source_url_in_stack_trace() {
         c"CompileRunWithOrigin(code.data(), \"url\", 0, 0)->IsUndefined()"
     );
     sn_print_f(
-        <span<i8>>::from_array::<array<i8, 1024>, 1024>(code),
+        <span<i8>>::from_array_mut::<array<i8, 1024>, 1024>(code),
         source,
         rt::va!(c"//@ sourceURL=source_url".as_ptr()),
     );
     check!(
         Value::is_undefined(Local::<Value>::arrow(&compile_run_with_origin_str_with_line_number(
-            array::<i8, 1024>::data(code),
+            array::<i8, 1024>::data_mut(code),
             c"url".as_ptr(),
             0,
             0
@@ -4058,12 +4406,12 @@ pub unsafe fn test_dynamic_with_source_url_in_stack_trace_string() {
         c"function outer() {\n  function foo() {\n    FAIL.FAIL;\n  }\n  foo();\n}\nouter()\n%s".as_ptr();
     rt::local!(code, array<i8, 1024>);
     sn_print_f(
-        <span<i8>>::from_array::<array<i8, 1024>, 1024>(code),
+        <span<i8>>::from_array_mut::<array<i8, 1024>, 1024>(code),
         source,
         rt::va!(c"//# sourceURL=source_url".as_ptr()),
     );
     rt::object!(try_catch = TryCatch::construct(LocalContext::isolate(context)));
-    compile_run_with_origin_str_with_line_number(array::<i8, 1024>::data(code), rt::EMPTY.as_ptr(), 0, 0);
+    compile_run_with_origin_str_with_line_number(array::<i8, 1024>::data_mut(code), rt::EMPTY.as_ptr(), 0, 0);
     check!(TryCatch::has_caught(try_catch), c"try_catch.HasCaught()");
     rt::object!(
         stack = Utf8Value::construct(
@@ -4072,7 +4420,7 @@ pub unsafe fn test_dynamic_with_source_url_in_stack_trace_string() {
         )
     );
     check_not_null!(
-        strstr(Utf8Value::deref(stack), c"at foo (source_url:3:5)".as_ptr()),
+        strstr(Utf8Value::deref_mut(stack), c"at foo (source_url:3:5)".as_ptr()),
         c"(strstr(*stack, \"at foo (source_url:3:5)\")) != nullptr"
     );
 }

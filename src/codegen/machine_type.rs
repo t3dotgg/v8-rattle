@@ -4,15 +4,15 @@
 //
 // From src/codegen/machine-type.cc, src/codegen/machine-type.h
 
-use crate::experimental::redline::fast::scope::New;
 use crate::include::v8_fast_api_calls::{CTypeInfo, c_type_info_type};
-use crate::lib::ostream::{basic_ostream, print_str};
-use crate::src::base::address_region::PrintOpcode;
-use crate::src::base::hashing::HashValue;
+use crate::include::v8_maybe::New;
+use crate::lib::ostream::{ostream, print_str};
+use crate::src::base::hashing::HashValueWithId;
 use crate::src::base::logging::unreachable;
 use crate::src::common::globals::{
     BITS_PER_BYTE, INT_SIZE, SYSTEM_POINTER_SIZE, SYSTEM_POINTER_SIZE_LOG2, TAGGED_SIZE_LOG2,
 };
+use crate::src::compiler::operator::PrintOpcode;
 
 #[repr(u8)]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -67,16 +67,16 @@ pub enum MachineRepresentation {
 }
 
 impl MachineRepresentation {
-    pub const FirstFPRepresentation: Self = Self::Float16;
+    pub const FIRST_FP_REPRESENTATION: Self = Self::Float16;
 
-    pub const LastRepresentation: Self = Self::Simd256;
+    pub const LAST_REPRESENTATION: Self = Self::Simd256;
 }
 
 impl MachineRepresentation {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn machine_representation(number: u8) -> Self {
-        if !matches!(number, 0..=20) {
+    pub const fn from_raw(number: u8) -> Self {
+        if number > Self::LAST_REPRESENTATION as u8 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -119,12 +119,12 @@ const _: () = assert!(
 );
 
 const _: () = assert!(
-    MachineRepresentation::LastRepresentation as u8 == MachineRepresentation::Simd256 as u8,
+    MachineRepresentation::LAST_REPRESENTATION as u8 == MachineRepresentation::Simd256 as u8,
     "FP and SIMD representations must be last."
 );
 
 const _: () = assert!(
-    (MachineRepresentation::LastRepresentation as i32) < INT_SIZE * BITS_PER_BYTE,
+    (MachineRepresentation::LAST_REPRESENTATION as i32) < INT_SIZE * BITS_PER_BYTE,
     "Bit masks of MachineRepresentation should fit in an int"
 );
 
@@ -158,17 +158,17 @@ impl MachineType {
     }
 
     #[inline]
-    pub unsafe fn new_2(representation: MachineRepresentation, semantic: MachineSemantic) -> Self {
+    pub unsafe fn with_representation(representation: MachineRepresentation, semantic: MachineSemantic) -> Self {
         Self { representation, semantic }
     }
 
     #[inline]
-    pub unsafe fn op_eq(self, other: Self) -> bool {
+    pub unsafe fn eq(self, other: Self) -> bool {
         self.representation() == other.representation() && self.semantic() == other.semantic()
     }
 
     #[inline]
-    pub unsafe fn op_ne(self, other: Self) -> bool { !self.op_eq(other) }
+    pub unsafe fn ne(self, other: Self) -> bool { !self.eq(other) }
 
     #[inline]
     pub unsafe fn representation(self) -> MachineRepresentation { self.representation }
@@ -225,100 +225,116 @@ impl MachineType {
     pub unsafe fn IntPtr() -> Self { if SYSTEM_POINTER_SIZE == 4 { Self::Int32() } else { Self::Int64() } }
 
     #[inline]
-    pub unsafe fn Int8() -> Self { Self::new_2(MachineRepresentation::Word8, MachineSemantic::Int32) }
+    pub unsafe fn Int8() -> Self { Self::with_representation(MachineRepresentation::Word8, MachineSemantic::Int32) }
 
     #[inline]
-    pub unsafe fn Uint8() -> Self { Self::new_2(MachineRepresentation::Word8, MachineSemantic::Uint32) }
+    pub unsafe fn Uint8() -> Self { Self::with_representation(MachineRepresentation::Word8, MachineSemantic::Uint32) }
 
     #[inline]
-    pub unsafe fn Int16() -> Self { Self::new_2(MachineRepresentation::Word16, MachineSemantic::Int32) }
+    pub unsafe fn Int16() -> Self { Self::with_representation(MachineRepresentation::Word16, MachineSemantic::Int32) }
 
     #[inline]
-    pub unsafe fn Uint16() -> Self { Self::new_2(MachineRepresentation::Word16, MachineSemantic::Uint32) }
+    pub unsafe fn Uint16() -> Self { Self::with_representation(MachineRepresentation::Word16, MachineSemantic::Uint32) }
 
     #[inline]
-    pub unsafe fn Int32() -> Self { Self::new_2(MachineRepresentation::Word32, MachineSemantic::Int32) }
+    pub unsafe fn Int32() -> Self { Self::with_representation(MachineRepresentation::Word32, MachineSemantic::Int32) }
 
     #[inline]
-    pub unsafe fn Uint32() -> Self { Self::new_2(MachineRepresentation::Word32, MachineSemantic::Uint32) }
+    pub unsafe fn Uint32() -> Self { Self::with_representation(MachineRepresentation::Word32, MachineSemantic::Uint32) }
 
     #[inline]
-    pub unsafe fn Int64() -> Self { Self::new_2(MachineRepresentation::Word64, MachineSemantic::Int64) }
+    pub unsafe fn Int64() -> Self { Self::with_representation(MachineRepresentation::Word64, MachineSemantic::Int64) }
 
     #[inline]
-    pub unsafe fn Uint64() -> Self { Self::new_2(MachineRepresentation::Word64, MachineSemantic::Uint64) }
+    pub unsafe fn Uint64() -> Self { Self::with_representation(MachineRepresentation::Word64, MachineSemantic::Uint64) }
 
     #[inline]
     pub unsafe fn SignedBigInt64() -> Self {
-        Self::new_2(MachineRepresentation::Word64, MachineSemantic::SignedBigInt64)
+        Self::with_representation(MachineRepresentation::Word64, MachineSemantic::SignedBigInt64)
     }
 
     #[inline]
     pub unsafe fn UnsignedBigInt64() -> Self {
-        Self::new_2(MachineRepresentation::Word64, MachineSemantic::UnsignedBigInt64)
+        Self::with_representation(MachineRepresentation::Word64, MachineSemantic::UnsignedBigInt64)
     }
 
     #[inline]
-    pub unsafe fn Float16() -> Self { Self::new_2(MachineRepresentation::Float16, MachineSemantic::Number) }
+    pub unsafe fn Float16() -> Self {
+        Self::with_representation(MachineRepresentation::Float16, MachineSemantic::Number)
+    }
 
     #[inline]
-    pub unsafe fn Float32() -> Self { Self::new_2(MachineRepresentation::Float32, MachineSemantic::Number) }
+    pub unsafe fn Float32() -> Self {
+        Self::with_representation(MachineRepresentation::Float32, MachineSemantic::Number)
+    }
 
     #[inline]
-    pub unsafe fn Float64() -> Self { Self::new_2(MachineRepresentation::Float64, MachineSemantic::Number) }
+    pub unsafe fn Float64() -> Self {
+        Self::with_representation(MachineRepresentation::Float64, MachineSemantic::Number)
+    }
 
     #[inline]
-    pub unsafe fn HoleyFloat64() -> Self { Self::new_2(MachineRepresentation::Float64, MachineSemantic::HoleyFloat64) }
+    pub unsafe fn HoleyFloat64() -> Self {
+        Self::with_representation(MachineRepresentation::Float64, MachineSemantic::HoleyFloat64)
+    }
 
     #[inline]
-    pub unsafe fn Simd128() -> Self { Self::new_2(MachineRepresentation::Simd128, MachineSemantic::None) }
+    pub unsafe fn Simd128() -> Self { Self::with_representation(MachineRepresentation::Simd128, MachineSemantic::None) }
 
     #[inline]
-    pub unsafe fn Simd256() -> Self { Self::new_2(MachineRepresentation::Simd256, MachineSemantic::None) }
+    pub unsafe fn Simd256() -> Self { Self::with_representation(MachineRepresentation::Simd256, MachineSemantic::None) }
 
     #[inline]
-    pub unsafe fn Pointer() -> Self { Self::new_2(Self::PointerRepresentation(), MachineSemantic::None) }
+    pub unsafe fn Pointer() -> Self { Self::with_representation(Self::PointerRepresentation(), MachineSemantic::None) }
 
     #[inline]
-    pub unsafe fn TaggedPointer() -> Self { Self::new_2(MachineRepresentation::TaggedPointer, MachineSemantic::Any) }
+    pub unsafe fn TaggedPointer() -> Self {
+        Self::with_representation(MachineRepresentation::TaggedPointer, MachineSemantic::Any)
+    }
 
     #[inline]
-    pub unsafe fn MapInHeader() -> Self { Self::new_2(MachineRepresentation::MapWord, MachineSemantic::Any) }
+    pub unsafe fn MapInHeader() -> Self {
+        Self::with_representation(MachineRepresentation::MapWord, MachineSemantic::Any)
+    }
 
     #[inline]
-    pub unsafe fn TaggedSigned() -> Self { Self::new_2(MachineRepresentation::TaggedSigned, MachineSemantic::Int32) }
+    pub unsafe fn TaggedSigned() -> Self {
+        Self::with_representation(MachineRepresentation::TaggedSigned, MachineSemantic::Int32)
+    }
 
     #[inline]
-    pub unsafe fn AnyTagged() -> Self { Self::new_2(MachineRepresentation::Tagged, MachineSemantic::Any) }
+    pub unsafe fn AnyTagged() -> Self { Self::with_representation(MachineRepresentation::Tagged, MachineSemantic::Any) }
 
     #[inline]
     pub unsafe fn CompressedPointer() -> Self {
-        Self::new_2(MachineRepresentation::CompressedPointer, MachineSemantic::Any)
+        Self::with_representation(MachineRepresentation::CompressedPointer, MachineSemantic::Any)
     }
 
     #[inline]
-    pub unsafe fn AnyCompressed() -> Self { Self::new_2(MachineRepresentation::Compressed, MachineSemantic::Any) }
+    pub unsafe fn AnyCompressed() -> Self {
+        Self::with_representation(MachineRepresentation::Compressed, MachineSemantic::Any)
+    }
 
     #[inline]
     pub unsafe fn SandboxedPointer() -> Self {
-        Self::new_2(MachineRepresentation::SandboxedPointer, MachineSemantic::Int64)
+        Self::with_representation(MachineRepresentation::SandboxedPointer, MachineSemantic::Int64)
     }
 
     #[inline]
     pub unsafe fn ProtectedPointer() -> Self {
-        Self::new_2(MachineRepresentation::ProtectedPointer, MachineSemantic::Any)
+        Self::with_representation(MachineRepresentation::ProtectedPointer, MachineSemantic::Any)
     }
 
     #[inline]
     pub unsafe fn TrustedPointer() -> Self {
-        Self::new_2(MachineRepresentation::TrustedPointer, MachineSemantic::Int32)
+        Self::with_representation(MachineRepresentation::TrustedPointer, MachineSemantic::Int32)
     }
 
     #[inline]
-    pub unsafe fn Bool() -> Self { Self::new_2(MachineRepresentation::Bit, MachineSemantic::Bool) }
+    pub unsafe fn Bool() -> Self { Self::with_representation(MachineRepresentation::Bit, MachineSemantic::Bool) }
 
     #[inline]
-    pub unsafe fn None_() -> Self { Self::new_2(MachineRepresentation::None, MachineSemantic::None) }
+    pub unsafe fn None_() -> Self { Self::with_representation(MachineRepresentation::None, MachineSemantic::None) }
 
     #[inline]
     pub unsafe fn TypeForRepresentation(rep: MachineRepresentation, is_signed: bool) -> Self {
@@ -397,28 +413,19 @@ impl MachineType {
     pub unsafe fn MemSize(self) -> u8 { 1i32.wrapping_shl(element_size_log2_of(self.representation()) as u32) as u8 }
 }
 
-impl New for MachineType {
-    #[inline(always)]
-    unsafe fn new() -> Self { MachineType::new() }
-}
+rt::forward!(MachineType as New: new() -> Self = Self::new);
 
 #[inline(always)]
 pub unsafe fn hash_value(rep: MachineRepresentation) -> usize { rep as usize }
 
-impl HashValue for MachineRepresentation {
-    #[inline(always)]
-    unsafe fn hash_value(rep: Self) -> usize { hash_value(rep) }
-}
+rt::forward!(MachineRepresentation as HashValueWithId: hash_value(rep: Self) -> usize = hash_value);
 
 #[inline(always)]
 pub unsafe fn hash_value_machine_type(type_: MachineType) -> usize {
     type_.representation() as usize + type_.semantic() as usize * 16
 }
 
-impl HashValue for MachineType {
-    #[inline(always)]
-    unsafe fn hash_value(type_: Self) -> usize { hash_value_machine_type(type_) }
-}
+rt::forward!(MachineType as HashValueWithId: hash_value(type_: Self) -> usize = hash_value_machine_type);
 
 #[inline]
 pub unsafe fn is_integral(rep: MachineRepresentation) -> bool {
@@ -427,7 +434,7 @@ pub unsafe fn is_integral(rep: MachineRepresentation) -> bool {
 
 #[inline]
 pub unsafe fn is_floating_point(rep: MachineRepresentation) -> bool {
-    rep as u8 >= MachineRepresentation::FirstFPRepresentation as u8
+    rep as u8 >= MachineRepresentation::FIRST_FP_REPRESENTATION as u8
 }
 
 #[inline]
@@ -520,14 +527,11 @@ pub unsafe fn is_subtype(rep1: MachineRepresentation, rep2: MachineRepresentatio
     }
 }
 
-pub unsafe fn print_machine_representation(os: *mut basic_ostream, rep: MachineRepresentation) -> *mut basic_ostream {
+pub unsafe fn print_machine_representation(os: *mut ostream, rep: MachineRepresentation) -> *mut ostream {
     print_str(os, machine_repr_to_string(rep))
 }
 
-impl PrintOpcode<MachineRepresentation> for *mut basic_ostream {
-    #[inline(always)]
-    unsafe fn print_opcode(os: Self, rep: MachineRepresentation) -> Self { print_machine_representation(os, rep) }
-}
+rt::forward!(*mut ostream as PrintOpcode<MachineRepresentation>: print_opcode(os: Self, rep: MachineRepresentation) -> Self = print_machine_representation);
 
 pub unsafe fn machine_repr_to_string(rep: MachineRepresentation) -> *const i8 {
     match rep {
@@ -555,7 +559,7 @@ pub unsafe fn machine_repr_to_string(rep: MachineRepresentation) -> *const i8 {
     }
 }
 
-pub unsafe fn print_machine_semantic(os: *mut basic_ostream, type_: MachineSemantic) -> *mut basic_ostream {
+pub unsafe fn print_machine_semantic(os: *mut ostream, type_: MachineSemantic) -> *mut ostream {
     match type_ {
         MachineSemantic::None => print_str(os, c"kMachNone".as_ptr()),
         MachineSemantic::Bool => print_str(os, c"kTypeBool".as_ptr()),
@@ -571,8 +575,8 @@ pub unsafe fn print_machine_semantic(os: *mut basic_ostream, type_: MachineSeman
     }
 }
 
-pub unsafe fn print_machine_type(os: *mut basic_ostream, type_: MachineType) -> *mut basic_ostream {
-    if type_.op_eq(MachineType::None_()) {
+pub unsafe fn print_machine_type(os: *mut ostream, type_: MachineType) -> *mut ostream {
+    if type_.eq(MachineType::None_()) {
         os
     } else if matches!(type_.representation(), MachineRepresentation::None) {
         print_machine_semantic(os, type_.semantic())
@@ -586,7 +590,4 @@ pub unsafe fn print_machine_type(os: *mut basic_ostream, type_: MachineType) -> 
     }
 }
 
-impl PrintOpcode<MachineType> for *mut basic_ostream {
-    #[inline(always)]
-    unsafe fn print_opcode(os: Self, type_: MachineType) -> Self { print_machine_type(os, type_) }
-}
+rt::forward!(*mut ostream as PrintOpcode<MachineType>: print_opcode(os: Self, type_: MachineType) -> Self = print_machine_type);

@@ -42,9 +42,7 @@ pub struct BytecodeRegisterAllocatorObserverVtable {
 
 impl BytecodeRegisterAllocatorObserver {
     #[inline]
-    pub unsafe fn new() -> Self {
-        Self { vptr: &raw const BYTECODE_REGISTER_ALLOCATOR_OBSERVER_VTABLE.0.0.slots as *const rt::Table }
-    }
+    pub unsafe fn new() -> Self { Self { vptr: rt::table!(BYTECODE_REGISTER_ALLOCATOR_OBSERVER_VTABLE) } }
 }
 
 pub static BYTECODE_REGISTER_ALLOCATOR_OBSERVER_VTABLE: rt::Const<(

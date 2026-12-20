@@ -9,16 +9,15 @@
 //
 // From third_party/libc++/src/include/__chrono/duration.h
 
-use crate::lib::chrono::{DurationCastRatio, DurationF64, DurationI64Nano};
+use crate::lib::chrono::{DurationCastNano, duration, nanoseconds};
+use crate::lib::ratio::ratio;
 
-impl DurationCastRatio<DurationI64Nano, DurationF64> {
+impl DurationCastNano {
     #[inline]
-    pub unsafe fn call_nanoseconds(self, __fd: DurationI64Nano) -> DurationF64 {
-        DurationF64::new(__fd.count() as f64 / 1e09)
+    pub unsafe fn call(self, __fd: nanoseconds) -> duration<f64, ratio<1>> {
+        duration::<f64, ratio<1>>::new(__fd.count() as f64 / 1e09)
     }
 }
 
 #[inline]
-pub unsafe fn duration_cast(__fd: DurationI64Nano) -> DurationF64 {
-    rt::zeroed!(DurationCastRatio<DurationI64Nano, DurationF64>).call_nanoseconds(__fd)
-}
+pub unsafe fn duration_cast(__fd: nanoseconds) -> duration<f64, ratio<1>> { rt::zeroed!(DurationCastNano).call(__fd) }

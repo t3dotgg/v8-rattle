@@ -10,16 +10,15 @@ use crate::include::v8_internal::{API_TAGGED_SIZE, MB};
 use crate::include::v8_local_handle::{Local, MaybeLocal};
 use crate::include::v8_microtask_queue::MicrotaskQueue;
 use crate::include::v8_platform::{
-    PageAllocator, PageAllocatorAllocationHint, PageAllocatorPermission, PageAllocatorVtable,
+    PageAllocator, PageAllocatorAllocationHint, PageAllocatorPermission, PageAllocatorSharedMemory,
 };
 use crate::include::v8_snapshot::{
     DeserializeAPIWrapperCallback, DeserializeContextDataCallback, DeserializeInternalFieldsCallback,
 };
 use crate::include::v8_template::ObjectTemplate;
+use crate::include::v8_unwinder::MemoryRange;
 use crate::include::v8_value::Value;
 use crate::lib::memory::{
-    UniquePtrCompactionSpace, UniquePtrDeathTest, UniquePtrMemoryAllocator, UniquePtrOldLargeObjectSpace,
-    UniquePtrOldSpace, UniquePtrPagedNewSpace, UniquePtrSemiSpaceNewSpace, UniquePtrSharedMemory,
     UniquePtrSpacesTestAllocationObserverTest, UniquePtrSpacesTestCodeRangeAddressReuseTest,
     UniquePtrSpacesTestCompactionSpaceMergeTest, UniquePtrSpacesTestComputeDiscardMemoryAreasTest,
     UniquePtrSpacesTestEagerDiscardingInCollectAllAvailableGarbageTest,
@@ -32,25 +31,23 @@ use crate::lib::memory::{
     UniquePtrSpacesTestRegress791582Test, UniquePtrSpacesTestSemiSpaceNewSpaceTest,
     UniquePtrSpacesTestSizeOfInitialHeapTest, UniquePtrSpacesTestTrustedSpaceNullPageTest,
     UniquePtrSpacesTestWithSmallHeapOldLargeObjectSpaceTest, UniquePtrSpacesTestWithSmallHeapOldSpaceTest,
-    UniquePtrSpacesTestWriteBarriersTest, allocator, make_unique, make_unique_heap,
+    UniquePtrSpacesTestWriteBarriersTest, allocator, default_delete, make_unique, make_unique_heap, unique_ptr,
 };
 use crate::lib::optional::optional;
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::basic_string_view;
-use crate::lib::vector::{VectorElementOfImplCorpusTypeAllocator, VectorMemoryRange, VectorReadOnlyPage};
-use crate::opaque::{ClearFreedMemoryModeTag, HeapObjectSizeTag};
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
+use crate::lib::vector::vector;
 use crate::src::base::address_region::AddressRegion;
 use crate::src::base::logging::{
     check, check_4, check_eq, check_eq_3, check_ge_2, check_gt_2, check_le, check_lt_3, check_lt_4, check_not_null,
-    check_null, cmp_eq_impl_13, cmp_eq_impl_i32, cmp_eq_impl_ptr_4, cmp_eq_impl_usize_2, cmp_le_impl_usize, v8_fatal,
+    check_null, cmp_eq_impl_i32, cmp_eq_impl_i32_lhs, cmp_eq_impl_ptr_4, cmp_gt_impl_rhs, v8_fatal,
 };
 use crate::src::base::macros::{is_aligned, round_up_usize};
-use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::strong_alias::{ClearFreedMemoryMode, SafeHeapObjectSize};
 use crate::src::common::globals::{
     AllocationAlignment, AllocationHint, AllocationSpace, AllocationType, CompactionSpaceKind, DOUBLE_SIZE,
     Executability, MAX_REGULAR_HEAP_OBJECT_SIZE, TAGGED_SIZE,
 };
-use crate::src::copies::base::logging::cmp_gt_impl_i32_usize;
 use crate::src::copies::base::macros::{is_aligned_i32_i32, round_up_x_i32, round_up_x_u32};
 use crate::src::copies::lib::memory::{make_unique_paged_new_space, make_unique_semi_space_new_space};
 use crate::src::execution::isolate::Isolate;
@@ -79,7 +76,7 @@ use crate::src::heap::normal_page::NormalPage;
 use crate::src::heap::paged_spaces::{CompactionSpace, DestinationHeap, OldSpace, PagedSpace, PagedSpaceBase};
 use crate::src::heap::read_only_spaces::{ReadOnlyPage, ReadOnlySpace, SealMode};
 use crate::src::heap::safepoint::IsolateSafepointScope;
-use crate::src::heap::spaces::{PageIteratorImpl, Space, SpaceWithLinearArea};
+use crate::src::heap::spaces::{PageIterator, Space, SpaceWithLinearArea};
 use crate::src::heap::sweeper::Sweeper;
 use crate::src::init::isolate_group::IsolateGroup;
 use crate::src::objects::casting::cast;
@@ -99,13 +96,10 @@ use crate::test_::unittests::copies::third_party::googletest::src::googletest::i
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
     get_type_id_test_with_heap_internals, get_type_id_with_small_heap_flags_mixin,
 };
-use crate::test_::unittests::heap::heap_utils::{
-    ManualGCScope, WithHeapInternalsTest,
-    WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
-};
+use crate::test_::unittests::heap::heap_utils::{ManualGCScope, TestWithHeapInternals, WithCppHeap, WithHeapInternals};
 use crate::test_::unittests::test_utils::{
-    WithInternalIsolateMixin, WithIsolateMixinTestWithPlatformWithCppHeap,
-    WithIsolateMixinTestWithSmallHeapFlagsMixinWithDefaultPlatformMixinWithCppHeap, WithIsolateScopeMixinVtable,
+    CountersMode, TestWithPlatform, WithInternalIsolateMixin, WithInternalIsolateMixinWithCppHeap, WithIsolateMixin,
+    WithIsolateScopeMixin, WithIsolateScopeMixinTest,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, cmp_helper_ne_mutrtcvoid,
@@ -117,10 +111,10 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_match
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_death_test_internal::{
-    DeathTest, DeathTestAbortReason, DeathTestVtable, ReturnSentinel, TestRole, make_death_test_matcher,
+    DeathTest, DeathTestAbortReason, ReturnSentinel, TestRole, make_death_test_matcher,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{
     always_true, get_bool_assertion_failure_message, make_and_register_test_info,
@@ -138,8 +132,8 @@ use crate::third_party::googletest::src::googletest::src::gtest_death_test::{
 #[derive(Clone, Copy)]
 pub struct TestMemoryAllocatorScope {
     pub isolate: *mut Isolate,
-    pub old_allocator: UniquePtrMemoryAllocator,
-    pub code_pages: VectorMemoryRange,
+    pub old_allocator: unique_ptr<MemoryAllocator, default_delete<MemoryAllocator>>,
+    pub code_pages: vector<MemoryRange, allocator<MemoryRange>>,
 }
 
 impl TestMemoryAllocatorScope {
@@ -151,15 +145,20 @@ impl TestMemoryAllocatorScope {
         page_allocator: *mut PageAllocator,
     ) {
         (*this).isolate = isolate;
-        (*this).old_allocator = UniquePtrMemoryAllocator::new_move(&raw mut (*Isolate::heap(isolate)).memory_allocator);
-        (*this).code_pages = VectorMemoryRange::new();
+        (*this).old_allocator = unique_ptr::<MemoryAllocator, default_delete<MemoryAllocator>>::new_move(
+            &raw mut (*Isolate::heap_mut(isolate)).memory_allocator,
+        );
+        (*this).code_pages = vector::<MemoryRange, allocator<MemoryRange>>::new();
         // Save the code pages for restoring them later on because the constructor
         // of MemoryAllocator will change them.
-        VectorMemoryRange::swap(Isolate::get_code_pages(isolate), &raw mut (*this).code_pages);
+        vector::<MemoryRange, allocator<MemoryRange>>::swap(
+            Isolate::get_code_pages(isolate),
+            &raw mut (*this).code_pages,
+        );
         let effective_allocator: *mut PageAllocator =
             if !page_allocator.is_null() { page_allocator } else { Isolate::page_allocator(isolate) };
         {
-            rt::temp!(t, UniquePtrMemoryAllocator);
+            rt::temp!(t, unique_ptr<MemoryAllocator, default_delete<MemoryAllocator>>);
             *t.p() = make_unique_0_memory_allocator(
                 isolate,
                 effective_allocator,
@@ -168,32 +167,37 @@ impl TestMemoryAllocatorScope {
                 max_capacity,
             );
             let a = t.live();
-            UniquePtrMemoryAllocator::assign_move_unique_ptr_move(
-                &raw mut (*Isolate::heap(isolate)).memory_allocator,
+            unique_ptr::<MemoryAllocator, default_delete<MemoryAllocator>>::assign_move_unique_ptr(
+                &raw mut (*Isolate::heap_mut(isolate)).memory_allocator,
                 a,
             );
         }
         if !page_allocator.is_null() {
-            (*(*Isolate::heap(isolate)).memory_allocator.arrow()).data_page_allocator = page_allocator;
+            (*(*Isolate::heap_mut(isolate)).memory_allocator.arrow()).data_page_allocator = page_allocator;
         }
     }
 
     #[inline]
     pub unsafe fn allocator(this: *mut Self) -> *mut MemoryAllocator {
-        Heap::memory_allocator(Isolate::heap((*this).isolate))
+        Heap::memory_allocator_mut(Isolate::heap_mut((*this).isolate))
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        MemoryAllocator::release_pooled_chunks_immediately(Heap::memory_allocator(Isolate::heap((*this).isolate)));
-        MemoryAllocator::tear_down(Heap::memory_allocator(Isolate::heap((*this).isolate)));
-        UniquePtrMemoryAllocator::swap(
-            &raw mut (*Isolate::heap((*this).isolate)).memory_allocator,
+        MemoryAllocator::release_pooled_chunks_immediately(Heap::memory_allocator_mut(Isolate::heap_mut(
+            (*this).isolate,
+        )));
+        MemoryAllocator::tear_down(Heap::memory_allocator_mut(Isolate::heap_mut((*this).isolate)));
+        unique_ptr::<MemoryAllocator, default_delete<MemoryAllocator>>::swap(
+            &raw mut (*Isolate::heap_mut((*this).isolate)).memory_allocator,
             &raw mut (*this).old_allocator,
         );
-        VectorMemoryRange::swap(Isolate::get_code_pages((*this).isolate), &raw mut (*this).code_pages);
-        VectorMemoryRange::destroy(&raw mut (*this).code_pages);
-        UniquePtrMemoryAllocator::destroy_2::<()>(&raw mut (*this).old_allocator);
+        vector::<MemoryRange, allocator<MemoryRange>>::swap(
+            Isolate::get_code_pages((*this).isolate),
+            &raw mut (*this).code_pages,
+        );
+        vector::<MemoryRange, allocator<MemoryRange>>::destroy(&raw mut (*this).code_pages);
+        unique_ptr::<MemoryAllocator, default_delete<MemoryAllocator>>::destroy_2::<()>(&raw mut (*this).old_allocator);
     }
 }
 
@@ -215,17 +219,18 @@ impl TestCodePageAllocatorScope {
     pub unsafe fn new(isolate: *mut Isolate, code_page_allocator: *mut PageAllocator) -> Self {
         let this = Self {
             isolate,
-            old_code_page_allocator: MemoryAllocator::code_page_allocator(Heap::memory_allocator(Isolate::heap(
-                isolate,
-            ))),
+            old_code_page_allocator: MemoryAllocator::code_page_allocator(Heap::memory_allocator_mut(
+                Isolate::heap_mut(isolate),
+            )),
         };
-        (*Heap::memory_allocator(Isolate::heap(isolate))).code_page_allocator = code_page_allocator;
+        (*Heap::memory_allocator_mut(Isolate::heap_mut(isolate))).code_page_allocator = code_page_allocator;
         this
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        (*Heap::memory_allocator(Isolate::heap((*this).isolate))).code_page_allocator = (*this).old_code_page_allocator;
+        (*Heap::memory_allocator_mut(Isolate::heap_mut((*this).isolate))).code_page_allocator =
+            (*this).old_code_page_allocator;
     }
 }
 
@@ -241,7 +246,7 @@ pub unsafe fn allocate_unaligned(
 ) -> TaggedHeapObject {
     let allocation = MainAllocator::allocate_raw(
         allocator,
-        StrongAlias::<HeapObjectSizeTag, u32>::from_move(size as u32),
+        SafeHeapObjectSize::new(size as u32),
         AllocationAlignment::TaggedAligned,
         AllocationOrigin::Runtime,
         AllocationHint::new(),
@@ -253,7 +258,7 @@ pub unsafe fn allocate_unaligned(
         BaseSpace::heap(&raw const (*space).base.base),
         filler.address(),
         size,
-        StrongAlias::<ClearFreedMemoryModeTag, bool>::from_move(false),
+        ClearFreedMemoryMode::new(false),
         optional::<AllocationType>::new_allocation_type(),
     );
     filler
@@ -277,7 +282,7 @@ pub unsafe fn allocate_unaligned_old_large_object_space(
         BaseSpace::heap(space as *const BaseSpace),
         filler.address(),
         size,
-        StrongAlias::<ClearFreedMemoryModeTag, bool>::from_move(false),
+        ClearFreedMemoryMode::new(false),
         optional::<AllocationType>::new_allocation_type(),
     );
     filler
@@ -297,7 +302,7 @@ impl Observer {
     #[inline]
     pub unsafe fn new(step_size: isize) -> Self {
         let mut this = Self { base: AllocationObserver::new(step_size), count: 0 };
-        this.base.vptr = &raw const OBSERVER_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(OBSERVER_VTABLE);
         this
     }
 
@@ -335,7 +340,7 @@ pub static OBSERVER_VTABLE: rt::Const<(rt::VTable<ObserverVtable>,)> = rt::Const
 
 pub unsafe fn test_allocation_observer<T: Copy>(i_isolate: *mut Isolate, space: *mut T, allocator: *mut MainAllocator) {
     let mut observer1 = Observer::new(128);
-    Heap::free_main_thread_linear_allocation_areas(Isolate::heap(i_isolate));
+    Heap::free_main_thread_linear_allocation_areas(Isolate::heap_mut(i_isolate));
     MainAllocator::add_allocation_observer(allocator, &raw mut observer1 as *mut AllocationObserver);
     // The observer should not get notified if we have only allocated less than
     // 128 bytes.
@@ -358,7 +363,7 @@ pub unsafe fn test_allocation_observer<T: Copy>(i_isolate: *mut Isolate, space: 
     check_eq!(Observer::count(&raw const observer1), 19, c"observer1.count() == 19");
     // Multiple observers should work.
     let mut observer2 = Observer::new(96);
-    Heap::free_main_thread_linear_allocation_areas(Isolate::heap(i_isolate));
+    Heap::free_main_thread_linear_allocation_areas(Isolate::heap_mut(i_isolate));
     MainAllocator::add_allocation_observer(allocator, &raw mut observer2 as *mut AllocationObserver);
     allocate_unaligned(allocator, space as *mut SpaceWithLinearArea, 2048);
     check_eq!(Observer::count(&raw const observer1), 20, c"observer1.count() == 20");
@@ -379,12 +384,12 @@ pub unsafe fn test_allocation_observer<T: Copy>(i_isolate: *mut Isolate, space: 
     allocate_unaligned(allocator, space as *mut SpaceWithLinearArea, 48);
     check_eq!(Observer::count(&raw const observer2), 3, c"observer2.count() == 3");
     {
-        Heap::free_main_thread_linear_allocation_areas(Isolate::heap(i_isolate));
-        rt::object!(pause_observers = PauseAllocationObserversScope::construct(Isolate::heap(i_isolate)));
+        Heap::free_main_thread_linear_allocation_areas(Isolate::heap_mut(i_isolate));
+        rt::object!(pause_observers = PauseAllocationObserversScope::construct(Isolate::heap_mut(i_isolate)));
         check_eq!(Observer::count(&raw const observer2), 3, c"observer2.count() == 3");
         allocate_unaligned(allocator, space as *mut SpaceWithLinearArea, 384);
         check_eq!(Observer::count(&raw const observer2), 3, c"observer2.count() == 3");
-        Heap::free_main_thread_linear_allocation_areas(Isolate::heap(i_isolate));
+        Heap::free_main_thread_linear_allocation_areas(Isolate::heap_mut(i_isolate));
     }
     check_eq!(Observer::count(&raw const observer2), 3, c"observer2.count() == 3");
     // Coupled with the 48 bytes allocated before the pause, another 48 bytes
@@ -403,7 +408,7 @@ pub unsafe fn test_allocation_observer_old_large_object_space(
     allocator: *mut OldLargeObjectSpace,
 ) {
     let mut observer1 = Observer::new(128);
-    Heap::free_main_thread_linear_allocation_areas(Isolate::heap(i_isolate));
+    Heap::free_main_thread_linear_allocation_areas(Isolate::heap_mut(i_isolate));
     LargeObjectSpace::add_allocation_observer(
         allocator as *mut LargeObjectSpace,
         &raw mut observer1 as *mut AllocationObserver,
@@ -429,7 +434,7 @@ pub unsafe fn test_allocation_observer_old_large_object_space(
     check_eq!(Observer::count(&raw const observer1), 19, c"observer1.count() == 19");
     // Multiple observers should work.
     let mut observer2 = Observer::new(96);
-    Heap::free_main_thread_linear_allocation_areas(Isolate::heap(i_isolate));
+    Heap::free_main_thread_linear_allocation_areas(Isolate::heap_mut(i_isolate));
     LargeObjectSpace::add_allocation_observer(
         allocator as *mut LargeObjectSpace,
         &raw mut observer2 as *mut AllocationObserver,
@@ -456,12 +461,12 @@ pub unsafe fn test_allocation_observer_old_large_object_space(
     allocate_unaligned_old_large_object_space(allocator, space, 48);
     check_eq!(Observer::count(&raw const observer2), 3, c"observer2.count() == 3");
     {
-        Heap::free_main_thread_linear_allocation_areas(Isolate::heap(i_isolate));
-        rt::object!(pause_observers = PauseAllocationObserversScope::construct(Isolate::heap(i_isolate)));
+        Heap::free_main_thread_linear_allocation_areas(Isolate::heap_mut(i_isolate));
+        rt::object!(pause_observers = PauseAllocationObserversScope::construct(Isolate::heap_mut(i_isolate)));
         check_eq!(Observer::count(&raw const observer2), 3, c"observer2.count() == 3");
         allocate_unaligned_old_large_object_space(allocator, space, 384);
         check_eq!(Observer::count(&raw const observer2), 3, c"observer2.count() == 3");
-        Heap::free_main_thread_linear_allocation_areas(Isolate::heap(i_isolate));
+        Heap::free_main_thread_linear_allocation_areas(Isolate::heap_mut(i_isolate));
     }
     check_eq!(Observer::count(&raw const observer2), 3, c"observer2.count() == 3");
     // Coupled with the 48 bytes allocated before the pause, another 48 bytes
@@ -484,7 +489,7 @@ pub unsafe fn verify_memory_chunk(
     executable: Executability,
     space: *mut LargeObjectSpace,
 ) {
-    let heap = Isolate::heap(isolate);
+    let heap = Isolate::heap_mut(isolate);
     rt::object!(
         test_allocator_scope = TestMemoryAllocatorScope::construct(
             isolate,
@@ -531,16 +536,14 @@ pub unsafe fn verify_memory_chunk(
     }
     let reserved_size: usize = if matches!(executable, Executability::EXECUTABLE) {
         round_up_usize(
-            allocatable_memory_area_offset.wrapping_add(round_up_usize(
-                area_size,
-                ((**(page_allocator as *const *const PageAllocatorVtable)).commit_page_size)(page_allocator) as isize,
-            )),
-            ((**(page_allocator as *const *const PageAllocatorVtable)).commit_page_size)(page_allocator) as isize,
+            allocatable_memory_area_offset
+                .wrapping_add(round_up_usize(area_size, PageAllocator::commit_page_size(page_allocator) as isize)),
+            PageAllocator::commit_page_size(page_allocator) as isize,
         )
     } else {
         round_up_usize(
             allocatable_memory_area_offset.wrapping_add(area_size),
-            ((**(page_allocator as *const *const PageAllocatorVtable)).commit_page_size)(page_allocator) as isize,
+            PageAllocator::commit_page_size(page_allocator) as isize,
         )
     };
     check_eq_3!(
@@ -587,7 +590,7 @@ pub struct WithSmallHeapFlagsMixin {
 impl WithSmallHeapFlagsMixin {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.vptr = &raw const WITH_SMALL_HEAP_FLAGS_MIXIN_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(WITH_SMALL_HEAP_FLAGS_MIXIN_VTABLE);
         SaveFlags::destroy(&raw mut (*this).save_flags);
         Test::destroy(this as *mut Test);
     }
@@ -595,7 +598,7 @@ impl WithSmallHeapFlagsMixin {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const WITH_SMALL_HEAP_FLAGS_MIXIN_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(WITH_SMALL_HEAP_FLAGS_MIXIN_VTABLE);
         SaveFlags::construct(&raw mut (*this).save_flags);
         FlagValue::<usize>::set(&raw mut (*V8_FLAGS.p()).max_heap_size, 20);
         // These tests use their own old/large object space, which confuses the
@@ -646,7 +649,7 @@ impl FailingPageAllocator {
     #[inline]
     pub unsafe fn new() -> Self {
         let mut this = Self { base: PageAllocator::new() };
-        this.base.vptr = &raw const FAILING_PAGE_ALLOCATOR_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(FAILING_PAGE_ALLOCATOR_VTABLE);
         this
     }
 
@@ -732,7 +735,12 @@ pub struct FailingPageAllocatorVtable {
     pub decommit_pages: unsafe fn(*mut FailingPageAllocator, *mut rt::c_void, usize) -> bool,
     pub seal_pages: unsafe fn(*mut FailingPageAllocator, *mut rt::c_void, usize) -> bool,
     pub reserve_for_shared_memory_mapping: unsafe fn(*mut FailingPageAllocator, *mut rt::c_void, usize) -> bool,
-    pub allocate_shared_pages: unsafe fn(*mut FailingPageAllocator, usize, *const rt::c_void) -> UniquePtrSharedMemory,
+    pub allocate_shared_pages:
+        unsafe fn(
+            *mut FailingPageAllocator,
+            usize,
+            *const rt::c_void,
+        ) -> unique_ptr<PageAllocatorSharedMemory, default_delete<PageAllocatorSharedMemory>>,
     pub can_allocate_shared_pages: unsafe fn(*mut FailingPageAllocator) -> bool,
 }
 
@@ -751,14 +759,14 @@ pub static FAILING_PAGE_ALLOCATOR_VTABLE: rt::Const<(rt::VTable<FailingPageAlloc
             set_random_mmap_seed: FailingPageAllocator::set_random_mmap_seed,
             get_random_mmap_addr: FailingPageAllocator::get_random_mmap_addr,
             allocate_pages: |p0, p1, p2, p3, p4| unsafe {
-                FailingPageAllocator::allocate_pages(p0, p1, p2, p3, PageAllocatorPermission::permission(p4))
+                FailingPageAllocator::allocate_pages(p0, p1, p2, p3, PageAllocatorPermission::from_raw(p4))
             },
             allocate_pages_2: |p0, p1, p2, p3, p4| unsafe {
-                PageAllocator::allocate_pages(
+                PageAllocator::allocate_pages_usize(
                     p0 as *mut PageAllocator,
                     p1,
                     p2,
-                    PageAllocatorPermission::permission(p3),
+                    PageAllocatorPermission::from_raw(p3),
                     p4,
                 )
             },
@@ -768,16 +776,16 @@ pub static FAILING_PAGE_ALLOCATOR_VTABLE: rt::Const<(rt::VTable<FailingPageAlloc
                     p1,
                     p2,
                     p3,
-                    PageAllocatorPermission::permission(p4),
+                    PageAllocatorPermission::from_raw(p4),
                 )
             },
             free_pages: FailingPageAllocator::free_pages,
             release_pages: FailingPageAllocator::release_pages,
             set_permissions: |p0, p1, p2, p3| unsafe {
-                FailingPageAllocator::set_permissions(p0, p1, p2, PageAllocatorPermission::permission(p3))
+                FailingPageAllocator::set_permissions(p0, p1, p2, PageAllocatorPermission::from_raw(p3))
             },
             recommit_pages: |p0, p1, p2, p3| unsafe {
-                FailingPageAllocator::recommit_pages(p0, p1, p2, PageAllocatorPermission::permission(p3))
+                FailingPageAllocator::recommit_pages(p0, p1, p2, PageAllocatorPermission::from_raw(p3))
             },
             discard_system_pages: |p0, p1, p2| unsafe {
                 PageAllocator::discard_system_pages(p0 as *mut PageAllocator, p1, p2)
@@ -816,7 +824,7 @@ impl ReadOnlySpaceScope {
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        ReadOnlySpace::tear_down(&raw mut (*this).ro_space, Heap::memory_allocator((*this).heap));
+        ReadOnlySpace::tear_down(&raw mut (*this).ro_space, Heap::memory_allocator_mut((*this).heap));
         ReadOnlySpace::destroy(&raw mut (*this).ro_space);
     }
 
@@ -832,15 +840,18 @@ impl rt::Destroy for ReadOnlySpaceScope {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SpacesTestCompactionSpaceMergeTest {
-    pub base: WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
+    pub base: TestWithHeapInternals,
 }
 
 impl SpacesTestCompactionSpaceMergeTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let heap =
-            Isolate::heap(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithCppHeap>::i_isolate(
-                this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
-            ));
+        let heap = Isolate::heap_mut(WithIsolateScopeMixin::<
+            WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+        >::i_isolate(
+            this as *const WithIsolateScopeMixin<
+                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+            >,
+        ));
         let old_space = Heap::old_space(heap);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -871,16 +882,7 @@ impl SpacesTestCompactionSpaceMergeTest {
             }
         }
         Heap::set_gc_state(heap, HeapState::MARK_COMPACT);
-        rt::scoped!(
-            UniquePtrCompactionSpace,
-            compaction_space = make_unique_0_compaction_space(
-                heap,
-                AllocationSpace::OLD_SPACE,
-                Executability::NOT_EXECUTABLE,
-                CompactionSpaceKind::CompactionSpaceForMarkCompact,
-                DestinationHeap::SameHeap
-            )
-        );
+        rt::scoped!(unique_ptr<CompactionSpace, default_delete<CompactionSpace>>, compaction_space = make_unique_0_compaction_space(heap, AllocationSpace::OLD_SPACE, Executability::NOT_EXECUTABLE, CompactionSpaceKind::CompactionSpaceForMarkCompact, DestinationHeap::SameHeap));
         rt::object!(
             allocator = MainAllocator::construct(
                 heap,
@@ -888,14 +890,14 @@ impl SpacesTestCompactionSpaceMergeTest {
                 MainAllocator::IN_GC
             )
         );
-        let mut begin = PagedSpaceBase::begin(old_space as *mut PagedSpaceBase);
-        let end = PagedSpaceBase::end(old_space as *mut PagedSpaceBase);
+        let mut begin = PagedSpaceBase::begin_mut(old_space as *mut PagedSpaceBase);
+        let end = PagedSpaceBase::end_mut(old_space as *mut PagedSpaceBase);
         while begin.ne(end) {
-            let p = PageIteratorImpl::<NormalPage, *mut NormalPage>::deref(&raw mut begin);
+            let p = PageIterator::deref(&raw mut begin);
             // Unlink free lists from the main space to avoid reusing the memory for
             // compaction spaces.
             FreeList::evict_free_list_items(Space::free_list(old_space as *mut Space), p);
-            PageIteratorImpl::<NormalPage, *mut NormalPage>::inc(&raw mut begin);
+            PageIterator::inc(&raw mut begin);
         }
         // Cannot loop until "Available()" since we initially have 0 bytes available
         // and would thus neither grow, nor be able to allocate an object.
@@ -906,7 +908,7 @@ impl SpacesTestCompactionSpaceMergeTest {
         for _ in 0..num_objects {
             let object = MainAllocator::allocate_raw(
                 allocator,
-                StrongAlias::<HeapObjectSizeTag, u32>::from_move(MAX_REGULAR_HEAP_OBJECT_SIZE as u32),
+                SafeHeapObjectSize::new(MAX_REGULAR_HEAP_OBJECT_SIZE as u32),
                 AllocationAlignment::TaggedAligned,
                 AllocationOrigin::GC,
                 AllocationHint::new(),
@@ -916,7 +918,7 @@ impl SpacesTestCompactionSpaceMergeTest {
                 heap,
                 object.address(),
                 MAX_REGULAR_HEAP_OBJECT_SIZE,
-                StrongAlias::<ClearFreedMemoryModeTag, bool>::from_move(false),
+                ClearFreedMemoryMode::new(false),
                 optional::<AllocationType>::new_allocation_type(),
             );
         }
@@ -979,7 +981,7 @@ impl SpacesTestCompactionSpaceMergeTest {
                 }
             }
         }
-        UniquePtrCompactionSpace::reset_compaction_space(
+        unique_ptr::<CompactionSpace, default_delete<CompactionSpace>>::reset_ptr::<(), (), ()>(
             &raw mut compaction_space,
             std::ptr::null_mut::<CompactionSpace>(),
         );
@@ -991,36 +993,52 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrSpacesTestCompactionSpaceMergeTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"SpacesTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(t.live(), c"CompactionSpaceMerge".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::construct(t_2.p(), {
-                <basic_string<i8>>::construct_with_s(t_3.p(), c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 350);
-            t_2.live()
-        }, get_type_id_test_with_heap_internals(), SuiteApiResolver::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::get_set_up_case_or_suite(c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(), 350), SuiteApiResolver::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::get_tear_down_case_or_suite(c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(), 350), UniquePtrSpacesTestCompactionSpaceMergeTest::release({
-            *t_4.p() = make_unique::<TestFactoryImplVtable<SpacesTestCompactionSpaceMergeTest>>(TestFactoryImplVtable::<SpacesTestCompactionSpaceMergeTest>::new_spaces_test_compaction_space_merge_test());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        make_and_register_test_info(
+            &mut rt::scoped(string::with_s(c"SpacesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            c"CompactionSpaceMerge".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                350,
+            ))
+            .0,
+            get_type_id_test_with_heap_internals(),
+            SuiteApiResolver::<TestWithHeapInternals>::get_set_up_case_or_suite(
+                c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(),
+                350,
+            ),
+            SuiteApiResolver::<TestWithHeapInternals>::get_tear_down_case_or_suite(
+                c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(),
+                350,
+            ),
+            UniquePtrSpacesTestCompactionSpaceMergeTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<SpacesTestCompactionSpaceMergeTest>,
+                    UniquePtrSpacesTestCompactionSpaceMergeTest,
+                >(
+                    TestFactoryImpl::<SpacesTestCompactionSpaceMergeTest>::new_spaces_test_compaction_space_merge_test(
+                    ),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl SpacesTestCompactionSpaceMergeTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::construct(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
-        *(this as *mut *const rt::Table) =
-            &raw const SPACES_TEST_COMPACTION_SPACE_MERGE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithHeapInternals::construct(this as *mut TestWithHeapInternals);
+        *(this as *mut *const rt::Table) = rt::table!(SPACES_TEST_COMPACTION_SPACE_MERGE_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::destroy(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithHeapInternals::destroy(this as *mut TestWithHeapInternals); }
 }
 
 #[repr(C)]
@@ -1055,16 +1073,19 @@ pub static SPACES_TEST_COMPACTION_SPACE_MERGE_TEST_VTABLE: rt::Const<(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SpacesTestWriteBarriersTest {
-    pub base: WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
+    pub base: TestWithHeapInternals,
 }
 
 impl SpacesTestWriteBarriersTest {
     pub unsafe fn test_body(this: *mut Self) {
         // Test allocates a real page in OLD_SPACE to check various flag combinaton.
-        let heap =
-            Isolate::heap(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithCppHeap>::i_isolate(
-                this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
-            ));
+        let heap = Isolate::heap_mut(WithIsolateScopeMixin::<
+            WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+        >::i_isolate(
+            this as *const WithIsolateScopeMixin<
+                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+            >,
+        ));
         let old_space = Heap::old_space(heap);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -1094,27 +1115,18 @@ impl SpacesTestWriteBarriersTest {
                 return;
             }
         }
-        let mut begin = PagedSpaceBase::begin(old_space as *mut PagedSpaceBase);
-        let end = PagedSpaceBase::end(old_space as *mut PagedSpaceBase);
+        let mut begin = PagedSpaceBase::begin_mut(old_space as *mut PagedSpaceBase);
+        let end = PagedSpaceBase::end_mut(old_space as *mut PagedSpaceBase);
         while begin.ne(end) {
-            let p = PageIteratorImpl::<NormalPage, *mut NormalPage>::deref(&raw mut begin);
+            let p = PageIterator::deref(&raw mut begin);
             // Unlink free lists from the main space to avoid reusing the memory for
             // compaction spaces.
             FreeList::evict_free_list_items(Space::free_list(old_space as *mut Space), p);
-            PageIteratorImpl::<NormalPage, *mut NormalPage>::inc(&raw mut begin);
+            PageIterator::inc(&raw mut begin);
         }
         Heap::set_gc_state(heap, HeapState::MARK_COMPACT);
         {
-            rt::scoped!(
-                UniquePtrCompactionSpace,
-                compaction_space = make_unique_0_compaction_space(
-                    heap,
-                    AllocationSpace::OLD_SPACE,
-                    Executability::NOT_EXECUTABLE,
-                    CompactionSpaceKind::CompactionSpaceForMarkCompact,
-                    DestinationHeap::SameHeap
-                )
-            );
+            rt::scoped!(unique_ptr<CompactionSpace, default_delete<CompactionSpace>>, compaction_space = make_unique_0_compaction_space(heap, AllocationSpace::OLD_SPACE, Executability::NOT_EXECUTABLE, CompactionSpaceKind::CompactionSpaceForMarkCompact, DestinationHeap::SameHeap));
             {
                 rt::scoped!(
                     AssertionResultExpectation,
@@ -1126,20 +1138,16 @@ impl SpacesTestWriteBarriersTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(),
-                                __size: 44,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/heap/spaces-unittest.cc"),
                             416,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1163,7 +1171,7 @@ impl SpacesTestWriteBarriersTest {
             );
             let object = MainAllocator::allocate_raw(
                 allocator,
-                StrongAlias::<HeapObjectSizeTag, u32>::from_move(MAX_REGULAR_HEAP_OBJECT_SIZE as u32),
+                SafeHeapObjectSize::new(MAX_REGULAR_HEAP_OBJECT_SIZE as u32),
                 AllocationAlignment::TaggedAligned,
                 AllocationOrigin::GC,
                 AllocationHint::new(),
@@ -1173,7 +1181,7 @@ impl SpacesTestWriteBarriersTest {
                 heap,
                 object.address(),
                 MAX_REGULAR_HEAP_OBJECT_SIZE,
-                StrongAlias::<ClearFreedMemoryModeTag, bool>::from_move(false),
+                ClearFreedMemoryMode::new(false),
                 optional::<AllocationType>::new_allocation_type(),
             );
             {
@@ -1205,8 +1213,12 @@ impl SpacesTestWriteBarriersTest {
             }
             let chunk = MemoryChunk::from_heap_object_heap_object(object);
             let metadata = MutablePage::from_heap_object(
-                WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithCppHeap>::i_isolate(
-                    this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
+                WithIsolateScopeMixin::<
+                    WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+                >::i_isolate(
+                    this as *const WithIsolateScopeMixin<
+                        WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+                    >,
                 ),
                 object,
             );
@@ -1222,20 +1234,16 @@ impl SpacesTestWriteBarriersTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(),
-                                __size: 44,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/heap/spaces-unittest.cc"),
                             432,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1262,20 +1270,16 @@ impl SpacesTestWriteBarriersTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(),
-                                __size: 44,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/heap/spaces-unittest.cc"),
                             434,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1302,20 +1306,16 @@ impl SpacesTestWriteBarriersTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(),
-                                __size: 44,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/heap/spaces-unittest.cc"),
                             436,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1342,20 +1342,16 @@ impl SpacesTestWriteBarriersTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(),
-                                __size: 44,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/heap/spaces-unittest.cc"),
                             439,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1382,20 +1378,16 @@ impl SpacesTestWriteBarriersTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(),
-                                __size: 44,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/heap/spaces-unittest.cc"),
                             441,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1422,20 +1414,16 @@ impl SpacesTestWriteBarriersTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(),
-                                __size: 44,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/heap/spaces-unittest.cc"),
                             443,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1462,20 +1450,16 @@ impl SpacesTestWriteBarriersTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(),
-                                __size: 44,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/heap/spaces-unittest.cc"),
                             446,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1502,20 +1486,16 @@ impl SpacesTestWriteBarriersTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(),
-                                __size: 44,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/heap/spaces-unittest.cc"),
                             448,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1542,20 +1522,16 @@ impl SpacesTestWriteBarriersTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(),
-                                __size: 44,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/heap/spaces-unittest.cc"),
                             450,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1579,36 +1555,51 @@ pub static SPACES_TEST_WRITE_BARRIERS_TEST_TEST_INFO: rt::Late<*mut TestInfo> = 
 
 pub unsafe fn start_spaces_test_write_barriers_test_test_info() {
     *SPACES_TEST_WRITE_BARRIERS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrSpacesTestWriteBarriersTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"SpacesTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(t.live(), c"WriteBarriers".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::construct(t_2.p(), {
-                <basic_string<i8>>::construct_with_s(t_3.p(), c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 398);
-            t_2.live()
-        }, get_type_id_test_with_heap_internals(), SuiteApiResolver::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::get_set_up_case_or_suite(c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(), 398), SuiteApiResolver::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::get_tear_down_case_or_suite(c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(), 398), UniquePtrSpacesTestWriteBarriersTest::release({
-            *t_4.p() = make_unique::<TestFactoryImplVtable<SpacesTestWriteBarriersTest>>(TestFactoryImplVtable::<SpacesTestWriteBarriersTest>::new_spaces_test_write_barriers_test());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        make_and_register_test_info(
+            &mut rt::scoped(string::with_s(c"SpacesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            c"WriteBarriers".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                398,
+            ))
+            .0,
+            get_type_id_test_with_heap_internals(),
+            SuiteApiResolver::<TestWithHeapInternals>::get_set_up_case_or_suite(
+                c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(),
+                398,
+            ),
+            SuiteApiResolver::<TestWithHeapInternals>::get_tear_down_case_or_suite(
+                c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(),
+                398,
+            ),
+            UniquePtrSpacesTestWriteBarriersTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<SpacesTestWriteBarriersTest>,
+                    UniquePtrSpacesTestWriteBarriersTest,
+                >(
+                    TestFactoryImpl::<SpacesTestWriteBarriersTest>::new_spaces_test_write_barriers_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl SpacesTestWriteBarriersTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::construct(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
-        *(this as *mut *const rt::Table) =
-            &raw const SPACES_TEST_WRITE_BARRIERS_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithHeapInternals::construct(this as *mut TestWithHeapInternals);
+        *(this as *mut *const rt::Table) = rt::table!(SPACES_TEST_WRITE_BARRIERS_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::destroy(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithHeapInternals::destroy(this as *mut TestWithHeapInternals); }
 }
 
 #[repr(C)]
@@ -1642,7 +1633,7 @@ pub static SPACES_TEST_WRITE_BARRIERS_TEST_VTABLE: rt::Const<(rt::VTable<SpacesT
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SpacesTestCodeRangeAddressReuseTest {
-    pub base: WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
+    pub base: TestWithHeapInternals,
 }
 
 impl SpacesTestCodeRangeAddressReuseTest {
@@ -1755,36 +1746,19 @@ pub static SPACES_TEST_CODE_RANGE_ADDRESS_REUSE_TEST_TEST_INFO: rt::Late<*mut Te
 
 pub unsafe fn start_spaces_test_code_range_address_reuse_test_test_info() {
     *SPACES_TEST_CODE_RANGE_ADDRESS_REUSE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrSpacesTestCodeRangeAddressReuseTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"SpacesTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(t.live(), c"CodeRangeAddressReuse".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::construct(t_2.p(), {
-                <basic_string<i8>>::construct_with_s(t_3.p(), c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 455);
-            t_2.live()
-        }, get_type_id_test_with_heap_internals(), SuiteApiResolver::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::get_set_up_case_or_suite(c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(), 455), SuiteApiResolver::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::get_tear_down_case_or_suite(c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(), 455), UniquePtrSpacesTestCodeRangeAddressReuseTest::release({
-            *t_4.p() = make_unique::<TestFactoryImplVtable<SpacesTestCodeRangeAddressReuseTest>>(TestFactoryImplVtable::<SpacesTestCodeRangeAddressReuseTest>::new_spaces_test_code_range_address_reuse_test());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SpacesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CodeRangeAddressReuse".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 455)).0, get_type_id_test_with_heap_internals(), SuiteApiResolver::<TestWithHeapInternals>::get_set_up_case_or_suite(c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(), 455), SuiteApiResolver::<TestWithHeapInternals>::get_tear_down_case_or_suite(c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(), 455), UniquePtrSpacesTestCodeRangeAddressReuseTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SpacesTestCodeRangeAddressReuseTest>, UniquePtrSpacesTestCodeRangeAddressReuseTest>(TestFactoryImpl::<SpacesTestCodeRangeAddressReuseTest>::new_spaces_test_code_range_address_reuse_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl SpacesTestCodeRangeAddressReuseTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::construct(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
-        *(this as *mut *const rt::Table) =
-            &raw const SPACES_TEST_CODE_RANGE_ADDRESS_REUSE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithHeapInternals::construct(this as *mut TestWithHeapInternals);
+        *(this as *mut *const rt::Table) = rt::table!(SPACES_TEST_CODE_RANGE_ADDRESS_REUSE_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::destroy(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithHeapInternals::destroy(this as *mut TestWithHeapInternals); }
 }
 
 #[repr(C)]
@@ -1820,7 +1794,7 @@ pub static SPACES_TEST_CODE_RANGE_ADDRESS_REUSE_TEST_VTABLE: rt::Const<(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SpacesTestFreeListSelectFreeListCategoryTypeTest {
-    pub base: WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
+    pub base: TestWithHeapInternals,
 }
 
 impl SpacesTestFreeListSelectFreeListCategoryTypeTest {
@@ -1925,28 +1899,25 @@ impl SpacesTestFreeListSelectFreeListCategoryTypeTest {
         let mut cat = FIRST_CATEGORY + 1;
         while cat <= FreeList::LAST_CATEGORY {
             {
-                rt::scoped!(
-                    VectorElementOfImplCorpusTypeAllocator,
-                    sizes = VectorElementOfImplCorpusTypeAllocator::new()
-                );
+                rt::scoped!(vector<usize, allocator<usize>>, sizes = vector::<usize, allocator<usize>>::new());
                 // Adding size less than this category's minimum
-                VectorElementOfImplCorpusTypeAllocator::push_back_move_usize(
+                vector::<usize, allocator<usize>>::push_back_usize(
                     &raw mut sizes,
                     (*(CATEGORIES_MIN.p() as *const u32).offset(cat as isize)).wrapping_sub(8) as usize,
                 );
                 // Adding size equal to this category's minimum
-                VectorElementOfImplCorpusTypeAllocator::push_back_move_usize(
+                vector::<usize, allocator<usize>>::push_back_usize(
                     &raw mut sizes,
                     *(CATEGORIES_MIN.p() as *const u32).offset(cat as isize) as usize,
                 );
                 // Adding size greater than this category's minimum
-                VectorElementOfImplCorpusTypeAllocator::push_back_move_usize(
+                vector::<usize, allocator<usize>>::push_back_usize(
                     &raw mut sizes,
                     (*(CATEGORIES_MIN.p() as *const u32).offset(cat as isize)).wrapping_add(8) as usize,
                 );
                 // Adding size between this category's minimum and the next category
                 if cat != FreeList::LAST_CATEGORY {
-                    VectorElementOfImplCorpusTypeAllocator::push_back_move_usize(
+                    vector::<usize, allocator<usize>>::push_back_usize(
                         &raw mut sizes,
                         ((*(CATEGORIES_MIN.p() as *const u32).offset(cat as isize))
                             .wrapping_add(*(CATEGORIES_MIN.p() as *const u32).offset((cat + 1) as isize))
@@ -1954,8 +1925,8 @@ impl SpacesTestFreeListSelectFreeListCategoryTypeTest {
                     );
                 }
                 for size in rt::values(
-                    VectorElementOfImplCorpusTypeAllocator::begin(&raw mut sizes).__i,
-                    VectorElementOfImplCorpusTypeAllocator::end(&raw mut sizes).__i,
+                    vector::<usize, allocator<usize>>::begin_mut(&raw mut sizes).__i,
+                    vector::<usize, allocator<usize>>::end_mut(&raw mut sizes).__i,
                 ) {
                     let selected = FreeList::select_free_list_category_type(free_list, size);
                     if selected == FreeList::LAST_CATEGORY {
@@ -2057,37 +2028,20 @@ pub static SPACES_TEST_FREE_LIST_SELECT_FREE_LIST_CATEGORY_TYPE_TEST_TEST_INFO: 
 
 pub unsafe fn start_spaces_test_free_list_select_free_list_category_type_test_test_info() {
     *SPACES_TEST_FREE_LIST_SELECT_FREE_LIST_CATEGORY_TYPE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrSpacesTestFreeListSelectFreeListCategoryTypeTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"SpacesTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(t.live(), c"FreeListSelectFreeListCategoryType".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::construct(t_2.p(), {
-                <basic_string<i8>>::construct_with_s(t_3.p(), c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 485);
-            t_2.live()
-        }, get_type_id_test_with_heap_internals(), SuiteApiResolver::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::get_set_up_case_or_suite(c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(), 485), SuiteApiResolver::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::get_tear_down_case_or_suite(c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(), 485), UniquePtrSpacesTestFreeListSelectFreeListCategoryTypeTest::release({
-            *t_4.p() = make_unique::<TestFactoryImplVtable<SpacesTestFreeListSelectFreeListCategoryTypeTest>>(TestFactoryImplVtable::<SpacesTestFreeListSelectFreeListCategoryTypeTest>::new_spaces_test_free_list_select_free_list_category_type_test());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SpacesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FreeListSelectFreeListCategoryType".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 485)).0, get_type_id_test_with_heap_internals(), SuiteApiResolver::<TestWithHeapInternals>::get_set_up_case_or_suite(c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(), 485), SuiteApiResolver::<TestWithHeapInternals>::get_tear_down_case_or_suite(c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(), 485), UniquePtrSpacesTestFreeListSelectFreeListCategoryTypeTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SpacesTestFreeListSelectFreeListCategoryTypeTest>, UniquePtrSpacesTestFreeListSelectFreeListCategoryTypeTest>(TestFactoryImpl::<SpacesTestFreeListSelectFreeListCategoryTypeTest>::new_spaces_test_free_list_select_free_list_category_type_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl SpacesTestFreeListSelectFreeListCategoryTypeTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::construct(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
-        *(this as *mut *const rt::Table) =
-            &raw const SPACES_TEST_FREE_LIST_SELECT_FREE_LIST_CATEGORY_TYPE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithHeapInternals::construct(this as *mut TestWithHeapInternals);
+        *(this as *mut *const rt::Table) = rt::table!(SPACES_TEST_FREE_LIST_SELECT_FREE_LIST_CATEGORY_TYPE_TEST_VTABLE);
         // Tests that FreeList::select_free_list_category_type returns what it should.
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::destroy(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithHeapInternals::destroy(this as *mut TestWithHeapInternals); }
 }
 
 #[repr(C)]
@@ -2125,7 +2079,7 @@ pub static SPACES_TEST_FREE_LIST_SELECT_FREE_LIST_CATEGORY_TYPE_TEST_VTABLE: rt:
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SpacesTestFreeListSelectFastAllocationFreeListCategoryTypeTest {
-    pub base: WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
+    pub base: TestWithHeapInternals,
 }
 
 impl SpacesTestFreeListSelectFastAllocationFreeListCategoryTypeTest {
@@ -2134,28 +2088,25 @@ impl SpacesTestFreeListSelectFastAllocationFreeListCategoryTypeTest {
         let mut cat = FIRST_CATEGORY;
         while cat <= FreeList::LAST_CATEGORY {
             {
-                rt::scoped!(
-                    VectorElementOfImplCorpusTypeAllocator,
-                    sizes = VectorElementOfImplCorpusTypeAllocator::new()
-                );
+                rt::scoped!(vector<usize, allocator<usize>>, sizes = vector::<usize, allocator<usize>>::new());
                 // Adding size less than this category's minimum
-                VectorElementOfImplCorpusTypeAllocator::push_back_move_usize(
+                vector::<usize, allocator<usize>>::push_back_usize(
                     &raw mut sizes,
                     (*(CATEGORIES_MIN.p() as *const u32).offset(cat as isize)).wrapping_sub(8) as usize,
                 );
                 // Adding size equal to this category's minimum
-                VectorElementOfImplCorpusTypeAllocator::push_back_move_usize(
+                vector::<usize, allocator<usize>>::push_back_usize(
                     &raw mut sizes,
                     *(CATEGORIES_MIN.p() as *const u32).offset(cat as isize) as usize,
                 );
                 // Adding size greater than this category's minimum
-                VectorElementOfImplCorpusTypeAllocator::push_back_move_usize(
+                vector::<usize, allocator<usize>>::push_back_usize(
                     &raw mut sizes,
                     (*(CATEGORIES_MIN.p() as *const u32).offset(cat as isize)).wrapping_add(8) as usize,
                 );
                 // Adding size between this category's minimum and the next category
                 if cat != FreeList::LAST_CATEGORY {
-                    VectorElementOfImplCorpusTypeAllocator::push_back_move_usize(
+                    vector::<usize, allocator<usize>>::push_back_usize(
                         &raw mut sizes,
                         ((*(CATEGORIES_MIN.p() as *const u32).offset(cat as isize))
                             .wrapping_add(*(CATEGORIES_MIN.p() as *const u32).offset((cat + 1) as isize))
@@ -2163,8 +2114,8 @@ impl SpacesTestFreeListSelectFastAllocationFreeListCategoryTypeTest {
                     );
                 }
                 for size in rt::values(
-                    VectorElementOfImplCorpusTypeAllocator::begin(&raw mut sizes).__i,
-                    VectorElementOfImplCorpusTypeAllocator::end(&raw mut sizes).__i,
+                    vector::<usize, allocator<usize>>::begin_mut(&raw mut sizes).__i,
+                    vector::<usize, allocator<usize>>::end_mut(&raw mut sizes).__i,
                 ) {
                     let selected = FreeList::select_fast_allocation_free_list_category_type(free_list, size);
                     if size <= FreeList::TINY_OBJECT_MAX_SIZE {
@@ -2183,20 +2134,16 @@ impl SpacesTestFreeListSelectFastAllocationFreeListCategoryTypeTest {
                             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                                 {
                                     rt::temp!(t, Message);
-                                    rt::temp!(t_2, basic_string<i8>);
+                                    rt::temp!(t_2, string);
                                     rt::temp!(t_3, AssertHelper);
                                     Message::construct(t.p());
                                     let a = t.live() as *const Message;
                                     AssertHelper::construct_string_view(
                                         t_3.p(),
                                         TestPartResultType::NonFatalFailure,
-                                        basic_string_view::<i8, CharTraitsI8> {
-                                            __data: c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(),
-                                            __size: 44,
-                                            _of: std::marker::PhantomData,
-                                        },
+                                        string_view::of(c"../../test/unittests/heap/spaces-unittest.cc"),
                                         563,
-                                        <basic_string<i8>>::to_string_view({
+                                        string::to_string_view({
                                             get_bool_assertion_failure_message(
                                                 t_2.p(),
                                                 &raw const gtest_are_.assertion_result,
@@ -2211,7 +2158,10 @@ impl SpacesTestFreeListSelectFastAllocationFreeListCategoryTypeTest {
                                 }
                             }
                         }
-                    } else if size >= ((*CATEGORIES_MIN.p())[23] as usize).wrapping_sub(FreeList::FAST_PATH_OFFSET) {
+                    } else if size
+                        >= ((*CATEGORIES_MIN.p())[FreeList::LAST_CATEGORY as usize] as usize)
+                            .wrapping_sub(FreeList::FAST_PATH_OFFSET)
+                    {
                         // For objects close to the minimum of the last category, the last
                         // category is chosen.
                         {
@@ -2314,40 +2264,23 @@ pub static SPACES_TEST_FREE_LIST_SELECT_FAST_ALLOCATION_FREE_LIST_CATEGORY_TYPE_
 
 pub unsafe fn start_spaces_test_free_list_select_fast_allocation_free_list_category_type_test_test_info() {
     *SPACES_TEST_FREE_LIST_SELECT_FAST_ALLOCATION_FREE_LIST_CATEGORY_TYPE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrSpacesTestFreeListSelectFastAllocationFreeListCategoryTypeTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"SpacesTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(t.live(), c"FreeListSelectFastAllocationFreeListCategoryType".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::construct(t_2.p(), {
-                <basic_string<i8>>::construct_with_s(t_3.p(), c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 539);
-            t_2.live()
-        }, get_type_id_test_with_heap_internals(), SuiteApiResolver::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::get_set_up_case_or_suite(c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(), 539), SuiteApiResolver::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::get_tear_down_case_or_suite(c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(), 539), UniquePtrSpacesTestFreeListSelectFastAllocationFreeListCategoryTypeTest::release({
-            *t_4.p() = make_unique::<TestFactoryImplVtable<SpacesTestFreeListSelectFastAllocationFreeListCategoryTypeTest>>(TestFactoryImplVtable::<SpacesTestFreeListSelectFastAllocationFreeListCategoryTypeTest>::new_spaces_test_free_list_select_fast_allocation_free_list_category_type_test());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SpacesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FreeListSelectFastAllocationFreeListCategoryType".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 539)).0, get_type_id_test_with_heap_internals(), SuiteApiResolver::<TestWithHeapInternals>::get_set_up_case_or_suite(c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(), 539), SuiteApiResolver::<TestWithHeapInternals>::get_tear_down_case_or_suite(c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(), 539), UniquePtrSpacesTestFreeListSelectFastAllocationFreeListCategoryTypeTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SpacesTestFreeListSelectFastAllocationFreeListCategoryTypeTest>, UniquePtrSpacesTestFreeListSelectFastAllocationFreeListCategoryTypeTest>(TestFactoryImpl::<SpacesTestFreeListSelectFastAllocationFreeListCategoryTypeTest>::new_spaces_test_free_list_select_fast_allocation_free_list_category_type_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl SpacesTestFreeListSelectFastAllocationFreeListCategoryTypeTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::construct(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
+        TestWithHeapInternals::construct(this as *mut TestWithHeapInternals);
         *(this as *mut *const rt::Table) =
-            &raw const SPACES_TEST_FREE_LIST_SELECT_FAST_ALLOCATION_FREE_LIST_CATEGORY_TYPE_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(SPACES_TEST_FREE_LIST_SELECT_FAST_ALLOCATION_FREE_LIST_CATEGORY_TYPE_TEST_VTABLE);
         // Tests that
         // FreeList::select_fast_allocation_free_list_category_type returns
         // what it should.
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::destroy(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithHeapInternals::destroy(this as *mut TestWithHeapInternals); }
 }
 
 #[repr(C)]
@@ -2384,7 +2317,7 @@ pub static SPACES_TEST_FREE_LIST_SELECT_FAST_ALLOCATION_FREE_LIST_CATEGORY_TYPE_
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SpacesTestAllocationObserverTest {
-    pub base: WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
+    pub base: TestWithHeapInternals,
 }
 
 impl SpacesTestAllocationObserverTest {
@@ -2394,8 +2327,8 @@ impl SpacesTestAllocationObserverTest {
         }
         rt::object!(
             context_scope = ContextScope::construct(Context::make(
-                WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-                    this as *const WithIsolateMixinTestWithPlatformWithCppHeap
+                WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                    this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>
                 ),
                 std::ptr::null_mut::<ExtensionConfiguration>(),
                 MaybeLocal::<ObjectTemplate>::new(),
@@ -2406,53 +2339,11 @@ impl SpacesTestAllocationObserverTest {
                 DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>())
             ))
         );
-        test_allocation_observer::<NewSpace>(
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithCppHeap>::i_isolate(
-                this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
-            ),
-            Heap::new_space(Isolate::heap(
-                WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithCppHeap>::i_isolate(
-                    this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
-                ),
-            )),
-            HeapAllocator::new_space_allocator(Heap::allocator(Isolate::heap(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithCppHeap,
-            >::i_isolate(
-                this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
-            )))),
-        );
+        test_allocation_observer::<NewSpace>(WithIsolateScopeMixin::<WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>>), Heap::new_space(Isolate::heap_mut(WithIsolateScopeMixin::<WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>>))), HeapAllocator::new_space_allocator(Heap::allocator(Isolate::heap_mut(WithIsolateScopeMixin::<WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>>)))));
         // Old space is used but the code path is shared for all
         // classes inheriting from PagedSpace.
-        test_allocation_observer::<PagedSpace>(
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithCppHeap>::i_isolate(
-                this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
-            ),
-            Heap::old_space(Isolate::heap(
-                WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithCppHeap>::i_isolate(
-                    this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
-                ),
-            )) as *mut PagedSpace,
-            HeapAllocator::old_space_allocator(Heap::allocator(Isolate::heap(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithCppHeap,
-            >::i_isolate(
-                this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
-            )))),
-        );
-        test_allocation_observer_old_large_object_space(
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithCppHeap>::i_isolate(
-                this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
-            ),
-            Heap::lo_space(Isolate::heap(
-                WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithCppHeap>::i_isolate(
-                    this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
-                ),
-            )),
-            Heap::lo_space(Isolate::heap(
-                WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithCppHeap>::i_isolate(
-                    this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
-                ),
-            )),
-        );
+        test_allocation_observer::<PagedSpace>(WithIsolateScopeMixin::<WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>>), Heap::old_space(Isolate::heap_mut(WithIsolateScopeMixin::<WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>>))) as *mut PagedSpace, HeapAllocator::old_space_allocator(Heap::allocator(Isolate::heap_mut(WithIsolateScopeMixin::<WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>>)))));
+        test_allocation_observer_old_large_object_space(WithIsolateScopeMixin::<WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>>), Heap::lo_space(Isolate::heap_mut(WithIsolateScopeMixin::<WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>>))), Heap::lo_space(Isolate::heap_mut(WithIsolateScopeMixin::<WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>>))));
     }
 }
 
@@ -2460,36 +2351,51 @@ pub static SPACES_TEST_ALLOCATION_OBSERVER_TEST_TEST_INFO: rt::Late<*mut TestInf
 
 pub unsafe fn start_spaces_test_allocation_observer_test_test_info() {
     *SPACES_TEST_ALLOCATION_OBSERVER_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrSpacesTestAllocationObserverTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"SpacesTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(t.live(), c"AllocationObserver".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::construct(t_2.p(), {
-                <basic_string<i8>>::construct_with_s(t_3.p(), c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 583);
-            t_2.live()
-        }, get_type_id_test_with_heap_internals(), SuiteApiResolver::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::get_set_up_case_or_suite(c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(), 583), SuiteApiResolver::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::get_tear_down_case_or_suite(c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(), 583), UniquePtrSpacesTestAllocationObserverTest::release({
-            *t_4.p() = make_unique::<TestFactoryImplVtable<SpacesTestAllocationObserverTest>>(TestFactoryImplVtable::<SpacesTestAllocationObserverTest>::new_spaces_test_allocation_observer_test());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        make_and_register_test_info(
+            &mut rt::scoped(string::with_s(c"SpacesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            c"AllocationObserver".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                583,
+            ))
+            .0,
+            get_type_id_test_with_heap_internals(),
+            SuiteApiResolver::<TestWithHeapInternals>::get_set_up_case_or_suite(
+                c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(),
+                583,
+            ),
+            SuiteApiResolver::<TestWithHeapInternals>::get_tear_down_case_or_suite(
+                c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(),
+                583,
+            ),
+            UniquePtrSpacesTestAllocationObserverTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<SpacesTestAllocationObserverTest>,
+                    UniquePtrSpacesTestAllocationObserverTest,
+                >(
+                    TestFactoryImpl::<SpacesTestAllocationObserverTest>::new_spaces_test_allocation_observer_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl SpacesTestAllocationObserverTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::construct(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
-        *(this as *mut *const rt::Table) =
-            &raw const SPACES_TEST_ALLOCATION_OBSERVER_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithHeapInternals::construct(this as *mut TestWithHeapInternals);
+        *(this as *mut *const rt::Table) = rt::table!(SPACES_TEST_ALLOCATION_OBSERVER_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::destroy(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithHeapInternals::destroy(this as *mut TestWithHeapInternals); }
 }
 
 #[repr(C)]
@@ -2524,7 +2430,7 @@ pub static SPACES_TEST_ALLOCATION_OBSERVER_TEST_VTABLE: rt::Const<(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SpacesTestInlineAllocationObserverCadenceTest {
-    pub base: WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
+    pub base: TestWithHeapInternals,
 }
 
 impl SpacesTestInlineAllocationObserverCadenceTest {
@@ -2534,8 +2440,8 @@ impl SpacesTestInlineAllocationObserverCadenceTest {
         }
         rt::object!(
             context_scope = ContextScope::construct(Context::make(
-                WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-                    this as *const WithIsolateMixinTestWithPlatformWithCppHeap
+                WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                    this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>
                 ),
                 std::ptr::null_mut::<ExtensionConfiguration>(),
                 MaybeLocal::<ObjectTemplate>::new(),
@@ -2548,12 +2454,14 @@ impl SpacesTestInlineAllocationObserverCadenceTest {
         );
         // Clear out any pre-existing garbage to make the test consistent
         // across snapshot/no-snapshot builds.
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::invoke_major_gc(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
+        TestWithHeapInternals::invoke_major_gc(this as *mut TestWithHeapInternals);
         let new_space_allocator =
-            HeapAllocator::new_space_allocator(Heap::allocator(Isolate::heap(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithCppHeap,
+            HeapAllocator::new_space_allocator(Heap::allocator(Isolate::heap_mut(WithIsolateScopeMixin::<
+                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             >::i_isolate(
-                this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
+                this as *const WithIsolateScopeMixin<
+                    WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+                >,
             ))));
         let mut observer1 = Observer::new(512);
         MainAllocator::add_allocation_observer(new_space_allocator, &raw mut observer1 as *mut AllocationObserver);
@@ -2562,11 +2470,13 @@ impl SpacesTestInlineAllocationObserverCadenceTest {
         for _ in 0..512i32 {
             allocate_unaligned(
                 new_space_allocator,
-                Heap::new_space(Isolate::heap(
-                    WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithCppHeap>::i_isolate(
-                        this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
-                    ),
-                )) as *mut SpaceWithLinearArea,
+                Heap::new_space(Isolate::heap_mut(WithIsolateScopeMixin::<
+                    WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+                >::i_isolate(
+                    this as *const WithIsolateScopeMixin<
+                        WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+                    >,
+                ))) as *mut SpaceWithLinearArea,
                 32,
             );
         }
@@ -2581,36 +2491,19 @@ pub static SPACES_TEST_INLINE_ALLOCATION_OBSERVER_CADENCE_TEST_TEST_INFO: rt::La
 
 pub unsafe fn start_spaces_test_inline_allocation_observer_cadence_test_test_info() {
     *SPACES_TEST_INLINE_ALLOCATION_OBSERVER_CADENCE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrSpacesTestInlineAllocationObserverCadenceTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"SpacesTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(t.live(), c"InlineAllocationObserverCadence".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::construct(t_2.p(), {
-                <basic_string<i8>>::construct_with_s(t_3.p(), c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 600);
-            t_2.live()
-        }, get_type_id_test_with_heap_internals(), SuiteApiResolver::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::get_set_up_case_or_suite(c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(), 600), SuiteApiResolver::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::get_tear_down_case_or_suite(c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(), 600), UniquePtrSpacesTestInlineAllocationObserverCadenceTest::release({
-            *t_4.p() = make_unique::<TestFactoryImplVtable<SpacesTestInlineAllocationObserverCadenceTest>>(TestFactoryImplVtable::<SpacesTestInlineAllocationObserverCadenceTest>::new_spaces_test_inline_allocation_observer_cadence_test());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SpacesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"InlineAllocationObserverCadence".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 600)).0, get_type_id_test_with_heap_internals(), SuiteApiResolver::<TestWithHeapInternals>::get_set_up_case_or_suite(c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(), 600), SuiteApiResolver::<TestWithHeapInternals>::get_tear_down_case_or_suite(c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(), 600), UniquePtrSpacesTestInlineAllocationObserverCadenceTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SpacesTestInlineAllocationObserverCadenceTest>, UniquePtrSpacesTestInlineAllocationObserverCadenceTest>(TestFactoryImpl::<SpacesTestInlineAllocationObserverCadenceTest>::new_spaces_test_inline_allocation_observer_cadence_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl SpacesTestInlineAllocationObserverCadenceTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::construct(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
-        *(this as *mut *const rt::Table) =
-            &raw const SPACES_TEST_INLINE_ALLOCATION_OBSERVER_CADENCE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithHeapInternals::construct(this as *mut TestWithHeapInternals);
+        *(this as *mut *const rt::Table) = rt::table!(SPACES_TEST_INLINE_ALLOCATION_OBSERVER_CADENCE_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::destroy(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithHeapInternals::destroy(this as *mut TestWithHeapInternals); }
 }
 
 #[repr(C)]
@@ -2645,7 +2538,7 @@ pub static SPACES_TEST_INLINE_ALLOCATION_OBSERVER_CADENCE_TEST_VTABLE: rt::Const
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SpacesTestTrustedSpaceNullPageTest {
-    pub base: WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
+    pub base: TestWithHeapInternals,
 }
 
 impl SpacesTestTrustedSpaceNullPageTest {
@@ -2656,8 +2549,8 @@ impl SpacesTestTrustedSpaceNullPageTest {
 
         rt::object!(
             context_scope = ContextScope::construct(Context::make(
-                WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-                    this as *const WithIsolateMixinTestWithPlatformWithCppHeap
+                WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                    this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>
                 ),
                 std::ptr::null_mut::<ExtensionConfiguration>(),
                 MaybeLocal::<ObjectTemplate>::new(),
@@ -2669,26 +2562,32 @@ impl SpacesTestTrustedSpaceNullPageTest {
             ))
         );
         let trusted_space_base =
-            IsolateGroup::get_trusted_ptr_compr_cage_base(Isolate::isolate_group(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithCppHeap,
+            IsolateGroup::get_trusted_ptr_compr_cage_base(Isolate::isolate_group(WithIsolateScopeMixin::<
+                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             >::i_isolate(
-                this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
+                this as *const WithIsolateScopeMixin<
+                    WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+                >,
             )));
         let size_of_reserved_area = (1 * MB) as usize;
         // Test that no objects are allocated in the reserved area.
         let trusted_space_allocator =
-            HeapAllocator::trusted_space_allocator(Heap::allocator(Isolate::heap(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithCppHeap,
+            HeapAllocator::trusted_space_allocator(Heap::allocator(Isolate::heap_mut(WithIsolateScopeMixin::<
+                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             >::i_isolate(
-                this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
+                this as *const WithIsolateScopeMixin<
+                    WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+                >,
             ))));
         for _ in 0..64i32 {
             let allocation = allocate_unaligned(
                 trusted_space_allocator,
-                Heap::trusted_space(Isolate::heap(WithIsolateScopeMixinVtable::<
-                    WithIsolateMixinTestWithPlatformWithCppHeap,
+                Heap::trusted_space(Isolate::heap_mut(WithIsolateScopeMixin::<
+                    WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
                 >::i_isolate(
-                    this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
+                    this as *const WithIsolateScopeMixin<
+                        WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+                    >,
                 ))) as *mut SpaceWithLinearArea,
                 32,
             );
@@ -2697,7 +2596,7 @@ impl SpacesTestTrustedSpaceNullPageTest {
             check_gt_2!(offset, size_of_reserved_area, c"offset > size_of_reserved_area");
         }
         // Test that the reserved area is inaccessible.
-        let read_byte_at = SpacesTestTrustedSpaceNullPageTestTestBodyClosure { _empty: 0 };
+        let read_byte_at = |address: usize| rt::load_volatile(address as *mut u8);
         let mut buf: u8 = 0;
         loop {
             if jump == 0 && always_true() {
@@ -2719,8 +2618,9 @@ impl SpacesTestTrustedSpaceNullPageTest {
                     continue;
                 }
                 if !gtest_dt.is_null() {
-                    let _gtest_dt_ptr = rt::scoped(UniquePtrDeathTest::with_p(gtest_dt));
-                    match TestRole::test_role(((**(gtest_dt as *const *const DeathTestVtable)).assume_role)(gtest_dt)) {
+                    let _gtest_dt_ptr =
+                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_p(gtest_dt));
+                    match DeathTest::assume_role(gtest_dt) {
                         TestRole::OVERSEE_TEST => {
                             if !DeathTestImpl::passed(
                                 gtest_dt as *mut DeathTestImpl,
@@ -2733,10 +2633,7 @@ impl SpacesTestTrustedSpaceNullPageTest {
                         TestRole::EXECUTE_TEST => {
                             let _gtest_sentinel = rt::scoped(ReturnSentinel::new(gtest_dt));
                             if always_true() {
-                                buf = buf.wrapping_add(SpacesTestTrustedSpaceNullPageTestTestBodyClosure::call(
-                                    &raw const read_byte_at,
-                                    trusted_space_base,
-                                ));
+                                buf = buf.wrapping_add(read_byte_at(trusted_space_base));
                             }
                             DeathTestImpl::abort(
                                 gtest_dt as *mut DeathTestImpl,
@@ -2784,8 +2681,9 @@ impl SpacesTestTrustedSpaceNullPageTest {
                     continue;
                 }
                 if !gtest_dt.is_null() {
-                    let _gtest_dt_ptr = rt::scoped(UniquePtrDeathTest::with_p(gtest_dt));
-                    match TestRole::test_role(((**(gtest_dt as *const *const DeathTestVtable)).assume_role)(gtest_dt)) {
+                    let _gtest_dt_ptr =
+                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_p(gtest_dt));
+                    match DeathTest::assume_role(gtest_dt) {
                         TestRole::OVERSEE_TEST => {
                             if !DeathTestImpl::passed(
                                 gtest_dt as *mut DeathTestImpl,
@@ -2798,8 +2696,7 @@ impl SpacesTestTrustedSpaceNullPageTest {
                         TestRole::EXECUTE_TEST => {
                             let _gtest_sentinel = rt::scoped(ReturnSentinel::new(gtest_dt));
                             if always_true() {
-                                buf = buf.wrapping_add(SpacesTestTrustedSpaceNullPageTestTestBodyClosure::call(
-                                    &raw const read_byte_at,
+                                buf = buf.wrapping_add(read_byte_at(
                                     trusted_space_base.wrapping_add(size_of_reserved_area).wrapping_sub(1),
                                 ));
                             }
@@ -2839,47 +2736,52 @@ pub static SPACES_TEST_TRUSTED_SPACE_NULL_PAGE_TEST_TEST_INFO: rt::Late<*mut Tes
 
 pub unsafe fn start_spaces_test_trusted_space_null_page_test_test_info() {
     *SPACES_TEST_TRUSTED_SPACE_NULL_PAGE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrSpacesTestTrustedSpaceNullPageTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"SpacesTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(t.live(), c"TrustedSpaceNullPage".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::construct(t_2.p(), {
-                <basic_string<i8>>::construct_with_s(t_3.p(), c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 629);
-            t_2.live()
-        }, get_type_id_test_with_heap_internals(), SuiteApiResolver::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::get_set_up_case_or_suite(c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(), 629), SuiteApiResolver::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::get_tear_down_case_or_suite(c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(), 629), UniquePtrSpacesTestTrustedSpaceNullPageTest::release({
-            *t_4.p() = make_unique::<TestFactoryImplVtable<SpacesTestTrustedSpaceNullPageTest>>(TestFactoryImplVtable::<SpacesTestTrustedSpaceNullPageTest>::new_spaces_test_trusted_space_null_page_test());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        make_and_register_test_info(
+            &mut rt::scoped(string::with_s(c"SpacesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            c"TrustedSpaceNullPage".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                629,
+            ))
+            .0,
+            get_type_id_test_with_heap_internals(),
+            SuiteApiResolver::<TestWithHeapInternals>::get_set_up_case_or_suite(
+                c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(),
+                629,
+            ),
+            SuiteApiResolver::<TestWithHeapInternals>::get_tear_down_case_or_suite(
+                c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(),
+                629,
+            ),
+            UniquePtrSpacesTestTrustedSpaceNullPageTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<SpacesTestTrustedSpaceNullPageTest>,
+                    UniquePtrSpacesTestTrustedSpaceNullPageTest,
+                >(
+                    TestFactoryImpl::<SpacesTestTrustedSpaceNullPageTest>::new_spaces_test_trusted_space_null_page_test(
+                    ),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
+        )
     };
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SpacesTestTrustedSpaceNullPageTestTestBodyClosure {
-    pub _empty: u8,
-}
-
-impl SpacesTestTrustedSpaceNullPageTestTestBodyClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, address: usize) -> u8 { rt::load_volatile(address as *mut u8) }
 }
 
 impl SpacesTestTrustedSpaceNullPageTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::construct(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
-        *(this as *mut *const rt::Table) =
-            &raw const SPACES_TEST_TRUSTED_SPACE_NULL_PAGE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithHeapInternals::construct(this as *mut TestWithHeapInternals);
+        *(this as *mut *const rt::Table) = rt::table!(SPACES_TEST_TRUSTED_SPACE_NULL_PAGE_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::destroy(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithHeapInternals::destroy(this as *mut TestWithHeapInternals); }
 }
 
 #[repr(C)]
@@ -2914,23 +2816,26 @@ pub static SPACES_TEST_TRUSTED_SPACE_NULL_PAGE_TEST_VTABLE: rt::Const<(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SpacesTestMutablePageTest {
-    pub base: WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
+    pub base: TestWithHeapInternals,
 }
 
 impl SpacesTestMutablePageTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithCppHeap>::i_isolate(
-            this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
+        let isolate = WithIsolateScopeMixin::<
+            WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+        >::i_isolate(
+            this as *const WithIsolateScopeMixin<
+                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+            >,
         );
-        let heap = Isolate::heap(isolate);
+        let heap = Isolate::heap_mut(isolate);
         rt::object!(safepoint = IsolateSafepointScope::construct(heap));
         let page_allocator = get_platform_page_allocator();
         let mut area_size: usize = 0;
         for _ in 0..100i32 {
-            area_size = round_up_x_u32(
-                pseudorandom_area_size(),
-                ((**(page_allocator as *const *const PageAllocatorVtable)).commit_page_size)(page_allocator) as isize,
-            ) as usize;
+            area_size =
+                round_up_x_u32(pseudorandom_area_size(), PageAllocator::commit_page_size(page_allocator) as isize)
+                    as usize;
             let code_range_size = (32 * MB) as usize;
             // When the sandbox is enabled, the code assumes that there's only a single
             // code range for easy metadata lookup, so use the process wide code range
@@ -2959,36 +2864,51 @@ pub static SPACES_TEST_MUTABLE_PAGE_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt
 
 pub unsafe fn start_spaces_test_mutable_page_test_test_info() {
     *SPACES_TEST_MUTABLE_PAGE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrSpacesTestMutablePageTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"SpacesTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(t.live(), c"MutablePage".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::construct(t_2.p(), {
-                <basic_string<i8>>::construct_with_s(t_3.p(), c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 663);
-            t_2.live()
-        }, get_type_id_test_with_heap_internals(), SuiteApiResolver::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::get_set_up_case_or_suite(c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(), 663), SuiteApiResolver::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::get_tear_down_case_or_suite(c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(), 663), UniquePtrSpacesTestMutablePageTest::release({
-            *t_4.p() = make_unique::<TestFactoryImplVtable<SpacesTestMutablePageTest>>(TestFactoryImplVtable::<SpacesTestMutablePageTest>::new_spaces_test_mutable_page_test());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        make_and_register_test_info(
+            &mut rt::scoped(string::with_s(c"SpacesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            c"MutablePage".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                663,
+            ))
+            .0,
+            get_type_id_test_with_heap_internals(),
+            SuiteApiResolver::<TestWithHeapInternals>::get_set_up_case_or_suite(
+                c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(),
+                663,
+            ),
+            SuiteApiResolver::<TestWithHeapInternals>::get_tear_down_case_or_suite(
+                c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(),
+                663,
+            ),
+            UniquePtrSpacesTestMutablePageTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<SpacesTestMutablePageTest>,
+                    UniquePtrSpacesTestMutablePageTest,
+                >(
+                    TestFactoryImpl::<SpacesTestMutablePageTest>::new_spaces_test_mutable_page_test()
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl SpacesTestMutablePageTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::construct(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
-        *(this as *mut *const rt::Table) =
-            &raw const SPACES_TEST_MUTABLE_PAGE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithHeapInternals::construct(this as *mut TestWithHeapInternals);
+        *(this as *mut *const rt::Table) = rt::table!(SPACES_TEST_MUTABLE_PAGE_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::destroy(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithHeapInternals::destroy(this as *mut TestWithHeapInternals); }
 }
 
 #[repr(C)]
@@ -3022,15 +2942,19 @@ pub static SPACES_TEST_MUTABLE_PAGE_TEST_VTABLE: rt::Const<(rt::VTable<SpacesTes
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SpacesTestMemoryAllocatorTest {
-    pub base: WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
+    pub base: TestWithHeapInternals,
 }
 
 impl SpacesTestMemoryAllocatorTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithCppHeap>::i_isolate(
-            this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
+        let isolate = WithIsolateScopeMixin::<
+            WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+        >::i_isolate(
+            this as *const WithIsolateScopeMixin<
+                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+            >,
         );
-        let heap = Isolate::heap(isolate);
+        let heap = Isolate::heap_mut(isolate);
         rt::object!(
             test_allocator_scope = TestMemoryAllocatorScope::construct(
                 isolate,
@@ -3041,8 +2965,14 @@ impl SpacesTestMemoryAllocatorTest {
         let memory_allocator = TestMemoryAllocatorScope::allocator(test_allocator_scope);
         let mut total_pages: i32 = 0;
         rt::object!(faked_space = OldSpace::construct(heap));
-        check!(PagedSpaceBase::first_page(faked_space as *mut PagedSpaceBase).is_null(), c"!faked_space.first_page()");
-        check!(PagedSpaceBase::last_page(faked_space as *mut PagedSpaceBase).is_null(), c"!faked_space.last_page()");
+        check!(
+            PagedSpaceBase::first_page_mut(faked_space as *mut PagedSpaceBase).is_null(),
+            c"!faked_space.first_page()"
+        );
+        check!(
+            PagedSpaceBase::last_page_mut(faked_space as *mut PagedSpaceBase).is_null(),
+            c"!faked_space.last_page()"
+        );
         let first_page = MemoryAllocator::allocate_page(
             memory_allocator,
             AllocationMode::Regular,
@@ -3081,13 +3011,13 @@ impl SpacesTestMemoryAllocatorTest {
             Space::memory_chunk_list(faked_space as *mut Space),
             first_page as *mut MutablePage,
         );
-        check_null!(NormalPage::next_page(first_page), c"(first_page->next_page()) == nullptr");
+        check_null!(NormalPage::next_page_mut(first_page), c"(first_page->next_page()) == nullptr");
         total_pages = total_pages.wrapping_add(1);
         let mut p = first_page;
         while !p.is_null() {
             let _cmp = cmp_eq_impl_ptr_4::<Space, OldSpace>(MutablePage::owner(p as *const MutablePage), faked_space);
             rt::check!(_cmp, v8_fatal, c"p->owner() == &faked_space");
-            p = NormalPage::next_page(p);
+            p = NormalPage::next_page_mut(p);
         }
         // Again, we should get n or n - 1 pages.
         let other = MemoryAllocator::allocate_page(
@@ -3104,10 +3034,10 @@ impl SpacesTestMemoryAllocatorTest {
             let _cmp = cmp_eq_impl_ptr_4::<Space, OldSpace>(MutablePage::owner(p as *const MutablePage), faked_space);
             rt::check!(_cmp, v8_fatal, c"p->owner() == &faked_space");
             page_count = page_count.wrapping_add(1);
-            p = NormalPage::next_page(p);
+            p = NormalPage::next_page_mut(p);
         }
         check_eq!(total_pages, page_count, c"total_pages == page_count");
-        let second_page = NormalPage::next_page(first_page);
+        let second_page = NormalPage::next_page_mut(first_page);
         check_not_null!(second_page, c"(second_page) != nullptr");
         // OldSpace's destructor will tear down the space and free up all pages.
     }
@@ -3117,36 +3047,51 @@ pub static SPACES_TEST_MEMORY_ALLOCATOR_TEST_TEST_INFO: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_spaces_test_memory_allocator_test_test_info() {
     *SPACES_TEST_MEMORY_ALLOCATOR_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrSpacesTestMemoryAllocatorTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"SpacesTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(t.live(), c"MemoryAllocator".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::construct(t_2.p(), {
-                <basic_string<i8>>::construct_with_s(t_3.p(), c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 724);
-            t_2.live()
-        }, get_type_id_test_with_heap_internals(), SuiteApiResolver::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::get_set_up_case_or_suite(c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(), 724), SuiteApiResolver::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::get_tear_down_case_or_suite(c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(), 724), UniquePtrSpacesTestMemoryAllocatorTest::release({
-            *t_4.p() = make_unique::<TestFactoryImplVtable<SpacesTestMemoryAllocatorTest>>(TestFactoryImplVtable::<SpacesTestMemoryAllocatorTest>::new_spaces_test_memory_allocator_test());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        make_and_register_test_info(
+            &mut rt::scoped(string::with_s(c"SpacesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            c"MemoryAllocator".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                724,
+            ))
+            .0,
+            get_type_id_test_with_heap_internals(),
+            SuiteApiResolver::<TestWithHeapInternals>::get_set_up_case_or_suite(
+                c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(),
+                724,
+            ),
+            SuiteApiResolver::<TestWithHeapInternals>::get_tear_down_case_or_suite(
+                c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(),
+                724,
+            ),
+            UniquePtrSpacesTestMemoryAllocatorTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<SpacesTestMemoryAllocatorTest>,
+                    UniquePtrSpacesTestMemoryAllocatorTest,
+                >(
+                    TestFactoryImpl::<SpacesTestMemoryAllocatorTest>::new_spaces_test_memory_allocator_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl SpacesTestMemoryAllocatorTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::construct(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
-        *(this as *mut *const rt::Table) =
-            &raw const SPACES_TEST_MEMORY_ALLOCATOR_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithHeapInternals::construct(this as *mut TestWithHeapInternals);
+        *(this as *mut *const rt::Table) = rt::table!(SPACES_TEST_MEMORY_ALLOCATOR_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::destroy(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithHeapInternals::destroy(this as *mut TestWithHeapInternals); }
 }
 
 #[repr(C)]
@@ -3180,7 +3125,7 @@ pub static SPACES_TEST_MEMORY_ALLOCATOR_TEST_VTABLE: rt::Const<(rt::VTable<Space
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SpacesTestComputeDiscardMemoryAreasTest {
-    pub base: WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
+    pub base: TestWithHeapInternals,
 }
 
 impl SpacesTestComputeDiscardMemoryAreasTest {
@@ -3190,7 +3135,7 @@ impl SpacesTestComputeDiscardMemoryAreasTest {
         check!(!optional::<AddressRegion>::to_bool_2(&raw const discard_area), c"!discard_area");
         discard_area = Sweeper::compute_discard_memory_area(0, page_size);
         let _cmp =
-            cmp_eq_impl_13::<usize, i32>((*optional::<AddressRegion>::arrow_mut(&raw mut discard_area)).begin(), 0);
+            cmp_eq_impl_i32_lhs::<usize>((*optional::<AddressRegion>::arrow_mut(&raw mut discard_area)).begin(), 0);
         rt::check!(_cmp, v8_fatal, c"discard_area->begin() == 0");
         check_eq_3!(
             (*optional::<AddressRegion>::arrow_mut(&raw mut discard_area)).size(),
@@ -3260,36 +3205,19 @@ pub static SPACES_TEST_COMPUTE_DISCARD_MEMORY_AREAS_TEST_TEST_INFO: rt::Late<*mu
 
 pub unsafe fn start_spaces_test_compute_discard_memory_areas_test_test_info() {
     *SPACES_TEST_COMPUTE_DISCARD_MEMORY_AREAS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrSpacesTestComputeDiscardMemoryAreasTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"SpacesTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(t.live(), c"ComputeDiscardMemoryAreas".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::construct(t_2.p(), {
-                <basic_string<i8>>::construct_with_s(t_3.p(), c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 765);
-            t_2.live()
-        }, get_type_id_test_with_heap_internals(), SuiteApiResolver::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::get_set_up_case_or_suite(c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(), 765), SuiteApiResolver::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::get_tear_down_case_or_suite(c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(), 765), UniquePtrSpacesTestComputeDiscardMemoryAreasTest::release({
-            *t_4.p() = make_unique::<TestFactoryImplVtable<SpacesTestComputeDiscardMemoryAreasTest>>(TestFactoryImplVtable::<SpacesTestComputeDiscardMemoryAreasTest>::new_spaces_test_compute_discard_memory_areas_test());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SpacesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ComputeDiscardMemoryAreas".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 765)).0, get_type_id_test_with_heap_internals(), SuiteApiResolver::<TestWithHeapInternals>::get_set_up_case_or_suite(c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(), 765), SuiteApiResolver::<TestWithHeapInternals>::get_tear_down_case_or_suite(c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(), 765), UniquePtrSpacesTestComputeDiscardMemoryAreasTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SpacesTestComputeDiscardMemoryAreasTest>, UniquePtrSpacesTestComputeDiscardMemoryAreasTest>(TestFactoryImpl::<SpacesTestComputeDiscardMemoryAreasTest>::new_spaces_test_compute_discard_memory_areas_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl SpacesTestComputeDiscardMemoryAreasTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::construct(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
-        *(this as *mut *const rt::Table) =
-            &raw const SPACES_TEST_COMPUTE_DISCARD_MEMORY_AREAS_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithHeapInternals::construct(this as *mut TestWithHeapInternals);
+        *(this as *mut *const rt::Table) = rt::table!(SPACES_TEST_COMPUTE_DISCARD_MEMORY_AREAS_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::destroy(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithHeapInternals::destroy(this as *mut TestWithHeapInternals); }
 }
 
 #[repr(C)]
@@ -3324,7 +3252,7 @@ pub static SPACES_TEST_COMPUTE_DISCARD_MEMORY_AREAS_TEST_VTABLE: rt::Const<(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SpacesTestSemiSpaceNewSpaceTest {
-    pub base: WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
+    pub base: TestWithHeapInternals,
 }
 
 impl SpacesTestSemiSpaceNewSpaceTest {
@@ -3332,10 +3260,14 @@ impl SpacesTestSemiSpaceNewSpaceTest {
         if FlagValues::SINGLE_GENERATION.to_bool() {
             return;
         }
-        let isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithCppHeap>::i_isolate(
-            this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
+        let isolate = WithIsolateScopeMixin::<
+            WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+        >::i_isolate(
+            this as *const WithIsolateScopeMixin<
+                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+            >,
         );
-        let heap = Isolate::heap(isolate);
+        let heap = Isolate::heap_mut(isolate);
         rt::object!(
             test_allocator_scope = TestMemoryAllocatorScope::construct(
                 isolate,
@@ -3345,15 +3277,7 @@ impl SpacesTestSemiSpaceNewSpaceTest {
         );
         let memory_allocator = TestMemoryAllocatorScope::allocator(test_allocator_scope);
         let mut allocation_info = LinearAllocationArea::new();
-        rt::scoped!(
-            UniquePtrSemiSpaceNewSpace,
-            new_space = make_unique_semi_space_new_space(
-                heap,
-                Heap::initial_semi_space_size(heap),
-                Heap::initial_semi_space_size(heap),
-                Heap::initial_semi_space_size(heap)
-            )
-        );
+        rt::scoped!(unique_ptr<SemiSpaceNewSpace, default_delete<SemiSpaceNewSpace>>, new_space = make_unique_semi_space_new_space(heap, Heap::initial_semi_space_size(heap), Heap::initial_semi_space_size(heap), Heap::initial_semi_space_size(heap)));
         rt::object!(
             allocator = MainAllocator::construct_with_local_heap(
                 Heap::main_thread_local_heap(heap),
@@ -3367,7 +3291,7 @@ impl SpacesTestSemiSpaceNewSpaceTest {
         while SemiSpaceNewSpace::available(new_space.arrow()) >= MAX_REGULAR_HEAP_OBJECT_SIZE as usize {
             let allocation = MainAllocator::allocate_raw(
                 allocator,
-                StrongAlias::<HeapObjectSizeTag, u32>::from_move(MAX_REGULAR_HEAP_OBJECT_SIZE as u32),
+                SafeHeapObjectSize::new(MAX_REGULAR_HEAP_OBJECT_SIZE as u32),
                 AllocationAlignment::TaggedAligned,
                 AllocationOrigin::Runtime,
                 AllocationHint::new(),
@@ -3381,7 +3305,7 @@ impl SpacesTestSemiSpaceNewSpaceTest {
             check!(SemiSpaceNewSpace::contains(new_space.arrow(), ho), c"new_space->Contains(ho)");
         }
         check_lt_4!(0, successful_allocations, c"0 < successful_allocations");
-        UniquePtrSemiSpaceNewSpace::reset_semi_space_new_space(
+        unique_ptr::<SemiSpaceNewSpace, default_delete<SemiSpaceNewSpace>>::reset_ptr::<(), (), ()>(
             &raw mut new_space,
             std::ptr::null_mut::<SemiSpaceNewSpace>(),
         );
@@ -3393,36 +3317,51 @@ pub static SPACES_TEST_SEMI_SPACE_NEW_SPACE_TEST_TEST_INFO: rt::Late<*mut TestIn
 
 pub unsafe fn start_spaces_test_semi_space_new_space_test_test_info() {
     *SPACES_TEST_SEMI_SPACE_NEW_SPACE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrSpacesTestSemiSpaceNewSpaceTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"SpacesTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(t.live(), c"SemiSpaceNewSpace".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::construct(t_2.p(), {
-                <basic_string<i8>>::construct_with_s(t_3.p(), c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 807);
-            t_2.live()
-        }, get_type_id_test_with_heap_internals(), SuiteApiResolver::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::get_set_up_case_or_suite(c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(), 807), SuiteApiResolver::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::get_tear_down_case_or_suite(c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(), 807), UniquePtrSpacesTestSemiSpaceNewSpaceTest::release({
-            *t_4.p() = make_unique::<TestFactoryImplVtable<SpacesTestSemiSpaceNewSpaceTest>>(TestFactoryImplVtable::<SpacesTestSemiSpaceNewSpaceTest>::new_spaces_test_semi_space_new_space_test());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        make_and_register_test_info(
+            &mut rt::scoped(string::with_s(c"SpacesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            c"SemiSpaceNewSpace".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                807,
+            ))
+            .0,
+            get_type_id_test_with_heap_internals(),
+            SuiteApiResolver::<TestWithHeapInternals>::get_set_up_case_or_suite(
+                c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(),
+                807,
+            ),
+            SuiteApiResolver::<TestWithHeapInternals>::get_tear_down_case_or_suite(
+                c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(),
+                807,
+            ),
+            UniquePtrSpacesTestSemiSpaceNewSpaceTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<SpacesTestSemiSpaceNewSpaceTest>,
+                    UniquePtrSpacesTestSemiSpaceNewSpaceTest,
+                >(
+                    TestFactoryImpl::<SpacesTestSemiSpaceNewSpaceTest>::new_spaces_test_semi_space_new_space_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl SpacesTestSemiSpaceNewSpaceTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::construct(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
-        *(this as *mut *const rt::Table) =
-            &raw const SPACES_TEST_SEMI_SPACE_NEW_SPACE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithHeapInternals::construct(this as *mut TestWithHeapInternals);
+        *(this as *mut *const rt::Table) = rt::table!(SPACES_TEST_SEMI_SPACE_NEW_SPACE_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::destroy(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithHeapInternals::destroy(this as *mut TestWithHeapInternals); }
 }
 
 #[repr(C)]
@@ -3457,7 +3396,7 @@ pub static SPACES_TEST_SEMI_SPACE_NEW_SPACE_TEST_VTABLE: rt::Const<(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SpacesTestPagedNewSpaceTest {
-    pub base: WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
+    pub base: TestWithHeapInternals,
 }
 
 impl SpacesTestPagedNewSpaceTest {
@@ -3466,16 +3405,22 @@ impl SpacesTestPagedNewSpaceTest {
             return;
         }
         rt::object!(
-            manual_gc_scope = ManualGCScope::construct(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithCppHeap,
+            manual_gc_scope = ManualGCScope::construct(WithIsolateScopeMixin::<
+                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             >::i_isolate(
-                this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>
+                this as *const WithIsolateScopeMixin<
+                    WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+                >
             ))
         );
-        let isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithCppHeap>::i_isolate(
-            this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
+        let isolate = WithIsolateScopeMixin::<
+            WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+        >::i_isolate(
+            this as *const WithIsolateScopeMixin<
+                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+            >,
         );
-        let heap = Isolate::heap(isolate);
+        let heap = Isolate::heap_mut(isolate);
         rt::object!(
             test_allocator_scope = TestMemoryAllocatorScope::construct(
                 isolate,
@@ -3485,15 +3430,7 @@ impl SpacesTestPagedNewSpaceTest {
         );
         let memory_allocator = TestMemoryAllocatorScope::allocator(test_allocator_scope);
         let mut allocation_info = LinearAllocationArea::new();
-        rt::scoped!(
-            UniquePtrPagedNewSpace,
-            new_space = make_unique_paged_new_space(
-                heap,
-                Heap::initial_semi_space_size(heap),
-                Heap::initial_semi_space_size(heap),
-                Heap::initial_semi_space_size(heap)
-            )
-        );
+        rt::scoped!(unique_ptr<PagedNewSpace, default_delete<PagedNewSpace>>, new_space = make_unique_paged_new_space(heap, Heap::initial_semi_space_size(heap), Heap::initial_semi_space_size(heap), Heap::initial_semi_space_size(heap)));
         rt::object!(
             allocator = MainAllocator::construct_with_local_heap(
                 Heap::main_thread_local_heap(heap),
@@ -3502,12 +3439,12 @@ impl SpacesTestPagedNewSpaceTest {
                 &raw mut allocation_info
             )
         );
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::grow_new_space_to_maximum_capacity(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
+        TestWithHeapInternals::grow_new_space_to_maximum_capacity(this as *mut TestWithHeapInternals);
         let mut successful_allocations: usize = 0;
         loop {
             let allocation = MainAllocator::allocate_raw(
                 allocator,
-                StrongAlias::<HeapObjectSizeTag, u32>::from_move(MAX_REGULAR_HEAP_OBJECT_SIZE as u32),
+                SafeHeapObjectSize::new(MAX_REGULAR_HEAP_OBJECT_SIZE as u32),
                 AllocationAlignment::TaggedAligned,
                 AllocationOrigin::Runtime,
                 AllocationHint::new(),
@@ -3521,7 +3458,10 @@ impl SpacesTestPagedNewSpaceTest {
             check!(PagedNewSpace::contains(new_space.arrow(), ho), c"new_space->Contains(ho)");
         }
         check_lt_4!(0, successful_allocations, c"0 < successful_allocations");
-        UniquePtrPagedNewSpace::reset_paged_new_space(&raw mut new_space, std::ptr::null_mut::<PagedNewSpace>());
+        unique_ptr::<PagedNewSpace, default_delete<PagedNewSpace>>::reset_ptr::<(), (), ()>(
+            &raw mut new_space,
+            std::ptr::null_mut::<PagedNewSpace>(),
+        );
         MemoryAllocator::release_pooled_chunks_immediately(memory_allocator);
     }
 }
@@ -3530,36 +3470,51 @@ pub static SPACES_TEST_PAGED_NEW_SPACE_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_spaces_test_paged_new_space_test_test_info() {
     *SPACES_TEST_PAGED_NEW_SPACE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrSpacesTestPagedNewSpaceTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"SpacesTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(t.live(), c"PagedNewSpace".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::construct(t_2.p(), {
-                <basic_string<i8>>::construct_with_s(t_3.p(), c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 839);
-            t_2.live()
-        }, get_type_id_test_with_heap_internals(), SuiteApiResolver::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::get_set_up_case_or_suite(c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(), 839), SuiteApiResolver::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::get_tear_down_case_or_suite(c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(), 839), UniquePtrSpacesTestPagedNewSpaceTest::release({
-            *t_4.p() = make_unique::<TestFactoryImplVtable<SpacesTestPagedNewSpaceTest>>(TestFactoryImplVtable::<SpacesTestPagedNewSpaceTest>::new_spaces_test_paged_new_space_test());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        make_and_register_test_info(
+            &mut rt::scoped(string::with_s(c"SpacesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            c"PagedNewSpace".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                839,
+            ))
+            .0,
+            get_type_id_test_with_heap_internals(),
+            SuiteApiResolver::<TestWithHeapInternals>::get_set_up_case_or_suite(
+                c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(),
+                839,
+            ),
+            SuiteApiResolver::<TestWithHeapInternals>::get_tear_down_case_or_suite(
+                c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(),
+                839,
+            ),
+            UniquePtrSpacesTestPagedNewSpaceTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<SpacesTestPagedNewSpaceTest>,
+                    UniquePtrSpacesTestPagedNewSpaceTest,
+                >(
+                    TestFactoryImpl::<SpacesTestPagedNewSpaceTest>::new_spaces_test_paged_new_space_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl SpacesTestPagedNewSpaceTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::construct(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
-        *(this as *mut *const rt::Table) =
-            &raw const SPACES_TEST_PAGED_NEW_SPACE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithHeapInternals::construct(this as *mut TestWithHeapInternals);
+        *(this as *mut *const rt::Table) = rt::table!(SPACES_TEST_PAGED_NEW_SPACE_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::destroy(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithHeapInternals::destroy(this as *mut TestWithHeapInternals); }
 }
 
 #[repr(C)]
@@ -3593,19 +3548,13 @@ pub static SPACES_TEST_PAGED_NEW_SPACE_TEST_VTABLE: rt::Const<(rt::VTable<Spaces
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SpacesTestWithSmallHeapOldSpaceTest {
-    pub base: WithHeapInternalsTest,
+    pub base: WithHeapInternals<WithInternalIsolateMixin<WithIsolateScopeMixinTest>>,
 }
 
 impl SpacesTestWithSmallHeapOldSpaceTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let isolate = WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithSmallHeapFlagsMixinWithDefaultPlatformMixinWithCppHeap,
-        >::i_isolate(
-            this as *const WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithSmallHeapFlagsMixinWithDefaultPlatformMixinWithCppHeap,
-            >,
-        );
-        let heap = Isolate::heap(isolate);
+        let isolate = WithIsolateScopeMixinTest::i_isolate(this as *const WithIsolateScopeMixinTest);
+        let heap = Isolate::heap_mut(isolate);
         rt::object!(
             test_allocator_scope = TestMemoryAllocatorScope::construct(
                 isolate,
@@ -3614,7 +3563,7 @@ impl SpacesTestWithSmallHeapOldSpaceTest {
             )
         );
         let mut allocation_info = LinearAllocationArea::new();
-        rt::scoped!(UniquePtrOldSpace, old_space = make_unique_heap::<OldSpace>(heap));
+        rt::scoped!(unique_ptr<OldSpace, default_delete<OldSpace>>, old_space = make_unique_heap::<OldSpace>(heap));
         rt::object!(
             allocator = MainAllocator::construct_with_local_heap(
                 Heap::main_thread_local_heap(heap),
@@ -3628,7 +3577,7 @@ impl SpacesTestWithSmallHeapOldSpaceTest {
         loop {
             let allocation = MainAllocator::allocate_raw(
                 allocator,
-                StrongAlias::<HeapObjectSizeTag, u32>::from_move(obj_size as u32),
+                SafeHeapObjectSize::new(obj_size as u32),
                 AllocationAlignment::TaggedAligned,
                 AllocationOrigin::Runtime,
                 AllocationHint::new(),
@@ -3655,58 +3604,25 @@ pub static SPACES_TEST_WITH_SMALL_HEAP_OLD_SPACE_TEST_TEST_INFO: rt::Late<*mut T
 
 pub unsafe fn start_spaces_test_with_small_heap_old_space_test_test_info() {
     *SPACES_TEST_WITH_SMALL_HEAP_OLD_SPACE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrSpacesTestWithSmallHeapOldSpaceTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"SpacesTestWithSmallHeap".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"OldSpace".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    872,
-                );
-                t_2.live()
-            },
-            get_type_id_with_small_heap_flags_mixin(),
-            SuiteApiResolver::<WithHeapInternalsTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(),
-                872,
-            ),
-            SuiteApiResolver::<WithHeapInternalsTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(),
-                872,
-            ),
-            UniquePtrSpacesTestWithSmallHeapOldSpaceTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<SpacesTestWithSmallHeapOldSpaceTest>>(TestFactoryImplVtable::<SpacesTestWithSmallHeapOldSpaceTest>::new_spaces_test_with_small_heap_old_space_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SpacesTestWithSmallHeap".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"OldSpace".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 872)).0, get_type_id_with_small_heap_flags_mixin(), SuiteApiResolver::<WithHeapInternals<WithInternalIsolateMixin<WithIsolateScopeMixinTest>>>::get_set_up_case_or_suite(c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(), 872), SuiteApiResolver::<WithHeapInternals<WithInternalIsolateMixin<WithIsolateScopeMixinTest>>>::get_tear_down_case_or_suite(c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(), 872), UniquePtrSpacesTestWithSmallHeapOldSpaceTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SpacesTestWithSmallHeapOldSpaceTest>, UniquePtrSpacesTestWithSmallHeapOldSpaceTest>(TestFactoryImpl::<SpacesTestWithSmallHeapOldSpaceTest>::new_spaces_test_with_small_heap_old_space_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl SpacesTestWithSmallHeapOldSpaceTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithHeapInternalsTest::construct(this as *mut WithHeapInternalsTest);
-        *(this as *mut *const rt::Table) =
-            &raw const SPACES_TEST_WITH_SMALL_HEAP_OLD_SPACE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        WithHeapInternals::<WithInternalIsolateMixin<WithIsolateScopeMixinTest>>::construct(
+            this as *mut WithHeapInternals<WithInternalIsolateMixin<WithIsolateScopeMixinTest>>,
+        );
+        *(this as *mut *const rt::Table) = rt::table!(SPACES_TEST_WITH_SMALL_HEAP_OLD_SPACE_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WithHeapInternalsTest::destroy(this as *mut WithHeapInternalsTest); }
+    pub unsafe fn destroy(this: *mut Self) {
+        WithHeapInternals::<WithInternalIsolateMixin<WithIsolateScopeMixinTest>>::destroy(
+            this as *mut WithHeapInternals<WithInternalIsolateMixin<WithIsolateScopeMixinTest>>,
+        );
+    }
 }
 
 #[repr(C)]
@@ -3741,20 +3657,14 @@ pub static SPACES_TEST_WITH_SMALL_HEAP_OLD_SPACE_TEST_VTABLE: rt::Const<(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SpacesTestWithSmallHeapOldLargeObjectSpaceTest {
-    pub base: WithHeapInternalsTest,
+    pub base: WithHeapInternals<WithInternalIsolateMixin<WithIsolateScopeMixinTest>>,
 }
 
 impl SpacesTestWithSmallHeapOldLargeObjectSpaceTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let isolate = WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithSmallHeapFlagsMixinWithDefaultPlatformMixinWithCppHeap,
-        >::i_isolate(
-            this as *const WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithSmallHeapFlagsMixinWithDefaultPlatformMixinWithCppHeap,
-            >,
-        );
-        let heap = Isolate::heap(isolate);
-        rt::scoped!(UniquePtrOldLargeObjectSpace, lo = make_unique_heap::<OldLargeObjectSpace>(heap));
+        let isolate = WithIsolateScopeMixinTest::i_isolate(this as *const WithIsolateScopeMixinTest);
+        let heap = Isolate::heap_mut(isolate);
+        rt::scoped!(unique_ptr<OldLargeObjectSpace, default_delete<OldLargeObjectSpace>>, lo = make_unique_heap::<OldLargeObjectSpace>(heap));
         // Handles must not outlive the detached space they point into.
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let lo_size = NormalPage::PAGE_SIZE;
@@ -3806,58 +3716,25 @@ pub static SPACES_TEST_WITH_SMALL_HEAP_OLD_LARGE_OBJECT_SPACE_TEST_TEST_INFO: rt
 
 pub unsafe fn start_spaces_test_with_small_heap_old_large_object_space_test_test_info() {
     *SPACES_TEST_WITH_SMALL_HEAP_OLD_LARGE_OBJECT_SPACE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrSpacesTestWithSmallHeapOldLargeObjectSpaceTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"SpacesTestWithSmallHeap".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"OldLargeObjectSpace".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    898,
-                );
-                t_2.live()
-            },
-            get_type_id_with_small_heap_flags_mixin(),
-            SuiteApiResolver::<WithHeapInternalsTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(),
-                898,
-            ),
-            SuiteApiResolver::<WithHeapInternalsTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(),
-                898,
-            ),
-            UniquePtrSpacesTestWithSmallHeapOldLargeObjectSpaceTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<SpacesTestWithSmallHeapOldLargeObjectSpaceTest>>(TestFactoryImplVtable::<SpacesTestWithSmallHeapOldLargeObjectSpaceTest>::new_spaces_test_with_small_heap_old_large_object_space_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SpacesTestWithSmallHeap".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"OldLargeObjectSpace".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 898)).0, get_type_id_with_small_heap_flags_mixin(), SuiteApiResolver::<WithHeapInternals<WithInternalIsolateMixin<WithIsolateScopeMixinTest>>>::get_set_up_case_or_suite(c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(), 898), SuiteApiResolver::<WithHeapInternals<WithInternalIsolateMixin<WithIsolateScopeMixinTest>>>::get_tear_down_case_or_suite(c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(), 898), UniquePtrSpacesTestWithSmallHeapOldLargeObjectSpaceTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SpacesTestWithSmallHeapOldLargeObjectSpaceTest>, UniquePtrSpacesTestWithSmallHeapOldLargeObjectSpaceTest>(TestFactoryImpl::<SpacesTestWithSmallHeapOldLargeObjectSpaceTest>::new_spaces_test_with_small_heap_old_large_object_space_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl SpacesTestWithSmallHeapOldLargeObjectSpaceTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithHeapInternalsTest::construct(this as *mut WithHeapInternalsTest);
-        *(this as *mut *const rt::Table) =
-            &raw const SPACES_TEST_WITH_SMALL_HEAP_OLD_LARGE_OBJECT_SPACE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        WithHeapInternals::<WithInternalIsolateMixin<WithIsolateScopeMixinTest>>::construct(
+            this as *mut WithHeapInternals<WithInternalIsolateMixin<WithIsolateScopeMixinTest>>,
+        );
+        *(this as *mut *const rt::Table) = rt::table!(SPACES_TEST_WITH_SMALL_HEAP_OLD_LARGE_OBJECT_SPACE_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WithHeapInternalsTest::destroy(this as *mut WithHeapInternalsTest); }
+    pub unsafe fn destroy(this: *mut Self) {
+        WithHeapInternals::<WithInternalIsolateMixin<WithIsolateScopeMixinTest>>::destroy(
+            this as *mut WithHeapInternals<WithInternalIsolateMixin<WithIsolateScopeMixinTest>>,
+        );
+    }
 }
 
 #[repr(C)]
@@ -3897,13 +3774,17 @@ pub static SPACES_TEST_WITH_SMALL_HEAP_OLD_LARGE_OBJECT_SPACE_TEST_VTABLE: rt::C
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SpacesTestSizeOfInitialHeapTest {
-    pub base: WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
+    pub base: TestWithHeapInternals,
 }
 
 impl SpacesTestSizeOfInitialHeapTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithCppHeap>::i_isolate(
-            this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
+        let isolate = WithIsolateScopeMixin::<
+            WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+        >::i_isolate(
+            this as *const WithIsolateScopeMixin<
+                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+            >,
         );
         // Bootstrapping without a snapshot causes more allocations.
         if !Isolate::snapshot_available(isolate) {
@@ -3911,8 +3792,8 @@ impl SpacesTestSizeOfInitialHeapTest {
         }
         rt::object!(manual_gc_scope = ManualGCScope::construct(isolate));
         let context = Context::make(
-            WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+            WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             ),
             std::ptr::null_mut::<ExtensionConfiguration>(),
             MaybeLocal::<ObjectTemplate>::new(),
@@ -3928,23 +3809,25 @@ impl SpacesTestSizeOfInitialHeapTest {
             &mut v8_object::Object::get(
                 Local::<v8_object::Object>::arrow(&Context::global(Local::<Context>::arrow(&raw const context))),
                 context,
-                Local::<Value>::from_local(
-                    WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithCppHeap>::new_string(
-                        this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
-                        c"assertEquals".as_ptr(),
-                    ),
-                ),
+                Local::<Value>::from_local(WithIsolateScopeMixin::<
+                    WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+                >::new_string(
+                    this as *mut WithIsolateScopeMixin<
+                        WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+                    >,
+                    c"assertEquals".as_ptr(),
+                )),
             ),
         ))) {
             return;
         }
         // Initial size of LO_SPACE
-        let object = Heap::lo_space(Isolate::heap(isolate)) as *const LargeObjectSpace;
-        let initial_lo_space: usize = LargeObjectSpace::size(object);
+        let initial_lo_space =
+            LargeObjectSpace::size(Heap::lo_space(Isolate::heap_mut(isolate)) as *const LargeObjectSpace);
         let max_initial_size_per_space = (2 * MB) as usize;
         // Freshly initialized VM gets by with the snapshot size (which is below
         // kMaxInitialSizePerSpace per space).
-        let heap = Isolate::heap(isolate);
+        let heap = Isolate::heap_mut(isolate);
         let mut i = AllocationSpace::FIRST_GROWABLE_PAGED_SPACE as i32;
         while i <= AllocationSpace::LAST_GROWABLE_PAGED_SPACE as i32 {
             'next: {
@@ -3956,17 +3839,24 @@ impl SpacesTestSizeOfInitialHeapTest {
                     break 'next;
                 }
                 // Check that the initial heap is also below the limit.
-                let object_2 = Heap::paged_space(heap, i) as *const BaseSpace;
-                let _cmp = cmp_le_impl_usize(BaseSpace::committed_memory(object_2), max_initial_size_per_space);
-                rt::check!(_cmp, v8_fatal, c"heap->paged_space(i)->CommittedMemory() <= kMaxInitialSizePerSpace");
+                check_le!(
+                    BaseSpace::committed_memory(Heap::paged_space(heap, i) as *const BaseSpace),
+                    max_initial_size_per_space,
+                    c"heap->paged_space(i)->CommittedMemory() <= kMaxInitialSizePerSpace"
+                );
             }
             i += 1;
         }
-        WithInternalIsolateMixin::<WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>>::run_js_object(this as *mut WithInternalIsolateMixin<WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>>, c"/*empty*/".as_ptr());
+        WithInternalIsolateMixinWithCppHeap::run_js_object(
+            this as *mut WithInternalIsolateMixinWithCppHeap,
+            c"/*empty*/".as_ptr(),
+        );
         // No large objects required to perform the above steps.
-        let object_2 = Heap::lo_space(Isolate::heap(isolate)) as *const LargeObjectSpace;
-        let _cmp = cmp_eq_impl_usize_2(initial_lo_space, LargeObjectSpace::size(object_2));
-        rt::check!(_cmp, v8_fatal, c"initial_lo_space == static_cast<size_t>(isolate->heap()->lo_space()->Size())");
+        check_eq_3!(
+            initial_lo_space,
+            LargeObjectSpace::size(Heap::lo_space(Isolate::heap_mut(isolate)) as *const LargeObjectSpace),
+            c"initial_lo_space == static_cast<size_t>(isolate->heap()->lo_space()->Size())"
+        );
     }
 }
 
@@ -3974,30 +3864,47 @@ pub static SPACES_TEST_SIZE_OF_INITIAL_HEAP_TEST_TEST_INFO: rt::Late<*mut TestIn
 
 pub unsafe fn start_spaces_test_size_of_initial_heap_test_test_info() {
     *SPACES_TEST_SIZE_OF_INITIAL_HEAP_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrSpacesTestSizeOfInitialHeapTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"SpacesTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(t.live(), c"SizeOfInitialHeap".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::construct(t_2.p(), {
-                <basic_string<i8>>::construct_with_s(t_3.p(), c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 942);
-            t_2.live()
-        }, get_type_id_test_with_heap_internals(), SuiteApiResolver::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::get_set_up_case_or_suite(c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(), 942), SuiteApiResolver::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::get_tear_down_case_or_suite(c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(), 942), UniquePtrSpacesTestSizeOfInitialHeapTest::release({
-            *t_4.p() = make_unique::<TestFactoryImplVtable<SpacesTestSizeOfInitialHeapTest>>(TestFactoryImplVtable::<SpacesTestSizeOfInitialHeapTest>::new_spaces_test_size_of_initial_heap_test());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        make_and_register_test_info(
+            &mut rt::scoped(string::with_s(c"SpacesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            c"SizeOfInitialHeap".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                942,
+            ))
+            .0,
+            get_type_id_test_with_heap_internals(),
+            SuiteApiResolver::<TestWithHeapInternals>::get_set_up_case_or_suite(
+                c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(),
+                942,
+            ),
+            SuiteApiResolver::<TestWithHeapInternals>::get_tear_down_case_or_suite(
+                c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(),
+                942,
+            ),
+            UniquePtrSpacesTestSizeOfInitialHeapTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<SpacesTestSizeOfInitialHeapTest>,
+                    UniquePtrSpacesTestSizeOfInitialHeapTest,
+                >(
+                    TestFactoryImpl::<SpacesTestSizeOfInitialHeapTest>::new_spaces_test_size_of_initial_heap_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl SpacesTestSizeOfInitialHeapTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::construct(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
-        *(this as *mut *const rt::Table) =
-            &raw const SPACES_TEST_SIZE_OF_INITIAL_HEAP_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithHeapInternals::construct(this as *mut TestWithHeapInternals);
+        *(this as *mut *const rt::Table) = rt::table!(SPACES_TEST_SIZE_OF_INITIAL_HEAP_TEST_VTABLE);
         // The test verifies that committed size of a space is less then some threshold.
         // Debug builds pull in all sorts of additional instrumentation that increases
         // heap sizes. E.g. CSA_DCHECK creates on-heap strings for error messages. These
@@ -4006,9 +3913,7 @@ impl SpacesTestSizeOfInitialHeapTest {
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::destroy(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithHeapInternals::destroy(this as *mut TestWithHeapInternals); }
 }
 
 #[repr(C)]
@@ -4043,7 +3948,7 @@ pub static SPACES_TEST_SIZE_OF_INITIAL_HEAP_TEST_VTABLE: rt::Const<(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SpacesTestRegress777177Test {
-    pub base: WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
+    pub base: TestWithHeapInternals,
 }
 
 impl SpacesTestRegress777177Test {
@@ -4052,8 +3957,8 @@ impl SpacesTestRegress777177Test {
         FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).stress_concurrent_allocation, false); // For simulate_full_space.
         rt::object!(
             context_scope = ContextScope::construct(Context::make(
-                WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-                    this as *const WithIsolateMixinTestWithPlatformWithCppHeap
+                WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                    this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>
                 ),
                 std::ptr::null_mut::<ExtensionConfiguration>(),
                 MaybeLocal::<ObjectTemplate>::new(),
@@ -4064,10 +3969,13 @@ impl SpacesTestRegress777177Test {
                 DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>())
             ))
         );
-        let heap =
-            Isolate::heap(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithCppHeap>::i_isolate(
-                this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
-            ));
+        let heap = Isolate::heap_mut(WithIsolateScopeMixin::<
+            WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+        >::i_isolate(
+            this as *const WithIsolateScopeMixin<
+                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+            >,
+        ));
         let old_space = Heap::old_space(heap);
         let old_space_allocator = HeapAllocator::old_space_allocator(Heap::allocator(heap));
         let mut observer = Observer::new(128);
@@ -4079,10 +3987,10 @@ impl SpacesTestRegress777177Test {
         {
             // Ensure a new linear allocation area on a fresh page.
             let _always_allocate = rt::scoped(AlwaysAllocateScopeForTesting::new(heap));
-            WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::simulate_full_space(old_space as *mut PagedSpace);
+            TestWithHeapInternals::simulate_full_space(old_space as *mut PagedSpace);
             let result = MainAllocator::allocate_raw(
                 old_space_allocator,
-                StrongAlias::<HeapObjectSizeTag, u32>::from_move(filler_size as u32),
+                SafeHeapObjectSize::new(filler_size as u32),
                 AllocationAlignment::TaggedAligned,
                 AllocationOrigin::Runtime,
                 AllocationHint::new(),
@@ -4092,7 +4000,7 @@ impl SpacesTestRegress777177Test {
                 heap,
                 obj.address(),
                 filler_size,
-                StrongAlias::<ClearFreedMemoryModeTag, bool>::from_move(false),
+                ClearFreedMemoryMode::new(false),
                 optional::<AllocationType>::new_allocation_type(),
             );
         }
@@ -4100,7 +4008,7 @@ impl SpacesTestRegress777177Test {
         // top_on_previous_step to the next page.
         let result = MainAllocator::allocate_raw(
             old_space_allocator,
-            StrongAlias::<HeapObjectSizeTag, u32>::from_move(max_object_size as u32),
+            SafeHeapObjectSize::new(max_object_size as u32),
             AllocationAlignment::TaggedAligned,
             AllocationOrigin::Runtime,
             AllocationHint::new(),
@@ -4116,7 +4024,7 @@ impl SpacesTestRegress777177Test {
         // This triggers assert in crbug.com/777177.
         let result = MainAllocator::allocate_raw(
             old_space_allocator,
-            StrongAlias::<HeapObjectSizeTag, u32>::from_move(filler_size as u32),
+            SafeHeapObjectSize::new(filler_size as u32),
             AllocationAlignment::TaggedAligned,
             AllocationOrigin::Runtime,
             AllocationHint::new(),
@@ -4126,7 +4034,7 @@ impl SpacesTestRegress777177Test {
             heap,
             obj.address(),
             filler_size,
-            StrongAlias::<ClearFreedMemoryModeTag, bool>::from_move(false),
+            ClearFreedMemoryMode::new(false),
             optional::<AllocationType>::new_allocation_type(),
         );
         MainAllocator::remove_allocation_observer(old_space_allocator, &raw mut observer as *mut AllocationObserver);
@@ -4137,36 +4045,51 @@ pub static SPACES_TEST_REGRESS777177_TEST_TEST_INFO: rt::Late<*mut TestInfo> = r
 
 pub unsafe fn start_spaces_test_regress777177_test_test_info() {
     *SPACES_TEST_REGRESS777177_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrSpacesTestRegress777177Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"SpacesTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(t.live(), c"Regress777177".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::construct(t_2.p(), {
-                <basic_string<i8>>::construct_with_s(t_3.p(), c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 991);
-            t_2.live()
-        }, get_type_id_test_with_heap_internals(), SuiteApiResolver::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::get_set_up_case_or_suite(c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(), 991), SuiteApiResolver::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::get_tear_down_case_or_suite(c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(), 991), UniquePtrSpacesTestRegress777177Test::release({
-            *t_4.p() = make_unique::<TestFactoryImplVtable<SpacesTestRegress777177Test>>(TestFactoryImplVtable::<SpacesTestRegress777177Test>::new_spaces_test_regress777177_test());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        make_and_register_test_info(
+            &mut rt::scoped(string::with_s(c"SpacesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            c"Regress777177".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                991,
+            ))
+            .0,
+            get_type_id_test_with_heap_internals(),
+            SuiteApiResolver::<TestWithHeapInternals>::get_set_up_case_or_suite(
+                c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(),
+                991,
+            ),
+            SuiteApiResolver::<TestWithHeapInternals>::get_tear_down_case_or_suite(
+                c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(),
+                991,
+            ),
+            UniquePtrSpacesTestRegress777177Test::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<SpacesTestRegress777177Test>,
+                    UniquePtrSpacesTestRegress777177Test,
+                >(
+                    TestFactoryImpl::<SpacesTestRegress777177Test>::new_spaces_test_regress777177_test()
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl SpacesTestRegress777177Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::construct(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
-        *(this as *mut *const rt::Table) =
-            &raw const SPACES_TEST_REGRESS777177_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithHeapInternals::construct(this as *mut TestWithHeapInternals);
+        *(this as *mut *const rt::Table) = rt::table!(SPACES_TEST_REGRESS777177_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::destroy(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithHeapInternals::destroy(this as *mut TestWithHeapInternals); }
 }
 
 #[repr(C)]
@@ -4200,7 +4123,7 @@ pub static SPACES_TEST_REGRESS777177_TEST_VTABLE: rt::Const<(rt::VTable<SpacesTe
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SpacesTestRegress791582Test {
-    pub base: WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
+    pub base: TestWithHeapInternals,
 }
 
 impl SpacesTestRegress791582Test {
@@ -4210,8 +4133,8 @@ impl SpacesTestRegress791582Test {
         }
         rt::object!(
             context_scope = ContextScope::construct(Context::make(
-                WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-                    this as *const WithIsolateMixinTestWithPlatformWithCppHeap
+                WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                    this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>
                 ),
                 std::ptr::null_mut::<ExtensionConfiguration>(),
                 MaybeLocal::<ObjectTemplate>::new(),
@@ -4222,12 +4145,16 @@ impl SpacesTestRegress791582Test {
                 DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>())
             ))
         );
-        let isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithCppHeap>::i_isolate(
-            this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
+        let isolate = WithIsolateScopeMixin::<
+            WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+        >::i_isolate(
+            this as *const WithIsolateScopeMixin<
+                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+            >,
         );
-        let heap = Isolate::heap(isolate);
+        let heap = Isolate::heap_mut(isolate);
         let new_space_allocator = HeapAllocator::new_space_allocator(Heap::allocator(heap));
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::grow_new_space_to_maximum_capacity(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
+        TestWithHeapInternals::grow_new_space_to_maximum_capacity(this as *mut TestWithHeapInternals);
         let until_page_end = Heap::new_space_limit(heap).wrapping_sub(Heap::new_space_top(heap)) as i32;
         if !is_aligned_i32_i32(until_page_end, TAGGED_SIZE) {
             // The test works if the size of allocation area size is a multiple of
@@ -4240,7 +4167,7 @@ impl SpacesTestRegress791582Test {
         MainAllocator::add_allocation_observer(new_space_allocator, &raw mut observer as *mut AllocationObserver);
         let result = MainAllocator::allocate_raw(
             new_space_allocator,
-            StrongAlias::<HeapObjectSizeTag, u32>::from_move(until_page_end as u32),
+            SafeHeapObjectSize::new(until_page_end as u32),
             AllocationAlignment::TaggedAligned,
             AllocationOrigin::Runtime,
             AllocationHint::new(),
@@ -4250,7 +4177,7 @@ impl SpacesTestRegress791582Test {
             heap,
             obj.address(),
             until_page_end,
-            StrongAlias::<ClearFreedMemoryModeTag, bool>::from_move(false),
+            ClearFreedMemoryMode::new(false),
             optional::<AllocationType>::new_allocation_type(),
         );
         // Simulate allocation folding moving the top pointer back.
@@ -4259,7 +4186,7 @@ impl SpacesTestRegress791582Test {
         // This triggers assert in crbug.com/791582
         let result = MainAllocator::allocate_raw(
             new_space_allocator,
-            StrongAlias::<HeapObjectSizeTag, u32>::from_move(256),
+            SafeHeapObjectSize::new(256),
             AllocationAlignment::TaggedAligned,
             AllocationOrigin::Runtime,
             AllocationHint::new(),
@@ -4269,7 +4196,7 @@ impl SpacesTestRegress791582Test {
             heap,
             obj.address(),
             256,
-            StrongAlias::<ClearFreedMemoryModeTag, bool>::from_move(false),
+            ClearFreedMemoryMode::new(false),
             optional::<AllocationType>::new_allocation_type(),
         );
         MainAllocator::remove_allocation_observer(new_space_allocator, &raw mut observer as *mut AllocationObserver);
@@ -4280,36 +4207,51 @@ pub static SPACES_TEST_REGRESS791582_TEST_TEST_INFO: rt::Late<*mut TestInfo> = r
 
 pub unsafe fn start_spaces_test_regress791582_test_test_info() {
     *SPACES_TEST_REGRESS791582_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrSpacesTestRegress791582Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"SpacesTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(t.live(), c"Regress791582".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::construct(t_2.p(), {
-                <basic_string<i8>>::construct_with_s(t_3.p(), c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 1041);
-            t_2.live()
-        }, get_type_id_test_with_heap_internals(), SuiteApiResolver::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::get_set_up_case_or_suite(c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(), 1041), SuiteApiResolver::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::get_tear_down_case_or_suite(c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(), 1041), UniquePtrSpacesTestRegress791582Test::release({
-            *t_4.p() = make_unique::<TestFactoryImplVtable<SpacesTestRegress791582Test>>(TestFactoryImplVtable::<SpacesTestRegress791582Test>::new_spaces_test_regress791582_test());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        make_and_register_test_info(
+            &mut rt::scoped(string::with_s(c"SpacesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            c"Regress791582".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                1041,
+            ))
+            .0,
+            get_type_id_test_with_heap_internals(),
+            SuiteApiResolver::<TestWithHeapInternals>::get_set_up_case_or_suite(
+                c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(),
+                1041,
+            ),
+            SuiteApiResolver::<TestWithHeapInternals>::get_tear_down_case_or_suite(
+                c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(),
+                1041,
+            ),
+            UniquePtrSpacesTestRegress791582Test::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<SpacesTestRegress791582Test>,
+                    UniquePtrSpacesTestRegress791582Test,
+                >(
+                    TestFactoryImpl::<SpacesTestRegress791582Test>::new_spaces_test_regress791582_test()
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl SpacesTestRegress791582Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::construct(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
-        *(this as *mut *const rt::Table) =
-            &raw const SPACES_TEST_REGRESS791582_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithHeapInternals::construct(this as *mut TestWithHeapInternals);
+        *(this as *mut *const rt::Table) = rt::table!(SPACES_TEST_REGRESS791582_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::destroy(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithHeapInternals::destroy(this as *mut TestWithHeapInternals); }
 }
 
 #[repr(C)]
@@ -4343,15 +4285,19 @@ pub static SPACES_TEST_REGRESS791582_TEST_VTABLE: rt::Const<(rt::VTable<SpacesTe
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SpacesTestNoMemoryForNewPageTest {
-    pub base: WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
+    pub base: TestWithHeapInternals,
 }
 
 impl SpacesTestNoMemoryForNewPageTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithCppHeap>::i_isolate(
-            this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
+        let isolate = WithIsolateScopeMixin::<
+            WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+        >::i_isolate(
+            this as *const WithIsolateScopeMixin<
+                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+            >,
         );
-        let heap = Isolate::heap(isolate);
+        let heap = Isolate::heap_mut(isolate);
         // Memory allocator that will fail to allocate any pages.
         let mut failing_allocator = FailingPageAllocator::new();
         rt::object!(
@@ -4374,36 +4320,51 @@ pub static SPACES_TEST_NO_MEMORY_FOR_NEW_PAGE_TEST_TEST_INFO: rt::Late<*mut Test
 
 pub unsafe fn start_spaces_test_no_memory_for_new_page_test_test_info() {
     *SPACES_TEST_NO_MEMORY_FOR_NEW_PAGE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrSpacesTestNoMemoryForNewPageTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"SpacesTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(t.live(), c"NoMemoryForNewPage".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::construct(t_2.p(), {
-                <basic_string<i8>>::construct_with_s(t_3.p(), c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 1086);
-            t_2.live()
-        }, get_type_id_test_with_heap_internals(), SuiteApiResolver::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::get_set_up_case_or_suite(c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(), 1086), SuiteApiResolver::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::get_tear_down_case_or_suite(c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(), 1086), UniquePtrSpacesTestNoMemoryForNewPageTest::release({
-            *t_4.p() = make_unique::<TestFactoryImplVtable<SpacesTestNoMemoryForNewPageTest>>(TestFactoryImplVtable::<SpacesTestNoMemoryForNewPageTest>::new_spaces_test_no_memory_for_new_page_test());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        make_and_register_test_info(
+            &mut rt::scoped(string::with_s(c"SpacesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            c"NoMemoryForNewPage".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                1086,
+            ))
+            .0,
+            get_type_id_test_with_heap_internals(),
+            SuiteApiResolver::<TestWithHeapInternals>::get_set_up_case_or_suite(
+                c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(),
+                1086,
+            ),
+            SuiteApiResolver::<TestWithHeapInternals>::get_tear_down_case_or_suite(
+                c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(),
+                1086,
+            ),
+            UniquePtrSpacesTestNoMemoryForNewPageTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<SpacesTestNoMemoryForNewPageTest>,
+                    UniquePtrSpacesTestNoMemoryForNewPageTest,
+                >(
+                    TestFactoryImpl::<SpacesTestNoMemoryForNewPageTest>::new_spaces_test_no_memory_for_new_page_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl SpacesTestNoMemoryForNewPageTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::construct(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
-        *(this as *mut *const rt::Table) =
-            &raw const SPACES_TEST_NO_MEMORY_FOR_NEW_PAGE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithHeapInternals::construct(this as *mut TestWithHeapInternals);
+        *(this as *mut *const rt::Table) = rt::table!(SPACES_TEST_NO_MEMORY_FOR_NEW_PAGE_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::destroy(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithHeapInternals::destroy(this as *mut TestWithHeapInternals); }
 }
 
 #[repr(C)]
@@ -4438,7 +4399,7 @@ pub static SPACES_TEST_NO_MEMORY_FOR_NEW_PAGE_TEST_VTABLE: rt::Const<(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SpacesTestReadOnlySpaceMetricsOnePageTest {
-    pub base: WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
+    pub base: TestWithHeapInternals,
 }
 
 impl SpacesTestReadOnlySpaceMetricsOnePageTest {
@@ -4446,22 +4407,24 @@ impl SpacesTestReadOnlySpaceMetricsOnePageTest {
         // Create a read-only space and allocate some memory, shrink the pages and
         // check the allocated object size is as expected.
 
-        rt::object!(scope = ReadOnlySpaceScope::construct(WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::heap(this as *const WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin)));
+        rt::object!(
+            scope = ReadOnlySpaceScope::construct(TestWithHeapInternals::heap(this as *const TestWithHeapInternals))
+        );
         let faked_space = ReadOnlySpaceScope::space(scope);
         // Initially no memory.
-        let _cmp = cmp_eq_impl_13::<usize, i32>(ReadOnlySpace::size(faked_space), 0);
+        let _cmp = cmp_eq_impl_i32_lhs::<usize>(ReadOnlySpace::size(faked_space), 0);
         rt::check!(_cmp, v8_fatal, c"faked_space->Size() == 0");
-        let _cmp = cmp_eq_impl_13::<usize, i32>(ReadOnlySpace::capacity(faked_space), 0);
+        let _cmp = cmp_eq_impl_i32_lhs::<usize>(ReadOnlySpace::capacity(faked_space), 0);
         rt::check!(_cmp, v8_fatal, c"faked_space->Capacity() == 0");
-        let _cmp = cmp_eq_impl_13::<usize, i32>(BaseSpace::committed_memory(faked_space as *const BaseSpace), 0);
+        let _cmp = cmp_eq_impl_i32_lhs::<usize>(BaseSpace::committed_memory(faked_space as *const BaseSpace), 0);
         rt::check!(_cmp, v8_fatal, c"faked_space->CommittedMemory() == 0");
-        let _cmp = cmp_eq_impl_13::<usize, i32>(ReadOnlySpace::committed_physical_memory(faked_space), 0);
+        let _cmp = cmp_eq_impl_i32_lhs::<usize>(ReadOnlySpace::committed_physical_memory(faked_space), 0);
         rt::check!(_cmp, v8_fatal, c"faked_space->CommittedPhysicalMemory() == 0");
         ReadOnlySpace::allocate_raw(faked_space, 16, AllocationAlignment::TaggedAligned);
         ReadOnlySpace::shrink_pages(faked_space);
         ReadOnlySpace::seal(faked_space, SealMode::DoNotDetachFromHeap);
         // Allocated objects size.
-        let _cmp = cmp_eq_impl_13::<usize, i32>(ReadOnlySpace::size(faked_space), 16);
+        let _cmp = cmp_eq_impl_i32_lhs::<usize>(ReadOnlySpace::size(faked_space), 16);
         rt::check!(_cmp, v8_fatal, c"faked_space->Size() == 16");
         let committed_memory = round_up_usize(
             MemoryChunkLayout::object_start_offset_in_data_page().wrapping_add(ReadOnlySpace::size(faked_space)),
@@ -4491,36 +4454,19 @@ pub static SPACES_TEST_READ_ONLY_SPACE_METRICS_ONE_PAGE_TEST_TEST_INFO: rt::Late
 
 pub unsafe fn start_spaces_test_read_only_space_metrics_one_page_test_test_info() {
     *SPACES_TEST_READ_ONLY_SPACE_METRICS_ONE_PAGE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrSpacesTestReadOnlySpaceMetricsOnePageTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"SpacesTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(t.live(), c"ReadOnlySpaceMetrics_OnePage".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::construct(t_2.p(), {
-                <basic_string<i8>>::construct_with_s(t_3.p(), c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 1101);
-            t_2.live()
-        }, get_type_id_test_with_heap_internals(), SuiteApiResolver::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::get_set_up_case_or_suite(c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(), 1101), SuiteApiResolver::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::get_tear_down_case_or_suite(c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(), 1101), UniquePtrSpacesTestReadOnlySpaceMetricsOnePageTest::release({
-            *t_4.p() = make_unique::<TestFactoryImplVtable<SpacesTestReadOnlySpaceMetricsOnePageTest>>(TestFactoryImplVtable::<SpacesTestReadOnlySpaceMetricsOnePageTest>::new_spaces_test_read_only_space_metrics_one_page_test());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SpacesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ReadOnlySpaceMetrics_OnePage".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1101)).0, get_type_id_test_with_heap_internals(), SuiteApiResolver::<TestWithHeapInternals>::get_set_up_case_or_suite(c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(), 1101), SuiteApiResolver::<TestWithHeapInternals>::get_tear_down_case_or_suite(c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(), 1101), UniquePtrSpacesTestReadOnlySpaceMetricsOnePageTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SpacesTestReadOnlySpaceMetricsOnePageTest>, UniquePtrSpacesTestReadOnlySpaceMetricsOnePageTest>(TestFactoryImpl::<SpacesTestReadOnlySpaceMetricsOnePageTest>::new_spaces_test_read_only_space_metrics_one_page_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl SpacesTestReadOnlySpaceMetricsOnePageTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::construct(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
-        *(this as *mut *const rt::Table) =
-            &raw const SPACES_TEST_READ_ONLY_SPACE_METRICS_ONE_PAGE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithHeapInternals::construct(this as *mut TestWithHeapInternals);
+        *(this as *mut *const rt::Table) = rt::table!(SPACES_TEST_READ_ONLY_SPACE_METRICS_ONE_PAGE_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::destroy(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithHeapInternals::destroy(this as *mut TestWithHeapInternals); }
 }
 
 #[repr(C)]
@@ -4555,7 +4501,7 @@ pub static SPACES_TEST_READ_ONLY_SPACE_METRICS_ONE_PAGE_TEST_VTABLE: rt::Const<(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SpacesTestReadOnlySpaceMetricsAlignedAllocationsTest {
-    pub base: WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
+    pub base: TestWithHeapInternals,
 }
 
 impl SpacesTestReadOnlySpaceMetricsAlignedAllocationsTest {
@@ -4563,31 +4509,34 @@ impl SpacesTestReadOnlySpaceMetricsAlignedAllocationsTest {
         // Create a read-only space and allocate some memory, shrink the pages and
         // check the allocated object size is as expected.
 
-        rt::object!(scope = ReadOnlySpaceScope::construct(WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::heap(this as *const WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin)));
+        rt::object!(
+            scope = ReadOnlySpaceScope::construct(TestWithHeapInternals::heap(this as *const TestWithHeapInternals))
+        );
         let faked_space = ReadOnlySpaceScope::space(scope);
         // Initially no memory.
-        let _cmp = cmp_eq_impl_13::<usize, i32>(ReadOnlySpace::size(faked_space), 0);
+        let _cmp = cmp_eq_impl_i32_lhs::<usize>(ReadOnlySpace::size(faked_space), 0);
         rt::check!(_cmp, v8_fatal, c"faked_space->Size() == 0");
-        let _cmp = cmp_eq_impl_13::<usize, i32>(ReadOnlySpace::capacity(faked_space), 0);
+        let _cmp = cmp_eq_impl_i32_lhs::<usize>(ReadOnlySpace::capacity(faked_space), 0);
         rt::check!(_cmp, v8_fatal, c"faked_space->Capacity() == 0");
-        let _cmp = cmp_eq_impl_13::<usize, i32>(BaseSpace::committed_memory(faked_space as *const BaseSpace), 0);
+        let _cmp = cmp_eq_impl_i32_lhs::<usize>(BaseSpace::committed_memory(faked_space as *const BaseSpace), 0);
         rt::check!(_cmp, v8_fatal, c"faked_space->CommittedMemory() == 0");
-        let _cmp = cmp_eq_impl_13::<usize, i32>(ReadOnlySpace::committed_physical_memory(faked_space), 0);
+        let _cmp = cmp_eq_impl_i32_lhs::<usize>(ReadOnlySpace::committed_physical_memory(faked_space), 0);
         rt::check!(_cmp, v8_fatal, c"faked_space->CommittedPhysicalMemory() == 0");
         // Allocate an object just under an OS page in size.
         let object_size = (MemoryAllocator::get_commit_page_size() as i32).wrapping_sub(API_TAGGED_SIZE);
         let expected_alignment = DOUBLE_SIZE;
         let mut object = ReadOnlySpace::allocate_raw(faked_space, object_size, AllocationAlignment::DoubleAligned)
             .to_object_checked();
-        let _cmp = cmp_eq_impl_13::<usize, i32>(object.address() % expected_alignment as usize, 0);
+        let _cmp = cmp_eq_impl_i32_lhs::<usize>(object.address() % expected_alignment as usize, 0);
         rt::check!(_cmp, v8_fatal, c"object.address() % kExpectedAlignment == 0");
         object = ReadOnlySpace::allocate_raw(faked_space, object_size, AllocationAlignment::DoubleAligned)
             .to_object_checked();
-        let _cmp = cmp_eq_impl_13::<usize, i32>(object.address() % expected_alignment as usize, 0);
+        let _cmp = cmp_eq_impl_i32_lhs::<usize>(object.address() % expected_alignment as usize, 0);
         rt::check!(_cmp, v8_fatal, c"object.address() % kExpectedAlignment == 0");
         // Calculate size of allocations based on area_start.
-        let area_start =
-            ReadOnlyPage::get_area_start(*VectorReadOnlyPage::back_const(ReadOnlySpace::pages(faked_space)));
+        let area_start = ReadOnlyPage::get_area_start(
+            *vector::<*mut ReadOnlyPage, allocator<*mut ReadOnlyPage>>::back(ReadOnlySpace::pages(faked_space)),
+        );
         let mut top = round_up_usize(area_start, expected_alignment as isize).wrapping_add(object_size as usize);
         top = round_up_usize(top, expected_alignment as isize).wrapping_add(object_size as usize);
         let expected_size = top.wrapping_sub(area_start);
@@ -4624,37 +4573,53 @@ pub static SPACES_TEST_READ_ONLY_SPACE_METRICS_ALIGNED_ALLOCATIONS_TEST_TEST_INF
 
 pub unsafe fn start_spaces_test_read_only_space_metrics_aligned_allocations_test_test_info() {
     *SPACES_TEST_READ_ONLY_SPACE_METRICS_ALIGNED_ALLOCATIONS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrSpacesTestReadOnlySpaceMetricsAlignedAllocationsTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"SpacesTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(t.live(), c"ReadOnlySpaceMetrics_AlignedAllocations".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::construct(t_2.p(), {
-                <basic_string<i8>>::construct_with_s(t_3.p(), c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 1135);
-            t_2.live()
-        }, get_type_id_test_with_heap_internals(), SuiteApiResolver::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::get_set_up_case_or_suite(c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(), 1135), SuiteApiResolver::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::get_tear_down_case_or_suite(c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(), 1135), UniquePtrSpacesTestReadOnlySpaceMetricsAlignedAllocationsTest::release({
-            *t_4.p() = make_unique::<TestFactoryImplVtable<SpacesTestReadOnlySpaceMetricsAlignedAllocationsTest>>(TestFactoryImplVtable::<SpacesTestReadOnlySpaceMetricsAlignedAllocationsTest>::new_spaces_test_read_only_space_metrics_aligned_allocations_test());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        make_and_register_test_info(
+            &mut rt::scoped(string::with_s(c"SpacesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            c"ReadOnlySpaceMetrics_AlignedAllocations".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                1135,
+            ))
+            .0,
+            get_type_id_test_with_heap_internals(),
+            SuiteApiResolver::<TestWithHeapInternals>::get_set_up_case_or_suite(
+                c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(),
+                1135,
+            ),
+            SuiteApiResolver::<TestWithHeapInternals>::get_tear_down_case_or_suite(
+                c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(),
+                1135,
+            ),
+            UniquePtrSpacesTestReadOnlySpaceMetricsAlignedAllocationsTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<SpacesTestReadOnlySpaceMetricsAlignedAllocationsTest>,
+                    UniquePtrSpacesTestReadOnlySpaceMetricsAlignedAllocationsTest,
+                >(TestFactoryImpl::<
+                    SpacesTestReadOnlySpaceMetricsAlignedAllocationsTest,
+                >::new_spaces_test_read_only_space_metrics_aligned_allocations_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl SpacesTestReadOnlySpaceMetricsAlignedAllocationsTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::construct(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
+        TestWithHeapInternals::construct(this as *mut TestWithHeapInternals);
         *(this as *mut *const rt::Table) =
-            &raw const SPACES_TEST_READ_ONLY_SPACE_METRICS_ALIGNED_ALLOCATIONS_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(SPACES_TEST_READ_ONLY_SPACE_METRICS_ALIGNED_ALLOCATIONS_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::destroy(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithHeapInternals::destroy(this as *mut TestWithHeapInternals); }
 }
 
 #[repr(C)]
@@ -4690,7 +4655,7 @@ pub static SPACES_TEST_READ_ONLY_SPACE_METRICS_ALIGNED_ALLOCATIONS_TEST_VTABLE: 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SpacesTestReadOnlySpaceMetricsTwoPagesTest {
-    pub base: WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
+    pub base: TestWithHeapInternals,
 }
 
 impl SpacesTestReadOnlySpaceMetricsTwoPagesTest {
@@ -4698,16 +4663,18 @@ impl SpacesTestReadOnlySpaceMetricsTwoPagesTest {
         // Create a read-only space and allocate some memory, shrink the pages and
         // check the allocated object size is as expected.
 
-        rt::object!(scope = ReadOnlySpaceScope::construct(WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::heap(this as *const WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin)));
+        rt::object!(
+            scope = ReadOnlySpaceScope::construct(TestWithHeapInternals::heap(this as *const TestWithHeapInternals))
+        );
         let faked_space = ReadOnlySpaceScope::space(scope);
         // Initially no memory.
-        let _cmp = cmp_eq_impl_13::<usize, i32>(ReadOnlySpace::size(faked_space), 0);
+        let _cmp = cmp_eq_impl_i32_lhs::<usize>(ReadOnlySpace::size(faked_space), 0);
         rt::check!(_cmp, v8_fatal, c"faked_space->Size() == 0");
-        let _cmp = cmp_eq_impl_13::<usize, i32>(ReadOnlySpace::capacity(faked_space), 0);
+        let _cmp = cmp_eq_impl_i32_lhs::<usize>(ReadOnlySpace::capacity(faked_space), 0);
         rt::check!(_cmp, v8_fatal, c"faked_space->Capacity() == 0");
-        let _cmp = cmp_eq_impl_13::<usize, i32>(BaseSpace::committed_memory(faked_space as *const BaseSpace), 0);
+        let _cmp = cmp_eq_impl_i32_lhs::<usize>(BaseSpace::committed_memory(faked_space as *const BaseSpace), 0);
         rt::check!(_cmp, v8_fatal, c"faked_space->CommittedMemory() == 0");
-        let _cmp = cmp_eq_impl_13::<usize, i32>(ReadOnlySpace::committed_physical_memory(faked_space), 0);
+        let _cmp = cmp_eq_impl_i32_lhs::<usize>(ReadOnlySpace::committed_physical_memory(faked_space), 0);
         rt::check!(_cmp, v8_fatal, c"faked_space->CommittedPhysicalMemory() == 0");
         // Allocate an object that's too big to have more than one on a page.
 
@@ -4715,7 +4682,7 @@ impl SpacesTestReadOnlySpaceMetricsTwoPagesTest {
             (MemoryChunkLayout::allocatable_memory_in_memory_chunk(AllocationSpace::RO_SPACE) / 2 + 16) as i32,
             TAGGED_SIZE as isize,
         );
-        let _cmp = cmp_gt_impl_i32_usize(
+        let _cmp = cmp_gt_impl_rhs::<usize>(
             object_size.wrapping_mul(2),
             MemoryChunkLayout::allocatable_memory_in_memory_chunk(AllocationSpace::RO_SPACE),
         );
@@ -4726,7 +4693,7 @@ impl SpacesTestReadOnlySpaceMetricsTwoPagesTest {
         ReadOnlySpace::shrink_pages(faked_space);
         ReadOnlySpace::seal(faked_space, SealMode::DoNotDetachFromHeap);
         // Allocated objects size.
-        let _cmp = cmp_eq_impl_13::<usize, i32>(ReadOnlySpace::size(faked_space), object_size.wrapping_mul(2));
+        let _cmp = cmp_eq_impl_i32_lhs::<usize>(ReadOnlySpace::size(faked_space), object_size.wrapping_mul(2));
         rt::check!(_cmp, v8_fatal, c"faked_space->Size() == object_size * 2");
         // Amount of OS allocated memory.
         let committed_memory_per_page = round_up_usize(
@@ -4762,36 +4729,19 @@ pub static SPACES_TEST_READ_ONLY_SPACE_METRICS_TWO_PAGES_TEST_TEST_INFO: rt::Lat
 
 pub unsafe fn start_spaces_test_read_only_space_metrics_two_pages_test_test_info() {
     *SPACES_TEST_READ_ONLY_SPACE_METRICS_TWO_PAGES_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrSpacesTestReadOnlySpaceMetricsTwoPagesTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"SpacesTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(t.live(), c"ReadOnlySpaceMetrics_TwoPages".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::construct(t_2.p(), {
-                <basic_string<i8>>::construct_with_s(t_3.p(), c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 1186);
-            t_2.live()
-        }, get_type_id_test_with_heap_internals(), SuiteApiResolver::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::get_set_up_case_or_suite(c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(), 1186), SuiteApiResolver::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::get_tear_down_case_or_suite(c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(), 1186), UniquePtrSpacesTestReadOnlySpaceMetricsTwoPagesTest::release({
-            *t_4.p() = make_unique::<TestFactoryImplVtable<SpacesTestReadOnlySpaceMetricsTwoPagesTest>>(TestFactoryImplVtable::<SpacesTestReadOnlySpaceMetricsTwoPagesTest>::new_spaces_test_read_only_space_metrics_two_pages_test());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SpacesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ReadOnlySpaceMetrics_TwoPages".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1186)).0, get_type_id_test_with_heap_internals(), SuiteApiResolver::<TestWithHeapInternals>::get_set_up_case_or_suite(c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(), 1186), SuiteApiResolver::<TestWithHeapInternals>::get_tear_down_case_or_suite(c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(), 1186), UniquePtrSpacesTestReadOnlySpaceMetricsTwoPagesTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SpacesTestReadOnlySpaceMetricsTwoPagesTest>, UniquePtrSpacesTestReadOnlySpaceMetricsTwoPagesTest>(TestFactoryImpl::<SpacesTestReadOnlySpaceMetricsTwoPagesTest>::new_spaces_test_read_only_space_metrics_two_pages_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl SpacesTestReadOnlySpaceMetricsTwoPagesTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::construct(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
-        *(this as *mut *const rt::Table) =
-            &raw const SPACES_TEST_READ_ONLY_SPACE_METRICS_TWO_PAGES_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithHeapInternals::construct(this as *mut TestWithHeapInternals);
+        *(this as *mut *const rt::Table) = rt::table!(SPACES_TEST_READ_ONLY_SPACE_METRICS_TWO_PAGES_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::destroy(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithHeapInternals::destroy(this as *mut TestWithHeapInternals); }
 }
 
 #[repr(C)]
@@ -4826,7 +4776,7 @@ pub static SPACES_TEST_READ_ONLY_SPACE_METRICS_TWO_PAGES_TEST_VTABLE: rt::Const<
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SpacesTestEagerDiscardingInCollectAllAvailableGarbageTest {
-    pub base: WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
+    pub base: TestWithHeapInternals,
 }
 
 impl SpacesTestEagerDiscardingInCollectAllAvailableGarbageTest {
@@ -4838,13 +4788,23 @@ impl SpacesTestEagerDiscardingInCollectAllAvailableGarbageTest {
             scope_stress_concurrent_allocation =
                 FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).stress_concurrent_allocation, false)
         );
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::simulate_full_space(Heap::old_space(WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::heap(this as *const WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin)) as *mut PagedSpace);
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::invoke_memory_reducing_major_gcs(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
+        TestWithHeapInternals::simulate_full_space(Heap::old_space(TestWithHeapInternals::heap(
+            this as *const TestWithHeapInternals,
+        )) as *mut PagedSpace);
+        TestWithHeapInternals::invoke_memory_reducing_major_gcs(this as *mut TestWithHeapInternals);
         // The pooled chunk count is IsolateGroup-wide, so this relies on the fixture
         // isolate being the only isolate in the group.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(&raw mut gtest_ar, c"0u".as_ptr(), c"heap()->memory_allocator()->GetPooledChunksCount()".as_ptr(), &0, &MemoryAllocator::get_pooled_chunks_count(Heap::memory_allocator(WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::heap(this as *const WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin))));
+            EqHelper::compare::<u32, usize>(
+                &raw mut gtest_ar,
+                c"0u".as_ptr(),
+                c"heap()->memory_allocator()->GetPooledChunksCount()".as_ptr(),
+                &0,
+                &MemoryAllocator::get_pooled_chunks_count(Heap::memory_allocator_mut(TestWithHeapInternals::heap(
+                    this as *const TestWithHeapInternals,
+                ))),
+            );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -4871,37 +4831,20 @@ pub static SPACES_TEST_EAGER_DISCARDING_IN_COLLECT_ALL_AVAILABLE_GARBAGE_TEST_TE
 
 pub unsafe fn start_spaces_test_eager_discarding_in_collect_all_available_garbage_test_test_info() {
     *SPACES_TEST_EAGER_DISCARDING_IN_COLLECT_ALL_AVAILABLE_GARBAGE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrSpacesTestEagerDiscardingInCollectAllAvailableGarbageTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"SpacesTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(t.live(), c"EagerDiscardingInCollectAllAvailableGarbage".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::construct(t_2.p(), {
-                <basic_string<i8>>::construct_with_s(t_3.p(), c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 1614);
-            t_2.live()
-        }, get_type_id_test_with_heap_internals(), SuiteApiResolver::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::get_set_up_case_or_suite(c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(), 1614), SuiteApiResolver::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::get_tear_down_case_or_suite(c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(), 1614), UniquePtrSpacesTestEagerDiscardingInCollectAllAvailableGarbageTest::release({
-            *t_4.p() = make_unique::<TestFactoryImplVtable<SpacesTestEagerDiscardingInCollectAllAvailableGarbageTest>>(TestFactoryImplVtable::<SpacesTestEagerDiscardingInCollectAllAvailableGarbageTest>::new_spaces_test_eager_discarding_in_collect_all_available_garbage_test());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SpacesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"EagerDiscardingInCollectAllAvailableGarbage".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1614)).0, get_type_id_test_with_heap_internals(), SuiteApiResolver::<TestWithHeapInternals>::get_set_up_case_or_suite(c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(), 1614), SuiteApiResolver::<TestWithHeapInternals>::get_tear_down_case_or_suite(c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(), 1614), UniquePtrSpacesTestEagerDiscardingInCollectAllAvailableGarbageTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SpacesTestEagerDiscardingInCollectAllAvailableGarbageTest>, UniquePtrSpacesTestEagerDiscardingInCollectAllAvailableGarbageTest>(TestFactoryImpl::<SpacesTestEagerDiscardingInCollectAllAvailableGarbageTest>::new_spaces_test_eager_discarding_in_collect_all_available_garbage_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl SpacesTestEagerDiscardingInCollectAllAvailableGarbageTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::construct(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
+        TestWithHeapInternals::construct(this as *mut TestWithHeapInternals);
         *(this as *mut *const rt::Table) =
-            &raw const SPACES_TEST_EAGER_DISCARDING_IN_COLLECT_ALL_AVAILABLE_GARBAGE_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(SPACES_TEST_EAGER_DISCARDING_IN_COLLECT_ALL_AVAILABLE_GARBAGE_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::destroy(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithHeapInternals::destroy(this as *mut TestWithHeapInternals); }
 }
 
 #[repr(C)]

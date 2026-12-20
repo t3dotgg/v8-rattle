@@ -8,17 +8,18 @@
 use crate::imports::{construct_copy, create_character_instance, create_sentence_instance, create_word_instance};
 use crate::include::v8_maybe::{Maybe, NULL_MAYBE};
 use crate::lib::array::{array, to_array_3};
-use crate::lib::memory::{UniquePtrBreakIterator, shared_ptr};
+use crate::lib::memory::{allocator, default_delete, shared_ptr, unique_ptr};
 use crate::lib::optional::optional;
 use crate::lib::set::SetStringString;
-use crate::lib::span::{SpanStringViewBasicStringViewConst, span};
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::basic_string_view;
+use crate::lib::span::span;
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
 use crate::lib::third_party::icu::source::common::unicode::brkiter::BreakIterator;
 use crate::lib::third_party::icu::source::common::unicode::locid::Locale;
 use crate::lib::third_party::icu::source::common::unicode::utypes::U_ZERO_ERROR;
-use crate::lib::vector::VectorStringAllocator;
-use crate::src::base::bit_field::BitFieldJSSegmenterGranularity;
+use crate::lib::vector::vector;
+use crate::src::base::bit_field::BitField;
+use crate::src::builtins::builtins_intl::Make;
 use crate::src::common::globals::{AllocationType, NewJSObjectType};
 use crate::src::common::message_template::MessageTemplate;
 use crate::src::execution::isolate::{Isolate, maybe_return};
@@ -27,12 +28,10 @@ use crate::src::handles::handles::{DirectHandle, Handle};
 use crate::src::handles::maybe_handles::MaybeDirectHandle;
 use crate::src::heap::factory::Factory;
 use crate::src::heap::factory_base::FactoryBase;
-use crate::src::objects::api_callbacks::New;
-use crate::src::objects::bit_field_group::BitFieldGroup;
+use crate::src::objects::bit_field_group::{BitFieldGroup, New};
 use crate::src::objects::casting::cast;
 use crate::src::objects::foreign::Foreign;
 use crate::src::objects::intl_objects::{Intl, MatcherOption, ResolvedLocale};
-use crate::src::objects::js_display_names::Make;
 use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::js_objects::{JSObject, JSReceiver};
 use crate::src::objects::managed::Managed;
@@ -82,15 +81,15 @@ impl JSSegmenterFlags {
 
     #[inline]
     pub unsafe fn with_granularity(self, value: JSSegmenterGranularity) -> Self {
-        self.base.with::<JSSegmenterGranularity, 0, 2, { BitFieldJSSegmenterGranularity::MASK_JS_SEGMENTER_GRANULARITY }, 0, 0, 0, 0>(value)
+        self.base.with::<JSSegmenterGranularity, 0, 2, { <BitField<JSSegmenterGranularity, 0, 2>>::MASK_JS_SEGMENTER_GRANULARITY }, 0, 0, 0, 0>(value)
     }
 }
 
 impl JSSegmenterGranularity {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn granularity(number: i32) -> Self {
-        if !matches!(number, 0..=2) {
+    pub const fn from_raw(number: i32) -> Self {
+        if number < Self::GRAPHEME as i32 || number > Self::SENTENCE as i32 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -102,10 +101,7 @@ impl JSSegmenterFlags {
     pub unsafe fn new(p1: u32) -> Self { Self { base: BitFieldGroup::<Self, u32>::from_value(p1) } }
 }
 
-impl New<u32> for JSSegmenterFlags {
-    #[inline(always)]
-    unsafe fn new(p1: u32) -> Self { JSSegmenterFlags::new(p1) }
-}
+rt::forward!(JSSegmenterFlags as New<u32>: new(p1: u32) -> Self = Self::new);
 
 impl JSSegmenter {
     pub const HEADER_SIZE: i32 = size_of::<Self>() as i32;
@@ -171,14 +167,14 @@ impl JSSegmenter {
     ) -> MaybeDirectHandle<Self> {
         // 4. Let requestedLocales be ? CanonicalizeLocaleList(locales).
         rt::object!(
-            Maybe<VectorStringAllocator>,
+            Maybe<vector<string, allocator<string>>>,
             maybe_requested_locales = Intl::canonicalize_locale_list(isolate, locales, false)
         );
-        if Maybe::<VectorStringAllocator>::is_empty_2(maybe_requested_locales) {
+        if Maybe::<vector<string, allocator<string>>>::is_empty_2(maybe_requested_locales) {
             return MaybeDirectHandle::<Self>::from_direct_handle(DirectHandle::<Self>::new());
         }
-        let mut requested_locales = rt::room!(VectorStringAllocator);
-        Maybe::<VectorStringAllocator>::from_just_2(&raw mut requested_locales, maybe_requested_locales);
+        let mut requested_locales = rt::room!(vector<string, allocator<string>>);
+        Maybe::<vector<string, allocator<string>>>::from_just_2(&raw mut requested_locales, maybe_requested_locales);
         let _requested_locales = rt::guard(&raw mut requested_locales);
         let mut options = DirectHandle::<JSReceiver>::new();
         // 5. Let options be GetOptionsObject(_options_).
@@ -211,7 +207,7 @@ impl JSSegmenter {
                     t.live()
                 },
             );
-            !Maybe::<ResolvedLocale>::to_ptr(t_2.live(), r)
+            !Maybe::<ResolvedLocale>::to_ptr_2(t_2.live(), r)
         } {
             Isolate::throw(
                 isolate,
@@ -226,7 +222,7 @@ impl JSSegmenter {
         // 12. Set segmenter.[[Locale]] to the value of r.[[locale]].
         let locale_str = DirectHandle::<String>::from_handle(FactoryBase::<Factory>::new_string_from_ascii_checked(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-            <basic_string<i8>>::c_str(&raw const (*r).locale),
+            string::c_str(&raw const (*r).locale),
             AllocationType::Young,
         ));
         // 13. Let granularity be ? GetOption(options, "granularity", "string", «
@@ -240,27 +236,14 @@ impl JSSegmenter {
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>
             )),
             service,
-            SpanStringViewBasicStringViewConst::from_array_arr::<3>(&to_array_3::<
-                *const [basic_string_view<i8, CharTraitsI8>; 3],
-                basic_string_view<i8, CharTraitsI8>,
-            >(&[
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"grapheme".as_ptr(),
-                    __size: 8,
-                    _of: std::marker::PhantomData,
-                },
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"word".as_ptr(),
-                    __size: 4,
-                    _of: std::marker::PhantomData,
-                },
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"sentence".as_ptr(),
-                    __size: 8,
-                    _of: std::marker::PhantomData,
-                },
-            ])),
-            span::<JSSegmenterGranularity, *const JSSegmenterGranularity>::from_array_arr::<3>(&array::<
+            span::<string_view, *const string_view>::from_array::<3>(
+                &to_array_3::<*const [string_view; 3], string_view>(&[
+                    string_view::of(c"grapheme"),
+                    string_view::of(c"word"),
+                    string_view::of(c"sentence"),
+                ]),
+            ),
+            span::<JSSegmenterGranularity, *const JSSegmenterGranularity>::from_array::<3>(&array::<
                 JSSegmenterGranularity,
                 3,
             > {
@@ -276,22 +259,22 @@ impl JSSegmenter {
         let granularity_enum = Maybe::<JSSegmenterGranularity>::from_just(&raw const maybe_granularity);
         rt::object!(Locale, icu_locale = construct_copy(&raw const (*r).icu_locale));
         let mut status = U_ZERO_ERROR;
-        rt::scoped!(UniquePtrBreakIterator, icu_break_iterator = UniquePtrBreakIterator::new());
+        rt::scoped!(unique_ptr<BreakIterator, default_delete<BreakIterator>>, icu_break_iterator = unique_ptr::<BreakIterator, default_delete<BreakIterator>>::new());
         match granularity_enum {
             JSSegmenterGranularity::GRAPHEME => {
-                UniquePtrBreakIterator::reset_break_iterator(
+                unique_ptr::<BreakIterator, default_delete<BreakIterator>>::reset_break_iterator(
                     &raw mut icu_break_iterator,
                     create_character_instance(icu_locale, &raw mut status),
                 );
             }
             JSSegmenterGranularity::WORD => {
-                UniquePtrBreakIterator::reset_break_iterator(
+                unique_ptr::<BreakIterator, default_delete<BreakIterator>>::reset_break_iterator(
                     &raw mut icu_break_iterator,
                     create_word_instance(icu_locale, &raw mut status),
                 );
             }
             JSSegmenterGranularity::SENTENCE => {
-                UniquePtrBreakIterator::reset_break_iterator(
+                unique_ptr::<BreakIterator, default_delete<BreakIterator>>::reset_break_iterator(
                     &raw mut icu_break_iterator,
                     create_sentence_instance(icu_locale, &raw mut status),
                 );
@@ -322,18 +305,7 @@ impl JSSegmenter {
     }
 }
 
-impl Make for JSSegmenter {
-    #[inline(always)]
-    unsafe fn make(
-        isolate: *mut Isolate,
-        map: DirectHandle<Map>,
-        locales: DirectHandle<Object>,
-        input_options: DirectHandle<Object>,
-        service: *const i8,
-    ) -> MaybeDirectHandle<JSSegmenter> {
-        JSSegmenter::make(isolate, map, locales, input_options, service)
-    }
-}
+rt::forward!(JSSegmenter as Make: make(isolate: *mut Isolate, map: DirectHandle<Map>, locales: DirectHandle<Object>, input_options: DirectHandle<Object>, service: *const i8) -> MaybeDirectHandle<JSSegmenter> = Self::make);
 
 impl JSSegmenter {
     /// https://tc39.es/ecma402/#sec-Intl.Segmenter.prototype.resolvedOptions

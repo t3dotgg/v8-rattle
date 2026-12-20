@@ -8,7 +8,7 @@ use crate::include::v8_isolate::Isolate;
 use crate::include::v8_primitive::{
     ExternalOneByteStringResource, ExternalStringResource, ExternalStringResourceBase, SharedMemoryUsageRecorder,
 };
-use crate::lib::memory::{UniquePtrArrayDefaultDelete, UniquePtrI8Array, UniquePtrU16ArrayU16, make_unique_for_overwrite};
+use crate::lib::memory::{UniquePtrArray_2, make_unique_for_overwrite};
 use crate::src::objects::string::String;
 use crate::src::objects::tagged::Tagged;
 
@@ -20,28 +20,27 @@ use crate::src::objects::tagged::Tagged;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct OwningExternalStringResourceImplVtable<CharT, FlatStringCharT, Base> {
+pub struct OwningExternalStringResourceImpl<CharT, FlatStringCharT, Base> {
     pub base: Base,
     pub length: usize,
-    pub storage: UniquePtrArrayDefaultDelete<[CharT; 0], *mut CharT>,
+    pub storage: UniquePtrArray_2<[CharT; 0], *mut CharT>,
     pub _of: std::marker::PhantomData<FlatStringCharT>,
 }
 
-pub type OwningExternalStringResourceImplI8 =
-    OwningExternalStringResourceImplVtable<i8, u8, ExternalOneByteStringResource>;
+pub type OwningExternalOneByteStringResource = OwningExternalStringResourceImpl<i8, u8, ExternalOneByteStringResource>;
 
-pub type OwningExternalStringResourceImplU16 = OwningExternalStringResourceImplVtable<u16, u16, ExternalStringResource>;
+pub type OwningExternalStringResource = OwningExternalStringResourceImpl<u16, u16, ExternalStringResource>;
 
-impl OwningExternalStringResourceImplI8 {
+impl OwningExternalOneByteStringResource {
     #[inline]
     pub unsafe fn from_string(source: Tagged<String>) -> Self {
         let mut this = Self {
             base: ExternalOneByteStringResource::new(),
             length: String::length(source.arrow()) as usize,
-            storage: rt::room!(UniquePtrI8Array),
+            storage: rt::room!(UniquePtrArray_2<[i8; 0], *mut i8>),
             _of: std::marker::PhantomData,
         };
-        this.base.base.vptr = &raw const OWNING_EXTERNAL_STRING_RESOURCE_IMPL_I8_VTABLE.0.0.slots as *const rt::Table;
+        this.base.base.vptr = rt::table!(OWNING_EXTERNAL_STRING_RESOURCE_IMPL_I8_VTABLE);
         this.storage = Self::create_uninitialized_storage(this.length);
         String::write_to_flat::<u8>(source, this.storage.get() as *mut u8, 0, this.length as u32);
         this
@@ -49,29 +48,30 @@ impl OwningExternalStringResourceImplI8 {
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.base.vptr =
-            &raw const OWNING_EXTERNAL_STRING_RESOURCE_IMPL_I8_VTABLE.0.0.slots as *const rt::Table;
-        UniquePtrI8Array::destroy(&raw mut (*this).storage);
+        (*this).base.base.vptr = rt::table!(OWNING_EXTERNAL_STRING_RESOURCE_IMPL_I8_VTABLE);
+        UniquePtrArray_2::<[i8; 0], *mut i8>::destroy(&raw mut (*this).storage);
         ExternalOneByteStringResource::destroy(this as *mut ExternalOneByteStringResource);
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn data(this: *const Self) -> *const i8 { (*this).storage.get() }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn length(this: *const Self) -> usize { (*this).length }
 }
 
-impl OwningExternalStringResourceImplU16 {
+impl OwningExternalStringResource {
     #[inline]
     pub unsafe fn from_string(source: Tagged<String>) -> Self {
         let mut this = Self {
             base: ExternalStringResource::new(),
             length: String::length(source.arrow()) as usize,
-            storage: rt::room!(UniquePtrU16ArrayU16),
+            storage: rt::room!(UniquePtrArray_2<[u16; 0], *mut u16>),
             _of: std::marker::PhantomData,
         };
-        this.base.base.vptr = &raw const OWNING_EXTERNAL_STRING_RESOURCE_IMPL_U16_VTABLE.0.0.slots as *const rt::Table;
+        this.base.base.vptr = rt::table!(OWNING_EXTERNAL_STRING_RESOURCE_IMPL_U16_VTABLE);
         this.storage = Self::create_uninitialized_storage(this.length);
         String::write_to_flat::<u16>(source, this.storage.get(), 0, this.length as u32);
         this
@@ -79,61 +79,68 @@ impl OwningExternalStringResourceImplU16 {
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.base.vptr =
-            &raw const OWNING_EXTERNAL_STRING_RESOURCE_IMPL_U16_VTABLE.0.0.slots as *const rt::Table;
-        UniquePtrU16ArrayU16::destroy(&raw mut (*this).storage);
+        (*this).base.base.vptr = rt::table!(OWNING_EXTERNAL_STRING_RESOURCE_IMPL_U16_VTABLE);
+        UniquePtrArray_2::<[u16; 0], *mut u16>::destroy(&raw mut (*this).storage);
         ExternalStringResource::destroy(this as *mut ExternalStringResource);
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn data(this: *const Self) -> *const u16 { (*this).storage.get() }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn length(this: *const Self) -> usize { (*this).length }
 }
 
-impl<CharT: Copy, FlatStringCharT: Copy, Base: Copy>
-    OwningExternalStringResourceImplVtable<CharT, FlatStringCharT, Base>
-{
+impl<CharT: Copy, FlatStringCharT: Copy, Base: Copy> OwningExternalStringResourceImpl<CharT, FlatStringCharT, Base> {
+    #[cfg(not(feature = "libv8.so"))]
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) {
+        ((**(this as *const *const OwningExternalStringResourceImplVtable<CharT, FlatStringCharT, Base>)).delete)(this)
+    }
+
     #[inline]
-    pub unsafe fn create_uninitialized_storage(length: usize) -> UniquePtrArrayDefaultDelete<[CharT; 0], *mut CharT> {
+    pub unsafe fn create_uninitialized_storage(length: usize) -> UniquePtrArray_2<[CharT; 0], *mut CharT> {
         make_unique_for_overwrite::<CharT>(length)
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct OwningExternalStringResourceImplVtable_2<CharT, FlatStringCharT, Base> {
-    pub destroy: unsafe fn(*mut OwningExternalStringResourceImplVtable<CharT, FlatStringCharT, Base>),
-    pub delete: unsafe fn(*mut OwningExternalStringResourceImplVtable<CharT, FlatStringCharT, Base>),
-    pub is_cacheable: unsafe fn(*const OwningExternalStringResourceImplVtable<CharT, FlatStringCharT, Base>) -> bool,
-    pub unaccount: unsafe fn(*mut OwningExternalStringResourceImplVtable<CharT, FlatStringCharT, Base>, *mut Isolate),
+pub struct OwningExternalStringResourceImplVtable<CharT, FlatStringCharT, Base> {
+    pub destroy: unsafe fn(*mut OwningExternalStringResourceImpl<CharT, FlatStringCharT, Base>),
+    pub delete: unsafe fn(*mut OwningExternalStringResourceImpl<CharT, FlatStringCharT, Base>),
+    pub is_cacheable: unsafe fn(*const OwningExternalStringResourceImpl<CharT, FlatStringCharT, Base>) -> bool,
+    pub unaccount: unsafe fn(*mut OwningExternalStringResourceImpl<CharT, FlatStringCharT, Base>, *mut Isolate),
     pub estimate_memory_usage:
-        unsafe fn(*const OwningExternalStringResourceImplVtable<CharT, FlatStringCharT, Base>) -> usize,
+        unsafe fn(*const OwningExternalStringResourceImpl<CharT, FlatStringCharT, Base>) -> usize,
     pub estimate_shared_memory_usage: unsafe fn(
-        *const OwningExternalStringResourceImplVtable<CharT, FlatStringCharT, Base>,
+        *const OwningExternalStringResourceImpl<CharT, FlatStringCharT, Base>,
         *mut SharedMemoryUsageRecorder,
     ),
-    pub dispose: unsafe fn(*mut OwningExternalStringResourceImplVtable<CharT, FlatStringCharT, Base>),
-    pub lock: unsafe fn(*const OwningExternalStringResourceImplVtable<CharT, FlatStringCharT, Base>),
-    pub unlock: unsafe fn(*const OwningExternalStringResourceImplVtable<CharT, FlatStringCharT, Base>),
-    pub data: unsafe fn(*const OwningExternalStringResourceImplVtable<CharT, FlatStringCharT, Base>) -> *const CharT,
-    pub length: unsafe fn(*const OwningExternalStringResourceImplVtable<CharT, FlatStringCharT, Base>) -> usize,
+    pub dispose: unsafe fn(*mut OwningExternalStringResourceImpl<CharT, FlatStringCharT, Base>),
+    pub lock: unsafe fn(*const OwningExternalStringResourceImpl<CharT, FlatStringCharT, Base>),
+    pub unlock: unsafe fn(*const OwningExternalStringResourceImpl<CharT, FlatStringCharT, Base>),
+    pub data: unsafe fn(*const OwningExternalStringResourceImpl<CharT, FlatStringCharT, Base>) -> *const CharT,
+    pub length: unsafe fn(*const OwningExternalStringResourceImpl<CharT, FlatStringCharT, Base>) -> usize,
     pub _of: std::marker::PhantomData<FlatStringCharT>,
 }
 
-pub type OwningExternalStringResourceImplVtableI8 =
-    OwningExternalStringResourceImplVtable_2<i8, u8, ExternalOneByteStringResource>;
+pub type OwningExternalOneByteStringResourceVtable =
+    OwningExternalStringResourceImplVtable<i8, u8, ExternalOneByteStringResource>;
 
+#[cfg(not(feature = "libv8.so"))]
 pub static OWNING_EXTERNAL_STRING_RESOURCE_IMPL_I8_VTABLE: rt::Const<(
-    rt::VTable<OwningExternalStringResourceImplVtableI8>,
+    rt::VTable<OwningExternalOneByteStringResourceVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: OwningExternalStringResourceImplVtableI8 {
-        destroy: OwningExternalStringResourceImplI8::destroy,
+    slots: OwningExternalOneByteStringResourceVtable {
+        destroy: OwningExternalOneByteStringResource::destroy,
         delete: |p0| unsafe {
-            OwningExternalStringResourceImplI8::destroy(p0);
+            OwningExternalOneByteStringResource::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         is_cacheable: |p0| unsafe { ExternalStringResourceBase::is_cacheable(p0 as *const ExternalStringResourceBase) },
@@ -147,24 +154,24 @@ pub static OWNING_EXTERNAL_STRING_RESOURCE_IMPL_I8_VTABLE: rt::Const<(
         dispose: |p0| unsafe { ExternalStringResourceBase::dispose(p0 as *mut ExternalStringResourceBase) },
         lock: |p0| unsafe { ExternalStringResourceBase::lock(p0 as *const ExternalStringResourceBase) },
         unlock: |p0| unsafe { ExternalStringResourceBase::unlock(p0 as *const ExternalStringResourceBase) },
-        data: OwningExternalStringResourceImplI8::data,
-        length: OwningExternalStringResourceImplI8::length,
+        data: OwningExternalOneByteStringResource::data,
+        length: OwningExternalOneByteStringResource::length,
         _of: std::marker::PhantomData,
     },
 },));
 
-pub type OwningExternalStringResourceImplVtableU16 =
-    OwningExternalStringResourceImplVtable_2<u16, u16, ExternalStringResource>;
+pub type OwningExternalStringResourceVtable = OwningExternalStringResourceImplVtable<u16, u16, ExternalStringResource>;
 
+#[cfg(not(feature = "libv8.so"))]
 pub static OWNING_EXTERNAL_STRING_RESOURCE_IMPL_U16_VTABLE: rt::Const<(
-    rt::VTable<OwningExternalStringResourceImplVtableU16>,
+    rt::VTable<OwningExternalStringResourceVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: OwningExternalStringResourceImplVtableU16 {
-        destroy: OwningExternalStringResourceImplU16::destroy,
+    slots: OwningExternalStringResourceVtable {
+        destroy: OwningExternalStringResource::destroy,
         delete: |p0| unsafe {
-            OwningExternalStringResourceImplU16::destroy(p0);
+            OwningExternalStringResource::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         is_cacheable: |p0| unsafe { ExternalStringResourceBase::is_cacheable(p0 as *const ExternalStringResourceBase) },
@@ -178,8 +185,14 @@ pub static OWNING_EXTERNAL_STRING_RESOURCE_IMPL_U16_VTABLE: rt::Const<(
         dispose: |p0| unsafe { ExternalStringResourceBase::dispose(p0 as *mut ExternalStringResourceBase) },
         lock: |p0| unsafe { ExternalStringResourceBase::lock(p0 as *const ExternalStringResourceBase) },
         unlock: |p0| unsafe { ExternalStringResourceBase::unlock(p0 as *const ExternalStringResourceBase) },
-        data: OwningExternalStringResourceImplU16::data,
-        length: OwningExternalStringResourceImplU16::length,
+        data: OwningExternalStringResource::data,
+        length: OwningExternalStringResource::length,
         _of: std::marker::PhantomData,
     },
 },));
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../embed/src/strings/owning_external_string_resource.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

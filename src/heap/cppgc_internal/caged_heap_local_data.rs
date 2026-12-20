@@ -27,35 +27,20 @@ impl AgeTable {
         }
         // If outer cards are not card-aligned and are not of the same age, mark them
         // as mixed.
-        let set_age_for_outer_card = SetAgeForRangeClosure { this_: this, age, adjacent_cards_policy };
-        SetAgeForRangeClosure::call(&raw const set_age_for_outer_card, offset_begin);
-        SetAgeForRangeClosure::call(&raw const set_age_for_outer_card, offset_end);
+        let set_age_for_outer_card = move |offset: usize| {
+            if is_aligned(offset, Self::CARD_SIZE_IN_BYTES) {
+                return;
+            }
+            if matches!(adjacent_cards_policy, AdjacentCardsPolicy::Ignore) {
+                Self::set_age(this, offset, age);
+            } else if Self::get_age(this, offset) != age {
+                Self::set_age(this, offset, AgeTableAge::Mixed);
+            }
+        };
+        set_age_for_outer_card(offset_begin);
+        set_age_for_outer_card(offset_end);
     }
-}
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SetAgeForRangeClosure {
-    pub this_: *mut AgeTable,
-    pub age: AgeTableAge,
-    pub adjacent_cards_policy: AdjacentCardsPolicy,
-}
-
-impl SetAgeForRangeClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, offset: usize) {
-        if is_aligned(offset, AgeTable::CARD_SIZE_IN_BYTES) {
-            return;
-        }
-        if matches!((*this).adjacent_cards_policy, AdjacentCardsPolicy::Ignore) {
-            AgeTable::set_age((*this).this_, offset, (*this).age);
-        } else if AgeTable::get_age((*this).this_, offset) != (*this).age {
-            AgeTable::set_age((*this).this_, offset, AgeTableAge::Mixed);
-        }
-    }
-}
-
-impl AgeTable {
     pub unsafe fn get_age_for_range(this: *const Self, offset_begin: usize, offset_end: usize) -> AgeTableAge {
         let mut result = Self::get_age(this, offset_begin);
         let mut offset = offset_begin.wrapping_add(Self::CARD_SIZE_IN_BYTES);
@@ -76,3 +61,9 @@ impl AgeTable {
         );
     }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../../embed/src/heap/cppgc_internal/caged_heap_local_data.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

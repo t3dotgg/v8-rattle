@@ -4,20 +4,20 @@
 //
 // From src/compiler/linkage.cc, src/compiler/linkage.h
 
+use crate::lib::memory::allocator;
 use crate::lib::optional::optional;
-use crate::lib::ostream::{basic_ostream, print_str};
-use crate::lib::vector::VectorMachineType;
-use crate::opaque::LazyDeoptOnThrowTag;
+use crate::lib::ostream::{ostream, print_str};
+use crate::lib::vector::vector;
 use crate::src::base::flags::{Flags, bitand_3, bitand_4};
 use crate::src::base::logging::{check, cmp_lt_impl, cmp_ne_impl_usize, unreachable, v8_fatal};
-use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::strong_alias::LazyDeoptOnThrow;
 use crate::src::codegen::interface_descriptors::{CallInterfaceDescriptor, StackArgumentOrder};
 use crate::src::codegen::linkage_location::LinkageLocation;
 use crate::src::codegen::machine_type::{MachineRepresentation, MachineType, is_floating_point};
 use crate::src::codegen::optimized_compilation_info::OptimizedCompilationInfo;
 use crate::src::codegen::register::add_argument_padding_slots;
 use crate::src::codegen::reglist_base::RegListBase;
-use crate::src::codegen::signature::{Signature, SignatureBuilderLocationSignature};
+use crate::src::codegen::signature::{LocationSignature, MachineSignature, SignatureBuilder};
 use crate::src::codegen::x64::register_x64::{
     CONTEXT_REGISTER, JAVA_SCRIPT_CALL_ARG_COUNT_REGISTER, JAVA_SCRIPT_CALL_DISPATCH_HANDLE_REGISTER,
     JAVA_SCRIPT_CALL_NEW_TARGET_REGISTER, JS_FUNCTION_REGISTER, RETURN_REGISTER0, RETURN_REGISTER1, RETURN_REGISTER2,
@@ -57,7 +57,7 @@ pub struct CallDescriptor {
     pub tag: CodeEntrypointTag,
     pub target_type: MachineType,
     pub target_loc: LinkageLocation,
-    pub location_sig: *const Signature<LinkageLocation>,
+    pub location_sig: *const LocationSignature,
     pub param_slot_count: usize,
     pub return_slot_count: usize,
     pub expected_parameter_count: u16,
@@ -143,7 +143,7 @@ pub enum CallDescriptorFlag {
 impl CallDescriptorFlag {
     /// Repurpose this bit during instruction selection. Signal the presence of
     /// an effect handler to code generation.
-    pub const HasEffectHandler: Self = Self::NoAllocate;
+    pub const HAS_EFFECT_HANDLER: Self = Self::NoAllocate;
 }
 
 impl CallDescriptor {
@@ -154,7 +154,7 @@ impl CallDescriptor {
         tag: CodeEntrypointTag,
         target_type: MachineType,
         target_loc: LinkageLocation,
-        location_sig: *mut Signature<LinkageLocation>,
+        location_sig: *mut LocationSignature,
         param_slot_count: usize,
         properties: Flags<OperatorProperty, u8>,
         callee_saved_registers: RegListBase<Register>,
@@ -281,16 +281,14 @@ impl CallDescriptor {
 
     /// The number of return values from this call.
     #[inline]
-    pub unsafe fn return_count(this: *const Self) -> usize {
-        Signature::<LinkageLocation>::return_count((*this).location_sig)
-    }
+    pub unsafe fn return_count(this: *const Self) -> usize { LocationSignature::return_count((*this).location_sig) }
 
     /// The number of C parameters to this call. The following invariant
     /// should hold true:
     /// parameter_count() == gp_parameter_count() + fp_parameter_count()
     #[inline]
     pub unsafe fn parameter_count(this: *const Self) -> usize {
-        Signature::<LinkageLocation>::parameter_count((*this).location_sig)
+        LocationSignature::parameter_count((*this).location_sig)
     }
 
     /// The number of general purpose C parameters to this call.
@@ -335,7 +333,7 @@ impl CallDescriptor {
     /// TODO(titzer): this should input the framestate input too.
     #[inline]
     pub unsafe fn input_count(this: *const Self) -> usize {
-        1usize.wrapping_add(Signature::<LinkageLocation>::parameter_count((*this).location_sig))
+        1usize.wrapping_add(LocationSignature::parameter_count((*this).location_sig))
     }
 
     #[inline]
@@ -373,7 +371,7 @@ impl CallDescriptor {
 
     #[inline]
     pub unsafe fn get_return_location(this: *const Self, index: usize) -> LinkageLocation {
-        Signature::<LinkageLocation>::get_return((*this).location_sig, index)
+        LocationSignature::get_return((*this).location_sig, index)
     }
 
     #[inline]
@@ -381,12 +379,12 @@ impl CallDescriptor {
         if index == 0 {
             return (*this).target_loc;
         }
-        Signature::<LinkageLocation>::get_param((*this).location_sig, index - 1)
+        LocationSignature::get_param((*this).location_sig, index - 1)
     }
 
     #[inline]
     pub unsafe fn get_return_type(this: *const Self, index: usize) -> MachineType {
-        Signature::<LinkageLocation>::get_return((*this).location_sig, index).get_type()
+        LocationSignature::get_return((*this).location_sig, index).get_type()
     }
 
     #[inline]
@@ -394,12 +392,12 @@ impl CallDescriptor {
         if index == 0 {
             return (*this).target_type;
         }
-        Signature::<LinkageLocation>::get_param((*this).location_sig, index - 1).get_type()
+        LocationSignature::get_param((*this).location_sig, index - 1).get_type()
     }
 
     #[inline]
     pub unsafe fn get_parameter_type(this: *const Self, index: usize) -> MachineType {
-        Signature::<LinkageLocation>::get_param((*this).location_sig, index).get_type()
+        LocationSignature::get_param((*this).location_sig, index).get_type()
     }
 
     /// Operator properties describe how this call can be optimized, if at all.
@@ -551,7 +549,7 @@ pub unsafe fn regloc_xmm_register(reg: XMMRegister, type_: MachineType) -> Linka
     LinkageLocation::for_register(reg.base.code() as i32, type_)
 }
 
-pub unsafe fn print_call_descriptor_kind(os: *mut basic_ostream, k: *const CallDescriptorKind) -> *mut basic_ostream {
+pub unsafe fn print_call_descriptor_kind(os: *mut ostream, k: *const CallDescriptorKind) -> *mut ostream {
     match *k {
         CallDescriptorKind::CallCodeObject => {
             print_str(os, c"Code".as_ptr());
@@ -584,15 +582,15 @@ pub unsafe fn print_call_descriptor_kind(os: *mut basic_ostream, k: *const CallD
     os
 }
 
-pub unsafe fn print_call_descriptor(os: *mut basic_ostream, d: *const CallDescriptor) -> *mut basic_ostream {
+pub unsafe fn print_call_descriptor(os: *mut ostream, d: *const CallDescriptor) -> *mut ostream {
     // TODO(svenpanne) Output properties etc. and be less cryptic.
-    basic_ostream::shl_usize(
+    ostream::shl_usize(
         print_str(
-            basic_ostream::shl_usize(
+            ostream::shl_usize(
                 print_str(
-                    basic_ostream::shl_usize(
+                    ostream::shl_usize(
                         print_str(
-                            basic_ostream::shl_usize(
+                            ostream::shl_usize(
                                 print_str(
                                     print_str(
                                         print_str(
@@ -620,7 +618,7 @@ pub unsafe fn print_call_descriptor(os: *mut basic_ostream, d: *const CallDescri
 }
 
 impl CallDescriptor {
-    pub unsafe fn get_machine_signature(this: *const Self, zone: *mut Zone) -> *mut Signature<MachineType> {
+    pub unsafe fn get_machine_signature(this: *const Self, zone: *mut Zone) -> *mut MachineSignature {
         let param_count = Self::parameter_count(this);
         let return_count = Self::return_count(this);
         let types = Zone::allocate_array::<MachineType>(zone, param_count.wrapping_add(return_count));
@@ -633,7 +631,7 @@ impl CallDescriptor {
             *types.offset(current as isize) = Self::get_parameter_type(this, i);
             current = current.wrapping_add(1);
         }
-        Zone::make::<Signature<MachineType>>(zone, Signature::<MachineType>::new(return_count, param_count, types))
+        Zone::make::<MachineSignature>(zone, MachineSignature::new(return_count, param_count, types))
     }
 
     /// Difference between the number of parameter slots of *this* and
@@ -843,29 +841,29 @@ pub unsafe fn replace_type_in_call_descriptor_with(
     let mut needs_change = false;
     let mut i: usize = 0;
     while !needs_change && i < return_count {
-        needs_change = CallDescriptor::get_return_type(call_descriptor, i).op_eq(from);
+        needs_change = CallDescriptor::get_return_type(call_descriptor, i).eq(from);
         i += 1;
     }
     let mut i: usize = 1;
     while !needs_change && i < parameter_count.wrapping_add(1) {
-        needs_change = CallDescriptor::get_parameter_type(call_descriptor, i).op_eq(from);
+        needs_change = CallDescriptor::get_parameter_type(call_descriptor, i).eq(from);
         i += 1;
     }
     if !needs_change {
         return call_descriptor as *mut CallDescriptor;
     }
-    rt::scoped!(VectorMachineType, reps = VectorMachineType::new());
+    rt::scoped!(vector<MachineType, allocator<MachineType>>, reps = vector::<MachineType, allocator<MachineType>>::new());
     let mut i: usize = 0;
     let limit = return_count;
     while i < limit {
         let initial_type = CallDescriptor::get_return_type(call_descriptor, i);
-        if initial_type.op_eq(from) {
+        if initial_type.eq(from) {
             for _ in 0..num_replacements {
-                VectorMachineType::push_back(&raw mut reps, to);
+                vector::<MachineType, allocator<MachineType>>::push_back_copy(&raw mut reps, to);
             }
             return_count = return_count.wrapping_add(num_replacements.wrapping_sub(1));
         } else {
-            VectorMachineType::push_back(&raw mut reps, initial_type);
+            vector::<MachineType, allocator<MachineType>>::push_back_copy(&raw mut reps, initial_type);
         }
         i += 1;
     }
@@ -874,17 +872,21 @@ pub unsafe fn replace_type_in_call_descriptor_with(
     let limit = parameter_count.wrapping_add(1);
     while i < limit {
         let initial_type = CallDescriptor::get_parameter_type(call_descriptor, i);
-        if initial_type.op_eq(from) {
+        if initial_type.eq(from) {
             for _ in 0..num_replacements {
-                VectorMachineType::push_back(&raw mut reps, to);
+                vector::<MachineType, allocator<MachineType>>::push_back_copy(&raw mut reps, to);
             }
             parameter_count = parameter_count.wrapping_add(num_replacements.wrapping_sub(1));
         } else {
-            VectorMachineType::push_back(&raw mut reps, initial_type);
+            vector::<MachineType, allocator<MachineType>>::push_back_copy(&raw mut reps, initial_type);
         }
         i += 1;
     }
-    let sig = Signature::<MachineType>::new(return_count, parameter_count, VectorMachineType::data(&raw mut reps));
+    let sig = MachineSignature::new(
+        return_count,
+        parameter_count,
+        vector::<MachineType, allocator<MachineType>>::data_mut(&raw mut reps),
+    );
     let mut parameter_slots: i32 = 0;
     let mut return_slots: i32 = 0;
     let location_sig = build_locations::<MachineType>(
@@ -1008,14 +1010,12 @@ impl Linkage {
         parameter_count: i32,
         properties: Flags<OperatorProperty, u8>,
         mut flags: Flags<CallDescriptorFlag, u32>,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
     ) -> *mut CallDescriptor {
         let function = Runtime::function_for_id(function_id);
         let return_count = (*function).result_size as i32;
         let debug_name = (*function).name;
-        if !*StrongAlias::<LazyDeoptOnThrowTag, bool>::to_bool(&raw const lazy_deopt_on_throw)
-            && !Self::needs_frame_state_input(function_id)
-        {
+        if !*LazyDeoptOnThrow::to_bool(&raw const lazy_deopt_on_throw) && !Self::needs_frame_state_input(function_id) {
             flags = bitand_3::<CallDescriptorFlag>(flags, bitnot(CallDescriptorFlag::NeedsFrameState));
         }
         let descriptor = Self::get_c_entry_stub_call_descriptor_high_to_low(
@@ -1067,22 +1067,23 @@ impl Linkage {
             .wrapping_add(stack_parameter_count as usize)
             .wrapping_add(num_args_count)
             .wrapping_add(context_count);
-        let mut locations = SignatureBuilderLocationSignature::new(zone, return_count as usize, parameter_count);
+        let mut locations =
+            SignatureBuilder::<LocationSignature, LinkageLocation>::new(zone, return_count as usize, parameter_count);
         // Add returns.
         if locations.return_count > 0 {
-            SignatureBuilderLocationSignature::add_return_location_signature(
+            SignatureBuilder::<LocationSignature, LinkageLocation>::add_return_location_signature(
                 &raw mut locations,
                 regloc(RETURN_REGISTER0, MachineType::AnyTagged()),
             );
         }
         if locations.return_count > 1 {
-            SignatureBuilderLocationSignature::add_return_location_signature(
+            SignatureBuilder::<LocationSignature, LinkageLocation>::add_return_location_signature(
                 &raw mut locations,
                 regloc(RETURN_REGISTER1, MachineType::AnyTagged()),
             );
         }
         if locations.return_count > 2 {
-            SignatureBuilderLocationSignature::add_return_location_signature(
+            SignatureBuilder::<LocationSignature, LinkageLocation>::add_return_location_signature(
                 &raw mut locations,
                 regloc(RETURN_REGISTER2, MachineType::AnyTagged()),
             );
@@ -1092,23 +1093,23 @@ impl Linkage {
             // Convert [0..stack_param_count) to [-stack_param_count, 0) while also
             // reversing the order (argument #0 goes to sp[stack_param_count - 1]).
             let stack_slot = i - stack_parameter_count;
-            SignatureBuilderLocationSignature::add_param_location_signature(
+            SignatureBuilder::<LocationSignature, LinkageLocation>::add_param_location_signature(
                 &raw mut locations,
                 LinkageLocation::for_caller_frame_slot(stack_slot, MachineType::AnyTagged()),
             );
         }
         // Add runtime function itself.
-        SignatureBuilderLocationSignature::add_param_location_signature(
+        SignatureBuilder::<LocationSignature, LinkageLocation>::add_param_location_signature(
             &raw mut locations,
             regloc(RUNTIME_CALL_FUNCTION_REGISTER, MachineType::Pointer()),
         );
         // Add runtime call argument count.
-        SignatureBuilderLocationSignature::add_param_location_signature(
+        SignatureBuilder::<LocationSignature, LinkageLocation>::add_param_location_signature(
             &raw mut locations,
             regloc(RUNTIME_CALL_ARG_COUNT_REGISTER, MachineType::Int32()),
         );
         // Add context.
-        SignatureBuilderLocationSignature::add_param_location_signature(
+        SignatureBuilder::<LocationSignature, LinkageLocation>::add_param_location_signature(
             &raw mut locations,
             regloc(CONTEXT_REGISTER, MachineType::AnyTagged()),
         );
@@ -1133,7 +1134,7 @@ impl Linkage {
             entrypoint_tag,
             target_type,
             target_loc,
-            SignatureBuilderLocationSignature::get(&raw const locations),
+            SignatureBuilder::<LocationSignature, LinkageLocation>::get(&raw const locations),
             stack_parameter_count as usize,
             properties,
             NO_CALLEE_SAVED,
@@ -1163,22 +1164,23 @@ impl Linkage {
             .wrapping_add(stack_parameter_count as usize)
             .wrapping_add(num_args_count)
             .wrapping_add(context_count);
-        let mut locations = SignatureBuilderLocationSignature::new(zone, return_count as usize, parameter_count);
+        let mut locations =
+            SignatureBuilder::<LocationSignature, LinkageLocation>::new(zone, return_count as usize, parameter_count);
         // Add returns.
         if locations.return_count > 0 {
-            SignatureBuilderLocationSignature::add_return_location_signature(
+            SignatureBuilder::<LocationSignature, LinkageLocation>::add_return_location_signature(
                 &raw mut locations,
                 regloc(RETURN_REGISTER0, MachineType::AnyTagged()),
             );
         }
         if locations.return_count > 1 {
-            SignatureBuilderLocationSignature::add_return_location_signature(
+            SignatureBuilder::<LocationSignature, LinkageLocation>::add_return_location_signature(
                 &raw mut locations,
                 regloc(RETURN_REGISTER1, MachineType::AnyTagged()),
             );
         }
         if locations.return_count > 2 {
-            SignatureBuilderLocationSignature::add_return_location_signature(
+            SignatureBuilder::<LocationSignature, LinkageLocation>::add_return_location_signature(
                 &raw mut locations,
                 regloc(RETURN_REGISTER2, MachineType::AnyTagged()),
             );
@@ -1188,23 +1190,23 @@ impl Linkage {
             // Convert [0..stack_param_count) to [-stack_param_count, 0) without
             // reversing the order (element #0 goes to sp[0]).
             let stack_slot = -i - 1;
-            SignatureBuilderLocationSignature::add_param_location_signature(
+            SignatureBuilder::<LocationSignature, LinkageLocation>::add_param_location_signature(
                 &raw mut locations,
                 LinkageLocation::for_caller_frame_slot(stack_slot, MachineType::AnyTagged()),
             );
         }
         // Add runtime function itself.
-        SignatureBuilderLocationSignature::add_param_location_signature(
+        SignatureBuilder::<LocationSignature, LinkageLocation>::add_param_location_signature(
             &raw mut locations,
             regloc(RUNTIME_CALL_FUNCTION_REGISTER, MachineType::Pointer()),
         );
         // Add runtime call argument count.
-        SignatureBuilderLocationSignature::add_param_location_signature(
+        SignatureBuilder::<LocationSignature, LinkageLocation>::add_param_location_signature(
             &raw mut locations,
             regloc(RUNTIME_CALL_ARG_COUNT_REGISTER, MachineType::Int32()),
         );
         // Add context.
-        SignatureBuilderLocationSignature::add_param_location_signature(
+        SignatureBuilder::<LocationSignature, LinkageLocation>::add_param_location_signature(
             &raw mut locations,
             regloc(CONTEXT_REGISTER, MachineType::AnyTagged()),
         );
@@ -1229,7 +1231,7 @@ impl Linkage {
             entrypoint_tag,
             target_type,
             target_loc,
-            SignatureBuilderLocationSignature::get(&raw const locations),
+            SignatureBuilder::<LocationSignature, LinkageLocation>::get(&raw const locations),
             stack_parameter_count as usize,
             properties,
             NO_CALLEE_SAVED,
@@ -1268,37 +1270,38 @@ impl Linkage {
         // the JSTrampolineDescriptor). The JS builtin descriptors are already
         // statically asserted to be compatible with the JS calling convention, so
         // here we just ensure compatibility with the JS builtin descriptors.
-        let mut locations = SignatureBuilderLocationSignature::new(zone, return_count, parameter_count);
+        let mut locations =
+            SignatureBuilder::<LocationSignature, LinkageLocation>::new(zone, return_count, parameter_count);
         // All JS calls have exactly one return value.
-        SignatureBuilderLocationSignature::add_return_location_signature(
+        SignatureBuilder::<LocationSignature, LinkageLocation>::add_return_location_signature(
             &raw mut locations,
             regloc(RETURN_REGISTER0, MachineType::AnyTagged()),
         );
         // All parameters to JS calls go on the stack.
         for i in 0..js_parameter_count {
             let spill_slot_index = -i - 1;
-            SignatureBuilderLocationSignature::add_param_location_signature(
+            SignatureBuilder::<LocationSignature, LinkageLocation>::add_param_location_signature(
                 &raw mut locations,
                 LinkageLocation::for_caller_frame_slot(spill_slot_index, MachineType::AnyTagged()),
             );
         }
         // Add JavaScript call new target value.
-        SignatureBuilderLocationSignature::add_param_location_signature(
+        SignatureBuilder::<LocationSignature, LinkageLocation>::add_param_location_signature(
             &raw mut locations,
             regloc(JAVA_SCRIPT_CALL_NEW_TARGET_REGISTER, MachineType::AnyTagged()),
         );
         // Add JavaScript call argument count.
-        SignatureBuilderLocationSignature::add_param_location_signature(
+        SignatureBuilder::<LocationSignature, LinkageLocation>::add_param_location_signature(
             &raw mut locations,
             regloc(JAVA_SCRIPT_CALL_ARG_COUNT_REGISTER, MachineType::Int32()),
         );
         // Add dispatch handle.
-        SignatureBuilderLocationSignature::add_param_location_signature(
+        SignatureBuilder::<LocationSignature, LinkageLocation>::add_param_location_signature(
             &raw mut locations,
             regloc(JAVA_SCRIPT_CALL_DISPATCH_HANDLE_REGISTER, MachineType::Int32()),
         );
         // Add context.
-        SignatureBuilderLocationSignature::add_param_location_signature(
+        SignatureBuilder::<LocationSignature, LinkageLocation>::add_param_location_signature(
             &raw mut locations,
             regloc(CONTEXT_REGISTER, MachineType::AnyTagged()),
         );
@@ -1336,7 +1339,7 @@ impl Linkage {
             JS_ENTRYPOINT_TAG,
             target_type,
             target_loc,
-            SignatureBuilderLocationSignature::get(&raw const locations),
+            SignatureBuilder::<LocationSignature, LinkageLocation>::get(&raw const locations),
             js_parameter_count as usize,
             properties,
             NO_CALLEE_SAVED,
@@ -1369,19 +1372,20 @@ impl Linkage {
         let context_count: i32 = if (*descriptor).has_context_parameter() { 1 } else { 0 };
         let parameter_count = js_parameter_count.wrapping_add(context_count) as usize;
         let return_count = (*descriptor).get_return_count();
-        let mut locations = SignatureBuilderLocationSignature::new(zone, return_count as usize, parameter_count);
+        let mut locations =
+            SignatureBuilder::<LocationSignature, LinkageLocation>::new(zone, return_count as usize, parameter_count);
         // Add returns.
         for i in 0..return_count {
             let type_ = (*descriptor).get_return_type(i);
             if is_floating_point(type_.representation()) {
                 let reg = (*descriptor).get_double_register_return(i);
-                SignatureBuilderLocationSignature::add_return_location_signature(
+                SignatureBuilder::<LocationSignature, LinkageLocation>::add_return_location_signature(
                     &raw mut locations,
                     regloc_xmm_register(reg, type_),
                 );
             } else {
                 let reg = (*descriptor).get_register_return(i);
-                SignatureBuilderLocationSignature::add_return_location_signature(
+                SignatureBuilder::<LocationSignature, LinkageLocation>::add_return_location_signature(
                     &raw mut locations,
                     regloc(reg, type_),
                 );
@@ -1393,13 +1397,16 @@ impl Linkage {
             let type_ = (*descriptor).get_parameter_type(i);
             if is_floating_point(type_.representation()) {
                 let reg = (*descriptor).get_double_register_parameter(i);
-                SignatureBuilderLocationSignature::add_param_location_signature(
+                SignatureBuilder::<LocationSignature, LinkageLocation>::add_param_location_signature(
                     &raw mut locations,
                     regloc_xmm_register(reg, type_),
                 );
             } else {
                 let reg = (*descriptor).get_register_parameter(i);
-                SignatureBuilderLocationSignature::add_param_location_signature(&raw mut locations, regloc(reg, type_));
+                SignatureBuilder::<LocationSignature, LinkageLocation>::add_param_location_signature(
+                    &raw mut locations,
+                    regloc(reg, type_),
+                );
             }
         }
         // The rest of the parameters go on the stack.
@@ -1409,7 +1416,7 @@ impl Linkage {
                 // Convert [0..stack_param_count) to [-stack_param_count, 0) while also
                 // reversing the order (argument #0 goes to sp[stack_param_count - 1]).
                 let stack_slot = i.wrapping_sub(register_parameter_count).wrapping_sub(stack_parameter_count);
-                SignatureBuilderLocationSignature::add_param_location_signature(
+                SignatureBuilder::<LocationSignature, LinkageLocation>::add_param_location_signature(
                     &raw mut locations,
                     LinkageLocation::for_caller_frame_slot(
                         stack_slot,
@@ -1426,7 +1433,7 @@ impl Linkage {
                 // Convert [0..stack_param_count) to [-stack_param_count, 0) without
                 // reversing the order (element #0 goes to sp[0]).
                 let stack_slot = i.wrapping_sub(register_parameter_count).wrapping_neg().wrapping_sub(1);
-                SignatureBuilderLocationSignature::add_param_location_signature(
+                SignatureBuilder::<LocationSignature, LinkageLocation>::add_param_location_signature(
                     &raw mut locations,
                     LinkageLocation::for_caller_frame_slot(
                         stack_slot,
@@ -1441,7 +1448,7 @@ impl Linkage {
         }
         // Add context.
         if context_count != 0 {
-            SignatureBuilderLocationSignature::add_param_location_signature(
+            SignatureBuilder::<LocationSignature, LinkageLocation>::add_param_location_signature(
                 &raw mut locations,
                 regloc(CONTEXT_REGISTER, MachineType::AnyTagged()),
             );
@@ -1486,7 +1493,7 @@ impl Linkage {
             (*descriptor).tag(),
             target_type,
             target_loc,
-            SignatureBuilderLocationSignature::get(&raw const locations),
+            SignatureBuilder::<LocationSignature, LinkageLocation>::get(&raw const locations),
             stack_parameter_count as usize,
             properties,
             callee_saved_registers,
@@ -1507,8 +1514,9 @@ impl Linkage {
     ) -> *mut CallDescriptor {
         let register_parameter_count = (*descriptor).get_register_parameter_count();
         let parameter_count = register_parameter_count.wrapping_add(stack_parameter_count);
-        let mut locations = SignatureBuilderLocationSignature::new(zone, 1, parameter_count as usize);
-        SignatureBuilderLocationSignature::add_return_location_signature(
+        let mut locations =
+            SignatureBuilder::<LocationSignature, LinkageLocation>::new(zone, 1, parameter_count as usize);
+        SignatureBuilder::<LocationSignature, LinkageLocation>::add_return_location_signature(
             &raw mut locations,
             regloc(RETURN_REGISTER0, (*descriptor).get_return_type(0)),
         );
@@ -1518,11 +1526,14 @@ impl Linkage {
                 // The first parameters go in registers.
                 let reg = (*descriptor).get_register_parameter(i);
                 let type_ = (*descriptor).get_parameter_type(i);
-                SignatureBuilderLocationSignature::add_param_location_signature(&raw mut locations, regloc(reg, type_));
+                SignatureBuilder::<LocationSignature, LinkageLocation>::add_param_location_signature(
+                    &raw mut locations,
+                    regloc(reg, type_),
+                );
             } else {
                 // The rest of the parameters go on the stack.
                 let stack_slot = i.wrapping_sub(register_parameter_count).wrapping_sub(stack_parameter_count);
-                SignatureBuilderLocationSignature::add_param_location_signature(
+                SignatureBuilder::<LocationSignature, LinkageLocation>::add_param_location_signature(
                     &raw mut locations,
                     LinkageLocation::for_caller_frame_slot(stack_slot, MachineType::AnyTagged()),
                 );
@@ -1543,7 +1554,7 @@ impl Linkage {
         // callee-saved registers
         // callee-saved fp
         // flags
-        let a = SignatureBuilderLocationSignature::get(&raw const locations);
+        let a = SignatureBuilder::<LocationSignature, LinkageLocation>::get(&raw const locations);
         let a_2 = CallInterfaceDescriptor::debug_name(descriptor);
         Zone::make_call_descriptor_2(
             zone,

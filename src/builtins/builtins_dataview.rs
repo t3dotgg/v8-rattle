@@ -5,8 +5,7 @@
 // From src/builtins/builtins-dataview.cc
 
 use crate::include::v8_array_buffer::ArrayBufferView;
-use crate::opaque::{ResizableFlagTag, SharedFlagTag};
-use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::strong_alias::{ResizableFlag, SharedFlag};
 use crate::src::builtins::builtins::CppBuiltin;
 use crate::src::builtins::builtins_utils::BuiltinArguments;
 use crate::src::common::globals::{AllocationType, NewJSObjectType};
@@ -138,9 +137,8 @@ pub unsafe fn builtin_impl_data_view_constructor(args: BuiltinArguments, isolate
     let view_byte_length: usize;
     if is_undefined_object(byte_length.deref_object()) {
         view_byte_length = buffer_byte_length.wrapping_sub(view_byte_offset);
-        length_tracking = *StrongAlias::<ResizableFlagTag, bool>::value_2(&mut JSArrayBuffer::is_resizable_by_js(
-            array_buffer.arrow().arrow().arrow(),
-        ));
+        length_tracking =
+            *ResizableFlag::value_move(&mut JSArrayBuffer::is_resizable_by_js(array_buffer.arrow().arrow().arrow()));
     } else {
         // 11. Else,
         //       a. Set byteLengthChecked be ? ToIndex(byteLength).
@@ -172,11 +170,9 @@ pub unsafe fn builtin_impl_data_view_constructor(args: BuiltinArguments, isolate
         }
         view_byte_length = rt::f64_to_usize(Object::number_value_object(byte_length.deref_object()));
     }
-    let is_backed_by_rab = *StrongAlias::<ResizableFlagTag, bool>::to_bool(&JSArrayBuffer::is_resizable_by_js(
-        array_buffer.arrow().arrow().arrow(),
-    )) && !*StrongAlias::<SharedFlagTag, bool>::to_bool(&JSArrayBuffer::is_shared(
-        array_buffer.arrow().arrow().arrow(),
-    ));
+    let is_backed_by_rab =
+        *ResizableFlag::to_bool(&JSArrayBuffer::is_resizable_by_js(array_buffer.arrow().arrow().arrow()))
+            && !*SharedFlag::to_bool(&JSArrayBuffer::is_shared(array_buffer.arrow().arrow().arrow()));
     // 12. Let O be ? OrdinaryCreateFromConstructor(NewTarget,
     //     "%DataViewPrototype%", «[[DataView]], [[ViewedArrayBuffer]],
     //     [[byte_length]], [[byte_offset]]»).

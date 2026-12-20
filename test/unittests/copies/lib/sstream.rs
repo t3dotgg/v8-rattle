@@ -9,12 +9,10 @@
 //
 // From third_party/libc++/src/include/sstream
 
-use crate::lib::sstream::{basic_stringbuf, basic_stringstream};
-use crate::lib::string::basic_string;
+use crate::lib::sstream::{stringbuf, stringstream};
+use crate::lib::string::string;
 
-impl basic_stringstream {
+impl stringstream {
     #[inline]
-    pub unsafe fn str_mut(ret: *mut basic_string<i8>, this: *mut Self) {
-        basic_stringbuf::str_mut(ret, &raw mut (*this).__sb);
-    }
+    pub unsafe fn str_move(ret: *mut string, this: *mut Self) { stringbuf::str_move(ret, &raw mut (*this).__sb); }
 }

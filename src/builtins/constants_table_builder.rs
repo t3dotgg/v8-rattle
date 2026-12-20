@@ -4,7 +4,7 @@
 //
 // From src/builtins/constants-table-builder.cc, src/builtins/constants-table-builder.h
 
-use crate::src::base::platform::mutex::{LockGuard, Mutex};
+use crate::src::base::platform::mutex::{Mutex, MutexGuard};
 use crate::src::base::thread_id::ThreadId;
 use crate::src::builtins::builtins::Builtins;
 use crate::src::common::globals::{AllocationHint, AllocationType};
@@ -23,7 +23,7 @@ use crate::src::objects::objects::{CastTraitsCode, Object};
 use crate::src::objects::tagged::{Tagged, TaggedObject};
 use crate::src::roots::roots::ReadOnlyRoots;
 use crate::src::utils::allocation::FreeStoreAllocationPolicy;
-use crate::src::utils::identity_map::{IdentityMap, IdentityMapBase, IdentityMapIteratableScope, IdentityMapIterator};
+use crate::src::utils::identity_map::{IdentityMap, IdentityMapBase, IdentityMapIterator, IteratableScope};
 
 /// Utility class to build the builtins constants table and store it on the root
 /// list. The constants table contains constants used by builtins, and is there
@@ -49,7 +49,7 @@ impl BuiltinsConstantsTableBuilder {
     pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate) {
         (*this).isolate = isolate;
         (*this).map = IdentityMap::<u32, FreeStoreAllocationPolicy>::new(
-            Isolate::heap(isolate),
+            Isolate::heap_mut(isolate),
             rt::zeroed!(FreeStoreAllocationPolicy),
         );
         Mutex::construct(&raw mut (*this).mutex);
@@ -67,7 +67,7 @@ impl BuiltinsConstantsTableBuilder {
         // builtin generation, so the main thread pre-adds all the constants. A lock
         // is still needed since the map data structure is still being concurrently
         // accessed.
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
+        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
         if ThreadId::current().ne(Isolate::thread_id((*this).isolate)) {
             let find_result = IdentityMap::<u32, FreeStoreAllocationPolicy>::find(
                 &raw const (*this).map,
@@ -88,7 +88,7 @@ impl BuiltinsConstantsTableBuilder {
     }
 
     pub unsafe fn has_object(this: *const Self, object: Handle<Object>) -> bool {
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*(this as *mut Self)).mutex));
+        let _guard = rt::scoped(MutexGuard::new(&raw mut (*(this as *mut Self)).mutex));
         let find_result = IdentityMap::<u32, FreeStoreAllocationPolicy>::find(
             &raw const (*this).map,
             DirectHandle::<Object>::from_handle(object),
@@ -149,9 +149,9 @@ impl BuiltinsConstantsTableBuilder {
             AllocationHint::new(),
         ));
         let builtins = Isolate::builtins((*this).isolate);
-        rt::scoped!(IdentityMapIteratableScope<u32, FreeStoreAllocationPolicy>, it_scope = <IdentityMapIteratableScope<u32, FreeStoreAllocationPolicy>>::new(&raw mut (*this).map));
-        let mut it = <IdentityMapIteratableScope<u32, FreeStoreAllocationPolicy>>::begin(&raw mut it_scope);
-        while it.ne(<IdentityMapIteratableScope<u32, FreeStoreAllocationPolicy>>::end(&raw mut it_scope)) {
+        rt::scoped!(IteratableScope<u32, FreeStoreAllocationPolicy>, it_scope = <IteratableScope<u32, FreeStoreAllocationPolicy>>::new(&raw mut (*this).map));
+        let mut it = <IteratableScope<u32, FreeStoreAllocationPolicy>>::begin(&raw mut it_scope);
+        while it.ne(<IteratableScope<u32, FreeStoreAllocationPolicy>>::end(&raw mut it_scope)) {
             let index = *it.entry();
             let mut value = it.key();
             if is::<
@@ -191,6 +191,6 @@ impl BuiltinsConstantsTableBuilder {
             );
             <IdentityMapIterator<u32, FreeStoreAllocationPolicy>>::inc(&raw mut it);
         }
-        Heap::set_builtins_constants_table_2(Isolate::heap((*this).isolate), table.deref());
+        Heap::set_builtins_constants_table_2(Isolate::heap_mut((*this).isolate), table.deref());
     }
 }

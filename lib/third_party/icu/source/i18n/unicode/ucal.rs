@@ -9,19 +9,16 @@
 //
 // From third_party/icu/source/i18n/unicode/ucal.h
 
-/// * Possible fields in a UCalendar
+/// Possible fields in a UCalendar
 /// @stable ICU 2.0
 pub type UCalendarDateFields = u32;
-/// *
 /// Field number indicating the era, e.g., AD or BC in the Gregorian (Julian) calendar.
 /// This is a calendar-specific value.
 /// @stable ICU 2.6
 pub const UCAL_ERA: UCalendarDateFields = 0;
-/// *
 /// Field number indicating the year. This is a calendar-specific value.
 /// @stable ICU 2.6
 pub const UCAL_YEAR: UCalendarDateFields = 1;
-/// *
 /// Field number indicating the month. This is a calendar-specific value.
 /// The first month of the year is
 /// <code>JANUARY</code>; the last depends on the number of months in a year.
@@ -40,7 +37,6 @@ pub const UCAL_YEAR: UCalendarDateFields = 1;
 /// @see #UCAL_UNDECIMBER
 /// @stable ICU 2.6
 pub const UCAL_MONTH: UCalendarDateFields = 2;
-/// *
 /// Field number indicating the
 /// week number within the current year.  The first week of the year, as
 /// defined by <code>UCAL_FIRST_DAY_OF_WEEK</code> and <code>UCAL_MINIMAL_DAYS_IN_FIRST_WEEK</code>
@@ -51,7 +47,6 @@ pub const UCAL_MONTH: UCalendarDateFields = 2;
 /// @see ucal_setAttribute
 /// @stable ICU 2.6
 pub const UCAL_WEEK_OF_YEAR: UCalendarDateFields = 3;
-/// *
 /// Field number indicating the
 /// week number within the current month.  The first week of the month, as
 /// defined by <code>UCAL_FIRST_DAY_OF_WEEK</code> and <code>UCAL_MINIMAL_DAYS_IN_FIRST_WEEK</code>
@@ -64,19 +59,16 @@ pub const UCAL_WEEK_OF_YEAR: UCalendarDateFields = 3;
 /// @see #UCAL_MINIMAL_DAYS_IN_FIRST_WEEK
 /// @stable ICU 2.6
 pub const UCAL_WEEK_OF_MONTH: UCalendarDateFields = 4;
-/// *
 /// Field number indicating the
 /// day of the month. This is a synonym for <code>DAY_OF_MONTH</code>.
 /// The first day of the month has value 1.
 /// @see #UCAL_DAY_OF_MONTH
 /// @stable ICU 2.6
 pub const UCAL_DATE: UCalendarDateFields = 5;
-/// *
 /// Field number indicating the day
 /// number within the current year.  The first day of the year has value 1.
 /// @stable ICU 2.6
 pub const UCAL_DAY_OF_YEAR: UCalendarDateFields = 6;
-/// *
 /// Field number indicating the day
 /// of the week.  This field takes values <code>SUNDAY</code>,
 /// <code>MONDAY</code>, <code>TUESDAY</code>, <code>WEDNESDAY</code>,
@@ -90,7 +82,6 @@ pub const UCAL_DAY_OF_YEAR: UCalendarDateFields = 6;
 /// @see #UCAL_SATURDAY
 /// @stable ICU 2.6
 pub const UCAL_DAY_OF_WEEK: UCalendarDateFields = 7;
-/// *
 /// Field number indicating the
 /// ordinal number of the day of the week within the current month. Together
 /// with the <code>DAY_OF_WEEK</code> field, this uniquely specifies a day
@@ -113,7 +104,6 @@ pub const UCAL_DAY_OF_WEEK: UCalendarDateFields = 7;
 /// @see #UCAL_WEEK_OF_MONTH
 /// @stable ICU 2.6
 pub const UCAL_DAY_OF_WEEK_IN_MONTH: UCalendarDateFields = 8;
-/// *
 /// Field number indicating
 /// whether the <code>HOUR</code> is before or after noon.
 /// E.g., at 10:04:15.250 PM the <code>AM_PM</code> is <code>PM</code>.
@@ -122,7 +112,6 @@ pub const UCAL_DAY_OF_WEEK_IN_MONTH: UCalendarDateFields = 8;
 /// @see #UCAL_HOUR
 /// @stable ICU 2.6
 pub const UCAL_AM_PM: UCalendarDateFields = 9;
-/// *
 /// Field number indicating the
 /// hour of the morning or afternoon. <code>HOUR</code> is used for the 12-hour
 /// clock.
@@ -131,61 +120,51 @@ pub const UCAL_AM_PM: UCalendarDateFields = 9;
 /// @see #UCAL_HOUR_OF_DAY
 /// @stable ICU 2.6
 pub const UCAL_HOUR: UCalendarDateFields = 10;
-/// *
 /// Field number indicating the
 /// hour of the day. <code>HOUR_OF_DAY</code> is used for the 24-hour clock.
 /// E.g., at 10:04:15.250 PM the <code>HOUR_OF_DAY</code> is 22.
 /// @see #UCAL_HOUR
 /// @stable ICU 2.6
 pub const UCAL_HOUR_OF_DAY: UCalendarDateFields = 11;
-/// *
 /// Field number indicating the
 /// minute within the hour.
 /// E.g., at 10:04:15.250 PM the <code>UCAL_MINUTE</code> is 4.
 /// @stable ICU 2.6
 pub const UCAL_MINUTE: UCalendarDateFields = 12;
-/// *
 /// Field number indicating the
 /// second within the minute.
 /// E.g., at 10:04:15.250 PM the <code>UCAL_SECOND</code> is 15.
 /// @stable ICU 2.6
 pub const UCAL_SECOND: UCalendarDateFields = 13;
-/// *
 /// Field number indicating the
 /// millisecond within the second.
 /// E.g., at 10:04:15.250 PM the <code>UCAL_MILLISECOND</code> is 250.
 /// @stable ICU 2.6
 pub const UCAL_MILLISECOND: UCalendarDateFields = 14;
-/// *
 /// Field number indicating the
 /// raw offset from GMT in milliseconds.
 /// @stable ICU 2.6
 pub const UCAL_ZONE_OFFSET: UCalendarDateFields = 15;
-/// *
 /// Field number indicating the
 /// daylight savings offset in milliseconds.
 /// @stable ICU 2.6
 pub const UCAL_DST_OFFSET: UCalendarDateFields = 16;
-/// *
 /// Field number
 /// indicating the extended year corresponding to the
 /// <code>UCAL_WEEK_OF_YEAR</code> field.  This may be one greater or less
 /// than the value of <code>UCAL_EXTENDED_YEAR</code>.
 /// @stable ICU 2.6
 pub const UCAL_YEAR_WOY: UCalendarDateFields = 17;
-/// *
 /// Field number
 /// indicating the localized day of week.  This will be a value from 1
 /// to 7 inclusive, with 1 being the localized first day of the week.
 /// @stable ICU 2.6
 pub const UCAL_DOW_LOCAL: UCalendarDateFields = 18;
-/// *
 /// Year of this calendar system, encompassing all supra-year fields. For example,
 /// in Gregorian/Julian calendars, positive Extended Year values indicate years AD,
 /// 1 BC = 0 extended, 2 BC = -1 extended, and so on.
 /// @stable ICU 2.8
 pub const UCAL_EXTENDED_YEAR: UCalendarDateFields = 19;
-/// *
 /// Field number
 /// indicating the modified Julian day number.  This is different from
 /// the conventional Julian day number in two regards.  First, it
@@ -195,7 +174,6 @@ pub const UCAL_EXTENDED_YEAR: UCalendarDateFields = 19;
 /// the date-related fields.
 /// @stable ICU 2.8
 pub const UCAL_JULIAN_DAY: UCalendarDateFields = 20;
-/// *
 /// Ranges from 0 to 23:59:59.999 (regardless of DST).  This field behaves <em>exactly</em>
 /// like a composite of all time-related fields, not including the zone fields.  As such,
 /// it also reflects discontinuities of those fields on DST transition days.  On a day
@@ -204,11 +182,9 @@ pub const UCAL_JULIAN_DAY: UCalendarDateFields = 20;
 /// to obtain a unique local time value.
 /// @stable ICU 2.8
 pub const UCAL_MILLISECONDS_IN_DAY: UCalendarDateFields = 21;
-/// *
 /// Whether or not the current month is a leap month (0 or 1). See the Chinese calendar for
 /// an example of this.
 pub const UCAL_IS_LEAP_MONTH: UCalendarDateFields = 22;
-/// *
 /// Field number indicating the month. This is a calendar-specific value.
 /// Differ from UCAL_MONTH, this value is continuous and unique within a
 /// year and range from 0 to 11 or 0 to 12 depending on how many months in a
@@ -234,11 +210,9 @@ pub const UCAL_ORDINAL_MONTH: UCalendarDateFields = 23;
 // Do not conditionalize the following with #ifndef U_HIDE_DEPRECATED_API,
 // it is needed for layout of Calendar, DateFormat, and other objects
 
-/// *
 /// One more than the highest normal UCalendarDateFields value.
 /// @deprecated ICU 58 The numeric value may change over time, see ICU ticket #12420.
 pub const UCAL_FIELD_COUNT: UCalendarDateFields = UCAL_ORDINAL_MONTH.wrapping_add(1);
-/// *
 /// Field number indicating the
 /// day of the month. This is a synonym for <code>UCAL_DATE</code>.
 /// The first day of the month has value 1.
@@ -247,7 +221,6 @@ pub const UCAL_FIELD_COUNT: UCalendarDateFields = UCAL_ORDINAL_MONTH.wrapping_ad
 /// @stable ICU 2.8
 pub const UCAL_DAY_OF_MONTH: UCalendarDateFields = UCAL_DATE;
 
-/// *
 /// Useful constant for days of week. Note: Calendar day-of-week is 1-based. Clients
 /// who create locale resources for the field of first-day-of-week should be aware of
 /// this. For instance, in US locale, first-day-of-week is set to 1, i.e., UCAL_SUNDAY.
@@ -255,102 +228,86 @@ pub const UCAL_DAY_OF_MONTH: UCalendarDateFields = UCAL_DATE;
 /// * Possible days of the week in a UCalendar
 /// @stable ICU 2.0
 pub type UCalendarDaysOfWeek = u32;
-/// * Sunday
+/// Sunday
 pub const UCAL_SUNDAY: UCalendarDaysOfWeek = 1;
-/// * Monday
+/// Monday
 pub const UCAL_MONDAY: UCalendarDaysOfWeek = 2;
-/// * Tuesday
+/// Tuesday
 pub const UCAL_TUESDAY: UCalendarDaysOfWeek = 3;
-/// * Wednesday
+/// Wednesday
 pub const UCAL_WEDNESDAY: UCalendarDaysOfWeek = 4;
-/// * Thursday
+/// Thursday
 pub const UCAL_THURSDAY: UCalendarDaysOfWeek = 5;
-/// * Friday
+/// Friday
 pub const UCAL_FRIDAY: UCalendarDaysOfWeek = 6;
-/// * Saturday
+/// Saturday
 pub const UCAL_SATURDAY: UCalendarDaysOfWeek = 7;
 
-/// *
 /// System time zone type constants used by filtering zones
 /// in ucal_openTimeZoneIDEnumeration.
 /// @see ucal_openTimeZoneIDEnumeration
 /// @stable ICU 4.8
 pub type USystemTimeZoneType = u32;
-/// *
 /// Any system zones.
 /// @stable ICU 4.8
 pub const UCAL_ZONE_TYPE_ANY: USystemTimeZoneType = 0;
-/// *
 /// Canonical system zones.
 /// @stable ICU 4.8
 pub const UCAL_ZONE_TYPE_CANONICAL: USystemTimeZoneType = 1;
-/// *
 /// Canonical system zones associated with actual locations.
 /// @stable ICU 4.8
 pub const UCAL_ZONE_TYPE_CANONICAL_LOCATION: USystemTimeZoneType = 2;
 
-/// *
 /// Options for handling ambiguous wall time at time zone
 /// offset transitions.
 /// @stable ICU 49
 pub type UCalendarWallTimeOption = u32;
-/// *
 /// An ambiguous wall time to be interpreted as the latest.
 /// This option is valid for UCAL_REPEATED_WALL_TIME and
 /// UCAL_SKIPPED_WALL_TIME.
 /// @stable ICU 49
 pub const UCAL_WALLTIME_LAST: UCalendarWallTimeOption = 0;
-/// *
 /// An ambiguous wall time to be interpreted as the earliest.
 /// This option is valid for UCAL_REPEATED_WALL_TIME and
 /// UCAL_SKIPPED_WALL_TIME.
 /// @stable ICU 49
 pub const UCAL_WALLTIME_FIRST: UCalendarWallTimeOption = 1;
-/// *
 /// An ambiguous wall time to be interpreted as the next valid
 /// wall time. This option is valid for UCAL_SKIPPED_WALL_TIME.
 /// @stable ICU 49
 pub const UCAL_WALLTIME_NEXT_VALID: UCalendarWallTimeOption = 2;
 
-/// * Weekday types, as returned by ucal_getDayOfWeekType().
+/// Weekday types, as returned by ucal_getDayOfWeekType().
 /// @stable ICU 4.4
 pub type UCalendarWeekdayType = u32;
-/// *
 /// Designates a full weekday (no part of the day is included in the weekend).
 /// @stable ICU 4.4
 pub const UCAL_WEEKDAY: UCalendarWeekdayType = 0;
-/// *
 /// Designates a full weekend day (the entire day is included in the weekend).
 /// @stable ICU 4.4
 pub const UCAL_WEEKEND: UCalendarWeekdayType = 1;
-/// *
 /// Designates a day that starts as a weekday and transitions to the weekend.
 /// Call ucal_getWeekendTransition() to get the time of transition.
 /// @stable ICU 4.4
 pub const UCAL_WEEKEND_ONSET: UCalendarWeekdayType = 2;
-/// *
 /// Designates a day that starts as the weekend and transitions to a weekday.
 /// Call ucal_getWeekendTransition() to get the time of transition.
 /// @stable ICU 4.4
 pub const UCAL_WEEKEND_CEASE: UCalendarWeekdayType = 3;
 
-/// *
 /// Options used by ucal_getTimeZoneOffsetFromLocal and BasicTimeZone::getOffsetFromLocal()
 /// to specify how to interpret an input time when it does not exist, or when it is ambiguous,
 /// around a time zone transition.
 /// @stable ICU 69
 pub type UTimeZoneLocalOption = u32;
-/// *
 /// An input time is always interpreted as local time before
 /// a time zone transition.
 /// @stable ICU 69
 pub const UCAL_TZ_LOCAL_FORMER: UTimeZoneLocalOption = 4;
-/// *
 /// An input time is always interpreted as local time after
 /// a time zone transition.
 /// @stable ICU 69
 pub const UCAL_TZ_LOCAL_LATTER: UTimeZoneLocalOption = 0x0C;
-/// *
 /// An input time is interpreted as standard time when local
 /// time is switched to/from daylight saving time. When both
 /// sides of a time zone transition are standard time,
@@ -358,7 +315,6 @@ pub const UCAL_TZ_LOCAL_LATTER: UTimeZoneLocalOption = 0x0C;
 /// transition is used.
 /// @stable ICU 69
 pub const UCAL_TZ_LOCAL_STANDARD_FORMER: UTimeZoneLocalOption = UCAL_TZ_LOCAL_FORMER | 1;
-/// *
 /// An input time is interpreted as standard time when local
 /// time is switched to/from daylight saving time. When both
 /// sides of a time zone transition are standard time,
@@ -366,7 +322,6 @@ pub const UCAL_TZ_LOCAL_STANDARD_FORMER: UTimeZoneLocalOption = UCAL_TZ_LOCAL_FO
 /// transition is used.
 /// @stable ICU 69
 pub const UCAL_TZ_LOCAL_STANDARD_LATTER: UTimeZoneLocalOption = UCAL_TZ_LOCAL_LATTER | 1;
-/// *
 /// An input time is interpreted as daylight saving time when
 /// local time is switched to/from standard time. When both
 /// sides of a time zone transition are standard time,
@@ -374,7 +329,6 @@ pub const UCAL_TZ_LOCAL_STANDARD_LATTER: UTimeZoneLocalOption = UCAL_TZ_LOCAL_LA
 /// transition is used.
 /// @stable ICU 69
 pub const UCAL_TZ_LOCAL_DAYLIGHT_FORMER: UTimeZoneLocalOption = UCAL_TZ_LOCAL_FORMER | 3;
-/// *
 /// An input time is interpreted as daylight saving time when
 /// local time is switched to/from standard time. When both
 /// sides of a time zone transition are standard time,

@@ -9,22 +9,23 @@
 //
 // From third_party/libc++/src/include/__filesystem/copy_options.h, third_party/libc++/src/include/__filesystem/directory_entry.h, third_party/libc++/src/include/__filesystem/directory_iterator.h, third_party/libc++/src/include/__filesystem/directory_options.h, third_party/libc++/src/include/__filesystem/file_status.h, third_party/libc++/src/include/__filesystem/file_type.h, third_party/libc++/src/include/__filesystem/operations.h, third_party/libc++/src/include/__filesystem/path.h, third_party/libc++/src/include/__filesystem/perms.h, third_party/libc++/src/include/__filesystem/recursive_directory_iterator.h
 
-use crate::experimental::fuzztests::modules_fuzztest::Destroy;
 use crate::imports::{
     __compare, __dereference, __extension, __filename, __increment, __libcpp_verbose_abort, __root_directory, __status,
     construct_with_path,
 };
-use crate::lib::chrono::{DurationI128, FilesystemClock, time_point};
+use crate::include::v8_maybe::{Destroy, NewWithZone};
+use crate::lib::chrono::{FilesystemClock, duration, time_point};
 use crate::lib::iomanip::print_i8_quoted_output_proxy;
 use crate::lib::memory::{allocator, eq_shared_ptr, shared_ptr};
-use crate::lib::ostream::basic_ostream;
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::basic_string_view;
+use crate::lib::ostream::ostream;
+use crate::lib::ratio::nano;
+use crate::lib::string::{CharTraitsI8, string};
+use crate::lib::string_view::string_view;
 use crate::lib::system_error::{errc_, error_code, make_error_code};
 use crate::lib::utility::__libcpp_unreachable;
 use crate::opaque::{__dir_stream, __shared_imp};
-use crate::src::base::strong_alias::PrintGcEpoch;
 use crate::test_::common::copies::lib::iomanip::quoted;
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_printers::PrintGcEpoch;
 #[cfg(feature = "unittests")]
 use crate::imports::{
     __copy, __create_directories, __dereference_2, __increment_2, __parent_path, __remove, __remove_all, __rename,
@@ -70,7 +71,7 @@ impl directory_entry {
 pub struct __cached_data {
     pub __size: usize,
     pub __nlink: usize,
-    pub __write_time: time_point<FilesystemClock, DurationI128>,
+    pub __write_time: time_point<FilesystemClock, duration<i128, nano>>,
     pub __sym_perms: perms,
     pub __non_sym_perms: perms,
     pub __type: file_type,
@@ -138,11 +139,11 @@ impl directory_iterator {
     }
 
     #[inline]
-    pub unsafe fn new_copy(p1: Self) -> Self { Self { __imp: <shared_ptr<__dir_stream>>::new_copy(p1.__imp) } }
+    pub unsafe fn new_copy(other: Self) -> Self { Self { __imp: <shared_ptr<__dir_stream>>::new_copy(other.__imp) } }
 
     #[inline]
-    pub unsafe fn new_move(p1: *mut Self) -> Self {
-        Self { __imp: <shared_ptr<__dir_stream>>::new_move(&raw mut (*p1).__imp) }
+    pub unsafe fn new_move(other: *mut Self) -> Self {
+        Self { __imp: <shared_ptr<__dir_stream>>::new_move(&raw mut (*other).__imp) }
     }
 
     #[inline]
@@ -287,10 +288,6 @@ pub struct __is_pathable_char_array<_Source, _DS = _Source> {
     pub _of: std::marker::PhantomData<(_Source, _DS)>,
 }
 
-pub type IsPathableCharArrayI8 = __is_pathable_char_array<[i8; 6], *mut i8>;
-
-pub type IsPathableCharArrayI8_2 = __is_pathable_char_array<[i8; 8], *mut i8>;
-
 impl<_Source: Copy, _DS: Copy> __is_pathable_char_array<_Source, _DS> {
     #[inline]
     pub unsafe fn __range_end(__b: *const i8) -> *const i8 {
@@ -311,17 +308,17 @@ pub struct PathCVT {
 
 impl PathCVT {
     #[inline]
-    pub unsafe fn __append_range(__dest: *mut basic_string<i8>, __b: *const i8, __e: *const i8) {
-        <basic_string<i8>>::append_with_last_str(__dest, __b, __e);
+    pub unsafe fn __append_range(__dest: *mut string, __b: *const i8, __e: *const i8) {
+        string::append_with_last_str(__dest, __b, __e);
     }
 
     #[inline]
-    pub unsafe fn __append_source_i8(__dest: *mut basic_string<i8>, __s: *mut i8) {
+    pub unsafe fn __append_source_i8(__dest: *mut string, __s: *mut i8) {
         Self::__append_range(__dest, __s, <__is_pathable_char_array<*mut i8>>::__range_end(__s));
     }
 
     #[inline]
-    pub unsafe fn __append_source<const N: usize>(__dest: *mut basic_string<i8>, __s: *const [i8; N]) {
+    pub unsafe fn __append_source<const N: usize>(__dest: *mut string, __s: *const [i8; N]) {
         Self::__append_range(
             __dest,
             __s as *const i8,
@@ -330,46 +327,26 @@ impl PathCVT {
     }
 
     #[inline]
-    pub unsafe fn __append_source_str(__dest: *mut basic_string<i8>, __s: *const i8) {
+    pub unsafe fn __append_source_str(__dest: *mut string, __s: *const i8) {
         Self::__append_range(__dest, __s, <__is_pathable_char_array<*const i8>>::__range_end(__s));
     }
 }
 
-pub trait AppendSource<T, _Source>: Sized {
-    unsafe fn __append_source(__dest: *mut basic_string<i8>, __s: T);
-}
-
-impl AppendSource<*mut i8, *mut i8> for PathCVT {
-    #[inline(always)]
-    unsafe fn __append_source(__dest: *mut basic_string<i8>, __s: *mut i8) { PathCVT::__append_source_i8(__dest, __s) }
-}
+rt::forward!(PathCVT as AppendSource<*mut i8, *mut i8>: __append_source(__dest: *mut string, __s: *mut i8) = Self::__append_source_i8);
 
 impl<const N: usize> AppendSource<*const [i8; N], [i8; N]> for PathCVT {
     #[inline(always)]
-    unsafe fn __append_source(__dest: *mut basic_string<i8>, __s: *const [i8; N]) {
-        PathCVT::__append_source::<N>(__dest, __s)
-    }
+    unsafe fn __append_source(__dest: *mut string, __s: *const [i8; N]) { PathCVT::__append_source::<N>(__dest, __s) }
 }
 
-impl AppendSource<*const i8, *const i8> for PathCVT {
-    #[inline(always)]
-    unsafe fn __append_source(__dest: *mut basic_string<i8>, __s: *const i8) {
-        PathCVT::__append_source_str(__dest, __s)
-    }
-}
-
+rt::forward!(PathCVT as AppendSource<*const i8, *const i8>: __append_source(__dest: *mut string, __s: *const i8) = Self::__append_source_str);
 #[cfg(feature = "unittests")]
-impl AppendSource<basic_string_view<i8, CharTraitsI8>, basic_string_view<i8, CharTraitsI8>> for PathCVT {
-    #[inline(always)]
-    unsafe fn __append_source(__dest: *mut basic_string<i8>, __s: basic_string_view<i8, CharTraitsI8>) {
-        PathCVT::__append_source_string_view(__dest, __s)
-    }
-}
+rt::forward!(PathCVT as AppendSource<string_view, string_view>: __append_source(__dest: *mut string, __s: string_view) = Self::__append_source_string_view);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct path {
-    pub __pn: basic_string<i8>,
+    pub __pn: string,
 }
 
 impl path {
@@ -377,29 +354,23 @@ impl path {
 
     /// constructors and destructor
     #[inline]
-    pub unsafe fn construct(this: *mut Self) { <basic_string<i8>>::construct(&raw mut (*this).__pn); }
+    pub unsafe fn new() -> Self { Self { __pn: string::new() } }
 
     #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, __p: *const Self) {
-        <basic_string<i8>>::construct_copy(&raw mut (*this).__pn, &raw const (*__p).__pn);
-    }
+    pub unsafe fn new_copy(__p: *const Self) -> Self { Self { __pn: string::new_copy(&raw const (*__p).__pn) } }
 
     #[inline]
-    pub unsafe fn construct_move(this: *mut Self, __p: *mut Self) {
-        <basic_string<i8>>::construct_move(&raw mut (*this).__pn, &raw mut (*__p).__pn);
-    }
+    pub unsafe fn new_move(__p: *mut Self) -> Self { Self { __pn: string::new_move(&raw mut (*__p).__pn) } }
 
     #[inline]
-    pub unsafe fn construct_from_string(this: *mut Self, __s: *mut basic_string<i8>) {
-        <basic_string<i8>>::construct_move(&raw mut (*this).__pn, __s);
-    }
+    pub unsafe fn from_string(__s: *mut string) -> Self { Self { __pn: string::new_move(__s) } }
 
     #[inline]
-    pub unsafe fn construct_from_src<T: Copy, _Source: Copy>(this: *mut Self, __src: T)
+    pub unsafe fn construct<T: Copy, _Source: Copy>(this: *mut Self, __src: T)
     where
         PathCVT: AppendSource<T, _Source>,
     {
-        <basic_string<i8>>::construct(&raw mut (*this).__pn);
+        (*this).__pn = string::new();
         <PathCVT as AppendSource<T, _Source>>::__append_source(&raw mut (*this).__pn, __src);
     }
 
@@ -416,7 +387,7 @@ impl path {
     where
         PathCVT: AppendSource<_Source, _Source>,
     {
-        <basic_string<i8>>::clear(&raw mut (*this).__pn);
+        string::clear(&raw mut (*this).__pn);
         <PathCVT as AppendSource<_Source, _Source>>::__append_source(&raw mut (*this).__pn, *__src);
         this
     }
@@ -431,36 +402,36 @@ impl path {
     // #endif
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { <basic_string<i8>>::destroy(&raw mut (*this).__pn); }
+    pub unsafe fn destroy(this: *mut Self) { string::destroy(&raw mut (*this).__pn); }
 
     #[inline]
     pub unsafe fn assign_move(this: *mut Self, __p: *mut Self) -> *mut Self {
-        <basic_string<i8>>::assign_move(&raw mut (*this).__pn, &raw mut (*__p).__pn);
+        string::assign_move(&raw mut (*this).__pn, &raw mut (*__p).__pn);
         this
     }
 
     #[inline]
     pub unsafe fn div_assign(this: *mut Self, __p: *const Self) -> *mut Self {
         if Self::is_absolute(__p) {
-            <basic_string<i8>>::assign_str_str_2(&raw mut (*this).__pn, &raw const (*__p).__pn);
+            string::assign_str_str_2(&raw mut (*this).__pn, &raw const (*__p).__pn);
             return this;
         }
         if Self::has_filename(this) {
-            <basic_string<i8>>::add_assign_i8(&raw mut (*this).__pn, Self::PREFERRED_SEPARATOR);
+            string::add_assign_i8(&raw mut (*this).__pn, Self::PREFERRED_SEPARATOR);
         }
-        <basic_string<i8>>::add_assign(&raw mut (*this).__pn, Self::native(__p));
+        string::add_assign(&raw mut (*this).__pn, Self::native(__p));
         this
     }
 }
 
 #[inline]
 pub unsafe fn eq_path(__lhs: *const path, __rhs: *const path) -> bool {
-    __compare(__lhs, <basic_string<i8>>::to_string_view(&raw const (*__rhs).__pn)) == 0
+    __compare(__lhs, string::to_string_view(&raw const (*__rhs).__pn)) == 0
 }
 
 #[inline]
 pub unsafe fn div(ret: *mut path, __lhs: *const path, __rhs: *const path) {
-    path::construct_copy(ret, __lhs);
+    *ret = path::new_copy(__lhs);
     let _result = rt::guard(ret);
     path::div_assign(ret, __rhs);
     core::mem::forget(_result);
@@ -469,48 +440,35 @@ pub unsafe fn div(ret: *mut path, __lhs: *const path, __rhs: *const path) {
 impl path {
     /// native format observers
     #[inline]
-    pub unsafe fn native(this: *const Self) -> *const basic_string<i8> { &raw const (*this).__pn }
+    pub unsafe fn native(this: *const Self) -> *const string { &raw const (*this).__pn }
 
     #[inline]
-    pub unsafe fn c_str(this: *const Self) -> *const i8 { <basic_string<i8>>::c_str(&raw const (*this).__pn) }
+    pub unsafe fn c_str(this: *const Self) -> *const i8 { string::c_str(&raw const (*this).__pn) }
 
     #[inline]
-    pub unsafe fn string(ret: *mut basic_string<i8>, this: *const Self) {
-        <basic_string<i8>>::construct_copy(ret, &raw const (*this).__pn);
-    }
+    pub unsafe fn string(ret: *mut string, this: *const Self) { *ret = string::new_copy(&raw const (*this).__pn); }
 
     #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn parent_path(ret: *mut Self, this: *const Self) {
-        {
-            rt::temp!(t, basic_string<i8>);
-            <basic_string<i8>>::construct_with_t(t.p(), __parent_path(this), rt::zeroed!(allocator<i8>));
-            Self::construct_from_string(ret, t.live());
-        }
+        *ret =
+            { Self::from_string(&mut rt::scoped(string::with_t(__parent_path(this), rt::zeroed!(allocator<i8>))).0) };
     }
 
     #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn stem(ret: *mut Self, this: *const Self) {
-        {
-            rt::temp!(t, basic_string<i8>);
-            <basic_string<i8>>::construct_with_t(t.p(), __stem(this), rt::zeroed!(allocator<i8>));
-            Self::construct_from_string(ret, t.live());
-        }
+        *ret = { Self::from_string(&mut rt::scoped(string::with_t(__stem(this), rt::zeroed!(allocator<i8>))).0) };
     }
 
     #[inline]
     pub unsafe fn extension(ret: *mut Self, this: *const Self) {
-        {
-            rt::temp!(t, basic_string<i8>);
-            <basic_string<i8>>::construct_with_t(t.p(), __extension(this), rt::zeroed!(allocator<i8>));
-            Self::construct_from_string(ret, t.live());
-        }
+        *ret = { Self::from_string(&mut rt::scoped(string::with_t(__extension(this), rt::zeroed!(allocator<i8>))).0) };
     }
 
     /// query
     #[inline]
-    pub unsafe fn empty(this: *const Self) -> bool { <basic_string<i8>>::empty(&raw const (*this).__pn) }
+    pub unsafe fn empty(this: *const Self) -> bool { string::empty(&raw const (*this).__pn) }
 
     #[inline]
     pub unsafe fn has_root_directory(this: *const Self) -> bool { !__root_directory(this).empty() }
@@ -526,7 +484,7 @@ impl path {
 }
 
 #[inline]
-pub unsafe fn print_path(__os: *mut basic_ostream, __p: *const path) -> *mut basic_ostream {
+pub unsafe fn print_path(__os: *mut ostream, __p: *const path) -> *mut ostream {
     print_i8_quoted_output_proxy::<CharTraitsI8>(__os, &quoted(path::native(__p), b'"' as i8, 92));
     __os
 }
@@ -536,29 +494,15 @@ impl rt::Destroy for path {
     unsafe fn destroy(this: *mut path) { path::destroy(this) }
 }
 
-pub trait ConstructCopy<T>: Sized {
-    unsafe fn construct_copy(this: *mut path, __p: T);
+rt::forward!(path as NewWithZone<*const path, (), false, (), (), false>: new(__p: *const Self) -> Self = Self::new_copy);
+rt::forward!(path as NewWithZone<*mut path, (), false, (), (), false>: new(__p: *mut Self) -> Self = Self::new_move);
+
+pub trait AppendSource<T, _Source>: Sized {
+    unsafe fn __append_source(__dest: *mut string, __s: T);
 }
 
-impl ConstructCopy<*const path> for path {
-    #[inline(always)]
-    unsafe fn construct_copy(this: *mut Self, __p: *const Self) { path::construct_copy(this, __p) }
-}
-
-impl ConstructCopy<*mut path> for path {
-    #[inline(always)]
-    unsafe fn construct_copy(this: *mut Self, __p: *mut Self) { path::construct_move(this, __p) }
-}
-
-impl Destroy<(), (), (), 0, 0, 0> for path {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { path::destroy(this) }
-}
-
-impl PrintGcEpoch<path, i8, CharTraitsI8> for *mut basic_ostream {
-    #[inline(always)]
-    unsafe fn print_gc_epoch(__os: Self, __p: *const path) -> Self { print_path(__os, __p) }
-}
+rt::forward!(path as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(*mut ostream as PrintGcEpoch<path, i8, CharTraitsI8>: print_gc_epoch(__os: Self, __p: *const path) -> Self = print_path);
 
 /// On Windows, these permission bits map to one single readonly flag per
 /// file, and the executable bit is always returned as set. When setting
@@ -608,13 +552,13 @@ impl recursive_directory_iterator {
     }
 
     #[inline]
-    pub unsafe fn new_copy(p1: *const Self) -> Self {
-        Self { __imp: <shared_ptr<__shared_imp>>::new_copy((*p1).__imp), __rec: (*p1).__rec }
+    pub unsafe fn new_copy(other: *const Self) -> Self {
+        Self { __imp: <shared_ptr<__shared_imp>>::new_copy((*other).__imp), __rec: (*other).__rec }
     }
 
     #[inline]
-    pub unsafe fn new_move(p1: *mut Self) -> Self {
-        Self { __imp: <shared_ptr<__shared_imp>>::new_move(&raw mut (*p1).__imp), __rec: (*p1).__rec }
+    pub unsafe fn new_move(other: *mut Self) -> Self {
+        Self { __imp: <shared_ptr<__shared_imp>>::new_move(&raw mut (*other).__imp), __rec: (*other).__rec }
     }
 
     #[inline]

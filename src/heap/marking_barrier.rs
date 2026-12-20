@@ -4,32 +4,27 @@
 //
 // From src/heap/marking-barrier-inl.h, src/heap/marking-barrier.cc, src/heap/marking-barrier.h
 
-use crate::experimental::fuzztests::modules_fuzztest::Destroy;
-use crate::lib::hash_table::{HashNodeTypedSlots, __hash_iterator};
-use crate::lib::memory::{
-    UniquePtrMarkingWorklistsLocal, UniquePtrTypedSlots, make_unique_with_args_marking_worklists_local,
-};
-use crate::lib::optional::{
-    OptionalMoveBaseMarkingWorklistsLocal, OptionalStorageBaseMarkingWorklistsLocal, __optional_destruct_base,
-    optional, optional_2,
-};
+use crate::include::v8_maybe::Destroy;
+use crate::lib::hash_table::{__hash_iterator, __hash_node};
+use crate::lib::memory::{ConstructCopy, default_delete, make_unique_with_args_marking_worklists_local, unique_ptr};
+use crate::lib::optional::{OptionalMarkingWorklistsLocal, __optional_destruct_base, __optional_storage_base, optional};
 use crate::lib::unordered_map::{UnorderedMapTypedSlots, __hash_map_iterator, eq};
+use crate::lib::utility::PairMutablePage;
+use crate::opaque::HashValueTypeTypedSlots;
 use crate::src::base::logging::check;
-use crate::src::base::platform::mutex::{LockGuard, Mutex};
+use crate::src::base::platform::mutex::MutexGuard;
 use crate::src::codegen::reloc_info::RelocInfo;
 use crate::src::common::code_memory_access::RwxMemoryWriteScope;
 use crate::src::common::globals::{AccessMode, RecordYoungSlot};
-use crate::src::common::ptr_compr::{TrustedCage, V8HeapCompressionSchemeImpl};
 use crate::src::execution::isolate::Isolate;
-use crate::src::heap::cppgc_internal::stats_collector::ConstructCopy;
-use crate::src::heap::heap::{Call, Call_2, Heap};
+use crate::src::heap::heap::{Begin, End, Heap};
 use crate::src::heap::heap_layout::HeapLayout;
 use crate::src::heap::heap_write_barrier::WriteBarrier;
 use crate::src::heap::incremental_marking::IncrementalMarking;
-use crate::src::heap::large_page::{LargePage, NextPage};
+use crate::src::heap::large_page::LargePage;
 use crate::src::heap::large_spaces::{
-    Begin, CodeLargeObjectSpace, End, LargeObjectSpace, NewLargeObjectSpace, OldLargeObjectSpace,
-    SharedLargeObjectSpace, SharedTrustedLargeObjectSpace, TrustedLargeObjectSpace,
+    CodeLargeObjectSpace, LargeObjectSpace, NewLargeObjectSpace, OldLargeObjectSpace, SharedLargeObjectSpace,
+    SharedTrustedLargeObjectSpace, TrustedLargeObjectSpace,
 };
 use crate::src::heap::local_heap::LocalHeap;
 use crate::src::heap::mark_compact::MarkCompactCollector;
@@ -39,15 +34,15 @@ use crate::src::heap::marking_worklist::MarkingWorklistsLocal;
 use crate::src::heap::memory_chunk::MemoryChunk;
 use crate::src::heap::minor_mark_sweep::MinorMarkSweepCollector;
 use crate::src::heap::mutable_page::{MarkingMode, MutablePage, RememberedSetType};
-use crate::src::heap::new_spaces::{NewSpace, NewSpaceVtable};
+use crate::src::heap::new_spaces::NewSpace;
 use crate::src::heap::normal_page::NormalPage;
 use crate::src::heap::paged_spaces::{CodeSpace, OldSpace, PagedSpaceBase, SharedSpace, SharedTrustedSpace, TrustedSpace};
 use crate::src::heap::remembered_set::RememberedSet;
 use crate::src::heap::safepoint::{GlobalSafepoint, IsolateSafepoint};
 use crate::src::heap::slot_set::TypedSlots;
-use crate::src::heap::spaces::PageIteratorImpl;
+use crate::src::heap::spaces::{LargePageIterator, NextPage, PageIterator, PageIteratorImpl};
 use crate::src::objects::casting::cast;
-use crate::src::objects::compressed_slots::{CompressedHeapObjectSlot, OffHeapCompressedObjectSlot};
+use crate::src::objects::compressed_slots::{CompressedHeapObjectSlot, ProtectedPointerSlot};
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::instruction_stream::InstructionStream;
 use crate::src::objects::js_array_buffer::{ArrayBufferExtension, ArrayBufferExtensionAge, JSArrayBuffer};
@@ -63,8 +58,8 @@ pub struct MarkingBarrier {
     pub major_collector: *mut MarkCompactCollector,
     pub minor_collector: *mut MinorMarkSweepCollector,
     pub incremental_marking: *mut IncrementalMarking,
-    pub current_worklists: UniquePtrMarkingWorklistsLocal,
-    pub shared_heap_worklists: optional_2<MarkingWorklistsLocal, OptionalMoveBaseMarkingWorklistsLocal>,
+    pub current_worklists: unique_ptr<MarkingWorklistsLocal, default_delete<MarkingWorklistsLocal>>,
+    pub shared_heap_worklists: OptionalMarkingWorklistsLocal,
     pub marking_state: MarkingState,
     pub typed_slots_map: UnorderedMapTypedSlots,
     pub is_compacting: bool,
@@ -107,8 +102,7 @@ impl MarkingBarrier {
         // false when there are no evacuation candidates. New space pages are not
         // considered evacuation candidates and may still be relocated.
         if slot.base.address() != 0
-            && (!matches!(RecordYoungSlot::record_young_slot(N as u8), RecordYoungSlot::No)
-                || Self::is_compacting(this, host))
+            && (!matches!(RecordYoungSlot::from_raw(N as u8), RecordYoungSlot::No) || Self::is_compacting(this, host))
         {
             MarkCompactCollector::record_slot::<CompressedHeapObjectSlot, RECORD_YOUNG, N>(host, slot, value);
         }
@@ -117,7 +111,7 @@ impl MarkingBarrier {
     pub unsafe fn write_slot_protected_pointer_slot(
         this: *mut Self,
         host: TaggedHeapObject,
-        slot: OffHeapCompressedObjectSlot<V8HeapCompressionSchemeImpl<TrustedCage>>,
+        slot: ProtectedPointerSlot,
         value: TaggedHeapObject,
     ) {
         Self::mark_value(this, host, value);
@@ -126,14 +120,12 @@ impl MarkingBarrier {
         // false when there are no evacuation candidates. New space pages are not
         // considered evacuation candidates and may still be relocated.
         if slot.base.base.address() != 0
-            && (!matches!(RecordYoungSlot::record_young_slot(false as u8), RecordYoungSlot::No)
+            && (!matches!(RecordYoungSlot::from_raw(false as u8), RecordYoungSlot::No)
                 || Self::is_compacting(this, host))
         {
-            MarkCompactCollector::record_slot::<
-                OffHeapCompressedObjectSlot<V8HeapCompressionSchemeImpl<TrustedCage>>,
-                { RecordYoungSlot::No as u8 },
-                false,
-            >(host, slot, value);
+            MarkCompactCollector::record_slot::<ProtectedPointerSlot, { RecordYoungSlot::No as u8 }, false>(
+                host, slot, value,
+            );
         }
     }
 
@@ -177,9 +169,7 @@ impl MarkingBarrier {
             value,
         ) {
             MarkingWorklistsLocal::push(
-                optional_2::<MarkingWorklistsLocal, OptionalMoveBaseMarkingWorklistsLocal>::arrow_mut(
-                    &raw mut (*this).shared_heap_worklists,
-                ),
+                OptionalMarkingWorklistsLocal::arrow_mut(&raw mut (*this).shared_heap_worklists),
                 value,
             );
         }
@@ -225,7 +215,7 @@ impl MarkingBarrier {
         if (*this).is_compacting {
             return true;
         }
-        OptionalStorageBaseMarkingWorklistsLocal::has_value_2(
+        __optional_storage_base::<MarkingWorklistsLocal, __optional_destruct_base<MarkingWorklistsLocal>>::has_value(
             &raw const (*this).shared_heap_worklists.base.base.base.base.base,
         ) && HeapLayout::in_writable_shared_space(object)
     }
@@ -235,10 +225,8 @@ impl MarkingBarrier {
         (*this).major_collector = Heap::mark_compact_collector((*this).heap);
         (*this).minor_collector = Heap::minor_mark_sweep_collector((*this).heap);
         (*this).incremental_marking = Heap::incremental_marking((*this).heap);
-        (*this).current_worklists = UniquePtrMarkingWorklistsLocal::new();
-        optional_2::<MarkingWorklistsLocal, OptionalMoveBaseMarkingWorklistsLocal>::construct(
-            &raw mut (*this).shared_heap_worklists,
-        );
+        (*this).current_worklists = unique_ptr::<MarkingWorklistsLocal, default_delete<MarkingWorklistsLocal>>::new();
+        OptionalMarkingWorklistsLocal::construct(&raw mut (*this).shared_heap_worklists);
         (*this).marking_state = MarkingState::new(Self::isolate(this));
         (*this).typed_slots_map = UnorderedMapTypedSlots::new();
         (*this).is_compacting = false;
@@ -250,27 +238,19 @@ impl MarkingBarrier {
     }
 }
 
-impl ConstructCopy<*mut LocalHeap> for MarkingBarrier {
-    #[inline(always)]
-    unsafe fn construct_copy(this: *mut Self, local_heap: *mut LocalHeap) {
-        MarkingBarrier::construct(this, local_heap)
-    }
-}
+rt::forward!(MarkingBarrier as ConstructCopy<*mut LocalHeap>: construct_copy(this: *mut Self, local_heap: *mut LocalHeap) = Self::construct);
 
 impl MarkingBarrier {
     pub unsafe fn destroy(this: *mut Self) {
         UnorderedMapTypedSlots::destroy_2(&raw mut (*this).typed_slots_map);
-        optional_2::<MarkingWorklistsLocal, OptionalMoveBaseMarkingWorklistsLocal>::destroy(
-            &raw mut (*this).shared_heap_worklists,
+        OptionalMarkingWorklistsLocal::destroy(&raw mut (*this).shared_heap_worklists);
+        unique_ptr::<MarkingWorklistsLocal, default_delete<MarkingWorklistsLocal>>::destroy_2::<()>(
+            &raw mut (*this).current_worklists,
         );
-        UniquePtrMarkingWorklistsLocal::destroy_2::<()>(&raw mut (*this).current_worklists);
     }
 }
 
-impl Destroy<(), (), (), 0, 0, 0> for MarkingBarrier {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { MarkingBarrier::destroy(this) }
-}
+rt::forward!(MarkingBarrier as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 impl MarkingBarrier {
     pub unsafe fn write(this: *mut Self, host: TaggedHeapObject, slot: TrustedPointerSlot) {
@@ -368,9 +348,9 @@ impl MarkingBarrier {
         }
         let info = MarkCompactCollector::process_reloc_info(host, rinfo, target);
         let typed_slots =
-            UnorderedMapTypedSlots::index(&raw mut (*this).typed_slots_map, &raw const info.page_metadata);
+            UnorderedMapTypedSlots::index_copy(&raw mut (*this).typed_slots_map, &raw const info.page_metadata);
         if !(*typed_slots).to_bool() {
-            UniquePtrTypedSlots::reset_typed_slots(
+            unique_ptr::<TypedSlots, default_delete<TypedSlots>>::reset_ptr::<(), (), ()>(
                 typed_slots,
                 rt::new_at(rt::operator_new(size_of::<TypedSlots>()) as *mut TypedSlots, TypedSlots::new()),
             );
@@ -397,23 +377,22 @@ pub unsafe fn set_generation_page_flags_new_large_object_space(
     space: *mut NewLargeObjectSpace,
     marking_mode: MarkingMode,
 ) {
-    let mut begin = LargeObjectSpace::begin(space as *mut LargeObjectSpace);
-    let end = LargeObjectSpace::end(space as *mut LargeObjectSpace);
+    let mut begin = LargeObjectSpace::begin_mut(space as *mut LargeObjectSpace);
+    let end = LargeObjectSpace::end_mut(space as *mut LargeObjectSpace);
     while begin.ne(end) {
-        let p = PageIteratorImpl::<LargePage, *mut LargePage>::deref(&raw mut begin);
+        let p = LargePageIterator::deref(&raw mut begin);
         MutablePage::set_young_generation_page_flags(p as *mut MutablePage, marking_mode);
-        PageIteratorImpl::<LargePage, *mut LargePage>::inc(&raw mut begin);
+        LargePageIterator::inc(&raw mut begin);
     }
 }
 
 pub unsafe fn set_generation_page_flags_new_space(space: *mut NewSpace, marking_mode: MarkingMode) {
-    let mut begin: PageIteratorImpl<NormalPage, *mut NormalPage> =
-        ((**(space as *const *const NewSpaceVtable)).begin)(space);
-    let end: PageIteratorImpl<NormalPage, *mut NormalPage> = ((**(space as *const *const NewSpaceVtable)).end)(space);
+    let mut begin = NewSpace::begin(space);
+    let end = NewSpace::end(space);
     while begin.ne(end) {
-        let p = PageIteratorImpl::<NormalPage, *mut NormalPage>::deref(&raw mut begin);
+        let p = PageIterator::deref(&raw mut begin);
         MutablePage::set_young_generation_page_flags(p as *mut MutablePage, marking_mode);
-        PageIteratorImpl::<NormalPage, *mut NormalPage>::inc(&raw mut begin);
+        PageIterator::inc(&raw mut begin);
     }
 }
 
@@ -523,120 +502,38 @@ pub unsafe fn deactivate_spaces(heap: *mut Heap, marking_mode: MarkingMode) {
 impl MarkingBarrier {
     pub unsafe fn activate_all(heap: *mut Heap, is_compacting: bool) {
         activate_spaces(heap, MarkingMode::MajorMarking);
-        IsolateSafepoint::iterate_local_heaps::<MarkingBarrierActivateAllClosure>(
-            Heap::safepoint(heap),
-            MarkingBarrierActivateAllClosure { is_compacting },
-        );
+        IsolateSafepoint::iterate_local_heaps(Heap::safepoint(heap), move |local_heap: *mut LocalHeap| {
+            Self::activate(LocalHeap::marking_barrier(local_heap), is_compacting, MarkingMode::MajorMarking);
+        });
         if Isolate::is_shared_space_isolate(Heap::isolate(heap)) {
-            GlobalSafepoint::iterate_client_isolates::<MarkingBarrierActivateAllClosure_3>(
+            GlobalSafepoint::iterate_client_isolates(
                 Isolate::global_safepoint(Heap::isolate(heap)),
-                MarkingBarrierActivateAllClosure_3 { _empty: 0 },
+                |client: *mut Isolate| {
+                    // Force the record_write builtin into the incremental marking code
+                    // path.
+                    Heap::set_is_shared_marking_flag(Isolate::heap_mut(client), true);
+                    IsolateSafepoint::iterate_local_heaps(
+                        Heap::safepoint(Isolate::heap_mut(client)),
+                        |local_heap: *mut LocalHeap| {
+                            Self::activate_shared(LocalHeap::marking_barrier(local_heap));
+                        },
+                    );
+                },
             );
         }
     }
-}
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MarkingBarrierActivateAllClosure {
-    pub is_compacting: bool,
-}
-
-impl MarkingBarrierActivateAllClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, local_heap: *mut LocalHeap) {
-        MarkingBarrier::activate(
-            LocalHeap::marking_barrier(local_heap),
-            (*this).is_compacting,
-            MarkingMode::MajorMarking,
-        );
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MarkingBarrierActivateAllClosure_3 {
-    pub _empty: u8,
-}
-
-impl MarkingBarrierActivateAllClosure_3 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, client: *mut Isolate) {
-        // Force the record_write builtin into the incremental marking code
-        // path.
-        Heap::set_is_shared_marking_flag(Isolate::heap(client), true);
-        IsolateSafepoint::iterate_local_heaps::<MarkingBarrierActivateAllClosure_2>(
-            Heap::safepoint(Isolate::heap(client)),
-            MarkingBarrierActivateAllClosure_2 { _empty: 0 },
-        );
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MarkingBarrierActivateAllClosure_2 {
-    pub _empty: u8,
-}
-
-impl MarkingBarrierActivateAllClosure_2 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, local_heap: *mut LocalHeap) {
-        MarkingBarrier::activate_shared(LocalHeap::marking_barrier(local_heap));
-    }
-}
-
-impl Call_2 for MarkingBarrierActivateAllClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, local_heap: *mut LocalHeap) {
-        MarkingBarrierActivateAllClosure::call(this, local_heap)
-    }
-}
-
-impl Call for MarkingBarrierActivateAllClosure_3 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, client: *mut Isolate) { MarkingBarrierActivateAllClosure_3::call(this, client) }
-}
-
-impl Call_2 for MarkingBarrierActivateAllClosure_2 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, local_heap: *mut LocalHeap) {
-        MarkingBarrierActivateAllClosure_2::call(this, local_heap)
-    }
-}
-
-impl MarkingBarrier {
     pub unsafe fn activate_young(heap: *mut Heap) {
         activate_spaces(heap, MarkingMode::MinorMarking);
-        IsolateSafepoint::iterate_local_heaps::<ActivateYoungClosure>(
-            Heap::safepoint(heap),
-            ActivateYoungClosure { _empty: 0 },
-        );
+        IsolateSafepoint::iterate_local_heaps(Heap::safepoint(heap), |local_heap: *mut LocalHeap| {
+            Self::activate(LocalHeap::marking_barrier(local_heap), false, MarkingMode::MinorMarking);
+        });
     }
-}
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ActivateYoungClosure {
-    pub _empty: u8,
-}
-
-impl ActivateYoungClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, local_heap: *mut LocalHeap) {
-        MarkingBarrier::activate(LocalHeap::marking_barrier(local_heap), false, MarkingMode::MinorMarking);
-    }
-}
-
-impl Call_2 for ActivateYoungClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, local_heap: *mut LocalHeap) { ActivateYoungClosure::call(this, local_heap) }
-}
-
-impl MarkingBarrier {
     pub unsafe fn activate(this: *mut Self, is_compacting: bool, marking_mode: MarkingMode) {
         (*this).is_compacting = is_compacting;
         (*this).marking_mode = marking_mode;
-        UniquePtrMarkingWorklistsLocal::assign_move_unique_ptr_move(
+        unique_ptr::<MarkingWorklistsLocal, default_delete<MarkingWorklistsLocal>>::assign_move_unique_ptr(
             &raw mut (*this).current_worklists,
             &mut rt::scoped(make_unique_with_args_marking_worklists_local(if Self::is_minor(this) {
                 MinorMarkSweepCollector::marking_worklists((*this).minor_collector)
@@ -650,123 +547,47 @@ impl MarkingBarrier {
 
     pub unsafe fn activate_shared(this: *mut Self) {
         let shared_isolate = Isolate::shared_space_isolate(Self::isolate(this));
-        optional_2::<MarkingWorklistsLocal, OptionalMoveBaseMarkingWorklistsLocal>::emplace_marking_worklists(
+        OptionalMarkingWorklistsLocal::emplace_marking_worklists(
             &raw mut (*this).shared_heap_worklists,
-            &mut MarkCompactCollector::marking_worklists(Heap::mark_compact_collector(Isolate::heap(shared_isolate))),
+            &mut MarkCompactCollector::marking_worklists(Heap::mark_compact_collector(Isolate::heap_mut(
+                shared_isolate,
+            ))),
         );
     }
 
     pub unsafe fn deactivate_all(heap: *mut Heap) {
         deactivate_spaces(heap, MarkingMode::MajorMarking);
-        IsolateSafepoint::iterate_local_heaps::<MarkingBarrierDeactivateAllClosure>(
-            Heap::safepoint(heap),
-            MarkingBarrierDeactivateAllClosure { _empty: 0 },
-        );
+        IsolateSafepoint::iterate_local_heaps(Heap::safepoint(heap), |local_heap: *mut LocalHeap| {
+            Self::deactivate(LocalHeap::marking_barrier(local_heap));
+        });
         if Isolate::is_shared_space_isolate(Heap::isolate(heap)) {
-            GlobalSafepoint::iterate_client_isolates::<MarkingBarrierDeactivateAllClosure_3>(
+            GlobalSafepoint::iterate_client_isolates(
                 Isolate::global_safepoint(Heap::isolate(heap)),
-                MarkingBarrierDeactivateAllClosure_3 { _empty: 0 },
+                |client: *mut Isolate| {
+                    Heap::set_is_shared_marking_flag(Isolate::heap_mut(client), false);
+                    IsolateSafepoint::iterate_local_heaps(
+                        Heap::safepoint(Isolate::heap_mut(client)),
+                        |local_heap: *mut LocalHeap| {
+                            Self::deactivate_shared(LocalHeap::marking_barrier(local_heap));
+                        },
+                    );
+                },
             );
         }
     }
-}
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MarkingBarrierDeactivateAllClosure {
-    pub _empty: u8,
-}
-
-impl MarkingBarrierDeactivateAllClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, local_heap: *mut LocalHeap) {
-        MarkingBarrier::deactivate(LocalHeap::marking_barrier(local_heap));
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MarkingBarrierDeactivateAllClosure_3 {
-    pub _empty: u8,
-}
-
-impl MarkingBarrierDeactivateAllClosure_3 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, client: *mut Isolate) {
-        Heap::set_is_shared_marking_flag(Isolate::heap(client), false);
-        IsolateSafepoint::iterate_local_heaps::<MarkingBarrierDeactivateAllClosure_2>(
-            Heap::safepoint(Isolate::heap(client)),
-            MarkingBarrierDeactivateAllClosure_2 { _empty: 0 },
-        );
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MarkingBarrierDeactivateAllClosure_2 {
-    pub _empty: u8,
-}
-
-impl MarkingBarrierDeactivateAllClosure_2 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, local_heap: *mut LocalHeap) {
-        MarkingBarrier::deactivate_shared(LocalHeap::marking_barrier(local_heap));
-    }
-}
-
-impl Call_2 for MarkingBarrierDeactivateAllClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, local_heap: *mut LocalHeap) {
-        MarkingBarrierDeactivateAllClosure::call(this, local_heap)
-    }
-}
-
-impl Call for MarkingBarrierDeactivateAllClosure_3 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, client: *mut Isolate) { MarkingBarrierDeactivateAllClosure_3::call(this, client) }
-}
-
-impl Call_2 for MarkingBarrierDeactivateAllClosure_2 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, local_heap: *mut LocalHeap) {
-        MarkingBarrierDeactivateAllClosure_2::call(this, local_heap)
-    }
-}
-
-impl MarkingBarrier {
     pub unsafe fn deactivate_young(heap: *mut Heap) {
         deactivate_spaces(heap, MarkingMode::MinorMarking);
-        IsolateSafepoint::iterate_local_heaps::<DeactivateYoungClosure>(
-            Heap::safepoint(heap),
-            DeactivateYoungClosure { _empty: 0 },
-        );
+        IsolateSafepoint::iterate_local_heaps(Heap::safepoint(heap), |local_heap: *mut LocalHeap| {
+            Self::deactivate(LocalHeap::marking_barrier(local_heap));
+        });
     }
-}
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DeactivateYoungClosure {
-    pub _empty: u8,
-}
-
-impl DeactivateYoungClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, local_heap: *mut LocalHeap) {
-        MarkingBarrier::deactivate(LocalHeap::marking_barrier(local_heap));
-    }
-}
-
-impl Call_2 for DeactivateYoungClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, local_heap: *mut LocalHeap) { DeactivateYoungClosure::call(this, local_heap) }
-}
-
-impl MarkingBarrier {
     pub unsafe fn deactivate(this: *mut Self) {
         (*this).is_activated = false;
         (*this).is_compacting = false;
         (*this).marking_mode = MarkingMode::NoMarking;
-        UniquePtrMarkingWorklistsLocal::reset::<()>(
+        unique_ptr::<MarkingWorklistsLocal, default_delete<MarkingWorklistsLocal>>::reset::<()>(
             &raw mut (*this).current_worklists,
             std::ptr::null_mut::<MarkingWorklistsLocal>(),
         );
@@ -779,141 +600,61 @@ impl MarkingBarrier {
     }
 
     pub unsafe fn publish_all(heap: *mut Heap) {
-        IsolateSafepoint::iterate_local_heaps::<MarkingBarrierPublishAllClosure>(
-            Heap::safepoint(heap),
-            MarkingBarrierPublishAllClosure { _empty: 0 },
-        );
+        IsolateSafepoint::iterate_local_heaps(Heap::safepoint(heap), |local_heap: *mut LocalHeap| {
+            Self::publish_if_needed(LocalHeap::marking_barrier(local_heap));
+        });
         if Isolate::is_shared_space_isolate(Heap::isolate(heap)) {
-            GlobalSafepoint::iterate_client_isolates::<MarkingBarrierPublishAllClosure_3>(
+            GlobalSafepoint::iterate_client_isolates(
                 Isolate::global_safepoint(Heap::isolate(heap)),
-                MarkingBarrierPublishAllClosure_3 { _empty: 0 },
+                |client: *mut Isolate| {
+                    IsolateSafepoint::iterate_local_heaps(
+                        Heap::safepoint(Isolate::heap_mut(client)),
+                        |local_heap: *mut LocalHeap| {
+                            Self::publish_shared_if_needed(LocalHeap::marking_barrier(local_heap));
+                        },
+                    );
+                },
             );
         }
     }
-}
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MarkingBarrierPublishAllClosure {
-    pub _empty: u8,
-}
-
-impl MarkingBarrierPublishAllClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, local_heap: *mut LocalHeap) {
-        MarkingBarrier::publish_if_needed(LocalHeap::marking_barrier(local_heap));
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MarkingBarrierPublishAllClosure_3 {
-    pub _empty: u8,
-}
-
-impl MarkingBarrierPublishAllClosure_3 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, client: *mut Isolate) {
-        IsolateSafepoint::iterate_local_heaps::<MarkingBarrierPublishAllClosure_2>(
-            Heap::safepoint(Isolate::heap(client)),
-            MarkingBarrierPublishAllClosure_2 { _empty: 0 },
-        );
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MarkingBarrierPublishAllClosure_2 {
-    pub _empty: u8,
-}
-
-impl MarkingBarrierPublishAllClosure_2 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, local_heap: *mut LocalHeap) {
-        MarkingBarrier::publish_shared_if_needed(LocalHeap::marking_barrier(local_heap));
-    }
-}
-
-impl Call_2 for MarkingBarrierPublishAllClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, local_heap: *mut LocalHeap) {
-        MarkingBarrierPublishAllClosure::call(this, local_heap)
-    }
-}
-
-impl Call for MarkingBarrierPublishAllClosure_3 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, client: *mut Isolate) { MarkingBarrierPublishAllClosure_3::call(this, client) }
-}
-
-impl Call_2 for MarkingBarrierPublishAllClosure_2 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, local_heap: *mut LocalHeap) {
-        MarkingBarrierPublishAllClosure_2::call(this, local_heap)
-    }
-}
-
-impl MarkingBarrier {
     pub unsafe fn publish_young(heap: *mut Heap) {
-        IsolateSafepoint::iterate_local_heaps::<PublishYoungClosure>(
-            Heap::safepoint(heap),
-            PublishYoungClosure { _empty: 0 },
-        );
+        IsolateSafepoint::iterate_local_heaps(Heap::safepoint(heap), |local_heap: *mut LocalHeap| {
+            Self::publish_if_needed(LocalHeap::marking_barrier(local_heap));
+        });
     }
-}
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct PublishYoungClosure {
-    pub _empty: u8,
-}
-
-impl PublishYoungClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, local_heap: *mut LocalHeap) {
-        MarkingBarrier::publish_if_needed(LocalHeap::marking_barrier(local_heap));
-    }
-}
-
-impl Call_2 for PublishYoungClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, local_heap: *mut LocalHeap) { PublishYoungClosure::call(this, local_heap) }
-}
-
-impl MarkingBarrier {
     pub unsafe fn publish_if_needed(this: *mut Self) {
         if (*this).is_activated {
             MarkingWorklistsLocal::publish((*this).current_worklists.arrow());
-            let mut begin = UnorderedMapTypedSlots::begin(&raw mut (*this).typed_slots_map);
-            let end = UnorderedMapTypedSlots::end(&raw mut (*this).typed_slots_map);
-            while !eq::<*mut MutablePage, UniquePtrTypedSlots>(begin, end) {
+            let mut begin = UnorderedMapTypedSlots::begin_mut(&raw mut (*this).typed_slots_map);
+            let end = UnorderedMapTypedSlots::end_mut(&raw mut (*this).typed_slots_map);
+            while !eq::<*mut MutablePage, unique_ptr<TypedSlots, default_delete<TypedSlots>>>(begin, end) {
                 {
                     let it = begin.deref();
                     let memory_chunk = (*it).first;
                     // Access to TypeSlots need to be protected, since LocalHeaps might
                     // publish code in the background thread.
-                    let _guard = rt::scoped(LockGuard::<Mutex>::from_mutex(MutablePage::mutex(memory_chunk)));
+                    let _guard = rt::scoped(MutexGuard::from_mutex(MutablePage::mutex(memory_chunk)));
                     let typed_slots = &raw mut (*it).second;
                     RememberedSet::<{ RememberedSetType::OLD_TO_OLD as u32 }>::merge_typed(
                         memory_chunk,
-                        UniquePtrTypedSlots::new_move(typed_slots),
+                        unique_ptr::<TypedSlots, default_delete<TypedSlots>>::new_move(typed_slots),
                     );
                 }
-                __hash_map_iterator::<__hash_iterator<*mut HashNodeTypedSlots>>::inc(&raw mut begin);
+                __hash_map_iterator::<__hash_iterator<*mut __hash_node<HashValueTypeTypedSlots, PairMutablePage>>>::inc(
+                    &raw mut begin,
+                );
             }
             UnorderedMapTypedSlots::clear(&raw mut (*this).typed_slots_map);
         }
     }
 
     pub unsafe fn publish_shared_if_needed(this: *mut Self) {
-        if optional_2::<MarkingWorklistsLocal, OptionalMoveBaseMarkingWorklistsLocal>::to_bool_2(
-            &raw const (*this).shared_heap_worklists,
-        ) {
-            MarkingWorklistsLocal::publish(
-                optional_2::<MarkingWorklistsLocal, OptionalMoveBaseMarkingWorklistsLocal>::arrow_mut(
-                    &raw mut (*this).shared_heap_worklists,
-                ),
-            );
+        if OptionalMarkingWorklistsLocal::to_bool_2(&raw const (*this).shared_heap_worklists) {
+            MarkingWorklistsLocal::publish(OptionalMarkingWorklistsLocal::arrow_mut(
+                &raw mut (*this).shared_heap_worklists,
+            ));
         }
     }
 

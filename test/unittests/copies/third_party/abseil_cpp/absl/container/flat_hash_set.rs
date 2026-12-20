@@ -31,26 +31,22 @@
 //
 // From third_party/abseil-cpp/absl/container/flat_hash_set.h
 
-use crate::lib::memory::{AllocatorTraitsStringBasicString, allocator, allocator_traits};
-use crate::lib::string::basic_string;
-use crate::lib::utility::pair;
-use crate::lib::vector::VectorWasmType;
+use crate::lib::memory::{AllocatorU8DictionaryEntry, allocator, allocator_traits};
+use crate::lib::string::string;
+use crate::lib::utility::PairRawHashSetIteratorBool_10;
+use crate::lib::vector::vector;
 use crate::test_::unittests::copies::third_party::abseil_cpp::absl::container::internal::container_memory::{
-    decompose_value_emplace_decomposable, decompose_value_u16, decompose_value_u8_hash_hash_element,
-    decompose_value_u8_vector_dictionary_entry_equal_element,
-    decompose_value_u8_vector_dictionary_entry_hash_hash_element,
+    decompose_value_emplace_decomposable, decompose_value_u16, decompose_value_u8, decompose_value_u8_equal_element,
+    decompose_value_u8_hash,
 };
 use crate::third_party::abseil_cpp::absl::container::flat_hash_set::{
-    FlatHashSetI32VectorDictionaryEntryAllocator, FlatHashSetPolicy, FlatHashSetPrefilter, FlatHashSetStringAllocator,
-    FlatHashSetStringDictionaryEntryAllocator, FlatHashSetU16Allocator, FlatHashSetU16VectorDictionaryEntryAllocator,
-    FlatHashSetU32Allocator, FlatHashSetU8Allocator, FlatHashSetU8VectorDictionaryEntryAllocator,
+    FlatHashSetI32Vector, FlatHashSetPolicy, FlatHashSetPolicyU8, FlatHashSetPrefilter, FlatHashSetStringAllocator,
+    FlatHashSetStringDictionaryEntry, FlatHashSetU16Allocator, FlatHashSetU16Vector, FlatHashSetU32Allocator,
+    FlatHashSetU8Allocator, FlatHashSetU8Vector,
 };
-use crate::third_party::abseil_cpp::absl::container::internal::container_memory::{
-    EqualElementU8VectorDictionaryEntry, HashElementU16Hash, HashElementU8Hash, HashElementU8VectorDictionaryEntryHash,
-};
-use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
-    RawHashSetEmplaceDecomposableString, RawHashSetIteratorStringFlatHashSetPolicy,
-};
+use crate::third_party::abseil_cpp::absl::container::internal::container_memory::{EqualElementU8, HashElement};
+use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{EmplaceDecomposable, raw_hash_set_2};
+use crate::third_party::abseil_cpp::absl::hash::internal::hash::{Hash, HashU8};
 use crate::third_party::fuzztest::src::fuzztest::internal::table_of_recent_compares::DictionaryEntry;
 
 /// -----------------------------------------------------------------------------
@@ -130,96 +126,102 @@ use crate::third_party::fuzztest::src::fuzztest::internal::table_of_recent_compa
 ///   if (ducks.contains("dewey")) {
 ///     std::cout << "We found dewey!" << std::endl;
 ///   }
-impl rt::Destroy for FlatHashSetStringDictionaryEntryAllocator {
+impl rt::Destroy for FlatHashSetStringDictionaryEntry {
     #[inline(always)]
-    unsafe fn destroy(this: *mut FlatHashSetStringDictionaryEntryAllocator) {
-        FlatHashSetStringDictionaryEntryAllocator::destroy_2(this)
-    }
+    unsafe fn destroy(this: *mut FlatHashSetStringDictionaryEntry) { FlatHashSetStringDictionaryEntry::destroy_3(this) }
 }
 
-impl rt::Destroy for FlatHashSetI32VectorDictionaryEntryAllocator {
+impl rt::Destroy for FlatHashSetI32Vector {
     #[inline(always)]
-    unsafe fn destroy(this: *mut FlatHashSetI32VectorDictionaryEntryAllocator) {
-        FlatHashSetI32VectorDictionaryEntryAllocator::destroy_2(this)
-    }
+    unsafe fn destroy(this: *mut FlatHashSetI32Vector) { FlatHashSetI32Vector::destroy_3(this) }
 }
 
-impl rt::Destroy for FlatHashSetU8VectorDictionaryEntryAllocator {
+impl rt::Destroy for FlatHashSetU8Vector {
     #[inline(always)]
-    unsafe fn destroy(this: *mut FlatHashSetU8VectorDictionaryEntryAllocator) {
-        FlatHashSetU8VectorDictionaryEntryAllocator::destroy_2(this)
-    }
+    unsafe fn destroy(this: *mut FlatHashSetU8Vector) { FlatHashSetU8Vector::destroy_3(this) }
 }
 
-impl rt::Destroy for FlatHashSetU16VectorDictionaryEntryAllocator {
+impl rt::Destroy for FlatHashSetU16Vector {
     #[inline(always)]
-    unsafe fn destroy(this: *mut FlatHashSetU16VectorDictionaryEntryAllocator) {
-        FlatHashSetU16VectorDictionaryEntryAllocator::destroy_2(this)
-    }
+    unsafe fn destroy(this: *mut FlatHashSetU16Vector) { FlatHashSetU16Vector::destroy_3(this) }
 }
 
 impl rt::Destroy for FlatHashSetPrefilter {
     #[inline(always)]
-    unsafe fn destroy(this: *mut FlatHashSetPrefilter) { FlatHashSetPrefilter::destroy_4::<0>(this) }
+    unsafe fn destroy(this: *mut FlatHashSetPrefilter) { FlatHashSetPrefilter::destroy_2::<0>(this) }
 }
 
 impl rt::Destroy for FlatHashSetStringAllocator {
     #[inline(always)]
-    unsafe fn destroy(this: *mut FlatHashSetStringAllocator) { FlatHashSetStringAllocator::destroy_2(this) }
+    unsafe fn destroy(this: *mut FlatHashSetStringAllocator) { FlatHashSetStringAllocator::destroy_3(this) }
 }
 
 impl rt::Destroy for FlatHashSetU8Allocator {
     #[inline(always)]
-    unsafe fn destroy(this: *mut FlatHashSetU8Allocator) { FlatHashSetU8Allocator::destroy_3::<1, 1>(this) }
+    unsafe fn destroy(this: *mut FlatHashSetU8Allocator) { FlatHashSetU8Allocator::destroy::<1, 1>(this) }
 }
 
 impl rt::Destroy for FlatHashSetU32Allocator {
     #[inline(always)]
-    unsafe fn destroy(this: *mut FlatHashSetU32Allocator) { FlatHashSetU32Allocator::destroy_3::<4, 4>(this) }
+    unsafe fn destroy(this: *mut FlatHashSetU32Allocator) { FlatHashSetU32Allocator::destroy::<4, 4>(this) }
 }
 
 impl rt::Destroy for FlatHashSetU16Allocator {
     #[inline(always)]
-    unsafe fn destroy(this: *mut FlatHashSetU16Allocator) { FlatHashSetU16Allocator::destroy_3::<2, 2>(this) }
+    unsafe fn destroy(this: *mut FlatHashSetU16Allocator) { FlatHashSetU16Allocator::destroy::<2, 2>(this) }
 }
 
-impl FlatHashSetPolicy<basic_string<i8>> {
+impl FlatHashSetPolicyU8 {
     #[inline]
-    pub unsafe fn construct_string_string_ref(
-        alloc_: *mut allocator<basic_string<i8>>,
-        slot: *mut basic_string<i8>,
-        args: *mut basic_string<i8>,
+    pub unsafe fn construct_u8_vector(
+        alloc_: *mut AllocatorU8DictionaryEntry,
+        slot: *mut DictionaryEntry<vector<u8, allocator<u8>>>,
+        args: *const DictionaryEntry<vector<u8, allocator<u8>>>,
     ) {
-        AllocatorTraitsStringBasicString::construct_string_basic_string_string(*alloc_, slot, args);
+        allocator_traits::<AllocatorU8DictionaryEntry>::construct_u8_vector(*alloc_, slot, args);
     }
 
     #[inline]
-    pub unsafe fn construct_string_string_basic_string(
-        alloc_: *mut allocator<basic_string<i8>>,
-        slot: *mut basic_string<i8>,
-        args: *mut basic_string<i8>,
-    ) {
-        AllocatorTraitsStringBasicString::construct_string_string::<*mut basic_string<i8>>(*alloc_, slot, args);
+    pub unsafe fn apply_u8_vector_equal_element(
+        f: *mut EqualElementU8,
+        args: *mut DictionaryEntry<vector<u8, allocator<u8>>>,
+    ) -> bool {
+        decompose_value_u8_equal_element(f, args)
     }
 
     #[inline]
-    pub unsafe fn apply_emplace_decomposable_string(
-        f: *mut RawHashSetEmplaceDecomposableString,
-        args: *mut basic_string<i8>,
-    ) -> pair<RawHashSetIteratorStringFlatHashSetPolicy, bool> {
+    pub unsafe fn apply_u8_vector_hash(
+        f: *mut HashElement<HashU8, true, 0>,
+        args: *mut DictionaryEntry<vector<u8, allocator<u8>>>,
+    ) -> usize {
+        decompose_value_u8_hash(f, args)
+    }
+}
+
+impl FlatHashSetPolicy<string> {
+    #[inline]
+    pub unsafe fn construct_string(alloc_: *mut allocator<string>, slot: *mut string, args: *mut string) {
+        allocator_traits::<allocator<string>>::construct_allocator_8(*alloc_, slot, args);
+    }
+
+    #[inline]
+    pub unsafe fn apply_i8(
+        f: *mut EmplaceDecomposable<raw_hash_set_2<FlatHashSetPolicy<string>>>,
+        args: *mut string,
+    ) -> PairRawHashSetIteratorBool_10 {
         decompose_value_emplace_decomposable(f, args)
     }
 }
 
 impl FlatHashSetPolicy<u8> {
     #[inline]
-    pub unsafe fn construct_u8(alloc_: *mut allocator<u8>, slot: *mut u8, args: i8) {
+    pub unsafe fn construct_u8_allocator(alloc_: *mut allocator<u8>, slot: *mut u8, args: i8) {
         allocator_traits::<allocator<u8>>::construct_u8(*alloc_, slot, args);
     }
 
     #[inline]
-    pub unsafe fn apply_u8_hash_hash_element(f: *mut HashElementU8Hash, args: *mut u8) -> usize {
-        decompose_value_u8_hash_hash_element(f, args)
+    pub unsafe fn apply_u8_hash(f: *mut HashElement<Hash<u8>, true, 0>, args: *mut u8) -> usize {
+        decompose_value_u8(f, args)
     }
 }
 
@@ -230,25 +232,9 @@ impl FlatHashSetPolicy<u32> {
     }
 }
 
-impl FlatHashSetPolicy<DictionaryEntry<VectorWasmType>> {
-    #[inline]
-    pub unsafe fn apply_u8_vector_dictionary_entry_equal_element(
-        f: *mut EqualElementU8VectorDictionaryEntry,
-        args: *mut DictionaryEntry<VectorWasmType>,
-    ) -> bool {
-        decompose_value_u8_vector_dictionary_entry_equal_element(f, args)
-    }
-
-    #[inline]
-    pub unsafe fn apply_u8_vector_dictionary_entry_hash_hash_element(
-        f: *mut HashElementU8VectorDictionaryEntryHash,
-        args: *mut DictionaryEntry<VectorWasmType>,
-    ) -> usize {
-        decompose_value_u8_vector_dictionary_entry_hash_hash_element(f, args)
-    }
-}
-
 impl FlatHashSetPolicy<u16> {
     #[inline]
-    pub unsafe fn apply_u16(f: *mut HashElementU16Hash, args: *mut u16) -> usize { decompose_value_u16(f, args) }
+    pub unsafe fn apply_u16(f: *mut HashElement<Hash<u16>, true, 0>, args: *mut u16) -> usize {
+        decompose_value_u16(f, args)
+    }
 }

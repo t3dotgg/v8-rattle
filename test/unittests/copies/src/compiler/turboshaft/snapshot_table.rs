@@ -4,149 +4,79 @@
 //
 // From src/compiler/turboshaft/snapshot-table.h
 
-use crate::lib::initializer_list::InitializerListSnapshotTableSnapshot;
-use crate::lib::iterator::{ne_ptr, reverse_iterator};
+use crate::lib::initializer_list::initializer_list;
+use crate::lib::iterator::{ReverseIteratorLogEntry, ne, reverse_iterator};
 use crate::src::base::iterator::reversed;
-use crate::src::base::logging::v8_fatal;
-use crate::src::base::vector::{
-    ConstVector, Vector, VectorSnapshotTableSnapshotConst, vector_of_initializer_list, vector_of_with_size,
-};
+use crate::src::base::logging::check_le_4;
+use crate::src::base::vector::{ConstVector, Vector, VectorLogEntry, vector_of_initializer_list, vector_of_with_size};
 use crate::src::compiler::turboshaft::snapshot_table::{
-    ChangeTrackingSnapshotTableStartNewSnapshotClosureTestBodyClosure, ChangeTrackingSnapshotTableTestBodyTable,
-    SnapshotTableEntryNoKeyData, SnapshotTableKeyDataBool, SnapshotTableKeyKeyDataBool, SnapshotTableKeyNoKeyData,
-    SnapshotTableLogEntryKeyDataBool, SnapshotTableLogEntryNoKeyData, SnapshotTableNoKeyData, SnapshotTableSnapshot,
-    SnapshotTableTestBodyData,
+    ChangeTrackingSnapshotTable, LogEntry, LogEntryBool, NoKeyData, SnapshotTable, SnapshotTableBool,
+    SnapshotTableEntry, SnapshotTableEntryNoKeyData, SnapshotTableI32, SnapshotTableKey, SnapshotTableKeyBool,
+    SnapshotTableSnapshot,
 };
-use crate::src::copies::base::logging::cmp_le_impl_usize;
-use crate::src::zone::zone_containers::{ZoneVector, ZoneVectorBool};
-use crate::test_::unittests::compiler::turboshaft::snapshot_table_unittest::{
-    SnapshotTableTestChangeCallbackTestTestBodyClosure, SnapshotTableTestChangeCallbackTestTestBodyClosure_3,
-    SnapshotTableTestChangeTrackingSnapshotTableTestTestBodyClosure,
-    SnapshotTableTestChangeTrackingSnapshotTableTestTestBodyClosure_2, TestBodyKeyData, TestBodyTable,
-};
+use crate::src::zone::zone_containers::{IntVector, ZoneVector, ZoneVectorLogEntry};
+use crate::test_::unittests::compiler::turboshaft::snapshot_table_unittest::{TestBodyKeyData, TestBodyTable};
 
 impl SnapshotTableSnapshot<i32> {
     #[inline]
     pub unsafe fn eq(self, other: Self) -> bool { self.data == other.data }
 }
 
-impl SnapshotTableKeyDataBool {
+impl SnapshotTable<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>> {
     #[inline]
-    pub unsafe fn start_new_snapshot_with_change_callback_test_body_closure(
+    pub unsafe fn start_new_snapshot_initializer_list_i32(
         this: *mut Self,
-        predecessors: VectorSnapshotTableSnapshotConst,
-        merge_fun: *const SnapshotTableTestChangeTrackingSnapshotTableTestTestBodyClosure,
-        change_callback: *const ChangeTrackingSnapshotTableStartNewSnapshotClosureTestBodyClosure,
+        predecessors: initializer_list<SnapshotTableSnapshot<i32>>,
+        change_callback: impl Fn(SnapshotTableKey<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>, i32, i32) + Copy,
     ) {
-        Self::start_new_snapshot::<ChangeTrackingSnapshotTableStartNewSnapshotClosureTestBodyClosure>(
+        Self::start_new_snapshot(
             this,
-            predecessors,
+            vector_of_initializer_list::<SnapshotTableSnapshot<i32>>(predecessors),
             change_callback,
         );
-        Self::merge_predecessors_bool(this, predecessors, merge_fun, change_callback);
+    }
+
+    #[inline]
+    pub unsafe fn start_new_snapshot_closure_i32(
+        this: *mut Self,
+        predecessors: ConstVector<SnapshotTableSnapshot<i32>>,
+        merge_fun: impl Fn(SnapshotTableKey<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>, ConstVector<i32>) -> i32
+        + Copy,
+        change_callback: impl Fn(SnapshotTableKey<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>, i32, i32) + Copy,
+    ) {
+        Self::start_new_snapshot(this, predecessors, change_callback);
+        Self::merge_predecessors_i32(this, predecessors, merge_fun, change_callback);
+    }
+
+    #[inline]
+    pub unsafe fn start_new_snapshot_initializer_list_closure_i32(
+        this: *mut Self,
+        predecessors: initializer_list<SnapshotTableSnapshot<i32>>,
+        merge_fun: impl Fn(SnapshotTableKey<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>, ConstVector<i32>) -> i32
+        + Copy,
+        change_callback: impl Fn(SnapshotTableKey<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>, i32, i32) + Copy,
+    ) {
+        Self::start_new_snapshot_closure_i32(
+            this,
+            vector_of_initializer_list::<SnapshotTableSnapshot<i32>>(predecessors),
+            merge_fun,
+            change_callback,
+        );
     }
 
     /// {Set} returns whether the {new_value} is different from the previous value.
     #[inline]
-    pub unsafe fn set_bool(this: *mut Self, key: SnapshotTableKeyKeyDataBool, new_value: bool) -> bool {
-        if (*key.entry).value == new_value {
-            return false;
-        }
-        ZoneVector::<SnapshotTableLogEntryKeyDataBool>::push_back_move(
-            &raw mut (*this).log,
-            &mut SnapshotTableLogEntryKeyDataBool {
-                table_entry: key.entry,
-                old_value: (*key.entry).value,
-                new_value,
-                _of: std::marker::PhantomData,
-            },
-        );
-        (*key.entry).value = new_value;
-        true
-    }
-
-    pub unsafe fn merge_predecessors_bool(
+    pub unsafe fn set(
         this: *mut Self,
-        predecessors: VectorSnapshotTableSnapshotConst,
-        merge_fun: *const SnapshotTableTestChangeTrackingSnapshotTableTestTestBodyClosure,
-        change_callback: *const ChangeTrackingSnapshotTableStartNewSnapshotClosureTestBodyClosure,
-    ) {
-        let _cmp = cmp_le_impl_usize(predecessors.size(), u32::MAX);
-        rt::check!(_cmp, v8_fatal, c"predecessors.size() <= std::numeric_limits<uint32_t>::max()");
-        let predecessor_count = predecessors.size() as u32;
-        if predecessor_count < 1 {
-            return;
-        }
-        // The merging works by reserving `predecessor_count` many slots in
-        // `merge_values` for every key that we find while going through the
-        // predecessor logs. There, we place the values of the corresponding
-        // predecessors, so that we can finally call the `merge_fun` by creating a
-        // `base::Vector` pointing to the collected values inside of `merge_values`.
-        let common_ancestor = (*(*this).current_snapshot).parent;
-        // Collect all the entries that require merging. For this, we walk the logs of
-        // the predecessors backwards until reaching the common ancestor.
-        for i in 0..predecessor_count {
-            let mut predecessor = (*predecessors.index(i as usize)).data;
-            while predecessor != common_ancestor {
-                let log_entries = Self::log_entries(this, predecessor);
-                let range = reversed::<
-                    Vector<SnapshotTableLogEntryKeyDataBool>,
-                    reverse_iterator<*mut SnapshotTableLogEntryKeyDataBool>,
-                    Vector<SnapshotTableLogEntryKeyDataBool>,
-                >(log_entries);
-                let mut begin = range.begin();
-                let end = range.end();
-                while ne_ptr::<SnapshotTableLogEntryKeyDataBool>(begin, end) {
-                    let entry = begin.deref() as *const SnapshotTableLogEntryKeyDataBool;
-                    Self::record_merge_value(
-                        this,
-                        (*entry).table_entry,
-                        &raw const (*entry).new_value,
-                        i,
-                        predecessor_count,
-                    );
-                    reverse_iterator::<*mut SnapshotTableLogEntryKeyDataBool>::inc_3(&raw mut begin);
-                }
-                predecessor = (*predecessor).parent;
-            }
-        }
-        // Actually perform the merging by calling the merge function and modifying
-        // the table.
-        for entry in rt::values(
-            ZoneVectorBool::begin(&raw mut (*this).merging_entries),
-            ZoneVectorBool::end(&raw mut (*this).merging_entries),
-        ) {
-            let key = SnapshotTableKeyKeyDataBool::with_entry(entry);
-            let value = SnapshotTableTestChangeTrackingSnapshotTableTestTestBodyClosure::call(
-                merge_fun,
-                key,
-                vector_of_with_size::<*const bool, ConstVector<bool>>(
-                    ZoneVector::<bool>::index(&raw mut (*this).merge_values, (*entry).merge_offset as usize),
-                    predecessor_count as usize,
-                ),
-            ) != 0;
-            let old_value = (*entry).value;
-            if Self::set_bool(this, key, value) {
-                ChangeTrackingSnapshotTableStartNewSnapshotClosureTestBodyClosure::call(
-                    change_callback,
-                    key,
-                    old_value,
-                    (*entry).value,
-                );
-            }
-        }
-    }
-}
-
-impl SnapshotTableNoKeyData {
-    #[inline]
-    pub unsafe fn set_i32(this: *mut Self, key: SnapshotTableKeyNoKeyData, new_value: i32) -> bool {
+        key: SnapshotTableKey<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>,
+        new_value: i32,
+    ) -> bool {
         if (*key.entry).value == new_value {
             return false;
         }
-        ZoneVector::<SnapshotTableLogEntryNoKeyData>::push_back_move(
+        ZoneVectorLogEntry::push_back(
             &raw mut (*this).log,
-            &mut SnapshotTableLogEntryNoKeyData {
+            &mut LogEntry::<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>> {
                 table_entry: key.entry,
                 old_value: (*key.entry).value,
                 new_value,
@@ -160,11 +90,11 @@ impl SnapshotTableNoKeyData {
     pub unsafe fn merge_predecessors_i32(
         this: *mut Self,
         predecessors: ConstVector<SnapshotTableSnapshot<i32>>,
-        merge_fun: *const SnapshotTableTestChangeCallbackTestTestBodyClosure_3,
-        change_callback: *const SnapshotTableTestChangeCallbackTestTestBodyClosure,
+        merge_fun: impl Fn(SnapshotTableKey<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>, ConstVector<i32>) -> i32
+        + Copy,
+        change_callback: impl Fn(SnapshotTableKey<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>, i32, i32) + Copy,
     ) {
-        let _cmp = cmp_le_impl_usize(predecessors.size(), u32::MAX);
-        rt::check!(_cmp, v8_fatal, c"predecessors.size() <= std::numeric_limits<uint32_t>::max()");
+        check_le_4!(predecessors.size(), u32::MAX, c"predecessors.size() <= std::numeric_limits<uint32_t>::max()");
         let predecessor_count = predecessors.size() as u32;
         if predecessor_count < 1 {
             return;
@@ -181,23 +111,19 @@ impl SnapshotTableNoKeyData {
             let mut predecessor = (*predecessors.index(i as usize)).data;
             while predecessor != common_ancestor {
                 let log_entries = Self::log_entries(this, predecessor);
-                let range = reversed::<
-                    Vector<SnapshotTableLogEntryNoKeyData>,
-                    reverse_iterator<*mut SnapshotTableLogEntryNoKeyData>,
-                    Vector<SnapshotTableLogEntryNoKeyData>,
-                >(log_entries);
+                let range = reversed::<VectorLogEntry, ReverseIteratorLogEntry, VectorLogEntry>(log_entries);
                 let mut begin = range.begin();
                 let end = range.end();
-                while ne_ptr::<SnapshotTableLogEntryNoKeyData>(begin, end) {
-                    let entry = begin.deref() as *const SnapshotTableLogEntryNoKeyData;
-                    Self::record_merge_value_2(
+                while ne::<LogEntry<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>>(begin, end) {
+                    let entry = begin.deref() as *const LogEntry<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>;
+                    Self::record_merge_value(
                         this,
                         (*entry).table_entry,
                         &raw const (*entry).new_value,
                         i,
                         predecessor_count,
                     );
-                    reverse_iterator::<*mut SnapshotTableLogEntryNoKeyData>::inc_3(&raw mut begin);
+                    ReverseIteratorLogEntry::inc(&raw mut begin);
                 }
                 predecessor = (*predecessor).parent;
             }
@@ -205,55 +131,248 @@ impl SnapshotTableNoKeyData {
         // Actually perform the merging by calling the merge function and modifying
         // the table.
         for entry in rt::values(
-            ZoneVector::<*mut SnapshotTableEntryNoKeyData<i32>>::begin(&raw mut (*this).merging_entries),
-            ZoneVector::<*mut SnapshotTableEntryNoKeyData<i32>>::end(&raw mut (*this).merging_entries),
+            ZoneVector::<*mut SnapshotTableEntryNoKeyData<i32>>::begin_mut(&raw mut (*this).merging_entries),
+            ZoneVector::<*mut SnapshotTableEntryNoKeyData<i32>>::end_mut(&raw mut (*this).merging_entries),
         ) {
-            let key = SnapshotTableKeyNoKeyData::with_entry(entry);
-            let value = SnapshotTableTestChangeCallbackTestTestBodyClosure_3::call(
-                merge_fun,
+            let key = SnapshotTableKey::<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>::with_entry(entry);
+            let value: i32 = merge_fun(
                 key,
                 vector_of_with_size::<*const i32, ConstVector<i32>>(
-                    ZoneVector::<i32>::index(&raw mut (*this).merge_values, (*entry).merge_offset as usize),
+                    IntVector::index_mut(&raw mut (*this).merge_values, (*entry).merge_offset as usize),
                     predecessor_count as usize,
                 ),
             );
             let old_value = (*entry).value;
-            if Self::set_i32(this, key, value) {
-                SnapshotTableTestChangeCallbackTestTestBodyClosure::call(
-                    change_callback,
-                    key,
-                    old_value,
-                    (*entry).value,
-                );
+            if Self::set(this, key, value) {
+                change_callback(key, old_value, (*entry).value);
             }
         }
     }
 }
 
-impl rt::Destroy for SnapshotTableTestBodyData {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut SnapshotTableTestBodyData) { SnapshotTableTestBodyData::destroy::<32, 32>(this) }
-}
-
-impl rt::Destroy for SnapshotTableNoKeyData {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut SnapshotTableNoKeyData) { SnapshotTableNoKeyData::destroy::<42, 42>(this) }
-}
-
-impl ChangeTrackingSnapshotTableTestBodyTable {
+impl SnapshotTableBool {
     #[inline]
-    pub unsafe fn start_new_snapshot_with_merge_fun_test_body_closure(
+    pub unsafe fn start_new_snapshot_closure(
         this: *mut Self,
-        predecessors: VectorSnapshotTableSnapshotConst,
-        merge_fun: *const SnapshotTableTestChangeTrackingSnapshotTableTestTestBodyClosure,
+        predecessors: ConstVector<SnapshotTableSnapshot<bool, TestBodyKeyData>>,
+        merge_fun: impl Fn(SnapshotTableKeyBool, ConstVector<bool>) -> i32 + Copy,
+        change_callback: impl Fn(SnapshotTableKeyBool, bool, bool) + Copy,
     ) {
-        SnapshotTableKeyDataBool::start_new_snapshot_with_change_callback_test_body_closure(
-            this as *mut SnapshotTableKeyDataBool,
+        Self::start_new_snapshot(this, predecessors, change_callback);
+        Self::merge_predecessors(this, predecessors, merge_fun, change_callback);
+    }
+
+    #[inline]
+    pub unsafe fn start_new_snapshot_closure_bool(
+        this: *mut Self,
+        predecessors: ConstVector<SnapshotTableSnapshot<bool, TestBodyKeyData>>,
+        merge_fun: impl Fn(SnapshotTableKeyBool, ConstVector<bool>) -> bool + Copy,
+        change_callback: impl Fn(SnapshotTableKeyBool, bool, bool) + Copy,
+    ) {
+        Self::start_new_snapshot(this, predecessors, change_callback);
+        Self::merge_predecessors_bool(this, predecessors, merge_fun, change_callback);
+    }
+
+    #[inline]
+    pub unsafe fn set(this: *mut Self, key: SnapshotTableKeyBool, new_value: bool) -> bool {
+        if (*key.entry).value == new_value {
+            return false;
+        }
+        ZoneVector::<LogEntryBool>::push_back(
+            &raw mut (*this).log,
+            &mut LogEntryBool {
+                table_entry: key.entry,
+                old_value: (*key.entry).value,
+                new_value,
+                _of: std::marker::PhantomData,
+            },
+        );
+        (*key.entry).value = new_value;
+        true
+    }
+
+    pub unsafe fn merge_predecessors(
+        this: *mut Self,
+        predecessors: ConstVector<SnapshotTableSnapshot<bool, TestBodyKeyData>>,
+        merge_fun: impl Fn(SnapshotTableKeyBool, ConstVector<bool>) -> i32 + Copy,
+        change_callback: impl Fn(SnapshotTableKeyBool, bool, bool) + Copy,
+    ) {
+        check_le_4!(predecessors.size(), u32::MAX, c"predecessors.size() <= std::numeric_limits<uint32_t>::max()");
+        let predecessor_count = predecessors.size() as u32;
+        if predecessor_count < 1 {
+            return;
+        }
+        // The merging works by reserving `predecessor_count` many slots in
+        // `merge_values` for every key that we find while going through the
+        // predecessor logs. There, we place the values of the corresponding
+        // predecessors, so that we can finally call the `merge_fun` by creating a
+        // `base::Vector` pointing to the collected values inside of `merge_values`.
+        let common_ancestor = (*(*this).current_snapshot).parent;
+        // Collect all the entries that require merging. For this, we walk the logs of
+        // the predecessors backwards until reaching the common ancestor.
+        for i in 0..predecessor_count {
+            let mut predecessor = (*predecessors.index(i as usize)).data;
+            while predecessor != common_ancestor {
+                let log_entries = Self::log_entries(this, predecessor);
+                let range = reversed::<Vector<LogEntryBool>, reverse_iterator<*mut LogEntryBool>, Vector<LogEntryBool>>(
+                    log_entries,
+                );
+                let mut begin = range.begin();
+                let end = range.end();
+                while ne::<LogEntryBool>(begin, end) {
+                    let entry = begin.deref() as *const LogEntryBool;
+                    Self::record_merge_value(
+                        this,
+                        (*entry).table_entry,
+                        &raw const (*entry).new_value,
+                        i,
+                        predecessor_count,
+                    );
+                    reverse_iterator::<*mut LogEntryBool>::inc(&raw mut begin);
+                }
+                predecessor = (*predecessor).parent;
+            }
+        }
+        // Actually perform the merging by calling the merge function and modifying
+        // the table.
+        for entry in rt::values(
+            ZoneVector::<*mut SnapshotTableEntry<bool, TestBodyKeyData>>::begin_mut(&raw mut (*this).merging_entries),
+            ZoneVector::<*mut SnapshotTableEntry<bool, TestBodyKeyData>>::end_mut(&raw mut (*this).merging_entries),
+        ) {
+            let key = SnapshotTableKeyBool::with_entry(entry);
+            let value = merge_fun(
+                key,
+                vector_of_with_size::<*const bool, ConstVector<bool>>(
+                    ZoneVector::<bool>::index_mut(&raw mut (*this).merge_values, (*entry).merge_offset as usize),
+                    predecessor_count as usize,
+                ),
+            ) != 0;
+            let old_value = (*entry).value;
+            if Self::set(this, key, value) {
+                change_callback(key, old_value, (*entry).value);
+            }
+        }
+    }
+
+    pub unsafe fn merge_predecessors_bool(
+        this: *mut Self,
+        predecessors: ConstVector<SnapshotTableSnapshot<bool, TestBodyKeyData>>,
+        merge_fun: impl Fn(SnapshotTableKeyBool, ConstVector<bool>) -> bool + Copy,
+        change_callback: impl Fn(SnapshotTableKeyBool, bool, bool) + Copy,
+    ) {
+        check_le_4!(predecessors.size(), u32::MAX, c"predecessors.size() <= std::numeric_limits<uint32_t>::max()");
+        let predecessor_count = predecessors.size() as u32;
+        if predecessor_count < 1 {
+            return;
+        }
+        // The merging works by reserving `predecessor_count` many slots in
+        // `merge_values` for every key that we find while going through the
+        // predecessor logs. There, we place the values of the corresponding
+        // predecessors, so that we can finally call the `merge_fun` by creating a
+        // `base::Vector` pointing to the collected values inside of `merge_values`.
+        let common_ancestor = (*(*this).current_snapshot).parent;
+        // Collect all the entries that require merging. For this, we walk the logs of
+        // the predecessors backwards until reaching the common ancestor.
+        for i in 0..predecessor_count {
+            let mut predecessor = (*predecessors.index(i as usize)).data;
+            while predecessor != common_ancestor {
+                let log_entries = Self::log_entries(this, predecessor);
+                let range = reversed::<Vector<LogEntryBool>, reverse_iterator<*mut LogEntryBool>, Vector<LogEntryBool>>(
+                    log_entries,
+                );
+                let mut begin = range.begin();
+                let end = range.end();
+                while ne::<LogEntryBool>(begin, end) {
+                    let entry = begin.deref() as *const LogEntryBool;
+                    Self::record_merge_value(
+                        this,
+                        (*entry).table_entry,
+                        &raw const (*entry).new_value,
+                        i,
+                        predecessor_count,
+                    );
+                    reverse_iterator::<*mut LogEntryBool>::inc(&raw mut begin);
+                }
+                predecessor = (*predecessor).parent;
+            }
+        }
+        // Actually perform the merging by calling the merge function and modifying
+        // the table.
+        for entry in rt::values(
+            ZoneVector::<*mut SnapshotTableEntry<bool, TestBodyKeyData>>::begin_mut(&raw mut (*this).merging_entries),
+            ZoneVector::<*mut SnapshotTableEntry<bool, TestBodyKeyData>>::end_mut(&raw mut (*this).merging_entries),
+        ) {
+            let key = SnapshotTableKeyBool::with_entry(entry);
+            let value: bool = merge_fun(
+                key,
+                vector_of_with_size::<*const bool, ConstVector<bool>>(
+                    ZoneVector::<bool>::index_mut(&raw mut (*this).merge_values, (*entry).merge_offset as usize),
+                    predecessor_count as usize,
+                ),
+            );
+            let old_value = (*entry).value;
+            if Self::set(this, key, value) {
+                change_callback(key, old_value, (*entry).value);
+            }
+        }
+    }
+}
+
+impl rt::Destroy for SnapshotTableI32 {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut SnapshotTableI32) { SnapshotTableI32::destroy::<32, 32>(this) }
+}
+
+impl rt::Destroy for SnapshotTable<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut SnapshotTable<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>) {
+        SnapshotTable::<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>::destroy::<42, 42>(this)
+    }
+}
+
+impl ChangeTrackingSnapshotTable<TestBodyTable, bool, TestBodyKeyData> {
+    #[inline]
+    pub unsafe fn start_new_snapshot(
+        this: *mut Self,
+        predecessors: ConstVector<SnapshotTableSnapshot<bool, TestBodyKeyData>>,
+    ) {
+        SnapshotTableBool::start_new_snapshot(
+            this as *mut SnapshotTableBool,
+            predecessors,
+            move |key: SnapshotTableKeyBool, old_value: bool, new_value: bool| {
+                TestBodyTable::on_value_change(this as *mut TestBodyTable, key, old_value, new_value);
+            },
+        );
+    }
+
+    #[inline]
+    pub unsafe fn start_new_snapshot_with_merge_fun(
+        this: *mut Self,
+        predecessors: ConstVector<SnapshotTableSnapshot<bool, TestBodyKeyData>>,
+        merge_fun: impl Fn(SnapshotTableKeyBool, ConstVector<bool>) -> i32 + Copy,
+    ) {
+        SnapshotTableBool::start_new_snapshot_closure(
+            this as *mut SnapshotTableBool,
             predecessors,
             merge_fun,
-            &ChangeTrackingSnapshotTableStartNewSnapshotClosureTestBodyClosure {
-                this_: this,
-                _of: std::marker::PhantomData,
+            move |key: SnapshotTableKeyBool, old_value: bool, new_value: bool| {
+                TestBodyTable::on_value_change(this as *mut TestBodyTable, key, old_value, new_value);
+            },
+        );
+    }
+
+    #[inline]
+    pub unsafe fn start_new_snapshot_with_merge_fun_test_body_table(
+        this: *mut Self,
+        predecessors: ConstVector<SnapshotTableSnapshot<bool, TestBodyKeyData>>,
+        merge_fun: impl Fn(SnapshotTableKeyBool, ConstVector<bool>) -> bool + Copy,
+    ) {
+        SnapshotTableBool::start_new_snapshot_closure_bool(
+            this as *mut SnapshotTableBool,
+            predecessors,
+            merge_fun,
+            move |key: SnapshotTableKeyBool, old_value: bool, new_value: bool| {
+                TestBodyTable::on_value_change(this as *mut TestBodyTable, key, old_value, new_value);
             },
         );
     }
@@ -261,10 +380,10 @@ impl ChangeTrackingSnapshotTableTestBodyTable {
     #[inline]
     pub unsafe fn start_new_snapshot_initializer_list_with_merge_fun(
         this: *mut Self,
-        predecessors: InitializerListSnapshotTableSnapshot,
-        merge_fun: *const SnapshotTableTestChangeTrackingSnapshotTableTestTestBodyClosure,
+        predecessors: initializer_list<SnapshotTableSnapshot<bool, TestBodyKeyData>>,
+        merge_fun: impl Fn(SnapshotTableKeyBool, ConstVector<bool>) -> i32 + Copy,
     ) {
-        Self::start_new_snapshot_with_merge_fun_test_body_closure(
+        Self::start_new_snapshot_with_merge_fun(
             this,
             vector_of_initializer_list::<SnapshotTableSnapshot<bool, TestBodyKeyData>>(predecessors),
             merge_fun,
@@ -274,10 +393,10 @@ impl ChangeTrackingSnapshotTableTestBodyTable {
     #[inline]
     pub unsafe fn start_new_snapshot_initializer_list_with_merge_fun_2(
         this: *mut Self,
-        predecessors: InitializerListSnapshotTableSnapshot,
-        merge_fun: *const SnapshotTableTestChangeTrackingSnapshotTableTestTestBodyClosure_2,
+        predecessors: initializer_list<SnapshotTableSnapshot<bool, TestBodyKeyData>>,
+        merge_fun: impl Fn(SnapshotTableKeyBool, ConstVector<bool>) -> bool + Copy,
     ) {
-        Self::start_new_snapshot_with_merge_fun::<SnapshotTableTestChangeTrackingSnapshotTableTestTestBodyClosure_2>(
+        Self::start_new_snapshot_with_merge_fun_test_body_table(
             this,
             vector_of_initializer_list::<SnapshotTableSnapshot<bool, TestBodyKeyData>>(predecessors),
             merge_fun,
@@ -289,16 +408,13 @@ impl ChangeTrackingSnapshotTableTestBodyTable {
         this: *mut Self,
         data: TestBodyKeyData,
         initial_value: bool,
-    ) -> SnapshotTableKeyKeyDataBool {
-        let key = SnapshotTableKeyDataBool::new_key_with_initial_value_2::<32>(
-            this as *mut SnapshotTableKeyDataBool,
-            data,
-            initial_value,
-        );
+    ) -> SnapshotTableKeyBool {
+        let key =
+            SnapshotTableBool::new_key_with_initial_value_2::<32>(this as *mut SnapshotTableBool, data, initial_value);
         TestBodyTable::on_new_key(
             this as *mut TestBodyTable,
             key,
-            *SnapshotTableKeyDataBool::get_2(this as *const SnapshotTableKeyDataBool, key),
+            *SnapshotTableBool::get(this as *const SnapshotTableBool, key),
         );
         key
     }

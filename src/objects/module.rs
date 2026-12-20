@@ -4,55 +4,47 @@
 //
 // From src/objects/module-inl.h, src/objects/module.cc, src/objects/module.h
 
-use crate::experimental::redline::core_::tunable::Call;
-use crate::include::{v8_object, v8_script};
 use crate::include::v8_callbacks::ModuleImportPhase;
 use crate::include::v8_context::Context;
 use crate::include::v8_isolate::UseCounterFeature;
-use crate::include::v8_local_handle::{Local, MaybeLocal};
-use crate::include::v8_maybe::{Maybe, NULL_MAYBE, just_move, nothing_6, nothing_bool};
+use crate::include::v8_local_handle::Local;
+use crate::include::v8_maybe::{Maybe, NULL_MAYBE, just, nothing_2};
 use crate::include::v8_promise::{PromiseRejectEvent, PromiseState};
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::algorithm::sort_with_comp_ptr;
-use crate::lib::optional::{OptionalMoveBaseSuppressDebug, optional_2};
-use crate::lib::ostream::{basic_ostream, print_str};
-use crate::lib::sstream::basic_stringstream;
-use crate::lib::string::basic_string;
+use crate::lib::optional::OptionalSuppressDebug;
+use crate::lib::ostream::{ostream, print_str};
+use crate::lib::sstream::stringstream;
+use crate::lib::string::string;
 use crate::lib::unordered_set::{UnorderedSetModuleHandleEqual, UnorderedSetSourceTextModule};
-use crate::opaque::HeapObjectSizeTag;
-use crate::src::base::bit_field::{BIT_FIELD_SHIFT_0, BIT_FIELD_SHIFT_1, BitFieldBool0U32, BitFieldU32_1_30};
+use crate::src::base::bit_field::{BIT_FIELD_SHIFT_0, BIT_FIELD_SHIFT_1, BitField};
 use crate::src::base::logging::{check, v8_fatal};
 use crate::src::base::macros::{Use, use_2};
-use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::strong_alias::SafeHeapObjectSize;
 use crate::src::common::globals::{AllocationType, MinimumCapacity, ShouldThrow, TAGGED_SIZE};
 use crate::src::common::message_template::MessageTemplate;
-use crate::src::debug::debug::{Debug, SuppressDebug};
+use crate::src::copies::include::v8_maybe::nothing_bool;
+use crate::src::copies::lib::algorithm::sort_with_comp_string;
+use crate::src::debug::debug::Debug;
 use crate::src::execution::isolate::{Isolate, maybe_return, return_failure, stack_check};
 use crate::src::execution::messages::MessageLocation;
 use crate::src::handles::handles::{
-    DirectHandle, DirectHandleEvaluatedErrorModule, DirectHandleEvaluatedErrorSourceTextModule,
-    DirectHandleEvaluatedModule, DirectHandleEvaluatedSourceTextModule, DirectHandleEvaluatingAsyncModule,
-    DirectHandleEvaluatingAsyncSourceTextModule, DirectHandleEvaluatingModule, DirectHandleEvaluatingSourceTextModule,
-    DirectHandleFirst, DirectHandleLinkedSyntheticModule, DirectHandleLinkingModule,
-    DirectHandleLinkingSourceTextModule, DirectHandlePreLinkingSourceTextModule, DirectHandlePreLinkingSyntheticModule,
-    Handle, HandleEvaluatedErrorSourceTextModule, HandleFirst, HandleLinkedModule, HandleLinkedSourceTextModule,
-    HandleLinkedSyntheticModule, HandleLinkingSourceTextModule, HandlePreLinkingModule,
-    HandlePreLinkingSourceTextModule, HandlePreLinkingSyntheticModule, direct_handle_tagged, handle, unchecked_cast,
-    unchecked_cast_direct_handle,
+    DirectHandle, DirectHandleModule, DirectHandleSourceTextModuleEvaluatingAsync, DirectHandleSyntheticModule, Handle,
+    direct_handle_tagged, handle, unchecked_cast, unchecked_cast_direct_handle,
 };
 use crate::src::handles::maybe_handles::{MaybeDirectHandle, MaybeHandle};
 use crate::src::heap::factory::Factory;
 use crate::src::heap::factory_base::FactoryBase;
 use crate::src::logging::counters::{Counters, Histogram};
+use crate::src::objects::objects;
 use crate::src::objects::api_callbacks::AccessorInfo;
 use crate::src::objects::casting::{
-    cast, cast_ptr, checked_cast_handle, checked_cast_union_tagged, is_2, is_heap_object, try_cast_direct_handle,
-    try_cast_in_state_direct_handle, try_cast_module_handle, try_cast_module_in_state_handle, try_cast_object_handle,
-    try_cast_tagged,
+    AllowFromModule, cast, cast_ptr, checked_cast_handle, checked_cast_union_2, is_2, is_heap_object,
+    try_cast_direct_handle, try_cast_in_state, try_cast_module_handle, try_cast_module_in_state,
+    try_cast_object_handle, try_cast_tagged,
 };
 use crate::src::objects::cell::Cell;
 use crate::src::objects::debug_objects::ExecutionMode;
-use crate::src::objects::fixed_array::{ArrayList, FixedArray, TaggedArrayBase, TaggedArrayBaseArrayList};
+use crate::src::objects::fixed_array::{ArrayList, FixedArray, TaggedArrayBase};
 use crate::src::objects::fixed_array_base::FixedArrayBase;
 use crate::src::objects::hash_table::{
     BaseShape, HashTable, HashTableBase, ObjectHashTable, ObjectHashTableBase, ObjectHashTableShape,
@@ -63,14 +55,15 @@ use crate::src::objects::heap_object::{
 };
 use crate::src::objects::hole::TheHole;
 use crate::src::objects::internal_index::{InternalIndex, InternalIndexRange};
+use crate::src::objects::js_function::JSFunction;
+use crate::src::objects::js_generator::JSGeneratorObject;
 use crate::src::objects::js_objects::{JSObject, JSReceiver, JSSpecialObject};
 use crate::src::objects::js_promise::JSPromise;
 use crate::src::objects::lookup::{LookupIterator, LookupIteratorConfiguration, PropertyKey};
 use crate::src::objects::map::Map;
 use crate::src::objects::name::Name;
 use crate::src::objects::objects::{
-    CastTraitsSourceTextModule, CastTraitsSyntheticModule, ComparisonResult, Object, PropertyNormalizationMode,
-    WriteBarrierMode, get_should_throw,
+    CastTraitsSourceTextModule, ComparisonResult, Object, PropertyNormalizationMode, WriteBarrierMode, get_should_throw,
 };
 use crate::src::objects::oddball::Undefined;
 use crate::src::objects::oddball_predicates::{
@@ -85,7 +78,7 @@ use crate::src::objects::scope_info::ScopeInfo;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::source_text_module::{
-    Call_2, GetStalledTopLevelAwaitMessagesClosure, ModuleRequest, ResolveSet, SourceTextModule,
+    GetStalledTopLevelAwaitMessagesClosure, ModuleRequest, ResolveSet, SourceTextModule,
     SourceTextModuleAsyncModuleExecutionFulfilledClosure, SourceTextModuleAsyncModuleExecutionFulfilledClosure_2,
     SourceTextModuleAsyncModuleExecutionRejectedClosure, SourceTextModuleAsyncModuleExecutionRejectedClosure_2,
     SourceTextModuleEvaluateClosure, SourceTextModuleEvaluateClosure_2, SourceTextModuleFinishInstantiateClosure,
@@ -101,17 +94,18 @@ use crate::src::objects::source_text_module::{
 use crate::src::objects::string::String;
 use crate::src::objects::struct_::Struct;
 use crate::src::objects::synthetic_module::SyntheticModule;
-use crate::src::objects::tagged::{
-    Tagged, TaggedCellUnion, TaggedHeapObject, TaggedJSModuleNamespace, TaggedJSPromise, TaggedObject,
-    TaggedSourceTextModuleUnion, TaggedUnion,
-};
-use crate::src::objects::tagged_field::{TaggedMember, TaggedMemberCell, TaggedMemberJSPromise};
-use crate::src::objects::union::{Union, UnionHeapNumberBigInt, UnionJSFunctionSharedFunctionInfo};
+use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedObject, TaggedSourceTextModulePreLinking, TaggedUnion};
+use crate::src::objects::tagged_field::TaggedMember;
+use crate::src::objects::union::{JSAny, Union, Union3};
 use crate::src::roots::roots::ReadOnlyRoots;
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_allocator::ZoneAllocator;
-use crate::src::zone::zone_containers::{ZoneForwardList, ZoneUnorderedSetModuleHash, ZoneVector};
+use crate::src::zone::zone_containers::{ZoneForwardList, ZoneUnorderedSetSourceTextModule, ZoneVector};
 use rt::offset_of;
+#[cfg(not(feature = "libv8.so"))]
+use crate::include::{v8_object, v8_script};
+#[cfg(not(feature = "libv8.so"))]
+use crate::include::v8_local_handle::MaybeLocal;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -120,10 +114,10 @@ pub struct Module {
     pub exports: TaggedMember<ObjectHashTable>,
     pub hash: TaggedMember<Smi>,
     pub status: TaggedMember<Smi>,
-    pub module_namespace: TaggedMemberCell,
-    pub deferred_module_namespace: TaggedMemberCell,
+    pub module_namespace: TaggedMember<Union<Cell, Undefined>>,
+    pub deferred_module_namespace: TaggedMember<Union<Cell, Undefined>>,
     pub exception: TaggedMember<Object>,
-    pub top_level_capability: TaggedMemberJSPromise,
+    pub top_level_capability: TaggedMember<Union<JSPromise, Undefined>>,
 }
 
 /// A module only ever moves forward through these states (see
@@ -172,9 +166,9 @@ pub enum ModuleStatus {
 }
 
 impl ModuleStatus {
-    pub const First: Self = Self::Unlinked;
+    pub const FIRST: Self = Self::Unlinked;
 
-    pub const Last: Self = Self::EvaluatedError;
+    pub const LAST: Self = Self::EvaluatedError;
 }
 
 #[repr(C, align(4))]
@@ -186,6 +180,7 @@ pub struct UserResolveCallbacks {
     pub source_callback_by_index_bytes: [u8; 8],
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl UserResolveCallbacks {
     #[inline(always)]
     pub unsafe fn module_callback(
@@ -349,8 +344,8 @@ pub struct ModuleOverloadedGatherAvailableAncestorsClosure {
 impl ModuleStatus {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn status(number: i32) -> Self {
-        if !matches!(number, 0..=7) {
+    pub const fn from_raw(number: i32) -> Self {
+        if number < Self::FIRST as i32 || number > Self::LAST as i32 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -376,30 +371,28 @@ impl Module {
     /// against IsValidTransition.
     #[inline]
     pub unsafe fn transition_status_synthetic_module<const STATES0: i32, const TO: i32>(
-        module: DirectHandle<ModuleInState<SyntheticModule, STATES0>>,
-    ) -> DirectHandle<ModuleInState<SyntheticModule, TO>> {
+        module: DirectHandle<InState<SyntheticModule, STATES0>>,
+    ) -> DirectHandle<InState<SyntheticModule, TO>> {
         rt::check!(
             Self::status(module.arrow().arrow().arrow() as *const Self) as i32 == STATES0,
             v8_fatal,
             c"((module->status() == kStates) || ...)"
         );
-        Self::set_status_internal(module.arrow().arrow().arrow() as *mut Self, ModuleStatus::status(TO));
-        unchecked_cast_direct_handle::<ModuleInState<SyntheticModule, STATES0>, ModuleInState<SyntheticModule, TO>>(
-            module,
-        )
+        Self::set_status_internal(module.arrow().arrow().arrow() as *mut Self, ModuleStatus::from_raw(TO));
+        unchecked_cast_direct_handle::<InState<SyntheticModule, STATES0>, InState<SyntheticModule, TO>>(module)
     }
 
     #[inline]
     pub unsafe fn transition_status<ModuleT: Copy, const STATES0: i32, const TO: i32>(
-        module: Handle<ModuleInState<ModuleT, STATES0>>,
-    ) -> Handle<ModuleInState<ModuleT, TO>> {
+        module: Handle<InState<ModuleT, STATES0>>,
+    ) -> Handle<InState<ModuleT, TO>> {
         rt::check!(
             Self::status(module.arrow().arrow() as *const Self) as i32 == STATES0,
             v8_fatal,
             c"((module->status() == kStates) || ...)"
         );
-        Self::set_status_internal(module.arrow().arrow() as *mut Self, ModuleStatus::status(TO));
-        unchecked_cast::<ModuleInState<ModuleT, STATES0>, ModuleInState<ModuleT, TO>>(module)
+        Self::set_status_internal(module.arrow().arrow() as *mut Self, ModuleStatus::from_raw(TO));
+        unchecked_cast::<InState<ModuleT, STATES0>, InState<ModuleT, TO>>(module)
     }
 
     /// Transitions from Evaluating or EvaluatingAsync to EvaluatedError.
@@ -408,9 +401,9 @@ impl Module {
     #[inline]
     pub unsafe fn record_error<ModuleT: Copy, const STATES0: i32>(
         isolate: *mut Isolate,
-        module: DirectHandle<ModuleInState<ModuleT, STATES0>>,
+        module: DirectHandle<InState<ModuleT, STATES0>>,
         error: DirectHandle<Object>,
-    ) -> DirectHandle<ModuleInState<ModuleT, { ModuleStatus::EvaluatedError as i32 }>> {
+    ) -> DirectHandle<InState<ModuleT, { ModuleStatus::EvaluatedError as i32 }>> {
         rt::check!(
             Self::status(module.arrow().arrow().arrow() as *const Self) as i32 == STATES0,
             v8_fatal,
@@ -418,8 +411,8 @@ impl Module {
         );
         Self::record_error_internal(module.arrow().arrow().arrow() as *mut Self, isolate, error.deref_object());
         unchecked_cast_direct_handle::<
-            ModuleInState<ModuleT, STATES0>,
-            ModuleInState<ModuleT, { ModuleStatus::EvaluatedError as i32 }>,
+            InState<ModuleT, STATES0>,
+            InState<ModuleT, { ModuleStatus::EvaluatedError as i32 }>,
         >(module)
     }
 
@@ -432,14 +425,14 @@ impl Module {
     pub unsafe fn match_state<Handlers0: Copy, Handlers1: Copy, T: Copy>(
         module: Handle<SourceTextModule>,
         handlers: *mut Handlers0,
-        handlers_3: *mut Handlers1,
+        handlers_2: *mut Handlers1,
     ) where
-        Handlers1: Call_2,
+        Handlers1: Call,
     {
         let handled_mask: u32 = 160;
         let mut overloaded: T = {
             rt::local!(v, T);
-            *(v as *mut Handlers1) = *handlers_3;
+            *(v as *mut Handlers1) = *handlers_2;
             *v
         };
         let status = Self::status(module.arrow().arrow() as *const Self);
@@ -450,11 +443,11 @@ impl Module {
             ModuleStatus::Linked => {}
             ModuleStatus::Evaluating => {}
             ModuleStatus::EvaluatingAsync => {
-                <Handlers1 as Call_2>::call(
+                <Handlers1 as Call>::call(
                     &raw mut overloaded as *const Handlers1,
                     unchecked_cast::<
                         SourceTextModule,
-                        ModuleInState<SourceTextModule, { ModuleStatus::EvaluatingAsync as i32 }>,
+                        InState<SourceTextModule, { ModuleStatus::EvaluatingAsync as i32 }>,
                     >(module),
                 );
                 return;
@@ -490,7 +483,9 @@ impl UserResolveCallbacks {
 
 impl Module {
     #[inline]
-    pub unsafe fn transition_status_module(module: DirectHandle<ModuleInStateLinkingModule>) -> DirectHandleFirst {
+    pub unsafe fn transition_status_module(
+        module: DirectHandle<InState2<Self, { ModuleStatus::PreLinking as i32 }, { ModuleStatus::Linking as i32 }>>,
+    ) -> DirectHandle<InState<Self, { ModuleStatus::Unlinked as i32 }>> {
         rt::check!(
             matches!(Self::status(module.arrow().arrow().arrow() as *const Self), ModuleStatus::PreLinking)
                 || matches!(Self::status(module.arrow().arrow().arrow() as *const Self), ModuleStatus::Linking),
@@ -498,94 +493,42 @@ impl Module {
             c"((module->status() == kStates) || ...)"
         );
         Self::set_status_internal(module.arrow().arrow().arrow() as *mut Self, ModuleStatus::Unlinked);
-        unchecked_cast_direct_handle::<ModuleInStateLinkingModule, ModuleInState<Self, { ModuleStatus::Unlinked as i32 }>>(
-            module,
-        )
+        unchecked_cast_direct_handle::<
+            InState2<Self, { ModuleStatus::PreLinking as i32 }, { ModuleStatus::Linking as i32 }>,
+            InState<Self, { ModuleStatus::Unlinked as i32 }>,
+        >(module)
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ModuleInState<ModuleT, const STATES0: i32> {
+pub struct InState<ModuleT, const STATES0: i32> {
     pub base: ModuleT,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ModuleInState_3<ModuleT, const STATES0: i32, const STATES1: i32, const STATES2: i32> {
+pub struct InState3<ModuleT, const STATES0: i32, const STATES1: i32, const STATES2: i32> {
     pub base: ModuleT,
 }
 
-pub type ModuleInStateEvaluatedModule = ModuleInState_3<
-    Module,
-    { ModuleStatus::Linked as i32 },
-    { ModuleStatus::Evaluated as i32 },
-    { ModuleStatus::EvaluatedError as i32 },
->;
-
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ModuleInStateLinkedModule<const STATES0: i32> {
+pub struct InStateLinked<const STATES0: i32> {
     pub base: Module,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ModuleInState_2<ModuleT, const STATES0: i32, const STATES1: i32> {
+pub struct InState2<ModuleT, const STATES0: i32, const STATES1: i32> {
     pub base: ModuleT,
 }
-
-pub type ModuleInStateLinkingModule =
-    ModuleInState_2<Module, { ModuleStatus::PreLinking as i32 }, { ModuleStatus::Linking as i32 }>;
-
-pub type ModuleInStateEvaluatingAsync_2 =
-    ModuleInState_2<SourceTextModule, { ModuleStatus::Evaluating as i32 }, { ModuleStatus::EvaluatingAsync as i32 }>;
-
-pub type ModuleInStateEvaluatedSourceTextModuleEvaluatingAsync =
-    ModuleInState_2<SourceTextModule, { ModuleStatus::EvaluatingAsync as i32 }, { ModuleStatus::Evaluated as i32 }>;
-
-pub type ModuleInStateEvaluatingEvaluatingAsync = ModuleInState_3<
-    SourceTextModule,
-    { ModuleStatus::EvaluatingAsync as i32 },
-    { ModuleStatus::Evaluating as i32 },
-    { ModuleStatus::Evaluated as i32 },
->;
-
-pub type ModuleInStateEvaluatedSourceTextModuleLinked =
-    ModuleInState_2<SourceTextModule, { ModuleStatus::Linked as i32 }, { ModuleStatus::Evaluated as i32 }>;
-
-pub type ModuleInStateEvaluatingLinked =
-    ModuleInState_2<SourceTextModule, { ModuleStatus::Linked as i32 }, { ModuleStatus::Evaluating as i32 }>;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ModuleInStateEvaluatingAsync<ModuleT, const STATES0: i32, const STATES1: i32, const STATES2: i32> {
+pub struct InState_2<ModuleT, const STATES0: i32, const STATES1: i32, const STATES2: i32> {
     pub base: ModuleT,
 }
-
-pub type ModuleInStateLinkedSourceTextModule = ModuleInStateEvaluatingAsync<
-    SourceTextModule,
-    { ModuleStatus::Linking as i32 },
-    { ModuleStatus::Linked as i32 },
-    { ModuleStatus::Evaluating as i32 },
->;
-
-pub type ModuleInStateLinkingSourceTextModuleLinked = ModuleInStateEvaluatingAsync<
-    SourceTextModule,
-    { ModuleStatus::PreLinking as i32 },
-    { ModuleStatus::Linking as i32 },
-    { ModuleStatus::Linked as i32 },
->;
-
-pub type ModuleInStateLinkingSourceTextModule =
-    ModuleInState_2<SourceTextModule, { ModuleStatus::PreLinking as i32 }, { ModuleStatus::Linking as i32 }>;
-
-pub type ModuleInStateLinkingSyntheticModule = ModuleInStateEvaluatingAsync<
-    SyntheticModule,
-    { ModuleStatus::PreLinking as i32 },
-    { ModuleStatus::Linking as i32 },
-    { ModuleStatus::Linked as i32 },
->;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -594,25 +537,46 @@ pub struct CastTraitsInState<To> {
     pub _of: std::marker::PhantomData<To>,
 }
 
-pub type CastTraitsLinked = CastTraitsInState<ModuleInState<SourceTextModule, { ModuleStatus::Linked as i32 }>>;
+pub type CastTraitsSourceTextModuleLinking = CastTraitsInState<
+    InState_2<
+        SourceTextModule,
+        { ModuleStatus::Linking as i32 },
+        { ModuleStatus::Linked as i32 },
+        { ModuleStatus::Evaluating as i32 },
+    >,
+>;
 
-pub type CastTraitsPreLinking = CastTraitsInState<ModuleInState<SourceTextModule, { ModuleStatus::PreLinking as i32 }>>;
+pub type CastTraitsSourceTextModulePreLinking = CastTraitsInState<
+    InState_2<
+        SourceTextModule,
+        { ModuleStatus::PreLinking as i32 },
+        { ModuleStatus::Linking as i32 },
+        { ModuleStatus::Linked as i32 },
+    >,
+>;
 
-impl<const N: i32> CastTraitsInState<ModuleInState<SourceTextModule, N>> {
+pub type CastTraitsSyntheticModule = CastTraitsInState<
+    InState_2<
+        SyntheticModule,
+        { ModuleStatus::PreLinking as i32 },
+        { ModuleStatus::Linking as i32 },
+        { ModuleStatus::Linked as i32 },
+    >,
+>;
+
+impl<const N: i32> CastTraitsInState<InState<SourceTextModule, N>> {
     #[inline]
-    pub unsafe fn allow_from(value: Tagged<ModuleInState<Module, N>>) -> bool {
+    pub unsafe fn allow_from(value: Tagged<InState<Module, N>>) -> bool {
         if !Module::is_state_in::<N>(Module::status(value.arrow() as *const Module)) {
             return false;
         }
-        is_2::<ModuleInState<Module, N>, TaggedHeapObject, SourceTextModule, CastTraitsSourceTextModule, ()>(value)
+        is_2::<InState<Module, N>, TaggedHeapObject, SourceTextModule, CastTraitsSourceTextModule, ()>(value)
     }
 }
 
-impl<const N: i32, const M: i32, const K: i32>
-    CastTraitsInState<ModuleInStateEvaluatingAsync<SourceTextModule, N, M, K>>
-{
+impl<const N: i32, const M: i32, const K: i32> CastTraitsInState<InState_2<SourceTextModule, N, M, K>> {
     #[inline]
-    pub unsafe fn allow_from_source_text_module(value: Tagged<SourceTextModule>) -> bool {
+    pub unsafe fn allow_from(value: Tagged<SourceTextModule>) -> bool {
         if !Module::is_state_in_2::<N, M, K>(Module::status(value.arrow() as *const Module)) {
             return false;
         }
@@ -620,19 +584,27 @@ impl<const N: i32, const M: i32, const K: i32>
     }
 }
 
-impl CastTraitsInState<ModuleInStateLinkingSourceTextModule> {
+impl
+    CastTraitsInState<InState2<SourceTextModule, { ModuleStatus::PreLinking as i32 }, { ModuleStatus::Linking as i32 }>>
+{
     #[inline]
-    pub unsafe fn allow_from_module_in_state(value: Tagged<ModuleInStateLinkingModule>) -> bool {
+    pub unsafe fn allow_from(
+        value: Tagged<InState2<Module, { ModuleStatus::PreLinking as i32 }, { ModuleStatus::Linking as i32 }>>,
+    ) -> bool {
         if !Module::is_state_in_linking(Module::status(value.arrow() as *const Module)) {
             return false;
         }
-        is_2::<ModuleInStateLinkingModule, TaggedHeapObject, SourceTextModule, CastTraitsSourceTextModule, ()>(value)
+        is_2::<
+            InState2<Module, { ModuleStatus::PreLinking as i32 }, { ModuleStatus::Linking as i32 }>,
+            TaggedHeapObject,
+            SourceTextModule,
+            CastTraitsSourceTextModule,
+            (),
+        >(value)
     }
 
     #[inline]
-    pub unsafe fn allow_from_source_text_module_in_state(
-        value: Tagged<ModuleInStateLinkingSourceTextModuleLinked>,
-    ) -> bool {
+    pub unsafe fn allow_from_source_text_module(value: TaggedSourceTextModulePreLinking) -> bool {
         if !Module::is_state_in_linking(Module::status(value.arrow() as *const Module)) {
             return false;
         }
@@ -640,9 +612,9 @@ impl CastTraitsInState<ModuleInStateLinkingSourceTextModule> {
     }
 }
 
-impl CastTraitsInState<ModuleInStateLinkingSyntheticModule> {
+impl CastTraitsSyntheticModule {
     #[inline]
-    pub unsafe fn allow_from_module(value: Tagged<Module>) -> bool {
+    pub unsafe fn allow_from(value: Tagged<Module>) -> bool {
         if !Module::is_state_in_2::<
             { ModuleStatus::PreLinking as i32 },
             { ModuleStatus::Linking as i32 },
@@ -651,52 +623,29 @@ impl CastTraitsInState<ModuleInStateLinkingSyntheticModule> {
         {
             return false;
         }
-        is_2::<Module, TaggedHeapObject, SyntheticModule, CastTraitsSyntheticModule, ()>(value)
+        is_2::<Module, TaggedHeapObject, SyntheticModule, objects::CastTraitsSyntheticModule, ()>(value)
     }
 }
 
-pub trait AllowFrom<From>: Sized {
-    unsafe fn allow_from(value: Tagged<From>) -> bool;
-}
-
-impl<const N: i32> AllowFrom<ModuleInState<Module, N>> for CastTraitsInState<ModuleInState<SourceTextModule, N>> {
+impl<const N: i32> AllowFromModule<InState<Module, N>> for CastTraitsInState<InState<SourceTextModule, N>> {
     #[inline(always)]
-    unsafe fn allow_from(value: Tagged<ModuleInState<Module, N>>) -> bool {
-        CastTraitsInState::<ModuleInState<SourceTextModule, N>>::allow_from(value)
+    unsafe fn allow_from(value: Tagged<InState<Module, N>>) -> bool {
+        CastTraitsInState::<InState<SourceTextModule, N>>::allow_from(value)
     }
 }
 
-impl<const N: i32, const M: i32, const K: i32> AllowFrom<SourceTextModule>
-    for CastTraitsInState<ModuleInStateEvaluatingAsync<SourceTextModule, N, M, K>>
+impl<const N: i32, const M: i32, const K: i32> AllowFromModule<SourceTextModule>
+    for CastTraitsInState<InState_2<SourceTextModule, N, M, K>>
 {
     #[inline(always)]
     unsafe fn allow_from(value: Tagged<SourceTextModule>) -> bool {
-        CastTraitsInState::<ModuleInStateEvaluatingAsync<SourceTextModule, N, M, K>>::allow_from_source_text_module(
-            value,
-        )
+        CastTraitsInState::<InState_2<SourceTextModule, N, M, K>>::allow_from(value)
     }
 }
 
-impl AllowFrom<ModuleInStateLinkingModule> for CastTraitsInState<ModuleInStateLinkingSourceTextModule> {
-    #[inline(always)]
-    unsafe fn allow_from(value: Tagged<ModuleInStateLinkingModule>) -> bool {
-        CastTraitsInState::<ModuleInStateLinkingSourceTextModule>::allow_from_module_in_state(value)
-    }
-}
-
-impl AllowFrom<ModuleInStateLinkingSourceTextModuleLinked> for CastTraitsInState<ModuleInStateLinkingSourceTextModule> {
-    #[inline(always)]
-    unsafe fn allow_from(value: Tagged<ModuleInStateLinkingSourceTextModuleLinked>) -> bool {
-        CastTraitsInState::<ModuleInStateLinkingSourceTextModule>::allow_from_source_text_module_in_state(value)
-    }
-}
-
-impl AllowFrom<Module> for CastTraitsInState<ModuleInStateLinkingSyntheticModule> {
-    #[inline(always)]
-    unsafe fn allow_from(value: Tagged<Module>) -> bool {
-        CastTraitsInState::<ModuleInStateLinkingSyntheticModule>::allow_from_module(value)
-    }
-}
+rt::forward!(CastTraitsInState<InState2<SourceTextModule, { ModuleStatus::PreLinking as i32 }, { ModuleStatus::Linking as i32 }>> as AllowFromModule<InState2<Module, { ModuleStatus::PreLinking as i32 }, { ModuleStatus::Linking as i32 }>>: allow_from(value: Tagged<InState2<Module, { ModuleStatus::PreLinking as i32 }, { ModuleStatus::Linking as i32 }>>) -> bool = CastTraitsInState::<InState2<SourceTextModule, { ModuleStatus::PreLinking as i32 }, { ModuleStatus::Linking as i32 }>>::allow_from);
+rt::forward!(CastTraitsInState<InState2<SourceTextModule, { ModuleStatus::PreLinking as i32 }, { ModuleStatus::Linking as i32 }>> as AllowFromModule<InState_2<SourceTextModule, { ModuleStatus::PreLinking as i32 }, { ModuleStatus::Linking as i32 }, { ModuleStatus::Linked as i32 }>>: allow_from(value: TaggedSourceTextModulePreLinking) -> bool = CastTraitsInState::<InState2<SourceTextModule, { ModuleStatus::PreLinking as i32 }, { ModuleStatus::Linking as i32 }>>::allow_from_source_text_module);
+rt::forward!(CastTraitsSyntheticModule as AllowFromModule<Module>: allow_from(value: Tagged<Module>) -> bool = Self::allow_from);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -753,7 +702,7 @@ impl SourceTextModule {
     /// creation and does not change afterwards.
     #[inline]
     pub unsafe fn has_toplevel_await(this: *const Self) -> bool {
-        Self::flags(this).base.get::<bool, 0, 1, { BitFieldBool0U32::MASK_BOOL }, 0, 0, 0>()
+        Self::flags(this).base.get::<bool, 0, 1, { <BitField<bool, 0, 1>>::MASK_BOOL }, 0, 0, 0>()
     }
 
     #[inline]
@@ -762,25 +711,20 @@ impl SourceTextModule {
             this,
             Self::flags(this)
                 .base
-                .with::<bool, 0, 1, { BitFieldBool0U32::MASK_BOOL }, { BIT_FIELD_SHIFT_0 }, 0, 0, 0>(value),
+                .with::<bool, 0, 1, { <BitField<bool, 0, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_0 }, 0, 0, 0>(value),
         );
     }
 
     #[inline]
     pub unsafe fn async_evaluation_ordinal(this: *const Self) -> u32 {
-        Self::flags(this).base.get::<u32, 1, 30, { BitFieldU32_1_30::MASK_U32 }, { BIT_FIELD_SHIFT_1 }, 0, 0>()
+        Self::flags(this)
+            .base
+            .get::<u32, 1, 30, { BitField::<u32, 1, 30, u32>::MASK_U32 }, { BIT_FIELD_SHIFT_1 }, 0, 0>()
     }
 
     #[inline]
     pub unsafe fn set_async_evaluation_ordinal(this: *mut Self, value: u32) {
-        Self::set_flags(
-            this,
-            Self::flags(this)
-                .base
-                .with_u32::<1, 30, { BitFieldU32_1_30::MASK_U32 }, { BitFieldU32_1_30::MAX }, { BIT_FIELD_SHIFT_1 }>(
-                    value,
-                ),
-        );
+        Self::set_flags(this, Self::flags(this).base.with_u32::<1, 30, { BitField::<u32, 1, 30, u32>::MASK_U32 }, { BitField::<u32, 1, 30, u32>::MAX }, { BIT_FIELD_SHIFT_1 }>(value));
     }
 }
 
@@ -928,12 +872,12 @@ impl Module {
     pub unsafe fn match_state_async_module_execution_rejected_closure(
         module: DirectHandle<SourceTextModule>,
         handlers: *mut SourceTextModuleAsyncModuleExecutionRejectedClosure_2,
-        handlers_3: *mut SourceTextModuleAsyncModuleExecutionRejectedClosure,
+        handlers_2: *mut SourceTextModuleAsyncModuleExecutionRejectedClosure,
     ) {
         let handled_mask: u32 = 160;
         let mut overloaded: ModuleOverloadedAsyncModuleExecutionRejectedClosure = {
             rt::local!(v, ModuleOverloadedAsyncModuleExecutionRejectedClosure);
-            *(v as *mut SourceTextModuleAsyncModuleExecutionRejectedClosure) = *handlers_3;
+            *(v as *mut SourceTextModuleAsyncModuleExecutionRejectedClosure) = *handlers_2;
             *v
         };
         let status = Self::status(module.arrow().arrow().arrow() as *const Self);
@@ -948,7 +892,7 @@ impl Module {
                     &raw mut overloaded as *const SourceTextModuleAsyncModuleExecutionRejectedClosure,
                     unchecked_cast_direct_handle::<
                         SourceTextModule,
-                        ModuleInState<SourceTextModule, { ModuleStatus::EvaluatingAsync as i32 }>,
+                        InState<SourceTextModule, { ModuleStatus::EvaluatingAsync as i32 }>,
                     >(module),
                 );
                 return;
@@ -963,8 +907,8 @@ impl Module {
     pub unsafe fn match_state_source_text_module_direct_handle_inner_module_evaluation_closure(
         module: DirectHandle<SourceTextModule>,
         handlers: *mut SourceTextModuleInnerModuleEvaluationClosure_6,
-        handlers_3: *mut SourceTextModuleInnerModuleEvaluationClosure_8,
-        handlers_4: *mut SourceTextModuleInnerModuleEvaluationClosure_7,
+        handlers_2: *mut SourceTextModuleInnerModuleEvaluationClosure_8,
+        handlers_3: *mut SourceTextModuleInnerModuleEvaluationClosure_7,
     ) -> bool {
         let handled_mask: u32 = 224;
         let mut overloaded: ModuleOverloadedInnerModuleEvaluationClosureInnerModuleEvaluationClosure_2 = {
@@ -973,7 +917,7 @@ impl Module {
             *((v as *mut u8).add(offset_of!(
                 ModuleOverloadedInnerModuleEvaluationClosureInnerModuleEvaluationClosure_2,
                 isolate_bytes_
-            )) as *mut SourceTextModuleInnerModuleEvaluationClosure_7) = *handlers_4;
+            )) as *mut SourceTextModuleInnerModuleEvaluationClosure_7) = *handlers_3;
             *v
         };
         let status = Self::status(module.arrow().arrow().arrow() as *const Self);
@@ -988,7 +932,7 @@ impl Module {
                     &raw mut overloaded as *const SourceTextModuleInnerModuleEvaluationClosure_6,
                     unchecked_cast_direct_handle::<
                         SourceTextModule,
-                        ModuleInState<SourceTextModule, { ModuleStatus::EvaluatingAsync as i32 }>,
+                        InState<SourceTextModule, { ModuleStatus::EvaluatingAsync as i32 }>,
                     >(module),
                 );
             }
@@ -997,7 +941,7 @@ impl Module {
                     &raw mut overloaded as *const SourceTextModuleInnerModuleEvaluationClosure_8,
                     unchecked_cast_direct_handle::<
                         SourceTextModule,
-                        ModuleInState<SourceTextModule, { ModuleStatus::Evaluated as i32 }>,
+                        InState<SourceTextModule, { ModuleStatus::Evaluated as i32 }>,
                     >(module),
                 );
             }
@@ -1009,7 +953,7 @@ impl Module {
                     )) as *const SourceTextModuleInnerModuleEvaluationClosure_7,
                     unchecked_cast_direct_handle::<
                         SourceTextModule,
-                        ModuleInState<SourceTextModule, { ModuleStatus::EvaluatedError as i32 }>,
+                        InState<SourceTextModule, { ModuleStatus::EvaluatedError as i32 }>,
                     >(module),
                 );
             }
@@ -1021,8 +965,8 @@ impl Module {
     pub unsafe fn match_state_source_text_module_direct_handle_is_module_scc_evaluated_closure(
         module: DirectHandle<SourceTextModule>,
         handlers: *mut SourceTextModuleIsModuleSCCEvaluatedClosure,
-        handlers_3: *mut SourceTextModuleIsModuleSCCEvaluatedClosure_2,
-        handlers_4: *mut SourceTextModuleIsModuleSCCEvaluatedClosure_3,
+        handlers_2: *mut SourceTextModuleIsModuleSCCEvaluatedClosure_2,
+        handlers_3: *mut SourceTextModuleIsModuleSCCEvaluatedClosure_3,
     ) -> bool {
         let handled_mask: u32 = 248;
         let mut overloaded = ModuleOverloadedIsModuleSCCEvaluatedClosure { _empty: 0 };
@@ -1031,11 +975,83 @@ impl Module {
             ModuleStatus::Unlinked => {}
             ModuleStatus::PreLinking => {}
             ModuleStatus::Linking => {}
-            ModuleStatus::Linked => return SourceTextModuleIsModuleSCCEvaluatedClosure::call(&raw mut overloaded as *const SourceTextModuleIsModuleSCCEvaluatedClosure, DirectHandle::<ModuleInStateEvaluatingLinked>::from_direct_handle_source_text_module_in_state_source_text_module_in_state(unchecked_cast_direct_handle::<SourceTextModule, ModuleInState<SourceTextModule, { ModuleStatus::Linked as i32 }>>(module))),
-            ModuleStatus::Evaluating => return SourceTextModuleIsModuleSCCEvaluatedClosure::call(&raw mut overloaded as *const SourceTextModuleIsModuleSCCEvaluatedClosure, DirectHandle::<ModuleInStateEvaluatingLinked>::from_direct_handle_source_text_module_in_state_source_text_module_in_state_direct_handle(unchecked_cast_direct_handle::<SourceTextModule, ModuleInState<SourceTextModule, { ModuleStatus::Evaluating as i32 }>>(module))),
-            ModuleStatus::EvaluatingAsync => return SourceTextModuleIsModuleSCCEvaluatedClosure_2::call(&raw mut overloaded as *const SourceTextModuleIsModuleSCCEvaluatedClosure_2, DirectHandle::<ModuleInStateEvaluatedSourceTextModuleEvaluatingAsync>::from_direct_handle_source_text_module_in_state_source_text_module_in_state_direct_handle_2(unchecked_cast_direct_handle::<SourceTextModule, ModuleInState<SourceTextModule, { ModuleStatus::EvaluatingAsync as i32 }>>(module))),
-            ModuleStatus::Evaluated => return SourceTextModuleIsModuleSCCEvaluatedClosure_2::call(&raw mut overloaded as *const SourceTextModuleIsModuleSCCEvaluatedClosure_2, DirectHandle::<ModuleInStateEvaluatedSourceTextModuleEvaluatingAsync>::from_direct_handle_source_text_module_in_state_source_text_module_in_state(unchecked_cast_direct_handle::<SourceTextModule, ModuleInState<SourceTextModule, { ModuleStatus::Evaluated as i32 }>>(module))),
-            ModuleStatus::EvaluatedError => return SourceTextModuleIsModuleSCCEvaluatedClosure_3::call(&raw mut overloaded as *const SourceTextModuleIsModuleSCCEvaluatedClosure_3, unchecked_cast_direct_handle::<SourceTextModule, ModuleInState<SourceTextModule, { ModuleStatus::EvaluatedError as i32 }>>(module)),
+            ModuleStatus::Linked => {
+                return SourceTextModuleIsModuleSCCEvaluatedClosure::call(
+                    &raw mut overloaded as *const SourceTextModuleIsModuleSCCEvaluatedClosure,
+                    DirectHandle::<
+                        InState2<
+                            SourceTextModule,
+                            { ModuleStatus::Linked as i32 },
+                            { ModuleStatus::Evaluating as i32 },
+                        >,
+                    >::from_direct_handle_source_text_module_in_state_source_text_module_in_state_linked(
+                        unchecked_cast_direct_handle::<
+                            SourceTextModule,
+                            InState<SourceTextModule, { ModuleStatus::Linked as i32 }>,
+                        >(module),
+                    ),
+                );
+            }
+            ModuleStatus::Evaluating => {
+                return SourceTextModuleIsModuleSCCEvaluatedClosure::call(
+                    &raw mut overloaded as *const SourceTextModuleIsModuleSCCEvaluatedClosure,
+                    DirectHandle::<
+                        InState2<
+                            SourceTextModule,
+                            { ModuleStatus::Linked as i32 },
+                            { ModuleStatus::Evaluating as i32 },
+                        >,
+                    >::from_direct_handle_source_text_module_in_state_source_text_module_direct_handle(
+                        unchecked_cast_direct_handle::<
+                            SourceTextModule,
+                            InState<SourceTextModule, { ModuleStatus::Evaluating as i32 }>,
+                        >(module),
+                    ),
+                );
+            }
+            ModuleStatus::EvaluatingAsync => {
+                return SourceTextModuleIsModuleSCCEvaluatedClosure_2::call(
+                    &raw mut overloaded as *const SourceTextModuleIsModuleSCCEvaluatedClosure_2,
+                    DirectHandle::<
+                        InState2<
+                            SourceTextModule,
+                            { ModuleStatus::EvaluatingAsync as i32 },
+                            { ModuleStatus::Evaluated as i32 },
+                        >,
+                    >::from_direct_handle_source_text_module_in_state_source_text_module_direct_handle_2(
+                        unchecked_cast_direct_handle::<
+                            SourceTextModule,
+                            InState<SourceTextModule, { ModuleStatus::EvaluatingAsync as i32 }>,
+                        >(module),
+                    ),
+                );
+            }
+            ModuleStatus::Evaluated => {
+                return SourceTextModuleIsModuleSCCEvaluatedClosure_2::call(
+                    &raw mut overloaded as *const SourceTextModuleIsModuleSCCEvaluatedClosure_2,
+                    DirectHandle::<
+                        InState2<
+                            SourceTextModule,
+                            { ModuleStatus::EvaluatingAsync as i32 },
+                            { ModuleStatus::Evaluated as i32 },
+                        >,
+                    >::from_direct_handle_source_text_module_in_state_source_text_module_in_state_evaluating_async(
+                        unchecked_cast_direct_handle::<
+                            SourceTextModule,
+                            InState<SourceTextModule, { ModuleStatus::Evaluated as i32 }>,
+                        >(module),
+                    ),
+                );
+            }
+            ModuleStatus::EvaluatedError => {
+                return SourceTextModuleIsModuleSCCEvaluatedClosure_3::call(
+                    &raw mut overloaded as *const SourceTextModuleIsModuleSCCEvaluatedClosure_3,
+                    unchecked_cast_direct_handle::<
+                        SourceTextModule,
+                        InState<SourceTextModule, { ModuleStatus::EvaluatedError as i32 }>,
+                    >(module),
+                );
+            }
         }
         Self::fatal_unexpected_status(status, handled_mask)
     }
@@ -1063,7 +1079,7 @@ impl Module {
                     &raw mut overloaded as *const GetStalledTopLevelAwaitMessagesClosure,
                     unchecked_cast_direct_handle::<
                         SourceTextModule,
-                        ModuleInState<SourceTextModule, { ModuleStatus::EvaluatingAsync as i32 }>,
+                        InState<SourceTextModule, { ModuleStatus::EvaluatingAsync as i32 }>,
                     >(module),
                 );
                 return;
@@ -1078,35 +1094,23 @@ impl Module {
     pub unsafe fn match_state_reset_graph_closure(
         module: Handle<Self>,
         handlers: *mut ModuleResetGraphClosure_2,
-        handlers_3: *mut ModuleResetGraphClosure,
+        handlers_2: *mut ModuleResetGraphClosure,
     ) {
         let handled_mask: u32 = 239;
         let mut overloaded: ModuleOverloaded<ModuleResetGraphClosure_2, ModuleResetGraphClosure> = {
             rt::local!(v, ModuleOverloaded<ModuleResetGraphClosure_2, ModuleResetGraphClosure>);
-            *(v as *mut ModuleResetGraphClosure) = *handlers_3;
+            *(v as *mut ModuleResetGraphClosure) = *handlers_2;
             *v
         };
         let status = Self::status(module.arrow().arrow());
         match status {
             ModuleStatus::Unlinked => return,
             ModuleStatus::PreLinking => {
-                ModuleResetGraphClosure::call(
-                    &raw mut overloaded as *const ModuleResetGraphClosure,
-                    DirectHandle::<ModuleInStateLinkingModule>::from_handle_module_6(unchecked_cast::<
-                        Self,
-                        ModuleInState<Self, { ModuleStatus::PreLinking as i32 }>,
-                    >(module)),
-                );
+                ModuleResetGraphClosure::call(&raw mut overloaded as *const ModuleResetGraphClosure, DirectHandle::<InState2<Self, { ModuleStatus::PreLinking as i32 }, { ModuleStatus::Linking as i32 }>>::from_handle_module_6(unchecked_cast::<Self, InState<Self, { ModuleStatus::PreLinking as i32 }>>(module)));
                 return;
             }
             ModuleStatus::Linking => {
-                ModuleResetGraphClosure::call(
-                    &raw mut overloaded as *const ModuleResetGraphClosure,
-                    DirectHandle::<ModuleInStateLinkingModule>::from_handle_module_5(unchecked_cast::<
-                        Self,
-                        ModuleInState<Self, { ModuleStatus::Linking as i32 }>,
-                    >(module)),
-                );
+                ModuleResetGraphClosure::call(&raw mut overloaded as *const ModuleResetGraphClosure, DirectHandle::<InState2<Self, { ModuleStatus::PreLinking as i32 }, { ModuleStatus::Linking as i32 }>>::from_handle_module_5(unchecked_cast::<Self, InState<Self, { ModuleStatus::Linking as i32 }>>(module)));
                 return;
             }
             ModuleStatus::Linked => return,
@@ -1122,12 +1126,12 @@ impl Module {
     pub unsafe fn match_state_prepare_instantiate_closure(
         module: Handle<Self>,
         handlers: *mut ModulePrepareInstantiateClosure,
-        handlers_3: *mut ModulePrepareInstantiateClosure_2,
+        handlers_2: *mut ModulePrepareInstantiateClosure_2,
     ) -> bool {
         let handled_mask: u32 = 235;
         let mut overloaded: ModuleOverloadedPrepareInstantiateClosure = {
             rt::local!(v, ModuleOverloadedPrepareInstantiateClosure);
-            *(v as *mut ModulePrepareInstantiateClosure_2) = *handlers_3;
+            *(v as *mut ModulePrepareInstantiateClosure_2) = *handlers_2;
             *v
         };
         let status = Self::status(module.arrow().arrow());
@@ -1135,43 +1139,51 @@ impl Module {
             ModuleStatus::Unlinked => {
                 return ModulePrepareInstantiateClosure_2::call(
                     &raw mut overloaded as *const ModulePrepareInstantiateClosure_2,
-                    unchecked_cast::<Self, ModuleInState<Self, { ModuleStatus::Unlinked as i32 }>>(module),
+                    unchecked_cast::<Self, InState<Self, { ModuleStatus::Unlinked as i32 }>>(module),
                 );
             }
-            ModuleStatus::PreLinking => return ModulePrepareInstantiateClosure::call(
-                &raw mut overloaded as *const ModulePrepareInstantiateClosure,
-                DirectHandle::<ModuleInStateLinkedModule<{ ModuleStatus::PreLinking as i32 }>>::from_handle_module_6(
-                    unchecked_cast::<Self, ModuleInState<Self, { ModuleStatus::PreLinking as i32 }>>(module),
-                ),
-            ),
-            ModuleStatus::Linking => {}
-            ModuleStatus::Linked => return ModulePrepareInstantiateClosure::call(
-                &raw mut overloaded as *const ModulePrepareInstantiateClosure,
-                DirectHandle::<ModuleInStateLinkedModule<{ ModuleStatus::PreLinking as i32 }>>::from_handle_module_3(
-                    unchecked_cast::<Self, ModuleInState<Self, { ModuleStatus::Linked as i32 }>>(module),
-                ),
-            ),
-            ModuleStatus::Evaluating => {}
-            ModuleStatus::EvaluatingAsync => return ModulePrepareInstantiateClosure::call(
-                &raw mut overloaded as *const ModulePrepareInstantiateClosure,
-                DirectHandle::<ModuleInStateLinkedModule<{ ModuleStatus::PreLinking as i32 }>>::from_handle_module_4(
-                    unchecked_cast::<Self, ModuleInState<Self, { ModuleStatus::EvaluatingAsync as i32 }>>(module),
-                ),
-            ),
-            ModuleStatus::Evaluated => {
+            ModuleStatus::PreLinking => {
                 return ModulePrepareInstantiateClosure::call(
                     &raw mut overloaded as *const ModulePrepareInstantiateClosure,
-                    DirectHandle::<ModuleInStateLinkedModule<{ ModuleStatus::PreLinking as i32 }>>::from_handle_module(
-                        unchecked_cast::<Self, ModuleInState<Self, { ModuleStatus::Evaluated as i32 }>>(module),
+                    DirectHandle::<InStateLinked<{ ModuleStatus::PreLinking as i32 }>>::from_handle_module_6(
+                        unchecked_cast::<Self, InState<Self, { ModuleStatus::PreLinking as i32 }>>(module),
                     ),
                 );
             }
-            ModuleStatus::EvaluatedError => return ModulePrepareInstantiateClosure::call(
-                &raw mut overloaded as *const ModulePrepareInstantiateClosure,
-                DirectHandle::<ModuleInStateLinkedModule<{ ModuleStatus::PreLinking as i32 }>>::from_handle_module_2(
-                    unchecked_cast::<Self, ModuleInState<Self, { ModuleStatus::EvaluatedError as i32 }>>(module),
-                ),
-            ),
+            ModuleStatus::Linking => {}
+            ModuleStatus::Linked => {
+                return ModulePrepareInstantiateClosure::call(
+                    &raw mut overloaded as *const ModulePrepareInstantiateClosure,
+                    DirectHandle::<InStateLinked<{ ModuleStatus::PreLinking as i32 }>>::from_handle_module_3(
+                        unchecked_cast::<Self, InState<Self, { ModuleStatus::Linked as i32 }>>(module),
+                    ),
+                );
+            }
+            ModuleStatus::Evaluating => {}
+            ModuleStatus::EvaluatingAsync => {
+                return ModulePrepareInstantiateClosure::call(
+                    &raw mut overloaded as *const ModulePrepareInstantiateClosure,
+                    DirectHandle::<InStateLinked<{ ModuleStatus::PreLinking as i32 }>>::from_handle_module_4(
+                        unchecked_cast::<Self, InState<Self, { ModuleStatus::EvaluatingAsync as i32 }>>(module),
+                    ),
+                );
+            }
+            ModuleStatus::Evaluated => {
+                return ModulePrepareInstantiateClosure::call(
+                    &raw mut overloaded as *const ModulePrepareInstantiateClosure,
+                    DirectHandle::<InStateLinked<{ ModuleStatus::PreLinking as i32 }>>::from_handle_module(
+                        unchecked_cast::<Self, InState<Self, { ModuleStatus::Evaluated as i32 }>>(module),
+                    ),
+                );
+            }
+            ModuleStatus::EvaluatedError => {
+                return ModulePrepareInstantiateClosure::call(
+                    &raw mut overloaded as *const ModulePrepareInstantiateClosure,
+                    DirectHandle::<InStateLinked<{ ModuleStatus::PreLinking as i32 }>>::from_handle_module_2(
+                        unchecked_cast::<Self, InState<Self, { ModuleStatus::EvaluatedError as i32 }>>(module),
+                    ),
+                );
+            }
         }
         Self::fatal_unexpected_status(status, handled_mask)
     }
@@ -1180,12 +1192,12 @@ impl Module {
     pub unsafe fn match_state_finish_instantiate_closure(
         module: Handle<Self>,
         handlers: *mut ModuleFinishInstantiateClosure,
-        handlers_3: *mut ModuleFinishInstantiateClosure_2,
+        handlers_2: *mut ModuleFinishInstantiateClosure_2,
     ) -> bool {
         let handled_mask: u32 = 238;
         let mut overloaded: ModuleOverloadedFinishInstantiateClosure = {
             rt::local!(v, ModuleOverloadedFinishInstantiateClosure);
-            *(v as *mut ModuleFinishInstantiateClosure_2) = *handlers_3;
+            *(v as *mut ModuleFinishInstantiateClosure_2) = *handlers_2;
             *v
         };
         let status = Self::status(module.arrow().arrow());
@@ -1194,22 +1206,22 @@ impl Module {
             ModuleStatus::PreLinking => {
                 return ModuleFinishInstantiateClosure_2::call(
                     &raw mut overloaded as *const ModuleFinishInstantiateClosure_2,
-                    unchecked_cast::<Self, ModuleInState<Self, { ModuleStatus::PreLinking as i32 }>>(module),
+                    unchecked_cast::<Self, InState<Self, { ModuleStatus::PreLinking as i32 }>>(module),
                 );
             }
             ModuleStatus::Linking => {
                 return ModuleFinishInstantiateClosure::call(
                     &raw mut overloaded as *const ModuleFinishInstantiateClosure,
-                    DirectHandle::<ModuleInStateLinkedModule<{ ModuleStatus::Linking as i32 }>>::from_handle_module_5(
-                        unchecked_cast::<Self, ModuleInState<Self, { ModuleStatus::Linking as i32 }>>(module),
+                    DirectHandle::<InStateLinked<{ ModuleStatus::Linking as i32 }>>::from_handle_module_5(
+                        unchecked_cast::<Self, InState<Self, { ModuleStatus::Linking as i32 }>>(module),
                     ),
                 );
             }
             ModuleStatus::Linked => {
                 return ModuleFinishInstantiateClosure::call(
                     &raw mut overloaded as *const ModuleFinishInstantiateClosure,
-                    DirectHandle::<ModuleInStateLinkedModule<{ ModuleStatus::Linking as i32 }>>::from_handle_module_3(
-                        unchecked_cast::<Self, ModuleInState<Self, { ModuleStatus::Linked as i32 }>>(module),
+                    DirectHandle::<InStateLinked<{ ModuleStatus::Linking as i32 }>>::from_handle_module_3(
+                        unchecked_cast::<Self, InState<Self, { ModuleStatus::Linked as i32 }>>(module),
                     ),
                 );
             }
@@ -1217,24 +1229,24 @@ impl Module {
             ModuleStatus::EvaluatingAsync => {
                 return ModuleFinishInstantiateClosure::call(
                     &raw mut overloaded as *const ModuleFinishInstantiateClosure,
-                    DirectHandle::<ModuleInStateLinkedModule<{ ModuleStatus::Linking as i32 }>>::from_handle_module_4(
-                        unchecked_cast::<Self, ModuleInState<Self, { ModuleStatus::EvaluatingAsync as i32 }>>(module),
+                    DirectHandle::<InStateLinked<{ ModuleStatus::Linking as i32 }>>::from_handle_module_4(
+                        unchecked_cast::<Self, InState<Self, { ModuleStatus::EvaluatingAsync as i32 }>>(module),
                     ),
                 );
             }
             ModuleStatus::Evaluated => {
                 return ModuleFinishInstantiateClosure::call(
                     &raw mut overloaded as *const ModuleFinishInstantiateClosure,
-                    DirectHandle::<ModuleInStateLinkedModule<{ ModuleStatus::Linking as i32 }>>::from_handle_module(
-                        unchecked_cast::<Self, ModuleInState<Self, { ModuleStatus::Evaluated as i32 }>>(module),
+                    DirectHandle::<InStateLinked<{ ModuleStatus::Linking as i32 }>>::from_handle_module(
+                        unchecked_cast::<Self, InState<Self, { ModuleStatus::Evaluated as i32 }>>(module),
                     ),
                 );
             }
             ModuleStatus::EvaluatedError => {
                 return ModuleFinishInstantiateClosure::call(
                     &raw mut overloaded as *const ModuleFinishInstantiateClosure,
-                    DirectHandle::<ModuleInStateLinkedModule<{ ModuleStatus::Linking as i32 }>>::from_handle_module_2(
-                        unchecked_cast::<Self, ModuleInState<Self, { ModuleStatus::EvaluatedError as i32 }>>(module),
+                    DirectHandle::<InStateLinked<{ ModuleStatus::Linking as i32 }>>::from_handle_module_2(
+                        unchecked_cast::<Self, InState<Self, { ModuleStatus::EvaluatedError as i32 }>>(module),
                     ),
                 );
             }
@@ -1246,9 +1258,9 @@ impl Module {
     pub unsafe fn match_state_evaluate_closure(
         module: Handle<Self>,
         handlers: *mut ModuleEvaluateClosure_3,
-        handlers_3: *mut ModuleEvaluateClosure_4,
-        handlers_4: *mut ModuleEvaluateClosure_5,
-        handlers_5: *mut ModuleEvaluateClosure_6,
+        handlers_2: *mut ModuleEvaluateClosure_4,
+        handlers_3: *mut ModuleEvaluateClosure_5,
+        handlers_4: *mut ModuleEvaluateClosure_6,
     ) -> MaybeDirectHandle<JSPromise> {
         let handled_mask: u32 = 232;
         let mut overloaded: ModuleOverloadedEvaluateClosureEvaluateClosureEvaluateClosure = {
@@ -1256,13 +1268,13 @@ impl Module {
             *(v as *mut ModuleEvaluateClosure_3) = *handlers;
             *((v as *mut u8)
                 .add(offset_of!(ModuleOverloadedEvaluateClosureEvaluateClosureEvaluateClosure, isolate_bytes_))
-                as *mut ModuleEvaluateClosure_4) = *handlers_3;
+                as *mut ModuleEvaluateClosure_4) = *handlers_2;
             *((v as *mut u8)
                 .add(offset_of!(ModuleOverloadedEvaluateClosureEvaluateClosureEvaluateClosure, isolate_bytes__))
-                as *mut ModuleEvaluateClosure_5) = *handlers_4;
+                as *mut ModuleEvaluateClosure_5) = *handlers_3;
             *((v as *mut u8)
                 .add(offset_of!(ModuleOverloadedEvaluateClosureEvaluateClosureEvaluateClosure, isolate_bytes___))
-                as *mut ModuleEvaluateClosure_6) = *handlers_5;
+                as *mut ModuleEvaluateClosure_6) = *handlers_4;
             *v
         };
         let status = Self::status(module.arrow().arrow());
@@ -1276,17 +1288,16 @@ impl Module {
                         ModuleOverloadedEvaluateClosureEvaluateClosureEvaluateClosure,
                         isolate_bytes___
                     )) as *const ModuleEvaluateClosure_6,
-                    unchecked_cast::<Self, ModuleInState<Self, { ModuleStatus::Linked as i32 }>>(module),
+                    unchecked_cast::<Self, InState<Self, { ModuleStatus::Linked as i32 }>>(module),
                 );
             }
             ModuleStatus::Evaluating => {}
             ModuleStatus::EvaluatingAsync => {
                 return ModuleEvaluateClosure_3::call(
                     &raw mut overloaded as *const ModuleEvaluateClosure_3,
-                    DirectHandleEvaluatingAsyncModule::from_handle(unchecked_cast::<
-                        Self,
-                        ModuleInState<Self, { ModuleStatus::EvaluatingAsync as i32 }>,
-                    >(module)),
+                    DirectHandle::<InState<Self, { ModuleStatus::EvaluatingAsync as i32 }>>::from_handle(
+                        unchecked_cast::<Self, InState<Self, { ModuleStatus::EvaluatingAsync as i32 }>>(module),
+                    ),
                 );
             }
             ModuleStatus::Evaluated => {
@@ -1294,10 +1305,12 @@ impl Module {
                     (&raw mut overloaded as *mut u8)
                         .add(offset_of!(ModuleOverloadedEvaluateClosureEvaluateClosureEvaluateClosure, isolate_bytes_))
                         as *const ModuleEvaluateClosure_4,
-                    DirectHandleEvaluatedModule::from_handle(unchecked_cast::<
+                    DirectHandle::<InState<Self, { ModuleStatus::Evaluated as i32 }>>::from_handle(unchecked_cast::<
                         Self,
-                        ModuleInState<Self, { ModuleStatus::Evaluated as i32 }>,
-                    >(module)),
+                        InState<Self, { ModuleStatus::Evaluated as i32 }>,
+                    >(
+                        module
+                    )),
                 );
             }
             ModuleStatus::EvaluatedError => {
@@ -1305,10 +1318,9 @@ impl Module {
                     (&raw mut overloaded as *mut u8)
                         .add(offset_of!(ModuleOverloadedEvaluateClosureEvaluateClosureEvaluateClosure, isolate_bytes__))
                         as *const ModuleEvaluateClosure_5,
-                    DirectHandleEvaluatedErrorModule::from_handle(unchecked_cast::<
-                        Self,
-                        ModuleInState<Self, { ModuleStatus::EvaluatedError as i32 }>,
-                    >(module)),
+                    DirectHandle::<InState<Self, { ModuleStatus::EvaluatedError as i32 }>>::from_handle(
+                        unchecked_cast::<Self, InState<Self, { ModuleStatus::EvaluatedError as i32 }>>(module),
+                    ),
                 );
             }
         }
@@ -1319,7 +1331,7 @@ impl Module {
     pub unsafe fn match_state_ready_for_sync_execution_closure_module(
         module: Handle<Self>,
         handlers: *mut SourceTextModuleReadyForSyncExecutionClosure,
-        handlers_3: *mut SourceTextModuleReadyForSyncExecutionClosure_4,
+        handlers_2: *mut SourceTextModuleReadyForSyncExecutionClosure_4,
     ) -> bool {
         let handled_mask: u32 = 216;
         let mut overloaded = ModuleOverloadedReadyForSyncExecutionClosure_2 { _empty: 0 };
@@ -1331,37 +1343,39 @@ impl Module {
             ModuleStatus::Linked => {
                 return SourceTextModuleReadyForSyncExecutionClosure::call(
                     &raw mut overloaded as *const SourceTextModuleReadyForSyncExecutionClosure,
-                    DirectHandle::<ModuleInStateEvaluatedModule>::from_handle_module_3(unchecked_cast::<
+                    DirectHandleModule::from_handle_module_3(unchecked_cast::<
                         Self,
-                        ModuleInState<Self, { ModuleStatus::Linked as i32 }>,
+                        InState<Self, { ModuleStatus::Linked as i32 }>,
                     >(module)),
                 );
             }
             ModuleStatus::Evaluating => {
                 return SourceTextModuleReadyForSyncExecutionClosure_4::call(
                     &raw mut overloaded as *const SourceTextModuleReadyForSyncExecutionClosure_4,
-                    DirectHandleEvaluatingModule::from_handle(unchecked_cast::<
+                    DirectHandle::<InState<Self, { ModuleStatus::Evaluating as i32 }>>::from_handle(unchecked_cast::<
                         Self,
-                        ModuleInState<Self, { ModuleStatus::Evaluating as i32 }>,
-                    >(module)),
+                        InState<Self, { ModuleStatus::Evaluating as i32 }>,
+                    >(
+                        module
+                    )),
                 );
             }
             ModuleStatus::EvaluatingAsync => {}
             ModuleStatus::Evaluated => {
                 return SourceTextModuleReadyForSyncExecutionClosure::call(
                     &raw mut overloaded as *const SourceTextModuleReadyForSyncExecutionClosure,
-                    DirectHandle::<ModuleInStateEvaluatedModule>::from_handle_module(unchecked_cast::<
+                    DirectHandleModule::from_handle_module(unchecked_cast::<
                         Self,
-                        ModuleInState<Self, { ModuleStatus::Evaluated as i32 }>,
+                        InState<Self, { ModuleStatus::Evaluated as i32 }>,
                     >(module)),
                 );
             }
             ModuleStatus::EvaluatedError => {
                 return SourceTextModuleReadyForSyncExecutionClosure::call(
                     &raw mut overloaded as *const SourceTextModuleReadyForSyncExecutionClosure,
-                    DirectHandle::<ModuleInStateEvaluatedModule>::from_handle_module_2(unchecked_cast::<
+                    DirectHandleModule::from_handle_module_2(unchecked_cast::<
                         Self,
-                        ModuleInState<Self, { ModuleStatus::EvaluatedError as i32 }>,
+                        InState<Self, { ModuleStatus::EvaluatedError as i32 }>,
                     >(module)),
                 );
             }
@@ -1373,7 +1387,7 @@ impl Module {
     pub unsafe fn match_state_finish_instantiate_closure_2(
         module: Handle<Self>,
         handlers: *mut SourceTextModuleFinishInstantiateClosure,
-        handlers_3: *mut SourceTextModuleFinishInstantiateClosure_2,
+        handlers_2: *mut SourceTextModuleFinishInstantiateClosure_2,
     ) {
         let handled_mask: u32 = 236;
         let mut overloaded: ModuleOverloadedFinishInstantiateClosure_2 = {
@@ -1388,10 +1402,12 @@ impl Module {
             ModuleStatus::Linking => {
                 SourceTextModuleFinishInstantiateClosure::call(
                     &raw mut overloaded as *const SourceTextModuleFinishInstantiateClosure,
-                    DirectHandleLinkingModule::from_handle(unchecked_cast::<
+                    DirectHandle::<InState<Self, { ModuleStatus::Linking as i32 }>>::from_handle(unchecked_cast::<
                         Self,
-                        ModuleInState<Self, { ModuleStatus::Linking as i32 }>,
-                    >(module)),
+                        InState<Self, { ModuleStatus::Linking as i32 }>,
+                    >(
+                        module
+                    )),
                 );
                 return;
             }
@@ -1408,15 +1424,15 @@ impl Module {
     pub unsafe fn match_state_source_text_module_handle_evaluate_closure(
         module: Handle<SourceTextModule>,
         handlers: *mut ModuleEvaluateClosure_7,
-        handlers_3: *mut ModuleEvaluateClosure,
-        handlers_4: *mut ModuleEvaluateClosure_2,
+        handlers_2: *mut ModuleEvaluateClosure,
+        handlers_3: *mut ModuleEvaluateClosure_2,
     ) -> Handle<Self> {
         let handled_mask: u32 = 232;
         let mut overloaded: ModuleOverloadedEvaluateClosureEvaluateClosure = {
             rt::local!(v, ModuleOverloadedEvaluateClosureEvaluateClosure);
-            *(v as *mut ModuleEvaluateClosure) = *handlers_3;
+            *(v as *mut ModuleEvaluateClosure) = *handlers_2;
             *((v as *mut u8).add(offset_of!(ModuleOverloadedEvaluateClosureEvaluateClosure, isolate_bytes_))
-                as *mut ModuleEvaluateClosure_2) = *handlers_4;
+                as *mut ModuleEvaluateClosure_2) = *handlers_3;
             *v
         };
         let status = Self::status(module.arrow().arrow() as *const Self);
@@ -1424,11 +1440,56 @@ impl Module {
             ModuleStatus::Unlinked => {}
             ModuleStatus::PreLinking => {}
             ModuleStatus::Linking => {}
-            ModuleStatus::Linked => return ModuleEvaluateClosure_7::call(&raw mut overloaded as *const ModuleEvaluateClosure_7, unchecked_cast::<SourceTextModule, ModuleInState<SourceTextModule, { ModuleStatus::Linked as i32 }>>(module)),
+            ModuleStatus::Linked => {
+                return ModuleEvaluateClosure_7::call(
+                    &raw mut overloaded as *const ModuleEvaluateClosure_7,
+                    unchecked_cast::<SourceTextModule, InState<SourceTextModule, { ModuleStatus::Linked as i32 }>>(
+                        module,
+                    ),
+                );
+            }
             ModuleStatus::Evaluating => {}
-            ModuleStatus::EvaluatingAsync => return ModuleEvaluateClosure::call(&raw mut overloaded as *const ModuleEvaluateClosure, DirectHandle::<ModuleInStateEvaluatedSourceTextModuleEvaluatingAsync>::from_handle_source_text_module_source_text_module_in_state_handle_2(unchecked_cast::<SourceTextModule, ModuleInState<SourceTextModule, { ModuleStatus::EvaluatingAsync as i32 }>>(module))),
-            ModuleStatus::Evaluated => return ModuleEvaluateClosure::call(&raw mut overloaded as *const ModuleEvaluateClosure, DirectHandle::<ModuleInStateEvaluatedSourceTextModuleEvaluatingAsync>::from_handle_source_text_module_source_text_module_in_state_handle_3(unchecked_cast::<SourceTextModule, ModuleInState<SourceTextModule, { ModuleStatus::Evaluated as i32 }>>(module))),
-            ModuleStatus::EvaluatedError => return ModuleEvaluateClosure_2::call((&raw mut overloaded as *mut u8).add(offset_of!(ModuleOverloadedEvaluateClosureEvaluateClosure, isolate_bytes_)) as *const ModuleEvaluateClosure_2, unchecked_cast::<SourceTextModule, ModuleInState<SourceTextModule, { ModuleStatus::EvaluatedError as i32 }>>(module)),
+            ModuleStatus::EvaluatingAsync => {
+                return ModuleEvaluateClosure::call(
+                    &raw mut overloaded as *const ModuleEvaluateClosure,
+                    DirectHandle::<
+                        InState2<
+                            SourceTextModule,
+                            { ModuleStatus::EvaluatingAsync as i32 },
+                            { ModuleStatus::Evaluated as i32 },
+                        >,
+                    >::from_handle_source_text_module_handle(unchecked_cast::<
+                        SourceTextModule,
+                        InState<SourceTextModule, { ModuleStatus::EvaluatingAsync as i32 }>,
+                    >(module)),
+                );
+            }
+            ModuleStatus::Evaluated => {
+                return ModuleEvaluateClosure::call(
+                    &raw mut overloaded as *const ModuleEvaluateClosure,
+                    DirectHandle::<
+                        InState2<
+                            SourceTextModule,
+                            { ModuleStatus::EvaluatingAsync as i32 },
+                            { ModuleStatus::Evaluated as i32 },
+                        >,
+                    >::from_handle_source_text_module_handle_2(unchecked_cast::<
+                        SourceTextModule,
+                        InState<SourceTextModule, { ModuleStatus::Evaluated as i32 }>,
+                    >(module)),
+                );
+            }
+            ModuleStatus::EvaluatedError => {
+                return ModuleEvaluateClosure_2::call(
+                    (&raw mut overloaded as *mut u8)
+                        .add(offset_of!(ModuleOverloadedEvaluateClosureEvaluateClosure, isolate_bytes_))
+                        as *const ModuleEvaluateClosure_2,
+                    unchecked_cast::<
+                        SourceTextModule,
+                        InState<SourceTextModule, { ModuleStatus::EvaluatedError as i32 }>,
+                    >(module),
+                );
+            }
         }
         Self::fatal_unexpected_status(status, handled_mask)
     }
@@ -1437,12 +1498,12 @@ impl Module {
     pub unsafe fn match_state_evaluate_closure_move(
         module: Handle<SourceTextModule>,
         handlers: *mut SourceTextModuleEvaluateClosure_2,
-        handlers_3: *mut SourceTextModuleEvaluateClosure,
+        handlers_2: *mut SourceTextModuleEvaluateClosure,
     ) -> bool {
         let handled_mask: u32 = 96;
         let mut overloaded: ModuleOverloadedEvaluateClosure = {
             rt::local!(v, ModuleOverloadedEvaluateClosure);
-            *(v as *mut SourceTextModuleEvaluateClosure) = *handlers_3;
+            *(v as *mut SourceTextModuleEvaluateClosure) = *handlers_2;
             *v
         };
         let status = Self::status(module.arrow().arrow() as *const Self);
@@ -1455,19 +1516,22 @@ impl Module {
             ModuleStatus::EvaluatingAsync => {
                 return SourceTextModuleEvaluateClosure_2::call(
                     &raw mut overloaded as *const SourceTextModuleEvaluateClosure_2,
-                    DirectHandleEvaluatingAsyncSourceTextModule::from_handle(unchecked_cast::<
-                        SourceTextModule,
-                        ModuleInState<SourceTextModule, { ModuleStatus::EvaluatingAsync as i32 }>,
-                    >(module)),
+                    DirectHandle::<InState<SourceTextModule, { ModuleStatus::EvaluatingAsync as i32 }>>::from_handle(
+                        unchecked_cast::<
+                            SourceTextModule,
+                            InState<SourceTextModule, { ModuleStatus::EvaluatingAsync as i32 }>,
+                        >(module),
+                    ),
                 );
             }
             ModuleStatus::Evaluated => {
                 return SourceTextModuleEvaluateClosure::call(
                     &raw mut overloaded as *const SourceTextModuleEvaluateClosure,
-                    DirectHandleEvaluatedSourceTextModule::from_handle(unchecked_cast::<
-                        SourceTextModule,
-                        ModuleInState<SourceTextModule, { ModuleStatus::Evaluated as i32 }>,
-                    >(module)),
+                    DirectHandle::<InState<SourceTextModule, { ModuleStatus::Evaluated as i32 }>>::from_handle(
+                        unchecked_cast::<SourceTextModule, InState<SourceTextModule, { ModuleStatus::Evaluated as i32 }>>(
+                            module,
+                        ),
+                    ),
                 );
             }
             ModuleStatus::EvaluatedError => {}
@@ -1479,7 +1543,7 @@ impl Module {
     pub unsafe fn match_state_async_module_execution_fulfilled_closure(
         module: Handle<SourceTextModule>,
         handlers: *mut SourceTextModuleAsyncModuleExecutionFulfilledClosure_2,
-        handlers_3: *mut SourceTextModuleAsyncModuleExecutionFulfilledClosure,
+        handlers_2: *mut SourceTextModuleAsyncModuleExecutionFulfilledClosure,
     ) -> Maybe<bool> {
         let handled_mask: u32 = 160;
         let mut overloaded: ModuleOverloaded<
@@ -1487,7 +1551,7 @@ impl Module {
             SourceTextModuleAsyncModuleExecutionFulfilledClosure,
         > = {
             rt::local!(v, ModuleOverloaded<SourceTextModuleAsyncModuleExecutionFulfilledClosure_2, SourceTextModuleAsyncModuleExecutionFulfilledClosure>);
-            *(v as *mut SourceTextModuleAsyncModuleExecutionFulfilledClosure) = *handlers_3;
+            *(v as *mut SourceTextModuleAsyncModuleExecutionFulfilledClosure) = *handlers_2;
             *v
         };
         let status = Self::status(module.arrow().arrow() as *const Self);
@@ -1502,7 +1566,7 @@ impl Module {
                     &raw mut overloaded as *const SourceTextModuleAsyncModuleExecutionFulfilledClosure,
                     unchecked_cast::<
                         SourceTextModule,
-                        ModuleInState<SourceTextModule, { ModuleStatus::EvaluatingAsync as i32 }>,
+                        InState<SourceTextModule, { ModuleStatus::EvaluatingAsync as i32 }>,
                     >(module),
                 );
             }
@@ -1510,10 +1574,12 @@ impl Module {
             ModuleStatus::EvaluatedError => {
                 return SourceTextModuleAsyncModuleExecutionFulfilledClosure_2::call(
                     &raw mut overloaded as *const SourceTextModuleAsyncModuleExecutionFulfilledClosure_2,
-                    DirectHandleEvaluatedErrorSourceTextModule::from_handle(unchecked_cast::<
-                        SourceTextModule,
-                        ModuleInState<SourceTextModule, { ModuleStatus::EvaluatedError as i32 }>,
-                    >(module)),
+                    DirectHandle::<InState<SourceTextModule, { ModuleStatus::EvaluatedError as i32 }>>::from_handle(
+                        unchecked_cast::<
+                            SourceTextModule,
+                            InState<SourceTextModule, { ModuleStatus::EvaluatedError as i32 }>,
+                        >(module),
+                    ),
                 );
             }
         }
@@ -1524,17 +1590,17 @@ impl Module {
     pub unsafe fn match_state_source_text_module_handle_inner_module_evaluation_closure(
         module: Handle<SourceTextModule>,
         handlers: *mut SourceTextModuleInnerModuleEvaluationClosure,
-        handlers_3: *mut SourceTextModuleInnerModuleEvaluationClosure_3,
-        handlers_4: *mut SourceTextModuleInnerModuleEvaluationClosure_4,
+        handlers_2: *mut SourceTextModuleInnerModuleEvaluationClosure_3,
+        handlers_3: *mut SourceTextModuleInnerModuleEvaluationClosure_4,
     ) -> bool {
         let handled_mask: u32 = 248;
         let mut overloaded: ModuleOverloadedInnerModuleEvaluationClosureInnerModuleEvaluationClosure = {
             rt::local!(v, ModuleOverloadedInnerModuleEvaluationClosureInnerModuleEvaluationClosure);
-            *(v as *mut SourceTextModuleInnerModuleEvaluationClosure_3) = *handlers_3;
+            *(v as *mut SourceTextModuleInnerModuleEvaluationClosure_3) = *handlers_2;
             *((v as *mut u8).add(offset_of!(
                 ModuleOverloadedInnerModuleEvaluationClosureInnerModuleEvaluationClosure,
                 dfs_index_bytes
-            )) as *mut SourceTextModuleInnerModuleEvaluationClosure_4) = *handlers_4;
+            )) as *mut SourceTextModuleInnerModuleEvaluationClosure_4) = *handlers_3;
             *v
         };
         let status = Self::status(module.arrow().arrow() as *const Self);
@@ -1542,11 +1608,60 @@ impl Module {
             ModuleStatus::Unlinked => {}
             ModuleStatus::PreLinking => {}
             ModuleStatus::Linking => {}
-            ModuleStatus::Linked => return SourceTextModuleInnerModuleEvaluationClosure_4::call((&raw mut overloaded as *mut u8).add(offset_of!(ModuleOverloadedInnerModuleEvaluationClosureInnerModuleEvaluationClosure, dfs_index_bytes)) as *const SourceTextModuleInnerModuleEvaluationClosure_4, unchecked_cast::<SourceTextModule, ModuleInState<SourceTextModule, { ModuleStatus::Linked as i32 }>>(module)),
-            ModuleStatus::Evaluating => return SourceTextModuleInnerModuleEvaluationClosure::call(&raw mut overloaded as *const SourceTextModuleInnerModuleEvaluationClosure, DirectHandle::<ModuleInStateEvaluatingEvaluatingAsync>::from_handle_source_text_module_source_text_module_in_state_handle(unchecked_cast::<SourceTextModule, ModuleInState<SourceTextModule, { ModuleStatus::Evaluating as i32 }>>(module))),
-            ModuleStatus::EvaluatingAsync => return SourceTextModuleInnerModuleEvaluationClosure::call(&raw mut overloaded as *const SourceTextModuleInnerModuleEvaluationClosure, DirectHandle::<ModuleInStateEvaluatingEvaluatingAsync>::from_handle_source_text_module_source_text_module_in_state_handle_2(unchecked_cast::<SourceTextModule, ModuleInState<SourceTextModule, { ModuleStatus::EvaluatingAsync as i32 }>>(module))),
-            ModuleStatus::Evaluated => return SourceTextModuleInnerModuleEvaluationClosure::call(&raw mut overloaded as *const SourceTextModuleInnerModuleEvaluationClosure, DirectHandle::<ModuleInStateEvaluatingEvaluatingAsync>::from_handle_source_text_module_source_text_module_in_state_handle_3(unchecked_cast::<SourceTextModule, ModuleInState<SourceTextModule, { ModuleStatus::Evaluated as i32 }>>(module))),
-            ModuleStatus::EvaluatedError => return SourceTextModuleInnerModuleEvaluationClosure_3::call(&raw mut overloaded as *const SourceTextModuleInnerModuleEvaluationClosure_3, DirectHandleEvaluatedErrorSourceTextModule::from_handle(unchecked_cast::<SourceTextModule, ModuleInState<SourceTextModule, { ModuleStatus::EvaluatedError as i32 }>>(module))),
+            ModuleStatus::Linked => {
+                return SourceTextModuleInnerModuleEvaluationClosure_4::call(
+                    (&raw mut overloaded as *mut u8).add(offset_of!(
+                        ModuleOverloadedInnerModuleEvaluationClosureInnerModuleEvaluationClosure,
+                        dfs_index_bytes
+                    )) as *const SourceTextModuleInnerModuleEvaluationClosure_4,
+                    unchecked_cast::<SourceTextModule, InState<SourceTextModule, { ModuleStatus::Linked as i32 }>>(
+                        module,
+                    ),
+                );
+            }
+            ModuleStatus::Evaluating => {
+                return SourceTextModuleInnerModuleEvaluationClosure::call(
+                    &raw mut overloaded as *const SourceTextModuleInnerModuleEvaluationClosure,
+                    DirectHandleSourceTextModuleEvaluatingAsync::from_handle_source_text_module_handle_3(
+                        unchecked_cast::<
+                            SourceTextModule,
+                            InState<SourceTextModule, { ModuleStatus::Evaluating as i32 }>,
+                        >(module),
+                    ),
+                );
+            }
+            ModuleStatus::EvaluatingAsync => {
+                return SourceTextModuleInnerModuleEvaluationClosure::call(
+                    &raw mut overloaded as *const SourceTextModuleInnerModuleEvaluationClosure,
+                    DirectHandleSourceTextModuleEvaluatingAsync::from_handle_source_text_module_handle(
+                        unchecked_cast::<
+                            SourceTextModule,
+                            InState<SourceTextModule, { ModuleStatus::EvaluatingAsync as i32 }>,
+                        >(module),
+                    ),
+                );
+            }
+            ModuleStatus::Evaluated => {
+                return SourceTextModuleInnerModuleEvaluationClosure::call(
+                    &raw mut overloaded as *const SourceTextModuleInnerModuleEvaluationClosure,
+                    DirectHandleSourceTextModuleEvaluatingAsync::from_handle_source_text_module_handle_2(
+                        unchecked_cast::<SourceTextModule, InState<SourceTextModule, { ModuleStatus::Evaluated as i32 }>>(
+                            module,
+                        ),
+                    ),
+                );
+            }
+            ModuleStatus::EvaluatedError => {
+                return SourceTextModuleInnerModuleEvaluationClosure_3::call(
+                    &raw mut overloaded as *const SourceTextModuleInnerModuleEvaluationClosure_3,
+                    DirectHandle::<InState<SourceTextModule, { ModuleStatus::EvaluatedError as i32 }>>::from_handle(
+                        unchecked_cast::<
+                            SourceTextModule,
+                            InState<SourceTextModule, { ModuleStatus::EvaluatedError as i32 }>,
+                        >(module),
+                    ),
+                );
+            }
         }
         Self::fatal_unexpected_status(status, handled_mask)
     }
@@ -1555,14 +1670,14 @@ impl Module {
     pub unsafe fn match_state_inner_module_evaluation_closure(
         module: Handle<SourceTextModule>,
         handlers: *mut SourceTextModuleInnerModuleEvaluationClosure_5,
-        handlers_3: *mut SourceTextModuleInnerModuleEvaluationClosure_2,
+        handlers_2: *mut SourceTextModuleInnerModuleEvaluationClosure_2,
     ) -> bool {
         let handled_mask: u32 = 112;
         let mut overloaded: ModuleOverloadedInnerModuleEvaluationClosure = {
             rt::local!(v, ModuleOverloadedInnerModuleEvaluationClosure);
             *(v as *mut SourceTextModuleInnerModuleEvaluationClosure_5) = *handlers;
             *((v as *mut u8).add(offset_of!(ModuleOverloadedInnerModuleEvaluationClosure, isolate_bytes_))
-                as *mut SourceTextModuleInnerModuleEvaluationClosure_2) = *handlers_3;
+                as *mut SourceTextModuleInnerModuleEvaluationClosure_2) = *handlers_2;
             *v
         };
         let status = Self::status(module.arrow().arrow() as *const Self);
@@ -1571,9 +1686,51 @@ impl Module {
             ModuleStatus::PreLinking => {}
             ModuleStatus::Linking => {}
             ModuleStatus::Linked => {}
-            ModuleStatus::Evaluating => return SourceTextModuleInnerModuleEvaluationClosure_5::call(&raw mut overloaded as *const SourceTextModuleInnerModuleEvaluationClosure_5, DirectHandleEvaluatingSourceTextModule::from_handle(unchecked_cast::<SourceTextModule, ModuleInState<SourceTextModule, { ModuleStatus::Evaluating as i32 }>>(module))),
-            ModuleStatus::EvaluatingAsync => return SourceTextModuleInnerModuleEvaluationClosure_2::call((&raw mut overloaded as *mut u8).add(offset_of!(ModuleOverloadedInnerModuleEvaluationClosure, isolate_bytes_)) as *const SourceTextModuleInnerModuleEvaluationClosure_2, DirectHandle::<ModuleInStateEvaluatedSourceTextModuleEvaluatingAsync>::from_handle_source_text_module_source_text_module_in_state_handle_2(unchecked_cast::<SourceTextModule, ModuleInState<SourceTextModule, { ModuleStatus::EvaluatingAsync as i32 }>>(module))),
-            ModuleStatus::Evaluated => return SourceTextModuleInnerModuleEvaluationClosure_2::call((&raw mut overloaded as *mut u8).add(offset_of!(ModuleOverloadedInnerModuleEvaluationClosure, isolate_bytes_)) as *const SourceTextModuleInnerModuleEvaluationClosure_2, DirectHandle::<ModuleInStateEvaluatedSourceTextModuleEvaluatingAsync>::from_handle_source_text_module_source_text_module_in_state_handle_3(unchecked_cast::<SourceTextModule, ModuleInState<SourceTextModule, { ModuleStatus::Evaluated as i32 }>>(module))),
+            ModuleStatus::Evaluating => {
+                return SourceTextModuleInnerModuleEvaluationClosure_5::call(
+                    &raw mut overloaded as *const SourceTextModuleInnerModuleEvaluationClosure_5,
+                    DirectHandle::<InState<SourceTextModule, { ModuleStatus::Evaluating as i32 }>>::from_handle(
+                        unchecked_cast::<
+                            SourceTextModule,
+                            InState<SourceTextModule, { ModuleStatus::Evaluating as i32 }>,
+                        >(module),
+                    ),
+                );
+            }
+            ModuleStatus::EvaluatingAsync => {
+                return SourceTextModuleInnerModuleEvaluationClosure_2::call(
+                    (&raw mut overloaded as *mut u8)
+                        .add(offset_of!(ModuleOverloadedInnerModuleEvaluationClosure, isolate_bytes_))
+                        as *const SourceTextModuleInnerModuleEvaluationClosure_2,
+                    DirectHandle::<
+                        InState2<
+                            SourceTextModule,
+                            { ModuleStatus::EvaluatingAsync as i32 },
+                            { ModuleStatus::Evaluated as i32 },
+                        >,
+                    >::from_handle_source_text_module_handle(unchecked_cast::<
+                        SourceTextModule,
+                        InState<SourceTextModule, { ModuleStatus::EvaluatingAsync as i32 }>,
+                    >(module)),
+                );
+            }
+            ModuleStatus::Evaluated => {
+                return SourceTextModuleInnerModuleEvaluationClosure_2::call(
+                    (&raw mut overloaded as *mut u8)
+                        .add(offset_of!(ModuleOverloadedInnerModuleEvaluationClosure, isolate_bytes_))
+                        as *const SourceTextModuleInnerModuleEvaluationClosure_2,
+                    DirectHandle::<
+                        InState2<
+                            SourceTextModule,
+                            { ModuleStatus::EvaluatingAsync as i32 },
+                            { ModuleStatus::Evaluated as i32 },
+                        >,
+                    >::from_handle_source_text_module_handle_2(unchecked_cast::<
+                        SourceTextModule,
+                        InState<SourceTextModule, { ModuleStatus::Evaluated as i32 }>,
+                    >(module)),
+                );
+            }
             ModuleStatus::EvaluatedError => {}
         }
         Self::fatal_unexpected_status(status, handled_mask)
@@ -1583,12 +1740,12 @@ impl Module {
     pub unsafe fn match_state_ready_for_sync_execution_closure_source_text_module(
         module: Handle<SourceTextModule>,
         handlers: *mut SourceTextModuleReadyForSyncExecutionClosure_3,
-        handlers_3: *mut SourceTextModuleReadyForSyncExecutionClosure_2,
+        handlers_2: *mut SourceTextModuleReadyForSyncExecutionClosure_2,
     ) -> bool {
         let handled_mask: u32 = 120;
         let mut overloaded: ModuleOverloadedReadyForSyncExecutionClosure = {
             rt::local!(v, ModuleOverloadedReadyForSyncExecutionClosure);
-            *(v as *mut SourceTextModuleReadyForSyncExecutionClosure_2) = *handlers_3;
+            *(v as *mut SourceTextModuleReadyForSyncExecutionClosure_2) = *handlers_2;
             *v
         };
         let status = Self::status(module.arrow().arrow() as *const Self);
@@ -1596,38 +1753,100 @@ impl Module {
             ModuleStatus::Unlinked => {}
             ModuleStatus::PreLinking => {}
             ModuleStatus::Linking => {}
-            ModuleStatus::Linked => return SourceTextModuleReadyForSyncExecutionClosure_2::call(&raw mut overloaded as *const SourceTextModuleReadyForSyncExecutionClosure_2, DirectHandle::<ModuleInStateEvaluatedSourceTextModuleLinked>::from_handle_source_text_module_source_text_module_in_state_linked(unchecked_cast::<SourceTextModule, ModuleInState<SourceTextModule, { ModuleStatus::Linked as i32 }>>(module))),
-            ModuleStatus::Evaluating => return SourceTextModuleReadyForSyncExecutionClosure_3::call(&raw mut overloaded as *const SourceTextModuleReadyForSyncExecutionClosure_3, DirectHandle::<ModuleInStateEvaluatingAsync_2>::from_handle_source_text_module_source_text_module_in_state_handle(unchecked_cast::<SourceTextModule, ModuleInState<SourceTextModule, { ModuleStatus::Evaluating as i32 }>>(module))),
-            ModuleStatus::EvaluatingAsync => return SourceTextModuleReadyForSyncExecutionClosure_3::call(&raw mut overloaded as *const SourceTextModuleReadyForSyncExecutionClosure_3, DirectHandle::<ModuleInStateEvaluatingAsync_2>::from_handle_source_text_module_source_text_module_in_state_handle_2(unchecked_cast::<SourceTextModule, ModuleInState<SourceTextModule, { ModuleStatus::EvaluatingAsync as i32 }>>(module))),
-            ModuleStatus::Evaluated => return SourceTextModuleReadyForSyncExecutionClosure_2::call(&raw mut overloaded as *const SourceTextModuleReadyForSyncExecutionClosure_2, DirectHandle::<ModuleInStateEvaluatedSourceTextModuleLinked>::from_handle_source_text_module_source_text_module_in_state_handle_3(unchecked_cast::<SourceTextModule, ModuleInState<SourceTextModule, { ModuleStatus::Evaluated as i32 }>>(module))),
+            ModuleStatus::Linked => {
+                return SourceTextModuleReadyForSyncExecutionClosure_2::call(
+                    &raw mut overloaded as *const SourceTextModuleReadyForSyncExecutionClosure_2,
+                    DirectHandle::<
+                        InState2<SourceTextModule, { ModuleStatus::Linked as i32 }, { ModuleStatus::Evaluated as i32 }>,
+                    >::from_handle_source_text_module_in_state_linked(unchecked_cast::<
+                        SourceTextModule,
+                        InState<SourceTextModule, { ModuleStatus::Linked as i32 }>,
+                    >(module)),
+                );
+            }
+            ModuleStatus::Evaluating => {
+                return SourceTextModuleReadyForSyncExecutionClosure_3::call(
+                    &raw mut overloaded as *const SourceTextModuleReadyForSyncExecutionClosure_3,
+                    DirectHandle::<
+                        InState2<
+                            SourceTextModule,
+                            { ModuleStatus::Evaluating as i32 },
+                            { ModuleStatus::EvaluatingAsync as i32 },
+                        >,
+                    >::from_handle_source_text_module_handle_3(unchecked_cast::<
+                        SourceTextModule,
+                        InState<SourceTextModule, { ModuleStatus::Evaluating as i32 }>,
+                    >(module)),
+                );
+            }
+            ModuleStatus::EvaluatingAsync => {
+                return SourceTextModuleReadyForSyncExecutionClosure_3::call(
+                    &raw mut overloaded as *const SourceTextModuleReadyForSyncExecutionClosure_3,
+                    DirectHandle::<
+                        InState2<
+                            SourceTextModule,
+                            { ModuleStatus::Evaluating as i32 },
+                            { ModuleStatus::EvaluatingAsync as i32 },
+                        >,
+                    >::from_handle_source_text_module_handle(unchecked_cast::<
+                        SourceTextModule,
+                        InState<SourceTextModule, { ModuleStatus::EvaluatingAsync as i32 }>,
+                    >(module)),
+                );
+            }
+            ModuleStatus::Evaluated => {
+                return SourceTextModuleReadyForSyncExecutionClosure_2::call(
+                    &raw mut overloaded as *const SourceTextModuleReadyForSyncExecutionClosure_2,
+                    DirectHandle::<
+                        InState2<SourceTextModule, { ModuleStatus::Linked as i32 }, { ModuleStatus::Evaluated as i32 }>,
+                    >::from_handle_source_text_module_handle_2(unchecked_cast::<
+                        SourceTextModule,
+                        InState<SourceTextModule, { ModuleStatus::Evaluated as i32 }>,
+                    >(module)),
+                );
+            }
             ModuleStatus::EvaluatedError => {}
         }
         Self::fatal_unexpected_status(status, handled_mask)
     }
 }
 
-impl<ModuleT: Copy> ModuleInState_2<ModuleT, { ModuleStatus::PreLinking as i32 }, { ModuleStatus::Linking as i32 }> {
+pub trait Call: Sized {
+    unsafe fn call(
+        this: *const Self,
+        evaluating_m: Handle<InState<SourceTextModule, { ModuleStatus::EvaluatingAsync as i32 }>>,
+    );
+}
+
+impl<ModuleT: Copy> InState2<ModuleT, { ModuleStatus::PreLinking as i32 }, { ModuleStatus::Linking as i32 }> {
     #[inline]
     pub unsafe fn set_exports(this: *mut Self, value: Tagged<ObjectHashTable>, mode: WriteBarrierMode) {
         Module::set_exports(this as *mut Module, value, mode);
     }
 }
 
-impl ModuleInState<SourceTextModule, { ModuleStatus::PreLinking as i32 }> {
+impl InState<SourceTextModule, { ModuleStatus::PreLinking as i32 }> {
     #[inline]
     pub unsafe fn set_exports(this: *mut Self, value: Tagged<ObjectHashTable>, mode: WriteBarrierMode) {
         Module::set_exports(this as *mut Module, value, mode);
     }
 }
 
-impl ModuleInState<SyntheticModule, { ModuleStatus::PreLinking as i32 }> {
+impl InState<SyntheticModule, { ModuleStatus::PreLinking as i32 }> {
     #[inline]
     pub unsafe fn set_exports(this: *mut Self, value: Tagged<ObjectHashTable>, mode: WriteBarrierMode) {
         Module::set_exports(&raw mut (*this).base.base, value, mode);
     }
 }
 
-impl ModuleInStateLinkedSourceTextModule {
+impl
+    InState_2<
+        SourceTextModule,
+        { ModuleStatus::Linking as i32 },
+        { ModuleStatus::Linked as i32 },
+        { ModuleStatus::Evaluating as i32 },
+    >
+{
     #[inline]
     pub unsafe fn set_star_exports(this: *mut Self, value: Tagged<ObjectHashTable>, mode: WriteBarrierMode) {
         Module::set_exports(this as *mut Module, value, mode);
@@ -1637,10 +1856,10 @@ impl ModuleInStateLinkedSourceTextModule {
     pub unsafe fn exports_finalized(this: *const Self) -> bool { Module::exports_finalized(this as *const Module) }
 }
 
-impl ModuleInStateEvaluatedSourceTextModuleEvaluatingAsync {
+impl InState2<SourceTextModule, { ModuleStatus::EvaluatingAsync as i32 }, { ModuleStatus::Evaluated as i32 }> {
     #[inline]
     pub unsafe fn get_cycle_root(this: *const Self) -> Tagged<SourceTextModule> {
-        checked_cast_union_tagged::<
+        checked_cast_union_2::<
             Union<SourceTextModule, TheHole>,
             TaggedHeapObject,
             Tagged<SourceTextModule>,
@@ -1656,10 +1875,10 @@ impl ModuleInStateEvaluatedSourceTextModuleEvaluatingAsync {
     }
 }
 
-impl ModuleInState<SourceTextModule, { ModuleStatus::EvaluatingAsync as i32 }> {
+impl InState<SourceTextModule, { ModuleStatus::EvaluatingAsync as i32 }> {
     #[inline]
     pub unsafe fn get_cycle_root(this: *const Self) -> Tagged<SourceTextModule> {
-        checked_cast_union_tagged::<
+        checked_cast_union_2::<
             Union<SourceTextModule, TheHole>,
             TaggedHeapObject,
             Tagged<SourceTextModule>,
@@ -1680,7 +1899,7 @@ impl ModuleInState<SourceTextModule, { ModuleStatus::EvaluatingAsync as i32 }> {
     }
 }
 
-impl ModuleInState<SourceTextModule, { ModuleStatus::EvaluatedError as i32 }> {
+impl InState<SourceTextModule, { ModuleStatus::EvaluatedError as i32 }> {
     #[inline]
     pub unsafe fn try_get_cycle_root(this: *const Self, isolate: *mut Isolate) -> MaybeHandle<SourceTextModule> {
         let root = SourceTextModule::cycle_root(this as *const SourceTextModule);
@@ -1689,7 +1908,7 @@ impl ModuleInState<SourceTextModule, { ModuleStatus::EvaluatedError as i32 }> {
         }
         MaybeHandle::from_handle::<SourceTextModule>(handle::<Tagged<SourceTextModule>, SourceTextModule>(
             cast::<
-                TaggedSourceTextModuleUnion,
+                TaggedUnion<Union<SourceTextModule, TheHole>>,
                 Tagged<SourceTextModule>,
                 SourceTextModule,
                 Union<SourceTextModule, TheHole>,
@@ -1699,7 +1918,7 @@ impl ModuleInState<SourceTextModule, { ModuleStatus::EvaluatedError as i32 }> {
     }
 }
 
-impl<const STATES0: i32> ModuleInState<SourceTextModule, STATES0> {
+impl<const STATES0: i32> InState<SourceTextModule, STATES0> {
     #[inline]
     pub unsafe fn dfs_index(this: *const Self) -> i32 { SourceTextModule::dfs_index(this as *const SourceTextModule) }
 
@@ -1714,9 +1933,12 @@ impl<const STATES0: i32> ModuleInState<SourceTextModule, STATES0> {
     }
 }
 
-impl ModuleInState<SourceTextModule, { ModuleStatus::Linking as i32 }> {
+impl InState<SourceTextModule, { ModuleStatus::Linking as i32 }> {
     #[inline]
-    pub unsafe fn update_dfs_ancestor_index(this: *mut Self, child: DirectHandleLinkingSourceTextModule) {
+    pub unsafe fn update_dfs_ancestor_index(
+        this: *mut Self,
+        child: DirectHandle<InState<SourceTextModule, { ModuleStatus::Linking as i32 }>>,
+    ) {
         SourceTextModule::set_dfs_ancestor_index(
             this as *mut SourceTextModule,
             Self::dfs_ancestor_index(this).min(Self::dfs_ancestor_index(child.arrow().arrow().arrow())),
@@ -1724,9 +1946,12 @@ impl ModuleInState<SourceTextModule, { ModuleStatus::Linking as i32 }> {
     }
 }
 
-impl ModuleInState<SourceTextModule, { ModuleStatus::Evaluating as i32 }> {
+impl InState<SourceTextModule, { ModuleStatus::Evaluating as i32 }> {
     #[inline]
-    pub unsafe fn update_dfs_ancestor_index(this: *mut Self, child: DirectHandleEvaluatingSourceTextModule) {
+    pub unsafe fn update_dfs_ancestor_index_2(
+        this: *mut Self,
+        child: DirectHandle<InState<SourceTextModule, { ModuleStatus::Evaluating as i32 }>>,
+    ) {
         SourceTextModule::set_dfs_ancestor_index(
             this as *mut SourceTextModule,
             Self::dfs_ancestor_index(this).min(Self::dfs_ancestor_index(child.arrow().arrow().arrow())),
@@ -1745,14 +1970,23 @@ impl SourceTextModule {
     #[inline]
     pub unsafe fn add_async_parent_module(
         isolate: *mut Isolate,
-        module: DirectHandle<ModuleInStateEvaluatingAsync_2>,
-        parent: DirectHandleEvaluatingSourceTextModule,
+        module: DirectHandle<
+            InState2<Self, { ModuleStatus::Evaluating as i32 }, { ModuleStatus::EvaluatingAsync as i32 }>,
+        >,
+        parent: DirectHandle<InState<Self, { ModuleStatus::Evaluating as i32 }>>,
     ) {
         let async_parent_modules = DirectHandle::<ArrayList>::with_object(
             Self::async_parent_modules(module.arrow().arrow().arrow() as *const Self),
             isolate,
         );
-        let new_array_list = ArrayList::add_object(isolate, async_parent_modules, DirectHandle::<Object>::from_direct_handle_source_text_module_in_state_source_text_module_in_state_direct_handle(parent), AllocationType::Young);
+        let new_array_list = ArrayList::add_object(
+            isolate,
+            async_parent_modules,
+            DirectHandle::<Object>::from_direct_handle_source_text_module_in_state_source_text_module_direct_handle(
+                parent,
+            ),
+            AllocationType::Young,
+        );
         Self::set_async_parent_modules(
             module.arrow().arrow().arrow() as *mut Self,
             new_array_list.deref(),
@@ -1765,8 +1999,8 @@ impl SourceTextModule {
     #[inline]
     pub unsafe fn get_async_parent_module(this: *mut Self, isolate: *mut Isolate, index: u32) -> Handle<Self> {
         let module = Handle::<Self>::with_object(
-            cast::<TaggedObject, Tagged<Self>, Self, Object>(TaggedArrayBaseArrayList::get(
-                Self::async_parent_modules(this).arrow() as *const TaggedArrayBaseArrayList,
+            cast::<TaggedObject, Tagged<Self>, Self, Object>(TaggedArrayBase::<ArrayList, Object, HeapObject>::get(
+                Self::async_parent_modules(this).arrow() as *const TaggedArrayBase<ArrayList, Object, HeapObject>,
                 index,
             )),
             isolate,
@@ -1777,9 +2011,7 @@ impl SourceTextModule {
     /// Returns the number of async parent modules for a given async child.
     #[inline]
     pub unsafe fn async_parent_module_count(this: *mut Self) -> u32 {
-        *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut ArrayList::ulength(
-            Self::async_parent_modules(this).arrow(),
-        ))
+        *SafeHeapObjectSize::value_move(&mut ArrayList::ulength(Self::async_parent_modules(this).arrow()))
     }
 
     #[inline]
@@ -1825,7 +2057,9 @@ impl Module {
     }
 
     #[inline]
-    pub unsafe fn status(this: *const Self) -> ModuleStatus { ModuleStatus::status((*this).status.load_smi().value()) }
+    pub unsafe fn status(this: *const Self) -> ModuleStatus {
+        ModuleStatus::from_raw((*this).status.load_smi().value())
+    }
 
     #[inline]
     pub unsafe fn set_status(this: *mut Self, value: i32) {
@@ -1838,11 +2072,17 @@ impl Module {
     }
 
     #[inline]
-    pub unsafe fn module_namespace(this: *const Self) -> TaggedCellUnion { (*this).module_namespace.load_2() }
+    pub unsafe fn module_namespace(this: *const Self) -> TaggedUnion<Union<Cell, Undefined>> {
+        (*this).module_namespace.load_2()
+    }
 
     #[inline]
-    pub unsafe fn set_module_namespace(this: *mut Self, value: TaggedCellUnion, mode: WriteBarrierMode) {
-        TaggedMemberCell::store_heap_object_ptr(
+    pub unsafe fn set_module_namespace(
+        this: *mut Self,
+        value: TaggedUnion<Union<Cell, Undefined>>,
+        mode: WriteBarrierMode,
+    ) {
+        <TaggedMember<Union<Cell, Undefined>>>::store_heap_object_ptr(
             &raw mut (*this).module_namespace,
             this as *mut HeapObject,
             value,
@@ -1851,13 +2091,17 @@ impl Module {
     }
 
     #[inline]
-    pub unsafe fn deferred_module_namespace(this: *const Self) -> TaggedCellUnion {
+    pub unsafe fn deferred_module_namespace(this: *const Self) -> TaggedUnion<Union<Cell, Undefined>> {
         (*this).deferred_module_namespace.load_2()
     }
 
     #[inline]
-    pub unsafe fn set_deferred_module_namespace(this: *mut Self, value: TaggedCellUnion, mode: WriteBarrierMode) {
-        TaggedMemberCell::store_heap_object_ptr(
+    pub unsafe fn set_deferred_module_namespace(
+        this: *mut Self,
+        value: TaggedUnion<Union<Cell, Undefined>>,
+        mode: WriteBarrierMode,
+    ) {
+        <TaggedMember<Union<Cell, Undefined>>>::store_heap_object_ptr(
             &raw mut (*this).deferred_module_namespace,
             this as *mut HeapObject,
             value,
@@ -1872,12 +2116,14 @@ impl Module {
     pub unsafe fn exports_finalized(this: *const Self) -> bool {
         let res = (!is_undefined(Self::module_namespace(this).base)
             && is_js_module_namespace(Cell::value(
-                cast::<TaggedCellUnion, Tagged<Cell>, Cell, Union<Cell, Undefined>>(Self::module_namespace(this))
-                    .arrow(),
+                cast::<TaggedUnion<Union<Cell, Undefined>>, Tagged<Cell>, Cell, Union<Cell, Undefined>>(
+                    Self::module_namespace(this),
+                )
+                .arrow(),
             )))
             || (!is_undefined(Self::deferred_module_namespace(this).base)
                 && is_js_module_namespace(Cell::value(
-                    cast::<TaggedCellUnion, Tagged<Cell>, Cell, Union<Cell, Undefined>>(
+                    cast::<TaggedUnion<Union<Cell, Undefined>>, Tagged<Cell>, Cell, Union<Cell, Undefined>>(
                         Self::deferred_module_namespace(this),
                     )
                     .arrow(),
@@ -1906,11 +2152,17 @@ impl Module {
     }
 
     #[inline]
-    pub unsafe fn top_level_capability(this: *const Self) -> TaggedJSPromise { (*this).top_level_capability.load_2() }
+    pub unsafe fn top_level_capability(this: *const Self) -> TaggedUnion<Union<JSPromise, Undefined>> {
+        (*this).top_level_capability.load_2()
+    }
 
     #[inline]
-    pub unsafe fn set_top_level_capability(this: *mut Self, value: TaggedJSPromise, mode: WriteBarrierMode) {
-        TaggedMemberJSPromise::store_heap_object_ptr(
+    pub unsafe fn set_top_level_capability(
+        this: *mut Self,
+        value: TaggedUnion<Union<JSPromise, Undefined>>,
+        mode: WriteBarrierMode,
+    ) {
+        <TaggedMember<Union<JSPromise, Undefined>>>::store_heap_object_ptr(
             &raw mut (*this).top_level_capability,
             this as *mut HeapObject,
             value,
@@ -1936,26 +2188,26 @@ impl Module {
     /// in release builds too, so that a module reaching a MatchState in an
     /// unexpected state produces a diagnosable crash signature.
     pub unsafe fn fatal_unexpected_status(status: ModuleStatus, status_mask: u32) -> ! {
-        rt::object!(expected = basic_stringstream::construct());
-        let mut s = ModuleStatus::First as i32;
-        while s <= ModuleStatus::Last as i32 {
+        rt::object!(expected = stringstream::construct());
+        let mut s = ModuleStatus::FIRST as i32;
+        while s <= ModuleStatus::LAST as i32 {
             'next: {
                 if (status_mask & 1u32.wrapping_shl(s as u32)) == 0 {
                     break 'next;
                 }
                 if {
-                    rt::temp!(t, basic_string<i8>);
-                    basic_stringstream::str(t.p(), expected);
-                    !<basic_string<i8>>::empty(t.live())
+                    rt::temp!(t, string);
+                    stringstream::str(t.p(), expected);
+                    !string::empty(t.live())
                 } {
                     print_str(
-                        (expected as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                        (expected as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                         c", ".as_ptr(),
                     );
                 }
                 print_str(
-                    (expected as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
-                    Self::status_string(ModuleStatus::status(s)),
+                    (expected as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    Self::status_string(ModuleStatus::from_raw(s)),
                 );
             }
             s += 1;
@@ -1963,14 +2215,14 @@ impl Module {
         // Multi-argument FATAL keeps its message in all build modes, so the crash
         // signature names the offending state.
         {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             v8_fatal(
                 c"Module in unexpected status %s (%d), expected one of {%s}".as_ptr(),
                 rt::va!(
                     Self::status_string(status),
                     status as i32,
-                    <basic_string<i8>>::data_mut({
-                        basic_stringstream::str(t.p(), expected);
+                    string::data_mut({
+                        stringstream::str(t.p(), expected);
                         t.live()
                     })
                 ),
@@ -1997,9 +2249,9 @@ impl Module {
             // evaluating.
             SourceTextModule::set_code(
                 self_.arrow(),
-                <TaggedUnion<UnionJSFunctionSharedFunctionInfo>>::from_tagged::<SharedFunctionInfo>(
-                    SourceTextModule::get_shared_function_info(self_.arrow()),
-                ),
+                <TaggedUnion<Union3<SharedFunctionInfo, JSFunction, JSGeneratorObject>>>::from_tagged::<
+                    SharedFunctionInfo,
+                >(SourceTextModule::get_shared_function_info(self_.arrow())),
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
         }
@@ -2039,12 +2291,17 @@ pub struct ModuleResetGraphClosure {
 
 impl ModuleResetGraphClosure {
     #[inline]
-    pub unsafe fn call(this: *const Self, m: DirectHandle<ModuleInStateLinkingModule>) {
+    pub unsafe fn call(
+        this: *const Self,
+        m: DirectHandle<InState2<Module, { ModuleStatus::PreLinking as i32 }, { ModuleStatus::Linking as i32 }>>,
+    ) {
         let mut stm = DirectHandle::<SourceTextModule>::new();
-        if !try_cast_direct_handle::<ModuleInStateLinkingModule, SourceTextModule, CastTraitsSourceTextModule>(
-            m,
-            &raw mut stm,
-        ) {
+        if !try_cast_direct_handle::<
+            InState2<Module, { ModuleStatus::PreLinking as i32 }, { ModuleStatus::Linking as i32 }>,
+            SourceTextModule,
+            CastTraitsSourceTextModule,
+        >(m, &raw mut stm)
+        {
             Module::reset(*(*this).isolate, m);
             return;
         }
@@ -2054,7 +2311,7 @@ impl ModuleResetGraphClosure {
             *(*this).isolate,
         );
         Module::reset(*(*this).isolate, m);
-        let requested_modules_len = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
+        let requested_modules_len = *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
             requested_modules.arrow().arrow().arrow() as *const FixedArrayBase,
         ));
         for i in 0..requested_modules_len {
@@ -2083,40 +2340,56 @@ impl ModuleResetGraphClosure {
 impl Module {
     /// Set module's status back to Unlinked and reset other internal state.
     /// This is used when instantiation fails.
-    pub unsafe fn reset(isolate: *mut Isolate, module: DirectHandle<ModuleInStateLinkingModule>) {
+    pub unsafe fn reset(
+        isolate: *mut Isolate,
+        module: DirectHandle<InState2<Self, { ModuleStatus::PreLinking as i32 }, { ModuleStatus::Linking as i32 }>>,
+    ) {
         // The namespace cells could have been created during resolve_export for
         // 'export * as ns', reset them here.
         Self::set_module_namespace(
             module.arrow().arrow().arrow() as *mut Self,
-            TaggedCellUnion::from_tagged_read_only::<Undefined>(ReadOnlyRoots::from_isolate(isolate).undefined_value()),
+            <TaggedUnion<Union<Cell, Undefined>>>::from_tagged_read_only::<Undefined>(
+                ReadOnlyRoots::from_isolate(isolate).undefined_value(),
+            ),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
         Self::set_deferred_module_namespace(
             module.arrow().arrow().arrow() as *mut Self,
-            TaggedCellUnion::from_tagged_read_only::<Undefined>(ReadOnlyRoots::from_isolate(isolate).undefined_value()),
+            <TaggedUnion<Union<Cell, Undefined>>>::from_tagged_read_only::<Undefined>(
+                ReadOnlyRoots::from_isolate(isolate).undefined_value(),
+            ),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
-        let mut stm = DirectHandle::<ModuleInStateLinkingSourceTextModule>::new();
-        if !try_cast_in_state_direct_handle::<ModuleInStateLinkingModule>(module, &raw mut stm) {
-            let exports =
-                DirectHandle::<ObjectHashTable>::from_handle(HashTable::<ObjectHashTable, ObjectHashTableShape>::make(
-                    isolate,
-                    *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
-                        SyntheticModule::export_names(
-                            cast::<
-                                Tagged<ModuleInStateLinkingModule>,
-                                Tagged<SyntheticModule>,
-                                SyntheticModule,
-                                ModuleInStateLinkingModule,
-                            >(module.deref())
-                            .arrow(),
-                        )
-                        .arrow() as *const FixedArrayBase,
-                    )),
-                    AllocationType::Young,
-                    MinimumCapacity::USE_DEFAULT_MINIMUM_CAPACITY,
-                ));
-            ModuleInStateLinkingModule::set_exports(
+        let mut stm = DirectHandle::<
+            InState2<SourceTextModule, { ModuleStatus::PreLinking as i32 }, { ModuleStatus::Linking as i32 }>,
+        >::new();
+        if !try_cast_in_state::<InState2<Self, { ModuleStatus::PreLinking as i32 }, { ModuleStatus::Linking as i32 }>>(
+            module,
+            &raw mut stm,
+        ) {
+            let exports = DirectHandle::<ObjectHashTable>::from_handle(HashTable::<
+                ObjectHashTable,
+                ObjectHashTableShape,
+            >::make(
+                isolate,
+                *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
+                    SyntheticModule::export_names(
+                        cast::<
+                            Tagged<
+                                InState2<Self, { ModuleStatus::PreLinking as i32 }, { ModuleStatus::Linking as i32 }>,
+                            >,
+                            Tagged<SyntheticModule>,
+                            SyntheticModule,
+                            InState2<Self, { ModuleStatus::PreLinking as i32 }, { ModuleStatus::Linking as i32 }>,
+                        >(module.deref())
+                        .arrow(),
+                    )
+                    .arrow() as *const FixedArrayBase,
+                )),
+                AllocationType::Young,
+                MinimumCapacity::USE_DEFAULT_MINIMUM_CAPACITY,
+            ));
+            InState2::<Self, { ModuleStatus::PreLinking as i32 }, { ModuleStatus::Linking as i32 }>::set_exports(
                 module.arrow().arrow().arrow(),
                 exports.deref(),
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
@@ -2127,7 +2400,7 @@ impl Module {
         let exports =
             DirectHandle::<ObjectHashTable>::from_handle(HashTable::<ObjectHashTable, ObjectHashTableShape>::make(
                 isolate,
-                *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
+                *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
                     SourceTextModule::regular_exports(stm.arrow().arrow().arrow() as *const SourceTextModule).arrow()
                         as *const FixedArrayBase,
                 )),
@@ -2135,7 +2408,7 @@ impl Module {
                 MinimumCapacity::USE_DEFAULT_MINIMUM_CAPACITY,
             ));
         SourceTextModule::reset(isolate, stm);
-        ModuleInStateLinkingModule::set_exports(
+        InState2::<Self, { ModuleStatus::PreLinking as i32 }, { ModuleStatus::Linking as i32 }>::set_exports(
             module.arrow().arrow().arrow(),
             exports.deref(),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
@@ -2159,7 +2432,15 @@ impl Module {
         if try_cast_module_handle(module, &raw mut stm) {
             SourceTextModule::resolve_export(
                 isolate,
-                checked_cast_handle::<SourceTextModule, ModuleInStateLinkingSourceTextModuleLinked>(stm),
+                checked_cast_handle::<
+                    SourceTextModule,
+                    InState_2<
+                        SourceTextModule,
+                        { ModuleStatus::PreLinking as i32 },
+                        { ModuleStatus::Linking as i32 },
+                        { ModuleStatus::Linked as i32 },
+                    >,
+                >(stm),
                 module_specifier,
                 export_name,
                 loc,
@@ -2169,9 +2450,14 @@ impl Module {
         } else {
             SyntheticModule::resolve_export(
                 isolate,
-                DirectHandle::<ModuleInStateLinkingSyntheticModule>::from_handle(checked_cast_handle::<
+                DirectHandleSyntheticModule::from_handle(checked_cast_handle::<
                     Self,
-                    ModuleInStateLinkingSyntheticModule,
+                    InState_2<
+                        SyntheticModule,
+                        { ModuleStatus::PreLinking as i32 },
+                        { ModuleStatus::Linking as i32 },
+                        { ModuleStatus::Linked as i32 },
+                    >,
                 >(module)),
                 module_specifier,
                 DirectHandle::<String>::from_handle(export_name),
@@ -2197,8 +2483,8 @@ impl Module {
         }
         rt::object!(zone = Zone::construct(Isolate::allocator(isolate), c"Instantiate".as_ptr()));
         rt::scoped!(
-            ZoneForwardList<HandleLinkingSourceTextModule>,
-            stack = ZoneForwardList::<HandleLinkingSourceTextModule>::new(zone)
+            ZoneForwardList<Handle<InState<SourceTextModule, { ModuleStatus::Linking as i32 }>>>,
+            stack = ZoneForwardList::<Handle<InState<SourceTextModule, { ModuleStatus::Linking as i32 }>>>::new(zone)
         );
         let mut dfs_index: u32 = 0;
         let mut max_depth: u32 = 0;
@@ -2235,7 +2521,7 @@ impl ModulePrepareInstantiateClosure {
     #[inline]
     pub unsafe fn call(
         this: *const Self,
-        p1: DirectHandle<ModuleInStateLinkedModule<{ ModuleStatus::PreLinking as i32 }>>,
+        p1: DirectHandle<InStateLinked<{ ModuleStatus::PreLinking as i32 }>>,
     ) -> bool {
         true
     }
@@ -2251,30 +2537,35 @@ pub struct ModulePrepareInstantiateClosure_2 {
 
 impl ModulePrepareInstantiateClosure_2 {
     #[inline]
-    pub unsafe fn call(this: *const Self, unlinked: HandleFirst) -> bool {
+    pub unsafe fn call(
+        this: *const Self,
+        unlinked: Handle<InState<Module, { ModuleStatus::Unlinked as i32 }>>,
+    ) -> bool {
         let pre_linking = Module::transition_status::<
             Module,
             { ModuleStatus::Unlinked as i32 },
             { ModuleStatus::PreLinking as i32 },
         >(unlinked);
         stack_check!(*(*this).isolate, false);
-        let mut stm = HandlePreLinkingSourceTextModule::new();
-        if try_cast_module_in_state_handle::<{ ModuleStatus::PreLinking as i32 }>(pre_linking, &raw mut stm) {
+        let mut stm = Handle::<InState<SourceTextModule, { ModuleStatus::PreLinking as i32 }>>::new();
+        if try_cast_module_in_state::<{ ModuleStatus::PreLinking as i32 }>(pre_linking, &raw mut stm) {
             SourceTextModule::prepare_instantiate(
                 *(*this).isolate,
-                DirectHandlePreLinkingSourceTextModule::from_handle(stm),
+                DirectHandle::<InState<SourceTextModule, { ModuleStatus::PreLinking as i32 }>>::from_handle(stm),
                 *(*this).context,
                 (*this).callbacks,
             )
         } else {
             SyntheticModule::prepare_instantiate(
                 *(*this).isolate,
-                DirectHandlePreLinkingSyntheticModule::from_handle(cast::<
-                    HandlePreLinkingModule,
-                    HandlePreLinkingSyntheticModule,
-                    ModuleInState<SyntheticModule, { ModuleStatus::PreLinking as i32 }>,
-                    ModuleInState<Module, { ModuleStatus::PreLinking as i32 }>,
-                >(pre_linking)),
+                DirectHandle::<InState<SyntheticModule, { ModuleStatus::PreLinking as i32 }>>::from_handle(cast::<
+                    Handle<InState<Module, { ModuleStatus::PreLinking as i32 }>>,
+                    Handle<InState<SyntheticModule, { ModuleStatus::PreLinking as i32 }>>,
+                    InState<SyntheticModule, { ModuleStatus::PreLinking as i32 }>,
+                    InState<Module, { ModuleStatus::PreLinking as i32 }>,
+                >(
+                    pre_linking,
+                )),
                 *(*this).context,
             )
         }
@@ -2285,7 +2576,7 @@ impl Module {
     pub unsafe fn finish_instantiate(
         mut isolate: *mut Isolate,
         module: Handle<Self>,
-        mut stack: *mut ZoneForwardList<HandleLinkingSourceTextModule>,
+        mut stack: *mut ZoneForwardList<Handle<InState<SourceTextModule, { ModuleStatus::Linking as i32 }>>>,
         mut dfs_index: *mut u32,
         mut zone: *mut Zone,
         mut depth: u32,
@@ -2317,10 +2608,7 @@ pub struct ModuleFinishInstantiateClosure {
 
 impl ModuleFinishInstantiateClosure {
     #[inline]
-    pub unsafe fn call(
-        this: *const Self,
-        p1: DirectHandle<ModuleInStateLinkedModule<{ ModuleStatus::Linking as i32 }>>,
-    ) -> bool {
+    pub unsafe fn call(this: *const Self, p1: DirectHandle<InStateLinked<{ ModuleStatus::Linking as i32 }>>) -> bool {
         true
     }
 }
@@ -2329,7 +2617,7 @@ impl ModuleFinishInstantiateClosure {
 #[derive(Clone, Copy)]
 pub struct ModuleFinishInstantiateClosure_2 {
     pub isolate: *mut *mut Isolate,
-    pub stack: *mut *mut ZoneForwardList<HandleLinkingSourceTextModule>,
+    pub stack: *mut *mut ZoneForwardList<Handle<InState<SourceTextModule, { ModuleStatus::Linking as i32 }>>>,
     pub dfs_index: *mut *mut u32,
     pub zone: *mut *mut Zone,
     pub depth: *mut u32,
@@ -2338,10 +2626,13 @@ pub struct ModuleFinishInstantiateClosure_2 {
 
 impl ModuleFinishInstantiateClosure_2 {
     #[inline]
-    pub unsafe fn call(this: *const Self, pre_linking: HandlePreLinkingModule) -> bool {
+    pub unsafe fn call(
+        this: *const Self,
+        pre_linking: Handle<InState<Module, { ModuleStatus::PreLinking as i32 }>>,
+    ) -> bool {
         stack_check!(*(*this).isolate, false);
-        let mut stm = HandlePreLinkingSourceTextModule::new();
-        if try_cast_module_in_state_handle::<{ ModuleStatus::PreLinking as i32 }>(pre_linking, &raw mut stm) {
+        let mut stm = Handle::<InState<SourceTextModule, { ModuleStatus::PreLinking as i32 }>>::new();
+        if try_cast_module_in_state::<{ ModuleStatus::PreLinking as i32 }>(pre_linking, &raw mut stm) {
             SourceTextModule::finish_instantiate(
                 *(*this).isolate,
                 stm,
@@ -2355,10 +2646,10 @@ impl ModuleFinishInstantiateClosure_2 {
             SyntheticModule::finish_instantiate(
                 *(*this).isolate,
                 cast::<
-                    HandlePreLinkingModule,
-                    HandlePreLinkingSyntheticModule,
-                    ModuleInState<SyntheticModule, { ModuleStatus::PreLinking as i32 }>,
-                    ModuleInState<Module, { ModuleStatus::PreLinking as i32 }>,
+                    Handle<InState<Module, { ModuleStatus::PreLinking as i32 }>>,
+                    Handle<InState<SyntheticModule, { ModuleStatus::PreLinking as i32 }>>,
+                    InState<SyntheticModule, { ModuleStatus::PreLinking as i32 }>,
+                    InState<Module, { ModuleStatus::PreLinking as i32 }>,
                 >(pre_linking),
             )
         }
@@ -2397,9 +2688,12 @@ impl Module {
         //    a. Return module.[[TopLevelCapability]].[[Promise]].
         if is_js_promise_heap_object(Self::top_level_capability(module.arrow().arrow()).base) {
             let capability = DirectHandle::<JSPromise>::with_object(
-                cast::<TaggedJSPromise, Tagged<JSPromise>, JSPromise, Union<JSPromise, Undefined>>(
-                    Self::top_level_capability(module.arrow().arrow()),
-                ),
+                cast::<
+                    TaggedUnion<Union<JSPromise, Undefined>>,
+                    Tagged<JSPromise>,
+                    JSPromise,
+                    Union<JSPromise, Undefined>,
+                >(Self::top_level_capability(module.arrow().arrow())),
                 isolate,
             );
             return MaybeDirectHandle::from_direct_handle(capability);
@@ -2438,8 +2732,11 @@ pub struct ModuleEvaluateClosure_7 {
 
 impl ModuleEvaluateClosure_7 {
     #[inline]
-    pub unsafe fn call(this: *const Self, m: HandleLinkedSourceTextModule) -> Handle<Module> {
-        Handle::<Module>::from_handle::<ModuleInState<SourceTextModule, { ModuleStatus::Linked as i32 }>>(m)
+    pub unsafe fn call(
+        this: *const Self,
+        m: Handle<InState<SourceTextModule, { ModuleStatus::Linked as i32 }>>,
+    ) -> Handle<Module> {
+        Handle::<Module>::from_handle::<InState<SourceTextModule, { ModuleStatus::Linked as i32 }>>(m)
     }
 }
 
@@ -2453,16 +2750,19 @@ impl ModuleEvaluateClosure {
     #[inline]
     pub unsafe fn call(
         this: *const Self,
-        m: DirectHandle<ModuleInStateEvaluatedSourceTextModuleEvaluatingAsync>,
+        m: DirectHandle<
+            InState2<SourceTextModule, { ModuleStatus::EvaluatingAsync as i32 }, { ModuleStatus::Evaluated as i32 }>,
+        >,
     ) -> Handle<Module> {
         // a. If module.[[CycleRoot]] is not EMPTY, then
         //   i. Set module to module.[[CycleRoot]].
-        Handle::from_handle::<SourceTextModule>(
-            ModuleInStateEvaluatedSourceTextModuleEvaluatingAsync::get_cycle_root_with_isolate(
-                m.arrow().arrow().arrow(),
-                *(*this).isolate,
-            ),
-        )
+        Handle::from_handle::<SourceTextModule>(InState2::<
+            SourceTextModule,
+            { ModuleStatus::EvaluatingAsync as i32 },
+            { ModuleStatus::Evaluated as i32 },
+        >::get_cycle_root_with_isolate(
+            m.arrow().arrow().arrow(), *(*this).isolate
+        ))
     }
 }
 
@@ -2474,11 +2774,14 @@ pub struct ModuleEvaluateClosure_2 {
 
 impl ModuleEvaluateClosure_2 {
     #[inline]
-    pub unsafe fn call(this: *const Self, m: HandleEvaluatedErrorSourceTextModule) -> Handle<Module> {
+    pub unsafe fn call(
+        this: *const Self,
+        m: Handle<InState<SourceTextModule, { ModuleStatus::EvaluatedError as i32 }>>,
+    ) -> Handle<Module> {
         // a. If module.[[CycleRoot]] is not EMPTY, then
         //   i. Set module to module.[[CycleRoot]].
         let mut cycle_root = Handle::<SourceTextModule>::new();
-        if ModuleInState::<SourceTextModule, { ModuleStatus::EvaluatedError as i32 }>::try_get_cycle_root(
+        if InState::<SourceTextModule, { ModuleStatus::EvaluatedError as i32 }>::try_get_cycle_root(
             m.arrow().arrow(),
             *(*this).isolate,
         )
@@ -2489,7 +2792,7 @@ impl ModuleEvaluateClosure_2 {
         // b. Else,
         //   i. Assert: module.[[Status]] is EVALUATED and
         //      module.[[EvaluationError]] is a throw completion.
-        Handle::from_handle::<ModuleInState<SourceTextModule, { ModuleStatus::EvaluatedError as i32 }>>(m)
+        Handle::from_handle::<InState<SourceTextModule, { ModuleStatus::EvaluatedError as i32 }>>(m)
     }
 }
 
@@ -2501,7 +2804,10 @@ pub struct ModuleEvaluateClosure_3 {
 
 impl ModuleEvaluateClosure_3 {
     #[inline]
-    pub unsafe fn call(this: *const Self, m: DirectHandleEvaluatingAsyncModule) -> MaybeDirectHandle<JSPromise> {
+    pub unsafe fn call(
+        this: *const Self,
+        m: DirectHandle<InState<Module, { ModuleStatus::EvaluatingAsync as i32 }>>,
+    ) -> MaybeDirectHandle<JSPromise> {
         // 6. Let capability be ! NewPromiseCapability(%Promise%).
         let capability = DirectHandle::<JSPromise>::from_handle(Factory::new_js_promise(
             Isolate::factory(*(*this).isolate),
@@ -2510,7 +2816,7 @@ impl ModuleEvaluateClosure_3 {
         // 7. Set module.[[TopLevelCapability]] to capability.
         Module::set_top_level_capability(
             m.arrow().arrow().arrow() as *mut Module,
-            TaggedJSPromise::from_tagged::<JSPromise>(capability.deref()),
+            <TaggedUnion<Union<JSPromise, Undefined>>>::from_tagged::<JSPromise>(capability.deref()),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
         // 8. InnerModuleEvaluation step 2.a returns 0.
@@ -2527,7 +2833,10 @@ pub struct ModuleEvaluateClosure_4 {
 
 impl ModuleEvaluateClosure_4 {
     #[inline]
-    pub unsafe fn call(this: *const Self, m: DirectHandleEvaluatedModule) -> MaybeDirectHandle<JSPromise> {
+    pub unsafe fn call(
+        this: *const Self,
+        m: DirectHandle<InState<Module, { ModuleStatus::Evaluated as i32 }>>,
+    ) -> MaybeDirectHandle<JSPromise> {
         // 6. Let capability be ! NewPromiseCapability(%Promise%).
         let capability = DirectHandle::<JSPromise>::from_handle(Factory::new_js_promise(
             Isolate::factory(*(*this).isolate),
@@ -2536,7 +2845,7 @@ impl ModuleEvaluateClosure_4 {
         // 7. Set module.[[TopLevelCapability]] to capability.
         Module::set_top_level_capability(
             m.arrow().arrow().arrow() as *mut Module,
-            TaggedJSPromise::from_tagged::<JSPromise>(capability.deref()),
+            <TaggedUnion<Union<JSPromise, Undefined>>>::from_tagged::<JSPromise>(capability.deref()),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
         // 8. InnerModuleEvaluation step 2.a returns 0.
@@ -2554,7 +2863,7 @@ impl ModuleEvaluateClosure_4 {
         {
             Module::set_top_level_capability(
                 m.arrow().arrow().arrow() as *mut Module,
-                TaggedJSPromise::from_tagged_read_only::<Undefined>(
+                <TaggedUnion<Union<JSPromise, Undefined>>>::from_tagged_read_only::<Undefined>(
                     ReadOnlyRoots::from_isolate(*(*this).isolate).undefined_value(),
                 ),
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
@@ -2575,7 +2884,10 @@ pub struct ModuleEvaluateClosure_5 {
 
 impl ModuleEvaluateClosure_5 {
     #[inline]
-    pub unsafe fn call(this: *const Self, m: DirectHandleEvaluatedErrorModule) -> MaybeDirectHandle<JSPromise> {
+    pub unsafe fn call(
+        this: *const Self,
+        m: DirectHandle<InState<Module, { ModuleStatus::EvaluatedError as i32 }>>,
+    ) -> MaybeDirectHandle<JSPromise> {
         // 6. Let capability be ! NewPromiseCapability(%Promise%).
         let capability = DirectHandle::<JSPromise>::from_handle(Factory::new_js_promise(
             Isolate::factory(*(*this).isolate),
@@ -2584,7 +2896,7 @@ impl ModuleEvaluateClosure_5 {
         // 7. Set module.[[TopLevelCapability]] to capability.
         Module::set_top_level_capability(
             m.arrow().arrow().arrow() as *mut Module,
-            TaggedJSPromise::from_tagged::<JSPromise>(capability.deref()),
+            <TaggedUnion<Union<JSPromise, Undefined>>>::from_tagged::<JSPromise>(capability.deref()),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
         // 8. InnerModuleEvaluation step 2.b returns module.[[EvaluationError]].
@@ -2603,7 +2915,7 @@ impl ModuleEvaluateClosure_5 {
         {
             Module::set_top_level_capability(
                 m.arrow().arrow().arrow() as *mut Module,
-                TaggedJSPromise::from_tagged_read_only::<Undefined>(
+                <TaggedUnion<Union<JSPromise, Undefined>>>::from_tagged_read_only::<Undefined>(
                     ReadOnlyRoots::from_isolate(*(*this).isolate).undefined_value(),
                 ),
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
@@ -2625,19 +2937,24 @@ pub struct ModuleEvaluateClosure_6 {
 
 impl ModuleEvaluateClosure_6 {
     #[inline]
-    pub unsafe fn call(this: *const Self, linked: HandleLinkedModule) -> MaybeDirectHandle<JSPromise> {
-        let mut stm = HandleLinkedSourceTextModule::new();
-        if try_cast_module_in_state_handle::<{ ModuleStatus::Linked as i32 }>(linked, &raw mut stm) {
+    pub unsafe fn call(
+        this: *const Self,
+        linked: Handle<InState<Module, { ModuleStatus::Linked as i32 }>>,
+    ) -> MaybeDirectHandle<JSPromise> {
+        let mut stm = Handle::<InState<SourceTextModule, { ModuleStatus::Linked as i32 }>>::new();
+        if try_cast_module_in_state::<{ ModuleStatus::Linked as i32 }>(linked, &raw mut stm) {
             SourceTextModule::evaluate(*(*this).isolate, stm, *(*this).debug_event, *(*this).body_threw)
         } else {
             SyntheticModule::evaluate(
                 *(*this).isolate,
-                DirectHandleLinkedSyntheticModule::from_handle(cast::<
-                    HandleLinkedModule,
-                    HandleLinkedSyntheticModule,
-                    ModuleInState<SyntheticModule, { ModuleStatus::Linked as i32 }>,
-                    ModuleInState<Module, { ModuleStatus::Linked as i32 }>,
-                >(linked)),
+                DirectHandle::<InState<SyntheticModule, { ModuleStatus::Linked as i32 }>>::from_handle(cast::<
+                    Handle<InState<Module, { ModuleStatus::Linked as i32 }>>,
+                    Handle<InState<SyntheticModule, { ModuleStatus::Linked as i32 }>>,
+                    InState<SyntheticModule, { ModuleStatus::Linked as i32 }>,
+                    InState<Module, { ModuleStatus::Linked as i32 }>,
+                >(
+                    linked
+                )),
             )
         }
     }
@@ -2702,12 +3019,9 @@ impl Module {
             // c. Throw promise.[[PromiseResult]].
             // If a module body threw during this evaluation, the debugger already
             // reported the exception at its original throw site.
-            rt::scoped!(optional_2<SuppressDebug, OptionalMoveBaseSuppressDebug>, suppress_debug = optional_2::<SuppressDebug, OptionalMoveBaseSuppressDebug>::new());
+            rt::scoped!(OptionalSuppressDebug, suppress_debug = OptionalSuppressDebug::new());
             if body_threw {
-                optional_2::<SuppressDebug, OptionalMoveBaseSuppressDebug>::emplace::<Debug>(
-                    &raw mut suppress_debug,
-                    &mut Isolate::debug(isolate),
-                );
+                OptionalSuppressDebug::emplace::<Debug>(&raw mut suppress_debug, &mut Isolate::debug(isolate));
             }
             Isolate::throw(
                 isolate,
@@ -2744,13 +3058,13 @@ impl Module {
         if matches!(phase, ModuleImportPhase::Evaluation) {
             Self::set_module_namespace(
                 module.arrow().arrow(),
-                TaggedCellUnion::from_tagged::<Cell>(cell.deref()),
+                <TaggedUnion<Union<Cell, Undefined>>>::from_tagged::<Cell>(cell.deref()),
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
         } else {
             Self::set_deferred_module_namespace(
                 module.arrow().arrow(),
-                TaggedCellUnion::from_tagged::<Cell>(cell.deref()),
+                <TaggedUnion<Union<Cell, Undefined>>>::from_tagged::<Cell>(cell.deref()),
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
         }
@@ -2758,7 +3072,7 @@ impl Module {
     }
 
     pub unsafe fn get_module_namespace(
-        mut isolate: *mut Isolate,
+        isolate: *mut Isolate,
         module: Handle<Self>,
         phase: ModuleImportPhase,
     ) -> DirectHandle<JSModuleNamespace> {
@@ -2778,7 +3092,15 @@ impl Module {
         if try_cast_module_handle(module, &raw mut stm) {
             SourceTextModule::fetch_star_exports(
                 isolate,
-                checked_cast_handle::<SourceTextModule, ModuleInStateLinkedSourceTextModule>(stm),
+                checked_cast_handle::<
+                    SourceTextModule,
+                    InState_2<
+                        SourceTextModule,
+                        { ModuleStatus::Linking as i32 },
+                        { ModuleStatus::Linked as i32 },
+                        { ModuleStatus::Evaluating as i32 },
+                    >,
+                >(stm),
                 zone,
                 visited,
             );
@@ -2814,7 +3136,7 @@ impl Module {
                     skipped_then = true;
                     break 'next;
                 }
-                ZoneVector::<Handle<String>>::push_back_move(
+                ZoneVector::<Handle<String>>::push_back(
                     &raw mut names,
                     &mut handle::<Tagged<String>, String>(
                         cast::<TaggedObject, Tagged<String>, String, Object>(key),
@@ -2825,10 +3147,19 @@ impl Module {
             InternalIndex::inc(&raw mut begin);
         }
         // Sort them alphabetically.
-        sort_with_comp_ptr::<Handle<String>, GetModuleNamespaceClosure>(
-            ZoneVector::<Handle<String>>::begin(&raw mut names),
-            ZoneVector::<Handle<String>>::end(&raw mut names),
-            GetModuleNamespaceClosure { isolate: &raw mut isolate },
+        sort_with_comp_string(
+            ZoneVector::<Handle<String>>::begin_mut(&raw mut names),
+            ZoneVector::<Handle<String>>::end_mut(&raw mut names),
+            move |a: Handle<String>, b: Handle<String>| {
+                matches!(
+                    String::compare(
+                        isolate,
+                        DirectHandle::<String>::from_handle(a),
+                        DirectHandle::<String>::from_handle(b)
+                    ),
+                    ComparisonResult::LessThan
+                )
+            },
         );
         // Create the namespace object (initially empty).
         let ns: DirectHandle<JSModuleNamespace> = if matches!(phase, ModuleImportPhase::Evaluation) {
@@ -2863,8 +3194,8 @@ impl Module {
             Factory::module_namespace_property_accessor(Isolate::factory(isolate)),
         );
         for name in rt::each(
-            ZoneVector::<Handle<String>>::begin(&raw mut names),
-            ZoneVector::<Handle<String>>::end(&raw mut names),
+            ZoneVector::<Handle<String>>::begin_mut(&raw mut names),
+            ZoneVector::<Handle<String>>::end_mut(&raw mut names),
         ) {
             let mut index: u32 = 0;
             if String::as_array_index((*name).arrow().arrow(), &raw mut index) {
@@ -2900,37 +3231,10 @@ impl Module {
         );
         PrototypeInfo::set_module_namespace(
             proto_info.arrow().arrow().arrow(),
-            TaggedJSModuleNamespace::from_tagged::<JSModuleNamespace>(ns.deref()),
+            <TaggedUnion<Union<JSModuleNamespace, Undefined>>>::from_tagged::<JSModuleNamespace>(ns.deref()),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
         ns
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct GetModuleNamespaceClosure {
-    pub isolate: *mut *mut Isolate,
-}
-
-impl GetModuleNamespaceClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, a: Handle<String>, b: Handle<String>) -> bool {
-        matches!(
-            String::compare(
-                *(*this).isolate,
-                DirectHandle::<String>::from_handle(a),
-                DirectHandle::<String>::from_handle(b)
-            ),
-            ComparisonResult::LessThan
-        )
-    }
-}
-
-impl Call<Handle<String>, Handle<String>, bool> for GetModuleNamespaceClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, a: Handle<String>, b: Handle<String>) -> bool {
-        GetModuleNamespaceClosure::call(this, a, b)
     }
 }
 
@@ -3052,7 +3356,7 @@ impl JSModuleNamespace {
             isolate,
         );
         if is_the_hole_object(lookup.deref_object()) {
-            return just_move::<PropertyAttributes>(ABSENT);
+            return just::<PropertyAttributes>(ABSENT);
         }
         let value = DirectHandle::<Object>::with_object_object(
             Cell::value(cast::<DirectHandle<Object>, DirectHandle<Cell>, Cell, Object>(lookup).arrow().arrow().arrow()),
@@ -3074,12 +3378,12 @@ impl JSModuleNamespace {
                 std::ptr::null_mut::<MessageLocation>(),
                 false,
             );
-            return nothing_6();
+            return nothing_2();
         }
         if is_js_deferred_module_namespace_heap_object(object.deref().base) {
-            just_move::<PropertyAttributes>(DONT_DELETE)
+            just::<PropertyAttributes>(DONT_DELETE)
         } else {
-            just_move::<PropertyAttributes>(LookupIterator::property_attributes(it))
+            just::<PropertyAttributes>(LookupIterator::property_attributes(it))
         }
     }
 }
@@ -3120,7 +3424,6 @@ impl JSDeferredModuleNamespace {
 impl JSModuleNamespace {
     /// ES
     /// https://tc39.es/ecma262/#sec-module-namespace-exotic-objects-defineownproperty-p-desc
-    /// static
     pub unsafe fn define_own_property(
         isolate: *mut Isolate,
         object: DirectHandle<Self>,
@@ -3143,7 +3446,7 @@ impl JSModuleNamespace {
         rt::local!(
             it = LookupIterator::construct_with_key(
                 isolate,
-                DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_module_namespace(object),
+                DirectHandle::<JSAny>::from_direct_handle_js_module_namespace(object),
                 *lookup_key,
                 LookupIteratorConfiguration::OWN
             )
@@ -3165,13 +3468,13 @@ impl JSModuleNamespace {
             || (PropertyDescriptor::has_writable(desc) && !PropertyDescriptor::writable(desc))
             || (PropertyDescriptor::has_value(desc)
                 && !Object::same_value(
-                    PropertyDescriptor::value(desc).deref_3().base,
-                    PropertyDescriptor::value(&raw const current).deref_3().base,
+                    PropertyDescriptor::value(desc).deref_2().base,
+                    PropertyDescriptor::value(&raw const current).deref_2().base,
                 ))
         {
             return_failure!(isolate, get_should_throw(isolate, should_throw), key);
         }
-        just_move::<bool>(true)
+        just::<bool>(true)
     }
 }
 
@@ -3186,18 +3489,18 @@ impl Module {
         let root = cast_ptr::<Self, SourceTextModule, Tagged<Self>>(this, SourceLocation::current_if_debug());
         rt::object!(zone = Zone::construct(Isolate::allocator(isolate), c"IsGraphAsync".as_ptr()));
         let bucket_count: usize = 2;
-        rt::object!(visited = ZoneUnorderedSetModuleHash::construct(zone, bucket_count));
+        rt::object!(visited = ZoneUnorderedSetSourceTextModule::construct(zone, bucket_count));
         let mut worklist = ZoneVector::<Tagged<SourceTextModule>>::new(zone);
-        UnorderedSetSourceTextModule::insert_x(visited as *mut UnorderedSetSourceTextModule, &raw const root);
-        ZoneVector::<Tagged<SourceTextModule>>::push_back(&raw mut worklist, &raw const root);
+        UnorderedSetSourceTextModule::insert_copy(visited as *mut UnorderedSetSourceTextModule, &raw const root);
+        ZoneVector::<Tagged<SourceTextModule>>::push_back_copy(&raw mut worklist, &raw const root);
         loop {
-            let current = *ZoneVector::<Tagged<SourceTextModule>>::back(&raw mut worklist);
+            let current = *ZoneVector::<Tagged<SourceTextModule>>::back_mut(&raw mut worklist);
             ZoneVector::<Tagged<SourceTextModule>>::pop_back(&raw mut worklist);
             if SourceTextModule::has_toplevel_await(current.arrow()) {
                 return true;
             }
             let requested_modules = SourceTextModule::requested_modules(current.arrow());
-            let requested_modules_len = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
+            let requested_modules_len = *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
                 requested_modules.arrow() as *const FixedArrayBase,
             ));
             for i in 0..requested_modules_len {
@@ -3214,13 +3517,16 @@ impl Module {
                 if is_source_text_module(raw_descendant) {
                     let descendant =
                         cast::<TaggedObject, Tagged<SourceTextModule>, SourceTextModule, Object>(raw_descendant);
-                    let cycle = !UnorderedSetSourceTextModule::insert_x(
+                    let cycle = !UnorderedSetSourceTextModule::insert_copy(
                         visited as *mut UnorderedSetSourceTextModule,
                         &raw const descendant,
                     )
                     .second;
                     if !cycle {
-                        ZoneVector::<Tagged<SourceTextModule>>::push_back(&raw mut worklist, &raw const descendant);
+                        ZoneVector::<Tagged<SourceTextModule>>::push_back_copy(
+                            &raw mut worklist,
+                            &raw const descendant,
+                        );
                     }
                 }
             }
@@ -3231,3 +3537,9 @@ impl Module {
         false
     }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../embed/src/objects/module.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

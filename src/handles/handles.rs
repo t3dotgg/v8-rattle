@@ -6,27 +6,34 @@
 //
 // From src/handles/handles-inl.h, src/handles/handles.cc, src/handles/handles.h
 
-use crate::experimental::fuzztests::modules_fuzztest;
-use crate::experimental::fuzztests::modules_fuzztest::{AssignMove, Destroy};
-use crate::experimental::redline::base::json_parser::ConstructCopy;
-use crate::experimental::redline::fast::scope;
-use crate::include::v8_local_handle;
+use crate::include::v8_maybe;
 use crate::include::v8_internal::{HandleScopeData, WrappedIterator};
-use crate::include::v8_local_handle::{Data, Size};
+use crate::include::v8_maybe::{AssignMove, Destroy, NewWithZone};
+use crate::lib::absl::types::internal::span::Data;
 use crate::lib::iterator::__wrap_iter;
 use crate::lib::memory::allocator;
-use crate::lib::ostream::basic_ostream;
+use crate::lib::ostream::ostream;
 use crate::lib::split_buffer::{SplitBufferConstructTransaction, __split_buffer};
-use crate::lib::utility::swap_ref;
+use crate::lib::utility::swap_mut;
 use crate::lib::vector::{VectorConstructTransaction, vector};
-use crate::src::base::address_region;
+use crate::src::base::small_vector;
 use crate::src::base::hashing::hash;
-use crate::src::base::small_vector::{Construct_2, SmallVector};
+use crate::src::base::small_vector::SmallVector;
+use crate::src::base::string_format::PrintArrayType;
 use crate::src::common::globals::HeapObjectReferenceType;
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::container_mutation_helpers::Size;
 #[cfg(feature = "v8")]
 use crate::include::v8_handle_base::{StackAllocated, no_checking_tag};
 #[cfg(feature = "v8")]
+use crate::src::api::api;
+#[cfg(feature = "v8")]
 use crate::src::api::api::Utils;
+#[cfg(feature = "v8")]
+use crate::src::ast::{ast, modules};
+#[cfg(feature = "v8")]
+use crate::src::builtins::builtins_intl;
+#[cfg(feature = "v8")]
+use crate::src::codegen::compiler;
 #[cfg(feature = "v8")]
 use crate::src::copies::handles::handles::{print_heap_object, print_map};
 #[cfg(feature = "v8")]
@@ -38,23 +45,21 @@ use crate::src::handles::handle_scope_implementer::{HANDLE_BLOCK_SIZE, HandleSco
 #[cfg(feature = "v8")]
 use crate::src::handles::local_handles::LocalHandleScope;
 #[cfg(feature = "v8")]
+use crate::src::heap::factory_base;
+#[cfg(feature = "v8")]
+use crate::src::heap::factory_base::IndirectHandle;
+#[cfg(feature = "v8")]
 use crate::src::heap::heap_layout::AllowFrom;
 #[cfg(feature = "v8")]
 use crate::src::heap::local_heap::LocalHeap;
 #[cfg(feature = "v8")]
-use crate::src::objects::{casting, module};
+use crate::src::objects::casting;
 #[cfg(feature = "v8")]
-use crate::src::objects::allocation_site::AllocationSite;
-#[cfg(feature = "v8")]
-use crate::src::objects::api_callbacks::{AccessCheckInfo, InterceptorInfo};
+use crate::src::objects::api_callbacks::InterceptorInfo;
 #[cfg(feature = "v8")]
 use crate::src::objects::bigint::BigInt;
 #[cfg(feature = "v8")]
-use crate::src::objects::bytecode_array::BytecodeArray;
-#[cfg(feature = "v8")]
-use crate::src::objects::casting::{CastTraitsImpl, Is, is_2, is_union_tagged};
-#[cfg(feature = "v8")]
-use crate::src::objects::cell::Cell;
+use crate::src::objects::casting::{AllowFromModule, CastTraitsImpl, UncheckedCast, is_2, is_union_tagged};
 #[cfg(feature = "v8")]
 use crate::src::objects::code::Code;
 #[cfg(feature = "v8")]
@@ -70,11 +75,13 @@ use crate::src::objects::field_type::FieldType;
 #[cfg(feature = "v8")]
 use crate::src::objects::fixed_array::FixedArray;
 #[cfg(feature = "v8")]
-use crate::src::objects::fixed_primitive_array::{ByteArray, FixedIntegerArrayBase, TrustedByteArray};
+use crate::src::objects::fixed_array_base::FixedArrayBase;
+#[cfg(feature = "v8")]
+use crate::src::objects::fixed_primitive_array::ByteArray;
 #[cfg(feature = "v8")]
 use crate::src::objects::foreign::Foreign;
 #[cfg(feature = "v8")]
-use crate::src::objects::heap_number::{HeapNumber, UninitializedHeapNumber};
+use crate::src::objects::heap_number::HeapNumber;
 #[cfg(feature = "v8")]
 use crate::src::objects::heap_object::HeapObject;
 #[cfg(feature = "v8")]
@@ -102,65 +109,68 @@ use crate::src::objects::js_regexp::JSRegExp;
 #[cfg(feature = "v8")]
 use crate::src::objects::js_temporal_objects::{
     JSTemporalInstant, JSTemporalPlainDate, JSTemporalPlainMonthDay, JSTemporalPlainTime, JSTemporalPlainYearMonth,
-    JSTemporalZonedDateTime,
 };
-#[cfg(feature = "v8")]
-use crate::src::objects::js_weak_refs::JSFinalizationRegistry;
 #[cfg(feature = "v8")]
 use crate::src::objects::map::Map;
 #[cfg(feature = "v8")]
 use crate::src::objects::module::{
-    CastTraitsInState, JSModuleNamespace, Module, ModuleInState, ModuleInStateLinkedModule,
-    ModuleInStateLinkingSourceTextModule, ModuleInState_2, ModuleStatus,
+    CastTraitsInState, InState, InState2, InState3, InStateLinked, InState_2, JSModuleNamespace, Module, ModuleStatus,
 };
 #[cfg(feature = "v8")]
 use crate::src::objects::name::{Name, Symbol};
 #[cfg(feature = "v8")]
 use crate::src::objects::objects::{Brief, Object, print_brief};
 #[cfg(feature = "v8")]
-use crate::src::objects::oddball::{Boolean, Null, True, Undefined};
+use crate::src::objects::oddball::{Null, True, Undefined};
 #[cfg(feature = "v8")]
-use crate::src::objects::promise::PromiseReaction;
+use crate::src::objects::property_array::PropertyArray;
 #[cfg(feature = "v8")]
 use crate::src::objects::property_cell::PropertyCell;
 #[cfg(feature = "v8")]
 use crate::src::objects::script::Script;
 #[cfg(feature = "v8")]
-use crate::src::objects::shared_function_info::{
-    InterpreterData, SharedFunctionInfo, UncompiledDataWithPreparseData, UncompiledDataWithPreparseDataAndJob,
-    UncompiledDataWithoutPreparseDataWithJob,
-};
+use crate::src::objects::shared_function_info::SharedFunctionInfo;
 #[cfg(feature = "v8")]
 use crate::src::objects::smi::Smi;
 #[cfg(feature = "v8")]
 use crate::src::objects::source_text_module::SourceTextModule;
 #[cfg(feature = "v8")]
-use crate::src::objects::string::{ExternalString, InternalizedString, SeqOneByteString, SeqTwoByteString, String};
+use crate::src::objects::string::{InternalizedString, SeqOneByteString, SeqTwoByteString, String};
 #[cfg(feature = "v8")]
-use crate::src::objects::struct_::AccessorPair;
+use crate::src::objects::struct_::{AccessorPair, Tuple2};
 #[cfg(feature = "v8")]
 use crate::src::objects::swiss_name_dictionary::SwissNameDictionary;
 #[cfg(feature = "v8")]
 use crate::src::objects::synthetic_module::SyntheticModule;
 #[cfg(feature = "v8")]
 use crate::src::objects::tagged::{
-    ReadOnly, Tagged, TaggedFixedArrayReadOnly, TaggedHeapObject, TaggedInternalizedString, TaggedNullReadOnly,
-    TaggedObject, TaggedReadOnly, TaggedSmi, TaggedUndefinedReadOnly, TaggedUnion,
+    ReadOnly, Tagged, TaggedHeapObject, TaggedObject, TaggedReadOnly, TaggedSmi, TaggedUnion,
 };
 #[cfg(feature = "v8")]
 use crate::src::objects::templates::{FunctionTemplateInfo, ObjectTemplateInfo};
 #[cfg(feature = "v8")]
 use crate::src::objects::union::{
-    Union, UnionHeapNumberBigInt, UnionHeapNumberFunctionTemplateInfo, UnionJSFunctionJSBoundFunction,
-    UnionPropertyCell,
+    JSAny, JSCallable, JSPrototype, Number, Union, Union4, UnionContextCell, UnionStringFunctionTemplateInfo,
 };
 #[cfg(feature = "v8")]
 use crate::src::utils::detachable_vector::{DetachableVector, DetachableVectorBase};
 #[cfg(feature = "v8")]
 use crate::src::wasm::wasm_objects::{
-    WasmArray, WasmCustomMap, WasmExceptionPackage, WasmExportedFunction, WasmImportData, WasmInstanceObject,
-    WasmMemoryObject, WasmNull, WasmTagObject, WasmTrustedInstanceData,
+    WasmArray, WasmCustomMap, WasmExceptionPackage, WasmExportedFunction, WasmInstanceObject, WasmMemoryObject,
+    WasmNull, WasmTagObject,
 };
+#[cfg(feature = "v8")]
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::interpreter::bytecode_generator;
+#[cfg(feature = "v8")]
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::objects::js_weak_refs::JSFinalizationRegistry;
+#[cfg(feature = "v8")]
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::objects::oddball::Boolean;
+#[cfg(feature = "v8")]
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::objects::string::ExternalString;
 
 /// ----------------------------------------------------------------------------
 /// Base class for Handle instantiations. Don't use directly.
@@ -221,179 +231,63 @@ pub struct Handle<T> {
 }
 
 #[cfg(feature = "v8")]
-pub type HandleByteArrayFixedInt32Array = Handle<FixedIntegerArrayBase<i32, ByteArray>>;
+pub type HandleLinked = Handle<
+    InState3<
+        Module,
+        { ModuleStatus::Linked as i32 },
+        { ModuleStatus::Evaluated as i32 },
+        { ModuleStatus::EvaluatedError as i32 },
+    >,
+>;
 
 #[cfg(feature = "v8")]
-pub type HandleByteArrayFixedUInt32Array = Handle<FixedIntegerArrayBase<u32, ByteArray>>;
+pub type HandleEvaluatingAsync = Handle<
+    InState3<
+        SourceTextModule,
+        { ModuleStatus::EvaluatingAsync as i32 },
+        { ModuleStatus::Evaluating as i32 },
+        { ModuleStatus::Evaluated as i32 },
+    >,
+>;
 
 #[cfg(feature = "v8")]
-pub type HandleTrustedByteArray = Handle<FixedIntegerArrayBase<usize, TrustedByteArray>>;
+pub type HandleLinking = Handle<
+    InState_2<
+        SourceTextModule,
+        { ModuleStatus::Linking as i32 },
+        { ModuleStatus::Linked as i32 },
+        { ModuleStatus::Evaluating as i32 },
+    >,
+>;
 
 #[cfg(feature = "v8")]
-pub type HandleByteArrayFixedUInt16Array = Handle<FixedIntegerArrayBase<u16, ByteArray>>;
+pub type HandlePreLinkingSourceTextModule = Handle<
+    InState_2<
+        SourceTextModule,
+        { ModuleStatus::PreLinking as i32 },
+        { ModuleStatus::Linking as i32 },
+        { ModuleStatus::Linked as i32 },
+    >,
+>;
 
 #[cfg(feature = "v8")]
-pub type HandleEvaluatedModule = Handle<ModuleInState<Module, { ModuleStatus::Evaluated as i32 }>>;
+pub type HandlePreLinkingSyntheticModule = Handle<
+    InState_2<
+        SyntheticModule,
+        { ModuleStatus::PreLinking as i32 },
+        { ModuleStatus::Linking as i32 },
+        { ModuleStatus::Linked as i32 },
+    >,
+>;
 
 #[cfg(feature = "v8")]
-pub type HandleEvaluatedErrorModule = Handle<ModuleInState<Module, { ModuleStatus::EvaluatedError as i32 }>>;
+pub type HandleMap = Handle<Union4<JSReceiver, Map, Tuple2, TheHole>>;
 
 #[cfg(feature = "v8")]
-pub type HandleEvaluatingModule = Handle<ModuleInState<Module, { ModuleStatus::Evaluating as i32 }>>;
+pub type HandleSwissNameDictionary = Handle<Union4<Smi, SwissNameDictionary, FixedArrayBase, PropertyArray>>;
 
 #[cfg(feature = "v8")]
-pub type HandleEvaluatingAsyncModule = Handle<ModuleInState<Module, { ModuleStatus::EvaluatingAsync as i32 }>>;
-
-#[cfg(feature = "v8")]
-pub type HandleFirst = Handle<ModuleInState<Module, { ModuleStatus::Unlinked as i32 }>>;
-
-#[cfg(feature = "v8")]
-pub type HandleLinkedModule = Handle<ModuleInState<Module, { ModuleStatus::Linked as i32 }>>;
-
-#[cfg(feature = "v8")]
-pub type HandleLinkingModule = Handle<ModuleInState<Module, { ModuleStatus::Linking as i32 }>>;
-
-#[cfg(feature = "v8")]
-pub type HandlePreLinkingModule = Handle<ModuleInState<Module, { ModuleStatus::PreLinking as i32 }>>;
-
-#[cfg(feature = "v8")]
-pub type HandleEvaluatedSourceTextModule = Handle<ModuleInState<SourceTextModule, { ModuleStatus::Evaluated as i32 }>>;
-
-#[cfg(feature = "v8")]
-pub type HandleEvaluatedErrorSourceTextModule =
-    Handle<ModuleInState<SourceTextModule, { ModuleStatus::EvaluatedError as i32 }>>;
-
-#[cfg(feature = "v8")]
-pub type HandleEvaluatingSourceTextModule =
-    Handle<ModuleInState<SourceTextModule, { ModuleStatus::Evaluating as i32 }>>;
-
-#[cfg(feature = "v8")]
-pub type HandleEvaluatingAsyncSourceTextModule =
-    Handle<ModuleInState<SourceTextModule, { ModuleStatus::EvaluatingAsync as i32 }>>;
-
-#[cfg(feature = "v8")]
-pub type HandleLinkedSourceTextModule = Handle<ModuleInState<SourceTextModule, { ModuleStatus::Linked as i32 }>>;
-
-#[cfg(feature = "v8")]
-pub type HandleLinkingSourceTextModule = Handle<ModuleInState<SourceTextModule, { ModuleStatus::Linking as i32 }>>;
-
-#[cfg(feature = "v8")]
-pub type HandlePreLinkingSourceTextModule =
-    Handle<ModuleInState<SourceTextModule, { ModuleStatus::PreLinking as i32 }>>;
-
-#[cfg(feature = "v8")]
-pub type HandleEvaluatedSyntheticModule = Handle<ModuleInState<SyntheticModule, { ModuleStatus::Evaluated as i32 }>>;
-
-#[cfg(feature = "v8")]
-pub type HandleEvaluatedErrorSyntheticModule =
-    Handle<ModuleInState<SyntheticModule, { ModuleStatus::EvaluatedError as i32 }>>;
-
-#[cfg(feature = "v8")]
-pub type HandleEvaluatingSyntheticModule = Handle<ModuleInState<SyntheticModule, { ModuleStatus::Evaluating as i32 }>>;
-
-#[cfg(feature = "v8")]
-pub type HandleLinkedSyntheticModule = Handle<ModuleInState<SyntheticModule, { ModuleStatus::Linked as i32 }>>;
-
-#[cfg(feature = "v8")]
-pub type HandlePreLinkingSyntheticModule = Handle<ModuleInState<SyntheticModule, { ModuleStatus::PreLinking as i32 }>>;
-
-#[cfg(feature = "v8")]
-pub type HandleFixedArrayByteArray = Handle<Union<ByteArray, FixedArray>>;
-
-#[cfg(feature = "v8")]
-pub type HandleInterpreterData = Handle<Union<BytecodeArray, InterpreterData>>;
-
-#[cfg(feature = "v8")]
-pub type HandleBytecodeArray = Handle<Union<Code, BytecodeArray>>;
-
-#[cfg(feature = "v8")]
-pub type HandleNullFunctionTemplateInfo = Handle<Union<FunctionTemplateInfo, Null>>;
-
-#[cfg(feature = "v8")]
-pub type HandleUninitializedHeapNumber = Handle<Union<HeapNumber, UninitializedHeapNumber>>;
-
-#[cfg(feature = "v8")]
-pub type HandleUndefinedJSArrayBuffer = Handle<Union<JSArrayBuffer, Undefined>>;
-
-#[cfg(feature = "v8")]
-pub type HandleJSProxy = Handle<Union<JSObject, JSProxy>>;
-
-#[cfg(feature = "v8")]
-pub type HandleTheHole = Handle<Union<JSObject, TheHole>>;
-
-#[cfg(feature = "v8")]
-pub type HandleUndefinedJSObjectOrUndefined = Handle<Union<JSObject, Undefined>>;
-
-#[cfg(feature = "v8")]
-pub type HandleNullJSPrototype = Handle<Union<JSReceiver, Null>>;
-
-#[cfg(feature = "v8")]
-pub type HandleUndefinedJSReceiver = Handle<Union<JSReceiver, Undefined>>;
-
-#[cfg(feature = "v8")]
-pub type HandleNullJSTemporalZonedDateTime = Handle<Union<JSTemporalZonedDateTime, Null>>;
-
-#[cfg(feature = "v8")]
-pub type HandlePropertyCell = Handle<Union<Map, PropertyCell>>;
-
-#[cfg(feature = "v8")]
-pub type HandleScript = Handle<Union<SharedFunctionInfo, Script>>;
-
-#[cfg(feature = "v8")]
-pub type HandleAllocationSite = Handle<Union<Smi, AllocationSite>>;
-
-#[cfg(feature = "v8")]
-pub type HandleCell = Handle<Union<Smi, Cell>>;
-
-#[cfg(feature = "v8")]
-pub type HandleFixedArraySmi = Handle<Union<Smi, FixedArray>>;
-
-#[cfg(feature = "v8")]
-pub type HandleForeign = Handle<Union<Smi, Foreign>>;
-
-#[cfg(feature = "v8")]
-pub type HandleHeapNumber = Handle<Union<Smi, HeapNumber>>;
-
-#[cfg(feature = "v8")]
-pub type HandleJSFunction = Handle<Union<Smi, JSFunction>>;
-
-#[cfg(feature = "v8")]
-pub type HandlePromiseReaction = Handle<Union<Smi, PromiseReaction>>;
-
-#[cfg(feature = "v8")]
-pub type HandleUndefinedString = Handle<Union<String, Undefined>>;
-
-#[cfg(feature = "v8")]
-pub type HandleJSObject = Handle<Union<TheHole, JSObject>>;
-
-#[cfg(feature = "v8")]
-pub type HandleUncompiledDataWithoutPreparseDataWithJob =
-    Handle<Union<UncompiledDataWithPreparseDataAndJob, UncompiledDataWithoutPreparseDataWithJob>>;
-
-#[cfg(feature = "v8")]
-pub type HandleUncompiledDataWithPreparseData =
-    Handle<Union<UncompiledDataWithoutPreparseDataWithJob, UncompiledDataWithPreparseData>>;
-
-#[cfg(feature = "v8")]
-pub type HandleAccessCheckInfo = Handle<Union<Undefined, AccessCheckInfo>>;
-
-#[cfg(feature = "v8")]
-pub type HandleFixedArrayUndefined = Handle<Union<Undefined, FixedArray>>;
-
-#[cfg(feature = "v8")]
-pub type HandleFunctionTemplateInfo = Handle<Union<Undefined, FunctionTemplateInfo>>;
-
-#[cfg(feature = "v8")]
-pub type HandleInterceptorInfo = Handle<Union<Undefined, InterceptorInfo>>;
-
-#[cfg(feature = "v8")]
-pub type HandleObjectTemplateInfo = Handle<Union<Undefined, ObjectTemplateInfo>>;
-
-#[cfg(feature = "v8")]
-pub type HandleString = Handle<Union<Undefined, String>>;
-
-#[cfg(feature = "v8")]
-pub type HandleWasmImportData = Handle<Union<WasmTrustedInstanceData, WasmImportData>>;
+pub type HandleUndefined = Handle<Union4<Smi, Undefined, HeapNumber, BigInt>>;
 
 /// Provide function object for location equality comparison.
 #[repr(C)]
@@ -464,7 +358,7 @@ impl<T: Copy> Handle<T> {
         //
         // If you got an error here and want to access the Tagged<T>, use
         // operator* -- e.g. for `Tagged<Smi>::value()`, use `(*handle).value()`.
-        self.deref_2()
+        self.deref_3()
     }
 
     #[cfg(feature = "v8")]
@@ -481,7 +375,7 @@ impl<T: Copy> Handle<T> {
 
     #[cfg(feature = "v8")]
     #[inline(always)]
-    pub unsafe fn deref_2(self) -> TaggedUnion<T> {
+    pub unsafe fn deref_3(self) -> TaggedUnion<T> {
         // This static type check also fails for forward class declarations. We
         // check on access instead of on construction to allow Handles to forward
         // declared types.
@@ -493,7 +387,7 @@ impl<T: Copy> Handle<T> {
 
     #[cfg(feature = "v8")]
     #[inline(always)]
-    pub unsafe fn deref_3(self) -> TaggedUnion<T, TaggedObject> {
+    pub unsafe fn deref_2(self) -> TaggedUnion<T, TaggedObject> {
         // This static type check also fails for forward class declarations. We
         // check on access instead of on construction to allow Handles to forward
         // declared types.
@@ -536,13 +430,13 @@ impl<T: Copy> Handle<T> {
 
     #[cfg(feature = "v8")]
     #[inline(always)]
-    pub unsafe fn with_object_tagged(object: TaggedUnion<T>, isolate: *mut Isolate) -> Self {
+    pub unsafe fn with_object_tagged_2(object: TaggedUnion<T>, isolate: *mut Isolate) -> Self {
         Self { base: HandleBase::with_object(object.base.base.ptr(), isolate), _of: std::marker::PhantomData }
     }
 
     #[cfg(feature = "v8")]
     #[inline(always)]
-    pub unsafe fn with_object_tagged_2(object: TaggedUnion<T, TaggedObject>, isolate: *mut Isolate) -> Self {
+    pub unsafe fn with_object_tagged(object: TaggedUnion<T, TaggedObject>, isolate: *mut Isolate) -> Self {
         Self { base: HandleBase::with_object(object.base.base.ptr(), isolate), _of: std::marker::PhantomData }
     }
 
@@ -565,18 +459,15 @@ impl<T: Copy> Handle<T> {
     }
 }
 
-impl<T: Copy> scope::New for Handle<T> {
+impl<T: Copy> v8_maybe::New for Handle<T> {
     #[inline(always)]
     unsafe fn new() -> Self { Handle::<T>::new() }
 }
 
-impl<S: Copy, T: Copy> v8_local_handle::New<Handle<S>, S> for Handle<T> {
+#[cfg(feature = "v8")]
+impl<S: Copy, T: Copy> api::New<Handle<S>, S> for Handle<T> {
     #[inline(always)]
     unsafe fn new(handle: Handle<S>) -> Self { Handle::<T>::from_handle::<S>(handle) }
-}
-
-pub trait PatchValue<T>: Sized {
-    unsafe fn patch_value(this: *mut Self, new_value: T);
 }
 
 #[cfg(feature = "v8")]
@@ -586,12 +477,7 @@ impl<T: Copy> PatchValue<Tagged<T>> for Handle<T> {
 }
 
 #[cfg(feature = "v8")]
-impl PatchValue<TaggedObject> for Handle<Object> {
-    #[inline(always)]
-    unsafe fn patch_value(this: *mut Self, new_value: TaggedObject) {
-        Handle::<Object>::patch_value_object(this, new_value)
-    }
-}
+rt::forward!(Handle<Object> as PatchValue<TaggedObject>: patch_value(this: *mut Self, new_value: TaggedObject) = Handle::<Object>::patch_value_object);
 
 /// ----------------------------------------------------------------------------
 /// A stack-allocated class that governs a number of local handles.
@@ -646,150 +532,47 @@ pub struct DirectHandle<T> {
 }
 
 #[cfg(feature = "v8")]
-pub type DirectHandleByteArrayFixedInt32Array = DirectHandle<FixedIntegerArrayBase<i32, ByteArray>>;
+pub type DirectHandleModule = DirectHandle<
+    InState3<
+        Module,
+        { ModuleStatus::Linked as i32 },
+        { ModuleStatus::Evaluated as i32 },
+        { ModuleStatus::EvaluatedError as i32 },
+    >,
+>;
 
 #[cfg(feature = "v8")]
-pub type DirectHandleByteArrayFixedUInt32Array = DirectHandle<FixedIntegerArrayBase<u32, ByteArray>>;
+pub type DirectHandleSourceTextModuleEvaluatingAsync = DirectHandle<
+    InState3<
+        SourceTextModule,
+        { ModuleStatus::EvaluatingAsync as i32 },
+        { ModuleStatus::Evaluating as i32 },
+        { ModuleStatus::Evaluated as i32 },
+    >,
+>;
 
 #[cfg(feature = "v8")]
-pub type DirectHandleByteArrayFixedUInt16Array = DirectHandle<FixedIntegerArrayBase<u16, ByteArray>>;
+pub type DirectHandleSourceTextModulePreLinking = DirectHandle<
+    InState_2<
+        SourceTextModule,
+        { ModuleStatus::PreLinking as i32 },
+        { ModuleStatus::Linking as i32 },
+        { ModuleStatus::Linked as i32 },
+    >,
+>;
 
 #[cfg(feature = "v8")]
-pub type DirectHandleEvaluatedModule = DirectHandle<ModuleInState<Module, { ModuleStatus::Evaluated as i32 }>>;
+pub type DirectHandleSyntheticModule = DirectHandle<
+    InState_2<
+        SyntheticModule,
+        { ModuleStatus::PreLinking as i32 },
+        { ModuleStatus::Linking as i32 },
+        { ModuleStatus::Linked as i32 },
+    >,
+>;
 
 #[cfg(feature = "v8")]
-pub type DirectHandleEvaluatedErrorModule =
-    DirectHandle<ModuleInState<Module, { ModuleStatus::EvaluatedError as i32 }>>;
-
-#[cfg(feature = "v8")]
-pub type DirectHandleEvaluatingModule = DirectHandle<ModuleInState<Module, { ModuleStatus::Evaluating as i32 }>>;
-
-#[cfg(feature = "v8")]
-pub type DirectHandleEvaluatingAsyncModule =
-    DirectHandle<ModuleInState<Module, { ModuleStatus::EvaluatingAsync as i32 }>>;
-
-#[cfg(feature = "v8")]
-pub type DirectHandleFirst = DirectHandle<ModuleInState<Module, { ModuleStatus::Unlinked as i32 }>>;
-
-#[cfg(feature = "v8")]
-pub type DirectHandleLinkingModule = DirectHandle<ModuleInState<Module, { ModuleStatus::Linking as i32 }>>;
-
-#[cfg(feature = "v8")]
-pub type DirectHandleEvaluatedSourceTextModule =
-    DirectHandle<ModuleInState<SourceTextModule, { ModuleStatus::Evaluated as i32 }>>;
-
-#[cfg(feature = "v8")]
-pub type DirectHandleEvaluatedErrorSourceTextModule =
-    DirectHandle<ModuleInState<SourceTextModule, { ModuleStatus::EvaluatedError as i32 }>>;
-
-#[cfg(feature = "v8")]
-pub type DirectHandleEvaluatingSourceTextModule =
-    DirectHandle<ModuleInState<SourceTextModule, { ModuleStatus::Evaluating as i32 }>>;
-
-#[cfg(feature = "v8")]
-pub type DirectHandleEvaluatingAsyncSourceTextModule =
-    DirectHandle<ModuleInState<SourceTextModule, { ModuleStatus::EvaluatingAsync as i32 }>>;
-
-#[cfg(feature = "v8")]
-pub type DirectHandleLinkedSourceTextModule =
-    DirectHandle<ModuleInState<SourceTextModule, { ModuleStatus::Linked as i32 }>>;
-
-#[cfg(feature = "v8")]
-pub type DirectHandleLinkingSourceTextModule =
-    DirectHandle<ModuleInState<SourceTextModule, { ModuleStatus::Linking as i32 }>>;
-
-#[cfg(feature = "v8")]
-pub type DirectHandlePreLinkingSourceTextModule =
-    DirectHandle<ModuleInState<SourceTextModule, { ModuleStatus::PreLinking as i32 }>>;
-
-#[cfg(feature = "v8")]
-pub type DirectHandleEvaluatedSyntheticModule =
-    DirectHandle<ModuleInState<SyntheticModule, { ModuleStatus::Evaluated as i32 }>>;
-
-#[cfg(feature = "v8")]
-pub type DirectHandleEvaluatedErrorSyntheticModule =
-    DirectHandle<ModuleInState<SyntheticModule, { ModuleStatus::EvaluatedError as i32 }>>;
-
-#[cfg(feature = "v8")]
-pub type DirectHandleEvaluatingSyntheticModule =
-    DirectHandle<ModuleInState<SyntheticModule, { ModuleStatus::Evaluating as i32 }>>;
-
-#[cfg(feature = "v8")]
-pub type DirectHandleLinkedSyntheticModule =
-    DirectHandle<ModuleInState<SyntheticModule, { ModuleStatus::Linked as i32 }>>;
-
-#[cfg(feature = "v8")]
-pub type DirectHandlePreLinkingSyntheticModule =
-    DirectHandle<ModuleInState<SyntheticModule, { ModuleStatus::PreLinking as i32 }>>;
-
-#[cfg(feature = "v8")]
-pub type DirectHandleFixedArrayByteArray = DirectHandle<Union<ByteArray, FixedArray>>;
-
-#[cfg(feature = "v8")]
-pub type DirectHandleNullFunctionTemplateInfo = DirectHandle<Union<FunctionTemplateInfo, Null>>;
-
-#[cfg(feature = "v8")]
-pub type DirectHandleUndefinedJSArrayBuffer = DirectHandle<Union<JSArrayBuffer, Undefined>>;
-
-#[cfg(feature = "v8")]
-pub type DirectHandleJSProxy = DirectHandle<Union<JSObject, JSProxy>>;
-
-#[cfg(feature = "v8")]
-pub type DirectHandleUndefinedJSObjectOrUndefined = DirectHandle<Union<JSObject, Undefined>>;
-
-#[cfg(feature = "v8")]
-pub type DirectHandleNullJSPrototype = DirectHandle<Union<JSReceiver, Null>>;
-
-#[cfg(feature = "v8")]
-pub type DirectHandleUndefinedJSReceiver = DirectHandle<Union<JSReceiver, Undefined>>;
-
-#[cfg(feature = "v8")]
-pub type DirectHandleNullJSTemporalZonedDateTime = DirectHandle<Union<JSTemporalZonedDateTime, Null>>;
-
-#[cfg(feature = "v8")]
-pub type DirectHandlePropertyCell = DirectHandle<Union<Map, PropertyCell>>;
-
-#[cfg(feature = "v8")]
-pub type DirectHandleScript = DirectHandle<Union<SharedFunctionInfo, Script>>;
-
-#[cfg(feature = "v8")]
-pub type DirectHandleCell = DirectHandle<Union<Smi, Cell>>;
-
-#[cfg(feature = "v8")]
-pub type DirectHandleFixedArraySmi = DirectHandle<Union<Smi, FixedArray>>;
-
-#[cfg(feature = "v8")]
-pub type DirectHandleForeign = DirectHandle<Union<Smi, Foreign>>;
-
-#[cfg(feature = "v8")]
-pub type DirectHandleHeapNumber = DirectHandle<Union<Smi, HeapNumber>>;
-
-#[cfg(feature = "v8")]
-pub type DirectHandleJSFunction = DirectHandle<Union<Smi, JSFunction>>;
-
-#[cfg(feature = "v8")]
-pub type DirectHandlePromiseReaction = DirectHandle<Union<Smi, PromiseReaction>>;
-
-#[cfg(feature = "v8")]
-pub type DirectHandleUndefinedString = DirectHandle<Union<String, Undefined>>;
-
-#[cfg(feature = "v8")]
-pub type DirectHandleAccessCheckInfo = DirectHandle<Union<Undefined, AccessCheckInfo>>;
-
-#[cfg(feature = "v8")]
-pub type DirectHandleFunctionTemplateInfo = DirectHandle<Union<Undefined, FunctionTemplateInfo>>;
-
-#[cfg(feature = "v8")]
-pub type DirectHandleInterceptorInfo = DirectHandle<Union<Undefined, InterceptorInfo>>;
-
-#[cfg(feature = "v8")]
-pub type DirectHandleObjectTemplateInfo = DirectHandle<Union<Undefined, ObjectTemplateInfo>>;
-
-#[cfg(feature = "v8")]
-pub type DirectHandleString = DirectHandle<Union<Undefined, String>>;
-
-#[cfg(feature = "v8")]
-pub type DirectHandleWasmImportData = DirectHandle<Union<WasmTrustedInstanceData, WasmImportData>>;
+pub type DirectHandleSmi = DirectHandle<Union4<Smi, Undefined, HeapNumber, BigInt>>;
 
 impl<T: Copy> DirectHandle<T> {
     #[inline(always)]
@@ -812,38 +595,32 @@ impl<T: Copy> DirectHandle<T> {
 
     #[cfg(feature = "v8")]
     #[inline(always)]
-    pub unsafe fn with_object_tagged(object: TaggedUnion<T>, isolate: *mut Isolate) -> Self {
-        Self { handle: Handle::<T>::with_object_tagged(object, isolate), _of: std::marker::PhantomData }
+    pub unsafe fn with_object_tagged_2(object: TaggedUnion<T>, isolate: *mut Isolate) -> Self {
+        Self { handle: Handle::<T>::with_object_tagged_2(object, isolate), _of: std::marker::PhantomData }
     }
 
     #[cfg(feature = "v8")]
     #[inline(always)]
-    pub unsafe fn with_object_tagged_2(object: TaggedUnion<T, TaggedObject>, isolate: *mut Isolate) -> Self {
-        Self { handle: Handle::<T>::with_object_tagged_2(object, isolate), _of: std::marker::PhantomData }
+    pub unsafe fn with_object_tagged(object: TaggedUnion<T, TaggedObject>, isolate: *mut Isolate) -> Self {
+        Self { handle: Handle::<T>::with_object_tagged(object, isolate), _of: std::marker::PhantomData }
     }
 
     #[cfg(feature = "v8")]
     #[inline(always)]
     pub unsafe fn with_object_local_isolate<U: Copy>(object: U, isolate: *mut LocalIsolate) -> Self
     where
-        Handle<T>: address_region::New<U, *mut LocalIsolate>,
+        Handle<T>: New<U, *mut LocalIsolate>,
     {
-        Self {
-            handle: <Handle<T> as address_region::New<U, *mut LocalIsolate>>::new(object, isolate),
-            _of: std::marker::PhantomData,
-        }
+        Self { handle: <Handle<T> as New<U, *mut LocalIsolate>>::new(object, isolate), _of: std::marker::PhantomData }
     }
 
     #[cfg(feature = "v8")]
     #[inline(always)]
     pub unsafe fn with_object_and_local_heap<U: Copy>(object: U, local_heap: *mut LocalHeap) -> Self
     where
-        Handle<T>: address_region::New<U, *mut LocalHeap>,
+        Handle<T>: New<U, *mut LocalHeap>,
     {
-        Self {
-            handle: <Handle<T> as address_region::New<U, *mut LocalHeap>>::new(object, local_heap),
-            _of: std::marker::PhantomData,
-        }
+        Self { handle: <Handle<T> as New<U, *mut LocalHeap>>::new(object, local_heap), _of: std::marker::PhantomData }
     }
 
     #[cfg(feature = "v8")]
@@ -944,11 +721,8 @@ impl<T: Copy> DirectHandle<T> {
 
     #[cfg(feature = "v8")]
     #[inline(always)]
-    pub unsafe fn from_direct_handle_js_prototype(handle: DirectHandleNullJSPrototype) -> Self {
-        Self {
-            handle: Handle::<T>::from_handle::<Union<JSReceiver, Null>>(handle.handle),
-            _of: std::marker::PhantomData,
-        }
+    pub unsafe fn from_direct_handle_js_prototype(handle: DirectHandle<JSPrototype>) -> Self {
+        Self { handle: Handle::<T>::from_handle::<JSPrototype>(handle.handle), _of: std::marker::PhantomData }
     }
 
     #[cfg(feature = "v8")]
@@ -1113,11 +887,8 @@ impl<T: Copy> DirectHandle<T> {
 
     #[cfg(feature = "v8")]
     #[inline(always)]
-    pub unsafe fn from_direct_handle_js_callable(handle: DirectHandle<UnionJSFunctionJSBoundFunction>) -> Self {
-        Self {
-            handle: Handle::<T>::from_handle::<UnionJSFunctionJSBoundFunction>(handle.handle),
-            _of: std::marker::PhantomData,
-        }
+    pub unsafe fn from_direct_handle_js_callable(handle: DirectHandle<JSCallable>) -> Self {
+        Self { handle: Handle::<T>::from_handle::<JSCallable>(handle.handle), _of: std::marker::PhantomData }
     }
 
     #[cfg(feature = "v8")]
@@ -1134,11 +905,11 @@ impl<T: Copy> DirectHandle<T> {
 
     #[cfg(feature = "v8")]
     #[inline(always)]
-    pub unsafe fn from_direct_handle_source_text_module_in_state_source_text_module_in_state_direct_handle(
-        handle: DirectHandleEvaluatingSourceTextModule,
+    pub unsafe fn from_direct_handle_source_text_module_in_state_source_text_module_direct_handle(
+        handle: DirectHandle<InState<SourceTextModule, { ModuleStatus::Evaluating as i32 }>>,
     ) -> Self {
         Self {
-            handle: Handle::<T>::from_handle::<ModuleInState<SourceTextModule, { ModuleStatus::Evaluating as i32 }>>(
+            handle: Handle::<T>::from_handle::<InState<SourceTextModule, { ModuleStatus::Evaluating as i32 }>>(
                 handle.handle,
             ),
             _of: std::marker::PhantomData,
@@ -1204,8 +975,8 @@ impl<T: Copy> DirectHandle<T> {
 
     #[cfg(feature = "v8")]
     #[inline(always)]
-    pub unsafe fn from_direct_handle_js_any(handle: DirectHandle<UnionHeapNumberBigInt>) -> Self {
-        Self { handle: Handle::<T>::from_handle::<UnionHeapNumberBigInt>(handle.handle), _of: std::marker::PhantomData }
+    pub unsafe fn from_direct_handle_js_any(handle: DirectHandle<JSAny>) -> Self {
+        Self { handle: Handle::<T>::from_handle::<JSAny>(handle.handle), _of: std::marker::PhantomData }
     }
 
     #[cfg(feature = "v8")]
@@ -1339,56 +1110,69 @@ impl<T: Copy> DirectHandle<T> {
 
     #[cfg(feature = "v8")]
     #[inline(always)]
-    pub unsafe fn from_handle_module(handle: HandleEvaluatedModule) -> Self {
+    pub unsafe fn from_handle_module(handle: Handle<InState<Module, { ModuleStatus::Evaluated as i32 }>>) -> Self {
         Self {
-            handle: Handle::<T>::from_handle::<ModuleInState<Module, { ModuleStatus::Evaluated as i32 }>>(handle),
+            handle: Handle::<T>::from_handle::<InState<Module, { ModuleStatus::Evaluated as i32 }>>(handle),
             _of: std::marker::PhantomData,
         }
     }
 
     #[cfg(feature = "v8")]
     #[inline(always)]
-    pub unsafe fn from_handle_module_2(handle: HandleEvaluatedErrorModule) -> Self {
-        Self {
-            handle: Handle::<T>::from_handle::<ModuleInState<Module, { ModuleStatus::EvaluatedError as i32 }>>(handle),
-            _of: std::marker::PhantomData,
-        }
-    }
-
-    #[cfg(feature = "v8")]
-    #[inline(always)]
-    pub unsafe fn from_handle_module_3(handle: HandleLinkedModule) -> Self {
-        Self {
-            handle: Handle::<T>::from_handle::<ModuleInState<Module, { ModuleStatus::Linked as i32 }>>(handle),
-            _of: std::marker::PhantomData,
-        }
-    }
-
-    #[cfg(feature = "v8")]
-    #[inline(always)]
-    pub unsafe fn from_handle_module_5(handle: HandleLinkingModule) -> Self {
-        Self {
-            handle: Handle::<T>::from_handle::<ModuleInState<Module, { ModuleStatus::Linking as i32 }>>(handle),
-            _of: std::marker::PhantomData,
-        }
-    }
-
-    #[cfg(feature = "v8")]
-    #[inline(always)]
-    pub unsafe fn from_handle_module_6(handle: HandlePreLinkingModule) -> Self {
-        Self {
-            handle: Handle::<T>::from_handle::<ModuleInState<Module, { ModuleStatus::PreLinking as i32 }>>(handle),
-            _of: std::marker::PhantomData,
-        }
-    }
-
-    #[cfg(feature = "v8")]
-    #[inline(always)]
-    pub unsafe fn from_handle_source_text_module_source_text_module_in_state_handle(
-        handle: HandleEvaluatingSourceTextModule,
+    pub unsafe fn from_handle_module_2(
+        handle: Handle<InState<Module, { ModuleStatus::EvaluatedError as i32 }>>,
     ) -> Self {
         Self {
-            handle: Handle::<T>::from_handle::<ModuleInState<SourceTextModule, { ModuleStatus::Evaluating as i32 }>>(
+            handle: Handle::<T>::from_handle::<InState<Module, { ModuleStatus::EvaluatedError as i32 }>>(handle),
+            _of: std::marker::PhantomData,
+        }
+    }
+
+    #[cfg(feature = "v8")]
+    #[inline(always)]
+    pub unsafe fn from_handle_module_3(handle: Handle<InState<Module, { ModuleStatus::Linked as i32 }>>) -> Self {
+        Self {
+            handle: Handle::<T>::from_handle::<InState<Module, { ModuleStatus::Linked as i32 }>>(handle),
+            _of: std::marker::PhantomData,
+        }
+    }
+
+    #[cfg(feature = "v8")]
+    #[inline(always)]
+    pub unsafe fn from_handle_module_5(handle: Handle<InState<Module, { ModuleStatus::Linking as i32 }>>) -> Self {
+        Self {
+            handle: Handle::<T>::from_handle::<InState<Module, { ModuleStatus::Linking as i32 }>>(handle),
+            _of: std::marker::PhantomData,
+        }
+    }
+
+    #[cfg(feature = "v8")]
+    #[inline(always)]
+    pub unsafe fn from_handle_module_6(handle: Handle<InState<Module, { ModuleStatus::PreLinking as i32 }>>) -> Self {
+        Self {
+            handle: Handle::<T>::from_handle::<InState<Module, { ModuleStatus::PreLinking as i32 }>>(handle),
+            _of: std::marker::PhantomData,
+        }
+    }
+
+    #[cfg(feature = "v8")]
+    #[inline(always)]
+    pub unsafe fn from_handle_source_text_module_handle_3(
+        handle: Handle<InState<SourceTextModule, { ModuleStatus::Evaluating as i32 }>>,
+    ) -> Self {
+        Self {
+            handle: Handle::<T>::from_handle::<InState<SourceTextModule, { ModuleStatus::Evaluating as i32 }>>(handle),
+            _of: std::marker::PhantomData,
+        }
+    }
+
+    #[cfg(feature = "v8")]
+    #[inline(always)]
+    pub unsafe fn from_handle_source_text_module_handle(
+        handle: Handle<InState<SourceTextModule, { ModuleStatus::EvaluatingAsync as i32 }>>,
+    ) -> Self {
+        Self {
+            handle: Handle::<T>::from_handle::<InState<SourceTextModule, { ModuleStatus::EvaluatingAsync as i32 }>>(
                 handle,
             ),
             _of: std::marker::PhantomData,
@@ -1397,26 +1181,11 @@ impl<T: Copy> DirectHandle<T> {
 
     #[cfg(feature = "v8")]
     #[inline(always)]
-    pub unsafe fn from_handle_source_text_module_source_text_module_in_state_handle_2(
-        handle: HandleEvaluatingAsyncSourceTextModule,
+    pub unsafe fn from_handle_source_text_module_handle_2(
+        handle: Handle<InState<SourceTextModule, { ModuleStatus::Evaluated as i32 }>>,
     ) -> Self {
         Self {
-            handle: Handle::<T>::from_handle::<ModuleInState<SourceTextModule, { ModuleStatus::EvaluatingAsync as i32 }>>(
-                handle,
-            ),
-            _of: std::marker::PhantomData,
-        }
-    }
-
-    #[cfg(feature = "v8")]
-    #[inline(always)]
-    pub unsafe fn from_handle_source_text_module_source_text_module_in_state_handle_3(
-        handle: HandleEvaluatedSourceTextModule,
-    ) -> Self {
-        Self {
-            handle: Handle::<T>::from_handle::<ModuleInState<SourceTextModule, { ModuleStatus::Evaluated as i32 }>>(
-                handle,
-            ),
+            handle: Handle::<T>::from_handle::<InState<SourceTextModule, { ModuleStatus::Evaluated as i32 }>>(handle),
             _of: std::marker::PhantomData,
         }
     }
@@ -1483,19 +1252,19 @@ impl<T: Copy> DirectHandle<T> {
 
     #[cfg(feature = "v8")]
     #[inline(always)]
-    pub unsafe fn from_handle_js_any(handle: Handle<UnionHeapNumberBigInt>) -> Self {
-        Self { handle: Handle::<T>::from_handle::<UnionHeapNumberBigInt>(handle), _of: std::marker::PhantomData }
+    pub unsafe fn from_handle_js_any(handle: Handle<JSAny>) -> Self {
+        Self { handle: Handle::<T>::from_handle::<JSAny>(handle), _of: std::marker::PhantomData }
     }
 
     #[cfg(feature = "v8")]
     #[inline(always)]
-    pub unsafe fn from_handle_number(handle: HandleHeapNumber) -> Self {
-        Self { handle: Handle::<T>::from_handle::<Union<Smi, HeapNumber>>(handle), _of: std::marker::PhantomData }
+    pub unsafe fn from_handle_number(handle: Handle<Number>) -> Self {
+        Self { handle: Handle::<T>::from_handle::<Number>(handle), _of: std::marker::PhantomData }
     }
 
     #[cfg(feature = "v8")]
     #[inline(always)]
-    pub unsafe fn from_handle_undefined_union(handle: HandleFixedArrayUndefined) -> Self {
+    pub unsafe fn from_handle_undefined_union(handle: Handle<Union<Undefined, FixedArray>>) -> Self {
         Self { handle: Handle::<T>::from_handle::<Union<Undefined, FixedArray>>(handle), _of: std::marker::PhantomData }
     }
 
@@ -1511,11 +1280,11 @@ impl<T: Copy> DirectHandle<T> {
 
     #[cfg(feature = "v8")]
     #[inline(always)]
-    pub unsafe fn deref_2(self) -> TaggedUnion<T> { self.handle.deref_2() }
+    pub unsafe fn deref_3(self) -> TaggedUnion<T> { self.handle.deref_3() }
 
     #[cfg(feature = "v8")]
     #[inline(always)]
-    pub unsafe fn deref_3(self) -> TaggedUnion<T, TaggedObject> { self.handle.deref_3() }
+    pub unsafe fn deref_2(self) -> TaggedUnion<T, TaggedObject> { self.handle.deref_2() }
 
     #[inline(always)]
     pub unsafe fn is_null(self) -> bool { self.handle.base.is_null() }
@@ -1563,14 +1332,14 @@ impl<T: Copy> DirectHandle<T> {
 }
 
 #[cfg(feature = "v8")]
-impl<const N: i32, const M: i32> DirectHandle<ModuleInState_2<SourceTextModule, N, M>> {
+impl<const N: i32, const M: i32> DirectHandle<InState2<SourceTextModule, N, M>> {
     #[inline(always)]
-    pub unsafe fn from_direct_handle_source_text_module_in_state_source_text_module_in_state_direct_handle_2(
-        handle: DirectHandleEvaluatingAsyncSourceTextModule,
+    pub unsafe fn from_direct_handle_source_text_module_in_state_source_text_module_direct_handle_2(
+        handle: DirectHandle<InState<SourceTextModule, { ModuleStatus::EvaluatingAsync as i32 }>>,
     ) -> Self {
         Self {
-            handle: Handle::<ModuleInState_2<SourceTextModule, N, M>>::from_handle::<
-                ModuleInState<SourceTextModule, { ModuleStatus::EvaluatingAsync as i32 }>,
+            handle: Handle::<InState2<SourceTextModule, N, M>>::from_handle::<
+                InState<SourceTextModule, { ModuleStatus::EvaluatingAsync as i32 }>,
             >(handle.handle),
             _of: std::marker::PhantomData,
         }
@@ -1578,139 +1347,86 @@ impl<const N: i32, const M: i32> DirectHandle<ModuleInState_2<SourceTextModule, 
 }
 
 #[cfg(feature = "v8")]
-impl<const N: i32> DirectHandle<ModuleInStateLinkedModule<N>> {
+impl<const N: i32> DirectHandle<InStateLinked<N>> {
     #[inline(always)]
-    pub unsafe fn from_handle_module_4(handle: HandleEvaluatingAsyncModule) -> Self {
+    pub unsafe fn from_handle_module_4(
+        handle: Handle<InState<Module, { ModuleStatus::EvaluatingAsync as i32 }>>,
+    ) -> Self {
         Self {
-            handle: Handle::<ModuleInStateLinkedModule<N>>::from_handle::<
-                ModuleInState<Module, { ModuleStatus::EvaluatingAsync as i32 }>,
-            >(handle),
+            handle: Handle::<InStateLinked<N>>::from_handle::<InState<Module, { ModuleStatus::EvaluatingAsync as i32 }>>(
+                handle,
+            ),
             _of: std::marker::PhantomData,
         }
     }
 }
 
-impl<T: Copy> scope::New for DirectHandle<T> {
+impl<T: Copy> v8_maybe::New for DirectHandle<T> {
     #[inline(always)]
     unsafe fn new() -> Self { DirectHandle::<T>::new() }
 }
 
 #[cfg(feature = "v8")]
-pub trait New<T>: Sized {
-    unsafe fn new(object: T, isolate: *mut Isolate) -> Self;
-}
-
-#[cfg(feature = "v8")]
-impl<T: Copy> New<Tagged<T>> for DirectHandle<T> {
+impl<T: Copy> compiler::New<Tagged<T>, Isolate> for DirectHandle<T> {
     #[inline(always)]
     unsafe fn new(object: Tagged<T>, isolate: *mut Isolate) -> Self { DirectHandle::<T>::with_object(object, isolate) }
 }
 
 #[cfg(feature = "v8")]
-impl New<Tagged<FieldType, TaggedObject>> for DirectHandle<FieldType> {
-    #[inline(always)]
-    unsafe fn new(object: Tagged<FieldType, TaggedObject>, isolate: *mut Isolate) -> Self {
-        DirectHandle::<FieldType>::with_object_field_type(object, isolate)
-    }
-}
-
+rt::forward!(DirectHandle<FieldType> as compiler::New<Tagged<FieldType, TaggedObject>, Isolate>: new(object: Tagged<FieldType, TaggedObject>, isolate: *mut Isolate) -> Self = DirectHandle::<FieldType>::with_object_field_type);
 #[cfg(feature = "v8")]
-impl New<TaggedHeapObject> for DirectHandle<HeapObject> {
-    #[inline(always)]
-    unsafe fn new(object: TaggedHeapObject, isolate: *mut Isolate) -> Self {
-        DirectHandle::<HeapObject>::with_object_heap_object(object, isolate)
-    }
-}
-
+rt::forward!(DirectHandle<HeapObject> as compiler::New<TaggedHeapObject, Isolate>: new(object: TaggedHeapObject, isolate: *mut Isolate) -> Self = DirectHandle::<HeapObject>::with_object_heap_object);
 #[cfg(feature = "v8")]
-impl New<TaggedObject> for DirectHandle<Object> {
-    #[inline(always)]
-    unsafe fn new(object: TaggedObject, isolate: *mut Isolate) -> Self {
-        DirectHandle::<Object>::with_object_object(object, isolate)
-    }
-}
-
+rt::forward!(DirectHandle<Object> as compiler::New<TaggedObject, Isolate>: new(object: TaggedObject, isolate: *mut Isolate) -> Self = DirectHandle::<Object>::with_object_object);
 #[cfg(feature = "unittests")]
-impl New<TaggedFixedArrayReadOnly> for DirectHandle<ReadOnly<FixedArray>> {
-    #[inline(always)]
-    unsafe fn new(object: TaggedFixedArrayReadOnly, isolate: *mut Isolate) -> Self {
-        DirectHandle::<ReadOnly<FixedArray>>::with_object_fixed_array(object, isolate)
-    }
-}
-
+rt::forward!(DirectHandle<ReadOnly<FixedArray>> as compiler::New<TaggedReadOnly<ReadOnly<FixedArray>, Tagged<FixedArray>>, Isolate>: new(object: TaggedReadOnly<ReadOnly<FixedArray>, Tagged<FixedArray>>, isolate: *mut Isolate) -> Self = DirectHandle::<ReadOnly<FixedArray>>::with_object_fixed_array);
 #[cfg(feature = "unittests")]
-impl New<TaggedInternalizedString> for DirectHandle<ReadOnly<InternalizedString>> {
-    #[inline(always)]
-    unsafe fn new(object: TaggedInternalizedString, isolate: *mut Isolate) -> Self {
-        DirectHandle::<ReadOnly<InternalizedString>>::with_object_internalized_string(object, isolate)
-    }
-}
+rt::forward!(DirectHandle<ReadOnly<InternalizedString>> as compiler::New<TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>, Isolate>: new(object: TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>, isolate: *mut Isolate) -> Self = DirectHandle::<ReadOnly<InternalizedString>>::with_object_internalized_string);
+#[cfg(feature = "v8")]
+rt::forward!(DirectHandle<ReadOnly<Null>> as compiler::New<TaggedReadOnly<ReadOnly<Null>, Tagged<Null>>, Isolate>: new(object: TaggedReadOnly<ReadOnly<Null>, Tagged<Null>>, isolate: *mut Isolate) -> Self = DirectHandle::<ReadOnly<Null>>::with_object_null);
+#[cfg(feature = "v8")]
+rt::forward!(DirectHandle<ReadOnly<Undefined>> as compiler::New<TaggedReadOnly<ReadOnly<Undefined>, Tagged<Undefined>>, Isolate>: new(object: TaggedReadOnly<ReadOnly<Undefined>, Tagged<Undefined>>, isolate: *mut Isolate) -> Self = DirectHandle::<ReadOnly<Undefined>>::with_object_undefined);
+#[cfg(feature = "v8")]
+rt::forward!(DirectHandle<Smi> as compiler::New<TaggedSmi, Isolate>: new(object: TaggedSmi, isolate: *mut Isolate) -> Self = DirectHandle::<Smi>::with_object_smi);
 
 #[cfg(feature = "v8")]
-impl New<TaggedNullReadOnly> for DirectHandle<ReadOnly<Null>> {
-    #[inline(always)]
-    unsafe fn new(object: TaggedNullReadOnly, isolate: *mut Isolate) -> Self {
-        DirectHandle::<ReadOnly<Null>>::with_object_null(object, isolate)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl New<TaggedUndefinedReadOnly> for DirectHandle<ReadOnly<Undefined>> {
-    #[inline(always)]
-    unsafe fn new(object: TaggedUndefinedReadOnly, isolate: *mut Isolate) -> Self {
-        DirectHandle::<ReadOnly<Undefined>>::with_object_undefined(object, isolate)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl New<TaggedSmi> for DirectHandle<Smi> {
-    #[inline(always)]
-    unsafe fn new(object: TaggedSmi, isolate: *mut Isolate) -> Self {
-        DirectHandle::<Smi>::with_object_smi(object, isolate)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl<T: Copy> New<TaggedUnion<T>> for DirectHandle<T> {
+impl<T: Copy> compiler::New<TaggedUnion<T>, Isolate> for DirectHandle<T> {
     #[inline(always)]
     unsafe fn new(object: TaggedUnion<T>, isolate: *mut Isolate) -> Self {
+        DirectHandle::<T>::with_object_tagged_2(object, isolate)
+    }
+}
+
+#[cfg(feature = "v8")]
+impl<T: Copy> compiler::New<TaggedUnion<T, TaggedObject>, Isolate> for DirectHandle<T> {
+    #[inline(always)]
+    unsafe fn new(object: TaggedUnion<T, TaggedObject>, isolate: *mut Isolate) -> Self {
         DirectHandle::<T>::with_object_tagged(object, isolate)
     }
 }
 
 #[cfg(feature = "v8")]
-impl<T: Copy> New<TaggedUnion<T, TaggedObject>> for DirectHandle<T> {
+impl<U: Copy, T: Copy> compiler::New<U, LocalIsolate> for DirectHandle<T>
+where
+    Handle<T>: New<U, *mut LocalIsolate>,
+{
     #[inline(always)]
-    unsafe fn new(object: TaggedUnion<T, TaggedObject>, isolate: *mut Isolate) -> Self {
-        DirectHandle::<T>::with_object_tagged_2(object, isolate)
+    unsafe fn new(object: U, isolate: *mut LocalIsolate) -> Self {
+        DirectHandle::<T>::with_object_local_isolate::<U>(object, isolate)
     }
 }
 
-pub trait New_4<S>: Sized {
-    unsafe fn new(handle: DirectHandle<S>) -> Self;
-}
-
 #[cfg(feature = "v8")]
-pub trait New_3: Sized {
-    unsafe fn new(handle: DirectHandle<InternalizedString>) -> Self;
-}
-
-#[cfg(feature = "v8")]
-impl<T: Copy> v8_local_handle::New<DirectHandle<BigInt>, BigInt> for DirectHandle<T> {
+impl<T: Copy> api::New<DirectHandle<BigInt>, BigInt> for DirectHandle<T> {
     #[inline(always)]
     unsafe fn new(handle: DirectHandle<BigInt>) -> Self { DirectHandle::<T>::from_direct_handle_bigint(handle) }
 }
 
 #[cfg(feature = "v8")]
-impl v8_local_handle::New<DirectHandle<GlobalDictionary>, GlobalDictionary> for DirectHandle<FixedArray> {
-    #[inline(always)]
-    unsafe fn new(handle: DirectHandle<GlobalDictionary>) -> Self {
-        DirectHandle::<FixedArray>::from_direct_handle_global_dictionary(handle)
-    }
-}
+rt::forward!(DirectHandle<FixedArray> as api::New<DirectHandle<GlobalDictionary>, GlobalDictionary>: new(handle: DirectHandle<GlobalDictionary>) -> Self = DirectHandle::<FixedArray>::from_direct_handle_global_dictionary);
 
 #[cfg(feature = "v8")]
-impl<T: Copy> v8_local_handle::New<DirectHandle<NameDictionary>, NameDictionary> for DirectHandle<T> {
+impl<T: Copy> api::New<DirectHandle<NameDictionary>, NameDictionary> for DirectHandle<T> {
     #[inline(always)]
     unsafe fn new(handle: DirectHandle<NameDictionary>) -> Self {
         DirectHandle::<T>::from_direct_handle_name_dictionary(handle)
@@ -1718,7 +1434,7 @@ impl<T: Copy> v8_local_handle::New<DirectHandle<NameDictionary>, NameDictionary>
 }
 
 #[cfg(feature = "v8")]
-impl<T: Copy> v8_local_handle::New<DirectHandle<NumberDictionary>, NumberDictionary> for DirectHandle<T> {
+impl<T: Copy> api::New<DirectHandle<NumberDictionary>, NumberDictionary> for DirectHandle<T> {
     #[inline(always)]
     unsafe fn new(handle: DirectHandle<NumberDictionary>) -> Self {
         DirectHandle::<T>::from_direct_handle_number_dictionary(handle)
@@ -1726,23 +1442,12 @@ impl<T: Copy> v8_local_handle::New<DirectHandle<NumberDictionary>, NumberDiction
 }
 
 #[cfg(feature = "v8")]
-impl v8_local_handle::New<DirectHandle<SimpleNameDictionary>, SimpleNameDictionary> for DirectHandle<FixedArray> {
-    #[inline(always)]
-    unsafe fn new(handle: DirectHandle<SimpleNameDictionary>) -> Self {
-        DirectHandle::<FixedArray>::from_direct_handle_simple_name_dictionary(handle)
-    }
-}
+rt::forward!(DirectHandle<FixedArray> as api::New<DirectHandle<SimpleNameDictionary>, SimpleNameDictionary>: new(handle: DirectHandle<SimpleNameDictionary>) -> Self = DirectHandle::<FixedArray>::from_direct_handle_simple_name_dictionary);
+#[cfg(feature = "v8")]
+rt::forward!(DirectHandle<FixedArray> as api::New<DirectHandle<SimpleNumberDictionary>, SimpleNumberDictionary>: new(handle: DirectHandle<SimpleNumberDictionary>) -> Self = DirectHandle::<FixedArray>::from_direct_handle_simple_number_dictionary);
 
 #[cfg(feature = "v8")]
-impl v8_local_handle::New<DirectHandle<SimpleNumberDictionary>, SimpleNumberDictionary> for DirectHandle<FixedArray> {
-    #[inline(always)]
-    unsafe fn new(handle: DirectHandle<SimpleNumberDictionary>) -> Self {
-        DirectHandle::<FixedArray>::from_direct_handle_simple_number_dictionary(handle)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl<T: Copy> v8_local_handle::New<DirectHandle<JSFunction>, JSFunction> for DirectHandle<T> {
+impl<T: Copy> api::New<DirectHandle<JSFunction>, JSFunction> for DirectHandle<T> {
     #[inline(always)]
     unsafe fn new(handle: DirectHandle<JSFunction>) -> Self {
         DirectHandle::<T>::from_direct_handle_js_function(handle)
@@ -1750,13 +1455,13 @@ impl<T: Copy> v8_local_handle::New<DirectHandle<JSFunction>, JSFunction> for Dir
 }
 
 #[cfg(feature = "v8")]
-impl<T: Copy> v8_local_handle::New<DirectHandle<JSObject>, JSObject> for DirectHandle<T> {
+impl<T: Copy> api::New<DirectHandle<JSObject>, JSObject> for DirectHandle<T> {
     #[inline(always)]
     unsafe fn new(handle: DirectHandle<JSObject>) -> Self { DirectHandle::<T>::from_direct_handle_js_object(handle) }
 }
 
 #[cfg(feature = "v8")]
-impl<T: Copy> v8_local_handle::New<DirectHandle<JSReceiver>, JSReceiver> for DirectHandle<T> {
+impl<T: Copy> api::New<DirectHandle<JSReceiver>, JSReceiver> for DirectHandle<T> {
     #[inline(always)]
     unsafe fn new(handle: DirectHandle<JSReceiver>) -> Self {
         DirectHandle::<T>::from_direct_handle_js_receiver(handle)
@@ -1764,19 +1469,19 @@ impl<T: Copy> v8_local_handle::New<DirectHandle<JSReceiver>, JSReceiver> for Dir
 }
 
 #[cfg(feature = "v8")]
-impl<T: Copy> v8_local_handle::New<DirectHandle<Name>, Name> for DirectHandle<T> {
+impl<T: Copy> api::New<DirectHandle<Name>, Name> for DirectHandle<T> {
     #[inline(always)]
     unsafe fn new(handle: DirectHandle<Name>) -> Self { DirectHandle::<T>::from_direct_handle_name(handle) }
 }
 
 #[cfg(feature = "v8")]
-impl<T: Copy> v8_local_handle::New<DirectHandle<String>, String> for DirectHandle<T> {
+impl<T: Copy> api::New<DirectHandle<String>, String> for DirectHandle<T> {
     #[inline(always)]
     unsafe fn new(handle: DirectHandle<String>) -> Self { DirectHandle::<T>::from_direct_handle(handle) }
 }
 
 #[cfg(feature = "builtins")]
-impl<T: Copy> v8_local_handle::New<DirectHandle<SwissNameDictionary>, SwissNameDictionary> for DirectHandle<T> {
+impl<T: Copy> api::New<DirectHandle<SwissNameDictionary>, SwissNameDictionary> for DirectHandle<T> {
     #[inline(always)]
     unsafe fn new(handle: DirectHandle<SwissNameDictionary>) -> Self {
         DirectHandle::<T>::from_direct_handle_swiss_name_dictionary(handle)
@@ -1784,15 +1489,15 @@ impl<T: Copy> v8_local_handle::New<DirectHandle<SwissNameDictionary>, SwissNameD
 }
 
 #[cfg(feature = "v8")]
-impl<T: Copy> v8_local_handle::New<DirectHandleNullJSPrototype, Union<JSReceiver, Null>> for DirectHandle<T> {
+impl<T: Copy> api::New<DirectHandle<JSPrototype>, JSPrototype> for DirectHandle<T> {
     #[inline(always)]
-    unsafe fn new(handle: DirectHandleNullJSPrototype) -> Self {
+    unsafe fn new(handle: DirectHandle<JSPrototype>) -> Self {
         DirectHandle::<T>::from_direct_handle_js_prototype(handle)
     }
 }
 
 #[cfg(feature = "v8")]
-impl<T: Copy> New_4<JSDateTimeFormat> for DirectHandle<T> {
+impl<T: Copy> builtins_intl::New<JSDateTimeFormat> for DirectHandle<T> {
     #[inline(always)]
     unsafe fn new(handle: DirectHandle<JSDateTimeFormat>) -> Self {
         DirectHandle::<T>::from_direct_handle_js_date_time_format(handle)
@@ -1800,7 +1505,7 @@ impl<T: Copy> New_4<JSDateTimeFormat> for DirectHandle<T> {
 }
 
 #[cfg(feature = "v8")]
-impl<T: Copy> v8_local_handle::New<DirectHandle<JSModuleNamespace>, JSModuleNamespace> for DirectHandle<T> {
+impl<T: Copy> api::New<DirectHandle<JSModuleNamespace>, JSModuleNamespace> for DirectHandle<T> {
     #[inline(always)]
     unsafe fn new(handle: DirectHandle<JSModuleNamespace>) -> Self {
         DirectHandle::<T>::from_direct_handle_js_module_namespace(handle)
@@ -1808,7 +1513,7 @@ impl<T: Copy> v8_local_handle::New<DirectHandle<JSModuleNamespace>, JSModuleName
 }
 
 #[cfg(feature = "v8")]
-impl<T: Copy> New_4<JSNumberFormat> for DirectHandle<T> {
+impl<T: Copy> builtins_intl::New<JSNumberFormat> for DirectHandle<T> {
     #[inline(always)]
     unsafe fn new(handle: DirectHandle<JSNumberFormat>) -> Self {
         DirectHandle::<T>::from_direct_handle_js_number_format(handle)
@@ -1816,7 +1521,7 @@ impl<T: Copy> New_4<JSNumberFormat> for DirectHandle<T> {
 }
 
 #[cfg(feature = "v8")]
-impl<T: Copy> v8_local_handle::New<DirectHandle<JSTypedArray>, JSTypedArray> for DirectHandle<T> {
+impl<T: Copy> api::New<DirectHandle<JSTypedArray>, JSTypedArray> for DirectHandle<T> {
     #[inline(always)]
     unsafe fn new(handle: DirectHandle<JSTypedArray>) -> Self {
         DirectHandle::<T>::from_direct_handle_js_typed_array(handle)
@@ -1824,7 +1529,7 @@ impl<T: Copy> v8_local_handle::New<DirectHandle<JSTypedArray>, JSTypedArray> for
 }
 
 #[cfg(feature = "v8")]
-impl<T: Copy> v8_local_handle::New<DirectHandle<JSArrayBuffer>, JSArrayBuffer> for DirectHandle<T> {
+impl<T: Copy> api::New<DirectHandle<JSArrayBuffer>, JSArrayBuffer> for DirectHandle<T> {
     #[inline(always)]
     unsafe fn new(handle: DirectHandle<JSArrayBuffer>) -> Self {
         DirectHandle::<T>::from_direct_handle_js_array_buffer(handle)
@@ -1832,13 +1537,13 @@ impl<T: Copy> v8_local_handle::New<DirectHandle<JSArrayBuffer>, JSArrayBuffer> f
 }
 
 #[cfg(feature = "v8")]
-impl<T: Copy> v8_local_handle::New<DirectHandle<JSPromise>, JSPromise> for DirectHandle<T> {
+impl<T: Copy> api::New<DirectHandle<JSPromise>, JSPromise> for DirectHandle<T> {
     #[inline(always)]
     unsafe fn new(handle: DirectHandle<JSPromise>) -> Self { DirectHandle::<T>::from_direct_handle_js_promise(handle) }
 }
 
 #[cfg(feature = "v8")]
-impl<T: Copy> v8_local_handle::New<DirectHandle<JSTemporalPlainDate>, JSTemporalPlainDate> for DirectHandle<T> {
+impl<T: Copy> api::New<DirectHandle<JSTemporalPlainDate>, JSTemporalPlainDate> for DirectHandle<T> {
     #[inline(always)]
     unsafe fn new(handle: DirectHandle<JSTemporalPlainDate>) -> Self {
         DirectHandle::<T>::from_direct_handle_js_temporal_plain_date(handle)
@@ -1846,7 +1551,7 @@ impl<T: Copy> v8_local_handle::New<DirectHandle<JSTemporalPlainDate>, JSTemporal
 }
 
 #[cfg(feature = "v8")]
-impl<T: Copy> v8_local_handle::New<DirectHandle<JSTemporalPlainMonthDay>, JSTemporalPlainMonthDay> for DirectHandle<T> {
+impl<T: Copy> api::New<DirectHandle<JSTemporalPlainMonthDay>, JSTemporalPlainMonthDay> for DirectHandle<T> {
     #[inline(always)]
     unsafe fn new(handle: DirectHandle<JSTemporalPlainMonthDay>) -> Self {
         DirectHandle::<T>::from_direct_handle_js_temporal_plain_month_day(handle)
@@ -1854,7 +1559,7 @@ impl<T: Copy> v8_local_handle::New<DirectHandle<JSTemporalPlainMonthDay>, JSTemp
 }
 
 #[cfg(feature = "v8")]
-impl<T: Copy> v8_local_handle::New<DirectHandle<JSTemporalPlainTime>, JSTemporalPlainTime> for DirectHandle<T> {
+impl<T: Copy> api::New<DirectHandle<JSTemporalPlainTime>, JSTemporalPlainTime> for DirectHandle<T> {
     #[inline(always)]
     unsafe fn new(handle: DirectHandle<JSTemporalPlainTime>) -> Self {
         DirectHandle::<T>::from_direct_handle_js_temporal_plain_time(handle)
@@ -1862,17 +1567,16 @@ impl<T: Copy> v8_local_handle::New<DirectHandle<JSTemporalPlainTime>, JSTemporal
 }
 
 #[cfg(feature = "v8")]
-impl<T: Copy> v8_local_handle::New<DirectHandle<JSTemporalPlainYearMonth>, JSTemporalPlainYearMonth>
-    for DirectHandle<T>
-{
+impl<T: Copy> api::New<DirectHandle<JSTemporalPlainYearMonth>, JSTemporalPlainYearMonth> for DirectHandle<T> {
     #[inline(always)]
     unsafe fn new(handle: DirectHandle<JSTemporalPlainYearMonth>) -> Self {
         DirectHandle::<T>::from_direct_handle_js_temporal_plain_year_month(handle)
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
-impl<T: Copy> New_3 for DirectHandle<T> {
+impl<T: Copy> bytecode_generator::New for DirectHandle<T> {
     #[inline(always)]
     unsafe fn new(handle: DirectHandle<InternalizedString>) -> Self {
         DirectHandle::<T>::from_direct_handle_internalized_string(handle)
@@ -1880,77 +1584,50 @@ impl<T: Copy> New_3 for DirectHandle<T> {
 }
 
 #[cfg(feature = "v8")]
-impl<T: Copy> v8_local_handle::New<DirectHandle<Symbol>, Symbol> for DirectHandle<T> {
+impl<T: Copy> api::New<DirectHandle<Symbol>, Symbol> for DirectHandle<T> {
     #[inline(always)]
     unsafe fn new(handle: DirectHandle<Symbol>) -> Self { DirectHandle::<T>::from_direct_handle_symbol(handle) }
 }
 
 #[cfg(feature = "unittests")]
-impl v8_local_handle::New<DirectHandle<Boolean>, Boolean> for DirectHandle<Object> {
-    #[inline(always)]
-    unsafe fn new(handle: DirectHandle<Boolean>) -> Self { DirectHandle::<Object>::from_direct_handle_boolean(handle) }
-}
-
+rt::forward!(DirectHandle<Object> as api::New<DirectHandle<Boolean>, Boolean>: new(handle: DirectHandle<Boolean>) -> Self = DirectHandle::<Object>::from_direct_handle_boolean);
 #[cfg(feature = "unittests")]
-impl v8_local_handle::New<DirectHandle<HeapNumber>, HeapNumber> for DirectHandle<Object> {
-    #[inline(always)]
-    unsafe fn new(handle: DirectHandle<HeapNumber>) -> Self {
-        DirectHandle::<Object>::from_direct_handle_heap_number(handle)
-    }
-}
+rt::forward!(DirectHandle<Object> as api::New<DirectHandle<HeapNumber>, HeapNumber>: new(handle: DirectHandle<HeapNumber>) -> Self = DirectHandle::<Object>::from_direct_handle_heap_number);
+#[cfg(feature = "v8")]
+rt::forward!(DirectHandle<Object> as api::New<DirectHandle<HeapObject>, HeapObject>: new(handle: DirectHandle<HeapObject>) -> Self = DirectHandle::<Object>::from_direct_handle_heap_object);
 
 #[cfg(feature = "v8")]
-impl v8_local_handle::New<DirectHandle<HeapObject>, HeapObject> for DirectHandle<Object> {
-    #[inline(always)]
-    unsafe fn new(handle: DirectHandle<HeapObject>) -> Self {
-        DirectHandle::<Object>::from_direct_handle_heap_object(handle)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl<T: Copy> v8_local_handle::New<DirectHandle<Null>, Null> for DirectHandle<T> {
+impl<T: Copy> api::New<DirectHandle<Null>, Null> for DirectHandle<T> {
     #[inline(always)]
     unsafe fn new(handle: DirectHandle<Null>) -> Self { DirectHandle::<T>::from_direct_handle_null(handle) }
 }
 
 #[cfg(feature = "v8")]
-impl<T: Copy> v8_local_handle::New<DirectHandle<Smi>, Smi> for DirectHandle<T> {
+impl<T: Copy> api::New<DirectHandle<Smi>, Smi> for DirectHandle<T> {
     #[inline(always)]
     unsafe fn new(handle: DirectHandle<Smi>) -> Self { DirectHandle::<T>::from_direct_handle_smi(handle) }
 }
 
 #[cfg(feature = "v8")]
-impl<T: Copy> v8_local_handle::New<DirectHandle<Undefined>, Undefined> for DirectHandle<T> {
+impl<T: Copy> api::New<DirectHandle<Undefined>, Undefined> for DirectHandle<T> {
     #[inline(always)]
     unsafe fn new(handle: DirectHandle<Undefined>) -> Self { DirectHandle::<T>::from_direct_handle_undefined(handle) }
 }
 
 #[cfg(feature = "v8")]
-impl v8_local_handle::New<DirectHandle<UnionHeapNumberFunctionTemplateInfo>, UnionHeapNumberFunctionTemplateInfo>
-    for DirectHandle<Object>
-{
+rt::forward!(DirectHandle<Object> as api::New<DirectHandle<UnionStringFunctionTemplateInfo>, UnionStringFunctionTemplateInfo>: new(handle: DirectHandle<UnionStringFunctionTemplateInfo>) -> Self = DirectHandle::<Object>::from_direct_handle_smi_union_2);
+
+#[cfg(feature = "v8")]
+impl<T: Copy> api::New<DirectHandle<JSAny>, JSAny> for DirectHandle<T> {
     #[inline(always)]
-    unsafe fn new(handle: DirectHandle<UnionHeapNumberFunctionTemplateInfo>) -> Self {
-        DirectHandle::<Object>::from_direct_handle_smi_union_2(handle)
-    }
+    unsafe fn new(handle: DirectHandle<JSAny>) -> Self { DirectHandle::<T>::from_direct_handle_js_any(handle) }
 }
 
 #[cfg(feature = "v8")]
-impl<T: Copy> v8_local_handle::New<DirectHandle<UnionHeapNumberBigInt>, UnionHeapNumberBigInt> for DirectHandle<T> {
-    #[inline(always)]
-    unsafe fn new(handle: DirectHandle<UnionHeapNumberBigInt>) -> Self {
-        DirectHandle::<T>::from_direct_handle_js_any(handle)
-    }
-}
+rt::forward!(DirectHandle<Object> as api::New<DirectHandle<Number>, Number>: new(handle: DirectHandle<Number>) -> Self = DirectHandle::<Object>::from_direct_handle_number);
 
 #[cfg(feature = "v8")]
-impl v8_local_handle::New<DirectHandleHeapNumber, Union<Smi, HeapNumber>> for DirectHandle<Object> {
-    #[inline(always)]
-    unsafe fn new(handle: DirectHandleHeapNumber) -> Self { DirectHandle::<Object>::from_direct_handle_number(handle) }
-}
-
-#[cfg(feature = "v8")]
-impl<T: Copy> v8_local_handle::New<DirectHandle<SeqOneByteString>, SeqOneByteString> for DirectHandle<T> {
+impl<T: Copy> api::New<DirectHandle<SeqOneByteString>, SeqOneByteString> for DirectHandle<T> {
     #[inline(always)]
     unsafe fn new(handle: DirectHandle<SeqOneByteString>) -> Self {
         DirectHandle::<T>::from_direct_handle_seq_one_byte_string(handle)
@@ -1958,7 +1635,7 @@ impl<T: Copy> v8_local_handle::New<DirectHandle<SeqOneByteString>, SeqOneByteStr
 }
 
 #[cfg(feature = "v8")]
-impl<T: Copy> v8_local_handle::New<DirectHandle<SeqTwoByteString>, SeqTwoByteString> for DirectHandle<T> {
+impl<T: Copy> api::New<DirectHandle<SeqTwoByteString>, SeqTwoByteString> for DirectHandle<T> {
     #[inline(always)]
     unsafe fn new(handle: DirectHandle<SeqTwoByteString>) -> Self {
         DirectHandle::<T>::from_direct_handle_seq_two_byte_string(handle)
@@ -1966,16 +1643,16 @@ impl<T: Copy> v8_local_handle::New<DirectHandle<SeqTwoByteString>, SeqTwoByteStr
 }
 
 #[cfg(feature = "unittests")]
-impl v8_local_handle::New<DirectHandle<ExternalString>, ExternalString> for DirectHandle<String> {
-    #[inline(always)]
-    unsafe fn new(handle: DirectHandle<ExternalString>) -> Self {
-        DirectHandle::<String>::from_direct_handle_external_string(handle)
-    }
-}
+rt::forward!(DirectHandle<String> as api::New<DirectHandle<ExternalString>, ExternalString>: new(handle: DirectHandle<ExternalString>) -> Self = DirectHandle::<String>::from_direct_handle_external_string);
 
-impl<T: Copy> v8_local_handle::New<Handle<T>, T> for DirectHandle<T> {
+#[cfg(feature = "v8")]
+impl<T: Copy> api::New<Handle<T>, T> for DirectHandle<T> {
     #[inline(always)]
     unsafe fn new(handle: Handle<T>) -> Self { DirectHandle::<T>::from_handle(handle) }
+}
+
+pub trait PatchValue<T>: Sized {
+    unsafe fn patch_value(this: *mut Self, new_value: T);
 }
 
 #[inline(always)]
@@ -1985,10 +1662,6 @@ pub unsafe fn indirect_handle<T: Copy>(handle: DirectHandle<T>) -> Handle<T> { h
 #[inline(always)]
 pub unsafe fn indirect_handle_with_isolate<T: Copy>(handle: DirectHandle<T>, isolate: *mut Isolate) -> Handle<T> {
     handle.handle
-}
-
-pub trait IndirectHandle<T, T_2>: Sized {
-    unsafe fn indirect_handle(handle: Self, isolate: *mut T) -> Handle<T_2>;
 }
 
 #[cfg(feature = "v8")]
@@ -2042,17 +1715,13 @@ impl<T: Copy> DirectHandleUnchecked<T> {
 }
 
 #[cfg(feature = "v8")]
-impl<T: Copy> scope::New for DirectHandleUnchecked<T> {
+impl<T: Copy> v8_maybe::New for DirectHandleUnchecked<T> {
     #[inline(always)]
     unsafe fn new() -> Self { DirectHandleUnchecked::<T>::new() }
 }
 
-pub trait New_2<T>: Sized {
-    unsafe fn new(other: T) -> Self;
-}
-
 #[cfg(feature = "v8")]
-impl<T: Copy> New_2<DirectHandle<T>> for DirectHandleUnchecked<T> {
+impl<T: Copy> small_vector::New<DirectHandle<T>> for DirectHandleUnchecked<T> {
     #[inline(always)]
     unsafe fn new(other: DirectHandle<T>) -> Self { DirectHandleUnchecked::<T>::from_direct_handle(other) }
 }
@@ -2072,7 +1741,7 @@ impl<T: Copy> DirectHandleVector<T> {
 
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, p1: *const Self)
+    pub unsafe fn new_copy(other: *const Self) -> Self
     where
         VectorConstructTransaction<
             DirectHandleUnchecked<T>,
@@ -2080,10 +1749,12 @@ impl<T: Copy> DirectHandleVector<T> {
             vector<DirectHandleUnchecked<T>, allocator<DirectHandleUnchecked<T>>>,
         >: rt::Destroy,
     {
-        vector::<DirectHandleUnchecked<T>, allocator<DirectHandleUnchecked<T>>>::construct_copy(
-            &raw mut (*this).backing,
-            &raw const (*p1).backing,
-        );
+        Self {
+            backing: vector::<DirectHandleUnchecked<T>, allocator<DirectHandleUnchecked<T>>>::new_copy(
+                &raw const (*other).backing,
+            ),
+            _of: std::marker::PhantomData,
+        }
     }
 
     #[cfg(feature = "v8")]
@@ -2106,7 +1777,7 @@ impl<T: Copy> DirectHandleVector<T> {
 
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate, n: usize)
+    pub unsafe fn new_isolate(isolate: *mut Isolate, n: usize) -> Self
     where
         VectorConstructTransaction<
             DirectHandleUnchecked<T>,
@@ -2114,7 +1785,10 @@ impl<T: Copy> DirectHandleVector<T> {
             vector<DirectHandleUnchecked<T>, allocator<DirectHandleUnchecked<T>>>,
         >: rt::Destroy,
     {
-        vector::<DirectHandleUnchecked<T>, allocator<DirectHandleUnchecked<T>>>::construct(&raw mut (*this).backing, n);
+        Self {
+            backing: vector::<DirectHandleUnchecked<T>, allocator<DirectHandleUnchecked<T>>>::with_n(n),
+            _of: std::marker::PhantomData,
+        }
     }
 
     #[inline]
@@ -2124,7 +1798,7 @@ impl<T: Copy> DirectHandleVector<T> {
         WrappedIterator::<__wrap_iter<*mut DirectHandleUnchecked<T>>, DirectHandle<T>>::new(vector::<
             DirectHandleUnchecked<T>,
             allocator<DirectHandleUnchecked<T>>,
-        >::begin(
+        >::begin_mut(
             &raw mut (*this).backing
         ))
     }
@@ -2134,7 +1808,7 @@ impl<T: Copy> DirectHandleVector<T> {
         WrappedIterator::<__wrap_iter<*mut DirectHandleUnchecked<T>>, DirectHandle<T>>::new(vector::<
             DirectHandleUnchecked<T>,
             allocator<DirectHandleUnchecked<T>>,
-        >::end(
+        >::end_mut(
             &raw mut (*this).backing
         ))
     }
@@ -2154,20 +1828,20 @@ impl<T: Copy> DirectHandleVector<T> {
     }
 
     #[inline]
-    pub unsafe fn index(this: *mut Self, n: usize) -> *mut DirectHandle<T> {
-        vector::<DirectHandleUnchecked<T>, allocator<DirectHandleUnchecked<T>>>::index(&raw mut (*this).backing, n)
+    pub unsafe fn index_mut(this: *mut Self, n: usize) -> *mut DirectHandle<T> {
+        vector::<DirectHandleUnchecked<T>, allocator<DirectHandleUnchecked<T>>>::index_mut(&raw mut (*this).backing, n)
             as *mut DirectHandle<T>
     }
 
     #[inline]
-    pub unsafe fn data(this: *mut Self) -> *mut DirectHandle<T> {
-        vector::<DirectHandleUnchecked<T>, allocator<DirectHandleUnchecked<T>>>::data(&raw mut (*this).backing)
+    pub unsafe fn data_mut(this: *mut Self) -> *mut DirectHandle<T> {
+        vector::<DirectHandleUnchecked<T>, allocator<DirectHandleUnchecked<T>>>::data_mut(&raw mut (*this).backing)
             as *mut DirectHandle<T>
     }
 
     #[inline]
-    pub unsafe fn data_const(this: *const Self) -> *const DirectHandle<T> {
-        vector::<DirectHandleUnchecked<T>, allocator<DirectHandleUnchecked<T>>>::data_const(&raw const (*this).backing)
+    pub unsafe fn data(this: *const Self) -> *const DirectHandle<T> {
+        vector::<DirectHandleUnchecked<T>, allocator<DirectHandleUnchecked<T>>>::data(&raw const (*this).backing)
             as *const DirectHandle<T>
     }
 
@@ -2177,7 +1851,7 @@ impl<T: Copy> DirectHandleVector<T> {
     where
         __split_buffer<DirectHandleUnchecked<T>>: rt::Destroy,
     {
-        vector::<DirectHandleUnchecked<T>, allocator<DirectHandleUnchecked<T>>>::push_back_move_move(
+        vector::<DirectHandleUnchecked<T>, allocator<DirectHandleUnchecked<T>>>::push_back_move(
             &raw mut (*this).backing,
             DirectHandleUnchecked::<T>::from_direct_handle(x),
         );
@@ -2188,11 +1862,13 @@ impl<T: Copy> DirectHandleVector<T> {
     pub unsafe fn emplace_back<U: Copy>(this: *mut Self, args: U, args_2: *mut Isolate)
     where
         __split_buffer<DirectHandleUnchecked<T>>: rt::Destroy,
-        DirectHandle<T>: New<U>,
+        DirectHandle<T>: compiler::New<U, Isolate>,
     {
-        vector::<DirectHandleUnchecked<T>, allocator<DirectHandleUnchecked<T>>>::push_back_move_move(
+        vector::<DirectHandleUnchecked<T>, allocator<DirectHandleUnchecked<T>>>::push_back_move(
             &raw mut (*this).backing,
-            DirectHandleUnchecked::<T>::from_direct_handle(<DirectHandle<T> as New<U>>::new(args, args_2)),
+            DirectHandleUnchecked::<T>::from_direct_handle(<DirectHandle<T> as compiler::New<U, Isolate>>::new(
+                args, args_2,
+            )),
         );
     }
 
@@ -2222,24 +1898,12 @@ impl<T: Copy> Destroy<(), (), (), 0, 0, 0> for DirectHandleVector<T> {
 }
 
 #[cfg(feature = "v8")]
-impl modules_fuzztest::New<*mut DirectHandleVector<AccessorPair>, false, (), (), (), false>
-    for DirectHandleVector<AccessorPair>
-{
-    #[inline(always)]
-    unsafe fn new(p1: *mut Self) -> Self { DirectHandleVector::<AccessorPair>::new_move(p1) }
-}
+rt::forward!(DirectHandleVector<AccessorPair> as NewWithZone<*mut DirectHandleVector<AccessorPair>, (), false, (), (), false>: new(other: *mut Self) -> Self = DirectHandleVector::<AccessorPair>::new_move);
+#[cfg(feature = "v8")]
+rt::forward!(DirectHandleVector<AccessorPair> as AssignMove<*mut DirectHandleVector<AccessorPair>, (), (), ()>: assign_move(this: *mut Self, other: *mut Self) -> *mut Self = DirectHandleVector::<AccessorPair>::assign_move);
 
 #[cfg(feature = "v8")]
-impl AssignMove<*mut DirectHandleVector<AccessorPair>, (), ()> for DirectHandleVector<AccessorPair> {
-    #[inline(always)]
-    unsafe fn assign_move(this: *mut Self, p1: *mut Self) -> *mut Self {
-        DirectHandleVector::<AccessorPair>::assign_move(this, p1)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl<T: Copy> ConstructCopy<*const DirectHandleVector<T>, 0, (), (), (), (), (), (), (), (), (), (), 0>
-    for DirectHandleVector<T>
+impl<T: Copy> NewWithZone<*const DirectHandleVector<T>, (), false, (), (), false> for DirectHandleVector<T>
 where
     VectorConstructTransaction<
         DirectHandleUnchecked<T>,
@@ -2248,7 +1912,7 @@ where
     >: rt::Destroy,
 {
     #[inline(always)]
-    unsafe fn construct_copy(this: *mut Self, p1: *const Self) { DirectHandleVector::<T>::construct_copy(this, p1) }
+    unsafe fn new(other: *const Self) -> Self { DirectHandleVector::<T>::new_copy(other) }
 }
 
 impl<T: Copy> rt::Destroy for DirectHandleVector<T> {
@@ -2257,13 +1921,13 @@ impl<T: Copy> rt::Destroy for DirectHandleVector<T> {
 }
 
 #[cfg(feature = "v8")]
-impl<T: Copy> v8_local_handle::New<*mut Isolate, Isolate> for DirectHandleVector<T> {
+impl<T: Copy> api::New<*mut Isolate, Isolate> for DirectHandleVector<T> {
     #[inline(always)]
     unsafe fn new(isolate: *mut Isolate) -> Self { DirectHandleVector::<T>::new(isolate) }
 }
 
 #[cfg(feature = "v8")]
-impl<T: Copy> v8_local_handle::New<*mut LocalIsolate, LocalIsolate> for DirectHandleVector<T> {
+impl<T: Copy> api::New<*mut LocalIsolate, LocalIsolate> for DirectHandleVector<T> {
     #[inline(always)]
     unsafe fn new(isolate: *mut LocalIsolate) -> Self { DirectHandleVector::<T>::from_local_isolate(isolate) }
 }
@@ -2275,7 +1939,7 @@ impl<T: Copy> Size for DirectHandleVector<T> {
 
 impl<T: Copy> Data<*mut DirectHandleVector<T>, *mut DirectHandle<T>> for DirectHandleVector<T> {
     #[inline(always)]
-    unsafe fn data(this: *mut Self) -> *mut DirectHandle<T> { DirectHandleVector::<T>::data(this) }
+    unsafe fn data(this: *mut Self) -> *mut DirectHandle<T> { DirectHandleVector::<T>::data_mut(this) }
 }
 
 #[repr(C)]
@@ -2292,17 +1956,14 @@ impl<T: Copy, const SIZE: usize> DirectHandleSmallVector<T, SIZE> {
     }
 
     #[inline]
-    pub unsafe fn construct<IsolateT: Copy>(this: *mut Self, isolate: *mut IsolateT)
-    where
-        SmallVector<DirectHandleUnchecked<T>, SIZE>: Construct_2,
-    {
+    pub unsafe fn construct<IsolateT: Copy, const N: usize>(this: *mut Self, isolate: *mut IsolateT) {
         (*this).backing = rt::zeroed::<SmallVector<DirectHandleUnchecked<T>, SIZE>>();
-        <SmallVector<DirectHandleUnchecked<T>, SIZE> as Construct_2>::construct(&raw mut (*this).backing);
+        <SmallVector<DirectHandleUnchecked<T>, SIZE>>::construct::<N>(&raw mut (*this).backing);
     }
 
     #[inline]
     pub unsafe fn data(this: *mut Self) -> *mut DirectHandle<T> {
-        <SmallVector<DirectHandleUnchecked<T>, SIZE>>::data(&raw mut (*this).backing) as *mut DirectHandle<T>
+        <SmallVector<DirectHandleUnchecked<T>, SIZE>>::data_mut(&raw mut (*this).backing) as *mut DirectHandle<T>
     }
 
     #[inline]
@@ -2310,7 +1971,7 @@ impl<T: Copy, const SIZE: usize> DirectHandleSmallVector<T, SIZE> {
         WrappedIterator::<*mut DirectHandleUnchecked<T>, DirectHandle<T>>::new(<SmallVector<
             DirectHandleUnchecked<T>,
             SIZE,
-        >>::begin(
+        >>::begin_mut(
             &raw mut (*this).backing
         ))
     }
@@ -2320,7 +1981,9 @@ impl<T: Copy, const SIZE: usize> DirectHandleSmallVector<T, SIZE> {
         WrappedIterator::<*mut DirectHandleUnchecked<T>, DirectHandle<T>>::new(<SmallVector<
             DirectHandleUnchecked<T>,
             SIZE,
-        >>::end(&raw mut (*this).backing))
+        >>::end_mut(
+            &raw mut (*this).backing
+        ))
     }
 
     #[inline]
@@ -2329,8 +1992,8 @@ impl<T: Copy, const SIZE: usize> DirectHandleSmallVector<T, SIZE> {
     }
 
     #[inline]
-    pub unsafe fn index(this: *mut Self, n: usize) -> *mut DirectHandle<T> {
-        <SmallVector<DirectHandleUnchecked<T>, SIZE>>::index(&raw mut (*this).backing, n) as *mut DirectHandle<T>
+    pub unsafe fn index_mut(this: *mut Self, n: usize) -> *mut DirectHandle<T> {
+        <SmallVector<DirectHandleUnchecked<T>, SIZE>>::index_mut(&raw mut (*this).backing, n) as *mut DirectHandle<T>
     }
 
     #[cfg(feature = "v8")]
@@ -2349,10 +2012,13 @@ impl<T: Copy, const SIZE: usize> DirectHandleSmallVector<T, SIZE> {
     }
 }
 
+#[cfg(feature = "v8")]
+pub type MapHandles = DirectHandleSmallVector<Map, 4>;
+
 impl<T: Copy> DirectHandleSmallVector<T, 4> {
     #[inline]
-    pub unsafe fn index_const(this: *const Self, n: usize) -> *const DirectHandle<T> {
-        <SmallVector<DirectHandleUnchecked<T>, 4>>::index_const(&raw const (*this).backing, n) as *const DirectHandle<T>
+    pub unsafe fn index(this: *const Self, n: usize) -> *const DirectHandle<T> {
+        <SmallVector<DirectHandleUnchecked<T>, 4>>::index(&raw const (*this).backing, n) as *const DirectHandle<T>
     }
 }
 
@@ -2397,7 +2063,7 @@ impl HandleBase {
     #[cfg(feature = "v8")]
     #[inline(always)]
     pub unsafe fn with_object_local_isolate(object: usize, isolate: *mut LocalIsolate) -> Self {
-        Self { location: LocalHandleScope::get_handle(LocalIsolate::heap(isolate), object) }
+        Self { location: LocalHandleScope::get_handle(LocalIsolate::heap_mut(isolate), object) }
     }
 
     #[cfg(feature = "v8")]
@@ -2451,20 +2117,24 @@ where
 
 #[cfg(feature = "v8")]
 #[inline]
-pub unsafe fn is_js_any<T: Copy, U: Copy>(value: Handle<UnionHeapNumberBigInt>) -> bool
+pub unsafe fn is_js_any<T: Copy, U: Copy>(value: Handle<JSAny>) -> bool
 where
     U: AllowFrom<TaggedObject, ()>,
 {
-    is_union_tagged::<UnionHeapNumberBigInt, TaggedObject, T, U, ()>(value.deref_3())
+    is_union_tagged::<JSAny, TaggedObject, T, U, ()>(value.deref_2())
 }
 
 #[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn is_in_state<U: Copy, T: Copy>(value: Handle<U>) -> bool
 where
-    CastTraitsInState<T>: module::AllowFrom<U>,
+    CastTraitsInState<T>: AllowFromModule<U>,
 {
     casting::is_in_state::<U, T>(value.deref())
+}
+
+pub trait Is<T, U, V, W, X, Y, Z, T2, const N: bool>: Sized {
+    unsafe fn is(value: Self) -> bool;
 }
 
 #[inline]
@@ -2472,10 +2142,7 @@ pub unsafe fn unchecked_cast<From: Copy, To: Copy>(value: Handle<From>) -> Handl
     Handle::<To>::with_location(value.base.location())
 }
 
-pub trait UncheckedCast<T, To, From>: Sized {
-    unsafe fn unchecked_cast(value: Self) -> T;
-}
-
+#[cfg(feature = "v8")]
 impl<To: Copy, From: Copy> UncheckedCast<Handle<To>, To, From> for Handle<From> {
     #[inline(always)]
     unsafe fn unchecked_cast(value: Self) -> Handle<To> { unchecked_cast::<From, To>(value) }
@@ -2484,68 +2151,51 @@ impl<To: Copy, From: Copy> UncheckedCast<Handle<To>, To, From> for Handle<From> 
 #[cfg(feature = "v8")]
 impl<T: Copy> Handle<ReadOnly<T>> {
     #[inline(always)]
-    pub unsafe fn with_object_read_only_tagged(
-        object: TaggedReadOnly<ReadOnly<T>, Tagged<T>>,
-        isolate: *mut Isolate,
-    ) -> Self {
+    pub unsafe fn with_object_read_only(object: TaggedReadOnly<ReadOnly<T>, Tagged<T>>, isolate: *mut Isolate) -> Self {
         Self { base: HandleBase::with_object(object.base.base.base.ptr(), isolate), _of: std::marker::PhantomData }
     }
 }
 
 #[cfg(feature = "v8")]
-impl<T: Copy> address_region::New<Tagged<T>, *mut Isolate> for Handle<T> {
+impl<T: Copy> New<Tagged<T>, *mut Isolate> for Handle<T> {
     #[inline(always)]
     unsafe fn new(object: Tagged<T>, isolate: *mut Isolate) -> Self { Handle::<T>::with_object(object, isolate) }
 }
 
 #[cfg(feature = "v8")]
-impl address_region::New<TaggedHeapObject, *mut Isolate> for Handle<HeapObject> {
-    #[inline(always)]
-    unsafe fn new(object: TaggedHeapObject, isolate: *mut Isolate) -> Self {
-        Handle::<HeapObject>::with_object_heap_object(object, isolate)
-    }
-}
+rt::forward!(Handle<HeapObject> as New<TaggedHeapObject, *mut Isolate>: new(object: TaggedHeapObject, isolate: *mut Isolate) -> Self = Handle::<HeapObject>::with_object_heap_object);
+#[cfg(feature = "v8")]
+rt::forward!(Handle<Object> as New<TaggedObject, *mut Isolate>: new(object: TaggedObject, isolate: *mut Isolate) -> Self = Handle::<Object>::with_object_object);
 
 #[cfg(feature = "v8")]
-impl address_region::New<TaggedObject, *mut Isolate> for Handle<Object> {
-    #[inline(always)]
-    unsafe fn new(object: TaggedObject, isolate: *mut Isolate) -> Self {
-        Handle::<Object>::with_object_object(object, isolate)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl<T: Copy> address_region::New<TaggedReadOnly<ReadOnly<T>, Tagged<T>>, *mut Isolate> for Handle<ReadOnly<T>> {
+impl<T: Copy> New<TaggedReadOnly<ReadOnly<T>, Tagged<T>>, *mut Isolate> for Handle<ReadOnly<T>> {
     #[inline(always)]
     unsafe fn new(object: TaggedReadOnly<ReadOnly<T>, Tagged<T>>, isolate: *mut Isolate) -> Self {
-        Handle::<ReadOnly<T>>::with_object_read_only_tagged(object, isolate)
+        Handle::<ReadOnly<T>>::with_object_read_only(object, isolate)
     }
 }
 
 #[cfg(feature = "v8")]
-impl address_region::New<TaggedSmi, *mut Isolate> for Handle<Smi> {
-    #[inline(always)]
-    unsafe fn new(object: TaggedSmi, isolate: *mut Isolate) -> Self { Handle::<Smi>::with_object_smi(object, isolate) }
-}
+rt::forward!(Handle<Smi> as New<TaggedSmi, *mut Isolate>: new(object: TaggedSmi, isolate: *mut Isolate) -> Self = Handle::<Smi>::with_object_smi);
 
 #[cfg(feature = "v8")]
-impl<T: Copy> address_region::New<TaggedUnion<T>, *mut Isolate> for Handle<T> {
+impl<T: Copy> New<TaggedUnion<T>, *mut Isolate> for Handle<T> {
     #[inline(always)]
     unsafe fn new(object: TaggedUnion<T>, isolate: *mut Isolate) -> Self {
-        Handle::<T>::with_object_tagged(object, isolate)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl<T: Copy> address_region::New<TaggedUnion<T, TaggedObject>, *mut Isolate> for Handle<T> {
-    #[inline(always)]
-    unsafe fn new(object: TaggedUnion<T, TaggedObject>, isolate: *mut Isolate) -> Self {
         Handle::<T>::with_object_tagged_2(object, isolate)
     }
 }
 
 #[cfg(feature = "v8")]
-impl<T: Copy> address_region::New<Tagged<T>, *mut LocalIsolate> for Handle<T> {
+impl<T: Copy> New<TaggedUnion<T, TaggedObject>, *mut Isolate> for Handle<T> {
+    #[inline(always)]
+    unsafe fn new(object: TaggedUnion<T, TaggedObject>, isolate: *mut Isolate) -> Self {
+        Handle::<T>::with_object_tagged(object, isolate)
+    }
+}
+
+#[cfg(feature = "v8")]
+impl<T: Copy> New<Tagged<T>, *mut LocalIsolate> for Handle<T> {
     #[inline(always)]
     unsafe fn new(object: Tagged<T>, isolate: *mut LocalIsolate) -> Self {
         Handle::<T>::with_object_local_isolate(object, isolate)
@@ -2553,39 +2203,16 @@ impl<T: Copy> address_region::New<Tagged<T>, *mut LocalIsolate> for Handle<T> {
 }
 
 #[cfg(feature = "v8")]
-impl address_region::New<TaggedHeapObject, *mut LocalIsolate> for Handle<HeapObject> {
-    #[inline(always)]
-    unsafe fn new(object: TaggedHeapObject, isolate: *mut LocalIsolate) -> Self {
-        Handle::<HeapObject>::with_object_local_isolate_heap_object(object, isolate)
-    }
-}
+rt::forward!(Handle<HeapObject> as New<TaggedHeapObject, *mut LocalIsolate>: new(object: TaggedHeapObject, isolate: *mut LocalIsolate) -> Self = Handle::<HeapObject>::with_object_local_isolate_heap_object);
+#[cfg(feature = "v8")]
+rt::forward!(Handle<Object> as New<TaggedObject, *mut LocalIsolate>: new(object: TaggedObject, isolate: *mut LocalIsolate) -> Self = Handle::<Object>::with_object_local_isolate_object);
+#[cfg(feature = "v8")]
+rt::forward!(Handle<ReadOnly<Undefined>> as New<TaggedReadOnly<ReadOnly<Undefined>, Tagged<Undefined>>, *mut LocalIsolate>: new(object: TaggedReadOnly<ReadOnly<Undefined>, Tagged<Undefined>>, isolate: *mut LocalIsolate) -> Self = Handle::<ReadOnly<Undefined>>::with_object_local_isolate_undefined);
+#[cfg(feature = "v8")]
+rt::forward!(Handle<Smi> as New<TaggedSmi, *mut LocalIsolate>: new(object: TaggedSmi, isolate: *mut LocalIsolate) -> Self = Handle::<Smi>::with_object_local_isolate_smi);
 
 #[cfg(feature = "v8")]
-impl address_region::New<TaggedObject, *mut LocalIsolate> for Handle<Object> {
-    #[inline(always)]
-    unsafe fn new(object: TaggedObject, isolate: *mut LocalIsolate) -> Self {
-        Handle::<Object>::with_object_local_isolate_object(object, isolate)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl address_region::New<TaggedUndefinedReadOnly, *mut LocalIsolate> for Handle<ReadOnly<Undefined>> {
-    #[inline(always)]
-    unsafe fn new(object: TaggedUndefinedReadOnly, isolate: *mut LocalIsolate) -> Self {
-        Handle::<ReadOnly<Undefined>>::with_object_local_isolate_undefined(object, isolate)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl address_region::New<TaggedSmi, *mut LocalIsolate> for Handle<Smi> {
-    #[inline(always)]
-    unsafe fn new(object: TaggedSmi, isolate: *mut LocalIsolate) -> Self {
-        Handle::<Smi>::with_object_local_isolate_smi(object, isolate)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl<T: Copy> address_region::New<Tagged<T>, *mut LocalHeap> for Handle<T> {
+impl<T: Copy> New<Tagged<T>, *mut LocalHeap> for Handle<T> {
     #[inline(always)]
     unsafe fn new(object: Tagged<T>, local_heap: *mut LocalHeap) -> Self {
         Handle::<T>::with_object_and_local_heap(object, local_heap)
@@ -2593,46 +2220,29 @@ impl<T: Copy> address_region::New<Tagged<T>, *mut LocalHeap> for Handle<T> {
 }
 
 #[cfg(feature = "v8")]
-impl address_region::New<TaggedHeapObject, *mut LocalHeap> for Handle<HeapObject> {
-    #[inline(always)]
-    unsafe fn new(object: TaggedHeapObject, local_heap: *mut LocalHeap) -> Self {
-        Handle::<HeapObject>::with_object_and_local_heap_heap_object(object, local_heap)
-    }
-}
-
+rt::forward!(Handle<HeapObject> as New<TaggedHeapObject, *mut LocalHeap>: new(object: TaggedHeapObject, local_heap: *mut LocalHeap) -> Self = Handle::<HeapObject>::with_object_and_local_heap_heap_object);
 #[cfg(feature = "v8")]
-impl address_region::New<TaggedObject, *mut LocalHeap> for Handle<Object> {
-    #[inline(always)]
-    unsafe fn new(object: TaggedObject, local_heap: *mut LocalHeap) -> Self {
-        Handle::<Object>::with_object_and_local_heap_object(object, local_heap)
-    }
-}
-
+rt::forward!(Handle<Object> as New<TaggedObject, *mut LocalHeap>: new(object: TaggedObject, local_heap: *mut LocalHeap) -> Self = Handle::<Object>::with_object_and_local_heap_object);
 #[cfg(feature = "unittests")]
-impl address_region::New<TaggedSmi, *mut LocalHeap> for Handle<Smi> {
-    #[inline(always)]
-    unsafe fn new(object: TaggedSmi, local_heap: *mut LocalHeap) -> Self {
-        Handle::<Smi>::with_object_and_local_heap_smi(object, local_heap)
-    }
+rt::forward!(Handle<Smi> as New<TaggedSmi, *mut LocalHeap>: new(object: TaggedSmi, local_heap: *mut LocalHeap) -> Self = Handle::<Smi>::with_object_and_local_heap_smi);
+
+pub trait New<T, U>: Sized {
+    unsafe fn new(object: T, isolate: U) -> Self;
 }
 
 #[cfg(feature = "v8")]
 #[inline(always)]
 pub unsafe fn handle<T: Copy, T_2: Copy>(object: T, isolate: *mut Isolate) -> Handle<T_2>
 where
-    Handle<T_2>: address_region::New<T, *mut Isolate>,
+    Handle<T_2>: New<T, *mut Isolate>,
 {
-    <Handle<T_2> as address_region::New<T, *mut Isolate>>::new(object, isolate)
-}
-
-pub trait Handle_2<T, T_2>: Sized {
-    unsafe fn handle(object: Self, isolate: *mut T) -> Handle<T_2>;
+    <Handle<T_2> as New<T, *mut Isolate>>::new(object, isolate)
 }
 
 #[cfg(feature = "v8")]
-impl<T_2: Copy, T: Copy> Handle_2<Isolate, T_2> for T
+impl<T_2: Copy, T: Copy> modules::Handle<Isolate, T_2> for T
 where
-    Handle<T_2>: address_region::New<Self, *mut Isolate>,
+    Handle<T_2>: New<Self, *mut Isolate>,
 {
     #[inline(always)]
     unsafe fn handle(object: Self, isolate: *mut Isolate) -> Handle<T_2> { handle::<T, T_2>(object, isolate) }
@@ -2642,15 +2252,15 @@ where
 #[inline(always)]
 pub unsafe fn handle_local_isolate<T: Copy, T_2: Copy>(object: T, isolate: *mut LocalIsolate) -> Handle<T_2>
 where
-    Handle<T_2>: address_region::New<T, *mut LocalIsolate>,
+    Handle<T_2>: New<T, *mut LocalIsolate>,
 {
-    <Handle<T_2> as address_region::New<T, *mut LocalIsolate>>::new(object, isolate)
+    <Handle<T_2> as New<T, *mut LocalIsolate>>::new(object, isolate)
 }
 
 #[cfg(feature = "v8")]
-impl<T_2: Copy, T: Copy> Handle_2<LocalIsolate, T_2> for T
+impl<T_2: Copy, T: Copy> modules::Handle<LocalIsolate, T_2> for T
 where
-    Handle<T_2>: address_region::New<Self, *mut LocalIsolate>,
+    Handle<T_2>: New<Self, *mut LocalIsolate>,
 {
     #[inline(always)]
     unsafe fn handle(object: Self, isolate: *mut LocalIsolate) -> Handle<T_2> {
@@ -2662,9 +2272,9 @@ where
 #[inline(always)]
 pub unsafe fn handle_local_heap<T: Copy, T_2: Copy>(object: T, local_heap: *mut LocalHeap) -> Handle<T_2>
 where
-    Handle<T_2>: address_region::New<T, *mut LocalHeap>,
+    Handle<T_2>: New<T, *mut LocalHeap>,
 {
-    <Handle<T_2> as address_region::New<T, *mut LocalHeap>>::new(object, local_heap)
+    <Handle<T_2> as New<T, *mut LocalHeap>>::new(object, local_heap)
 }
 
 #[cfg(feature = "v8")]
@@ -2673,12 +2283,8 @@ pub unsafe fn handle_ptr<T: Copy>(object: *const T, isolate: *mut Isolate) -> Ha
     handle::<Tagged<T>, T>(<Tagged<T>>::from_ptr(object), isolate)
 }
 
-pub trait Handle_3<T, T_2>: Sized {
-    unsafe fn handle(object: Self, isolate: *mut T) -> Handle<T_2>;
-}
-
 #[cfg(feature = "v8")]
-impl<T: Copy> Handle_3<Isolate, T> for *const T {
+impl<T: Copy> factory_base::Handle<Isolate, T> for *const T {
     #[inline(always)]
     unsafe fn handle(object: Self, isolate: *mut Isolate) -> Handle<T> { handle_ptr::<T>(object, isolate) }
 }
@@ -2690,7 +2296,7 @@ pub unsafe fn handle_ptr_local_isolate<T: Copy>(object: *const T, isolate: *mut 
 }
 
 #[cfg(feature = "v8")]
-impl<T: Copy> Handle_3<LocalIsolate, T> for *const T {
+impl<T: Copy> factory_base::Handle<LocalIsolate, T> for *const T {
     #[inline(always)]
     unsafe fn handle(object: Self, isolate: *mut LocalIsolate) -> Handle<T> {
         handle_ptr_local_isolate::<T>(object, isolate)
@@ -2699,73 +2305,28 @@ impl<T: Copy> Handle_3<LocalIsolate, T> for *const T {
 
 #[cfg(feature = "v8")]
 #[inline]
-pub unsafe fn print_code<T: Copy>(os: *mut basic_ostream, handle: Handle<T>) -> *mut basic_ostream {
+pub unsafe fn print_code<T: Copy>(os: *mut ostream, handle: Handle<T>) -> *mut ostream {
     print_brief(os, &Brief::new::<{ HeapObjectReferenceType::STRONG as i32 }>(handle.deref().base.base))
 }
 
-pub trait PrintArrayType<T, T_2>: Sized {
-    unsafe fn print_array_type(os: *mut basic_ostream, t: T) -> *mut basic_ostream;
-}
-
 #[cfg(feature = "v8")]
-impl PrintArrayType<Handle<Code>, Code> for *mut basic_ostream {
-    #[inline(always)]
-    unsafe fn print_array_type(os: Self, handle: Handle<Code>) -> Self { print_code::<Code>(os, handle) }
-}
-
+rt::forward!(*mut ostream as PrintArrayType<Handle<Code>, Code>: print_array_type(os: Self, handle: Handle<Code>) -> Self = print_code::<Code>);
 #[cfg(feature = "v8")]
-impl PrintArrayType<Handle<FeedbackCell>, FeedbackCell> for *mut basic_ostream {
-    #[inline(always)]
-    unsafe fn print_array_type(os: Self, handle: Handle<FeedbackCell>) -> Self {
-        print_code::<FeedbackCell>(os, handle)
-    }
-}
-
+rt::forward!(*mut ostream as PrintArrayType<Handle<FeedbackCell>, FeedbackCell>: print_array_type(os: Self, handle: Handle<FeedbackCell>) -> Self = print_code::<FeedbackCell>);
 #[cfg(feature = "v8")]
-impl PrintArrayType<Handle<FunctionTemplateInfo>, FunctionTemplateInfo> for *mut basic_ostream {
-    #[inline(always)]
-    unsafe fn print_array_type(os: Self, handle: Handle<FunctionTemplateInfo>) -> Self {
-        print_code::<FunctionTemplateInfo>(os, handle)
-    }
-}
-
+rt::forward!(*mut ostream as PrintArrayType<Handle<FunctionTemplateInfo>, FunctionTemplateInfo>: print_array_type(os: Self, handle: Handle<FunctionTemplateInfo>) -> Self = print_code::<FunctionTemplateInfo>);
 #[cfg(feature = "v8")]
-impl PrintArrayType<Handle<JSObject>, JSObject> for *mut basic_ostream {
-    #[inline(always)]
-    unsafe fn print_array_type(os: Self, handle: Handle<JSObject>) -> Self { print_code::<JSObject>(os, handle) }
-}
-
+rt::forward!(*mut ostream as PrintArrayType<Handle<JSObject>, JSObject>: print_array_type(os: Self, handle: Handle<JSObject>) -> Self = print_code::<JSObject>);
 #[cfg(feature = "v8")]
-impl PrintArrayType<Handle<Map>, Map> for *mut basic_ostream {
-    #[inline(always)]
-    unsafe fn print_array_type(os: Self, handle: Handle<Map>) -> Self { print_code::<Map>(os, handle) }
-}
-
+rt::forward!(*mut ostream as PrintArrayType<Handle<Map>, Map>: print_array_type(os: Self, handle: Handle<Map>) -> Self = print_code::<Map>);
 #[cfg(feature = "v8")]
-impl PrintArrayType<Handle<Name>, Name> for *mut basic_ostream {
-    #[inline(always)]
-    unsafe fn print_array_type(os: Self, handle: Handle<Name>) -> Self { print_code::<Name>(os, handle) }
-}
-
+rt::forward!(*mut ostream as PrintArrayType<Handle<Name>, Name>: print_array_type(os: Self, handle: Handle<Name>) -> Self = print_code::<Name>);
 #[cfg(feature = "v8")]
-impl PrintArrayType<Handle<SharedFunctionInfo>, SharedFunctionInfo> for *mut basic_ostream {
-    #[inline(always)]
-    unsafe fn print_array_type(os: Self, handle: Handle<SharedFunctionInfo>) -> Self {
-        print_code::<SharedFunctionInfo>(os, handle)
-    }
-}
-
+rt::forward!(*mut ostream as PrintArrayType<Handle<SharedFunctionInfo>, SharedFunctionInfo>: print_array_type(os: Self, handle: Handle<SharedFunctionInfo>) -> Self = print_code::<SharedFunctionInfo>);
 #[cfg(feature = "v8")]
-impl PrintArrayType<Handle<HeapObject>, HeapObject> for *mut basic_ostream {
-    #[inline(always)]
-    unsafe fn print_array_type(os: Self, handle: Handle<HeapObject>) -> Self { print_heap_object(os, handle) }
-}
-
+rt::forward!(*mut ostream as PrintArrayType<Handle<HeapObject>, HeapObject>: print_array_type(os: Self, handle: Handle<HeapObject>) -> Self = print_heap_object);
 #[cfg(feature = "v8")]
-impl PrintArrayType<Handle<UnionPropertyCell>, UnionPropertyCell> for *mut basic_ostream {
-    #[inline(always)]
-    unsafe fn print_array_type(os: Self, handle: Handle<UnionPropertyCell>) -> Self { print_map(os, handle) }
-}
+rt::forward!(*mut ostream as PrintArrayType<Handle<UnionContextCell>, UnionContextCell>: print_array_type(os: Self, handle: Handle<UnionContextCell>) -> Self = print_map);
 
 #[cfg(feature = "v8")]
 #[inline]
@@ -2793,7 +2354,7 @@ pub unsafe fn is_direct_handle_union<U: Copy, T: Copy, V: Copy>(value: DirectHan
 where
     V: AllowFrom<TaggedHeapObject, ()>,
 {
-    is_union_tagged::<U, TaggedHeapObject, T, V, ()>(value.deref_2())
+    is_union_tagged::<U, TaggedHeapObject, T, V, ()>(value.deref_3())
 }
 
 #[cfg(feature = "v8")]
@@ -2809,9 +2370,14 @@ where
 #[inline]
 pub unsafe fn is_direct_handle_in_state<U: Copy>(value: DirectHandle<U>) -> bool
 where
-    CastTraitsInState<ModuleInStateLinkingSourceTextModule>: module::AllowFrom<U>,
+    CastTraitsInState<
+        InState2<SourceTextModule, { ModuleStatus::PreLinking as i32 }, { ModuleStatus::Linking as i32 }>,
+    >: AllowFromModule<U>,
 {
-    casting::is_in_state::<U, ModuleInStateLinkingSourceTextModule>(value.deref())
+    casting::is_in_state::<
+        U,
+        InState2<SourceTextModule, { ModuleStatus::PreLinking as i32 }, { ModuleStatus::Linking as i32 }>,
+    >(value.deref())
 }
 
 #[inline]
@@ -2819,6 +2385,7 @@ pub unsafe fn unchecked_cast_direct_handle<From: Copy, To: Copy>(value: DirectHa
     DirectHandle::<To>::from_handle(unchecked_cast::<From, To>(value.handle))
 }
 
+#[cfg(feature = "v8")]
 impl<To: Copy, From: Copy> UncheckedCast<DirectHandle<To>, To, From> for DirectHandle<From> {
     #[inline(always)]
     unsafe fn unchecked_cast(value: Self) -> DirectHandle<To> { unchecked_cast_direct_handle::<From, To>(value) }
@@ -2826,12 +2393,12 @@ impl<To: Copy, From: Copy> UncheckedCast<DirectHandle<To>, To, From> for DirectH
 
 #[cfg(feature = "v8")]
 #[inline]
-pub unsafe fn print_property_cell<T: Copy>(os: *mut basic_ostream, handle: DirectHandle<T>) -> *mut basic_ostream {
+pub unsafe fn print_property_cell<T: Copy>(os: *mut ostream, handle: DirectHandle<T>) -> *mut ostream {
     print_brief(os, &Brief::new::<{ HeapObjectReferenceType::STRONG as i32 }>(handle.deref().base.base))
 }
 
 #[cfg(feature = "v8")]
-impl<T: Copy> PrintArrayType<DirectHandle<T>, T> for *mut basic_ostream {
+impl<T: Copy> PrintArrayType<DirectHandle<T>, T> for *mut ostream {
     #[inline(always)]
     unsafe fn print_array_type(os: Self, handle: DirectHandle<T>) -> Self { print_property_cell::<T>(os, handle) }
 }
@@ -2840,19 +2407,15 @@ impl<T: Copy> PrintArrayType<DirectHandle<T>, T> for *mut basic_ostream {
 #[inline(always)]
 pub unsafe fn direct_handle_tagged<T: Copy, T_2: Copy>(object: T, isolate: *mut Isolate) -> DirectHandle<T_2>
 where
-    DirectHandle<T_2>: New<T>,
+    DirectHandle<T_2>: compiler::New<T, Isolate>,
 {
-    <DirectHandle<T_2> as New<T>>::new(object, isolate)
-}
-
-pub trait DirectHandle_2<T, T_2>: Sized {
-    unsafe fn direct_handle(object: Self, isolate: *mut T) -> DirectHandle<T_2>;
+    <DirectHandle<T_2> as compiler::New<T, Isolate>>::new(object, isolate)
 }
 
 #[cfg(feature = "v8")]
-impl<T_2: Copy, T: Copy> DirectHandle_2<Isolate, T_2> for T
+impl<T_2: Copy, T: Copy> ast::DirectHandle<Isolate, T_2> for T
 where
-    DirectHandle<T_2>: New<Self>,
+    DirectHandle<T_2>: compiler::New<Self, Isolate>,
 {
     #[inline(always)]
     unsafe fn direct_handle(object: Self, isolate: *mut Isolate) -> DirectHandle<T_2> {
@@ -2867,15 +2430,15 @@ pub unsafe fn direct_handle_tagged_local_isolate<T: Copy, T_2: Copy>(
     isolate: *mut LocalIsolate,
 ) -> DirectHandle<T_2>
 where
-    Handle<T_2>: address_region::New<T, *mut LocalIsolate>,
+    Handle<T_2>: New<T, *mut LocalIsolate>,
 {
     DirectHandle::<T_2>::with_object_local_isolate::<T>(object, isolate)
 }
 
 #[cfg(feature = "v8")]
-impl<T_2: Copy, T: Copy> DirectHandle_2<LocalIsolate, T_2> for T
+impl<T_2: Copy, T: Copy> ast::DirectHandle<LocalIsolate, T_2> for T
 where
-    Handle<T_2>: address_region::New<Self, *mut LocalIsolate>,
+    Handle<T_2>: New<Self, *mut LocalIsolate>,
 {
     #[inline(always)]
     unsafe fn direct_handle(object: Self, isolate: *mut LocalIsolate) -> DirectHandle<T_2> {
@@ -2898,12 +2461,8 @@ pub unsafe fn direct_handle_ptr<T: Copy>(object: *const T, isolate: *mut Isolate
     direct_handle_tagged::<Tagged<T>, T>(<Tagged<T>>::from_ptr(object), isolate)
 }
 
-pub trait DirectHandle_3<T, T_2>: Sized {
-    unsafe fn direct_handle(object: Self, isolate: *mut T) -> DirectHandle<T_2>;
-}
-
 #[cfg(feature = "v8")]
-impl<T: Copy> DirectHandle_3<Isolate, T> for *const T {
+impl<T: Copy> factory_base::DirectHandle<Isolate, T> for *const T {
     #[inline(always)]
     unsafe fn direct_handle(object: Self, isolate: *mut Isolate) -> DirectHandle<T> {
         direct_handle_ptr::<T>(object, isolate)
@@ -2920,7 +2479,7 @@ pub unsafe fn direct_handle_ptr_local_isolate<T: Copy>(
 }
 
 #[cfg(feature = "v8")]
-impl<T: Copy> DirectHandle_3<LocalIsolate, T> for *const T {
+impl<T: Copy> factory_base::DirectHandle<LocalIsolate, T> for *const T {
     #[inline(always)]
     unsafe fn direct_handle(object: Self, isolate: *mut LocalIsolate) -> DirectHandle<T> {
         direct_handle_ptr_local_isolate::<T>(object, isolate)
@@ -2939,10 +2498,7 @@ impl HandleScope {
 }
 
 #[cfg(feature = "v8")]
-impl modules_fuzztest::New<*mut Isolate, false, (), (), (), false> for HandleScope {
-    #[inline(always)]
-    unsafe fn new(isolate: *mut Isolate) -> Self { HandleScope::new(isolate) }
-}
+rt::forward!(HandleScope as NewWithZone<*mut Isolate, (), false, (), (), false>: new(isolate: *mut Isolate) -> Self = Self::new);
 
 #[cfg(feature = "v8")]
 impl HandleScope {
@@ -2963,10 +2519,7 @@ impl HandleScope {
 }
 
 #[cfg(feature = "v8")]
-impl Destroy<(), (), (), 0, 0, 0> for HandleScope {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { HandleScope::destroy(this) }
-}
+rt::forward!(HandleScope as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 #[cfg(feature = "v8")]
 impl HandleScope {
@@ -2987,7 +2540,7 @@ impl HandleScope {
     #[inline(always)]
     pub unsafe fn close_scope(isolate: *mut Isolate, mut prev_next: *mut usize, prev_limit: *mut usize) {
         let current = Isolate::handle_scope_data(isolate);
-        swap_ref::<*mut usize>(&raw mut (*current).next, &raw mut prev_next);
+        swap_mut::<*mut usize>(&raw mut (*current).next, &raw mut prev_next);
         (*current).level_ = (*current).level_.wrapping_sub(1);
         let mut limit = prev_next;
         if (*current).limit != prev_limit {

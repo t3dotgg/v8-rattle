@@ -16,9 +16,10 @@
 
 use crate::lib::absl::types::source_location::{PrivateTag, SourceLocation};
 use crate::lib::absl::types::span::Span;
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::basic_string_view;
-use crate::lib::vector::VectorWasmType;
+use crate::lib::memory::allocator;
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
+use crate::lib::vector::vector;
 use crate::third_party::abseil_cpp::absl::status::internal::statusor_internal::OperatorBase;
 use crate::third_party::abseil_cpp::absl::status::status::{Status, ok_status, unknown_error};
 use crate::third_party::abseil_cpp::absl::status::statusor::StatusOr;
@@ -40,13 +41,13 @@ pub struct RemoteFile {
 // a specific file system.
 
 /// Appends characters from 'contents' to 'f'.
-pub unsafe fn remote_file_append(ret: *mut Status, f: *mut RemoteFile, contents: *const basic_string<i8>) {
+pub unsafe fn remote_file_append(ret: *mut Status, f: *mut RemoteFile, contents: *const string) {
     remote_file_oss::remote_file_append(ret, f, as_byte_span_string(contents));
 }
 
 /// Reads all current contents of 'f' into 'contents'.
-pub unsafe fn remote_file_read(ret: *mut Status, f: *mut RemoteFile, contents: *mut basic_string<i8>) {
-    rt::scoped!(VectorWasmType, contents_ba = VectorWasmType::new());
+pub unsafe fn remote_file_read(ret: *mut Status, f: *mut RemoteFile, contents: *mut string) {
+    rt::scoped!(vector<u8, allocator<u8>>, contents_ba = vector::<u8, allocator<u8>>::new());
     {
         remote_file_oss::remote_file_read(ret, f, &raw mut contents_ba);
         let _status_value = rt::guard(ret);
@@ -55,45 +56,33 @@ pub unsafe fn remote_file_read(ret: *mut Status, f: *mut RemoteFile, contents: *
             return;
         }
     }
-    <basic_string<i8>>::assign_str_wrap_iter::<u8>(
+    string::assign_str_wrap_iter::<u8>(
         contents,
-        VectorWasmType::cbegin(&raw const contents_ba),
-        VectorWasmType::cend(&raw const contents_ba),
+        vector::<u8, allocator<u8>>::cbegin(&raw const contents_ba),
+        vector::<u8, allocator<u8>>::cend(&raw const contents_ba),
     );
     ok_status(ret);
 }
 
 /// Sets the contents of the file at 'path' to 'contents'.
-pub unsafe fn remote_file_set_contents(
-    ret: *mut Status,
-    path: basic_string_view<i8, CharTraitsI8>,
-    contents: *const basic_string<i8>,
-) {
+pub unsafe fn remote_file_set_contents(ret: *mut Status, path: string_view, contents: *const string) {
     remote_file_set_contents_u8(ret, path, as_byte_span_string(contents));
 }
 
 /// Sets the contents of the file at 'path' to 'contents'.
-pub unsafe fn remote_file_set_contents_u8(
-    ret: *mut Status,
-    path: basic_string_view<i8, CharTraitsI8>,
-    contents: Span<u8>,
-) {
+pub unsafe fn remote_file_set_contents_u8(ret: *mut Status, path: string_view, contents: Span<u8>) {
     let mut value_or = rt::room!(StatusOr<*mut RemoteFile>);
     remote_file_open(&raw mut value_or, path, c"w".as_ptr());
     let _value_or = rt::guard(&raw mut value_or);
     if !<StatusOr<*mut RemoteFile>>::ok(&raw const value_or) {
-        <StatusOr<*mut RemoteFile>>::status_mut(ret, &raw mut value_or);
+        <StatusOr<*mut RemoteFile>>::status_move(ret, &raw mut value_or);
         return;
     }
     let file = *OperatorBase::<*mut RemoteFile>::value(&raw mut value_or as *mut OperatorBase<*mut RemoteFile>);
     if file.is_null() {
         unknown_error(
             ret,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"RemoteFileOpen returned an OK status but a nullptr RemoteFile*".as_ptr(),
-                __size: 62,
-                _of: std::marker::PhantomData,
-            },
+            string_view::of(c"RemoteFileOpen returned an OK status but a nullptr RemoteFile*"),
             SourceLocation::current(
                 rt::zeroed!(PrivateTag),
                 51,
@@ -122,27 +111,19 @@ pub unsafe fn remote_file_set_contents_u8(
 }
 
 /// Reads the contents of the file at 'path' into 'contents'.
-pub unsafe fn remote_file_get_contents(
-    ret: *mut Status,
-    path: basic_string_view<i8, CharTraitsI8>,
-    contents: *mut VectorWasmType,
-) {
+pub unsafe fn remote_file_get_contents(ret: *mut Status, path: string_view, contents: *mut vector<u8, allocator<u8>>) {
     let mut value_or = rt::room!(StatusOr<*mut RemoteFile>);
     remote_file_open(&raw mut value_or, path, c"r".as_ptr());
     let _value_or = rt::guard(&raw mut value_or);
     if !<StatusOr<*mut RemoteFile>>::ok(&raw const value_or) {
-        <StatusOr<*mut RemoteFile>>::status_mut(ret, &raw mut value_or);
+        <StatusOr<*mut RemoteFile>>::status_move(ret, &raw mut value_or);
         return;
     }
     let file = *OperatorBase::<*mut RemoteFile>::value(&raw mut value_or as *mut OperatorBase<*mut RemoteFile>);
     if file.is_null() {
         unknown_error(
             ret,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"RemoteFileOpen returned an OK status but a nullptr RemoteFile*".as_ptr(),
-                __size: 62,
-                _of: std::marker::PhantomData,
-            },
+            string_view::of(c"RemoteFileOpen returned an OK status but a nullptr RemoteFile*"),
             SourceLocation::current(
                 rt::zeroed!(PrivateTag),
                 62,
@@ -163,27 +144,19 @@ pub unsafe fn remote_file_get_contents(
 }
 
 /// Reads the contents of the file at 'path' into 'contents'.
-pub unsafe fn remote_file_get_contents_string(
-    ret: *mut Status,
-    path: basic_string_view<i8, CharTraitsI8>,
-    contents: *mut basic_string<i8>,
-) {
+pub unsafe fn remote_file_get_contents_string(ret: *mut Status, path: string_view, contents: *mut string) {
     let mut value_or = rt::room!(StatusOr<*mut RemoteFile>);
     remote_file_open(&raw mut value_or, path, c"r".as_ptr());
     let _value_or = rt::guard(&raw mut value_or);
     if !<StatusOr<*mut RemoteFile>>::ok(&raw const value_or) {
-        <StatusOr<*mut RemoteFile>>::status_mut(ret, &raw mut value_or);
+        <StatusOr<*mut RemoteFile>>::status_move(ret, &raw mut value_or);
         return;
     }
     let file = *OperatorBase::<*mut RemoteFile>::value(&raw mut value_or as *mut OperatorBase<*mut RemoteFile>);
     if file.is_null() {
         unknown_error(
             ret,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"RemoteFileOpen returned an OK status but a nullptr RemoteFile*".as_ptr(),
-                __size: 62,
-                _of: std::marker::PhantomData,
-            },
+            string_view::of(c"RemoteFileOpen returned an OK status but a nullptr RemoteFile*"),
             SourceLocation::current(
                 rt::zeroed!(PrivateTag),
                 73,

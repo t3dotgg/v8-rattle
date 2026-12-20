@@ -4,13 +4,13 @@
 //
 // From src/base/vector.h
 
-use crate::lib::string::basic_string;
+use crate::lib::string::string;
 use crate::src::base::vector::{ConstVector, Vector};
 use crate::test_::cctest::copies::lib::algorithm::equal;
 
-impl Vector<basic_string<i8>> {
+impl Vector<string> {
     #[inline]
-    pub unsafe fn eq_string(self, other: ConstVector<basic_string<i8>>) -> bool {
+    pub unsafe fn eq_as_string(self, other: ConstVector<string>) -> bool {
         equal(self.begin(), self.end(), other.begin(), other.end())
     }
 }

@@ -24,11 +24,11 @@
 // From third_party/abseil-cpp/absl/random/bit_gen_ref.h
 
 use crate::lib::absl::base::fast_type_id::FastTypeIdType;
-use crate::lib::absl::random::internal::fast_uniform_bits::{
-    FastUniformBits, GENERATE_ITERS_MT19937, GENERATE_SHIFT_MT19937,
+use crate::lib::absl::random::internal::fast_uniform_bits::{Call, FastUniformBits};
+use crate::lib::random::Mt19937;
+use crate::test_::unittests::copies::lib::absl::random::internal::fast_uniform_bits::{
+    GENERATE_ITERS_MT19937, GENERATE_MIN_MT19937, GENERATE_SHIFT_MT19937,
 };
-use crate::lib::random::MersenneTwisterEngine32;
-use crate::third_party::fuzztest::src::fuzztest::internal::fuzzing_mock_stream::Call;
 
 /// -----------------------------------------------------------------------------
 /// absl::BitGenRef
@@ -52,7 +52,6 @@ use crate::third_party::fuzztest::src::fuzztest::internal::fuzzing_mock_stream::
 ///    void TakesBitGenRef(absl::BitGenRef gen) {
 ///      int x = absl::uniform<int>(gen, 0, 1000);
 ///    }
-///
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BitGenRef {
@@ -63,7 +62,7 @@ pub struct BitGenRef {
 
 impl BitGenRef {
     #[inline]
-    pub unsafe fn new(gen_: *mut MersenneTwisterEngine32) -> Self {
+    pub unsafe fn new(gen_: *mut Mt19937) -> Self {
         Self {
             t_erased_gen_ptr: gen_ as usize,
             mock_call: rt::c_callback(Some(
@@ -81,10 +80,12 @@ impl BitGenRef {
         // Ensure that the return values from operator() fill the entire
         // range promised by result_type, min() and max().
         let mut fast_uniform_bits = rt::room!(FastUniformBits<usize>);
-        FastUniformBits::<usize>::call::<MersenneTwisterEngine32, { GENERATE_ITERS_MT19937 }, { GENERATE_SHIFT_MT19937 }>(
-            &raw mut fast_uniform_bits,
-            ptr as *mut MersenneTwisterEngine32,
-        )
+        FastUniformBits::<usize>::call::<
+            Mt19937,
+            { GENERATE_MIN_MT19937 },
+            { GENERATE_ITERS_MT19937 },
+            { GENERATE_SHIFT_MT19937 },
+        >(&raw mut fast_uniform_bits, ptr as *mut Mt19937)
     }
 
     #[inline]
@@ -116,7 +117,4 @@ impl BitGenRef {
     }
 }
 
-impl Call for BitGenRef {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self) -> usize { BitGenRef::call(this) }
-}
+rt::forward!(BitGenRef as Call: call(this: *mut Self) -> usize = Self::call);

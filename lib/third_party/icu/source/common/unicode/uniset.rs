@@ -12,11 +12,10 @@
 //
 // From third_party/icu/source/common/unicode/uniset.h
 
-use crate::imports::{contains_none_i32, destroy_12};
+use crate::imports::{contains_none_i32, dispose_11};
 use crate::lib::third_party::icu::source::common::unicode::unifilt::UnicodeFilter;
 use crate::opaque::{BMPSet, UVector, UnicodeSetStringSpan};
 
-/// *
 /// A mutable set of Unicode characters and multicharacter strings.  Objects of this class
 /// represent <em>character classes</em> used in regular expressions.
 /// A character specifies a subset of Unicode code points.  Legal
@@ -277,7 +276,6 @@ pub struct UnicodeSet {
     pub buffer: *mut i32,
     /// capacity of buffer
     pub buffer_capacity: i32,
-    /// *
     /// The pattern representation of this set.  This may not be the
     /// most economical pattern.  It is the pattern supplied to
     /// applyPattern(), with variables substituted and whitespace
@@ -290,7 +288,6 @@ pub struct UnicodeSet {
     /// maintained in sorted order
     pub strings: *mut UVector,
     pub string_span: *mut UnicodeSetStringSpan,
-    /// *
     /// Initial list array.
     /// Avoids some heap allocations, and list is never nullptr.
     /// Increases the object size a bit.
@@ -298,7 +295,6 @@ pub struct UnicodeSet {
 }
 
 impl UnicodeSet {
-    /// *
     /// Enough for sets with few ranges.
     /// For example, White_Space has 10 ranges, list length 21.
     pub const INITIAL_CAPACITY: i32 = 25;
@@ -306,11 +302,10 @@ impl UnicodeSet {
 
 impl rt::Destroy for UnicodeSet {
     #[inline(always)]
-    unsafe fn destroy(this: *mut UnicodeSet) { destroy_12(this) }
+    unsafe fn destroy(this: *mut UnicodeSet) { dispose_11(this) }
 }
 
 impl UnicodeSet {
-    /// *
     /// Returns true if this set contains one or more of the characters
     /// in the given range.
     /// @param start first character, inclusive, of the range

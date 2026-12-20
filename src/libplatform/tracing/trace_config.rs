@@ -4,44 +4,39 @@
 //
 // From src/libplatform/tracing/trace-config.cc
 
-use crate::copies::lib::istream::{basic_istream, getline_with_dlm};
+use crate::copies::lib::istream::{getline_with_dlm, istream};
 use crate::include::libplatform::v8_tracing::TraceConfig;
-use crate::lib::ios::{basic_ios, ios_base};
+use crate::lib::ios::{ios, ios_base};
 use crate::lib::memory::allocator;
-use crate::lib::sstream::basic_stringstream;
-use crate::lib::string::{basic_string, eq};
-use crate::lib::vector::VectorStringAllocator;
+use crate::lib::sstream::stringstream;
+use crate::lib::string::{eq, string};
+use crate::lib::vector::vector;
 
 impl TraceConfig {
     pub unsafe fn create_default_trace_config() -> *mut Self {
         let trace_config = rt::new_at(rt::operator_new(size_of::<Self>()) as *mut Self, Self::new());
-        {
-            rt::temp!(t, basic_string<i8>);
-            <basic_string<i8>>::construct_with_s(t.p(), c"v8".as_ptr(), rt::zeroed!(allocator<i8>));
-            VectorStringAllocator::push_back_move_string_basic_string(
-                &raw mut (*trace_config).included_categories,
-                t.live(),
-            );
-        }
+        vector::<string, allocator<string>>::push_back(
+            &raw mut (*trace_config).included_categories,
+            &mut rt::scoped(string::with_s(c"v8".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+        );
         trace_config
     }
 
     pub unsafe fn is_category_group_enabled(this: *const Self, category_group: *const i8) -> bool {
-        rt::local!(category_stream, basic_stringstream);
-        {
-            rt::temp!(t, basic_string<i8>);
-            <basic_string<i8>>::construct_with_s(t.p(), category_group, rt::zeroed!(allocator<i8>));
-            basic_stringstream::construct_with_s_move(category_stream, t.live(), ios_base::OUT | ios_base::IN);
-        }
-        let _category_stream = rt::guard(category_stream);
-        while basic_ios::good(rt::virtual_base_const::<basic_stringstream, basic_ios>(category_stream, -3)) {
-            rt::object!(basic_string<i8>, category = <basic_string<i8>>::construct());
-            getline_with_dlm(category_stream as *mut basic_istream, category, b',' as i8);
+        rt::object!(
+            category_stream = stringstream::construct_with_s(
+                &mut rt::scoped(string::with_s(category_group, rt::zeroed!(allocator<i8>))).0,
+                ios_base::OUT | ios_base::IN
+            )
+        );
+        while ios::good(rt::virtual_base_const::<stringstream, ios>(category_stream, -3)) {
+            rt::scoped!(string, category = string::new());
+            getline_with_dlm(category_stream as *mut istream, &raw mut category, b',' as i8);
             for included_category in rt::each(
-                VectorStringAllocator::begin_const(&raw const (*this).included_categories).__i,
-                VectorStringAllocator::end_const(&raw const (*this).included_categories).__i,
+                vector::<string, allocator<string>>::begin(&raw const (*this).included_categories).__i,
+                vector::<string, allocator<string>>::end(&raw const (*this).included_categories).__i,
             ) {
-                if eq(category, included_category) {
+                if eq(&raw const category, included_category) {
                     return true;
                 }
             }
@@ -50,10 +45,15 @@ impl TraceConfig {
     }
 
     pub unsafe fn add_included_category(this: *mut Self, included_category: *const i8) {
-        {
-            rt::temp!(t, basic_string<i8>);
-            <basic_string<i8>>::construct_with_s(t.p(), included_category, rt::zeroed!(allocator<i8>));
-            VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*this).included_categories, t.live());
-        }
+        vector::<string, allocator<string>>::push_back(
+            &raw mut (*this).included_categories,
+            &mut rt::scoped(string::with_s(included_category, rt::zeroed!(allocator<i8>))).0,
+        );
     }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../../embed/src/libplatform/tracing/trace_config.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

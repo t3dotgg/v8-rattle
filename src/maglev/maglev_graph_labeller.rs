@@ -5,21 +5,20 @@
 //
 // From src/maglev/maglev-graph-labeller.cc, src/maglev/maglev-graph-labeller.h
 
-use crate::experimental::fuzztests::modules_fuzztest::Destroy;
-use crate::experimental::redline::fast::scope::New;
-use crate::lib::ostream::{basic_ostream, print_str};
-use crate::src::base::address_region::PrintOpcode;
+use crate::include::v8_maybe::{Destroy, New};
+use crate::lib::ostream::{ostream, print_str};
 use crate::src::codegen::source_position::SourcePosition;
 use crate::src::compiler::backend::instruction::print_instruction_operand;
+use crate::src::compiler::operator::PrintOpcode;
 use crate::src::maglev::maglev_compilation_unit::MaglevCompilationUnit;
 use crate::src::maglev::maglev_ir::{ConstInput, NodeBase, VirtualObject, opcode_to_string};
 use crate::src::utils::utils::BytecodeOffset;
 use crate::third_party::abseil_cpp::absl::container::flat_hash_map::{FlatHashMapNodeInfo, FlatHashMapPolicy};
 use crate::third_party::abseil_cpp::absl::container::internal::container_memory::map_slot_type;
 use crate::third_party::abseil_cpp::absl::container::internal::hash_function_defaults::HashEqHash;
-use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_map::RawHashMapNodeInfo;
+use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_map::raw_hash_map;
 use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
-    RawHashSetIteratorNodeBaseNodeBase, RawHashSetNodeInfo, eq_4,
+    RawHashSetIteratorNodeBaseNodeBase, eq_2, raw_hash_set_2,
 };
 
 #[repr(C)]
@@ -37,10 +36,7 @@ impl MaglevGraphLabeller {
     pub unsafe fn destroy(this: *mut Self) { FlatHashMapNodeInfo::destroy::<48>(&raw mut (*this).nodes); }
 }
 
-impl Destroy<(), (), (), 0, 0, 0> for MaglevGraphLabeller {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { MaglevGraphLabeller::destroy(this) }
-}
+rt::forward!(MaglevGraphLabeller as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -85,11 +81,12 @@ impl MaglevGraphLabeller {
         bytecode_offset: BytecodeOffset,
         position: SourcePosition,
     ) {
-        if RawHashSetNodeInfo::emplace::<
+        if raw_hash_set_2::<FlatHashMapPolicy<*const NodeBase, MaglevGraphLabellerNodeInfo>>::emplace::<
             *mut *const NodeBase,
             MaglevGraphLabellerNodeInfo,
             *mut *const NodeBase,
             MaglevGraphLabellerNodeInfo,
+            (),
         >(
             &raw mut (*this).nodes.base.base,
             &raw mut node,
@@ -133,17 +130,17 @@ impl MaglevGraphLabeller {
 
     #[inline]
     pub unsafe fn node_id(this: *mut Self, node: *const NodeBase) -> i32 {
-        (*RawHashMapNodeInfo::index_key(&raw mut (*this).nodes.base, &raw const node)).label
+        (*raw_hash_map::<raw_hash_set_2<FlatHashMapPolicy<*const NodeBase, MaglevGraphLabellerNodeInfo>>>::index_flat_hash_map_policy::<*const NodeBase, MaglevGraphLabellerNodeInfo, RawHashSetIteratorNodeBaseNodeBase, ()>(&raw mut (*this).nodes.base, &raw const node)).label
     }
 
     #[inline]
     pub unsafe fn get_node_provenance(this: *mut Self, node: *const NodeBase) -> *const MaglevGraphLabellerProvenance {
-        &raw const (*RawHashMapNodeInfo::index_key(&raw mut (*this).nodes.base, &raw const node)).provenance
+        &raw const (*raw_hash_map::<raw_hash_set_2<FlatHashMapPolicy<*const NodeBase, MaglevGraphLabellerNodeInfo>>>::index_flat_hash_map_policy::<*const NodeBase, MaglevGraphLabellerNodeInfo, RawHashSetIteratorNodeBaseNodeBase, ()>(&raw mut (*this).nodes.base, &raw const node)).provenance
     }
 
     #[inline]
     pub unsafe fn set_node_line_number(this: *mut Self, node: *const NodeBase, line_number: i32) {
-        (*RawHashMapNodeInfo::index_key(&raw mut (*this).nodes.base, &raw const node)).line_number = line_number;
+        (*raw_hash_map::<raw_hash_set_2<FlatHashMapPolicy<*const NodeBase, MaglevGraphLabellerNodeInfo>>>::index_flat_hash_map_policy::<*const NodeBase, MaglevGraphLabellerNodeInfo, RawHashSetIteratorNodeBaseNodeBase, ()>(&raw mut (*this).nodes.base, &raw const node)).line_number = line_number;
     }
 
     #[inline]
@@ -152,43 +149,43 @@ impl MaglevGraphLabeller {
     #[inline]
     pub unsafe fn print_node_label(
         this: *mut Self,
-        os: *mut basic_ostream,
+        os: *mut ostream,
         mut node: *const NodeBase,
         has_regalloc_data: bool,
     ) {
         if !node.is_null() && NodeBase::is::<{ NodeBase::OPCODE_OF_VIRTUAL_OBJECT as u16 }>(node) {
             // VirtualObjects are unregisted nodes, since they are not attached to
             // the graph, but its inlined allocation is.
-            let vo = NodeBase::cast_const::<VirtualObject>(node);
-            print_str(basic_ostream::shl_u32(print_str(os, c"VO{".as_ptr()), VirtualObject::id(vo)), c"}:".as_ptr());
+            let vo = NodeBase::cast::<VirtualObject>(node);
+            print_str(ostream::shl_u32(print_str(os, c"VO{".as_ptr()), VirtualObject::id(vo)), c"}:".as_ptr());
             node = &raw const (*VirtualObject::allocation(vo)).base.base.base.base.base.base;
         }
-        let node_id_it = RawHashSetNodeInfo::find::<
+        let node_id_it = raw_hash_set_2::<FlatHashMapPolicy<*const NodeBase, MaglevGraphLabellerNodeInfo>>::find_mut::<
             *const NodeBase,
             map_slot_type<*const NodeBase, MaglevGraphLabellerNodeInfo>,
             (),
             (),
             HashEqHash<*const NodeBase>,
         >(&raw mut (*this).nodes.base.base, &raw const node);
-        if eq_4::<
+        if eq_2::<
             FlatHashMapPolicy<*const NodeBase, MaglevGraphLabellerNodeInfo>,
             map_slot_type<*const NodeBase, MaglevGraphLabellerNodeInfo>,
         >(
             &raw const node_id_it,
-            &RawHashSetNodeInfo::end::<map_slot_type<*const NodeBase, MaglevGraphLabellerNodeInfo>>(
-                &raw mut (*this).nodes.base.base,
-            ),
+            &raw_hash_set_2::<FlatHashMapPolicy<*const NodeBase, MaglevGraphLabellerNodeInfo>>::end_mut::<
+                map_slot_type<*const NodeBase, MaglevGraphLabellerNodeInfo>,
+            >(&raw mut (*this).nodes.base.base),
         ) {
             print_str(
-                basic_ostream::shl_void(print_str(os, c"<unregistered node ".as_ptr()), node as *const rt::c_void),
+                ostream::shl_void(print_str(os, c"<unregistered node ".as_ptr()), node as *const rt::c_void),
                 c">".as_ptr(),
             );
             return;
         }
         if has_regalloc_data {
-            print_str(basic_ostream::shl_u32(print_str(os, c"v".as_ptr()), NodeBase::id(node)), c"/".as_ptr());
+            print_str(ostream::shl_u32(print_str(os, c"v".as_ptr()), NodeBase::id(node)), c"/".as_ptr());
         }
-        basic_ostream::shl_i32(
+        ostream::shl_i32(
             print_str(os, c"n".as_ptr()),
             (*RawHashSetIteratorNodeBaseNodeBase::arrow(&raw const node_id_it)).second.label,
         );
@@ -197,7 +194,7 @@ impl MaglevGraphLabeller {
             Self::print_node_label(
                 this,
                 os,
-                &raw const (*NodeBase::input_const(node, 0).node()).base.base,
+                &raw const (*NodeBase::input(node, 0).node()).base.base,
                 has_regalloc_data,
             );
             print_str(os, c"]".as_ptr());
@@ -205,7 +202,7 @@ impl MaglevGraphLabeller {
     }
 
     #[inline]
-    pub unsafe fn print_input(this: *mut Self, os: *mut basic_ostream, input: ConstInput, has_regalloc_data: bool) {
+    pub unsafe fn print_input(this: *mut Self, os: *mut ostream, input: ConstInput, has_regalloc_data: bool) {
         Self::print_node_label(this, os, &raw const (*input.node()).base.base, has_regalloc_data);
         if has_regalloc_data {
             print_instruction_operand(print_str(os, c":".as_ptr()), input.operand());
@@ -213,10 +210,7 @@ impl MaglevGraphLabeller {
     }
 }
 
-impl New for MaglevGraphLabellerNodeInfo {
-    #[inline(always)]
-    unsafe fn new() -> Self { MaglevGraphLabellerNodeInfo::new() }
-}
+rt::forward!(MaglevGraphLabellerNodeInfo as New: new() -> Self = Self::new);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -268,7 +262,7 @@ impl PrintNodeBrief {
     pub unsafe fn new(node: *const NodeBase) -> Self { Self { node } }
 
     #[inline]
-    pub unsafe fn print(this: *const Self, os: *mut basic_ostream) {
+    pub unsafe fn print(this: *const Self, os: *mut ostream) {
         PrintNodeLabel::print(&PrintNodeLabel::new((*this).node), os);
         print_str(
             print_str(print_str(os, c" (".as_ptr()), opcode_to_string(NodeBase::opcode((*this).node))),
@@ -278,37 +272,28 @@ impl PrintNodeBrief {
 }
 
 #[inline]
-pub unsafe fn print_print_node(os: *mut basic_ostream, printer: *const PrintNode) -> *mut basic_ostream {
+pub unsafe fn print_print_node(os: *mut ostream, printer: *const PrintNode) -> *mut ostream {
     PrintNode::print(printer, os);
     os
 }
 
-impl PrintOpcode<*const PrintNode> for *mut basic_ostream {
-    #[inline(always)]
-    unsafe fn print_opcode(os: Self, printer: *const PrintNode) -> Self { print_print_node(os, printer) }
-}
+rt::forward!(*mut ostream as PrintOpcode<*const PrintNode>: print_opcode(os: Self, printer: *const PrintNode) -> Self = print_print_node);
 
 #[inline]
-pub unsafe fn print_print_node_label(os: *mut basic_ostream, printer: *const PrintNodeLabel) -> *mut basic_ostream {
+pub unsafe fn print_print_node_label(os: *mut ostream, printer: *const PrintNodeLabel) -> *mut ostream {
     PrintNodeLabel::print(printer, os);
     os
 }
 
-impl PrintOpcode<*const PrintNodeLabel> for *mut basic_ostream {
-    #[inline(always)]
-    unsafe fn print_opcode(os: Self, printer: *const PrintNodeLabel) -> Self { print_print_node_label(os, printer) }
-}
+rt::forward!(*mut ostream as PrintOpcode<*const PrintNodeLabel>: print_opcode(os: Self, printer: *const PrintNodeLabel) -> Self = print_print_node_label);
 
 #[inline]
-pub unsafe fn print_print_node_brief(os: *mut basic_ostream, printer: *const PrintNodeBrief) -> *mut basic_ostream {
+pub unsafe fn print_print_node_brief(os: *mut ostream, printer: *const PrintNodeBrief) -> *mut ostream {
     PrintNodeBrief::print(printer, os);
     os
 }
 
-impl PrintOpcode<*const PrintNodeBrief> for *mut basic_ostream {
-    #[inline(always)]
-    unsafe fn print_opcode(os: Self, printer: *const PrintNodeBrief) -> Self { print_print_node_brief(os, printer) }
-}
+rt::forward!(*mut ostream as PrintOpcode<*const PrintNodeBrief>: print_opcode(os: Self, printer: *const PrintNodeBrief) -> Self = print_print_node_brief);
 
 rt::thread_local! { pub static THREAD_GRAPH_LABELLER: *mut MaglevGraphLabeller; }
 
@@ -320,9 +305,6 @@ impl MaglevGraphLabellerScope {
     pub unsafe fn destroy(this: *mut Self) { *THREAD_GRAPH_LABELLER.p() = std::ptr::null_mut::<MaglevGraphLabeller>(); }
 }
 
-impl Destroy<(), (), (), 0, 0, 0> for MaglevGraphLabellerScope {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { MaglevGraphLabellerScope::destroy(this) }
-}
+rt::forward!(MaglevGraphLabellerScope as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 pub unsafe fn get_current_graph_labeller() -> *mut MaglevGraphLabeller { *THREAD_GRAPH_LABELLER.p() }

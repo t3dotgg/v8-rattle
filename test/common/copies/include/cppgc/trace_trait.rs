@@ -9,7 +9,6 @@ use crate::include::cppgc::visitor::Visitor;
 use crate::test_::inspector::devtools_session::DevToolsSession;
 
 impl TraceTraitBase<DevToolsSession> {
-    /// *
     /// Function invoking the tracing for an object of type T.
     ///
     /// \param visitor The visitor to dispatch to.

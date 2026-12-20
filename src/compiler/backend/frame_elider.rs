@@ -4,14 +4,14 @@
 //
 // From src/compiler/backend/frame-elider.cc, src/compiler/backend/frame-elider.h
 
-use crate::lib::iterator::{ne, reverse_iterator};
+use crate::lib::iterator::{ne_2, reverse_iterator};
 use crate::src::base::iterator::reversed;
 use crate::src::compiler::backend::instruction::{
     ImmediateOperand, Instruction, InstructionBlock, InstructionSequence, RpoNumber,
 };
 use crate::src::compiler::backend::instruction_codes::ArchOpcode;
 use crate::src::flags::flags::V8_FLAGS;
-use crate::src::zone::zone_containers::ZoneVector;
+use crate::src::zone::zone_containers::{InstructionBlocks, ZoneVector};
 
 /// Determine which instruction blocks need a frame and where frames must be
 /// constructed/deconstructed.
@@ -36,7 +36,7 @@ impl FrameElider {
     }
 
     pub unsafe fn run(this: *mut Self) {
-        if (*V8_FLAGS.p()).turbo_elide_frames.to_bool() {
+        if V8_FLAGS.turbo_elide_frames.to_bool() {
             Self::mark_blocks(this);
             Self::propagate_marks(this);
         }
@@ -45,10 +45,7 @@ impl FrameElider {
 
     pub unsafe fn mark_blocks(this: *mut Self) {
         let range = Self::instruction_blocks(this);
-        for block in rt::values(
-            ZoneVector::<*mut InstructionBlock>::begin_const(range),
-            ZoneVector::<*mut InstructionBlock>::end_const(range),
-        ) {
+        for block in rt::values(InstructionBlocks::begin(range), InstructionBlocks::end(range)) {
             if InstructionBlock::needs_frame(block) {
                 continue;
             }
@@ -67,7 +64,7 @@ impl FrameElider {
                     && (((*Instruction::input_at(instr, 0)).is_immediate()
                         && InstructionSequence::get_immediate(
                             (*this).code,
-                            ImmediateOperand::cast_2(Instruction::input_at(instr, 0)),
+                            ImmediateOperand::cast(Instruction::input_at(instr, 0)),
                         )
                         .to_int32()
                             > 0)
@@ -95,13 +92,10 @@ impl FrameElider {
 
     pub unsafe fn mark_de_construction(this: *mut Self) {
         let range = Self::instruction_blocks(this);
-        for block in rt::values(
-            ZoneVector::<*mut InstructionBlock>::begin_const(range),
-            ZoneVector::<*mut InstructionBlock>::end_const(range),
-        ) {
+        for block in rt::values(InstructionBlocks::begin(range), InstructionBlocks::end(range)) {
             if InstructionBlock::needs_frame(block) {
                 // Special case: The start block needs a frame.
-                if ZoneVector::<RpoNumber>::empty(InstructionBlock::predecessors(block)) {
+                if ZoneVector::<RpoNumber>::empty(InstructionBlock::predecessors_mut(block)) {
                     InstructionBlock::mark_must_construct_frame(block);
                     if InstructionBlock::successor_count(block) == 0 {
                         // We only have a single block, so the block also needs to be marked
@@ -116,8 +110,10 @@ impl FrameElider {
                 }
                 // Find "frame -> no frame" transitions, inserting frame
                 // deconstructions.
-                let range_2 = InstructionBlock::successors(block);
-                for succ in rt::each(ZoneVector::<RpoNumber>::begin(range_2), ZoneVector::<RpoNumber>::end(range_2)) {
+                let range_2 = InstructionBlock::successors_mut(block);
+                for succ in
+                    rt::each(ZoneVector::<RpoNumber>::begin_mut(range_2), ZoneVector::<RpoNumber>::end_mut(range_2))
+                {
                     if !InstructionBlock::needs_frame(Self::instruction_block_at(this, *succ)) {
                         let last = Self::instruction_at(this, InstructionBlock::last_instruction_index(block))
                             as *const Instruction;
@@ -140,8 +136,10 @@ impl FrameElider {
                 }
             } else {
                 // Find "no frame -> frame" transitions, inserting frame constructions.
-                let range_2 = InstructionBlock::successors(block);
-                for succ in rt::each(ZoneVector::<RpoNumber>::begin(range_2), ZoneVector::<RpoNumber>::end(range_2)) {
+                let range_2 = InstructionBlock::successors_mut(block);
+                for succ in
+                    rt::each(ZoneVector::<RpoNumber>::begin_mut(range_2), ZoneVector::<RpoNumber>::end_mut(range_2))
+                {
                     if InstructionBlock::needs_frame(Self::instruction_block_at(this, *succ)) {
                         InstructionBlock::mark_must_construct_frame(Self::instruction_block_at(this, *succ));
                     }
@@ -153,10 +151,7 @@ impl FrameElider {
     pub unsafe fn propagate_in_order(this: *mut Self) -> bool {
         let mut changed = false;
         let range = Self::instruction_blocks(this);
-        for block in rt::values(
-            ZoneVector::<*mut InstructionBlock>::begin_const(range),
-            ZoneVector::<*mut InstructionBlock>::end_const(range),
-        ) {
+        for block in rt::values(InstructionBlocks::begin(range), InstructionBlocks::end(range)) {
             changed |= Self::propagate_into_block(this, block);
         }
         changed
@@ -164,17 +159,16 @@ impl FrameElider {
 
     pub unsafe fn propagate_reversed(this: *mut Self) -> bool {
         let mut changed = false;
-        let range = reversed::<
-            *const ZoneVector<*mut InstructionBlock>,
-            reverse_iterator<*const *mut InstructionBlock>,
-            ZoneVector<*mut InstructionBlock>,
-        >(Self::instruction_blocks(this));
+        let range =
+            reversed::<*const InstructionBlocks, reverse_iterator<*const *mut InstructionBlock>, InstructionBlocks>(
+                Self::instruction_blocks(this),
+            );
         let mut begin = range.begin();
         let end = range.end();
-        while ne::<*mut InstructionBlock>(begin, end) {
-            let block = *begin.deref_2();
+        while ne_2::<*mut InstructionBlock>(begin, end) {
+            let block = *begin.deref();
             changed |= Self::propagate_into_block(this, block);
-            reverse_iterator::<*const *mut InstructionBlock>::inc_2(&raw mut begin);
+            reverse_iterator::<*const *mut InstructionBlock>::inc(&raw mut begin);
         }
         changed
     }
@@ -189,14 +183,14 @@ impl FrameElider {
         if (*this).has_dummy_end_block {
             // Never mark the dummy end node, otherwise we might incorrectly decide to
             // put frame deconstruction code there later,
-            if ZoneVector::<RpoNumber>::empty(InstructionBlock::successors(block)) {
+            if ZoneVector::<RpoNumber>::empty(InstructionBlock::successors_mut(block)) {
                 return false;
             }
         }
         // Propagate towards the end ("downwards") if there is a predecessor needing
         // a frame, but don't "bleed" from deferred code to non-deferred code.
-        let range = InstructionBlock::predecessors(block);
-        for pred in rt::each(ZoneVector::<RpoNumber>::begin(range), ZoneVector::<RpoNumber>::end(range)) {
+        let range = InstructionBlock::predecessors_mut(block);
+        for pred in rt::each(ZoneVector::<RpoNumber>::begin_mut(range), ZoneVector::<RpoNumber>::end_mut(range)) {
             if InstructionBlock::needs_frame(Self::instruction_block_at(this, *pred))
                 && (!InstructionBlock::is_deferred(Self::instruction_block_at(this, *pred))
                     || InstructionBlock::is_deferred(block))
@@ -211,7 +205,7 @@ impl FrameElider {
             // For single successors, propagate the needs_frame information.
             need_frame_successors = InstructionBlock::needs_frame(Self::instruction_block_at(
                 this,
-                *ZoneVector::<RpoNumber>::index(InstructionBlock::successors(block), 0),
+                *ZoneVector::<RpoNumber>::index_mut(InstructionBlock::successors_mut(block), 0),
             ));
         } else {
             // For multiple successors, each successor must only have a single
@@ -219,8 +213,9 @@ impl FrameElider {
             // can independently create/dismantle a frame if needed. Given this
             // independent control, only propagate needs_frame if all non-deferred
             // blocks need a frame.
-            let range_2 = InstructionBlock::successors(block);
-            for succ in rt::each(ZoneVector::<RpoNumber>::begin(range_2), ZoneVector::<RpoNumber>::end(range_2)) {
+            let range_2 = InstructionBlock::successors_mut(block);
+            for succ in rt::each(ZoneVector::<RpoNumber>::begin_mut(range_2), ZoneVector::<RpoNumber>::end_mut(range_2))
+            {
                 let successor_block = Self::instruction_block_at(this, *succ);
                 if !InstructionBlock::is_deferred(successor_block) {
                     if InstructionBlock::needs_frame(successor_block) {
@@ -239,12 +234,12 @@ impl FrameElider {
         }
     }
 
-    pub unsafe fn instruction_blocks(this: *const Self) -> *const ZoneVector<*mut InstructionBlock> {
+    pub unsafe fn instruction_blocks(this: *const Self) -> *const InstructionBlocks {
         InstructionSequence::instruction_blocks((*this).code)
     }
 
     pub unsafe fn instruction_block_at(this: *const Self, rpo_number: RpoNumber) -> *mut InstructionBlock {
-        InstructionSequence::instruction_block_at((*this).code, rpo_number)
+        InstructionSequence::instruction_block_at_mut((*this).code, rpo_number)
     }
 
     pub unsafe fn instruction_at(this: *const Self, index: i32) -> *mut Instruction {

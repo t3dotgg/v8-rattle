@@ -15,7 +15,7 @@
 use crate::third_party::llvm_libc::src::src::__support::CPP::bit::{bit_cast, countl_zero, countr_zero, has_single_bit};
 use crate::third_party::llvm_libc::src::src::__support::CPP::optional::{NULLOPT, optional};
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::FPBits::{
-    FPBitsF64, FPLayoutIEEE754Binary64, FPRepSemIEEE754Binary64, FPStorage, FPType,
+    FPBits, FPLayoutIEEE754Binary64, FPRepSemIEEE754Binary64, FPStorage, FPType,
 };
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::except_value_utils::{set_overflow, set_underflow};
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::is_integer::{is_integer, is_odd_integer};
@@ -219,7 +219,7 @@ pub unsafe fn ziv_test_denorm(hi: i32, mid: f64, lo: f64, mut err: f64, is_neg: 
     let upper = extra_factor + (mid_hi + lo_u);
     let lower = extra_factor + (mid_hi + lo_l);
     if upper == lower {
-        return optional::from_f64_move(bit_cast::<usize, f64>(
+        return optional::from_f64(bit_cast::<usize, f64>(
             &bit_cast::<f64, usize>(&raw const upper).wrapping_sub(scale_down),
         ));
     }
@@ -247,8 +247,8 @@ pub const Y_LOWER_BOUND: usize = 0x3bee_829f_39ae_f509;
 ///   y = 0, +-1, 2, 0.5
 #[inline(always)]
 pub unsafe fn check_special_inputs(x: f64, y: f64) -> optional {
-    let xbits = FPBitsF64::new(x);
-    let ybits = FPBitsF64::new(y);
+    let xbits = FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::new(x);
+    let ybits = FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::new(y);
     let x_sign = eq(xbits.base.base.base.sign(), Sign::NEG);
     let y_sign = eq(ybits.base.base.base.sign(), Sign::NEG);
     let x_abs = xbits.base.abs();
@@ -259,18 +259,22 @@ pub unsafe fn check_special_inputs(x: f64, y: f64) -> optional {
     if (x_u & 0x0003_FFFF_FFFF_FFFF) == 0 || (y_u & 0x000F_FFFF_FFFF_FFFF) == 0 {
         // If x or y is signaling NaN
         if x_abs.base.base.is_signaling_nan() || y_abs.base.base.is_signaling_nan() {
-            return optional::from_f64_move(FPBitsF64::get_val(&FPRepSemIEEE754Binary64::quiet_nan(Sign::POS, 0)));
+            return optional::from_f64(FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::get_val(
+                &FPRepSemIEEE754Binary64::quiet_nan(Sign::POS, 0),
+            ));
         }
         if x == 1.0 || y == 0.0 {
-            return optional::from_f64_move(1.0);
+            return optional::from_f64(1.0);
         }
         if x == 0.0 {
             if y_abs.base.base.is_nan() {
-                return optional::from_f64_move(y);
+                return optional::from_f64(y);
             }
             if y_abs.base.base.is_inf() {
-                return optional::from_f64_move(if y_sign {
-                    FPBitsF64::get_val(&FPRepSemIEEE754Binary64::inf(Sign::POS))
+                return optional::from_f64(if y_sign {
+                    FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::get_val(&FPRepSemIEEE754Binary64::inf(
+                        Sign::POS,
+                    ))
                 } else {
                     0.0
                 });
@@ -278,31 +282,29 @@ pub unsafe fn check_special_inputs(x: f64, y: f64) -> optional {
             let out_is_neg = x_sign && is_odd_integer(y);
             if y_sign {
                 // pow(0, negative number) = inf
-                return optional::from_f64_move(FPBitsF64::get_val(&FPRepSemIEEE754Binary64::inf(if out_is_neg {
-                    Sign::NEG
-                } else {
-                    Sign::POS
-                })));
+                return optional::from_f64(FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::get_val(
+                    &FPRepSemIEEE754Binary64::inf(if out_is_neg { Sign::NEG } else { Sign::POS }),
+                ));
             }
             // pow(0, positive number) = 0
-            return optional::from_f64_move(if out_is_neg { -0.0 } else { 0.0 });
+            return optional::from_f64(if out_is_neg { -0.0 } else { 0.0 });
         }
         if y == 1.0 {
-            return optional::from_f64_move(x);
+            return optional::from_f64(x);
         }
         if y == 2.0 {
-            return optional::from_f64_move(x * x);
+            return optional::from_f64(x * x);
         }
         if y == 0.5 && !x_sign {
-            return optional::from_f64_move(sqrt(x));
+            return optional::from_f64(sqrt(x));
         }
         // TODO: Add special case y = -0.5 when rsqrt is available.
 
         if x == 2.0 {
-            return optional::from_f64_move(exp2(y));
+            return optional::from_f64(exp2(y));
         }
         if x == 10.0 {
-            return optional::from_f64_move(exp10(y));
+            return optional::from_f64(exp10(y));
         }
         // For x = 2^(+- 2^n):
         //   x^y = 2^(+- 2^n * y).
@@ -317,13 +319,13 @@ pub unsafe fn check_special_inputs(x: f64, y: f64) -> optional {
             if has_single_bit(abs_e) {
                 let hi = e_x as f64 * y;
                 if hi >= 1024.0 {
-                    return optional::from_f64_move(set_overflow(Sign::POS));
+                    return optional::from_f64(set_overflow(Sign::POS));
                 }
                 if hi < -1075.0 {
-                    return optional::from_f64_move(set_underflow(Sign::POS));
+                    return optional::from_f64(set_underflow(Sign::POS));
                 }
                 if hi >= -1022.0 {
-                    return optional::from_f64_move(exp2(hi));
+                    return optional::from_f64(exp2(hi));
                 }
             }
         }
@@ -344,8 +346,8 @@ pub unsafe fn check_exceptional_cases(
     is_neg: *mut bool,
     sign_d: *mut f64,
 ) -> optional {
-    let xbits = FPBitsF64::new(*x);
-    let ybits = FPBitsF64::new(*y);
+    let xbits = FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::new(*x);
+    let ybits = FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::new(*y);
     let x_sign = eq(xbits.base.base.base.sign(), Sign::NEG);
     let y_sign = eq(ybits.base.base.base.sign(), Sign::NEG);
     let x_abs = xbits.base.abs();
@@ -355,7 +357,9 @@ pub unsafe fn check_exceptional_cases(
     let y_a = y_abs.base.uintval();
     // If x or y is signaling NaN
     if x_abs.base.base.is_signaling_nan() || y_abs.base.base.is_signaling_nan() {
-        return optional::from_f64_move(FPBitsF64::get_val(&FPRepSemIEEE754Binary64::quiet_nan(Sign::POS, 0)));
+        return optional::from_f64(FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::get_val(
+            &FPRepSemIEEE754Binary64::quiet_nan(Sign::POS, 0),
+        ));
     }
     // |y| > |1075 / log2(1 - 2^-53)|.
     if y_a > Y_UPPER_BOUND {
@@ -365,28 +369,28 @@ pub unsafe fn check_exceptional_cases(
                 // y is NaN
                 // pow(1, NaN) = 1 is already dealt with.
                 // pow(x, NaN) = NaN
-                return optional::from_f64(*y);
+                return optional::from_f64_copy(*y);
             }
             // Now y is +-Inf
             if x_abs.base.base.is_nan() {
                 // pow(NaN, +-Inf) = NaN
-                return optional::from_f64(*x);
+                return optional::from_f64_copy(*x);
             }
             if x_a == FPRepSemIEEE754Binary64::one(Sign::POS).base.uintval() {
                 // pow(+-1, +-Inf) = 1.0
-                return optional::from_f64_move(1.0);
+                return optional::from_f64(1.0);
             }
             // pow (|x| < 1, -inf) = +inf
             // pow (|x| < 1, +inf) = 0.0
             // pow (|x| > 1, -inf) = 0.0
             // pow (|x| > 1, +inf) = +inf
-            return optional::from_f64_move(
-                if (x_a < FPRepSemIEEE754Binary64::one(Sign::POS).base.uintval()) == y_sign {
-                    FPBitsF64::get_val(&FPRepSemIEEE754Binary64::inf(Sign::POS))
-                } else {
-                    0.0
-                },
-            );
+            return optional::from_f64(if (x_a < FPRepSemIEEE754Binary64::one(Sign::POS).base.uintval()) == y_sign {
+                FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::get_val(&FPRepSemIEEE754Binary64::inf(
+                    Sign::POS,
+                ))
+            } else {
+                0.0
+            });
         }
         // x^y will overflow / underflow in double precision.  Set y to a
         // large enough exponent but not too large, so that the computations
@@ -397,7 +401,7 @@ pub unsafe fn check_exceptional_cases(
     if x_a > FPRepSemIEEE754Binary64::inf(Sign::POS).base.uintval() {
         // x is NaN.
         // pow (aNaN, 0) is already taken care above.
-        return optional::from_f64(*x);
+        return optional::from_f64_copy(*x);
     }
     if x_sign {
         if is_integer(*y) {
@@ -408,25 +412,29 @@ pub unsafe fn check_exceptional_cases(
             }
         } else if *x != 0.0 && x_a < FPRepSemIEEE754Binary64::inf(Sign::POS).base.uintval() {
             // pow( negative, non-integer ) = NaN
-            return optional::from_f64_move(FPBitsF64::get_val(&FPRepSemIEEE754Binary64::quiet_nan(Sign::POS, 0)));
+            return optional::from_f64(FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::get_val(
+                &FPRepSemIEEE754Binary64::quiet_nan(Sign::POS, 0),
+            ));
         }
     }
     if x_a == FPRepSemIEEE754Binary64::inf(Sign::POS).base.uintval() {
         if y_sign {
-            return optional::from_f64_move(if *is_neg { -0.0 } else { 0.0 });
+            return optional::from_f64(if *is_neg { -0.0 } else { 0.0 });
         }
-        return optional::from_f64_move(if *is_neg {
-            -FPBitsF64::get_val(&FPRepSemIEEE754Binary64::inf(Sign::POS))
+        return optional::from_f64(if *is_neg {
+            -FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::get_val(&FPRepSemIEEE754Binary64::inf(
+                Sign::POS,
+            ))
         } else {
-            FPBitsF64::get_val(&FPRepSemIEEE754Binary64::inf(Sign::POS))
+            FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::get_val(&FPRepSemIEEE754Binary64::inf(Sign::POS))
         });
     }
     if y_a <= Y_LOWER_BOUND {
-        return optional::from_f64_move(1.0);
+        return optional::from_f64(1.0);
     }
     // Normalize denormal inputs.
     if x_a < FPRepSemIEEE754Binary64::min_normal(Sign::POS).base.uintval() {
-        let x_norm = FPBitsF64::new(*x * 1.8446744073709552e19);
+        let x_norm = FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::new(*x * 1.8446744073709552e19);
         *e_x = x_norm.base.get_exponent() as f64 - 64.0;
         *x_mant = x_norm.base.get_mantissa();
     }
@@ -463,7 +471,7 @@ pub unsafe fn check_exceptional_cases(
 /// Returns true and sets exact_m and exact_exp if x^y is an exact boundary.
 #[inline]
 pub unsafe fn is_exact_rounding_boundary(x: f64, y: f64, exact_m: *mut usize, exact_exp: *mut i32) -> bool {
-    let xbits = FPBitsF64::new(x);
+    let xbits = FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::new(x);
     let mut x_e: i32 = 0;
     let mut x_mant = xbits.base.get_mantissa();
     if xbits.base.get_biased_exponent() == 0 {
@@ -492,7 +500,7 @@ pub unsafe fn is_exact_rounding_boundary(x: f64, y: f64, exact_m: *mut usize, ex
         return false;
     }
     // Decompose y = n * 2^f with n odd.
-    let ybits = FPBitsF64::new(y);
+    let ybits = FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::new(y);
     let y_mant = ybits.base.get_mantissa() | (1u64 << FPLayoutIEEE754Binary64::FRACTION_LEN) as usize;
     let y_exp = ybits.base.get_exponent().wrapping_sub(FPLayoutIEEE754Binary64::FRACTION_LEN);
     let tz_y = countr_zero(y_mant);

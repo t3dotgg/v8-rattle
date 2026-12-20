@@ -8,17 +8,17 @@ use crate::instance_types;
 use crate::include::v8_internal::smi_values_are31_bits;
 use crate::lib::ios::ios_base;
 use crate::lib::math::isnan_f64;
-use crate::lib::ostream::{basic_ostream, print_str, print_string};
-use crate::lib::string::basic_string;
-use crate::src::base::address_region::PrintOpcode;
+use crate::lib::ostream::{ostream, print_str, print_string};
+use crate::lib::string::string;
 use crate::src::base::bits::signed_add_overflow32;
-use crate::src::base::hashing::HashValue;
+use crate::src::base::hashing::HashValueWithId;
 use crate::src::base::logging::{check, unreachable};
 use crate::src::common::globals::AllocationType;
 use crate::src::compiler::heap_refs::{
     HeapObjectRef, HeapObjectType, HoleType, JSPrimitiveWrapperRef, MapRef, ObjectRef, OddballType, print_object_ref,
 };
 use crate::src::compiler::js_heap_broker::{JSHeapBroker, make_ref_assume_memory_fence_handle_object};
+use crate::src::compiler::operator::PrintOpcode;
 use crate::src::handles::handles::{DirectHandle, Handle};
 use crate::src::heap::factory::Factory;
 use crate::src::numbers::conversions::{is_int32_double, is_minus_zero, is_uint32_double};
@@ -759,10 +759,7 @@ impl Type {
 #[inline]
 pub unsafe fn hash_value(type_: Type) -> usize { type_.payload }
 
-impl HashValue for Type {
-    #[inline(always)]
-    unsafe fn hash_value(type_: Self) -> usize { hash_value(type_) }
-}
+rt::forward!(Type as HashValueWithId: hash_value(type_: Self) -> usize = hash_value);
 
 // -----------------------------------------------------------------------------
 // Constant types.
@@ -1626,7 +1623,7 @@ impl BitsetType {
     #[inline]
     pub unsafe fn boundaries_size() -> usize {
         // Windows doesn't like arraysize here.
-        // return arraysize(BOUNDARIES_ARRAY);
+        // return arraysize(BoundariesArray);
         7
     }
 
@@ -2424,7 +2421,7 @@ impl BitsetType {
         }
     }
 
-    pub unsafe fn print(os: *mut basic_ostream, mut bits: usize) {
+    pub unsafe fn print(os: *mut ostream, mut bits: usize) {
         let name = Self::name(bits);
         if !name.is_null() {
             print_str(os, name);
@@ -2562,7 +2559,7 @@ pub static NAMED_BITSETS: rt::Const<[usize; 103]> = rt::Const::new([
 impl Type {
     // Printing.
 
-    pub unsafe fn print_to(this: *const Self, os: *mut basic_ostream) {
+    pub unsafe fn print_to(this: *const Self, os: *mut ostream) {
         if (*this).is_bitset() {
             BitsetType::print(os, (*this).as_bitset());
         } else if (*this).is_heap_constant() {
@@ -2575,27 +2572,27 @@ impl Type {
             );
         } else if (*this).is_other_number_constant() {
             print_str(
-                basic_ostream::shl_f64(
+                ostream::shl_f64(
                     print_str(os, c"OtherNumberConstant(".as_ptr()),
                     (*Self::as_other_number_constant(this)).value(),
                 ),
                 c")".as_ptr(),
             );
         } else if (*this).is_range() {
-            let saved_flags = ios_base::setf(rt::virtual_base::<basic_ostream, ios_base>(os, -3), ios_base::FIXED);
-            let saved_precision = ios_base::precision_with_prec(rt::virtual_base::<basic_ostream, ios_base>(os, -3), 0);
+            let saved_flags = ios_base::setf(rt::virtual_base::<ostream, ios_base>(os, -3), ios_base::FIXED);
+            let saved_precision = ios_base::precision_with_prec(rt::virtual_base::<ostream, ios_base>(os, -3), 0);
             print_str(
-                basic_ostream::shl_f64(
+                ostream::shl_f64(
                     print_str(
-                        basic_ostream::shl_f64(print_str(os, c"Range(".as_ptr()), RangeType::min(Self::as_range(this))),
+                        ostream::shl_f64(print_str(os, c"Range(".as_ptr()), RangeType::min(Self::as_range(this))),
                         c", ".as_ptr(),
                     ),
                     RangeType::max(Self::as_range(this)),
                 ),
                 c")".as_ptr(),
             );
-            ios_base::flags_with_fmtfl(rt::virtual_base::<basic_ostream, ios_base>(os, -3), saved_flags);
-            ios_base::precision_with_prec(rt::virtual_base::<basic_ostream, ios_base>(os, -3), saved_precision);
+            ios_base::flags_with_fmtfl(rt::virtual_base::<ostream, ios_base>(os, -3), saved_flags);
+            ios_base::precision_with_prec(rt::virtual_base::<ostream, ios_base>(os, -3), saved_precision);
         } else if (*this).is_union() {
             print_str(os, c"(".as_ptr());
             let mut i: i32 = 0;
@@ -2625,7 +2622,7 @@ impl Type {
         } else if (*this).is_wasm() {
             {
                 let mut t = rt::room!(TypeInModule);
-                rt::temp!(t_2, basic_string<i8>);
+                rt::temp!(t_2, string);
                 print_string(print_str(os, c"Wasm:".as_ptr()), {
                     ValueTypeBase::name(t_2.p(), {
                         t = Self::as_wasm(this);
@@ -2713,15 +2710,12 @@ impl Type {
     }
 }
 
-pub unsafe fn print_type(os: *mut basic_ostream, type_: Type) -> *mut basic_ostream {
+pub unsafe fn print_type(os: *mut ostream, type_: Type) -> *mut ostream {
     Type::print_to(&raw const type_, os);
     os
 }
 
-impl PrintOpcode<Type> for *mut basic_ostream {
-    #[inline(always)]
-    unsafe fn print_opcode(os: Self, type_: Type) -> Self { print_type(os, type_) }
-}
+rt::forward!(*mut ostream as PrintOpcode<Type>: print_opcode(os: Self, type_: Type) -> Self = print_type);
 
 impl Type {
     pub unsafe fn allocate_on_heap(this: *mut Self, factory: *mut Factory) -> Handle<TurbofanType> {

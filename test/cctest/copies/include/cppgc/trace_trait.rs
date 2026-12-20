@@ -10,7 +10,6 @@ use crate::test_::cctest::test_api::{GCedWithCppHeapExternalJSRef, TestGarbagedC
 use crate::test_::cctest::test_api_array_buffer::TestArrayBufferDetachCallbackWrappedWrapper;
 
 impl TraceTraitBase<GCedWithCppHeapExternalJSRef> {
-    /// *
     /// Function invoking the tracing for an object of type T.
     ///
     /// \param visitor The visitor to dispatch to.

@@ -10,12 +10,13 @@
 // From third_party/libc++/src/include/__split_buffer
 
 use crate::lib::iterator::__wrap_iter;
-use crate::lib::memory::{UniquePtrBenchmark, allocator, allocator_traits};
+use crate::lib::memory::{allocator, allocator_traits, default_delete, unique_ptr};
 use crate::lib::split_buffer::{
-    SplitBufferConstructTransactionBenchmarkReporterRun, SplitBufferConstructTransactionF64,
-    SplitBufferSizeLayoutBenchmarkReporterRun, SplitBufferSizeLayoutF64Allocator, __split_buffer,
+    SplitBufferConstructTransactionBenchmarkReporterRun, SplitBufferConstructTransactionF64, __split_buffer,
+    __split_buffer_size_layout,
 };
-use crate::lib::vector::VectorIsizeAllocator;
+use crate::lib::vector::vector;
+use crate::third_party::google_benchmark_chrome::src::include::benchmark::benchmark_api::Benchmark;
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::reporter::BenchmarkReporterRun;
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::statistics::Statistics;
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::sysinfo::CacheInfo;
@@ -25,14 +26,16 @@ use crate::third_party::google_benchmark_chrome::src::src::benchmark_runner::Ben
 impl rt::Destroy for SplitBufferConstructTransactionBenchmarkReporterRun {
     #[inline(always)]
     unsafe fn destroy(this: *mut SplitBufferConstructTransactionBenchmarkReporterRun) {
-        SplitBufferConstructTransactionBenchmarkReporterRun::destroy::<SplitBufferSizeLayoutBenchmarkReporterRun>(this)
+        SplitBufferConstructTransactionBenchmarkReporterRun::destroy::<
+            __split_buffer_size_layout<__split_buffer<BenchmarkReporterRun>, BenchmarkReporterRun>,
+        >(this)
     }
 }
 
 impl rt::Destroy for SplitBufferConstructTransactionF64 {
     #[inline(always)]
     unsafe fn destroy(this: *mut SplitBufferConstructTransactionF64) {
-        SplitBufferConstructTransactionF64::destroy::<SplitBufferSizeLayoutF64Allocator>(this)
+        SplitBufferConstructTransactionF64::destroy::<__split_buffer_size_layout<__split_buffer<f64>, f64>>(this)
     }
 }
 
@@ -118,7 +121,6 @@ impl rt::Destroy for SplitBufferConstructTransactionF64 {
 ///      void __reset();
 ///      void __copy_without_alloc(__layout const&);
 ///    };
-///
 impl rt::Destroy for __split_buffer<BenchmarkReporterRun> {
     #[inline(always)]
     unsafe fn destroy(this: *mut __split_buffer<BenchmarkReporterRun>) {
@@ -150,17 +152,17 @@ impl rt::Destroy for __split_buffer<Statistics> {
     unsafe fn destroy(this: *mut __split_buffer<Statistics>) { __split_buffer::<Statistics>::destroy_2::<()>(this) }
 }
 
-impl rt::Destroy for __split_buffer<UniquePtrBenchmark> {
+impl rt::Destroy for __split_buffer<unique_ptr<Benchmark, default_delete<Benchmark>>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<UniquePtrBenchmark>) {
-        __split_buffer::<UniquePtrBenchmark>::destroy_2::<()>(this)
+    unsafe fn destroy(this: *mut __split_buffer<unique_ptr<Benchmark, default_delete<Benchmark>>>) {
+        __split_buffer::<unique_ptr<Benchmark, default_delete<Benchmark>>>::destroy_2::<()>(this)
     }
 }
 
-impl rt::Destroy for __split_buffer<VectorIsizeAllocator> {
+impl rt::Destroy for __split_buffer<vector<isize, allocator<isize>>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<VectorIsizeAllocator>) {
-        __split_buffer::<VectorIsizeAllocator>::destroy_2::<()>(this)
+    unsafe fn destroy(this: *mut __split_buffer<vector<isize, allocator<isize>>>) {
+        __split_buffer::<vector<isize, allocator<isize>>>::destroy_2::<()>(this)
     }
 }
 
@@ -175,20 +177,16 @@ impl __split_buffer<BenchmarkReporterRun> {
             SplitBufferConstructTransactionBenchmarkReporterRun,
             tx = SplitBufferConstructTransactionBenchmarkReporterRun::new(
                 this,
-                SplitBufferSizeLayoutBenchmarkReporterRun::end(this as *mut SplitBufferSizeLayoutBenchmarkReporterRun),
+                __split_buffer_size_layout::<__split_buffer<BenchmarkReporterRun>, BenchmarkReporterRun>::end(
+                    this as *mut __split_buffer_size_layout<__split_buffer<BenchmarkReporterRun>, BenchmarkReporterRun>
+                ),
                 __n
             )
         );
         while tx.__pos != tx.__end {
-            allocator_traits::<allocator<BenchmarkReporterRun>>::construct_allocator_ref_7(
-                *SplitBufferSizeLayoutBenchmarkReporterRun::__get_allocator(
-                    this as *mut SplitBufferSizeLayoutBenchmarkReporterRun,
-                ),
-                tx.__pos,
-                __first.deref(),
-            );
+            allocator_traits::<allocator<BenchmarkReporterRun>>::construct_allocator_11(*__split_buffer_size_layout::<__split_buffer<BenchmarkReporterRun>, BenchmarkReporterRun>::__get_allocator(this as *mut __split_buffer_size_layout<__split_buffer<BenchmarkReporterRun>, BenchmarkReporterRun>), tx.__pos, __first.deref());
             tx.__pos = tx.__pos.add(1);
-            __wrap_iter::<*mut BenchmarkReporterRun>::inc_2(&raw mut __first);
+            __wrap_iter::<*mut BenchmarkReporterRun>::inc(&raw mut __first);
         }
     }
 }

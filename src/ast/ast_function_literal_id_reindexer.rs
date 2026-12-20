@@ -4,7 +4,7 @@
 //
 // From src/ast/ast-function-literal-id-reindexer.cc, src/ast/ast-function-literal-id-reindexer.h
 
-use crate::experimental::fuzztests::modules_fuzztest::{Destroy, New};
+use crate::include::v8_maybe::{Destroy, NewWithZone};
 use crate::src::ast::ast::{
     AstNode, Call, ClassLiteral, ClassLiteralProperty, ClassLiteralPropertyKind, Expression, FunctionLiteral,
 };
@@ -40,15 +40,8 @@ impl rt::Destroy for AllowReindexScope {
     unsafe fn destroy(this: *mut AllowReindexScope) { AllowReindexScope::destroy(this) }
 }
 
-impl New<*mut i32, false, (), (), (), false> for AllowReindexScope {
-    #[inline(always)]
-    unsafe fn new(counter: *mut i32) -> Self { AllowReindexScope::new(counter) }
-}
-
-impl Destroy<(), (), (), 0, 0, 0> for AllowReindexScope {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { AllowReindexScope::destroy(this) }
-}
+rt::forward!(AllowReindexScope as NewWithZone<*mut i32, (), false, (), (), false>: new(counter: *mut i32) -> Self = Self::new);
+rt::forward!(AllowReindexScope as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 /// Changes the ID of all FunctionLiterals in the given Expression by adding the
 /// given delta.

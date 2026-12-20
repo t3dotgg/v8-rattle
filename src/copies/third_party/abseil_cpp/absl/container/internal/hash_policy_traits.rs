@@ -14,16 +14,16 @@
 //
 // From third_party/abseil-cpp/absl/container/internal/hash_policy_traits.h
 
-use crate::lib::utility::pair;
+use crate::lib::utility::{PairRawHashSetIteratorBool_8, pair};
 use crate::src::copies::third_party::abseil_cpp::absl::container::internal::raw_hash_set::InsertSlot;
 use crate::src::maglev::maglev_ir::{Phi, ValueNode};
 use crate::third_party::abseil_cpp::absl::container::flat_hash_set::FlatHashSetPolicy;
-use crate::third_party::abseil_cpp::absl::container::internal::container_memory::{HashElementI32Hash, HashElementU32};
+use crate::third_party::abseil_cpp::absl::container::internal::container_memory::HashElement;
 use crate::third_party::abseil_cpp::absl::container::internal::hash_policy_traits::hash_policy_traits;
 use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
-    RawHashSetEmplaceDecomposableValueNodePtrFlatHashSetPolicy, RawHashSetIteratorI32FlatHashSetPolicy,
-    RawHashSetIteratorValueNodePtrFlatHashSetPolicy,
+    EmplaceDecomposable, RawHashSetIteratorValueNodeFlatHashSetPolicy, RawHashSetValueNodeValueNodeFlatHashSetPolicy,
 };
+use crate::third_party::abseil_cpp::absl::hash::internal::hash::Hash;
 
 impl hash_policy_traits<FlatHashSetPolicy<i32>> {
     /// Provides generalized access to the key for elements, both for elements in
@@ -56,22 +56,19 @@ impl hash_policy_traits<FlatHashSetPolicy<i32>> {
     /// If `Ts...` is `[cv] value_type[&]` or `[cv] init_type[&]`,
     /// `Policy::apply()` must work. A compile error is not allowed, SFINAE or not.
     #[inline]
-    pub unsafe fn apply_i32_i32(f: *mut HashElementI32Hash, ts: *mut i32) -> usize {
+    pub unsafe fn apply_i32_i32(f: *mut HashElement<Hash<i32>, true, 0>, ts: *mut i32) -> usize {
         FlatHashSetPolicy::<i32>::apply_i32(f, ts)
     }
 
     #[inline]
-    pub unsafe fn apply_i32_insert_slot(
-        f: *mut InsertSlot,
-        ts: *mut i32,
-    ) -> pair<RawHashSetIteratorI32FlatHashSetPolicy, bool> {
+    pub unsafe fn apply_i32_insert_slot(f: *mut InsertSlot, ts: *mut i32) -> PairRawHashSetIteratorBool_8 {
         FlatHashSetPolicy::<i32>::apply_insert_slot(f, ts)
     }
 }
 
 impl hash_policy_traits<FlatHashSetPolicy<u32>> {
     #[inline]
-    pub unsafe fn apply_u32(f: *mut HashElementU32, ts: *mut u32) -> usize {
+    pub unsafe fn apply_u32(f: *mut HashElement<Hash<u32>, true, 0>, ts: *mut u32) -> usize {
         FlatHashSetPolicy::<u32>::apply_u32(f, ts)
     }
 }
@@ -79,9 +76,9 @@ impl hash_policy_traits<FlatHashSetPolicy<u32>> {
 impl hash_policy_traits<FlatHashSetPolicy<*mut ValueNode>> {
     #[inline]
     pub unsafe fn apply_value_node(
-        f: *mut RawHashSetEmplaceDecomposableValueNodePtrFlatHashSetPolicy,
+        f: *mut EmplaceDecomposable<RawHashSetValueNodeValueNodeFlatHashSetPolicy>,
         ts: *const *mut Phi,
-    ) -> pair<RawHashSetIteratorValueNodePtrFlatHashSetPolicy, bool> {
-        FlatHashSetPolicy::<*mut ValueNode>::apply_emplace_decomposable_phi(f, ts)
+    ) -> pair<RawHashSetIteratorValueNodeFlatHashSetPolicy, bool> {
+        FlatHashSetPolicy::<*mut ValueNode>::apply_emplace_decomposable(f, ts)
     }
 }

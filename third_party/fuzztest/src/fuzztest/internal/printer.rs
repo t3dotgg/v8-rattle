@@ -15,131 +15,137 @@
 // From third_party/fuzztest/src/fuzztest/internal/printer.h
 
 use crate::experimental::fuzztests::modules_fuzztest::{
-    DefaultExportKind, DriverActionKind, DriverActionSpec, EdgeKind, EdgeSpec, OpKind, SyntheticModuleKind,
-    ThenSettleKind, WrapperKind,
+    DefaultExportKind, DriverActionKind, DriverActionSpec, EdgeKind, EdgeSpec, ModuleGraphSpec, OpKind,
+    SourceModuleSpec, StmtSpec, SyntheticModuleKind, ThenExportSpec, ThenSettleKind, WrapperKind,
 };
-use crate::lib::absl::functional::function_ref::{FunctionRef_13, New};
+use crate::lib::absl::functional::function_ref::{FunctionRef, New};
 use crate::lib::absl::strings::internal::str_format::arg::{FormatArgImpl, Init};
 use crate::lib::absl::strings::str_format::FormatRawSink;
 use crate::lib::array::array;
 use crate::lib::json::value::Value;
-use crate::lib::list::{
-    Begin, End_2, ListCopyableAny, ListElementOfImplCorpusTypeAllocator,
-    ListElementOfImplCorpusTypeTupleAllocatorElementOfImplCorpusType,
-    ListElementOfImplCorpusTypeTupleVariantTupleAllocator, ListI32Allocator, ListString, ListU8TupleListTupleAllocator,
-    ListVariant, list,
-};
+use crate::lib::list::{ListElementOfImplCorpusType, list};
 use crate::lib::map::MapValueString;
 use crate::lib::memory::allocator;
 use crate::lib::optional::{
-    OptionalStringDictionaryEntry, OptionalU8VectorDictionaryEntry, __optional_destruct_base, __optional_move_base,
-    optional, optional_2,
+    OptionalI32VectorDictionaryEntry, OptionalMoveBaseStringDictionaryEntry, OptionalU16DictionaryEntry,
+    OptionalU8DictionaryEntry, optional, optional_2,
 };
 use crate::lib::set::SetI32Allocator;
-use crate::lib::string::basic_string;
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
 use crate::lib::tuple::{
-    TupleBoolElementOfImplCorpusType, TupleCopyableAnyStringBasicString,
-    TupleElementOfImplCorpusTypeCopyableAnyTupleCopyableAny,
+    TupleAggregateOfImpl, TupleArray, TupleEdgeSpecSequenceContainerOfImpl, TupleElementOfImplArbitraryImpl,
     TupleElementOfImplCorpusTypeElementOfImplCorpusTypeCopyableAny,
-    TupleElementOfImplCorpusTypeElementOfImplCorpusTypeTupleU8,
-    TupleElementOfImplCorpusTypeU8ElementOfImplCorpusType_2, TupleElementOfImplCorpusTypeU8U8, TupleI32Array, tuple,
-    tuple_2, tuple_3,
+    TupleElementOfImplCorpusTypeElementOfImplCorpusTypeU8_2, TupleElementOfImplCorpusTypeVariant,
+    TupleElementOfImplCorpusTypeVariantList, TupleFlagVariant, TupleGenericKind, TupleI32ArbitraryImplI32,
+    TupleI32I32U8, TupleI32InRangeImpl, TupleI8Variant, TupleInRangeImpl, TupleList, TupleListList, TupleOneOfImpl,
+    TupleSequenceContainerOfImpl, TupleSimd128DomainDomain, TupleThenSettleKind, TupleTuple, TupleU8ListTupleU8,
+    TupleU8ListU8, TupleVector, TupleWasmOpcodeElementOfImplSimd128, TupleWasmOpcodeElementOfImplWasmOpcode,
+    TupleWasmOpcodeElementOfImplWasmOpcodeElementOfImpl, TupleWrapperKind, tuple, tuple_1, tuple_13, tuple_1_3,
+    tuple_1_4, tuple_1_5, tuple_2_2, tuple_4,
 };
 use crate::lib::variant::{
-    Index, VariantCopyableAny, VariantFlag, VariantI8U16, VariantI8U8, VariantTupleListTupleVariantTupleListTuple,
-    VariantTupleVariantTupleVariantTupleListTuple, VariantU32ElementOfImplCorpusType, __copy_assignment, __traits_2,
-    variant, variant_2,
+    CopyAssignmentElementOfImplCorpusTypeTuple, VariantVariant, __copy_assignment, __traits_2, variant, variant_2,
+    variant_3,
 };
-use crate::lib::vector::{
-    VectorF64Allocator, VectorI32Allocator, VectorI8Allocator, VectorRecursionGroupAllocator,
-    VectorRegexpDFAEdgeAllocator, VectorSourceModuleSpecAllocator, VectorStmtSpecAllocator, VectorSubTypeAllocator,
-    VectorSyntheticModuleKindAllocator, VectorU16Allocator, VectorValTypeAllocator, VectorWasmType, vector,
-};
-use crate::opaque::SharedFlagTag;
-use crate::src::base::flags::FlagsPropertyHandlerFlags;
-use crate::src::base::strong_alias::StrongAlias;
-use crate::src::copies::lib::vector::VectorBoolAllocator;
+use crate::lib::vector::vector;
+use crate::src::base::flags::Flags;
+use crate::src::base::strong_alias::SharedFlag;
+use crate::src::copies::lib::tuple::TupleBool;
+use crate::src::copies::lib::vector::VectorBool;
 use crate::src::regexp::regexp_flags::Flag;
 use crate::src::wasm::value_type::{Nullability, ValueType};
-use crate::test_::unittests::copies::lib::list::ListTuple;
-use crate::test_::unittests::copies::lib::variant::{
-    VariantElementOfImplCorpusTypeTupleTuple, VariantElementOfImplCorpusTypeVariantTuple,
+use crate::test_::unittests::copies::lib::tuple::{
+    TupleBoolArbitraryImpl, TupleConstructorOfClosure, TupleConstructorOfClosureOneOfImpl, TupleCopyableAny,
+    TupleCopyableAnyCopyableAny, TupleElementOfImplCorpusTypeCopyableAny, TupleElementOfImplCorpusTypeTuple,
+    TupleElementOfImplCorpusTypeU8, TupleElementOfImplCorpusTypeVariantVariant, TupleF64, TupleF64ArbitraryImpl,
+    TupleFnMapImpl, TupleI32VectorI32, TupleI32VectorSequenceContainerOfImpl, TupleI8, TupleNumTypeVariant,
+    TupleRecursionGroup, TupleSimd128Domain, TupleStringArbitraryImplString, TupleStringArbitraryImplValue,
+    TupleStringBasicStringCopyableAny, TupleStringBasicStringI8, TupleStringBasicStringString, TupleStringMap,
+    TupleSubTypeSequenceContainerOfImpl, TupleU32ArbitraryImpl, TupleU8ArbitraryImpl, TupleU8ElementOfImplCorpusType,
+    TupleU8Tuple, TupleValueDomain, TupleValueTypeElementOfImpl, TupleVariant, TupleWasmOpcodeElementOfImplFloat32,
+};
+use crate::test_::unittests::copies::third_party::fuzztest::src::fuzztest::internal::domains::aggregate_of_impl::{
+    AggregateOfImplU8InRangeImplSourceModuleSpec, AggregateOfImplWasmOpcodeElementOfImplSimd128,
+    AggregateOfImplWasmOpcodeElementOfImplWasmOpcode,
 };
 use crate::test_::unittests::copies::third_party::fuzztest::src::fuzztest::internal::domains::element_of_impl::{
     ElementOfImplGenericKind, ElementOfImplWasmOpcode,
 };
+use crate::test_::unittests::copies::third_party::fuzztest::src::fuzztest::internal::domains::one_of_impl::{
+    OneOfImplConstructorOfClosure, OneOfImplFlag, OneOfImplI8, OneOfImplRecursionGroup,
+};
+use crate::test_::unittests::json::json_unittest::ArbitraryJsonPrimitiveClosure;
 use crate::test_::unittests::regexp::regexp_fuzzer::{ArbitraryBytesClosure, ArbitraryFlagsClosure};
+use crate::test_::unittests::wasm::float32_cross_compiler_determinism_fuzztest::ArbitraryFloat32Closure;
 use crate::test_::unittests::wasm::simd_cross_compiler_determinism_fuzztest::{
-    ArbitrarySimdClosure, FuzzExtMulPairwiseTree,
+    ArbitraryBinopStructureClosure, ArbitrarySimdClosure, FuzzExtMulPairwiseTree,
 };
-use crate::test_::unittests::wasm::type_canonicalization_fuzztest::ValType;
-use crate::third_party::fuzztest::src::fuzztest::domain_core;
+use crate::test_::unittests::wasm::type_canonicalization_fuzztest::{FieldType, NumType, RecursionGroup, SubType, ValType};
 use crate::third_party::fuzztest::src::fuzztest::domain_core::{
-    ConstructorOfClosure, ConstructorOfClosureValType, GetPrinter, IndirectDomain, OwningDomain,
+    ConstructorOfClosureFuzzBinopOp, ConstructorOfClosureRefType, ConstructorOfClosureValType,
 };
-use crate::third_party::fuzztest::src::fuzztest::internal::type_support;
 use crate::third_party::fuzztest::src::fuzztest::internal::any::CopyableAny;
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::{
-    arbitrary_impl, container_of_impl, element_of_impl, in_grammar_impl, map_impl,
-};
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::{aggregate_of_impl, domain_base, domain_type_erasure};
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::aggregate_of_impl::{
-    AggregateOfImpl, AggregateOfImplConstructorOfClosure, AggregateOfImplDriverActionKind, AggregateOfImplEdgeSpec,
-    AggregateOfImplGetValueClosure, AggregateOfImplI32ArbitraryImplI32, AggregateOfImplStringArbitraryImplStringPair,
-    AggregateOfImplSubType, AggregateOfImplU8ArbitraryImpl, AggregateOfImplU8InRangeImpl, AggregateOfImplValueType,
-    AggregateOfImplWasmOpcodeSimd128, AggregateOfImplWasmOpcodeWasmOpcodeElementOfImpl, AggregateOfImplWrapperKind,
-    AggregateOfImpl_2, AggregateOfImpl_3, AggregateOfImpl_4, Call, Call_2, Call_5, GetValue_2, RequireCustomCorpusType,
+    AggregateOfImpl, AggregateOfImpl1, AggregateOfImpl3, AggregateOfImpl4, AggregateOfImplConstructorOfClosure,
+    AggregateOfImplDriverActionKind, AggregateOfImplDriverActionSpec, AggregateOfImplFloat32, AggregateOfImplFn,
+    AggregateOfImplI32, AggregateOfImplI32ArbitraryImpl, AggregateOfImplI32Vector, AggregateOfImplModuleGraphSpec,
+    AggregateOfImplOpKind, AggregateOfImplSimd128, AggregateOfImplSimd128DomainSimd128,
+    AggregateOfImplStringStringBasicString, AggregateOfImplStringStringSequenceContainerOfImpl,
+    AggregateOfImplStringValue, AggregateOfImplSubType, AggregateOfImplU8, AggregateOfImplU8ArbitraryImpl,
+    AggregateOfImplU8SequenceContainerOfImplI32, AggregateOfImplWasmOpcode, AggregateOfImplYes, AggregateOfImpl_2,
+    BindAggregate, GetI32, GetI32Array, RequireCustomCorpusType,
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::arbitrary_impl::{
-    ArbitraryImpl, ArbitraryImplBool, ArbitraryImplF64, ArbitraryImplString,
+    ArbitraryImpl, ArbitraryImplBool, ArbitraryImplF64,
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::bit_flag_combination_of_impl::BitFlagCombinationOfImpl;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::container_of_impl::{
-    AssociativeContainerOfImpl, AssociativeContainerOfImplI32, ContainerOfImplBase, SequenceContainerOfImpl,
+    AssociativeContainerOfImpl, ContainerOfImplBase, GetValue, SequenceContainerOfImpl,
+    SequenceContainerOfImplArbitraryBytesClosureU16, SequenceContainerOfImplArbitraryBytesClosureU16OneOfImpl,
+    SequenceContainerOfImplArbitraryBytesClosureU8, SequenceContainerOfImplArbitraryBytesClosureU8OneOfImpl,
     SequenceContainerOfImplConstructorOfClosureSubType, SequenceContainerOfImplConstructorOfClosureValType,
-    SequenceContainerOfImplI32, SequenceContainerOfImplI8ArbitraryImpl, SequenceContainerOfImplI8InRangeImpl,
-    SequenceContainerOfImplRecursionGroup, SequenceContainerOfImplSourceModuleSpec, SequenceContainerOfImplStmtSpec,
+    SequenceContainerOfImplDriverActionSpec, SequenceContainerOfImplEdgeSpec, SequenceContainerOfImplFieldType,
+    SequenceContainerOfImplI32, SequenceContainerOfImplI8InRangeImpl, SequenceContainerOfImplRecursionGroup,
+    SequenceContainerOfImplSourceModuleSpec, SequenceContainerOfImplStmtSpec,
     SequenceContainerOfImplSyntheticModuleKind, SequenceContainerOfImplU16, SequenceContainerOfImplU8,
 };
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain::{
-    Domain, GenericPrinter, PrintCorpusValue, PrintFormattedAggregateValue,
-};
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain::{Domain, GenericPrinter};
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain_base::{
-    DomainBase, DomainBaseFlagBitFlagCombinationOfImpl,
+    DomainBase, DomainBaseFlag, GetValueElementOfImplCorpusType, GetValueElementOfImplCorpusType_2, PrintUserValue,
+    PrintUserValueI32, PrintUserValueI8,
+};
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain_type_erasure::{
+    PrintFormattedAggregateValue, PrintValue, PrintValueI32,
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::element_of_impl::{
-    ElementOfImpl, ElementOfImplCorpusType, ElementOfImplSharedFlag, GetValue,
+    ElementOfImpl, ElementOfImplCorpusType,
 };
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::filter_impl::FilterImpl;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::in_grammar_impl::{ASTNode, InGrammarImpl};
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::in_range_impl::InRangeImpl;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::in_regexp_impl::InRegexpImpl;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::map_impl::{
-    MapImpl, MapImplBool, MapImplConstructorOfClosure, MapImplF64, MapImplFlag, MapImplGetValueClosure, MapImplI32,
-    MapImplNullability, MapImplNumType, MapImplNumTypeVariant, MapImplStringBasicString, MapImplU32, MapImplU8,
+    Call, MapImpl, MapImplBool, MapImplBoolArbitraryImpl, MapImplF64, MapImplFlag, MapImplI32, MapImplI32InRangeImpl,
+    MapImplI8, MapImplI8InRangeImpl, MapImplI8InRangeImpl_2, MapImplI8_2, MapImplNumType, MapImplNumTypeVariant,
+    MapImplSharedFlag, MapImplStringBasicString, MapImplStringMap, MapImplValue, MapImplValueVector, MapImplWasmOpcode,
     ReversibleMapImplArbitraryFloat32Closure, ReversibleMapImplArbitrarySimdClosure,
 };
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::one_of_impl::{
-    OneOfImpl, OneOfImplConstructorOfClosure, OneOfImplFlag, OneOfImplMapImpl, OneOfImplRecursionGroup, OneOfImplU16,
-    OneOfImplU8, OneOfImplValue,
-};
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::variant_of_impl::{
-    VariantOfImplFunctionType, VariantOfImplGenericKind, VariantOfImplNumType,
-};
-use crate::third_party::fuzztest::src::fuzztest::internal::meta::{ApplyIndex_10, ApplyIndex_9, SwitchClosure};
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::one_of_impl::Index;
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::regexp_dfa::RegexpDFAEdge;
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::serialization_helpers::ApplyIndex;
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::variant_of_impl::VariantOfImplNumType;
+use crate::third_party::fuzztest::src::fuzztest::internal::meta::{CallWith3I_2, CallWithI, SwitchClosure};
 use crate::third_party::fuzztest::src::fuzztest::internal::table_of_recent_compares::{
     ContainerDictionary, DictionaryEntry,
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::type_support::{
-    AggregatePrinter, AggregatePrinterConstructorOfClosure, AggregatePrinterI32ElementOfImplOneOfImpl,
-    AggregatePrinterPrintCorpusValueClosure, AggregatePrinterPrintCorpusValueClosure_2,
-    AggregatePrinterU8ArrayAggregateOfImpl, AggregatePrinterU8InRangeImpl, AggregatePrinter_2, AggregatePrinter_3,
-    AggregatePrinter_4, AggregatePrinter_5, AutodetectAggregatePrinter, ContainerPrinter, FloatingPrinter,
-    IntegralPrinter, MappedPrinter, MappedPrinterBool, MappedPrinterConstructorOfClosure, MappedPrinterF64,
-    MappedPrinterI32, MappedPrinterPrintCorpusValueClosure, MappedPrinterPrintCorpusValueClosure_2,
-    MappedPrinterStringBasicString, MappedPrinterU32, MappedPrinterU8, PrintUserValue, PrintUserValue_2,
-    PrintUserValue_3, UnknownPrinter, VariantPrinter, VariantPrinterFunctionType, VariantPrinterGenericKind,
-    VariantPrinterPrintCorpusValueClosure, VariantPrinterPrintCorpusValueClosureTuple, VariantPrinterU16,
-    VariantPrinterU8, VariantPrinterValueValue, VariantPrinter_3,
+    AggregatePrinter, AggregatePrinterPrintCorpusValueClosure, AggregatePrinterPrintCorpusValueClosureNo,
+    AggregatePrinterPrintCorpusValueClosureNo_2, AggregatePrinterPrintCorpusValueClosure_2,
+    AggregatePrinterPrintFormattedAggregateValueClosure_2, AutodetectAggregatePrinter, ContainerPrinter,
+    FloatingPrinter, IntegralPrinter, MappedPrinter, MappedPrinterConstructorOfClosure,
+    MappedPrinterExtMulPairwiseTreeClosure, MappedPrinterFn, StringPrinter, UnknownPrinter, VariantPrinter,
+    VariantPrinterPrintCorpusValueClosure,
 };
 
 /// The mode that determines how a domain printer's formatting function should
@@ -157,62 +163,193 @@ pub enum PrintMode {
 impl PrintMode {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn print_mode(number: i32) -> Self {
-        if !matches!(number, 0..=1) {
+    pub const fn from_raw(number: i32) -> Self {
+        if number < Self::HumanReadable as i32 || number > Self::SourceCode as i32 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
     }
 }
 
+pub trait GetPrinter<T>: Sized {
+    unsafe fn get_printer(this: *const Self) -> T;
+}
+
+pub trait PrintCorpusValue<T, U, V, W, X, const N: usize>: Sized {
+    unsafe fn print_corpus_value(this: *const Self, v: *const T, out: FormatRawSink, mode: PrintMode);
+}
+
+pub trait GetPrinter_4<T>: Sized {
+    unsafe fn get_printer(this: *const Self) -> T;
+}
+
+pub trait GetPrinter_5: Sized {
+    unsafe fn get_printer(this: *const Self) -> StringPrinter;
+}
+
+pub trait GetPrinter_2<T>: Sized {
+    unsafe fn get_printer(this: *const Self) -> T;
+}
+
+pub trait GetPrinter_3<T>: Sized {
+    unsafe fn get_printer(this: *const Self) -> VariantPrinter<T>;
+}
+
 /// Invokes PrintCorpusValue or PrintUserValue from the domain's type printer,
 /// depending on what's available. It will automatically call GetValue if needed
 /// for the PrintUserValue call.
-pub unsafe fn print_value<Domain: Copy, T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy>(
+pub unsafe fn print_value_2<
+    Domain: Copy,
+    T: Copy,
+    U: Copy,
+    V: Copy,
+    W: Copy,
+    X: Copy,
+    Y: Copy,
+    const N: usize,
+    Z: Copy,
+    T2: Copy,
+>(
     domain: *const Domain,
     corpus_value: *const T,
     out: FormatRawSink,
     mode: PrintMode,
 ) where
-    Domain: GetPrinter<U>,
-    U: PrintCorpusValue<T, V, W, X, Y>,
+    Domain: domain_type_erasure::GetPrinter<U>,
+    U: PrintCorpusValue<T, V, W, Z, T2, N>,
 {
-    let printer = <Domain as GetPrinter<U>>::get_printer(domain);
-    <U as PrintCorpusValue<T, V, W, X, Y>>::print_corpus_value(&raw const printer, corpus_value, out, mode);
+    let printer = <Domain as domain_type_erasure::GetPrinter<U>>::get_printer(domain);
+    <U as PrintCorpusValue<T, V, W, Z, T2, N>>::print_corpus_value(&raw const printer, corpus_value, out, mode);
 }
 
-pub trait PrintValue<T, U, V, W, X>: Sized {
-    unsafe fn print_value(domain: Self, corpus_value: *const T, out: FormatRawSink, mode: PrintMode);
-}
-
-pub unsafe fn print_value_aggregate_of_impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy>(
-    domain: *const AggregateOfImpl<T, { RequireCustomCorpusType::Yes as i32 }, U, V, W, X>,
-    corpus_value: *const tuple_2<W, X>,
+pub unsafe fn print_value_tuple_3<T: Copy, const N: i32, U: Copy, V: Copy, W: Copy, X: Copy>(
+    domain: *const AggregateOfImpl1<T, N, U, V, W>,
+    corpus_value: *const V,
     out: FormatRawSink,
     mode: PrintMode,
 ) where
-    AggregateOfImpl<T, { RequireCustomCorpusType::Yes as i32 }, U, V, W, X>:
-        GetPrinter<AggregatePrinter<AggregateOfImpl<T, { RequireCustomCorpusType::Yes as i32 }, U, V, W, X>, U, V>>,
-    FormatArgImpl: Init<T>,
-    AggregateOfImplGetValueClosure<T, { RequireCustomCorpusType::Yes as i32 }, U, V, W, X>: Call<T, (), ()>,
+    AggregateOfImpl1<T, N, U, V, W>: domain_type_erasure::GetPrinter_3<W>,
+    *const V: BindAggregate<tuple_1<*const X>>,
+    *const U: PrintValueI32<X>,
+    *const W: GetI32Array<U>,
+    FunctionRef<unsafe fn(usize, FormatRawSink, usize, string_view)>: New<
+            *mut AggregatePrinterPrintCorpusValueClosure_2<AggregateOfImpl1<T, N, U, V, W>, U>,
+            AggregatePrinterPrintCorpusValueClosure_2<AggregateOfImpl1<T, N, U, V, W>, U>,
+        >,
 {
-    let printer = <AggregateOfImpl<T, { RequireCustomCorpusType::Yes as i32 }, U, V, W, X> as GetPrinter<
-        AggregatePrinter<AggregateOfImpl<T, { RequireCustomCorpusType::Yes as i32 }, U, V, W, X>, U, V>,
-    >>::get_printer(domain);
-    AggregatePrinter::<AggregateOfImpl<T, { RequireCustomCorpusType::Yes as i32 }, U, V, W, X>, U, V>::print_corpus_value_2(&raw const printer, corpus_value, out, mode);
+    let printer = <AggregateOfImpl1<T, N, U, V, W> as domain_type_erasure::GetPrinter_3<W>>::get_printer(domain);
+    AggregatePrinter::<AggregateOfImpl1<T, N, U, V, W>, W>::print_corpus_value_3::<X>(
+        &raw const printer,
+        corpus_value,
+        out,
+        mode,
+    );
 }
 
-pub unsafe fn print_value_2<Domain: Copy, T: Copy, U: Copy, V: Copy>(
+pub unsafe fn print_value_tuple_2<
+    T: Copy,
+    const N: i32,
+    U: Copy,
+    V: Copy,
+    W: Copy,
+    X: Copy,
+    Y: Copy,
+    Z: Copy,
+    T2: Copy,
+    const M: usize,
+>(
+    domain: *const AggregateOfImpl<T, N, U, V, W, X>,
+    corpus_value: *const W,
+    out: FormatRawSink,
+    mode: PrintMode,
+) where
+    AggregateOfImpl<T, N, U, V, W, X>: domain_type_erasure::GetPrinter_2<X>,
+    *const W: BindAggregate<tuple_2_2<*const Y, *const Z>>,
+    *const U: PrintValue<Y, T2, (), M>,
+    *const X: GetI32<U, 0, U, V> + GetI32<V, 1, U, V>,
+    *const V: PrintValueI32<Z>,
+    FunctionRef<unsafe fn(usize, FormatRawSink, usize, string_view)>: New<
+            *mut AggregatePrinterPrintCorpusValueClosure<AggregateOfImpl<T, N, U, V, W, X>, U, V>,
+            AggregatePrinterPrintCorpusValueClosure<AggregateOfImpl<T, N, U, V, W, X>, U, V>,
+        >,
+{
+    let printer = <AggregateOfImpl<T, N, U, V, W, X> as domain_type_erasure::GetPrinter_2<X>>::get_printer(domain);
+    AggregatePrinter::<AggregateOfImpl<T, N, U, V, W, X>, X>::print_corpus_value_3::<Y, Z, T2, M>(
+        &raw const printer,
+        corpus_value,
+        out,
+        mode,
+    );
+}
+
+pub unsafe fn print_value_element_of_impl_corpus_type_tuple_wasm_opcode(
+    domain: *const AggregateOfImplFloat32,
+    corpus_value: *const tuple<ElementOfImplCorpusType, CopyableAny, CopyableAny>,
+    out: FormatRawSink,
+    mode: PrintMode,
+) {
+    let printer = AggregateOfImplFloat32::get_printer(domain);
+    AggregatePrinter::<AggregateOfImplFloat32, TupleWasmOpcodeElementOfImplWasmOpcode>::print_corpus_value(
+        &raw const printer,
+        corpus_value,
+        out,
+        mode,
+    );
+}
+
+pub unsafe fn print_value_element_of_impl_corpus_type_tuple_wasm_opcode_2(
+    domain: *const AggregateOfImplWasmOpcode,
+    corpus_value: *const TupleElementOfImplCorpusTypeCopyableAny,
+    out: FormatRawSink,
+    mode: PrintMode,
+) {
+    let printer = AggregateOfImplWasmOpcode::get_printer(domain);
+    AggregatePrinter::<AggregateOfImplWasmOpcode, TupleWasmOpcodeElementOfImplFloat32>::print_corpus_value_wasm_opcode(
+        &raw const printer,
+        corpus_value,
+        out,
+        mode,
+    );
+}
+
+pub unsafe fn print_value_tuple<Domain: Copy, T: Copy, U: Copy, V: Copy>(
+    domain: *const Domain,
+    corpus_value: *const T,
+    out: FormatRawSink,
+    mode: PrintMode,
+) where
+    Domain: domain_type_erasure::GetPrinter<AggregatePrinter<Domain, U>> + GetValue<T, V, ()>,
+    FormatArgImpl: Init<V>,
+{
+    let printer = <Domain as domain_type_erasure::GetPrinter<AggregatePrinter<Domain, U>>>::get_printer(domain);
+    AggregatePrinter::<Domain, U>::print_corpus_value_2::<T, V>(&raw const printer, corpus_value, out, mode);
+}
+
+pub unsafe fn print_value_tuple_list<Domain: Copy, T: Copy, U: Copy, V: Copy>(
+    domain: *const Domain,
+    corpus_value: *const T,
+    out: FormatRawSink,
+    mode: PrintMode,
+) where
+    V: rt::Destroy,
+    Domain: domain_type_erasure::GetPrinter<AggregatePrinter<Domain, U>> + aggregate_of_impl::GetValue<V, T, ()>,
+    FormatArgImpl: Init<V>,
+{
+    let printer = <Domain as domain_type_erasure::GetPrinter<AggregatePrinter<Domain, U>>>::get_printer(domain);
+    AggregatePrinter::<Domain, U>::print_corpus_value_list::<T, V>(&raw const printer, corpus_value, out, mode);
+}
+
+pub unsafe fn print_value_4<Domain: Copy, T: Copy, U: Copy, V: Copy>(
     domain: *const Domain,
     corpus_value: T,
     out: FormatRawSink,
     mode: PrintMode,
 ) where
-    Domain: arbitrary_impl::GetPrinter<U>,
-    U: PrintUserValue_3<T>,
+    Domain: GetPrinter<U>,
+    U: PrintUserValueI8<T>,
 {
-    let printer = <Domain as arbitrary_impl::GetPrinter<U>>::get_printer(domain);
-    <U as PrintUserValue_3<T>>::print_user_value(
+    let printer = <Domain as GetPrinter<U>>::get_printer(domain);
+    <U as PrintUserValueI8<T>>::print_user_value(
         &raw const printer,
         DomainBase::<Domain, T, T, V, V>::get_value(domain as *const DomainBase<Domain, T, T, V, V>, corpus_value),
         out,
@@ -220,21 +357,17 @@ pub unsafe fn print_value_2<Domain: Copy, T: Copy, U: Copy, V: Copy>(
     );
 }
 
-pub trait PrintValue_2<T>: Sized {
-    unsafe fn print_value(domain: Self, corpus_value: T, out: FormatRawSink, mode: PrintMode);
-}
-
-pub unsafe fn print_value_3<Domain: Copy, T: Copy>(
+pub unsafe fn print_value<Domain: Copy, T: Copy>(
     domain: *const Domain,
     corpus_value: T,
     out: FormatRawSink,
     mode: PrintMode,
 ) where
-    Domain: arbitrary_impl::GetPrinter<IntegralPrinter>,
-    IntegralPrinter: PrintUserValue_2<T>,
+    Domain: GetPrinter<IntegralPrinter>,
+    IntegralPrinter: PrintUserValueI32<T>,
 {
-    let printer = <Domain as arbitrary_impl::GetPrinter<IntegralPrinter>>::get_printer(domain);
-    <IntegralPrinter as PrintUserValue_2<T>>::print_user_value(
+    let printer = <Domain as GetPrinter<IntegralPrinter>>::get_printer(domain);
+    <IntegralPrinter as PrintUserValueI32<T>>::print_user_value(
         &raw const printer,
         DomainBase::<Domain, T, T, vector<T, allocator<T>>, vector<T, allocator<T>>>::get_value(
             domain as *const DomainBase<Domain, T, T, vector<T, allocator<T>>, vector<T, allocator<T>>>,
@@ -247,71 +380,71 @@ pub unsafe fn print_value_3<Domain: Copy, T: Copy>(
 
 pub unsafe fn print_value_string<Domain: Copy, T: Copy>(
     domain: *const Domain,
-    corpus_value: *const basic_string<i8>,
+    corpus_value: *const string,
     out: FormatRawSink,
     mode: PrintMode,
 ) {
     let printer = ContainerOfImplBase::<
         SequenceContainerOfImpl<
-            basic_string<i8>,
+            string,
             T,
-            basic_string<i8>,
-            ContainerDictionary<basic_string<i8>>,
-            OptionalStringDictionaryEntry,
+            string,
+            ContainerDictionary<string>,
+            optional_2<DictionaryEntry<string>, OptionalMoveBaseStringDictionaryEntry>,
         >,
-        basic_string<i8>,
+        string,
         T,
-        basic_string<i8>,
-        ContainerDictionary<basic_string<i8>>,
-        OptionalStringDictionaryEntry,
+        string,
+        ContainerDictionary<string>,
+        optional_2<DictionaryEntry<string>, OptionalMoveBaseStringDictionaryEntry>,
     >::get_printer_2(
         domain
             as *const ContainerOfImplBase<
                 SequenceContainerOfImpl<
-                    basic_string<i8>,
+                    string,
                     T,
-                    basic_string<i8>,
-                    ContainerDictionary<basic_string<i8>>,
-                    OptionalStringDictionaryEntry,
+                    string,
+                    ContainerDictionary<string>,
+                    optional_2<DictionaryEntry<string>, OptionalMoveBaseStringDictionaryEntry>,
                 >,
-                basic_string<i8>,
+                string,
                 T,
-                basic_string<i8>,
-                ContainerDictionary<basic_string<i8>>,
-                OptionalStringDictionaryEntry,
+                string,
+                ContainerDictionary<string>,
+                optional_2<DictionaryEntry<string>, OptionalMoveBaseStringDictionaryEntry>,
             >,
     );
     {
-        rt::temp!(t, basic_string<i8>);
+        rt::temp!(t, string);
         ContainerOfImplBase::<
             SequenceContainerOfImpl<
-                basic_string<i8>,
+                string,
                 T,
-                basic_string<i8>,
-                ContainerDictionary<basic_string<i8>>,
-                OptionalStringDictionaryEntry,
+                string,
+                ContainerDictionary<string>,
+                optional_2<DictionaryEntry<string>, OptionalMoveBaseStringDictionaryEntry>,
             >,
-            basic_string<i8>,
+            string,
             T,
-            basic_string<i8>,
-            ContainerDictionary<basic_string<i8>>,
-            OptionalStringDictionaryEntry,
-        >::get_value_2(
+            string,
+            ContainerDictionary<string>,
+            optional_2<DictionaryEntry<string>, OptionalMoveBaseStringDictionaryEntry>,
+        >::get_value(
             t.p(),
             domain
                 as *const ContainerOfImplBase<
                     SequenceContainerOfImpl<
-                        basic_string<i8>,
+                        string,
                         T,
-                        basic_string<i8>,
-                        ContainerDictionary<basic_string<i8>>,
-                        OptionalStringDictionaryEntry,
+                        string,
+                        ContainerDictionary<string>,
+                        optional_2<DictionaryEntry<string>, OptionalMoveBaseStringDictionaryEntry>,
                     >,
-                    basic_string<i8>,
+                    string,
                     T,
-                    basic_string<i8>,
-                    ContainerDictionary<basic_string<i8>>,
-                    OptionalStringDictionaryEntry,
+                    string,
+                    ContainerDictionary<string>,
+                    optional_2<DictionaryEntry<string>, OptionalMoveBaseStringDictionaryEntry>,
                 >,
             corpus_value,
         );
@@ -319,27 +452,32 @@ pub unsafe fn print_value_string<Domain: Copy, T: Copy>(
     }
 }
 
-pub unsafe fn print_value_list<Domain: Copy, T: Copy, U: Copy, V: Copy, W: Copy>(
+pub unsafe fn print_value_3<Domain: Copy, T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy, const N: usize>(
     domain: *const Domain,
     corpus_value: *const T,
     out: FormatRawSink,
     mode: PrintMode,
 ) where
-    T: Begin<W> + End_2<W>,
-    *const V: PrintValue<W, (), (), (), ()>,
+    ContainerPrinter<Domain, V>: PrintCorpusValueWithVal<T, Y, N>,
 {
-    let printer =
-        <ContainerOfImplBase<Domain, U, V, T>>::get_printer(domain as *const ContainerOfImplBase<Domain, U, V, T>);
-    ContainerPrinter::<Domain, V>::print_corpus_value::<T, W>(&raw const printer, corpus_value, out, mode);
+    let printer = ContainerOfImplBase::<Domain, U, V, T, W, X>::get_printer(
+        domain as *const ContainerOfImplBase<Domain, U, V, T, W, X>,
+    );
+    <ContainerPrinter<Domain, V> as PrintCorpusValueWithVal<T, Y, N>>::print_corpus_value(
+        &raw const printer,
+        corpus_value,
+        out,
+        mode,
+    );
 }
 
-pub unsafe fn print_value_list_2<Domain: Copy, T: Copy, U: Copy, V: Copy>(
+pub unsafe fn print_value_list<Domain: Copy, T: Copy, U: Copy, V: Copy>(
     domain: *const Domain,
     corpus_value: *const list<T, allocator<T>>,
     out: FormatRawSink,
     mode: PrintMode,
 ) where
-    *const V: PrintValue_2<T>,
+    *const V: PrintValueI32<T>,
 {
     let printer = <ContainerOfImplBase<Domain, U, V, list<T, allocator<T>>>>::get_printer(
         domain as *const ContainerOfImplBase<Domain, U, V, list<T, allocator<T>>>,
@@ -356,8 +494,43 @@ pub unsafe fn print_value_flag(
     let printer = BitFlagCombinationOfImpl::get_printer(domain);
     IntegralPrinter::print_user_value_flag(
         &raw const printer,
-        DomainBaseFlagBitFlagCombinationOfImpl::get_value(
-            domain as *const DomainBaseFlagBitFlagCombinationOfImpl,
+        DomainBaseFlag::get_value(domain as *const DomainBaseFlag, corpus_value),
+        out,
+        mode,
+    );
+}
+
+pub unsafe fn print_value_element_of_impl_corpus_type_element_of_impl_3<T: Copy>(
+    domain: *const ElementOfImpl<T>,
+    corpus_value: ElementOfImplCorpusType,
+    out: FormatRawSink,
+    mode: PrintMode,
+) where
+    T: rt::Destroy,
+    ElementOfImpl<T>: GetValueElementOfImplCorpusType_2<T>,
+{
+    let mut printer = <ElementOfImpl<T>>::get_printer_2(domain);
+    {
+        rt::temp!(t, T);
+        <ElementOfImpl<T> as GetValueElementOfImplCorpusType_2<T>>::get_value(t.p(), domain, corpus_value);
+        UnknownPrinter::print_user_value::<T>(&raw mut printer, t.live(), out, mode);
+    }
+}
+
+pub unsafe fn print_value_element_of_impl_corpus_type_element_of_impl_4<T: Copy, U: Copy>(
+    domain: *const ElementOfImpl<T, U>,
+    corpus_value: ElementOfImplCorpusType,
+    out: FormatRawSink,
+    mode: PrintMode,
+) where
+    IntegralPrinter: PrintUserValueI8<T>,
+    ElementOfImpl<T, U>: GetValueElementOfImplCorpusType<ElementOfImplCorpusType, T>,
+{
+    let printer = ElementOfImpl::<T, U>::get_printer(domain);
+    <IntegralPrinter as PrintUserValueI8<T>>::print_user_value(
+        &raw const printer,
+        <ElementOfImpl<T, U> as GetValueElementOfImplCorpusType<ElementOfImplCorpusType, T>>::get_value(
+            domain,
             corpus_value,
         ),
         out,
@@ -365,51 +538,16 @@ pub unsafe fn print_value_flag(
     );
 }
 
-pub unsafe fn print_value_element_of_impl<T: Copy>(
+pub unsafe fn print_value_element_of_impl_corpus_type_element_of_impl<T: Copy>(
     domain: *const ElementOfImpl<T>,
     corpus_value: ElementOfImplCorpusType,
     out: FormatRawSink,
     mode: PrintMode,
 ) where
-    T: rt::Destroy,
-    ElementOfImpl<T>: GetValue<T>,
-{
-    let mut printer = <ElementOfImpl<T>>::get_printer_2(domain);
-    {
-        rt::temp!(t, T);
-        <ElementOfImpl<T> as GetValue<T>>::get_value(t.p(), domain, corpus_value);
-        UnknownPrinter::print_user_value::<T>(&raw mut printer, t.live(), out, mode);
-    }
-}
-
-pub unsafe fn print_value_element_of_impl_2<T: Copy, U: Copy>(
-    domain: *const ElementOfImpl<T, U>,
-    corpus_value: ElementOfImplCorpusType,
-    out: FormatRawSink,
-    mode: PrintMode,
-) where
-    IntegralPrinter: PrintUserValue_3<T>,
-    ElementOfImpl<T, U>: GetValue_2<ElementOfImplCorpusType, T>,
-{
-    let printer = ElementOfImpl::<T, U>::get_printer(domain);
-    <IntegralPrinter as PrintUserValue_3<T>>::print_user_value(
-        &raw const printer,
-        <ElementOfImpl<T, U> as GetValue_2<ElementOfImplCorpusType, T>>::get_value(domain, corpus_value),
-        out,
-        mode,
-    );
-}
-
-pub unsafe fn print_value_element_of_impl_3<T: Copy>(
-    domain: *const ElementOfImpl<T>,
-    corpus_value: ElementOfImplCorpusType,
-    out: FormatRawSink,
-    mode: PrintMode,
-) where
-    IntegralPrinter: PrintUserValue_2<T>,
+    IntegralPrinter: PrintUserValueI32<T>,
 {
     let printer = <ElementOfImpl<T>>::get_printer(domain);
-    <IntegralPrinter as PrintUserValue_2<T>>::print_user_value(
+    <IntegralPrinter as PrintUserValueI32<T>>::print_user_value(
         &raw const printer,
         <ElementOfImpl<T>>::get_value(domain, corpus_value),
         out,
@@ -417,30 +555,30 @@ pub unsafe fn print_value_element_of_impl_3<T: Copy>(
     );
 }
 
-pub unsafe fn print_value_u8_vector_element_of_impl(
-    domain: *const ElementOfImpl<VectorWasmType>,
+pub unsafe fn print_value_element_of_impl_corpus_type_u8(
+    domain: *const ElementOfImpl<vector<u8, allocator<u8>>>,
     corpus_value: ElementOfImplCorpusType,
     out: FormatRawSink,
     mode: PrintMode,
 ) {
-    let printer = <ElementOfImpl<VectorWasmType>>::get_printer_u8(domain);
+    let printer = <ElementOfImpl<vector<u8, allocator<u8>>>>::get_printer_u8(domain);
     {
-        rt::temp!(t, VectorWasmType);
-        <ElementOfImpl<VectorWasmType>>::get_value_element_of_impl_corpus_type(t.p(), domain, corpus_value);
+        rt::temp!(t, vector<u8, allocator<u8>>);
+        <ElementOfImpl<vector<u8, allocator<u8>>>>::get_value_u8(t.p(), domain, corpus_value);
         printer.print_user_value_u8(t.live(), out, mode);
     }
 }
 
-pub unsafe fn print_value_element_of_impl_4<T: Copy, U: Copy>(
+pub unsafe fn print_value_element_of_impl_corpus_type_element_of_impl_2<T: Copy, U: Copy>(
     domain: *const ElementOfImpl<T>,
     corpus_value: ElementOfImplCorpusType,
     out: FormatRawSink,
     mode: PrintMode,
 ) where
-    ElementOfImpl<T>: element_of_impl::GetPrinter<U>,
+    ElementOfImpl<T>: GetPrinter_4<U>,
     U: PrintUserValue<T>,
 {
-    let mut printer = <ElementOfImpl<T> as element_of_impl::GetPrinter<U>>::get_printer(domain);
+    let mut printer = <ElementOfImpl<T> as GetPrinter_4<U>>::get_printer(domain);
     <U as PrintUserValue<T>>::print_user_value(
         &raw mut printer,
         &<ElementOfImpl<T>>::get_value(domain, corpus_value),
@@ -449,7 +587,7 @@ pub unsafe fn print_value_element_of_impl_4<T: Copy, U: Copy>(
     );
 }
 
-pub unsafe fn print_value_generic_kind(
+pub unsafe fn print_value_element_of_impl_corpus_type_generic_kind(
     domain: *const ElementOfImplGenericKind,
     corpus_value: ElementOfImplCorpusType,
     out: FormatRawSink,
@@ -464,7 +602,7 @@ pub unsafe fn print_value_generic_kind(
     );
 }
 
-pub unsafe fn print_value_wasm_opcode(
+pub unsafe fn print_value_element_of_impl_corpus_type_wasm_opcode(
     domain: *const ElementOfImplWasmOpcode,
     corpus_value: ElementOfImplCorpusType,
     out: FormatRawSink,
@@ -479,91 +617,43 @@ pub unsafe fn print_value_wasm_opcode(
     );
 }
 
-pub unsafe fn print_value_4<Domain: Copy, T: Copy>(
+pub unsafe fn print_value_6<Domain: Copy, T: Copy>(
     domain: *const Domain,
     corpus_value: *const T,
     out: FormatRawSink,
     mode: PrintMode,
 ) where
-    Domain: in_grammar_impl::GetPrinter + domain_core::GetValue<basic_string<i8>, T, ()>,
+    Domain: GetPrinter_5 + aggregate_of_impl::GetValue<string, T, ()>,
 {
-    let printer = <Domain as in_grammar_impl::GetPrinter>::get_printer(domain);
+    let printer = <Domain as GetPrinter_5>::get_printer(domain);
     {
-        rt::temp!(t, basic_string<i8>);
-        <Domain as domain_core::GetValue<basic_string<i8>, T, ()>>::get_value(t.p(), domain, corpus_value);
+        rt::temp!(t, string);
+        <Domain as aggregate_of_impl::GetValue<string, T, ()>>::get_value(t.p(), domain, corpus_value);
         printer.print_user_value_string(t.live(), out, mode);
     }
 }
 
-pub unsafe fn print_value_5<Domain: Copy, T: Copy, U: Copy, V: Copy>(
+pub unsafe fn print_value_5<Domain: Copy, T: Copy, U: Copy, const N: usize, V: Copy, W: Copy>(
     domain: *const Domain,
     corpus_value: *const T,
     out: FormatRawSink,
     mode: PrintMode,
 ) where
-    Domain: map_impl::GetPrinter<U>,
-    U: type_support::PrintCorpusValue<T, V>,
+    Domain: GetPrinter_2<U>,
+    U: PrintCorpusValueCopyableAny<T, N, V, W>,
 {
-    let printer = <Domain as map_impl::GetPrinter<U>>::get_printer(domain);
-    <U as type_support::PrintCorpusValue<T, V>>::print_corpus_value(&raw const printer, corpus_value, out, mode);
+    let printer = <Domain as GetPrinter_2<U>>::get_printer(domain);
+    <U as PrintCorpusValueCopyableAny<T, N, V, W>>::print_corpus_value(&raw const printer, corpus_value, out, mode);
 }
 
-pub unsafe fn print_value_arbitrary_json_primitive_closure(
+pub unsafe fn print_value_string_tuple(
     domain: *const MapImplStringBasicString,
-    corpus_value: *const tuple<basic_string<i8>>,
+    corpus_value: *const TupleStringBasicStringI8,
     out: FormatRawSink,
     mode: PrintMode,
 ) {
     let printer = MapImplStringBasicString::get_printer(domain);
-    MappedPrinterStringBasicString::print_corpus_value_string(&raw const printer, corpus_value, out, mode);
-}
-
-pub unsafe fn print_value_map_impl<T: Copy, U: Copy, V: Copy, W: Copy>(
-    domain: *const MapImpl<T, U, V, W>,
-    corpus_value: *const tuple<W>,
-    out: FormatRawSink,
-    mode: PrintMode,
-) where
-    MappedPrinterPrintCorpusValueClosure_2<T, U, tuple<W>>: ApplyIndex_9<V>,
-    MappedPrinterPrintCorpusValueClosure<T, U, tuple<W>>: ApplyIndex_10,
-{
-    let printer = <MapImpl<T, U, V, W>>::get_printer(domain);
-    MappedPrinter::<T, U>::print_corpus_value::<W, V>(&raw const printer, corpus_value, out, mode);
-}
-
-pub unsafe fn print_value_tuple_variant<Domain: Copy, T: Copy, U: Copy, V: Copy>(
-    domain: *const Domain,
-    corpus_value: *const T,
-    out: FormatRawSink,
-    mode: PrintMode,
-) where
-    Domain: map_impl::GetPrinter<VariantPrinter<U, V>>,
-    SwitchClosure<2, VariantPrinterPrintCorpusValueClosure<U, V, T>>:
-        Call<*const Option<unsafe fn(*mut VariantPrinterPrintCorpusValueClosure<U, V, T>)>, (), ()>,
-    T: Index,
-{
-    let printer = <Domain as map_impl::GetPrinter<VariantPrinter<U, V>>>::get_printer(domain);
-    VariantPrinter::<U, V>::print_corpus_value_tuple_variant::<T>(&raw const printer, corpus_value, out, mode);
-}
-
-pub unsafe fn print_value_arbitrary_float32_closure(
-    domain: *const ReversibleMapImplArbitraryFloat32Closure,
-    corpus_value: *const tuple<u32>,
-    out: FormatRawSink,
-    mode: PrintMode,
-) {
-    let printer = ReversibleMapImplArbitraryFloat32Closure::get_printer(domain);
-    MappedPrinterU32::print_corpus_value_u32(&raw const printer, corpus_value, out, mode);
-}
-
-pub unsafe fn print_value_arbitrary_simd_closure(
-    domain: *const ReversibleMapImplArbitrarySimdClosure,
-    corpus_value: *const TupleI32Array,
-    out: FormatRawSink,
-    mode: PrintMode,
-) {
-    let printer = ReversibleMapImplArbitrarySimdClosure::get_printer(domain);
-    MappedPrinter::<ArbitrarySimdClosure, AggregateOfImplI32ArbitraryImplI32>::print_corpus_value_i32_array_tuple(
+    MappedPrinter::<ArbitraryJsonPrimitiveClosure<string>, TupleStringArbitraryImplString>::print_corpus_value_string(
         &raw const printer,
         corpus_value,
         out,
@@ -571,1315 +661,921 @@ pub unsafe fn print_value_arbitrary_simd_closure(
     );
 }
 
-pub unsafe fn print_value_vector_sequence_container_of_impl<T: Copy, U: Copy>(
-    domain: *const SequenceContainerOfImpl<
+pub unsafe fn print_value_flag_variant(
+    domain: *const MapImplFlag,
+    corpus_value: *const TupleFlagVariant,
+    out: FormatRawSink,
+    mode: PrintMode,
+) {
+    let printer = MapImplFlag::get_printer(domain);
+    MappedPrinter::<ArbitraryFlagsClosure, TupleOneOfImpl<OneOfImplFlag>>::print_corpus_value(
+        &raw const printer,
+        corpus_value,
+        out,
+        mode,
+    );
+}
+
+pub unsafe fn print_value_i8_tuple<T: Copy>(
+    domain: *const MapImpl<
+        ArbitraryBytesClosure<T>,
+        InRangeImpl<i8>,
+        T,
+        TupleI8,
+        TupleInRangeImpl<InRangeImpl<i8>>,
         vector<T, allocator<T>>,
-        U,
-        vector<T, allocator<T>>,
-        ContainerDictionary<vector<T, allocator<T>>>,
-        optional_2<
-            DictionaryEntry<vector<T, allocator<T>>>,
-            __optional_move_base<
-                DictionaryEntry<vector<T, allocator<T>>>,
-                __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
-            >,
-        >,
     >,
-    corpus_value: *const vector<T, allocator<T>>,
+    corpus_value: *const TupleI8,
     out: FormatRawSink,
     mode: PrintMode,
 ) where
-    U: arbitrary_impl::GetPrinter<IntegralPrinter>,
-    IntegralPrinter: PrintUserValue_2<T>,
+    IntegralPrinter: PrintUserValueI32<T>,
+    ArbitraryBytesClosure<T>: Call<i8, T>,
 {
-    let printer = ContainerOfImplBase::<
-        SequenceContainerOfImpl<
-            vector<T, allocator<T>>,
-            U,
-            vector<T, allocator<T>>,
-            ContainerDictionary<vector<T, allocator<T>>>,
-            optional_2<
-                DictionaryEntry<vector<T, allocator<T>>>,
-                __optional_move_base<
-                    DictionaryEntry<vector<T, allocator<T>>>,
-                    __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
-                >,
-            >,
-        >,
+    let printer = MapImpl::<
+        ArbitraryBytesClosure<T>,
+        InRangeImpl<i8>,
+        T,
+        TupleI8,
+        TupleInRangeImpl<InRangeImpl<i8>>,
         vector<T, allocator<T>>,
-        U,
-        vector<T, allocator<T>>,
-        ContainerDictionary<vector<T, allocator<T>>>,
-        optional_2<
-            DictionaryEntry<vector<T, allocator<T>>>,
-            __optional_move_base<
-                DictionaryEntry<vector<T, allocator<T>>>,
-                __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
-            >,
-        >,
-    >::get_printer(
-        domain
-            as *const ContainerOfImplBase<
-                SequenceContainerOfImpl<
-                    vector<T, allocator<T>>,
-                    U,
-                    vector<T, allocator<T>>,
-                    ContainerDictionary<vector<T, allocator<T>>>,
-                    optional_2<
-                        DictionaryEntry<vector<T, allocator<T>>>,
-                        __optional_move_base<
-                            DictionaryEntry<vector<T, allocator<T>>>,
-                            __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
-                        >,
-                    >,
-                >,
-                vector<T, allocator<T>>,
-                U,
-                vector<T, allocator<T>>,
-                ContainerDictionary<vector<T, allocator<T>>>,
-                optional_2<
-                    DictionaryEntry<vector<T, allocator<T>>>,
-                    __optional_move_base<
-                        DictionaryEntry<vector<T, allocator<T>>>,
-                        __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
-                    >,
-                >,
-            >,
+    >::get_printer(domain);
+    MappedPrinter::<ArbitraryBytesClosure<T>, TupleInRangeImpl<InRangeImpl<i8>>>::print_corpus_value(
+        &raw const printer,
+        corpus_value,
+        out,
+        mode,
     );
-    ContainerPrinter::<
-        SequenceContainerOfImpl<
-            vector<T, allocator<T>>,
-            U,
-            vector<T, allocator<T>>,
-            ContainerDictionary<vector<T, allocator<T>>>,
-            optional_2<
-                DictionaryEntry<vector<T, allocator<T>>>,
-                __optional_move_base<
-                    DictionaryEntry<vector<T, allocator<T>>>,
-                    __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
-                >,
-            >,
-        >,
-        U,
-    >::print_corpus_value_vector(&raw const printer, corpus_value, out, mode);
 }
 
-pub unsafe fn print_value_u8_vector_sequence_container_of_impl<T: Copy, U: Copy, V: Copy, W: Copy>(
-    domain: *const SequenceContainerOfImpl<VectorWasmType, T, U, V, W>,
+pub unsafe fn print_value_i8_variant(
+    domain: *const MapImplI8InRangeImpl,
+    corpus_value: *const TupleI8Variant,
+    out: FormatRawSink,
+    mode: PrintMode,
+) {
+    let printer = MapImplI8InRangeImpl::get_printer(domain);
+    MappedPrinter::<ArbitraryBytesClosure<u8>, TupleOneOfImpl<OneOfImplI8>>::print_corpus_value(
+        &raw const printer,
+        corpus_value,
+        out,
+        mode,
+    );
+}
+
+pub unsafe fn print_value_i8_variant_2(
+    domain: *const MapImplI8InRangeImpl_2,
+    corpus_value: *const TupleI8Variant,
+    out: FormatRawSink,
+    mode: PrintMode,
+) {
+    let printer = MapImplI8InRangeImpl_2::get_printer(domain);
+    MappedPrinter::<ArbitraryBytesClosure<u16>, TupleOneOfImpl<OneOfImplI8>>::print_corpus_value(
+        &raw const printer,
+        corpus_value,
+        out,
+        mode,
+    );
+}
+
+pub unsafe fn print_value_i32_tuple_arbitrary_binop_structure_closure(
+    domain: *const MapImplI32,
+    corpus_value: *const tuple_1_3,
+    out: FormatRawSink,
+    mode: PrintMode,
+) {
+    let printer = MapImplI32::get_printer(domain);
+    MappedPrinter::<ArbitraryBinopStructureClosure, TupleInRangeImpl<InRangeImpl<i32>>>::print_corpus_value(
+        &raw const printer,
+        corpus_value,
+        out,
+        mode,
+    );
+}
+
+pub unsafe fn print_value_element_of_impl_corpus_type_tuple_ext_mul_pairwise_tree_closure(
+    domain: *const MapImplWasmOpcode,
+    corpus_value: *const tuple_13<ElementOfImplCorpusType, u8, bool>,
+    out: FormatRawSink,
+    mode: PrintMode,
+) {
+    let printer = MapImplWasmOpcode::get_printer(domain);
+    MappedPrinterExtMulPairwiseTreeClosure::print_corpus_value(&raw const printer, corpus_value, out, mode);
+}
+
+pub unsafe fn print_value_element_of_impl_corpus_type_tuple_tuple(
+    domain: *const MapImplNumType,
+    corpus_value: *const TupleTuple<tuple_1_4>,
+    out: FormatRawSink,
+    mode: PrintMode,
+) {
+    let printer = MapImplNumType::get_printer(domain);
+    MappedPrinter::<ConstructorOfClosureValType<AggregateOfImpl_2>, TupleAggregateOfImpl<AggregateOfImpl_2>>::print_corpus_value(&raw const printer, corpus_value, out, mode);
+}
+
+pub unsafe fn print_value_i32_tuple_constructor_of_closure(
+    domain: *const MapImplI32InRangeImpl,
+    corpus_value: *const tuple<i32, i32, tuple_1_3>,
+    out: FormatRawSink,
+    mode: PrintMode,
+) {
+    let printer = MapImplI32InRangeImpl::get_printer(domain);
+    MappedPrinter::<ConstructorOfClosureFuzzBinopOp, TupleI32InRangeImpl>::print_corpus_value(
+        &raw const printer,
+        corpus_value,
+        out,
+        mode,
+    );
+}
+
+pub unsafe fn print_value_element_of_impl_corpus_type_variant(
+    domain: *const MapImplSharedFlag,
+    corpus_value: *const TupleElementOfImplCorpusTypeVariant,
+    out: FormatRawSink,
+    mode: PrintMode,
+) {
+    let printer = MapImplSharedFlag::get_printer(domain);
+    MappedPrinter::<ConstructorOfClosureRefType, TupleGenericKind>::print_corpus_value(
+        &raw const printer,
+        corpus_value,
+        out,
+        mode,
+    );
+}
+
+pub unsafe fn print_value_element_of_impl_corpus_type_tuple_variant(
+    domain: *const MapImplNumTypeVariant,
+    corpus_value: *const crate::test_::unittests::copies::lib::tuple::TupleElementOfImplCorpusTypeVariant,
+    out: FormatRawSink,
+    mode: PrintMode,
+) {
+    let printer = MapImplNumTypeVariant::get_printer(domain);
+    MappedPrinter::<ConstructorOfClosureValType<VariantOfImplNumType>, TupleNumTypeVariant>::print_corpus_value(
+        &raw const printer,
+        corpus_value,
+        out,
+        mode,
+    );
+}
+
+pub unsafe fn print_value_string_tuple_list(
+    domain: *const MapImplStringMap,
+    corpus_value: *const TupleList<
+        list<TupleStringBasicStringCopyableAny, allocator<TupleStringBasicStringCopyableAny>>,
+    >,
+    out: FormatRawSink,
+    mode: PrintMode,
+) {
+    let printer = MapImplStringMap::get_printer(domain);
+    MappedPrinter::<Option<unsafe fn(*mut Value, *const MapValueString)>, TupleStringMap>::print_corpus_value(
+        &raw const printer,
+        corpus_value,
+        out,
+        mode,
+    );
+}
+
+pub unsafe fn print_value_copyable_any_list(
+    domain: *const MapImplValueVector,
+    corpus_value: *const TupleList<list<CopyableAny, allocator<CopyableAny>>>,
+    out: FormatRawSink,
+    mode: PrintMode,
+) {
+    let printer = MapImplValueVector::get_printer(domain);
+    MappedPrinterFn::print_corpus_value(&raw const printer, corpus_value, out, mode);
+}
+
+pub unsafe fn print_value_copyable_any_tuple(
+    domain: *const MapImplValue,
+    corpus_value: *const TupleCopyableAny,
+    out: FormatRawSink,
+    mode: PrintMode,
+) {
+    let printer = MapImplValue::get_printer(domain);
+    MappedPrinter::<Option<unsafe fn(*mut string, *const Value)>, TupleValueDomain>::print_corpus_value(
+        &raw const printer,
+        corpus_value,
+        out,
+        mode,
+    );
+}
+
+pub unsafe fn print_value_variant<Domain: Copy, T: Copy, U: Copy, V: Copy, W: Copy>(
+    domain: *const Domain,
+    corpus_value: *const variant_2<__traits_2<T, U>, V>,
+    out: FormatRawSink,
+    mode: PrintMode,
+) where
+    Domain: GetPrinter_3<W>,
+    SwitchClosure<2, VariantPrinterPrintCorpusValueClosure<W, variant_2<__traits_2<T, U>, V>>>: CallWithI<
+            *const Option<unsafe fn(*mut VariantPrinterPrintCorpusValueClosure<W, variant_2<__traits_2<T, U>, V>>)>,
+            (),
+            (),
+            (),
+            (),
+            (),
+        >,
+{
+    let printer = <Domain as GetPrinter_3<W>>::get_printer(domain);
+    VariantPrinter::<W>::print_corpus_value_2::<T, U, V>(&raw const printer, corpus_value, out, mode);
+}
+
+pub unsafe fn print_value_u32(
+    domain: *const ReversibleMapImplArbitraryFloat32Closure,
+    corpus_value: *const tuple_1_5,
+    out: FormatRawSink,
+    mode: PrintMode,
+) {
+    let printer = ReversibleMapImplArbitraryFloat32Closure::get_printer(domain);
+    MappedPrinter::<ArbitraryFloat32Closure, TupleU32ArbitraryImpl>::print_corpus_value(
+        &raw const printer,
+        corpus_value,
+        out,
+        mode,
+    );
+}
+
+pub unsafe fn print_value_i32_array(
+    domain: *const ReversibleMapImplArbitrarySimdClosure,
+    corpus_value: *const TupleArray<array<i32, 4>>,
+    out: FormatRawSink,
+    mode: PrintMode,
+) {
+    let printer = ReversibleMapImplArbitrarySimdClosure::get_printer(domain);
+    MappedPrinter::<ArbitrarySimdClosure, TupleAggregateOfImpl<AggregateOfImplI32ArbitraryImpl>>::print_corpus_value(
+        &raw const printer,
+        corpus_value,
+        out,
+        mode,
+    );
+}
+
+pub unsafe fn print_value_u8<T: Copy, U: Copy, V: Copy, W: Copy>(
+    domain: *const SequenceContainerOfImpl<vector<u8, allocator<u8>>, T, U, V, W>,
     corpus_value: *const U,
     out: FormatRawSink,
     mode: PrintMode,
 ) where
-    ContainerOfImplBase<SequenceContainerOfImpl<VectorWasmType, T, U, V, W>, VectorWasmType, T, U, V, W>:
-        container_of_impl::GetValue<VectorWasmType, U>,
+    ContainerOfImplBase<
+        SequenceContainerOfImpl<vector<u8, allocator<u8>>, T, U, V, W>,
+        vector<u8, allocator<u8>>,
+        T,
+        U,
+        V,
+        W,
+    >: domain_base::GetValue<vector<u8, allocator<u8>>, U>,
 {
-    let printer = ContainerOfImplBase::<SequenceContainerOfImpl<VectorWasmType, T, U, V, W>, VectorWasmType, T, U, V, W>::get_printer_2(domain as *const ContainerOfImplBase<SequenceContainerOfImpl<VectorWasmType, T, U, V, W>, VectorWasmType, T, U, V, W>);
+    let printer = ContainerOfImplBase::<
+        SequenceContainerOfImpl<vector<u8, allocator<u8>>, T, U, V, W>,
+        vector<u8, allocator<u8>>,
+        T,
+        U,
+        V,
+        W,
+    >::get_printer_2(
+        domain
+            as *const ContainerOfImplBase<
+                SequenceContainerOfImpl<vector<u8, allocator<u8>>, T, U, V, W>,
+                vector<u8, allocator<u8>>,
+                T,
+                U,
+                V,
+                W,
+            >,
+    );
     {
-        rt::temp!(t, VectorWasmType);
-        <ContainerOfImplBase<SequenceContainerOfImpl<VectorWasmType, T, U, V, W>, VectorWasmType, T, U, V, W> as container_of_impl::GetValue<VectorWasmType, U>>::get_value(t.p(), domain as *const ContainerOfImplBase<SequenceContainerOfImpl<VectorWasmType, T, U, V, W>, VectorWasmType, T, U, V, W>, corpus_value);
+        rt::temp!(t, vector<u8, allocator<u8>>);
+        <ContainerOfImplBase<
+            SequenceContainerOfImpl<vector<u8, allocator<u8>>, T, U, V, W>,
+            vector<u8, allocator<u8>>,
+            T,
+            U,
+            V,
+            W,
+        > as domain_base::GetValue<vector<u8, allocator<u8>>, U>>::get_value(
+            t.p(),
+            domain
+                as *const ContainerOfImplBase<
+                    SequenceContainerOfImpl<vector<u8, allocator<u8>>, T, U, V, W>,
+                    vector<u8, allocator<u8>>,
+                    T,
+                    U,
+                    V,
+                    W,
+                >,
+            corpus_value,
+        );
         printer.print_user_value_u8(t.live(), out, mode);
     }
 }
 
-impl<T: Copy> PrintValue<CopyableAny, (), (), (), ()> for *const Domain<T> {
-    #[inline(always)]
-    unsafe fn print_value(domain: Self, corpus_value: *const CopyableAny, out: FormatRawSink, mode: PrintMode) {
-        print_value::<Domain<T>, CopyableAny, GenericPrinter, (), (), (), ()>(domain, corpus_value, out, mode)
-    }
+pub trait PrintCorpusValueCopyableAny<T, const N: usize, U, V>: Sized {
+    unsafe fn print_corpus_value(this: *const Self, v: *const T, out: FormatRawSink, mode: PrintMode);
 }
 
-impl PrintValue<CopyableAny, (), (), (), ()> for *const IndirectDomain {
-    #[inline(always)]
-    unsafe fn print_value(domain: Self, corpus_value: *const CopyableAny, out: FormatRawSink, mode: PrintMode) {
-        print_value::<IndirectDomain, CopyableAny, GenericPrinter, (), (), (), ()>(domain, corpus_value, out, mode)
-    }
+pub trait PrintCorpusValueWithVal<T, U, const N: usize>: Sized {
+    unsafe fn print_corpus_value(this: *const Self, val: *const T, out: FormatRawSink, mode: PrintMode);
 }
 
-impl PrintValue<CopyableAny, (), (), (), ()> for *const OwningDomain {
-    #[inline(always)]
-    unsafe fn print_value(domain: Self, corpus_value: *const CopyableAny, out: FormatRawSink, mode: PrintMode) {
-        print_value::<OwningDomain, CopyableAny, GenericPrinter, (), (), (), ()>(domain, corpus_value, out, mode)
-    }
-}
-
-impl<T: Copy, U: Copy, const N: i32, V: Copy, W: Copy, X: Copy, Y: Copy, Z: Copy, T2: Copy, T2_2: Copy, T2_3: Copy>
-    PrintValue<T, Z, T2, T2_2, T2_3> for *const AggregateOfImpl_3<U, N, V, W, X, Y, T>
+impl<T: Copy> PrintValue<CopyableAny, (), (), 0> for *const T
 where
-    AggregateOfImpl_3<U, N, V, W, X, Y, T>:
-        GetPrinter<AggregatePrinter_4<AggregateOfImpl_3<U, N, V, W, X, Y, T>, V, W, X, Y>>,
-    AggregatePrinter_4<AggregateOfImpl_3<U, N, V, W, X, Y, T>, V, W, X, Y>: PrintCorpusValue<T, Z, T2, T2_2, T2_3>,
+    T: domain_type_erasure::GetPrinter<GenericPrinter>,
 {
     #[inline(always)]
-    unsafe fn print_value(domain: Self, corpus_value: *const T, out: FormatRawSink, mode: PrintMode) {
-        print_value::<
-            AggregateOfImpl_3<U, N, V, W, X, Y, T>,
+    unsafe fn print_value(domain: Self, corpus_value: *const CopyableAny, out: FormatRawSink, mode: PrintMode) {
+        print_value_2::<T, CopyableAny, GenericPrinter, (), (), (), (), 0, (), ()>(domain, corpus_value, out, mode)
+    }
+}
+
+impl<T: Copy, const N: usize, U: Copy, V: Copy, W: Copy, const M: usize> PrintValue<array<T, N>, V, W, M> for *const U
+where
+    U: domain_type_erasure::GetPrinter<AggregatePrinter<U, V>>,
+    AggregatePrinter<U, V>: PrintCorpusValue<array<T, N>, W, W, W, W, M>,
+{
+    #[inline(always)]
+    unsafe fn print_value(domain: Self, corpus_value: *const array<T, N>, out: FormatRawSink, mode: PrintMode) {
+        print_value_2::<U, array<T, N>, AggregatePrinter<U, V>, W, W, W, W, M, W, W>(domain, corpus_value, out, mode)
+    }
+}
+
+rt::forward!(*const AggregateOfImplSimd128 as PrintValue<TupleCopyableAnyCopyableAny, (), (), 0>: print_value(domain: Self, corpus_value: *const TupleCopyableAnyCopyableAny, out: FormatRawSink, mode: PrintMode) = print_value_2::<AggregateOfImplSimd128, TupleCopyableAnyCopyableAny, AggregatePrinter<AggregateOfImplSimd128, TupleSimd128Domain>, CopyableAny, CopyableAny, (), (), 0, (), ()>);
+rt::forward!(*const AggregateOfImplSimd128DomainSimd128 as PrintValue<tuple<CopyableAny, CopyableAny, CopyableAny>, (), (), 0>: print_value(domain: Self, corpus_value: *const tuple<CopyableAny, CopyableAny, CopyableAny>, out: FormatRawSink, mode: PrintMode) = print_value_2::<AggregateOfImplSimd128DomainSimd128, tuple<CopyableAny, CopyableAny, CopyableAny>, AggregatePrinter<AggregateOfImplSimd128DomainSimd128, TupleSimd128DomainDomain>, (), (), (), (), 0, (), ()>);
+
+impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy, Z: Copy, T2: Copy, T2_2: Copy>
+    PrintValue<tuple_4<T, U, V, W>, (), (), 0>
+    for *const AggregateOfImpl4<X, { RequireCustomCorpusType::No as i32 }, Y, Z, T2, T2_2, tuple_4<T, U, V, W>>
+where
+    AggregateOfImpl4<X, { RequireCustomCorpusType::No as i32 }, Y, Z, T2, T2_2, tuple_4<T, U, V, W>>:
+        domain_type_erasure::GetPrinter<
+                AggregatePrinter<
+                    AggregateOfImpl4<X, { RequireCustomCorpusType::No as i32 }, Y, Z, T2, T2_2, tuple_4<T, U, V, W>>,
+                    tuple_4<Y, Z, T2, T2_2>,
+                >,
+            >,
+    FunctionRef<unsafe fn(usize, FormatRawSink, usize, string_view)>: New<
+            *mut AggregatePrinterPrintCorpusValueClosureNo_2<
+                AggregateOfImpl4<X, { RequireCustomCorpusType::No as i32 }, Y, Z, T2, T2_2, tuple_4<T, U, V, W>>,
+                Y,
+                Z,
+                T2,
+                T2_2,
+            >,
+            AggregatePrinterPrintCorpusValueClosureNo_2<
+                AggregateOfImpl4<X, { RequireCustomCorpusType::No as i32 }, Y, Z, T2, T2_2, tuple_4<T, U, V, W>>,
+                Y,
+                Z,
+                T2,
+                T2_2,
+            >,
+        >,
+    AggregatePrinterPrintFormattedAggregateValueClosure_2<
+        AggregateOfImpl4<X, { RequireCustomCorpusType::No as i32 }, Y, Z, T2, T2_2, tuple_4<T, U, V, W>>,
+        tuple_4<Y, Z, T2, T2_2>,
+        tuple_4<*const T, *const U, *const V, *const W>,
+    >: CallWith3I_2<
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            0,
+            0,
+        >,
+{
+    #[inline(always)]
+    unsafe fn print_value(domain: Self, corpus_value: *const tuple_4<T, U, V, W>, out: FormatRawSink, mode: PrintMode) {
+        print_value_2::<
+            AggregateOfImpl4<X, { RequireCustomCorpusType::No as i32 }, Y, Z, T2, T2_2, tuple_4<T, U, V, W>>,
+            tuple_4<T, U, V, W>,
+            AggregatePrinter<
+                AggregateOfImpl4<X, { RequireCustomCorpusType::No as i32 }, Y, Z, T2, T2_2, tuple_4<T, U, V, W>>,
+                tuple_4<Y, Z, T2, T2_2>,
+            >,
             T,
-            AggregatePrinter_4<AggregateOfImpl_3<U, N, V, W, X, Y, T>, V, W, X, Y>,
-            Z,
-            T2,
-            T2_2,
-            T2_3,
+            U,
+            V,
+            W,
+            0,
+            V,
+            W,
         >(domain, corpus_value, out, mode)
     }
 }
 
-impl PrintValue<array<u8, 16>, (), (), (), ()> for *const AggregateOfImplU8InRangeImpl {
-    #[inline(always)]
-    unsafe fn print_value(domain: Self, corpus_value: *const array<u8, 16>, out: FormatRawSink, mode: PrintMode) {
-        print_value::<AggregateOfImplU8InRangeImpl, array<u8, 16>, AggregatePrinterU8InRangeImpl, (), (), (), ()>(
-            domain,
-            corpus_value,
-            out,
-            mode,
-        )
-    }
-}
+rt::forward!(*const AggregateOfImplStringValue as PrintValue<TupleStringBasicStringCopyableAny, (), (), 0>: print_value(domain: Self, corpus_value: *const TupleStringBasicStringCopyableAny, out: FormatRawSink, mode: PrintMode) = print_value_2::<AggregateOfImplStringValue, TupleStringBasicStringCopyableAny, AggregatePrinter<AggregateOfImplStringValue, TupleStringArbitraryImplValue>, string, CopyableAny, (), (), 0, ArbitraryImpl<i8>, ()>);
+rt::forward!(*const AggregateOfImplU8SequenceContainerOfImplI32 as PrintValue<TupleI32I32U8, (), (), 0>: print_value(domain: Self, corpus_value: *const TupleI32I32U8, out: FormatRawSink, mode: PrintMode) = print_value_2::<AggregateOfImplU8SequenceContainerOfImplI32, TupleI32I32U8, AggregatePrinter<AggregateOfImplU8SequenceContainerOfImplI32, TupleI32ArbitraryImplI32>, (), (), (), (), 0, (), ()>);
 
-impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy> PrintValue<tuple_2<T, U>, (), (), (), ()>
-    for *const AggregateOfImpl<V, { RequireCustomCorpusType::No as i32 }, W, X, T, U>
+impl<T: Copy, U: Copy, const N: i32, V: Copy, W: Copy> PrintValue<TupleListList<list<T, allocator<T>>>, (), (), 0>
+    for *const AggregateOfImpl<U, N, V, V, TupleListList<list<T, allocator<T>>>, W>
 where
-    AggregateOfImpl<V, { RequireCustomCorpusType::No as i32 }, W, X, T, U>:
-        GetPrinter<AggregatePrinter<AggregateOfImpl<V, { RequireCustomCorpusType::No as i32 }, W, X, T, U>, W, X>>,
-    AggregatePrinter<AggregateOfImpl<V, { RequireCustomCorpusType::No as i32 }, W, X, T, U>, W, X>:
-        PrintFormattedAggregateValue<tuple_2<T, U>, (), (), (), ()>,
-    FunctionRef_13: New<
+    AggregateOfImpl<U, N, V, V, TupleListList<list<T, allocator<T>>>, W>: domain_type_erasure::GetPrinter<
+            AggregatePrinter<AggregateOfImpl<U, N, V, V, TupleListList<list<T, allocator<T>>>, W>, W>,
+        >,
+    FunctionRef<unsafe fn(usize, FormatRawSink, usize, string_view)>: New<
             *mut AggregatePrinterPrintCorpusValueClosure<
-                AggregateOfImpl<V, { RequireCustomCorpusType::No as i32 }, W, X, T, U>,
-                W,
-                X,
+                AggregateOfImpl<U, N, V, V, TupleListList<list<T, allocator<T>>>, W>,
+                V,
+                V,
             >,
             AggregatePrinterPrintCorpusValueClosure<
-                AggregateOfImpl<V, { RequireCustomCorpusType::No as i32 }, W, X, T, U>,
-                W,
-                X,
+                AggregateOfImpl<U, N, V, V, TupleListList<list<T, allocator<T>>>, W>,
+                V,
+                V,
             >,
         >,
-{
-    #[inline(always)]
-    unsafe fn print_value(domain: Self, corpus_value: *const tuple_2<T, U>, out: FormatRawSink, mode: PrintMode) {
-        print_value::<
-            AggregateOfImpl<V, { RequireCustomCorpusType::No as i32 }, W, X, T, U>,
-            tuple_2<T, U>,
-            AggregatePrinter<AggregateOfImpl<V, { RequireCustomCorpusType::No as i32 }, W, X, T, U>, W, X>,
-            (),
-            (),
-            (),
-            (),
-        >(domain, corpus_value, out, mode)
-    }
-}
-
-impl<T: Copy, U: Copy, V: Copy, W: Copy, const N: i32, X: Copy, Y: Copy, Z: Copy>
-    PrintValue<tuple_3<T, U, V>, (), (), (), ()> for *const AggregateOfImpl_4<W, N, X, Y, Z, T, U, V>
-where
-    AggregateOfImpl_4<W, N, X, Y, Z, T, U, V>:
-        GetPrinter<AggregatePrinter_3<AggregateOfImpl_4<W, N, X, Y, Z, T, U, V>, X, Y, Z>>,
-    AggregatePrinter_3<AggregateOfImpl_4<W, N, X, Y, Z, T, U, V>, X, Y, Z>:
-        PrintCorpusValue<tuple_3<T, U, V>, (), (), (), ()>,
-{
-    #[inline(always)]
-    unsafe fn print_value(domain: Self, corpus_value: *const tuple_3<T, U, V>, out: FormatRawSink, mode: PrintMode) {
-        print_value::<
-            AggregateOfImpl_4<W, N, X, Y, Z, T, U, V>,
-            tuple_3<T, U, V>,
-            AggregatePrinter_3<AggregateOfImpl_4<W, N, X, Y, Z, T, U, V>, X, Y, Z>,
-            (),
-            (),
-            (),
-            (),
-        >(domain, corpus_value, out, mode)
-    }
-}
-
-impl<T: Copy, U: Copy, const N: i32, V: Copy> PrintValue<tuple<T>, (), (), (), ()>
-    for *const AggregateOfImpl_2<U, N, V, T>
-where
-    AggregateOfImpl_2<U, N, V, T>: GetPrinter<AggregatePrinter_2<AggregateOfImpl_2<U, N, V, T>, V>>,
-    AggregatePrinter_2<AggregateOfImpl_2<U, N, V, T>, V>: PrintFormattedAggregateValue<tuple<T>, (), (), (), ()>,
-    FunctionRef_13: New<
-            *mut AggregatePrinterPrintCorpusValueClosure_2<AggregateOfImpl_2<U, N, V, T>, V>,
-            AggregatePrinterPrintCorpusValueClosure_2<AggregateOfImpl_2<U, N, V, T>, V>,
-        >,
-{
-    #[inline(always)]
-    unsafe fn print_value(domain: Self, corpus_value: *const tuple<T>, out: FormatRawSink, mode: PrintMode) {
-        print_value::<
-            AggregateOfImpl_2<U, N, V, T>,
-            tuple<T>,
-            AggregatePrinter_2<AggregateOfImpl_2<U, N, V, T>, V>,
-            (),
-            (),
-            (),
-            (),
-        >(domain, corpus_value, out, mode)
-    }
-}
-
-impl PrintValue<TupleElementOfImplCorpusTypeCopyableAnyTupleCopyableAny, (), (), (), ()>
-    for *const AggregateOfImplWasmOpcodeSimd128
+    *const V: PrintValue<list<T, allocator<T>>, (), (), 0>,
+    *const W: GetI32<V, 0, V, V> + GetI32<V, 1, V, V>,
 {
     #[inline(always)]
     unsafe fn print_value(
         domain: Self,
-        corpus_value: *const TupleElementOfImplCorpusTypeCopyableAnyTupleCopyableAny,
+        corpus_value: *const TupleListList<list<T, allocator<T>>>,
         out: FormatRawSink,
         mode: PrintMode,
     ) {
-        print_value::<
-            AggregateOfImplWasmOpcodeSimd128,
-            TupleElementOfImplCorpusTypeCopyableAnyTupleCopyableAny,
-            AggregatePrinterU8ArrayAggregateOfImpl,
+        print_value_2::<
+            AggregateOfImpl<U, N, V, V, TupleListList<list<T, allocator<T>>>, W>,
+            TupleListList<list<T, allocator<T>>>,
+            AggregatePrinter<AggregateOfImpl<U, N, V, V, TupleListList<list<T, allocator<T>>>, W>, W>,
+            list<T, allocator<T>>,
+            list<T, allocator<T>>,
             (),
             (),
+            0,
             (),
             (),
         >(domain, corpus_value, out, mode)
     }
 }
 
-impl PrintValue<TupleElementOfImplCorpusTypeElementOfImplCorpusTypeCopyableAny, (), (), (), ()>
-    for *const AggregateOfImplWasmOpcodeWasmOpcodeElementOfImpl
-{
-    #[inline(always)]
-    unsafe fn print_value(
-        domain: Self,
-        corpus_value: *const TupleElementOfImplCorpusTypeElementOfImplCorpusTypeCopyableAny,
-        out: FormatRawSink,
-        mode: PrintMode,
-    ) {
-        print_value::<
-            AggregateOfImplWasmOpcodeWasmOpcodeElementOfImpl,
-            TupleElementOfImplCorpusTypeElementOfImplCorpusTypeCopyableAny,
-            AggregatePrinterI32ElementOfImplOneOfImpl,
-            (),
-            (),
-            (),
-            (),
-        >(domain, corpus_value, out, mode)
-    }
-}
+rt::forward!(*const AggregateOfImplStringStringSequenceContainerOfImpl as PrintValue<TupleStringBasicStringString, (), (), 0>: print_value(domain: Self, corpus_value: *const TupleStringBasicStringString, out: FormatRawSink, mode: PrintMode) = print_value_2::<AggregateOfImplStringStringSequenceContainerOfImpl, TupleStringBasicStringString, AggregatePrinter<AggregateOfImplStringStringSequenceContainerOfImpl, TupleSequenceContainerOfImpl<SequenceContainerOfImplI8InRangeImpl>>, string, string, (), (), 0, InRangeImpl<i8>, InRangeImpl<i8>>);
 
-impl PrintValue<TupleElementOfImplCorpusTypeElementOfImplCorpusTypeTupleU8, (), (), (), ()>
-    for *const AggregateOfImplEdgeSpec
-{
-    #[inline(always)]
-    unsafe fn print_value(
-        domain: Self,
-        corpus_value: *const TupleElementOfImplCorpusTypeElementOfImplCorpusTypeTupleU8,
-        out: FormatRawSink,
-        mode: PrintMode,
-    ) {
-        print_value::<
-            AggregateOfImplEdgeSpec,
-            TupleElementOfImplCorpusTypeElementOfImplCorpusTypeTupleU8,
-            AggregatePrinter_5,
-            (),
-            (),
-            (),
-            (),
-        >(domain, corpus_value, out, mode)
-    }
-}
-
-impl PrintValue<tuple_2<VariantElementOfImplCorpusTypeTupleTuple, bool>, (), (), (), ()>
-    for *const AggregateOfImplConstructorOfClosure
-{
-    #[inline(always)]
-    unsafe fn print_value(
-        domain: Self,
-        corpus_value: *const tuple_2<VariantElementOfImplCorpusTypeTupleTuple, bool>,
-        out: FormatRawSink,
-        mode: PrintMode,
-    ) {
-        print_value::<
-            AggregateOfImplConstructorOfClosure,
-            tuple_2<VariantElementOfImplCorpusTypeTupleTuple, bool>,
-            AggregatePrinterConstructorOfClosure,
-            (),
-            (),
-            (),
-            (),
-        >(domain, corpus_value, out, mode)
-    }
-}
-
-impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy> PrintValue<tuple_2<list<T, allocator<T>>, U>, (), (), (), ()>
-    for *const AggregateOfImpl<
-        V,
-        { RequireCustomCorpusType::Yes as i32 },
-        SequenceContainerOfImpl<vector<W, allocator<W>>, X, list<T, allocator<T>>>,
-        Y,
-        list<T, allocator<T>>,
-        U,
+impl<T: Copy> PrintValue<tuple<ASTNode, CopyableAny, CopyableAny>, (), (), 0>
+    for *const AggregateOfImpl3<
+        tuple<string, Flags<i32, i32, i32>, vector<T, allocator<T>>>,
+        { RequireCustomCorpusType::No as i32 },
+        InGrammarImpl,
+        Domain<Flags<i32, i32, i32>>,
+        Domain<vector<T, allocator<T>>>,
+        ASTNode,
     >
 where
-    AggregateOfImpl<
-        V,
-        { RequireCustomCorpusType::Yes as i32 },
-        SequenceContainerOfImpl<vector<W, allocator<W>>, X, list<T, allocator<T>>>,
-        Y,
-        list<T, allocator<T>>,
-        U,
-    >: GetPrinter<
-        AggregatePrinter<
-            AggregateOfImpl<
-                V,
-                { RequireCustomCorpusType::Yes as i32 },
-                SequenceContainerOfImpl<vector<W, allocator<W>>, X, list<T, allocator<T>>>,
-                Y,
-                list<T, allocator<T>>,
-                U,
+    AggregateOfImpl3<
+        tuple<string, Flags<i32, i32, i32>, vector<T, allocator<T>>>,
+        { RequireCustomCorpusType::No as i32 },
+        InGrammarImpl,
+        Domain<Flags<i32, i32, i32>>,
+        Domain<vector<T, allocator<T>>>,
+        ASTNode,
+    >: domain_type_erasure::GetPrinter<
+            AggregatePrinter<
+                AggregateOfImpl3<
+                    tuple<string, Flags<i32, i32, i32>, vector<T, allocator<T>>>,
+                    { RequireCustomCorpusType::No as i32 },
+                    InGrammarImpl,
+                    Domain<Flags<i32, i32, i32>>,
+                    Domain<vector<T, allocator<T>>>,
+                    ASTNode,
+                >,
+                tuple<InGrammarImpl, Domain<Flags<i32, i32, i32>>, Domain<vector<T, allocator<T>>>>,
             >,
-            SequenceContainerOfImpl<vector<W, allocator<W>>, X, list<T, allocator<T>>>,
-            Y,
         >,
-    >,
     AggregatePrinter<
-        AggregateOfImpl<
-            V,
-            { RequireCustomCorpusType::Yes as i32 },
-            SequenceContainerOfImpl<vector<W, allocator<W>>, X, list<T, allocator<T>>>,
-            Y,
-            list<T, allocator<T>>,
-            U,
+        AggregateOfImpl3<
+            tuple<string, Flags<i32, i32, i32>, vector<T, allocator<T>>>,
+            { RequireCustomCorpusType::No as i32 },
+            InGrammarImpl,
+            Domain<Flags<i32, i32, i32>>,
+            Domain<vector<T, allocator<T>>>,
+            ASTNode,
         >,
-        SequenceContainerOfImpl<vector<W, allocator<W>>, X, list<T, allocator<T>>>,
-        Y,
-    >: PrintFormattedAggregateValue<tuple_2<list<T, allocator<T>>, U>, (), (), (), ()>,
-    FunctionRef_13: New<
-            *mut AggregatePrinterPrintCorpusValueClosure<
-                AggregateOfImpl<
-                    V,
-                    { RequireCustomCorpusType::Yes as i32 },
-                    SequenceContainerOfImpl<vector<W, allocator<W>>, X, list<T, allocator<T>>>,
-                    Y,
-                    list<T, allocator<T>>,
-                    U,
+        tuple<InGrammarImpl, Domain<Flags<i32, i32, i32>>, Domain<vector<T, allocator<T>>>>,
+    >: PrintFormattedAggregateValue<tuple<ASTNode, CopyableAny, CopyableAny>, (), 0, 0>,
+    FunctionRef<unsafe fn(usize, FormatRawSink, usize, string_view)>: New<
+            *mut AggregatePrinterPrintCorpusValueClosureNo<
+                AggregateOfImpl3<
+                    tuple<string, Flags<i32, i32, i32>, vector<T, allocator<T>>>,
+                    { RequireCustomCorpusType::No as i32 },
+                    InGrammarImpl,
+                    Domain<Flags<i32, i32, i32>>,
+                    Domain<vector<T, allocator<T>>>,
+                    ASTNode,
                 >,
-                SequenceContainerOfImpl<vector<W, allocator<W>>, X, list<T, allocator<T>>>,
-                Y,
+                InGrammarImpl,
+                Domain<Flags<i32, i32, i32>>,
+                Domain<vector<T, allocator<T>>>,
             >,
-            AggregatePrinterPrintCorpusValueClosure<
-                AggregateOfImpl<
-                    V,
-                    { RequireCustomCorpusType::Yes as i32 },
-                    SequenceContainerOfImpl<vector<W, allocator<W>>, X, list<T, allocator<T>>>,
-                    Y,
-                    list<T, allocator<T>>,
-                    U,
+            AggregatePrinterPrintCorpusValueClosureNo<
+                AggregateOfImpl3<
+                    tuple<string, Flags<i32, i32, i32>, vector<T, allocator<T>>>,
+                    { RequireCustomCorpusType::No as i32 },
+                    InGrammarImpl,
+                    Domain<Flags<i32, i32, i32>>,
+                    Domain<vector<T, allocator<T>>>,
+                    ASTNode,
                 >,
-                SequenceContainerOfImpl<vector<W, allocator<W>>, X, list<T, allocator<T>>>,
-                Y,
+                InGrammarImpl,
+                Domain<Flags<i32, i32, i32>>,
+                Domain<vector<T, allocator<T>>>,
             >,
         >,
 {
     #[inline(always)]
     unsafe fn print_value(
         domain: Self,
-        corpus_value: *const tuple_2<list<T, allocator<T>>, U>,
+        corpus_value: *const tuple<ASTNode, CopyableAny, CopyableAny>,
         out: FormatRawSink,
         mode: PrintMode,
     ) {
-        print_value::<
-            AggregateOfImpl<
-                V,
-                { RequireCustomCorpusType::Yes as i32 },
-                SequenceContainerOfImpl<vector<W, allocator<W>>, X, list<T, allocator<T>>>,
-                Y,
-                list<T, allocator<T>>,
-                U,
+        print_value_2::<
+            AggregateOfImpl3<
+                tuple<string, Flags<i32, i32, i32>, vector<T, allocator<T>>>,
+                { RequireCustomCorpusType::No as i32 },
+                InGrammarImpl,
+                Domain<Flags<i32, i32, i32>>,
+                Domain<vector<T, allocator<T>>>,
+                ASTNode,
             >,
-            tuple_2<list<T, allocator<T>>, U>,
+            tuple<ASTNode, CopyableAny, CopyableAny>,
             AggregatePrinter<
-                AggregateOfImpl<
-                    V,
-                    { RequireCustomCorpusType::Yes as i32 },
-                    SequenceContainerOfImpl<vector<W, allocator<W>>, X, list<T, allocator<T>>>,
-                    Y,
-                    list<T, allocator<T>>,
-                    U,
+                AggregateOfImpl3<
+                    tuple<string, Flags<i32, i32, i32>, vector<T, allocator<T>>>,
+                    { RequireCustomCorpusType::No as i32 },
+                    InGrammarImpl,
+                    Domain<Flags<i32, i32, i32>>,
+                    Domain<vector<T, allocator<T>>>,
+                    ASTNode,
                 >,
-                SequenceContainerOfImpl<vector<W, allocator<W>>, X, list<T, allocator<T>>>,
-                Y,
+                tuple<InGrammarImpl, Domain<Flags<i32, i32, i32>>, Domain<vector<T, allocator<T>>>>,
             >,
             (),
             (),
             (),
             (),
+            0,
+            (),
+            (),
         >(domain, corpus_value, out, mode)
     }
 }
 
-impl<T: Copy> PrintValue<CopyableAny, (), (), (), ()> for *const FilterImpl<T> {
-    #[inline(always)]
-    unsafe fn print_value(domain: Self, corpus_value: *const CopyableAny, out: FormatRawSink, mode: PrintMode) {
-        print_value::<FilterImpl<T>, CopyableAny, GenericPrinter, (), (), (), ()>(domain, corpus_value, out, mode)
-    }
-}
+rt::forward!(*const AggregateOfImplStringStringBasicString as PrintValue<TupleStringBasicStringI8, (), (), 0>: print_value(domain: Self, corpus_value: *const TupleStringBasicStringI8, out: FormatRawSink, mode: PrintMode) = print_value_2::<AggregateOfImplStringStringBasicString, TupleStringBasicStringI8, AggregatePrinter<AggregateOfImplStringStringBasicString, TupleStringArbitraryImplString>, (), (), (), (), 0, (), ()>);
+rt::forward!(*const AggregateOfImplFn as PrintValue<TupleTuple<TupleCopyableAny>, (), (), 0>: print_value(domain: Self, corpus_value: *const TupleTuple<TupleCopyableAny>, out: FormatRawSink, mode: PrintMode) = print_value_2::<AggregateOfImplFn, TupleTuple<TupleCopyableAny>, AggregatePrinter<AggregateOfImplFn, TupleFnMapImpl>, (), (), (), (), 0, (), ()>);
 
-impl PrintValue<tuple_2<ElementOfImplCorpusType, u8>, (), (), (), ()> for *const AggregateOfImplDriverActionKind {
-    #[inline(always)]
-    unsafe fn print_value(
-        domain: Self,
-        corpus_value: *const tuple_2<ElementOfImplCorpusType, u8>,
-        out: FormatRawSink,
-        mode: PrintMode,
-    ) {
-        print_value_aggregate_of_impl::<
-            DriverActionSpec,
-            ElementOfImpl<DriverActionKind>,
-            ArbitraryImpl<u8>,
-            ElementOfImplCorpusType,
-            u8,
-        >(domain, corpus_value, out, mode)
-    }
-}
-
-impl PrintValue<tuple_2<u8, ElementOfImplCorpusType>, (), (), (), ()> for *const AggregateOfImplU8ArbitraryImpl {
-    #[inline(always)]
-    unsafe fn print_value(
-        domain: Self,
-        corpus_value: *const tuple_2<u8, ElementOfImplCorpusType>,
-        out: FormatRawSink,
-        mode: PrintMode,
-    ) {
-        print_value_aggregate_of_impl::<EdgeSpec, ArbitraryImpl<u8>, ElementOfImpl<EdgeKind>, u8, ElementOfImplCorpusType>(
-            domain,
-            corpus_value,
-            out,
-            mode,
-        )
-    }
-}
-
-impl PrintValue_2<bool> for *const ArbitraryImplBool {
-    #[inline(always)]
-    unsafe fn print_value(domain: Self, corpus_value: bool, out: FormatRawSink, mode: PrintMode) {
-        print_value_2::<ArbitraryImplBool, bool, IntegralPrinter, VectorBoolAllocator>(domain, corpus_value, out, mode)
-    }
-}
-
-impl<T: Copy> PrintValue_2<i8> for *const T
+impl<T: Copy, U: Copy, const N: i32, V: Copy, W: Copy> PrintValue<TupleList<list<T, allocator<T>>>, (), (), 0>
+    for *const AggregateOfImpl1<
+        U,
+        N,
+        SequenceContainerOfImpl<vector<V, allocator<V>>, W, list<T, allocator<T>>>,
+        TupleList<list<T, allocator<T>>>,
+    >
 where
-    T: arbitrary_impl::GetPrinter<IntegralPrinter>,
+    AggregateOfImpl1<
+        U,
+        N,
+        SequenceContainerOfImpl<vector<V, allocator<V>>, W, list<T, allocator<T>>>,
+        TupleList<list<T, allocator<T>>>,
+    >: domain_type_erasure::GetPrinter<
+            AggregatePrinter<
+                AggregateOfImpl1<
+                    U,
+                    N,
+                    SequenceContainerOfImpl<vector<V, allocator<V>>, W, list<T, allocator<T>>>,
+                    TupleList<list<T, allocator<T>>>,
+                >,
+                TupleVector<SequenceContainerOfImpl<vector<V, allocator<V>>, W, list<T, allocator<T>>>>,
+            >,
+        >,
+    AggregatePrinter<
+        AggregateOfImpl1<
+            U,
+            N,
+            SequenceContainerOfImpl<vector<V, allocator<V>>, W, list<T, allocator<T>>>,
+            TupleList<list<T, allocator<T>>>,
+        >,
+        TupleVector<SequenceContainerOfImpl<vector<V, allocator<V>>, W, list<T, allocator<T>>>>,
+    >: PrintFormattedAggregateValue<TupleList<list<T, allocator<T>>>, (), 0, 0>,
+    FunctionRef<unsafe fn(usize, FormatRawSink, usize, string_view)>: New<
+            *mut AggregatePrinterPrintCorpusValueClosure_2<
+                AggregateOfImpl1<
+                    U,
+                    N,
+                    SequenceContainerOfImpl<vector<V, allocator<V>>, W, list<T, allocator<T>>>,
+                    TupleList<list<T, allocator<T>>>,
+                >,
+                SequenceContainerOfImpl<vector<V, allocator<V>>, W, list<T, allocator<T>>>,
+            >,
+            AggregatePrinterPrintCorpusValueClosure_2<
+                AggregateOfImpl1<
+                    U,
+                    N,
+                    SequenceContainerOfImpl<vector<V, allocator<V>>, W, list<T, allocator<T>>>,
+                    TupleList<list<T, allocator<T>>>,
+                >,
+                SequenceContainerOfImpl<vector<V, allocator<V>>, W, list<T, allocator<T>>>,
+            >,
+        >,
+{
+    #[inline(always)]
+    unsafe fn print_value(
+        domain: Self,
+        corpus_value: *const TupleList<list<T, allocator<T>>>,
+        out: FormatRawSink,
+        mode: PrintMode,
+    ) {
+        print_value_2::<
+            AggregateOfImpl1<
+                U,
+                N,
+                SequenceContainerOfImpl<vector<V, allocator<V>>, W, list<T, allocator<T>>>,
+                TupleList<list<T, allocator<T>>>,
+            >,
+            TupleList<list<T, allocator<T>>>,
+            AggregatePrinter<
+                AggregateOfImpl1<
+                    U,
+                    N,
+                    SequenceContainerOfImpl<vector<V, allocator<V>>, W, list<T, allocator<T>>>,
+                    TupleList<list<T, allocator<T>>>,
+                >,
+                TupleVector<SequenceContainerOfImpl<vector<V, allocator<V>>, W, list<T, allocator<T>>>>,
+            >,
+            (),
+            (),
+            (),
+            (),
+            0,
+            (),
+            (),
+        >(domain, corpus_value, out, mode)
+    }
+}
+
+rt::forward!(*const AggregateOfImplModuleGraphSpec as PrintValue<TupleU8Tuple, (), (), 0>: print_value(domain: Self, corpus_value: *const TupleU8Tuple, out: FormatRawSink, mode: PrintMode) = print_value_2::<AggregateOfImplModuleGraphSpec, TupleU8Tuple, AggregatePrinter<AggregateOfImplModuleGraphSpec, TupleAggregateOfImpl<AggregateOfImplDriverActionSpec>>, (), (), (), (), 0, (), ()>);
+rt::forward!(*const AggregateOfImplWasmOpcodeElementOfImplSimd128 as PrintValue<TupleElementOfImplCorpusTypeElementOfImplCorpusTypeU8_2, (), (), 0>: print_value(domain: Self, corpus_value: *const TupleElementOfImplCorpusTypeElementOfImplCorpusTypeU8_2, out: FormatRawSink, mode: PrintMode) = print_value_2::<AggregateOfImplWasmOpcodeElementOfImplSimd128, TupleElementOfImplCorpusTypeElementOfImplCorpusTypeU8_2, AggregatePrinter<AggregateOfImplWasmOpcodeElementOfImplSimd128, TupleWasmOpcodeElementOfImplSimd128>, (), (), (), (), 0, (), ()>);
+rt::forward!(*const AggregateOfImplWasmOpcodeElementOfImplWasmOpcode as PrintValue<TupleElementOfImplCorpusTypeElementOfImplCorpusTypeCopyableAny, (), (), 0>: print_value(domain: Self, corpus_value: *const TupleElementOfImplCorpusTypeElementOfImplCorpusTypeCopyableAny, out: FormatRawSink, mode: PrintMode) = print_value_2::<AggregateOfImplWasmOpcodeElementOfImplWasmOpcode, TupleElementOfImplCorpusTypeElementOfImplCorpusTypeCopyableAny, AggregatePrinter<AggregateOfImplWasmOpcodeElementOfImplWasmOpcode, TupleWasmOpcodeElementOfImplWasmOpcodeElementOfImpl>, (), (), (), (), 0, (), ()>);
+rt::forward!(*const AggregateOfImplYes as PrintValue<TupleElementOfImplCorpusTypeTuple, (), (), 0>: print_value(domain: Self, corpus_value: *const TupleElementOfImplCorpusTypeTuple, out: FormatRawSink, mode: PrintMode) = print_value_2::<AggregateOfImplYes, TupleElementOfImplCorpusTypeTuple, AggregatePrinter<AggregateOfImplYes, TupleAggregateOfImpl<AggregateOfImplConstructorOfClosure>>, (), (), (), (), 0, (), ()>);
+rt::forward!(*const AggregateOfImplI32 as PrintValue<tuple_1_3, (), (), 0>: print_value(domain: Self, corpus_value: *const tuple_1_3, out: FormatRawSink, mode: PrintMode) = print_value_tuple_3::<tuple_1_3, { RequireCustomCorpusType::No as i32 }, InRangeImpl<i32>, tuple_1_3, TupleInRangeImpl<InRangeImpl<i32>>, i32>);
+rt::forward!(*const AggregateOfImpl_2 as PrintValue<tuple_1_4, (), (), 0>: print_value(domain: Self, corpus_value: *const tuple_1_4, out: FormatRawSink, mode: PrintMode) = print_value_tuple_3::<NumType, { RequireCustomCorpusType::Yes as i32 }, ElementOfImpl<ValueType>, tuple_1_4, TupleValueTypeElementOfImpl, ElementOfImplCorpusType>);
+rt::forward!(*const AggregateOfImplI32Vector as PrintValue<TupleI32VectorI32, (), (), 0>: print_value(domain: Self, corpus_value: *const TupleI32VectorI32, out: FormatRawSink, mode: PrintMode) = print_value_tuple_2::<TupleI32VectorI32, { RequireCustomCorpusType::No as i32 }, SequenceContainerOfImplI32, InRangeImpl<i32>, TupleI32VectorI32, TupleI32VectorSequenceContainerOfImpl, vector<i32, allocator<i32>>, i32, (), 0>);
+rt::forward!(*const AggregateOfImplConstructorOfClosure as PrintValue<TupleElementOfImplCorpusTypeVariantVariant, (), (), 0>: print_value(domain: Self, corpus_value: *const TupleElementOfImplCorpusTypeVariantVariant, out: FormatRawSink, mode: PrintMode) = print_value_tuple_2::<FieldType, { RequireCustomCorpusType::Yes as i32 }, OneOfImplConstructorOfClosure, ArbitraryImplBool, TupleElementOfImplCorpusTypeVariantVariant, TupleConstructorOfClosureOneOfImpl, variant_3<8, CopyAssignmentElementOfImplCorpusTypeTuple>, bool, TupleConstructorOfClosure, 2>);
+rt::forward!(*const AggregateOfImplSubType as PrintValue<TupleVariant, (), (), 0>: print_value(domain: Self, corpus_value: *const TupleVariant, out: FormatRawSink, mode: PrintMode) = print_value_tuple_2::<RecursionGroup, { RequireCustomCorpusType::Yes as i32 }, SequenceContainerOfImplConstructorOfClosureSubType, ElementOfImpl<bool, VectorBool>, TupleVariant, TupleSubTypeSequenceContainerOfImpl, list<TupleElementOfImplCorpusTypeVariantList, allocator<TupleElementOfImplCorpusTypeVariantList>>, ElementOfImplCorpusType, (), 0>);
+rt::forward!(*const AggregateOfImplFloat32 as PrintValue<tuple<ElementOfImplCorpusType, CopyableAny, CopyableAny>, (), (), 0>: print_value(domain: Self, corpus_value: *const tuple<ElementOfImplCorpusType, CopyableAny, CopyableAny>, out: FormatRawSink, mode: PrintMode) = print_value_element_of_impl_corpus_type_tuple_wasm_opcode);
+rt::forward!(*const AggregateOfImplWasmOpcode as PrintValue<TupleElementOfImplCorpusTypeCopyableAny, (), (), 0>: print_value(domain: Self, corpus_value: *const TupleElementOfImplCorpusTypeCopyableAny, out: FormatRawSink, mode: PrintMode) = print_value_element_of_impl_corpus_type_tuple_wasm_opcode_2);
+rt::forward!(*const AggregateOfImplDriverActionKind as PrintValue<TupleElementOfImplCorpusTypeU8, (), (), 0>: print_value(domain: Self, corpus_value: *const TupleElementOfImplCorpusTypeU8, out: FormatRawSink, mode: PrintMode) = print_value_tuple::<AggregateOfImplDriverActionKind, TupleElementOfImplCorpusTypeU8, TupleElementOfImplArbitraryImpl<ElementOfImpl<DriverActionKind>, ArbitraryImpl<u8>>, DriverActionSpec>);
+rt::forward!(*const AggregateOfImplU8 as PrintValue<TupleU8ElementOfImplCorpusType, (), (), 0>: print_value(domain: Self, corpus_value: *const TupleU8ElementOfImplCorpusType, out: FormatRawSink, mode: PrintMode) = print_value_tuple::<AggregateOfImplU8, TupleU8ElementOfImplCorpusType, TupleU8ArbitraryImpl, EdgeSpec>);
+rt::forward!(*const AggregateOfImplOpKind as PrintValue<tuple_4<ElementOfImplCorpusType, ElementOfImplCorpusType, ElementOfImplCorpusType, u8>, (), (), 0>: print_value(domain: Self, corpus_value: *const tuple_4<ElementOfImplCorpusType, ElementOfImplCorpusType, ElementOfImplCorpusType, u8>, out: FormatRawSink, mode: PrintMode) = print_value_tuple::<AggregateOfImplOpKind, tuple_4<ElementOfImplCorpusType, ElementOfImplCorpusType, ElementOfImplCorpusType, u8>, TupleWrapperKind, StmtSpec>);
+rt::forward!(*const AggregateOfImplU8ArbitraryImpl as PrintValue<tuple<ElementOfImplCorpusType, ElementOfImplCorpusType, u8>, (), (), 0>: print_value(domain: Self, corpus_value: *const tuple<ElementOfImplCorpusType, ElementOfImplCorpusType, u8>, out: FormatRawSink, mode: PrintMode) = print_value_tuple::<AggregateOfImplU8ArbitraryImpl, tuple<ElementOfImplCorpusType, ElementOfImplCorpusType, u8>, TupleThenSettleKind, ThenExportSpec>);
+rt::forward!(*const AggregateOfImplDriverActionSpec as PrintValue<TupleU8ListTupleU8, (), (), 0>: print_value(domain: Self, corpus_value: *const TupleU8ListTupleU8, out: FormatRawSink, mode: PrintMode) = print_value_tuple_list::<AggregateOfImplDriverActionSpec, TupleU8ListTupleU8, tuple<SequenceContainerOfImplSourceModuleSpec, SequenceContainerOfImplSyntheticModuleKind, SequenceContainerOfImplDriverActionSpec>, ModuleGraphSpec>);
+rt::forward!(*const AggregateOfImplU8InRangeImplSourceModuleSpec as PrintValue<TupleU8ListU8, (), (), 0>: print_value(domain: Self, corpus_value: *const TupleU8ListU8, out: FormatRawSink, mode: PrintMode) = print_value_tuple_list::<AggregateOfImplU8InRangeImplSourceModuleSpec, TupleU8ListU8, TupleEdgeSpecSequenceContainerOfImpl, SourceModuleSpec>);
+rt::forward!(*const ArbitraryImplBool as PrintValueI32<bool>: print_value(domain: Self, corpus_value: bool, out: FormatRawSink, mode: PrintMode) = print_value_4::<ArbitraryImplBool, bool, IntegralPrinter, VectorBool>);
+
+impl<T: Copy> PrintValueI32<i8> for *const T
+where
+    T: GetPrinter<IntegralPrinter>,
 {
     #[inline(always)]
     unsafe fn print_value(domain: Self, corpus_value: i8, out: FormatRawSink, mode: PrintMode) {
-        print_value_2::<T, i8, IntegralPrinter, VectorI8Allocator>(domain, corpus_value, out, mode)
+        print_value_4::<T, i8, IntegralPrinter, vector<i8, allocator<i8>>>(domain, corpus_value, out, mode)
     }
 }
 
-impl PrintValue_2<f64> for *const ArbitraryImplF64 {
-    #[inline(always)]
-    unsafe fn print_value(domain: Self, corpus_value: f64, out: FormatRawSink, mode: PrintMode) {
-        print_value_2::<ArbitraryImplF64, f64, FloatingPrinter, VectorF64Allocator>(domain, corpus_value, out, mode)
-    }
-}
+rt::forward!(*const ArbitraryImplF64 as PrintValueI32<f64>: print_value(domain: Self, corpus_value: f64, out: FormatRawSink, mode: PrintMode) = print_value_4::<ArbitraryImplF64, f64, FloatingPrinter, vector<f64, allocator<f64>>>);
+rt::forward!(*const ArbitraryImpl<i32> as PrintValueI32<i32>: print_value(domain: Self, corpus_value: i32, out: FormatRawSink, mode: PrintMode) = print_value::<ArbitraryImpl<i32>, i32>);
 
-impl PrintValue_2<i32> for *const ArbitraryImpl<i32> {
-    #[inline(always)]
-    unsafe fn print_value(domain: Self, corpus_value: i32, out: FormatRawSink, mode: PrintMode) {
-        print_value_3::<ArbitraryImpl<i32>, i32>(domain, corpus_value, out, mode)
-    }
-}
-
-impl<T: Copy> PrintValue_2<u8> for *const T
+impl<T: Copy> PrintValueI32<u8> for *const T
 where
-    T: arbitrary_impl::GetPrinter<IntegralPrinter>,
+    T: GetPrinter<IntegralPrinter>,
 {
     #[inline(always)]
     unsafe fn print_value(domain: Self, corpus_value: u8, out: FormatRawSink, mode: PrintMode) {
-        print_value_3::<T, u8>(domain, corpus_value, out, mode)
+        print_value::<T, u8>(domain, corpus_value, out, mode)
     }
 }
 
-impl<T: Copy> PrintValue_2<u32> for *const T
+impl<T: Copy> PrintValueI32<u32> for *const T
 where
-    T: arbitrary_impl::GetPrinter<IntegralPrinter>,
+    T: GetPrinter<IntegralPrinter>,
 {
     #[inline(always)]
     unsafe fn print_value(domain: Self, corpus_value: u32, out: FormatRawSink, mode: PrintMode) {
-        print_value_3::<T, u32>(domain, corpus_value, out, mode)
+        print_value::<T, u32>(domain, corpus_value, out, mode)
     }
 }
 
-impl PrintValue_2<u16> for *const ArbitraryImpl<u16> {
+rt::forward!(*const ArbitraryImpl<u16> as PrintValueI32<u16>: print_value(domain: Self, corpus_value: u16, out: FormatRawSink, mode: PrintMode) = print_value::<ArbitraryImpl<u16>, u16>);
+rt::forward!(*const InRangeImpl<i32> as PrintValueI32<i32>: print_value(domain: Self, corpus_value: i32, out: FormatRawSink, mode: PrintMode) = print_value::<InRangeImpl<i32>, i32>);
+
+impl<Domain: Copy, T: Copy> PrintValue<string, T, (), 0> for *const Domain {
     #[inline(always)]
-    unsafe fn print_value(domain: Self, corpus_value: u16, out: FormatRawSink, mode: PrintMode) {
-        print_value_3::<ArbitraryImpl<u16>, u16>(domain, corpus_value, out, mode)
+    unsafe fn print_value(domain: Self, corpus_value: *const string, out: FormatRawSink, mode: PrintMode) {
+        print_value_string::<Domain, T>(domain, corpus_value, out, mode)
     }
 }
 
-impl PrintValue_2<i32> for *const InRangeImpl<i32> {
-    #[inline(always)]
-    unsafe fn print_value(domain: Self, corpus_value: i32, out: FormatRawSink, mode: PrintMode) {
-        print_value_3::<InRangeImpl<i32>, i32>(domain, corpus_value, out, mode)
-    }
-}
+rt::forward!(*const AssociativeContainerOfImpl<MapValueString, AggregateOfImplStringValue> as PrintValue<list<TupleStringBasicStringCopyableAny, allocator<TupleStringBasicStringCopyableAny>>, (), (), 0>: print_value(domain: Self, corpus_value: *const list<TupleStringBasicStringCopyableAny, allocator<TupleStringBasicStringCopyableAny>>, out: FormatRawSink, mode: PrintMode) = print_value_3::<AssociativeContainerOfImpl<MapValueString, AggregateOfImplStringValue>, list<TupleStringBasicStringCopyableAny, allocator<TupleStringBasicStringCopyableAny>>, MapValueString, AggregateOfImplStringValue, bool, optional<bool>, (), 0>);
 
-impl PrintValue<basic_string<i8>, (), (), (), ()> for *const ArbitraryImplString {
-    #[inline(always)]
-    unsafe fn print_value(domain: Self, corpus_value: *const basic_string<i8>, out: FormatRawSink, mode: PrintMode) {
-        print_value_string::<ArbitraryImplString, ArbitraryImpl<i8>>(domain, corpus_value, out, mode)
-    }
-}
-
-impl PrintValue<basic_string<i8>, (), (), (), ()> for *const SequenceContainerOfImplI8ArbitraryImpl {
-    #[inline(always)]
-    unsafe fn print_value(domain: Self, corpus_value: *const basic_string<i8>, out: FormatRawSink, mode: PrintMode) {
-        print_value_string::<SequenceContainerOfImplI8ArbitraryImpl, ArbitraryImpl<i8>>(domain, corpus_value, out, mode)
-    }
-}
-
-impl PrintValue<basic_string<i8>, (), (), (), ()> for *const SequenceContainerOfImplI8InRangeImpl {
-    #[inline(always)]
-    unsafe fn print_value(domain: Self, corpus_value: *const basic_string<i8>, out: FormatRawSink, mode: PrintMode) {
-        print_value_string::<SequenceContainerOfImplI8InRangeImpl, InRangeImpl<i8>>(domain, corpus_value, out, mode)
-    }
-}
-
-impl PrintValue<ListString, (), (), (), ()>
-    for *const AssociativeContainerOfImpl<MapValueString, AggregateOfImplStringArbitraryImplStringPair>
+impl<T: Copy> PrintValue<list<CopyableAny, allocator<CopyableAny>>, (), (), 0>
+    for *const SequenceContainerOfImpl<vector<T, allocator<T>>, Domain<T>, list<CopyableAny, allocator<CopyableAny>>>
 {
     #[inline(always)]
-    unsafe fn print_value(domain: Self, corpus_value: *const ListString, out: FormatRawSink, mode: PrintMode) {
-        print_value_list::<
-            AssociativeContainerOfImpl<MapValueString, AggregateOfImplStringArbitraryImplStringPair>,
-            ListString,
-            MapValueString,
-            AggregateOfImplStringArbitraryImplStringPair,
-            TupleCopyableAnyStringBasicString,
-        >(domain, corpus_value, out, mode)
-    }
-}
-
-impl<T: Copy> PrintValue<ListCopyableAny, (), (), (), ()>
-    for *const SequenceContainerOfImpl<vector<T, allocator<T>>, Domain<T>, ListCopyableAny>
-{
-    #[inline(always)]
-    unsafe fn print_value(domain: Self, corpus_value: *const ListCopyableAny, out: FormatRawSink, mode: PrintMode) {
-        print_value_list::<
-            SequenceContainerOfImpl<vector<T, allocator<T>>, Domain<T>, ListCopyableAny>,
-            ListCopyableAny,
+    unsafe fn print_value(
+        domain: Self,
+        corpus_value: *const list<CopyableAny, allocator<CopyableAny>>,
+        out: FormatRawSink,
+        mode: PrintMode,
+    ) {
+        print_value_3::<
+            SequenceContainerOfImpl<vector<T, allocator<T>>, Domain<T>, list<CopyableAny, allocator<CopyableAny>>>,
+            list<CopyableAny, allocator<CopyableAny>>,
             vector<T, allocator<T>>,
             Domain<T>,
-            CopyableAny,
-        >(domain, corpus_value, out, mode)
-    }
-}
-
-impl<T: Copy, U: Copy> PrintValue<list<tuple<T>, allocator<tuple<T>>>, (), (), (), ()>
-    for *const SequenceContainerOfImpl<
-        VectorU16Allocator,
-        MapImpl<ArbitraryBytesClosure<u16>, U, u16, T>,
-        list<tuple<T>, allocator<tuple<T>>>,
-    >
-where
-    MappedPrinter<ArbitraryBytesClosure<u16>, U>: type_support::PrintCorpusValue<tuple<T>, ()>,
-{
-    #[inline(always)]
-    unsafe fn print_value(
-        domain: Self,
-        corpus_value: *const list<tuple<T>, allocator<tuple<T>>>,
-        out: FormatRawSink,
-        mode: PrintMode,
-    ) {
-        print_value_list::<
-            SequenceContainerOfImpl<
-                VectorU16Allocator,
-                MapImpl<ArbitraryBytesClosure<u16>, U, u16, T>,
-                list<tuple<T>, allocator<tuple<T>>>,
-            >,
-            list<tuple<T>, allocator<tuple<T>>>,
-            VectorU16Allocator,
-            MapImpl<ArbitraryBytesClosure<u16>, U, u16, T>,
-            tuple<T>,
-        >(domain, corpus_value, out, mode)
-    }
-}
-
-impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy>
-    PrintValue<list<tuple_2<T, U>, allocator<tuple_2<T, U>>>, (), (), (), ()>
-    for *const SequenceContainerOfImpl<
-        vector<V, allocator<V>>,
-        AggregateOfImpl<V, { RequireCustomCorpusType::Yes as i32 }, W, X, T, U>,
-        list<tuple_2<T, U>, allocator<tuple_2<T, U>>>,
-    >
-where
-    *const AggregateOfImpl<V, { RequireCustomCorpusType::Yes as i32 }, W, X, T, U>:
-        PrintValue<tuple_2<T, U>, (), (), (), ()>,
-{
-    #[inline(always)]
-    unsafe fn print_value(
-        domain: Self,
-        corpus_value: *const list<tuple_2<T, U>, allocator<tuple_2<T, U>>>,
-        out: FormatRawSink,
-        mode: PrintMode,
-    ) {
-        print_value_list::<
-            SequenceContainerOfImpl<
-                vector<V, allocator<V>>,
-                AggregateOfImpl<V, { RequireCustomCorpusType::Yes as i32 }, W, X, T, U>,
-                list<tuple_2<T, U>, allocator<tuple_2<T, U>>>,
-            >,
-            list<tuple_2<T, U>, allocator<tuple_2<T, U>>>,
-            vector<V, allocator<V>>,
-            AggregateOfImpl<V, { RequireCustomCorpusType::Yes as i32 }, W, X, T, U>,
-            tuple_2<T, U>,
-        >(domain, corpus_value, out, mode)
-    }
-}
-
-impl PrintValue<ListU8TupleListTupleAllocator, (), (), (), ()> for *const SequenceContainerOfImplSourceModuleSpec {
-    #[inline(always)]
-    unsafe fn print_value(
-        domain: Self,
-        corpus_value: *const ListU8TupleListTupleAllocator,
-        out: FormatRawSink,
-        mode: PrintMode,
-    ) {
-        print_value_list::<
-            SequenceContainerOfImplSourceModuleSpec,
-            ListU8TupleListTupleAllocator,
-            VectorSourceModuleSpecAllocator,
-            AggregateOfImplEdgeSpec,
-            TupleElementOfImplCorpusTypeElementOfImplCorpusTypeTupleU8,
-        >(domain, corpus_value, out, mode)
-    }
-}
-
-impl PrintValue<ListElementOfImplCorpusTypeTupleAllocatorElementOfImplCorpusType, (), (), (), ()>
-    for *const SequenceContainerOfImplStmtSpec
-{
-    #[inline(always)]
-    unsafe fn print_value(
-        domain: Self,
-        corpus_value: *const ListElementOfImplCorpusTypeTupleAllocatorElementOfImplCorpusType,
-        out: FormatRawSink,
-        mode: PrintMode,
-    ) {
-        print_value_list::<
-            SequenceContainerOfImplStmtSpec,
-            ListElementOfImplCorpusTypeTupleAllocatorElementOfImplCorpusType,
-            VectorStmtSpecAllocator,
-            AggregateOfImplWrapperKind,
-            TupleElementOfImplCorpusTypeU8ElementOfImplCorpusType_2,
-        >(domain, corpus_value, out, mode)
-    }
-}
-
-impl PrintValue<ListTuple, (), (), (), ()> for *const SequenceContainerOfImplRecursionGroup {
-    #[inline(always)]
-    unsafe fn print_value(domain: Self, corpus_value: *const ListTuple, out: FormatRawSink, mode: PrintMode) {
-        print_value_list::<
-            SequenceContainerOfImplRecursionGroup,
-            ListTuple,
-            VectorRecursionGroupAllocator,
-            OneOfImplRecursionGroup,
-            VariantTupleListTupleVariantTupleListTuple,
-        >(domain, corpus_value, out, mode)
-    }
-}
-
-impl PrintValue<ListVariant, (), (), (), ()> for *const SequenceContainerOfImplConstructorOfClosureSubType {
-    #[inline(always)]
-    unsafe fn print_value(domain: Self, corpus_value: *const ListVariant, out: FormatRawSink, mode: PrintMode) {
-        print_value_list::<
-            SequenceContainerOfImplConstructorOfClosureSubType,
-            ListVariant,
-            VectorSubTypeAllocator,
-            MapImplU32,
-            TupleBoolElementOfImplCorpusType,
-        >(domain, corpus_value, out, mode)
-    }
-}
-
-impl PrintValue<ListElementOfImplCorpusTypeTupleVariantTupleAllocator, (), (), (), ()>
-    for *const SequenceContainerOfImplConstructorOfClosureValType
-{
-    #[inline(always)]
-    unsafe fn print_value(
-        domain: Self,
-        corpus_value: *const ListElementOfImplCorpusTypeTupleVariantTupleAllocator,
-        out: FormatRawSink,
-        mode: PrintMode,
-    ) {
-        print_value_list::<
-            SequenceContainerOfImplConstructorOfClosureValType,
-            ListElementOfImplCorpusTypeTupleVariantTupleAllocator,
-            VectorValTypeAllocator,
-            MapImplNumTypeVariant,
-            tuple<VariantElementOfImplCorpusTypeVariantTuple>,
-        >(domain, corpus_value, out, mode)
-    }
-}
-
-impl PrintValue<ListI32Allocator, (), (), (), ()> for *const AssociativeContainerOfImplI32 {
-    #[inline(always)]
-    unsafe fn print_value(domain: Self, corpus_value: *const ListI32Allocator, out: FormatRawSink, mode: PrintMode) {
-        print_value_list_2::<AssociativeContainerOfImplI32, i32, SetI32Allocator, InRangeImpl<i32>>(
-            domain,
-            corpus_value,
-            out,
-            mode,
-        )
-    }
-}
-
-impl PrintValue<ListElementOfImplCorpusTypeAllocator, (), (), (), ()>
-    for *const SequenceContainerOfImplSyntheticModuleKind
-{
-    #[inline(always)]
-    unsafe fn print_value(
-        domain: Self,
-        corpus_value: *const ListElementOfImplCorpusTypeAllocator,
-        out: FormatRawSink,
-        mode: PrintMode,
-    ) {
-        print_value_list_2::<
-            SequenceContainerOfImplSyntheticModuleKind,
-            ElementOfImplCorpusType,
-            VectorSyntheticModuleKindAllocator,
-            ElementOfImpl<SyntheticModuleKind>,
-        >(domain, corpus_value, out, mode)
-    }
-}
-
-impl PrintValue_2<Flag> for *const BitFlagCombinationOfImpl {
-    #[inline(always)]
-    unsafe fn print_value(domain: Self, corpus_value: Flag, out: FormatRawSink, mode: PrintMode) {
-        print_value_flag(domain, corpus_value, out, mode)
-    }
-}
-
-impl PrintValue_2<ElementOfImplCorpusType> for *const ElementOfImpl<Value> {
-    #[inline(always)]
-    unsafe fn print_value(domain: Self, corpus_value: ElementOfImplCorpusType, out: FormatRawSink, mode: PrintMode) {
-        print_value_element_of_impl::<Value>(domain, corpus_value, out, mode)
-    }
-}
-
-impl PrintValue_2<ElementOfImplCorpusType> for *const ElementOfImpl<VectorU16Allocator> {
-    #[inline(always)]
-    unsafe fn print_value(domain: Self, corpus_value: ElementOfImplCorpusType, out: FormatRawSink, mode: PrintMode) {
-        print_value_element_of_impl::<VectorU16Allocator>(domain, corpus_value, out, mode)
-    }
-}
-
-impl PrintValue_2<ElementOfImplCorpusType> for *const ElementOfImpl<bool, VectorBoolAllocator> {
-    #[inline(always)]
-    unsafe fn print_value(domain: Self, corpus_value: ElementOfImplCorpusType, out: FormatRawSink, mode: PrintMode) {
-        print_value_element_of_impl_2::<bool, VectorBoolAllocator>(domain, corpus_value, out, mode)
-    }
-}
-
-impl PrintValue_2<ElementOfImplCorpusType> for *const ElementOfImpl<i8> {
-    #[inline(always)]
-    unsafe fn print_value(domain: Self, corpus_value: ElementOfImplCorpusType, out: FormatRawSink, mode: PrintMode) {
-        print_value_element_of_impl_2::<i8, VectorI8Allocator>(domain, corpus_value, out, mode)
-    }
-}
-
-impl PrintValue_2<ElementOfImplCorpusType> for *const ElementOfImpl<i32> {
-    #[inline(always)]
-    unsafe fn print_value(domain: Self, corpus_value: ElementOfImplCorpusType, out: FormatRawSink, mode: PrintMode) {
-        print_value_element_of_impl_3::<i32>(domain, corpus_value, out, mode)
-    }
-}
-
-impl PrintValue_2<ElementOfImplCorpusType> for *const ElementOfImpl<u32> {
-    #[inline(always)]
-    unsafe fn print_value(domain: Self, corpus_value: ElementOfImplCorpusType, out: FormatRawSink, mode: PrintMode) {
-        print_value_element_of_impl_3::<u32>(domain, corpus_value, out, mode)
-    }
-}
-
-impl PrintValue_2<ElementOfImplCorpusType> for *const ElementOfImpl<DefaultExportKind> {
-    #[inline(always)]
-    unsafe fn print_value(domain: Self, corpus_value: ElementOfImplCorpusType, out: FormatRawSink, mode: PrintMode) {
-        print_value_element_of_impl_3::<DefaultExportKind>(domain, corpus_value, out, mode)
-    }
-}
-
-impl PrintValue_2<ElementOfImplCorpusType> for *const ElementOfImpl<DriverActionKind> {
-    #[inline(always)]
-    unsafe fn print_value(domain: Self, corpus_value: ElementOfImplCorpusType, out: FormatRawSink, mode: PrintMode) {
-        print_value_element_of_impl_3::<DriverActionKind>(domain, corpus_value, out, mode)
-    }
-}
-
-impl PrintValue_2<ElementOfImplCorpusType> for *const ElementOfImpl<EdgeKind> {
-    #[inline(always)]
-    unsafe fn print_value(domain: Self, corpus_value: ElementOfImplCorpusType, out: FormatRawSink, mode: PrintMode) {
-        print_value_element_of_impl_3::<EdgeKind>(domain, corpus_value, out, mode)
-    }
-}
-
-impl PrintValue_2<ElementOfImplCorpusType> for *const ElementOfImpl<OpKind> {
-    #[inline(always)]
-    unsafe fn print_value(domain: Self, corpus_value: ElementOfImplCorpusType, out: FormatRawSink, mode: PrintMode) {
-        print_value_element_of_impl_3::<OpKind>(domain, corpus_value, out, mode)
-    }
-}
-
-impl PrintValue_2<ElementOfImplCorpusType> for *const ElementOfImpl<SyntheticModuleKind> {
-    #[inline(always)]
-    unsafe fn print_value(domain: Self, corpus_value: ElementOfImplCorpusType, out: FormatRawSink, mode: PrintMode) {
-        print_value_element_of_impl_3::<SyntheticModuleKind>(domain, corpus_value, out, mode)
-    }
-}
-
-impl PrintValue_2<ElementOfImplCorpusType> for *const ElementOfImpl<ThenSettleKind> {
-    #[inline(always)]
-    unsafe fn print_value(domain: Self, corpus_value: ElementOfImplCorpusType, out: FormatRawSink, mode: PrintMode) {
-        print_value_element_of_impl_3::<ThenSettleKind>(domain, corpus_value, out, mode)
-    }
-}
-
-impl PrintValue_2<ElementOfImplCorpusType> for *const ElementOfImpl<WrapperKind> {
-    #[inline(always)]
-    unsafe fn print_value(domain: Self, corpus_value: ElementOfImplCorpusType, out: FormatRawSink, mode: PrintMode) {
-        print_value_element_of_impl_3::<WrapperKind>(domain, corpus_value, out, mode)
-    }
-}
-
-impl PrintValue_2<ElementOfImplCorpusType> for *const ElementOfImpl<Nullability> {
-    #[inline(always)]
-    unsafe fn print_value(domain: Self, corpus_value: ElementOfImplCorpusType, out: FormatRawSink, mode: PrintMode) {
-        print_value_element_of_impl_3::<Nullability>(domain, corpus_value, out, mode)
-    }
-}
-
-impl PrintValue_2<ElementOfImplCorpusType> for *const ElementOfImpl<VectorWasmType> {
-    #[inline(always)]
-    unsafe fn print_value(domain: Self, corpus_value: ElementOfImplCorpusType, out: FormatRawSink, mode: PrintMode) {
-        print_value_u8_vector_element_of_impl(domain, corpus_value, out, mode)
-    }
-}
-
-impl PrintValue_2<ElementOfImplCorpusType> for *const ElementOfImplSharedFlag {
-    #[inline(always)]
-    unsafe fn print_value(domain: Self, corpus_value: ElementOfImplCorpusType, out: FormatRawSink, mode: PrintMode) {
-        print_value_element_of_impl_4::<StrongAlias<SharedFlagTag, bool>, UnknownPrinter>(
-            domain,
-            corpus_value,
-            out,
-            mode,
-        )
-    }
-}
-
-impl PrintValue_2<ElementOfImplCorpusType> for *const ElementOfImpl<FuzzExtMulPairwiseTree> {
-    #[inline(always)]
-    unsafe fn print_value(domain: Self, corpus_value: ElementOfImplCorpusType, out: FormatRawSink, mode: PrintMode) {
-        print_value_element_of_impl_4::<FuzzExtMulPairwiseTree, AutodetectAggregatePrinter>(
-            domain,
-            corpus_value,
-            out,
-            mode,
-        )
-    }
-}
-
-impl PrintValue_2<ElementOfImplCorpusType> for *const ElementOfImpl<ValueType> {
-    #[inline(always)]
-    unsafe fn print_value(domain: Self, corpus_value: ElementOfImplCorpusType, out: FormatRawSink, mode: PrintMode) {
-        print_value_element_of_impl_4::<ValueType, AutodetectAggregatePrinter>(domain, corpus_value, out, mode)
-    }
-}
-
-impl PrintValue_2<ElementOfImplCorpusType> for *const ElementOfImplGenericKind {
-    #[inline(always)]
-    unsafe fn print_value(domain: Self, corpus_value: ElementOfImplCorpusType, out: FormatRawSink, mode: PrintMode) {
-        print_value_generic_kind(domain, corpus_value, out, mode)
-    }
-}
-
-impl PrintValue_2<ElementOfImplCorpusType> for *const ElementOfImplWasmOpcode {
-    #[inline(always)]
-    unsafe fn print_value(domain: Self, corpus_value: ElementOfImplCorpusType, out: FormatRawSink, mode: PrintMode) {
-        print_value_wasm_opcode(domain, corpus_value, out, mode)
-    }
-}
-
-impl PrintValue<VectorRegexpDFAEdgeAllocator, (), (), (), ()> for *const InRegexpImpl {
-    #[inline(always)]
-    unsafe fn print_value(
-        domain: Self,
-        corpus_value: *const VectorRegexpDFAEdgeAllocator,
-        out: FormatRawSink,
-        mode: PrintMode,
-    ) {
-        print_value_4::<InRegexpImpl, VectorRegexpDFAEdgeAllocator>(domain, corpus_value, out, mode)
-    }
-}
-
-impl PrintValue<ASTNode, (), (), (), ()> for *const InGrammarImpl {
-    #[inline(always)]
-    unsafe fn print_value(domain: Self, corpus_value: *const ASTNode, out: FormatRawSink, mode: PrintMode) {
-        print_value_4::<InGrammarImpl, ASTNode>(domain, corpus_value, out, mode)
-    }
-}
-
-impl PrintValue<tuple<bool>, (), (), (), ()> for *const MapImplBool {
-    #[inline(always)]
-    unsafe fn print_value(domain: Self, corpus_value: *const tuple<bool>, out: FormatRawSink, mode: PrintMode) {
-        print_value_5::<MapImplBool, tuple<bool>, MappedPrinterBool, VectorBoolAllocator>(
-            domain,
-            corpus_value,
-            out,
-            mode,
-        )
-    }
-}
-
-impl PrintValue<tuple<f64>, (), (), (), ()> for *const MapImplF64 {
-    #[inline(always)]
-    unsafe fn print_value(domain: Self, corpus_value: *const tuple<f64>, out: FormatRawSink, mode: PrintMode) {
-        print_value_5::<MapImplF64, tuple<f64>, MappedPrinterF64, VectorF64Allocator>(domain, corpus_value, out, mode)
-    }
-}
-
-impl<T: Copy, U: Copy, V: Copy> PrintValue<tuple<T>, (), (), (), ()>
-    for *const MapImpl<ArbitraryBytesClosure<U>, V, U, T, vector<U, allocator<U>>>
-where
-    MappedPrinter<ArbitraryBytesClosure<U>, V>: type_support::PrintCorpusValue<tuple<T>, ()>,
-{
-    #[inline(always)]
-    unsafe fn print_value(domain: Self, corpus_value: *const tuple<T>, out: FormatRawSink, mode: PrintMode) {
-        print_value_5::<
-            MapImpl<ArbitraryBytesClosure<U>, V, U, T, vector<U, allocator<U>>>,
-            tuple<T>,
-            MappedPrinter<ArbitraryBytesClosure<U>, V>,
-            (),
-        >(domain, corpus_value, out, mode)
-    }
-}
-
-impl PrintValue<tuple<i32>, (), (), (), ()> for *const MapImplI32 {
-    #[inline(always)]
-    unsafe fn print_value(domain: Self, corpus_value: *const tuple<i32>, out: FormatRawSink, mode: PrintMode) {
-        print_value_5::<MapImplI32, tuple<i32>, MappedPrinterI32, ()>(domain, corpus_value, out, mode)
-    }
-}
-
-impl PrintValue<TupleElementOfImplCorpusTypeU8U8, (), (), (), ()> for *const MapImplU8 {
-    #[inline(always)]
-    unsafe fn print_value(
-        domain: Self,
-        corpus_value: *const TupleElementOfImplCorpusTypeU8U8,
-        out: FormatRawSink,
-        mode: PrintMode,
-    ) {
-        print_value_5::<MapImplU8, TupleElementOfImplCorpusTypeU8U8, MappedPrinterU8, ()>(
-            domain,
-            corpus_value,
-            out,
-            mode,
-        )
-    }
-}
-
-impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy, Z: Copy> PrintValue<tuple_3<T, U, V>, (), (), (), ()>
-    for *const MapImplConstructorOfClosure<W, X, Y, Z, T, U, V>
-where
-    MappedPrinterConstructorOfClosure<ConstructorOfClosure<Z, W, X, Y>, W, X, Y>:
-        type_support::PrintCorpusValue<tuple_3<T, U, V>, ()>,
-{
-    #[inline(always)]
-    unsafe fn print_value(domain: Self, corpus_value: *const tuple_3<T, U, V>, out: FormatRawSink, mode: PrintMode) {
-        print_value_5::<
-            MapImplConstructorOfClosure<W, X, Y, Z, T, U, V>,
-            tuple_3<T, U, V>,
-            MappedPrinterConstructorOfClosure<ConstructorOfClosure<Z, W, X, Y>, W, X, Y>,
-            (),
-        >(domain, corpus_value, out, mode)
-    }
-}
-
-impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy> PrintValue<tuple<T>, X, (), (), ()>
-    for *const MapImpl<Option<unsafe fn(*mut U, *const V)>, W, U, T>
-where
-    MappedPrinter<Option<unsafe fn(*mut U, *const V)>, W>: type_support::PrintCorpusValue<tuple<T>, X>,
-{
-    #[inline(always)]
-    unsafe fn print_value(domain: Self, corpus_value: *const tuple<T>, out: FormatRawSink, mode: PrintMode) {
-        print_value_5::<
-            MapImpl<Option<unsafe fn(*mut U, *const V)>, W, U, T>,
-            tuple<T>,
-            MappedPrinter<Option<unsafe fn(*mut U, *const V)>, W>,
-            X,
-        >(domain, corpus_value, out, mode)
-    }
-}
-
-impl PrintValue<VariantCopyableAny, (), (), (), ()> for *const OneOfImplValue {
-    #[inline(always)]
-    unsafe fn print_value(domain: Self, corpus_value: *const VariantCopyableAny, out: FormatRawSink, mode: PrintMode) {
-        print_value_5::<OneOfImplValue, VariantCopyableAny, VariantPrinterValueValue, ()>(
-            domain,
-            corpus_value,
-            out,
-            mode,
-        )
-    }
-}
-
-impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy, Z: Copy, T2: Copy>
-    PrintValue<variant<T, U, V, __copy_assignment<__traits_2<T, U, V>, W>>, (), (), (), ()>
-    for *const OneOfImplMapImpl<X, Y, Z, T2, T, U, V, W>
-where
-    SwitchClosure<
-        3,
-        VariantPrinterPrintCorpusValueClosureTuple<
-            X,
-            Y,
-            Z,
-            variant<T, U, V, __copy_assignment<__traits_2<T, U, V>, W>>,
-        >,
-    >: Call_2<
-        *const Option<
-            unsafe fn(
-                *mut VariantPrinterPrintCorpusValueClosureTuple<
-                    X,
-                    Y,
-                    Z,
-                    variant<T, U, V, __copy_assignment<__traits_2<T, U, V>, W>>,
-                >,
-            ),
-        >,
-    >,
-    variant<T, U, V, __copy_assignment<__traits_2<T, U, V>, W>>: Index,
-{
-    #[inline(always)]
-    unsafe fn print_value(
-        domain: Self,
-        corpus_value: *const variant<T, U, V, __copy_assignment<__traits_2<T, U, V>, W>>,
-        out: FormatRawSink,
-        mode: PrintMode,
-    ) {
-        print_value_5::<
-            OneOfImplMapImpl<X, Y, Z, T2, T, U, V, W>,
-            variant<T, U, V, __copy_assignment<__traits_2<T, U, V>, W>>,
-            VariantPrinter_3<X, Y, Z>,
-            (),
-        >(domain, corpus_value, out, mode)
-    }
-}
-
-impl PrintValue<VariantTupleListTupleVariantTupleListTuple, (), (), (), ()> for *const OneOfImplRecursionGroup {
-    #[inline(always)]
-    unsafe fn print_value(
-        domain: Self,
-        corpus_value: *const VariantTupleListTupleVariantTupleListTuple,
-        out: FormatRawSink,
-        mode: PrintMode,
-    ) {
-        print_value_5::<
-            OneOfImplRecursionGroup,
-            VariantTupleListTupleVariantTupleListTuple,
-            VariantPrinter<AggregateOfImplSubType, AggregateOfImplSubType>,
-            (),
-        >(domain, corpus_value, out, mode)
-    }
-}
-
-impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy> PrintValue<variant_2<T, U, V>, (), (), (), ()>
-    for *const OneOfImpl<W, X, Y, variant_2<T, U, V>>
-where
-    SwitchClosure<2, VariantPrinterPrintCorpusValueClosure<W, X, variant_2<T, U, V>>>:
-        Call<*const Option<unsafe fn(*mut VariantPrinterPrintCorpusValueClosure<W, X, variant_2<T, U, V>>)>, (), ()>,
-{
-    #[inline(always)]
-    unsafe fn print_value(domain: Self, corpus_value: *const variant_2<T, U, V>, out: FormatRawSink, mode: PrintMode) {
-        print_value_5::<OneOfImpl<W, X, Y, variant_2<T, U, V>>, variant_2<T, U, V>, VariantPrinter<W, X>, ()>(
-            domain,
-            corpus_value,
-            out,
-            mode,
-        )
-    }
-}
-
-impl PrintValue<VariantI8U8, (), (), (), ()> for *const OneOfImplU8 {
-    #[inline(always)]
-    unsafe fn print_value(domain: Self, corpus_value: *const VariantI8U8, out: FormatRawSink, mode: PrintMode) {
-        print_value_5::<OneOfImplU8, VariantI8U8, VariantPrinterU8, ()>(domain, corpus_value, out, mode)
-    }
-}
-
-impl PrintValue<VariantI8U16, (), (), (), ()> for *const OneOfImplU16 {
-    #[inline(always)]
-    unsafe fn print_value(domain: Self, corpus_value: *const VariantI8U16, out: FormatRawSink, mode: PrintMode) {
-        print_value_5::<OneOfImplU16, VariantI8U16, VariantPrinterU16, ()>(domain, corpus_value, out, mode)
-    }
-}
-
-impl PrintValue<VariantU32ElementOfImplCorpusType, (), (), (), ()> for *const VariantOfImplGenericKind {
-    #[inline(always)]
-    unsafe fn print_value(
-        domain: Self,
-        corpus_value: *const VariantU32ElementOfImplCorpusType,
-        out: FormatRawSink,
-        mode: PrintMode,
-    ) {
-        print_value_5::<VariantOfImplGenericKind, VariantU32ElementOfImplCorpusType, VariantPrinterGenericKind, ()>(
-            domain,
-            corpus_value,
-            out,
-            mode,
-        )
-    }
-}
-
-impl PrintValue<VariantTupleVariantTupleVariantTupleListTuple, (), (), (), ()> for *const VariantOfImplFunctionType {
-    #[inline(always)]
-    unsafe fn print_value(
-        domain: Self,
-        corpus_value: *const VariantTupleVariantTupleVariantTupleListTuple,
-        out: FormatRawSink,
-        mode: PrintMode,
-    ) {
-        print_value_5::<
-            VariantOfImplFunctionType,
-            VariantTupleVariantTupleVariantTupleListTuple,
-            VariantPrinterFunctionType,
-            (),
-        >(domain, corpus_value, out, mode)
-    }
-}
-
-impl PrintValue<tuple<basic_string<i8>>, (), (), (), ()> for *const MapImplStringBasicString {
-    #[inline(always)]
-    unsafe fn print_value(
-        domain: Self,
-        corpus_value: *const tuple<basic_string<i8>>,
-        out: FormatRawSink,
-        mode: PrintMode,
-    ) {
-        print_value_arbitrary_json_primitive_closure(domain, corpus_value, out, mode)
-    }
-}
-
-impl PrintValue<tuple<VariantFlag>, (), (), (), ()> for *const MapImplFlag {
-    #[inline(always)]
-    unsafe fn print_value(domain: Self, corpus_value: *const tuple<VariantFlag>, out: FormatRawSink, mode: PrintMode) {
-        print_value_map_impl::<ArbitraryFlagsClosure, OneOfImplFlag, FlagsPropertyHandlerFlags, VariantFlag>(
-            domain,
-            corpus_value,
-            out,
-            mode,
-        )
-    }
-}
-
-impl<T: Copy, U: Copy> PrintValue<tuple<T>, (), (), (), ()>
-    for *const MapImpl<ConstructorOfClosureValType<U>, U, ValType, T>
-where
-    MappedPrinterPrintCorpusValueClosure_2<ConstructorOfClosureValType<U>, U, tuple<T>>: ApplyIndex_9<ValType>,
-    MappedPrinterPrintCorpusValueClosure<ConstructorOfClosureValType<U>, U, tuple<T>>: ApplyIndex_10,
-{
-    #[inline(always)]
-    unsafe fn print_value(domain: Self, corpus_value: *const tuple<T>, out: FormatRawSink, mode: PrintMode) {
-        print_value_map_impl::<ConstructorOfClosureValType<U>, U, ValType, T>(domain, corpus_value, out, mode)
-    }
-}
-
-impl PrintValue<VariantElementOfImplCorpusTypeTupleTuple, (), (), (), ()> for *const OneOfImplConstructorOfClosure {
-    #[inline(always)]
-    unsafe fn print_value(
-        domain: Self,
-        corpus_value: *const VariantElementOfImplCorpusTypeTupleTuple,
-        out: FormatRawSink,
-        mode: PrintMode,
-    ) {
-        print_value_tuple_variant::<
-            OneOfImplConstructorOfClosure,
-            VariantElementOfImplCorpusTypeTupleTuple,
-            MapImplNumTypeVariant,
-            MapImplNumType,
-        >(domain, corpus_value, out, mode)
-    }
-}
-
-impl PrintValue<VariantElementOfImplCorpusTypeVariantTuple, (), (), (), ()> for *const VariantOfImplNumType {
-    #[inline(always)]
-    unsafe fn print_value(
-        domain: Self,
-        corpus_value: *const VariantElementOfImplCorpusTypeVariantTuple,
-        out: FormatRawSink,
-        mode: PrintMode,
-    ) {
-        print_value_tuple_variant::<
-            VariantOfImplNumType,
-            VariantElementOfImplCorpusTypeVariantTuple,
-            AggregateOfImplValueType,
-            MapImplNullability,
-        >(domain, corpus_value, out, mode)
-    }
-}
-
-impl PrintValue<tuple<u32>, (), (), (), ()> for *const ReversibleMapImplArbitraryFloat32Closure {
-    #[inline(always)]
-    unsafe fn print_value(domain: Self, corpus_value: *const tuple<u32>, out: FormatRawSink, mode: PrintMode) {
-        print_value_arbitrary_float32_closure(domain, corpus_value, out, mode)
-    }
-}
-
-impl PrintValue<TupleI32Array, (), (), (), ()> for *const ReversibleMapImplArbitrarySimdClosure {
-    #[inline(always)]
-    unsafe fn print_value(domain: Self, corpus_value: *const TupleI32Array, out: FormatRawSink, mode: PrintMode) {
-        print_value_arbitrary_simd_closure(domain, corpus_value, out, mode)
-    }
-}
-
-impl PrintValue<VectorI32Allocator, (), (), (), ()> for *const SequenceContainerOfImplI32 {
-    #[inline(always)]
-    unsafe fn print_value(domain: Self, corpus_value: *const VectorI32Allocator, out: FormatRawSink, mode: PrintMode) {
-        print_value_vector_sequence_container_of_impl::<i32, InRangeImpl<i32>>(domain, corpus_value, out, mode)
-    }
-}
-
-impl PrintValue<VectorU16Allocator, (), (), (), ()> for *const SequenceContainerOfImplU16 {
-    #[inline(always)]
-    unsafe fn print_value(domain: Self, corpus_value: *const VectorU16Allocator, out: FormatRawSink, mode: PrintMode) {
-        print_value_vector_sequence_container_of_impl::<u16, ArbitraryImpl<u16>>(domain, corpus_value, out, mode)
-    }
-}
-
-impl PrintValue<VectorWasmType, (), (), (), ()> for *const SequenceContainerOfImplU8 {
-    #[inline(always)]
-    unsafe fn print_value(domain: Self, corpus_value: *const VectorWasmType, out: FormatRawSink, mode: PrintMode) {
-        print_value_u8_vector_sequence_container_of_impl::<
-            ArbitraryImpl<u8>,
-            VectorWasmType,
-            ContainerDictionary<VectorWasmType>,
-            OptionalU8VectorDictionaryEntry,
-        >(domain, corpus_value, out, mode)
-    }
-}
-
-impl<T: Copy, U: Copy> PrintValue<list<tuple<T>, allocator<tuple<T>>>, (), (), (), ()>
-    for *const SequenceContainerOfImpl<
-        VectorWasmType,
-        MapImpl<ArbitraryBytesClosure<u8>, U, u8, T, VectorWasmType>,
-        list<tuple<T>, allocator<tuple<T>>>,
-    >
-where
-    MapImplGetValueClosure<ArbitraryBytesClosure<u8>, U, u8, T, VectorWasmType>: Call_5<u8, (), ()>,
-{
-    #[inline(always)]
-    unsafe fn print_value(
-        domain: Self,
-        corpus_value: *const list<tuple<T>, allocator<tuple<T>>>,
-        out: FormatRawSink,
-        mode: PrintMode,
-    ) {
-        print_value_u8_vector_sequence_container_of_impl::<
-            MapImpl<ArbitraryBytesClosure<u8>, U, u8, T, VectorWasmType>,
-            list<tuple<T>, allocator<tuple<T>>>,
             bool,
             optional<bool>,
+            (),
+            0,
         >(domain, corpus_value, out, mode)
     }
 }
+
+rt::forward!(*const SequenceContainerOfImplI32 as PrintValue<vector<i32, allocator<i32>>, (), (), 0>: print_value(domain: Self, corpus_value: *const vector<i32, allocator<i32>>, out: FormatRawSink, mode: PrintMode) = print_value_3::<SequenceContainerOfImplI32, vector<i32, allocator<i32>>, vector<i32, allocator<i32>>, InRangeImpl<i32>, ContainerDictionary<vector<i32, allocator<i32>>>, OptionalI32VectorDictionaryEntry, (), 0>);
+rt::forward!(*const SequenceContainerOfImplU16 as PrintValue<vector<u16, allocator<u16>>, (), (), 0>: print_value(domain: Self, corpus_value: *const vector<u16, allocator<u16>>, out: FormatRawSink, mode: PrintMode) = print_value_3::<SequenceContainerOfImplU16, vector<u16, allocator<u16>>, vector<u16, allocator<u16>>, ArbitraryImpl<u16>, ContainerDictionary<vector<u16, allocator<u16>>>, OptionalU16DictionaryEntry, (), 0>);
+rt::forward!(*const SequenceContainerOfImplArbitraryBytesClosureU16 as PrintValue<list<TupleI8, allocator<TupleI8>>, (), (), 0>: print_value(domain: Self, corpus_value: *const list<TupleI8, allocator<TupleI8>>, out: FormatRawSink, mode: PrintMode) = print_value_3::<SequenceContainerOfImplArbitraryBytesClosureU16, list<TupleI8, allocator<TupleI8>>, vector<u16, allocator<u16>>, MapImplI8_2, bool, optional<bool>, (), 0>);
+rt::forward!(*const SequenceContainerOfImplArbitraryBytesClosureU16OneOfImpl as PrintValue<list<TupleI8Variant, allocator<TupleI8Variant>>, (), (), 0>: print_value(domain: Self, corpus_value: *const list<TupleI8Variant, allocator<TupleI8Variant>>, out: FormatRawSink, mode: PrintMode) = print_value_3::<SequenceContainerOfImplArbitraryBytesClosureU16OneOfImpl, list<TupleI8Variant, allocator<TupleI8Variant>>, vector<u16, allocator<u16>>, MapImplI8InRangeImpl_2, bool, optional<bool>, (), 0>);
+rt::forward!(*const SequenceContainerOfImplDriverActionSpec as PrintValue<list<TupleElementOfImplCorpusTypeU8, allocator<TupleElementOfImplCorpusTypeU8>>, (), (), 0>: print_value(domain: Self, corpus_value: *const list<TupleElementOfImplCorpusTypeU8, allocator<TupleElementOfImplCorpusTypeU8>>, out: FormatRawSink, mode: PrintMode) = print_value_3::<SequenceContainerOfImplDriverActionSpec, list<TupleElementOfImplCorpusTypeU8, allocator<TupleElementOfImplCorpusTypeU8>>, vector<DriverActionSpec, allocator<DriverActionSpec>>, AggregateOfImplDriverActionKind, bool, optional<bool>, (), 0>);
+rt::forward!(*const SequenceContainerOfImplEdgeSpec as PrintValue<list<TupleU8ElementOfImplCorpusType, allocator<TupleU8ElementOfImplCorpusType>>, (), (), 0>: print_value(domain: Self, corpus_value: *const list<TupleU8ElementOfImplCorpusType, allocator<TupleU8ElementOfImplCorpusType>>, out: FormatRawSink, mode: PrintMode) = print_value_3::<SequenceContainerOfImplEdgeSpec, list<TupleU8ElementOfImplCorpusType, allocator<TupleU8ElementOfImplCorpusType>>, vector<EdgeSpec, allocator<EdgeSpec>>, AggregateOfImplU8, bool, optional<bool>, (), 0>);
+rt::forward!(*const SequenceContainerOfImplSourceModuleSpec as PrintValue<list<TupleU8ListU8, allocator<TupleU8ListU8>>, (), (), 0>: print_value(domain: Self, corpus_value: *const list<TupleU8ListU8, allocator<TupleU8ListU8>>, out: FormatRawSink, mode: PrintMode) = print_value_3::<SequenceContainerOfImplSourceModuleSpec, list<TupleU8ListU8, allocator<TupleU8ListU8>>, vector<SourceModuleSpec, allocator<SourceModuleSpec>>, AggregateOfImplU8InRangeImplSourceModuleSpec, bool, optional<bool>, (), 0>);
+rt::forward!(*const SequenceContainerOfImplStmtSpec as PrintValue<ListElementOfImplCorpusType, (), (), 0>: print_value(domain: Self, corpus_value: *const ListElementOfImplCorpusType, out: FormatRawSink, mode: PrintMode) = print_value_3::<SequenceContainerOfImplStmtSpec, ListElementOfImplCorpusType, vector<StmtSpec, allocator<StmtSpec>>, AggregateOfImplOpKind, bool, optional<bool>, (), 0>);
+rt::forward!(*const SequenceContainerOfImplFieldType as PrintValue<list<TupleElementOfImplCorpusTypeVariantVariant, allocator<TupleElementOfImplCorpusTypeVariantVariant>>, (), (), 0>: print_value(domain: Self, corpus_value: *const list<TupleElementOfImplCorpusTypeVariantVariant, allocator<TupleElementOfImplCorpusTypeVariantVariant>>, out: FormatRawSink, mode: PrintMode) = print_value_3::<SequenceContainerOfImplFieldType, list<TupleElementOfImplCorpusTypeVariantVariant, allocator<TupleElementOfImplCorpusTypeVariantVariant>>, vector<FieldType, allocator<FieldType>>, AggregateOfImplConstructorOfClosure, bool, optional<bool>, (), 0>);
+rt::forward!(*const SequenceContainerOfImplRecursionGroup as PrintValue<list<VariantVariant, allocator<VariantVariant>>, (), (), 0>: print_value(domain: Self, corpus_value: *const list<VariantVariant, allocator<VariantVariant>>, out: FormatRawSink, mode: PrintMode) = print_value_3::<SequenceContainerOfImplRecursionGroup, list<VariantVariant, allocator<VariantVariant>>, vector<RecursionGroup, allocator<RecursionGroup>>, OneOfImplRecursionGroup, bool, optional<bool>, TupleRecursionGroup, 2>);
+rt::forward!(*const SequenceContainerOfImplConstructorOfClosureSubType as PrintValue<list<TupleElementOfImplCorpusTypeVariantList, allocator<TupleElementOfImplCorpusTypeVariantList>>, (), (), 0>: print_value(domain: Self, corpus_value: *const list<TupleElementOfImplCorpusTypeVariantList, allocator<TupleElementOfImplCorpusTypeVariantList>>, out: FormatRawSink, mode: PrintMode) = print_value_3::<SequenceContainerOfImplConstructorOfClosureSubType, list<TupleElementOfImplCorpusTypeVariantList, allocator<TupleElementOfImplCorpusTypeVariantList>>, vector<SubType, allocator<SubType>>, MapImplBoolArbitraryImpl, bool, optional<bool>, (), 0>);
+rt::forward!(*const SequenceContainerOfImplConstructorOfClosureValType as PrintValue<list<crate::test_::unittests::copies::lib::tuple::TupleElementOfImplCorpusTypeVariant, allocator<crate::test_::unittests::copies::lib::tuple::TupleElementOfImplCorpusTypeVariant>>, (), (), 0>: print_value(domain: Self, corpus_value: *const list<crate::test_::unittests::copies::lib::tuple::TupleElementOfImplCorpusTypeVariant, allocator<crate::test_::unittests::copies::lib::tuple::TupleElementOfImplCorpusTypeVariant>>, out: FormatRawSink, mode: PrintMode) = print_value_3::<SequenceContainerOfImplConstructorOfClosureValType, list<crate::test_::unittests::copies::lib::tuple::TupleElementOfImplCorpusTypeVariant, allocator<crate::test_::unittests::copies::lib::tuple::TupleElementOfImplCorpusTypeVariant>>, vector<ValType, allocator<ValType>>, MapImplNumTypeVariant, bool, optional<bool>, (), 0>);
+rt::forward!(*const AssociativeContainerOfImpl<SetI32Allocator, InRangeImpl<i32>, i32> as PrintValue<list<i32, allocator<i32>>, (), (), 0>: print_value(domain: Self, corpus_value: *const list<i32, allocator<i32>>, out: FormatRawSink, mode: PrintMode) = print_value_list::<AssociativeContainerOfImpl<SetI32Allocator, InRangeImpl<i32>, i32>, i32, SetI32Allocator, InRangeImpl<i32>>);
+rt::forward!(*const SequenceContainerOfImplSyntheticModuleKind as PrintValue<list<ElementOfImplCorpusType, allocator<usize>>, (), (), 0>: print_value(domain: Self, corpus_value: *const list<ElementOfImplCorpusType, allocator<usize>>, out: FormatRawSink, mode: PrintMode) = print_value_list::<SequenceContainerOfImplSyntheticModuleKind, ElementOfImplCorpusType, vector<SyntheticModuleKind, allocator<SyntheticModuleKind>>, ElementOfImpl<SyntheticModuleKind>>);
+rt::forward!(*const BitFlagCombinationOfImpl as PrintValueI32<Flag>: print_value(domain: Self, corpus_value: Flag, out: FormatRawSink, mode: PrintMode) = print_value_flag);
+rt::forward!(*const ElementOfImpl<Value> as PrintValueI32<ElementOfImplCorpusType>: print_value(domain: Self, corpus_value: ElementOfImplCorpusType, out: FormatRawSink, mode: PrintMode) = print_value_element_of_impl_corpus_type_element_of_impl_3::<Value>);
+rt::forward!(*const ElementOfImpl<vector<u16, allocator<u16>>> as PrintValueI32<ElementOfImplCorpusType>: print_value(domain: Self, corpus_value: ElementOfImplCorpusType, out: FormatRawSink, mode: PrintMode) = print_value_element_of_impl_corpus_type_element_of_impl_3::<vector<u16, allocator<u16>>>);
+rt::forward!(*const ElementOfImpl<bool, VectorBool> as PrintValueI32<ElementOfImplCorpusType>: print_value(domain: Self, corpus_value: ElementOfImplCorpusType, out: FormatRawSink, mode: PrintMode) = print_value_element_of_impl_corpus_type_element_of_impl_4::<bool, VectorBool>);
+rt::forward!(*const ElementOfImpl<i8> as PrintValueI32<ElementOfImplCorpusType>: print_value(domain: Self, corpus_value: ElementOfImplCorpusType, out: FormatRawSink, mode: PrintMode) = print_value_element_of_impl_corpus_type_element_of_impl_4::<i8, vector<i8, allocator<i8>>>);
+rt::forward!(*const ElementOfImpl<i32> as PrintValueI32<ElementOfImplCorpusType>: print_value(domain: Self, corpus_value: ElementOfImplCorpusType, out: FormatRawSink, mode: PrintMode) = print_value_element_of_impl_corpus_type_element_of_impl::<i32>);
+rt::forward!(*const ElementOfImpl<u32> as PrintValueI32<ElementOfImplCorpusType>: print_value(domain: Self, corpus_value: ElementOfImplCorpusType, out: FormatRawSink, mode: PrintMode) = print_value_element_of_impl_corpus_type_element_of_impl::<u32>);
+rt::forward!(*const ElementOfImpl<DefaultExportKind> as PrintValueI32<ElementOfImplCorpusType>: print_value(domain: Self, corpus_value: ElementOfImplCorpusType, out: FormatRawSink, mode: PrintMode) = print_value_element_of_impl_corpus_type_element_of_impl::<DefaultExportKind>);
+rt::forward!(*const ElementOfImpl<DriverActionKind> as PrintValueI32<ElementOfImplCorpusType>: print_value(domain: Self, corpus_value: ElementOfImplCorpusType, out: FormatRawSink, mode: PrintMode) = print_value_element_of_impl_corpus_type_element_of_impl::<DriverActionKind>);
+rt::forward!(*const ElementOfImpl<EdgeKind> as PrintValueI32<ElementOfImplCorpusType>: print_value(domain: Self, corpus_value: ElementOfImplCorpusType, out: FormatRawSink, mode: PrintMode) = print_value_element_of_impl_corpus_type_element_of_impl::<EdgeKind>);
+rt::forward!(*const ElementOfImpl<OpKind> as PrintValueI32<ElementOfImplCorpusType>: print_value(domain: Self, corpus_value: ElementOfImplCorpusType, out: FormatRawSink, mode: PrintMode) = print_value_element_of_impl_corpus_type_element_of_impl::<OpKind>);
+rt::forward!(*const ElementOfImpl<SyntheticModuleKind> as PrintValueI32<ElementOfImplCorpusType>: print_value(domain: Self, corpus_value: ElementOfImplCorpusType, out: FormatRawSink, mode: PrintMode) = print_value_element_of_impl_corpus_type_element_of_impl::<SyntheticModuleKind>);
+rt::forward!(*const ElementOfImpl<ThenSettleKind> as PrintValueI32<ElementOfImplCorpusType>: print_value(domain: Self, corpus_value: ElementOfImplCorpusType, out: FormatRawSink, mode: PrintMode) = print_value_element_of_impl_corpus_type_element_of_impl::<ThenSettleKind>);
+rt::forward!(*const ElementOfImpl<WrapperKind> as PrintValueI32<ElementOfImplCorpusType>: print_value(domain: Self, corpus_value: ElementOfImplCorpusType, out: FormatRawSink, mode: PrintMode) = print_value_element_of_impl_corpus_type_element_of_impl::<WrapperKind>);
+rt::forward!(*const ElementOfImpl<Nullability> as PrintValueI32<ElementOfImplCorpusType>: print_value(domain: Self, corpus_value: ElementOfImplCorpusType, out: FormatRawSink, mode: PrintMode) = print_value_element_of_impl_corpus_type_element_of_impl::<Nullability>);
+rt::forward!(*const ElementOfImpl<vector<u8, allocator<u8>>> as PrintValueI32<ElementOfImplCorpusType>: print_value(domain: Self, corpus_value: ElementOfImplCorpusType, out: FormatRawSink, mode: PrintMode) = print_value_element_of_impl_corpus_type_u8);
+rt::forward!(*const ElementOfImpl<SharedFlag> as PrintValueI32<ElementOfImplCorpusType>: print_value(domain: Self, corpus_value: ElementOfImplCorpusType, out: FormatRawSink, mode: PrintMode) = print_value_element_of_impl_corpus_type_element_of_impl_2::<SharedFlag, UnknownPrinter>);
+rt::forward!(*const ElementOfImpl<FuzzExtMulPairwiseTree> as PrintValueI32<ElementOfImplCorpusType>: print_value(domain: Self, corpus_value: ElementOfImplCorpusType, out: FormatRawSink, mode: PrintMode) = print_value_element_of_impl_corpus_type_element_of_impl_2::<FuzzExtMulPairwiseTree, AutodetectAggregatePrinter>);
+rt::forward!(*const ElementOfImpl<ValueType> as PrintValueI32<ElementOfImplCorpusType>: print_value(domain: Self, corpus_value: ElementOfImplCorpusType, out: FormatRawSink, mode: PrintMode) = print_value_element_of_impl_corpus_type_element_of_impl_2::<ValueType, AutodetectAggregatePrinter>);
+rt::forward!(*const ElementOfImplGenericKind as PrintValueI32<ElementOfImplCorpusType>: print_value(domain: Self, corpus_value: ElementOfImplCorpusType, out: FormatRawSink, mode: PrintMode) = print_value_element_of_impl_corpus_type_generic_kind);
+rt::forward!(*const ElementOfImplWasmOpcode as PrintValueI32<ElementOfImplCorpusType>: print_value(domain: Self, corpus_value: ElementOfImplCorpusType, out: FormatRawSink, mode: PrintMode) = print_value_element_of_impl_corpus_type_wasm_opcode);
+rt::forward!(*const InRegexpImpl as PrintValue<vector<RegexpDFAEdge, allocator<RegexpDFAEdge>>, (), (), 0>: print_value(domain: Self, corpus_value: *const vector<RegexpDFAEdge, allocator<RegexpDFAEdge>>, out: FormatRawSink, mode: PrintMode) = print_value_6::<InRegexpImpl, vector<RegexpDFAEdge, allocator<RegexpDFAEdge>>>);
+rt::forward!(*const InGrammarImpl as PrintValue<ASTNode, (), (), 0>: print_value(domain: Self, corpus_value: *const ASTNode, out: FormatRawSink, mode: PrintMode) = print_value_6::<InGrammarImpl, ASTNode>);
+rt::forward!(*const MapImplBool as PrintValue<TupleBool, (), (), 0>: print_value(domain: Self, corpus_value: *const TupleBool, out: FormatRawSink, mode: PrintMode) = print_value_5::<MapImplBool, TupleBool, MappedPrinter<ArbitraryJsonPrimitiveClosure<bool>, TupleBoolArbitraryImpl>, 0, ArbitraryImplBool, VectorBool>);
+rt::forward!(*const MapImplF64 as PrintValue<TupleF64, (), (), 0>: print_value(domain: Self, corpus_value: *const TupleF64, out: FormatRawSink, mode: PrintMode) = print_value_5::<MapImplF64, TupleF64, MappedPrinter<ArbitraryJsonPrimitiveClosure<f64>, TupleF64ArbitraryImpl>, 0, ArbitraryImplF64, vector<f64, allocator<f64>>>);
+rt::forward!(*const MapImplBoolArbitraryImpl as PrintValue<TupleElementOfImplCorpusTypeVariantList, (), (), 0>: print_value(domain: Self, corpus_value: *const TupleElementOfImplCorpusTypeVariantList, out: FormatRawSink, mode: PrintMode) = print_value_5::<MapImplBoolArbitraryImpl, TupleElementOfImplCorpusTypeVariantList, MappedPrinterConstructorOfClosure, 0, (), ()>);
+
+impl<T: Copy, U: Copy, V: Copy, W: Copy, const N: usize> PrintValue<variant<T, U>, W, (), N> for *const V
+where
+    V: GetPrinter_2<VariantPrinter<W>>,
+    SwitchClosure<N, VariantPrinterPrintCorpusValueClosure<W, variant<T, U>>>: ApplyIndex<
+            *const Option<unsafe fn(*mut VariantPrinterPrintCorpusValueClosure<W, variant<T, U>>)>,
+            N,
+            (),
+            (),
+            (),
+            (),
+            (),
+        >,
+    variant<T, U>: Index,
+{
+    #[inline(always)]
+    unsafe fn print_value(domain: Self, corpus_value: *const variant<T, U>, out: FormatRawSink, mode: PrintMode) {
+        print_value_5::<V, variant<T, U>, VariantPrinter<W>, N, (), ()>(domain, corpus_value, out, mode)
+    }
+}
+
+impl<T: Copy, U: Copy, V: Copy, W: Copy, const N: usize> PrintValue<variant_3<8, __copy_assignment<T, U>>, W, (), N>
+    for *const V
+where
+    V: GetPrinter_2<VariantPrinter<W>>,
+    SwitchClosure<N, VariantPrinterPrintCorpusValueClosure<W, variant_3<8, __copy_assignment<T, U>>>>: ApplyIndex<
+            *const Option<
+                unsafe fn(*mut VariantPrinterPrintCorpusValueClosure<W, variant_3<8, __copy_assignment<T, U>>>),
+            >,
+            N,
+            (),
+            (),
+            (),
+            (),
+            (),
+        >,
+    variant_3<8, __copy_assignment<T, U>>: Index,
+{
+    #[inline(always)]
+    unsafe fn print_value(
+        domain: Self,
+        corpus_value: *const variant_3<8, __copy_assignment<T, U>>,
+        out: FormatRawSink,
+        mode: PrintMode,
+    ) {
+        print_value_5::<V, variant_3<8, __copy_assignment<T, U>>, VariantPrinter<W>, N, (), ()>(
+            domain,
+            corpus_value,
+            out,
+            mode,
+        )
+    }
+}
+
+rt::forward!(*const MapImplStringBasicString as PrintValue<TupleStringBasicStringI8, (), (), 0>: print_value(domain: Self, corpus_value: *const TupleStringBasicStringI8, out: FormatRawSink, mode: PrintMode) = print_value_string_tuple);
+rt::forward!(*const MapImplFlag as PrintValue<TupleFlagVariant, (), (), 0>: print_value(domain: Self, corpus_value: *const TupleFlagVariant, out: FormatRawSink, mode: PrintMode) = print_value_flag_variant);
+
+impl<T: Copy> PrintValue<TupleI8, (), (), 0>
+    for *const MapImpl<
+        ArbitraryBytesClosure<T>,
+        InRangeImpl<i8>,
+        T,
+        TupleI8,
+        TupleInRangeImpl<InRangeImpl<i8>>,
+        vector<T, allocator<T>>,
+    >
+where
+    IntegralPrinter: PrintUserValueI32<T>,
+    ArbitraryBytesClosure<T>: Call<i8, T>,
+{
+    #[inline(always)]
+    unsafe fn print_value(domain: Self, corpus_value: *const TupleI8, out: FormatRawSink, mode: PrintMode) {
+        print_value_i8_tuple::<T>(domain, corpus_value, out, mode)
+    }
+}
+
+rt::forward!(*const MapImplI8InRangeImpl as PrintValue<TupleI8Variant, (), (), 0>: print_value(domain: Self, corpus_value: *const TupleI8Variant, out: FormatRawSink, mode: PrintMode) = print_value_i8_variant);
+rt::forward!(*const MapImplI8InRangeImpl_2 as PrintValue<TupleI8Variant, (), (), 0>: print_value(domain: Self, corpus_value: *const TupleI8Variant, out: FormatRawSink, mode: PrintMode) = print_value_i8_variant_2);
+rt::forward!(*const MapImplI32 as PrintValue<tuple_1_3, (), (), 0>: print_value(domain: Self, corpus_value: *const tuple_1_3, out: FormatRawSink, mode: PrintMode) = print_value_i32_tuple_arbitrary_binop_structure_closure);
+rt::forward!(*const MapImplWasmOpcode as PrintValue<tuple_13<ElementOfImplCorpusType, u8, bool>, (), (), 0>: print_value(domain: Self, corpus_value: *const tuple_13<ElementOfImplCorpusType, u8, bool>, out: FormatRawSink, mode: PrintMode) = print_value_element_of_impl_corpus_type_tuple_ext_mul_pairwise_tree_closure);
+rt::forward!(*const MapImplNumType as PrintValue<TupleTuple<tuple_1_4>, (), (), 0>: print_value(domain: Self, corpus_value: *const TupleTuple<tuple_1_4>, out: FormatRawSink, mode: PrintMode) = print_value_element_of_impl_corpus_type_tuple_tuple);
+rt::forward!(*const MapImplI32InRangeImpl as PrintValue<tuple<i32, i32, tuple_1_3>, (), (), 0>: print_value(domain: Self, corpus_value: *const tuple<i32, i32, tuple_1_3>, out: FormatRawSink, mode: PrintMode) = print_value_i32_tuple_constructor_of_closure);
+rt::forward!(*const MapImplSharedFlag as PrintValue<TupleElementOfImplCorpusTypeVariant, (), (), 0>: print_value(domain: Self, corpus_value: *const TupleElementOfImplCorpusTypeVariant, out: FormatRawSink, mode: PrintMode) = print_value_element_of_impl_corpus_type_variant);
+rt::forward!(*const MapImplNumTypeVariant as PrintValue<crate::test_::unittests::copies::lib::tuple::TupleElementOfImplCorpusTypeVariant, (), (), 0>: print_value(domain: Self, corpus_value: *const crate::test_::unittests::copies::lib::tuple::TupleElementOfImplCorpusTypeVariant, out: FormatRawSink, mode: PrintMode) = print_value_element_of_impl_corpus_type_tuple_variant);
+rt::forward!(*const MapImplStringMap as PrintValue<TupleList<list<TupleStringBasicStringCopyableAny, allocator<TupleStringBasicStringCopyableAny>>>, (), (), 0>: print_value(domain: Self, corpus_value: *const TupleList<list<TupleStringBasicStringCopyableAny, allocator<TupleStringBasicStringCopyableAny>>>, out: FormatRawSink, mode: PrintMode) = print_value_string_tuple_list);
+rt::forward!(*const MapImplValueVector as PrintValue<TupleList<list<CopyableAny, allocator<CopyableAny>>>, (), (), 0>: print_value(domain: Self, corpus_value: *const TupleList<list<CopyableAny, allocator<CopyableAny>>>, out: FormatRawSink, mode: PrintMode) = print_value_copyable_any_list);
+rt::forward!(*const MapImplValue as PrintValue<TupleCopyableAny, (), (), 0>: print_value(domain: Self, corpus_value: *const TupleCopyableAny, out: FormatRawSink, mode: PrintMode) = print_value_copyable_any_tuple);
+
+impl<T: Copy, U: Copy, V: Copy, Domain: Copy, W: Copy> PrintValue<variant_2<__traits_2<T, U>, V>, W, (), 0>
+    for *const Domain
+where
+    Domain: GetPrinter_3<W>,
+    SwitchClosure<2, VariantPrinterPrintCorpusValueClosure<W, variant_2<__traits_2<T, U>, V>>>: CallWithI<
+            *const Option<unsafe fn(*mut VariantPrinterPrintCorpusValueClosure<W, variant_2<__traits_2<T, U>, V>>)>,
+            (),
+            (),
+            (),
+            (),
+            (),
+        >,
+{
+    #[inline(always)]
+    unsafe fn print_value(
+        domain: Self,
+        corpus_value: *const variant_2<__traits_2<T, U>, V>,
+        out: FormatRawSink,
+        mode: PrintMode,
+    ) {
+        print_value_variant::<Domain, T, U, V, W>(domain, corpus_value, out, mode)
+    }
+}
+
+rt::forward!(*const ReversibleMapImplArbitraryFloat32Closure as PrintValue<tuple_1_5, (), (), 0>: print_value(domain: Self, corpus_value: *const tuple_1_5, out: FormatRawSink, mode: PrintMode) = print_value_u32);
+rt::forward!(*const ReversibleMapImplArbitrarySimdClosure as PrintValue<TupleArray<array<i32, 4>>, (), (), 0>: print_value(domain: Self, corpus_value: *const TupleArray<array<i32, 4>>, out: FormatRawSink, mode: PrintMode) = print_value_i32_array);
+rt::forward!(*const SequenceContainerOfImplU8 as PrintValue<vector<u8, allocator<u8>>, (), (), 0>: print_value(domain: Self, corpus_value: *const vector<u8, allocator<u8>>, out: FormatRawSink, mode: PrintMode) = print_value_u8::<ArbitraryImpl<u8>, vector<u8, allocator<u8>>, ContainerDictionary<vector<u8, allocator<u8>>>, OptionalU8DictionaryEntry>);
+rt::forward!(*const SequenceContainerOfImplArbitraryBytesClosureU8 as PrintValue<list<TupleI8, allocator<TupleI8>>, (), (), 0>: print_value(domain: Self, corpus_value: *const list<TupleI8, allocator<TupleI8>>, out: FormatRawSink, mode: PrintMode) = print_value_u8::<MapImplI8, list<TupleI8, allocator<TupleI8>>, bool, optional<bool>>);
+rt::forward!(*const SequenceContainerOfImplArbitraryBytesClosureU8OneOfImpl as PrintValue<list<TupleI8Variant, allocator<TupleI8Variant>>, (), (), 0>: print_value(domain: Self, corpus_value: *const list<TupleI8Variant, allocator<TupleI8Variant>>, out: FormatRawSink, mode: PrintMode) = print_value_u8::<MapImplI8InRangeImpl, list<TupleI8Variant, allocator<TupleI8Variant>>, bool, optional<bool>>);

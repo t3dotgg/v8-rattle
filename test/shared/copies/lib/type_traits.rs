@@ -17,8 +17,8 @@
 //
 // From third_party/libc++/src/include/__type_traits/invoke.h, third_party/libc++/src/include/__type_traits/make_unsigned.h
 
-use crate::lib::format::{HandleReplacementFieldClosure, SubstituteArgIdClosure};
 use crate::lib::variant::monostate;
+use crate::test_::shared::copies::lib::format::{HandleReplacementFieldClosure, SubstituteArgIdClosure};
 
 #[inline]
 pub unsafe fn __invoke_rtf80_handle_replacement_field_closure(

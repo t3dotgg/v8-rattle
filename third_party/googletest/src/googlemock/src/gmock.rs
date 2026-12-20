@@ -31,22 +31,17 @@
 
 use crate::imports::strncmp;
 use crate::lib::memory::allocator;
-use crate::lib::string::{add_move_str, basic_string};
+use crate::lib::string::{add_str_string, string};
 use crate::third_party::googletest::src::googlemock::include::gmock::internal::gmock_internal_utils::WARNING_VERBOSITY;
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::{Message, StreamableToString};
-use crate::third_party::googletest::src::googletest::src::gtest::InitGoogleTest;
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::src::gtest_port::parse_int32;
 
 pub static FLAGS_GMOCK_CATCH_LEAKED_MOCKS: rt::Global<bool> = rt::Global::new(true);
 
-pub static FLAGS_GMOCK_VERBOSE: rt::Global<basic_string<i8>> = rt::Global::zeroed();
+pub static FLAGS_GMOCK_VERBOSE: rt::Global<string> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_gmock_verbose() {
-    <basic_string<i8>>::construct_with_s(
-        FLAGS_GMOCK_VERBOSE.p(),
-        WARNING_VERBOSITY.p() as *const i8,
-        rt::zeroed!(allocator<i8>),
-    );
+    *FLAGS_GMOCK_VERBOSE.p() = string::with_s(WARNING_VERBOSITY.p() as *const i8, rt::zeroed!(allocator<i8>));
     rt::at_exit!(FLAGS_GMOCK_VERBOSE.p());
 }
 
@@ -63,15 +58,15 @@ pub unsafe fn parse_google_mock_flag_value(str_: *const i8, flag_name: *const i8
         return std::ptr::null::<i8>();
     }
     // The flag must start with "--gmock_".
-    let mut flag_name_str = rt::room!(basic_string<i8>);
-    {
-        rt::temp!(t, basic_string<i8>);
-        <basic_string<i8>>::construct_with_s(t.p(), c"--gmock_".as_ptr(), rt::zeroed!(allocator<i8>));
-        add_move_str(&raw mut flag_name_str, t.live(), flag_name);
-    }
+    let mut flag_name_str = rt::room!(string);
+    add_str_string(
+        &raw mut flag_name_str,
+        &mut rt::scoped(string::with_s(c"--gmock_".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+        flag_name,
+    );
     let _flag_name_str = rt::guard(&raw mut flag_name_str);
-    let flag_name_len = <basic_string<i8>>::length(&raw const flag_name_str);
-    if strncmp(str_, <basic_string<i8>>::c_str(&raw const flag_name_str), flag_name_len) != 0 {
+    let flag_name_len = string::length(&raw const flag_name_str);
+    if strncmp(str_, string::c_str(&raw const flag_name_str), flag_name_len) != 0 {
         return std::ptr::null::<i8>();
     }
     // Skips the flag name.
@@ -112,11 +107,7 @@ pub unsafe fn parse_google_mock_flag(str_: *const i8, flag_name: *const i8, valu
 ///
 /// On success, stores the value of the flag in *value, and returns
 /// true.  On failure, returns false without changing *value.
-pub unsafe fn parse_google_mock_flag_string(
-    str_: *const i8,
-    flag_name: *const i8,
-    value: *mut basic_string<i8>,
-) -> bool {
+pub unsafe fn parse_google_mock_flag_string(str_: *const i8, flag_name: *const i8, value: *mut string) -> bool {
     // Gets the value of the flag as a string.
     let value_str = parse_google_mock_flag_value(str_, flag_name, false);
     // Aborts if the parsing failed.
@@ -124,7 +115,7 @@ pub unsafe fn parse_google_mock_flag_string(
         return false;
     }
     // Sets *value to the value of the flag.
-    <basic_string<i8>>::assign_str_2(value, value_str);
+    string::assign_str_2(value, value_str);
     true
 }
 
@@ -157,7 +148,7 @@ pub unsafe fn parse_google_mock_flag_i32(str_: *const i8, flag_name: *const i8, 
 pub unsafe fn init_google_mock_impl<CharType: Copy>(argc: *mut i32, argv: *mut *mut CharType)
 where
     *mut i32: InitGoogleTest<CharType>,
-    *mut basic_string<i8>: StreamableToString<CharType, *mut CharType>,
+    *mut string: StreamableToString<CharType, *mut CharType>,
 {
     // Makes sure Google Test is initialized.  InitGoogleTest() is
     // idempotent, so it's fine if the user has already called it.
@@ -168,13 +159,13 @@ where
     let mut i: i32 = 1;
     while i != *argc {
         {
-            let mut arg_string = rt::room!(basic_string<i8>);
-            <*mut basic_string<i8> as StreamableToString<CharType, *mut CharType>>::streamable_to_string(
+            let mut arg_string = rt::room!(string);
+            <*mut string as StreamableToString<CharType, *mut CharType>>::streamable_to_string(
                 &raw mut arg_string,
                 argv.offset(i as isize),
             );
             let _arg_string = rt::guard(&raw mut arg_string);
-            let arg = <basic_string<i8>>::c_str(&raw const arg_string);
+            let arg = string::c_str(&raw const arg_string);
             // Do we see a Google Mock flag?
             let mut found_gmock_flag = false;
             if !found_gmock_flag {
@@ -185,9 +176,9 @@ where
                 }
             }
             if !found_gmock_flag {
-                rt::object!(basic_string<i8>, value = <basic_string<i8>>::construct_copy(FLAGS_GMOCK_VERBOSE.p()));
-                if parse_google_mock_flag_string(arg, c"verbose".as_ptr(), value) {
-                    <basic_string<i8>>::assign_str_str_2(FLAGS_GMOCK_VERBOSE.p(), value);
+                rt::scoped!(string, value = string::new_copy(FLAGS_GMOCK_VERBOSE.p()));
+                if parse_google_mock_flag_string(arg, c"verbose".as_ptr(), &raw mut value) {
+                    string::assign_str_str_2(FLAGS_GMOCK_VERBOSE.p(), &raw const value);
                     found_gmock_flag = true;
                 }
             }
@@ -217,6 +208,14 @@ where
         }
         i = i.wrapping_add(1);
     }
+}
+
+pub trait StreamableToString<T, T_2>: Sized {
+    unsafe fn streamable_to_string(ret: *mut string, streamable: *const T_2);
+}
+
+pub trait InitGoogleTest<T>: Sized {
+    unsafe fn init_google_test(argc: *mut i32, argv: *mut *mut T);
 }
 
 pub unsafe fn init_google_mock_with_argc(argc: *mut i32, argv: *mut *mut i8) {

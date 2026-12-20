@@ -13,7 +13,7 @@
 //
 // From third_party/llvm-libc/src/src/__support/math/sinhcosh_accurate_128.h
 use crate::third_party::llvm_libc::src::src::__support::CPP::array::array;
-use crate::third_party::llvm_libc::src::src::__support::FPUtil::FPBits::FPBitsF64;
+use crate::third_party::llvm_libc::src::src::__support::FPUtil::FPBits::{FPBits, FPType};
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::dyadic_float::DyadicFloat;
 use crate::third_party::llvm_libc::src::src::__support::big_int::{BigInt, bitor};
 use crate::third_party::llvm_libc::src::src::__support::frac128::Frac128;
@@ -56,7 +56,7 @@ pub static SINH_SMALL_POLY_128: rt::Const<[Frac128; 10]> = rt::Const::new([
 /// 128-bit accurate path for sinh(x) when 2^-26 < |x| < 2^-2:
 #[inline(never)]
 pub unsafe fn sinh_small_accurate_128(x: f64) -> f64 {
-    let xbits = FPBitsF64::new(x);
+    let xbits = FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::new(x);
     let exp_x = xbits.base.get_exponent(); // in [-26, -3]
     // Normalize |x|'s 53-bit mantissa to m_x in [1, 2) with lsb = 2^-63:
     //   |x| = 2^exp_x * m_x.
@@ -187,7 +187,7 @@ pub static EXP2_COSH_W_LO64: rt::Const<[Frac64; 3]> = rt::Const::new([
 /// 2^-27 < |x| < 0x1.633ce8fb9f87ep+9 (cosh).
 #[inline(never)]
 pub unsafe fn exp_pm_accurate_128(x: f64, is_sinh: bool) -> f64 {
-    let xbits = FPBitsF64::new(x);
+    let xbits = FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::new(x);
     let exp_x = xbits.base.get_exponent(); // in [-2, 9] for sinh, [-27, 9] for cosh
     // Normalize |x|'s 53-bit mantissa to [2^63, 2^64):
     let mant_x = (xbits.base.get_mantissa() | (1 << 52)) << 11;
@@ -210,16 +210,16 @@ pub unsafe fn exp_pm_accurate_128(x: f64, is_sinh: bool) -> f64 {
         // Since p.val[3] has lsb = 2^(exp_x - 62), the 2^-5 bit of |z| is at bit
         // shr = 57 - exp_x (in [48, 63]) of p.val[3]:
         let shr: i32 = 57i32.wrapping_sub(exp_x);
-        let k_twice = (*array::<4>::index(&raw mut p.val, 3)).wrapping_shr(shr as u32); // floor(|z| * 2^5), lsb = 2^-5
+        let k_twice = (*array::<4>::index_mut(&raw mut p.val, 3)).wrapping_shr(shr as u32); // floor(|z| * 2^5), lsb = 2^-5
         k_p = (k_twice.wrapping_add(1) >> 1) as i32;
         // Shift p left by shl = 64 - shr = exp_x + 7 (in [1, 16]) so that the top
         // two limbs hold the fractional bits of 32 * (|z| - k_p * 2^-4) with
         // lsb = 2^-128:
         let shl = exp_x.wrapping_add(7);
-        let v_lo = (*array::<4>::index(&raw mut p.val, 2)).wrapping_shl(shl as u32)
-            | (*array::<4>::index(&raw mut p.val, 1)).wrapping_shr(shr as u32);
-        let v_hi = (*array::<4>::index(&raw mut p.val, 3)).wrapping_shl(shl as u32)
-            | (*array::<4>::index(&raw mut p.val, 2)).wrapping_shr(shr as u32);
+        let v_lo = (*array::<4>::index_mut(&raw mut p.val, 2)).wrapping_shl(shl as u32)
+            | (*array::<4>::index_mut(&raw mut p.val, 1)).wrapping_shr(shr as u32);
+        let v_hi = (*array::<4>::index_mut(&raw mut p.val, 3)).wrapping_shl(shl as u32)
+            | (*array::<4>::index_mut(&raw mut p.val, 2)).wrapping_shr(shr as u32);
         rt::local!(u_bits = Frac128::construct_from_usize(&[v_lo, v_hi]));
         // When u < 0 (k_twice is odd), one's-complement negation (~u_bits) gives
         // v = 32 * |u| in [0, 1) to within 2^-128:
@@ -232,8 +232,8 @@ pub unsafe fn exp_pm_accurate_128(x: f64, is_sinh: bool) -> f64 {
         let shift_v = (-7i32).wrapping_sub(exp_x) as usize;
         rt::local!(
             p_hi = Frac128::construct_from_usize(&[
-                *array::<4>::index(&raw mut p.val, 2),
-                *array::<4>::index(&raw mut p.val, 3)
+                *array::<4>::index_mut(&raw mut p.val, 2),
+                *array::<4>::index_mut(&raw mut p.val, 3)
             ])
         );
         (*p_hi).shr(shift_v)
@@ -282,24 +282,24 @@ pub unsafe fn exp_pm_accurate_128(x: f64, is_sinh: bool) -> f64 {
         i -= 1;
     }
     odd_lo = Frac64::add(&Frac64::mul(&raw const odd_lo, w_hi), {
-        rt::local!(v_2 = Frac64::construct(*array::<2>::index_const(&raw const (*EXP2_SINH_W_128.p())[3].base.val, 0)));
+        rt::local!(v_2 = Frac64::construct(*array::<2>::index(&raw const (*EXP2_SINH_W_128.p())[3].base.val, 0)));
         *v_2
     });
     even_lo = Frac64::add(&Frac64::mul(&raw const even_lo, w_hi), {
-        rt::local!(v_2 = Frac64::construct(*array::<2>::index_const(&raw const (*EXP2_COSH_W_128.p())[3].base.val, 0)));
+        rt::local!(v_2 = Frac64::construct(*array::<2>::index(&raw const (*EXP2_COSH_W_128.p())[3].base.val, 0)));
         *v_2
     });
     // Low-degree Horner steps (k = 2, 1, 0) in 128-bit fixed-point:
     rt::local!(
         p_odd = Frac128::construct_from_usize(&[
-            *array::<1>::index(&raw mut odd_lo.base.val, 0),
-            *array::<2>::index_const(&raw const (*EXP2_SINH_W_128.p())[3].base.val, 1)
+            *array::<1>::index_mut(&raw mut odd_lo.base.val, 0),
+            *array::<2>::index(&raw const (*EXP2_SINH_W_128.p())[3].base.val, 1)
         ])
     ); // lsb = 2^-128
     rt::local!(
         p_even = Frac128::construct_from_usize(&[
-            *array::<1>::index(&raw mut even_lo.base.val, 0),
-            *array::<2>::index_const(&raw const (*EXP2_COSH_W_128.p())[3].base.val, 1)
+            *array::<1>::index_mut(&raw mut even_lo.base.val, 0),
+            *array::<2>::index(&raw const (*EXP2_COSH_W_128.p())[3].base.val, 1)
         ])
     ); // lsb = 2^-128
     let mut i: i32 = 2;

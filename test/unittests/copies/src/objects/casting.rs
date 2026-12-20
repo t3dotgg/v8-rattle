@@ -15,11 +15,11 @@ use crate::src::handles::maybe_handles::{
 use crate::src::objects::casting;
 use crate::src::objects::bigint::BigInt;
 use crate::src::objects::casting::{
-    CastTraitsHeapObject, CastTraitsImpl, CastTraitsImplClearedWeakValue, CastTraitsImplUnion, CastTraitsImplWeak,
-    CastTraitsObject, CastTraitsSmi, is_fixed_array, is_heap_object_read_only, is_heap_object_weak, is_smi_union,
-    is_union_union_tagged, is_weak_fixed_array_union_tagged, is_weak_fixed_array_weak_union_tagged,
-    is_weak_heap_object, is_weak_tagged, outside_sandbox_cast, unchecked_cast_heap_object,
-    unchecked_cast_heap_object_read_only, unchecked_cast_heap_object_weak, unchecked_cast_union_3,
+    CastTraitsHeapObject, CastTraitsImpl, CastTraitsImplClearedWeakValue, CastTraitsImplUnion,
+    CastTraitsImplUnionFixedArrayWeak, CastTraitsImplWeak, CastTraitsObject, CastTraitsSmi, is_fixed_array,
+    is_heap_object_read_only, is_heap_object_weak, is_smi_union, is_union_union, is_weak_fixed_array_union,
+    is_weak_fixed_array_weak, is_weak_heap_object, is_weak_tagged, outside_sandbox_cast, unchecked_cast_heap_object,
+    unchecked_cast_heap_object_read_only, unchecked_cast_heap_object_weak, unchecked_cast_union,
 };
 use crate::src::objects::fixed_array::FixedArray;
 use crate::src::objects::fixed_primitive_array::{ByteArray, TrustedByteArray};
@@ -36,17 +36,13 @@ use crate::src::objects::oddball::{Boolean, CastTraitsNull, CastTraitsUndefined,
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::String;
 use crate::src::objects::tagged::{
-    ClearedWeakValue, ReadOnly, Tagged, TaggedClearedWeakValue, TaggedFixedArrayUnionFixedArray,
-    TaggedFixedArrayWeakUnionByteArrayWeak, TaggedHeapObject, TaggedHeapObjectReadOnly, TaggedHeapObjectReference,
-    TaggedHeapObjectWeak, TaggedObject, TaggedSmi, TaggedSmiUnionFixedArray, TaggedSmiUnionFixedArrayWeak, Weak,
+    ClearedWeakValue, ReadOnly, Tagged, TaggedClearedWeakValue, TaggedHeapObject, TaggedHeapObjectWeak, TaggedObject,
+    TaggedReadOnly, TaggedSmi, TaggedUnion, TaggedUnionByteArrayWeakWeak, TaggedUnionFixedArrayWeakFixedArray,
+    TaggedUnionFixedArrayWeakSmi, Weak,
 };
 use crate::src::objects::tagged_impl::TaggedImpl;
 use crate::src::objects::trusted_object::TrustedObject;
-use crate::src::objects::union::{
-    UnionByteArrayFixedArrayWeak, UnionByteArrayWeakFixedArrayWeak, UnionFixedArrayWeakFixedArray,
-    UnionFixedArrayWeakSmi, UnionHeapNumberBigInt, UnionHeapNumberBigInt_2, UnionHeapObject,
-    UnionHeapObjectWeakHeapObject,
-};
+use crate::src::objects::union::{HeapObjectReference, JSAny, JSPrimitive, MaybeObject, Union};
 use crate::src::sandbox::check::sbxcheck;
 use crate::src::sandbox::sandbox::outside_sandbox;
 
@@ -57,18 +53,20 @@ impl CastTraitsImpl<Object> {
     }
 
     #[inline]
-    pub unsafe fn allow_from_heap_object_read_only_object(value: TaggedHeapObjectReadOnly) -> bool {
+    pub unsafe fn allow_from_heap_object_read_only_object(
+        value: TaggedReadOnly<ReadOnly<HeapObject>, TaggedHeapObject>,
+    ) -> bool {
         CastTraitsObject::allow_from(TaggedObject::from_tagged_impl(value.base.base))
     }
 
     #[inline]
-    pub unsafe fn allow_from_fixed_array_object(value: TaggedFixedArrayUnionFixedArray) -> bool {
+    pub unsafe fn allow_from_fixed_array_object(value: TaggedUnionFixedArrayWeakFixedArray) -> bool {
         // U is maybe-weak: Weak<X> or a Union with a weak member (e.g.
         // MaybeWeak<X>, MaybeObject). T, on the other hand, is a strong target,
         // so a weak reference is never a T.
         if !value
             .base
-            .is_strong_or_smi::<{ TaggedImpl::<{ HeapObjectReferenceType::WEAK as i32 }, usize>::CAN_BE_WEAK }>()
+            .is_strong_or_smi::<{ TaggedImpl::<{ HeapObjectReferenceType::WEAK as i32 }, usize>::CAN_BE_WEAK_WEAK }>()
         {
             return false;
         }
@@ -81,18 +79,20 @@ impl CastTraitsImpl<Object> {
         // The bits are already strong; do not use make_strong, whose tag masking
         // clobbers Smi payload bit 1 under 31-bit Smi tagging.
         CastTraitsObject::allow_from(TaggedObject::from_tagged_impl(
-            unchecked_cast_union_3::<UnionFixedArrayWeakFixedArray, Tagged<FixedArray>>(value).base.base,
+            unchecked_cast_union::<Union<FixedArray, Weak<FixedArray>>, Tagged<FixedArray>>(value).base.base,
         ))
     }
 
     #[inline]
-    pub unsafe fn allow_from_heap_object_reference(value: TaggedHeapObjectReference) -> bool {
+    pub unsafe fn allow_from_heap_object_reference(
+        value: TaggedUnion<HeapObjectReference, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
+    ) -> bool {
         // U is maybe-weak: Weak<X> or a Union with a weak member (e.g.
         // MaybeWeak<X>, MaybeObject). T, on the other hand, is a strong target,
         // so a weak reference is never a T.
         if !value
             .base
-            .is_strong_or_smi::<{ TaggedImpl::<{ HeapObjectReferenceType::WEAK as i32 }, usize>::CAN_BE_WEAK }>()
+            .is_strong_or_smi::<{ TaggedImpl::<{ HeapObjectReferenceType::WEAK as i32 }, usize>::CAN_BE_WEAK_WEAK }>()
         {
             return false;
         }
@@ -105,7 +105,7 @@ impl CastTraitsImpl<Object> {
         // The bits are already strong; do not use make_strong, whose tag masking
         // clobbers Smi payload bit 1 under 31-bit Smi tagging.
         CastTraitsObject::allow_from(TaggedObject::from_tagged_impl(
-            unchecked_cast_union_3::<UnionHeapObjectWeakHeapObject, TaggedHeapObject>(value).base,
+            unchecked_cast_union::<HeapObjectReference, TaggedHeapObject>(value).base,
         ))
     }
 
@@ -116,7 +116,7 @@ impl CastTraitsImpl<Object> {
         // so a weak reference is never a T.
         if !value
             .base
-            .is_strong_or_smi::<{ TaggedImpl::<{ HeapObjectReferenceType::WEAK as i32 }, usize>::CAN_BE_WEAK }>()
+            .is_strong_or_smi::<{ TaggedImpl::<{ HeapObjectReferenceType::WEAK as i32 }, usize>::CAN_BE_WEAK_WEAK }>()
         {
             return false;
         }
@@ -152,17 +152,19 @@ pub unsafe fn is_heap_object(value: TaggedHeapObject) -> bool {
 }
 
 #[inline]
-pub unsafe fn is_heap_object_read_only_object(value: TaggedHeapObjectReadOnly) -> bool {
+pub unsafe fn is_heap_object_read_only_object(value: TaggedReadOnly<ReadOnly<HeapObject>, TaggedHeapObject>) -> bool {
     CastTraitsImpl::<Object>::allow_from_heap_object_read_only_object(value)
 }
 
 #[inline]
-pub unsafe fn is_fixed_array_union_object(value: TaggedFixedArrayUnionFixedArray) -> bool {
+pub unsafe fn is_fixed_array_union_object(value: TaggedUnionFixedArrayWeakFixedArray) -> bool {
     CastTraitsImpl::<Object>::allow_from_fixed_array_object(value)
 }
 
 #[inline]
-pub unsafe fn is_heap_object_reference(value: TaggedHeapObjectReference) -> bool {
+pub unsafe fn is_heap_object_reference(
+    value: TaggedUnion<HeapObjectReference, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
+) -> bool {
     CastTraitsImpl::<Object>::allow_from_heap_object_reference(value)
 }
 
@@ -177,103 +179,95 @@ pub unsafe fn is_heap_object_weak_smi(value: TaggedHeapObjectWeak) -> bool {
 }
 
 #[inline]
-pub unsafe fn is_fixed_array_union_js_any(value: TaggedFixedArrayUnionFixedArray) -> bool {
-    CastTraitsImplUnion::<UnionHeapNumberBigInt>::allow_from_js_any_fixed_array(value)
+pub unsafe fn is_fixed_array_union_js_any(value: TaggedUnionFixedArrayWeakFixedArray) -> bool {
+    CastTraitsImplUnion::<JSAny>::allow_from_js_any_fixed_array(value)
 }
 
 #[inline]
-pub unsafe fn is_fixed_array_union_js_primitive(value: TaggedFixedArrayUnionFixedArray) -> bool {
-    CastTraitsImplUnion::<UnionHeapNumberBigInt_2>::allow_from_js_primitive_fixed_array(value)
+pub unsafe fn is_fixed_array_union_js_primitive(value: TaggedUnionFixedArrayWeakFixedArray) -> bool {
+    CastTraitsImplUnion::<JSPrimitive>::allow_from_js_primitive_fixed_array(value)
 }
 
 #[inline]
-pub unsafe fn is_fixed_array_union_maybe_object(value: TaggedFixedArrayUnionFixedArray) -> bool {
-    CastTraitsImplUnion::<UnionHeapObject>::allow_from_maybe_object_fixed_array_union(value)
+pub unsafe fn is_fixed_array_union_maybe_object(value: TaggedUnionFixedArrayWeakFixedArray) -> bool {
+    CastTraitsImplUnion::<MaybeObject>::allow_from_maybe_object_fixed_array_union(value)
 }
 
 #[inline]
-pub unsafe fn is_smi_union_maybe_object(value: TaggedSmiUnionFixedArrayWeak) -> bool {
-    CastTraitsImplUnion::<UnionHeapObject>::allow_from_maybe_object_smi_union(value)
+pub unsafe fn is_smi_union_maybe_object(value: TaggedUnionFixedArrayWeakSmi) -> bool {
+    CastTraitsImplUnion::<MaybeObject>::allow_from_maybe_object_smi_union(value)
 }
 
 #[inline]
-pub unsafe fn is_fixed_array_weak_union_maybe_object(value: TaggedFixedArrayWeakUnionByteArrayWeak) -> bool {
-    CastTraitsImplUnion::<UnionHeapObject>::allow_from_maybe_object_fixed_array_weak_union(value)
+pub unsafe fn is_fixed_array_weak_maybe_object(value: TaggedUnionByteArrayWeakWeak) -> bool {
+    CastTraitsImplUnion::<MaybeObject>::allow_from_maybe_object_fixed_array_weak(value)
 }
 
 #[inline]
-pub unsafe fn is_fixed_array_union_smi(value: TaggedFixedArrayUnionFixedArray) -> bool {
-    CastTraitsImplUnion::<UnionFixedArrayWeakSmi>::allow_from_smi_union_fixed_array_union(value)
+pub unsafe fn is_fixed_array_union_smi(value: TaggedUnionFixedArrayWeakFixedArray) -> bool {
+    CastTraitsImplUnion::<Union<Smi, Weak<FixedArray>>>::allow_from_smi_union_fixed_array_union(value)
 }
 
 #[inline]
-pub unsafe fn is_fixed_array_weak_union_smi(value: TaggedFixedArrayWeakUnionByteArrayWeak) -> bool {
-    CastTraitsImplUnion::<UnionFixedArrayWeakSmi>::allow_from_smi_union_fixed_array_weak_union(value)
+pub unsafe fn is_fixed_array_weak_smi(value: TaggedUnionByteArrayWeakWeak) -> bool {
+    CastTraitsImplUnion::<Union<Smi, Weak<FixedArray>>>::allow_from_smi_union_fixed_array_weak(value)
 }
 
 #[inline]
 pub unsafe fn is_heap_object_weak_smi_union(value: TaggedHeapObjectWeak) -> bool {
-    CastTraitsImplUnion::<UnionFixedArrayWeakSmi>::allow_from_smi_union_heap_object(value)
+    CastTraitsImplUnion::<Union<Smi, Weak<FixedArray>>>::allow_from_smi_union_heap_object(value)
 }
 
 #[inline]
 pub unsafe fn is_cleared_weak_value(value: TaggedClearedWeakValue) -> bool {
-    CastTraitsImplUnion::<UnionByteArrayFixedArrayWeak>::allow_from_fixed_array_weak_union_cleared_weak_value(value)
+    CastTraitsImplUnion::<Union<Weak<FixedArray>, ByteArray>>::allow_from_fixed_array_weak_cleared_weak_value(value)
 }
 
 #[inline]
-pub unsafe fn is_heap_object_read_only_fixed_array(value: TaggedHeapObjectReadOnly) -> bool {
-    CastTraitsImplUnion::<UnionByteArrayFixedArrayWeak>::allow_from_fixed_array_weak_union_heap_object_read_only_tagged(
-        value,
-    )
+pub unsafe fn is_heap_object_read_only_fixed_array(
+    value: TaggedReadOnly<ReadOnly<HeapObject>, TaggedHeapObject>,
+) -> bool {
+    CastTraitsImplUnion::<Union<Weak<FixedArray>, ByteArray>>::allow_from_fixed_array_weak_heap_object_read_only(value)
 }
 
 #[inline]
 pub unsafe fn is_smi(value: TaggedSmi) -> bool {
-    CastTraitsImplUnion::<UnionByteArrayFixedArrayWeak>::allow_from_fixed_array_weak_union_smi_tagged(value)
+    CastTraitsImplUnion::<Union<Weak<FixedArray>, ByteArray>>::allow_from_fixed_array_weak_smi_tagged(value)
 }
 
 #[inline]
-pub unsafe fn is_fixed_array_union_fixed_array(value: TaggedFixedArrayUnionFixedArray) -> bool {
-    CastTraitsImplUnion::<UnionByteArrayFixedArrayWeak>::allow_from_fixed_array_weak_union_fixed_array_union_tagged(
-        value,
-    )
+pub unsafe fn is_fixed_array_union_fixed_array(value: TaggedUnionFixedArrayWeakFixedArray) -> bool {
+    CastTraitsImplUnion::<Union<Weak<FixedArray>, ByteArray>>::allow_from_fixed_array_weak_fixed_array_union(value)
 }
 
 #[inline]
-pub unsafe fn is_smi_union_fixed_array(value: TaggedSmiUnionFixedArrayWeak) -> bool {
-    CastTraitsImplUnion::<UnionByteArrayFixedArrayWeak>::allow_from_fixed_array_weak_union_smi_union_tagged(value)
+pub unsafe fn is_smi_union_fixed_array(value: TaggedUnionFixedArrayWeakSmi) -> bool {
+    CastTraitsImplUnion::<Union<Weak<FixedArray>, ByteArray>>::allow_from_fixed_array_weak_smi_union(value)
 }
 
 #[inline]
-pub unsafe fn is_fixed_array_weak_union_fixed_array(value: TaggedFixedArrayWeakUnionByteArrayWeak) -> bool {
-    CastTraitsImplUnion::<UnionByteArrayFixedArrayWeak>::allow_from_fixed_array_weak_union_fixed_array_weak_union_tagged(
-        value,
-    )
+pub unsafe fn is_fixed_array_weak_fixed_array(value: TaggedUnionByteArrayWeakWeak) -> bool {
+    CastTraitsImplUnion::<Union<Weak<FixedArray>, ByteArray>>::allow_from_fixed_array_weak_fixed_array_weak(value)
 }
 
 #[inline]
 pub unsafe fn is_heap_object_weak_fixed_array(value: TaggedHeapObjectWeak) -> bool {
-    CastTraitsImplUnion::<UnionByteArrayFixedArrayWeak>::allow_from_fixed_array_weak_union_heap_object_weak_tagged(
-        value,
-    )
+    CastTraitsImplUnion::<Union<Weak<FixedArray>, ByteArray>>::allow_from_fixed_array_weak_heap_object_weak(value)
 }
 
 #[inline]
-pub unsafe fn is_fixed_array_union_fixed_array_2(value: TaggedFixedArrayUnionFixedArray) -> bool {
-    CastTraitsImplUnion::<UnionByteArrayWeakFixedArrayWeak>::allow_from_fixed_array_weak_union_byte_array_fixed_array_union(value)
+pub unsafe fn is_fixed_array_union_fixed_array_2(value: TaggedUnionFixedArrayWeakFixedArray) -> bool {
+    CastTraitsImplUnionFixedArrayWeak::allow_from_fixed_array_weak_byte_array_fixed_array_union(value)
 }
 
 #[inline]
-pub unsafe fn is_fixed_array_weak_union_fixed_array_2(value: TaggedFixedArrayWeakUnionByteArrayWeak) -> bool {
-    CastTraitsImplUnion::<UnionByteArrayWeakFixedArrayWeak>::allow_from_fixed_array_weak_union_byte_array_fixed_array_weak_union(value)
+pub unsafe fn is_fixed_array_weak_fixed_array_2(value: TaggedUnionByteArrayWeakWeak) -> bool {
+    CastTraitsImplUnionFixedArrayWeak::allow_from_fixed_array_weak_byte_array_fixed_array_weak(value)
 }
 
 #[inline]
 pub unsafe fn is_heap_object_weak_fixed_array_2(value: TaggedHeapObjectWeak) -> bool {
-    CastTraitsImplUnion::<UnionByteArrayWeakFixedArrayWeak>::allow_from_fixed_array_weak_union_byte_array_heap_object(
-        value,
-    )
+    CastTraitsImplUnionFixedArrayWeak::allow_from_fixed_array_weak_byte_array_heap_object(value)
 }
 
 /// `try_cast<T>(value, &out)` casts `value` to a tagged object of type `T` and
@@ -290,7 +284,10 @@ pub unsafe fn try_cast_heap_object(value: TaggedHeapObject, out: *mut TaggedObje
 }
 
 #[inline]
-pub unsafe fn try_cast_heap_object_read_only(value: TaggedHeapObjectReadOnly, out: *mut TaggedObject) -> bool {
+pub unsafe fn try_cast_heap_object_read_only(
+    value: TaggedReadOnly<ReadOnly<HeapObject>, TaggedHeapObject>,
+    out: *mut TaggedObject,
+) -> bool {
     // See sbx_cast for why only TrustedObject, Smi, and Oddball are allowed.
     if !is_heap_object_read_only_object(value) {
         return false;
@@ -300,22 +297,25 @@ pub unsafe fn try_cast_heap_object_read_only(value: TaggedHeapObjectReadOnly, ou
 }
 
 #[inline]
-pub unsafe fn try_cast_fixed_array(value: TaggedFixedArrayUnionFixedArray, out: *mut TaggedObject) -> bool {
+pub unsafe fn try_cast_fixed_array(value: TaggedUnionFixedArrayWeakFixedArray, out: *mut TaggedObject) -> bool {
     // See sbx_cast for why only TrustedObject, Smi, and Oddball are allowed.
     if !is_fixed_array_union_object(value) {
         return false;
     }
-    *out = unchecked_cast_union_3::<UnionFixedArrayWeakFixedArray, TaggedObject>(value);
+    *out = unchecked_cast_union::<Union<FixedArray, Weak<FixedArray>>, TaggedObject>(value);
     true
 }
 
 #[inline]
-pub unsafe fn try_cast_heap_object_reference(value: TaggedHeapObjectReference, out: *mut TaggedObject) -> bool {
+pub unsafe fn try_cast_heap_object_reference(
+    value: TaggedUnion<HeapObjectReference, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
+    out: *mut TaggedObject,
+) -> bool {
     // See sbx_cast for why only TrustedObject, Smi, and Oddball are allowed.
     if !is_heap_object_reference(value) {
         return false;
     }
-    *out = unchecked_cast_union_3::<UnionHeapObjectWeakHeapObject, TaggedObject>(value);
+    *out = unchecked_cast_union::<HeapObjectReference, TaggedObject>(value);
     true
 }
 
@@ -348,19 +348,21 @@ pub unsafe fn null_or_is_heap_object(value: TaggedHeapObject) -> bool {
 }
 
 #[inline]
-pub unsafe fn null_or_is_heap_object_read_only(value: TaggedHeapObjectReadOnly) -> bool {
+pub unsafe fn null_or_is_heap_object_read_only(value: TaggedReadOnly<ReadOnly<HeapObject>, TaggedHeapObject>) -> bool {
     // Raw tagged values are not allowed to be null, just check Is<T>.
     is_heap_object_read_only_object(value)
 }
 
 #[inline]
-pub unsafe fn null_or_is_fixed_array(value: TaggedFixedArrayUnionFixedArray) -> bool {
+pub unsafe fn null_or_is_fixed_array(value: TaggedUnionFixedArrayWeakFixedArray) -> bool {
     // Raw tagged values are not allowed to be null, just check Is<T>.
     is_fixed_array_union_object(value)
 }
 
 #[inline]
-pub unsafe fn null_or_is_heap_object_reference(value: TaggedHeapObjectReference) -> bool {
+pub unsafe fn null_or_is_heap_object_reference(
+    value: TaggedUnion<HeapObjectReference, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
+) -> bool {
     // Raw tagged values are not allowed to be null, just check Is<T>.
     is_heap_object_reference(value)
 }
@@ -512,21 +514,25 @@ pub unsafe fn checked_cast_heap_object(value: TaggedHeapObject) -> TaggedObject 
 }
 
 #[inline]
-pub unsafe fn checked_cast_heap_object_read_only(value: TaggedHeapObjectReadOnly) -> TaggedObject {
+pub unsafe fn checked_cast_heap_object_read_only(
+    value: TaggedReadOnly<ReadOnly<HeapObject>, TaggedHeapObject>,
+) -> TaggedObject {
     check!(null_or_is_heap_object_read_only(value), c"NullOrIs<To>(value)");
     unchecked_cast_heap_object_read_only::<TaggedObject>(value)
 }
 
 #[inline]
-pub unsafe fn checked_cast_fixed_array(value: TaggedFixedArrayUnionFixedArray) -> TaggedObject {
+pub unsafe fn checked_cast_fixed_array(value: TaggedUnionFixedArrayWeakFixedArray) -> TaggedObject {
     check!(null_or_is_fixed_array(value), c"NullOrIs<To>(value)");
-    unchecked_cast_union_3::<UnionFixedArrayWeakFixedArray, TaggedObject>(value)
+    unchecked_cast_union::<Union<FixedArray, Weak<FixedArray>>, TaggedObject>(value)
 }
 
 #[inline]
-pub unsafe fn checked_cast_heap_object_reference(value: TaggedHeapObjectReference) -> TaggedObject {
+pub unsafe fn checked_cast_heap_object_reference(
+    value: TaggedUnion<HeapObjectReference, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
+) -> TaggedObject {
     check!(null_or_is_heap_object_reference(value), c"NullOrIs<To>(value)");
-    unchecked_cast_union_3::<UnionHeapObjectWeakHeapObject, TaggedObject>(value)
+    unchecked_cast_union::<HeapObjectReference, TaggedObject>(value)
 }
 
 #[inline]
@@ -541,7 +547,7 @@ pub unsafe fn checked_cast_heap_object_weak_smi(value: TaggedHeapObjectWeak) -> 
     unchecked_cast_heap_object_weak::<TaggedSmi>(value)
 }
 
-impl CastTraitsImplUnion<UnionHeapNumberBigInt> {
+impl CastTraitsImplUnion<JSAny> {
     #[inline]
     pub unsafe fn allow_from_js_any_cleared_weak_value(value: TaggedClearedWeakValue) -> bool {
         casting::is_cleared_weak_value::<Smi>(value)
@@ -556,7 +562,9 @@ impl CastTraitsImplUnion<UnionHeapNumberBigInt> {
     }
 
     #[inline]
-    pub unsafe fn allow_from_js_any_heap_object_read_only(value: TaggedHeapObjectReadOnly) -> bool {
+    pub unsafe fn allow_from_js_any_heap_object_read_only(
+        value: TaggedReadOnly<ReadOnly<HeapObject>, TaggedHeapObject>,
+    ) -> bool {
         is_heap_object_read_only::<Smi, CastTraitsSmi, ()>(value)
             || (is_heap_object_read_only::<HeapNumber, CastTraitsHeapNumber, ()>(value)
                 || (is_heap_object_read_only::<BigInt, CastTraitsBigInt, ()>(value)
@@ -584,8 +592,8 @@ impl CastTraitsImplUnion<UnionHeapNumberBigInt> {
     }
 
     #[inline]
-    pub unsafe fn allow_from_js_any_fixed_array(value: TaggedFixedArrayUnionFixedArray) -> bool {
-        is_smi_union::<UnionFixedArrayWeakFixedArray>(value)
+    pub unsafe fn allow_from_js_any_fixed_array(value: TaggedUnionFixedArrayWeakFixedArray) -> bool {
+        is_smi_union::<Union<FixedArray, Weak<FixedArray>>>(value)
             || (is_fixed_array::<HeapNumber, CastTraitsHeapNumber, ()>(value)
                 || (is_fixed_array::<BigInt, CastTraitsBigInt, ()>(value)
                     || (is_fixed_array::<String, CastTraitsString, ()>(value)
@@ -610,7 +618,7 @@ impl CastTraitsImplUnion<UnionHeapNumberBigInt> {
     }
 }
 
-impl CastTraitsImplUnion<UnionHeapNumberBigInt_2> {
+impl CastTraitsImplUnion<JSPrimitive> {
     #[inline]
     pub unsafe fn allow_from_js_primitive_cleared_weak_value(value: TaggedClearedWeakValue) -> bool {
         casting::is_cleared_weak_value::<Smi>(value)
@@ -624,7 +632,9 @@ impl CastTraitsImplUnion<UnionHeapNumberBigInt_2> {
     }
 
     #[inline]
-    pub unsafe fn allow_from_js_primitive_heap_object_read_only(value: TaggedHeapObjectReadOnly) -> bool {
+    pub unsafe fn allow_from_js_primitive_heap_object_read_only(
+        value: TaggedReadOnly<ReadOnly<HeapObject>, TaggedHeapObject>,
+    ) -> bool {
         is_heap_object_read_only::<Smi, CastTraitsSmi, ()>(value)
             || (is_heap_object_read_only::<HeapNumber, CastTraitsHeapNumber, ()>(value)
                 || (is_heap_object_read_only::<BigInt, CastTraitsBigInt, ()>(value)
@@ -648,8 +658,8 @@ impl CastTraitsImplUnion<UnionHeapNumberBigInt_2> {
     }
 
     #[inline]
-    pub unsafe fn allow_from_js_primitive_fixed_array(value: TaggedFixedArrayUnionFixedArray) -> bool {
-        is_smi_union::<UnionFixedArrayWeakFixedArray>(value)
+    pub unsafe fn allow_from_js_primitive_fixed_array(value: TaggedUnionFixedArrayWeakFixedArray) -> bool {
+        is_smi_union::<Union<FixedArray, Weak<FixedArray>>>(value)
             || (is_fixed_array::<HeapNumber, CastTraitsHeapNumber, ()>(value)
                 || (is_fixed_array::<BigInt, CastTraitsBigInt, ()>(value)
                     || (is_fixed_array::<String, CastTraitsString, ()>(value)
@@ -672,7 +682,7 @@ impl CastTraitsImplUnion<UnionHeapNumberBigInt_2> {
     }
 }
 
-impl CastTraitsImplUnion<UnionHeapObject> {
+impl CastTraitsImplUnion<MaybeObject> {
     #[inline]
     pub unsafe fn allow_from_maybe_object_cleared_weak_value(value: TaggedClearedWeakValue) -> bool {
         casting::is_cleared_weak_value::<Smi>(value)
@@ -696,11 +706,13 @@ impl CastTraitsImplUnion<UnionHeapObject> {
     }
 
     #[inline]
-    pub unsafe fn allow_from_maybe_object_heap_object_read_only(value: TaggedHeapObjectReadOnly) -> bool {
+    pub unsafe fn allow_from_maybe_object_heap_object_read_only(
+        value: TaggedReadOnly<ReadOnly<HeapObject>, TaggedHeapObject>,
+    ) -> bool {
         is_heap_object_read_only::<Smi, CastTraitsSmi, ()>(value)
             || (is_heap_object_read_only::<HeapObject, CastTraitsHeapObject, ()>(value)
                 || casting::is::<
-                    TaggedHeapObjectReadOnly,
+                    TaggedReadOnly<ReadOnly<HeapObject>, TaggedHeapObject>,
                     CastTraitsImplWeak<Weak<HeapObject>>,
                     ReadOnly<HeapObject>,
                     (),
@@ -740,17 +752,17 @@ impl CastTraitsImplUnion<UnionHeapObject> {
     }
 
     #[inline]
-    pub unsafe fn allow_from_maybe_object_fixed_array_union(value: TaggedFixedArrayUnionFixedArray) -> bool {
-        is_smi_union::<UnionFixedArrayWeakFixedArray>(value)
+    pub unsafe fn allow_from_maybe_object_fixed_array_union(value: TaggedUnionFixedArrayWeakFixedArray) -> bool {
+        is_smi_union::<Union<FixedArray, Weak<FixedArray>>>(value)
             || (is_fixed_array::<HeapObject, CastTraitsHeapObject, ()>(value)
-                || is_weak_fixed_array_union_tagged::<HeapObject, CastTraitsHeapObject>(value))
+                || is_weak_fixed_array_union::<HeapObject, CastTraitsHeapObject>(value))
     }
 
     #[inline]
-    pub unsafe fn allow_from_maybe_object_smi_union(value: TaggedSmiUnionFixedArrayWeak) -> bool {
-        is_smi_union::<UnionFixedArrayWeakSmi>(value)
-            || (is_union_union_tagged::<
-                UnionFixedArrayWeakSmi,
+    pub unsafe fn allow_from_maybe_object_smi_union(value: TaggedUnionFixedArrayWeakSmi) -> bool {
+        is_smi_union::<Union<Smi, Weak<FixedArray>>>(value)
+            || (is_union_union::<
+                Union<Smi, Weak<FixedArray>>,
                 HeapObject,
                 CastTraitsHeapObject,
                 TaggedObject,
@@ -758,16 +770,14 @@ impl CastTraitsImplUnion<UnionHeapObject> {
                 Smi,
                 FixedArray,
             >(value)
-                || is_weak_tagged::<UnionFixedArrayWeakSmi, HeapObject, CastTraitsHeapObject>(value))
+                || is_weak_tagged::<Union<Smi, Weak<FixedArray>>, HeapObject, CastTraitsHeapObject>(value))
     }
 
     #[inline]
-    pub unsafe fn allow_from_maybe_object_fixed_array_weak_union(
-        value: TaggedFixedArrayWeakUnionByteArrayWeak,
-    ) -> bool {
-        is_smi_union::<UnionByteArrayWeakFixedArrayWeak>(value)
-            || (is_union_union_tagged::<
-                UnionByteArrayWeakFixedArrayWeak,
+    pub unsafe fn allow_from_maybe_object_fixed_array_weak(value: TaggedUnionByteArrayWeakWeak) -> bool {
+        is_smi_union::<Union<Weak<FixedArray>, Weak<ByteArray>>>(value)
+            || (is_union_union::<
+                Union<Weak<FixedArray>, Weak<ByteArray>>,
                 HeapObject,
                 CastTraitsHeapObject,
                 TaggedHeapObject,
@@ -775,7 +785,7 @@ impl CastTraitsImplUnion<UnionHeapObject> {
                 FixedArray,
                 ByteArray,
             >(value)
-                || is_weak_fixed_array_weak_union_tagged::<HeapObject, CastTraitsHeapObject>(value))
+                || is_weak_fixed_array_weak::<HeapObject, CastTraitsHeapObject>(value))
     }
 
     #[inline]
@@ -786,17 +796,17 @@ impl CastTraitsImplUnion<UnionHeapObject> {
     }
 }
 
-impl CastTraitsImplUnion<UnionFixedArrayWeakSmi> {
+impl CastTraitsImplUnion<Union<Smi, Weak<FixedArray>>> {
     #[inline]
-    pub unsafe fn allow_from_smi_union_fixed_array_union(value: TaggedFixedArrayUnionFixedArray) -> bool {
-        is_smi_union::<UnionFixedArrayWeakFixedArray>(value)
-            || is_weak_fixed_array_union_tagged::<FixedArray, CastTraitsFixedArray>(value)
+    pub unsafe fn allow_from_smi_union_fixed_array_union(value: TaggedUnionFixedArrayWeakFixedArray) -> bool {
+        is_smi_union::<Union<FixedArray, Weak<FixedArray>>>(value)
+            || is_weak_fixed_array_union::<FixedArray, CastTraitsFixedArray>(value)
     }
 
     #[inline]
-    pub unsafe fn allow_from_smi_union_fixed_array_weak_union(value: TaggedFixedArrayWeakUnionByteArrayWeak) -> bool {
-        is_smi_union::<UnionByteArrayWeakFixedArrayWeak>(value)
-            || is_weak_fixed_array_weak_union_tagged::<FixedArray, CastTraitsFixedArray>(value)
+    pub unsafe fn allow_from_smi_union_fixed_array_weak(value: TaggedUnionByteArrayWeakWeak) -> bool {
+        is_smi_union::<Union<Weak<FixedArray>, Weak<ByteArray>>>(value)
+            || is_weak_fixed_array_weak::<FixedArray, CastTraitsFixedArray>(value)
     }
 
     #[inline]
@@ -805,9 +815,9 @@ impl CastTraitsImplUnion<UnionFixedArrayWeakSmi> {
     }
 }
 
-impl CastTraitsImplUnion<UnionByteArrayFixedArrayWeak> {
+impl CastTraitsImplUnion<Union<Weak<FixedArray>, ByteArray>> {
     #[inline]
-    pub unsafe fn allow_from_fixed_array_weak_union_cleared_weak_value(value: TaggedClearedWeakValue) -> bool {
+    pub unsafe fn allow_from_fixed_array_weak_cleared_weak_value(value: TaggedClearedWeakValue) -> bool {
         casting::is::<
             TaggedClearedWeakValue,
             CastTraitsImplWeak<Weak<FixedArray>>,
@@ -828,11 +838,11 @@ impl CastTraitsImplUnion<UnionByteArrayFixedArrayWeak> {
     }
 
     #[inline]
-    pub unsafe fn allow_from_fixed_array_weak_union_heap_object_read_only_tagged(
-        value: TaggedHeapObjectReadOnly,
+    pub unsafe fn allow_from_fixed_array_weak_heap_object_read_only(
+        value: TaggedReadOnly<ReadOnly<HeapObject>, TaggedHeapObject>,
     ) -> bool {
         casting::is::<
-            TaggedHeapObjectReadOnly,
+            TaggedReadOnly<ReadOnly<HeapObject>, TaggedHeapObject>,
             CastTraitsImplWeak<Weak<FixedArray>>,
             ReadOnly<HeapObject>,
             (),
@@ -851,7 +861,7 @@ impl CastTraitsImplUnion<UnionByteArrayFixedArrayWeak> {
     }
 
     #[inline]
-    pub unsafe fn allow_from_fixed_array_weak_union_smi_tagged(value: TaggedSmi) -> bool {
+    pub unsafe fn allow_from_fixed_array_weak_smi_tagged(value: TaggedSmi) -> bool {
         casting::is::<
             TaggedSmi,
             CastTraitsImplWeak<Weak<FixedArray>>,
@@ -872,18 +882,16 @@ impl CastTraitsImplUnion<UnionByteArrayFixedArrayWeak> {
     }
 
     #[inline]
-    pub unsafe fn allow_from_fixed_array_weak_union_fixed_array_union_tagged(
-        value: TaggedFixedArrayUnionFixedArray,
-    ) -> bool {
-        is_weak_fixed_array_union_tagged::<FixedArray, CastTraitsFixedArray>(value)
+    pub unsafe fn allow_from_fixed_array_weak_fixed_array_union(value: TaggedUnionFixedArrayWeakFixedArray) -> bool {
+        is_weak_fixed_array_union::<FixedArray, CastTraitsFixedArray>(value)
             || is_fixed_array::<ByteArray, CastTraitsByteArray, ()>(value)
     }
 
     #[inline]
-    pub unsafe fn allow_from_fixed_array_weak_union_smi_union_tagged(value: TaggedSmiUnionFixedArrayWeak) -> bool {
-        is_weak_tagged::<UnionFixedArrayWeakSmi, FixedArray, CastTraitsFixedArray>(value)
-            || is_union_union_tagged::<
-                UnionFixedArrayWeakSmi,
+    pub unsafe fn allow_from_fixed_array_weak_smi_union(value: TaggedUnionFixedArrayWeakSmi) -> bool {
+        is_weak_tagged::<Union<Smi, Weak<FixedArray>>, FixedArray, CastTraitsFixedArray>(value)
+            || is_union_union::<
+                Union<Smi, Weak<FixedArray>>,
                 ByteArray,
                 CastTraitsByteArray,
                 TaggedObject,
@@ -894,12 +902,10 @@ impl CastTraitsImplUnion<UnionByteArrayFixedArrayWeak> {
     }
 
     #[inline]
-    pub unsafe fn allow_from_fixed_array_weak_union_fixed_array_weak_union_tagged(
-        value: TaggedFixedArrayWeakUnionByteArrayWeak,
-    ) -> bool {
-        is_weak_fixed_array_weak_union_tagged::<FixedArray, CastTraitsFixedArray>(value)
-            || is_union_union_tagged::<
-                UnionByteArrayWeakFixedArrayWeak,
+    pub unsafe fn allow_from_fixed_array_weak_fixed_array_weak(value: TaggedUnionByteArrayWeakWeak) -> bool {
+        is_weak_fixed_array_weak::<FixedArray, CastTraitsFixedArray>(value)
+            || is_union_union::<
+                Union<Weak<FixedArray>, Weak<ByteArray>>,
                 ByteArray,
                 CastTraitsByteArray,
                 TaggedHeapObject,
@@ -910,31 +916,29 @@ impl CastTraitsImplUnion<UnionByteArrayFixedArrayWeak> {
     }
 
     #[inline]
-    pub unsafe fn allow_from_fixed_array_weak_union_heap_object_weak_tagged(value: TaggedHeapObjectWeak) -> bool {
+    pub unsafe fn allow_from_fixed_array_weak_heap_object_weak(value: TaggedHeapObjectWeak) -> bool {
         is_weak_heap_object::<FixedArray, CastTraitsFixedArray>(value)
             || is_heap_object_weak::<ByteArray, CastTraitsByteArray, ()>(value)
     }
 }
 
-impl CastTraitsImplUnion<UnionByteArrayWeakFixedArrayWeak> {
+impl CastTraitsImplUnionFixedArrayWeak {
     #[inline]
-    pub unsafe fn allow_from_fixed_array_weak_union_byte_array_fixed_array_union(
-        value: TaggedFixedArrayUnionFixedArray,
+    pub unsafe fn allow_from_fixed_array_weak_byte_array_fixed_array_union(
+        value: TaggedUnionFixedArrayWeakFixedArray,
     ) -> bool {
-        is_weak_fixed_array_union_tagged::<FixedArray, CastTraitsFixedArray>(value)
-            || is_weak_fixed_array_union_tagged::<ByteArray, CastTraitsByteArray>(value)
+        is_weak_fixed_array_union::<FixedArray, CastTraitsFixedArray>(value)
+            || is_weak_fixed_array_union::<ByteArray, CastTraitsByteArray>(value)
     }
 
     #[inline]
-    pub unsafe fn allow_from_fixed_array_weak_union_byte_array_fixed_array_weak_union(
-        value: TaggedFixedArrayWeakUnionByteArrayWeak,
-    ) -> bool {
-        is_weak_fixed_array_weak_union_tagged::<FixedArray, CastTraitsFixedArray>(value)
-            || is_weak_fixed_array_weak_union_tagged::<ByteArray, CastTraitsByteArray>(value)
+    pub unsafe fn allow_from_fixed_array_weak_byte_array_fixed_array_weak(value: TaggedUnionByteArrayWeakWeak) -> bool {
+        is_weak_fixed_array_weak::<FixedArray, CastTraitsFixedArray>(value)
+            || is_weak_fixed_array_weak::<ByteArray, CastTraitsByteArray>(value)
     }
 
     #[inline]
-    pub unsafe fn allow_from_fixed_array_weak_union_byte_array_heap_object(value: TaggedHeapObjectWeak) -> bool {
+    pub unsafe fn allow_from_fixed_array_weak_byte_array_heap_object(value: TaggedHeapObjectWeak) -> bool {
         is_weak_heap_object::<FixedArray, CastTraitsFixedArray>(value)
             || is_weak_heap_object::<ByteArray, CastTraitsByteArray>(value)
     }
@@ -942,25 +946,29 @@ impl CastTraitsImplUnion<UnionByteArrayWeakFixedArrayWeak> {
 
 impl CastTraitsImplClearedWeakValue {
     #[inline]
-    pub unsafe fn allow_from_cleared_weak_value(value: TaggedClearedWeakValue) -> bool { value.base.is_cleared() }
+    pub unsafe fn allow_from_cleared_weak_value(value: TaggedClearedWeakValue) -> bool { value.base.is_cleared_weak() }
 
     #[inline]
-    pub unsafe fn allow_from_heap_object(value: TaggedHeapObject) -> bool { value.base.is_cleared() }
+    pub unsafe fn allow_from_heap_object(value: TaggedHeapObject) -> bool { value.base.is_cleared_strong() }
 
     #[inline]
-    pub unsafe fn allow_from_object(value: TaggedObject) -> bool { value.base.is_cleared() }
+    pub unsafe fn allow_from_object(value: TaggedObject) -> bool { value.base.is_cleared_strong() }
 
     #[inline]
-    pub unsafe fn allow_from_heap_object_read_only(value: TaggedHeapObjectReadOnly) -> bool {
-        value.base.base.is_cleared()
+    pub unsafe fn allow_from_heap_object_read_only(
+        value: TaggedReadOnly<ReadOnly<HeapObject>, TaggedHeapObject>,
+    ) -> bool {
+        value.base.base.is_cleared_strong()
     }
 
     #[inline]
-    pub unsafe fn allow_from_smi(value: TaggedSmi) -> bool { value.base.is_cleared() }
+    pub unsafe fn allow_from_smi(value: TaggedSmi) -> bool { value.base.is_cleared_strong() }
 
     #[inline]
-    pub unsafe fn allow_from_smi_union(value: TaggedSmiUnionFixedArray) -> bool { value.base.base.is_cleared() }
+    pub unsafe fn allow_from_smi_union(value: TaggedUnion<Union<Smi, FixedArray>, TaggedObject>) -> bool {
+        value.base.base.is_cleared_strong()
+    }
 
     #[inline]
-    pub unsafe fn allow_from_heap_object_weak(value: TaggedHeapObjectWeak) -> bool { value.base.is_cleared() }
+    pub unsafe fn allow_from_heap_object_weak(value: TaggedHeapObjectWeak) -> bool { value.base.is_cleared_weak() }
 }

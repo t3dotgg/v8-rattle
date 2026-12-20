@@ -28,7 +28,6 @@ use crate::lib::third_party::icu::source::common::unicode::uobject::UObject;
 use crate::lib::third_party::icu::source::common::unicode::utext::UText;
 use crate::lib::third_party::icu::source::common::unicode::utypes::UErrorCode;
 
-/// *
 /// The BreakIterator class implements methods for finding the location
 /// of boundaries in text. BreakIterator is an abstract base class.
 /// Instances of BreakIterator maintain a current position and scan over
@@ -71,7 +70,6 @@ use crate::lib::third_party::icu::source::common::unicode::utypes::UErrorCode;
 /// are available in the ICU User Guide,
 /// https://unicode-org.github.io/icu/userguide/boundaryanalysis/
 /// and in the sample program icu/source/samples/break/break.cpp
-///
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BreakIterator {
@@ -83,7 +81,6 @@ pub struct BreakIterator {
 
 pub type BreakIteratorEnum = i32;
 impl BreakIterator {
-    /// *
     /// DONE is returned by previous() and next() after all valid
     /// boundaries have been returned.
     /// @stable ICU 2.0

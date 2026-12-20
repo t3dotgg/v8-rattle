@@ -10,7 +10,7 @@ use crate::include::v8_local_handle::Local;
 use crate::include::v8_message::Message;
 use crate::include::v8_primitive::Utf8Value;
 use crate::include::v8_value::Value;
-use crate::lib::initializer_list::{InitializerListValueType, initializer_list};
+use crate::lib::initializer_list::initializer_list;
 use crate::lib::memory::{
     UniquePtrWasmGCTestRunWasmLiftoffAbstractTypeChecksTest, UniquePtrWasmGCTestRunWasmLiftoffArrayNewMapTest,
     UniquePtrWasmGCTestRunWasmLiftoffBrOnCastFailTest, UniquePtrWasmGCTestRunWasmLiftoffBrOnCastTest,
@@ -52,22 +52,18 @@ use crate::lib::memory::{
     UniquePtrWasmGCTestRunWasmTurbofanWasmRefAsNonNullTest, UniquePtrWasmGCTestRunWasmTurbofanWasmRefEqTest, allocator,
     make_unique,
 };
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::basic_string_view;
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
 use crate::lib::utility::pair;
-use crate::lib::vector::VectorWasmFunction;
-use crate::opaque::SharedFlagTag;
+use crate::lib::vector::vector;
 use crate::src::base::logging::{
-    check, check_eq, check_eq_2, check_eq_3, check_ne_2, cmp_eq_impl_i32_2, cmp_eq_impl_tagged_object_2, fatal,
-    v8_fatal,
+    check, check_eq, check_eq_2, check_eq_3, check_ne, cmp_eq_impl_i32_2, cmp_eq_impl_tagged_object_2, fatal, v8_fatal,
 };
 use crate::src::base::macros::bit_cast;
-use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::strong_alias::SharedFlag;
 use crate::src::base::vector::{ConstVector, Vector, vector_of_array_ref, vector_of_ref};
 use crate::src::codegen::cpu_features::{CpuFeature, CpuFeatures};
-use crate::src::codegen::signature::{
-    FixedSizeSignature0, FixedSizeSignature1ValueType0, FixedSizeSignature1ValueType1, Signature,
-};
+use crate::src::codegen::signature::{FixedSizeSignature, FixedSizeSignature0, FunctionSig};
 use crate::src::common::globals::MAX_REGULAR_HEAP_OBJECT_SIZE;
 use crate::src::compiler::wasm_compiler::compile_c_wasm_entry;
 use crate::src::execution::execution::Execution;
@@ -93,7 +89,7 @@ use crate::src::objects::string::String;
 use crate::src::objects::tagged::{Tagged, TaggedObject, TaggedSmi};
 use crate::src::sandbox::isolate::IsolateForSandbox;
 use crate::src::wasm::canonical_types::{TypeCanonicalizer, get_type_canonicalizer};
-use crate::src::wasm::struct_types::{ArrayType, ComputeOffsets, StructTypeBaseBuilderImplStructTypeZone};
+use crate::src::wasm::struct_types::{ArrayType, BuilderImpl, ComputeOffsets, StructType};
 use crate::src::wasm::value_type::{
     CanonicalSig, Exactness, HeapType, ModuleTypeIndex, NO_SUPER_TYPE, RefTypeKind, TypeIndex, ValueKind, ValueType,
     WASM_ANY_REF, WASM_ARRAY_REF, WASM_EQ_REF, WASM_EXN_REF, WASM_EXTERN_REF, WASM_F32, WASM_F64, WASM_FUNC_REF,
@@ -106,7 +102,7 @@ use crate::src::wasm::wasm_constants::{
     REF_CODE, REF_NULL_CODE, STRUCT_REF_CODE, VOID_CODE, ValueTypeCode,
 };
 use crate::src::wasm::wasm_init_expr::WasmInitExpr;
-use crate::src::wasm::wasm_module::{AddressType, WasmModule};
+use crate::src::wasm::wasm_module::{AddressType, WasmFunction, WasmModule};
 use crate::src::wasm::wasm_module_builder::{WasmFunctionBuilder, WasmModuleBuilder, ZoneBuffer};
 use crate::src::wasm::wasm_objects::{
     WasmArray, WasmFuncRef, WasmInstanceObject, WasmInternalFunction, WasmTrustedInstanceData,
@@ -138,7 +134,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
 
@@ -191,13 +187,13 @@ impl WasmGCTester {
         FlagScope::<bool>::construct(
             &raw mut (*this).flag_wasm_dynamic_tiering,
             &raw mut (*V8_FLAGS.p()).wasm_dynamic_tiering,
-            (*V8_FLAGS.p()).liftoff_only.to_bool() != true,
+            V8_FLAGS.liftoff_only.to_bool() != true,
         );
         FlagScope::<bool>::construct(&raw mut (*this).flag_tierup, &raw mut (*V8_FLAGS.p()).wasm_tier_up, false);
         FlagScope::<bool>::construct(
             &raw mut (*this).flag_wasm_deopt,
             &raw mut (*V8_FLAGS.p()).wasm_deopt,
-            (*V8_FLAGS.p()).wasm_deopt.to_bool() && (*V8_FLAGS.p()).liftoff.to_bool(),
+            V8_FLAGS.wasm_deopt.to_bool() && V8_FLAGS.liftoff.to_bool(),
         );
         AccountingAllocator::construct(&raw mut (*this).allocator);
         Zone::construct(&raw mut (*this).zone, &raw mut (*this).allocator, c"WasmGCTester".as_ptr());
@@ -206,7 +202,7 @@ impl WasmGCTester {
         (*this).scope = HandleScope::new((*this).isolate);
         (*this).instance_object = DirectHandle::<WasmInstanceObject>::new();
         (*this).trusted_instance_data = DirectHandle::<WasmTrustedInstanceData>::new();
-        ErrorThrower::construct(&raw mut (*this).thrower, (*this).isolate, c"Test wasm GC".as_ptr());
+        (*this).thrower = ErrorThrower::new((*this).isolate, c"Test wasm GC".as_ptr());
     }
 
     #[inline]
@@ -217,7 +213,7 @@ impl WasmGCTester {
     #[inline]
     pub unsafe fn define_function(
         this: *mut Self,
-        sig: *mut Signature<ValueType>,
+        sig: *mut FunctionSig,
         locals: initializer_list<ValueType>,
         code: initializer_list<u8>,
     ) -> u8 {
@@ -243,16 +239,12 @@ impl WasmGCTester {
     pub unsafe fn define_exported_function(
         this: *mut Self,
         name: *const i8,
-        sig: *mut Signature<ValueType>,
+        sig: *mut FunctionSig,
         code: initializer_list<u8>,
     ) {
         let fun = WasmModuleBuilder::add_function(&raw mut (*this).builder, sig);
         WasmFunctionBuilder::emit_code(fun, code);
-        WasmModuleBuilder::add_export(
-            &raw mut (*this).builder,
-            basic_string_view::<i8, CharTraitsI8>::from_s(name),
-            fun,
-        );
+        WasmModuleBuilder::add_export(&raw mut (*this).builder, string_view::from_s(name), fun);
     }
 
     #[inline]
@@ -276,27 +268,30 @@ impl WasmGCTester {
     #[inline]
     pub unsafe fn define_struct(
         this: *mut Self,
-        fields: InitializerListValueType,
+        fields: initializer_list<pair<ValueType, bool>>,
         supertype: ModuleTypeIndex,
         is_final: bool,
     ) -> HeapType {
-        let mut type_builder = StructTypeBaseBuilderImplStructTypeZone::new(
+        let mut type_builder = BuilderImpl::<StructType, ValueType, Zone>::new(
             &raw mut (*this).zone,
             fields.size() as u32,
             false,
-            StrongAlias::<SharedFlagTag, bool>::from_move(false),
+            SharedFlag::new(false),
         );
         for field in rt::values(fields.begin(), fields.end()) {
-            StructTypeBaseBuilderImplStructTypeZone::add_field(&raw mut type_builder, field.first, field.second, 0);
+            BuilderImpl::<StructType, ValueType, Zone>::add_field(&raw mut type_builder, field.first, field.second, 0);
         }
         HeapType::index(
             WasmModuleBuilder::add_struct_type(
                 &raw mut (*this).builder,
-                StructTypeBaseBuilderImplStructTypeZone::build(&raw mut type_builder, ComputeOffsets::ComputeOffsets),
+                BuilderImpl::<StructType, ValueType, Zone>::build(
+                    &raw mut type_builder,
+                    ComputeOffsets::ComputeOffsets,
+                ),
                 is_final,
                 supertype,
             ),
-            StrongAlias::<SharedFlagTag, bool>::from_move(false),
+            SharedFlag::new(false),
             RefTypeKind::Struct,
             Exactness::AnySubtype,
         )
@@ -315,12 +310,12 @@ impl WasmGCTester {
                 &raw mut (*this).builder,
                 Zone::make::<ArrayType>(
                     &raw mut (*this).zone,
-                    ArrayType::new(element_type, mutability, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
+                    ArrayType::new(element_type, mutability, SharedFlag::new(false)),
                 ),
                 is_final,
                 supertype,
             ),
-            StrongAlias::<SharedFlagTag, bool>::from_move(false),
+            SharedFlag::new(false),
             RefTypeKind::Array,
             Exactness::AnySubtype,
         )
@@ -329,13 +324,13 @@ impl WasmGCTester {
     #[inline]
     pub unsafe fn define_signature(
         this: *mut Self,
-        sig: *mut Signature<ValueType>,
+        sig: *mut FunctionSig,
         supertype: ModuleTypeIndex,
         is_final: bool,
     ) -> HeapType {
         HeapType::index(
             WasmModuleBuilder::force_add_signature(&raw mut (*this).builder, sig, is_final, supertype),
-            StrongAlias::<SharedFlagTag, bool>::from_move(false),
+            SharedFlag::new(false),
             RefTypeKind::Function,
             Exactness::AnySubtype,
         )
@@ -470,7 +465,11 @@ impl WasmGCTester {
         );
         let sig_id = WasmModule::canonical_sig_id(
             module,
-            (*VectorWasmFunction::index_const(&raw const (*module).functions, function_index as usize)).sig_index,
+            (*vector::<WasmFunction, allocator<WasmFunction>>::index(
+                &raw const (*module).functions,
+                function_index as usize,
+            ))
+            .sig_index,
         );
         TypeCanonicalizer::lookup_function_signature(get_type_canonicalizer(), sig_id)
     }
@@ -534,15 +533,15 @@ impl WasmGCTester {
             )
             .to_handle_checked(),
         );
-        rt::object!(
-            basic_string<i8>,
-            message_str = <basic_string<i8>>::construct_with_s(
+        rt::scoped!(
+            string,
+            message_str = string::with_s(
                 rt::scoped(String::to_c_string(message.arrow().arrow().arrow(), std::ptr::null_mut::<usize>())).0.get(),
                 rt::zeroed!(allocator<i8>)
             )
         );
-        check_ne_2!(
-            <basic_string<i8>>::find_str(message_str, expected, 0),
+        check_ne!(
+            string::find_str(&raw const message_str, expected, 0),
             c"message_str.find(expected) != std::string::npos"
         );
         Isolate::clear_exception((*this).isolate);
@@ -586,157 +585,140 @@ pub unsafe fn run_wasm_wasm_basic_struct(execution_tier: TestExecutionTier) {
     rt::object!(tester = WasmGCTester::construct(execution_tier));
     let type_ = WasmGCTester::define_struct(
         tester,
-        InitializerListValueType {
-            __begin: &[
-                pair::<ValueType, bool>::with_u1_independent_value_type(WASM_I32, true),
-                pair::<ValueType, bool>::with_u1_independent_value_type(WASM_I32, true),
-            ] as *const [pair<ValueType, bool>; 2] as *const pair<ValueType, bool>,
-            __size: 2,
-        },
+        initializer_list::of(&[
+            pair::<ValueType, bool>::with_u1_independent_value_type(WASM_I32, true),
+            pair::<ValueType, bool>::with_u1_independent_value_type(WASM_I32, true),
+        ]),
         NO_SUPER_TYPE,
         false,
     );
     let type_index = type_.ref_index();
-    let empty_struct = WasmGCTester::define_struct(tester, InitializerListValueType::new(), NO_SUPER_TYPE, false);
+    let empty_struct =
+        WasmGCTester::define_struct(tester, initializer_list::<pair<ValueType, bool>>::new(), NO_SUPER_TYPE, false);
     let empty_struct_index = empty_struct.ref_index();
     let ref_type = ref_(type_);
     let empty_struct_type = ref_(empty_struct);
     let ref_null_type = ref_null(type_);
-    let mut sig_q_v = Signature::<ValueType>::new(1, 0, &raw const ref_type);
-    let mut sig_qe_v = Signature::<ValueType>::new(1, 0, &raw const empty_struct_type);
+    let mut sig_q_v = FunctionSig::new(1, 0, &raw const ref_type);
+    let mut sig_qe_v = FunctionSig::new(1, 0, &raw const empty_struct_type);
     // Test struct.new and struct.get.
     let get1 = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
         initializer_list::<ValueType>::new(),
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_I32_CONST as u8,
-                (42 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((42i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_I32_CONST as u8,
-                (64 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((64i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((64i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((64i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((64i32 >> 28) & ((1 << 7) - 1)) as u8,
-                GC_PREFIX as u8,
-                EXPR_STRUCT_NEW as u8,
-                to_byte_module_type_index(type_index),
-                GC_PREFIX as u8,
-                EXPR_STRUCT_GET as u8,
-                to_byte_module_type_index(type_index),
-                0u8,
-                EXPR_END as u8,
-            ] as *const [u8; 20] as *const u8,
-            __size: 20,
-        },
+        initializer_list::of(&[
+            EXPR_I32_CONST as u8,
+            (42 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((42i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_I32_CONST as u8,
+            (64 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((64i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((64i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((64i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((64i32 >> 28) & ((1 << 7) - 1)) as u8,
+            GC_PREFIX as u8,
+            EXPR_STRUCT_NEW as u8,
+            to_byte_module_type_index(type_index),
+            GC_PREFIX as u8,
+            EXPR_STRUCT_GET as u8,
+            to_byte_module_type_index(type_index),
+            0,
+            EXPR_END as u8,
+        ]),
     );
     // Test struct.new and struct.get.
     let get2 = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
         initializer_list::<ValueType>::new(),
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_I32_CONST as u8,
-                (42 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((42i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_I32_CONST as u8,
-                (64 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((64i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((64i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((64i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((64i32 >> 28) & ((1 << 7) - 1)) as u8,
-                GC_PREFIX as u8,
-                EXPR_STRUCT_NEW as u8,
-                to_byte_module_type_index(type_index),
-                GC_PREFIX as u8,
-                EXPR_STRUCT_GET as u8,
-                to_byte_module_type_index(type_index),
-                1u8,
-                EXPR_END as u8,
-            ] as *const [u8; 20] as *const u8,
-            __size: 20,
-        },
+        initializer_list::of(&[
+            EXPR_I32_CONST as u8,
+            (42 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((42i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_I32_CONST as u8,
+            (64 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((64i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((64i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((64i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((64i32 >> 28) & ((1 << 7) - 1)) as u8,
+            GC_PREFIX as u8,
+            EXPR_STRUCT_NEW as u8,
+            to_byte_module_type_index(type_index),
+            GC_PREFIX as u8,
+            EXPR_STRUCT_GET as u8,
+            to_byte_module_type_index(type_index),
+            1,
+            EXPR_END as u8,
+        ]),
     );
     // Test struct.new, returning struct reference.
     let get_struct = WasmGCTester::define_function(
         tester,
         &raw mut sig_q_v,
         initializer_list::<ValueType>::new(),
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_I32_CONST as u8,
-                (42 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((42i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_I32_CONST as u8,
-                (64 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((64i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((64i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((64i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((64i32 >> 28) & ((1 << 7) - 1)) as u8,
-                GC_PREFIX as u8,
-                EXPR_STRUCT_NEW as u8,
-                to_byte_module_type_index(type_index),
-                EXPR_END as u8,
-            ] as *const [u8; 16] as *const u8,
-            __size: 16,
-        },
+        initializer_list::of(&[
+            EXPR_I32_CONST as u8,
+            (42 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((42i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_I32_CONST as u8,
+            (64 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((64i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((64i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((64i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((64i32 >> 28) & ((1 << 7) - 1)) as u8,
+            GC_PREFIX as u8,
+            EXPR_STRUCT_NEW as u8,
+            to_byte_module_type_index(type_index),
+            EXPR_END as u8,
+        ]),
     );
     let get_struct_nominal = WasmGCTester::define_function(
         tester,
         &raw mut sig_q_v,
         initializer_list::<ValueType>::new(),
-        initializer_list::<u8> {
-            __begin: &[
-                GC_PREFIX as u8,
-                EXPR_STRUCT_NEW_DEFAULT as u8,
-                to_byte_module_type_index(type_index),
-                EXPR_DROP as u8,
-                EXPR_I32_CONST as u8,
-                (42 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((42i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_I32_CONST as u8,
-                (64 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((64i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((64i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((64i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((64i32 >> 28) & ((1 << 7) - 1)) as u8,
-                GC_PREFIX as u8,
-                EXPR_STRUCT_NEW as u8,
-                to_byte_module_type_index(type_index),
-                EXPR_END as u8,
-            ] as *const [u8; 20] as *const u8,
-            __size: 20,
-        },
+        initializer_list::of(&[
+            GC_PREFIX as u8,
+            EXPR_STRUCT_NEW_DEFAULT as u8,
+            to_byte_module_type_index(type_index),
+            EXPR_DROP as u8,
+            EXPR_I32_CONST as u8,
+            (42 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((42i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_I32_CONST as u8,
+            (64 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((64i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((64i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((64i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((64i32 >> 28) & ((1 << 7) - 1)) as u8,
+            GC_PREFIX as u8,
+            EXPR_STRUCT_NEW as u8,
+            to_byte_module_type_index(type_index),
+            EXPR_END as u8,
+        ]),
     );
     // Test struct.new, returning reference to an empty struct.
     let get_empty_struct = WasmGCTester::define_function(
         tester,
         &raw mut sig_qe_v,
         initializer_list::<ValueType>::new(),
-        initializer_list::<u8> {
-            __begin: &[
-                GC_PREFIX as u8,
-                EXPR_STRUCT_NEW as u8,
-                to_byte_module_type_index(empty_struct_index),
-                EXPR_END as u8,
-            ] as *const [u8; 4] as *const u8,
-            __size: 4,
-        },
+        initializer_list::of(&[
+            GC_PREFIX as u8,
+            EXPR_STRUCT_NEW as u8,
+            to_byte_module_type_index(empty_struct_index),
+            EXPR_END as u8,
+        ]),
     );
     // Test struct.set, struct refs types in locals.
     let j_local_index: u8 = 0;
@@ -744,68 +726,59 @@ pub unsafe fn run_wasm_wasm_basic_struct(execution_tier: TestExecutionTier) {
     let set = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
-        initializer_list::<ValueType> {
-            __begin: &[ref_null_type] as *const [ValueType; 1] as *const ValueType,
-            __size: 1,
-        },
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_I32_CONST as u8,
-                (42 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((42i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_I32_CONST as u8,
-                (64 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((64i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((64i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((64i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((64i32 >> 28) & ((1 << 7) - 1)) as u8,
-                GC_PREFIX as u8,
-                EXPR_STRUCT_NEW as u8,
-                to_byte_module_type_index(type_index),
-                EXPR_LOCAL_SET as u8,
-                j_local_index,
-                EXPR_LOCAL_GET as u8,
-                j_local_index,
-                EXPR_I32_CONST as u8,
-                (157 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((-99i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((-99i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((-99i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((-99i32 >> 28) & ((1 << 7) - 1)) as u8,
-                GC_PREFIX as u8,
-                EXPR_STRUCT_SET as u8,
-                to_byte_module_type_index(type_index),
-                j_field_index,
-                EXPR_LOCAL_GET as u8,
-                j_local_index,
-                GC_PREFIX as u8,
-                EXPR_STRUCT_GET as u8,
-                to_byte_module_type_index(type_index),
-                j_field_index,
-                EXPR_END as u8,
-            ] as *const [u8; 36] as *const u8,
-            __size: 36,
-        },
+        initializer_list::of(&[ref_null_type]),
+        initializer_list::of(&[
+            EXPR_I32_CONST as u8,
+            (42 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((42i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_I32_CONST as u8,
+            (64 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((64i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((64i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((64i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((64i32 >> 28) & ((1 << 7) - 1)) as u8,
+            GC_PREFIX as u8,
+            EXPR_STRUCT_NEW as u8,
+            to_byte_module_type_index(type_index),
+            EXPR_LOCAL_SET as u8,
+            j_local_index,
+            EXPR_LOCAL_GET as u8,
+            j_local_index,
+            EXPR_I32_CONST as u8,
+            (157 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((-99i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((-99i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((-99i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((-99i32 >> 28) & ((1 << 7) - 1)) as u8,
+            GC_PREFIX as u8,
+            EXPR_STRUCT_SET as u8,
+            to_byte_module_type_index(type_index),
+            j_field_index,
+            EXPR_LOCAL_GET as u8,
+            j_local_index,
+            GC_PREFIX as u8,
+            EXPR_STRUCT_GET as u8,
+            to_byte_module_type_index(type_index),
+            j_field_index,
+            EXPR_END as u8,
+        ]),
     );
     let null_dereference = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
         initializer_list::<ValueType>::new(),
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_REF_NULL as u8,
-                to_byte_module_type_index(type_index),
-                GC_PREFIX as u8,
-                EXPR_STRUCT_GET as u8,
-                to_byte_module_type_index(type_index),
-                0,
-                EXPR_END as u8,
-            ] as *const [u8; 7] as *const u8,
-            __size: 7,
-        },
+        initializer_list::of(&[
+            EXPR_REF_NULL as u8,
+            to_byte_module_type_index(type_index),
+            GC_PREFIX as u8,
+            EXPR_STRUCT_GET as u8,
+            to_byte_module_type_index(type_index),
+            0,
+            EXPR_END as u8,
+        ]),
     );
     WasmGCTester::compile_module(tester);
     WasmGCTester::check_result(tester, get1 as u32, 42);
@@ -844,45 +817,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrWasmGCTestRunWasmLiftoffWasmBasicStructTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_WasmBasicStruct".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    294,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                294,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                294,
-            ),
-            UniquePtrWasmGCTestRunWasmLiftoffWasmBasicStructTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<WasmGCTestRunWasmLiftoffWasmBasicStructTest>>(TestFactoryImplVtable::<WasmGCTestRunWasmLiftoffWasmBasicStructTest>::new_wasm_gc_test_run_wasm_liftoff_wasm_basic_struct_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_WasmBasicStruct".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 294)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 294), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 294), UniquePtrWasmGCTestRunWasmLiftoffWasmBasicStructTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmGCTestRunWasmLiftoffWasmBasicStructTest>, UniquePtrWasmGCTestRunWasmLiftoffWasmBasicStructTest>(TestFactoryImpl::<WasmGCTestRunWasmLiftoffWasmBasicStructTest>::new_wasm_gc_test_run_wasm_liftoff_wasm_basic_struct_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -901,45 +836,7 @@ pub static WASM_GC_TEST_RUN_WASM_TURBOFAN_WASM_BASIC_STRUCT_TEST_TEST_INFO: rt::
 
 pub unsafe fn start_wasm_gc_test_run_wasm_turbofan_wasm_basic_struct_test_test_info() {
     *WASM_GC_TEST_RUN_WASM_TURBOFAN_WASM_BASIC_STRUCT_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrWasmGCTestRunWasmTurbofanWasmBasicStructTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_WasmBasicStruct".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    294,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                294,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                294,
-            ),
-            UniquePtrWasmGCTestRunWasmTurbofanWasmBasicStructTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<WasmGCTestRunWasmTurbofanWasmBasicStructTest>>(TestFactoryImplVtable::<WasmGCTestRunWasmTurbofanWasmBasicStructTest>::new_wasm_gc_test_run_wasm_turbofan_wasm_basic_struct_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_WasmBasicStruct".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 294)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 294), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 294), UniquePtrWasmGCTestRunWasmTurbofanWasmBasicStructTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmGCTestRunWasmTurbofanWasmBasicStructTest>, UniquePtrWasmGCTestRunWasmTurbofanWasmBasicStructTest>(TestFactoryImpl::<WasmGCTestRunWasmTurbofanWasmBasicStructTest>::new_wasm_gc_test_run_wasm_turbofan_wasm_basic_struct_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -947,8 +844,7 @@ impl WasmGCTestRunWasmLiftoffWasmBasicStructTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            &raw const WASM_GC_TEST_RUN_WASM_LIFTOFF_WASM_BASIC_STRUCT_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(WASM_GC_TEST_RUN_WASM_LIFTOFF_WASM_BASIC_STRUCT_TEST_VTABLE);
     }
 
     #[inline]
@@ -959,8 +855,7 @@ impl WasmGCTestRunWasmTurbofanWasmBasicStructTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            &raw const WASM_GC_TEST_RUN_WASM_TURBOFAN_WASM_BASIC_STRUCT_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(WASM_GC_TEST_RUN_WASM_TURBOFAN_WASM_BASIC_STRUCT_TEST_VTABLE);
     }
 
     #[inline]
@@ -1030,13 +925,10 @@ pub unsafe fn run_wasm_wasm_ref_as_non_null(execution_tier: TestExecutionTier) {
     rt::object!(tester = WasmGCTester::construct(execution_tier));
     let type_ = WasmGCTester::define_struct(
         tester,
-        InitializerListValueType {
-            __begin: &[
-                pair::<ValueType, bool>::with_u1_independent_value_type(WASM_I32, true),
-                pair::<ValueType, bool>::with_u1_independent_value_type(WASM_I32, true),
-            ] as *const [pair<ValueType, bool>; 2] as *const pair<ValueType, bool>,
-            __size: 2,
-        },
+        initializer_list::of(&[
+            pair::<ValueType, bool>::with_u1_independent_value_type(WASM_I32, true),
+            pair::<ValueType, bool>::with_u1_independent_value_type(WASM_I32, true),
+        ]),
         NO_SUPER_TYPE,
         false,
     );
@@ -1049,58 +941,52 @@ pub unsafe fn run_wasm_wasm_ref_as_non_null(execution_tier: TestExecutionTier) {
         tester,
         TestSignatures::i_v(),
         initializer_list::<ValueType>::new(),
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_I32_CONST as u8,
-                (55 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((55i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((55i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((55i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((55i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_I32_CONST as u8,
-                (66 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((66i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((66i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((66i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((66i32 >> 28) & ((1 << 7) - 1)) as u8,
-                GC_PREFIX as u8,
-                EXPR_STRUCT_NEW as u8,
-                to_byte_module_type_index(type_index),
-                EXPR_GLOBAL_SET as u8,
-                global_index,
-                EXPR_GLOBAL_GET as u8,
-                global_index,
-                EXPR_REF_AS_NON_NULL as u8,
-                GC_PREFIX as u8,
-                EXPR_STRUCT_GET as u8,
-                to_byte_module_type_index(type_index),
-                field_index,
-                EXPR_END as u8,
-            ] as *const [u8; 25] as *const u8,
-            __size: 25,
-        },
+        initializer_list::of(&[
+            EXPR_I32_CONST as u8,
+            (55 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((55i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((55i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((55i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((55i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_I32_CONST as u8,
+            (66 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((66i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((66i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((66i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((66i32 >> 28) & ((1 << 7) - 1)) as u8,
+            GC_PREFIX as u8,
+            EXPR_STRUCT_NEW as u8,
+            to_byte_module_type_index(type_index),
+            EXPR_GLOBAL_SET as u8,
+            global_index,
+            EXPR_GLOBAL_GET as u8,
+            global_index,
+            EXPR_REF_AS_NON_NULL as u8,
+            GC_PREFIX as u8,
+            EXPR_STRUCT_GET as u8,
+            to_byte_module_type_index(type_index),
+            field_index,
+            EXPR_END as u8,
+        ]),
     );
     let null = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
         initializer_list::<ValueType>::new(),
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_REF_NULL as u8,
-                to_byte_module_type_index(type_index),
-                EXPR_GLOBAL_SET as u8,
-                global_index,
-                EXPR_GLOBAL_GET as u8,
-                global_index,
-                EXPR_REF_AS_NON_NULL as u8,
-                GC_PREFIX as u8,
-                EXPR_STRUCT_GET as u8,
-                to_byte_module_type_index(type_index),
-                field_index,
-                EXPR_END as u8,
-            ] as *const [u8; 12] as *const u8,
-            __size: 12,
-        },
+        initializer_list::of(&[
+            EXPR_REF_NULL as u8,
+            to_byte_module_type_index(type_index),
+            EXPR_GLOBAL_SET as u8,
+            global_index,
+            EXPR_GLOBAL_GET as u8,
+            global_index,
+            EXPR_REF_AS_NON_NULL as u8,
+            GC_PREFIX as u8,
+            EXPR_STRUCT_GET as u8,
+            to_byte_module_type_index(type_index),
+            field_index,
+            EXPR_END as u8,
+        ]),
     );
     WasmGCTester::compile_module(tester);
     WasmGCTester::check_result(tester, non_null as u32, 55);
@@ -1125,45 +1011,7 @@ pub static WASM_GC_TEST_RUN_WASM_LIFTOFF_WASM_REF_AS_NON_NULL_TEST_TEST_INFO: rt
 
 pub unsafe fn start_wasm_gc_test_run_wasm_liftoff_wasm_ref_as_non_null_test_test_info() {
     *WASM_GC_TEST_RUN_WASM_LIFTOFF_WASM_REF_AS_NON_NULL_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrWasmGCTestRunWasmLiftoffWasmRefAsNonNullTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_WasmRefAsNonNull".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    369,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                369,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                369,
-            ),
-            UniquePtrWasmGCTestRunWasmLiftoffWasmRefAsNonNullTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<WasmGCTestRunWasmLiftoffWasmRefAsNonNullTest>>(TestFactoryImplVtable::<WasmGCTestRunWasmLiftoffWasmRefAsNonNullTest>::new_wasm_gc_test_run_wasm_liftoff_wasm_ref_as_non_null_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_WasmRefAsNonNull".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 369)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 369), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 369), UniquePtrWasmGCTestRunWasmLiftoffWasmRefAsNonNullTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmGCTestRunWasmLiftoffWasmRefAsNonNullTest>, UniquePtrWasmGCTestRunWasmLiftoffWasmRefAsNonNullTest>(TestFactoryImpl::<WasmGCTestRunWasmLiftoffWasmRefAsNonNullTest>::new_wasm_gc_test_run_wasm_liftoff_wasm_ref_as_non_null_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1185,45 +1033,7 @@ pub static WASM_GC_TEST_RUN_WASM_TURBOFAN_WASM_REF_AS_NON_NULL_TEST_TEST_INFO: r
 
 pub unsafe fn start_wasm_gc_test_run_wasm_turbofan_wasm_ref_as_non_null_test_test_info() {
     *WASM_GC_TEST_RUN_WASM_TURBOFAN_WASM_REF_AS_NON_NULL_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrWasmGCTestRunWasmTurbofanWasmRefAsNonNullTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_WasmRefAsNonNull".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    369,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                369,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                369,
-            ),
-            UniquePtrWasmGCTestRunWasmTurbofanWasmRefAsNonNullTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<WasmGCTestRunWasmTurbofanWasmRefAsNonNullTest>>(TestFactoryImplVtable::<WasmGCTestRunWasmTurbofanWasmRefAsNonNullTest>::new_wasm_gc_test_run_wasm_turbofan_wasm_ref_as_non_null_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_WasmRefAsNonNull".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 369)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 369), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 369), UniquePtrWasmGCTestRunWasmTurbofanWasmRefAsNonNullTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmGCTestRunWasmTurbofanWasmRefAsNonNullTest>, UniquePtrWasmGCTestRunWasmTurbofanWasmRefAsNonNullTest>(TestFactoryImpl::<WasmGCTestRunWasmTurbofanWasmRefAsNonNullTest>::new_wasm_gc_test_run_wasm_turbofan_wasm_ref_as_non_null_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1231,8 +1041,7 @@ impl WasmGCTestRunWasmLiftoffWasmRefAsNonNullTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            &raw const WASM_GC_TEST_RUN_WASM_LIFTOFF_WASM_REF_AS_NON_NULL_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(WASM_GC_TEST_RUN_WASM_LIFTOFF_WASM_REF_AS_NON_NULL_TEST_VTABLE);
         // Test struct.get, ref.as_non_null and ref-typed globals.
     }
 
@@ -1244,8 +1053,7 @@ impl WasmGCTestRunWasmTurbofanWasmRefAsNonNullTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            &raw const WASM_GC_TEST_RUN_WASM_TURBOFAN_WASM_REF_AS_NON_NULL_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(WASM_GC_TEST_RUN_WASM_TURBOFAN_WASM_REF_AS_NON_NULL_TEST_VTABLE);
         // Test struct.get, ref.as_non_null and ref-typed globals.
     }
 
@@ -1316,37 +1124,31 @@ pub unsafe fn run_wasm_wasm_ref_as_non_null_skip_check(execution_tier: TestExecu
     rt::object!(tester = WasmGCTester::construct(execution_tier));
     let type_ = WasmGCTester::define_struct(
         tester,
-        InitializerListValueType {
-            __begin: &[
-                pair::<ValueType, bool>::with_u1_independent_value_type(WASM_I32, true),
-                pair::<ValueType, bool>::with_u1_independent_value_type(WASM_I32, true),
-            ] as *const [pair<ValueType, bool>; 2] as *const pair<ValueType, bool>,
-            __size: 2,
-        },
+        initializer_list::of(&[
+            pair::<ValueType, bool>::with_u1_independent_value_type(WASM_I32, true),
+            pair::<ValueType, bool>::with_u1_independent_value_type(WASM_I32, true),
+        ]),
         NO_SUPER_TYPE,
         false,
     );
     let type_index = type_.ref_index();
     let ref_type = ref_(type_);
-    let mut sig_q_v = Signature::<ValueType>::new(1, 0, &raw const ref_type);
+    let mut sig_q_v = FunctionSig::new(1, 0, &raw const ref_type);
     let global_index = WasmGCTester::add_global(tester, ref_null(type_), true, WasmInitExpr::ref_null_const(type_));
     let func = WasmGCTester::define_function(
         tester,
         &raw mut sig_q_v,
         initializer_list::<ValueType>::new(),
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_REF_NULL as u8,
-                to_byte_module_type_index(type_index),
-                EXPR_GLOBAL_SET as u8,
-                global_index,
-                EXPR_GLOBAL_GET as u8,
-                global_index,
-                EXPR_REF_AS_NON_NULL as u8,
-                EXPR_END as u8,
-            ] as *const [u8; 8] as *const u8,
-            __size: 8,
-        },
+        initializer_list::of(&[
+            EXPR_REF_NULL as u8,
+            to_byte_module_type_index(type_index),
+            EXPR_GLOBAL_SET as u8,
+            global_index,
+            EXPR_GLOBAL_GET as u8,
+            global_index,
+            EXPR_REF_AS_NON_NULL as u8,
+            EXPR_END as u8,
+        ]),
     );
     WasmGCTester::compile_module(tester);
     let result = WasmGCTester::get_result_object(tester, func as u32).to_handle_checked();
@@ -1369,45 +1171,7 @@ pub static WASM_GC_TEST_RUN_WASM_LIFTOFF_WASM_REF_AS_NON_NULL_SKIP_CHECK_TEST_TE
 
 pub unsafe fn start_wasm_gc_test_run_wasm_liftoff_wasm_ref_as_non_null_skip_check_test_test_info() {
     *WASM_GC_TEST_RUN_WASM_LIFTOFF_WASM_REF_AS_NON_NULL_SKIP_CHECK_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrWasmGCTestRunWasmLiftoffWasmRefAsNonNullSkipCheckTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_WasmRefAsNonNullSkipCheck".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    399,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                399,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                399,
-            ),
-            UniquePtrWasmGCTestRunWasmLiftoffWasmRefAsNonNullSkipCheckTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<WasmGCTestRunWasmLiftoffWasmRefAsNonNullSkipCheckTest>>(TestFactoryImplVtable::<WasmGCTestRunWasmLiftoffWasmRefAsNonNullSkipCheckTest>::new_wasm_gc_test_run_wasm_liftoff_wasm_ref_as_non_null_skip_check_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_WasmRefAsNonNullSkipCheck".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 399)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 399), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 399), UniquePtrWasmGCTestRunWasmLiftoffWasmRefAsNonNullSkipCheckTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmGCTestRunWasmLiftoffWasmRefAsNonNullSkipCheckTest>, UniquePtrWasmGCTestRunWasmLiftoffWasmRefAsNonNullSkipCheckTest>(TestFactoryImpl::<WasmGCTestRunWasmLiftoffWasmRefAsNonNullSkipCheckTest>::new_wasm_gc_test_run_wasm_liftoff_wasm_ref_as_non_null_skip_check_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1428,45 +1192,7 @@ pub static WASM_GC_TEST_RUN_WASM_TURBOFAN_WASM_REF_AS_NON_NULL_SKIP_CHECK_TEST_T
 
 pub unsafe fn start_wasm_gc_test_run_wasm_turbofan_wasm_ref_as_non_null_skip_check_test_test_info() {
     *WASM_GC_TEST_RUN_WASM_TURBOFAN_WASM_REF_AS_NON_NULL_SKIP_CHECK_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrWasmGCTestRunWasmTurbofanWasmRefAsNonNullSkipCheckTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_WasmRefAsNonNullSkipCheck".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    399,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                399,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                399,
-            ),
-            UniquePtrWasmGCTestRunWasmTurbofanWasmRefAsNonNullSkipCheckTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<WasmGCTestRunWasmTurbofanWasmRefAsNonNullSkipCheckTest>>(TestFactoryImplVtable::<WasmGCTestRunWasmTurbofanWasmRefAsNonNullSkipCheckTest>::new_wasm_gc_test_run_wasm_turbofan_wasm_ref_as_non_null_skip_check_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_WasmRefAsNonNullSkipCheck".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 399)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 399), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 399), UniquePtrWasmGCTestRunWasmTurbofanWasmRefAsNonNullSkipCheckTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmGCTestRunWasmTurbofanWasmRefAsNonNullSkipCheckTest>, UniquePtrWasmGCTestRunWasmTurbofanWasmRefAsNonNullSkipCheckTest>(TestFactoryImpl::<WasmGCTestRunWasmTurbofanWasmRefAsNonNullSkipCheckTest>::new_wasm_gc_test_run_wasm_turbofan_wasm_ref_as_non_null_skip_check_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1475,8 +1201,7 @@ impl WasmGCTestRunWasmLiftoffWasmRefAsNonNullSkipCheckTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const WASM_GC_TEST_RUN_WASM_LIFTOFF_WASM_REF_AS_NON_NULL_SKIP_CHECK_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(WASM_GC_TEST_RUN_WASM_LIFTOFF_WASM_REF_AS_NON_NULL_SKIP_CHECK_TEST_VTABLE);
     }
 
     #[inline]
@@ -1488,8 +1213,7 @@ impl WasmGCTestRunWasmTurbofanWasmRefAsNonNullSkipCheckTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const WASM_GC_TEST_RUN_WASM_TURBOFAN_WASM_REF_AS_NON_NULL_SKIP_CHECK_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(WASM_GC_TEST_RUN_WASM_TURBOFAN_WASM_REF_AS_NON_NULL_SKIP_CHECK_TEST_VTABLE);
     }
 
     #[inline]
@@ -1560,13 +1284,10 @@ pub unsafe fn run_wasm_wasm_br_on_null(execution_tier: TestExecutionTier) {
     rt::object!(tester = WasmGCTester::construct(execution_tier));
     let type_ = WasmGCTester::define_struct(
         tester,
-        InitializerListValueType {
-            __begin: &[
-                pair::<ValueType, bool>::with_u1_independent_value_type(WASM_I32, true),
-                pair::<ValueType, bool>::with_u1_independent_value_type(WASM_I32, true),
-            ] as *const [pair<ValueType, bool>; 2] as *const pair<ValueType, bool>,
-            __size: 2,
-        },
+        initializer_list::of(&[
+            pair::<ValueType, bool>::with_u1_independent_value_type(WASM_I32, true),
+            pair::<ValueType, bool>::with_u1_independent_value_type(WASM_I32, true),
+        ]),
         NO_SUPER_TYPE,
         false,
     );
@@ -1579,37 +1300,31 @@ pub unsafe fn run_wasm_wasm_br_on_null(execution_tier: TestExecutionTier) {
     let taken = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
-        initializer_list::<ValueType> {
-            __begin: &[ref_null_type] as *const [ValueType; 1] as *const ValueType,
-            __size: 1,
-        },
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_BLOCK as u8,
-                I32_CODE,
-                EXPR_I32_CONST as u8,
-                (42 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((42i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_LOCAL_GET as u8,
-                local_index,
-                EXPR_BR_ON_NULL as u8,
-                0u8,
-                EXPR_I32_CONST as u8,
-                (52 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((52i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((52i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((52i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((52i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_BR as u8,
-                0u8,
-                EXPR_END as u8,
-                EXPR_END as u8,
-            ] as *const [u8; 22] as *const u8,
-            __size: 22,
-        },
+        initializer_list::of(&[ref_null_type]),
+        initializer_list::of(&[
+            EXPR_BLOCK as u8,
+            I32_CODE,
+            EXPR_I32_CONST as u8,
+            (42 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((42i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_LOCAL_GET as u8,
+            local_index,
+            EXPR_BR_ON_NULL as u8,
+            0,
+            EXPR_I32_CONST as u8,
+            (52 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((52i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((52i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((52i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((52i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_BR as u8,
+            0,
+            EXPR_END as u8,
+            EXPR_END as u8,
+        ]),
     );
     let field_index: u8 = 0;
     // Branch will not be taken.
@@ -1618,44 +1333,41 @@ pub unsafe fn run_wasm_wasm_br_on_null(execution_tier: TestExecutionTier) {
         tester,
         TestSignatures::i_v(),
         initializer_list::<ValueType>::new(),
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_BLOCK as u8,
-                I32_CODE,
-                EXPR_I32_CONST as u8,
-                (42 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((42i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_I32_CONST as u8,
-                (52 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((52i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((52i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((52i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((52i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_I32_CONST as u8,
-                (62 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((62i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((62i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((62i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((62i32 >> 28) & ((1 << 7) - 1)) as u8,
-                GC_PREFIX as u8,
-                EXPR_STRUCT_NEW as u8,
-                to_byte_module_type_index(type_index),
-                EXPR_BR_ON_NULL as u8,
-                0u8,
-                GC_PREFIX as u8,
-                EXPR_STRUCT_GET as u8,
-                to_byte_module_type_index(type_index),
-                field_index,
-                EXPR_BR as u8,
-                0u8,
-                EXPR_END as u8,
-                EXPR_END as u8,
-            ] as *const [u8; 33] as *const u8,
-            __size: 33,
-        },
+        initializer_list::of(&[
+            EXPR_BLOCK as u8,
+            I32_CODE,
+            EXPR_I32_CONST as u8,
+            (42 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((42i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_I32_CONST as u8,
+            (52 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((52i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((52i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((52i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((52i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_I32_CONST as u8,
+            (62 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((62i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((62i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((62i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((62i32 >> 28) & ((1 << 7) - 1)) as u8,
+            GC_PREFIX as u8,
+            EXPR_STRUCT_NEW as u8,
+            to_byte_module_type_index(type_index),
+            EXPR_BR_ON_NULL as u8,
+            0,
+            GC_PREFIX as u8,
+            EXPR_STRUCT_GET as u8,
+            to_byte_module_type_index(type_index),
+            field_index,
+            EXPR_BR as u8,
+            0,
+            EXPR_END as u8,
+            EXPR_END as u8,
+        ]),
     );
     WasmGCTester::compile_module(tester);
     WasmGCTester::check_result(tester, taken as u32, 42);
@@ -1676,45 +1388,7 @@ pub static WASM_GC_TEST_RUN_WASM_LIFTOFF_WASM_BR_ON_NULL_TEST_TEST_INFO: rt::Lat
 
 pub unsafe fn start_wasm_gc_test_run_wasm_liftoff_wasm_br_on_null_test_test_info() {
     *WASM_GC_TEST_RUN_WASM_LIFTOFF_WASM_BR_ON_NULL_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrWasmGCTestRunWasmLiftoffWasmBrOnNullTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_WasmBrOnNull".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    420,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                420,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                420,
-            ),
-            UniquePtrWasmGCTestRunWasmLiftoffWasmBrOnNullTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<WasmGCTestRunWasmLiftoffWasmBrOnNullTest>>(TestFactoryImplVtable::<WasmGCTestRunWasmLiftoffWasmBrOnNullTest>::new_wasm_gc_test_run_wasm_liftoff_wasm_br_on_null_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_WasmBrOnNull".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 420)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 420), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 420), UniquePtrWasmGCTestRunWasmLiftoffWasmBrOnNullTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmGCTestRunWasmLiftoffWasmBrOnNullTest>, UniquePtrWasmGCTestRunWasmLiftoffWasmBrOnNullTest>(TestFactoryImpl::<WasmGCTestRunWasmLiftoffWasmBrOnNullTest>::new_wasm_gc_test_run_wasm_liftoff_wasm_br_on_null_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1732,45 +1406,7 @@ pub static WASM_GC_TEST_RUN_WASM_TURBOFAN_WASM_BR_ON_NULL_TEST_TEST_INFO: rt::La
 
 pub unsafe fn start_wasm_gc_test_run_wasm_turbofan_wasm_br_on_null_test_test_info() {
     *WASM_GC_TEST_RUN_WASM_TURBOFAN_WASM_BR_ON_NULL_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrWasmGCTestRunWasmTurbofanWasmBrOnNullTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_WasmBrOnNull".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    420,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                420,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                420,
-            ),
-            UniquePtrWasmGCTestRunWasmTurbofanWasmBrOnNullTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<WasmGCTestRunWasmTurbofanWasmBrOnNullTest>>(TestFactoryImplVtable::<WasmGCTestRunWasmTurbofanWasmBrOnNullTest>::new_wasm_gc_test_run_wasm_turbofan_wasm_br_on_null_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_WasmBrOnNull".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 420)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 420), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 420), UniquePtrWasmGCTestRunWasmTurbofanWasmBrOnNullTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmGCTestRunWasmTurbofanWasmBrOnNullTest>, UniquePtrWasmGCTestRunWasmTurbofanWasmBrOnNullTest>(TestFactoryImpl::<WasmGCTestRunWasmTurbofanWasmBrOnNullTest>::new_wasm_gc_test_run_wasm_turbofan_wasm_br_on_null_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1778,8 +1414,7 @@ impl WasmGCTestRunWasmLiftoffWasmBrOnNullTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            &raw const WASM_GC_TEST_RUN_WASM_LIFTOFF_WASM_BR_ON_NULL_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(WASM_GC_TEST_RUN_WASM_LIFTOFF_WASM_BR_ON_NULL_TEST_VTABLE);
     }
 
     #[inline]
@@ -1790,8 +1425,7 @@ impl WasmGCTestRunWasmTurbofanWasmBrOnNullTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            &raw const WASM_GC_TEST_RUN_WASM_TURBOFAN_WASM_BR_ON_NULL_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(WASM_GC_TEST_RUN_WASM_TURBOFAN_WASM_BR_ON_NULL_TEST_VTABLE);
     }
 
     #[inline]
@@ -1860,13 +1494,10 @@ pub unsafe fn run_wasm_wasm_br_on_non_null(execution_tier: TestExecutionTier) {
     rt::object!(tester = WasmGCTester::construct(execution_tier));
     let type_ = WasmGCTester::define_struct(
         tester,
-        InitializerListValueType {
-            __begin: &[
-                pair::<ValueType, bool>::with_u1_independent_value_type(WASM_I32, true),
-                pair::<ValueType, bool>::with_u1_independent_value_type(WASM_I32, true),
-            ] as *const [pair<ValueType, bool>; 2] as *const pair<ValueType, bool>,
-            __size: 2,
-        },
+        initializer_list::of(&[
+            pair::<ValueType, bool>::with_u1_independent_value_type(WASM_I32, true),
+            pair::<ValueType, bool>::with_u1_independent_value_type(WASM_I32, true),
+        ]),
         NO_SUPER_TYPE,
         false,
     );
@@ -1879,117 +1510,105 @@ pub unsafe fn run_wasm_wasm_br_on_non_null(execution_tier: TestExecutionTier) {
     let taken = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
-        initializer_list::<ValueType> {
-            __begin: &[ref_null_type, ref_null_type] as *const [ValueType; 2] as *const ValueType,
-            __size: 2,
-        },
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_I32_CONST as u8,
-                (52 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((52i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((52i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((52i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((52i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_I32_CONST as u8,
-                (62 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((62i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((62i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((62i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((62i32 >> 28) & ((1 << 7) - 1)) as u8,
-                GC_PREFIX as u8,
-                EXPR_STRUCT_NEW as u8,
-                to_byte_module_type_index(type_index),
-                EXPR_LOCAL_SET as u8,
-                0u8,
-                EXPR_I32_CONST as u8,
-                (11 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((11i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((11i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((11i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((11i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_I32_CONST as u8,
-                (22 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((22i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((22i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((22i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((22i32 >> 28) & ((1 << 7) - 1)) as u8,
-                GC_PREFIX as u8,
-                EXPR_STRUCT_NEW as u8,
-                to_byte_module_type_index(type_index),
-                EXPR_LOCAL_SET as u8,
-                1u8,
-                EXPR_BLOCK as u8,
-                if matches!(ref_(type_).base.kind(), ValueKind::Ref) { REF_CODE } else { REF_NULL_CODE },
-                (HeapType::code(&ref_(type_).heap_type()) & 0x7f) as u8,
-                EXPR_LOCAL_GET as u8,
-                0u8,
-                EXPR_BR_ON_NON_NULL as u8,
-                0u8,
-                EXPR_LOCAL_GET as u8,
-                1u8,
-                EXPR_REF_AS_NON_NULL as u8,
-                EXPR_END as u8,
-                GC_PREFIX as u8,
-                EXPR_STRUCT_GET as u8,
-                to_byte_module_type_index(type_index),
-                field_index,
-                EXPR_END as u8,
-            ] as *const [u8; 50] as *const u8,
-            __size: 50,
-        },
+        initializer_list::of(&[ref_null_type, ref_null_type]),
+        initializer_list::of(&[
+            EXPR_I32_CONST as u8,
+            (52 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((52i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((52i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((52i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((52i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_I32_CONST as u8,
+            (62 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((62i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((62i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((62i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((62i32 >> 28) & ((1 << 7) - 1)) as u8,
+            GC_PREFIX as u8,
+            EXPR_STRUCT_NEW as u8,
+            to_byte_module_type_index(type_index),
+            EXPR_LOCAL_SET as u8,
+            0,
+            EXPR_I32_CONST as u8,
+            (11 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((11i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((11i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((11i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((11i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_I32_CONST as u8,
+            (22 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((22i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((22i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((22i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((22i32 >> 28) & ((1 << 7) - 1)) as u8,
+            GC_PREFIX as u8,
+            EXPR_STRUCT_NEW as u8,
+            to_byte_module_type_index(type_index),
+            EXPR_LOCAL_SET as u8,
+            1,
+            EXPR_BLOCK as u8,
+            if matches!(ref_(type_).base.kind(), ValueKind::Ref) { REF_CODE } else { REF_NULL_CODE },
+            (HeapType::code(&ref_(type_).heap_type()) & 0x7f) as u8,
+            EXPR_LOCAL_GET as u8,
+            0,
+            EXPR_BR_ON_NON_NULL as u8,
+            0,
+            EXPR_LOCAL_GET as u8,
+            1,
+            EXPR_REF_AS_NON_NULL as u8,
+            EXPR_END as u8,
+            GC_PREFIX as u8,
+            EXPR_STRUCT_GET as u8,
+            to_byte_module_type_index(type_index),
+            field_index,
+            EXPR_END as u8,
+        ]),
     );
     // Branch will not be taken, and the block
     // will return struct(11, 22).
     let not_taken = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
-        initializer_list::<ValueType> {
-            __begin: &[ref_null_type, ref_null_type] as *const [ValueType; 2] as *const ValueType,
-            __size: 2,
-        },
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_REF_NULL as u8,
-                to_byte_module_type_index(type_index),
-                EXPR_LOCAL_SET as u8,
-                0u8,
-                EXPR_I32_CONST as u8,
-                (11 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((11i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((11i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((11i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((11i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_I32_CONST as u8,
-                (22 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((22i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((22i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((22i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((22i32 >> 28) & ((1 << 7) - 1)) as u8,
-                GC_PREFIX as u8,
-                EXPR_STRUCT_NEW as u8,
-                to_byte_module_type_index(type_index),
-                EXPR_LOCAL_SET as u8,
-                1u8,
-                EXPR_BLOCK as u8,
-                if matches!(ref_(type_).base.kind(), ValueKind::Ref) { REF_CODE } else { REF_NULL_CODE },
-                (HeapType::code(&ref_(type_).heap_type()) & 0x7f) as u8,
-                EXPR_LOCAL_GET as u8,
-                0u8,
-                EXPR_BR_ON_NON_NULL as u8,
-                0u8,
-                EXPR_LOCAL_GET as u8,
-                1u8,
-                EXPR_REF_AS_NON_NULL as u8,
-                EXPR_END as u8,
-                GC_PREFIX as u8,
-                EXPR_STRUCT_GET as u8,
-                to_byte_module_type_index(type_index),
-                field_index,
-                EXPR_END as u8,
-            ] as *const [u8; 37] as *const u8,
-            __size: 37,
-        },
+        initializer_list::of(&[ref_null_type, ref_null_type]),
+        initializer_list::of(&[
+            EXPR_REF_NULL as u8,
+            to_byte_module_type_index(type_index),
+            EXPR_LOCAL_SET as u8,
+            0,
+            EXPR_I32_CONST as u8,
+            (11 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((11i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((11i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((11i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((11i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_I32_CONST as u8,
+            (22 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((22i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((22i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((22i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((22i32 >> 28) & ((1 << 7) - 1)) as u8,
+            GC_PREFIX as u8,
+            EXPR_STRUCT_NEW as u8,
+            to_byte_module_type_index(type_index),
+            EXPR_LOCAL_SET as u8,
+            1,
+            EXPR_BLOCK as u8,
+            if matches!(ref_(type_).base.kind(), ValueKind::Ref) { REF_CODE } else { REF_NULL_CODE },
+            (HeapType::code(&ref_(type_).heap_type()) & 0x7f) as u8,
+            EXPR_LOCAL_GET as u8,
+            0,
+            EXPR_BR_ON_NON_NULL as u8,
+            0,
+            EXPR_LOCAL_GET as u8,
+            1,
+            EXPR_REF_AS_NON_NULL as u8,
+            EXPR_END as u8,
+            GC_PREFIX as u8,
+            EXPR_STRUCT_GET as u8,
+            to_byte_module_type_index(type_index),
+            field_index,
+            EXPR_END as u8,
+        ]),
     );
     WasmGCTester::compile_module(tester);
     WasmGCTester::check_result(tester, taken as u32, 52);
@@ -2011,45 +1630,7 @@ pub static WASM_GC_TEST_RUN_WASM_LIFTOFF_WASM_BR_ON_NON_NULL_TEST_TEST_INFO: rt:
 
 pub unsafe fn start_wasm_gc_test_run_wasm_liftoff_wasm_br_on_non_null_test_test_info() {
     *WASM_GC_TEST_RUN_WASM_LIFTOFF_WASM_BR_ON_NON_NULL_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrWasmGCTestRunWasmLiftoffWasmBrOnNonNullTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_WasmBrOnNonNull".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    456,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                456,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                456,
-            ),
-            UniquePtrWasmGCTestRunWasmLiftoffWasmBrOnNonNullTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<WasmGCTestRunWasmLiftoffWasmBrOnNonNullTest>>(TestFactoryImplVtable::<WasmGCTestRunWasmLiftoffWasmBrOnNonNullTest>::new_wasm_gc_test_run_wasm_liftoff_wasm_br_on_non_null_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_WasmBrOnNonNull".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 456)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 456), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 456), UniquePtrWasmGCTestRunWasmLiftoffWasmBrOnNonNullTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmGCTestRunWasmLiftoffWasmBrOnNonNullTest>, UniquePtrWasmGCTestRunWasmLiftoffWasmBrOnNonNullTest>(TestFactoryImpl::<WasmGCTestRunWasmLiftoffWasmBrOnNonNullTest>::new_wasm_gc_test_run_wasm_liftoff_wasm_br_on_non_null_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2068,45 +1649,7 @@ pub static WASM_GC_TEST_RUN_WASM_TURBOFAN_WASM_BR_ON_NON_NULL_TEST_TEST_INFO: rt
 
 pub unsafe fn start_wasm_gc_test_run_wasm_turbofan_wasm_br_on_non_null_test_test_info() {
     *WASM_GC_TEST_RUN_WASM_TURBOFAN_WASM_BR_ON_NON_NULL_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrWasmGCTestRunWasmTurbofanWasmBrOnNonNullTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_WasmBrOnNonNull".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    456,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                456,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                456,
-            ),
-            UniquePtrWasmGCTestRunWasmTurbofanWasmBrOnNonNullTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<WasmGCTestRunWasmTurbofanWasmBrOnNonNullTest>>(TestFactoryImplVtable::<WasmGCTestRunWasmTurbofanWasmBrOnNonNullTest>::new_wasm_gc_test_run_wasm_turbofan_wasm_br_on_non_null_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_WasmBrOnNonNull".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 456)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 456), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 456), UniquePtrWasmGCTestRunWasmTurbofanWasmBrOnNonNullTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmGCTestRunWasmTurbofanWasmBrOnNonNullTest>, UniquePtrWasmGCTestRunWasmTurbofanWasmBrOnNonNullTest>(TestFactoryImpl::<WasmGCTestRunWasmTurbofanWasmBrOnNonNullTest>::new_wasm_gc_test_run_wasm_turbofan_wasm_br_on_non_null_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2114,8 +1657,7 @@ impl WasmGCTestRunWasmLiftoffWasmBrOnNonNullTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            &raw const WASM_GC_TEST_RUN_WASM_LIFTOFF_WASM_BR_ON_NON_NULL_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(WASM_GC_TEST_RUN_WASM_LIFTOFF_WASM_BR_ON_NON_NULL_TEST_VTABLE);
     }
 
     #[inline]
@@ -2126,8 +1668,7 @@ impl WasmGCTestRunWasmTurbofanWasmBrOnNonNullTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            &raw const WASM_GC_TEST_RUN_WASM_TURBOFAN_WASM_BR_ON_NON_NULL_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(WASM_GC_TEST_RUN_WASM_TURBOFAN_WASM_BR_ON_NON_NULL_TEST_VTABLE);
     }
 
     #[inline]
@@ -2196,100 +1737,91 @@ pub unsafe fn run_wasm_ref_cast(execution_tier: TestExecutionTier) {
     rt::object!(tester = WasmGCTester::construct(execution_tier));
     let supertype = WasmGCTester::define_struct(
         tester,
-        InitializerListValueType {
-            __begin: &[pair::<ValueType, bool>::with_u1_independent_value_type(WASM_I32, true)]
-                as *const [pair<ValueType, bool>; 1] as *const pair<ValueType, bool>,
-            __size: 1,
-        },
+        initializer_list::of(&[pair::<ValueType, bool>::with_u1_independent_value_type(WASM_I32, true)]),
         NO_SUPER_TYPE,
         false,
     );
     let supertype_index = supertype.ref_index();
     let subtype1 = WasmGCTester::define_struct(
         tester,
-        InitializerListValueType {
-            __begin: &[
-                pair::<ValueType, bool>::with_u1_independent_value_type(WASM_I32, true),
-                pair::<ValueType, bool>::with_u1_independent_value_type(WASM_F32, false),
-            ] as *const [pair<ValueType, bool>; 2] as *const pair<ValueType, bool>,
-            __size: 2,
-        },
+        initializer_list::of(&[
+            pair::<ValueType, bool>::with_u1_independent_value_type(WASM_I32, true),
+            pair::<ValueType, bool>::with_u1_independent_value_type(WASM_F32, false),
+        ]),
         supertype_index,
         false,
     );
     let subtype1_index = subtype1.ref_index();
     let subtype2 = WasmGCTester::define_struct(
         tester,
-        InitializerListValueType {
-            __begin: &[
-                pair::<ValueType, bool>::with_u1_independent_value_type(WASM_I32, true),
-                pair::<ValueType, bool>::with_u1_independent_value_type(WASM_I64, false),
-            ] as *const [pair<ValueType, bool>; 2] as *const pair<ValueType, bool>,
-            __size: 2,
-        },
+        initializer_list::of(&[
+            pair::<ValueType, bool>::with_u1_independent_value_type(WASM_I32, true),
+            pair::<ValueType, bool>::with_u1_independent_value_type(WASM_I64, false),
+        ]),
         supertype_index,
         false,
     );
     let subtype2_index = subtype2.ref_index();
-    let mut super_sig = rt::room!(FixedSizeSignature1ValueType1);
+    let mut super_sig = rt::room!(FixedSizeSignature<ValueType, 1, 1, 2>);
     {
-        let mut t = rt::room!(FixedSizeSignature1ValueType0);
+        let mut t = rt::room!(FixedSizeSignature<ValueType, 0, 1, 1>);
         FixedSizeSignature0::<ValueType>::params(&raw mut t, ValueType::ref_null(subtype1));
-        FixedSizeSignature1ValueType0::returns::<2>(&raw mut super_sig, &raw mut t, ValueType::ref_null(supertype));
+        FixedSizeSignature::<ValueType, 0, 1, 1>::returns::<2>(
+            &raw mut super_sig,
+            &raw mut t,
+            ValueType::ref_null(supertype),
+        );
     }
-    let mut sub_sig1 = rt::room!(FixedSizeSignature1ValueType1);
+    let mut sub_sig1 = rt::room!(FixedSizeSignature<ValueType, 1, 1, 2>);
     {
-        let mut t = rt::room!(FixedSizeSignature1ValueType0);
+        let mut t = rt::room!(FixedSizeSignature<ValueType, 0, 1, 1>);
         FixedSizeSignature0::<ValueType>::params(&raw mut t, ValueType::ref_null(supertype));
-        FixedSizeSignature1ValueType0::returns::<2>(&raw mut sub_sig1, &raw mut t, ValueType::ref_null(subtype1));
+        FixedSizeSignature::<ValueType, 0, 1, 1>::returns::<2>(
+            &raw mut sub_sig1,
+            &raw mut t,
+            ValueType::ref_null(subtype1),
+        );
     }
-    let mut sub_sig2 = rt::room!(FixedSizeSignature1ValueType1);
+    let mut sub_sig2 = rt::room!(FixedSizeSignature<ValueType, 1, 1, 2>);
     {
-        let mut t = rt::room!(FixedSizeSignature1ValueType0);
+        let mut t = rt::room!(FixedSizeSignature<ValueType, 0, 1, 1>);
         FixedSizeSignature0::<ValueType>::params(&raw mut t, ValueType::ref_null(supertype));
-        FixedSizeSignature1ValueType0::returns::<2>(&raw mut sub_sig2, &raw mut t, ValueType::ref_null(subtype2));
+        FixedSizeSignature::<ValueType, 0, 1, 1>::returns::<2>(
+            &raw mut sub_sig2,
+            &raw mut t,
+            ValueType::ref_null(subtype2),
+        );
     }
     let function_type =
-        WasmGCTester::define_signature(tester, &raw mut super_sig as *mut Signature<ValueType>, NO_SUPER_TYPE, false);
+        WasmGCTester::define_signature(tester, &raw mut super_sig as *mut FunctionSig, NO_SUPER_TYPE, false);
     let function_type_index = function_type.ref_index();
-    let function_subtype1 = WasmGCTester::define_signature(
-        tester,
-        &raw mut sub_sig1 as *mut Signature<ValueType>,
-        function_type_index,
-        false,
-    );
+    let function_subtype1 =
+        WasmGCTester::define_signature(tester, &raw mut sub_sig1 as *mut FunctionSig, function_type_index, false);
     let function_subtype1_index = function_subtype1.ref_index();
-    let function_subtype2 = WasmGCTester::define_signature(
-        tester,
-        &raw mut sub_sig2 as *mut Signature<ValueType>,
-        function_type_index,
-        false,
-    );
+    let function_subtype2 =
+        WasmGCTester::define_signature(tester, &raw mut sub_sig2 as *mut FunctionSig, function_type_index, false);
     let function_subtype2_index = function_subtype2.ref_index();
     let function_index = WasmGCTester::define_function_module_type_index(
         tester,
         function_subtype1_index,
         initializer_list::<ValueType>::new(),
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_I32_CONST as u8,
-                (10 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((10i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((10i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((10i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((10i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_F32_CONST as u8,
-                bit_cast::<f32, i32>(&2e01) as u8,
-                (bit_cast::<f32, u32>(&2e01) >> 8) as u8,
-                (bit_cast::<f32, u32>(&2e01) >> 16) as u8,
-                (bit_cast::<f32, u32>(&2e01) >> 24) as u8,
-                GC_PREFIX as u8,
-                EXPR_STRUCT_NEW as u8,
-                to_byte_module_type_index(subtype1_index),
-                EXPR_END as u8,
-            ] as *const [u8; 15] as *const u8,
-            __size: 15,
-        },
+        initializer_list::of(&[
+            EXPR_I32_CONST as u8,
+            (10 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((10i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((10i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((10i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((10i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_F32_CONST as u8,
+            bit_cast::<f32, i32>(&2e01) as u8,
+            (bit_cast::<f32, u32>(&2e01) >> 8) as u8,
+            (bit_cast::<f32, u32>(&2e01) >> 16) as u8,
+            (bit_cast::<f32, u32>(&2e01) >> 24) as u8,
+            GC_PREFIX as u8,
+            EXPR_STRUCT_NEW as u8,
+            to_byte_module_type_index(subtype1_index),
+            EXPR_END as u8,
+        ]),
     );
     // Just so this function counts as "declared".
     WasmGCTester::add_global(
@@ -2301,170 +1833,140 @@ pub unsafe fn run_wasm_ref_cast(execution_tier: TestExecutionTier) {
     let test_successful = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
-        initializer_list::<ValueType> {
-            __begin: &[ValueType::ref_null(supertype)] as *const [ValueType; 1] as *const ValueType,
-            __size: 1,
-        },
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_I32_CONST as u8,
-                (10 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((10i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((10i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((10i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((10i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_F32_CONST as u8,
-                bit_cast::<f32, i32>(&2e01) as u8,
-                (bit_cast::<f32, u32>(&2e01) >> 8) as u8,
-                (bit_cast::<f32, u32>(&2e01) >> 16) as u8,
-                (bit_cast::<f32, u32>(&2e01) >> 24) as u8,
-                GC_PREFIX as u8,
-                EXPR_STRUCT_NEW as u8,
-                to_byte_module_type_index(subtype1_index),
-                EXPR_LOCAL_SET as u8,
-                0u8,
-                EXPR_LOCAL_GET as u8,
-                0u8,
-                GC_PREFIX as u8,
-                EXPR_REF_CAST as u8,
-                to_byte_module_type_index(subtype1_index),
-                GC_PREFIX as u8,
-                EXPR_STRUCT_GET as u8,
-                to_byte_module_type_index(subtype1_index),
-                0u8,
-                EXPR_END as u8,
-            ] as *const [u8; 26] as *const u8,
-            __size: 26,
-        },
+        initializer_list::of(&[ValueType::ref_null(supertype)]),
+        initializer_list::of(&[
+            EXPR_I32_CONST as u8,
+            (10 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((10i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((10i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((10i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((10i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_F32_CONST as u8,
+            bit_cast::<f32, i32>(&2e01) as u8,
+            (bit_cast::<f32, u32>(&2e01) >> 8) as u8,
+            (bit_cast::<f32, u32>(&2e01) >> 16) as u8,
+            (bit_cast::<f32, u32>(&2e01) >> 24) as u8,
+            GC_PREFIX as u8,
+            EXPR_STRUCT_NEW as u8,
+            to_byte_module_type_index(subtype1_index),
+            EXPR_LOCAL_SET as u8,
+            0,
+            EXPR_LOCAL_GET as u8,
+            0,
+            GC_PREFIX as u8,
+            EXPR_REF_CAST as u8,
+            to_byte_module_type_index(subtype1_index),
+            GC_PREFIX as u8,
+            EXPR_STRUCT_GET as u8,
+            to_byte_module_type_index(subtype1_index),
+            0,
+            EXPR_END as u8,
+        ]),
     );
     let test_failed = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
-        initializer_list::<ValueType> {
-            __begin: &[ValueType::ref_null(supertype)] as *const [ValueType; 1] as *const ValueType,
-            __size: 1,
-        },
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_I32_CONST as u8,
-                (10 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((10i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((10i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((10i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((10i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_F32_CONST as u8,
-                bit_cast::<f32, i32>(&2e01) as u8,
-                (bit_cast::<f32, u32>(&2e01) >> 8) as u8,
-                (bit_cast::<f32, u32>(&2e01) >> 16) as u8,
-                (bit_cast::<f32, u32>(&2e01) >> 24) as u8,
-                GC_PREFIX as u8,
-                EXPR_STRUCT_NEW as u8,
-                to_byte_module_type_index(subtype1_index),
-                EXPR_LOCAL_SET as u8,
-                0u8,
-                EXPR_LOCAL_GET as u8,
-                0u8,
-                GC_PREFIX as u8,
-                EXPR_REF_CAST as u8,
-                to_byte_module_type_index(subtype2_index),
-                GC_PREFIX as u8,
-                EXPR_STRUCT_GET as u8,
-                to_byte_module_type_index(subtype2_index),
-                0u8,
-                EXPR_END as u8,
-            ] as *const [u8; 26] as *const u8,
-            __size: 26,
-        },
+        initializer_list::of(&[ValueType::ref_null(supertype)]),
+        initializer_list::of(&[
+            EXPR_I32_CONST as u8,
+            (10 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((10i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((10i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((10i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((10i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_F32_CONST as u8,
+            bit_cast::<f32, i32>(&2e01) as u8,
+            (bit_cast::<f32, u32>(&2e01) >> 8) as u8,
+            (bit_cast::<f32, u32>(&2e01) >> 16) as u8,
+            (bit_cast::<f32, u32>(&2e01) >> 24) as u8,
+            GC_PREFIX as u8,
+            EXPR_STRUCT_NEW as u8,
+            to_byte_module_type_index(subtype1_index),
+            EXPR_LOCAL_SET as u8,
+            0,
+            EXPR_LOCAL_GET as u8,
+            0,
+            GC_PREFIX as u8,
+            EXPR_REF_CAST as u8,
+            to_byte_module_type_index(subtype2_index),
+            GC_PREFIX as u8,
+            EXPR_STRUCT_GET as u8,
+            to_byte_module_type_index(subtype2_index),
+            0,
+            EXPR_END as u8,
+        ]),
     );
     let func_test_successful_super = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
-        initializer_list::<ValueType> {
-            __begin: &[ValueType::ref_null(function_type)] as *const [ValueType; 1] as *const ValueType,
-            __size: 1,
-        },
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_REF_FUNC as u8,
-                function_index,
-                EXPR_LOCAL_SET as u8,
-                0u8,
-                EXPR_LOCAL_GET as u8,
-                0u8,
-                GC_PREFIX as u8,
-                EXPR_REF_CAST as u8,
-                to_byte_module_type_index(function_type_index),
-                EXPR_DROP as u8,
-                EXPR_I32_CONST as u8,
-                (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((0i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_END as u8,
-            ] as *const [u8; 17] as *const u8,
-            __size: 17,
-        },
+        initializer_list::of(&[ValueType::ref_null(function_type)]),
+        initializer_list::of(&[
+            EXPR_REF_FUNC as u8,
+            function_index,
+            EXPR_LOCAL_SET as u8,
+            0,
+            EXPR_LOCAL_GET as u8,
+            0,
+            GC_PREFIX as u8,
+            EXPR_REF_CAST as u8,
+            to_byte_module_type_index(function_type_index),
+            EXPR_DROP as u8,
+            EXPR_I32_CONST as u8,
+            (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((0i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_END as u8,
+        ]),
     );
     let func_test_successful_sub = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
-        initializer_list::<ValueType> {
-            __begin: &[ValueType::ref_null(function_type)] as *const [ValueType; 1] as *const ValueType,
-            __size: 1,
-        },
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_REF_FUNC as u8,
-                function_index,
-                EXPR_LOCAL_SET as u8,
-                0u8,
-                EXPR_LOCAL_GET as u8,
-                0u8,
-                GC_PREFIX as u8,
-                EXPR_REF_CAST as u8,
-                to_byte_module_type_index(function_subtype1_index),
-                EXPR_DROP as u8,
-                EXPR_I32_CONST as u8,
-                (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((0i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_END as u8,
-            ] as *const [u8; 17] as *const u8,
-            __size: 17,
-        },
+        initializer_list::of(&[ValueType::ref_null(function_type)]),
+        initializer_list::of(&[
+            EXPR_REF_FUNC as u8,
+            function_index,
+            EXPR_LOCAL_SET as u8,
+            0,
+            EXPR_LOCAL_GET as u8,
+            0,
+            GC_PREFIX as u8,
+            EXPR_REF_CAST as u8,
+            to_byte_module_type_index(function_subtype1_index),
+            EXPR_DROP as u8,
+            EXPR_I32_CONST as u8,
+            (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((0i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_END as u8,
+        ]),
     );
     let func_test_failed = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
-        initializer_list::<ValueType> {
-            __begin: &[ValueType::ref_null(function_type)] as *const [ValueType; 1] as *const ValueType,
-            __size: 1,
-        },
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_REF_FUNC as u8,
-                function_index,
-                EXPR_LOCAL_SET as u8,
-                0u8,
-                EXPR_LOCAL_GET as u8,
-                0u8,
-                GC_PREFIX as u8,
-                EXPR_REF_CAST as u8,
-                to_byte_module_type_index(function_subtype2_index),
-                EXPR_DROP as u8,
-                EXPR_I32_CONST as u8,
-                (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((1i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_END as u8,
-            ] as *const [u8; 17] as *const u8,
-            __size: 17,
-        },
+        initializer_list::of(&[ValueType::ref_null(function_type)]),
+        initializer_list::of(&[
+            EXPR_REF_FUNC as u8,
+            function_index,
+            EXPR_LOCAL_SET as u8,
+            0,
+            EXPR_LOCAL_GET as u8,
+            0,
+            GC_PREFIX as u8,
+            EXPR_REF_CAST as u8,
+            to_byte_module_type_index(function_subtype2_index),
+            EXPR_DROP as u8,
+            EXPR_I32_CONST as u8,
+            (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((1i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_END as u8,
+        ]),
     );
     WasmGCTester::compile_module(tester);
     WasmGCTester::check_result(tester, test_successful as u32, 10);
@@ -2488,45 +1990,7 @@ pub static WASM_GC_TEST_RUN_WASM_LIFTOFF_REF_CAST_TEST_TEST_INFO: rt::Late<*mut 
 
 pub unsafe fn start_wasm_gc_test_run_wasm_liftoff_ref_cast_test_test_info() {
     *WASM_GC_TEST_RUN_WASM_LIFTOFF_REF_CAST_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrWasmGCTestRunWasmLiftoffRefCastTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_RefCast".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    496,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                496,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                496,
-            ),
-            UniquePtrWasmGCTestRunWasmLiftoffRefCastTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<WasmGCTestRunWasmLiftoffRefCastTest>>(TestFactoryImplVtable::<WasmGCTestRunWasmLiftoffRefCastTest>::new_wasm_gc_test_run_wasm_liftoff_ref_cast_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_RefCast".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 496)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 496), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 496), UniquePtrWasmGCTestRunWasmLiftoffRefCastTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmGCTestRunWasmLiftoffRefCastTest>, UniquePtrWasmGCTestRunWasmLiftoffRefCastTest>(TestFactoryImpl::<WasmGCTestRunWasmLiftoffRefCastTest>::new_wasm_gc_test_run_wasm_liftoff_ref_cast_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2544,45 +2008,7 @@ pub static WASM_GC_TEST_RUN_WASM_TURBOFAN_REF_CAST_TEST_TEST_INFO: rt::Late<*mut
 
 pub unsafe fn start_wasm_gc_test_run_wasm_turbofan_ref_cast_test_test_info() {
     *WASM_GC_TEST_RUN_WASM_TURBOFAN_REF_CAST_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrWasmGCTestRunWasmTurbofanRefCastTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_RefCast".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    496,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                496,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                496,
-            ),
-            UniquePtrWasmGCTestRunWasmTurbofanRefCastTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<WasmGCTestRunWasmTurbofanRefCastTest>>(TestFactoryImplVtable::<WasmGCTestRunWasmTurbofanRefCastTest>::new_wasm_gc_test_run_wasm_turbofan_ref_cast_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_RefCast".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 496)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 496), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 496), UniquePtrWasmGCTestRunWasmTurbofanRefCastTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmGCTestRunWasmTurbofanRefCastTest>, UniquePtrWasmGCTestRunWasmTurbofanRefCastTest>(TestFactoryImpl::<WasmGCTestRunWasmTurbofanRefCastTest>::new_wasm_gc_test_run_wasm_turbofan_ref_cast_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2590,8 +2016,7 @@ impl WasmGCTestRunWasmLiftoffRefCastTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            &raw const WASM_GC_TEST_RUN_WASM_LIFTOFF_REF_CAST_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(WASM_GC_TEST_RUN_WASM_LIFTOFF_REF_CAST_TEST_VTABLE);
     }
 
     #[inline]
@@ -2602,8 +2027,7 @@ impl WasmGCTestRunWasmTurbofanRefCastTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            &raw const WASM_GC_TEST_RUN_WASM_TURBOFAN_REF_CAST_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(WASM_GC_TEST_RUN_WASM_TURBOFAN_REF_CAST_TEST_VTABLE);
     }
 
     #[inline]
@@ -2673,24 +2097,17 @@ pub unsafe fn run_wasm_ref_cast_no_checks(execution_tier: TestExecutionTier) {
     rt::object!(tester = WasmGCTester::construct(execution_tier));
     let supertype = WasmGCTester::define_struct(
         tester,
-        InitializerListValueType {
-            __begin: &[pair::<ValueType, bool>::with_u1_independent_value_type(WASM_I32, true)]
-                as *const [pair<ValueType, bool>; 1] as *const pair<ValueType, bool>,
-            __size: 1,
-        },
+        initializer_list::of(&[pair::<ValueType, bool>::with_u1_independent_value_type(WASM_I32, true)]),
         NO_SUPER_TYPE,
         false,
     );
     let supertype_index = supertype.ref_index();
     let subtype1 = WasmGCTester::define_struct(
         tester,
-        InitializerListValueType {
-            __begin: &[
-                pair::<ValueType, bool>::with_u1_independent_value_type(WASM_I32, true),
-                pair::<ValueType, bool>::with_u1_independent_value_type(WASM_F32, true),
-            ] as *const [pair<ValueType, bool>; 2] as *const pair<ValueType, bool>,
-            __size: 2,
-        },
+        initializer_list::of(&[
+            pair::<ValueType, bool>::with_u1_independent_value_type(WASM_I32, true),
+            pair::<ValueType, bool>::with_u1_independent_value_type(WASM_F32, true),
+        ]),
         supertype_index,
         false,
     );
@@ -2698,30 +2115,24 @@ pub unsafe fn run_wasm_ref_cast_no_checks(execution_tier: TestExecutionTier) {
     let test_successful = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
-        initializer_list::<ValueType> {
-            __begin: &[ValueType::ref_null(supertype)] as *const [ValueType; 1] as *const ValueType,
-            __size: 1,
-        },
-        initializer_list::<u8> {
-            __begin: &[
-                GC_PREFIX as u8,
-                EXPR_STRUCT_NEW_DEFAULT as u8,
-                to_byte_module_type_index(subtype1_index),
-                EXPR_LOCAL_SET as u8,
-                0,
-                EXPR_LOCAL_GET as u8,
-                0,
-                GC_PREFIX as u8,
-                EXPR_REF_CAST as u8,
-                to_byte_module_type_index(subtype1_index),
-                GC_PREFIX as u8,
-                EXPR_STRUCT_GET as u8,
-                to_byte_module_type_index(subtype1_index),
-                0,
-                EXPR_END as u8,
-            ] as *const [u8; 15] as *const u8,
-            __size: 15,
-        },
+        initializer_list::of(&[ValueType::ref_null(supertype)]),
+        initializer_list::of(&[
+            GC_PREFIX as u8,
+            EXPR_STRUCT_NEW_DEFAULT as u8,
+            to_byte_module_type_index(subtype1_index),
+            EXPR_LOCAL_SET as u8,
+            0,
+            EXPR_LOCAL_GET as u8,
+            0,
+            GC_PREFIX as u8,
+            EXPR_REF_CAST as u8,
+            to_byte_module_type_index(subtype1_index),
+            GC_PREFIX as u8,
+            EXPR_STRUCT_GET as u8,
+            to_byte_module_type_index(subtype1_index),
+            0,
+            EXPR_END as u8,
+        ]),
     );
     WasmGCTester::compile_module(tester);
     WasmGCTester::check_result(tester, test_successful as u32, 0);
@@ -2742,45 +2153,7 @@ pub static WASM_GC_TEST_RUN_WASM_LIFTOFF_REF_CAST_NO_CHECKS_TEST_TEST_INFO: rt::
 
 pub unsafe fn start_wasm_gc_test_run_wasm_liftoff_ref_cast_no_checks_test_test_info() {
     *WASM_GC_TEST_RUN_WASM_LIFTOFF_REF_CAST_NO_CHECKS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrWasmGCTestRunWasmLiftoffRefCastNoChecksTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_RefCastNoChecks".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    573,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                573,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                573,
-            ),
-            UniquePtrWasmGCTestRunWasmLiftoffRefCastNoChecksTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<WasmGCTestRunWasmLiftoffRefCastNoChecksTest>>(TestFactoryImplVtable::<WasmGCTestRunWasmLiftoffRefCastNoChecksTest>::new_wasm_gc_test_run_wasm_liftoff_ref_cast_no_checks_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_RefCastNoChecks".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 573)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 573), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 573), UniquePtrWasmGCTestRunWasmLiftoffRefCastNoChecksTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmGCTestRunWasmLiftoffRefCastNoChecksTest>, UniquePtrWasmGCTestRunWasmLiftoffRefCastNoChecksTest>(TestFactoryImpl::<WasmGCTestRunWasmLiftoffRefCastNoChecksTest>::new_wasm_gc_test_run_wasm_liftoff_ref_cast_no_checks_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2799,45 +2172,7 @@ pub static WASM_GC_TEST_RUN_WASM_TURBOFAN_REF_CAST_NO_CHECKS_TEST_TEST_INFO: rt:
 
 pub unsafe fn start_wasm_gc_test_run_wasm_turbofan_ref_cast_no_checks_test_test_info() {
     *WASM_GC_TEST_RUN_WASM_TURBOFAN_REF_CAST_NO_CHECKS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrWasmGCTestRunWasmTurbofanRefCastNoChecksTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_RefCastNoChecks".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    573,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                573,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                573,
-            ),
-            UniquePtrWasmGCTestRunWasmTurbofanRefCastNoChecksTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<WasmGCTestRunWasmTurbofanRefCastNoChecksTest>>(TestFactoryImplVtable::<WasmGCTestRunWasmTurbofanRefCastNoChecksTest>::new_wasm_gc_test_run_wasm_turbofan_ref_cast_no_checks_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_RefCastNoChecks".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 573)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 573), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 573), UniquePtrWasmGCTestRunWasmTurbofanRefCastNoChecksTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmGCTestRunWasmTurbofanRefCastNoChecksTest>, UniquePtrWasmGCTestRunWasmTurbofanRefCastNoChecksTest>(TestFactoryImpl::<WasmGCTestRunWasmTurbofanRefCastNoChecksTest>::new_wasm_gc_test_run_wasm_turbofan_ref_cast_no_checks_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2845,8 +2180,7 @@ impl WasmGCTestRunWasmLiftoffRefCastNoChecksTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            &raw const WASM_GC_TEST_RUN_WASM_LIFTOFF_REF_CAST_NO_CHECKS_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(WASM_GC_TEST_RUN_WASM_LIFTOFF_REF_CAST_NO_CHECKS_TEST_VTABLE);
     }
 
     #[inline]
@@ -2857,8 +2191,7 @@ impl WasmGCTestRunWasmTurbofanRefCastNoChecksTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            &raw const WASM_GC_TEST_RUN_WASM_TURBOFAN_REF_CAST_NO_CHECKS_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(WASM_GC_TEST_RUN_WASM_TURBOFAN_REF_CAST_NO_CHECKS_TEST_VTABLE);
     }
 
     #[inline]
@@ -2928,11 +2261,7 @@ pub unsafe fn run_wasm_ref_cast_abstract_no_checks(execution_tier: TestExecution
     rt::object!(tester = WasmGCTester::construct(execution_tier));
     let struct_type = WasmGCTester::define_struct(
         tester,
-        InitializerListValueType {
-            __begin: &[pair::<ValueType, bool>::with_u1_independent_value_type(WASM_I32, true)]
-                as *const [pair<ValueType, bool>; 1] as *const pair<ValueType, bool>,
-            __size: 1,
-        },
+        initializer_list::of(&[pair::<ValueType, bool>::with_u1_independent_value_type(WASM_I32, true)]),
         NO_SUPER_TYPE,
         false,
     );
@@ -2940,33 +2269,27 @@ pub unsafe fn run_wasm_ref_cast_abstract_no_checks(execution_tier: TestExecution
     let test_successful = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
-        initializer_list::<ValueType> {
-            __begin: &[WASM_ANY_REF.base.to_value_type()] as *const [ValueType; 1] as *const ValueType,
-            __size: 1,
-        },
-        initializer_list::<u8> {
-            __begin: &[
-                GC_PREFIX as u8,
-                EXPR_STRUCT_NEW_DEFAULT as u8,
-                to_byte_module_type_index(struct_index),
-                EXPR_LOCAL_SET as u8,
-                0u8,
-                EXPR_LOCAL_GET as u8,
-                0u8,
-                GC_PREFIX as u8,
-                EXPR_REF_CAST as u8,
-                to_byte_value_type_code(STRUCT_REF_CODE),
-                GC_PREFIX as u8,
-                EXPR_REF_CAST as u8,
-                to_byte_module_type_index(struct_index),
-                GC_PREFIX as u8,
-                EXPR_STRUCT_GET as u8,
-                to_byte_module_type_index(struct_index),
-                0u8,
-                EXPR_END as u8,
-            ] as *const [u8; 18] as *const u8,
-            __size: 18,
-        },
+        initializer_list::of(&[WASM_ANY_REF.base.to_value_type()]),
+        initializer_list::of(&[
+            GC_PREFIX as u8,
+            EXPR_STRUCT_NEW_DEFAULT as u8,
+            to_byte_module_type_index(struct_index),
+            EXPR_LOCAL_SET as u8,
+            0,
+            EXPR_LOCAL_GET as u8,
+            0,
+            GC_PREFIX as u8,
+            EXPR_REF_CAST as u8,
+            to_byte_value_type_code(STRUCT_REF_CODE),
+            GC_PREFIX as u8,
+            EXPR_REF_CAST as u8,
+            to_byte_module_type_index(struct_index),
+            GC_PREFIX as u8,
+            EXPR_STRUCT_GET as u8,
+            to_byte_module_type_index(struct_index),
+            0,
+            EXPR_END as u8,
+        ]),
     );
     WasmGCTester::compile_module(tester);
     WasmGCTester::check_result(tester, test_successful as u32, 0);
@@ -2987,31 +2310,20 @@ pub static WASM_GC_TEST_RUN_WASM_LIFTOFF_REF_CAST_ABSTRACT_NO_CHECKS_TEST_TEST_I
 
 pub unsafe fn start_wasm_gc_test_run_wasm_liftoff_ref_cast_abstract_no_checks_test_test_info() {
     *WASM_GC_TEST_RUN_WASM_LIFTOFF_REF_CAST_ABSTRACT_NO_CHECKS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrWasmGCTestRunWasmLiftoffRefCastAbstractNoChecksTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"RunWasmLiftoff_RefCastAbstractNoChecks".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    594,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                594,
+            ))
+            .0,
             get_type_id_wasm_execution_test_base(),
             SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
                 c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
@@ -3021,10 +2333,16 @@ pub unsafe fn start_wasm_gc_test_run_wasm_liftoff_ref_cast_abstract_no_checks_te
                 c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
                 594,
             ),
-            UniquePtrWasmGCTestRunWasmLiftoffRefCastAbstractNoChecksTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<WasmGCTestRunWasmLiftoffRefCastAbstractNoChecksTest>>(TestFactoryImplVtable::<WasmGCTestRunWasmLiftoffRefCastAbstractNoChecksTest>::new_wasm_gc_test_run_wasm_liftoff_ref_cast_abstract_no_checks_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrWasmGCTestRunWasmLiftoffRefCastAbstractNoChecksTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<WasmGCTestRunWasmLiftoffRefCastAbstractNoChecksTest>,
+                    UniquePtrWasmGCTestRunWasmLiftoffRefCastAbstractNoChecksTest,
+                >(TestFactoryImpl::<
+                    WasmGCTestRunWasmLiftoffRefCastAbstractNoChecksTest,
+                >::new_wasm_gc_test_run_wasm_liftoff_ref_cast_abstract_no_checks_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -3044,31 +2362,20 @@ pub static WASM_GC_TEST_RUN_WASM_TURBOFAN_REF_CAST_ABSTRACT_NO_CHECKS_TEST_TEST_
 
 pub unsafe fn start_wasm_gc_test_run_wasm_turbofan_ref_cast_abstract_no_checks_test_test_info() {
     *WASM_GC_TEST_RUN_WASM_TURBOFAN_REF_CAST_ABSTRACT_NO_CHECKS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrWasmGCTestRunWasmTurbofanRefCastAbstractNoChecksTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"RunWasmTurbofan_RefCastAbstractNoChecks".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    594,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                594,
+            ))
+            .0,
             get_type_id_wasm_execution_test_base(),
             SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
                 c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
@@ -3078,10 +2385,16 @@ pub unsafe fn start_wasm_gc_test_run_wasm_turbofan_ref_cast_abstract_no_checks_t
                 c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
                 594,
             ),
-            UniquePtrWasmGCTestRunWasmTurbofanRefCastAbstractNoChecksTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<WasmGCTestRunWasmTurbofanRefCastAbstractNoChecksTest>>(TestFactoryImplVtable::<WasmGCTestRunWasmTurbofanRefCastAbstractNoChecksTest>::new_wasm_gc_test_run_wasm_turbofan_ref_cast_abstract_no_checks_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrWasmGCTestRunWasmTurbofanRefCastAbstractNoChecksTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<WasmGCTestRunWasmTurbofanRefCastAbstractNoChecksTest>,
+                    UniquePtrWasmGCTestRunWasmTurbofanRefCastAbstractNoChecksTest,
+                >(TestFactoryImpl::<
+                    WasmGCTestRunWasmTurbofanRefCastAbstractNoChecksTest,
+                >::new_wasm_gc_test_run_wasm_turbofan_ref_cast_abstract_no_checks_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -3091,8 +2404,7 @@ impl WasmGCTestRunWasmLiftoffRefCastAbstractNoChecksTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const WASM_GC_TEST_RUN_WASM_LIFTOFF_REF_CAST_ABSTRACT_NO_CHECKS_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(WASM_GC_TEST_RUN_WASM_LIFTOFF_REF_CAST_ABSTRACT_NO_CHECKS_TEST_VTABLE);
     }
 
     #[inline]
@@ -3104,8 +2416,7 @@ impl WasmGCTestRunWasmTurbofanRefCastAbstractNoChecksTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const WASM_GC_TEST_RUN_WASM_TURBOFAN_REF_CAST_ABSTRACT_NO_CHECKS_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(WASM_GC_TEST_RUN_WASM_TURBOFAN_REF_CAST_ABSTRACT_NO_CHECKS_TEST_VTABLE);
     }
 
     #[inline]
@@ -3176,22 +2487,14 @@ pub unsafe fn run_wasm_br_on_cast(execution_tier: TestExecutionTier) {
     rt::object!(tester = WasmGCTester::construct(execution_tier));
     let type_ = WasmGCTester::define_struct(
         tester,
-        InitializerListValueType {
-            __begin: &[pair::<ValueType, bool>::with_u1_independent_value_type(WASM_I32, true)]
-                as *const [pair<ValueType, bool>; 1] as *const pair<ValueType, bool>,
-            __size: 1,
-        },
+        initializer_list::of(&[pair::<ValueType, bool>::with_u1_independent_value_type(WASM_I32, true)]),
         NO_SUPER_TYPE,
         false,
     );
     let type_index = type_.ref_index();
     let other_type = WasmGCTester::define_struct(
         tester,
-        InitializerListValueType {
-            __begin: &[pair::<ValueType, bool>::with_u1_independent_value_type(WASM_F32, true)]
-                as *const [pair<ValueType, bool>; 1] as *const pair<ValueType, bool>,
-            __size: 1,
-        },
+        initializer_list::of(&[pair::<ValueType, bool>::with_u1_independent_value_type(WASM_F32, true)]),
         NO_SUPER_TYPE,
         false,
     );
@@ -3204,93 +2507,86 @@ pub unsafe fn run_wasm_br_on_cast(execution_tier: TestExecutionTier) {
     let test_struct_static = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
-        initializer_list::<ValueType> {
-            __begin: &[WASM_I32.to_value_type(), WASM_STRUCT_REF.base.to_value_type()] as *const [ValueType; 2]
-                as *const ValueType,
-            __size: 2,
-        },
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_BLOCK as u8,
-                if matches!(ValueType::ref_null(type_).base.kind(), ValueKind::Ref) { REF_CODE } else { REF_NULL_CODE },
-                (HeapType::code(&ValueType::ref_null(type_).heap_type()) & 0x7f) as u8,
-                EXPR_I32_CONST as u8,
-                (111 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((111i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((111i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((111i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((111i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_LOCAL_SET as u8,
-                0u8,
-                EXPR_F32_CONST as u8,
-                bit_cast::<f32, i32>(&(1.0f64 as f32)) as u8,
-                (bit_cast::<f32, u32>(&(1.0f64 as f32)) >> 8) as u8,
-                (bit_cast::<f32, u32>(&(1.0f64 as f32)) >> 16) as u8,
-                (bit_cast::<f32, u32>(&(1.0f64 as f32)) >> 24) as u8,
-                GC_PREFIX as u8,
-                EXPR_STRUCT_NEW as u8,
-                to_byte_module_type_index(other_type_index),
-                EXPR_LOCAL_SET as u8,
-                1u8,
-                EXPR_LOCAL_GET as u8,
-                1u8,
-                GC_PREFIX as u8,
-                EXPR_BR_ON_CAST as u8,
-                1u8,
-                0u8,
-                to_byte_value_type_code(STRUCT_REF_CODE),
-                to_byte_module_type_index(type_index),
-                EXPR_DROP as u8,
-                EXPR_I32_CONST as u8,
-                (221 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((221i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((221i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((221i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((221i32 >> 28) & ((1 << 7) - 1)) as u8,
-                /* (Final result) - 1 */ EXPR_LOCAL_SET as u8,
-                0u8,
-                EXPR_I32_CONST as u8,
-                (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((1i32 >> 28) & ((1 << 7) - 1)) as u8,
-                GC_PREFIX as u8,
-                EXPR_STRUCT_NEW as u8,
-                to_byte_module_type_index(type_index),
-                EXPR_LOCAL_SET as u8,
-                1u8,
-                EXPR_LOCAL_GET as u8,
-                1u8,
-                GC_PREFIX as u8,
-                EXPR_BR_ON_CAST as u8,
-                1u8,
-                0u8,
-                to_byte_value_type_code(STRUCT_REF_CODE),
-                to_byte_module_type_index(type_index),
-                GC_PREFIX as u8,
-                EXPR_REF_CAST as u8,
-                to_byte_module_type_index(type_index),
-                EXPR_I32_CONST as u8,
-                (77 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((333i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((333i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((333i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((333i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_LOCAL_SET as u8,
-                0u8,
-                EXPR_END as u8,
-                GC_PREFIX as u8,
-                EXPR_STRUCT_GET as u8,
-                to_byte_module_type_index(type_index),
-                0u8,
-                EXPR_LOCAL_GET as u8,
-                0u8,
-                EXPR_I32_ADD as u8,
-                EXPR_END as u8,
-            ] as *const [u8; 77] as *const u8,
-            __size: 77,
-        },
+        initializer_list::of(&[WASM_I32.to_value_type(), WASM_STRUCT_REF.base.to_value_type()]),
+        initializer_list::of(&[
+            EXPR_BLOCK as u8,
+            if matches!(ValueType::ref_null(type_).base.kind(), ValueKind::Ref) { REF_CODE } else { REF_NULL_CODE },
+            (HeapType::code(&ValueType::ref_null(type_).heap_type()) & 0x7f) as u8,
+            EXPR_I32_CONST as u8,
+            (111 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((111i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((111i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((111i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((111i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_LOCAL_SET as u8,
+            0,
+            EXPR_F32_CONST as u8,
+            bit_cast::<f32, i32>(&(1.0f64 as f32)) as u8,
+            (bit_cast::<f32, u32>(&(1.0f64 as f32)) >> 8) as u8,
+            (bit_cast::<f32, u32>(&(1.0f64 as f32)) >> 16) as u8,
+            (bit_cast::<f32, u32>(&(1.0f64 as f32)) >> 24) as u8,
+            GC_PREFIX as u8,
+            EXPR_STRUCT_NEW as u8,
+            to_byte_module_type_index(other_type_index),
+            EXPR_LOCAL_SET as u8,
+            1,
+            EXPR_LOCAL_GET as u8,
+            1,
+            GC_PREFIX as u8,
+            EXPR_BR_ON_CAST as u8,
+            1,
+            0,
+            to_byte_value_type_code(STRUCT_REF_CODE),
+            to_byte_module_type_index(type_index),
+            EXPR_DROP as u8,
+            EXPR_I32_CONST as u8,
+            (221 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((221i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((221i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((221i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((221i32 >> 28) & ((1 << 7) - 1)) as u8,
+            /* (Final result) - 1 */ EXPR_LOCAL_SET as u8,
+            0,
+            EXPR_I32_CONST as u8,
+            (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((1i32 >> 28) & ((1 << 7) - 1)) as u8,
+            GC_PREFIX as u8,
+            EXPR_STRUCT_NEW as u8,
+            to_byte_module_type_index(type_index),
+            EXPR_LOCAL_SET as u8,
+            1,
+            EXPR_LOCAL_GET as u8,
+            1,
+            GC_PREFIX as u8,
+            EXPR_BR_ON_CAST as u8,
+            1,
+            0,
+            to_byte_value_type_code(STRUCT_REF_CODE),
+            to_byte_module_type_index(type_index),
+            GC_PREFIX as u8,
+            EXPR_REF_CAST as u8,
+            to_byte_module_type_index(type_index),
+            EXPR_I32_CONST as u8,
+            (77 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((333i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((333i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((333i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((333i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_LOCAL_SET as u8,
+            0,
+            EXPR_END as u8,
+            GC_PREFIX as u8,
+            EXPR_STRUCT_GET as u8,
+            to_byte_module_type_index(type_index),
+            0,
+            EXPR_LOCAL_GET as u8,
+            0,
+            EXPR_I32_ADD as u8,
+            EXPR_END as u8,
+        ]),
     );
     // Pipe a struct through a local so it's statically typed as
     // structref.
@@ -3300,178 +2596,157 @@ pub unsafe fn run_wasm_br_on_cast(execution_tier: TestExecutionTier) {
     let test_struct_static_null = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
-        initializer_list::<ValueType> {
-            __begin: &[WASM_I32.to_value_type(), WASM_STRUCT_REF.base.to_value_type()] as *const [ValueType; 2]
-                as *const ValueType,
-            __size: 2,
-        },
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_BLOCK as u8,
-                if matches!(ValueType::ref_null(type_).base.kind(), ValueKind::Ref) { REF_CODE } else { REF_NULL_CODE },
-                (HeapType::code(&ValueType::ref_null(type_).heap_type()) & 0x7f) as u8,
-                EXPR_I32_CONST as u8,
-                (111 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((111i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((111i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((111i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((111i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_LOCAL_SET as u8,
-                0u8,
-                EXPR_F32_CONST as u8,
-                bit_cast::<f32, i32>(&(1.0f64 as f32)) as u8,
-                (bit_cast::<f32, u32>(&(1.0f64 as f32)) >> 8) as u8,
-                (bit_cast::<f32, u32>(&(1.0f64 as f32)) >> 16) as u8,
-                (bit_cast::<f32, u32>(&(1.0f64 as f32)) >> 24) as u8,
-                GC_PREFIX as u8,
-                EXPR_STRUCT_NEW as u8,
-                to_byte_module_type_index(other_type_index),
-                EXPR_LOCAL_SET as u8,
-                1u8,
-                EXPR_LOCAL_GET as u8,
-                1u8,
-                GC_PREFIX as u8,
-                EXPR_BR_ON_CAST as u8,
-                1u8,
-                0u8,
-                to_byte_value_type_code(STRUCT_REF_CODE),
-                to_byte_module_type_index(type_index),
-                EXPR_DROP as u8,
-                EXPR_I32_CONST as u8,
-                (221 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((221i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((221i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((221i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((221i32 >> 28) & ((1 << 7) - 1)) as u8,
-                /* (Final result) - 1 */ EXPR_LOCAL_SET as u8,
-                0u8,
-                EXPR_I32_CONST as u8,
-                (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((1i32 >> 28) & ((1 << 7) - 1)) as u8,
-                GC_PREFIX as u8,
-                EXPR_STRUCT_NEW as u8,
-                to_byte_module_type_index(type_index),
-                EXPR_LOCAL_SET as u8,
-                1u8,
-                EXPR_LOCAL_GET as u8,
-                1u8,
-                GC_PREFIX as u8,
-                EXPR_BR_ON_CAST as u8,
-                3u8,
-                0u8,
-                to_byte_value_type_code(STRUCT_REF_CODE),
-                to_byte_module_type_index(type_index),
-                GC_PREFIX as u8,
-                EXPR_REF_CAST as u8,
-                to_byte_module_type_index(type_index),
-                EXPR_I32_CONST as u8,
-                (77 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((333i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((333i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((333i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((333i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_LOCAL_SET as u8,
-                0u8,
-                EXPR_END as u8,
-                GC_PREFIX as u8,
-                EXPR_STRUCT_GET as u8,
-                to_byte_module_type_index(type_index),
-                0u8,
-                EXPR_LOCAL_GET as u8,
-                0u8,
-                EXPR_I32_ADD as u8,
-                EXPR_END as u8,
-            ] as *const [u8; 77] as *const u8,
-            __size: 77,
-        },
+        initializer_list::of(&[WASM_I32.to_value_type(), WASM_STRUCT_REF.base.to_value_type()]),
+        initializer_list::of(&[
+            EXPR_BLOCK as u8,
+            if matches!(ValueType::ref_null(type_).base.kind(), ValueKind::Ref) { REF_CODE } else { REF_NULL_CODE },
+            (HeapType::code(&ValueType::ref_null(type_).heap_type()) & 0x7f) as u8,
+            EXPR_I32_CONST as u8,
+            (111 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((111i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((111i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((111i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((111i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_LOCAL_SET as u8,
+            0,
+            EXPR_F32_CONST as u8,
+            bit_cast::<f32, i32>(&(1.0f64 as f32)) as u8,
+            (bit_cast::<f32, u32>(&(1.0f64 as f32)) >> 8) as u8,
+            (bit_cast::<f32, u32>(&(1.0f64 as f32)) >> 16) as u8,
+            (bit_cast::<f32, u32>(&(1.0f64 as f32)) >> 24) as u8,
+            GC_PREFIX as u8,
+            EXPR_STRUCT_NEW as u8,
+            to_byte_module_type_index(other_type_index),
+            EXPR_LOCAL_SET as u8,
+            1,
+            EXPR_LOCAL_GET as u8,
+            1,
+            GC_PREFIX as u8,
+            EXPR_BR_ON_CAST as u8,
+            1,
+            0,
+            to_byte_value_type_code(STRUCT_REF_CODE),
+            to_byte_module_type_index(type_index),
+            EXPR_DROP as u8,
+            EXPR_I32_CONST as u8,
+            (221 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((221i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((221i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((221i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((221i32 >> 28) & ((1 << 7) - 1)) as u8,
+            /* (Final result) - 1 */ EXPR_LOCAL_SET as u8,
+            0,
+            EXPR_I32_CONST as u8,
+            (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((1i32 >> 28) & ((1 << 7) - 1)) as u8,
+            GC_PREFIX as u8,
+            EXPR_STRUCT_NEW as u8,
+            to_byte_module_type_index(type_index),
+            EXPR_LOCAL_SET as u8,
+            1,
+            EXPR_LOCAL_GET as u8,
+            1,
+            GC_PREFIX as u8,
+            EXPR_BR_ON_CAST as u8,
+            3,
+            0,
+            to_byte_value_type_code(STRUCT_REF_CODE),
+            to_byte_module_type_index(type_index),
+            GC_PREFIX as u8,
+            EXPR_REF_CAST as u8,
+            to_byte_module_type_index(type_index),
+            EXPR_I32_CONST as u8,
+            (77 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((333i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((333i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((333i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((333i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_LOCAL_SET as u8,
+            0,
+            EXPR_END as u8,
+            GC_PREFIX as u8,
+            EXPR_STRUCT_GET as u8,
+            to_byte_module_type_index(type_index),
+            0,
+            EXPR_LOCAL_GET as u8,
+            0,
+            EXPR_I32_ADD as u8,
+            EXPR_END as u8,
+        ]),
     );
     // Not taken for nullref.
     let test_null = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
-        initializer_list::<ValueType> {
-            __begin: &[WASM_I32.to_value_type(), WASM_STRUCT_REF.base.to_value_type()] as *const [ValueType; 2]
-                as *const ValueType,
-            __size: 2,
-        },
-        initializer_list::<u8> {
-            __begin: &[
-                /* Traps */ EXPR_BLOCK as u8,
-                if matches!(ValueType::ref_null(type_).base.kind(), ValueKind::Ref) { REF_CODE } else { REF_NULL_CODE },
-                (HeapType::code(&ValueType::ref_null(type_).heap_type()) & 0x7f) as u8,
-                EXPR_I32_CONST as u8,
-                (111 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((111i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((111i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((111i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((111i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_LOCAL_SET as u8,
-                0u8,
-                /* Put a nullref onto the value stack. */ EXPR_LOCAL_GET as u8,
-                1u8,
-                GC_PREFIX as u8,
-                EXPR_BR_ON_CAST as u8,
-                1u8,
-                0u8,
-                to_byte_value_type_code(STRUCT_REF_CODE),
-                to_byte_module_type_index(type_index),
-                GC_PREFIX as u8,
-                EXPR_REF_CAST as u8,
-                to_byte_module_type_index(type_index),
-                EXPR_END as u8,
-                EXPR_DROP as u8,
-                EXPR_LOCAL_GET as u8,
-                0u8,
-                EXPR_END as u8,
-            ] as *const [u8; 27] as *const u8,
-            __size: 27,
-        },
+        initializer_list::of(&[WASM_I32.to_value_type(), WASM_STRUCT_REF.base.to_value_type()]),
+        initializer_list::of(&[
+            /* Traps */ EXPR_BLOCK as u8,
+            if matches!(ValueType::ref_null(type_).base.kind(), ValueKind::Ref) { REF_CODE } else { REF_NULL_CODE },
+            (HeapType::code(&ValueType::ref_null(type_).heap_type()) & 0x7f) as u8,
+            EXPR_I32_CONST as u8,
+            (111 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((111i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((111i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((111i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((111i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_LOCAL_SET as u8,
+            0,
+            /* Put a nullref onto the value stack. */ EXPR_LOCAL_GET as u8,
+            1,
+            GC_PREFIX as u8,
+            EXPR_BR_ON_CAST as u8,
+            1,
+            0,
+            to_byte_value_type_code(STRUCT_REF_CODE),
+            to_byte_module_type_index(type_index),
+            GC_PREFIX as u8,
+            EXPR_REF_CAST as u8,
+            to_byte_module_type_index(type_index),
+            EXPR_END as u8,
+            EXPR_DROP as u8,
+            EXPR_LOCAL_GET as u8,
+            0,
+            EXPR_END as u8,
+        ]),
     );
     // "br_on_cast null" also branches on null, treating it as a successful cast.
     // Taken for nullref with br_on_cast null.
     let test_null_null = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
-        initializer_list::<ValueType> {
-            __begin: &[WASM_I32.to_value_type(), WASM_STRUCT_REF.base.to_value_type()] as *const [ValueType; 2]
-                as *const ValueType,
-            __size: 2,
-        },
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_BLOCK as u8,
-                if matches!(ValueType::ref_null(type_).base.kind(), ValueKind::Ref) { REF_CODE } else { REF_NULL_CODE },
-                (HeapType::code(&ValueType::ref_null(type_).heap_type()) & 0x7f) as u8,
-                EXPR_I32_CONST as u8,
-                (111 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((111i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((111i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((111i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((111i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_LOCAL_SET as u8,
-                0u8,
-                /* Put a nullref onto the value stack. */ EXPR_LOCAL_GET as u8,
-                1u8,
-                GC_PREFIX as u8,
-                EXPR_BR_ON_CAST as u8,
-                3u8,
-                0u8,
-                to_byte_value_type_code(STRUCT_REF_CODE),
-                to_byte_module_type_index(type_index),
-                GC_PREFIX as u8,
-                EXPR_REF_CAST as u8,
-                to_byte_module_type_index(type_index),
-                EXPR_END as u8,
-                EXPR_DROP as u8,
-                EXPR_LOCAL_GET as u8,
-                0u8,
-                EXPR_END as u8,
-            ] as *const [u8; 27] as *const u8,
-            __size: 27,
-        },
+        initializer_list::of(&[WASM_I32.to_value_type(), WASM_STRUCT_REF.base.to_value_type()]),
+        initializer_list::of(&[
+            EXPR_BLOCK as u8,
+            if matches!(ValueType::ref_null(type_).base.kind(), ValueKind::Ref) { REF_CODE } else { REF_NULL_CODE },
+            (HeapType::code(&ValueType::ref_null(type_).heap_type()) & 0x7f) as u8,
+            EXPR_I32_CONST as u8,
+            (111 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((111i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((111i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((111i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((111i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_LOCAL_SET as u8,
+            0,
+            /* Put a nullref onto the value stack. */ EXPR_LOCAL_GET as u8,
+            1,
+            GC_PREFIX as u8,
+            EXPR_BR_ON_CAST as u8,
+            3,
+            0,
+            to_byte_value_type_code(STRUCT_REF_CODE),
+            to_byte_module_type_index(type_index),
+            GC_PREFIX as u8,
+            EXPR_REF_CAST as u8,
+            to_byte_module_type_index(type_index),
+            EXPR_END as u8,
+            EXPR_DROP as u8,
+            EXPR_LOCAL_GET as u8,
+            0,
+            EXPR_END as u8,
+        ]),
     );
     // The inner block should take the early branch with a struct
     // on the stack.
@@ -3481,55 +2756,48 @@ pub unsafe fn run_wasm_br_on_cast(execution_tier: TestExecutionTier) {
     let typed_after_branch = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
-        initializer_list::<ValueType> {
-            __begin: &[WASM_I32.to_value_type(), WASM_STRUCT_REF.base.to_value_type()] as *const [ValueType; 2]
-                as *const ValueType,
-            __size: 2,
-        },
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_I32_CONST as u8,
-                (42 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((42i32 >> 28) & ((1 << 7) - 1)) as u8,
-                GC_PREFIX as u8,
-                EXPR_STRUCT_NEW as u8,
-                to_byte_module_type_index(type_index),
-                EXPR_LOCAL_SET as u8,
-                1u8,
-                EXPR_BLOCK as u8,
-                I32_CODE,
-                EXPR_BLOCK as u8,
-                if matches!(ValueType::ref_(type_).base.kind(), ValueKind::Ref) { REF_CODE } else { REF_NULL_CODE },
-                (HeapType::code(&ValueType::ref_(type_).heap_type()) & 0x7f) as u8,
-                EXPR_LOCAL_GET as u8,
-                1u8,
-                GC_PREFIX as u8,
-                EXPR_BR_ON_CAST as u8,
-                1u8,
-                0u8,
-                to_byte_value_type_code(STRUCT_REF_CODE),
-                to_byte_module_type_index(type_index),
-                EXPR_I32_CONST as u8,
-                (123 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((123i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((123i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((123i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((123i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_BR as u8,
-                1u8,
-                EXPR_END as u8,
-                GC_PREFIX as u8,
-                EXPR_STRUCT_GET as u8,
-                to_byte_module_type_index(type_index),
-                0u8,
-                EXPR_END as u8,
-                EXPR_END as u8,
-            ] as *const [u8; 39] as *const u8,
-            __size: 39,
-        },
+        initializer_list::of(&[WASM_I32.to_value_type(), WASM_STRUCT_REF.base.to_value_type()]),
+        initializer_list::of(&[
+            EXPR_I32_CONST as u8,
+            (42 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((42i32 >> 28) & ((1 << 7) - 1)) as u8,
+            GC_PREFIX as u8,
+            EXPR_STRUCT_NEW as u8,
+            to_byte_module_type_index(type_index),
+            EXPR_LOCAL_SET as u8,
+            1,
+            EXPR_BLOCK as u8,
+            I32_CODE,
+            EXPR_BLOCK as u8,
+            if matches!(ValueType::ref_(type_).base.kind(), ValueKind::Ref) { REF_CODE } else { REF_NULL_CODE },
+            (HeapType::code(&ValueType::ref_(type_).heap_type()) & 0x7f) as u8,
+            EXPR_LOCAL_GET as u8,
+            1,
+            GC_PREFIX as u8,
+            EXPR_BR_ON_CAST as u8,
+            1,
+            0,
+            to_byte_value_type_code(STRUCT_REF_CODE),
+            to_byte_module_type_index(type_index),
+            EXPR_I32_CONST as u8,
+            (123 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((123i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((123i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((123i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((123i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_BR as u8,
+            1,
+            EXPR_END as u8,
+            GC_PREFIX as u8,
+            EXPR_STRUCT_GET as u8,
+            to_byte_module_type_index(type_index),
+            0,
+            EXPR_END as u8,
+            EXPR_END as u8,
+        ]),
     );
     WasmGCTester::compile_module(tester);
     WasmGCTester::check_result(tester, test_struct_static as u32, 222);
@@ -3553,45 +2821,7 @@ pub static WASM_GC_TEST_RUN_WASM_LIFTOFF_BR_ON_CAST_TEST_TEST_INFO: rt::Late<*mu
 
 pub unsafe fn start_wasm_gc_test_run_wasm_liftoff_br_on_cast_test_test_info() {
     *WASM_GC_TEST_RUN_WASM_LIFTOFF_BR_ON_CAST_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrWasmGCTestRunWasmLiftoffBrOnCastTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_BrOnCast".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    614,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                614,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                614,
-            ),
-            UniquePtrWasmGCTestRunWasmLiftoffBrOnCastTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<WasmGCTestRunWasmLiftoffBrOnCastTest>>(TestFactoryImplVtable::<WasmGCTestRunWasmLiftoffBrOnCastTest>::new_wasm_gc_test_run_wasm_liftoff_br_on_cast_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_BrOnCast".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 614)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 614), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 614), UniquePtrWasmGCTestRunWasmLiftoffBrOnCastTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmGCTestRunWasmLiftoffBrOnCastTest>, UniquePtrWasmGCTestRunWasmLiftoffBrOnCastTest>(TestFactoryImpl::<WasmGCTestRunWasmLiftoffBrOnCastTest>::new_wasm_gc_test_run_wasm_liftoff_br_on_cast_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3609,45 +2839,7 @@ pub static WASM_GC_TEST_RUN_WASM_TURBOFAN_BR_ON_CAST_TEST_TEST_INFO: rt::Late<*m
 
 pub unsafe fn start_wasm_gc_test_run_wasm_turbofan_br_on_cast_test_test_info() {
     *WASM_GC_TEST_RUN_WASM_TURBOFAN_BR_ON_CAST_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrWasmGCTestRunWasmTurbofanBrOnCastTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_BrOnCast".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    614,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                614,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                614,
-            ),
-            UniquePtrWasmGCTestRunWasmTurbofanBrOnCastTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<WasmGCTestRunWasmTurbofanBrOnCastTest>>(TestFactoryImplVtable::<WasmGCTestRunWasmTurbofanBrOnCastTest>::new_wasm_gc_test_run_wasm_turbofan_br_on_cast_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_BrOnCast".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 614)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 614), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 614), UniquePtrWasmGCTestRunWasmTurbofanBrOnCastTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmGCTestRunWasmTurbofanBrOnCastTest>, UniquePtrWasmGCTestRunWasmTurbofanBrOnCastTest>(TestFactoryImpl::<WasmGCTestRunWasmTurbofanBrOnCastTest>::new_wasm_gc_test_run_wasm_turbofan_br_on_cast_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3655,8 +2847,7 @@ impl WasmGCTestRunWasmLiftoffBrOnCastTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            &raw const WASM_GC_TEST_RUN_WASM_LIFTOFF_BR_ON_CAST_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(WASM_GC_TEST_RUN_WASM_LIFTOFF_BR_ON_CAST_TEST_VTABLE);
     }
 
     #[inline]
@@ -3667,8 +2858,7 @@ impl WasmGCTestRunWasmTurbofanBrOnCastTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            &raw const WASM_GC_TEST_RUN_WASM_TURBOFAN_BR_ON_CAST_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(WASM_GC_TEST_RUN_WASM_TURBOFAN_BR_ON_CAST_TEST_VTABLE);
     }
 
     #[inline]
@@ -3737,24 +2927,17 @@ pub unsafe fn run_wasm_br_on_cast_fail(execution_tier: TestExecutionTier) {
     rt::object!(tester = WasmGCTester::construct(execution_tier));
     let heaptype0 = WasmGCTester::define_struct(
         tester,
-        InitializerListValueType {
-            __begin: &[pair::<ValueType, bool>::with_u1_independent_value_type(WASM_I32, true)]
-                as *const [pair<ValueType, bool>; 1] as *const pair<ValueType, bool>,
-            __size: 1,
-        },
+        initializer_list::of(&[pair::<ValueType, bool>::with_u1_independent_value_type(WASM_I32, true)]),
         NO_SUPER_TYPE,
         false,
     );
     let type0 = heaptype0.ref_index();
     let heaptype1 = WasmGCTester::define_struct(
         tester,
-        InitializerListValueType {
-            __begin: &[
-                pair::<ValueType, bool>::with_u1_independent_value_type(WASM_I64, true),
-                pair::<ValueType, bool>::with_u1_independent_value_type(WASM_I32, true),
-            ] as *const [pair<ValueType, bool>; 2] as *const pair<ValueType, bool>,
-            __size: 2,
-        },
+        initializer_list::of(&[
+            pair::<ValueType, bool>::with_u1_independent_value_type(WASM_I64, true),
+            pair::<ValueType, bool>::with_u1_independent_value_type(WASM_I32, true),
+        ]),
         NO_SUPER_TYPE,
         false,
     );
@@ -3765,333 +2948,303 @@ pub unsafe fn run_wasm_br_on_cast_fail(execution_tier: TestExecutionTier) {
     let branch_taken = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
-        initializer_list::<ValueType> {
-            __begin: &[WASM_STRUCT_REF.base.to_value_type()] as *const [ValueType; 1] as *const ValueType,
-            __size: 1,
-        },
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_I64_CONST as u8,
-                (10 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((10isize >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((10isize >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((10isize >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((10isize >> 28) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((10isize >> 35) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((10isize >> 42) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((10isize >> 49) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((10isize >> 56) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((10isize >> 63) & ((1 << 7) - 1)) as u8,
-                EXPR_I32_CONST as u8,
-                ((field1_value & ((1 << 7) - 1)) | 0x80) as u8,
-                (((field1_value >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((field1_value >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((field1_value >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((field1_value >> 28) & ((1 << 7) - 1)) as u8,
-                GC_PREFIX as u8,
-                EXPR_STRUCT_NEW as u8,
-                to_byte_module_type_index(type1),
-                EXPR_LOCAL_SET as u8,
-                0u8,
-                EXPR_BLOCK as u8,
-                VOID_CODE,
-                EXPR_BLOCK as u8,
-                if matches!(WASM_STRUCT_REF.base.base.kind(), ValueKind::Ref) { REF_CODE } else { REF_NULL_CODE },
-                (HeapType::code(&WASM_STRUCT_REF.heap_type()) & 0x7f) as u8,
-                EXPR_LOCAL_GET as u8,
-                0u8,
-                GC_PREFIX as u8,
-                EXPR_BR_ON_CAST_FAIL as u8,
-                1u8,
-                0u8,
-                to_byte_value_type_code(STRUCT_REF_CODE),
-                to_byte_module_type_index(type0),
-                GC_PREFIX as u8,
-                EXPR_STRUCT_GET as u8,
-                to_byte_module_type_index(type0),
-                0u8,
-                EXPR_RETURN as u8,
-                EXPR_END as u8,
-                EXPR_BR_ON_NULL as u8,
-                0u8,
-                GC_PREFIX as u8,
-                EXPR_REF_CAST as u8,
-                to_byte_module_type_index(type1),
-                GC_PREFIX as u8,
-                EXPR_STRUCT_GET as u8,
-                to_byte_module_type_index(type1),
-                1u8,
-                EXPR_RETURN as u8,
-                EXPR_END as u8,
-                EXPR_I32_CONST as u8,
-                ((null_value & ((1 << 7) - 1)) | 0x80) as u8,
-                (((null_value >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((null_value >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((null_value >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((null_value >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_END as u8,
-            ] as *const [u8; 59] as *const u8,
-            __size: 59,
-        },
+        initializer_list::of(&[WASM_STRUCT_REF.base.to_value_type()]),
+        initializer_list::of(&[
+            EXPR_I64_CONST as u8,
+            (10 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((10isize >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((10isize >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((10isize >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((10isize >> 28) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((10isize >> 35) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((10isize >> 42) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((10isize >> 49) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((10isize >> 56) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((10isize >> 63) & ((1 << 7) - 1)) as u8,
+            EXPR_I32_CONST as u8,
+            ((field1_value & ((1 << 7) - 1)) | 0x80) as u8,
+            (((field1_value >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((field1_value >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((field1_value >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((field1_value >> 28) & ((1 << 7) - 1)) as u8,
+            GC_PREFIX as u8,
+            EXPR_STRUCT_NEW as u8,
+            to_byte_module_type_index(type1),
+            EXPR_LOCAL_SET as u8,
+            0,
+            EXPR_BLOCK as u8,
+            VOID_CODE,
+            EXPR_BLOCK as u8,
+            if matches!(WASM_STRUCT_REF.base.base.kind(), ValueKind::Ref) { REF_CODE } else { REF_NULL_CODE },
+            (HeapType::code(&WASM_STRUCT_REF.heap_type()) & 0x7f) as u8,
+            EXPR_LOCAL_GET as u8,
+            0,
+            GC_PREFIX as u8,
+            EXPR_BR_ON_CAST_FAIL as u8,
+            1,
+            0,
+            to_byte_value_type_code(STRUCT_REF_CODE),
+            to_byte_module_type_index(type0),
+            GC_PREFIX as u8,
+            EXPR_STRUCT_GET as u8,
+            to_byte_module_type_index(type0),
+            0,
+            EXPR_RETURN as u8,
+            EXPR_END as u8,
+            EXPR_BR_ON_NULL as u8,
+            0,
+            GC_PREFIX as u8,
+            EXPR_REF_CAST as u8,
+            to_byte_module_type_index(type1),
+            GC_PREFIX as u8,
+            EXPR_STRUCT_GET as u8,
+            to_byte_module_type_index(type1),
+            1,
+            EXPR_RETURN as u8,
+            EXPR_END as u8,
+            EXPR_I32_CONST as u8,
+            ((null_value & ((1 << 7) - 1)) | 0x80) as u8,
+            (((null_value >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((null_value >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((null_value >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((null_value >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_END as u8,
+        ]),
     );
     let branch_not_taken = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
-        initializer_list::<ValueType> {
-            __begin: &[WASM_STRUCT_REF.base.to_value_type()] as *const [ValueType; 1] as *const ValueType,
-            __size: 1,
-        },
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_I32_CONST as u8,
-                ((field0_value & ((1 << 7) - 1)) | 0x80) as u8,
-                (((field0_value >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((field0_value >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((field0_value >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((field0_value >> 28) & ((1 << 7) - 1)) as u8,
-                GC_PREFIX as u8,
-                EXPR_STRUCT_NEW as u8,
-                to_byte_module_type_index(type0),
-                EXPR_LOCAL_SET as u8,
-                0u8,
-                EXPR_BLOCK as u8,
-                VOID_CODE,
-                EXPR_BLOCK as u8,
-                if matches!(WASM_STRUCT_REF.base.base.kind(), ValueKind::Ref) { REF_CODE } else { REF_NULL_CODE },
-                (HeapType::code(&WASM_STRUCT_REF.heap_type()) & 0x7f) as u8,
-                EXPR_LOCAL_GET as u8,
-                0u8,
-                GC_PREFIX as u8,
-                EXPR_BR_ON_CAST_FAIL as u8,
-                1u8,
-                0u8,
-                to_byte_value_type_code(STRUCT_REF_CODE),
-                to_byte_module_type_index(type0),
-                GC_PREFIX as u8,
-                EXPR_STRUCT_GET as u8,
-                to_byte_module_type_index(type0),
-                0u8,
-                EXPR_RETURN as u8,
-                EXPR_END as u8,
-                EXPR_BR_ON_NULL as u8,
-                0u8,
-                GC_PREFIX as u8,
-                EXPR_REF_CAST as u8,
-                to_byte_module_type_index(type1),
-                GC_PREFIX as u8,
-                EXPR_STRUCT_GET as u8,
-                to_byte_module_type_index(type1),
-                1u8,
-                EXPR_RETURN as u8,
-                EXPR_END as u8,
-                EXPR_I32_CONST as u8,
-                ((null_value & ((1 << 7) - 1)) | 0x80) as u8,
-                (((null_value >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((null_value >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((null_value >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((null_value >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_END as u8,
-            ] as *const [u8; 48] as *const u8,
-            __size: 48,
-        },
+        initializer_list::of(&[WASM_STRUCT_REF.base.to_value_type()]),
+        initializer_list::of(&[
+            EXPR_I32_CONST as u8,
+            ((field0_value & ((1 << 7) - 1)) | 0x80) as u8,
+            (((field0_value >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((field0_value >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((field0_value >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((field0_value >> 28) & ((1 << 7) - 1)) as u8,
+            GC_PREFIX as u8,
+            EXPR_STRUCT_NEW as u8,
+            to_byte_module_type_index(type0),
+            EXPR_LOCAL_SET as u8,
+            0,
+            EXPR_BLOCK as u8,
+            VOID_CODE,
+            EXPR_BLOCK as u8,
+            if matches!(WASM_STRUCT_REF.base.base.kind(), ValueKind::Ref) { REF_CODE } else { REF_NULL_CODE },
+            (HeapType::code(&WASM_STRUCT_REF.heap_type()) & 0x7f) as u8,
+            EXPR_LOCAL_GET as u8,
+            0,
+            GC_PREFIX as u8,
+            EXPR_BR_ON_CAST_FAIL as u8,
+            1,
+            0,
+            to_byte_value_type_code(STRUCT_REF_CODE),
+            to_byte_module_type_index(type0),
+            GC_PREFIX as u8,
+            EXPR_STRUCT_GET as u8,
+            to_byte_module_type_index(type0),
+            0,
+            EXPR_RETURN as u8,
+            EXPR_END as u8,
+            EXPR_BR_ON_NULL as u8,
+            0,
+            GC_PREFIX as u8,
+            EXPR_REF_CAST as u8,
+            to_byte_module_type_index(type1),
+            GC_PREFIX as u8,
+            EXPR_STRUCT_GET as u8,
+            to_byte_module_type_index(type1),
+            1,
+            EXPR_RETURN as u8,
+            EXPR_END as u8,
+            EXPR_I32_CONST as u8,
+            ((null_value & ((1 << 7) - 1)) | 0x80) as u8,
+            (((null_value >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((null_value >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((null_value >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((null_value >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_END as u8,
+        ]),
     );
     let null = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
-        initializer_list::<ValueType> {
-            __begin: &[WASM_STRUCT_REF.base.to_value_type()] as *const [ValueType; 1] as *const ValueType,
-            __size: 1,
-        },
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_REF_NULL as u8,
-                to_byte_module_type_index(type0),
-                EXPR_LOCAL_SET as u8,
-                0u8,
-                EXPR_BLOCK as u8,
-                VOID_CODE,
-                EXPR_BLOCK as u8,
-                if matches!(WASM_STRUCT_REF.base.base.kind(), ValueKind::Ref) { REF_CODE } else { REF_NULL_CODE },
-                (HeapType::code(&WASM_STRUCT_REF.heap_type()) & 0x7f) as u8,
-                EXPR_LOCAL_GET as u8,
-                0u8,
-                GC_PREFIX as u8,
-                EXPR_BR_ON_CAST_FAIL as u8,
-                1u8,
-                0u8,
-                to_byte_value_type_code(STRUCT_REF_CODE),
-                to_byte_module_type_index(type0),
-                GC_PREFIX as u8,
-                EXPR_STRUCT_GET as u8,
-                to_byte_module_type_index(type0),
-                0u8,
-                EXPR_RETURN as u8,
-                EXPR_END as u8,
-                EXPR_BR_ON_NULL as u8,
-                0u8,
-                GC_PREFIX as u8,
-                EXPR_REF_CAST as u8,
-                to_byte_module_type_index(type1),
-                GC_PREFIX as u8,
-                EXPR_STRUCT_GET as u8,
-                to_byte_module_type_index(type1),
-                1u8,
-                EXPR_RETURN as u8,
-                EXPR_END as u8,
-                EXPR_I32_CONST as u8,
-                ((null_value & ((1 << 7) - 1)) | 0x80) as u8,
-                (((null_value >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((null_value >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((null_value >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((null_value >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_END as u8,
-            ] as *const [u8; 41] as *const u8,
-            __size: 41,
-        },
+        initializer_list::of(&[WASM_STRUCT_REF.base.to_value_type()]),
+        initializer_list::of(&[
+            EXPR_REF_NULL as u8,
+            to_byte_module_type_index(type0),
+            EXPR_LOCAL_SET as u8,
+            0,
+            EXPR_BLOCK as u8,
+            VOID_CODE,
+            EXPR_BLOCK as u8,
+            if matches!(WASM_STRUCT_REF.base.base.kind(), ValueKind::Ref) { REF_CODE } else { REF_NULL_CODE },
+            (HeapType::code(&WASM_STRUCT_REF.heap_type()) & 0x7f) as u8,
+            EXPR_LOCAL_GET as u8,
+            0,
+            GC_PREFIX as u8,
+            EXPR_BR_ON_CAST_FAIL as u8,
+            1,
+            0,
+            to_byte_value_type_code(STRUCT_REF_CODE),
+            to_byte_module_type_index(type0),
+            GC_PREFIX as u8,
+            EXPR_STRUCT_GET as u8,
+            to_byte_module_type_index(type0),
+            0,
+            EXPR_RETURN as u8,
+            EXPR_END as u8,
+            EXPR_BR_ON_NULL as u8,
+            0,
+            GC_PREFIX as u8,
+            EXPR_REF_CAST as u8,
+            to_byte_module_type_index(type1),
+            GC_PREFIX as u8,
+            EXPR_STRUCT_GET as u8,
+            to_byte_module_type_index(type1),
+            1,
+            EXPR_RETURN as u8,
+            EXPR_END as u8,
+            EXPR_I32_CONST as u8,
+            ((null_value & ((1 << 7) - 1)) | 0x80) as u8,
+            (((null_value >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((null_value >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((null_value >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((null_value >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_END as u8,
+        ]),
     );
     let unrelated_types = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
-        initializer_list::<ValueType> {
-            __begin: &[ValueType::ref_null(heaptype1)] as *const [ValueType; 1] as *const ValueType,
-            __size: 1,
-        },
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_I64_CONST as u8,
-                (10 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((10isize >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((10isize >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((10isize >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((10isize >> 28) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((10isize >> 35) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((10isize >> 42) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((10isize >> 49) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((10isize >> 56) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((10isize >> 63) & ((1 << 7) - 1)) as u8,
-                EXPR_I32_CONST as u8,
-                ((field1_value & ((1 << 7) - 1)) | 0x80) as u8,
-                (((field1_value >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((field1_value >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((field1_value >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((field1_value >> 28) & ((1 << 7) - 1)) as u8,
-                GC_PREFIX as u8,
-                EXPR_STRUCT_NEW as u8,
-                to_byte_module_type_index(type1),
-                EXPR_LOCAL_SET as u8,
-                0u8,
-                EXPR_BLOCK as u8,
-                VOID_CODE,
-                EXPR_BLOCK as u8,
-                if matches!(WASM_STRUCT_REF.base.base.kind(), ValueKind::Ref) { REF_CODE } else { REF_NULL_CODE },
-                (HeapType::code(&WASM_STRUCT_REF.heap_type()) & 0x7f) as u8,
-                EXPR_LOCAL_GET as u8,
-                0u8,
-                GC_PREFIX as u8,
-                EXPR_BR_ON_CAST_FAIL as u8,
-                1u8,
-                0u8,
-                to_byte_value_type_code(STRUCT_REF_CODE),
-                to_byte_module_type_index(type0),
-                GC_PREFIX as u8,
-                EXPR_STRUCT_GET as u8,
-                to_byte_module_type_index(type0),
-                0u8,
-                EXPR_RETURN as u8,
-                EXPR_END as u8,
-                EXPR_BR_ON_NULL as u8,
-                0u8,
-                GC_PREFIX as u8,
-                EXPR_REF_CAST as u8,
-                to_byte_module_type_index(type1),
-                GC_PREFIX as u8,
-                EXPR_STRUCT_GET as u8,
-                to_byte_module_type_index(type1),
-                1u8,
-                EXPR_RETURN as u8,
-                EXPR_END as u8,
-                EXPR_I32_CONST as u8,
-                ((null_value & ((1 << 7) - 1)) | 0x80) as u8,
-                (((null_value >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((null_value >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((null_value >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((null_value >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_END as u8,
-            ] as *const [u8; 59] as *const u8,
-            __size: 59,
-        },
+        initializer_list::of(&[ValueType::ref_null(heaptype1)]),
+        initializer_list::of(&[
+            EXPR_I64_CONST as u8,
+            (10 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((10isize >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((10isize >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((10isize >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((10isize >> 28) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((10isize >> 35) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((10isize >> 42) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((10isize >> 49) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((10isize >> 56) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((10isize >> 63) & ((1 << 7) - 1)) as u8,
+            EXPR_I32_CONST as u8,
+            ((field1_value & ((1 << 7) - 1)) | 0x80) as u8,
+            (((field1_value >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((field1_value >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((field1_value >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((field1_value >> 28) & ((1 << 7) - 1)) as u8,
+            GC_PREFIX as u8,
+            EXPR_STRUCT_NEW as u8,
+            to_byte_module_type_index(type1),
+            EXPR_LOCAL_SET as u8,
+            0,
+            EXPR_BLOCK as u8,
+            VOID_CODE,
+            EXPR_BLOCK as u8,
+            if matches!(WASM_STRUCT_REF.base.base.kind(), ValueKind::Ref) { REF_CODE } else { REF_NULL_CODE },
+            (HeapType::code(&WASM_STRUCT_REF.heap_type()) & 0x7f) as u8,
+            EXPR_LOCAL_GET as u8,
+            0,
+            GC_PREFIX as u8,
+            EXPR_BR_ON_CAST_FAIL as u8,
+            1,
+            0,
+            to_byte_value_type_code(STRUCT_REF_CODE),
+            to_byte_module_type_index(type0),
+            GC_PREFIX as u8,
+            EXPR_STRUCT_GET as u8,
+            to_byte_module_type_index(type0),
+            0,
+            EXPR_RETURN as u8,
+            EXPR_END as u8,
+            EXPR_BR_ON_NULL as u8,
+            0,
+            GC_PREFIX as u8,
+            EXPR_REF_CAST as u8,
+            to_byte_module_type_index(type1),
+            GC_PREFIX as u8,
+            EXPR_STRUCT_GET as u8,
+            to_byte_module_type_index(type1),
+            1,
+            EXPR_RETURN as u8,
+            EXPR_END as u8,
+            EXPR_I32_CONST as u8,
+            ((null_value & ((1 << 7) - 1)) | 0x80) as u8,
+            (((null_value >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((null_value >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((null_value >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((null_value >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_END as u8,
+        ]),
     );
     let branch_taken_static = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
-        initializer_list::<ValueType> {
-            __begin: &[WASM_STRUCT_REF.base.to_value_type()] as *const [ValueType; 1] as *const ValueType,
-            __size: 1,
-        },
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_I64_CONST as u8,
-                (10 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((10isize >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((10isize >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((10isize >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((10isize >> 28) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((10isize >> 35) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((10isize >> 42) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((10isize >> 49) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((10isize >> 56) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((10isize >> 63) & ((1 << 7) - 1)) as u8,
-                EXPR_I32_CONST as u8,
-                ((field1_value & ((1 << 7) - 1)) | 0x80) as u8,
-                (((field1_value >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((field1_value >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((field1_value >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((field1_value >> 28) & ((1 << 7) - 1)) as u8,
-                GC_PREFIX as u8,
-                EXPR_STRUCT_NEW as u8,
-                to_byte_module_type_index(type1),
-                EXPR_LOCAL_SET as u8,
-                0u8,
-                EXPR_BLOCK as u8,
-                VOID_CODE,
-                EXPR_BLOCK as u8,
-                if matches!(WASM_STRUCT_REF.base.base.kind(), ValueKind::Ref) { REF_CODE } else { REF_NULL_CODE },
-                (HeapType::code(&WASM_STRUCT_REF.heap_type()) & 0x7f) as u8,
-                EXPR_LOCAL_GET as u8,
-                0u8,
-                GC_PREFIX as u8,
-                EXPR_BR_ON_CAST_FAIL as u8,
-                1u8,
-                0u8,
-                to_byte_value_type_code(STRUCT_REF_CODE),
-                to_byte_module_type_index(type0),
-                GC_PREFIX as u8,
-                EXPR_STRUCT_GET as u8,
-                to_byte_module_type_index(type0),
-                0u8,
-                EXPR_RETURN as u8,
-                EXPR_END as u8,
-                EXPR_BR_ON_NULL as u8,
-                0u8,
-                GC_PREFIX as u8,
-                EXPR_REF_CAST as u8,
-                to_byte_module_type_index(type1),
-                GC_PREFIX as u8,
-                EXPR_STRUCT_GET as u8,
-                to_byte_module_type_index(type1),
-                1u8,
-                EXPR_RETURN as u8,
-                EXPR_END as u8,
-                EXPR_I32_CONST as u8,
-                ((null_value & ((1 << 7) - 1)) | 0x80) as u8,
-                (((null_value >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((null_value >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((null_value >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((null_value >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_END as u8,
-            ] as *const [u8; 59] as *const u8,
-            __size: 59,
-        },
+        initializer_list::of(&[WASM_STRUCT_REF.base.to_value_type()]),
+        initializer_list::of(&[
+            EXPR_I64_CONST as u8,
+            (10 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((10isize >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((10isize >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((10isize >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((10isize >> 28) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((10isize >> 35) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((10isize >> 42) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((10isize >> 49) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((10isize >> 56) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((10isize >> 63) & ((1 << 7) - 1)) as u8,
+            EXPR_I32_CONST as u8,
+            ((field1_value & ((1 << 7) - 1)) | 0x80) as u8,
+            (((field1_value >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((field1_value >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((field1_value >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((field1_value >> 28) & ((1 << 7) - 1)) as u8,
+            GC_PREFIX as u8,
+            EXPR_STRUCT_NEW as u8,
+            to_byte_module_type_index(type1),
+            EXPR_LOCAL_SET as u8,
+            0,
+            EXPR_BLOCK as u8,
+            VOID_CODE,
+            EXPR_BLOCK as u8,
+            if matches!(WASM_STRUCT_REF.base.base.kind(), ValueKind::Ref) { REF_CODE } else { REF_NULL_CODE },
+            (HeapType::code(&WASM_STRUCT_REF.heap_type()) & 0x7f) as u8,
+            EXPR_LOCAL_GET as u8,
+            0,
+            GC_PREFIX as u8,
+            EXPR_BR_ON_CAST_FAIL as u8,
+            1,
+            0,
+            to_byte_value_type_code(STRUCT_REF_CODE),
+            to_byte_module_type_index(type0),
+            GC_PREFIX as u8,
+            EXPR_STRUCT_GET as u8,
+            to_byte_module_type_index(type0),
+            0,
+            EXPR_RETURN as u8,
+            EXPR_END as u8,
+            EXPR_BR_ON_NULL as u8,
+            0,
+            GC_PREFIX as u8,
+            EXPR_REF_CAST as u8,
+            to_byte_module_type_index(type1),
+            GC_PREFIX as u8,
+            EXPR_STRUCT_GET as u8,
+            to_byte_module_type_index(type1),
+            1,
+            EXPR_RETURN as u8,
+            EXPR_END as u8,
+            EXPR_I32_CONST as u8,
+            ((null_value & ((1 << 7) - 1)) | 0x80) as u8,
+            (((null_value >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((null_value >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((null_value >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((null_value >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_END as u8,
+        ]),
     );
     WasmGCTester::compile_module(tester);
     WasmGCTester::check_result(tester, branch_taken as u32, field1_value);
@@ -4115,45 +3268,7 @@ pub static WASM_GC_TEST_RUN_WASM_LIFTOFF_BR_ON_CAST_FAIL_TEST_TEST_INFO: rt::Lat
 
 pub unsafe fn start_wasm_gc_test_run_wasm_liftoff_br_on_cast_fail_test_test_info() {
     *WASM_GC_TEST_RUN_WASM_LIFTOFF_BR_ON_CAST_FAIL_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrWasmGCTestRunWasmLiftoffBrOnCastFailTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_BrOnCastFail".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    710,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                710,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                710,
-            ),
-            UniquePtrWasmGCTestRunWasmLiftoffBrOnCastFailTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<WasmGCTestRunWasmLiftoffBrOnCastFailTest>>(TestFactoryImplVtable::<WasmGCTestRunWasmLiftoffBrOnCastFailTest>::new_wasm_gc_test_run_wasm_liftoff_br_on_cast_fail_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_BrOnCastFail".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 710)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 710), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 710), UniquePtrWasmGCTestRunWasmLiftoffBrOnCastFailTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmGCTestRunWasmLiftoffBrOnCastFailTest>, UniquePtrWasmGCTestRunWasmLiftoffBrOnCastFailTest>(TestFactoryImpl::<WasmGCTestRunWasmLiftoffBrOnCastFailTest>::new_wasm_gc_test_run_wasm_liftoff_br_on_cast_fail_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4171,45 +3286,7 @@ pub static WASM_GC_TEST_RUN_WASM_TURBOFAN_BR_ON_CAST_FAIL_TEST_TEST_INFO: rt::La
 
 pub unsafe fn start_wasm_gc_test_run_wasm_turbofan_br_on_cast_fail_test_test_info() {
     *WASM_GC_TEST_RUN_WASM_TURBOFAN_BR_ON_CAST_FAIL_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrWasmGCTestRunWasmTurbofanBrOnCastFailTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_BrOnCastFail".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    710,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                710,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                710,
-            ),
-            UniquePtrWasmGCTestRunWasmTurbofanBrOnCastFailTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<WasmGCTestRunWasmTurbofanBrOnCastFailTest>>(TestFactoryImplVtable::<WasmGCTestRunWasmTurbofanBrOnCastFailTest>::new_wasm_gc_test_run_wasm_turbofan_br_on_cast_fail_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_BrOnCastFail".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 710)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 710), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 710), UniquePtrWasmGCTestRunWasmTurbofanBrOnCastFailTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmGCTestRunWasmTurbofanBrOnCastFailTest>, UniquePtrWasmGCTestRunWasmTurbofanBrOnCastFailTest>(TestFactoryImpl::<WasmGCTestRunWasmTurbofanBrOnCastFailTest>::new_wasm_gc_test_run_wasm_turbofan_br_on_cast_fail_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4217,8 +3294,7 @@ impl WasmGCTestRunWasmLiftoffBrOnCastFailTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            &raw const WASM_GC_TEST_RUN_WASM_LIFTOFF_BR_ON_CAST_FAIL_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(WASM_GC_TEST_RUN_WASM_LIFTOFF_BR_ON_CAST_FAIL_TEST_VTABLE);
     }
 
     #[inline]
@@ -4229,8 +3305,7 @@ impl WasmGCTestRunWasmTurbofanBrOnCastFailTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            &raw const WASM_GC_TEST_RUN_WASM_TURBOFAN_BR_ON_CAST_FAIL_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(WASM_GC_TEST_RUN_WASM_TURBOFAN_BR_ON_CAST_FAIL_TEST_VTABLE);
     }
 
     #[inline]
@@ -4299,13 +3374,10 @@ pub unsafe fn run_wasm_wasm_ref_eq(execution_tier: TestExecutionTier) {
     rt::object!(tester = WasmGCTester::construct(execution_tier));
     let type_ = WasmGCTester::define_struct(
         tester,
-        InitializerListValueType {
-            __begin: &[
-                pair::<ValueType, bool>::with_u1_independent_value_type(WASM_I32, true),
-                pair::<ValueType, bool>::with_u1_independent_value_type(WASM_I32, true),
-            ] as *const [pair<ValueType, bool>; 2] as *const pair<ValueType, bool>,
-            __size: 2,
-        },
+        initializer_list::of(&[
+            pair::<ValueType, bool>::with_u1_independent_value_type(WASM_I32, true),
+            pair::<ValueType, bool>::with_u1_independent_value_type(WASM_I32, true),
+        ]),
         NO_SUPER_TYPE,
         false,
     );
@@ -4320,97 +3392,91 @@ pub unsafe fn run_wasm_wasm_ref_eq(execution_tier: TestExecutionTier) {
     let func = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
-        initializer_list::<ValueType> {
-            __begin: &[ref_null_type] as *const [ValueType; 1] as *const ValueType,
-            __size: 1,
-        },
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_I32_CONST as u8,
-                (55 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((55i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((55i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((55i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((55i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_I32_CONST as u8,
-                (66 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((66i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((66i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((66i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((66i32 >> 28) & ((1 << 7) - 1)) as u8,
-                GC_PREFIX as u8,
-                EXPR_STRUCT_NEW as u8,
-                to_byte_module_type_index(type_index),
-                EXPR_LOCAL_SET as u8,
-                local_index,
-                EXPR_LOCAL_GET as u8,
-                local_index,
-                EXPR_LOCAL_GET as u8,
-                local_index,
-                EXPR_REF_EQ as u8,
-                EXPR_I32_CONST as u8,
-                (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((0i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_I32_SHL as u8,
-                EXPR_LOCAL_GET as u8,
-                local_index,
-                EXPR_I32_CONST as u8,
-                (55 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((55i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((55i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((55i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((55i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_I32_CONST as u8,
-                (66 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((66i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((66i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((66i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((66i32 >> 28) & ((1 << 7) - 1)) as u8,
-                GC_PREFIX as u8,
-                EXPR_STRUCT_NEW as u8,
-                to_byte_module_type_index(type_index),
-                EXPR_REF_EQ as u8,
-                EXPR_I32_CONST as u8,
-                (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((1i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_I32_SHL as u8,
-                EXPR_LOCAL_GET as u8,
-                local_index,
-                EXPR_REF_NULL as u8,
-                to_byte_module_type_index(type_index),
-                EXPR_REF_EQ as u8,
-                EXPR_I32_CONST as u8,
-                (2 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((2i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((2i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((2i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((2i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_I32_SHL as u8,
-                EXPR_REF_NULL as u8,
-                to_byte_module_type_index(type_index),
-                EXPR_REF_NULL as u8,
-                to_byte_module_type_index(type_index),
-                EXPR_REF_EQ as u8,
-                EXPR_I32_CONST as u8,
-                (3 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((3i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((3i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((3i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((3i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_I32_SHL as u8,
-                EXPR_I32_ADD as u8,
-                EXPR_I32_ADD as u8,
-                EXPR_I32_ADD as u8,
-                EXPR_END as u8,
-            ] as *const [u8; 82] as *const u8,
-            __size: 82,
-        },
+        initializer_list::of(&[ref_null_type]),
+        initializer_list::of(&[
+            EXPR_I32_CONST as u8,
+            (55 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((55i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((55i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((55i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((55i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_I32_CONST as u8,
+            (66 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((66i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((66i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((66i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((66i32 >> 28) & ((1 << 7) - 1)) as u8,
+            GC_PREFIX as u8,
+            EXPR_STRUCT_NEW as u8,
+            to_byte_module_type_index(type_index),
+            EXPR_LOCAL_SET as u8,
+            local_index,
+            EXPR_LOCAL_GET as u8,
+            local_index,
+            EXPR_LOCAL_GET as u8,
+            local_index,
+            EXPR_REF_EQ as u8,
+            EXPR_I32_CONST as u8,
+            (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((0i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_I32_SHL as u8,
+            EXPR_LOCAL_GET as u8,
+            local_index,
+            EXPR_I32_CONST as u8,
+            (55 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((55i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((55i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((55i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((55i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_I32_CONST as u8,
+            (66 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((66i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((66i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((66i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((66i32 >> 28) & ((1 << 7) - 1)) as u8,
+            GC_PREFIX as u8,
+            EXPR_STRUCT_NEW as u8,
+            to_byte_module_type_index(type_index),
+            EXPR_REF_EQ as u8,
+            EXPR_I32_CONST as u8,
+            (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((1i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_I32_SHL as u8,
+            EXPR_LOCAL_GET as u8,
+            local_index,
+            EXPR_REF_NULL as u8,
+            to_byte_module_type_index(type_index),
+            EXPR_REF_EQ as u8,
+            EXPR_I32_CONST as u8,
+            (2 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((2i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((2i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((2i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((2i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_I32_SHL as u8,
+            EXPR_REF_NULL as u8,
+            to_byte_module_type_index(type_index),
+            EXPR_REF_NULL as u8,
+            to_byte_module_type_index(type_index),
+            EXPR_REF_EQ as u8,
+            EXPR_I32_CONST as u8,
+            (3 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((3i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((3i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((3i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((3i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_I32_SHL as u8,
+            EXPR_I32_ADD as u8,
+            EXPR_I32_ADD as u8,
+            EXPR_I32_ADD as u8,
+            EXPR_END as u8,
+        ]),
     );
     WasmGCTester::compile_module(tester);
     WasmGCTester::check_result(tester, func as u32, 9);
@@ -4430,45 +3496,7 @@ pub static WASM_GC_TEST_RUN_WASM_LIFTOFF_WASM_REF_EQ_TEST_TEST_INFO: rt::Late<*m
 
 pub unsafe fn start_wasm_gc_test_run_wasm_liftoff_wasm_ref_eq_test_test_info() {
     *WASM_GC_TEST_RUN_WASM_LIFTOFF_WASM_REF_EQ_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrWasmGCTestRunWasmLiftoffWasmRefEqTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_WasmRefEq".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    779,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                779,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                779,
-            ),
-            UniquePtrWasmGCTestRunWasmLiftoffWasmRefEqTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<WasmGCTestRunWasmLiftoffWasmRefEqTest>>(TestFactoryImplVtable::<WasmGCTestRunWasmLiftoffWasmRefEqTest>::new_wasm_gc_test_run_wasm_liftoff_wasm_ref_eq_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_WasmRefEq".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 779)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 779), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 779), UniquePtrWasmGCTestRunWasmLiftoffWasmRefEqTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmGCTestRunWasmLiftoffWasmRefEqTest>, UniquePtrWasmGCTestRunWasmLiftoffWasmRefEqTest>(TestFactoryImpl::<WasmGCTestRunWasmLiftoffWasmRefEqTest>::new_wasm_gc_test_run_wasm_liftoff_wasm_ref_eq_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4486,45 +3514,7 @@ pub static WASM_GC_TEST_RUN_WASM_TURBOFAN_WASM_REF_EQ_TEST_TEST_INFO: rt::Late<*
 
 pub unsafe fn start_wasm_gc_test_run_wasm_turbofan_wasm_ref_eq_test_test_info() {
     *WASM_GC_TEST_RUN_WASM_TURBOFAN_WASM_REF_EQ_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrWasmGCTestRunWasmTurbofanWasmRefEqTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_WasmRefEq".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    779,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                779,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                779,
-            ),
-            UniquePtrWasmGCTestRunWasmTurbofanWasmRefEqTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<WasmGCTestRunWasmTurbofanWasmRefEqTest>>(TestFactoryImplVtable::<WasmGCTestRunWasmTurbofanWasmRefEqTest>::new_wasm_gc_test_run_wasm_turbofan_wasm_ref_eq_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_WasmRefEq".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 779)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 779), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 779), UniquePtrWasmGCTestRunWasmTurbofanWasmRefEqTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmGCTestRunWasmTurbofanWasmRefEqTest>, UniquePtrWasmGCTestRunWasmTurbofanWasmRefEqTest>(TestFactoryImpl::<WasmGCTestRunWasmTurbofanWasmRefEqTest>::new_wasm_gc_test_run_wasm_turbofan_wasm_ref_eq_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4532,8 +3522,7 @@ impl WasmGCTestRunWasmLiftoffWasmRefEqTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            &raw const WASM_GC_TEST_RUN_WASM_LIFTOFF_WASM_REF_EQ_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(WASM_GC_TEST_RUN_WASM_LIFTOFF_WASM_REF_EQ_TEST_VTABLE);
     }
 
     #[inline]
@@ -4544,8 +3533,7 @@ impl WasmGCTestRunWasmTurbofanWasmRefEqTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            &raw const WASM_GC_TEST_RUN_WASM_TURBOFAN_WASM_REF_EQ_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(WASM_GC_TEST_RUN_WASM_TURBOFAN_WASM_REF_EQ_TEST_VTABLE);
     }
 
     #[inline]
@@ -4614,14 +3602,11 @@ pub unsafe fn run_wasm_wasm_packed_struct_u(execution_tier: TestExecutionTier) {
     rt::object!(tester = WasmGCTester::construct(execution_tier));
     let type_ = WasmGCTester::define_struct(
         tester,
-        InitializerListValueType {
-            __begin: &[
-                pair::<ValueType, bool>::with_u1_independent_value_type(WASM_I8, true),
-                pair::<ValueType, bool>::with_u1_independent_value_type(WASM_I16, true),
-                pair::<ValueType, bool>::with_u1_independent_value_type(WASM_I32, true),
-            ] as *const [pair<ValueType, bool>; 3] as *const pair<ValueType, bool>,
-            __size: 3,
-        },
+        initializer_list::of(&[
+            pair::<ValueType, bool>::with_u1_independent_value_type(WASM_I8, true),
+            pair::<ValueType, bool>::with_u1_independent_value_type(WASM_I16, true),
+            pair::<ValueType, bool>::with_u1_independent_value_type(WASM_I32, true),
+        ]),
         NO_SUPER_TYPE,
         false,
     );
@@ -4633,88 +3618,76 @@ pub unsafe fn run_wasm_wasm_packed_struct_u(execution_tier: TestExecutionTier) {
     let f0 = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
-        initializer_list::<ValueType> {
-            __begin: &[struct_type] as *const [ValueType; 1] as *const ValueType,
-            __size: 1,
-        },
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_I32_CONST as u8,
-                ((expected_output_0 & ((1 << 7) - 1)) | 0x80) as u8,
-                (((expected_output_0 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((expected_output_0 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((expected_output_0 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((expected_output_0 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_I32_CONST as u8,
-                ((expected_output_1 & ((1 << 7) - 1)) | 0x80) as u8,
-                (((expected_output_1 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((expected_output_1 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((expected_output_1 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((expected_output_1 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_I32_CONST as u8,
-                (120 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((0x12345678i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((0x12345678i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((0x12345678i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((0x12345678i32 >> 28) & ((1 << 7) - 1)) as u8,
-                GC_PREFIX as u8,
-                EXPR_STRUCT_NEW as u8,
-                to_byte_module_type_index(type_index),
-                EXPR_LOCAL_SET as u8,
-                local_index,
-                EXPR_LOCAL_GET as u8,
-                local_index,
-                GC_PREFIX as u8,
-                EXPR_STRUCT_GET_U as u8,
-                to_byte_module_type_index(type_index),
-                0u8,
-                EXPR_END as u8,
-            ] as *const [u8; 30] as *const u8,
-            __size: 30,
-        },
+        initializer_list::of(&[struct_type]),
+        initializer_list::of(&[
+            EXPR_I32_CONST as u8,
+            ((expected_output_0 & ((1 << 7) - 1)) | 0x80) as u8,
+            (((expected_output_0 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((expected_output_0 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((expected_output_0 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((expected_output_0 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_I32_CONST as u8,
+            ((expected_output_1 & ((1 << 7) - 1)) | 0x80) as u8,
+            (((expected_output_1 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((expected_output_1 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((expected_output_1 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((expected_output_1 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_I32_CONST as u8,
+            (120 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((0x12345678i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0x12345678i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0x12345678i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((0x12345678i32 >> 28) & ((1 << 7) - 1)) as u8,
+            GC_PREFIX as u8,
+            EXPR_STRUCT_NEW as u8,
+            to_byte_module_type_index(type_index),
+            EXPR_LOCAL_SET as u8,
+            local_index,
+            EXPR_LOCAL_GET as u8,
+            local_index,
+            GC_PREFIX as u8,
+            EXPR_STRUCT_GET_U as u8,
+            to_byte_module_type_index(type_index),
+            0,
+            EXPR_END as u8,
+        ]),
     );
     let f1 = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
-        initializer_list::<ValueType> {
-            __begin: &[struct_type] as *const [ValueType; 1] as *const ValueType,
-            __size: 1,
-        },
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_I32_CONST as u8,
-                ((expected_output_0 & ((1 << 7) - 1)) | 0x80) as u8,
-                (((expected_output_0 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((expected_output_0 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((expected_output_0 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((expected_output_0 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_I32_CONST as u8,
-                ((expected_output_1 & ((1 << 7) - 1)) | 0x80) as u8,
-                (((expected_output_1 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((expected_output_1 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((expected_output_1 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((expected_output_1 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_I32_CONST as u8,
-                (120 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((0x12345678i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((0x12345678i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((0x12345678i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((0x12345678i32 >> 28) & ((1 << 7) - 1)) as u8,
-                GC_PREFIX as u8,
-                EXPR_STRUCT_NEW as u8,
-                to_byte_module_type_index(type_index),
-                EXPR_LOCAL_SET as u8,
-                local_index,
-                EXPR_LOCAL_GET as u8,
-                local_index,
-                GC_PREFIX as u8,
-                EXPR_STRUCT_GET_U as u8,
-                to_byte_module_type_index(type_index),
-                1u8,
-                EXPR_END as u8,
-            ] as *const [u8; 30] as *const u8,
-            __size: 30,
-        },
+        initializer_list::of(&[struct_type]),
+        initializer_list::of(&[
+            EXPR_I32_CONST as u8,
+            ((expected_output_0 & ((1 << 7) - 1)) | 0x80) as u8,
+            (((expected_output_0 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((expected_output_0 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((expected_output_0 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((expected_output_0 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_I32_CONST as u8,
+            ((expected_output_1 & ((1 << 7) - 1)) | 0x80) as u8,
+            (((expected_output_1 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((expected_output_1 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((expected_output_1 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((expected_output_1 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_I32_CONST as u8,
+            (120 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((0x12345678i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0x12345678i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0x12345678i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((0x12345678i32 >> 28) & ((1 << 7) - 1)) as u8,
+            GC_PREFIX as u8,
+            EXPR_STRUCT_NEW as u8,
+            to_byte_module_type_index(type_index),
+            EXPR_LOCAL_SET as u8,
+            local_index,
+            EXPR_LOCAL_GET as u8,
+            local_index,
+            GC_PREFIX as u8,
+            EXPR_STRUCT_GET_U as u8,
+            to_byte_module_type_index(type_index),
+            1,
+            EXPR_END as u8,
+        ]),
     );
     WasmGCTester::compile_module(tester);
     WasmGCTester::check_result(tester, f0 as u32, expected_output_0 as u8 as i32);
@@ -4736,45 +3709,7 @@ pub static WASM_GC_TEST_RUN_WASM_LIFTOFF_WASM_PACKED_STRUCT_U_TEST_TEST_INFO: rt
 
 pub unsafe fn start_wasm_gc_test_run_wasm_liftoff_wasm_packed_struct_u_test_test_info() {
     *WASM_GC_TEST_RUN_WASM_LIFTOFF_WASM_PACKED_STRUCT_U_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrWasmGCTestRunWasmLiftoffWasmPackedStructUTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_WasmPackedStructU".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    817,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                817,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                817,
-            ),
-            UniquePtrWasmGCTestRunWasmLiftoffWasmPackedStructUTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<WasmGCTestRunWasmLiftoffWasmPackedStructUTest>>(TestFactoryImplVtable::<WasmGCTestRunWasmLiftoffWasmPackedStructUTest>::new_wasm_gc_test_run_wasm_liftoff_wasm_packed_struct_u_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_WasmPackedStructU".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 817)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 817), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 817), UniquePtrWasmGCTestRunWasmLiftoffWasmPackedStructUTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmGCTestRunWasmLiftoffWasmPackedStructUTest>, UniquePtrWasmGCTestRunWasmLiftoffWasmPackedStructUTest>(TestFactoryImpl::<WasmGCTestRunWasmLiftoffWasmPackedStructUTest>::new_wasm_gc_test_run_wasm_liftoff_wasm_packed_struct_u_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4793,45 +3728,7 @@ pub static WASM_GC_TEST_RUN_WASM_TURBOFAN_WASM_PACKED_STRUCT_U_TEST_TEST_INFO: r
 
 pub unsafe fn start_wasm_gc_test_run_wasm_turbofan_wasm_packed_struct_u_test_test_info() {
     *WASM_GC_TEST_RUN_WASM_TURBOFAN_WASM_PACKED_STRUCT_U_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrWasmGCTestRunWasmTurbofanWasmPackedStructUTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_WasmPackedStructU".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    817,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                817,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                817,
-            ),
-            UniquePtrWasmGCTestRunWasmTurbofanWasmPackedStructUTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<WasmGCTestRunWasmTurbofanWasmPackedStructUTest>>(TestFactoryImplVtable::<WasmGCTestRunWasmTurbofanWasmPackedStructUTest>::new_wasm_gc_test_run_wasm_turbofan_wasm_packed_struct_u_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_WasmPackedStructU".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 817)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 817), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 817), UniquePtrWasmGCTestRunWasmTurbofanWasmPackedStructUTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmGCTestRunWasmTurbofanWasmPackedStructUTest>, UniquePtrWasmGCTestRunWasmTurbofanWasmPackedStructUTest>(TestFactoryImpl::<WasmGCTestRunWasmTurbofanWasmPackedStructUTest>::new_wasm_gc_test_run_wasm_turbofan_wasm_packed_struct_u_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4839,8 +3736,7 @@ impl WasmGCTestRunWasmLiftoffWasmPackedStructUTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            &raw const WASM_GC_TEST_RUN_WASM_LIFTOFF_WASM_PACKED_STRUCT_U_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(WASM_GC_TEST_RUN_WASM_LIFTOFF_WASM_PACKED_STRUCT_U_TEST_VTABLE);
     }
 
     #[inline]
@@ -4851,8 +3747,7 @@ impl WasmGCTestRunWasmTurbofanWasmPackedStructUTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            &raw const WASM_GC_TEST_RUN_WASM_TURBOFAN_WASM_PACKED_STRUCT_U_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(WASM_GC_TEST_RUN_WASM_TURBOFAN_WASM_PACKED_STRUCT_U_TEST_VTABLE);
     }
 
     #[inline]
@@ -4921,14 +3816,11 @@ pub unsafe fn run_wasm_wasm_packed_struct_s(execution_tier: TestExecutionTier) {
     rt::object!(tester = WasmGCTester::construct(execution_tier));
     let type_ = WasmGCTester::define_struct(
         tester,
-        InitializerListValueType {
-            __begin: &[
-                pair::<ValueType, bool>::with_u1_independent_value_type(WASM_I8, true),
-                pair::<ValueType, bool>::with_u1_independent_value_type(WASM_I16, true),
-                pair::<ValueType, bool>::with_u1_independent_value_type(WASM_I32, true),
-            ] as *const [pair<ValueType, bool>; 3] as *const pair<ValueType, bool>,
-            __size: 3,
-        },
+        initializer_list::of(&[
+            pair::<ValueType, bool>::with_u1_independent_value_type(WASM_I8, true),
+            pair::<ValueType, bool>::with_u1_independent_value_type(WASM_I16, true),
+            pair::<ValueType, bool>::with_u1_independent_value_type(WASM_I32, true),
+        ]),
         NO_SUPER_TYPE,
         false,
     );
@@ -4940,88 +3832,76 @@ pub unsafe fn run_wasm_wasm_packed_struct_s(execution_tier: TestExecutionTier) {
     let f0 = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
-        initializer_list::<ValueType> {
-            __begin: &[struct_type] as *const [ValueType; 1] as *const ValueType,
-            __size: 1,
-        },
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_I32_CONST as u8,
-                ((expected_output_0 & ((1 << 7) - 1)) | 0x80) as u8,
-                (((expected_output_0 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((expected_output_0 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((expected_output_0 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((expected_output_0 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_I32_CONST as u8,
-                ((expected_output_1 & ((1 << 7) - 1)) | 0x80) as u8,
-                (((expected_output_1 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((expected_output_1 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((expected_output_1 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((expected_output_1 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_I32_CONST as u8,
-                (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((0i32 >> 28) & ((1 << 7) - 1)) as u8,
-                GC_PREFIX as u8,
-                EXPR_STRUCT_NEW as u8,
-                to_byte_module_type_index(type_index),
-                EXPR_LOCAL_SET as u8,
-                local_index,
-                EXPR_LOCAL_GET as u8,
-                local_index,
-                GC_PREFIX as u8,
-                EXPR_STRUCT_GET_S as u8,
-                to_byte_module_type_index(type_index),
-                0u8,
-                EXPR_END as u8,
-            ] as *const [u8; 30] as *const u8,
-            __size: 30,
-        },
+        initializer_list::of(&[struct_type]),
+        initializer_list::of(&[
+            EXPR_I32_CONST as u8,
+            ((expected_output_0 & ((1 << 7) - 1)) | 0x80) as u8,
+            (((expected_output_0 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((expected_output_0 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((expected_output_0 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((expected_output_0 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_I32_CONST as u8,
+            ((expected_output_1 & ((1 << 7) - 1)) | 0x80) as u8,
+            (((expected_output_1 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((expected_output_1 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((expected_output_1 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((expected_output_1 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_I32_CONST as u8,
+            (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((0i32 >> 28) & ((1 << 7) - 1)) as u8,
+            GC_PREFIX as u8,
+            EXPR_STRUCT_NEW as u8,
+            to_byte_module_type_index(type_index),
+            EXPR_LOCAL_SET as u8,
+            local_index,
+            EXPR_LOCAL_GET as u8,
+            local_index,
+            GC_PREFIX as u8,
+            EXPR_STRUCT_GET_S as u8,
+            to_byte_module_type_index(type_index),
+            0,
+            EXPR_END as u8,
+        ]),
     );
     let f1 = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
-        initializer_list::<ValueType> {
-            __begin: &[struct_type] as *const [ValueType; 1] as *const ValueType,
-            __size: 1,
-        },
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_I32_CONST as u8,
-                (0x80 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((0x80i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((0x80i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((0x80i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((0x80i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_I32_CONST as u8,
-                ((expected_output_1 & ((1 << 7) - 1)) | 0x80) as u8,
-                (((expected_output_1 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((expected_output_1 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((expected_output_1 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((expected_output_1 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_I32_CONST as u8,
-                (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((0i32 >> 28) & ((1 << 7) - 1)) as u8,
-                GC_PREFIX as u8,
-                EXPR_STRUCT_NEW as u8,
-                to_byte_module_type_index(type_index),
-                EXPR_LOCAL_SET as u8,
-                local_index,
-                EXPR_LOCAL_GET as u8,
-                local_index,
-                GC_PREFIX as u8,
-                EXPR_STRUCT_GET_S as u8,
-                to_byte_module_type_index(type_index),
-                1u8,
-                EXPR_END as u8,
-            ] as *const [u8; 30] as *const u8,
-            __size: 30,
-        },
+        initializer_list::of(&[struct_type]),
+        initializer_list::of(&[
+            EXPR_I32_CONST as u8,
+            (0x80 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((0x80i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0x80i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0x80i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((0x80i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_I32_CONST as u8,
+            ((expected_output_1 & ((1 << 7) - 1)) | 0x80) as u8,
+            (((expected_output_1 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((expected_output_1 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((expected_output_1 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((expected_output_1 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_I32_CONST as u8,
+            (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((0i32 >> 28) & ((1 << 7) - 1)) as u8,
+            GC_PREFIX as u8,
+            EXPR_STRUCT_NEW as u8,
+            to_byte_module_type_index(type_index),
+            EXPR_LOCAL_SET as u8,
+            local_index,
+            EXPR_LOCAL_GET as u8,
+            local_index,
+            GC_PREFIX as u8,
+            EXPR_STRUCT_GET_S as u8,
+            to_byte_module_type_index(type_index),
+            1,
+            EXPR_END as u8,
+        ]),
     );
     WasmGCTester::compile_module(tester);
     WasmGCTester::check_result(tester, f0 as u32, expected_output_0 as i8 as i32);
@@ -5043,45 +3923,7 @@ pub static WASM_GC_TEST_RUN_WASM_LIFTOFF_WASM_PACKED_STRUCT_S_TEST_TEST_INFO: rt
 
 pub unsafe fn start_wasm_gc_test_run_wasm_liftoff_wasm_packed_struct_s_test_test_info() {
     *WASM_GC_TEST_RUN_WASM_LIFTOFF_WASM_PACKED_STRUCT_S_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrWasmGCTestRunWasmLiftoffWasmPackedStructSTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_WasmPackedStructS".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    853,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                853,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                853,
-            ),
-            UniquePtrWasmGCTestRunWasmLiftoffWasmPackedStructSTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<WasmGCTestRunWasmLiftoffWasmPackedStructSTest>>(TestFactoryImplVtable::<WasmGCTestRunWasmLiftoffWasmPackedStructSTest>::new_wasm_gc_test_run_wasm_liftoff_wasm_packed_struct_s_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_WasmPackedStructS".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 853)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 853), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 853), UniquePtrWasmGCTestRunWasmLiftoffWasmPackedStructSTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmGCTestRunWasmLiftoffWasmPackedStructSTest>, UniquePtrWasmGCTestRunWasmLiftoffWasmPackedStructSTest>(TestFactoryImpl::<WasmGCTestRunWasmLiftoffWasmPackedStructSTest>::new_wasm_gc_test_run_wasm_liftoff_wasm_packed_struct_s_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5100,45 +3942,7 @@ pub static WASM_GC_TEST_RUN_WASM_TURBOFAN_WASM_PACKED_STRUCT_S_TEST_TEST_INFO: r
 
 pub unsafe fn start_wasm_gc_test_run_wasm_turbofan_wasm_packed_struct_s_test_test_info() {
     *WASM_GC_TEST_RUN_WASM_TURBOFAN_WASM_PACKED_STRUCT_S_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrWasmGCTestRunWasmTurbofanWasmPackedStructSTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_WasmPackedStructS".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    853,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                853,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                853,
-            ),
-            UniquePtrWasmGCTestRunWasmTurbofanWasmPackedStructSTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<WasmGCTestRunWasmTurbofanWasmPackedStructSTest>>(TestFactoryImplVtable::<WasmGCTestRunWasmTurbofanWasmPackedStructSTest>::new_wasm_gc_test_run_wasm_turbofan_wasm_packed_struct_s_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_WasmPackedStructS".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 853)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 853), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 853), UniquePtrWasmGCTestRunWasmTurbofanWasmPackedStructSTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmGCTestRunWasmTurbofanWasmPackedStructSTest>, UniquePtrWasmGCTestRunWasmTurbofanWasmPackedStructSTest>(TestFactoryImpl::<WasmGCTestRunWasmTurbofanWasmPackedStructSTest>::new_wasm_gc_test_run_wasm_turbofan_wasm_packed_struct_s_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5146,8 +3950,7 @@ impl WasmGCTestRunWasmLiftoffWasmPackedStructSTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            &raw const WASM_GC_TEST_RUN_WASM_LIFTOFF_WASM_PACKED_STRUCT_S_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(WASM_GC_TEST_RUN_WASM_LIFTOFF_WASM_PACKED_STRUCT_S_TEST_VTABLE);
     }
 
     #[inline]
@@ -5158,8 +3961,7 @@ impl WasmGCTestRunWasmTurbofanWasmPackedStructSTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            &raw const WASM_GC_TEST_RUN_WASM_TURBOFAN_WASM_PACKED_STRUCT_S_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(WASM_GC_TEST_RUN_WASM_TURBOFAN_WASM_PACKED_STRUCT_S_TEST_VTABLE);
     }
 
     #[inline]
@@ -5236,269 +4038,241 @@ pub unsafe fn run_wasm_wasm_basic_array(execution_tier: TestExecutionTier) {
     let immut_type = WasmGCTester::define_array(tester, WASM_I32.to_value_type(), false, NO_SUPER_TYPE, false);
     let immut_type_index = immut_type.ref_index();
     let mut ref_types: [ValueType; 1] = [ref_(type_)];
-    let mut sig_q_v = Signature::<ValueType>::new(1, 0, &raw mut ref_types as *const ValueType);
+    let mut sig_q_v = FunctionSig::new(1, 0, &raw mut ref_types as *const ValueType);
     let ref_null_type = ref_null(type_);
     // f: a = [12, 12, 12]; a[1] = 42; return a[arg0]
     let local_index: u8 = 1;
     let get_elem = WasmGCTester::define_function(
         tester,
         TestSignatures::i_i(),
-        initializer_list::<ValueType> {
-            __begin: &[ref_null_type] as *const [ValueType; 1] as *const ValueType,
-            __size: 1,
-        },
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_I32_CONST as u8,
-                (12 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((12i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((12i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((12i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((12i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_I32_CONST as u8,
-                (3 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((3i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((3i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((3i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((3i32 >> 28) & ((1 << 7) - 1)) as u8,
-                GC_PREFIX as u8,
-                EXPR_ARRAY_NEW as u8,
-                to_byte_module_type_index(type_index),
-                EXPR_LOCAL_SET as u8,
-                local_index,
-                EXPR_LOCAL_GET as u8,
-                local_index,
-                EXPR_I32_CONST as u8,
-                (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((1i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_I32_CONST as u8,
-                (42 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((42i32 >> 28) & ((1 << 7) - 1)) as u8,
-                GC_PREFIX as u8,
-                EXPR_ARRAY_SET as u8,
-                to_byte_module_type_index(type_index),
-                EXPR_LOCAL_GET as u8,
-                local_index,
-                EXPR_LOCAL_GET as u8,
-                0u8,
-                GC_PREFIX as u8,
-                EXPR_ARRAY_GET as u8,
-                to_byte_module_type_index(type_index),
-                EXPR_END as u8,
-            ] as *const [u8; 42] as *const u8,
-            __size: 42,
-        },
+        initializer_list::of(&[ref_null_type]),
+        initializer_list::of(&[
+            EXPR_I32_CONST as u8,
+            (12 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((12i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((12i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((12i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((12i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_I32_CONST as u8,
+            (3 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((3i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((3i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((3i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((3i32 >> 28) & ((1 << 7) - 1)) as u8,
+            GC_PREFIX as u8,
+            EXPR_ARRAY_NEW as u8,
+            to_byte_module_type_index(type_index),
+            EXPR_LOCAL_SET as u8,
+            local_index,
+            EXPR_LOCAL_GET as u8,
+            local_index,
+            EXPR_I32_CONST as u8,
+            (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((1i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_I32_CONST as u8,
+            (42 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((42i32 >> 28) & ((1 << 7) - 1)) as u8,
+            GC_PREFIX as u8,
+            EXPR_ARRAY_SET as u8,
+            to_byte_module_type_index(type_index),
+            EXPR_LOCAL_GET as u8,
+            local_index,
+            EXPR_LOCAL_GET as u8,
+            0,
+            GC_PREFIX as u8,
+            EXPR_ARRAY_GET as u8,
+            to_byte_module_type_index(type_index),
+            EXPR_END as u8,
+        ]),
     );
     // Reads and returns an array's length.
     let get_length = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
         initializer_list::<ValueType>::new(),
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_I32_CONST as u8,
-                (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((0i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_I32_CONST as u8,
-                (42 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((42i32 >> 28) & ((1 << 7) - 1)) as u8,
-                GC_PREFIX as u8,
-                EXPR_ARRAY_NEW as u8,
-                to_byte_module_type_index(type_index),
-                GC_PREFIX as u8,
-                EXPR_ARRAY_LEN as u8,
-                EXPR_END as u8,
-            ] as *const [u8; 18] as *const u8,
-            __size: 18,
-        },
+        initializer_list::of(&[
+            EXPR_I32_CONST as u8,
+            (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((0i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_I32_CONST as u8,
+            (42 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((42i32 >> 28) & ((1 << 7) - 1)) as u8,
+            GC_PREFIX as u8,
+            EXPR_ARRAY_NEW as u8,
+            to_byte_module_type_index(type_index),
+            GC_PREFIX as u8,
+            EXPR_ARRAY_LEN as u8,
+            EXPR_END as u8,
+        ]),
     );
     // Create an array of length 2, initialized to [42, 42].
     let allocate = WasmGCTester::define_function(
         tester,
         &raw mut sig_q_v,
         initializer_list::<ValueType>::new(),
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_I32_CONST as u8,
-                (42 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((42i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_I32_CONST as u8,
-                (2 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((2i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((2i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((2i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((2i32 >> 28) & ((1 << 7) - 1)) as u8,
-                GC_PREFIX as u8,
-                EXPR_ARRAY_NEW as u8,
-                to_byte_module_type_index(type_index),
-                EXPR_END as u8,
-            ] as *const [u8; 16] as *const u8,
-            __size: 16,
-        },
+        initializer_list::of(&[
+            EXPR_I32_CONST as u8,
+            (42 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((42i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_I32_CONST as u8,
+            (2 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((2i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((2i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((2i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((2i32 >> 28) & ((1 << 7) - 1)) as u8,
+            GC_PREFIX as u8,
+            EXPR_ARRAY_NEW as u8,
+            to_byte_module_type_index(type_index),
+            EXPR_END as u8,
+        ]),
     );
     let allocate_static = WasmGCTester::define_function(
         tester,
         &raw mut sig_q_v,
         initializer_list::<ValueType>::new(),
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_I32_CONST as u8,
-                (2 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((2i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((2i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((2i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((2i32 >> 28) & ((1 << 7) - 1)) as u8,
-                GC_PREFIX as u8,
-                EXPR_ARRAY_NEW_DEFAULT as u8,
-                to_byte_module_type_index(type_index),
-                EXPR_DROP as u8,
-                EXPR_I32_CONST as u8,
-                (42 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((42i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_I32_CONST as u8,
-                (2 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((2i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((2i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((2i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((2i32 >> 28) & ((1 << 7) - 1)) as u8,
-                GC_PREFIX as u8,
-                EXPR_ARRAY_NEW as u8,
-                to_byte_module_type_index(type_index),
-                EXPR_END as u8,
-            ] as *const [u8; 26] as *const u8,
-            __size: 26,
-        },
+        initializer_list::of(&[
+            EXPR_I32_CONST as u8,
+            (2 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((2i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((2i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((2i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((2i32 >> 28) & ((1 << 7) - 1)) as u8,
+            GC_PREFIX as u8,
+            EXPR_ARRAY_NEW_DEFAULT as u8,
+            to_byte_module_type_index(type_index),
+            EXPR_DROP as u8,
+            EXPR_I32_CONST as u8,
+            (42 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((42i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_I32_CONST as u8,
+            (2 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((2i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((2i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((2i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((2i32 >> 28) & ((1 << 7) - 1)) as u8,
+            GC_PREFIX as u8,
+            EXPR_ARRAY_NEW as u8,
+            to_byte_module_type_index(type_index),
+            EXPR_END as u8,
+        ]),
     );
     let init = WasmGCTester::define_function(
         tester,
         &raw mut sig_q_v,
         initializer_list::<ValueType>::new(),
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_I32_CONST as u8,
-                (10 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((10i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((10i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((10i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((10i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_I32_CONST as u8,
-                (20 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((20i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((20i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((20i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((20i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_I32_CONST as u8,
-                (30 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((30i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((30i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((30i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((30i32 >> 28) & ((1 << 7) - 1)) as u8,
-                GC_PREFIX as u8,
-                EXPR_ARRAY_NEW_FIXED as u8,
-                to_byte_module_type_index(type_index),
-                3u8,
-                EXPR_END as u8,
-            ] as *const [u8; 23] as *const u8,
-            __size: 23,
-        },
+        initializer_list::of(&[
+            EXPR_I32_CONST as u8,
+            (10 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((10i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((10i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((10i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((10i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_I32_CONST as u8,
+            (20 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((20i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((20i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((20i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((20i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_I32_CONST as u8,
+            (30 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((30i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((30i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((30i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((30i32 >> 28) & ((1 << 7) - 1)) as u8,
+            GC_PREFIX as u8,
+            EXPR_ARRAY_NEW_FIXED as u8,
+            to_byte_module_type_index(type_index),
+            3,
+            EXPR_END as u8,
+        ]),
     );
     let immutable = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
         initializer_list::<ValueType>::new(),
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_I32_CONST as u8,
-                (42 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((42i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_I32_CONST as u8,
-                (43 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((43i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((43i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((43i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((43i32 >> 28) & ((1 << 7) - 1)) as u8,
-                GC_PREFIX as u8,
-                EXPR_ARRAY_NEW_FIXED as u8,
-                to_byte_module_type_index(immut_type_index),
-                2u8,
-                EXPR_I32_CONST as u8,
-                (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((0i32 >> 28) & ((1 << 7) - 1)) as u8,
-                GC_PREFIX as u8,
-                EXPR_ARRAY_GET as u8,
-                to_byte_module_type_index(immut_type_index),
-                EXPR_END as u8,
-            ] as *const [u8; 26] as *const u8,
-            __size: 26,
-        },
+        initializer_list::of(&[
+            EXPR_I32_CONST as u8,
+            (42 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((42i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_I32_CONST as u8,
+            (43 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((43i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((43i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((43i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((43i32 >> 28) & ((1 << 7) - 1)) as u8,
+            GC_PREFIX as u8,
+            EXPR_ARRAY_NEW_FIXED as u8,
+            to_byte_module_type_index(immut_type_index),
+            2,
+            EXPR_I32_CONST as u8,
+            (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((0i32 >> 28) & ((1 << 7) - 1)) as u8,
+            GC_PREFIX as u8,
+            EXPR_ARRAY_GET as u8,
+            to_byte_module_type_index(immut_type_index),
+            EXPR_END as u8,
+        ]),
     );
     let long_length: u32 = 1 << 16;
     let allocate_large = WasmGCTester::define_function(
         tester,
         &raw mut sig_q_v,
         initializer_list::<ValueType>::new(),
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_I32_CONST as u8,
-                ((long_length & (1u32 << 7).wrapping_sub(1)) | 0x80) as u8,
-                (((long_length as i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((long_length as i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((long_length as i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((long_length as i32 >> 28) & ((1 << 7) - 1)) as u8,
-                GC_PREFIX as u8,
-                EXPR_ARRAY_NEW_DEFAULT as u8,
-                to_byte_module_type_index(type_index),
-                EXPR_END as u8,
-            ] as *const [u8; 10] as *const u8,
-            __size: 10,
-        },
+        initializer_list::of(&[
+            EXPR_I32_CONST as u8,
+            ((long_length & (1u32 << 7).wrapping_sub(1)) | 0x80) as u8,
+            (((long_length as i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((long_length as i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((long_length as i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((long_length as i32 >> 28) & ((1 << 7) - 1)) as u8,
+            GC_PREFIX as u8,
+            EXPR_ARRAY_NEW_DEFAULT as u8,
+            to_byte_module_type_index(type_index),
+            EXPR_END as u8,
+        ]),
     );
-    let array_type =
-        ArrayType::new(WASM_I32.to_value_type(), true, StrongAlias::<SharedFlagTag, bool>::from_move(false));
+    let array_type = ArrayType::new(WASM_I32.to_value_type(), true, SharedFlag::new(false));
     let too_long = WasmArray::max_length(&raw const array_type).wrapping_add(1) as u32;
     let allocate_too_large = WasmGCTester::define_function(
         tester,
         &raw mut sig_q_v,
         initializer_list::<ValueType>::new(),
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_I32_CONST as u8,
-                ((too_long & (1u32 << 7).wrapping_sub(1)) | 0x80) as u8,
-                (((too_long as i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((too_long as i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((too_long as i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((too_long as i32 >> 28) & ((1 << 7) - 1)) as u8,
-                GC_PREFIX as u8,
-                EXPR_ARRAY_NEW_DEFAULT as u8,
-                to_byte_module_type_index(type_index),
-                EXPR_END as u8,
-            ] as *const [u8; 10] as *const u8,
-            __size: 10,
-        },
+        initializer_list::of(&[
+            EXPR_I32_CONST as u8,
+            ((too_long & (1u32 << 7).wrapping_sub(1)) | 0x80) as u8,
+            (((too_long as i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((too_long as i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((too_long as i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((too_long as i32 >> 28) & ((1 << 7) - 1)) as u8,
+            GC_PREFIX as u8,
+            EXPR_ARRAY_NEW_DEFAULT as u8,
+            to_byte_module_type_index(type_index),
+            EXPR_END as u8,
+        ]),
     );
     // Tests that fp arrays work properly.
     // f: a = [10.0, 10.0, 10.0]; a[1] = 42.42; return static_cast<int64>(a[1]);
@@ -5506,68 +4280,62 @@ pub unsafe fn run_wasm_wasm_basic_array(execution_tier: TestExecutionTier) {
     let test_fp_array = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
-        initializer_list::<ValueType> {
-            __begin: &[ref_null(fp_type)] as *const [ValueType; 1] as *const ValueType,
-            __size: 1,
-        },
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_F64_CONST as u8,
-                bit_cast::<f64, usize>(&10.0) as u8,
-                (bit_cast::<f64, usize>(&10.0) >> 8) as u8,
-                (bit_cast::<f64, usize>(&10.0) >> 16) as u8,
-                (bit_cast::<f64, usize>(&10.0) >> 24) as u8,
-                (bit_cast::<f64, usize>(&10.0) >> 32) as u8,
-                (bit_cast::<f64, usize>(&10.0) >> 40) as u8,
-                (bit_cast::<f64, usize>(&10.0) >> 48) as u8,
-                (bit_cast::<f64, usize>(&10.0) >> 56) as u8,
-                EXPR_I32_CONST as u8,
-                (3 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((3i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((3i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((3i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((3i32 >> 28) & ((1 << 7) - 1)) as u8,
-                GC_PREFIX as u8,
-                EXPR_ARRAY_NEW as u8,
-                to_byte_module_type_index(fp_type_index),
-                EXPR_LOCAL_SET as u8,
-                0u8,
-                EXPR_LOCAL_GET as u8,
-                0u8,
-                EXPR_I32_CONST as u8,
-                (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((1i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_F64_CONST as u8,
-                bit_cast::<f64, usize>(&{ result_value }) as u8,
-                (bit_cast::<f64, usize>(&{ result_value }) >> 8) as u8,
-                (bit_cast::<f64, usize>(&{ result_value }) >> 16) as u8,
-                (bit_cast::<f64, usize>(&{ result_value }) >> 24) as u8,
-                (bit_cast::<f64, usize>(&{ result_value }) >> 32) as u8,
-                (bit_cast::<f64, usize>(&{ result_value }) >> 40) as u8,
-                (bit_cast::<f64, usize>(&{ result_value }) >> 48) as u8,
-                (bit_cast::<f64, usize>(&{ result_value }) >> 56) as u8,
-                GC_PREFIX as u8,
-                EXPR_ARRAY_SET as u8,
-                to_byte_module_type_index(fp_type_index),
-                EXPR_LOCAL_GET as u8,
-                0u8,
-                EXPR_I32_CONST as u8,
-                (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((1i32 >> 28) & ((1 << 7) - 1)) as u8,
-                GC_PREFIX as u8,
-                EXPR_ARRAY_GET as u8,
-                to_byte_module_type_index(fp_type_index),
-                EXPR_I32_S_CONVERT_F64 as u8,
-                EXPR_END as u8,
-            ] as *const [u8; 53] as *const u8,
-            __size: 53,
-        },
+        initializer_list::of(&[ref_null(fp_type)]),
+        initializer_list::of(&[
+            EXPR_F64_CONST as u8,
+            bit_cast::<f64, usize>(&10.0) as u8,
+            (bit_cast::<f64, usize>(&10.0) >> 8) as u8,
+            (bit_cast::<f64, usize>(&10.0) >> 16) as u8,
+            (bit_cast::<f64, usize>(&10.0) >> 24) as u8,
+            (bit_cast::<f64, usize>(&10.0) >> 32) as u8,
+            (bit_cast::<f64, usize>(&10.0) >> 40) as u8,
+            (bit_cast::<f64, usize>(&10.0) >> 48) as u8,
+            (bit_cast::<f64, usize>(&10.0) >> 56) as u8,
+            EXPR_I32_CONST as u8,
+            (3 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((3i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((3i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((3i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((3i32 >> 28) & ((1 << 7) - 1)) as u8,
+            GC_PREFIX as u8,
+            EXPR_ARRAY_NEW as u8,
+            to_byte_module_type_index(fp_type_index),
+            EXPR_LOCAL_SET as u8,
+            0,
+            EXPR_LOCAL_GET as u8,
+            0,
+            EXPR_I32_CONST as u8,
+            (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((1i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_F64_CONST as u8,
+            bit_cast::<f64, usize>(&{ result_value }) as u8,
+            (bit_cast::<f64, usize>(&{ result_value }) >> 8) as u8,
+            (bit_cast::<f64, usize>(&{ result_value }) >> 16) as u8,
+            (bit_cast::<f64, usize>(&{ result_value }) >> 24) as u8,
+            (bit_cast::<f64, usize>(&{ result_value }) >> 32) as u8,
+            (bit_cast::<f64, usize>(&{ result_value }) >> 40) as u8,
+            (bit_cast::<f64, usize>(&{ result_value }) >> 48) as u8,
+            (bit_cast::<f64, usize>(&{ result_value }) >> 56) as u8,
+            GC_PREFIX as u8,
+            EXPR_ARRAY_SET as u8,
+            to_byte_module_type_index(fp_type_index),
+            EXPR_LOCAL_GET as u8,
+            0,
+            EXPR_I32_CONST as u8,
+            (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((1i32 >> 28) & ((1 << 7) - 1)) as u8,
+            GC_PREFIX as u8,
+            EXPR_ARRAY_GET as u8,
+            to_byte_module_type_index(fp_type_index),
+            EXPR_I32_S_CONVERT_F64 as u8,
+            EXPR_END as u8,
+        ]),
     );
     WasmGCTester::compile_module(tester);
     WasmGCTester::check_result_with_arg(tester, get_elem as u32, 12, 0);
@@ -5670,45 +4438,7 @@ pub static WASM_GC_TEST_RUN_WASM_LIFTOFF_WASM_BASIC_ARRAY_TEST_TEST_INFO: rt::La
 
 pub unsafe fn start_wasm_gc_test_run_wasm_liftoff_wasm_basic_array_test_test_info() {
     *WASM_GC_TEST_RUN_WASM_LIFTOFF_WASM_BASIC_ARRAY_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrWasmGCTestRunWasmLiftoffWasmBasicArrayTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_WasmBasicArray".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    889,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                889,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                889,
-            ),
-            UniquePtrWasmGCTestRunWasmLiftoffWasmBasicArrayTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<WasmGCTestRunWasmLiftoffWasmBasicArrayTest>>(TestFactoryImplVtable::<WasmGCTestRunWasmLiftoffWasmBasicArrayTest>::new_wasm_gc_test_run_wasm_liftoff_wasm_basic_array_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_WasmBasicArray".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 889)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 889), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 889), UniquePtrWasmGCTestRunWasmLiftoffWasmBasicArrayTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmGCTestRunWasmLiftoffWasmBasicArrayTest>, UniquePtrWasmGCTestRunWasmLiftoffWasmBasicArrayTest>(TestFactoryImpl::<WasmGCTestRunWasmLiftoffWasmBasicArrayTest>::new_wasm_gc_test_run_wasm_liftoff_wasm_basic_array_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5726,45 +4456,7 @@ pub static WASM_GC_TEST_RUN_WASM_TURBOFAN_WASM_BASIC_ARRAY_TEST_TEST_INFO: rt::L
 
 pub unsafe fn start_wasm_gc_test_run_wasm_turbofan_wasm_basic_array_test_test_info() {
     *WASM_GC_TEST_RUN_WASM_TURBOFAN_WASM_BASIC_ARRAY_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrWasmGCTestRunWasmTurbofanWasmBasicArrayTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_WasmBasicArray".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    889,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                889,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                889,
-            ),
-            UniquePtrWasmGCTestRunWasmTurbofanWasmBasicArrayTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<WasmGCTestRunWasmTurbofanWasmBasicArrayTest>>(TestFactoryImplVtable::<WasmGCTestRunWasmTurbofanWasmBasicArrayTest>::new_wasm_gc_test_run_wasm_turbofan_wasm_basic_array_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_WasmBasicArray".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 889)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 889), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 889), UniquePtrWasmGCTestRunWasmTurbofanWasmBasicArrayTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmGCTestRunWasmTurbofanWasmBasicArrayTest>, UniquePtrWasmGCTestRunWasmTurbofanWasmBasicArrayTest>(TestFactoryImpl::<WasmGCTestRunWasmTurbofanWasmBasicArrayTest>::new_wasm_gc_test_run_wasm_turbofan_wasm_basic_array_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5772,8 +4464,7 @@ impl WasmGCTestRunWasmLiftoffWasmBasicArrayTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            &raw const WASM_GC_TEST_RUN_WASM_LIFTOFF_WASM_BASIC_ARRAY_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(WASM_GC_TEST_RUN_WASM_LIFTOFF_WASM_BASIC_ARRAY_TEST_VTABLE);
     }
 
     #[inline]
@@ -5784,8 +4475,7 @@ impl WasmGCTestRunWasmTurbofanWasmBasicArrayTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            &raw const WASM_GC_TEST_RUN_WASM_TURBOFAN_WASM_BASIC_ARRAY_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(WASM_GC_TEST_RUN_WASM_TURBOFAN_WASM_BASIC_ARRAY_TEST_VTABLE);
     }
 
     #[inline]
@@ -5861,108 +4551,102 @@ pub unsafe fn run_wasm_wasm_packed_array_u(execution_tier: TestExecutionTier) {
     let f = WasmGCTester::define_function(
         tester,
         TestSignatures::i_i(),
-        initializer_list::<ValueType> {
-            __begin: &[array_type] as *const [ValueType; 1] as *const ValueType,
-            __size: 1,
-        },
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_I32_CONST as u8,
-                (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((0i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_I32_CONST as u8,
-                (4 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((4i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((4i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((4i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((4i32 >> 28) & ((1 << 7) - 1)) as u8,
-                GC_PREFIX as u8,
-                EXPR_ARRAY_NEW as u8,
-                to_byte_module_type_index(array_index),
-                EXPR_LOCAL_SET as u8,
-                local_index,
-                EXPR_LOCAL_GET as u8,
-                local_index,
-                EXPR_I32_CONST as u8,
-                (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((0i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_I32_CONST as u8,
-                (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((1i32 >> 28) & ((1 << 7) - 1)) as u8,
-                GC_PREFIX as u8,
-                EXPR_ARRAY_SET as u8,
-                to_byte_module_type_index(array_index),
-                EXPR_LOCAL_GET as u8,
-                local_index,
-                EXPR_I32_CONST as u8,
-                (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((1i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_I32_CONST as u8,
-                (10 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((10i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((10i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((10i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((10i32 >> 28) & ((1 << 7) - 1)) as u8,
-                GC_PREFIX as u8,
-                EXPR_ARRAY_SET as u8,
-                to_byte_module_type_index(array_index),
-                EXPR_LOCAL_GET as u8,
-                local_index,
-                EXPR_I32_CONST as u8,
-                (2 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((2i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((2i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((2i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((2i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_I32_CONST as u8,
-                (200 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((200i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((200i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((200i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((200i32 >> 28) & ((1 << 7) - 1)) as u8,
-                GC_PREFIX as u8,
-                EXPR_ARRAY_SET as u8,
-                to_byte_module_type_index(array_index),
-                EXPR_LOCAL_GET as u8,
-                local_index,
-                EXPR_I32_CONST as u8,
-                (3 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((3i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((3i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((3i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((3i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_I32_CONST as u8,
-                ((expected_output_3 & ((1 << 7) - 1)) | 0x80) as u8,
-                (((expected_output_3 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((expected_output_3 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((expected_output_3 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((expected_output_3 >> 28) & ((1 << 7) - 1)) as u8,
-                GC_PREFIX as u8,
-                EXPR_ARRAY_SET as u8,
-                to_byte_module_type_index(array_index),
-                EXPR_LOCAL_GET as u8,
-                local_index,
-                EXPR_LOCAL_GET as u8,
-                param_index,
-                GC_PREFIX as u8,
-                EXPR_ARRAY_GET_U as u8,
-                to_byte_module_type_index(array_index),
-                EXPR_END as u8,
-            ] as *const [u8; 93] as *const u8,
-            __size: 93,
-        },
+        initializer_list::of(&[array_type]),
+        initializer_list::of(&[
+            EXPR_I32_CONST as u8,
+            (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((0i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_I32_CONST as u8,
+            (4 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((4i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((4i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((4i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((4i32 >> 28) & ((1 << 7) - 1)) as u8,
+            GC_PREFIX as u8,
+            EXPR_ARRAY_NEW as u8,
+            to_byte_module_type_index(array_index),
+            EXPR_LOCAL_SET as u8,
+            local_index,
+            EXPR_LOCAL_GET as u8,
+            local_index,
+            EXPR_I32_CONST as u8,
+            (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((0i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_I32_CONST as u8,
+            (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((1i32 >> 28) & ((1 << 7) - 1)) as u8,
+            GC_PREFIX as u8,
+            EXPR_ARRAY_SET as u8,
+            to_byte_module_type_index(array_index),
+            EXPR_LOCAL_GET as u8,
+            local_index,
+            EXPR_I32_CONST as u8,
+            (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((1i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_I32_CONST as u8,
+            (10 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((10i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((10i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((10i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((10i32 >> 28) & ((1 << 7) - 1)) as u8,
+            GC_PREFIX as u8,
+            EXPR_ARRAY_SET as u8,
+            to_byte_module_type_index(array_index),
+            EXPR_LOCAL_GET as u8,
+            local_index,
+            EXPR_I32_CONST as u8,
+            (2 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((2i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((2i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((2i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((2i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_I32_CONST as u8,
+            (200 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((200i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((200i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((200i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((200i32 >> 28) & ((1 << 7) - 1)) as u8,
+            GC_PREFIX as u8,
+            EXPR_ARRAY_SET as u8,
+            to_byte_module_type_index(array_index),
+            EXPR_LOCAL_GET as u8,
+            local_index,
+            EXPR_I32_CONST as u8,
+            (3 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((3i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((3i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((3i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((3i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_I32_CONST as u8,
+            ((expected_output_3 & ((1 << 7) - 1)) | 0x80) as u8,
+            (((expected_output_3 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((expected_output_3 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((expected_output_3 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((expected_output_3 >> 28) & ((1 << 7) - 1)) as u8,
+            GC_PREFIX as u8,
+            EXPR_ARRAY_SET as u8,
+            to_byte_module_type_index(array_index),
+            EXPR_LOCAL_GET as u8,
+            local_index,
+            EXPR_LOCAL_GET as u8,
+            param_index,
+            GC_PREFIX as u8,
+            EXPR_ARRAY_GET_U as u8,
+            to_byte_module_type_index(array_index),
+            EXPR_END as u8,
+        ]),
     );
     WasmGCTester::compile_module(tester);
     WasmGCTester::check_result_with_arg(tester, f as u32, 1, 0);
@@ -5987,45 +4671,7 @@ pub static WASM_GC_TEST_RUN_WASM_LIFTOFF_WASM_PACKED_ARRAY_U_TEST_TEST_INFO: rt:
 
 pub unsafe fn start_wasm_gc_test_run_wasm_liftoff_wasm_packed_array_u_test_test_info() {
     *WASM_GC_TEST_RUN_WASM_LIFTOFF_WASM_PACKED_ARRAY_U_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrWasmGCTestRunWasmLiftoffWasmPackedArrayUTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_WasmPackedArrayU".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1006,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                1006,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                1006,
-            ),
-            UniquePtrWasmGCTestRunWasmLiftoffWasmPackedArrayUTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<WasmGCTestRunWasmLiftoffWasmPackedArrayUTest>>(TestFactoryImplVtable::<WasmGCTestRunWasmLiftoffWasmPackedArrayUTest>::new_wasm_gc_test_run_wasm_liftoff_wasm_packed_array_u_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_WasmPackedArrayU".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1006)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1006), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1006), UniquePtrWasmGCTestRunWasmLiftoffWasmPackedArrayUTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmGCTestRunWasmLiftoffWasmPackedArrayUTest>, UniquePtrWasmGCTestRunWasmLiftoffWasmPackedArrayUTest>(TestFactoryImpl::<WasmGCTestRunWasmLiftoffWasmPackedArrayUTest>::new_wasm_gc_test_run_wasm_liftoff_wasm_packed_array_u_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -6044,45 +4690,7 @@ pub static WASM_GC_TEST_RUN_WASM_TURBOFAN_WASM_PACKED_ARRAY_U_TEST_TEST_INFO: rt
 
 pub unsafe fn start_wasm_gc_test_run_wasm_turbofan_wasm_packed_array_u_test_test_info() {
     *WASM_GC_TEST_RUN_WASM_TURBOFAN_WASM_PACKED_ARRAY_U_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrWasmGCTestRunWasmTurbofanWasmPackedArrayUTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_WasmPackedArrayU".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1006,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                1006,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                1006,
-            ),
-            UniquePtrWasmGCTestRunWasmTurbofanWasmPackedArrayUTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<WasmGCTestRunWasmTurbofanWasmPackedArrayUTest>>(TestFactoryImplVtable::<WasmGCTestRunWasmTurbofanWasmPackedArrayUTest>::new_wasm_gc_test_run_wasm_turbofan_wasm_packed_array_u_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_WasmPackedArrayU".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1006)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1006), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1006), UniquePtrWasmGCTestRunWasmTurbofanWasmPackedArrayUTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmGCTestRunWasmTurbofanWasmPackedArrayUTest>, UniquePtrWasmGCTestRunWasmTurbofanWasmPackedArrayUTest>(TestFactoryImpl::<WasmGCTestRunWasmTurbofanWasmPackedArrayUTest>::new_wasm_gc_test_run_wasm_turbofan_wasm_packed_array_u_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -6090,8 +4698,7 @@ impl WasmGCTestRunWasmLiftoffWasmPackedArrayUTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            &raw const WASM_GC_TEST_RUN_WASM_LIFTOFF_WASM_PACKED_ARRAY_U_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(WASM_GC_TEST_RUN_WASM_LIFTOFF_WASM_PACKED_ARRAY_U_TEST_VTABLE);
     }
 
     #[inline]
@@ -6102,8 +4709,7 @@ impl WasmGCTestRunWasmTurbofanWasmPackedArrayUTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            &raw const WASM_GC_TEST_RUN_WASM_TURBOFAN_WASM_PACKED_ARRAY_U_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(WASM_GC_TEST_RUN_WASM_TURBOFAN_WASM_PACKED_ARRAY_U_TEST_VTABLE);
     }
 
     #[inline]
@@ -6179,91 +4785,85 @@ pub unsafe fn run_wasm_wasm_packed_array_s(execution_tier: TestExecutionTier) {
     let f = WasmGCTester::define_function(
         tester,
         TestSignatures::i_i(),
-        initializer_list::<ValueType> {
-            __begin: &[array_type] as *const [ValueType; 1] as *const ValueType,
-            __size: 1,
-        },
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_I32_CONST as u8,
-                ((array_elements[0] & ((1 << 7) - 1)) | 0x80) as u8,
-                (((array_elements[0] >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((array_elements[0] >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((array_elements[0] >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((array_elements[0] >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_I32_CONST as u8,
-                (4 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((4i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((4i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((4i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((4i32 >> 28) & ((1 << 7) - 1)) as u8,
-                GC_PREFIX as u8,
-                EXPR_ARRAY_NEW as u8,
-                to_byte_module_type_index(array_index),
-                EXPR_LOCAL_SET as u8,
-                local_index,
-                EXPR_LOCAL_GET as u8,
-                local_index,
-                EXPR_I32_CONST as u8,
-                (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((1i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_I32_CONST as u8,
-                ((array_elements[1] & ((1 << 7) - 1)) | 0x80) as u8,
-                (((array_elements[1] >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((array_elements[1] >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((array_elements[1] >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((array_elements[1] >> 28) & ((1 << 7) - 1)) as u8,
-                GC_PREFIX as u8,
-                EXPR_ARRAY_SET as u8,
-                to_byte_module_type_index(array_index),
-                EXPR_LOCAL_GET as u8,
-                local_index,
-                EXPR_I32_CONST as u8,
-                (2 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((2i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((2i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((2i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((2i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_I32_CONST as u8,
-                ((array_elements[2] & ((1 << 7) - 1)) | 0x80) as u8,
-                (((array_elements[2] >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((array_elements[2] >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((array_elements[2] >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((array_elements[2] >> 28) & ((1 << 7) - 1)) as u8,
-                GC_PREFIX as u8,
-                EXPR_ARRAY_SET as u8,
-                to_byte_module_type_index(array_index),
-                EXPR_LOCAL_GET as u8,
-                local_index,
-                EXPR_I32_CONST as u8,
-                (3 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((3i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((3i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((3i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((3i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_I32_CONST as u8,
-                ((array_elements[3] & ((1 << 7) - 1)) | 0x80) as u8,
-                (((array_elements[3] >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((array_elements[3] >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((array_elements[3] >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((array_elements[3] >> 28) & ((1 << 7) - 1)) as u8,
-                GC_PREFIX as u8,
-                EXPR_ARRAY_SET as u8,
-                to_byte_module_type_index(array_index),
-                EXPR_LOCAL_GET as u8,
-                local_index,
-                EXPR_LOCAL_GET as u8,
-                param_index,
-                GC_PREFIX as u8,
-                EXPR_ARRAY_GET_S as u8,
-                to_byte_module_type_index(array_index),
-                EXPR_END as u8,
-            ] as *const [u8; 76] as *const u8,
-            __size: 76,
-        },
+        initializer_list::of(&[array_type]),
+        initializer_list::of(&[
+            EXPR_I32_CONST as u8,
+            ((array_elements[0] & ((1 << 7) - 1)) | 0x80) as u8,
+            (((array_elements[0] >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((array_elements[0] >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((array_elements[0] >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((array_elements[0] >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_I32_CONST as u8,
+            (4 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((4i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((4i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((4i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((4i32 >> 28) & ((1 << 7) - 1)) as u8,
+            GC_PREFIX as u8,
+            EXPR_ARRAY_NEW as u8,
+            to_byte_module_type_index(array_index),
+            EXPR_LOCAL_SET as u8,
+            local_index,
+            EXPR_LOCAL_GET as u8,
+            local_index,
+            EXPR_I32_CONST as u8,
+            (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((1i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_I32_CONST as u8,
+            ((array_elements[1] & ((1 << 7) - 1)) | 0x80) as u8,
+            (((array_elements[1] >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((array_elements[1] >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((array_elements[1] >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((array_elements[1] >> 28) & ((1 << 7) - 1)) as u8,
+            GC_PREFIX as u8,
+            EXPR_ARRAY_SET as u8,
+            to_byte_module_type_index(array_index),
+            EXPR_LOCAL_GET as u8,
+            local_index,
+            EXPR_I32_CONST as u8,
+            (2 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((2i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((2i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((2i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((2i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_I32_CONST as u8,
+            ((array_elements[2] & ((1 << 7) - 1)) | 0x80) as u8,
+            (((array_elements[2] >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((array_elements[2] >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((array_elements[2] >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((array_elements[2] >> 28) & ((1 << 7) - 1)) as u8,
+            GC_PREFIX as u8,
+            EXPR_ARRAY_SET as u8,
+            to_byte_module_type_index(array_index),
+            EXPR_LOCAL_GET as u8,
+            local_index,
+            EXPR_I32_CONST as u8,
+            (3 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((3i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((3i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((3i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((3i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_I32_CONST as u8,
+            ((array_elements[3] & ((1 << 7) - 1)) | 0x80) as u8,
+            (((array_elements[3] >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((array_elements[3] >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((array_elements[3] >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((array_elements[3] >> 28) & ((1 << 7) - 1)) as u8,
+            GC_PREFIX as u8,
+            EXPR_ARRAY_SET as u8,
+            to_byte_module_type_index(array_index),
+            EXPR_LOCAL_GET as u8,
+            local_index,
+            EXPR_LOCAL_GET as u8,
+            param_index,
+            GC_PREFIX as u8,
+            EXPR_ARRAY_GET_S as u8,
+            to_byte_module_type_index(array_index),
+            EXPR_END as u8,
+        ]),
     );
     WasmGCTester::compile_module(tester);
     // Exactly the 2 lsb's should be stored by array.new.
@@ -6290,45 +4890,7 @@ pub static WASM_GC_TEST_RUN_WASM_LIFTOFF_WASM_PACKED_ARRAY_S_TEST_TEST_INFO: rt:
 
 pub unsafe fn start_wasm_gc_test_run_wasm_liftoff_wasm_packed_array_s_test_test_info() {
     *WASM_GC_TEST_RUN_WASM_LIFTOFF_WASM_PACKED_ARRAY_S_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrWasmGCTestRunWasmLiftoffWasmPackedArraySTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_WasmPackedArrayS".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1041,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                1041,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                1041,
-            ),
-            UniquePtrWasmGCTestRunWasmLiftoffWasmPackedArraySTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<WasmGCTestRunWasmLiftoffWasmPackedArraySTest>>(TestFactoryImplVtable::<WasmGCTestRunWasmLiftoffWasmPackedArraySTest>::new_wasm_gc_test_run_wasm_liftoff_wasm_packed_array_s_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_WasmPackedArrayS".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1041)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1041), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1041), UniquePtrWasmGCTestRunWasmLiftoffWasmPackedArraySTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmGCTestRunWasmLiftoffWasmPackedArraySTest>, UniquePtrWasmGCTestRunWasmLiftoffWasmPackedArraySTest>(TestFactoryImpl::<WasmGCTestRunWasmLiftoffWasmPackedArraySTest>::new_wasm_gc_test_run_wasm_liftoff_wasm_packed_array_s_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -6347,45 +4909,7 @@ pub static WASM_GC_TEST_RUN_WASM_TURBOFAN_WASM_PACKED_ARRAY_S_TEST_TEST_INFO: rt
 
 pub unsafe fn start_wasm_gc_test_run_wasm_turbofan_wasm_packed_array_s_test_test_info() {
     *WASM_GC_TEST_RUN_WASM_TURBOFAN_WASM_PACKED_ARRAY_S_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrWasmGCTestRunWasmTurbofanWasmPackedArraySTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_WasmPackedArrayS".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1041,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                1041,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                1041,
-            ),
-            UniquePtrWasmGCTestRunWasmTurbofanWasmPackedArraySTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<WasmGCTestRunWasmTurbofanWasmPackedArraySTest>>(TestFactoryImplVtable::<WasmGCTestRunWasmTurbofanWasmPackedArraySTest>::new_wasm_gc_test_run_wasm_turbofan_wasm_packed_array_s_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_WasmPackedArrayS".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1041)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1041), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1041), UniquePtrWasmGCTestRunWasmTurbofanWasmPackedArraySTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmGCTestRunWasmTurbofanWasmPackedArraySTest>, UniquePtrWasmGCTestRunWasmTurbofanWasmPackedArraySTest>(TestFactoryImpl::<WasmGCTestRunWasmTurbofanWasmPackedArraySTest>::new_wasm_gc_test_run_wasm_turbofan_wasm_packed_array_s_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -6393,8 +4917,7 @@ impl WasmGCTestRunWasmLiftoffWasmPackedArraySTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            &raw const WASM_GC_TEST_RUN_WASM_LIFTOFF_WASM_PACKED_ARRAY_S_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(WASM_GC_TEST_RUN_WASM_LIFTOFF_WASM_PACKED_ARRAY_S_TEST_VTABLE);
     }
 
     #[inline]
@@ -6405,8 +4928,7 @@ impl WasmGCTestRunWasmTurbofanWasmPackedArraySTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            &raw const WASM_GC_TEST_RUN_WASM_TURBOFAN_WASM_PACKED_ARRAY_S_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(WASM_GC_TEST_RUN_WASM_TURBOFAN_WASM_PACKED_ARRAY_S_TEST_VTABLE);
     }
 
     #[inline]
@@ -6483,778 +5005,724 @@ pub unsafe fn run_wasm_wasm_array_copy(execution_tier: TestExecutionTier) {
     let copy_i32 = WasmGCTester::define_function(
         tester,
         TestSignatures::i_i(),
-        initializer_list::<ValueType> {
-            __begin: &[ref_null(array32), ref_null(array32)] as *const [ValueType; 2] as *const ValueType,
-            __size: 2,
-        },
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_I32_CONST as u8,
-                (10 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((10i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((10i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((10i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((10i32 >> 28) & ((1 << 7) - 1)) as u8,
-                GC_PREFIX as u8,
-                EXPR_ARRAY_NEW_DEFAULT as u8,
-                to_byte_module_type_index(array32_index),
-                EXPR_LOCAL_SET as u8,
-                1u8,
-                EXPR_LOCAL_GET as u8,
-                1u8,
-                EXPR_I32_CONST as u8,
-                (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((0i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_I32_CONST as u8,
-                (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((0i32 >> 28) & ((1 << 7) - 1)) as u8,
-                GC_PREFIX as u8,
-                EXPR_ARRAY_SET as u8,
-                to_byte_module_type_index(array32_index),
-                EXPR_LOCAL_GET as u8,
-                1u8,
-                EXPR_I32_CONST as u8,
-                (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((1i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_I32_CONST as u8,
-                (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((1i32 >> 28) & ((1 << 7) - 1)) as u8,
-                GC_PREFIX as u8,
-                EXPR_ARRAY_SET as u8,
-                to_byte_module_type_index(array32_index),
-                EXPR_LOCAL_GET as u8,
-                1u8,
-                EXPR_I32_CONST as u8,
-                (2 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((2i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((2i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((2i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((2i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_I32_CONST as u8,
-                (2 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((2i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((2i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((2i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((2i32 >> 28) & ((1 << 7) - 1)) as u8,
-                GC_PREFIX as u8,
-                EXPR_ARRAY_SET as u8,
-                to_byte_module_type_index(array32_index),
-                EXPR_LOCAL_GET as u8,
-                1u8,
-                EXPR_I32_CONST as u8,
-                (3 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((3i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((3i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((3i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((3i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_I32_CONST as u8,
-                (3 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((3i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((3i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((3i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((3i32 >> 28) & ((1 << 7) - 1)) as u8,
-                GC_PREFIX as u8,
-                EXPR_ARRAY_SET as u8,
-                to_byte_module_type_index(array32_index),
-                EXPR_I32_CONST as u8,
-                (10 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((10i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((10i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((10i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((10i32 >> 28) & ((1 << 7) - 1)) as u8,
-                GC_PREFIX as u8,
-                EXPR_ARRAY_NEW_DEFAULT as u8,
-                to_byte_module_type_index(array32_index),
-                EXPR_LOCAL_SET as u8,
-                2u8,
-                EXPR_LOCAL_GET as u8,
-                2u8,
-                EXPR_I32_CONST as u8,
-                (6 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((6i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((6i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((6i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((6i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_LOCAL_GET as u8,
-                1u8,
-                EXPR_I32_CONST as u8,
-                (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((0i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_I32_CONST as u8,
-                (4 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((4i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((4i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((4i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((4i32 >> 28) & ((1 << 7) - 1)) as u8,
-                GC_PREFIX as u8,
-                EXPR_ARRAY_COPY as u8,
-                to_byte_module_type_index(array32_index),
-                to_byte_module_type_index(array32_index),
-                EXPR_LOCAL_GET as u8,
-                2u8,
-                EXPR_LOCAL_GET as u8,
-                0u8,
-                GC_PREFIX as u8,
-                EXPR_ARRAY_GET as u8,
-                to_byte_module_type_index(array32_index),
-                EXPR_END as u8,
-            ] as *const [u8; 124] as *const u8,
-            __size: 124,
-        },
+        initializer_list::of(&[ref_null(array32), ref_null(array32)]),
+        initializer_list::of(&[
+            EXPR_I32_CONST as u8,
+            (10 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((10i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((10i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((10i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((10i32 >> 28) & ((1 << 7) - 1)) as u8,
+            GC_PREFIX as u8,
+            EXPR_ARRAY_NEW_DEFAULT as u8,
+            to_byte_module_type_index(array32_index),
+            EXPR_LOCAL_SET as u8,
+            1,
+            EXPR_LOCAL_GET as u8,
+            1,
+            EXPR_I32_CONST as u8,
+            (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((0i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_I32_CONST as u8,
+            (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((0i32 >> 28) & ((1 << 7) - 1)) as u8,
+            GC_PREFIX as u8,
+            EXPR_ARRAY_SET as u8,
+            to_byte_module_type_index(array32_index),
+            EXPR_LOCAL_GET as u8,
+            1,
+            EXPR_I32_CONST as u8,
+            (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((1i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_I32_CONST as u8,
+            (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((1i32 >> 28) & ((1 << 7) - 1)) as u8,
+            GC_PREFIX as u8,
+            EXPR_ARRAY_SET as u8,
+            to_byte_module_type_index(array32_index),
+            EXPR_LOCAL_GET as u8,
+            1,
+            EXPR_I32_CONST as u8,
+            (2 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((2i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((2i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((2i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((2i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_I32_CONST as u8,
+            (2 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((2i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((2i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((2i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((2i32 >> 28) & ((1 << 7) - 1)) as u8,
+            GC_PREFIX as u8,
+            EXPR_ARRAY_SET as u8,
+            to_byte_module_type_index(array32_index),
+            EXPR_LOCAL_GET as u8,
+            1,
+            EXPR_I32_CONST as u8,
+            (3 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((3i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((3i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((3i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((3i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_I32_CONST as u8,
+            (3 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((3i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((3i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((3i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((3i32 >> 28) & ((1 << 7) - 1)) as u8,
+            GC_PREFIX as u8,
+            EXPR_ARRAY_SET as u8,
+            to_byte_module_type_index(array32_index),
+            EXPR_I32_CONST as u8,
+            (10 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((10i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((10i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((10i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((10i32 >> 28) & ((1 << 7) - 1)) as u8,
+            GC_PREFIX as u8,
+            EXPR_ARRAY_NEW_DEFAULT as u8,
+            to_byte_module_type_index(array32_index),
+            EXPR_LOCAL_SET as u8,
+            2,
+            EXPR_LOCAL_GET as u8,
+            2,
+            EXPR_I32_CONST as u8,
+            (6 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((6i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((6i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((6i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((6i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_LOCAL_GET as u8,
+            1,
+            EXPR_I32_CONST as u8,
+            (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((0i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_I32_CONST as u8,
+            (4 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((4i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((4i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((4i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((4i32 >> 28) & ((1 << 7) - 1)) as u8,
+            GC_PREFIX as u8,
+            EXPR_ARRAY_COPY as u8,
+            to_byte_module_type_index(array32_index),
+            to_byte_module_type_index(array32_index),
+            EXPR_LOCAL_GET as u8,
+            2,
+            EXPR_LOCAL_GET as u8,
+            0,
+            GC_PREFIX as u8,
+            EXPR_ARRAY_GET as u8,
+            to_byte_module_type_index(array32_index),
+            EXPR_END as u8,
+        ]),
     );
     // Copies i16 ranges: local1[0..3] to local2[6..9].
     let copy_i16 = WasmGCTester::define_function(
         tester,
         TestSignatures::i_i(),
-        initializer_list::<ValueType> {
-            __begin: &[ref_null(array16), ref_null(array16)] as *const [ValueType; 2] as *const ValueType,
-            __size: 2,
-        },
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_I32_CONST as u8,
-                (10 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((10i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((10i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((10i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((10i32 >> 28) & ((1 << 7) - 1)) as u8,
-                GC_PREFIX as u8,
-                EXPR_ARRAY_NEW_DEFAULT as u8,
-                to_byte_module_type_index(array16_index),
-                EXPR_LOCAL_SET as u8,
-                1u8,
-                EXPR_LOCAL_GET as u8,
-                1u8,
-                EXPR_I32_CONST as u8,
-                (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((0i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_I32_CONST as u8,
-                (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((0i32 >> 28) & ((1 << 7) - 1)) as u8,
-                GC_PREFIX as u8,
-                EXPR_ARRAY_SET as u8,
-                to_byte_module_type_index(array16_index),
-                EXPR_LOCAL_GET as u8,
-                1u8,
-                EXPR_I32_CONST as u8,
-                (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((1i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_I32_CONST as u8,
-                (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((1i32 >> 28) & ((1 << 7) - 1)) as u8,
-                GC_PREFIX as u8,
-                EXPR_ARRAY_SET as u8,
-                to_byte_module_type_index(array16_index),
-                EXPR_LOCAL_GET as u8,
-                1u8,
-                EXPR_I32_CONST as u8,
-                (2 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((2i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((2i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((2i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((2i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_I32_CONST as u8,
-                (2 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((2i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((2i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((2i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((2i32 >> 28) & ((1 << 7) - 1)) as u8,
-                GC_PREFIX as u8,
-                EXPR_ARRAY_SET as u8,
-                to_byte_module_type_index(array16_index),
-                EXPR_LOCAL_GET as u8,
-                1u8,
-                EXPR_I32_CONST as u8,
-                (3 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((3i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((3i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((3i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((3i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_I32_CONST as u8,
-                (3 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((3i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((3i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((3i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((3i32 >> 28) & ((1 << 7) - 1)) as u8,
-                GC_PREFIX as u8,
-                EXPR_ARRAY_SET as u8,
-                to_byte_module_type_index(array16_index),
-                EXPR_I32_CONST as u8,
-                (10 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((10i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((10i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((10i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((10i32 >> 28) & ((1 << 7) - 1)) as u8,
-                GC_PREFIX as u8,
-                EXPR_ARRAY_NEW_DEFAULT as u8,
-                to_byte_module_type_index(array16_index),
-                EXPR_LOCAL_SET as u8,
-                2u8,
-                EXPR_LOCAL_GET as u8,
-                2u8,
-                EXPR_I32_CONST as u8,
-                (6 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((6i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((6i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((6i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((6i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_LOCAL_GET as u8,
-                1u8,
-                EXPR_I32_CONST as u8,
-                (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((0i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_I32_CONST as u8,
-                (4 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((4i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((4i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((4i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((4i32 >> 28) & ((1 << 7) - 1)) as u8,
-                GC_PREFIX as u8,
-                EXPR_ARRAY_COPY as u8,
-                to_byte_module_type_index(array16_index),
-                to_byte_module_type_index(array16_index),
-                EXPR_LOCAL_GET as u8,
-                2u8,
-                EXPR_LOCAL_GET as u8,
-                0u8,
-                GC_PREFIX as u8,
-                EXPR_ARRAY_GET_S as u8,
-                to_byte_module_type_index(array16_index),
-                EXPR_END as u8,
-            ] as *const [u8; 124] as *const u8,
-            __size: 124,
-        },
+        initializer_list::of(&[ref_null(array16), ref_null(array16)]),
+        initializer_list::of(&[
+            EXPR_I32_CONST as u8,
+            (10 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((10i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((10i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((10i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((10i32 >> 28) & ((1 << 7) - 1)) as u8,
+            GC_PREFIX as u8,
+            EXPR_ARRAY_NEW_DEFAULT as u8,
+            to_byte_module_type_index(array16_index),
+            EXPR_LOCAL_SET as u8,
+            1,
+            EXPR_LOCAL_GET as u8,
+            1,
+            EXPR_I32_CONST as u8,
+            (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((0i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_I32_CONST as u8,
+            (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((0i32 >> 28) & ((1 << 7) - 1)) as u8,
+            GC_PREFIX as u8,
+            EXPR_ARRAY_SET as u8,
+            to_byte_module_type_index(array16_index),
+            EXPR_LOCAL_GET as u8,
+            1,
+            EXPR_I32_CONST as u8,
+            (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((1i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_I32_CONST as u8,
+            (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((1i32 >> 28) & ((1 << 7) - 1)) as u8,
+            GC_PREFIX as u8,
+            EXPR_ARRAY_SET as u8,
+            to_byte_module_type_index(array16_index),
+            EXPR_LOCAL_GET as u8,
+            1,
+            EXPR_I32_CONST as u8,
+            (2 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((2i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((2i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((2i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((2i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_I32_CONST as u8,
+            (2 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((2i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((2i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((2i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((2i32 >> 28) & ((1 << 7) - 1)) as u8,
+            GC_PREFIX as u8,
+            EXPR_ARRAY_SET as u8,
+            to_byte_module_type_index(array16_index),
+            EXPR_LOCAL_GET as u8,
+            1,
+            EXPR_I32_CONST as u8,
+            (3 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((3i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((3i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((3i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((3i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_I32_CONST as u8,
+            (3 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((3i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((3i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((3i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((3i32 >> 28) & ((1 << 7) - 1)) as u8,
+            GC_PREFIX as u8,
+            EXPR_ARRAY_SET as u8,
+            to_byte_module_type_index(array16_index),
+            EXPR_I32_CONST as u8,
+            (10 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((10i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((10i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((10i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((10i32 >> 28) & ((1 << 7) - 1)) as u8,
+            GC_PREFIX as u8,
+            EXPR_ARRAY_NEW_DEFAULT as u8,
+            to_byte_module_type_index(array16_index),
+            EXPR_LOCAL_SET as u8,
+            2,
+            EXPR_LOCAL_GET as u8,
+            2,
+            EXPR_I32_CONST as u8,
+            (6 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((6i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((6i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((6i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((6i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_LOCAL_GET as u8,
+            1,
+            EXPR_I32_CONST as u8,
+            (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((0i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_I32_CONST as u8,
+            (4 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((4i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((4i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((4i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((4i32 >> 28) & ((1 << 7) - 1)) as u8,
+            GC_PREFIX as u8,
+            EXPR_ARRAY_COPY as u8,
+            to_byte_module_type_index(array16_index),
+            to_byte_module_type_index(array16_index),
+            EXPR_LOCAL_GET as u8,
+            2,
+            EXPR_LOCAL_GET as u8,
+            0,
+            GC_PREFIX as u8,
+            EXPR_ARRAY_GET_S as u8,
+            to_byte_module_type_index(array16_index),
+            EXPR_END as u8,
+        ]),
     );
     // Copies reference ranges: local1[0..3] to local2[6..9].
     let copy_ref = WasmGCTester::define_function(
         tester,
-        Signature::<ValueType>::build::<Zone>(
+        FunctionSig::build::<Zone>(
             WasmGCTester::zone(tester),
-            initializer_list::<ValueType> {
-                __begin: &[ref_null(array32)] as *const [ValueType; 1] as *const ValueType,
-                __size: 1,
-            },
-            initializer_list::<ValueType> {
-                __begin: &[WASM_I32.to_value_type()] as *const [ValueType; 1] as *const ValueType,
-                __size: 1,
-            },
+            initializer_list::of(&[ref_null(array32)]),
+            initializer_list::of(&[WASM_I32.to_value_type()]),
         ),
-        initializer_list::<ValueType> {
-            __begin: &[ref_null(arrayref), ref_null(arrayref)] as *const [ValueType; 2] as *const ValueType,
-            __size: 2,
-        },
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_I32_CONST as u8,
-                (10 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((10i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((10i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((10i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((10i32 >> 28) & ((1 << 7) - 1)) as u8,
-                GC_PREFIX as u8,
-                EXPR_ARRAY_NEW_DEFAULT as u8,
-                to_byte_module_type_index(arrayref_index),
-                EXPR_LOCAL_SET as u8,
-                1u8,
-                EXPR_LOCAL_GET as u8,
-                1u8,
-                EXPR_I32_CONST as u8,
-                (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((0i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_I32_CONST as u8,
-                (6 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((6i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((6i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((6i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((6i32 >> 28) & ((1 << 7) - 1)) as u8,
-                GC_PREFIX as u8,
-                EXPR_ARRAY_NEW_DEFAULT as u8,
-                to_byte_module_type_index(array32_index),
-                GC_PREFIX as u8,
-                EXPR_ARRAY_SET as u8,
-                to_byte_module_type_index(arrayref_index),
-                EXPR_LOCAL_GET as u8,
-                1u8,
-                EXPR_I32_CONST as u8,
-                (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((1i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_I32_CONST as u8,
-                (7 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((7i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((7i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((7i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((7i32 >> 28) & ((1 << 7) - 1)) as u8,
-                GC_PREFIX as u8,
-                EXPR_ARRAY_NEW_DEFAULT as u8,
-                to_byte_module_type_index(array32_index),
-                GC_PREFIX as u8,
-                EXPR_ARRAY_SET as u8,
-                to_byte_module_type_index(arrayref_index),
-                EXPR_LOCAL_GET as u8,
-                1u8,
-                EXPR_I32_CONST as u8,
-                (2 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((2i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((2i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((2i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((2i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_I32_CONST as u8,
-                (8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((8i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((8i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((8i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((8i32 >> 28) & ((1 << 7) - 1)) as u8,
-                GC_PREFIX as u8,
-                EXPR_ARRAY_NEW_DEFAULT as u8,
-                to_byte_module_type_index(array32_index),
-                GC_PREFIX as u8,
-                EXPR_ARRAY_SET as u8,
-                to_byte_module_type_index(arrayref_index),
-                EXPR_LOCAL_GET as u8,
-                1u8,
-                EXPR_I32_CONST as u8,
-                (3 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((3i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((3i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((3i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((3i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_I32_CONST as u8,
-                (9 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((9i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((9i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((9i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((9i32 >> 28) & ((1 << 7) - 1)) as u8,
-                GC_PREFIX as u8,
-                EXPR_ARRAY_NEW_DEFAULT as u8,
-                to_byte_module_type_index(array32_index),
-                GC_PREFIX as u8,
-                EXPR_ARRAY_SET as u8,
-                to_byte_module_type_index(arrayref_index),
-                EXPR_I32_CONST as u8,
-                (10 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((10i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((10i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((10i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((10i32 >> 28) & ((1 << 7) - 1)) as u8,
-                GC_PREFIX as u8,
-                EXPR_ARRAY_NEW_DEFAULT as u8,
-                to_byte_module_type_index(arrayref_index),
-                EXPR_LOCAL_SET as u8,
-                2u8,
-                EXPR_LOCAL_GET as u8,
-                2u8,
-                EXPR_I32_CONST as u8,
-                (6 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((6i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((6i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((6i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((6i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_LOCAL_GET as u8,
-                1u8,
-                EXPR_I32_CONST as u8,
-                (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((0i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_I32_CONST as u8,
-                (4 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((4i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((4i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((4i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((4i32 >> 28) & ((1 << 7) - 1)) as u8,
-                GC_PREFIX as u8,
-                EXPR_ARRAY_COPY as u8,
-                to_byte_module_type_index(arrayref_index),
-                to_byte_module_type_index(arrayref_index),
-                EXPR_LOCAL_GET as u8,
-                2u8,
-                EXPR_LOCAL_GET as u8,
-                0u8,
-                GC_PREFIX as u8,
-                EXPR_ARRAY_GET as u8,
-                to_byte_module_type_index(arrayref_index),
-                EXPR_END as u8,
-            ] as *const [u8; 136] as *const u8,
-            __size: 136,
-        },
+        initializer_list::of(&[ref_null(arrayref), ref_null(arrayref)]),
+        initializer_list::of(&[
+            EXPR_I32_CONST as u8,
+            (10 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((10i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((10i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((10i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((10i32 >> 28) & ((1 << 7) - 1)) as u8,
+            GC_PREFIX as u8,
+            EXPR_ARRAY_NEW_DEFAULT as u8,
+            to_byte_module_type_index(arrayref_index),
+            EXPR_LOCAL_SET as u8,
+            1,
+            EXPR_LOCAL_GET as u8,
+            1,
+            EXPR_I32_CONST as u8,
+            (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((0i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_I32_CONST as u8,
+            (6 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((6i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((6i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((6i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((6i32 >> 28) & ((1 << 7) - 1)) as u8,
+            GC_PREFIX as u8,
+            EXPR_ARRAY_NEW_DEFAULT as u8,
+            to_byte_module_type_index(array32_index),
+            GC_PREFIX as u8,
+            EXPR_ARRAY_SET as u8,
+            to_byte_module_type_index(arrayref_index),
+            EXPR_LOCAL_GET as u8,
+            1,
+            EXPR_I32_CONST as u8,
+            (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((1i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_I32_CONST as u8,
+            (7 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((7i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((7i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((7i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((7i32 >> 28) & ((1 << 7) - 1)) as u8,
+            GC_PREFIX as u8,
+            EXPR_ARRAY_NEW_DEFAULT as u8,
+            to_byte_module_type_index(array32_index),
+            GC_PREFIX as u8,
+            EXPR_ARRAY_SET as u8,
+            to_byte_module_type_index(arrayref_index),
+            EXPR_LOCAL_GET as u8,
+            1,
+            EXPR_I32_CONST as u8,
+            (2 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((2i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((2i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((2i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((2i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_I32_CONST as u8,
+            (8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((8i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((8i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((8i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((8i32 >> 28) & ((1 << 7) - 1)) as u8,
+            GC_PREFIX as u8,
+            EXPR_ARRAY_NEW_DEFAULT as u8,
+            to_byte_module_type_index(array32_index),
+            GC_PREFIX as u8,
+            EXPR_ARRAY_SET as u8,
+            to_byte_module_type_index(arrayref_index),
+            EXPR_LOCAL_GET as u8,
+            1,
+            EXPR_I32_CONST as u8,
+            (3 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((3i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((3i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((3i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((3i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_I32_CONST as u8,
+            (9 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((9i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((9i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((9i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((9i32 >> 28) & ((1 << 7) - 1)) as u8,
+            GC_PREFIX as u8,
+            EXPR_ARRAY_NEW_DEFAULT as u8,
+            to_byte_module_type_index(array32_index),
+            GC_PREFIX as u8,
+            EXPR_ARRAY_SET as u8,
+            to_byte_module_type_index(arrayref_index),
+            EXPR_I32_CONST as u8,
+            (10 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((10i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((10i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((10i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((10i32 >> 28) & ((1 << 7) - 1)) as u8,
+            GC_PREFIX as u8,
+            EXPR_ARRAY_NEW_DEFAULT as u8,
+            to_byte_module_type_index(arrayref_index),
+            EXPR_LOCAL_SET as u8,
+            2,
+            EXPR_LOCAL_GET as u8,
+            2,
+            EXPR_I32_CONST as u8,
+            (6 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((6i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((6i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((6i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((6i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_LOCAL_GET as u8,
+            1,
+            EXPR_I32_CONST as u8,
+            (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((0i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_I32_CONST as u8,
+            (4 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((4i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((4i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((4i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((4i32 >> 28) & ((1 << 7) - 1)) as u8,
+            GC_PREFIX as u8,
+            EXPR_ARRAY_COPY as u8,
+            to_byte_module_type_index(arrayref_index),
+            to_byte_module_type_index(arrayref_index),
+            EXPR_LOCAL_GET as u8,
+            2,
+            EXPR_LOCAL_GET as u8,
+            0,
+            GC_PREFIX as u8,
+            EXPR_ARRAY_GET as u8,
+            to_byte_module_type_index(arrayref_index),
+            EXPR_END as u8,
+        ]),
     );
     // Copies overlapping reference ranges: local1[0..3] to local1[2..5].
     let copy_ref_overlapping = WasmGCTester::define_function(
         tester,
-        Signature::<ValueType>::build::<Zone>(
+        FunctionSig::build::<Zone>(
             WasmGCTester::zone(tester),
-            initializer_list::<ValueType> {
-                __begin: &[ref_null(array32)] as *const [ValueType; 1] as *const ValueType,
-                __size: 1,
-            },
-            initializer_list::<ValueType> {
-                __begin: &[WASM_I32.to_value_type()] as *const [ValueType; 1] as *const ValueType,
-                __size: 1,
-            },
+            initializer_list::of(&[ref_null(array32)]),
+            initializer_list::of(&[WASM_I32.to_value_type()]),
         ),
-        initializer_list::<ValueType> {
-            __begin: &[ref_null(arrayref)] as *const [ValueType; 1] as *const ValueType,
-            __size: 1,
-        },
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_I32_CONST as u8,
-                (10 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((10i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((10i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((10i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((10i32 >> 28) & ((1 << 7) - 1)) as u8,
-                GC_PREFIX as u8,
-                EXPR_ARRAY_NEW_DEFAULT as u8,
-                to_byte_module_type_index(arrayref_index),
-                EXPR_LOCAL_SET as u8,
-                1u8,
-                EXPR_LOCAL_GET as u8,
-                1u8,
-                EXPR_I32_CONST as u8,
-                (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((0i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_I32_CONST as u8,
-                (2 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((2i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((2i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((2i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((2i32 >> 28) & ((1 << 7) - 1)) as u8,
-                GC_PREFIX as u8,
-                EXPR_ARRAY_NEW_DEFAULT as u8,
-                to_byte_module_type_index(array32_index),
-                GC_PREFIX as u8,
-                EXPR_ARRAY_SET as u8,
-                to_byte_module_type_index(arrayref_index),
-                EXPR_LOCAL_GET as u8,
-                1u8,
-                EXPR_I32_CONST as u8,
-                (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((1i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_I32_CONST as u8,
-                (3 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((3i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((3i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((3i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((3i32 >> 28) & ((1 << 7) - 1)) as u8,
-                GC_PREFIX as u8,
-                EXPR_ARRAY_NEW_DEFAULT as u8,
-                to_byte_module_type_index(array32_index),
-                GC_PREFIX as u8,
-                EXPR_ARRAY_SET as u8,
-                to_byte_module_type_index(arrayref_index),
-                EXPR_LOCAL_GET as u8,
-                1u8,
-                EXPR_I32_CONST as u8,
-                (2 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((2i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((2i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((2i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((2i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_I32_CONST as u8,
-                (4 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((4i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((4i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((4i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((4i32 >> 28) & ((1 << 7) - 1)) as u8,
-                GC_PREFIX as u8,
-                EXPR_ARRAY_NEW_DEFAULT as u8,
-                to_byte_module_type_index(array32_index),
-                GC_PREFIX as u8,
-                EXPR_ARRAY_SET as u8,
-                to_byte_module_type_index(arrayref_index),
-                EXPR_LOCAL_GET as u8,
-                1u8,
-                EXPR_I32_CONST as u8,
-                (3 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((3i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((3i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((3i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((3i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_I32_CONST as u8,
-                (5 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((5i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((5i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((5i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((5i32 >> 28) & ((1 << 7) - 1)) as u8,
-                GC_PREFIX as u8,
-                EXPR_ARRAY_NEW_DEFAULT as u8,
-                to_byte_module_type_index(array32_index),
-                GC_PREFIX as u8,
-                EXPR_ARRAY_SET as u8,
-                to_byte_module_type_index(arrayref_index),
-                EXPR_LOCAL_GET as u8,
-                1u8,
-                EXPR_I32_CONST as u8,
-                (2 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((2i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((2i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((2i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((2i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_LOCAL_GET as u8,
-                1u8,
-                EXPR_I32_CONST as u8,
-                (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((0i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_I32_CONST as u8,
-                (4 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((4i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((4i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((4i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((4i32 >> 28) & ((1 << 7) - 1)) as u8,
-                GC_PREFIX as u8,
-                EXPR_ARRAY_COPY as u8,
-                to_byte_module_type_index(arrayref_index),
-                to_byte_module_type_index(arrayref_index),
-                EXPR_LOCAL_GET as u8,
-                1u8,
-                EXPR_LOCAL_GET as u8,
-                0u8,
-                GC_PREFIX as u8,
-                EXPR_ARRAY_GET as u8,
-                to_byte_module_type_index(arrayref_index),
-                EXPR_END as u8,
-            ] as *const [u8; 125] as *const u8,
-            __size: 125,
-        },
+        initializer_list::of(&[ref_null(arrayref)]),
+        initializer_list::of(&[
+            EXPR_I32_CONST as u8,
+            (10 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((10i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((10i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((10i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((10i32 >> 28) & ((1 << 7) - 1)) as u8,
+            GC_PREFIX as u8,
+            EXPR_ARRAY_NEW_DEFAULT as u8,
+            to_byte_module_type_index(arrayref_index),
+            EXPR_LOCAL_SET as u8,
+            1,
+            EXPR_LOCAL_GET as u8,
+            1,
+            EXPR_I32_CONST as u8,
+            (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((0i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_I32_CONST as u8,
+            (2 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((2i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((2i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((2i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((2i32 >> 28) & ((1 << 7) - 1)) as u8,
+            GC_PREFIX as u8,
+            EXPR_ARRAY_NEW_DEFAULT as u8,
+            to_byte_module_type_index(array32_index),
+            GC_PREFIX as u8,
+            EXPR_ARRAY_SET as u8,
+            to_byte_module_type_index(arrayref_index),
+            EXPR_LOCAL_GET as u8,
+            1,
+            EXPR_I32_CONST as u8,
+            (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((1i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_I32_CONST as u8,
+            (3 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((3i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((3i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((3i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((3i32 >> 28) & ((1 << 7) - 1)) as u8,
+            GC_PREFIX as u8,
+            EXPR_ARRAY_NEW_DEFAULT as u8,
+            to_byte_module_type_index(array32_index),
+            GC_PREFIX as u8,
+            EXPR_ARRAY_SET as u8,
+            to_byte_module_type_index(arrayref_index),
+            EXPR_LOCAL_GET as u8,
+            1,
+            EXPR_I32_CONST as u8,
+            (2 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((2i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((2i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((2i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((2i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_I32_CONST as u8,
+            (4 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((4i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((4i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((4i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((4i32 >> 28) & ((1 << 7) - 1)) as u8,
+            GC_PREFIX as u8,
+            EXPR_ARRAY_NEW_DEFAULT as u8,
+            to_byte_module_type_index(array32_index),
+            GC_PREFIX as u8,
+            EXPR_ARRAY_SET as u8,
+            to_byte_module_type_index(arrayref_index),
+            EXPR_LOCAL_GET as u8,
+            1,
+            EXPR_I32_CONST as u8,
+            (3 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((3i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((3i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((3i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((3i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_I32_CONST as u8,
+            (5 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((5i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((5i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((5i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((5i32 >> 28) & ((1 << 7) - 1)) as u8,
+            GC_PREFIX as u8,
+            EXPR_ARRAY_NEW_DEFAULT as u8,
+            to_byte_module_type_index(array32_index),
+            GC_PREFIX as u8,
+            EXPR_ARRAY_SET as u8,
+            to_byte_module_type_index(arrayref_index),
+            EXPR_LOCAL_GET as u8,
+            1,
+            EXPR_I32_CONST as u8,
+            (2 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((2i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((2i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((2i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((2i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_LOCAL_GET as u8,
+            1,
+            EXPR_I32_CONST as u8,
+            (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((0i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_I32_CONST as u8,
+            (4 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((4i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((4i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((4i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((4i32 >> 28) & ((1 << 7) - 1)) as u8,
+            GC_PREFIX as u8,
+            EXPR_ARRAY_COPY as u8,
+            to_byte_module_type_index(arrayref_index),
+            to_byte_module_type_index(arrayref_index),
+            EXPR_LOCAL_GET as u8,
+            1,
+            EXPR_LOCAL_GET as u8,
+            0,
+            GC_PREFIX as u8,
+            EXPR_ARRAY_GET as u8,
+            to_byte_module_type_index(arrayref_index),
+            EXPR_END as u8,
+        ]),
     );
     let oob_source = WasmGCTester::define_function(
         tester,
         TestSignatures::v_v(),
-        initializer_list::<ValueType> {
-            __begin: &[ref_null(array32), ref_null(array32)] as *const [ValueType; 2] as *const ValueType,
-            __size: 2,
-        },
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_I32_CONST as u8,
-                (10 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((10i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((10i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((10i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((10i32 >> 28) & ((1 << 7) - 1)) as u8,
-                GC_PREFIX as u8,
-                EXPR_ARRAY_NEW_DEFAULT as u8,
-                to_byte_module_type_index(array32_index),
-                EXPR_LOCAL_SET as u8,
-                0u8,
-                EXPR_I32_CONST as u8,
-                (10 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((10i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((10i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((10i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((10i32 >> 28) & ((1 << 7) - 1)) as u8,
-                GC_PREFIX as u8,
-                EXPR_ARRAY_NEW_DEFAULT as u8,
-                to_byte_module_type_index(array32_index),
-                EXPR_LOCAL_SET as u8,
-                1u8,
-                EXPR_LOCAL_GET as u8,
-                1u8,
-                EXPR_I32_CONST as u8,
-                (6 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((6i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((6i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((6i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((6i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_LOCAL_GET as u8,
-                0u8,
-                EXPR_I32_CONST as u8,
-                (8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((8i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((8i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((8i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((8i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_I32_CONST as u8,
-                (4 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((4i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((4i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((4i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((4i32 >> 28) & ((1 << 7) - 1)) as u8,
-                GC_PREFIX as u8,
-                EXPR_ARRAY_COPY as u8,
-                to_byte_module_type_index(array32_index),
-                to_byte_module_type_index(array32_index),
-                EXPR_END as u8,
-            ] as *const [u8; 49] as *const u8,
-            __size: 49,
-        },
+        initializer_list::of(&[ref_null(array32), ref_null(array32)]),
+        initializer_list::of(&[
+            EXPR_I32_CONST as u8,
+            (10 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((10i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((10i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((10i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((10i32 >> 28) & ((1 << 7) - 1)) as u8,
+            GC_PREFIX as u8,
+            EXPR_ARRAY_NEW_DEFAULT as u8,
+            to_byte_module_type_index(array32_index),
+            EXPR_LOCAL_SET as u8,
+            0,
+            EXPR_I32_CONST as u8,
+            (10 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((10i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((10i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((10i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((10i32 >> 28) & ((1 << 7) - 1)) as u8,
+            GC_PREFIX as u8,
+            EXPR_ARRAY_NEW_DEFAULT as u8,
+            to_byte_module_type_index(array32_index),
+            EXPR_LOCAL_SET as u8,
+            1,
+            EXPR_LOCAL_GET as u8,
+            1,
+            EXPR_I32_CONST as u8,
+            (6 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((6i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((6i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((6i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((6i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_LOCAL_GET as u8,
+            0,
+            EXPR_I32_CONST as u8,
+            (8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((8i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((8i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((8i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((8i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_I32_CONST as u8,
+            (4 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((4i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((4i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((4i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((4i32 >> 28) & ((1 << 7) - 1)) as u8,
+            GC_PREFIX as u8,
+            EXPR_ARRAY_COPY as u8,
+            to_byte_module_type_index(array32_index),
+            to_byte_module_type_index(array32_index),
+            EXPR_END as u8,
+        ]),
     );
     let oob_destination = WasmGCTester::define_function(
         tester,
         TestSignatures::v_v(),
-        initializer_list::<ValueType> {
-            __begin: &[ref_null(array32), ref_null(array32)] as *const [ValueType; 2] as *const ValueType,
-            __size: 2,
-        },
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_I32_CONST as u8,
-                (10 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((10i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((10i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((10i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((10i32 >> 28) & ((1 << 7) - 1)) as u8,
-                GC_PREFIX as u8,
-                EXPR_ARRAY_NEW_DEFAULT as u8,
-                to_byte_module_type_index(array32_index),
-                EXPR_LOCAL_SET as u8,
-                0u8,
-                EXPR_I32_CONST as u8,
-                (10 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((10i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((10i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((10i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((10i32 >> 28) & ((1 << 7) - 1)) as u8,
-                GC_PREFIX as u8,
-                EXPR_ARRAY_NEW_DEFAULT as u8,
-                to_byte_module_type_index(array32_index),
-                EXPR_LOCAL_SET as u8,
-                1u8,
-                EXPR_LOCAL_GET as u8,
-                1u8,
-                EXPR_I32_CONST as u8,
-                (6 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((6i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((6i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((6i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((6i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_LOCAL_GET as u8,
-                0u8,
-                EXPR_I32_CONST as u8,
-                (3 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((3i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((3i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((3i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((3i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_I32_CONST as u8,
-                (5 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((5i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((5i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((5i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((5i32 >> 28) & ((1 << 7) - 1)) as u8,
-                GC_PREFIX as u8,
-                EXPR_ARRAY_COPY as u8,
-                to_byte_module_type_index(array32_index),
-                to_byte_module_type_index(array32_index),
-                EXPR_END as u8,
-            ] as *const [u8; 49] as *const u8,
-            __size: 49,
-        },
+        initializer_list::of(&[ref_null(array32), ref_null(array32)]),
+        initializer_list::of(&[
+            EXPR_I32_CONST as u8,
+            (10 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((10i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((10i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((10i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((10i32 >> 28) & ((1 << 7) - 1)) as u8,
+            GC_PREFIX as u8,
+            EXPR_ARRAY_NEW_DEFAULT as u8,
+            to_byte_module_type_index(array32_index),
+            EXPR_LOCAL_SET as u8,
+            0,
+            EXPR_I32_CONST as u8,
+            (10 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((10i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((10i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((10i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((10i32 >> 28) & ((1 << 7) - 1)) as u8,
+            GC_PREFIX as u8,
+            EXPR_ARRAY_NEW_DEFAULT as u8,
+            to_byte_module_type_index(array32_index),
+            EXPR_LOCAL_SET as u8,
+            1,
+            EXPR_LOCAL_GET as u8,
+            1,
+            EXPR_I32_CONST as u8,
+            (6 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((6i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((6i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((6i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((6i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_LOCAL_GET as u8,
+            0,
+            EXPR_I32_CONST as u8,
+            (3 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((3i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((3i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((3i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((3i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_I32_CONST as u8,
+            (5 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((5i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((5i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((5i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((5i32 >> 28) & ((1 << 7) - 1)) as u8,
+            GC_PREFIX as u8,
+            EXPR_ARRAY_COPY as u8,
+            to_byte_module_type_index(array32_index),
+            to_byte_module_type_index(array32_index),
+            EXPR_END as u8,
+        ]),
     );
     let zero_length = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
-        initializer_list::<ValueType> {
-            __begin: &[ref_null(arrayref), ref_null(arrayref)] as *const [ValueType; 2] as *const ValueType,
-            __size: 2,
-        },
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_I32_CONST as u8,
-                (10 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((10i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((10i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((10i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((10i32 >> 28) & ((1 << 7) - 1)) as u8,
-                GC_PREFIX as u8,
-                EXPR_ARRAY_NEW_DEFAULT as u8,
-                to_byte_module_type_index(arrayref_index),
-                EXPR_LOCAL_SET as u8,
-                0u8,
-                EXPR_I32_CONST as u8,
-                (10 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((10i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((10i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((10i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((10i32 >> 28) & ((1 << 7) - 1)) as u8,
-                GC_PREFIX as u8,
-                EXPR_ARRAY_NEW_DEFAULT as u8,
-                to_byte_module_type_index(arrayref_index),
-                EXPR_LOCAL_SET as u8,
-                1u8,
-                EXPR_LOCAL_GET as u8,
-                1u8,
-                EXPR_I32_CONST as u8,
-                (6 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((6i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((6i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((6i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((6i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_LOCAL_GET as u8,
-                0u8,
-                EXPR_I32_CONST as u8,
-                (3 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((3i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((3i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((3i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((3i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_I32_CONST as u8,
-                (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((0i32 >> 28) & ((1 << 7) - 1)) as u8,
-                GC_PREFIX as u8,
-                EXPR_ARRAY_COPY as u8,
-                to_byte_module_type_index(arrayref_index),
-                to_byte_module_type_index(arrayref_index),
-                EXPR_I32_CONST as u8,
-                (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((0i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_END as u8,
-            ] as *const [u8; 55] as *const u8,
-            __size: 55,
-        },
+        initializer_list::of(&[ref_null(arrayref), ref_null(arrayref)]),
+        initializer_list::of(&[
+            EXPR_I32_CONST as u8,
+            (10 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((10i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((10i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((10i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((10i32 >> 28) & ((1 << 7) - 1)) as u8,
+            GC_PREFIX as u8,
+            EXPR_ARRAY_NEW_DEFAULT as u8,
+            to_byte_module_type_index(arrayref_index),
+            EXPR_LOCAL_SET as u8,
+            0,
+            EXPR_I32_CONST as u8,
+            (10 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((10i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((10i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((10i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((10i32 >> 28) & ((1 << 7) - 1)) as u8,
+            GC_PREFIX as u8,
+            EXPR_ARRAY_NEW_DEFAULT as u8,
+            to_byte_module_type_index(arrayref_index),
+            EXPR_LOCAL_SET as u8,
+            1,
+            EXPR_LOCAL_GET as u8,
+            1,
+            EXPR_I32_CONST as u8,
+            (6 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((6i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((6i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((6i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((6i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_LOCAL_GET as u8,
+            0,
+            EXPR_I32_CONST as u8,
+            (3 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((3i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((3i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((3i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((3i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_I32_CONST as u8,
+            (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((0i32 >> 28) & ((1 << 7) - 1)) as u8,
+            GC_PREFIX as u8,
+            EXPR_ARRAY_COPY as u8,
+            to_byte_module_type_index(arrayref_index),
+            to_byte_module_type_index(arrayref_index),
+            EXPR_I32_CONST as u8,
+            (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((0i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_END as u8,
+        ]),
     );
     WasmGCTester::compile_module(tester);
     WasmGCTester::check_result_with_arg(tester, copy_i32 as u32, 0, 5);
@@ -7331,45 +5799,7 @@ pub static WASM_GC_TEST_RUN_WASM_LIFTOFF_WASM_ARRAY_COPY_TEST_TEST_INFO: rt::Lat
 
 pub unsafe fn start_wasm_gc_test_run_wasm_liftoff_wasm_array_copy_test_test_info() {
     *WASM_GC_TEST_RUN_WASM_LIFTOFF_WASM_ARRAY_COPY_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrWasmGCTestRunWasmLiftoffWasmArrayCopyTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_WasmArrayCopy".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1076,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                1076,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                1076,
-            ),
-            UniquePtrWasmGCTestRunWasmLiftoffWasmArrayCopyTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<WasmGCTestRunWasmLiftoffWasmArrayCopyTest>>(TestFactoryImplVtable::<WasmGCTestRunWasmLiftoffWasmArrayCopyTest>::new_wasm_gc_test_run_wasm_liftoff_wasm_array_copy_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_WasmArrayCopy".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1076)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1076), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1076), UniquePtrWasmGCTestRunWasmLiftoffWasmArrayCopyTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmGCTestRunWasmLiftoffWasmArrayCopyTest>, UniquePtrWasmGCTestRunWasmLiftoffWasmArrayCopyTest>(TestFactoryImpl::<WasmGCTestRunWasmLiftoffWasmArrayCopyTest>::new_wasm_gc_test_run_wasm_liftoff_wasm_array_copy_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -7387,45 +5817,7 @@ pub static WASM_GC_TEST_RUN_WASM_TURBOFAN_WASM_ARRAY_COPY_TEST_TEST_INFO: rt::La
 
 pub unsafe fn start_wasm_gc_test_run_wasm_turbofan_wasm_array_copy_test_test_info() {
     *WASM_GC_TEST_RUN_WASM_TURBOFAN_WASM_ARRAY_COPY_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrWasmGCTestRunWasmTurbofanWasmArrayCopyTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_WasmArrayCopy".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1076,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                1076,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                1076,
-            ),
-            UniquePtrWasmGCTestRunWasmTurbofanWasmArrayCopyTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<WasmGCTestRunWasmTurbofanWasmArrayCopyTest>>(TestFactoryImplVtable::<WasmGCTestRunWasmTurbofanWasmArrayCopyTest>::new_wasm_gc_test_run_wasm_turbofan_wasm_array_copy_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_WasmArrayCopy".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1076)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1076), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1076), UniquePtrWasmGCTestRunWasmTurbofanWasmArrayCopyTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmGCTestRunWasmTurbofanWasmArrayCopyTest>, UniquePtrWasmGCTestRunWasmTurbofanWasmArrayCopyTest>(TestFactoryImpl::<WasmGCTestRunWasmTurbofanWasmArrayCopyTest>::new_wasm_gc_test_run_wasm_turbofan_wasm_array_copy_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -7433,8 +5825,7 @@ impl WasmGCTestRunWasmLiftoffWasmArrayCopyTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            &raw const WASM_GC_TEST_RUN_WASM_LIFTOFF_WASM_ARRAY_COPY_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(WASM_GC_TEST_RUN_WASM_LIFTOFF_WASM_ARRAY_COPY_TEST_VTABLE);
     }
 
     #[inline]
@@ -7445,8 +5836,7 @@ impl WasmGCTestRunWasmTurbofanWasmArrayCopyTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            &raw const WASM_GC_TEST_RUN_WASM_TURBOFAN_WASM_ARRAY_COPY_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(WASM_GC_TEST_RUN_WASM_TURBOFAN_WASM_ARRAY_COPY_TEST_VTABLE);
     }
 
     #[inline]
@@ -7519,21 +5909,18 @@ pub unsafe fn run_wasm_new_default(execution_tier: TestExecutionTier) {
     WasmModuleBuilder::start_recursive_type_group(WasmGCTester::builder(tester));
     let struct_heaptype = WasmGCTester::define_struct(
         tester,
-        InitializerListValueType {
-            __begin: &[
-                pair::<ValueType, bool>::with_u1_independent_value_type(WASM_I32, true),
-                pair::<ValueType, bool>::with_u1_independent_value_type(WASM_F64, true),
-                pair::<ValueType, bool>::with_u1(
-                    ValueType::ref_null_module_type_index(
-                        ModuleTypeIndex { base: TypeIndex { index: 0 } },
-                        StrongAlias::<SharedFlagTag, bool>::from_move(false),
-                        RefTypeKind::Struct,
-                    ),
-                    true,
+        initializer_list::of(&[
+            pair::<ValueType, bool>::with_u1_independent_value_type(WASM_I32, true),
+            pair::<ValueType, bool>::with_u1_independent_value_type(WASM_F64, true),
+            pair::<ValueType, bool>::with_u1(
+                ValueType::ref_null_module_type_index(
+                    ModuleTypeIndex { base: TypeIndex { index: 0 } },
+                    SharedFlag::new(false),
+                    RefTypeKind::Struct,
                 ),
-            ] as *const [pair<ValueType, bool>; 3] as *const pair<ValueType, bool>,
-            __size: 3,
-        },
+                true,
+            ),
+        ]),
         NO_SUPER_TYPE,
         false,
     );
@@ -7545,98 +5932,86 @@ pub unsafe fn run_wasm_new_default(execution_tier: TestExecutionTier) {
     let allocate_struct = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
-        initializer_list::<ValueType> {
-            __begin: &[ref_null(struct_heaptype)] as *const [ValueType; 1] as *const ValueType,
-            __size: 1,
-        },
-        initializer_list::<u8> {
-            __begin: &[
-                GC_PREFIX as u8,
-                EXPR_STRUCT_NEW_DEFAULT as u8,
-                to_byte_module_type_index(struct_type),
-                EXPR_LOCAL_SET as u8,
-                0u8,
-                EXPR_LOCAL_GET as u8,
-                0u8,
-                GC_PREFIX as u8,
-                EXPR_STRUCT_GET as u8,
-                to_byte_module_type_index(struct_type),
-                0u8,
-                EXPR_LOCAL_GET as u8,
-                0u8,
-                GC_PREFIX as u8,
-                EXPR_STRUCT_GET as u8,
-                to_byte_module_type_index(struct_type),
-                1u8,
-                EXPR_I32_S_CONVERT_F64 as u8,
-                EXPR_I32_ADD as u8,
-                EXPR_LOCAL_GET as u8,
-                0u8,
-                GC_PREFIX as u8,
-                EXPR_STRUCT_GET as u8,
-                to_byte_module_type_index(struct_type),
-                2u8,
-                EXPR_REF_IS_NULL as u8,
-                EXPR_I32_CONST as u8,
-                (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((1i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_I32_XOR as u8,
-                EXPR_I32_ADD as u8,
-                EXPR_END as u8,
-            ] as *const [u8; 35] as *const u8,
-            __size: 35,
-        },
+        initializer_list::of(&[ref_null(struct_heaptype)]),
+        initializer_list::of(&[
+            GC_PREFIX as u8,
+            EXPR_STRUCT_NEW_DEFAULT as u8,
+            to_byte_module_type_index(struct_type),
+            EXPR_LOCAL_SET as u8,
+            0,
+            EXPR_LOCAL_GET as u8,
+            0,
+            GC_PREFIX as u8,
+            EXPR_STRUCT_GET as u8,
+            to_byte_module_type_index(struct_type),
+            0,
+            EXPR_LOCAL_GET as u8,
+            0,
+            GC_PREFIX as u8,
+            EXPR_STRUCT_GET as u8,
+            to_byte_module_type_index(struct_type),
+            1,
+            EXPR_I32_S_CONVERT_F64 as u8,
+            EXPR_I32_ADD as u8,
+            EXPR_LOCAL_GET as u8,
+            0,
+            GC_PREFIX as u8,
+            EXPR_STRUCT_GET as u8,
+            to_byte_module_type_index(struct_type),
+            2,
+            EXPR_REF_IS_NULL as u8,
+            EXPR_I32_CONST as u8,
+            (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((1i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_I32_XOR as u8,
+            EXPR_I32_ADD as u8,
+            EXPR_END as u8,
+        ]),
     );
     let allocate_array = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
-        initializer_list::<ValueType> {
-            __begin: &[ref_null(array_heaptype)] as *const [ValueType; 1] as *const ValueType,
-            __size: 1,
-        },
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_I32_CONST as u8,
-                (2 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((2i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((2i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((2i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((2i32 >> 28) & ((1 << 7) - 1)) as u8,
-                GC_PREFIX as u8,
-                EXPR_ARRAY_NEW_DEFAULT as u8,
-                to_byte_module_type_index(array_type),
-                EXPR_LOCAL_SET as u8,
-                0u8,
-                EXPR_LOCAL_GET as u8,
-                0u8,
-                EXPR_I32_CONST as u8,
-                (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((0i32 >> 28) & ((1 << 7) - 1)) as u8,
-                GC_PREFIX as u8,
-                EXPR_ARRAY_GET as u8,
-                to_byte_module_type_index(array_type),
-                EXPR_LOCAL_GET as u8,
-                0u8,
-                EXPR_I32_CONST as u8,
-                (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((1i32 >> 28) & ((1 << 7) - 1)) as u8,
-                GC_PREFIX as u8,
-                EXPR_ARRAY_GET as u8,
-                to_byte_module_type_index(array_type),
-                EXPR_I32_ADD as u8,
-                EXPR_END as u8,
-            ] as *const [u8; 35] as *const u8,
-            __size: 35,
-        },
+        initializer_list::of(&[ref_null(array_heaptype)]),
+        initializer_list::of(&[
+            EXPR_I32_CONST as u8,
+            (2 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((2i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((2i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((2i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((2i32 >> 28) & ((1 << 7) - 1)) as u8,
+            GC_PREFIX as u8,
+            EXPR_ARRAY_NEW_DEFAULT as u8,
+            to_byte_module_type_index(array_type),
+            EXPR_LOCAL_SET as u8,
+            0,
+            EXPR_LOCAL_GET as u8,
+            0,
+            EXPR_I32_CONST as u8,
+            (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((0i32 >> 28) & ((1 << 7) - 1)) as u8,
+            GC_PREFIX as u8,
+            EXPR_ARRAY_GET as u8,
+            to_byte_module_type_index(array_type),
+            EXPR_LOCAL_GET as u8,
+            0,
+            EXPR_I32_CONST as u8,
+            (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((1i32 >> 28) & ((1 << 7) - 1)) as u8,
+            GC_PREFIX as u8,
+            EXPR_ARRAY_GET as u8,
+            to_byte_module_type_index(array_type),
+            EXPR_I32_ADD as u8,
+            EXPR_END as u8,
+        ]),
     );
     WasmGCTester::compile_module(tester);
     WasmGCTester::check_result(tester, allocate_struct as u32, 0);
@@ -7657,45 +6032,7 @@ pub static WASM_GC_TEST_RUN_WASM_LIFTOFF_NEW_DEFAULT_TEST_TEST_INFO: rt::Late<*m
 
 pub unsafe fn start_wasm_gc_test_run_wasm_liftoff_new_default_test_test_info() {
     *WASM_GC_TEST_RUN_WASM_LIFTOFF_NEW_DEFAULT_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrWasmGCTestRunWasmLiftoffNewDefaultTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_NewDefault".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1232,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                1232,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                1232,
-            ),
-            UniquePtrWasmGCTestRunWasmLiftoffNewDefaultTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<WasmGCTestRunWasmLiftoffNewDefaultTest>>(TestFactoryImplVtable::<WasmGCTestRunWasmLiftoffNewDefaultTest>::new_wasm_gc_test_run_wasm_liftoff_new_default_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_NewDefault".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1232)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1232), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1232), UniquePtrWasmGCTestRunWasmLiftoffNewDefaultTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmGCTestRunWasmLiftoffNewDefaultTest>, UniquePtrWasmGCTestRunWasmLiftoffNewDefaultTest>(TestFactoryImpl::<WasmGCTestRunWasmLiftoffNewDefaultTest>::new_wasm_gc_test_run_wasm_liftoff_new_default_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -7713,45 +6050,7 @@ pub static WASM_GC_TEST_RUN_WASM_TURBOFAN_NEW_DEFAULT_TEST_TEST_INFO: rt::Late<*
 
 pub unsafe fn start_wasm_gc_test_run_wasm_turbofan_new_default_test_test_info() {
     *WASM_GC_TEST_RUN_WASM_TURBOFAN_NEW_DEFAULT_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrWasmGCTestRunWasmTurbofanNewDefaultTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_NewDefault".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1232,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                1232,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                1232,
-            ),
-            UniquePtrWasmGCTestRunWasmTurbofanNewDefaultTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<WasmGCTestRunWasmTurbofanNewDefaultTest>>(TestFactoryImplVtable::<WasmGCTestRunWasmTurbofanNewDefaultTest>::new_wasm_gc_test_run_wasm_turbofan_new_default_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_NewDefault".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1232)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1232), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1232), UniquePtrWasmGCTestRunWasmTurbofanNewDefaultTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmGCTestRunWasmTurbofanNewDefaultTest>, UniquePtrWasmGCTestRunWasmTurbofanNewDefaultTest>(TestFactoryImpl::<WasmGCTestRunWasmTurbofanNewDefaultTest>::new_wasm_gc_test_run_wasm_turbofan_new_default_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -7759,8 +6058,7 @@ impl WasmGCTestRunWasmLiftoffNewDefaultTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            &raw const WASM_GC_TEST_RUN_WASM_LIFTOFF_NEW_DEFAULT_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(WASM_GC_TEST_RUN_WASM_LIFTOFF_NEW_DEFAULT_TEST_VTABLE);
     }
 
     #[inline]
@@ -7771,8 +6069,7 @@ impl WasmGCTestRunWasmTurbofanNewDefaultTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            &raw const WASM_GC_TEST_RUN_WASM_TURBOFAN_NEW_DEFAULT_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(WASM_GC_TEST_RUN_WASM_TURBOFAN_NEW_DEFAULT_TEST_VTABLE);
     }
 
     #[inline]
@@ -7841,37 +6138,27 @@ pub unsafe fn run_wasm_ref_trivial_casts_static(execution_tier: TestExecutionTie
     rt::object!(tester = WasmGCTester::construct(execution_tier));
     let type_ = WasmGCTester::define_struct(
         tester,
-        InitializerListValueType {
-            __begin: &[pair::<ValueType, bool>::with_u1_independent_value_type(WASM_I32, true)]
-                as *const [pair<ValueType, bool>; 1] as *const pair<ValueType, bool>,
-            __size: 1,
-        },
+        initializer_list::of(&[pair::<ValueType, bool>::with_u1_independent_value_type(WASM_I32, true)]),
         NO_SUPER_TYPE,
         false,
     );
     let type_index = type_.ref_index();
     let subtype = WasmGCTester::define_struct(
         tester,
-        InitializerListValueType {
-            __begin: &[
-                pair::<ValueType, bool>::with_u1_independent_value_type(WASM_I32, true),
-                pair::<ValueType, bool>::with_u1_independent_value_type(WASM_S128, true),
-            ] as *const [pair<ValueType, bool>; 2] as *const pair<ValueType, bool>,
-            __size: 2,
-        },
+        initializer_list::of(&[
+            pair::<ValueType, bool>::with_u1_independent_value_type(WASM_I32, true),
+            pair::<ValueType, bool>::with_u1_independent_value_type(WASM_S128, true),
+        ]),
         type_index,
         false,
     );
     let subtype_index = subtype.ref_index();
     let subtype2 = WasmGCTester::define_struct(
         tester,
-        InitializerListValueType {
-            __begin: &[
-                pair::<ValueType, bool>::with_u1_independent_value_type(WASM_I32, true),
-                pair::<ValueType, bool>::with_u1_independent_value_type(WASM_F64, true),
-            ] as *const [pair<ValueType, bool>; 2] as *const pair<ValueType, bool>,
-            __size: 2,
-        },
+        initializer_list::of(&[
+            pair::<ValueType, bool>::with_u1_independent_value_type(WASM_I32, true),
+            pair::<ValueType, bool>::with_u1_independent_value_type(WASM_F64, true),
+        ]),
         type_index,
         false,
     );
@@ -7880,198 +6167,165 @@ pub unsafe fn run_wasm_ref_trivial_casts_static(execution_tier: TestExecutionTie
         tester,
         TestSignatures::i_v(),
         initializer_list::<ValueType>::new(),
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_REF_NULL as u8,
-                to_byte_module_type_index(type_index),
-                GC_PREFIX as u8,
-                EXPR_REF_TEST as u8,
-                to_byte_module_type_index(subtype_index),
-                EXPR_END as u8,
-            ] as *const [u8; 6] as *const u8,
-            __size: 6,
-        },
+        initializer_list::of(&[
+            EXPR_REF_NULL as u8,
+            to_byte_module_type_index(type_index),
+            GC_PREFIX as u8,
+            EXPR_REF_TEST as u8,
+            to_byte_module_type_index(subtype_index),
+            EXPR_END as u8,
+        ]),
     );
     // Upcasts should be optimized away for nominal types.
     let ref_test_upcast = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
         initializer_list::<ValueType>::new(),
-        initializer_list::<u8> {
-            __begin: &[
-                GC_PREFIX as u8,
-                EXPR_STRUCT_NEW_DEFAULT as u8,
-                to_byte_module_type_index(subtype_index),
-                GC_PREFIX as u8,
-                EXPR_REF_TEST as u8,
-                to_byte_module_type_index(type_index),
-                EXPR_END as u8,
-            ] as *const [u8; 7] as *const u8,
-            __size: 7,
-        },
+        initializer_list::of(&[
+            GC_PREFIX as u8,
+            EXPR_STRUCT_NEW_DEFAULT as u8,
+            to_byte_module_type_index(subtype_index),
+            GC_PREFIX as u8,
+            EXPR_REF_TEST as u8,
+            to_byte_module_type_index(type_index),
+            EXPR_END as u8,
+        ]),
     );
     let ref_test_upcast_null = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
         initializer_list::<ValueType>::new(),
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_REF_NULL as u8,
-                to_byte_module_type_index(subtype_index),
-                GC_PREFIX as u8,
-                EXPR_REF_TEST as u8,
-                to_byte_module_type_index(type_index),
-                EXPR_END as u8,
-            ] as *const [u8; 6] as *const u8,
-            __size: 6,
-        },
+        initializer_list::of(&[
+            EXPR_REF_NULL as u8,
+            to_byte_module_type_index(subtype_index),
+            GC_PREFIX as u8,
+            EXPR_REF_TEST as u8,
+            to_byte_module_type_index(type_index),
+            EXPR_END as u8,
+        ]),
     );
     let ref_test_unrelated_nullable = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
-        initializer_list::<ValueType> {
-            __begin: &[ref_null(subtype)] as *const [ValueType; 1] as *const ValueType,
-            __size: 1,
-        },
-        initializer_list::<u8> {
-            __begin: &[
-                GC_PREFIX as u8,
-                EXPR_STRUCT_NEW_DEFAULT as u8,
-                to_byte_module_type_index(subtype_index),
-                EXPR_LOCAL_SET as u8,
-                0,
-                EXPR_LOCAL_GET as u8,
-                0,
-                GC_PREFIX as u8,
-                EXPR_REF_TEST as u8,
-                to_byte_module_type_index(subtype2_index),
-                EXPR_END as u8,
-            ] as *const [u8; 11] as *const u8,
-            __size: 11,
-        },
+        initializer_list::of(&[ref_null(subtype)]),
+        initializer_list::of(&[
+            GC_PREFIX as u8,
+            EXPR_STRUCT_NEW_DEFAULT as u8,
+            to_byte_module_type_index(subtype_index),
+            EXPR_LOCAL_SET as u8,
+            0,
+            EXPR_LOCAL_GET as u8,
+            0,
+            GC_PREFIX as u8,
+            EXPR_REF_TEST as u8,
+            to_byte_module_type_index(subtype2_index),
+            EXPR_END as u8,
+        ]),
     );
     let ref_test_unrelated_null = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
         initializer_list::<ValueType>::new(),
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_REF_NULL as u8,
-                to_byte_module_type_index(subtype_index),
-                GC_PREFIX as u8,
-                EXPR_REF_TEST as u8,
-                to_byte_module_type_index(subtype2_index),
-                EXPR_END as u8,
-            ] as *const [u8; 6] as *const u8,
-            __size: 6,
-        },
+        initializer_list::of(&[
+            EXPR_REF_NULL as u8,
+            to_byte_module_type_index(subtype_index),
+            GC_PREFIX as u8,
+            EXPR_REF_TEST as u8,
+            to_byte_module_type_index(subtype2_index),
+            EXPR_END as u8,
+        ]),
     );
     let ref_test_unrelated_non_nullable = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
         initializer_list::<ValueType>::new(),
-        initializer_list::<u8> {
-            __begin: &[
-                GC_PREFIX as u8,
-                EXPR_STRUCT_NEW_DEFAULT as u8,
-                to_byte_module_type_index(type_index),
-                GC_PREFIX as u8,
-                EXPR_REF_TEST as u8,
-                to_byte_module_type_index(subtype2_index),
-                EXPR_END as u8,
-            ] as *const [u8; 7] as *const u8,
-            __size: 7,
-        },
+        initializer_list::of(&[
+            GC_PREFIX as u8,
+            EXPR_STRUCT_NEW_DEFAULT as u8,
+            to_byte_module_type_index(type_index),
+            GC_PREFIX as u8,
+            EXPR_REF_TEST as u8,
+            to_byte_module_type_index(subtype2_index),
+            EXPR_END as u8,
+        ]),
     );
     let ref_cast_null = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
         initializer_list::<ValueType>::new(),
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_REF_NULL as u8,
-                to_byte_module_type_index(type_index),
-                GC_PREFIX as u8,
-                EXPR_REF_CAST as u8,
-                to_byte_module_type_index(subtype_index),
-                EXPR_REF_IS_NULL as u8,
-                EXPR_END as u8,
-            ] as *const [u8; 7] as *const u8,
-            __size: 7,
-        },
+        initializer_list::of(&[
+            EXPR_REF_NULL as u8,
+            to_byte_module_type_index(type_index),
+            GC_PREFIX as u8,
+            EXPR_REF_CAST as u8,
+            to_byte_module_type_index(subtype_index),
+            EXPR_REF_IS_NULL as u8,
+            EXPR_END as u8,
+        ]),
     );
     let ref_cast_upcast = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
         initializer_list::<ValueType>::new(),
-        initializer_list::<u8> {
-            __begin: &[
-                GC_PREFIX as u8,
-                EXPR_STRUCT_NEW_DEFAULT as u8,
-                to_byte_module_type_index(subtype_index),
-                GC_PREFIX as u8,
-                EXPR_REF_CAST as u8,
-                to_byte_module_type_index(type_index),
-                EXPR_REF_IS_NULL as u8,
-                EXPR_END as u8,
-            ] as *const [u8; 8] as *const u8,
-            __size: 8,
-        },
+        initializer_list::of(&[
+            GC_PREFIX as u8,
+            EXPR_STRUCT_NEW_DEFAULT as u8,
+            to_byte_module_type_index(subtype_index),
+            GC_PREFIX as u8,
+            EXPR_REF_CAST as u8,
+            to_byte_module_type_index(type_index),
+            EXPR_REF_IS_NULL as u8,
+            EXPR_END as u8,
+        ]),
     );
     let ref_cast_upcast_null = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
         initializer_list::<ValueType>::new(),
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_REF_NULL as u8,
-                to_byte_module_type_index(subtype_index),
-                GC_PREFIX as u8,
-                EXPR_REF_CAST as u8,
-                to_byte_module_type_index(type_index),
-                EXPR_REF_IS_NULL as u8,
-                EXPR_END as u8,
-            ] as *const [u8; 7] as *const u8,
-            __size: 7,
-        },
+        initializer_list::of(&[
+            EXPR_REF_NULL as u8,
+            to_byte_module_type_index(subtype_index),
+            GC_PREFIX as u8,
+            EXPR_REF_CAST as u8,
+            to_byte_module_type_index(type_index),
+            EXPR_REF_IS_NULL as u8,
+            EXPR_END as u8,
+        ]),
     );
     let br_on_cast_null = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
         initializer_list::<ValueType>::new(),
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_BLOCK as u8,
-                if matches!(ref_null(subtype).base.kind(), ValueKind::Ref) { REF_CODE } else { REF_NULL_CODE },
-                (HeapType::code(&ref_null(subtype).heap_type()) & 0x7f) as u8,
-                EXPR_REF_NULL as u8,
-                to_byte_module_type_index(type_index),
-                GC_PREFIX as u8,
-                EXPR_BR_ON_CAST as u8,
-                1u8,
-                0u8,
-                to_byte_module_type_index(type_index),
-                to_byte_module_type_index(subtype_index),
-                EXPR_DROP as u8,
-                EXPR_I32_CONST as u8,
-                (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((0i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_RETURN as u8,
-                EXPR_END as u8,
-                EXPR_DROP as u8,
-                EXPR_I32_CONST as u8,
-                (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((1i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_END as u8,
-            ] as *const [u8; 28] as *const u8,
-            __size: 28,
-        },
+        initializer_list::of(&[
+            EXPR_BLOCK as u8,
+            if matches!(ref_null(subtype).base.kind(), ValueKind::Ref) { REF_CODE } else { REF_NULL_CODE },
+            (HeapType::code(&ref_null(subtype).heap_type()) & 0x7f) as u8,
+            EXPR_REF_NULL as u8,
+            to_byte_module_type_index(type_index),
+            GC_PREFIX as u8,
+            EXPR_BR_ON_CAST as u8,
+            1,
+            0,
+            to_byte_module_type_index(type_index),
+            to_byte_module_type_index(subtype_index),
+            EXPR_DROP as u8,
+            EXPR_I32_CONST as u8,
+            (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((0i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_RETURN as u8,
+            EXPR_END as u8,
+            EXPR_DROP as u8,
+            EXPR_I32_CONST as u8,
+            (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((1i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_END as u8,
+        ]),
     );
     // Real upcasts are invalid for br_on_cast. Casting to the same type is
     // however similar to an upcast.
@@ -8079,116 +6333,107 @@ pub unsafe fn run_wasm_ref_trivial_casts_static(execution_tier: TestExecutionTie
         tester,
         TestSignatures::i_v(),
         initializer_list::<ValueType>::new(),
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_BLOCK as u8,
-                if matches!(ref_null(type_).base.kind(), ValueKind::Ref) { REF_CODE } else { REF_NULL_CODE },
-                (HeapType::code(&ref_null(type_).heap_type()) & 0x7f) as u8,
-                GC_PREFIX as u8,
-                EXPR_STRUCT_NEW_DEFAULT as u8,
-                to_byte_module_type_index(type_index),
-                GC_PREFIX as u8,
-                EXPR_BR_ON_CAST as u8,
-                1u8,
-                0u8,
-                to_byte_module_type_index(type_index),
-                to_byte_module_type_index(type_index),
-                EXPR_DROP as u8,
-                EXPR_I32_CONST as u8,
-                (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((0i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_RETURN as u8,
-                EXPR_END as u8,
-                EXPR_DROP as u8,
-                EXPR_I32_CONST as u8,
-                (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((1i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_END as u8,
-            ] as *const [u8; 29] as *const u8,
-            __size: 29,
-        },
+        initializer_list::of(&[
+            EXPR_BLOCK as u8,
+            if matches!(ref_null(type_).base.kind(), ValueKind::Ref) { REF_CODE } else { REF_NULL_CODE },
+            (HeapType::code(&ref_null(type_).heap_type()) & 0x7f) as u8,
+            GC_PREFIX as u8,
+            EXPR_STRUCT_NEW_DEFAULT as u8,
+            to_byte_module_type_index(type_index),
+            GC_PREFIX as u8,
+            EXPR_BR_ON_CAST as u8,
+            1,
+            0,
+            to_byte_module_type_index(type_index),
+            to_byte_module_type_index(type_index),
+            EXPR_DROP as u8,
+            EXPR_I32_CONST as u8,
+            (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((0i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_RETURN as u8,
+            EXPR_END as u8,
+            EXPR_DROP as u8,
+            EXPR_I32_CONST as u8,
+            (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((1i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_END as u8,
+        ]),
     );
     let br_on_cast_upcast_null = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
         initializer_list::<ValueType>::new(),
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_BLOCK as u8,
-                if matches!(ref_null(type_).base.kind(), ValueKind::Ref) { REF_CODE } else { REF_NULL_CODE },
-                (HeapType::code(&ref_null(type_).heap_type()) & 0x7f) as u8,
-                EXPR_REF_NULL as u8,
-                to_byte_module_type_index(type_index),
-                GC_PREFIX as u8,
-                EXPR_BR_ON_CAST as u8,
-                1u8,
-                0u8,
-                to_byte_module_type_index(type_index),
-                to_byte_module_type_index(type_index),
-                EXPR_DROP as u8,
-                EXPR_I32_CONST as u8,
-                (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((0i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_RETURN as u8,
-                EXPR_END as u8,
-                EXPR_DROP as u8,
-                EXPR_I32_CONST as u8,
-                (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((1i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_END as u8,
-            ] as *const [u8; 28] as *const u8,
-            __size: 28,
-        },
+        initializer_list::of(&[
+            EXPR_BLOCK as u8,
+            if matches!(ref_null(type_).base.kind(), ValueKind::Ref) { REF_CODE } else { REF_NULL_CODE },
+            (HeapType::code(&ref_null(type_).heap_type()) & 0x7f) as u8,
+            EXPR_REF_NULL as u8,
+            to_byte_module_type_index(type_index),
+            GC_PREFIX as u8,
+            EXPR_BR_ON_CAST as u8,
+            1,
+            0,
+            to_byte_module_type_index(type_index),
+            to_byte_module_type_index(type_index),
+            EXPR_DROP as u8,
+            EXPR_I32_CONST as u8,
+            (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((0i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_RETURN as u8,
+            EXPR_END as u8,
+            EXPR_DROP as u8,
+            EXPR_I32_CONST as u8,
+            (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((1i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_END as u8,
+        ]),
     );
     let br_on_cast_fail_null = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
         initializer_list::<ValueType>::new(),
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_BLOCK as u8,
-                if matches!(ref_null(type_).base.kind(), ValueKind::Ref) { REF_CODE } else { REF_NULL_CODE },
-                (HeapType::code(&ref_null(type_).heap_type()) & 0x7f) as u8,
-                EXPR_REF_NULL as u8,
-                to_byte_module_type_index(type_index),
-                GC_PREFIX as u8,
-                EXPR_BR_ON_CAST_FAIL as u8,
-                1u8,
-                0u8,
-                to_byte_module_type_index(type_index),
-                to_byte_module_type_index(subtype_index),
-                EXPR_DROP as u8,
-                EXPR_I32_CONST as u8,
-                (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((0i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_RETURN as u8,
-                EXPR_END as u8,
-                EXPR_DROP as u8,
-                EXPR_I32_CONST as u8,
-                (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((1i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_END as u8,
-            ] as *const [u8; 28] as *const u8,
-            __size: 28,
-        },
+        initializer_list::of(&[
+            EXPR_BLOCK as u8,
+            if matches!(ref_null(type_).base.kind(), ValueKind::Ref) { REF_CODE } else { REF_NULL_CODE },
+            (HeapType::code(&ref_null(type_).heap_type()) & 0x7f) as u8,
+            EXPR_REF_NULL as u8,
+            to_byte_module_type_index(type_index),
+            GC_PREFIX as u8,
+            EXPR_BR_ON_CAST_FAIL as u8,
+            1,
+            0,
+            to_byte_module_type_index(type_index),
+            to_byte_module_type_index(subtype_index),
+            EXPR_DROP as u8,
+            EXPR_I32_CONST as u8,
+            (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((0i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_RETURN as u8,
+            EXPR_END as u8,
+            EXPR_DROP as u8,
+            EXPR_I32_CONST as u8,
+            (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((1i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_END as u8,
+        ]),
     );
     // Real upcasts are invalid for br_on_cast. Casting to the same type is
     // however similar to an upcast.
@@ -8196,78 +6441,72 @@ pub unsafe fn run_wasm_ref_trivial_casts_static(execution_tier: TestExecutionTie
         tester,
         TestSignatures::i_v(),
         initializer_list::<ValueType>::new(),
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_BLOCK as u8,
-                if matches!(ref_null(subtype).base.kind(), ValueKind::Ref) { REF_CODE } else { REF_NULL_CODE },
-                (HeapType::code(&ref_null(subtype).heap_type()) & 0x7f) as u8,
-                GC_PREFIX as u8,
-                EXPR_STRUCT_NEW_DEFAULT as u8,
-                to_byte_module_type_index(subtype_index),
-                GC_PREFIX as u8,
-                EXPR_BR_ON_CAST_FAIL as u8,
-                1u8,
-                0u8,
-                to_byte_module_type_index(subtype_index),
-                to_byte_module_type_index(subtype_index),
-                EXPR_DROP as u8,
-                EXPR_I32_CONST as u8,
-                (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((0i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_RETURN as u8,
-                EXPR_END as u8,
-                EXPR_DROP as u8,
-                EXPR_I32_CONST as u8,
-                (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((1i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_END as u8,
-            ] as *const [u8; 29] as *const u8,
-            __size: 29,
-        },
+        initializer_list::of(&[
+            EXPR_BLOCK as u8,
+            if matches!(ref_null(subtype).base.kind(), ValueKind::Ref) { REF_CODE } else { REF_NULL_CODE },
+            (HeapType::code(&ref_null(subtype).heap_type()) & 0x7f) as u8,
+            GC_PREFIX as u8,
+            EXPR_STRUCT_NEW_DEFAULT as u8,
+            to_byte_module_type_index(subtype_index),
+            GC_PREFIX as u8,
+            EXPR_BR_ON_CAST_FAIL as u8,
+            1,
+            0,
+            to_byte_module_type_index(subtype_index),
+            to_byte_module_type_index(subtype_index),
+            EXPR_DROP as u8,
+            EXPR_I32_CONST as u8,
+            (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((0i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_RETURN as u8,
+            EXPR_END as u8,
+            EXPR_DROP as u8,
+            EXPR_I32_CONST as u8,
+            (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((1i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_END as u8,
+        ]),
     );
     let br_on_cast_fail_upcast_null = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
         initializer_list::<ValueType>::new(),
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_BLOCK as u8,
-                if matches!(ref_null(subtype).base.kind(), ValueKind::Ref) { REF_CODE } else { REF_NULL_CODE },
-                (HeapType::code(&ref_null(subtype).heap_type()) & 0x7f) as u8,
-                EXPR_REF_NULL as u8,
-                to_byte_module_type_index(subtype_index),
-                GC_PREFIX as u8,
-                EXPR_BR_ON_CAST_FAIL as u8,
-                1u8,
-                0u8,
-                to_byte_module_type_index(subtype_index),
-                to_byte_module_type_index(subtype_index),
-                EXPR_DROP as u8,
-                EXPR_I32_CONST as u8,
-                (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((0i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_RETURN as u8,
-                EXPR_END as u8,
-                EXPR_DROP as u8,
-                EXPR_I32_CONST as u8,
-                (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((1i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_END as u8,
-            ] as *const [u8; 28] as *const u8,
-            __size: 28,
-        },
+        initializer_list::of(&[
+            EXPR_BLOCK as u8,
+            if matches!(ref_null(subtype).base.kind(), ValueKind::Ref) { REF_CODE } else { REF_NULL_CODE },
+            (HeapType::code(&ref_null(subtype).heap_type()) & 0x7f) as u8,
+            EXPR_REF_NULL as u8,
+            to_byte_module_type_index(subtype_index),
+            GC_PREFIX as u8,
+            EXPR_BR_ON_CAST_FAIL as u8,
+            1,
+            0,
+            to_byte_module_type_index(subtype_index),
+            to_byte_module_type_index(subtype_index),
+            EXPR_DROP as u8,
+            EXPR_I32_CONST as u8,
+            (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((0i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_RETURN as u8,
+            EXPR_END as u8,
+            EXPR_DROP as u8,
+            EXPR_I32_CONST as u8,
+            (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((1i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_END as u8,
+        ]),
     );
     WasmGCTester::compile_module(tester);
     WasmGCTester::check_result(tester, ref_test_null as u32, 0);
@@ -8302,45 +6541,7 @@ pub static WASM_GC_TEST_RUN_WASM_LIFTOFF_REF_TRIVIAL_CASTS_STATIC_TEST_TEST_INFO
 
 pub unsafe fn start_wasm_gc_test_run_wasm_liftoff_ref_trivial_casts_static_test_test_info() {
     *WASM_GC_TEST_RUN_WASM_LIFTOFF_REF_TRIVIAL_CASTS_STATIC_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrWasmGCTestRunWasmLiftoffRefTrivialCastsStaticTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_RefTrivialCastsStatic".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1273,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                1273,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                1273,
-            ),
-            UniquePtrWasmGCTestRunWasmLiftoffRefTrivialCastsStaticTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<WasmGCTestRunWasmLiftoffRefTrivialCastsStaticTest>>(TestFactoryImplVtable::<WasmGCTestRunWasmLiftoffRefTrivialCastsStaticTest>::new_wasm_gc_test_run_wasm_liftoff_ref_trivial_casts_static_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_RefTrivialCastsStatic".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1273)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1273), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1273), UniquePtrWasmGCTestRunWasmLiftoffRefTrivialCastsStaticTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmGCTestRunWasmLiftoffRefTrivialCastsStaticTest>, UniquePtrWasmGCTestRunWasmLiftoffRefTrivialCastsStaticTest>(TestFactoryImpl::<WasmGCTestRunWasmLiftoffRefTrivialCastsStaticTest>::new_wasm_gc_test_run_wasm_liftoff_ref_trivial_casts_static_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -8359,45 +6560,7 @@ pub static WASM_GC_TEST_RUN_WASM_TURBOFAN_REF_TRIVIAL_CASTS_STATIC_TEST_TEST_INF
 
 pub unsafe fn start_wasm_gc_test_run_wasm_turbofan_ref_trivial_casts_static_test_test_info() {
     *WASM_GC_TEST_RUN_WASM_TURBOFAN_REF_TRIVIAL_CASTS_STATIC_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrWasmGCTestRunWasmTurbofanRefTrivialCastsStaticTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_RefTrivialCastsStatic".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1273,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                1273,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                1273,
-            ),
-            UniquePtrWasmGCTestRunWasmTurbofanRefTrivialCastsStaticTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<WasmGCTestRunWasmTurbofanRefTrivialCastsStaticTest>>(TestFactoryImplVtable::<WasmGCTestRunWasmTurbofanRefTrivialCastsStaticTest>::new_wasm_gc_test_run_wasm_turbofan_ref_trivial_casts_static_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_RefTrivialCastsStatic".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1273)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1273), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1273), UniquePtrWasmGCTestRunWasmTurbofanRefTrivialCastsStaticTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmGCTestRunWasmTurbofanRefTrivialCastsStaticTest>, UniquePtrWasmGCTestRunWasmTurbofanRefTrivialCastsStaticTest>(TestFactoryImpl::<WasmGCTestRunWasmTurbofanRefTrivialCastsStaticTest>::new_wasm_gc_test_run_wasm_turbofan_ref_trivial_casts_static_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -8406,7 +6569,7 @@ impl WasmGCTestRunWasmLiftoffRefTrivialCastsStaticTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const WASM_GC_TEST_RUN_WASM_LIFTOFF_REF_TRIVIAL_CASTS_STATIC_TEST_VTABLE.0.0.slots as *const rt::Table;
+            rt::table!(WASM_GC_TEST_RUN_WASM_LIFTOFF_REF_TRIVIAL_CASTS_STATIC_TEST_VTABLE);
     }
 
     #[inline]
@@ -8418,8 +6581,7 @@ impl WasmGCTestRunWasmTurbofanRefTrivialCastsStaticTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const WASM_GC_TEST_RUN_WASM_TURBOFAN_REF_TRIVIAL_CASTS_STATIC_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(WASM_GC_TEST_RUN_WASM_TURBOFAN_REF_TRIVIAL_CASTS_STATIC_TEST_VTABLE);
     }
 
     #[inline]
@@ -8490,11 +6652,7 @@ pub unsafe fn run_wasm_trivial_abstract_casts(execution_tier: TestExecutionTier)
     let type_index = type_.ref_index();
     let struct_type = WasmGCTester::define_struct(
         tester,
-        InitializerListValueType {
-            __begin: &[pair::<ValueType, bool>::with_u1_independent_value_type(WASM_I32, true)]
-                as *const [pair<ValueType, bool>; 1] as *const pair<ValueType, bool>,
-            __size: 1,
-        },
+        initializer_list::of(&[pair::<ValueType, bool>::with_u1_independent_value_type(WASM_I32, true)]),
         NO_SUPER_TYPE,
         false,
     );
@@ -8503,302 +6661,248 @@ pub unsafe fn run_wasm_trivial_abstract_casts(execution_tier: TestExecutionTier)
         tester,
         TestSignatures::i_v(),
         initializer_list::<ValueType>::new(),
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_REF_NULL as u8,
-                to_byte_value_type_code(ANY_REF_CODE),
-                GC_PREFIX as u8,
-                EXPR_REF_TEST as u8,
-                to_byte_value_type_code(ARRAY_REF_CODE),
-                EXPR_END as u8,
-            ] as *const [u8; 6] as *const u8,
-            __size: 6,
-        },
+        initializer_list::of(&[
+            EXPR_REF_NULL as u8,
+            to_byte_value_type_code(ANY_REF_CODE),
+            GC_PREFIX as u8,
+            EXPR_REF_TEST as u8,
+            to_byte_value_type_code(ARRAY_REF_CODE),
+            EXPR_END as u8,
+        ]),
     );
     let is_array_upcast = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
         initializer_list::<ValueType>::new(),
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_I32_CONST as u8,
-                (10 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((10i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((10i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((10i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((10i32 >> 28) & ((1 << 7) - 1)) as u8,
-                GC_PREFIX as u8,
-                EXPR_ARRAY_NEW_DEFAULT as u8,
-                to_byte_module_type_index(type_index),
-                GC_PREFIX as u8,
-                EXPR_REF_TEST as u8,
-                to_byte_value_type_code(ARRAY_REF_CODE),
-                EXPR_END as u8,
-            ] as *const [u8; 13] as *const u8,
-            __size: 13,
-        },
+        initializer_list::of(&[
+            EXPR_I32_CONST as u8,
+            (10 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((10i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((10i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((10i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((10i32 >> 28) & ((1 << 7) - 1)) as u8,
+            GC_PREFIX as u8,
+            EXPR_ARRAY_NEW_DEFAULT as u8,
+            to_byte_module_type_index(type_index),
+            GC_PREFIX as u8,
+            EXPR_REF_TEST as u8,
+            to_byte_value_type_code(ARRAY_REF_CODE),
+            EXPR_END as u8,
+        ]),
     );
     let is_array_upcast_nullable = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
-        initializer_list::<ValueType> {
-            __begin: &[ValueType::ref_null(type_)] as *const [ValueType; 1] as *const ValueType,
-            __size: 1,
-        },
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_I32_CONST as u8,
-                (10 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((10i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((10i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((10i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((10i32 >> 28) & ((1 << 7) - 1)) as u8,
-                GC_PREFIX as u8,
-                EXPR_ARRAY_NEW_DEFAULT as u8,
-                to_byte_module_type_index(type_index),
-                EXPR_LOCAL_SET as u8,
-                0u8,
-                EXPR_LOCAL_GET as u8,
-                0u8,
-                GC_PREFIX as u8,
-                EXPR_REF_TEST as u8,
-                to_byte_value_type_code(ARRAY_REF_CODE),
-                EXPR_END as u8,
-            ] as *const [u8; 17] as *const u8,
-            __size: 17,
-        },
+        initializer_list::of(&[ValueType::ref_null(type_)]),
+        initializer_list::of(&[
+            EXPR_I32_CONST as u8,
+            (10 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((10i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((10i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((10i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((10i32 >> 28) & ((1 << 7) - 1)) as u8,
+            GC_PREFIX as u8,
+            EXPR_ARRAY_NEW_DEFAULT as u8,
+            to_byte_module_type_index(type_index),
+            EXPR_LOCAL_SET as u8,
+            0,
+            EXPR_LOCAL_GET as u8,
+            0,
+            GC_PREFIX as u8,
+            EXPR_REF_TEST as u8,
+            to_byte_value_type_code(ARRAY_REF_CODE),
+            EXPR_END as u8,
+        ]),
     );
     let is_array_upcast_null = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
         initializer_list::<ValueType>::new(),
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_REF_NULL as u8,
-                to_byte_module_type_index(type_index),
-                GC_PREFIX as u8,
-                EXPR_REF_TEST as u8,
-                to_byte_value_type_code(ARRAY_REF_CODE),
-                EXPR_END as u8,
-            ] as *const [u8; 6] as *const u8,
-            __size: 6,
-        },
+        initializer_list::of(&[
+            EXPR_REF_NULL as u8,
+            to_byte_module_type_index(type_index),
+            GC_PREFIX as u8,
+            EXPR_REF_TEST as u8,
+            to_byte_value_type_code(ARRAY_REF_CODE),
+            EXPR_END as u8,
+        ]),
     );
     let is_array_unrelated = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
-        initializer_list::<ValueType> {
-            __begin: &[ValueType::ref_null(struct_type)] as *const [ValueType; 1] as *const ValueType,
-            __size: 1,
-        },
-        initializer_list::<u8> {
-            __begin: &[
-                GC_PREFIX as u8,
-                EXPR_STRUCT_NEW_DEFAULT as u8,
-                to_byte_module_type_index(struct_type_index),
-                EXPR_LOCAL_SET as u8,
-                0,
-                EXPR_LOCAL_GET as u8,
-                0,
-                GC_PREFIX as u8,
-                EXPR_REF_TEST as u8,
-                to_byte_value_type_code(ARRAY_REF_CODE),
-                EXPR_END as u8,
-            ] as *const [u8; 11] as *const u8,
-            __size: 11,
-        },
+        initializer_list::of(&[ValueType::ref_null(struct_type)]),
+        initializer_list::of(&[
+            GC_PREFIX as u8,
+            EXPR_STRUCT_NEW_DEFAULT as u8,
+            to_byte_module_type_index(struct_type_index),
+            EXPR_LOCAL_SET as u8,
+            0,
+            EXPR_LOCAL_GET as u8,
+            0,
+            GC_PREFIX as u8,
+            EXPR_REF_TEST as u8,
+            to_byte_value_type_code(ARRAY_REF_CODE),
+            EXPR_END as u8,
+        ]),
     );
     let is_array_unrelated_null = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
         initializer_list::<ValueType>::new(),
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_REF_NULL as u8,
-                to_byte_value_type_code(I31_REF_CODE),
-                GC_PREFIX as u8,
-                EXPR_REF_TEST as u8,
-                to_byte_value_type_code(ARRAY_REF_CODE),
-                EXPR_END as u8,
-            ] as *const [u8; 6] as *const u8,
-            __size: 6,
-        },
+        initializer_list::of(&[
+            EXPR_REF_NULL as u8,
+            to_byte_value_type_code(I31_REF_CODE),
+            GC_PREFIX as u8,
+            EXPR_REF_TEST as u8,
+            to_byte_value_type_code(ARRAY_REF_CODE),
+            EXPR_END as u8,
+        ]),
     );
     let is_array_unrelated_non_nullable = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
         initializer_list::<ValueType>::new(),
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_I32_CONST as u8,
-                (10 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((10i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((10i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((10i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((10i32 >> 28) & ((1 << 7) - 1)) as u8,
-                GC_PREFIX as u8,
-                EXPR_REF_I31 as u8,
-                GC_PREFIX as u8,
-                EXPR_REF_TEST as u8,
-                to_byte_value_type_code(ARRAY_REF_CODE),
-                EXPR_END as u8,
-            ] as *const [u8; 12] as *const u8,
-            __size: 12,
-        },
+        initializer_list::of(&[
+            EXPR_I32_CONST as u8,
+            (10 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((10i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((10i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((10i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((10i32 >> 28) & ((1 << 7) - 1)) as u8,
+            GC_PREFIX as u8,
+            EXPR_REF_I31 as u8,
+            GC_PREFIX as u8,
+            EXPR_REF_TEST as u8,
+            to_byte_value_type_code(ARRAY_REF_CODE),
+            EXPR_END as u8,
+        ]),
     );
     let as_array_null = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
         initializer_list::<ValueType>::new(),
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_REF_NULL as u8,
-                to_byte_value_type_code(ANY_REF_CODE),
-                GC_PREFIX as u8,
-                EXPR_REF_CAST as u8,
-                to_byte_value_type_code(ARRAY_REF_CODE),
-                EXPR_REF_IS_NULL as u8,
-                EXPR_END as u8,
-            ] as *const [u8; 7] as *const u8,
-            __size: 7,
-        },
+        initializer_list::of(&[
+            EXPR_REF_NULL as u8,
+            to_byte_value_type_code(ANY_REF_CODE),
+            GC_PREFIX as u8,
+            EXPR_REF_CAST as u8,
+            to_byte_value_type_code(ARRAY_REF_CODE),
+            EXPR_REF_IS_NULL as u8,
+            EXPR_END as u8,
+        ]),
     );
     let as_array_upcast = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
         initializer_list::<ValueType>::new(),
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_I32_CONST as u8,
-                (10 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((10i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((10i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((10i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((10i32 >> 28) & ((1 << 7) - 1)) as u8,
-                GC_PREFIX as u8,
-                EXPR_ARRAY_NEW_DEFAULT as u8,
-                to_byte_module_type_index(type_index),
-                GC_PREFIX as u8,
-                EXPR_REF_CAST as u8,
-                to_byte_value_type_code(ARRAY_REF_CODE),
-                EXPR_REF_IS_NULL as u8,
-                EXPR_END as u8,
-            ] as *const [u8; 14] as *const u8,
-            __size: 14,
-        },
+        initializer_list::of(&[
+            EXPR_I32_CONST as u8,
+            (10 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((10i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((10i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((10i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((10i32 >> 28) & ((1 << 7) - 1)) as u8,
+            GC_PREFIX as u8,
+            EXPR_ARRAY_NEW_DEFAULT as u8,
+            to_byte_module_type_index(type_index),
+            GC_PREFIX as u8,
+            EXPR_REF_CAST as u8,
+            to_byte_value_type_code(ARRAY_REF_CODE),
+            EXPR_REF_IS_NULL as u8,
+            EXPR_END as u8,
+        ]),
     );
     let as_array_upcast_nullable = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
-        initializer_list::<ValueType> {
-            __begin: &[ValueType::ref_null(type_)] as *const [ValueType; 1] as *const ValueType,
-            __size: 1,
-        },
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_I32_CONST as u8,
-                (10 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((10i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((10i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((10i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((10i32 >> 28) & ((1 << 7) - 1)) as u8,
-                GC_PREFIX as u8,
-                EXPR_ARRAY_NEW_DEFAULT as u8,
-                to_byte_module_type_index(type_index),
-                EXPR_LOCAL_SET as u8,
-                0u8,
-                EXPR_LOCAL_GET as u8,
-                0u8,
-                GC_PREFIX as u8,
-                EXPR_REF_CAST as u8,
-                to_byte_value_type_code(ARRAY_REF_CODE),
-                EXPR_REF_IS_NULL as u8,
-                EXPR_END as u8,
-            ] as *const [u8; 18] as *const u8,
-            __size: 18,
-        },
+        initializer_list::of(&[ValueType::ref_null(type_)]),
+        initializer_list::of(&[
+            EXPR_I32_CONST as u8,
+            (10 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((10i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((10i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((10i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((10i32 >> 28) & ((1 << 7) - 1)) as u8,
+            GC_PREFIX as u8,
+            EXPR_ARRAY_NEW_DEFAULT as u8,
+            to_byte_module_type_index(type_index),
+            EXPR_LOCAL_SET as u8,
+            0,
+            EXPR_LOCAL_GET as u8,
+            0,
+            GC_PREFIX as u8,
+            EXPR_REF_CAST as u8,
+            to_byte_value_type_code(ARRAY_REF_CODE),
+            EXPR_REF_IS_NULL as u8,
+            EXPR_END as u8,
+        ]),
     );
     let as_array_upcast_null = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
         initializer_list::<ValueType>::new(),
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_REF_NULL as u8,
-                to_byte_module_type_index(type_index),
-                GC_PREFIX as u8,
-                EXPR_REF_CAST as u8,
-                to_byte_value_type_code(ARRAY_REF_CODE),
-                EXPR_REF_IS_NULL as u8,
-                EXPR_END as u8,
-            ] as *const [u8; 7] as *const u8,
-            __size: 7,
-        },
+        initializer_list::of(&[
+            EXPR_REF_NULL as u8,
+            to_byte_module_type_index(type_index),
+            GC_PREFIX as u8,
+            EXPR_REF_CAST as u8,
+            to_byte_value_type_code(ARRAY_REF_CODE),
+            EXPR_REF_IS_NULL as u8,
+            EXPR_END as u8,
+        ]),
     );
     let as_array_unrelated = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
-        initializer_list::<ValueType> {
-            __begin: &[ValueType::ref_null(struct_type)] as *const [ValueType; 1] as *const ValueType,
-            __size: 1,
-        },
-        initializer_list::<u8> {
-            __begin: &[
-                GC_PREFIX as u8,
-                EXPR_STRUCT_NEW_DEFAULT as u8,
-                to_byte_module_type_index(struct_type_index),
-                EXPR_LOCAL_SET as u8,
-                0,
-                EXPR_LOCAL_GET as u8,
-                0,
-                GC_PREFIX as u8,
-                EXPR_REF_CAST as u8,
-                to_byte_value_type_code(ARRAY_REF_CODE),
-                EXPR_REF_IS_NULL as u8,
-                EXPR_END as u8,
-            ] as *const [u8; 12] as *const u8,
-            __size: 12,
-        },
+        initializer_list::of(&[ValueType::ref_null(struct_type)]),
+        initializer_list::of(&[
+            GC_PREFIX as u8,
+            EXPR_STRUCT_NEW_DEFAULT as u8,
+            to_byte_module_type_index(struct_type_index),
+            EXPR_LOCAL_SET as u8,
+            0,
+            EXPR_LOCAL_GET as u8,
+            0,
+            GC_PREFIX as u8,
+            EXPR_REF_CAST as u8,
+            to_byte_value_type_code(ARRAY_REF_CODE),
+            EXPR_REF_IS_NULL as u8,
+            EXPR_END as u8,
+        ]),
     );
     let as_array_unrelated_null = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
         initializer_list::<ValueType>::new(),
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_REF_NULL as u8,
-                to_byte_value_type_code(I31_REF_CODE),
-                GC_PREFIX as u8,
-                EXPR_REF_CAST as u8,
-                to_byte_value_type_code(ARRAY_REF_CODE),
-                EXPR_REF_IS_NULL as u8,
-                EXPR_END as u8,
-            ] as *const [u8; 7] as *const u8,
-            __size: 7,
-        },
+        initializer_list::of(&[
+            EXPR_REF_NULL as u8,
+            to_byte_value_type_code(I31_REF_CODE),
+            GC_PREFIX as u8,
+            EXPR_REF_CAST as u8,
+            to_byte_value_type_code(ARRAY_REF_CODE),
+            EXPR_REF_IS_NULL as u8,
+            EXPR_END as u8,
+        ]),
     );
     let as_array_unrelated_non_nullable = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
         initializer_list::<ValueType>::new(),
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_I32_CONST as u8,
-                (10 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((10i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((10i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((10i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((10i32 >> 28) & ((1 << 7) - 1)) as u8,
-                GC_PREFIX as u8,
-                EXPR_REF_I31 as u8,
-                GC_PREFIX as u8,
-                EXPR_REF_CAST as u8,
-                to_byte_value_type_code(ARRAY_REF_CODE),
-                EXPR_REF_IS_NULL as u8,
-                EXPR_END as u8,
-            ] as *const [u8; 13] as *const u8,
-            __size: 13,
-        },
+        initializer_list::of(&[
+            EXPR_I32_CONST as u8,
+            (10 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((10i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((10i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((10i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((10i32 >> 28) & ((1 << 7) - 1)) as u8,
+            GC_PREFIX as u8,
+            EXPR_REF_I31 as u8,
+            GC_PREFIX as u8,
+            EXPR_REF_CAST as u8,
+            to_byte_value_type_code(ARRAY_REF_CODE),
+            EXPR_REF_IS_NULL as u8,
+            EXPR_END as u8,
+        ]),
     );
     WasmGCTester::compile_module(tester);
     WasmGCTester::check_result(tester, is_array_null as u32, 0);
@@ -8832,45 +6936,7 @@ pub static WASM_GC_TEST_RUN_WASM_LIFTOFF_TRIVIAL_ABSTRACT_CASTS_TEST_TEST_INFO: 
 
 pub unsafe fn start_wasm_gc_test_run_wasm_liftoff_trivial_abstract_casts_test_test_info() {
     *WASM_GC_TEST_RUN_WASM_LIFTOFF_TRIVIAL_ABSTRACT_CASTS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrWasmGCTestRunWasmLiftoffTrivialAbstractCastsTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_TrivialAbstractCasts".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1391,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                1391,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                1391,
-            ),
-            UniquePtrWasmGCTestRunWasmLiftoffTrivialAbstractCastsTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<WasmGCTestRunWasmLiftoffTrivialAbstractCastsTest>>(TestFactoryImplVtable::<WasmGCTestRunWasmLiftoffTrivialAbstractCastsTest>::new_wasm_gc_test_run_wasm_liftoff_trivial_abstract_casts_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_TrivialAbstractCasts".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1391)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1391), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1391), UniquePtrWasmGCTestRunWasmLiftoffTrivialAbstractCastsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmGCTestRunWasmLiftoffTrivialAbstractCastsTest>, UniquePtrWasmGCTestRunWasmLiftoffTrivialAbstractCastsTest>(TestFactoryImpl::<WasmGCTestRunWasmLiftoffTrivialAbstractCastsTest>::new_wasm_gc_test_run_wasm_liftoff_trivial_abstract_casts_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -8889,45 +6955,7 @@ pub static WASM_GC_TEST_RUN_WASM_TURBOFAN_TRIVIAL_ABSTRACT_CASTS_TEST_TEST_INFO:
 
 pub unsafe fn start_wasm_gc_test_run_wasm_turbofan_trivial_abstract_casts_test_test_info() {
     *WASM_GC_TEST_RUN_WASM_TURBOFAN_TRIVIAL_ABSTRACT_CASTS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrWasmGCTestRunWasmTurbofanTrivialAbstractCastsTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_TrivialAbstractCasts".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1391,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                1391,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                1391,
-            ),
-            UniquePtrWasmGCTestRunWasmTurbofanTrivialAbstractCastsTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<WasmGCTestRunWasmTurbofanTrivialAbstractCastsTest>>(TestFactoryImplVtable::<WasmGCTestRunWasmTurbofanTrivialAbstractCastsTest>::new_wasm_gc_test_run_wasm_turbofan_trivial_abstract_casts_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_TrivialAbstractCasts".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1391)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1391), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1391), UniquePtrWasmGCTestRunWasmTurbofanTrivialAbstractCastsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmGCTestRunWasmTurbofanTrivialAbstractCastsTest>, UniquePtrWasmGCTestRunWasmTurbofanTrivialAbstractCastsTest>(TestFactoryImpl::<WasmGCTestRunWasmTurbofanTrivialAbstractCastsTest>::new_wasm_gc_test_run_wasm_turbofan_trivial_abstract_casts_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -8935,8 +6963,7 @@ impl WasmGCTestRunWasmLiftoffTrivialAbstractCastsTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            &raw const WASM_GC_TEST_RUN_WASM_LIFTOFF_TRIVIAL_ABSTRACT_CASTS_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(WASM_GC_TEST_RUN_WASM_LIFTOFF_TRIVIAL_ABSTRACT_CASTS_TEST_VTABLE);
     }
 
     #[inline]
@@ -8948,7 +6975,7 @@ impl WasmGCTestRunWasmTurbofanTrivialAbstractCastsTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const WASM_GC_TEST_RUN_WASM_TURBOFAN_TRIVIAL_ABSTRACT_CASTS_TEST_VTABLE.0.0.slots as *const rt::Table;
+            rt::table!(WASM_GC_TEST_RUN_WASM_TURBOFAN_TRIVIAL_ABSTRACT_CASTS_TEST_VTABLE);
     }
 
     #[inline]
@@ -9018,32 +7045,29 @@ pub unsafe fn run_wasm_array_new_map(execution_tier: TestExecutionTier) {
     let type_ = WasmGCTester::define_array(tester, WASM_I32.to_value_type(), true, NO_SUPER_TYPE, false);
     let type_index = type_.ref_index();
     let array_type = ValueType::ref_(type_);
-    let mut sig = Signature::<ValueType>::new(1, 0, &raw const array_type);
+    let mut sig = FunctionSig::new(1, 0, &raw const array_type);
     let array_new = WasmGCTester::define_function(
         tester,
         &raw mut sig,
         initializer_list::<ValueType>::new(),
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_I32_CONST as u8,
-                (10 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((10i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((10i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((10i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((10i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_I32_CONST as u8,
-                (42 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((42i32 >> 28) & ((1 << 7) - 1)) as u8,
-                GC_PREFIX as u8,
-                EXPR_ARRAY_NEW as u8,
-                to_byte_module_type_index(type_index),
-                EXPR_END as u8,
-            ] as *const [u8; 16] as *const u8,
-            __size: 16,
-        },
+        initializer_list::of(&[
+            EXPR_I32_CONST as u8,
+            (10 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((10i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((10i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((10i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((10i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_I32_CONST as u8,
+            (42 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((42i32 >> 28) & ((1 << 7) - 1)) as u8,
+            GC_PREFIX as u8,
+            EXPR_ARRAY_NEW as u8,
+            to_byte_module_type_index(type_index),
+            EXPR_END as u8,
+        ]),
     );
     WasmGCTester::compile_module(tester);
     let result = WasmGCTester::get_result_object(tester, array_new as u32).to_handle_checked();
@@ -9078,45 +7102,7 @@ pub static WASM_GC_TEST_RUN_WASM_LIFTOFF_ARRAY_NEW_MAP_TEST_TEST_INFO: rt::Late<
 
 pub unsafe fn start_wasm_gc_test_run_wasm_liftoff_array_new_map_test_test_info() {
     *WASM_GC_TEST_RUN_WASM_LIFTOFF_ARRAY_NEW_MAP_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrWasmGCTestRunWasmLiftoffArrayNewMapTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_ArrayNewMap".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1481,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                1481,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                1481,
-            ),
-            UniquePtrWasmGCTestRunWasmLiftoffArrayNewMapTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<WasmGCTestRunWasmLiftoffArrayNewMapTest>>(TestFactoryImplVtable::<WasmGCTestRunWasmLiftoffArrayNewMapTest>::new_wasm_gc_test_run_wasm_liftoff_array_new_map_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_ArrayNewMap".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1481)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1481), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1481), UniquePtrWasmGCTestRunWasmLiftoffArrayNewMapTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmGCTestRunWasmLiftoffArrayNewMapTest>, UniquePtrWasmGCTestRunWasmLiftoffArrayNewMapTest>(TestFactoryImpl::<WasmGCTestRunWasmLiftoffArrayNewMapTest>::new_wasm_gc_test_run_wasm_liftoff_array_new_map_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -9134,45 +7120,7 @@ pub static WASM_GC_TEST_RUN_WASM_TURBOFAN_ARRAY_NEW_MAP_TEST_TEST_INFO: rt::Late
 
 pub unsafe fn start_wasm_gc_test_run_wasm_turbofan_array_new_map_test_test_info() {
     *WASM_GC_TEST_RUN_WASM_TURBOFAN_ARRAY_NEW_MAP_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrWasmGCTestRunWasmTurbofanArrayNewMapTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_ArrayNewMap".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1481,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                1481,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                1481,
-            ),
-            UniquePtrWasmGCTestRunWasmTurbofanArrayNewMapTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<WasmGCTestRunWasmTurbofanArrayNewMapTest>>(TestFactoryImplVtable::<WasmGCTestRunWasmTurbofanArrayNewMapTest>::new_wasm_gc_test_run_wasm_turbofan_array_new_map_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_ArrayNewMap".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1481)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1481), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1481), UniquePtrWasmGCTestRunWasmTurbofanArrayNewMapTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmGCTestRunWasmTurbofanArrayNewMapTest>, UniquePtrWasmGCTestRunWasmTurbofanArrayNewMapTest>(TestFactoryImpl::<WasmGCTestRunWasmTurbofanArrayNewMapTest>::new_wasm_gc_test_run_wasm_turbofan_array_new_map_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -9180,8 +7128,7 @@ impl WasmGCTestRunWasmLiftoffArrayNewMapTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            &raw const WASM_GC_TEST_RUN_WASM_LIFTOFF_ARRAY_NEW_MAP_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(WASM_GC_TEST_RUN_WASM_LIFTOFF_ARRAY_NEW_MAP_TEST_VTABLE);
     }
 
     #[inline]
@@ -9192,8 +7139,7 @@ impl WasmGCTestRunWasmTurbofanArrayNewMapTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            &raw const WASM_GC_TEST_RUN_WASM_TURBOFAN_ARRAY_NEW_MAP_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(WASM_GC_TEST_RUN_WASM_TURBOFAN_ARRAY_NEW_MAP_TEST_VTABLE);
     }
 
     #[inline]
@@ -9264,109 +7210,80 @@ pub unsafe fn run_wasm_function_refs(execution_tier: TestExecutionTier) {
         tester,
         TestSignatures::i_v(),
         initializer_list::<ValueType>::new(),
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_I32_CONST as u8,
-                (42 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((42i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_END as u8,
-            ] as *const [u8; 7] as *const u8,
-            __size: 7,
-        },
+        initializer_list::of(&[
+            EXPR_I32_CONST as u8,
+            (42 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((42i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_END as u8,
+        ]),
     );
     let sig_index = ModuleTypeIndex { base: TypeIndex { index: 0 } };
-    let sig = HeapType::index(
-        sig_index,
-        StrongAlias::<SharedFlagTag, bool>::from_move(false),
-        RefTypeKind::Function,
-        Exactness::AnySubtype,
-    );
+    let sig = HeapType::index(sig_index, SharedFlag::new(false), RefTypeKind::Function, Exactness::AnySubtype);
     let other_sig = WasmGCTester::define_signature(tester, TestSignatures::d_d(), NO_SUPER_TYPE, false);
     let other_sig_index = other_sig.ref_index();
     // This is just so func_index counts as "declared".
     WasmGCTester::add_global(tester, ValueType::ref_null(sig), false, WasmInitExpr::ref_func_const(func_index as u32));
     let func_type = ValueType::ref_null(sig);
-    let mut sig_func = Signature::<ValueType>::new(1, 0, &raw const func_type);
+    let mut sig_func = FunctionSig::new(1, 0, &raw const func_type);
     let cast = WasmGCTester::define_function(
         tester,
         &raw mut sig_func,
-        initializer_list::<ValueType> {
-            __begin: &[WASM_FUNC_REF.base.to_value_type()] as *const [ValueType; 1] as *const ValueType,
-            __size: 1,
-        },
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_REF_FUNC as u8,
-                func_index,
-                EXPR_LOCAL_SET as u8,
-                0,
-                EXPR_LOCAL_GET as u8,
-                0,
-                GC_PREFIX as u8,
-                EXPR_REF_CAST as u8,
-                to_byte_module_type_index(sig_index),
-                EXPR_END as u8,
-            ] as *const [u8; 10] as *const u8,
-            __size: 10,
-        },
+        initializer_list::of(&[WASM_FUNC_REF.base.to_value_type()]),
+        initializer_list::of(&[
+            EXPR_REF_FUNC as u8,
+            func_index,
+            EXPR_LOCAL_SET as u8,
+            0,
+            EXPR_LOCAL_GET as u8,
+            0,
+            GC_PREFIX as u8,
+            EXPR_REF_CAST as u8,
+            to_byte_module_type_index(sig_index),
+            EXPR_END as u8,
+        ]),
     );
     let cast_reference = WasmGCTester::define_function(
         tester,
         &raw mut sig_func,
         initializer_list::<ValueType>::new(),
-        initializer_list::<u8> {
-            __begin: &[EXPR_REF_FUNC as u8, func_index, EXPR_END as u8] as *const [u8; 3] as *const u8,
-            __size: 3,
-        },
+        initializer_list::of(&[EXPR_REF_FUNC as u8, func_index, EXPR_END as u8]),
     );
     let test = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
-        initializer_list::<ValueType> {
-            __begin: &[WASM_FUNC_REF.base.to_value_type()] as *const [ValueType; 1] as *const ValueType,
-            __size: 1,
-        },
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_REF_FUNC as u8,
-                func_index,
-                EXPR_LOCAL_SET as u8,
-                0,
-                EXPR_LOCAL_GET as u8,
-                0,
-                GC_PREFIX as u8,
-                EXPR_REF_TEST as u8,
-                to_byte_module_type_index(sig_index),
-                EXPR_END as u8,
-            ] as *const [u8; 10] as *const u8,
-            __size: 10,
-        },
+        initializer_list::of(&[WASM_FUNC_REF.base.to_value_type()]),
+        initializer_list::of(&[
+            EXPR_REF_FUNC as u8,
+            func_index,
+            EXPR_LOCAL_SET as u8,
+            0,
+            EXPR_LOCAL_GET as u8,
+            0,
+            GC_PREFIX as u8,
+            EXPR_REF_TEST as u8,
+            to_byte_module_type_index(sig_index),
+            EXPR_END as u8,
+        ]),
     );
     let test_fail = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
-        initializer_list::<ValueType> {
-            __begin: &[WASM_FUNC_REF.base.to_value_type()] as *const [ValueType; 1] as *const ValueType,
-            __size: 1,
-        },
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_REF_FUNC as u8,
-                func_index,
-                EXPR_LOCAL_SET as u8,
-                0,
-                EXPR_LOCAL_GET as u8,
-                0,
-                GC_PREFIX as u8,
-                EXPR_REF_TEST as u8,
-                to_byte_module_type_index(other_sig_index),
-                EXPR_END as u8,
-            ] as *const [u8; 10] as *const u8,
-            __size: 10,
-        },
+        initializer_list::of(&[WASM_FUNC_REF.base.to_value_type()]),
+        initializer_list::of(&[
+            EXPR_REF_FUNC as u8,
+            func_index,
+            EXPR_LOCAL_SET as u8,
+            0,
+            EXPR_LOCAL_GET as u8,
+            0,
+            GC_PREFIX as u8,
+            EXPR_REF_TEST as u8,
+            to_byte_module_type_index(other_sig_index),
+            EXPR_END as u8,
+        ]),
     );
     WasmGCTester::compile_module(tester);
     let i_isolate = WasmExecutionTestBase::current_i_isolate();
@@ -9412,45 +7329,7 @@ pub static WASM_GC_TEST_RUN_WASM_LIFTOFF_FUNCTION_REFS_TEST_TEST_INFO: rt::Late<
 
 pub unsafe fn start_wasm_gc_test_run_wasm_liftoff_function_refs_test_test_info() {
     *WASM_GC_TEST_RUN_WASM_LIFTOFF_FUNCTION_REFS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrWasmGCTestRunWasmLiftoffFunctionRefsTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_FunctionRefs".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1502,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                1502,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                1502,
-            ),
-            UniquePtrWasmGCTestRunWasmLiftoffFunctionRefsTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<WasmGCTestRunWasmLiftoffFunctionRefsTest>>(TestFactoryImplVtable::<WasmGCTestRunWasmLiftoffFunctionRefsTest>::new_wasm_gc_test_run_wasm_liftoff_function_refs_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_FunctionRefs".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1502)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1502), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1502), UniquePtrWasmGCTestRunWasmLiftoffFunctionRefsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmGCTestRunWasmLiftoffFunctionRefsTest>, UniquePtrWasmGCTestRunWasmLiftoffFunctionRefsTest>(TestFactoryImpl::<WasmGCTestRunWasmLiftoffFunctionRefsTest>::new_wasm_gc_test_run_wasm_liftoff_function_refs_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -9468,45 +7347,7 @@ pub static WASM_GC_TEST_RUN_WASM_TURBOFAN_FUNCTION_REFS_TEST_TEST_INFO: rt::Late
 
 pub unsafe fn start_wasm_gc_test_run_wasm_turbofan_function_refs_test_test_info() {
     *WASM_GC_TEST_RUN_WASM_TURBOFAN_FUNCTION_REFS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrWasmGCTestRunWasmTurbofanFunctionRefsTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_FunctionRefs".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1502,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                1502,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                1502,
-            ),
-            UniquePtrWasmGCTestRunWasmTurbofanFunctionRefsTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<WasmGCTestRunWasmTurbofanFunctionRefsTest>>(TestFactoryImplVtable::<WasmGCTestRunWasmTurbofanFunctionRefsTest>::new_wasm_gc_test_run_wasm_turbofan_function_refs_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_FunctionRefs".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1502)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1502), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1502), UniquePtrWasmGCTestRunWasmTurbofanFunctionRefsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmGCTestRunWasmTurbofanFunctionRefsTest>, UniquePtrWasmGCTestRunWasmTurbofanFunctionRefsTest>(TestFactoryImpl::<WasmGCTestRunWasmTurbofanFunctionRefsTest>::new_wasm_gc_test_run_wasm_turbofan_function_refs_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -9514,8 +7355,7 @@ impl WasmGCTestRunWasmLiftoffFunctionRefsTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            &raw const WASM_GC_TEST_RUN_WASM_LIFTOFF_FUNCTION_REFS_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(WASM_GC_TEST_RUN_WASM_LIFTOFF_FUNCTION_REFS_TEST_VTABLE);
     }
 
     #[inline]
@@ -9526,8 +7366,7 @@ impl WasmGCTestRunWasmTurbofanFunctionRefsTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            &raw const WASM_GC_TEST_RUN_WASM_TURBOFAN_FUNCTION_REFS_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(WASM_GC_TEST_RUN_WASM_TURBOFAN_FUNCTION_REFS_TEST_VTABLE);
     }
 
     #[inline]
@@ -9600,34 +7439,27 @@ pub unsafe fn run_wasm_call_ref(execution_tier: TestExecutionTier) {
         tester,
         sig_index,
         initializer_list::<ValueType>::new(),
-        initializer_list::<u8> {
-            __begin: &[EXPR_LOCAL_GET as u8, 0, EXPR_LOCAL_GET as u8, 1, EXPR_I32_ADD as u8, EXPR_END as u8]
-                as *const [u8; 6] as *const u8,
-            __size: 6,
-        },
+        initializer_list::of(&[EXPR_LOCAL_GET as u8, 0, EXPR_LOCAL_GET as u8, 1, EXPR_I32_ADD as u8, EXPR_END as u8]),
     );
     let caller = WasmGCTester::define_function(
         tester,
         TestSignatures::i_i(),
         initializer_list::<ValueType>::new(),
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_I32_CONST as u8,
-                (42 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((42i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_LOCAL_GET as u8,
-                0,
-                EXPR_REF_FUNC as u8,
-                callee,
-                EXPR_CALL_REF as u8,
-                to_byte_module_type_index(sig_index),
-                EXPR_END as u8,
-            ] as *const [u8; 13] as *const u8,
-            __size: 13,
-        },
+        initializer_list::of(&[
+            EXPR_I32_CONST as u8,
+            (42 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((42i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_LOCAL_GET as u8,
+            0,
+            EXPR_REF_FUNC as u8,
+            callee,
+            EXPR_CALL_REF as u8,
+            to_byte_module_type_index(sig_index),
+            EXPR_END as u8,
+        ]),
     );
     // This is just so func_index counts as "declared".
     WasmGCTester::add_global(tester, ValueType::ref_null(sig), false, WasmInitExpr::ref_func_const(callee as u32));
@@ -9649,45 +7481,7 @@ pub static WASM_GC_TEST_RUN_WASM_LIFTOFF_CALL_REF_TEST_TEST_INFO: rt::Late<*mut 
 
 pub unsafe fn start_wasm_gc_test_run_wasm_liftoff_call_ref_test_test_info() {
     *WASM_GC_TEST_RUN_WASM_LIFTOFF_CALL_REF_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrWasmGCTestRunWasmLiftoffCallRefTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_CallRef".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1565,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                1565,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                1565,
-            ),
-            UniquePtrWasmGCTestRunWasmLiftoffCallRefTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<WasmGCTestRunWasmLiftoffCallRefTest>>(TestFactoryImplVtable::<WasmGCTestRunWasmLiftoffCallRefTest>::new_wasm_gc_test_run_wasm_liftoff_call_ref_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_CallRef".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1565)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1565), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1565), UniquePtrWasmGCTestRunWasmLiftoffCallRefTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmGCTestRunWasmLiftoffCallRefTest>, UniquePtrWasmGCTestRunWasmLiftoffCallRefTest>(TestFactoryImpl::<WasmGCTestRunWasmLiftoffCallRefTest>::new_wasm_gc_test_run_wasm_liftoff_call_ref_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -9705,45 +7499,7 @@ pub static WASM_GC_TEST_RUN_WASM_TURBOFAN_CALL_REF_TEST_TEST_INFO: rt::Late<*mut
 
 pub unsafe fn start_wasm_gc_test_run_wasm_turbofan_call_ref_test_test_info() {
     *WASM_GC_TEST_RUN_WASM_TURBOFAN_CALL_REF_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrWasmGCTestRunWasmTurbofanCallRefTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_CallRef".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1565,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                1565,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                1565,
-            ),
-            UniquePtrWasmGCTestRunWasmTurbofanCallRefTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<WasmGCTestRunWasmTurbofanCallRefTest>>(TestFactoryImplVtable::<WasmGCTestRunWasmTurbofanCallRefTest>::new_wasm_gc_test_run_wasm_turbofan_call_ref_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_CallRef".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1565)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1565), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1565), UniquePtrWasmGCTestRunWasmTurbofanCallRefTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmGCTestRunWasmTurbofanCallRefTest>, UniquePtrWasmGCTestRunWasmTurbofanCallRefTest>(TestFactoryImpl::<WasmGCTestRunWasmTurbofanCallRefTest>::new_wasm_gc_test_run_wasm_turbofan_call_ref_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -9751,8 +7507,7 @@ impl WasmGCTestRunWasmLiftoffCallRefTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            &raw const WASM_GC_TEST_RUN_WASM_LIFTOFF_CALL_REF_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(WASM_GC_TEST_RUN_WASM_LIFTOFF_CALL_REF_TEST_VTABLE);
     }
 
     #[inline]
@@ -9763,8 +7518,7 @@ impl WasmGCTestRunWasmTurbofanCallRefTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            &raw const WASM_GC_TEST_RUN_WASM_TURBOFAN_CALL_REF_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(WASM_GC_TEST_RUN_WASM_TURBOFAN_CALL_REF_TEST_VTABLE);
     }
 
     #[inline]
@@ -9834,19 +7588,19 @@ pub static WASM_GC_TEST_RUN_WASM_TURBOFAN_CALL_REF_TEST_VTABLE: rt::Const<(
 pub unsafe fn run_wasm_call_abstract_null_type_implicit_conversion(execution_tier: TestExecutionTier) {
     let struct0 = HeapType::index(
         ModuleTypeIndex { base: TypeIndex { index: 0 } },
-        StrongAlias::<SharedFlagTag, bool>::from_move(false),
+        SharedFlag::new(false),
         RefTypeKind::Struct,
         Exactness::AnySubtype,
     );
     let array1 = HeapType::index(
         ModuleTypeIndex { base: TypeIndex { index: 1 } },
-        StrongAlias::<SharedFlagTag, bool>::from_move(false),
+        SharedFlag::new(false),
         RefTypeKind::Array,
         Exactness::AnySubtype,
     );
     let func2 = HeapType::index(
         ModuleTypeIndex { base: TypeIndex { index: 2 } },
-        StrongAlias::<SharedFlagTag, bool>::from_move(false),
+        SharedFlag::new(false),
         RefTypeKind::Function,
         Exactness::AnySubtype,
     );
@@ -9907,11 +7661,7 @@ pub unsafe fn run_wasm_call_abstract_null_type_implicit_conversion(execution_tie
         rt::object!(tester = WasmGCTester::construct(execution_tier));
         let struct_type = WasmGCTester::define_struct(
             tester,
-            InitializerListValueType {
-                __begin: &[pair::<ValueType, bool>::with_u1_independent_value_type(WASM_I32, true)]
-                    as *const [pair<ValueType, bool>; 1] as *const pair<ValueType, bool>,
-                __size: 1,
-            },
+            initializer_list::of(&[pair::<ValueType, bool>::with_u1_independent_value_type(WASM_I32, true)]),
             NO_SUPER_TYPE,
             false,
         );
@@ -9921,36 +7671,29 @@ pub unsafe fn run_wasm_call_abstract_null_type_implicit_conversion(execution_tie
         let _cmp = cmp_eq_impl_heap_type(array_type, array1);
         rt::check!(_cmp, v8_fatal, c"array_type == array1");
         let i32_ = WASM_I32.to_value_type();
-        let mut dummy_sig = Signature::<ValueType>::new(1, 0, &raw const i32_);
+        let mut dummy_sig = FunctionSig::new(1, 0, &raw const i32_);
         let sig_type = WasmGCTester::define_signature(tester, &raw mut dummy_sig, NO_SUPER_TYPE, false);
         let _cmp = cmp_eq_impl_heap_type(sig_type, func2);
         rt::check!(_cmp, v8_fatal, c"sig_type == func2");
         let mut ref_sig_types: [ValueType; 2] = [WASM_I32.to_value_type(), super_type];
-        let mut sig_ref = Signature::<ValueType>::new(1, 1, &raw mut ref_sig_types as *const ValueType);
+        let mut sig_ref = FunctionSig::new(1, 1, &raw mut ref_sig_types as *const ValueType);
         let callee = WasmGCTester::define_function(
             tester,
             &raw mut sig_ref,
             initializer_list::<ValueType>::new(),
-            initializer_list::<u8> {
-                __begin: &[EXPR_LOCAL_GET as u8, 0, EXPR_REF_IS_NULL as u8, EXPR_END as u8] as *const [u8; 4]
-                    as *const u8,
-                __size: 4,
-            },
+            initializer_list::of(&[EXPR_LOCAL_GET as u8, 0, EXPR_REF_IS_NULL as u8, EXPR_END as u8]),
         );
         let caller = WasmGCTester::define_function(
             tester,
             TestSignatures::i_v(),
             initializer_list::<ValueType>::new(),
-            initializer_list::<u8> {
-                __begin: &[
-                    EXPR_REF_NULL as u8,
-                    to_byte_value_type_code(sub_type_code),
-                    EXPR_CALL_FUNCTION as u8,
-                    callee,
-                    EXPR_END as u8,
-                ] as *const [u8; 5] as *const u8,
-                __size: 5,
-            },
+            initializer_list::of(&[
+                EXPR_REF_NULL as u8,
+                to_byte_value_type_code(sub_type_code),
+                EXPR_CALL_FUNCTION as u8,
+                callee,
+                EXPR_END as u8,
+            ]),
         );
         WasmGCTester::compile_module(tester);
         WasmGCTester::check_result(tester, caller as u32, 1);
@@ -9977,45 +7720,7 @@ pub static WASM_GC_TEST_RUN_WASM_LIFTOFF_CALL_ABSTRACT_NULL_TYPE_IMPLICIT_CONVER
 
 pub unsafe fn start_wasm_gc_test_run_wasm_liftoff_call_abstract_null_type_implicit_conversion_test_test_info() {
     *WASM_GC_TEST_RUN_WASM_LIFTOFF_CALL_ABSTRACT_NULL_TYPE_IMPLICIT_CONVERSION_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrWasmGCTestRunWasmLiftoffCallAbstractNullTypeImplicitConversionTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_CallAbstractNullTypeImplicitConversion".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1589,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                1589,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                1589,
-            ),
-            UniquePtrWasmGCTestRunWasmLiftoffCallAbstractNullTypeImplicitConversionTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<WasmGCTestRunWasmLiftoffCallAbstractNullTypeImplicitConversionTest>>(TestFactoryImplVtable::<WasmGCTestRunWasmLiftoffCallAbstractNullTypeImplicitConversionTest>::new_wasm_gc_test_run_wasm_liftoff_call_abstract_null_type_implicit_conversion_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_CallAbstractNullTypeImplicitConversion".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1589)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1589), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1589), UniquePtrWasmGCTestRunWasmLiftoffCallAbstractNullTypeImplicitConversionTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmGCTestRunWasmLiftoffCallAbstractNullTypeImplicitConversionTest>, UniquePtrWasmGCTestRunWasmLiftoffCallAbstractNullTypeImplicitConversionTest>(TestFactoryImpl::<WasmGCTestRunWasmLiftoffCallAbstractNullTypeImplicitConversionTest>::new_wasm_gc_test_run_wasm_liftoff_call_abstract_null_type_implicit_conversion_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -10039,45 +7744,7 @@ pub static WASM_GC_TEST_RUN_WASM_TURBOFAN_CALL_ABSTRACT_NULL_TYPE_IMPLICIT_CONVE
 
 pub unsafe fn start_wasm_gc_test_run_wasm_turbofan_call_abstract_null_type_implicit_conversion_test_test_info() {
     *WASM_GC_TEST_RUN_WASM_TURBOFAN_CALL_ABSTRACT_NULL_TYPE_IMPLICIT_CONVERSION_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrWasmGCTestRunWasmTurbofanCallAbstractNullTypeImplicitConversionTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_CallAbstractNullTypeImplicitConversion".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1589,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                1589,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                1589,
-            ),
-            UniquePtrWasmGCTestRunWasmTurbofanCallAbstractNullTypeImplicitConversionTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<WasmGCTestRunWasmTurbofanCallAbstractNullTypeImplicitConversionTest>>(TestFactoryImplVtable::<WasmGCTestRunWasmTurbofanCallAbstractNullTypeImplicitConversionTest>::new_wasm_gc_test_run_wasm_turbofan_call_abstract_null_type_implicit_conversion_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_CallAbstractNullTypeImplicitConversion".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1589)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1589), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1589), UniquePtrWasmGCTestRunWasmTurbofanCallAbstractNullTypeImplicitConversionTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmGCTestRunWasmTurbofanCallAbstractNullTypeImplicitConversionTest>, UniquePtrWasmGCTestRunWasmTurbofanCallAbstractNullTypeImplicitConversionTest>(TestFactoryImpl::<WasmGCTestRunWasmTurbofanCallAbstractNullTypeImplicitConversionTest>::new_wasm_gc_test_run_wasm_turbofan_call_abstract_null_type_implicit_conversion_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -10093,8 +7760,7 @@ impl WasmGCTestRunWasmLiftoffCallAbstractNullTypeImplicitConversionTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const WASM_GC_TEST_RUN_WASM_LIFTOFF_CALL_ABSTRACT_NULL_TYPE_IMPLICIT_CONVERSION_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(WASM_GC_TEST_RUN_WASM_LIFTOFF_CALL_ABSTRACT_NULL_TYPE_IMPLICIT_CONVERSION_TEST_VTABLE);
         // Test that calling a function expecting any ref accepts the abstract null
         // type argument (nullref, nullfuncref, nullexternref).
     }
@@ -10108,8 +7774,7 @@ impl WasmGCTestRunWasmTurbofanCallAbstractNullTypeImplicitConversionTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const WASM_GC_TEST_RUN_WASM_TURBOFAN_CALL_ABSTRACT_NULL_TYPE_IMPLICIT_CONVERSION_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(WASM_GC_TEST_RUN_WASM_TURBOFAN_CALL_ABSTRACT_NULL_TYPE_IMPLICIT_CONVERSION_TEST_VTABLE);
         // Test that calling a function expecting any ref accepts the abstract null
         // type argument (nullref, nullfuncref, nullexternref).
     }
@@ -10186,75 +7851,59 @@ pub unsafe fn run_wasm_cast_null_ref(execution_tier: TestExecutionTier) {
         tester,
         TestSignatures::i_v(),
         initializer_list::<ValueType>::new(),
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_REF_NULL as u8,
-                to_byte_value_type_code(NONE_CODE),
-                EXPR_REF_AS_NON_NULL as u8,
-                EXPR_REF_IS_NULL as u8,
-                EXPR_END as u8,
-            ] as *const [u8; 5] as *const u8,
-            __size: 5,
-        },
+        initializer_list::of(&[
+            EXPR_REF_NULL as u8,
+            to_byte_value_type_code(NONE_CODE),
+            EXPR_REF_AS_NON_NULL as u8,
+            EXPR_REF_IS_NULL as u8,
+            EXPR_END as u8,
+        ]),
     );
     let to_array = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
         initializer_list::<ValueType>::new(),
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_REF_NULL as u8,
-                to_byte_value_type_code(NONE_CODE),
-                GC_PREFIX as u8,
-                EXPR_REF_CAST as u8,
-                to_byte_value_type_code(ARRAY_REF_CODE),
-                EXPR_REF_IS_NULL as u8,
-                EXPR_END as u8,
-            ] as *const [u8; 7] as *const u8,
-            __size: 7,
-        },
+        initializer_list::of(&[
+            EXPR_REF_NULL as u8,
+            to_byte_value_type_code(NONE_CODE),
+            GC_PREFIX as u8,
+            EXPR_REF_CAST as u8,
+            to_byte_value_type_code(ARRAY_REF_CODE),
+            EXPR_REF_IS_NULL as u8,
+            EXPR_END as u8,
+        ]),
     );
     let to_struct = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
         initializer_list::<ValueType>::new(),
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_REF_NULL as u8,
-                to_byte_value_type_code(NONE_CODE),
-                GC_PREFIX as u8,
-                EXPR_REF_CAST as u8,
-                to_byte_value_type_code(STRUCT_REF_CODE),
-                EXPR_REF_IS_NULL as u8,
-                EXPR_END as u8,
-            ] as *const [u8; 7] as *const u8,
-            __size: 7,
-        },
+        initializer_list::of(&[
+            EXPR_REF_NULL as u8,
+            to_byte_value_type_code(NONE_CODE),
+            GC_PREFIX as u8,
+            EXPR_REF_CAST as u8,
+            to_byte_value_type_code(STRUCT_REF_CODE),
+            EXPR_REF_IS_NULL as u8,
+            EXPR_END as u8,
+        ]),
     );
     let to_i31 = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
         initializer_list::<ValueType>::new(),
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_REF_NULL as u8,
-                to_byte_value_type_code(NONE_CODE),
-                GC_PREFIX as u8,
-                EXPR_REF_CAST as u8,
-                to_byte_value_type_code(I31_REF_CODE),
-                EXPR_REF_IS_NULL as u8,
-                EXPR_END as u8,
-            ] as *const [u8; 7] as *const u8,
-            __size: 7,
-        },
+        initializer_list::of(&[
+            EXPR_REF_NULL as u8,
+            to_byte_value_type_code(NONE_CODE),
+            GC_PREFIX as u8,
+            EXPR_REF_CAST as u8,
+            to_byte_value_type_code(I31_REF_CODE),
+            EXPR_REF_IS_NULL as u8,
+            EXPR_END as u8,
+        ]),
     );
     let struct_idx = WasmGCTester::define_struct(
         tester,
-        InitializerListValueType {
-            __begin: &[pair::<ValueType, bool>::with_u1_independent_value_type(WASM_I32, true)]
-                as *const [pair<ValueType, bool>; 1] as *const pair<ValueType, bool>,
-            __size: 1,
-        },
+        initializer_list::of(&[pair::<ValueType, bool>::with_u1_independent_value_type(WASM_I32, true)]),
         NO_SUPER_TYPE,
         false,
     )
@@ -10263,18 +7912,15 @@ pub unsafe fn run_wasm_cast_null_ref(execution_tier: TestExecutionTier) {
         tester,
         TestSignatures::i_v(),
         initializer_list::<ValueType>::new(),
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_REF_NULL as u8,
-                to_byte_value_type_code(NONE_CODE),
-                GC_PREFIX as u8,
-                EXPR_REF_CAST as u8,
-                to_byte_module_type_index(struct_idx),
-                EXPR_REF_IS_NULL as u8,
-                EXPR_END as u8,
-            ] as *const [u8; 7] as *const u8,
-            __size: 7,
-        },
+        initializer_list::of(&[
+            EXPR_REF_NULL as u8,
+            to_byte_value_type_code(NONE_CODE),
+            GC_PREFIX as u8,
+            EXPR_REF_CAST as u8,
+            to_byte_module_type_index(struct_idx),
+            EXPR_REF_IS_NULL as u8,
+            EXPR_END as u8,
+        ]),
     );
     WasmGCTester::compile_module(tester);
     // ref.cast traps on null.
@@ -10299,45 +7945,7 @@ pub static WASM_GC_TEST_RUN_WASM_LIFTOFF_CAST_NULL_REF_TEST_TEST_INFO: rt::Late<
 
 pub unsafe fn start_wasm_gc_test_run_wasm_liftoff_cast_null_ref_test_test_info() {
     *WASM_GC_TEST_RUN_WASM_LIFTOFF_CAST_NULL_REF_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrWasmGCTestRunWasmLiftoffCastNullRefTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_CastNullRef".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1638,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                1638,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                1638,
-            ),
-            UniquePtrWasmGCTestRunWasmLiftoffCastNullRefTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<WasmGCTestRunWasmLiftoffCastNullRefTest>>(TestFactoryImplVtable::<WasmGCTestRunWasmLiftoffCastNullRefTest>::new_wasm_gc_test_run_wasm_liftoff_cast_null_ref_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_CastNullRef".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1638)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1638), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1638), UniquePtrWasmGCTestRunWasmLiftoffCastNullRefTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmGCTestRunWasmLiftoffCastNullRefTest>, UniquePtrWasmGCTestRunWasmLiftoffCastNullRefTest>(TestFactoryImpl::<WasmGCTestRunWasmLiftoffCastNullRefTest>::new_wasm_gc_test_run_wasm_liftoff_cast_null_ref_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -10355,45 +7963,7 @@ pub static WASM_GC_TEST_RUN_WASM_TURBOFAN_CAST_NULL_REF_TEST_TEST_INFO: rt::Late
 
 pub unsafe fn start_wasm_gc_test_run_wasm_turbofan_cast_null_ref_test_test_info() {
     *WASM_GC_TEST_RUN_WASM_TURBOFAN_CAST_NULL_REF_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrWasmGCTestRunWasmTurbofanCastNullRefTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_CastNullRef".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1638,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                1638,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                1638,
-            ),
-            UniquePtrWasmGCTestRunWasmTurbofanCastNullRefTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<WasmGCTestRunWasmTurbofanCastNullRefTest>>(TestFactoryImplVtable::<WasmGCTestRunWasmTurbofanCastNullRefTest>::new_wasm_gc_test_run_wasm_turbofan_cast_null_ref_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_CastNullRef".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1638)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1638), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1638), UniquePtrWasmGCTestRunWasmTurbofanCastNullRefTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmGCTestRunWasmTurbofanCastNullRefTest>, UniquePtrWasmGCTestRunWasmTurbofanCastNullRefTest>(TestFactoryImpl::<WasmGCTestRunWasmTurbofanCastNullRefTest>::new_wasm_gc_test_run_wasm_turbofan_cast_null_ref_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -10401,8 +7971,7 @@ impl WasmGCTestRunWasmLiftoffCastNullRefTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            &raw const WASM_GC_TEST_RUN_WASM_LIFTOFF_CAST_NULL_REF_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(WASM_GC_TEST_RUN_WASM_LIFTOFF_CAST_NULL_REF_TEST_VTABLE);
     }
 
     #[inline]
@@ -10413,8 +7982,7 @@ impl WasmGCTestRunWasmTurbofanCastNullRefTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            &raw const WASM_GC_TEST_RUN_WASM_TURBOFAN_CAST_NULL_REF_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(WASM_GC_TEST_RUN_WASM_TURBOFAN_CAST_NULL_REF_TEST_VTABLE);
     }
 
     #[inline]
@@ -10483,11 +8051,7 @@ pub unsafe fn run_wasm_call_reftype_parameters(execution_tier: TestExecutionTier
     rt::object!(tester = WasmGCTester::construct(execution_tier));
     let type_ = WasmGCTester::define_struct(
         tester,
-        InitializerListValueType {
-            __begin: &[pair::<ValueType, bool>::with_u1_independent_value_type(WASM_I32, true)]
-                as *const [pair<ValueType, bool>; 1] as *const pair<ValueType, bool>,
-            __size: 1,
-        },
+        initializer_list::of(&[pair::<ValueType, bool>::with_u1_independent_value_type(WASM_I32, true)]),
         NO_SUPER_TYPE,
         false,
     );
@@ -10504,129 +8068,123 @@ pub unsafe fn run_wasm_call_reftype_parameters(execution_tier: TestExecutionTier
         WASM_I32.to_value_type(),
         WASM_I32.to_value_type(),
     ];
-    let mut sig = Signature::<ValueType>::new(1, 8, &raw mut sig_types as *const ValueType);
+    let mut sig = FunctionSig::new(1, 8, &raw mut sig_types as *const ValueType);
     let adder = WasmGCTester::define_function(
         tester,
         &raw mut sig,
         initializer_list::<ValueType>::new(),
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_LOCAL_GET as u8,
-                0u8,
-                GC_PREFIX as u8,
-                EXPR_STRUCT_GET as u8,
-                to_byte_module_type_index(type_index),
-                0u8,
-                EXPR_LOCAL_GET as u8,
-                1u8,
-                GC_PREFIX as u8,
-                EXPR_STRUCT_GET as u8,
-                to_byte_module_type_index(type_index),
-                0u8,
-                EXPR_LOCAL_GET as u8,
-                2u8,
-                GC_PREFIX as u8,
-                EXPR_STRUCT_GET as u8,
-                to_byte_module_type_index(type_index),
-                0u8,
-                EXPR_LOCAL_GET as u8,
-                3u8,
-                GC_PREFIX as u8,
-                EXPR_STRUCT_GET as u8,
-                to_byte_module_type_index(type_index),
-                0u8,
-                EXPR_LOCAL_GET as u8,
-                4u8,
-                EXPR_LOCAL_GET as u8,
-                5u8,
-                EXPR_LOCAL_GET as u8,
-                6u8,
-                EXPR_LOCAL_GET as u8,
-                7u8,
-                EXPR_I32_ADD as u8,
-                EXPR_I32_ADD as u8,
-                EXPR_I32_ADD as u8,
-                EXPR_I32_ADD as u8,
-                EXPR_I32_ADD as u8,
-                EXPR_I32_ADD as u8,
-                EXPR_I32_ADD as u8,
-                EXPR_END as u8,
-            ] as *const [u8; 40] as *const u8,
-            __size: 40,
-        },
+        initializer_list::of(&[
+            EXPR_LOCAL_GET as u8,
+            0,
+            GC_PREFIX as u8,
+            EXPR_STRUCT_GET as u8,
+            to_byte_module_type_index(type_index),
+            0,
+            EXPR_LOCAL_GET as u8,
+            1,
+            GC_PREFIX as u8,
+            EXPR_STRUCT_GET as u8,
+            to_byte_module_type_index(type_index),
+            0,
+            EXPR_LOCAL_GET as u8,
+            2,
+            GC_PREFIX as u8,
+            EXPR_STRUCT_GET as u8,
+            to_byte_module_type_index(type_index),
+            0,
+            EXPR_LOCAL_GET as u8,
+            3,
+            GC_PREFIX as u8,
+            EXPR_STRUCT_GET as u8,
+            to_byte_module_type_index(type_index),
+            0,
+            EXPR_LOCAL_GET as u8,
+            4,
+            EXPR_LOCAL_GET as u8,
+            5,
+            EXPR_LOCAL_GET as u8,
+            6,
+            EXPR_LOCAL_GET as u8,
+            7,
+            EXPR_I32_ADD as u8,
+            EXPR_I32_ADD as u8,
+            EXPR_I32_ADD as u8,
+            EXPR_I32_ADD as u8,
+            EXPR_I32_ADD as u8,
+            EXPR_I32_ADD as u8,
+            EXPR_I32_ADD as u8,
+            EXPR_END as u8,
+        ]),
     );
     let caller = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
         initializer_list::<ValueType>::new(),
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_I32_CONST as u8,
-                (2 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((2i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((2i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((2i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((2i32 >> 28) & ((1 << 7) - 1)) as u8,
-                GC_PREFIX as u8,
-                EXPR_STRUCT_NEW as u8,
-                to_byte_module_type_index(type_index),
-                EXPR_I32_CONST as u8,
-                (4 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((4i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((4i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((4i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((4i32 >> 28) & ((1 << 7) - 1)) as u8,
-                GC_PREFIX as u8,
-                EXPR_STRUCT_NEW as u8,
-                to_byte_module_type_index(type_index),
-                EXPR_I32_CONST as u8,
-                (8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((8i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((8i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((8i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((8i32 >> 28) & ((1 << 7) - 1)) as u8,
-                GC_PREFIX as u8,
-                EXPR_STRUCT_NEW as u8,
-                to_byte_module_type_index(type_index),
-                EXPR_I32_CONST as u8,
-                (16 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((16i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((16i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((16i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((16i32 >> 28) & ((1 << 7) - 1)) as u8,
-                GC_PREFIX as u8,
-                EXPR_STRUCT_NEW as u8,
-                to_byte_module_type_index(type_index),
-                EXPR_I32_CONST as u8,
-                (32 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((32i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((32i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((32i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((32i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_I32_CONST as u8,
-                (64 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((64i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((64i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((64i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((64i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_I32_CONST as u8,
-                (128 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((128i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((128i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((128i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((128i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_I32_CONST as u8,
-                (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((256i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((256i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((256i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((256i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_CALL_FUNCTION as u8,
-                adder,
-                EXPR_END as u8,
-            ] as *const [u8; 63] as *const u8,
-            __size: 63,
-        },
+        initializer_list::of(&[
+            EXPR_I32_CONST as u8,
+            (2 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((2i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((2i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((2i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((2i32 >> 28) & ((1 << 7) - 1)) as u8,
+            GC_PREFIX as u8,
+            EXPR_STRUCT_NEW as u8,
+            to_byte_module_type_index(type_index),
+            EXPR_I32_CONST as u8,
+            (4 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((4i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((4i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((4i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((4i32 >> 28) & ((1 << 7) - 1)) as u8,
+            GC_PREFIX as u8,
+            EXPR_STRUCT_NEW as u8,
+            to_byte_module_type_index(type_index),
+            EXPR_I32_CONST as u8,
+            (8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((8i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((8i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((8i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((8i32 >> 28) & ((1 << 7) - 1)) as u8,
+            GC_PREFIX as u8,
+            EXPR_STRUCT_NEW as u8,
+            to_byte_module_type_index(type_index),
+            EXPR_I32_CONST as u8,
+            (16 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((16i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((16i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((16i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((16i32 >> 28) & ((1 << 7) - 1)) as u8,
+            GC_PREFIX as u8,
+            EXPR_STRUCT_NEW as u8,
+            to_byte_module_type_index(type_index),
+            EXPR_I32_CONST as u8,
+            (32 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((32i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((32i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((32i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((32i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_I32_CONST as u8,
+            (64 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((64i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((64i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((64i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((64i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_I32_CONST as u8,
+            (128 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((128i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((128i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((128i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((128i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_I32_CONST as u8,
+            (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((256i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((256i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((256i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((256i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_CALL_FUNCTION as u8,
+            adder,
+            EXPR_END as u8,
+        ]),
     );
     WasmGCTester::compile_module(tester);
     WasmGCTester::check_result(tester, caller as u32, 510);
@@ -10647,45 +8205,7 @@ pub static WASM_GC_TEST_RUN_WASM_LIFTOFF_CALL_REFTYPE_PARAMETERS_TEST_TEST_INFO:
 
 pub unsafe fn start_wasm_gc_test_run_wasm_liftoff_call_reftype_parameters_test_test_info() {
     *WASM_GC_TEST_RUN_WASM_LIFTOFF_CALL_REFTYPE_PARAMETERS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrWasmGCTestRunWasmLiftoffCallReftypeParametersTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_CallReftypeParameters".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1672,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                1672,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                1672,
-            ),
-            UniquePtrWasmGCTestRunWasmLiftoffCallReftypeParametersTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<WasmGCTestRunWasmLiftoffCallReftypeParametersTest>>(TestFactoryImplVtable::<WasmGCTestRunWasmLiftoffCallReftypeParametersTest>::new_wasm_gc_test_run_wasm_liftoff_call_reftype_parameters_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_CallReftypeParameters".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1672)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1672), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1672), UniquePtrWasmGCTestRunWasmLiftoffCallReftypeParametersTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmGCTestRunWasmLiftoffCallReftypeParametersTest>, UniquePtrWasmGCTestRunWasmLiftoffCallReftypeParametersTest>(TestFactoryImpl::<WasmGCTestRunWasmLiftoffCallReftypeParametersTest>::new_wasm_gc_test_run_wasm_liftoff_call_reftype_parameters_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -10704,45 +8224,7 @@ pub static WASM_GC_TEST_RUN_WASM_TURBOFAN_CALL_REFTYPE_PARAMETERS_TEST_TEST_INFO
 
 pub unsafe fn start_wasm_gc_test_run_wasm_turbofan_call_reftype_parameters_test_test_info() {
     *WASM_GC_TEST_RUN_WASM_TURBOFAN_CALL_REFTYPE_PARAMETERS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrWasmGCTestRunWasmTurbofanCallReftypeParametersTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_CallReftypeParameters".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1672,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                1672,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                1672,
-            ),
-            UniquePtrWasmGCTestRunWasmTurbofanCallReftypeParametersTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<WasmGCTestRunWasmTurbofanCallReftypeParametersTest>>(TestFactoryImplVtable::<WasmGCTestRunWasmTurbofanCallReftypeParametersTest>::new_wasm_gc_test_run_wasm_turbofan_call_reftype_parameters_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_CallReftypeParameters".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1672)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1672), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1672), UniquePtrWasmGCTestRunWasmTurbofanCallReftypeParametersTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmGCTestRunWasmTurbofanCallReftypeParametersTest>, UniquePtrWasmGCTestRunWasmTurbofanCallReftypeParametersTest>(TestFactoryImpl::<WasmGCTestRunWasmTurbofanCallReftypeParametersTest>::new_wasm_gc_test_run_wasm_turbofan_call_reftype_parameters_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -10751,7 +8233,7 @@ impl WasmGCTestRunWasmLiftoffCallReftypeParametersTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const WASM_GC_TEST_RUN_WASM_LIFTOFF_CALL_REFTYPE_PARAMETERS_TEST_VTABLE.0.0.slots as *const rt::Table;
+            rt::table!(WASM_GC_TEST_RUN_WASM_LIFTOFF_CALL_REFTYPE_PARAMETERS_TEST_VTABLE);
     }
 
     #[inline]
@@ -10763,7 +8245,7 @@ impl WasmGCTestRunWasmTurbofanCallReftypeParametersTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const WASM_GC_TEST_RUN_WASM_TURBOFAN_CALL_REFTYPE_PARAMETERS_TEST_VTABLE.0.0.slots as *const rt::Table;
+            rt::table!(WASM_GC_TEST_RUN_WASM_TURBOFAN_CALL_REFTYPE_PARAMETERS_TEST_VTABLE);
     }
 
     #[inline]
@@ -10834,11 +8316,7 @@ pub unsafe fn run_wasm_abstract_type_checks(execution_tier: TestExecutionTier) {
     let array_index = array.ref_index();
     let struct_type = WasmGCTester::define_struct(
         tester,
-        InitializerListValueType {
-            __begin: &[pair::<ValueType, bool>::with_u1_independent_value_type(WASM_I32, true)]
-                as *const [pair<ValueType, bool>; 1] as *const pair<ValueType, bool>,
-            __size: 1,
-        },
+        initializer_list::of(&[pair::<ValueType, bool>::with_u1_independent_value_type(WASM_I32, true)]),
         NO_SUPER_TYPE,
         false,
     );
@@ -10847,15 +8325,10 @@ pub unsafe fn run_wasm_abstract_type_checks(execution_tier: TestExecutionTier) {
         tester,
         TestSignatures::v_v(),
         initializer_list::<ValueType>::new(),
-        initializer_list::<u8> { __begin: &[EXPR_END as u8] as *const [u8; 1] as *const u8, __size: 1 },
+        initializer_list::of(&[EXPR_END as u8]),
     );
     let sig_index = ModuleTypeIndex { base: TypeIndex { index: 2 } };
-    let sig = HeapType::index(
-        sig_index,
-        StrongAlias::<SharedFlagTag, bool>::from_move(false),
-        RefTypeKind::Function,
-        Exactness::AnySubtype,
-    );
+    let sig = HeapType::index(sig_index, SharedFlag::new(false), RefTypeKind::Function, Exactness::AnySubtype);
     // This is just so func_index counts as "declared".
     WasmGCTester::add_global(
         tester,
@@ -10867,1031 +8340,869 @@ pub unsafe fn run_wasm_abstract_type_checks(execution_tier: TestExecutionTier) {
         tester,
         TestSignatures::i_v(),
         initializer_list::<ValueType>::new(),
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_REF_NULL as u8,
-                to_byte_value_type_code(ANY_REF_CODE),
-                GC_PREFIX as u8,
-                EXPR_REF_TEST as u8,
-                to_byte_value_type_code(STRUCT_REF_CODE),
-                EXPR_END as u8,
-            ] as *const [u8; 6] as *const u8,
-            __size: 6,
-        },
+        initializer_list::of(&[
+            EXPR_REF_NULL as u8,
+            to_byte_value_type_code(ANY_REF_CODE),
+            GC_PREFIX as u8,
+            EXPR_REF_TEST as u8,
+            to_byte_value_type_code(STRUCT_REF_CODE),
+            EXPR_END as u8,
+        ]),
     );
     let array_check_null = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
         initializer_list::<ValueType>::new(),
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_REF_NULL as u8,
-                to_byte_value_type_code(ANY_REF_CODE),
-                GC_PREFIX as u8,
-                EXPR_REF_TEST as u8,
-                to_byte_value_type_code(ARRAY_REF_CODE),
-                EXPR_END as u8,
-            ] as *const [u8; 6] as *const u8,
-            __size: 6,
-        },
+        initializer_list::of(&[
+            EXPR_REF_NULL as u8,
+            to_byte_value_type_code(ANY_REF_CODE),
+            GC_PREFIX as u8,
+            EXPR_REF_TEST as u8,
+            to_byte_value_type_code(ARRAY_REF_CODE),
+            EXPR_END as u8,
+        ]),
     );
     let i31_check_null = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
         initializer_list::<ValueType>::new(),
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_REF_NULL as u8,
-                to_byte_value_type_code(ANY_REF_CODE),
-                GC_PREFIX as u8,
-                EXPR_REF_TEST as u8,
-                to_byte_value_type_code(I31_REF_CODE),
-                EXPR_END as u8,
-            ] as *const [u8; 6] as *const u8,
-            __size: 6,
-        },
+        initializer_list::of(&[
+            EXPR_REF_NULL as u8,
+            to_byte_value_type_code(ANY_REF_CODE),
+            GC_PREFIX as u8,
+            EXPR_REF_TEST as u8,
+            to_byte_value_type_code(I31_REF_CODE),
+            EXPR_END as u8,
+        ]),
     );
     let struct_cast_null = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
         initializer_list::<ValueType>::new(),
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_REF_NULL as u8,
-                to_byte_value_type_code(ANY_REF_CODE),
-                GC_PREFIX as u8,
-                EXPR_REF_CAST as u8,
-                to_byte_value_type_code(STRUCT_REF_CODE),
-                EXPR_DROP as u8,
-                EXPR_I32_CONST as u8,
-                (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((1i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_END as u8,
-            ] as *const [u8; 13] as *const u8,
-            __size: 13,
-        },
+        initializer_list::of(&[
+            EXPR_REF_NULL as u8,
+            to_byte_value_type_code(ANY_REF_CODE),
+            GC_PREFIX as u8,
+            EXPR_REF_CAST as u8,
+            to_byte_value_type_code(STRUCT_REF_CODE),
+            EXPR_DROP as u8,
+            EXPR_I32_CONST as u8,
+            (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((1i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_END as u8,
+        ]),
     );
     let array_cast_null = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
         initializer_list::<ValueType>::new(),
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_REF_NULL as u8,
-                to_byte_value_type_code(ANY_REF_CODE),
-                GC_PREFIX as u8,
-                EXPR_REF_CAST as u8,
-                to_byte_value_type_code(ARRAY_REF_CODE),
-                EXPR_DROP as u8,
-                EXPR_I32_CONST as u8,
-                (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((1i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_END as u8,
-            ] as *const [u8; 13] as *const u8,
-            __size: 13,
-        },
+        initializer_list::of(&[
+            EXPR_REF_NULL as u8,
+            to_byte_value_type_code(ANY_REF_CODE),
+            GC_PREFIX as u8,
+            EXPR_REF_CAST as u8,
+            to_byte_value_type_code(ARRAY_REF_CODE),
+            EXPR_DROP as u8,
+            EXPR_I32_CONST as u8,
+            (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((1i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_END as u8,
+        ]),
     );
     let i31_cast_null = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
         initializer_list::<ValueType>::new(),
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_REF_NULL as u8,
-                to_byte_value_type_code(ANY_REF_CODE),
-                GC_PREFIX as u8,
-                EXPR_REF_CAST as u8,
-                to_byte_value_type_code(I31_REF_CODE),
-                EXPR_DROP as u8,
-                EXPR_I32_CONST as u8,
-                (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((1i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_END as u8,
-            ] as *const [u8; 13] as *const u8,
-            __size: 13,
-        },
+        initializer_list::of(&[
+            EXPR_REF_NULL as u8,
+            to_byte_value_type_code(ANY_REF_CODE),
+            GC_PREFIX as u8,
+            EXPR_REF_CAST as u8,
+            to_byte_value_type_code(I31_REF_CODE),
+            EXPR_DROP as u8,
+            EXPR_I32_CONST as u8,
+            (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((1i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_END as u8,
+        ]),
     );
     let struct_check_success = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
-        initializer_list::<ValueType> {
-            __begin: &[WASM_ANY_REF.base.to_value_type()] as *const [ValueType; 1] as *const ValueType,
-            __size: 1,
-        },
-        initializer_list::<u8> {
-            __begin: &[
-                GC_PREFIX as u8,
-                EXPR_STRUCT_NEW_DEFAULT as u8,
-                to_byte_module_type_index(struct_index),
-                EXPR_LOCAL_SET as u8,
-                0,
-                EXPR_LOCAL_GET as u8,
-                0,
-                GC_PREFIX as u8,
-                EXPR_REF_TEST as u8,
-                to_byte_value_type_code(STRUCT_REF_CODE),
-                EXPR_END as u8,
-            ] as *const [u8; 11] as *const u8,
-            __size: 11,
-        },
+        initializer_list::of(&[WASM_ANY_REF.base.to_value_type()]),
+        initializer_list::of(&[
+            GC_PREFIX as u8,
+            EXPR_STRUCT_NEW_DEFAULT as u8,
+            to_byte_module_type_index(struct_index),
+            EXPR_LOCAL_SET as u8,
+            0,
+            EXPR_LOCAL_GET as u8,
+            0,
+            GC_PREFIX as u8,
+            EXPR_REF_TEST as u8,
+            to_byte_value_type_code(STRUCT_REF_CODE),
+            EXPR_END as u8,
+        ]),
     );
     let struct_check_failure = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
-        initializer_list::<ValueType> {
-            __begin: &[WASM_ANY_REF.base.to_value_type()] as *const [ValueType; 1] as *const ValueType,
-            __size: 1,
-        },
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_I32_CONST as u8,
-                (42 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((42i32 >> 28) & ((1 << 7) - 1)) as u8,
-                GC_PREFIX as u8,
-                EXPR_REF_I31 as u8,
-                EXPR_LOCAL_SET as u8,
-                0,
-                EXPR_LOCAL_GET as u8,
-                0,
-                GC_PREFIX as u8,
-                EXPR_REF_TEST as u8,
-                to_byte_value_type_code(STRUCT_REF_CODE),
-                EXPR_END as u8,
-            ] as *const [u8; 16] as *const u8,
-            __size: 16,
-        },
+        initializer_list::of(&[WASM_ANY_REF.base.to_value_type()]),
+        initializer_list::of(&[
+            EXPR_I32_CONST as u8,
+            (42 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((42i32 >> 28) & ((1 << 7) - 1)) as u8,
+            GC_PREFIX as u8,
+            EXPR_REF_I31 as u8,
+            EXPR_LOCAL_SET as u8,
+            0,
+            EXPR_LOCAL_GET as u8,
+            0,
+            GC_PREFIX as u8,
+            EXPR_REF_TEST as u8,
+            to_byte_value_type_code(STRUCT_REF_CODE),
+            EXPR_END as u8,
+        ]),
     );
     let array_check_success = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
-        initializer_list::<ValueType> {
-            __begin: &[WASM_ANY_REF.base.to_value_type()] as *const [ValueType; 1] as *const ValueType,
-            __size: 1,
-        },
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_I32_CONST as u8,
-                (10 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((10i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((10i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((10i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((10i32 >> 28) & ((1 << 7) - 1)) as u8,
-                GC_PREFIX as u8,
-                EXPR_ARRAY_NEW_DEFAULT as u8,
-                to_byte_module_type_index(array_index),
-                EXPR_LOCAL_SET as u8,
-                0u8,
-                EXPR_LOCAL_GET as u8,
-                0u8,
-                GC_PREFIX as u8,
-                EXPR_REF_TEST as u8,
-                to_byte_value_type_code(ARRAY_REF_CODE),
-                EXPR_END as u8,
-            ] as *const [u8; 17] as *const u8,
-            __size: 17,
-        },
+        initializer_list::of(&[WASM_ANY_REF.base.to_value_type()]),
+        initializer_list::of(&[
+            EXPR_I32_CONST as u8,
+            (10 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((10i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((10i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((10i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((10i32 >> 28) & ((1 << 7) - 1)) as u8,
+            GC_PREFIX as u8,
+            EXPR_ARRAY_NEW_DEFAULT as u8,
+            to_byte_module_type_index(array_index),
+            EXPR_LOCAL_SET as u8,
+            0,
+            EXPR_LOCAL_GET as u8,
+            0,
+            GC_PREFIX as u8,
+            EXPR_REF_TEST as u8,
+            to_byte_value_type_code(ARRAY_REF_CODE),
+            EXPR_END as u8,
+        ]),
     );
     let array_check_failure = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
-        initializer_list::<ValueType> {
-            __begin: &[WASM_ANY_REF.base.to_value_type()] as *const [ValueType; 1] as *const ValueType,
-            __size: 1,
-        },
-        initializer_list::<u8> {
-            __begin: &[
-                GC_PREFIX as u8,
-                EXPR_STRUCT_NEW_DEFAULT as u8,
-                to_byte_module_type_index(struct_index),
-                EXPR_LOCAL_SET as u8,
-                0,
-                EXPR_LOCAL_GET as u8,
-                0,
-                GC_PREFIX as u8,
-                EXPR_REF_TEST as u8,
-                to_byte_value_type_code(ARRAY_REF_CODE),
-                EXPR_END as u8,
-            ] as *const [u8; 11] as *const u8,
-            __size: 11,
-        },
+        initializer_list::of(&[WASM_ANY_REF.base.to_value_type()]),
+        initializer_list::of(&[
+            GC_PREFIX as u8,
+            EXPR_STRUCT_NEW_DEFAULT as u8,
+            to_byte_module_type_index(struct_index),
+            EXPR_LOCAL_SET as u8,
+            0,
+            EXPR_LOCAL_GET as u8,
+            0,
+            GC_PREFIX as u8,
+            EXPR_REF_TEST as u8,
+            to_byte_value_type_code(ARRAY_REF_CODE),
+            EXPR_END as u8,
+        ]),
     );
     let i31_check_success = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
-        initializer_list::<ValueType> {
-            __begin: &[WASM_ANY_REF.base.to_value_type()] as *const [ValueType; 1] as *const ValueType,
-            __size: 1,
-        },
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_I32_CONST as u8,
-                (42 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((42i32 >> 28) & ((1 << 7) - 1)) as u8,
-                GC_PREFIX as u8,
-                EXPR_REF_I31 as u8,
-                EXPR_LOCAL_SET as u8,
-                0,
-                EXPR_LOCAL_GET as u8,
-                0,
-                GC_PREFIX as u8,
-                EXPR_REF_TEST as u8,
-                to_byte_value_type_code(I31_REF_CODE),
-                EXPR_END as u8,
-            ] as *const [u8; 16] as *const u8,
-            __size: 16,
-        },
+        initializer_list::of(&[WASM_ANY_REF.base.to_value_type()]),
+        initializer_list::of(&[
+            EXPR_I32_CONST as u8,
+            (42 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((42i32 >> 28) & ((1 << 7) - 1)) as u8,
+            GC_PREFIX as u8,
+            EXPR_REF_I31 as u8,
+            EXPR_LOCAL_SET as u8,
+            0,
+            EXPR_LOCAL_GET as u8,
+            0,
+            GC_PREFIX as u8,
+            EXPR_REF_TEST as u8,
+            to_byte_value_type_code(I31_REF_CODE),
+            EXPR_END as u8,
+        ]),
     );
     let i31_check_failure = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
-        initializer_list::<ValueType> {
-            __begin: &[WASM_ANY_REF.base.to_value_type()] as *const [ValueType; 1] as *const ValueType,
-            __size: 1,
-        },
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_I32_CONST as u8,
-                (10 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((10i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((10i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((10i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((10i32 >> 28) & ((1 << 7) - 1)) as u8,
-                GC_PREFIX as u8,
-                EXPR_ARRAY_NEW_DEFAULT as u8,
-                to_byte_module_type_index(array_index),
-                EXPR_LOCAL_SET as u8,
-                0u8,
-                EXPR_LOCAL_GET as u8,
-                0u8,
-                GC_PREFIX as u8,
-                EXPR_REF_TEST as u8,
-                to_byte_value_type_code(I31_REF_CODE),
-                EXPR_END as u8,
-            ] as *const [u8; 17] as *const u8,
-            __size: 17,
-        },
+        initializer_list::of(&[WASM_ANY_REF.base.to_value_type()]),
+        initializer_list::of(&[
+            EXPR_I32_CONST as u8,
+            (10 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((10i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((10i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((10i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((10i32 >> 28) & ((1 << 7) - 1)) as u8,
+            GC_PREFIX as u8,
+            EXPR_ARRAY_NEW_DEFAULT as u8,
+            to_byte_module_type_index(array_index),
+            EXPR_LOCAL_SET as u8,
+            0,
+            EXPR_LOCAL_GET as u8,
+            0,
+            GC_PREFIX as u8,
+            EXPR_REF_TEST as u8,
+            to_byte_value_type_code(I31_REF_CODE),
+            EXPR_END as u8,
+        ]),
     );
     let struct_cast_success = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
-        initializer_list::<ValueType> {
-            __begin: &[WASM_ANY_REF.base.to_value_type()] as *const [ValueType; 1] as *const ValueType,
-            __size: 1,
-        },
-        initializer_list::<u8> {
-            __begin: &[
-                GC_PREFIX as u8,
-                EXPR_STRUCT_NEW_DEFAULT as u8,
-                to_byte_module_type_index(struct_index),
-                EXPR_LOCAL_SET as u8,
-                0u8,
-                EXPR_LOCAL_GET as u8,
-                0u8,
-                GC_PREFIX as u8,
-                EXPR_REF_CAST as u8,
-                to_byte_value_type_code(STRUCT_REF_CODE),
-                EXPR_DROP as u8,
-                EXPR_I32_CONST as u8,
-                (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((1i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_END as u8,
-            ] as *const [u8; 18] as *const u8,
-            __size: 18,
-        },
+        initializer_list::of(&[WASM_ANY_REF.base.to_value_type()]),
+        initializer_list::of(&[
+            GC_PREFIX as u8,
+            EXPR_STRUCT_NEW_DEFAULT as u8,
+            to_byte_module_type_index(struct_index),
+            EXPR_LOCAL_SET as u8,
+            0,
+            EXPR_LOCAL_GET as u8,
+            0,
+            GC_PREFIX as u8,
+            EXPR_REF_CAST as u8,
+            to_byte_value_type_code(STRUCT_REF_CODE),
+            EXPR_DROP as u8,
+            EXPR_I32_CONST as u8,
+            (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((1i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_END as u8,
+        ]),
     );
     let struct_cast_failure = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
-        initializer_list::<ValueType> {
-            __begin: &[WASM_ANY_REF.base.to_value_type()] as *const [ValueType; 1] as *const ValueType,
-            __size: 1,
-        },
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_I32_CONST as u8,
-                (42 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((42i32 >> 28) & ((1 << 7) - 1)) as u8,
-                GC_PREFIX as u8,
-                EXPR_REF_I31 as u8,
-                EXPR_LOCAL_SET as u8,
-                0u8,
-                EXPR_LOCAL_GET as u8,
-                0u8,
-                GC_PREFIX as u8,
-                EXPR_REF_CAST as u8,
-                to_byte_value_type_code(STRUCT_REF_CODE),
-                EXPR_DROP as u8,
-                EXPR_I32_CONST as u8,
-                (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((1i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_END as u8,
-            ] as *const [u8; 23] as *const u8,
-            __size: 23,
-        },
+        initializer_list::of(&[WASM_ANY_REF.base.to_value_type()]),
+        initializer_list::of(&[
+            EXPR_I32_CONST as u8,
+            (42 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((42i32 >> 28) & ((1 << 7) - 1)) as u8,
+            GC_PREFIX as u8,
+            EXPR_REF_I31 as u8,
+            EXPR_LOCAL_SET as u8,
+            0,
+            EXPR_LOCAL_GET as u8,
+            0,
+            GC_PREFIX as u8,
+            EXPR_REF_CAST as u8,
+            to_byte_value_type_code(STRUCT_REF_CODE),
+            EXPR_DROP as u8,
+            EXPR_I32_CONST as u8,
+            (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((1i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_END as u8,
+        ]),
     );
     let array_cast_success = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
-        initializer_list::<ValueType> {
-            __begin: &[WASM_ANY_REF.base.to_value_type()] as *const [ValueType; 1] as *const ValueType,
-            __size: 1,
-        },
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_I32_CONST as u8,
-                (10 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((10i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((10i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((10i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((10i32 >> 28) & ((1 << 7) - 1)) as u8,
-                GC_PREFIX as u8,
-                EXPR_ARRAY_NEW_DEFAULT as u8,
-                to_byte_module_type_index(array_index),
-                EXPR_LOCAL_SET as u8,
-                0u8,
-                EXPR_LOCAL_GET as u8,
-                0u8,
-                GC_PREFIX as u8,
-                EXPR_REF_CAST as u8,
-                to_byte_value_type_code(ARRAY_REF_CODE),
-                EXPR_DROP as u8,
-                EXPR_I32_CONST as u8,
-                (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((1i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_END as u8,
-            ] as *const [u8; 24] as *const u8,
-            __size: 24,
-        },
+        initializer_list::of(&[WASM_ANY_REF.base.to_value_type()]),
+        initializer_list::of(&[
+            EXPR_I32_CONST as u8,
+            (10 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((10i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((10i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((10i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((10i32 >> 28) & ((1 << 7) - 1)) as u8,
+            GC_PREFIX as u8,
+            EXPR_ARRAY_NEW_DEFAULT as u8,
+            to_byte_module_type_index(array_index),
+            EXPR_LOCAL_SET as u8,
+            0,
+            EXPR_LOCAL_GET as u8,
+            0,
+            GC_PREFIX as u8,
+            EXPR_REF_CAST as u8,
+            to_byte_value_type_code(ARRAY_REF_CODE),
+            EXPR_DROP as u8,
+            EXPR_I32_CONST as u8,
+            (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((1i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_END as u8,
+        ]),
     );
     let array_cast_failure = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
-        initializer_list::<ValueType> {
-            __begin: &[WASM_ANY_REF.base.to_value_type()] as *const [ValueType; 1] as *const ValueType,
-            __size: 1,
-        },
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_I32_CONST as u8,
-                (42 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((42i32 >> 28) & ((1 << 7) - 1)) as u8,
-                GC_PREFIX as u8,
-                EXPR_REF_I31 as u8,
-                EXPR_LOCAL_SET as u8,
-                0u8,
-                EXPR_LOCAL_GET as u8,
-                0u8,
-                GC_PREFIX as u8,
-                EXPR_REF_CAST as u8,
-                to_byte_value_type_code(ARRAY_REF_CODE),
-                EXPR_DROP as u8,
-                EXPR_I32_CONST as u8,
-                (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((1i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_END as u8,
-            ] as *const [u8; 23] as *const u8,
-            __size: 23,
-        },
+        initializer_list::of(&[WASM_ANY_REF.base.to_value_type()]),
+        initializer_list::of(&[
+            EXPR_I32_CONST as u8,
+            (42 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((42i32 >> 28) & ((1 << 7) - 1)) as u8,
+            GC_PREFIX as u8,
+            EXPR_REF_I31 as u8,
+            EXPR_LOCAL_SET as u8,
+            0,
+            EXPR_LOCAL_GET as u8,
+            0,
+            GC_PREFIX as u8,
+            EXPR_REF_CAST as u8,
+            to_byte_value_type_code(ARRAY_REF_CODE),
+            EXPR_DROP as u8,
+            EXPR_I32_CONST as u8,
+            (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((1i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_END as u8,
+        ]),
     );
     let i31_cast_success = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
-        initializer_list::<ValueType> {
-            __begin: &[WASM_ANY_REF.base.to_value_type()] as *const [ValueType; 1] as *const ValueType,
-            __size: 1,
-        },
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_I32_CONST as u8,
-                (42 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((42i32 >> 28) & ((1 << 7) - 1)) as u8,
-                GC_PREFIX as u8,
-                EXPR_REF_I31 as u8,
-                EXPR_LOCAL_SET as u8,
-                0u8,
-                EXPR_LOCAL_GET as u8,
-                0u8,
-                GC_PREFIX as u8,
-                EXPR_REF_CAST as u8,
-                to_byte_value_type_code(I31_REF_CODE),
-                EXPR_DROP as u8,
-                EXPR_I32_CONST as u8,
-                (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((1i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_END as u8,
-            ] as *const [u8; 23] as *const u8,
-            __size: 23,
-        },
+        initializer_list::of(&[WASM_ANY_REF.base.to_value_type()]),
+        initializer_list::of(&[
+            EXPR_I32_CONST as u8,
+            (42 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((42i32 >> 28) & ((1 << 7) - 1)) as u8,
+            GC_PREFIX as u8,
+            EXPR_REF_I31 as u8,
+            EXPR_LOCAL_SET as u8,
+            0,
+            EXPR_LOCAL_GET as u8,
+            0,
+            GC_PREFIX as u8,
+            EXPR_REF_CAST as u8,
+            to_byte_value_type_code(I31_REF_CODE),
+            EXPR_DROP as u8,
+            EXPR_I32_CONST as u8,
+            (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((1i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_END as u8,
+        ]),
     );
     let i31_cast_failure = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
-        initializer_list::<ValueType> {
-            __begin: &[WASM_ANY_REF.base.to_value_type()] as *const [ValueType; 1] as *const ValueType,
-            __size: 1,
-        },
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_I32_CONST as u8,
-                (10 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((10i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((10i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((10i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((10i32 >> 28) & ((1 << 7) - 1)) as u8,
-                GC_PREFIX as u8,
-                EXPR_ARRAY_NEW_DEFAULT as u8,
-                to_byte_module_type_index(array_index),
-                EXPR_LOCAL_SET as u8,
-                0u8,
-                EXPR_LOCAL_GET as u8,
-                0u8,
-                GC_PREFIX as u8,
-                EXPR_REF_CAST as u8,
-                to_byte_value_type_code(I31_REF_CODE),
-                EXPR_DROP as u8,
-                EXPR_I32_CONST as u8,
-                (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((1i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_END as u8,
-            ] as *const [u8; 24] as *const u8,
-            __size: 24,
-        },
+        initializer_list::of(&[WASM_ANY_REF.base.to_value_type()]),
+        initializer_list::of(&[
+            EXPR_I32_CONST as u8,
+            (10 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((10i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((10i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((10i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((10i32 >> 28) & ((1 << 7) - 1)) as u8,
+            GC_PREFIX as u8,
+            EXPR_ARRAY_NEW_DEFAULT as u8,
+            to_byte_module_type_index(array_index),
+            EXPR_LOCAL_SET as u8,
+            0,
+            EXPR_LOCAL_GET as u8,
+            0,
+            GC_PREFIX as u8,
+            EXPR_REF_CAST as u8,
+            to_byte_value_type_code(I31_REF_CODE),
+            EXPR_DROP as u8,
+            EXPR_I32_CONST as u8,
+            (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((1i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_END as u8,
+        ]),
     );
     let br_on_struct_taken = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
-        initializer_list::<ValueType> {
-            __begin: &[WASM_ANY_REF.base.to_value_type()] as *const [ValueType; 1] as *const ValueType,
-            __size: 1,
-        },
-        initializer_list::<u8> {
-            __begin: &[
-                GC_PREFIX as u8,
-                EXPR_STRUCT_NEW_DEFAULT as u8,
-                to_byte_module_type_index(struct_index),
-                EXPR_LOCAL_SET as u8,
-                0u8,
-                EXPR_BLOCK as u8,
-                if matches!(WASM_STRUCT_REF.base.base.kind(), ValueKind::Ref) { REF_CODE } else { REF_NULL_CODE },
-                (HeapType::code(&WASM_STRUCT_REF.heap_type()) & 0x7f) as u8,
-                EXPR_LOCAL_GET as u8,
-                0u8,
-                GC_PREFIX as u8,
-                EXPR_BR_ON_CAST as u8,
-                1u8,
-                0u8,
-                to_byte_value_type_code(ANY_REF_CODE),
-                to_byte_value_type_code(STRUCT_REF_CODE),
-                EXPR_I32_CONST as u8,
-                (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((0i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_RETURN as u8,
-                EXPR_END as u8,
-                GC_PREFIX as u8,
-                EXPR_REF_TEST as u8,
-                to_byte_value_type_code(STRUCT_REF_CODE),
-                EXPR_END as u8,
-            ] as *const [u8; 28] as *const u8,
-            __size: 28,
-        },
+        initializer_list::of(&[WASM_ANY_REF.base.to_value_type()]),
+        initializer_list::of(&[
+            GC_PREFIX as u8,
+            EXPR_STRUCT_NEW_DEFAULT as u8,
+            to_byte_module_type_index(struct_index),
+            EXPR_LOCAL_SET as u8,
+            0,
+            EXPR_BLOCK as u8,
+            if matches!(WASM_STRUCT_REF.base.base.kind(), ValueKind::Ref) { REF_CODE } else { REF_NULL_CODE },
+            (HeapType::code(&WASM_STRUCT_REF.heap_type()) & 0x7f) as u8,
+            EXPR_LOCAL_GET as u8,
+            0,
+            GC_PREFIX as u8,
+            EXPR_BR_ON_CAST as u8,
+            1,
+            0,
+            to_byte_value_type_code(ANY_REF_CODE),
+            to_byte_value_type_code(STRUCT_REF_CODE),
+            EXPR_I32_CONST as u8,
+            (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((0i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_RETURN as u8,
+            EXPR_END as u8,
+            GC_PREFIX as u8,
+            EXPR_REF_TEST as u8,
+            to_byte_value_type_code(STRUCT_REF_CODE),
+            EXPR_END as u8,
+        ]),
     );
     let br_on_struct_not_taken = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
-        initializer_list::<ValueType> {
-            __begin: &[WASM_ANY_REF.base.to_value_type()] as *const [ValueType; 1] as *const ValueType,
-            __size: 1,
-        },
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_REF_NULL as u8,
-                to_byte_value_type_code(NONE_CODE),
-                EXPR_LOCAL_SET as u8,
-                0u8,
-                EXPR_BLOCK as u8,
-                if matches!(WASM_STRUCT_REF.base.base.kind(), ValueKind::Ref) { REF_CODE } else { REF_NULL_CODE },
-                (HeapType::code(&WASM_STRUCT_REF.heap_type()) & 0x7f) as u8,
-                EXPR_LOCAL_GET as u8,
-                0u8,
-                GC_PREFIX as u8,
-                EXPR_BR_ON_CAST as u8,
-                1u8,
-                0u8,
-                to_byte_value_type_code(ANY_REF_CODE),
-                to_byte_value_type_code(STRUCT_REF_CODE),
-                EXPR_I32_CONST as u8,
-                (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((0i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_RETURN as u8,
-                EXPR_END as u8,
-                GC_PREFIX as u8,
-                EXPR_REF_TEST as u8,
-                to_byte_value_type_code(STRUCT_REF_CODE),
-                EXPR_END as u8,
-            ] as *const [u8; 27] as *const u8,
-            __size: 27,
-        },
+        initializer_list::of(&[WASM_ANY_REF.base.to_value_type()]),
+        initializer_list::of(&[
+            EXPR_REF_NULL as u8,
+            to_byte_value_type_code(NONE_CODE),
+            EXPR_LOCAL_SET as u8,
+            0,
+            EXPR_BLOCK as u8,
+            if matches!(WASM_STRUCT_REF.base.base.kind(), ValueKind::Ref) { REF_CODE } else { REF_NULL_CODE },
+            (HeapType::code(&WASM_STRUCT_REF.heap_type()) & 0x7f) as u8,
+            EXPR_LOCAL_GET as u8,
+            0,
+            GC_PREFIX as u8,
+            EXPR_BR_ON_CAST as u8,
+            1,
+            0,
+            to_byte_value_type_code(ANY_REF_CODE),
+            to_byte_value_type_code(STRUCT_REF_CODE),
+            EXPR_I32_CONST as u8,
+            (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((0i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_RETURN as u8,
+            EXPR_END as u8,
+            GC_PREFIX as u8,
+            EXPR_REF_TEST as u8,
+            to_byte_value_type_code(STRUCT_REF_CODE),
+            EXPR_END as u8,
+        ]),
     );
     let br_on_array_taken = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
-        initializer_list::<ValueType> {
-            __begin: &[WASM_ANY_REF.base.to_value_type()] as *const [ValueType; 1] as *const ValueType,
-            __size: 1,
-        },
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_I32_CONST as u8,
-                (10 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((10i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((10i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((10i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((10i32 >> 28) & ((1 << 7) - 1)) as u8,
-                GC_PREFIX as u8,
-                EXPR_ARRAY_NEW_DEFAULT as u8,
-                to_byte_module_type_index(array_index),
-                EXPR_LOCAL_SET as u8,
-                0u8,
-                EXPR_BLOCK as u8,
-                if matches!(WASM_ARRAY_REF.base.base.kind(), ValueKind::Ref) { REF_CODE } else { REF_NULL_CODE },
-                (HeapType::code(&WASM_ARRAY_REF.heap_type()) & 0x7f) as u8,
-                EXPR_LOCAL_GET as u8,
-                0u8,
-                GC_PREFIX as u8,
-                EXPR_BR_ON_CAST as u8,
-                1u8,
-                0u8,
-                to_byte_value_type_code(ANY_REF_CODE),
-                to_byte_value_type_code(ARRAY_REF_CODE),
-                EXPR_I32_CONST as u8,
-                (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((0i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_RETURN as u8,
-                EXPR_END as u8,
-                GC_PREFIX as u8,
-                EXPR_REF_TEST as u8,
-                to_byte_value_type_code(ARRAY_REF_CODE),
-                EXPR_END as u8,
-            ] as *const [u8; 34] as *const u8,
-            __size: 34,
-        },
+        initializer_list::of(&[WASM_ANY_REF.base.to_value_type()]),
+        initializer_list::of(&[
+            EXPR_I32_CONST as u8,
+            (10 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((10i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((10i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((10i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((10i32 >> 28) & ((1 << 7) - 1)) as u8,
+            GC_PREFIX as u8,
+            EXPR_ARRAY_NEW_DEFAULT as u8,
+            to_byte_module_type_index(array_index),
+            EXPR_LOCAL_SET as u8,
+            0,
+            EXPR_BLOCK as u8,
+            if matches!(WASM_ARRAY_REF.base.base.kind(), ValueKind::Ref) { REF_CODE } else { REF_NULL_CODE },
+            (HeapType::code(&WASM_ARRAY_REF.heap_type()) & 0x7f) as u8,
+            EXPR_LOCAL_GET as u8,
+            0,
+            GC_PREFIX as u8,
+            EXPR_BR_ON_CAST as u8,
+            1,
+            0,
+            to_byte_value_type_code(ANY_REF_CODE),
+            to_byte_value_type_code(ARRAY_REF_CODE),
+            EXPR_I32_CONST as u8,
+            (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((0i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_RETURN as u8,
+            EXPR_END as u8,
+            GC_PREFIX as u8,
+            EXPR_REF_TEST as u8,
+            to_byte_value_type_code(ARRAY_REF_CODE),
+            EXPR_END as u8,
+        ]),
     );
     let br_on_array_not_taken = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
-        initializer_list::<ValueType> {
-            __begin: &[WASM_ANY_REF.base.to_value_type()] as *const [ValueType; 1] as *const ValueType,
-            __size: 1,
-        },
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_I32_CONST as u8,
-                (42 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((42i32 >> 28) & ((1 << 7) - 1)) as u8,
-                GC_PREFIX as u8,
-                EXPR_REF_I31 as u8,
-                EXPR_LOCAL_SET as u8,
-                0u8,
-                EXPR_BLOCK as u8,
-                if matches!(WASM_ARRAY_REF.base.base.kind(), ValueKind::Ref) { REF_CODE } else { REF_NULL_CODE },
-                (HeapType::code(&WASM_ARRAY_REF.heap_type()) & 0x7f) as u8,
-                EXPR_LOCAL_GET as u8,
-                0u8,
-                GC_PREFIX as u8,
-                EXPR_BR_ON_CAST as u8,
-                1u8,
-                0u8,
-                to_byte_value_type_code(ANY_REF_CODE),
-                to_byte_value_type_code(ARRAY_REF_CODE),
-                EXPR_I32_CONST as u8,
-                (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((0i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_RETURN as u8,
-                EXPR_END as u8,
-                GC_PREFIX as u8,
-                EXPR_REF_TEST as u8,
-                to_byte_value_type_code(ARRAY_REF_CODE),
-                EXPR_END as u8,
-            ] as *const [u8; 33] as *const u8,
-            __size: 33,
-        },
+        initializer_list::of(&[WASM_ANY_REF.base.to_value_type()]),
+        initializer_list::of(&[
+            EXPR_I32_CONST as u8,
+            (42 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((42i32 >> 28) & ((1 << 7) - 1)) as u8,
+            GC_PREFIX as u8,
+            EXPR_REF_I31 as u8,
+            EXPR_LOCAL_SET as u8,
+            0,
+            EXPR_BLOCK as u8,
+            if matches!(WASM_ARRAY_REF.base.base.kind(), ValueKind::Ref) { REF_CODE } else { REF_NULL_CODE },
+            (HeapType::code(&WASM_ARRAY_REF.heap_type()) & 0x7f) as u8,
+            EXPR_LOCAL_GET as u8,
+            0,
+            GC_PREFIX as u8,
+            EXPR_BR_ON_CAST as u8,
+            1,
+            0,
+            to_byte_value_type_code(ANY_REF_CODE),
+            to_byte_value_type_code(ARRAY_REF_CODE),
+            EXPR_I32_CONST as u8,
+            (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((0i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_RETURN as u8,
+            EXPR_END as u8,
+            GC_PREFIX as u8,
+            EXPR_REF_TEST as u8,
+            to_byte_value_type_code(ARRAY_REF_CODE),
+            EXPR_END as u8,
+        ]),
     );
     let br_on_i31_taken = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
-        initializer_list::<ValueType> {
-            __begin: &[WASM_ANY_REF.base.to_value_type()] as *const [ValueType; 1] as *const ValueType,
-            __size: 1,
-        },
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_I32_CONST as u8,
-                (42 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((42i32 >> 28) & ((1 << 7) - 1)) as u8,
-                GC_PREFIX as u8,
-                EXPR_REF_I31 as u8,
-                EXPR_LOCAL_SET as u8,
-                0u8,
-                EXPR_BLOCK as u8,
-                if matches!(WASM_I31_REF.base.base.kind(), ValueKind::Ref) { REF_CODE } else { REF_NULL_CODE },
-                (HeapType::code(&WASM_I31_REF.heap_type()) & 0x7f) as u8,
-                EXPR_LOCAL_GET as u8,
-                0u8,
-                GC_PREFIX as u8,
-                EXPR_BR_ON_CAST as u8,
-                1u8,
-                0u8,
-                to_byte_value_type_code(ANY_REF_CODE),
-                to_byte_value_type_code(I31_REF_CODE),
-                EXPR_I32_CONST as u8,
-                (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((0i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_RETURN as u8,
-                EXPR_END as u8,
-                GC_PREFIX as u8,
-                EXPR_REF_TEST as u8,
-                to_byte_value_type_code(I31_REF_CODE),
-                EXPR_END as u8,
-            ] as *const [u8; 33] as *const u8,
-            __size: 33,
-        },
+        initializer_list::of(&[WASM_ANY_REF.base.to_value_type()]),
+        initializer_list::of(&[
+            EXPR_I32_CONST as u8,
+            (42 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((42i32 >> 28) & ((1 << 7) - 1)) as u8,
+            GC_PREFIX as u8,
+            EXPR_REF_I31 as u8,
+            EXPR_LOCAL_SET as u8,
+            0,
+            EXPR_BLOCK as u8,
+            if matches!(WASM_I31_REF.base.base.kind(), ValueKind::Ref) { REF_CODE } else { REF_NULL_CODE },
+            (HeapType::code(&WASM_I31_REF.heap_type()) & 0x7f) as u8,
+            EXPR_LOCAL_GET as u8,
+            0,
+            GC_PREFIX as u8,
+            EXPR_BR_ON_CAST as u8,
+            1,
+            0,
+            to_byte_value_type_code(ANY_REF_CODE),
+            to_byte_value_type_code(I31_REF_CODE),
+            EXPR_I32_CONST as u8,
+            (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((0i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_RETURN as u8,
+            EXPR_END as u8,
+            GC_PREFIX as u8,
+            EXPR_REF_TEST as u8,
+            to_byte_value_type_code(I31_REF_CODE),
+            EXPR_END as u8,
+        ]),
     );
     let br_on_i31_not_taken = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
-        initializer_list::<ValueType> {
-            __begin: &[WASM_ANY_REF.base.to_value_type()] as *const [ValueType; 1] as *const ValueType,
-            __size: 1,
-        },
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_I32_CONST as u8,
-                (10 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((10i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((10i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((10i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((10i32 >> 28) & ((1 << 7) - 1)) as u8,
-                GC_PREFIX as u8,
-                EXPR_ARRAY_NEW_DEFAULT as u8,
-                to_byte_module_type_index(array_index),
-                EXPR_LOCAL_SET as u8,
-                0u8,
-                EXPR_BLOCK as u8,
-                if matches!(WASM_I31_REF.base.base.kind(), ValueKind::Ref) { REF_CODE } else { REF_NULL_CODE },
-                (HeapType::code(&WASM_I31_REF.heap_type()) & 0x7f) as u8,
-                EXPR_LOCAL_GET as u8,
-                0u8,
-                GC_PREFIX as u8,
-                EXPR_BR_ON_CAST as u8,
-                1u8,
-                0u8,
-                to_byte_value_type_code(ANY_REF_CODE),
-                to_byte_value_type_code(I31_REF_CODE),
-                EXPR_I32_CONST as u8,
-                (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((0i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_RETURN as u8,
-                EXPR_END as u8,
-                GC_PREFIX as u8,
-                EXPR_REF_TEST as u8,
-                to_byte_value_type_code(I31_REF_CODE),
-                EXPR_END as u8,
-            ] as *const [u8; 34] as *const u8,
-            __size: 34,
-        },
+        initializer_list::of(&[WASM_ANY_REF.base.to_value_type()]),
+        initializer_list::of(&[
+            EXPR_I32_CONST as u8,
+            (10 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((10i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((10i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((10i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((10i32 >> 28) & ((1 << 7) - 1)) as u8,
+            GC_PREFIX as u8,
+            EXPR_ARRAY_NEW_DEFAULT as u8,
+            to_byte_module_type_index(array_index),
+            EXPR_LOCAL_SET as u8,
+            0,
+            EXPR_BLOCK as u8,
+            if matches!(WASM_I31_REF.base.base.kind(), ValueKind::Ref) { REF_CODE } else { REF_NULL_CODE },
+            (HeapType::code(&WASM_I31_REF.heap_type()) & 0x7f) as u8,
+            EXPR_LOCAL_GET as u8,
+            0,
+            GC_PREFIX as u8,
+            EXPR_BR_ON_CAST as u8,
+            1,
+            0,
+            to_byte_value_type_code(ANY_REF_CODE),
+            to_byte_value_type_code(I31_REF_CODE),
+            EXPR_I32_CONST as u8,
+            (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((0i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_RETURN as u8,
+            EXPR_END as u8,
+            GC_PREFIX as u8,
+            EXPR_REF_TEST as u8,
+            to_byte_value_type_code(I31_REF_CODE),
+            EXPR_END as u8,
+        ]),
     );
     let br_on_non_struct_not_taken = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
-        initializer_list::<ValueType> {
-            __begin: &[WASM_ANY_REF.base.to_value_type()] as *const [ValueType; 1] as *const ValueType,
-            __size: 1,
-        },
-        initializer_list::<u8> {
-            __begin: &[
-                GC_PREFIX as u8,
-                EXPR_STRUCT_NEW_DEFAULT as u8,
-                to_byte_module_type_index(struct_index),
-                EXPR_LOCAL_SET as u8,
-                0u8,
-                EXPR_BLOCK as u8,
-                if matches!(WASM_ANY_REF.base.base.kind(), ValueKind::Ref) { REF_CODE } else { REF_NULL_CODE },
-                (HeapType::code(&WASM_ANY_REF.heap_type()) & 0x7f) as u8,
-                EXPR_LOCAL_GET as u8,
-                0u8,
-                GC_PREFIX as u8,
-                EXPR_BR_ON_CAST_FAIL as u8,
-                1u8,
-                0u8,
-                to_byte_value_type_code(ANY_REF_CODE),
-                to_byte_value_type_code(STRUCT_REF_CODE),
-                EXPR_I32_CONST as u8,
-                (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((1i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_RETURN as u8,
-                EXPR_END as u8,
-                GC_PREFIX as u8,
-                EXPR_REF_TEST as u8,
-                to_byte_value_type_code(STRUCT_REF_CODE),
-                EXPR_END as u8,
-            ] as *const [u8; 28] as *const u8,
-            __size: 28,
-        },
+        initializer_list::of(&[WASM_ANY_REF.base.to_value_type()]),
+        initializer_list::of(&[
+            GC_PREFIX as u8,
+            EXPR_STRUCT_NEW_DEFAULT as u8,
+            to_byte_module_type_index(struct_index),
+            EXPR_LOCAL_SET as u8,
+            0,
+            EXPR_BLOCK as u8,
+            if matches!(WASM_ANY_REF.base.base.kind(), ValueKind::Ref) { REF_CODE } else { REF_NULL_CODE },
+            (HeapType::code(&WASM_ANY_REF.heap_type()) & 0x7f) as u8,
+            EXPR_LOCAL_GET as u8,
+            0,
+            GC_PREFIX as u8,
+            EXPR_BR_ON_CAST_FAIL as u8,
+            1,
+            0,
+            to_byte_value_type_code(ANY_REF_CODE),
+            to_byte_value_type_code(STRUCT_REF_CODE),
+            EXPR_I32_CONST as u8,
+            (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((1i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_RETURN as u8,
+            EXPR_END as u8,
+            GC_PREFIX as u8,
+            EXPR_REF_TEST as u8,
+            to_byte_value_type_code(STRUCT_REF_CODE),
+            EXPR_END as u8,
+        ]),
     );
     let br_on_non_struct_taken = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
-        initializer_list::<ValueType> {
-            __begin: &[WASM_ANY_REF.base.to_value_type()] as *const [ValueType; 1] as *const ValueType,
-            __size: 1,
-        },
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_REF_NULL as u8,
-                to_byte_value_type_code(NONE_CODE),
-                EXPR_LOCAL_SET as u8,
-                0u8,
-                EXPR_BLOCK as u8,
-                if matches!(WASM_ANY_REF.base.base.kind(), ValueKind::Ref) { REF_CODE } else { REF_NULL_CODE },
-                (HeapType::code(&WASM_ANY_REF.heap_type()) & 0x7f) as u8,
-                EXPR_LOCAL_GET as u8,
-                0u8,
-                GC_PREFIX as u8,
-                EXPR_BR_ON_CAST_FAIL as u8,
-                1u8,
-                0u8,
-                to_byte_value_type_code(ANY_REF_CODE),
-                to_byte_value_type_code(STRUCT_REF_CODE),
-                EXPR_I32_CONST as u8,
-                (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((1i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_RETURN as u8,
-                EXPR_END as u8,
-                GC_PREFIX as u8,
-                EXPR_REF_TEST as u8,
-                to_byte_value_type_code(STRUCT_REF_CODE),
-                EXPR_END as u8,
-            ] as *const [u8; 27] as *const u8,
-            __size: 27,
-        },
+        initializer_list::of(&[WASM_ANY_REF.base.to_value_type()]),
+        initializer_list::of(&[
+            EXPR_REF_NULL as u8,
+            to_byte_value_type_code(NONE_CODE),
+            EXPR_LOCAL_SET as u8,
+            0,
+            EXPR_BLOCK as u8,
+            if matches!(WASM_ANY_REF.base.base.kind(), ValueKind::Ref) { REF_CODE } else { REF_NULL_CODE },
+            (HeapType::code(&WASM_ANY_REF.heap_type()) & 0x7f) as u8,
+            EXPR_LOCAL_GET as u8,
+            0,
+            GC_PREFIX as u8,
+            EXPR_BR_ON_CAST_FAIL as u8,
+            1,
+            0,
+            to_byte_value_type_code(ANY_REF_CODE),
+            to_byte_value_type_code(STRUCT_REF_CODE),
+            EXPR_I32_CONST as u8,
+            (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((1i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_RETURN as u8,
+            EXPR_END as u8,
+            GC_PREFIX as u8,
+            EXPR_REF_TEST as u8,
+            to_byte_value_type_code(STRUCT_REF_CODE),
+            EXPR_END as u8,
+        ]),
     );
     let br_on_non_array_not_taken = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
-        initializer_list::<ValueType> {
-            __begin: &[WASM_ANY_REF.base.to_value_type()] as *const [ValueType; 1] as *const ValueType,
-            __size: 1,
-        },
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_I32_CONST as u8,
-                (10 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((10i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((10i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((10i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((10i32 >> 28) & ((1 << 7) - 1)) as u8,
-                GC_PREFIX as u8,
-                EXPR_ARRAY_NEW_DEFAULT as u8,
-                to_byte_module_type_index(array_index),
-                EXPR_LOCAL_SET as u8,
-                0u8,
-                EXPR_BLOCK as u8,
-                if matches!(WASM_ANY_REF.base.base.kind(), ValueKind::Ref) { REF_CODE } else { REF_NULL_CODE },
-                (HeapType::code(&WASM_ANY_REF.heap_type()) & 0x7f) as u8,
-                EXPR_LOCAL_GET as u8,
-                0u8,
-                GC_PREFIX as u8,
-                EXPR_BR_ON_CAST_FAIL as u8,
-                1u8,
-                0u8,
-                to_byte_value_type_code(ANY_REF_CODE),
-                to_byte_value_type_code(ARRAY_REF_CODE),
-                EXPR_I32_CONST as u8,
-                (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((1i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_RETURN as u8,
-                EXPR_END as u8,
-                GC_PREFIX as u8,
-                EXPR_REF_TEST as u8,
-                to_byte_value_type_code(ARRAY_REF_CODE),
-                EXPR_END as u8,
-            ] as *const [u8; 34] as *const u8,
-            __size: 34,
-        },
+        initializer_list::of(&[WASM_ANY_REF.base.to_value_type()]),
+        initializer_list::of(&[
+            EXPR_I32_CONST as u8,
+            (10 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((10i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((10i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((10i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((10i32 >> 28) & ((1 << 7) - 1)) as u8,
+            GC_PREFIX as u8,
+            EXPR_ARRAY_NEW_DEFAULT as u8,
+            to_byte_module_type_index(array_index),
+            EXPR_LOCAL_SET as u8,
+            0,
+            EXPR_BLOCK as u8,
+            if matches!(WASM_ANY_REF.base.base.kind(), ValueKind::Ref) { REF_CODE } else { REF_NULL_CODE },
+            (HeapType::code(&WASM_ANY_REF.heap_type()) & 0x7f) as u8,
+            EXPR_LOCAL_GET as u8,
+            0,
+            GC_PREFIX as u8,
+            EXPR_BR_ON_CAST_FAIL as u8,
+            1,
+            0,
+            to_byte_value_type_code(ANY_REF_CODE),
+            to_byte_value_type_code(ARRAY_REF_CODE),
+            EXPR_I32_CONST as u8,
+            (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((1i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_RETURN as u8,
+            EXPR_END as u8,
+            GC_PREFIX as u8,
+            EXPR_REF_TEST as u8,
+            to_byte_value_type_code(ARRAY_REF_CODE),
+            EXPR_END as u8,
+        ]),
     );
     let br_on_non_array_taken = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
-        initializer_list::<ValueType> {
-            __begin: &[WASM_ANY_REF.base.to_value_type()] as *const [ValueType; 1] as *const ValueType,
-            __size: 1,
-        },
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_I32_CONST as u8,
-                (42 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((42i32 >> 28) & ((1 << 7) - 1)) as u8,
-                GC_PREFIX as u8,
-                EXPR_REF_I31 as u8,
-                EXPR_LOCAL_SET as u8,
-                0u8,
-                EXPR_BLOCK as u8,
-                if matches!(WASM_ANY_REF.base.base.kind(), ValueKind::Ref) { REF_CODE } else { REF_NULL_CODE },
-                (HeapType::code(&WASM_ANY_REF.heap_type()) & 0x7f) as u8,
-                EXPR_LOCAL_GET as u8,
-                0u8,
-                GC_PREFIX as u8,
-                EXPR_BR_ON_CAST_FAIL as u8,
-                1u8,
-                0u8,
-                to_byte_value_type_code(ANY_REF_CODE),
-                to_byte_value_type_code(ARRAY_REF_CODE),
-                EXPR_I32_CONST as u8,
-                (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((1i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_RETURN as u8,
-                EXPR_END as u8,
-                GC_PREFIX as u8,
-                EXPR_REF_TEST as u8,
-                to_byte_value_type_code(ARRAY_REF_CODE),
-                EXPR_END as u8,
-            ] as *const [u8; 33] as *const u8,
-            __size: 33,
-        },
+        initializer_list::of(&[WASM_ANY_REF.base.to_value_type()]),
+        initializer_list::of(&[
+            EXPR_I32_CONST as u8,
+            (42 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((42i32 >> 28) & ((1 << 7) - 1)) as u8,
+            GC_PREFIX as u8,
+            EXPR_REF_I31 as u8,
+            EXPR_LOCAL_SET as u8,
+            0,
+            EXPR_BLOCK as u8,
+            if matches!(WASM_ANY_REF.base.base.kind(), ValueKind::Ref) { REF_CODE } else { REF_NULL_CODE },
+            (HeapType::code(&WASM_ANY_REF.heap_type()) & 0x7f) as u8,
+            EXPR_LOCAL_GET as u8,
+            0,
+            GC_PREFIX as u8,
+            EXPR_BR_ON_CAST_FAIL as u8,
+            1,
+            0,
+            to_byte_value_type_code(ANY_REF_CODE),
+            to_byte_value_type_code(ARRAY_REF_CODE),
+            EXPR_I32_CONST as u8,
+            (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((1i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_RETURN as u8,
+            EXPR_END as u8,
+            GC_PREFIX as u8,
+            EXPR_REF_TEST as u8,
+            to_byte_value_type_code(ARRAY_REF_CODE),
+            EXPR_END as u8,
+        ]),
     );
     let br_on_non_i31_not_taken = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
-        initializer_list::<ValueType> {
-            __begin: &[WASM_ANY_REF.base.to_value_type()] as *const [ValueType; 1] as *const ValueType,
-            __size: 1,
-        },
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_I32_CONST as u8,
-                (42 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((42i32 >> 28) & ((1 << 7) - 1)) as u8,
-                GC_PREFIX as u8,
-                EXPR_REF_I31 as u8,
-                EXPR_LOCAL_SET as u8,
-                0u8,
-                EXPR_BLOCK as u8,
-                if matches!(WASM_ANY_REF.base.base.kind(), ValueKind::Ref) { REF_CODE } else { REF_NULL_CODE },
-                (HeapType::code(&WASM_ANY_REF.heap_type()) & 0x7f) as u8,
-                EXPR_LOCAL_GET as u8,
-                0u8,
-                GC_PREFIX as u8,
-                EXPR_BR_ON_CAST_FAIL as u8,
-                1u8,
-                0u8,
-                to_byte_value_type_code(ANY_REF_CODE),
-                to_byte_value_type_code(I31_REF_CODE),
-                EXPR_I32_CONST as u8,
-                (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((1i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_RETURN as u8,
-                EXPR_END as u8,
-                GC_PREFIX as u8,
-                EXPR_REF_TEST as u8,
-                to_byte_value_type_code(I31_REF_CODE),
-                EXPR_END as u8,
-            ] as *const [u8; 33] as *const u8,
-            __size: 33,
-        },
+        initializer_list::of(&[WASM_ANY_REF.base.to_value_type()]),
+        initializer_list::of(&[
+            EXPR_I32_CONST as u8,
+            (42 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((42i32 >> 28) & ((1 << 7) - 1)) as u8,
+            GC_PREFIX as u8,
+            EXPR_REF_I31 as u8,
+            EXPR_LOCAL_SET as u8,
+            0,
+            EXPR_BLOCK as u8,
+            if matches!(WASM_ANY_REF.base.base.kind(), ValueKind::Ref) { REF_CODE } else { REF_NULL_CODE },
+            (HeapType::code(&WASM_ANY_REF.heap_type()) & 0x7f) as u8,
+            EXPR_LOCAL_GET as u8,
+            0,
+            GC_PREFIX as u8,
+            EXPR_BR_ON_CAST_FAIL as u8,
+            1,
+            0,
+            to_byte_value_type_code(ANY_REF_CODE),
+            to_byte_value_type_code(I31_REF_CODE),
+            EXPR_I32_CONST as u8,
+            (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((1i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_RETURN as u8,
+            EXPR_END as u8,
+            GC_PREFIX as u8,
+            EXPR_REF_TEST as u8,
+            to_byte_value_type_code(I31_REF_CODE),
+            EXPR_END as u8,
+        ]),
     );
     let br_on_non_i31_taken = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
-        initializer_list::<ValueType> {
-            __begin: &[WASM_ANY_REF.base.to_value_type()] as *const [ValueType; 1] as *const ValueType,
-            __size: 1,
-        },
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_I32_CONST as u8,
-                (10 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((10i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((10i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((10i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((10i32 >> 28) & ((1 << 7) - 1)) as u8,
-                GC_PREFIX as u8,
-                EXPR_ARRAY_NEW_DEFAULT as u8,
-                to_byte_module_type_index(array_index),
-                EXPR_LOCAL_SET as u8,
-                0u8,
-                EXPR_BLOCK as u8,
-                if matches!(WASM_ANY_REF.base.base.kind(), ValueKind::Ref) { REF_CODE } else { REF_NULL_CODE },
-                (HeapType::code(&WASM_ANY_REF.heap_type()) & 0x7f) as u8,
-                EXPR_LOCAL_GET as u8,
-                0u8,
-                GC_PREFIX as u8,
-                EXPR_BR_ON_CAST_FAIL as u8,
-                1u8,
-                0u8,
-                to_byte_value_type_code(ANY_REF_CODE),
-                to_byte_value_type_code(I31_REF_CODE),
-                EXPR_I32_CONST as u8,
-                (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((1i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_RETURN as u8,
-                EXPR_END as u8,
-                GC_PREFIX as u8,
-                EXPR_REF_TEST as u8,
-                to_byte_value_type_code(I31_REF_CODE),
-                EXPR_END as u8,
-            ] as *const [u8; 34] as *const u8,
-            __size: 34,
-        },
+        initializer_list::of(&[WASM_ANY_REF.base.to_value_type()]),
+        initializer_list::of(&[
+            EXPR_I32_CONST as u8,
+            (10 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((10i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((10i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((10i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((10i32 >> 28) & ((1 << 7) - 1)) as u8,
+            GC_PREFIX as u8,
+            EXPR_ARRAY_NEW_DEFAULT as u8,
+            to_byte_module_type_index(array_index),
+            EXPR_LOCAL_SET as u8,
+            0,
+            EXPR_BLOCK as u8,
+            if matches!(WASM_ANY_REF.base.base.kind(), ValueKind::Ref) { REF_CODE } else { REF_NULL_CODE },
+            (HeapType::code(&WASM_ANY_REF.heap_type()) & 0x7f) as u8,
+            EXPR_LOCAL_GET as u8,
+            0,
+            GC_PREFIX as u8,
+            EXPR_BR_ON_CAST_FAIL as u8,
+            1,
+            0,
+            to_byte_value_type_code(ANY_REF_CODE),
+            to_byte_value_type_code(I31_REF_CODE),
+            EXPR_I32_CONST as u8,
+            (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((1i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_RETURN as u8,
+            EXPR_END as u8,
+            GC_PREFIX as u8,
+            EXPR_REF_TEST as u8,
+            to_byte_value_type_code(I31_REF_CODE),
+            EXPR_END as u8,
+        ]),
     );
     WasmGCTester::compile_module(tester);
     WasmGCTester::check_result(tester, struct_check_null as u32, 0);
@@ -11941,45 +9252,7 @@ pub static WASM_GC_TEST_RUN_WASM_LIFTOFF_ABSTRACT_TYPE_CHECKS_TEST_TEST_INFO: rt
 
 pub unsafe fn start_wasm_gc_test_run_wasm_liftoff_abstract_type_checks_test_test_info() {
     *WASM_GC_TEST_RUN_WASM_LIFTOFF_ABSTRACT_TYPE_CHECKS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrWasmGCTestRunWasmLiftoffAbstractTypeChecksTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_AbstractTypeChecks".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1710,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                1710,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                1710,
-            ),
-            UniquePtrWasmGCTestRunWasmLiftoffAbstractTypeChecksTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<WasmGCTestRunWasmLiftoffAbstractTypeChecksTest>>(TestFactoryImplVtable::<WasmGCTestRunWasmLiftoffAbstractTypeChecksTest>::new_wasm_gc_test_run_wasm_liftoff_abstract_type_checks_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_AbstractTypeChecks".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1710)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1710), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1710), UniquePtrWasmGCTestRunWasmLiftoffAbstractTypeChecksTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmGCTestRunWasmLiftoffAbstractTypeChecksTest>, UniquePtrWasmGCTestRunWasmLiftoffAbstractTypeChecksTest>(TestFactoryImpl::<WasmGCTestRunWasmLiftoffAbstractTypeChecksTest>::new_wasm_gc_test_run_wasm_liftoff_abstract_type_checks_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -11998,45 +9271,7 @@ pub static WASM_GC_TEST_RUN_WASM_TURBOFAN_ABSTRACT_TYPE_CHECKS_TEST_TEST_INFO: r
 
 pub unsafe fn start_wasm_gc_test_run_wasm_turbofan_abstract_type_checks_test_test_info() {
     *WASM_GC_TEST_RUN_WASM_TURBOFAN_ABSTRACT_TYPE_CHECKS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrWasmGCTestRunWasmTurbofanAbstractTypeChecksTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_AbstractTypeChecks".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1710,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                1710,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                1710,
-            ),
-            UniquePtrWasmGCTestRunWasmTurbofanAbstractTypeChecksTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<WasmGCTestRunWasmTurbofanAbstractTypeChecksTest>>(TestFactoryImplVtable::<WasmGCTestRunWasmTurbofanAbstractTypeChecksTest>::new_wasm_gc_test_run_wasm_turbofan_abstract_type_checks_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_AbstractTypeChecks".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1710)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1710), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1710), UniquePtrWasmGCTestRunWasmTurbofanAbstractTypeChecksTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmGCTestRunWasmTurbofanAbstractTypeChecksTest>, UniquePtrWasmGCTestRunWasmTurbofanAbstractTypeChecksTest>(TestFactoryImpl::<WasmGCTestRunWasmTurbofanAbstractTypeChecksTest>::new_wasm_gc_test_run_wasm_turbofan_abstract_type_checks_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -12044,8 +9279,7 @@ impl WasmGCTestRunWasmLiftoffAbstractTypeChecksTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            &raw const WASM_GC_TEST_RUN_WASM_LIFTOFF_ABSTRACT_TYPE_CHECKS_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(WASM_GC_TEST_RUN_WASM_LIFTOFF_ABSTRACT_TYPE_CHECKS_TEST_VTABLE);
     }
 
     #[inline]
@@ -12056,8 +9290,7 @@ impl WasmGCTestRunWasmTurbofanAbstractTypeChecksTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            &raw const WASM_GC_TEST_RUN_WASM_TURBOFAN_ABSTRACT_TYPE_CHECKS_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(WASM_GC_TEST_RUN_WASM_TURBOFAN_ABSTRACT_TYPE_CHECKS_TEST_VTABLE);
     }
 
     #[inline]
@@ -12128,24 +9361,17 @@ pub unsafe fn run_wasm_casts_benchmark(execution_tier: TestExecutionTier) {
     rt::object!(tester = WasmGCTester::construct(execution_tier));
     let super_type = WasmGCTester::define_struct(
         tester,
-        InitializerListValueType {
-            __begin: &[pair::<ValueType, bool>::with_u1_independent_value_type(WASM_I32, true)]
-                as *const [pair<ValueType, bool>; 1] as *const pair<ValueType, bool>,
-            __size: 1,
-        },
+        initializer_list::of(&[pair::<ValueType, bool>::with_u1_independent_value_type(WASM_I32, true)]),
         NO_SUPER_TYPE,
         false,
     );
     let super_type_2 = super_type.ref_index();
     let sub_type = WasmGCTester::define_struct(
         tester,
-        InitializerListValueType {
-            __begin: &[
-                pair::<ValueType, bool>::with_u1_independent_value_type(WASM_I32, true),
-                pair::<ValueType, bool>::with_u1_independent_value_type(WASM_I32, true),
-            ] as *const [pair<ValueType, bool>; 2] as *const pair<ValueType, bool>,
-            __size: 2,
-        },
+        initializer_list::of(&[
+            pair::<ValueType, bool>::with_u1_independent_value_type(WASM_I32, true),
+            pair::<ValueType, bool>::with_u1_independent_value_type(WASM_I32, true),
+        ]),
         super_type_2,
         false,
     );
@@ -12168,87 +9394,81 @@ pub unsafe fn run_wasm_casts_benchmark(execution_tier: TestExecutionTier) {
     let prepare = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
-        initializer_list::<ValueType> {
-            __begin: &[WASM_I32.to_value_type()] as *const [ValueType; 1] as *const ValueType,
-            __size: 1,
-        },
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_I32_CONST as u8,
-                ((list_length & (1u32 << 7).wrapping_sub(1)) | 0x80) as u8,
-                (((list_length as i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((list_length as i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((list_length as i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((list_length as i32 >> 28) & ((1 << 7) - 1)) as u8,
-                GC_PREFIX as u8,
-                EXPR_ARRAY_NEW_DEFAULT as u8,
-                to_byte_module_type_index(list_type_2),
-                EXPR_GLOBAL_SET as u8,
-                list,
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_LOCAL_SET as u8,
-                i as u8,
-                EXPR_LOOP as u8,
-                VOID_CODE,
-                EXPR_GLOBAL_GET as u8,
-                list,
-                EXPR_LOCAL_GET as u8,
-                i as u8,
-                EXPR_LOCAL_GET as u8,
-                i as u8,
-                GC_PREFIX as u8,
-                EXPR_STRUCT_NEW as u8,
-                to_byte_module_type_index(super_type_2),
-                GC_PREFIX as u8,
-                EXPR_ARRAY_SET as u8,
-                to_byte_module_type_index(list_type_2),
-                EXPR_LOCAL_GET as u8,
-                i as u8,
-                EXPR_I32_CONST as u8,
-                1 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I32_ADD as u8,
-                EXPR_LOCAL_SET as u8,
-                i as u8,
-                EXPR_GLOBAL_GET as u8,
-                list,
-                EXPR_LOCAL_GET as u8,
-                i as u8,
-                EXPR_LOCAL_GET as u8,
-                i as u8,
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                GC_PREFIX as u8,
-                EXPR_STRUCT_NEW as u8,
-                to_byte_module_type_index(sub_type_2),
-                GC_PREFIX as u8,
-                EXPR_ARRAY_SET as u8,
-                to_byte_module_type_index(list_type_2),
-                EXPR_LOCAL_GET as u8,
-                i as u8,
-                EXPR_I32_CONST as u8,
-                1 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I32_ADD as u8,
-                EXPR_LOCAL_SET as u8,
-                i as u8,
-                EXPR_LOCAL_GET as u8,
-                i as u8,
-                EXPR_I32_CONST as u8,
-                ((list_length & (1u32 << 7).wrapping_sub(1)) | 0x80) as u8,
-                (((list_length as i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((list_length as i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((list_length as i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((list_length as i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_I32_NE as u8,
-                EXPR_BR_IF as u8,
-                0u8,
-                EXPR_END as u8,
-                EXPR_I32_CONST as u8,
-                42 & (1u8 << 7).wrapping_sub(1),
-                EXPR_END as u8,
-            ] as *const [u8; 72] as *const u8,
-            __size: 72,
-        },
+        initializer_list::of(&[WASM_I32.to_value_type()]),
+        initializer_list::of(&[
+            EXPR_I32_CONST as u8,
+            ((list_length & (1u32 << 7).wrapping_sub(1)) | 0x80) as u8,
+            (((list_length as i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((list_length as i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((list_length as i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((list_length as i32 >> 28) & ((1 << 7) - 1)) as u8,
+            GC_PREFIX as u8,
+            EXPR_ARRAY_NEW_DEFAULT as u8,
+            to_byte_module_type_index(list_type_2),
+            EXPR_GLOBAL_SET as u8,
+            list,
+            EXPR_I32_CONST as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
+            EXPR_LOCAL_SET as u8,
+            i as u8,
+            EXPR_LOOP as u8,
+            VOID_CODE,
+            EXPR_GLOBAL_GET as u8,
+            list,
+            EXPR_LOCAL_GET as u8,
+            i as u8,
+            EXPR_LOCAL_GET as u8,
+            i as u8,
+            GC_PREFIX as u8,
+            EXPR_STRUCT_NEW as u8,
+            to_byte_module_type_index(super_type_2),
+            GC_PREFIX as u8,
+            EXPR_ARRAY_SET as u8,
+            to_byte_module_type_index(list_type_2),
+            EXPR_LOCAL_GET as u8,
+            i as u8,
+            EXPR_I32_CONST as u8,
+            1 & (1u8 << 7).wrapping_sub(1),
+            EXPR_I32_ADD as u8,
+            EXPR_LOCAL_SET as u8,
+            i as u8,
+            EXPR_GLOBAL_GET as u8,
+            list,
+            EXPR_LOCAL_GET as u8,
+            i as u8,
+            EXPR_LOCAL_GET as u8,
+            i as u8,
+            EXPR_I32_CONST as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
+            GC_PREFIX as u8,
+            EXPR_STRUCT_NEW as u8,
+            to_byte_module_type_index(sub_type_2),
+            GC_PREFIX as u8,
+            EXPR_ARRAY_SET as u8,
+            to_byte_module_type_index(list_type_2),
+            EXPR_LOCAL_GET as u8,
+            i as u8,
+            EXPR_I32_CONST as u8,
+            1 & (1u8 << 7).wrapping_sub(1),
+            EXPR_I32_ADD as u8,
+            EXPR_LOCAL_SET as u8,
+            i as u8,
+            EXPR_LOCAL_GET as u8,
+            i as u8,
+            EXPR_I32_CONST as u8,
+            ((list_length & (1u32 << 7).wrapping_sub(1)) | 0x80) as u8,
+            (((list_length as i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((list_length as i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((list_length as i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((list_length as i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_I32_NE as u8,
+            EXPR_BR_IF as u8,
+            0,
+            EXPR_END as u8,
+            EXPR_I32_CONST as u8,
+            42 & (1u8 << 7).wrapping_sub(1),
+            EXPR_END as u8,
+        ]),
     );
     let sum: u32 = 1; // Index of the local.
     let loops: u32 = 2;
@@ -12261,78 +9481,71 @@ pub unsafe fn run_wasm_casts_benchmark(execution_tier: TestExecutionTier) {
     let main_ = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
-        initializer_list::<ValueType> {
-            __begin: &[WASM_I32.to_value_type(), WASM_I32.to_value_type(), ValueType::ref_null(list_type)]
-                as *const [ValueType; 3] as *const ValueType,
-            __size: 3,
-        },
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_GLOBAL_GET as u8,
-                list,
-                EXPR_LOCAL_SET as u8,
-                2u32 as u8,
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_LOCAL_SET as u8,
-                sum as u8,
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_LOCAL_SET as u8,
-                i as u8,
-                EXPR_LOOP as u8,
-                VOID_CODE,
-                EXPR_LOCAL_GET as u8,
-                sum as u8,
-                EXPR_LOCAL_GET as u8,
-                2u32 as u8,
-                EXPR_LOCAL_GET as u8,
-                i as u8,
-                EXPR_I32_CONST as u8,
-                (((list_length - 1) & (1u32 << 7).wrapping_sub(1)) | 0x80) as u8,
-                ((((list_length - 1) as i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((((list_length - 1) as i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((((list_length - 1) as i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((list_length - 1) as i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_I32_AND as u8,
-                GC_PREFIX as u8,
-                EXPR_ARRAY_GET as u8,
-                to_byte_module_type_index(list_type_2),
-                GC_PREFIX as u8,
-                EXPR_REF_CAST as u8,
-                to_byte_module_type_index(super_type_2),
-                GC_PREFIX as u8,
-                EXPR_STRUCT_GET as u8,
-                to_byte_module_type_index(super_type_2),
-                0u8,
-                EXPR_I32_ADD as u8,
-                EXPR_LOCAL_SET as u8,
-                sum as u8,
-                EXPR_LOCAL_GET as u8,
-                i as u8,
-                EXPR_I32_CONST as u8,
-                1 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I32_ADD as u8,
-                EXPR_LOCAL_SET as u8,
-                i as u8,
-                EXPR_LOCAL_GET as u8,
-                i as u8,
-                EXPR_I32_CONST as u8,
-                ((iterations & (1u32 << 7).wrapping_sub(1)) | 0x80) as u8,
-                (((iterations as i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((iterations as i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((iterations as i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((iterations as i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_I32_LT_S as u8,
-                EXPR_BR_IF as u8,
-                0u8,
-                EXPR_END as u8,
-                EXPR_LOCAL_GET as u8,
-                sum as u8,
-                EXPR_END as u8,
-            ] as *const [u8; 62] as *const u8,
-            __size: 62,
-        },
+        initializer_list::of(&[WASM_I32.to_value_type(), WASM_I32.to_value_type(), ValueType::ref_null(list_type)]),
+        initializer_list::of(&[
+            EXPR_GLOBAL_GET as u8,
+            list,
+            EXPR_LOCAL_SET as u8,
+            2u32 as u8,
+            EXPR_I32_CONST as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
+            EXPR_LOCAL_SET as u8,
+            sum as u8,
+            EXPR_I32_CONST as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
+            EXPR_LOCAL_SET as u8,
+            i as u8,
+            EXPR_LOOP as u8,
+            VOID_CODE,
+            EXPR_LOCAL_GET as u8,
+            sum as u8,
+            EXPR_LOCAL_GET as u8,
+            2u32 as u8,
+            EXPR_LOCAL_GET as u8,
+            i as u8,
+            EXPR_I32_CONST as u8,
+            (((list_length - 1) & (1u32 << 7).wrapping_sub(1)) | 0x80) as u8,
+            ((((list_length - 1) as i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((((list_length - 1) as i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((((list_length - 1) as i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((list_length - 1) as i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_I32_AND as u8,
+            GC_PREFIX as u8,
+            EXPR_ARRAY_GET as u8,
+            to_byte_module_type_index(list_type_2),
+            GC_PREFIX as u8,
+            EXPR_REF_CAST as u8,
+            to_byte_module_type_index(super_type_2),
+            GC_PREFIX as u8,
+            EXPR_STRUCT_GET as u8,
+            to_byte_module_type_index(super_type_2),
+            0,
+            EXPR_I32_ADD as u8,
+            EXPR_LOCAL_SET as u8,
+            sum as u8,
+            EXPR_LOCAL_GET as u8,
+            i as u8,
+            EXPR_I32_CONST as u8,
+            1 & (1u8 << 7).wrapping_sub(1),
+            EXPR_I32_ADD as u8,
+            EXPR_LOCAL_SET as u8,
+            i as u8,
+            EXPR_LOCAL_GET as u8,
+            i as u8,
+            EXPR_I32_CONST as u8,
+            ((iterations & (1u32 << 7).wrapping_sub(1)) | 0x80) as u8,
+            (((iterations as i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((iterations as i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((iterations as i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((iterations as i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_I32_LT_S as u8,
+            EXPR_BR_IF as u8,
+            0,
+            EXPR_END as u8,
+            EXPR_LOCAL_GET as u8,
+            sum as u8,
+            EXPR_END as u8,
+        ]),
     );
     WasmGCTester::compile_module(tester);
     WasmGCTester::check_result(tester, prepare as u32, 42);
@@ -12360,45 +9573,7 @@ pub static WASM_GC_TEST_RUN_WASM_LIFTOFF_CASTS_BENCHMARK_TEST_TEST_INFO: rt::Lat
 
 pub unsafe fn start_wasm_gc_test_run_wasm_liftoff_casts_benchmark_test_test_info() {
     *WASM_GC_TEST_RUN_WASM_LIFTOFF_CASTS_BENCHMARK_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrWasmGCTestRunWasmLiftoffCastsBenchmarkTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_CastsBenchmark".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1876,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                1876,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                1876,
-            ),
-            UniquePtrWasmGCTestRunWasmLiftoffCastsBenchmarkTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<WasmGCTestRunWasmLiftoffCastsBenchmarkTest>>(TestFactoryImplVtable::<WasmGCTestRunWasmLiftoffCastsBenchmarkTest>::new_wasm_gc_test_run_wasm_liftoff_casts_benchmark_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_CastsBenchmark".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1876)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1876), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1876), UniquePtrWasmGCTestRunWasmLiftoffCastsBenchmarkTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmGCTestRunWasmLiftoffCastsBenchmarkTest>, UniquePtrWasmGCTestRunWasmLiftoffCastsBenchmarkTest>(TestFactoryImpl::<WasmGCTestRunWasmLiftoffCastsBenchmarkTest>::new_wasm_gc_test_run_wasm_liftoff_casts_benchmark_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -12420,45 +9595,7 @@ pub static WASM_GC_TEST_RUN_WASM_TURBOFAN_CASTS_BENCHMARK_TEST_TEST_INFO: rt::La
 
 pub unsafe fn start_wasm_gc_test_run_wasm_turbofan_casts_benchmark_test_test_info() {
     *WASM_GC_TEST_RUN_WASM_TURBOFAN_CASTS_BENCHMARK_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrWasmGCTestRunWasmTurbofanCastsBenchmarkTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_CastsBenchmark".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1876,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                1876,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                1876,
-            ),
-            UniquePtrWasmGCTestRunWasmTurbofanCastsBenchmarkTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<WasmGCTestRunWasmTurbofanCastsBenchmarkTest>>(TestFactoryImplVtable::<WasmGCTestRunWasmTurbofanCastsBenchmarkTest>::new_wasm_gc_test_run_wasm_turbofan_casts_benchmark_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_CastsBenchmark".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1876)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1876), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1876), UniquePtrWasmGCTestRunWasmTurbofanCastsBenchmarkTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmGCTestRunWasmTurbofanCastsBenchmarkTest>, UniquePtrWasmGCTestRunWasmTurbofanCastsBenchmarkTest>(TestFactoryImpl::<WasmGCTestRunWasmTurbofanCastsBenchmarkTest>::new_wasm_gc_test_run_wasm_turbofan_casts_benchmark_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -12466,8 +9603,7 @@ impl WasmGCTestRunWasmLiftoffCastsBenchmarkTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            &raw const WASM_GC_TEST_RUN_WASM_LIFTOFF_CASTS_BENCHMARK_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(WASM_GC_TEST_RUN_WASM_LIFTOFF_CASTS_BENCHMARK_TEST_VTABLE);
         // This flushed out a few bugs, so it serves as a regression test. It can also
         // be modified (made to run longer) to measure performance of casts.
     }
@@ -12480,8 +9616,7 @@ impl WasmGCTestRunWasmTurbofanCastsBenchmarkTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            &raw const WASM_GC_TEST_RUN_WASM_TURBOFAN_CASTS_BENCHMARK_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(WASM_GC_TEST_RUN_WASM_TURBOFAN_CASTS_BENCHMARK_TEST_VTABLE);
         // This flushed out a few bugs, so it serves as a regression test. It can also
         // be modified (made to run longer) to measure performance of casts.
     }
@@ -12556,10 +9691,7 @@ pub unsafe fn run_wasm_global_init_referencing_global(execution_tier: TestExecut
         tester,
         TestSignatures::i_v(),
         initializer_list::<ValueType>::new(),
-        initializer_list::<u8> {
-            __begin: &[EXPR_GLOBAL_GET as u8, to, EXPR_END as u8] as *const [u8; 3] as *const u8,
-            __size: 3,
-        },
+        initializer_list::of(&[EXPR_GLOBAL_GET as u8, to, EXPR_END as u8]),
     );
     WasmGCTester::compile_module(tester);
     WasmGCTester::check_result(tester, func as u32, 42);
@@ -12580,45 +9712,7 @@ pub static WASM_GC_TEST_RUN_WASM_LIFTOFF_GLOBAL_INIT_REFERENCING_GLOBAL_TEST_TES
 
 pub unsafe fn start_wasm_gc_test_run_wasm_liftoff_global_init_referencing_global_test_test_info() {
     *WASM_GC_TEST_RUN_WASM_LIFTOFF_GLOBAL_INIT_REFERENCING_GLOBAL_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrWasmGCTestRunWasmLiftoffGlobalInitReferencingGlobalTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_GlobalInitReferencingGlobal".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1962,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                1962,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                1962,
-            ),
-            UniquePtrWasmGCTestRunWasmLiftoffGlobalInitReferencingGlobalTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<WasmGCTestRunWasmLiftoffGlobalInitReferencingGlobalTest>>(TestFactoryImplVtable::<WasmGCTestRunWasmLiftoffGlobalInitReferencingGlobalTest>::new_wasm_gc_test_run_wasm_liftoff_global_init_referencing_global_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_GlobalInitReferencingGlobal".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1962)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1962), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1962), UniquePtrWasmGCTestRunWasmLiftoffGlobalInitReferencingGlobalTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmGCTestRunWasmLiftoffGlobalInitReferencingGlobalTest>, UniquePtrWasmGCTestRunWasmLiftoffGlobalInitReferencingGlobalTest>(TestFactoryImpl::<WasmGCTestRunWasmLiftoffGlobalInitReferencingGlobalTest>::new_wasm_gc_test_run_wasm_liftoff_global_init_referencing_global_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -12637,45 +9731,7 @@ pub static WASM_GC_TEST_RUN_WASM_TURBOFAN_GLOBAL_INIT_REFERENCING_GLOBAL_TEST_TE
 
 pub unsafe fn start_wasm_gc_test_run_wasm_turbofan_global_init_referencing_global_test_test_info() {
     *WASM_GC_TEST_RUN_WASM_TURBOFAN_GLOBAL_INIT_REFERENCING_GLOBAL_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrWasmGCTestRunWasmTurbofanGlobalInitReferencingGlobalTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_GlobalInitReferencingGlobal".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1962,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                1962,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                1962,
-            ),
-            UniquePtrWasmGCTestRunWasmTurbofanGlobalInitReferencingGlobalTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<WasmGCTestRunWasmTurbofanGlobalInitReferencingGlobalTest>>(TestFactoryImplVtable::<WasmGCTestRunWasmTurbofanGlobalInitReferencingGlobalTest>::new_wasm_gc_test_run_wasm_turbofan_global_init_referencing_global_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_GlobalInitReferencingGlobal".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1962)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1962), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1962), UniquePtrWasmGCTestRunWasmTurbofanGlobalInitReferencingGlobalTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmGCTestRunWasmTurbofanGlobalInitReferencingGlobalTest>, UniquePtrWasmGCTestRunWasmTurbofanGlobalInitReferencingGlobalTest>(TestFactoryImpl::<WasmGCTestRunWasmTurbofanGlobalInitReferencingGlobalTest>::new_wasm_gc_test_run_wasm_turbofan_global_init_referencing_global_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -12684,8 +9740,7 @@ impl WasmGCTestRunWasmLiftoffGlobalInitReferencingGlobalTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const WASM_GC_TEST_RUN_WASM_LIFTOFF_GLOBAL_INIT_REFERENCING_GLOBAL_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(WASM_GC_TEST_RUN_WASM_LIFTOFF_GLOBAL_INIT_REFERENCING_GLOBAL_TEST_VTABLE);
     }
 
     #[inline]
@@ -12697,8 +9752,7 @@ impl WasmGCTestRunWasmTurbofanGlobalInitReferencingGlobalTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const WASM_GC_TEST_RUN_WASM_TURBOFAN_GLOBAL_INIT_REFERENCING_GLOBAL_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(WASM_GC_TEST_RUN_WASM_TURBOFAN_GLOBAL_INIT_REFERENCING_GLOBAL_TEST_VTABLE);
     }
 
     #[inline]
@@ -12770,51 +9824,32 @@ pub unsafe fn run_wasm_gc_tables(execution_tier: TestExecutionTier) {
     WasmModuleBuilder::start_recursive_type_group(WasmGCTester::builder(tester));
     let super_struct_type = WasmGCTester::define_struct(
         tester,
-        InitializerListValueType {
-            __begin: &[pair::<ValueType, bool>::with_u1_independent_value_type(WASM_I32, false)]
-                as *const [pair<ValueType, bool>; 1] as *const pair<ValueType, bool>,
-            __size: 1,
-        },
+        initializer_list::of(&[pair::<ValueType, bool>::with_u1_independent_value_type(WASM_I32, false)]),
         NO_SUPER_TYPE,
         false,
     );
     let super_struct = super_struct_type.ref_index();
     let sub_struct_type = WasmGCTester::define_struct(
         tester,
-        InitializerListValueType {
-            __begin: &[
-                pair::<ValueType, bool>::with_u1_independent_value_type(WASM_I32, false),
-                pair::<ValueType, bool>::with_u1_independent_value_type(WASM_I32, true),
-            ] as *const [pair<ValueType, bool>; 2] as *const pair<ValueType, bool>,
-            __size: 2,
-        },
+        initializer_list::of(&[
+            pair::<ValueType, bool>::with_u1_independent_value_type(WASM_I32, false),
+            pair::<ValueType, bool>::with_u1_independent_value_type(WASM_I32, true),
+        ]),
         super_struct,
         false,
     );
     let sub_struct = sub_struct_type.ref_index();
-    let super_sig = Signature::<ValueType>::build::<Zone>(
+    let super_sig = FunctionSig::build::<Zone>(
         WasmGCTester::zone(tester),
-        initializer_list::<ValueType> {
-            __begin: &[WASM_I32.to_value_type()] as *const [ValueType; 1] as *const ValueType,
-            __size: 1,
-        },
-        initializer_list::<ValueType> {
-            __begin: &[ref_null(sub_struct_type)] as *const [ValueType; 1] as *const ValueType,
-            __size: 1,
-        },
+        initializer_list::of(&[WASM_I32.to_value_type()]),
+        initializer_list::of(&[ref_null(sub_struct_type)]),
     );
     let super_sig_type = WasmGCTester::define_signature(tester, super_sig, NO_SUPER_TYPE, false);
     let super_sig_index = super_sig_type.ref_index();
-    let sub_sig = Signature::<ValueType>::build::<Zone>(
+    let sub_sig = FunctionSig::build::<Zone>(
         WasmGCTester::zone(tester),
-        initializer_list::<ValueType> {
-            __begin: &[WASM_I32.to_value_type()] as *const [ValueType; 1] as *const ValueType,
-            __size: 1,
-        },
-        initializer_list::<ValueType> {
-            __begin: &[ref_null(super_struct_type)] as *const [ValueType; 1] as *const ValueType,
-            __size: 1,
-        },
+        initializer_list::of(&[WASM_I32.to_value_type()]),
+        initializer_list::of(&[ref_null(super_struct_type)]),
     );
     let sub_sig_type = WasmGCTester::define_signature(tester, sub_sig, super_sig_index, false);
     let sub_sig_index = sub_sig_type.ref_index();
@@ -12826,172 +9861,148 @@ pub unsafe fn run_wasm_gc_tables(execution_tier: TestExecutionTier) {
         tester,
         super_sig_index,
         initializer_list::<ValueType>::new(),
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_LOCAL_GET as u8,
-                0,
-                GC_PREFIX as u8,
-                EXPR_STRUCT_GET as u8,
-                to_byte_module_type_index(sub_struct),
-                0,
-                EXPR_LOCAL_GET as u8,
-                0,
-                GC_PREFIX as u8,
-                EXPR_STRUCT_GET as u8,
-                to_byte_module_type_index(sub_struct),
-                1,
-                EXPR_I32_ADD as u8,
-                EXPR_END as u8,
-            ] as *const [u8; 14] as *const u8,
-            __size: 14,
-        },
+        initializer_list::of(&[
+            EXPR_LOCAL_GET as u8,
+            0,
+            GC_PREFIX as u8,
+            EXPR_STRUCT_GET as u8,
+            to_byte_module_type_index(sub_struct),
+            0,
+            EXPR_LOCAL_GET as u8,
+            0,
+            GC_PREFIX as u8,
+            EXPR_STRUCT_GET as u8,
+            to_byte_module_type_index(sub_struct),
+            1,
+            EXPR_I32_ADD as u8,
+            EXPR_END as u8,
+        ]),
     );
     let sub_func = WasmGCTester::define_function_module_type_index(
         tester,
         sub_sig_index,
         initializer_list::<ValueType>::new(),
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_LOCAL_GET as u8,
-                0,
-                GC_PREFIX as u8,
-                EXPR_STRUCT_GET as u8,
-                to_byte_module_type_index(super_struct),
-                0,
-                EXPR_END as u8,
-            ] as *const [u8; 7] as *const u8,
-            __size: 7,
-        },
+        initializer_list::of(&[
+            EXPR_LOCAL_GET as u8,
+            0,
+            GC_PREFIX as u8,
+            EXPR_STRUCT_GET as u8,
+            to_byte_module_type_index(super_struct),
+            0,
+            EXPR_END as u8,
+        ]),
     );
     let setup_func = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
         initializer_list::<ValueType>::new(),
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_I32_CONST as u8,
-                (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((0i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_REF_NULL as u8,
-                to_byte_module_type_index(super_sig_index),
-                EXPR_TABLE_SET as u8,
-                0u8,
-                EXPR_I32_CONST as u8,
-                (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((1i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_REF_FUNC as u8,
-                super_func,
-                EXPR_TABLE_SET as u8,
-                0u8,
-                EXPR_I32_CONST as u8,
-                (2 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((2i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((2i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((2i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((2i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_REF_FUNC as u8,
-                sub_func,
-                /* -- */ EXPR_TABLE_SET as u8,
-                0u8,
-                EXPR_I32_CONST as u8,
-                (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((0i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_END as u8,
-            ] as *const [u8; 37] as *const u8,
-            __size: 37,
-        },
+        initializer_list::of(&[
+            EXPR_I32_CONST as u8,
+            (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((0i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_REF_NULL as u8,
+            to_byte_module_type_index(super_sig_index),
+            EXPR_TABLE_SET as u8,
+            0,
+            EXPR_I32_CONST as u8,
+            (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((1i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_REF_FUNC as u8,
+            super_func,
+            EXPR_TABLE_SET as u8,
+            0,
+            EXPR_I32_CONST as u8,
+            (2 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((2i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((2i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((2i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((2i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_REF_FUNC as u8,
+            sub_func,
+            /* -- */ EXPR_TABLE_SET as u8,
+            0,
+            EXPR_I32_CONST as u8,
+            (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((0i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_END as u8,
+        ]),
     );
     let super_struct_producer = WasmGCTester::define_function(
         tester,
-        Signature::<ValueType>::build::<Zone>(
+        FunctionSig::build::<Zone>(
             WasmGCTester::zone(tester),
-            initializer_list::<ValueType> {
-                __begin: &[ref_(super_struct_type)] as *const [ValueType; 1] as *const ValueType,
-                __size: 1,
-            },
+            initializer_list::of(&[ref_(super_struct_type)]),
             initializer_list::<ValueType>::new(),
         ),
         initializer_list::<ValueType>::new(),
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_I32_CONST as u8,
-                (251 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((-5i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((-5i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((-5i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((-5i32 >> 28) & ((1 << 7) - 1)) as u8,
-                GC_PREFIX as u8,
-                EXPR_STRUCT_NEW as u8,
-                to_byte_module_type_index(super_struct),
-                EXPR_END as u8,
-            ] as *const [u8; 10] as *const u8,
-            __size: 10,
-        },
+        initializer_list::of(&[
+            EXPR_I32_CONST as u8,
+            (251 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((-5i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((-5i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((-5i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((-5i32 >> 28) & ((1 << 7) - 1)) as u8,
+            GC_PREFIX as u8,
+            EXPR_STRUCT_NEW as u8,
+            to_byte_module_type_index(super_struct),
+            EXPR_END as u8,
+        ]),
     );
     let sub_struct_producer = WasmGCTester::define_function(
         tester,
-        Signature::<ValueType>::build::<Zone>(
+        FunctionSig::build::<Zone>(
             WasmGCTester::zone(tester),
-            initializer_list::<ValueType> {
-                __begin: &[ref_(sub_struct_type)] as *const [ValueType; 1] as *const ValueType,
-                __size: 1,
-            },
+            initializer_list::of(&[ref_(sub_struct_type)]),
             initializer_list::<ValueType>::new(),
         ),
         initializer_list::<ValueType>::new(),
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_I32_CONST as u8,
-                (7 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((7i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((7i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((7i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((7i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_I32_CONST as u8,
-                (11 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((11i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((11i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((11i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((11i32 >> 28) & ((1 << 7) - 1)) as u8,
-                GC_PREFIX as u8,
-                EXPR_STRUCT_NEW as u8,
-                to_byte_module_type_index(sub_struct),
-                EXPR_END as u8,
-            ] as *const [u8; 16] as *const u8,
-            __size: 16,
-        },
+        initializer_list::of(&[
+            EXPR_I32_CONST as u8,
+            (7 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((7i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((7i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((7i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((7i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_I32_CONST as u8,
+            (11 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((11i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((11i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((11i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((11i32 >> 28) & ((1 << 7) - 1)) as u8,
+            GC_PREFIX as u8,
+            EXPR_STRUCT_NEW as u8,
+            to_byte_module_type_index(sub_struct),
+            EXPR_END as u8,
+        ]),
     );
     // Calling a null entry should trap.
     let call_null = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
         initializer_list::<ValueType>::new(),
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_CALL_FUNCTION as u8,
-                sub_struct_producer,
-                EXPR_I32_CONST as u8,
-                (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((0i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_CALL_INDIRECT as u8,
-                to_byte_module_type_index(super_sig_index),
-                0,
-                EXPR_END as u8,
-            ] as *const [u8; 12] as *const u8,
-            __size: 12,
-        },
+        initializer_list::of(&[
+            EXPR_CALL_FUNCTION as u8,
+            sub_struct_producer,
+            EXPR_I32_CONST as u8,
+            (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((0i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_CALL_INDIRECT as u8,
+            to_byte_module_type_index(super_sig_index),
+            0,
+            EXPR_END as u8,
+        ]),
     );
     // Calling with a signature identical to the type of the table should work,
     // provided the entry has the same signature.
@@ -12999,23 +10010,20 @@ pub unsafe fn run_wasm_gc_tables(execution_tier: TestExecutionTier) {
         tester,
         TestSignatures::i_v(),
         initializer_list::<ValueType>::new(),
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_CALL_FUNCTION as u8,
-                sub_struct_producer,
-                EXPR_I32_CONST as u8,
-                (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((1i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_CALL_INDIRECT as u8,
-                to_byte_module_type_index(super_sig_index),
-                0,
-                EXPR_END as u8,
-            ] as *const [u8; 12] as *const u8,
-            __size: 12,
-        },
+        initializer_list::of(&[
+            EXPR_CALL_FUNCTION as u8,
+            sub_struct_producer,
+            EXPR_I32_CONST as u8,
+            (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((1i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_CALL_INDIRECT as u8,
+            to_byte_module_type_index(super_sig_index),
+            0,
+            EXPR_END as u8,
+        ]),
     );
     // Calling with a signature that is a subtype of the type of the table should
     // work, provided the entry has the same signature.
@@ -13023,23 +10031,20 @@ pub unsafe fn run_wasm_gc_tables(execution_tier: TestExecutionTier) {
         tester,
         TestSignatures::i_v(),
         initializer_list::<ValueType>::new(),
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_CALL_FUNCTION as u8,
-                super_struct_producer,
-                EXPR_I32_CONST as u8,
-                (2 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((2i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((2i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((2i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((2i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_CALL_INDIRECT as u8,
-                to_byte_module_type_index(sub_sig_index),
-                0,
-                EXPR_END as u8,
-            ] as *const [u8; 12] as *const u8,
-            __size: 12,
-        },
+        initializer_list::of(&[
+            EXPR_CALL_FUNCTION as u8,
+            super_struct_producer,
+            EXPR_I32_CONST as u8,
+            (2 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((2i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((2i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((2i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((2i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_CALL_INDIRECT as u8,
+            to_byte_module_type_index(sub_sig_index),
+            0,
+            EXPR_END as u8,
+        ]),
     );
     // Calling with a signature that is a subtype of the type of the table should
     // work, provided the entry has a subtype of the declared signature.
@@ -13047,23 +10052,20 @@ pub unsafe fn run_wasm_gc_tables(execution_tier: TestExecutionTier) {
         tester,
         TestSignatures::i_v(),
         initializer_list::<ValueType>::new(),
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_CALL_FUNCTION as u8,
-                sub_struct_producer,
-                EXPR_I32_CONST as u8,
-                (2 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((2i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((2i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((2i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((2i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_CALL_INDIRECT as u8,
-                to_byte_module_type_index(super_sig_index),
-                0,
-                EXPR_END as u8,
-            ] as *const [u8; 12] as *const u8,
-            __size: 12,
-        },
+        initializer_list::of(&[
+            EXPR_CALL_FUNCTION as u8,
+            sub_struct_producer,
+            EXPR_I32_CONST as u8,
+            (2 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((2i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((2i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((2i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((2i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_CALL_INDIRECT as u8,
+            to_byte_module_type_index(super_sig_index),
+            0,
+            EXPR_END as u8,
+        ]),
     );
     // Calling with a signature that is mismatched to that of the entry should
     // trap.
@@ -13071,47 +10073,41 @@ pub unsafe fn run_wasm_gc_tables(execution_tier: TestExecutionTier) {
         tester,
         TestSignatures::i_v(),
         initializer_list::<ValueType>::new(),
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_CALL_FUNCTION as u8,
-                super_struct_producer,
-                EXPR_I32_CONST as u8,
-                (2 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((2i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((2i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((2i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((2i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_CALL_INDIRECT as u8,
-                to_byte_module_type_index(unrelated_sig_index),
-                0,
-                EXPR_END as u8,
-            ] as *const [u8; 12] as *const u8,
-            __size: 12,
-        },
+        initializer_list::of(&[
+            EXPR_CALL_FUNCTION as u8,
+            super_struct_producer,
+            EXPR_I32_CONST as u8,
+            (2 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((2i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((2i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((2i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((2i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_CALL_INDIRECT as u8,
+            to_byte_module_type_index(unrelated_sig_index),
+            0,
+            EXPR_END as u8,
+        ]),
     );
     // Getting a table element and then calling it with call_ref should work.
     let table_get_and_call_ref = WasmGCTester::define_function(
         tester,
         TestSignatures::i_v(),
         initializer_list::<ValueType>::new(),
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_CALL_FUNCTION as u8,
-                sub_struct_producer,
-                EXPR_I32_CONST as u8,
-                (2 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((2i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((2i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((2i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((2i32 >> 28) & ((1 << 7) - 1)) as u8,
-                EXPR_TABLE_GET as u8,
-                0,
-                EXPR_CALL_REF as u8,
-                to_byte_module_type_index(super_sig_index),
-                EXPR_END as u8,
-            ] as *const [u8; 13] as *const u8,
-            __size: 13,
-        },
+        initializer_list::of(&[
+            EXPR_CALL_FUNCTION as u8,
+            sub_struct_producer,
+            EXPR_I32_CONST as u8,
+            (2 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((2i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((2i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((2i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((2i32 >> 28) & ((1 << 7) - 1)) as u8,
+            EXPR_TABLE_GET as u8,
+            0,
+            EXPR_CALL_REF as u8,
+            to_byte_module_type_index(super_sig_index),
+            EXPR_END as u8,
+        ]),
     );
     // Only here so these functions count as "declared".
     WasmGCTester::add_global(tester, ref_null(super_sig_type), false, WasmInitExpr::ref_func_const(super_func as u32));
@@ -13140,45 +10136,7 @@ pub static WASM_GC_TEST_RUN_WASM_LIFTOFF_GC_TABLES_TEST_TEST_INFO: rt::Late<*mut
 
 pub unsafe fn start_wasm_gc_test_run_wasm_liftoff_gc_tables_test_test_info() {
     *WASM_GC_TEST_RUN_WASM_LIFTOFF_GC_TABLES_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrWasmGCTestRunWasmLiftoffGCTablesTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_GCTables".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1976,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                1976,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                1976,
-            ),
-            UniquePtrWasmGCTestRunWasmLiftoffGCTablesTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<WasmGCTestRunWasmLiftoffGCTablesTest>>(TestFactoryImplVtable::<WasmGCTestRunWasmLiftoffGCTablesTest>::new_wasm_gc_test_run_wasm_liftoff_gc_tables_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_GCTables".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1976)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1976), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1976), UniquePtrWasmGCTestRunWasmLiftoffGCTablesTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmGCTestRunWasmLiftoffGCTablesTest>, UniquePtrWasmGCTestRunWasmLiftoffGCTablesTest>(TestFactoryImpl::<WasmGCTestRunWasmLiftoffGCTablesTest>::new_wasm_gc_test_run_wasm_liftoff_gc_tables_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -13196,45 +10154,7 @@ pub static WASM_GC_TEST_RUN_WASM_TURBOFAN_GC_TABLES_TEST_TEST_INFO: rt::Late<*mu
 
 pub unsafe fn start_wasm_gc_test_run_wasm_turbofan_gc_tables_test_test_info() {
     *WASM_GC_TEST_RUN_WASM_TURBOFAN_GC_TABLES_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrWasmGCTestRunWasmTurbofanGCTablesTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_GCTables".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1976,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                1976,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                1976,
-            ),
-            UniquePtrWasmGCTestRunWasmTurbofanGCTablesTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<WasmGCTestRunWasmTurbofanGCTablesTest>>(TestFactoryImplVtable::<WasmGCTestRunWasmTurbofanGCTablesTest>::new_wasm_gc_test_run_wasm_turbofan_gc_tables_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_GCTables".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1976)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1976), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 1976), UniquePtrWasmGCTestRunWasmTurbofanGCTablesTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmGCTestRunWasmTurbofanGCTablesTest>, UniquePtrWasmGCTestRunWasmTurbofanGCTablesTest>(TestFactoryImpl::<WasmGCTestRunWasmTurbofanGCTablesTest>::new_wasm_gc_test_run_wasm_turbofan_gc_tables_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -13242,8 +10162,7 @@ impl WasmGCTestRunWasmLiftoffGCTablesTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            &raw const WASM_GC_TEST_RUN_WASM_LIFTOFF_GC_TABLES_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(WASM_GC_TEST_RUN_WASM_LIFTOFF_GC_TABLES_TEST_VTABLE);
     }
 
     #[inline]
@@ -13254,8 +10173,7 @@ impl WasmGCTestRunWasmTurbofanGCTablesTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            &raw const WASM_GC_TEST_RUN_WASM_TURBOFAN_GC_TABLES_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(WASM_GC_TEST_RUN_WASM_TURBOFAN_GC_TABLES_TEST_VTABLE);
     }
 
     #[inline]
@@ -13324,11 +10242,7 @@ pub unsafe fn run_wasm_js_access(execution_tier: TestExecutionTier) {
     rt::object!(tester = WasmGCTester::construct(execution_tier));
     let type_ = WasmGCTester::define_struct(
         tester,
-        InitializerListValueType {
-            __begin: &[pair::<ValueType, bool>::with_u1_independent_value_type(WASM_I32, true)]
-                as *const [pair<ValueType, bool>; 1] as *const pair<ValueType, bool>,
-            __size: 1,
-        },
+        initializer_list::of(&[pair::<ValueType, bool>::with_u1_independent_value_type(WASM_I32, true)]),
         NO_SUPER_TYPE,
         false,
     );
@@ -13336,69 +10250,60 @@ pub unsafe fn run_wasm_js_access(execution_tier: TestExecutionTier) {
     let ref_type = ref_(type_);
     let mut supertype_to_i: [ValueType; 2] = [WASM_I32.to_value_type(), WASM_STRUCT_REF.base.to_value_type()];
     let structref = WASM_STRUCT_REF.base.to_value_type();
-    let mut sig_t_v = Signature::<ValueType>::new(1, 0, &raw const ref_type);
-    let mut sig_super_v = Signature::<ValueType>::new(1, 0, &raw const structref);
-    let mut sig_i_super = Signature::<ValueType>::new(1, 1, &raw mut supertype_to_i as *const ValueType);
+    let mut sig_t_v = FunctionSig::new(1, 0, &raw const ref_type);
+    let mut sig_super_v = FunctionSig::new(1, 0, &raw const structref);
+    let mut sig_i_super = FunctionSig::new(1, 1, &raw mut supertype_to_i as *const ValueType);
     WasmGCTester::define_exported_function(
         tester,
         c"typed_producer".as_ptr(),
         &raw mut sig_t_v,
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_I32_CONST as u8,
-                (42 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((42i32 >> 28) & ((1 << 7) - 1)) as u8,
-                GC_PREFIX as u8,
-                EXPR_STRUCT_NEW as u8,
-                to_byte_module_type_index(type_index),
-                EXPR_END as u8,
-            ] as *const [u8; 10] as *const u8,
-            __size: 10,
-        },
+        initializer_list::of(&[
+            EXPR_I32_CONST as u8,
+            (42 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((42i32 >> 28) & ((1 << 7) - 1)) as u8,
+            GC_PREFIX as u8,
+            EXPR_STRUCT_NEW as u8,
+            to_byte_module_type_index(type_index),
+            EXPR_END as u8,
+        ]),
     );
     // Same code, different signature.
     WasmGCTester::define_exported_function(
         tester,
         c"untyped_producer".as_ptr(),
         &raw mut sig_super_v,
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_I32_CONST as u8,
-                (42 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((42i32 >> 28) & ((1 << 7) - 1)) as u8,
-                GC_PREFIX as u8,
-                EXPR_STRUCT_NEW as u8,
-                to_byte_module_type_index(type_index),
-                EXPR_END as u8,
-            ] as *const [u8; 10] as *const u8,
-            __size: 10,
-        },
+        initializer_list::of(&[
+            EXPR_I32_CONST as u8,
+            (42 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((42i32 >> 28) & ((1 << 7) - 1)) as u8,
+            GC_PREFIX as u8,
+            EXPR_STRUCT_NEW as u8,
+            to_byte_module_type_index(type_index),
+            EXPR_END as u8,
+        ]),
     );
     WasmGCTester::define_exported_function(
         tester,
         c"consumer".as_ptr(),
         &raw mut sig_i_super,
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_LOCAL_GET as u8,
-                0,
-                GC_PREFIX as u8,
-                EXPR_REF_CAST as u8,
-                to_byte_module_type_index(type_index),
-                GC_PREFIX as u8,
-                EXPR_STRUCT_GET as u8,
-                to_byte_module_type_index(type_index),
-                0,
-                EXPR_END as u8,
-            ] as *const [u8; 10] as *const u8,
-            __size: 10,
-        },
+        initializer_list::of(&[
+            EXPR_LOCAL_GET as u8,
+            0,
+            GC_PREFIX as u8,
+            EXPR_REF_CAST as u8,
+            to_byte_module_type_index(type_index),
+            GC_PREFIX as u8,
+            EXPR_STRUCT_GET as u8,
+            to_byte_module_type_index(type_index),
+            0,
+            EXPR_END as u8,
+        ]),
     );
     WasmGCTester::compile_module(tester);
     let isolate = WasmGCTester::isolate(tester);
@@ -13407,7 +10312,7 @@ pub unsafe fn run_wasm_js_access(execution_tier: TestExecutionTier) {
         let mut t = rt::room!([*const i8; 2]);
         *(&raw mut t as *mut *const i8) = c"typed_producer".as_ptr();
         *(&raw mut t as *mut *const i8).add(1) = c"untyped_producer".as_ptr();
-        let range = initializer_list::<*const i8> { __begin: &raw mut t as *const *const i8, __size: 2 };
+        let range = initializer_list::<*const i8>::of(&raw mut t);
         for producer in rt::values(range.begin(), range.end()) {
             let mut maybe_result =
                 WasmGCTester::call_exported_function(tester, producer, ConstVector::<DirectHandle<Object>>::new());
@@ -13419,7 +10324,7 @@ pub unsafe fn run_wasm_js_access(execution_tier: TestExecutionTier) {
                         c"Calling %s failed: %s".as_ptr(),
                         rt::va!(
                             producer,
-                            Utf8Value::deref({
+                            Utf8Value::deref_mut({
                                 Utf8Value::construct(
                                     t_2.p(),
                                     isolate as *mut v8_isolate::Isolate,
@@ -13448,7 +10353,7 @@ pub unsafe fn run_wasm_js_access(execution_tier: TestExecutionTier) {
                     rt::temp!(t_3, Utf8Value);
                     v8_fatal(
                         c"Calling 'consumer' failed: %s".as_ptr(),
-                        rt::va!(Utf8Value::deref({
+                        rt::va!(Utf8Value::deref_mut({
                             Utf8Value::construct(
                                 t_3.p(),
                                 isolate as *mut v8_isolate::Isolate,
@@ -13501,45 +10406,7 @@ pub static WASM_GC_TEST_RUN_WASM_LIFTOFF_JS_ACCESS_TEST_TEST_INFO: rt::Late<*mut
 
 pub unsafe fn start_wasm_gc_test_run_wasm_liftoff_js_access_test_test_info() {
     *WASM_GC_TEST_RUN_WASM_LIFTOFF_JS_ACCESS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrWasmGCTestRunWasmLiftoffJsAccessTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_JsAccess".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    2086,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                2086,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                2086,
-            ),
-            UniquePtrWasmGCTestRunWasmLiftoffJsAccessTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<WasmGCTestRunWasmLiftoffJsAccessTest>>(TestFactoryImplVtable::<WasmGCTestRunWasmLiftoffJsAccessTest>::new_wasm_gc_test_run_wasm_liftoff_js_access_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_JsAccess".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2086)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 2086), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 2086), UniquePtrWasmGCTestRunWasmLiftoffJsAccessTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmGCTestRunWasmLiftoffJsAccessTest>, UniquePtrWasmGCTestRunWasmLiftoffJsAccessTest>(TestFactoryImpl::<WasmGCTestRunWasmLiftoffJsAccessTest>::new_wasm_gc_test_run_wasm_liftoff_js_access_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -13557,45 +10424,7 @@ pub static WASM_GC_TEST_RUN_WASM_TURBOFAN_JS_ACCESS_TEST_TEST_INFO: rt::Late<*mu
 
 pub unsafe fn start_wasm_gc_test_run_wasm_turbofan_js_access_test_test_info() {
     *WASM_GC_TEST_RUN_WASM_TURBOFAN_JS_ACCESS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrWasmGCTestRunWasmTurbofanJsAccessTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_JsAccess".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    2086,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                2086,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                2086,
-            ),
-            UniquePtrWasmGCTestRunWasmTurbofanJsAccessTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<WasmGCTestRunWasmTurbofanJsAccessTest>>(TestFactoryImplVtable::<WasmGCTestRunWasmTurbofanJsAccessTest>::new_wasm_gc_test_run_wasm_turbofan_js_access_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_JsAccess".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2086)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 2086), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 2086), UniquePtrWasmGCTestRunWasmTurbofanJsAccessTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmGCTestRunWasmTurbofanJsAccessTest>, UniquePtrWasmGCTestRunWasmTurbofanJsAccessTest>(TestFactoryImpl::<WasmGCTestRunWasmTurbofanJsAccessTest>::new_wasm_gc_test_run_wasm_turbofan_js_access_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -13603,8 +10432,7 @@ impl WasmGCTestRunWasmLiftoffJsAccessTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            &raw const WASM_GC_TEST_RUN_WASM_LIFTOFF_JS_ACCESS_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(WASM_GC_TEST_RUN_WASM_LIFTOFF_JS_ACCESS_TEST_VTABLE);
     }
 
     #[inline]
@@ -13615,8 +10443,7 @@ impl WasmGCTestRunWasmTurbofanJsAccessTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            &raw const WASM_GC_TEST_RUN_WASM_TURBOFAN_JS_ACCESS_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(WASM_GC_TEST_RUN_WASM_TURBOFAN_JS_ACCESS_TEST_VTABLE);
     }
 
     #[inline]
@@ -13687,17 +10514,14 @@ pub unsafe fn run_wasm_wasm_any_convert_extern(execution_tier: TestExecutionTier
         tester,
         TestSignatures::i_v(),
         initializer_list::<ValueType>::new(),
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_REF_NULL as u8,
-                to_byte_value_type_code(NO_EXTERN_CODE),
-                GC_PREFIX as u8,
-                EXPR_ANY_CONVERT_EXTERN as u8,
-                EXPR_REF_IS_NULL as u8,
-                EXPR_END as u8,
-            ] as *const [u8; 6] as *const u8,
-            __size: 6,
-        },
+        initializer_list::of(&[
+            EXPR_REF_NULL as u8,
+            to_byte_value_type_code(NO_EXTERN_CODE),
+            GC_PREFIX as u8,
+            EXPR_ANY_CONVERT_EXTERN as u8,
+            EXPR_REF_IS_NULL as u8,
+            EXPR_END as u8,
+        ]),
     );
     WasmGCTester::compile_module(tester);
     WasmGCTester::check_result(tester, null as u32, 1);
@@ -13718,45 +10542,7 @@ pub static WASM_GC_TEST_RUN_WASM_LIFTOFF_WASM_ANY_CONVERT_EXTERN_TEST_TEST_INFO:
 
 pub unsafe fn start_wasm_gc_test_run_wasm_liftoff_wasm_any_convert_extern_test_test_info() {
     *WASM_GC_TEST_RUN_WASM_LIFTOFF_WASM_ANY_CONVERT_EXTERN_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrWasmGCTestRunWasmLiftoffWasmAnyConvertExternTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_WasmAnyConvertExtern".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    2148,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                2148,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                2148,
-            ),
-            UniquePtrWasmGCTestRunWasmLiftoffWasmAnyConvertExternTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<WasmGCTestRunWasmLiftoffWasmAnyConvertExternTest>>(TestFactoryImplVtable::<WasmGCTestRunWasmLiftoffWasmAnyConvertExternTest>::new_wasm_gc_test_run_wasm_liftoff_wasm_any_convert_extern_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_WasmAnyConvertExtern".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2148)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 2148), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 2148), UniquePtrWasmGCTestRunWasmLiftoffWasmAnyConvertExternTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmGCTestRunWasmLiftoffWasmAnyConvertExternTest>, UniquePtrWasmGCTestRunWasmLiftoffWasmAnyConvertExternTest>(TestFactoryImpl::<WasmGCTestRunWasmLiftoffWasmAnyConvertExternTest>::new_wasm_gc_test_run_wasm_liftoff_wasm_any_convert_extern_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -13775,45 +10561,7 @@ pub static WASM_GC_TEST_RUN_WASM_TURBOFAN_WASM_ANY_CONVERT_EXTERN_TEST_TEST_INFO
 
 pub unsafe fn start_wasm_gc_test_run_wasm_turbofan_wasm_any_convert_extern_test_test_info() {
     *WASM_GC_TEST_RUN_WASM_TURBOFAN_WASM_ANY_CONVERT_EXTERN_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrWasmGCTestRunWasmTurbofanWasmAnyConvertExternTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_WasmAnyConvertExtern".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    2148,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                2148,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                2148,
-            ),
-            UniquePtrWasmGCTestRunWasmTurbofanWasmAnyConvertExternTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<WasmGCTestRunWasmTurbofanWasmAnyConvertExternTest>>(TestFactoryImplVtable::<WasmGCTestRunWasmTurbofanWasmAnyConvertExternTest>::new_wasm_gc_test_run_wasm_turbofan_wasm_any_convert_extern_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_WasmAnyConvertExtern".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2148)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 2148), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 2148), UniquePtrWasmGCTestRunWasmTurbofanWasmAnyConvertExternTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmGCTestRunWasmTurbofanWasmAnyConvertExternTest>, UniquePtrWasmGCTestRunWasmTurbofanWasmAnyConvertExternTest>(TestFactoryImpl::<WasmGCTestRunWasmTurbofanWasmAnyConvertExternTest>::new_wasm_gc_test_run_wasm_turbofan_wasm_any_convert_extern_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -13822,7 +10570,7 @@ impl WasmGCTestRunWasmLiftoffWasmAnyConvertExternTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const WASM_GC_TEST_RUN_WASM_LIFTOFF_WASM_ANY_CONVERT_EXTERN_TEST_VTABLE.0.0.slots as *const rt::Table;
+            rt::table!(WASM_GC_TEST_RUN_WASM_LIFTOFF_WASM_ANY_CONVERT_EXTERN_TEST_VTABLE);
     }
 
     #[inline]
@@ -13834,7 +10582,7 @@ impl WasmGCTestRunWasmTurbofanWasmAnyConvertExternTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const WASM_GC_TEST_RUN_WASM_TURBOFAN_WASM_ANY_CONVERT_EXTERN_TEST_VTABLE.0.0.slots as *const rt::Table;
+            rt::table!(WASM_GC_TEST_RUN_WASM_TURBOFAN_WASM_ANY_CONVERT_EXTERN_TEST_VTABLE);
     }
 
     #[inline]
@@ -13905,17 +10653,14 @@ pub unsafe fn run_wasm_wasm_extern_convert_any(execution_tier: TestExecutionTier
         tester,
         TestSignatures::i_v(),
         initializer_list::<ValueType>::new(),
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_REF_NULL as u8,
-                to_byte_value_type_code(NONE_CODE),
-                GC_PREFIX as u8,
-                EXPR_EXTERN_CONVERT_ANY as u8,
-                EXPR_REF_IS_NULL as u8,
-                EXPR_END as u8,
-            ] as *const [u8; 6] as *const u8,
-            __size: 6,
-        },
+        initializer_list::of(&[
+            EXPR_REF_NULL as u8,
+            to_byte_value_type_code(NONE_CODE),
+            GC_PREFIX as u8,
+            EXPR_EXTERN_CONVERT_ANY as u8,
+            EXPR_REF_IS_NULL as u8,
+            EXPR_END as u8,
+        ]),
     );
     WasmGCTester::compile_module(tester);
     WasmGCTester::check_result(tester, null as u32, 1);
@@ -13936,45 +10681,7 @@ pub static WASM_GC_TEST_RUN_WASM_LIFTOFF_WASM_EXTERN_CONVERT_ANY_TEST_TEST_INFO:
 
 pub unsafe fn start_wasm_gc_test_run_wasm_liftoff_wasm_extern_convert_any_test_test_info() {
     *WASM_GC_TEST_RUN_WASM_LIFTOFF_WASM_EXTERN_CONVERT_ANY_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrWasmGCTestRunWasmLiftoffWasmExternConvertAnyTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_WasmExternConvertAny".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    2161,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                2161,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                2161,
-            ),
-            UniquePtrWasmGCTestRunWasmLiftoffWasmExternConvertAnyTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<WasmGCTestRunWasmLiftoffWasmExternConvertAnyTest>>(TestFactoryImplVtable::<WasmGCTestRunWasmLiftoffWasmExternConvertAnyTest>::new_wasm_gc_test_run_wasm_liftoff_wasm_extern_convert_any_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_WasmExternConvertAny".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2161)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 2161), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 2161), UniquePtrWasmGCTestRunWasmLiftoffWasmExternConvertAnyTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmGCTestRunWasmLiftoffWasmExternConvertAnyTest>, UniquePtrWasmGCTestRunWasmLiftoffWasmExternConvertAnyTest>(TestFactoryImpl::<WasmGCTestRunWasmLiftoffWasmExternConvertAnyTest>::new_wasm_gc_test_run_wasm_liftoff_wasm_extern_convert_any_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -13993,45 +10700,7 @@ pub static WASM_GC_TEST_RUN_WASM_TURBOFAN_WASM_EXTERN_CONVERT_ANY_TEST_TEST_INFO
 
 pub unsafe fn start_wasm_gc_test_run_wasm_turbofan_wasm_extern_convert_any_test_test_info() {
     *WASM_GC_TEST_RUN_WASM_TURBOFAN_WASM_EXTERN_CONVERT_ANY_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrWasmGCTestRunWasmTurbofanWasmExternConvertAnyTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_WasmExternConvertAny".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    2161,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                2161,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(),
-                2161,
-            ),
-            UniquePtrWasmGCTestRunWasmTurbofanWasmExternConvertAnyTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<WasmGCTestRunWasmTurbofanWasmExternConvertAnyTest>>(TestFactoryImplVtable::<WasmGCTestRunWasmTurbofanWasmExternConvertAnyTest>::new_wasm_gc_test_run_wasm_turbofan_wasm_extern_convert_any_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmGCTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_WasmExternConvertAny".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2161)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 2161), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/gc-unittest.cc".as_ptr(), 2161), UniquePtrWasmGCTestRunWasmTurbofanWasmExternConvertAnyTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmGCTestRunWasmTurbofanWasmExternConvertAnyTest>, UniquePtrWasmGCTestRunWasmTurbofanWasmExternConvertAnyTest>(TestFactoryImpl::<WasmGCTestRunWasmTurbofanWasmExternConvertAnyTest>::new_wasm_gc_test_run_wasm_turbofan_wasm_extern_convert_any_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -14040,7 +10709,7 @@ impl WasmGCTestRunWasmLiftoffWasmExternConvertAnyTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const WASM_GC_TEST_RUN_WASM_LIFTOFF_WASM_EXTERN_CONVERT_ANY_TEST_VTABLE.0.0.slots as *const rt::Table;
+            rt::table!(WASM_GC_TEST_RUN_WASM_LIFTOFF_WASM_EXTERN_CONVERT_ANY_TEST_VTABLE);
     }
 
     #[inline]
@@ -14052,7 +10721,7 @@ impl WasmGCTestRunWasmTurbofanWasmExternConvertAnyTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const WASM_GC_TEST_RUN_WASM_TURBOFAN_WASM_EXTERN_CONVERT_ANY_TEST_VTABLE.0.0.slots as *const rt::Table;
+            rt::table!(WASM_GC_TEST_RUN_WASM_TURBOFAN_WASM_EXTERN_CONVERT_ANY_TEST_VTABLE);
     }
 
     #[inline]

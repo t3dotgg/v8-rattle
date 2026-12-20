@@ -33,33 +33,24 @@
 //
 // From third_party/abseil-cpp/absl/strings/match.h
 
-use crate::lib::string::CharTraitsI8;
-use crate::lib::string_view::{basic_string_view, eq};
+use crate::lib::string_view::{eq, string_view};
 
 /// str_contains()
 ///
 /// Returns whether a given string `haystack` contains the substring `needle`.
 #[inline]
-pub unsafe fn str_contains(
-    haystack: basic_string_view<i8, CharTraitsI8>,
-    needle: basic_string_view<i8, CharTraitsI8>,
-) -> bool {
+pub unsafe fn str_contains(haystack: string_view, needle: string_view) -> bool {
     haystack.find(needle, 0) != usize::MAX
 }
 
 #[inline]
-pub unsafe fn str_contains_i8(haystack: basic_string_view<i8, CharTraitsI8>, needle: i8) -> bool {
-    haystack.find_i8(needle, 0) != usize::MAX
-}
+pub unsafe fn str_contains_i8(haystack: string_view, needle: i8) -> bool { haystack.find_i8(needle, 0) != usize::MAX }
 
 /// starts_with()
 ///
 /// Returns whether a given string `text` begins with `prefix`.
 #[inline]
-pub unsafe fn starts_with(
-    text: basic_string_view<i8, CharTraitsI8>,
-    prefix: basic_string_view<i8, CharTraitsI8>,
-) -> bool {
+pub unsafe fn starts_with(text: string_view, prefix: string_view) -> bool {
     if prefix.empty() {
         return true;
     }
@@ -74,10 +65,7 @@ pub unsafe fn starts_with(
 ///
 /// Returns whether a given string `text` ends with `suffix`.
 #[inline]
-pub unsafe fn ends_with(
-    text: basic_string_view<i8, CharTraitsI8>,
-    suffix: basic_string_view<i8, CharTraitsI8>,
-) -> bool {
+pub unsafe fn ends_with(text: string_view, suffix: string_view) -> bool {
     if suffix.empty() {
         return true;
     }

@@ -4,17 +4,17 @@
 //
 // From test/unittests/base/platform/mutex-unittest.cc
 
-use crate::lib::atomic::AtomicU8;
+use crate::lib::atomic::{AtomicBaseTrue, atomic};
 use crate::lib::memory::{
     UniquePtrMutexLockGuardLazyMutexTest, UniquePtrMutexLockGuardLazyRecursiveMutexTest,
     UniquePtrMutexLockGuardMutexTest, UniquePtrMutexLockGuardRecursiveMutexTest, UniquePtrMutexMultipleMutexesTest,
     UniquePtrMutexMultipleRecursiveMutexesTest, allocator, make_unique,
 };
-use crate::lib::optional::{OptionalMutexGuard, OptionalStorageBaseMutexGuard};
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::basic_string_view;
-use crate::src::base::lazy_instance::{LazyInstanceImplMutex, LazyInstanceImplRecursiveMutex};
-use crate::src::base::platform::mutex::{LockGuard, Mutex, RecursiveMutex};
+use crate::lib::optional::{OptionalMutexGuard, __optional_destruct_base, __optional_storage_base};
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
+use crate::src::base::lazy_instance::{LazyMutex, LazyRecursiveMutex};
+use crate::src::base::platform::mutex::{Mutex, MutexGuard, RecursiveMutex, RecursiveMutexGuard};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
@@ -24,7 +24,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{
     get_bool_assertion_failure_message, get_test_type_id, make_and_register_test_info,
@@ -40,20 +40,23 @@ impl MutexLockGuardMutexTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(mutex = Mutex::construct());
         {
-            let _lock_guard = rt::scoped(LockGuard::<Mutex>::new(mutex));
+            let _lock_guard = rt::scoped(MutexGuard::new(mutex));
         }
         {
-            let _lock_guard = rt::scoped(LockGuard::<Mutex>::new(mutex));
+            let _lock_guard = rt::scoped(MutexGuard::new(mutex));
         }
         {
             let mut lock_guard1 = rt::room!(OptionalMutexGuard);
-            LockGuard::<Mutex>::try_lock(&raw mut lock_guard1, mutex);
+            MutexGuard::try_lock(&raw mut lock_guard1, mutex);
             let _lock_guard1 = rt::guard(&raw mut lock_guard1);
             {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(OptionalStorageBaseMutexGuard::has_value_2(
+                        assertion_result: AssertionResult::from_bool(__optional_storage_base::<
+                            MutexGuard,
+                            __optional_destruct_base<MutexGuard>,
+                        >::has_value(
                             &raw const lock_guard1.base.base.base.base.base
                         )),
                         expected_result: true
@@ -62,20 +65,16 @@ impl MutexLockGuardMutexTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/base/platform/mutex-unittest.cc".as_ptr(),
-                                __size: 52,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/base/platform/mutex-unittest.cc"),
                             26,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -91,13 +90,16 @@ impl MutexLockGuardMutexTest {
                 }
             }
             let mut lock_guard2 = rt::room!(OptionalMutexGuard);
-            LockGuard::<Mutex>::try_lock(&raw mut lock_guard2, mutex);
+            MutexGuard::try_lock(&raw mut lock_guard2, mutex);
             let _lock_guard2 = rt::guard(&raw mut lock_guard2);
             {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(OptionalStorageBaseMutexGuard::has_value_2(
+                        assertion_result: AssertionResult::from_bool(__optional_storage_base::<
+                            MutexGuard,
+                            __optional_destruct_base<MutexGuard>,
+                        >::has_value(
                             &raw const lock_guard2.base.base.base.base.base
                         )),
                         expected_result: false
@@ -106,20 +108,16 @@ impl MutexLockGuardMutexTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/base/platform/mutex-unittest.cc".as_ptr(),
-                                __size: 52,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/base/platform/mutex-unittest.cc"),
                             28,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -137,13 +135,16 @@ impl MutexLockGuardMutexTest {
         }
         {
             let mut lock_guard = rt::room!(OptionalMutexGuard);
-            LockGuard::<Mutex>::try_lock_ref(&raw mut lock_guard, mutex);
+            MutexGuard::try_lock_mut(&raw mut lock_guard, mutex);
             let _lock_guard = rt::guard(&raw mut lock_guard);
             {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(OptionalStorageBaseMutexGuard::has_value_2(
+                        assertion_result: AssertionResult::from_bool(__optional_storage_base::<
+                            MutexGuard,
+                            __optional_destruct_base<MutexGuard>,
+                        >::has_value(
                             &raw const lock_guard.base.base.base.base.base
                         )),
                         expected_result: true
@@ -152,20 +153,16 @@ impl MutexLockGuardMutexTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/base/platform/mutex-unittest.cc".as_ptr(),
-                                __size: 52,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/base/platform/mutex-unittest.cc"),
                             32,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -188,31 +185,20 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrMutexLockGuardMutexTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"Mutex".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"Mutex".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"LockGuardMutex".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/base/platform/mutex-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    20,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/base/platform/mutex-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                20,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/platform/mutex-unittest.cc".as_ptr(),
@@ -222,14 +208,15 @@ pub unsafe fn start_test_info() {
                 c"../../test/unittests/base/platform/mutex-unittest.cc".as_ptr(),
                 20,
             ),
-            UniquePtrMutexLockGuardMutexTest::release({
-                *t_4.p() =
-                    make_unique::<TestFactoryImplVtable<MutexLockGuardMutexTest>>(TestFactoryImplVtable::<
-                        MutexLockGuardMutexTest,
-                    >::new_mutex_lock_guard_mutex_test(
-                    ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrMutexLockGuardMutexTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<MutexLockGuardMutexTest>,
+                    UniquePtrMutexLockGuardMutexTest,
+                >(
+                    TestFactoryImpl::<MutexLockGuardMutexTest>::new_mutex_lock_guard_mutex_test()
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -238,7 +225,7 @@ impl MutexLockGuardMutexTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const MUTEX_LOCK_GUARD_MUTEX_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(MUTEX_LOCK_GUARD_MUTEX_TEST_VTABLE);
     }
 
     #[inline]
@@ -283,11 +270,11 @@ impl MutexLockGuardRecursiveMutexTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(recursive_mutex = RecursiveMutex::construct());
         {
-            let _lock_guard = rt::scoped(LockGuard::<RecursiveMutex>::new(recursive_mutex));
+            let _lock_guard = rt::scoped(RecursiveMutexGuard::new(recursive_mutex));
         }
         {
-            let _lock_guard1 = rt::scoped(LockGuard::<RecursiveMutex>::new(recursive_mutex));
-            let _lock_guard2 = rt::scoped(LockGuard::<RecursiveMutex>::new(recursive_mutex));
+            let _lock_guard1 = rt::scoped(RecursiveMutexGuard::new(recursive_mutex));
+            let _lock_guard2 = rt::scoped(RecursiveMutexGuard::new(recursive_mutex));
         }
     }
 }
@@ -296,31 +283,20 @@ pub static MUTEX_LOCK_GUARD_RECURSIVE_MUTEX_TEST_TEST_INFO: rt::Late<*mut TestIn
 
 pub unsafe fn start_mutex_lock_guard_recursive_mutex_test_test_info() {
     *MUTEX_LOCK_GUARD_RECURSIVE_MUTEX_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrMutexLockGuardRecursiveMutexTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"Mutex".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"Mutex".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"LockGuardRecursiveMutex".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/base/platform/mutex-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    37,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/base/platform/mutex-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                37,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/platform/mutex-unittest.cc".as_ptr(),
@@ -330,10 +306,15 @@ pub unsafe fn start_mutex_lock_guard_recursive_mutex_test_test_info() {
                 c"../../test/unittests/base/platform/mutex-unittest.cc".as_ptr(),
                 37,
             ),
-            UniquePtrMutexLockGuardRecursiveMutexTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<MutexLockGuardRecursiveMutexTest>>(TestFactoryImplVtable::<MutexLockGuardRecursiveMutexTest>::new_mutex_lock_guard_recursive_mutex_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrMutexLockGuardRecursiveMutexTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<MutexLockGuardRecursiveMutexTest>,
+                    UniquePtrMutexLockGuardRecursiveMutexTest,
+                >(
+                    TestFactoryImpl::<MutexLockGuardRecursiveMutexTest>::new_mutex_lock_guard_recursive_mutex_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -342,7 +323,7 @@ impl MutexLockGuardRecursiveMutexTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const MUTEX_LOCK_GUARD_RECURSIVE_MUTEX_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(MUTEX_LOCK_GUARD_RECURSIVE_MUTEX_TEST_VTABLE);
     }
 
     #[inline]
@@ -386,18 +367,16 @@ pub struct MutexLockGuardLazyMutexTest {
 
 impl MutexLockGuardLazyMutexTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let mut lazy_mutex = LazyInstanceImplMutex {
-            once: AtomicU8::from_d(0),
+        let mut lazy_mutex = LazyMutex {
+            once: atomic::<u8, AtomicBaseTrue<u8>>::from_d(0),
             storage: rt::bit_cast([0i8; 8]),
             _of: std::marker::PhantomData,
         };
         {
-            let _lock_guard =
-                rt::scoped(LockGuard::<Mutex>::new(LazyInstanceImplMutex::pointer::<8>(&raw mut lazy_mutex)));
+            let _lock_guard = rt::scoped(MutexGuard::new(LazyMutex::pointer::<8>(&raw mut lazy_mutex)));
         }
         {
-            let _lock_guard =
-                rt::scoped(LockGuard::<Mutex>::new(LazyInstanceImplMutex::pointer::<8>(&raw mut lazy_mutex)));
+            let _lock_guard = rt::scoped(MutexGuard::new(LazyMutex::pointer::<8>(&raw mut lazy_mutex)));
         }
     }
 }
@@ -406,31 +385,20 @@ pub static MUTEX_LOCK_GUARD_LAZY_MUTEX_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_mutex_lock_guard_lazy_mutex_test_test_info() {
     *MUTEX_LOCK_GUARD_LAZY_MUTEX_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrMutexLockGuardLazyMutexTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"Mutex".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"Mutex".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"LockGuardLazyMutex".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/base/platform/mutex-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    47,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/base/platform/mutex-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                47,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/platform/mutex-unittest.cc".as_ptr(),
@@ -440,12 +408,15 @@ pub unsafe fn start_mutex_lock_guard_lazy_mutex_test_test_info() {
                 c"../../test/unittests/base/platform/mutex-unittest.cc".as_ptr(),
                 47,
             ),
-            UniquePtrMutexLockGuardLazyMutexTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<MutexLockGuardLazyMutexTest>>(
-                    TestFactoryImplVtable::<MutexLockGuardLazyMutexTest>::new_mutex_lock_guard_lazy_mutex_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrMutexLockGuardLazyMutexTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<MutexLockGuardLazyMutexTest>,
+                    UniquePtrMutexLockGuardLazyMutexTest,
+                >(
+                    TestFactoryImpl::<MutexLockGuardLazyMutexTest>::new_mutex_lock_guard_lazy_mutex_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -454,7 +425,7 @@ impl MutexLockGuardLazyMutexTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const MUTEX_LOCK_GUARD_LAZY_MUTEX_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(MUTEX_LOCK_GUARD_LAZY_MUTEX_TEST_VTABLE);
     }
 
     #[inline]
@@ -497,25 +468,20 @@ pub struct MutexLockGuardLazyRecursiveMutexTest {
 
 impl MutexLockGuardLazyRecursiveMutexTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let mut lazy_recursive_mutex = LazyInstanceImplRecursiveMutex {
-            once: AtomicU8::from_d(0),
+        let mut lazy_recursive_mutex = LazyRecursiveMutex {
+            once: atomic::<u8, AtomicBaseTrue<u8>>::from_d(0),
             storage: rt::bit_cast([0i8; 16]),
             _of: std::marker::PhantomData,
         };
         {
-            let _lock_guard = rt::scoped(LockGuard::<RecursiveMutex>::new(
-                LazyInstanceImplRecursiveMutex::pointer::<16>(&raw mut lazy_recursive_mutex),
-            ));
+            let _lock_guard =
+                rt::scoped(RecursiveMutexGuard::new(LazyRecursiveMutex::pointer::<16>(&raw mut lazy_recursive_mutex)));
         }
         {
             let _lock_guard1 =
-                rt::scoped(LockGuard::<RecursiveMutex>::new(LazyInstanceImplRecursiveMutex::pointer::<16>(
-                    &raw mut lazy_recursive_mutex,
-                )));
+                rt::scoped(RecursiveMutexGuard::new(LazyRecursiveMutex::pointer::<16>(&raw mut lazy_recursive_mutex)));
             let _lock_guard2 =
-                rt::scoped(LockGuard::<RecursiveMutex>::new(LazyInstanceImplRecursiveMutex::pointer::<16>(
-                    &raw mut lazy_recursive_mutex,
-                )));
+                rt::scoped(RecursiveMutexGuard::new(LazyRecursiveMutex::pointer::<16>(&raw mut lazy_recursive_mutex)));
         }
     }
 }
@@ -524,45 +490,7 @@ pub static MUTEX_LOCK_GUARD_LAZY_RECURSIVE_MUTEX_TEST_TEST_INFO: rt::Late<*mut T
 
 pub unsafe fn start_mutex_lock_guard_lazy_recursive_mutex_test_test_info() {
     *MUTEX_LOCK_GUARD_LAZY_RECURSIVE_MUTEX_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrMutexLockGuardLazyRecursiveMutexTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"Mutex".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"LockGuardLazyRecursiveMutex".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/base/platform/mutex-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    54,
-                );
-                t_2.live()
-            },
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/base/platform/mutex-unittest.cc".as_ptr(),
-                54,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/base/platform/mutex-unittest.cc".as_ptr(),
-                54,
-            ),
-            UniquePtrMutexLockGuardLazyRecursiveMutexTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<MutexLockGuardLazyRecursiveMutexTest>>(TestFactoryImplVtable::<MutexLockGuardLazyRecursiveMutexTest>::new_mutex_lock_guard_lazy_recursive_mutex_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"Mutex".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LockGuardLazyRecursiveMutex".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/base/platform/mutex-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 54)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/platform/mutex-unittest.cc".as_ptr(), 54), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/base/platform/mutex-unittest.cc".as_ptr(), 54), UniquePtrMutexLockGuardLazyRecursiveMutexTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<MutexLockGuardLazyRecursiveMutexTest>, UniquePtrMutexLockGuardLazyRecursiveMutexTest>(TestFactoryImpl::<MutexLockGuardLazyRecursiveMutexTest>::new_mutex_lock_guard_lazy_recursive_mutex_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -570,7 +498,7 @@ impl MutexLockGuardLazyRecursiveMutexTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const MUTEX_LOCK_GUARD_LAZY_RECURSIVE_MUTEX_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(MUTEX_LOCK_GUARD_LAZY_RECURSIVE_MUTEX_TEST_VTABLE);
     }
 
     #[inline]
@@ -638,31 +566,20 @@ pub static MUTEX_MULTIPLE_MUTEXES_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::
 
 pub unsafe fn start_mutex_multiple_mutexes_test_test_info() {
     *MUTEX_MULTIPLE_MUTEXES_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrMutexMultipleMutexesTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"Mutex".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"Mutex".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"MultipleMutexes".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/base/platform/mutex-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    64,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/base/platform/mutex-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                64,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/platform/mutex-unittest.cc".as_ptr(),
@@ -672,14 +589,15 @@ pub unsafe fn start_mutex_multiple_mutexes_test_test_info() {
                 c"../../test/unittests/base/platform/mutex-unittest.cc".as_ptr(),
                 64,
             ),
-            UniquePtrMutexMultipleMutexesTest::release({
-                *t_4.p() =
-                    make_unique::<TestFactoryImplVtable<MutexMultipleMutexesTest>>(TestFactoryImplVtable::<
-                        MutexMultipleMutexesTest,
-                    >::new_mutex_multiple_mutexes_test(
-                    ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrMutexMultipleMutexesTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<MutexMultipleMutexesTest>,
+                    UniquePtrMutexMultipleMutexesTest,
+                >(
+                    TestFactoryImpl::<MutexMultipleMutexesTest>::new_mutex_multiple_mutexes_test()
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -688,7 +606,7 @@ impl MutexMultipleMutexesTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const MUTEX_MULTIPLE_MUTEXES_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(MUTEX_MULTIPLE_MUTEXES_TEST_VTABLE);
     }
 
     #[inline]
@@ -747,20 +665,16 @@ impl MutexMultipleRecursiveMutexesTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/base/platform/mutex-unittest.cc".as_ptr(),
-                            __size: 52,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/base/platform/mutex-unittest.cc"),
                         91,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -786,20 +700,16 @@ impl MutexMultipleRecursiveMutexesTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/base/platform/mutex-unittest.cc".as_ptr(),
-                            __size: 52,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/base/platform/mutex-unittest.cc"),
                         92,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -831,20 +741,16 @@ impl MutexMultipleRecursiveMutexesTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/base/platform/mutex-unittest.cc".as_ptr(),
-                            __size: 52,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/base/platform/mutex-unittest.cc"),
                         99,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -871,20 +777,16 @@ impl MutexMultipleRecursiveMutexesTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/base/platform/mutex-unittest.cc".as_ptr(),
-                            __size: 52,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/base/platform/mutex-unittest.cc"),
                         101,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -910,31 +812,20 @@ pub static MUTEX_MULTIPLE_RECURSIVE_MUTEXES_TEST_TEST_INFO: rt::Late<*mut TestIn
 
 pub unsafe fn start_mutex_multiple_recursive_mutexes_test_test_info() {
     *MUTEX_MULTIPLE_RECURSIVE_MUTEXES_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrMutexMultipleRecursiveMutexesTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"Mutex".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"Mutex".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"MultipleRecursiveMutexes".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/base/platform/mutex-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    85,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/base/platform/mutex-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                85,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/platform/mutex-unittest.cc".as_ptr(),
@@ -944,10 +835,15 @@ pub unsafe fn start_mutex_multiple_recursive_mutexes_test_test_info() {
                 c"../../test/unittests/base/platform/mutex-unittest.cc".as_ptr(),
                 85,
             ),
-            UniquePtrMutexMultipleRecursiveMutexesTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<MutexMultipleRecursiveMutexesTest>>(TestFactoryImplVtable::<MutexMultipleRecursiveMutexesTest>::new_mutex_multiple_recursive_mutexes_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrMutexMultipleRecursiveMutexesTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<MutexMultipleRecursiveMutexesTest>,
+                    UniquePtrMutexMultipleRecursiveMutexesTest,
+                >(
+                    TestFactoryImpl::<MutexMultipleRecursiveMutexesTest>::new_mutex_multiple_recursive_mutexes_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -956,7 +852,7 @@ impl MutexMultipleRecursiveMutexesTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const MUTEX_MULTIPLE_RECURSIVE_MUTEXES_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(MUTEX_MULTIPLE_RECURSIVE_MUTEXES_TEST_VTABLE);
     }
 
     #[inline]

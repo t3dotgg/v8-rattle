@@ -9,7 +9,6 @@ use crate::include::v8_value::Value;
 
 // Defined using gn arg `v8_promise_internal_field_count`.
 
-/// *
 /// An instance of the built-in Promise constructor.
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -17,7 +16,6 @@ pub struct Promise {
     pub _empty: u8,
 }
 
-/// *
 /// State of the promise. Each value corresponds to one of the possible values
 /// of the [[PromiseState]] field.
 #[repr(u32)]
@@ -36,8 +34,8 @@ pub struct PromiseResolver {
 
 impl PromiseState {
     #[inline(always)]
-    pub const fn promise_state(number: u32) -> Self {
-        if !matches!(number, 0..=2) {
+    pub const fn from_raw(number: u32) -> Self {
+        if number > Self::Rejected as u32 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -51,8 +49,8 @@ impl Promise {
 impl PromiseHookType {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn promise_hook_type(number: i32) -> Self {
-        if !matches!(number, 0..=3) {
+    pub const fn from_raw(number: i32) -> Self {
+        if number < Self::Init as i32 || number > Self::After as i32 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }

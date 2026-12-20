@@ -4,9 +4,9 @@
 //
 // From src/interpreter/bytecode-operands.cc, src/interpreter/bytecode-operands.h
 
-use crate::lib::ostream::{basic_ostream, print_str};
-use crate::src::base::address_region::PrintOpcode;
+use crate::lib::ostream::{ostream, print_str};
 use crate::src::base::logging::unreachable;
+use crate::src::compiler::operator::PrintOpcode;
 #[cfg(feature = "v8")]
 use crate::src::base::bounds::is_in_range_operand_type;
 
@@ -31,13 +31,13 @@ pub enum OperandSize {
 }
 
 impl OperandSize {
-    pub const Last: Self = Self::Quad;
+    pub const LAST: Self = Self::Quad;
 }
 
 impl OperandSize {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn operand_size(number: u8) -> Self {
+    pub const fn from_raw(number: u8) -> Self {
         if !matches!(number, 0..=2 | 4) {
             rt::no_enumerator();
         }
@@ -87,14 +87,14 @@ pub enum OperandType {
 impl OperandType {
     /// The COUNT_OPERAND macro will turn this into kLast = -1 +1 +1... which will
     /// evaluate to the same value as the last operand.
-    pub const Last: Self = Self::RegInOut;
+    pub const LAST: Self = Self::RegInOut;
 }
 
 impl OperandType {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn operand_type(number: u8) -> Self {
-        if !matches!(number, 0..=22) {
+    pub const fn from_raw(number: u8) -> Self {
+        if number > Self::LAST as u8 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -127,7 +127,7 @@ pub struct BytecodeOperands {
 
 impl BytecodeOperands {
     /// The total number of bytecode operand types used.
-    pub const OPERAND_TYPE_COUNT: i32 = OperandType::Last as i32 + 1;
+    pub const OPERAND_TYPE_COUNT: i32 = OperandType::LAST as i32 + 1;
 
     // The total number of bytecode operand scales used.
 
@@ -255,28 +255,20 @@ pub unsafe fn operand_size_to_string(operand_size: OperandSize) -> *const i8 {
     }
 }
 
-pub unsafe fn print_implicit_register_use(
-    os: *mut basic_ostream,
-    use_: *const ImplicitRegisterUse,
-) -> *mut basic_ostream {
+pub unsafe fn print_implicit_register_use(os: *mut ostream, use_: *const ImplicitRegisterUse) -> *mut ostream {
     print_str(os, implicit_register_use_to_string(*use_))
 }
 
-pub unsafe fn print_operand_size(os: *mut basic_ostream, operand_size: *const OperandSize) -> *mut basic_ostream {
+pub unsafe fn print_operand_size(os: *mut ostream, operand_size: *const OperandSize) -> *mut ostream {
     print_str(os, operand_size_to_string(*operand_size))
 }
 
-pub unsafe fn print_operand_scale(os: *mut basic_ostream, operand_scale: *const OperandScale) -> *mut basic_ostream {
+pub unsafe fn print_operand_scale(os: *mut ostream, operand_scale: *const OperandScale) -> *mut ostream {
     print_str(os, operand_scale_to_string(*operand_scale))
 }
 
-impl PrintOpcode<*const OperandScale> for *mut basic_ostream {
-    #[inline(always)]
-    unsafe fn print_opcode(os: Self, operand_scale: *const OperandScale) -> Self {
-        print_operand_scale(os, operand_scale)
-    }
-}
+rt::forward!(*mut ostream as PrintOpcode<*const OperandScale>: print_opcode(os: Self, operand_scale: *const OperandScale) -> Self = print_operand_scale);
 
-pub unsafe fn print_operand_type(os: *mut basic_ostream, operand_type: *const OperandType) -> *mut basic_ostream {
+pub unsafe fn print_operand_type(os: *mut ostream, operand_type: *const OperandType) -> *mut ostream {
     print_str(os, operand_type_to_string(*operand_type))
 }

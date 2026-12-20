@@ -11,6 +11,7 @@
 
 use crate::{Made, MadeConst, made, made_const};
 use core::cell::UnsafeCell;
+use core::ops::Deref;
 
 /// A variable that lives as long as the program. One whose bytes are all zero takes no room in the file.
 #[repr(transparent)]
@@ -31,6 +32,15 @@ impl<T> Global<T> {
     #[inline(always)]
     pub const fn p(&self) -> Made<T> {
         made(self.0.get())
+    }
+}
+
+/// `COUNTS.start` reads a field. Nothing may write to the variable while the reference is there, so only a read that ends at once uses this.
+impl<T> Deref for Global<T> {
+    type Target = T;
+    #[inline(always)]
+    fn deref(&self) -> &T {
+        unsafe { &*self.0.get() }
     }
 }
 
@@ -127,6 +137,14 @@ impl<T, const N: usize> GlobalWords<T, N> {
     }
 }
 
+impl<T, const N: usize> Deref for GlobalWords<T, N> {
+    type Target = T;
+    #[inline(always)]
+    fn deref(&self) -> &T {
+        unsafe { &*self.words.get().cast::<T>() }
+    }
+}
+
 /// A variable that its own `alignas` aligns, and not its type.
 ///
 /// ```
@@ -150,6 +168,14 @@ impl<As, T> Aligned<As, Global<T>> {
     #[inline(always)]
     pub const fn p(&self) -> Made<T> {
         self.place.p()
+    }
+}
+
+impl<As, T> Deref for Aligned<As, Global<T>> {
+    type Target = T;
+    #[inline(always)]
+    fn deref(&self) -> &T {
+        &self.place
     }
 }
 

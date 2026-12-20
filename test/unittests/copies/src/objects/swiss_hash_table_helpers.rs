@@ -5,9 +5,9 @@
 // From src/objects/swiss-hash-table-helpers.h
 
 use crate::src::copies::base::bits::count_trailing_zeros_non_zero_usize;
-use crate::src::objects::swiss_hash_table_helpers::BitMaskUsize;
+use crate::src::objects::swiss_hash_table_helpers::BitMask;
 
-impl BitMaskUsize {
+impl BitMask<usize, 8, 3> {
     #[inline]
     pub unsafe fn inc(this: *mut Self) -> *mut Self {
         // Clear the least significant bit that is set.
@@ -32,4 +32,4 @@ impl BitMaskUsize {
 }
 
 #[inline]
-pub unsafe fn ne(a: BitMaskUsize, b: BitMaskUsize) -> bool { a.mask != b.mask }
+pub unsafe fn ne(a: BitMask<usize, 8, 3>, b: BitMask<usize, 8, 3>) -> bool { a.mask != b.mask }

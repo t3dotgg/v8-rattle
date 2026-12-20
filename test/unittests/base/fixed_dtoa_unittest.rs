@@ -33,7 +33,7 @@ use crate::lib::memory::{
     make_unique,
 };
 use crate::lib::span::span;
-use crate::lib::string::basic_string;
+use crate::lib::string::string;
 use crate::src::base::logging::{check, check_eq, check_ge};
 use crate::src::base::numbers::fixed_dtoa::fast_fixed_dtoa;
 use crate::src::base::vector::Vector;
@@ -42,7 +42,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable, get_type_id_test,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl, get_type_id_test,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
 
@@ -774,45 +774,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrFixedDtoaTestFastFixedVariousDoublesTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"FixedDtoaTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"FastFixedVariousDoubles".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/base/fixed-dtoa-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    42,
-                );
-                t_2.live()
-            },
-            get_type_id_test(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/base/fixed-dtoa-unittest.cc".as_ptr(),
-                42,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/base/fixed-dtoa-unittest.cc".as_ptr(),
-                42,
-            ),
-            UniquePtrFixedDtoaTestFastFixedVariousDoublesTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<FixedDtoaTestFastFixedVariousDoublesTest>>(TestFactoryImplVtable::<FixedDtoaTestFastFixedVariousDoublesTest>::new_fixed_dtoa_test_fast_fixed_various_doubles_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"FixedDtoaTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FastFixedVariousDoubles".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/base/fixed-dtoa-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 42)).0, get_type_id_test(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/fixed-dtoa-unittest.cc".as_ptr(), 42), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/base/fixed-dtoa-unittest.cc".as_ptr(), 42), UniquePtrFixedDtoaTestFastFixedVariousDoublesTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<FixedDtoaTestFastFixedVariousDoublesTest>, UniquePtrFixedDtoaTestFastFixedVariousDoublesTest>(TestFactoryImpl::<FixedDtoaTestFastFixedVariousDoublesTest>::new_fixed_dtoa_test_fast_fixed_various_doubles_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -820,8 +782,7 @@ impl FixedDtoaTestFastFixedVariousDoublesTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr =
-            &raw const FIXED_DTOA_TEST_FAST_FIXED_VARIOUS_DOUBLES_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(FIXED_DTOA_TEST_FAST_FIXED_VARIOUS_DOUBLES_TEST_VTABLE);
     }
 
     #[inline]
@@ -894,45 +855,7 @@ pub static FIXED_DTOA_TEST_FAST_FIXED_DTOA_GAY_FIXED_TEST_TEST_INFO: rt::Late<*m
 
 pub unsafe fn start_fixed_dtoa_test_fast_fixed_dtoa_gay_fixed_test_test_info() {
     *FIXED_DTOA_TEST_FAST_FIXED_DTOA_GAY_FIXED_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrFixedDtoaTestFastFixedDtoaGayFixedTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"FixedDtoaTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"FastFixedDtoaGayFixed".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/base/fixed-dtoa-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    490,
-                );
-                t_2.live()
-            },
-            get_type_id_test(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/base/fixed-dtoa-unittest.cc".as_ptr(),
-                490,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/base/fixed-dtoa-unittest.cc".as_ptr(),
-                490,
-            ),
-            UniquePtrFixedDtoaTestFastFixedDtoaGayFixedTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<FixedDtoaTestFastFixedDtoaGayFixedTest>>(TestFactoryImplVtable::<FixedDtoaTestFastFixedDtoaGayFixedTest>::new_fixed_dtoa_test_fast_fixed_dtoa_gay_fixed_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"FixedDtoaTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FastFixedDtoaGayFixed".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/base/fixed-dtoa-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 490)).0, get_type_id_test(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/fixed-dtoa-unittest.cc".as_ptr(), 490), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/base/fixed-dtoa-unittest.cc".as_ptr(), 490), UniquePtrFixedDtoaTestFastFixedDtoaGayFixedTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<FixedDtoaTestFastFixedDtoaGayFixedTest>, UniquePtrFixedDtoaTestFastFixedDtoaGayFixedTest>(TestFactoryImpl::<FixedDtoaTestFastFixedDtoaGayFixedTest>::new_fixed_dtoa_test_fast_fixed_dtoa_gay_fixed_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -940,8 +863,7 @@ impl FixedDtoaTestFastFixedDtoaGayFixedTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr =
-            &raw const FIXED_DTOA_TEST_FAST_FIXED_DTOA_GAY_FIXED_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(FIXED_DTOA_TEST_FAST_FIXED_DTOA_GAY_FIXED_TEST_VTABLE);
     }
 
     #[inline]

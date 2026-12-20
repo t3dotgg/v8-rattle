@@ -6,7 +6,7 @@
 
 use crate::imports::free_inline;
 use crate::lib::array::array;
-use crate::lib::atomic::AtomicUsize;
+use crate::lib::atomic::{AtomicBaseTrue, atomic};
 use crate::lib::third_party::partition_alloc::src::partition_alloc::bucket_lookup::BucketDistribution;
 use crate::lib::third_party::partition_alloc::src::partition_alloc::partition_address_space::PoolOffsetLookup;
 use crate::lib::third_party::partition_alloc::src::partition_alloc::partition_alloc_public_constants::pool_handle;
@@ -14,7 +14,8 @@ use crate::lib::third_party::partition_alloc::src::partition_alloc::partition_bu
 use crate::lib::third_party::partition_alloc::src::partition_alloc::partition_lock::Lock;
 use crate::lib::third_party::partition_alloc::src::partition_alloc::reservation_offset_table::ReservationOffsetTable;
 use crate::lib::third_party::partition_alloc::src::partition_alloc::scheduler_loop_quarantine::{
-    SchedulerLoopQuarantineBranch, SchedulerLoopQuarantineConfig, SchedulerLoopQuarantineRoot,
+    GlobalSchedulerLoopQuarantineBranch, SanitizedObjectSchedulerLoopQuarantineBranch, SchedulerLoopQuarantineConfig,
+    SchedulerLoopQuarantineRoot,
 };
 use crate::lib::third_party::partition_alloc::src::partition_alloc::tagging::{
     TagViolationReportingMode, tag_violation_reporting_mode,
@@ -176,21 +177,21 @@ pub struct PartitionRoot {
     /// Invariant: max_size_of_allocated_bytes <= max_size_of_committed_pages.
     /// Since all operations on the atomic variables have relaxed semantics, we
     /// don't check these invariants with DCHECKs.
-    pub total_size_of_committed_pages: AtomicUsize,
-    pub max_size_of_committed_pages: AtomicUsize,
-    pub total_size_of_super_pages: AtomicUsize,
-    pub total_size_of_direct_mapped_pages: AtomicUsize,
-    pub total_size_of_allocated_bytes: AtomicUsize,
-    pub max_size_of_allocated_bytes: AtomicUsize,
+    pub total_size_of_committed_pages: atomic<usize, AtomicBaseTrue<usize>>,
+    pub max_size_of_committed_pages: atomic<usize, AtomicBaseTrue<usize>>,
+    pub total_size_of_super_pages: atomic<usize, AtomicBaseTrue<usize>>,
+    pub total_size_of_direct_mapped_pages: atomic<usize, AtomicBaseTrue<usize>>,
+    pub total_size_of_allocated_bytes: atomic<usize, AtomicBaseTrue<usize>>,
+    pub max_size_of_allocated_bytes: atomic<usize, AtomicBaseTrue<usize>>,
     /// Atomic, because system calls can be made without the lock held.
-    pub syscall_count: AtomicUsize,
-    pub syscall_total_time_ns: AtomicUsize,
+    pub syscall_count: atomic<usize, AtomicBaseTrue<usize>>,
+    pub syscall_total_time_ns: atomic<usize, AtomicBaseTrue<usize>>,
     /// TODO(https://crbug.com/475729821): Remove PDFium reference to this variable
     /// and rename this to `total_size_of_brp_quarantined_bytes`.
-    pub total_size_of_brp_quarantined_bytes: AtomicUsize,
-    pub total_count_of_brp_quarantined_slots: AtomicUsize,
-    pub cumulative_size_of_brp_quarantined_bytes: AtomicUsize,
-    pub cumulative_count_of_brp_quarantined_slots: AtomicUsize,
+    pub total_size_of_brp_quarantined_bytes: atomic<usize, AtomicBaseTrue<usize>>,
+    pub total_count_of_brp_quarantined_slots: atomic<usize, AtomicBaseTrue<usize>>,
+    pub cumulative_size_of_brp_quarantined_bytes: atomic<usize, AtomicBaseTrue<usize>>,
+    pub cumulative_count_of_brp_quarantined_slots: atomic<usize, AtomicBaseTrue<usize>>,
     /// Slot span memory which has been provisioned, and is currently unused as
     /// it's part of an empty SlotSpan. This is not clean memory, since it has
     /// either been used for a memory allocation, and/or contains freelist
@@ -221,14 +222,14 @@ pub struct PartitionRoot {
     pub thread_cache_construction_lock: Lock,
     pub scheduler_loop_quarantine_branch_capacity_in_bytes: usize,
     pub scheduler_loop_quarantine_root: SchedulerLoopQuarantineRoot,
-    pub scheduler_loop_quarantine: SchedulerLoopQuarantineBranch<0>,
-    pub scheduler_loop_quarantine_for_sanitized_object: SchedulerLoopQuarantineBranch<1>,
+    pub scheduler_loop_quarantine: GlobalSchedulerLoopQuarantineBranch,
+    pub scheduler_loop_quarantine_for_sanitized_object: SanitizedObjectSchedulerLoopQuarantineBranch,
     /// Not overriding the global one to only change it for this partition.
     pub now_maybe_overridden_for_testing: Option<unsafe extern "C" fn() -> usize>,
     pub next_root: *mut PartitionRoot,
     pub prev_root: *mut PartitionRoot,
-    pub intended_leak_size: AtomicUsize,
-    pub total_aligned_alloc_wasted_bytes: AtomicUsize,
+    pub intended_leak_size: atomic<usize, AtomicBaseTrue<usize>>,
+    pub total_aligned_alloc_wasted_bytes: atomic<usize, AtomicBaseTrue<usize>>,
 }
 
 /// Root settings accessed on fast paths.

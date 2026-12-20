@@ -10,17 +10,22 @@ use crate::lib::memory::{
     UniquePtrReducerTestSimplifyAtomicStoreUnencodableOffsetTest, allocator, make_unique,
 };
 use crate::lib::optional::optional;
-use crate::lib::string::basic_string;
+use crate::lib::string::string;
+use crate::src::base::template_meta_programming::list::List1GraphEmitter;
 use crate::src::codegen::atomic_memory_order::atomic_memory_order;
-use crate::src::compiler::turboshaft::assembler::{AssemblerOpInterface, GraphEmitterVariableReducer, ReducerBase};
+use crate::src::compiler::turboshaft::assembler::{
+    AssemblerData, AssemblerOpInterfaceLoadStoreSimplificationReducerGraphVisitor, AssemblerOpInterfaceVariableReducer,
+    EmitProjectionReducer,
+};
 use crate::src::compiler::turboshaft::index::OptionalOpIndex;
+use crate::src::compiler::turboshaft::load_store_simplification_reducer::LoadStoreSimplificationReducer;
 use crate::src::compiler::turboshaft::operations::{LoadOpKind, Opcode};
 use crate::src::compiler::turboshaft::representations::MemoryRepresentation;
 use crate::src::compiler::write_barrier_kind::WriteBarrierKind;
 use crate::src::objects::objects::Object;
 use crate::src::sandbox::trusted_pointer_tag::TRUSTED_POINTER_NULL_TAG;
-use crate::test_::unittests::compiler::turboshaft::call_runtime_unittest::Call;
-use crate::test_::unittests::compiler::turboshaft::reducer_test::{ReducerTest, TestInstance};
+use crate::test_::unittests::compiler::turboshaft::reducer_test::{Call, ReducerTest, TestInstance};
+use crate::test_::unittests::copies::src::compiler::turboshaft::assembler::AssemblerLoadStoreSimplificationReducer;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_reducer_test;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
@@ -29,7 +34,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
 
@@ -107,7 +112,13 @@ impl ReducerTestSimplifyAtomicStoreTaggedBaseZeroOffsetTest {
                 return;
             }
         }
-        TestInstance::run_load_store_simplification_reducer(test);
+        TestInstance::run_3::<
+            AssemblerLoadStoreSimplificationReducer,
+            LoadStoreSimplificationReducer<
+                EmitProjectionReducer<AssemblerOpInterfaceLoadStoreSimplificationReducerGraphVisitor>,
+            >,
+            List1GraphEmitter,
+        >(test);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::compare::<usize, u32>(
@@ -170,32 +181,20 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrReducerTestSimplifyAtomicStoreTaggedBaseZeroOffsetTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"ReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"SimplifyAtomicStoreTaggedBaseZeroOffset".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/turboshaft/load-store-address-hoisting-unittest.cc"
-                                .as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    187,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/turboshaft/load-store-address-hoisting-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                187,
+            ))
+            .0,
             get_type_id_reducer_test(),
             SuiteApiResolver::<ReducerTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/turboshaft/load-store-address-hoisting-unittest.cc".as_ptr(),
@@ -205,10 +204,16 @@ pub unsafe fn start_test_info() {
                 c"../../test/unittests/compiler/turboshaft/load-store-address-hoisting-unittest.cc".as_ptr(),
                 187,
             ),
-            UniquePtrReducerTestSimplifyAtomicStoreTaggedBaseZeroOffsetTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ReducerTestSimplifyAtomicStoreTaggedBaseZeroOffsetTest>>(TestFactoryImplVtable::<ReducerTestSimplifyAtomicStoreTaggedBaseZeroOffsetTest>::new_reducer_test_simplify_atomic_store_tagged_base_zero_offset_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrReducerTestSimplifyAtomicStoreTaggedBaseZeroOffsetTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<ReducerTestSimplifyAtomicStoreTaggedBaseZeroOffsetTest>,
+                    UniquePtrReducerTestSimplifyAtomicStoreTaggedBaseZeroOffsetTest,
+                >(TestFactoryImpl::<
+                    ReducerTestSimplifyAtomicStoreTaggedBaseZeroOffsetTest,
+                >::new_reducer_test_simplify_atomic_store_tagged_base_zero_offset_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -223,21 +228,18 @@ impl ReducerTestSimplifyAtomicStoreTaggedBaseZeroOffsetTestTestBodyClosure {
     #[inline]
     pub unsafe fn call(this: *const Self, asm: *mut TestInstance) {
         let tagged_base = TestInstance::get_parameter::<Object>(asm, 0).base;
-        let index = AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::bitcast_tagged_to_word_ptr(
-            &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
+        let index = AssemblerOpInterfaceVariableReducer::bitcast_tagged_to_word_ptr_2(
+            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
             TestInstance::get_parameter::<Object>(asm, 1),
         )
         .base;
-        let value = AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::word32_constant_i32(
-            &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
+        let value = AssemblerOpInterfaceVariableReducer::word32_constant_i32(
+            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
             42,
         )
         .base;
-        AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::store_optional_op_index_atomic_memory_order(
-            &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
+        AssemblerOpInterfaceVariableReducer::store_optional_op_index_atomic_memory_order_write_barrier_kind(
+            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
             tagged_base,
             OptionalOpIndex::from_op_index(index),
             value,
@@ -250,9 +252,8 @@ impl ReducerTestSimplifyAtomicStoreTaggedBaseZeroOffsetTestTestBodyClosure {
             false,
             TRUSTED_POINTER_NULL_TAG,
         );
-        AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::return_(
-            &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
+        AssemblerOpInterfaceVariableReducer::return_(
+            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
             tagged_base,
         );
     }
@@ -263,8 +264,7 @@ impl ReducerTestSimplifyAtomicStoreTaggedBaseZeroOffsetTest {
     pub unsafe fn construct(this: *mut Self) {
         ReducerTest::construct(this as *mut ReducerTest);
         *(this as *mut *const rt::Table) =
-            &raw const REDUCER_TEST_SIMPLIFY_ATOMIC_STORE_TAGGED_BASE_ZERO_OFFSET_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(REDUCER_TEST_SIMPLIFY_ATOMIC_STORE_TAGGED_BASE_ZERO_OFFSET_TEST_VTABLE);
     }
 
     #[inline]
@@ -301,12 +301,7 @@ pub static REDUCER_TEST_SIMPLIFY_ATOMIC_STORE_TAGGED_BASE_ZERO_OFFSET_TEST_VTABL
     },
 },));
 
-impl Call for ReducerTestSimplifyAtomicStoreTaggedBaseZeroOffsetTestTestBodyClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, asm: *mut TestInstance) {
-        ReducerTestSimplifyAtomicStoreTaggedBaseZeroOffsetTestTestBodyClosure::call(this, asm)
-    }
-}
+rt::forward!(ReducerTestSimplifyAtomicStoreTaggedBaseZeroOffsetTestTestBodyClosure as Call: call(this: *const Self, asm: *mut TestInstance) = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -410,7 +405,13 @@ impl ReducerTestSimplifyAtomicStoreScaledIndexAndOffsetTest {
                 return;
             }
         }
-        TestInstance::run_load_store_simplification_reducer(test);
+        TestInstance::run_3::<
+            AssemblerLoadStoreSimplificationReducer,
+            LoadStoreSimplificationReducer<
+                EmitProjectionReducer<AssemblerOpInterfaceLoadStoreSimplificationReducerGraphVisitor>,
+            >,
+            List1GraphEmitter,
+        >(test);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::compare::<usize, u32>(
@@ -501,32 +502,20 @@ pub static REDUCER_TEST_SIMPLIFY_ATOMIC_STORE_SCALED_INDEX_AND_OFFSET_TEST_TEST_
 
 pub unsafe fn start_reducer_test_simplify_atomic_store_scaled_index_and_offset_test_test_info() {
     *REDUCER_TEST_SIMPLIFY_ATOMIC_STORE_SCALED_INDEX_AND_OFFSET_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrReducerTestSimplifyAtomicStoreScaledIndexAndOffsetTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"ReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"SimplifyAtomicStoreScaledIndexAndOffset".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/turboshaft/load-store-address-hoisting-unittest.cc"
-                                .as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    207,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/turboshaft/load-store-address-hoisting-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                207,
+            ))
+            .0,
             get_type_id_reducer_test(),
             SuiteApiResolver::<ReducerTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/turboshaft/load-store-address-hoisting-unittest.cc".as_ptr(),
@@ -536,10 +525,16 @@ pub unsafe fn start_reducer_test_simplify_atomic_store_scaled_index_and_offset_t
                 c"../../test/unittests/compiler/turboshaft/load-store-address-hoisting-unittest.cc".as_ptr(),
                 207,
             ),
-            UniquePtrReducerTestSimplifyAtomicStoreScaledIndexAndOffsetTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ReducerTestSimplifyAtomicStoreScaledIndexAndOffsetTest>>(TestFactoryImplVtable::<ReducerTestSimplifyAtomicStoreScaledIndexAndOffsetTest>::new_reducer_test_simplify_atomic_store_scaled_index_and_offset_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrReducerTestSimplifyAtomicStoreScaledIndexAndOffsetTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<ReducerTestSimplifyAtomicStoreScaledIndexAndOffsetTest>,
+                    UniquePtrReducerTestSimplifyAtomicStoreScaledIndexAndOffsetTest,
+                >(TestFactoryImpl::<
+                    ReducerTestSimplifyAtomicStoreScaledIndexAndOffsetTest,
+                >::new_reducer_test_simplify_atomic_store_scaled_index_and_offset_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -553,27 +548,23 @@ pub struct ReducerTestSimplifyAtomicStoreScaledIndexAndOffsetTestTestBodyClosure
 impl ReducerTestSimplifyAtomicStoreScaledIndexAndOffsetTestTestBodyClosure {
     #[inline]
     pub unsafe fn call(this: *const Self, asm: *mut TestInstance) {
-        let raw_base = AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::bitcast_tagged_to_word_ptr(
-            &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
+        let raw_base = AssemblerOpInterfaceVariableReducer::bitcast_tagged_to_word_ptr_2(
+            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
             TestInstance::get_parameter::<Object>(asm, 0),
         )
         .base;
-        let index = AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::bitcast_tagged_to_word_ptr(
-            &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
+        let index = AssemblerOpInterfaceVariableReducer::bitcast_tagged_to_word_ptr_2(
+            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
             TestInstance::get_parameter::<Object>(asm, 1),
         )
         .base;
-        let value = AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::word32_constant_i32(
-            &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
+        let value = AssemblerOpInterfaceVariableReducer::word32_constant_i32(
+            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
             42,
         )
         .base;
-        AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::store_optional_op_index_atomic_memory_order(
-            &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
+        AssemblerOpInterfaceVariableReducer::store_optional_op_index_atomic_memory_order_write_barrier_kind(
+            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
             raw_base,
             OptionalOpIndex::from_op_index(index),
             value,
@@ -586,9 +577,8 @@ impl ReducerTestSimplifyAtomicStoreScaledIndexAndOffsetTestTestBodyClosure {
             false,
             TRUSTED_POINTER_NULL_TAG,
         );
-        AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::return_(
-            &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
+        AssemblerOpInterfaceVariableReducer::return_(
+            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
             TestInstance::get_parameter::<Object>(asm, 0).base,
         );
     }
@@ -599,8 +589,7 @@ impl ReducerTestSimplifyAtomicStoreScaledIndexAndOffsetTest {
     pub unsafe fn construct(this: *mut Self) {
         ReducerTest::construct(this as *mut ReducerTest);
         *(this as *mut *const rt::Table) =
-            &raw const REDUCER_TEST_SIMPLIFY_ATOMIC_STORE_SCALED_INDEX_AND_OFFSET_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(REDUCER_TEST_SIMPLIFY_ATOMIC_STORE_SCALED_INDEX_AND_OFFSET_TEST_VTABLE);
     }
 
     #[inline]
@@ -637,12 +626,7 @@ pub static REDUCER_TEST_SIMPLIFY_ATOMIC_STORE_SCALED_INDEX_AND_OFFSET_TEST_VTABL
     },
 },));
 
-impl Call for ReducerTestSimplifyAtomicStoreScaledIndexAndOffsetTestTestBodyClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, asm: *mut TestInstance) {
-        ReducerTestSimplifyAtomicStoreScaledIndexAndOffsetTestTestBodyClosure::call(this, asm)
-    }
-}
+rt::forward!(ReducerTestSimplifyAtomicStoreScaledIndexAndOffsetTestTestBodyClosure as Call: call(this: *const Self, asm: *mut TestInstance) = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -716,7 +700,13 @@ impl ReducerTestSimplifyAtomicStoreUnencodableOffsetTest {
                 return;
             }
         }
-        TestInstance::run_load_store_simplification_reducer(test);
+        TestInstance::run_3::<
+            AssemblerLoadStoreSimplificationReducer,
+            LoadStoreSimplificationReducer<
+                EmitProjectionReducer<AssemblerOpInterfaceLoadStoreSimplificationReducerGraphVisitor>,
+            >,
+            List1GraphEmitter,
+        >(test);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::compare::<usize, u32>(
@@ -780,32 +770,20 @@ pub static REDUCER_TEST_SIMPLIFY_ATOMIC_STORE_UNENCODABLE_OFFSET_TEST_TEST_INFO:
 
 pub unsafe fn start_reducer_test_simplify_atomic_store_unencodable_offset_test_test_info() {
     *REDUCER_TEST_SIMPLIFY_ATOMIC_STORE_UNENCODABLE_OFFSET_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrReducerTestSimplifyAtomicStoreUnencodableOffsetTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"ReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"SimplifyAtomicStoreUnencodableOffset".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/turboshaft/load-store-address-hoisting-unittest.cc"
-                                .as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    229,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/turboshaft/load-store-address-hoisting-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                229,
+            ))
+            .0,
             get_type_id_reducer_test(),
             SuiteApiResolver::<ReducerTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/turboshaft/load-store-address-hoisting-unittest.cc".as_ptr(),
@@ -815,10 +793,16 @@ pub unsafe fn start_reducer_test_simplify_atomic_store_unencodable_offset_test_t
                 c"../../test/unittests/compiler/turboshaft/load-store-address-hoisting-unittest.cc".as_ptr(),
                 229,
             ),
-            UniquePtrReducerTestSimplifyAtomicStoreUnencodableOffsetTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ReducerTestSimplifyAtomicStoreUnencodableOffsetTest>>(TestFactoryImplVtable::<ReducerTestSimplifyAtomicStoreUnencodableOffsetTest>::new_reducer_test_simplify_atomic_store_unencodable_offset_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrReducerTestSimplifyAtomicStoreUnencodableOffsetTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<ReducerTestSimplifyAtomicStoreUnencodableOffsetTest>,
+                    UniquePtrReducerTestSimplifyAtomicStoreUnencodableOffsetTest,
+                >(TestFactoryImpl::<
+                    ReducerTestSimplifyAtomicStoreUnencodableOffsetTest,
+                >::new_reducer_test_simplify_atomic_store_unencodable_offset_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -832,27 +816,23 @@ pub struct ReducerTestSimplifyAtomicStoreUnencodableOffsetTestTestBodyClosure {
 impl ReducerTestSimplifyAtomicStoreUnencodableOffsetTestTestBodyClosure {
     #[inline]
     pub unsafe fn call(this: *const Self, asm: *mut TestInstance) {
-        let raw_base = AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::bitcast_tagged_to_word_ptr(
-            &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
+        let raw_base = AssemblerOpInterfaceVariableReducer::bitcast_tagged_to_word_ptr_2(
+            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
             TestInstance::get_parameter::<Object>(asm, 0),
         )
         .base;
-        let index = AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::bitcast_tagged_to_word_ptr(
-            &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
+        let index = AssemblerOpInterfaceVariableReducer::bitcast_tagged_to_word_ptr_2(
+            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
             TestInstance::get_parameter::<Object>(asm, 1),
         )
         .base;
-        let value = AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::word32_constant_i32(
-            &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
+        let value = AssemblerOpInterfaceVariableReducer::word32_constant_i32(
+            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
             42,
         )
         .base;
-        AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::store_optional_op_index_atomic_memory_order(
-            &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
+        AssemblerOpInterfaceVariableReducer::store_optional_op_index_atomic_memory_order_write_barrier_kind(
+            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
             raw_base,
             OptionalOpIndex::from_op_index(index),
             value,
@@ -865,9 +845,8 @@ impl ReducerTestSimplifyAtomicStoreUnencodableOffsetTestTestBodyClosure {
             false,
             TRUSTED_POINTER_NULL_TAG,
         );
-        AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::return_(
-            &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
+        AssemblerOpInterfaceVariableReducer::return_(
+            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
             TestInstance::get_parameter::<Object>(asm, 0).base,
         );
     }
@@ -878,7 +857,7 @@ impl ReducerTestSimplifyAtomicStoreUnencodableOffsetTest {
     pub unsafe fn construct(this: *mut Self) {
         ReducerTest::construct(this as *mut ReducerTest);
         *(this as *mut *const rt::Table) =
-            &raw const REDUCER_TEST_SIMPLIFY_ATOMIC_STORE_UNENCODABLE_OFFSET_TEST_VTABLE.0.0.slots as *const rt::Table;
+            rt::table!(REDUCER_TEST_SIMPLIFY_ATOMIC_STORE_UNENCODABLE_OFFSET_TEST_VTABLE);
     }
 
     #[inline]
@@ -915,9 +894,4 @@ pub static REDUCER_TEST_SIMPLIFY_ATOMIC_STORE_UNENCODABLE_OFFSET_TEST_VTABLE: rt
     },
 },));
 
-impl Call for ReducerTestSimplifyAtomicStoreUnencodableOffsetTestTestBodyClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, asm: *mut TestInstance) {
-        ReducerTestSimplifyAtomicStoreUnencodableOffsetTestTestBodyClosure::call(this, asm)
-    }
-}
+rt::forward!(ReducerTestSimplifyAtomicStoreUnencodableOffsetTestTestBodyClosure as Call: call(this: *const Self, asm: *mut TestInstance) = Self::call);

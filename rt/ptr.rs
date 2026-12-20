@@ -35,6 +35,10 @@ pub fn upcast_or_null<T, P>(p: *mut P, n: usize) -> *mut T {
     if n != 0 && p.is_null() { core::ptr::null_mut() } else { byte_offset(p, n as isize) }
 }
 
+/// The base class that stands behind the first one, `First`, of an object: C++'s conversion to it where generic code doesn't know the object's class.
+#[inline(always)]
+pub unsafe fn base_after<First, Whole, Base>(p: *mut Whole) -> *mut Base { p.cast::<u8>().add(size_of::<First>()).cast::<Base>() }
+
 /// `a - b`, in objects. The distance has to be a whole number of them, as in C++.
 #[inline(always)]
 pub fn ptr_diff<T>(a: *const T, b: *const T) -> isize {

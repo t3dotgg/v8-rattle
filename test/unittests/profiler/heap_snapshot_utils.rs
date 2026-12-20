@@ -6,10 +6,10 @@
 
 use crate::imports::strcmp;
 use crate::include::v8_profiler;
-use crate::lib::deque::{DequeIteratorHeapEntryRef, deque, eq};
+use crate::lib::deque::{__deque_iterator, deque, eq};
 use crate::lib::memory::allocator;
 use crate::lib::optional::{NULLOPT, optional};
-use crate::lib::string::basic_string;
+use crate::lib::string::string;
 use crate::src::execution::isolate::Isolate;
 use crate::src::heap::cppgc_internal::heap_object_header::HeapObjectHeader;
 use crate::src::heap::heap::Heap;
@@ -25,13 +25,13 @@ pub unsafe fn get_entry_for<T: Copy>(
     snapshot: *mut HeapSnapshot,
     object: *const T,
 ) -> *const HeapEntry {
-    get_entry_for_heap_object_header(isolate, snapshot, HeapObjectHeader::from_object_2(object as *const rt::c_void))
+    get_entry_for_heap_object_header(isolate, snapshot, HeapObjectHeader::from_object(object as *const rt::c_void))
 }
 
 pub unsafe fn get_named_edge(entry: *const HeapEntry, name: *const i8) -> *const HeapGraphEdge {
     let mut i: i32 = 0;
     while i < HeapEntry::children_count(entry) {
-        let edge = HeapEntry::child_const(entry, i);
+        let edge = HeapEntry::child(entry, i);
         match HeapGraphEdge::type_(edge) {
             HeapGraphEdgeType::ContextVariable
             | HeapGraphEdgeType::Property
@@ -52,7 +52,7 @@ pub unsafe fn get_named_edge(entry: *const HeapEntry, name: *const i8) -> *const
 pub unsafe fn find_first_edge_to(from: *const HeapEntry, to: *const HeapEntry) -> *const HeapGraphEdge {
     let mut i: i32 = 0;
     while i < HeapEntry::children_count(from) {
-        let edge = HeapEntry::child_const(from, i);
+        let edge = HeapEntry::child(from, i);
         if HeapGraphEdge::to(edge) as *const HeapEntry == to {
             return edge;
         }
@@ -75,9 +75,9 @@ pub unsafe fn get_entry_by_name(
     name: *const i8,
     mut type_: optional<HeapEntryType>,
 ) -> *const HeapEntry {
-    let range = HeapSnapshot::entries(snapshot);
-    let mut begin = deque::<HeapEntry>::begin::<12>(range);
-    let end = deque::<HeapEntry>::end::<12>(range);
+    let range = HeapSnapshot::entries_mut(snapshot);
+    let mut begin = deque::<HeapEntry>::begin_mut::<12>(range);
+    let end = deque::<HeapEntry>::end_mut::<12>(range);
     while !eq::<HeapEntry>(begin, end) {
         let entry = begin.deref() as *const HeapEntry;
         if strcmp(HeapEntry::name(entry), name) == 0
@@ -86,7 +86,7 @@ pub unsafe fn get_entry_by_name(
         {
             return entry;
         }
-        DequeIteratorHeapEntryRef::inc::<12>(&raw mut begin);
+        __deque_iterator::<HeapEntry, *mut HeapEntry, *mut *mut HeapEntry>::inc::<12>(&raw mut begin);
     }
     std::ptr::null::<HeapEntry>()
 }
@@ -107,15 +107,11 @@ pub unsafe fn get_int_edge(node: *const HeapEntry, name: *const i8) -> optional<
     if value_edge.is_null() || !matches!(HeapEntry::type_(HeapGraphEdge::to(value_edge)), HeapEntryType::String) {
         return optional::<i32>::from_nullopt_t_nullopt_t(NULLOPT);
     }
-    {
-        rt::temp!(t, basic_string<i8>);
-        <basic_string<i8>>::construct_with_s(
-            t.p(),
-            HeapEntry::name(HeapGraphEdge::to(value_edge)),
-            rt::zeroed!(allocator<i8>),
-        );
-        optional::<i32>::from_v(stoi(t.live(), std::ptr::null_mut::<usize>(), 10))
-    }
+    optional::from_v(stoi(
+        &rt::scoped(string::with_s(HeapEntry::name(HeapGraphEdge::to(value_edge)), rt::zeroed!(allocator<i8>))).0,
+        std::ptr::null_mut::<usize>(),
+        10,
+    ))
 }
 
 pub unsafe fn get_bool_edge(node: *const HeapEntry, name: *const i8) -> optional<bool> {
@@ -149,8 +145,10 @@ pub unsafe fn get_entry_for_heap_object(
 }
 
 pub unsafe fn get_entry_for_usize(isolate: *mut Isolate, snapshot: *mut HeapSnapshot, addr: usize) -> *const HeapEntry {
-    let id =
-        HeapObjectsMap::find_entry(HeapProfiler::heap_object_map(Heap::heap_profiler(Isolate::heap(isolate))), addr);
+    let id = HeapObjectsMap::find_entry(
+        HeapProfiler::heap_object_map(Heap::heap_profiler(Isolate::heap_mut(isolate))),
+        addr,
+    );
     if id == v8_profiler::HeapProfiler::UNKNOWN_OBJECT_ID {
         return std::ptr::null::<HeapEntry>();
     }

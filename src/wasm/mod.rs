@@ -4,7 +4,7 @@ pub mod baseline;
 pub mod basic_block_calculator;
 #[cfg(feature = "v8")]
 pub mod branch_hint_map;
-#[cfg(feature = "testing")]
+#[cfg(feature = "wasm_api")]
 pub mod c_api;
 #[cfg(feature = "v8")]
 pub mod canonical_types;
@@ -18,6 +18,8 @@ pub mod compilation_hints_generation;
 pub mod constant_expression;
 #[cfg(feature = "v8")]
 pub mod constant_expression_interface;
+#[cfg(feature = "wasm_api")]
+pub mod copies;
 #[cfg(feature = "v8")]
 pub mod decoder;
 #[cfg(feature = "v8")]
@@ -68,7 +70,7 @@ pub mod struct_types;
 pub mod turboshaft_graph_interface;
 #[cfg(feature = "v8")]
 pub mod value_type;
-#[cfg(feature = "testing")]
+#[cfg(feature = "v8")]
 pub mod wasm_arguments;
 #[cfg(feature = "v8")]
 pub mod wasm_builtin_list;

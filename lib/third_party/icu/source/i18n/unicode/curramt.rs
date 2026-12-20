@@ -15,7 +15,6 @@
 
 use crate::lib::third_party::icu::source::i18n::unicode::measure::Measure;
 
-/// *
 ///
 /// A currency together with a numeric amount, such as 200 USD.
 ///

@@ -7,47 +7,36 @@
 //
 //===----------------------------------------------------------------------===//
 //
-//===----------------------------------------------------------------------===//
-//
-// Part of the LLVM Project, under the Apache License v2.0 with LLVM Exceptions.
-// See https://llvm.org/LICENSE.txt for license information.
-// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
-//
-//===----------------------------------------------------------------------===//
-//
-// From third_party/libc++/src/include/__memory/allocation_guard.h, third_party/libc++/src/include/__memory/allocator_traits.h, third_party/libc++/src/include/__memory/assume_aligned.h, third_party/libc++/src/include/__memory/construct_at.h, third_party/libc++/src/include/__memory/shared_ptr.h, third_party/libc++/src/include/__memory/temp_value.h, third_party/libc++/src/include/__memory/uninitialized_algorithms.h, third_party/libc++/src/include/__memory/unique_ptr.h
+// From third_party/libc++/src/include/__memory/allocation_guard.h, third_party/libc++/src/include/__memory/allocator_traits.h, third_party/libc++/src/include/__memory/assume_aligned.h, third_party/libc++/src/include/__memory/construct_at.h, third_party/libc++/src/include/__memory/shared_ptr.h, third_party/libc++/src/include/__memory/uninitialized_algorithms.h, third_party/libc++/src/include/__memory/unique_ptr.h
 
 use crate::imports::__get_deleter;
+use crate::include::cppgc::internal::pointer_policies::StrongPersistentPolicy;
+use crate::include::cppgc::persistent::BasicPersistent;
 use crate::include::v8_function::Function;
+use crate::include::v8_inspector::StringBuffer;
 use crate::include::v8_isolate::Isolate;
 use crate::include::v8_local_handle::Local;
-use crate::include::v8_primitive::{Boolean, Integer, String};
-use crate::lib::filesystem::path;
-use crate::lib::fstream::basic_ofstream;
+use crate::lib::algorithm::{__rewrap_iter, __unwrap_iter, __unwrap_iter_impl, __unwrap_range};
+use crate::lib::fstream::ofstream;
 use crate::lib::functional::{__policy_storage, function};
-use crate::lib::hash_table::HashNodeCallReaction;
-use crate::lib::map::{__map_iterator, ne};
+use crate::lib::hash_table::{
+    HashNodeCallReaction, HashNodeInstructionStatisticsEntry, HashNodeTestSuite, __hash_node_destructor,
+};
+use crate::lib::map::{MapIteratorU32U32, ne};
 use crate::lib::memory::{
-    AllocationGuardFrontendChannelImpl, AllocationGuardFuncData, AllocationGuardI8PairListNodeAllocator,
-    AllocationGuardManagedData, AllocationGuardU16, AllocatorDestroyRangeReversePath,
-    AllocatorDestroyRangeReverseU32PairU32, AllocatorI32ValueTypeTreeNodeDevToolsSession,
-    AllocatorTraitsStringBasicString, AllocatorU16VectorValueTypeTreeNode, AllocatorU32PairU32, ConstUniquePtr,
-    SharedPtrEmplaceVtable, SharedPtrEmplaceVtable_2, SharedPtrPointerCardinalityInterface,
+    AllocationGuardFrontendChannelImpl, AllocationGuardI8Pair, AllocationGuardU16, AllocatorDestroyRangeReverse,
+    AllocatorDestroyRangeReverseU32PairU32, SharedPtrEmplaceVtable, SharedPtrPointerCardinalityInterface,
     SharedPtrPointerExpectation, SharedPtrPointerVtableCardinalityInterface, SharedPtrPointerVtableExpectation,
-    UniquePtrAbstractSocketWriter, UniquePtrAccountingAllocator, UniquePtrActiveSystemPagesTestAddFullBitsetTest,
-    UniquePtrActiveSystemPagesTestAddTest, UniquePtrActiveSystemPagesTestAddUnalignedRangeTest,
-    UniquePtrActiveSystemPagesTestClearTest, UniquePtrActiveSystemPagesTestReduceFullBitsetTest,
-    UniquePtrActiveSystemPagesTestReduceTest, UniquePtrAsyncTask, UniquePtrBasicSlotSetInsertAndLookup1Test,
-    UniquePtrBasicSlotSetInsertAndLookup2Test, UniquePtrBasicSlotSetIterateFromHalfwayTest,
-    UniquePtrBasicSlotSetIterateTest, UniquePtrBasicSlotSetRemoveRangeTest, UniquePtrBasicSlotSetRemoveTest,
-    UniquePtrBytesAndDurationTestClearTest, UniquePtrBytesAndDurationTestEmptyTest,
-    UniquePtrBytesAndDurationTestInitialAsAverageTest, UniquePtrBytesAndDurationTestMakeBytesAndDurationTest,
-    UniquePtrBytesAndDurationTestMaxSpeedTest, UniquePtrBytesAndDurationTestMinSpeedTest,
-    UniquePtrBytesAndDurationTestRingBufferAverageTest, UniquePtrBytesAndDurationTestSelectedDurationTest,
-    UniquePtrDeathTestFactory, UniquePtrDispatchResponseTask, UniquePtrExecuteStringTask,
-    UniquePtrExecuteWrappedStringTask, UniquePtrExpectation, UniquePtrExpectationTreeNode, UniquePtrFuzzerSupport,
-    UniquePtrI32ValueTypeTreeNodeContext, UniquePtrI32ValueTypeTreeNodeDevToolsSession,
-    UniquePtrI32ValueTypeTreeNodeU32I32ValueTypeTreeNodeAllocatorTreeNodeDestructor, UniquePtrI8ArrayConst,
+    UniquePtrActiveSystemPagesTestAddFullBitsetTest, UniquePtrActiveSystemPagesTestAddTest,
+    UniquePtrActiveSystemPagesTestAddUnalignedRangeTest, UniquePtrActiveSystemPagesTestClearTest,
+    UniquePtrActiveSystemPagesTestReduceFullBitsetTest, UniquePtrActiveSystemPagesTestReduceTest, UniquePtrArray_2,
+    UniquePtrBasicSlotSetInsertAndLookup1Test, UniquePtrBasicSlotSetInsertAndLookup2Test,
+    UniquePtrBasicSlotSetIterateFromHalfwayTest, UniquePtrBasicSlotSetIterateTest,
+    UniquePtrBasicSlotSetRemoveRangeTest, UniquePtrBasicSlotSetRemoveTest, UniquePtrBytesAndDurationTestClearTest,
+    UniquePtrBytesAndDurationTestEmptyTest, UniquePtrBytesAndDurationTestInitialAsAverageTest,
+    UniquePtrBytesAndDurationTestMakeBytesAndDurationTest, UniquePtrBytesAndDurationTestMaxSpeedTest,
+    UniquePtrBytesAndDurationTestMinSpeedTest, UniquePtrBytesAndDurationTestRingBufferAverageTest,
+    UniquePtrBytesAndDurationTestSelectedDurationTest, UniquePtrDefaultDelete, UniquePtrExpectation, UniquePtrFn,
     UniquePtrIncrementalMarkingScheduleTestAheadOfScheduleReturnsMinimumDurationTest,
     UniquePtrIncrementalMarkingScheduleTestAheadOfScheduleReturnsMinimumDurationZeroStepTest,
     UniquePtrIncrementalMarkingScheduleTestBehindScheduleReturnsDeltaTest,
@@ -55,25 +44,9 @@ use crate::lib::memory::{
     UniquePtrIncrementalMarkingScheduleTestFirstStepReturnsDefaultDurationTest,
     UniquePtrIncrementalMarkingScheduleTestGetCurrentStepInfoTest,
     UniquePtrIncrementalMarkingScheduleTestNoTimePassedReturnsMinimumDurationTest,
-    UniquePtrIncrementalMarkingScheduleTestOracleDoesntExccedMaximumStepDurationTest, UniquePtrInspectable,
-    UniquePtrInspectorIsolateData, UniquePtrNodePtrArray, UniquePtrSendMessageTask, UniquePtrSendMessageToBackendTask,
-    UniquePtrSetTimeoutTask_2, UniquePtrSetupGlobalTask, UniquePtrSmoothedBytesAndDurationUpdateTest,
-    UniquePtrSmoothedBytesAndDurationZeroDeltaTest, UniquePtrStringBasicString, UniquePtrStringBuffer,
-    UniquePtrStringBufferImpl, UniquePtrStringHashValueTypeHashNodeTestSuite,
-    UniquePtrStringValueTypeTreeNodeTypeParameterizedTestSuiteInfo, UniquePtrStringstream, UniquePtrSyncTask,
-    UniquePtrTaskRunnerTask, UniquePtrTaskWrapper, UniquePtrTestInfoPtr, UniquePtrThreadStructUniquePtrTupleFn,
-    UniquePtrU16VectorValueTypeTreeNode, UniquePtrUntypedFunctionMockerBase,
-    UniquePtrUsizeHashValueTypeHashNodeCallReaction, UniquePtrVoidPtrValueTypeTreeNodeMockObjectState,
-    UniquePtrWasmCapiCallbacksTestGCTest, UniquePtrWasmCapiCallbacksTestTrapTest,
-    UniquePtrWasmCapiTestCapiFunctionLifetimesTest, UniquePtrWasmCapiTestDirectCallCapiFunctionTest,
-    UniquePtrWasmCapiTestDirectCallCapiFunctionWithManyArgsTest, UniquePtrWasmCapiTestFuncRefCallbackAndReturnTest,
-    UniquePtrWasmCapiTestGlobalsTest, UniquePtrWasmCapiTestHostRefTest, UniquePtrWasmCapiTestInstanceFinalizationTest,
-    UniquePtrWasmCapiTestMemoryTest, UniquePtrWasmCapiTestMultiReturnTest,
-    UniquePtrWasmCapiTestMultiStoresOneThreadTest, UniquePtrWasmCapiTestRecursionTest,
-    UniquePtrWasmCapiTestReflectTest, UniquePtrWasmCapiTestRegressionsTest, UniquePtrWasmCapiTestSerializeTest,
-    UniquePtrWasmCapiTestStartupErrorsTest, UniquePtrWasmCapiTestTableTest, UniquePtrWasmCapiTestThreadsTest,
-    UniquePtrWasmCapiTestTrapsTest, UniquePtrWasmModule, UniquePtrWasmOpcodeHashValueTypeHashNode,
-    UniquePtrWasmOpcodeValueTypeTreeNode, UniquePtrWorkListTestClearTest, UniquePtrWorkListTestCreateEmptyTest,
+    UniquePtrIncrementalMarkingScheduleTestOracleDoesntExccedMaximumStepDurationTest,
+    UniquePtrSmoothedBytesAndDurationUpdateTest, UniquePtrSmoothedBytesAndDurationZeroDeltaTest, UniquePtrU16ValueType,
+    UniquePtrUntypedFunctionMockerBase, UniquePtrWorkListTestClearTest, UniquePtrWorkListTestCreateEmptyTest,
     UniquePtrWorkListTestFlushToGlobalPopSegmentTest, UniquePtrWorkListTestFlushToGlobalPushSegmentTest,
     UniquePtrWorkListTestGlobalUpdateNullTest, UniquePtrWorkListTestGlobalUpdateTest,
     UniquePtrWorkListTestLocalClearTest, UniquePtrWorkListTestLocalPushPopTest,
@@ -82,64 +55,44 @@ use crate::lib::memory::{
     UniquePtrWorkListTestSegmentCreateTest, UniquePtrWorkListTestSegmentIsEmptyTest,
     UniquePtrWorkListTestSegmentIsFullTest, UniquePtrWorkListTestSegmentPushPopTest,
     UniquePtrWorkListTestSegmentPushTest, UniquePtrWorkListTestSegmentUpdateFalseTest,
-    UniquePtrWorkListTestSegmentUpdateTest, UniquePtrWorkListTestSingleSegmentStealTest, UniquePtrWorklistSegment,
-    UniquePtrZone, __allocator_destroy, __destruct_n, __shared_weak_count, __temp_value, allocator, allocator_traits,
-    construct_at, default_delete, enable_shared_from_this, shared_ptr, shared_ptr_shared_ptr_default_delete,
-    unique_ptr, unique_ptr_2,
+    UniquePtrWorkListTestSegmentUpdateTest, UniquePtrWorkListTestSingleSegmentStealTest, __destruct_n,
+    __shared_ptr_emplace, __shared_weak_count, __temporary_buffer_deleter, allocator, allocator_traits, construct_at,
+    default_delete, enable_shared_from_this, shared_ptr, shared_ptr_shared_ptr_default_delete, unique_ptr,
+    unique_ptr_2,
 };
-use crate::lib::sstream::basic_stringstream;
-use crate::lib::string::basic_string;
-use crate::lib::tree::{TreeIteratorU32U32, TreeNodeU32I32, TreeNodeU32U32, TreeTreeDeleterU32U32PairAllocator};
-use crate::lib::tuple::{tuple, tuple_5};
+use crate::lib::sstream::stringstream;
+use crate::lib::string::string;
+use crate::lib::tree::{
+    TreeDeleterU32U32Pair, TreeNodeContext, TreeNodeDevToolsSession, TreeNodeI32Map, TreeNodeMockObjectState,
+    TreeNodeTypeParameterizedTestSuiteInfo, TreeNodeU32I32, TreeNodeU32U32, __tree_node, __tree_node_destructor,
+};
+use crate::lib::tuple::{tuple_0, tuple_1, tuple_1_2};
 use crate::lib::typeinfo::type_info;
 use crate::lib::utility::{
-    PairI32ConstDevToolsSession, PairU16VectorConst, __exception_guard_noexceptions, __make_exception_guard, pair,
-    piecewise_construct_t,
+    PairU16Const, __exception_guard_noexceptions, __make_exception_guard, pair, piecewise_construct_t,
 };
-use crate::lib::vector::VectorU16Allocator;
+use crate::lib::vector::vector;
+use crate::opaque::ValueTypeModuleU16;
 use crate::src::base::platform::semaphore::Semaphore;
+use crate::src::compiler::node::Node;
 use crate::src::heap::base::worklist::WorklistSegment;
-use crate::src::wasm::c_api::{
-    FuncData, FuncDataKind, ManagedData, StoreImpl, wasm_config_t, wasm_exporttype_t, wasm_extern_t, wasm_externtype_t,
-    wasm_frame_t, wasm_functype_t, wasm_globaltype_t, wasm_importtype_t, wasm_memorytype_t, wasm_ref_t,
-    wasm_tabletype_t, wasm_trap_t, wasm_valtype_t,
-};
+use crate::src::wasm::wasm_module::WasmModule;
 use crate::src::wasm::wasm_value::WasmValue;
-use crate::src::zone::accounting_allocator::{AccountingAllocator, AccountingAllocatorVtable};
-use crate::src::zone::zone::Zone;
-use crate::test_::common::copies::lib::sstream::BasicStringstreamVtable;
+use crate::test_::common::copies::lib::sstream::StringstreamVtable;
 use crate::test_::fuzzer::fuzzer_support::FuzzerSupport;
-use crate::test_::inspector::frontend_channel::{
-    FrontendChannelImpl, FrontendChannelImplVtable, SendMessageTask, SendMessageTaskVtable,
-};
-use crate::test_::inspector::isolate_data::{
-    Inspectable, InspectableVtable, InspectorIsolateData, InspectorIsolateDataVtable, IsolateDeleter, SetupGlobalTask,
-    SetupGlobalTaskVtable, StringBufferImpl, StringBufferImplVtable,
-};
-use crate::test_::inspector::task_runner::{TaskRunner, TaskRunnerTask, TaskRunnerTaskVtable};
+use crate::test_::inspector::devtools_session::DevToolsSession;
+use crate::test_::inspector::frontend_channel::{FrontendChannelImpl, SendMessageTask};
+use crate::test_::inspector::isolate_data::{Inspectable, InspectorIsolateData, IsolateDeleter, StringBufferImpl};
+use crate::test_::inspector::task_runner::{TaskRunner, TaskRunnerTask};
 use crate::test_::inspector::tasks::{
-    AsyncTask, AsyncTaskVtable, DispatchResponseTask, DispatchResponseTaskVtable, ExecuteStringTask,
-    ExecuteStringTaskVtable, ExecuteWrappedStringTask, ExecuteWrappedStringTaskVtable, SendMessageToBackendTask,
-    SendMessageToBackendTaskVtable, SetTimeoutTask, SetTimeoutTaskVtable, SyncTask, SyncTaskVtable, TaskWrapper,
-    TaskWrapperVtable,
+    AsyncTask, DispatchResponseTask, ExecuteStringTask, ExecuteWrappedStringTask, SendMessageToBackendTask,
+    SetTimeoutTask, SyncTask, TaskWrapper,
 };
 use crate::test_::unittests::heap::base::worklist_unittest::SomeObject;
-use crate::third_party::googletest::src::googlemock::include::gmock::gmock_cardinalities::{
-    CardinalityInterface, CardinalityInterfaceVtable,
-};
+use crate::third_party::googletest::src::googlemock::include::gmock::gmock_cardinalities::CardinalityInterface;
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_spec_builders::{CallReaction, Expectation};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::TestInfo;
-use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_death_test_internal::{
-    DeathTestFactory, DeathTestFactoryVtable,
-};
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::EditType;
-use crate::third_party::googletest::src::googletest::src::gtest_internal::{
-    AbstractSocketWriter, AbstractSocketWriterVtable,
-};
-use crate::third_party::wasm_api::wasm::{
-    Config, Engine, ExportType, Extern, ExternType, Foreign, Frame, Func, FuncType, Global, GlobalType, ImportType,
-    Instance, Memory, MemoryType, Module, Ref, Shared, Store, Table, TableType, Trap, ValType, destroyer,
-};
 
 /// Helper class to allocate memory using an Allocator in an exception safe
 /// manner.
@@ -160,11 +113,9 @@ use crate::third_party::wasm_api::wasm::{
 ///
 /// This is similar to a unique_ptr, except it's easier to use with a
 /// custom allocator.
-impl rt::Destroy for AllocationGuardI8PairListNodeAllocator {
+impl rt::Destroy for AllocationGuardI8Pair {
     #[inline(always)]
-    unsafe fn destroy(this: *mut AllocationGuardI8PairListNodeAllocator) {
-        AllocationGuardI8PairListNodeAllocator::destroy(this)
-    }
+    unsafe fn destroy(this: *mut AllocationGuardI8Pair) { AllocationGuardI8Pair::destroy(this) }
 }
 
 impl rt::Destroy for AllocationGuardU16 {
@@ -179,68 +130,58 @@ impl rt::Destroy for AllocationGuardFrontendChannelImpl {
     }
 }
 
-impl rt::Destroy for AllocationGuardFuncData {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut AllocationGuardFuncData) { AllocationGuardFuncData::destroy(this) }
-}
-
-impl rt::Destroy for AllocationGuardManagedData {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut AllocationGuardManagedData) { AllocationGuardManagedData::destroy(this) }
-}
-
 impl allocator_traits<allocator<f64>> {
     #[inline]
-    pub unsafe fn construct_f64_allocator_ref(p1: allocator<f64>, __p: *mut f64) { __construct_at_f64(__p); }
+    pub unsafe fn construct_f64_ptr(p1: allocator<f64>, __p: *mut f64) { __construct_at_f64(__p); }
 }
 
 impl allocator_traits<allocator<HashNodeCallReaction>> {
     #[inline]
-    pub unsafe fn construct_usize___hash_value_type___hash_node_allocator_usize_tuple(
+    pub unsafe fn construct_usize_hash_value_type_tuple(
         p1: allocator<HashNodeCallReaction>,
         __p: *mut pair<usize, CallReaction>,
         __args: piecewise_construct_t,
-        __args_4: tuple<*const usize>,
-        __args_5: tuple_5,
+        __args_2: tuple_1<*const usize>,
+        __args_3: tuple_0,
     ) {
-        __construct_at_usize_tuple(__p, __args, __args_4, __args_5);
+        __construct_at_usize_tuple(__p, __args, __args_2, __args_3);
     }
 
     #[inline]
-    pub unsafe fn construct_usize___hash_value_type___hash_node_allocator_usize_move_tuple(
+    pub unsafe fn construct_usize_hash_value_type_move(
         p1: allocator<HashNodeCallReaction>,
         __p: *mut pair<usize, CallReaction>,
         __args: piecewise_construct_t,
-        __args_4: tuple<*mut usize>,
-        __args_5: tuple_5,
+        __args_2: tuple_1_2<*mut usize>,
+        __args_3: tuple_0,
     ) {
-        __construct_at_usize_move_tuple(__p, __args, __args_4, __args_5);
+        __construct_at_usize_move(__p, __args, __args_2, __args_3);
     }
 }
 
-impl allocator_traits<AllocatorI32ValueTypeTreeNodeDevToolsSession> {
+impl allocator_traits<allocator<TreeNodeDevToolsSession>> {
     #[inline]
-    pub unsafe fn construct_i32___value_type___tree_node_allocator(
-        p1: AllocatorI32ValueTypeTreeNodeDevToolsSession,
-        __p: *mut PairI32ConstDevToolsSession,
+    pub unsafe fn construct_i32_value_type(
+        p1: allocator<TreeNodeDevToolsSession>,
+        __p: *mut pair<i32, BasicPersistent<DevToolsSession, StrongPersistentPolicy>>,
         __args: piecewise_construct_t,
-        __args_4: tuple<*mut i32>,
-        __args_5: tuple_5,
+        __args_2: tuple_1_2<*mut i32>,
+        __args_3: tuple_0,
     ) {
-        __construct_at_i32(__p, __args, __args_4, __args_5);
+        __construct_at_i32_pair(__p, __args, __args_2, __args_3);
     }
 }
 
-impl allocator_traits<AllocatorU16VectorValueTypeTreeNode> {
+impl allocator_traits<allocator<__tree_node<ValueTypeModuleU16, PairU16Const>>> {
     #[inline]
     pub unsafe fn construct_u16(
-        p1: AllocatorU16VectorValueTypeTreeNode,
-        __p: *mut PairU16VectorConst,
+        p1: allocator<__tree_node<ValueTypeModuleU16, PairU16Const>>,
+        __p: *mut PairU16Const,
         __args: piecewise_construct_t,
-        __args_4: tuple<*mut VectorU16Allocator>,
-        __args_5: tuple_5,
+        __args_2: tuple_1<*const vector<u16, allocator<u16>>>,
+        __args_3: tuple_0,
     ) {
-        __construct_at_u16(__p, __args, __args_4, __args_5);
+        __construct_at_u16_pair(__p, __args, __args_2, __args_3);
     }
 }
 
@@ -249,22 +190,61 @@ impl allocator_traits<allocator<EditType>> {
     pub unsafe fn construct_edit_type(p1: allocator<EditType>, __p: *mut EditType) { __construct_at_edit_type(__p); }
 }
 
-impl allocator_traits<allocator<FrontendChannelImpl>> {
-    #[inline]
-    pub unsafe fn destroy_frontend_channel_impl(p1: allocator<FrontendChannelImpl>, __p: *mut FrontendChannelImpl) {
-        __destroy_at(__p);
-    }
-}
-
 // construct_at
 
 #[inline]
-pub unsafe fn construct_at_ofstream(
-    __location: *mut basic_ofstream,
-    __s: *const i8,
-    __mode: u32,
-) -> *mut basic_ofstream {
-    basic_ofstream::construct_with_s(__location, __s, __mode);
+pub unsafe fn construct_at_usize_tuple(
+    __location: *mut HashNodeCallReaction,
+    __hash: usize,
+    __na: allocator<HashNodeCallReaction>,
+    __args: piecewise_construct_t,
+    __args_2: tuple_1<*const usize>,
+    __args_3: tuple_0,
+) -> *mut HashNodeCallReaction {
+    HashNodeCallReaction::construct_call_reaction_tuple(__location, __hash, __na, __args, __args_2, __args_3);
+    __location
+}
+
+#[inline]
+pub unsafe fn construct_at_usize_move(
+    __location: *mut HashNodeCallReaction,
+    __hash: usize,
+    __na: allocator<HashNodeCallReaction>,
+    __args: piecewise_construct_t,
+    __args_2: tuple_1_2<*mut usize>,
+    __args_3: tuple_0,
+) -> *mut HashNodeCallReaction {
+    HashNodeCallReaction::construct_call_reaction_move(__location, __hash, __na, __args, __args_2, __args_3);
+    __location
+}
+
+#[inline]
+pub unsafe fn construct_at_i32(
+    __location: *mut TreeNodeDevToolsSession,
+    __na: allocator<TreeNodeDevToolsSession>,
+    __args: piecewise_construct_t,
+    __args_2: tuple_1_2<*mut i32>,
+    __args_3: tuple_0,
+) -> *mut TreeNodeDevToolsSession {
+    TreeNodeDevToolsSession::construct_i32_move(__location, __na, __args, __args_2, __args_3);
+    __location
+}
+
+#[inline]
+pub unsafe fn construct_at_u16(
+    __location: *mut __tree_node<ValueTypeModuleU16, PairU16Const>,
+    __na: allocator<__tree_node<ValueTypeModuleU16, PairU16Const>>,
+    __args: piecewise_construct_t,
+    __args_2: tuple_1<*const vector<u16, allocator<u16>>>,
+    __args_3: tuple_0,
+) -> *mut __tree_node<ValueTypeModuleU16, PairU16Const> {
+    __tree_node::<ValueTypeModuleU16, PairU16Const>::construct_u16(__location, __na, __args, __args_2, __args_3);
+    __location
+}
+
+#[inline]
+pub unsafe fn construct_at_ofstream(__location: *mut ofstream, __s: *const i8, __mode: u32) -> *mut ofstream {
+    ofstream::construct_with_s(__location, __s, __mode);
     __location
 }
 
@@ -284,60 +264,80 @@ pub unsafe fn construct_at_frontend_channel_impl(
 pub unsafe fn __construct_at_f64(__location: *mut f64) -> *mut f64 { construct_at::<f64>(__location, 0.0) }
 
 #[inline]
-pub unsafe fn __construct_at_u32(
-    __location: *mut basic_ofstream,
-    __args: *const i8,
-    __args_3: u32,
-) -> *mut basic_ofstream {
-    construct_at_ofstream(__location, __args, __args_3)
+pub unsafe fn __construct_at_i32_value_type(
+    __location: *mut TreeNodeDevToolsSession,
+    __args: allocator<TreeNodeDevToolsSession>,
+    __args_2: piecewise_construct_t,
+    __args_3: tuple_1_2<*mut i32>,
+    __args_4: tuple_0,
+) -> *mut TreeNodeDevToolsSession {
+    construct_at_i32(__location, __args, __args_2, __args_3, __args_4)
 }
 
 #[inline]
-pub unsafe fn __construct_at_i32(
-    __location: *mut PairI32ConstDevToolsSession,
+pub unsafe fn __construct_at_u16_value_type(
+    __location: *mut __tree_node<ValueTypeModuleU16, PairU16Const>,
+    __args: allocator<__tree_node<ValueTypeModuleU16, PairU16Const>>,
+    __args_2: piecewise_construct_t,
+    __args_3: tuple_1<*const vector<u16, allocator<u16>>>,
+    __args_4: tuple_0,
+) -> *mut __tree_node<ValueTypeModuleU16, PairU16Const> {
+    construct_at_u16(__location, __args, __args_2, __args_3, __args_4)
+}
+
+#[inline]
+pub unsafe fn __construct_at_ofstream(__location: *mut ofstream, __args: *const i8, __args_2: u32) -> *mut ofstream {
+    construct_at_ofstream(__location, __args, __args_2)
+}
+
+#[inline]
+pub unsafe fn __construct_at_i32_pair(
+    __location: *mut pair<i32, BasicPersistent<DevToolsSession, StrongPersistentPolicy>>,
     __args: piecewise_construct_t,
-    __args_3: tuple<*mut i32>,
-    __args_4: tuple_5,
-) -> *mut PairI32ConstDevToolsSession {
-    construct_at::<PairI32ConstDevToolsSession>(
+    __args_2: tuple_1_2<*mut i32>,
+    __args_3: tuple_0,
+) -> *mut pair<i32, BasicPersistent<DevToolsSession, StrongPersistentPolicy>> {
+    construct_at::<pair<i32, BasicPersistent<DevToolsSession, StrongPersistentPolicy>>>(
         __location,
-        PairI32ConstDevToolsSession::with_pc_i32_move(__args, __args_3, __args_4),
+        pair::<i32, BasicPersistent<DevToolsSession, StrongPersistentPolicy>>::with_pc_dev_tools_session(
+            __args, __args_2, __args_3,
+        ),
     )
 }
 
 #[inline]
-pub unsafe fn __construct_at_u16(
-    __location: *mut PairU16VectorConst,
+pub unsafe fn __construct_at_u16_pair(
+    __location: *mut PairU16Const,
     __args: piecewise_construct_t,
-    __args_3: tuple<*mut VectorU16Allocator>,
-    __args_4: tuple_5,
-) -> *mut PairU16VectorConst {
-    construct_at::<PairU16VectorConst>(__location, PairU16VectorConst::with_pc_u16(__args, __args_3, __args_4))
+    __args_2: tuple_1<*const vector<u16, allocator<u16>>>,
+    __args_3: tuple_0,
+) -> *mut PairU16Const {
+    construct_at::<PairU16Const>(__location, PairU16Const::with_pc_module(__args, __args_2, __args_3))
 }
 
 #[inline]
 pub unsafe fn __construct_at_usize_tuple(
     __location: *mut pair<usize, CallReaction>,
     __args: piecewise_construct_t,
-    __args_3: tuple<*const usize>,
-    __args_4: tuple_5,
+    __args_2: tuple_1<*const usize>,
+    __args_3: tuple_0,
 ) -> *mut pair<usize, CallReaction> {
     construct_at::<pair<usize, CallReaction>>(
         __location,
-        pair::<usize, CallReaction>::with_pc_usize(__args, __args_3, __args_4),
+        pair::<usize, CallReaction>::with_pc_call_reaction(__args, __args_2, __args_3),
     )
 }
 
 #[inline]
-pub unsafe fn __construct_at_usize_move_tuple(
+pub unsafe fn __construct_at_usize_move(
     __location: *mut pair<usize, CallReaction>,
     __args: piecewise_construct_t,
-    __args_3: tuple<*mut usize>,
-    __args_4: tuple_5,
+    __args_2: tuple_1_2<*mut usize>,
+    __args_3: tuple_0,
 ) -> *mut pair<usize, CallReaction> {
     construct_at::<pair<usize, CallReaction>>(
         __location,
-        pair::<usize, CallReaction>::with_pc_usize_move(__args, __args_3, __args_4),
+        pair::<usize, CallReaction>::with_pc_call_reaction_move(__args, __args_2, __args_3),
     )
 }
 
@@ -345,9 +345,9 @@ pub unsafe fn __construct_at_usize_move_tuple(
 pub unsafe fn __construct_at_wasm_value(
     __location: *mut pair<WasmValue, WasmValue>,
     __args: *mut WasmValue,
-    __args_3: *mut WasmValue,
+    __args_2: *mut WasmValue,
 ) -> *mut pair<WasmValue, WasmValue> {
-    construct_at::<pair<WasmValue, WasmValue>>(__location, pair::<WasmValue, WasmValue>::with_u1_8(__args, __args_3))
+    construct_at::<pair<WasmValue, WasmValue>>(__location, pair::<WasmValue, WasmValue>::with_u1_6(__args, __args_2))
 }
 
 #[inline]
@@ -355,44 +355,33 @@ pub unsafe fn __construct_at_edit_type(__location: *mut EditType) -> *mut EditTy
     construct_at::<EditType>(__location, EditType::Match)
 }
 
-// destroy_at
-
-// The internal functions are available regardless of the language version (with the exception of the `__destroy_at`
-// taking an array).
-
-#[inline]
-pub unsafe fn __destroy_at(__loc: *mut FrontendChannelImpl) {
-    ((**(__loc as *const *const FrontendChannelImplVtable)).destroy)(__loc);
-}
-
 impl SharedPtrPointerCardinalityInterface {
     #[inline]
-    pub unsafe fn new(
+    pub unsafe fn new_cardinality_interface(
         __p: *const CardinalityInterface,
         __d: shared_ptr_shared_ptr_default_delete<CardinalityInterface, CardinalityInterface>,
         __a: allocator<CardinalityInterface>,
     ) -> Self {
         let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: std::marker::PhantomData };
-        this.base.base.vptr = &raw const SHARED_PTR_POINTER_CARDINALITY_INTERFACE_VTABLE.0.0.slots as *const rt::Table;
+        this.base.base.vptr = rt::table!(SHARED_PTR_POINTER_CARDINALITY_INTERFACE_VTABLE);
         this
     }
 
     #[inline]
-    pub unsafe fn __on_zero_shared_cardinality_interface(this: *mut Self) {
-        default_delete::<CardinalityInterface> { _empty: 0, _of: std::marker::PhantomData }
-            .call_cardinality_interface((*this).__ptr);
+    pub unsafe fn __on_zero_shared(this: *mut Self) {
+        default_delete::<CardinalityInterface> { _empty: 0, _of: std::marker::PhantomData }.call_ptr_3((*this).__ptr);
     }
 }
 
 impl SharedPtrPointerExpectation {
     #[inline]
-    pub unsafe fn new(
+    pub unsafe fn new_expectation(
         __p: *mut Expectation,
         __d: shared_ptr_shared_ptr_default_delete<Expectation, Expectation>,
         __a: allocator<Expectation>,
     ) -> Self {
         let mut this = Self { base: __shared_weak_count::new(0), __ptr: __p, _of: std::marker::PhantomData };
-        this.base.base.vptr = &raw const SHARED_PTR_POINTER_EXPECTATION_VTABLE.0.0.slots as *const rt::Table;
+        this.base.base.vptr = rt::table!(SHARED_PTR_POINTER_EXPECTATION_VTABLE);
         this
     }
 }
@@ -411,7 +400,7 @@ unsafe extern "C" fn shared_ptr_pointer_cardinality_interface_vtable_delete(
 unsafe extern "C" fn shared_ptr_pointer_cardinality_interface_vtable___on_zero_shared(
     p0: *mut SharedPtrPointerCardinalityInterface,
 ) {
-    SharedPtrPointerCardinalityInterface::__on_zero_shared_cardinality_interface(p0)
+    SharedPtrPointerCardinalityInterface::__on_zero_shared(p0)
 }
 unsafe extern "C" fn shared_ptr_pointer_cardinality_interface_vtable___get_deleter(
     p0: *const SharedPtrPointerCardinalityInterface,
@@ -447,7 +436,7 @@ unsafe extern "C" fn shared_ptr_pointer_expectation_vtable_delete(p0: *mut Share
     rt::operator_delete(p0 as *mut rt::c_void);
 }
 unsafe extern "C" fn shared_ptr_pointer_expectation_vtable___on_zero_shared(p0: *mut SharedPtrPointerExpectation) {
-    SharedPtrPointerExpectation::__on_zero_shared::<()>(p0)
+    SharedPtrPointerExpectation::__on_zero_shared_2::<()>(p0)
 }
 unsafe extern "C" fn shared_ptr_pointer_expectation_vtable___get_deleter(
     p0: *const SharedPtrPointerExpectation,
@@ -472,20 +461,19 @@ pub static SHARED_PTR_POINTER_EXPECTATION_VTABLE: rt::Const<(rt::VTable<SharedPt
         },
     },));
 
-impl SharedPtrEmplaceVtable<FrontendChannelImpl> {
+impl __shared_ptr_emplace<FrontendChannelImpl> {
     #[inline]
-    pub unsafe fn construct_i32(
+    pub unsafe fn construct(
         this: *mut Self,
         __a: allocator<FrontendChannelImpl>,
         __args: *mut TaskRunner,
-        __args_3: i32,
-        __args_4: *mut Isolate,
-        __args_5: Local<Function>,
+        __args_2: i32,
+        __args_3: *mut Isolate,
+        __args_4: Local<Function>,
     ) {
         *(this as *mut __shared_weak_count) = __shared_weak_count::new(0);
-        (*this).base.base.vptr =
-            &raw const SHARED_PTR_EMPLACE_FRONTEND_CHANNEL_IMPL_VTABLE.0.0.slots as *const rt::Table;
-        allocator_traits::<allocator<FrontendChannelImpl>>::construct_0_allocator_ref::<
+        (*this).base.base.vptr = rt::table!(SHARED_PTR_EMPLACE_VTABLE);
+        allocator_traits::<allocator<FrontendChannelImpl>>::construct_0_allocator::<
             *mut TaskRunner,
             i32,
             *mut Isolate,
@@ -498,180 +486,44 @@ impl SharedPtrEmplaceVtable<FrontendChannelImpl> {
             allocator::<FrontendChannelImpl> { _empty: 0, _of: std::marker::PhantomData },
             Self::__get_elem(this),
             __args,
-            __args_3,
-            __args_4,
-            __args_5,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn __on_zero_shared_frontend_channel_impl(this: *mut Self) {
-        allocator_traits::<allocator<FrontendChannelImpl>>::destroy_frontend_channel_impl(
-            allocator::<FrontendChannelImpl> { _empty: 0, _of: std::marker::PhantomData },
-            Self::__get_elem(this),
-        );
-    }
-}
-
-impl SharedPtrEmplaceVtable<FuncData> {
-    #[inline]
-    pub unsafe fn construct_func_type(
-        this: *mut Self,
-        __a: allocator<FuncData>,
-        __args: *mut Store,
-        __args_3: *const FuncType,
-        __args_4: FuncDataKind,
-    ) {
-        *(this as *mut __shared_weak_count) = __shared_weak_count::new(0);
-        (*this).base.base.vptr = &raw const SHARED_PTR_EMPLACE_FUNC_DATA_VTABLE.0.0.slots as *const rt::Table;
-        allocator_traits::<allocator<FuncData>>::construct_ref_9::<
-            allocator<FuncData>,
-            FuncData,
-            *mut Store,
-            *const FuncType,
-            FuncDataKind,
-        >(
-            allocator::<FuncData> { _empty: 0, _of: std::marker::PhantomData },
-            Self::__get_elem(this),
-            __args,
+            __args_2,
             __args_3,
             __args_4,
         );
     }
 }
 
-impl SharedPtrEmplaceVtable<ManagedData> {
-    #[inline]
-    pub unsafe fn construct_fn_ref(
-        this: *mut Self,
-        __a: allocator<ManagedData>,
-        __args: *mut rt::c_void,
-        __args_3: Option<unsafe fn(*mut rt::c_void)>,
-    ) {
-        *(this as *mut __shared_weak_count) = __shared_weak_count::new(0);
-        (*this).base.base.vptr = &raw const SHARED_PTR_EMPLACE_MANAGED_DATA_VTABLE.0.0.slots as *const rt::Table;
-        allocator_traits::<allocator<ManagedData>>::construct_ptr_ref::<
-            allocator<ManagedData>,
-            ManagedData,
-            *mut rt::c_void,
-            Option<unsafe fn(*mut rt::c_void)>,
-        >(
-            allocator::<ManagedData> { _empty: 0, _of: std::marker::PhantomData },
-            Self::__get_elem(this),
-            __args,
-            __args_3,
-        );
-    }
+unsafe extern "C" fn shared_ptr_emplace_vtable_destroy(p0: *mut __shared_ptr_emplace<FrontendChannelImpl>) {
+    __shared_ptr_emplace::<FrontendChannelImpl>::destroy(p0)
 }
-
-unsafe extern "C" fn shared_ptr_emplace_frontend_channel_impl_vtable_destroy(
-    p0: *mut SharedPtrEmplaceVtable<FrontendChannelImpl>,
-) {
-    SharedPtrEmplaceVtable::<FrontendChannelImpl>::destroy(p0)
-}
-unsafe extern "C" fn shared_ptr_emplace_frontend_channel_impl_vtable_delete(
-    p0: *mut SharedPtrEmplaceVtable<FrontendChannelImpl>,
-) {
-    SharedPtrEmplaceVtable::<FrontendChannelImpl>::destroy(p0);
+unsafe extern "C" fn shared_ptr_emplace_vtable_delete(p0: *mut __shared_ptr_emplace<FrontendChannelImpl>) {
+    __shared_ptr_emplace::<FrontendChannelImpl>::destroy(p0);
     rt::operator_delete(p0 as *mut rt::c_void);
 }
-unsafe extern "C" fn shared_ptr_emplace_frontend_channel_impl_vtable___on_zero_shared(
-    p0: *mut SharedPtrEmplaceVtable<FrontendChannelImpl>,
-) {
-    SharedPtrEmplaceVtable::<FrontendChannelImpl>::__on_zero_shared_frontend_channel_impl(p0)
+unsafe extern "C" fn shared_ptr_emplace_vtable___on_zero_shared(p0: *mut __shared_ptr_emplace<FrontendChannelImpl>) {
+    __shared_ptr_emplace::<FrontendChannelImpl>::__on_zero_shared(p0)
 }
-unsafe extern "C" fn shared_ptr_emplace_frontend_channel_impl_vtable___get_deleter(
-    p0: *const SharedPtrEmplaceVtable<FrontendChannelImpl>,
+unsafe extern "C" fn shared_ptr_emplace_vtable___get_deleter(
+    p0: *const __shared_ptr_emplace<FrontendChannelImpl>,
     p1: *const type_info,
 ) -> *const rt::c_void {
     __get_deleter(p0 as *const __shared_weak_count, p1)
 }
-unsafe extern "C" fn shared_ptr_emplace_frontend_channel_impl_vtable___on_zero_shared_weak(
-    p0: *mut SharedPtrEmplaceVtable<FrontendChannelImpl>,
+unsafe extern "C" fn shared_ptr_emplace_vtable___on_zero_shared_weak(
+    p0: *mut __shared_ptr_emplace<FrontendChannelImpl>,
 ) {
-    SharedPtrEmplaceVtable::<FrontendChannelImpl>::__on_zero_shared_weak(p0)
+    __shared_ptr_emplace::<FrontendChannelImpl>::__on_zero_shared_weak(p0)
 }
-pub static SHARED_PTR_EMPLACE_FRONTEND_CHANNEL_IMPL_VTABLE: rt::Const<(
-    rt::VTable<SharedPtrEmplaceVtable_2<FrontendChannelImpl>>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: SharedPtrEmplaceVtable_2::<FrontendChannelImpl> {
-        destroy: shared_ptr_emplace_frontend_channel_impl_vtable_destroy,
-        delete: shared_ptr_emplace_frontend_channel_impl_vtable_delete,
-        __on_zero_shared: shared_ptr_emplace_frontend_channel_impl_vtable___on_zero_shared,
-        __get_deleter: shared_ptr_emplace_frontend_channel_impl_vtable___get_deleter,
-        __on_zero_shared_weak: shared_ptr_emplace_frontend_channel_impl_vtable___on_zero_shared_weak,
-    },
-},));
-
-unsafe extern "C" fn shared_ptr_emplace_func_data_vtable_destroy(p0: *mut SharedPtrEmplaceVtable<FuncData>) {
-    SharedPtrEmplaceVtable::<FuncData>::destroy(p0)
-}
-unsafe extern "C" fn shared_ptr_emplace_func_data_vtable_delete(p0: *mut SharedPtrEmplaceVtable<FuncData>) {
-    SharedPtrEmplaceVtable::<FuncData>::destroy(p0);
-    rt::operator_delete(p0 as *mut rt::c_void);
-}
-unsafe extern "C" fn shared_ptr_emplace_func_data_vtable___on_zero_shared(p0: *mut SharedPtrEmplaceVtable<FuncData>) {
-    SharedPtrEmplaceVtable::<FuncData>::__on_zero_shared(p0)
-}
-unsafe extern "C" fn shared_ptr_emplace_func_data_vtable___get_deleter(
-    p0: *const SharedPtrEmplaceVtable<FuncData>,
-    p1: *const type_info,
-) -> *const rt::c_void {
-    __get_deleter(p0 as *const __shared_weak_count, p1)
-}
-unsafe extern "C" fn shared_ptr_emplace_func_data_vtable___on_zero_shared_weak(
-    p0: *mut SharedPtrEmplaceVtable<FuncData>,
-) {
-    SharedPtrEmplaceVtable::<FuncData>::__on_zero_shared_weak(p0)
-}
-pub static SHARED_PTR_EMPLACE_FUNC_DATA_VTABLE: rt::Const<(rt::VTable<SharedPtrEmplaceVtable_2<FuncData>>,)> =
+pub static SHARED_PTR_EMPLACE_VTABLE: rt::Const<(rt::VTable<SharedPtrEmplaceVtable<FrontendChannelImpl>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: SharedPtrEmplaceVtable_2::<FuncData> {
-            destroy: shared_ptr_emplace_func_data_vtable_destroy,
-            delete: shared_ptr_emplace_func_data_vtable_delete,
-            __on_zero_shared: shared_ptr_emplace_func_data_vtable___on_zero_shared,
-            __get_deleter: shared_ptr_emplace_func_data_vtable___get_deleter,
-            __on_zero_shared_weak: shared_ptr_emplace_func_data_vtable___on_zero_shared_weak,
-        },
-    },));
-
-unsafe extern "C" fn shared_ptr_emplace_managed_data_vtable_destroy(p0: *mut SharedPtrEmplaceVtable<ManagedData>) {
-    SharedPtrEmplaceVtable::<ManagedData>::destroy(p0)
-}
-unsafe extern "C" fn shared_ptr_emplace_managed_data_vtable_delete(p0: *mut SharedPtrEmplaceVtable<ManagedData>) {
-    SharedPtrEmplaceVtable::<ManagedData>::destroy(p0);
-    rt::operator_delete(p0 as *mut rt::c_void);
-}
-unsafe extern "C" fn shared_ptr_emplace_managed_data_vtable___on_zero_shared(
-    p0: *mut SharedPtrEmplaceVtable<ManagedData>,
-) {
-    SharedPtrEmplaceVtable::<ManagedData>::__on_zero_shared(p0)
-}
-unsafe extern "C" fn shared_ptr_emplace_managed_data_vtable___get_deleter(
-    p0: *const SharedPtrEmplaceVtable<ManagedData>,
-    p1: *const type_info,
-) -> *const rt::c_void {
-    __get_deleter(p0 as *const __shared_weak_count, p1)
-}
-unsafe extern "C" fn shared_ptr_emplace_managed_data_vtable___on_zero_shared_weak(
-    p0: *mut SharedPtrEmplaceVtable<ManagedData>,
-) {
-    SharedPtrEmplaceVtable::<ManagedData>::__on_zero_shared_weak(p0)
-}
-pub static SHARED_PTR_EMPLACE_MANAGED_DATA_VTABLE: rt::Const<(rt::VTable<SharedPtrEmplaceVtable_2<ManagedData>>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: SharedPtrEmplaceVtable_2::<ManagedData> {
-            destroy: shared_ptr_emplace_managed_data_vtable_destroy,
-            delete: shared_ptr_emplace_managed_data_vtable_delete,
-            __on_zero_shared: shared_ptr_emplace_managed_data_vtable___on_zero_shared,
-            __get_deleter: shared_ptr_emplace_managed_data_vtable___get_deleter,
-            __on_zero_shared_weak: shared_ptr_emplace_managed_data_vtable___on_zero_shared_weak,
+        slots: SharedPtrEmplaceVtable::<FrontendChannelImpl> {
+            destroy: shared_ptr_emplace_vtable_destroy,
+            delete: shared_ptr_emplace_vtable_delete,
+            __on_zero_shared: shared_ptr_emplace_vtable___on_zero_shared,
+            __get_deleter: shared_ptr_emplace_vtable___get_deleter,
+            __on_zero_shared_weak: shared_ptr_emplace_vtable___on_zero_shared_weak,
         },
     },));
 
@@ -679,7 +531,7 @@ impl shared_ptr<FrontendChannelImpl> {
     #[inline]
     pub unsafe fn __create_with_control_block_frontend_channel_impl(
         __p: *mut FrontendChannelImpl,
-        __cntrl: *mut SharedPtrEmplaceVtable<FrontendChannelImpl>,
+        __cntrl: *mut __shared_ptr_emplace<FrontendChannelImpl>,
     ) -> Self {
         let mut r = Self::new();
         let _r = rt::guard(&raw mut r);
@@ -701,45 +553,28 @@ impl shared_ptr<FrontendChannelImpl> {
 
 //
 // std::allocate_shared and std::make_shared
-//
 
 pub unsafe fn __allocate_shared_impl(
     __alloc: allocator<FrontendChannelImpl>,
     __args: *mut TaskRunner,
-    __args_3: i32,
-    __args_4: *mut Isolate,
-    __args_5: Local<Function>,
+    __args_2: i32,
+    __args_3: *mut Isolate,
+    __args_4: Local<Function>,
 ) -> shared_ptr<FrontendChannelImpl> {
     rt::object!(guard = AllocationGuardFrontendChannelImpl::construct_allocator_2(__alloc, 1));
-    SharedPtrEmplaceVtable::<FrontendChannelImpl>::construct_i32(
+    __shared_ptr_emplace::<FrontendChannelImpl>::construct(
         AllocationGuardFrontendChannelImpl::__get(guard),
         __alloc,
         __args,
+        __args_2,
         __args_3,
         __args_4,
-        __args_5,
     );
     let control_block = AllocationGuardFrontendChannelImpl::__release_ptr(guard);
     <shared_ptr<FrontendChannelImpl>>::__create_with_control_block_frontend_channel_impl(
-        SharedPtrEmplaceVtable::<FrontendChannelImpl>::__get_elem(control_block),
+        __shared_ptr_emplace::<FrontendChannelImpl>::__get_elem(control_block),
         control_block,
     )
-}
-
-impl __temp_value<basic_string<i8>> {
-    #[inline]
-    pub unsafe fn construct_string_2(
-        this: *mut Self,
-        __alloc: *mut allocator<basic_string<i8>>,
-        __args: *mut basic_string<i8>,
-    ) {
-        (*this).__a = __alloc;
-        AllocatorTraitsStringBasicString::construct_string_string::<*mut basic_string<i8>>(
-            *(*this).__a,
-            Self::__addr(this),
-            __args,
-        );
-    }
 }
 
 /// Copy-construct [__first1, __last1) in [__first2, __first2 + N), where N is distance(__first1, __last1).
@@ -747,32 +582,10 @@ impl __temp_value<basic_string<i8>> {
 /// The caller has to ensure that __first2 can hold at least N uninitialized elements. If an exception is thrown the
 /// already copied elements are destroyed in reverse order of their construction.
 #[inline]
-pub unsafe fn __uninitialized_allocator_copy_impl_path(
-    __alloc: *mut allocator<path>,
-    mut __first1: *const path,
-    __last1: *const path,
-    mut __first2: *mut path,
-) -> *mut path {
-    let mut destruct_first = __first2;
-    let mut guard = rt::room!(__exception_guard_noexceptions<AllocatorDestroyRangeReversePath>);
-    __make_exception_guard::<
-        __exception_guard_noexceptions<AllocatorDestroyRangeReversePath>,
-        AllocatorDestroyRangeReversePath,
-    >(&raw mut guard, AllocatorDestroyRangeReversePath::new(__alloc, &raw mut destruct_first, &raw mut __first2));
-    while __first1 != __last1 {
-        allocator_traits::<allocator<path>>::construct_path::<*const path>(*__alloc, __first2, __first1);
-        __first1 = __first1.add(1);
-        __first2 = __first2.add(1);
-    }
-    __exception_guard_noexceptions::<AllocatorDestroyRangeReversePath>::__complete(&raw mut guard);
-    __first2
-}
-
-#[inline]
 pub unsafe fn __uninitialized_allocator_copy_impl_u32(
-    __alloc: *mut AllocatorU32PairU32,
-    mut __first1: __map_iterator<TreeIteratorU32U32>,
-    __last1: __map_iterator<TreeIteratorU32U32>,
+    __alloc: *mut allocator<pair<u32, u32>>,
+    mut __first1: MapIteratorU32U32,
+    __last1: MapIteratorU32U32,
     mut __first2: *mut pair<u32, u32>,
 ) -> *mut pair<u32, u32> {
     let mut destruct_first = __first2;
@@ -784,229 +597,77 @@ pub unsafe fn __uninitialized_allocator_copy_impl_u32(
         &raw mut guard, AllocatorDestroyRangeReverseU32PairU32::new(__alloc, &raw mut destruct_first, &raw mut __first2)
     );
     while ne::<u32, u32, TreeNodeU32U32>(__first1, __last1) {
-        allocator_traits::<AllocatorU32PairU32>::construct_pair::<u32>(
+        allocator_traits::<allocator<pair<u32, u32>>>::construct_pair::<u32>(
             *__alloc,
             __first2,
-            *__map_iterator::<TreeIteratorU32U32>::deref(&raw const __first1),
+            *MapIteratorU32U32::deref(&raw const __first1),
         );
-        __map_iterator::<TreeIteratorU32U32>::inc(&raw mut __first1);
+        MapIteratorU32U32::inc(&raw mut __first1);
         __first2 = __first2.add(1);
     }
     __exception_guard_noexceptions::<AllocatorDestroyRangeReverseU32PairU32>::__complete(&raw mut guard);
     __first2
 }
 
-/// __uninitialized_allocator_relocate relocates the objects in [__first, __last) into __result.
-/// Relocation means that the objects in [__first, __last) are placed into __result as-if by move-construct and destroy,
-/// except that the move constructor and destructor may never be called if they are known to be equivalent to a memcpy.
-///
-/// Preconditions:  __result doesn't contain any objects and [__first, __last) contains objects
-/// Postconditions: __result contains the objects from [__first, __last) and
-///                 [__first, __last) doesn't contain any objects
-///
-/// The strong exception guarantee is provided if any of the following are true:
-/// - is_nothrow_move_constructible<_ValueType>
-/// - is_copy_constructible<_ValueType>
-/// - __is_trivially_relocatable_v<_ValueType>
 #[inline]
-pub unsafe fn __uninitialized_allocator_relocate(
-    __alloc: *mut allocator<path>,
-    __first: *mut path,
-    __last: *mut path,
-    mut __result: *mut path,
-) {
-    {
-        let mut destruct_first = __result;
-        let mut guard = rt::room!(__exception_guard_noexceptions<AllocatorDestroyRangeReversePath>);
-        __make_exception_guard::<
-            __exception_guard_noexceptions<AllocatorDestroyRangeReversePath>,
-            AllocatorDestroyRangeReversePath,
-        >(
-            &raw mut guard, AllocatorDestroyRangeReversePath::new(__alloc, &raw mut destruct_first, &raw mut __result)
-        );
-        let mut iter = __first;
-        while iter != __last {
-            allocator_traits::<allocator<path>>::construct_path::<*mut path>(*__alloc, __result, iter);
-            iter = iter.add(1);
-            __result = __result.add(1);
-        }
-        __exception_guard_noexceptions::<AllocatorDestroyRangeReversePath>::__complete(&raw mut guard);
-        __allocator_destroy::<path, ()>(__alloc, __first, __last);
+pub unsafe fn __uninitialized_allocator_copy_impl_string(
+    __alloc: *mut allocator<string>,
+    mut __first1: *const *const i8,
+    __last1: *const *const i8,
+    mut __first2: *mut string,
+) -> *mut string {
+    let mut destruct_first = __first2;
+    let mut guard =
+        rt::room!(__exception_guard_noexceptions<AllocatorDestroyRangeReverse<allocator<string>, *mut string>>);
+    __make_exception_guard::<
+        __exception_guard_noexceptions<AllocatorDestroyRangeReverse<allocator<string>, *mut string>>,
+        AllocatorDestroyRangeReverse<allocator<string>, *mut string>,
+    >(
+        &raw mut guard,
+        AllocatorDestroyRangeReverse::<allocator<string>, *mut string>::new(
+            __alloc,
+            &raw mut destruct_first,
+            &raw mut __first2,
+        ),
+    );
+    while __first1 != __last1 {
+        allocator_traits::<allocator<string>>::construct_string_string(*__alloc, __first2, *__first1);
+        __first1 = __first1.add(1);
+        __first2 = __first2.add(1);
     }
+    __exception_guard_noexceptions::<AllocatorDestroyRangeReverse<allocator<string>, *mut string>>::__complete(
+        &raw mut guard,
+    );
+    __first2
 }
 
-impl default_delete<AsyncTask> {
+#[inline]
+pub unsafe fn __uninitialized_allocator_copy(
+    __alloc: *mut allocator<string>,
+    __first1: *const *const i8,
+    __last1: *const *const i8,
+    __first2: *mut string,
+) -> *mut string {
+    let unwrapped_range = __unwrap_range::<*const *const i8>(__first1, __last1);
+    let result = __uninitialized_allocator_copy_impl_string(
+        __alloc,
+        unwrapped_range.first,
+        unwrapped_range.second,
+        __unwrap_iter::<*mut string>(__first2),
+    );
+    __rewrap_iter::<*mut string, *mut string, __unwrap_iter_impl<*mut string>>(__first2, result)
+}
+
+impl default_delete<stringstream> {
     #[inline]
-    pub unsafe fn call_async_task(self, __ptr: *mut AsyncTask) {
+    pub unsafe fn call_stringstream(self, __ptr: *mut stringstream) {
         if !__ptr.is_null() {
-            ((**(__ptr as *const *const AsyncTaskVtable)).delete)(__ptr);
+            ((**(__ptr as *const *const StringstreamVtable)).delete)(__ptr);
         }
     }
 }
 
-impl default_delete<DispatchResponseTask> {
-    #[inline]
-    pub unsafe fn call_dispatch_response_task(self, __ptr: *mut DispatchResponseTask) {
-        if !__ptr.is_null() {
-            ((**(__ptr as *const *const DispatchResponseTaskVtable)).delete)(__ptr);
-        }
-    }
-}
-
-impl default_delete<SyncTask> {
-    #[inline]
-    pub unsafe fn call_sync_task(self, __ptr: *mut SyncTask) {
-        if !__ptr.is_null() {
-            ((**(__ptr as *const *const SyncTaskVtable)).delete)(__ptr);
-        }
-    }
-}
-
-impl default_delete<TaskWrapper> {
-    #[inline]
-    pub unsafe fn call_task_wrapper(self, __ptr: *mut TaskWrapper) {
-        if !__ptr.is_null() {
-            ((**(__ptr as *const *const TaskWrapperVtable)).delete)(__ptr);
-        }
-    }
-}
-
-impl default_delete<CardinalityInterface> {
-    #[inline]
-    pub unsafe fn call_cardinality_interface(self, __ptr: *const CardinalityInterface) {
-        if !(__ptr as *mut CardinalityInterface).is_null() {
-            ((**(__ptr as *const *const CardinalityInterfaceVtable)).delete)(__ptr as *mut CardinalityInterface);
-        }
-    }
-}
-
-impl default_delete<basic_stringstream> {
-    #[inline]
-    pub unsafe fn call_stringstream(self, __ptr: *mut basic_stringstream) {
-        if !__ptr.is_null() {
-            ((**(__ptr as *const *const BasicStringstreamVtable)).delete)(__ptr);
-        }
-    }
-}
-
-impl default_delete<DeathTestFactory> {
-    #[inline]
-    pub unsafe fn call_death_test_factory(self, __ptr: *mut DeathTestFactory) {
-        if !__ptr.is_null() {
-            ((**(__ptr as *const *const DeathTestFactoryVtable)).delete)(__ptr);
-        }
-    }
-}
-
-impl default_delete<AbstractSocketWriter> {
-    #[inline]
-    pub unsafe fn call_abstract_socket_writer(self, __ptr: *mut AbstractSocketWriter) {
-        if !__ptr.is_null() {
-            ((**(__ptr as *const *const AbstractSocketWriterVtable)).delete)(__ptr);
-        }
-    }
-}
-
-impl default_delete<Inspectable> {
-    #[inline]
-    pub unsafe fn call_inspectable(self, __ptr: *mut Inspectable) {
-        if !__ptr.is_null() {
-            ((**(__ptr as *const *const InspectableVtable)).delete)(__ptr);
-        }
-    }
-}
-
-impl default_delete<StringBufferImpl> {
-    #[inline]
-    pub unsafe fn call_string_buffer_impl(self, __ptr: *mut StringBufferImpl) {
-        if !__ptr.is_null() {
-            ((**(__ptr as *const *const StringBufferImplVtable)).delete)(__ptr);
-        }
-    }
-}
-
-impl default_delete<AccountingAllocator> {
-    #[inline]
-    pub unsafe fn call_accounting_allocator(self, __ptr: *mut AccountingAllocator) {
-        if !__ptr.is_null() {
-            ((**(__ptr as *const *const AccountingAllocatorVtable)).delete)(__ptr);
-        }
-    }
-}
-
-impl default_delete<ExecuteStringTask> {
-    #[inline]
-    pub unsafe fn call_execute_string_task(self, __ptr: *mut ExecuteStringTask) {
-        if !__ptr.is_null() {
-            ((**(__ptr as *const *const ExecuteStringTaskVtable)).delete)(__ptr);
-        }
-    }
-}
-
-impl default_delete<ExecuteWrappedStringTask> {
-    #[inline]
-    pub unsafe fn call_execute_wrapped_string_task(self, __ptr: *mut ExecuteWrappedStringTask) {
-        if !__ptr.is_null() {
-            ((**(__ptr as *const *const ExecuteWrappedStringTaskVtable)).delete)(__ptr);
-        }
-    }
-}
-
-impl default_delete<SendMessageTask> {
-    #[inline]
-    pub unsafe fn call_send_message_task(self, __ptr: *mut SendMessageTask) {
-        if !__ptr.is_null() {
-            ((**(__ptr as *const *const SendMessageTaskVtable)).delete)(__ptr);
-        }
-    }
-}
-
-impl default_delete<SetupGlobalTask> {
-    #[inline]
-    pub unsafe fn call_setup_global_task(self, __ptr: *mut SetupGlobalTask) {
-        if !__ptr.is_null() {
-            ((**(__ptr as *const *const SetupGlobalTaskVtable)).delete)(__ptr);
-        }
-    }
-}
-
-impl default_delete<InspectorIsolateData> {
-    #[inline]
-    pub unsafe fn call_inspector_isolate_data(self, __ptr: *mut InspectorIsolateData) {
-        if !__ptr.is_null() {
-            ((**(__ptr as *const *const InspectorIsolateDataVtable)).delete)(__ptr);
-        }
-    }
-}
-
-impl default_delete<SendMessageToBackendTask> {
-    #[inline]
-    pub unsafe fn call_send_message_to_backend_task(self, __ptr: *mut SendMessageToBackendTask) {
-        if !__ptr.is_null() {
-            ((**(__ptr as *const *const SendMessageToBackendTaskVtable)).delete)(__ptr);
-        }
-    }
-}
-
-impl default_delete<SetTimeoutTask> {
-    #[inline]
-    pub unsafe fn call_set_timeout_task(self, __ptr: *mut SetTimeoutTask) {
-        if !__ptr.is_null() {
-            ((**(__ptr as *const *const SetTimeoutTaskVtable)).delete)(__ptr);
-        }
-    }
-}
-
-impl default_delete<TaskRunnerTask> {
-    #[inline]
-    pub unsafe fn call_task_runner_task(self, __ptr: *mut TaskRunnerTask) {
-        if !__ptr.is_null() {
-            ((**(__ptr as *const *const TaskRunnerTaskVtable)).delete)(__ptr);
-        }
-    }
-}
-
-impl UniquePtrWorklistSegment {
+impl UniquePtrFn {
     #[inline]
     pub unsafe fn destroy_worklist_segment(this: *mut Self) {
         Self::reset_worklist_segment(this, std::ptr::null_mut::<WorklistSegment<*mut SomeObject, 64>>());
@@ -1025,106 +686,30 @@ impl UniquePtrWorklistSegment {
     }
 }
 
-impl ConstUniquePtr<basic_string<i8>> {
+impl unique_ptr<stringstream, default_delete<stringstream>> {
+    #[inline]
+    pub unsafe fn destroy_stringstream(this: *mut Self) {
+        Self::reset_stringstream(this, std::ptr::null_mut::<stringstream>());
+    }
+
+    #[inline]
+    pub unsafe fn reset_stringstream(this: *mut Self, __p: *mut stringstream) {
+        let tmp = (*this).__ptr;
+        (*this).__ptr = __p;
+        if !tmp.is_null() {
+            default_delete::<stringstream> { _empty: 0, _of: std::marker::PhantomData }.call_stringstream(tmp);
+        }
+    }
+}
+
+impl UniquePtrDefaultDelete<string> {
     #[inline]
     pub unsafe fn to_bool(self) -> bool { !self.__ptr.is_null() }
 }
 
-impl UniquePtrAsyncTask {
-    #[inline]
-    pub unsafe fn reset_async_task(this: *mut Self, __p: *mut AsyncTask) {
-        let tmp = (*this).__ptr;
-        (*this).__ptr = __p;
-        if !tmp.is_null() {
-            default_delete::<AsyncTask> { _empty: 0, _of: std::marker::PhantomData }.call_async_task(tmp);
-        }
-    }
-}
-
-impl UniquePtrDispatchResponseTask {
-    #[inline]
-    pub unsafe fn reset_dispatch_response_task(this: *mut Self, __p: *mut DispatchResponseTask) {
-        let tmp = (*this).__ptr;
-        (*this).__ptr = __p;
-        if !tmp.is_null() {
-            default_delete::<DispatchResponseTask> { _empty: 0, _of: std::marker::PhantomData }
-                .call_dispatch_response_task(tmp);
-        }
-    }
-}
-
-impl UniquePtrSyncTask {
-    #[inline]
-    pub unsafe fn reset_sync_task(this: *mut Self, __p: *mut SyncTask) {
-        let tmp = (*this).__ptr;
-        (*this).__ptr = __p;
-        if !tmp.is_null() {
-            default_delete::<SyncTask> { _empty: 0, _of: std::marker::PhantomData }.call_sync_task(tmp);
-        }
-    }
-}
-
-impl UniquePtrTaskWrapper {
-    #[inline]
-    pub unsafe fn reset_task_wrapper(this: *mut Self, __p: *mut TaskWrapper) {
-        let tmp = (*this).__ptr;
-        (*this).__ptr = __p;
-        if !tmp.is_null() {
-            default_delete::<TaskWrapper> { _empty: 0, _of: std::marker::PhantomData }.call_task_wrapper(tmp);
-        }
-    }
-}
-
-impl ConstUniquePtr<CardinalityInterface> {
-    #[inline]
-    pub unsafe fn reset_cardinality_interface(this: *mut Self, __p: *const CardinalityInterface) {
-        let tmp = (*this).__ptr;
-        (*this).__ptr = __p;
-        if !tmp.is_null() {
-            default_delete::<CardinalityInterface> { _empty: 0, _of: std::marker::PhantomData }
-                .call_cardinality_interface(tmp);
-        }
-    }
-}
-
-impl UniquePtrStringstream {
-    #[inline]
-    pub unsafe fn reset_stringstream(this: *mut Self, __p: *mut basic_stringstream) {
-        let tmp = (*this).__ptr;
-        (*this).__ptr = __p;
-        if !tmp.is_null() {
-            default_delete::<basic_stringstream> { _empty: 0, _of: std::marker::PhantomData }.call_stringstream(tmp);
-        }
-    }
-}
-
-impl UniquePtrDeathTestFactory {
-    #[inline]
-    pub unsafe fn reset_death_test_factory(this: *mut Self, __p: *mut DeathTestFactory) {
-        let tmp = (*this).__ptr;
-        (*this).__ptr = __p;
-        if !tmp.is_null() {
-            default_delete::<DeathTestFactory> { _empty: 0, _of: std::marker::PhantomData }
-                .call_death_test_factory(tmp);
-        }
-    }
-}
-
-impl UniquePtrAbstractSocketWriter {
-    #[inline]
-    pub unsafe fn reset_abstract_socket_writer(this: *mut Self, __p: *mut AbstractSocketWriter) {
-        let tmp = (*this).__ptr;
-        (*this).__ptr = __p;
-        if !tmp.is_null() {
-            default_delete::<AbstractSocketWriter> { _empty: 0, _of: std::marker::PhantomData }
-                .call_abstract_socket_writer(tmp);
-        }
-    }
-}
-
 impl unique_ptr<Isolate, IsolateDeleter> {
     #[inline]
-    pub unsafe fn reset_isolate(this: *mut Self, __p: *mut Isolate) {
+    pub unsafe fn reset(this: *mut Self, __p: *mut Isolate) {
         let tmp = (*this).__ptr;
         (*this).__ptr = __p;
         if !tmp.is_null() {
@@ -1133,271 +718,187 @@ impl unique_ptr<Isolate, IsolateDeleter> {
     }
 }
 
-impl UniquePtrInspectable {
-    #[inline]
-    pub unsafe fn reset_inspectable(this: *mut Self, __p: *mut Inspectable) {
-        let tmp = (*this).__ptr;
-        (*this).__ptr = __p;
-        if !tmp.is_null() {
-            default_delete::<Inspectable> { _empty: 0, _of: std::marker::PhantomData }.call_inspectable(tmp);
-        }
-    }
-}
-
-impl UniquePtrStringBufferImpl {
-    #[inline]
-    pub unsafe fn reset_string_buffer_impl(this: *mut Self, __p: *mut StringBufferImpl) {
-        let tmp = (*this).__ptr;
-        (*this).__ptr = __p;
-        if !tmp.is_null() {
-            default_delete::<StringBufferImpl> { _empty: 0, _of: std::marker::PhantomData }
-                .call_string_buffer_impl(tmp);
-        }
-    }
-}
-
-impl UniquePtrAccountingAllocator {
-    #[inline]
-    pub unsafe fn reset_accounting_allocator(this: *mut Self, __p: *mut AccountingAllocator) {
-        let tmp = (*this).__ptr;
-        (*this).__ptr = __p;
-        if !tmp.is_null() {
-            default_delete::<AccountingAllocator> { _empty: 0, _of: std::marker::PhantomData }
-                .call_accounting_allocator(tmp);
-        }
-    }
-}
-
-impl UniquePtrExecuteStringTask {
-    #[inline]
-    pub unsafe fn reset_execute_string_task(this: *mut Self, __p: *mut ExecuteStringTask) {
-        let tmp = (*this).__ptr;
-        (*this).__ptr = __p;
-        if !tmp.is_null() {
-            default_delete::<ExecuteStringTask> { _empty: 0, _of: std::marker::PhantomData }
-                .call_execute_string_task(tmp);
-        }
-    }
-}
-
-impl UniquePtrExecuteWrappedStringTask {
-    #[inline]
-    pub unsafe fn reset_execute_wrapped_string_task(this: *mut Self, __p: *mut ExecuteWrappedStringTask) {
-        let tmp = (*this).__ptr;
-        (*this).__ptr = __p;
-        if !tmp.is_null() {
-            default_delete::<ExecuteWrappedStringTask> { _empty: 0, _of: std::marker::PhantomData }
-                .call_execute_wrapped_string_task(tmp);
-        }
-    }
-}
-
-impl UniquePtrSendMessageTask {
-    #[inline]
-    pub unsafe fn reset_send_message_task(this: *mut Self, __p: *mut SendMessageTask) {
-        let tmp = (*this).__ptr;
-        (*this).__ptr = __p;
-        if !tmp.is_null() {
-            default_delete::<SendMessageTask> { _empty: 0, _of: std::marker::PhantomData }.call_send_message_task(tmp);
-        }
-    }
-}
-
-impl UniquePtrInspectorIsolateData {
-    #[inline]
-    pub unsafe fn reset_inspector_isolate_data(this: *mut Self, __p: *mut InspectorIsolateData) {
-        let tmp = (*this).__ptr;
-        (*this).__ptr = __p;
-        if !tmp.is_null() {
-            default_delete::<InspectorIsolateData> { _empty: 0, _of: std::marker::PhantomData }
-                .call_inspector_isolate_data(tmp);
-        }
-    }
-}
-
-impl UniquePtrSetupGlobalTask {
-    #[inline]
-    pub unsafe fn reset_setup_global_task(this: *mut Self, __p: *mut SetupGlobalTask) {
-        let tmp = (*this).__ptr;
-        (*this).__ptr = __p;
-        if !tmp.is_null() {
-            default_delete::<SetupGlobalTask> { _empty: 0, _of: std::marker::PhantomData }.call_setup_global_task(tmp);
-        }
-    }
-}
-
-impl UniquePtrSendMessageToBackendTask {
-    #[inline]
-    pub unsafe fn reset_send_message_to_backend_task(this: *mut Self, __p: *mut SendMessageToBackendTask) {
-        let tmp = (*this).__ptr;
-        (*this).__ptr = __p;
-        if !tmp.is_null() {
-            default_delete::<SendMessageToBackendTask> { _empty: 0, _of: std::marker::PhantomData }
-                .call_send_message_to_backend_task(tmp);
-        }
-    }
-}
-
-impl UniquePtrSetTimeoutTask_2 {
-    #[inline]
-    pub unsafe fn reset_set_timeout_task(this: *mut Self, __p: *mut SetTimeoutTask) {
-        let tmp = (*this).__ptr;
-        (*this).__ptr = __p;
-        if !tmp.is_null() {
-            default_delete::<SetTimeoutTask> { _empty: 0, _of: std::marker::PhantomData }.call_set_timeout_task(tmp);
-        }
-    }
-}
-
-impl UniquePtrTaskRunnerTask {
-    #[inline]
-    pub unsafe fn reset_task_runner_task(this: *mut Self, __p: *mut TaskRunnerTask) {
-        let tmp = (*this).__ptr;
-        (*this).__ptr = __p;
-        if !tmp.is_null() {
-            default_delete::<TaskRunnerTask> { _empty: 0, _of: std::marker::PhantomData }.call_task_runner_task(tmp);
-        }
-    }
-}
-
-impl rt::Destroy for UniquePtrAsyncTask {
+impl rt::Destroy for unique_ptr<AsyncTask, default_delete<AsyncTask>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut UniquePtrAsyncTask) { UniquePtrAsyncTask::destroy::<(), (), ()>(this) }
-}
-
-impl rt::Destroy for UniquePtrDispatchResponseTask {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut UniquePtrDispatchResponseTask) {
-        UniquePtrDispatchResponseTask::destroy::<(), (), ()>(this)
+    unsafe fn destroy(this: *mut unique_ptr<AsyncTask, default_delete<AsyncTask>>) {
+        unique_ptr::<AsyncTask, default_delete<AsyncTask>>::destroy::<(), (), ()>(this)
     }
 }
 
-impl rt::Destroy for UniquePtrSyncTask {
+impl rt::Destroy for unique_ptr<DispatchResponseTask, default_delete<DispatchResponseTask>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut UniquePtrSyncTask) { UniquePtrSyncTask::destroy::<(), (), ()>(this) }
-}
-
-impl rt::Destroy for UniquePtrTaskWrapper {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut UniquePtrTaskWrapper) { UniquePtrTaskWrapper::destroy::<(), (), ()>(this) }
-}
-
-impl rt::Destroy for ConstUniquePtr<CardinalityInterface> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut ConstUniquePtr<CardinalityInterface>) {
-        ConstUniquePtr::<CardinalityInterface>::destroy(this)
+    unsafe fn destroy(this: *mut unique_ptr<DispatchResponseTask, default_delete<DispatchResponseTask>>) {
+        unique_ptr::<DispatchResponseTask, default_delete<DispatchResponseTask>>::destroy::<(), (), ()>(this)
     }
 }
 
-impl rt::Destroy for UniquePtrWorklistSegment {
+impl rt::Destroy for unique_ptr<SyncTask, default_delete<SyncTask>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut UniquePtrWorklistSegment) { UniquePtrWorklistSegment::destroy_worklist_segment(this) }
-}
-
-impl rt::Destroy for UniquePtrStringHashValueTypeHashNodeTestSuite {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut UniquePtrStringHashValueTypeHashNodeTestSuite) {
-        UniquePtrStringHashValueTypeHashNodeTestSuite::destroy_7(this)
+    unsafe fn destroy(this: *mut unique_ptr<SyncTask, default_delete<SyncTask>>) {
+        unique_ptr::<SyncTask, default_delete<SyncTask>>::destroy::<(), (), ()>(this)
     }
 }
 
-impl rt::Destroy for UniquePtrUsizeHashValueTypeHashNodeCallReaction {
+impl rt::Destroy for unique_ptr<TaskWrapper, default_delete<TaskWrapper>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut UniquePtrUsizeHashValueTypeHashNodeCallReaction) {
-        UniquePtrUsizeHashValueTypeHashNodeCallReaction::destroy::<()>(this)
+    unsafe fn destroy(this: *mut unique_ptr<TaskWrapper, default_delete<TaskWrapper>>) {
+        unique_ptr::<TaskWrapper, default_delete<TaskWrapper>>::destroy::<(), (), ()>(this)
     }
 }
 
-impl rt::Destroy for UniquePtrWasmOpcodeHashValueTypeHashNode {
+impl rt::Destroy for UniquePtrDefaultDelete<CardinalityInterface> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut UniquePtrWasmOpcodeHashValueTypeHashNode) {
-        UniquePtrWasmOpcodeHashValueTypeHashNode::destroy::<()>(this)
+    unsafe fn destroy(this: *mut UniquePtrDefaultDelete<CardinalityInterface>) {
+        UniquePtrDefaultDelete::<CardinalityInterface>::destroy(this)
     }
 }
 
-impl rt::Destroy for UniquePtrVoidPtrValueTypeTreeNodeMockObjectState {
+impl rt::Destroy for UniquePtrFn {
     #[inline(always)]
-    unsafe fn destroy(this: *mut UniquePtrVoidPtrValueTypeTreeNodeMockObjectState) {
-        UniquePtrVoidPtrValueTypeTreeNodeMockObjectState::destroy::<()>(this)
+    unsafe fn destroy(this: *mut UniquePtrFn) { UniquePtrFn::destroy_worklist_segment(this) }
+}
+
+impl rt::Destroy for unique_ptr_2<HashNodeTestSuite, __hash_node_destructor<allocator<HashNodeTestSuite>>> {
+    #[inline(always)]
+    unsafe fn destroy(
+        this: *mut unique_ptr_2<HashNodeTestSuite, __hash_node_destructor<allocator<HashNodeTestSuite>>>,
+    ) {
+        <unique_ptr_2<HashNodeTestSuite, __hash_node_destructor<allocator<HashNodeTestSuite>>>>::destroy_7(this)
     }
 }
 
-impl rt::Destroy for UniquePtrI32ValueTypeTreeNodeDevToolsSession {
+impl rt::Destroy for unique_ptr_2<HashNodeCallReaction, __hash_node_destructor<allocator<HashNodeCallReaction>>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut UniquePtrI32ValueTypeTreeNodeDevToolsSession) {
-        UniquePtrI32ValueTypeTreeNodeDevToolsSession::destroy::<()>(this)
+    unsafe fn destroy(
+        this: *mut unique_ptr_2<HashNodeCallReaction, __hash_node_destructor<allocator<HashNodeCallReaction>>>,
+    ) {
+        <unique_ptr_2<HashNodeCallReaction, __hash_node_destructor<allocator<HashNodeCallReaction>>>>::destroy::<()>(
+            this,
+        )
     }
 }
 
-impl rt::Destroy for UniquePtrI32ValueTypeTreeNodeContext {
+impl rt::Destroy
+    for unique_ptr_2<
+        HashNodeInstructionStatisticsEntry,
+        __hash_node_destructor<allocator<HashNodeInstructionStatisticsEntry>>,
+    >
+{
     #[inline(always)]
-    unsafe fn destroy(this: *mut UniquePtrI32ValueTypeTreeNodeContext) {
-        UniquePtrI32ValueTypeTreeNodeContext::destroy_18(this)
+    unsafe fn destroy(
+        this: *mut unique_ptr_2<
+            HashNodeInstructionStatisticsEntry,
+            __hash_node_destructor<allocator<HashNodeInstructionStatisticsEntry>>,
+        >,
+    ) {
+        <unique_ptr_2<
+            HashNodeInstructionStatisticsEntry,
+            __hash_node_destructor<allocator<HashNodeInstructionStatisticsEntry>>,
+        >>::destroy::<()>(this)
     }
 }
 
-impl rt::Destroy for UniquePtrI32ValueTypeTreeNodeU32I32ValueTypeTreeNodeAllocatorTreeNodeDestructor {
+impl rt::Destroy for unique_ptr_2<TreeNodeMockObjectState, __tree_node_destructor<allocator<TreeNodeMockObjectState>>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut UniquePtrI32ValueTypeTreeNodeU32I32ValueTypeTreeNodeAllocatorTreeNodeDestructor) {
-        UniquePtrI32ValueTypeTreeNodeU32I32ValueTypeTreeNodeAllocatorTreeNodeDestructor::destroy_12(this)
+    unsafe fn destroy(
+        this: *mut unique_ptr_2<TreeNodeMockObjectState, __tree_node_destructor<allocator<TreeNodeMockObjectState>>>,
+    ) {
+        <unique_ptr_2<TreeNodeMockObjectState, __tree_node_destructor<allocator<TreeNodeMockObjectState>>>>::destroy::<()>(
+            this,
+        )
     }
 }
 
-impl rt::Destroy for UniquePtrStringValueTypeTreeNodeTypeParameterizedTestSuiteInfo {
+impl rt::Destroy for unique_ptr_2<TreeNodeDevToolsSession, __tree_node_destructor<allocator<TreeNodeDevToolsSession>>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut UniquePtrStringValueTypeTreeNodeTypeParameterizedTestSuiteInfo) {
-        UniquePtrStringValueTypeTreeNodeTypeParameterizedTestSuiteInfo::destroy_15(this)
+    unsafe fn destroy(
+        this: *mut unique_ptr_2<TreeNodeDevToolsSession, __tree_node_destructor<allocator<TreeNodeDevToolsSession>>>,
+    ) {
+        <unique_ptr_2<TreeNodeDevToolsSession, __tree_node_destructor<allocator<TreeNodeDevToolsSession>>>>::destroy::<()>(
+            this,
+        )
     }
 }
 
-impl rt::Destroy for UniquePtrU16VectorValueTypeTreeNode {
+impl rt::Destroy for unique_ptr_2<TreeNodeContext, __tree_node_destructor<allocator<TreeNodeContext>>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut UniquePtrU16VectorValueTypeTreeNode) {
-        UniquePtrU16VectorValueTypeTreeNode::destroy_15(this)
+    unsafe fn destroy(this: *mut unique_ptr_2<TreeNodeContext, __tree_node_destructor<allocator<TreeNodeContext>>>) {
+        <unique_ptr_2<TreeNodeContext, __tree_node_destructor<allocator<TreeNodeContext>>>>::destroy_9(this)
     }
 }
 
-impl rt::Destroy for unique_ptr_2<TreeNodeU32U32, TreeTreeDeleterU32U32PairAllocator> {
+impl rt::Destroy for unique_ptr_2<TreeNodeU32I32, __tree_node_destructor<allocator<TreeNodeU32I32>>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut unique_ptr_2<TreeNodeU32U32, TreeTreeDeleterU32U32PairAllocator>) {
-        <unique_ptr_2<TreeNodeU32U32, TreeTreeDeleterU32U32PairAllocator>>::destroy::<()>(this)
+    unsafe fn destroy(this: *mut unique_ptr_2<TreeNodeU32I32, __tree_node_destructor<allocator<TreeNodeU32I32>>>) {
+        <unique_ptr_2<TreeNodeU32I32, __tree_node_destructor<allocator<TreeNodeU32I32>>>>::destroy_3(this)
     }
 }
 
-impl rt::Destroy for UniquePtrWasmOpcodeValueTypeTreeNode {
+impl rt::Destroy
+    for unique_ptr_2<
+        TreeNodeTypeParameterizedTestSuiteInfo,
+        __tree_node_destructor<allocator<TreeNodeTypeParameterizedTestSuiteInfo>>,
+    >
+{
     #[inline(always)]
-    unsafe fn destroy(this: *mut UniquePtrWasmOpcodeValueTypeTreeNode) {
-        UniquePtrWasmOpcodeValueTypeTreeNode::destroy::<TreeNodeU32I32>(this)
+    unsafe fn destroy(
+        this: *mut unique_ptr_2<
+            TreeNodeTypeParameterizedTestSuiteInfo,
+            __tree_node_destructor<allocator<TreeNodeTypeParameterizedTestSuiteInfo>>,
+        >,
+    ) {
+        <unique_ptr_2<
+            TreeNodeTypeParameterizedTestSuiteInfo,
+            __tree_node_destructor<allocator<TreeNodeTypeParameterizedTestSuiteInfo>>,
+        >>::destroy_4(this)
     }
 }
 
-impl rt::Destroy for UniquePtrExpectationTreeNode {
+impl rt::Destroy for UniquePtrU16ValueType {
     #[inline(always)]
-    unsafe fn destroy(this: *mut UniquePtrExpectationTreeNode) { UniquePtrExpectationTreeNode::destroy::<()>(this) }
+    unsafe fn destroy(this: *mut UniquePtrU16ValueType) { UniquePtrU16ValueType::destroy_4(this) }
 }
 
-impl rt::Destroy for UniquePtrUntypedFunctionMockerBase {
+impl rt::Destroy for unique_ptr_2<TreeNodeU32U32, TreeDeleterU32U32Pair> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut UniquePtrUntypedFunctionMockerBase) {
-        UniquePtrUntypedFunctionMockerBase::destroy_12(this)
+    unsafe fn destroy(this: *mut unique_ptr_2<TreeNodeU32U32, TreeDeleterU32U32Pair>) {
+        <unique_ptr_2<TreeNodeU32U32, TreeDeleterU32U32Pair>>::destroy::<()>(this)
     }
 }
 
-impl rt::Destroy for UniquePtrStringBasicString {
+impl rt::Destroy for unique_ptr_2<TreeNodeI32Map, __tree_node_destructor<allocator<TreeNodeI32Map>>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut UniquePtrStringBasicString) { UniquePtrStringBasicString::destroy_2::<()>(this) }
-}
-
-impl rt::Destroy for UniquePtrThreadStructUniquePtrTupleFn {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut UniquePtrThreadStructUniquePtrTupleFn) {
-        UniquePtrThreadStructUniquePtrTupleFn::destroy_2::<()>(this)
+    unsafe fn destroy(this: *mut unique_ptr_2<TreeNodeI32Map, __tree_node_destructor<allocator<TreeNodeI32Map>>>) {
+        <unique_ptr_2<TreeNodeI32Map, __tree_node_destructor<allocator<TreeNodeI32Map>>>>::destroy::<TreeNodeU32I32>(
+            this,
+        )
     }
 }
 
 impl rt::Destroy for UniquePtrExpectation {
     #[inline(always)]
-    unsafe fn destroy(this: *mut UniquePtrExpectation) { UniquePtrExpectation::destroy_2::<()>(this) }
+    unsafe fn destroy(this: *mut UniquePtrExpectation) { UniquePtrExpectation::destroy::<()>(this) }
+}
+
+impl rt::Destroy for UniquePtrUntypedFunctionMockerBase {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut UniquePtrUntypedFunctionMockerBase) {
+        UniquePtrUntypedFunctionMockerBase::destroy_3(this)
+    }
+}
+
+impl rt::Destroy for unique_ptr<string, default_delete<string>> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut unique_ptr<string, default_delete<string>>) {
+        unique_ptr::<string, default_delete<string>>::destroy_2::<()>(this)
+    }
+}
+
+impl rt::Destroy for unique_ptr<Expectation, default_delete<Expectation>> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut unique_ptr<Expectation, default_delete<Expectation>>) {
+        unique_ptr::<Expectation, default_delete<Expectation>>::destroy_2::<()>(this)
+    }
 }
 
 impl rt::Destroy for unique_ptr_2<*mut TestInfo, *mut __destruct_n> {
@@ -1407,9 +908,11 @@ impl rt::Destroy for unique_ptr_2<*mut TestInfo, *mut __destruct_n> {
     }
 }
 
-impl rt::Destroy for UniquePtrTestInfoPtr {
+impl rt::Destroy for unique_ptr_2<*mut TestInfo, __temporary_buffer_deleter<*mut TestInfo>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut UniquePtrTestInfoPtr) { UniquePtrTestInfoPtr::destroy::<()>(this) }
+    unsafe fn destroy(this: *mut unique_ptr_2<*mut TestInfo, __temporary_buffer_deleter<*mut TestInfo>>) {
+        <unique_ptr_2<*mut TestInfo, __temporary_buffer_deleter<*mut TestInfo>>>::destroy::<()>(this)
+    }
 }
 
 impl rt::Destroy for UniquePtrActiveSystemPagesTestAddFullBitsetTest {
@@ -1766,481 +1269,100 @@ impl rt::Destroy for UniquePtrWorkListTestSingleSegmentStealTest {
     }
 }
 
-impl rt::Destroy for UniquePtrWasmCapiCallbacksTestGCTest {
+impl rt::Destroy for unique_ptr<Inspectable, default_delete<Inspectable>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut UniquePtrWasmCapiCallbacksTestGCTest) {
-        UniquePtrWasmCapiCallbacksTestGCTest::destroy::<(), (), ()>(this)
+    unsafe fn destroy(this: *mut unique_ptr<Inspectable, default_delete<Inspectable>>) {
+        unique_ptr::<Inspectable, default_delete<Inspectable>>::destroy::<(), (), ()>(this)
     }
 }
 
-impl rt::Destroy for UniquePtrWasmCapiCallbacksTestTrapTest {
+impl rt::Destroy for unique_ptr<StringBufferImpl, default_delete<StringBufferImpl>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut UniquePtrWasmCapiCallbacksTestTrapTest) {
-        UniquePtrWasmCapiCallbacksTestTrapTest::destroy::<(), (), ()>(this)
+    unsafe fn destroy(this: *mut unique_ptr<StringBufferImpl, default_delete<StringBufferImpl>>) {
+        unique_ptr::<StringBufferImpl, default_delete<StringBufferImpl>>::destroy::<(), (), ()>(this)
     }
 }
 
-impl rt::Destroy for UniquePtrWasmCapiTestCapiFunctionLifetimesTest {
+impl rt::Destroy for unique_ptr<ExecuteStringTask, default_delete<ExecuteStringTask>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut UniquePtrWasmCapiTestCapiFunctionLifetimesTest) {
-        UniquePtrWasmCapiTestCapiFunctionLifetimesTest::destroy::<(), (), ()>(this)
+    unsafe fn destroy(this: *mut unique_ptr<ExecuteStringTask, default_delete<ExecuteStringTask>>) {
+        unique_ptr::<ExecuteStringTask, default_delete<ExecuteStringTask>>::destroy::<(), (), ()>(this)
     }
 }
 
-impl rt::Destroy for UniquePtrWasmCapiTestDirectCallCapiFunctionWithManyArgsTest {
+impl rt::Destroy for unique_ptr<ExecuteWrappedStringTask, default_delete<ExecuteWrappedStringTask>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut UniquePtrWasmCapiTestDirectCallCapiFunctionWithManyArgsTest) {
-        UniquePtrWasmCapiTestDirectCallCapiFunctionWithManyArgsTest::destroy::<(), (), ()>(this)
+    unsafe fn destroy(this: *mut unique_ptr<ExecuteWrappedStringTask, default_delete<ExecuteWrappedStringTask>>) {
+        unique_ptr::<ExecuteWrappedStringTask, default_delete<ExecuteWrappedStringTask>>::destroy::<(), (), ()>(this)
     }
 }
 
-impl rt::Destroy for UniquePtrWasmCapiTestDirectCallCapiFunctionTest {
+impl rt::Destroy for unique_ptr<SendMessageTask, default_delete<SendMessageTask>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut UniquePtrWasmCapiTestDirectCallCapiFunctionTest) {
-        UniquePtrWasmCapiTestDirectCallCapiFunctionTest::destroy::<(), (), ()>(this)
+    unsafe fn destroy(this: *mut unique_ptr<SendMessageTask, default_delete<SendMessageTask>>) {
+        unique_ptr::<SendMessageTask, default_delete<SendMessageTask>>::destroy::<(), (), ()>(this)
     }
 }
 
-impl rt::Destroy for UniquePtrWasmCapiTestFuncRefCallbackAndReturnTest {
+impl rt::Destroy for unique_ptr<SendMessageToBackendTask, default_delete<SendMessageToBackendTask>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut UniquePtrWasmCapiTestFuncRefCallbackAndReturnTest) {
-        UniquePtrWasmCapiTestFuncRefCallbackAndReturnTest::destroy::<(), (), ()>(this)
+    unsafe fn destroy(this: *mut unique_ptr<SendMessageToBackendTask, default_delete<SendMessageToBackendTask>>) {
+        unique_ptr::<SendMessageToBackendTask, default_delete<SendMessageToBackendTask>>::destroy::<(), (), ()>(this)
     }
 }
 
-impl rt::Destroy for UniquePtrWasmCapiTestGlobalsTest {
+impl rt::Destroy for unique_ptr<SetTimeoutTask, default_delete<SetTimeoutTask>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut UniquePtrWasmCapiTestGlobalsTest) {
-        UniquePtrWasmCapiTestGlobalsTest::destroy::<(), (), ()>(this)
+    unsafe fn destroy(this: *mut unique_ptr<SetTimeoutTask, default_delete<SetTimeoutTask>>) {
+        unique_ptr::<SetTimeoutTask, default_delete<SetTimeoutTask>>::destroy::<(), (), ()>(this)
     }
 }
 
-impl rt::Destroy for UniquePtrWasmCapiTestHostRefTest {
+impl rt::Destroy for unique_ptr<TaskRunnerTask, default_delete<TaskRunnerTask>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut UniquePtrWasmCapiTestHostRefTest) {
-        UniquePtrWasmCapiTestHostRefTest::destroy::<(), (), ()>(this)
+    unsafe fn destroy(this: *mut unique_ptr<TaskRunnerTask, default_delete<TaskRunnerTask>>) {
+        unique_ptr::<TaskRunnerTask, default_delete<TaskRunnerTask>>::destroy::<(), (), ()>(this)
     }
 }
 
-impl rt::Destroy for UniquePtrWasmCapiTestInstanceFinalizationTest {
+impl rt::Destroy for unique_ptr<WasmModule, default_delete<WasmModule>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut UniquePtrWasmCapiTestInstanceFinalizationTest) {
-        UniquePtrWasmCapiTestInstanceFinalizationTest::destroy::<(), (), ()>(this)
+    unsafe fn destroy(this: *mut unique_ptr<WasmModule, default_delete<WasmModule>>) {
+        unique_ptr::<WasmModule, default_delete<WasmModule>>::destroy_2::<()>(this)
     }
 }
 
-impl rt::Destroy for UniquePtrWasmCapiTestMemoryTest {
+impl rt::Destroy for unique_ptr<FuzzerSupport, default_delete<FuzzerSupport>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut UniquePtrWasmCapiTestMemoryTest) {
-        UniquePtrWasmCapiTestMemoryTest::destroy::<(), (), ()>(this)
+    unsafe fn destroy(this: *mut unique_ptr<FuzzerSupport, default_delete<FuzzerSupport>>) {
+        unique_ptr::<FuzzerSupport, default_delete<FuzzerSupport>>::destroy_2::<()>(this)
     }
 }
 
-impl rt::Destroy for UniquePtrWasmCapiTestMultiReturnTest {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut UniquePtrWasmCapiTestMultiReturnTest) {
-        UniquePtrWasmCapiTestMultiReturnTest::destroy::<(), (), ()>(this)
-    }
-}
-
-impl rt::Destroy for UniquePtrWasmCapiTestMultiStoresOneThreadTest {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut UniquePtrWasmCapiTestMultiStoresOneThreadTest) {
-        UniquePtrWasmCapiTestMultiStoresOneThreadTest::destroy::<(), (), ()>(this)
-    }
-}
-
-impl rt::Destroy for UniquePtrWasmCapiTestRecursionTest {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut UniquePtrWasmCapiTestRecursionTest) {
-        UniquePtrWasmCapiTestRecursionTest::destroy::<(), (), ()>(this)
-    }
-}
-
-impl rt::Destroy for UniquePtrWasmCapiTestReflectTest {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut UniquePtrWasmCapiTestReflectTest) {
-        UniquePtrWasmCapiTestReflectTest::destroy::<(), (), ()>(this)
-    }
-}
-
-impl rt::Destroy for UniquePtrWasmCapiTestRegressionsTest {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut UniquePtrWasmCapiTestRegressionsTest) {
-        UniquePtrWasmCapiTestRegressionsTest::destroy::<(), (), ()>(this)
-    }
-}
-
-impl rt::Destroy for UniquePtrWasmCapiTestSerializeTest {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut UniquePtrWasmCapiTestSerializeTest) {
-        UniquePtrWasmCapiTestSerializeTest::destroy::<(), (), ()>(this)
-    }
-}
-
-impl rt::Destroy for UniquePtrWasmCapiTestStartupErrorsTest {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut UniquePtrWasmCapiTestStartupErrorsTest) {
-        UniquePtrWasmCapiTestStartupErrorsTest::destroy::<(), (), ()>(this)
-    }
-}
-
-impl rt::Destroy for UniquePtrWasmCapiTestTableTest {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut UniquePtrWasmCapiTestTableTest) {
-        UniquePtrWasmCapiTestTableTest::destroy::<(), (), ()>(this)
-    }
-}
-
-impl rt::Destroy for UniquePtrWasmCapiTestThreadsTest {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut UniquePtrWasmCapiTestThreadsTest) {
-        UniquePtrWasmCapiTestThreadsTest::destroy::<(), (), ()>(this)
-    }
-}
-
-impl rt::Destroy for UniquePtrWasmCapiTestTrapsTest {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut UniquePtrWasmCapiTestTrapsTest) {
-        UniquePtrWasmCapiTestTrapsTest::destroy::<(), (), ()>(this)
-    }
-}
-
-impl rt::Destroy for UniquePtrInspectable {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut UniquePtrInspectable) { UniquePtrInspectable::destroy::<(), (), ()>(this) }
-}
-
-impl rt::Destroy for UniquePtrStringBufferImpl {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut UniquePtrStringBufferImpl) { UniquePtrStringBufferImpl::destroy::<(), (), ()>(this) }
-}
-
-impl rt::Destroy for UniquePtrExecuteStringTask {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut UniquePtrExecuteStringTask) { UniquePtrExecuteStringTask::destroy::<(), (), ()>(this) }
-}
-
-impl rt::Destroy for UniquePtrExecuteWrappedStringTask {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut UniquePtrExecuteWrappedStringTask) {
-        UniquePtrExecuteWrappedStringTask::destroy::<(), (), ()>(this)
-    }
-}
-
-impl rt::Destroy for UniquePtrSendMessageTask {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut UniquePtrSendMessageTask) { UniquePtrSendMessageTask::destroy::<(), (), ()>(this) }
-}
-
-impl rt::Destroy for UniquePtrSendMessageToBackendTask {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut UniquePtrSendMessageToBackendTask) {
-        UniquePtrSendMessageToBackendTask::destroy::<(), (), ()>(this)
-    }
-}
-
-impl rt::Destroy for UniquePtrSetTimeoutTask_2 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut UniquePtrSetTimeoutTask_2) { UniquePtrSetTimeoutTask_2::destroy::<(), (), ()>(this) }
-}
-
-impl rt::Destroy for UniquePtrTaskRunnerTask {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut UniquePtrTaskRunnerTask) { UniquePtrTaskRunnerTask::destroy::<(), (), ()>(this) }
-}
-
-impl rt::Destroy for UniquePtrWasmModule {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut UniquePtrWasmModule) { UniquePtrWasmModule::destroy_2::<()>(this) }
-}
-
-impl rt::Destroy for UniquePtrFuzzerSupport {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut UniquePtrFuzzerSupport) { UniquePtrFuzzerSupport::destroy_2::<()>(this) }
-}
-
-impl rt::Destroy for unique_ptr<Config, destroyer> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut unique_ptr<Config, destroyer>) {
-        unique_ptr::<Config, destroyer>::destroy::<(), (), ()>(this)
-    }
-}
-
-impl rt::Destroy for unique_ptr<Engine, destroyer> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut unique_ptr<Engine, destroyer>) {
-        unique_ptr::<Engine, destroyer>::destroy::<(), (), ()>(this)
-    }
-}
-
-impl rt::Destroy for unique_ptr<ExportType, destroyer> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut unique_ptr<ExportType, destroyer>) {
-        unique_ptr::<ExportType, destroyer>::destroy::<(), (), ()>(this)
-    }
-}
-
-impl rt::Destroy for unique_ptr<Extern, destroyer> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut unique_ptr<Extern, destroyer>) {
-        unique_ptr::<Extern, destroyer>::destroy::<(), (), ()>(this)
-    }
-}
-
-impl rt::Destroy for unique_ptr<ExternType, destroyer> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut unique_ptr<ExternType, destroyer>) {
-        unique_ptr::<ExternType, destroyer>::destroy::<(), (), ()>(this)
-    }
-}
-
-impl rt::Destroy for unique_ptr<Foreign, destroyer> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut unique_ptr<Foreign, destroyer>) {
-        unique_ptr::<Foreign, destroyer>::destroy::<(), (), ()>(this)
-    }
-}
-
-impl rt::Destroy for unique_ptr<Frame, destroyer> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut unique_ptr<Frame, destroyer>) {
-        unique_ptr::<Frame, destroyer>::destroy::<(), (), ()>(this)
-    }
-}
-
-impl rt::Destroy for unique_ptr<Func, destroyer> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut unique_ptr<Func, destroyer>) {
-        unique_ptr::<Func, destroyer>::destroy::<(), (), ()>(this)
-    }
-}
-
-impl rt::Destroy for unique_ptr<FuncType, destroyer> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut unique_ptr<FuncType, destroyer>) {
-        unique_ptr::<FuncType, destroyer>::destroy::<(), (), ()>(this)
-    }
-}
-
-impl rt::Destroy for unique_ptr<Global, destroyer> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut unique_ptr<Global, destroyer>) {
-        unique_ptr::<Global, destroyer>::destroy::<(), (), ()>(this)
-    }
-}
-
-impl rt::Destroy for unique_ptr<GlobalType, destroyer> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut unique_ptr<GlobalType, destroyer>) {
-        unique_ptr::<GlobalType, destroyer>::destroy::<(), (), ()>(this)
-    }
-}
-
-impl rt::Destroy for unique_ptr<ImportType, destroyer> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut unique_ptr<ImportType, destroyer>) {
-        unique_ptr::<ImportType, destroyer>::destroy::<(), (), ()>(this)
-    }
-}
-
-impl rt::Destroy for unique_ptr<Instance, destroyer> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut unique_ptr<Instance, destroyer>) {
-        unique_ptr::<Instance, destroyer>::destroy::<(), (), ()>(this)
-    }
-}
-
-impl rt::Destroy for unique_ptr<Memory, destroyer> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut unique_ptr<Memory, destroyer>) {
-        unique_ptr::<Memory, destroyer>::destroy::<(), (), ()>(this)
-    }
-}
-
-impl rt::Destroy for unique_ptr<MemoryType, destroyer> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut unique_ptr<MemoryType, destroyer>) {
-        unique_ptr::<MemoryType, destroyer>::destroy::<(), (), ()>(this)
-    }
-}
-
-impl rt::Destroy for unique_ptr<Module, destroyer> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut unique_ptr<Module, destroyer>) {
-        unique_ptr::<Module, destroyer>::destroy::<(), (), ()>(this)
-    }
-}
-
-impl rt::Destroy for unique_ptr<Ref, destroyer> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut unique_ptr<Ref, destroyer>) {
-        unique_ptr::<Ref, destroyer>::destroy::<(), (), ()>(this)
-    }
-}
-
-impl rt::Destroy for unique_ptr<Shared, destroyer> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut unique_ptr<Shared, destroyer>) {
-        unique_ptr::<Shared, destroyer>::destroy::<(), (), ()>(this)
-    }
-}
-
-impl rt::Destroy for unique_ptr<Store, destroyer> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut unique_ptr<Store, destroyer>) {
-        unique_ptr::<Store, destroyer>::destroy::<(), (), ()>(this)
-    }
-}
-
-impl rt::Destroy for unique_ptr<StoreImpl, destroyer> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut unique_ptr<StoreImpl, destroyer>) {
-        unique_ptr::<StoreImpl, destroyer>::destroy::<(), (), ()>(this)
-    }
-}
-
-impl rt::Destroy for unique_ptr<Table, destroyer> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut unique_ptr<Table, destroyer>) {
-        unique_ptr::<Table, destroyer>::destroy::<(), (), ()>(this)
-    }
-}
-
-impl rt::Destroy for unique_ptr<TableType, destroyer> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut unique_ptr<TableType, destroyer>) {
-        unique_ptr::<TableType, destroyer>::destroy::<(), (), ()>(this)
-    }
-}
-
-impl rt::Destroy for unique_ptr<Trap, destroyer> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut unique_ptr<Trap, destroyer>) {
-        unique_ptr::<Trap, destroyer>::destroy::<(), (), ()>(this)
-    }
-}
-
-impl rt::Destroy for unique_ptr<ValType, destroyer> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut unique_ptr<ValType, destroyer>) {
-        unique_ptr::<ValType, destroyer>::destroy::<(), (), ()>(this)
-    }
-}
-
-impl rt::Destroy for unique_ptr<wasm_config_t, destroyer> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut unique_ptr<wasm_config_t, destroyer>) {
-        unique_ptr::<wasm_config_t, destroyer>::destroy_9::<Config>(this)
-    }
-}
-
-impl rt::Destroy for unique_ptr<wasm_exporttype_t, destroyer> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut unique_ptr<wasm_exporttype_t, destroyer>) {
-        unique_ptr::<wasm_exporttype_t, destroyer>::destroy_9::<ExportType>(this)
-    }
-}
-
-impl rt::Destroy for unique_ptr<wasm_extern_t, destroyer> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut unique_ptr<wasm_extern_t, destroyer>) {
-        unique_ptr::<wasm_extern_t, destroyer>::destroy_9::<Extern>(this)
-    }
-}
-
-impl rt::Destroy for unique_ptr<wasm_externtype_t, destroyer> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut unique_ptr<wasm_externtype_t, destroyer>) {
-        unique_ptr::<wasm_externtype_t, destroyer>::destroy_9::<ExternType>(this)
-    }
-}
-
-impl rt::Destroy for unique_ptr<wasm_frame_t, destroyer> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut unique_ptr<wasm_frame_t, destroyer>) {
-        unique_ptr::<wasm_frame_t, destroyer>::destroy_9::<Frame>(this)
-    }
-}
-
-impl rt::Destroy for unique_ptr<wasm_functype_t, destroyer> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut unique_ptr<wasm_functype_t, destroyer>) {
-        unique_ptr::<wasm_functype_t, destroyer>::destroy_9::<FuncType>(this)
-    }
-}
-
-impl rt::Destroy for unique_ptr<wasm_globaltype_t, destroyer> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut unique_ptr<wasm_globaltype_t, destroyer>) {
-        unique_ptr::<wasm_globaltype_t, destroyer>::destroy_9::<GlobalType>(this)
-    }
-}
-
-impl rt::Destroy for unique_ptr<wasm_importtype_t, destroyer> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut unique_ptr<wasm_importtype_t, destroyer>) {
-        unique_ptr::<wasm_importtype_t, destroyer>::destroy_9::<ImportType>(this)
-    }
-}
-
-impl rt::Destroy for unique_ptr<wasm_memorytype_t, destroyer> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut unique_ptr<wasm_memorytype_t, destroyer>) {
-        unique_ptr::<wasm_memorytype_t, destroyer>::destroy_9::<MemoryType>(this)
-    }
-}
-
-impl rt::Destroy for unique_ptr<wasm_ref_t, destroyer> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut unique_ptr<wasm_ref_t, destroyer>) {
-        unique_ptr::<wasm_ref_t, destroyer>::destroy_9::<Ref>(this)
-    }
-}
-
-impl rt::Destroy for unique_ptr<wasm_tabletype_t, destroyer> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut unique_ptr<wasm_tabletype_t, destroyer>) {
-        unique_ptr::<wasm_tabletype_t, destroyer>::destroy_9::<TableType>(this)
-    }
-}
-
-impl rt::Destroy for unique_ptr<wasm_trap_t, destroyer> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut unique_ptr<wasm_trap_t, destroyer>) {
-        unique_ptr::<wasm_trap_t, destroyer>::destroy_9::<Trap>(this)
-    }
-}
-
-impl rt::Destroy for unique_ptr<wasm_valtype_t, destroyer> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut unique_ptr<wasm_valtype_t, destroyer>) {
-        unique_ptr::<wasm_valtype_t, destroyer>::destroy_9::<ValType>(this)
-    }
-}
-
-impl UniquePtrI8ArrayConst {
+impl UniquePtrArray_2<[i8; 0], *const i8> {
     #[inline]
-    pub unsafe fn to_bool_i8(self) -> bool { !self.__ptr.is_null() }
+    pub unsafe fn to_bool(self) -> bool { !self.__ptr.is_null() }
 }
 
-impl rt::Destroy for UniquePtrNodePtrArray {
+impl rt::Destroy for UniquePtrArray_2<[*mut Node; 0], *mut *mut Node> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut UniquePtrNodePtrArray) { UniquePtrNodePtrArray::destroy(this) }
+    unsafe fn destroy(this: *mut UniquePtrArray_2<[*mut Node; 0], *mut *mut Node>) {
+        UniquePtrArray_2::<[*mut Node; 0], *mut *mut Node>::destroy(this)
+    }
 }
 
 #[inline]
-pub unsafe fn eq_i8(__x: UniquePtrI8ArrayConst, p2: *mut rt::c_void) -> bool { !__x.to_bool_i8() }
+pub unsafe fn eq_i8(__x: UniquePtrArray_2<[i8; 0], *const i8>, p2: *mut rt::c_void) -> bool { !__x.to_bool() }
 
 #[inline]
-pub unsafe fn eq_string(__x: ConstUniquePtr<basic_string<i8>>, p2: *mut rt::c_void) -> bool { !__x.to_bool() }
+pub unsafe fn eq_string(__x: UniquePtrDefaultDelete<string>, p2: *mut rt::c_void) -> bool { !__x.to_bool() }
 
 #[inline]
 pub unsafe fn make_unique_sync_task(
     __args: *mut Semaphore,
     __args_2: *mut function<*const __policy_storage, *mut InspectorIsolateData>,
-) -> UniquePtrSyncTask {
-    UniquePtrSyncTask::with_p(rt::new_at(
+) -> unique_ptr<SyncTask, default_delete<SyncTask>> {
+    unique_ptr::<SyncTask, default_delete<SyncTask>>::with_p(rt::new_at(
         rt::operator_new(size_of::<SyncTask>()) as *mut SyncTask,
         SyncTask::new(
             __args,
@@ -2253,110 +1375,41 @@ pub unsafe fn make_unique_sync_task(
 pub unsafe fn make_unique_task_wrapper(
     __args: *mut function<*const __policy_storage, *mut InspectorIsolateData>,
     __args_2: *mut *mut TaskRunner,
-    __args_3: *mut UniquePtrDispatchResponseTask,
-) -> UniquePtrTaskWrapper {
-    UniquePtrTaskWrapper::with_p(rt::new_at(
+    __args_3: *mut unique_ptr<DispatchResponseTask, default_delete<DispatchResponseTask>>,
+) -> unique_ptr<TaskWrapper, default_delete<TaskWrapper>> {
+    unique_ptr::<TaskWrapper, default_delete<TaskWrapper>>::with_p(rt::new_at(
         rt::operator_new(size_of::<TaskWrapper>()) as *mut TaskWrapper,
         TaskWrapper::new(
             &mut rt::scoped(function::<*const __policy_storage, *mut InspectorIsolateData>::new_move(__args)).0,
             *__args_2,
-            UniquePtrTaskRunnerTask::from_unique_ptr::<UniquePtrDispatchResponseTask, DispatchResponseTask>(__args_3),
+            unique_ptr::<TaskRunnerTask, default_delete<TaskRunnerTask>>::from_unique_ptr::<
+                unique_ptr<DispatchResponseTask, default_delete<DispatchResponseTask>>,
+                DispatchResponseTask,
+            >(__args_3),
         ),
     ))
-}
-
-#[inline]
-pub unsafe fn make_unique_isolate_string_buffer_impl(
-    isolate: *mut Isolate,
-    string: Local<String>,
-) -> UniquePtrStringBufferImpl {
-    let p = rt::operator_new(size_of::<StringBufferImpl>()) as *mut StringBufferImpl;
-    StringBufferImpl::construct(p, isolate, string);
-    UniquePtrStringBufferImpl::with_p(p)
-}
-
-#[inline]
-pub unsafe fn make_unique_isolate_execute_string_task_string(
-    expression: *const basic_string<i8>,
-    context_group_id: i32,
-) -> UniquePtrExecuteStringTask {
-    let p = rt::operator_new(size_of::<ExecuteStringTask>()) as *mut ExecuteStringTask;
-    ExecuteStringTask::construct(p, expression, context_group_id);
-    UniquePtrExecuteStringTask::with_p(p)
-}
-
-#[inline]
-pub unsafe fn make_unique_isolate_execute_string_task_isolate(
-    isolate: *mut Isolate,
-    context_group_id: i32,
-    expression: *const VectorU16Allocator,
-    name: Local<String>,
-    line_offset: Local<Integer>,
-    column_offset: Local<Integer>,
-    is_module: Local<Boolean>,
-    evaluate: bool,
-) -> UniquePtrExecuteStringTask {
-    let p = rt::operator_new(size_of::<ExecuteStringTask>()) as *mut ExecuteStringTask;
-    ExecuteStringTask::construct_with_isolate(
-        p,
-        isolate,
-        context_group_id,
-        expression,
-        name,
-        line_offset,
-        column_offset,
-        is_module,
-        evaluate,
-    );
-    UniquePtrExecuteStringTask::with_p(p)
-}
-
-#[inline]
-pub unsafe fn make_unique_isolate_execute_wrapped_string_task(
-    isolate: *mut Isolate,
-    context_group_id: i32,
-    expression: *const VectorU16Allocator,
-    name: Local<String>,
-) -> UniquePtrExecuteWrappedStringTask {
-    let p = rt::operator_new(size_of::<ExecuteWrappedStringTask>()) as *mut ExecuteWrappedStringTask;
-    ExecuteWrappedStringTask::construct(p, isolate, context_group_id, expression, name);
-    UniquePtrExecuteWrappedStringTask::with_p(p)
 }
 
 #[inline]
 pub unsafe fn make_unique_send_message_task(
     __args: *mut shared_ptr<FrontendChannelImpl>,
-    __args_2: *mut UniquePtrStringBuffer,
-) -> UniquePtrSendMessageTask {
-    UniquePtrSendMessageTask::with_p(rt::new_at(
+    __args_2: *mut unique_ptr<StringBuffer, default_delete<StringBuffer>>,
+) -> unique_ptr<SendMessageTask, default_delete<SendMessageTask>> {
+    unique_ptr::<SendMessageTask, default_delete<SendMessageTask>>::with_p(rt::new_at(
         rt::operator_new(size_of::<SendMessageTask>()) as *mut SendMessageTask,
         SendMessageTask::new(
             <shared_ptr<FrontendChannelImpl>>::new_move(__args),
-            UniquePtrStringBuffer::new_move(__args_2),
+            unique_ptr::<StringBuffer, default_delete<StringBuffer>>::new_move(__args_2),
         ),
     ))
 }
 
 #[inline]
-pub unsafe fn make_unique_isolate_send_message_to_backend_task(
-    session_id: i32,
-    message: *const VectorU16Allocator,
-) -> UniquePtrSendMessageToBackendTask {
-    let p = rt::operator_new(size_of::<SendMessageToBackendTask>()) as *mut SendMessageToBackendTask;
-    SendMessageToBackendTask::construct(p, session_id, message);
-    UniquePtrSendMessageToBackendTask::with_p(p)
-}
-
-#[inline]
-pub unsafe fn make_unique_isolate_zone(allocator: *mut AccountingAllocator, name: *const i8) -> UniquePtrZone {
-    let p = rt::operator_new(size_of::<Zone>()) as *mut Zone;
-    Zone::construct(p, allocator, name);
-    UniquePtrZone::with_p(p)
-}
-
-#[inline]
-pub unsafe fn make_unique_isolate_fuzzer_support(argc: *mut i32, argv: *mut *mut *mut i8) -> UniquePtrFuzzerSupport {
+pub unsafe fn make_unique_i32(
+    argc: *mut i32,
+    argv: *mut *mut *mut i8,
+) -> unique_ptr<FuzzerSupport, default_delete<FuzzerSupport>> {
     let p = rt::operator_new(size_of::<FuzzerSupport>()) as *mut FuzzerSupport;
     FuzzerSupport::construct(p, argc, argv);
-    UniquePtrFuzzerSupport::with_p(p)
+    unique_ptr::with_p(p)
 }

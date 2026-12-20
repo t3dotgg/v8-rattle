@@ -7,7 +7,6 @@
 // From src/logging/log-inl.h, src/logging/log.cc, src/logging/log.h
 
 use crate::builtin_definitions::builtin;
-use crate::experimental::redline::base::json_parser::Construct;
 use crate::imports::{fwrite, setvbuf};
 use crate::include::{v8_isolate, v8_profiler};
 use crate::include::v8_callbacks::{
@@ -16,61 +15,54 @@ use crate::include::v8_callbacks::{
 };
 use crate::include::v8_internal::{KB, NULL_ADDRESS, WrappedIteratorWasmModuleObject};
 use crate::include::v8_local_handle::Local;
-use crate::include::v8_platform::Platform;
-use crate::include::v8_profiler::{CodeEventHandler, CodeEventHandlerVtable, CodeEventType};
+use crate::include::v8_profiler::{CodeEventHandler, CodeEventType};
 use crate::include::v8_script::UnboundScript;
 use crate::include::v8_unwinder::{RegisterState, StateTag, is_idle};
-use crate::lib::atomic::{AtomicBaseBool, AtomicBasePerThreadSynchState, MEMORY_ORDER_RELAXED, atomic};
-use crate::lib::functional::equal_to;
+use crate::lib::atomic::{AtomicBool, MEMORY_ORDER_RELAXED, __atomic_base, __cxx_atomic_base_impl};
+use crate::lib::functional::EqualToSharedFunctionInfo;
 use crate::lib::ios::{dec, hex, ios_base};
 use crate::lib::memory::{
-    UniquePtrI8Array, UniquePtrJitLogger, UniquePtrLogFile, UniquePtrLowLevelLogger, UniquePtrMessageBuilder,
-    UniquePtrNameBuffer, UniquePtrPerfBasicLogger, UniquePtrPerfJitLogger, UniquePtrProfiler, UniquePtrSamplingThread,
-    UniquePtrTicker, UniquePtrWasmSourceInfoT, default_delete, eq_unique_ptr, make_unique, make_unique_2,
-    make_unique_isolate, make_unique_with_args_move_move,
+    ConstructWithIsolate, Delete, UniquePtrArray_2, allocator, default_delete, eq_unique_ptr, make_unique,
+    make_unique_2, make_unique_isolate, make_unique_with_args_move_4, unique_ptr,
 };
-use crate::lib::optional::{NULLOPT, OptionalMoveBaseBytecodeOffsetIterator, OptionalVMStateLOGGING, optional, optional_2};
-use crate::lib::ostream::{basic_ostream, print_i8, print_str};
+use crate::lib::optional::{NULLOPT, OptionalBytecodeOffsetIterator, OptionalMoveBaseVMStateLOGGING, optional, optional_2};
+use crate::lib::ostream::{ostream, print_i8, print_str};
 use crate::lib::set::SetI32Allocator;
 use crate::lib::span::span;
-use crate::lib::sstream::basic_ostringstream;
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::basic_string_view;
+use crate::lib::sstream::ostringstream;
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
 use crate::lib::tree::{__tree_node_2, ne_tree_const_iterator};
 use crate::lib::unordered_set::UnorderedSetSharedFunctionInfo;
-use crate::lib::utility::PairSharedFunctionInfoTagged;
-use crate::lib::vector::{
-    VectorLineInfoT, VectorSharedFunctionInfoHandlePairAllocator, VectorSharedLibraryAddress, VectorWasmFunction,
-};
+use crate::lib::utility::pair;
+use crate::lib::vector::{VectorSharedFunctionInfoPair, vector};
 use crate::lib::x86_64_linux_gnu::bits::types::struct_FILE::IOFILE;
-use crate::opaque::{AllowAllocationTag, HeapObjectSizeTag};
 use crate::src::api::api::to_api_handle;
+use crate::src::base::lazy_instance;
 use crate::src::base::atomicops::{acquire_load_i32, relaxed_load_i32, relaxed_store_i32, release_store_i32};
-use crate::src::base::flags::FlagsPropertyHandlerFlags;
+use crate::src::base::flags::Flags;
 use crate::src::base::hashing::hash_combine_usize_2;
-use crate::src::base::lazy_instance::LazyInstanceImplRecursiveMutex;
+use crate::src::base::lazy_instance::LazyRecursiveMutex;
 use crate::src::base::logging::{check, check_3, check_ne, check_not_null, check_null, fatal_no_security_impact, v8_fatal};
 use crate::src::base::platform::elapsed_timer::ElapsedTimer;
-use crate::src::base::platform::mutex::{LockGuard, Mutex, RecursiveMutex};
-use crate::src::base::platform::platform::{OS, Thread, ThreadOptions};
+use crate::src::base::platform::mutex::{Mutex, MutexGuard, RecursiveMutexGuard};
+use crate::src::base::platform::platform::{OS, SharedLibraryAddress, Thread, ThreadOptions};
 use crate::src::base::platform::platform_posix::LOG_FILE_OPEN_MODE;
 use crate::src::base::platform::semaphore::Semaphore;
 use crate::src::base::platform::time::TimeDelta;
 use crate::src::base::platform::wrappers::fclose;
 use crate::src::base::strings::sn_print_f;
-use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::strong_alias::{AllowAllocation, SafeHeapObjectSize};
 use crate::src::base::thread_id::ThreadId;
 use crate::src::base::unique_array::UniqueArray;
 use crate::src::base::vector::{ConstVector, Vector};
-use crate::src::baseline::baseline_batch_compiler;
 use crate::src::baseline::bytecode_offset_iterator::BytecodeOffsetIterator;
 use crate::src::builtins::builtins::Builtins;
-use crate::src::codegen::source_position_table;
 use crate::src::codegen::bailout_reason::get_bailout_reason;
 use crate::src::codegen::external_reference::ExternalReference;
 use crate::src::codegen::source_position::{InliningPosition, SourcePosition};
 use crate::src::codegen::source_position_table::{FunctionEntryFilter, IterationFilter, SourcePositionTableIterator};
-use crate::src::common::assert_scope::PerThreadAssertScopeEmpty;
+use crate::src::common::assert_scope::DisallowGarbageCollection;
 use crate::src::common::globals::{ACQUIRE_LOAD, DeoptimizeKind, ScriptEventType};
 use crate::src::copies::lib::memory::{
     make_unique_jit_logger, make_unique_low_level_logger, make_unique_sampling_thread, make_unique_ticker,
@@ -80,6 +72,7 @@ use crate::src::deoptimizer::deoptimizer::Deoptimizer;
 use crate::src::diagnostics::perf_jit::PerfJitLogger;
 use crate::src::execution::isolate::{Isolate, PerIsolateThreadData};
 use crate::src::execution::v8threads::ThreadManager;
+use crate::src::execution::vm_state::VMState;
 use crate::src::flags::flags::{FlagValues, V8_FLAGS};
 use crate::src::handles::handles::{DirectHandle, DirectHandleVector, Handle, HandleScope, direct_handle_tagged, handle};
 use crate::src::handles::maybe_handles::MaybeDirectHandle;
@@ -91,9 +84,8 @@ use crate::src::heap::heap_layout::TrustedHeapLayout;
 use crate::src::init::bootstrapper::Bootstrapper;
 use crate::src::init::v8::V8;
 use crate::src::libsampler::sampler::Sampler;
-use crate::src::logging::code_events::{CodeTag, LogEventListener, LogEventListenerEvent, LogEventListenerVtable, Logger};
-use crate::src::logging::local_logger::{MapCreate, MapDetails, ScriptDetails, ScriptEvent};
-use crate::src::logging::log_file::{LogFile, LogFileMessageBuilder, LogSeparator};
+use crate::src::logging::code_events::{CodeTag, LogEventListener, LogEventListenerEvent, Logger};
+use crate::src::logging::log_file::{LogFile, LogFileMessageBuilder, LogSeparator, PrintLogEventListenerEvent};
 use crate::src::logging::tracing_flags::RUNTIME_STATS;
 use crate::src::objects::name;
 use crate::src::objects::abstract_code::{AbstractCode, eq};
@@ -129,12 +121,13 @@ use crate::src::objects::script::{OffsetFlag, Script, ScriptIterator, ScriptPosi
 use crate::src::objects::shared_function_info::{SharedFunctionInfo, SharedFunctionInfoScriptIterator};
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::String;
-use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedObject, TaggedStringUnion};
+use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedObject, TaggedUnion};
 use crate::src::objects::templates::FunctionTemplateInfo;
 use crate::src::objects::union::Union;
 use crate::src::profiler::tick_sample::{RecordCEntryFrame, TickSample};
 use crate::src::sandbox::hardware_support::hardware_sandboxing_disabled_or_supports_signal_delivery_in_sandbox;
 use crate::src::sandbox::isolate::IsolateForSandbox;
+use crate::src::snapshot::deserializer::{MapCreate, MapDetails, ScriptDetails, ScriptEvent};
 use crate::src::tracing::tracing_category_observer::TracingCategoryObserver;
 use crate::src::utils::memcopy::mem_copy;
 use crate::src::utils::ostreams::AsHex;
@@ -143,20 +136,23 @@ use crate::src::wasm::wasm_engine::{
     WasmEngine, get_wasm_engine, get_wasm_import_wrapper_cache, get_wasm_stack_entry_wrapper_cache,
 };
 use crate::src::wasm::wasm_import_wrapper_cache::ImportWrapperCacheKey;
+use crate::src::wasm::wasm_module::WasmFunction;
 use crate::src::wasm::wasm_module_sourcemap::WasmModuleSourceMap;
 use crate::src::wasm::wasm_objects::WasmModuleObject;
 use crate::src::wasm::wasm_stack_wrapper_cache::{StackEntryWrapperCacheKey, StackEntryWrapperCacheKeyHash};
 use crate::src::wasm::wasm_tier::execution_tier_to_string;
 use crate::src::wasm::wasm_wrapper_cache::WasmWrapperCache;
+#[cfg(not(feature = "libv8.so"))]
+use crate::include::v8_platform::Platform;
 
 macro_rules! log {
     ($isolate:expr, $map:expr) => {
-        if (*crate::src::flags::flags::V8_FLAGS.p()).log.to_bool() {
+        if crate::src::flags::flags::V8_FLAGS.log.to_bool() {
             crate::src::logging::log::V8FileLogger::map_details(crate::src::execution::isolate::Isolate::v8_file_logger($isolate), $map.deref());
         }
     };
     ($isolate:expr, $map:expr, $result:expr, $reason:expr, $maybe_name:expr, $name:expr) => {
-        if (*crate::src::flags::flags::V8_FLAGS.p()).log.to_bool() {
+        if crate::src::flags::flags::V8_FLAGS.log.to_bool() {
             crate::src::logging::log::V8FileLogger::map_event(crate::src::execution::isolate::Isolate::v8_file_logger($isolate), c"ReplaceDescriptors".as_ptr(), $map, crate::src::handles::handles::DirectHandle::<crate::src::objects::map::Map>::from_handle($result), $reason, if $maybe_name.is_null() { crate::src::handles::handles::DirectHandle::<crate::src::objects::heap_object::HeapObject>::new() } else { crate::src::handles::handles::DirectHandle::<crate::src::objects::heap_object::HeapObject>::from_direct_handle_name($name) });
         }
     };
@@ -181,27 +177,30 @@ pub struct V8FileLogger {
     pub base: LogEventListener,
     pub isolate: *mut Isolate,
     /// The sampler used by the profiler and the sliding state window.
-    pub ticker: UniquePtrTicker,
+    pub ticker: unique_ptr<Ticker, default_delete<Ticker>>,
     /// When the statistical profile is active, profiler
     /// points to a Profiler, that handles collection
     /// of samples.
-    pub profiler: UniquePtrProfiler,
-    pub is_logging: atomic<bool, AtomicBaseBool>,
-    pub log_file: UniquePtrLogFile,
-    pub perf_basic_logger: UniquePtrPerfBasicLogger,
-    pub perf_jit_logger: UniquePtrPerfJitLogger,
-    pub ll_logger: UniquePtrLowLevelLogger,
-    pub jit_logger: UniquePtrJitLogger,
+    pub profiler: unique_ptr<Profiler, default_delete<Profiler>>,
+    pub is_logging: AtomicBool,
+    pub log_file: unique_ptr<LogFile, default_delete<LogFile>>,
+    pub perf_basic_logger: unique_ptr<PerfBasicLogger, default_delete<PerfBasicLogger>>,
+    pub perf_jit_logger: unique_ptr<PerfJitLogger, default_delete<PerfJitLogger>>,
+    pub ll_logger: unique_ptr<LowLevelLogger, default_delete<LowLevelLogger>>,
+    pub jit_logger: unique_ptr<JitLogger, default_delete<JitLogger>>,
     pub logged_source_code: SetI32Allocator,
     pub next_source_info_id: u32,
-    /// Guards against multiple calls to tear_down() that can happen in some tests.
-    /// 'true' between set_up() and tear_down().
+    /// Guards against multiple calls to TearDown() that can happen in some tests.
+    /// 'true' between SetUp() and TearDown().
     pub is_initialized: bool,
     pub existing_code_logger: ExistingCodeLogger,
     pub timer: ElapsedTimer,
 }
 
 impl V8FileLogger {
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const V8FileLoggerVtable)).delete)(this) }
+
     #[inline]
     pub unsafe fn native_context_move_event(this: *mut Self, from: usize, to: usize) {}
 
@@ -215,7 +214,7 @@ impl V8FileLogger {
         se: LogEventStatus,
         expose_to_api: bool,
     ) {
-        if (*V8_FLAGS.p()).log.to_bool() {
+        if V8_FLAGS.log.to_bool() {
             Self::timer_event(Isolate::v8_file_logger(isolate), se, name);
         }
         if Isolate::event_logger(isolate).is_some() {
@@ -225,7 +224,7 @@ impl V8FileLogger {
 
     #[inline(always)]
     pub unsafe fn call_event_logger(isolate: *mut Isolate, name: *const i8, se: LogEventStatus, expose_to_api: bool) {
-        if (*V8_FLAGS.p()).log_timer_events.to_bool() {
+        if V8_FLAGS.log_timer_events.to_bool() {
             Self::call_event_logger_internal(isolate, name, se, expose_to_api);
         }
     }
@@ -253,15 +252,7 @@ pub struct V8FileLoggerVtable {
     pub code_create_event_2: unsafe fn(*mut V8FileLogger, u8, usize, usize),
     pub code_create_event_3: unsafe fn(*mut V8FileLogger, u8, usize, usize, usize),
     pub code_create_event_4: unsafe fn(*mut V8FileLogger, u8, usize, usize, usize, i32, i32),
-    pub code_create_event_5: unsafe fn(
-        *mut V8FileLogger,
-        u8,
-        *const WasmCode,
-        ConstVector<i8>,
-        basic_string_view<i8, CharTraitsI8>,
-        i32,
-        i32,
-    ),
+    pub code_create_event_5: unsafe fn(*mut V8FileLogger, u8, *const WasmCode, ConstVector<i8>, string_view, i32, i32),
     pub callback_event: unsafe fn(*mut V8FileLogger, usize, usize),
     pub getter_callback_event: unsafe fn(*mut V8FileLogger, usize, usize),
     pub setter_callback_event: unsafe fn(*mut V8FileLogger, usize, usize),
@@ -289,15 +280,15 @@ pub static V8_FILE_LOGGER_VTABLE: rt::Const<(rt::VTable<V8FileLoggerVtable>,)> =
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         code_create_event: |p0, p1, p2, p3| unsafe {
-            V8FileLogger::code_create_event(p0, CodeTag::code_tag(p1), rt::same_bytes(p2), p3)
+            V8FileLogger::code_create_event(p0, CodeTag::from_raw(p1), rt::same_bytes(p2), p3)
         },
         code_create_event_2: |p0, p1, p2, p3| unsafe {
-            V8FileLogger::code_create_event_name(p0, CodeTag::code_tag(p1), rt::same_bytes(p2), rt::same_bytes(p3))
+            V8FileLogger::code_create_event_name(p0, CodeTag::from_raw(p1), rt::same_bytes(p2), rt::same_bytes(p3))
         },
         code_create_event_3: |p0, p1, p2, p3, p4| unsafe {
             V8FileLogger::code_create_event_shared_function_info(
                 p0,
-                CodeTag::code_tag(p1),
+                CodeTag::from_raw(p1),
                 rt::same_bytes(p2),
                 rt::same_bytes(p3),
                 rt::same_bytes(p4),
@@ -306,7 +297,7 @@ pub static V8_FILE_LOGGER_VTABLE: rt::Const<(rt::VTable<V8FileLoggerVtable>,)> =
         code_create_event_4: |p0, p1, p2, p3, p4, p5, p6| unsafe {
             V8FileLogger::code_create_event_shared_function_info_with_line(
                 p0,
-                CodeTag::code_tag(p1),
+                CodeTag::from_raw(p1),
                 rt::same_bytes(p2),
                 rt::same_bytes(p3),
                 rt::same_bytes(p4),
@@ -315,7 +306,7 @@ pub static V8_FILE_LOGGER_VTABLE: rt::Const<(rt::VTable<V8FileLoggerVtable>,)> =
             )
         },
         code_create_event_5: |p0, p1, p2, p3, p4, p5, p6| unsafe {
-            V8FileLogger::code_create_event_wasm_code(p0, CodeTag::code_tag(p1), p2, p3, p4, p5, p6)
+            V8FileLogger::code_create_event_wasm_code(p0, CodeTag::from_raw(p1), p2, p3, p4, p5, p6)
         },
         callback_event: |p0, p1, p2| unsafe { V8FileLogger::callback_event(p0, rt::same_bytes(p1), p2) },
         getter_callback_event: |p0, p1, p2| unsafe { V8FileLogger::getter_callback_event(p0, rt::same_bytes(p1), p2) },
@@ -336,7 +327,7 @@ pub static V8_FILE_LOGGER_VTABLE: rt::Const<(rt::VTable<V8FileLoggerVtable>,)> =
             V8FileLogger::code_disable_opt_event(p0, rt::same_bytes(p1), rt::same_bytes(p2))
         },
         code_deopt_event: |p0, p1, p2, p3, p4| unsafe {
-            V8FileLogger::code_deopt_event(p0, rt::same_bytes(p1), DeoptimizeKind::deoptimize_kind(p2), p3, p4)
+            V8FileLogger::code_deopt_event(p0, rt::same_bytes(p1), DeoptimizeKind::from_raw(p2), p3, p4)
         },
         code_dependency_change_event: |p0, p1, p2, p3| unsafe {
             V8FileLogger::code_dependency_change_event(p0, rt::same_bytes(p1), rt::same_bytes(p2), p3)
@@ -351,14 +342,6 @@ pub static V8_FILE_LOGGER_VTABLE: rt::Const<(rt::VTable<V8FileLoggerVtable>,)> =
 #[derive(Clone, Copy)]
 pub struct TimerEventCompileCode {
     pub _empty: u8,
-}
-
-pub trait ExposeToApi: Sized {
-    unsafe fn expose_to_api() -> bool;
-}
-
-pub trait Name: Sized {
-    unsafe fn name() -> *const i8;
 }
 
 #[repr(C)]
@@ -409,95 +392,24 @@ pub struct TimerEventRecompileSynchronous {
     pub _empty: u8,
 }
 
-impl ExposeToApi for TimerEventCompileCode {
-    #[inline(always)]
-    unsafe fn expose_to_api() -> bool { TimerEventCompileCode::expose_to_api() }
-}
-
-impl Name for TimerEventCompileCode {
-    #[inline(always)]
-    unsafe fn name() -> *const i8 { TimerEventCompileCode::name() }
-}
-
-impl ExposeToApi for TimerEventCompileCodeBackground {
-    #[inline(always)]
-    unsafe fn expose_to_api() -> bool { TimerEventCompileCodeBackground::expose_to_api() }
-}
-
-impl Name for TimerEventCompileCodeBackground {
-    #[inline(always)]
-    unsafe fn name() -> *const i8 { TimerEventCompileCodeBackground::name() }
-}
-
-impl ExposeToApi for TimerEventCompileFullCode {
-    #[inline(always)]
-    unsafe fn expose_to_api() -> bool { TimerEventCompileFullCode::expose_to_api() }
-}
-
-impl Name for TimerEventCompileFullCode {
-    #[inline(always)]
-    unsafe fn name() -> *const i8 { TimerEventCompileFullCode::name() }
-}
-
-impl ExposeToApi for TimerEventCompileIgnition {
-    #[inline(always)]
-    unsafe fn expose_to_api() -> bool { TimerEventCompileIgnition::expose_to_api() }
-}
-
-impl Name for TimerEventCompileIgnition {
-    #[inline(always)]
-    unsafe fn name() -> *const i8 { TimerEventCompileIgnition::name() }
-}
-
-impl ExposeToApi for TimerEventDeoptimizeCode {
-    #[inline(always)]
-    unsafe fn expose_to_api() -> bool { TimerEventDeoptimizeCode::expose_to_api() }
-}
-
-impl Name for TimerEventDeoptimizeCode {
-    #[inline(always)]
-    unsafe fn name() -> *const i8 { TimerEventDeoptimizeCode::name() }
-}
-
-impl ExposeToApi for TimerEventExecute {
-    #[inline(always)]
-    unsafe fn expose_to_api() -> bool { TimerEventExecute::expose_to_api() }
-}
-
-impl Name for TimerEventExecute {
-    #[inline(always)]
-    unsafe fn name() -> *const i8 { TimerEventExecute::name() }
-}
-
-impl ExposeToApi for TimerEventOptimizeCode {
-    #[inline(always)]
-    unsafe fn expose_to_api() -> bool { TimerEventOptimizeCode::expose_to_api() }
-}
-
-impl Name for TimerEventOptimizeCode {
-    #[inline(always)]
-    unsafe fn name() -> *const i8 { TimerEventOptimizeCode::name() }
-}
-
-impl ExposeToApi for TimerEventRecompileConcurrent {
-    #[inline(always)]
-    unsafe fn expose_to_api() -> bool { TimerEventRecompileConcurrent::expose_to_api() }
-}
-
-impl Name for TimerEventRecompileConcurrent {
-    #[inline(always)]
-    unsafe fn name() -> *const i8 { TimerEventRecompileConcurrent::name() }
-}
-
-impl ExposeToApi for TimerEventRecompileSynchronous {
-    #[inline(always)]
-    unsafe fn expose_to_api() -> bool { TimerEventRecompileSynchronous::expose_to_api() }
-}
-
-impl Name for TimerEventRecompileSynchronous {
-    #[inline(always)]
-    unsafe fn name() -> *const i8 { TimerEventRecompileSynchronous::name() }
-}
+rt::forward!(TimerEventCompileCode as ExposeToApi: expose_to_api() -> bool = Self::expose_to_api);
+rt::forward!(TimerEventCompileCode as Name: name() -> *const i8 = Self::name);
+rt::forward!(TimerEventCompileCodeBackground as ExposeToApi: expose_to_api() -> bool = Self::expose_to_api);
+rt::forward!(TimerEventCompileCodeBackground as Name: name() -> *const i8 = Self::name);
+rt::forward!(TimerEventCompileFullCode as ExposeToApi: expose_to_api() -> bool = Self::expose_to_api);
+rt::forward!(TimerEventCompileFullCode as Name: name() -> *const i8 = Self::name);
+rt::forward!(TimerEventCompileIgnition as ExposeToApi: expose_to_api() -> bool = Self::expose_to_api);
+rt::forward!(TimerEventCompileIgnition as Name: name() -> *const i8 = Self::name);
+rt::forward!(TimerEventDeoptimizeCode as ExposeToApi: expose_to_api() -> bool = Self::expose_to_api);
+rt::forward!(TimerEventDeoptimizeCode as Name: name() -> *const i8 = Self::name);
+rt::forward!(TimerEventExecute as ExposeToApi: expose_to_api() -> bool = Self::expose_to_api);
+rt::forward!(TimerEventExecute as Name: name() -> *const i8 = Self::name);
+rt::forward!(TimerEventOptimizeCode as ExposeToApi: expose_to_api() -> bool = Self::expose_to_api);
+rt::forward!(TimerEventOptimizeCode as Name: name() -> *const i8 = Self::name);
+rt::forward!(TimerEventRecompileConcurrent as ExposeToApi: expose_to_api() -> bool = Self::expose_to_api);
+rt::forward!(TimerEventRecompileConcurrent as Name: name() -> *const i8 = Self::name);
+rt::forward!(TimerEventRecompileSynchronous as ExposeToApi: expose_to_api() -> bool = Self::expose_to_api);
+rt::forward!(TimerEventRecompileSynchronous as Name: name() -> *const i8 = Self::name);
 
 impl TimerEventCompileCode {
     #[inline]
@@ -633,7 +545,7 @@ where
 pub struct CodeEventLogger {
     pub base: LogEventListener,
     pub isolate: *mut Isolate,
-    pub name_buffer: UniquePtrNameBuffer,
+    pub name_buffer: unique_ptr<CodeEventLoggerNameBuffer, default_delete<CodeEventLoggerNameBuffer>>,
 }
 
 impl CodeEventLogger {
@@ -679,6 +591,28 @@ impl CodeEventLogger {
 
     #[inline]
     pub unsafe fn is_listening_to_code_events(this: *mut Self) -> bool { true }
+
+    #[inline(always)]
+    pub unsafe fn log_recorded_buffer_abstract_code(
+        this: *mut Self,
+        code: Tagged<AbstractCode>,
+        maybe_shared: MaybeDirectHandle<SharedFunctionInfo>,
+        name: *const i8,
+        length: usize,
+    ) {
+        ((**(this as *const *const CodeEventLoggerVtable)).log_recorded_buffer)(
+            this,
+            rt::same_bytes(code),
+            rt::same_bytes(maybe_shared),
+            name,
+            length,
+        )
+    }
+
+    #[inline(always)]
+    pub unsafe fn log_recorded_buffer(this: *mut Self, code: *const WasmCode, name: *const i8, length: usize) {
+        ((**(this as *const *const CodeEventLoggerVtable)).log_recorded_buffer_2)(this, code, name, length)
+    }
 }
 
 #[repr(C)]
@@ -690,15 +624,8 @@ pub struct CodeEventLoggerVtable {
     pub code_create_event_2: unsafe fn(*mut CodeEventLogger, u8, usize, usize),
     pub code_create_event_3: unsafe fn(*mut CodeEventLogger, u8, usize, usize, usize),
     pub code_create_event_4: unsafe fn(*mut CodeEventLogger, u8, usize, usize, usize, i32, i32),
-    pub code_create_event_5: unsafe fn(
-        *mut CodeEventLogger,
-        u8,
-        *const WasmCode,
-        ConstVector<i8>,
-        basic_string_view<i8, CharTraitsI8>,
-        i32,
-        i32,
-    ),
+    pub code_create_event_5:
+        unsafe fn(*mut CodeEventLogger, u8, *const WasmCode, ConstVector<i8>, string_view, i32, i32),
     pub callback_event: unsafe fn(*mut CodeEventLogger, usize, usize),
     pub getter_callback_event: unsafe fn(*mut CodeEventLogger, usize, usize),
     pub setter_callback_event: unsafe fn(*mut CodeEventLogger, usize, usize),
@@ -728,15 +655,15 @@ pub static CODE_EVENT_LOGGER_VTABLE: rt::Const<(rt::VTable<CodeEventLoggerVtable
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         code_create_event: |p0, p1, p2, p3| unsafe {
-            CodeEventLogger::code_create_event(p0, CodeTag::code_tag(p1), rt::same_bytes(p2), p3)
+            CodeEventLogger::code_create_event(p0, CodeTag::from_raw(p1), rt::same_bytes(p2), p3)
         },
         code_create_event_2: |p0, p1, p2, p3| unsafe {
-            CodeEventLogger::code_create_event_name(p0, CodeTag::code_tag(p1), rt::same_bytes(p2), rt::same_bytes(p3))
+            CodeEventLogger::code_create_event_name(p0, CodeTag::from_raw(p1), rt::same_bytes(p2), rt::same_bytes(p3))
         },
         code_create_event_3: |p0, p1, p2, p3, p4| unsafe {
             CodeEventLogger::code_create_event_shared_function_info(
                 p0,
-                CodeTag::code_tag(p1),
+                CodeTag::from_raw(p1),
                 rt::same_bytes(p2),
                 rt::same_bytes(p3),
                 rt::same_bytes(p4),
@@ -745,7 +672,7 @@ pub static CODE_EVENT_LOGGER_VTABLE: rt::Const<(rt::VTable<CodeEventLoggerVtable
         code_create_event_4: |p0, p1, p2, p3, p4, p5, p6| unsafe {
             CodeEventLogger::code_create_event_shared_function_info_with_line(
                 p0,
-                CodeTag::code_tag(p1),
+                CodeTag::from_raw(p1),
                 rt::same_bytes(p2),
                 rt::same_bytes(p3),
                 rt::same_bytes(p4),
@@ -754,7 +681,7 @@ pub static CODE_EVENT_LOGGER_VTABLE: rt::Const<(rt::VTable<CodeEventLoggerVtable
             )
         },
         code_create_event_5: |p0, p1, p2, p3, p4, p5, p6| unsafe {
-            CodeEventLogger::code_create_event_wasm_code(p0, CodeTag::code_tag(p1), p2, p3, p4, p5, p6)
+            CodeEventLogger::code_create_event_wasm_code(p0, CodeTag::from_raw(p1), p2, p3, p4, p5, p6)
         },
         callback_event: |p0, p1, p2| unsafe { CodeEventLogger::callback_event(p0, rt::same_bytes(p1), p2) },
         getter_callback_event: |p0, p1, p2| unsafe {
@@ -773,7 +700,7 @@ pub static CODE_EVENT_LOGGER_VTABLE: rt::Const<(rt::VTable<CodeEventLoggerVtable
         code_moving_gc_event: CodeEventLogger::code_moving_gc_event,
         code_disable_opt_event: |p0, p1, p2| rt::pure_virtual(),
         code_deopt_event: |p0, p1, p2, p3, p4| unsafe {
-            CodeEventLogger::code_deopt_event(p0, rt::same_bytes(p1), DeoptimizeKind::deoptimize_kind(p2), p3, p4)
+            CodeEventLogger::code_deopt_event(p0, rt::same_bytes(p1), DeoptimizeKind::from_raw(p2), p3, p4)
         },
         code_dependency_change_event: |p0, p1, p2, p3| unsafe {
             CodeEventLogger::code_dependency_change_event(p0, rt::same_bytes(p1), rt::same_bytes(p2), p3)
@@ -829,6 +756,9 @@ pub struct ExternalLogEventListener {
 }
 
 impl ExternalLogEventListener {
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const ExternalLogEventListenerVtable)).delete)(this) }
+
     #[inline]
     pub unsafe fn callback_event(this: *mut Self, name: DirectHandle<name::Name>, entry_point: usize) {}
 
@@ -890,15 +820,8 @@ pub struct ExternalLogEventListenerVtable {
     pub code_create_event_2: unsafe fn(*mut ExternalLogEventListener, u8, usize, usize),
     pub code_create_event_3: unsafe fn(*mut ExternalLogEventListener, u8, usize, usize, usize),
     pub code_create_event_4: unsafe fn(*mut ExternalLogEventListener, u8, usize, usize, usize, i32, i32),
-    pub code_create_event_5: unsafe fn(
-        *mut ExternalLogEventListener,
-        u8,
-        *const WasmCode,
-        ConstVector<i8>,
-        basic_string_view<i8, CharTraitsI8>,
-        i32,
-        i32,
-    ),
+    pub code_create_event_5:
+        unsafe fn(*mut ExternalLogEventListener, u8, *const WasmCode, ConstVector<i8>, string_view, i32, i32),
     pub callback_event: unsafe fn(*mut ExternalLogEventListener, usize, usize),
     pub getter_callback_event: unsafe fn(*mut ExternalLogEventListener, usize, usize),
     pub setter_callback_event: unsafe fn(*mut ExternalLogEventListener, usize, usize),
@@ -927,12 +850,12 @@ pub static EXTERNAL_LOG_EVENT_LISTENER_VTABLE: rt::Const<(rt::VTable<ExternalLog
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
             code_create_event: |p0, p1, p2, p3| unsafe {
-                ExternalLogEventListener::code_create_event(p0, CodeTag::code_tag(p1), rt::same_bytes(p2), p3)
+                ExternalLogEventListener::code_create_event(p0, CodeTag::from_raw(p1), rt::same_bytes(p2), p3)
             },
             code_create_event_2: |p0, p1, p2, p3| unsafe {
                 ExternalLogEventListener::code_create_event_name(
                     p0,
-                    CodeTag::code_tag(p1),
+                    CodeTag::from_raw(p1),
                     rt::same_bytes(p2),
                     rt::same_bytes(p3),
                 )
@@ -940,7 +863,7 @@ pub static EXTERNAL_LOG_EVENT_LISTENER_VTABLE: rt::Const<(rt::VTable<ExternalLog
             code_create_event_3: |p0, p1, p2, p3, p4| unsafe {
                 ExternalLogEventListener::code_create_event_shared_function_info(
                     p0,
-                    CodeTag::code_tag(p1),
+                    CodeTag::from_raw(p1),
                     rt::same_bytes(p2),
                     rt::same_bytes(p3),
                     rt::same_bytes(p4),
@@ -949,7 +872,7 @@ pub static EXTERNAL_LOG_EVENT_LISTENER_VTABLE: rt::Const<(rt::VTable<ExternalLog
             code_create_event_4: |p0, p1, p2, p3, p4, p5, p6| unsafe {
                 ExternalLogEventListener::code_create_event_shared_function_info_with_line(
                     p0,
-                    CodeTag::code_tag(p1),
+                    CodeTag::from_raw(p1),
                     rt::same_bytes(p2),
                     rt::same_bytes(p3),
                     rt::same_bytes(p4),
@@ -958,7 +881,7 @@ pub static EXTERNAL_LOG_EVENT_LISTENER_VTABLE: rt::Const<(rt::VTable<ExternalLog
                 )
             },
             code_create_event_5: |p0, p1, p2, p3, p4, p5, p6| unsafe {
-                ExternalLogEventListener::code_create_event_wasm_code(p0, CodeTag::code_tag(p1), p2, p3, p4, p5, p6)
+                ExternalLogEventListener::code_create_event_wasm_code(p0, CodeTag::from_raw(p1), p2, p3, p4, p5, p6)
             },
             callback_event: |p0, p1, p2| unsafe {
                 ExternalLogEventListener::callback_event(p0, rt::same_bytes(p1), p2)
@@ -990,13 +913,7 @@ pub static EXTERNAL_LOG_EVENT_LISTENER_VTABLE: rt::Const<(rt::VTable<ExternalLog
                 ExternalLogEventListener::code_disable_opt_event(p0, rt::same_bytes(p1), rt::same_bytes(p2))
             },
             code_deopt_event: |p0, p1, p2, p3, p4| unsafe {
-                ExternalLogEventListener::code_deopt_event(
-                    p0,
-                    rt::same_bytes(p1),
-                    DeoptimizeKind::deoptimize_kind(p2),
-                    p3,
-                    p4,
-                )
+                ExternalLogEventListener::code_deopt_event(p0, rt::same_bytes(p1), DeoptimizeKind::from_raw(p2), p3, p4)
             },
             code_dependency_change_event: |p0, p1, p2, p3| unsafe {
                 ExternalLogEventListener::code_dependency_change_event(p0, rt::same_bytes(p1), rt::same_bytes(p2), p3)
@@ -1026,6 +943,14 @@ impl V8FileLogger {
     }
 }
 
+pub trait ExposeToApi: Sized {
+    unsafe fn expose_to_api() -> bool;
+}
+
+pub trait Name: Sized {
+    unsafe fn name() -> *const i8;
+}
+
 pub static LOG_EVENTS_NAMES: rt::Global<[*const i8; 9]> = rt::Global::new([
     c"code-creation".as_ptr(),
     c"code-disable-optimization".as_ptr(),
@@ -1052,34 +977,19 @@ pub static CODE_TAG_NAMES: rt::Global<[*const i8; 11]> = rt::Global::new([
     c"Script".as_ptr(),
 ]);
 
-pub trait PrintLogEventListenerEvent<T>: Sized {
-    unsafe fn print_log_event_listener_event(os: *mut basic_ostream, event: T) -> *mut basic_ostream;
-}
-
-pub unsafe fn print_code_tag(os: *mut basic_ostream, tag: CodeTag) -> *mut basic_ostream {
+pub unsafe fn print_code_tag(os: *mut ostream, tag: CodeTag) -> *mut ostream {
     print_str(os, *(CODE_TAG_NAMES.p() as *mut *const i8).offset(tag as isize));
     os
 }
 
-impl PrintLogEventListenerEvent<CodeTag> for *mut basic_ostream {
-    #[inline(always)]
-    unsafe fn print_log_event_listener_event(os: Self, tag: CodeTag) -> Self { print_code_tag(os, tag) }
-}
+rt::forward!(*mut ostream as PrintLogEventListenerEvent<CodeTag>: print_log_event_listener_event(os: Self, tag: CodeTag) -> Self = print_code_tag);
 
-pub unsafe fn print_log_event_listener_event(
-    os: *mut basic_ostream,
-    event: LogEventListenerEvent,
-) -> *mut basic_ostream {
+pub unsafe fn print_log_event_listener_event(os: *mut ostream, event: LogEventListenerEvent) -> *mut ostream {
     print_str(os, *(LOG_EVENTS_NAMES.p() as *mut *const i8).offset(event as isize));
     os
 }
 
-impl PrintLogEventListenerEvent<LogEventListenerEvent> for *mut basic_ostream {
-    #[inline(always)]
-    unsafe fn print_log_event_listener_event(os: Self, event: LogEventListenerEvent) -> Self {
-        print_log_event_listener_event(os, event)
-    }
-}
+rt::forward!(*mut ostream as PrintLogEventListenerEvent<LogEventListenerEvent>: print_log_event_listener_event(os: Self, event: LogEventListenerEvent) -> Self = print_log_event_listener_event);
 
 pub unsafe fn get_code_event_type_for_tag(tag: CodeTag) -> CodeEventType {
     match tag {
@@ -1104,7 +1014,7 @@ pub unsafe fn compute_marker_shared_function_info(
     let mut kind = AbstractCode::kind(code.arrow());
     // We record interpreter trampoline builtin copies as having the
     // "interpreted" marker.
-    if (*V8_FLAGS.p()).interpreted_frames_native_stack.to_bool()
+    if V8_FLAGS.interpreted_frames_native_stack.to_bool()
         && matches!(kind, CodeKind::BUILTIN)
         && AbstractCode::has_instruction_stream(code.arrow())
         && AbstractCode::builtin_id(code.arrow()) == builtin::InterpreterEntryTrampoline
@@ -1166,9 +1076,9 @@ impl CodeEventLoggerNameBuffer {
                 Self::append_bytes(this, c"\"".as_ptr());
                 Self::append_string(
                     this,
-                    cast::<TaggedStringUnion, Tagged<String>, String, Union<String, Undefined>>(Symbol::description(
-                        symbol.arrow(),
-                    )),
+                    cast::<TaggedUnion<Union<String, Undefined>>, Tagged<String>, String, Union<String, Undefined>>(
+                        Symbol::description(symbol.arrow()),
+                    ),
                 );
                 Self::append_bytes(this, c"\" ".as_ptr());
             }
@@ -1184,7 +1094,7 @@ impl CodeEventLoggerNameBuffer {
             return;
         }
         let mut length: usize = 0;
-        rt::scoped!(UniquePtrI8Array, c_str = String::to_c_string(str_.arrow(), &raw mut length));
+        rt::scoped!(UniquePtrArray_2<[i8; 0], *mut i8>, c_str = String::to_c_string(str_.arrow(), &raw mut length));
         Self::append_bytes_with_size(this, c_str.get(), length);
     }
 
@@ -1250,22 +1160,21 @@ impl CodeEventLoggerNameBuffer {
     pub const UTF8_BUFFER_SIZE: usize = 4096;
 }
 
-impl Construct for CodeEventLoggerNameBuffer {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self) { CodeEventLoggerNameBuffer::construct(this) }
-}
+rt::forward!(CodeEventLoggerNameBuffer as lazy_instance::Construct: construct(this: *mut Self) = Self::construct);
 
 impl CodeEventLogger {
     pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate) {
         *(this as *mut LogEventListener) = LogEventListener::new();
-        (*this).base.vptr = &raw const CODE_EVENT_LOGGER_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(CODE_EVENT_LOGGER_VTABLE);
         (*this).isolate = isolate;
         (*this).name_buffer = make_unique_2::<CodeEventLoggerNameBuffer>();
     }
 
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.vptr = &raw const CODE_EVENT_LOGGER_VTABLE.0.0.slots as *const rt::Table;
-        UniquePtrNameBuffer::destroy_3(&raw mut (*this).name_buffer);
+        (*this).base.vptr = rt::table!(CODE_EVENT_LOGGER_VTABLE);
+        unique_ptr::<CodeEventLoggerNameBuffer, default_delete<CodeEventLoggerNameBuffer>>::destroy_3(
+            &raw mut (*this).name_buffer,
+        );
         LogEventListener::destroy(this as *mut LogEventListener);
     }
 
@@ -1277,10 +1186,10 @@ impl CodeEventLogger {
     ) {
         CodeEventLoggerNameBuffer::init((*this).name_buffer.arrow(), tag);
         CodeEventLoggerNameBuffer::append_bytes((*this).name_buffer.arrow(), comment);
-        ((**(this as *const *const CodeEventLoggerVtable)).log_recorded_buffer)(
+        Self::log_recorded_buffer_abstract_code(
             this,
-            rt::same_bytes(code.deref()),
-            rt::same_bytes(MaybeDirectHandle::<SharedFunctionInfo>::new()),
+            code.deref(),
+            MaybeDirectHandle::<SharedFunctionInfo>::new(),
             CodeEventLoggerNameBuffer::get((*this).name_buffer.arrow()),
             CodeEventLoggerNameBuffer::size((*this).name_buffer.arrow()),
         );
@@ -1294,10 +1203,10 @@ impl CodeEventLogger {
     ) {
         CodeEventLoggerNameBuffer::init((*this).name_buffer.arrow(), tag);
         CodeEventLoggerNameBuffer::append_name((*this).name_buffer.arrow(), name.deref());
-        ((**(this as *const *const CodeEventLoggerVtable)).log_recorded_buffer)(
+        Self::log_recorded_buffer_abstract_code(
             this,
-            rt::same_bytes(code.deref()),
-            rt::same_bytes(MaybeDirectHandle::<SharedFunctionInfo>::new()),
+            code.deref(),
+            MaybeDirectHandle::<SharedFunctionInfo>::new(),
             CodeEventLoggerNameBuffer::get((*this).name_buffer.arrow()),
             CodeEventLoggerNameBuffer::size((*this).name_buffer.arrow()),
         );
@@ -1317,10 +1226,10 @@ impl CodeEventLogger {
         );
         CodeEventLoggerNameBuffer::append_byte((*this).name_buffer.arrow(), b' ' as i8);
         CodeEventLoggerNameBuffer::append_name((*this).name_buffer.arrow(), script_name.deref());
-        ((**(this as *const *const CodeEventLoggerVtable)).log_recorded_buffer)(
+        Self::log_recorded_buffer_abstract_code(
             this,
-            rt::same_bytes(code.deref()),
-            rt::same_bytes(MaybeDirectHandle::<SharedFunctionInfo>::from_direct_handle(shared)),
+            code.deref(),
+            MaybeDirectHandle::<SharedFunctionInfo>::from_direct_handle(shared),
             CodeEventLoggerNameBuffer::get((*this).name_buffer.arrow()),
             CodeEventLoggerNameBuffer::size((*this).name_buffer.arrow()),
         );
@@ -1364,10 +1273,10 @@ impl CodeEventLogger {
         CodeEventLoggerNameBuffer::append_int((*this).name_buffer.arrow(), line);
         CodeEventLoggerNameBuffer::append_byte((*this).name_buffer.arrow(), b':' as i8);
         CodeEventLoggerNameBuffer::append_int((*this).name_buffer.arrow(), column);
-        ((**(this as *const *const CodeEventLoggerVtable)).log_recorded_buffer)(
+        Self::log_recorded_buffer_abstract_code(
             this,
-            rt::same_bytes(code.deref()),
-            rt::same_bytes(MaybeDirectHandle::<SharedFunctionInfo>::from_direct_handle(shared)),
+            code.deref(),
+            MaybeDirectHandle::<SharedFunctionInfo>::from_direct_handle(shared),
             CodeEventLoggerNameBuffer::get((*this).name_buffer.arrow()),
             CodeEventLoggerNameBuffer::size((*this).name_buffer.arrow()),
         );
@@ -1378,7 +1287,7 @@ impl CodeEventLogger {
         tag: CodeTag,
         code: *const WasmCode,
         name: ConstVector<i8>,
-        source_url: basic_string_view<i8, CharTraitsI8>,
+        source_url: string_view,
         p5: i32,
         p6: i32,
     ) {
@@ -1399,7 +1308,7 @@ impl CodeEventLogger {
             (*this).name_buffer.arrow(),
             execution_tier_to_string(WasmCode::tier(code)),
         );
-        ((**(this as *const *const CodeEventLoggerVtable)).log_recorded_buffer_2)(
+        Self::log_recorded_buffer(
             this,
             code,
             CodeEventLoggerNameBuffer::get((*this).name_buffer.arrow()),
@@ -1411,7 +1320,7 @@ impl CodeEventLogger {
         this: *mut Self,
         code: DirectHandle<AbstractCode>,
         escaped_source: DirectHandle<String>,
-        flags: FlagsPropertyHandlerFlags,
+        flags: Flags<i32, i32, i32>,
     ) {
         // Note we don't call Init due to the required pprof demangling hack for
         // regexp patterns.
@@ -1424,10 +1333,10 @@ impl CodeEventLogger {
         let flags_str = JSRegExp::string_from_flags((*this).isolate, JSRegExp::as_js_regexp_flags(flags));
         CodeEventLoggerNameBuffer::append_string((*this).name_buffer.arrow(), flags_str.deref());
         CodeEventLoggerNameBuffer::append_bytes((*this).name_buffer.arrow(), c"'".as_ptr());
-        ((**(this as *const *const CodeEventLoggerVtable)).log_recorded_buffer)(
+        Self::log_recorded_buffer_abstract_code(
             this,
-            rt::same_bytes(code.deref()),
-            rt::same_bytes(MaybeDirectHandle::<SharedFunctionInfo>::new()),
+            code.deref(),
+            MaybeDirectHandle::<SharedFunctionInfo>::new(),
             CodeEventLoggerNameBuffer::get((*this).name_buffer.arrow()),
             CodeEventLoggerNameBuffer::size((*this).name_buffer.arrow()),
         );
@@ -1467,15 +1376,8 @@ pub struct PerfBasicLoggerVtable {
     pub code_create_event_2: unsafe fn(*mut PerfBasicLogger, u8, usize, usize),
     pub code_create_event_3: unsafe fn(*mut PerfBasicLogger, u8, usize, usize, usize),
     pub code_create_event_4: unsafe fn(*mut PerfBasicLogger, u8, usize, usize, usize, i32, i32),
-    pub code_create_event_5: unsafe fn(
-        *mut PerfBasicLogger,
-        u8,
-        *const WasmCode,
-        ConstVector<i8>,
-        basic_string_view<i8, CharTraitsI8>,
-        i32,
-        i32,
-    ),
+    pub code_create_event_5:
+        unsafe fn(*mut PerfBasicLogger, u8, *const WasmCode, ConstVector<i8>, string_view, i32, i32),
     pub callback_event: unsafe fn(*mut PerfBasicLogger, usize, usize),
     pub getter_callback_event: unsafe fn(*mut PerfBasicLogger, usize, usize),
     pub setter_callback_event: unsafe fn(*mut PerfBasicLogger, usize, usize),
@@ -1507,7 +1409,7 @@ pub static PERF_BASIC_LOGGER_VTABLE: rt::Const<(rt::VTable<PerfBasicLoggerVtable
         code_create_event: |p0, p1, p2, p3| unsafe {
             CodeEventLogger::code_create_event(
                 p0 as *mut CodeEventLogger,
-                CodeTag::code_tag(p1),
+                CodeTag::from_raw(p1),
                 rt::same_bytes(p2),
                 p3,
             )
@@ -1515,7 +1417,7 @@ pub static PERF_BASIC_LOGGER_VTABLE: rt::Const<(rt::VTable<PerfBasicLoggerVtable
         code_create_event_2: |p0, p1, p2, p3| unsafe {
             CodeEventLogger::code_create_event_name(
                 p0 as *mut CodeEventLogger,
-                CodeTag::code_tag(p1),
+                CodeTag::from_raw(p1),
                 rt::same_bytes(p2),
                 rt::same_bytes(p3),
             )
@@ -1523,7 +1425,7 @@ pub static PERF_BASIC_LOGGER_VTABLE: rt::Const<(rt::VTable<PerfBasicLoggerVtable
         code_create_event_3: |p0, p1, p2, p3, p4| unsafe {
             CodeEventLogger::code_create_event_shared_function_info(
                 p0 as *mut CodeEventLogger,
-                CodeTag::code_tag(p1),
+                CodeTag::from_raw(p1),
                 rt::same_bytes(p2),
                 rt::same_bytes(p3),
                 rt::same_bytes(p4),
@@ -1532,7 +1434,7 @@ pub static PERF_BASIC_LOGGER_VTABLE: rt::Const<(rt::VTable<PerfBasicLoggerVtable
         code_create_event_4: |p0, p1, p2, p3, p4, p5, p6| unsafe {
             CodeEventLogger::code_create_event_shared_function_info_with_line(
                 p0 as *mut CodeEventLogger,
-                CodeTag::code_tag(p1),
+                CodeTag::from_raw(p1),
                 rt::same_bytes(p2),
                 rt::same_bytes(p3),
                 rt::same_bytes(p4),
@@ -1543,7 +1445,7 @@ pub static PERF_BASIC_LOGGER_VTABLE: rt::Const<(rt::VTable<PerfBasicLoggerVtable
         code_create_event_5: |p0, p1, p2, p3, p4, p5, p6| unsafe {
             CodeEventLogger::code_create_event_wasm_code(
                 p0 as *mut CodeEventLogger,
-                CodeTag::code_tag(p1),
+                CodeTag::from_raw(p1),
                 p2,
                 p3,
                 p4,
@@ -1588,7 +1490,7 @@ pub static PERF_BASIC_LOGGER_VTABLE: rt::Const<(rt::VTable<PerfBasicLoggerVtable
             CodeEventLogger::code_deopt_event(
                 p0 as *mut CodeEventLogger,
                 rt::same_bytes(p1),
-                DeoptimizeKind::deoptimize_kind(p2),
+                DeoptimizeKind::from_raw(p2),
                 p3,
                 p4,
             )
@@ -1617,10 +1519,10 @@ impl PerfBasicLogger {
     /// Extra space for the "perf-%d.map" filename, including the PID.
     pub const FILENAME_BUFFER_PADDING: i32 = 32;
 
-    pub unsafe fn get_file_mutex() -> *mut LazyInstanceImplRecursiveMutex { FILE_MUTEX.p() }
+    pub unsafe fn get_file_mutex() -> *mut LazyRecursiveMutex { FILE_MUTEX.p() }
 }
 
-pub static FILE_MUTEX: rt::Global<LazyInstanceImplRecursiveMutex> = rt::Global::zeroed();
+pub static FILE_MUTEX: rt::Global<LazyRecursiveMutex> = rt::Global::zeroed();
 
 /// The following static variables are protected by
 /// PerfBasicLogger::get_file_mutex().
@@ -1631,21 +1533,20 @@ pub static PERF_OUTPUT_HANDLE: rt::Global<*mut IOFILE> = rt::Global::new(std::pt
 impl PerfBasicLogger {
     pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate) {
         CodeEventLogger::construct(this as *mut CodeEventLogger, isolate);
-        (*this).base.base.vptr = &raw const PERF_BASIC_LOGGER_VTABLE.0.0.slots as *const rt::Table;
-        let _guard_file = rt::scoped(LockGuard::<RecursiveMutex>::new(LazyInstanceImplRecursiveMutex::pointer::<16>(
-            Self::get_file_mutex(),
-        )));
+        (*this).base.base.vptr = rt::table!(PERF_BASIC_LOGGER_VTABLE);
+        let _guard_file =
+            rt::scoped(RecursiveMutexGuard::new(LazyRecursiveMutex::pointer::<16>(Self::get_file_mutex())));
         let process_id_ = OS::get_current_process_id();
         *REFERENCE_COUNT.p() = (*REFERENCE_COUNT.p()).wrapping_add(1);
         // If this is the first logger, open the file.
         if *REFERENCE_COUNT.p() == 1 {
             check_null!(*PERF_OUTPUT_HANDLE.p(), c"(perf_output_handle_) == nullptr");
             rt::check!(
-                !(*V8_FLAGS.p()).perf_basic_prof_path.to_str().is_null(),
+                !V8_FLAGS.perf_basic_prof_path.to_str().is_null(),
                 v8_fatal,
                 c"(v8_flags.perf_basic_prof_path) != nullptr"
             );
-            let base_dir = (*V8_FLAGS.p()).perf_basic_prof_path.to_str();
+            let base_dir = V8_FLAGS.perf_basic_prof_path.to_str();
             // Open the perf JIT dump file.
             let mut perf_dump_name = rt::room!(UniqueArray<i8>);
             <UniqueArray<i8>>::new_for_overwrite(
@@ -1669,18 +1570,17 @@ impl PerfBasicLogger {
     }
 }
 
-impl baseline_batch_compiler::Construct<Isolate> for PerfBasicLogger {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self, isolate: *mut Isolate) { PerfBasicLogger::construct(this, isolate) }
-}
+rt::forward!(PerfBasicLogger as ConstructWithIsolate<Isolate>: construct(this: *mut Self, isolate: *mut Isolate) = Self::construct);
 
 impl PerfBasicLogger {
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const PerfBasicLoggerVtable)).delete)(this) }
+
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.base.vptr = &raw const PERF_BASIC_LOGGER_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(PERF_BASIC_LOGGER_VTABLE);
         {
-            let _guard_file = rt::scoped(LockGuard::<RecursiveMutex>::new(
-                LazyInstanceImplRecursiveMutex::pointer::<16>(Self::get_file_mutex()),
-            ));
+            let _guard_file =
+                rt::scoped(RecursiveMutexGuard::new(LazyRecursiveMutex::pointer::<16>(Self::get_file_mutex())));
             *REFERENCE_COUNT.p() = (*REFERENCE_COUNT.p()).wrapping_sub(1);
             // If this was the last logger, close the file.
             if *REFERENCE_COUNT.p() == 0 {
@@ -1691,7 +1591,11 @@ impl PerfBasicLogger {
         }
         CodeEventLogger::destroy(this as *mut CodeEventLogger);
     }
+}
 
+rt::forward!(PerfBasicLogger as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
+
+impl PerfBasicLogger {
     pub unsafe fn write_log_recorded_buffer(
         this: *mut Self,
         address: usize,
@@ -1717,7 +1621,7 @@ impl PerfBasicLogger {
         name: *const i8,
         length: usize,
     ) {
-        if (*V8_FLAGS.p()).perf_basic_prof_only_functions.to_bool()
+        if V8_FLAGS.perf_basic_prof_only_functions.to_bool()
             && !code_kind_is_builtin_or_js_function(AbstractCode::kind(code.arrow()))
         {
             return;
@@ -1746,14 +1650,14 @@ impl ExternalLogEventListener {
     /// External LogEventListener
     pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate) {
         *(this as *mut LogEventListener) = LogEventListener::new();
-        (*this).base.vptr = &raw const EXTERNAL_LOG_EVENT_LISTENER_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(EXTERNAL_LOG_EVENT_LISTENER_VTABLE);
         (*this).is_listening = false;
         (*this).isolate = isolate;
         (*this).code_event_handler = std::ptr::null_mut::<CodeEventHandler>();
     }
 
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.vptr = &raw const EXTERNAL_LOG_EVENT_LISTENER_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(EXTERNAL_LOG_EVENT_LISTENER_VTABLE);
         if (*this).is_listening {
             Self::stop_listening(this);
         }
@@ -1787,6 +1691,7 @@ impl ExternalLogEventListener {
         (*this).is_listening = false;
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn code_create_event(
         this: *mut Self,
         tag: CodeTag,
@@ -1806,12 +1711,10 @@ impl ExternalLogEventListener {
         code_event.script_column = 0;
         code_event.code_type = get_code_event_type_for_tag(tag);
         code_event.comment = comment;
-        ((**((*this).code_event_handler as *const *const CodeEventHandlerVtable)).handle)(
-            (*this).code_event_handler,
-            &raw mut code_event as *mut v8_profiler::CodeEvent,
-        );
+        CodeEventHandler::handle((*this).code_event_handler, &raw mut code_event as *mut v8_profiler::CodeEvent);
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn code_create_event_name(
         this: *mut Self,
         tag: CodeTag,
@@ -1830,12 +1733,10 @@ impl ExternalLogEventListener {
         code_event.script_column = 0;
         code_event.code_type = get_code_event_type_for_tag(tag);
         code_event.comment = rt::EMPTY.as_ptr();
-        ((**((*this).code_event_handler as *const *const CodeEventHandlerVtable)).handle)(
-            (*this).code_event_handler,
-            &raw mut code_event as *mut v8_profiler::CodeEvent,
-        );
+        CodeEventHandler::handle((*this).code_event_handler, &raw mut code_event as *mut v8_profiler::CodeEvent);
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn code_create_event_shared_function_info(
         this: *mut Self,
         tag: CodeTag,
@@ -1855,12 +1756,10 @@ impl ExternalLogEventListener {
         code_event.script_column = 0;
         code_event.code_type = get_code_event_type_for_tag(tag);
         code_event.comment = rt::EMPTY.as_ptr();
-        ((**((*this).code_event_handler as *const *const CodeEventHandlerVtable)).handle)(
-            (*this).code_event_handler,
-            &raw mut code_event as *mut v8_profiler::CodeEvent,
-        );
+        CodeEventHandler::handle((*this).code_event_handler, &raw mut code_event as *mut v8_profiler::CodeEvent);
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn code_create_event_shared_function_info_with_line(
         this: *mut Self,
         tag: CodeTag,
@@ -1888,10 +1787,7 @@ impl ExternalLogEventListener {
         code_event.script_column = column;
         code_event.code_type = get_code_event_type_for_tag(tag);
         code_event.comment = rt::EMPTY.as_ptr();
-        ((**((*this).code_event_handler as *const *const CodeEventHandlerVtable)).handle)(
-            (*this).code_event_handler,
-            &raw mut code_event as *mut v8_profiler::CodeEvent,
-        );
+        CodeEventHandler::handle((*this).code_event_handler, &raw mut code_event as *mut v8_profiler::CodeEvent);
     }
 
     pub unsafe fn code_create_event_wasm_code(
@@ -1899,18 +1795,19 @@ impl ExternalLogEventListener {
         tag: CodeTag,
         code: *const WasmCode,
         name: ConstVector<i8>,
-        source_url: basic_string_view<i8, CharTraitsI8>,
+        source_url: string_view,
         code_offset: i32,
         script_id: i32,
     ) {
         // TODO(mmarchini): handle later
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn regexp_code_create_event(
         this: *mut Self,
         code: DirectHandle<AbstractCode>,
         escaped_source: DirectHandle<String>,
-        flags: FlagsPropertyHandlerFlags,
+        flags: Flags<i32, i32, i32>,
     ) {
         let mut code_event = CodeEvent::new();
         code_event.code_start_address = AbstractCode::instruction_start(code.arrow().arrow().arrow());
@@ -1923,10 +1820,7 @@ impl ExternalLogEventListener {
         code_event.script_column = 0;
         code_event.code_type = get_code_event_type_for_tag(CodeTag::RegExp);
         code_event.comment = rt::EMPTY.as_ptr();
-        ((**((*this).code_event_handler as *const *const CodeEventHandlerVtable)).handle)(
-            (*this).code_event_handler,
-            &raw mut code_event as *mut v8_profiler::CodeEvent,
-        );
+        CodeEventHandler::handle((*this).code_event_handler, &raw mut code_event as *mut v8_profiler::CodeEvent);
     }
 }
 
@@ -1952,6 +1846,7 @@ pub unsafe fn initialize_code_event(
     (*event).comment = rt::EMPTY.as_ptr();
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl ExternalLogEventListener {
     pub unsafe fn code_move_event(this: *mut Self, from: Tagged<InstructionStream>, to: Tagged<InstructionStream>) {
         let mut code_event = CodeEvent::new();
@@ -1962,10 +1857,7 @@ impl ExternalLogEventListener {
             InstructionStream::instruction_start(to.arrow()),
             Code::instruction_size(InstructionStream::code(to.arrow(), ACQUIRE_LOAD).arrow()),
         );
-        ((**((*this).code_event_handler as *const *const CodeEventHandlerVtable)).handle)(
-            (*this).code_event_handler,
-            &raw mut code_event as *mut v8_profiler::CodeEvent,
-        );
+        CodeEventHandler::handle((*this).code_event_handler, &raw mut code_event as *mut v8_profiler::CodeEvent);
     }
 
     pub unsafe fn bytecode_move_event(this: *mut Self, from: Tagged<BytecodeArray>, to: Tagged<BytecodeArray>) {
@@ -1977,10 +1869,7 @@ impl ExternalLogEventListener {
             BytecodeArray::get_first_bytecode_address(to.arrow()),
             BytecodeArray::length(to.arrow()),
         );
-        ((**((*this).code_event_handler as *const *const CodeEventHandlerVtable)).handle)(
-            (*this).code_event_handler,
-            &raw mut code_event as *mut v8_profiler::CodeEvent,
-        );
+        CodeEventHandler::handle((*this).code_event_handler, &raw mut code_event as *mut v8_profiler::CodeEvent);
     }
 }
 
@@ -2044,15 +1933,8 @@ pub struct LowLevelLoggerVtable {
     pub code_create_event_2: unsafe fn(*mut LowLevelLogger, u8, usize, usize),
     pub code_create_event_3: unsafe fn(*mut LowLevelLogger, u8, usize, usize, usize),
     pub code_create_event_4: unsafe fn(*mut LowLevelLogger, u8, usize, usize, usize, i32, i32),
-    pub code_create_event_5: unsafe fn(
-        *mut LowLevelLogger,
-        u8,
-        *const WasmCode,
-        ConstVector<i8>,
-        basic_string_view<i8, CharTraitsI8>,
-        i32,
-        i32,
-    ),
+    pub code_create_event_5:
+        unsafe fn(*mut LowLevelLogger, u8, *const WasmCode, ConstVector<i8>, string_view, i32, i32),
     pub callback_event: unsafe fn(*mut LowLevelLogger, usize, usize),
     pub getter_callback_event: unsafe fn(*mut LowLevelLogger, usize, usize),
     pub setter_callback_event: unsafe fn(*mut LowLevelLogger, usize, usize),
@@ -2084,7 +1966,7 @@ pub static LOW_LEVEL_LOGGER_VTABLE: rt::Const<(rt::VTable<LowLevelLoggerVtable>,
         code_create_event: |p0, p1, p2, p3| unsafe {
             CodeEventLogger::code_create_event(
                 p0 as *mut CodeEventLogger,
-                CodeTag::code_tag(p1),
+                CodeTag::from_raw(p1),
                 rt::same_bytes(p2),
                 p3,
             )
@@ -2092,7 +1974,7 @@ pub static LOW_LEVEL_LOGGER_VTABLE: rt::Const<(rt::VTable<LowLevelLoggerVtable>,
         code_create_event_2: |p0, p1, p2, p3| unsafe {
             CodeEventLogger::code_create_event_name(
                 p0 as *mut CodeEventLogger,
-                CodeTag::code_tag(p1),
+                CodeTag::from_raw(p1),
                 rt::same_bytes(p2),
                 rt::same_bytes(p3),
             )
@@ -2100,7 +1982,7 @@ pub static LOW_LEVEL_LOGGER_VTABLE: rt::Const<(rt::VTable<LowLevelLoggerVtable>,
         code_create_event_3: |p0, p1, p2, p3, p4| unsafe {
             CodeEventLogger::code_create_event_shared_function_info(
                 p0 as *mut CodeEventLogger,
-                CodeTag::code_tag(p1),
+                CodeTag::from_raw(p1),
                 rt::same_bytes(p2),
                 rt::same_bytes(p3),
                 rt::same_bytes(p4),
@@ -2109,7 +1991,7 @@ pub static LOW_LEVEL_LOGGER_VTABLE: rt::Const<(rt::VTable<LowLevelLoggerVtable>,
         code_create_event_4: |p0, p1, p2, p3, p4, p5, p6| unsafe {
             CodeEventLogger::code_create_event_shared_function_info_with_line(
                 p0 as *mut CodeEventLogger,
-                CodeTag::code_tag(p1),
+                CodeTag::from_raw(p1),
                 rt::same_bytes(p2),
                 rt::same_bytes(p3),
                 rt::same_bytes(p4),
@@ -2120,7 +2002,7 @@ pub static LOW_LEVEL_LOGGER_VTABLE: rt::Const<(rt::VTable<LowLevelLoggerVtable>,
         code_create_event_5: |p0, p1, p2, p3, p4, p5, p6| unsafe {
             CodeEventLogger::code_create_event_wasm_code(
                 p0 as *mut CodeEventLogger,
-                CodeTag::code_tag(p1),
+                CodeTag::from_raw(p1),
                 p2,
                 p3,
                 p4,
@@ -2165,7 +2047,7 @@ pub static LOW_LEVEL_LOGGER_VTABLE: rt::Const<(rt::VTable<LowLevelLoggerVtable>,
             CodeEventLogger::code_deopt_event(
                 p0 as *mut CodeEventLogger,
                 rt::same_bytes(p1),
-                DeoptimizeKind::deoptimize_kind(p2),
+                DeoptimizeKind::from_raw(p2),
                 p3,
                 p4,
             )
@@ -2195,33 +2077,40 @@ pub static LOG_EXT: rt::Const<[i8; 4]> = rt::Const::new(rt::chars(b".ll"));
 impl LowLevelLogger {
     pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate, name: *const i8) {
         CodeEventLogger::construct(this as *mut CodeEventLogger, isolate);
-        (*this).base.base.vptr = &raw const LOW_LEVEL_LOGGER_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(LOW_LEVEL_LOGGER_VTABLE);
         (*this).ll_output_handle = std::ptr::null_mut::<IOFILE>();
         // Open the low-level log file.
         let len: usize = rt::strlen(name);
         let mut ll_name = rt::room!(UniqueArray<i8>);
-        <UniqueArray<i8>>::new_for_overwrite(&raw mut ll_name, len.wrapping_add(size_of::<[i8; 4]>()));
+        <UniqueArray<i8>>::new_for_overwrite(&raw mut ll_name, len.wrapping_add(rt::len(LOG_EXT.p())));
         let _ll_name = rt::guard(&raw mut ll_name);
         mem_copy(<UniqueArray<i8>>::begin(&raw const ll_name) as *mut rt::c_void, name as *const rt::c_void, len);
         mem_copy(
             <UniqueArray<i8>>::begin(&raw const ll_name).add(len) as *mut rt::c_void,
             LOG_EXT.p() as *const rt::c_void,
-            size_of::<[i8; 4]>(),
+            rt::len(LOG_EXT.p()),
         );
         (*this).ll_output_handle = OS::f_open(<UniqueArray<i8>>::begin(&raw const ll_name), *LOG_FILE_OPEN_MODE.p());
         setvbuf((*this).ll_output_handle, std::ptr::null_mut::<i8>(), 1, 0);
         Self::log_code_info(this);
     }
 
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const LowLevelLoggerVtable)).delete)(this) }
+
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.base.vptr = &raw const LOW_LEVEL_LOGGER_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(LOW_LEVEL_LOGGER_VTABLE);
         fclose((*this).ll_output_handle);
         (*this).ll_output_handle = std::ptr::null_mut::<IOFILE>();
         CodeEventLogger::destroy(this as *mut CodeEventLogger);
     }
+}
 
+rt::forward!(LowLevelLogger as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
+
+impl LowLevelLogger {
     pub unsafe fn log_code_info(this: *mut Self) {
-        Self::log_write_bytes(this, LOG_CODE_INFO_ARCH.p() as *const i8, size_of::<[i8; 4]>());
+        Self::log_write_bytes(this, LOG_CODE_INFO_ARCH.p() as *const i8, rt::len(LOG_CODE_INFO_ARCH.p()));
     }
 }
 
@@ -2286,6 +2175,7 @@ impl LowLevelLogger {
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JitLogger {
@@ -2295,13 +2185,20 @@ pub struct JitLogger {
 }
 
 impl JitLogger {
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const JitLoggerVtable)).delete)(this) }
+
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.base.vptr = &raw const JIT_LOGGER_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(JIT_LOGGER_VTABLE);
         Mutex::destroy(&raw mut (*this).logger_mutex);
         CodeEventLogger::destroy(this as *mut CodeEventLogger);
     }
+}
 
+rt::forward!(JitLogger as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
+
+impl JitLogger {
     #[inline]
     pub unsafe fn code_disable_opt_event(
         this: *mut Self,
@@ -2320,8 +2217,7 @@ pub struct JitLoggerVtable {
     pub code_create_event_2: unsafe fn(*mut JitLogger, u8, usize, usize),
     pub code_create_event_3: unsafe fn(*mut JitLogger, u8, usize, usize, usize),
     pub code_create_event_4: unsafe fn(*mut JitLogger, u8, usize, usize, usize, i32, i32),
-    pub code_create_event_5:
-        unsafe fn(*mut JitLogger, u8, *const WasmCode, ConstVector<i8>, basic_string_view<i8, CharTraitsI8>, i32, i32),
+    pub code_create_event_5: unsafe fn(*mut JitLogger, u8, *const WasmCode, ConstVector<i8>, string_view, i32, i32),
     pub callback_event: unsafe fn(*mut JitLogger, usize, usize),
     pub getter_callback_event: unsafe fn(*mut JitLogger, usize, usize),
     pub setter_callback_event: unsafe fn(*mut JitLogger, usize, usize),
@@ -2353,7 +2249,7 @@ pub static JIT_LOGGER_VTABLE: rt::Const<(rt::VTable<JitLoggerVtable>,)> = rt::Co
         code_create_event: |p0, p1, p2, p3| unsafe {
             CodeEventLogger::code_create_event(
                 p0 as *mut CodeEventLogger,
-                CodeTag::code_tag(p1),
+                CodeTag::from_raw(p1),
                 rt::same_bytes(p2),
                 p3,
             )
@@ -2361,7 +2257,7 @@ pub static JIT_LOGGER_VTABLE: rt::Const<(rt::VTable<JitLoggerVtable>,)> = rt::Co
         code_create_event_2: |p0, p1, p2, p3| unsafe {
             CodeEventLogger::code_create_event_name(
                 p0 as *mut CodeEventLogger,
-                CodeTag::code_tag(p1),
+                CodeTag::from_raw(p1),
                 rt::same_bytes(p2),
                 rt::same_bytes(p3),
             )
@@ -2369,7 +2265,7 @@ pub static JIT_LOGGER_VTABLE: rt::Const<(rt::VTable<JitLoggerVtable>,)> = rt::Co
         code_create_event_3: |p0, p1, p2, p3, p4| unsafe {
             CodeEventLogger::code_create_event_shared_function_info(
                 p0 as *mut CodeEventLogger,
-                CodeTag::code_tag(p1),
+                CodeTag::from_raw(p1),
                 rt::same_bytes(p2),
                 rt::same_bytes(p3),
                 rt::same_bytes(p4),
@@ -2378,7 +2274,7 @@ pub static JIT_LOGGER_VTABLE: rt::Const<(rt::VTable<JitLoggerVtable>,)> = rt::Co
         code_create_event_4: |p0, p1, p2, p3, p4, p5, p6| unsafe {
             CodeEventLogger::code_create_event_shared_function_info_with_line(
                 p0 as *mut CodeEventLogger,
-                CodeTag::code_tag(p1),
+                CodeTag::from_raw(p1),
                 rt::same_bytes(p2),
                 rt::same_bytes(p3),
                 rt::same_bytes(p4),
@@ -2389,7 +2285,7 @@ pub static JIT_LOGGER_VTABLE: rt::Const<(rt::VTable<JitLoggerVtable>,)> = rt::Co
         code_create_event_5: |p0, p1, p2, p3, p4, p5, p6| unsafe {
             CodeEventLogger::code_create_event_wasm_code(
                 p0 as *mut CodeEventLogger,
-                CodeTag::code_tag(p1),
+                CodeTag::from_raw(p1),
                 p2,
                 p3,
                 p4,
@@ -2432,7 +2328,7 @@ pub static JIT_LOGGER_VTABLE: rt::Const<(rt::VTable<JitLoggerVtable>,)> = rt::Co
             CodeEventLogger::code_deopt_event(
                 p0 as *mut CodeEventLogger,
                 rt::same_bytes(p1),
-                DeoptimizeKind::deoptimize_kind(p2),
+                DeoptimizeKind::from_raw(p2),
                 p3,
                 p4,
             )
@@ -2458,13 +2354,14 @@ pub static JIT_LOGGER_VTABLE: rt::Const<(rt::VTable<JitLoggerVtable>,)> = rt::Co
 },));
 
 impl JitLogger {
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn construct(
         this: *mut Self,
         isolate: *mut Isolate,
         code_event_handler: Option<unsafe fn(*const JitCodeEvent)>,
     ) {
         CodeEventLogger::construct(this as *mut CodeEventLogger, isolate);
-        (*this).base.base.vptr = &raw const JIT_LOGGER_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(JIT_LOGGER_VTABLE);
         (*this).code_event_handler = code_event_handler;
         Mutex::construct(&raw mut (*this).logger_mutex);
     }
@@ -2512,16 +2409,16 @@ impl JitLogger {
         if !WasmCode::is_anonymous(code) {
             // Skip for WasmCode::Kind::WasmToJsWrapper.
             let source_map = NativeModule::get_wasm_source_map(WasmCode::native_module(code));
-            let code_ref = (*VectorWasmFunction::index_const(
+            let code_ref = (*vector::<WasmFunction, allocator<WasmFunction>>::index(
                 &raw const (*NativeModule::module(WasmCode::native_module(code))).functions,
                 WasmCode::index(code) as usize,
             ))
             .code;
             let code_offset = code_ref.offset();
             let code_end_offset = code_ref.end_offset();
-            rt::scoped!(VectorLineInfoT, mapping_info = VectorLineInfoT::new());
-            rt::object!(basic_string<i8>, filename = <basic_string<i8>>::construct());
-            rt::scoped!(UniquePtrWasmSourceInfoT, wasm_source_info = UniquePtrWasmSourceInfoT::new());
+            rt::scoped!(vector<line_info_t, allocator<line_info_t>>, mapping_info = vector::<line_info_t, allocator<line_info_t>>::new());
+            rt::scoped!(string, filename = string::new());
+            rt::scoped!(unique_ptr<wasm_source_info_t, default_delete<wasm_source_info_t>>, wasm_source_info = unique_ptr::<wasm_source_info_t, default_delete<wasm_source_info_t>>::new());
             if !source_map.is_null()
                 && WasmModuleSourceMap::is_valid(source_map)
                 && WasmModuleSourceMap::has_source(source_map, code_offset as usize, code_end_offset as usize)
@@ -2544,14 +2441,14 @@ impl JitLogger {
                             {
                                 break 'next;
                             }
-                            if <basic_string<i8>>::empty(filename) {
+                            if string::empty(&raw const filename) {
                                 {
-                                    rt::temp!(t, basic_string<i8>);
+                                    rt::temp!(t, string);
                                     WasmModuleSourceMap::get_filename(t.p(), source_map, offset as usize);
-                                    <basic_string<i8>>::assign_move(filename, t.live());
+                                    string::assign_move(&raw mut filename, t.live());
                                 }
                             }
-                            VectorLineInfoT::push_back_move_move_2(
+                            vector::<line_info_t, allocator<line_info_t>>::push_back_move_4(
                                 &raw mut mapping_info,
                                 &mut line_info_t {
                                     offset: SourcePositionTableIterator::code_offset(iterator) as usize,
@@ -2565,14 +2462,20 @@ impl JitLogger {
                         SourcePositionTableIterator::advance(iterator);
                     }
                 }
-                UniquePtrWasmSourceInfoT::assign_move_unique_ptr_move_2(
+                unique_ptr::<wasm_source_info_t, default_delete<wasm_source_info_t>>::assign_move_unique_ptr_2(
                     &raw mut wasm_source_info,
-                    &mut rt::scoped(make_unique::<wasm_source_info_t>(rt::zeroed!(wasm_source_info_t))).0,
+                    &mut rt::scoped(make_unique::<
+                        wasm_source_info_t,
+                        unique_ptr<wasm_source_info_t, default_delete<wasm_source_info_t>>,
+                    >(rt::zeroed!(wasm_source_info_t)))
+                    .0,
                 );
-                (*wasm_source_info.arrow()).filename = <basic_string<i8>>::c_str(filename);
-                (*wasm_source_info.arrow()).filename_size = <basic_string<i8>>::size(filename);
-                (*wasm_source_info.arrow()).line_number_table_size = VectorLineInfoT::size(&raw const mapping_info);
-                (*wasm_source_info.arrow()).line_number_table = VectorLineInfoT::data(&raw mut mapping_info);
+                (*wasm_source_info.arrow()).filename = string::c_str(&raw const filename);
+                (*wasm_source_info.arrow()).filename_size = string::size(&raw const filename);
+                (*wasm_source_info.arrow()).line_number_table_size =
+                    vector::<line_info_t, allocator<line_info_t>>::size(&raw const mapping_info);
+                (*wasm_source_info.arrow()).line_number_table =
+                    vector::<line_info_t, allocator<line_info_t>>::data_mut(&raw mut mapping_info);
                 event.wasm_source_info = wasm_source_info.get();
             }
         }
@@ -2580,7 +2483,7 @@ impl JitLogger {
     }
 
     pub unsafe fn code_move_event(this: *mut Self, from: Tagged<InstructionStream>, to: Tagged<InstructionStream>) {
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).logger_mutex));
+        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).logger_mutex));
         let mut code = <Tagged<Code>>::new();
         if !InstructionStream::try_get_code_unchecked(from.arrow(), &raw mut code, ACQUIRE_LOAD) {
             // Not yet fully initialized and no code_create_event has been emitted yet.
@@ -2597,7 +2500,7 @@ impl JitLogger {
     }
 
     pub unsafe fn bytecode_move_event(this: *mut Self, from: Tagged<BytecodeArray>, to: Tagged<BytecodeArray>) {
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).logger_mutex));
+        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).logger_mutex));
         let mut event = JitCodeEvent::new();
         event.type_ = JitCodeEventEventType::CODE_MOVED;
         event.code_type = JitCodeEventCodeType::BYTE_CODE;
@@ -2664,9 +2567,16 @@ pub struct SamplingThread {
 }
 
 impl SamplingThread {
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const SamplingThreadVtable)).delete)(this) }
+
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { Thread::destroy(this as *mut Thread); }
+}
 
+rt::forward!(SamplingThread as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
+
+impl SamplingThread {
     pub const SAMPLING_THREAD_STACK_SIZE: i32 = 64 * KB;
 
     #[inline]
@@ -2675,7 +2585,7 @@ impl SamplingThread {
             this as *mut Thread,
             &ThreadOptions::with_name(c"SamplingThread".as_ptr(), Self::SAMPLING_THREAD_STACK_SIZE),
         );
-        (*this).base.vptr = &raw const SAMPLING_THREAD_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(SAMPLING_THREAD_VTABLE);
         (*this).sampler = sampler;
         (*this).interval_microseconds = interval_microseconds;
     }
@@ -2718,7 +2628,6 @@ pub static SAMPLING_THREAD_VTABLE: rt::Const<(rt::VTable<SamplingThreadVtable>,)
 /// Each sample is appended to a circular buffer.
 /// An independent thread removes data and writes it to the log.
 /// This design minimizes the time spent in the sampler.
-///
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Profiler {
@@ -2739,13 +2648,20 @@ pub struct Profiler {
 }
 
 impl Profiler {
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const ProfilerVtable)).delete)(this) }
+
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.vptr = &raw const PROFILER_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(PROFILER_VTABLE);
         Semaphore::destroy(&raw mut (*this).buffer_semaphore);
         Thread::destroy(this as *mut Thread);
     }
+}
 
+rt::forward!(Profiler as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
+
+impl Profiler {
     /// Inserts collected profiling data into buffer.
     #[inline]
     pub unsafe fn insert(this: *mut Self, sample: *mut TickSample) {
@@ -2807,13 +2723,12 @@ pub static PROFILER_VTABLE: rt::Const<(rt::VTable<ProfilerVtable>,)> = rt::Const
 ///
 /// Ticker used to provide ticks to the profiler and the sliding state
 /// window.
-///
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Ticker {
     pub base: Sampler,
     pub profiler: *mut Profiler,
-    pub sampling_thread: UniquePtrSamplingThread,
+    pub sampling_thread: unique_ptr<SamplingThread, default_delete<SamplingThread>>,
     pub per_thread_data: *mut PerIsolateThreadData,
 }
 
@@ -2821,19 +2736,24 @@ impl Ticker {
     #[inline]
     pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate, interval_microseconds: i32) {
         Sampler::construct(this as *mut Sampler, isolate as *mut v8_isolate::Isolate);
-        (*this).base.vptr = &raw const TICKER_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(TICKER_VTABLE);
         (*this).profiler = std::ptr::null_mut::<Profiler>();
         (*this).sampling_thread = make_unique_sampling_thread(this as *mut Sampler, interval_microseconds);
         (*this).per_thread_data = Isolate::find_per_thread_data_for_this_thread(isolate);
     }
 
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const TickerVtable)).delete)(this) }
+
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.vptr = &raw const TICKER_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(TICKER_VTABLE);
         if Sampler::is_active(this as *const Sampler) {
             Sampler::stop(this as *mut Sampler);
         }
-        UniquePtrSamplingThread::destroy::<(), (), ()>(&raw mut (*this).sampling_thread);
+        unique_ptr::<SamplingThread, default_delete<SamplingThread>>::destroy::<(), (), ()>(
+            &raw mut (*this).sampling_thread,
+        );
         Sampler::destroy(this as *mut Sampler);
     }
 
@@ -2884,7 +2804,7 @@ impl Ticker {
         if matches!(Isolate::current_vm_state(isolate), StateTag::LOGGING) {
             return;
         }
-        if !(*V8_FLAGS.p()).prof_include_idle.to_bool() && is_idle(Isolate::current_vm_state(isolate)) {
+        if !V8_FLAGS.prof_include_idle.to_bool() && is_idle(Isolate::current_vm_state(isolate)) {
             return;
         }
         rt::local!(sample = TickSample::construct());
@@ -2924,13 +2844,14 @@ pub static TICKER_VTABLE: rt::Const<(rt::VTable<TickerVtable>,)> = rt::Const::ne
     },
 },));
 
+rt::forward!(Ticker as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
+
 impl Profiler {
     ///
     /// Profiler implementation when invoking with --prof.
-    ///
     pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate) {
         Thread::construct(this as *mut Thread, &ThreadOptions::with_name(c"v8:Profiler".as_ptr(), 0));
-        (*this).base.vptr = &raw const PROFILER_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(PROFILER_VTABLE);
         (*this).isolate = isolate;
         rt::construct_array(&raw mut (*this).buffer as *mut TickSample, rt::len(&raw const (*this).buffer), |e_1| {
             TickSample::construct(e_1)
@@ -2943,18 +2864,16 @@ impl Profiler {
     }
 }
 
-impl baseline_batch_compiler::Construct<Isolate> for Profiler {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self, isolate: *mut Isolate) { Profiler::construct(this, isolate) }
-}
+rt::forward!(Profiler as ConstructWithIsolate<Isolate>: construct(this: *mut Self, isolate: *mut Isolate) = Self::construct);
 
 impl Profiler {
     pub unsafe fn engage(this: *mut Self) {
-        rt::object!(VectorSharedLibraryAddress, addresses = OS::get_shared_library_addresses());
-        for address in
-            rt::each(VectorSharedLibraryAddress::begin(addresses).__i, VectorSharedLibraryAddress::end(addresses).__i)
-        {
-            if (*V8_FLAGS.p()).log.to_bool() {
+        rt::object!(vector<SharedLibraryAddress, allocator<SharedLibraryAddress>>, addresses = OS::get_shared_library_addresses());
+        for address in rt::each(
+            vector::<SharedLibraryAddress, allocator<SharedLibraryAddress>>::begin_mut(addresses).__i,
+            vector::<SharedLibraryAddress, allocator<SharedLibraryAddress>>::end_mut(addresses).__i,
+        ) {
+            if V8_FLAGS.log.to_bool() {
                 V8FileLogger::shared_library_event(
                     Isolate::v8_file_logger((*this).isolate),
                     &raw const (*address).library_path,
@@ -2964,7 +2883,7 @@ impl Profiler {
                 );
             }
         }
-        if (*V8_FLAGS.p()).log.to_bool() {
+        if V8_FLAGS.log.to_bool() {
             V8FileLogger::shared_library_end(Isolate::v8_file_logger((*this).isolate));
         }
         // Start thread processing the profiler buffer.
@@ -2973,7 +2892,7 @@ impl Profiler {
         // Register to get ticks.
         let logger = Isolate::v8_file_logger((*this).isolate);
         Ticker::set_profiler((*logger).ticker.arrow(), this);
-        if (*V8_FLAGS.p()).log.to_bool() {
+        if V8_FLAGS.log.to_bool() {
             V8FileLogger::profiler_begin_event(Isolate::v8_file_logger((*this).isolate));
         }
     }
@@ -2988,7 +2907,7 @@ impl Profiler {
         rt::local!(sample = TickSample::construct());
         Self::insert(this, sample);
         Thread::join(this as *mut Thread);
-        if (*V8_FLAGS.p()).log.to_bool() {
+        if V8_FLAGS.log.to_bool() {
             V8FileLogger::unchecked_string_event(
                 Isolate::v8_file_logger((*this).isolate),
                 c"profiler".as_ptr(),
@@ -3001,7 +2920,7 @@ impl Profiler {
         rt::local!(sample = TickSample::construct());
         let mut overflow = Self::remove(this, sample);
         while relaxed_load_i32(&raw const (*this).running) != 0 {
-            if (*V8_FLAGS.p()).log.to_bool() {
+            if V8_FLAGS.log.to_bool() {
                 V8FileLogger::tick_event(Isolate::v8_file_logger((*this).isolate), sample, overflow);
             }
             overflow = Self::remove(this, sample);
@@ -3012,16 +2931,16 @@ impl Profiler {
 impl V8FileLogger {
     pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate) {
         *(this as *mut LogEventListener) = LogEventListener::new();
-        (*this).base.vptr = &raw const V8_FILE_LOGGER_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(V8_FILE_LOGGER_VTABLE);
         (*this).isolate = isolate;
-        (*this).ticker = UniquePtrTicker::new();
-        (*this).profiler = UniquePtrProfiler::new();
-        (*this).is_logging = atomic::<bool, AtomicBaseBool>::from_d(false);
-        (*this).log_file = UniquePtrLogFile::new();
-        (*this).perf_basic_logger = UniquePtrPerfBasicLogger::new();
-        (*this).perf_jit_logger = UniquePtrPerfJitLogger::new();
-        (*this).ll_logger = UniquePtrLowLevelLogger::new();
-        (*this).jit_logger = UniquePtrJitLogger::new();
+        (*this).ticker = unique_ptr::<Ticker, default_delete<Ticker>>::new();
+        (*this).profiler = unique_ptr::<Profiler, default_delete<Profiler>>::new();
+        (*this).is_logging = AtomicBool::from_d(false);
+        (*this).log_file = unique_ptr::<LogFile, default_delete<LogFile>>::new();
+        (*this).perf_basic_logger = unique_ptr::<PerfBasicLogger, default_delete<PerfBasicLogger>>::new();
+        (*this).perf_jit_logger = unique_ptr::<PerfJitLogger, default_delete<PerfJitLogger>>::new();
+        (*this).ll_logger = unique_ptr::<LowLevelLogger, default_delete<LowLevelLogger>>::new();
+        (*this).jit_logger = unique_ptr::<JitLogger, default_delete<JitLogger>>::new();
         SetI32Allocator::construct(&raw mut (*this).logged_source_code);
         (*this).next_source_info_id = 0;
         (*this).is_initialized = false;
@@ -3030,15 +2949,19 @@ impl V8FileLogger {
     }
 
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.vptr = &raw const V8_FILE_LOGGER_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(V8_FILE_LOGGER_VTABLE);
         SetI32Allocator::destroy_2(&raw mut (*this).logged_source_code);
-        UniquePtrJitLogger::destroy::<(), (), ()>(&raw mut (*this).jit_logger);
-        UniquePtrLowLevelLogger::destroy::<(), (), ()>(&raw mut (*this).ll_logger);
-        UniquePtrPerfJitLogger::destroy::<(), (), ()>(&raw mut (*this).perf_jit_logger);
-        UniquePtrPerfBasicLogger::destroy::<(), (), ()>(&raw mut (*this).perf_basic_logger);
-        UniquePtrLogFile::destroy_2::<()>(&raw mut (*this).log_file);
-        UniquePtrProfiler::destroy::<(), (), ()>(&raw mut (*this).profiler);
-        UniquePtrTicker::destroy::<(), (), ()>(&raw mut (*this).ticker);
+        unique_ptr::<JitLogger, default_delete<JitLogger>>::destroy::<(), (), ()>(&raw mut (*this).jit_logger);
+        unique_ptr::<LowLevelLogger, default_delete<LowLevelLogger>>::destroy::<(), (), ()>(&raw mut (*this).ll_logger);
+        unique_ptr::<PerfJitLogger, default_delete<PerfJitLogger>>::destroy::<(), (), ()>(
+            &raw mut (*this).perf_jit_logger,
+        );
+        unique_ptr::<PerfBasicLogger, default_delete<PerfBasicLogger>>::destroy::<(), (), ()>(
+            &raw mut (*this).perf_basic_logger,
+        );
+        unique_ptr::<LogFile, default_delete<LogFile>>::destroy_2::<()>(&raw mut (*this).log_file);
+        unique_ptr::<Profiler, default_delete<Profiler>>::destroy::<(), (), ()>(&raw mut (*this).profiler);
+        unique_ptr::<Ticker, default_delete<Ticker>>::destroy::<(), (), ()>(&raw mut (*this).ticker);
         LogEventListener::destroy(this as *mut LogEventListener);
     }
 }
@@ -3048,7 +2971,9 @@ pub static V8_FILE_LOGGER_NEXT: rt::Const<LogSeparator> = rt::Const::new(LogSepa
 impl V8FileLogger {
     pub unsafe fn time(this: *mut Self) -> isize {
         if FlagValues::VERIFY_PREDICTABLE.to_bool() {
-            return rt::f64_to_isize(Heap::monotonically_increasing_time_in_ms(Isolate::heap((*this).isolate)) * 1e03);
+            return rt::f64_to_isize(
+                Heap::monotonically_increasing_time_in_ms(Isolate::heap_mut((*this).isolate)) * 1e03,
+            );
         }
         TimeDelta::in_microseconds(&ElapsedTimer::elapsed(&raw const (*this).timer))
     }
@@ -3059,18 +2984,25 @@ impl V8FileLogger {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct VMStateIfMainThread {
-    pub vm_state: OptionalVMStateLOGGING,
+    pub vm_state: optional_2<VMState<{ StateTag::LOGGING as u16 }>, OptionalMoveBaseVMStateLOGGING>,
 }
 
 impl VMStateIfMainThread {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { OptionalVMStateLOGGING::destroy(&raw mut (*this).vm_state); }
+    pub unsafe fn destroy(this: *mut Self) {
+        optional_2::<VMState<{ StateTag::LOGGING as u16 }>, OptionalMoveBaseVMStateLOGGING>::destroy(
+            &raw mut (*this).vm_state,
+        );
+    }
 
     #[inline]
     pub unsafe fn construct(this: *mut Self, mut isolate: *mut Isolate) {
-        (*this).vm_state = OptionalVMStateLOGGING::new();
+        (*this).vm_state = optional_2::<VMState<{ StateTag::LOGGING as u16 }>, OptionalMoveBaseVMStateLOGGING>::new();
         if ThreadId::current().eq(Isolate::thread_id(isolate)) {
-            OptionalVMStateLOGGING::emplace::<Isolate>(&raw mut (*this).vm_state, &raw mut isolate);
+            optional_2::<VMState<{ StateTag::LOGGING as u16 }>, OptionalMoveBaseVMStateLOGGING>::emplace::<Isolate>(
+                &raw mut (*this).vm_state,
+                &raw mut isolate,
+            );
         }
     }
 }
@@ -3084,7 +3016,7 @@ impl V8FileLogger {
     /// Emits the profiler's first message.
     pub unsafe fn profiler_begin_event(this: *mut Self) {
         rt::object!(state = VMStateIfMainThread::construct((*this).isolate));
-        rt::scoped!(UniquePtrMessageBuilder, msg_ptr = LogFile::new_message_builder((*this).log_file.arrow()));
+        rt::scoped!(unique_ptr<LogFileMessageBuilder, default_delete<LogFileMessageBuilder>>, msg_ptr = LogFile::new_message_builder((*this).log_file.arrow()));
         if !msg_ptr.to_bool() {
             return;
         }
@@ -3100,13 +3032,13 @@ impl V8FileLogger {
                 ),
                 *V8_FILE_LOGGER_NEXT.p(),
             ),
-            (*V8_FLAGS.p()).prof_sampling_interval,
+            V8_FLAGS.prof_sampling_interval,
         );
         LogFileMessageBuilder::write_to_log_file(msg);
     }
 
     pub unsafe fn string_event(this: *mut Self, name: *const i8, value: *const i8) {
-        if (*V8_FLAGS.p()).log.to_bool() {
+        if V8_FLAGS.log.to_bool() {
             Self::unchecked_string_event(this, name, value);
         }
     }
@@ -3114,7 +3046,7 @@ impl V8FileLogger {
     /// Logs a string_event regardless of whether v8_flags.log is true.
     pub unsafe fn unchecked_string_event(this: *mut Self, name: *const i8, value: *const i8) {
         rt::object!(state = VMStateIfMainThread::construct((*this).isolate));
-        rt::scoped!(UniquePtrMessageBuilder, msg_ptr = LogFile::new_message_builder((*this).log_file.arrow()));
+        rt::scoped!(unique_ptr<LogFileMessageBuilder, default_delete<LogFileMessageBuilder>>, msg_ptr = LogFile::new_message_builder((*this).log_file.arrow()));
         if !msg_ptr.to_bool() {
             return;
         }
@@ -3131,11 +3063,11 @@ impl V8FileLogger {
 
     /// Emits an event with an int value -> (name, value).
     pub unsafe fn int_ptr_t_event(this: *mut Self, name: *const i8, value: isize) {
-        if !(*V8_FLAGS.p()).log.to_bool() {
+        if !V8_FLAGS.log.to_bool() {
             return;
         }
         rt::object!(state = VMStateIfMainThread::construct((*this).isolate));
-        rt::scoped!(UniquePtrMessageBuilder, msg_ptr = LogFile::new_message_builder((*this).log_file.arrow()));
+        rt::scoped!(unique_ptr<LogFileMessageBuilder, default_delete<LogFileMessageBuilder>>, msg_ptr = LogFile::new_message_builder((*this).log_file.arrow()));
         if !msg_ptr.to_bool() {
             return;
         }
@@ -3147,16 +3079,16 @@ impl V8FileLogger {
 
     pub unsafe fn shared_library_event(
         this: *mut Self,
-        library_path: *const basic_string<i8>,
+        library_path: *const string,
         start: usize,
         end: usize,
         aslr_slide: isize,
     ) {
-        if !(*V8_FLAGS.p()).prof_cpp.to_bool() {
+        if !V8_FLAGS.prof_cpp.to_bool() {
             return;
         }
         rt::object!(state = VMStateIfMainThread::construct((*this).isolate));
-        rt::scoped!(UniquePtrMessageBuilder, msg_ptr = LogFile::new_message_builder((*this).log_file.arrow()));
+        rt::scoped!(unique_ptr<LogFileMessageBuilder, default_delete<LogFileMessageBuilder>>, msg_ptr = LogFile::new_message_builder((*this).log_file.arrow()));
         if !msg_ptr.to_bool() {
             return;
         }
@@ -3172,7 +3104,7 @@ impl V8FileLogger {
                                         LogFileMessageBuilder::shl_str(msg, c"shared-library".as_ptr()),
                                         *V8_FILE_LOGGER_NEXT.p(),
                                     ),
-                                    <basic_string<i8>>::c_str(library_path),
+                                    string::c_str(library_path),
                                 ),
                                 *V8_FILE_LOGGER_NEXT.p(),
                             ),
@@ -3190,11 +3122,11 @@ impl V8FileLogger {
     }
 
     pub unsafe fn shared_library_end(this: *mut Self) {
-        if !(*V8_FLAGS.p()).prof_cpp.to_bool() {
+        if !V8_FLAGS.prof_cpp.to_bool() {
             return;
         }
         rt::object!(state = VMStateIfMainThread::construct((*this).isolate));
-        rt::scoped!(UniquePtrMessageBuilder, msg_ptr = LogFile::new_message_builder((*this).log_file.arrow()));
+        rt::scoped!(unique_ptr<LogFileMessageBuilder, default_delete<LogFileMessageBuilder>>, msg_ptr = LogFile::new_message_builder((*this).log_file.arrow()));
         if !msg_ptr.to_bool() {
             return;
         }
@@ -3205,7 +3137,7 @@ impl V8FileLogger {
 
     pub unsafe fn current_time_event(this: *mut Self) {
         rt::object!(state = VMStateIfMainThread::construct((*this).isolate));
-        rt::scoped!(UniquePtrMessageBuilder, msg_ptr = LogFile::new_message_builder((*this).log_file.arrow()));
+        rt::scoped!(unique_ptr<LogFileMessageBuilder, default_delete<LogFileMessageBuilder>>, msg_ptr = LogFile::new_message_builder((*this).log_file.arrow()));
         if !msg_ptr.to_bool() {
             return;
         }
@@ -3222,7 +3154,7 @@ impl V8FileLogger {
 
     pub unsafe fn timer_event(this: *mut Self, se: LogEventStatus, name: *const i8) {
         rt::object!(state = VMStateIfMainThread::construct((*this).isolate));
-        rt::scoped!(UniquePtrMessageBuilder, msg_ptr = LogFile::new_message_builder((*this).log_file.arrow()));
+        rt::scoped!(unique_ptr<LogFileMessageBuilder, default_delete<LogFileMessageBuilder>>, msg_ptr = LogFile::new_message_builder((*this).log_file.arrow()));
         if !msg_ptr.to_bool() {
             return;
         }
@@ -3256,16 +3188,19 @@ impl V8FileLogger {
         if Isolate::is_profiling((*this).isolate) {
             return false;
         }
-        AtomicBaseBool::load(&raw const (*this).is_logging.base, MEMORY_ORDER_RELAXED)
+        __atomic_base::<bool, __cxx_atomic_base_impl<bool>>::load(
+            &raw const (*this).is_logging.base,
+            MEMORY_ORDER_RELAXED,
+        )
     }
 
     /// Emits memory management events for C allocated structures.
     pub unsafe fn new_event(this: *mut Self, name: *const i8, object: *mut rt::c_void, size: usize) {
-        if !(*V8_FLAGS.p()).log.to_bool() {
+        if !V8_FLAGS.log.to_bool() {
             return;
         }
         rt::object!(state = VMStateIfMainThread::construct((*this).isolate));
-        rt::scoped!(UniquePtrMessageBuilder, msg_ptr = LogFile::new_message_builder((*this).log_file.arrow()));
+        rt::scoped!(unique_ptr<LogFileMessageBuilder, default_delete<LogFileMessageBuilder>>, msg_ptr = LogFile::new_message_builder((*this).log_file.arrow()));
         if !msg_ptr.to_bool() {
             return;
         }
@@ -3293,11 +3228,11 @@ impl V8FileLogger {
     }
 
     pub unsafe fn delete_event(this: *mut Self, name: *const i8, object: *mut rt::c_void) {
-        if !(*V8_FLAGS.p()).log.to_bool() {
+        if !V8_FLAGS.log.to_bool() {
             return;
         }
         rt::object!(state = VMStateIfMainThread::construct((*this).isolate));
-        rt::scoped!(UniquePtrMessageBuilder, msg_ptr = LogFile::new_message_builder((*this).log_file.arrow()));
+        rt::scoped!(unique_ptr<LogFileMessageBuilder, default_delete<LogFileMessageBuilder>>, msg_ptr = LogFile::new_message_builder((*this).log_file.arrow()));
         if !msg_ptr.to_bool() {
             return;
         }
@@ -3418,11 +3353,11 @@ impl V8FileLogger {
         }
         let script = cast::<TaggedObject, Tagged<Script>, Script, Object>(script_object);
         Self::ensure_log_script_source(this, script);
-        if !(*V8_FLAGS.p()).log_source_position.to_bool() {
+        if !V8_FLAGS.log_source_position.to_bool() {
             return;
         }
         rt::object!(state = VMStateIfMainThread::construct((*this).isolate));
-        rt::scoped!(UniquePtrMessageBuilder, msg_ptr = LogFile::new_message_builder((*this).log_file.arrow()));
+        rt::scoped!(unique_ptr<LogFileMessageBuilder, default_delete<LogFileMessageBuilder>>, msg_ptr = LogFile::new_message_builder((*this).log_file.arrow()));
         if !msg_ptr.to_bool() {
             return;
         }
@@ -3458,7 +3393,7 @@ impl V8FileLogger {
         );
         let mut has_inlined = false;
         let is_baseline = matches!(AbstractCode::kind(code.arrow().arrow().arrow()), CodeKind::BASELINE);
-        rt::scoped!(optional_2<BytecodeOffsetIterator, OptionalMoveBaseBytecodeOffsetIterator>, baseline_iterator = optional_2::<BytecodeOffsetIterator, OptionalMoveBaseBytecodeOffsetIterator>::new());
+        rt::scoped!(OptionalBytecodeOffsetIterator, baseline_iterator = OptionalBytecodeOffsetIterator::new());
         if is_baseline {
             let mut bytecodes = Handle::<BytecodeArray>::with_object(
                 SharedFunctionInfo::get_bytecode_array_isolate(shared.arrow().arrow().arrow(), (*this).isolate),
@@ -3468,7 +3403,7 @@ impl V8FileLogger {
                 Code::bytecode_offset_table(AbstractCode::get_code(code.arrow().arrow().arrow()).arrow()),
                 (*this).isolate,
             );
-            optional_2::<BytecodeOffsetIterator, OptionalMoveBaseBytecodeOffsetIterator>::emplace_0::<
+            OptionalBytecodeOffsetIterator::emplace_0_2::<
                 Handle<TrustedByteArray>,
                 Handle<BytecodeArray>,
                 Handle<TrustedByteArray>,
@@ -3492,17 +3427,12 @@ impl V8FileLogger {
             if is_baseline {
                 // Use the bytecode offset to calculate pc offset for baseline code.
                 BytecodeOffsetIterator::advance_to_bytecode_offset(
-                    optional_2::<BytecodeOffsetIterator, OptionalMoveBaseBytecodeOffsetIterator>::arrow_mut(
-                        &raw mut baseline_iterator,
-                    ),
+                    OptionalBytecodeOffsetIterator::arrow_mut(&raw mut baseline_iterator),
                     code_offset,
                 );
-                code_offset = BytecodeOffsetIterator::current_pc_start_offset(optional_2::<
-                    BytecodeOffsetIterator,
-                    OptionalMoveBaseBytecodeOffsetIterator,
-                >::arrow_mut(
-                    &raw mut baseline_iterator
-                )) as i32;
+                code_offset = BytecodeOffsetIterator::current_pc_start_offset(
+                    OptionalBytecodeOffsetIterator::arrow_mut(&raw mut baseline_iterator),
+                ) as i32;
             }
             LogFileMessageBuilder::shl::<i32>(
                 LogFileMessageBuilder::shl_str(
@@ -3529,12 +3459,12 @@ impl V8FileLogger {
                 )
                 .arrow(),
             );
-            let inlining_positions_len =
-                *StrongAlias::<HeapObjectSizeTag, u32>::value_2(
-                    &mut PodArrayBase::<InliningPosition, TrustedByteArray>::length::<TrustedFixedArrayBase>(
-                        inlining_positions.arrow() as *const PodArrayBase<InliningPosition, TrustedByteArray>,
-                    ),
-                );
+            let inlining_positions_len = *SafeHeapObjectSize::value_move(&mut PodArrayBase::<
+                InliningPosition,
+                TrustedByteArray,
+            >::length::<TrustedFixedArrayBase>(
+                inlining_positions.arrow() as *const PodArrayBase<InliningPosition, TrustedByteArray>
+            ));
             for i in 0..inlining_positions_len {
                 let inlining_pos = PodArrayBase::<InliningPosition, TrustedByteArray>::get(
                     inlining_positions.arrow() as *mut PodArrayBase<InliningPosition, TrustedByteArray>,
@@ -3580,11 +3510,11 @@ impl V8FileLogger {
     }
 
     pub unsafe fn log_code_disassemble(this: *mut Self, code: DirectHandle<AbstractCode>) {
-        if !(*V8_FLAGS.p()).log_code_disassemble.to_bool() {
+        if !V8_FLAGS.log_code_disassemble.to_bool() {
             return;
         }
         rt::object!(state = VMStateIfMainThread::construct((*this).isolate));
-        rt::scoped!(UniquePtrMessageBuilder, msg_ptr = LogFile::new_message_builder((*this).log_file.arrow()));
+        rt::scoped!(unique_ptr<LogFileMessageBuilder, default_delete<LogFileMessageBuilder>>, msg_ptr = LogFile::new_message_builder((*this).log_file.arrow()));
         if !msg_ptr.to_bool() {
             return;
         }
@@ -3606,20 +3536,20 @@ impl V8FileLogger {
             *V8_FILE_LOGGER_NEXT.p(),
         );
         {
-            rt::object!(stream = basic_ostringstream::construct());
+            rt::object!(stream = ostringstream::construct());
             if !is_code_heap_object(code.deref().base) {
                 BytecodeArray::disassemble(
                     AbstractCode::get_bytecode_array(code.arrow().arrow().arrow()).arrow(),
-                    stream as *mut basic_ostream,
+                    stream as *mut ostream,
                 );
             }
-            let mut string = rt::room!(basic_string<i8>);
-            basic_ostringstream::str(&raw mut string, stream);
+            let mut string = rt::room!(string);
+            ostringstream::str(&raw mut string, stream);
             let _string = rt::guard(&raw mut string);
             LogFileMessageBuilder::append_string_str_with_length(
                 msg,
-                <basic_string<i8>>::c_str(&raw const string),
-                <basic_string<i8>>::length(&raw const string),
+                string::c_str(&raw const string),
+                string::length(&raw const string),
                 true,
             );
         }
@@ -3632,12 +3562,12 @@ impl V8FileLogger {
         if !Self::is_listening_to_code_events(this) {
             return;
         }
-        if !(*V8_FLAGS.p()).log_code.to_bool() {
+        if !V8_FLAGS.log_code.to_bool() {
             return;
         }
         rt::object!(state = VMStateIfMainThread::construct((*this).isolate));
         {
-            rt::scoped!(UniquePtrMessageBuilder, msg_ptr = LogFile::new_message_builder((*this).log_file.arrow()));
+            rt::scoped!(unique_ptr<LogFileMessageBuilder, default_delete<LogFileMessageBuilder>>, msg_ptr = LogFile::new_message_builder((*this).log_file.arrow()));
             if !msg_ptr.to_bool() {
                 return;
             }
@@ -3658,12 +3588,12 @@ impl V8FileLogger {
         if !Self::is_listening_to_code_events(this) {
             return;
         }
-        if !(*V8_FLAGS.p()).log_code.to_bool() {
+        if !V8_FLAGS.log_code.to_bool() {
             return;
         }
         rt::object!(state = VMStateIfMainThread::construct((*this).isolate));
         {
-            rt::scoped!(UniquePtrMessageBuilder, msg_ptr = LogFile::new_message_builder((*this).log_file.arrow()));
+            rt::scoped!(unique_ptr<LogFileMessageBuilder, default_delete<LogFileMessageBuilder>>, msg_ptr = LogFile::new_message_builder((*this).log_file.arrow()));
             if !msg_ptr.to_bool() {
                 return;
             }
@@ -3686,7 +3616,7 @@ impl V8FileLogger {
         if !Self::is_listening_to_code_events(this) {
             return;
         }
-        if !(*V8_FLAGS.p()).log_code.to_bool() {
+        if !V8_FLAGS.log_code.to_bool() {
             return;
         }
         rt::object!(state = VMStateIfMainThread::construct((*this).isolate));
@@ -3700,7 +3630,7 @@ impl V8FileLogger {
             return;
         }
         {
-            rt::scoped!(UniquePtrMessageBuilder, msg_ptr = LogFile::new_message_builder((*this).log_file.arrow()));
+            rt::scoped!(unique_ptr<LogFileMessageBuilder, default_delete<LogFileMessageBuilder>>, msg_ptr = LogFile::new_message_builder((*this).log_file.arrow()));
             if !msg_ptr.to_bool() {
                 return;
             }
@@ -3726,11 +3656,11 @@ impl V8FileLogger {
     }
 
     pub unsafe fn feedback_vector_event(this: *mut Self, vector: Tagged<FeedbackVector>, code: Tagged<AbstractCode>) {
-        if !(*V8_FLAGS.p()).log_feedback_vector.to_bool() {
+        if !V8_FLAGS.log_feedback_vector.to_bool() {
             return;
         }
         rt::object!(state = VMStateIfMainThread::construct((*this).isolate));
-        rt::scoped!(UniquePtrMessageBuilder, msg_ptr = LogFile::new_message_builder((*this).log_file.arrow()));
+        rt::scoped!(unique_ptr<LogFileMessageBuilder, default_delete<LogFileMessageBuilder>>, msg_ptr = LogFile::new_message_builder((*this).log_file.arrow()));
         if !msg_ptr.to_bool() {
             return;
         }
@@ -3780,12 +3710,12 @@ impl V8FileLogger {
         if !Self::is_listening_to_code_events(this) {
             return;
         }
-        if !(*V8_FLAGS.p()).log_code.to_bool() {
+        if !V8_FLAGS.log_code.to_bool() {
             return;
         }
         rt::object!(state = VMStateIfMainThread::construct((*this).isolate));
         {
-            rt::scoped!(UniquePtrMessageBuilder, msg_ptr = LogFile::new_message_builder((*this).log_file.arrow()));
+            rt::scoped!(unique_ptr<LogFileMessageBuilder, default_delete<LogFileMessageBuilder>>, msg_ptr = LogFile::new_message_builder((*this).log_file.arrow()));
             if !msg_ptr.to_bool() {
                 return;
             }
@@ -3840,18 +3770,18 @@ impl V8FileLogger {
         tag: CodeTag,
         code: *const WasmCode,
         name: ConstVector<i8>,
-        p4: basic_string_view<i8, CharTraitsI8>,
+        p4: string_view,
         p5: i32,
         p6: i32,
     ) {
         if !Self::is_listening_to_code_events(this) {
             return;
         }
-        if !(*V8_FLAGS.p()).log_code.to_bool() {
+        if !V8_FLAGS.log_code.to_bool() {
             return;
         }
         rt::object!(state = VMStateIfMainThread::construct((*this).isolate));
-        rt::scoped!(UniquePtrMessageBuilder, msg_ptr = LogFile::new_message_builder((*this).log_file.arrow()));
+        rt::scoped!(unique_ptr<LogFileMessageBuilder, default_delete<LogFileMessageBuilder>>, msg_ptr = LogFile::new_message_builder((*this).log_file.arrow()));
         if !msg_ptr.to_bool() {
             return;
         }
@@ -3896,11 +3826,11 @@ impl V8FileLogger {
         name: DirectHandle<name::Name>,
         entry_point: usize,
     ) {
-        if !(*V8_FLAGS.p()).log_code.to_bool() {
+        if !V8_FLAGS.log_code.to_bool() {
             return;
         }
         rt::object!(state = VMStateIfMainThread::construct((*this).isolate));
-        rt::scoped!(UniquePtrMessageBuilder, msg_ptr = LogFile::new_message_builder((*this).log_file.arrow()));
+        rt::scoped!(unique_ptr<LogFileMessageBuilder, default_delete<LogFileMessageBuilder>>, msg_ptr = LogFile::new_message_builder((*this).log_file.arrow()));
         if !msg_ptr.to_bool() {
             return;
         }
@@ -3967,16 +3897,16 @@ impl V8FileLogger {
         this: *mut Self,
         code: DirectHandle<AbstractCode>,
         escaped_source: DirectHandle<String>,
-        flags: FlagsPropertyHandlerFlags,
+        flags: Flags<i32, i32, i32>,
     ) {
         if !Self::is_listening_to_code_events(this) {
             return;
         }
-        if !(*V8_FLAGS.p()).log_code.to_bool() {
+        if !V8_FLAGS.log_code.to_bool() {
             return;
         }
         rt::object!(state = VMStateIfMainThread::construct((*this).isolate));
-        rt::scoped!(UniquePtrMessageBuilder, msg_ptr = LogFile::new_message_builder((*this).log_file.arrow()));
+        rt::scoped!(unique_ptr<LogFileMessageBuilder, default_delete<LogFileMessageBuilder>>, msg_ptr = LogFile::new_message_builder((*this).log_file.arrow()));
         if !msg_ptr.to_bool() {
             return;
         }
@@ -4021,7 +3951,7 @@ impl V8FileLogger {
         if !Self::is_listening_to_code_events(this) {
             return;
         }
-        if !(*V8_FLAGS.p()).ll_prof.to_bool() {
+        if !V8_FLAGS.ll_prof.to_bool() {
             return;
         }
         OS::signal_code_moving_gc();
@@ -4035,11 +3965,11 @@ impl V8FileLogger {
         if !Self::is_listening_to_code_events(this) {
             return;
         }
-        if !(*V8_FLAGS.p()).log_code.to_bool() {
+        if !V8_FLAGS.log_code.to_bool() {
             return;
         }
         rt::object!(state = VMStateIfMainThread::construct((*this).isolate));
-        rt::scoped!(UniquePtrMessageBuilder, msg_ptr = LogFile::new_message_builder((*this).log_file.arrow()));
+        rt::scoped!(unique_ptr<LogFileMessageBuilder, default_delete<LogFileMessageBuilder>>, msg_ptr = LogFile::new_message_builder((*this).log_file.arrow()));
         if !msg_ptr.to_bool() {
             return;
         }
@@ -4071,7 +4001,7 @@ impl V8FileLogger {
         reason: *const i8,
     ) {
         rt::object!(state = VMStateIfMainThread::construct((*this).isolate));
-        rt::scoped!(UniquePtrMessageBuilder, msg_ptr = LogFile::new_message_builder((*this).log_file.arrow()));
+        rt::scoped!(unique_ptr<LogFileMessageBuilder, default_delete<LogFileMessageBuilder>>, msg_ptr = LogFile::new_message_builder((*this).log_file.arrow()));
         if !msg_ptr.to_bool() {
             return;
         }
@@ -4098,15 +4028,15 @@ impl V8FileLogger {
             ),
             Code::instruction_start(code.arrow()) as *mut rt::c_void,
         );
-        rt::object!(deopt_location = basic_ostringstream::construct());
+        rt::object!(deopt_location = ostringstream::construct());
         let mut inlining_id: i32 = -1;
         let mut script_offset: i32 = -1;
         if position.is_known() {
-            SourcePosition::print_code(&raw const position, deopt_location as *mut basic_ostream, code);
+            SourcePosition::print_code(&raw const position, deopt_location as *mut ostream, code);
             inlining_id = position.inlining_id();
             script_offset = position.script_offset();
         } else {
-            print_str(deopt_location as *mut basic_ostream, c"<unknown>".as_ptr());
+            print_str(deopt_location as *mut ostream, c"<unknown>".as_ptr());
         }
         LogFileMessageBuilder::shl_log_separator(
             LogFileMessageBuilder::shl::<i32>(
@@ -4123,11 +4053,11 @@ impl V8FileLogger {
         );
         LogFileMessageBuilder::shl_log_separator(LogFileMessageBuilder::shl_str(msg, kind), *V8_FILE_LOGGER_NEXT.p());
         {
-            rt::temp!(t, basic_string<i8>);
-            basic_ostringstream::str(t.p(), deopt_location);
+            rt::temp!(t, string);
+            ostringstream::str(t.p(), deopt_location);
             LogFileMessageBuilder::shl_str(
                 LogFileMessageBuilder::shl_log_separator(
-                    LogFileMessageBuilder::shl_str(msg, <basic_string<i8>>::c_str(t.live())),
+                    LogFileMessageBuilder::shl_str(msg, string::c_str(t.live())),
                     *V8_FILE_LOGGER_NEXT.p(),
                 ),
                 reason,
@@ -4143,7 +4073,7 @@ impl V8FileLogger {
         pc: usize,
         fp_to_sp_delta: i32,
     ) {
-        if !Self::is_logging(this) || !(*V8_FLAGS.p()).log_deopt.to_bool() {
+        if !Self::is_logging(this) || !V8_FLAGS.log_deopt.to_bool() {
             return;
         }
         rt::object!(state = VMStateIfMainThread::construct((*this).isolate));
@@ -4163,7 +4093,7 @@ impl V8FileLogger {
         sfi: Tagged<SharedFunctionInfo>,
         reason: *const i8,
     ) {
-        if !Self::is_logging(this) || !(*V8_FLAGS.p()).log_deopt.to_bool() {
+        if !Self::is_logging(this) || !V8_FLAGS.log_deopt.to_bool() {
             return;
         }
         rt::object!(state = VMStateIfMainThread::construct((*this).isolate));
@@ -4208,6 +4138,15 @@ pub unsafe fn code_line_pos_event(
     JitLogger::end_code_pos_info_event(jit_logger, code_start, jit_handler_data, code_type);
 }
 
+pub trait Construct<T>: Sized {
+    unsafe fn construct(
+        this: *mut SourcePositionTableIterator,
+        byte_array: T,
+        iteration_filter: IterationFilter,
+        function_entry_filter: FunctionEntryFilter,
+    );
+}
+
 pub unsafe fn code_line_pos_info_record_event_helper<T: Copy>(
     isolate: *mut Isolate,
     jit_logger: *mut JitLogger,
@@ -4217,7 +4156,7 @@ pub unsafe fn code_line_pos_info_record_event_helper<T: Copy>(
     code_type: JitCodeEventCodeType,
     filter: IterationFilter,
 ) where
-    SourcePositionTableIterator: source_position_table::Construct<T>,
+    SourcePositionTableIterator: Construct<T>,
 {
     if jit_logger.is_null() {
         return;
@@ -4226,7 +4165,7 @@ pub unsafe fn code_line_pos_info_record_event_helper<T: Copy>(
     if !jit_logger.is_null() {
         rt::local!(
             SourcePositionTableIterator,
-            iter = <SourcePositionTableIterator as source_position_table::Construct<T>>::construct(
+            iter = <SourcePositionTableIterator as Construct<T>>::construct(
                 source_position_table,
                 filter,
                 FunctionEntryFilter::SkipFunctionEntry
@@ -4282,7 +4221,7 @@ impl V8FileLogger {
             return;
         }
         rt::object!(state = VMStateIfMainThread::construct((*this).isolate));
-        rt::scoped!(UniquePtrMessageBuilder, msg_ptr = LogFile::new_message_builder((*this).log_file.arrow()));
+        rt::scoped!(unique_ptr<LogFileMessageBuilder, default_delete<LogFileMessageBuilder>>, msg_ptr = LogFile::new_message_builder((*this).log_file.arrow()));
         if !msg_ptr.to_bool() {
             return;
         }
@@ -4308,11 +4247,11 @@ impl V8FileLogger {
 
     /// Internal configurable move event.
     pub unsafe fn move_event_internal(this: *mut Self, event: LogEventListenerEvent, from: usize, to: usize) {
-        if !(*V8_FLAGS.p()).log_code.to_bool() {
+        if !V8_FLAGS.log_code.to_bool() {
             return;
         }
         rt::object!(state = VMStateIfMainThread::construct((*this).isolate));
-        rt::scoped!(UniquePtrMessageBuilder, msg_ptr = LogFile::new_message_builder((*this).log_file.arrow()));
+        rt::scoped!(unique_ptr<LogFileMessageBuilder, default_delete<LogFileMessageBuilder>>, msg_ptr = LogFile::new_message_builder((*this).log_file.arrow()));
         if !msg_ptr.to_bool() {
             return;
         }
@@ -4371,7 +4310,7 @@ pub unsafe fn append_function_message(
         ),
         *V8_FILE_LOGGER_NEXT.p(),
     );
-    if (*V8_FLAGS.p()).predictable.to_bool() {
+    if V8_FLAGS.predictable.to_bool() {
         LogFileMessageBuilder::shl::<f64>(msg, 0.1);
     } else {
         LogFileMessageBuilder::shl::<f64>(msg, time_delta);
@@ -4396,11 +4335,11 @@ impl V8FileLogger {
         end_position: i32,
         function_name: Tagged<String>,
     ) {
-        if !(*V8_FLAGS.p()).log_function_events.to_bool() {
+        if !V8_FLAGS.log_function_events.to_bool() {
             return;
         }
         rt::object!(state = VMStateIfMainThread::construct((*this).isolate));
-        rt::scoped!(UniquePtrMessageBuilder, msg_ptr = LogFile::new_message_builder((*this).log_file.arrow()));
+        rt::scoped!(unique_ptr<LogFileMessageBuilder, default_delete<LogFileMessageBuilder>>, msg_ptr = LogFile::new_message_builder((*this).log_file.arrow()));
         if !msg_ptr.to_bool() {
             return;
         }
@@ -4431,11 +4370,11 @@ impl V8FileLogger {
         function_name_length: usize,
         is_one_byte: bool,
     ) {
-        if !(*V8_FLAGS.p()).log_function_events.to_bool() {
+        if !V8_FLAGS.log_function_events.to_bool() {
             return;
         }
         rt::object!(state = VMStateIfMainThread::construct((*this).isolate));
-        rt::scoped!(UniquePtrMessageBuilder, msg_ptr = LogFile::new_message_builder((*this).log_file.arrow()));
+        rt::scoped!(unique_ptr<LogFileMessageBuilder, default_delete<LogFileMessageBuilder>>, msg_ptr = LogFile::new_message_builder((*this).log_file.arrow()));
         if !msg_ptr.to_bool() {
             return;
         }
@@ -4461,11 +4400,11 @@ impl V8FileLogger {
         cache_type: *const i8,
         sfi: Tagged<SharedFunctionInfo>,
     ) {
-        if !(*V8_FLAGS.p()).log_function_events.to_bool() {
+        if !V8_FLAGS.log_function_events.to_bool() {
             return;
         }
         rt::object!(state = VMStateIfMainThread::construct((*this).isolate));
-        rt::scoped!(UniquePtrMessageBuilder, msg_ptr = LogFile::new_message_builder((*this).log_file.arrow()));
+        rt::scoped!(unique_ptr<LogFileMessageBuilder, default_delete<LogFileMessageBuilder>>, msg_ptr = LogFile::new_message_builder((*this).log_file.arrow()));
         if !msg_ptr.to_bool() {
             return;
         }
@@ -4521,11 +4460,11 @@ impl V8FileLogger {
     }
 
     pub unsafe fn script_event(this: *mut Self, type_: ScriptEventType, script_id: i32) {
-        if !(*V8_FLAGS.p()).log_function_events.to_bool() {
+        if !V8_FLAGS.log_function_events.to_bool() {
             return;
         }
         rt::object!(state = VMStateIfMainThread::construct((*this).isolate));
-        rt::scoped!(UniquePtrMessageBuilder, msg_ptr = LogFile::new_message_builder((*this).log_file.arrow()));
+        rt::scoped!(unique_ptr<LogFileMessageBuilder, default_delete<LogFileMessageBuilder>>, msg_ptr = LogFile::new_message_builder((*this).log_file.arrow()));
         if !msg_ptr.to_bool() {
             return;
         }
@@ -4568,21 +4507,16 @@ impl V8FileLogger {
     }
 }
 
-impl ScriptEvent for V8FileLogger {
-    #[inline(always)]
-    unsafe fn script_event(this: *mut Self, type_: ScriptEventType, script_id: i32) {
-        V8FileLogger::script_event(this, type_, script_id)
-    }
-}
+rt::forward!(V8FileLogger as ScriptEvent: script_event(this: *mut Self, type_: ScriptEventType, script_id: i32) = Self::script_event);
 
 impl V8FileLogger {
     pub unsafe fn script_details(this: *mut Self, script: Tagged<Script>) {
-        if !(*V8_FLAGS.p()).log_function_events.to_bool() {
+        if !V8_FLAGS.log_function_events.to_bool() {
             return;
         }
         rt::object!(state = VMStateIfMainThread::construct((*this).isolate));
         {
-            rt::scoped!(UniquePtrMessageBuilder, msg_ptr = LogFile::new_message_builder((*this).log_file.arrow()));
+            rt::scoped!(unique_ptr<LogFileMessageBuilder, default_delete<LogFileMessageBuilder>>, msg_ptr = LogFile::new_message_builder((*this).log_file.arrow()));
             if !msg_ptr.to_bool() {
                 return;
             }
@@ -4628,34 +4562,31 @@ impl V8FileLogger {
     }
 }
 
-impl ScriptDetails for V8FileLogger {
-    #[inline(always)]
-    unsafe fn script_details(this: *mut Self, script: Tagged<Script>) { V8FileLogger::script_details(this, script) }
-}
+rt::forward!(V8FileLogger as ScriptDetails: script_details(this: *mut Self, script: Tagged<Script>) = Self::script_details);
 
 impl V8FileLogger {
     /// Logs a scripts sources. Keeps track of all logged scripts to ensure that
     /// each script is logged only once.
     pub unsafe fn ensure_log_script_source(this: *mut Self, script: Tagged<Script>) -> bool {
-        if !(*V8_FLAGS.p()).log_source_code.to_bool() {
+        if !V8_FLAGS.log_source_code.to_bool() {
             return true;
         }
         rt::object!(state = VMStateIfMainThread::construct((*this).isolate));
         // Make sure the script is written to the log file.
         let script_id = Script::id(script.arrow());
         if ne_tree_const_iterator::<i32, __tree_node_2<i32>>(
-            SetI32Allocator::find_2(&raw mut (*this).logged_source_code, &raw const script_id),
-            SetI32Allocator::end_2(&raw mut (*this).logged_source_code),
+            SetI32Allocator::find_mut_4(&raw mut (*this).logged_source_code, &raw const script_id),
+            SetI32Allocator::end_mut_2(&raw mut (*this).logged_source_code),
         ) {
             return true;
         }
         // This script has not been logged yet.
-        SetI32Allocator::insert_4(&raw mut (*this).logged_source_code, &raw const script_id);
+        SetI32Allocator::insert_copy_i32(&raw mut (*this).logged_source_code, &raw const script_id);
         let source_object = TaggedObject::from_tagged_impl(Script::source(script.arrow()).base.base);
         if !is_string(source_object) {
             return false;
         }
-        rt::scoped!(UniquePtrMessageBuilder, msg_ptr = LogFile::new_message_builder((*this).log_file.arrow()));
+        rt::scoped!(unique_ptr<LogFileMessageBuilder, default_delete<LogFileMessageBuilder>>, msg_ptr = LogFile::new_message_builder((*this).log_file.arrow()));
         if !msg_ptr.to_bool() {
             return false;
         }
@@ -4696,22 +4627,24 @@ impl V8FileLogger {
 
     /// Emits a profiler tick event. Used by the profiler thread.
     pub unsafe fn tick_event(this: *mut Self, sample: *mut TickSample, overflow: bool) {
-        if !(*V8_FLAGS.p()).prof_cpp.to_bool() {
+        if !V8_FLAGS.prof_cpp.to_bool() {
             return;
         }
         if matches!((*sample).state, StateTag::LOGGING) {
             return;
         }
-        if !(*V8_FLAGS.p()).prof_include_idle.to_bool() && is_idle((*sample).state) {
+        if !V8_FLAGS.prof_include_idle.to_bool() && is_idle((*sample).state) {
             return;
         }
         rt::object!(state = VMStateIfMainThread::construct((*this).isolate));
-        if AtomicBasePerThreadSynchState::load(&raw const (*RUNTIME_STATS.p()).base.base, MEMORY_ORDER_RELAXED)
-            == TracingCategoryObserver::ENABLED_BY_NATIVE
+        if __atomic_base::<u32, __cxx_atomic_base_impl<u32>>::load(
+            &raw const (*RUNTIME_STATS.p()).base.base,
+            MEMORY_ORDER_RELAXED,
+        ) == TracingCategoryObserver::ENABLED_BY_NATIVE
         {
             Self::runtime_call_timer_event(this);
         }
-        rt::scoped!(UniquePtrMessageBuilder, msg_ptr = LogFile::new_message_builder((*this).log_file.arrow()));
+        rt::scoped!(unique_ptr<LogFileMessageBuilder, default_delete<LogFileMessageBuilder>>, msg_ptr = LogFile::new_message_builder((*this).log_file.arrow()));
         if !msg_ptr.to_bool() {
             return;
         }
@@ -4784,7 +4717,7 @@ impl V8FileLogger {
         modifier: *const i8,
         slow_stub_reason: *const i8,
     ) {
-        if !(*V8_FLAGS.p()).log_ic.to_bool() {
+        if !V8_FLAGS.log_ic.to_bool() {
             return;
         }
         rt::object!(state = VMStateIfMainThread::construct((*this).isolate));
@@ -4793,7 +4726,7 @@ impl V8FileLogger {
         // get_abstract_pc must come before MSG_BUILDER(), as it can GC, which might
         // attempt to get the log lock again and result in a deadlock.
         let pc = Isolate::get_abstract_pc((*this).isolate, &raw mut line, &raw mut column);
-        rt::scoped!(UniquePtrMessageBuilder, msg_ptr = LogFile::new_message_builder((*this).log_file.arrow()));
+        rt::scoped!(unique_ptr<LogFileMessageBuilder, default_delete<LogFileMessageBuilder>>, msg_ptr = LogFile::new_message_builder((*this).log_file.arrow()));
         if !msg_ptr.to_bool() {
             return;
         }
@@ -4882,7 +4815,7 @@ impl V8FileLogger {
         reason: *const i8,
         name_or_sfi: DirectHandle<HeapObject>,
     ) {
-        if !(*V8_FLAGS.p()).log_maps.to_bool() {
+        if !V8_FLAGS.log_maps.to_bool() {
             return;
         }
         rt::object!(state = VMStateIfMainThread::construct((*this).isolate));
@@ -4895,7 +4828,7 @@ impl V8FileLogger {
         if !Bootstrapper::is_active(Isolate::bootstrapper((*this).isolate)) {
             pc = Isolate::get_abstract_pc((*this).isolate, &raw mut line, &raw mut column);
         }
-        rt::scoped!(UniquePtrMessageBuilder, msg_ptr = LogFile::new_message_builder((*this).log_file.arrow()));
+        rt::scoped!(unique_ptr<LogFileMessageBuilder, default_delete<LogFileMessageBuilder>>, msg_ptr = LogFile::new_message_builder((*this).log_file.arrow()));
         if !msg_ptr.to_bool() {
             return;
         }
@@ -5004,14 +4937,14 @@ impl V8FileLogger {
 
     pub unsafe fn map_event_disallow_garbage_collection(
         this: *mut Self,
-        no_gc: *mut PerThreadAssertScopeEmpty<false>,
+        no_gc: *mut DisallowGarbageCollection,
         type_: *const i8,
         from: Tagged<Map>,
         to: Tagged<Map>,
         reason: *const i8,
         name_or_sfi: TaggedHeapObject,
     ) {
-        if !(*V8_FLAGS.p()).log_maps.to_bool() {
+        if !V8_FLAGS.log_maps.to_bool() {
             return;
         }
         rt::object!(state = VMStateIfMainThread::construct((*this).isolate));
@@ -5024,7 +4957,7 @@ impl V8FileLogger {
         if !Bootstrapper::is_active(Isolate::bootstrapper((*this).isolate)) {
             pc = Isolate::get_abstract_pc_no_gc((*this).isolate, &raw mut line, &raw mut column, no_gc);
         }
-        rt::scoped!(UniquePtrMessageBuilder, msg_ptr = LogFile::new_message_builder((*this).log_file.arrow()));
+        rt::scoped!(unique_ptr<LogFileMessageBuilder, default_delete<LogFileMessageBuilder>>, msg_ptr = LogFile::new_message_builder((*this).log_file.arrow()));
         if !msg_ptr.to_bool() {
             return;
         }
@@ -5130,11 +5063,11 @@ impl V8FileLogger {
     }
 
     pub unsafe fn map_create(this: *mut Self, map: Tagged<Map>) {
-        if !(*V8_FLAGS.p()).log_maps.to_bool() {
+        if !V8_FLAGS.log_maps.to_bool() {
             return;
         }
         rt::object!(state = VMStateIfMainThread::construct((*this).isolate));
-        rt::scoped!(UniquePtrMessageBuilder, msg_ptr = LogFile::new_message_builder((*this).log_file.arrow()));
+        rt::scoped!(unique_ptr<LogFileMessageBuilder, default_delete<LogFileMessageBuilder>>, msg_ptr = LogFile::new_message_builder((*this).log_file.arrow()));
         if !msg_ptr.to_bool() {
             return;
         }
@@ -5156,18 +5089,15 @@ impl V8FileLogger {
     }
 }
 
-impl MapCreate for V8FileLogger {
-    #[inline(always)]
-    unsafe fn map_create(this: *mut Self, map: Tagged<Map>) { V8FileLogger::map_create(this, map) }
-}
+rt::forward!(V8FileLogger as MapCreate: map_create(this: *mut Self, map: Tagged<Map>) = Self::map_create);
 
 impl V8FileLogger {
     pub unsafe fn map_details(this: *mut Self, map: Tagged<Map>) {
-        if !(*V8_FLAGS.p()).log_maps.to_bool() {
+        if !V8_FLAGS.log_maps.to_bool() {
             return;
         }
         rt::object!(state = VMStateIfMainThread::construct((*this).isolate));
-        rt::scoped!(UniquePtrMessageBuilder, msg_ptr = LogFile::new_message_builder((*this).log_file.arrow()));
+        rt::scoped!(unique_ptr<LogFileMessageBuilder, default_delete<LogFileMessageBuilder>>, msg_ptr = LogFile::new_message_builder((*this).log_file.arrow()));
         if !msg_ptr.to_bool() {
             return;
         }
@@ -5188,31 +5118,28 @@ impl V8FileLogger {
             ),
             *V8_FILE_LOGGER_NEXT.p(),
         );
-        if (*V8_FLAGS.p()).log_maps_details.to_bool() {
-            rt::object!(buffer = basic_ostringstream::construct());
-            Map::print_map_details(map.arrow(), buffer as *mut basic_ostream);
+        if V8_FLAGS.log_maps_details.to_bool() {
+            rt::object!(buffer = ostringstream::construct());
+            Map::print_map_details(map.arrow(), buffer as *mut ostream);
             {
-                rt::temp!(t, basic_string<i8>);
-                basic_ostringstream::str(t.p(), buffer);
-                LogFileMessageBuilder::shl_str(msg, <basic_string<i8>>::c_str(t.live()));
+                rt::temp!(t, string);
+                ostringstream::str(t.p(), buffer);
+                LogFileMessageBuilder::shl_str(msg, string::c_str(t.live()));
             }
         }
         LogFileMessageBuilder::write_to_log_file(msg);
     }
 }
 
-impl MapDetails for V8FileLogger {
-    #[inline(always)]
-    unsafe fn map_details(this: *mut Self, map: Tagged<Map>) { V8FileLogger::map_details(this, map) }
-}
+rt::forward!(V8FileLogger as MapDetails: map_details(this: *mut Self, map: Tagged<Map>) = Self::map_details);
 
 impl V8FileLogger {
     pub unsafe fn map_move_event(this: *mut Self, from: Tagged<Map>, to: Tagged<Map>) {
-        if !(*V8_FLAGS.p()).log_maps.to_bool() {
+        if !V8_FLAGS.log_maps.to_bool() {
             return;
         }
         rt::object!(state = VMStateIfMainThread::construct((*this).isolate));
-        rt::scoped!(UniquePtrMessageBuilder, msg_ptr = LogFile::new_message_builder((*this).log_file.arrow()));
+        rt::scoped!(unique_ptr<LogFileMessageBuilder, default_delete<LogFileMessageBuilder>>, msg_ptr = LogFile::new_message_builder((*this).log_file.arrow()));
         if !msg_ptr.to_bool() {
             return;
         }
@@ -5240,20 +5167,35 @@ impl V8FileLogger {
     }
 }
 
-pub unsafe fn enumerate_compiled_functions(ret: *mut VectorSharedFunctionInfoHandlePairAllocator, heap: *mut Heap) {
+pub unsafe fn enumerate_compiled_functions(ret: *mut VectorSharedFunctionInfoPair, heap: *mut Heap) {
     rt::object!(iterator = HeapObjectIterator::construct(heap, HeapObjectsFiltering::NoFiltering));
-    *ret = VectorSharedFunctionInfoHandlePairAllocator::new();
+    *ret = VectorSharedFunctionInfoPair::new();
     let _compiled_funcs = rt::guard(ret);
-    let mut isolate = Heap::isolate(heap);
+    let isolate = Heap::isolate(heap);
     let hash = EnumerateCompiledFunctionsClosure { _empty: 0 };
     rt::object!(
         seen = UnorderedSetSharedFunctionInfo::construct_with_n(
             8,
             &raw const hash,
-            &rt::zeroed!(equal_to<PairSharedFunctionInfoTagged>)
+            &rt::zeroed!(EqualToSharedFunctionInfo)
         )
     );
-    let record = EnumerateCompiledFunctionsClosure_2 { seen, compiled_funcs: ret, isolate: &raw mut isolate };
+    let record = move |mut sfi: Tagged<SharedFunctionInfo>, mut c: Tagged<AbstractCode>| {
+        let inserted =
+            UnorderedSetSharedFunctionInfo::emplace_shared_function_info(seen, &raw mut sfi, &raw mut c).second;
+        if inserted {
+            VectorSharedFunctionInfoPair::emplace_back::<
+                Handle<SharedFunctionInfo>,
+                Handle<AbstractCode>,
+                Handle<SharedFunctionInfo>,
+                Handle<AbstractCode>,
+            >(
+                ret,
+                handle::<Tagged<SharedFunctionInfo>, SharedFunctionInfo>(sfi, isolate),
+                handle::<Tagged<AbstractCode>, AbstractCode>(c, isolate),
+            );
+        }
+    };
     // Iterate the heap to find JSFunctions and record their optimized code.
     let mut obj = HeapObjectIterator::next(iterator);
     while !obj.is_null() {
@@ -5278,8 +5220,7 @@ pub unsafe fn enumerate_compiled_functions(ret: *mut VectorSharedFunctionInfoHan
                 }
                 if SharedFunctionInfo::is_compiled(sfi.arrow()) && !SharedFunctionInfo::has_bytecode_array(sfi.arrow())
                 {
-                    EnumerateCompiledFunctionsClosure_2::call(
-                        &raw const record,
+                    record(
                         sfi,
                         cast::<Tagged<AbstractCode>, Tagged<AbstractCode>, AbstractCode, AbstractCode>(
                             SharedFunctionInfo::abstract_code(sfi.arrow(), isolate),
@@ -5307,8 +5248,7 @@ pub unsafe fn enumerate_compiled_functions(ret: *mut VectorSharedFunctionInfoHan
                     sfi.arrow(),
                     IsolateForSandbox::new::<Isolate>(isolate),
                 ) {
-                    EnumerateCompiledFunctionsClosure_2::call(
-                        &raw const record,
+                    record(
                         sfi,
                         cast::<Tagged<Code>, Tagged<AbstractCode>, AbstractCode, Code>(JSFunction::code(
                             function.arrow(),
@@ -5333,8 +5273,7 @@ pub unsafe fn enumerate_compiled_functions(ret: *mut VectorSharedFunctionInfoHan
             let mut sfi = SharedFunctionInfoScriptIterator::next(sfi_iterator);
             while !sfi.base.is_null() {
                 if SharedFunctionInfo::is_compiled(sfi.arrow()) {
-                    EnumerateCompiledFunctionsClosure_2::call(
-                        &raw const record,
+                    record(
                         sfi,
                         cast::<Tagged<AbstractCode>, Tagged<AbstractCode>, AbstractCode, AbstractCode>(
                             SharedFunctionInfo::abstract_code(sfi.arrow(), isolate),
@@ -5357,36 +5296,8 @@ pub struct EnumerateCompiledFunctionsClosure {
 
 impl EnumerateCompiledFunctionsClosure {
     #[inline]
-    pub unsafe fn call(this: *const Self, p: PairSharedFunctionInfoTagged) -> usize {
+    pub unsafe fn call(this: *const Self, p: pair<Tagged<SharedFunctionInfo>, Tagged<AbstractCode>>) -> usize {
         hash_combine_usize_2(p.first.base.address(), p.second.base.address())
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct EnumerateCompiledFunctionsClosure_2 {
-    pub seen: *mut UnorderedSetSharedFunctionInfo,
-    pub compiled_funcs: *mut VectorSharedFunctionInfoHandlePairAllocator,
-    pub isolate: *mut *mut Isolate,
-}
-
-impl EnumerateCompiledFunctionsClosure_2 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, mut sfi: Tagged<SharedFunctionInfo>, mut c: Tagged<AbstractCode>) {
-        let inserted =
-            UnorderedSetSharedFunctionInfo::emplace_shared_function_info((*this).seen, &raw mut sfi, &raw mut c).second;
-        if inserted {
-            VectorSharedFunctionInfoHandlePairAllocator::emplace_back::<
-                Handle<SharedFunctionInfo>,
-                Handle<AbstractCode>,
-                Handle<SharedFunctionInfo>,
-                Handle<AbstractCode>,
-            >(
-                (*this).compiled_funcs,
-                handle::<Tagged<SharedFunctionInfo>, SharedFunctionInfo>(sfi, *(*this).isolate),
-                handle::<Tagged<AbstractCode>, AbstractCode>(c, *(*this).isolate),
-            );
-        }
     }
 }
 
@@ -5420,7 +5331,7 @@ impl V8FileLogger {
     }
 
     pub unsafe fn log_accessor_callbacks(this: *mut Self) {
-        let heap = Isolate::heap((*this).isolate);
+        let heap = Isolate::heap_mut((*this).isolate);
         rt::object!(iterator = HeapObjectIterator::construct(heap, HeapObjectsFiltering::NoFiltering));
         let mut obj = HeapObjectIterator::next(iterator);
         while !obj.is_null() {
@@ -5454,7 +5365,7 @@ impl V8FileLogger {
 
     /// Logs all Maps found on the heap.
     pub unsafe fn log_all_maps(this: *mut Self) {
-        let heap = Isolate::heap((*this).isolate);
+        let heap = Isolate::heap_mut((*this).isolate);
         rt::object!(iterator = CombinedHeapObjectIterator::construct(heap, HeapObjectsFiltering::NoFiltering));
         let mut obj = CombinedHeapObjectIterator::next(iterator);
         while !obj.is_null() {
@@ -5474,14 +5385,14 @@ impl V8FileLogger {
     }
 }
 
-pub unsafe fn add_isolate_id_if_needed(os: *mut basic_ostream, isolate: *mut Isolate) {
-    if !(*V8_FLAGS.p()).logfile_per_isolate.to_bool() {
+pub unsafe fn add_isolate_id_if_needed(os: *mut ostream, isolate: *mut Isolate) {
+    if !V8_FLAGS.logfile_per_isolate.to_bool() {
         return;
     }
     print_str(
-        basic_ostream::shl_i32(
+        ostream::shl_i32(
             print_str(
-                basic_ostream::shl_void(print_str(os, c"isolate-".as_ptr()), isolate as *const rt::c_void),
+                ostream::shl_void(print_str(os, c"isolate-".as_ptr()), isolate as *const rt::c_void),
                 c"-".as_ptr(),
             ),
             OS::get_current_process_id(),
@@ -5490,7 +5401,8 @@ pub unsafe fn add_isolate_id_if_needed(os: *mut basic_ostream, isolate: *mut Iso
     );
 }
 
-pub unsafe fn prepare_log_file_name(os: *mut basic_ostream, isolate: *mut Isolate, file_name: *const i8) {
+#[cfg(not(feature = "libv8.so"))]
+pub unsafe fn prepare_log_file_name(os: *mut ostream, isolate: *mut Isolate, file_name: *const i8) {
     let mut dir_separator_count: i32 = 0;
     let mut p = file_name;
     while *p != 0 {
@@ -5514,12 +5426,11 @@ pub unsafe fn prepare_log_file_name(os: *mut basic_ostream, isolate: *mut Isolat
                     p = p.sub(1);
                 }
                 b'p' => {
-                    basic_ostream::shl_i32(os, OS::get_current_process_id());
+                    ostream::shl_i32(os, OS::get_current_process_id());
                 }
                 b't' => {
                     // %t expands to the current time in milliseconds.
-                    let object = V8::get_current_platform();
-                    basic_ostream::shl_isize(os, Platform::current_clock_time_milliseconds(object));
+                    ostream::shl_isize(os, Platform::current_clock_time_milliseconds(V8::get_current_platform()));
                 }
                 b'%' => {
                     // %% expands (contracts really) to %.
@@ -5548,17 +5459,20 @@ impl V8FileLogger {
             return true;
         }
         (*this).is_initialized = true;
-        rt::object!(log_file_name = basic_ostringstream::construct());
-        prepare_log_file_name(log_file_name as *mut basic_ostream, isolate, (*V8_FLAGS.p()).logfile.to_str());
+        rt::object!(log_file_name = ostringstream::construct());
+        prepare_log_file_name(log_file_name as *mut ostream, isolate, V8_FLAGS.logfile.to_str());
         {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_2, UniquePtrLogFile);
-            basic_ostringstream::str(t.p(), log_file_name);
-            *t_2.p() = make_unique_with_args_move_move::<*mut Self, basic_string<i8>, LogFile>(this, t.live());
-            UniquePtrLogFile::assign_move_unique_ptr_move(&raw mut (*this).log_file, t_2.live());
+            rt::temp!(t, string);
+            rt::temp!(t_2, unique_ptr<LogFile, default_delete<LogFile>>);
+            ostringstream::str(t.p(), log_file_name);
+            *t_2.p() = make_unique_with_args_move_4::<Self, string, LogFile>(this, t.live());
+            unique_ptr::<LogFile, default_delete<LogFile>>::assign_move_unique_ptr(
+                &raw mut (*this).log_file,
+                t_2.live(),
+            );
         }
-        if (*V8_FLAGS.p()).perf_basic_prof.to_bool() {
-            UniquePtrPerfBasicLogger::assign_move::<(), ()>(
+        if V8_FLAGS.perf_basic_prof.to_bool() {
+            unique_ptr::<PerfBasicLogger, default_delete<PerfBasicLogger>>::assign_move::<(), (), ()>(
                 &raw mut (*this).perf_basic_logger,
                 &mut rt::scoped(make_unique_isolate::<Isolate, PerfBasicLogger>(isolate)).0,
             );
@@ -5567,8 +5481,8 @@ impl V8FileLogger {
                 c"logger()->AddListener(perf_basic_logger_.get())"
             );
         }
-        if (*V8_FLAGS.p()).perf_prof.to_bool() {
-            UniquePtrPerfJitLogger::assign_move::<(), ()>(
+        if V8_FLAGS.perf_prof.to_bool() {
+            unique_ptr::<PerfJitLogger, default_delete<PerfJitLogger>>::assign_move::<(), (), ()>(
                 &raw mut (*this).perf_jit_logger,
                 &mut rt::scoped(make_unique_isolate::<Isolate, PerfJitLogger>(isolate)).0,
             );
@@ -5577,37 +5491,40 @@ impl V8FileLogger {
                 c"logger()->AddListener(perf_jit_logger_.get())"
             );
         }
-        if (*V8_FLAGS.p()).ll_prof.to_bool() {
+        if V8_FLAGS.ll_prof.to_bool() {
             {
-                rt::temp!(t, basic_string<i8>);
-                rt::temp!(t_2, UniquePtrLowLevelLogger);
-                basic_ostringstream::str(t.p(), log_file_name);
-                *t_2.p() = make_unique_low_level_logger(isolate, <basic_string<i8>>::c_str(t.live()));
-                UniquePtrLowLevelLogger::assign_move::<(), ()>(&raw mut (*this).ll_logger, t_2.live());
+                rt::temp!(t, string);
+                rt::temp!(t_2, unique_ptr<LowLevelLogger, default_delete<LowLevelLogger>>);
+                ostringstream::str(t.p(), log_file_name);
+                *t_2.p() = make_unique_low_level_logger(isolate, string::c_str(t.live()));
+                unique_ptr::<LowLevelLogger, default_delete<LowLevelLogger>>::assign_move::<(), (), ()>(
+                    &raw mut (*this).ll_logger,
+                    t_2.live(),
+                );
             }
             check!(
                 Logger::add_listener(Self::logger(this), &raw mut (*(*this).ll_logger.get()).base.base),
                 c"logger()->AddListener(ll_logger_.get())"
             );
         }
-        UniquePtrTicker::assign_move::<(), ()>(
+        unique_ptr::<Ticker, default_delete<Ticker>>::assign_move::<(), (), ()>(
             &raw mut (*this).ticker,
-            &mut rt::scoped(make_unique_ticker(isolate, (*V8_FLAGS.p()).prof_sampling_interval.to_i32())).0,
+            &mut rt::scoped(make_unique_ticker(isolate, V8_FLAGS.prof_sampling_interval.to_i32())).0,
         );
-        if (*V8_FLAGS.p()).log.to_bool() {
+        if V8_FLAGS.log.to_bool() {
             Self::update_is_logging(this, true);
         }
         ElapsedTimer::start(&raw mut (*this).timer);
-        if (*V8_FLAGS.p()).prof_cpp.to_bool() {
-            check_3!((*V8_FLAGS.p()).log, c"v8_flags.log");
+        if V8_FLAGS.prof_cpp.to_bool() {
+            check_3!(V8_FLAGS.log, c"v8_flags.log");
             check!(Self::is_logging(this), c"is_logging()");
-            UniquePtrProfiler::assign_move::<(), ()>(
+            unique_ptr::<Profiler, default_delete<Profiler>>::assign_move::<(), (), ()>(
                 &raw mut (*this).profiler,
                 &mut rt::scoped(make_unique_isolate::<Isolate, Profiler>(isolate)).0,
             );
             Profiler::engage((*this).profiler.arrow());
         }
-        if AtomicBaseBool::to_bool(&raw const (*this).is_logging.base) {
+        if __atomic_base::<bool, __cxx_atomic_base_impl<bool>>::to_bool(&raw const (*this).is_logging.base) {
             check!(
                 Logger::add_listener(Self::logger(this), this as *mut LogEventListener),
                 c"logger()->AddListener(this)"
@@ -5625,6 +5542,7 @@ impl V8FileLogger {
         WasmEngine::enable_code_logging(get_wasm_engine(), isolate);
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     /// Sets the current code event handler.
     pub unsafe fn set_code_event_handler(
         this: *mut Self,
@@ -5636,12 +5554,15 @@ impl V8FileLogger {
                 Logger::remove_listener(Self::logger(this), &raw mut (*(*this).jit_logger.get()).base.base),
                 c"logger()->RemoveListener(jit_logger_.get())"
             );
-            UniquePtrJitLogger::reset_jit_logger(&raw mut (*this).jit_logger, std::ptr::null_mut::<JitLogger>());
+            unique_ptr::<JitLogger, default_delete<JitLogger>>::reset_ptr::<(), (), ()>(
+                &raw mut (*this).jit_logger,
+                std::ptr::null_mut::<JitLogger>(),
+            );
             Isolate::update_log_object_relocation((*this).isolate);
         }
         if event_handler.is_some() {
             WasmEngine::enable_code_logging(get_wasm_engine(), (*this).isolate);
-            UniquePtrJitLogger::assign_move::<(), ()>(
+            unique_ptr::<JitLogger, default_delete<JitLogger>>::assign_move::<(), (), ()>(
                 &raw mut (*this).jit_logger,
                 &mut rt::scoped(make_unique_jit_logger((*this).isolate, event_handler)).0,
             );
@@ -5661,14 +5582,15 @@ impl V8FileLogger {
 
     pub unsafe fn sampler(this: *mut Self) -> *mut Sampler { (*this).ticker.get() as *mut Sampler }
 
-    pub unsafe fn file_name(ret: *mut basic_string<i8>, this: *const Self) {
-        LogFile::file_name(ret, (*this).log_file.get());
-    }
+    pub unsafe fn file_name(ret: *mut string, this: *const Self) { LogFile::file_name(ret, (*this).log_file.get()); }
 
     pub unsafe fn stop_profiler_thread(this: *mut Self) {
         if !eq_unique_ptr::<Profiler, default_delete<Profiler>>((*this).profiler, std::ptr::null_mut::<rt::c_void>()) {
             Profiler::disengage((*this).profiler.arrow());
-            UniquePtrProfiler::reset_profiler(&raw mut (*this).profiler, std::ptr::null_mut::<Profiler>());
+            unique_ptr::<Profiler, default_delete<Profiler>>::reset_ptr::<(), (), ()>(
+                &raw mut (*this).profiler,
+                std::ptr::null_mut::<Profiler>(),
+            );
         }
     }
 
@@ -5680,14 +5602,17 @@ impl V8FileLogger {
         Self::update_is_logging(this, false);
         // Stop the profiler thread before closing the file.
         Self::stop_profiler_thread(this);
-        UniquePtrTicker::reset_ticker(&raw mut (*this).ticker, std::ptr::null_mut::<Ticker>());
+        unique_ptr::<Ticker, default_delete<Ticker>>::reset_ptr::<(), (), ()>(
+            &raw mut (*this).ticker,
+            std::ptr::null_mut::<Ticker>(),
+        );
         ElapsedTimer::stop(&raw mut (*this).timer);
         if (*this).perf_basic_logger.to_bool() {
             check!(
                 Logger::remove_listener(Self::logger(this), &raw mut (*(*this).perf_basic_logger.get()).base.base),
                 c"logger()->RemoveListener(perf_basic_logger_.get())"
             );
-            UniquePtrPerfBasicLogger::reset_perf_basic_logger(
+            unique_ptr::<PerfBasicLogger, default_delete<PerfBasicLogger>>::reset_ptr::<(), (), ()>(
                 &raw mut (*this).perf_basic_logger,
                 std::ptr::null_mut::<PerfBasicLogger>(),
             );
@@ -5697,7 +5622,7 @@ impl V8FileLogger {
                 Logger::remove_listener(Self::logger(this), &raw mut (*(*this).perf_jit_logger.get()).base.base),
                 c"logger()->RemoveListener(perf_jit_logger_.get())"
             );
-            UniquePtrPerfJitLogger::reset_perf_jit_logger(
+            unique_ptr::<PerfJitLogger, default_delete<PerfJitLogger>>::reset_ptr::<(), (), ()>(
                 &raw mut (*this).perf_jit_logger,
                 std::ptr::null_mut::<PerfJitLogger>(),
             );
@@ -5707,7 +5632,7 @@ impl V8FileLogger {
                 Logger::remove_listener(Self::logger(this), &raw mut (*(*this).ll_logger.get()).base.base),
                 c"logger()->RemoveListener(ll_logger_.get())"
             );
-            UniquePtrLowLevelLogger::reset_low_level_logger(
+            unique_ptr::<LowLevelLogger, default_delete<LowLevelLogger>>::reset_ptr::<(), (), ()>(
                 &raw mut (*this).ll_logger,
                 std::ptr::null_mut::<LowLevelLogger>(),
             );
@@ -5717,7 +5642,10 @@ impl V8FileLogger {
                 Logger::remove_listener(Self::logger(this), &raw mut (*(*this).jit_logger.get()).base.base),
                 c"logger()->RemoveListener(jit_logger_.get())"
             );
-            UniquePtrJitLogger::reset_jit_logger(&raw mut (*this).jit_logger, std::ptr::null_mut::<JitLogger>());
+            unique_ptr::<JitLogger, default_delete<JitLogger>>::reset_ptr::<(), (), ()>(
+                &raw mut (*this).jit_logger,
+                std::ptr::null_mut::<JitLogger>(),
+            );
             Isolate::update_log_object_relocation((*this).isolate);
         }
         LogFile::close((*this).log_file.arrow())
@@ -5730,10 +5658,14 @@ impl V8FileLogger {
             Isolate::collect_source_positions_for_all_bytecode_arrays((*this).isolate);
         }
         {
-            let _guard = rt::scoped(LockGuard::<Mutex>::new(LogFile::mutex((*this).log_file.arrow())));
+            let _guard = rt::scoped(MutexGuard::new(LogFile::mutex((*this).log_file.arrow())));
             // Relaxed atomic to avoid locking the mutex for the most common case: when
             // logging is disabled.
-            AtomicBaseBool::store(&raw mut (*this).is_logging.base, value, MEMORY_ORDER_RELAXED);
+            __atomic_base::<bool, __cxx_atomic_base_impl<bool>>::store(
+                &raw mut (*this).is_logging.base,
+                value,
+                MEMORY_ORDER_RELAXED,
+            );
         }
         Isolate::update_log_object_relocation((*this).isolate);
     }
@@ -5801,19 +5733,14 @@ impl ExistingCodeLogger {
             }
         }
         if !(*this).listener.is_null() {
-            ((**((*this).listener as *const *const LogEventListenerVtable)).code_create_event)(
-                (*this).listener,
-                tag as u8,
-                rt::same_bytes(abstract_code),
-                description,
-            );
+            LogEventListener::code_create_event((*this).listener, tag, abstract_code, description);
         } else {
             Logger::code_create_event(Isolate::logger((*this).isolate), tag, abstract_code, description);
         }
     }
 
     pub unsafe fn log_code_objects(this: *mut Self) {
-        let heap = Isolate::heap((*this).isolate);
+        let heap = Isolate::heap_mut((*this).isolate);
         rt::object!(iterator = CombinedHeapObjectIterator::construct(heap, HeapObjectsFiltering::NoFiltering));
         let mut obj = CombinedHeapObjectIterator::next(iterator);
         while !obj.is_null() {
@@ -5842,14 +5769,14 @@ impl ExistingCodeLogger {
     }
 
     pub unsafe fn log_compiled_functions(this: *mut Self, ensure_source_positions_available: bool) {
-        let heap = Isolate::heap((*this).isolate);
+        let heap = Isolate::heap_mut((*this).isolate);
         let _scope = rt::scoped(HandleScope::new((*this).isolate));
-        rt::object!(VectorSharedFunctionInfoHandlePairAllocator, compiled_funcs = enumerate_compiled_functions(heap));
+        rt::object!(VectorSharedFunctionInfoPair, compiled_funcs = enumerate_compiled_functions(heap));
         // During iteration, there can be heap allocation due to
         // get_script_line_number call.
         for pair in rt::each(
-            VectorSharedFunctionInfoHandlePairAllocator::begin(compiled_funcs).__i,
-            VectorSharedFunctionInfoHandlePairAllocator::end(compiled_funcs).__i,
+            VectorSharedFunctionInfoPair::begin_mut(compiled_funcs).__i,
+            VectorSharedFunctionInfoPair::end_mut(compiled_funcs).__i,
         ) {
             let shared = DirectHandle::<SharedFunctionInfo>::from_handle((*pair).first);
             // If the script is a Smi, then the SharedFunctionInfo is in
@@ -5935,7 +5862,7 @@ impl ExistingCodeLogger {
         while !WrappedIteratorWasmModuleObject::eq(&raw const begin, &raw const end) {
             let module_object = *begin.deref();
             NativeModule::log_wasm_codes(
-                CppGCManagedPtr::<NativeModule>::arrow(
+                CppGCManagedPtr::<NativeModule>::arrow_mut(
                     &mut rt::scoped(WasmModuleObject::native_module(module_object.arrow().arrow().arrow())).0,
                 ),
                 (*this).isolate,
@@ -5986,12 +5913,12 @@ impl ExistingCodeLogger {
                 );
                 if !SharedFunctionInfo::is_toplevel(shared.arrow().arrow().arrow()) {
                     if !(*this).listener.is_null() {
-                        ((**((*this).listener as *const *const LogEventListenerVtable)).code_create_event_4)(
+                        LogEventListener::code_create_event_shared_function_info_with_line(
                             (*this).listener,
-                            V8FileLogger::to_native_by_script(tag, script.deref()) as u8,
-                            rt::same_bytes(code),
-                            rt::same_bytes(shared),
-                            rt::same_bytes(DirectHandle::<name::Name>::from_direct_handle(script_name)),
+                            V8FileLogger::to_native_by_script(tag, script.deref()),
+                            code,
+                            shared,
+                            DirectHandle::<name::Name>::from_direct_handle(script_name),
                             line_num,
                             column_num,
                         );
@@ -6009,12 +5936,12 @@ impl ExistingCodeLogger {
                 } else {
                     // Can't distinguish eval and script here, so always use Script.
                     if !(*this).listener.is_null() {
-                        ((**((*this).listener as *const *const LogEventListenerVtable)).code_create_event_3)(
+                        LogEventListener::code_create_event_shared_function_info(
                             (*this).listener,
-                            V8FileLogger::to_native_by_script(CodeTag::Script, script.deref()) as u8,
-                            rt::same_bytes(code),
-                            rt::same_bytes(shared),
-                            rt::same_bytes(DirectHandle::<name::Name>::from_direct_handle(script_name)),
+                            V8FileLogger::to_native_by_script(CodeTag::Script, script.deref()),
+                            code,
+                            shared,
+                            DirectHandle::<name::Name>::from_direct_handle(script_name),
                         );
                     } else {
                         Logger::code_create_event_shared_function_info(
@@ -6027,15 +5954,13 @@ impl ExistingCodeLogger {
                     }
                 }
             } else if !(*this).listener.is_null() {
-                ((**((*this).listener as *const *const LogEventListenerVtable)).code_create_event_4)(
+                LogEventListener::code_create_event_shared_function_info_with_line(
                     (*this).listener,
-                    V8FileLogger::to_native_by_script(tag, script.deref()) as u8,
-                    rt::same_bytes(code),
-                    rt::same_bytes(shared),
-                    rt::same_bytes(DirectHandle::<name::Name>::from_handle_internalized_string(
-                        FactoryBase::<Factory>::empty_string(
-                            Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>
-                        ),
+                    V8FileLogger::to_native_by_script(tag, script.deref()),
+                    code,
+                    shared,
+                    DirectHandle::<name::Name>::from_handle_internalized_string(FactoryBase::<Factory>::empty_string(
+                        Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>,
                     )),
                     line_num,
                     column_num,
@@ -6067,12 +5992,12 @@ impl ExistingCodeLogger {
                 let fun_name = DirectHandle::<String>::from_handle(SharedFunctionInfo::debug_name(
                     (*this).isolate,
                     shared,
-                    StrongAlias::<AllowAllocationTag, bool>::from_move(true),
+                    AllowAllocation::new(true),
                 ));
                 if !(*this).listener.is_null() {
-                    ((**((*this).listener as *const *const LogEventListenerVtable)).callback_event)(
+                    LogEventListener::callback_event(
                         (*this).listener,
-                        rt::same_bytes(DirectHandle::<name::Name>::from_direct_handle(fun_name)),
+                        DirectHandle::<name::Name>::from_direct_handle(fun_name),
                         entry_point,
                     );
                 } else {
@@ -6086,9 +6011,9 @@ impl ExistingCodeLogger {
                 let c_functions_count = FunctionTemplateInfo::get_c_functions_count(fun_data.arrow().arrow().arrow());
                 for i in 0..c_functions_count {
                     if !(*this).listener.is_null() {
-                        ((**((*this).listener as *const *const LogEventListenerVtable)).callback_event)(
+                        LogEventListener::callback_event(
                             (*this).listener,
-                            rt::same_bytes(DirectHandle::<name::Name>::from_direct_handle(fun_name)),
+                            DirectHandle::<name::Name>::from_direct_handle(fun_name),
                             FunctionTemplateInfo::get_c_function(fun_data.arrow().arrow().arrow(), i).address,
                         );
                     } else {
@@ -6103,3 +6028,9 @@ impl ExistingCodeLogger {
         }
     }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../embed/src/logging/log.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

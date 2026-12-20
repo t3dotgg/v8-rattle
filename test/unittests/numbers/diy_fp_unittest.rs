@@ -28,14 +28,14 @@
 // From test/unittests/numbers/diy-fp-unittest.cc
 
 use crate::lib::memory::{UniquePtrDiyFpTestMultiplyTest, UniquePtrDiyFpTestSubtractTest, allocator, make_unique};
-use crate::lib::string::basic_string;
+use crate::lib::string::string;
 use crate::src::base::logging::{check_eq, check_eq_3, cmp_eq_impl_i32_usize, v8_fatal};
 use crate::src::base::numbers::diy_fp::DiyFp;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable, get_type_id_test,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl, get_type_id_test,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
 
@@ -64,31 +64,20 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrDiyFpTestSubtractTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"DiyFpTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"DiyFpTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Subtract".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/numbers/diy-fp-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    42,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/numbers/diy-fp-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                42,
+            ))
+            .0,
             get_type_id_test(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/numbers/diy-fp-unittest.cc".as_ptr(),
@@ -98,13 +87,12 @@ pub unsafe fn start_test_info() {
                 c"../../test/unittests/numbers/diy-fp-unittest.cc".as_ptr(),
                 42,
             ),
-            UniquePtrDiyFpTestSubtractTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<DiyFpTestSubtractTest>>(TestFactoryImplVtable::<
-                    DiyFpTestSubtractTest,
-                >::new_diy_fp_test_subtract_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrDiyFpTestSubtractTest::release(
+                &mut rt::scoped(make_unique::<TestFactoryImpl<DiyFpTestSubtractTest>, UniquePtrDiyFpTestSubtractTest>(
+                    TestFactoryImpl::<DiyFpTestSubtractTest>::new_diy_fp_test_subtract_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -113,7 +101,7 @@ impl DiyFpTestSubtractTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const DIY_FP_TEST_SUBTRACT_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(DIY_FP_TEST_SUBTRACT_TEST_VTABLE);
     }
 
     #[inline]
@@ -201,31 +189,20 @@ pub static DIY_FP_TEST_MULTIPLY_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::La
 
 pub unsafe fn start_diy_fp_test_multiply_test_test_info() {
     *DIY_FP_TEST_MULTIPLY_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrDiyFpTestMultiplyTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"DiyFpTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"DiyFpTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Multiply".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/numbers/diy-fp-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    54,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/numbers/diy-fp-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                54,
+            ))
+            .0,
             get_type_id_test(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/numbers/diy-fp-unittest.cc".as_ptr(),
@@ -235,13 +212,12 @@ pub unsafe fn start_diy_fp_test_multiply_test_test_info() {
                 c"../../test/unittests/numbers/diy-fp-unittest.cc".as_ptr(),
                 54,
             ),
-            UniquePtrDiyFpTestMultiplyTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<DiyFpTestMultiplyTest>>(TestFactoryImplVtable::<
-                    DiyFpTestMultiplyTest,
-                >::new_diy_fp_test_multiply_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrDiyFpTestMultiplyTest::release(
+                &mut rt::scoped(make_unique::<TestFactoryImpl<DiyFpTestMultiplyTest>, UniquePtrDiyFpTestMultiplyTest>(
+                    TestFactoryImpl::<DiyFpTestMultiplyTest>::new_diy_fp_test_multiply_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -250,7 +226,7 @@ impl DiyFpTestMultiplyTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const DIY_FP_TEST_MULTIPLY_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(DIY_FP_TEST_MULTIPLY_TEST_VTABLE);
     }
 
     #[inline]

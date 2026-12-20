@@ -4,12 +4,11 @@
 //
 // From src/sandbox/bytecode-verifier.cc, src/sandbox/bytecode-verifier.h
 
-use crate::opaque::HeapObjectSizeTag;
 use crate::src::base::bounds::is_in_half_open_range_i32;
 use crate::src::base::logging::{fatal, unreachable};
 use crate::src::base::numerics::checked_math::CheckedNumeric;
 use crate::src::base::numerics::safe_conversions_impl::IntegerRepresentation;
-use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::strong_alias::SafeHeapObjectSize;
 use crate::src::codegen::bailout_reason::is_valid_abort_reason;
 use crate::src::codegen::handler_table::HandlerTable;
 use crate::src::common::globals::kJSArgcReceiverSlots;
@@ -69,9 +68,9 @@ impl BytecodeVerifier {
     /// Verifies the given bytecode to guarantee certain security properties with
     /// regards to the sandbox. If verification fails, this will crash the process.
     pub unsafe fn verify(isolate: IsolateForSandbox, bytecode: Handle<BytecodeArray>, zone: *mut Zone) {
-        if (*V8_FLAGS.p()).verify_bytecode_full.to_bool() {
+        if V8_FLAGS.verify_bytecode_full.to_bool() {
             Self::verify_full(isolate, bytecode, zone);
-        } else if (*V8_FLAGS.p()).verify_bytecode_light.to_bool() {
+        } else if V8_FLAGS.verify_bytecode_light.to_bool() {
             Self::verify_light(isolate, bytecode, zone);
         }
         BytecodeArray::mark_verified(bytecode.arrow().arrow(), isolate);
@@ -141,7 +140,7 @@ impl BytecodeVerifier {
         }
     }
 
-    pub unsafe fn verify_full(isolate: IsolateForSandbox, mut bytecode: Handle<BytecodeArray>, zone: *mut Zone) {
+    pub unsafe fn verify_full(isolate: IsolateForSandbox, bytecode: Handle<BytecodeArray>, zone: *mut Zone) {
         // verify_full does full verification and is for now just used during fuzzing
         // (to test the verifier). However, in the future it may also (sometimes)
         // be enabled in production as well.
@@ -152,23 +151,50 @@ impl BytecodeVerifier {
         // invariants, for example that various IDs embedded in the bytecode are
         // valid, but that is mostly for fuzzer cleanliness.
 
-        let verify_register = VerifyFullClosure { bytecode: &raw mut bytecode };
+        let verify_register = move |reg: Register, is_output: bool| {
+            if reg.is_parameter() {
+                let param_index = reg.to_parameter_index();
+                let parameter_count = BytecodeArray::parameter_count(bytecode.arrow().arrow()) as i32;
+                if !is_in_half_open_range_i32(param_index, 0, parameter_count) {
+                    // Access to these special objects is fine as they are inside the
+                    // sandbox and so anyway untrusted. However, we must not access trusted
+                    // objects/values such as the BytecodeArray itself
+                    // (is_bytecode_array()) or the bytecode offset (is_bytecode_offset()).
+                    if !reg.is_current_context() && !reg.is_function_closure() {
+                        Self::fail_verification(c"Parameter index out of bounds".as_ptr());
+                    } else if is_output {
+                        // However, we should not write to these special registers as they
+                        // are not "real" parameters. This would be fine if we were only
+                        // executing the bytecode (these objects are inside the sandbox, so
+                        // it doesn't matter if they or pointers to them get corrupted), but
+                        // for example our compilers sometimes assume that writes only go to
+                        // "normal" parameters or registers and would otherwise crash in
+                        // potentially unsafe ways. See e.g. https://crbug.com/467843950.
+                        Self::fail_verification(c"Invalid write to special register".as_ptr());
+                    }
+                }
+            } else {
+                Self::check(
+                    is_in_half_open_range_i32(reg.index(), 0, BytecodeArray::register_count(bytecode.arrow().arrow())),
+                    c"Register index out of bounds".as_ptr(),
+                );
+            }
+        };
         let incoming_new_target_or_generator =
             BytecodeArray::incoming_new_target_or_generator_register(bytecode.arrow().arrow());
         if incoming_new_target_or_generator.is_valid() {
-            VerifyFullClosure::call(&raw const verify_register, incoming_new_target_or_generator, true);
+            verify_register(incoming_new_target_or_generator, true);
         }
-        let constant_pool_length =
-            *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut TrustedFixedArrayBase::ulength(
-                BytecodeArray::constant_pool(bytecode.arrow().arrow()).arrow() as *const TrustedFixedArrayBase,
-            ));
+        let constant_pool_length = *SafeHeapObjectSize::value_move(&mut TrustedFixedArrayBase::ulength(
+            BytecodeArray::constant_pool(bytecode.arrow().arrow()).arrow() as *const TrustedFixedArrayBase,
+        ));
         rt::object!(iterator = BytecodeArrayIterator::construct(bytecode, 0));
         let mut previous_bytecode = Bytecode::Illegal;
         let mut previous_bytecode_end: i32 = 0;
         while !BytecodeArrayIterator::done(iterator) {
             let current_bytecode = BytecodeArrayIterator::current_bytecode(iterator);
             previous_bytecode = current_bytecode;
-            Self::check(current_bytecode as u8 <= Bytecode::Last as u8, c"Invalid bytecode".as_ptr());
+            Self::check(current_bytecode as u8 <= Bytecode::LAST as u8, c"Invalid bytecode".as_ptr());
             // We don't really care about this one as it will terminate the process
             // upon execution, but it will terminate it in a way that we detect as
             // a bug, so we have to disallow it here for fuzzer cleanliness.
@@ -189,7 +215,7 @@ impl BytecodeVerifier {
                     OperandType::Reg | OperandType::RegOut | OperandType::RegInOut => {
                         let reg = BytecodeArrayIterator::get_register_operand(iterator, i);
                         let is_output = Bytecodes::is_register_output_operand_type(operand_type);
-                        VerifyFullClosure::call(&raw const verify_register, reg, is_output);
+                        verify_register(reg, is_output);
                     }
                     OperandType::RegPair
                     | OperandType::RegOutPair
@@ -202,7 +228,7 @@ impl BytecodeVerifier {
                         if count == 0 {
                             Self::check(start.eq(Register::new(0)), c"Invalid empty register list".as_ptr());
                         } else {
-                            VerifyFullClosure::call(&raw const verify_register, start, is_output);
+                            verify_register(start, is_output);
                             if is_output || count > 1 {
                                 Self::check(
                                     !start.is_parameter(),
@@ -219,7 +245,7 @@ impl BytecodeVerifier {
                                 let end = Register::new(
                                     end_index.value_or_die::<{ IntegerRepresentation::Signed as i32 }>().to_i32(),
                                 );
-                                VerifyFullClosure::call(&raw const verify_register, end, is_output);
+                                verify_register(end, is_output);
                             }
                         }
                     }
@@ -259,7 +285,7 @@ impl BytecodeVerifier {
             }
             if Bytecodes::writes_implicit_register(current_bytecode) {
                 let reg = BytecodeArrayIterator::get_star_target_register(iterator);
-                VerifyFullClosure::call(&raw const verify_register, reg, true);
+                verify_register(reg, true);
             }
             if matches!(
                 current_bytecode,
@@ -300,52 +326,7 @@ impl BytecodeVerifier {
         // certain that the bytecode is otherwise well-structured.
         Self::verify_light(isolate, bytecode, zone);
     }
-}
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct VerifyFullClosure {
-    pub bytecode: *mut Handle<BytecodeArray>,
-}
-
-impl VerifyFullClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, reg: Register, is_output: bool) {
-        if reg.is_parameter() {
-            let param_index = reg.to_parameter_index();
-            let parameter_count = BytecodeArray::parameter_count((*(*this).bytecode).arrow().arrow()) as i32;
-            if !is_in_half_open_range_i32(param_index, 0, parameter_count) {
-                // Access to these special objects is fine as they are inside the
-                // sandbox and so anyway untrusted. However, we must not access trusted
-                // objects/values such as the BytecodeArray itself
-                // (is_bytecode_array()) or the bytecode offset (is_bytecode_offset()).
-                if !reg.is_current_context() && !reg.is_function_closure() {
-                    BytecodeVerifier::fail_verification(c"Parameter index out of bounds".as_ptr());
-                } else if is_output {
-                    // However, we should not write to these special registers as they
-                    // are not "real" parameters. This would be fine if we were only
-                    // executing the bytecode (these objects are inside the sandbox, so
-                    // it doesn't matter if they or pointers to them get corrupted), but
-                    // for example our compilers sometimes assume that writes only go to
-                    // "normal" parameters or registers and would otherwise crash in
-                    // potentially unsafe ways. See e.g. https://crbug.com/467843950.
-                    BytecodeVerifier::fail_verification(c"Invalid write to special register".as_ptr());
-                }
-            }
-        } else {
-            BytecodeVerifier::check(
-                is_in_half_open_range_i32(
-                    reg.index(),
-                    0,
-                    BytecodeArray::register_count((*(*this).bytecode).arrow().arrow()),
-                ),
-                c"Register index out of bounds".as_ptr(),
-            );
-        }
-    }
-}
-
-impl BytecodeVerifier {
     pub unsafe fn is_allowed_runtime_function(id: FunctionId) -> bool {
         // This was purely for fuzzer-cleanliness and so we only added functions to
         // this blocklist if we saw them cause crashes during fuzzing. Now that
@@ -358,7 +339,7 @@ impl BytecodeVerifier {
         // use it, we should do a more thorough audit to determine which functions
         // should be disallowed here.
 
-        if !(*V8_FLAGS.p()).fuzzing.to_bool() {
+        if !V8_FLAGS.fuzzing.to_bool() {
             return true;
         }
         match id {

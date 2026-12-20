@@ -12,12 +12,12 @@ use crate::lib::memory::{
     UniquePtrRelaxedMemsetConstexprReplicatedWordTest, UniquePtrRelaxedMemsetVariousTypesAndAlignmentsTest, allocator,
     make_unique,
 };
-use crate::lib::string::basic_string;
+use crate::lib::string::string;
 use crate::src::base::atomic_utils::{
-    AsAtomicImpl, AsAtomicImplCastHelper, AtomicValue, AtomicValueCastHelper, AtomicValueCastHelperPtr,
+    AsAtomic8, AsAtomicImplCastHelper, AsAtomicWord, AtomicValue, AtomicValueCastHelper, AtomicValueCastHelperPtr,
 };
 use crate::src::base::logging::check;
-use crate::src::base::memcopy::{RelaxedMemset, relaxed_memset};
+use crate::src::base::memcopy::relaxed_memset;
 use crate::src::base::platform::platform::{Thread, ThreadOptions};
 use crate::test_::unittests::copies::src::base::memcopy::{relaxed_memset_i8, relaxed_memset_u8, relaxed_memset_usize};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
@@ -27,15 +27,15 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{get_test_type_id, make_and_register_test_info};
 
 impl TestFlag {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn test_flag(number: isize) -> Self {
-        if !matches!(number, 0..=2) {
+    pub const fn from_raw(number: isize) -> Self {
+        if number < Self::A as isize || number > Self::C as isize {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -93,31 +93,20 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrAtomicValueInitialTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"AtomicValue".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"AtomicValue".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Initial".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    22,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                22,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(),
@@ -127,13 +116,14 @@ pub unsafe fn start_test_info() {
                 c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(),
                 22,
             ),
-            UniquePtrAtomicValueInitialTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<AtomicValueInitialTest>>(TestFactoryImplVtable::<
-                    AtomicValueInitialTest,
-                >::new_atomic_value_initial_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrAtomicValueInitialTest::release(
+                &mut rt::scoped(
+                    make_unique::<TestFactoryImpl<AtomicValueInitialTest>, UniquePtrAtomicValueInitialTest>(
+                        TestFactoryImpl::<AtomicValueInitialTest>::new_atomic_value_initial_test(),
+                    ),
+                )
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -142,7 +132,7 @@ impl AtomicValueInitialTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const ATOMIC_VALUE_INITIAL_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(ATOMIC_VALUE_INITIAL_TEST_VTABLE);
     }
 
     #[inline]
@@ -221,31 +211,20 @@ pub static ATOMIC_VALUE_SET_VALUE_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::
 
 pub unsafe fn start_atomic_value_set_value_test_test_info() {
     *ATOMIC_VALUE_SET_VALUE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrAtomicValueSetValueTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"AtomicValue".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"AtomicValue".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"SetValue".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    27,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                27,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(),
@@ -255,14 +234,15 @@ pub unsafe fn start_atomic_value_set_value_test_test_info() {
                 c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(),
                 27,
             ),
-            UniquePtrAtomicValueSetValueTest::release({
-                *t_4.p() =
-                    make_unique::<TestFactoryImplVtable<AtomicValueSetValueTest>>(TestFactoryImplVtable::<
-                        AtomicValueSetValueTest,
-                    >::new_atomic_value_set_value_test(
-                    ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrAtomicValueSetValueTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<AtomicValueSetValueTest>,
+                    UniquePtrAtomicValueSetValueTest,
+                >(
+                    TestFactoryImpl::<AtomicValueSetValueTest>::new_atomic_value_set_value_test()
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -271,7 +251,7 @@ impl AtomicValueSetValueTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const ATOMIC_VALUE_SET_VALUE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(ATOMIC_VALUE_SET_VALUE_TEST_VTABLE);
     }
 
     #[inline]
@@ -320,7 +300,7 @@ impl AtomicValueWithVoidStarTest {
             >());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_mutrtcvoid_void(
+            EqHelper::compare_mutrtcvoid::<rt::c_void>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"a.Value()".as_ptr(),
@@ -351,7 +331,7 @@ impl AtomicValueWithVoidStarTest {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_ptr_void::<AtomicValue<*mut rt::c_void>>(
+            EqHelper::compare_ptr_ptr::<AtomicValue<*mut rt::c_void>, rt::c_void>(
                 &raw mut gtest_ar,
                 c"&a".as_ptr(),
                 c"a.Value()".as_ptr(),
@@ -383,31 +363,20 @@ pub static ATOMIC_VALUE_WITH_VOID_STAR_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_atomic_value_with_void_star_test_test_info() {
     *ATOMIC_VALUE_WITH_VOID_STAR_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrAtomicValueWithVoidStarTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"AtomicValue".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"AtomicValue".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"WithVoidStar".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    34,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                34,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(),
@@ -417,12 +386,15 @@ pub unsafe fn start_atomic_value_with_void_star_test_test_info() {
                 c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(),
                 34,
             ),
-            UniquePtrAtomicValueWithVoidStarTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<AtomicValueWithVoidStarTest>>(
-                    TestFactoryImplVtable::<AtomicValueWithVoidStarTest>::new_atomic_value_with_void_star_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrAtomicValueWithVoidStarTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<AtomicValueWithVoidStarTest>,
+                    UniquePtrAtomicValueWithVoidStarTest,
+                >(
+                    TestFactoryImpl::<AtomicValueWithVoidStarTest>::new_atomic_value_with_void_star_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -431,7 +403,7 @@ impl AtomicValueWithVoidStarTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const ATOMIC_VALUE_WITH_VOID_STAR_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(ATOMIC_VALUE_WITH_VOID_STAR_TEST_VTABLE);
     }
 
     #[inline]
@@ -486,7 +458,7 @@ impl AsAtomic8CompareAndSwapSequentialTest {
                     c"0xF0 + i".as_ptr(),
                     c"AsAtomic8::Release_CompareAndSwap(&bytes[i], i, 0xF7 + i)".as_ptr(),
                     &(0xF0 + i),
-                    &AsAtomicImpl::<i8>::release_compare_and_swap::<u8, AsAtomicImplCastHelper<i8, u8>>(
+                    &AsAtomic8::release_compare_and_swap::<u8, AsAtomicImplCastHelper<i8, u8>>(
                         (bytes as *mut u8).offset(i as isize),
                         i as u8,
                         (0xF7 + i) as u8,
@@ -519,7 +491,7 @@ impl AsAtomic8CompareAndSwapSequentialTest {
                     c"0xF0 + i".as_ptr(),
                     c"AsAtomic8::Release_CompareAndSwap(&bytes[i], 0xF0 + i, 0xF7 + i)".as_ptr(),
                     &(0xF0 + i),
-                    &AsAtomicImpl::<i8>::release_compare_and_swap::<u8, AsAtomicImplCastHelper<i8, u8>>(
+                    &AsAtomic8::release_compare_and_swap::<u8, AsAtomicImplCastHelper<i8, u8>>(
                         (bytes as *mut u8).offset(i as isize),
                         (0xF0 + i) as u8,
                         (0xF7 + i) as u8,
@@ -580,45 +552,7 @@ pub static AS_ATOMIC8_COMPARE_AND_SWAP_SEQUENTIAL_TEST_TEST_INFO: rt::Late<*mut 
 
 pub unsafe fn start_as_atomic8_compare_and_swap_sequential_test_test_info() {
     *AS_ATOMIC8_COMPARE_AND_SWAP_SEQUENTIAL_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrAsAtomic8CompareAndSwapSequentialTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"AsAtomic8".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"CompareAndSwap_Sequential".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    42,
-                );
-                t_2.live()
-            },
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(),
-                42,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(),
-                42,
-            ),
-            UniquePtrAsAtomic8CompareAndSwapSequentialTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<AsAtomic8CompareAndSwapSequentialTest>>(TestFactoryImplVtable::<AsAtomic8CompareAndSwapSequentialTest>::new_as_atomic8_compare_and_swap_sequential_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"AsAtomic8".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CompareAndSwap_Sequential".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 42)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(), 42), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(), 42), UniquePtrAsAtomic8CompareAndSwapSequentialTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<AsAtomic8CompareAndSwapSequentialTest>, UniquePtrAsAtomic8CompareAndSwapSequentialTest>(TestFactoryImpl::<AsAtomic8CompareAndSwapSequentialTest>::new_as_atomic8_compare_and_swap_sequential_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -626,7 +560,7 @@ impl AsAtomic8CompareAndSwapSequentialTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const AS_ATOMIC8_COMPARE_AND_SWAP_SEQUENTIAL_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(AS_ATOMIC8_COMPARE_AND_SWAP_SEQUENTIAL_TEST_VTABLE);
     }
 
     #[inline]
@@ -677,7 +611,7 @@ impl ByteIncrementingThread {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Thread::construct(this as *mut Thread, &ThreadOptions::with_name(c"ByteIncrementingThread".as_ptr(), 0));
-        (*this).base.vptr = &raw const BYTE_INCREMENTING_THREAD_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(BYTE_INCREMENTING_THREAD_VTABLE);
         (*this).byte_addr = std::ptr::null_mut::<u8>();
         (*this).increments = 0;
     }
@@ -701,8 +635,8 @@ impl ByteIncrementingThread {
     pub unsafe fn increment(this: *mut Self) {
         let mut byte: u8 = 0;
         loop {
-            byte = AsAtomicImpl::<i8>::relaxed_load_u8((*this).byte_addr);
-            if AsAtomicImpl::<i8>::release_compare_and_swap::<u8, AsAtomicImplCastHelper<i8, u8>>(
+            byte = AsAtomic8::relaxed_load_u8((*this).byte_addr);
+            if AsAtomic8::release_compare_and_swap::<u8, AsAtomicImplCastHelper<i8, u8>>(
                 (*this).byte_addr,
                 byte,
                 byte.wrapping_add(1),
@@ -764,7 +698,7 @@ impl AsAtomic8CompareAndSwapConcurrentTest {
         });
         let _threads = rt::guard(threads);
         for i in 0..byte_count {
-            AsAtomicImpl::<i8>::relaxed_store::<u8, AsAtomicImplCastHelper<i8, u8>>(
+            AsAtomic8::relaxed_store::<u8, AsAtomicImplCastHelper<i8, u8>>(
                 (bytes as *mut u8).offset(i as isize),
                 i as u8,
             );
@@ -793,7 +727,7 @@ impl AsAtomic8CompareAndSwapConcurrentTest {
                     c"i + kIncrements * kThreadsPerByte".as_ptr(),
                     c"AsAtomic8::Relaxed_Load(&bytes[i])".as_ptr(),
                     &(i + increments * threads_per_byte),
-                    &AsAtomicImpl::<i8>::relaxed_load_u8((bytes as *mut u8).offset(i as isize)),
+                    &AsAtomic8::relaxed_load_u8((bytes as *mut u8).offset(i as isize)),
                 );
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -821,45 +755,7 @@ pub static AS_ATOMIC8_COMPARE_AND_SWAP_CONCURRENT_TEST_TEST_INFO: rt::Late<*mut 
 
 pub unsafe fn start_as_atomic8_compare_and_swap_concurrent_test_test_info() {
     *AS_ATOMIC8_COMPARE_AND_SWAP_CONCURRENT_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrAsAtomic8CompareAndSwapConcurrentTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"AsAtomic8".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"CompareAndSwap_Concurrent".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    95,
-                );
-                t_2.live()
-            },
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(),
-                95,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(),
-                95,
-            ),
-            UniquePtrAsAtomic8CompareAndSwapConcurrentTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<AsAtomic8CompareAndSwapConcurrentTest>>(TestFactoryImplVtable::<AsAtomic8CompareAndSwapConcurrentTest>::new_as_atomic8_compare_and_swap_concurrent_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"AsAtomic8".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CompareAndSwap_Concurrent".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 95)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(), 95), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(), 95), UniquePtrAsAtomic8CompareAndSwapConcurrentTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<AsAtomic8CompareAndSwapConcurrentTest>, UniquePtrAsAtomic8CompareAndSwapConcurrentTest>(TestFactoryImpl::<AsAtomic8CompareAndSwapConcurrentTest>::new_as_atomic8_compare_and_swap_concurrent_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -867,7 +763,7 @@ impl AsAtomic8CompareAndSwapConcurrentTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const AS_ATOMIC8_COMPARE_AND_SWAP_CONCURRENT_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(AS_ATOMIC8_COMPARE_AND_SWAP_CONCURRENT_TEST_VTABLE);
     }
 
     #[inline]
@@ -950,7 +846,7 @@ impl AsAtomicWordRelaxedSetBitsSequentialTest {
         let mut mask: usize = 0xFF;
         for i in 0..size_of::<usize>() as u32 {
             let byte = (i as usize) << (i * 8);
-            AsAtomicImpl::<isize>::relaxed_set_bits_with_mask(&raw mut word, byte, mask);
+            AsAtomicWord::relaxed_set_bits_with_mask(&raw mut word, byte, mask);
             mask <<= 8;
         }
         let mut i: u32 = 0;
@@ -991,45 +887,7 @@ pub static AS_ATOMIC_WORD_RELAXED_SET_BITS_SEQUENTIAL_TEST_TEST_INFO: rt::Late<*
 
 pub unsafe fn start_as_atomic_word_relaxed_set_bits_sequential_test_test_info() {
     *AS_ATOMIC_WORD_RELAXED_SET_BITS_SEQUENTIAL_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrAsAtomicWordRelaxedSetBitsSequentialTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"AsAtomicWord".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"Relaxed_SetBits_Sequential".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    123,
-                );
-                t_2.live()
-            },
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(),
-                123,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(),
-                123,
-            ),
-            UniquePtrAsAtomicWordRelaxedSetBitsSequentialTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<AsAtomicWordRelaxedSetBitsSequentialTest>>(TestFactoryImplVtable::<AsAtomicWordRelaxedSetBitsSequentialTest>::new_as_atomic_word_relaxed_set_bits_sequential_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"AsAtomicWord".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Relaxed_SetBits_Sequential".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 123)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(), 123), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(), 123), UniquePtrAsAtomicWordRelaxedSetBitsSequentialTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<AsAtomicWordRelaxedSetBitsSequentialTest>, UniquePtrAsAtomicWordRelaxedSetBitsSequentialTest>(TestFactoryImpl::<AsAtomicWordRelaxedSetBitsSequentialTest>::new_as_atomic_word_relaxed_set_bits_sequential_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1037,8 +895,7 @@ impl AsAtomicWordRelaxedSetBitsSequentialTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr =
-            &raw const AS_ATOMIC_WORD_RELAXED_SET_BITS_SEQUENTIAL_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(AS_ATOMIC_WORD_RELAXED_SET_BITS_SEQUENTIAL_TEST_VTABLE);
     }
 
     #[inline]
@@ -1120,7 +977,7 @@ impl AsAtomicWordRelaxedSetBitsByMaskSequentialTest {
         // Set the i-th byte value to 0XF1.
         let mut mask: usize = 1;
         for _ in 0..size_of::<usize>() as u32 {
-            AsAtomicImpl::<isize>::relaxed_set_bits(&raw mut word, mask);
+            AsAtomicWord::relaxed_set_bits(&raw mut word, mask);
             mask <<= 8;
         }
         for i in 0..size_of::<usize>() as u32 {
@@ -1160,45 +1017,7 @@ pub static AS_ATOMIC_WORD_RELAXED_SET_BITS_BY_MASK_SEQUENTIAL_TEST_TEST_INFO: rt
 
 pub unsafe fn start_as_atomic_word_relaxed_set_bits_by_mask_sequential_test_test_info() {
     *AS_ATOMIC_WORD_RELAXED_SET_BITS_BY_MASK_SEQUENTIAL_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrAsAtomicWordRelaxedSetBitsByMaskSequentialTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"AsAtomicWord".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"Relaxed_SetBitsByMask_Sequential".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    145,
-                );
-                t_2.live()
-            },
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(),
-                145,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(),
-                145,
-            ),
-            UniquePtrAsAtomicWordRelaxedSetBitsByMaskSequentialTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<AsAtomicWordRelaxedSetBitsByMaskSequentialTest>>(TestFactoryImplVtable::<AsAtomicWordRelaxedSetBitsByMaskSequentialTest>::new_as_atomic_word_relaxed_set_bits_by_mask_sequential_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"AsAtomicWord".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Relaxed_SetBitsByMask_Sequential".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 145)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(), 145), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(), 145), UniquePtrAsAtomicWordRelaxedSetBitsByMaskSequentialTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<AsAtomicWordRelaxedSetBitsByMaskSequentialTest>, UniquePtrAsAtomicWordRelaxedSetBitsByMaskSequentialTest>(TestFactoryImpl::<AsAtomicWordRelaxedSetBitsByMaskSequentialTest>::new_as_atomic_word_relaxed_set_bits_by_mask_sequential_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1206,8 +1025,7 @@ impl AsAtomicWordRelaxedSetBitsByMaskSequentialTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr =
-            &raw const AS_ATOMIC_WORD_RELAXED_SET_BITS_BY_MASK_SEQUENTIAL_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(AS_ATOMIC_WORD_RELAXED_SET_BITS_BY_MASK_SEQUENTIAL_TEST_VTABLE);
     }
 
     #[inline]
@@ -1290,7 +1108,7 @@ impl AsAtomicWordReleaseSetBitsSequentialTest {
         let mut mask: usize = 0xFF;
         for i in 0..size_of::<usize>() as u32 {
             let byte = (i as usize) << (i * 8);
-            AsAtomicImpl::<isize>::release_set_bits(&raw mut word, byte, mask);
+            AsAtomicWord::release_set_bits(&raw mut word, byte, mask);
             mask <<= 8;
         }
         let mut i: u32 = 0;
@@ -1331,45 +1149,7 @@ pub static AS_ATOMIC_WORD_RELEASE_SET_BITS_SEQUENTIAL_TEST_TEST_INFO: rt::Late<*
 
 pub unsafe fn start_as_atomic_word_release_set_bits_sequential_test_test_info() {
     *AS_ATOMIC_WORD_RELEASE_SET_BITS_SEQUENTIAL_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrAsAtomicWordReleaseSetBitsSequentialTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"AsAtomicWord".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"Release_SetBits_Sequential".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    166,
-                );
-                t_2.live()
-            },
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(),
-                166,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(),
-                166,
-            ),
-            UniquePtrAsAtomicWordReleaseSetBitsSequentialTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<AsAtomicWordReleaseSetBitsSequentialTest>>(TestFactoryImplVtable::<AsAtomicWordReleaseSetBitsSequentialTest>::new_as_atomic_word_release_set_bits_sequential_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"AsAtomicWord".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Release_SetBits_Sequential".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 166)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(), 166), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(), 166), UniquePtrAsAtomicWordReleaseSetBitsSequentialTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<AsAtomicWordReleaseSetBitsSequentialTest>, UniquePtrAsAtomicWordReleaseSetBitsSequentialTest>(TestFactoryImpl::<AsAtomicWordReleaseSetBitsSequentialTest>::new_as_atomic_word_release_set_bits_sequential_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1377,8 +1157,7 @@ impl AsAtomicWordReleaseSetBitsSequentialTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr =
-            &raw const AS_ATOMIC_WORD_RELEASE_SET_BITS_SEQUENTIAL_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(AS_ATOMIC_WORD_RELEASE_SET_BITS_SEQUENTIAL_TEST_VTABLE);
     }
 
     #[inline]
@@ -1429,7 +1208,7 @@ impl BitSettingThread {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Thread::construct(this as *mut Thread, &ThreadOptions::with_name(c"BitSettingThread".as_ptr(), 0));
-        (*this).base.vptr = &raw const BIT_SETTING_THREAD_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(BIT_SETTING_THREAD_VTABLE);
         (*this).word_addr = std::ptr::null_mut::<usize>();
         (*this).bit_index = 0;
     }
@@ -1444,7 +1223,7 @@ impl BitSettingThread {
     pub unsafe fn run(this: *mut Self) {
         let mut bit: usize = 1;
         bit = bit.wrapping_shl((*this).bit_index as u32);
-        AsAtomicImpl::<isize>::relaxed_set_bits_with_mask((*this).word_addr, bit, bit);
+        AsAtomicWord::relaxed_set_bits_with_mask((*this).word_addr, bit, bit);
     }
 }
 
@@ -1492,7 +1271,7 @@ impl AsAtomicWordSetBitsConcurrentTest {
         rt::construct_array(threads as *mut BitSettingThread, rt::len(threads), |e_1| BitSettingThread::construct(e_1));
         let _threads = rt::guard(threads);
         let mut word: usize = 0;
-        AsAtomicImpl::<isize>::relaxed_store::<usize, AsAtomicImplCastHelper<isize, usize>>(&raw mut word, 0);
+        AsAtomicWord::relaxed_store::<usize, AsAtomicImplCastHelper<isize, usize>>(&raw mut word, 0);
         for i in 0..thread_count {
             // Thread i sets bit number i * 2.
             BitSettingThread::initialize((threads as *mut BitSettingThread).offset(i as isize), &raw mut word, i * 2);
@@ -1506,7 +1285,7 @@ impl AsAtomicWordSetBitsConcurrentTest {
         for i in 0..thread_count {
             Thread::join((threads as *mut BitSettingThread).offset(i as isize) as *mut Thread);
         }
-        let mut actual_word = AsAtomicImpl::<isize>::relaxed_load_usize(&raw mut word);
+        let mut actual_word = AsAtomicWord::relaxed_load_usize(&raw mut word);
         for i in 0..bit_count {
             // Every second bit must be set.
             let expected = (i % 2 == 0) as usize;
@@ -1546,31 +1325,20 @@ pub static AS_ATOMIC_WORD_SET_BITS_CONCURRENT_TEST_TEST_INFO: rt::Late<*mut Test
 
 pub unsafe fn start_as_atomic_word_set_bits_concurrent_test_test_info() {
     *AS_ATOMIC_WORD_SET_BITS_CONCURRENT_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrAsAtomicWordSetBitsConcurrentTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"AsAtomicWord".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"AsAtomicWord".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"SetBits_Concurrent".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    215,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                215,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(),
@@ -1580,10 +1348,15 @@ pub unsafe fn start_as_atomic_word_set_bits_concurrent_test_test_info() {
                 c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(),
                 215,
             ),
-            UniquePtrAsAtomicWordSetBitsConcurrentTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<AsAtomicWordSetBitsConcurrentTest>>(TestFactoryImplVtable::<AsAtomicWordSetBitsConcurrentTest>::new_as_atomic_word_set_bits_concurrent_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrAsAtomicWordSetBitsConcurrentTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<AsAtomicWordSetBitsConcurrentTest>,
+                    UniquePtrAsAtomicWordSetBitsConcurrentTest,
+                >(
+                    TestFactoryImpl::<AsAtomicWordSetBitsConcurrentTest>::new_as_atomic_word_set_bits_concurrent_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -1592,7 +1365,7 @@ impl AsAtomicWordSetBitsConcurrentTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const AS_ATOMIC_WORD_SET_BITS_CONCURRENT_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(AS_ATOMIC_WORD_SET_BITS_CONCURRENT_TEST_VTABLE);
     }
 
     #[inline]
@@ -1627,6 +1400,10 @@ pub static AS_ATOMIC_WORD_SET_BITS_CONCURRENT_TEST_VTABLE: rt::Const<(
         setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
+
+pub trait RelaxedMemset<T>: Sized {
+    unsafe fn relaxed_memset(destination: Self, value: T, count: usize);
+}
 
 pub unsafe fn test_relaxed_memset_helper<T: Copy>(value: T, sentinel: T)
 where
@@ -2109,45 +1886,7 @@ pub static RELAXED_MEMSET_VARIOUS_TYPES_AND_ALIGNMENTS_TEST_TEST_INFO: rt::Late<
 
 pub unsafe fn start_relaxed_memset_various_types_and_alignments_test_test_info() {
     *RELAXED_MEMSET_VARIOUS_TYPES_AND_ALIGNMENTS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRelaxedMemsetVariousTypesAndAlignmentsTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RelaxedMemset".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"VariousTypesAndAlignments".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    265,
-                );
-                t_2.live()
-            },
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(),
-                265,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(),
-                265,
-            ),
-            UniquePtrRelaxedMemsetVariousTypesAndAlignmentsTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RelaxedMemsetVariousTypesAndAlignmentsTest>>(TestFactoryImplVtable::<RelaxedMemsetVariousTypesAndAlignmentsTest>::new_relaxed_memset_various_types_and_alignments_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RelaxedMemset".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"VariousTypesAndAlignments".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 265)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(), 265), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(), 265), UniquePtrRelaxedMemsetVariousTypesAndAlignmentsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RelaxedMemsetVariousTypesAndAlignmentsTest>, UniquePtrRelaxedMemsetVariousTypesAndAlignmentsTest>(TestFactoryImpl::<RelaxedMemsetVariousTypesAndAlignmentsTest>::new_relaxed_memset_various_types_and_alignments_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2155,8 +1894,7 @@ impl RelaxedMemsetVariousTypesAndAlignmentsTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr =
-            &raw const RELAXED_MEMSET_VARIOUS_TYPES_AND_ALIGNMENTS_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(RELAXED_MEMSET_VARIOUS_TYPES_AND_ALIGNMENTS_TEST_VTABLE);
     }
 
     #[inline]
@@ -2298,45 +2036,7 @@ pub static RELAXED_MEMSET_CONSTEXPR_REPLICATED_WORD_TEST_TEST_INFO: rt::Late<*mu
 
 pub unsafe fn start_relaxed_memset_constexpr_replicated_word_test_test_info() {
     *RELAXED_MEMSET_CONSTEXPR_REPLICATED_WORD_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRelaxedMemsetConstexprReplicatedWordTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RelaxedMemset".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"ConstexprReplicatedWord".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    275,
-                );
-                t_2.live()
-            },
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(),
-                275,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(),
-                275,
-            ),
-            UniquePtrRelaxedMemsetConstexprReplicatedWordTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RelaxedMemsetConstexprReplicatedWordTest>>(TestFactoryImplVtable::<RelaxedMemsetConstexprReplicatedWordTest>::new_relaxed_memset_constexpr_replicated_word_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RelaxedMemset".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ConstexprReplicatedWord".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 275)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(), 275), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/base/atomic-utils-unittest.cc".as_ptr(), 275), UniquePtrRelaxedMemsetConstexprReplicatedWordTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RelaxedMemsetConstexprReplicatedWordTest>, UniquePtrRelaxedMemsetConstexprReplicatedWordTest>(TestFactoryImpl::<RelaxedMemsetConstexprReplicatedWordTest>::new_relaxed_memset_constexpr_replicated_word_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2344,8 +2044,7 @@ impl RelaxedMemsetConstexprReplicatedWordTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr =
-            &raw const RELAXED_MEMSET_CONSTEXPR_REPLICATED_WORD_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(RELAXED_MEMSET_CONSTEXPR_REPLICATED_WORD_TEST_VTABLE);
     }
 
     #[inline]

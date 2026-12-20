@@ -10,16 +10,19 @@ use crate::src::codegen::machine_type::MachineRepresentation;
 use crate::src::compiler::common_operator::{
     BranchSemantics, CommonOperatorBuilder, DeoptimizeParameters, branch_parameters_of, deoptimize_parameters_of,
 };
-use crate::src::compiler::control_path_state::{AdvancedReducerWithControlPathState, ControlPathState, NodeUniqueness};
+use crate::src::compiler::control_path_state::{
+    AdvancedReducerWithControlPathState, ControlPathState, Eq, IsSet, Ne, New, NodeUniqueness,
+};
 use crate::src::compiler::graph_reducer::{AdvancedReducer, AdvancedReducerEditor, Reducer, Reduction};
 use crate::src::compiler::js_graph::JSGraph;
 use crate::src::compiler::machine_graph::MachineGraph;
 use crate::src::compiler::node::{Edge, InputsConstIterator, Node, UseEdgesIterator, UsesConstIterator};
-use crate::src::compiler::node_matchers::IntMatcher;
+use crate::src::compiler::node_matchers::Int32Matcher;
 use crate::src::compiler::node_properties::NodeProperties;
 use crate::src::compiler::opcodes::IrOpcodeValue;
 use crate::src::compiler::operator::Operator;
 use crate::src::compiler::turbofan_graph::TFGraph;
+use crate::src::copies::base::small_vector::INLINE_SIZE_2;
 use crate::src::execution::isolate::Isolate;
 use crate::src::zone::zone::Zone;
 
@@ -33,26 +36,15 @@ pub struct BranchCondition {
     pub is_true: bool,
 }
 
-pub trait AssignMove: Sized {
-    unsafe fn assign_move(this: *mut Self, p1: *mut Self) -> *mut Self;
-}
-
 impl BranchCondition {
     #[inline]
-    pub unsafe fn assign_move(this: *mut Self, p1: *mut Self) -> *mut Self {
-        (*this).node = (*p1).node;
-        (*this).branch = (*p1).branch;
-        (*this).is_true = (*p1).is_true;
+    pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
+        (*this).node = (*other).node;
+        (*this).branch = (*other).branch;
+        (*this).is_true = (*other).is_true;
         this
     }
-}
 
-impl AssignMove for BranchCondition {
-    #[inline(always)]
-    unsafe fn assign_move(this: *mut Self, p1: *mut Self) -> *mut Self { BranchCondition::assign_move(this, p1) }
-}
-
-impl BranchCondition {
     #[inline]
     pub unsafe fn new() -> Self {
         Self { node: std::ptr::null_mut::<Node>(), branch: std::ptr::null_mut::<Node>(), is_true: false }
@@ -75,41 +67,10 @@ impl BranchCondition {
     pub unsafe fn is_set(this: *mut Self) -> bool { !(*this).node.is_null() }
 }
 
-pub trait New: Sized {
-    unsafe fn new() -> Self;
-}
-
-impl New for BranchCondition {
-    #[inline(always)]
-    unsafe fn new() -> Self { BranchCondition::new() }
-}
-
-pub trait Eq: Sized {
-    unsafe fn eq(this: *const Self, other: *const Self) -> bool;
-}
-
-impl Eq for BranchCondition {
-    #[inline(always)]
-    unsafe fn eq(this: *const Self, other: *const Self) -> bool { BranchCondition::eq(this, other) }
-}
-
-pub trait Ne: Sized {
-    unsafe fn ne(this: *const Self, other: *const Self) -> bool;
-}
-
-impl Ne for BranchCondition {
-    #[inline(always)]
-    unsafe fn ne(this: *const Self, other: *const Self) -> bool { BranchCondition::ne(this, other) }
-}
-
-pub trait IsSet: Sized {
-    unsafe fn is_set(this: *mut Self) -> bool;
-}
-
-impl IsSet for BranchCondition {
-    #[inline(always)]
-    unsafe fn is_set(this: *mut Self) -> bool { BranchCondition::is_set(this) }
-}
+rt::forward!(BranchCondition as New: new() -> Self = Self::new);
+rt::forward!(BranchCondition as Eq: eq(this: *const Self, other: *const Self) -> bool = Self::eq);
+rt::forward!(BranchCondition as Ne: ne(this: *const Self, other: *const Self) -> bool = Self::ne);
+rt::forward!(BranchCondition as IsSet: is_set(this: *mut Self) -> bool = Self::is_set);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -200,7 +161,7 @@ impl BranchElimination {
             zone,
             MachineGraph::graph(js_graph as *const MachineGraph),
         );
-        *(this as *mut *const rt::Table) = &raw const BRANCH_ELIMINATION_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(BRANCH_ELIMINATION_VTABLE);
         (*this).jsgraph = js_graph;
         (*this).dead = MachineGraph::dead(js_graph as *mut MachineGraph);
         (*this).phase = phase;
@@ -268,15 +229,32 @@ impl BranchElimination {
         //                                   second_true  second_false
         //
 
-        let semantics_of = SimplifyBranchConditionClosure { phase: (*this).phase };
+        let phase = (*this).phase;
+        let semantics_of = move |branch: *mut Node| -> BranchSemantics {
+            let mut semantics = BranchSemantics::Unspecified;
+            if matches!(Node::opcode(branch), IrOpcodeValue::Branch) {
+                semantics = (*branch_parameters_of(Node::op(branch))).semantics();
+            }
+            if matches!(semantics, BranchSemantics::Unspecified) {
+                semantics = if matches!(phase, BranchEliminationPhase::EARLY) {
+                    BranchSemantics::JS
+                } else {
+                    BranchSemantics::Machine
+                };
+            }
+            semantics
+        };
         let mut merge = NodeProperties::get_control_input(branch, 0);
         if !matches!(Node::opcode(merge), IrOpcodeValue::Merge) {
             return;
         }
         let condition = Node::input_at(branch, 0);
-        let semantics = SimplifyBranchConditionClosure::call(&raw const semantics_of, branch);
+        let mut semantics: BranchSemantics = semantics_of(branch);
         let graph = MachineGraph::graph(Self::jsgraph(this) as *const MachineGraph);
-        rt::object!(SmallVector<*mut Node, 2>, phi_inputs = <SmallVector<*mut Node, 2>>::construct_2());
+        rt::object!(
+            SmallVector<*mut Node, 2>,
+            phi_inputs = <SmallVector<*mut Node, 2>>::construct::<{ INLINE_SIZE_2 }>()
+        );
         let inputs = Node::inputs(merge);
         let input_count = inputs.count();
         let mut i: i32 = 0;
@@ -300,7 +278,7 @@ impl BranchElimination {
             if !BranchCondition::is_set(&raw mut branch_condition) {
                 return;
             }
-            if SimplifyBranchConditionClosure::call(&raw const semantics_of, branch_condition.branch) != semantics {
+            if semantics_of(branch_condition.branch) != semantics {
                 return;
             }
             let condition_value = branch_condition.is_true;
@@ -346,39 +324,13 @@ impl BranchElimination {
                 input_count,
             ),
             input_count.wrapping_add(1),
-            <SmallVector<*mut Node, 2>>::at(phi_inputs, 0),
+            <SmallVector<*mut Node, 2>>::at_mut(phi_inputs, 0),
             false,
         );
         // Replace the branch condition with the new phi.
         NodeProperties::replace_value_input(branch, new_phi, 0);
     }
-}
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SimplifyBranchConditionClosure {
-    pub phase: BranchEliminationPhase,
-}
-
-impl SimplifyBranchConditionClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, branch: *mut Node) -> BranchSemantics {
-        let mut semantics = BranchSemantics::Unspecified;
-        if matches!(Node::opcode(branch), IrOpcodeValue::Branch) {
-            semantics = (*branch_parameters_of(Node::op(branch))).semantics();
-        }
-        if matches!(semantics, BranchSemantics::Unspecified) {
-            semantics = if matches!((*this).phase, BranchEliminationPhase::EARLY) {
-                BranchSemantics::JS
-            } else {
-                BranchSemantics::Machine
-            };
-        }
-        semantics
-    }
-}
-
-impl BranchElimination {
     pub unsafe fn try_eliminate_branch_with_phi_condition(
         this: *mut Self,
         branch: *mut Node,
@@ -440,18 +392,14 @@ impl BranchElimination {
         let branch_true = *projections.add(0);
         let branch_false = *projections.add(1);
         // The input values of phi should be true(1) and false(0).
-        let mfirst_value = IntMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::new(first_value);
-        let msecond_value = IntMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::new(second_value);
+        let mfirst_value = Int32Matcher::new(first_value);
+        let msecond_value = Int32Matcher::new(second_value);
         let predecessor_true: *mut Node;
         let predecessor_false: *mut Node;
-        if IntMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::is(&raw const mfirst_value, &1)
-            && IntMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::is(&raw const msecond_value, &0)
-        {
+        if Int32Matcher::is(&raw const mfirst_value, &1) && Int32Matcher::is(&raw const msecond_value, &0) {
             predecessor_true = predecessor0;
             predecessor_false = predecessor1;
-        } else if IntMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::is(&raw const mfirst_value, &0)
-            && IntMatcher::<i32, { IrOpcodeValue::Int32Constant as u32 }>::is(&raw const msecond_value, &1)
-        {
+        } else if Int32Matcher::is(&raw const mfirst_value, &0) && Int32Matcher::is(&raw const msecond_value, &1) {
             predecessor_true = predecessor1;
             predecessor_false = predecessor0;
         } else {

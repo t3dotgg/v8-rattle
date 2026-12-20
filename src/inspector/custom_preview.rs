@@ -6,19 +6,19 @@
 
 use crate::gen_::src::inspector::protocol::Protocol;
 use crate::gen_::src::inspector::protocol::Protocol::{DictionaryValue, FundamentalValue, ListValue, StringValue};
-use crate::gen_::src::inspector::protocol::Runtime::{CustomPreview, CustomPreviewBuilder};
+use crate::gen_::src::inspector::protocol::Runtime::{CustomPreview, CustomPreviewBuilder, RemoteObject};
 use crate::include::v8_container::Array;
 use crate::include::v8_context::{Context, ContextScope};
 use crate::include::v8_data::Data;
 use crate::include::v8_exception::TryCatch;
 use crate::include::v8_function::Function;
 use crate::include::v8_function_callback::{FunctionCallbackInfo, ReturnValue};
-use crate::include::v8_inspector::{StringView, V8InspectorClientVtable};
+use crate::include::v8_inspector::StringView;
 use crate::include::v8_isolate::{Isolate, SuppressMicrotaskExecutionScope};
 use crate::include::v8_json::JSON;
 use crate::include::v8_local_handle::{HandleScope, Local, LocalVector, MaybeLocal};
 use crate::include::v8_maybe::Maybe;
-use crate::include::v8_message::{Message, ScriptOrigin};
+use crate::include::v8_message::Message;
 use crate::include::v8_microtask_queue::{MicrotaskQueue, MicrotasksScope, MicrotasksScopeType};
 use crate::include::v8_object::{Object, SideEffectType};
 use crate::include::v8_persistent_handle::Global;
@@ -26,14 +26,10 @@ use crate::include::v8_primitive::{Boolean, Int32, Integer, Name, Number, String
 use crate::include::v8_template::ConstructorBehavior;
 use crate::include::v8_value::Value;
 use crate::lib::math::isfinite_f64;
-use crate::lib::memory::{
-    UniquePtrCustomPreview, UniquePtrDictionaryValue, UniquePtrListValue, UniquePtrRemoteObject_2,
-    UniquePtrStringValue, UniquePtrV8ConsoleMessage, UniquePtrV8StackTraceImpl, UniquePtrValue, default_delete,
-    shared_ptr,
-};
-use crate::lib::optional::{NULLOPT, OptionalMoveBaseScriptOrigin, optional_2};
-use crate::lib::span::SpanValue;
-use crate::lib::vector::VectorWasmType;
+use crate::lib::memory::{allocator, default_delete, shared_ptr, unique_ptr};
+use crate::lib::optional::{NULLOPT, OptionalScriptOrigin};
+use crate::lib::span::span;
+use crate::lib::vector::vector;
 use crate::src::common::globals::MAX_INT;
 use crate::src::debug::debug_interface::get_inspector;
 use crate::src::inspector::injected_script::InjectedScript;
@@ -43,11 +39,14 @@ use crate::src::inspector::string_util::{to_protocol_string, to_string16, to_v8_
 use crate::src::inspector::v8_console_message::{ConsoleAPIType, V8ConsoleMessage, V8ConsoleMessageStorage};
 use crate::src::inspector::v8_debugger::{WrapMode, WrapOptions, WrapSerializationOptions};
 use crate::src::inspector::v8_inspector_impl::V8InspectorImpl;
+use crate::src::inspector::v8_stack_trace_impl::V8StackTraceImpl;
 use crate::src::inspector::value_mirror::MAX_ARRAY_LENGTH;
 use crate::third_party::inspector_protocol::crdtp::dispatch::DispatchResponse;
 use crate::third_party::inspector_protocol::crdtp::json::convert_cbor_to_json;
 use crate::third_party::inspector_protocol::crdtp::serializable::Serializable;
 use crate::third_party::inspector_protocol::crdtp::span::span_from_vector;
+#[cfg(not(feature = "libv8.so"))]
+use crate::include::v8_inspector::V8InspectorClient;
 
 pub const MAX_CUSTOM_PREVIEW_DEPTH: i32 = 20;
 
@@ -96,6 +95,7 @@ impl CustomPreviewBudget {
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub unsafe fn report_error(context: Local<Context>, try_catch: *const TryCatch) {
     let isolate = Isolate::get_current();
     // Reporting the error calls into V8, which would clear a pending termination
@@ -134,33 +134,13 @@ pub unsafe fn report_error(context: Local<Context>, try_catch: *const TryCatch) 
     }
     rt::scoped!(LocalVector<Value>, arguments = LocalVector::<Value>::new(isolate));
     LocalVector::<Value>::push_back(&raw mut arguments, Local::<Value>::from_local(message));
-    rt::scoped!(
-        UniquePtrV8ConsoleMessage,
-        console_message = {
-            rt::temp!(t, String16);
-            let object = V8InspectorImpl::client(inspector);
-            V8ConsoleMessage::create_for_console_api(
-                context,
-                context_id,
-                group_id,
-                inspector,
-                ((**(object as *const *const V8InspectorClientVtable)).current_time_ms)(object),
-                ConsoleAPIType::Error,
-                SpanValue::from_r_value(&raw mut arguments),
-                {
-                    String16::construct(t.p());
-                    t.live()
-                },
-                UniquePtrV8StackTraceImpl::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
-            )
-        }
-    );
+    rt::scoped!(unique_ptr<V8ConsoleMessage, default_delete<V8ConsoleMessage>>, console_message = V8ConsoleMessage::create_for_console_api(context, context_id, group_id, inspector, V8InspectorClient::dyn_current_time_ms(V8InspectorImpl::client(inspector)), ConsoleAPIType::Error, span::<Local<Value>, *const Local<Value>>::from_r_value(&raw mut arguments), &mut rt::scoped(String16::new()).0, unique_ptr::<V8StackTraceImpl, default_delete<V8StackTraceImpl>>::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())));
     if V8InspectorImpl::context_group_id_i32(inspector, context_id) == 0 {
         return;
     }
     V8ConsoleMessageStorage::add_message(
         V8InspectorImpl::ensure_console_message_storage(inspector, group_id),
-        UniquePtrV8ConsoleMessage::new_move(&raw mut console_message),
+        unique_ptr::<V8ConsoleMessage, default_delete<V8ConsoleMessage>>::new_move(&raw mut console_message),
     );
 }
 
@@ -180,7 +160,7 @@ pub unsafe fn json_ml_value_to_protocol_value(
     value: Local<Value>,
     max_depth: i32,
     budget: *mut CustomPreviewBudget,
-    result: *mut UniquePtrValue,
+    result: *mut unique_ptr<Protocol::Value, default_delete<Protocol::Value>>,
 ) -> bool {
     let isolate = Isolate::get_current();
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
@@ -198,11 +178,17 @@ pub unsafe fn json_ml_value_to_protocol_value(
         || Value::is_function(Local::<Value>::arrow(&raw const value))
         || Value::is_symbol(Local::<Value>::arrow(&raw const value))
     {
-        UniquePtrValue::assign_move::<(), ()>(result, &mut rt::scoped(Protocol::Value::null()).0);
+        unique_ptr::<Protocol::Value, default_delete<Protocol::Value>>::assign_move::<(), (), ()>(
+            result,
+            &mut rt::scoped(Protocol::Value::null()).0,
+        );
         return true;
     }
     if Value::is_boolean(Local::<Value>::arrow(&raw const value)) {
-        UniquePtrValue::assign::<FundamentalValue, default_delete<FundamentalValue>>(
+        unique_ptr::<Protocol::Value, default_delete<Protocol::Value>>::assign::<
+            FundamentalValue,
+            default_delete<FundamentalValue>,
+        >(
             result,
             &mut rt::scoped(FundamentalValue::create(Boolean::value(Local::<Boolean>::arrow(&value.as_boolean())))).0,
         );
@@ -211,30 +197,33 @@ pub unsafe fn json_ml_value_to_protocol_value(
     if Value::is_number(Local::<Value>::arrow(&raw const value)) {
         let double_value = Number::value(Local::<Number>::arrow(&value.as_number()));
         if double_value == 0.0 {
-            UniquePtrValue::assign::<FundamentalValue, default_delete<FundamentalValue>>(
-                result,
-                &mut rt::scoped(FundamentalValue::create_i32(0)).0,
-            );
+            unique_ptr::<Protocol::Value, default_delete<Protocol::Value>>::assign::<
+                FundamentalValue,
+                default_delete<FundamentalValue>,
+            >(result, &mut rt::scoped(FundamentalValue::create_i32(0)).0);
             return true;
         }
         if !isfinite_f64(double_value) {
-            UniquePtrValue::assign_move::<(), ()>(result, &mut rt::scoped(Protocol::Value::null()).0);
+            unique_ptr::<Protocol::Value, default_delete<Protocol::Value>>::assign_move::<(), (), ()>(
+                result,
+                &mut rt::scoped(Protocol::Value::null()).0,
+            );
             return true;
         }
         if double_value >= i32::MIN as f64 && double_value <= i32::MAX as f64 {
             let int_value: i32 = rt::f64_to_i32(double_value);
             if int_value as f64 == double_value {
-                UniquePtrValue::assign::<FundamentalValue, default_delete<FundamentalValue>>(
-                    result,
-                    &mut rt::scoped(FundamentalValue::create_i32(int_value)).0,
-                );
+                unique_ptr::<Protocol::Value, default_delete<Protocol::Value>>::assign::<
+                    FundamentalValue,
+                    default_delete<FundamentalValue>,
+                >(result, &mut rt::scoped(FundamentalValue::create_i32(int_value)).0);
                 return true;
             }
         }
-        UniquePtrValue::assign::<FundamentalValue, default_delete<FundamentalValue>>(
-            result,
-            &mut rt::scoped(FundamentalValue::create_f64(double_value)).0,
-        );
+        unique_ptr::<Protocol::Value, default_delete<Protocol::Value>>::assign::<
+            FundamentalValue,
+            default_delete<FundamentalValue>,
+        >(result, &mut rt::scoped(FundamentalValue::create_f64(double_value)).0);
         return true;
     }
     if Value::is_string(Local::<Value>::arrow(&raw const value)) {
@@ -252,15 +241,18 @@ pub unsafe fn json_ml_value_to_protocol_value(
         }
         {
             rt::temp!(t, String16);
-            rt::temp!(t_2, UniquePtrStringValue);
+            rt::temp!(t_2, unique_ptr<StringValue, default_delete<StringValue>>);
             to_protocol_string(t.p(), isolate, string);
             *t_2.p() = StringValue::create(t.live());
-            UniquePtrValue::assign::<StringValue, default_delete<StringValue>>(result, t_2.live());
+            unique_ptr::<Protocol::Value, default_delete<Protocol::Value>>::assign::<
+                StringValue,
+                default_delete<StringValue>,
+            >(result, t_2.live());
         }
         return true;
     }
     if Value::is_array(Local::<Value>::arrow(&raw const value)) {
-        rt::scoped!(UniquePtrListValue, list_result = UniquePtrListValue::new());
+        rt::scoped!(unique_ptr<ListValue, default_delete<ListValue>>, list_result = unique_ptr::<ListValue, default_delete<ListValue>>::new());
         if !substitute_object_tags(
             session_id,
             group_name,
@@ -272,7 +264,10 @@ pub unsafe fn json_ml_value_to_protocol_value(
         ) {
             return false;
         }
-        UniquePtrValue::assign::<ListValue, default_delete<ListValue>>(result, &raw mut list_result);
+        unique_ptr::<Protocol::Value, default_delete<Protocol::Value>>::assign::<ListValue, default_delete<ListValue>>(
+            result,
+            &raw mut list_result,
+        );
         return true;
     }
     if Value::is_object(Local::<Value>::arrow(&raw const value)) {
@@ -285,7 +280,7 @@ pub unsafe fn json_ml_value_to_protocol_value(
             return false;
         }
         let object = value.as_();
-        rt::scoped!(UniquePtrDictionaryValue, dict = DictionaryValue::create());
+        rt::scoped!(unique_ptr<DictionaryValue, default_delete<DictionaryValue>>, dict = DictionaryValue::create());
         let mut property_names = Local::<Array>::new();
         if !MaybeLocal::<Array>::to_local(
             &Object::get_own_property_names(Local::<Object>::arrow(&raw const object), context),
@@ -360,7 +355,7 @@ pub unsafe fn json_ml_value_to_protocol_value(
                 }
                 return false;
             }
-            rt::scoped!(UniquePtrValue, protocol_property = UniquePtrValue::new());
+            rt::scoped!(unique_ptr<Protocol::Value, default_delete<Protocol::Value>>, protocol_property = unique_ptr::<Protocol::Value, default_delete<Protocol::Value>>::new());
             if !json_ml_value_to_protocol_value(
                 session_id,
                 group_name,
@@ -380,11 +375,16 @@ pub unsafe fn json_ml_value_to_protocol_value(
                         to_protocol_string(t.p(), isolate, property_name);
                         t.live()
                     },
-                    UniquePtrValue::new_move(&raw mut protocol_property),
+                    unique_ptr::<Protocol::Value, default_delete<Protocol::Value>>::new_move(
+                        &raw mut protocol_property,
+                    ),
                 );
             }
         }
-        UniquePtrValue::assign::<DictionaryValue, default_delete<DictionaryValue>>(result, &raw mut dict);
+        unique_ptr::<Protocol::Value, default_delete<Protocol::Value>>::assign::<
+            DictionaryValue,
+            default_delete<DictionaryValue>,
+        >(result, &raw mut dict);
         return true;
     }
     {
@@ -402,9 +402,12 @@ pub unsafe fn substitute_object_tags(
     json_ml: Local<Array>,
     max_depth: i32,
     budget: *mut CustomPreviewBudget,
-    result: *mut UniquePtrListValue,
+    result: *mut unique_ptr<ListValue, default_delete<ListValue>>,
 ) -> bool {
-    UniquePtrListValue::assign_move::<(), ()>(result, &mut rt::scoped(ListValue::create()).0);
+    unique_ptr::<ListValue, default_delete<ListValue>>::assign_move::<(), (), ()>(
+        result,
+        &mut rt::scoped(ListValue::create()).0,
+    );
     if Array::length(Local::<Array>::arrow(&raw const json_ml)) == 0 {
         return true;
     }
@@ -567,7 +570,7 @@ pub unsafe fn substitute_object_tags(
             }
             return false;
         }
-        rt::scoped!(UniquePtrRemoteObject_2, wrapper = UniquePtrRemoteObject_2::new());
+        rt::scoped!(unique_ptr<RemoteObject, default_delete<RemoteObject>>, wrapper = unique_ptr::<RemoteObject, default_delete<RemoteObject>>::new());
         rt::local!(response, DispatchResponse);
         {
             rt::temp!(t, WrapOptions);
@@ -621,11 +624,8 @@ pub unsafe fn substitute_object_tags(
             }
             return false;
         }
-        rt::object!(VectorWasmType, cbor = Serializable::serialize(wrapper.arrow() as *const Serializable));
-        rt::scoped!(
-            UniquePtrValue,
-            protocol_wrapper = Protocol::Value::parse_binary(VectorWasmType::data(cbor), VectorWasmType::size(cbor))
-        );
+        rt::object!(vector<u8, allocator<u8>>, cbor = Serializable::serialize(wrapper.arrow() as *const Serializable));
+        rt::scoped!(unique_ptr<Protocol::Value, default_delete<Protocol::Value>>, protocol_wrapper = Protocol::Value::parse_binary(vector::<u8, allocator<u8>>::data_mut(cbor), vector::<u8, allocator<u8>>::size(cbor)));
         if !protocol_wrapper.to_bool() {
             {
                 rt::temp!(t, String16);
@@ -636,11 +636,15 @@ pub unsafe fn substitute_object_tags(
         }
         ListValue::push_value(
             (*result).arrow(),
-            UniquePtrValue::from_unique_ptr::<UniquePtrStringValue, StringValue>(
-                &mut rt::scoped(StringValue::create_str(c"object".as_ptr())).0,
-            ),
+            unique_ptr::<Protocol::Value, default_delete<Protocol::Value>>::from_unique_ptr::<
+                unique_ptr<StringValue, default_delete<StringValue>>,
+                StringValue,
+            >(&mut rt::scoped(StringValue::create_str(c"object".as_ptr())).0),
         );
-        ListValue::push_value((*result).arrow(), UniquePtrValue::new_move(&raw mut protocol_wrapper));
+        ListValue::push_value(
+            (*result).arrow(),
+            unique_ptr::<Protocol::Value, default_delete<Protocol::Value>>::new_move(&raw mut protocol_wrapper),
+        );
     } else {
         // Take all the child elements from the budget upfront, so that we fail
         // early (before converting any of them) if they don't fit.
@@ -661,10 +665,13 @@ pub unsafe fn substitute_object_tags(
         }
         {
             rt::temp!(t, String16);
-            rt::temp!(t_2, UniquePtrStringValue);
+            rt::temp!(t_2, unique_ptr<StringValue, default_delete<StringValue>>);
             ListValue::push_value(
                 (*result).arrow(),
-                UniquePtrValue::from_unique_ptr::<UniquePtrStringValue, StringValue>({
+                unique_ptr::<Protocol::Value, default_delete<Protocol::Value>>::from_unique_ptr::<
+                    unique_ptr<StringValue, default_delete<StringValue>>,
+                    StringValue,
+                >({
                     to_protocol_string(t.p(), isolate, first_value.as_string());
                     *t_2.p() = StringValue::create(t.live());
                     t_2.live()
@@ -690,7 +697,7 @@ pub unsafe fn substitute_object_tags(
                 return false;
             }
             if Value::is_array(Local::<Value>::arrow(&raw const value)) {
-                rt::scoped!(UniquePtrListValue, child_list = UniquePtrListValue::new());
+                rt::scoped!(unique_ptr<ListValue, default_delete<ListValue>>, child_list = unique_ptr::<ListValue, default_delete<ListValue>>::new());
                 if Array::length(Local::<Array>::arrow(&value.as_array())) > 0 {
                     if !substitute_object_tags(
                         session_id,
@@ -704,17 +711,20 @@ pub unsafe fn substitute_object_tags(
                         return false;
                     }
                 } else {
-                    UniquePtrListValue::assign_move::<(), ()>(
+                    unique_ptr::<ListValue, default_delete<ListValue>>::assign_move::<(), (), ()>(
                         &raw mut child_list,
                         &mut rt::scoped(ListValue::create()).0,
                     );
                 }
                 ListValue::push_value(
                     (*result).arrow(),
-                    UniquePtrValue::from_unique_ptr::<UniquePtrListValue, ListValue>(&raw mut child_list),
+                    unique_ptr::<Protocol::Value, default_delete<Protocol::Value>>::from_unique_ptr::<
+                        unique_ptr<ListValue, default_delete<ListValue>>,
+                        ListValue,
+                    >(&raw mut child_list),
                 );
             } else {
-                rt::scoped!(UniquePtrValue, protocol_element = UniquePtrValue::new());
+                rt::scoped!(unique_ptr<Protocol::Value, default_delete<Protocol::Value>>, protocol_element = unique_ptr::<Protocol::Value, default_delete<Protocol::Value>>::new());
                 if !json_ml_value_to_protocol_value(
                     session_id,
                     group_name,
@@ -726,7 +736,10 @@ pub unsafe fn substitute_object_tags(
                 ) {
                     return false;
                 }
-                ListValue::push_value((*result).arrow(), UniquePtrValue::new_move(&raw mut protocol_element));
+                ListValue::push_value(
+                    (*result).arrow(),
+                    unique_ptr::<Protocol::Value, default_delete<Protocol::Value>>::new_move(&raw mut protocol_element),
+                );
             }
         }
     }
@@ -921,7 +934,7 @@ pub unsafe fn body_callback(info: *const FunctionCallbackInfo<Value>) {
         return;
     }
     let json_ml = formatted_value.as_array();
-    rt::scoped!(UniquePtrListValue, protocol_json_ml = UniquePtrListValue::new());
+    rt::scoped!(unique_ptr<ListValue, default_delete<ListValue>>, protocol_json_ml = unique_ptr::<ListValue, default_delete<ListValue>>::new());
     let mut budget = CustomPreviewBudget::new();
     let budget_before = budget.characters;
     if {
@@ -941,17 +954,17 @@ pub unsafe fn body_callback(info: *const FunctionCallbackInfo<Value>) {
     } {
         return;
     }
-    rt::scoped!(VectorWasmType, json = VectorWasmType::new());
+    rt::scoped!(vector<u8, allocator<u8>>, json = vector::<u8, allocator<u8>>::new());
     {
-        rt::temp!(t, VectorWasmType);
+        rt::temp!(t, vector<u8, allocator<u8>>);
         Serializable::serialize(t.p(), &raw const (*protocol_json_ml.arrow()).base.base);
         convert_cbor_to_json(span_from_vector::<u8>(t.live()), &raw mut json);
     }
     let charged = budget_before.wrapping_sub(budget.characters);
-    if VectorWasmType::size(&raw const json) > charged as usize
+    if vector::<u8, allocator<u8>>::size(&raw const json) > charged as usize
         && !CustomPreviewBudget::take_characters(
             &raw mut budget,
-            VectorWasmType::size(&raw const json).wrapping_sub(charged as usize),
+            vector::<u8, allocator<u8>>::size(&raw const json).wrapping_sub(charged as usize),
         )
     {
         {
@@ -962,14 +975,16 @@ pub unsafe fn body_callback(info: *const FunctionCallbackInfo<Value>) {
         return;
     }
     let mut detached_json_ml = Local::<Value>::new();
-    let serialized =
-        StringView::with_characters(VectorWasmType::data(&raw mut json), VectorWasmType::size(&raw const json));
+    let serialized = StringView::with_characters(
+        vector::<u8, allocator<u8>>::data_mut(&raw mut json),
+        vector::<u8, allocator<u8>>::size(&raw const json),
+    );
     if StringView::length(&raw const serialized) >= String::MAX_LENGTH as usize
         || !MaybeLocal::<Value>::to_local(
             &JSON::parse(
                 context,
                 to_v8_string_string_view(isolate, &raw const serialized),
-                optional_2::<ScriptOrigin, OptionalMoveBaseScriptOrigin>::from_nullopt_t(NULLOPT),
+                OptionalScriptOrigin::from_nullopt_t(NULLOPT),
             ),
             &raw mut detached_json_ml,
         )
@@ -987,6 +1002,7 @@ pub unsafe fn body_callback(info: *const FunctionCallbackInfo<Value>) {
     );
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub unsafe fn generate_custom_preview(
     injected_script: *mut InjectedScript,
     group_name: *const String16,
@@ -994,7 +1010,7 @@ pub unsafe fn generate_custom_preview(
     maybe_config: MaybeLocal<Value>,
     max_depth: i32,
     mut budget: *mut CustomPreviewBudget,
-    preview: *mut UniquePtrCustomPreview,
+    preview: *mut unique_ptr<CustomPreview, default_delete<CustomPreview>>,
 ) {
     let isolate = InspectedContext::isolate(InjectedScript::context(injected_script));
     let session_id = InjectedScript::session_id(injected_script);
@@ -1145,7 +1161,7 @@ pub unsafe fn generate_custom_preview(
                 Local::<Value>::arrow(&raw const has_body_value),
                 isolate,
             )));
-            rt::scoped!(UniquePtrListValue, protocol_json_ml = UniquePtrListValue::new());
+            rt::scoped!(unique_ptr<ListValue, default_delete<ListValue>>, protocol_json_ml = unique_ptr::<ListValue, default_delete<ListValue>>::new());
             let mut default_budget = CustomPreviewBudget::new();
             if budget.is_null() {
                 budget = &raw mut default_budget;
@@ -1162,17 +1178,17 @@ pub unsafe fn generate_custom_preview(
             ) {
                 return;
             }
-            rt::scoped!(VectorWasmType, json = VectorWasmType::new());
+            rt::scoped!(vector<u8, allocator<u8>>, json = vector::<u8, allocator<u8>>::new());
             {
-                rt::temp!(t, VectorWasmType);
+                rt::temp!(t, vector<u8, allocator<u8>>);
                 Serializable::serialize(t.p(), &raw const (*protocol_json_ml.arrow()).base.base);
                 convert_cbor_to_json(span_from_vector::<u8>(t.live()), &raw mut json);
             }
             let charged = budget_before.wrapping_sub((*budget).characters);
-            if VectorWasmType::size(&raw const json) > charged as usize
+            if vector::<u8, allocator<u8>>::size(&raw const json) > charged as usize
                 && !CustomPreviewBudget::take_characters(
                     budget,
-                    VectorWasmType::size(&raw const json).wrapping_sub(charged as usize),
+                    vector::<u8, allocator<u8>>::size(&raw const json).wrapping_sub(charged as usize),
                 )
             {
                 {
@@ -1184,8 +1200,10 @@ pub unsafe fn generate_custom_preview(
                 }
                 return;
             }
-            let serialized =
-                StringView::with_characters(VectorWasmType::data(&raw mut json), VectorWasmType::size(&raw const json));
+            let serialized = StringView::with_characters(
+                vector::<u8, allocator<u8>>::data_mut(&raw mut json),
+                vector::<u8, allocator<u8>>::size(&raw const json),
+            );
             if StringView::length(&raw const serialized) >= String::MAX_LENGTH as usize {
                 (*budget).exhausted = true;
                 {
@@ -1296,7 +1314,7 @@ pub unsafe fn generate_custom_preview(
                     return;
                 }
             }
-            UniquePtrCustomPreview::assign_move::<(), ()>(
+            unique_ptr::<CustomPreview, default_delete<CustomPreview>>::assign_move::<(), (), ()>(
                 preview,
                 &mut rt::scoped(CustomPreviewBuilder::<2>::build(CustomPreviewBuilder::<0>::set_header(
                     &mut rt::scoped(CustomPreview::create()).0,
@@ -1352,3 +1370,9 @@ pub unsafe fn generate_custom_preview(
         i += 1;
     }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../embed/src/inspector/custom_preview.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

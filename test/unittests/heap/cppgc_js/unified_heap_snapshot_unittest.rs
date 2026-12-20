@@ -6,28 +6,28 @@
 
 use crate::imports::{stderr, strcmp};
 use crate::include::cppgc::allocation::{
-    CanContainMixins, MakeGarbageCollectedTraitInternalAllocationDispatcher,
-    MakeGarbageCollectedTraitInternalAllocationDispatcher_2, make_garbage_collected, make_garbage_collected_3,
-    make_garbage_collected_4, make_garbage_collected_allocation_handle_2, make_garbage_collected_allocation_handle_3,
-    make_garbage_collected_allocation_handle_7, make_garbage_collected_ref,
+    AllocationDispatcher, AllocationDispatcher_2, CanContainMixins, Construct, ConstructWithAllocationHandle,
+    ConstructWithFd, ConstructWithObject, New, NewWithAllocationHandle, make_garbage_collected,
+    make_garbage_collected_2, make_garbage_collected_4, make_garbage_collected_allocation_handle,
+    make_garbage_collected_allocation_handle_3, make_garbage_collected_allocation_handle_7, make_garbage_collected_ref,
 };
 use crate::include::cppgc::common::EmbedderStackState;
 use crate::include::cppgc::cross_thread_persistent::BasicCrossThreadPersistent;
 use crate::include::cppgc::custom_space::{CustomSpace, CustomSpaceIndex};
 use crate::include::cppgc::garbage_collected::GarbageCollected;
-use crate::include::cppgc::internal::pointer_policies::{StrongCrossThreadPersistentPolicy, StrongPersistentPolicy};
-use crate::include::cppgc::liveness_broker::LivenessBroker;
-use crate::include::cppgc::member::{
-    BasicMemberBaseWithoutName, BasicMemberCompactableGCed_2, BasicMemberEphemeronContainerBacking,
-    BasicMemberEphemeronKey, BasicMemberEphemeronValue, BasicMemberGCedWeakMemberTag_8,
+use crate::include::cppgc::internal::finalizer_trait::DynDestroy;
+use crate::include::cppgc::internal::pointer_policies::{
+    DijkstraWriteBarrierPolicy, NoWriteBarrierPolicy, StrongCrossThreadPersistentPolicy, StrongPersistentPolicy,
 };
+use crate::include::cppgc::liveness_broker::LivenessBroker;
+use crate::include::cppgc::member::{BasicMember, BasicMemberCompactableGCed_2};
 use crate::include::cppgc::name_provider::{HIDDEN_NAME, NameProvider, NameProviderVtable};
 use crate::include::cppgc::persistent::BasicPersistent;
-use crate::include::cppgc::trace_trait::{GetTraceDescriptor_2, TraceDescriptor};
-use crate::include::cppgc::visitor::{EphemeronPair, Visitor};
+use crate::include::cppgc::trace_trait::TraceDescriptor;
+use crate::include::cppgc::visitor::{EphemeronPair, GetTraceDescriptor, GetWeakTraceDescriptor, Visitor};
 use crate::include::v8_context::{Context, ContextScope, ExtensionConfiguration};
 use crate::include::v8_cpp_heap_external::CppHeapExternal;
-use crate::include::v8_cppgc::{CppHeap, CppHeapCreateParams, TraceTrait};
+use crate::include::v8_cppgc::{CppHeap, CppHeapCreateParams, TraceTraitTracedReference};
 use crate::include::v8_data::Data;
 use crate::include::v8_isolate::Isolate;
 use crate::include::v8_local_handle::{HandleScope, Local, MaybeLocal};
@@ -46,13 +46,13 @@ use crate::include::v8_source_location::SourceLocation;
 use crate::include::v8_template::ObjectTemplate;
 use crate::include::v8_traced_handle::{BasicTracedReference, TracedReference};
 use crate::include::v8_value::Value;
-use crate::lib::algorithm::sort_ptr___wrap_iter;
-use crate::lib::array::ArrayEphemeronKey;
-use crate::lib::deque::{DequeIteratorHeapEntry, DequeIteratorHeapGraphEdge, deque, eq_2};
+use crate::lib::algorithm::sort_wrap_iter;
+use crate::lib::array::array;
+use crate::lib::deque::{__deque_iterator, deque, eq_2};
 use crate::lib::hash_table::eq_hash_const_iterator;
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::memory::{
-    UniquePtrUnifiedHeapSnapshotTestConsistentIdTest, UniquePtrUnifiedHeapSnapshotTestCppHeapExternalTest,
+    Delete, UniquePtrUnifiedHeapSnapshotTestConsistentIdTest, UniquePtrUnifiedHeapSnapshotTestCppHeapExternalTest,
     UniquePtrUnifiedHeapSnapshotTestCppHeapExternalTracedReferenceTest,
     UniquePtrUnifiedHeapSnapshotTestDetachedObjectsRetainedByJSReferenceTest,
     UniquePtrUnifiedHeapSnapshotTestDynamicNameTest, UniquePtrUnifiedHeapSnapshotTestEmptySnapshotTest,
@@ -78,23 +78,21 @@ use crate::lib::memory::{
     UniquePtrUnifiedHeapSnapshotTestTriggerDetachednessCallbackSettingAttachedTest,
     UniquePtrUnifiedHeapSnapshotTestTriggerDetachednessCallbackSettingDetachedTest,
     UniquePtrUnifiedHeapSnapshotTestWeakMemberTest, UniquePtrUnifiedHeapSnapshotTestWrappedContextTest,
-    UniquePtrUnifiedHeapWithCustomSpaceSnapshotTestConsistentIdAfterCompactionTest, allocator, make_unique,
+    UniquePtrUnifiedHeapWithCustomSpaceSnapshotTestConsistentIdAfterCompactionTest, allocator, default_delete,
+    make_unique, unique_ptr,
 };
 use crate::lib::optional::{NULLOPT, optional};
-use crate::lib::ostream::{basic_ostream, print_str};
+use crate::lib::ostream::{ostream, print_str};
 use crate::lib::source_location::source_location;
-use crate::lib::sstream::basic_stringstream;
-use crate::lib::string::{CharTraitsI8, add_str_move, basic_string, eq_str};
-use crate::lib::string_view::basic_string_view;
+use crate::lib::sstream::stringstream;
+use crate::lib::string::{CharTraitsI8, add_str, eq_str, string};
+use crate::lib::string_view::string_view;
 use crate::lib::unordered_set::UnorderedSetHeapEntry;
-use crate::lib::vector::{
-    VectorCustomSpaceBase, VectorEphemeronKey, VectorHeapEntry, VectorStringAllocator, VectorU32Allocator,
-    VectorValueLocalAllocator, swap,
-};
+use crate::lib::vector::{VectorCustomSpaceBase, VectorEphemeronKey, VectorValueLocal, swap, vector};
+use crate::opaque::{StrongMemberTag, UntracedMemberTag, WeakMemberTag};
 use crate::src::api::api::Utils;
 use crate::src::base::logging::{cmp_eq_impl_i32_usize, cmp_lt_impl_usize, v8_fatal};
-use crate::src::d8::d8_console;
-use crate::src::execution::{isolate, microtask_queue};
+use crate::src::execution::isolate;
 use crate::src::heap::cppgc_internal::compactor::Compactor;
 use crate::src::heap::cppgc_internal::globals::AccessMode;
 use crate::src::heap::cppgc_internal::heap_base::HeapBase;
@@ -103,13 +101,10 @@ use crate::src::heap::cppgc_internal::object_allocator::AllocationHandle;
 use crate::src::heap::cppgc_js::cpp_heap;
 use crate::src::heap::heap::{DisableConservativeStackScanningScopeForTesting, GCFlag, Heap};
 use crate::src::init::v8::V8;
-use crate::src::inspector::v8_inspector_impl;
 use crate::src::objects::heap_object::HeapObject;
-use crate::src::objects::string::New;
 use crate::src::profiler::heap_snapshot_generator;
 use crate::src::profiler::heap_snapshot_generator::{HeapEntry, HeapEntryType, HeapGraphEdge, HeapGraphEdgeType};
 use crate::src::sandbox::cppheap_pointer_tag::TAG_FOR_TESTING;
-use crate::src::wasm::wasm_memory_map_descriptor;
 use crate::test_::unittests::copies::lib::source_location::{
     SOURCE_LOCATION_IMPL_105_VALUE, SOURCE_LOCATION_IMPL_112_VALUE, SOURCE_LOCATION_IMPL_12_VALUE,
     SOURCE_LOCATION_IMPL_143_VALUE, SOURCE_LOCATION_IMPL_154_VALUE, SOURCE_LOCATION_IMPL_189_VALUE,
@@ -123,24 +118,20 @@ use crate::test_::unittests::copies::third_party::googletest::src::googletest::i
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
     get_type_id_unified_heap_snapshot_test, get_type_id_unified_heap_with_custom_space_snapshot_test,
 };
-use crate::test_::unittests::heap::cppgc_js::unified_heap_utils::{WithUnifiedHeapVtable, WrapperHelper};
+use crate::test_::unittests::heap::cppgc_js::unified_heap_utils::{UnifiedHeapTest, WithUnifiedHeap, WrapperHelper};
 use crate::test_::unittests::heap::heap_utils::{
-    WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
-    invoke_major_gc_with_gc_flag,
+    WithCppHeap, WithHeapInternalsWithCppHeapWithCustomSpace_2, invoke_major_gc_with_gc_flag,
 };
 use crate::test_::unittests::profiler::heap_snapshot_utils::{
     find_first_edge_to, get_entry_by_name, get_entry_for, get_entry_for_heap_object, get_named_edge, has_named_edge,
     is_retained_by_cpp_stack_root,
 };
 use crate::test_::unittests::test_utils::{
-    CountersMode, IsolateWrapper,
-    WithContextMixinTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixinWithHeapInternals_2,
-    WithContextMixinVtable, WithDefaultPlatformMixinVtable, WithInternalIsolateMixin, WithIsolateMixin,
-    WithIsolateMixinTestWithPlatformWithCppHeap,
-    WithIsolateScopeMixinTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixin_2, WithIsolateScopeMixinVtable,
+    CountersMode, IsolateWrapper, TestWithHeapInternalsAndContext, TestWithPlatform, WithContextMixin,
+    WithInternalIsolateMixin, WithInternalIsolateMixinWithCppHeap, WithIsolateMixin, WithIsolateScopeMixin,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, cmp_helper_ne,
+    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, cmp_helper_ne, expect_true,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
     AssertionResult, AssertionResultExpectation,
@@ -148,7 +139,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{
     cmp_helper_streq, get_bool_assertion_failure_message, make_and_register_test_info,
@@ -166,13 +157,20 @@ impl CompactableCustomSpace {
     #[inline]
     pub unsafe fn new() -> Self {
         let mut this = Self { base: CustomSpace::<Self>::new() };
-        this.base.base.vptr = &raw const COMPACTABLE_CUSTOM_SPACE_VTABLE.0.0.slots as *const rt::Table;
+        this.base.base.vptr = rt::table!(COMPACTABLE_CUSTOM_SPACE_VTABLE);
         this
     }
 
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const CompactableCustomSpaceVtable)).delete)(this) }
+
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { CustomSpace::<Self>::destroy(this as *mut CustomSpace<Self>); }
+}
 
+rt::forward!(CompactableCustomSpace as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
+
+impl CompactableCustomSpace {
     pub const SPACE_INDEX: usize = 0;
 
     pub const SUPPORTS_COMPACTION: bool = true;
@@ -219,18 +217,19 @@ impl CompactableGCed {
     #[inline]
     pub unsafe fn new() -> Self {
         let mut this = Self { base: NameProvider::new(), data: 0 };
-        this.base.vptr = &raw const COMPACTABLE_G_CED_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(COMPACTABLE_G_CED_VTABLE);
         this
     }
+
+    #[inline(always)]
+    pub unsafe fn dyn_destroy(this: *mut Self) { ((**(this as *const *const CompactableGCedVtable)).destroy)(this) }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { NameProvider::destroy(this as *mut NameProvider); }
 }
 
-impl New for CompactableGCed {
-    #[inline(always)]
-    unsafe fn new() -> Self { CompactableGCed::new() }
-}
+rt::forward!(CompactableGCed as New: new() -> Self = Self::new);
+rt::forward!(CompactableGCed as DynDestroy: dyn_destroy(this: *mut Self) = Self::dyn_destroy);
 
 pub static EXPECTED_NAME: rt::Const<[i8; 16]> = rt::Const::new(rt::chars(b"CompactableGCed"));
 
@@ -274,7 +273,7 @@ impl CompactableHolder {
             &raw mut (*this).object,
             make_garbage_collected::<
                 CompactableGCed,
-                MakeGarbageCollectedTraitInternalAllocationDispatcher_2<CompactableGCed, CompactableCustomSpace>,
+                AllocationDispatcher_2<CompactableGCed, CompactableCustomSpace>,
                 { CompactableCustomSpace::SPACE_INDEX },
             >(allocation_handle),
         );
@@ -290,16 +289,7 @@ impl CompactableHolder {
     }
 }
 
-pub trait Construct<T>: Sized {
-    unsafe fn construct(this: *mut Self, allocation_handle: *mut T);
-}
-
-impl Construct<AllocationHandle> for CompactableHolder {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self, allocation_handle: *mut AllocationHandle) {
-        CompactableHolder::construct(this, allocation_handle)
-    }
-}
+rt::forward!(CompactableHolder as ConstructWithAllocationHandle<AllocationHandle>: construct(this: *mut Self, allocation_handle: *mut AllocationHandle) = Self::construct);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -316,7 +306,7 @@ pub struct EphemeronValue {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct EphemeronContainerBacking {
-    pub ephemeron_pairs: ArrayEphemeronKey,
+    pub ephemeron_pairs: array<EphemeronPair<EphemeronKey, EphemeronValue>, 3>,
 }
 
 impl EphemeronContainerBacking {
@@ -350,12 +340,20 @@ impl EphemeronContainerBacking {
     ) {
         let _cmp = cmp_lt_impl_usize(index, Self::EPHEMERON_COUNT);
         rt::check!(_cmp, v8_fatal, c"index < kEphemeronCount");
-        BasicMemberEphemeronKey::assign_ptr(
-            &raw mut (*ArrayEphemeronKey::index(&raw mut (*this).ephemeron_pairs, index)).key,
+        <BasicMember<EphemeronKey, WeakMemberTag, DijkstraWriteBarrierPolicy>>::assign_ptr(
+            &raw mut (*array::<EphemeronPair<EphemeronKey, EphemeronValue>, 3>::index_mut(
+                &raw mut (*this).ephemeron_pairs,
+                index,
+            ))
+            .key,
             key,
         );
-        BasicMemberEphemeronValue::assign_ptr(
-            &raw mut (*ArrayEphemeronKey::index(&raw mut (*this).ephemeron_pairs, index)).value,
+        <BasicMember<EphemeronValue, StrongMemberTag, DijkstraWriteBarrierPolicy>>::assign_ptr(
+            &raw mut (*array::<EphemeronPair<EphemeronKey, EphemeronValue>, 3>::index_mut(
+                &raw mut (*this).ephemeron_pairs,
+                index,
+            ))
+            .value,
             value,
         );
     }
@@ -375,15 +373,23 @@ impl EphemeronContainerBacking {
 
     #[inline]
     pub unsafe fn key(this: *const Self, index: usize) -> *mut EphemeronKey {
-        BasicMemberEphemeronKey::get(
-            &raw const (*ArrayEphemeronKey::index_const(&raw const (*this).ephemeron_pairs, index)).key,
+        <BasicMember<EphemeronKey, WeakMemberTag, DijkstraWriteBarrierPolicy>>::get(
+            &raw const (*array::<EphemeronPair<EphemeronKey, EphemeronValue>, 3>::index(
+                &raw const (*this).ephemeron_pairs,
+                index,
+            ))
+            .key,
         )
     }
 
     #[inline]
     pub unsafe fn value(this: *const Self, index: usize) -> *mut EphemeronValue {
-        BasicMemberEphemeronValue::get(
-            &raw const (*ArrayEphemeronKey::index_const(&raw const (*this).ephemeron_pairs, index)).value,
+        <BasicMember<EphemeronValue, StrongMemberTag, DijkstraWriteBarrierPolicy>>::get(
+            &raw const (*array::<EphemeronPair<EphemeronKey, EphemeronValue>, 3>::index(
+                &raw const (*this).ephemeron_pairs,
+                index,
+            ))
+            .value,
         )
     }
 
@@ -391,8 +397,8 @@ impl EphemeronContainerBacking {
     pub unsafe fn clear_callback(broker: *const LivenessBroker, data: *const rt::c_void) {
         let backing = data as *mut Self;
         for ephemeron_pair in rt::each(
-            ArrayEphemeronKey::begin(&raw mut (*backing).ephemeron_pairs).__i,
-            ArrayEphemeronKey::end(&raw mut (*backing).ephemeron_pairs).__i,
+            array::<EphemeronPair<EphemeronKey, EphemeronValue>, 3>::begin_mut(&raw mut (*backing).ephemeron_pairs).__i,
+            array::<EphemeronPair<EphemeronKey, EphemeronValue>, 3>::end_mut(&raw mut (*backing).ephemeron_pairs).__i,
         ) {
             EphemeronPair::<EphemeronKey, EphemeronValue>::clear_key_and_value_if_key_is_dead(ephemeron_pair, broker);
         }
@@ -401,8 +407,8 @@ impl EphemeronContainerBacking {
     #[inline]
     pub unsafe fn trace_strongified_ephemerons(this: *const Self, visitor: *mut Visitor) {
         for ephemeron_pair in rt::each(
-            ArrayEphemeronKey::begin_const(&raw const (*this).ephemeron_pairs).__i,
-            ArrayEphemeronKey::end_const(&raw const (*this).ephemeron_pairs).__i,
+            array::<EphemeronPair<EphemeronKey, EphemeronValue>, 3>::begin(&raw const (*this).ephemeron_pairs).__i,
+            array::<EphemeronPair<EphemeronKey, EphemeronValue>, 3>::end(&raw const (*this).ephemeron_pairs).__i,
         ) {
             Visitor::trace_strongly::<EphemeronKey>(visitor, &raw const (*ephemeron_pair).key);
             Visitor::trace_ephemeron::<EphemeronKey, EphemeronValue>(
@@ -416,29 +422,29 @@ impl EphemeronContainerBacking {
     #[inline]
     pub unsafe fn trace_weak_ephemerons(this: *const Self, visitor: *mut Visitor) {
         for ephemeron_pair in rt::each(
-            ArrayEphemeronKey::begin_const(&raw const (*this).ephemeron_pairs).__i,
-            ArrayEphemeronKey::end_const(&raw const (*this).ephemeron_pairs).__i,
+            array::<EphemeronPair<EphemeronKey, EphemeronValue>, 3>::begin(&raw const (*this).ephemeron_pairs).__i,
+            array::<EphemeronPair<EphemeronKey, EphemeronValue>, 3>::end(&raw const (*this).ephemeron_pairs).__i,
         ) {
             Visitor::trace_ephemeron_pair::<EphemeronKey, EphemeronValue>(visitor, ephemeron_pair);
         }
     }
 }
 
-impl microtask_queue::Construct for EphemeronContainerBacking {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self) { EphemeronContainerBacking::construct(this) }
-}
+rt::forward!(EphemeronContainerBacking as Construct: construct(this: *mut Self) = Self::construct);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct EphemeronContainer {
-    pub backing: BasicMemberEphemeronContainerBacking,
+    pub backing: BasicMember<EphemeronContainerBacking, UntracedMemberTag, NoWriteBarrierPolicy>,
 }
 
 impl EphemeronContainer {
     #[inline]
     pub unsafe fn construct(this: *mut Self, backing: *mut EphemeronContainerBacking) {
-        BasicMemberEphemeronContainerBacking::construct(&raw mut (*this).backing, backing);
+        <BasicMember<EphemeronContainerBacking, UntracedMemberTag, NoWriteBarrierPolicy>>::construct(
+            &raw mut (*this).backing,
+            backing,
+        );
     }
 
     #[inline]
@@ -449,34 +455,45 @@ impl EphemeronContainer {
             TraceTraitEphemeronContainerBacking,
         >(
             visitor,
-            BasicMemberEphemeronContainerBacking::get(&raw const (*this).backing),
+            <BasicMember<EphemeronContainerBacking, UntracedMemberTag, NoWriteBarrierPolicy>>::get(
+                &raw const (*this).backing,
+            ),
             Some(EphemeronContainerBacking::clear_callback),
-            BasicMemberEphemeronContainerBacking::get(&raw const (*this).backing) as *const rt::c_void,
+            <BasicMember<EphemeronContainerBacking, UntracedMemberTag, NoWriteBarrierPolicy>>::get(
+                &raw const (*this).backing,
+            ) as *const rt::c_void,
         );
     }
 
     #[inline]
     pub unsafe fn backing(this: *const Self) -> *mut EphemeronContainerBacking {
-        BasicMemberEphemeronContainerBacking::get(&raw const (*this).backing)
+        <BasicMember<EphemeronContainerBacking, UntracedMemberTag, NoWriteBarrierPolicy>>::get(
+            &raw const (*this).backing,
+        )
     }
 
     #[inline]
     pub unsafe fn key(this: *const Self, index: usize) -> *mut EphemeronKey {
-        EphemeronContainerBacking::key(BasicMemberEphemeronContainerBacking::arrow(&raw const (*this).backing), index)
+        EphemeronContainerBacking::key(
+            <BasicMember<EphemeronContainerBacking, UntracedMemberTag, NoWriteBarrierPolicy>>::arrow(
+                &raw const (*this).backing,
+            ),
+            index,
+        )
     }
 
     #[inline]
     pub unsafe fn value(this: *const Self, index: usize) -> *mut EphemeronValue {
-        EphemeronContainerBacking::value(BasicMemberEphemeronContainerBacking::arrow(&raw const (*this).backing), index)
+        EphemeronContainerBacking::value(
+            <BasicMember<EphemeronContainerBacking, UntracedMemberTag, NoWriteBarrierPolicy>>::arrow(
+                &raw const (*this).backing,
+            ),
+            index,
+        )
     }
 }
 
-impl d8_console::Construct<*mut EphemeronContainerBacking> for EphemeronContainer {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self, backing: *mut EphemeronContainerBacking) {
-        EphemeronContainer::construct(this, backing)
-    }
-}
+rt::forward!(EphemeronContainer as ConstructWithObject<*mut EphemeronContainerBacking>: construct(this: *mut Self, backing: *mut EphemeronContainerBacking) = Self::construct);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -496,45 +513,24 @@ impl TraceTraitEphemeronContainerBacking {
     }
 }
 
-impl GetTraceDescriptor_2 for TraceTraitEphemeronContainerBacking {
-    #[inline(always)]
-    unsafe fn get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitEphemeronContainerBacking::get_trace_descriptor(self_)
-    }
-}
-
-pub trait GetWeakTraceDescriptor: Sized {
-    unsafe fn get_weak_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor;
-}
-
-impl GetWeakTraceDescriptor for TraceTraitEphemeronContainerBacking {
-    #[inline(always)]
-    unsafe fn get_weak_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceTraitEphemeronContainerBacking::get_weak_trace_descriptor(self_)
-    }
-}
+rt::forward!(TraceTraitEphemeronContainerBacking as GetTraceDescriptor: get_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor = Self::get_trace_descriptor);
+rt::forward!(TraceTraitEphemeronContainerBacking as GetWeakTraceDescriptor: get_weak_trace_descriptor(self_: *const rt::c_void) -> TraceDescriptor = Self::get_weak_trace_descriptor);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct WithUnifiedHeapSnapshot {
-    pub base: WithUnifiedHeapVtable<
-        WithContextMixinVtable<
-            WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
-        >,
-    >,
+pub struct UnifiedHeapSnapshotTest {
+    pub base: UnifiedHeapTest,
 }
 
-impl WithUnifiedHeapSnapshot {
+impl UnifiedHeapSnapshotTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithUnifiedHeapVtable::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::construct(this as *mut WithUnifiedHeapVtable<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>);
-        *(this as *mut *const rt::Table) = &raw const WITH_UNIFIED_HEAP_SNAPSHOT_VTABLE.0.0.slots as *const rt::Table;
+        UnifiedHeapTest::construct(this as *mut UnifiedHeapTest);
+        *(this as *mut *const rt::Table) = rt::table!(UNIFIED_HEAP_SNAPSHOT_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithUnifiedHeapVtable::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::destroy(this as *mut WithUnifiedHeapVtable<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>);
-    }
+    pub unsafe fn destroy(this: *mut Self) { UnifiedHeapTest::destroy(this as *mut UnifiedHeapTest); }
 
     #[inline]
     pub unsafe fn take_heap_snapshot(
@@ -542,8 +538,11 @@ impl WithUnifiedHeapSnapshot {
         stack_state: EmbedderStackState,
         snapshot_mode: HeapSnapshotMode,
     ) -> *const HeapSnapshot {
-        let heap_profiler = Isolate::get_heap_profiler(WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-            this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+        let heap_profiler = Isolate::get_heap_profiler(WithIsolateMixin::<
+            WithCppHeap<TestWithPlatform>,
+            { CountersMode::NoCounters as u32 },
+        >::v8_isolate(
+            this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
         ));
         let mut options = HeapSnapshotOptions::new();
         options.snapshot_mode = snapshot_mode;
@@ -557,11 +556,14 @@ impl WithUnifiedHeapSnapshot {
         // that have a valid back reference and that object nodes are merged. In
         // practice, the C++ node is merged into the existing JS node.
         rt::object!(
-            testing_scope = JsTestingScope::construct(WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithCppHeap
+            testing_scope = JsTestingScope::construct(WithIsolateMixin::<
+                WithCppHeap<TestWithPlatform>,
+                { CountersMode::NoCounters as u32 },
+            >::v8_isolate(
+                this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>
             ))
         );
-        rt::object!(BasicPersistent<GCedWithJSRef, StrongPersistentPolicy>, gc_w_js_ref = setup_wrapper_wrappable_pair(testing_scope, WithUnifiedHeapVtable::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::allocation_handle(this as *mut WithUnifiedHeapVtable<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>), c"MergedObject".as_ptr(), NodeDetachedness::Unknown));
+        rt::object!(BasicPersistent<GCedWithJSRef, StrongPersistentPolicy>, gc_w_js_ref = setup_wrapper_wrappable_pair(testing_scope, UnifiedHeapTest::allocation_handle(this as *mut UnifiedHeapTest), c"MergedObject".as_ptr(), NodeDetachedness::Unknown));
         let next_object = WrapperHelper::create_wrapper(
             JsTestingScope::context(testing_scope),
             std::ptr::null_mut::<rt::c_void>(),
@@ -570,8 +572,8 @@ impl WithUnifiedHeapSnapshot {
         let wrapper_object = BasicTracedReference::<Object>::get(
             GCedWithJSRef::wrapper(BasicPersistent::<GCedWithJSRef, StrongPersistentPolicy>::arrow(gc_w_js_ref))
                 as *const BasicTracedReference<Object>,
-            WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+            WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             ),
         );
         // Chain another object to `wrapper_object`. Since `wrapper_object` should be
@@ -600,20 +602,16 @@ impl WithUnifiedHeapSnapshot {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                            __size: 68,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc"),
                         903,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -632,67 +630,43 @@ impl WithUnifiedHeapSnapshot {
         {
             rt::scoped!(
                 AssertionResultExpectation,
-                gtest_are_ = {
-                    rt::temp!(t, [basic_string<i8>; 4]);
-                    rt::temp!(t_2, VectorStringAllocator);
-                    VectorStringAllocator::construct_from_initializer_list_string_basic_string(
-                        t_2.p(),
-                        initializer_list::<basic_string<i8>> {
-                            __begin: {
-                                let a = t.p() as *mut basic_string<i8>;
-                                <basic_string<i8>>::construct_with_s(
-                                    a,
-                                    EXPECTED_GC_ROOTS_NAME.p() as *const i8,
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                <basic_string<i8>>::construct_with_s(
-                                    a.add(1),
-                                    EXPECTED_CPP_ROOTS_NAME.p() as *const i8,
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                <basic_string<i8>>::construct_with_s(
-                                    a.add(2),
-                                    expected_name,
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                <basic_string<i8>>::construct_with_s(
-                                    a.add(3),
-                                    c"NextObject".as_ptr(),
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                t.live()
-                            } as *const basic_string<i8>,
-                            __size: 4,
-                        },
-                    );
-                    AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(contains_retaining_path(
-                            snapshot,
-                            t_2.live(),
-                            false,
-                        )),
-                        expected_result: true,
-                    }
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(contains_retaining_path(
+                        snapshot,
+                        &mut rt::scoped(vector::<string, allocator<string>>::from_initializer_list_initializer_list_2(
+                            initializer_list::<string>::of(
+                                &rt::scoped([
+                                    string::with_s(EXPECTED_GC_ROOTS_NAME.p() as *const i8, rt::zeroed!(allocator<i8>)),
+                                    string::with_s(
+                                        EXPECTED_CPP_ROOTS_NAME.p() as *const i8,
+                                        rt::zeroed!(allocator<i8>)
+                                    ),
+                                    string::with_s(expected_name, rt::zeroed!(allocator<i8>)),
+                                    string::with_s(c"NextObject".as_ptr(), rt::zeroed!(allocator<i8>))
+                                ])
+                                .0
+                            )
+                        ))
+                        .0,
+                        false
+                    )),
+                    expected_result: true
                 }
             );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 // GCedWithJSRef is merged into MergedObject, replacing its name.
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                            __size: 68,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc"),
                         909,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"ContainsRetainingPath( *snapshot, {kExpectedGCRootsName, kExpectedCppRootsName, kExpectedName, \"NextObject\"})".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_2.live()
                         }),
@@ -713,23 +687,23 @@ impl WithUnifiedHeapSnapshot {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct WithUnifiedHeapSnapshotVtable {
-    pub destroy: unsafe fn(*mut WithUnifiedHeapSnapshot),
-    pub delete: unsafe fn(*mut WithUnifiedHeapSnapshot),
-    pub set_up: unsafe fn(*mut WithUnifiedHeapSnapshot),
-    pub tear_down: unsafe fn(*mut WithUnifiedHeapSnapshot),
-    pub test_body: unsafe fn(*mut WithUnifiedHeapSnapshot),
-    pub setup: unsafe fn(*mut WithUnifiedHeapSnapshot) -> *mut TestSetupShouldBeSpelledSetUp,
+pub struct UnifiedHeapSnapshotTestVtable {
+    pub destroy: unsafe fn(*mut UnifiedHeapSnapshotTest),
+    pub delete: unsafe fn(*mut UnifiedHeapSnapshotTest),
+    pub set_up: unsafe fn(*mut UnifiedHeapSnapshotTest),
+    pub tear_down: unsafe fn(*mut UnifiedHeapSnapshotTest),
+    pub test_body: unsafe fn(*mut UnifiedHeapSnapshotTest),
+    pub setup: unsafe fn(*mut UnifiedHeapSnapshotTest) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-pub static WITH_UNIFIED_HEAP_SNAPSHOT_VTABLE: rt::Const<(rt::VTable<WithUnifiedHeapSnapshotVtable>,)> =
+pub static UNIFIED_HEAP_SNAPSHOT_TEST_VTABLE: rt::Const<(rt::VTable<UnifiedHeapSnapshotTestVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: WithUnifiedHeapSnapshotVtable {
-            destroy: WithUnifiedHeapSnapshot::destroy,
+        slots: UnifiedHeapSnapshotTestVtable {
+            destroy: UnifiedHeapSnapshotTest::destroy,
             delete: |p0| unsafe {
-                WithUnifiedHeapSnapshot::destroy(p0);
+                UnifiedHeapSnapshotTest::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
             set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
@@ -742,93 +716,101 @@ pub static WITH_UNIFIED_HEAP_SNAPSHOT_VTABLE: rt::Const<(rt::VTable<WithUnifiedH
 pub unsafe fn is_valid_snapshot(snapshot: *const HeapSnapshot, depth: i32) -> bool {
     let heap_snapshot = snapshot as *const heap_snapshot_generator::HeapSnapshot;
     rt::scoped!(UnorderedSetHeapEntry, visited = UnorderedSetHeapEntry::new());
-    let range = heap_snapshot_generator::HeapSnapshot::edges_const(heap_snapshot);
-    let mut begin = deque::<HeapGraphEdge>::begin_const::<21>(range);
-    let end = deque::<HeapGraphEdge>::end_const::<21>(range);
+    let range = heap_snapshot_generator::HeapSnapshot::edges(heap_snapshot);
+    let mut begin = deque::<HeapGraphEdge>::begin::<21>(range);
+    let end = deque::<HeapGraphEdge>::end::<21>(range);
     while !eq_2::<HeapGraphEdge>(begin, end) {
         let edge = begin.deref();
         UnorderedSetHeapEntry::insert(&raw mut visited, &mut (HeapGraphEdge::to(edge) as *const HeapEntry));
-        DequeIteratorHeapGraphEdge::inc_2::<21>(&raw mut begin);
+        __deque_iterator::<HeapGraphEdge, *const HeapGraphEdge, *const *const HeapGraphEdge>::inc::<21>(&raw mut begin);
     }
     let mut unretained_entries_count: usize = 0;
-    let range_2 = heap_snapshot_generator::HeapSnapshot::entries_const(heap_snapshot);
-    let mut begin_2 = deque::<HeapEntry>::begin_const::<12>(range_2);
-    let end_2 = deque::<HeapEntry>::end_const::<12>(range_2);
+    let range_2 = heap_snapshot_generator::HeapSnapshot::entries(heap_snapshot);
+    let mut begin_2 = deque::<HeapEntry>::begin::<12>(range_2);
+    let end_2 = deque::<HeapEntry>::end::<12>(range_2);
     while !eq_2::<HeapEntry>(begin_2, end_2) {
         let entry = begin_2.deref();
         if eq_hash_const_iterator::<*const HeapEntry, *const HeapEntry>(
-            UnorderedSetHeapEntry::find(&raw mut visited, &{ entry }),
-            UnorderedSetHeapEntry::end(&raw mut visited),
+            UnorderedSetHeapEntry::find_mut(&raw mut visited, &{ entry }),
+            UnorderedSetHeapEntry::end_mut(&raw mut visited),
         ) && HeapEntry::id(entry) != 1
         {
             HeapEntry::print(entry, c"entry with no retainer".as_ptr(), rt::EMPTY.as_ptr(), depth, 0);
             unretained_entries_count = unretained_entries_count.wrapping_add(1);
         }
-        DequeIteratorHeapEntry::inc_2::<12>(&raw mut begin_2);
+        __deque_iterator::<HeapEntry, *const HeapEntry, *const *const HeapEntry>::inc::<12>(&raw mut begin_2);
     }
     unretained_entries_count == 0
 }
 
 /// Returns the IDs of all entries in the snapshot with the given name.
-pub unsafe fn get_ids(ret: *mut VectorU32Allocator, snapshot: *const HeapSnapshot, name: *mut basic_string<i8>) {
+pub unsafe fn get_ids(ret: *mut vector<u32, allocator<u32>>, snapshot: *const HeapSnapshot, name: *mut string) {
     let heap_snapshot = snapshot as *const heap_snapshot_generator::HeapSnapshot;
-    *ret = VectorU32Allocator::new();
+    *ret = vector::<u32, allocator<u32>>::new();
     let _result = rt::guard(ret);
-    let range = heap_snapshot_generator::HeapSnapshot::entries_const(heap_snapshot);
-    let mut begin = deque::<HeapEntry>::begin_const::<12>(range);
-    let end = deque::<HeapEntry>::end_const::<12>(range);
+    let range = heap_snapshot_generator::HeapSnapshot::entries(heap_snapshot);
+    let mut begin = deque::<HeapEntry>::begin::<12>(range);
+    let end = deque::<HeapEntry>::end::<12>(range);
     while !eq_2::<HeapEntry>(begin, end) {
         let entry = begin.deref();
         if eq_str(name, HeapEntry::name(entry)) {
-            VectorU32Allocator::push_back_move_move(ret, HeapEntry::id(entry));
+            vector::<u32, allocator<u32>>::push_back_move(ret, HeapEntry::id(entry));
         }
-        DequeIteratorHeapEntry::inc_2::<12>(&raw mut begin);
+        __deque_iterator::<HeapEntry, *const HeapEntry, *const *const HeapEntry>::inc::<12>(&raw mut begin);
     }
     core::mem::forget(_result);
 }
 
 pub unsafe fn contains_retaining_path(
     snapshot: *const HeapSnapshot,
-    retaining_path: *mut VectorStringAllocator,
+    retaining_path: *mut vector<string, allocator<string>>,
     debug_retaining_path: bool,
 ) -> bool {
     let heap_snapshot = snapshot as *const heap_snapshot_generator::HeapSnapshot;
-    rt::object!(
-        haystack = VectorHeapEntry::construct_from_initializer_list(initializer_list::<*mut HeapEntry> {
-            __begin: &[heap_snapshot_generator::HeapSnapshot::root(heap_snapshot)] as *const [*mut HeapEntry; 1]
-                as *const *mut HeapEntry,
-            __size: 1
-        })
+    rt::scoped!(
+        vector<*mut HeapEntry, allocator<*mut HeapEntry>>,
+        haystack = vector::<*mut HeapEntry, allocator<*mut HeapEntry>>::from_initializer_list(initializer_list::of(&[
+            heap_snapshot_generator::HeapSnapshot::root(heap_snapshot)
+        ]))
     );
     let mut i: usize = 0;
-    while i < VectorStringAllocator::size(retaining_path) {
+    while i < vector::<string, allocator<string>>::size(retaining_path) {
         {
-            let needle = VectorStringAllocator::index_const(retaining_path, i);
-            rt::scoped!(VectorHeapEntry, new_haystack = VectorHeapEntry::new());
-            for parent in rt::values(VectorHeapEntry::begin(haystack).__i, VectorHeapEntry::end(haystack).__i) {
+            let needle = vector::<string, allocator<string>>::index(retaining_path, i);
+            rt::scoped!(
+                vector<*mut HeapEntry, allocator<*mut HeapEntry>>,
+                new_haystack = vector::<*mut HeapEntry, allocator<*mut HeapEntry>>::new()
+            );
+            for parent in rt::values(
+                vector::<*mut HeapEntry, allocator<*mut HeapEntry>>::begin_mut(&raw mut haystack).__i,
+                vector::<*mut HeapEntry, allocator<*mut HeapEntry>>::end_mut(&raw mut haystack).__i,
+            ) {
                 let mut j: i32 = 0;
                 while j < HeapEntry::children_count(parent) {
-                    let child = HeapGraphEdge::to(HeapEntry::child(parent, j));
-                    if 0 == strcmp(HeapEntry::name(child), <basic_string<i8>>::c_str(needle)) {
-                        VectorHeapEntry::push_back(&raw mut new_haystack, child);
+                    let child = HeapGraphEdge::to(HeapEntry::child_mut(parent, j));
+                    if 0 == strcmp(HeapEntry::name(child), string::c_str(needle)) {
+                        vector::<*mut HeapEntry, allocator<*mut HeapEntry>>::push_back_copy(
+                            &raw mut new_haystack,
+                            child,
+                        );
                     }
                     j += 1;
                 }
             }
-            if VectorHeapEntry::empty(&raw const new_haystack) {
+            if vector::<*mut HeapEntry, allocator<*mut HeapEntry>>::empty(&raw const new_haystack) {
                 if debug_retaining_path {
                     rt::fprintf(
                         *stderr.p(),
                         c"#\n# Could not find object with name '%s'\n#\n# Path:\n".as_ptr(),
-                        rt::va!(<basic_string<i8>>::c_str(needle)),
+                        rt::va!(string::c_str(needle)),
                     );
                     let mut j: usize = 0;
-                    while j < VectorStringAllocator::size(retaining_path) {
+                    while j < vector::<string, allocator<string>>::size(retaining_path) {
                         rt::fprintf(
                             *stderr.p(),
                             c"# - '%s'%s\n".as_ptr(),
                             rt::va!(
-                                <basic_string<i8>>::c_str(VectorStringAllocator::index_const(retaining_path, j)),
+                                string::c_str(vector::<string, allocator<string>>::index(retaining_path, j)),
                                 if i == j { c"\t<--- not found".as_ptr() } else { rt::EMPTY.as_ptr() }
                             ),
                         );
@@ -838,7 +820,7 @@ pub unsafe fn contains_retaining_path(
                 }
                 return false;
             }
-            swap::<*mut HeapEntry>(haystack, &raw mut new_haystack);
+            swap::<*mut HeapEntry>(&raw mut haystack, &raw mut new_haystack);
         }
         i += 1;
     }
@@ -849,26 +831,26 @@ pub unsafe fn create_ephemeron_container(
     keys: *mut VectorEphemeronKey,
     allocation_handle: *mut AllocationHandle,
 ) -> *mut EphemeronContainer {
-    let mut backing = make_garbage_collected_allocation_handle_2::<
+    let mut backing = make_garbage_collected_allocation_handle_3::<
         EphemeronContainerBacking,
         { CanContainMixins::No as i32 },
     >(allocation_handle);
     VectorEphemeronKey::reserve_6(keys, EphemeronContainerBacking::EPHEMERON_COUNT);
     for i in 0..EphemeronContainerBacking::EPHEMERON_COUNT {
-        let mut key = make_garbage_collected_allocation_handle_3::<
+        let mut key = make_garbage_collected_allocation_handle::<
             EphemeronKey,
-            MakeGarbageCollectedTraitInternalAllocationDispatcher<EphemeronKey, { CanContainMixins::No as i32 }>,
+            AllocationDispatcher<EphemeronKey, { CanContainMixins::No as i32 }>,
             0,
         >(allocation_handle);
-        let value = make_garbage_collected_allocation_handle_3::<
+        let value = make_garbage_collected_allocation_handle::<
             EphemeronValue,
-            MakeGarbageCollectedTraitInternalAllocationDispatcher<EphemeronValue, { CanContainMixins::No as i32 }>,
+            AllocationDispatcher<EphemeronValue, { CanContainMixins::No as i32 }>,
             0,
         >(allocation_handle);
         VectorEphemeronKey::emplace_back_ephemeron_key(keys, &raw mut key);
         EphemeronContainerBacking::set_ephemeron_pair(backing, i, key, value);
     }
-    make_garbage_collected_4::<*mut EphemeronContainerBacking, EphemeronContainer, { CanContainMixins::No as i32 }>(
+    make_garbage_collected_2::<*mut EphemeronContainerBacking, EphemeronContainer, { CanContainMixins::No as i32 }>(
         allocation_handle,
         &raw mut backing,
     )
@@ -878,30 +860,32 @@ pub unsafe fn create_ephemeron_container(
 #[derive(Clone, Copy)]
 pub struct BaseWithoutName {
     pub vptr: *const rt::Table,
-    pub next: BasicMemberBaseWithoutName,
-    pub next2: BasicMemberBaseWithoutName,
+    pub next: BasicMember<BaseWithoutName, StrongMemberTag, DijkstraWriteBarrierPolicy>,
+    pub next2: BasicMember<BaseWithoutName, StrongMemberTag, DijkstraWriteBarrierPolicy>,
 }
 
 impl BaseWithoutName {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            vptr: &raw const BASE_WITHOUT_NAME_VTABLE.0.0.slots as *const rt::Table,
-            next: BasicMemberBaseWithoutName::new(),
-            next2: BasicMemberBaseWithoutName::new(),
+            vptr: rt::table!(BASE_WITHOUT_NAME_VTABLE),
+            next: <BasicMember<Self, StrongMemberTag, DijkstraWriteBarrierPolicy>>::new(),
+            next2: <BasicMember<Self, StrongMemberTag, DijkstraWriteBarrierPolicy>>::new(),
         }
     }
 }
 
-impl New for BaseWithoutName {
-    #[inline(always)]
-    unsafe fn new() -> Self { BaseWithoutName::new() }
-}
+rt::forward!(BaseWithoutName as New: new() -> Self = Self::new);
 
 pub static BASE_WITHOUT_NAME_EXPECTED_NAME: rt::Const<[i8; 53]> =
     rt::Const::new(rt::chars(b"v8::internal::(anonymous namespace)::BaseWithoutName"));
 
 impl BaseWithoutName {
+    #[inline(always)]
+    pub unsafe fn dyn_trace(this: *const Self, v: *mut Visitor) {
+        ((**(this as *const *const BaseWithoutNameVtable)).trace)(this, v)
+    }
+
     #[inline]
     pub unsafe fn trace(this: *const Self, v: *mut Visitor) {
         Visitor::trace::<Self>(v, &raw const (*this).next);
@@ -932,8 +916,8 @@ impl GCed {
     #[inline]
     pub unsafe fn new() -> Self {
         let mut this = Self { base_base_without_name: BaseWithoutName::new(), base_name_provider: NameProvider::new() };
-        this.base_base_without_name.vptr = &raw const G_CED_VTABLE.0.0.slots as *const rt::Table;
-        this.base_name_provider.vptr = &raw const G_CED_VTABLE.0.1.slots as *const rt::Table;
+        this.base_base_without_name.vptr = rt::table!(G_CED_VTABLE);
+        this.base_name_provider.vptr = rt::table!(G_CED_VTABLE, 1);
         this
     }
 
@@ -941,10 +925,7 @@ impl GCed {
     pub unsafe fn destroy(this: *mut Self) { NameProvider::destroy(&raw mut (*this).base_name_provider); }
 }
 
-impl New for GCed {
-    #[inline(always)]
-    unsafe fn new() -> Self { GCed::new() }
-}
+rt::forward!(GCed as New: new() -> Self = Self::new);
 
 pub static G_CED_EXPECTED_NAME: rt::Const<[i8; 5]> = rt::Const::new(rt::chars(b"GCed"));
 
@@ -1059,80 +1040,56 @@ pub unsafe fn get_extra_native_bytes(snapshot: *const HeapSnapshot) -> usize {
     heap_snapshot_generator::HeapSnapshot::extra_native_bytes(snapshot as *const heap_snapshot_generator::HeapSnapshot)
 }
 
-pub unsafe fn for_each_entry_with_name<Callback: Copy>(
+pub unsafe fn for_each_entry_with_name(
     snapshot: *const HeapSnapshot,
     name: *const i8,
-    callback: Callback,
-) where
-    Callback: Call,
-{
+    callback: impl Fn(*const HeapEntry) + Copy,
+) {
     let heap_snapshot = snapshot as *const heap_snapshot_generator::HeapSnapshot;
-    let range = heap_snapshot_generator::HeapSnapshot::entries_const(heap_snapshot);
-    let mut begin = deque::<HeapEntry>::begin_const::<12>(range);
-    let end = deque::<HeapEntry>::end_const::<12>(range);
+    let range = heap_snapshot_generator::HeapSnapshot::entries(heap_snapshot);
+    let mut begin = deque::<HeapEntry>::begin::<12>(range);
+    let end = deque::<HeapEntry>::end::<12>(range);
     while !eq_2::<HeapEntry>(begin, end) {
         let entry = begin.deref();
         if strcmp(HeapEntry::name(entry), name) == 0 {
-            <Callback as Call>::call(&raw const callback, entry);
+            callback(entry);
         }
-        DequeIteratorHeapEntry::inc_2::<12>(&raw mut begin);
+        __deque_iterator::<HeapEntry, *const HeapEntry, *const *const HeapEntry>::inc::<12>(&raw mut begin);
     }
 }
 
 pub unsafe fn check_size(snapshot: *const HeapSnapshot, name: *const i8, size: usize) {
-    for_each_entry_with_name::<CheckSizeClosure>(snapshot, name, CheckSizeClosure { size });
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CheckSizeClosure {
-    pub size: usize,
-}
-
-impl CheckSizeClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, entry: *const HeapEntry) {
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"size".as_ptr(),
-                c"entry.self_size()".as_ptr(),
-                &raw const (*this).size,
-                &HeapEntry::self_size(entry),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                        354,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+    for_each_entry_with_name(snapshot, name, move |entry: *const HeapEntry| {
+        let mut gtest_ar = rt::room!(AssertionResult);
+        EqHelper::compare::<usize, usize>(
+            &raw mut gtest_ar,
+            c"size".as_ptr(),
+            c"entry.self_size()".as_ptr(),
+            &raw const size,
+            &HeapEntry::self_size(entry),
+        );
+        let _gtest_ar = rt::guard(&raw mut gtest_ar);
+        if !AssertionResult::to_bool(&raw const gtest_ar) {
+            {
+                rt::temp!(t, Message);
+                rt::temp!(t_2, AssertHelper);
+                Message::construct(t.p());
+                let a = t.live() as *const Message;
+                AssertHelper::construct(
+                    t_2.p(),
+                    TestPartResultType::NonFatalFailure,
+                    c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
+                    354,
+                    AssertionResult::failure_message(&raw const gtest_ar),
+                );
+                AssertHelper::assign(t_2.live(), a);
             }
         }
-    }
-}
-
-pub trait Call: Sized {
-    unsafe fn call(this: *const Self, entry: *const HeapEntry);
-}
-
-impl Call for CheckSizeClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, entry: *const HeapEntry) { CheckSizeClosure::call(this, entry) }
+    });
 }
 
 pub unsafe fn get_cpp_size<T: Copy>(object: *mut T) -> usize {
-    HeapObjectHeader::allocated_size::<{ AccessMode::NonAtomic as u8 }>(HeapObjectHeader::from_object(
+    HeapObjectHeader::allocated_size::<{ AccessMode::NonAtomic as u8 }>(HeapObjectHeader::from_object_mut(
         object as *mut rt::c_void,
     ))
 }
@@ -1140,13 +1097,13 @@ pub unsafe fn get_cpp_size<T: Copy>(object: *mut T) -> usize {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UnifiedHeapSnapshotTestEmptySnapshotTest {
-    pub base: WithUnifiedHeapSnapshot,
+    pub base: UnifiedHeapSnapshotTest,
 }
 
 impl UnifiedHeapSnapshotTestEmptySnapshotTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let snapshot = WithUnifiedHeapSnapshot::take_heap_snapshot(
-            this as *mut WithUnifiedHeapSnapshot,
+        let snapshot = UnifiedHeapSnapshotTest::take_heap_snapshot(
+            this as *mut UnifiedHeapSnapshotTest,
             EmbedderStackState::MayContainHeapPointers,
             HeapSnapshotMode::ExposeInternals,
         );
@@ -1161,20 +1118,16 @@ impl UnifiedHeapSnapshotTestEmptySnapshotTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                            __size: 68,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc"),
                         367,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1196,58 +1149,19 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUnifiedHeapSnapshotTestEmptySnapshotTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UnifiedHeapSnapshotTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"EmptySnapshot".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    365,
-                );
-                t_2.live()
-            },
-            get_type_id_unified_heap_snapshot_test(),
-            SuiteApiResolver::<WithUnifiedHeapSnapshot>::get_set_up_case_or_suite(
-                c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                365,
-            ),
-            SuiteApiResolver::<WithUnifiedHeapSnapshot>::get_tear_down_case_or_suite(
-                c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                365,
-            ),
-            UniquePtrUnifiedHeapSnapshotTestEmptySnapshotTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<UnifiedHeapSnapshotTestEmptySnapshotTest>>(TestFactoryImplVtable::<UnifiedHeapSnapshotTestEmptySnapshotTest>::new_unified_heap_snapshot_test_empty_snapshot_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"UnifiedHeapSnapshotTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"EmptySnapshot".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 365)).0, get_type_id_unified_heap_snapshot_test(), SuiteApiResolver::<UnifiedHeapSnapshotTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(), 365), SuiteApiResolver::<UnifiedHeapSnapshotTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(), 365), UniquePtrUnifiedHeapSnapshotTestEmptySnapshotTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<UnifiedHeapSnapshotTestEmptySnapshotTest>, UniquePtrUnifiedHeapSnapshotTestEmptySnapshotTest>(TestFactoryImpl::<UnifiedHeapSnapshotTestEmptySnapshotTest>::new_unified_heap_snapshot_test_empty_snapshot_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl UnifiedHeapSnapshotTestEmptySnapshotTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithUnifiedHeapSnapshot::construct(this as *mut WithUnifiedHeapSnapshot);
-        *(this as *mut *const rt::Table) =
-            &raw const UNIFIED_HEAP_SNAPSHOT_TEST_EMPTY_SNAPSHOT_TEST_VTABLE.0.0.slots as *const rt::Table;
+        UnifiedHeapSnapshotTest::construct(this as *mut UnifiedHeapSnapshotTest);
+        *(this as *mut *const rt::Table) = rt::table!(UNIFIED_HEAP_SNAPSHOT_TEST_EMPTY_SNAPSHOT_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WithUnifiedHeapSnapshot::destroy(this as *mut WithUnifiedHeapSnapshot); }
+    pub unsafe fn destroy(this: *mut Self) { UnifiedHeapSnapshotTest::destroy(this as *mut UnifiedHeapSnapshotTest); }
 }
 
 #[repr(C)]
@@ -1282,14 +1196,21 @@ pub static UNIFIED_HEAP_SNAPSHOT_TEST_EMPTY_SNAPSHOT_TEST_VTABLE: rt::Const<(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UnifiedHeapSnapshotTestRetainedByCppRootTest {
-    pub base: WithUnifiedHeapSnapshot,
+    pub base: UnifiedHeapSnapshotTest,
 }
 
 impl UnifiedHeapSnapshotTestRetainedByCppRootTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::object!(gced = BasicPersistent::<GCed, StrongPersistentPolicy>::construct_g_ced_ptr_g_ced(make_garbage_collected::<GCed, MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(WithUnifiedHeapVtable::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::allocation_handle(this as *mut WithUnifiedHeapVtable<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>)), SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_361_VALUE.p() })));
-        let snapshot = WithUnifiedHeapSnapshot::take_heap_snapshot(
-            this as *mut WithUnifiedHeapSnapshot,
+        rt::object!(
+            gced = BasicPersistent::<GCed, StrongPersistentPolicy>::construct_g_ced_ptr(
+                make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+                    UnifiedHeapTest::allocation_handle(this as *mut UnifiedHeapTest)
+                ),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_361_VALUE.p() })
+            )
+        );
+        let snapshot = UnifiedHeapSnapshotTest::take_heap_snapshot(
+            this as *mut UnifiedHeapSnapshotTest,
             EmbedderStackState::MayContainHeapPointers,
             HeapSnapshotMode::ExposeInternals,
         );
@@ -1304,20 +1225,16 @@ impl UnifiedHeapSnapshotTestRetainedByCppRootTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                            __size: 68,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc"),
                         374,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1335,61 +1252,41 @@ impl UnifiedHeapSnapshotTestRetainedByCppRootTest {
         {
             rt::scoped!(
                 AssertionResultExpectation,
-                gtest_are_ = {
-                    rt::temp!(t, [basic_string<i8>; 3]);
-                    rt::temp!(t_2, VectorStringAllocator);
-                    VectorStringAllocator::construct_from_initializer_list_string_basic_string(
-                        t_2.p(),
-                        initializer_list::<basic_string<i8>> {
-                            __begin: {
-                                let a = t.p() as *mut basic_string<i8>;
-                                <basic_string<i8>>::construct_with_s(
-                                    a,
-                                    EXPECTED_GC_ROOTS_NAME.p() as *const i8,
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                <basic_string<i8>>::construct_with_s(
-                                    a.add(1),
-                                    EXPECTED_CPP_ROOTS_NAME.p() as *const i8,
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                <basic_string<i8>>::construct_with_s(
-                                    a.add(2),
-                                    get_expected_name_g_ced(),
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                t.live()
-                            } as *const basic_string<i8>,
-                            __size: 3,
-                        },
-                    );
-                    AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(contains_retaining_path(
-                            snapshot,
-                            t_2.live(),
-                            false,
-                        )),
-                        expected_result: true,
-                    }
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(contains_retaining_path(
+                        snapshot,
+                        &mut rt::scoped(vector::<string, allocator<string>>::from_initializer_list_initializer_list_2(
+                            initializer_list::<string>::of(
+                                &rt::scoped([
+                                    string::with_s(EXPECTED_GC_ROOTS_NAME.p() as *const i8, rt::zeroed!(allocator<i8>)),
+                                    string::with_s(
+                                        EXPECTED_CPP_ROOTS_NAME.p() as *const i8,
+                                        rt::zeroed!(allocator<i8>)
+                                    ),
+                                    string::with_s(get_expected_name_g_ced(), rt::zeroed!(allocator<i8>))
+                                ])
+                                .0
+                            )
+                        ))
+                        .0,
+                        false
+                    )),
+                    expected_result: true
                 }
             );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                            __size: 68,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc"),
                         377,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"ContainsRetainingPath( *snapshot, {kExpectedGCRootsName, kExpectedCppRootsName, GetExpectedName<GCed>()})".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_2.live()
                         }),
@@ -1405,58 +1302,19 @@ pub static UNIFIED_HEAP_SNAPSHOT_TEST_RETAINED_BY_CPP_ROOT_TEST_TEST_INFO: rt::L
 
 pub unsafe fn start_unified_heap_snapshot_test_retained_by_cpp_root_test_test_info() {
     *UNIFIED_HEAP_SNAPSHOT_TEST_RETAINED_BY_CPP_ROOT_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUnifiedHeapSnapshotTestRetainedByCppRootTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UnifiedHeapSnapshotTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RetainedByCppRoot".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    370,
-                );
-                t_2.live()
-            },
-            get_type_id_unified_heap_snapshot_test(),
-            SuiteApiResolver::<WithUnifiedHeapSnapshot>::get_set_up_case_or_suite(
-                c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                370,
-            ),
-            SuiteApiResolver::<WithUnifiedHeapSnapshot>::get_tear_down_case_or_suite(
-                c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                370,
-            ),
-            UniquePtrUnifiedHeapSnapshotTestRetainedByCppRootTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<UnifiedHeapSnapshotTestRetainedByCppRootTest>>(TestFactoryImplVtable::<UnifiedHeapSnapshotTestRetainedByCppRootTest>::new_unified_heap_snapshot_test_retained_by_cpp_root_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"UnifiedHeapSnapshotTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RetainedByCppRoot".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 370)).0, get_type_id_unified_heap_snapshot_test(), SuiteApiResolver::<UnifiedHeapSnapshotTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(), 370), SuiteApiResolver::<UnifiedHeapSnapshotTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(), 370), UniquePtrUnifiedHeapSnapshotTestRetainedByCppRootTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<UnifiedHeapSnapshotTestRetainedByCppRootTest>, UniquePtrUnifiedHeapSnapshotTestRetainedByCppRootTest>(TestFactoryImpl::<UnifiedHeapSnapshotTestRetainedByCppRootTest>::new_unified_heap_snapshot_test_retained_by_cpp_root_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl UnifiedHeapSnapshotTestRetainedByCppRootTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithUnifiedHeapSnapshot::construct(this as *mut WithUnifiedHeapSnapshot);
-        *(this as *mut *const rt::Table) =
-            &raw const UNIFIED_HEAP_SNAPSHOT_TEST_RETAINED_BY_CPP_ROOT_TEST_VTABLE.0.0.slots as *const rt::Table;
+        UnifiedHeapSnapshotTest::construct(this as *mut UnifiedHeapSnapshotTest);
+        *(this as *mut *const rt::Table) = rt::table!(UNIFIED_HEAP_SNAPSHOT_TEST_RETAINED_BY_CPP_ROOT_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WithUnifiedHeapSnapshot::destroy(this as *mut WithUnifiedHeapSnapshot); }
+    pub unsafe fn destroy(this: *mut Self) { UnifiedHeapSnapshotTest::destroy(this as *mut UnifiedHeapSnapshotTest); }
 }
 
 #[repr(C)]
@@ -1491,14 +1349,21 @@ pub static UNIFIED_HEAP_SNAPSHOT_TEST_RETAINED_BY_CPP_ROOT_TEST_VTABLE: rt::Cons
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UnifiedHeapSnapshotTestConsistentIdTest {
-    pub base: WithUnifiedHeapSnapshot,
+    pub base: UnifiedHeapSnapshotTest,
 }
 
 impl UnifiedHeapSnapshotTestConsistentIdTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::object!(gced = BasicPersistent::<GCed, StrongPersistentPolicy>::construct_g_ced_ptr_g_ced(make_garbage_collected::<GCed, MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(WithUnifiedHeapVtable::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::allocation_handle(this as *mut WithUnifiedHeapVtable<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>)), SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_256_VALUE.p() })));
-        let snapshot1 = WithUnifiedHeapSnapshot::take_heap_snapshot(
-            this as *mut WithUnifiedHeapSnapshot,
+        rt::object!(
+            gced = BasicPersistent::<GCed, StrongPersistentPolicy>::construct_g_ced_ptr(
+                make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+                    UnifiedHeapTest::allocation_handle(this as *mut UnifiedHeapTest)
+                ),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_256_VALUE.p() })
+            )
+        );
+        let snapshot1 = UnifiedHeapSnapshotTest::take_heap_snapshot(
+            this as *mut UnifiedHeapSnapshotTest,
             EmbedderStackState::MayContainHeapPointers,
             HeapSnapshotMode::ExposeInternals,
         );
@@ -1513,20 +1378,16 @@ impl UnifiedHeapSnapshotTestConsistentIdTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                            __size: 68,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc"),
                         384,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1541,8 +1402,8 @@ impl UnifiedHeapSnapshotTestConsistentIdTest {
                 }
             }
         }
-        let snapshot2 = WithUnifiedHeapSnapshot::take_heap_snapshot(
-            this as *mut WithUnifiedHeapSnapshot,
+        let snapshot2 = UnifiedHeapSnapshotTest::take_heap_snapshot(
+            this as *mut UnifiedHeapSnapshotTest,
             EmbedderStackState::MayContainHeapPointers,
             HeapSnapshotMode::ExposeInternals,
         );
@@ -1557,20 +1418,16 @@ impl UnifiedHeapSnapshotTestConsistentIdTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                            __size: 68,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc"),
                         386,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1585,27 +1442,15 @@ impl UnifiedHeapSnapshotTestConsistentIdTest {
                 }
             }
         }
-        rt::local!(ids1, VectorU32Allocator);
-        {
-            rt::temp!(t, basic_string<i8>);
-            <basic_string<i8>>::construct_with_s(t.p(), get_expected_name_g_ced(), rt::zeroed!(allocator<i8>));
-            get_ids(ids1, snapshot1, t.live());
-        }
-        let _ids1 = rt::guard(ids1);
-        rt::local!(ids2, VectorU32Allocator);
-        {
-            rt::temp!(t, basic_string<i8>);
-            <basic_string<i8>>::construct_with_s(t.p(), get_expected_name_g_ced(), rt::zeroed!(allocator<i8>));
-            get_ids(ids2, snapshot2, t.live());
-        }
-        let _ids2 = rt::guard(ids2);
+        rt::object!(vector<u32, allocator<u32>>, ids1 = get_ids(snapshot1, &mut rt::scoped(string::with_s(get_expected_name_g_ced(), rt::zeroed!(allocator<i8>))).0));
+        rt::object!(vector<u32, allocator<u32>>, ids2 = get_ids(snapshot2, &mut rt::scoped(string::with_s(get_expected_name_g_ced(), rt::zeroed!(allocator<i8>))).0));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::compare::<usize, usize>(
                 &raw mut gtest_ar,
                 c"ids1.size()".as_ptr(),
                 c"size_t{1}".as_ptr(),
-                &VectorU32Allocator::size(ids1),
+                &vector::<u32, allocator<u32>>::size(ids1),
                 &1,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1632,7 +1477,7 @@ impl UnifiedHeapSnapshotTestConsistentIdTest {
                 &raw mut gtest_ar,
                 c"ids2.size()".as_ptr(),
                 c"size_t{1}".as_ptr(),
-                &VectorU32Allocator::size(ids2),
+                &vector::<u32, allocator<u32>>::size(ids2),
                 &1,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1659,8 +1504,8 @@ impl UnifiedHeapSnapshotTestConsistentIdTest {
                 &raw mut gtest_ar,
                 c"ids1[0]".as_ptr(),
                 c"ids2[0]".as_ptr(),
-                VectorU32Allocator::index(ids1, 0),
-                VectorU32Allocator::index(ids2, 0),
+                vector::<u32, allocator<u32>>::index_mut(ids1, 0),
+                vector::<u32, allocator<u32>>::index_mut(ids2, 0),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1687,58 +1532,19 @@ pub static UNIFIED_HEAP_SNAPSHOT_TEST_CONSISTENT_ID_TEST_TEST_INFO: rt::Late<*mu
 
 pub unsafe fn start_unified_heap_snapshot_test_consistent_id_test_test_info() {
     *UNIFIED_HEAP_SNAPSHOT_TEST_CONSISTENT_ID_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUnifiedHeapSnapshotTestConsistentIdTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UnifiedHeapSnapshotTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"ConsistentId".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    380,
-                );
-                t_2.live()
-            },
-            get_type_id_unified_heap_snapshot_test(),
-            SuiteApiResolver::<WithUnifiedHeapSnapshot>::get_set_up_case_or_suite(
-                c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                380,
-            ),
-            SuiteApiResolver::<WithUnifiedHeapSnapshot>::get_tear_down_case_or_suite(
-                c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                380,
-            ),
-            UniquePtrUnifiedHeapSnapshotTestConsistentIdTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<UnifiedHeapSnapshotTestConsistentIdTest>>(TestFactoryImplVtable::<UnifiedHeapSnapshotTestConsistentIdTest>::new_unified_heap_snapshot_test_consistent_id_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"UnifiedHeapSnapshotTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ConsistentId".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 380)).0, get_type_id_unified_heap_snapshot_test(), SuiteApiResolver::<UnifiedHeapSnapshotTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(), 380), SuiteApiResolver::<UnifiedHeapSnapshotTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(), 380), UniquePtrUnifiedHeapSnapshotTestConsistentIdTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<UnifiedHeapSnapshotTestConsistentIdTest>, UniquePtrUnifiedHeapSnapshotTestConsistentIdTest>(TestFactoryImpl::<UnifiedHeapSnapshotTestConsistentIdTest>::new_unified_heap_snapshot_test_consistent_id_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl UnifiedHeapSnapshotTestConsistentIdTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithUnifiedHeapSnapshot::construct(this as *mut WithUnifiedHeapSnapshot);
-        *(this as *mut *const rt::Table) =
-            &raw const UNIFIED_HEAP_SNAPSHOT_TEST_CONSISTENT_ID_TEST_VTABLE.0.0.slots as *const rt::Table;
+        UnifiedHeapSnapshotTest::construct(this as *mut UnifiedHeapSnapshotTest);
+        *(this as *mut *const rt::Table) = rt::table!(UNIFIED_HEAP_SNAPSHOT_TEST_CONSISTENT_ID_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WithUnifiedHeapSnapshot::destroy(this as *mut WithUnifiedHeapSnapshot); }
+    pub unsafe fn destroy(this: *mut Self) { UnifiedHeapSnapshotTest::destroy(this as *mut UnifiedHeapSnapshotTest); }
 }
 
 #[repr(C)]
@@ -1773,14 +1579,12 @@ pub static UNIFIED_HEAP_SNAPSHOT_TEST_CONSISTENT_ID_TEST_VTABLE: rt::Const<(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WithCppHeapWithCustomSpace {
-    pub base: WithDefaultPlatformMixinVtable<Test>,
+    pub base: TestWithPlatform,
 }
 
 impl WithCppHeapWithCustomSpace {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::destroy(this as *mut WithDefaultPlatformMixinVtable<Test>);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithPlatform::destroy(this as *mut TestWithPlatform); }
 
     #[inline]
     pub unsafe fn get_custom_spaces(ret: *mut VectorCustomSpaceBase) {
@@ -1788,15 +1592,19 @@ impl WithCppHeapWithCustomSpace {
         let _custom_spaces = rt::guard(ret);
         VectorCustomSpaceBase::emplace_back_compactable_custom_space(
             ret,
-            &mut rt::scoped(make_unique::<CompactableCustomSpace>(CompactableCustomSpace::new())).0,
+            &mut rt::scoped(make_unique::<
+                CompactableCustomSpace,
+                unique_ptr<CompactableCustomSpace, default_delete<CompactableCustomSpace>>,
+            >(CompactableCustomSpace::new()))
+            .0,
         );
         core::mem::forget(_custom_spaces);
     }
 
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::construct(this as *mut WithDefaultPlatformMixinVtable<Test>);
-        (*this).base.base.vptr = &raw const WITH_CPP_HEAP_WITH_CUSTOM_SPACE_VTABLE.0.0.slots as *const rt::Table;
+        TestWithPlatform::construct(this as *mut TestWithPlatform);
+        (*this).base.base.vptr = rt::table!(WITH_CPP_HEAP_WITH_CUSTOM_SPACE_VTABLE);
         {
             rt::temp!(t, VectorCustomSpaceBase);
             rt::temp!(t_2, CppHeapCreateParams);
@@ -1840,20 +1648,23 @@ pub static WITH_CPP_HEAP_WITH_CUSTOM_SPACE_VTABLE: rt::Const<(rt::VTable<WithCpp
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UnifiedHeapWithCustomSpaceSnapshotTest {
-    pub base: WithUnifiedHeapVtable<WithContextMixinTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixinWithHeapInternals_2>,
+    pub base: WithUnifiedHeap<WithContextMixin<WithHeapInternalsWithCppHeapWithCustomSpace_2>>,
 }
 
 impl UnifiedHeapWithCustomSpaceSnapshotTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithUnifiedHeapVtable::<WithContextMixinTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixinWithHeapInternals_2>::construct(this as *mut WithUnifiedHeapVtable<WithContextMixinTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixinWithHeapInternals_2>);
-        *(this as *mut *const rt::Table) =
-            &raw const UNIFIED_HEAP_WITH_CUSTOM_SPACE_SNAPSHOT_TEST_VTABLE.0.0.slots as *const rt::Table;
+        WithUnifiedHeap::<WithContextMixin<WithHeapInternalsWithCppHeapWithCustomSpace_2>>::construct(
+            this as *mut WithUnifiedHeap<WithContextMixin<WithHeapInternalsWithCppHeapWithCustomSpace_2>>,
+        );
+        *(this as *mut *const rt::Table) = rt::table!(UNIFIED_HEAP_WITH_CUSTOM_SPACE_SNAPSHOT_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithUnifiedHeapVtable::<WithContextMixinTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixinWithHeapInternals_2>::destroy(this as *mut WithUnifiedHeapVtable<WithContextMixinTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixinWithHeapInternals_2>);
+        WithUnifiedHeap::<WithContextMixin<WithHeapInternalsWithCppHeapWithCustomSpace_2>>::destroy(
+            this as *mut WithUnifiedHeap<WithContextMixin<WithHeapInternalsWithCppHeapWithCustomSpace_2>>,
+        );
     }
 
     #[inline]
@@ -1914,12 +1725,40 @@ pub struct UnifiedHeapWithCustomSpaceSnapshotTestConsistentIdAfterCompactionTest
 impl UnifiedHeapWithCustomSpaceSnapshotTestConsistentIdAfterCompactionTest {
     pub unsafe fn test_body(this: *mut Self) {
         // Ensure that only things held by Persistent handles will remain after GC.
-        rt::object!(no_css = DisableConservativeStackScanningScopeForTesting::construct(isolate::Isolate::heap(WithInternalIsolateMixin::<WithIsolateScopeMixinTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixin_2>::isolate_test_with_platform_with_cpp_heap_with_custom_space_with_isolate_mixin_with_isolate_scope_mixin(this as *const WithInternalIsolateMixin<WithIsolateScopeMixinTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixin_2>))));
+        rt::object!(
+            no_css = DisableConservativeStackScanningScopeForTesting::construct(isolate::Isolate::heap_mut(
+                WithInternalIsolateMixin::<
+                    WithIsolateScopeMixin<
+                        WithIsolateMixin<WithCppHeapWithCustomSpace, { CountersMode::NoCounters as u32 }>,
+                    >,
+                >::isolate_test_with_platform_with_cpp_heap_with_custom_space(
+                    this as *const WithInternalIsolateMixin<
+                        WithIsolateScopeMixin<
+                            WithIsolateMixin<WithCppHeapWithCustomSpace, { CountersMode::NoCounters as u32 }>,
+                        >,
+                    >
+                )
+            ))
+        );
         // Allocate an object that will be thrown away by the GC, so that there's
         // somewhere for the compactor to move stuff to.
-        rt::object!(trash = BasicPersistent::<CompactableGCed, StrongPersistentPolicy>::construct_compactable_g_ced(make_garbage_collected::<CompactableGCed, MakeGarbageCollectedTraitInternalAllocationDispatcher_2<CompactableGCed, CompactableCustomSpace>, { CompactableCustomSpace::SPACE_INDEX }>(WithUnifiedHeapVtable::<WithContextMixinTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixinWithHeapInternals_2>::allocation_handle(this as *mut WithUnifiedHeapVtable<WithContextMixinTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixinWithHeapInternals_2>)), SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_154_VALUE.p() })));
+        rt::object!(
+            trash =
+                BasicPersistent::<CompactableGCed, StrongPersistentPolicy>::construct_compactable_g_ced(
+                    make_garbage_collected::<
+                        CompactableGCed,
+                        AllocationDispatcher_2<CompactableGCed, CompactableCustomSpace>,
+                        { CompactableCustomSpace::SPACE_INDEX },
+                    >(WithUnifiedHeap::<
+                        WithContextMixin<WithHeapInternalsWithCppHeapWithCustomSpace_2>,
+                    >::allocation_handle(
+                        this as *mut WithUnifiedHeap<WithContextMixin<WithHeapInternalsWithCppHeapWithCustomSpace_2>>
+                    )),
+                    SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_154_VALUE.p() })
+                )
+        );
         // Create the object which we'll actually test.
-        rt::object!(gced = BasicPersistent::<CompactableHolder, StrongPersistentPolicy>::construct_compactable_holder(make_garbage_collected_3::<AllocationHandle, CompactableHolder>(WithUnifiedHeapVtable::<WithContextMixinTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixinWithHeapInternals_2>::allocation_handle(this as *mut WithUnifiedHeapVtable<WithContextMixinTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixinWithHeapInternals_2>), WithUnifiedHeapVtable::<WithContextMixinTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixinWithHeapInternals_2>::allocation_handle(this as *mut WithUnifiedHeapVtable<WithContextMixinTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixinWithHeapInternals_2>)), SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_189_VALUE.p() })));
+        rt::object!(gced = BasicPersistent::<CompactableHolder, StrongPersistentPolicy>::construct_compactable_holder(make_garbage_collected_4::<AllocationHandle, CompactableHolder>(WithUnifiedHeap::<WithContextMixin<WithHeapInternalsWithCppHeapWithCustomSpace_2>>::allocation_handle(this as *mut WithUnifiedHeap<WithContextMixin<WithHeapInternalsWithCppHeapWithCustomSpace_2>>), WithUnifiedHeap::<WithContextMixin<WithHeapInternalsWithCppHeapWithCustomSpace_2>>::allocation_handle(this as *mut WithUnifiedHeap<WithContextMixin<WithHeapInternalsWithCppHeapWithCustomSpace_2>>)), SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_189_VALUE.p() })));
         // Release the persistent reference to the other object.
         BasicPersistent::<CompactableGCed, StrongPersistentPolicy>::release(trash);
         let original_pointer = BasicMemberCompactableGCed_2::get(
@@ -1943,20 +1782,16 @@ impl UnifiedHeapWithCustomSpaceSnapshotTestConsistentIdAfterCompactionTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                            __size: 68,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc"),
                         462,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1973,7 +1808,7 @@ impl UnifiedHeapWithCustomSpaceSnapshotTestConsistentIdAfterCompactionTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_void_ptr::<CompactableGCed>(
+            EqHelper::compare_void::<CompactableGCed>(
                 &raw mut gtest_ar,
                 c"original_pointer".as_ptr(),
                 c"gced->object.Get()".as_ptr(),
@@ -2001,8 +1836,33 @@ impl UnifiedHeapWithCustomSpaceSnapshotTestConsistentIdAfterCompactionTest {
             }
         }
         // Manually run a GC with compaction. The GCed object should move.
-        Compactor::enable_for_next_gc_for_testing(HeapBase::compactor(cpp_heap::CppHeap::from(Heap::cpp_heap(isolate::Isolate::heap(WithInternalIsolateMixin::<WithIsolateScopeMixinTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixin_2>::isolate_test_with_platform_with_cpp_heap_with_custom_space_with_isolate_mixin_with_isolate_scope_mixin(this as *const WithInternalIsolateMixin<WithIsolateScopeMixinTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixin_2>)))) as *mut HeapBase));
-        invoke_major_gc_with_gc_flag(WithInternalIsolateMixin::<WithIsolateScopeMixinTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixin_2>::isolate_test_with_platform_with_cpp_heap_with_custom_space_with_isolate_mixin_with_isolate_scope_mixin(this as *const WithInternalIsolateMixin<WithIsolateScopeMixinTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixin_2>), GCFlag::ReduceMemoryFootprint);
+        Compactor::enable_for_next_gc_for_testing(HeapBase::compactor(cpp_heap::CppHeap::from(Heap::cpp_heap(
+            isolate::Isolate::heap_mut(WithInternalIsolateMixin::<
+                WithIsolateScopeMixin<
+                    WithIsolateMixin<WithCppHeapWithCustomSpace, { CountersMode::NoCounters as u32 }>,
+                >,
+            >::isolate_test_with_platform_with_cpp_heap_with_custom_space(
+                this as *const WithInternalIsolateMixin<
+                    WithIsolateScopeMixin<
+                        WithIsolateMixin<WithCppHeapWithCustomSpace, { CountersMode::NoCounters as u32 }>,
+                    >,
+                >,
+            )),
+        )) as *mut HeapBase));
+        invoke_major_gc_with_gc_flag(
+            WithInternalIsolateMixin::<
+                WithIsolateScopeMixin<
+                    WithIsolateMixin<WithCppHeapWithCustomSpace, { CountersMode::NoCounters as u32 }>,
+                >,
+            >::isolate_test_with_platform_with_cpp_heap_with_custom_space(
+                this as *const WithInternalIsolateMixin<
+                    WithIsolateScopeMixin<
+                        WithIsolateMixin<WithCppHeapWithCustomSpace, { CountersMode::NoCounters as u32 }>,
+                    >,
+                >,
+            ),
+            GCFlag::ReduceMemoryFootprint,
+        );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             cmp_helper_ne_compactable_g_ced(
@@ -2050,20 +1910,16 @@ impl UnifiedHeapWithCustomSpaceSnapshotTestConsistentIdAfterCompactionTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                            __size: 68,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc"),
                         476,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2078,28 +1934,8 @@ impl UnifiedHeapWithCustomSpaceSnapshotTestConsistentIdAfterCompactionTest {
                 }
             }
         }
-        rt::local!(ids1, VectorU32Allocator);
-        {
-            rt::temp!(t, basic_string<i8>);
-            <basic_string<i8>>::construct_with_s(
-                t.p(),
-                get_expected_name_compactable_g_ced(),
-                rt::zeroed!(allocator<i8>),
-            );
-            get_ids(ids1, snapshot1, t.live());
-        }
-        let _ids1 = rt::guard(ids1);
-        rt::local!(ids2, VectorU32Allocator);
-        {
-            rt::temp!(t, basic_string<i8>);
-            <basic_string<i8>>::construct_with_s(
-                t.p(),
-                get_expected_name_compactable_g_ced(),
-                rt::zeroed!(allocator<i8>),
-            );
-            get_ids(ids2, snapshot2, t.live());
-        }
-        let _ids2 = rt::guard(ids2);
+        rt::object!(vector<u32, allocator<u32>>, ids1 = get_ids(snapshot1, &mut rt::scoped(string::with_s(get_expected_name_compactable_g_ced(), rt::zeroed!(allocator<i8>))).0));
+        rt::object!(vector<u32, allocator<u32>>, ids2 = get_ids(snapshot2, &mut rt::scoped(string::with_s(get_expected_name_compactable_g_ced(), rt::zeroed!(allocator<i8>))).0));
         // Depending on build config, get_ids might have returned only the ID for the
         // CompactableGCed instance or it might have also returned the ID for the
         // CompactableHolder.
@@ -2108,7 +1944,8 @@ impl UnifiedHeapWithCustomSpaceSnapshotTestConsistentIdAfterCompactionTest {
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(
-                        VectorU32Allocator::size(ids1) == 1 || VectorU32Allocator::size(ids1) == 2
+                        vector::<u32, allocator<u32>>::size(ids1) == 1
+                            || vector::<u32, allocator<u32>>::size(ids1) == 2
                     ),
                     expected_result: true
                 }
@@ -2116,20 +1953,16 @@ impl UnifiedHeapWithCustomSpaceSnapshotTestConsistentIdAfterCompactionTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                            __size: 68,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc"),
                         484,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2144,11 +1977,17 @@ impl UnifiedHeapWithCustomSpaceSnapshotTestConsistentIdAfterCompactionTest {
                 }
             }
         }
-        sort_ptr___wrap_iter::<u32>(VectorU32Allocator::begin(ids1), VectorU32Allocator::end(ids1));
-        sort_ptr___wrap_iter::<u32>(VectorU32Allocator::begin(ids2), VectorU32Allocator::end(ids2));
+        sort_wrap_iter::<u32>(
+            vector::<u32, allocator<u32>>::begin_mut(ids1),
+            vector::<u32, allocator<u32>>::end_mut(ids1),
+        );
+        sort_wrap_iter::<u32>(
+            vector::<u32, allocator<u32>>::begin_mut(ids2),
+            vector::<u32, allocator<u32>>::end_mut(ids2),
+        );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<VectorU32Allocator, VectorU32Allocator>(
+            EqHelper::compare::<vector<u32, allocator<u32>>, vector<u32, allocator<u32>>>(
                 &raw mut gtest_ar,
                 c"ids1".as_ptr(),
                 c"ids2".as_ptr(),
@@ -2182,49 +2021,7 @@ pub static UNIFIED_HEAP_WITH_CUSTOM_SPACE_SNAPSHOT_TEST_CONSISTENT_ID_AFTER_COMP
 
 pub unsafe fn start_unified_heap_with_custom_space_snapshot_test_consistent_id_after_compaction_test_test_info() {
     *UNIFIED_HEAP_WITH_CUSTOM_SPACE_SNAPSHOT_TEST_CONSISTENT_ID_AFTER_COMPACTION_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUnifiedHeapWithCustomSpaceSnapshotTestConsistentIdAfterCompactionTest);
-        <basic_string<i8>>::construct_with_s(
-            t.p(),
-            c"UnifiedHeapWithCustomSpaceSnapshotTest".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
-        make_and_register_test_info(
-            t.live(),
-            c"ConsistentIdAfterCompaction".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    439,
-                );
-                t_2.live()
-            },
-            get_type_id_unified_heap_with_custom_space_snapshot_test(),
-            SuiteApiResolver::<UnifiedHeapWithCustomSpaceSnapshotTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                439,
-            ),
-            SuiteApiResolver::<UnifiedHeapWithCustomSpaceSnapshotTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                439,
-            ),
-            UniquePtrUnifiedHeapWithCustomSpaceSnapshotTestConsistentIdAfterCompactionTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<UnifiedHeapWithCustomSpaceSnapshotTestConsistentIdAfterCompactionTest>>(TestFactoryImplVtable::<UnifiedHeapWithCustomSpaceSnapshotTestConsistentIdAfterCompactionTest>::new_unified_heap_with_custom_space_snapshot_test_consistent_id_after_compaction_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"UnifiedHeapWithCustomSpaceSnapshotTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ConsistentIdAfterCompaction".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 439)).0, get_type_id_unified_heap_with_custom_space_snapshot_test(), SuiteApiResolver::<UnifiedHeapWithCustomSpaceSnapshotTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(), 439), SuiteApiResolver::<UnifiedHeapWithCustomSpaceSnapshotTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(), 439), UniquePtrUnifiedHeapWithCustomSpaceSnapshotTestConsistentIdAfterCompactionTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<UnifiedHeapWithCustomSpaceSnapshotTestConsistentIdAfterCompactionTest>, UniquePtrUnifiedHeapWithCustomSpaceSnapshotTestConsistentIdAfterCompactionTest>(TestFactoryImpl::<UnifiedHeapWithCustomSpaceSnapshotTestConsistentIdAfterCompactionTest>::new_unified_heap_with_custom_space_snapshot_test_consistent_id_after_compaction_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2233,8 +2030,7 @@ impl UnifiedHeapWithCustomSpaceSnapshotTestConsistentIdAfterCompactionTest {
     pub unsafe fn construct(this: *mut Self) {
         UnifiedHeapWithCustomSpaceSnapshotTest::construct(this as *mut UnifiedHeapWithCustomSpaceSnapshotTest);
         *(this as *mut *const rt::Table) =
-            &raw const UNIFIED_HEAP_WITH_CUSTOM_SPACE_SNAPSHOT_TEST_CONSISTENT_ID_AFTER_COMPACTION_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(UNIFIED_HEAP_WITH_CUSTOM_SPACE_SNAPSHOT_TEST_CONSISTENT_ID_AFTER_COMPACTION_TEST_VTABLE);
     }
 
     #[inline]
@@ -2277,14 +2073,21 @@ pub static UNIFIED_HEAP_WITH_CUSTOM_SPACE_SNAPSHOT_TEST_CONSISTENT_ID_AFTER_COMP
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UnifiedHeapSnapshotTestRetainedByCppCrossThreadRootTest {
-    pub base: WithUnifiedHeapSnapshot,
+    pub base: UnifiedHeapSnapshotTest,
 }
 
 impl UnifiedHeapSnapshotTestRetainedByCppCrossThreadRootTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::object!(gced = BasicCrossThreadPersistent::<GCed, StrongCrossThreadPersistentPolicy>::construct_g_ced(make_garbage_collected::<GCed, MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(WithUnifiedHeapVtable::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::allocation_handle(this as *mut WithUnifiedHeapVtable<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>)), SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_249_VALUE.p() })));
-        let snapshot = WithUnifiedHeapSnapshot::take_heap_snapshot(
-            this as *mut WithUnifiedHeapSnapshot,
+        rt::object!(
+            gced = BasicCrossThreadPersistent::<GCed, StrongCrossThreadPersistentPolicy>::construct_g_ced(
+                make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+                    UnifiedHeapTest::allocation_handle(this as *mut UnifiedHeapTest)
+                ),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_249_VALUE.p() })
+            )
+        );
+        let snapshot = UnifiedHeapSnapshotTest::take_heap_snapshot(
+            this as *mut UnifiedHeapSnapshotTest,
             EmbedderStackState::MayContainHeapPointers,
             HeapSnapshotMode::ExposeInternals,
         );
@@ -2299,20 +2102,16 @@ impl UnifiedHeapSnapshotTestRetainedByCppCrossThreadRootTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                            __size: 68,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc"),
                         494,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2330,61 +2129,41 @@ impl UnifiedHeapSnapshotTestRetainedByCppCrossThreadRootTest {
         {
             rt::scoped!(
                 AssertionResultExpectation,
-                gtest_are_ = {
-                    rt::temp!(t, [basic_string<i8>; 3]);
-                    rt::temp!(t_2, VectorStringAllocator);
-                    VectorStringAllocator::construct_from_initializer_list_string_basic_string(
-                        t_2.p(),
-                        initializer_list::<basic_string<i8>> {
-                            __begin: {
-                                let a = t.p() as *mut basic_string<i8>;
-                                <basic_string<i8>>::construct_with_s(
-                                    a,
-                                    EXPECTED_GC_ROOTS_NAME.p() as *const i8,
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                <basic_string<i8>>::construct_with_s(
-                                    a.add(1),
-                                    EXPECTED_CPP_CROSS_THREAD_ROOTS_NAME.p() as *const i8,
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                <basic_string<i8>>::construct_with_s(
-                                    a.add(2),
-                                    get_expected_name_g_ced(),
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                t.live()
-                            } as *const basic_string<i8>,
-                            __size: 3,
-                        },
-                    );
-                    AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(contains_retaining_path(
-                            snapshot,
-                            t_2.live(),
-                            false,
-                        )),
-                        expected_result: true,
-                    }
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(contains_retaining_path(
+                        snapshot,
+                        &mut rt::scoped(vector::<string, allocator<string>>::from_initializer_list_initializer_list_2(
+                            initializer_list::<string>::of(
+                                &rt::scoped([
+                                    string::with_s(EXPECTED_GC_ROOTS_NAME.p() as *const i8, rt::zeroed!(allocator<i8>)),
+                                    string::with_s(
+                                        EXPECTED_CPP_CROSS_THREAD_ROOTS_NAME.p() as *const i8,
+                                        rt::zeroed!(allocator<i8>)
+                                    ),
+                                    string::with_s(get_expected_name_g_ced(), rt::zeroed!(allocator<i8>))
+                                ])
+                                .0
+                            )
+                        ))
+                        .0,
+                        false
+                    )),
+                    expected_result: true
                 }
             );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                            __size: 68,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc"),
                         497,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"ContainsRetainingPath( *snapshot, {kExpectedGCRootsName, kExpectedCppCrossThreadRootsName, GetExpectedName<GCed>()})".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_2.live()
                         }),
@@ -2401,59 +2180,20 @@ pub static UNIFIED_HEAP_SNAPSHOT_TEST_RETAINED_BY_CPP_CROSS_THREAD_ROOT_TEST_TES
 
 pub unsafe fn start_unified_heap_snapshot_test_retained_by_cpp_cross_thread_root_test_test_info() {
     *UNIFIED_HEAP_SNAPSHOT_TEST_RETAINED_BY_CPP_CROSS_THREAD_ROOT_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUnifiedHeapSnapshotTestRetainedByCppCrossThreadRootTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UnifiedHeapSnapshotTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RetainedByCppCrossThreadRoot".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    490,
-                );
-                t_2.live()
-            },
-            get_type_id_unified_heap_snapshot_test(),
-            SuiteApiResolver::<WithUnifiedHeapSnapshot>::get_set_up_case_or_suite(
-                c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                490,
-            ),
-            SuiteApiResolver::<WithUnifiedHeapSnapshot>::get_tear_down_case_or_suite(
-                c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                490,
-            ),
-            UniquePtrUnifiedHeapSnapshotTestRetainedByCppCrossThreadRootTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<UnifiedHeapSnapshotTestRetainedByCppCrossThreadRootTest>>(TestFactoryImplVtable::<UnifiedHeapSnapshotTestRetainedByCppCrossThreadRootTest>::new_unified_heap_snapshot_test_retained_by_cpp_cross_thread_root_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"UnifiedHeapSnapshotTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RetainedByCppCrossThreadRoot".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 490)).0, get_type_id_unified_heap_snapshot_test(), SuiteApiResolver::<UnifiedHeapSnapshotTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(), 490), SuiteApiResolver::<UnifiedHeapSnapshotTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(), 490), UniquePtrUnifiedHeapSnapshotTestRetainedByCppCrossThreadRootTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<UnifiedHeapSnapshotTestRetainedByCppCrossThreadRootTest>, UniquePtrUnifiedHeapSnapshotTestRetainedByCppCrossThreadRootTest>(TestFactoryImpl::<UnifiedHeapSnapshotTestRetainedByCppCrossThreadRootTest>::new_unified_heap_snapshot_test_retained_by_cpp_cross_thread_root_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl UnifiedHeapSnapshotTestRetainedByCppCrossThreadRootTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithUnifiedHeapSnapshot::construct(this as *mut WithUnifiedHeapSnapshot);
+        UnifiedHeapSnapshotTest::construct(this as *mut UnifiedHeapSnapshotTest);
         *(this as *mut *const rt::Table) =
-            &raw const UNIFIED_HEAP_SNAPSHOT_TEST_RETAINED_BY_CPP_CROSS_THREAD_ROOT_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(UNIFIED_HEAP_SNAPSHOT_TEST_RETAINED_BY_CPP_CROSS_THREAD_ROOT_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WithUnifiedHeapSnapshot::destroy(this as *mut WithUnifiedHeapSnapshot); }
+    pub unsafe fn destroy(this: *mut Self) { UnifiedHeapSnapshotTest::destroy(this as *mut UnifiedHeapSnapshotTest); }
 }
 
 #[repr(C)]
@@ -2489,15 +2229,20 @@ pub static UNIFIED_HEAP_SNAPSHOT_TEST_RETAINED_BY_CPP_CROSS_THREAD_ROOT_TEST_VTA
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UnifiedHeapSnapshotTestRetainedByStackRootsTest {
-    pub base: WithUnifiedHeapSnapshot,
+    pub base: UnifiedHeapSnapshotTest,
 }
 
 impl UnifiedHeapSnapshotTestRetainedByStackRootsTest {
     pub unsafe fn test_body(this: *mut Self) {
         let mut gced: *mut GCed = std::ptr::null_mut::<GCed>();
-        rt::store_volatile(&raw mut gced, make_garbage_collected::<GCed, MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(WithUnifiedHeapVtable::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::allocation_handle(this as *mut WithUnifiedHeapVtable<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>)));
-        let snapshot = WithUnifiedHeapSnapshot::take_heap_snapshot(
-            this as *mut WithUnifiedHeapSnapshot,
+        rt::store_volatile(
+            &raw mut gced,
+            make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+                UnifiedHeapTest::allocation_handle(this as *mut UnifiedHeapTest),
+            ),
+        );
+        let snapshot = UnifiedHeapSnapshotTest::take_heap_snapshot(
+            this as *mut UnifiedHeapSnapshotTest,
             EmbedderStackState::MayContainHeapPointers,
             HeapSnapshotMode::ExposeInternals,
         );
@@ -2512,20 +2257,16 @@ impl UnifiedHeapSnapshotTestRetainedByStackRootsTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                            __size: 68,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc"),
                         504,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2543,61 +2284,41 @@ impl UnifiedHeapSnapshotTestRetainedByStackRootsTest {
         {
             rt::scoped!(
                 AssertionResultExpectation,
-                gtest_are_ = {
-                    rt::temp!(t, [basic_string<i8>; 3]);
-                    rt::temp!(t_2, VectorStringAllocator);
-                    VectorStringAllocator::construct_from_initializer_list_string_basic_string(
-                        t_2.p(),
-                        initializer_list::<basic_string<i8>> {
-                            __begin: {
-                                let a = t.p() as *mut basic_string<i8>;
-                                <basic_string<i8>>::construct_with_s(
-                                    a,
-                                    EXPECTED_GC_ROOTS_NAME.p() as *const i8,
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                <basic_string<i8>>::construct_with_s(
-                                    a.add(1),
-                                    EXPECTED_CPP_STACK_ROOTS_NAME.p() as *const i8,
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                <basic_string<i8>>::construct_with_s(
-                                    a.add(2),
-                                    get_expected_name_g_ced(),
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                t.live()
-                            } as *const basic_string<i8>,
-                            __size: 3,
-                        },
-                    );
-                    AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(contains_retaining_path(
-                            snapshot,
-                            t_2.live(),
-                            false,
-                        )),
-                        expected_result: true,
-                    }
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(contains_retaining_path(
+                        snapshot,
+                        &mut rt::scoped(vector::<string, allocator<string>>::from_initializer_list_initializer_list_2(
+                            initializer_list::<string>::of(
+                                &rt::scoped([
+                                    string::with_s(EXPECTED_GC_ROOTS_NAME.p() as *const i8, rt::zeroed!(allocator<i8>)),
+                                    string::with_s(
+                                        EXPECTED_CPP_STACK_ROOTS_NAME.p() as *const i8,
+                                        rt::zeroed!(allocator<i8>)
+                                    ),
+                                    string::with_s(get_expected_name_g_ced(), rt::zeroed!(allocator<i8>))
+                                ])
+                                .0
+                            )
+                        ))
+                        .0,
+                        false
+                    )),
+                    expected_result: true
                 }
             );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                            __size: 68,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc"),
                         507,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"ContainsRetainingPath( *snapshot, {kExpectedGCRootsName, kExpectedCppStackRootsName, GetExpectedName<GCed>()})".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_2.live()
                         }),
@@ -2641,58 +2362,19 @@ pub static UNIFIED_HEAP_SNAPSHOT_TEST_RETAINED_BY_STACK_ROOTS_TEST_TEST_INFO: rt
 
 pub unsafe fn start_unified_heap_snapshot_test_retained_by_stack_roots_test_test_info() {
     *UNIFIED_HEAP_SNAPSHOT_TEST_RETAINED_BY_STACK_ROOTS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUnifiedHeapSnapshotTestRetainedByStackRootsTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UnifiedHeapSnapshotTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RetainedByStackRoots".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    500,
-                );
-                t_2.live()
-            },
-            get_type_id_unified_heap_snapshot_test(),
-            SuiteApiResolver::<WithUnifiedHeapSnapshot>::get_set_up_case_or_suite(
-                c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                500,
-            ),
-            SuiteApiResolver::<WithUnifiedHeapSnapshot>::get_tear_down_case_or_suite(
-                c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                500,
-            ),
-            UniquePtrUnifiedHeapSnapshotTestRetainedByStackRootsTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<UnifiedHeapSnapshotTestRetainedByStackRootsTest>>(TestFactoryImplVtable::<UnifiedHeapSnapshotTestRetainedByStackRootsTest>::new_unified_heap_snapshot_test_retained_by_stack_roots_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"UnifiedHeapSnapshotTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RetainedByStackRoots".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 500)).0, get_type_id_unified_heap_snapshot_test(), SuiteApiResolver::<UnifiedHeapSnapshotTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(), 500), SuiteApiResolver::<UnifiedHeapSnapshotTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(), 500), UniquePtrUnifiedHeapSnapshotTestRetainedByStackRootsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<UnifiedHeapSnapshotTestRetainedByStackRootsTest>, UniquePtrUnifiedHeapSnapshotTestRetainedByStackRootsTest>(TestFactoryImpl::<UnifiedHeapSnapshotTestRetainedByStackRootsTest>::new_unified_heap_snapshot_test_retained_by_stack_roots_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl UnifiedHeapSnapshotTestRetainedByStackRootsTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithUnifiedHeapSnapshot::construct(this as *mut WithUnifiedHeapSnapshot);
-        *(this as *mut *const rt::Table) =
-            &raw const UNIFIED_HEAP_SNAPSHOT_TEST_RETAINED_BY_STACK_ROOTS_TEST_VTABLE.0.0.slots as *const rt::Table;
+        UnifiedHeapSnapshotTest::construct(this as *mut UnifiedHeapSnapshotTest);
+        *(this as *mut *const rt::Table) = rt::table!(UNIFIED_HEAP_SNAPSHOT_TEST_RETAINED_BY_STACK_ROOTS_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WithUnifiedHeapSnapshot::destroy(this as *mut WithUnifiedHeapSnapshot); }
+    pub unsafe fn destroy(this: *mut Self) { UnifiedHeapSnapshotTest::destroy(this as *mut UnifiedHeapSnapshotTest); }
 }
 
 #[repr(C)]
@@ -2727,20 +2409,21 @@ pub static UNIFIED_HEAP_SNAPSHOT_TEST_RETAINED_BY_STACK_ROOTS_TEST_VTABLE: rt::C
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UnifiedHeapSnapshotTestEphemeronContainerReachableFromStackTest {
-    pub base: WithUnifiedHeapSnapshot,
+    pub base: UnifiedHeapSnapshotTest,
 }
 
 impl UnifiedHeapSnapshotTestEphemeronContainerReachableFromStackTest {
     pub unsafe fn test_body(this: *mut Self) {
         // Keep keys alive in case we trigger GC during create_ephemeron_container.
         rt::scoped!(VectorEphemeronKey, keys = VectorEphemeronKey::new());
-        let container = create_ephemeron_container(&raw mut keys, WithUnifiedHeapVtable::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::allocation_handle(this as *mut WithUnifiedHeapVtable<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>));
+        let container =
+            create_ephemeron_container(&raw mut keys, UnifiedHeapTest::allocation_handle(this as *mut UnifiedHeapTest));
         let backing = EphemeronContainer::backing(container);
         // Here we want to clear the vector of Persistents to demonstrate the keys are
         // kept alive just from the backing pointer on the stack.
         VectorEphemeronKey::clear_2(&raw mut keys);
-        let snapshot = WithUnifiedHeapSnapshot::take_heap_snapshot(
-            this as *mut WithUnifiedHeapSnapshot,
+        let snapshot = UnifiedHeapSnapshotTest::take_heap_snapshot(
+            this as *mut UnifiedHeapSnapshotTest,
             EmbedderStackState::MayContainHeapPointers,
             HeapSnapshotMode::ExposeInternals,
         );
@@ -2755,20 +2438,16 @@ impl UnifiedHeapSnapshotTestEphemeronContainerReachableFromStackTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                            __size: 68,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc"),
                         524,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2785,7 +2464,13 @@ impl UnifiedHeapSnapshotTestEphemeronContainerReachableFromStackTest {
             }
         }
         let heap_snapshot = snapshot as *mut heap_snapshot_generator::HeapSnapshot;
-        let backing_entry = get_entry_for::<EphemeronContainerBacking>(WithInternalIsolateMixin::<WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>>::isolate_test_with_platform_with_cpp_heap_with_isolate_mixin_with_isolate_scope_mixin(this as *const WithInternalIsolateMixin<WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>>), heap_snapshot, backing);
+        let backing_entry = get_entry_for::<EphemeronContainerBacking>(
+            WithInternalIsolateMixinWithCppHeap::isolate_test_with_platform_with_cpp_heap(
+                this as *const WithInternalIsolateMixinWithCppHeap,
+            ),
+            heap_snapshot,
+            backing,
+        );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             cmp_helper_ne::<HeapEntry>(
@@ -2828,20 +2513,16 @@ impl UnifiedHeapSnapshotTestEphemeronContainerReachableFromStackTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                            __size: 68,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc"),
                         532,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2888,7 +2569,13 @@ impl UnifiedHeapSnapshotTestEphemeronContainerReachableFromStackTest {
             }
         }
         for i in 0..EphemeronContainerBacking::EPHEMERON_COUNT {
-            let key_entry = get_entry_for::<EphemeronKey>(WithInternalIsolateMixin::<WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>>::isolate_test_with_platform_with_cpp_heap_with_isolate_mixin_with_isolate_scope_mixin(this as *const WithInternalIsolateMixin<WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>>), heap_snapshot, EphemeronContainer::key(container, i));
+            let key_entry = get_entry_for::<EphemeronKey>(
+                WithInternalIsolateMixinWithCppHeap::isolate_test_with_platform_with_cpp_heap(
+                    this as *const WithInternalIsolateMixinWithCppHeap,
+                ),
+                heap_snapshot,
+                EphemeronContainer::key(container, i),
+            );
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 cmp_helper_ne::<HeapEntry>(
@@ -2917,7 +2604,13 @@ impl UnifiedHeapSnapshotTestEphemeronContainerReachableFromStackTest {
                     return;
                 }
             }
-            let value_entry = get_entry_for::<EphemeronValue>(WithInternalIsolateMixin::<WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>>::isolate_test_with_platform_with_cpp_heap_with_isolate_mixin_with_isolate_scope_mixin(this as *const WithInternalIsolateMixin<WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>>), heap_snapshot, EphemeronContainer::value(container, i));
+            let value_entry = get_entry_for::<EphemeronValue>(
+                WithInternalIsolateMixinWithCppHeap::isolate_test_with_platform_with_cpp_heap(
+                    this as *const WithInternalIsolateMixinWithCppHeap,
+                ),
+                heap_snapshot,
+                EphemeronContainer::value(container, i),
+            );
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 cmp_helper_ne::<HeapEntry>(
@@ -3004,21 +2697,21 @@ impl UnifiedHeapSnapshotTestEphemeronContainerReachableFromStackTest {
                     }
                 }
             }
-            rt::object!(expected_name = basic_stringstream::construct());
+            rt::object!(expected_name = stringstream::construct());
             print_str(
-                basic_ostream::shl_u32(
+                ostream::shl_u32(
                     print_str(
-                        basic_ostream::shl_u32(
+                        ostream::shl_u32(
                             print_str(
                                 print_str(
                                     print_str(
-                                        basic_ostream::shl_u32(
+                                        ostream::shl_u32(
                                             print_str(
                                                 print_str(
                                                     print_str(
                                                         (expected_name as *mut u8)
-                                                            .add(offset_of!(basic_stringstream, vptr_16))
-                                                            as *mut basic_ostream,
+                                                            .add(offset_of!(stringstream, vptr_16))
+                                                            as *mut ostream,
                                                         c" / part of key (".as_ptr(),
                                                     ),
                                                     HeapEntry::name(key_entry),
@@ -3102,14 +2795,15 @@ impl UnifiedHeapSnapshotTestEphemeronContainerReachableFromStackTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = {
-                        rt::temp!(t, basic_string<i8>);
+                        rt::temp!(t, string);
                         AssertionResultExpectation {
                             assertion_result: AssertionResult::from_bool(
-                                basic_string_view::<i8, CharTraitsI8>::from_s(HeapGraphEdge::name(key_to_value))
-                                    .ends_with(<basic_string<i8>>::to_string_view({
-                                        basic_stringstream::str(t.p(), expected_name);
+                                string_view::from_s(HeapGraphEdge::name(key_to_value)).ends_with(
+                                    string::to_string_view({
+                                        stringstream::str(t.p(), expected_name);
                                         t.live()
-                                    })),
+                                    }),
+                                ),
                             ),
                             expected_result: true,
                         }
@@ -3118,21 +2812,16 @@ impl UnifiedHeapSnapshotTestEphemeronContainerReachableFromStackTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc"
-                                    .as_ptr(),
-                                __size: 68,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc"),
                             565,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -3208,14 +2897,15 @@ impl UnifiedHeapSnapshotTestEphemeronContainerReachableFromStackTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = {
-                        rt::temp!(t, basic_string<i8>);
+                        rt::temp!(t, string);
                         AssertionResultExpectation {
                             assertion_result: AssertionResult::from_bool(
-                                basic_string_view::<i8, CharTraitsI8>::from_s(HeapGraphEdge::name(backing_to_value))
-                                    .ends_with(<basic_string<i8>>::to_string_view({
-                                        basic_stringstream::str(t.p(), expected_name);
+                                string_view::from_s(HeapGraphEdge::name(backing_to_value)).ends_with(
+                                    string::to_string_view({
+                                        stringstream::str(t.p(), expected_name);
                                         t.live()
-                                    })),
+                                    }),
+                                ),
                             ),
                             expected_result: true,
                         }
@@ -3224,21 +2914,16 @@ impl UnifiedHeapSnapshotTestEphemeronContainerReachableFromStackTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc"
-                                    .as_ptr(),
-                                __size: 68,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc"),
                             573,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -3263,44 +2948,41 @@ pub static UNIFIED_HEAP_SNAPSHOT_TEST_EPHEMERON_CONTAINER_REACHABLE_FROM_STACK_T
 
 pub unsafe fn start_unified_heap_snapshot_test_ephemeron_container_reachable_from_stack_test_test_info() {
     *UNIFIED_HEAP_SNAPSHOT_TEST_EPHEMERON_CONTAINER_REACHABLE_FROM_STACK_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUnifiedHeapSnapshotTestEphemeronContainerReachableFromStackTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UnifiedHeapSnapshotTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"UnifiedHeapSnapshotTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"EphemeronContainerReachableFromStack".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    511,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                511,
+            ))
+            .0,
             get_type_id_unified_heap_snapshot_test(),
-            SuiteApiResolver::<WithUnifiedHeapSnapshot>::get_set_up_case_or_suite(
+            SuiteApiResolver::<UnifiedHeapSnapshotTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
                 511,
             ),
-            SuiteApiResolver::<WithUnifiedHeapSnapshot>::get_tear_down_case_or_suite(
+            SuiteApiResolver::<UnifiedHeapSnapshotTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
                 511,
             ),
-            UniquePtrUnifiedHeapSnapshotTestEphemeronContainerReachableFromStackTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<UnifiedHeapSnapshotTestEphemeronContainerReachableFromStackTest>>(TestFactoryImplVtable::<UnifiedHeapSnapshotTestEphemeronContainerReachableFromStackTest>::new_unified_heap_snapshot_test_ephemeron_container_reachable_from_stack_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrUnifiedHeapSnapshotTestEphemeronContainerReachableFromStackTest::release(
+                &mut rt::scoped(
+                    make_unique::<
+                        TestFactoryImpl<UnifiedHeapSnapshotTestEphemeronContainerReachableFromStackTest>,
+                        UniquePtrUnifiedHeapSnapshotTestEphemeronContainerReachableFromStackTest,
+                    >(TestFactoryImpl::<
+                        UnifiedHeapSnapshotTestEphemeronContainerReachableFromStackTest,
+                    >::new_unified_heap_snapshot_test_ephemeron_container_reachable_from_stack_test(
+                    )),
+                )
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -3308,14 +2990,13 @@ pub unsafe fn start_unified_heap_snapshot_test_ephemeron_container_reachable_fro
 impl UnifiedHeapSnapshotTestEphemeronContainerReachableFromStackTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithUnifiedHeapSnapshot::construct(this as *mut WithUnifiedHeapSnapshot);
+        UnifiedHeapSnapshotTest::construct(this as *mut UnifiedHeapSnapshotTest);
         *(this as *mut *const rt::Table) =
-            &raw const UNIFIED_HEAP_SNAPSHOT_TEST_EPHEMERON_CONTAINER_REACHABLE_FROM_STACK_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(UNIFIED_HEAP_SNAPSHOT_TEST_EPHEMERON_CONTAINER_REACHABLE_FROM_STACK_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WithUnifiedHeapSnapshot::destroy(this as *mut WithUnifiedHeapSnapshot); }
+    pub unsafe fn destroy(this: *mut Self) { UnifiedHeapSnapshotTest::destroy(this as *mut UnifiedHeapSnapshotTest); }
 }
 
 #[repr(C)]
@@ -3352,15 +3033,23 @@ pub static UNIFIED_HEAP_SNAPSHOT_TEST_EPHEMERON_CONTAINER_REACHABLE_FROM_STACK_T
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UnifiedHeapSnapshotTestEphemeronContainerNotReachableFromStackTest {
-    pub base: WithUnifiedHeapSnapshot,
+    pub base: UnifiedHeapSnapshotTest,
 }
 
 impl UnifiedHeapSnapshotTestEphemeronContainerNotReachableFromStackTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::scoped!(VectorEphemeronKey, keys = VectorEphemeronKey::new());
-        rt::object!(container = BasicPersistent::<EphemeronContainer, StrongPersistentPolicy>::construct_ephemeron_container(create_ephemeron_container(&raw mut keys, WithUnifiedHeapVtable::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::allocation_handle(this as *mut WithUnifiedHeapVtable<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>)), SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_572_VALUE.p() })));
-        let snapshot = WithUnifiedHeapSnapshot::take_heap_snapshot(
-            this as *mut WithUnifiedHeapSnapshot,
+        rt::object!(
+            container = BasicPersistent::<EphemeronContainer, StrongPersistentPolicy>::construct_ephemeron_container(
+                create_ephemeron_container(
+                    &raw mut keys,
+                    UnifiedHeapTest::allocation_handle(this as *mut UnifiedHeapTest)
+                ),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_572_VALUE.p() })
+            )
+        );
+        let snapshot = UnifiedHeapSnapshotTest::take_heap_snapshot(
+            this as *mut UnifiedHeapSnapshotTest,
             EmbedderStackState::NoHeapPointers,
             HeapSnapshotMode::ExposeInternals,
         );
@@ -3396,7 +3085,15 @@ impl UnifiedHeapSnapshotTestEphemeronContainerNotReachableFromStackTest {
                 }
             }
         }
-        let backing_entry = get_entry_for::<EphemeronContainerBacking>(WithInternalIsolateMixin::<WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>>::isolate_test_with_platform_with_cpp_heap_with_isolate_mixin_with_isolate_scope_mixin(this as *const WithInternalIsolateMixin<WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>>), heap_snapshot, EphemeronContainer::backing(BasicPersistent::<EphemeronContainer, StrongPersistentPolicy>::arrow(container)));
+        let backing_entry = get_entry_for::<EphemeronContainerBacking>(
+            WithInternalIsolateMixinWithCppHeap::isolate_test_with_platform_with_cpp_heap(
+                this as *const WithInternalIsolateMixinWithCppHeap,
+            ),
+            heap_snapshot,
+            EphemeronContainer::backing(BasicPersistent::<EphemeronContainer, StrongPersistentPolicy>::arrow(
+                container,
+            )),
+        );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             cmp_helper_ne::<HeapEntry>(
@@ -3457,7 +3154,16 @@ impl UnifiedHeapSnapshotTestEphemeronContainerNotReachableFromStackTest {
             }
         }
         for i in 0..EphemeronContainerBacking::EPHEMERON_COUNT {
-            let key_entry = get_entry_for::<EphemeronKey>(WithInternalIsolateMixin::<WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>>::isolate_test_with_platform_with_cpp_heap_with_isolate_mixin_with_isolate_scope_mixin(this as *const WithInternalIsolateMixin<WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>>), heap_snapshot, EphemeronContainer::key(BasicPersistent::<EphemeronContainer, StrongPersistentPolicy>::arrow(container), i));
+            let key_entry = get_entry_for::<EphemeronKey>(
+                WithInternalIsolateMixinWithCppHeap::isolate_test_with_platform_with_cpp_heap(
+                    this as *const WithInternalIsolateMixinWithCppHeap,
+                ),
+                heap_snapshot,
+                EphemeronContainer::key(
+                    BasicPersistent::<EphemeronContainer, StrongPersistentPolicy>::arrow(container),
+                    i,
+                ),
+            );
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 cmp_helper_ne::<HeapEntry>(
@@ -3486,7 +3192,16 @@ impl UnifiedHeapSnapshotTestEphemeronContainerNotReachableFromStackTest {
                     return;
                 }
             }
-            let value_entry = get_entry_for::<EphemeronValue>(WithInternalIsolateMixin::<WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>>::isolate_test_with_platform_with_cpp_heap_with_isolate_mixin_with_isolate_scope_mixin(this as *const WithInternalIsolateMixin<WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>>), heap_snapshot, EphemeronContainer::value(BasicPersistent::<EphemeronContainer, StrongPersistentPolicy>::arrow(container), i));
+            let value_entry = get_entry_for::<EphemeronValue>(
+                WithInternalIsolateMixinWithCppHeap::isolate_test_with_platform_with_cpp_heap(
+                    this as *const WithInternalIsolateMixinWithCppHeap,
+                ),
+                heap_snapshot,
+                EphemeronContainer::value(
+                    BasicPersistent::<EphemeronContainer, StrongPersistentPolicy>::arrow(container),
+                    i,
+                ),
+            );
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 cmp_helper_ne::<HeapEntry>(
@@ -3515,21 +3230,21 @@ impl UnifiedHeapSnapshotTestEphemeronContainerNotReachableFromStackTest {
                     return;
                 }
             }
-            rt::object!(expected_name = basic_stringstream::construct());
+            rt::object!(expected_name = stringstream::construct());
             print_str(
-                basic_ostream::shl_u32(
+                ostream::shl_u32(
                     print_str(
-                        basic_ostream::shl_u32(
+                        ostream::shl_u32(
                             print_str(
                                 print_str(
                                     print_str(
-                                        basic_ostream::shl_u32(
+                                        ostream::shl_u32(
                                             print_str(
                                                 print_str(
                                                     print_str(
                                                         (expected_name as *mut u8)
-                                                            .add(offset_of!(basic_stringstream, vptr_16))
-                                                            as *mut basic_ostream,
+                                                            .add(offset_of!(stringstream, vptr_16))
+                                                            as *mut ostream,
                                                         c" / part of key (".as_ptr(),
                                                     ),
                                                     HeapEntry::name(key_entry),
@@ -3613,14 +3328,15 @@ impl UnifiedHeapSnapshotTestEphemeronContainerNotReachableFromStackTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = {
-                        rt::temp!(t, basic_string<i8>);
+                        rt::temp!(t, string);
                         AssertionResultExpectation {
                             assertion_result: AssertionResult::from_bool(
-                                basic_string_view::<i8, CharTraitsI8>::from_s(HeapGraphEdge::name(key_to_value))
-                                    .ends_with(<basic_string<i8>>::to_string_view({
-                                        basic_stringstream::str(t.p(), expected_name);
+                                string_view::from_s(HeapGraphEdge::name(key_to_value)).ends_with(
+                                    string::to_string_view({
+                                        stringstream::str(t.p(), expected_name);
                                         t.live()
-                                    })),
+                                    }),
+                                ),
                             ),
                             expected_result: true,
                         }
@@ -3629,21 +3345,16 @@ impl UnifiedHeapSnapshotTestEphemeronContainerNotReachableFromStackTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc"
-                                    .as_ptr(),
-                                __size: 68,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc"),
                             617,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -3719,14 +3430,15 @@ impl UnifiedHeapSnapshotTestEphemeronContainerNotReachableFromStackTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = {
-                        rt::temp!(t, basic_string<i8>);
+                        rt::temp!(t, string);
                         AssertionResultExpectation {
                             assertion_result: AssertionResult::from_bool(
-                                basic_string_view::<i8, CharTraitsI8>::from_s(HeapGraphEdge::name(backing_to_value))
-                                    .ends_with(<basic_string<i8>>::to_string_view({
-                                        basic_stringstream::str(t.p(), expected_name);
+                                string_view::from_s(HeapGraphEdge::name(backing_to_value)).ends_with(
+                                    string::to_string_view({
+                                        stringstream::str(t.p(), expected_name);
                                         t.live()
-                                    })),
+                                    }),
+                                ),
                             ),
                             expected_result: true,
                         }
@@ -3735,21 +3447,16 @@ impl UnifiedHeapSnapshotTestEphemeronContainerNotReachableFromStackTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc"
-                                    .as_ptr(),
-                                __size: 68,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc"),
                             625,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -3775,59 +3482,20 @@ pub static UNIFIED_HEAP_SNAPSHOT_TEST_EPHEMERON_CONTAINER_NOT_REACHABLE_FROM_STA
 
 pub unsafe fn start_unified_heap_snapshot_test_ephemeron_container_not_reachable_from_stack_test_test_info() {
     *UNIFIED_HEAP_SNAPSHOT_TEST_EPHEMERON_CONTAINER_NOT_REACHABLE_FROM_STACK_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUnifiedHeapSnapshotTestEphemeronContainerNotReachableFromStackTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UnifiedHeapSnapshotTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"EphemeronContainerNotReachableFromStack".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    577,
-                );
-                t_2.live()
-            },
-            get_type_id_unified_heap_snapshot_test(),
-            SuiteApiResolver::<WithUnifiedHeapSnapshot>::get_set_up_case_or_suite(
-                c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                577,
-            ),
-            SuiteApiResolver::<WithUnifiedHeapSnapshot>::get_tear_down_case_or_suite(
-                c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                577,
-            ),
-            UniquePtrUnifiedHeapSnapshotTestEphemeronContainerNotReachableFromStackTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<UnifiedHeapSnapshotTestEphemeronContainerNotReachableFromStackTest>>(TestFactoryImplVtable::<UnifiedHeapSnapshotTestEphemeronContainerNotReachableFromStackTest>::new_unified_heap_snapshot_test_ephemeron_container_not_reachable_from_stack_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"UnifiedHeapSnapshotTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"EphemeronContainerNotReachableFromStack".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 577)).0, get_type_id_unified_heap_snapshot_test(), SuiteApiResolver::<UnifiedHeapSnapshotTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(), 577), SuiteApiResolver::<UnifiedHeapSnapshotTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(), 577), UniquePtrUnifiedHeapSnapshotTestEphemeronContainerNotReachableFromStackTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<UnifiedHeapSnapshotTestEphemeronContainerNotReachableFromStackTest>, UniquePtrUnifiedHeapSnapshotTestEphemeronContainerNotReachableFromStackTest>(TestFactoryImpl::<UnifiedHeapSnapshotTestEphemeronContainerNotReachableFromStackTest>::new_unified_heap_snapshot_test_ephemeron_container_not_reachable_from_stack_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl UnifiedHeapSnapshotTestEphemeronContainerNotReachableFromStackTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithUnifiedHeapSnapshot::construct(this as *mut WithUnifiedHeapSnapshot);
+        UnifiedHeapSnapshotTest::construct(this as *mut UnifiedHeapSnapshotTest);
         *(this as *mut *const rt::Table) =
-            &raw const UNIFIED_HEAP_SNAPSHOT_TEST_EPHEMERON_CONTAINER_NOT_REACHABLE_FROM_STACK_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(UNIFIED_HEAP_SNAPSHOT_TEST_EPHEMERON_CONTAINER_NOT_REACHABLE_FROM_STACK_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WithUnifiedHeapSnapshot::destroy(this as *mut WithUnifiedHeapSnapshot); }
+    pub unsafe fn destroy(this: *mut Self) { UnifiedHeapSnapshotTest::destroy(this as *mut UnifiedHeapSnapshotTest); }
 }
 
 #[repr(C)]
@@ -3864,17 +3532,20 @@ pub static UNIFIED_HEAP_SNAPSHOT_TEST_EPHEMERON_CONTAINER_NOT_REACHABLE_FROM_STA
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UnifiedHeapSnapshotTestRetainedByCppStackRootTracedReferenceTest {
-    pub base: WithUnifiedHeapSnapshot,
+    pub base: UnifiedHeapSnapshotTest,
 }
 
 impl UnifiedHeapSnapshotTestRetainedByCppStackRootTracedReferenceTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-            this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin::<
+            WithCppHeap<TestWithPlatform>,
+            { CountersMode::NoCounters as u32 },
+        >::v8_isolate(
+            this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
         )));
         let context = Context::make(
-            WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+            WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             ),
             std::ptr::null_mut::<ExtensionConfiguration>(),
             MaybeLocal::<ObjectTemplate>::new(),
@@ -3887,16 +3558,21 @@ impl UnifiedHeapSnapshotTestRetainedByCppStackRootTracedReferenceTest {
         rt::object!(context_scope = ContextScope::construct(context));
         rt::local!(
             traced = TracedReference::<Object>::construct_with_isolate(
-                WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-                    this as *const WithIsolateMixinTestWithPlatformWithCppHeap
+                WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                    this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>
                 ),
-                Object::make(WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-                    this as *const WithIsolateMixinTestWithPlatformWithCppHeap
-                ))
+                Object::make(
+                    WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                        this as *const WithIsolateMixin<
+                            WithCppHeap<TestWithPlatform>,
+                            { CountersMode::NoCounters as u32 },
+                        >
+                    )
+                )
             )
         );
-        let snapshot = WithUnifiedHeapSnapshot::take_heap_snapshot(
-            this as *mut WithUnifiedHeapSnapshot,
+        let snapshot = UnifiedHeapSnapshotTest::take_heap_snapshot(
+            this as *mut UnifiedHeapSnapshotTest,
             EmbedderStackState::MayContainHeapPointers,
             HeapSnapshotMode::ExposeInternals,
         );
@@ -3911,20 +3587,16 @@ impl UnifiedHeapSnapshotTestRetainedByCppStackRootTracedReferenceTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                            __size: 68,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc"),
                         639,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3942,61 +3614,41 @@ impl UnifiedHeapSnapshotTestRetainedByCppStackRootTracedReferenceTest {
         {
             rt::scoped!(
                 AssertionResultExpectation,
-                gtest_are_ = {
-                    rt::temp!(t, [basic_string<i8>; 3]);
-                    rt::temp!(t_2, VectorStringAllocator);
-                    VectorStringAllocator::construct_from_initializer_list_string_basic_string(
-                        t_2.p(),
-                        initializer_list::<basic_string<i8>> {
-                            __begin: {
-                                let a = t.p() as *mut basic_string<i8>;
-                                <basic_string<i8>>::construct_with_s(
-                                    a,
-                                    EXPECTED_GC_ROOTS_NAME.p() as *const i8,
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                <basic_string<i8>>::construct_with_s(
-                                    a.add(1),
-                                    EXPECTED_CPP_STACK_TRACED_HANDLES_NAME.p() as *const i8,
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                <basic_string<i8>>::construct_with_s(
-                                    a.add(2),
-                                    c"Object".as_ptr(),
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                t.live()
-                            } as *const basic_string<i8>,
-                            __size: 3,
-                        },
-                    );
-                    AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(contains_retaining_path(
-                            snapshot,
-                            t_2.live(),
-                            false,
-                        )),
-                        expected_result: true,
-                    }
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(contains_retaining_path(
+                        snapshot,
+                        &mut rt::scoped(vector::<string, allocator<string>>::from_initializer_list_initializer_list_2(
+                            initializer_list::<string>::of(
+                                &rt::scoped([
+                                    string::with_s(EXPECTED_GC_ROOTS_NAME.p() as *const i8, rt::zeroed!(allocator<i8>)),
+                                    string::with_s(
+                                        EXPECTED_CPP_STACK_TRACED_HANDLES_NAME.p() as *const i8,
+                                        rt::zeroed!(allocator<i8>)
+                                    ),
+                                    string::with_s(c"Object".as_ptr(), rt::zeroed!(allocator<i8>))
+                                ])
+                                .0
+                            )
+                        ))
+                        .0,
+                        false
+                    )),
+                    expected_result: true
                 }
             );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                            __size: 68,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc"),
                         642,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"ContainsRetainingPath( *snapshot, {kExpectedGCRootsName, kExpectedCppStackTracedHandlesName, \"Object\"})".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_2.live()
                         }),
@@ -4014,59 +3666,20 @@ pub static UNIFIED_HEAP_SNAPSHOT_TEST_RETAINED_BY_CPP_STACK_ROOT_TRACED_REFERENC
 
 pub unsafe fn start_unified_heap_snapshot_test_retained_by_cpp_stack_root_traced_reference_test_test_info() {
     *UNIFIED_HEAP_SNAPSHOT_TEST_RETAINED_BY_CPP_STACK_ROOT_TRACED_REFERENCE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUnifiedHeapSnapshotTestRetainedByCppStackRootTracedReferenceTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UnifiedHeapSnapshotTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RetainedByCppStackRootTracedReference".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    629,
-                );
-                t_2.live()
-            },
-            get_type_id_unified_heap_snapshot_test(),
-            SuiteApiResolver::<WithUnifiedHeapSnapshot>::get_set_up_case_or_suite(
-                c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                629,
-            ),
-            SuiteApiResolver::<WithUnifiedHeapSnapshot>::get_tear_down_case_or_suite(
-                c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                629,
-            ),
-            UniquePtrUnifiedHeapSnapshotTestRetainedByCppStackRootTracedReferenceTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<UnifiedHeapSnapshotTestRetainedByCppStackRootTracedReferenceTest>>(TestFactoryImplVtable::<UnifiedHeapSnapshotTestRetainedByCppStackRootTracedReferenceTest>::new_unified_heap_snapshot_test_retained_by_cpp_stack_root_traced_reference_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"UnifiedHeapSnapshotTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RetainedByCppStackRootTracedReference".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 629)).0, get_type_id_unified_heap_snapshot_test(), SuiteApiResolver::<UnifiedHeapSnapshotTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(), 629), SuiteApiResolver::<UnifiedHeapSnapshotTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(), 629), UniquePtrUnifiedHeapSnapshotTestRetainedByCppStackRootTracedReferenceTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<UnifiedHeapSnapshotTestRetainedByCppStackRootTracedReferenceTest>, UniquePtrUnifiedHeapSnapshotTestRetainedByCppStackRootTracedReferenceTest>(TestFactoryImpl::<UnifiedHeapSnapshotTestRetainedByCppStackRootTracedReferenceTest>::new_unified_heap_snapshot_test_retained_by_cpp_stack_root_traced_reference_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl UnifiedHeapSnapshotTestRetainedByCppStackRootTracedReferenceTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithUnifiedHeapSnapshot::construct(this as *mut WithUnifiedHeapSnapshot);
+        UnifiedHeapSnapshotTest::construct(this as *mut UnifiedHeapSnapshotTest);
         *(this as *mut *const rt::Table) =
-            &raw const UNIFIED_HEAP_SNAPSHOT_TEST_RETAINED_BY_CPP_STACK_ROOT_TRACED_REFERENCE_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(UNIFIED_HEAP_SNAPSHOT_TEST_RETAINED_BY_CPP_STACK_ROOT_TRACED_REFERENCE_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WithUnifiedHeapSnapshot::destroy(this as *mut WithUnifiedHeapSnapshot); }
+    pub unsafe fn destroy(this: *mut Self) { UnifiedHeapSnapshotTest::destroy(this as *mut UnifiedHeapSnapshotTest); }
 }
 
 #[repr(C)]
@@ -4111,15 +3724,12 @@ impl GCedWithTracedReference {
     pub unsafe fn new() -> Self { Self { v8_object: TracedReference::<Object>::new() } }
 }
 
-impl New for GCedWithTracedReference {
-    #[inline(always)]
-    unsafe fn new() -> Self { GCedWithTracedReference::new() }
-}
+rt::forward!(GCedWithTracedReference as New: new() -> Self = Self::new);
 
 impl GCedWithTracedReference {
     #[inline]
     pub unsafe fn trace(this: *const Self, v: *mut Visitor) {
-        Visitor::trace_object::<TracedReference<Object>, TraceTrait<TracedReference<Object>>>(
+        Visitor::trace_object::<TracedReference<Object>, TraceTraitTracedReference<TracedReference<Object>>>(
             v,
             &raw const (*this).v8_object,
         );
@@ -4129,17 +3739,20 @@ impl GCedWithTracedReference {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UnifiedHeapSnapshotTestNoWeakTracedReferenceTest {
-    pub base: WithUnifiedHeapSnapshot,
+    pub base: UnifiedHeapSnapshotTest,
 }
 
 impl UnifiedHeapSnapshotTestNoWeakTracedReferenceTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-            this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin::<
+            WithCppHeap<TestWithPlatform>,
+            { CountersMode::NoCounters as u32 },
+        >::v8_isolate(
+            this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
         )));
         let context = Context::make(
-            WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+            WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             ),
             std::ptr::null_mut::<ExtensionConfiguration>(),
             MaybeLocal::<ObjectTemplate>::new(),
@@ -4151,18 +3764,27 @@ impl UnifiedHeapSnapshotTestNoWeakTracedReferenceTest {
         );
         rt::object!(context_scope = ContextScope::construct(context));
         let mut gced: *mut GCedWithTracedReference = std::ptr::null_mut::<GCedWithTracedReference>();
-        rt::store_volatile(&raw mut gced, make_garbage_collected::<GCedWithTracedReference, MakeGarbageCollectedTraitInternalAllocationDispatcher<GCedWithTracedReference, { CanContainMixins::No as i32 }>, 0>(WithUnifiedHeapVtable::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::allocation_handle(this as *mut WithUnifiedHeapVtable<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>)));
+        rt::store_volatile(
+            &raw mut gced,
+            make_garbage_collected::<
+                GCedWithTracedReference,
+                AllocationDispatcher<GCedWithTracedReference, { CanContainMixins::No as i32 }>,
+                0,
+            >(UnifiedHeapTest::allocation_handle(this as *mut UnifiedHeapTest)),
+        );
         TracedReference::<Object>::reset(
             &raw mut (*rt::load_volatile::<*mut GCedWithTracedReference>(&raw mut gced)).v8_object,
-            WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+            WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             ),
-            &Object::make(WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
-            )),
+            &Object::make(
+                WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                    this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+                ),
+            ),
         );
-        let snapshot = WithUnifiedHeapSnapshot::take_heap_snapshot(
-            this as *mut WithUnifiedHeapSnapshot,
+        let snapshot = UnifiedHeapSnapshotTest::take_heap_snapshot(
+            this as *mut UnifiedHeapSnapshotTest,
             EmbedderStackState::NoHeapPointers,
             HeapSnapshotMode::ExposeInternals,
         );
@@ -4177,20 +3799,16 @@ impl UnifiedHeapSnapshotTestNoWeakTracedReferenceTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                            __size: 68,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc"),
                         668,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4208,61 +3826,41 @@ impl UnifiedHeapSnapshotTestNoWeakTracedReferenceTest {
         {
             rt::scoped!(
                 AssertionResultExpectation,
-                gtest_are_ = {
-                    rt::temp!(t, [basic_string<i8>; 3]);
-                    rt::temp!(t_2, VectorStringAllocator);
-                    VectorStringAllocator::construct_from_initializer_list_string_basic_string(
-                        t_2.p(),
-                        initializer_list::<basic_string<i8>> {
-                            __begin: {
-                                let a = t.p() as *mut basic_string<i8>;
-                                <basic_string<i8>>::construct_with_s(
-                                    a,
-                                    EXPECTED_GC_ROOTS_NAME.p() as *const i8,
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                <basic_string<i8>>::construct_with_s(
-                                    a.add(1),
-                                    EXPECTED_CPP_STACK_TRACED_HANDLES_NAME.p() as *const i8,
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                <basic_string<i8>>::construct_with_s(
-                                    a.add(2),
-                                    c"Object".as_ptr(),
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                t.live()
-                            } as *const basic_string<i8>,
-                            __size: 3,
-                        },
-                    );
-                    AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(contains_retaining_path(
-                            snapshot,
-                            t_2.live(),
-                            false,
-                        )),
-                        expected_result: false,
-                    }
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(contains_retaining_path(
+                        snapshot,
+                        &mut rt::scoped(vector::<string, allocator<string>>::from_initializer_list_initializer_list_2(
+                            initializer_list::<string>::of(
+                                &rt::scoped([
+                                    string::with_s(EXPECTED_GC_ROOTS_NAME.p() as *const i8, rt::zeroed!(allocator<i8>)),
+                                    string::with_s(
+                                        EXPECTED_CPP_STACK_TRACED_HANDLES_NAME.p() as *const i8,
+                                        rt::zeroed!(allocator<i8>)
+                                    ),
+                                    string::with_s(c"Object".as_ptr(), rt::zeroed!(allocator<i8>))
+                                ])
+                                .0
+                            )
+                        ))
+                        .0,
+                        false
+                    )),
+                    expected_result: false
                 }
             );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                            __size: 68,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc"),
                         671,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"ContainsRetainingPath( *snapshot, {kExpectedGCRootsName, kExpectedCppStackTracedHandlesName, \"Object\"})".as_ptr(), c"true".as_ptr(), c"false".as_ptr());
                             t_2.live()
                         }),
@@ -4274,61 +3872,38 @@ impl UnifiedHeapSnapshotTestNoWeakTracedReferenceTest {
         {
             rt::scoped!(
                 AssertionResultExpectation,
-                gtest_are_ = {
-                    rt::temp!(t, [basic_string<i8>; 3]);
-                    rt::temp!(t_2, VectorStringAllocator);
-                    VectorStringAllocator::construct_from_initializer_list_string_basic_string(
-                        t_2.p(),
-                        initializer_list::<basic_string<i8>> {
-                            __begin: {
-                                let a = t.p() as *mut basic_string<i8>;
-                                <basic_string<i8>>::construct_with_s(
-                                    a,
-                                    EXPECTED_GC_ROOTS_NAME.p() as *const i8,
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                <basic_string<i8>>::construct_with_s(
-                                    a.add(1),
-                                    c"(Traced handles)".as_ptr(),
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                <basic_string<i8>>::construct_with_s(
-                                    a.add(2),
-                                    c"Object".as_ptr(),
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                t.live()
-                            } as *const basic_string<i8>,
-                            __size: 3,
-                        },
-                    );
-                    AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(contains_retaining_path(
-                            snapshot,
-                            t_2.live(),
-                            false,
-                        )),
-                        expected_result: false,
-                    }
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(contains_retaining_path(
+                        snapshot,
+                        &mut rt::scoped(vector::<string, allocator<string>>::from_initializer_list_initializer_list_2(
+                            initializer_list::<string>::of(
+                                &rt::scoped([
+                                    string::with_s(EXPECTED_GC_ROOTS_NAME.p() as *const i8, rt::zeroed!(allocator<i8>)),
+                                    string::with_s(c"(Traced handles)".as_ptr(), rt::zeroed!(allocator<i8>)),
+                                    string::with_s(c"Object".as_ptr(), rt::zeroed!(allocator<i8>))
+                                ])
+                                .0
+                            )
+                        ))
+                        .0,
+                        false
+                    )),
+                    expected_result: false
                 }
             );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                            __size: 68,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc"),
                         673,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"ContainsRetainingPath( *snapshot, {kExpectedGCRootsName, \"(Traced handles)\", \"Object\"})".as_ptr(), c"true".as_ptr(), c"false".as_ptr());
                             t_2.live()
                         }),
@@ -4345,58 +3920,19 @@ pub static UNIFIED_HEAP_SNAPSHOT_TEST_NO_WEAK_TRACED_REFERENCE_TEST_TEST_INFO: r
 
 pub unsafe fn start_unified_heap_snapshot_test_no_weak_traced_reference_test_test_info() {
     *UNIFIED_HEAP_SNAPSHOT_TEST_NO_WEAK_TRACED_REFERENCE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUnifiedHeapSnapshotTestNoWeakTracedReferenceTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UnifiedHeapSnapshotTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"NoWeakTracedReference".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    657,
-                );
-                t_2.live()
-            },
-            get_type_id_unified_heap_snapshot_test(),
-            SuiteApiResolver::<WithUnifiedHeapSnapshot>::get_set_up_case_or_suite(
-                c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                657,
-            ),
-            SuiteApiResolver::<WithUnifiedHeapSnapshot>::get_tear_down_case_or_suite(
-                c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                657,
-            ),
-            UniquePtrUnifiedHeapSnapshotTestNoWeakTracedReferenceTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<UnifiedHeapSnapshotTestNoWeakTracedReferenceTest>>(TestFactoryImplVtable::<UnifiedHeapSnapshotTestNoWeakTracedReferenceTest>::new_unified_heap_snapshot_test_no_weak_traced_reference_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"UnifiedHeapSnapshotTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NoWeakTracedReference".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 657)).0, get_type_id_unified_heap_snapshot_test(), SuiteApiResolver::<UnifiedHeapSnapshotTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(), 657), SuiteApiResolver::<UnifiedHeapSnapshotTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(), 657), UniquePtrUnifiedHeapSnapshotTestNoWeakTracedReferenceTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<UnifiedHeapSnapshotTestNoWeakTracedReferenceTest>, UniquePtrUnifiedHeapSnapshotTestNoWeakTracedReferenceTest>(TestFactoryImpl::<UnifiedHeapSnapshotTestNoWeakTracedReferenceTest>::new_unified_heap_snapshot_test_no_weak_traced_reference_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl UnifiedHeapSnapshotTestNoWeakTracedReferenceTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithUnifiedHeapSnapshot::construct(this as *mut WithUnifiedHeapSnapshot);
-        *(this as *mut *const rt::Table) =
-            &raw const UNIFIED_HEAP_SNAPSHOT_TEST_NO_WEAK_TRACED_REFERENCE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        UnifiedHeapSnapshotTest::construct(this as *mut UnifiedHeapSnapshotTest);
+        *(this as *mut *const rt::Table) = rt::table!(UNIFIED_HEAP_SNAPSHOT_TEST_NO_WEAK_TRACED_REFERENCE_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WithUnifiedHeapSnapshot::destroy(this as *mut WithUnifiedHeapSnapshot); }
+    pub unsafe fn destroy(this: *mut Self) { UnifiedHeapSnapshotTest::destroy(this as *mut UnifiedHeapSnapshotTest); }
 }
 
 #[repr(C)]
@@ -4431,14 +3967,23 @@ pub static UNIFIED_HEAP_SNAPSHOT_TEST_NO_WEAK_TRACED_REFERENCE_TEST_VTABLE: rt::
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UnifiedHeapSnapshotTestRetainingUnnamedTypeWithInternalDetailsTest {
-    pub base: WithUnifiedHeapSnapshot,
+    pub base: UnifiedHeapSnapshotTest,
 }
 
 impl UnifiedHeapSnapshotTestRetainingUnnamedTypeWithInternalDetailsTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::object!(base_without_name = BasicPersistent::<BaseWithoutName, StrongPersistentPolicy>::construct_base_without_name(make_garbage_collected::<BaseWithoutName, MakeGarbageCollectedTraitInternalAllocationDispatcher<BaseWithoutName, { CanContainMixins::No as i32 }>, 0>(WithUnifiedHeapVtable::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::allocation_handle(this as *mut WithUnifiedHeapVtable<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>)), SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_112_VALUE.p() })));
-        let snapshot = WithUnifiedHeapSnapshot::take_heap_snapshot(
-            this as *mut WithUnifiedHeapSnapshot,
+        rt::object!(
+            base_without_name = BasicPersistent::<BaseWithoutName, StrongPersistentPolicy>::construct_base_without_name(
+                make_garbage_collected::<
+                    BaseWithoutName,
+                    AllocationDispatcher<BaseWithoutName, { CanContainMixins::No as i32 }>,
+                    0,
+                >(UnifiedHeapTest::allocation_handle(this as *mut UnifiedHeapTest)),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_112_VALUE.p() })
+            )
+        );
+        let snapshot = UnifiedHeapSnapshotTest::take_heap_snapshot(
+            this as *mut UnifiedHeapSnapshotTest,
             EmbedderStackState::MayContainHeapPointers,
             HeapSnapshotMode::ExposeInternals,
         );
@@ -4453,20 +3998,16 @@ impl UnifiedHeapSnapshotTestRetainingUnnamedTypeWithInternalDetailsTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                            __size: 68,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc"),
                         680,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4484,61 +4025,41 @@ impl UnifiedHeapSnapshotTestRetainingUnnamedTypeWithInternalDetailsTest {
         {
             rt::scoped!(
                 AssertionResultExpectation,
-                gtest_are_ = {
-                    rt::temp!(t, [basic_string<i8>; 3]);
-                    rt::temp!(t_2, VectorStringAllocator);
-                    VectorStringAllocator::construct_from_initializer_list_string_basic_string(
-                        t_2.p(),
-                        initializer_list::<basic_string<i8>> {
-                            __begin: {
-                                let a = t.p() as *mut basic_string<i8>;
-                                <basic_string<i8>>::construct_with_s(
-                                    a,
-                                    EXPECTED_GC_ROOTS_NAME.p() as *const i8,
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                <basic_string<i8>>::construct_with_s(
-                                    a.add(1),
-                                    EXPECTED_CPP_ROOTS_NAME.p() as *const i8,
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                <basic_string<i8>>::construct_with_s(
-                                    a.add(2),
-                                    get_expected_name_base_without_name(),
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                t.live()
-                            } as *const basic_string<i8>,
-                            __size: 3,
-                        },
-                    );
-                    AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(contains_retaining_path(
-                            snapshot,
-                            t_2.live(),
-                            false,
-                        )),
-                        expected_result: true,
-                    }
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(contains_retaining_path(
+                        snapshot,
+                        &mut rt::scoped(vector::<string, allocator<string>>::from_initializer_list_initializer_list_2(
+                            initializer_list::<string>::of(
+                                &rt::scoped([
+                                    string::with_s(EXPECTED_GC_ROOTS_NAME.p() as *const i8, rt::zeroed!(allocator<i8>)),
+                                    string::with_s(
+                                        EXPECTED_CPP_ROOTS_NAME.p() as *const i8,
+                                        rt::zeroed!(allocator<i8>)
+                                    ),
+                                    string::with_s(get_expected_name_base_without_name(), rt::zeroed!(allocator<i8>))
+                                ])
+                                .0
+                            )
+                        ))
+                        .0,
+                        false
+                    )),
+                    expected_result: true
                 }
             );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                            __size: 68,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc"),
                         683,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"ContainsRetainingPath( *snapshot, {kExpectedGCRootsName, kExpectedCppRootsName, GetExpectedName<BaseWithoutName>()})".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_2.live()
                         }),
@@ -4590,59 +4111,20 @@ pub static UNIFIED_HEAP_SNAPSHOT_TEST_RETAINING_UNNAMED_TYPE_WITH_INTERNAL_DETAI
 
 pub unsafe fn start_unified_heap_snapshot_test_retaining_unnamed_type_with_internal_details_test_test_info() {
     *UNIFIED_HEAP_SNAPSHOT_TEST_RETAINING_UNNAMED_TYPE_WITH_INTERNAL_DETAILS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUnifiedHeapSnapshotTestRetainingUnnamedTypeWithInternalDetailsTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UnifiedHeapSnapshotTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RetainingUnnamedTypeWithInternalDetails".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    676,
-                );
-                t_2.live()
-            },
-            get_type_id_unified_heap_snapshot_test(),
-            SuiteApiResolver::<WithUnifiedHeapSnapshot>::get_set_up_case_or_suite(
-                c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                676,
-            ),
-            SuiteApiResolver::<WithUnifiedHeapSnapshot>::get_tear_down_case_or_suite(
-                c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                676,
-            ),
-            UniquePtrUnifiedHeapSnapshotTestRetainingUnnamedTypeWithInternalDetailsTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<UnifiedHeapSnapshotTestRetainingUnnamedTypeWithInternalDetailsTest>>(TestFactoryImplVtable::<UnifiedHeapSnapshotTestRetainingUnnamedTypeWithInternalDetailsTest>::new_unified_heap_snapshot_test_retaining_unnamed_type_with_internal_details_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"UnifiedHeapSnapshotTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RetainingUnnamedTypeWithInternalDetails".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 676)).0, get_type_id_unified_heap_snapshot_test(), SuiteApiResolver::<UnifiedHeapSnapshotTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(), 676), SuiteApiResolver::<UnifiedHeapSnapshotTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(), 676), UniquePtrUnifiedHeapSnapshotTestRetainingUnnamedTypeWithInternalDetailsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<UnifiedHeapSnapshotTestRetainingUnnamedTypeWithInternalDetailsTest>, UniquePtrUnifiedHeapSnapshotTestRetainingUnnamedTypeWithInternalDetailsTest>(TestFactoryImpl::<UnifiedHeapSnapshotTestRetainingUnnamedTypeWithInternalDetailsTest>::new_unified_heap_snapshot_test_retaining_unnamed_type_with_internal_details_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl UnifiedHeapSnapshotTestRetainingUnnamedTypeWithInternalDetailsTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithUnifiedHeapSnapshot::construct(this as *mut WithUnifiedHeapSnapshot);
+        UnifiedHeapSnapshotTest::construct(this as *mut UnifiedHeapSnapshotTest);
         *(this as *mut *const rt::Table) =
-            &raw const UNIFIED_HEAP_SNAPSHOT_TEST_RETAINING_UNNAMED_TYPE_WITH_INTERNAL_DETAILS_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(UNIFIED_HEAP_SNAPSHOT_TEST_RETAINING_UNNAMED_TYPE_WITH_INTERNAL_DETAILS_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WithUnifiedHeapSnapshot::destroy(this as *mut WithUnifiedHeapSnapshot); }
+    pub unsafe fn destroy(this: *mut Self) { UnifiedHeapSnapshotTest::destroy(this as *mut UnifiedHeapSnapshotTest); }
 }
 
 #[repr(C)]
@@ -4679,14 +4161,23 @@ pub static UNIFIED_HEAP_SNAPSHOT_TEST_RETAINING_UNNAMED_TYPE_WITH_INTERNAL_DETAI
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UnifiedHeapSnapshotTestRetainingUnnamedTypeWithoutInternalDetailsTest {
-    pub base: WithUnifiedHeapSnapshot,
+    pub base: UnifiedHeapSnapshotTest,
 }
 
 impl UnifiedHeapSnapshotTestRetainingUnnamedTypeWithoutInternalDetailsTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::object!(base_without_name = BasicPersistent::<BaseWithoutName, StrongPersistentPolicy>::construct_base_without_name(make_garbage_collected::<BaseWithoutName, MakeGarbageCollectedTraitInternalAllocationDispatcher<BaseWithoutName, { CanContainMixins::No as i32 }>, 0>(WithUnifiedHeapVtable::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::allocation_handle(this as *mut WithUnifiedHeapVtable<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>)), SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_263_VALUE.p() })));
-        let snapshot = WithUnifiedHeapSnapshot::take_heap_snapshot(
-            this as *mut WithUnifiedHeapSnapshot,
+        rt::object!(
+            base_without_name = BasicPersistent::<BaseWithoutName, StrongPersistentPolicy>::construct_base_without_name(
+                make_garbage_collected::<
+                    BaseWithoutName,
+                    AllocationDispatcher<BaseWithoutName, { CanContainMixins::No as i32 }>,
+                    0,
+                >(UnifiedHeapTest::allocation_handle(this as *mut UnifiedHeapTest)),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_263_VALUE.p() })
+            )
+        );
+        let snapshot = UnifiedHeapSnapshotTest::take_heap_snapshot(
+            this as *mut UnifiedHeapSnapshotTest,
             EmbedderStackState::MayContainHeapPointers,
             HeapSnapshotMode::Regular,
         );
@@ -4701,20 +4192,16 @@ impl UnifiedHeapSnapshotTestRetainingUnnamedTypeWithoutInternalDetailsTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                            __size: 68,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc"),
                         695,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4729,72 +4216,7 @@ impl UnifiedHeapSnapshotTestRetainingUnnamedTypeWithoutInternalDetailsTest {
                 }
             }
         }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = {
-                    rt::temp!(t, [basic_string<i8>; 3]);
-                    rt::temp!(t_2, VectorStringAllocator);
-                    VectorStringAllocator::construct_from_initializer_list_string_basic_string(
-                        t_2.p(),
-                        initializer_list::<basic_string<i8>> {
-                            __begin: {
-                                let a = t.p() as *mut basic_string<i8>;
-                                <basic_string<i8>>::construct_with_s(
-                                    a,
-                                    EXPECTED_GC_ROOTS_NAME.p() as *const i8,
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                <basic_string<i8>>::construct_with_s(
-                                    a.add(1),
-                                    EXPECTED_CPP_ROOTS_NAME.p() as *const i8,
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                <basic_string<i8>>::construct_with_s(
-                                    a.add(2),
-                                    get_expected_name_base_without_name(),
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                t.live()
-                            } as *const basic_string<i8>,
-                            __size: 3,
-                        },
-                    );
-                    AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(contains_retaining_path(
-                            snapshot,
-                            t_2.live(),
-                            false,
-                        )),
-                        expected_result: true,
-                    }
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                            __size: 68,
-                            _of: std::marker::PhantomData,
-                        },
-                        698,
-                        <basic_string<i8>>::to_string_view({
-                            get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"ContainsRetainingPath( *snapshot, {kExpectedGCRootsName, kExpectedCppRootsName, GetExpectedName<BaseWithoutName>()})".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        expect_true!(contains_retaining_path(snapshot, &mut rt::scoped(vector::<string, allocator<string>>::from_initializer_list_initializer_list_2(initializer_list::<string>::of(&rt::scoped([string::with_s(EXPECTED_GC_ROOTS_NAME.p() as *const i8, rt::zeroed!(allocator<i8>)), string::with_s(EXPECTED_CPP_ROOTS_NAME.p() as *const i8, rt::zeroed!(allocator<i8>)), string::with_s(get_expected_name_base_without_name(), rt::zeroed!(allocator<i8>))]).0))).0, false), c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc", c"ContainsRetainingPath( *snapshot, {kExpectedGCRootsName, kExpectedCppRootsName, GetExpectedName<BaseWithoutName>()})");
         check_size(
             snapshot,
             get_expected_name_base_without_name(),
@@ -4838,59 +4260,20 @@ pub static UNIFIED_HEAP_SNAPSHOT_TEST_RETAINING_UNNAMED_TYPE_WITHOUT_INTERNAL_DE
 
 pub unsafe fn start_unified_heap_snapshot_test_retaining_unnamed_type_without_internal_details_test_test_info() {
     *UNIFIED_HEAP_SNAPSHOT_TEST_RETAINING_UNNAMED_TYPE_WITHOUT_INTERNAL_DETAILS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUnifiedHeapSnapshotTestRetainingUnnamedTypeWithoutInternalDetailsTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UnifiedHeapSnapshotTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RetainingUnnamedTypeWithoutInternalDetails".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    689,
-                );
-                t_2.live()
-            },
-            get_type_id_unified_heap_snapshot_test(),
-            SuiteApiResolver::<WithUnifiedHeapSnapshot>::get_set_up_case_or_suite(
-                c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                689,
-            ),
-            SuiteApiResolver::<WithUnifiedHeapSnapshot>::get_tear_down_case_or_suite(
-                c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                689,
-            ),
-            UniquePtrUnifiedHeapSnapshotTestRetainingUnnamedTypeWithoutInternalDetailsTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<UnifiedHeapSnapshotTestRetainingUnnamedTypeWithoutInternalDetailsTest>>(TestFactoryImplVtable::<UnifiedHeapSnapshotTestRetainingUnnamedTypeWithoutInternalDetailsTest>::new_unified_heap_snapshot_test_retaining_unnamed_type_without_internal_details_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"UnifiedHeapSnapshotTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RetainingUnnamedTypeWithoutInternalDetails".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 689)).0, get_type_id_unified_heap_snapshot_test(), SuiteApiResolver::<UnifiedHeapSnapshotTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(), 689), SuiteApiResolver::<UnifiedHeapSnapshotTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(), 689), UniquePtrUnifiedHeapSnapshotTestRetainingUnnamedTypeWithoutInternalDetailsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<UnifiedHeapSnapshotTestRetainingUnnamedTypeWithoutInternalDetailsTest>, UniquePtrUnifiedHeapSnapshotTestRetainingUnnamedTypeWithoutInternalDetailsTest>(TestFactoryImpl::<UnifiedHeapSnapshotTestRetainingUnnamedTypeWithoutInternalDetailsTest>::new_unified_heap_snapshot_test_retaining_unnamed_type_without_internal_details_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl UnifiedHeapSnapshotTestRetainingUnnamedTypeWithoutInternalDetailsTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithUnifiedHeapSnapshot::construct(this as *mut WithUnifiedHeapSnapshot);
+        UnifiedHeapSnapshotTest::construct(this as *mut UnifiedHeapSnapshotTest);
         *(this as *mut *const rt::Table) =
-            &raw const UNIFIED_HEAP_SNAPSHOT_TEST_RETAINING_UNNAMED_TYPE_WITHOUT_INTERNAL_DETAILS_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(UNIFIED_HEAP_SNAPSHOT_TEST_RETAINING_UNNAMED_TYPE_WITHOUT_INTERNAL_DETAILS_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WithUnifiedHeapSnapshot::destroy(this as *mut WithUnifiedHeapSnapshot); }
+    pub unsafe fn destroy(this: *mut Self) { UnifiedHeapSnapshotTest::destroy(this as *mut UnifiedHeapSnapshotTest); }
 }
 
 #[repr(C)]
@@ -4927,19 +4310,30 @@ pub static UNIFIED_HEAP_SNAPSHOT_TEST_RETAINING_UNNAMED_TYPE_WITHOUT_INTERNAL_DE
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UnifiedHeapSnapshotTestRetainingNamedThroughUnnamedTest {
-    pub base: WithUnifiedHeapSnapshot,
+    pub base: UnifiedHeapSnapshotTest,
 }
 
 impl UnifiedHeapSnapshotTestRetainingNamedThroughUnnamedTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::object!(base_without_name = BasicPersistent::<BaseWithoutName, StrongPersistentPolicy>::construct_base_without_name(make_garbage_collected::<BaseWithoutName, MakeGarbageCollectedTraitInternalAllocationDispatcher<BaseWithoutName, { CanContainMixins::No as i32 }>, 0>(WithUnifiedHeapVtable::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::allocation_handle(this as *mut WithUnifiedHeapVtable<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>)), SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_12_VALUE.p() })));
-        let a = make_garbage_collected::<GCed, MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(WithUnifiedHeapVtable::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::allocation_handle(this as *mut WithUnifiedHeapVtable<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>)) as *mut BaseWithoutName;
-        BasicMemberBaseWithoutName::assign_ptr(
+        rt::object!(
+            base_without_name = BasicPersistent::<BaseWithoutName, StrongPersistentPolicy>::construct_base_without_name(
+                make_garbage_collected::<
+                    BaseWithoutName,
+                    AllocationDispatcher<BaseWithoutName, { CanContainMixins::No as i32 }>,
+                    0,
+                >(UnifiedHeapTest::allocation_handle(this as *mut UnifiedHeapTest)),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_12_VALUE.p() })
+            )
+        );
+        let a = make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+            UnifiedHeapTest::allocation_handle(this as *mut UnifiedHeapTest),
+        ) as *mut BaseWithoutName;
+        <BasicMember<BaseWithoutName, StrongMemberTag, DijkstraWriteBarrierPolicy>>::assign_ptr(
             &raw mut (*BasicPersistent::<BaseWithoutName, StrongPersistentPolicy>::arrow(base_without_name)).next,
             a,
         );
-        let snapshot = WithUnifiedHeapSnapshot::take_heap_snapshot(
-            this as *mut WithUnifiedHeapSnapshot,
+        let snapshot = UnifiedHeapSnapshotTest::take_heap_snapshot(
+            this as *mut UnifiedHeapSnapshotTest,
             EmbedderStackState::MayContainHeapPointers,
             HeapSnapshotMode::Regular,
         );
@@ -4954,20 +4348,16 @@ impl UnifiedHeapSnapshotTestRetainingNamedThroughUnnamedTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a_2 = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                            __size: 68,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc"),
                         712,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4985,66 +4375,42 @@ impl UnifiedHeapSnapshotTestRetainingNamedThroughUnnamedTest {
         {
             rt::scoped!(
                 AssertionResultExpectation,
-                gtest_are_ = {
-                    rt::temp!(t, [basic_string<i8>; 4]);
-                    rt::temp!(t_2, VectorStringAllocator);
-                    VectorStringAllocator::construct_from_initializer_list_string_basic_string(
-                        t_2.p(),
-                        initializer_list::<basic_string<i8>> {
-                            __begin: {
-                                let a_2 = t.p() as *mut basic_string<i8>;
-                                <basic_string<i8>>::construct_with_s(
-                                    a_2,
-                                    EXPECTED_GC_ROOTS_NAME.p() as *const i8,
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                <basic_string<i8>>::construct_with_s(
-                                    a_2.add(1),
-                                    EXPECTED_CPP_ROOTS_NAME.p() as *const i8,
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                <basic_string<i8>>::construct_with_s(
-                                    a_2.add(2),
-                                    get_expected_name_base_without_name(),
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                <basic_string<i8>>::construct_with_s(
-                                    a_2.add(3),
-                                    get_expected_name_g_ced(),
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                t.live()
-                            } as *const basic_string<i8>,
-                            __size: 4,
-                        },
-                    );
-                    AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(contains_retaining_path(
-                            snapshot,
-                            t_2.live(),
-                            false,
-                        )),
-                        expected_result: true,
-                    }
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(contains_retaining_path(
+                        snapshot,
+                        &mut rt::scoped(vector::<string, allocator<string>>::from_initializer_list_initializer_list_2(
+                            initializer_list::<string>::of(
+                                &rt::scoped([
+                                    string::with_s(EXPECTED_GC_ROOTS_NAME.p() as *const i8, rt::zeroed!(allocator<i8>)),
+                                    string::with_s(
+                                        EXPECTED_CPP_ROOTS_NAME.p() as *const i8,
+                                        rt::zeroed!(allocator<i8>)
+                                    ),
+                                    string::with_s(get_expected_name_base_without_name(), rt::zeroed!(allocator<i8>)),
+                                    string::with_s(get_expected_name_g_ced(), rt::zeroed!(allocator<i8>))
+                                ])
+                                .0
+                            )
+                        ))
+                        .0,
+                        false
+                    )),
+                    expected_result: true
                 }
             );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a_2 = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                            __size: 68,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc"),
                         716,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"ContainsRetainingPath( *snapshot, {kExpectedGCRootsName, kExpectedCppRootsName, GetExpectedName<BaseWithoutName>(), GetExpectedName<GCed>()})".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_2.live()
                         }),
@@ -5063,9 +4429,12 @@ impl UnifiedHeapSnapshotTestRetainingNamedThroughUnnamedTest {
         check_size(
             snapshot,
             get_expected_name_g_ced(),
-            get_cpp_size::<BaseWithoutName>(BasicMemberBaseWithoutName::get(
-                &raw const (*BasicPersistent::<BaseWithoutName, StrongPersistentPolicy>::arrow(base_without_name)).next,
-            )),
+            get_cpp_size::<BaseWithoutName>(
+                <BasicMember<BaseWithoutName, StrongMemberTag, DijkstraWriteBarrierPolicy>>::get(
+                    &raw const (*BasicPersistent::<BaseWithoutName, StrongPersistentPolicy>::arrow(base_without_name))
+                        .next,
+                ),
+            ),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -5102,44 +4471,39 @@ pub static UNIFIED_HEAP_SNAPSHOT_TEST_RETAINING_NAMED_THROUGH_UNNAMED_TEST_TEST_
 
 pub unsafe fn start_unified_heap_snapshot_test_retaining_named_through_unnamed_test_test_info() {
     *UNIFIED_HEAP_SNAPSHOT_TEST_RETAINING_NAMED_THROUGH_UNNAMED_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUnifiedHeapSnapshotTestRetainingNamedThroughUnnamedTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UnifiedHeapSnapshotTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"UnifiedHeapSnapshotTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"RetainingNamedThroughUnnamed".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    704,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                704,
+            ))
+            .0,
             get_type_id_unified_heap_snapshot_test(),
-            SuiteApiResolver::<WithUnifiedHeapSnapshot>::get_set_up_case_or_suite(
+            SuiteApiResolver::<UnifiedHeapSnapshotTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
                 704,
             ),
-            SuiteApiResolver::<WithUnifiedHeapSnapshot>::get_tear_down_case_or_suite(
+            SuiteApiResolver::<UnifiedHeapSnapshotTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
                 704,
             ),
-            UniquePtrUnifiedHeapSnapshotTestRetainingNamedThroughUnnamedTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<UnifiedHeapSnapshotTestRetainingNamedThroughUnnamedTest>>(TestFactoryImplVtable::<UnifiedHeapSnapshotTestRetainingNamedThroughUnnamedTest>::new_unified_heap_snapshot_test_retaining_named_through_unnamed_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrUnifiedHeapSnapshotTestRetainingNamedThroughUnnamedTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<UnifiedHeapSnapshotTestRetainingNamedThroughUnnamedTest>,
+                    UniquePtrUnifiedHeapSnapshotTestRetainingNamedThroughUnnamedTest,
+                >(TestFactoryImpl::<
+                    UnifiedHeapSnapshotTestRetainingNamedThroughUnnamedTest,
+                >::new_unified_heap_snapshot_test_retaining_named_through_unnamed_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -5147,14 +4511,13 @@ pub unsafe fn start_unified_heap_snapshot_test_retaining_named_through_unnamed_t
 impl UnifiedHeapSnapshotTestRetainingNamedThroughUnnamedTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithUnifiedHeapSnapshot::construct(this as *mut WithUnifiedHeapSnapshot);
+        UnifiedHeapSnapshotTest::construct(this as *mut UnifiedHeapSnapshotTest);
         *(this as *mut *const rt::Table) =
-            &raw const UNIFIED_HEAP_SNAPSHOT_TEST_RETAINING_NAMED_THROUGH_UNNAMED_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(UNIFIED_HEAP_SNAPSHOT_TEST_RETAINING_NAMED_THROUGH_UNNAMED_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WithUnifiedHeapSnapshot::destroy(this as *mut WithUnifiedHeapSnapshot); }
+    pub unsafe fn destroy(this: *mut Self) { UnifiedHeapSnapshotTest::destroy(this as *mut UnifiedHeapSnapshotTest); }
 }
 
 #[repr(C)]
@@ -5190,7 +4553,7 @@ pub static UNIFIED_HEAP_SNAPSHOT_TEST_RETAINING_NAMED_THROUGH_UNNAMED_TEST_VTABL
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UnifiedHeapSnapshotTestPendingCallStackTest {
-    pub base: WithUnifiedHeapSnapshot,
+    pub base: UnifiedHeapSnapshotTest,
 }
 
 impl UnifiedHeapSnapshotTestPendingCallStackTest {
@@ -5204,23 +4567,42 @@ impl UnifiedHeapSnapshotTestPendingCallStackTest {
         // Visitation order is (1)->(2)->(3) which is a corner case, as when following
         // back from (2)->(1) the object in (1) is already visited and will only later
         // be marked as visible.
-        let first = make_garbage_collected::<BaseWithoutName, MakeGarbageCollectedTraitInternalAllocationDispatcher<BaseWithoutName, { CanContainMixins::No as i32 }>, 0>(WithUnifiedHeapVtable::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::allocation_handle(this as *mut WithUnifiedHeapVtable<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>));
-        let second = make_garbage_collected::<BaseWithoutName, MakeGarbageCollectedTraitInternalAllocationDispatcher<BaseWithoutName, { CanContainMixins::No as i32 }>, 0>(WithUnifiedHeapVtable::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::allocation_handle(this as *mut WithUnifiedHeapVtable<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>));
-        BasicMemberBaseWithoutName::assign_ptr(&raw mut (*first).next, second);
-        BasicMemberBaseWithoutName::assign_ptr(
-            &raw mut (*BasicMemberBaseWithoutName::arrow(&raw const (*first).next)).next,
+        let first = make_garbage_collected::<
+            BaseWithoutName,
+            AllocationDispatcher<BaseWithoutName, { CanContainMixins::No as i32 }>,
+            0,
+        >(UnifiedHeapTest::allocation_handle(this as *mut UnifiedHeapTest));
+        let second = make_garbage_collected::<
+            BaseWithoutName,
+            AllocationDispatcher<BaseWithoutName, { CanContainMixins::No as i32 }>,
+            0,
+        >(UnifiedHeapTest::allocation_handle(this as *mut UnifiedHeapTest));
+        <BasicMember<BaseWithoutName, StrongMemberTag, DijkstraWriteBarrierPolicy>>::assign_ptr(
+            &raw mut (*first).next,
+            second,
+        );
+        <BasicMember<BaseWithoutName, StrongMemberTag, DijkstraWriteBarrierPolicy>>::assign_ptr(
+            &raw mut (*<BasicMember<BaseWithoutName, StrongMemberTag, DijkstraWriteBarrierPolicy>>::arrow(
+                &raw const (*first).next,
+            ))
+            .next,
             first,
         );
-        let third = make_garbage_collected::<GCed, MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(WithUnifiedHeapVtable::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::allocation_handle(this as *mut WithUnifiedHeapVtable<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>));
-        BasicMemberBaseWithoutName::assign_ptr(&raw mut (*first).next2, third as *mut BaseWithoutName);
+        let third = make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+            UnifiedHeapTest::allocation_handle(this as *mut UnifiedHeapTest),
+        );
+        <BasicMember<BaseWithoutName, StrongMemberTag, DijkstraWriteBarrierPolicy>>::assign_ptr(
+            &raw mut (*first).next2,
+            third as *mut BaseWithoutName,
+        );
         rt::object!(
             holder = BasicPersistent::<BaseWithoutName, StrongPersistentPolicy>::construct_base_without_name(
                 second,
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_453_VALUE.p() })
             )
         );
-        let snapshot = WithUnifiedHeapSnapshot::take_heap_snapshot(
-            this as *mut WithUnifiedHeapSnapshot,
+        let snapshot = UnifiedHeapSnapshotTest::take_heap_snapshot(
+            this as *mut UnifiedHeapSnapshotTest,
             EmbedderStackState::MayContainHeapPointers,
             HeapSnapshotMode::Regular,
         );
@@ -5235,20 +4617,16 @@ impl UnifiedHeapSnapshotTestPendingCallStackTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                            __size: 68,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc"),
                         747,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5266,71 +4644,43 @@ impl UnifiedHeapSnapshotTestPendingCallStackTest {
         {
             rt::scoped!(
                 AssertionResultExpectation,
-                gtest_are_ = {
-                    rt::temp!(t, [basic_string<i8>; 5]);
-                    rt::temp!(t_2, VectorStringAllocator);
-                    VectorStringAllocator::construct_from_initializer_list_string_basic_string(
-                        t_2.p(),
-                        initializer_list::<basic_string<i8>> {
-                            __begin: {
-                                let a = t.p() as *mut basic_string<i8>;
-                                <basic_string<i8>>::construct_with_s(
-                                    a,
-                                    EXPECTED_GC_ROOTS_NAME.p() as *const i8,
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                <basic_string<i8>>::construct_with_s(
-                                    a.add(1),
-                                    EXPECTED_CPP_ROOTS_NAME.p() as *const i8,
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                <basic_string<i8>>::construct_with_s(
-                                    a.add(2),
-                                    get_expected_name_base_without_name(),
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                <basic_string<i8>>::construct_with_s(
-                                    a.add(3),
-                                    get_expected_name_base_without_name(),
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                <basic_string<i8>>::construct_with_s(
-                                    a.add(4),
-                                    get_expected_name_g_ced(),
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                t.live()
-                            } as *const basic_string<i8>,
-                            __size: 5,
-                        },
-                    );
-                    AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(contains_retaining_path(
-                            snapshot,
-                            t_2.live(),
-                            false,
-                        )),
-                        expected_result: true,
-                    }
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(contains_retaining_path(
+                        snapshot,
+                        &mut rt::scoped(vector::<string, allocator<string>>::from_initializer_list_initializer_list_2(
+                            initializer_list::<string>::of(
+                                &rt::scoped([
+                                    string::with_s(EXPECTED_GC_ROOTS_NAME.p() as *const i8, rt::zeroed!(allocator<i8>)),
+                                    string::with_s(
+                                        EXPECTED_CPP_ROOTS_NAME.p() as *const i8,
+                                        rt::zeroed!(allocator<i8>)
+                                    ),
+                                    string::with_s(get_expected_name_base_without_name(), rt::zeroed!(allocator<i8>)),
+                                    string::with_s(get_expected_name_base_without_name(), rt::zeroed!(allocator<i8>)),
+                                    string::with_s(get_expected_name_g_ced(), rt::zeroed!(allocator<i8>))
+                                ])
+                                .0
+                            )
+                        ))
+                        .0,
+                        false
+                    )),
+                    expected_result: true
                 }
             );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                            __size: 68,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc"),
                         752,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"ContainsRetainingPath( *snapshot, {kExpectedGCRootsName, kExpectedCppRootsName, GetExpectedName<BaseWithoutName>(), GetExpectedName<BaseWithoutName>(), GetExpectedName<GCed>()})".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_2.live()
                         }),
@@ -5375,58 +4725,19 @@ pub static UNIFIED_HEAP_SNAPSHOT_TEST_PENDING_CALL_STACK_TEST_TEST_INFO: rt::Lat
 
 pub unsafe fn start_unified_heap_snapshot_test_pending_call_stack_test_test_info() {
     *UNIFIED_HEAP_SNAPSHOT_TEST_PENDING_CALL_STACK_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUnifiedHeapSnapshotTestPendingCallStackTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UnifiedHeapSnapshotTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"PendingCallStack".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    724,
-                );
-                t_2.live()
-            },
-            get_type_id_unified_heap_snapshot_test(),
-            SuiteApiResolver::<WithUnifiedHeapSnapshot>::get_set_up_case_or_suite(
-                c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                724,
-            ),
-            SuiteApiResolver::<WithUnifiedHeapSnapshot>::get_tear_down_case_or_suite(
-                c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                724,
-            ),
-            UniquePtrUnifiedHeapSnapshotTestPendingCallStackTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<UnifiedHeapSnapshotTestPendingCallStackTest>>(TestFactoryImplVtable::<UnifiedHeapSnapshotTestPendingCallStackTest>::new_unified_heap_snapshot_test_pending_call_stack_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"UnifiedHeapSnapshotTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"PendingCallStack".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 724)).0, get_type_id_unified_heap_snapshot_test(), SuiteApiResolver::<UnifiedHeapSnapshotTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(), 724), SuiteApiResolver::<UnifiedHeapSnapshotTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(), 724), UniquePtrUnifiedHeapSnapshotTestPendingCallStackTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<UnifiedHeapSnapshotTestPendingCallStackTest>, UniquePtrUnifiedHeapSnapshotTestPendingCallStackTest>(TestFactoryImpl::<UnifiedHeapSnapshotTestPendingCallStackTest>::new_unified_heap_snapshot_test_pending_call_stack_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl UnifiedHeapSnapshotTestPendingCallStackTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithUnifiedHeapSnapshot::construct(this as *mut WithUnifiedHeapSnapshot);
-        *(this as *mut *const rt::Table) =
-            &raw const UNIFIED_HEAP_SNAPSHOT_TEST_PENDING_CALL_STACK_TEST_VTABLE.0.0.slots as *const rt::Table;
+        UnifiedHeapSnapshotTest::construct(this as *mut UnifiedHeapSnapshotTest);
+        *(this as *mut *const rt::Table) = rt::table!(UNIFIED_HEAP_SNAPSHOT_TEST_PENDING_CALL_STACK_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WithUnifiedHeapSnapshot::destroy(this as *mut WithUnifiedHeapSnapshot); }
+    pub unsafe fn destroy(this: *mut Self) { UnifiedHeapSnapshotTest::destroy(this as *mut UnifiedHeapSnapshotTest); }
 }
 
 #[repr(C)]
@@ -5461,7 +4772,7 @@ pub static UNIFIED_HEAP_SNAPSHOT_TEST_PENDING_CALL_STACK_TEST_VTABLE: rt::Const<
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UnifiedHeapSnapshotTestReferenceToFinishedSCCTest {
-    pub base: WithUnifiedHeapSnapshot,
+    pub base: UnifiedHeapSnapshotTest,
 }
 
 impl UnifiedHeapSnapshotTestReferenceToFinishedSCCTest {
@@ -5480,31 +4791,55 @@ impl UnifiedHeapSnapshotTestReferenceToFinishedSCCTest {
         // a dependency on (1) which is hidden. Instead (3) should set a dependency on
         // (2) as (1) resolves to hidden whereas (2) resolves to visible. The test
         // ensures that resolved hidden dependencies are ignored.
-        rt::object!(hidden_holder = BasicPersistent::<BaseWithoutName, StrongPersistentPolicy>::construct_base_without_name(make_garbage_collected::<BaseWithoutName, MakeGarbageCollectedTraitInternalAllocationDispatcher<BaseWithoutName, { CanContainMixins::No as i32 }>, 0>(WithUnifiedHeapVtable::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::allocation_handle(this as *mut WithUnifiedHeapVtable<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>)), SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_247_VALUE.p() })));
-        let first = make_garbage_collected::<BaseWithoutName, MakeGarbageCollectedTraitInternalAllocationDispatcher<BaseWithoutName, { CanContainMixins::No as i32 }>, 0>(WithUnifiedHeapVtable::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::allocation_handle(this as *mut WithUnifiedHeapVtable<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>));
-        let second = make_garbage_collected::<BaseWithoutName, MakeGarbageCollectedTraitInternalAllocationDispatcher<BaseWithoutName, { CanContainMixins::No as i32 }>, 0>(WithUnifiedHeapVtable::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::allocation_handle(this as *mut WithUnifiedHeapVtable<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>));
-        BasicMemberBaseWithoutName::assign_ptr(&raw mut (*first).next, second);
-        {
-            rt::local!(
-                t = BasicMemberBaseWithoutName::construct_from_base_without_name(BasicPersistent::<
+        rt::object!(
+            hidden_holder = BasicPersistent::<BaseWithoutName, StrongPersistentPolicy>::construct_base_without_name(
+                make_garbage_collected::<
                     BaseWithoutName,
-                    StrongPersistentPolicy,
-                >::deref(
-                    hidden_holder
-                ))
+                    AllocationDispatcher<BaseWithoutName, { CanContainMixins::No as i32 }>,
+                    0,
+                >(UnifiedHeapTest::allocation_handle(this as *mut UnifiedHeapTest)),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_247_VALUE.p() })
+            )
+        );
+        let first = make_garbage_collected::<
+            BaseWithoutName,
+            AllocationDispatcher<BaseWithoutName, { CanContainMixins::No as i32 }>,
+            0,
+        >(UnifiedHeapTest::allocation_handle(this as *mut UnifiedHeapTest));
+        let second = make_garbage_collected::<
+            BaseWithoutName,
+            AllocationDispatcher<BaseWithoutName, { CanContainMixins::No as i32 }>,
+            0,
+        >(UnifiedHeapTest::allocation_handle(this as *mut UnifiedHeapTest));
+        <BasicMember<BaseWithoutName, StrongMemberTag, DijkstraWriteBarrierPolicy>>::assign_ptr(
+            &raw mut (*first).next,
+            second,
+        );
+        {
+            rt::local!(BasicMember<BaseWithoutName, StrongMemberTag, DijkstraWriteBarrierPolicy>, t = <BasicMember<BaseWithoutName, StrongMemberTag, DijkstraWriteBarrierPolicy>>::construct_from_base_without_name(BasicPersistent::<BaseWithoutName, StrongPersistentPolicy>::deref(hidden_holder)));
+            <BasicMember<BaseWithoutName, StrongMemberTag, DijkstraWriteBarrierPolicy>>::assign_move(
+                &raw mut (*second).next,
+                t,
             );
-            BasicMemberBaseWithoutName::assign_move(&raw mut (*second).next, t);
         }
-        BasicMemberBaseWithoutName::assign_ptr(&raw mut (*second).next2, first);
-        BasicMemberBaseWithoutName::assign_ptr(&raw mut (*first).next2, make_garbage_collected::<GCed, MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(WithUnifiedHeapVtable::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::allocation_handle(this as *mut WithUnifiedHeapVtable<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>)) as *mut BaseWithoutName);
+        <BasicMember<BaseWithoutName, StrongMemberTag, DijkstraWriteBarrierPolicy>>::assign_ptr(
+            &raw mut (*second).next2,
+            first,
+        );
+        <BasicMember<BaseWithoutName, StrongMemberTag, DijkstraWriteBarrierPolicy>>::assign_ptr(
+            &raw mut (*first).next2,
+            make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+                UnifiedHeapTest::allocation_handle(this as *mut UnifiedHeapTest),
+            ) as *mut BaseWithoutName,
+        );
         rt::object!(
             holder = BasicPersistent::<BaseWithoutName, StrongPersistentPolicy>::construct_base_without_name(
                 first,
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_194_VALUE.p() })
             )
         );
-        let snapshot = WithUnifiedHeapSnapshot::take_heap_snapshot(
-            this as *mut WithUnifiedHeapSnapshot,
+        let snapshot = UnifiedHeapSnapshotTest::take_heap_snapshot(
+            this as *mut UnifiedHeapSnapshotTest,
             EmbedderStackState::MayContainHeapPointers,
             HeapSnapshotMode::Regular,
         );
@@ -5519,20 +4854,16 @@ impl UnifiedHeapSnapshotTestReferenceToFinishedSCCTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                            __size: 68,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc"),
                         787,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5551,47 +4882,17 @@ impl UnifiedHeapSnapshotTestReferenceToFinishedSCCTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = {
-                    rt::temp!(t, [basic_string<i8>; 6]);
-                    rt::temp!(t_2, VectorStringAllocator);
-                    VectorStringAllocator::construct_from_initializer_list_string_basic_string(
-                        t_2.p(),
-                        initializer_list::<basic_string<i8>> {
-                            __begin: {
-                                let a = t.p() as *mut basic_string<i8>;
-                                <basic_string<i8>>::construct_with_s(
-                                    a,
-                                    EXPECTED_GC_ROOTS_NAME.p() as *const i8,
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                <basic_string<i8>>::construct_with_s(
-                                    a.add(1),
-                                    EXPECTED_CPP_ROOTS_NAME.p() as *const i8,
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                <basic_string<i8>>::construct_with_s(
-                                    a.add(2),
-                                    get_expected_name_base_without_name(),
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                <basic_string<i8>>::construct_with_s(
-                                    a.add(3),
-                                    get_expected_name_base_without_name(),
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                <basic_string<i8>>::construct_with_s(
-                                    a.add(4),
-                                    get_expected_name_base_without_name(),
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                <basic_string<i8>>::construct_with_s(
-                                    a.add(5),
-                                    get_expected_name_g_ced(),
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                t.live()
-                            } as *const basic_string<i8>,
-                            __size: 6,
-                        },
+                    rt::temp!(t, [string; 6]);
+                    rt::temp!(t_2, vector<string, allocator<string>>);
+                    let a = t.p() as *mut string;
+                    *a = string::with_s(EXPECTED_GC_ROOTS_NAME.p() as *const i8, rt::zeroed!(allocator<i8>));
+                    *a.add(1) = string::with_s(EXPECTED_CPP_ROOTS_NAME.p() as *const i8, rt::zeroed!(allocator<i8>));
+                    *a.add(2) = string::with_s(get_expected_name_base_without_name(), rt::zeroed!(allocator<i8>));
+                    *a.add(3) = string::with_s(get_expected_name_base_without_name(), rt::zeroed!(allocator<i8>));
+                    *a.add(4) = string::with_s(get_expected_name_base_without_name(), rt::zeroed!(allocator<i8>));
+                    *a.add(5) = string::with_s(get_expected_name_g_ced(), rt::zeroed!(allocator<i8>));
+                    *t_2.p() = vector::<string, allocator<string>>::from_initializer_list_initializer_list_2(
+                        initializer_list::<string>::of(t.live()),
                     );
                     AssertionResultExpectation {
                         assertion_result: AssertionResult::from_bool(contains_retaining_path(
@@ -5606,20 +4907,16 @@ impl UnifiedHeapSnapshotTestReferenceToFinishedSCCTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                            __size: 68,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc"),
                         792,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"ContainsRetainingPath( *snapshot, {kExpectedGCRootsName, kExpectedCppRootsName, GetExpectedName<BaseWithoutName>(), GetExpectedName<BaseWithoutName>(), GetExpectedName<BaseWithoutName>(), GetExpectedName<GCed>()})".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_2.live()
                         }),
@@ -5636,58 +4933,19 @@ pub static UNIFIED_HEAP_SNAPSHOT_TEST_REFERENCE_TO_FINISHED_SCC_TEST_TEST_INFO: 
 
 pub unsafe fn start_unified_heap_snapshot_test_reference_to_finished_scc_test_test_info() {
     *UNIFIED_HEAP_SNAPSHOT_TEST_REFERENCE_TO_FINISHED_SCC_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUnifiedHeapSnapshotTestReferenceToFinishedSCCTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UnifiedHeapSnapshotTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"ReferenceToFinishedSCC".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    758,
-                );
-                t_2.live()
-            },
-            get_type_id_unified_heap_snapshot_test(),
-            SuiteApiResolver::<WithUnifiedHeapSnapshot>::get_set_up_case_or_suite(
-                c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                758,
-            ),
-            SuiteApiResolver::<WithUnifiedHeapSnapshot>::get_tear_down_case_or_suite(
-                c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                758,
-            ),
-            UniquePtrUnifiedHeapSnapshotTestReferenceToFinishedSCCTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<UnifiedHeapSnapshotTestReferenceToFinishedSCCTest>>(TestFactoryImplVtable::<UnifiedHeapSnapshotTestReferenceToFinishedSCCTest>::new_unified_heap_snapshot_test_reference_to_finished_scc_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"UnifiedHeapSnapshotTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ReferenceToFinishedSCC".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 758)).0, get_type_id_unified_heap_snapshot_test(), SuiteApiResolver::<UnifiedHeapSnapshotTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(), 758), SuiteApiResolver::<UnifiedHeapSnapshotTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(), 758), UniquePtrUnifiedHeapSnapshotTestReferenceToFinishedSCCTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<UnifiedHeapSnapshotTestReferenceToFinishedSCCTest>, UniquePtrUnifiedHeapSnapshotTestReferenceToFinishedSCCTest>(TestFactoryImpl::<UnifiedHeapSnapshotTestReferenceToFinishedSCCTest>::new_unified_heap_snapshot_test_reference_to_finished_scc_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl UnifiedHeapSnapshotTestReferenceToFinishedSCCTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithUnifiedHeapSnapshot::construct(this as *mut WithUnifiedHeapSnapshot);
-        *(this as *mut *const rt::Table) =
-            &raw const UNIFIED_HEAP_SNAPSHOT_TEST_REFERENCE_TO_FINISHED_SCC_TEST_VTABLE.0.0.slots as *const rt::Table;
+        UnifiedHeapSnapshotTest::construct(this as *mut UnifiedHeapSnapshotTest);
+        *(this as *mut *const rt::Table) = rt::table!(UNIFIED_HEAP_SNAPSHOT_TEST_REFERENCE_TO_FINISHED_SCC_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WithUnifiedHeapSnapshot::destroy(this as *mut WithUnifiedHeapSnapshot); }
+    pub unsafe fn destroy(this: *mut Self) { UnifiedHeapSnapshotTest::destroy(this as *mut UnifiedHeapSnapshotTest); }
 }
 
 #[repr(C)]
@@ -5731,17 +4989,14 @@ impl GCedWithJSRef {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            vptr: &raw const G_CED_WITH_JS_REF_VTABLE.0.0.slots as *const rt::Table,
+            vptr: rt::table!(G_CED_WITH_JS_REF_VTABLE),
             v8_object: TracedReference::<Object>::new(),
             detachedness: NodeDetachedness::Unknown,
         }
     }
 }
 
-impl New for GCedWithJSRef {
-    #[inline(always)]
-    unsafe fn new() -> Self { GCedWithJSRef::new() }
-}
+rt::forward!(GCedWithJSRef as New: new() -> Self = Self::new);
 
 pub static G_CED_WITH_JS_REF_EXPECTED_NAME: rt::Const<[i8; 51]> =
     rt::Const::new(rt::chars(b"v8::internal::(anonymous namespace)::GCedWithJSRef"));
@@ -5749,7 +5004,7 @@ pub static G_CED_WITH_JS_REF_EXPECTED_NAME: rt::Const<[i8; 51]> =
 impl GCedWithJSRef {
     #[inline]
     pub unsafe fn trace(this: *const Self, v: *mut Visitor) {
-        Visitor::trace_object::<TracedReference<Object>, TraceTrait<TracedReference<Object>>>(
+        Visitor::trace_object::<TracedReference<Object>, TraceTraitTracedReference<TracedReference<Object>>>(
             v,
             &raw const (*this).v8_object,
         );
@@ -5838,11 +5093,9 @@ pub unsafe fn setup_wrapper_wrappable_pair(
 ) {
     BasicPersistent::<GCedWithJSRef, StrongPersistentPolicy>::construct_g_ced_with_js_ref(
         ret,
-        make_garbage_collected::<
-            GCedWithJSRef,
-            MakeGarbageCollectedTraitInternalAllocationDispatcher<GCedWithJSRef, { CanContainMixins::No as i32 }>,
-            0,
-        >(allocation_handle),
+        make_garbage_collected::<GCedWithJSRef, AllocationDispatcher<GCedWithJSRef, { CanContainMixins::No as i32 }>, 0>(
+            allocation_handle,
+        ),
         SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_549_VALUE.p() }),
     );
     let _gc_w_js_ref = rt::guard(ret);
@@ -5863,7 +5116,7 @@ pub unsafe fn setup_wrapper_wrappable_pair(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UnifiedHeapSnapshotTestJSReferenceForcesVisibleObjectTest {
-    pub base: WithUnifiedHeapSnapshot,
+    pub base: UnifiedHeapSnapshotTest,
 }
 
 impl UnifiedHeapSnapshotTestJSReferenceForcesVisibleObjectTest {
@@ -5871,26 +5124,29 @@ impl UnifiedHeapSnapshotTestJSReferenceForcesVisibleObjectTest {
         // Test ensures that a C++->JS reference forces an object to be visible in the
         // snapshot.
         rt::object!(
-            testing_scope = JsTestingScope::construct(WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithCppHeap
+            testing_scope = JsTestingScope::construct(WithIsolateMixin::<
+                WithCppHeap<TestWithPlatform>,
+                { CountersMode::NoCounters as u32 },
+            >::v8_isolate(
+                this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>
             ))
         );
-        rt::object!(BasicPersistent<GCedWithJSRef, StrongPersistentPolicy>, gc_w_js_ref = setup_wrapper_wrappable_pair(testing_scope, WithUnifiedHeapVtable::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::allocation_handle(this as *mut WithUnifiedHeapVtable<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>), c"LeafJSObject".as_ptr(), NodeDetachedness::Unknown));
+        rt::object!(BasicPersistent<GCedWithJSRef, StrongPersistentPolicy>, gc_w_js_ref = setup_wrapper_wrappable_pair(testing_scope, UnifiedHeapTest::allocation_handle(this as *mut UnifiedHeapTest), c"LeafJSObject".as_ptr(), NodeDetachedness::Unknown));
         // Reset the JS->C++ ref or otherwise the nodes would be merged.
         WrapperHelper::reset_wrappable_connection(
-            WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+            WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             ),
             BasicTracedReference::<Object>::get(
                 GCedWithJSRef::wrapper(BasicPersistent::<GCedWithJSRef, StrongPersistentPolicy>::arrow(gc_w_js_ref))
                     as *const BasicTracedReference<Object>,
-                WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-                    this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+                WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                    this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
                 ),
             ),
         );
-        let snapshot = WithUnifiedHeapSnapshot::take_heap_snapshot(
-            this as *mut WithUnifiedHeapSnapshot,
+        let snapshot = UnifiedHeapSnapshotTest::take_heap_snapshot(
+            this as *mut UnifiedHeapSnapshotTest,
             EmbedderStackState::MayContainHeapPointers,
             HeapSnapshotMode::Regular,
         );
@@ -5905,20 +5161,16 @@ impl UnifiedHeapSnapshotTestJSReferenceForcesVisibleObjectTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                            __size: 68,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc"),
                         871,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5936,66 +5188,42 @@ impl UnifiedHeapSnapshotTestJSReferenceForcesVisibleObjectTest {
         {
             rt::scoped!(
                 AssertionResultExpectation,
-                gtest_are_ = {
-                    rt::temp!(t, [basic_string<i8>; 4]);
-                    rt::temp!(t_2, VectorStringAllocator);
-                    VectorStringAllocator::construct_from_initializer_list_string_basic_string(
-                        t_2.p(),
-                        initializer_list::<basic_string<i8>> {
-                            __begin: {
-                                let a = t.p() as *mut basic_string<i8>;
-                                <basic_string<i8>>::construct_with_s(
-                                    a,
-                                    EXPECTED_GC_ROOTS_NAME.p() as *const i8,
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                <basic_string<i8>>::construct_with_s(
-                                    a.add(1),
-                                    EXPECTED_CPP_ROOTS_NAME.p() as *const i8,
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                <basic_string<i8>>::construct_with_s(
-                                    a.add(2),
-                                    get_expected_name_g_ced_with_js_ref(),
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                <basic_string<i8>>::construct_with_s(
-                                    a.add(3),
-                                    c"LeafJSObject".as_ptr(),
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                t.live()
-                            } as *const basic_string<i8>,
-                            __size: 4,
-                        },
-                    );
-                    AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(contains_retaining_path(
-                            snapshot,
-                            t_2.live(),
-                            true,
-                        )),
-                        expected_result: true,
-                    }
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(contains_retaining_path(
+                        snapshot,
+                        &mut rt::scoped(vector::<string, allocator<string>>::from_initializer_list_initializer_list_2(
+                            initializer_list::<string>::of(
+                                &rt::scoped([
+                                    string::with_s(EXPECTED_GC_ROOTS_NAME.p() as *const i8, rt::zeroed!(allocator<i8>)),
+                                    string::with_s(
+                                        EXPECTED_CPP_ROOTS_NAME.p() as *const i8,
+                                        rt::zeroed!(allocator<i8>)
+                                    ),
+                                    string::with_s(get_expected_name_g_ced_with_js_ref(), rt::zeroed!(allocator<i8>)),
+                                    string::with_s(c"LeafJSObject".as_ptr(), rt::zeroed!(allocator<i8>))
+                                ])
+                                .0
+                            )
+                        ))
+                        .0,
+                        true
+                    )),
+                    expected_result: true
                 }
             );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                            __size: 68,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc"),
                         876,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"ContainsRetainingPath(*snapshot, {kExpectedGCRootsName, kExpectedCppRootsName, GetExpectedName<GCedWithJSRef>(), \"LeafJSObject\"}, true)".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_2.live()
                         }),
@@ -6012,64 +5240,20 @@ pub static UNIFIED_HEAP_SNAPSHOT_TEST_JS_REFERENCE_FORCES_VISIBLE_OBJECT_TEST_TE
 
 pub unsafe fn start_unified_heap_snapshot_test_js_reference_forces_visible_object_test_test_info() {
     *UNIFIED_HEAP_SNAPSHOT_TEST_JS_REFERENCE_FORCES_VISIBLE_OBJECT_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUnifiedHeapSnapshotTestJSReferenceForcesVisibleObjectTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UnifiedHeapSnapshotTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"JSReferenceForcesVisibleObject".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    859,
-                );
-                t_2.live()
-            },
-            get_type_id_unified_heap_snapshot_test(),
-            SuiteApiResolver::<WithUnifiedHeapSnapshot>::get_set_up_case_or_suite(
-                c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                859,
-            ),
-            SuiteApiResolver::<WithUnifiedHeapSnapshot>::get_tear_down_case_or_suite(
-                c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                859,
-            ),
-            UniquePtrUnifiedHeapSnapshotTestJSReferenceForcesVisibleObjectTest::release({
-                *t_4.p() = make_unique::<
-                    TestFactoryImplVtable<UnifiedHeapSnapshotTestJSReferenceForcesVisibleObjectTest>,
-                >(TestFactoryImplVtable::<
-                    UnifiedHeapSnapshotTestJSReferenceForcesVisibleObjectTest,
-                >::new_unified_heap_snapshot_test_js_reference_forces_visible_object_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"UnifiedHeapSnapshotTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"JSReferenceForcesVisibleObject".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 859)).0, get_type_id_unified_heap_snapshot_test(), SuiteApiResolver::<UnifiedHeapSnapshotTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(), 859), SuiteApiResolver::<UnifiedHeapSnapshotTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(), 859), UniquePtrUnifiedHeapSnapshotTestJSReferenceForcesVisibleObjectTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<UnifiedHeapSnapshotTestJSReferenceForcesVisibleObjectTest>, UniquePtrUnifiedHeapSnapshotTestJSReferenceForcesVisibleObjectTest>(TestFactoryImpl::<UnifiedHeapSnapshotTestJSReferenceForcesVisibleObjectTest>::new_unified_heap_snapshot_test_js_reference_forces_visible_object_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl UnifiedHeapSnapshotTestJSReferenceForcesVisibleObjectTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithUnifiedHeapSnapshot::construct(this as *mut WithUnifiedHeapSnapshot);
+        UnifiedHeapSnapshotTest::construct(this as *mut UnifiedHeapSnapshotTest);
         *(this as *mut *const rt::Table) =
-            &raw const UNIFIED_HEAP_SNAPSHOT_TEST_JS_REFERENCE_FORCES_VISIBLE_OBJECT_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(UNIFIED_HEAP_SNAPSHOT_TEST_JS_REFERENCE_FORCES_VISIBLE_OBJECT_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WithUnifiedHeapSnapshot::destroy(this as *mut WithUnifiedHeapSnapshot); }
+    pub unsafe fn destroy(this: *mut Self) { UnifiedHeapSnapshotTest::destroy(this as *mut UnifiedHeapSnapshotTest); }
 }
 
 #[repr(C)]
@@ -6105,13 +5289,13 @@ pub static UNIFIED_HEAP_SNAPSHOT_TEST_JS_REFERENCE_FORCES_VISIBLE_OBJECT_TEST_VT
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UnifiedHeapSnapshotTestMergedWrapperNodeWithInternalDetailsTest {
-    pub base: WithUnifiedHeapSnapshot,
+    pub base: UnifiedHeapSnapshotTest,
 }
 
 impl UnifiedHeapSnapshotTestMergedWrapperNodeWithInternalDetailsTest {
     pub unsafe fn test_body(this: *mut Self) {
-        WithUnifiedHeapSnapshot::test_merged_wrapper_node(
-            this as *mut WithUnifiedHeapSnapshot,
+        UnifiedHeapSnapshotTest::test_merged_wrapper_node(
+            this as *mut UnifiedHeapSnapshotTest,
             HeapSnapshotMode::ExposeInternals,
         );
     }
@@ -6123,59 +5307,20 @@ pub static UNIFIED_HEAP_SNAPSHOT_TEST_MERGED_WRAPPER_NODE_WITH_INTERNAL_DETAILS_
 
 pub unsafe fn start_unified_heap_snapshot_test_merged_wrapper_node_with_internal_details_test_test_info() {
     *UNIFIED_HEAP_SNAPSHOT_TEST_MERGED_WRAPPER_NODE_WITH_INTERNAL_DETAILS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUnifiedHeapSnapshotTestMergedWrapperNodeWithInternalDetailsTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UnifiedHeapSnapshotTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"MergedWrapperNodeWithInternalDetails".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    915,
-                );
-                t_2.live()
-            },
-            get_type_id_unified_heap_snapshot_test(),
-            SuiteApiResolver::<WithUnifiedHeapSnapshot>::get_set_up_case_or_suite(
-                c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                915,
-            ),
-            SuiteApiResolver::<WithUnifiedHeapSnapshot>::get_tear_down_case_or_suite(
-                c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                915,
-            ),
-            UniquePtrUnifiedHeapSnapshotTestMergedWrapperNodeWithInternalDetailsTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<UnifiedHeapSnapshotTestMergedWrapperNodeWithInternalDetailsTest>>(TestFactoryImplVtable::<UnifiedHeapSnapshotTestMergedWrapperNodeWithInternalDetailsTest>::new_unified_heap_snapshot_test_merged_wrapper_node_with_internal_details_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"UnifiedHeapSnapshotTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MergedWrapperNodeWithInternalDetails".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 915)).0, get_type_id_unified_heap_snapshot_test(), SuiteApiResolver::<UnifiedHeapSnapshotTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(), 915), SuiteApiResolver::<UnifiedHeapSnapshotTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(), 915), UniquePtrUnifiedHeapSnapshotTestMergedWrapperNodeWithInternalDetailsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<UnifiedHeapSnapshotTestMergedWrapperNodeWithInternalDetailsTest>, UniquePtrUnifiedHeapSnapshotTestMergedWrapperNodeWithInternalDetailsTest>(TestFactoryImpl::<UnifiedHeapSnapshotTestMergedWrapperNodeWithInternalDetailsTest>::new_unified_heap_snapshot_test_merged_wrapper_node_with_internal_details_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl UnifiedHeapSnapshotTestMergedWrapperNodeWithInternalDetailsTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithUnifiedHeapSnapshot::construct(this as *mut WithUnifiedHeapSnapshot);
+        UnifiedHeapSnapshotTest::construct(this as *mut UnifiedHeapSnapshotTest);
         *(this as *mut *const rt::Table) =
-            &raw const UNIFIED_HEAP_SNAPSHOT_TEST_MERGED_WRAPPER_NODE_WITH_INTERNAL_DETAILS_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(UNIFIED_HEAP_SNAPSHOT_TEST_MERGED_WRAPPER_NODE_WITH_INTERNAL_DETAILS_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WithUnifiedHeapSnapshot::destroy(this as *mut WithUnifiedHeapSnapshot); }
+    pub unsafe fn destroy(this: *mut Self) { UnifiedHeapSnapshotTest::destroy(this as *mut UnifiedHeapSnapshotTest); }
 }
 
 #[repr(C)]
@@ -6212,13 +5357,13 @@ pub static UNIFIED_HEAP_SNAPSHOT_TEST_MERGED_WRAPPER_NODE_WITH_INTERNAL_DETAILS_
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UnifiedHeapSnapshotTestMergedWrapperNodeWithoutInternalDetailsTest {
-    pub base: WithUnifiedHeapSnapshot,
+    pub base: UnifiedHeapSnapshotTest,
 }
 
 impl UnifiedHeapSnapshotTestMergedWrapperNodeWithoutInternalDetailsTest {
     pub unsafe fn test_body(this: *mut Self) {
-        WithUnifiedHeapSnapshot::test_merged_wrapper_node(
-            this as *mut WithUnifiedHeapSnapshot,
+        UnifiedHeapSnapshotTest::test_merged_wrapper_node(
+            this as *mut UnifiedHeapSnapshotTest,
             HeapSnapshotMode::Regular,
         );
     }
@@ -6230,59 +5375,20 @@ pub static UNIFIED_HEAP_SNAPSHOT_TEST_MERGED_WRAPPER_NODE_WITHOUT_INTERNAL_DETAI
 
 pub unsafe fn start_unified_heap_snapshot_test_merged_wrapper_node_without_internal_details_test_test_info() {
     *UNIFIED_HEAP_SNAPSHOT_TEST_MERGED_WRAPPER_NODE_WITHOUT_INTERNAL_DETAILS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUnifiedHeapSnapshotTestMergedWrapperNodeWithoutInternalDetailsTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UnifiedHeapSnapshotTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"MergedWrapperNodeWithoutInternalDetails".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    919,
-                );
-                t_2.live()
-            },
-            get_type_id_unified_heap_snapshot_test(),
-            SuiteApiResolver::<WithUnifiedHeapSnapshot>::get_set_up_case_or_suite(
-                c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                919,
-            ),
-            SuiteApiResolver::<WithUnifiedHeapSnapshot>::get_tear_down_case_or_suite(
-                c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                919,
-            ),
-            UniquePtrUnifiedHeapSnapshotTestMergedWrapperNodeWithoutInternalDetailsTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<UnifiedHeapSnapshotTestMergedWrapperNodeWithoutInternalDetailsTest>>(TestFactoryImplVtable::<UnifiedHeapSnapshotTestMergedWrapperNodeWithoutInternalDetailsTest>::new_unified_heap_snapshot_test_merged_wrapper_node_without_internal_details_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"UnifiedHeapSnapshotTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MergedWrapperNodeWithoutInternalDetails".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 919)).0, get_type_id_unified_heap_snapshot_test(), SuiteApiResolver::<UnifiedHeapSnapshotTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(), 919), SuiteApiResolver::<UnifiedHeapSnapshotTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(), 919), UniquePtrUnifiedHeapSnapshotTestMergedWrapperNodeWithoutInternalDetailsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<UnifiedHeapSnapshotTestMergedWrapperNodeWithoutInternalDetailsTest>, UniquePtrUnifiedHeapSnapshotTestMergedWrapperNodeWithoutInternalDetailsTest>(TestFactoryImpl::<UnifiedHeapSnapshotTestMergedWrapperNodeWithoutInternalDetailsTest>::new_unified_heap_snapshot_test_merged_wrapper_node_without_internal_details_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl UnifiedHeapSnapshotTestMergedWrapperNodeWithoutInternalDetailsTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithUnifiedHeapSnapshot::construct(this as *mut WithUnifiedHeapSnapshot);
+        UnifiedHeapSnapshotTest::construct(this as *mut UnifiedHeapSnapshotTest);
         *(this as *mut *const rt::Table) =
-            &raw const UNIFIED_HEAP_SNAPSHOT_TEST_MERGED_WRAPPER_NODE_WITHOUT_INTERNAL_DETAILS_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(UNIFIED_HEAP_SNAPSHOT_TEST_MERGED_WRAPPER_NODE_WITHOUT_INTERNAL_DETAILS_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WithUnifiedHeapSnapshot::destroy(this as *mut WithUnifiedHeapSnapshot); }
+    pub unsafe fn destroy(this: *mut Self) { UnifiedHeapSnapshotTest::destroy(this as *mut UnifiedHeapSnapshotTest); }
 }
 
 #[repr(C)]
@@ -6367,14 +5473,15 @@ pub static EXPECTED_DETACHED_VALUE_FOR_DETACHED_STATIC: rt::Const<u8> =
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UnifiedHeapSnapshotTestDetachedObjectsRetainedByJSReferenceTest {
-    pub base: WithUnifiedHeapSnapshot,
+    pub base: UnifiedHeapSnapshotTest,
 }
 
 impl UnifiedHeapSnapshotTestDetachedObjectsRetainedByJSReferenceTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let isolate = WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-            this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
-        );
+        let isolate =
+            WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+            );
         let _scope = rt::scoped(HandleScope::new(isolate));
         let heap_profiler = Isolate::get_heap_profiler(isolate);
         HeapProfiler::set_get_detachedness_callback(
@@ -6385,34 +5492,37 @@ impl UnifiedHeapSnapshotTestDetachedObjectsRetainedByJSReferenceTest {
         // Test ensures that objects that are retained by a JS reference are obtained
         // by the get_detached_js_wrapper_objects() function
         rt::object!(
-            testing_scope = JsTestingScope::construct(WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithCppHeap
+            testing_scope = JsTestingScope::construct(WithIsolateMixin::<
+                WithCppHeap<TestWithPlatform>,
+                { CountersMode::NoCounters as u32 },
+            >::v8_isolate(
+                this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>
             ))
         );
-        rt::object!(BasicPersistent<GCedWithJSRef, StrongPersistentPolicy>, gc_w_js_ref = setup_wrapper_wrappable_pair(testing_scope, WithUnifiedHeapVtable::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::allocation_handle(this as *mut WithUnifiedHeapVtable<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>), c"Obj".as_ptr(), NodeDetachedness::Detached));
+        rt::object!(BasicPersistent<GCedWithJSRef, StrongPersistentPolicy>, gc_w_js_ref = setup_wrapper_wrappable_pair(testing_scope, UnifiedHeapTest::allocation_handle(this as *mut UnifiedHeapTest), c"Obj".as_ptr(), NodeDetachedness::Detached));
         // Ensure we are obtaining a Detached Wrapper
         let _cmp: bool = {
-            rt::temp!(t, VectorValueLocalAllocator);
+            rt::temp!(t, VectorValueLocal);
             HeapProfiler::get_detached_js_wrapper_objects(t.p(), heap_profiler);
-            cmp_eq_impl_i32_usize(1, VectorValueLocalAllocator::size(t.live()))
+            cmp_eq_impl_i32_usize(1, VectorValueLocal::size(t.live()))
         };
         rt::check!(_cmp, v8_fatal, c"1 == heap_profiler->GetDetachedJSWrapperObjects().size()");
-        rt::object!(BasicPersistent<GCedWithJSRef, StrongPersistentPolicy>, gc_w_js_ref_not_detached = setup_wrapper_wrappable_pair(testing_scope, WithUnifiedHeapVtable::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::allocation_handle(this as *mut WithUnifiedHeapVtable<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>), c"Obj".as_ptr(), NodeDetachedness::Attached));
-        rt::object!(BasicPersistent<GCedWithJSRef, StrongPersistentPolicy>, gc_w_js_ref_unknown = setup_wrapper_wrappable_pair(testing_scope, WithUnifiedHeapVtable::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::allocation_handle(this as *mut WithUnifiedHeapVtable<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>), c"Obj".as_ptr(), NodeDetachedness::Unknown));
+        rt::object!(BasicPersistent<GCedWithJSRef, StrongPersistentPolicy>, gc_w_js_ref_not_detached = setup_wrapper_wrappable_pair(testing_scope, UnifiedHeapTest::allocation_handle(this as *mut UnifiedHeapTest), c"Obj".as_ptr(), NodeDetachedness::Attached));
+        rt::object!(BasicPersistent<GCedWithJSRef, StrongPersistentPolicy>, gc_w_js_ref_unknown = setup_wrapper_wrappable_pair(testing_scope, UnifiedHeapTest::allocation_handle(this as *mut UnifiedHeapTest), c"Obj".as_ptr(), NodeDetachedness::Unknown));
         // Ensure we are only obtaining Wrappers that are Detached
         let _cmp: bool = {
-            rt::temp!(t, VectorValueLocalAllocator);
+            rt::temp!(t, VectorValueLocal);
             HeapProfiler::get_detached_js_wrapper_objects(t.p(), heap_profiler);
-            cmp_eq_impl_i32_usize(1, VectorValueLocalAllocator::size(t.live()))
+            cmp_eq_impl_i32_usize(1, VectorValueLocal::size(t.live()))
         };
         rt::check!(_cmp, v8_fatal, c"1 == heap_profiler->GetDetachedJSWrapperObjects().size()");
-        rt::object!(BasicPersistent<GCedWithJSRef, StrongPersistentPolicy>, gc_w_js_ref2 = setup_wrapper_wrappable_pair(testing_scope, WithUnifiedHeapVtable::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::allocation_handle(this as *mut WithUnifiedHeapVtable<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>), c"Obj".as_ptr(), NodeDetachedness::Detached));
-        rt::object!(BasicPersistent<GCedWithJSRef, StrongPersistentPolicy>, gc_w_js_ref3 = setup_wrapper_wrappable_pair(testing_scope, WithUnifiedHeapVtable::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::allocation_handle(this as *mut WithUnifiedHeapVtable<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>), c"Obj".as_ptr(), NodeDetachedness::Detached));
+        rt::object!(BasicPersistent<GCedWithJSRef, StrongPersistentPolicy>, gc_w_js_ref2 = setup_wrapper_wrappable_pair(testing_scope, UnifiedHeapTest::allocation_handle(this as *mut UnifiedHeapTest), c"Obj".as_ptr(), NodeDetachedness::Detached));
+        rt::object!(BasicPersistent<GCedWithJSRef, StrongPersistentPolicy>, gc_w_js_ref3 = setup_wrapper_wrappable_pair(testing_scope, UnifiedHeapTest::allocation_handle(this as *mut UnifiedHeapTest), c"Obj".as_ptr(), NodeDetachedness::Detached));
         // Ensure we are obtaining all Detached Wrappers
         let _cmp: bool = {
-            rt::temp!(t, VectorValueLocalAllocator);
+            rt::temp!(t, VectorValueLocal);
             HeapProfiler::get_detached_js_wrapper_objects(t.p(), heap_profiler);
-            cmp_eq_impl_i32_usize(3, VectorValueLocalAllocator::size(t.live()))
+            cmp_eq_impl_i32_usize(3, VectorValueLocal::size(t.live()))
         };
         rt::check!(_cmp, v8_fatal, c"3 == heap_profiler->GetDetachedJSWrapperObjects().size()");
     }
@@ -6424,59 +5534,20 @@ pub static UNIFIED_HEAP_SNAPSHOT_TEST_DETACHED_OBJECTS_RETAINED_BY_JS_REFERENCE_
 
 pub unsafe fn start_unified_heap_snapshot_test_detached_objects_retained_by_js_reference_test_test_info() {
     *UNIFIED_HEAP_SNAPSHOT_TEST_DETACHED_OBJECTS_RETAINED_BY_JS_REFERENCE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUnifiedHeapSnapshotTestDetachedObjectsRetainedByJSReferenceTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UnifiedHeapSnapshotTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"DetachedObjectsRetainedByJSReference".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    952,
-                );
-                t_2.live()
-            },
-            get_type_id_unified_heap_snapshot_test(),
-            SuiteApiResolver::<WithUnifiedHeapSnapshot>::get_set_up_case_or_suite(
-                c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                952,
-            ),
-            SuiteApiResolver::<WithUnifiedHeapSnapshot>::get_tear_down_case_or_suite(
-                c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                952,
-            ),
-            UniquePtrUnifiedHeapSnapshotTestDetachedObjectsRetainedByJSReferenceTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<UnifiedHeapSnapshotTestDetachedObjectsRetainedByJSReferenceTest>>(TestFactoryImplVtable::<UnifiedHeapSnapshotTestDetachedObjectsRetainedByJSReferenceTest>::new_unified_heap_snapshot_test_detached_objects_retained_by_js_reference_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"UnifiedHeapSnapshotTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DetachedObjectsRetainedByJSReference".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 952)).0, get_type_id_unified_heap_snapshot_test(), SuiteApiResolver::<UnifiedHeapSnapshotTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(), 952), SuiteApiResolver::<UnifiedHeapSnapshotTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(), 952), UniquePtrUnifiedHeapSnapshotTestDetachedObjectsRetainedByJSReferenceTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<UnifiedHeapSnapshotTestDetachedObjectsRetainedByJSReferenceTest>, UniquePtrUnifiedHeapSnapshotTestDetachedObjectsRetainedByJSReferenceTest>(TestFactoryImpl::<UnifiedHeapSnapshotTestDetachedObjectsRetainedByJSReferenceTest>::new_unified_heap_snapshot_test_detached_objects_retained_by_js_reference_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl UnifiedHeapSnapshotTestDetachedObjectsRetainedByJSReferenceTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithUnifiedHeapSnapshot::construct(this as *mut WithUnifiedHeapSnapshot);
+        UnifiedHeapSnapshotTest::construct(this as *mut UnifiedHeapSnapshotTest);
         *(this as *mut *const rt::Table) =
-            &raw const UNIFIED_HEAP_SNAPSHOT_TEST_DETACHED_OBJECTS_RETAINED_BY_JS_REFERENCE_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(UNIFIED_HEAP_SNAPSHOT_TEST_DETACHED_OBJECTS_RETAINED_BY_JS_REFERENCE_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WithUnifiedHeapSnapshot::destroy(this as *mut WithUnifiedHeapSnapshot); }
+    pub unsafe fn destroy(this: *mut Self) { UnifiedHeapSnapshotTest::destroy(this as *mut UnifiedHeapSnapshotTest); }
 }
 
 #[repr(C)]
@@ -6513,7 +5584,7 @@ pub static UNIFIED_HEAP_SNAPSHOT_TEST_DETACHED_OBJECTS_RETAINED_BY_JS_REFERENCE_
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UnifiedHeapSnapshotTestNoTriggerForStandAloneTracedReferenceTest {
-    pub base: WithUnifiedHeapSnapshot,
+    pub base: UnifiedHeapSnapshotTest,
 }
 
 impl UnifiedHeapSnapshotTestNoTriggerForStandAloneTracedReferenceTest {
@@ -6521,35 +5592,41 @@ impl UnifiedHeapSnapshotTestNoTriggerForStandAloneTracedReferenceTest {
         // Test ensures that C++ objects with TracedReference have their V8 objects
         // not merged and queried for detachedness if the backreference is invalid.
         rt::object!(
-            testing_scope = JsTestingScope::construct(WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithCppHeap
+            testing_scope = JsTestingScope::construct(WithIsolateMixin::<
+                WithCppHeap<TestWithPlatform>,
+                { CountersMode::NoCounters as u32 },
+            >::v8_isolate(
+                this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>
             ))
         );
         // Marking the object as attached. The check below queries for unknown, making
         // sure that the state is not propagated.
-        rt::object!(BasicPersistent<GCedWithJSRef, StrongPersistentPolicy>, gc_w_js_ref = setup_wrapper_wrappable_pair(testing_scope, WithUnifiedHeapVtable::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::allocation_handle(this as *mut WithUnifiedHeapVtable<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>), c"MergedObject".as_ptr(), NodeDetachedness::Attached));
+        rt::object!(BasicPersistent<GCedWithJSRef, StrongPersistentPolicy>, gc_w_js_ref = setup_wrapper_wrappable_pair(testing_scope, UnifiedHeapTest::allocation_handle(this as *mut UnifiedHeapTest), c"MergedObject".as_ptr(), NodeDetachedness::Attached));
         DetachednessHandler::reset();
         HeapProfiler::set_get_detachedness_callback(
-            Isolate::get_heap_profiler(WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+            Isolate::get_heap_profiler(WithIsolateMixin::<
+                WithCppHeap<TestWithPlatform>,
+                { CountersMode::NoCounters as u32 },
+            >::v8_isolate(
+                this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             )),
             Some(DetachednessHandler::get_detachedness_plain),
             std::ptr::null_mut::<rt::c_void>(),
         );
         WrapperHelper::reset_wrappable_connection(
-            WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+            WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             ),
             BasicTracedReference::<Object>::get(
                 GCedWithJSRef::wrapper(BasicPersistent::<GCedWithJSRef, StrongPersistentPolicy>::arrow(gc_w_js_ref))
                     as *const BasicTracedReference<Object>,
-                WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-                    this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+                WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                    this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
                 ),
             ),
         );
-        let snapshot = WithUnifiedHeapSnapshot::take_heap_snapshot(
-            this as *mut WithUnifiedHeapSnapshot,
+        let snapshot = UnifiedHeapSnapshotTest::take_heap_snapshot(
+            this as *mut UnifiedHeapSnapshotTest,
             EmbedderStackState::MayContainHeapPointers,
             HeapSnapshotMode::ExposeInternals,
         );
@@ -6591,20 +5668,16 @@ impl UnifiedHeapSnapshotTestNoTriggerForStandAloneTracedReferenceTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                            __size: 68,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc"),
                         1004,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6622,61 +5695,41 @@ impl UnifiedHeapSnapshotTestNoTriggerForStandAloneTracedReferenceTest {
         {
             rt::scoped!(
                 AssertionResultExpectation,
-                gtest_are_ = {
-                    rt::temp!(t, [basic_string<i8>; 3]);
-                    rt::temp!(t_2, VectorStringAllocator);
-                    VectorStringAllocator::construct_from_initializer_list_string_basic_string(
-                        t_2.p(),
-                        initializer_list::<basic_string<i8>> {
-                            __begin: {
-                                let a = t.p() as *mut basic_string<i8>;
-                                <basic_string<i8>>::construct_with_s(
-                                    a,
-                                    EXPECTED_GC_ROOTS_NAME.p() as *const i8,
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                <basic_string<i8>>::construct_with_s(
-                                    a.add(1),
-                                    EXPECTED_CPP_ROOTS_NAME.p() as *const i8,
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                <basic_string<i8>>::construct_with_s(
-                                    a.add(2),
-                                    get_expected_name_g_ced_with_js_ref(),
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                t.live()
-                            } as *const basic_string<i8>,
-                            __size: 3,
-                        },
-                    );
-                    AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(contains_retaining_path(
-                            snapshot,
-                            t_2.live(),
-                            false,
-                        )),
-                        expected_result: true,
-                    }
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(contains_retaining_path(
+                        snapshot,
+                        &mut rt::scoped(vector::<string, allocator<string>>::from_initializer_list_initializer_list_2(
+                            initializer_list::<string>::of(
+                                &rt::scoped([
+                                    string::with_s(EXPECTED_GC_ROOTS_NAME.p() as *const i8, rt::zeroed!(allocator<i8>)),
+                                    string::with_s(
+                                        EXPECTED_CPP_ROOTS_NAME.p() as *const i8,
+                                        rt::zeroed!(allocator<i8>)
+                                    ),
+                                    string::with_s(get_expected_name_g_ced_with_js_ref(), rt::zeroed!(allocator<i8>))
+                                ])
+                                .0
+                            )
+                        ))
+                        .0,
+                        false
+                    )),
+                    expected_result: true
                 }
             );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                            __size: 68,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc"),
                         1010,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"ContainsRetainingPath(*snapshot, { kExpectedGCRootsName, kExpectedCppRootsName, GetExpectedName<GCedWithJSRef>(), })".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_2.live()
                         }),
@@ -6685,72 +5738,7 @@ impl UnifiedHeapSnapshotTestNoTriggerForStandAloneTracedReferenceTest {
                 }
             }
         }
-        for_each_entry_with_name::<UnifiedHeapSnapshotTestNoTriggerForStandAloneTracedReferenceTestTestBodyClosure>(
-            snapshot,
-            get_expected_name_g_ced_with_js_ref(),
-            UnifiedHeapSnapshotTestNoTriggerForStandAloneTracedReferenceTestTestBodyClosure { _empty: 0 },
-        );
-    }
-}
-
-pub static UNIFIED_HEAP_SNAPSHOT_TEST_NO_TRIGGER_FOR_STAND_ALONE_TRACED_REFERENCE_TEST_TEST_INFO: rt::Late<
-    *mut TestInfo,
-> = rt::Late::zeroed();
-
-pub unsafe fn start_unified_heap_snapshot_test_no_trigger_for_stand_alone_traced_reference_test_test_info() {
-    *UNIFIED_HEAP_SNAPSHOT_TEST_NO_TRIGGER_FOR_STAND_ALONE_TRACED_REFERENCE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUnifiedHeapSnapshotTestNoTriggerForStandAloneTracedReferenceTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UnifiedHeapSnapshotTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"NoTriggerForStandAloneTracedReference".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    988,
-                );
-                t_2.live()
-            },
-            get_type_id_unified_heap_snapshot_test(),
-            SuiteApiResolver::<WithUnifiedHeapSnapshot>::get_set_up_case_or_suite(
-                c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                988,
-            ),
-            SuiteApiResolver::<WithUnifiedHeapSnapshot>::get_tear_down_case_or_suite(
-                c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                988,
-            ),
-            UniquePtrUnifiedHeapSnapshotTestNoTriggerForStandAloneTracedReferenceTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<UnifiedHeapSnapshotTestNoTriggerForStandAloneTracedReferenceTest>>(TestFactoryImplVtable::<UnifiedHeapSnapshotTestNoTriggerForStandAloneTracedReferenceTest>::new_unified_heap_snapshot_test_no_trigger_for_stand_alone_traced_reference_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct UnifiedHeapSnapshotTestNoTriggerForStandAloneTracedReferenceTestTestBodyClosure {
-    pub _empty: u8,
-}
-
-impl UnifiedHeapSnapshotTestNoTriggerForStandAloneTracedReferenceTestTestBodyClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, entry: *const HeapEntry) {
-        {
+        for_each_entry_with_name(snapshot, get_expected_name_g_ced_with_js_ref(), |entry: *const HeapEntry| {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::compare::<u8, u8>(
                 &raw mut gtest_ar,
@@ -6776,21 +5764,30 @@ impl UnifiedHeapSnapshotTestNoTriggerForStandAloneTracedReferenceTestTestBodyClo
                     AssertHelper::assign(t_2.live(), a);
                 }
             }
-        }
+        });
     }
+}
+
+pub static UNIFIED_HEAP_SNAPSHOT_TEST_NO_TRIGGER_FOR_STAND_ALONE_TRACED_REFERENCE_TEST_TEST_INFO: rt::Late<
+    *mut TestInfo,
+> = rt::Late::zeroed();
+
+pub unsafe fn start_unified_heap_snapshot_test_no_trigger_for_stand_alone_traced_reference_test_test_info() {
+    *UNIFIED_HEAP_SNAPSHOT_TEST_NO_TRIGGER_FOR_STAND_ALONE_TRACED_REFERENCE_TEST_TEST_INFO.start() = {
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"UnifiedHeapSnapshotTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NoTriggerForStandAloneTracedReference".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 988)).0, get_type_id_unified_heap_snapshot_test(), SuiteApiResolver::<UnifiedHeapSnapshotTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(), 988), SuiteApiResolver::<UnifiedHeapSnapshotTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(), 988), UniquePtrUnifiedHeapSnapshotTestNoTriggerForStandAloneTracedReferenceTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<UnifiedHeapSnapshotTestNoTriggerForStandAloneTracedReferenceTest>, UniquePtrUnifiedHeapSnapshotTestNoTriggerForStandAloneTracedReferenceTest>(TestFactoryImpl::<UnifiedHeapSnapshotTestNoTriggerForStandAloneTracedReferenceTest>::new_unified_heap_snapshot_test_no_trigger_for_stand_alone_traced_reference_test())).0) as *mut TestFactoryBase)
+    };
 }
 
 impl UnifiedHeapSnapshotTestNoTriggerForStandAloneTracedReferenceTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithUnifiedHeapSnapshot::construct(this as *mut WithUnifiedHeapSnapshot);
+        UnifiedHeapSnapshotTest::construct(this as *mut UnifiedHeapSnapshotTest);
         *(this as *mut *const rt::Table) =
-            &raw const UNIFIED_HEAP_SNAPSHOT_TEST_NO_TRIGGER_FOR_STAND_ALONE_TRACED_REFERENCE_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(UNIFIED_HEAP_SNAPSHOT_TEST_NO_TRIGGER_FOR_STAND_ALONE_TRACED_REFERENCE_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WithUnifiedHeapSnapshot::destroy(this as *mut WithUnifiedHeapSnapshot); }
+    pub unsafe fn destroy(this: *mut Self) { UnifiedHeapSnapshotTest::destroy(this as *mut UnifiedHeapSnapshotTest); }
 }
 
 #[repr(C)]
@@ -6824,17 +5821,10 @@ pub static UNIFIED_HEAP_SNAPSHOT_TEST_NO_TRIGGER_FOR_STAND_ALONE_TRACED_REFERENC
     },
 },));
 
-impl Call for UnifiedHeapSnapshotTestNoTriggerForStandAloneTracedReferenceTestTestBodyClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, entry: *const HeapEntry) {
-        UnifiedHeapSnapshotTestNoTriggerForStandAloneTracedReferenceTestTestBodyClosure::call(this, entry)
-    }
-}
-
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UnifiedHeapSnapshotTestTriggerDetachednessCallbackSettingAttachedTest {
-    pub base: WithUnifiedHeapSnapshot,
+    pub base: UnifiedHeapSnapshotTest,
 }
 
 impl UnifiedHeapSnapshotTestTriggerDetachednessCallbackSettingAttachedTest {
@@ -6843,21 +5833,27 @@ impl UnifiedHeapSnapshotTestTriggerDetachednessCallbackSettingAttachedTest {
         // reference set do have their detachedness state queried and set (attached
         // version).
         rt::object!(
-            testing_scope = JsTestingScope::construct(WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithCppHeap
+            testing_scope = JsTestingScope::construct(WithIsolateMixin::<
+                WithCppHeap<TestWithPlatform>,
+                { CountersMode::NoCounters as u32 },
+            >::v8_isolate(
+                this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>
             ))
         );
-        rt::object!(BasicPersistent<GCedWithJSRef, StrongPersistentPolicy>, gc_w_js_ref = setup_wrapper_wrappable_pair(testing_scope, WithUnifiedHeapVtable::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::allocation_handle(this as *mut WithUnifiedHeapVtable<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>), c"MergedObject".as_ptr(), NodeDetachedness::Attached));
+        rt::object!(BasicPersistent<GCedWithJSRef, StrongPersistentPolicy>, gc_w_js_ref = setup_wrapper_wrappable_pair(testing_scope, UnifiedHeapTest::allocation_handle(this as *mut UnifiedHeapTest), c"MergedObject".as_ptr(), NodeDetachedness::Attached));
         DetachednessHandler::reset();
         HeapProfiler::set_get_detachedness_callback(
-            Isolate::get_heap_profiler(WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+            Isolate::get_heap_profiler(WithIsolateMixin::<
+                WithCppHeap<TestWithPlatform>,
+                { CountersMode::NoCounters as u32 },
+            >::v8_isolate(
+                this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             )),
             Some(DetachednessHandler::get_detachedness_plain),
             std::ptr::null_mut::<rt::c_void>(),
         );
-        let snapshot = WithUnifiedHeapSnapshot::take_heap_snapshot(
-            this as *mut WithUnifiedHeapSnapshot,
+        let snapshot = UnifiedHeapSnapshotTest::take_heap_snapshot(
+            this as *mut UnifiedHeapSnapshotTest,
             EmbedderStackState::MayContainHeapPointers,
             HeapSnapshotMode::ExposeInternals,
         );
@@ -6899,20 +5895,16 @@ impl UnifiedHeapSnapshotTestTriggerDetachednessCallbackSettingAttachedTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                            __size: 68,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc"),
                         1030,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6930,61 +5922,41 @@ impl UnifiedHeapSnapshotTestTriggerDetachednessCallbackSettingAttachedTest {
         {
             rt::scoped!(
                 AssertionResultExpectation,
-                gtest_are_ = {
-                    rt::temp!(t, [basic_string<i8>; 3]);
-                    rt::temp!(t_2, VectorStringAllocator);
-                    VectorStringAllocator::construct_from_initializer_list_string_basic_string(
-                        t_2.p(),
-                        initializer_list::<basic_string<i8>> {
-                            __begin: {
-                                let a = t.p() as *mut basic_string<i8>;
-                                <basic_string<i8>>::construct_with_s(
-                                    a,
-                                    EXPECTED_GC_ROOTS_NAME.p() as *const i8,
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                <basic_string<i8>>::construct_with_s(
-                                    a.add(1),
-                                    EXPECTED_CPP_ROOTS_NAME.p() as *const i8,
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                <basic_string<i8>>::construct_with_s(
-                                    a.add(2),
-                                    get_expected_name_g_ced_with_js_ref(),
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                t.live()
-                            } as *const basic_string<i8>,
-                            __size: 3,
-                        },
-                    );
-                    AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(contains_retaining_path(
-                            snapshot,
-                            t_2.live(),
-                            false,
-                        )),
-                        expected_result: true,
-                    }
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(contains_retaining_path(
+                        snapshot,
+                        &mut rt::scoped(vector::<string, allocator<string>>::from_initializer_list_initializer_list_2(
+                            initializer_list::<string>::of(
+                                &rt::scoped([
+                                    string::with_s(EXPECTED_GC_ROOTS_NAME.p() as *const i8, rt::zeroed!(allocator<i8>)),
+                                    string::with_s(
+                                        EXPECTED_CPP_ROOTS_NAME.p() as *const i8,
+                                        rt::zeroed!(allocator<i8>)
+                                    ),
+                                    string::with_s(get_expected_name_g_ced_with_js_ref(), rt::zeroed!(allocator<i8>))
+                                ])
+                                .0
+                            )
+                        ))
+                        .0,
+                        false
+                    )),
+                    expected_result: true
                 }
             );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                            __size: 68,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc"),
                         1036,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"ContainsRetainingPath(*snapshot, { kExpectedGCRootsName, kExpectedCppRootsName, GetExpectedName<GCedWithJSRef>(), })".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_2.live()
                         }),
@@ -6993,72 +5965,7 @@ impl UnifiedHeapSnapshotTestTriggerDetachednessCallbackSettingAttachedTest {
                 }
             }
         }
-        for_each_entry_with_name::<UnifiedHeapSnapshotTestTriggerDetachednessCallbackSettingAttachedTestTestBodyClosure>(
-            snapshot,
-            get_expected_name_g_ced_with_js_ref(),
-            UnifiedHeapSnapshotTestTriggerDetachednessCallbackSettingAttachedTestTestBodyClosure { _empty: 0 },
-        );
-    }
-}
-
-pub static UNIFIED_HEAP_SNAPSHOT_TEST_TRIGGER_DETACHEDNESS_CALLBACK_SETTING_ATTACHED_TEST_TEST_INFO: rt::Late<
-    *mut TestInfo,
-> = rt::Late::zeroed();
-
-pub unsafe fn start_unified_heap_snapshot_test_trigger_detachedness_callback_setting_attached_test_test_info() {
-    *UNIFIED_HEAP_SNAPSHOT_TEST_TRIGGER_DETACHEDNESS_CALLBACK_SETTING_ATTACHED_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUnifiedHeapSnapshotTestTriggerDetachednessCallbackSettingAttachedTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UnifiedHeapSnapshotTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"TriggerDetachednessCallbackSettingAttached".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1017,
-                );
-                t_2.live()
-            },
-            get_type_id_unified_heap_snapshot_test(),
-            SuiteApiResolver::<WithUnifiedHeapSnapshot>::get_set_up_case_or_suite(
-                c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                1017,
-            ),
-            SuiteApiResolver::<WithUnifiedHeapSnapshot>::get_tear_down_case_or_suite(
-                c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                1017,
-            ),
-            UniquePtrUnifiedHeapSnapshotTestTriggerDetachednessCallbackSettingAttachedTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<UnifiedHeapSnapshotTestTriggerDetachednessCallbackSettingAttachedTest>>(TestFactoryImplVtable::<UnifiedHeapSnapshotTestTriggerDetachednessCallbackSettingAttachedTest>::new_unified_heap_snapshot_test_trigger_detachedness_callback_setting_attached_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct UnifiedHeapSnapshotTestTriggerDetachednessCallbackSettingAttachedTestTestBodyClosure {
-    pub _empty: u8,
-}
-
-impl UnifiedHeapSnapshotTestTriggerDetachednessCallbackSettingAttachedTestTestBodyClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, entry: *const HeapEntry) {
-        {
+        for_each_entry_with_name(snapshot, get_expected_name_g_ced_with_js_ref(), |entry: *const HeapEntry| {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::compare::<u8, u8>(
                 &raw mut gtest_ar,
@@ -7084,21 +5991,30 @@ impl UnifiedHeapSnapshotTestTriggerDetachednessCallbackSettingAttachedTestTestBo
                     AssertHelper::assign(t_2.live(), a);
                 }
             }
-        }
+        });
     }
+}
+
+pub static UNIFIED_HEAP_SNAPSHOT_TEST_TRIGGER_DETACHEDNESS_CALLBACK_SETTING_ATTACHED_TEST_TEST_INFO: rt::Late<
+    *mut TestInfo,
+> = rt::Late::zeroed();
+
+pub unsafe fn start_unified_heap_snapshot_test_trigger_detachedness_callback_setting_attached_test_test_info() {
+    *UNIFIED_HEAP_SNAPSHOT_TEST_TRIGGER_DETACHEDNESS_CALLBACK_SETTING_ATTACHED_TEST_TEST_INFO.start() = {
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"UnifiedHeapSnapshotTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TriggerDetachednessCallbackSettingAttached".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1017)).0, get_type_id_unified_heap_snapshot_test(), SuiteApiResolver::<UnifiedHeapSnapshotTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(), 1017), SuiteApiResolver::<UnifiedHeapSnapshotTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(), 1017), UniquePtrUnifiedHeapSnapshotTestTriggerDetachednessCallbackSettingAttachedTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<UnifiedHeapSnapshotTestTriggerDetachednessCallbackSettingAttachedTest>, UniquePtrUnifiedHeapSnapshotTestTriggerDetachednessCallbackSettingAttachedTest>(TestFactoryImpl::<UnifiedHeapSnapshotTestTriggerDetachednessCallbackSettingAttachedTest>::new_unified_heap_snapshot_test_trigger_detachedness_callback_setting_attached_test())).0) as *mut TestFactoryBase)
+    };
 }
 
 impl UnifiedHeapSnapshotTestTriggerDetachednessCallbackSettingAttachedTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithUnifiedHeapSnapshot::construct(this as *mut WithUnifiedHeapSnapshot);
+        UnifiedHeapSnapshotTest::construct(this as *mut UnifiedHeapSnapshotTest);
         *(this as *mut *const rt::Table) =
-            &raw const UNIFIED_HEAP_SNAPSHOT_TEST_TRIGGER_DETACHEDNESS_CALLBACK_SETTING_ATTACHED_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(UNIFIED_HEAP_SNAPSHOT_TEST_TRIGGER_DETACHEDNESS_CALLBACK_SETTING_ATTACHED_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WithUnifiedHeapSnapshot::destroy(this as *mut WithUnifiedHeapSnapshot); }
+    pub unsafe fn destroy(this: *mut Self) { UnifiedHeapSnapshotTest::destroy(this as *mut UnifiedHeapSnapshotTest); }
 }
 
 #[repr(C)]
@@ -7132,17 +6048,10 @@ pub static UNIFIED_HEAP_SNAPSHOT_TEST_TRIGGER_DETACHEDNESS_CALLBACK_SETTING_ATTA
     },
 },));
 
-impl Call for UnifiedHeapSnapshotTestTriggerDetachednessCallbackSettingAttachedTestTestBodyClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, entry: *const HeapEntry) {
-        UnifiedHeapSnapshotTestTriggerDetachednessCallbackSettingAttachedTestTestBodyClosure::call(this, entry)
-    }
-}
-
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UnifiedHeapSnapshotTestTriggerDetachednessCallbackSettingDetachedTest {
-    pub base: WithUnifiedHeapSnapshot,
+    pub base: UnifiedHeapSnapshotTest,
 }
 
 impl UnifiedHeapSnapshotTestTriggerDetachednessCallbackSettingDetachedTest {
@@ -7151,21 +6060,27 @@ impl UnifiedHeapSnapshotTestTriggerDetachednessCallbackSettingDetachedTest {
         // reference set do have their detachedness state queried and set (detached
         // version).
         rt::object!(
-            testing_scope = JsTestingScope::construct(WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithCppHeap
+            testing_scope = JsTestingScope::construct(WithIsolateMixin::<
+                WithCppHeap<TestWithPlatform>,
+                { CountersMode::NoCounters as u32 },
+            >::v8_isolate(
+                this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>
             ))
         );
-        rt::object!(BasicPersistent<GCedWithJSRef, StrongPersistentPolicy>, gc_w_js_ref = setup_wrapper_wrappable_pair(testing_scope, WithUnifiedHeapVtable::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::allocation_handle(this as *mut WithUnifiedHeapVtable<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>), c"MergedObject".as_ptr(), NodeDetachedness::Detached));
+        rt::object!(BasicPersistent<GCedWithJSRef, StrongPersistentPolicy>, gc_w_js_ref = setup_wrapper_wrappable_pair(testing_scope, UnifiedHeapTest::allocation_handle(this as *mut UnifiedHeapTest), c"MergedObject".as_ptr(), NodeDetachedness::Detached));
         DetachednessHandler::reset();
         HeapProfiler::set_get_detachedness_callback(
-            Isolate::get_heap_profiler(WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+            Isolate::get_heap_profiler(WithIsolateMixin::<
+                WithCppHeap<TestWithPlatform>,
+                { CountersMode::NoCounters as u32 },
+            >::v8_isolate(
+                this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             )),
             Some(DetachednessHandler::get_detachedness_plain),
             std::ptr::null_mut::<rt::c_void>(),
         );
-        let snapshot = WithUnifiedHeapSnapshot::take_heap_snapshot(
-            this as *mut WithUnifiedHeapSnapshot,
+        let snapshot = UnifiedHeapSnapshotTest::take_heap_snapshot(
+            this as *mut UnifiedHeapSnapshotTest,
             EmbedderStackState::MayContainHeapPointers,
             HeapSnapshotMode::ExposeInternals,
         );
@@ -7207,20 +6122,16 @@ impl UnifiedHeapSnapshotTestTriggerDetachednessCallbackSettingDetachedTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                            __size: 68,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc"),
                         1056,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7238,61 +6149,41 @@ impl UnifiedHeapSnapshotTestTriggerDetachednessCallbackSettingDetachedTest {
         {
             rt::scoped!(
                 AssertionResultExpectation,
-                gtest_are_ = {
-                    rt::temp!(t, [basic_string<i8>; 3]);
-                    rt::temp!(t_2, VectorStringAllocator);
-                    VectorStringAllocator::construct_from_initializer_list_string_basic_string(
-                        t_2.p(),
-                        initializer_list::<basic_string<i8>> {
-                            __begin: {
-                                let a = t.p() as *mut basic_string<i8>;
-                                <basic_string<i8>>::construct_with_s(
-                                    a,
-                                    EXPECTED_GC_ROOTS_NAME.p() as *const i8,
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                <basic_string<i8>>::construct_with_s(
-                                    a.add(1),
-                                    EXPECTED_CPP_ROOTS_NAME.p() as *const i8,
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                <basic_string<i8>>::construct_with_s(
-                                    a.add(2),
-                                    get_expected_name_g_ced_with_js_ref(),
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                t.live()
-                            } as *const basic_string<i8>,
-                            __size: 3,
-                        },
-                    );
-                    AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(contains_retaining_path(
-                            snapshot,
-                            t_2.live(),
-                            false,
-                        )),
-                        expected_result: true,
-                    }
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(contains_retaining_path(
+                        snapshot,
+                        &mut rt::scoped(vector::<string, allocator<string>>::from_initializer_list_initializer_list_2(
+                            initializer_list::<string>::of(
+                                &rt::scoped([
+                                    string::with_s(EXPECTED_GC_ROOTS_NAME.p() as *const i8, rt::zeroed!(allocator<i8>)),
+                                    string::with_s(
+                                        EXPECTED_CPP_ROOTS_NAME.p() as *const i8,
+                                        rt::zeroed!(allocator<i8>)
+                                    ),
+                                    string::with_s(get_expected_name_g_ced_with_js_ref(), rt::zeroed!(allocator<i8>))
+                                ])
+                                .0
+                            )
+                        ))
+                        .0,
+                        false
+                    )),
+                    expected_result: true
                 }
             );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                            __size: 68,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc"),
                         1062,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"ContainsRetainingPath(*snapshot, { kExpectedGCRootsName, kExpectedCppRootsName, GetExpectedName<GCedWithJSRef>(), })".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_2.live()
                         }),
@@ -7301,72 +6192,7 @@ impl UnifiedHeapSnapshotTestTriggerDetachednessCallbackSettingDetachedTest {
                 }
             }
         }
-        for_each_entry_with_name::<UnifiedHeapSnapshotTestTriggerDetachednessCallbackSettingDetachedTestTestBodyClosure>(
-            snapshot,
-            get_expected_name_g_ced_with_js_ref(),
-            UnifiedHeapSnapshotTestTriggerDetachednessCallbackSettingDetachedTestTestBodyClosure { _empty: 0 },
-        );
-    }
-}
-
-pub static UNIFIED_HEAP_SNAPSHOT_TEST_TRIGGER_DETACHEDNESS_CALLBACK_SETTING_DETACHED_TEST_TEST_INFO: rt::Late<
-    *mut TestInfo,
-> = rt::Late::zeroed();
-
-pub unsafe fn start_unified_heap_snapshot_test_trigger_detachedness_callback_setting_detached_test_test_info() {
-    *UNIFIED_HEAP_SNAPSHOT_TEST_TRIGGER_DETACHEDNESS_CALLBACK_SETTING_DETACHED_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUnifiedHeapSnapshotTestTriggerDetachednessCallbackSettingDetachedTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UnifiedHeapSnapshotTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"TriggerDetachednessCallbackSettingDetached".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1043,
-                );
-                t_2.live()
-            },
-            get_type_id_unified_heap_snapshot_test(),
-            SuiteApiResolver::<WithUnifiedHeapSnapshot>::get_set_up_case_or_suite(
-                c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                1043,
-            ),
-            SuiteApiResolver::<WithUnifiedHeapSnapshot>::get_tear_down_case_or_suite(
-                c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                1043,
-            ),
-            UniquePtrUnifiedHeapSnapshotTestTriggerDetachednessCallbackSettingDetachedTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<UnifiedHeapSnapshotTestTriggerDetachednessCallbackSettingDetachedTest>>(TestFactoryImplVtable::<UnifiedHeapSnapshotTestTriggerDetachednessCallbackSettingDetachedTest>::new_unified_heap_snapshot_test_trigger_detachedness_callback_setting_detached_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct UnifiedHeapSnapshotTestTriggerDetachednessCallbackSettingDetachedTestTestBodyClosure {
-    pub _empty: u8,
-}
-
-impl UnifiedHeapSnapshotTestTriggerDetachednessCallbackSettingDetachedTestTestBodyClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, entry: *const HeapEntry) {
-        {
+        for_each_entry_with_name(snapshot, get_expected_name_g_ced_with_js_ref(), |entry: *const HeapEntry| {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::compare::<u8, u8>(
                 &raw mut gtest_ar,
@@ -7392,21 +6218,30 @@ impl UnifiedHeapSnapshotTestTriggerDetachednessCallbackSettingDetachedTestTestBo
                     AssertHelper::assign(t_2.live(), a);
                 }
             }
-        }
+        });
     }
+}
+
+pub static UNIFIED_HEAP_SNAPSHOT_TEST_TRIGGER_DETACHEDNESS_CALLBACK_SETTING_DETACHED_TEST_TEST_INFO: rt::Late<
+    *mut TestInfo,
+> = rt::Late::zeroed();
+
+pub unsafe fn start_unified_heap_snapshot_test_trigger_detachedness_callback_setting_detached_test_test_info() {
+    *UNIFIED_HEAP_SNAPSHOT_TEST_TRIGGER_DETACHEDNESS_CALLBACK_SETTING_DETACHED_TEST_TEST_INFO.start() = {
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"UnifiedHeapSnapshotTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TriggerDetachednessCallbackSettingDetached".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1043)).0, get_type_id_unified_heap_snapshot_test(), SuiteApiResolver::<UnifiedHeapSnapshotTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(), 1043), SuiteApiResolver::<UnifiedHeapSnapshotTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(), 1043), UniquePtrUnifiedHeapSnapshotTestTriggerDetachednessCallbackSettingDetachedTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<UnifiedHeapSnapshotTestTriggerDetachednessCallbackSettingDetachedTest>, UniquePtrUnifiedHeapSnapshotTestTriggerDetachednessCallbackSettingDetachedTest>(TestFactoryImpl::<UnifiedHeapSnapshotTestTriggerDetachednessCallbackSettingDetachedTest>::new_unified_heap_snapshot_test_trigger_detachedness_callback_setting_detached_test())).0) as *mut TestFactoryBase)
+    };
 }
 
 impl UnifiedHeapSnapshotTestTriggerDetachednessCallbackSettingDetachedTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithUnifiedHeapSnapshot::construct(this as *mut WithUnifiedHeapSnapshot);
+        UnifiedHeapSnapshotTest::construct(this as *mut UnifiedHeapSnapshotTest);
         *(this as *mut *const rt::Table) =
-            &raw const UNIFIED_HEAP_SNAPSHOT_TEST_TRIGGER_DETACHEDNESS_CALLBACK_SETTING_DETACHED_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(UNIFIED_HEAP_SNAPSHOT_TEST_TRIGGER_DETACHEDNESS_CALLBACK_SETTING_DETACHED_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WithUnifiedHeapSnapshot::destroy(this as *mut WithUnifiedHeapSnapshot); }
+    pub unsafe fn destroy(this: *mut Self) { UnifiedHeapSnapshotTest::destroy(this as *mut UnifiedHeapSnapshotTest); }
 }
 
 #[repr(C)]
@@ -7440,13 +6275,6 @@ pub static UNIFIED_HEAP_SNAPSHOT_TEST_TRIGGER_DETACHEDNESS_CALLBACK_SETTING_DETA
     },
 },));
 
-impl Call for UnifiedHeapSnapshotTestTriggerDetachednessCallbackSettingDetachedTestTestBodyClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, entry: *const HeapEntry) {
-        UnifiedHeapSnapshotTestTriggerDetachednessCallbackSettingDetachedTestTestBodyClosure::call(this, entry)
-    }
-}
-
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WrappedContext {
@@ -7458,9 +6286,14 @@ pub struct WrappedContext {
 }
 
 impl WrappedContext {
+    #[inline(always)]
+    pub unsafe fn dyn_destroy(this: *mut Self) { ((**(this as *const *const WrappedContextVtable)).destroy)(this) }
+
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { NameProvider::destroy(this as *mut NameProvider); }
 }
+
+rt::forward!(WrappedContext as DynDestroy: dyn_destroy(this: *mut Self) = Self::dyn_destroy);
 
 pub static WRAPPED_CONTEXT_EXPECTED_NAME: rt::Const<[i8; 21]> = rt::Const::new(rt::chars(b"cppgc WrappedContext"));
 
@@ -7539,11 +6372,11 @@ impl WrappedContext {
 
     #[inline]
     pub unsafe fn trace(this: *const Self, v: *mut Visitor) {
-        Visitor::trace_object::<TracedReference<Object>, TraceTrait<TracedReference<Object>>>(
+        Visitor::trace_object::<TracedReference<Object>, TraceTraitTracedReference<TracedReference<Object>>>(
             v,
             &raw const (*this).object,
         );
-        Visitor::trace_object::<TracedReference<Context>, TraceTrait<TracedReference<Context>>>(
+        Visitor::trace_object::<TracedReference<Context>, TraceTraitTracedReference<TracedReference<Context>>>(
             v,
             &raw const (*this).context,
         );
@@ -7552,7 +6385,7 @@ impl WrappedContext {
     #[inline]
     pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate, object: Local<Object>, context: Local<Context>) {
         *(this as *mut NameProvider) = NameProvider::new();
-        (*this).base.vptr = &raw const WRAPPED_CONTEXT_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(WRAPPED_CONTEXT_VTABLE);
         (*this).object = TracedReference::<Object>::new();
         (*this).context = TracedReference::<Context>::new();
         (*this).detachedness = NodeDetachedness::Unknown;
@@ -7594,29 +6427,30 @@ pub static WRAPPED_CONTEXT_VTABLE: rt::Const<(rt::VTable<WrappedContextVtable>,)
     },
 },));
 
-impl wasm_memory_map_descriptor::Construct<*mut Isolate, Local<Object>, Local<Context>> for WrappedContext {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self, isolate: *mut Isolate, object: Local<Object>, context: Local<Context>) {
-        WrappedContext::construct(this, isolate, object, context)
-    }
-}
+rt::forward!(WrappedContext as ConstructWithFd<*mut Isolate, Local<Object>, Local<Context>>: construct(this: *mut Self, isolate: *mut Isolate, object: Local<Object>, context: Local<Context>) = Self::construct);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UnifiedHeapSnapshotTestWrappedContextTest {
-    pub base: WithUnifiedHeapSnapshot,
+    pub base: UnifiedHeapSnapshotTest,
 }
 
 impl UnifiedHeapSnapshotTestWrappedContextTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(
-            testing_scope = JsTestingScope::construct(WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithCppHeap
+            testing_scope = JsTestingScope::construct(WithIsolateMixin::<
+                WithCppHeap<TestWithPlatform>,
+                { CountersMode::NoCounters as u32 },
+            >::v8_isolate(
+                this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>
             ))
         );
         HeapProfiler::set_get_detachedness_callback(
-            Isolate::get_heap_profiler(WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+            Isolate::get_heap_profiler(WithIsolateMixin::<
+                WithCppHeap<TestWithPlatform>,
+                { CountersMode::NoCounters as u32 },
+            >::v8_isolate(
+                this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             )),
             Some(WrappedContext::get_detachedness_plain),
             std::ptr::null_mut::<rt::c_void>(),
@@ -7624,13 +6458,13 @@ impl UnifiedHeapSnapshotTestWrappedContextTest {
         let mut wrapped = rt::room!(BasicPersistent<WrappedContext, StrongPersistentPolicy>);
         WrappedContext::make(
             &raw mut wrapped,
-            WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+            WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             ),
         );
         let _wrapped = rt::guard(&raw mut wrapped);
-        let mut snapshot = WithUnifiedHeapSnapshot::take_heap_snapshot(
-            this as *mut WithUnifiedHeapSnapshot,
+        let mut snapshot = UnifiedHeapSnapshotTest::take_heap_snapshot(
+            this as *mut UnifiedHeapSnapshotTest,
             EmbedderStackState::MayContainHeapPointers,
             HeapSnapshotMode::ExposeInternals,
         );
@@ -7645,20 +6479,16 @@ impl UnifiedHeapSnapshotTestWrappedContextTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                            __size: 68,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc"),
                         1139,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7677,62 +6507,45 @@ impl UnifiedHeapSnapshotTestWrappedContextTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = {
-                    rt::temp!(t, [basic_string<i8>; 6]);
-                    rt::temp!(t_2, VectorStringAllocator);
+                    rt::temp!(t, [string; 6]);
+                    rt::temp!(t_2, vector<string, allocator<string>>);
                     AssertionResultExpectation {
                         assertion_result: AssertionResult::from_bool(contains_retaining_path(
                             snapshot,
                             {
-                                VectorStringAllocator::construct_from_initializer_list_string_basic_string(
-                                    t_2.p(),
-                                    initializer_list::<basic_string<i8>> {
-                                        __begin: {
-                                            let a = t.p() as *mut basic_string<i8>;
-                                            <basic_string<i8>>::construct_with_s(
-                                                a,
-                                                EXPECTED_GC_ROOTS_NAME.p() as *const i8,
-                                                rt::zeroed!(allocator<i8>),
-                                            );
-                                            <basic_string<i8>>::construct_with_s(
-                                                a.add(1),
-                                                EXPECTED_CPP_ROOTS_NAME.p() as *const i8,
-                                                rt::zeroed!(allocator<i8>),
-                                            );
-                                            <basic_string<i8>>::construct_with_s(
-                                                a.add(2),
-                                                WrappedContext::get_human_readable_name(BasicPersistent::<
-                                                    WrappedContext,
-                                                    StrongPersistentPolicy,
-                                                >::arrow(
-                                                    &raw const wrapped
-                                                )),
-                                                rt::zeroed!(allocator<i8>),
-                                            );
-                                            <basic_string<i8>>::construct_with_s(
-                                                a.add(3),
-                                                c"system / NativeContext".as_ptr(),
-                                                rt::zeroed!(allocator<i8>),
-                                            );
-                                            <basic_string<i8>>::construct_with_s(
-                                                a.add(4),
-                                                c"system / EmbedderDataArray".as_ptr(),
-                                                rt::zeroed!(allocator<i8>),
-                                            );
-                                            <basic_string<i8>>::construct_with_s(
-                                                a.add(5),
-                                                WrappedContext::get_human_readable_name(BasicPersistent::<
-                                                    WrappedContext,
-                                                    StrongPersistentPolicy,
-                                                >::arrow(
-                                                    &raw const wrapped
-                                                )),
-                                                rt::zeroed!(allocator<i8>),
-                                            );
-                                            t.live()
-                                        } as *const basic_string<i8>,
-                                        __size: 6,
-                                    },
+                                let a = t.p() as *mut string;
+                                *a =
+                                    string::with_s(EXPECTED_GC_ROOTS_NAME.p() as *const i8, rt::zeroed!(allocator<i8>));
+                                *a.add(1) = string::with_s(
+                                    EXPECTED_CPP_ROOTS_NAME.p() as *const i8,
+                                    rt::zeroed!(allocator<i8>),
                                 );
+                                *a.add(2) = string::with_s(
+                                    WrappedContext::get_human_readable_name(BasicPersistent::<
+                                        WrappedContext,
+                                        StrongPersistentPolicy,
+                                    >::arrow(
+                                        &raw const wrapped
+                                    )),
+                                    rt::zeroed!(allocator<i8>),
+                                );
+                                *a.add(3) =
+                                    string::with_s(c"system / NativeContext".as_ptr(), rt::zeroed!(allocator<i8>));
+                                *a.add(4) =
+                                    string::with_s(c"system / EmbedderDataArray".as_ptr(), rt::zeroed!(allocator<i8>));
+                                *a.add(5) = string::with_s(
+                                    WrappedContext::get_human_readable_name(BasicPersistent::<
+                                        WrappedContext,
+                                        StrongPersistentPolicy,
+                                    >::arrow(
+                                        &raw const wrapped
+                                    )),
+                                    rt::zeroed!(allocator<i8>),
+                                );
+                                *t_2.p() =
+                                    vector::<string, allocator<string>>::from_initializer_list_initializer_list_2(
+                                        initializer_list::<string>::of(t.live()),
+                                    );
                                 t_2.live()
                             },
                             true,
@@ -7744,20 +6557,16 @@ impl UnifiedHeapSnapshotTestWrappedContextTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                            __size: 68,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc"),
                         1145,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"ContainsRetainingPath( *snapshot, {kExpectedGCRootsName, kExpectedCppRootsName, wrapped->GetHumanReadableName(), \"system / NativeContext\", \"system / EmbedderDataArray\", wrapped->GetHumanReadableName()}, true)".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_2.live()
                         }),
@@ -7770,13 +6579,14 @@ impl UnifiedHeapSnapshotTestWrappedContextTest {
             BasicPersistent::<WrappedContext, StrongPersistentPolicy>::arrow(&raw const wrapped),
             NodeDetachedness::Detached,
         );
-        HeapProfiler::delete_all_heap_snapshots(Isolate::get_heap_profiler(
-            WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
-            ),
-        ));
-        snapshot = WithUnifiedHeapSnapshot::take_heap_snapshot(
-            this as *mut WithUnifiedHeapSnapshot,
+        HeapProfiler::delete_all_heap_snapshots(Isolate::get_heap_profiler(WithIsolateMixin::<
+            WithCppHeap<TestWithPlatform>,
+            { CountersMode::NoCounters as u32 },
+        >::v8_isolate(
+            this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+        )));
+        snapshot = UnifiedHeapSnapshotTest::take_heap_snapshot(
+            this as *mut UnifiedHeapSnapshotTest,
             EmbedderStackState::MayContainHeapPointers,
             HeapSnapshotMode::ExposeInternals,
         );
@@ -7791,20 +6601,16 @@ impl UnifiedHeapSnapshotTestWrappedContextTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                            __size: 68,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc"),
                         1150,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7823,62 +6629,45 @@ impl UnifiedHeapSnapshotTestWrappedContextTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = {
-                    rt::temp!(t, [basic_string<i8>; 6]);
-                    rt::temp!(t_2, VectorStringAllocator);
+                    rt::temp!(t, [string; 6]);
+                    rt::temp!(t_2, vector<string, allocator<string>>);
                     AssertionResultExpectation {
                         assertion_result: AssertionResult::from_bool(contains_retaining_path(
                             snapshot,
                             {
-                                VectorStringAllocator::construct_from_initializer_list_string_basic_string(
-                                    t_2.p(),
-                                    initializer_list::<basic_string<i8>> {
-                                        __begin: {
-                                            let a = t.p() as *mut basic_string<i8>;
-                                            <basic_string<i8>>::construct_with_s(
-                                                a,
-                                                EXPECTED_GC_ROOTS_NAME.p() as *const i8,
-                                                rt::zeroed!(allocator<i8>),
-                                            );
-                                            <basic_string<i8>>::construct_with_s(
-                                                a.add(1),
-                                                EXPECTED_CPP_ROOTS_NAME.p() as *const i8,
-                                                rt::zeroed!(allocator<i8>),
-                                            );
-                                            <basic_string<i8>>::construct_with_s(
-                                                a.add(2),
-                                                WrappedContext::get_human_readable_name(BasicPersistent::<
-                                                    WrappedContext,
-                                                    StrongPersistentPolicy,
-                                                >::arrow(
-                                                    &raw const wrapped
-                                                )),
-                                                rt::zeroed!(allocator<i8>),
-                                            );
-                                            <basic_string<i8>>::construct_with_s(
-                                                a.add(3),
-                                                c"system / NativeContext".as_ptr(),
-                                                rt::zeroed!(allocator<i8>),
-                                            );
-                                            <basic_string<i8>>::construct_with_s(
-                                                a.add(4),
-                                                c"system / EmbedderDataArray".as_ptr(),
-                                                rt::zeroed!(allocator<i8>),
-                                            );
-                                            <basic_string<i8>>::construct_with_s(
-                                                a.add(5),
-                                                WrappedContext::get_human_readable_name(BasicPersistent::<
-                                                    WrappedContext,
-                                                    StrongPersistentPolicy,
-                                                >::arrow(
-                                                    &raw const wrapped
-                                                )),
-                                                rt::zeroed!(allocator<i8>),
-                                            );
-                                            t.live()
-                                        } as *const basic_string<i8>,
-                                        __size: 6,
-                                    },
+                                let a = t.p() as *mut string;
+                                *a =
+                                    string::with_s(EXPECTED_GC_ROOTS_NAME.p() as *const i8, rt::zeroed!(allocator<i8>));
+                                *a.add(1) = string::with_s(
+                                    EXPECTED_CPP_ROOTS_NAME.p() as *const i8,
+                                    rt::zeroed!(allocator<i8>),
                                 );
+                                *a.add(2) = string::with_s(
+                                    WrappedContext::get_human_readable_name(BasicPersistent::<
+                                        WrappedContext,
+                                        StrongPersistentPolicy,
+                                    >::arrow(
+                                        &raw const wrapped
+                                    )),
+                                    rt::zeroed!(allocator<i8>),
+                                );
+                                *a.add(3) =
+                                    string::with_s(c"system / NativeContext".as_ptr(), rt::zeroed!(allocator<i8>));
+                                *a.add(4) =
+                                    string::with_s(c"system / EmbedderDataArray".as_ptr(), rt::zeroed!(allocator<i8>));
+                                *a.add(5) = string::with_s(
+                                    WrappedContext::get_human_readable_name(BasicPersistent::<
+                                        WrappedContext,
+                                        StrongPersistentPolicy,
+                                    >::arrow(
+                                        &raw const wrapped
+                                    )),
+                                    rt::zeroed!(allocator<i8>),
+                                );
+                                *t_2.p() =
+                                    vector::<string, allocator<string>>::from_initializer_list_initializer_list_2(
+                                        initializer_list::<string>::of(t.live()),
+                                    );
                                 t_2.live()
                             },
                             true,
@@ -7890,20 +6679,16 @@ impl UnifiedHeapSnapshotTestWrappedContextTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                            __size: 68,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc"),
                         1156,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"ContainsRetainingPath( *snapshot, {kExpectedGCRootsName, kExpectedCppRootsName, wrapped->GetHumanReadableName(), \"system / NativeContext\", \"system / EmbedderDataArray\", wrapped->GetHumanReadableName()}, true)".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_2.live()
                         }),
@@ -7912,12 +6697,38 @@ impl UnifiedHeapSnapshotTestWrappedContextTest {
                 }
             }
         }
-        for_each_entry_with_name::<UnifiedHeapSnapshotTestWrappedContextTestTestBodyClosure>(
+        for_each_entry_with_name(
             snapshot,
             WrappedContext::get_human_readable_name(BasicPersistent::<WrappedContext, StrongPersistentPolicy>::arrow(
                 &raw const wrapped,
             )),
-            UnifiedHeapSnapshotTestWrappedContextTestTestBodyClosure { _empty: 0 },
+            |entry: *const HeapEntry| {
+                let mut gtest_ar = rt::room!(AssertionResult);
+                EqHelper::compare::<u8, u8>(
+                    &raw mut gtest_ar,
+                    c"kExpectedDetachedValueForDetached".as_ptr(),
+                    c"entry.detachedness()".as_ptr(),
+                    EXPECTED_DETACHED_VALUE_FOR_DETACHED_STATIC.p(),
+                    &HeapEntry::detachedness(entry),
+                );
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
+                if !AssertionResult::to_bool(&raw const gtest_ar) {
+                    {
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
+                            c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
+                            1159,
+                            AssertionResult::failure_message(&raw const gtest_ar),
+                        );
+                        AssertHelper::assign(t_2.live(), a);
+                    }
+                }
+            },
         );
     }
 }
@@ -7926,97 +6737,19 @@ pub static UNIFIED_HEAP_SNAPSHOT_TEST_WRAPPED_CONTEXT_TEST_TEST_INFO: rt::Late<*
 
 pub unsafe fn start_unified_heap_snapshot_test_wrapped_context_test_test_info() {
     *UNIFIED_HEAP_SNAPSHOT_TEST_WRAPPED_CONTEXT_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUnifiedHeapSnapshotTestWrappedContextTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UnifiedHeapSnapshotTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"WrappedContext".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1133,
-                );
-                t_2.live()
-            },
-            get_type_id_unified_heap_snapshot_test(),
-            SuiteApiResolver::<WithUnifiedHeapSnapshot>::get_set_up_case_or_suite(
-                c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                1133,
-            ),
-            SuiteApiResolver::<WithUnifiedHeapSnapshot>::get_tear_down_case_or_suite(
-                c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                1133,
-            ),
-            UniquePtrUnifiedHeapSnapshotTestWrappedContextTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<UnifiedHeapSnapshotTestWrappedContextTest>>(TestFactoryImplVtable::<UnifiedHeapSnapshotTestWrappedContextTest>::new_unified_heap_snapshot_test_wrapped_context_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"UnifiedHeapSnapshotTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"WrappedContext".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1133)).0, get_type_id_unified_heap_snapshot_test(), SuiteApiResolver::<UnifiedHeapSnapshotTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(), 1133), SuiteApiResolver::<UnifiedHeapSnapshotTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(), 1133), UniquePtrUnifiedHeapSnapshotTestWrappedContextTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<UnifiedHeapSnapshotTestWrappedContextTest>, UniquePtrUnifiedHeapSnapshotTestWrappedContextTest>(TestFactoryImpl::<UnifiedHeapSnapshotTestWrappedContextTest>::new_unified_heap_snapshot_test_wrapped_context_test())).0) as *mut TestFactoryBase)
     };
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct UnifiedHeapSnapshotTestWrappedContextTestTestBodyClosure {
-    pub _empty: u8,
-}
-
-impl UnifiedHeapSnapshotTestWrappedContextTestTestBodyClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, entry: *const HeapEntry) {
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u8, u8>(
-                &raw mut gtest_ar,
-                c"kExpectedDetachedValueForDetached".as_ptr(),
-                c"entry.detachedness()".as_ptr(),
-                EXPECTED_DETACHED_VALUE_FOR_DETACHED_STATIC.p(),
-                &HeapEntry::detachedness(entry),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                        1159,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-    }
 }
 
 impl UnifiedHeapSnapshotTestWrappedContextTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithUnifiedHeapSnapshot::construct(this as *mut WithUnifiedHeapSnapshot);
-        *(this as *mut *const rt::Table) =
-            &raw const UNIFIED_HEAP_SNAPSHOT_TEST_WRAPPED_CONTEXT_TEST_VTABLE.0.0.slots as *const rt::Table;
+        UnifiedHeapSnapshotTest::construct(this as *mut UnifiedHeapSnapshotTest);
+        *(this as *mut *const rt::Table) = rt::table!(UNIFIED_HEAP_SNAPSHOT_TEST_WRAPPED_CONTEXT_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WithUnifiedHeapSnapshot::destroy(this as *mut WithUnifiedHeapSnapshot); }
+    pub unsafe fn destroy(this: *mut Self) { UnifiedHeapSnapshotTest::destroy(this as *mut UnifiedHeapSnapshotTest); }
 }
 
 #[repr(C)]
@@ -8048,13 +6781,6 @@ pub static UNIFIED_HEAP_SNAPSHOT_TEST_WRAPPED_CONTEXT_TEST_VTABLE: rt::Const<(
     },
 },));
 
-impl Call for UnifiedHeapSnapshotTestWrappedContextTestTestBodyClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, entry: *const HeapEntry) {
-        UnifiedHeapSnapshotTestWrappedContextTestTestBodyClosure::call(this, entry)
-    }
-}
-
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GCedWithDynamicName {
@@ -8066,18 +6792,19 @@ impl GCedWithDynamicName {
     #[inline]
     pub unsafe fn new() -> Self {
         let mut this = Self { base: NameProvider::new(), value: 0 };
-        this.base.vptr = &raw const G_CED_WITH_DYNAMIC_NAME_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(G_CED_WITH_DYNAMIC_NAME_VTABLE);
         this
     }
+
+    #[inline(always)]
+    pub unsafe fn dyn_destroy(this: *mut Self) { ((**(this as *const *const GCedWithDynamicNameVtable)).destroy)(this) }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { NameProvider::destroy(this as *mut NameProvider); }
 }
 
-impl New for GCedWithDynamicName {
-    #[inline(always)]
-    unsafe fn new() -> Self { GCedWithDynamicName::new() }
-}
+rt::forward!(GCedWithDynamicName as New: new() -> Self = Self::new);
+rt::forward!(GCedWithDynamicName as DynDestroy: dyn_destroy(this: *mut Self) = Self::dyn_destroy);
 
 impl GCedWithDynamicName {
     #[inline]
@@ -8090,19 +6817,16 @@ impl GCedWithDynamicName {
     pub unsafe fn get_human_readable_name(this: *const Self) -> *const i8 {
         let heap_profiler = Isolate::get_heap_profiler(Isolate::get_current());
         if HeapProfiler::is_taking_snapshot(heap_profiler) {
-            let mut name = rt::room!(basic_string<i8>);
+            let mut name = rt::room!(string);
             {
-                rt::temp!(t, basic_string<i8>);
-                add_str_move(&raw mut name, c"dynamic name ".as_ptr(), {
+                rt::temp!(t, string);
+                add_str(&raw mut name, c"dynamic name ".as_ptr(), {
                     to_string(t.p(), (*this).value);
                     t.live()
                 });
             }
             let _name = rt::guard(&raw mut name);
-            return HeapProfiler::copy_name_for_heap_snapshot(
-                heap_profiler,
-                <basic_string<i8>>::c_str(&raw const name),
-            );
+            return HeapProfiler::copy_name_for_heap_snapshot(heap_profiler, string::c_str(&raw const name));
         }
         c"static name".as_ptr()
     }
@@ -8135,21 +6859,41 @@ pub static G_CED_WITH_DYNAMIC_NAME_VTABLE: rt::Const<(rt::VTable<GCedWithDynamic
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UnifiedHeapSnapshotTestDynamicNameTest {
-    pub base: WithUnifiedHeapSnapshot,
+    pub base: UnifiedHeapSnapshotTest,
 }
 
 impl UnifiedHeapSnapshotTestDynamicNameTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::object!(object_zero = BasicPersistent::<GCedWithDynamicName, StrongPersistentPolicy>::construct_g_ced_with_dynamic_name(make_garbage_collected::<GCedWithDynamicName, MakeGarbageCollectedTraitInternalAllocationDispatcher<GCedWithDynamicName, { CanContainMixins::No as i32 }>, 0>(WithUnifiedHeapVtable::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::allocation_handle(this as *mut WithUnifiedHeapVtable<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>)), SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_343_VALUE.p() })));
-        rt::object!(object_one = BasicPersistent::<GCedWithDynamicName, StrongPersistentPolicy>::construct_g_ced_with_dynamic_name(make_garbage_collected::<GCedWithDynamicName, MakeGarbageCollectedTraitInternalAllocationDispatcher<GCedWithDynamicName, { CanContainMixins::No as i32 }>, 0>(WithUnifiedHeapVtable::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::allocation_handle(this as *mut WithUnifiedHeapVtable<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>)), SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_105_VALUE.p() })));
+        rt::object!(
+            object_zero =
+                BasicPersistent::<GCedWithDynamicName, StrongPersistentPolicy>::construct_g_ced_with_dynamic_name(
+                    make_garbage_collected::<
+                        GCedWithDynamicName,
+                        AllocationDispatcher<GCedWithDynamicName, { CanContainMixins::No as i32 }>,
+                        0,
+                    >(UnifiedHeapTest::allocation_handle(this as *mut UnifiedHeapTest)),
+                    SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_343_VALUE.p() })
+                )
+        );
+        rt::object!(
+            object_one =
+                BasicPersistent::<GCedWithDynamicName, StrongPersistentPolicy>::construct_g_ced_with_dynamic_name(
+                    make_garbage_collected::<
+                        GCedWithDynamicName,
+                        AllocationDispatcher<GCedWithDynamicName, { CanContainMixins::No as i32 }>,
+                        0,
+                    >(UnifiedHeapTest::allocation_handle(this as *mut UnifiedHeapTest)),
+                    SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_105_VALUE.p() })
+                )
+        );
         GCedWithDynamicName::set_value(
             BasicPersistent::<GCedWithDynamicName, StrongPersistentPolicy>::arrow(object_one),
             1,
         );
-        rt::object!(
-            basic_string<i8>,
-            static_name = <basic_string<i8>>::construct_with_s(
-                HeapObjectHeader::get_name(HeapObjectHeader::from_object(BasicPersistent::<
+        rt::scoped!(
+            string,
+            static_name = string::with_s(
+                HeapObjectHeader::get_name(HeapObjectHeader::from_object_mut(BasicPersistent::<
                     GCedWithDynamicName,
                     StrongPersistentPolicy,
                 >::get(object_one)
@@ -8160,23 +6904,13 @@ impl UnifiedHeapSnapshotTestDynamicNameTest {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            {
-                rt::temp!(t, basic_string<i8>);
-                EqHelper::compare_string_basic_string(
-                    &raw mut gtest_ar,
-                    c"static_name".as_ptr(),
-                    c"std::string(\"static name\")".as_ptr(),
-                    static_name,
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t.p(),
-                            c"static name".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t.live()
-                    },
-                );
-            }
+            EqHelper::compare_3::<string, i8, CharTraitsI8, ()>(
+                &raw mut gtest_ar,
+                c"static_name".as_ptr(),
+                c"std::string(\"static name\")".as_ptr(),
+                &raw const static_name,
+                &rt::scoped(string::with_s(c"static name".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -8195,8 +6929,8 @@ impl UnifiedHeapSnapshotTestDynamicNameTest {
                 }
             }
         }
-        let snapshot = WithUnifiedHeapSnapshot::take_heap_snapshot(
-            this as *mut WithUnifiedHeapSnapshot,
+        let snapshot = UnifiedHeapSnapshotTest::take_heap_snapshot(
+            this as *mut UnifiedHeapSnapshotTest,
             EmbedderStackState::MayContainHeapPointers,
             HeapSnapshotMode::ExposeInternals,
         );
@@ -8211,20 +6945,16 @@ impl UnifiedHeapSnapshotTestDynamicNameTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                            __size: 68,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc"),
                         1200,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8242,61 +6972,41 @@ impl UnifiedHeapSnapshotTestDynamicNameTest {
         {
             rt::scoped!(
                 AssertionResultExpectation,
-                gtest_are_ = {
-                    rt::temp!(t, [basic_string<i8>; 3]);
-                    rt::temp!(t_2, VectorStringAllocator);
-                    VectorStringAllocator::construct_from_initializer_list_string_basic_string(
-                        t_2.p(),
-                        initializer_list::<basic_string<i8>> {
-                            __begin: {
-                                let a = t.p() as *mut basic_string<i8>;
-                                <basic_string<i8>>::construct_with_s(
-                                    a,
-                                    EXPECTED_GC_ROOTS_NAME.p() as *const i8,
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                <basic_string<i8>>::construct_with_s(
-                                    a.add(1),
-                                    EXPECTED_CPP_ROOTS_NAME.p() as *const i8,
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                <basic_string<i8>>::construct_with_s(
-                                    a.add(2),
-                                    c"dynamic name 0".as_ptr(),
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                t.live()
-                            } as *const basic_string<i8>,
-                            __size: 3,
-                        },
-                    );
-                    AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(contains_retaining_path(
-                            snapshot,
-                            t_2.live(),
-                            false,
-                        )),
-                        expected_result: true,
-                    }
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(contains_retaining_path(
+                        snapshot,
+                        &mut rt::scoped(vector::<string, allocator<string>>::from_initializer_list_initializer_list_2(
+                            initializer_list::<string>::of(
+                                &rt::scoped([
+                                    string::with_s(EXPECTED_GC_ROOTS_NAME.p() as *const i8, rt::zeroed!(allocator<i8>)),
+                                    string::with_s(
+                                        EXPECTED_CPP_ROOTS_NAME.p() as *const i8,
+                                        rt::zeroed!(allocator<i8>)
+                                    ),
+                                    string::with_s(c"dynamic name 0".as_ptr(), rt::zeroed!(allocator<i8>))
+                                ])
+                                .0
+                            )
+                        ))
+                        .0,
+                        false
+                    )),
+                    expected_result: true
                 }
             );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                            __size: 68,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc"),
                         1203,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"ContainsRetainingPath( *snapshot, {kExpectedGCRootsName, kExpectedCppRootsName, \"dynamic name 0\"})".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_2.live()
                         }),
@@ -8308,61 +7018,41 @@ impl UnifiedHeapSnapshotTestDynamicNameTest {
         {
             rt::scoped!(
                 AssertionResultExpectation,
-                gtest_are_ = {
-                    rt::temp!(t, [basic_string<i8>; 3]);
-                    rt::temp!(t_2, VectorStringAllocator);
-                    VectorStringAllocator::construct_from_initializer_list_string_basic_string(
-                        t_2.p(),
-                        initializer_list::<basic_string<i8>> {
-                            __begin: {
-                                let a = t.p() as *mut basic_string<i8>;
-                                <basic_string<i8>>::construct_with_s(
-                                    a,
-                                    EXPECTED_GC_ROOTS_NAME.p() as *const i8,
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                <basic_string<i8>>::construct_with_s(
-                                    a.add(1),
-                                    EXPECTED_CPP_ROOTS_NAME.p() as *const i8,
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                <basic_string<i8>>::construct_with_s(
-                                    a.add(2),
-                                    c"dynamic name 1".as_ptr(),
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                t.live()
-                            } as *const basic_string<i8>,
-                            __size: 3,
-                        },
-                    );
-                    AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(contains_retaining_path(
-                            snapshot,
-                            t_2.live(),
-                            false,
-                        )),
-                        expected_result: true,
-                    }
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(contains_retaining_path(
+                        snapshot,
+                        &mut rt::scoped(vector::<string, allocator<string>>::from_initializer_list_initializer_list_2(
+                            initializer_list::<string>::of(
+                                &rt::scoped([
+                                    string::with_s(EXPECTED_GC_ROOTS_NAME.p() as *const i8, rt::zeroed!(allocator<i8>)),
+                                    string::with_s(
+                                        EXPECTED_CPP_ROOTS_NAME.p() as *const i8,
+                                        rt::zeroed!(allocator<i8>)
+                                    ),
+                                    string::with_s(c"dynamic name 1".as_ptr(), rt::zeroed!(allocator<i8>))
+                                ])
+                                .0
+                            )
+                        ))
+                        .0,
+                        false
+                    )),
+                    expected_result: true
                 }
             );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                            __size: 68,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc"),
                         1206,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"ContainsRetainingPath( *snapshot, {kExpectedGCRootsName, kExpectedCppRootsName, \"dynamic name 1\"})".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_2.live()
                         }),
@@ -8374,61 +7064,41 @@ impl UnifiedHeapSnapshotTestDynamicNameTest {
         {
             rt::scoped!(
                 AssertionResultExpectation,
-                gtest_are_ = {
-                    rt::temp!(t, [basic_string<i8>; 3]);
-                    rt::temp!(t_2, VectorStringAllocator);
-                    VectorStringAllocator::construct_from_initializer_list_string_basic_string(
-                        t_2.p(),
-                        initializer_list::<basic_string<i8>> {
-                            __begin: {
-                                let a = t.p() as *mut basic_string<i8>;
-                                <basic_string<i8>>::construct_with_s(
-                                    a,
-                                    EXPECTED_GC_ROOTS_NAME.p() as *const i8,
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                <basic_string<i8>>::construct_with_s(
-                                    a.add(1),
-                                    EXPECTED_CPP_ROOTS_NAME.p() as *const i8,
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                <basic_string<i8>>::construct_with_s(
-                                    a.add(2),
-                                    c"static name".as_ptr(),
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                t.live()
-                            } as *const basic_string<i8>,
-                            __size: 3,
-                        },
-                    );
-                    AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(contains_retaining_path(
-                            snapshot,
-                            t_2.live(),
-                            false,
-                        )),
-                        expected_result: false,
-                    }
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(contains_retaining_path(
+                        snapshot,
+                        &mut rt::scoped(vector::<string, allocator<string>>::from_initializer_list_initializer_list_2(
+                            initializer_list::<string>::of(
+                                &rt::scoped([
+                                    string::with_s(EXPECTED_GC_ROOTS_NAME.p() as *const i8, rt::zeroed!(allocator<i8>)),
+                                    string::with_s(
+                                        EXPECTED_CPP_ROOTS_NAME.p() as *const i8,
+                                        rt::zeroed!(allocator<i8>)
+                                    ),
+                                    string::with_s(c"static name".as_ptr(), rt::zeroed!(allocator<i8>))
+                                ])
+                                .0
+                            )
+                        ))
+                        .0,
+                        false
+                    )),
+                    expected_result: false
                 }
             );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                            __size: 68,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc"),
                         1208,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"ContainsRetainingPath( *snapshot, {kExpectedGCRootsName, kExpectedCppRootsName, \"static name\"})".as_ptr(), c"true".as_ptr(), c"false".as_ptr());
                             t_2.live()
                         }),
@@ -8444,58 +7114,19 @@ pub static UNIFIED_HEAP_SNAPSHOT_TEST_DYNAMIC_NAME_TEST_TEST_INFO: rt::Late<*mut
 
 pub unsafe fn start_unified_heap_snapshot_test_dynamic_name_test_test_info() {
     *UNIFIED_HEAP_SNAPSHOT_TEST_DYNAMIC_NAME_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUnifiedHeapSnapshotTestDynamicNameTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UnifiedHeapSnapshotTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"DynamicName".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1188,
-                );
-                t_2.live()
-            },
-            get_type_id_unified_heap_snapshot_test(),
-            SuiteApiResolver::<WithUnifiedHeapSnapshot>::get_set_up_case_or_suite(
-                c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                1188,
-            ),
-            SuiteApiResolver::<WithUnifiedHeapSnapshot>::get_tear_down_case_or_suite(
-                c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                1188,
-            ),
-            UniquePtrUnifiedHeapSnapshotTestDynamicNameTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<UnifiedHeapSnapshotTestDynamicNameTest>>(TestFactoryImplVtable::<UnifiedHeapSnapshotTestDynamicNameTest>::new_unified_heap_snapshot_test_dynamic_name_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"UnifiedHeapSnapshotTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DynamicName".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1188)).0, get_type_id_unified_heap_snapshot_test(), SuiteApiResolver::<UnifiedHeapSnapshotTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(), 1188), SuiteApiResolver::<UnifiedHeapSnapshotTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(), 1188), UniquePtrUnifiedHeapSnapshotTestDynamicNameTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<UnifiedHeapSnapshotTestDynamicNameTest>, UniquePtrUnifiedHeapSnapshotTestDynamicNameTest>(TestFactoryImpl::<UnifiedHeapSnapshotTestDynamicNameTest>::new_unified_heap_snapshot_test_dynamic_name_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl UnifiedHeapSnapshotTestDynamicNameTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithUnifiedHeapSnapshot::construct(this as *mut WithUnifiedHeapSnapshot);
-        *(this as *mut *const rt::Table) =
-            &raw const UNIFIED_HEAP_SNAPSHOT_TEST_DYNAMIC_NAME_TEST_VTABLE.0.0.slots as *const rt::Table;
+        UnifiedHeapSnapshotTest::construct(this as *mut UnifiedHeapSnapshotTest);
+        *(this as *mut *const rt::Table) = rt::table!(UNIFIED_HEAP_SNAPSHOT_TEST_DYNAMIC_NAME_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WithUnifiedHeapSnapshot::destroy(this as *mut WithUnifiedHeapSnapshot); }
+    pub unsafe fn destroy(this: *mut Self) { UnifiedHeapSnapshotTest::destroy(this as *mut UnifiedHeapSnapshotTest); }
 }
 
 #[repr(C)]
@@ -8547,15 +7178,12 @@ impl ExternalDataWithJSRef {
     pub unsafe fn new() -> Self { Self { wrapper: TracedReference::<Object>::new() } }
 }
 
-impl New for ExternalDataWithJSRef {
-    #[inline(always)]
-    unsafe fn new() -> Self { ExternalDataWithJSRef::new() }
-}
+rt::forward!(ExternalDataWithJSRef as New: new() -> Self = Self::new);
 
 impl ExternalDataWithJSRef {
     #[inline]
     pub unsafe fn trace(this: *const Self, v: *mut Visitor) {
-        Visitor::trace_object::<TracedReference<Object>, TraceTrait<TracedReference<Object>>>(
+        Visitor::trace_object::<TracedReference<Object>, TraceTraitTracedReference<TracedReference<Object>>>(
             v,
             &raw const (*this).wrapper,
         );
@@ -8578,10 +7206,7 @@ impl GCedWithCppHeapExternalJSRef {
     pub unsafe fn new() -> Self { Self { v8_cpp_heap_external: TracedReference::<CppHeapExternal>::new() } }
 }
 
-impl New for GCedWithCppHeapExternalJSRef {
-    #[inline(always)]
-    unsafe fn new() -> Self { GCedWithCppHeapExternalJSRef::new() }
-}
+rt::forward!(GCedWithCppHeapExternalJSRef as New: new() -> Self = Self::new);
 
 pub static G_CED_WITH_CPP_HEAP_EXTERNAL_JS_REF_EXPECTED_NAME: rt::Const<[i8; 66]> =
     rt::Const::new(rt::chars(b"v8::internal::(anonymous namespace)::GCedWithCppHeapExternalJSRef"));
@@ -8589,10 +7214,10 @@ pub static G_CED_WITH_CPP_HEAP_EXTERNAL_JS_REF_EXPECTED_NAME: rt::Const<[i8; 66]
 impl GCedWithCppHeapExternalJSRef {
     #[inline]
     pub unsafe fn trace(this: *const Self, v: *mut Visitor) {
-        Visitor::trace_object::<TracedReference<CppHeapExternal>, TraceTrait<TracedReference<CppHeapExternal>>>(
-            v,
-            &raw const (*this).v8_cpp_heap_external,
-        );
+        Visitor::trace_object::<
+            TracedReference<CppHeapExternal>,
+            TraceTraitTracedReference<TracedReference<CppHeapExternal>>,
+        >(v, &raw const (*this).v8_cpp_heap_external);
     }
 
     #[inline]
@@ -8604,29 +7229,36 @@ impl GCedWithCppHeapExternalJSRef {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UnifiedHeapSnapshotTestCppHeapExternalTest {
-    pub base: WithUnifiedHeapSnapshot,
+    pub base: UnifiedHeapSnapshotTest,
 }
 
 impl UnifiedHeapSnapshotTestCppHeapExternalTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let cpp_object = make_garbage_collected_allocation_handle_3::<ExternalData, MakeGarbageCollectedTraitInternalAllocationDispatcher<ExternalData, { CanContainMixins::No as i32 }>, 0>(WithUnifiedHeapVtable::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::allocation_handle(this as *mut WithUnifiedHeapVtable<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>));
+        let cpp_object = make_garbage_collected_allocation_handle::<
+            ExternalData,
+            AllocationDispatcher<ExternalData, { CanContainMixins::No as i32 }>,
+            0,
+        >(UnifiedHeapTest::allocation_handle(this as *mut UnifiedHeapTest));
         rt::scoped!(
             Global<CppHeapExternal>,
             cpp_heap_external = Global::<CppHeapExternal>::with_isolate(
-                WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-                    this as *const WithIsolateMixinTestWithPlatformWithCppHeap
+                WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                    this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>
                 ),
                 CppHeapExternal::make::<ExternalData>(
-                    WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-                        this as *const WithIsolateMixinTestWithPlatformWithCppHeap
+                    WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                        this as *const WithIsolateMixin<
+                            WithCppHeap<TestWithPlatform>,
+                            { CountersMode::NoCounters as u32 },
+                        >
                     ),
                     cpp_object,
                     TAG_FOR_TESTING
                 )
             )
         );
-        let snapshot = WithUnifiedHeapSnapshot::take_heap_snapshot(
-            this as *mut WithUnifiedHeapSnapshot,
+        let snapshot = UnifiedHeapSnapshotTest::take_heap_snapshot(
+            this as *mut UnifiedHeapSnapshotTest,
             EmbedderStackState::NoHeapPointers,
             HeapSnapshotMode::ExposeInternals,
         );
@@ -8641,20 +7273,16 @@ impl UnifiedHeapSnapshotTestCppHeapExternalTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                            __size: 68,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc"),
                         1262,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8672,66 +7300,39 @@ impl UnifiedHeapSnapshotTestCppHeapExternalTest {
         {
             rt::scoped!(
                 AssertionResultExpectation,
-                gtest_are_ = {
-                    rt::temp!(t, [basic_string<i8>; 4]);
-                    rt::temp!(t_2, VectorStringAllocator);
-                    VectorStringAllocator::construct_from_initializer_list_string_basic_string(
-                        t_2.p(),
-                        initializer_list::<basic_string<i8>> {
-                            __begin: {
-                                let a = t.p() as *mut basic_string<i8>;
-                                <basic_string<i8>>::construct_with_s(
-                                    a,
-                                    EXPECTED_GC_ROOTS_NAME.p() as *const i8,
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                <basic_string<i8>>::construct_with_s(
-                                    a.add(1),
-                                    c"(Global handles)".as_ptr(),
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                <basic_string<i8>>::construct_with_s(
-                                    a.add(2),
-                                    c"system / CppHeapExternal".as_ptr(),
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                <basic_string<i8>>::construct_with_s(
-                                    a.add(3),
-                                    get_expected_name_external_data(),
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                t.live()
-                            } as *const basic_string<i8>,
-                            __size: 4,
-                        },
-                    );
-                    AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(contains_retaining_path(
-                            snapshot,
-                            t_2.live(),
-                            false,
-                        )),
-                        expected_result: true,
-                    }
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(contains_retaining_path(
+                        snapshot,
+                        &mut rt::scoped(vector::<string, allocator<string>>::from_initializer_list_initializer_list_2(
+                            initializer_list::<string>::of(
+                                &rt::scoped([
+                                    string::with_s(EXPECTED_GC_ROOTS_NAME.p() as *const i8, rt::zeroed!(allocator<i8>)),
+                                    string::with_s(c"(Global handles)".as_ptr(), rt::zeroed!(allocator<i8>)),
+                                    string::with_s(c"system / CppHeapExternal".as_ptr(), rt::zeroed!(allocator<i8>)),
+                                    string::with_s(get_expected_name_external_data(), rt::zeroed!(allocator<i8>))
+                                ])
+                                .0
+                            )
+                        ))
+                        .0,
+                        false
+                    )),
+                    expected_result: true
                 }
             );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                            __size: 68,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc"),
                         1266,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"ContainsRetainingPath( *snapshot, {kExpectedGCRootsName, \"(Global handles)\", \"system / CppHeapExternal\", GetExpectedName<ExternalData>()})".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_2.live()
                         }),
@@ -8747,58 +7348,19 @@ pub static UNIFIED_HEAP_SNAPSHOT_TEST_CPP_HEAP_EXTERNAL_TEST_TEST_INFO: rt::Late
 
 pub unsafe fn start_unified_heap_snapshot_test_cpp_heap_external_test_test_info() {
     *UNIFIED_HEAP_SNAPSHOT_TEST_CPP_HEAP_EXTERNAL_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUnifiedHeapSnapshotTestCppHeapExternalTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UnifiedHeapSnapshotTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"CppHeapExternal".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1253,
-                );
-                t_2.live()
-            },
-            get_type_id_unified_heap_snapshot_test(),
-            SuiteApiResolver::<WithUnifiedHeapSnapshot>::get_set_up_case_or_suite(
-                c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                1253,
-            ),
-            SuiteApiResolver::<WithUnifiedHeapSnapshot>::get_tear_down_case_or_suite(
-                c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                1253,
-            ),
-            UniquePtrUnifiedHeapSnapshotTestCppHeapExternalTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<UnifiedHeapSnapshotTestCppHeapExternalTest>>(TestFactoryImplVtable::<UnifiedHeapSnapshotTestCppHeapExternalTest>::new_unified_heap_snapshot_test_cpp_heap_external_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"UnifiedHeapSnapshotTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CppHeapExternal".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1253)).0, get_type_id_unified_heap_snapshot_test(), SuiteApiResolver::<UnifiedHeapSnapshotTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(), 1253), SuiteApiResolver::<UnifiedHeapSnapshotTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(), 1253), UniquePtrUnifiedHeapSnapshotTestCppHeapExternalTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<UnifiedHeapSnapshotTestCppHeapExternalTest>, UniquePtrUnifiedHeapSnapshotTestCppHeapExternalTest>(TestFactoryImpl::<UnifiedHeapSnapshotTestCppHeapExternalTest>::new_unified_heap_snapshot_test_cpp_heap_external_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl UnifiedHeapSnapshotTestCppHeapExternalTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithUnifiedHeapSnapshot::construct(this as *mut WithUnifiedHeapSnapshot);
-        *(this as *mut *const rt::Table) =
-            &raw const UNIFIED_HEAP_SNAPSHOT_TEST_CPP_HEAP_EXTERNAL_TEST_VTABLE.0.0.slots as *const rt::Table;
+        UnifiedHeapSnapshotTest::construct(this as *mut UnifiedHeapSnapshotTest);
+        *(this as *mut *const rt::Table) = rt::table!(UNIFIED_HEAP_SNAPSHOT_TEST_CPP_HEAP_EXTERNAL_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WithUnifiedHeapSnapshot::destroy(this as *mut WithUnifiedHeapSnapshot); }
+    pub unsafe fn destroy(this: *mut Self) { UnifiedHeapSnapshotTest::destroy(this as *mut UnifiedHeapSnapshotTest); }
 }
 
 #[repr(C)]
@@ -8833,15 +7395,33 @@ pub static UNIFIED_HEAP_SNAPSHOT_TEST_CPP_HEAP_EXTERNAL_TEST_VTABLE: rt::Const<(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UnifiedHeapSnapshotTestJSApiWrapperObjectTest {
-    pub base: WithUnifiedHeapSnapshot,
+    pub base: UnifiedHeapSnapshotTest,
 }
 
 impl UnifiedHeapSnapshotTestJSApiWrapperObjectTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let cpp_object = make_garbage_collected_allocation_handle_3::<ExternalData, MakeGarbageCollectedTraitInternalAllocationDispatcher<ExternalData, { CanContainMixins::No as i32 }>, 0>(WithUnifiedHeapVtable::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::allocation_handle(this as *mut WithUnifiedHeapVtable<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>));
-        rt::scoped!(Global<Object>, wrapper = Global::<Object>::with_isolate(WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(this as *const WithIsolateMixinTestWithPlatformWithCppHeap), WrapperHelper::create_wrapper(WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::v8_context_test_with_heap_internals(this as *const WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>), cpp_object as *mut rt::c_void, c"MyJSApiWrapper".as_ptr())));
-        let snapshot = WithUnifiedHeapSnapshot::take_heap_snapshot(
-            this as *mut WithUnifiedHeapSnapshot,
+        let cpp_object = make_garbage_collected_allocation_handle::<
+            ExternalData,
+            AllocationDispatcher<ExternalData, { CanContainMixins::No as i32 }>,
+            0,
+        >(UnifiedHeapTest::allocation_handle(this as *mut UnifiedHeapTest));
+        rt::scoped!(
+            Global<Object>,
+            wrapper = Global::<Object>::with_isolate(
+                WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                    this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>
+                ),
+                WrapperHelper::create_wrapper(
+                    TestWithHeapInternalsAndContext::v8_context_test_with_heap_internals(
+                        this as *const TestWithHeapInternalsAndContext
+                    ),
+                    cpp_object as *mut rt::c_void,
+                    c"MyJSApiWrapper".as_ptr()
+                )
+            )
+        );
+        let snapshot = UnifiedHeapSnapshotTest::take_heap_snapshot(
+            this as *mut UnifiedHeapSnapshotTest,
             EmbedderStackState::NoHeapPointers,
             HeapSnapshotMode::ExposeInternals,
         );
@@ -8856,20 +7436,16 @@ impl UnifiedHeapSnapshotTestJSApiWrapperObjectTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                            __size: 68,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc"),
                         1278,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8887,66 +7463,39 @@ impl UnifiedHeapSnapshotTestJSApiWrapperObjectTest {
         {
             rt::scoped!(
                 AssertionResultExpectation,
-                gtest_are_ = {
-                    rt::temp!(t, [basic_string<i8>; 4]);
-                    rt::temp!(t_2, VectorStringAllocator);
-                    VectorStringAllocator::construct_from_initializer_list_string_basic_string(
-                        t_2.p(),
-                        initializer_list::<basic_string<i8>> {
-                            __begin: {
-                                let a = t.p() as *mut basic_string<i8>;
-                                <basic_string<i8>>::construct_with_s(
-                                    a,
-                                    EXPECTED_GC_ROOTS_NAME.p() as *const i8,
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                <basic_string<i8>>::construct_with_s(
-                                    a.add(1),
-                                    c"(Global handles)".as_ptr(),
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                <basic_string<i8>>::construct_with_s(
-                                    a.add(2),
-                                    c"MyJSApiWrapper".as_ptr(),
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                <basic_string<i8>>::construct_with_s(
-                                    a.add(3),
-                                    get_expected_name_external_data(),
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                t.live()
-                            } as *const basic_string<i8>,
-                            __size: 4,
-                        },
-                    );
-                    AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(contains_retaining_path(
-                            snapshot,
-                            t_2.live(),
-                            true,
-                        )),
-                        expected_result: true,
-                    }
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(contains_retaining_path(
+                        snapshot,
+                        &mut rt::scoped(vector::<string, allocator<string>>::from_initializer_list_initializer_list_2(
+                            initializer_list::<string>::of(
+                                &rt::scoped([
+                                    string::with_s(EXPECTED_GC_ROOTS_NAME.p() as *const i8, rt::zeroed!(allocator<i8>)),
+                                    string::with_s(c"(Global handles)".as_ptr(), rt::zeroed!(allocator<i8>)),
+                                    string::with_s(c"MyJSApiWrapper".as_ptr(), rt::zeroed!(allocator<i8>)),
+                                    string::with_s(get_expected_name_external_data(), rt::zeroed!(allocator<i8>))
+                                ])
+                                .0
+                            )
+                        ))
+                        .0,
+                        true
+                    )),
+                    expected_result: true
                 }
             );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                            __size: 68,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc"),
                         1283,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"ContainsRetainingPath(*snapshot, {kExpectedGCRootsName, \"(Global handles)\", \"MyJSApiWrapper\", GetExpectedName<ExternalData>()}, true)".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_2.live()
                         }),
@@ -8957,13 +7506,16 @@ impl UnifiedHeapSnapshotTestJSApiWrapperObjectTest {
         }
         let heap_snapshot = snapshot as *const heap_snapshot_generator::HeapSnapshot;
         let id = HeapProfiler::get_object_id(
-            Isolate::get_heap_profiler(WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+            Isolate::get_heap_profiler(WithIsolateMixin::<
+                WithCppHeap<TestWithPlatform>,
+                { CountersMode::NoCounters as u32 },
+            >::v8_isolate(
+                this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             )),
             Local::<Value>::from_local_object(PersistentBase::<Object>::get(
                 &raw const wrapper.base,
-                WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-                    this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+                WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                    this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
                 ),
             )),
         );
@@ -9035,20 +7587,16 @@ impl UnifiedHeapSnapshotTestJSApiWrapperObjectTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                            __size: 68,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc"),
                         1294,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9099,58 +7647,19 @@ pub static UNIFIED_HEAP_SNAPSHOT_TEST_JS_API_WRAPPER_OBJECT_TEST_TEST_INFO: rt::
 
 pub unsafe fn start_unified_heap_snapshot_test_js_api_wrapper_object_test_test_info() {
     *UNIFIED_HEAP_SNAPSHOT_TEST_JS_API_WRAPPER_OBJECT_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUnifiedHeapSnapshotTestJSApiWrapperObjectTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UnifiedHeapSnapshotTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"JSApiWrapperObject".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1269,
-                );
-                t_2.live()
-            },
-            get_type_id_unified_heap_snapshot_test(),
-            SuiteApiResolver::<WithUnifiedHeapSnapshot>::get_set_up_case_or_suite(
-                c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                1269,
-            ),
-            SuiteApiResolver::<WithUnifiedHeapSnapshot>::get_tear_down_case_or_suite(
-                c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                1269,
-            ),
-            UniquePtrUnifiedHeapSnapshotTestJSApiWrapperObjectTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<UnifiedHeapSnapshotTestJSApiWrapperObjectTest>>(TestFactoryImplVtable::<UnifiedHeapSnapshotTestJSApiWrapperObjectTest>::new_unified_heap_snapshot_test_js_api_wrapper_object_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"UnifiedHeapSnapshotTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"JSApiWrapperObject".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1269)).0, get_type_id_unified_heap_snapshot_test(), SuiteApiResolver::<UnifiedHeapSnapshotTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(), 1269), SuiteApiResolver::<UnifiedHeapSnapshotTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(), 1269), UniquePtrUnifiedHeapSnapshotTestJSApiWrapperObjectTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<UnifiedHeapSnapshotTestJSApiWrapperObjectTest>, UniquePtrUnifiedHeapSnapshotTestJSApiWrapperObjectTest>(TestFactoryImpl::<UnifiedHeapSnapshotTestJSApiWrapperObjectTest>::new_unified_heap_snapshot_test_js_api_wrapper_object_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl UnifiedHeapSnapshotTestJSApiWrapperObjectTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithUnifiedHeapSnapshot::construct(this as *mut WithUnifiedHeapSnapshot);
-        *(this as *mut *const rt::Table) =
-            &raw const UNIFIED_HEAP_SNAPSHOT_TEST_JS_API_WRAPPER_OBJECT_TEST_VTABLE.0.0.slots as *const rt::Table;
+        UnifiedHeapSnapshotTest::construct(this as *mut UnifiedHeapSnapshotTest);
+        *(this as *mut *const rt::Table) = rt::table!(UNIFIED_HEAP_SNAPSHOT_TEST_JS_API_WRAPPER_OBJECT_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WithUnifiedHeapSnapshot::destroy(this as *mut WithUnifiedHeapSnapshot); }
+    pub unsafe fn destroy(this: *mut Self) { UnifiedHeapSnapshotTest::destroy(this as *mut UnifiedHeapSnapshotTest); }
 }
 
 #[repr(C)]
@@ -9185,28 +7694,77 @@ pub static UNIFIED_HEAP_SNAPSHOT_TEST_JS_API_WRAPPER_OBJECT_TEST_VTABLE: rt::Con
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UnifiedHeapSnapshotTestMergeNodeDoesNotHaveCppgcObjectTest {
-    pub base: WithUnifiedHeapSnapshot,
+    pub base: UnifiedHeapSnapshotTest,
 }
 
 impl UnifiedHeapSnapshotTestMergeNodeDoesNotHaveCppgcObjectTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::object!(cpp_object = BasicPersistent::<ExternalDataWithJSRef, StrongPersistentPolicy>::construct_external_data_with_js_ref(make_garbage_collected::<ExternalDataWithJSRef, MakeGarbageCollectedTraitInternalAllocationDispatcher<ExternalDataWithJSRef, { CanContainMixins::No as i32 }>, 0>(WithUnifiedHeapVtable::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::allocation_handle(this as *mut WithUnifiedHeapVtable<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>)), SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_363_VALUE.p() })));
-        rt::scoped!(Global<Object>, wrapper = Global::<Object>::with_isolate(WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(this as *const WithIsolateMixinTestWithPlatformWithCppHeap), WrapperHelper::create_wrapper(WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::v8_context_test_with_heap_internals(this as *const WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>), BasicPersistent::<ExternalDataWithJSRef, StrongPersistentPolicy>::get(cpp_object) as *mut rt::c_void, c"MergedJSApiWrapper".as_ptr())));
+        rt::object!(
+            cpp_object =
+                BasicPersistent::<ExternalDataWithJSRef, StrongPersistentPolicy>::construct_external_data_with_js_ref(
+                    make_garbage_collected::<
+                        ExternalDataWithJSRef,
+                        AllocationDispatcher<ExternalDataWithJSRef, { CanContainMixins::No as i32 }>,
+                        0,
+                    >(UnifiedHeapTest::allocation_handle(this as *mut UnifiedHeapTest)),
+                    SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_363_VALUE.p() })
+                )
+        );
+        rt::scoped!(
+            Global<Object>,
+            wrapper = Global::<Object>::with_isolate(
+                WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                    this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>
+                ),
+                WrapperHelper::create_wrapper(
+                    TestWithHeapInternalsAndContext::v8_context_test_with_heap_internals(
+                        this as *const TestWithHeapInternalsAndContext
+                    ),
+                    BasicPersistent::<ExternalDataWithJSRef, StrongPersistentPolicy>::get(cpp_object)
+                        as *mut rt::c_void,
+                    c"MergedJSApiWrapper".as_ptr()
+                )
+            )
+        );
         ExternalDataWithJSRef::set_wrapper(
             BasicPersistent::<ExternalDataWithJSRef, StrongPersistentPolicy>::arrow(cpp_object),
-            WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+            WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             ),
             PersistentBase::<Object>::get(
                 &raw const wrapper.base,
-                WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-                    this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+                WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                    this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
                 ),
             ),
         );
-        Maybe::<bool>::to_checked(&Object::set(Local::<Object>::arrow(&PersistentBase::<Object>::get(&raw const wrapper.base, WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(this as *const WithIsolateMixinTestWithPlatformWithCppHeap))), WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::v8_context_test_with_heap_internals(this as *const WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>), Local::<Value>::from_local(MaybeLocal::<String>::to_local_checked(&mut String::new_from_utf8(WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(this as *const WithIsolateMixinTestWithPlatformWithCppHeap), c"link".as_ptr(), NewStringType::Normal, -1))), Local::<Value>::from_local_object(Object::make(WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(this as *const WithIsolateMixinTestWithPlatformWithCppHeap)))));
-        let snapshot = WithUnifiedHeapSnapshot::take_heap_snapshot(
-            this as *mut WithUnifiedHeapSnapshot,
+        Maybe::<bool>::to_checked(&Object::set(
+            Local::<Object>::arrow(&PersistentBase::<Object>::get(
+                &raw const wrapper.base,
+                WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                    this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+                ),
+            )),
+            TestWithHeapInternalsAndContext::v8_context_test_with_heap_internals(
+                this as *const TestWithHeapInternalsAndContext,
+            ),
+            Local::<Value>::from_local(MaybeLocal::<String>::to_local_checked(&mut String::new_from_utf8(
+                WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                    this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+                ),
+                c"link".as_ptr(),
+                NewStringType::Normal,
+                -1,
+            ))),
+            Local::<Value>::from_local_object(Object::make(WithIsolateMixin::<
+                WithCppHeap<TestWithPlatform>,
+                { CountersMode::NoCounters as u32 },
+            >::v8_isolate(
+                this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+            ))),
+        ));
+        let snapshot = UnifiedHeapSnapshotTest::take_heap_snapshot(
+            this as *mut UnifiedHeapSnapshotTest,
             EmbedderStackState::NoHeapPointers,
             HeapSnapshotMode::ExposeInternals,
         );
@@ -9221,20 +7779,16 @@ impl UnifiedHeapSnapshotTestMergeNodeDoesNotHaveCppgcObjectTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                            __size: 68,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc"),
                         1313,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9251,13 +7805,16 @@ impl UnifiedHeapSnapshotTestMergeNodeDoesNotHaveCppgcObjectTest {
         }
         let heap_snapshot = snapshot as *const heap_snapshot_generator::HeapSnapshot;
         let wrapper_id = HeapProfiler::get_object_id(
-            Isolate::get_heap_profiler(WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+            Isolate::get_heap_profiler(WithIsolateMixin::<
+                WithCppHeap<TestWithPlatform>,
+                { CountersMode::NoCounters as u32 },
+            >::v8_isolate(
+                this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             )),
             Local::<Value>::from_local_object(PersistentBase::<Object>::get(
                 &raw const wrapper.base,
-                WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-                    this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+                WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                    this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
                 ),
             )),
         );
@@ -9304,20 +7861,16 @@ impl UnifiedHeapSnapshotTestMergeNodeDoesNotHaveCppgcObjectTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                            __size: 68,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc"),
                         1321,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9343,20 +7896,16 @@ impl UnifiedHeapSnapshotTestMergeNodeDoesNotHaveCppgcObjectTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                            __size: 68,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc"),
                         1322,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9379,64 +7928,20 @@ pub static UNIFIED_HEAP_SNAPSHOT_TEST_MERGE_NODE_DOES_NOT_HAVE_CPPGC_OBJECT_TEST
 
 pub unsafe fn start_unified_heap_snapshot_test_merge_node_does_not_have_cppgc_object_test_test_info() {
     *UNIFIED_HEAP_SNAPSHOT_TEST_MERGE_NODE_DOES_NOT_HAVE_CPPGC_OBJECT_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUnifiedHeapSnapshotTestMergeNodeDoesNotHaveCppgcObjectTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UnifiedHeapSnapshotTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"MergeNodeDoesNotHaveCppgcObject".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1298,
-                );
-                t_2.live()
-            },
-            get_type_id_unified_heap_snapshot_test(),
-            SuiteApiResolver::<WithUnifiedHeapSnapshot>::get_set_up_case_or_suite(
-                c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                1298,
-            ),
-            SuiteApiResolver::<WithUnifiedHeapSnapshot>::get_tear_down_case_or_suite(
-                c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                1298,
-            ),
-            UniquePtrUnifiedHeapSnapshotTestMergeNodeDoesNotHaveCppgcObjectTest::release({
-                *t_4.p() = make_unique::<
-                    TestFactoryImplVtable<UnifiedHeapSnapshotTestMergeNodeDoesNotHaveCppgcObjectTest>,
-                >(TestFactoryImplVtable::<
-                    UnifiedHeapSnapshotTestMergeNodeDoesNotHaveCppgcObjectTest,
-                >::new_unified_heap_snapshot_test_merge_node_does_not_have_cppgc_object_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"UnifiedHeapSnapshotTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MergeNodeDoesNotHaveCppgcObject".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1298)).0, get_type_id_unified_heap_snapshot_test(), SuiteApiResolver::<UnifiedHeapSnapshotTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(), 1298), SuiteApiResolver::<UnifiedHeapSnapshotTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(), 1298), UniquePtrUnifiedHeapSnapshotTestMergeNodeDoesNotHaveCppgcObjectTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<UnifiedHeapSnapshotTestMergeNodeDoesNotHaveCppgcObjectTest>, UniquePtrUnifiedHeapSnapshotTestMergeNodeDoesNotHaveCppgcObjectTest>(TestFactoryImpl::<UnifiedHeapSnapshotTestMergeNodeDoesNotHaveCppgcObjectTest>::new_unified_heap_snapshot_test_merge_node_does_not_have_cppgc_object_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl UnifiedHeapSnapshotTestMergeNodeDoesNotHaveCppgcObjectTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithUnifiedHeapSnapshot::construct(this as *mut WithUnifiedHeapSnapshot);
+        UnifiedHeapSnapshotTest::construct(this as *mut UnifiedHeapSnapshotTest);
         *(this as *mut *const rt::Table) =
-            &raw const UNIFIED_HEAP_SNAPSHOT_TEST_MERGE_NODE_DOES_NOT_HAVE_CPPGC_OBJECT_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(UNIFIED_HEAP_SNAPSHOT_TEST_MERGE_NODE_DOES_NOT_HAVE_CPPGC_OBJECT_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WithUnifiedHeapSnapshot::destroy(this as *mut WithUnifiedHeapSnapshot); }
+    pub unsafe fn destroy(this: *mut Self) { UnifiedHeapSnapshotTest::destroy(this as *mut UnifiedHeapSnapshotTest); }
 }
 
 #[repr(C)]
@@ -9473,28 +7978,68 @@ pub static UNIFIED_HEAP_SNAPSHOT_TEST_MERGE_NODE_DOES_NOT_HAVE_CPPGC_OBJECT_TEST
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UnifiedHeapSnapshotTestNonMergedWrapperPointsToMergedNodeTest {
-    pub base: WithUnifiedHeapSnapshot,
+    pub base: UnifiedHeapSnapshotTest,
 }
 
 impl UnifiedHeapSnapshotTestNonMergedWrapperPointsToMergedNodeTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::object!(cpp_object = BasicPersistent::<ExternalDataWithJSRef, StrongPersistentPolicy>::construct_external_data_with_js_ref(make_garbage_collected::<ExternalDataWithJSRef, MakeGarbageCollectedTraitInternalAllocationDispatcher<ExternalDataWithJSRef, { CanContainMixins::No as i32 }>, 0>(WithUnifiedHeapVtable::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::allocation_handle(this as *mut WithUnifiedHeapVtable<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>)), SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_245_VALUE.p() })));
-        rt::scoped!(Global<Object>, merged_wrapper = Global::<Object>::with_isolate(WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(this as *const WithIsolateMixinTestWithPlatformWithCppHeap), WrapperHelper::create_wrapper(WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::v8_context_test_with_heap_internals(this as *const WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>), BasicPersistent::<ExternalDataWithJSRef, StrongPersistentPolicy>::get(cpp_object) as *mut rt::c_void, c"MergedJSApiWrapper".as_ptr())));
-        rt::scoped!(Global<Object>, non_merged_wrapper = Global::<Object>::with_isolate(WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(this as *const WithIsolateMixinTestWithPlatformWithCppHeap), WrapperHelper::create_wrapper(WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::v8_context_test_with_heap_internals(this as *const WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>), BasicPersistent::<ExternalDataWithJSRef, StrongPersistentPolicy>::get(cpp_object) as *mut rt::c_void, c"NonMergedJSApiWrapper".as_ptr())));
+        rt::object!(
+            cpp_object =
+                BasicPersistent::<ExternalDataWithJSRef, StrongPersistentPolicy>::construct_external_data_with_js_ref(
+                    make_garbage_collected::<
+                        ExternalDataWithJSRef,
+                        AllocationDispatcher<ExternalDataWithJSRef, { CanContainMixins::No as i32 }>,
+                        0,
+                    >(UnifiedHeapTest::allocation_handle(this as *mut UnifiedHeapTest)),
+                    SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_245_VALUE.p() })
+                )
+        );
+        rt::scoped!(
+            Global<Object>,
+            merged_wrapper = Global::<Object>::with_isolate(
+                WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                    this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>
+                ),
+                WrapperHelper::create_wrapper(
+                    TestWithHeapInternalsAndContext::v8_context_test_with_heap_internals(
+                        this as *const TestWithHeapInternalsAndContext
+                    ),
+                    BasicPersistent::<ExternalDataWithJSRef, StrongPersistentPolicy>::get(cpp_object)
+                        as *mut rt::c_void,
+                    c"MergedJSApiWrapper".as_ptr()
+                )
+            )
+        );
+        rt::scoped!(
+            Global<Object>,
+            non_merged_wrapper = Global::<Object>::with_isolate(
+                WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                    this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>
+                ),
+                WrapperHelper::create_wrapper(
+                    TestWithHeapInternalsAndContext::v8_context_test_with_heap_internals(
+                        this as *const TestWithHeapInternalsAndContext
+                    ),
+                    BasicPersistent::<ExternalDataWithJSRef, StrongPersistentPolicy>::get(cpp_object)
+                        as *mut rt::c_void,
+                    c"NonMergedJSApiWrapper".as_ptr()
+                )
+            )
+        );
         ExternalDataWithJSRef::set_wrapper(
             BasicPersistent::<ExternalDataWithJSRef, StrongPersistentPolicy>::arrow(cpp_object),
-            WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+            WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             ),
             PersistentBase::<Object>::get(
                 &raw const merged_wrapper.base,
-                WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-                    this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+                WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                    this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
                 ),
             ),
         );
-        let snapshot = WithUnifiedHeapSnapshot::take_heap_snapshot(
-            this as *mut WithUnifiedHeapSnapshot,
+        let snapshot = UnifiedHeapSnapshotTest::take_heap_snapshot(
+            this as *mut UnifiedHeapSnapshotTest,
             EmbedderStackState::NoHeapPointers,
             HeapSnapshotMode::ExposeInternals,
         );
@@ -9509,20 +8054,16 @@ impl UnifiedHeapSnapshotTestNonMergedWrapperPointsToMergedNodeTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                            __size: 68,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc"),
                         1338,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9538,8 +8079,34 @@ impl UnifiedHeapSnapshotTestNonMergedWrapperPointsToMergedNodeTest {
             }
         }
         let heap_snapshot = snapshot as *mut heap_snapshot_generator::HeapSnapshot;
-        let merged_wrapper_entry = get_entry_for_heap_object(WithInternalIsolateMixin::<WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>>::isolate_test_with_platform_with_cpp_heap_with_isolate_mixin_with_isolate_scope_mixin(this as *const WithInternalIsolateMixin<WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>>), heap_snapshot, Utils::open_direct_handle_object(Local::<Object>::deref(&PersistentBase::<Object>::get(&raw const merged_wrapper.base, WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(this as *const WithIsolateMixinTestWithPlatformWithCppHeap)))).deref().base);
-        let non_merged_wrapper_entry = get_entry_for_heap_object(WithInternalIsolateMixin::<WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>>::isolate_test_with_platform_with_cpp_heap_with_isolate_mixin_with_isolate_scope_mixin(this as *const WithInternalIsolateMixin<WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>>), heap_snapshot, Utils::open_direct_handle_object(Local::<Object>::deref(&PersistentBase::<Object>::get(&raw const non_merged_wrapper.base, WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(this as *const WithIsolateMixinTestWithPlatformWithCppHeap)))).deref().base);
+        let merged_wrapper_entry = get_entry_for_heap_object(
+            WithInternalIsolateMixinWithCppHeap::isolate_test_with_platform_with_cpp_heap(
+                this as *const WithInternalIsolateMixinWithCppHeap,
+            ),
+            heap_snapshot,
+            Utils::open_direct_handle_object(Local::<Object>::deref(&PersistentBase::<Object>::get(
+                &raw const merged_wrapper.base,
+                WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                    this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+                ),
+            )))
+            .deref()
+            .base,
+        );
+        let non_merged_wrapper_entry = get_entry_for_heap_object(
+            WithInternalIsolateMixinWithCppHeap::isolate_test_with_platform_with_cpp_heap(
+                this as *const WithInternalIsolateMixinWithCppHeap,
+            ),
+            heap_snapshot,
+            Utils::open_direct_handle_object(Local::<Object>::deref(&PersistentBase::<Object>::get(
+                &raw const non_merged_wrapper.base,
+                WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                    this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+                ),
+            )))
+            .deref()
+            .base,
+        );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             cmp_helper_ne::<HeapEntry>(
@@ -9610,20 +8177,16 @@ impl UnifiedHeapSnapshotTestNonMergedWrapperPointsToMergedNodeTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                            __size: 68,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc"),
                         1351,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9706,44 +8269,41 @@ pub static UNIFIED_HEAP_SNAPSHOT_TEST_NON_MERGED_WRAPPER_POINTS_TO_MERGED_NODE_T
 
 pub unsafe fn start_unified_heap_snapshot_test_non_merged_wrapper_points_to_merged_node_test_test_info() {
     *UNIFIED_HEAP_SNAPSHOT_TEST_NON_MERGED_WRAPPER_POINTS_TO_MERGED_NODE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUnifiedHeapSnapshotTestNonMergedWrapperPointsToMergedNodeTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UnifiedHeapSnapshotTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"UnifiedHeapSnapshotTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"NonMergedWrapperPointsToMergedNode".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1325,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                1325,
+            ))
+            .0,
             get_type_id_unified_heap_snapshot_test(),
-            SuiteApiResolver::<WithUnifiedHeapSnapshot>::get_set_up_case_or_suite(
+            SuiteApiResolver::<UnifiedHeapSnapshotTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
                 1325,
             ),
-            SuiteApiResolver::<WithUnifiedHeapSnapshot>::get_tear_down_case_or_suite(
+            SuiteApiResolver::<UnifiedHeapSnapshotTest>::get_tear_down_case_or_suite(
                 c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
                 1325,
             ),
-            UniquePtrUnifiedHeapSnapshotTestNonMergedWrapperPointsToMergedNodeTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<UnifiedHeapSnapshotTestNonMergedWrapperPointsToMergedNodeTest>>(TestFactoryImplVtable::<UnifiedHeapSnapshotTestNonMergedWrapperPointsToMergedNodeTest>::new_unified_heap_snapshot_test_non_merged_wrapper_points_to_merged_node_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrUnifiedHeapSnapshotTestNonMergedWrapperPointsToMergedNodeTest::release(
+                &mut rt::scoped(
+                    make_unique::<
+                        TestFactoryImpl<UnifiedHeapSnapshotTestNonMergedWrapperPointsToMergedNodeTest>,
+                        UniquePtrUnifiedHeapSnapshotTestNonMergedWrapperPointsToMergedNodeTest,
+                    >(TestFactoryImpl::<
+                        UnifiedHeapSnapshotTestNonMergedWrapperPointsToMergedNodeTest,
+                    >::new_unified_heap_snapshot_test_non_merged_wrapper_points_to_merged_node_test(
+                    )),
+                )
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -9751,14 +8311,13 @@ pub unsafe fn start_unified_heap_snapshot_test_non_merged_wrapper_points_to_merg
 impl UnifiedHeapSnapshotTestNonMergedWrapperPointsToMergedNodeTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithUnifiedHeapSnapshot::construct(this as *mut WithUnifiedHeapSnapshot);
+        UnifiedHeapSnapshotTest::construct(this as *mut UnifiedHeapSnapshotTest);
         *(this as *mut *const rt::Table) =
-            &raw const UNIFIED_HEAP_SNAPSHOT_TEST_NON_MERGED_WRAPPER_POINTS_TO_MERGED_NODE_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(UNIFIED_HEAP_SNAPSHOT_TEST_NON_MERGED_WRAPPER_POINTS_TO_MERGED_NODE_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WithUnifiedHeapSnapshot::destroy(this as *mut WithUnifiedHeapSnapshot); }
+    pub unsafe fn destroy(this: *mut Self) { UnifiedHeapSnapshotTest::destroy(this as *mut UnifiedHeapSnapshotTest); }
 }
 
 #[repr(C)]
@@ -9795,28 +8354,49 @@ pub static UNIFIED_HEAP_SNAPSHOT_TEST_NON_MERGED_WRAPPER_POINTS_TO_MERGED_NODE_T
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UnifiedHeapSnapshotTestMergedNodeRetainedByCppStackTest {
-    pub base: WithUnifiedHeapSnapshot,
+    pub base: UnifiedHeapSnapshotTest,
 }
 
 impl UnifiedHeapSnapshotTestMergedNodeRetainedByCppStackTest {
     pub unsafe fn test_body(this: *mut Self) {
         let mut cpp_object: *mut ExternalDataWithJSRef = std::ptr::null_mut::<ExternalDataWithJSRef>();
-        rt::store_volatile(&raw mut cpp_object, make_garbage_collected::<ExternalDataWithJSRef, MakeGarbageCollectedTraitInternalAllocationDispatcher<ExternalDataWithJSRef, { CanContainMixins::No as i32 }>, 0>(WithUnifiedHeapVtable::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::allocation_handle(this as *mut WithUnifiedHeapVtable<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>)));
-        rt::scoped!(Global<Object>, wrapper = Global::<Object>::with_isolate(WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(this as *const WithIsolateMixinTestWithPlatformWithCppHeap), WrapperHelper::create_wrapper(WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::v8_context_test_with_heap_internals(this as *const WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>), rt::load_volatile::<*mut ExternalDataWithJSRef>(&raw mut cpp_object) as *mut rt::c_void, c"MergedStackJSApiWrapper".as_ptr())));
+        rt::store_volatile(
+            &raw mut cpp_object,
+            make_garbage_collected::<
+                ExternalDataWithJSRef,
+                AllocationDispatcher<ExternalDataWithJSRef, { CanContainMixins::No as i32 }>,
+                0,
+            >(UnifiedHeapTest::allocation_handle(this as *mut UnifiedHeapTest)),
+        );
+        rt::scoped!(
+            Global<Object>,
+            wrapper = Global::<Object>::with_isolate(
+                WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                    this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>
+                ),
+                WrapperHelper::create_wrapper(
+                    TestWithHeapInternalsAndContext::v8_context_test_with_heap_internals(
+                        this as *const TestWithHeapInternalsAndContext
+                    ),
+                    rt::load_volatile::<*mut ExternalDataWithJSRef>(&raw mut cpp_object) as *mut rt::c_void,
+                    c"MergedStackJSApiWrapper".as_ptr()
+                )
+            )
+        );
         ExternalDataWithJSRef::set_wrapper(
             rt::load_volatile::<*mut ExternalDataWithJSRef>(&raw mut cpp_object),
-            WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+            WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             ),
             PersistentBase::<Object>::get(
                 &raw const wrapper.base,
-                WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-                    this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+                WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                    this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
                 ),
             ),
         );
-        let snapshot = WithUnifiedHeapSnapshot::take_heap_snapshot(
-            this as *mut WithUnifiedHeapSnapshot,
+        let snapshot = UnifiedHeapSnapshotTest::take_heap_snapshot(
+            this as *mut UnifiedHeapSnapshotTest,
             EmbedderStackState::MayContainHeapPointers,
             HeapSnapshotMode::ExposeInternals,
         );
@@ -9831,20 +8411,16 @@ impl UnifiedHeapSnapshotTestMergedNodeRetainedByCppStackTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                            __size: 68,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc"),
                         1372,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9860,7 +8436,20 @@ impl UnifiedHeapSnapshotTestMergedNodeRetainedByCppStackTest {
             }
         }
         let heap_snapshot = snapshot as *mut heap_snapshot_generator::HeapSnapshot;
-        let wrapper_entry = get_entry_for_heap_object(WithInternalIsolateMixin::<WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>>::isolate_test_with_platform_with_cpp_heap_with_isolate_mixin_with_isolate_scope_mixin(this as *const WithInternalIsolateMixin<WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>>), heap_snapshot, Utils::open_direct_handle_object(Local::<Object>::deref(&PersistentBase::<Object>::get(&raw const wrapper.base, WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(this as *const WithIsolateMixinTestWithPlatformWithCppHeap)))).deref().base);
+        let wrapper_entry = get_entry_for_heap_object(
+            WithInternalIsolateMixinWithCppHeap::isolate_test_with_platform_with_cpp_heap(
+                this as *const WithInternalIsolateMixinWithCppHeap,
+            ),
+            heap_snapshot,
+            Utils::open_direct_handle_object(Local::<Object>::deref(&PersistentBase::<Object>::get(
+                &raw const wrapper.base,
+                WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                    this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+                ),
+            )))
+            .deref()
+            .base,
+        );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             cmp_helper_ne::<HeapEntry>(
@@ -9903,20 +8492,16 @@ impl UnifiedHeapSnapshotTestMergedNodeRetainedByCppStackTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                            __size: 68,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc"),
                         1381,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9947,20 +8532,16 @@ impl UnifiedHeapSnapshotTestMergedNodeRetainedByCppStackTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                            __size: 68,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc"),
                         1384,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9983,59 +8564,20 @@ pub static UNIFIED_HEAP_SNAPSHOT_TEST_MERGED_NODE_RETAINED_BY_CPP_STACK_TEST_TES
 
 pub unsafe fn start_unified_heap_snapshot_test_merged_node_retained_by_cpp_stack_test_test_info() {
     *UNIFIED_HEAP_SNAPSHOT_TEST_MERGED_NODE_RETAINED_BY_CPP_STACK_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUnifiedHeapSnapshotTestMergedNodeRetainedByCppStackTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UnifiedHeapSnapshotTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"MergedNodeRetainedByCppStack".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1362,
-                );
-                t_2.live()
-            },
-            get_type_id_unified_heap_snapshot_test(),
-            SuiteApiResolver::<WithUnifiedHeapSnapshot>::get_set_up_case_or_suite(
-                c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                1362,
-            ),
-            SuiteApiResolver::<WithUnifiedHeapSnapshot>::get_tear_down_case_or_suite(
-                c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                1362,
-            ),
-            UniquePtrUnifiedHeapSnapshotTestMergedNodeRetainedByCppStackTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<UnifiedHeapSnapshotTestMergedNodeRetainedByCppStackTest>>(TestFactoryImplVtable::<UnifiedHeapSnapshotTestMergedNodeRetainedByCppStackTest>::new_unified_heap_snapshot_test_merged_node_retained_by_cpp_stack_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"UnifiedHeapSnapshotTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MergedNodeRetainedByCppStack".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1362)).0, get_type_id_unified_heap_snapshot_test(), SuiteApiResolver::<UnifiedHeapSnapshotTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(), 1362), SuiteApiResolver::<UnifiedHeapSnapshotTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(), 1362), UniquePtrUnifiedHeapSnapshotTestMergedNodeRetainedByCppStackTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<UnifiedHeapSnapshotTestMergedNodeRetainedByCppStackTest>, UniquePtrUnifiedHeapSnapshotTestMergedNodeRetainedByCppStackTest>(TestFactoryImpl::<UnifiedHeapSnapshotTestMergedNodeRetainedByCppStackTest>::new_unified_heap_snapshot_test_merged_node_retained_by_cpp_stack_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl UnifiedHeapSnapshotTestMergedNodeRetainedByCppStackTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithUnifiedHeapSnapshot::construct(this as *mut WithUnifiedHeapSnapshot);
+        UnifiedHeapSnapshotTest::construct(this as *mut UnifiedHeapSnapshotTest);
         *(this as *mut *const rt::Table) =
-            &raw const UNIFIED_HEAP_SNAPSHOT_TEST_MERGED_NODE_RETAINED_BY_CPP_STACK_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(UNIFIED_HEAP_SNAPSHOT_TEST_MERGED_NODE_RETAINED_BY_CPP_STACK_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WithUnifiedHeapSnapshot::destroy(this as *mut WithUnifiedHeapSnapshot); }
+    pub unsafe fn destroy(this: *mut Self) { UnifiedHeapSnapshotTest::destroy(this as *mut UnifiedHeapSnapshotTest); }
 }
 
 #[repr(C)]
@@ -10071,15 +8613,31 @@ pub static UNIFIED_HEAP_SNAPSHOT_TEST_MERGED_NODE_RETAINED_BY_CPP_STACK_TEST_VTA
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UnifiedHeapSnapshotTestCppHeapExternalTracedReferenceTest {
-    pub base: WithUnifiedHeapSnapshot,
+    pub base: UnifiedHeapSnapshotTest,
 }
 
 impl UnifiedHeapSnapshotTestCppHeapExternalTracedReferenceTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::object!(root = BasicPersistent::<GCedWithCppHeapExternalJSRef, StrongPersistentPolicy>::construct_g_ced_with_cpp_heap_external_js_ref(make_garbage_collected::<GCedWithCppHeapExternalJSRef, MakeGarbageCollectedTraitInternalAllocationDispatcher<GCedWithCppHeapExternalJSRef, { CanContainMixins::No as i32 }>, 0>(WithUnifiedHeapVtable::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::allocation_handle(this as *mut WithUnifiedHeapVtable<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>)), SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_443_VALUE.p() })));
-        GCedWithCppHeapExternalJSRef::set_cpp_heap_external(BasicPersistent::<GCedWithCppHeapExternalJSRef, StrongPersistentPolicy>::arrow(root), WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(this as *const WithIsolateMixinTestWithPlatformWithCppHeap), CppHeapExternal::make::<ExternalData>(WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(this as *const WithIsolateMixinTestWithPlatformWithCppHeap), make_garbage_collected_allocation_handle_3::<ExternalData, MakeGarbageCollectedTraitInternalAllocationDispatcher<ExternalData, { CanContainMixins::No as i32 }>, 0>(WithUnifiedHeapVtable::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::allocation_handle(this as *mut WithUnifiedHeapVtable<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>)), TAG_FOR_TESTING));
-        let snapshot = WithUnifiedHeapSnapshot::take_heap_snapshot(
-            this as *mut WithUnifiedHeapSnapshot,
+        rt::object!(root = BasicPersistent::<GCedWithCppHeapExternalJSRef, StrongPersistentPolicy>::construct_g_ced_with_cpp_heap_external_js_ref(make_garbage_collected::<GCedWithCppHeapExternalJSRef, AllocationDispatcher<GCedWithCppHeapExternalJSRef, { CanContainMixins::No as i32 }>, 0>(UnifiedHeapTest::allocation_handle(this as *mut UnifiedHeapTest)), SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_443_VALUE.p() })));
+        GCedWithCppHeapExternalJSRef::set_cpp_heap_external(
+            BasicPersistent::<GCedWithCppHeapExternalJSRef, StrongPersistentPolicy>::arrow(root),
+            WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+            ),
+            CppHeapExternal::make::<ExternalData>(
+                WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                    this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+                ),
+                make_garbage_collected_allocation_handle::<
+                    ExternalData,
+                    AllocationDispatcher<ExternalData, { CanContainMixins::No as i32 }>,
+                    0,
+                >(UnifiedHeapTest::allocation_handle(this as *mut UnifiedHeapTest)),
+                TAG_FOR_TESTING,
+            ),
+        );
+        let snapshot = UnifiedHeapSnapshotTest::take_heap_snapshot(
+            this as *mut UnifiedHeapSnapshotTest,
             EmbedderStackState::NoHeapPointers,
             HeapSnapshotMode::ExposeInternals,
         );
@@ -10094,20 +8652,16 @@ impl UnifiedHeapSnapshotTestCppHeapExternalTracedReferenceTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                            __size: 68,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc"),
                         1399,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10125,71 +8679,46 @@ impl UnifiedHeapSnapshotTestCppHeapExternalTracedReferenceTest {
         {
             rt::scoped!(
                 AssertionResultExpectation,
-                gtest_are_ = {
-                    rt::temp!(t, [basic_string<i8>; 5]);
-                    rt::temp!(t_2, VectorStringAllocator);
-                    VectorStringAllocator::construct_from_initializer_list_string_basic_string(
-                        t_2.p(),
-                        initializer_list::<basic_string<i8>> {
-                            __begin: {
-                                let a = t.p() as *mut basic_string<i8>;
-                                <basic_string<i8>>::construct_with_s(
-                                    a,
-                                    EXPECTED_GC_ROOTS_NAME.p() as *const i8,
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                <basic_string<i8>>::construct_with_s(
-                                    a.add(1),
-                                    EXPECTED_CPP_ROOTS_NAME.p() as *const i8,
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                <basic_string<i8>>::construct_with_s(
-                                    a.add(2),
-                                    get_expected_name_g_ced_with_cpp_heap_external_js_ref(),
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                <basic_string<i8>>::construct_with_s(
-                                    a.add(3),
-                                    c"system / CppHeapExternal".as_ptr(),
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                <basic_string<i8>>::construct_with_s(
-                                    a.add(4),
-                                    get_expected_name_external_data(),
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                t.live()
-                            } as *const basic_string<i8>,
-                            __size: 5,
-                        },
-                    );
-                    AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(contains_retaining_path(
-                            snapshot,
-                            t_2.live(),
-                            false,
-                        )),
-                        expected_result: true,
-                    }
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(contains_retaining_path(
+                        snapshot,
+                        &mut rt::scoped(vector::<string, allocator<string>>::from_initializer_list_initializer_list_2(
+                            initializer_list::<string>::of(
+                                &rt::scoped([
+                                    string::with_s(EXPECTED_GC_ROOTS_NAME.p() as *const i8, rt::zeroed!(allocator<i8>)),
+                                    string::with_s(
+                                        EXPECTED_CPP_ROOTS_NAME.p() as *const i8,
+                                        rt::zeroed!(allocator<i8>)
+                                    ),
+                                    string::with_s(
+                                        get_expected_name_g_ced_with_cpp_heap_external_js_ref(),
+                                        rt::zeroed!(allocator<i8>)
+                                    ),
+                                    string::with_s(c"system / CppHeapExternal".as_ptr(), rt::zeroed!(allocator<i8>)),
+                                    string::with_s(get_expected_name_external_data(), rt::zeroed!(allocator<i8>))
+                                ])
+                                .0
+                            )
+                        ))
+                        .0,
+                        false
+                    )),
+                    expected_result: true
                 }
             );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                            __size: 68,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc"),
                         1404,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"ContainsRetainingPath( *snapshot, {kExpectedGCRootsName, kExpectedCppRootsName, GetExpectedName<GCedWithCppHeapExternalJSRef>(), \"system / CppHeapExternal\", GetExpectedName<ExternalData>()})".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_2.live()
                         }),
@@ -10206,64 +8735,20 @@ pub static UNIFIED_HEAP_SNAPSHOT_TEST_CPP_HEAP_EXTERNAL_TRACED_REFERENCE_TEST_TE
 
 pub unsafe fn start_unified_heap_snapshot_test_cpp_heap_external_traced_reference_test_test_info() {
     *UNIFIED_HEAP_SNAPSHOT_TEST_CPP_HEAP_EXTERNAL_TRACED_REFERENCE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUnifiedHeapSnapshotTestCppHeapExternalTracedReferenceTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UnifiedHeapSnapshotTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"CppHeapExternalTracedReference".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1387,
-                );
-                t_2.live()
-            },
-            get_type_id_unified_heap_snapshot_test(),
-            SuiteApiResolver::<WithUnifiedHeapSnapshot>::get_set_up_case_or_suite(
-                c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                1387,
-            ),
-            SuiteApiResolver::<WithUnifiedHeapSnapshot>::get_tear_down_case_or_suite(
-                c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                1387,
-            ),
-            UniquePtrUnifiedHeapSnapshotTestCppHeapExternalTracedReferenceTest::release({
-                *t_4.p() = make_unique::<
-                    TestFactoryImplVtable<UnifiedHeapSnapshotTestCppHeapExternalTracedReferenceTest>,
-                >(TestFactoryImplVtable::<
-                    UnifiedHeapSnapshotTestCppHeapExternalTracedReferenceTest,
-                >::new_unified_heap_snapshot_test_cpp_heap_external_traced_reference_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"UnifiedHeapSnapshotTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CppHeapExternalTracedReference".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1387)).0, get_type_id_unified_heap_snapshot_test(), SuiteApiResolver::<UnifiedHeapSnapshotTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(), 1387), SuiteApiResolver::<UnifiedHeapSnapshotTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(), 1387), UniquePtrUnifiedHeapSnapshotTestCppHeapExternalTracedReferenceTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<UnifiedHeapSnapshotTestCppHeapExternalTracedReferenceTest>, UniquePtrUnifiedHeapSnapshotTestCppHeapExternalTracedReferenceTest>(TestFactoryImpl::<UnifiedHeapSnapshotTestCppHeapExternalTracedReferenceTest>::new_unified_heap_snapshot_test_cpp_heap_external_traced_reference_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl UnifiedHeapSnapshotTestCppHeapExternalTracedReferenceTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithUnifiedHeapSnapshot::construct(this as *mut WithUnifiedHeapSnapshot);
+        UnifiedHeapSnapshotTest::construct(this as *mut UnifiedHeapSnapshotTest);
         *(this as *mut *const rt::Table) =
-            &raw const UNIFIED_HEAP_SNAPSHOT_TEST_CPP_HEAP_EXTERNAL_TRACED_REFERENCE_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(UNIFIED_HEAP_SNAPSHOT_TEST_CPP_HEAP_EXTERNAL_TRACED_REFERENCE_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WithUnifiedHeapSnapshot::destroy(this as *mut WithUnifiedHeapSnapshot); }
+    pub unsafe fn destroy(this: *mut Self) { UnifiedHeapSnapshotTest::destroy(this as *mut UnifiedHeapSnapshotTest); }
 }
 
 #[repr(C)]
@@ -10300,7 +8785,7 @@ pub static UNIFIED_HEAP_SNAPSHOT_TEST_CPP_HEAP_EXTERNAL_TRACED_REFERENCE_TEST_VT
 #[derive(Clone, Copy)]
 pub struct GCedWithWeakMember {
     pub base: NameProvider,
-    pub weak_member: BasicMemberGCedWeakMemberTag_8,
+    pub weak_member: BasicMember<GCed, WeakMemberTag, DijkstraWriteBarrierPolicy>,
 }
 
 impl GCedWithWeakMember {
@@ -10309,8 +8794,11 @@ impl GCedWithWeakMember {
 
     #[inline]
     pub unsafe fn new(allocation_handle: AllocationHandle) -> Self {
-        let mut this = Self { base: NameProvider::new(), weak_member: BasicMemberGCedWeakMemberTag_8::new() };
-        this.base.vptr = &raw const G_CED_WITH_WEAK_MEMBER_VTABLE.0.0.slots as *const rt::Table;
+        let mut this = Self {
+            base: NameProvider::new(),
+            weak_member: <BasicMember<GCed, WeakMemberTag, DijkstraWriteBarrierPolicy>>::new(),
+        };
+        this.base.vptr = rt::table!(G_CED_WITH_WEAK_MEMBER_VTABLE);
         this
     }
 
@@ -10345,27 +8833,39 @@ pub static G_CED_WITH_WEAK_MEMBER_VTABLE: rt::Const<(rt::VTable<GCedWithWeakMemb
         },
     },));
 
-impl v8_inspector_impl::New<AllocationHandle> for GCedWithWeakMember {
-    #[inline(always)]
-    unsafe fn new(allocation_handle: AllocationHandle) -> Self { GCedWithWeakMember::new(allocation_handle) }
-}
+rt::forward!(GCedWithWeakMember as NewWithAllocationHandle<AllocationHandle>: new(allocation_handle: AllocationHandle) -> Self = Self::new);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UnifiedHeapSnapshotTestWeakMemberTest {
-    pub base: WithUnifiedHeapSnapshot,
+    pub base: UnifiedHeapSnapshotTest,
 }
 
 impl UnifiedHeapSnapshotTestWeakMemberTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::object!(holder = BasicPersistent::<GCedWithWeakMember, StrongPersistentPolicy>::construct_g_ced_with_weak_member(make_garbage_collected_ref::<AllocationHandle, GCedWithWeakMember>(WithUnifiedHeapVtable::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::allocation_handle(this as *mut WithUnifiedHeapVtable<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>), WithUnifiedHeapVtable::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::allocation_handle(this as *mut WithUnifiedHeapVtable<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>)), SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_45_VALUE.p() })));
-        rt::object!(target = BasicPersistent::<GCed, StrongPersistentPolicy>::construct_g_ced_ptr_g_ced(make_garbage_collected::<GCed, MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(WithUnifiedHeapVtable::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::allocation_handle(this as *mut WithUnifiedHeapVtable<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>)), SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_143_VALUE.p() })));
-        BasicMemberGCedWeakMemberTag_8::assign_ptr(
+        rt::object!(
+            holder = BasicPersistent::<GCedWithWeakMember, StrongPersistentPolicy>::construct_g_ced_with_weak_member(
+                make_garbage_collected_ref::<AllocationHandle, GCedWithWeakMember>(
+                    UnifiedHeapTest::allocation_handle(this as *mut UnifiedHeapTest),
+                    UnifiedHeapTest::allocation_handle(this as *mut UnifiedHeapTest)
+                ),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_45_VALUE.p() })
+            )
+        );
+        rt::object!(
+            target = BasicPersistent::<GCed, StrongPersistentPolicy>::construct_g_ced_ptr(
+                make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+                    UnifiedHeapTest::allocation_handle(this as *mut UnifiedHeapTest)
+                ),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_143_VALUE.p() })
+            )
+        );
+        <BasicMember<GCed, WeakMemberTag, DijkstraWriteBarrierPolicy>>::assign_ptr(
             &raw mut (*BasicPersistent::<GCedWithWeakMember, StrongPersistentPolicy>::arrow(holder)).weak_member,
             BasicPersistent::<GCed, StrongPersistentPolicy>::get(target),
         );
-        let snapshot = WithUnifiedHeapSnapshot::take_heap_snapshot(
-            this as *mut WithUnifiedHeapSnapshot,
+        let snapshot = UnifiedHeapSnapshotTest::take_heap_snapshot(
+            this as *mut UnifiedHeapSnapshotTest,
             EmbedderStackState::MayContainHeapPointers,
             HeapSnapshotMode::ExposeInternals,
         );
@@ -10380,20 +8880,16 @@ impl UnifiedHeapSnapshotTestWeakMemberTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                            __size: 68,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc"),
                         1433,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10409,8 +8905,20 @@ impl UnifiedHeapSnapshotTestWeakMemberTest {
             }
         }
         let heap_snapshot = snapshot as *mut heap_snapshot_generator::HeapSnapshot;
-        let holder_entry = get_entry_for::<GCedWithWeakMember>(WithInternalIsolateMixin::<WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>>::isolate_test_with_platform_with_cpp_heap_with_isolate_mixin_with_isolate_scope_mixin(this as *const WithInternalIsolateMixin<WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>>), heap_snapshot, BasicPersistent::<GCedWithWeakMember, StrongPersistentPolicy>::get(holder));
-        let target_entry = get_entry_for::<GCed>(WithInternalIsolateMixin::<WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>>::isolate_test_with_platform_with_cpp_heap_with_isolate_mixin_with_isolate_scope_mixin(this as *const WithInternalIsolateMixin<WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>>), heap_snapshot, BasicPersistent::<GCed, StrongPersistentPolicy>::get(target));
+        let holder_entry = get_entry_for::<GCedWithWeakMember>(
+            WithInternalIsolateMixinWithCppHeap::isolate_test_with_platform_with_cpp_heap(
+                this as *const WithInternalIsolateMixinWithCppHeap,
+            ),
+            heap_snapshot,
+            BasicPersistent::<GCedWithWeakMember, StrongPersistentPolicy>::get(holder),
+        );
+        let target_entry = get_entry_for::<GCed>(
+            WithInternalIsolateMixinWithCppHeap::isolate_test_with_platform_with_cpp_heap(
+                this as *const WithInternalIsolateMixinWithCppHeap,
+            ),
+            heap_snapshot,
+            BasicPersistent::<GCed, StrongPersistentPolicy>::get(target),
+        );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             cmp_helper_ne::<HeapEntry>(
@@ -10557,58 +9065,19 @@ pub static UNIFIED_HEAP_SNAPSHOT_TEST_WEAK_MEMBER_TEST_TEST_INFO: rt::Late<*mut 
 
 pub unsafe fn start_unified_heap_snapshot_test_weak_member_test_test_info() {
     *UNIFIED_HEAP_SNAPSHOT_TEST_WEAK_MEMBER_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUnifiedHeapSnapshotTestWeakMemberTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UnifiedHeapSnapshotTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"WeakMember".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1423,
-                );
-                t_2.live()
-            },
-            get_type_id_unified_heap_snapshot_test(),
-            SuiteApiResolver::<WithUnifiedHeapSnapshot>::get_set_up_case_or_suite(
-                c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                1423,
-            ),
-            SuiteApiResolver::<WithUnifiedHeapSnapshot>::get_tear_down_case_or_suite(
-                c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(),
-                1423,
-            ),
-            UniquePtrUnifiedHeapSnapshotTestWeakMemberTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<UnifiedHeapSnapshotTestWeakMemberTest>>(TestFactoryImplVtable::<UnifiedHeapSnapshotTestWeakMemberTest>::new_unified_heap_snapshot_test_weak_member_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"UnifiedHeapSnapshotTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"WeakMember".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1423)).0, get_type_id_unified_heap_snapshot_test(), SuiteApiResolver::<UnifiedHeapSnapshotTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(), 1423), SuiteApiResolver::<UnifiedHeapSnapshotTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc-js/unified-heap-snapshot-unittest.cc".as_ptr(), 1423), UniquePtrUnifiedHeapSnapshotTestWeakMemberTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<UnifiedHeapSnapshotTestWeakMemberTest>, UniquePtrUnifiedHeapSnapshotTestWeakMemberTest>(TestFactoryImpl::<UnifiedHeapSnapshotTestWeakMemberTest>::new_unified_heap_snapshot_test_weak_member_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl UnifiedHeapSnapshotTestWeakMemberTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithUnifiedHeapSnapshot::construct(this as *mut WithUnifiedHeapSnapshot);
-        *(this as *mut *const rt::Table) =
-            &raw const UNIFIED_HEAP_SNAPSHOT_TEST_WEAK_MEMBER_TEST_VTABLE.0.0.slots as *const rt::Table;
+        UnifiedHeapSnapshotTest::construct(this as *mut UnifiedHeapSnapshotTest);
+        *(this as *mut *const rt::Table) = rt::table!(UNIFIED_HEAP_SNAPSHOT_TEST_WEAK_MEMBER_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WithUnifiedHeapSnapshot::destroy(this as *mut WithUnifiedHeapSnapshot); }
+    pub unsafe fn destroy(this: *mut Self) { UnifiedHeapSnapshotTest::destroy(this as *mut UnifiedHeapSnapshotTest); }
 }
 
 #[repr(C)]

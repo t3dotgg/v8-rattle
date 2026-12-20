@@ -14,8 +14,8 @@
 //
 // From third_party/google_benchmark_chrome/src/src/re.h
 
-use crate::lib::regex::{EXTENDED, MATCH_DEFAULT, basic_regex};
-use crate::lib::string::basic_string;
+use crate::lib::regex::{EXTENDED, MATCH_DEFAULT, regex};
+use crate::lib::string::string;
 use crate::test_::benchmarks::cpp::copies::lib::regex::regex_search;
 
 // clang-format on
@@ -27,14 +27,14 @@ use crate::test_::benchmarks::cpp::copies::lib::regex::regex_search;
 pub struct Regex {
     pub init: bool,
     // Underlying regular expression object
-    pub re: basic_regex,
+    pub re: regex,
 }
 
 impl Regex {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         (*this).init = false;
-        basic_regex::construct(&raw mut (*this).re);
+        regex::construct(&raw mut (*this).re);
     }
 }
 
@@ -49,22 +49,22 @@ impl Regex {
     /// On failure (and if error is not nullptr), error is populated with a human
     /// readable error message if an error occurs.
     #[inline]
-    pub unsafe fn init(this: *mut Self, spec_: *const basic_string<i8>, error: *mut basic_string<i8>) -> bool {
+    pub unsafe fn init(this: *mut Self, spec_: *const string, error: *mut string) -> bool {
         {
-            rt::temp!(t, basic_regex);
-            basic_regex::construct_with_p_string(t.p(), spec_, EXTENDED);
-            basic_regex::assign_move(&raw mut (*this).re, t.live());
+            rt::temp!(t, regex);
+            regex::construct_with_p_string(t.p(), spec_, EXTENDED);
+            regex::assign_move(&raw mut (*this).re, t.live());
         }
         (*this).init = true;
         (*this).init
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { basic_regex::destroy(&raw mut (*this).re); }
+    pub unsafe fn destroy(this: *mut Self) { regex::destroy(&raw mut (*this).re); }
 
     /// Returns whether str matches the compiled regular expression.
     #[inline]
-    pub unsafe fn match_(this: *mut Self, str_: *const basic_string<i8>) -> bool {
+    pub unsafe fn match_(this: *mut Self, str_: *const string) -> bool {
         if !(*this).init {
             return false;
         }

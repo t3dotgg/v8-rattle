@@ -4,10 +4,10 @@
 //
 // From src/snapshot/embedded/platform-embedded-file-writer-mac.cc, src/snapshot/embedded/platform-embedded-file-writer-mac.h
 
+use crate::lib::memory::{ConstructWithTargetArch, Delete};
 use crate::src::common::globals::CODE_ALIGNMENT;
 use crate::src::objects::instruction_stream::InstructionStream;
 use crate::src::snapshot::embedded::embedded_data::EmbeddedData;
-use crate::src::snapshot::embedded::platform_embedded_file_writer_aix::Construct;
 use crate::src::snapshot::embedded::platform_embedded_file_writer_base::{
     DataDirective, EmbeddedTargetArch, EmbeddedTargetOs, PlatformEmbeddedFileWriterBase,
 };
@@ -21,15 +21,24 @@ pub struct PlatformEmbeddedFileWriterMac {
 }
 
 impl PlatformEmbeddedFileWriterMac {
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) {
+        ((**(this as *const *const PlatformEmbeddedFileWriterMacVtable)).delete)(this)
+    }
+
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         PlatformEmbeddedFileWriterBase::destroy(this as *mut PlatformEmbeddedFileWriterBase);
     }
+}
 
+rt::forward!(PlatformEmbeddedFileWriterMac as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
+
+impl PlatformEmbeddedFileWriterMac {
     #[inline]
     pub unsafe fn construct(this: *mut Self, target_arch: EmbeddedTargetArch, target_os: EmbeddedTargetOs) {
         *(this as *mut PlatformEmbeddedFileWriterBase) = PlatformEmbeddedFileWriterBase::new();
-        (*this).base.vptr = &raw const PLATFORM_EMBEDDED_FILE_WRITER_MAC_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(PLATFORM_EMBEDDED_FILE_WRITER_MAC_VTABLE);
         (*this).target_arch = target_arch;
         (*this).target_os = target_os;
     }
@@ -102,7 +111,7 @@ pub static PLATFORM_EMBEDDED_FILE_WRITER_MAC_VTABLE: rt::Const<(rt::VTable<Platf
             declare_external_filename: PlatformEmbeddedFileWriterMac::declare_external_filename,
             file_epilogue: PlatformEmbeddedFileWriterMac::file_epilogue,
             indented_data_directive: |p0, p1| unsafe {
-                PlatformEmbeddedFileWriterMac::indented_data_directive(p0, DataDirective::data_directive(p1))
+                PlatformEmbeddedFileWriterMac::indented_data_directive(p0, DataDirective::from_raw(p1))
             },
             byte_chunk_data_directive: |p0| unsafe {
                 PlatformEmbeddedFileWriterBase::byte_chunk_data_directive(p0 as *const PlatformEmbeddedFileWriterBase)
@@ -123,12 +132,7 @@ pub static PLATFORM_EMBEDDED_FILE_WRITER_MAC_VTABLE: rt::Const<(rt::VTable<Platf
         },
     },));
 
-impl Construct for PlatformEmbeddedFileWriterMac {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self, target_arch: EmbeddedTargetArch, target_os: EmbeddedTargetOs) {
-        PlatformEmbeddedFileWriterMac::construct(this, target_arch, target_os)
-    }
-}
+rt::forward!(PlatformEmbeddedFileWriterMac as ConstructWithTargetArch: construct(this: *mut Self, target_arch: EmbeddedTargetArch, target_os: EmbeddedTargetOs) = Self::construct);
 
 pub unsafe fn directive_as_string(directive: DataDirective) -> *const i8 {
     match directive {

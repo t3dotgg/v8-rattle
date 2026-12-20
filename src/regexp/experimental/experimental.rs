@@ -5,12 +5,11 @@
 // From src/regexp/experimental/experimental.cc, src/regexp/experimental/experimental.h
 
 use crate::lib::optional::optional;
-use crate::lib::ostream::{basic_ostream, shl, shl_2};
-use crate::opaque::HeapObjectSizeTag;
-use crate::src::base::flags::FlagsPropertyHandlerFlags;
-use crate::src::base::logging::{check_3, cmp_eq_impl_i32, v8_fatal};
+use crate::lib::ostream::{ostream, shl, shl_4};
+use crate::src::base::flags::Flags;
+use crate::src::base::logging::{check_3, v8_fatal};
 use crate::src::base::numerics::safe_conversions::checked_cast_u32_usize;
-use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::strong_alias::SafeHeapObjectSize;
 use crate::src::base::vector::Vector;
 use crate::src::common::assert_scope::DisallowJavascriptExecution;
 use crate::src::common::globals::AllocationType;
@@ -23,7 +22,7 @@ use crate::src::heap::factory::Factory;
 use crate::src::heap::factory_base::FactoryBase;
 use crate::src::objects::casting::{cast, sbx_cast, trusted_cast};
 use crate::src::objects::fixed_array_base::TrustedFixedArrayBase;
-use crate::src::objects::fixed_primitive_array::{PrimitiveArrayBaseTrustedByteArray, TrustedByteArray};
+use crate::src::objects::fixed_primitive_array::{PrimitiveArrayBase, TrustedByteArray};
 use crate::src::objects::js_regexp::{IrRegExpData, JSRegExp, RegExpData};
 use crate::src::objects::objects::{CastTraitsIrRegExpData, Object};
 use crate::src::objects::string::String;
@@ -40,6 +39,10 @@ use crate::src::utils::ostreams::StdoutStream;
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::ZoneVector;
 use crate::src::zone::zone_list::ZoneList;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::base::logging::cmp_eq_impl_i32;
+#[cfg(feature = "libv8.so")]
+use crate::src::copies::base::logging::cmp_eq_impl_i32;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -59,7 +62,7 @@ impl ExperimentalRegExp {
         p7: *mut Isolate,
         p8: usize,
     ) -> i32 {
-        Self::match_for_call_from_js(p0, p1, p2, p3, p4, p5, RegExpCallOrigin::call_origin(p6), p7, p8)
+        Self::match_for_call_from_js(p0, p1, p2, p3, p4, p5, RegExpCallOrigin::from_raw(p6), p7, p8)
     }
 
     /// Initialization & Compilation
@@ -72,22 +75,22 @@ impl ExperimentalRegExp {
     pub unsafe fn can_be_handled(
         tree: *mut Tree,
         original_source: DirectHandle<String>,
-        flags: FlagsPropertyHandlerFlags,
+        flags: Flags<i32, i32, i32>,
         capture_count: i32,
     ) -> bool {
         let can_be_handled = ExperimentalCompiler::can_be_handled(tree, flags, capture_count);
-        if !can_be_handled && (*V8_FLAGS.p()).trace_experimental_regexp_engine.to_bool() {
+        if !can_be_handled && V8_FLAGS.trace_experimental_regexp_engine.to_bool() {
             {
                 rt::temp!(t, StdoutStream);
                 StdoutStream::construct(t.p());
-                basic_ostream::shl(
-                    shl_2::<StdoutStream, DirectHandle<String>, String>(
+                ostream::shl(
+                    shl_4::<StdoutStream, DirectHandle<String>, String>(
                         shl::<StdoutStream, 47>(
                             t.live(),
                             rt::literal(b"Pattern not supported by experimental engine: \0"),
                         ),
                         original_source,
-                    ) as *mut basic_ostream,
+                    ) as *mut ostream,
                     Some(endl),
                 );
             }
@@ -100,19 +103,19 @@ impl ExperimentalRegExp {
         re: DirectHandle<JSRegExp>,
         original_source: DirectHandle<String>,
         escaped_source: DirectHandle<String>,
-        flags: FlagsPropertyHandlerFlags,
+        flags: Flags<i32, i32, i32>,
         capture_count: i32,
         named_captures: *mut ZoneVector<*mut Capture>,
     ) {
-        if (*V8_FLAGS.p()).trace_experimental_regexp_engine.to_bool() {
+        if V8_FLAGS.trace_experimental_regexp_engine.to_bool() {
             {
                 rt::temp!(t, StdoutStream);
                 StdoutStream::construct(t.p());
-                basic_ostream::shl(
+                ostream::shl(
                     shl_string(
                         shl::<StdoutStream, 34>(t.live(), rt::literal(b"Initializing experimental regexp \0")),
                         original_source.deref(),
-                    ) as *mut basic_ostream,
+                    ) as *mut ostream,
                     Some(endl),
                 );
             }
@@ -144,8 +147,8 @@ pub unsafe fn vector_to_byte_array(isolate: *mut Isolate, data: Vector<Instructi
         AllocationType::Trusted,
     ));
     mem_copy(
-        PrimitiveArrayBaseTrustedByteArray::begin(
-            byte_array.arrow().arrow().arrow() as *mut PrimitiveArrayBaseTrustedByteArray
+        PrimitiveArrayBase::<TrustedByteArray, u8, TrustedFixedArrayBase>::begin(
+            byte_array.arrow().arrow().arrow() as *mut PrimitiveArrayBase<TrustedByteArray, u8, TrustedFixedArrayBase>
         ) as *mut rt::c_void,
         data.begin() as *const rt::c_void,
         byte_length as usize,
@@ -198,15 +201,15 @@ impl ExperimentalRegExp {
             RegExpData::original_source(re_data.arrow().arrow().arrow() as *const RegExpData),
             isolate,
         );
-        if (*V8_FLAGS.p()).trace_experimental_regexp_engine.to_bool() {
+        if V8_FLAGS.trace_experimental_regexp_engine.to_bool() {
             {
                 rt::temp!(t, StdoutStream);
                 StdoutStream::construct(t.p());
-                basic_ostream::shl(
+                ostream::shl(
                     shl_string(
                         shl::<StdoutStream, 31>(t.live(), rt::literal(b"Compiling experimental regexp \0")),
                         original_source.deref(),
-                    ) as *mut basic_ostream,
+                    ) as *mut ostream,
                     Some(endl),
                 );
             }
@@ -221,11 +224,11 @@ impl ExperimentalRegExp {
 }
 
 pub unsafe fn as_instruction_sequence(raw_bytes: Tagged<TrustedByteArray>) -> Vector<Instruction> {
-    let inst_begin =
-        PrimitiveArrayBaseTrustedByteArray::begin(raw_bytes.arrow() as *mut PrimitiveArrayBaseTrustedByteArray)
-            as *mut Instruction;
-    let raw_bytes_len = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut TrustedFixedArrayBase::ulength(
-        raw_bytes.arrow() as *const TrustedFixedArrayBase,
+    let inst_begin = PrimitiveArrayBase::<TrustedByteArray, u8, TrustedFixedArrayBase>::begin(
+        raw_bytes.arrow() as *mut PrimitiveArrayBase<TrustedByteArray, u8, TrustedFixedArrayBase>
+    ) as *mut Instruction;
+    let raw_bytes_len = *SafeHeapObjectSize::value_move(&mut TrustedFixedArrayBase::ulength(
+        raw_bytes.arrow() as *const TrustedFixedArrayBase
     ));
     let inst_num = (raw_bytes_len as usize / size_of::<Instruction>()) as u32;
     Vector::with_data(inst_begin, inst_num as usize)
@@ -269,16 +272,16 @@ impl ExperimentalRegExp {
         output_register_count: i32,
         subject_index: i32,
     ) -> i32 {
-        check_3!((*V8_FLAGS.p()).enable_experimental_regexp_engine, c"v8_flags.enable_experimental_regexp_engine");
-        if (*V8_FLAGS.p()).trace_experimental_regexp_engine.to_bool() {
+        check_3!(V8_FLAGS.enable_experimental_regexp_engine, c"v8_flags.enable_experimental_regexp_engine");
+        if V8_FLAGS.trace_experimental_regexp_engine.to_bool() {
             {
                 rt::temp!(t, StdoutStream);
                 StdoutStream::construct(t.p());
-                basic_ostream::shl(
+                ostream::shl(
                     shl_string(
                         shl::<StdoutStream, 31>(t.live(), rt::literal(b"Executing experimental regexp \0")),
                         RegExpData::original_source(regexp_data.arrow() as *const RegExpData),
-                    ) as *mut basic_ostream,
+                    ) as *mut ostream,
                     Some(endl),
                 );
             }
@@ -381,21 +384,21 @@ impl ExperimentalRegExp {
         subject_index: i32,
     ) -> i32 {
         check_3!(
-            (*V8_FLAGS.p()).enable_experimental_regexp_engine_on_excessive_backtracks,
+            V8_FLAGS.enable_experimental_regexp_engine_on_excessive_backtracks,
             c"v8_flags.enable_experimental_regexp_engine_on_excessive_backtracks"
         );
-        if (*V8_FLAGS.p()).trace_experimental_regexp_engine.to_bool() {
+        if V8_FLAGS.trace_experimental_regexp_engine.to_bool() {
             {
                 rt::temp!(t, StdoutStream);
                 StdoutStream::construct(t.p());
-                basic_ostream::shl(
+                ostream::shl(
                     shl_string(
                         shl::<StdoutStream, 44>(
                             t.live(),
                             rt::literal(b"Experimental execution (oneshot) of regexp \0"),
                         ),
                         RegExpData::original_source(regexp_data.arrow().arrow().arrow() as *const RegExpData),
-                    ) as *mut basic_ostream,
+                    ) as *mut ostream,
                     Some(endl),
                 );
             }

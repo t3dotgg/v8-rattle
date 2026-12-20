@@ -5,10 +5,10 @@
 // From src/torque/parameter-difference.h
 
 use crate::lib::optional::{NULLOPT, optional};
-use crate::lib::vector::{VectorTypePtrAllocator, VectorTypePtrOptionalAllocator};
+use crate::lib::vector::{TypeVector, VectorTypePtr};
 use crate::src::base::logging::unreachable;
 use crate::src::torque::copies::lib::optional::{eq_type, ne};
-use crate::src::torque::types::{Type, TypeVtable, is_assignable_from};
+use crate::src::torque::types::{Type, is_assignable_from};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -16,26 +16,23 @@ pub struct ParameterDifference {
     /// Pointwise difference between call arguments and a signature.
     /// {std::nullopt} means that an implicit conversion was necessary,
     /// otherwise we store the supertype found in the signature.
-    pub difference: VectorTypePtrOptionalAllocator,
+    pub difference: VectorTypePtr,
 }
 
 impl ParameterDifference {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { VectorTypePtrOptionalAllocator::destroy_3(&raw mut (*this).difference); }
+    pub unsafe fn destroy(this: *mut Self) { VectorTypePtr::destroy_3(&raw mut (*this).difference); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, to: *const VectorTypePtrAllocator, from: *const VectorTypePtrAllocator) {
-        (*this).difference = VectorTypePtrOptionalAllocator::new();
-        let _part = rt::part(&raw mut (*this).difference);
+    pub unsafe fn new(to: *const TypeVector, from: *const TypeVector) -> Self {
+        let mut this = Self { difference: VectorTypePtr::new() };
+        let _part = rt::part(&raw mut this.difference);
         let mut i: usize = 0;
-        while i < VectorTypePtrAllocator::size(to) {
-            rt::ok!(Self::add_parameter(
-                this,
-                *VectorTypePtrAllocator::index_const(to, i),
-                *VectorTypePtrAllocator::index_const(from, i)
-            ));
+        while i < TypeVector::size(to) {
+            rt::ok!(Self::add_parameter(&raw mut this, *TypeVector::index(to, i), *TypeVector::index(from, i)));
             i += 1;
         }
+        this
     }
 
     /// An overload is selected if it is strictly better than all alternatives.
@@ -53,17 +50,18 @@ impl ParameterDifference {
     pub unsafe fn strictly_better_than(this: *const Self, other: *const Self) -> bool {
         let mut better_parameter_found = false;
         let mut i: usize = 0;
-        while i < VectorTypePtrOptionalAllocator::size(&raw const (*this).difference) {
-            let mut a = *VectorTypePtrOptionalAllocator::index_const(&raw const (*this).difference, i);
-            let mut b = *VectorTypePtrOptionalAllocator::index_const(&raw const (*other).difference, i);
+        while i < VectorTypePtr::size(&raw const (*this).difference) {
+            let mut a = *VectorTypePtr::index(&raw const (*this).difference, i);
+            let mut b = *VectorTypePtr::index(&raw const (*other).difference, i);
             if !eq_type(&raw const a, &raw const b) {
-                if a.to_bool() && b.to_bool() && ne(&raw const a, &raw const b) && {
-                    let object = *optional::<*const Type>::deref_mut(&raw mut a);
-                    ((**(object as *const *const TypeVtable)).is_subtype_of)(
-                        object,
+                if a.to_bool()
+                    && b.to_bool()
+                    && ne(&raw const a, &raw const b)
+                    && Type::dyn_is_subtype_of(
+                        *optional::<*const Type>::deref_mut(&raw mut a),
                         *optional::<*const Type>::deref_mut(&raw mut b),
                     )
-                } {
+                {
                     better_parameter_found = true;
                 } else if a.to_bool() && !b.to_bool() {
                     better_parameter_found = true;
@@ -78,15 +76,12 @@ impl ParameterDifference {
 
     #[inline]
     pub unsafe fn add_parameter(this: *mut Self, to: *const Type, from: *const Type) {
-        if ((**(from as *const *const TypeVtable)).is_subtype_of)(from, to) {
-            VectorTypePtrOptionalAllocator::push_back_move_move_5(
-                &raw mut (*this).difference,
-                optional::<*const Type>::from_v_ref(to),
-            );
+        if Type::dyn_is_subtype_of(from, to) {
+            VectorTypePtr::push_back_move_7(&raw mut (*this).difference, optional::<*const Type>::from_v_ref(to));
         } else if rt::ok!(is_assignable_from(to, from)) {
-            VectorTypePtrOptionalAllocator::push_back_move_move_5(
+            VectorTypePtr::push_back_move_7(
                 &raw mut (*this).difference,
-                optional::<*const Type>::from_nullopt_t_nullopt_t_2(NULLOPT),
+                optional::<*const Type>::from_nullopt_t_nullopt_t(NULLOPT),
             );
         } else {
             unreachable!();

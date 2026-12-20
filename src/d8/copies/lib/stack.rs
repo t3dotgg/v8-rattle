@@ -10,12 +10,10 @@
 // From third_party/libc++/src/include/stack
 
 use crate::lib::deque::deque;
-use crate::lib::stack::StackAsyncContext;
+use crate::lib::stack::stack;
 use crate::src::d8::async_hooks_wrapper::AsyncContext;
 
-impl StackAsyncContext {
+impl stack<AsyncContext, deque<AsyncContext>> {
     #[inline]
-    pub unsafe fn top_const(this: *const Self) -> *const AsyncContext {
-        deque::<AsyncContext>::back_const(&raw const (*this).c)
-    }
+    pub unsafe fn top(this: *const Self) -> *const AsyncContext { deque::<AsyncContext>::back(&raw const (*this).c) }
 }

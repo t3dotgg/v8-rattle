@@ -8,16 +8,16 @@ use crate::include::v8_isolate;
 use crate::include::cppgc::allocation::make_garbage_collected_void;
 use crate::include::v8_cppgc::CppHeap;
 use crate::include::v8_internal::{
-    ExternalPointerTag, FIRST_EMBEDDER_DATA_TAG, HEAP_OBJECT_TAG, LAST_EMBEDDER_DATA_TAG, NULL_ADDRESS,
-    NULL_CPP_HEAP_POINTER_HANDLE, SMI_SHIFT_SIZE, TagRange,
+    CppHeapPointerTagRange, ExternalPointerTag, FIRST_EMBEDDER_DATA_TAG, HEAP_OBJECT_TAG, LAST_EMBEDDER_DATA_TAG,
+    NULL_ADDRESS, NULL_CPP_HEAP_POINTER_HANDLE, SMI_SHIFT_SIZE, SMI_VALUE_SIZE,
 };
 use crate::include::v8_sandbox::CppHeapPointerTag;
-use crate::src::base::atomic_utils::AsAtomicImpl;
+use crate::src::base::atomic_utils::AsAtomic32;
 use crate::src::base::logging::check;
 use crate::src::base::memory::read_unaligned_value;
-use crate::src::common::assert_scope::PerThreadAssertScopeEmpty;
+use crate::src::common::assert_scope::DisallowGarbageCollection;
 use crate::src::common::globals::{INT32_SIZE, TAGGED_SIZE};
-use crate::src::common::ptr_compr::{MainCage, V8HeapCompressionSchemeImpl};
+use crate::src::common::ptr_compr::V8HeapCompressionScheme;
 use crate::src::execution::isolate::Isolate;
 use crate::src::handles::handles::DirectHandle;
 use crate::src::heap::heap_write_barrier::WriteBarrier;
@@ -29,10 +29,10 @@ use crate::src::objects::js_objects::JSObject;
 use crate::src::objects::object_macros::field_addr;
 use crate::src::objects::object_predicates::is_smi_object;
 use crate::src::objects::objects::WriteBarrierMode;
-use crate::src::objects::slots::{CppHeapPointerSlot, SlotBaseEmbedderDataSlot};
+use crate::src::objects::slots::{CppHeapPointerSlot, SlotBase};
 use crate::src::objects::smi::Smi;
 use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedObject, TaggedSmi, TaggedUnion};
-use crate::src::objects::union::UnionCppHeapExternalObject;
+use crate::src::objects::union::UnionCppGCManagedBase;
 use crate::src::sandbox::cppheap_pointer_table::CppHeapPointerTable;
 use crate::src::sandbox::cppheap_pointer_tag::EMBEDDER_DATA_SLOT_TAG;
 use crate::src::sandbox::isolate::IsolateForPointerCompression;
@@ -68,7 +68,7 @@ impl EmbedderDataSlotWrapper {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct EmbedderDataSlot {
-    pub base: SlotBaseEmbedderDataSlot,
+    pub base: SlotBase<EmbedderDataSlot, usize, 4>,
 }
 
 impl EmbedderDataSlot {
@@ -89,13 +89,7 @@ impl EmbedderDataSlot {
     pub const TAGGED_PAYLOAD_OFFSET: i32 = 0;
 
     pub const CPP_HEAP_POINTER_OFFSET: i32 = TAGGED_SIZE;
-}
 
-pub trait New<T>: Sized {
-    unsafe fn new(array: Tagged<T>, entry_index: i32) -> EmbedderDataSlot;
-}
-
-impl EmbedderDataSlot {
     // Include the non-inl header before the rest of the headers.
 
     // Has to be the last include (doesn't have include guards):
@@ -103,7 +97,7 @@ impl EmbedderDataSlot {
     #[inline(always)]
     pub unsafe fn new(array: Tagged<EmbedderDataArray>, entry_index: i32) -> Self {
         Self {
-            base: SlotBaseEmbedderDataSlot::new(field_addr!(
+            base: SlotBase::<Self, usize, 4>::new(field_addr!(
                 array,
                 EmbedderDataArray::offset_of_element_at(entry_index) as usize
             )),
@@ -111,18 +105,13 @@ impl EmbedderDataSlot {
     }
 }
 
-impl New<EmbedderDataArray> for EmbedderDataSlot {
-    #[inline(always)]
-    unsafe fn new(array: Tagged<EmbedderDataArray>, entry_index: i32) -> Self {
-        EmbedderDataSlot::new(array, entry_index)
-    }
-}
+rt::forward!(EmbedderDataSlot as New<EmbedderDataArray>: new(array: Tagged<EmbedderDataArray>, entry_index: i32) -> Self = Self::new);
 
 impl EmbedderDataSlot {
     #[inline(always)]
     pub unsafe fn with_object(object: Tagged<JSObject>, embedder_field_index: i32) -> Self {
         Self {
-            base: SlotBaseEmbedderDataSlot::new(field_addr!(
+            base: SlotBase::<Self, usize, 4>::new(field_addr!(
                 object,
                 JSObject::get_embedder_field_offset(object.arrow(), embedder_field_index) as usize
             )),
@@ -130,12 +119,7 @@ impl EmbedderDataSlot {
     }
 }
 
-impl New<JSObject> for EmbedderDataSlot {
-    #[inline(always)]
-    unsafe fn new(object: Tagged<JSObject>, embedder_field_index: i32) -> Self {
-        EmbedderDataSlot::with_object(object, embedder_field_index)
-    }
-}
+rt::forward!(EmbedderDataSlot as New<JSObject>: new(object: Tagged<JSObject>, embedder_field_index: i32) -> Self = Self::with_object);
 
 impl EmbedderDataSlot {
     #[inline(always)]
@@ -165,7 +149,7 @@ impl EmbedderDataSlot {
     /// functions also has the target object parameter.
     #[inline(always)]
     pub unsafe fn store_tagged(array: Tagged<EmbedderDataArray>, entry_index: i32, value: TaggedObject) {
-        check!(is_smi_object(value) || V8HeapCompressionSchemeImpl::<MainCage>::get_ptr_compr_cage_base_address(value.base.ptr()) == V8HeapCompressionSchemeImpl::<MainCage>::get_ptr_compr_cage_base_address(array.base.base.ptr()), c"IsSmi(value) || V8HeapCompressionScheme::GetPtrComprCageBaseAddress(value.ptr()) == V8HeapCompressionScheme::GetPtrComprCageBaseAddress(array.ptr())");
+        check!(is_smi_object(value) || V8HeapCompressionScheme::get_ptr_compr_cage_base_address(value.base.ptr()) == V8HeapCompressionScheme::get_ptr_compr_cage_base_address(array.base.base.ptr()), c"IsSmi(value) || V8HeapCompressionScheme::GetPtrComprCageBaseAddress(value.ptr()) == V8HeapCompressionScheme::GetPtrComprCageBaseAddress(array.ptr())");
         let slot_offset = EmbedderDataArray::offset_of_element_at(entry_index);
         let tagged_addr = (HeapObject::ptr(array.arrow() as *const HeapObject).wrapping_add(slot_offset as usize)
             + Self::TAGGED_PAYLOAD_OFFSET as usize)
@@ -183,7 +167,7 @@ impl EmbedderDataSlot {
 
     #[inline(always)]
     pub unsafe fn store_tagged_js_object(object: Tagged<JSObject>, embedder_field_index: i32, value: TaggedObject) {
-        check!(is_smi_object(value) || V8HeapCompressionSchemeImpl::<MainCage>::get_ptr_compr_cage_base_address(value.base.ptr()) == V8HeapCompressionSchemeImpl::<MainCage>::get_ptr_compr_cage_base_address(object.base.base.ptr()), c"IsSmi(value) || V8HeapCompressionScheme::GetPtrComprCageBaseAddress(value.ptr()) == V8HeapCompressionScheme::GetPtrComprCageBaseAddress(object.ptr())");
+        check!(is_smi_object(value) || V8HeapCompressionScheme::get_ptr_compr_cage_base_address(value.base.ptr()) == V8HeapCompressionScheme::get_ptr_compr_cage_base_address(object.base.base.ptr()), c"IsSmi(value) || V8HeapCompressionScheme::GetPtrComprCageBaseAddress(value.ptr()) == V8HeapCompressionScheme::GetPtrComprCageBaseAddress(object.ptr())");
         let slot_offset = JSObject::get_embedder_field_offset(object.arrow(), embedder_field_index);
         CompressedObjectSlot::new(
             (HeapObject::ptr(object.arrow() as *const HeapObject).wrapping_add(slot_offset as usize)
@@ -215,7 +199,7 @@ impl EmbedderDataSlot {
         self,
         mut isolate: IsolateForPointerCompression,
         out_pointer: *mut *mut rt::c_void,
-        tag_range: TagRange,
+        tag_range: CppHeapPointerTagRange,
     ) -> bool {
         // We don't care about atomicity of access here because embedder slots
         // are accessed this way only from the main thread via API during "mutator"
@@ -253,10 +237,10 @@ impl EmbedderDataSlot {
         self,
         isolate: IsolateForPointerCompression,
         out_pointer: *mut *mut rt::c_void,
-        tag_range: TagRange,
+        tag_range: CppHeapPointerTagRange,
     ) -> bool {
         let mut raw_ptr: *mut rt::c_void = std::ptr::null_mut::<rt::c_void>();
-        if !self.to_aligned_pointer(isolate, &raw mut raw_ptr, TagRange::new(EMBEDDER_DATA_SLOT_TAG)) {
+        if !self.to_aligned_pointer(isolate, &raw mut raw_ptr, CppHeapPointerTagRange::new(EMBEDDER_DATA_SLOT_TAG)) {
             *out_pointer = std::ptr::null_mut::<rt::c_void>();
             return false;
         }
@@ -285,7 +269,7 @@ impl EmbedderDataSlot {
         self.to_aligned_pointer_external_pointer_tag_range(
             isolate,
             out_pointer,
-            TagRange::with_last(FIRST_EMBEDDER_DATA_TAG, LAST_EMBEDDER_DATA_TAG),
+            CppHeapPointerTagRange::with_last(FIRST_EMBEDDER_DATA_TAG, LAST_EMBEDDER_DATA_TAG),
         )
     }
 
@@ -319,9 +303,7 @@ impl EmbedderDataSlot {
                 CppHeapPointerTable::set(table, handle, value, tag);
             }
             WriteBarrier::for_cpp_heap_pointer(
-                cast::<TaggedHeapObject, TaggedUnion<UnionCppHeapExternalObject>, UnionCppHeapExternalObject, HeapObject>(
-                    host,
-                ),
+                cast::<TaggedHeapObject, TaggedUnion<UnionCppGCManagedBase>, UnionCppGCManagedBase, HeapObject>(host),
                 slot,
                 ptr,
             );
@@ -330,7 +312,13 @@ impl EmbedderDataSlot {
             .relaxed_store(TaggedObject::from_tagged_impl(Smi::zero().base));
         true
     }
+}
 
+pub trait New<T>: Sized {
+    unsafe fn new(array: Tagged<T>, entry_index: i32) -> EmbedderDataSlot;
+}
+
+impl EmbedderDataSlot {
     #[inline(always)]
     pub unsafe fn store_aligned_pointer_direct_handle<T: Copy>(
         isolate: *mut Isolate,
@@ -390,11 +378,7 @@ impl EmbedderDataSlot {
     /// different objects or slots, as doing so would duplicate raw
     /// CppHeapPointerHandles without updating the CppHeapPointerTable.
     #[inline(always)]
-    pub unsafe fn load_raw(
-        self,
-        isolate: IsolateForPointerCompression,
-        no_gc: PerThreadAssertScopeEmpty<false>,
-    ) -> usize {
+    pub unsafe fn load_raw(self, isolate: IsolateForPointerCompression, no_gc: DisallowGarbageCollection) -> usize {
         // We don't care about atomicity of access here because embedder slots
         // are accessed this way only by serializer from the main thread when
         // GC is not active (concurrent marker may still look at the tagged part
@@ -418,9 +402,10 @@ impl EmbedderDataSlot {
         this: *mut Self,
         isolate: IsolateForPointerCompression,
         value: usize,
-        no_gc: PerThreadAssertScopeEmpty<false>,
+        no_gc: DisallowGarbageCollection,
     ) {
         const { assert!(SMI_SHIFT_SIZE == 0) };
+        const { assert!(SMI_VALUE_SIZE == 31) };
         const { assert!(TAGGED_SIZE == INT32_SIZE) };
         // We have to do two 32-bit stores here because
         // 1) tagged part modifications must be atomic to be properly synchronized
@@ -436,14 +421,14 @@ impl EmbedderDataSlot {
         let hi = (value >> 32) as u32;
         // The raw part of the payload does not contain a valid tagged value, so we
         // need to use a raw store operation for it here.
-        AsAtomicImpl::<i32>::relaxed_store_2(
+        AsAtomic32::relaxed_store_2(
             (*this).base.address().wrapping_add(Self::CPP_HEAP_POINTER_OFFSET as usize) as *mut i32,
             hi as i32,
         );
     }
 
     #[inline(always)]
-    pub unsafe fn must_clear_during_serialization(this: *mut Self, no_gc: PerThreadAssertScopeEmpty<false>) -> bool {
+    pub unsafe fn must_clear_during_serialization(this: *mut Self, no_gc: DisallowGarbageCollection) -> bool {
         // Serialization must avoid writing external pointer handles.  If we were to
         // accidentally write an external pointer handle, that ends up deserializing
         // as a dangling pointer.  For consistency it would be nice to avoid writing
@@ -451,6 +436,6 @@ impl EmbedderDataSlot {
         // distinguish between Smi values and pointers we just leave them be.
 
         let location = (*this).base.address().wrapping_add(Self::CPP_HEAP_POINTER_OFFSET as usize) as *mut u32;
-        AsAtomicImpl::<i32>::relaxed_load_u32(location) != NULL_CPP_HEAP_POINTER_HANDLE
+        AsAtomic32::relaxed_load_u32(location) != NULL_CPP_HEAP_POINTER_HANDLE
     }
 }

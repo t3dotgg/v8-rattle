@@ -5,86 +5,86 @@
 //
 // From src/wasm/wasm-engine.cc, src/wasm/wasm-engine.h
 
-use crate::experimental::fuzztests::modules_fuzztest::{AssignMove, Destroy, New};
-use crate::experimental::redline::base::json_parser::ConstructCopy;
-use crate::experimental::redline::commands::minimize_command::Call;
-use crate::experimental::redline::core_::builder;
-use crate::experimental::redline::fast::scope;
-use crate::include::v8_isolate;
+use crate::include::{v8_isolate, v8_maybe};
 use crate::include::v8_callbacks::{GCCallbackFlags, GCType, GC_TYPE_MARK_SWEEP_COMPACT};
 use crate::include::v8_exception::TryCatch;
 use crate::include::v8_internal::{KB, NULL_ADDRESS};
+use crate::include::v8_maybe::{AssignMove, Destroy, NewWithZone};
 use crate::include::v8_message::ScriptOriginOptions;
-use crate::include::v8_platform::{Platform, TaskRunner, TaskVtable};
+use crate::include::v8_platform::{Platform, Task, TaskRunner, TaskVtable};
 use crate::include::v8_source_location::SourceLocation;
 use crate::include::v8_wasm::ModuleCachingInterface;
 use crate::lib::{map, unordered_map};
-use crate::lib::algorithm::any_of_2;
 use crate::lib::array::array;
 use crate::lib::atomic::{
-    AtomicBaseBool, AtomicBaseI32, AtomicBaseTrue, AtomicBaseUsize, AtomicI32, AtomicUsize, MEMORY_ORDER_RELAXED,
-    MEMORY_ORDER_SEQ_CST, atomic, memory_order_,
+    AtomicBaseTrue, AtomicBool, MEMORY_ORDER_RELAXED, MEMORY_ORDER_SEQ_CST, __atomic_base, __cxx_atomic_base_impl,
+    atomic, memory_order_,
 };
 use crate::lib::compare::{CmpUnspecifiedParam, eq_strong_ordering_2, lt_strong_ordering_2};
-use crate::lib::functional::{HashPtr, __policy_storage, function, less};
+use crate::lib::functional::{HashPtr, Lt, __policy_storage, less};
 use crate::lib::hash_table::{
-    HashConstIteratorIsolate, HashConstIteratorNativeModule, HashConstIteratorWasmCode, HashNodeAsyncCompileJob,
-    HashNodeCodeToLogPerModule, HashNodeIsolateInfo, HashNodeNativeModuleInfo, HashNodeWasmCode,
-    HashNodeWeakScriptHandle, __hash_const_iterator, __hash_iterator, __hash_node, ne_hash_const_iterator,
+    HashNodeCodeToLogPerModule, __hash_const_iterator, __hash_iterator, __hash_node, ne_hash_const_iterator,
 };
 use crate::lib::iterator::{__wrap_iter, eq_wrap_iter};
-use crate::lib::map::{LazySynthThreeWayComparatorNativeModuleNativeModuleCacheKey, MapNativeModule, __map_iterator, ne};
-use crate::lib::memory::{
-    DefaultDeleteArray, SharedPtrI8, UniquePtrAsyncCompileJob, UniquePtrCodeTracer, UniquePtrCurrentGCInfo,
-    UniquePtrI8Array, UniquePtrInstantiationResultResolver, UniquePtrIsolateInfo, UniquePtrLogCodesTask,
-    UniquePtrNativeModuleCacheKey, UniquePtrNativeModuleInfo, UniquePtrProfileInformation, UniquePtrTask,
-    UniquePtrUsizePtrUsizePtrDefaultDelete, UniquePtrWasmGCForegroundTask, default_delete, eq_unique_ptr, eq_x,
-    make_shared_2, make_unique, make_unique_isolate, make_unique_with_args_unique_ptr_move, shared_ptr, weak_ptr,
+use crate::lib::map::{
+    LazySynthThreeWayComparatorNativeModuleNativeModuleCacheKey, MapIteratorNativeModule, MapNativeModule, ne,
 };
-use crate::lib::optional::{NULLOPT_STATIC, OptionalNativeModule, OptionalStorageBaseNativeModule, nullopt_t};
-use crate::lib::ostream::basic_ostream;
+use crate::lib::memory::{
+    ConstructWithGlobal, ConstructWithIsolate, DefaultDeleteArray, Delete, UniquePtrArray_2, allocator, default_delete,
+    eq_unique_ptr, eq_x, make_shared_2, make_unique, make_unique_isolate, make_unique_with_args_unique_ptr, shared_ptr,
+    unique_ptr, weak_ptr,
+};
+use crate::lib::optional::{
+    NULLOPT_STATIC, OptionalMoveBaseNativeModule, OptionalStorageBaseNativeModule, nullopt_t, optional_2,
+};
+use crate::lib::ostream::ostream;
 use crate::lib::set::SetNativeModule;
 use crate::lib::source_location::{
-    SOURCE_LOCATION_IMPL_265_VALUE, SOURCE_LOCATION_IMPL_365_VALUE, SOURCE_LOCATION_IMPL_616_VALUE,
+    SOURCE_LOCATION_IMPL_266_VALUE, SOURCE_LOCATION_IMPL_367_VALUE, SOURCE_LOCATION_IMPL_618_VALUE,
     SOURCE_LOCATION_IMPL_731_VALUE, source_location,
 };
 use crate::lib::span::span;
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::{basic_string_view, eq};
-use crate::lib::tree::{TreeIteratorNativeModule, TreeNodeNativeModule};
+use crate::lib::string::string;
+use crate::lib::string_view::{eq, string_view};
+use crate::lib::tree::__tree_node;
 use crate::lib::unordered_map::{
     UnorderedMapAsyncCompileJob, UnorderedMapCodeToLogPerModule, UnorderedMapIsolateInfo, UnorderedMapNativeModuleInfo,
     UnorderedMapWasmCode, UnorderedMapWasmGCForegroundTask, UnorderedMapWeakScriptHandle, __hash_map_const_iterator,
     __hash_map_iterator, eq_hash_const_iterator,
 };
 use crate::lib::unordered_set::{UnorderedSetIsolate, UnorderedSetNativeModule, UnorderedSetWasmCode};
-use crate::lib::utility::{PairTaskRunnerSharedPtr, make_pair_move, pair};
-use crate::lib::vector::{
-    VectorAsyncCompileJob, VectorNativeModuleSharedPtrAllocator, VectorNativeModuleSharedPtrPairAllocator,
-    VectorNativeModuleWeakPtrAllocator, VectorStackMemory, VectorTaskRunner, VectorWasmCodePtrAllocator,
-    VectorWasmFunction, VectorWeakScriptHandle,
+use crate::lib::utility::{
+    PairAsyncCompileJobConst, PairIsolateConstIsolateInfo, PairNativeModuleCacheKeyConst,
+    PairNativeModuleConstWasmCode, PairNativeModuleConstWeakScriptHandle, PairNativeModulePtr, PairTaskRunner,
+    make_pair_move,
 };
-use crate::opaque::SharedFlagTag;
+use crate::lib::vector::{
+    VectorAsyncCompileJob, VectorNativeModulePair, VectorNativeModuleSharedPtr, VectorNativeModuleWeakPtr,
+    VectorStackMemory, vector,
+};
+use crate::opaque::{
+    HashValueTypeAsyncCompileJob, HashValueTypeIsolateInfo, HashValueTypeNativeModuleInfo, HashValueTypeWasmCode,
+    HashValueTypeWeakScriptHandle, ValueTypeNativeModule,
+};
 use crate::src::base::hashing::Hasher;
-use crate::src::base::logging::{cmp_eq_impl_ptr_5, cmp_ne_impl_3, fatal, v8_fatal};
+use crate::src::base::logging::{cmp_eq_impl_ptr_5, cmp_ne_impl_4, fatal, v8_fatal};
 use crate::src::base::memory::memory;
 use crate::src::base::platform::condition_variable::ConditionVariable;
-use crate::src::base::platform::mutex::{LockGuard, Mutex};
+use crate::src::base::platform::mutex::{Mutex, MutexGuard};
 use crate::src::base::platform::time::TimeTicks;
-use crate::src::base::small_vector::{SmallVector, SmallVectorU8};
+use crate::src::base::small_vector::SmallVector;
 use crate::src::base::strings::sn_print_f;
-use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::strong_alias::SharedFlag;
 use crate::src::base::thread_id::ThreadId;
 use crate::src::base::unique_array::UniqueArray;
 use crate::src::base::utils::random_number_generator::RandomNumberGenerator;
 use crate::src::base::vector::{ConstVector, Vector, vector_of, vector_of_2, vector_of_with_size};
-use crate::src::baseline::baseline_batch_compiler::Construct;
-use crate::src::codegen::compiler;
 use crate::src::codegen::cpu_features::{CpuFeature, CpuFeatures};
 use crate::src::common::globals::{AllocationType, MAX_INT, MAX_UINT32, ScriptEventType};
-use crate::src::compiler::backend::move_optimizer::Lt;
 use crate::src::compiler::wasm_call_descriptors::WasmCallDescriptors;
 use crate::src::copies::base::logging::cmp_eq_impl_thread_id;
+use crate::src::copies::base::small_vector::{INLINE_SIZE_16, INLINE_SIZE_2};
+use crate::src::copies::lib::algorithm::any_of_isolate;
 use crate::src::copies::lib::memory::{make_unique_isolate_info, make_unique_native_module_info};
 use crate::src::copies::lib::ostream::endl;
 use crate::src::copies::lib::unordered_set::erase_if;
@@ -95,8 +95,7 @@ use crate::src::diagnostics::compilation_statistics::{
     AsPrintableStatistics, CompilationStatistics, print_as_printable_statistics,
 };
 use crate::src::execution::frames::{
-    FirstStackOnly, StackFrame, StackFrameIterator, StackFrameIteratorBase, StackFrameVtable, WasmFrame,
-    WasmStackEntryFrame,
+    FirstStackOnly, StackFrame, StackFrameIterator, StackFrameIteratorBase, WasmFrame, WasmStackEntryFrame,
 };
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::stack_guard::StackGuard;
@@ -104,7 +103,7 @@ use crate::src::execution::thread_local_top::ThreadLocalTop;
 use crate::src::execution::v8threads::{ThreadManager, ThreadVisitor};
 use crate::src::flags::flags::{FlagValues, V8_FLAGS};
 use crate::src::handles::global_handles::GlobalHandles;
-use crate::src::handles::handles::{DirectHandle, DirectHandleUndefinedString};
+use crate::src::handles::handles::{DirectHandle, New};
 use crate::src::handles::maybe_handles::MaybeDirectHandle;
 use crate::src::heap::factory::Factory;
 use crate::src::heap::factory_base::FactoryBase;
@@ -119,11 +118,13 @@ use crate::src::objects::js_objects::JSReceiver;
 use crate::src::objects::managed::CppGCManaged;
 use crate::src::objects::map::Map;
 use crate::src::objects::objects::{Object, WriteBarrierMode};
+use crate::src::objects::oddball::Undefined;
 use crate::src::objects::primitive_heap_object::PrimitiveHeapObject;
 use crate::src::objects::script::{Script, ScriptCompilationState, ScriptType};
+use crate::src::objects::smi::Smi;
 use crate::src::objects::string::String;
-use crate::src::objects::tagged::{Tagged, TaggedObject, TaggedSmiUnionFixedArray, TaggedUnion};
-use crate::src::objects::union::UnionHeapNumberBigInt;
+use crate::src::objects::tagged::{Tagged, TaggedObject, TaggedUnion};
+use crate::src::objects::union::{JSAny, Union};
 use crate::src::roots::roots::ReadOnlyRoots;
 use crate::src::tasks::cancelable_task::CancelableTask;
 use crate::src::tasks::operations_barrier::OperationsBarrier;
@@ -138,7 +139,7 @@ use crate::src::wasm::module_compiler::{AsyncCompileJob, compile_to_native_modul
 use crate::src::wasm::module_decoder::{DecodingMethod, decode_wasm_module_isolate};
 use crate::src::wasm::module_instantiate::instantiate_to_instance_object;
 use crate::src::wasm::names_provider::CanonicalTypeNamesProvider;
-use crate::src::wasm::pgo::load_profile_from_file;
+use crate::src::wasm::pgo::{ProfileInformation, load_profile_from_file};
 use crate::src::wasm::stacks::StackMemory;
 use crate::src::wasm::std_object_sizes::{content_size, content_size_map_2, content_size_unordered_set};
 use crate::src::wasm::streaming_decoder::StreamingDecoder;
@@ -157,7 +158,7 @@ use crate::src::wasm::wasm_limits::{
     V8_MAX_WASM_TABLE_SIZE,
 };
 use crate::src::wasm::wasm_module::{
-    ModuleWireBytes, WasmDebugSymbols, WasmDebugSymbolsType, WasmModule, get_wire_bytes_hash,
+    ModuleWireBytes, WasmDebugSymbols, WasmDebugSymbolsType, WasmFunction, WasmModule, get_wire_bytes_hash,
 };
 use crate::src::wasm::wasm_objects::{InternalizeString, WasmInstanceObject, WasmModuleObject};
 use crate::src::wasm::wasm_result::{ErrorThrower, Result, WasmError};
@@ -168,6 +169,8 @@ use crate::src::wasm::wasm_tier::{DebugState, ExecutionTier};
 use crate::src::wasm::wasm_wrapper_cache::WasmWrapperCache;
 use crate::src::zone::accounting_allocator::{AccountingAllocator, TracingAccountingAllocator};
 use rt::offset_of;
+#[cfg(not(feature = "libv8.so"))]
+use crate::lib::functional::function;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -177,8 +180,22 @@ pub struct CompilationResultResolver {
 
 impl CompilationResultResolver {
     #[inline]
-    pub unsafe fn new() -> Self {
-        Self { vptr: &raw const COMPILATION_RESULT_RESOLVER_VTABLE.0.0.slots as *const rt::Table }
+    pub unsafe fn new() -> Self { Self { vptr: rt::table!(COMPILATION_RESULT_RESOLVER_VTABLE) } }
+
+    #[inline(always)]
+    pub unsafe fn on_compilation_succeeded(this: *mut Self, result: DirectHandle<WasmModuleObject>) {
+        ((**(this as *const *const CompilationResultResolverVtable)).on_compilation_succeeded)(
+            this,
+            rt::same_bytes(result),
+        )
+    }
+
+    #[inline(always)]
+    pub unsafe fn on_compilation_failed(this: *mut Self, error_reason: DirectHandle<JSAny>) {
+        ((**(this as *const *const CompilationResultResolverVtable)).on_compilation_failed)(
+            this,
+            rt::same_bytes(error_reason),
+        )
     }
 
     #[inline]
@@ -217,8 +234,27 @@ pub struct InstantiationResultResolver {
 
 impl InstantiationResultResolver {
     #[inline]
-    pub unsafe fn new() -> Self {
-        Self { vptr: &raw const INSTANTIATION_RESULT_RESOLVER_VTABLE.0.0.slots as *const rt::Table }
+    pub unsafe fn new() -> Self { Self { vptr: rt::table!(INSTANTIATION_RESULT_RESOLVER_VTABLE) } }
+
+    #[inline(always)]
+    pub unsafe fn on_instantiation_succeeded(this: *mut Self, result: DirectHandle<WasmInstanceObject>) {
+        ((**(this as *const *const InstantiationResultResolverVtable)).on_instantiation_succeeded)(
+            this,
+            rt::same_bytes(result),
+        )
+    }
+
+    #[inline(always)]
+    pub unsafe fn on_instantiation_failed(this: *mut Self, error_reason: DirectHandle<JSAny>) {
+        ((**(this as *const *const InstantiationResultResolverVtable)).on_instantiation_failed)(
+            this,
+            rt::same_bytes(error_reason),
+        )
+    }
+
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) {
+        ((**(this as *const *const InstantiationResultResolverVtable)).delete)(this)
     }
 
     #[inline]
@@ -248,6 +284,8 @@ pub static INSTANTIATION_RESULT_RESOLVER_VTABLE: rt::Const<(rt::VTable<Instantia
             },
         },
     },));
+
+rt::forward!(InstantiationResultResolver as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
 
 /// Native modules cached by their wire bytes and compile-time imports.
 #[repr(C)]
@@ -284,7 +322,7 @@ impl NativeModuleCache {
     pub unsafe fn destroy(this: *mut Self) {
         ConditionVariable::destroy(&raw mut (*this).cache_cv);
         Mutex::destroy(&raw mut (*this).mutex);
-        MapNativeModule::destroy_3(&raw mut (*this).map);
+        MapNativeModule::destroy_5(&raw mut (*this).map);
     }
 }
 
@@ -352,31 +390,22 @@ impl rt::Destroy for NativeModuleCacheKey {
 
 impl NativeModuleCacheKey {
     #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, p1: *const Self) {
-        (*this).prefix_hash = (*p1).prefix_hash;
-        (*this).enabled_features = (*p1).enabled_features;
-        CompileTimeImports::construct_copy(&raw mut (*this).compile_imports, &raw const (*p1).compile_imports);
-        (*this).bytes = (*p1).bytes;
+    pub unsafe fn new_copy(other: *const Self) -> Self {
+        Self {
+            prefix_hash: (*other).prefix_hash,
+            enabled_features: (*other).enabled_features,
+            compile_imports: CompileTimeImports::new_copy(&raw const (*other).compile_imports),
+            bytes: (*other).bytes,
+        }
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { CompileTimeImports::destroy(&raw mut (*this).compile_imports); }
 }
 
-impl ConstructCopy<*const NativeModuleCacheKey, 0, (), (), (), (), (), (), (), (), (), (), 0> for NativeModuleCacheKey {
-    #[inline(always)]
-    unsafe fn construct_copy(this: *mut Self, p1: *const Self) { NativeModuleCacheKey::construct_copy(this, p1) }
-}
-
-impl Destroy<(), (), (), 0, 0, 0> for NativeModuleCacheKey {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { NativeModuleCacheKey::destroy(this) }
-}
-
-impl Lt for NativeModuleCacheKey {
-    #[inline(always)]
-    unsafe fn lt(this: *const Self, other: *const Self) -> bool { NativeModuleCacheKey::lt(this, other) }
-}
+rt::forward!(NativeModuleCacheKey as NewWithZone<*const NativeModuleCacheKey, (), false, (), (), false>: new(other: *const Self) -> Self = Self::new_copy);
+rt::forward!(NativeModuleCacheKey as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(NativeModuleCacheKey as Lt: lt(this: *const Self, other: *const Self) -> bool = Self::lt);
 
 /// The central data structure that represents an engine instance capable of
 /// loading, instantiating, and executing Wasm code.
@@ -384,9 +413,9 @@ impl Lt for NativeModuleCacheKey {
 #[derive(Clone, Copy)]
 pub struct WasmEngine {
     pub allocator: TracingAccountingAllocator,
-    pub next_compilation_id: AtomicI32,
+    pub next_compilation_id: atomic<i32, AtomicBaseTrue<i32>>,
     /// Counter for number of times a deopt was executed.
-    pub deopts_executed: AtomicI32,
+    pub deopts_executed: atomic<i32, AtomicBaseTrue<i32>>,
     pub type_canonicalizer: TypeCanonicalizer,
     pub call_descriptors: WasmCallDescriptors,
     /// This mutex protects all information which is mutated concurrently or
@@ -398,7 +427,7 @@ pub struct WasmEngine {
     /// job from the map when it is finished.
     pub async_compile_jobs: UnorderedMapAsyncCompileJob,
     pub compilation_stats: shared_ptr<CompilationStatistics>,
-    pub code_tracer: UniquePtrCodeTracer,
+    pub code_tracer: unique_ptr<CodeTracer, default_delete<CodeTracer>>,
     /// Set of isolates which use this WasmEngine.
     pub isolates: UnorderedMapIsolateInfo,
     /// Set of native modules managed by this engine.
@@ -406,7 +435,7 @@ pub struct WasmEngine {
     pub operations_barrier: shared_ptr<OperationsBarrier>,
     /// Store the number of isolates which have code logging enabled. This is then
     /// used for a fast-path to avoid taking the mutex and iterating Isolates.
-    pub num_isolates_with_code_logging: AtomicUsize,
+    pub num_isolates_with_code_logging: atomic<usize, AtomicBaseTrue<usize>>,
     /// Size of code that became dead since the last GC. If this exceeds a certain
     /// threshold, a new GC is triggered.
     pub new_potentially_dead_code_size: usize,
@@ -417,7 +446,7 @@ pub struct WasmEngine {
     pub num_code_gcs_triggered: i8,
     /// If an engine-wide GC is currently running, this pointer stores information
     /// about that.
-    pub current_gc_info: UniquePtrCurrentGCInfo,
+    pub current_gc_info: unique_ptr<CurrentGCInfo, default_delete<CurrentGCInfo>>,
     pub native_module_cache: NativeModuleCache,
 }
 
@@ -436,20 +465,28 @@ impl WasmEngine {
     /// Set the {had_nondeterminism} flag.
     #[inline]
     pub unsafe fn set_had_nondeterminism() {
-        AtomicBaseBool::store(HAD_NONDETERMINISM.p() as *mut AtomicBaseBool, true, MEMORY_ORDER_RELAXED);
+        __atomic_base::<bool, __cxx_atomic_base_impl<bool>>::store(
+            HAD_NONDETERMINISM.p() as *mut __atomic_base<bool, __cxx_atomic_base_impl<bool>>,
+            true,
+            MEMORY_ORDER_RELAXED,
+        );
     }
 
     /// Clear the {had_nondeterminism} flag and return whether nondeterminism was
     /// detected before clearing.
     #[inline]
     pub unsafe fn clear_nondeterminism() -> bool {
-        AtomicBaseBool::exchange(HAD_NONDETERMINISM.p() as *mut AtomicBaseBool, false, MEMORY_ORDER_RELAXED)
+        __atomic_base::<bool, __cxx_atomic_base_impl<bool>>::exchange(
+            HAD_NONDETERMINISM.p() as *mut __atomic_base<bool, __cxx_atomic_base_impl<bool>>,
+            false,
+            MEMORY_ORDER_RELAXED,
+        )
     }
 }
 
 macro_rules! trace_code_gc {
     ($a:expr, $a_2:expr, $text:literal) => {
-        if (*crate::src::flags::flags::V8_FLAGS.p()).trace_wasm_code_gc.to_bool() {
+        if crate::src::flags::flags::V8_FLAGS.trace_wasm_code_gc.to_bool() {
             crate::src::utils::utils::print_f($text.as_ptr(), rt::va!($a, $a_2));
         }
     };
@@ -496,13 +533,13 @@ pub struct WasmOrphanedGlobalHandle {
     /// special-casing in the insert and delete operations.
     pub next: *mut WasmOrphanedGlobalHandle,
     pub prev_ptr: *mut *mut WasmOrphanedGlobalHandle,
-    pub location: UniquePtrUsizePtrUsizePtrDefaultDelete,
+    pub location: unique_ptr<*mut usize, default_delete<*mut usize>>,
 }
 
 impl WasmOrphanedGlobalHandle {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        UniquePtrUsizePtrUsizePtrDefaultDelete::destroy_3(&raw mut (*this).location);
+        unique_ptr::<*mut usize, default_delete<*mut usize>>::destroy_3(&raw mut (*this).location);
     }
 
     #[inline]
@@ -510,14 +547,17 @@ impl WasmOrphanedGlobalHandle {
         Self {
             next: std::ptr::null_mut::<Self>(),
             prev_ptr: std::ptr::null_mut::<*mut Self>(),
-            location: UniquePtrUsizePtrUsizePtrDefaultDelete::new(),
+            location: unique_ptr::<*mut usize, default_delete<*mut usize>>::new(),
         }
     }
 
     #[inline]
-    pub unsafe fn initialize_location(this: *mut Self, mut location: UniquePtrUsizePtrUsizePtrDefaultDelete) {
+    pub unsafe fn initialize_location(
+        this: *mut Self,
+        mut location: unique_ptr<*mut usize, default_delete<*mut usize>>,
+    ) {
         let _location = rt::guard(&raw mut location);
-        UniquePtrUsizePtrUsizePtrDefaultDelete::assign_move_unique_ptr_move_2(
+        unique_ptr::<*mut usize, default_delete<*mut usize>>::assign_move_unique_ptr_2(
             &raw mut (*this).location,
             &raw mut location,
         );
@@ -530,7 +570,7 @@ impl WasmOrphanedGlobalHandle {
         if !location.is_null() {
             GlobalHandles::destroy_with_location(*location);
         }
-        UniquePtrUsizePtrUsizePtrDefaultDelete::reset_ptr(
+        unique_ptr::<*mut usize, default_delete<*mut usize>>::reset_ptr_2(
             &raw mut (*that).location,
             std::ptr::null_mut::<*mut usize>(),
         );
@@ -548,7 +588,7 @@ impl WasmOrphanedGlobalHandle {
     }
 }
 
-pub static HAD_NONDETERMINISM: rt::Global<atomic<bool, AtomicBaseBool>> = rt::Global::zeroed();
+pub static HAD_NONDETERMINISM: rt::Global<AtomicBool> = rt::Global::zeroed();
 
 impl WasmEngine {
     pub unsafe fn new_orphaned_global_handle(
@@ -573,7 +613,7 @@ impl WasmEngine {
     pub unsafe fn destroy_orphaned_global_handle(this: *mut Self, that: *mut WasmOrphanedGlobalHandle) {
         // Acquire the lock because updating the linked list must not happen
         // concurrently with {new_orphaned_global_handle} inserting a node.
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
+        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
         WasmOrphanedGlobalHandle::destroy_with_that(that);
     }
 
@@ -591,7 +631,7 @@ impl WasmEngine {
     }
 
     pub unsafe fn native_module_count(this: *const Self) -> usize {
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*(this as *mut Self)).mutex));
+        let _guard = rt::scoped(MutexGuard::new(&raw mut (*(this as *mut Self)).mutex));
         UnorderedMapNativeModuleInfo::size(&raw const (*this).native_modules)
     }
 }
@@ -607,14 +647,21 @@ pub struct LogCodesTask {
 }
 
 impl LogCodesTask {
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const LogCodesTaskVtable)).delete)(this) }
+
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { CancelableTask::destroy(this as *mut CancelableTask); }
+}
 
+rt::forward!(LogCodesTask as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
+
+impl LogCodesTask {
     #[inline]
     pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate) {
         CancelableTask::construct(this as *mut CancelableTask, isolate);
-        (*this).base.base_cancelable.vptr = &raw const LOG_CODES_TASK_VTABLE.0.0.slots as *const rt::Table;
-        (*this).base.base_task.vptr = &raw const LOG_CODES_TASK_VTABLE.0.1.slots as *const rt::Table;
+        (*this).base.base_cancelable.vptr = rt::table!(LOG_CODES_TASK_VTABLE);
+        (*this).base.base_task.vptr = rt::table!(LOG_CODES_TASK_VTABLE, 1);
         (*this).isolate = isolate;
     }
 
@@ -633,6 +680,7 @@ pub struct LogCodesTaskVtable {
     pub run_internal: unsafe fn(*mut LogCodesTask),
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub static LOG_CODES_TASK_VTABLE: rt::Const<(rt::VTable<LogCodesTaskVtable>, rt::VTable<TaskVtable>)> =
     rt::Const::new((
         rt::VTable {
@@ -674,10 +722,7 @@ pub static LOG_CODES_TASK_VTABLE: rt::Const<(rt::VTable<LogCodesTaskVtable>, rt:
         },
     ));
 
-impl Construct<Isolate> for LogCodesTask {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self, isolate: *mut Isolate) { LogCodesTask::construct(this, isolate) }
-}
+rt::forward!(LogCodesTask as ConstructWithIsolate<Isolate>: construct(this: *mut Self, isolate: *mut Isolate) = Self::construct);
 
 pub unsafe fn check_no_archived_threads(isolate: *mut Isolate) {
     let mut archived_threads_visitor = ArchivedThreadsVisitor::new();
@@ -697,7 +742,7 @@ impl ArchivedThreadsVisitor {
     #[inline]
     pub unsafe fn new() -> Self {
         let mut this = Self { base: ThreadVisitor::new() };
-        this.base.vptr = &raw const ARCHIVED_THREADS_VISITOR_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(ARCHIVED_THREADS_VISITOR_VTABLE);
         this
     }
 
@@ -743,17 +788,24 @@ pub struct WasmGCForegroundTask {
 }
 
 impl WasmGCForegroundTask {
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const WasmGCForegroundTaskVtable)).delete)(this) }
+
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { CancelableTask::destroy(this as *mut CancelableTask); }
+}
 
+rt::forward!(WasmGCForegroundTask as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
+
+impl WasmGCForegroundTask {
     #[inline]
     pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate) {
         CancelableTask::construct_from_cancelable_task_manager(
             this as *mut CancelableTask,
             Isolate::cancelable_task_manager(isolate),
         );
-        (*this).base.base_cancelable.vptr = &raw const WASM_GC_FOREGROUND_TASK_VTABLE.0.0.slots as *const rt::Table;
-        (*this).base.base_task.vptr = &raw const WASM_GC_FOREGROUND_TASK_VTABLE.0.1.slots as *const rt::Table;
+        (*this).base.base_cancelable.vptr = rt::table!(WASM_GC_FOREGROUND_TASK_VTABLE);
+        (*this).base.base_task.vptr = rt::table!(WASM_GC_FOREGROUND_TASK_VTABLE, 1);
         (*this).isolate = isolate;
     }
 
@@ -774,6 +826,7 @@ pub struct WasmGCForegroundTaskVtable {
     pub run_internal: unsafe fn(*mut WasmGCForegroundTask),
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub static WASM_GC_FOREGROUND_TASK_VTABLE: rt::Const<(rt::VTable<WasmGCForegroundTaskVtable>, rt::VTable<TaskVtable>)> =
     rt::Const::new((
         rt::VTable {
@@ -815,10 +868,7 @@ pub static WASM_GC_FOREGROUND_TASK_VTABLE: rt::Const<(rt::VTable<WasmGCForegroun
         },
     ));
 
-impl Construct<Isolate> for WasmGCForegroundTask {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self, isolate: *mut Isolate) { WasmGCForegroundTask::construct(this, isolate) }
-}
+rt::forward!(WasmGCForegroundTask as ConstructWithIsolate<Isolate>: construct(this: *mut Self, isolate: *mut Isolate) = Self::construct);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -829,27 +879,33 @@ pub struct ClearWeakScriptHandleTask {
 }
 
 impl ClearWeakScriptHandleTask {
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const ClearWeakScriptHandleTaskVtable)).delete)(this) }
+
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { CancelableTask::destroy(this as *mut CancelableTask); }
+}
 
+rt::forward!(ClearWeakScriptHandleTask as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
+
+impl ClearWeakScriptHandleTask {
     #[inline]
     pub unsafe fn construct(
         this: *mut Self,
         isolate: *mut Isolate,
-        mut location: UniquePtrUsizePtrUsizePtrDefaultDelete,
+        mut location: unique_ptr<*mut usize, default_delete<*mut usize>>,
     ) {
         let _location = rt::guard(&raw mut location);
         CancelableTask::construct_from_cancelable_task_manager(
             this as *mut CancelableTask,
             Isolate::cancelable_task_manager(isolate),
         );
-        (*this).base.base_cancelable.vptr =
-            &raw const CLEAR_WEAK_SCRIPT_HANDLE_TASK_VTABLE.0.0.slots as *const rt::Table;
-        (*this).base.base_task.vptr = &raw const CLEAR_WEAK_SCRIPT_HANDLE_TASK_VTABLE.0.1.slots as *const rt::Table;
+        (*this).base.base_cancelable.vptr = rt::table!(CLEAR_WEAK_SCRIPT_HANDLE_TASK_VTABLE);
+        (*this).base.base_task.vptr = rt::table!(CLEAR_WEAK_SCRIPT_HANDLE_TASK_VTABLE, 1);
         (*this).handle = Isolate::new_wasm_orphaned_global_handle(isolate);
         WasmOrphanedGlobalHandle::initialize_location(
             (*this).handle,
-            UniquePtrUsizePtrUsizePtrDefaultDelete::new_move(&raw mut location),
+            unique_ptr::<*mut usize, default_delete<*mut usize>>::new_move(&raw mut location),
         );
     }
 
@@ -874,6 +930,7 @@ pub struct ClearWeakScriptHandleTaskVtable {
     pub run_internal: unsafe fn(*mut ClearWeakScriptHandleTask),
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub static CLEAR_WEAK_SCRIPT_HANDLE_TASK_VTABLE: rt::Const<(
     rt::VTable<ClearWeakScriptHandleTaskVtable>,
     rt::VTable<TaskVtable>,
@@ -917,19 +974,14 @@ pub static CLEAR_WEAK_SCRIPT_HANDLE_TASK_VTABLE: rt::Const<(
     },
 ));
 
-impl compiler::Construct<Isolate, *mut usize> for ClearWeakScriptHandleTask {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self, isolate: *mut Isolate, location: UniquePtrUsizePtrUsizePtrDefaultDelete) {
-        ClearWeakScriptHandleTask::construct(this, isolate, location)
-    }
-}
+rt::forward!(ClearWeakScriptHandleTask as ConstructWithGlobal<Isolate, *mut usize>: construct(this: *mut Self, isolate: *mut Isolate, location: unique_ptr<*mut usize, default_delete<*mut usize>>) = Self::construct);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WeakScriptHandle {
     /// Store the location in a unique_ptr so that its address stays the same even
     /// when this object is moved/copied.
-    pub location: UniquePtrUsizePtrUsizePtrDefaultDelete,
+    pub location: unique_ptr<*mut usize, default_delete<*mut usize>>,
     /// Store the script ID independent of the weak handle, such that it's always
     /// available.
     pub script_id: i32,
@@ -943,21 +995,26 @@ pub struct WeakScriptHandle {
     /// logging. The shared pointer is kept alive by unlogged code, even if this
     /// entry is collected in the meantime.
     /// TODO(chromium:1132260): Revisit this for huge URLs.
-    pub source_url: SharedPtrI8,
+    pub source_url: shared_ptr<[i8; 0], *const i8>,
     /// The Isolate that the handled script belongs to.
     pub isolate: *mut Isolate,
 }
 
 impl WeakScriptHandle {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, script: DirectHandle<Script>, isolate: *mut Isolate) {
-        (*this).location = UniquePtrUsizePtrUsizePtrDefaultDelete::new();
-        (*this).script_id = Script::id(script.arrow().arrow().arrow());
-        (*this).is_default_url = false;
-        (*this).source_url = SharedPtrI8::new_2();
-        (*this).isolate = isolate;
-        SharedPtrI8::assign_unique_ptr::<UniquePtrI8Array, DefaultDeleteArray<[i8; 0]>>(
-            &raw mut (*this).source_url,
+    pub unsafe fn new(script: DirectHandle<Script>, isolate: *mut Isolate) -> Self {
+        let mut this = Self {
+            location: unique_ptr::<*mut usize, default_delete<*mut usize>>::new(),
+            script_id: Script::id(script.arrow().arrow().arrow()),
+            is_default_url: false,
+            source_url: shared_ptr::<[i8; 0], *const i8>::new(),
+            isolate,
+        };
+        shared_ptr::<[i8; 0], *const i8>::assign_unique_ptr::<
+            UniquePtrArray_2<[i8; 0], *mut i8>,
+            DefaultDeleteArray<[i8; 0]>,
+        >(
+            &raw mut this.source_url,
             &mut rt::scoped(String::to_c_string(
                 cast::<TaggedObject, Tagged<String>, String, Object>(Script::name(script.arrow().arrow().arrow()))
                     .arrow(),
@@ -965,14 +1022,17 @@ impl WeakScriptHandle {
             ))
             .0,
         );
-        (*this).is_default_url = basic_string_view::<i8, CharTraitsI8>::from_s((*this).source_url.get())
-            .starts_with_str_2(c"wasm://wasm/".as_ptr());
+        this.is_default_url = string_view::from_s(this.source_url.get()).starts_with_str_2(c"wasm://wasm/".as_ptr());
         let global_handle = GlobalHandles::create::<Script>(Isolate::global_handles(isolate), script.deref());
-        UniquePtrUsizePtrUsizePtrDefaultDelete::assign_move_unique_ptr_move_2(
-            &raw mut (*this).location,
-            &mut rt::scoped(make_unique::<*mut usize>(global_handle.base.location())).0,
+        unique_ptr::<*mut usize, default_delete<*mut usize>>::assign_move_unique_ptr_2(
+            &raw mut this.location,
+            &mut rt::scoped(make_unique::<*mut usize, unique_ptr<*mut usize, default_delete<*mut usize>>>(
+                global_handle.base.location(),
+            ))
+            .0,
         );
-        GlobalHandles::make_weak((*this).location.get());
+        GlobalHandles::make_weak(this.location.get());
+        this
     }
 
     #[inline]
@@ -997,21 +1057,21 @@ impl WeakScriptHandle {
             WasmEngine::clear_weak_script_handle(
                 get_wasm_engine(),
                 (*this).isolate,
-                UniquePtrUsizePtrUsizePtrDefaultDelete::new_move(&raw mut (*this).location),
+                unique_ptr::<*mut usize, default_delete<*mut usize>>::new_move(&raw mut (*this).location),
             );
         }
-        SharedPtrI8::destroy(&raw mut (*this).source_url);
-        UniquePtrUsizePtrUsizePtrDefaultDelete::destroy_3(&raw mut (*this).location);
+        shared_ptr::<[i8; 0], *const i8>::destroy(&raw mut (*this).source_url);
+        unique_ptr::<*mut usize, default_delete<*mut usize>>::destroy_3(&raw mut (*this).location);
     }
 
     #[inline]
-    pub unsafe fn new_move(p1: *mut Self) -> Self {
+    pub unsafe fn new_move(other: *mut Self) -> Self {
         Self {
-            location: UniquePtrUsizePtrUsizePtrDefaultDelete::new_move(&raw mut (*p1).location),
-            script_id: (*p1).script_id,
-            is_default_url: (*p1).is_default_url,
-            source_url: SharedPtrI8::new_move_move(&raw mut (*p1).source_url),
-            isolate: (*p1).isolate,
+            location: unique_ptr::<*mut usize, default_delete<*mut usize>>::new_move(&raw mut (*other).location),
+            script_id: (*other).script_id,
+            is_default_url: (*other).is_default_url,
+            source_url: shared_ptr::<[i8; 0], *const i8>::new_move(&raw mut (*other).source_url),
+            isolate: (*other).isolate,
         }
     }
 
@@ -1020,12 +1080,12 @@ impl WeakScriptHandle {
     /// and `other` is still alive.
     #[inline]
     pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
-        UniquePtrUsizePtrUsizePtrDefaultDelete::assign_move_unique_ptr_move_2(
+        unique_ptr::<*mut usize, default_delete<*mut usize>>::assign_move_unique_ptr_2(
             &raw mut (*this).location,
             &raw mut (*other).location,
         );
         (*this).script_id = (*other).script_id;
-        SharedPtrI8::assign_move(&raw mut (*this).source_url, &raw mut (*other).source_url);
+        shared_ptr::<[i8; 0], *const i8>::assign_move(&raw mut (*this).source_url, &raw mut (*other).source_url);
         (*this).is_default_url = (*other).is_default_url;
         this
     }
@@ -1039,7 +1099,7 @@ impl WeakScriptHandle {
     /// up properly is both no longer necessary and no longer safe to do.
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        UniquePtrUsizePtrUsizePtrDefaultDelete::reset_ptr(
+        unique_ptr::<*mut usize, default_delete<*mut usize>>::reset_ptr_2(
             &raw mut (*this).location,
             std::ptr::null_mut::<*mut usize>(),
         );
@@ -1049,38 +1109,29 @@ impl WeakScriptHandle {
     pub unsafe fn script_id(this: *const Self) -> i32 { (*this).script_id }
 
     #[inline]
-    pub unsafe fn source_url(this: *const Self) -> *const SharedPtrI8 { &raw const (*this).source_url }
+    pub unsafe fn source_url(this: *const Self) -> *const shared_ptr<[i8; 0], *const i8> {
+        &raw const (*this).source_url
+    }
 
     #[inline]
-    pub unsafe fn matches_source_url(this: *const Self, source_url: basic_string_view<i8, CharTraitsI8>) -> bool {
+    pub unsafe fn matches_source_url(this: *const Self, source_url: string_view) -> bool {
         if source_url.empty() {
             return (*this).is_default_url;
         }
-        eq(source_url, basic_string_view::<i8, CharTraitsI8>::from_s((*this).source_url.get()))
+        eq(source_url, string_view::from_s((*this).source_url.get()))
     }
 }
 
-impl Destroy<(), (), (), 0, 0, 0> for WeakScriptHandle {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { WeakScriptHandle::destroy(this) }
-}
-
-impl New<*mut WeakScriptHandle, false, (), (), (), false> for WeakScriptHandle {
-    #[inline(always)]
-    unsafe fn new(p1: *mut Self) -> Self { WeakScriptHandle::new_move(p1) }
-}
-
-impl AssignMove<*mut WeakScriptHandle, (), ()> for WeakScriptHandle {
-    #[inline(always)]
-    unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self { WeakScriptHandle::assign_move(this, other) }
-}
+rt::forward!(WeakScriptHandle as New<DirectHandle<Script>, *mut Isolate>: new(script: DirectHandle<Script>, isolate: *mut Isolate) -> Self = Self::new);
+rt::forward!(WeakScriptHandle as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(WeakScriptHandle as NewWithZone<*mut WeakScriptHandle, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
+rt::forward!(WeakScriptHandle as AssignMove<*mut WeakScriptHandle, (), (), ()>: assign_move(this: *mut Self, other: *mut Self) -> *mut Self = Self::assign_move);
 
 /// If PGO data is being collected, keep all native modules alive, so repeated
 /// runs of a benchmark (with different configuration) all use the same module.
 /// This vector is protected by the global WasmEngine's mutex, but not defined in
 /// the header because it's a private implementation detail.
-pub static NATIVE_MODULES_KEPT_ALIVE_FOR_PGO: rt::Global<*mut VectorNativeModuleSharedPtrAllocator> =
-    rt::Global::zeroed();
+pub static NATIVE_MODULES_KEPT_ALIVE_FOR_PGO: rt::Global<*mut VectorNativeModuleSharedPtr> = rt::Global::zeroed();
 
 impl NativeModuleCache {
     pub unsafe fn maybe_get_native_module(
@@ -1089,24 +1140,27 @@ impl NativeModuleCache {
         enabled_features: WasmEnabledFeatures,
         compile_imports: *const CompileTimeImports,
     ) -> shared_ptr<NativeModule> {
-        if !(*V8_FLAGS.p()).wasm_native_module_cache.to_bool() {
+        if !V8_FLAGS.wasm_native_module_cache.to_bool() {
             return <shared_ptr<NativeModule>>::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
         }
-        let _lock = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
+        let _lock = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
         let prefix_hash = Self::prefix_hash(wire_bytes);
-        rt::local!(key, NativeModuleCacheKey);
-        {
-            rt::temp!(t, CompileTimeImports);
-            CompileTimeImports::construct_copy(t.p(), compile_imports);
-            NativeModuleCacheKey::construct(key, prefix_hash, enabled_features, t.live(), &raw const wire_bytes);
-        }
-        let _key = rt::guard(key);
+        rt::object!(
+            key = NativeModuleCacheKey::construct(
+                prefix_hash,
+                enabled_features,
+                &mut rt::scoped(CompileTimeImports::new_copy(compile_imports)).0,
+                &raw const wire_bytes
+            )
+        );
         loop {
-            let it = MapNativeModule::find(&raw mut (*this).map, key);
-            if map::eq::<NativeModuleCacheKey, OptionalNativeModule, TreeNodeNativeModule>(
-                it,
-                MapNativeModule::end(&raw mut (*this).map),
-            ) {
+            let it = MapNativeModule::find_mut_2(&raw mut (*this).map, key);
+            if map::eq::<
+                NativeModuleCacheKey,
+                optional_2<weak_ptr<NativeModule>, OptionalMoveBaseNativeModule>,
+                __tree_node<ValueTypeNativeModule, PairNativeModuleCacheKeyConst>,
+            >(it, MapNativeModule::end_mut(&raw mut (*this).map))
+            {
                 // Even though this exact key is not in the cache, there might be a
                 // matching prefix hash indicating that a streaming compilation is
                 // currently compiling a module with the same prefix. {on_finished_stream}
@@ -1119,22 +1173,23 @@ impl NativeModuleCache {
                 let _ = MapNativeModule::emplace::<
                     *mut NativeModuleCacheKey,
                     *const nullopt_t,
-                    TreeNodeNativeModule,
+                    __tree_node<ValueTypeNativeModule, PairNativeModuleCacheKeyConst>,
                     *mut NativeModuleCacheKey,
                     *const nullopt_t,
                     (),
-                    (),
-                    UniquePtrNativeModuleCacheKey,
                 >(&raw mut (*this).map, key, NULLOPT_STATIC.p());
                 return <shared_ptr<NativeModule>>::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
             }
-            if OptionalStorageBaseNativeModule::has_value_2(
-                &raw mut (*__map_iterator::<TreeIteratorNativeModule>::arrow(&raw const it)).second
+            if OptionalStorageBaseNativeModule::has_value(
+                &raw mut (*MapIteratorNativeModule::arrow(&raw const it)).second
                     as *const OptionalStorageBaseNativeModule,
             ) {
                 {
-                    let mut shared_native_module = weak_ptr::<NativeModule>::lock(OptionalNativeModule::value_mut(
-                        &raw mut (*__map_iterator::<TreeIteratorNativeModule>::arrow(&raw const it)).second,
+                    let mut shared_native_module = weak_ptr::<NativeModule>::lock(optional_2::<
+                        weak_ptr<NativeModule>,
+                        OptionalMoveBaseNativeModule,
+                    >::value_mut(
+                        &raw mut (*MapIteratorNativeModule::arrow(&raw const it)).second,
                     ));
                     let _shared_native_module = rt::guard(&raw mut shared_native_module);
                     if shared_native_module.to_bool() {
@@ -1148,7 +1203,7 @@ impl NativeModuleCache {
             // could make progress. We return nullptr instead, which will cause the
             // current job to compile the module again. The redundant result will be
             // de-duplicated in {update_native_module_cache}.
-            if (*V8_FLAGS.p()).predictable.to_bool() || (*V8_FLAGS.p()).single_threaded.to_bool() {
+            if V8_FLAGS.predictable.to_bool() || V8_FLAGS.single_threaded.to_bool() {
                 return <shared_ptr<NativeModule>>::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
             }
             ConditionVariable::wait(&raw mut (*this).cache_cv, &raw mut (*this).mutex);
@@ -1161,11 +1216,11 @@ impl NativeModuleCache {
         enabled_features: WasmEnabledFeatures,
         compile_imports: *const CompileTimeImports,
     ) -> bool {
-        if !(*V8_FLAGS.p()).wasm_native_module_cache.to_bool() {
+        if !V8_FLAGS.wasm_native_module_cache.to_bool() {
             return true;
         }
-        let _lock = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
-        let it: __map_iterator<TreeIteratorNativeModule> = {
+        let _lock = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
+        let it: MapIteratorNativeModule = {
             rt::temp!(t, CompileTimeImports);
             let mut t_2 = rt::room!(ConstVector<u8>);
             rt::temp!(t_3, NativeModuleCacheKey);
@@ -1174,7 +1229,7 @@ impl NativeModuleCache {
                 prefix_hash,
                 enabled_features,
                 {
-                    CompileTimeImports::construct_copy(t.p(), compile_imports);
+                    *t.p() = CompileTimeImports::new_copy(compile_imports);
                     t.live()
                 },
                 {
@@ -1187,29 +1242,30 @@ impl NativeModuleCache {
                 less<NativeModuleCacheKey>,
             >(&raw mut (*this).map, t_3.live())
         };
-        if ne::<NativeModuleCacheKey, OptionalNativeModule, TreeNodeNativeModule>(
-            it,
-            MapNativeModule::end(&raw mut (*this).map),
-        ) && (*__map_iterator::<TreeIteratorNativeModule>::arrow(&raw const it)).first.prefix_hash == prefix_hash
+        if ne::<
+            NativeModuleCacheKey,
+            optional_2<weak_ptr<NativeModule>, OptionalMoveBaseNativeModule>,
+            __tree_node<ValueTypeNativeModule, PairNativeModuleCacheKeyConst>,
+        >(it, MapNativeModule::end_mut(&raw mut (*this).map))
+            && (*MapIteratorNativeModule::arrow(&raw const it)).first.prefix_hash == prefix_hash
         {
             return false;
         }
-        rt::local!(key, NativeModuleCacheKey);
-        {
-            rt::temp!(t, CompileTimeImports);
-            CompileTimeImports::construct_copy(t.p(), compile_imports);
-            NativeModuleCacheKey::construct(key, prefix_hash, enabled_features, t.live(), &ConstVector::<u8>::new());
-        }
-        let _key = rt::guard(key);
+        rt::object!(
+            key = NativeModuleCacheKey::construct(
+                prefix_hash,
+                enabled_features,
+                &mut rt::scoped(CompileTimeImports::new_copy(compile_imports)).0,
+                &ConstVector::<u8>::new()
+            )
+        );
         MapNativeModule::emplace::<
             *mut NativeModuleCacheKey,
             *const nullopt_t,
-            TreeNodeNativeModule,
+            __tree_node<ValueTypeNativeModule, PairNativeModuleCacheKeyConst>,
             *mut NativeModuleCacheKey,
             *const nullopt_t,
             (),
-            (),
-            UniquePtrNativeModuleCacheKey,
         >(&raw mut (*this).map, key, NULLOPT_STATIC.p());
         true
     }
@@ -1220,18 +1276,19 @@ impl NativeModuleCache {
         enabled_features: WasmEnabledFeatures,
         compile_imports: *const CompileTimeImports,
     ) {
-        if !(*V8_FLAGS.p()).wasm_native_module_cache.to_bool() {
+        if !V8_FLAGS.wasm_native_module_cache.to_bool() {
             return;
         }
-        let _lock = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
-        rt::local!(key, NativeModuleCacheKey);
-        {
-            rt::temp!(t, CompileTimeImports);
-            CompileTimeImports::construct_copy(t.p(), compile_imports);
-            NativeModuleCacheKey::construct(key, prefix_hash, enabled_features, t.live(), &ConstVector::<u8>::new());
-        }
-        let _key = rt::guard(key);
-        MapNativeModule::erase_k_5(&raw mut (*this).map, key);
+        let _lock = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
+        rt::object!(
+            key = NativeModuleCacheKey::construct(
+                prefix_hash,
+                enabled_features,
+                &mut rt::scoped(CompileTimeImports::new_copy(compile_imports)).0,
+                &ConstVector::<u8>::new()
+            )
+        );
+        MapNativeModule::erase_k_native_module_cache_key(&raw mut (*this).map, key);
         ConditionVariable::notify_all(&raw mut (*this).cache_cv);
     }
 
@@ -1241,12 +1298,12 @@ impl NativeModuleCache {
         error: bool,
     ) -> shared_ptr<NativeModule> {
         let _native_module = rt::guard(&raw mut native_module);
-        if !(*V8_FLAGS.p()).wasm_native_module_cache.to_bool() {
+        if !V8_FLAGS.wasm_native_module_cache.to_bool() {
             return <shared_ptr<NativeModule>>::new_move(&raw mut native_module);
         }
         let wire_bytes = NativeModule::wire_bytes(native_module.arrow());
         let prefix_hash = Self::prefix_hash(NativeModule::wire_bytes(native_module.arrow()));
-        let _lock = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
+        let _lock = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
         let compile_imports = NativeModule::compile_imports(native_module.arrow());
         let enabled_features = NativeModule::enabled_features(native_module.arrow());
         {
@@ -1258,7 +1315,7 @@ impl NativeModuleCache {
                 prefix_hash,
                 enabled_features,
                 {
-                    CompileTimeImports::construct_copy(t.p(), compile_imports);
+                    *t.p() = CompileTimeImports::new_copy(compile_imports);
                     t.live()
                 },
                 {
@@ -1266,26 +1323,32 @@ impl NativeModuleCache {
                     &raw const t_2
                 },
             );
-            MapNativeModule::erase_k_5(&raw mut (*this).map, t_3.live());
+            MapNativeModule::erase_k_native_module_cache_key(&raw mut (*this).map, t_3.live());
         }
-        rt::local!(key, NativeModuleCacheKey);
+        rt::object!(
+            key = NativeModuleCacheKey::construct(
+                prefix_hash,
+                enabled_features,
+                &mut rt::scoped(CompileTimeImports::new_copy(compile_imports)).0,
+                &raw const wire_bytes
+            )
+        );
+        let it = MapNativeModule::find_mut_2(&raw mut (*this).map, key);
+        if ne::<
+            NativeModuleCacheKey,
+            optional_2<weak_ptr<NativeModule>, OptionalMoveBaseNativeModule>,
+            __tree_node<ValueTypeNativeModule, PairNativeModuleCacheKeyConst>,
+        >(it, MapNativeModule::end_mut(&raw mut (*this).map))
         {
-            rt::temp!(t, CompileTimeImports);
-            CompileTimeImports::construct_copy(t.p(), compile_imports);
-            NativeModuleCacheKey::construct(key, prefix_hash, enabled_features, t.live(), &raw const wire_bytes);
-        }
-        let _key = rt::guard(key);
-        let it = MapNativeModule::find(&raw mut (*this).map, key);
-        if ne::<NativeModuleCacheKey, OptionalNativeModule, TreeNodeNativeModule>(
-            it,
-            MapNativeModule::end(&raw mut (*this).map),
-        ) {
-            if OptionalStorageBaseNativeModule::has_value_2(
-                &raw mut (*__map_iterator::<TreeIteratorNativeModule>::arrow(&raw const it)).second
+            if OptionalStorageBaseNativeModule::has_value(
+                &raw mut (*MapIteratorNativeModule::arrow(&raw const it)).second
                     as *const OptionalStorageBaseNativeModule,
             ) {
-                let mut conflicting_module = weak_ptr::<NativeModule>::lock(OptionalNativeModule::value_mut(
-                    &raw mut (*__map_iterator::<TreeIteratorNativeModule>::arrow(&raw const it)).second,
+                let mut conflicting_module = weak_ptr::<NativeModule>::lock(optional_2::<
+                    weak_ptr<NativeModule>,
+                    OptionalMoveBaseNativeModule,
+                >::value_mut(
+                    &raw mut (*MapIteratorNativeModule::arrow(&raw const it)).second,
                 ));
                 let _conflicting_module = rt::guard(&raw mut conflicting_module);
                 if !eq_x::<NativeModule>(conflicting_module, std::ptr::null_mut::<rt::c_void>()) {
@@ -1305,17 +1368,20 @@ impl NativeModuleCache {
             // the map.
             let _ = MapNativeModule::emplace::<
                 *const NativeModuleCacheKey,
-                *mut OptionalNativeModule,
-                TreeNodeNativeModule,
+                *mut optional_2<weak_ptr<NativeModule>, OptionalMoveBaseNativeModule>,
+                __tree_node<ValueTypeNativeModule, PairNativeModuleCacheKeyConst>,
                 *const NativeModuleCacheKey,
-                OptionalNativeModule,
+                optional_2<weak_ptr<NativeModule>, OptionalMoveBaseNativeModule>,
                 (),
-                (),
-                UniquePtrNativeModuleCacheKey,
             >(
                 &raw mut (*this).map,
                 key,
-                &mut rt::scoped(OptionalNativeModule::from_v_native_module(native_module)).0,
+                &mut rt::scoped(
+                    optional_2::<weak_ptr<NativeModule>, OptionalMoveBaseNativeModule>::from_v_native_module(
+                        native_module,
+                    ),
+                )
+                .0,
             );
         }
         ConditionVariable::notify_all(&raw mut (*this).cache_cv);
@@ -1323,14 +1389,14 @@ impl NativeModuleCache {
     }
 
     pub unsafe fn erase(this: *mut Self, native_module: *mut NativeModule) {
-        if !(*V8_FLAGS.p()).wasm_native_module_cache.to_bool() {
+        if !V8_FLAGS.wasm_native_module_cache.to_bool() {
             return;
         }
         // Happens in some tests where bytes are set directly.
         if NativeModule::wire_bytes(native_module).empty() {
             return;
         }
-        let _lock = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
+        let _lock = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
         let prefix_hash = Self::prefix_hash(NativeModule::wire_bytes(native_module));
         {
             rt::temp!(t, CompileTimeImports);
@@ -1341,7 +1407,7 @@ impl NativeModuleCache {
                 prefix_hash,
                 NativeModule::enabled_features(native_module),
                 {
-                    CompileTimeImports::construct_copy(t.p(), NativeModule::compile_imports(native_module));
+                    *t.p() = CompileTimeImports::new_copy(NativeModule::compile_imports(native_module));
                     t.live()
                 },
                 {
@@ -1349,7 +1415,7 @@ impl NativeModuleCache {
                     &raw const t_2
                 },
             );
-            MapNativeModule::erase_k_5(&raw mut (*this).map, t_3.live());
+            MapNativeModule::erase_k_native_module_cache_key(&raw mut (*this).map, t_3.live());
         }
         ConditionVariable::notify_all(&raw mut (*this).cache_cv);
     }
@@ -1361,20 +1427,20 @@ impl NativeModuleCache {
     pub unsafe fn prefix_hash(wire_bytes: ConstVector<u8>) -> usize {
         // Compute the hash as a combined hash of the sections up to the code section
         // header, to mirror the way streaming compilation does it.
-        rt::object!(decoder = Decoder::construct_with_start(wire_bytes.begin(), wire_bytes.end(), 0));
-        Decoder::consume_bytes(decoder, 8, c"module header".as_ptr());
+        rt::scoped!(Decoder, decoder = Decoder::with_start(wire_bytes.begin(), wire_bytes.end(), 0));
+        Decoder::consume_bytes(&raw mut decoder, 8, c"module header".as_ptr());
         let mut section_id = UNKNOWN_SECTION_CODE;
         let mut hasher = Hasher::new();
-        while Decoder::ok(decoder) && Decoder::more(decoder) {
-            section_id = Decoder::consume_u8(decoder, c"uint8_t".as_ptr()) as SectionCode;
-            let section_size = Decoder::consume_u32v(decoder, c"section size".as_ptr());
+        while Decoder::ok(&raw const decoder) && Decoder::more(&raw const decoder) {
+            section_id = Decoder::consume_u8(&raw mut decoder, c"uint8_t".as_ptr()) as SectionCode;
+            let section_size = Decoder::consume_u32v(&raw mut decoder, c"section size".as_ptr());
             if section_id == CODE_SECTION_CODE {
                 Hasher::add::<u32>(&raw mut hasher, section_size);
                 break;
             }
-            let payload_start = Decoder::pc(decoder);
-            Decoder::consume_bytes(decoder, section_size, c"section payload".as_ptr());
-            Hasher::add_range_u8_vector(
+            let payload_start = Decoder::pc(&raw const decoder);
+            Decoder::consume_bytes(&raw mut decoder, section_size, c"section payload".as_ptr());
+            Hasher::add_range_vector(
                 &raw mut hasher,
                 vector_of_with_size::<*const u8, ConstVector<u8>>(payload_start, section_size as usize),
             );
@@ -1415,10 +1481,7 @@ impl CurrentGCInfo {
     }
 }
 
-impl Destroy<(), (), (), 0, 0, 0> for CurrentGCInfo {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { CurrentGCInfo::destroy(this) }
-}
+rt::forward!(CurrentGCInfo as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 impl CurrentGCInfo {
     #[inline]
@@ -1454,7 +1517,7 @@ pub struct IsolateInfo {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CodeToLogPerModule {
-    pub code: VectorWasmCodePtrAllocator,
+    pub code: vector<*mut WasmCode, allocator<*mut WasmCode>>,
     /// Keep the NativeModule alive while code logging is outstanding (nullptr
     /// for wrapper code).
     pub native_module: shared_ptr<NativeModule>,
@@ -1489,18 +1552,21 @@ impl IsolateInfo {
         // the task that would destroy the {WeakScriptHandle}'s {GlobalHandle};
         // whereas if only individual entries of {scripts} get deleted, then
         // we can and should post such tasks.
-        let mut begin = UnorderedMapWeakScriptHandle::begin(&raw mut (*this).scripts);
-        let end = UnorderedMapWeakScriptHandle::end(&raw mut (*this).scripts);
-        while !unordered_map::eq::<*mut NativeModule, VectorWeakScriptHandle>(begin, end) {
+        let mut begin = UnorderedMapWeakScriptHandle::begin_mut(&raw mut (*this).scripts);
+        let end = UnorderedMapWeakScriptHandle::end_mut(&raw mut (*this).scripts);
+        while !unordered_map::eq::<*mut NativeModule, vector<WeakScriptHandle, allocator<WeakScriptHandle>>>(begin, end)
+        {
             let parts = begin.deref();
             let script_handles = &raw mut (*parts).second;
             for script_handle in rt::each(
-                VectorWeakScriptHandle::begin(script_handles).__i,
-                VectorWeakScriptHandle::end(script_handles).__i,
+                vector::<WeakScriptHandle, allocator<WeakScriptHandle>>::begin_mut(script_handles).__i,
+                vector::<WeakScriptHandle, allocator<WeakScriptHandle>>::end_mut(script_handles).__i,
             ) {
                 WeakScriptHandle::clear(script_handle);
             }
-            __hash_map_iterator::<__hash_iterator<*mut HashNodeWeakScriptHandle>>::inc(&raw mut begin);
+            __hash_map_iterator::<
+                __hash_iterator<*mut __hash_node<HashValueTypeWeakScriptHandle, PairNativeModuleConstWeakScriptHandle>>,
+            >::inc(&raw mut begin);
         }
         <shared_ptr<Counters>>::destroy(&raw mut (*this).async_counters);
         <shared_ptr<TaskRunner>>::destroy(&raw mut (*this).foreground_task_runner);
@@ -1513,57 +1579,48 @@ impl IsolateInfo {
 impl CodeToLogPerModule {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self { code: VectorWasmCodePtrAllocator::new(), native_module: <shared_ptr<NativeModule>>::new() }
+        Self {
+            code: vector::<*mut WasmCode, allocator<*mut WasmCode>>::new(),
+            native_module: <shared_ptr<NativeModule>>::new(),
+        }
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         <shared_ptr<NativeModule>>::destroy(&raw mut (*this).native_module);
-        VectorWasmCodePtrAllocator::destroy(&raw mut (*this).code);
+        vector::<*mut WasmCode, allocator<*mut WasmCode>>::destroy(&raw mut (*this).code);
     }
 }
 
-impl Destroy<(), (), (), 0, 0, 0> for IsolateInfo {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { IsolateInfo::destroy(this) }
-}
-
-impl scope::New for CodeToLogPerModule {
-    #[inline(always)]
-    unsafe fn new() -> Self { CodeToLogPerModule::new() }
-}
-
-impl Destroy<(), (), (), 0, 0, 0> for CodeToLogPerModule {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { CodeToLogPerModule::destroy(this) }
-}
+rt::forward!(IsolateInfo as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(CodeToLogPerModule as v8_maybe::New: new() -> Self = Self::new);
+rt::forward!(CodeToLogPerModule as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 impl WasmEngine {
     pub unsafe fn clear_weak_script_handle(
         this: *mut Self,
         isolate: *mut Isolate,
-        mut location: UniquePtrUsizePtrUsizePtrDefaultDelete,
+        mut location: unique_ptr<*mut usize, default_delete<*mut usize>>,
     ) {
         let _location = rt::guard(&raw mut location);
         // This function is designed for one targeted use case, which always
         // acquires a lock on {mutex} before calling here.
-        let isolate_info = (*UnorderedMapIsolateInfo::index_ptr_2(&raw mut (*this).isolates, &raw const isolate)).get();
+        let isolate_info =
+            (*UnorderedMapIsolateInfo::index_copy_ptr(&raw mut (*this).isolates, &raw const isolate)).get();
         rt::scoped!(
             shared_ptr<TaskRunner>,
             runner = <shared_ptr<TaskRunner>>::new_copy((*isolate_info).foreground_task_runner)
         );
         TaskRunner::post_task(
             runner.arrow(),
-            UniquePtrTask::from_unique_ptr_clear_weak_script_handle_task(
-                &mut rt::scoped(
-                    make_unique_with_args_unique_ptr_move::<Isolate, *mut usize, ClearWeakScriptHandleTask>(
-                        isolate,
-                        &raw mut location,
-                    ),
-                )
+            unique_ptr::<Task, default_delete<Task>>::from_unique_ptr_clear_weak_script_handle_task(
+                &mut rt::scoped(make_unique_with_args_unique_ptr::<Isolate, *mut usize, ClearWeakScriptHandleTask>(
+                    isolate,
+                    &raw mut location,
+                ))
                 .0,
             ),
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_616_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_618_VALUE.p() }),
         );
     }
 }
@@ -1585,10 +1642,7 @@ impl NativeModuleInfo {
     }
 }
 
-impl Destroy<(), (), (), 0, 0, 0> for NativeModuleInfo {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { NativeModuleInfo::destroy(this) }
-}
+rt::forward!(NativeModuleInfo as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 impl NativeModuleInfo {
     #[inline]
@@ -1607,8 +1661,8 @@ impl WasmEngine {
             &raw mut (*this).allocator,
             /* isolate */ std::ptr::null_mut::<Isolate>(),
         );
-        (*this).next_compilation_id = AtomicI32::from_d(0);
-        (*this).deopts_executed = AtomicI32::from_d(0);
+        (*this).next_compilation_id = atomic::<i32, AtomicBaseTrue<i32>>::from_d(0);
+        (*this).deopts_executed = atomic::<i32, AtomicBaseTrue<i32>>::from_d(0);
         TypeCanonicalizer::construct(&raw mut (*this).type_canonicalizer);
         WasmCallDescriptors::construct(
             &raw mut (*this).call_descriptors,
@@ -1617,20 +1671,20 @@ impl WasmEngine {
         Mutex::construct(&raw mut (*this).mutex);
         (*this).async_compile_jobs = UnorderedMapAsyncCompileJob::new();
         (*this).compilation_stats = <shared_ptr<CompilationStatistics>>::new();
-        (*this).code_tracer = UniquePtrCodeTracer::new();
+        (*this).code_tracer = unique_ptr::<CodeTracer, default_delete<CodeTracer>>::new();
         (*this).isolates = UnorderedMapIsolateInfo::new();
         (*this).native_modules = UnorderedMapNativeModuleInfo::new();
         (*this).operations_barrier = make_shared_2::<OperationsBarrier>();
-        (*this).num_isolates_with_code_logging = AtomicUsize::from_d(0);
+        (*this).num_isolates_with_code_logging = atomic::<usize, AtomicBaseTrue<usize>>::from_d(0);
         (*this).new_potentially_dead_code_size = 0;
         (*this).potentially_dead_code = UnorderedSetWasmCode::new();
         (*this).num_code_gcs_triggered = 0;
-        (*this).current_gc_info = UniquePtrCurrentGCInfo::new();
+        (*this).current_gc_info = unique_ptr::<CurrentGCInfo, default_delete<CurrentGCInfo>>::new();
         NativeModuleCache::construct(&raw mut (*this).native_module_cache);
     }
 
     pub unsafe fn destroy(this: *mut Self) {
-        if (*V8_FLAGS.p()).print_wasm_offheap_memory_size.to_bool() {
+        if V8_FLAGS.print_wasm_offheap_memory_size.to_bool() {
             Self::print_current_memory_consumption_estimate(this);
         }
         // Free all modules that were kept alive for collecting PGO. This is to avoid
@@ -1638,7 +1692,7 @@ impl WasmEngine {
         if !(*NATIVE_MODULES_KEPT_ALIVE_FOR_PGO.p()).is_null() {
             let p = *NATIVE_MODULES_KEPT_ALIVE_FOR_PGO.p();
             if !p.is_null() {
-                VectorNativeModuleSharedPtrAllocator::destroy_2(p);
+                VectorNativeModuleSharedPtr::destroy_2(p);
                 rt::operator_delete(p as *mut rt::c_void);
             }
         }
@@ -1647,8 +1701,8 @@ impl WasmEngine {
         // WasmImportWrapperCache are placed in {potentially_dead_code} when they
         // are no longer referenced, and we don't want to wait for the next
         // Wasm Code GC cycle to remove them from that set.
-        let mut begin = UnorderedSetWasmCode::begin(&raw mut (*this).potentially_dead_code);
-        let end = UnorderedSetWasmCode::end(&raw mut (*this).potentially_dead_code);
+        let mut begin = UnorderedSetWasmCode::begin_mut(&raw mut (*this).potentially_dead_code);
+        let end = UnorderedSetWasmCode::end_mut(&raw mut (*this).potentially_dead_code);
         while ne_hash_const_iterator::<*mut WasmCode, *mut WasmCode>(begin, end) {
             let code = *begin.deref();
             // The actual instructions will get thrown out when the global
@@ -1658,19 +1712,19 @@ impl WasmEngine {
                 WasmCode::destroy(code);
                 rt::operator_delete(code as *mut rt::c_void);
             }
-            HashConstIteratorWasmCode::inc(&raw mut begin);
+            __hash_const_iterator::<*mut __hash_node<*mut WasmCode, *mut WasmCode>>::inc(&raw mut begin);
         }
         // All AsyncCompileJobs have been canceled.
         // All Isolates have been deregistered.
         // All NativeModules did die.
         // Native module cache does not leak.
         NativeModuleCache::destroy(&raw mut (*this).native_module_cache);
-        UniquePtrCurrentGCInfo::destroy_2::<()>(&raw mut (*this).current_gc_info);
+        unique_ptr::<CurrentGCInfo, default_delete<CurrentGCInfo>>::destroy_2::<()>(&raw mut (*this).current_gc_info);
         UnorderedSetWasmCode::destroy(&raw mut (*this).potentially_dead_code);
         <shared_ptr<OperationsBarrier>>::destroy(&raw mut (*this).operations_barrier);
         UnorderedMapNativeModuleInfo::destroy_4(&raw mut (*this).native_modules);
         UnorderedMapIsolateInfo::destroy_4(&raw mut (*this).isolates);
-        UniquePtrCodeTracer::destroy_8::<Malloced>(&raw mut (*this).code_tracer);
+        unique_ptr::<CodeTracer, default_delete<CodeTracer>>::destroy_6::<Malloced>(&raw mut (*this).code_tracer);
         <shared_ptr<CompilationStatistics>>::destroy(&raw mut (*this).compilation_stats);
         UnorderedMapAsyncCompileJob::destroy_4(&raw mut (*this).async_compile_jobs);
         Mutex::destroy(&raw mut (*this).mutex);
@@ -1727,7 +1781,7 @@ impl WasmEngine {
         compile_imports: *mut CompileTimeImports,
         thrower: *mut ErrorThrower,
         bytes: *mut UniqueArray<u8, *const u8>,
-        source_url: basic_string_view<i8, CharTraitsI8>,
+        source_url: string_view,
         maybe_map: MaybeDirectHandle<Map>,
     ) -> MaybeDirectHandle<WasmModuleObject> {
         let compilation_id =
@@ -1756,7 +1810,10 @@ impl WasmEngine {
                 ErrorThrower::compile_failed(thrower, Result::<shared_ptr<WasmModule>>::error(result));
                 return MaybeDirectHandle::new();
             }
-            <shared_ptr<WasmModule>>::assign_move(&raw mut module, Result::<shared_ptr<WasmModule>>::value_mut(result));
+            <shared_ptr<WasmModule>>::assign_move(
+                &raw mut module,
+                Result::<shared_ptr<WasmModule>>::value_move(result),
+            );
             {
                 rt::object!(
                     WasmError,
@@ -1771,16 +1828,16 @@ impl WasmEngine {
                     ErrorThrower::compile_error(
                         thrower,
                         c"%s @+%u".as_ptr(),
-                        rt::va!(<basic_string<i8>>::c_str(WasmError::message(error)), WasmError::offset(error)),
+                        rt::va!(string::c_str(WasmError::message(error)), WasmError::offset(error)),
                     );
                     return MaybeDirectHandle::new();
                 }
             }
         }
         // If experimental PGO via files is enabled, load profile information now.
-        rt::scoped!(UniquePtrProfileInformation, pgo_info = UniquePtrProfileInformation::new());
-        if (*V8_FLAGS.p()).wasm_pgo_from_file.to_bool() {
-            UniquePtrProfileInformation::assign_move_unique_ptr_move(
+        rt::scoped!(unique_ptr<ProfileInformation, default_delete<ProfileInformation>>, pgo_info = unique_ptr::<ProfileInformation, default_delete<ProfileInformation>>::new());
+        if V8_FLAGS.wasm_pgo_from_file.to_bool() {
+            unique_ptr::<ProfileInformation, default_delete<ProfileInformation>>::assign_move_unique_ptr(
                 &raw mut pgo_info,
                 &mut rt::scoped(load_profile_from_file(
                     module.get(),
@@ -1805,7 +1862,7 @@ impl WasmEngine {
                         t.live()
                     },
                     thrower,
-                    shared_ptr::<WasmModule, *const WasmModule>::from_shared_ptr_move(&raw mut module),
+                    shared_ptr::<WasmModule, *const WasmModule>::from_shared_ptr(&raw mut module),
                     {
                         UniqueArray::<u8, *const u8>::construct(t_2.p(), bytes);
                         t_2.live()
@@ -1847,12 +1904,12 @@ impl WasmEngine {
     pub unsafe fn async_instantiate(
         this: *mut Self,
         isolate: *mut Isolate,
-        mut resolver: UniquePtrInstantiationResultResolver,
+        mut resolver: unique_ptr<InstantiationResultResolver, default_delete<InstantiationResultResolver>>,
         module_object: DirectHandle<WasmModuleObject>,
         imports: MaybeDirectHandle<JSReceiver>,
     ) {
         let _resolver = rt::guard(&raw mut resolver);
-        rt::object!(thrower = ErrorThrower::construct(isolate, c"WebAssembly.instantiate()".as_ptr()));
+        rt::scoped!(ErrorThrower, thrower = ErrorThrower::new(isolate, c"WebAssembly.instantiate()".as_ptr()));
         // Instantiate a TryCatch so that caught exceptions won't propagate out.
         // They will still be set as exceptions on the isolate.
         // TODO(clemensb): Avoid TryCatch, use Execution::try_call internally to invoke
@@ -1860,46 +1917,43 @@ impl WasmEngine {
         rt::object!(catcher = TryCatch::construct(isolate as *mut v8_isolate::Isolate));
         TryCatch::set_verbose(catcher, false);
         TryCatch::set_capture_message(catcher, false);
-        let instance_object =
-            Self::sync_instantiate(this, isolate, thrower, module_object, imports, MaybeDirectHandle::<Map>::new());
+        let instance_object = Self::sync_instantiate(
+            this,
+            isolate,
+            &raw mut thrower,
+            module_object,
+            imports,
+            MaybeDirectHandle::<Map>::new(),
+        );
         if !instance_object.is_null() {
-            let object = resolver.arrow();
-            ((**(object as *const *const InstantiationResultResolverVtable)).on_instantiation_succeeded)(
-                object,
-                rt::same_bytes(instance_object.to_handle_checked()),
+            InstantiationResultResolver::on_instantiation_succeeded(
+                resolver.arrow(),
+                instance_object.to_handle_checked(),
             );
             return;
         }
         if Isolate::has_exception(isolate) {
-            ErrorThrower::reset(thrower);
+            ErrorThrower::reset(&raw mut thrower);
             if Isolate::is_execution_terminating(isolate) {
                 return;
             }
             // The JS code executed during instantiation has thrown an exception.
             // We have to move the exception to the promise chain.
-            let exception = DirectHandle::<UnionHeapNumberBigInt>::with_object_tagged_2(
-                cast::<TaggedObject, TaggedUnion<UnionHeapNumberBigInt, TaggedObject>, UnionHeapNumberBigInt, Object>(
-                    Isolate::exception(isolate),
-                ),
+            let exception = DirectHandle::<JSAny>::with_object_tagged(
+                cast::<TaggedObject, TaggedUnion<JSAny, TaggedObject>, JSAny, Object>(Isolate::exception(isolate)),
                 isolate,
             );
             Isolate::clear_exception(isolate);
-            let object = resolver.arrow();
-            ((**(object as *const *const InstantiationResultResolverVtable)).on_instantiation_failed)(
-                object,
-                rt::same_bytes(exception),
-            );
+            InstantiationResultResolver::on_instantiation_failed(resolver.arrow(), exception);
         } else {
-            let object = resolver.arrow();
-            ((**(object as *const *const InstantiationResultResolverVtable)).on_instantiation_failed)(
-                object,
-                rt::same_bytes(DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_object(
-                    ErrorThrower::reify(thrower),
-                )),
+            InstantiationResultResolver::on_instantiation_failed(
+                resolver.arrow(),
+                DirectHandle::<JSAny>::from_direct_handle_js_object(ErrorThrower::reify(&raw mut thrower)),
             );
         }
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     /// Begin an asynchronous compilation of the given bytes that represent an
     /// encoded Wasm module.
     pub unsafe fn async_compile(
@@ -1916,7 +1970,7 @@ impl WasmEngine {
             AtomicBaseTrue::<i32>::fetch_add(&raw mut (*this).next_compilation_id.base, 1, MEMORY_ORDER_SEQ_CST);
         if FlagValues::WASM_JITLESS.to_bool() {
             // Asynchronous compilation disabled; fall back on synchronous compilation.
-            rt::object!(thrower = ErrorThrower::construct(isolate, api_method_name_for_errors));
+            rt::scoped!(ErrorThrower, thrower = ErrorThrower::new(isolate, api_method_name_for_errors));
             let module_object: MaybeDirectHandle<WasmModuleObject> = {
                 rt::temp!(t, CompileTimeImports);
                 rt::temp!(t_2, UniqueArray<u8, *const u8>);
@@ -1926,31 +1980,24 @@ impl WasmEngine {
                     isolate,
                     enabled,
                     t.live(),
-                    thrower,
+                    &raw mut thrower,
                     {
                         UniqueArray::<u8, *const u8>::construct(t_2.p(), bytes);
                         t_2.live()
                     },
-                    basic_string_view::<i8, CharTraitsI8>::new(),
+                    string_view::new(),
                     MaybeDirectHandle::<Map>::new(),
                 )
             };
-            if ErrorThrower::error(thrower) {
-                let object = resolver.arrow();
-                ((**(object as *const *const CompilationResultResolverVtable)).on_compilation_failed)(
-                    object,
-                    rt::same_bytes(DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_object(
-                        ErrorThrower::reify(thrower),
-                    )),
+            if ErrorThrower::error(&raw const thrower) {
+                CompilationResultResolver::on_compilation_failed(
+                    resolver.arrow(),
+                    DirectHandle::<JSAny>::from_direct_handle_js_object(ErrorThrower::reify(&raw mut thrower)),
                 );
                 return;
             }
             let module = module_object.to_handle_checked();
-            let object = resolver.arrow();
-            ((**(object as *const *const CompilationResultResolverVtable)).on_compilation_succeeded)(
-                object,
-                rt::same_bytes(module),
-            );
+            CompilationResultResolver::on_compilation_succeeded(resolver.arrow(), module);
             return;
         }
         // If the --wasm-test-streaming flag is set, we use the streaming compilation
@@ -1958,7 +2005,7 @@ impl WasmEngine {
         // This allows testing the streaming pipeline (which normally depends on the
         // browser's {Response} object for the {WebAssembly.compileStreaming} API)
         // in environments like the d8 shell by manually chunking the provided bytes.
-        if (*V8_FLAGS.p()).wasm_test_streaming.to_bool() {
+        if V8_FLAGS.wasm_test_streaming.to_bool() {
             rt::scoped!(
                 shared_ptr<StreamingDecoder>,
                 streaming_decoder = {
@@ -1975,17 +2022,20 @@ impl WasmEngine {
             );
             StreamingDecoder::initialize_isolate_specific_info(streaming_decoder.arrow(), isolate);
             let rng = Isolate::random_number_generator(isolate);
-            rt::object!(ranges = SmallVectorU8::construct());
+            rt::object!(
+                SmallVector<ConstVector<u8>, 16>,
+                ranges = <SmallVector<ConstVector<u8>, 16>>::construct::<{ INLINE_SIZE_16 }>()
+            );
             if !UniqueArray::<u8, *const u8>::empty(bytes) {
-                SmallVectorU8::push_back(
+                <SmallVector<ConstVector<u8>, 16>>::push_back(
                     ranges,
                     ConstVector::<u8>::from_span(UniqueArray::<u8, *const u8>::as_span(bytes)),
                 );
             }
             // Split into up to 16 ranges (2^4).
             for _ in 0..4i32 {
-                let mut it = SmallVectorU8::begin(ranges);
-                while it != SmallVectorU8::end(ranges) {
+                let mut it = <SmallVector<ConstVector<u8>, 16>>::begin_mut(ranges);
+                while it != <SmallVector<ConstVector<u8>, 16>>::end_mut(ranges) {
                     'next: {
                         let range = *it;
                         if range.size() < 2 || !RandomNumberGenerator::next_bool(rng) {
@@ -1999,13 +2049,17 @@ impl WasmEngine {
                             range.size().wrapping_sub(1) as i32,
                         )) as usize;
                         // Insert first sub-range *before* {it} and make {it} point after it.
-                        it = SmallVectorU8::insert(ranges, it, &range.sub_vector(0, split_point)).add(1);
+                        it = <SmallVector<ConstVector<u8>, 16>>::insert(ranges, it, &range.sub_vector(0, split_point))
+                            .add(1);
                         *it = range.sub_vector_from(split_point);
                     }
                     it = it.add(1);
                 }
             }
-            for range in rt::values(SmallVectorU8::begin(ranges), SmallVectorU8::end(ranges)) {
+            for range in rt::values(
+                <SmallVector<ConstVector<u8>, 16>>::begin_mut(ranges),
+                <SmallVector<ConstVector<u8>, 16>>::end_mut(ranges),
+            ) {
                 StreamingDecoder::on_bytes_received(streaming_decoder.arrow(), range);
             }
             StreamingDecoder::finish(
@@ -2080,7 +2134,7 @@ impl WasmEngine {
         WasmCompilationUnit::compile_wasm_function(
             native_module,
             &raw mut detected,
-            VectorWasmFunction::index_const(
+            vector::<WasmFunction, allocator<WasmFunction>>::index(
                 &raw const (*NativeModule::module(native_module)).functions,
                 function_index as usize,
             ),
@@ -2092,27 +2146,27 @@ impl WasmEngine {
         if FlagValues::WASM_JITLESS.to_bool() {
             return;
         }
-        rt::scoped!(VectorNativeModuleSharedPtrAllocator, native_modules = VectorNativeModuleSharedPtrAllocator::new());
+        rt::scoped!(VectorNativeModuleSharedPtr, native_modules = VectorNativeModuleSharedPtr::new());
         // {mutex} gets taken both here and in {remove_compiled_code} in
         // {add_potentially_dead_code}. Therefore {remove_compiled_code} has to be
         // called outside the lock.
         {
-            let _lock = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
+            let _lock = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
             let isolate_info =
-                (*UnorderedMapIsolateInfo::index_ptr_2(&raw mut (*this).isolates, &raw const isolate)).get();
+                (*UnorderedMapIsolateInfo::index_copy_ptr(&raw mut (*this).isolates, &raw const isolate)).get();
             if (*isolate_info).keep_in_debug_state {
                 return;
             }
             (*isolate_info).keep_in_debug_state = true;
-            let mut begin = UnorderedSetNativeModule::begin(&raw mut (*isolate_info).native_modules);
-            let end = UnorderedSetNativeModule::end(&raw mut (*isolate_info).native_modules);
+            let mut begin = UnorderedSetNativeModule::begin_mut(&raw mut (*isolate_info).native_modules);
+            let end = UnorderedSetNativeModule::end_mut(&raw mut (*isolate_info).native_modules);
             while ne_hash_const_iterator::<*mut NativeModule, *mut NativeModule>(begin, end) {
                 let native_module = *begin.deref();
                 {
                     rt::scoped!(
                         shared_ptr<NativeModule>,
                         shared_ptr = weak_ptr::<NativeModule>::lock(
-                            &raw const (*(*UnorderedMapNativeModuleInfo::index_ptr_2(
+                            &raw const (*(*UnorderedMapNativeModuleInfo::index_copy_ptr(
                                 &raw mut (*this).native_modules,
                                 &raw const native_module
                             ))
@@ -2121,20 +2175,20 @@ impl WasmEngine {
                         )
                     );
                     if shared_ptr.to_bool() {
-                        VectorNativeModuleSharedPtrAllocator::emplace_back_13::<*mut shared_ptr<NativeModule>>(
+                        VectorNativeModuleSharedPtr::emplace_back_10::<*mut shared_ptr<NativeModule>>(
                             &raw mut native_modules,
                             &raw mut shared_ptr,
                         );
                     }
                 }
                 NativeModule::set_debug_state(native_module, DebugState::Debugging);
-                HashConstIteratorNativeModule::inc(&raw mut begin);
+                __hash_const_iterator::<*mut __hash_node<*mut NativeModule, *mut NativeModule>>::inc(&raw mut begin);
             }
         }
         rt::object!(ref_scope = WasmCodeRefScope::construct());
         for native_module in rt::each(
-            VectorNativeModuleSharedPtrAllocator::begin(&raw mut native_modules).__i,
-            VectorNativeModuleSharedPtrAllocator::end(&raw mut native_modules).__i,
+            VectorNativeModuleSharedPtr::begin_mut(&raw mut native_modules).__i,
+            VectorNativeModuleSharedPtr::end_mut(&raw mut native_modules).__i,
         ) {
             NativeModule::remove_compiled_code((*native_module).arrow(), RemoveFilter::RemoveNonDebugCode);
         }
@@ -2144,28 +2198,45 @@ impl WasmEngine {
         // Only trigger recompilation after releasing the mutex, otherwise we risk
         // deadlocks because of lock inversion. The bool tells whether the module
         // needs recompilation for tier up.
-        rt::scoped!(
-            VectorNativeModuleSharedPtrPairAllocator,
-            native_modules = VectorNativeModuleSharedPtrPairAllocator::new()
-        );
+        rt::scoped!(VectorNativeModulePair, native_modules = VectorNativeModulePair::new());
         {
-            let _lock = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
-            (*(*UnorderedMapIsolateInfo::index_ptr_2(&raw mut (*this).isolates, &raw const isolate)).arrow())
+            let _lock = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
+            (*(*UnorderedMapIsolateInfo::index_copy_ptr(&raw mut (*this).isolates, &raw const isolate)).arrow())
                 .keep_in_debug_state = false;
-            let can_remove_debug_code = LeaveDebuggingForIsolateClosure { this_: this };
+            let can_remove_debug_code = move |native_module: *mut NativeModule| -> bool {
+                let range = &raw mut (*(*UnorderedMapNativeModuleInfo::index_copy_ptr(
+                    &raw mut (*this).native_modules,
+                    &raw const native_module,
+                ))
+                .arrow())
+                .isolates;
+                let mut begin = UnorderedSetIsolate::begin_mut(range);
+                let end = UnorderedSetIsolate::end_mut(range);
+                while ne_hash_const_iterator::<*mut Isolate, *mut Isolate>(begin, end) {
+                    let isolate = *begin.deref();
+                    if (*(*UnorderedMapIsolateInfo::index_copy_ptr(&raw mut (*this).isolates, &raw const isolate))
+                        .arrow())
+                    .keep_in_debug_state
+                    {
+                        return false;
+                    }
+                    __hash_const_iterator::<*mut __hash_node<*mut Isolate, *mut Isolate>>::inc(&raw mut begin);
+                }
+                true
+            };
             let range =
-                &raw mut (*(*UnorderedMapIsolateInfo::index_ptr_2(&raw mut (*this).isolates, &raw const isolate))
+                &raw mut (*(*UnorderedMapIsolateInfo::index_copy_ptr(&raw mut (*this).isolates, &raw const isolate))
                     .arrow())
                 .native_modules;
-            let mut begin = UnorderedSetNativeModule::begin(range);
-            let end = UnorderedSetNativeModule::end(range);
+            let mut begin = UnorderedSetNativeModule::begin_mut(range);
+            let end = UnorderedSetNativeModule::end_mut(range);
             while ne_hash_const_iterator::<*mut NativeModule, *mut NativeModule>(begin, end) {
                 'next: {
                     let native_module = *begin.deref();
                     rt::scoped!(
                         shared_ptr<NativeModule>,
                         shared_ptr = weak_ptr::<NativeModule>::lock(
-                            &raw const (*(*UnorderedMapNativeModuleInfo::index_ptr_2(
+                            &raw const (*(*UnorderedMapNativeModuleInfo::index_copy_ptr(
                                 &raw mut (*this).native_modules,
                                 &raw const native_module
                             ))
@@ -2182,24 +2253,23 @@ impl WasmEngine {
                     }
                     // Only start tier-up if no other isolate needs this module in tiered
                     // down state.
-                    let mut remove_debug_code =
-                        LeaveDebuggingForIsolateClosure::call(&raw const can_remove_debug_code, native_module);
+                    let mut remove_debug_code: bool = can_remove_debug_code(native_module);
                     if remove_debug_code {
                         NativeModule::set_debug_state(native_module, DebugState::NotDebugging);
                     }
-                    VectorNativeModuleSharedPtrPairAllocator::emplace_back::<
+                    VectorNativeModulePair::emplace_back::<
                         *mut shared_ptr<NativeModule>,
                         *mut bool,
                         shared_ptr<NativeModule>,
                         *mut bool,
                     >(&raw mut native_modules, &raw mut shared_ptr, &raw mut remove_debug_code);
                 }
-                HashConstIteratorNativeModule::inc(&raw mut begin);
+                __hash_const_iterator::<*mut __hash_node<*mut NativeModule, *mut NativeModule>>::inc(&raw mut begin);
             }
         }
         for entry in rt::each(
-            VectorNativeModuleSharedPtrPairAllocator::begin(&raw mut native_modules).__i,
-            VectorNativeModuleSharedPtrPairAllocator::end(&raw mut native_modules).__i,
+            VectorNativeModulePair::begin_mut(&raw mut native_modules).__i,
+            VectorNativeModulePair::end_mut(&raw mut native_modules).__i,
         ) {
             let native_module = &raw mut (*entry).first;
             let mut remove_debug_code = (*entry).second;
@@ -2215,41 +2285,10 @@ impl WasmEngine {
     }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct LeaveDebuggingForIsolateClosure {
-    pub this_: *mut WasmEngine,
-}
-
-impl LeaveDebuggingForIsolateClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, native_module: *mut NativeModule) -> bool {
-        let range = &raw mut (*(*UnorderedMapNativeModuleInfo::index_ptr_2(
-            &raw mut (*(*this).this_).native_modules,
-            &raw const native_module,
-        ))
-        .arrow())
-        .isolates;
-        let mut begin = UnorderedSetIsolate::begin(range);
-        let end = UnorderedSetIsolate::end(range);
-        while ne_hash_const_iterator::<*mut Isolate, *mut Isolate>(begin, end) {
-            let isolate = *begin.deref();
-            if (*(*UnorderedMapIsolateInfo::index_ptr_2(&raw mut (*(*this).this_).isolates, &raw const isolate))
-                .arrow())
-            .keep_in_debug_state
-            {
-                return false;
-            }
-            HashConstIteratorIsolate::inc(&raw mut begin);
-        }
-        true
-    }
-}
-
 pub unsafe fn create_wasm_script(
     isolate: *mut Isolate,
     mut native_module: shared_ptr<NativeModule>,
-    source_url: basic_string_view<i8, CharTraitsI8>,
+    source_url: string_view,
 ) -> DirectHandle<Script> {
     let _native_module = rt::guard(&raw mut native_module);
     let wire_bytes = NativeModule::wire_bytes(native_module.arrow());
@@ -2271,14 +2310,14 @@ pub unsafe fn create_wasm_script(
         if (*module).name.is_empty() {
             // Build the URL in the form "wasm://wasm/<hash>".
             let url_len = sn_print_f(
-                <span<i8>>::from_array::<array<i8, 32>, 32>(buffer),
+                <span<i8>>::from_array_mut::<array<i8, 32>, 32>(buffer),
                 c"wasm://wasm/%08x".as_ptr(),
                 rt::va!(hash),
             );
             url_str = DirectHandle::<String>::from_handle(
                 Factory::new_string_from_utf8(
                     Isolate::factory(isolate),
-                    basic_string_view::<i8, CharTraitsI8>::with_s(array::<i8, 32>::data(buffer), url_len as usize),
+                    string_view::with_s(array::<i8, 32>::data_mut(buffer), url_len as usize),
                     AllocationType::Old,
                 )
                 .to_handle_checked(),
@@ -2286,7 +2325,7 @@ pub unsafe fn create_wasm_script(
         } else {
             // Build the URL in the form "wasm://wasm/<module name>-<hash>".
             let hash_len =
-                sn_print_f(<span<i8>>::from_array::<array<i8, 32>, 32>(buffer), c"-%08x".as_ptr(), rt::va!(hash));
+                sn_print_f(<span<i8>>::from_array_mut::<array<i8, 32>, 32>(buffer), c"-%08x".as_ptr(), rt::va!(hash));
             let prefix = DirectHandle::<String>::from_handle(Factory::new_string_from_static_chars::<13>(
                 Isolate::factory(isolate),
                 rt::literal(b"wasm://wasm/\0"),
@@ -2297,12 +2336,12 @@ pub unsafe fn create_wasm_script(
                 wire_bytes,
                 (*module).name,
                 InternalizeString::NoInternalize,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false),
+                SharedFlag::new(false),
             );
             let hash_str = DirectHandle::<String>::from_handle(
                 Factory::new_string_from_utf8(
                     Isolate::factory(isolate),
-                    basic_string_view::<i8, CharTraitsI8>::with_s(array::<i8, 32>::data(buffer), hash_len as usize),
+                    string_view::with_s(array::<i8, 32>::data_mut(buffer), hash_len as usize),
                     AllocationType::Young,
                 )
                 .to_handle_checked(),
@@ -2328,14 +2367,14 @@ pub unsafe fn create_wasm_script(
         FactoryBase::<Factory>::undefined_value(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
     );
     if !matches!(
-        (*array::<WasmDebugSymbols, 3>::index_const(
+        (*array::<WasmDebugSymbols, 3>::index(
             &raw const (*module).debug_symbols,
             WasmDebugSymbolsType::SourceMap as usize
         ))
         .type_,
         WasmDebugSymbolsType::None_
     ) {
-        let source_map_symbols = *array::<WasmDebugSymbols, 3>::index_const(
+        let source_map_symbols = *array::<WasmDebugSymbols, 3>::index(
             &raw const (*module).debug_symbols,
             WasmDebugSymbolsType::SourceMap as usize,
         );
@@ -2343,7 +2382,7 @@ pub unsafe fn create_wasm_script(
             ModuleWireBytes::get_name_or_null(&ModuleWireBytes::new(wire_bytes), source_map_symbols.external_url);
         let src_map_str = MaybeDirectHandle::<String>::from_maybe_handle(Factory::new_string_from_utf8(
             Isolate::factory(isolate),
-            basic_string_view::<i8, CharTraitsI8>::with_s(external_url.data(), external_url.size()),
+            string_view::with_s(external_url.data(), external_url.size()),
             AllocationType::Old,
         ));
         source_map_url = DirectHandle::<PrimitiveHeapObject>::from_direct_handle(src_map_str.to_handle_checked());
@@ -2362,10 +2401,9 @@ pub unsafe fn create_wasm_script(
         ));
     let script = DirectHandle::<Script>::from_handle(FactoryBase::<Factory>::new_script(
         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-        DirectHandleUndefinedString::from_handle_undefined(FactoryBase::<Factory>::undefined_value(Isolate::factory(
-            isolate,
-        )
-            as *mut FactoryBase<Factory>)),
+        DirectHandle::<Union<String, Undefined>>::from_handle_undefined(FactoryBase::<Factory>::undefined_value(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+        )),
         ScriptEventType::Create,
     ));
     let raw_script = script.deref();
@@ -2383,7 +2421,7 @@ pub unsafe fn create_wasm_script(
     );
     Script::set_line_ends(
         raw_script.arrow(),
-        TaggedSmiUnionFixedArray::from_tagged_read_only::<FixedArray>(
+        TaggedUnion::<Union<Smi, FixedArray>, TaggedObject>::from_tagged_read_only::<FixedArray>(
             ReadOnlyRoots::from_isolate(isolate).empty_fixed_array(),
         ),
         WriteBarrierMode::SKIP_WRITE_BARRIER,
@@ -2437,7 +2475,7 @@ impl WasmEngine {
         this: *mut Self,
         isolate: *mut Isolate,
         mut shared_native_module: shared_ptr<NativeModule>,
-        source_url: basic_string_view<i8, CharTraitsI8>,
+        source_url: string_view,
     ) -> DirectHandle<WasmModuleObject> {
         let _shared_native_module = rt::guard(&raw mut shared_native_module);
         let native_module = shared_native_module.get();
@@ -2446,12 +2484,14 @@ impl WasmEngine {
         NativeModule::log_wasm_codes(native_module, isolate, script);
         let module_object = WasmModuleObject::make(isolate, script, MaybeDirectHandle::<Map>::new());
         {
-            let _lock = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
-            let isolate_info =
-                (*UnorderedMapIsolateInfo::find(&raw mut (*this).isolates, &raw const isolate).arrow()).second.get();
-            UnorderedSetNativeModule::insert_x(&raw mut (*isolate_info).native_modules, &raw const native_module);
-            UnorderedSetIsolate::insert_x(
-                &raw mut (*(*UnorderedMapNativeModuleInfo::index_ptr_2(
+            let _lock = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
+            let isolate_info = (*UnorderedMapIsolateInfo::find_mut(&raw mut (*this).isolates, &raw const isolate)
+                .arrow())
+            .second
+            .get();
+            UnorderedSetNativeModule::insert_copy(&raw mut (*isolate_info).native_modules, &raw const native_module);
+            UnorderedSetIsolate::insert_copy(
+                &raw mut (*(*UnorderedMapNativeModuleInfo::index_copy_ptr(
                     &raw mut (*this).native_modules,
                     &raw const native_module,
                 ))
@@ -2473,12 +2513,14 @@ impl WasmEngine {
         // Keep the NativeModules alive until after the destructor of the
         // `WasmCodeRefScope`, which still needs to access the code and the
         // NativeModule.
-        rt::scoped!(VectorNativeModuleSharedPtrAllocator, native_modules = VectorNativeModuleSharedPtrAllocator::new());
+        rt::scoped!(VectorNativeModuleSharedPtr, native_modules = VectorNativeModuleSharedPtr::new());
         rt::object!(ref_scope = WasmCodeRefScope::construct());
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
-        let mut begin = UnorderedMapNativeModuleInfo::begin(&raw mut (*this).native_modules);
-        let end = UnorderedMapNativeModuleInfo::end(&raw mut (*this).native_modules);
-        while !unordered_map::eq::<*mut NativeModule, UniquePtrNativeModuleInfo>(begin, end) {
+        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
+        let mut begin = UnorderedMapNativeModuleInfo::begin_mut(&raw mut (*this).native_modules);
+        let end = UnorderedMapNativeModuleInfo::end_mut(&raw mut (*this).native_modules);
+        while !unordered_map::eq::<*mut NativeModule, unique_ptr<NativeModuleInfo, default_delete<NativeModuleInfo>>>(
+            begin, end,
+        ) {
             'next: {
                 let parts = begin.deref();
                 let native_module = &raw const (*parts).first;
@@ -2492,27 +2534,29 @@ impl WasmEngine {
                     break 'next;
                 }
                 NativeModule::remove_compiled_code(*native_module, RemoveFilter::RemoveLiftoffCode);
-                VectorNativeModuleSharedPtrAllocator::emplace_back_13::<*mut shared_ptr<NativeModule>>(
+                VectorNativeModuleSharedPtr::emplace_back_10::<*mut shared_ptr<NativeModule>>(
                     &raw mut native_modules,
                     &raw mut shared,
                 );
             }
-            __hash_map_iterator::<__hash_iterator<*mut HashNodeNativeModuleInfo>>::inc(&raw mut begin);
+            __hash_map_iterator::<__hash_iterator<*mut __hash_node<HashValueTypeNativeModuleInfo, PairNativeModulePtr>>>::inc(&raw mut begin);
         }
     }
 
     /// Returns the code size of all Liftoff compiled functions in all modules.
     pub unsafe fn get_liftoff_code_size_for_testing(this: *mut Self) -> usize {
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
+        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
         let mut codesize_liftoff: usize = 0;
-        let mut begin = UnorderedMapNativeModuleInfo::begin(&raw mut (*this).native_modules);
-        let end = UnorderedMapNativeModuleInfo::end(&raw mut (*this).native_modules);
-        while !unordered_map::eq::<*mut NativeModule, UniquePtrNativeModuleInfo>(begin, end) {
+        let mut begin = UnorderedMapNativeModuleInfo::begin_mut(&raw mut (*this).native_modules);
+        let end = UnorderedMapNativeModuleInfo::end_mut(&raw mut (*this).native_modules);
+        while !unordered_map::eq::<*mut NativeModule, unique_ptr<NativeModuleInfo, default_delete<NativeModuleInfo>>>(
+            begin, end,
+        ) {
             let parts = begin.deref();
             let native_module = &raw const (*parts).first;
             codesize_liftoff =
                 codesize_liftoff.wrapping_add(NativeModule::sum_liftoff_code_size_for_testing(*native_module));
-            __hash_map_iterator::<__hash_iterator<*mut HashNodeNativeModuleInfo>>::inc(&raw mut begin);
+            __hash_map_iterator::<__hash_iterator<*mut __hash_node<HashValueTypeNativeModuleInfo, PairNativeModulePtr>>>::inc(&raw mut begin);
         }
         codesize_liftoff
     }
@@ -2521,7 +2565,7 @@ impl WasmEngine {
     /// so that background compilation jobs can hold on to it while the main thread
     /// shuts down.
     pub unsafe fn get_or_create_turbo_statistics(this: *mut Self) -> shared_ptr<CompilationStatistics> {
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
+        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
         if eq_x::<CompilationStatistics>((*this).compilation_stats, std::ptr::null_mut::<rt::c_void>()) {
             let p = Malloced::operator_new(size_of::<CompilationStatistics>()) as *mut CompilationStatistics;
             *p = rt::zeroed!(CompilationStatistics);
@@ -2533,12 +2577,12 @@ impl WasmEngine {
 
     /// Prints the gathered compilation statistics, then resets them.
     pub unsafe fn dump_and_reset_turbo_statistics(this: *mut Self) {
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
+        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
         if !eq_x::<CompilationStatistics>((*this).compilation_stats, std::ptr::null_mut::<rt::c_void>()) {
             rt::object!(os = StdoutStream::construct());
-            basic_ostream::shl(
+            ostream::shl(
                 print_as_printable_statistics(
-                    os as *mut basic_ostream,
+                    os as *mut ostream,
                     &AsPrintableStatistics {
                         compiler: c"Turbofan Wasm".as_ptr(),
                         s: (*this).compilation_stats.deref(),
@@ -2553,14 +2597,17 @@ impl WasmEngine {
 
     /// Used to redirect tracing output from {stdout} to a file.
     pub unsafe fn get_code_tracer(this: *mut Self) -> *mut CodeTracer {
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
+        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
         if eq_unique_ptr::<CodeTracer, default_delete<CodeTracer>>(
             (*this).code_tracer,
             std::ptr::null_mut::<rt::c_void>(),
         ) {
             let p = Malloced::operator_new(size_of::<CodeTracer>()) as *mut CodeTracer;
             CodeTracer::construct(p, -1);
-            UniquePtrCodeTracer::reset_ptr_6::<Malloced>(&raw mut (*this).code_tracer, p);
+            unique_ptr::<CodeTracer, default_delete<CodeTracer>>::reset_ptr_3::<Malloced>(
+                &raw mut (*this).code_tracer,
+                p,
+            );
         }
         (*this).code_tracer.get()
     }
@@ -2595,13 +2642,13 @@ impl WasmEngine {
             p
         };
         // Pass ownership to the unique_ptr in {async_compile_jobs}.
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
+        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
         {
-            rt::temp!(t, UniquePtrAsyncCompileJob);
-            *t.p() = UniquePtrAsyncCompileJob::with_p(job);
+            rt::temp!(t, unique_ptr<AsyncCompileJob, default_delete<AsyncCompileJob>>);
+            *t.p() = unique_ptr::<AsyncCompileJob, default_delete<AsyncCompileJob>>::with_p(job);
             let a = t.live();
-            UniquePtrAsyncCompileJob::assign_move_unique_ptr_move(
-                UnorderedMapAsyncCompileJob::index_ptr_2(&raw mut (*this).async_compile_jobs, &raw const job),
+            unique_ptr::<AsyncCompileJob, default_delete<AsyncCompileJob>>::assign_move_unique_ptr(
+                UnorderedMapAsyncCompileJob::index_copy_ptr(&raw mut (*this).async_compile_jobs, &raw const job),
                 a,
             );
         }
@@ -2609,16 +2656,22 @@ impl WasmEngine {
     }
 
     /// Remove {job} from the list of active compile jobs.
-    pub unsafe fn remove_compile_job(this: *mut Self, job: *mut AsyncCompileJob) -> UniquePtrAsyncCompileJob {
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
-        let item = UnorderedMapAsyncCompileJob::find(&raw mut (*this).async_compile_jobs, &raw const job);
+    pub unsafe fn remove_compile_job(
+        this: *mut Self,
+        job: *mut AsyncCompileJob,
+    ) -> unique_ptr<AsyncCompileJob, default_delete<AsyncCompileJob>> {
+        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
+        let item = UnorderedMapAsyncCompileJob::find_mut(&raw mut (*this).async_compile_jobs, &raw const job);
         // TODO(https://crbug.com/466449860): Demote to DCHECK once issue is fixed.
-        let _cmp = cmp_ne_impl_3::<
-            __hash_map_iterator<__hash_iterator<*mut HashNodeAsyncCompileJob>>,
-            __hash_iterator<*mut HashNodeAsyncCompileJob>,
-        >(UnorderedMapAsyncCompileJob::end(&raw mut (*this).async_compile_jobs), item);
+        let _cmp = cmp_ne_impl_4::<
+            __hash_map_iterator<
+                __hash_iterator<*mut __hash_node<HashValueTypeAsyncCompileJob, PairAsyncCompileJobConst>>,
+            >,
+            __hash_iterator<*mut __hash_node<HashValueTypeAsyncCompileJob, PairAsyncCompileJobConst>>,
+        >(UnorderedMapAsyncCompileJob::end_mut(&raw mut (*this).async_compile_jobs), item);
         rt::check!(_cmp, v8_fatal, c"async_compile_jobs_.end() != item");
-        let mut result = UniquePtrAsyncCompileJob::new_move(&raw mut (*item.arrow()).second);
+        let mut result =
+            unique_ptr::<AsyncCompileJob, default_delete<AsyncCompileJob>>::new_move(&raw mut (*item.arrow()).second);
         let _result = rt::guard(&raw mut result);
         UnorderedMapAsyncCompileJob::erase(&raw mut (*this).async_compile_jobs, item);
         core::mem::forget(_result);
@@ -2628,15 +2681,19 @@ impl WasmEngine {
     /// Returns true if at least one AsyncCompileJob that belongs to the given
     /// Isolate is currently running.
     pub unsafe fn has_running_compile_job(this: *mut Self, isolate: *mut Isolate) -> bool {
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
-        let mut begin = UnorderedMapAsyncCompileJob::begin(&raw mut (*this).async_compile_jobs);
-        let end = UnorderedMapAsyncCompileJob::end(&raw mut (*this).async_compile_jobs);
-        while !unordered_map::eq::<*mut AsyncCompileJob, UniquePtrAsyncCompileJob>(begin, end) {
+        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
+        let mut begin = UnorderedMapAsyncCompileJob::begin_mut(&raw mut (*this).async_compile_jobs);
+        let end = UnorderedMapAsyncCompileJob::end_mut(&raw mut (*this).async_compile_jobs);
+        while !unordered_map::eq::<*mut AsyncCompileJob, unique_ptr<AsyncCompileJob, default_delete<AsyncCompileJob>>>(
+            begin, end,
+        ) {
             let entry = begin.deref();
             if AsyncCompileJob::isolate((*entry).first) == isolate {
                 return true;
             }
-            __hash_map_iterator::<__hash_iterator<*mut HashNodeAsyncCompileJob>>::inc(&raw mut begin);
+            __hash_map_iterator::<
+                __hash_iterator<*mut __hash_node<HashValueTypeAsyncCompileJob, PairAsyncCompileJobConst>>,
+            >::inc(&raw mut begin);
         }
         false
     }
@@ -2649,11 +2706,11 @@ impl WasmEngine {
         // the mutex, such that deletion can reenter the WasmEngine.
         rt::scoped!(VectorAsyncCompileJob, jobs_to_delete = VectorAsyncCompileJob::new());
         {
-            let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
-            let mut it = UnorderedMapAsyncCompileJob::begin(&raw mut (*this).async_compile_jobs);
-            while !unordered_map::eq::<*mut AsyncCompileJob, UniquePtrAsyncCompileJob>(
+            let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
+            let mut it = UnorderedMapAsyncCompileJob::begin_mut(&raw mut (*this).async_compile_jobs);
+            while !unordered_map::eq::<*mut AsyncCompileJob, unique_ptr<AsyncCompileJob, default_delete<AsyncCompileJob>>>(
                 it,
-                UnorderedMapAsyncCompileJob::end(&raw mut (*this).async_compile_jobs),
+                UnorderedMapAsyncCompileJob::end_mut(&raw mut (*this).async_compile_jobs),
             ) {
                 let mut job_context = DirectHandle::<NativeContext>::new();
                 if AsyncCompileJob::context((*it.arrow()).first).to_handle(&raw mut job_context)
@@ -2664,16 +2721,18 @@ impl WasmEngine {
                     let _cmp =
                         cmp_eq_impl_ptr_5::<Isolate>(Isolate::Current(), AsyncCompileJob::isolate((*it.arrow()).first));
                     rt::check!(_cmp, v8_fatal, c"Isolate::Current() == it->first->isolate()");
-                    VectorAsyncCompileJob::push_back_move(&raw mut jobs_to_delete, &raw mut (*it.arrow()).second);
+                    VectorAsyncCompileJob::push_back(&raw mut jobs_to_delete, &raw mut (*it.arrow()).second);
                     it = UnorderedMapAsyncCompileJob::erase(&raw mut (*this).async_compile_jobs, it);
                 } else {
-                    __hash_map_iterator::<__hash_iterator<*mut HashNodeAsyncCompileJob>>::inc(&raw mut it);
+                    __hash_map_iterator::<
+                        __hash_iterator<*mut __hash_node<HashValueTypeAsyncCompileJob, PairAsyncCompileJobConst>>,
+                    >::inc(&raw mut it);
                 }
             }
         }
         for job in rt::each(
-            VectorAsyncCompileJob::begin(&raw mut jobs_to_delete).__i,
-            VectorAsyncCompileJob::end(&raw mut jobs_to_delete).__i,
+            VectorAsyncCompileJob::begin_mut(&raw mut jobs_to_delete).__i,
+            VectorAsyncCompileJob::end_mut(&raw mut jobs_to_delete).__i,
         ) {
             AsyncCompileJob::prepare_for_removal((*job).arrow());
         }
@@ -2690,42 +2749,44 @@ impl WasmEngine {
         // Under the mutex get all jobs to delete. Then delete them without holding
         // the mutex, such that deletion can reenter the WasmEngine.
         rt::scoped!(VectorAsyncCompileJob, jobs_to_delete = VectorAsyncCompileJob::new());
-        rt::scoped!(VectorNativeModuleWeakPtrAllocator, modules_in_isolate = VectorNativeModuleWeakPtrAllocator::new());
+        rt::scoped!(VectorNativeModuleWeakPtr, modules_in_isolate = VectorNativeModuleWeakPtr::new());
         {
-            let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
-            let mut it = UnorderedMapAsyncCompileJob::begin(&raw mut (*this).async_compile_jobs);
-            while !unordered_map::eq::<*mut AsyncCompileJob, UniquePtrAsyncCompileJob>(
+            let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
+            let mut it = UnorderedMapAsyncCompileJob::begin_mut(&raw mut (*this).async_compile_jobs);
+            while !unordered_map::eq::<*mut AsyncCompileJob, unique_ptr<AsyncCompileJob, default_delete<AsyncCompileJob>>>(
                 it,
-                UnorderedMapAsyncCompileJob::end(&raw mut (*this).async_compile_jobs),
+                UnorderedMapAsyncCompileJob::end_mut(&raw mut (*this).async_compile_jobs),
             ) {
                 if AsyncCompileJob::isolate((*it.arrow()).first) == isolate {
-                    VectorAsyncCompileJob::push_back_move(&raw mut jobs_to_delete, &raw mut (*it.arrow()).second);
+                    VectorAsyncCompileJob::push_back(&raw mut jobs_to_delete, &raw mut (*it.arrow()).second);
                     it = UnorderedMapAsyncCompileJob::erase(&raw mut (*this).async_compile_jobs, it);
                 } else {
-                    __hash_map_iterator::<__hash_iterator<*mut HashNodeAsyncCompileJob>>::inc(&raw mut it);
+                    __hash_map_iterator::<
+                        __hash_iterator<*mut __hash_node<HashValueTypeAsyncCompileJob, PairAsyncCompileJobConst>>,
+                    >::inc(&raw mut it);
                 }
             }
             let isolate_info =
-                (*UnorderedMapIsolateInfo::index_ptr_2(&raw mut (*this).isolates, &raw const isolate)).get();
-            let mut begin = UnorderedSetNativeModule::begin(&raw mut (*isolate_info).native_modules);
-            let end = UnorderedSetNativeModule::end(&raw mut (*isolate_info).native_modules);
+                (*UnorderedMapIsolateInfo::index_copy_ptr(&raw mut (*this).isolates, &raw const isolate)).get();
+            let mut begin = UnorderedSetNativeModule::begin_mut(&raw mut (*isolate_info).native_modules);
+            let end = UnorderedSetNativeModule::end_mut(&raw mut (*isolate_info).native_modules);
             while ne_hash_const_iterator::<*mut NativeModule, *mut NativeModule>(begin, end) {
                 let native_module = *begin.deref();
-                VectorNativeModuleWeakPtrAllocator::emplace_back_8::<weak_ptr<NativeModule>, *mut weak_ptr<NativeModule>>(
+                VectorNativeModuleWeakPtr::emplace_back_15::<weak_ptr<NativeModule>, *mut weak_ptr<NativeModule>>(
                     &raw mut modules_in_isolate,
-                    &raw mut (*(*UnorderedMapNativeModuleInfo::index_ptr_2(
+                    &raw mut (*(*UnorderedMapNativeModuleInfo::index_copy_ptr(
                         &raw mut (*this).native_modules,
                         &raw const native_module,
                     ))
                     .arrow())
                     .weak_ptr,
                 );
-                HashConstIteratorNativeModule::inc(&raw mut begin);
+                __hash_const_iterator::<*mut __hash_node<*mut NativeModule, *mut NativeModule>>::inc(&raw mut begin);
             }
         }
         for job in rt::each(
-            VectorAsyncCompileJob::begin(&raw mut jobs_to_delete).__i,
-            VectorAsyncCompileJob::end(&raw mut jobs_to_delete).__i,
+            VectorAsyncCompileJob::begin_mut(&raw mut jobs_to_delete).__i,
+            VectorAsyncCompileJob::end_mut(&raw mut jobs_to_delete).__i,
         ) {
             AsyncCompileJob::prepare_for_removal((*job).arrow());
         }
@@ -2734,8 +2795,8 @@ impl WasmEngine {
         // particular, this will cancel wrapper compilation which is bound to this
         // isolate (this would be a UAF otherwise).
         for weak_module in rt::each(
-            VectorNativeModuleWeakPtrAllocator::begin(&raw mut modules_in_isolate).__i,
-            VectorNativeModuleWeakPtrAllocator::end(&raw mut modules_in_isolate).__i,
+            VectorNativeModuleWeakPtr::begin_mut(&raw mut modules_in_isolate).__i,
+            VectorNativeModuleWeakPtr::end_mut(&raw mut modules_in_isolate).__i,
         ) {
             {
                 rt::scoped!(shared_ptr<NativeModule>, shared_module = weak_ptr::<NativeModule>::lock(weak_module));
@@ -2755,13 +2816,15 @@ impl WasmEngine {
         {
             // Create the IsolateInfo outside the mutex to reduce the size of the
             // critical section and to avoid lock-order-inversion issues.
-            rt::scoped!(UniquePtrIsolateInfo, isolate_info = make_unique_isolate_info(isolate, log_code));
-            let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
+            rt::scoped!(unique_ptr<IsolateInfo, default_delete<IsolateInfo>>, isolate_info = make_unique_isolate_info(isolate, log_code));
+            let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
             UnorderedMapIsolateInfo::emplace::<
                 *mut *mut Isolate,
-                *mut UniquePtrIsolateInfo,
+                *mut unique_ptr<IsolateInfo, default_delete<IsolateInfo>>,
                 *mut *mut Isolate,
-                UniquePtrIsolateInfo,
+                unique_ptr<IsolateInfo, default_delete<IsolateInfo>>,
+                *mut *mut Isolate,
+                *mut unique_ptr<IsolateInfo, default_delete<IsolateInfo>>,
             >(&raw mut (*this).isolates, &raw mut isolate, &raw mut isolate_info);
             if log_code {
                 AtomicBaseTrue::<usize>::fetch_add(
@@ -2797,7 +2860,7 @@ impl WasmEngine {
         // using sampling based on regular intervals independent of the GC.
         let callback = AddIsolateClosure { _empty: 0 };
         Heap::add_gc_epilogue_callback(
-            Isolate::heap(isolate),
+            Isolate::heap_mut(isolate),
             AddIsolateClosure::to_fn(&raw const callback),
             GC_TYPE_MARK_SWEEP_COMPACT,
             std::ptr::null_mut::<rt::c_void>(),
@@ -2822,6 +2885,7 @@ impl AddIsolateClosure {
         Self::call(std::ptr::null::<Self>(), v8_isolate, type_, flags, data);
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn to_fn(
         this: *const Self,
@@ -2841,17 +2905,17 @@ impl AddIsolateClosure {
         let counters = Isolate::counters(isolate);
         let engine = get_wasm_engine();
         {
-            let _lock = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*engine).mutex));
+            let _lock = rt::scoped(MutexGuard::new(&raw mut (*engine).mutex));
             let range =
-                &raw mut (*(*UnorderedMapIsolateInfo::index_ptr_2(&raw mut (*engine).isolates, &raw const isolate))
+                &raw mut (*(*UnorderedMapIsolateInfo::index_copy_ptr(&raw mut (*engine).isolates, &raw const isolate))
                     .arrow())
                 .native_modules;
-            let mut begin = UnorderedSetNativeModule::begin(range);
-            let end = UnorderedSetNativeModule::end(range);
+            let mut begin = UnorderedSetNativeModule::begin_mut(range);
+            let end = UnorderedSetNativeModule::end_mut(range);
             while ne_hash_const_iterator::<*mut NativeModule, *mut NativeModule>(begin, end) {
                 let native_module = *begin.deref();
                 NativeModule::sample_code_size(native_module, counters);
-                HashConstIteratorNativeModule::inc(&raw mut begin);
+                __hash_const_iterator::<*mut __hash_node<*mut NativeModule, *mut NativeModule>>::inc(&raw mut begin);
             }
         }
         // Also sample overall metadata size (this includes the metadata size of
@@ -2875,35 +2939,49 @@ impl WasmEngine {
         // down, so the heap will not do that any more.
         rt::object!(native_modules_with_code_to_log = SetNativeModule::construct());
         rt::object!(code_ref_scope_for_dead_code = WasmCodeRefScope::construct());
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
+        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
         // Lookup the IsolateInfo; do not remove it yet (that happens below).
-        let isolates_it = UnorderedMapIsolateInfo::find(&raw mut (*this).isolates, &raw const isolate);
+        let isolates_it = UnorderedMapIsolateInfo::find_mut(&raw mut (*this).isolates, &raw const isolate);
         let isolate_info = (*isolates_it.arrow()).second.get();
         // Remove the isolate from the per-native-module info, and other cleanup.
-        let mut begin = UnorderedSetNativeModule::begin(&raw mut (*isolate_info).native_modules);
-        let end = UnorderedSetNativeModule::end(&raw mut (*isolate_info).native_modules);
+        let mut begin = UnorderedSetNativeModule::begin_mut(&raw mut (*isolate_info).native_modules);
+        let end = UnorderedSetNativeModule::end_mut(&raw mut (*isolate_info).native_modules);
         while ne_hash_const_iterator::<*mut NativeModule, *mut NativeModule>(begin, end) {
-            let native_module = *begin.deref();
-            let native_module_info =
-                (*UnorderedMapNativeModuleInfo::find(&raw mut (*this).native_modules, &raw const native_module)
-                    .arrow())
+            {
+                let native_module = *begin.deref();
+                let native_module_info = (*UnorderedMapNativeModuleInfo::find_mut(
+                    &raw mut (*this).native_modules,
+                    &raw const native_module,
+                )
+                .arrow())
                 .second
                 .get();
-            // Check that the {NativeModule::log_code} field has the expected value,
-            // and update if the dying isolate was the last one with code logging
-            // enabled.
-            let has_isolate_with_code_logging = WasmEngineRemoveIsolateClosure_2 { this_: this, native_module_info };
-            UnorderedSetIsolate::erase_k(&raw mut (*native_module_info).isolates, &raw const isolate);
-            if NativeModule::log_code(native_module)
-                && !WasmEngineRemoveIsolateClosure_2::call(&raw const has_isolate_with_code_logging)
-            {
-                NativeModule::disable_code_logging(native_module);
+                // Check that the {NativeModule::log_code} field has the expected value,
+                // and update if the dying isolate was the last one with code logging
+                // enabled.
+                let has_isolate_with_code_logging = move || {
+                    any_of_isolate(
+                        UnorderedSetIsolate::begin_mut(&raw mut (*native_module_info).isolates),
+                        UnorderedSetIsolate::end_mut(&raw mut (*native_module_info).isolates),
+                        move |isolate: *mut Isolate| {
+                            (*(*UnorderedMapIsolateInfo::find_mut(&raw mut (*this).isolates, &raw const isolate)
+                                .arrow())
+                            .second
+                            .arrow())
+                            .log_codes
+                        },
+                    )
+                };
+                UnorderedSetIsolate::erase_k(&raw mut (*native_module_info).isolates, &raw const isolate);
+                if NativeModule::log_code(native_module) && !has_isolate_with_code_logging() {
+                    NativeModule::disable_code_logging(native_module);
+                }
+                // Remove any debug code and other info for this isolate.
+                if NativeModule::has_debug_info(native_module) {
+                    DebugInfo::remove_isolate(NativeModule::get_debug_info(native_module), isolate);
+                }
             }
-            // Remove any debug code and other info for this isolate.
-            if NativeModule::has_debug_info(native_module) {
-                DebugInfo::remove_isolate(NativeModule::get_debug_info(native_module), isolate);
-            }
-            HashConstIteratorNativeModule::inc(&raw mut begin);
+            __hash_const_iterator::<*mut __hash_node<*mut NativeModule, *mut NativeModule>>::inc(&raw mut begin);
         }
         // Abort any outstanding GC.
         if (*this).current_gc_info.to_bool() {
@@ -2912,17 +2990,20 @@ impl WasmEngine {
             }
         }
         // Clear the {code_to_log} map.
-        let mut begin_2 = UnorderedMapCodeToLogPerModule::begin(&raw mut (*isolate_info).code_to_log);
-        let end_2 = UnorderedMapCodeToLogPerModule::end(&raw mut (*isolate_info).code_to_log);
+        let mut begin_2 = UnorderedMapCodeToLogPerModule::begin_mut(&raw mut (*isolate_info).code_to_log);
+        let end_2 = UnorderedMapCodeToLogPerModule::end_mut(&raw mut (*isolate_info).code_to_log);
         while !unordered_map::eq::<*mut NativeModule, CodeToLogPerModule>(begin_2, end_2) {
             let parts = begin_2.deref();
             let code_to_log = &raw mut (*parts).second;
             if !eq_x::<NativeModule>((*code_to_log).native_module, std::ptr::null_mut::<rt::c_void>()) {
-                SetNativeModule::insert_move(native_modules_with_code_to_log, &raw mut (*code_to_log).native_module);
+                SetNativeModule::insert_native_module(
+                    native_modules_with_code_to_log,
+                    &raw mut (*code_to_log).native_module,
+                );
             }
             for code in rt::values(
-                VectorWasmCodePtrAllocator::begin(&raw mut (*code_to_log).code).__i,
-                VectorWasmCodePtrAllocator::end(&raw mut (*code_to_log).code).__i,
+                vector::<*mut WasmCode, allocator<*mut WasmCode>>::begin_mut(&raw mut (*code_to_log).code).__i,
+                vector::<*mut WasmCode, allocator<*mut WasmCode>>::end_mut(&raw mut (*code_to_log).code).__i,
             ) {
                 // Keep a reference in the {code_ref_scope_for_dead_code} such that the
                 // code cannot become dead immediately.
@@ -2942,50 +3023,7 @@ impl WasmEngine {
         }
         UnorderedMapIsolateInfo::erase(&raw mut (*this).isolates, isolates_it);
     }
-}
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct WasmEngineRemoveIsolateClosure_2 {
-    pub this_: *mut WasmEngine,
-    pub native_module_info: *mut NativeModuleInfo,
-}
-
-impl WasmEngineRemoveIsolateClosure_2 {
-    #[inline]
-    pub unsafe fn call(this: *const Self) -> bool {
-        any_of_2::<HashConstIteratorIsolate, WasmEngineRemoveIsolateClosure, *mut __hash_node<*mut Isolate, *mut Isolate>>(
-            UnorderedSetIsolate::begin(&raw mut (*(*this).native_module_info).isolates),
-            UnorderedSetIsolate::end(&raw mut (*(*this).native_module_info).isolates),
-            WasmEngineRemoveIsolateClosure { this_: (*this).this_ },
-        )
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct WasmEngineRemoveIsolateClosure {
-    pub this_: *mut WasmEngine,
-}
-
-impl WasmEngineRemoveIsolateClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, isolate: *mut Isolate) -> bool {
-        (*(*UnorderedMapIsolateInfo::find(&raw mut (*(*this).this_).isolates, &raw const isolate).arrow())
-            .second
-            .arrow())
-        .log_codes
-    }
-}
-
-impl Call<*mut Isolate, bool, 0, (), 0> for WasmEngineRemoveIsolateClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, isolate: *mut Isolate) -> bool {
-        WasmEngineRemoveIsolateClosure::call(this, isolate)
-    }
-}
-
-impl WasmEngine {
     /// Trigger code logging for the given code objects in all Isolates which have
     /// access to the NativeModule containing this code. This method can be called
     /// from background threads.
@@ -2997,11 +3035,11 @@ impl WasmEngine {
         if !NativeModule::log_code(native_module) {
             return;
         }
-        rt::scoped!(VectorTaskRunner, to_schedule = VectorTaskRunner::new());
+        rt::scoped!(vector<PairTaskRunner, allocator<PairTaskRunner>>, to_schedule = vector::<PairTaskRunner, allocator<PairTaskRunner>>::new());
         {
-            let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
+            let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
             let native_module_info =
-                (*UnorderedMapNativeModuleInfo::find(&raw mut (*this).native_modules, &raw const native_module)
+                (*UnorderedMapNativeModuleInfo::find_mut(&raw mut (*this).native_modules, &raw const native_module)
                     .arrow())
                 .second
                 .get();
@@ -3010,23 +3048,23 @@ impl WasmEngine {
                 shared_native_module = weak_ptr::<NativeModule>::lock(&raw const (*native_module_info).weak_ptr)
             );
             // The NativeModule cannot be dying already at this point.
-            let mut begin = UnorderedSetIsolate::begin(&raw mut (*native_module_info).isolates);
-            let end = UnorderedSetIsolate::end(&raw mut (*native_module_info).isolates);
+            let mut begin = UnorderedSetIsolate::begin_mut(&raw mut (*native_module_info).isolates);
+            let end = UnorderedSetIsolate::end_mut(&raw mut (*native_module_info).isolates);
             while ne_hash_const_iterator::<*mut Isolate, *mut Isolate>(begin, end) {
                 'next: {
                     let isolate = *begin.deref();
                     let info =
-                        (*UnorderedMapIsolateInfo::index_ptr_2(&raw mut (*this).isolates, &raw const isolate)).get();
+                        (*UnorderedMapIsolateInfo::index_copy_ptr(&raw mut (*this).isolates, &raw const isolate)).get();
                     if (*info).log_codes == false {
                         break 'next;
                     }
                     let script_it =
-                        UnorderedMapWeakScriptHandle::find_ptr_3(&raw mut (*info).scripts, &raw const native_module);
+                        UnorderedMapWeakScriptHandle::find_mut_ptr(&raw mut (*info).scripts, &raw const native_module);
                     // If the script does not yet exist, logging will happen later. If all
                     // weak handles are cleared already, we also don't need to log any more.
-                    if unordered_map::eq::<*mut NativeModule, VectorWeakScriptHandle>(
+                    if unordered_map::eq::<*mut NativeModule, vector<WeakScriptHandle, allocator<WeakScriptHandle>>>(
                         script_it,
-                        UnorderedMapWeakScriptHandle::end(&raw mut (*info).scripts),
+                        UnorderedMapWeakScriptHandle::end_mut(&raw mut (*info).scripts),
                     ) {
                         break 'next;
                     }
@@ -3035,27 +3073,29 @@ impl WasmEngine {
                     // added code as soon as possible.
                     if UnorderedMapCodeToLogPerModule::empty(&raw const (*info).code_to_log) {
                         StackGuard::request_log_wasm_code(Isolate::stack_guard(isolate));
-                        VectorTaskRunner::emplace_back_24::<
+                        vector::<PairTaskRunner, allocator<PairTaskRunner>>::emplace_back_8::<
                             shared_ptr<TaskRunner>,
-                            *mut UniquePtrLogCodesTask,
+                            *mut unique_ptr<LogCodesTask, default_delete<LogCodesTask>>,
                             *mut shared_ptr<TaskRunner>,
-                            UniquePtrLogCodesTask,
+                            unique_ptr<LogCodesTask, default_delete<LogCodesTask>>,
                         >(
                             &raw mut to_schedule,
                             &raw mut (*info).foreground_task_runner,
                             &mut rt::scoped(make_unique_isolate::<Isolate, LogCodesTask>(isolate)).0,
                         );
                     }
-                    let log_entry =
-                        UnorderedMapCodeToLogPerModule::index(&raw mut (*info).code_to_log, &raw const native_module);
+                    let log_entry = UnorderedMapCodeToLogPerModule::index_copy_2(
+                        &raw mut (*info).code_to_log,
+                        &raw const native_module,
+                    );
                     if !(*log_entry).native_module.to_bool() {
                         <shared_ptr<NativeModule>>::assign(&raw mut (*log_entry).native_module, shared_native_module);
                     }
-                    VectorWasmCodePtrAllocator::insert_with_last_wasm_code(
+                    vector::<*mut WasmCode, allocator<*mut WasmCode>>::insert_copy_with_last_wasm_code(
                         &raw mut (*log_entry).code,
-                        __wrap_iter::<*const *mut WasmCode>::from_ptr(VectorWasmCodePtrAllocator::end(
-                            &raw mut (*log_entry).code,
-                        )),
+                        __wrap_iter::<*const *mut WasmCode>::from_ptr(
+                            vector::<*mut WasmCode, allocator<*mut WasmCode>>::end_mut(&raw mut (*log_entry).code),
+                        ),
                         code_vec.begin(),
                         code_vec.end(),
                     );
@@ -3064,21 +3104,21 @@ impl WasmEngine {
                         WasmCode::inc_ref(code);
                     }
                 }
-                HashConstIteratorIsolate::inc(&raw mut begin);
+                __hash_const_iterator::<*mut __hash_node<*mut Isolate, *mut Isolate>>::inc(&raw mut begin);
             }
         }
-        let mut begin = VectorTaskRunner::begin(&raw mut to_schedule);
-        let end = VectorTaskRunner::end(&raw mut to_schedule);
-        while !eq_wrap_iter::<PairTaskRunnerSharedPtr>(begin, end) {
+        let mut begin = vector::<PairTaskRunner, allocator<PairTaskRunner>>::begin_mut(&raw mut to_schedule);
+        let end = vector::<PairTaskRunner, allocator<PairTaskRunner>>::end_mut(&raw mut to_schedule);
+        while !eq_wrap_iter::<PairTaskRunner>(begin, end) {
             let parts = begin.deref();
             let runner = &raw mut (*parts).first;
             let task = &raw mut (*parts).second;
             TaskRunner::post_task(
                 (*runner).arrow(),
-                UniquePtrTask::from_unique_ptr_log_codes_task(task),
-                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_265_VALUE.p() }),
+                unique_ptr::<Task, default_delete<Task>>::from_unique_ptr_log_codes_task(task),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_266_VALUE.p() }),
             );
-            __wrap_iter::<*mut PairTaskRunnerSharedPtr>::inc_2(&raw mut begin);
+            __wrap_iter::<*mut PairTaskRunner>::inc(&raw mut begin);
         }
     }
 
@@ -3089,19 +3129,22 @@ impl WasmEngine {
     pub unsafe fn log_wrapper_code(this: *mut Self, code: *mut WasmCode) -> bool {
         // Wrappers don't belong to any particular NativeModule.
         // Fast path:
-        if AtomicBaseUsize::load(&raw const (*this).num_isolates_with_code_logging.base.base, MEMORY_ORDER_RELAXED) == 0
+        if __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+            &raw const (*this).num_isolates_with_code_logging.base.base,
+            MEMORY_ORDER_RELAXED,
+        ) == 0
         {
             return false;
         }
-        rt::scoped!(VectorTaskRunner, to_schedule = VectorTaskRunner::new());
+        rt::scoped!(vector<PairTaskRunner, allocator<PairTaskRunner>>, to_schedule = vector::<PairTaskRunner, allocator<PairTaskRunner>>::new());
         let mut did_trigger_code_logging = false;
         {
-            let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
-            let mut begin = UnorderedMapIsolateInfo::begin(&raw mut (*this).isolates);
-            let end = UnorderedMapIsolateInfo::end(&raw mut (*this).isolates);
-            while !unordered_map::eq::<*mut Isolate, UniquePtrIsolateInfo>(begin, end) {
+            let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
+            let mut begin = UnorderedMapIsolateInfo::begin_mut(&raw mut (*this).isolates);
+            let end = UnorderedMapIsolateInfo::end_mut(&raw mut (*this).isolates);
+            while !unordered_map::eq::<*mut Isolate, unique_ptr<IsolateInfo, default_delete<IsolateInfo>>>(begin, end) {
                 'next: {
-                    let entry = begin.deref() as *const pair<*mut Isolate, UniquePtrIsolateInfo>;
+                    let entry = begin.deref() as *const PairIsolateConstIsolateInfo;
                     let isolate = (*entry).first;
                     let info = (*entry).second.get();
                     if (*info).log_codes == false {
@@ -3112,11 +3155,11 @@ impl WasmEngine {
                     // to log the newly added code as soon as possible.
                     if UnorderedMapCodeToLogPerModule::empty(&raw const (*info).code_to_log) {
                         StackGuard::request_log_wasm_code(Isolate::stack_guard(isolate));
-                        VectorTaskRunner::emplace_back_24::<
+                        vector::<PairTaskRunner, allocator<PairTaskRunner>>::emplace_back_8::<
                             shared_ptr<TaskRunner>,
-                            *mut UniquePtrLogCodesTask,
+                            *mut unique_ptr<LogCodesTask, default_delete<LogCodesTask>>,
                             *mut shared_ptr<TaskRunner>,
-                            UniquePtrLogCodesTask,
+                            unique_ptr<LogCodesTask, default_delete<LogCodesTask>>,
                         >(
                             &raw mut to_schedule,
                             &raw mut (*info).foreground_task_runner,
@@ -3124,31 +3167,33 @@ impl WasmEngine {
                         );
                     }
                     // Pass nullptr as NativeModule* for wrapper code.
-                    let log_entry = UnorderedMapCodeToLogPerModule::index_move(
+                    let log_entry = UnorderedMapCodeToLogPerModule::index(
                         &raw mut (*info).code_to_log,
                         &mut std::ptr::null_mut::<NativeModule>(),
                     );
-                    VectorWasmCodePtrAllocator::push_back(&raw mut (*log_entry).code, code);
+                    vector::<*mut WasmCode, allocator<*mut WasmCode>>::push_back_copy(&raw mut (*log_entry).code, code);
                     // Increment the reference count for the added {log_entry.code} entry.
                     // TODO(jkummerow): It might be nice to have a custom smart pointer
                     // that manages updating the refcount for the WasmCode it holds.
                     WasmCode::inc_ref(code);
                 }
-                __hash_map_iterator::<__hash_iterator<*mut HashNodeIsolateInfo>>::inc(&raw mut begin);
+                __hash_map_iterator::<
+                    __hash_iterator<*mut __hash_node<HashValueTypeIsolateInfo, PairIsolateConstIsolateInfo>>,
+                >::inc(&raw mut begin);
             }
         }
-        let mut begin = VectorTaskRunner::begin(&raw mut to_schedule);
-        let end = VectorTaskRunner::end(&raw mut to_schedule);
-        while !eq_wrap_iter::<PairTaskRunnerSharedPtr>(begin, end) {
+        let mut begin = vector::<PairTaskRunner, allocator<PairTaskRunner>>::begin_mut(&raw mut to_schedule);
+        let end = vector::<PairTaskRunner, allocator<PairTaskRunner>>::end_mut(&raw mut to_schedule);
+        while !eq_wrap_iter::<PairTaskRunner>(begin, end) {
             let parts = begin.deref();
             let runner = &raw mut (*parts).first;
             let task = &raw mut (*parts).second;
             TaskRunner::post_task(
                 (*runner).arrow(),
-                UniquePtrTask::from_unique_ptr_log_codes_task(task),
+                unique_ptr::<Task, default_delete<Task>>::from_unique_ptr_log_codes_task(task),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_731_VALUE.p() }),
             );
-            __wrap_iter::<*mut PairTaskRunnerSharedPtr>::inc_2(&raw mut begin);
+            __wrap_iter::<*mut PairTaskRunner>::inc(&raw mut begin);
         }
         did_trigger_code_logging
     }
@@ -3157,8 +3202,8 @@ impl WasmEngine {
     /// enabled if {WasmCode::should_be_logged(Isolate*)} returns true during
     /// {add_isolate}.
     pub unsafe fn enable_code_logging(this: *mut Self, isolate: *mut Isolate) {
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
-        let it = UnorderedMapIsolateInfo::find(&raw mut (*this).isolates, &raw const isolate);
+        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
+        let it = UnorderedMapIsolateInfo::find_mut(&raw mut (*this).isolates, &raw const isolate);
         let info = (*it.arrow()).second.get();
         if (*info).log_codes {
             return;
@@ -3171,12 +3216,12 @@ impl WasmEngine {
         );
         // Also set {NativeModule::log_code} for all native modules currently used by
         // this isolate.
-        let mut begin = UnorderedSetNativeModule::begin(&raw mut (*info).native_modules);
-        let end = UnorderedSetNativeModule::end(&raw mut (*info).native_modules);
+        let mut begin = UnorderedSetNativeModule::begin_mut(&raw mut (*info).native_modules);
+        let end = UnorderedSetNativeModule::end_mut(&raw mut (*info).native_modules);
         while ne_hash_const_iterator::<*mut NativeModule, *mut NativeModule>(begin, end) {
             let native_module = *begin.deref();
             NativeModule::enable_code_logging(native_module);
-            HashConstIteratorNativeModule::inc(&raw mut begin);
+            __hash_const_iterator::<*mut __hash_node<*mut NativeModule, *mut NativeModule>>::inc(&raw mut begin);
         }
     }
 
@@ -3187,18 +3232,18 @@ impl WasmEngine {
         // the ref count without holding the mutex.
         rt::scoped!(UnorderedMapCodeToLogPerModule, code_to_log_map = UnorderedMapCodeToLogPerModule::new());
         {
-            let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
+            let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
             UnorderedMapCodeToLogPerModule::swap(
                 &raw mut code_to_log_map,
-                &raw mut (*(*UnorderedMapIsolateInfo::index_ptr_2(&raw mut (*this).isolates, &raw const isolate))
+                &raw mut (*(*UnorderedMapIsolateInfo::index_copy_ptr(&raw mut (*this).isolates, &raw const isolate))
                     .arrow())
                 .code_to_log,
             );
         }
         // Check again whether we still need to log code.
         let should_log = WasmCode::should_be_logged(isolate);
-        let mut begin = UnorderedMapCodeToLogPerModule::begin(&raw mut code_to_log_map);
-        let end = UnorderedMapCodeToLogPerModule::end(&raw mut code_to_log_map);
+        let mut begin = UnorderedMapCodeToLogPerModule::begin_mut(&raw mut code_to_log_map);
+        let end = UnorderedMapCodeToLogPerModule::end_mut(&raw mut code_to_log_map);
         while !unordered_map::eq::<*mut NativeModule, CodeToLogPerModule>(begin, end) {
             let parts = begin.deref();
             let native_module = &raw const (*parts).first;
@@ -3206,48 +3251,50 @@ impl WasmEngine {
             if should_log {
                 if (*native_module).is_null() {
                     for code in rt::values(
-                        VectorWasmCodePtrAllocator::begin(&raw mut (*code_to_log).code).__i,
-                        VectorWasmCodePtrAllocator::end(&raw mut (*code_to_log).code).__i,
+                        vector::<*mut WasmCode, allocator<*mut WasmCode>>::begin_mut(&raw mut (*code_to_log).code).__i,
+                        vector::<*mut WasmCode, allocator<*mut WasmCode>>::end_mut(&raw mut (*code_to_log).code).__i,
                     ) {
                         WasmCode::log_code(code, isolate, rt::EMPTY.as_ptr(), -1);
                     }
                 } else {
-                    rt::object!(SmallVector<LogOutstandingCodesForIsolateScriptData, 2>, scripts = <SmallVector<LogOutstandingCodesForIsolateScriptData, 2>>::construct_2());
+                    rt::object!(SmallVector<LogOutstandingCodesForIsolateScriptData, 2>, scripts = <SmallVector<LogOutstandingCodesForIsolateScriptData, 2>>::construct::<{ INLINE_SIZE_2 }>());
                     {
-                        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
-                        let isolate_scripts = &raw mut (*(*UnorderedMapIsolateInfo::index_ptr_2(
+                        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
+                        let isolate_scripts = &raw mut (*(*UnorderedMapIsolateInfo::index_copy_ptr(
                             &raw mut (*this).isolates,
                             &raw const isolate,
                         ))
                         .arrow())
                         .scripts;
-                        let scripts_it = UnorderedMapWeakScriptHandle::find_ptr_3(isolate_scripts, native_module);
-                        if !unordered_map::eq::<*mut NativeModule, VectorWeakScriptHandle>(
+                        let scripts_it = UnorderedMapWeakScriptHandle::find_mut_ptr(isolate_scripts, native_module);
+                        if !unordered_map::eq::<*mut NativeModule, vector<WeakScriptHandle, allocator<WeakScriptHandle>>>(
                             scripts_it,
-                            UnorderedMapWeakScriptHandle::end(isolate_scripts),
+                            UnorderedMapWeakScriptHandle::end_mut(isolate_scripts),
                         ) {
                             let range = &raw mut (*scripts_it.arrow()).second;
                             for handle in rt::each(
-                                VectorWeakScriptHandle::begin(range).__i,
-                                VectorWeakScriptHandle::end(range).__i,
+                                vector::<WeakScriptHandle, allocator<WeakScriptHandle>>::begin_mut(range).__i,
+                                vector::<WeakScriptHandle, allocator<WeakScriptHandle>>::end_mut(range).__i,
                             ) {
                                 <SmallVector<LogOutstandingCodesForIsolateScriptData, 2>>::push_back_script_data(
                                     scripts,
                                     LogOutstandingCodesForIsolateScriptData {
                                         script_id: WeakScriptHandle::script_id(handle),
-                                        source_url: SharedPtrI8::new_copy(*WeakScriptHandle::source_url(handle)),
+                                        source_url: shared_ptr::<[i8; 0], *const i8>::new_copy(
+                                            *WeakScriptHandle::source_url(handle),
+                                        ),
                                     },
                                 );
                             }
                         }
                     }
                     for code in rt::values(
-                        VectorWasmCodePtrAllocator::begin(&raw mut (*code_to_log).code).__i,
-                        VectorWasmCodePtrAllocator::end(&raw mut (*code_to_log).code).__i,
+                        vector::<*mut WasmCode, allocator<*mut WasmCode>>::begin_mut(&raw mut (*code_to_log).code).__i,
+                        vector::<*mut WasmCode, allocator<*mut WasmCode>>::end_mut(&raw mut (*code_to_log).code).__i,
                     ) {
                         for script in rt::each(
-                            <SmallVector<LogOutstandingCodesForIsolateScriptData, 2>>::begin(scripts),
-                            <SmallVector<LogOutstandingCodesForIsolateScriptData, 2>>::end(scripts),
+                            <SmallVector<LogOutstandingCodesForIsolateScriptData, 2>>::begin_mut(scripts),
+                            <SmallVector<LogOutstandingCodesForIsolateScriptData, 2>>::end_mut(scripts),
                         ) {
                             WasmCode::log_code(code, isolate, (*script).source_url.get(), (*script).script_id);
                         }
@@ -3255,8 +3302,10 @@ impl WasmEngine {
                 }
             }
             WasmCode::decrement_ref_count(
-                vector_of::<VectorWasmCodePtrAllocator, *mut WasmCode>(&raw mut (*code_to_log).code)
-                    .to_wasm_code_ptr_vector(),
+                vector_of::<vector<*mut WasmCode, allocator<*mut WasmCode>>, *mut WasmCode>(
+                    &raw mut (*code_to_log).code,
+                )
+                .to_wasm_code_ptr_vector(),
             );
             __hash_map_iterator::<__hash_iterator<*mut HashNodeCodeToLogPerModule>>::inc(&raw mut begin);
         }
@@ -3267,17 +3316,20 @@ impl WasmEngine {
 #[derive(Clone, Copy)]
 pub struct LogOutstandingCodesForIsolateScriptData {
     pub script_id: i32,
-    pub source_url: SharedPtrI8,
+    pub source_url: shared_ptr<[i8; 0], *const i8>,
 }
 
 impl LogOutstandingCodesForIsolateScriptData {
     #[inline]
-    pub unsafe fn new_move(p1: *mut Self) -> Self {
-        Self { script_id: (*p1).script_id, source_url: SharedPtrI8::new_move_move(&raw mut (*p1).source_url) }
+    pub unsafe fn new_move(other: *mut Self) -> Self {
+        Self {
+            script_id: (*other).script_id,
+            source_url: shared_ptr::<[i8; 0], *const i8>::new_move(&raw mut (*other).source_url),
+        }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { SharedPtrI8::destroy(&raw mut (*this).source_url); }
+    pub unsafe fn destroy(this: *mut Self) { shared_ptr::<[i8; 0], *const i8>::destroy(&raw mut (*this).source_url); }
 }
 
 impl rt::Destroy for LogOutstandingCodesForIsolateScriptData {
@@ -3287,17 +3339,8 @@ impl rt::Destroy for LogOutstandingCodesForIsolateScriptData {
     }
 }
 
-impl New<*mut LogOutstandingCodesForIsolateScriptData, false, (), (), (), false>
-    for LogOutstandingCodesForIsolateScriptData
-{
-    #[inline(always)]
-    unsafe fn new(p1: *mut Self) -> Self { LogOutstandingCodesForIsolateScriptData::new_move(p1) }
-}
-
-impl Destroy<(), (), (), 0, 0, 0> for LogOutstandingCodesForIsolateScriptData {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { LogOutstandingCodesForIsolateScriptData::destroy(this) }
-}
+rt::forward!(LogOutstandingCodesForIsolateScriptData as NewWithZone<*mut LogOutstandingCodesForIsolateScriptData, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
+rt::forward!(LogOutstandingCodesForIsolateScriptData as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 impl WasmEngine {
     /// Create a new NativeModule and register it for usage in `isolate`.
@@ -3315,18 +3358,14 @@ impl WasmEngine {
         code_size_estimate: usize,
     ) -> shared_ptr<NativeModule> {
         let _module = rt::guard(&raw mut module);
-        let mut native_module: shared_ptr<NativeModule> = {
-            rt::temp!(t, CompileTimeImports);
-            CompileTimeImports::construct_copy(t.p(), compile_imports);
-            Self::new_unowned_native_module(
-                this,
-                enabled_features,
-                detected_features,
-                t.live(),
-                shared_ptr::<WasmModule, *const WasmModule>::new_move_move(&raw mut module),
-                code_size_estimate,
-            )
-        };
+        let mut native_module = Self::new_unowned_native_module(
+            this,
+            enabled_features,
+            detected_features,
+            &mut rt::scoped(CompileTimeImports::new_copy(compile_imports)).0,
+            shared_ptr::<WasmModule, *const WasmModule>::new_move(&raw mut module),
+            code_size_estimate,
+        );
         let _native_module = rt::guard(&raw mut native_module);
         Self::use_native_module_in_isolate(this, native_module.get(), isolate);
         core::mem::forget(_native_module);
@@ -3355,29 +3394,30 @@ impl WasmEngine {
                     t.live()
                 },
                 code_size_estimate,
-                shared_ptr::<WasmModule, *const WasmModule>::new_move_move(&raw mut module),
+                shared_ptr::<WasmModule, *const WasmModule>::new_move(&raw mut module),
             )
         };
         let _native_module = rt::guard(&raw mut native_module);
-        let _lock = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
-        if (*V8_FLAGS.p()).wasm_pgo_to_file.to_bool() {
+        let _lock = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
+        if V8_FLAGS.wasm_pgo_to_file.to_bool() {
             if (*NATIVE_MODULES_KEPT_ALIVE_FOR_PGO.p()).is_null() {
                 *NATIVE_MODULES_KEPT_ALIVE_FOR_PGO.p() = rt::new_at(
-                    rt::operator_new(size_of::<VectorNativeModuleSharedPtrAllocator>())
-                        as *mut VectorNativeModuleSharedPtrAllocator,
-                    VectorNativeModuleSharedPtrAllocator::new(),
+                    rt::operator_new(size_of::<VectorNativeModuleSharedPtr>()) as *mut VectorNativeModuleSharedPtr,
+                    VectorNativeModuleSharedPtr::new(),
                 );
             }
-            VectorNativeModuleSharedPtrAllocator::emplace_back_8::<
-                shared_ptr<NativeModule>,
-                *mut shared_ptr<NativeModule>,
-            >(*NATIVE_MODULES_KEPT_ALIVE_FOR_PGO.p(), &raw mut native_module);
+            VectorNativeModuleSharedPtr::emplace_back_15::<shared_ptr<NativeModule>, *mut shared_ptr<NativeModule>>(
+                *NATIVE_MODULES_KEPT_ALIVE_FOR_PGO.p(),
+                &raw mut native_module,
+            );
         }
-        UnorderedMapNativeModuleInfo::insert_x_native_module_info(
+        UnorderedMapNativeModuleInfo::insert_x_native_module(
             &raw mut (*this).native_modules,
-            &mut rt::scoped(make_pair_move::<*mut NativeModule, UniquePtrNativeModuleInfo>(
-                native_module.get(),
-                &mut rt::scoped(make_unique_native_module_info(native_module)).0,
+            &mut rt::scoped(make_pair_move::<
+                *mut NativeModule,
+                unique_ptr<NativeModuleInfo, default_delete<NativeModuleInfo>>,
+            >(
+                native_module.get(), &mut rt::scoped(make_unique_native_module_info(native_module)).0
             ))
             .0,
         );
@@ -3395,16 +3435,21 @@ impl WasmEngine {
     ) {
         let mut remove_all_code = false;
         {
-            let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
-            let native_module_info =
-                (*UnorderedMapNativeModuleInfo::index_ptr_2(&raw mut (*this).native_modules, &raw const native_module))
-                    .get();
+            let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
+            let native_module_info = (*UnorderedMapNativeModuleInfo::index_copy_ptr(
+                &raw mut (*this).native_modules,
+                &raw const native_module,
+            ))
+            .get();
             let isolate_info =
-                (*UnorderedMapIsolateInfo::index_ptr_2(&raw mut (*this).isolates, &raw const isolate)).get();
+                (*UnorderedMapIsolateInfo::index_copy_ptr(&raw mut (*this).isolates, &raw const isolate)).get();
             let is_first_use_in_isolate =
-                UnorderedSetIsolate::insert_x(&raw mut (*native_module_info).isolates, &raw const isolate).second;
+                UnorderedSetIsolate::insert_copy(&raw mut (*native_module_info).isolates, &raw const isolate).second;
             if is_first_use_in_isolate {
-                UnorderedSetNativeModule::insert_x(&raw mut (*isolate_info).native_modules, &raw const native_module);
+                UnorderedSetNativeModule::insert_copy(
+                    &raw mut (*isolate_info).native_modules,
+                    &raw const native_module,
+                );
                 if (*isolate_info).keep_in_debug_state
                     && matches!(NativeModule::is_in_debug_state(native_module), DebugState::NotDebugging)
                 {
@@ -3544,9 +3589,9 @@ impl WasmEngine {
     }
 
     pub unsafe fn free_native_module(this: *mut Self, native_module: *mut NativeModule) {
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
-        let module = UnorderedMapNativeModuleInfo::find(&raw mut (*this).native_modules, &raw const native_module);
-        let part_of_native_module = FreeNativeModuleClosure { native_module };
+        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
+        let module = UnorderedMapNativeModuleInfo::find_mut(&raw mut (*this).native_modules, &raw const native_module);
+        let part_of_native_module = move |code: *mut WasmCode| WasmCode::native_module(code) == native_module;
         let isolate = Isolate::try_get_current();
         if !isolate.is_null() {
             // Note: instead of failing, this CHECK could also crash if `isolate` was
@@ -3557,11 +3602,11 @@ impl WasmEngine {
             DelayedCounterUpdates::publish(NativeModule::counter_updates(native_module), isolate);
         }
         let range = &raw mut (*(*module.arrow()).second.arrow()).isolates;
-        let mut begin = UnorderedSetIsolate::begin(range);
-        let end = UnorderedSetIsolate::end(range);
-        while ne_hash_const_iterator::<*mut Isolate, *mut Isolate>(begin, end) {
+        let mut begin = UnorderedSetIsolate::begin_mut(range);
+        let end_2 = UnorderedSetIsolate::end_mut(range);
+        while ne_hash_const_iterator::<*mut Isolate, *mut Isolate>(begin, end_2) {
             let isolate = *begin.deref();
-            let info = (*UnorderedMapIsolateInfo::index_ptr_2(&raw mut (*this).isolates, &raw const isolate)).get();
+            let info = (*UnorderedMapIsolateInfo::index_copy_ptr(&raw mut (*this).isolates, &raw const isolate)).get();
             UnorderedSetNativeModule::erase_k(&raw mut (*info).native_modules, &raw const native_module);
             UnorderedMapWeakScriptHandle::erase_k_ptr(&raw mut (*info).scripts, &raw const native_module);
             // Flush the Wasm code lookup cache, since it may refer to some
@@ -3570,18 +3615,18 @@ impl WasmEngine {
             WasmCodeManager::flush_code_lookup_cache(get_wasm_code_manager(), isolate);
             // {CodeToLogPerModule} keeps the NativeModule alive, so if it dies, there
             // can not be any outstanding code to be logged.
-            HashConstIteratorIsolate::inc(&raw mut begin);
+            __hash_const_iterator::<*mut __hash_node<*mut Isolate, *mut Isolate>>::inc(&raw mut begin);
         }
         // If there is a GC running which has references to code contained in the
         // deleted {NativeModule}, remove those references.
         if (*this).current_gc_info.to_bool() {
-            let mut it = UnorderedSetWasmCode::begin(&raw mut (*(*this).current_gc_info.arrow()).dead_code);
-            let end = UnorderedSetWasmCode::end(&raw mut (*(*this).current_gc_info.arrow()).dead_code);
+            let mut it = UnorderedSetWasmCode::begin_mut(&raw mut (*(*this).current_gc_info.arrow()).dead_code);
+            let end = UnorderedSetWasmCode::end_mut(&raw mut (*(*this).current_gc_info.arrow()).dead_code);
             while ne_hash_const_iterator::<*mut WasmCode, *mut WasmCode>(it, end) {
                 if WasmCode::native_module(*it.deref()) == native_module {
                     it = UnorderedSetWasmCode::erase(&raw mut (*(*this).current_gc_info.arrow()).dead_code, it);
                 } else {
-                    HashConstIteratorWasmCode::inc(&raw mut it);
+                    __hash_const_iterator::<*mut __hash_node<*mut WasmCode, *mut WasmCode>>::inc(&raw mut it);
                 }
             }
             trace_code_gc!(
@@ -3596,22 +3641,7 @@ impl WasmEngine {
         NativeModuleCache::erase(&raw mut (*this).native_module_cache, native_module);
         UnorderedMapNativeModuleInfo::erase(&raw mut (*this).native_modules, module);
     }
-}
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct FreeNativeModuleClosure {
-    pub native_module: *mut NativeModule,
-}
-
-impl FreeNativeModuleClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, code: *mut WasmCode) -> bool {
-        WasmCode::native_module(code) == (*this).native_module
-    }
-}
-
-impl WasmEngine {
     /// Called by each Isolate to report its live code for a GC cycle. First
     /// version reports an externally determined set of live code (might be empty),
     /// second version gets live code from the execution stack of that isolate.
@@ -3625,7 +3655,7 @@ impl WasmEngine {
             UnorderedSetWasmCode::size(live_code),
             c"[wasm-gc] Isolate %d reporting %zu live code objects.\n"
         );
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
+        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
         // This report might come in late (note that we trigger both a stack guard and
         // a foreground task). In that case, ignore it.
         if eq_unique_ptr::<CurrentGCInfo, default_delete<CurrentGCInfo>>(
@@ -3641,12 +3671,12 @@ impl WasmEngine {
             Counters::wasm_module_num_triggered_code_gcs(Isolate::counters(isolate)),
             (*(*this).current_gc_info.arrow()).gc_sequence_index as i32,
         );
-        let mut begin = UnorderedSetWasmCode::begin(live_code);
-        let end = UnorderedSetWasmCode::end(live_code);
+        let mut begin = UnorderedSetWasmCode::begin_mut(live_code);
+        let end = UnorderedSetWasmCode::end_mut(live_code);
         while ne_hash_const_iterator::<*mut WasmCode, *mut WasmCode>(begin, end) {
             let code = *begin.deref();
             UnorderedSetWasmCode::erase_k(&raw mut (*(*this).current_gc_info.arrow()).dead_code, &raw const code);
-            HashConstIteratorWasmCode::inc(&raw mut begin);
+            __hash_const_iterator::<*mut __hash_node<*mut WasmCode, *mut WasmCode>>::inc(&raw mut begin);
         }
         Self::potentially_finish_current_gc(this);
     }
@@ -3657,22 +3687,22 @@ pub unsafe fn report_live_code_from_frame_for_gc(
     frame: *mut StackFrame,
     live_wasm_code: *mut UnorderedSetWasmCode,
 ) {
-    if ((**(frame as *const *const StackFrameVtable)).type_)(frame) == StackFrame::WASM {
+    if StackFrame::type_(frame) == StackFrame::WASM {
         let wasm_frame = WasmFrame::cast(frame);
-        let code: *mut WasmCode = WasmFrame::wasm_code(wasm_frame);
-        UnorderedSetWasmCode::insert_x(live_wasm_code, &raw const code);
+        let code = WasmFrame::wasm_code(wasm_frame);
+        UnorderedSetWasmCode::insert_copy(live_wasm_code, &raw const code);
         if WasmCode::is_inspectable(code) {
             let osr_target = *memory::<usize>(
                 StackFrame::fp(wasm_frame as *const StackFrame).wrapping_sub(OSR_TARGET_OFFSET as usize),
             );
             if osr_target != 0 {
                 let osr_code = WasmCodeManager::lookup_code_isolate(get_wasm_code_manager(), isolate, osr_target);
-                UnorderedSetWasmCode::insert_x(live_wasm_code, &raw const osr_code);
+                UnorderedSetWasmCode::insert_copy(live_wasm_code, &raw const osr_code);
             }
         }
-    } else if ((**(frame as *const *const StackFrameVtable)).type_)(frame) == StackFrame::WASM_TO_JS {
+    } else if StackFrame::type_(frame) == StackFrame::WASM_TO_JS {
         UnorderedSetWasmCode::insert(live_wasm_code, &mut WasmFrame::wasm_code(frame as *const WasmFrame));
-    } else if ((**(frame as *const *const StackFrameVtable)).type_)(frame) == StackFrame::WASM_STACK_ENTRY {
+    } else if StackFrame::type_(frame) == StackFrame::WASM_STACK_ENTRY {
         UnorderedSetWasmCode::insert(
             live_wasm_code,
             &mut WasmStackEntryFrame::wasm_code(frame as *mut WasmStackEntryFrame),
@@ -3685,7 +3715,7 @@ impl WasmEngine {
         rt::object!(code_ref_scope = WasmCodeRefScope::construct());
         rt::scoped!(UnorderedSetWasmCode, live_wasm_code = UnorderedSetWasmCode::new());
         let range = Isolate::wasm_stacks(isolate);
-        for stack in rt::each(VectorStackMemory::begin(range).__i, VectorStackMemory::end(range).__i) {
+        for stack in rt::each(VectorStackMemory::begin_mut(range).__i, VectorStackMemory::end_mut(range).__i) {
             if StackMemory::is_active((*stack).arrow()) {
                 // The active stack's jump buffer does not match the current state, use
                 // the thread info below instead.
@@ -3702,7 +3732,7 @@ impl WasmEngine {
                     isolate,
                     (*StackMemory::jmpbuf((*stack).arrow())).pc,
                 );
-                UnorderedSetWasmCode::insert_x(&raw mut live_wasm_code, &raw const stack_entry_wrapper);
+                UnorderedSetWasmCode::insert_copy(&raw mut live_wasm_code, &raw const stack_entry_wrapper);
                 continue;
             }
             {
@@ -3718,7 +3748,7 @@ impl WasmEngine {
             rt::local!(
                 it = StackFrameIterator::construct_with_t_and_first_stack_only(
                     isolate,
-                    Isolate::thread_local_top(isolate),
+                    Isolate::thread_local_top_mut(isolate),
                     FirstStackOnly { _empty: 0 }
                 )
             );
@@ -3738,13 +3768,13 @@ impl WasmEngine {
     /// Add potentially dead code. The occurrence in the set of potentially dead
     /// code counts as a reference, and is decremented on the next GC.
     pub unsafe fn add_potentially_dead_code(this: *mut Self, code: *mut WasmCode) {
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
-        UnorderedSetWasmCode::insert_x(&raw mut (*this).potentially_dead_code, &raw const code);
+        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
+        UnorderedSetWasmCode::insert_copy(&raw mut (*this).potentially_dead_code, &raw const code);
         (*this).new_potentially_dead_code_size =
             (*this).new_potentially_dead_code_size.wrapping_add(WasmCode::instructions(code).size());
-        if (*V8_FLAGS.p()).wasm_code_gc.to_bool() {
+        if V8_FLAGS.wasm_code_gc.to_bool() {
             // Trigger a GC if 64kB plus 10% of committed code are potentially dead.
-            let dead_code_limit: usize = if (*V8_FLAGS.p()).stress_wasm_code_gc.to_bool() {
+            let dead_code_limit: usize = if V8_FLAGS.stress_wasm_code_gc.to_bool() {
                 0
             } else {
                 (64 * KB) as usize + WasmCodeManager::committed_code_space(get_wasm_code_manager()) / 10
@@ -3781,16 +3811,16 @@ impl WasmEngine {
 
     /// Allow tests to trigger a GC independently of adding potentially dead code.
     pub unsafe fn trigger_code_gc_for_testing(this: *mut Self) {
-        if !(*V8_FLAGS.p()).wasm_code_gc.to_bool() {
+        if !V8_FLAGS.wasm_code_gc.to_bool() {
             return;
         }
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
-        if (*V8_FLAGS.p()).trace_wasm_code_gc.to_bool() {
+        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
+        if V8_FLAGS.trace_wasm_code_gc.to_bool() {
             print_f(c"[wasm-gc] Wasm Code GC explicitly requested for testing:\n".as_ptr(), rt::va!());
         }
         if UnorderedSetWasmCode::empty(&raw const (*this).potentially_dead_code) {
             // Let's not waste a GC sequence index when there is no code to free.
-            if (*V8_FLAGS.p()).trace_wasm_code_gc.to_bool() {
+            if V8_FLAGS.trace_wasm_code_gc.to_bool() {
                 print_f(c"[wasm-gc] But there is nothing to do.\n".as_ptr(), rt::va!());
             }
             return;
@@ -3801,31 +3831,32 @@ impl WasmEngine {
     pub unsafe fn free_dead_code(
         this: *mut Self,
         dead_code: *const UnorderedMapWasmCode,
-        dead_import_wrappers: *mut VectorWasmCodePtrAllocator,
-        dead_stack_wrappers: *mut VectorWasmCodePtrAllocator,
+        dead_import_wrappers: *mut vector<*mut WasmCode, allocator<*mut WasmCode>>,
+        dead_stack_wrappers: *mut vector<*mut WasmCode, allocator<*mut WasmCode>>,
     ) {
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
+        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
         Self::free_dead_code_locked(this, dead_code, dead_import_wrappers, dead_stack_wrappers);
     }
 
     pub unsafe fn free_dead_code_locked(
         this: *mut Self,
         dead_code: *const UnorderedMapWasmCode,
-        dead_import_wrappers: *mut VectorWasmCodePtrAllocator,
-        dead_stack_wrappers: *mut VectorWasmCodePtrAllocator,
+        dead_import_wrappers: *mut vector<*mut WasmCode, allocator<*mut WasmCode>>,
+        dead_stack_wrappers: *mut vector<*mut WasmCode, allocator<*mut WasmCode>>,
     ) {
-        let mut begin = UnorderedMapWasmCode::begin_const(dead_code);
-        let end = UnorderedMapWasmCode::end_const(dead_code);
-        while !eq_hash_const_iterator::<*mut NativeModule, VectorWasmCodePtrAllocator>(begin, end) {
+        let mut begin = UnorderedMapWasmCode::begin(dead_code);
+        let end = UnorderedMapWasmCode::end(dead_code);
+        while !eq_hash_const_iterator::<*mut NativeModule, vector<*mut WasmCode, allocator<*mut WasmCode>>>(begin, end)
+        {
             let dead_code_entry = begin.deref();
             let native_module = (*dead_code_entry).first;
             let code_vec = &raw const (*dead_code_entry).second;
-            if (*V8_FLAGS.p()).trace_wasm_code_gc.to_bool() {
+            if V8_FLAGS.trace_wasm_code_gc.to_bool() {
                 print_f(
                     c"[wasm-gc] Freeing %zu code object%s of module %p.\n".as_ptr(),
                     rt::va!(
-                        VectorWasmCodePtrAllocator::size(code_vec),
-                        if VectorWasmCodePtrAllocator::size(code_vec) == 1 {
+                        vector::<*mut WasmCode, allocator<*mut WasmCode>>::size(code_vec),
+                        if vector::<*mut WasmCode, allocator<*mut WasmCode>>::size(code_vec) == 1 {
                             rt::EMPTY.as_ptr()
                         } else {
                             c"s".as_ptr()
@@ -3837,22 +3868,24 @@ impl WasmEngine {
             NativeModule::free_code(
                 native_module,
                 vector_of_2::<
-                    *const VectorWasmCodePtrAllocator,
+                    *const vector<*mut WasmCode, allocator<*mut WasmCode>>,
                     ConstVector<*mut WasmCode>,
                     *const *mut WasmCode,
-                    VectorWasmCodePtrAllocator,
+                    vector<*mut WasmCode, allocator<*mut WasmCode>>,
                 >(code_vec),
             );
-            __hash_map_const_iterator::<__hash_const_iterator<*mut HashNodeWasmCode>>::inc(&raw mut begin);
+            __hash_map_const_iterator::<
+                __hash_const_iterator<*mut __hash_node<HashValueTypeWasmCode, PairNativeModuleConstWasmCode>>,
+            >::inc(&raw mut begin);
         }
-        if VectorWasmCodePtrAllocator::size(dead_import_wrappers) != 0 {
+        if vector::<*mut WasmCode, allocator<*mut WasmCode>>::size(dead_import_wrappers) != 0 {
             trace_code_gc!(
-                VectorWasmCodePtrAllocator::size(dead_import_wrappers),
-                if VectorWasmCodePtrAllocator::size(dead_import_wrappers) == 1 {
+                vector::<*mut WasmCode, allocator<*mut WasmCode>>::size(dead_import_wrappers),
+                (if vector::<*mut WasmCode, allocator<*mut WasmCode>>::size(dead_import_wrappers) == 1 {
                     rt::EMPTY.as_ptr()
                 } else {
                     c"s".as_ptr()
-                },
+                }),
                 c"[wasm-gc] Freeing %zu import wrapper%s.\n"
             );
             <WasmWrapperCache<ImportWrapperCacheKey>>::free(
@@ -3860,14 +3893,14 @@ impl WasmEngine {
                 dead_import_wrappers,
             );
         }
-        if VectorWasmCodePtrAllocator::size(dead_stack_wrappers) != 0 {
+        if vector::<*mut WasmCode, allocator<*mut WasmCode>>::size(dead_stack_wrappers) != 0 {
             trace_code_gc!(
-                VectorWasmCodePtrAllocator::size(dead_stack_wrappers),
-                if VectorWasmCodePtrAllocator::size(dead_stack_wrappers) == 1 {
+                vector::<*mut WasmCode, allocator<*mut WasmCode>>::size(dead_stack_wrappers),
+                (if vector::<*mut WasmCode, allocator<*mut WasmCode>>::size(dead_stack_wrappers) == 1 {
                     rt::EMPTY.as_ptr()
                 } else {
                     c"s".as_ptr()
-                },
+                }),
                 c"[wasm-gc] Freeing %zu stack wrapper%s.\n"
             );
             WasmWrapperCache::<StackEntryWrapperCacheKey, StackEntryWrapperCacheKeyHash>::free(
@@ -3882,36 +3915,42 @@ impl WasmEngine {
         this: *mut Self,
         mut isolate: *mut Isolate,
         native_module: *const shared_ptr<NativeModule>,
-        mut source_url: basic_string_view<i8, CharTraitsI8>,
+        source_url: string_view,
     ) -> DirectHandle<Script> {
         {
-            let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
+            let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
             let scripts =
-                &raw mut (*(*UnorderedMapIsolateInfo::index_ptr_2(&raw mut (*this).isolates, &raw const isolate))
+                &raw mut (*(*UnorderedMapIsolateInfo::index_copy_ptr(&raw mut (*this).isolates, &raw const isolate))
                     .arrow())
                 .scripts;
-            let it = UnorderedMapWeakScriptHandle::find_ptr_3(scripts, &(*native_module).get());
-            if !unordered_map::eq::<*mut NativeModule, VectorWeakScriptHandle>(
+            let it = UnorderedMapWeakScriptHandle::find_mut_ptr(scripts, &(*native_module).get());
+            if !unordered_map::eq::<*mut NativeModule, vector<WeakScriptHandle, allocator<WeakScriptHandle>>>(
                 it,
-                UnorderedMapWeakScriptHandle::end(scripts),
+                UnorderedMapWeakScriptHandle::end_mut(scripts),
             ) {
                 let handles = &raw mut (*it.arrow()).second;
                 let mut matching_script = DirectHandle::<Script>::new();
                 // Remove weak handles for scripts that have been garbage-collected in the
                 // meantime, and in the same pass find a live script with a matching
                 // source URL.
-                erase_if_weak_script_handle(
-                    handles,
-                    GetOrCreateScriptClosure {
-                        matching_script: &raw mut matching_script,
-                        source_url: &raw mut source_url,
-                        isolate: &raw mut isolate,
-                    },
-                );
+                erase_if_weak_script_handle(handles, {
+                    let matching_script = &raw mut matching_script;
+                    let isolate = &raw const isolate;
+                    move |handle: *const WeakScriptHandle| -> bool {
+                        let weak_global_handle = WeakScriptHandle::handle(handle);
+                        if weak_global_handle.is_null() {
+                            return true;
+                        }
+                        if (*matching_script).is_null() && WeakScriptHandle::matches_source_url(handle, source_url) {
+                            *matching_script = DirectHandle::<Script>::make(weak_global_handle.deref(), *isolate);
+                        }
+                        false
+                    }
+                });
                 if !matching_script.is_null() {
                     return matching_script;
                 }
-                if VectorWeakScriptHandle::empty(handles) {
+                if vector::<WeakScriptHandle, allocator<WeakScriptHandle>>::empty(handles) {
                     UnorderedMapWeakScriptHandle::erase(scripts, it);
                 }
             }
@@ -3919,14 +3958,14 @@ impl WasmEngine {
         // Temporarily release the mutex to let the GC collect native modules.
         let mut script = create_wasm_script(isolate, <shared_ptr<NativeModule>>::new_copy(*native_module), source_url);
         {
-            let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
-            let handles = UnorderedMapWeakScriptHandle::index_move(
-                &raw mut (*(*UnorderedMapIsolateInfo::index_ptr_2(&raw mut (*this).isolates, &raw const isolate))
+            let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
+            let handles = UnorderedMapWeakScriptHandle::index(
+                &raw mut (*(*UnorderedMapIsolateInfo::index_copy_ptr(&raw mut (*this).isolates, &raw const isolate))
                     .arrow())
                 .scripts,
                 &mut (*native_module).get(),
             );
-            VectorWeakScriptHandle::emplace_back_23::<
+            vector::<WeakScriptHandle, allocator<WeakScriptHandle>>::emplace_back_7::<
                 DirectHandle<Script>,
                 *mut Isolate,
                 DirectHandle<Script>,
@@ -3935,38 +3974,7 @@ impl WasmEngine {
             script
         }
     }
-}
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct GetOrCreateScriptClosure {
-    pub matching_script: *mut DirectHandle<Script>,
-    pub source_url: *mut basic_string_view<i8, CharTraitsI8>,
-    pub isolate: *mut *mut Isolate,
-}
-
-impl GetOrCreateScriptClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, handle: *const WeakScriptHandle) -> bool {
-        let weak_global_handle = WeakScriptHandle::handle(handle);
-        if weak_global_handle.is_null() {
-            return true;
-        }
-        if (*(*this).matching_script).is_null() && WeakScriptHandle::matches_source_url(handle, *(*this).source_url) {
-            *(*this).matching_script = DirectHandle::<Script>::make(weak_global_handle.deref(), *(*this).isolate);
-        }
-        false
-    }
-}
-
-impl builder::Call<WeakScriptHandle> for GetOrCreateScriptClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, handle: *const WeakScriptHandle) -> bool {
-        GetOrCreateScriptClosure::call(this, handle)
-    }
-}
-
-impl WasmEngine {
     /// Returns a barrier allowing background compile operations if valid and
     /// preventing this object from being destroyed.
     pub unsafe fn get_barrier_for_background_compile(this: *mut Self) -> shared_ptr<OperationsBarrier> {
@@ -3977,43 +3985,45 @@ impl WasmEngine {
         (*this).new_potentially_dead_code_size = 0;
         let p = rt::operator_new(size_of::<CurrentGCInfo>()) as *mut CurrentGCInfo;
         CurrentGCInfo::construct(p, gc_sequence_index);
-        UniquePtrCurrentGCInfo::reset::<()>(&raw mut (*this).current_gc_info, p);
+        unique_ptr::<CurrentGCInfo, default_delete<CurrentGCInfo>>::reset::<()>(&raw mut (*this).current_gc_info, p);
         // Add all potentially dead code to this GC, and trigger a GC task in each
         // known isolate. We can't limit the isolates to those that contributed
         // potentially-dead WasmCode objects, because wrappers don't point back
         // at a NativeModule or Isolate.
-        let mut begin = UnorderedSetWasmCode::begin(&raw mut (*this).potentially_dead_code);
-        let end = UnorderedSetWasmCode::end(&raw mut (*this).potentially_dead_code);
+        let mut begin = UnorderedSetWasmCode::begin_mut(&raw mut (*this).potentially_dead_code);
+        let end = UnorderedSetWasmCode::end_mut(&raw mut (*this).potentially_dead_code);
         while ne_hash_const_iterator::<*mut WasmCode, *mut WasmCode>(begin, end) {
             let code = *begin.deref();
-            UnorderedSetWasmCode::insert_x(&raw mut (*(*this).current_gc_info.arrow()).dead_code, &raw const code);
-            HashConstIteratorWasmCode::inc(&raw mut begin);
+            UnorderedSetWasmCode::insert_copy(&raw mut (*(*this).current_gc_info.arrow()).dead_code, &raw const code);
+            __hash_const_iterator::<*mut __hash_node<*mut WasmCode, *mut WasmCode>>::inc(&raw mut begin);
         }
-        let mut begin_2 = UnorderedMapIsolateInfo::begin(&raw mut (*this).isolates);
-        let end_2 = UnorderedMapIsolateInfo::end(&raw mut (*this).isolates);
-        while !unordered_map::eq::<*mut Isolate, UniquePtrIsolateInfo>(begin_2, end_2) {
-            let entry = begin_2.deref() as *const pair<*mut Isolate, UniquePtrIsolateInfo>;
+        let mut begin_2 = UnorderedMapIsolateInfo::begin_mut(&raw mut (*this).isolates);
+        let end_2 = UnorderedMapIsolateInfo::end_mut(&raw mut (*this).isolates);
+        while !unordered_map::eq::<*mut Isolate, unique_ptr<IsolateInfo, default_delete<IsolateInfo>>>(begin_2, end_2) {
+            let entry = begin_2.deref() as *const PairIsolateConstIsolateInfo;
             let isolate = (*entry).first;
-            let gc_task = UnorderedMapWasmGCForegroundTask::index_ptr_3(
+            let gc_task = UnorderedMapWasmGCForegroundTask::index_copy_ptr_2::<()>(
                 &raw mut (*(*this).current_gc_info.arrow()).outstanding_isolates,
                 &raw const isolate,
             );
             if (*gc_task).is_null() {
-                rt::scoped!(
-                    UniquePtrWasmGCForegroundTask,
-                    new_task = make_unique_isolate::<Isolate, WasmGCForegroundTask>(isolate)
-                );
+                rt::scoped!(unique_ptr<WasmGCForegroundTask, default_delete<WasmGCForegroundTask>>, new_task = make_unique_isolate::<Isolate, WasmGCForegroundTask>(isolate));
                 *gc_task = new_task.get();
                 TaskRunner::post_task(
-                    (*(*UnorderedMapIsolateInfo::index_ptr_2(&raw mut (*this).isolates, &raw const isolate)).arrow())
-                        .foreground_task_runner
-                        .arrow(),
-                    UniquePtrTask::from_unique_ptr_wasm_gc_foreground_task(&raw mut new_task),
-                    SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_365_VALUE.p() }),
+                    (*(*UnorderedMapIsolateInfo::index_copy_ptr(&raw mut (*this).isolates, &raw const isolate))
+                        .arrow())
+                    .foreground_task_runner
+                    .arrow(),
+                    unique_ptr::<Task, default_delete<Task>>::from_unique_ptr_wasm_gc_foreground_task(
+                        &raw mut new_task,
+                    ),
+                    SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_367_VALUE.p() }),
                 );
             }
             StackGuard::request_wasm_code_gc(Isolate::stack_guard(isolate));
-            __hash_map_iterator::<__hash_iterator<*mut HashNodeIsolateInfo>>::inc(&raw mut begin_2);
+            __hash_map_iterator::<
+                __hash_iterator<*mut __hash_node<HashValueTypeIsolateInfo, PairIsolateConstIsolateInfo>>,
+            >::inc(&raw mut begin_2);
         }
         trace_code_gc!(
             (*(*this).current_gc_info.arrow()).gc_sequence_index as i32,
@@ -4053,29 +4063,41 @@ impl WasmEngine {
         // ref count.
         let mut num_freed: usize = 0;
         rt::scoped!(UnorderedMapWasmCode, dead_code = UnorderedMapWasmCode::new());
-        rt::scoped!(VectorWasmCodePtrAllocator, dead_import_wrappers = VectorWasmCodePtrAllocator::new());
-        rt::scoped!(VectorWasmCodePtrAllocator, dead_stack_wrappers = VectorWasmCodePtrAllocator::new());
+        rt::scoped!(
+            vector<*mut WasmCode, allocator<*mut WasmCode>>,
+            dead_import_wrappers = vector::<*mut WasmCode, allocator<*mut WasmCode>>::new()
+        );
+        rt::scoped!(
+            vector<*mut WasmCode, allocator<*mut WasmCode>>,
+            dead_stack_wrappers = vector::<*mut WasmCode, allocator<*mut WasmCode>>::new()
+        );
         let range = &raw mut (*(*this).current_gc_info.arrow()).dead_code;
-        let mut begin = UnorderedSetWasmCode::begin(range);
-        let end = UnorderedSetWasmCode::end(range);
+        let mut begin = UnorderedSetWasmCode::begin_mut(range);
+        let end = UnorderedSetWasmCode::end_mut(range);
         while ne_hash_const_iterator::<*mut WasmCode, *mut WasmCode>(begin, end) {
             let code = *begin.deref();
             UnorderedSetWasmCode::erase_k(&raw mut (*this).potentially_dead_code, &raw const code);
             if WasmCode::dec_ref_on_dead_code(code) {
                 let native_module = WasmCode::native_module(code);
                 if !native_module.is_null() {
-                    VectorWasmCodePtrAllocator::push_back(
-                        UnorderedMapWasmCode::index(&raw mut dead_code, &raw const native_module),
+                    vector::<*mut WasmCode, allocator<*mut WasmCode>>::push_back_copy(
+                        UnorderedMapWasmCode::index_copy_2(&raw mut dead_code, &raw const native_module),
                         code,
                     );
                 } else if matches!(WasmCode::kind(code), WasmCodeKind::WasmStackEntryWrapper) {
-                    VectorWasmCodePtrAllocator::push_back(&raw mut dead_stack_wrappers, code);
+                    vector::<*mut WasmCode, allocator<*mut WasmCode>>::push_back_copy(
+                        &raw mut dead_stack_wrappers,
+                        code,
+                    );
                 } else {
-                    VectorWasmCodePtrAllocator::push_back(&raw mut dead_import_wrappers, code);
+                    vector::<*mut WasmCode, allocator<*mut WasmCode>>::push_back_copy(
+                        &raw mut dead_import_wrappers,
+                        code,
+                    );
                 }
                 num_freed = num_freed.wrapping_add(1);
             }
-            HashConstIteratorWasmCode::inc(&raw mut begin);
+            __hash_const_iterator::<*mut __hash_node<*mut WasmCode, *mut WasmCode>>::inc(&raw mut begin);
         }
         Self::free_dead_code_locked(
             this,
@@ -4089,21 +4111,26 @@ impl WasmEngine {
             c"[wasm-gc] Found %zu dead code objects, freed %zu.\n"
         );
         let next_gc_sequence_index = (*(*this).current_gc_info.arrow()).next_gc_sequence_index;
-        UniquePtrCurrentGCInfo::reset::<()>(&raw mut (*this).current_gc_info, std::ptr::null_mut::<CurrentGCInfo>());
+        unique_ptr::<CurrentGCInfo, default_delete<CurrentGCInfo>>::reset::<()>(
+            &raw mut (*this).current_gc_info,
+            std::ptr::null_mut::<CurrentGCInfo>(),
+        );
         if next_gc_sequence_index != 0 {
             Self::trigger_gc(this, next_gc_sequence_index);
         }
     }
 
     pub unsafe fn decode_all_name_sections(this: *mut Self, target: *mut CanonicalTypeNamesProvider) {
-        let _lock = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
-        let mut begin = UnorderedMapNativeModuleInfo::begin(&raw mut (*this).native_modules);
-        let end = UnorderedMapNativeModuleInfo::end(&raw mut (*this).native_modules);
-        while !unordered_map::eq::<*mut NativeModule, UniquePtrNativeModuleInfo>(begin, end) {
-            let parts = begin.deref() as *const pair<*mut NativeModule, UniquePtrNativeModuleInfo>;
+        let _lock = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
+        let mut begin = UnorderedMapNativeModuleInfo::begin_mut(&raw mut (*this).native_modules);
+        let end = UnorderedMapNativeModuleInfo::end_mut(&raw mut (*this).native_modules);
+        while !unordered_map::eq::<*mut NativeModule, unique_ptr<NativeModuleInfo, default_delete<NativeModuleInfo>>>(
+            begin, end,
+        ) {
+            let parts = begin.deref() as *const PairNativeModulePtr;
             let native_module = &raw const (*parts).first;
             CanonicalTypeNamesProvider::decode_names(target, *native_module);
-            __hash_map_iterator::<__hash_iterator<*mut HashNodeNativeModuleInfo>>::inc(&raw mut begin);
+            __hash_map_iterator::<__hash_iterator<*mut __hash_node<HashValueTypeNativeModuleInfo, PairNativeModulePtr>>>::inc(&raw mut begin);
         }
     }
 
@@ -4118,10 +4145,10 @@ impl WasmEngine {
             &raw const (*this).type_canonicalizer,
         ));
         {
-            let _lock = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*(this as *mut Self)).mutex));
+            let _lock = rt::scoped(MutexGuard::new(&raw mut (*(this as *mut Self)).mutex));
             result = result.wrapping_add(content_size_map_2::<
                 *mut AsyncCompileJob,
-                UniquePtrAsyncCompileJob,
+                unique_ptr<AsyncCompileJob, default_delete<AsyncCompileJob>>,
                 HashPtr<*mut AsyncCompileJob>,
             >(&raw const (*this).async_compile_jobs));
             result = result.wrapping_add(
@@ -4134,16 +4161,19 @@ impl WasmEngine {
             // TODO(14106): Do we care about {compilation_stats}?
             // TODO(14106): Do we care about {code_tracer}?
 
-            result =
-                result.wrapping_add(content_size_map_2::<*mut Isolate, UniquePtrIsolateInfo, HashPtr<*mut Isolate>>(
-                    &raw const (*this).isolates,
-                ));
+            result = result.wrapping_add(content_size_map_2::<
+                *mut Isolate,
+                unique_ptr<IsolateInfo, default_delete<IsolateInfo>>,
+                HashPtr<*mut Isolate>,
+            >(&raw const (*this).isolates));
             result = result.wrapping_add(
                 UnorderedMapIsolateInfo::size(&raw const (*this).isolates).wrapping_mul(size_of::<IsolateInfo>()),
             );
-            let mut begin = UnorderedMapIsolateInfo::begin_const(&raw const (*this).isolates);
-            let end = UnorderedMapIsolateInfo::end_const(&raw const (*this).isolates);
-            while !eq_hash_const_iterator::<*mut Isolate, UniquePtrIsolateInfo>(begin, end) {
+            let mut begin = UnorderedMapIsolateInfo::begin(&raw const (*this).isolates);
+            let end = UnorderedMapIsolateInfo::end(&raw const (*this).isolates);
+            while !eq_hash_const_iterator::<*mut Isolate, unique_ptr<IsolateInfo, default_delete<IsolateInfo>>>(
+                begin, end,
+            ) {
                 let parts = begin.deref();
                 let isolate_info = &raw const (*parts).second;
                 result =
@@ -4152,37 +4182,49 @@ impl WasmEngine {
                     ));
                 result = result.wrapping_add(content_size_map_2::<
                     *mut NativeModule,
-                    VectorWeakScriptHandle,
+                    vector<WeakScriptHandle, allocator<WeakScriptHandle>>,
                     HashPtr<*mut NativeModule>,
                 >(&raw const (*(*isolate_info).arrow()).scripts));
                 let range = &raw mut (*(*isolate_info).arrow()).scripts;
-                let mut begin_2 = UnorderedMapWeakScriptHandle::begin(range);
-                let end_2 = UnorderedMapWeakScriptHandle::end(range);
-                while !unordered_map::eq::<*mut NativeModule, VectorWeakScriptHandle>(begin_2, end_2) {
-                    let parts_2 = begin_2.deref() as *const pair<*mut NativeModule, VectorWeakScriptHandle>;
+                let mut begin_2 = UnorderedMapWeakScriptHandle::begin_mut(range);
+                let end_2 = UnorderedMapWeakScriptHandle::end_mut(range);
+                while !unordered_map::eq::<*mut NativeModule, vector<WeakScriptHandle, allocator<WeakScriptHandle>>>(
+                    begin_2, end_2,
+                ) {
+                    let parts_2 = begin_2.deref() as *const PairNativeModuleConstWeakScriptHandle;
                     let script_handles = &raw const (*parts_2).second;
                     result = result.wrapping_add(content_size::<WeakScriptHandle>(script_handles));
-                    __hash_map_iterator::<__hash_iterator<*mut HashNodeWeakScriptHandle>>::inc(&raw mut begin_2);
+                    __hash_map_iterator::<
+                        __hash_iterator<
+                            *mut __hash_node<HashValueTypeWeakScriptHandle, PairNativeModuleConstWeakScriptHandle>,
+                        >,
+                    >::inc(&raw mut begin_2);
                 }
                 result = result.wrapping_add(content_size_map_2::<
                     *mut NativeModule,
                     CodeToLogPerModule,
                     HashPtr<*mut NativeModule>,
                 >(&raw const (*(*isolate_info).arrow()).code_to_log));
-                __hash_map_const_iterator::<__hash_const_iterator<*mut HashNodeIsolateInfo>>::inc(&raw mut begin);
+                __hash_map_const_iterator::<
+                    __hash_const_iterator<*mut __hash_node<HashValueTypeIsolateInfo, PairIsolateConstIsolateInfo>>,
+                >::inc(&raw mut begin);
             }
             result = result.wrapping_add(content_size_map_2::<
                 *mut NativeModule,
-                UniquePtrNativeModuleInfo,
+                unique_ptr<NativeModuleInfo, default_delete<NativeModuleInfo>>,
                 HashPtr<*mut NativeModule>,
             >(&raw const (*this).native_modules));
             result = result.wrapping_add(
                 UnorderedMapNativeModuleInfo::size(&raw const (*this).native_modules)
                     .wrapping_mul(size_of::<NativeModuleInfo>()),
             );
-            let mut begin_2 = UnorderedMapNativeModuleInfo::begin_const(&raw const (*this).native_modules);
-            let end_2 = UnorderedMapNativeModuleInfo::end_const(&raw const (*this).native_modules);
-            while !eq_hash_const_iterator::<*mut NativeModule, UniquePtrNativeModuleInfo>(begin_2, end_2) {
+            let mut begin_2 = UnorderedMapNativeModuleInfo::begin(&raw const (*this).native_modules);
+            let end_2 = UnorderedMapNativeModuleInfo::end(&raw const (*this).native_modules);
+            while !eq_hash_const_iterator::<
+                *mut NativeModule,
+                unique_ptr<NativeModuleInfo, default_delete<NativeModuleInfo>>,
+            >(begin_2, end_2)
+            {
                 let parts = begin_2.deref();
                 let native_module = &raw const (*parts).first;
                 let native_module_info = &raw const (*parts).second;
@@ -4190,9 +4232,9 @@ impl WasmEngine {
                 result = result.wrapping_add(content_size_unordered_set::<*mut Isolate, HashPtr<*mut Isolate>>(
                     &raw const (*(*native_module_info).arrow()).isolates,
                 ));
-                __hash_map_const_iterator::<__hash_const_iterator<*mut HashNodeNativeModuleInfo>>::inc(
-                    &raw mut begin_2,
-                );
+                __hash_map_const_iterator::<
+                    __hash_const_iterator<*mut __hash_node<HashValueTypeNativeModuleInfo, PairNativeModulePtr>>,
+                >::inc(&raw mut begin_2);
             }
             if (*this).current_gc_info.to_bool() {
                 result = result.wrapping_add(size_of::<CurrentGCInfo>());
@@ -4208,7 +4250,7 @@ impl WasmEngine {
                 ));
             }
         }
-        if (*V8_FLAGS.p()).trace_wasm_offheap_memory.to_bool() {
+        if V8_FLAGS.trace_wasm_offheap_memory.to_bool() {
             print_f(c"WasmEngine: %zu\n".as_ptr(), rt::va!(result));
         }
         result
@@ -4223,7 +4265,10 @@ impl WasmEngine {
     }
 
     pub unsafe fn get_deopts_executed_count(this: *const Self) -> i32 {
-        AtomicBaseI32::load(&raw const (*this).deopts_executed.base.base, memory_order_::RELAXED)
+        __atomic_base::<i32, __cxx_atomic_base_impl<i32>>::load(
+            &raw const (*this).deopts_executed.base.base,
+            memory_order_::RELAXED,
+        )
     }
 
     pub unsafe fn increment_deopts_executed_count(this: *mut Self) -> i32 {
@@ -4318,7 +4363,7 @@ pub unsafe fn max_mem32_pages() -> u32 {
         )
     };
     const { assert!(V8_MAX_WASM_MEMORY32_PAGES <= MAX_UINT32 as usize) };
-    (V8_MAX_WASM_MEMORY32_PAGES as u32).min((*V8_FLAGS.p()).wasm_max_mem_pages.value())
+    (V8_MAX_WASM_MEMORY32_PAGES as u32).min(V8_FLAGS.wasm_max_mem_pages.value())
 }
 
 pub unsafe fn max_mem64_pages() -> u32 {
@@ -4329,17 +4374,15 @@ pub unsafe fn max_mem64_pages() -> u32 {
         )
     };
     const { assert!(V8_MAX_WASM_MEMORY64_PAGES <= MAX_UINT32 as usize) };
-    (V8_MAX_WASM_MEMORY64_PAGES as u32).min((*V8_FLAGS.p()).wasm_max_mem_pages.value())
+    (V8_MAX_WASM_MEMORY64_PAGES as u32).min(V8_FLAGS.wasm_max_mem_pages.value())
 }
 
 /// {max_table_size} is declared in wasm-limits.h.
-pub unsafe fn max_table_size() -> u32 {
-    (V8_MAX_WASM_TABLE_SIZE as u32).min((*V8_FLAGS.p()).wasm_max_table_size.value())
-}
+pub unsafe fn max_table_size() -> u32 { (V8_MAX_WASM_TABLE_SIZE as u32).min(V8_FLAGS.wasm_max_table_size.value()) }
 
 /// {max_table_init_entries} is declared in wasm-limits.h.
 pub unsafe fn max_table_init_entries() -> u32 {
-    (V8_MAX_WASM_TABLE_INIT_ENTRIES as u32).min((*V8_FLAGS.p()).wasm_max_table_size.value())
+    (V8_MAX_WASM_TABLE_INIT_ENTRIES as u32).min(V8_FLAGS.wasm_max_table_size.value())
 }
 
 /// {max_module_size} is declared in wasm-limits.h.
@@ -4349,5 +4392,11 @@ pub unsafe fn max_module_size() -> usize {
     let min: usize = 16;
     let max = V8_MAX_WASM_MODULE_SIZE;
     const { assert!(16 <= V8_MAX_WASM_MODULE_SIZE) };
-    rt::clamp((*V8_FLAGS.p()).wasm_max_module_size.value(), min, max)
+    rt::clamp(V8_FLAGS.wasm_max_module_size.value(), min, max)
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../embed/src/wasm/wasm_engine.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

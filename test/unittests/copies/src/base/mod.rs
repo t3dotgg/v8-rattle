@@ -12,7 +12,6 @@ pub mod logging;
 pub mod macros;
 pub mod memcopy;
 pub mod numerics;
-pub mod overflowing_math;
 pub mod platform;
 pub mod pointer_with_payload;
 pub mod small_map;

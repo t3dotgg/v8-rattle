@@ -16,6 +16,7 @@ pub mod bounded_page_allocator;
 pub mod bounds;
 #[cfg(feature = "v8")]
 pub mod build_config;
+#[cfg(feature = "v8")]
 pub mod container_utils;
 pub mod contextual;
 pub mod cpu;
@@ -26,6 +27,7 @@ pub mod division_by_constant;
 #[cfg(feature = "v8")]
 pub mod doubly_threaded_list;
 pub mod emulated_virtual_address_subspace;
+#[cfg(feature = "v8")]
 pub mod enum_set;
 pub mod file_utils;
 pub mod flags;
@@ -34,7 +36,6 @@ pub mod float16;
 pub mod free_deleter;
 #[cfg(feature = "v8")]
 pub mod functional;
-#[cfg(feature = "v8")]
 pub mod growing_circular_queue;
 pub mod hashing;
 #[cfg(feature = "v8")]
@@ -56,7 +57,7 @@ pub mod numbers;
 #[cfg(feature = "v8")]
 pub mod numerics;
 pub mod once;
-#[cfg(feature = "v8")]
+#[cfg(feature = "unittests")]
 pub mod overflowing_math;
 pub mod page_allocator;
 pub mod platform;
@@ -66,10 +67,8 @@ pub mod region_allocator;
 #[cfg(feature = "v8")]
 pub mod ring_buffer;
 pub mod sanitizer;
-#[cfg(feature = "v8")]
 pub mod small_map;
 pub mod small_vector;
-#[cfg(feature = "v8")]
 pub mod string_format;
 pub mod strings;
 #[cfg(feature = "v8")]
@@ -78,7 +77,6 @@ pub mod synchronization_point_support;
 pub mod sys_info;
 #[cfg(feature = "v8")]
 pub mod template_meta_programming;
-#[cfg(feature = "v8")]
 pub mod template_utils;
 pub mod thread_id;
 #[cfg(feature = "v8")]

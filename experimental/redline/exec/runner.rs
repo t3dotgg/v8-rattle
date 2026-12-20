@@ -4,17 +4,17 @@
 //
 // From experimental/redline/exec/runner.cc, experimental/redline/exec/runner.h
 
-use crate::experimental::fuzztests::modules_fuzztest::Destroy;
 use crate::experimental::redline::base::log::{LogLevel, log, redline_warn, string_printf};
 use crate::experimental::redline::exec::coverage::{CoverageMap, CoverageMapWatch};
 use crate::experimental::redline::exec::execution::{Execution, Outcome, outcome_name};
 use crate::experimental::redline::exec::reprl::{ReprlChild, ReprlChildOptions};
 use crate::experimental::redline::exec::target_options::TargetOptions;
 use crate::imports::usleep;
-use crate::lib::memory::{UniquePtrCoverageMap, UniquePtrReprlChild, UniquePtrScriptRunner};
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::basic_string_view;
-use crate::lib::vector::VectorU32Allocator;
+use crate::include::v8_maybe::Destroy;
+use crate::lib::memory::{allocator, default_delete, unique_ptr};
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
+use crate::lib::vector::vector;
 
 /// One target process plus its coverage bitmap: the unit a worker thread
 /// owns. Runs scripts and reports which edges were new.
@@ -28,8 +28,8 @@ use crate::lib::vector::VectorU32Allocator;
 pub struct ScriptRunner {
     pub options: TargetOptions,
     pub id: i32,
-    pub coverage: UniquePtrCoverageMap,
-    pub child: UniquePtrReprlChild,
+    pub coverage: unique_ptr<CoverageMap, default_delete<CoverageMap>>,
+    pub child: unique_ptr<ReprlChild, default_delete<ReprlChild>>,
     pub stats: ScriptRunnerStats,
     pub initialized: bool,
 }
@@ -40,7 +40,7 @@ pub struct ScriptRunnerResult {
     pub execution: Execution,
     /// Edges that this execution reached for the first time (only filled for
     /// successful executions).
-    pub new_edges: VectorU32Allocator,
+    pub new_edges: vector<u32, allocator<u32>>,
     /// For crashes: whether the crash reached edges no earlier crash reached.
     pub new_crash_edges: bool,
     /// Number of edges set in the bitmap by this execution, whatever the
@@ -67,25 +67,27 @@ pub struct ScriptRunnerStats {
 
 impl ScriptRunnerResult {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Execution::construct(&raw mut (*this).execution);
-        (*this).new_edges = VectorU32Allocator::new();
-        (*this).new_crash_edges = false;
-        (*this).edges_hit = 0;
+    pub unsafe fn new() -> Self {
+        Self {
+            execution: Execution::new(),
+            new_edges: vector::<u32, allocator<u32>>::new(),
+            new_crash_edges: false,
+            edges_hit: 0,
+        }
     }
 
     #[inline]
-    pub unsafe fn assign_move(this: *mut Self, p1: *mut Self) -> *mut Self {
-        Execution::assign_move(&raw mut (*this).execution, &raw mut (*p1).execution);
-        VectorU32Allocator::assign_move(&raw mut (*this).new_edges, &raw mut (*p1).new_edges);
-        (*this).new_crash_edges = (*p1).new_crash_edges;
-        (*this).edges_hit = (*p1).edges_hit;
+    pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
+        Execution::assign_move(&raw mut (*this).execution, &raw mut (*other).execution);
+        vector::<u32, allocator<u32>>::assign_move(&raw mut (*this).new_edges, &raw mut (*other).new_edges);
+        (*this).new_crash_edges = (*other).new_crash_edges;
+        (*this).edges_hit = (*other).edges_hit;
         this
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        VectorU32Allocator::destroy(&raw mut (*this).new_edges);
+        vector::<u32, allocator<u32>>::destroy(&raw mut (*this).new_edges);
         Execution::destroy(&raw mut (*this).execution);
     }
 }
@@ -126,29 +128,29 @@ impl ScriptRunner {
     pub unsafe fn create(
         options: *const TargetOptions,
         id: i32,
-        error: *mut basic_string<i8>,
-    ) -> UniquePtrScriptRunner {
-        rt::scoped!(
-            UniquePtrScriptRunner,
-            runner = {
-                rt::temp!(t, TargetOptions);
-                let p = rt::operator_new(size_of::<Self>()) as *mut Self;
-                TargetOptions::construct_copy(t.p(), options);
-                Self::construct(p, t.live(), id);
-                UniquePtrScriptRunner::with_p(p)
-            }
-        );
+        error: *mut string,
+    ) -> unique_ptr<Self, default_delete<Self>> {
+        rt::scoped!(unique_ptr<Self, default_delete<Self>>, runner = {
+            rt::temp!(t, TargetOptions);
+            let p = rt::operator_new(size_of::<Self>()) as *mut Self;
+            TargetOptions::construct_copy(t.p(), options);
+            Self::construct(p, t.live(), id);
+            unique_ptr::<Self, default_delete<Self>>::with_p(p)
+        });
         {
-            rt::temp!(t, UniquePtrCoverageMap);
+            rt::temp!(t, unique_ptr<CoverageMap, default_delete<CoverageMap>>);
             *t.p() = CoverageMap::create(id, error);
             let a = t.live();
-            UniquePtrCoverageMap::assign_move_unique_ptr_move(&raw mut (*runner.arrow()).coverage, a);
+            unique_ptr::<CoverageMap, default_delete<CoverageMap>>::assign_move_unique_ptr(
+                &raw mut (*runner.arrow()).coverage,
+                a,
+            );
         }
         if !(*runner.arrow()).coverage.to_bool() {
-            return UniquePtrScriptRunner::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
+            return unique_ptr::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
         }
         rt::scoped!(CoverageMapWatch, watch = CoverageMapWatch::new());
-        VectorU32Allocator::assign_x(&raw mut watch.edges, &raw const (*options).watch_edges);
+        vector::<u32, allocator<u32>>::assign_x(&raw mut watch.edges, &raw const (*options).watch_edges);
         watch.optimized = (*options).watch_optimized;
         CoverageMap::set_watch(
             (*runner.arrow()).coverage.arrow(),
@@ -156,75 +158,71 @@ impl ScriptRunner {
         );
         {
             rt::temp!(t, ReprlChildOptions);
-            rt::temp!(t_2, UniquePtrReprlChild);
+            rt::temp!(t_2, unique_ptr<ReprlChild, default_delete<ReprlChild>>);
             TargetOptions::to_reprl_options(t.p(), options, CoverageMap::shm_name((*runner.arrow()).coverage.arrow()));
             *t_2.p() = ReprlChild::create(t.live(), error);
             let a = t_2.live();
-            UniquePtrReprlChild::assign_move_unique_ptr_move(&raw mut (*runner.arrow()).child, a);
+            unique_ptr::<ReprlChild, default_delete<ReprlChild>>::assign_move_unique_ptr(
+                &raw mut (*runner.arrow()).child,
+                a,
+            );
         }
         if !(*runner.arrow()).child.to_bool() {
-            return UniquePtrScriptRunner::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
+            return unique_ptr::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
         }
-        UniquePtrScriptRunner::new_move(&raw mut runner)
+        unique_ptr::new_move(&raw mut runner)
     }
 
     pub unsafe fn construct(this: *mut Self, options: *mut TargetOptions, id: i32) {
         TargetOptions::construct_move(&raw mut (*this).options, options);
         (*this).id = id;
-        (*this).coverage = UniquePtrCoverageMap::new();
-        (*this).child = UniquePtrReprlChild::new();
+        (*this).coverage = unique_ptr::<CoverageMap, default_delete<CoverageMap>>::new();
+        (*this).child = unique_ptr::<ReprlChild, default_delete<ReprlChild>>::new();
         (*this).stats = ScriptRunnerStats::new();
         (*this).initialized = false;
     }
 
     pub unsafe fn destroy(this: *mut Self) {
-        UniquePtrReprlChild::destroy_2::<()>(&raw mut (*this).child);
-        UniquePtrCoverageMap::destroy_2::<()>(&raw mut (*this).coverage);
+        unique_ptr::<ReprlChild, default_delete<ReprlChild>>::destroy_2::<()>(&raw mut (*this).child);
+        unique_ptr::<CoverageMap, default_delete<CoverageMap>>::destroy_2::<()>(&raw mut (*this).coverage);
         TargetOptions::destroy(&raw mut (*this).options);
     }
 }
 
-impl Destroy<(), (), (), 0, 0, 0> for ScriptRunner {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { ScriptRunner::destroy(this) }
-}
+rt::forward!(ScriptRunner as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 impl ScriptRunner {
     /// Starts the target, verifies the REPRL handshake and that the target
     /// publishes coverage information. Must be called once before Run().
-    pub unsafe fn initialize(this: *mut Self, error: *mut basic_string<i8>) -> bool {
+    pub unsafe fn initialize(this: *mut Self, error: *mut string) -> bool {
         if (*this).initialized {
             return true;
         }
         // An empty script lets the target start up and publish its edge count.
-        rt::object!(execution = Execution::construct());
+        rt::scoped!(Execution, execution = Execution::new());
         if !ReprlChild::execute(
             (*this).child.arrow(),
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: rt::EMPTY.as_ptr(),
-                __size: 0,
-                _of: std::marker::PhantomData,
-            },
+            string_view { __data: rt::EMPTY.as_ptr(), __size: 0, _of: std::marker::PhantomData },
             (*this).options.timeout_us,
-            execution,
+            &raw mut execution,
             error,
         ) {
             return false;
         }
-        if !Execution::succeeded(execution) {
+        if !Execution::succeeded(&raw const execution) {
             {
-                rt::temp!(t, basic_string<i8>);
+                rt::temp!(t, string);
                 string_printf(
                     t.p(),
                     c"The target cannot even run an empty script (%s, exit code %d, signal %d). stderr: %s".as_ptr(),
                     rt::va!(
-                        outcome_name((*execution).outcome),
-                        (*execution).exit_code,
-                        (*execution).signal,
-                        <basic_string<i8>>::c_str(&raw const (*execution).stderr_output)
+                        outcome_name(execution.outcome),
+                        execution.exit_code,
+                        execution.signal,
+                        string::c_str(&raw const execution.stderr_output)
                     ),
                 );
-                <basic_string<i8>>::assign_move(error, t.live());
+                string::assign_move(error, t.live());
             }
             return false;
         }
@@ -266,10 +264,10 @@ impl ScriptRunner {
 
     pub unsafe fn execute_with_retry(
         this: *mut Self,
-        script: basic_string_view<i8, CharTraitsI8>,
+        script: string_view,
         timeout_us: usize,
         execution: *mut Execution,
-        error: *mut basic_string<i8>,
+        error: *mut string,
     ) -> bool {
         if ReprlChild::execute((*this).child.arrow(), script, timeout_us, execution, error) {
             CoverageMap::refresh((*this).coverage.arrow());
@@ -282,7 +280,7 @@ impl ScriptRunner {
         redline_warn!(
             *LOG.p(),
             c"Script execution failed: %s. Retrying with a fresh target.".as_ptr(),
-            <basic_string<i8>>::c_str(error)
+            string::c_str(error)
         );
         usleep((100i32 * 1000) as u32);
         ReprlChild::kill((*this).child.arrow());
@@ -303,25 +301,21 @@ impl ScriptRunner {
     /// Runs `script` with the default timeout and evaluates coverage.
     pub unsafe fn run(
         this: *mut Self,
-        script: basic_string_view<i8, CharTraitsI8>,
+        script: string_view,
         result: *mut ScriptRunnerResult,
-        error: *mut basic_string<i8>,
+        error: *mut string,
     ) -> bool {
         Self::run_usize(this, script, (*this).options.timeout_us, result, error)
     }
 
     pub unsafe fn run_usize(
         this: *mut Self,
-        script: basic_string_view<i8, CharTraitsI8>,
+        script: string_view,
         timeout_us: usize,
         result: *mut ScriptRunnerResult,
-        error: *mut basic_string<i8>,
+        error: *mut string,
     ) -> bool {
-        {
-            rt::temp!(t, ScriptRunnerResult);
-            ScriptRunnerResult::construct(t.p());
-            ScriptRunnerResult::assign_move(result, t.live());
-        }
+        ScriptRunnerResult::assign_move(result, &mut rt::scoped(ScriptRunnerResult::new()).0);
         CoverageMap::clear_bitmap((*this).coverage.arrow());
         if !Self::execute_with_retry(this, script, timeout_us, &raw mut (*result).execution, error) {
             return false;
@@ -330,9 +324,9 @@ impl ScriptRunner {
         (*result).edges_hit = CoverageMap::count_current_edges((*this).coverage.arrow());
         match (*result).execution.outcome {
             Outcome::Succeeded => {
-                rt::temp!(t, VectorU32Allocator);
+                rt::temp!(t, vector<u32, allocator<u32>>);
                 CoverageMap::evaluate_new_edges(t.p(), (*this).coverage.arrow());
-                VectorU32Allocator::assign_move(&raw mut (*result).new_edges, t.live());
+                vector::<u32, allocator<u32>>::assign_move(&raw mut (*result).new_edges, t.live());
             }
             Outcome::Crashed => {
                 (*result).new_crash_edges = CoverageMap::evaluate_crash((*this).coverage.arrow());
@@ -347,10 +341,10 @@ impl ScriptRunner {
     /// coverage() (determinism checks, minimization probes).
     pub unsafe fn run_without_evaluation(
         this: *mut Self,
-        script: basic_string_view<i8, CharTraitsI8>,
+        script: string_view,
         timeout_us: usize,
         execution: *mut Execution,
-        error: *mut basic_string<i8>,
+        error: *mut string,
     ) -> bool {
         CoverageMap::clear_bitmap((*this).coverage.arrow());
         if !Self::execute_with_retry(this, script, timeout_us, execution, error) {

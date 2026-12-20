@@ -21,7 +21,7 @@ impl CodeStubAssembler {
         first: TNode<BoolT>,
         second: *mut CodeStubAssemblerTestShortCircuitLogicalOpsTestTestBodyClosure_6,
         rest: *mut CodeStubAssemblerTestShortCircuitLogicalOpsTestTestBodyClosure_5,
-        rest_4: *mut CodeStubAssemblerTestShortCircuitLogicalOpsTestTestBodyClosure_4,
+        rest_2: *mut CodeStubAssemblerTestShortCircuitLogicalOpsTestTestBodyClosure_4,
     ) -> TNode<BoolT> {
         let first_node = first;
         {
@@ -29,7 +29,7 @@ impl CodeStubAssembler {
             Self::logical_or(this, first_node, {
                 function_2::<TNode<BoolT>>::construct::<LogicalAnyClosureTestBodyClosure>(
                     t.p(),
-                    LogicalAnyClosureTestBodyClosure { second, rest_1: rest, rest_2: rest_4, this_: this },
+                    LogicalAnyClosureTestBodyClosure { second, rest_1: rest, rest_2, this_: this },
                 );
                 t.live()
             })

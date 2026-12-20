@@ -21,7 +21,6 @@ use crate::lib::third_party::icu::source::common::unicode::uobject::UObject;
 use crate::lib::third_party::icu::source::common::unicode::utypes::UErrorCode;
 use crate::opaque::{RuleChain, StandardPluralRanges};
 
-/// *
 /// Defines rules for mapping non-negative numeric values onto a small set of
 /// keywords. Rules are constructed from a text description, consisting
 /// of a series of keywords and conditions.  The {@link #select} method
@@ -167,7 +166,6 @@ pub struct PluralRules {
     pub base: UObject,
     pub m_rules: *mut RuleChain,
     pub m_standard_plural_ranges: *mut StandardPluralRanges,
-    /// *
     /// An internal status variable used to indicate that the object is in an 'invalid' state.
     /// Used by copy constructor, the assignment operator and the clone method.
     pub m_internal_status: UErrorCode,

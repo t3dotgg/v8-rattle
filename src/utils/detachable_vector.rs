@@ -62,7 +62,7 @@ impl<T: Copy> DetachableVector<T> {
     pub unsafe fn destroy(this: *mut Self) {
         let p = Self::data(this);
         if !p.is_null() {
-            rt::operator_delete(p as *mut rt::c_void);
+            rt::operator_delete_array(p as *mut rt::c_void);
         }
     }
 
@@ -84,7 +84,7 @@ impl<T: Copy> DetachableVector<T> {
     pub unsafe fn free(this: *mut Self) {
         let p = Self::data(this);
         if !p.is_null() {
-            rt::operator_delete(p as *mut rt::c_void);
+            rt::operator_delete_array(p as *mut rt::c_void);
         }
         (*this).base.data = std::ptr::null_mut::<rt::c_void>();
         (*this).base.capacity = 0;
@@ -116,11 +116,11 @@ impl<T: Copy> DetachableVector<T> {
 
     #[inline]
     pub unsafe fn resize(this: *mut Self, new_capacity: usize) {
-        let new_data_ = rt::operator_new(rt::array_size::<T>(new_capacity, 0)) as *mut T;
+        let new_data_ = rt::operator_new_array(rt::array_size::<T>(new_capacity, 0)) as *mut T;
         copy::<*mut T, *mut T, *mut T>(Self::data(this), Self::data(this).add((*this).base.size), new_data_);
         let p = Self::data(this);
         if !p.is_null() {
-            rt::operator_delete(p as *mut rt::c_void);
+            rt::operator_delete_array(p as *mut rt::c_void);
         }
         (*this).base.data = new_data_ as *mut rt::c_void;
         (*this).base.capacity = new_capacity;
@@ -130,7 +130,7 @@ impl<T: Copy> DetachableVector<T> {
 impl<T: Copy> DetachableVector<Tagged<T>> {
     #[inline]
     pub unsafe fn resize_2(this: *mut Self, new_capacity: usize) {
-        let new_data_ = rt::operator_new(rt::array_size::<Tagged<T>>(new_capacity, 0)) as *mut Tagged<T>;
+        let new_data_ = rt::operator_new_array(rt::array_size::<Tagged<T>>(new_capacity, 0)) as *mut Tagged<T>;
         rt::construct_array(new_data_, new_capacity, |e_2| *e_2 = <Tagged<T>>::new());
         copy::<*mut Tagged<T>, *mut Tagged<T>, *mut Tagged<T>>(
             Self::data(this),
@@ -139,7 +139,7 @@ impl<T: Copy> DetachableVector<Tagged<T>> {
         );
         let p = Self::data(this);
         if !p.is_null() {
-            rt::operator_delete(p as *mut rt::c_void);
+            rt::operator_delete_array(p as *mut rt::c_void);
         }
         (*this).base.data = new_data_ as *mut rt::c_void;
         (*this).base.capacity = new_capacity;
@@ -155,22 +155,9 @@ pub trait Resize: Sized {
     unsafe fn resize(this: *mut Self, new_capacity: usize);
 }
 
-impl Resize for DetachableVector<i32> {
-    #[inline(always)]
-    unsafe fn resize(this: *mut Self, new_capacity: usize) { DetachableVector::<i32>::resize(this, new_capacity) }
-}
-
-impl Resize for DetachableVector<*mut usize> {
-    #[inline(always)]
-    unsafe fn resize(this: *mut Self, new_capacity: usize) {
-        DetachableVector::<*mut usize>::resize(this, new_capacity)
-    }
-}
-
-impl Resize for DetachableVector<usize> {
-    #[inline(always)]
-    unsafe fn resize(this: *mut Self, new_capacity: usize) { DetachableVector::<usize>::resize(this, new_capacity) }
-}
+rt::forward!(DetachableVector<i32> as Resize: resize(this: *mut Self, new_capacity: usize) = Self::resize);
+rt::forward!(DetachableVector<*mut usize> as Resize: resize(this: *mut Self, new_capacity: usize) = Self::resize);
+rt::forward!(DetachableVector<usize> as Resize: resize(this: *mut Self, new_capacity: usize) = Self::resize);
 
 impl<T: Copy> Resize for DetachableVector<Tagged<T>> {
     #[inline(always)]

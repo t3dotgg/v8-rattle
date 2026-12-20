@@ -61,7 +61,7 @@ pub static SELECT_LOWERING_VTABLE: rt::Const<(rt::VTable<SelectLoweringVtable>,)
 impl SelectLowering {
     pub unsafe fn construct(this: *mut Self, graph_assembler: *mut JSGraphAssembler, graph: *mut TFGraph) {
         *(this as *mut Reducer) = Reducer::new();
-        (*this).base.vptr = &raw const SELECT_LOWERING_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(SELECT_LOWERING_VTABLE);
         (*this).graph_assembler = graph_assembler;
         (*this).start = TFGraph::start(graph);
     }
@@ -104,6 +104,6 @@ impl SelectLowering {
         if reset_gasm {
             GraphAssembler::reset(Self::gasm(this) as *mut GraphAssembler);
         }
-        Reducer::changed(<GraphAssemblerLabel<1>>::phi_at_2(&raw mut done, 0))
+        Reducer::changed(<GraphAssemblerLabel<1>>::phi_at(&raw mut done, 0))
     }
 }

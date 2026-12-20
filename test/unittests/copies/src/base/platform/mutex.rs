@@ -5,9 +5,9 @@
 // From src/base/platform/mutex.h
 
 use crate::lib::optional::OptionalMutexGuard;
-use crate::src::base::platform::mutex::{LockGuard, Mutex};
+use crate::src::base::platform::mutex::{Mutex, MutexGuard};
 
-impl LockGuard<Mutex> {
+impl MutexGuard {
     #[inline]
-    pub unsafe fn try_lock_ref(ret: *mut OptionalMutexGuard, mutex: *mut Mutex) { Self::try_lock(ret, mutex); }
+    pub unsafe fn try_lock_mut(ret: *mut OptionalMutexGuard, mutex: *mut Mutex) { Self::try_lock(ret, mutex); }
 }

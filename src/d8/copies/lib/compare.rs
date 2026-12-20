@@ -10,16 +10,12 @@
 
 use crate::include::v8_script::ScriptType;
 use crate::lib::compare::{Closure, strong_ordering};
-use crate::lib::string::{basic_string, cmp};
+use crate::lib::string::{cmp, string};
 use crate::src::d8::d8::ModuleType;
 
 impl Closure {
     #[inline]
-    pub unsafe fn call_string(
-        this: *const Self,
-        __t: *const basic_string<i8>,
-        __u: *const basic_string<i8>,
-    ) -> strong_ordering {
+    pub unsafe fn call_string(this: *const Self, __t: *const string, __u: *const string) -> strong_ordering {
         cmp(__t, __u)
     }
 

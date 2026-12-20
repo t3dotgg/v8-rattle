@@ -21,13 +21,14 @@ use crate::lib::atomic::{
 };
 use crate::lib::memory::allocator;
 use crate::lib::optional::OptionalStringBasicString;
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::basic_string_view;
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
 
 // To workaround AtomicHook not being constant-initializable on some platforms,
 // prefer to annotate instances with `ABSL_INTERNAL_ATOMIC_HOOK_ATTRIBUTES`
 // instead of `ABSL_CONST_INIT`.
 
+#[cfg(not(feature = "libv8.so"))]
 /// `AtomicHook` is a helper class, templatized on a raw function pointer type,
 /// for implementing Abseil customization hooks.  It is a callable object that
 /// dispatches to the registered hook.  Objects of type `AtomicHook` must have
@@ -52,12 +53,7 @@ pub struct AtomicHook<T> {
     pub default_fn: T,
 }
 
-pub type AtomicHook_2 =
-    AtomicHook<Option<unsafe fn(*mut OptionalStringBasicString, basic_string_view<i8, CharTraitsI8>, *const Cord)>>;
-
-pub type AtomicHook_3 = AtomicHook<Option<unsafe fn(LogSeverity, *const i8, i32, *const basic_string<i8>)>>;
-
-impl AtomicHook_2 {
+impl AtomicHook<Option<unsafe fn(*mut OptionalStringBasicString, string_view, *const Cord)>> {
     /// Stores the provided function pointer as the value for this hook.
     ///
     /// This is intended to be called once.  Multiple calls are legal only if the
@@ -67,7 +63,7 @@ impl AtomicHook_2 {
     #[inline]
     pub unsafe fn store(
         this: *mut Self,
-        fn_: Option<unsafe fn(*mut OptionalStringBasicString, basic_string_view<i8, CharTraitsI8>, *const Cord)>,
+        fn_: Option<unsafe fn(*mut OptionalStringBasicString, string_view, *const Cord)>,
     ) {
         Self::do_store(this, fn_);
     }
@@ -76,20 +72,19 @@ impl AtomicHook_2 {
     /// Useful if client code needs to conditionalize behavior based on whether a
     /// callback was registered.
     ///
-    /// Note that atomic_hook.load()() and atomic_hook() have different semantics:
+    /// Note that atomic_hook.Load()() and atomic_hook() have different semantics:
     /// operator()() will perform a no-op if no callback was registered, while
-    /// load()() will dereference a null function pointer.  Prefer operator()() to
-    /// load()() unless you must conditionalize behavior on whether a hook was
+    /// Load()() will dereference a null function pointer.  Prefer operator()() to
+    /// Load()() unless you must conditionalize behavior on whether a hook was
     /// registered.
     #[inline]
     pub unsafe fn load(
         this: *const Self,
-    ) -> Option<unsafe fn(*mut OptionalStringBasicString, basic_string_view<i8, CharTraitsI8>, *const Cord)> {
+    ) -> Option<unsafe fn(*mut OptionalStringBasicString, string_view, *const Cord)> {
         let ptr = Self::do_load(this);
         if rt::fn_address(ptr)
             == rt::fn_address(
-                Self::dummy_function
-                    as unsafe fn(*mut OptionalStringBasicString, basic_string_view<i8, CharTraitsI8>, *const Cord),
+                Self::dummy_function as unsafe fn(*mut OptionalStringBasicString, string_view, *const Cord),
             )
         {
             None
@@ -99,11 +94,7 @@ impl AtomicHook_2 {
     }
 
     #[inline]
-    pub unsafe fn dummy_function(
-        ret: *mut OptionalStringBasicString,
-        p1: basic_string_view<i8, CharTraitsI8>,
-        p2: *const Cord,
-    ) {
+    pub unsafe fn dummy_function(ret: *mut OptionalStringBasicString, p1: string_view, p2: *const Cord) {
         *ret = OptionalStringBasicString::new();
     }
 
@@ -112,7 +103,7 @@ impl AtomicHook_2 {
     #[inline]
     pub unsafe fn do_store(
         this: *mut Self,
-        fn_: Option<unsafe fn(*mut OptionalStringBasicString, basic_string_view<i8, CharTraitsI8>, *const Cord)>,
+        fn_: Option<unsafe fn(*mut OptionalStringBasicString, string_view, *const Cord)>,
     ) -> bool {
         let mut expected = (*this).default_fn;
         let store_succeeded = AtomicBaseFn::compare_exchange_strong_with_f(
@@ -127,7 +118,7 @@ impl AtomicHook_2 {
     }
 }
 
-impl AtomicHook_3 {
+impl AtomicHook<Option<unsafe fn(LogSeverity, *const i8, i32, *const string)>> {
     /// Invokes the registered callback.  If no callback has yet been registered, a
     /// default-constructed object of the appropriate type is returned instead.
     #[inline]
@@ -138,13 +129,12 @@ impl AtomicHook_3 {
         args_3: *mut i32,
         args_4: *mut *const i8,
     ) {
-        {
-            rt::temp!(t, basic_string<i8>);
-            rt::known(Self::do_load(this))(*args, *args_2, *args_3, {
-                <basic_string<i8>>::construct_with_s(t.p(), *args_4, rt::zeroed!(allocator<i8>));
-                t.live()
-            });
-        }
+        rt::known(Self::do_load(this))(
+            *args,
+            *args_2,
+            *args_3,
+            &rt::scoped(string::with_s(*args_4, rt::zeroed!(allocator<i8>))).0,
+        );
     }
 
     #[inline]
@@ -153,7 +143,7 @@ impl AtomicHook_3 {
         args: *mut LogSeverity,
         args_2: *const *const i8,
         args_3: *mut i32,
-        args_4: *mut basic_string<i8>,
+        args_4: *mut string,
     ) {
         rt::known(Self::do_load(this))(*args, *args_2, *args_3, args_4);
     }
@@ -177,3 +167,9 @@ impl<T: Copy> AtomicHook<Option<T>> {
         )
     }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../../../embed/lib/absl/base/internal/atomic_hook.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

@@ -5,46 +5,46 @@
 // From src/deoptimizer/translated-state.cc, src/deoptimizer/translated-state.h
 
 use crate::instance_types;
-use crate::experimental::fuzztests::modules_fuzztest::Destroy;
-use crate::include::v8_internal::{HEAP_OBJECT_TAG, NULL_ADDRESS, TagRange};
+use crate::include::v8_internal::{CppHeapPointerTagRange, HEAP_OBJECT_TAG, NULL_ADDRESS};
 use crate::include::v8_isolate::UseCounterFeature;
+use crate::include::v8_maybe::Destroy;
 use crate::lib::array::array;
+use crate::lib::deque::deque;
 use crate::lib::ios::{dec, hex};
-use crate::lib::memory::UniquePtrI8Array;
+use crate::lib::memory::{UniquePtrArray_2, allocator};
 use crate::lib::optional::{NULLOPT, optional};
-use crate::lib::ostream::{basic_ostream, print_str};
-use crate::lib::stack::StackI32Deque;
-use crate::lib::vector::{VectorDeoptimizationLiteral, VectorObjectPosition};
+use crate::lib::ostream::{ostream, print_str};
+use crate::lib::stack::stack;
+use crate::lib::vector::vector;
 use crate::lib::x86_64_linux_gnu::bits::types::struct_FILE::IOFILE;
-use crate::opaque::{
-    HeapObjectSizeTag, InvalidateExternalPointerSlotsTag, InvalidateRecordedSlotsTag, JSDispatchHandleAliasTag,
-};
 use crate::src::base::atomicops::relaxed_store_i32;
-use crate::src::base::bit_field::{BIT_FIELD_SHIFT_0, BitFieldI32_0_10};
+use crate::src::base::bit_field::{BIT_FIELD_SHIFT_0, BitField};
 use crate::src::base::logging::{
-    check, check_3, check_eq, check_eq_2, check_ge, check_gt_4, check_lt_3, check_lt_4, cmp_eq_impl_13,
+    check, check_3, check_eq, check_eq_2, check_ge, check_gt_4, check_lt_3, check_lt_4, cmp_eq_impl_i32_lhs,
     cmp_eq_impl_ptr_5, fatal, unimplemented, unreachable, v8_fatal,
 };
-use crate::src::base::memory::{memory, read_unaligned_value_3};
+use crate::src::base::memory::{memory, read_unaligned_value_2};
 use crate::src::base::numerics::safe_conversions::{checked_cast_u32_i32, checked_cast_u32_usize};
 use crate::src::base::small_vector::SmallVector;
-use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::strong_alias::{
+    InvalidateExternalPointerSlots, InvalidateRecordedSlots, JSDispatchHandle, SafeHeapObjectSize,
+};
 use crate::src::codegen::register_base::{RegisterBase, print_register};
 use crate::src::codegen::safepoint_table_base::SafepointEntryBase;
 use crate::src::codegen::x64::register_x64::{XMMRegister, register_name_xmm_register};
-use crate::src::common::assert_scope::PerThreadAssertScopeEmpty;
+use crate::src::common::assert_scope::DisallowGarbageCollection;
 use crate::src::common::globals::{
     AllocationAlignment, AllocationHint, AllocationType, CreateArgumentsType, HeapObjectReferenceType, RELEASE_STORE,
     SYSTEM_POINTER_SIZE, SpeculationMode, TAGGED_SIZE, print_create_arguments_type,
 };
-use crate::src::common::ptr_compr::{MainCage, V8HeapCompressionSchemeImpl};
+use crate::src::common::ptr_compr::V8HeapCompressionScheme;
 use crate::src::common::simd128::Simd128;
 use crate::src::copies::base::logging::{
-    cmp_eq_impl_handle_state, cmp_eq_impl_js_function, cmp_eq_impl_materialization_state, cmp_eq_impl_smi,
+    cmp_eq_impl_handle_state, cmp_eq_impl_js_function, cmp_eq_impl_materialization_state, cmp_eq_impl_object_smi,
     cmp_eq_impl_storage_kind, cmp_eq_impl_translated_frame_kind, cmp_eq_impl_translated_value_kind,
     cmp_eq_impl_translation_opcode, cmp_ne_impl_materialization_state,
 };
-use crate::src::copies::base::small_vector::INLINE_SIZE_8;
+use crate::src::copies::base::small_vector::{INLINE_SIZE_3, INLINE_SIZE_8};
 use crate::src::deoptimizer::deoptimize_reason::{DeoptimizeReason, LazyDeoptimizeReason};
 use crate::src::deoptimizer::deoptimizer::Deoptimizer;
 use crate::src::deoptimizer::frame_description::RegisterValues;
@@ -63,20 +63,21 @@ use crate::src::heap::factory_base::FactoryBase;
 use crate::src::heap::heap::Heap;
 use crate::src::heap::heap_write_barrier::WriteBarrier;
 use crate::src::numbers::conversions::double_to_smi_integer;
+use crate::src::objects::arguments::SloppyArgumentsElements;
 use crate::src::objects::bigint::BigInt;
 use crate::src::objects::bytecode_array::BytecodeArray;
-use crate::src::objects::casting::{CastTraitsImpl, cast, checked_cast, is, sbx_cast_union_tagged};
+use crate::src::objects::casting::{CastTraitsImpl, cast, checked_cast, is, sbx_cast_union};
 use crate::src::objects::code::Code;
+use crate::src::objects::contexts::Context;
 use crate::src::objects::deoptimization_data::{
-    DeoptTranslationIterator, DeoptimizationData, DeoptimizationFrameTranslationIterator, DeoptimizationLiteralArray,
-    DeoptimizationLiteralKind,
+    DeoptTranslationIterator, DeoptimizationData, DeoptimizationFrameTranslationIterator, DeoptimizationLiteral,
+    DeoptimizationLiteralArray, DeoptimizationLiteralKind,
 };
 use crate::src::objects::descriptor_array::DescriptorArray;
 use crate::src::objects::feedback_vector::{FeedbackNexus, FeedbackVector};
 use crate::src::objects::field_index::FieldIndex;
 use crate::src::objects::fixed_array::{
     DEFAULT_MODE, FixedArray, ProtectedFixedArray, TaggedArrayBase, TaggedArrayBaseProtectedFixedArray,
-    TaggedArrayBaseSloppyArgumentsElements,
 };
 use crate::src::objects::fixed_array_base::FixedArrayBase;
 use crate::src::objects::fixed_primitive_array::{ByteArray, FixedDoubleArray, PrimitiveArrayBase};
@@ -85,7 +86,7 @@ use crate::src::objects::heap_object::{
     CastTraitsRegExpDataWrapper, HeapObject, is_fixed_double_array_heap_object, is_heap_number,
     is_heap_number_heap_object, is_map_heap_object,
 };
-use crate::src::objects::hole::{ArgumentsMarker, TheHole};
+use crate::src::objects::hole::{ArgumentsMarker, Hole, TheHole};
 use crate::src::objects::instance_type::{is_js_array_map, is_js_function, is_js_object_map, is_js_regexp};
 use crate::src::objects::internal_index::{InternalIndex, InternalIndexRange};
 use crate::src::objects::js_function::JSFunction;
@@ -101,10 +102,10 @@ use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::slots::FullObjectSlot;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::String;
-use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedNumber, TaggedObject, TaggedSmi};
+use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedObject, TaggedSmi, TaggedUnion};
 use crate::src::objects::tagged_field::TaggedField;
 use crate::src::objects::trusted_object::{ExposedTrustedObject, TrustedObject};
-use crate::src::objects::union::Union;
+use crate::src::objects::union::{Number, Union};
 use crate::src::roots::roots::ReadOnlyRoots;
 use crate::src::sandbox::check::sbxcheck_eq;
 use crate::src::sandbox::isolate::IsolateForSandbox;
@@ -305,34 +306,31 @@ impl TranslatedFrame {
 
 impl TranslatedFrame {
     #[inline]
-    pub unsafe fn construct_move(this: *mut Self, p1: *mut Self) {
-        (*this).kind = (*p1).kind;
-        (*this).bytecode_offset = (*p1).bytecode_offset;
+    pub unsafe fn construct_move(this: *mut Self, other: *mut Self) {
+        (*this).kind = (*other).kind;
+        (*this).bytecode_offset = (*other).bytecode_offset;
         *(&raw mut (*this).raw_shared_info as *mut TranslatedFrameUnion) =
-            *(&raw mut (*p1).raw_shared_info as *mut TranslatedFrameUnion);
+            *(&raw mut (*other).raw_shared_info as *mut TranslatedFrameUnion);
         *(&raw mut (*this).raw_bytecode_array as *mut TranslatedFrameUnion_2) =
-            *(&raw mut (*p1).raw_bytecode_array as *mut TranslatedFrameUnion_2);
-        (*this).height = (*p1).height;
-        (*this).return_value_offset = (*p1).return_value_offset;
-        (*this).return_value_count = (*p1).return_value_count;
-        (*this).formal_parameter_count = (*p1).formal_parameter_count;
-        (*this).handle_state = (*p1).handle_state;
-        <SmallVector<TranslatedValue, 8>>::construct_move::<{ INLINE_SIZE_8 }, 0>(
+            *(&raw mut (*other).raw_bytecode_array as *mut TranslatedFrameUnion_2);
+        (*this).height = (*other).height;
+        (*this).return_value_offset = (*other).return_value_offset;
+        (*this).return_value_count = (*other).return_value_count;
+        (*this).formal_parameter_count = (*other).formal_parameter_count;
+        (*this).handle_state = (*other).handle_state;
+        <SmallVector<TranslatedValue, 8>>::construct_move_small_vector_move::<{ INLINE_SIZE_8 }>(
             &raw mut (*this).values,
-            &raw mut (*p1).values,
+            &raw mut (*other).values,
         );
-        (*this).return_kind = (*p1).return_kind;
-        (*this).wasm_function_index = (*p1).wasm_function_index;
+        (*this).return_kind = (*other).return_kind;
+        (*this).wasm_function_index = (*other).wasm_function_index;
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { <SmallVector<TranslatedValue, 8>>::destroy(&raw mut (*this).values); }
 }
 
-impl Destroy<(), (), (), 0, 0, 0> for TranslatedFrame {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { TranslatedFrame::destroy(this) }
-}
+rt::forward!(TranslatedFrame as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 #[repr(u32)]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -386,10 +384,10 @@ impl TranslatedFrameIterator {
     pub unsafe fn deref(this: *mut Self) -> *mut TranslatedValue { (*this).position }
 
     #[inline]
-    pub unsafe fn arrow(this: *mut Self) -> *mut TranslatedValue { (*this).position }
+    pub unsafe fn arrow_mut(this: *mut Self) -> *mut TranslatedValue { (*this).position }
 
     #[inline]
-    pub unsafe fn arrow_const(self) -> *const TranslatedValue { self.position }
+    pub unsafe fn arrow(self) -> *const TranslatedValue { self.position }
 
     #[inline]
     pub unsafe fn input_index(self) -> i32 { self.input_index }
@@ -505,9 +503,9 @@ impl TranslatedFrame {
 
 impl TranslatedFrameIterator {
     #[inline]
-    pub unsafe fn assign(this: *mut Self, p1: *const Self) -> *mut Self {
-        (*this).position = (*p1).position;
-        (*this).input_index = (*p1).input_index;
+    pub unsafe fn assign(this: *mut Self, other: *const Self) -> *mut Self {
+        (*this).position = (*other).position;
+        (*this).input_index = (*other).input_index;
         this
     }
 }
@@ -515,12 +513,12 @@ impl TranslatedFrameIterator {
 impl TranslatedFrame {
     #[inline]
     pub unsafe fn begin(this: *mut Self) -> TranslatedFrameIterator {
-        TranslatedFrameIterator::new(<SmallVector<TranslatedValue, 8>>::begin(&raw mut (*this).values), 0)
+        TranslatedFrameIterator::new(<SmallVector<TranslatedValue, 8>>::begin_mut(&raw mut (*this).values), 0)
     }
 
     #[inline]
     pub unsafe fn end(this: *mut Self) -> TranslatedFrameIterator {
-        TranslatedFrameIterator::new(<SmallVector<TranslatedValue, 8>>::end(&raw mut (*this).values), 0)
+        TranslatedFrameIterator::new(<SmallVector<TranslatedValue, 8>>::end_mut(&raw mut (*this).values), 0)
     }
 
     #[inline]
@@ -554,7 +552,7 @@ impl TranslatedFrame {
         (*this).return_value_count = return_value_count;
         (*this).formal_parameter_count = -1;
         (*this).handle_state = HandleState::RawPointers;
-        <SmallVector<TranslatedValue, 8>>::construct_3(&raw mut (*this).values);
+        <SmallVector<TranslatedValue, 8>>::construct::<{ INLINE_SIZE_8 }>(&raw mut (*this).values);
         (*this).return_kind = optional::<ValueKind>::new_value_kind();
         (*this).wasm_function_index = -1;
     }
@@ -566,7 +564,7 @@ impl TranslatedFrame {
 
     #[inline]
     pub unsafe fn value_at(this: *mut Self, index: i32) -> *mut TranslatedValue {
-        <SmallVector<TranslatedValue, 8>>::index(&raw mut (*this).values, index as usize)
+        <SmallVector<TranslatedValue, 8>>::index_mut(&raw mut (*this).values, index as usize)
     }
 }
 
@@ -579,7 +577,7 @@ impl rt::Destroy for TranslatedFrame {
 #[derive(Clone, Copy)]
 pub struct DeoptimizationLiteralProvider {
     pub literals_on_heap: Tagged<DeoptimizationLiteralArray>,
-    pub literals_off_heap: VectorDeoptimizationLiteral,
+    pub literals_off_heap: vector<DeoptimizationLiteral, allocator<DeoptimizationLiteral>>,
 }
 
 impl DeoptimizationLiteralProvider {
@@ -618,7 +616,7 @@ pub struct TranslatedState {
     pub stack_frame_pointer: usize,
     pub formal_parameter_count: u32,
     pub actual_argument_count: u32,
-    pub object_positions: VectorObjectPosition,
+    pub object_positions: vector<ObjectPosition, allocator<ObjectPosition>>,
     pub feedback_vector_handle: Handle<FeedbackVector>,
     pub feedback_vector: Tagged<FeedbackVector>,
     pub feedback_slot: FeedbackSlot,
@@ -627,7 +625,7 @@ pub struct TranslatedState {
 impl TranslatedState {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        VectorObjectPosition::destroy(&raw mut (*this).object_positions);
+        vector::<ObjectPosition, allocator<ObjectPosition>>::destroy(&raw mut (*this).object_positions);
         <SmallVector<TranslatedFrame, 3>>::destroy_2(&raw mut (*this).frames);
     }
 }
@@ -659,10 +657,10 @@ impl TranslatedState {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         (*this).purpose = TranslatedStatePurpose::Deoptimization;
-        <SmallVector<TranslatedFrame, 3>>::construct_11(&raw mut (*this).frames);
+        <SmallVector<TranslatedFrame, 3>>::construct::<{ INLINE_SIZE_3 }>(&raw mut (*this).frames);
         (*this).isolate = std::ptr::null_mut::<Isolate>();
         (*this).stack_frame_pointer = NULL_ADDRESS;
-        (*this).object_positions = VectorObjectPosition::new();
+        (*this).object_positions = vector::<ObjectPosition, allocator<ObjectPosition>>::new();
         (*this).feedback_vector_handle = Handle::<FeedbackVector>::new();
         (*this).feedback_vector = <Tagged<FeedbackVector>>::new();
         (*this).feedback_slot = FeedbackSlot::new();
@@ -670,12 +668,12 @@ impl TranslatedState {
 
     #[inline]
     pub unsafe fn begin(this: *mut Self) -> *mut TranslatedFrame {
-        <SmallVector<TranslatedFrame, 3>>::begin(&raw mut (*this).frames)
+        <SmallVector<TranslatedFrame, 3>>::begin_mut(&raw mut (*this).frames)
     }
 
     #[inline]
     pub unsafe fn end(this: *mut Self) -> *mut TranslatedFrame {
-        <SmallVector<TranslatedFrame, 3>>::end(&raw mut (*this).frames)
+        <SmallVector<TranslatedFrame, 3>>::end_mut(&raw mut (*this).frames)
     }
 
     #[inline]
@@ -697,7 +695,7 @@ pub const NO_WASM_RETURN_KIND: i32 = -1;
 /// TranslatedState/TranslatedFrame. Deduplicate into one class, e.g. by basing
 /// printing off TranslatedFrame.
 pub unsafe fn deoptimization_frame_translation_print_single_opcode(
-    os: *mut basic_ostream,
+    os: *mut ostream,
     opcode: TranslationOpcode,
     iterator: *mut DeoptimizationFrameTranslationIterator,
     protected_literal_array: Tagged<ProtectedFixedArray>,
@@ -712,9 +710,9 @@ pub unsafe fn deoptimization_frame_translation_print_single_opcode(
             let frame_count = DeoptTranslationIterator::next_operand(iterator as *mut DeoptTranslationIterator);
             let jsframe_count = DeoptTranslationIterator::next_operand(iterator as *mut DeoptTranslationIterator);
             print_str(
-                basic_ostream::shl_i32(
+                ostream::shl_i32(
                     print_str(
-                        basic_ostream::shl_i32(print_str(os, c"{frame count=".as_ptr()), frame_count),
+                        ostream::shl_i32(print_str(os, c"{frame count=".as_ptr()), frame_count),
                         c", js frame count=".as_ptr(),
                     ),
                     jsframe_count,
@@ -734,23 +732,23 @@ pub unsafe fn deoptimization_frame_translation_print_single_opcode(
                 return_value_count = DeoptTranslationIterator::next_operand(iterator as *mut DeoptTranslationIterator);
             }
             let shared_info = DeoptimizationLiteralArray::get(literal_array.arrow(), shared_info_id);
-            let bytecode_array = TaggedArrayBaseProtectedFixedArray::get_protected_fixed_array(
+            let bytecode_array = TaggedArrayBaseProtectedFixedArray::get(
                 protected_literal_array.arrow() as *const TaggedArrayBaseProtectedFixedArray,
                 bytecode_array_id as u32,
             )
             .base;
             print_str(
-                basic_ostream::shl_i32(
+                ostream::shl_i32(
                     print_str(
-                        basic_ostream::shl_i32(
+                        ostream::shl_i32(
                             print_str(
-                                basic_ostream::shl_u32(
+                                ostream::shl_u32(
                                     print_str(
                                         print_brief(
                                             print_str(
                                                 print_str(
                                                     print_str(
-                                                        basic_ostream::shl_i32(
+                                                        ostream::shl_i32(
                                                             print_str(os, c"{bytecode_offset=".as_ptr()),
                                                             bytecode_offset,
                                                         ),
@@ -797,11 +795,11 @@ pub unsafe fn deoptimization_frame_translation_print_single_opcode(
             let shared_info = DeoptimizationLiteralArray::get(literal_array.arrow(), shared_info_id);
             let height = DeoptTranslationIterator::next_operand_unsigned(iterator as *mut DeoptTranslationIterator);
             print_str(
-                basic_ostream::shl_u32(
+                ostream::shl_u32(
                     print_str(
                         print_str(
                             print_str(
-                                basic_ostream::shl_i32(print_str(os, c"{bailout_id=".as_ptr()), bailout_id),
+                                ostream::shl_i32(print_str(os, c"{bailout_id=".as_ptr()), bailout_id),
                                 c", function=".as_ptr(),
                             ),
                             rt::scoped(SharedFunctionInfo::debug_name_c_str(
@@ -825,7 +823,7 @@ pub unsafe fn deoptimization_frame_translation_print_single_opcode(
             let shared_info = DeoptimizationLiteralArray::get(literal_array.arrow(), shared_info_id);
             let height = DeoptTranslationIterator::next_operand_unsigned(iterator as *mut DeoptTranslationIterator);
             print_str(
-                basic_ostream::shl_u32(
+                ostream::shl_u32(
                     print_str(
                         print_str(
                             print_str(os, c"{construct create stub, function=".as_ptr()),
@@ -869,11 +867,11 @@ pub unsafe fn deoptimization_frame_translation_print_single_opcode(
             let shared_info = DeoptimizationLiteralArray::get(literal_array.arrow(), shared_info_id);
             let height = DeoptTranslationIterator::next_operand_unsigned(iterator as *mut DeoptTranslationIterator);
             print_str(
-                basic_ostream::shl_u32(
+                ostream::shl_u32(
                     print_str(
                         print_str(
                             print_str(
-                                basic_ostream::shl_i32(print_str(os, c"{bailout_id=".as_ptr()), bailout_id),
+                                ostream::shl_i32(print_str(os, c"{bailout_id=".as_ptr()), bailout_id),
                                 c", function=".as_ptr(),
                             ),
                             rt::scoped(SharedFunctionInfo::debug_name_c_str(
@@ -899,13 +897,13 @@ pub unsafe fn deoptimization_frame_translation_print_single_opcode(
             let height = DeoptTranslationIterator::next_operand_unsigned(iterator as *mut DeoptTranslationIterator);
             let wasm_return_type = DeoptTranslationIterator::next_operand(iterator as *mut DeoptTranslationIterator);
             print_str(
-                basic_ostream::shl_i32(
+                ostream::shl_i32(
                     print_str(
-                        basic_ostream::shl_u32(
+                        ostream::shl_u32(
                             print_str(
                                 print_str(
                                     print_str(
-                                        basic_ostream::shl_i32(print_str(os, c"{bailout_id=".as_ptr()), bailout_id),
+                                        ostream::shl_i32(print_str(os, c"{bailout_id=".as_ptr()), bailout_id),
                                         c", function=".as_ptr(),
                                     ),
                                     rt::scoped(SharedFunctionInfo::debug_name_c_str(
@@ -934,11 +932,11 @@ pub unsafe fn deoptimization_frame_translation_print_single_opcode(
             let function_id =
                 DeoptTranslationIterator::next_operand_unsigned(iterator as *mut DeoptTranslationIterator);
             print_str(
-                basic_ostream::shl_u32(
+                ostream::shl_u32(
                     print_str(
-                        basic_ostream::shl_u32(
+                        ostream::shl_u32(
                             print_str(
-                                basic_ostream::shl_i32(print_str(os, c"{bailout_id=".as_ptr()), bailout_id),
+                                ostream::shl_i32(print_str(os, c"{bailout_id=".as_ptr()), bailout_id),
                                 c", height=".as_ptr(),
                             ),
                             height,
@@ -957,9 +955,9 @@ pub unsafe fn deoptimization_frame_translation_print_single_opcode(
             let parameter_count =
                 DeoptTranslationIterator::next_operand_unsigned(iterator as *mut DeoptTranslationIterator);
             print_str(
-                basic_ostream::shl_u32(
+                ostream::shl_u32(
                     print_str(
-                        basic_ostream::shl_u32(
+                        ostream::shl_u32(
                             print_str(
                                 print_str(
                                     print_str(os, c"{function=".as_ptr()),
@@ -1085,62 +1083,47 @@ pub unsafe fn deoptimization_frame_translation_print_single_opcode(
         }
         TranslationOpcode::TAGGED_STACK_SLOT => {
             let input_slot_index = DeoptTranslationIterator::next_operand(iterator as *mut DeoptTranslationIterator);
-            print_str(basic_ostream::shl_i32(print_str(os, c"{input=".as_ptr()), input_slot_index), c"}".as_ptr());
+            print_str(ostream::shl_i32(print_str(os, c"{input=".as_ptr()), input_slot_index), c"}".as_ptr());
         }
         TranslationOpcode::INT32_STACK_SLOT => {
             let input_slot_index = DeoptTranslationIterator::next_operand(iterator as *mut DeoptTranslationIterator);
-            print_str(
-                basic_ostream::shl_i32(print_str(os, c"{input=".as_ptr()), input_slot_index),
-                c" (int32)}".as_ptr(),
-            );
+            print_str(ostream::shl_i32(print_str(os, c"{input=".as_ptr()), input_slot_index), c" (int32)}".as_ptr());
         }
         TranslationOpcode::INT64_STACK_SLOT => {
             let input_slot_index = DeoptTranslationIterator::next_operand(iterator as *mut DeoptTranslationIterator);
-            print_str(
-                basic_ostream::shl_i32(print_str(os, c"{input=".as_ptr()), input_slot_index),
-                c" (int64)}".as_ptr(),
-            );
+            print_str(ostream::shl_i32(print_str(os, c"{input=".as_ptr()), input_slot_index), c" (int64)}".as_ptr());
         }
         TranslationOpcode::SIGNED_BIGINT64_STACK_SLOT => {
             let input_slot_index = DeoptTranslationIterator::next_operand(iterator as *mut DeoptTranslationIterator);
             print_str(
-                basic_ostream::shl_i32(print_str(os, c"{input=".as_ptr()), input_slot_index),
+                ostream::shl_i32(print_str(os, c"{input=".as_ptr()), input_slot_index),
                 c" (signed bigint64)}".as_ptr(),
             );
         }
         TranslationOpcode::UNSIGNED_BIGINT64_STACK_SLOT => {
             let input_slot_index = DeoptTranslationIterator::next_operand(iterator as *mut DeoptTranslationIterator);
             print_str(
-                basic_ostream::shl_i32(print_str(os, c"{input=".as_ptr()), input_slot_index),
+                ostream::shl_i32(print_str(os, c"{input=".as_ptr()), input_slot_index),
                 c" (unsigned bigint64)}".as_ptr(),
             );
         }
         TranslationOpcode::UINT32_STACK_SLOT => {
             let input_slot_index = DeoptTranslationIterator::next_operand(iterator as *mut DeoptTranslationIterator);
-            print_str(
-                basic_ostream::shl_i32(print_str(os, c"{input=".as_ptr()), input_slot_index),
-                c" (uint32)}".as_ptr(),
-            );
+            print_str(ostream::shl_i32(print_str(os, c"{input=".as_ptr()), input_slot_index), c" (uint32)}".as_ptr());
         }
         TranslationOpcode::BOOL_STACK_SLOT => {
             let input_slot_index = DeoptTranslationIterator::next_operand(iterator as *mut DeoptTranslationIterator);
-            print_str(
-                basic_ostream::shl_i32(print_str(os, c"{input=".as_ptr()), input_slot_index),
-                c" (bool)}".as_ptr(),
-            );
+            print_str(ostream::shl_i32(print_str(os, c"{input=".as_ptr()), input_slot_index), c" (bool)}".as_ptr());
         }
         TranslationOpcode::FLOAT_STACK_SLOT
         | TranslationOpcode::DOUBLE_STACK_SLOT
         | TranslationOpcode::SIMD128_STACK_SLOT => {
             let input_slot_index = DeoptTranslationIterator::next_operand(iterator as *mut DeoptTranslationIterator);
-            print_str(basic_ostream::shl_i32(print_str(os, c"{input=".as_ptr()), input_slot_index), c"}".as_ptr());
+            print_str(ostream::shl_i32(print_str(os, c"{input=".as_ptr()), input_slot_index), c"}".as_ptr());
         }
         TranslationOpcode::HOLEY_DOUBLE_STACK_SLOT => {
             let input_slot_index = DeoptTranslationIterator::next_operand(iterator as *mut DeoptTranslationIterator);
-            print_str(
-                basic_ostream::shl_i32(print_str(os, c"{input=".as_ptr()), input_slot_index),
-                c" (holey)}".as_ptr(),
-            );
+            print_str(ostream::shl_i32(print_str(os, c"{input=".as_ptr()), input_slot_index), c" (holey)}".as_ptr());
         }
         TranslationOpcode::OPTIMIZED_OUT => {
             print_str(os, c"{optimized_out}}".as_ptr());
@@ -1150,10 +1133,7 @@ pub unsafe fn deoptimization_frame_translation_print_single_opcode(
             let literal_value = DeoptimizationLiteralArray::get(literal_array.arrow(), literal_index);
             print_str(
                 print_brief(
-                    print_str(
-                        basic_ostream::shl_i32(print_str(os, c"{literal_id=".as_ptr()), literal_index),
-                        c" (".as_ptr(),
-                    ),
+                    print_str(ostream::shl_i32(print_str(os, c"{literal_id=".as_ptr()), literal_index), c" (".as_ptr()),
                     &Brief::new::<{ HeapObjectReferenceType::STRONG as i32 }>(literal_value.base),
                 ),
                 c")}".as_ptr(),
@@ -1166,11 +1146,11 @@ pub unsafe fn deoptimization_frame_translation_print_single_opcode(
             print_str(
                 print_str(
                     print_str(
-                        basic_ostream::shl_2(
-                            basic_ostream::shl_usize(
-                                basic_ostream::shl_2(
+                        ostream::shl_2(
+                            ostream::shl_usize(
+                                ostream::shl_2(
                                     print_str(
-                                        basic_ostream::shl_f64(
+                                        ostream::shl_f64(
                                             print_str(os, c"{double_literal=".as_ptr()),
                                             Float64::get_scalar(&raw const value),
                                         ),
@@ -1195,10 +1175,10 @@ pub unsafe fn deoptimization_frame_translation_print_single_opcode(
         }
         TranslationOpcode::DUPLICATED_OBJECT => {
             let object_index = DeoptTranslationIterator::next_operand(iterator as *mut DeoptTranslationIterator);
-            print_str(basic_ostream::shl_i32(print_str(os, c"{object_index=".as_ptr()), object_index), c"}".as_ptr());
+            print_str(ostream::shl_i32(print_str(os, c"{object_index=".as_ptr()), object_index), c"}".as_ptr());
         }
         TranslationOpcode::ARGUMENTS_ELEMENTS => {
-            let arguments_type = CreateArgumentsType::create_arguments_type(DeoptTranslationIterator::next_operand(
+            let arguments_type = CreateArgumentsType::from_raw(DeoptTranslationIterator::next_operand(
                 iterator as *mut DeoptTranslationIterator,
             ) as u8);
             print_str(
@@ -1214,7 +1194,7 @@ pub unsafe fn deoptimization_frame_translation_print_single_opcode(
         }
         TranslationOpcode::CAPTURED_OBJECT => {
             let args_length = DeoptTranslationIterator::next_operand(iterator as *mut DeoptTranslationIterator);
-            print_str(basic_ostream::shl_i32(print_str(os, c"{length=".as_ptr()), args_length), c"}".as_ptr());
+            print_str(ostream::shl_i32(print_str(os, c"{length=".as_ptr()), args_length), c"}".as_ptr());
         }
         TranslationOpcode::STRING_CONCAT => {
             print_str(os, c"{string_concat}".as_ptr());
@@ -1227,7 +1207,7 @@ pub unsafe fn deoptimization_frame_translation_print_single_opcode(
             print_str(
                 print_feedback_slot(
                     print_str(
-                        basic_ostream::shl_i32(print_str(os, c"{feedback={vector_index=".as_ptr()), literal_index),
+                        ostream::shl_i32(print_str(os, c"{feedback={vector_index=".as_ptr()), literal_index),
                         c", slot=".as_ptr(),
                     ),
                     slot,
@@ -1645,7 +1625,7 @@ impl TranslatedState {
     }
 
     pub unsafe fn get_simd128_slot(fp: usize, slot_offset: i32) -> Simd128 {
-        read_unaligned_value_3::<Simd128>(fp.wrapping_add(slot_offset as usize))
+        read_unaligned_value_2::<Simd128>(fp.wrapping_add(slot_offset as usize))
     }
 }
 
@@ -1909,8 +1889,8 @@ impl TranslatedFrame {
                 handle::<Tagged<BytecodeArray>, BytecodeArray>((*this).raw_bytecode_array, isolate);
         }
         for value in rt::each(
-            <SmallVector<TranslatedValue, 8>>::begin(&raw mut (*this).values),
-            <SmallVector<TranslatedValue, 8>>::end(&raw mut (*this).values),
+            <SmallVector<TranslatedValue, 8>>::begin_mut(&raw mut (*this).values),
+            <SmallVector<TranslatedValue, 8>>::end_mut(&raw mut (*this).values),
         ) {
             TranslatedValue::handlify(value);
         }
@@ -1934,15 +1914,21 @@ impl TranslatedFrame {
 impl DeoptimizationLiteralProvider {
     pub unsafe fn construct(this: *mut Self, literal_array: Tagged<DeoptimizationLiteralArray>) {
         (*this).literals_on_heap = literal_array;
-        (*this).literals_off_heap = VectorDeoptimizationLiteral::new();
+        (*this).literals_off_heap = vector::<DeoptimizationLiteral, allocator<DeoptimizationLiteral>>::new();
     }
 
-    pub unsafe fn construct_from_deoptimization_literal(this: *mut Self, literals: *mut VectorDeoptimizationLiteral) {
+    pub unsafe fn construct_from_deoptimization_literal(
+        this: *mut Self,
+        literals: *mut vector<DeoptimizationLiteral, allocator<DeoptimizationLiteral>>,
+    ) {
         (*this).literals_on_heap = <Tagged<DeoptimizationLiteralArray>>::new();
-        (*this).literals_off_heap = VectorDeoptimizationLiteral::new_move(literals);
+        (*this).literals_off_heap =
+            vector::<DeoptimizationLiteral, allocator<DeoptimizationLiteral>>::new_move(literals);
     }
 
-    pub unsafe fn destroy(this: *mut Self) { VectorDeoptimizationLiteral::destroy(&raw mut (*this).literals_off_heap); }
+    pub unsafe fn destroy(this: *mut Self) {
+        vector::<DeoptimizationLiteral, allocator<DeoptimizationLiteral>>::destroy(&raw mut (*this).literals_off_heap);
+    }
 
     pub unsafe fn get(this: *const Self, container: *mut TranslatedState, literal_index: i32) -> TranslatedValue {
         if !(*this).literals_on_heap.base.is_null() {
@@ -1951,14 +1937,18 @@ impl DeoptimizationLiteralProvider {
                 DeoptimizationLiteralArray::get((*this).literals_on_heap.arrow(), literal_index),
             );
         }
-        check_3!((*V8_FLAGS.p()).wasm_deopt, c"v8_flags.wasm_deopt");
+        check_3!(V8_FLAGS.wasm_deopt, c"v8_flags.wasm_deopt");
         check_lt_4!(
             literal_index,
-            VectorDeoptimizationLiteral::size(&raw const (*this).literals_off_heap),
+            vector::<DeoptimizationLiteral, allocator<DeoptimizationLiteral>>::size(
+                &raw const (*this).literals_off_heap
+            ),
             c"literal_index < literals_off_heap_.size()"
         );
-        let literal =
-            VectorDeoptimizationLiteral::index_const(&raw const (*this).literals_off_heap, literal_index as usize);
+        let literal = vector::<DeoptimizationLiteral, allocator<DeoptimizationLiteral>>::index(
+            &raw const (*this).literals_off_heap,
+            literal_index as usize,
+        );
         match (*literal).kind() {
             DeoptimizationLiteralKind::WasmInt32 => TranslatedValue::new_int32(container, (*literal).get_int32()),
             DeoptimizationLiteralKind::SignedBigInt64 => TranslatedValue::new_int64(container, (*literal).get_int64()),
@@ -1993,8 +1983,8 @@ impl TranslatedState {
                     ),
                 );
                 let bytecode_array =
-                    sbx_cast_union_tagged::<Smi, TrustedObject, TaggedObject, BytecodeArray, CastTraitsBytecodeArray>(
-                        TaggedArrayBaseProtectedFixedArray::get_protected_fixed_array(
+                    sbx_cast_union::<Smi, TrustedObject, TaggedObject, BytecodeArray, CastTraitsBytecodeArray>(
+                        TaggedArrayBaseProtectedFixedArray::get(
                             protected_literal_array.arrow() as *const TaggedArrayBaseProtectedFixedArray,
                             DeoptTranslationIterator::next_operand(iterator) as u32,
                         ),
@@ -2007,7 +1997,7 @@ impl TranslatedState {
                     return_value_count = DeoptTranslationIterator::next_operand(iterator);
                 }
                 if !trace_file.is_null() {
-                    rt::scoped!(UniquePtrI8Array, name = SharedFunctionInfo::debug_name_c_str(shared_info.arrow()));
+                    rt::scoped!(UniquePtrArray_2<[i8; 0], *mut i8>, name = SharedFunctionInfo::debug_name_c_str(shared_info.arrow()));
                     print_f_io_file(trace_file, c"  reading input frame %s".as_ptr(), rt::va!(name.get()));
                     let arg_count = BytecodeArray::parameter_count(bytecode_array.arrow()) as i32;
                     print_f_io_file(
@@ -2037,7 +2027,7 @@ impl TranslatedState {
                 let height = DeoptTranslationIterator::next_operand_unsigned(iterator);
                 let parameter_count = DeoptTranslationIterator::next_operand_unsigned(iterator);
                 if !trace_file.is_null() {
-                    rt::scoped!(UniquePtrI8Array, name = SharedFunctionInfo::debug_name_c_str(shared_info.arrow()));
+                    rt::scoped!(UniquePtrArray_2<[i8; 0], *mut i8>, name = SharedFunctionInfo::debug_name_c_str(shared_info.arrow()));
                     print_f_io_file(trace_file, c"  reading inlined arguments frame %s".as_ptr(), rt::va!(name.get()));
                     print_f_io_file(
                         trace_file,
@@ -2057,7 +2047,7 @@ impl TranslatedState {
                 );
                 let height = DeoptTranslationIterator::next_operand_unsigned(iterator);
                 if !trace_file.is_null() {
-                    rt::scoped!(UniquePtrI8Array, name = SharedFunctionInfo::debug_name_c_str(shared_info.arrow()));
+                    rt::scoped!(UniquePtrArray_2<[i8; 0], *mut i8>, name = SharedFunctionInfo::debug_name_c_str(shared_info.arrow()));
                     print_f_io_file(
                         trace_file,
                         c"  reading construct create stub frame %s => height = %d; inputs:\n".as_ptr(),
@@ -2075,7 +2065,7 @@ impl TranslatedState {
                     ),
                 );
                 if !trace_file.is_null() {
-                    rt::scoped!(UniquePtrI8Array, name = SharedFunctionInfo::debug_name_c_str(shared_info.arrow()));
+                    rt::scoped!(UniquePtrArray_2<[i8; 0], *mut i8>, name = SharedFunctionInfo::debug_name_c_str(shared_info.arrow()));
                     print_f_io_file(
                         trace_file,
                         c"  reading construct invoke stub frame %s, inputs:\n".as_ptr(),
@@ -2095,7 +2085,7 @@ impl TranslatedState {
                 );
                 let height = DeoptTranslationIterator::next_operand_unsigned(iterator);
                 if !trace_file.is_null() {
-                    rt::scoped!(UniquePtrI8Array, name = SharedFunctionInfo::debug_name_c_str(shared_info.arrow()));
+                    rt::scoped!(UniquePtrArray_2<[i8; 0], *mut i8>, name = SharedFunctionInfo::debug_name_c_str(shared_info.arrow()));
                     print_f_io_file(
                         trace_file,
                         c"  reading builtin continuation frame %s".as_ptr(),
@@ -2120,7 +2110,7 @@ impl TranslatedState {
                 );
                 let height = DeoptTranslationIterator::next_operand_unsigned(iterator);
                 if !trace_file.is_null() {
-                    rt::scoped!(UniquePtrI8Array, name = SharedFunctionInfo::debug_name_c_str(shared_info.arrow()));
+                    rt::scoped!(UniquePtrArray_2<[i8; 0], *mut i8>, name = SharedFunctionInfo::debug_name_c_str(shared_info.arrow()));
                     print_f_io_file(
                         trace_file,
                         c"  reading Wasm inlined into JS frame %s".as_ptr(),
@@ -2147,10 +2137,10 @@ impl TranslatedState {
                 let return_kind_code = DeoptTranslationIterator::next_operand(iterator);
                 let mut return_kind = optional::<ValueKind>::new_value_kind();
                 if return_kind_code != NO_WASM_RETURN_KIND {
-                    return_kind = optional::<ValueKind>::from_v(ValueKind::value_kind(return_kind_code as u8));
+                    return_kind = optional::<ValueKind>::from_v(ValueKind::from_raw(return_kind_code as u8));
                 }
                 if !trace_file.is_null() {
-                    rt::scoped!(UniquePtrI8Array, name = SharedFunctionInfo::debug_name_c_str(shared_info.arrow()));
+                    rt::scoped!(UniquePtrArray_2<[i8; 0], *mut i8>, name = SharedFunctionInfo::debug_name_c_str(shared_info.arrow()));
                     print_f_io_file(
                         trace_file,
                         c"  reading JS to Wasm builtin continuation frame %s".as_ptr(),
@@ -2204,7 +2194,7 @@ impl TranslatedState {
                 );
                 let height = DeoptTranslationIterator::next_operand_unsigned(iterator);
                 if !trace_file.is_null() {
-                    rt::scoped!(UniquePtrI8Array, name = SharedFunctionInfo::debug_name_c_str(shared_info.arrow()));
+                    rt::scoped!(UniquePtrArray_2<[i8; 0], *mut i8>, name = SharedFunctionInfo::debug_name_c_str(shared_info.arrow()));
                     print_f_io_file(
                         trace_file,
                         c"  reading JavaScript builtin continuation frame %s".as_ptr(),
@@ -2229,7 +2219,7 @@ impl TranslatedState {
                 );
                 let height = DeoptTranslationIterator::next_operand_unsigned(iterator);
                 if !trace_file.is_null() {
-                    rt::scoped!(UniquePtrI8Array, name = SharedFunctionInfo::debug_name_c_str(shared_info.arrow()));
+                    rt::scoped!(UniquePtrArray_2<[i8; 0], *mut i8>, name = SharedFunctionInfo::debug_name_c_str(shared_info.arrow()));
                     print_f_io_file(
                         trace_file,
                         c"  reading JavaScript builtin continuation frame with catch %s".as_ptr(),
@@ -2316,7 +2306,7 @@ impl TranslatedState {
         type_: CreateArgumentsType,
         trace_file: *mut IOFILE,
     ) {
-        let frame = <SmallVector<TranslatedFrame, 3>>::index(&raw mut (*this).frames, frame_index as usize);
+        let frame = <SmallVector<TranslatedFrame, 3>>::index_mut(&raw mut (*this).frames, frame_index as usize);
         let length: u32 = if matches!(type_, CreateArgumentsType::RestParameter) {
             if (*this).actual_argument_count > (*this).formal_parameter_count {
                 (*this).actual_argument_count.wrapping_sub((*this).formal_parameter_count)
@@ -2326,7 +2316,8 @@ impl TranslatedState {
         } else {
             (*this).actual_argument_count
         };
-        let object_index = VectorObjectPosition::size(&raw const (*this).object_positions) as i32;
+        let object_index =
+            vector::<ObjectPosition, allocator<ObjectPosition>>::size(&raw const (*this).object_positions) as i32;
         let value_index = <SmallVector<TranslatedValue, 8>>::size(&raw const (*frame).values) as i32;
         if !trace_file.is_null() {
             print_f_io_file(
@@ -2335,7 +2326,7 @@ impl TranslatedState {
                 rt::va!(object_index, type_ as i32, length),
             );
         }
-        VectorObjectPosition::push_back_move_move(
+        vector::<ObjectPosition, allocator<ObjectPosition>>::push_back_move(
             &raw mut (*this).object_positions,
             ObjectPosition { frame_index, value_index },
         );
@@ -2407,7 +2398,7 @@ impl TranslatedState {
         trace_file: *mut IOFILE,
     ) -> i32 {
         rt::local!(converter = NameConverter::construct());
-        let frame = <SmallVector<TranslatedFrame, 3>>::index(&raw mut (*this).frames, frame_index as usize);
+        let frame = <SmallVector<TranslatedFrame, 3>>::index_mut(&raw mut (*this).frames, frame_index as usize);
         let value_index = <SmallVector<TranslatedValue, 8>>::size(&raw const (*frame).values) as i32;
         let opcode = DeoptTranslationIterator::next_opcode(iterator);
         match opcode {
@@ -2430,9 +2421,12 @@ impl TranslatedState {
             }
             TranslationOpcode::DUPLICATED_OBJECT => {
                 let object_id = DeoptTranslationIterator::next_operand(iterator);
-                VectorObjectPosition::push_back(
+                vector::<ObjectPosition, allocator<ObjectPosition>>::push_back_copy(
                     &raw mut (*this).object_positions,
-                    *VectorObjectPosition::index(&raw mut (*this).object_positions, object_id as usize),
+                    *vector::<ObjectPosition, allocator<ObjectPosition>>::index_mut(
+                        &raw mut (*this).object_positions,
+                        object_id as usize,
+                    ),
                 );
                 let translated_value = TranslatedValue::new_duplicate_object(this, object_id);
                 TranslatedFrame::add(frame, &raw const translated_value);
@@ -2440,7 +2434,7 @@ impl TranslatedState {
             }
             TranslationOpcode::ARGUMENTS_ELEMENTS => {
                 let arguments_type =
-                    CreateArgumentsType::create_arguments_type(DeoptTranslationIterator::next_operand(iterator) as u8);
+                    CreateArgumentsType::from_raw(DeoptTranslationIterator::next_operand(iterator) as u8);
                 Self::create_arguments_elements_translated_values(this, frame_index, fp, arguments_type, trace_file);
                 return 0;
             }
@@ -2459,8 +2453,10 @@ impl TranslatedState {
             }
             TranslationOpcode::CAPTURED_OBJECT => {
                 let field_count = DeoptTranslationIterator::next_operand(iterator);
-                let object_index = VectorObjectPosition::size(&raw const (*this).object_positions) as i32;
-                VectorObjectPosition::push_back_move_move(
+                let object_index =
+                    vector::<ObjectPosition, allocator<ObjectPosition>>::size(&raw const (*this).object_positions)
+                        as i32;
+                vector::<ObjectPosition, allocator<ObjectPosition>>::push_back_move(
                     &raw mut (*this).object_positions,
                     ObjectPosition { frame_index, value_index },
                 );
@@ -2469,8 +2465,10 @@ impl TranslatedState {
                 return TranslatedValue::get_children_count(&raw const translated_value);
             }
             TranslationOpcode::STRING_CONCAT => {
-                let object_index = VectorObjectPosition::size(&raw const (*this).object_positions) as i32;
-                VectorObjectPosition::push_back_move_move(
+                let object_index =
+                    vector::<ObjectPosition, allocator<ObjectPosition>>::size(&raw const (*this).object_positions)
+                        as i32;
+                vector::<ObjectPosition, allocator<ObjectPosition>>::push_back_move(
                     &raw mut (*this).object_positions,
                     ObjectPosition { frame_index, value_index },
                 );
@@ -2757,7 +2755,7 @@ impl TranslatedState {
         trace_file: *mut IOFILE,
     ) -> i32 {
         rt::local!(converter = NameConverter::construct());
-        let frame = <SmallVector<TranslatedFrame, 3>>::index(&raw mut (*this).frames, frame_index as usize);
+        let frame = <SmallVector<TranslatedFrame, 3>>::index_mut(&raw mut (*this).frames, frame_index as usize);
         let value_index = <SmallVector<TranslatedValue, 8>>::size(&raw const (*frame).values) as i32;
         let opcode = DeoptTranslationIterator::next_opcode(iterator);
         match opcode {
@@ -2781,9 +2779,12 @@ impl TranslatedState {
             TranslationOpcode::DUPLICATED_OBJECT => {
                 let object_id = DeoptTranslationIterator::next_operand(iterator);
                 print_f_io_file(trace_file, c"duplicated object #%d".as_ptr(), rt::va!(object_id));
-                VectorObjectPosition::push_back(
+                vector::<ObjectPosition, allocator<ObjectPosition>>::push_back_copy(
                     &raw mut (*this).object_positions,
-                    *VectorObjectPosition::index(&raw mut (*this).object_positions, object_id as usize),
+                    *vector::<ObjectPosition, allocator<ObjectPosition>>::index_mut(
+                        &raw mut (*this).object_positions,
+                        object_id as usize,
+                    ),
                 );
                 let translated_value = TranslatedValue::new_duplicate_object(this, object_id);
                 TranslatedFrame::add(frame, &raw const translated_value);
@@ -2791,7 +2792,7 @@ impl TranslatedState {
             }
             TranslationOpcode::ARGUMENTS_ELEMENTS => {
                 let arguments_type =
-                    CreateArgumentsType::create_arguments_type(DeoptTranslationIterator::next_operand(iterator) as u8);
+                    CreateArgumentsType::from_raw(DeoptTranslationIterator::next_operand(iterator) as u8);
                 Self::create_arguments_elements_translated_values(this, frame_index, fp, arguments_type, trace_file);
                 return 0;
             }
@@ -2816,13 +2817,15 @@ impl TranslatedState {
             }
             TranslationOpcode::CAPTURED_OBJECT => {
                 let field_count = DeoptTranslationIterator::next_operand(iterator);
-                let object_index = VectorObjectPosition::size(&raw const (*this).object_positions) as i32;
+                let object_index =
+                    vector::<ObjectPosition, allocator<ObjectPosition>>::size(&raw const (*this).object_positions)
+                        as i32;
                 print_f_io_file(
                     trace_file,
                     c"captured object #%d (length = %d)".as_ptr(),
                     rt::va!(object_index, field_count),
                 );
-                VectorObjectPosition::push_back_move_move(
+                vector::<ObjectPosition, allocator<ObjectPosition>>::push_back_move(
                     &raw mut (*this).object_positions,
                     ObjectPosition { frame_index, value_index },
                 );
@@ -2831,9 +2834,11 @@ impl TranslatedState {
                 return TranslatedValue::get_children_count(&raw const translated_value);
             }
             TranslationOpcode::STRING_CONCAT => {
-                let object_index = VectorObjectPosition::size(&raw const (*this).object_positions) as i32;
+                let object_index =
+                    vector::<ObjectPosition, allocator<ObjectPosition>>::size(&raw const (*this).object_positions)
+                        as i32;
                 print_f_io_file(trace_file, c"string concatenation #%d".as_ptr(), rt::va!(object_index));
-                VectorObjectPosition::push_back_move_move(
+                vector::<ObjectPosition, allocator<ObjectPosition>>::push_back_move(
                     &raw mut (*this).object_positions,
                     ObjectPosition { frame_index, value_index },
                 );
@@ -3038,22 +3043,22 @@ impl TranslatedState {
                     c"%02x %02x %02x %02x %02x %02x %02x %02x %02x %02x %02x %02x %02x %02x %02x %02x ; %s (Simd128)"
                         .as_ptr(),
                     rt::va!(
-                        *array::<i8, 16>::index(&raw mut val, 0) as i32,
-                        *array::<i8, 16>::index(&raw mut val, 1) as i32,
-                        *array::<i8, 16>::index(&raw mut val, 2) as i32,
-                        *array::<i8, 16>::index(&raw mut val, 3) as i32,
-                        *array::<i8, 16>::index(&raw mut val, 4) as i32,
-                        *array::<i8, 16>::index(&raw mut val, 5) as i32,
-                        *array::<i8, 16>::index(&raw mut val, 6) as i32,
-                        *array::<i8, 16>::index(&raw mut val, 7) as i32,
-                        *array::<i8, 16>::index(&raw mut val, 8) as i32,
-                        *array::<i8, 16>::index(&raw mut val, 9) as i32,
-                        *array::<i8, 16>::index(&raw mut val, 10) as i32,
-                        *array::<i8, 16>::index(&raw mut val, 11) as i32,
-                        *array::<i8, 16>::index(&raw mut val, 12) as i32,
-                        *array::<i8, 16>::index(&raw mut val, 13) as i32,
-                        *array::<i8, 16>::index(&raw mut val, 14) as i32,
-                        *array::<i8, 16>::index(&raw mut val, 15) as i32,
+                        *array::<i8, 16>::index_mut(&raw mut val, 0) as i32,
+                        *array::<i8, 16>::index_mut(&raw mut val, 1) as i32,
+                        *array::<i8, 16>::index_mut(&raw mut val, 2) as i32,
+                        *array::<i8, 16>::index_mut(&raw mut val, 3) as i32,
+                        *array::<i8, 16>::index_mut(&raw mut val, 4) as i32,
+                        *array::<i8, 16>::index_mut(&raw mut val, 5) as i32,
+                        *array::<i8, 16>::index_mut(&raw mut val, 6) as i32,
+                        *array::<i8, 16>::index_mut(&raw mut val, 7) as i32,
+                        *array::<i8, 16>::index_mut(&raw mut val, 8) as i32,
+                        *array::<i8, 16>::index_mut(&raw mut val, 9) as i32,
+                        *array::<i8, 16>::index_mut(&raw mut val, 10) as i32,
+                        *array::<i8, 16>::index_mut(&raw mut val, 11) as i32,
+                        *array::<i8, 16>::index_mut(&raw mut val, 12) as i32,
+                        *array::<i8, 16>::index_mut(&raw mut val, 13) as i32,
+                        *array::<i8, 16>::index_mut(&raw mut val, 14) as i32,
+                        *array::<i8, 16>::index_mut(&raw mut val, 15) as i32,
                         register_name_xmm_register(RegisterBase::<XMMRegister>::from_code(input_reg as i8))
                     ),
                 );
@@ -3231,7 +3236,7 @@ impl TranslatedState {
                 );
                 let value = Self::get_simd128_slot(fp, slot_offset);
                 let mut val = Simd128::to_i8x16(&raw const value);
-                print_f_io_file(trace_file, c"%02x %02x %02x %02x %02x %02x %02x %02x %02x %02x %02x %02x %02x %02x %02x %02x ; (Simd128) [fp %c %d]".as_ptr(), rt::va!(*array::<i8, 16>::index(&raw mut val, 0) as i32, *array::<i8, 16>::index(&raw mut val, 1) as i32, *array::<i8, 16>::index(&raw mut val, 2) as i32, *array::<i8, 16>::index(&raw mut val, 3) as i32, *array::<i8, 16>::index(&raw mut val, 4) as i32, *array::<i8, 16>::index(&raw mut val, 5) as i32, *array::<i8, 16>::index(&raw mut val, 6) as i32, *array::<i8, 16>::index(&raw mut val, 7) as i32, *array::<i8, 16>::index(&raw mut val, 8) as i32, *array::<i8, 16>::index(&raw mut val, 9) as i32, *array::<i8, 16>::index(&raw mut val, 10) as i32, *array::<i8, 16>::index(&raw mut val, 11) as i32, *array::<i8, 16>::index(&raw mut val, 12) as i32, *array::<i8, 16>::index(&raw mut val, 13) as i32, *array::<i8, 16>::index(&raw mut val, 14) as i32, *array::<i8, 16>::index(&raw mut val, 15) as i32, if slot_offset < 0 { b'-' as i8 } else { b'+' as i8 } as i32, slot_offset.wrapping_abs()));
+                print_f_io_file(trace_file, c"%02x %02x %02x %02x %02x %02x %02x %02x %02x %02x %02x %02x %02x %02x %02x %02x ; (Simd128) [fp %c %d]".as_ptr(), rt::va!(*array::<i8, 16>::index_mut(&raw mut val, 0) as i32, *array::<i8, 16>::index_mut(&raw mut val, 1) as i32, *array::<i8, 16>::index_mut(&raw mut val, 2) as i32, *array::<i8, 16>::index_mut(&raw mut val, 3) as i32, *array::<i8, 16>::index_mut(&raw mut val, 4) as i32, *array::<i8, 16>::index_mut(&raw mut val, 5) as i32, *array::<i8, 16>::index_mut(&raw mut val, 6) as i32, *array::<i8, 16>::index_mut(&raw mut val, 7) as i32, *array::<i8, 16>::index_mut(&raw mut val, 8) as i32, *array::<i8, 16>::index_mut(&raw mut val, 9) as i32, *array::<i8, 16>::index_mut(&raw mut val, 10) as i32, *array::<i8, 16>::index_mut(&raw mut val, 11) as i32, *array::<i8, 16>::index_mut(&raw mut val, 12) as i32, *array::<i8, 16>::index_mut(&raw mut val, 13) as i32, *array::<i8, 16>::index_mut(&raw mut val, 14) as i32, *array::<i8, 16>::index_mut(&raw mut val, 15) as i32, if slot_offset < 0 { b'-' as i8 } else { b'+' as i8 } as i32, slot_offset.wrapping_abs()));
                 let translated_value = TranslatedValue::new_simd128(this, value);
                 TranslatedFrame::add(frame, &raw const translated_value);
                 return TranslatedValue::get_children_count(&raw const translated_value);
@@ -3399,7 +3404,7 @@ impl TranslatedState {
         // Retain the validation logic to handle potentially zero-extended
         // compressed values.
         if value as usize <= u32::MAX as usize {
-            V8HeapCompressionSchemeImpl::<MainCage>::decompress_tagged(value as u32)
+            V8HeapCompressionScheme::decompress_tagged(value as u32)
         } else {
             value as usize
         }
@@ -3441,10 +3446,10 @@ impl TranslatedState {
     /// frame. It is used by stack trace generation and various debugging features.
     pub unsafe fn construct_with_frame(this: *mut Self, frame: *const JavaScriptFrame) {
         (*this).purpose = TranslatedStatePurpose::FrameInspection;
-        <SmallVector<TranslatedFrame, 3>>::construct_11(&raw mut (*this).frames);
+        <SmallVector<TranslatedFrame, 3>>::construct::<{ INLINE_SIZE_3 }>(&raw mut (*this).frames);
         (*this).isolate = std::ptr::null_mut::<Isolate>();
         (*this).stack_frame_pointer = NULL_ADDRESS;
-        (*this).object_positions = VectorObjectPosition::new();
+        (*this).object_positions = vector::<ObjectPosition, allocator<ObjectPosition>>::new();
         (*this).feedback_vector_handle = Handle::<FeedbackVector>::new();
         (*this).feedback_vector = <Tagged<FeedbackVector>>::new();
         (*this).feedback_slot = FeedbackSlot::new();
@@ -3458,7 +3463,7 @@ impl TranslatedState {
                 DeoptimizationData::translation_index(data.arrow(), deopt_index).value()
             )
         );
-        let actual_argc: u32 = JavaScriptFrame::get_actual_argument_count(frame);
+        let actual_argc = JavaScriptFrame::get_actual_argument_count(frame);
         rt::object!(
             literals = DeoptimizationLiteralProvider::construct(DeoptimizationData::literal_array(data.arrow()))
         );
@@ -3511,7 +3516,7 @@ impl TranslatedState {
                 trace_file,
             );
         }
-        rt::scoped!(StackI32Deque, nested_counts = StackI32Deque::new());
+        rt::scoped!(stack<i32, deque<i32>>, nested_counts = stack::<i32, deque<i32>>::new());
         // Read the frames
         for frame_index in 0..count {
             // Read the frame descriptor.
@@ -3528,12 +3533,12 @@ impl TranslatedState {
                 );
                 <SmallVector<TranslatedFrame, 3>>::push_back_translated_frame(&raw mut (*this).frames, t.live());
             }
-            let frame = <SmallVector<TranslatedFrame, 3>>::back(&raw mut (*this).frames);
+            let frame = <SmallVector<TranslatedFrame, 3>>::back_mut(&raw mut (*this).frames);
             // Read the values.
             let mut values_to_process = TranslatedFrame::get_value_count(frame);
-            while values_to_process > 0 || !StackI32Deque::empty(&raw const nested_counts) {
+            while values_to_process > 0 || !stack::<i32, deque<i32>>::empty(&raw const nested_counts) {
                 if !trace_file.is_null() {
-                    if StackI32Deque::empty(&raw const nested_counts) {
+                    if stack::<i32, deque<i32>>::empty(&raw const nested_counts) {
                         // For top level values, print the value number.
                         print_f_io_file(
                             trace_file,
@@ -3544,7 +3549,7 @@ impl TranslatedState {
                         // Take care of indenting for nested values.
                         print_f_io_file(trace_file, c"         ".as_ptr(), rt::va!());
                         let mut j: usize = 0;
-                        while j < StackI32Deque::size_2(&raw const nested_counts) {
+                        while j < stack::<i32, deque<i32>>::size_2(&raw const nested_counts) {
                             print_f_io_file(trace_file, c"  ".as_ptr(), rt::va!());
                             j += 1;
                         }
@@ -3577,12 +3582,12 @@ impl TranslatedState {
                 // Update the value count and resolve the nesting.
                 values_to_process = values_to_process.wrapping_sub(1);
                 if nested_count > 0 {
-                    StackI32Deque::push_2::<128>(&raw mut nested_counts, &raw const values_to_process);
+                    stack::<i32, deque<i32>>::push_copy::<128>(&raw mut nested_counts, &raw const values_to_process);
                     values_to_process = nested_count;
                 } else {
-                    while values_to_process == 0 && !StackI32Deque::empty(&raw const nested_counts) {
-                        values_to_process = *StackI32Deque::top::<128>(&raw mut nested_counts);
-                        StackI32Deque::pop_2::<128>(&raw mut nested_counts);
+                    while values_to_process == 0 && !stack::<i32, deque<i32>>::empty(&raw const nested_counts) {
+                        values_to_process = *stack::<i32, deque<i32>>::top_mut::<128>(&raw mut nested_counts);
+                        stack::<i32, deque<i32>>::pop::<128>(&raw mut nested_counts);
                     }
                 }
             }
@@ -3596,8 +3601,8 @@ impl TranslatedState {
 
     pub unsafe fn prepare(this: *mut Self, stack_frame_pointer: usize) {
         for frame in rt::each(
-            <SmallVector<TranslatedFrame, 3>>::begin(&raw mut (*this).frames),
-            <SmallVector<TranslatedFrame, 3>>::end(&raw mut (*this).frames),
+            <SmallVector<TranslatedFrame, 3>>::begin_mut(&raw mut (*this).frames),
+            <SmallVector<TranslatedFrame, 3>>::end_mut(&raw mut (*this).frames),
         ) {
             TranslatedFrame::handlify(frame, Self::isolate(this));
         }
@@ -3613,12 +3618,15 @@ impl TranslatedState {
     pub unsafe fn get_value_by_object_index(this: *mut Self, object_index: i32) -> *mut TranslatedValue {
         check_lt_3!(
             object_index as usize,
-            VectorObjectPosition::size(&raw const (*this).object_positions),
+            vector::<ObjectPosition, allocator<ObjectPosition>>::size(&raw const (*this).object_positions),
             c"static_cast<size_t>(object_index) < object_positions_.size()"
         );
-        let pos = *VectorObjectPosition::index(&raw mut (*this).object_positions, object_index as usize);
-        <SmallVector<TranslatedValue, 8>>::index(
-            &raw mut (*<SmallVector<TranslatedFrame, 3>>::index(&raw mut (*this).frames, pos.frame_index as usize))
+        let pos = *vector::<ObjectPosition, allocator<ObjectPosition>>::index_mut(
+            &raw mut (*this).object_positions,
+            object_index as usize,
+        );
+        <SmallVector<TranslatedValue, 8>>::index_mut(
+            &raw mut (*<SmallVector<TranslatedFrame, 3>>::index_mut(&raw mut (*this).frames, pos.frame_index as usize))
                 .values,
             pos.value_index as usize,
         )
@@ -3634,23 +3642,26 @@ impl TranslatedState {
         );
         rt::check!(_cmp, v8_fatal, c"TranslatedValue::kUninitialized == slot->materialization_state()");
         let index = TranslatedValue::object_index(slot);
-        let pos = *VectorObjectPosition::index(&raw mut (*this).object_positions, index as usize);
+        let pos = *vector::<ObjectPosition, allocator<ObjectPosition>>::index_mut(
+            &raw mut (*this).object_positions,
+            index as usize,
+        );
         let mut value_index = pos.value_index;
-        let frame = <SmallVector<TranslatedFrame, 3>>::index(&raw mut (*this).frames, pos.frame_index as usize);
+        let frame = <SmallVector<TranslatedFrame, 3>>::index_mut(&raw mut (*this).frames, pos.frame_index as usize);
         let _cmp = cmp_eq_impl_ptr_5::<TranslatedValue>(
             slot,
-            <SmallVector<TranslatedValue, 8>>::index(&raw mut (*frame).values, value_index as usize),
+            <SmallVector<TranslatedValue, 8>>::index_mut(&raw mut (*frame).values, value_index as usize),
         );
         rt::check!(_cmp, v8_fatal, c"slot == &(frame->values_[value_index])");
         // TODO(dmercadier): try to avoid the recursive GetValue call.
         value_index = value_index.wrapping_add(1);
-        let left_slot = <SmallVector<TranslatedValue, 8>>::index(&raw mut (*frame).values, value_index as usize);
+        let left_slot = <SmallVector<TranslatedValue, 8>>::index_mut(&raw mut (*frame).values, value_index as usize);
         let left = TranslatedValue::get_value(left_slot);
         // Skipping the left input that we've just processed. Note that we can't just
         // do `value_index++`, because the left input could itself be a dematerialized
         // string concatenation, in which case it will occupy multiple slots.
         Self::skip_slots(this, 1, frame, &raw mut value_index);
-        let right_slot = <SmallVector<TranslatedValue, 8>>::index(&raw mut (*frame).values, value_index as usize);
+        let right_slot = <SmallVector<TranslatedValue, 8>>::index_mut(&raw mut (*frame).values, value_index as usize);
         let right = TranslatedValue::get_value(right_slot);
         let result = FactoryBase::<Factory>::new_cons_string_left_handle(
             Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>,
@@ -3664,15 +3675,15 @@ impl TranslatedState {
     }
 
     pub unsafe fn initialize_object_at(this: *mut Self, mut slot: *mut TranslatedValue) -> Handle<HeapObject> {
-        let no_gc = PerThreadAssertScopeEmpty::<false>::new();
+        let no_gc = DisallowGarbageCollection::new();
         slot = Self::resolve_captured_object(this, slot);
         if !matches!(TranslatedValue::materialization_state(slot), MaterializationState::Finished) {
-            rt::scoped!(StackI32Deque, worklist = StackI32Deque::new());
-            StackI32Deque::push_move_move::<128>(&raw mut worklist, &mut TranslatedValue::object_index(slot));
+            rt::scoped!(stack<i32, deque<i32>>, worklist = stack::<i32, deque<i32>>::new());
+            stack::<i32, deque<i32>>::push::<128>(&raw mut worklist, &mut TranslatedValue::object_index(slot));
             TranslatedValue::mark_finished(slot);
-            while !StackI32Deque::empty(&raw const worklist) {
-                let index = *StackI32Deque::top::<128>(&raw mut worklist);
-                StackI32Deque::pop_2::<128>(&raw mut worklist);
+            while !stack::<i32, deque<i32>>::empty(&raw const worklist) {
+                let index = *stack::<i32, deque<i32>>::top_mut::<128>(&raw mut worklist);
+                stack::<i32, deque<i32>>::pop::<128>(&raw mut worklist);
                 Self::initialize_captured_object_at(this, index, &raw mut worklist, &raw const no_gc);
             }
         }
@@ -3682,18 +3693,21 @@ impl TranslatedState {
     pub unsafe fn initialize_captured_object_at(
         this: *mut Self,
         object_index: i32,
-        worklist: *mut StackI32Deque,
-        no_gc: *const PerThreadAssertScopeEmpty<false>,
+        worklist: *mut stack<i32, deque<i32>>,
+        no_gc: *const DisallowGarbageCollection,
     ) {
         check_lt_3!(
             object_index as usize,
-            VectorObjectPosition::size(&raw const (*this).object_positions),
+            vector::<ObjectPosition, allocator<ObjectPosition>>::size(&raw const (*this).object_positions),
             c"static_cast<size_t>(object_index) < object_positions_.size()"
         );
-        let pos = *VectorObjectPosition::index(&raw mut (*this).object_positions, object_index as usize);
+        let pos = *vector::<ObjectPosition, allocator<ObjectPosition>>::index_mut(
+            &raw mut (*this).object_positions,
+            object_index as usize,
+        );
         let mut value_index = pos.value_index;
-        let frame = <SmallVector<TranslatedFrame, 3>>::index(&raw mut (*this).frames, pos.frame_index as usize);
-        let slot = <SmallVector<TranslatedValue, 8>>::index(&raw mut (*frame).values, value_index as usize);
+        let frame = <SmallVector<TranslatedFrame, 3>>::index_mut(&raw mut (*this).frames, pos.frame_index as usize);
+        let slot = <SmallVector<TranslatedValue, 8>>::index_mut(&raw mut (*frame).values, value_index as usize);
         value_index = value_index.wrapping_add(1);
         // Note that we cannot reach this point with kCapturedStringConcats slots,
         // since they have been already finalized in ensure_object_allocated_at and
@@ -3721,7 +3735,7 @@ impl TranslatedState {
                         TranslatedValue::materialization_state(child_slot),
                     );
                     rt::check!(_cmp, v8_fatal, c"TranslatedValue::kAllocated == child_slot->materialization_state()");
-                    StackI32Deque::push_move_move::<128>(worklist, &mut TranslatedValue::object_index(child_slot));
+                    stack::<i32, deque<i32>>::push::<128>(worklist, &mut TranslatedValue::object_index(child_slot));
                     TranslatedValue::mark_finished(child_slot);
                 }
             }
@@ -3732,7 +3746,7 @@ impl TranslatedState {
         // The map should never be materialized, so let us check we already have
         // an existing object here.
         let _cmp = cmp_eq_impl_translated_value_kind(
-            TranslatedValue::kind(<SmallVector<TranslatedValue, 8>>::index(
+            TranslatedValue::kind(<SmallVector<TranslatedValue, 8>>::index_mut(
                 &raw mut (*frame).values,
                 value_index as usize,
             )),
@@ -3742,7 +3756,7 @@ impl TranslatedState {
         let map = cast::<Handle<Object>, Handle<Map>, Map, Object>(TranslatedValue::get_value(<SmallVector<
             TranslatedValue,
             8,
-        >>::index(
+        >>::index_mut(
             &raw mut (*frame).values,
             value_index as usize,
         )));
@@ -3765,6 +3779,8 @@ impl TranslatedState {
             | instance_types::WITH_CONTEXT_TYPE
             | instance_types::PROPERTY_ARRAY_TYPE => {
                 let already_initialized_slots: i32 = 2;
+                const { assert!(Context::HEADER_SIZE as usize == size_of::<PropertyArray>()) };
+                const { assert!(Context::HEADER_SIZE == 2 * TAGGED_SIZE) };
                 Self::initialize_first_header_field(this, frame, &raw mut value_index, slot, false, no_gc);
                 Self::initialize_object_with_tagged_fields_at(
                     this,
@@ -3822,12 +3838,12 @@ impl TranslatedState {
             return;
         }
         if matches!(TranslatedValue::materialization_state(slot), MaterializationState::Uninitialized) {
-            rt::scoped!(StackI32Deque, worklist = StackI32Deque::new());
-            StackI32Deque::push_move_move::<128>(&raw mut worklist, &mut TranslatedValue::object_index(slot));
+            rt::scoped!(stack<i32, deque<i32>>, worklist = stack::<i32, deque<i32>>::new());
+            stack::<i32, deque<i32>>::push::<128>(&raw mut worklist, &mut TranslatedValue::object_index(slot));
             TranslatedValue::mark_allocated(slot);
-            while !StackI32Deque::empty(&raw const worklist) {
-                let index = *StackI32Deque::top::<128>(&raw mut worklist);
-                StackI32Deque::pop_2::<128>(&raw mut worklist);
+            while !stack::<i32, deque<i32>>::empty(&raw const worklist) {
+                let index = *stack::<i32, deque<i32>>::top_mut::<128>(&raw mut worklist);
+                stack::<i32, deque<i32>>::pop::<128>(&raw mut worklist);
                 Self::ensure_captured_object_allocated_at(this, index, &raw mut worklist);
             }
         }
@@ -3852,11 +3868,10 @@ impl TranslatedState {
         map: DirectHandle<Map>,
     ) {
         check_ge!(TranslatedValue::get_children_count(slot), 2, c"slot->GetChildrenCount() >= 2");
-        let length = checked_cast_u32_i32(TranslatedValue::get_smi_value(<SmallVector<TranslatedValue, 8>>::index(
-            &raw mut (*frame).values,
-            *value_index as usize,
-        )));
-        let _cmp = cmp_eq_impl_13::<u32, i32>(length, TranslatedValue::get_children_count(slot).wrapping_sub(2));
+        let length = checked_cast_u32_i32(TranslatedValue::get_smi_value(
+            <SmallVector<TranslatedValue, 8>>::index_mut(&raw mut (*frame).values, *value_index as usize),
+        ));
+        let _cmp = cmp_eq_impl_i32_lhs::<u32>(length, TranslatedValue::get_children_count(slot).wrapping_sub(2));
         rt::check!(_cmp, v8_fatal, c"length == slot->GetChildrenCount() - 2");
         *value_index = (*value_index).wrapping_add(1);
         let array = cast::<Handle<FixedArrayBase>, Handle<FixedDoubleArray>, FixedDoubleArray, FixedArrayBase>(
@@ -3869,13 +3884,13 @@ impl TranslatedState {
         check_gt_4!(length, 0, c"length > 0");
         for i in 0..length {
             check!(
-                !TranslatedValue::is_captured_object(<SmallVector<TranslatedValue, 8>>::index(
+                !TranslatedValue::is_captured_object(<SmallVector<TranslatedValue, 8>>::index_mut(
                     &raw mut (*frame).values,
                     *value_index as usize
                 )),
                 c"!frame->values_[*value_index].IsCapturedObject()"
             );
-            let value = TranslatedValue::get_double_value(<SmallVector<TranslatedValue, 8>>::index(
+            let value = TranslatedValue::get_double_value(<SmallVector<TranslatedValue, 8>>::index_mut(
                 &raw mut (*frame).values,
                 *value_index as usize,
             ));
@@ -3892,13 +3907,13 @@ impl TranslatedState {
         slot: *mut TranslatedValue,
     ) {
         check!(
-            !TranslatedValue::is_captured_object(<SmallVector<TranslatedValue, 8>>::index(
+            !TranslatedValue::is_captured_object(<SmallVector<TranslatedValue, 8>>::index_mut(
                 &raw mut (*frame).values,
                 *value_index as usize
             )),
             c"!frame->values_[*value_index].IsCapturedObject()"
         );
-        let mut value = TranslatedValue::get_double_value(<SmallVector<TranslatedValue, 8>>::index(
+        let mut value = TranslatedValue::get_double_value(<SmallVector<TranslatedValue, 8>>::index_mut(
             &raw mut (*frame).values,
             *value_index as usize,
         ));
@@ -3920,13 +3935,13 @@ impl TranslatedState {
         slot: *mut TranslatedValue,
     ) {
         check!(
-            !TranslatedValue::is_captured_object(<SmallVector<TranslatedValue, 8>>::index(
+            !TranslatedValue::is_captured_object(<SmallVector<TranslatedValue, 8>>::index_mut(
                 &raw mut (*frame).values,
                 *value_index as usize
             )),
             c"!frame->values_[*value_index].IsCapturedObject()"
         );
-        DirectHandle::<Object>::from_handle(TranslatedValue::get_value(<SmallVector<TranslatedValue, 8>>::index(
+        DirectHandle::<Object>::from_handle(TranslatedValue::get_value(<SmallVector<TranslatedValue, 8>>::index_mut(
             &raw mut (*frame).values,
             *value_index as usize,
         )));
@@ -3955,7 +3970,7 @@ impl TranslatedState {
         value_index: *mut i32,
     ) {
         while slots_to_skip > 0 {
-            let slot = <SmallVector<TranslatedValue, 8>>::index(&raw mut (*frame).values, *value_index as usize);
+            let slot = <SmallVector<TranslatedValue, 8>>::index_mut(&raw mut (*frame).values, *value_index as usize);
             *value_index = (*value_index).wrapping_add(1);
             slots_to_skip -= 1;
             if TranslatedValue::is_captured_object(slot)
@@ -3969,17 +3984,20 @@ impl TranslatedState {
     pub unsafe fn ensure_captured_object_allocated_at(
         this: *mut Self,
         object_index: i32,
-        worklist: *mut StackI32Deque,
+        worklist: *mut stack<i32, deque<i32>>,
     ) {
         check_lt_3!(
             object_index as usize,
-            VectorObjectPosition::size(&raw const (*this).object_positions),
+            vector::<ObjectPosition, allocator<ObjectPosition>>::size(&raw const (*this).object_positions),
             c"static_cast<size_t>(object_index) < object_positions_.size()"
         );
-        let pos = *VectorObjectPosition::index(&raw mut (*this).object_positions, object_index as usize);
+        let pos = *vector::<ObjectPosition, allocator<ObjectPosition>>::index_mut(
+            &raw mut (*this).object_positions,
+            object_index as usize,
+        );
         let mut value_index = pos.value_index;
-        let frame = <SmallVector<TranslatedFrame, 3>>::index(&raw mut (*this).frames, pos.frame_index as usize);
-        let slot = <SmallVector<TranslatedValue, 8>>::index(&raw mut (*frame).values, value_index as usize);
+        let frame = <SmallVector<TranslatedFrame, 3>>::index_mut(&raw mut (*this).frames, pos.frame_index as usize);
+        let slot = <SmallVector<TranslatedValue, 8>>::index_mut(&raw mut (*frame).values, value_index as usize);
         value_index = value_index.wrapping_add(1);
         let _cmp = cmp_eq_impl_materialization_state(
             MaterializationState::Allocated,
@@ -3991,7 +4009,7 @@ impl TranslatedState {
         // The map should never be materialized, so let us check we already have
         // an existing object here.
         let _cmp = cmp_eq_impl_translated_value_kind(
-            TranslatedValue::kind(<SmallVector<TranslatedValue, 8>>::index(
+            TranslatedValue::kind(<SmallVector<TranslatedValue, 8>>::index_mut(
                 &raw mut (*frame).values,
                 value_index as usize,
             )),
@@ -4001,7 +4019,7 @@ impl TranslatedState {
         let map = cast::<Handle<Object>, Handle<Map>, Map, Object>(TranslatedValue::get_value(<SmallVector<
             TranslatedValue,
             8,
-        >>::index(
+        >>::index_mut(
             &raw mut (*frame).values,
             value_index as usize,
         )));
@@ -4052,7 +4070,7 @@ impl TranslatedState {
             | instance_types::SIMPLE_NUMBER_DICTIONARY_TYPE => {
                 // Check we have the right size.
                 let array_length =
-                    checked_cast_u32_i32(TranslatedValue::get_smi_value(<SmallVector<TranslatedValue, 8>>::index(
+                    checked_cast_u32_i32(TranslatedValue::get_smi_value(<SmallVector<TranslatedValue, 8>>::index_mut(
                         &raw mut (*frame).values,
                         value_index as usize,
                     )));
@@ -4095,9 +4113,10 @@ impl TranslatedState {
             instance_types::SLOPPY_ARGUMENTS_ELEMENTS_TYPE => {
                 // Verify that the arguments size is correct.
                 let args_length = checked_cast_u32_i32(TranslatedValue::get_smi_value(
-                    <SmallVector<TranslatedValue, 8>>::index(&raw mut (*frame).values, value_index as usize),
+                    <SmallVector<TranslatedValue, 8>>::index_mut(&raw mut (*frame).values, value_index as usize),
                 ));
-                let args_size = TaggedArrayBaseSloppyArgumentsElements::size_for(args_length as i32);
+                let args_size =
+                    <TaggedArrayBase<SloppyArgumentsElements, Union<Smi, Hole>>>::size_for(args_length as i32);
                 check_eq!(
                     args_size,
                     TranslatedValue::get_children_count(slot).wrapping_mul(TAGGED_SIZE),
@@ -4118,13 +4137,14 @@ impl TranslatedState {
             }
             instance_types::PROPERTY_ARRAY_TYPE => {
                 // Check we have the right size.
-                let length_or_hash = TranslatedValue::get_smi_value(<SmallVector<TranslatedValue, 8>>::index(
+                let length_or_hash = TranslatedValue::get_smi_value(<SmallVector<TranslatedValue, 8>>::index_mut(
                     &raw mut (*frame).values,
                     value_index as usize,
                 ));
-                let array_length = BitFieldI32_0_10::decode_u32::<{ BitFieldI32_0_10::MASK_I32 }, { BIT_FIELD_SHIFT_0 }>(
-                    length_or_hash as u32,
-                );
+                let array_length = <BitField<i32, 0, 10>>::decode::<
+                    { <BitField<i32, 0, 10>>::MASK_I32 },
+                    { BIT_FIELD_SHIFT_0 },
+                >(length_or_hash as u32);
                 let instance_size = PropertyArray::size_for(array_length);
                 check_eq!(
                     instance_size,
@@ -4242,7 +4262,7 @@ impl TranslatedState {
         count: i32,
         frame: *mut TranslatedFrame,
         value_index: *mut i32,
-        worklist: *mut StackI32Deque,
+        worklist: *mut stack<i32, deque<i32>>,
     ) {
         // Ensure all children are allocated.
         for _ in 0..count {
@@ -4259,7 +4279,7 @@ impl TranslatedState {
                     TranslatedValue::materialization_state(child_slot),
                     MaterializationState::Uninitialized
                 ) {
-                    StackI32Deque::push_move_move::<128>(worklist, &mut TranslatedValue::object_index(child_slot));
+                    stack::<i32, deque<i32>>::push::<128>(worklist, &mut TranslatedValue::object_index(child_slot));
                     TranslatedValue::mark_allocated(child_slot);
                 }
             } else {
@@ -4319,7 +4339,7 @@ impl TranslatedState {
             AllocationAlignment::TaggedAligned,
         );
         let raw_object_storage = object_storage.deref();
-        let object_storage_len = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
+        let object_storage_len = *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
             object_storage.arrow().arrow() as *const FixedArrayBase,
         ));
         for i in 0..object_storage_len {
@@ -4414,21 +4434,21 @@ impl TranslatedState {
         this: *mut Self,
         object_storage: Handle<HeapObject>,
         children_count: i32,
-        no_gc: *const PerThreadAssertScopeEmpty<false>,
+        no_gc: *const DisallowGarbageCollection,
     ) {
         // Notify the concurrent marker about the layout change.
         Heap::notify_object_layout_change(
-            Isolate::heap(Self::isolate(this)),
+            Isolate::heap_mut(Self::isolate(this)),
             object_storage.deref_heap_object(),
             no_gc,
-            StrongAlias::<InvalidateRecordedSlotsTag, bool>::from_move(false),
-            StrongAlias::<InvalidateExternalPointerSlotsTag, bool>::from_move(false),
+            InvalidateRecordedSlots::new(false),
+            InvalidateExternalPointerSlots::new(false),
             0,
         );
         // Finish any sweeping so that it becomes safe to overwrite the ByteArray
         // headers. See chromium:1228036.
         Heap::ensure_sweeping_completed_for_object(
-            Isolate::heap(Self::isolate(this)),
+            Isolate::heap_mut(Self::isolate(this)),
             object_storage.deref_heap_object(),
         );
     }
@@ -4439,7 +4459,7 @@ impl TranslatedState {
         value_index: *mut i32,
         mut slot: *mut TranslatedValue,
         map: DirectHandle<Map>,
-        no_gc: *const PerThreadAssertScopeEmpty<false>,
+        no_gc: *const DisallowGarbageCollection,
     ) {
         let object_storage = cast::<Handle<HeapObject>, Handle<HeapObject>, HeapObject, HeapObject>((*slot).storage);
         let children_count = TranslatedValue::get_children_count(slot);
@@ -4476,14 +4496,18 @@ impl TranslatedState {
                 {
                     rt::check!(is_number(field_value.deref_object()), v8_fatal, c"IsNumber(*field_value)");
                 }
-                let mut handle =
-                    StrongAlias::<JSDispatchHandleAliasTag, u32>::from_move(rt::f64_to_u32(Object::number_value(
-                        cast::<TaggedObject, TaggedNumber, Union<Smi, HeapNumber>, Object>(field_value.deref_object()),
-                    )));
+                let mut handle = JSDispatchHandle::new(rt::f64_to_u32(Object::number_value(cast::<
+                    TaggedObject,
+                    TaggedUnion<Number, TaggedObject>,
+                    Number,
+                    Object,
+                >(
+                    field_value.deref_object(),
+                ))));
                 HeapObject::write_field::<u32>(
                     object_storage.arrow_heap_object().arrow(),
                     offset_of!(JSFunction, dispatch_handle),
-                    *StrongAlias::<JSDispatchHandleAliasTag, u32>::value(&raw mut handle),
+                    *JSDispatchHandle::value_mut(&raw mut handle),
                 );
                 continue;
             }
@@ -4534,7 +4558,7 @@ impl TranslatedState {
                 HeapObject::raw_trusted_pointer_field(
                     object_storage.arrow_heap_object().arrow(),
                     offset,
-                    TagRange::new(REGEXP_DATA_TRUSTED_POINTER_TAG),
+                    CppHeapPointerTagRange::new(REGEXP_DATA_TRUSTED_POINTER_TAG),
                 )
                 .release_store(<Tagged<ExposedTrustedObject>>::from_tagged::<RegExpData>(value));
                 WriteBarrier::for_trusted_pointer(
@@ -4542,7 +4566,7 @@ impl TranslatedState {
                     HeapObject::raw_trusted_pointer_field(
                         object_storage.deref_heap_object().arrow(),
                         offset,
-                        TagRange::new(REGEXP_DATA_TRUSTED_POINTER_TAG),
+                        CppHeapPointerTagRange::new(REGEXP_DATA_TRUSTED_POINTER_TAG),
                     ),
                     value.base,
                     WriteBarrierMode::UPDATE_WRITE_BARRIER,
@@ -4588,7 +4612,7 @@ impl TranslatedState {
         value_index: *mut i32,
         slot: *mut TranslatedValue,
         is_fixed_array: bool,
-        no_gc: *const PerThreadAssertScopeEmpty<false>,
+        no_gc: *const DisallowGarbageCollection,
     ) {
         let object_storage = cast::<Handle<HeapObject>, Handle<HeapObject>, HeapObject, HeapObject>((*slot).storage);
         let children_count = TranslatedValue::get_children_count(slot);
@@ -4601,7 +4625,7 @@ impl TranslatedState {
         {
             check_eq!(2, children_count, c"2 == children_count");
             let length_value = Self::get_value_and_advance(this, frame, value_index);
-            let _cmp = cmp_eq_impl_smi(length_value.deref_object(), Smi::from_int(0));
+            let _cmp = cmp_eq_impl_object_smi(length_value.deref_object(), Smi::from_int(0));
             rt::check!(_cmp, v8_fatal, c"*length_value == Smi::FromInt(0)");
             return;
         }
@@ -4632,7 +4656,7 @@ impl TranslatedState {
         value_index: *mut i32,
         mut slot: *mut TranslatedValue,
         map: DirectHandle<Map>,
-        no_gc: *const PerThreadAssertScopeEmpty<false>,
+        no_gc: *const DisallowGarbageCollection,
         consumed_slots: i32,
     ) {
         let object_storage = cast::<Handle<HeapObject>, Handle<HeapObject>, HeapObject, HeapObject>((*slot).storage);
@@ -4679,14 +4703,13 @@ impl TranslatedState {
 
     pub unsafe fn get_frame_from_js_frame_index(this: *mut Self, mut jsframe_index: i32) -> *mut TranslatedFrame {
         for i in 0..<SmallVector<TranslatedFrame, 3>>::size(&raw const (*this).frames) {
-            if TranslatedFrame::is_java_script_frame(TranslatedFrame::kind(<SmallVector<TranslatedFrame, 3>>::index(
-                &raw mut (*this).frames,
-                i,
-            ))) {
+            if TranslatedFrame::is_java_script_frame(TranslatedFrame::kind(
+                <SmallVector<TranslatedFrame, 3>>::index_mut(&raw mut (*this).frames, i),
+            )) {
                 if jsframe_index > 0 {
                     jsframe_index -= 1;
                 } else {
-                    return <SmallVector<TranslatedFrame, 3>>::index(&raw mut (*this).frames, i);
+                    return <SmallVector<TranslatedFrame, 3>>::index_mut(&raw mut (*this).frames, i);
                 }
             }
         }
@@ -4700,15 +4723,14 @@ impl TranslatedState {
     ) -> *mut TranslatedFrame {
         let mut i: usize = 0;
         while i < <SmallVector<TranslatedFrame, 3>>::size(&raw const (*this).frames) {
-            if TranslatedFrame::is_java_script_frame(TranslatedFrame::kind(<SmallVector<TranslatedFrame, 3>>::index(
-                &raw mut (*this).frames,
-                i,
-            ))) {
+            if TranslatedFrame::is_java_script_frame(TranslatedFrame::kind(
+                <SmallVector<TranslatedFrame, 3>>::index_mut(&raw mut (*this).frames, i),
+            )) {
                 if jsframe_index > 0 {
                     jsframe_index -= 1;
                 } else {
                     let _cmp = cmp_eq_impl_translated_frame_kind(
-                        TranslatedFrame::kind(<SmallVector<TranslatedFrame, 3>>::index(&raw mut (*this).frames, i)),
+                        TranslatedFrame::kind(<SmallVector<TranslatedFrame, 3>>::index_mut(&raw mut (*this).frames, i)),
                         TranslatedFrameKind::UnoptimizedFunction,
                     );
                     rt::check!(_cmp, v8_fatal, c"frames_[i].kind() == TranslatedFrame::kUnoptimizedFunction");
@@ -4716,21 +4738,21 @@ impl TranslatedState {
                     // adaptor.
                     if i > 0
                         && matches!(
-                            TranslatedFrame::kind(<SmallVector<TranslatedFrame, 3>>::index(
+                            TranslatedFrame::kind(<SmallVector<TranslatedFrame, 3>>::index_mut(
                                 &raw mut (*this).frames,
                                 i - 1
                             )),
                             TranslatedFrameKind::InlinedExtraArguments
                         )
                     {
-                        *args_count = TranslatedFrame::height(<SmallVector<TranslatedFrame, 3>>::index(
+                        *args_count = TranslatedFrame::height(<SmallVector<TranslatedFrame, 3>>::index_mut(
                             &raw mut (*this).frames,
                             i - 1,
                         )) as i32;
-                        return <SmallVector<TranslatedFrame, 3>>::index(&raw mut (*this).frames, i - 1);
+                        return <SmallVector<TranslatedFrame, 3>>::index_mut(&raw mut (*this).frames, i - 1);
                     }
                     *args_count = BytecodeArray::parameter_count(
-                        TranslatedFrame::bytecode_array(<SmallVector<TranslatedFrame, 3>>::index(
+                        TranslatedFrame::bytecode_array(<SmallVector<TranslatedFrame, 3>>::index_mut(
                             &raw mut (*this).frames,
                             i,
                         ))
@@ -4738,7 +4760,7 @@ impl TranslatedState {
                         .arrow()
                         .arrow(),
                     ) as i32;
-                    return <SmallVector<TranslatedFrame, 3>>::index(&raw mut (*this).frames, i);
+                    return <SmallVector<TranslatedFrame, 3>>::index_mut(&raw mut (*this).frames, i);
                 }
             }
             i += 1;
@@ -4755,7 +4777,9 @@ impl TranslatedState {
             Handle::<Object>::from_handle::<ArgumentsMarker>(FactoryBase::<Factory>::arguments_marker::<Isolate>(
                 Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>,
             ));
-        let length = checked_cast_u32_usize(VectorObjectPosition::size(&raw const (*this).object_positions));
+        let length = checked_cast_u32_usize(vector::<ObjectPosition, allocator<ObjectPosition>>::size(
+            &raw const (*this).object_positions,
+        ));
         let mut new_store = false;
         if previously_materialized_objects.is_null() {
             previously_materialized_objects =
@@ -4777,17 +4801,23 @@ impl TranslatedState {
         }
         check_eq_2!(
             length,
-            *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
+            *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
                 previously_materialized_objects.arrow().arrow().arrow() as *const FixedArrayBase
             )),
             c"length == previously_materialized_objects->ulength().value()"
         );
         let mut value_changed = false;
         for i in 0..length {
-            let pos = *VectorObjectPosition::index(&raw mut (*this).object_positions, i as usize);
-            let value_info = <SmallVector<TranslatedValue, 8>>::index(
-                &raw mut (*<SmallVector<TranslatedFrame, 3>>::index(&raw mut (*this).frames, pos.frame_index as usize))
-                    .values,
+            let pos = *vector::<ObjectPosition, allocator<ObjectPosition>>::index_mut(
+                &raw mut (*this).object_positions,
+                i as usize,
+            );
+            let value_info = <SmallVector<TranslatedValue, 8>>::index_mut(
+                &raw mut (*<SmallVector<TranslatedFrame, 3>>::index_mut(
+                    &raw mut (*this).frames,
+                    pos.frame_index as usize,
+                ))
+                .values,
                 pos.value_index as usize,
             );
             check!(TranslatedValue::is_materialized_object(value_info), c"value_info->IsMaterializedObject()");
@@ -4837,13 +4867,13 @@ impl TranslatedState {
                 previously_materialized_objects,
             );
             let _cmp = cmp_eq_impl_translated_frame_kind(
-                TranslatedFrame::kind(<SmallVector<TranslatedFrame, 3>>::index(&raw mut (*this).frames, 0)),
+                TranslatedFrame::kind(<SmallVector<TranslatedFrame, 3>>::index_mut(&raw mut (*this).frames, 0)),
                 TranslatedFrameKind::UnoptimizedFunction,
             );
             rt::check!(_cmp, v8_fatal, c"frames_[0].kind() == TranslatedFrame::kUnoptimizedFunction");
             let _cmp = cmp_eq_impl_js_function(
                 JavaScriptFrame::function(frame),
-                TranslatedValue::get_raw_value(TranslatedFrame::front(<SmallVector<TranslatedFrame, 3>>::index(
+                TranslatedValue::get_raw_value(TranslatedFrame::front(<SmallVector<TranslatedFrame, 3>>::index_mut(
                     &raw mut (*this).frames,
                     0,
                 ))),
@@ -4869,10 +4899,12 @@ impl TranslatedState {
             DirectHandle::<Object>::from_handle_arguments_marker(FactoryBase::<Factory>::arguments_marker::<Isolate>(
                 Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>,
             ));
-        let length = checked_cast_u32_usize(VectorObjectPosition::size(&raw const (*this).object_positions));
+        let length = checked_cast_u32_usize(vector::<ObjectPosition, allocator<ObjectPosition>>::size(
+            &raw const (*this).object_positions,
+        ));
         check_eq_2!(
             length,
-            *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
+            *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
                 previously_materialized_objects.arrow().arrow().arrow() as *const FixedArrayBase
             )),
             c"length == previously_materialized_objects->ulength().value()"
@@ -4887,9 +4919,12 @@ impl TranslatedState {
             .base
             .ne(marker.deref_object().base)
             {
-                let pos = *VectorObjectPosition::index(&raw mut (*this).object_positions, i as usize);
-                let value_info = <SmallVector<TranslatedValue, 8>>::index(
-                    &raw mut (*<SmallVector<TranslatedFrame, 3>>::index(
+                let pos = *vector::<ObjectPosition, allocator<ObjectPosition>>::index_mut(
+                    &raw mut (*this).object_positions,
+                    i as usize,
+                );
+                let value_info = <SmallVector<TranslatedValue, 8>>::index_mut(
+                    &raw mut (*<SmallVector<TranslatedFrame, 3>>::index_mut(
                         &raw mut (*this).frames,
                         pos.frame_index as usize,
                     ))

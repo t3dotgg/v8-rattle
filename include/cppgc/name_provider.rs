@@ -4,7 +4,7 @@
 //
 // From include/cppgc/name-provider.h
 
-/// *
+#[cfg(not(feature = "libv8.so"))]
 /// NameProvider allows for providing a human-readable name for garbage-collected
 /// objects.
 ///
@@ -25,20 +25,20 @@ pub struct NameProvider {
 
 impl NameProvider {
     #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: &raw const NAME_PROVIDER_VTABLE.0.0.slots as *const rt::Table } }
+    pub unsafe fn new() -> Self { Self { vptr: rt::table!(NAME_PROVIDER_VTABLE) } }
 }
 
-/// *
+#[cfg(not(feature = "libv8.so"))]
 /// Name that is used when hiding internals.
 pub static HIDDEN_NAME: rt::Const<[i8; 13]> = rt::Const::new(rt::chars(b"InternalNode"));
 
-/// *
+#[cfg(not(feature = "libv8.so"))]
 /// Name that is used in case compiler support is missing for composing a name
 /// from C++ types.
 pub static NO_NAME_DEDUCIBLE: rt::Const<[i8; 10]> = rt::Const::new(rt::chars(b"<No name>"));
 
 impl NameProvider {
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
     /// Indicating whether the build supports extracting C++ names as object names.
     ///
     /// @returns true if C++ names should be hidden and represented by HIDDEN_NAME.
@@ -47,8 +47,29 @@ impl NameProvider {
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {}
+
+    #[cfg(not(feature = "libv8.so"))]
+    /// Specifies a name for the garbage-collected object. Such names will never
+    /// be hidden, as they are explicitly specified by the user of this API.
+    ///
+    /// Implementations of this function must not allocate garbage-collected
+    /// objects or otherwise modify the cppgc heap.
+    ///
+    /// V8 may call this function while generating a heap snapshot or at other
+    /// times. If V8 is currently generating a heap snapshot (according to
+    /// HeapProfiler::is_taking_snapshot), then the returned string must stay alive
+    /// until the snapshot generation has completed. Otherwise, the returned string
+    /// must stay alive forever. If you need a place to store a temporary string
+    /// during snapshot generation, use HeapProfiler::copy_name_for_heap_snapshot.
+    ///
+    /// @returns a human readable name for the object.
+    #[inline(always)]
+    pub unsafe fn get_human_readable_name(this: *const Self) -> *const i8 {
+        ((**(this as *const *const NameProviderVtable)).get_human_readable_name)(this)
+    }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct NameProviderVtable {
@@ -57,6 +78,7 @@ pub struct NameProviderVtable {
     pub get_human_readable_name: unsafe fn(*const NameProvider) -> *const i8,
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub static NAME_PROVIDER_VTABLE: rt::Const<(rt::VTable<NameProviderVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
@@ -69,3 +91,9 @@ pub static NAME_PROVIDER_VTABLE: rt::Const<(rt::VTable<NameProviderVtable>,)> = 
         get_human_readable_name: |p0| rt::pure_virtual(),
     },
 },));
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../embed/include/cppgc/name_provider.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

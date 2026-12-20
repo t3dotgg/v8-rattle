@@ -56,7 +56,7 @@ pub static CHECKPOINT_ELIMINATION_VTABLE: rt::Const<(rt::VTable<CheckpointElimin
 impl CheckpointElimination {
     pub unsafe fn construct(this: *mut Self, editor: *mut AdvancedReducerEditor) {
         *(this as *mut AdvancedReducer) = AdvancedReducer::new(editor);
-        (*this).base.base.vptr = &raw const CHECKPOINT_ELIMINATION_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(CHECKPOINT_ELIMINATION_VTABLE);
     }
 }
 

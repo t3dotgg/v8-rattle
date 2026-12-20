@@ -29,9 +29,9 @@
 //
 // From third_party/googletest/src/googletest/src/gtest-assertion-result.cc
 
-use crate::lib::memory::{UniquePtrStringBasicString, default_delete, eq_unique_ptr, swap};
-use crate::lib::string::basic_string;
-use crate::lib::utility::swap_ref;
+use crate::lib::memory::{default_delete, eq_unique_ptr, swap, unique_ptr};
+use crate::lib::string::string;
+use crate::lib::utility::swap_mut;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 
@@ -46,16 +46,14 @@ impl AssertionResult {
     /// Used in EXPECT_TRUE/FALSE(assertion_result).
     pub unsafe fn construct_copy(this: *mut Self, other: *const Self) {
         (*this).success = (*other).success;
-        (*this).message = UniquePtrStringBasicString::with_p(
-            if !eq_unique_ptr::<basic_string<i8>, default_delete<basic_string<i8>>>(
-                (*other).message,
-                std::ptr::null_mut::<rt::c_void>(),
-            ) {
-                let p = rt::operator_new(size_of::<basic_string<i8>>()) as *mut basic_string<i8>;
-                <basic_string<i8>>::construct_copy(p, (*other).message.deref());
-                p
+        (*this).message = unique_ptr::<string, default_delete<string>>::with_p(
+            if !eq_unique_ptr::<string, default_delete<string>>((*other).message, std::ptr::null_mut::<rt::c_void>()) {
+                rt::new_at(
+                    rt::operator_new(size_of::<string>()) as *mut string,
+                    string::new_copy((*other).message.deref()),
+                )
             } else {
-                std::ptr::null_mut::<basic_string<i8>>()
+                std::ptr::null_mut::<string>()
             },
         );
     }
@@ -63,19 +61,16 @@ impl AssertionResult {
     /// Swap the contents of this AssertionResult with other.
     /// Swaps two AssertionResults.
     pub unsafe fn swap(this: *mut Self, other: *mut Self) {
-        swap_ref::<bool>(&raw mut (*this).success, &raw mut (*other).success);
-        swap::<basic_string<i8>>(&raw mut (*this).message, &raw mut (*other).message);
+        swap_mut::<bool>(&raw mut (*this).success, &raw mut (*other).success);
+        swap::<string>(&raw mut (*this).message, &raw mut (*other).message);
     }
 
     /// Returns the assertion's negation. Used with EXPECT/ASSERT_FALSE.
     pub unsafe fn not(ret: *mut Self, this: *const Self) {
         *ret = Self::from_bool(!(*this).success);
         let _negation = rt::guard(ret);
-        if !eq_unique_ptr::<basic_string<i8>, default_delete<basic_string<i8>>>(
-            (*this).message,
-            std::ptr::null_mut::<rt::c_void>(),
-        ) {
-            Self::shl::<basic_string<i8>>(ret, (*this).message.deref());
+        if !eq_unique_ptr::<string, default_delete<string>>((*this).message, std::ptr::null_mut::<rt::c_void>()) {
+            Self::shl::<string>(ret, (*this).message.deref());
         }
         core::mem::forget(_negation);
     }

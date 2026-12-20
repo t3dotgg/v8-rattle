@@ -4,14 +4,10 @@
 //
 // From include/cppgc/internal/gc-info.h
 
-use crate::include::cppgc::internal::finalizer_trait::FinalizerTrait;
-use crate::include::cppgc::internal::member_storage::{CompressedPointer, RawPointer};
 use crate::include::cppgc::internal::name_trait::{HeapObjectName, NameTrait};
 use crate::include::cppgc::trace_trait::TraceTraitBase;
 use crate::include::cppgc::visitor::Visitor;
-use crate::samples::cppgc::hello_world::Rope;
 use crate::src::codegen::external_reference::GCedBuffer;
-use crate::src::d8::d8_console::D8Console;
 use crate::src::execution::microtask_queue::MicrotaskQueue;
 use crate::src::inspector::v8_console::{CommandLineAPIData, CommandLineAPIScopeData, TaskInfo, V8Console};
 use crate::src::inspector::v8_inspector_impl::ChannelWrapper;
@@ -31,9 +27,7 @@ use crate::test_::cctest::copies::include::cppgc::internal::gc_info::{
     GC_INFO_TEST_GARBAGED_COLLECTED_DATA,
 };
 #[cfg(feature = "cctest")]
-use crate::test_::cctest::test_api::{GCedWithCppHeapExternalJSRef, TestGarbagedCollectedData};
-#[cfg(feature = "cctest")]
-use crate::test_::cctest::test_api_array_buffer::TestArrayBufferDetachCallbackWrappedWrapper;
+use crate::test_::cctest::test_api::GCedWithCppHeapExternalJSRef;
 #[cfg(feature = "cppgc_benchmarks")]
 use crate::test_::benchmarks::cpp::cppgc::trace_perf;
 #[cfg(feature = "cppgc_benchmarks")]
@@ -46,15 +40,14 @@ use crate::test_::benchmarks::cpp::cppgc::copies::include::cppgc::internal::gc_i
 };
 #[cfg(feature = "samples")]
 use crate::samples::copies::include::cppgc::internal::gc_info::GC_INFO;
+#[cfg(feature = "samples")]
+use crate::samples::cppgc::hello_world::Rope;
+#[cfg(feature = "shell")]
+use crate::src::d8::d8_console::D8Console;
 #[cfg(feature = "testing")]
 use crate::test_::inspector::devtools_session::DevToolsSession;
 #[cfg(feature = "unittests")]
-use crate::include::cppgc::internal::name_trait::{NameTrait1, NameTrait10, NameTrait3, NameTraitLarge, NameTraitSmall};
-#[cfg(feature = "unittests")]
-use crate::include::cppgc::trace_trait::{
-    TraceTraitBaseCompactableHolder1, TraceTraitBaseCompactableHolder10, TraceTraitBaseCompactableHolder3,
-    TraceTraitBaseLargeGCedWithInlinedArray, TraceTraitBaseSmallGCedWithInlinedArray,
-};
+use crate::test_::unittests::copies::heap::cppgc::minor_gc_unittest::NestedInConstructionWithYoungRef;
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::copies::include::cppgc::internal::gc_info::{
     GC_INFO_ALIGNED_CUSTOM_PADDING, GC_INFO_ALLOCATING_FINALIZER, GC_INFO_BASE_WITHOUT_NAME,
@@ -115,10 +108,10 @@ use crate::test_::unittests::execution::thread_termination_unittest::ConsoleImpl
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::heap::cppgc::{
     allocation_unittest, compactor_unittest, concurrent_marking_unittest, cross_thread_persistent_unittest,
-    ephemeron_pair_unittest, garbage_collected_unittest, heap_registry_unittest, heap_statistics_collector_unittest,
-    liveness_broker_unittest, marker_unittest, marking_verifier_unittest, marking_visitor_unittest, member_unittest,
-    object_size_trait_unittest, persistent_family_unittest, prefinalizer_unittest, sweeper_unittest, testing_unittest,
-    visitor_unittest, write_barrier_unittest,
+    ephemeron_pair_unittest, garbage_collected_unittest, heap_page_unittest, heap_registry_unittest,
+    heap_statistics_collector_unittest, liveness_broker_unittest, marker_unittest, marking_verifier_unittest,
+    marking_visitor_unittest, member_unittest, object_size_trait_unittest, persistent_family_unittest,
+    prefinalizer_unittest, sweeper_unittest, testing_unittest, visitor_unittest, write_barrier_unittest,
 };
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::heap::cppgc::allocation_unittest::{
@@ -134,7 +127,9 @@ use crate::test_::unittests::heap::cppgc::concurrent_marking_unittest::{
     WeakTableHolder,
 };
 #[cfg(feature = "unittests")]
-use crate::test_::unittests::heap::cppgc::concurrent_sweeper_unittest::{Finalizable, NonFinalizable};
+use crate::test_::unittests::heap::cppgc::concurrent_sweeper_unittest::{
+    LargeFinalizable, LargeNonFinalizable, NormalFinalizable, NormalNonFinalizable,
+};
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::heap::cppgc::custom_spaces_unittest::{
     CompactableGCed, CustomGCed1, CustomGCed2, CustomGCedFinal1, CustomGCedFinal2, CustomGCedWithDoubleWordAlignment,
@@ -156,8 +151,6 @@ use crate::test_::unittests::heap::cppgc::gc_info_unittest::{
     BaseWithVirtualDestructor, BasicType, ChildOfBaseWithVirtualDestructor, OtherBasicType,
 };
 #[cfg(feature = "unittests")]
-use crate::test_::unittests::heap::cppgc::heap_page_unittest::GCedVtable;
-#[cfg(feature = "unittests")]
 use crate::test_::unittests::heap::cppgc::heap_unittest::{
     Cloner, ExpectAtomicPause, Foo, GCed, GCedExpectSweepingOnOwningThread, GCedWithFinalizer, LargeObjectGCDuringCtor,
 };
@@ -174,8 +167,7 @@ use crate::test_::unittests::heap::cppgc::marking_visitor_unittest::{
 use crate::test_::unittests::heap::cppgc::member_unittest::{GCedWithConstWeakMember, GCedWithMembers};
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::heap::cppgc::minor_gc_unittest::{
-    GCType, GCedWithCustomWeakCallback, GCedWithInlinedArray, InConstructionWithYoungRef,
-    NestedInConstructionWithYoungRef, SimpleGCedVtable,
+    GCedWithInlinedArray, InConstructionWithYoungRef, Large, SimpleGCed, Small,
 };
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::heap::cppgc::name_trait_unittest::{ClassWithName, NoName, OtherNoName};
@@ -221,6 +213,16 @@ use crate::test_::unittests::heap::cppgc_js::unified_heap_unittest::{
 };
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::snapshot::serialize_unittest::DummyWrappable;
+#[cfg(not(feature = "libv8.so"))]
+use crate::include::cppgc::internal::finalizer_trait::FinalizerTrait;
+#[cfg(not(feature = "libv8.so"))]
+use crate::include::cppgc::internal::member_storage::{CompressedPointer, RawPointer};
+#[cfg(not(feature = "libv8.so"))]
+use crate::test_::cctest::test_api::TestGarbagedCollectedData;
+#[cfg(not(feature = "libv8.so"))]
+use crate::test_::cctest::test_api_array_buffer::TestArrayBufferDetachCallbackWrappedWrapper;
+#[cfg(not(feature = "libv8.so"))]
+use crate::test_::unittests::heap::cppgc::minor_gc_unittest::{GCType, GCedWithCustomWeakCallback};
 
 pub const MAX_GC_INFO_INDEX: u16 = 1 << 14;
 
@@ -230,6 +232,7 @@ pub const MIN_GC_INFO_INDEX: u16 = 1;
 
 pub static MIN_GC_INFO_INDEX_STATIC: rt::Const<u16> = rt::Const::new(MIN_GC_INFO_INDEX);
 
+#[cfg(not(feature = "libv8.so"))]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GCInfo {
@@ -239,18 +242,22 @@ pub struct GCInfo {
     pub padding: usize,
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub static START_GC_INFO_SECTION: rt::InSection<[GCInfo; 0]> =
     rt::InSection::new(GC_INFO_MANAGED_GLOBAL_WRAPPABLE.p(), 0);
 
+#[cfg(not(feature = "libv8.so"))]
 pub static STOP_GC_INFO_SECTION: rt::InSection<[GCInfo; 0]> =
     rt::InSection::new(GC_INFO_MANAGED_GLOBAL_WRAPPABLE.p(), 212);
 
+#[cfg(not(feature = "libv8.so"))]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GCInfoTableSection {
     pub _empty: u8,
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl GCInfoTableSection {
     #[inline(always)]
     pub unsafe fn index(info: *const GCInfo) -> u16 {
@@ -272,21 +279,7 @@ pub struct GCInfoTrait<T> {
     pub _of: std::marker::PhantomData<T>,
 }
 
-#[cfg(feature = "unittests")]
-pub type GCInfoTrait10 = GCInfoTrait<CompactableHolder<10, 10>>;
-
-#[cfg(feature = "unittests")]
-pub type GCInfoTrait1 = GCInfoTrait<CompactableHolder<1, 1>>;
-
-#[cfg(feature = "unittests")]
-pub type GCInfoTrait3 = GCInfoTrait<CompactableHolder<3, 3>>;
-
-#[cfg(feature = "unittests")]
-pub type GCInfoTraitLarge = GCInfoTrait<GCedWithInlinedArray<SimpleGCedVtable<131072>>>;
-
-#[cfg(feature = "unittests")]
-pub type GCInfoTraitSmall = GCInfoTrait<GCedWithInlinedArray<SimpleGCedVtable<64>>>;
-
+#[cfg(not(feature = "libv8.so"))]
 impl<T: Copy> GCInfoTrait<T> {
     #[inline(always)]
     pub unsafe fn index() -> u16
@@ -297,40 +290,53 @@ impl<T: Copy> GCInfoTrait<T> {
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub trait GcInfo: Sized {
     unsafe fn value() -> &'static rt::InSection<GCInfo>;
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub static GC_INFO_G_CED_BUFFER: rt::InSection<GCInfo> = rt::InSection::new(GC_INFO_MANAGED_GLOBAL_WRAPPABLE.p(), 179);
 
+#[cfg(not(feature = "libv8.so"))]
 pub static GC_INFO_CPP_GC_MANAGED_WRAPPER: rt::InSection<GCInfo> =
     rt::InSection::new(GC_INFO_MANAGED_GLOBAL_WRAPPABLE.p(), 195);
 
+#[cfg(not(feature = "libv8.so"))]
 pub static GC_INFO_EMBEDDER_DATA_SLOT_WRAPPER: rt::InSection<GCInfo> =
     rt::InSection::new(GC_INFO_MANAGED_GLOBAL_WRAPPABLE.p(), 197);
 
+#[cfg(not(feature = "libv8.so"))]
 pub static GC_INFO_EXTERNAL_STRING_RESOURCE_WRAPPER: rt::InSection<GCInfo> =
     rt::InSection::new(GC_INFO_MANAGED_GLOBAL_WRAPPABLE.p(), 202);
 
+#[cfg(not(feature = "libv8.so"))]
 pub static GC_INFO_MICROTASK_QUEUE: rt::InSection<GCInfo> =
     rt::InSection::new(GC_INFO_MANAGED_GLOBAL_WRAPPABLE.p(), 204);
 
+#[cfg(not(feature = "libv8.so"))]
 pub static GC_INFO_WASM_MEMORY_MAP_DESCRIPTOR: rt::InSection<GCInfo> =
     rt::InSection::new(GC_INFO_MANAGED_GLOBAL_WRAPPABLE.p(), 206);
 
+#[cfg(not(feature = "libv8.so"))]
 pub static GC_INFO_CHANNEL_WRAPPER: rt::InSection<GCInfo> =
     rt::InSection::new(GC_INFO_MANAGED_GLOBAL_WRAPPABLE.p(), 207);
 
+#[cfg(not(feature = "libv8.so"))]
 pub static GC_INFO_TASK_INFO: rt::InSection<GCInfo> = rt::InSection::new(GC_INFO_MANAGED_GLOBAL_WRAPPABLE.p(), 208);
 
+#[cfg(not(feature = "libv8.so"))]
 pub static GC_INFO_COMMAND_LINE_API_DATA: rt::InSection<GCInfo> =
     rt::InSection::new(GC_INFO_MANAGED_GLOBAL_WRAPPABLE.p(), 209);
 
+#[cfg(not(feature = "libv8.so"))]
 pub static GC_INFO_COMMAND_LINE_API_SCOPE_DATA: rt::InSection<GCInfo> =
     rt::InSection::new(GC_INFO_MANAGED_GLOBAL_WRAPPABLE.p(), 210);
 
+#[cfg(not(feature = "libv8.so"))]
 pub static GC_INFO_V8_CONSOLE: rt::InSection<GCInfo> = rt::InSection::new(GC_INFO_MANAGED_GLOBAL_WRAPPABLE.p(), 211);
 
+#[cfg(not(feature = "libv8.so"))]
 // All of the section `gc_info_section`.
 pub static GC_INFO_MANAGED_GLOBAL_WRAPPABLE: rt::Const<[GCInfo; 212]> = rt::Const::new([
     #[cfg(feature = "benchmarks")] GCInfo { finalize: Some(FinalizerTrait::<ManagedGlobalWrappable>::finalize_managed_global_wrappable), trace: Some(TraceTraitBase::<ManagedGlobalWrappable>::trace_managed_global_wrappable), name: Some(NameTrait::<ManagedGlobalWrappable>::get_name_plain_managed_global_wrappable), padding: 0 }, #[cfg(not(feature = "benchmarks"))] rt::zeroed(),
@@ -360,9 +366,9 @@ pub static GC_INFO_MANAGED_GLOBAL_WRAPPABLE: rt::Const<[GCInfo; 212]> = rt::Cons
     #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait::<Cloner>::finalize_cloner_weak_cross_thread_persistent), trace: Some(TraceTraitBase::<Cloner>::trace_cloner_weak_cross_thread_persistent), name: Some(NameTrait::<Cloner>::get_name_plain_cloner_weak_cross_thread_persistent), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
     #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<CompactableGCed>::trace_compactable_g_ced), name: Some(NameTrait::<CompactableGCed>::get_name_plain_compactable_g_ced), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
     #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait::<compactor_unittest::CompactableGCed>::finalize_compactable_g_ced), trace: Some(TraceTraitBase::<compactor_unittest::CompactableGCed>::trace_compactable_g_ced), name: Some(NameTrait::<compactor_unittest::CompactableGCed>::get_name_plain_compactable_g_ced), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBaseCompactableHolder10::trace_compactable_holder), name: Some(NameTrait10::get_name_plain_compactable_holder), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBaseCompactableHolder1::trace_compactable_holder), name: Some(NameTrait1::get_name_plain_compactable_holder), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBaseCompactableHolder3::trace_compactable_holder), name: Some(NameTrait3::get_name_plain_compactable_holder), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<CompactableHolder<10, 10>>::trace_compactable_holder), name: Some(NameTrait::<CompactableHolder<10, 10>>::get_name_plain_compactable_holder), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<CompactableHolder<1, 1>>::trace_compactable_holder), name: Some(NameTrait::<CompactableHolder<1, 1>>::get_name_plain_compactable_holder), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<CompactableHolder<3, 3>>::trace_compactable_holder), name: Some(NameTrait::<CompactableHolder<3, 3>>::get_name_plain_compactable_holder), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
     #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<ConcurrentlyTraceable>::trace_concurrently_traceable), name: Some(NameTrait::<ConcurrentlyTraceable>::get_name_plain_concurrently_traceable), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
     #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait::<CustomGCed1>::finalize_custom_g_ced1), trace: Some(TraceTraitBase::<CustomGCed1>::trace_custom_g_ced1), name: Some(NameTrait::<CustomGCed1>::get_name_plain_custom_g_ced1), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
     #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait::<CustomGCed2>::finalize_custom_g_ced2), trace: Some(TraceTraitBase::<CustomGCed2>::trace_custom_g_ced2), name: Some(NameTrait::<CustomGCed2>::get_name_plain_custom_g_ced2), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
@@ -381,30 +387,30 @@ pub static GC_INFO_MANAGED_GLOBAL_WRAPPABLE: rt::Const<[GCInfo; 212]> = rt::Cons
     #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<EphemeronHolderForKeyWithCallback>::trace_ephemeron_holder_for_key_with_callback), name: Some(NameTrait::<EphemeronHolderForKeyWithCallback>::get_name_plain_ephemeron_holder_for_key_with_callback), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
     #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<EphemeronHolderWithMixins>::trace_ephemeron_holder_with_mixins), name: Some(NameTrait::<EphemeronHolderWithMixins>::get_name_plain_ephemeron_holder_with_mixins), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
     #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait::<ExpectAtomicPause>::finalize_expect_atomic_pause), trace: Some(TraceTraitBase::<ExpectAtomicPause>::trace_expect_atomic_pause), name: Some(NameTrait::<ExpectAtomicPause>::get_name_plain_expect_atomic_pause), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait::<Finalizable<131072>>::finalize_large_finalizable), trace: Some(TraceTraitBase::<Finalizable<131072>>::trace_large_finalizable), name: Some(NameTrait::<Finalizable<131072>>::get_name_plain_large_finalizable), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait::<Finalizable<32>>::finalize_normal_finalizable), trace: Some(TraceTraitBase::<Finalizable<32>>::trace_normal_finalizable), name: Some(NameTrait::<Finalizable<32>>::get_name_plain_normal_finalizable), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait::<LargeFinalizable>::finalize_large_finalizable), trace: Some(TraceTraitBase::<LargeFinalizable>::trace_large_finalizable), name: Some(NameTrait::<LargeFinalizable>::get_name_plain_large_finalizable), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait::<NormalFinalizable>::finalize_normal_finalizable), trace: Some(TraceTraitBase::<NormalFinalizable>::trace_normal_finalizable), name: Some(NameTrait::<NormalFinalizable>::get_name_plain_normal_finalizable), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
     #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait::<Foo>::finalize_foo), trace: Some(TraceTraitBase::<Foo>::trace_foo), name: Some(NameTrait::<Foo>::get_name_plain_foo), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
     #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait::<GCInDestructor>::finalize_gc_in_destructor), trace: Some(TraceTraitBase::<GCInDestructor>::trace_gc_in_destructor), name: Some(NameTrait::<GCInDestructor>::get_name_plain_gc_in_destructor), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
     #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<GCed<128>>::trace_g_ced), name: Some(NameTrait::<GCed<128>>::get_name_plain_g_ced), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<GCedVtable<128>>::trace_g_ced), name: Some(NameTrait::<GCedVtable<128>>::get_name_plain_g_ced), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<heap_page_unittest::GCed<128>>::trace_g_ced), name: Some(NameTrait::<heap_page_unittest::GCed<128>>::get_name_plain_g_ced), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
     #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait::<sweeper_unittest::GCed<128>>::finalize_g_ced), trace: Some(TraceTraitBase::<sweeper_unittest::GCed<128>>::trace_g_ced), name: Some(NameTrait::<sweeper_unittest::GCed<128>>::get_name_plain_g_ced), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
     #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<GCed<131072>>::trace_g_ced), name: Some(NameTrait::<GCed<131072>>::get_name_plain_g_ced), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<GCedVtable<131072>>::trace_g_ced), name: Some(NameTrait::<GCedVtable<131072>>::get_name_plain_g_ced), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<heap_page_unittest::GCed<131072>>::trace_g_ced), name: Some(NameTrait::<heap_page_unittest::GCed<131072>>::get_name_plain_g_ced), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
     #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait::<sweeper_unittest::GCed<131072>>::finalize_g_ced), trace: Some(TraceTraitBase::<sweeper_unittest::GCed<131072>>::trace_g_ced), name: Some(NameTrait::<sweeper_unittest::GCed<131072>>::get_name_plain_g_ced), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
     #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<GCed<1>>::trace_g_ced), name: Some(NameTrait::<GCed<1>>::get_name_plain_g_ced), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
     #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<heap_statistics_collector_unittest::GCed<1>>::trace_g_ced), name: Some(NameTrait::<heap_statistics_collector_unittest::GCed<1>>::get_name_plain_g_ced), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<GCedVtable<1>>::trace_g_ced), name: Some(NameTrait::<GCedVtable<1>>::get_name_plain_g_ced), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<heap_page_unittest::GCed<1>>::trace_g_ced), name: Some(NameTrait::<heap_page_unittest::GCed<1>>::get_name_plain_g_ced), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
     #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait::<sweeper_unittest::GCed<1>>::finalize_g_ced), trace: Some(TraceTraitBase::<sweeper_unittest::GCed<1>>::trace_g_ced), name: Some(NameTrait::<sweeper_unittest::GCed<1>>::get_name_plain_g_ced), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
     #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait::<sweeper_unittest::GCed<240>>::finalize_g_ced), trace: Some(TraceTraitBase::<sweeper_unittest::GCed<240>>::trace_g_ced), name: Some(NameTrait::<sweeper_unittest::GCed<240>>::get_name_plain_g_ced), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
     #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait::<sweeper_unittest::GCed<256>>::finalize_g_ced), trace: Some(TraceTraitBase::<sweeper_unittest::GCed<256>>::trace_g_ced), name: Some(NameTrait::<sweeper_unittest::GCed<256>>::get_name_plain_g_ced), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
     #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<GCed<32>>::trace_g_ced), name: Some(NameTrait::<GCed<32>>::get_name_plain_g_ced), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<GCedVtable<32>>::trace_g_ced), name: Some(NameTrait::<GCedVtable<32>>::get_name_plain_g_ced), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<heap_page_unittest::GCed<32>>::trace_g_ced), name: Some(NameTrait::<heap_page_unittest::GCed<32>>::get_name_plain_g_ced), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
     #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait::<sweeper_unittest::GCed<32>>::finalize_g_ced), trace: Some(TraceTraitBase::<sweeper_unittest::GCed<32>>::trace_g_ced), name: Some(NameTrait::<sweeper_unittest::GCed<32>>::get_name_plain_g_ced), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<GCedVtable<64>>::trace_g_ced), name: Some(NameTrait::<GCedVtable<64>>::get_name_plain_g_ced), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<heap_page_unittest::GCed<64>>::trace_g_ced), name: Some(NameTrait::<heap_page_unittest::GCed<64>>::get_name_plain_g_ced), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
     #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<GCed<64>>::trace_g_ced), name: Some(NameTrait::<GCed<64>>::get_name_plain_g_ced), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
     #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait::<sweeper_unittest::GCed<64>>::finalize_g_ced), trace: Some(TraceTraitBase::<sweeper_unittest::GCed<64>>::trace_g_ced), name: Some(NameTrait::<sweeper_unittest::GCed<64>>::get_name_plain_g_ced), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
     #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<heap_statistics_collector_unittest::GCed<65536>>::trace_g_ced), name: Some(NameTrait::<heap_statistics_collector_unittest::GCed<65536>>::get_name_plain_g_ced), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<GCedVtable<8>>::trace_g_ced), name: Some(NameTrait::<GCedVtable<8>>::get_name_plain_g_ced), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<heap_page_unittest::GCed<8>>::trace_g_ced), name: Some(NameTrait::<heap_page_unittest::GCed<8>>::get_name_plain_g_ced), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
     #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait::<sweeper_unittest::GCed<8>>::finalize_g_ced), trace: Some(TraceTraitBase::<sweeper_unittest::GCed<8>>::trace_g_ced), name: Some(NameTrait::<sweeper_unittest::GCed<8>>::get_name_plain_g_ced), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
     #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<liveness_broker_unittest::GCed>::trace_g_ced), name: Some(NameTrait::<liveness_broker_unittest::GCed>::get_name_plain_g_ced), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
     #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<ephemeron_pair_unittest::GCed>::trace_g_ced), name: Some(NameTrait::<ephemeron_pair_unittest::GCed>::get_name_plain_g_ced), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
@@ -443,8 +449,8 @@ pub static GC_INFO_MANAGED_GLOBAL_WRAPPABLE: rt::Const<[GCInfo; 212]> = rt::Cons
     #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait::<GCedWithFinalizer>::finalize_g_ced_with_finalizer), trace: Some(TraceTraitBase::<GCedWithFinalizer>::trace_g_ced_with_finalizer), name: Some(NameTrait::<GCedWithFinalizer>::get_name_plain_g_ced_with_finalizer), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
     #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<GCedWithInConstructionCallback>::trace_g_ced_with_in_construction_callback), name: Some(NameTrait::<GCedWithInConstructionCallback>::get_name_plain_g_ced_with_in_construction_callback), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
     #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait::<GCedWithInConstructionCallbackWithMember>::finalize_g_ced_with_in_construction_callback_with_member), trace: Some(TraceTraitBase::<GCedWithInConstructionCallbackWithMember>::trace_g_ced_with_in_construction_callback_with_member), name: Some(NameTrait::<GCedWithInConstructionCallbackWithMember>::get_name_plain_g_ced_with_in_construction_callback_with_member), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBaseLargeGCedWithInlinedArray::trace_large_g_ced_with_inlined_array), name: Some(NameTraitLarge::get_name_plain_large_g_ced_with_inlined_array), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBaseSmallGCedWithInlinedArray::trace_small_g_ced_with_inlined_array), name: Some(NameTraitSmall::get_name_plain_small_g_ced_with_inlined_array), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<GCedWithInlinedArray<Large>>::trace_large_g_ced_with_inlined_array), name: Some(NameTrait::<GCedWithInlinedArray<Large>>::get_name_plain_large_g_ced_with_inlined_array), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<GCedWithInlinedArray<Small>>::trace_small_g_ced_with_inlined_array), name: Some(NameTrait::<GCedWithInlinedArray<Small>>::get_name_plain_small_g_ced_with_inlined_array), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
     #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<write_barrier_unittest::GCedWithInlinedArray>::trace_g_ced_with_inlined_array), name: Some(NameTrait::<write_barrier_unittest::GCedWithInlinedArray>::get_name_plain_g_ced_with_inlined_array), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
     #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait::<GCedWithMembers>::finalize_g_ced_with_members), trace: Some(TraceTraitBase::<GCedWithMembers>::trace_g_ced_with_members), name: Some(NameTrait::<GCedWithMembers>::get_name_plain_g_ced_with_members), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
     #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<GCedWithMixin>::trace_g_ced_with_mixin), name: Some(NameTrait::<GCedWithMixin>::get_name_plain_g_ced_with_mixin), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
@@ -467,8 +473,8 @@ pub static GC_INFO_MANAGED_GLOBAL_WRAPPABLE: rt::Const<[GCInfo; 212]> = rt::Cons
     #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<marker_unittest::Holder>::trace_holder), name: Some(NameTrait::<marker_unittest::Holder>::get_name_plain_holder), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
     #[cfg(feature = "cppgc_benchmarks")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<trace_perf::Holder>::trace_holder), name: Some(NameTrait::<trace_perf::Holder>::get_name_plain_holder), padding: 0 }, #[cfg(not(feature = "cppgc_benchmarks"))] rt::zeroed(),
     #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait::<sweeper_unittest::Holder>::finalize_holder), trace: Some(TraceTraitBase::<sweeper_unittest::Holder>::trace_holder), name: Some(NameTrait::<sweeper_unittest::Holder>::get_name_plain_holder), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<InConstructionWithYoungRef<{ GCType::Major as i32 }>>::trace_in_construction_with_young_ref), name: Some(NameTrait::<InConstructionWithYoungRef<{ GCType::Major as i32 }>>::get_name_plain_in_construction_with_young_ref), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<InConstructionWithYoungRef<{ GCType::Minor as i32 }>>::trace_in_construction_with_young_ref), name: Some(NameTrait::<InConstructionWithYoungRef<{ GCType::Minor as i32 }>>::get_name_plain_in_construction_with_young_ref), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<InConstructionWithYoungRef<{ GCType::Major as i32 }>>::trace_in_construction_with_young_ref_major), name: Some(NameTrait::<InConstructionWithYoungRef<{ GCType::Major as i32 }>>::get_name_plain_in_construction_with_young_ref_major), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<InConstructionWithYoungRef<{ GCType::Minor as i32 }>>::trace_in_construction_with_young_ref_minor), name: Some(NameTrait::<InConstructionWithYoungRef<{ GCType::Minor as i32 }>>::get_name_plain_in_construction_with_young_ref_minor), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
     #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<KeyWithCallback>::trace_key_with_callback), name: Some(NameTrait::<KeyWithCallback>::get_name_plain_key_with_callback), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
     #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<LargeDoubleWordAligned>::trace_large_double_word_aligned), name: Some(NameTrait::<LargeDoubleWordAligned>::get_name_plain_large_double_word_aligned), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
     #[cfg(feature = "cppgc_benchmarks")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<LargeObject>::trace_large_object), name: Some(NameTrait::<LargeObject>::get_name_plain_large_object), padding: 0 }, #[cfg(not(feature = "cppgc_benchmarks"))] rt::zeroed(),
@@ -480,8 +486,8 @@ pub static GC_INFO_MANAGED_GLOBAL_WRAPPABLE: rt::Const<[GCInfo; 212]> = rt::Cons
     #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<MutatingPrefinalizer>::trace_mutating_prefinalizer), name: Some(NameTrait::<MutatingPrefinalizer>::get_name_plain_mutating_prefinalizer), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
     #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<NestedInConstructionWithYoungRef>::trace_nested_in_construction_with_young_ref), name: Some(NameTrait::<NestedInConstructionWithYoungRef>::get_name_plain_nested_in_construction_with_young_ref), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
     #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<NoName>::trace_no_name), name: Some(NameTrait::<NoName>::get_name_plain_no_name), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<NonFinalizable<131072>>::trace_large_non_finalizable), name: Some(NameTrait::<NonFinalizable<131072>>::get_name_plain_large_non_finalizable), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<NonFinalizable<32>>::trace_normal_non_finalizable), name: Some(NameTrait::<NonFinalizable<32>>::get_name_plain_normal_non_finalizable), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<LargeNonFinalizable>::trace_large_non_finalizable), name: Some(NameTrait::<LargeNonFinalizable>::get_name_plain_large_non_finalizable), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<NormalNonFinalizable>::trace_normal_non_finalizable), name: Some(NameTrait::<NormalNonFinalizable>::get_name_plain_normal_non_finalizable), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
     #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<NonTraceableGCed>::trace_non_traceable_g_ced), name: Some(NameTrait::<NonTraceableGCed>::get_name_plain_non_traceable_g_ced), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
     #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<NotCompactableGCed>::trace_not_compactable_g_ced), name: Some(NameTrait::<NotCompactableGCed>::get_name_plain_not_compactable_g_ced), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
     #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<NotConcurrentlyTraceable>::trace_not_concurrently_traceable), name: Some(NameTrait::<NotConcurrentlyTraceable>::get_name_plain_not_concurrently_traceable), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
@@ -492,9 +498,9 @@ pub static GC_INFO_MANAGED_GLOBAL_WRAPPABLE: rt::Const<[GCInfo; 212]> = rt::Cons
     #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait::<PointsBack>::finalize_points_back), trace: Some(TraceTraitBase::<PointsBack>::trace_points_back), name: Some(NameTrait::<PointsBack>::get_name_plain_points_back), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
     #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<RegularGCed>::trace_regular_g_ced), name: Some(NameTrait::<RegularGCed>::get_name_plain_regular_g_ced), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
     #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<SampledObject>::trace_sampled_object), name: Some(NameTrait::<SampledObject>::get_name_plain_sampled_object), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait::<SimpleGCedVtable<131072>>::finalize_large), trace: Some(TraceTraitBase::<SimpleGCedVtable<131072>>::trace_large_simple_g_ced), name: Some(NameTrait::<SimpleGCedVtable<131072>>::get_name_plain_large_simple_g_ced), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait::<SimpleGCedVtable<16>>::finalize_simple_g_ced), trace: Some(TraceTraitBase::<SimpleGCedVtable<16>>::trace_simple_g_ced), name: Some(NameTrait::<SimpleGCedVtable<16>>::get_name_plain_simple_g_ced), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
-    #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait::<SimpleGCedVtable<64>>::finalize_small), trace: Some(TraceTraitBase::<SimpleGCedVtable<64>>::trace_small_simple_g_ced), name: Some(NameTrait::<SimpleGCedVtable<64>>::get_name_plain_small_simple_g_ced), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait::<Large>::finalize_large), trace: Some(TraceTraitBase::<Large>::trace_large_simple_g_ced), name: Some(NameTrait::<Large>::get_name_plain_large_simple_g_ced), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait::<SimpleGCed<16>>::finalize_simple_g_ced), trace: Some(TraceTraitBase::<SimpleGCed<16>>::trace_simple_g_ced), name: Some(NameTrait::<SimpleGCed<16>>::get_name_plain_simple_g_ced), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
+    #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait::<Small>::finalize_small), trace: Some(TraceTraitBase::<Small>::trace_small_simple_g_ced), name: Some(NameTrait::<Small>::get_name_plain_small_simple_g_ced), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
     #[cfg(feature = "unittests")] GCInfo { finalize: None, trace: Some(TraceTraitBase::<SimpleObject>::trace_simple_object), name: Some(NameTrait::<SimpleObject>::get_name_plain_simple_object), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
     #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait::<SubClass>::finalize_sub_class), trace: Some(TraceTraitBase::<SubClass>::trace_sub_class), name: Some(NameTrait::<SubClass>::get_name_plain_sub_class), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
     #[cfg(feature = "unittests")] GCInfo { finalize: Some(FinalizerTrait::<SubData>::finalize_sub_data), trace: Some(TraceTraitBase::<SubData>::trace_sub_data), name: Some(NameTrait::<SubData>::get_name_plain_sub_data), padding: 0 }, #[cfg(not(feature = "unittests"))] rt::zeroed(),
@@ -548,1258 +554,426 @@ pub static GC_INFO_MANAGED_GLOBAL_WRAPPABLE: rt::Const<[GCInfo; 212]> = rt::Cons
 ]);
 
 #[cfg(feature = "benchmarks")]
-impl GcInfo for GCInfoTrait<ManagedGlobalWrappable> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &gc_info::GC_INFO_MANAGED_GLOBAL_WRAPPABLE }
-}
-
+rt::forward!(GCInfoTrait<ManagedGlobalWrappable> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &gc_info::GC_INFO_MANAGED_GLOBAL_WRAPPABLE);
 #[cfg(feature = "benchmarks")]
-impl GcInfo for GCInfoTrait<ManagedWrappableValue> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_MANAGED_WRAPPABLE_VALUE }
-}
-
+rt::forward!(GCInfoTrait<ManagedWrappableValue> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_MANAGED_WRAPPABLE_VALUE);
 #[cfg(feature = "cppgc_benchmarks")]
-impl GcInfo for GCInfoTrait<TreeNode> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_TREE_NODE }
-}
-
+rt::forward!(GCInfoTrait<TreeNode> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_TREE_NODE);
 #[cfg(feature = "cctest")]
-impl GcInfo for GCInfoTrait<GCedWithCppHeapExternalJSRef> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_G_CED_WITH_CPP_HEAP_EXTERNAL_JS_REF }
-}
-
+rt::forward!(GCInfoTrait<GCedWithCppHeapExternalJSRef> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_G_CED_WITH_CPP_HEAP_EXTERNAL_JS_REF);
 #[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<LargeNormalObject> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_LARGE_NORMAL_OBJECT }
-}
-
+rt::forward!(GCInfoTrait<LargeNormalObject> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_LARGE_NORMAL_OBJECT);
 #[cfg(feature = "samples")]
-impl GcInfo for GCInfoTrait<Rope> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO }
-}
-
+rt::forward!(GCInfoTrait<Rope> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO);
 #[cfg(feature = "cctest")]
-impl GcInfo for GCInfoTrait<TestGarbagedCollectedData> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_TEST_GARBAGED_COLLECTED_DATA }
-}
-
+rt::forward!(GCInfoTrait<TestGarbagedCollectedData> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_TEST_GARBAGED_COLLECTED_DATA);
 #[cfg(feature = "cctest")]
-impl GcInfo for GCInfoTrait<TestArrayBufferDetachCallbackWrappedWrapper> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_TEST_ARRAY_BUFFER_DETACH_CALLBACK_WRAPPED_WRAPPER }
-}
-
-#[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<MovableSampledGCed> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_MOVABLE_SAMPLED_G_CED }
-}
-
-#[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<MovableSampledHolder> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_MOVABLE_SAMPLED_HOLDER }
-}
-
-#[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<AlignedCustomPadding> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_ALIGNED_CUSTOM_PADDING }
-}
-
-#[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<AllocatingFinalizer> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_ALLOCATING_FINALIZER }
-}
-
-#[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<BaseWithVirtualDestructor> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_BASE_WITH_VIRTUAL_DESTRUCTOR }
-}
-
-#[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<BasicType> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_BASIC_TYPE }
-}
-
-#[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<CallbackInCtor> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_CALLBACK_IN_CTOR }
-}
-
-#[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<CheckGCedWithMixinInConstructionBeforeInitializerList> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> {
-        &GC_INFO_CHECK_G_CED_WITH_MIXIN_IN_CONSTRUCTION_BEFORE_INITIALIZER_LIST
-    }
-}
-
-#[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<CheckObjectInConstructionBeforeInitializerList> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> {
-        &GC_INFO_CHECK_OBJECT_IN_CONSTRUCTION_BEFORE_INITIALIZER_LIST
-    }
-}
-
-#[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<Child> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_CHILD }
-}
-
-#[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<write_barrier_unittest::Child> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_CHILD_2 }
-}
-
-#[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<ChildOfBaseWithVirtualDestructor> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_CHILD_OF_BASE_WITH_VIRTUAL_DESTRUCTOR }
-}
-
-#[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<ClassWithName> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_CLASS_WITH_NAME }
-}
-
-#[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<Cloner> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_CLONER }
-}
-
-#[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<CompactableGCed> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_COMPACTABLE_G_CED }
-}
-
-#[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<compactor_unittest::CompactableGCed> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_COMPACTABLE_G_CED_2 }
-}
-
-#[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait10 {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_COMPACTABLE_HOLDER }
-}
-
-#[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait1 {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_COMPACTABLE_HOLDER_2 }
-}
-
-#[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait3 {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_COMPACTABLE_HOLDER_3 }
-}
-
-#[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<ConcurrentlyTraceable> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_CONCURRENTLY_TRACEABLE }
-}
-
-#[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<CustomGCed1> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_CUSTOM_G_CED1 }
-}
-
-#[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<CustomGCed2> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_CUSTOM_G_CED2 }
-}
-
-#[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<CustomGCedFinal1> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_CUSTOM_G_CED_FINAL1 }
-}
-
-#[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<CustomGCedFinal2> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_CUSTOM_G_CED_FINAL2 }
-}
-
-#[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<CustomGCedWithDoubleWordAlignment> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_CUSTOM_G_CED_WITH_DOUBLE_WORD_ALIGNMENT }
-}
-
-#[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<CustomPadding> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_CUSTOM_PADDING }
-}
-
-#[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<DefaultCompactableGCed> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_DEFAULT_COMPACTABLE_G_CED }
-}
-
-#[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<DerivedGCed> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_DERIVED_G_CED }
-}
-
-#[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<member_unittest::DerivedGCed> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_DERIVED_G_CED_2 }
-}
-
-#[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<DestructionCounter> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_DESTRUCTION_COUNTER }
-}
-
-#[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<DoubleWordAligned> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_DOUBLE_WORD_ALIGNED }
-}
-
-#[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<DynamicallySized> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_DYNAMICALLY_SIZED }
-}
-
-#[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<DynamicallySizedObject> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_DYNAMICALLY_SIZED_OBJECT }
-}
-
-#[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<EphemeronHolder> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_EPHEMERON_HOLDER }
-}
-
-#[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<EphemeronHolderForKeyWithCallback> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_EPHEMERON_HOLDER_FOR_KEY_WITH_CALLBACK }
-}
-
-#[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<EphemeronHolderWithMixins> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_EPHEMERON_HOLDER_WITH_MIXINS }
-}
-
-#[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<ExpectAtomicPause> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_EXPECT_ATOMIC_PAUSE }
-}
-
-#[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<Finalizable<131072>> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_LARGE_FINALIZABLE }
-}
-
-#[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<Finalizable<32>> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_NORMAL_FINALIZABLE }
-}
-
-#[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<Foo> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_FOO }
-}
-
-#[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<GCInDestructor> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_GC_IN_DESTRUCTOR }
-}
-
-#[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<GCedVtable<128>> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_G_CED }
-}
-
-#[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<sweeper_unittest::GCed<128>> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_G_CED_2 }
-}
-
-#[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<GCed<128>> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_G_CED_3 }
-}
-
-#[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<sweeper_unittest::GCed<131072>> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_G_CED_4 }
-}
-
-#[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<GCed<131072>> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_G_CED_5 }
-}
-
-#[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<GCedVtable<131072>> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_G_CED_6 }
-}
-
-#[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<heap_statistics_collector_unittest::GCed<1>> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_G_CED_7 }
-}
-
-#[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<GCedVtable<1>> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_G_CED_8 }
-}
-
-#[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<GCed<1>> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_G_CED_9 }
-}
-
-#[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<sweeper_unittest::GCed<1>> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_G_CED_10 }
-}
-
-#[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<sweeper_unittest::GCed<240>> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_G_CED_11 }
-}
-
-#[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<sweeper_unittest::GCed<256>> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_G_CED_12 }
-}
-
-#[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<GCed<32>> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_G_CED_13 }
-}
-
-#[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<GCedVtable<32>> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_G_CED_14 }
-}
-
-#[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<sweeper_unittest::GCed<32>> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_G_CED_15 }
-}
-
-#[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<sweeper_unittest::GCed<64>> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_G_CED_16 }
-}
-
-#[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<GCedVtable<64>> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_G_CED_17 }
-}
-
-#[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<GCed<64>> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_G_CED_18 }
-}
-
-#[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<heap_statistics_collector_unittest::GCed<65536>> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_G_CED_19 }
-}
-
-#[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<sweeper_unittest::GCed<8>> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_G_CED_20 }
-}
-
-#[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<GCedVtable<8>> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_G_CED_21 }
-}
-
-#[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<cross_thread_persistent_unittest::GCed> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_G_CED_22 }
-}
-
-#[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<liveness_broker_unittest::GCed> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_G_CED_23 }
-}
-
-#[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<concurrent_marking_unittest::GCed> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_G_CED_24 }
-}
-
-#[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<garbage_collected_unittest::GCed> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_G_CED_25 }
-}
-
-#[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<ephemeron_pair_unittest::GCed> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_G_CED_26 }
-}
-
-#[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<persistent_family_unittest::GCed> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_G_CED_27 }
-}
-
-#[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<marking_verifier_unittest::GCed> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_G_CED_28 }
-}
-
-#[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<prefinalizer_unittest::GCed> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_G_CED_29 }
-}
-
-#[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<object_size_trait_unittest::GCed> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_G_CED_30 }
-}
-
-#[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<visitor_unittest::GCed> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_G_CED_31 }
-}
-
-#[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<marker_unittest::GCed> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_G_CED_32 }
-}
-
-#[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<member_unittest::GCed> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_G_CED_33 }
-}
-
-#[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<marking_visitor_unittest::GCed> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_G_CED_34 }
-}
-
-#[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<allocation_unittest::GCed> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_G_CED_35 }
-}
-
-#[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<write_barrier_unittest::GCed> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_G_CED_36 }
-}
-
-#[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<heap_registry_unittest::GCed> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_G_CED_37 }
-}
-
-#[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<testing_unittest::GCed> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_G_CED_38 }
-}
-
-#[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<GCedExpectSweepingOnOwningThread> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_G_CED_EXPECT_SWEEPING_ON_OWNING_THREAD }
-}
-
-#[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<GCedHolder<ConcurrentlyTraceable>> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_CONCURRENTLY_TRACEABLE_G_CED_HOLDER }
-}
-
-#[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<GCedHolder<concurrent_marking_unittest::GCed>> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_G_CED_G_CED_HOLDER }
-}
-
-#[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<GCedHolder<GCedWithCallback>> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_G_CED_WITH_CALLBACK_G_CED_HOLDER }
-}
-
-#[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<GCedHolder<Mixin>> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_MIXIN }
-}
-
-#[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<GCedHolder<NotConcurrentlyTraceable>> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_NOT_CONCURRENTLY_TRACEABLE_G_CED_HOLDER }
-}
-
-#[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<GCedMixinApplication> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_G_CED_MIXIN_APPLICATION }
-}
-
-#[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<GCedWithCallback> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_G_CED_WITH_CALLBACK }
-}
-
-#[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<marker_unittest::GCedWithCallback> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_G_CED_WITH_CALLBACK_2 }
-}
-
-#[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<marking_verifier_unittest::GCedWithCallback> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_G_CED_WITH_CALLBACK_3 }
-}
-
-#[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<GCedWithCallbackAndChild> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_G_CED_WITH_CALLBACK_AND_CHILD }
-}
-
-#[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<GCedWithComposite> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_G_CED_WITH_COMPOSITE }
-}
-
-#[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<GCedWithCompositeWithVtable> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_G_CED_WITH_COMPOSITE_WITH_VTABLE }
-}
-
-#[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<GCedWithConstWeakMember> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_G_CED_WITH_CONST_WEAK_MEMBER }
-}
-
-#[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<GCedWithCustomWeakCallback> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_G_CED_WITH_CUSTOM_WEAK_CALLBACK }
-}
-
-#[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<visitor_unittest::GCedWithCustomWeakCallback> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_G_CED_WITH_CUSTOM_WEAK_CALLBACK_2 }
-}
-
-#[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<GCedWithDestructor> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_G_CED_WITH_DESTRUCTOR }
-}
-
-#[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<GCedWithFinalizer> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_G_CED_WITH_FINALIZER }
-}
-
-#[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<GCedWithInConstructionCallback> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_G_CED_WITH_IN_CONSTRUCTION_CALLBACK }
-}
-
-#[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<GCedWithInConstructionCallbackWithMember> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_G_CED_WITH_IN_CONSTRUCTION_CALLBACK_WITH_MEMBER }
-}
-
-#[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTraitLarge {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_LARGE_G_CED_WITH_INLINED_ARRAY }
-}
-
-#[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTraitSmall {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_SMALL_G_CED_WITH_INLINED_ARRAY }
-}
-
-#[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<write_barrier_unittest::GCedWithInlinedArray> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_G_CED_WITH_INLINED_ARRAY }
-}
-
-#[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<GCedWithMembers> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_G_CED_WITH_MEMBERS }
-}
-
-#[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<GCedWithMixin> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_G_CED_WITH_MIXIN }
-}
-
+rt::forward!(GCInfoTrait<TestArrayBufferDetachCallbackWrappedWrapper> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_TEST_ARRAY_BUFFER_DETACH_CALLBACK_WRAPPED_WRAPPER);
+#[cfg(feature = "unittests")]
+rt::forward!(GCInfoTrait<MovableSampledGCed> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_MOVABLE_SAMPLED_G_CED);
+#[cfg(feature = "unittests")]
+rt::forward!(GCInfoTrait<MovableSampledHolder> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_MOVABLE_SAMPLED_HOLDER);
+#[cfg(feature = "unittests")]
+rt::forward!(GCInfoTrait<AlignedCustomPadding> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_ALIGNED_CUSTOM_PADDING);
+#[cfg(feature = "unittests")]
+rt::forward!(GCInfoTrait<AllocatingFinalizer> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_ALLOCATING_FINALIZER);
+#[cfg(feature = "unittests")]
+rt::forward!(GCInfoTrait<BaseWithVirtualDestructor> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_BASE_WITH_VIRTUAL_DESTRUCTOR);
+#[cfg(feature = "unittests")]
+rt::forward!(GCInfoTrait<BasicType> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_BASIC_TYPE);
+#[cfg(feature = "unittests")]
+rt::forward!(GCInfoTrait<CallbackInCtor> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_CALLBACK_IN_CTOR);
+#[cfg(feature = "unittests")]
+rt::forward!(GCInfoTrait<CheckGCedWithMixinInConstructionBeforeInitializerList> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_CHECK_G_CED_WITH_MIXIN_IN_CONSTRUCTION_BEFORE_INITIALIZER_LIST);
+#[cfg(feature = "unittests")]
+rt::forward!(GCInfoTrait<CheckObjectInConstructionBeforeInitializerList> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_CHECK_OBJECT_IN_CONSTRUCTION_BEFORE_INITIALIZER_LIST);
+#[cfg(feature = "unittests")]
+rt::forward!(GCInfoTrait<Child> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_CHILD);
+#[cfg(feature = "unittests")]
+rt::forward!(GCInfoTrait<write_barrier_unittest::Child> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_CHILD_2);
+#[cfg(feature = "unittests")]
+rt::forward!(GCInfoTrait<ChildOfBaseWithVirtualDestructor> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_CHILD_OF_BASE_WITH_VIRTUAL_DESTRUCTOR);
+#[cfg(feature = "unittests")]
+rt::forward!(GCInfoTrait<ClassWithName> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_CLASS_WITH_NAME);
+#[cfg(feature = "unittests")]
+rt::forward!(GCInfoTrait<Cloner> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_CLONER);
+#[cfg(feature = "unittests")]
+rt::forward!(GCInfoTrait<CompactableGCed> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_COMPACTABLE_G_CED);
+#[cfg(feature = "unittests")]
+rt::forward!(GCInfoTrait<compactor_unittest::CompactableGCed> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_COMPACTABLE_G_CED_2);
+#[cfg(feature = "unittests")]
+rt::forward!(GCInfoTrait<CompactableHolder<10, 10>> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_COMPACTABLE_HOLDER);
+#[cfg(feature = "unittests")]
+rt::forward!(GCInfoTrait<CompactableHolder<1, 1>> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_COMPACTABLE_HOLDER_2);
+#[cfg(feature = "unittests")]
+rt::forward!(GCInfoTrait<CompactableHolder<3, 3>> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_COMPACTABLE_HOLDER_3);
+#[cfg(feature = "unittests")]
+rt::forward!(GCInfoTrait<ConcurrentlyTraceable> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_CONCURRENTLY_TRACEABLE);
+#[cfg(feature = "unittests")]
+rt::forward!(GCInfoTrait<CustomGCed1> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_CUSTOM_G_CED1);
+#[cfg(feature = "unittests")]
+rt::forward!(GCInfoTrait<CustomGCed2> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_CUSTOM_G_CED2);
+#[cfg(feature = "unittests")]
+rt::forward!(GCInfoTrait<CustomGCedFinal1> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_CUSTOM_G_CED_FINAL1);
+#[cfg(feature = "unittests")]
+rt::forward!(GCInfoTrait<CustomGCedFinal2> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_CUSTOM_G_CED_FINAL2);
+#[cfg(feature = "unittests")]
+rt::forward!(GCInfoTrait<CustomGCedWithDoubleWordAlignment> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_CUSTOM_G_CED_WITH_DOUBLE_WORD_ALIGNMENT);
+#[cfg(feature = "unittests")]
+rt::forward!(GCInfoTrait<CustomPadding> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_CUSTOM_PADDING);
+#[cfg(feature = "unittests")]
+rt::forward!(GCInfoTrait<DefaultCompactableGCed> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_DEFAULT_COMPACTABLE_G_CED);
+#[cfg(feature = "unittests")]
+rt::forward!(GCInfoTrait<DerivedGCed> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_DERIVED_G_CED);
+#[cfg(feature = "unittests")]
+rt::forward!(GCInfoTrait<member_unittest::DerivedGCed> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_DERIVED_G_CED_2);
+#[cfg(feature = "unittests")]
+rt::forward!(GCInfoTrait<DestructionCounter> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_DESTRUCTION_COUNTER);
+#[cfg(feature = "unittests")]
+rt::forward!(GCInfoTrait<DoubleWordAligned> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_DOUBLE_WORD_ALIGNED);
+#[cfg(feature = "unittests")]
+rt::forward!(GCInfoTrait<DynamicallySized> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_DYNAMICALLY_SIZED);
+#[cfg(feature = "unittests")]
+rt::forward!(GCInfoTrait<DynamicallySizedObject> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_DYNAMICALLY_SIZED_OBJECT);
+#[cfg(feature = "unittests")]
+rt::forward!(GCInfoTrait<EphemeronHolder> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_EPHEMERON_HOLDER);
+#[cfg(feature = "unittests")]
+rt::forward!(GCInfoTrait<EphemeronHolderForKeyWithCallback> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_EPHEMERON_HOLDER_FOR_KEY_WITH_CALLBACK);
+#[cfg(feature = "unittests")]
+rt::forward!(GCInfoTrait<EphemeronHolderWithMixins> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_EPHEMERON_HOLDER_WITH_MIXINS);
+#[cfg(feature = "unittests")]
+rt::forward!(GCInfoTrait<ExpectAtomicPause> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_EXPECT_ATOMIC_PAUSE);
+#[cfg(feature = "unittests")]
+rt::forward!(GCInfoTrait<LargeFinalizable> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_LARGE_FINALIZABLE);
+#[cfg(feature = "unittests")]
+rt::forward!(GCInfoTrait<NormalFinalizable> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_NORMAL_FINALIZABLE);
+#[cfg(feature = "unittests")]
+rt::forward!(GCInfoTrait<Foo> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_FOO);
+#[cfg(feature = "unittests")]
+rt::forward!(GCInfoTrait<GCInDestructor> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_GC_IN_DESTRUCTOR);
+#[cfg(feature = "unittests")]
+rt::forward!(GCInfoTrait<heap_page_unittest::GCed<128>> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_G_CED);
+#[cfg(feature = "unittests")]
+rt::forward!(GCInfoTrait<sweeper_unittest::GCed<128>> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_G_CED_2);
+#[cfg(feature = "unittests")]
+rt::forward!(GCInfoTrait<GCed<128>> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_G_CED_3);
+#[cfg(feature = "unittests")]
+rt::forward!(GCInfoTrait<sweeper_unittest::GCed<131072>> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_G_CED_4);
+#[cfg(feature = "unittests")]
+rt::forward!(GCInfoTrait<GCed<131072>> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_G_CED_5);
+#[cfg(feature = "unittests")]
+rt::forward!(GCInfoTrait<heap_page_unittest::GCed<131072>> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_G_CED_6);
+#[cfg(feature = "unittests")]
+rt::forward!(GCInfoTrait<heap_statistics_collector_unittest::GCed<1>> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_G_CED_7);
+#[cfg(feature = "unittests")]
+rt::forward!(GCInfoTrait<heap_page_unittest::GCed<1>> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_G_CED_8);
+#[cfg(feature = "unittests")]
+rt::forward!(GCInfoTrait<GCed<1>> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_G_CED_9);
+#[cfg(feature = "unittests")]
+rt::forward!(GCInfoTrait<sweeper_unittest::GCed<1>> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_G_CED_10);
+#[cfg(feature = "unittests")]
+rt::forward!(GCInfoTrait<sweeper_unittest::GCed<240>> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_G_CED_11);
+#[cfg(feature = "unittests")]
+rt::forward!(GCInfoTrait<sweeper_unittest::GCed<256>> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_G_CED_12);
+#[cfg(feature = "unittests")]
+rt::forward!(GCInfoTrait<GCed<32>> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_G_CED_13);
+#[cfg(feature = "unittests")]
+rt::forward!(GCInfoTrait<heap_page_unittest::GCed<32>> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_G_CED_14);
+#[cfg(feature = "unittests")]
+rt::forward!(GCInfoTrait<sweeper_unittest::GCed<32>> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_G_CED_15);
+#[cfg(feature = "unittests")]
+rt::forward!(GCInfoTrait<sweeper_unittest::GCed<64>> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_G_CED_16);
+#[cfg(feature = "unittests")]
+rt::forward!(GCInfoTrait<heap_page_unittest::GCed<64>> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_G_CED_17);
+#[cfg(feature = "unittests")]
+rt::forward!(GCInfoTrait<GCed<64>> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_G_CED_18);
+#[cfg(feature = "unittests")]
+rt::forward!(GCInfoTrait<heap_statistics_collector_unittest::GCed<65536>> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_G_CED_19);
+#[cfg(feature = "unittests")]
+rt::forward!(GCInfoTrait<sweeper_unittest::GCed<8>> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_G_CED_20);
+#[cfg(feature = "unittests")]
+rt::forward!(GCInfoTrait<heap_page_unittest::GCed<8>> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_G_CED_21);
+#[cfg(feature = "unittests")]
+rt::forward!(GCInfoTrait<cross_thread_persistent_unittest::GCed> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_G_CED_22);
+#[cfg(feature = "unittests")]
+rt::forward!(GCInfoTrait<liveness_broker_unittest::GCed> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_G_CED_23);
+#[cfg(feature = "unittests")]
+rt::forward!(GCInfoTrait<concurrent_marking_unittest::GCed> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_G_CED_24);
+#[cfg(feature = "unittests")]
+rt::forward!(GCInfoTrait<garbage_collected_unittest::GCed> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_G_CED_25);
+#[cfg(feature = "unittests")]
+rt::forward!(GCInfoTrait<ephemeron_pair_unittest::GCed> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_G_CED_26);
+#[cfg(feature = "unittests")]
+rt::forward!(GCInfoTrait<persistent_family_unittest::GCed> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_G_CED_27);
+#[cfg(feature = "unittests")]
+rt::forward!(GCInfoTrait<marking_verifier_unittest::GCed> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_G_CED_28);
+#[cfg(feature = "unittests")]
+rt::forward!(GCInfoTrait<prefinalizer_unittest::GCed> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_G_CED_29);
+#[cfg(feature = "unittests")]
+rt::forward!(GCInfoTrait<object_size_trait_unittest::GCed> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_G_CED_30);
+#[cfg(feature = "unittests")]
+rt::forward!(GCInfoTrait<visitor_unittest::GCed> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_G_CED_31);
+#[cfg(feature = "unittests")]
+rt::forward!(GCInfoTrait<marker_unittest::GCed> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_G_CED_32);
+#[cfg(feature = "unittests")]
+rt::forward!(GCInfoTrait<member_unittest::GCed> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_G_CED_33);
+#[cfg(feature = "unittests")]
+rt::forward!(GCInfoTrait<marking_visitor_unittest::GCed> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_G_CED_34);
+#[cfg(feature = "unittests")]
+rt::forward!(GCInfoTrait<allocation_unittest::GCed> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_G_CED_35);
+#[cfg(feature = "unittests")]
+rt::forward!(GCInfoTrait<write_barrier_unittest::GCed> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_G_CED_36);
+#[cfg(feature = "unittests")]
+rt::forward!(GCInfoTrait<heap_registry_unittest::GCed> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_G_CED_37);
+#[cfg(feature = "unittests")]
+rt::forward!(GCInfoTrait<testing_unittest::GCed> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_G_CED_38);
+#[cfg(feature = "unittests")]
+rt::forward!(GCInfoTrait<GCedExpectSweepingOnOwningThread> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_G_CED_EXPECT_SWEEPING_ON_OWNING_THREAD);
+#[cfg(feature = "unittests")]
+rt::forward!(GCInfoTrait<GCedHolder<ConcurrentlyTraceable>> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_CONCURRENTLY_TRACEABLE_G_CED_HOLDER);
+#[cfg(feature = "unittests")]
+rt::forward!(GCInfoTrait<GCedHolder<concurrent_marking_unittest::GCed>> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_G_CED_G_CED_HOLDER);
+#[cfg(feature = "unittests")]
+rt::forward!(GCInfoTrait<GCedHolder<GCedWithCallback>> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_G_CED_WITH_CALLBACK_G_CED_HOLDER);
+#[cfg(feature = "unittests")]
+rt::forward!(GCInfoTrait<GCedHolder<Mixin>> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_MIXIN);
+#[cfg(feature = "unittests")]
+rt::forward!(GCInfoTrait<GCedHolder<NotConcurrentlyTraceable>> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_NOT_CONCURRENTLY_TRACEABLE_G_CED_HOLDER);
+#[cfg(feature = "unittests")]
+rt::forward!(GCInfoTrait<GCedMixinApplication> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_G_CED_MIXIN_APPLICATION);
+#[cfg(feature = "unittests")]
+rt::forward!(GCInfoTrait<GCedWithCallback> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_G_CED_WITH_CALLBACK);
+#[cfg(feature = "unittests")]
+rt::forward!(GCInfoTrait<marker_unittest::GCedWithCallback> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_G_CED_WITH_CALLBACK_2);
+#[cfg(feature = "unittests")]
+rt::forward!(GCInfoTrait<marking_verifier_unittest::GCedWithCallback> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_G_CED_WITH_CALLBACK_3);
+#[cfg(feature = "unittests")]
+rt::forward!(GCInfoTrait<GCedWithCallbackAndChild> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_G_CED_WITH_CALLBACK_AND_CHILD);
+#[cfg(feature = "unittests")]
+rt::forward!(GCInfoTrait<GCedWithComposite> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_G_CED_WITH_COMPOSITE);
+#[cfg(feature = "unittests")]
+rt::forward!(GCInfoTrait<GCedWithCompositeWithVtable> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_G_CED_WITH_COMPOSITE_WITH_VTABLE);
+#[cfg(feature = "unittests")]
+rt::forward!(GCInfoTrait<GCedWithConstWeakMember> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_G_CED_WITH_CONST_WEAK_MEMBER);
+#[cfg(feature = "unittests")]
+rt::forward!(GCInfoTrait<GCedWithCustomWeakCallback> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_G_CED_WITH_CUSTOM_WEAK_CALLBACK);
+#[cfg(feature = "unittests")]
+rt::forward!(GCInfoTrait<visitor_unittest::GCedWithCustomWeakCallback> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_G_CED_WITH_CUSTOM_WEAK_CALLBACK_2);
+#[cfg(feature = "unittests")]
+rt::forward!(GCInfoTrait<GCedWithDestructor> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_G_CED_WITH_DESTRUCTOR);
+#[cfg(feature = "unittests")]
+rt::forward!(GCInfoTrait<GCedWithFinalizer> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_G_CED_WITH_FINALIZER);
+#[cfg(feature = "unittests")]
+rt::forward!(GCInfoTrait<GCedWithInConstructionCallback> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_G_CED_WITH_IN_CONSTRUCTION_CALLBACK);
+#[cfg(feature = "unittests")]
+rt::forward!(GCInfoTrait<GCedWithInConstructionCallbackWithMember> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_G_CED_WITH_IN_CONSTRUCTION_CALLBACK_WITH_MEMBER);
+#[cfg(feature = "unittests")]
+rt::forward!(GCInfoTrait<GCedWithInlinedArray<Large>> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_LARGE_G_CED_WITH_INLINED_ARRAY);
+#[cfg(feature = "unittests")]
+rt::forward!(GCInfoTrait<GCedWithInlinedArray<Small>> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_SMALL_G_CED_WITH_INLINED_ARRAY);
+#[cfg(feature = "unittests")]
+rt::forward!(GCInfoTrait<write_barrier_unittest::GCedWithInlinedArray> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_G_CED_WITH_INLINED_ARRAY);
+#[cfg(feature = "unittests")]
+rt::forward!(GCInfoTrait<GCedWithMembers> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_G_CED_WITH_MEMBERS);
+#[cfg(feature = "unittests")]
+rt::forward!(GCInfoTrait<GCedWithMixin> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_G_CED_WITH_MIXIN);
 #[cfg(feature = "cppgc_benchmarks")]
-impl GcInfo for GCInfoTrait<trace_perf::GCedWithMixin> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> {
-        &crate::test_::benchmarks::cpp::cppgc::copies::include::cppgc::internal::gc_info::GC_INFO_G_CED_WITH_MIXIN
-    }
-}
-
+rt::forward!(GCInfoTrait<trace_perf::GCedWithMixin> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &crate::test_::benchmarks::cpp::cppgc::copies::include::cppgc::internal::gc_info::GC_INFO_G_CED_WITH_MIXIN);
 #[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<concurrent_marking_unittest::GCedWithMixin> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_G_CED_WITH_MIXIN_2 }
-}
-
+rt::forward!(GCInfoTrait<concurrent_marking_unittest::GCedWithMixin> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_G_CED_WITH_MIXIN_2);
 #[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<garbage_collected_unittest::GCedWithMixin> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_G_CED_WITH_MIXIN_3 }
-}
-
+rt::forward!(GCInfoTrait<garbage_collected_unittest::GCedWithMixin> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_G_CED_WITH_MIXIN_3);
 #[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<marking_visitor_unittest::GCedWithMixin> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_G_CED_WITH_MIXIN_4 }
-}
-
+rt::forward!(GCInfoTrait<marking_visitor_unittest::GCedWithMixin> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_G_CED_WITH_MIXIN_4);
 #[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<object_size_trait_unittest::GCedWithMixin> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_G_CED_WITH_MIXIN_5 }
-}
-
+rt::forward!(GCInfoTrait<object_size_trait_unittest::GCedWithMixin> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_G_CED_WITH_MIXIN_5);
 #[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<prefinalizer_unittest::GCedWithMixin> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_G_CED_WITH_MIXIN_6 }
-}
-
+rt::forward!(GCInfoTrait<prefinalizer_unittest::GCedWithMixin> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_G_CED_WITH_MIXIN_6);
 #[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<GCedWithMixinWithInConstructionCallback> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_G_CED_WITH_MIXIN_WITH_IN_CONSTRUCTION_CALLBACK }
-}
-
+rt::forward!(GCInfoTrait<GCedWithMixinWithInConstructionCallback> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_G_CED_WITH_MIXIN_WITH_IN_CONSTRUCTION_CALLBACK);
 #[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<GCedWithMixinWithPostConstructionCallback> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_G_CED_WITH_MIXIN_WITH_POST_CONSTRUCTION_CALLBACK }
-}
-
+rt::forward!(GCInfoTrait<GCedWithMixinWithPostConstructionCallback> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_G_CED_WITH_MIXIN_WITH_POST_CONSTRUCTION_CALLBACK);
 #[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<GCedWithMixins> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_G_CED_WITH_MIXINS }
-}
-
+rt::forward!(GCInfoTrait<GCedWithMixins> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_G_CED_WITH_MIXINS);
 #[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<GCedWithMultipleComposite> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_G_CED_WITH_MULTIPLE_COMPOSITE }
-}
-
+rt::forward!(GCInfoTrait<GCedWithMultipleComposite> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_G_CED_WITH_MULTIPLE_COMPOSITE);
 #[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<GCedWithMultipleCompositeUninitializedVtable> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_G_CED_WITH_MULTIPLE_COMPOSITE_UNINITIALIZED_VTABLE }
-}
-
+rt::forward!(GCInfoTrait<GCedWithMultipleCompositeUninitializedVtable> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_G_CED_WITH_MULTIPLE_COMPOSITE_UNINITIALIZED_VTABLE);
 #[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<GCedWithMultipleMember<CompressedPointer>> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_G_CED_WITH_MULTIPLE_MEMBER }
-}
-
+rt::forward!(GCInfoTrait<GCedWithMultipleMember<CompressedPointer>> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_G_CED_WITH_MULTIPLE_MEMBER);
 #[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<GCedWithMultipleMember<RawPointer>> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_G_CED_WITH_MULTIPLE_MEMBER_2 }
-}
-
+rt::forward!(GCInfoTrait<GCedWithMultipleMember<RawPointer>> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_G_CED_WITH_MULTIPLE_MEMBER_2);
 #[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<GCedWithPostConstructionCallback> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_G_CED_WITH_POST_CONSTRUCTION_CALLBACK }
-}
-
+rt::forward!(GCInfoTrait<GCedWithPostConstructionCallback> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_G_CED_WITH_POST_CONSTRUCTION_CALLBACK);
 #[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<HeapAllocatedArray> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_HEAP_ALLOCATED_ARRAY }
-}
-
+rt::forward!(GCInfoTrait<HeapAllocatedArray> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_HEAP_ALLOCATED_ARRAY);
 #[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<Holder> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_G_CED_WITH_CALLBACK_AND_CHILD_HOLDER }
-}
-
+rt::forward!(GCInfoTrait<Holder> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_G_CED_WITH_CALLBACK_AND_CHILD_HOLDER);
 #[cfg(feature = "cppgc_benchmarks")]
-impl GcInfo for GCInfoTrait<trace_perf::Holder> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_HOLDER }
-}
-
+rt::forward!(GCInfoTrait<trace_perf::Holder> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_HOLDER);
 #[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<sweeper_unittest::Holder> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> {
-        &crate::test_::unittests::copies::include::cppgc::internal::gc_info::GC_INFO_HOLDER
-    }
-}
-
+rt::forward!(GCInfoTrait<sweeper_unittest::Holder> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &crate::test_::unittests::copies::include::cppgc::internal::gc_info::GC_INFO_HOLDER);
 #[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<marker_unittest::Holder> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_HOLDER_2 }
-}
-
+rt::forward!(GCInfoTrait<marker_unittest::Holder> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_HOLDER_2);
 #[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<InConstructionWithYoungRef<{ GCType::Major as i32 }>> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_IN_CONSTRUCTION_WITH_YOUNG_REF }
-}
-
+rt::forward!(GCInfoTrait<InConstructionWithYoungRef<{ GCType::Major as i32 }>> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_IN_CONSTRUCTION_WITH_YOUNG_REF);
 #[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<InConstructionWithYoungRef<{ GCType::Minor as i32 }>> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_IN_CONSTRUCTION_WITH_YOUNG_REF_2 }
-}
-
+rt::forward!(GCInfoTrait<InConstructionWithYoungRef<{ GCType::Minor as i32 }>> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_IN_CONSTRUCTION_WITH_YOUNG_REF_2);
 #[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<KeyWithCallback> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_KEY_WITH_CALLBACK }
-}
-
+rt::forward!(GCInfoTrait<KeyWithCallback> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_KEY_WITH_CALLBACK);
 #[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<LargeDoubleWordAligned> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_LARGE_DOUBLE_WORD_ALIGNED }
-}
-
+rt::forward!(GCInfoTrait<LargeDoubleWordAligned> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_LARGE_DOUBLE_WORD_ALIGNED);
 #[cfg(feature = "cppgc_benchmarks")]
-impl GcInfo for GCInfoTrait<LargeObject> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_LARGE_OBJECT }
-}
-
+rt::forward!(GCInfoTrait<LargeObject> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_LARGE_OBJECT);
 #[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<LargeObjectCheckingPayloadForZeroMemory> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_LARGE_OBJECT_CHECKING_PAYLOAD_FOR_ZERO_MEMORY }
-}
-
+rt::forward!(GCInfoTrait<LargeObjectCheckingPayloadForZeroMemory> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_LARGE_OBJECT_CHECKING_PAYLOAD_FOR_ZERO_MEMORY);
 #[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<LargeObjectGCDuringCtor> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_LARGE_OBJECT_GC_DURING_CTOR }
-}
-
+rt::forward!(GCInfoTrait<LargeObjectGCDuringCtor> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_LARGE_OBJECT_GC_DURING_CTOR);
 #[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<LargeSampledObject> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_LARGE_SAMPLED_OBJECT }
-}
-
+rt::forward!(GCInfoTrait<LargeSampledObject> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_LARGE_SAMPLED_OBJECT);
 #[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<LinkedNode> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_LINKED_NODE }
-}
-
+rt::forward!(GCInfoTrait<LinkedNode> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_LINKED_NODE);
 #[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<MixinInstanceWithoutTrace> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_MIXIN_INSTANCE_WITHOUT_TRACE }
-}
-
+rt::forward!(GCInfoTrait<MixinInstanceWithoutTrace> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_MIXIN_INSTANCE_WITHOUT_TRACE);
 #[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<MutatingPrefinalizer> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_MUTATING_PREFINALIZER }
-}
-
+rt::forward!(GCInfoTrait<MutatingPrefinalizer> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_MUTATING_PREFINALIZER);
 #[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<NestedInConstructionWithYoungRef> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_NESTED_IN_CONSTRUCTION_WITH_YOUNG_REF }
-}
-
+rt::forward!(GCInfoTrait<NestedInConstructionWithYoungRef> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_NESTED_IN_CONSTRUCTION_WITH_YOUNG_REF);
 #[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<NoName> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_NO_NAME }
-}
-
+rt::forward!(GCInfoTrait<NoName> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_NO_NAME);
 #[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<NonFinalizable<131072>> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_LARGE_NON_FINALIZABLE }
-}
-
+rt::forward!(GCInfoTrait<LargeNonFinalizable> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_LARGE_NON_FINALIZABLE);
 #[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<NonFinalizable<32>> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_NORMAL_NON_FINALIZABLE }
-}
-
+rt::forward!(GCInfoTrait<NormalNonFinalizable> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_NORMAL_NON_FINALIZABLE);
 #[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<NonTraceableGCed> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_NON_TRACEABLE_G_CED }
-}
-
+rt::forward!(GCInfoTrait<NonTraceableGCed> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_NON_TRACEABLE_G_CED);
 #[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<NotCompactableGCed> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_NOT_COMPACTABLE_G_CED }
-}
-
+rt::forward!(GCInfoTrait<NotCompactableGCed> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_NOT_COMPACTABLE_G_CED);
 #[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<NotConcurrentlyTraceable> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_NOT_CONCURRENTLY_TRACEABLE }
-}
-
+rt::forward!(GCInfoTrait<NotConcurrentlyTraceable> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_NOT_CONCURRENTLY_TRACEABLE);
 #[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<ObjectWithEphemeronPair> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_OBJECT_WITH_EPHEMERON_PAIR }
-}
-
+rt::forward!(GCInfoTrait<ObjectWithEphemeronPair> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_OBJECT_WITH_EPHEMERON_PAIR);
 #[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<OtherBasicType> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_OTHER_BASIC_TYPE }
-}
-
+rt::forward!(GCInfoTrait<OtherBasicType> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_OTHER_BASIC_TYPE);
 #[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<OtherNoName> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_OTHER_NO_NAME }
-}
-
+rt::forward!(GCInfoTrait<OtherNoName> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_OTHER_NO_NAME);
 #[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<ParentWithMixinPointer> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_PARENT_WITH_MIXIN_POINTER }
-}
-
+rt::forward!(GCInfoTrait<ParentWithMixinPointer> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_PARENT_WITH_MIXIN_POINTER);
 #[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<PointsBack> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_POINTS_BACK }
-}
-
+rt::forward!(GCInfoTrait<PointsBack> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_POINTS_BACK);
 #[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<RegularGCed> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_REGULAR_G_CED }
-}
-
+rt::forward!(GCInfoTrait<RegularGCed> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_REGULAR_G_CED);
 #[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<SampledObject> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_SAMPLED_OBJECT }
-}
-
+rt::forward!(GCInfoTrait<SampledObject> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_SAMPLED_OBJECT);
 #[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<SimpleGCedVtable<131072>> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_LARGE_SIMPLE_G_CED }
-}
-
+rt::forward!(GCInfoTrait<Large> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_LARGE_SIMPLE_G_CED);
 #[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<SimpleGCedVtable<16>> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_SIMPLE_G_CED }
-}
-
+rt::forward!(GCInfoTrait<SimpleGCed<16>> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_SIMPLE_G_CED);
 #[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<SimpleGCedVtable<64>> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_SMALL_SIMPLE_G_CED }
-}
-
+rt::forward!(GCInfoTrait<Small> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_SMALL_SIMPLE_G_CED);
 #[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<SimpleObject> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_SIMPLE_OBJECT }
-}
-
+rt::forward!(GCInfoTrait<SimpleObject> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_SIMPLE_OBJECT);
 #[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<SubClass> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_SUB_CLASS }
-}
-
+rt::forward!(GCInfoTrait<SubClass> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_SUB_CLASS);
 #[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<SubData> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_SUB_DATA }
-}
-
+rt::forward!(GCInfoTrait<SubData> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_SUB_DATA);
 #[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<SuperClass> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_SUPER_CLASS }
-}
-
+rt::forward!(GCInfoTrait<SuperClass> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_SUPER_CLASS);
 #[cfg(feature = "cppgc_benchmarks")]
-impl GcInfo for GCInfoTrait<TinyObject> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_TINY_OBJECT }
-}
-
+rt::forward!(GCInfoTrait<TinyObject> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_TINY_OBJECT);
 #[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<TraceCounter> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_TRACE_COUNTER }
-}
-
+rt::forward!(GCInfoTrait<TraceCounter> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_TRACE_COUNTER);
 #[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<TraceableGCed> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_TRACEABLE_G_CED }
-}
-
+rt::forward!(GCInfoTrait<TraceableGCed> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_TRACEABLE_G_CED);
 #[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<WeakTableBacking> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_WEAK_TABLE_BACKING }
-}
-
+rt::forward!(GCInfoTrait<WeakTableBacking> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_WEAK_TABLE_BACKING);
 #[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<WeakTableHolder> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_WEAK_TABLE_HOLDER }
-}
-
+rt::forward!(GCInfoTrait<WeakTableHolder> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_WEAK_TABLE_HOLDER);
 #[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<GCedInherited> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_G_CED_INHERITED }
-}
-
+rt::forward!(GCInfoTrait<GCedInherited> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_G_CED_INHERITED);
 #[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<ConsoleImpl> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_CONSOLE_IMPL }
-}
-
+rt::forward!(GCInfoTrait<ConsoleImpl> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_CONSOLE_IMPL);
 #[cfg(feature = "shell")]
-impl GcInfo for GCInfoTrait<D8Console> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> {
-        &crate::src::d8::copies::include::cppgc::internal::gc_info::GC_INFO
-    }
-}
-
+rt::forward!(GCInfoTrait<D8Console> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &crate::src::d8::copies::include::cppgc::internal::gc_info::GC_INFO);
 #[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<BaseWithoutName> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_BASE_WITHOUT_NAME }
-}
-
+rt::forward!(GCInfoTrait<BaseWithoutName> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_BASE_WITHOUT_NAME);
 #[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<ExternalData> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_EXTERNAL_DATA }
-}
-
+rt::forward!(GCInfoTrait<ExternalData> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_EXTERNAL_DATA);
 #[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<ExternalDataWithJSRef> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_EXTERNAL_DATA_WITH_JS_REF }
-}
-
+rt::forward!(GCInfoTrait<ExternalDataWithJSRef> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_EXTERNAL_DATA_WITH_JS_REF);
 #[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<unified_heap_unittest::GCed> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_G_CED_39 }
-}
-
+rt::forward!(GCInfoTrait<unified_heap_unittest::GCed> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_G_CED_39);
 #[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<unified_heap_snapshot_unittest::GCed> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_G_CED_40 }
-}
-
-impl GcInfo for GCInfoTrait<GCedBuffer> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_G_CED_BUFFER }
-}
-
+rt::forward!(GCInfoTrait<unified_heap_snapshot_unittest::GCed> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_G_CED_40);
+#[cfg(not(feature = "libv8.so"))]
+rt::forward!(GCInfoTrait<GCedBuffer> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_G_CED_BUFFER);
 #[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<unified_heap_snapshot_unittest::GCedWithCppHeapExternalJSRef> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> {
-        &crate::test_::unittests::copies::include::cppgc::internal::gc_info::GC_INFO_G_CED_WITH_CPP_HEAP_EXTERNAL_JS_REF
-    }
-}
-
+rt::forward!(GCInfoTrait<unified_heap_snapshot_unittest::GCedWithCppHeapExternalJSRef> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &crate::test_::unittests::copies::include::cppgc::internal::gc_info::GC_INFO_G_CED_WITH_CPP_HEAP_EXTERNAL_JS_REF);
 #[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<GCedWithDynamicName> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_G_CED_WITH_DYNAMIC_NAME }
-}
-
+rt::forward!(GCInfoTrait<GCedWithDynamicName> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_G_CED_WITH_DYNAMIC_NAME);
 #[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<GCedWithHeapRef> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_G_CED_WITH_HEAP_REF }
-}
-
+rt::forward!(GCInfoTrait<GCedWithHeapRef> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_G_CED_WITH_HEAP_REF);
 #[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<GCedWithJSRef> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_G_CED_WITH_JS_REF }
-}
-
+rt::forward!(GCInfoTrait<GCedWithJSRef> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_G_CED_WITH_JS_REF);
 #[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<GCedWithTracedReference> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_G_CED_WITH_TRACED_REFERENCE }
-}
-
+rt::forward!(GCInfoTrait<GCedWithTracedReference> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_G_CED_WITH_TRACED_REFERENCE);
 #[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<InConstructionObjectReferringToGlobalHandle> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_IN_CONSTRUCTION_OBJECT_REFERRING_TO_GLOBAL_HANDLE }
-}
-
+rt::forward!(GCInfoTrait<InConstructionObjectReferringToGlobalHandle> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_IN_CONSTRUCTION_OBJECT_REFERRING_TO_GLOBAL_HANDLE);
 #[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<ResetReferenceInDestructorObject> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_RESET_REFERENCE_IN_DESTRUCTOR_OBJECT }
-}
-
+rt::forward!(GCInfoTrait<ResetReferenceInDestructorObject> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_RESET_REFERENCE_IN_DESTRUCTOR_OBJECT);
 #[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<ResettingPreFinalizer> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_RESETTING_PRE_FINALIZER }
-}
-
+rt::forward!(GCInfoTrait<ResettingPreFinalizer> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_RESETTING_PRE_FINALIZER);
 #[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<Wrappable> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_WRAPPABLE }
-}
-
+rt::forward!(GCInfoTrait<Wrappable> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_WRAPPABLE);
 #[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<young_unified_heap_unittest::Wrappable> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_WRAPPABLE_2 }
-}
-
+rt::forward!(GCInfoTrait<young_unified_heap_unittest::Wrappable> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_WRAPPABLE_2);
 #[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<WrappedContext> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_WRAPPED_CONTEXT }
-}
-
+rt::forward!(GCInfoTrait<WrappedContext> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_WRAPPED_CONTEXT);
 #[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<WrappedData> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_WRAPPED_DATA }
-}
-
+rt::forward!(GCInfoTrait<WrappedData> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_WRAPPED_DATA);
 #[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<WrappedWithConservativeGCInCtor> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_WRAPPED_WITH_CONSERVATIVE_GC_IN_CTOR }
-}
-
+rt::forward!(GCInfoTrait<WrappedWithConservativeGCInCtor> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_WRAPPED_WITH_CONSERVATIVE_GC_IN_CTOR);
 #[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<unified_heap_snapshot_unittest::CompactableGCed> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_COMPACTABLE_G_CED_3 }
-}
-
+rt::forward!(GCInfoTrait<unified_heap_snapshot_unittest::CompactableGCed> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_COMPACTABLE_G_CED_3);
 #[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<unified_heap_snapshot_unittest::CompactableHolder> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_COMPACTABLE_HOLDER_4 }
-}
-
-impl GcInfo for GCInfoTrait<CppGCManagedWrapper> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_CPP_GC_MANAGED_WRAPPER }
-}
-
+rt::forward!(GCInfoTrait<unified_heap_snapshot_unittest::CompactableHolder> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_COMPACTABLE_HOLDER_4);
+#[cfg(not(feature = "libv8.so"))]
+rt::forward!(GCInfoTrait<CppGCManagedWrapper> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_CPP_GC_MANAGED_WRAPPER);
 #[cfg(feature = "testing")]
-impl GcInfo for GCInfoTrait<DevToolsSession> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> {
-        &crate::test_::common::copies::include::cppgc::internal::gc_info::GC_INFO
-    }
-}
-
-impl GcInfo for GCInfoTrait<EmbedderDataSlotWrapper> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_EMBEDDER_DATA_SLOT_WRAPPER }
-}
-
+rt::forward!(GCInfoTrait<DevToolsSession> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &crate::test_::common::copies::include::cppgc::internal::gc_info::GC_INFO);
+#[cfg(not(feature = "libv8.so"))]
+rt::forward!(GCInfoTrait<EmbedderDataSlotWrapper> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_EMBEDDER_DATA_SLOT_WRAPPER);
 #[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<EphemeronContainer> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_EPHEMERON_CONTAINER }
-}
-
+rt::forward!(GCInfoTrait<EphemeronContainer> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_EPHEMERON_CONTAINER);
 #[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<EphemeronContainerBacking> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_EPHEMERON_CONTAINER_BACKING }
-}
-
+rt::forward!(GCInfoTrait<EphemeronContainerBacking> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_EPHEMERON_CONTAINER_BACKING);
 #[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<EphemeronKey> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_EPHEMERON_KEY }
-}
-
+rt::forward!(GCInfoTrait<EphemeronKey> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_EPHEMERON_KEY);
 #[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<EphemeronValue> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_EPHEMERON_VALUE }
-}
-
-impl GcInfo for GCInfoTrait<ExternalStringResourceWrapper> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_EXTERNAL_STRING_RESOURCE_WRAPPER }
-}
-
+rt::forward!(GCInfoTrait<EphemeronValue> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_EPHEMERON_VALUE);
+#[cfg(not(feature = "libv8.so"))]
+rt::forward!(GCInfoTrait<ExternalStringResourceWrapper> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_EXTERNAL_STRING_RESOURCE_WRAPPER);
 #[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<GCedWithWeakMember> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_G_CED_WITH_WEAK_MEMBER }
-}
-
-impl GcInfo for GCInfoTrait<MicrotaskQueue> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_MICROTASK_QUEUE }
-}
-
+rt::forward!(GCInfoTrait<GCedWithWeakMember> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_G_CED_WITH_WEAK_MEMBER);
+#[cfg(not(feature = "libv8.so"))]
+rt::forward!(GCInfoTrait<MicrotaskQueue> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_MICROTASK_QUEUE);
 #[cfg(feature = "unittests")]
-impl GcInfo for GCInfoTrait<DummyWrappable> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_DUMMY_WRAPPABLE }
-}
+rt::forward!(GCInfoTrait<DummyWrappable> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_DUMMY_WRAPPABLE);
+#[cfg(not(feature = "libv8.so"))]
+rt::forward!(GCInfoTrait<WasmMemoryMapDescriptor> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_WASM_MEMORY_MAP_DESCRIPTOR);
+#[cfg(not(feature = "libv8.so"))]
+rt::forward!(GCInfoTrait<ChannelWrapper> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_CHANNEL_WRAPPER);
+#[cfg(not(feature = "libv8.so"))]
+rt::forward!(GCInfoTrait<TaskInfo> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_TASK_INFO);
+#[cfg(not(feature = "libv8.so"))]
+rt::forward!(GCInfoTrait<CommandLineAPIData> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_COMMAND_LINE_API_DATA);
+#[cfg(not(feature = "libv8.so"))]
+rt::forward!(GCInfoTrait<CommandLineAPIScopeData> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_COMMAND_LINE_API_SCOPE_DATA);
+#[cfg(not(feature = "libv8.so"))]
+rt::forward!(GCInfoTrait<V8Console> as GcInfo: value() -> &'static rt::InSection<GCInfo> = &GC_INFO_V8_CONSOLE);
 
-impl GcInfo for GCInfoTrait<WasmMemoryMapDescriptor> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_WASM_MEMORY_MAP_DESCRIPTOR }
-}
-
-impl GcInfo for GCInfoTrait<ChannelWrapper> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_CHANNEL_WRAPPER }
-}
-
-impl GcInfo for GCInfoTrait<TaskInfo> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_TASK_INFO }
-}
-
-impl GcInfo for GCInfoTrait<CommandLineAPIData> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_COMMAND_LINE_API_DATA }
-}
-
-impl GcInfo for GCInfoTrait<CommandLineAPIScopeData> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_COMMAND_LINE_API_SCOPE_DATA }
-}
-
-impl GcInfo for GCInfoTrait<V8Console> {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::InSection<GCInfo> { &GC_INFO_V8_CONSOLE }
-}
+#[cfg(feature = "libv8.so")]
+#[path = "../../../embed/include/cppgc/internal/gc_info.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

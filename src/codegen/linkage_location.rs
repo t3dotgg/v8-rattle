@@ -4,7 +4,7 @@
 //
 // From src/codegen/linkage-location.h
 
-use crate::src::base::bit_field::{BIT_FIELD_MASK_1, BIT_FIELD_SHIFT_1, BitFieldLocationType};
+use crate::src::base::bit_field::{BIT_FIELD_MASK_1, BIT_FIELD_SHIFT_1, BitField};
 use crate::src::codegen::machine_type::{MachineType, element_size_in_pointers, is_subtype};
 use crate::src::common::globals::SYSTEM_POINTER_SIZE;
 use crate::src::execution::frame_constants::{CommonFrameConstants, StandardFrameConstants};
@@ -19,9 +19,9 @@ pub struct LinkageLocation {
 
 impl LinkageLocation {
     #[inline]
-    pub unsafe fn assign(this: *mut Self, p1: *const Self) -> *mut Self {
-        (*this).bit_field = (*p1).bit_field;
-        (*this).machine_type = (*p1).machine_type;
+    pub unsafe fn assign(this: *mut Self, other: *const Self) -> *mut Self {
+        (*this).bit_field = (*other).bit_field;
+        (*this).machine_type = (*other).machine_type;
         this
     }
 }
@@ -36,7 +36,7 @@ pub enum LocationType {
 impl LinkageLocation {
     #[inline]
     pub unsafe fn eq(self, other: Self) -> bool {
-        self.bit_field == other.bit_field && self.machine_type.op_eq(other.machine_type)
+        self.bit_field == other.bit_field && self.machine_type.eq(other.machine_type)
     }
 
     #[inline]
@@ -117,7 +117,7 @@ impl LinkageLocation {
 
     #[inline]
     pub unsafe fn is_register(self) -> bool {
-        matches!(BitFieldLocationType::decode_location_type(self.bit_field as u32), LocationType::REGISTER)
+        matches!(<BitField<LocationType, 0, 1>>::decode(self.bit_field as u32), LocationType::REGISTER)
     }
 
     #[inline]
@@ -142,8 +142,8 @@ impl LinkageLocation {
 impl LocationType {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn location_type(number: u32) -> Self {
-        if !matches!(number, 0..=1) {
+    pub const fn from_raw(number: u32) -> Self {
+        if number > Self::STACK_SLOT as u32 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -157,7 +157,7 @@ impl LinkageLocation {
     pub unsafe fn new(type_: LocationType, location: i32, machine_type: MachineType) -> Self {
         let mut this = Self { bit_field: 0, machine_type: MachineType::new() };
         // {location} can be -1 (ANY_REGISTER).
-        this.bit_field = (BitFieldLocationType::encode_location_type(type_)
+        this.bit_field = (<BitField<LocationType, 0, 1>>::encode(type_)
             | (((location as u32) << BIT_FIELD_SHIFT_1) & BIT_FIELD_MASK_1)) as i32;
         this.machine_type = machine_type;
         this

@@ -5,19 +5,17 @@
 // From src/parsing/preparse-data.cc, src/parsing/preparse-data.h
 
 use crate::lib::iterator::__wrap_iter;
-use crate::lib::memory::UniquePtrConsumedPreparseData;
-use crate::lib::vector::{VectorVoidPtrAllocator_2, VectorWasmType};
+use crate::lib::memory::{Delete, allocator, default_delete, unique_ptr};
+use crate::lib::vector::vector;
 use crate::src::ast::ast::{AstNodeFactory, Declaration};
 use crate::src::ast::ast_value_factory::AstValueFactory;
 use crate::src::ast::scopes::{ClassScope, DeclarationScope, Scope};
 use crate::src::ast::variables::Variable;
-use crate::src::base::bit_field::{
-    BIT_FIELD_SHIFT_0, BIT_FIELD_SHIFT_1, BIT_FIELD_SHIFT_2, BIT_FIELD_SHIFT_3, BitFieldBool0U32, BitFieldBool0U8,
-    BitFieldBool1U32, BitFieldBool1U8, BitFieldBool2U8, BitFieldBool3U8, BitFieldLanguageMode0U8, BitFieldU16_2,
-};
+use crate::src::base::bit_field::{BIT_FIELD_SHIFT_0, BIT_FIELD_SHIFT_1, BIT_FIELD_SHIFT_2, BIT_FIELD_SHIFT_3, BitField};
 use crate::src::base::logging::{check, check_eq, check_gt, unreachable};
 use crate::src::base::threaded_list::{ThreadedListBase, ThreadedListBaseIterator};
 use crate::src::base::vector::Vector;
+use crate::src::codegen::compiler::Serialize;
 use crate::src::common::globals::{LanguageMode, MaybeAssignedFlag, NO_SOURCE_POSITION, is_serializable_variable_mode};
 use crate::src::copies::lib::memory::{make_unique_on_heap_consumed_preparse_data, make_unique_zone_consumed_preparse_data};
 use crate::src::execution::isolate::Isolate;
@@ -31,13 +29,13 @@ use crate::src::objects::objects::WriteBarrierMode;
 use crate::src::objects::shared_function_info::PreparseData;
 use crate::src::objects::tagged::Tagged;
 use crate::src::parsing::parser::Parser;
-use crate::src::parsing::parser_base::{ParserBaseParser, ParserBasePreParser};
+use crate::src::parsing::parser_base::{ParserBase, ParserBaseParser};
 use crate::src::parsing::preparse_data_impl::{
-    BaseConsumedPreparseDataByteData, BaseConsumedPreparseDataVtable, ON_HEAP_CONSUMED_PREPARSE_DATA_VTABLE,
-    OnHeapConsumedPreparseData, ReadQuarter, ReadingScope, ZONE_CONSUMED_PREPARSE_DATA_VTABLE,
-    ZoneConsumedPreparseData, ZonePreparseData, ZoneVectorWrapper,
+    BaseConsumedPreparseData, BaseConsumedPreparseDataByteData, GetScopeData, ON_HEAP_CONSUMED_PREPARSE_DATA_VTABLE,
+    OnHeapConsumedPreparseData, ReadingScope, ZONE_CONSUMED_PREPARSE_DATA_VTABLE, ZoneConsumedPreparseData,
+    ZonePreparseData, ZoneVectorWrapper,
 };
-use crate::src::parsing::preparser::PreParser;
+use crate::src::parsing::preparser::{ParserTypesPreParser, PreParser, PreParserFactory, PreParserFuncNameInferrer};
 use crate::src::utils::scoped_list::ScopedList;
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::ZoneVector;
@@ -80,7 +78,6 @@ use crate::src::zone::zone_utils::clone_vector;
 // ConsumedPreparseData implements restoring it (= setting the context
 // allocation status of the variables in a Scope (and its subscopes) based on the
 // data).
-//
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -179,8 +176,8 @@ pub struct PreparseDataBuilderByteData {
 impl PreparseDataBuilderByteData {
     /// Only used during construction (is_finalized == false).
     #[inline(always)]
-    pub unsafe fn byte_data(&self) -> *mut *mut VectorWasmType {
-        &raw const self.zone_byte_data as *mut *mut VectorWasmType
+    pub unsafe fn byte_data(&self) -> *mut *mut vector<u8, allocator<u8>> {
+        &raw const self.zone_byte_data as *mut *mut vector<u8, allocator<u8>>
     }
 
     #[inline(always)]
@@ -191,7 +188,7 @@ impl PreparseDataBuilderByteData {
     #[inline]
     pub unsafe fn new() -> Self {
         let mut this = Self { zone_byte_data: rt::room!(Vector<u8>), free_quarters_in_last_byte: 0 };
-        *this.byte_data() = std::ptr::null_mut::<VectorWasmType>();
+        *this.byte_data() = std::ptr::null_mut::<vector<u8, allocator<u8>>>();
         *this.index() = 0;
         this
     }
@@ -205,8 +202,22 @@ pub struct ProducedPreparseData {
 
 impl ProducedPreparseData {
     #[inline]
-    pub unsafe fn new() -> Self {
-        Self { vptr: &raw const PRODUCED_PREPARSE_DATA_VTABLE.0.0.slots as *const rt::Table }
+    pub unsafe fn new() -> Self { Self { vptr: rt::table!(PRODUCED_PREPARSE_DATA_VTABLE) } }
+
+    /// If there is data (if the Scope contains skippable inner functions), move
+    /// the data into the heap and return a Handle to it; otherwise return a null
+    /// MaybeHandle.
+    #[inline(always)]
+    pub unsafe fn serialize(this: *mut Self, isolate: *mut Isolate) -> Handle<PreparseData> {
+        ((**(this as *const *const ProducedPreparseDataVtable)).serialize)(this, isolate)
+    }
+
+    /// If there is data (if the Scope contains skippable inner functions), move
+    /// the data into the heap and return a Handle to it; otherwise return a null
+    /// MaybeHandle.
+    #[inline(always)]
+    pub unsafe fn serialize_local_isolate(this: *mut Self, isolate: *mut LocalIsolate) -> Handle<PreparseData> {
+        ((**(this as *const *const ProducedPreparseDataVtable)).serialize_2)(this, isolate)
     }
 }
 
@@ -229,6 +240,9 @@ pub static PRODUCED_PREPARSE_DATA_VTABLE: rt::Const<(rt::VTable<ProducedPreparse
         },
     },));
 
+rt::forward!(ProducedPreparseData as Serialize<Isolate>: serialize(this: *mut Self, isolate: *mut Isolate) -> Handle<PreparseData> = Self::serialize);
+rt::forward!(ProducedPreparseData as Serialize<LocalIsolate>: serialize(this: *mut Self, isolate: *mut LocalIsolate) -> Handle<PreparseData> = Self::serialize_local_isolate);
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ConsumedPreparseData {
@@ -236,13 +250,56 @@ pub struct ConsumedPreparseData {
 }
 
 impl ConsumedPreparseData {
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const ConsumedPreparseDataVtable)).delete)(this) }
+
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {}
 
-    #[inline]
-    pub unsafe fn new() -> Self {
-        Self { vptr: &raw const CONSUMED_PREPARSE_DATA_VTABLE.0.0.slots as *const rt::Table }
+    #[inline(always)]
+    pub unsafe fn get_data_for_skippable_function(
+        this: *mut Self,
+        zone: *mut Zone,
+        start_position: i32,
+        end_position: *mut i32,
+        num_parameters: *mut i32,
+        function_length: *mut i32,
+        num_inner_functions: *mut i32,
+        uses_super_property: *mut bool,
+        language_mode: *mut LanguageMode,
+    ) -> *mut ProducedPreparseData {
+        ((**(this as *const *const ConsumedPreparseDataVtable)).get_data_for_skippable_function)(
+            this,
+            zone,
+            start_position,
+            end_position,
+            num_parameters,
+            function_length,
+            num_inner_functions,
+            uses_super_property,
+            language_mode,
+        )
     }
+
+    /// Restores the information needed for allocating the Scope's (and its
+    /// subscopes') variables.
+    #[inline(always)]
+    pub unsafe fn restore_scope_allocation_data(
+        this: *mut Self,
+        scope: *mut DeclarationScope,
+        ast_value_factory: *mut AstValueFactory,
+        zone: *mut Zone,
+    ) {
+        ((**(this as *const *const ConsumedPreparseDataVtable)).restore_scope_allocation_data)(
+            this,
+            scope,
+            ast_value_factory,
+            zone,
+        )
+    }
+
+    #[inline]
+    pub unsafe fn new() -> Self { Self { vptr: rt::table!(CONSUMED_PREPARSE_DATA_VTABLE) } }
 }
 
 #[repr(C)]
@@ -279,6 +336,8 @@ pub static CONSUMED_PREPARSE_DATA_VTABLE: rt::Const<(rt::VTable<ConsumedPreparse
             restore_scope_allocation_data: |p0, p1, p2, p3| rt::pure_virtual(),
         },
     },));
+
+rt::forward!(ConsumedPreparseData as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
 
 impl PreparseDataBuilder {
     //
@@ -322,7 +381,6 @@ impl PreparseDataBuilder {
     // for each skippable inner function.
     //
     // ConsumedPreparseData wraps a PreparseData and reads data from it.
-    //
 
     /// Create a PreparseDataBuilder object which will collect data as we
     /// parse.
@@ -330,7 +388,7 @@ impl PreparseDataBuilder {
         this: *mut Self,
         zone: *mut Zone,
         parent_builder: *mut Self,
-        children_buffer: *mut VectorVoidPtrAllocator_2,
+        children_buffer: *mut vector<*mut rt::c_void, allocator<*mut rt::c_void>>,
     ) {
         (*this).parent = parent_builder;
         (*this).byte_data = PreparseDataBuilderByteData::new();
@@ -345,7 +403,11 @@ impl PreparseDataBuilder {
 
 impl DataGatheringScope {
     pub unsafe fn start(this: *mut Self, function_scope: *mut DeclarationScope) {
-        let main_zone = ParserBasePreParser::main_zone((*this).preparser as *const ParserBasePreParser);
+        let main_zone =
+            <ParserBase<PreParser, PreParserFuncNameInferrer, PreParserFactory, ParserTypesPreParser>>::main_zone(
+                (*this).preparser
+                    as *const ParserBase<PreParser, PreParserFuncNameInferrer, PreParserFactory, ParserTypesPreParser>,
+            );
         (*this).builder = Zone::make_preparse_data_builder(
             main_zone,
             main_zone,
@@ -361,7 +423,10 @@ impl DataGatheringScope {
         PreParser::set_preparse_data_builder((*this).preparser, parent);
         PreparseDataBuilder::finalize_children(
             (*this).builder,
-            ParserBasePreParser::main_zone((*this).preparser as *const ParserBasePreParser),
+            <ParserBase<PreParser, PreParserFuncNameInferrer, PreParserFactory, ParserTypesPreParser>>::main_zone(
+                (*this).preparser
+                    as *const ParserBase<PreParser, PreParserFuncNameInferrer, PreParserFactory, ParserTypesPreParser>,
+            ),
         );
         if parent.is_null() {
             return;
@@ -374,29 +439,30 @@ impl DataGatheringScope {
 }
 
 impl PreparseDataBuilderByteData {
-    pub unsafe fn start(this: *mut Self, buffer: *mut VectorWasmType) { *(*this).byte_data() = buffer; }
+    pub unsafe fn start(this: *mut Self, buffer: *mut vector<u8, allocator<u8>>) { *(*this).byte_data() = buffer; }
 
     pub unsafe fn finalize(this: *mut Self, zone: *mut Zone) {
         let raw_zone_data = Zone::allocate_array_2::<u8>(zone, *(*this).index() as usize);
         rt::memcpy(
             raw_zone_data as *mut rt::c_void,
-            VectorWasmType::data(*(*this).byte_data()) as *const rt::c_void,
+            vector::<u8, allocator<u8>>::data_mut(*(*this).byte_data()) as *const rt::c_void,
             *(*this).index() as usize,
         );
-        VectorWasmType::resize_usize_4(*(*this).byte_data(), 0);
+        vector::<u8, allocator<u8>>::resize_usize(*(*this).byte_data(), 0);
         (*this).zone_byte_data = Vector::<u8>::with_data(raw_zone_data, *(*this).index() as usize);
     }
 
     pub unsafe fn reserve(this: *mut Self, bytes: usize) {
         // Make sure we have at least {bytes} capacity left in the buffer.
-        let capacity = VectorWasmType::size(*(*this).byte_data()).wrapping_sub(Self::length(this) as usize);
+        let capacity =
+            vector::<u8, allocator<u8>>::size(*(*this).byte_data()).wrapping_sub(Self::length(this) as usize);
         if capacity >= bytes {
             return;
         }
         let delta = bytes.wrapping_sub(capacity);
-        VectorWasmType::insert_str_usize(
+        vector::<u8, allocator<u8>>::insert_str_usize(
             *(*this).byte_data(),
-            __wrap_iter::<*const u8>::from_ptr(VectorWasmType::end(*(*this).byte_data())),
+            __wrap_iter::<*const u8>::from_ptr(vector::<u8, allocator<u8>>::end_mut(*(*this).byte_data())),
             delta,
             &0,
         );
@@ -405,7 +471,7 @@ impl PreparseDataBuilderByteData {
     pub unsafe fn length(this: *const Self) -> i32 { *(*this).index() }
 
     pub unsafe fn add(this: *mut Self, byte: u8) {
-        *VectorWasmType::index(*(*this).byte_data(), {
+        *vector::<u8, allocator<u8>>::index_mut(*(*this).byte_data(), {
             let p = (*this).index();
             let v = *p;
             *p = v.wrapping_add(1);
@@ -443,7 +509,7 @@ impl PreparseDataBuilderByteData {
             (*this).free_quarters_in_last_byte = (*this).free_quarters_in_last_byte.wrapping_sub(1);
         }
         let shift_amount = (*this).free_quarters_in_last_byte.wrapping_mul(2);
-        *VectorWasmType::index(*(*this).byte_data(), (*(*this).index()).wrapping_sub(1) as usize) |=
+        *vector::<u8, allocator<u8>>::index_mut(*(*this).byte_data(), (*(*this).index()).wrapping_sub(1) as usize) |=
             (data as i32).wrapping_shl(shift_amount as u32) as u8;
     }
 }
@@ -485,12 +551,12 @@ impl PreparseDataBuilder {
         if Scope::is_function_scope(scope) {
             // Default constructors don't need data (they cannot contain inner functions
             // defined by the user). Other functions do.
-            return !is_default_constructor(DeclarationScope::function_kind(Scope::as_declaration_scope(scope)));
+            return !is_default_constructor(DeclarationScope::function_kind(Scope::as_declaration_scope_mut(scope)));
         }
         if !Scope::is_hidden(scope) {
             let range = Scope::locals(scope);
-            let mut begin = <ThreadedListBase<Variable>>::begin(range);
-            let end = <ThreadedListBase<Variable>>::end(range);
+            let mut begin = <ThreadedListBase<Variable>>::begin_mut(range);
+            let end = <ThreadedListBase<Variable>>::end_mut(range);
             while !begin.eq(end) {
                 let var = *<ThreadedListBaseIterator<Variable>>::deref(&raw mut begin);
                 if is_serializable_variable_mode(Variable::mode(var)) {
@@ -524,17 +590,19 @@ impl PreparseDataBuilder {
         );
         let has_data = Self::has_data(builder);
         let length_equals_parameters = DeclarationScope::num_parameters(function_scope) == (*builder).function_length;
-        let has_data_and_num_parameters = BitFieldBool0U32::encode_bool::<{ BIT_FIELD_SHIFT_0 }>(has_data)
-            | BitFieldBool1U32::encode_bool::<{ BIT_FIELD_SHIFT_1 }>(length_equals_parameters)
-            | BitFieldU16_2::encode_3::<{ BIT_FIELD_SHIFT_2 }>(DeclarationScope::num_parameters(function_scope) as u16);
+        let has_data_and_num_parameters = <BitField<bool, 0, 1>>::encode::<{ BIT_FIELD_SHIFT_0 }>(has_data)
+            | <BitField<bool, 1, 1>>::encode::<{ BIT_FIELD_SHIFT_1 }>(length_equals_parameters)
+            | <BitField<u16, 2, 16>>::encode::<{ BIT_FIELD_SHIFT_2 }>(
+                DeclarationScope::num_parameters(function_scope) as u16
+            );
         PreparseDataBuilderByteData::write_varint32(&raw mut (*this).byte_data, has_data_and_num_parameters);
         if !length_equals_parameters {
             PreparseDataBuilderByteData::write_varint32(&raw mut (*this).byte_data, (*builder).function_length as u32);
         }
         PreparseDataBuilderByteData::write_varint32(&raw mut (*this).byte_data, (*builder).num_inner_functions as u32);
         let language_and_super =
-            BitFieldLanguageMode0U8::encode_language_mode_0(Scope::language_mode(function_scope as *const Scope))
-                | BitFieldBool1U8::encode::<{ BIT_FIELD_SHIFT_1 }>(DeclarationScope::uses_super_property(
+            BitField::<LanguageMode, 0, 1, u8>::encode(Scope::language_mode(function_scope as *const Scope))
+                | BitField::<bool, 1, 1, u8>::encode::<{ BIT_FIELD_SHIFT_1 }>(DeclarationScope::uses_super_property(
                     function_scope,
                 ));
         PreparseDataBuilderByteData::write_quarter(&raw mut (*this).byte_data, language_and_super);
@@ -572,28 +640,28 @@ impl PreparseDataBuilder {
     }
 
     pub unsafe fn save_data_for_scope(this: *mut Self, scope: *mut Scope) {
-        let scope_data_flags = BitFieldBool0U8::encode::<{ BIT_FIELD_SHIFT_0 }>(
+        let scope_data_flags = BitField::<bool, 0, 1, u8>::encode::<{ BIT_FIELD_SHIFT_0 }>(
             Scope::is_declaration_scope(scope)
-                && DeclarationScope::sloppy_eval_can_extend_vars(Scope::as_declaration_scope(scope)),
-        ) | BitFieldBool1U8::encode::<{ BIT_FIELD_SHIFT_1 }>(Scope::inner_scope_calls_eval(
-            scope,
-        )) | BitFieldBool2U8::encode::<{ BIT_FIELD_SHIFT_2 }>(
+                && DeclarationScope::sloppy_eval_can_extend_vars(Scope::as_declaration_scope_mut(scope)),
+        ) | BitField::<bool, 1, 1, u8>::encode::<{ BIT_FIELD_SHIFT_1 }>(
+            Scope::inner_scope_calls_eval(scope),
+        ) | BitField::<bool, 2, 1, u8>::encode::<{ BIT_FIELD_SHIFT_2 }>(
             Scope::is_function_scope(scope)
-                && DeclarationScope::needs_private_name_context_chain_recalc(Scope::as_declaration_scope(scope)),
-        ) | BitFieldBool3U8::encode::<{ BIT_FIELD_SHIFT_3 }>(
-            Scope::is_class_scope(scope) && ClassScope::should_save_class_variable(Scope::as_class_scope(scope)),
+                && DeclarationScope::needs_private_name_context_chain_recalc(Scope::as_declaration_scope_mut(scope)),
+        ) | BitField::<bool, 3, 1, u8>::encode::<{ BIT_FIELD_SHIFT_3 }>(
+            Scope::is_class_scope(scope) && ClassScope::should_save_class_variable(Scope::as_class_scope_mut(scope)),
         );
         PreparseDataBuilderByteData::reserve(&raw mut (*this).byte_data, PreparseByteDataConstants::UINT8_SIZE);
         PreparseDataBuilderByteData::write_uint8(&raw mut (*this).byte_data, scope_data_flags);
         if Scope::is_function_scope(scope) {
-            let function = DeclarationScope::function_var(Scope::as_declaration_scope(scope));
+            let function = DeclarationScope::function_var(Scope::as_declaration_scope_mut(scope));
             if !function.is_null() {
                 Self::save_data_for_variable(this, function);
             }
         }
         let range = Scope::locals(scope);
-        let mut begin = <ThreadedListBase<Variable>>::begin(range);
-        let end = <ThreadedListBase<Variable>>::end(range);
+        let mut begin = <ThreadedListBase<Variable>>::begin_mut(range);
+        let end = <ThreadedListBase<Variable>>::end_mut(range);
         while !begin.eq(end) {
             let var = *<ThreadedListBaseIterator<Variable>>::deref(&raw mut begin);
             if is_serializable_variable_mode(Variable::mode(var)) {
@@ -605,11 +673,12 @@ impl PreparseDataBuilder {
     }
 
     pub unsafe fn save_data_for_variable(this: *mut Self, var: *mut Variable) {
-        let variable_data =
-            BitFieldBool0U8::encode::<{ BIT_FIELD_SHIFT_0 }>(matches!(
-                Variable::maybe_assigned(var),
-                MaybeAssignedFlag::MaybeAssigned
-            )) | BitFieldBool1U8::encode::<{ BIT_FIELD_SHIFT_1 }>(Variable::has_forced_context_allocation(var));
+        let variable_data = BitField::<bool, 0, 1, u8>::encode::<{ BIT_FIELD_SHIFT_0 }>(matches!(
+            Variable::maybe_assigned(var),
+            MaybeAssignedFlag::MaybeAssigned
+        )) | BitField::<bool, 1, 1, u8>::encode::<{ BIT_FIELD_SHIFT_1 }>(
+            Variable::has_forced_context_allocation(var),
+        );
         PreparseDataBuilderByteData::reserve(&raw mut (*this).byte_data, PreparseByteDataConstants::UINT8_SIZE);
         PreparseDataBuilderByteData::write_quarter(&raw mut (*this).byte_data, variable_data);
     }
@@ -736,7 +805,7 @@ impl BuilderProducedPreparseData {
     #[inline]
     pub unsafe fn new(builder: *mut PreparseDataBuilder) -> Self {
         let mut this = Self { base: ProducedPreparseData::new(), builder };
-        this.base.vptr = &raw const BUILDER_PRODUCED_PREPARSE_DATA_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(BUILDER_PRODUCED_PREPARSE_DATA_VTABLE);
         this
     }
 
@@ -786,7 +855,7 @@ impl OnHeapProducedPreparseData {
     #[inline]
     pub unsafe fn new(data: Handle<PreparseData>) -> Self {
         let mut this = Self { base: ProducedPreparseData::new(), data };
-        this.base.vptr = &raw const ON_HEAP_PRODUCED_PREPARSE_DATA_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(ON_HEAP_PRODUCED_PREPARSE_DATA_VTABLE);
         this
     }
 
@@ -835,7 +904,7 @@ impl ZoneProducedPreparseData {
     #[inline]
     pub unsafe fn new(data: *mut ZonePreparseData) -> Self {
         let mut this = Self { base: ProducedPreparseData::new(), data };
-        this.base.vptr = &raw const ZONE_PRODUCED_PREPARSE_DATA_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(ZONE_PRODUCED_PREPARSE_DATA_VTABLE);
         this
     }
 
@@ -852,7 +921,7 @@ impl ZoneProducedPreparseData {
     #[inline]
     pub unsafe fn serialize_zone(this: *mut Self, zone: *mut Zone) -> *mut ZonePreparseData {
         let mut data = Vector::<u8>::with_data(
-            ZoneVector::<u8>::data(ZonePreparseData::byte_data((*this).data)),
+            ZoneVector::<u8>::data_mut(ZonePreparseData::byte_data((*this).data)),
             ZoneVector::<u8>::size(ZonePreparseData::byte_data((*this).data)),
         );
         Zone::make_zone_preparse_data(zone, zone, &raw mut data, ZonePreparseData::children_length((*this).data))
@@ -898,7 +967,7 @@ impl ProducedPreparseData {
     }
 }
 
-impl BaseConsumedPreparseDataVtable<Tagged<PreparseData>> {
+impl BaseConsumedPreparseData<Tagged<PreparseData>> {
     pub unsafe fn get_data_for_skippable_function(
         this: *mut Self,
         zone: *mut Zone,
@@ -926,12 +995,13 @@ impl BaseConsumedPreparseDataVtable<Tagged<PreparseData>> {
         check_gt!(*end_position, start_position, c"*end_position > start_position");
         let has_data_and_num_parameters =
             BaseConsumedPreparseDataByteData::<Tagged<PreparseData>>::read_varint32((*this).scope_data.arrow()) as u32;
-        let has_data = BitFieldBool0U32::decode::<{ BitFieldBool0U32::MASK_BOOL }>(has_data_and_num_parameters);
-        *num_parameters = BitFieldU16_2::decode_u32_5::<{ BitFieldU16_2::MASK_U16 }, { BIT_FIELD_SHIFT_2 }>(
+        let has_data =
+            <BitField<bool, 0, 1>>::decode::<{ <BitField<bool, 0, 1>>::MASK_BOOL }>(has_data_and_num_parameters);
+        *num_parameters = <BitField<u16, 2, 16>>::decode::<{ <BitField<u16, 2, 16>>::MASK_U16 }, { BIT_FIELD_SHIFT_2 }>(
             has_data_and_num_parameters,
         ) as i32;
         let length_equals_parameters =
-            BitFieldBool1U32::decode::<{ BitFieldBool1U32::MASK_BOOL }>(has_data_and_num_parameters);
+            <BitField<bool, 1, 1>>::decode::<{ <BitField<bool, 1, 1>>::MASK_BOOL }>(has_data_and_num_parameters);
         if length_equals_parameters {
             *function_length = *num_parameters;
         } else {
@@ -942,19 +1012,18 @@ impl BaseConsumedPreparseDataVtable<Tagged<PreparseData>> {
             BaseConsumedPreparseDataByteData::<Tagged<PreparseData>>::read_varint32((*this).scope_data.arrow());
         let language_and_super =
             BaseConsumedPreparseDataByteData::<Tagged<PreparseData>>::read_quarter((*this).scope_data.arrow());
-        *language_mode = BitFieldLanguageMode0U8::decode_language_mode(language_and_super);
-        *uses_super_property = BitFieldBool1U8::decode_u8::<{ BitFieldBool1U8::MASK_BOOL }>(language_and_super);
+        *language_mode = BitField::<LanguageMode, 0, 1, u8>::decode(language_and_super);
+        *uses_super_property =
+            BitField::<bool, 1, 1, u8>::decode::<{ BitField::<bool, 1, 1, u8>::MASK_BOOL }>(language_and_super);
         if !has_data {
             return std::ptr::null_mut::<ProducedPreparseData>();
         }
         // Retrieve the corresponding PreparseData and associate it to the
         // skipped function. If the skipped functions contains inner functions, those
         // can be skipped when the skipped function is eagerly parsed.
-        OnHeapConsumedPreparseData::get_child_data(this as *mut OnHeapConsumedPreparseData, zone, {
-            let v = (*this).child_index;
-            (*this).child_index = v.wrapping_add(1);
-            v
-        })
+        let v = (*this).child_index;
+        (*this).child_index = v.wrapping_add(1);
+        OnHeapConsumedPreparseData::get_child_data(this as *mut OnHeapConsumedPreparseData, zone, v)
     }
 
     pub unsafe fn restore_scope_allocation_data(
@@ -975,7 +1044,7 @@ impl BaseConsumedPreparseDataVtable<Tagged<PreparseData>> {
         zone: *mut Zone,
     ) {
         if Scope::is_declaration_scope(scope)
-            && DeclarationScope::is_skipped_function(Scope::as_declaration_scope(scope))
+            && DeclarationScope::is_skipped_function(Scope::as_declaration_scope_mut(scope))
         {
             return;
         }
@@ -992,24 +1061,24 @@ impl BaseConsumedPreparseDataVtable<Tagged<PreparseData>> {
         );
         let scope_data_flags =
             BaseConsumedPreparseDataByteData::<Tagged<PreparseData>>::read_uint8((*this).scope_data.arrow()) as u32;
-        if BitFieldBool0U8::decode_u8::<{ BitFieldBool0U8::MASK_BOOL }>(scope_data_flags as u8) {
+        if BitField::<bool, 0, 1, u8>::decode::<{ BitField::<bool, 0, 1, u8>::MASK_BOOL }>(scope_data_flags as u8) {
             Scope::record_eval_call(scope);
         }
-        if BitFieldBool1U8::decode_u8::<{ BitFieldBool1U8::MASK_BOOL }>(scope_data_flags as u8) {
+        if BitField::<bool, 1, 1, u8>::decode::<{ BitField::<bool, 1, 1, u8>::MASK_BOOL }>(scope_data_flags as u8) {
             Scope::record_inner_scope_eval_call(scope);
         }
-        if BitFieldBool2U8::decode_u8::<{ BitFieldBool2U8::MASK_BOOL }>(scope_data_flags as u8) {
-            DeclarationScope::record_needs_private_name_context_chain_recalc(Scope::as_declaration_scope(scope));
+        if BitField::<bool, 2, 1, u8>::decode::<{ BitField::<bool, 2, 1, u8>::MASK_BOOL }>(scope_data_flags as u8) {
+            DeclarationScope::record_needs_private_name_context_chain_recalc(Scope::as_declaration_scope_mut(scope));
         }
-        if BitFieldBool3U8::decode_u8::<{ BitFieldBool3U8::MASK_BOOL }>(scope_data_flags as u8) {
-            let mut var = ClassScope::class_variable(Scope::as_class_scope(scope));
+        if BitField::<bool, 3, 1, u8>::decode::<{ BitField::<bool, 3, 1, u8>::MASK_BOOL }>(scope_data_flags as u8) {
+            let mut var = ClassScope::class_variable(Scope::as_class_scope_mut(scope));
             // An anonymous class whose class variable needs to be saved might not
             // have the class variable created during reparse since we skip parsing
             // the inner scopes that contain potential access to static private
             // methods. So create it now.
             if var.is_null() {
                 var = ClassScope::declare_class_variable(
-                    Scope::as_class_scope(scope),
+                    Scope::as_class_scope_mut(scope),
                     ast_value_factory,
                     AstValueFactory::empty_string(ast_value_factory),
                     NO_SOURCE_POSITION,
@@ -1023,17 +1092,17 @@ impl BaseConsumedPreparseDataVtable<Tagged<PreparseData>> {
             Variable::set_is_used(var);
             Variable::force_context_allocation(var);
             Variable::set_maybe_assigned(var);
-            ClassScope::set_should_save_class_variable(Scope::as_class_scope(scope));
+            ClassScope::set_should_save_class_variable(Scope::as_class_scope_mut(scope));
         }
         if Scope::is_function_scope(scope) {
-            let function = DeclarationScope::function_var(Scope::as_declaration_scope(scope));
+            let function = DeclarationScope::function_var(Scope::as_declaration_scope_mut(scope));
             if !function.is_null() {
                 Self::restore_data_for_variable(this, function);
             }
         }
         let range = Scope::locals(scope);
-        let mut begin = <ThreadedListBase<Variable>>::begin(range);
-        let end = <ThreadedListBase<Variable>>::end(range);
+        let mut begin = <ThreadedListBase<Variable>>::begin_mut(range);
+        let end = <ThreadedListBase<Variable>>::end_mut(range);
         while !begin.eq(end) {
             let mut var = *<ThreadedListBaseIterator<Variable>>::deref(&raw mut begin);
             if is_serializable_variable_mode(Variable::mode(var)) {
@@ -1045,7 +1114,7 @@ impl BaseConsumedPreparseDataVtable<Tagged<PreparseData>> {
     }
 }
 
-impl BaseConsumedPreparseDataVtable<ZoneVectorWrapper> {
+impl BaseConsumedPreparseData<ZoneVectorWrapper> {
     pub unsafe fn get_data_for_skippable_function(
         this: *mut Self,
         zone: *mut Zone,
@@ -1075,12 +1144,13 @@ impl BaseConsumedPreparseDataVtable<ZoneVectorWrapper> {
         check_gt!(*end_position, start_position, c"*end_position > start_position");
         let has_data_and_num_parameters =
             BaseConsumedPreparseDataByteData::<ZoneVectorWrapper>::read_varint32((*this).scope_data.arrow()) as u32;
-        let has_data = BitFieldBool0U32::decode::<{ BitFieldBool0U32::MASK_BOOL }>(has_data_and_num_parameters);
-        *num_parameters = BitFieldU16_2::decode_u32_5::<{ BitFieldU16_2::MASK_U16 }, { BIT_FIELD_SHIFT_2 }>(
+        let has_data =
+            <BitField<bool, 0, 1>>::decode::<{ <BitField<bool, 0, 1>>::MASK_BOOL }>(has_data_and_num_parameters);
+        *num_parameters = <BitField<u16, 2, 16>>::decode::<{ <BitField<u16, 2, 16>>::MASK_U16 }, { BIT_FIELD_SHIFT_2 }>(
             has_data_and_num_parameters,
         ) as i32;
         let length_equals_parameters =
-            BitFieldBool1U32::decode::<{ BitFieldBool1U32::MASK_BOOL }>(has_data_and_num_parameters);
+            <BitField<bool, 1, 1>>::decode::<{ <BitField<bool, 1, 1>>::MASK_BOOL }>(has_data_and_num_parameters);
         if length_equals_parameters {
             *function_length = *num_parameters;
         } else {
@@ -1091,19 +1161,18 @@ impl BaseConsumedPreparseDataVtable<ZoneVectorWrapper> {
             BaseConsumedPreparseDataByteData::<ZoneVectorWrapper>::read_varint32((*this).scope_data.arrow());
         let language_and_super =
             BaseConsumedPreparseDataByteData::<ZoneVectorWrapper>::read_quarter((*this).scope_data.arrow());
-        *language_mode = BitFieldLanguageMode0U8::decode_language_mode(language_and_super);
-        *uses_super_property = BitFieldBool1U8::decode_u8::<{ BitFieldBool1U8::MASK_BOOL }>(language_and_super);
+        *language_mode = BitField::<LanguageMode, 0, 1, u8>::decode(language_and_super);
+        *uses_super_property =
+            BitField::<bool, 1, 1, u8>::decode::<{ BitField::<bool, 1, 1, u8>::MASK_BOOL }>(language_and_super);
         if !has_data {
             return std::ptr::null_mut::<ProducedPreparseData>();
         }
         // Retrieve the corresponding PreparseData and associate it to the
         // skipped function. If the skipped functions contains inner functions, those
         // can be skipped when the skipped function is eagerly parsed.
-        ZoneConsumedPreparseData::get_child_data(this as *mut ZoneConsumedPreparseData, zone, {
-            let v = (*this).child_index;
-            (*this).child_index = v.wrapping_add(1);
-            v
-        })
+        let v = (*this).child_index;
+        (*this).child_index = v.wrapping_add(1);
+        ZoneConsumedPreparseData::get_child_data(this as *mut ZoneConsumedPreparseData, zone, v)
     }
 
     pub unsafe fn restore_scope_allocation_data(
@@ -1124,7 +1193,7 @@ impl BaseConsumedPreparseDataVtable<ZoneVectorWrapper> {
         zone: *mut Zone,
     ) {
         if Scope::is_declaration_scope(scope)
-            && DeclarationScope::is_skipped_function(Scope::as_declaration_scope(scope))
+            && DeclarationScope::is_skipped_function(Scope::as_declaration_scope_mut(scope))
         {
             return;
         }
@@ -1144,24 +1213,24 @@ impl BaseConsumedPreparseDataVtable<ZoneVectorWrapper> {
         );
         let scope_data_flags =
             BaseConsumedPreparseDataByteData::<ZoneVectorWrapper>::read_uint8((*this).scope_data.arrow()) as u32;
-        if BitFieldBool0U8::decode_u8::<{ BitFieldBool0U8::MASK_BOOL }>(scope_data_flags as u8) {
+        if BitField::<bool, 0, 1, u8>::decode::<{ BitField::<bool, 0, 1, u8>::MASK_BOOL }>(scope_data_flags as u8) {
             Scope::record_eval_call(scope);
         }
-        if BitFieldBool1U8::decode_u8::<{ BitFieldBool1U8::MASK_BOOL }>(scope_data_flags as u8) {
+        if BitField::<bool, 1, 1, u8>::decode::<{ BitField::<bool, 1, 1, u8>::MASK_BOOL }>(scope_data_flags as u8) {
             Scope::record_inner_scope_eval_call(scope);
         }
-        if BitFieldBool2U8::decode_u8::<{ BitFieldBool2U8::MASK_BOOL }>(scope_data_flags as u8) {
-            DeclarationScope::record_needs_private_name_context_chain_recalc(Scope::as_declaration_scope(scope));
+        if BitField::<bool, 2, 1, u8>::decode::<{ BitField::<bool, 2, 1, u8>::MASK_BOOL }>(scope_data_flags as u8) {
+            DeclarationScope::record_needs_private_name_context_chain_recalc(Scope::as_declaration_scope_mut(scope));
         }
-        if BitFieldBool3U8::decode_u8::<{ BitFieldBool3U8::MASK_BOOL }>(scope_data_flags as u8) {
-            let mut var = ClassScope::class_variable(Scope::as_class_scope(scope));
+        if BitField::<bool, 3, 1, u8>::decode::<{ BitField::<bool, 3, 1, u8>::MASK_BOOL }>(scope_data_flags as u8) {
+            let mut var = ClassScope::class_variable(Scope::as_class_scope_mut(scope));
             // An anonymous class whose class variable needs to be saved might not
             // have the class variable created during reparse since we skip parsing
             // the inner scopes that contain potential access to static private
             // methods. So create it now.
             if var.is_null() {
                 var = ClassScope::declare_class_variable(
-                    Scope::as_class_scope(scope),
+                    Scope::as_class_scope_mut(scope),
                     ast_value_factory,
                     AstValueFactory::empty_string(ast_value_factory),
                     NO_SOURCE_POSITION,
@@ -1175,17 +1244,17 @@ impl BaseConsumedPreparseDataVtable<ZoneVectorWrapper> {
             Variable::set_is_used(var);
             Variable::force_context_allocation(var);
             Variable::set_maybe_assigned(var);
-            ClassScope::set_should_save_class_variable(Scope::as_class_scope(scope));
+            ClassScope::set_should_save_class_variable(Scope::as_class_scope_mut(scope));
         }
         if Scope::is_function_scope(scope) {
-            let function = DeclarationScope::function_var(Scope::as_declaration_scope(scope));
+            let function = DeclarationScope::function_var(Scope::as_declaration_scope_mut(scope));
             if !function.is_null() {
                 Self::restore_data_for_variable(this, function);
             }
         }
         let range = Scope::locals(scope);
-        let mut begin = <ThreadedListBase<Variable>>::begin(range);
-        let end = <ThreadedListBase<Variable>>::end(range);
+        let mut begin = <ThreadedListBase<Variable>>::begin_mut(range);
+        let end = <ThreadedListBase<Variable>>::end_mut(range);
         while !begin.eq(end) {
             let mut var = *<ThreadedListBaseIterator<Variable>>::deref(&raw mut begin);
             if is_serializable_variable_mode(Variable::mode(var)) {
@@ -1197,60 +1266,24 @@ impl BaseConsumedPreparseDataVtable<ZoneVectorWrapper> {
     }
 }
 
-pub trait RestoreDataForScope: Sized {
-    unsafe fn restore_data_for_scope(
-        this: *mut Self,
-        scope: *mut Scope,
-        ast_value_factory: *mut AstValueFactory,
-        zone: *mut Zone,
-    );
+rt::forward!(BaseConsumedPreparseData<Tagged<PreparseData>> as RestoreDataForScope: restore_data_for_scope(this: *mut Self, scope: *mut Scope, ast_value_factory: *mut AstValueFactory, zone: *mut Zone) = BaseConsumedPreparseData::<Tagged<PreparseData>>::restore_data_for_scope);
+rt::forward!(BaseConsumedPreparseData<ZoneVectorWrapper> as RestoreDataForScope: restore_data_for_scope(this: *mut Self, scope: *mut Scope, ast_value_factory: *mut AstValueFactory, zone: *mut Zone) = BaseConsumedPreparseData::<ZoneVectorWrapper>::restore_data_for_scope);
+
+pub trait ReadQuarter: Sized {
+    unsafe fn read_quarter(this: *mut Self) -> u8;
 }
 
-impl RestoreDataForScope for BaseConsumedPreparseDataVtable<Tagged<PreparseData>> {
-    #[inline(always)]
-    unsafe fn restore_data_for_scope(
-        this: *mut Self,
-        scope: *mut Scope,
-        ast_value_factory: *mut AstValueFactory,
-        zone: *mut Zone,
-    ) {
-        BaseConsumedPreparseDataVtable::<Tagged<PreparseData>>::restore_data_for_scope(
-            this,
-            scope,
-            ast_value_factory,
-            zone,
-        )
-    }
-}
-
-impl RestoreDataForScope for BaseConsumedPreparseDataVtable<ZoneVectorWrapper> {
-    #[inline(always)]
-    unsafe fn restore_data_for_scope(
-        this: *mut Self,
-        scope: *mut Scope,
-        ast_value_factory: *mut AstValueFactory,
-        zone: *mut Zone,
-    ) {
-        BaseConsumedPreparseDataVtable::<ZoneVectorWrapper>::restore_data_for_scope(
-            this,
-            scope,
-            ast_value_factory,
-            zone,
-        )
-    }
-}
-
-impl<Data: Copy> BaseConsumedPreparseDataVtable<Data> {
+impl<Data: Copy> BaseConsumedPreparseData<Data> {
     pub unsafe fn restore_data_for_variable(this: *mut Self, var: *mut Variable)
     where
         BaseConsumedPreparseDataByteData<Data>: ReadQuarter,
     {
         let variable_data =
             <BaseConsumedPreparseDataByteData<Data> as ReadQuarter>::read_quarter((*this).scope_data.arrow());
-        if BitFieldBool0U8::decode_u8::<{ BitFieldBool0U8::MASK_BOOL }>(variable_data) {
+        if BitField::<bool, 0, 1, u8>::decode::<{ BitField::<bool, 0, 1, u8>::MASK_BOOL }>(variable_data) {
             Variable::set_maybe_assigned_2(var);
         }
-        if BitFieldBool1U8::decode_u8::<{ BitFieldBool1U8::MASK_BOOL }>(variable_data) {
+        if BitField::<bool, 1, 1, u8>::decode::<{ BitField::<bool, 1, 1, u8>::MASK_BOOL }>(variable_data) {
             Variable::set_is_used(var);
             Variable::force_context_allocation(var);
         }
@@ -1272,20 +1305,20 @@ impl<Data: Copy> BaseConsumedPreparseDataVtable<Data> {
     }
 }
 
-pub trait GetScopeData<T>: Sized {
-    unsafe fn get_scope_data(this: *mut Self) -> T;
+pub trait RestoreDataForScope: Sized {
+    unsafe fn restore_data_for_scope(
+        this: *mut Self,
+        scope: *mut Scope,
+        ast_value_factory: *mut AstValueFactory,
+        zone: *mut Zone,
+    );
 }
 
 impl OnHeapConsumedPreparseData {
     pub unsafe fn get_scope_data(this: *mut Self) -> Tagged<PreparseData> { (*this).data.deref() }
 }
 
-impl GetScopeData<Tagged<PreparseData>> for OnHeapConsumedPreparseData {
-    #[inline(always)]
-    unsafe fn get_scope_data(this: *mut Self) -> Tagged<PreparseData> {
-        OnHeapConsumedPreparseData::get_scope_data(this)
-    }
-}
+rt::forward!(OnHeapConsumedPreparseData as GetScopeData<Tagged<PreparseData>>: get_scope_data(this: *mut Self) -> Tagged<PreparseData> = Self::get_scope_data);
 
 impl OnHeapConsumedPreparseData {
     pub unsafe fn get_child_data(this: *mut Self, zone: *mut Zone, index: i32) -> *mut ProducedPreparseData {
@@ -1297,9 +1330,9 @@ impl OnHeapConsumedPreparseData {
     }
 
     pub unsafe fn construct(this: *mut Self, isolate: *mut LocalIsolate, data: Handle<PreparseData>) {
-        *(this as *mut BaseConsumedPreparseDataVtable<Tagged<PreparseData>>) =
-            BaseConsumedPreparseDataVtable::<Tagged<PreparseData>>::new();
-        (*this).base.base.vptr = &raw const ON_HEAP_CONSUMED_PREPARSE_DATA_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut BaseConsumedPreparseData<Tagged<PreparseData>>) =
+            BaseConsumedPreparseData::<Tagged<PreparseData>>::new();
+        (*this).base.base.vptr = rt::table!(ON_HEAP_CONSUMED_PREPARSE_DATA_VTABLE);
         (*this).isolate = isolate;
         (*this).data = data;
     }
@@ -1319,7 +1352,7 @@ impl ZonePreparseData {
             data_size,
             child_data_length,
         );
-        PreparseData::copy_in(result.arrow().arrow(), 0, ZoneVector::<u8>::data(Self::byte_data(this)), data_size);
+        PreparseData::copy_in(result.arrow().arrow(), 0, ZoneVector::<u8>::data_mut(Self::byte_data(this)), data_size);
         for i in 0..child_data_length {
             let child = Self::get_child(this, i);
             let child_data = DirectHandle::<PreparseData>::from_handle(Self::serialize(child, isolate));
@@ -1341,7 +1374,7 @@ impl ZonePreparseData {
             data_size,
             child_data_length,
         );
-        PreparseData::copy_in(result.arrow().arrow(), 0, ZoneVector::<u8>::data(Self::byte_data(this)), data_size);
+        PreparseData::copy_in(result.arrow().arrow(), 0, ZoneVector::<u8>::data_mut(Self::byte_data(this)), data_size);
         for i in 0..child_data_length {
             let child = Self::get_child(this, i);
             let child_data = DirectHandle::<PreparseData>::from_handle(Self::serialize_local_isolate(child, isolate));
@@ -1358,9 +1391,9 @@ impl ZonePreparseData {
 
 impl ZoneConsumedPreparseData {
     pub unsafe fn construct(this: *mut Self, zone: *mut Zone, data: *mut ZonePreparseData) {
-        *(this as *mut BaseConsumedPreparseDataVtable<ZoneVectorWrapper>) =
-            BaseConsumedPreparseDataVtable::<ZoneVectorWrapper>::new();
-        (*this).base.base.vptr = &raw const ZONE_CONSUMED_PREPARSE_DATA_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut BaseConsumedPreparseData<ZoneVectorWrapper>) =
+            BaseConsumedPreparseData::<ZoneVectorWrapper>::new();
+        (*this).base.base.vptr = rt::table!(ZONE_CONSUMED_PREPARSE_DATA_VTABLE);
         (*this).data = data;
         (*this).scope_data_wrapper = ZoneVectorWrapper::with_data(ZonePreparseData::byte_data((*this).data));
     }
@@ -1368,10 +1401,7 @@ impl ZoneConsumedPreparseData {
     pub unsafe fn get_scope_data(this: *mut Self) -> ZoneVectorWrapper { (*this).scope_data_wrapper }
 }
 
-impl GetScopeData<ZoneVectorWrapper> for ZoneConsumedPreparseData {
-    #[inline(always)]
-    unsafe fn get_scope_data(this: *mut Self) -> ZoneVectorWrapper { ZoneConsumedPreparseData::get_scope_data(this) }
-}
+rt::forward!(ZoneConsumedPreparseData as GetScopeData<ZoneVectorWrapper>: get_scope_data(this: *mut Self) -> ZoneVectorWrapper = Self::get_scope_data);
 
 impl ZoneConsumedPreparseData {
     pub unsafe fn get_child_data(this: *mut Self, zone: *mut Zone, child_index: i32) -> *mut ProducedPreparseData {
@@ -1389,26 +1419,26 @@ impl ZoneConsumedPreparseData {
 }
 
 impl ConsumedPreparseData {
-    pub unsafe fn for_(isolate: *mut Isolate, data: Handle<PreparseData>) -> UniquePtrConsumedPreparseData {
+    pub unsafe fn for_(isolate: *mut Isolate, data: Handle<PreparseData>) -> unique_ptr<Self, default_delete<Self>> {
         Self::for_local_isolate(Isolate::main_thread_local_isolate(isolate), data)
     }
 
     pub unsafe fn for_local_isolate(
         isolate: *mut LocalIsolate,
         data: Handle<PreparseData>,
-    ) -> UniquePtrConsumedPreparseData {
-        UniquePtrConsumedPreparseData::from_unique_ptr_on_heap_consumed_preparse_data(
+    ) -> unique_ptr<Self, default_delete<Self>> {
+        unique_ptr::<Self, default_delete<Self>>::from_unique_ptr_on_heap_consumed_preparse_data(
             &mut rt::scoped(make_unique_on_heap_consumed_preparse_data(isolate, data)).0,
         )
     }
 
     /// Creates a ConsumedPreparseData representing the data of an off-heap
     /// ZonePreparseData |data|.
-    pub unsafe fn for_zone(zone: *mut Zone, data: *mut ZonePreparseData) -> UniquePtrConsumedPreparseData {
+    pub unsafe fn for_zone(zone: *mut Zone, data: *mut ZonePreparseData) -> unique_ptr<Self, default_delete<Self>> {
         if data.is_null() {
-            return UniquePtrConsumedPreparseData::new();
+            return unique_ptr::new();
         }
-        UniquePtrConsumedPreparseData::from_unique_ptr_zone_consumed_preparse_data(
+        unique_ptr::<Self, default_delete<Self>>::from_unique_ptr_zone_consumed_preparse_data(
             &mut rt::scoped(make_unique_zone_consumed_preparse_data(zone, data)).0,
         )
     }

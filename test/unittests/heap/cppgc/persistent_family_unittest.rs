@@ -5,11 +5,11 @@
 // From test/unittests/heap/cppgc/persistent-family-unittest.cc
 
 use crate::include::cppgc::allocation::{
-    CanContainMixins, MakeGarbageCollectedTraitInternalAllocationDispatcher, make_garbage_collected,
-    make_garbage_collected_allocation_handle_3,
+    AllocationDispatcher, CanContainMixins, New, make_garbage_collected, make_garbage_collected_allocation_handle,
 };
 use crate::include::cppgc::cross_thread_persistent::BasicCrossThreadPersistent;
 use crate::include::cppgc::heap::{Heap, HeapOptions};
+use crate::include::cppgc::internal::finalizer_trait::DynDestroy;
 use crate::include::cppgc::internal::persistent_node::{
     CrossThreadPersistentRegion, PersistentRegion, PersistentRegionBase,
 };
@@ -18,10 +18,7 @@ use crate::include::cppgc::internal::pointer_policies::{
     WeakCrossThreadPersistentPolicy, WeakPersistentPolicy,
 };
 use crate::include::cppgc::liveness_broker::LivenessBroker;
-use crate::include::cppgc::member::{
-    BasicMemberGCedStrongMemberTagDijkstraWriteBarrierPolicy_5, BasicMemberGCedUntracedMemberTag,
-    BasicMemberGCedWeakMemberTag_4,
-};
+use crate::include::cppgc::member::BasicMember;
 use crate::include::cppgc::persistent::{BasicPersistent, eq, ne};
 use crate::include::cppgc::platform::Platform;
 use crate::include::cppgc::sentinel_pointer::{SENTINEL_POINTER, SENTINEL_POINTER_STATIC, SentinelPointer};
@@ -29,9 +26,8 @@ use crate::include::cppgc::trace_trait::TraceDescriptor;
 use crate::include::cppgc::visitor::{RootVisitor, Visitor};
 use crate::include::v8_source_location::SourceLocation;
 use crate::lib::memory::{
-    UniquePtrDeathTest, UniquePtrHeap, UniquePtrPersistentDeathTestCheckCreationThreadTest,
-    UniquePtrPersistentTestClearOnHeapDestructionTest, UniquePtrPersistentTestClearTest,
-    UniquePtrPersistentTestCopyAssignmentTest, UniquePtrPersistentTestCopyCtorTest,
+    UniquePtrPersistentDeathTestCheckCreationThreadTest, UniquePtrPersistentTestClearOnHeapDestructionTest,
+    UniquePtrPersistentTestClearTest, UniquePtrPersistentTestCopyAssignmentTest, UniquePtrPersistentTestCopyCtorTest,
     UniquePtrPersistentTestEmptyPersistentConstructDestructWithoutCompleteTypeTest,
     UniquePtrPersistentTestEqualityTestTest, UniquePtrPersistentTestExplicitDowncastTest,
     UniquePtrPersistentTestHeterogeneousConversionTest, UniquePtrPersistentTestImplicitUpcastTest,
@@ -43,19 +39,18 @@ use crate::lib::memory::{
     UniquePtrPersistentTestPersistentRetainsObjectTest, UniquePtrPersistentTestPersistentTraceLocationTest,
     UniquePtrPersistentTestRawAssignmentTest, UniquePtrPersistentTestRawCtorTest, UniquePtrPersistentTestReleaseTest,
     UniquePtrPersistentTestTraceStrongTest, UniquePtrPersistentTestTraceWeakTest,
-    UniquePtrPersistentTestWeakPersistentDoesNotRetainObjectTest, allocator, make_unique, shared_ptr,
+    UniquePtrPersistentTestWeakPersistentDoesNotRetainObjectTest, allocator, default_delete, make_unique, shared_ptr,
+    unique_ptr,
 };
 use crate::lib::source_location::source_location;
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::basic_string_view;
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
 use crate::lib::vector::{
-    VectorFnPairAllocator_2, VectorGCedBasicCrossThreadPersistentAllocatorStrongCrossThreadPersistentPolicy,
-    VectorGCedBasicCrossThreadPersistentAllocatorWeakCrossThreadPersistentPolicy,
-    VectorGCedBasicPersistentAllocatorGCedStrongPersistentPolicy,
-    VectorGCedBasicPersistentAllocatorGCedWeakPersistentPolicy,
+    VectorFn, VectorGCedBasicCrossThreadPersistentStrongCrossThreadPersistentPolicy,
+    VectorGCedBasicCrossThreadPersistentWeakCrossThreadPersistentPolicy,
+    VectorGCedBasicPersistentGCedStrongPersistentPolicy, VectorGCedBasicPersistentGCedWeakPersistentPolicy,
 };
 use crate::opaque::{IncompleteType, StrongMemberTag, UntracedMemberTag, WeakMemberTag};
-use crate::samples::cppgc::hello_world::Destroy;
 use crate::src::base::logging::check;
 use crate::src::base::platform::platform::{Thread, ThreadOptions};
 use crate::src::heap::cppgc_internal::heap;
@@ -63,7 +58,6 @@ use crate::src::heap::cppgc_internal::globals::MB;
 use crate::src::heap::cppgc_internal::heap_base::HeapBase;
 use crate::src::heap::cppgc_internal::liveness_broker::LivenessBrokerFactory;
 use crate::src::heap::cppgc_internal::visitor::RootVisitorBase;
-use crate::src::objects::string::New;
 use crate::test_::unittests::copies::lib::source_location::{
     SOURCE_LOCATION_IMPL_100_VALUE, SOURCE_LOCATION_IMPL_101_VALUE, SOURCE_LOCATION_IMPL_103_VALUE,
     SOURCE_LOCATION_IMPL_104_VALUE, SOURCE_LOCATION_IMPL_108_VALUE, SOURCE_LOCATION_IMPL_109_VALUE,
@@ -184,7 +178,6 @@ use crate::test_::unittests::heap::cppgc::tests::{TestWithHeap, TestWithPlatform
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, expect_eq, expect_eq_2, expect_eq_3,
     expect_eq_4, expect_false, expect_false_2, expect_false_3, expect_ne, expect_ne_2, expect_true, expect_true_2,
-    expect_true_3,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
     AssertionResult, AssertionResultExpectation,
@@ -193,10 +186,10 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_match
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_death_test_internal::{
-    DeathTest, DeathTestAbortReason, DeathTestVtable, ReturnSentinel, TestRole, make_death_test_matcher,
+    DeathTest, DeathTestAbortReason, ReturnSentinel, TestRole, make_death_test_matcher,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{
     always_true, cmp_helper_streq, get_bool_assertion_failure_message, make_and_register_test_info,
@@ -213,15 +206,17 @@ pub struct GCed {
 
 impl GCed {
     #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: &raw const G_CED_VTABLE.0.0.slots as *const rt::Table } }
+    pub unsafe fn new() -> Self { Self { vptr: rt::table!(G_CED_VTABLE) } }
 }
 
-impl New for GCed {
-    #[inline(always)]
-    unsafe fn new() -> Self { GCed::new() }
-}
+rt::forward!(GCed as New: new() -> Self = Self::new);
 
 impl GCed {
+    #[inline(always)]
+    pub unsafe fn dyn_trace(this: *const Self, p1: *mut Visitor) {
+        ((**(this as *const *const GCedVtable)).trace)(this, p1)
+    }
+
     #[inline]
     pub unsafe fn trace(this: *const Self, p1: *mut Visitor) {
         *TRACE_CALL_COUNT.p() = (*TRACE_CALL_COUNT.p()).wrapping_add(1);
@@ -252,15 +247,12 @@ impl DerivedGCed {
     #[inline]
     pub unsafe fn new() -> Self {
         let mut this = Self { base: GCed::new() };
-        this.base.vptr = &raw const DERIVED_G_CED_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(DERIVED_G_CED_VTABLE);
         this
     }
 }
 
-impl New for DerivedGCed {
-    #[inline(always)]
-    unsafe fn new() -> Self { DerivedGCed::new() }
-}
+rt::forward!(DerivedGCed as New: new() -> Self = Self::new);
 
 impl DerivedGCed {
     #[inline]
@@ -288,18 +280,11 @@ pub struct PersistentRegionTraitPersistent {
 impl PersistentRegionTraitPersistent {
     #[inline]
     pub unsafe fn get(heap: *mut Heap) -> *mut PersistentRegion {
-        HeapBase::get_strong_persistent_region(heap::Heap::from(heap) as *mut HeapBase)
+        HeapBase::get_strong_persistent_region(heap::Heap::from_mut(heap) as *mut HeapBase)
     }
 }
 
-pub trait Get<T>: Sized {
-    unsafe fn get(heap: *mut Heap) -> *mut T;
-}
-
-impl Get<PersistentRegion> for PersistentRegionTraitPersistent {
-    #[inline(always)]
-    unsafe fn get(heap: *mut Heap) -> *mut PersistentRegion { PersistentRegionTraitPersistent::get(heap) }
-}
+rt::forward!(PersistentRegionTraitPersistent as Get<PersistentRegion>: get(heap: *mut Heap) -> *mut PersistentRegion = Self::get);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -310,14 +295,11 @@ pub struct PersistentRegionTraitWeakPersistent {
 impl PersistentRegionTraitWeakPersistent {
     #[inline]
     pub unsafe fn get(heap: *mut Heap) -> *mut PersistentRegion {
-        HeapBase::get_weak_persistent_region(heap::Heap::from(heap) as *mut HeapBase)
+        HeapBase::get_weak_persistent_region(heap::Heap::from_mut(heap) as *mut HeapBase)
     }
 }
 
-impl Get<PersistentRegion> for PersistentRegionTraitWeakPersistent {
-    #[inline(always)]
-    unsafe fn get(heap: *mut Heap) -> *mut PersistentRegion { PersistentRegionTraitWeakPersistent::get(heap) }
-}
+rt::forward!(PersistentRegionTraitWeakPersistent as Get<PersistentRegion>: get(heap: *mut Heap) -> *mut PersistentRegion = Self::get);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -328,16 +310,11 @@ pub struct PersistentRegionTraitCrossThreadPersistent {
 impl PersistentRegionTraitCrossThreadPersistent {
     #[inline]
     pub unsafe fn get(heap: *mut Heap) -> *mut CrossThreadPersistentRegion {
-        HeapBase::get_strong_cross_thread_persistent_region(heap::Heap::from(heap) as *mut HeapBase)
+        HeapBase::get_strong_cross_thread_persistent_region(heap::Heap::from_mut(heap) as *mut HeapBase)
     }
 }
 
-impl Get<CrossThreadPersistentRegion> for PersistentRegionTraitCrossThreadPersistent {
-    #[inline(always)]
-    unsafe fn get(heap: *mut Heap) -> *mut CrossThreadPersistentRegion {
-        PersistentRegionTraitCrossThreadPersistent::get(heap)
-    }
-}
+rt::forward!(PersistentRegionTraitCrossThreadPersistent as Get<CrossThreadPersistentRegion>: get(heap: *mut Heap) -> *mut CrossThreadPersistentRegion = Self::get);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -348,15 +325,14 @@ pub struct PersistentRegionTraitWeakCrossThreadPersistent {
 impl PersistentRegionTraitWeakCrossThreadPersistent {
     #[inline]
     pub unsafe fn get(heap: *mut Heap) -> *mut CrossThreadPersistentRegion {
-        HeapBase::get_weak_cross_thread_persistent_region(heap::Heap::from(heap) as *mut HeapBase)
+        HeapBase::get_weak_cross_thread_persistent_region(heap::Heap::from_mut(heap) as *mut HeapBase)
     }
 }
 
-impl Get<CrossThreadPersistentRegion> for PersistentRegionTraitWeakCrossThreadPersistent {
-    #[inline(always)]
-    unsafe fn get(heap: *mut Heap) -> *mut CrossThreadPersistentRegion {
-        PersistentRegionTraitWeakCrossThreadPersistent::get(heap)
-    }
+rt::forward!(PersistentRegionTraitWeakCrossThreadPersistent as Get<CrossThreadPersistentRegion>: get(heap: *mut Heap) -> *mut CrossThreadPersistentRegion = Self::get);
+
+pub trait Get<T>: Sized {
+    unsafe fn get(heap: *mut Heap) -> *mut T;
 }
 
 pub unsafe fn get_region<T: Copy, U: Copy>(heap: *mut Heap) -> *mut T
@@ -370,38 +346,36 @@ where
 #[derive(Clone, Copy)]
 pub struct TestRootVisitor {
     pub base: RootVisitorBase,
-    pub weak_callbacks: VectorFnPairAllocator_2,
+    pub weak_callbacks: VectorFn,
 }
 
 impl TestRootVisitor {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        VectorFnPairAllocator_2::destroy(&raw mut (*this).weak_callbacks);
+        VectorFn::destroy(&raw mut (*this).weak_callbacks);
         RootVisitorBase::destroy(this as *mut RootVisitorBase);
     }
 
     #[inline]
     pub unsafe fn new() -> Self {
-        let mut this = Self { base: RootVisitorBase::new(), weak_callbacks: VectorFnPairAllocator_2::new() };
-        this.base.base.vptr = &raw const TEST_ROOT_VISITOR_VTABLE.0.0.slots as *const rt::Table;
+        let mut this = Self { base: RootVisitorBase::new(), weak_callbacks: VectorFn::new() };
+        this.base.base.vptr = rt::table!(TEST_ROOT_VISITOR_VTABLE);
         this
     }
 
     #[inline]
-    pub unsafe fn weak_callbacks(this: *const Self) -> *const VectorFnPairAllocator_2 {
-        &raw const (*this).weak_callbacks
-    }
+    pub unsafe fn weak_callbacks(this: *const Self) -> *const VectorFn { &raw const (*this).weak_callbacks }
 
     #[inline]
     pub unsafe fn process_weak_callbacks(this: *mut Self) {
         let info = LivenessBrokerFactory::create();
         for cb in rt::each(
-            VectorFnPairAllocator_2::begin(&raw mut (*this).weak_callbacks).__i,
-            VectorFnPairAllocator_2::end(&raw mut (*this).weak_callbacks).__i,
+            VectorFn::begin_mut(&raw mut (*this).weak_callbacks).__i,
+            VectorFn::end_mut(&raw mut (*this).weak_callbacks).__i,
         ) {
             rt::known((*cb).first)(&raw const info, (*cb).second);
         }
-        VectorFnPairAllocator_2::clear(&raw mut (*this).weak_callbacks);
+        VectorFn::clear(&raw mut (*this).weak_callbacks);
     }
 
     #[inline]
@@ -418,7 +392,7 @@ impl TestRootVisitor {
         object: *const rt::c_void,
         p5: SourceLocation,
     ) {
-        VectorFnPairAllocator_2::emplace_back::<
+        VectorFn::emplace_back::<
             Option<unsafe fn(*const LivenessBroker, *const rt::c_void)>,
             *const rt::c_void,
             *mut Option<unsafe fn(*const LivenessBroker, *const rt::c_void)>,
@@ -474,7 +448,7 @@ impl PersistentTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         TestWithHeap::construct(this as *mut TestWithHeap);
-        *(this as *mut *const rt::Table) = &raw const PERSISTENT_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(PERSISTENT_TEST_VTABLE);
     }
 
     #[inline]
@@ -518,7 +492,7 @@ impl PersistentDeathTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         TestWithHeap::construct(this as *mut TestWithHeap);
-        *(this as *mut *const rt::Table) = &raw const PERSISTENT_DEATH_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(PERSISTENT_DEATH_TEST_VTABLE);
     }
 
     #[inline]
@@ -554,7 +528,7 @@ pub static PERSISTENT_DEATH_TEST_VTABLE: rt::Const<(rt::VTable<PersistentDeathTe
     },));
 
 pub unsafe fn null_state_ctor_persistent(heap: *mut Heap) {
-    expect_eq_4!(
+    expect_eq_3!(
         &0,
         &PersistentRegionBase::nodes_in_use(
             get_region::<PersistentRegion, PersistentRegionTraitPersistent>(heap) as *const PersistentRegionBase
@@ -823,7 +797,7 @@ pub unsafe fn null_state_ctor_persistent(heap: *mut Heap) {
     {
         // Runtime null must not allocated associated node.
         rt::object!(
-            empty = BasicPersistent::<GCed, StrongPersistentPolicy>::construct_g_ced_ptr_g_ced(
+            empty = BasicPersistent::<GCed, StrongPersistentPolicy>::construct_g_ced_ptr(
                 std::ptr::null_mut::<GCed>(),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_574_VALUE.p() })
             )
@@ -944,7 +918,7 @@ pub unsafe fn null_state_ctor_persistent(heap: *mut Heap) {
 }
 
 pub unsafe fn null_state_ctor_weak_persistent(heap: *mut Heap) {
-    expect_eq_4!(
+    expect_eq_3!(
         &0,
         &PersistentRegionBase::nodes_in_use(
             get_region::<PersistentRegion, PersistentRegionTraitWeakPersistent>(heap) as *const PersistentRegionBase
@@ -1216,7 +1190,7 @@ pub unsafe fn null_state_ctor_weak_persistent(heap: *mut Heap) {
     {
         // Runtime null must not allocated associated node.
         rt::object!(
-            empty = BasicPersistent::<GCed, WeakPersistentPolicy>::construct_g_ced_ptr_g_ced(
+            empty = BasicPersistent::<GCed, WeakPersistentPolicy>::construct_g_ced_ptr(
                 std::ptr::null_mut::<GCed>(),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_511_VALUE.p() })
             )
@@ -1338,7 +1312,7 @@ pub unsafe fn null_state_ctor_weak_persistent(heap: *mut Heap) {
 }
 
 pub unsafe fn null_state_ctor_cross_thread_persistent(heap: *mut Heap) {
-    expect_eq_4!(
+    expect_eq_3!(
         &0,
         &CrossThreadPersistentRegion::nodes_in_use(get_region::<
             CrossThreadPersistentRegion,
@@ -1734,7 +1708,7 @@ pub unsafe fn null_state_ctor_cross_thread_persistent(heap: *mut Heap) {
 }
 
 pub unsafe fn null_state_ctor_weak_cross_thread_persistent(heap: *mut Heap) {
-    expect_eq_4!(
+    expect_eq_3!(
         &0,
         &CrossThreadPersistentRegion::nodes_in_use(get_region::<
             CrossThreadPersistentRegion,
@@ -2149,31 +2123,20 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrPersistentTestNullStateCtorTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"PersistentTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"PersistentTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"NullStateCtor".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    150,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                150,
+            ))
+            .0,
             get_type_id_persistent_test(),
             SuiteApiResolver::<PersistentTest>::get_set_up_case_or_suite_str(
                 c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
@@ -2183,13 +2146,15 @@ pub unsafe fn start_test_info() {
                 c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
                 150,
             ),
-            UniquePtrPersistentTestNullStateCtorTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<PersistentTestNullStateCtorTest>>(
-                    TestFactoryImplVtable::<PersistentTestNullStateCtorTest>::new_persistent_test_null_state_ctor_test(
-                    ),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrPersistentTestNullStateCtorTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<PersistentTestNullStateCtorTest>,
+                    UniquePtrPersistentTestNullStateCtorTest,
+                >(
+                    TestFactoryImpl::<PersistentTestNullStateCtorTest>::new_persistent_test_null_state_ctor_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -2198,8 +2163,7 @@ impl PersistentTestNullStateCtorTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         PersistentTest::construct(this as *mut PersistentTest);
-        *(this as *mut *const rt::Table) =
-            &raw const PERSISTENT_TEST_NULL_STATE_CTOR_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(PERSISTENT_TEST_NULL_STATE_CTOR_TEST_VTABLE);
     }
 
     #[inline]
@@ -2265,14 +2229,12 @@ pub unsafe fn raw_ctor_persistent(heap: *mut Heap) {
             }
         }
     }
-    let gced = make_garbage_collected::<
-        GCed,
-        MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-        0,
-    >(Heap::get_allocation_handle(heap));
+    let gced = make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+        Heap::get_allocation_handle(heap),
+    );
     {
         rt::object!(
-            p = BasicPersistent::<GCed, StrongPersistentPolicy>::construct_g_ced_ptr_g_ced(
+            p = BasicPersistent::<GCed, StrongPersistentPolicy>::construct_g_ced_ptr(
                 gced,
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_193_VALUE.p() })
             )
@@ -2458,14 +2420,14 @@ pub unsafe fn raw_ctor_persistent(heap: *mut Heap) {
     }
     {
         rt::object!(
-            p = BasicPersistent::<GCed, StrongPersistentPolicy>::construct_g_ced_ptr_g_ced_const(
+            p = BasicPersistent::<GCed, StrongPersistentPolicy>::construct_g_ced_ptr_const(
                 gced,
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_384_VALUE.p() })
             )
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_ptr_ptr::<GCed, GCed>(
+            EqHelper::compare::<*mut GCed, *const GCed>(
                 &raw mut gtest_ar,
                 c"gced".as_ptr(),
                 c"p.Get()".as_ptr(),
@@ -2581,14 +2543,12 @@ pub unsafe fn raw_ctor_weak_persistent(heap: *mut Heap) {
             }
         }
     }
-    let gced = make_garbage_collected::<
-        GCed,
-        MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-        0,
-    >(Heap::get_allocation_handle(heap));
+    let gced = make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+        Heap::get_allocation_handle(heap),
+    );
     {
         rt::object!(
-            p = BasicPersistent::<GCed, WeakPersistentPolicy>::construct_g_ced_ptr_g_ced(
+            p = BasicPersistent::<GCed, WeakPersistentPolicy>::construct_g_ced_ptr(
                 gced,
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_70_VALUE.p() })
             )
@@ -2776,14 +2736,14 @@ pub unsafe fn raw_ctor_weak_persistent(heap: *mut Heap) {
     }
     {
         rt::object!(
-            p = BasicPersistent::<GCed, WeakPersistentPolicy>::construct_g_ced_ptr_g_ced_const(
+            p = BasicPersistent::<GCed, WeakPersistentPolicy>::construct_g_ced_ptr_const(
                 gced,
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_372_VALUE.p() })
             )
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_ptr_ptr::<GCed, GCed>(
+            EqHelper::compare::<*mut GCed, *const GCed>(
                 &raw mut gtest_ar,
                 c"gced".as_ptr(),
                 c"p.Get()".as_ptr(),
@@ -2901,11 +2861,9 @@ pub unsafe fn raw_ctor_cross_thread_persistent(heap: *mut Heap) {
             }
         }
     }
-    let gced = make_garbage_collected::<
-        GCed,
-        MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-        0,
-    >(Heap::get_allocation_handle(heap));
+    let gced = make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+        Heap::get_allocation_handle(heap),
+    );
     {
         rt::object!(
             p = BasicCrossThreadPersistent::<GCed, StrongCrossThreadPersistentPolicy>::construct_g_ced(
@@ -3105,7 +3063,7 @@ pub unsafe fn raw_ctor_cross_thread_persistent(heap: *mut Heap) {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_ptr_ptr::<GCed, GCed>(
+            EqHelper::compare::<*mut GCed, *const GCed>(
                 &raw mut gtest_ar,
                 c"gced".as_ptr(),
                 c"p.Get()".as_ptr(),
@@ -3224,11 +3182,9 @@ pub unsafe fn raw_ctor_weak_cross_thread_persistent(heap: *mut Heap) {
             }
         }
     }
-    let gced = make_garbage_collected::<
-        GCed,
-        MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-        0,
-    >(Heap::get_allocation_handle(heap));
+    let gced = make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+        Heap::get_allocation_handle(heap),
+    );
     {
         rt::object!(
             p = BasicCrossThreadPersistent::<GCed, WeakCrossThreadPersistentPolicy>::construct_g_ced(
@@ -3428,7 +3384,7 @@ pub unsafe fn raw_ctor_weak_cross_thread_persistent(heap: *mut Heap) {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_ptr_ptr::<GCed, GCed>(
+            EqHelper::compare::<*mut GCed, *const GCed>(
                 &raw mut gtest_ar,
                 c"gced".as_ptr(),
                 c"p.Get()".as_ptr(),
@@ -3535,58 +3491,48 @@ impl PersistentTestRawCtorTest {
 pub static PERSISTENT_TEST_RAW_CTOR_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_persistent_test_raw_ctor_test_test_info() {
-    *PERSISTENT_TEST_RAW_CTOR_TEST_TEST_INFO.start() =
-        {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, UniquePtrPersistentTestRawCtorTest);
-            <basic_string<i8>>::construct_with_s(t.p(), c"PersistentTest".as_ptr(), rt::zeroed!(allocator<i8>));
-            make_and_register_test_info(
-                t.live(),
-                c"RawCtor".as_ptr(),
-                std::ptr::null::<i8>(),
-                std::ptr::null::<i8>(),
-                {
-                    CodeLocation::construct(
-                        t_2.p(),
-                        {
-                            <basic_string<i8>>::construct_with_s(
-                                t_3.p(),
-                                c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_3.live()
-                        },
-                        182,
-                    );
-                    t_2.live()
-                },
-                get_type_id_persistent_test(),
-                SuiteApiResolver::<PersistentTest>::get_set_up_case_or_suite_str(
+    *PERSISTENT_TEST_RAW_CTOR_TEST_TEST_INFO.start() = {
+        make_and_register_test_info(
+            &mut rt::scoped(string::with_s(c"PersistentTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            c"RawCtor".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
                     c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
-                    182,
-                ),
-                SuiteApiResolver::<PersistentTest>::get_tear_down_case_or_suite_str(
-                    c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
-                    182,
-                ),
-                UniquePtrPersistentTestRawCtorTest::release({
-                    *t_4.p() = make_unique::<TestFactoryImplVtable<PersistentTestRawCtorTest>>(
-                        TestFactoryImplVtable::<PersistentTestRawCtorTest>::new_persistent_test_raw_ctor_test(),
-                    );
-                    t_4.live()
-                }) as *mut TestFactoryBase,
-            )
-        };
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                182,
+            ))
+            .0,
+            get_type_id_persistent_test(),
+            SuiteApiResolver::<PersistentTest>::get_set_up_case_or_suite_str(
+                c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
+                182,
+            ),
+            SuiteApiResolver::<PersistentTest>::get_tear_down_case_or_suite_str(
+                c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
+                182,
+            ),
+            UniquePtrPersistentTestRawCtorTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<PersistentTestRawCtorTest>,
+                    UniquePtrPersistentTestRawCtorTest,
+                >(
+                    TestFactoryImpl::<PersistentTestRawCtorTest>::new_persistent_test_raw_ctor_test()
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
+        )
+    };
 }
 
 impl PersistentTestRawCtorTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         PersistentTest::construct(this as *mut PersistentTest);
-        *(this as *mut *const rt::Table) =
-            &raw const PERSISTENT_TEST_RAW_CTOR_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(PERSISTENT_TEST_RAW_CTOR_TEST_VTABLE);
     }
 
     #[inline]
@@ -3653,12 +3599,10 @@ pub unsafe fn copy_ctor_persistent(heap: *mut Heap) {
     }
     {
         rt::object!(
-            p1 = BasicPersistent::<GCed, StrongPersistentPolicy>::construct_g_ced_ptr_g_ced(
-                make_garbage_collected::<
-                    GCed,
-                    MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-                    0,
-                >(Heap::get_allocation_handle(heap)),
+            p1 = BasicPersistent::<GCed, StrongPersistentPolicy>::construct_g_ced_ptr(
+                make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+                    Heap::get_allocation_handle(heap)
+                ),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_VALUE.p() })
             )
         );
@@ -3778,35 +3722,14 @@ pub unsafe fn copy_ctor_persistent(heap: *mut Heap) {
             }
         }
     }
-    {
-        let mut gtest_ar = rt::room!(AssertionResult);
-        EqHelper::compare::<u32, usize>(
-            &raw mut gtest_ar,
-            c"0u".as_ptr(),
-            c"GetRegion<PersistentType>(heap).NodesInUse()".as_ptr(),
-            &0,
-            &PersistentRegionBase::nodes_in_use(
-                get_region::<PersistentRegion, PersistentRegionTraitPersistent>(heap) as *const PersistentRegionBase
-            ),
-        );
-        let _gtest_ar = rt::guard(&raw mut gtest_ar);
-        if !AssertionResult::to_bool(&raw const gtest_ar) {
-            {
-                rt::temp!(t, Message);
-                rt::temp!(t_2, AssertHelper);
-                Message::construct(t.p());
-                let a = t.live() as *const Message;
-                AssertHelper::construct(
-                    t_2.p(),
-                    TestPartResultType::NonFatalFailure,
-                    c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
-                    202,
-                    AssertionResult::failure_message(&raw const gtest_ar),
-                );
-                AssertHelper::assign(t_2.live(), a);
-            }
-        }
-    }
+    expect_eq_4!(
+        &0,
+        &PersistentRegionBase::nodes_in_use(
+            get_region::<PersistentRegion, PersistentRegionTraitPersistent>(heap) as *const PersistentRegionBase
+        ),
+        c"GetRegion<PersistentType>(heap).NodesInUse()",
+        c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc"
+    );
     {
         rt::scoped!(BasicPersistent<GCed, StrongPersistentPolicy>, p1 = BasicPersistent::<GCed, StrongPersistentPolicy>::new(SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_153_VALUE.p() })));
         {
@@ -3959,7 +3882,7 @@ pub unsafe fn copy_ctor_persistent(heap: *mut Heap) {
             p1 = BasicPersistent::<DerivedGCed, StrongPersistentPolicy>::construct_derived_g_ced(
                 make_garbage_collected::<
                     DerivedGCed,
-                    MakeGarbageCollectedTraitInternalAllocationDispatcher<DerivedGCed, { CanContainMixins::No as i32 }>,
+                    AllocationDispatcher<DerivedGCed, { CanContainMixins::No as i32 }>,
                     0,
                 >(Heap::get_allocation_handle(heap)),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_130_VALUE.p() })
@@ -4026,7 +3949,7 @@ pub unsafe fn copy_ctor_persistent(heap: *mut Heap) {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_derived_g_ced_ptr::<DerivedGCed, GCed>(
+            EqHelper::compare_ptr_ptr::<DerivedGCed, GCed>(
                 &raw mut gtest_ar,
                 c"p1.Get()".as_ptr(),
                 c"p2.Get()".as_ptr(),
@@ -4107,20 +4030,18 @@ pub unsafe fn copy_ctor_persistent(heap: *mut Heap) {
     }
     {
         rt::object!(
-            prototype = BasicPersistent::<GCed, StrongPersistentPolicy>::construct_g_ced_ptr_g_ced(
-                make_garbage_collected::<
-                    GCed,
-                    MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-                    0,
-                >(Heap::get_allocation_handle(heap)),
+            prototype = BasicPersistent::<GCed, StrongPersistentPolicy>::construct_g_ced_ptr(
+                make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+                    Heap::get_allocation_handle(heap)
+                ),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_301_VALUE.p() })
             )
         );
         rt::scoped!(
-            VectorGCedBasicPersistentAllocatorGCedStrongPersistentPolicy,
-            vector = VectorGCedBasicPersistentAllocatorGCedStrongPersistentPolicy::new()
+            VectorGCedBasicPersistentGCedStrongPersistentPolicy,
+            vector = VectorGCedBasicPersistentGCedStrongPersistentPolicy::new()
         );
-        VectorGCedBasicPersistentAllocatorGCedStrongPersistentPolicy::reserve_6(&raw mut vector, COPY_CTOR_SLOTS);
+        VectorGCedBasicPersistentGCedStrongPersistentPolicy::reserve_6(&raw mut vector, COPY_CTOR_SLOTS);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::compare::<u32, usize>(
@@ -4151,7 +4072,7 @@ pub unsafe fn copy_ctor_persistent(heap: *mut Heap) {
             }
         }
         for i in 0..COPY_CTOR_SLOTS {
-            VectorGCedBasicPersistentAllocatorGCedStrongPersistentPolicy::emplace_back_9(&raw mut vector, prototype);
+            VectorGCedBasicPersistentGCedStrongPersistentPolicy::emplace_back_19(&raw mut vector, prototype);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 EqHelper::compare::<usize, usize>(
@@ -4183,7 +4104,7 @@ pub unsafe fn copy_ctor_persistent(heap: *mut Heap) {
                 }
             }
         }
-        VectorGCedBasicPersistentAllocatorGCedStrongPersistentPolicy::clear_2(&raw mut vector);
+        VectorGCedBasicPersistentGCedStrongPersistentPolicy::clear_2(&raw mut vector);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::compare::<u32, usize>(
@@ -4277,12 +4198,10 @@ pub unsafe fn copy_ctor_weak_persistent(heap: *mut Heap) {
     }
     {
         rt::object!(
-            p1 = BasicPersistent::<GCed, WeakPersistentPolicy>::construct_g_ced_ptr_g_ced(
-                make_garbage_collected::<
-                    GCed,
-                    MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-                    0,
-                >(Heap::get_allocation_handle(heap)),
+            p1 = BasicPersistent::<GCed, WeakPersistentPolicy>::construct_g_ced_ptr(
+                make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+                    Heap::get_allocation_handle(heap)
+                ),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_40_VALUE.p() })
             )
         );
@@ -4407,35 +4326,14 @@ pub unsafe fn copy_ctor_weak_persistent(heap: *mut Heap) {
             }
         }
     }
-    {
-        let mut gtest_ar = rt::room!(AssertionResult);
-        EqHelper::compare::<u32, usize>(
-            &raw mut gtest_ar,
-            c"0u".as_ptr(),
-            c"GetRegion<PersistentType>(heap).NodesInUse()".as_ptr(),
-            &0,
-            &PersistentRegionBase::nodes_in_use(get_region::<PersistentRegion, PersistentRegionTraitWeakPersistent>(
-                heap,
-            ) as *const PersistentRegionBase),
-        );
-        let _gtest_ar = rt::guard(&raw mut gtest_ar);
-        if !AssertionResult::to_bool(&raw const gtest_ar) {
-            {
-                rt::temp!(t, Message);
-                rt::temp!(t_2, AssertHelper);
-                Message::construct(t.p());
-                let a = t.live() as *const Message;
-                AssertHelper::construct(
-                    t_2.p(),
-                    TestPartResultType::NonFatalFailure,
-                    c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
-                    202,
-                    AssertionResult::failure_message(&raw const gtest_ar),
-                );
-                AssertHelper::assign(t_2.live(), a);
-            }
-        }
-    }
+    expect_eq_4!(
+        &0,
+        &PersistentRegionBase::nodes_in_use(
+            get_region::<PersistentRegion, PersistentRegionTraitWeakPersistent>(heap) as *const PersistentRegionBase
+        ),
+        c"GetRegion<PersistentType>(heap).NodesInUse()",
+        c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc"
+    );
     {
         rt::scoped!(BasicPersistent<GCed, WeakPersistentPolicy>, p1 = BasicPersistent::<GCed, WeakPersistentPolicy>::new(SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_457_VALUE.p() })));
         {
@@ -4593,7 +4491,7 @@ pub unsafe fn copy_ctor_weak_persistent(heap: *mut Heap) {
             p1 = BasicPersistent::<DerivedGCed, WeakPersistentPolicy>::construct_derived_g_ced(
                 make_garbage_collected::<
                     DerivedGCed,
-                    MakeGarbageCollectedTraitInternalAllocationDispatcher<DerivedGCed, { CanContainMixins::No as i32 }>,
+                    AllocationDispatcher<DerivedGCed, { CanContainMixins::No as i32 }>,
                     0,
                 >(Heap::get_allocation_handle(heap)),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_15_VALUE.p() })
@@ -4662,7 +4560,7 @@ pub unsafe fn copy_ctor_weak_persistent(heap: *mut Heap) {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_derived_g_ced_ptr::<DerivedGCed, GCed>(
+            EqHelper::compare_ptr_ptr::<DerivedGCed, GCed>(
                 &raw mut gtest_ar,
                 c"p1.Get()".as_ptr(),
                 c"p2.Get()".as_ptr(),
@@ -4743,20 +4641,18 @@ pub unsafe fn copy_ctor_weak_persistent(heap: *mut Heap) {
     }
     {
         rt::object!(
-            prototype = BasicPersistent::<GCed, WeakPersistentPolicy>::construct_g_ced_ptr_g_ced(
-                make_garbage_collected::<
-                    GCed,
-                    MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-                    0,
-                >(Heap::get_allocation_handle(heap)),
+            prototype = BasicPersistent::<GCed, WeakPersistentPolicy>::construct_g_ced_ptr(
+                make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+                    Heap::get_allocation_handle(heap)
+                ),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_237_VALUE.p() })
             )
         );
         rt::scoped!(
-            VectorGCedBasicPersistentAllocatorGCedWeakPersistentPolicy,
-            vector = VectorGCedBasicPersistentAllocatorGCedWeakPersistentPolicy::new()
+            VectorGCedBasicPersistentGCedWeakPersistentPolicy,
+            vector = VectorGCedBasicPersistentGCedWeakPersistentPolicy::new()
         );
-        VectorGCedBasicPersistentAllocatorGCedWeakPersistentPolicy::reserve_6(&raw mut vector, COPY_CTOR_SLOTS);
+        VectorGCedBasicPersistentGCedWeakPersistentPolicy::reserve_6(&raw mut vector, COPY_CTOR_SLOTS);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::compare::<u32, usize>(
@@ -4788,7 +4684,7 @@ pub unsafe fn copy_ctor_weak_persistent(heap: *mut Heap) {
             }
         }
         for i in 0..COPY_CTOR_SLOTS {
-            VectorGCedBasicPersistentAllocatorGCedWeakPersistentPolicy::emplace_back_9(&raw mut vector, prototype);
+            VectorGCedBasicPersistentGCedWeakPersistentPolicy::emplace_back_19(&raw mut vector, prototype);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 EqHelper::compare::<usize, usize>(
@@ -4820,7 +4716,7 @@ pub unsafe fn copy_ctor_weak_persistent(heap: *mut Heap) {
                 }
             }
         }
-        VectorGCedBasicPersistentAllocatorGCedWeakPersistentPolicy::clear_2(&raw mut vector);
+        VectorGCedBasicPersistentGCedWeakPersistentPolicy::clear_2(&raw mut vector);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::compare::<u32, usize>(
@@ -4917,11 +4813,9 @@ pub unsafe fn copy_ctor_cross_thread_persistent(heap: *mut Heap) {
     {
         rt::object!(
             p1 = BasicCrossThreadPersistent::<GCed, StrongCrossThreadPersistentPolicy>::construct_g_ced(
-                make_garbage_collected::<
-                    GCed,
-                    MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-                    0,
-                >(Heap::get_allocation_handle(heap)),
+                make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+                    Heap::get_allocation_handle(heap)
+                ),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_403_VALUE.p() })
             )
         );
@@ -5043,36 +4937,15 @@ pub unsafe fn copy_ctor_cross_thread_persistent(heap: *mut Heap) {
             }
         }
     }
-    {
-        let mut gtest_ar = rt::room!(AssertionResult);
-        EqHelper::compare::<u32, usize>(
-            &raw mut gtest_ar,
-            c"0u".as_ptr(),
-            c"GetRegion<PersistentType>(heap).NodesInUse()".as_ptr(),
-            &0,
-            &CrossThreadPersistentRegion::nodes_in_use(get_region::<
-                CrossThreadPersistentRegion,
-                PersistentRegionTraitCrossThreadPersistent,
-            >(heap)),
-        );
-        let _gtest_ar = rt::guard(&raw mut gtest_ar);
-        if !AssertionResult::to_bool(&raw const gtest_ar) {
-            {
-                rt::temp!(t, Message);
-                rt::temp!(t_2, AssertHelper);
-                Message::construct(t.p());
-                let a = t.live() as *const Message;
-                AssertHelper::construct(
-                    t_2.p(),
-                    TestPartResultType::NonFatalFailure,
-                    c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
-                    202,
-                    AssertionResult::failure_message(&raw const gtest_ar),
-                );
-                AssertHelper::assign(t_2.live(), a);
-            }
-        }
-    }
+    expect_eq_4!(
+        &0,
+        &CrossThreadPersistentRegion::nodes_in_use(get_region::<
+            CrossThreadPersistentRegion,
+            PersistentRegionTraitCrossThreadPersistent,
+        >(heap)),
+        c"GetRegion<PersistentType>(heap).NodesInUse()",
+        c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc"
+    );
     {
         rt::scoped!(BasicCrossThreadPersistent<GCed, StrongCrossThreadPersistentPolicy>, p1 = BasicCrossThreadPersistent::<GCed, StrongCrossThreadPersistentPolicy>::new(SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_180_VALUE.p() })));
         {
@@ -5228,7 +5101,7 @@ pub unsafe fn copy_ctor_cross_thread_persistent(heap: *mut Heap) {
             p1 = BasicCrossThreadPersistent::<DerivedGCed, StrongCrossThreadPersistentPolicy>::construct_derived_g_ced(
                 make_garbage_collected::<
                     DerivedGCed,
-                    MakeGarbageCollectedTraitInternalAllocationDispatcher<DerivedGCed, { CanContainMixins::No as i32 }>,
+                    AllocationDispatcher<DerivedGCed, { CanContainMixins::No as i32 }>,
                     0,
                 >(Heap::get_allocation_handle(heap)),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_556_VALUE.p() })
@@ -5297,7 +5170,7 @@ pub unsafe fn copy_ctor_cross_thread_persistent(heap: *mut Heap) {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_derived_g_ced_ptr::<DerivedGCed, GCed>(
+            EqHelper::compare_ptr_ptr::<DerivedGCed, GCed>(
                 &raw mut gtest_ar,
                 c"p1.Get()".as_ptr(),
                 c"p2.Get()".as_ptr(),
@@ -5324,7 +5197,7 @@ pub unsafe fn copy_ctor_cross_thread_persistent(heap: *mut Heap) {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_derived_g_ced_basic_cross_thread_persistent::<StrongCrossThreadPersistentPolicy>(
+            EqHelper::compare_derived_g_ced::<StrongCrossThreadPersistentPolicy>(
                 &raw mut gtest_ar,
                 c"p1".as_ptr(),
                 c"p2".as_ptr(),
@@ -5383,19 +5256,17 @@ pub unsafe fn copy_ctor_cross_thread_persistent(heap: *mut Heap) {
     {
         rt::object!(
             prototype = BasicCrossThreadPersistent::<GCed, StrongCrossThreadPersistentPolicy>::construct_g_ced(
-                make_garbage_collected::<
-                    GCed,
-                    MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-                    0,
-                >(Heap::get_allocation_handle(heap)),
+                make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+                    Heap::get_allocation_handle(heap)
+                ),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_521_VALUE.p() })
             )
         );
         rt::scoped!(
-            VectorGCedBasicCrossThreadPersistentAllocatorStrongCrossThreadPersistentPolicy,
-            vector = VectorGCedBasicCrossThreadPersistentAllocatorStrongCrossThreadPersistentPolicy::new()
+            VectorGCedBasicCrossThreadPersistentStrongCrossThreadPersistentPolicy,
+            vector = VectorGCedBasicCrossThreadPersistentStrongCrossThreadPersistentPolicy::new()
         );
-        VectorGCedBasicCrossThreadPersistentAllocatorStrongCrossThreadPersistentPolicy::reserve_6(
+        VectorGCedBasicCrossThreadPersistentStrongCrossThreadPersistentPolicy::reserve_6(
             &raw mut vector,
             COPY_CTOR_SLOTS,
         );
@@ -5430,7 +5301,7 @@ pub unsafe fn copy_ctor_cross_thread_persistent(heap: *mut Heap) {
             }
         }
         for i in 0..COPY_CTOR_SLOTS {
-            VectorGCedBasicCrossThreadPersistentAllocatorStrongCrossThreadPersistentPolicy::emplace_back_9(
+            VectorGCedBasicCrossThreadPersistentStrongCrossThreadPersistentPolicy::emplace_back_19(
                 &raw mut vector,
                 prototype,
             );
@@ -5465,7 +5336,7 @@ pub unsafe fn copy_ctor_cross_thread_persistent(heap: *mut Heap) {
                 }
             }
         }
-        VectorGCedBasicCrossThreadPersistentAllocatorStrongCrossThreadPersistentPolicy::clear_2(&raw mut vector);
+        VectorGCedBasicCrossThreadPersistentStrongCrossThreadPersistentPolicy::clear_2(&raw mut vector);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::compare::<u32, usize>(
@@ -5563,11 +5434,9 @@ pub unsafe fn copy_ctor_weak_cross_thread_persistent(heap: *mut Heap) {
     {
         rt::object!(
             p1 = BasicCrossThreadPersistent::<GCed, WeakCrossThreadPersistentPolicy>::construct_g_ced(
-                make_garbage_collected::<
-                    GCed,
-                    MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-                    0,
-                >(Heap::get_allocation_handle(heap)),
+                make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+                    Heap::get_allocation_handle(heap)
+                ),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_216_VALUE.p() })
             )
         );
@@ -5689,36 +5558,15 @@ pub unsafe fn copy_ctor_weak_cross_thread_persistent(heap: *mut Heap) {
             }
         }
     }
-    {
-        let mut gtest_ar = rt::room!(AssertionResult);
-        EqHelper::compare::<u32, usize>(
-            &raw mut gtest_ar,
-            c"0u".as_ptr(),
-            c"GetRegion<PersistentType>(heap).NodesInUse()".as_ptr(),
-            &0,
-            &CrossThreadPersistentRegion::nodes_in_use(get_region::<
-                CrossThreadPersistentRegion,
-                PersistentRegionTraitWeakCrossThreadPersistent,
-            >(heap)),
-        );
-        let _gtest_ar = rt::guard(&raw mut gtest_ar);
-        if !AssertionResult::to_bool(&raw const gtest_ar) {
-            {
-                rt::temp!(t, Message);
-                rt::temp!(t_2, AssertHelper);
-                Message::construct(t.p());
-                let a = t.live() as *const Message;
-                AssertHelper::construct(
-                    t_2.p(),
-                    TestPartResultType::NonFatalFailure,
-                    c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
-                    202,
-                    AssertionResult::failure_message(&raw const gtest_ar),
-                );
-                AssertHelper::assign(t_2.live(), a);
-            }
-        }
-    }
+    expect_eq_4!(
+        &0,
+        &CrossThreadPersistentRegion::nodes_in_use(get_region::<
+            CrossThreadPersistentRegion,
+            PersistentRegionTraitWeakCrossThreadPersistent,
+        >(heap)),
+        c"GetRegion<PersistentType>(heap).NodesInUse()",
+        c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc"
+    );
     {
         rt::scoped!(BasicCrossThreadPersistent<GCed, WeakCrossThreadPersistentPolicy>, p1 = BasicCrossThreadPersistent::<GCed, WeakCrossThreadPersistentPolicy>::new(SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_268_VALUE.p() })));
         {
@@ -5874,7 +5722,7 @@ pub unsafe fn copy_ctor_weak_cross_thread_persistent(heap: *mut Heap) {
             p1 = BasicCrossThreadPersistent::<DerivedGCed, WeakCrossThreadPersistentPolicy>::construct_derived_g_ced(
                 make_garbage_collected::<
                     DerivedGCed,
-                    MakeGarbageCollectedTraitInternalAllocationDispatcher<DerivedGCed, { CanContainMixins::No as i32 }>,
+                    AllocationDispatcher<DerivedGCed, { CanContainMixins::No as i32 }>,
                     0,
                 >(Heap::get_allocation_handle(heap)),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_498_VALUE.p() })
@@ -5943,7 +5791,7 @@ pub unsafe fn copy_ctor_weak_cross_thread_persistent(heap: *mut Heap) {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_derived_g_ced_ptr::<DerivedGCed, GCed>(
+            EqHelper::compare_ptr_ptr::<DerivedGCed, GCed>(
                 &raw mut gtest_ar,
                 c"p1.Get()".as_ptr(),
                 c"p2.Get()".as_ptr(),
@@ -5970,7 +5818,7 @@ pub unsafe fn copy_ctor_weak_cross_thread_persistent(heap: *mut Heap) {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_derived_g_ced_basic_cross_thread_persistent::<WeakCrossThreadPersistentPolicy>(
+            EqHelper::compare_derived_g_ced::<WeakCrossThreadPersistentPolicy>(
                 &raw mut gtest_ar,
                 c"p1".as_ptr(),
                 c"p2".as_ptr(),
@@ -6029,19 +5877,17 @@ pub unsafe fn copy_ctor_weak_cross_thread_persistent(heap: *mut Heap) {
     {
         rt::object!(
             prototype = BasicCrossThreadPersistent::<GCed, WeakCrossThreadPersistentPolicy>::construct_g_ced(
-                make_garbage_collected::<
-                    GCed,
-                    MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-                    0,
-                >(Heap::get_allocation_handle(heap)),
+                make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+                    Heap::get_allocation_handle(heap)
+                ),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_87_VALUE.p() })
             )
         );
         rt::scoped!(
-            VectorGCedBasicCrossThreadPersistentAllocatorWeakCrossThreadPersistentPolicy,
-            vector = VectorGCedBasicCrossThreadPersistentAllocatorWeakCrossThreadPersistentPolicy::new()
+            VectorGCedBasicCrossThreadPersistentWeakCrossThreadPersistentPolicy,
+            vector = VectorGCedBasicCrossThreadPersistentWeakCrossThreadPersistentPolicy::new()
         );
-        VectorGCedBasicCrossThreadPersistentAllocatorWeakCrossThreadPersistentPolicy::reserve_6(
+        VectorGCedBasicCrossThreadPersistentWeakCrossThreadPersistentPolicy::reserve_6(
             &raw mut vector,
             COPY_CTOR_SLOTS,
         );
@@ -6076,7 +5922,7 @@ pub unsafe fn copy_ctor_weak_cross_thread_persistent(heap: *mut Heap) {
             }
         }
         for i in 0..COPY_CTOR_SLOTS {
-            VectorGCedBasicCrossThreadPersistentAllocatorWeakCrossThreadPersistentPolicy::emplace_back_9(
+            VectorGCedBasicCrossThreadPersistentWeakCrossThreadPersistentPolicy::emplace_back_19(
                 &raw mut vector,
                 prototype,
             );
@@ -6111,7 +5957,7 @@ pub unsafe fn copy_ctor_weak_cross_thread_persistent(heap: *mut Heap) {
                 }
             }
         }
-        VectorGCedBasicCrossThreadPersistentAllocatorWeakCrossThreadPersistentPolicy::clear_2(&raw mut vector);
+        VectorGCedBasicCrossThreadPersistentWeakCrossThreadPersistentPolicy::clear_2(&raw mut vector);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::compare::<u32, usize>(
@@ -6197,31 +6043,20 @@ pub static PERSISTENT_TEST_COPY_CTOR_TEST_TEST_INFO: rt::Late<*mut TestInfo> = r
 
 pub unsafe fn start_persistent_test_copy_ctor_test_test_info() {
     *PERSISTENT_TEST_COPY_CTOR_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrPersistentTestCopyCtorTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"PersistentTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"PersistentTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"CopyCtor".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    239,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                239,
+            ))
+            .0,
             get_type_id_persistent_test(),
             SuiteApiResolver::<PersistentTest>::get_set_up_case_or_suite_str(
                 c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
@@ -6231,12 +6066,15 @@ pub unsafe fn start_persistent_test_copy_ctor_test_test_info() {
                 c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
                 239,
             ),
-            UniquePtrPersistentTestCopyCtorTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<PersistentTestCopyCtorTest>>(
-                    TestFactoryImplVtable::<PersistentTestCopyCtorTest>::new_persistent_test_copy_ctor_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrPersistentTestCopyCtorTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<PersistentTestCopyCtorTest>,
+                    UniquePtrPersistentTestCopyCtorTest,
+                >(
+                    TestFactoryImpl::<PersistentTestCopyCtorTest>::new_persistent_test_copy_ctor_test()
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -6245,8 +6083,7 @@ impl PersistentTestCopyCtorTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         PersistentTest::construct(this as *mut PersistentTest);
-        *(this as *mut *const rt::Table) =
-            &raw const PERSISTENT_TEST_COPY_CTOR_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(PERSISTENT_TEST_COPY_CTOR_TEST_VTABLE);
     }
 
     #[inline]
@@ -6312,13 +6149,11 @@ pub unsafe fn move_ctor_persistent(heap: *mut Heap) {
         }
     }
     {
-        let gced = make_garbage_collected::<
-            GCed,
-            MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-            0,
-        >(Heap::get_allocation_handle(heap));
+        let gced = make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+            Heap::get_allocation_handle(heap),
+        );
         rt::object!(
-            p1 = BasicPersistent::<GCed, StrongPersistentPolicy>::construct_g_ced_ptr_g_ced(
+            p1 = BasicPersistent::<GCed, StrongPersistentPolicy>::construct_g_ced_ptr(
                 gced,
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_13_VALUE.p() })
             )
@@ -6472,7 +6307,7 @@ pub unsafe fn move_ctor_persistent(heap: *mut Heap) {
             p1 = BasicPersistent::<DerivedGCed, StrongPersistentPolicy>::construct_derived_g_ced(
                 make_garbage_collected::<
                     DerivedGCed,
-                    MakeGarbageCollectedTraitInternalAllocationDispatcher<DerivedGCed, { CanContainMixins::No as i32 }>,
+                    AllocationDispatcher<DerivedGCed, { CanContainMixins::No as i32 }>,
                     0,
                 >(Heap::get_allocation_handle(heap)),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_517_VALUE.p() })
@@ -6540,7 +6375,7 @@ pub unsafe fn move_ctor_persistent(heap: *mut Heap) {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_derived_g_ced_ptr::<DerivedGCed, GCed>(
+            EqHelper::compare_ptr_ptr::<DerivedGCed, GCed>(
                 &raw mut gtest_ar,
                 c"p1.Get()".as_ptr(),
                 c"p2.Get()".as_ptr(),
@@ -6794,13 +6629,11 @@ pub unsafe fn move_ctor_weak_persistent(heap: *mut Heap) {
         }
     }
     {
-        let gced = make_garbage_collected::<
-            GCed,
-            MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-            0,
-        >(Heap::get_allocation_handle(heap));
+        let gced = make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+            Heap::get_allocation_handle(heap),
+        );
         rt::object!(
-            p1 = BasicPersistent::<GCed, WeakPersistentPolicy>::construct_g_ced_ptr_g_ced(
+            p1 = BasicPersistent::<GCed, WeakPersistentPolicy>::construct_g_ced_ptr(
                 gced,
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_191_VALUE.p() })
             )
@@ -6956,7 +6789,7 @@ pub unsafe fn move_ctor_weak_persistent(heap: *mut Heap) {
             p1 = BasicPersistent::<DerivedGCed, WeakPersistentPolicy>::construct_derived_g_ced(
                 make_garbage_collected::<
                     DerivedGCed,
-                    MakeGarbageCollectedTraitInternalAllocationDispatcher<DerivedGCed, { CanContainMixins::No as i32 }>,
+                    AllocationDispatcher<DerivedGCed, { CanContainMixins::No as i32 }>,
                     0,
                 >(Heap::get_allocation_handle(heap)),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_69_VALUE.p() })
@@ -7026,7 +6859,7 @@ pub unsafe fn move_ctor_weak_persistent(heap: *mut Heap) {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_derived_g_ced_ptr::<DerivedGCed, GCed>(
+            EqHelper::compare_ptr_ptr::<DerivedGCed, GCed>(
                 &raw mut gtest_ar,
                 c"p1.Get()".as_ptr(),
                 c"p2.Get()".as_ptr(),
@@ -7286,11 +7119,9 @@ pub unsafe fn move_ctor_cross_thread_persistent(heap: *mut Heap) {
         }
     }
     {
-        let gced = make_garbage_collected::<
-            GCed,
-            MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-            0,
-        >(Heap::get_allocation_handle(heap));
+        let gced = make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+            Heap::get_allocation_handle(heap),
+        );
         rt::object!(
             p1 = BasicCrossThreadPersistent::<GCed, StrongCrossThreadPersistentPolicy>::construct_g_ced(
                 gced,
@@ -7449,7 +7280,7 @@ pub unsafe fn move_ctor_cross_thread_persistent(heap: *mut Heap) {
             p1 = BasicCrossThreadPersistent::<DerivedGCed, StrongCrossThreadPersistentPolicy>::construct_derived_g_ced(
                 make_garbage_collected::<
                     DerivedGCed,
-                    MakeGarbageCollectedTraitInternalAllocationDispatcher<DerivedGCed, { CanContainMixins::No as i32 }>,
+                    AllocationDispatcher<DerivedGCed, { CanContainMixins::No as i32 }>,
                     0,
                 >(Heap::get_allocation_handle(heap)),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_433_VALUE.p() })
@@ -7519,7 +7350,7 @@ pub unsafe fn move_ctor_cross_thread_persistent(heap: *mut Heap) {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_derived_g_ced_ptr::<DerivedGCed, GCed>(
+            EqHelper::compare_ptr_ptr::<DerivedGCed, GCed>(
                 &raw mut gtest_ar,
                 c"p1.Get()".as_ptr(),
                 c"p2.Get()".as_ptr(),
@@ -7546,7 +7377,7 @@ pub unsafe fn move_ctor_cross_thread_persistent(heap: *mut Heap) {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_derived_g_ced_basic_cross_thread_persistent::<StrongCrossThreadPersistentPolicy>(
+            EqHelper::compare_derived_g_ced::<StrongCrossThreadPersistentPolicy>(
                 &raw mut gtest_ar,
                 c"p1".as_ptr(),
                 c"p2".as_ptr(),
@@ -7783,11 +7614,9 @@ pub unsafe fn move_ctor_weak_cross_thread_persistent(heap: *mut Heap) {
         }
     }
     {
-        let gced = make_garbage_collected::<
-            GCed,
-            MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-            0,
-        >(Heap::get_allocation_handle(heap));
+        let gced = make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+            Heap::get_allocation_handle(heap),
+        );
         rt::object!(
             p1 = BasicCrossThreadPersistent::<GCed, WeakCrossThreadPersistentPolicy>::construct_g_ced(
                 gced,
@@ -7946,7 +7775,7 @@ pub unsafe fn move_ctor_weak_cross_thread_persistent(heap: *mut Heap) {
             p1 = BasicCrossThreadPersistent::<DerivedGCed, WeakCrossThreadPersistentPolicy>::construct_derived_g_ced(
                 make_garbage_collected::<
                     DerivedGCed,
-                    MakeGarbageCollectedTraitInternalAllocationDispatcher<DerivedGCed, { CanContainMixins::No as i32 }>,
+                    AllocationDispatcher<DerivedGCed, { CanContainMixins::No as i32 }>,
                     0,
                 >(Heap::get_allocation_handle(heap)),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_26_VALUE.p() })
@@ -8016,7 +7845,7 @@ pub unsafe fn move_ctor_weak_cross_thread_persistent(heap: *mut Heap) {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_derived_g_ced_ptr::<DerivedGCed, GCed>(
+            EqHelper::compare_ptr_ptr::<DerivedGCed, GCed>(
                 &raw mut gtest_ar,
                 c"p1.Get()".as_ptr(),
                 c"p2.Get()".as_ptr(),
@@ -8043,7 +7872,7 @@ pub unsafe fn move_ctor_weak_cross_thread_persistent(heap: *mut Heap) {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_derived_g_ced_basic_cross_thread_persistent::<WeakCrossThreadPersistentPolicy>(
+            EqHelper::compare_derived_g_ced::<WeakCrossThreadPersistentPolicy>(
                 &raw mut gtest_ar,
                 c"p1".as_ptr(),
                 c"p2".as_ptr(),
@@ -8268,31 +8097,20 @@ pub static PERSISTENT_TEST_MOVE_CTOR_TEST_TEST_INFO: rt::Late<*mut TestInfo> = r
 
 pub unsafe fn start_persistent_test_move_ctor_test_test_info() {
     *PERSISTENT_TEST_MOVE_CTOR_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrPersistentTestMoveCtorTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"PersistentTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"PersistentTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"MoveCtor".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    283,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                283,
+            ))
+            .0,
             get_type_id_persistent_test(),
             SuiteApiResolver::<PersistentTest>::get_set_up_case_or_suite_str(
                 c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
@@ -8302,12 +8120,15 @@ pub unsafe fn start_persistent_test_move_ctor_test_test_info() {
                 c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
                 283,
             ),
-            UniquePtrPersistentTestMoveCtorTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<PersistentTestMoveCtorTest>>(
-                    TestFactoryImplVtable::<PersistentTestMoveCtorTest>::new_persistent_test_move_ctor_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrPersistentTestMoveCtorTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<PersistentTestMoveCtorTest>,
+                    UniquePtrPersistentTestMoveCtorTest,
+                >(
+                    TestFactoryImpl::<PersistentTestMoveCtorTest>::new_persistent_test_move_ctor_test()
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -8316,8 +8137,7 @@ impl PersistentTestMoveCtorTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         PersistentTest::construct(this as *mut PersistentTest);
-        *(this as *mut *const rt::Table) =
-            &raw const PERSISTENT_TEST_MOVE_CTOR_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(PERSISTENT_TEST_MOVE_CTOR_TEST_VTABLE);
     }
 
     #[inline]
@@ -8383,24 +8203,16 @@ pub unsafe fn member_ctor_persistent_member(heap: *mut Heap) {
         }
     }
     {
-        rt::local!(
-            m = BasicMemberGCedStrongMemberTagDijkstraWriteBarrierPolicy_5::construct(make_garbage_collected::<
-                GCed,
-                MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-                0,
-            >(
-                Heap::get_allocation_handle(heap)
-            ))
-        );
+        rt::local!(BasicMember<GCed, StrongMemberTag, DijkstraWriteBarrierPolicy>, m = <BasicMember<GCed, StrongMemberTag, DijkstraWriteBarrierPolicy>>::construct(make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(Heap::get_allocation_handle(heap))));
         rt::object!(BasicPersistent<GCed, StrongPersistentPolicy>, p = BasicPersistent::<GCed, StrongPersistentPolicy>::construct_with_member::<StrongMemberTag, DijkstraWriteBarrierPolicy>(m, SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_202_VALUE.p() })));
         expect_eq_3!(
-            &BasicMemberGCedStrongMemberTagDijkstraWriteBarrierPolicy_5::get(m),
+            &<BasicMember<GCed, StrongMemberTag, DijkstraWriteBarrierPolicy>>::get(m),
             &BasicPersistent::<GCed, StrongPersistentPolicy>::get(p)
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::compare::<
-                BasicMemberGCedStrongMemberTagDijkstraWriteBarrierPolicy_5,
+                BasicMember<GCed, StrongMemberTag, DijkstraWriteBarrierPolicy>,
                 BasicPersistent<GCed, StrongPersistentPolicy>,
             >(&raw mut gtest_ar, c"m".as_ptr(), c"p".as_ptr(), m, p);
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -8492,27 +8304,18 @@ pub unsafe fn member_ctor_persistent_untraced_member(heap: *mut Heap) {
         }
     }
     {
-        rt::local!(
-            m = BasicMemberGCedUntracedMemberTag::construct(make_garbage_collected::<
-                GCed,
-                MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-                0,
-            >(Heap::get_allocation_handle(heap)))
-        );
+        rt::local!(BasicMember<GCed, UntracedMemberTag, NoWriteBarrierPolicy>, m = <BasicMember<GCed, UntracedMemberTag, NoWriteBarrierPolicy>>::construct(make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(Heap::get_allocation_handle(heap))));
         rt::object!(BasicPersistent<GCed, StrongPersistentPolicy>, p = BasicPersistent::<GCed, StrongPersistentPolicy>::construct_with_member::<UntracedMemberTag, NoWriteBarrierPolicy>(m, SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_490_VALUE.p() })));
         expect_eq_3!(
-            &BasicMemberGCedUntracedMemberTag::get(m),
+            &<BasicMember<GCed, UntracedMemberTag, NoWriteBarrierPolicy>>::get(m),
             &BasicPersistent::<GCed, StrongPersistentPolicy>::get(p)
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<BasicMemberGCedUntracedMemberTag, BasicPersistent<GCed, StrongPersistentPolicy>>(
-                &raw mut gtest_ar,
-                c"m".as_ptr(),
-                c"p".as_ptr(),
-                m,
-                p,
-            );
+            EqHelper::compare::<
+                BasicMember<GCed, UntracedMemberTag, NoWriteBarrierPolicy>,
+                BasicPersistent<GCed, StrongPersistentPolicy>,
+            >(&raw mut gtest_ar, c"m".as_ptr(), c"p".as_ptr(), m, p);
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -8602,24 +8405,18 @@ pub unsafe fn member_ctor_persistent_weak_member(heap: *mut Heap) {
         }
     }
     {
-        rt::local!(
-            m = BasicMemberGCedWeakMemberTag_4::construct(make_garbage_collected::<
-                GCed,
-                MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-                0,
-            >(Heap::get_allocation_handle(heap)))
-        );
+        rt::local!(BasicMember<GCed, WeakMemberTag, DijkstraWriteBarrierPolicy>, m = <BasicMember<GCed, WeakMemberTag, DijkstraWriteBarrierPolicy>>::construct(make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(Heap::get_allocation_handle(heap))));
         rt::object!(BasicPersistent<GCed, StrongPersistentPolicy>, p = BasicPersistent::<GCed, StrongPersistentPolicy>::construct_with_member::<WeakMemberTag, DijkstraWriteBarrierPolicy>(m, SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_250_VALUE.p() })));
-        expect_eq_3!(&BasicMemberGCedWeakMemberTag_4::get(m), &BasicPersistent::<GCed, StrongPersistentPolicy>::get(p));
+        expect_eq_3!(
+            &<BasicMember<GCed, WeakMemberTag, DijkstraWriteBarrierPolicy>>::get(m),
+            &BasicPersistent::<GCed, StrongPersistentPolicy>::get(p)
+        );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<BasicMemberGCedWeakMemberTag_4, BasicPersistent<GCed, StrongPersistentPolicy>>(
-                &raw mut gtest_ar,
-                c"m".as_ptr(),
-                c"p".as_ptr(),
-                m,
-                p,
-            );
+            EqHelper::compare::<
+                BasicMember<GCed, WeakMemberTag, DijkstraWriteBarrierPolicy>,
+                BasicPersistent<GCed, StrongPersistentPolicy>,
+            >(&raw mut gtest_ar, c"m".as_ptr(), c"p".as_ptr(), m, p);
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -8709,24 +8506,16 @@ pub unsafe fn member_ctor_weak_persistent_member(heap: *mut Heap) {
         }
     }
     {
-        rt::local!(
-            m = BasicMemberGCedStrongMemberTagDijkstraWriteBarrierPolicy_5::construct(make_garbage_collected::<
-                GCed,
-                MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-                0,
-            >(
-                Heap::get_allocation_handle(heap)
-            ))
-        );
+        rt::local!(BasicMember<GCed, StrongMemberTag, DijkstraWriteBarrierPolicy>, m = <BasicMember<GCed, StrongMemberTag, DijkstraWriteBarrierPolicy>>::construct(make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(Heap::get_allocation_handle(heap))));
         rt::object!(BasicPersistent<GCed, WeakPersistentPolicy>, p = BasicPersistent::<GCed, WeakPersistentPolicy>::construct_with_member::<StrongMemberTag, DijkstraWriteBarrierPolicy>(m, SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_380_VALUE.p() })));
         expect_eq_3!(
-            &BasicMemberGCedStrongMemberTagDijkstraWriteBarrierPolicy_5::get(m),
+            &<BasicMember<GCed, StrongMemberTag, DijkstraWriteBarrierPolicy>>::get(m),
             &BasicPersistent::<GCed, WeakPersistentPolicy>::get(p)
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::compare::<
-                BasicMemberGCedStrongMemberTagDijkstraWriteBarrierPolicy_5,
+                BasicMember<GCed, StrongMemberTag, DijkstraWriteBarrierPolicy>,
                 BasicPersistent<GCed, WeakPersistentPolicy>,
             >(&raw mut gtest_ar, c"m".as_ptr(), c"p".as_ptr(), m, p);
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -8818,24 +8607,18 @@ pub unsafe fn member_ctor_weak_persistent_untraced_member(heap: *mut Heap) {
         }
     }
     {
-        rt::local!(
-            m = BasicMemberGCedUntracedMemberTag::construct(make_garbage_collected::<
-                GCed,
-                MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-                0,
-            >(Heap::get_allocation_handle(heap)))
-        );
+        rt::local!(BasicMember<GCed, UntracedMemberTag, NoWriteBarrierPolicy>, m = <BasicMember<GCed, UntracedMemberTag, NoWriteBarrierPolicy>>::construct(make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(Heap::get_allocation_handle(heap))));
         rt::object!(BasicPersistent<GCed, WeakPersistentPolicy>, p = BasicPersistent::<GCed, WeakPersistentPolicy>::construct_with_member::<UntracedMemberTag, NoWriteBarrierPolicy>(m, SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_554_VALUE.p() })));
-        expect_eq_3!(&BasicMemberGCedUntracedMemberTag::get(m), &BasicPersistent::<GCed, WeakPersistentPolicy>::get(p));
+        expect_eq_3!(
+            &<BasicMember<GCed, UntracedMemberTag, NoWriteBarrierPolicy>>::get(m),
+            &BasicPersistent::<GCed, WeakPersistentPolicy>::get(p)
+        );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<BasicMemberGCedUntracedMemberTag, BasicPersistent<GCed, WeakPersistentPolicy>>(
-                &raw mut gtest_ar,
-                c"m".as_ptr(),
-                c"p".as_ptr(),
-                m,
-                p,
-            );
+            EqHelper::compare::<
+                BasicMember<GCed, UntracedMemberTag, NoWriteBarrierPolicy>,
+                BasicPersistent<GCed, WeakPersistentPolicy>,
+            >(&raw mut gtest_ar, c"m".as_ptr(), c"p".as_ptr(), m, p);
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -8925,24 +8708,18 @@ pub unsafe fn member_ctor_weak_persistent_weak_member(heap: *mut Heap) {
         }
     }
     {
-        rt::local!(
-            m = BasicMemberGCedWeakMemberTag_4::construct(make_garbage_collected::<
-                GCed,
-                MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-                0,
-            >(Heap::get_allocation_handle(heap)))
-        );
+        rt::local!(BasicMember<GCed, WeakMemberTag, DijkstraWriteBarrierPolicy>, m = <BasicMember<GCed, WeakMemberTag, DijkstraWriteBarrierPolicy>>::construct(make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(Heap::get_allocation_handle(heap))));
         rt::object!(BasicPersistent<GCed, WeakPersistentPolicy>, p = BasicPersistent::<GCed, WeakPersistentPolicy>::construct_with_member::<WeakMemberTag, DijkstraWriteBarrierPolicy>(m, SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_281_VALUE.p() })));
-        expect_eq_3!(&BasicMemberGCedWeakMemberTag_4::get(m), &BasicPersistent::<GCed, WeakPersistentPolicy>::get(p));
+        expect_eq_3!(
+            &<BasicMember<GCed, WeakMemberTag, DijkstraWriteBarrierPolicy>>::get(m),
+            &BasicPersistent::<GCed, WeakPersistentPolicy>::get(p)
+        );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<BasicMemberGCedWeakMemberTag_4, BasicPersistent<GCed, WeakPersistentPolicy>>(
-                &raw mut gtest_ar,
-                c"m".as_ptr(),
-                c"p".as_ptr(),
-                m,
-                p,
-            );
+            EqHelper::compare::<
+                BasicMember<GCed, WeakMemberTag, DijkstraWriteBarrierPolicy>,
+                BasicPersistent<GCed, WeakPersistentPolicy>,
+            >(&raw mut gtest_ar, c"m".as_ptr(), c"p".as_ptr(), m, p);
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -9033,27 +8810,19 @@ pub unsafe fn member_ctor_cross_thread_persistent_member(heap: *mut Heap) {
         }
     }
     {
-        rt::local!(
-            m = BasicMemberGCedStrongMemberTagDijkstraWriteBarrierPolicy_5::construct(make_garbage_collected::<
-                GCed,
-                MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-                0,
-            >(
-                Heap::get_allocation_handle(heap)
-            ))
-        );
+        rt::local!(BasicMember<GCed, StrongMemberTag, DijkstraWriteBarrierPolicy>, m = <BasicMember<GCed, StrongMemberTag, DijkstraWriteBarrierPolicy>>::construct(make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(Heap::get_allocation_handle(heap))));
         rt::object!(BasicCrossThreadPersistent<GCed, StrongCrossThreadPersistentPolicy>, p = BasicCrossThreadPersistent::<GCed, StrongCrossThreadPersistentPolicy>::construct_with_member::<StrongMemberTag, DijkstraWriteBarrierPolicy>({
-            rt::local!(v = BasicMemberGCedStrongMemberTagDijkstraWriteBarrierPolicy_5::construct_copy(m));
+            rt::local!(BasicMember<GCed, StrongMemberTag, DijkstraWriteBarrierPolicy>, v = <BasicMember<GCed, StrongMemberTag, DijkstraWriteBarrierPolicy>>::construct_copy(m));
             *v
         }, SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_394_VALUE.p() })));
         expect_eq_3!(
-            &BasicMemberGCedStrongMemberTagDijkstraWriteBarrierPolicy_5::get(m),
+            &<BasicMember<GCed, StrongMemberTag, DijkstraWriteBarrierPolicy>>::get(m),
             &BasicCrossThreadPersistent::<GCed, StrongCrossThreadPersistentPolicy>::get(p)
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::compare::<
-                BasicMemberGCedStrongMemberTagDijkstraWriteBarrierPolicy_5,
+                BasicMember<GCed, StrongMemberTag, DijkstraWriteBarrierPolicy>,
                 BasicCrossThreadPersistent<GCed, StrongCrossThreadPersistentPolicy>,
             >(&raw mut gtest_ar, c"m".as_ptr(), c"p".as_ptr(), m, p);
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -9148,25 +8917,19 @@ pub unsafe fn member_ctor_cross_thread_persistent_untraced_member(heap: *mut Hea
         }
     }
     {
-        rt::local!(
-            m = BasicMemberGCedUntracedMemberTag::construct(make_garbage_collected::<
-                GCed,
-                MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-                0,
-            >(Heap::get_allocation_handle(heap)))
-        );
+        rt::local!(BasicMember<GCed, UntracedMemberTag, NoWriteBarrierPolicy>, m = <BasicMember<GCed, UntracedMemberTag, NoWriteBarrierPolicy>>::construct(make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(Heap::get_allocation_handle(heap))));
         rt::object!(BasicCrossThreadPersistent<GCed, StrongCrossThreadPersistentPolicy>, p = BasicCrossThreadPersistent::<GCed, StrongCrossThreadPersistentPolicy>::construct_with_member::<UntracedMemberTag, NoWriteBarrierPolicy>({
-            rt::local!(v = BasicMemberGCedUntracedMemberTag::construct_copy(m));
+            rt::local!(BasicMember<GCed, UntracedMemberTag, NoWriteBarrierPolicy>, v = <BasicMember<GCed, UntracedMemberTag, NoWriteBarrierPolicy>>::construct_copy(m));
             *v
         }, SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_224_VALUE.p() })));
         expect_eq_3!(
-            &BasicMemberGCedUntracedMemberTag::get(m),
+            &<BasicMember<GCed, UntracedMemberTag, NoWriteBarrierPolicy>>::get(m),
             &BasicCrossThreadPersistent::<GCed, StrongCrossThreadPersistentPolicy>::get(p)
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::compare::<
-                BasicMemberGCedUntracedMemberTag,
+                BasicMember<GCed, UntracedMemberTag, NoWriteBarrierPolicy>,
                 BasicCrossThreadPersistent<GCed, StrongCrossThreadPersistentPolicy>,
             >(&raw mut gtest_ar, c"m".as_ptr(), c"p".as_ptr(), m, p);
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -9261,25 +9024,19 @@ pub unsafe fn member_ctor_cross_thread_persistent_weak_member(heap: *mut Heap) {
         }
     }
     {
-        rt::local!(
-            m = BasicMemberGCedWeakMemberTag_4::construct(make_garbage_collected::<
-                GCed,
-                MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-                0,
-            >(Heap::get_allocation_handle(heap)))
-        );
+        rt::local!(BasicMember<GCed, WeakMemberTag, DijkstraWriteBarrierPolicy>, m = <BasicMember<GCed, WeakMemberTag, DijkstraWriteBarrierPolicy>>::construct(make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(Heap::get_allocation_handle(heap))));
         rt::object!(BasicCrossThreadPersistent<GCed, StrongCrossThreadPersistentPolicy>, p = BasicCrossThreadPersistent::<GCed, StrongCrossThreadPersistentPolicy>::construct_with_member::<WeakMemberTag, DijkstraWriteBarrierPolicy>({
-            rt::local!(v = BasicMemberGCedWeakMemberTag_4::construct_copy(m));
+            rt::local!(BasicMember<GCed, WeakMemberTag, DijkstraWriteBarrierPolicy>, v = <BasicMember<GCed, WeakMemberTag, DijkstraWriteBarrierPolicy>>::construct_copy(m));
             *v
         }, SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_72_VALUE.p() })));
         expect_eq_3!(
-            &BasicMemberGCedWeakMemberTag_4::get(m),
+            &<BasicMember<GCed, WeakMemberTag, DijkstraWriteBarrierPolicy>>::get(m),
             &BasicCrossThreadPersistent::<GCed, StrongCrossThreadPersistentPolicy>::get(p)
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::compare::<
-                BasicMemberGCedWeakMemberTag_4,
+                BasicMember<GCed, WeakMemberTag, DijkstraWriteBarrierPolicy>,
                 BasicCrossThreadPersistent<GCed, StrongCrossThreadPersistentPolicy>,
             >(&raw mut gtest_ar, c"m".as_ptr(), c"p".as_ptr(), m, p);
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -9374,27 +9131,19 @@ pub unsafe fn member_ctor_weak_cross_thread_persistent_member(heap: *mut Heap) {
         }
     }
     {
-        rt::local!(
-            m = BasicMemberGCedStrongMemberTagDijkstraWriteBarrierPolicy_5::construct(make_garbage_collected::<
-                GCed,
-                MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-                0,
-            >(
-                Heap::get_allocation_handle(heap)
-            ))
-        );
+        rt::local!(BasicMember<GCed, StrongMemberTag, DijkstraWriteBarrierPolicy>, m = <BasicMember<GCed, StrongMemberTag, DijkstraWriteBarrierPolicy>>::construct(make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(Heap::get_allocation_handle(heap))));
         rt::object!(BasicCrossThreadPersistent<GCed, WeakCrossThreadPersistentPolicy>, p = BasicCrossThreadPersistent::<GCed, WeakCrossThreadPersistentPolicy>::construct_with_member::<StrongMemberTag, DijkstraWriteBarrierPolicy>({
-            rt::local!(v = BasicMemberGCedStrongMemberTagDijkstraWriteBarrierPolicy_5::construct_copy(m));
+            rt::local!(BasicMember<GCed, StrongMemberTag, DijkstraWriteBarrierPolicy>, v = <BasicMember<GCed, StrongMemberTag, DijkstraWriteBarrierPolicy>>::construct_copy(m));
             *v
         }, SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_166_VALUE.p() })));
         expect_eq_3!(
-            &BasicMemberGCedStrongMemberTagDijkstraWriteBarrierPolicy_5::get(m),
+            &<BasicMember<GCed, StrongMemberTag, DijkstraWriteBarrierPolicy>>::get(m),
             &BasicCrossThreadPersistent::<GCed, WeakCrossThreadPersistentPolicy>::get(p)
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::compare::<
-                BasicMemberGCedStrongMemberTagDijkstraWriteBarrierPolicy_5,
+                BasicMember<GCed, StrongMemberTag, DijkstraWriteBarrierPolicy>,
                 BasicCrossThreadPersistent<GCed, WeakCrossThreadPersistentPolicy>,
             >(&raw mut gtest_ar, c"m".as_ptr(), c"p".as_ptr(), m, p);
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -9489,25 +9238,19 @@ pub unsafe fn member_ctor_weak_cross_thread_persistent_untraced_member(heap: *mu
         }
     }
     {
-        rt::local!(
-            m = BasicMemberGCedUntracedMemberTag::construct(make_garbage_collected::<
-                GCed,
-                MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-                0,
-            >(Heap::get_allocation_handle(heap)))
-        );
+        rt::local!(BasicMember<GCed, UntracedMemberTag, NoWriteBarrierPolicy>, m = <BasicMember<GCed, UntracedMemberTag, NoWriteBarrierPolicy>>::construct(make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(Heap::get_allocation_handle(heap))));
         rt::object!(BasicCrossThreadPersistent<GCed, WeakCrossThreadPersistentPolicy>, p = BasicCrossThreadPersistent::<GCed, WeakCrossThreadPersistentPolicy>::construct_with_member::<UntracedMemberTag, NoWriteBarrierPolicy>({
-            rt::local!(v = BasicMemberGCedUntracedMemberTag::construct_copy(m));
+            rt::local!(BasicMember<GCed, UntracedMemberTag, NoWriteBarrierPolicy>, v = <BasicMember<GCed, UntracedMemberTag, NoWriteBarrierPolicy>>::construct_copy(m));
             *v
         }, SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_535_VALUE.p() })));
         expect_eq_3!(
-            &BasicMemberGCedUntracedMemberTag::get(m),
+            &<BasicMember<GCed, UntracedMemberTag, NoWriteBarrierPolicy>>::get(m),
             &BasicCrossThreadPersistent::<GCed, WeakCrossThreadPersistentPolicy>::get(p)
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::compare::<
-                BasicMemberGCedUntracedMemberTag,
+                BasicMember<GCed, UntracedMemberTag, NoWriteBarrierPolicy>,
                 BasicCrossThreadPersistent<GCed, WeakCrossThreadPersistentPolicy>,
             >(&raw mut gtest_ar, c"m".as_ptr(), c"p".as_ptr(), m, p);
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -9602,25 +9345,19 @@ pub unsafe fn member_ctor_weak_cross_thread_persistent_weak_member(heap: *mut He
         }
     }
     {
-        rt::local!(
-            m = BasicMemberGCedWeakMemberTag_4::construct(make_garbage_collected::<
-                GCed,
-                MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-                0,
-            >(Heap::get_allocation_handle(heap)))
-        );
+        rt::local!(BasicMember<GCed, WeakMemberTag, DijkstraWriteBarrierPolicy>, m = <BasicMember<GCed, WeakMemberTag, DijkstraWriteBarrierPolicy>>::construct(make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(Heap::get_allocation_handle(heap))));
         rt::object!(BasicCrossThreadPersistent<GCed, WeakCrossThreadPersistentPolicy>, p = BasicCrossThreadPersistent::<GCed, WeakCrossThreadPersistentPolicy>::construct_with_member::<WeakMemberTag, DijkstraWriteBarrierPolicy>({
-            rt::local!(v = BasicMemberGCedWeakMemberTag_4::construct_copy(m));
+            rt::local!(BasicMember<GCed, WeakMemberTag, DijkstraWriteBarrierPolicy>, v = <BasicMember<GCed, WeakMemberTag, DijkstraWriteBarrierPolicy>>::construct_copy(m));
             *v
         }, SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_146_VALUE.p() })));
         expect_eq_3!(
-            &BasicMemberGCedWeakMemberTag_4::get(m),
+            &<BasicMember<GCed, WeakMemberTag, DijkstraWriteBarrierPolicy>>::get(m),
             &BasicCrossThreadPersistent::<GCed, WeakCrossThreadPersistentPolicy>::get(p)
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::compare::<
-                BasicMemberGCedWeakMemberTag_4,
+                BasicMember<GCed, WeakMemberTag, DijkstraWriteBarrierPolicy>,
                 BasicCrossThreadPersistent<GCed, WeakCrossThreadPersistentPolicy>,
             >(&raw mut gtest_ar, c"m".as_ptr(), c"p".as_ptr(), m, p);
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -9711,31 +9448,20 @@ pub static PERSISTENT_TEST_MEMBER_CTOR_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_persistent_test_member_ctor_test_test_info() {
     *PERSISTENT_TEST_MEMBER_CTOR_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrPersistentTestMemberCtorTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"PersistentTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"PersistentTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"MemberCtor".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    306,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                306,
+            ))
+            .0,
             get_type_id_persistent_test(),
             SuiteApiResolver::<PersistentTest>::get_set_up_case_or_suite_str(
                 c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
@@ -9745,12 +9471,15 @@ pub unsafe fn start_persistent_test_member_ctor_test_test_info() {
                 c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
                 306,
             ),
-            UniquePtrPersistentTestMemberCtorTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<PersistentTestMemberCtorTest>>(
-                    TestFactoryImplVtable::<PersistentTestMemberCtorTest>::new_persistent_test_member_ctor_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrPersistentTestMemberCtorTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<PersistentTestMemberCtorTest>,
+                    UniquePtrPersistentTestMemberCtorTest,
+                >(
+                    TestFactoryImpl::<PersistentTestMemberCtorTest>::new_persistent_test_member_ctor_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -9759,8 +9488,7 @@ impl PersistentTestMemberCtorTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         PersistentTest::construct(this as *mut PersistentTest);
-        *(this as *mut *const rt::Table) =
-            &raw const PERSISTENT_TEST_MEMBER_CTOR_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(PERSISTENT_TEST_MEMBER_CTOR_TEST_VTABLE);
     }
 
     #[inline]
@@ -9796,22 +9524,41 @@ pub static PERSISTENT_TEST_MEMBER_CTOR_TEST_VTABLE: rt::Const<(rt::VTable<Persis
     },));
 
 pub unsafe fn null_state_assignment_persistent(heap: *mut Heap) {
-    expect_eq_3!(
-        &0,
-        &PersistentRegionBase::nodes_in_use(
-            get_region::<PersistentRegion, PersistentRegionTraitPersistent>(heap) as *const PersistentRegionBase
-        ),
-        c"GetRegion<PersistentType>(heap).NodesInUse()",
-        c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc"
-    );
+    {
+        let mut gtest_ar = rt::room!(AssertionResult);
+        EqHelper::compare::<u32, usize>(
+            &raw mut gtest_ar,
+            c"0u".as_ptr(),
+            c"GetRegion<PersistentType>(heap).NodesInUse()".as_ptr(),
+            &0,
+            &PersistentRegionBase::nodes_in_use(
+                get_region::<PersistentRegion, PersistentRegionTraitPersistent>(heap) as *const PersistentRegionBase
+            ),
+        );
+        let _gtest_ar = rt::guard(&raw mut gtest_ar);
+        if !AssertionResult::to_bool(&raw const gtest_ar) {
+            {
+                rt::temp!(t, Message);
+                rt::temp!(t_2, AssertHelper);
+                Message::construct(t.p());
+                let a = t.live() as *const Message;
+                AssertHelper::construct(
+                    t_2.p(),
+                    TestPartResultType::NonFatalFailure,
+                    c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
+                    324,
+                    AssertionResult::failure_message(&raw const gtest_ar),
+                );
+                AssertHelper::assign(t_2.live(), a);
+            }
+        }
+    }
     {
         rt::object!(
-            p = BasicPersistent::<GCed, StrongPersistentPolicy>::construct_g_ced_ptr_g_ced(
-                make_garbage_collected::<
-                    GCed,
-                    MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-                    0,
-                >(Heap::get_allocation_handle(heap)),
+            p = BasicPersistent::<GCed, StrongPersistentPolicy>::construct_g_ced_ptr(
+                make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+                    Heap::get_allocation_handle(heap)
+                ),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_243_VALUE.p() })
             )
         );
@@ -9904,12 +9651,10 @@ pub unsafe fn null_state_assignment_persistent(heap: *mut Heap) {
     }
     {
         rt::object!(
-            p = BasicPersistent::<GCed, StrongPersistentPolicy>::construct_g_ced_ptr_g_ced(
-                make_garbage_collected::<
-                    GCed,
-                    MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-                    0,
-                >(Heap::get_allocation_handle(heap)),
+            p = BasicPersistent::<GCed, StrongPersistentPolicy>::construct_g_ced_ptr(
+                make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+                    Heap::get_allocation_handle(heap)
+                ),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_523_VALUE.p() })
             )
         );
@@ -10029,12 +9774,10 @@ pub unsafe fn null_state_assignment_persistent(heap: *mut Heap) {
     }
     {
         rt::object!(
-            p = BasicPersistent::<GCed, StrongPersistentPolicy>::construct_g_ced_ptr_g_ced(
-                make_garbage_collected::<
-                    GCed,
-                    MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-                    0,
-                >(Heap::get_allocation_handle(heap)),
+            p = BasicPersistent::<GCed, StrongPersistentPolicy>::construct_g_ced_ptr(
+                make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+                    Heap::get_allocation_handle(heap)
+                ),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_392_VALUE.p() })
             )
         );
@@ -10128,22 +9871,41 @@ pub unsafe fn null_state_assignment_persistent(heap: *mut Heap) {
 }
 
 pub unsafe fn null_state_assignment_weak_persistent(heap: *mut Heap) {
-    expect_eq_3!(
-        &0,
-        &PersistentRegionBase::nodes_in_use(
-            get_region::<PersistentRegion, PersistentRegionTraitWeakPersistent>(heap) as *const PersistentRegionBase
-        ),
-        c"GetRegion<PersistentType>(heap).NodesInUse()",
-        c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc"
-    );
+    {
+        let mut gtest_ar = rt::room!(AssertionResult);
+        EqHelper::compare::<u32, usize>(
+            &raw mut gtest_ar,
+            c"0u".as_ptr(),
+            c"GetRegion<PersistentType>(heap).NodesInUse()".as_ptr(),
+            &0,
+            &PersistentRegionBase::nodes_in_use(get_region::<PersistentRegion, PersistentRegionTraitWeakPersistent>(
+                heap,
+            ) as *const PersistentRegionBase),
+        );
+        let _gtest_ar = rt::guard(&raw mut gtest_ar);
+        if !AssertionResult::to_bool(&raw const gtest_ar) {
+            {
+                rt::temp!(t, Message);
+                rt::temp!(t_2, AssertHelper);
+                Message::construct(t.p());
+                let a = t.live() as *const Message;
+                AssertHelper::construct(
+                    t_2.p(),
+                    TestPartResultType::NonFatalFailure,
+                    c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
+                    324,
+                    AssertionResult::failure_message(&raw const gtest_ar),
+                );
+                AssertHelper::assign(t_2.live(), a);
+            }
+        }
+    }
     {
         rt::object!(
-            p = BasicPersistent::<GCed, WeakPersistentPolicy>::construct_g_ced_ptr_g_ced(
-                make_garbage_collected::<
-                    GCed,
-                    MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-                    0,
-                >(Heap::get_allocation_handle(heap)),
+            p = BasicPersistent::<GCed, WeakPersistentPolicy>::construct_g_ced_ptr(
+                make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+                    Heap::get_allocation_handle(heap)
+                ),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_186_VALUE.p() })
             )
         );
@@ -10238,12 +10000,10 @@ pub unsafe fn null_state_assignment_weak_persistent(heap: *mut Heap) {
     }
     {
         rt::object!(
-            p = BasicPersistent::<GCed, WeakPersistentPolicy>::construct_g_ced_ptr_g_ced(
-                make_garbage_collected::<
-                    GCed,
-                    MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-                    0,
-                >(Heap::get_allocation_handle(heap)),
+            p = BasicPersistent::<GCed, WeakPersistentPolicy>::construct_g_ced_ptr(
+                make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+                    Heap::get_allocation_handle(heap)
+                ),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_43_VALUE.p() })
             )
         );
@@ -10365,12 +10125,10 @@ pub unsafe fn null_state_assignment_weak_persistent(heap: *mut Heap) {
     }
     {
         rt::object!(
-            p = BasicPersistent::<GCed, WeakPersistentPolicy>::construct_g_ced_ptr_g_ced(
-                make_garbage_collected::<
-                    GCed,
-                    MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-                    0,
-                >(Heap::get_allocation_handle(heap)),
+            p = BasicPersistent::<GCed, WeakPersistentPolicy>::construct_g_ced_ptr(
+                make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+                    Heap::get_allocation_handle(heap)
+                ),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_348_VALUE.p() })
             )
         );
@@ -10466,23 +10224,42 @@ pub unsafe fn null_state_assignment_weak_persistent(heap: *mut Heap) {
 }
 
 pub unsafe fn null_state_assignment_cross_thread_persistent(heap: *mut Heap) {
-    expect_eq_3!(
-        &0,
-        &CrossThreadPersistentRegion::nodes_in_use(get_region::<
-            CrossThreadPersistentRegion,
-            PersistentRegionTraitCrossThreadPersistent,
-        >(heap)),
-        c"GetRegion<PersistentType>(heap).NodesInUse()",
-        c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc"
-    );
+    {
+        let mut gtest_ar = rt::room!(AssertionResult);
+        EqHelper::compare::<u32, usize>(
+            &raw mut gtest_ar,
+            c"0u".as_ptr(),
+            c"GetRegion<PersistentType>(heap).NodesInUse()".as_ptr(),
+            &0,
+            &CrossThreadPersistentRegion::nodes_in_use(get_region::<
+                CrossThreadPersistentRegion,
+                PersistentRegionTraitCrossThreadPersistent,
+            >(heap)),
+        );
+        let _gtest_ar = rt::guard(&raw mut gtest_ar);
+        if !AssertionResult::to_bool(&raw const gtest_ar) {
+            {
+                rt::temp!(t, Message);
+                rt::temp!(t_2, AssertHelper);
+                Message::construct(t.p());
+                let a = t.live() as *const Message;
+                AssertHelper::construct(
+                    t_2.p(),
+                    TestPartResultType::NonFatalFailure,
+                    c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
+                    324,
+                    AssertionResult::failure_message(&raw const gtest_ar),
+                );
+                AssertHelper::assign(t_2.live(), a);
+            }
+        }
+    }
     {
         rt::object!(
             p = BasicCrossThreadPersistent::<GCed, StrongCrossThreadPersistentPolicy>::construct_g_ced(
-                make_garbage_collected::<
-                    GCed,
-                    MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-                    0,
-                >(Heap::get_allocation_handle(heap)),
+                make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+                    Heap::get_allocation_handle(heap)
+                ),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_16_VALUE.p() })
             )
         );
@@ -10581,11 +10358,9 @@ pub unsafe fn null_state_assignment_cross_thread_persistent(heap: *mut Heap) {
     {
         rt::object!(
             p = BasicCrossThreadPersistent::<GCed, StrongCrossThreadPersistentPolicy>::construct_g_ced(
-                make_garbage_collected::<
-                    GCed,
-                    MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-                    0,
-                >(Heap::get_allocation_handle(heap)),
+                make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+                    Heap::get_allocation_handle(heap)
+                ),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_222_VALUE.p() })
             )
         );
@@ -10711,11 +10486,9 @@ pub unsafe fn null_state_assignment_cross_thread_persistent(heap: *mut Heap) {
     {
         rt::object!(
             p = BasicCrossThreadPersistent::<GCed, StrongCrossThreadPersistentPolicy>::construct_g_ced(
-                make_garbage_collected::<
-                    GCed,
-                    MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-                    0,
-                >(Heap::get_allocation_handle(heap)),
+                make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+                    Heap::get_allocation_handle(heap)
+                ),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_6_VALUE.p() })
             )
         );
@@ -10814,23 +10587,42 @@ pub unsafe fn null_state_assignment_cross_thread_persistent(heap: *mut Heap) {
 }
 
 pub unsafe fn null_state_assignment_weak_cross_thread_persistent(heap: *mut Heap) {
-    expect_eq_3!(
-        &0,
-        &CrossThreadPersistentRegion::nodes_in_use(get_region::<
-            CrossThreadPersistentRegion,
-            PersistentRegionTraitWeakCrossThreadPersistent,
-        >(heap)),
-        c"GetRegion<PersistentType>(heap).NodesInUse()",
-        c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc"
-    );
+    {
+        let mut gtest_ar = rt::room!(AssertionResult);
+        EqHelper::compare::<u32, usize>(
+            &raw mut gtest_ar,
+            c"0u".as_ptr(),
+            c"GetRegion<PersistentType>(heap).NodesInUse()".as_ptr(),
+            &0,
+            &CrossThreadPersistentRegion::nodes_in_use(get_region::<
+                CrossThreadPersistentRegion,
+                PersistentRegionTraitWeakCrossThreadPersistent,
+            >(heap)),
+        );
+        let _gtest_ar = rt::guard(&raw mut gtest_ar);
+        if !AssertionResult::to_bool(&raw const gtest_ar) {
+            {
+                rt::temp!(t, Message);
+                rt::temp!(t_2, AssertHelper);
+                Message::construct(t.p());
+                let a = t.live() as *const Message;
+                AssertHelper::construct(
+                    t_2.p(),
+                    TestPartResultType::NonFatalFailure,
+                    c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
+                    324,
+                    AssertionResult::failure_message(&raw const gtest_ar),
+                );
+                AssertHelper::assign(t_2.live(), a);
+            }
+        }
+    }
     {
         rt::object!(
             p = BasicCrossThreadPersistent::<GCed, WeakCrossThreadPersistentPolicy>::construct_g_ced(
-                make_garbage_collected::<
-                    GCed,
-                    MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-                    0,
-                >(Heap::get_allocation_handle(heap)),
+                make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+                    Heap::get_allocation_handle(heap)
+                ),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_279_VALUE.p() })
             )
         );
@@ -10929,11 +10721,9 @@ pub unsafe fn null_state_assignment_weak_cross_thread_persistent(heap: *mut Heap
     {
         rt::object!(
             p = BasicCrossThreadPersistent::<GCed, WeakCrossThreadPersistentPolicy>::construct_g_ced(
-                make_garbage_collected::<
-                    GCed,
-                    MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-                    0,
-                >(Heap::get_allocation_handle(heap)),
+                make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+                    Heap::get_allocation_handle(heap)
+                ),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_455_VALUE.p() })
             )
         );
@@ -11059,11 +10849,9 @@ pub unsafe fn null_state_assignment_weak_cross_thread_persistent(heap: *mut Heap
     {
         rt::object!(
             p = BasicCrossThreadPersistent::<GCed, WeakCrossThreadPersistentPolicy>::construct_g_ced(
-                make_garbage_collected::<
-                    GCed,
-                    MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-                    0,
-                >(Heap::get_allocation_handle(heap)),
+                make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+                    Heap::get_allocation_handle(heap)
+                ),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_492_VALUE.p() })
             )
         );
@@ -11181,45 +10969,7 @@ pub static PERSISTENT_TEST_NULL_STATE_ASSIGNMENT_TEST_TEST_INFO: rt::Late<*mut T
 
 pub unsafe fn start_persistent_test_null_state_assignment_test_test_info() {
     *PERSISTENT_TEST_NULL_STATE_ASSIGNMENT_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrPersistentTestNullStateAssignmentTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"PersistentTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"NullStateAssignment".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    352,
-                );
-                t_2.live()
-            },
-            get_type_id_persistent_test(),
-            SuiteApiResolver::<PersistentTest>::get_set_up_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
-                352,
-            ),
-            SuiteApiResolver::<PersistentTest>::get_tear_down_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
-                352,
-            ),
-            UniquePtrPersistentTestNullStateAssignmentTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<PersistentTestNullStateAssignmentTest>>(TestFactoryImplVtable::<PersistentTestNullStateAssignmentTest>::new_persistent_test_null_state_assignment_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"PersistentTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NullStateAssignment".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 352)).0, get_type_id_persistent_test(), SuiteApiResolver::<PersistentTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(), 352), SuiteApiResolver::<PersistentTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(), 352), UniquePtrPersistentTestNullStateAssignmentTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<PersistentTestNullStateAssignmentTest>, UniquePtrPersistentTestNullStateAssignmentTest>(TestFactoryImpl::<PersistentTestNullStateAssignmentTest>::new_persistent_test_null_state_assignment_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -11227,8 +10977,7 @@ impl PersistentTestNullStateAssignmentTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         PersistentTest::construct(this as *mut PersistentTest);
-        *(this as *mut *const rt::Table) =
-            &raw const PERSISTENT_TEST_NULL_STATE_ASSIGNMENT_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(PERSISTENT_TEST_NULL_STATE_ASSIGNMENT_TEST_VTABLE);
     }
 
     #[inline]
@@ -11294,11 +11043,9 @@ pub unsafe fn raw_assignment_persistent(heap: *mut Heap) {
             }
         }
     }
-    let gced = make_garbage_collected::<
-        GCed,
-        MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-        0,
-    >(Heap::get_allocation_handle(heap));
+    let gced = make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+        Heap::get_allocation_handle(heap),
+    );
     {
         rt::scoped!(BasicPersistent<GCed, StrongPersistentPolicy>, p = BasicPersistent::<GCed, StrongPersistentPolicy>::new(SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_171_VALUE.p() })));
         {
@@ -11575,11 +11322,9 @@ pub unsafe fn raw_assignment_weak_persistent(heap: *mut Heap) {
             }
         }
     }
-    let gced = make_garbage_collected::<
-        GCed,
-        MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-        0,
-    >(Heap::get_allocation_handle(heap));
+    let gced = make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+        Heap::get_allocation_handle(heap),
+    );
     {
         rt::scoped!(BasicPersistent<GCed, WeakPersistentPolicy>, p = BasicPersistent::<GCed, WeakPersistentPolicy>::new(SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_199_VALUE.p() })));
         {
@@ -11861,11 +11606,9 @@ pub unsafe fn raw_assignment_cross_thread_persistent(heap: *mut Heap) {
             }
         }
     }
-    let gced = make_garbage_collected::<
-        GCed,
-        MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-        0,
-    >(Heap::get_allocation_handle(heap));
+    let gced = make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+        Heap::get_allocation_handle(heap),
+    );
     {
         rt::scoped!(BasicCrossThreadPersistent<GCed, StrongCrossThreadPersistentPolicy>, p = BasicCrossThreadPersistent::<GCed, StrongCrossThreadPersistentPolicy>::new(SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_265_VALUE.p() })));
         {
@@ -12149,11 +11892,9 @@ pub unsafe fn raw_assignment_weak_cross_thread_persistent(heap: *mut Heap) {
             }
         }
     }
-    let gced = make_garbage_collected::<
-        GCed,
-        MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-        0,
-    >(Heap::get_allocation_handle(heap));
+    let gced = make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+        Heap::get_allocation_handle(heap),
+    );
     {
         rt::scoped!(BasicCrossThreadPersistent<GCed, WeakCrossThreadPersistentPolicy>, p = BasicCrossThreadPersistent::<GCed, WeakCrossThreadPersistentPolicy>::new(SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_134_VALUE.p() })));
         {
@@ -12426,31 +12167,20 @@ pub static PERSISTENT_TEST_RAW_ASSIGNMENT_TEST_TEST_INFO: rt::Late<*mut TestInfo
 
 pub unsafe fn start_persistent_test_raw_assignment_test_test_info() {
     *PERSISTENT_TEST_RAW_ASSIGNMENT_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrPersistentTestRawAssignmentTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"PersistentTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"PersistentTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"RawAssignment".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    382,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                382,
+            ))
+            .0,
             get_type_id_persistent_test(),
             SuiteApiResolver::<PersistentTest>::get_set_up_case_or_suite_str(
                 c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
@@ -12460,12 +12190,15 @@ pub unsafe fn start_persistent_test_raw_assignment_test_test_info() {
                 c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
                 382,
             ),
-            UniquePtrPersistentTestRawAssignmentTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<PersistentTestRawAssignmentTest>>(
-                    TestFactoryImplVtable::<PersistentTestRawAssignmentTest>::new_persistent_test_raw_assignment_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrPersistentTestRawAssignmentTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<PersistentTestRawAssignmentTest>,
+                    UniquePtrPersistentTestRawAssignmentTest,
+                >(
+                    TestFactoryImpl::<PersistentTestRawAssignmentTest>::new_persistent_test_raw_assignment_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -12474,8 +12207,7 @@ impl PersistentTestRawAssignmentTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         PersistentTest::construct(this as *mut PersistentTest);
-        *(this as *mut *const rt::Table) =
-            &raw const PERSISTENT_TEST_RAW_ASSIGNMENT_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(PERSISTENT_TEST_RAW_ASSIGNMENT_TEST_VTABLE);
     }
 
     #[inline]
@@ -12542,12 +12274,10 @@ pub unsafe fn copy_assignment_persistent(heap: *mut Heap) {
     }
     {
         rt::object!(
-            p1 = BasicPersistent::<GCed, StrongPersistentPolicy>::construct_g_ced_ptr_g_ced(
-                make_garbage_collected::<
-                    GCed,
-                    MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-                    0,
-                >(Heap::get_allocation_handle(heap)),
+            p1 = BasicPersistent::<GCed, StrongPersistentPolicy>::construct_g_ced_ptr(
+                make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+                    Heap::get_allocation_handle(heap)
+                ),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_555_VALUE.p() })
             )
         );
@@ -12694,22 +12424,18 @@ pub unsafe fn copy_assignment_persistent(heap: *mut Heap) {
     }
     {
         rt::object!(
-            p1 = BasicPersistent::<GCed, StrongPersistentPolicy>::construct_g_ced_ptr_g_ced(
-                make_garbage_collected::<
-                    GCed,
-                    MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-                    0,
-                >(Heap::get_allocation_handle(heap)),
+            p1 = BasicPersistent::<GCed, StrongPersistentPolicy>::construct_g_ced_ptr(
+                make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+                    Heap::get_allocation_handle(heap)
+                ),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_362_VALUE.p() })
             )
         );
         rt::object!(
-            p2 = BasicPersistent::<GCed, StrongPersistentPolicy>::construct_g_ced_ptr_g_ced(
-                make_garbage_collected::<
-                    GCed,
-                    MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-                    0,
-                >(Heap::get_allocation_handle(heap)),
+            p2 = BasicPersistent::<GCed, StrongPersistentPolicy>::construct_g_ced_ptr(
+                make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+                    Heap::get_allocation_handle(heap)
+                ),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_51_VALUE.p() })
             )
         );
@@ -12859,7 +12585,7 @@ pub unsafe fn copy_assignment_persistent(heap: *mut Heap) {
             p1 = BasicPersistent::<DerivedGCed, StrongPersistentPolicy>::construct_derived_g_ced(
                 make_garbage_collected::<
                     DerivedGCed,
-                    MakeGarbageCollectedTraitInternalAllocationDispatcher<DerivedGCed, { CanContainMixins::No as i32 }>,
+                    AllocationDispatcher<DerivedGCed, { CanContainMixins::No as i32 }>,
                     0,
                 >(Heap::get_allocation_handle(heap)),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_410_VALUE.p() })
@@ -12929,7 +12655,7 @@ pub unsafe fn copy_assignment_persistent(heap: *mut Heap) {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_derived_g_ced_ptr::<DerivedGCed, GCed>(
+            EqHelper::compare_ptr_ptr::<DerivedGCed, GCed>(
                 &raw mut gtest_ar,
                 c"p1.Get()".as_ptr(),
                 c"p2.Get()".as_ptr(),
@@ -13010,17 +12736,16 @@ pub unsafe fn copy_assignment_persistent(heap: *mut Heap) {
     }
     {
         rt::object!(
-            prototype = BasicPersistent::<GCed, StrongPersistentPolicy>::construct_g_ced_ptr_g_ced(
-                make_garbage_collected::<
-                    GCed,
-                    MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-                    0,
-                >(Heap::get_allocation_handle(heap)),
+            prototype = BasicPersistent::<GCed, StrongPersistentPolicy>::construct_g_ced_ptr(
+                make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+                    Heap::get_allocation_handle(heap)
+                ),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_163_VALUE.p() })
             )
         );
-        rt::object!(
-            vector = VectorGCedBasicPersistentAllocatorGCedStrongPersistentPolicy::construct(COPY_ASSIGNMENT_SLOTS)
+        rt::scoped!(
+            VectorGCedBasicPersistentGCedStrongPersistentPolicy,
+            vector = VectorGCedBasicPersistentGCedStrongPersistentPolicy::with_n(COPY_ASSIGNMENT_SLOTS)
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -13053,8 +12778,8 @@ pub unsafe fn copy_assignment_persistent(heap: *mut Heap) {
         }
         let mut i: usize = 0;
         for p in rt::each(
-            VectorGCedBasicPersistentAllocatorGCedStrongPersistentPolicy::begin(vector).__i,
-            VectorGCedBasicPersistentAllocatorGCedStrongPersistentPolicy::end(vector).__i,
+            VectorGCedBasicPersistentGCedStrongPersistentPolicy::begin_mut(&raw mut vector).__i,
+            VectorGCedBasicPersistentGCedStrongPersistentPolicy::end_mut(&raw mut vector).__i,
         ) {
             BasicPersistent::<GCed, StrongPersistentPolicy>::assign_basic_persistent(p, prototype);
             {
@@ -13089,7 +12814,7 @@ pub unsafe fn copy_assignment_persistent(heap: *mut Heap) {
             }
             i = i.wrapping_add(1);
         }
-        VectorGCedBasicPersistentAllocatorGCedStrongPersistentPolicy::clear_2(vector);
+        VectorGCedBasicPersistentGCedStrongPersistentPolicy::clear_2(&raw mut vector);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::compare::<u32, usize>(
@@ -13183,12 +12908,10 @@ pub unsafe fn copy_assignment_weak_persistent(heap: *mut Heap) {
     }
     {
         rt::object!(
-            p1 = BasicPersistent::<GCed, WeakPersistentPolicy>::construct_g_ced_ptr_g_ced(
-                make_garbage_collected::<
-                    GCed,
-                    MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-                    0,
-                >(Heap::get_allocation_handle(heap)),
+            p1 = BasicPersistent::<GCed, WeakPersistentPolicy>::construct_g_ced_ptr(
+                make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+                    Heap::get_allocation_handle(heap)
+                ),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_497_VALUE.p() })
             )
         );
@@ -13340,22 +13063,18 @@ pub unsafe fn copy_assignment_weak_persistent(heap: *mut Heap) {
     }
     {
         rt::object!(
-            p1 = BasicPersistent::<GCed, WeakPersistentPolicy>::construct_g_ced_ptr_g_ced(
-                make_garbage_collected::<
-                    GCed,
-                    MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-                    0,
-                >(Heap::get_allocation_handle(heap)),
+            p1 = BasicPersistent::<GCed, WeakPersistentPolicy>::construct_g_ced_ptr(
+                make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+                    Heap::get_allocation_handle(heap)
+                ),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_89_VALUE.p() })
             )
         );
         rt::object!(
-            p2 = BasicPersistent::<GCed, WeakPersistentPolicy>::construct_g_ced_ptr_g_ced(
-                make_garbage_collected::<
-                    GCed,
-                    MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-                    0,
-                >(Heap::get_allocation_handle(heap)),
+            p2 = BasicPersistent::<GCed, WeakPersistentPolicy>::construct_g_ced_ptr(
+                make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+                    Heap::get_allocation_handle(heap)
+                ),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_332_VALUE.p() })
             )
         );
@@ -13510,7 +13229,7 @@ pub unsafe fn copy_assignment_weak_persistent(heap: *mut Heap) {
             p1 = BasicPersistent::<DerivedGCed, WeakPersistentPolicy>::construct_derived_g_ced(
                 make_garbage_collected::<
                     DerivedGCed,
-                    MakeGarbageCollectedTraitInternalAllocationDispatcher<DerivedGCed, { CanContainMixins::No as i32 }>,
+                    AllocationDispatcher<DerivedGCed, { CanContainMixins::No as i32 }>,
                     0,
                 >(Heap::get_allocation_handle(heap)),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_64_VALUE.p() })
@@ -13582,7 +13301,7 @@ pub unsafe fn copy_assignment_weak_persistent(heap: *mut Heap) {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_derived_g_ced_ptr::<DerivedGCed, GCed>(
+            EqHelper::compare_ptr_ptr::<DerivedGCed, GCed>(
                 &raw mut gtest_ar,
                 c"p1.Get()".as_ptr(),
                 c"p2.Get()".as_ptr(),
@@ -13663,17 +13382,16 @@ pub unsafe fn copy_assignment_weak_persistent(heap: *mut Heap) {
     }
     {
         rt::object!(
-            prototype = BasicPersistent::<GCed, WeakPersistentPolicy>::construct_g_ced_ptr_g_ced(
-                make_garbage_collected::<
-                    GCed,
-                    MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-                    0,
-                >(Heap::get_allocation_handle(heap)),
+            prototype = BasicPersistent::<GCed, WeakPersistentPolicy>::construct_g_ced_ptr(
+                make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+                    Heap::get_allocation_handle(heap)
+                ),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_520_VALUE.p() })
             )
         );
-        rt::object!(
-            vector = VectorGCedBasicPersistentAllocatorGCedWeakPersistentPolicy::construct(COPY_ASSIGNMENT_SLOTS)
+        rt::scoped!(
+            VectorGCedBasicPersistentGCedWeakPersistentPolicy,
+            vector = VectorGCedBasicPersistentGCedWeakPersistentPolicy::with_n(COPY_ASSIGNMENT_SLOTS)
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -13707,8 +13425,8 @@ pub unsafe fn copy_assignment_weak_persistent(heap: *mut Heap) {
         }
         let mut i: usize = 0;
         for p in rt::each(
-            VectorGCedBasicPersistentAllocatorGCedWeakPersistentPolicy::begin(vector).__i,
-            VectorGCedBasicPersistentAllocatorGCedWeakPersistentPolicy::end(vector).__i,
+            VectorGCedBasicPersistentGCedWeakPersistentPolicy::begin_mut(&raw mut vector).__i,
+            VectorGCedBasicPersistentGCedWeakPersistentPolicy::end_mut(&raw mut vector).__i,
         ) {
             BasicPersistent::<GCed, WeakPersistentPolicy>::assign_basic_persistent(p, prototype);
             {
@@ -13743,7 +13461,7 @@ pub unsafe fn copy_assignment_weak_persistent(heap: *mut Heap) {
             }
             i = i.wrapping_add(1);
         }
-        VectorGCedBasicPersistentAllocatorGCedWeakPersistentPolicy::clear_2(vector);
+        VectorGCedBasicPersistentGCedWeakPersistentPolicy::clear_2(&raw mut vector);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::compare::<u32, usize>(
@@ -13840,11 +13558,9 @@ pub unsafe fn copy_assignment_cross_thread_persistent(heap: *mut Heap) {
     {
         rt::object!(
             p1 = BasicCrossThreadPersistent::<GCed, StrongCrossThreadPersistentPolicy>::construct_g_ced(
-                make_garbage_collected::<
-                    GCed,
-                    MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-                    0,
-                >(Heap::get_allocation_handle(heap)),
+                make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+                    Heap::get_allocation_handle(heap)
+                ),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_545_VALUE.p() })
             )
         );
@@ -13995,21 +13711,17 @@ pub unsafe fn copy_assignment_cross_thread_persistent(heap: *mut Heap) {
     {
         rt::object!(
             p1 = BasicCrossThreadPersistent::<GCed, StrongCrossThreadPersistentPolicy>::construct_g_ced(
-                make_garbage_collected::<
-                    GCed,
-                    MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-                    0,
-                >(Heap::get_allocation_handle(heap)),
+                make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+                    Heap::get_allocation_handle(heap)
+                ),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_328_VALUE.p() })
             )
         );
         rt::object!(
             p2 = BasicCrossThreadPersistent::<GCed, StrongCrossThreadPersistentPolicy>::construct_g_ced(
-                make_garbage_collected::<
-                    GCed,
-                    MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-                    0,
-                >(Heap::get_allocation_handle(heap)),
+                make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+                    Heap::get_allocation_handle(heap)
+                ),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_82_VALUE.p() })
             )
         );
@@ -14162,7 +13874,7 @@ pub unsafe fn copy_assignment_cross_thread_persistent(heap: *mut Heap) {
             p1 = BasicCrossThreadPersistent::<DerivedGCed, StrongCrossThreadPersistentPolicy>::construct_derived_g_ced(
                 make_garbage_collected::<
                     DerivedGCed,
-                    MakeGarbageCollectedTraitInternalAllocationDispatcher<DerivedGCed, { CanContainMixins::No as i32 }>,
+                    AllocationDispatcher<DerivedGCed, { CanContainMixins::No as i32 }>,
                     0,
                 >(Heap::get_allocation_handle(heap)),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_100_VALUE.p() })
@@ -14235,7 +13947,7 @@ pub unsafe fn copy_assignment_cross_thread_persistent(heap: *mut Heap) {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_derived_g_ced_ptr::<DerivedGCed, GCed>(
+            EqHelper::compare_ptr_ptr::<DerivedGCed, GCed>(
                 &raw mut gtest_ar,
                 c"p1.Get()".as_ptr(),
                 c"p2.Get()".as_ptr(),
@@ -14262,7 +13974,7 @@ pub unsafe fn copy_assignment_cross_thread_persistent(heap: *mut Heap) {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_derived_g_ced_basic_cross_thread_persistent::<StrongCrossThreadPersistentPolicy>(
+            EqHelper::compare_derived_g_ced::<StrongCrossThreadPersistentPolicy>(
                 &raw mut gtest_ar,
                 c"p1".as_ptr(),
                 c"p2".as_ptr(),
@@ -14321,18 +14033,16 @@ pub unsafe fn copy_assignment_cross_thread_persistent(heap: *mut Heap) {
     {
         rt::object!(
             prototype = BasicCrossThreadPersistent::<GCed, StrongCrossThreadPersistentPolicy>::construct_g_ced(
-                make_garbage_collected::<
-                    GCed,
-                    MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-                    0,
-                >(Heap::get_allocation_handle(heap)),
+                make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+                    Heap::get_allocation_handle(heap)
+                ),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_580_VALUE.p() })
             )
         );
-        rt::object!(
-            vector = VectorGCedBasicCrossThreadPersistentAllocatorStrongCrossThreadPersistentPolicy::construct(
-                COPY_ASSIGNMENT_SLOTS
-            )
+        rt::scoped!(
+            VectorGCedBasicCrossThreadPersistentStrongCrossThreadPersistentPolicy,
+            vector =
+                VectorGCedBasicCrossThreadPersistentStrongCrossThreadPersistentPolicy::with_n(COPY_ASSIGNMENT_SLOTS)
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -14366,8 +14076,8 @@ pub unsafe fn copy_assignment_cross_thread_persistent(heap: *mut Heap) {
         }
         let mut i: usize = 0;
         for p in rt::each(
-            VectorGCedBasicCrossThreadPersistentAllocatorStrongCrossThreadPersistentPolicy::begin(vector).__i,
-            VectorGCedBasicCrossThreadPersistentAllocatorStrongCrossThreadPersistentPolicy::end(vector).__i,
+            VectorGCedBasicCrossThreadPersistentStrongCrossThreadPersistentPolicy::begin_mut(&raw mut vector).__i,
+            VectorGCedBasicCrossThreadPersistentStrongCrossThreadPersistentPolicy::end_mut(&raw mut vector).__i,
         ) {
             BasicCrossThreadPersistent::<GCed, StrongCrossThreadPersistentPolicy>::assign(p, prototype);
             {
@@ -14402,7 +14112,7 @@ pub unsafe fn copy_assignment_cross_thread_persistent(heap: *mut Heap) {
             }
             i = i.wrapping_add(1);
         }
-        VectorGCedBasicCrossThreadPersistentAllocatorStrongCrossThreadPersistentPolicy::clear_2(vector);
+        VectorGCedBasicCrossThreadPersistentStrongCrossThreadPersistentPolicy::clear_2(&raw mut vector);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::compare::<u32, usize>(
@@ -14500,11 +14210,9 @@ pub unsafe fn copy_assignment_weak_cross_thread_persistent(heap: *mut Heap) {
     {
         rt::object!(
             p1 = BasicCrossThreadPersistent::<GCed, WeakCrossThreadPersistentPolicy>::construct_g_ced(
-                make_garbage_collected::<
-                    GCed,
-                    MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-                    0,
-                >(Heap::get_allocation_handle(heap)),
+                make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+                    Heap::get_allocation_handle(heap)
+                ),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_269_VALUE.p() })
             )
         );
@@ -14655,21 +14363,17 @@ pub unsafe fn copy_assignment_weak_cross_thread_persistent(heap: *mut Heap) {
     {
         rt::object!(
             p1 = BasicCrossThreadPersistent::<GCed, WeakCrossThreadPersistentPolicy>::construct_g_ced(
-                make_garbage_collected::<
-                    GCed,
-                    MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-                    0,
-                >(Heap::get_allocation_handle(heap)),
+                make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+                    Heap::get_allocation_handle(heap)
+                ),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_593_VALUE.p() })
             )
         );
         rt::object!(
             p2 = BasicCrossThreadPersistent::<GCed, WeakCrossThreadPersistentPolicy>::construct_g_ced(
-                make_garbage_collected::<
-                    GCed,
-                    MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-                    0,
-                >(Heap::get_allocation_handle(heap)),
+                make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+                    Heap::get_allocation_handle(heap)
+                ),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_419_VALUE.p() })
             )
         );
@@ -14822,7 +14526,7 @@ pub unsafe fn copy_assignment_weak_cross_thread_persistent(heap: *mut Heap) {
             p1 = BasicCrossThreadPersistent::<DerivedGCed, WeakCrossThreadPersistentPolicy>::construct_derived_g_ced(
                 make_garbage_collected::<
                     DerivedGCed,
-                    MakeGarbageCollectedTraitInternalAllocationDispatcher<DerivedGCed, { CanContainMixins::No as i32 }>,
+                    AllocationDispatcher<DerivedGCed, { CanContainMixins::No as i32 }>,
                     0,
                 >(Heap::get_allocation_handle(heap)),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_437_VALUE.p() })
@@ -14895,7 +14599,7 @@ pub unsafe fn copy_assignment_weak_cross_thread_persistent(heap: *mut Heap) {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_derived_g_ced_ptr::<DerivedGCed, GCed>(
+            EqHelper::compare_ptr_ptr::<DerivedGCed, GCed>(
                 &raw mut gtest_ar,
                 c"p1.Get()".as_ptr(),
                 c"p2.Get()".as_ptr(),
@@ -14922,7 +14626,7 @@ pub unsafe fn copy_assignment_weak_cross_thread_persistent(heap: *mut Heap) {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_derived_g_ced_basic_cross_thread_persistent::<WeakCrossThreadPersistentPolicy>(
+            EqHelper::compare_derived_g_ced::<WeakCrossThreadPersistentPolicy>(
                 &raw mut gtest_ar,
                 c"p1".as_ptr(),
                 c"p2".as_ptr(),
@@ -14981,18 +14685,15 @@ pub unsafe fn copy_assignment_weak_cross_thread_persistent(heap: *mut Heap) {
     {
         rt::object!(
             prototype = BasicCrossThreadPersistent::<GCed, WeakCrossThreadPersistentPolicy>::construct_g_ced(
-                make_garbage_collected::<
-                    GCed,
-                    MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-                    0,
-                >(Heap::get_allocation_handle(heap)),
+                make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+                    Heap::get_allocation_handle(heap)
+                ),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_502_VALUE.p() })
             )
         );
-        rt::object!(
-            vector = VectorGCedBasicCrossThreadPersistentAllocatorWeakCrossThreadPersistentPolicy::construct(
-                COPY_ASSIGNMENT_SLOTS
-            )
+        rt::scoped!(
+            VectorGCedBasicCrossThreadPersistentWeakCrossThreadPersistentPolicy,
+            vector = VectorGCedBasicCrossThreadPersistentWeakCrossThreadPersistentPolicy::with_n(COPY_ASSIGNMENT_SLOTS)
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -15026,8 +14727,8 @@ pub unsafe fn copy_assignment_weak_cross_thread_persistent(heap: *mut Heap) {
         }
         let mut i: usize = 0;
         for p in rt::each(
-            VectorGCedBasicCrossThreadPersistentAllocatorWeakCrossThreadPersistentPolicy::begin(vector).__i,
-            VectorGCedBasicCrossThreadPersistentAllocatorWeakCrossThreadPersistentPolicy::end(vector).__i,
+            VectorGCedBasicCrossThreadPersistentWeakCrossThreadPersistentPolicy::begin_mut(&raw mut vector).__i,
+            VectorGCedBasicCrossThreadPersistentWeakCrossThreadPersistentPolicy::end_mut(&raw mut vector).__i,
         ) {
             BasicCrossThreadPersistent::<GCed, WeakCrossThreadPersistentPolicy>::assign(p, prototype);
             {
@@ -15062,7 +14763,7 @@ pub unsafe fn copy_assignment_weak_cross_thread_persistent(heap: *mut Heap) {
             }
             i = i.wrapping_add(1);
         }
-        VectorGCedBasicCrossThreadPersistentAllocatorWeakCrossThreadPersistentPolicy::clear_2(vector);
+        VectorGCedBasicCrossThreadPersistentWeakCrossThreadPersistentPolicy::clear_2(&raw mut vector);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::compare::<u32, usize>(
@@ -15148,31 +14849,20 @@ pub static PERSISTENT_TEST_COPY_ASSIGNMENT_TEST_TEST_INFO: rt::Late<*mut TestInf
 
 pub unsafe fn start_persistent_test_copy_assignment_test_test_info() {
     *PERSISTENT_TEST_COPY_ASSIGNMENT_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrPersistentTestCopyAssignmentTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"PersistentTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"PersistentTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"CopyAssignment".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    446,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                446,
+            ))
+            .0,
             get_type_id_persistent_test(),
             SuiteApiResolver::<PersistentTest>::get_set_up_case_or_suite_str(
                 c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
@@ -15182,13 +14872,15 @@ pub unsafe fn start_persistent_test_copy_assignment_test_test_info() {
                 c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
                 446,
             ),
-            UniquePtrPersistentTestCopyAssignmentTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<PersistentTestCopyAssignmentTest>>(
-                    TestFactoryImplVtable::<PersistentTestCopyAssignmentTest>::new_persistent_test_copy_assignment_test(
-                    ),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrPersistentTestCopyAssignmentTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<PersistentTestCopyAssignmentTest>,
+                    UniquePtrPersistentTestCopyAssignmentTest,
+                >(
+                    TestFactoryImpl::<PersistentTestCopyAssignmentTest>::new_persistent_test_copy_assignment_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -15197,8 +14889,7 @@ impl PersistentTestCopyAssignmentTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         PersistentTest::construct(this as *mut PersistentTest);
-        *(this as *mut *const rt::Table) =
-            &raw const PERSISTENT_TEST_COPY_ASSIGNMENT_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(PERSISTENT_TEST_COPY_ASSIGNMENT_TEST_VTABLE);
     }
 
     #[inline]
@@ -15265,13 +14956,11 @@ pub unsafe fn move_assignment_persistent(heap: *mut Heap) {
         }
     }
     {
-        let gced = make_garbage_collected::<
-            GCed,
-            MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-            0,
-        >(Heap::get_allocation_handle(heap));
+        let gced = make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+            Heap::get_allocation_handle(heap),
+        );
         rt::object!(
-            p1 = BasicPersistent::<GCed, StrongPersistentPolicy>::construct_g_ced_ptr_g_ced(
+            p1 = BasicPersistent::<GCed, StrongPersistentPolicy>::construct_g_ced_ptr(
                 gced,
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_584_VALUE.p() })
             )
@@ -15424,12 +15113,10 @@ pub unsafe fn move_assignment_persistent(heap: *mut Heap) {
     {
         rt::scoped!(BasicPersistent<GCed, StrongPersistentPolicy>, p1 = BasicPersistent::<GCed, StrongPersistentPolicy>::new(SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_108_VALUE.p() })));
         rt::object!(
-            p2 = BasicPersistent::<GCed, StrongPersistentPolicy>::construct_g_ced_ptr_g_ced(
-                make_garbage_collected::<
-                    GCed,
-                    MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-                    0,
-                >(Heap::get_allocation_handle(heap)),
+            p2 = BasicPersistent::<GCed, StrongPersistentPolicy>::construct_g_ced_ptr(
+                make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+                    Heap::get_allocation_handle(heap)
+                ),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_559_VALUE.p() })
             )
         );
@@ -15551,24 +15238,20 @@ pub unsafe fn move_assignment_persistent(heap: *mut Heap) {
         }
     }
     {
-        let gced = make_garbage_collected::<
-            GCed,
-            MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-            0,
-        >(Heap::get_allocation_handle(heap));
+        let gced = make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+            Heap::get_allocation_handle(heap),
+        );
         rt::object!(
-            p1 = BasicPersistent::<GCed, StrongPersistentPolicy>::construct_g_ced_ptr_g_ced(
+            p1 = BasicPersistent::<GCed, StrongPersistentPolicy>::construct_g_ced_ptr(
                 gced,
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_299_VALUE.p() })
             )
         );
         rt::object!(
-            p2 = BasicPersistent::<GCed, StrongPersistentPolicy>::construct_g_ced_ptr_g_ced(
-                make_garbage_collected::<
-                    GCed,
-                    MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-                    0,
-                >(Heap::get_allocation_handle(heap)),
+            p2 = BasicPersistent::<GCed, StrongPersistentPolicy>::construct_g_ced_ptr(
+                make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+                    Heap::get_allocation_handle(heap)
+                ),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_292_VALUE.p() })
             )
         );
@@ -15722,7 +15405,7 @@ pub unsafe fn move_assignment_persistent(heap: *mut Heap) {
             p1 = BasicPersistent::<DerivedGCed, StrongPersistentPolicy>::construct_derived_g_ced(
                 make_garbage_collected::<
                     DerivedGCed,
-                    MakeGarbageCollectedTraitInternalAllocationDispatcher<DerivedGCed, { CanContainMixins::No as i32 }>,
+                    AllocationDispatcher<DerivedGCed, { CanContainMixins::No as i32 }>,
                     0,
                 >(Heap::get_allocation_handle(heap)),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_71_VALUE.p() })
@@ -15793,7 +15476,7 @@ pub unsafe fn move_assignment_persistent(heap: *mut Heap) {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_derived_g_ced_ptr::<DerivedGCed, GCed>(
+            EqHelper::compare_ptr_ptr::<DerivedGCed, GCed>(
                 &raw mut gtest_ar,
                 c"p1.Get()".as_ptr(),
                 c"p2.Get()".as_ptr(),
@@ -15905,13 +15588,11 @@ pub unsafe fn move_assignment_weak_persistent(heap: *mut Heap) {
         }
     }
     {
-        let gced = make_garbage_collected::<
-            GCed,
-            MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-            0,
-        >(Heap::get_allocation_handle(heap));
+        let gced = make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+            Heap::get_allocation_handle(heap),
+        );
         rt::object!(
-            p1 = BasicPersistent::<GCed, WeakPersistentPolicy>::construct_g_ced_ptr_g_ced(
+            p1 = BasicPersistent::<GCed, WeakPersistentPolicy>::construct_g_ced_ptr(
                 gced,
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_270_VALUE.p() })
             )
@@ -16066,12 +15747,10 @@ pub unsafe fn move_assignment_weak_persistent(heap: *mut Heap) {
     {
         rt::scoped!(BasicPersistent<GCed, WeakPersistentPolicy>, p1 = BasicPersistent::<GCed, WeakPersistentPolicy>::new(SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_442_VALUE.p() })));
         rt::object!(
-            p2 = BasicPersistent::<GCed, WeakPersistentPolicy>::construct_g_ced_ptr_g_ced(
-                make_garbage_collected::<
-                    GCed,
-                    MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-                    0,
-                >(Heap::get_allocation_handle(heap)),
+            p2 = BasicPersistent::<GCed, WeakPersistentPolicy>::construct_g_ced_ptr(
+                make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+                    Heap::get_allocation_handle(heap)
+                ),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_27_VALUE.p() })
             )
         );
@@ -16195,24 +15874,20 @@ pub unsafe fn move_assignment_weak_persistent(heap: *mut Heap) {
         }
     }
     {
-        let gced = make_garbage_collected::<
-            GCed,
-            MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-            0,
-        >(Heap::get_allocation_handle(heap));
+        let gced = make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+            Heap::get_allocation_handle(heap),
+        );
         rt::object!(
-            p1 = BasicPersistent::<GCed, WeakPersistentPolicy>::construct_g_ced_ptr_g_ced(
+            p1 = BasicPersistent::<GCed, WeakPersistentPolicy>::construct_g_ced_ptr(
                 gced,
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_473_VALUE.p() })
             )
         );
         rt::object!(
-            p2 = BasicPersistent::<GCed, WeakPersistentPolicy>::construct_g_ced_ptr_g_ced(
-                make_garbage_collected::<
-                    GCed,
-                    MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-                    0,
-                >(Heap::get_allocation_handle(heap)),
+            p2 = BasicPersistent::<GCed, WeakPersistentPolicy>::construct_g_ced_ptr(
+                make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+                    Heap::get_allocation_handle(heap)
+                ),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_122_VALUE.p() })
             )
         );
@@ -16368,7 +16043,7 @@ pub unsafe fn move_assignment_weak_persistent(heap: *mut Heap) {
             p1 = BasicPersistent::<DerivedGCed, WeakPersistentPolicy>::construct_derived_g_ced(
                 make_garbage_collected::<
                     DerivedGCed,
-                    MakeGarbageCollectedTraitInternalAllocationDispatcher<DerivedGCed, { CanContainMixins::No as i32 }>,
+                    AllocationDispatcher<DerivedGCed, { CanContainMixins::No as i32 }>,
                     0,
                 >(Heap::get_allocation_handle(heap)),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_598_VALUE.p() })
@@ -16441,7 +16116,7 @@ pub unsafe fn move_assignment_weak_persistent(heap: *mut Heap) {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_derived_g_ced_ptr::<DerivedGCed, GCed>(
+            EqHelper::compare_ptr_ptr::<DerivedGCed, GCed>(
                 &raw mut gtest_ar,
                 c"p1.Get()".as_ptr(),
                 c"p2.Get()".as_ptr(),
@@ -16554,11 +16229,9 @@ pub unsafe fn move_assignment_cross_thread_persistent(heap: *mut Heap) {
         }
     }
     {
-        let gced = make_garbage_collected::<
-            GCed,
-            MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-            0,
-        >(Heap::get_allocation_handle(heap));
+        let gced = make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+            Heap::get_allocation_handle(heap),
+        );
         rt::object!(
             p1 = BasicCrossThreadPersistent::<GCed, StrongCrossThreadPersistentPolicy>::construct_g_ced(
                 gced,
@@ -16717,11 +16390,9 @@ pub unsafe fn move_assignment_cross_thread_persistent(heap: *mut Heap) {
         rt::scoped!(BasicCrossThreadPersistent<GCed, StrongCrossThreadPersistentPolicy>, p1 = BasicCrossThreadPersistent::<GCed, StrongCrossThreadPersistentPolicy>::new(SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_496_VALUE.p() })));
         rt::object!(
             p2 = BasicCrossThreadPersistent::<GCed, StrongCrossThreadPersistentPolicy>::construct_g_ced(
-                make_garbage_collected::<
-                    GCed,
-                    MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-                    0,
-                >(Heap::get_allocation_handle(heap)),
+                make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+                    Heap::get_allocation_handle(heap)
+                ),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_138_VALUE.p() })
             )
         );
@@ -16846,11 +16517,9 @@ pub unsafe fn move_assignment_cross_thread_persistent(heap: *mut Heap) {
         }
     }
     {
-        let gced = make_garbage_collected::<
-            GCed,
-            MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-            0,
-        >(Heap::get_allocation_handle(heap));
+        let gced = make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+            Heap::get_allocation_handle(heap),
+        );
         rt::object!(
             p1 = BasicCrossThreadPersistent::<GCed, StrongCrossThreadPersistentPolicy>::construct_g_ced(
                 gced,
@@ -16859,11 +16528,9 @@ pub unsafe fn move_assignment_cross_thread_persistent(heap: *mut Heap) {
         );
         rt::object!(
             p2 = BasicCrossThreadPersistent::<GCed, StrongCrossThreadPersistentPolicy>::construct_g_ced(
-                make_garbage_collected::<
-                    GCed,
-                    MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-                    0,
-                >(Heap::get_allocation_handle(heap)),
+                make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+                    Heap::get_allocation_handle(heap)
+                ),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_296_VALUE.p() })
             )
         );
@@ -17020,7 +16687,7 @@ pub unsafe fn move_assignment_cross_thread_persistent(heap: *mut Heap) {
             p1 = BasicCrossThreadPersistent::<DerivedGCed, StrongCrossThreadPersistentPolicy>::construct_derived_g_ced(
                 make_garbage_collected::<
                     DerivedGCed,
-                    MakeGarbageCollectedTraitInternalAllocationDispatcher<DerivedGCed, { CanContainMixins::No as i32 }>,
+                    AllocationDispatcher<DerivedGCed, { CanContainMixins::No as i32 }>,
                     0,
                 >(Heap::get_allocation_handle(heap)),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_258_VALUE.p() })
@@ -17094,7 +16761,7 @@ pub unsafe fn move_assignment_cross_thread_persistent(heap: *mut Heap) {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_derived_g_ced_ptr::<DerivedGCed, GCed>(
+            EqHelper::compare_ptr_ptr::<DerivedGCed, GCed>(
                 &raw mut gtest_ar,
                 c"p1.Get()".as_ptr(),
                 c"p2.Get()".as_ptr(),
@@ -17121,7 +16788,7 @@ pub unsafe fn move_assignment_cross_thread_persistent(heap: *mut Heap) {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_derived_g_ced_basic_cross_thread_persistent::<StrongCrossThreadPersistentPolicy>(
+            EqHelper::compare_derived_g_ced::<StrongCrossThreadPersistentPolicy>(
                 &raw mut gtest_ar,
                 c"p1".as_ptr(),
                 c"p2".as_ptr(),
@@ -17211,11 +16878,9 @@ pub unsafe fn move_assignment_weak_cross_thread_persistent(heap: *mut Heap) {
         }
     }
     {
-        let gced = make_garbage_collected::<
-            GCed,
-            MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-            0,
-        >(Heap::get_allocation_handle(heap));
+        let gced = make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+            Heap::get_allocation_handle(heap),
+        );
         rt::object!(
             p1 = BasicCrossThreadPersistent::<GCed, WeakCrossThreadPersistentPolicy>::construct_g_ced(
                 gced,
@@ -17374,11 +17039,9 @@ pub unsafe fn move_assignment_weak_cross_thread_persistent(heap: *mut Heap) {
         rt::scoped!(BasicCrossThreadPersistent<GCed, WeakCrossThreadPersistentPolicy>, p1 = BasicCrossThreadPersistent::<GCed, WeakCrossThreadPersistentPolicy>::new(SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_200_VALUE.p() })));
         rt::object!(
             p2 = BasicCrossThreadPersistent::<GCed, WeakCrossThreadPersistentPolicy>::construct_g_ced(
-                make_garbage_collected::<
-                    GCed,
-                    MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-                    0,
-                >(Heap::get_allocation_handle(heap)),
+                make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+                    Heap::get_allocation_handle(heap)
+                ),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_530_VALUE.p() })
             )
         );
@@ -17503,11 +17166,9 @@ pub unsafe fn move_assignment_weak_cross_thread_persistent(heap: *mut Heap) {
         }
     }
     {
-        let gced = make_garbage_collected::<
-            GCed,
-            MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-            0,
-        >(Heap::get_allocation_handle(heap));
+        let gced = make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+            Heap::get_allocation_handle(heap),
+        );
         rt::object!(
             p1 = BasicCrossThreadPersistent::<GCed, WeakCrossThreadPersistentPolicy>::construct_g_ced(
                 gced,
@@ -17516,11 +17177,9 @@ pub unsafe fn move_assignment_weak_cross_thread_persistent(heap: *mut Heap) {
         );
         rt::object!(
             p2 = BasicCrossThreadPersistent::<GCed, WeakCrossThreadPersistentPolicy>::construct_g_ced(
-                make_garbage_collected::<
-                    GCed,
-                    MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-                    0,
-                >(Heap::get_allocation_handle(heap)),
+                make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+                    Heap::get_allocation_handle(heap)
+                ),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_241_VALUE.p() })
             )
         );
@@ -17677,7 +17336,7 @@ pub unsafe fn move_assignment_weak_cross_thread_persistent(heap: *mut Heap) {
             p1 = BasicCrossThreadPersistent::<DerivedGCed, WeakCrossThreadPersistentPolicy>::construct_derived_g_ced(
                 make_garbage_collected::<
                     DerivedGCed,
-                    MakeGarbageCollectedTraitInternalAllocationDispatcher<DerivedGCed, { CanContainMixins::No as i32 }>,
+                    AllocationDispatcher<DerivedGCed, { CanContainMixins::No as i32 }>,
                     0,
                 >(Heap::get_allocation_handle(heap)),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_462_VALUE.p() })
@@ -17751,7 +17410,7 @@ pub unsafe fn move_assignment_weak_cross_thread_persistent(heap: *mut Heap) {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_derived_g_ced_ptr::<DerivedGCed, GCed>(
+            EqHelper::compare_ptr_ptr::<DerivedGCed, GCed>(
                 &raw mut gtest_ar,
                 c"p1.Get()".as_ptr(),
                 c"p2.Get()".as_ptr(),
@@ -17778,7 +17437,7 @@ pub unsafe fn move_assignment_weak_cross_thread_persistent(heap: *mut Heap) {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_derived_g_ced_basic_cross_thread_persistent::<WeakCrossThreadPersistentPolicy>(
+            EqHelper::compare_derived_g_ced::<WeakCrossThreadPersistentPolicy>(
                 &raw mut gtest_ar,
                 c"p1".as_ptr(),
                 c"p2".as_ptr(),
@@ -17856,31 +17515,20 @@ pub static PERSISTENT_TEST_MOVE_ASSIGNMENT_TEST_TEST_INFO: rt::Late<*mut TestInf
 
 pub unsafe fn start_persistent_test_move_assignment_test_test_info() {
     *PERSISTENT_TEST_MOVE_ASSIGNMENT_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrPersistentTestMoveAssignmentTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"PersistentTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"PersistentTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"MoveAssignment".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    508,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                508,
+            ))
+            .0,
             get_type_id_persistent_test(),
             SuiteApiResolver::<PersistentTest>::get_set_up_case_or_suite_str(
                 c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
@@ -17890,13 +17538,15 @@ pub unsafe fn start_persistent_test_move_assignment_test_test_info() {
                 c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
                 508,
             ),
-            UniquePtrPersistentTestMoveAssignmentTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<PersistentTestMoveAssignmentTest>>(
-                    TestFactoryImplVtable::<PersistentTestMoveAssignmentTest>::new_persistent_test_move_assignment_test(
-                    ),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrPersistentTestMoveAssignmentTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<PersistentTestMoveAssignmentTest>,
+                    UniquePtrPersistentTestMoveAssignmentTest,
+                >(
+                    TestFactoryImpl::<PersistentTestMoveAssignmentTest>::new_persistent_test_move_assignment_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -17905,8 +17555,7 @@ impl PersistentTestMoveAssignmentTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         PersistentTest::construct(this as *mut PersistentTest);
-        *(this as *mut *const rt::Table) =
-            &raw const PERSISTENT_TEST_MOVE_ASSIGNMENT_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(PERSISTENT_TEST_MOVE_ASSIGNMENT_TEST_VTABLE);
     }
 
     #[inline]
@@ -17973,27 +17622,19 @@ pub unsafe fn member_assignment_persistent_member(heap: *mut Heap) {
         }
     }
     {
-        rt::local!(
-            m = BasicMemberGCedStrongMemberTagDijkstraWriteBarrierPolicy_5::construct(make_garbage_collected::<
-                GCed,
-                MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-                0,
-            >(
-                Heap::get_allocation_handle(heap)
-            ))
-        );
+        rt::local!(BasicMember<GCed, StrongMemberTag, DijkstraWriteBarrierPolicy>, m = <BasicMember<GCed, StrongMemberTag, DijkstraWriteBarrierPolicy>>::construct(make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(Heap::get_allocation_handle(heap))));
         rt::scoped!(BasicPersistent<GCed, StrongPersistentPolicy>, p = BasicPersistent::<GCed, StrongPersistentPolicy>::new(SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_416_VALUE.p() })));
         BasicPersistent::<GCed, StrongPersistentPolicy>::assign_g_ced::<StrongMemberTag, DijkstraWriteBarrierPolicy>(
             &raw mut p, m,
         );
         expect_eq_4!(
-            &BasicMemberGCedStrongMemberTagDijkstraWriteBarrierPolicy_5::get(m),
+            &<BasicMember<GCed, StrongMemberTag, DijkstraWriteBarrierPolicy>>::get(m),
             &BasicPersistent::<GCed, StrongPersistentPolicy>::get(&raw const p)
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::compare::<
-                BasicMemberGCedStrongMemberTagDijkstraWriteBarrierPolicy_5,
+                BasicMember<GCed, StrongMemberTag, DijkstraWriteBarrierPolicy>,
                 BasicPersistent<GCed, StrongPersistentPolicy>,
             >(&raw mut gtest_ar, c"m".as_ptr(), c"p".as_ptr(), m, &raw const p);
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -18085,30 +17726,21 @@ pub unsafe fn member_assignment_persistent_untraced_member(heap: *mut Heap) {
         }
     }
     {
-        rt::local!(
-            m = BasicMemberGCedUntracedMemberTag::construct(make_garbage_collected::<
-                GCed,
-                MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-                0,
-            >(Heap::get_allocation_handle(heap)))
-        );
+        rt::local!(BasicMember<GCed, UntracedMemberTag, NoWriteBarrierPolicy>, m = <BasicMember<GCed, UntracedMemberTag, NoWriteBarrierPolicy>>::construct(make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(Heap::get_allocation_handle(heap))));
         rt::scoped!(BasicPersistent<GCed, StrongPersistentPolicy>, p = BasicPersistent::<GCed, StrongPersistentPolicy>::new(SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_41_VALUE.p() })));
         BasicPersistent::<GCed, StrongPersistentPolicy>::assign_g_ced::<UntracedMemberTag, NoWriteBarrierPolicy>(
             &raw mut p, m,
         );
         expect_eq_4!(
-            &BasicMemberGCedUntracedMemberTag::get(m),
+            &<BasicMember<GCed, UntracedMemberTag, NoWriteBarrierPolicy>>::get(m),
             &BasicPersistent::<GCed, StrongPersistentPolicy>::get(&raw const p)
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<BasicMemberGCedUntracedMemberTag, BasicPersistent<GCed, StrongPersistentPolicy>>(
-                &raw mut gtest_ar,
-                c"m".as_ptr(),
-                c"p".as_ptr(),
-                m,
-                &raw const p,
-            );
+            EqHelper::compare::<
+                BasicMember<GCed, UntracedMemberTag, NoWriteBarrierPolicy>,
+                BasicPersistent<GCed, StrongPersistentPolicy>,
+            >(&raw mut gtest_ar, c"m".as_ptr(), c"p".as_ptr(), m, &raw const p);
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -18198,30 +17830,21 @@ pub unsafe fn member_assignment_persistent_weak_member(heap: *mut Heap) {
         }
     }
     {
-        rt::local!(
-            m = BasicMemberGCedWeakMemberTag_4::construct(make_garbage_collected::<
-                GCed,
-                MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-                0,
-            >(Heap::get_allocation_handle(heap)))
-        );
+        rt::local!(BasicMember<GCed, WeakMemberTag, DijkstraWriteBarrierPolicy>, m = <BasicMember<GCed, WeakMemberTag, DijkstraWriteBarrierPolicy>>::construct(make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(Heap::get_allocation_handle(heap))));
         rt::scoped!(BasicPersistent<GCed, StrongPersistentPolicy>, p = BasicPersistent::<GCed, StrongPersistentPolicy>::new(SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_447_VALUE.p() })));
         BasicPersistent::<GCed, StrongPersistentPolicy>::assign_g_ced::<WeakMemberTag, DijkstraWriteBarrierPolicy>(
             &raw mut p, m,
         );
         expect_eq_4!(
-            &BasicMemberGCedWeakMemberTag_4::get(m),
+            &<BasicMember<GCed, WeakMemberTag, DijkstraWriteBarrierPolicy>>::get(m),
             &BasicPersistent::<GCed, StrongPersistentPolicy>::get(&raw const p)
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<BasicMemberGCedWeakMemberTag_4, BasicPersistent<GCed, StrongPersistentPolicy>>(
-                &raw mut gtest_ar,
-                c"m".as_ptr(),
-                c"p".as_ptr(),
-                m,
-                &raw const p,
-            );
+            EqHelper::compare::<
+                BasicMember<GCed, WeakMemberTag, DijkstraWriteBarrierPolicy>,
+                BasicPersistent<GCed, StrongPersistentPolicy>,
+            >(&raw mut gtest_ar, c"m".as_ptr(), c"p".as_ptr(), m, &raw const p);
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -18311,27 +17934,19 @@ pub unsafe fn member_assignment_weak_persistent_member(heap: *mut Heap) {
         }
     }
     {
-        rt::local!(
-            m = BasicMemberGCedStrongMemberTagDijkstraWriteBarrierPolicy_5::construct(make_garbage_collected::<
-                GCed,
-                MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-                0,
-            >(
-                Heap::get_allocation_handle(heap)
-            ))
-        );
+        rt::local!(BasicMember<GCed, StrongMemberTag, DijkstraWriteBarrierPolicy>, m = <BasicMember<GCed, StrongMemberTag, DijkstraWriteBarrierPolicy>>::construct(make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(Heap::get_allocation_handle(heap))));
         rt::scoped!(BasicPersistent<GCed, WeakPersistentPolicy>, p = BasicPersistent::<GCed, WeakPersistentPolicy>::new(SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_564_VALUE.p() })));
         BasicPersistent::<GCed, WeakPersistentPolicy>::assign_g_ced::<StrongMemberTag, DijkstraWriteBarrierPolicy>(
             &raw mut p, m,
         );
         expect_eq_4!(
-            &BasicMemberGCedStrongMemberTagDijkstraWriteBarrierPolicy_5::get(m),
+            &<BasicMember<GCed, StrongMemberTag, DijkstraWriteBarrierPolicy>>::get(m),
             &BasicPersistent::<GCed, WeakPersistentPolicy>::get(&raw const p)
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::compare::<
-                BasicMemberGCedStrongMemberTagDijkstraWriteBarrierPolicy_5,
+                BasicMember<GCed, StrongMemberTag, DijkstraWriteBarrierPolicy>,
                 BasicPersistent<GCed, WeakPersistentPolicy>,
             >(&raw mut gtest_ar, c"m".as_ptr(), c"p".as_ptr(), m, &raw const p);
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -18424,30 +18039,21 @@ pub unsafe fn member_assignment_weak_persistent_untraced_member(heap: *mut Heap)
         }
     }
     {
-        rt::local!(
-            m = BasicMemberGCedUntracedMemberTag::construct(make_garbage_collected::<
-                GCed,
-                MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-                0,
-            >(Heap::get_allocation_handle(heap)))
-        );
+        rt::local!(BasicMember<GCed, UntracedMemberTag, NoWriteBarrierPolicy>, m = <BasicMember<GCed, UntracedMemberTag, NoWriteBarrierPolicy>>::construct(make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(Heap::get_allocation_handle(heap))));
         rt::scoped!(BasicPersistent<GCed, WeakPersistentPolicy>, p = BasicPersistent::<GCed, WeakPersistentPolicy>::new(SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_204_VALUE.p() })));
         BasicPersistent::<GCed, WeakPersistentPolicy>::assign_g_ced::<UntracedMemberTag, NoWriteBarrierPolicy>(
             &raw mut p, m,
         );
         expect_eq_4!(
-            &BasicMemberGCedUntracedMemberTag::get(m),
+            &<BasicMember<GCed, UntracedMemberTag, NoWriteBarrierPolicy>>::get(m),
             &BasicPersistent::<GCed, WeakPersistentPolicy>::get(&raw const p)
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<BasicMemberGCedUntracedMemberTag, BasicPersistent<GCed, WeakPersistentPolicy>>(
-                &raw mut gtest_ar,
-                c"m".as_ptr(),
-                c"p".as_ptr(),
-                m,
-                &raw const p,
-            );
+            EqHelper::compare::<
+                BasicMember<GCed, UntracedMemberTag, NoWriteBarrierPolicy>,
+                BasicPersistent<GCed, WeakPersistentPolicy>,
+            >(&raw mut gtest_ar, c"m".as_ptr(), c"p".as_ptr(), m, &raw const p);
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -18538,30 +18144,21 @@ pub unsafe fn member_assignment_weak_persistent_weak_member(heap: *mut Heap) {
         }
     }
     {
-        rt::local!(
-            m = BasicMemberGCedWeakMemberTag_4::construct(make_garbage_collected::<
-                GCed,
-                MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-                0,
-            >(Heap::get_allocation_handle(heap)))
-        );
+        rt::local!(BasicMember<GCed, WeakMemberTag, DijkstraWriteBarrierPolicy>, m = <BasicMember<GCed, WeakMemberTag, DijkstraWriteBarrierPolicy>>::construct(make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(Heap::get_allocation_handle(heap))));
         rt::scoped!(BasicPersistent<GCed, WeakPersistentPolicy>, p = BasicPersistent::<GCed, WeakPersistentPolicy>::new(SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_262_VALUE.p() })));
         BasicPersistent::<GCed, WeakPersistentPolicy>::assign_g_ced::<WeakMemberTag, DijkstraWriteBarrierPolicy>(
             &raw mut p, m,
         );
         expect_eq_4!(
-            &BasicMemberGCedWeakMemberTag_4::get(m),
+            &<BasicMember<GCed, WeakMemberTag, DijkstraWriteBarrierPolicy>>::get(m),
             &BasicPersistent::<GCed, WeakPersistentPolicy>::get(&raw const p)
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<BasicMemberGCedWeakMemberTag_4, BasicPersistent<GCed, WeakPersistentPolicy>>(
-                &raw mut gtest_ar,
-                c"m".as_ptr(),
-                c"p".as_ptr(),
-                m,
-                &raw const p,
-            );
+            EqHelper::compare::<
+                BasicMember<GCed, WeakMemberTag, DijkstraWriteBarrierPolicy>,
+                BasicPersistent<GCed, WeakPersistentPolicy>,
+            >(&raw mut gtest_ar, c"m".as_ptr(), c"p".as_ptr(), m, &raw const p);
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -18653,31 +18250,23 @@ pub unsafe fn member_assignment_cross_thread_persistent_member(heap: *mut Heap) 
         }
     }
     {
-        rt::local!(
-            m = BasicMemberGCedStrongMemberTagDijkstraWriteBarrierPolicy_5::construct(make_garbage_collected::<
-                GCed,
-                MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-                0,
-            >(
-                Heap::get_allocation_handle(heap)
-            ))
-        );
+        rt::local!(BasicMember<GCed, StrongMemberTag, DijkstraWriteBarrierPolicy>, m = <BasicMember<GCed, StrongMemberTag, DijkstraWriteBarrierPolicy>>::construct(make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(Heap::get_allocation_handle(heap))));
         rt::scoped!(BasicCrossThreadPersistent<GCed, StrongCrossThreadPersistentPolicy>, p = BasicCrossThreadPersistent::<GCed, StrongCrossThreadPersistentPolicy>::new(SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_165_VALUE.p() })));
         BasicCrossThreadPersistent::<GCed, StrongCrossThreadPersistentPolicy>::assign_basic_member::<
             StrongMemberTag,
             DijkstraWriteBarrierPolicy,
         >(&raw mut p, {
-            rt::local!(v = BasicMemberGCedStrongMemberTagDijkstraWriteBarrierPolicy_5::construct_copy(m));
+            rt::local!(BasicMember<GCed, StrongMemberTag, DijkstraWriteBarrierPolicy>, v = <BasicMember<GCed, StrongMemberTag, DijkstraWriteBarrierPolicy>>::construct_copy(m));
             *v
         });
         expect_eq_4!(
-            &BasicMemberGCedStrongMemberTagDijkstraWriteBarrierPolicy_5::get(m),
+            &<BasicMember<GCed, StrongMemberTag, DijkstraWriteBarrierPolicy>>::get(m),
             &BasicCrossThreadPersistent::<GCed, StrongCrossThreadPersistentPolicy>::get(&raw const p)
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::compare::<
-                BasicMemberGCedStrongMemberTagDijkstraWriteBarrierPolicy_5,
+                BasicMember<GCed, StrongMemberTag, DijkstraWriteBarrierPolicy>,
                 BasicCrossThreadPersistent<GCed, StrongCrossThreadPersistentPolicy>,
             >(&raw mut gtest_ar, c"m".as_ptr(), c"p".as_ptr(), m, &raw const p);
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -18772,29 +18361,23 @@ pub unsafe fn member_assignment_cross_thread_persistent_untraced_member(heap: *m
         }
     }
     {
-        rt::local!(
-            m = BasicMemberGCedUntracedMemberTag::construct(make_garbage_collected::<
-                GCed,
-                MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-                0,
-            >(Heap::get_allocation_handle(heap)))
-        );
+        rt::local!(BasicMember<GCed, UntracedMemberTag, NoWriteBarrierPolicy>, m = <BasicMember<GCed, UntracedMemberTag, NoWriteBarrierPolicy>>::construct(make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(Heap::get_allocation_handle(heap))));
         rt::scoped!(BasicCrossThreadPersistent<GCed, StrongCrossThreadPersistentPolicy>, p = BasicCrossThreadPersistent::<GCed, StrongCrossThreadPersistentPolicy>::new(SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_585_VALUE.p() })));
         BasicCrossThreadPersistent::<GCed, StrongCrossThreadPersistentPolicy>::assign_basic_member::<
             UntracedMemberTag,
             NoWriteBarrierPolicy,
         >(&raw mut p, {
-            rt::local!(v = BasicMemberGCedUntracedMemberTag::construct_copy(m));
+            rt::local!(BasicMember<GCed, UntracedMemberTag, NoWriteBarrierPolicy>, v = <BasicMember<GCed, UntracedMemberTag, NoWriteBarrierPolicy>>::construct_copy(m));
             *v
         });
         expect_eq_4!(
-            &BasicMemberGCedUntracedMemberTag::get(m),
+            &<BasicMember<GCed, UntracedMemberTag, NoWriteBarrierPolicy>>::get(m),
             &BasicCrossThreadPersistent::<GCed, StrongCrossThreadPersistentPolicy>::get(&raw const p)
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::compare::<
-                BasicMemberGCedUntracedMemberTag,
+                BasicMember<GCed, UntracedMemberTag, NoWriteBarrierPolicy>,
                 BasicCrossThreadPersistent<GCed, StrongCrossThreadPersistentPolicy>,
             >(&raw mut gtest_ar, c"m".as_ptr(), c"p".as_ptr(), m, &raw const p);
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -18889,29 +18472,23 @@ pub unsafe fn member_assignment_cross_thread_persistent_weak_member(heap: *mut H
         }
     }
     {
-        rt::local!(
-            m = BasicMemberGCedWeakMemberTag_4::construct(make_garbage_collected::<
-                GCed,
-                MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-                0,
-            >(Heap::get_allocation_handle(heap)))
-        );
+        rt::local!(BasicMember<GCed, WeakMemberTag, DijkstraWriteBarrierPolicy>, m = <BasicMember<GCed, WeakMemberTag, DijkstraWriteBarrierPolicy>>::construct(make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(Heap::get_allocation_handle(heap))));
         rt::scoped!(BasicCrossThreadPersistent<GCed, StrongCrossThreadPersistentPolicy>, p = BasicCrossThreadPersistent::<GCed, StrongCrossThreadPersistentPolicy>::new(SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_57_VALUE.p() })));
         BasicCrossThreadPersistent::<GCed, StrongCrossThreadPersistentPolicy>::assign_basic_member::<
             WeakMemberTag,
             DijkstraWriteBarrierPolicy,
         >(&raw mut p, {
-            rt::local!(v = BasicMemberGCedWeakMemberTag_4::construct_copy(m));
+            rt::local!(BasicMember<GCed, WeakMemberTag, DijkstraWriteBarrierPolicy>, v = <BasicMember<GCed, WeakMemberTag, DijkstraWriteBarrierPolicy>>::construct_copy(m));
             *v
         });
         expect_eq_4!(
-            &BasicMemberGCedWeakMemberTag_4::get(m),
+            &<BasicMember<GCed, WeakMemberTag, DijkstraWriteBarrierPolicy>>::get(m),
             &BasicCrossThreadPersistent::<GCed, StrongCrossThreadPersistentPolicy>::get(&raw const p)
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::compare::<
-                BasicMemberGCedWeakMemberTag_4,
+                BasicMember<GCed, WeakMemberTag, DijkstraWriteBarrierPolicy>,
                 BasicCrossThreadPersistent<GCed, StrongCrossThreadPersistentPolicy>,
             >(&raw mut gtest_ar, c"m".as_ptr(), c"p".as_ptr(), m, &raw const p);
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -19006,31 +18583,23 @@ pub unsafe fn member_assignment_weak_cross_thread_persistent_member(heap: *mut H
         }
     }
     {
-        rt::local!(
-            m = BasicMemberGCedStrongMemberTagDijkstraWriteBarrierPolicy_5::construct(make_garbage_collected::<
-                GCed,
-                MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-                0,
-            >(
-                Heap::get_allocation_handle(heap)
-            ))
-        );
+        rt::local!(BasicMember<GCed, StrongMemberTag, DijkstraWriteBarrierPolicy>, m = <BasicMember<GCed, StrongMemberTag, DijkstraWriteBarrierPolicy>>::construct(make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(Heap::get_allocation_handle(heap))));
         rt::scoped!(BasicCrossThreadPersistent<GCed, WeakCrossThreadPersistentPolicy>, p = BasicCrossThreadPersistent::<GCed, WeakCrossThreadPersistentPolicy>::new(SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_120_VALUE.p() })));
         BasicCrossThreadPersistent::<GCed, WeakCrossThreadPersistentPolicy>::assign_basic_member::<
             StrongMemberTag,
             DijkstraWriteBarrierPolicy,
         >(&raw mut p, {
-            rt::local!(v = BasicMemberGCedStrongMemberTagDijkstraWriteBarrierPolicy_5::construct_copy(m));
+            rt::local!(BasicMember<GCed, StrongMemberTag, DijkstraWriteBarrierPolicy>, v = <BasicMember<GCed, StrongMemberTag, DijkstraWriteBarrierPolicy>>::construct_copy(m));
             *v
         });
         expect_eq_4!(
-            &BasicMemberGCedStrongMemberTagDijkstraWriteBarrierPolicy_5::get(m),
+            &<BasicMember<GCed, StrongMemberTag, DijkstraWriteBarrierPolicy>>::get(m),
             &BasicCrossThreadPersistent::<GCed, WeakCrossThreadPersistentPolicy>::get(&raw const p)
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::compare::<
-                BasicMemberGCedStrongMemberTagDijkstraWriteBarrierPolicy_5,
+                BasicMember<GCed, StrongMemberTag, DijkstraWriteBarrierPolicy>,
                 BasicCrossThreadPersistent<GCed, WeakCrossThreadPersistentPolicy>,
             >(&raw mut gtest_ar, c"m".as_ptr(), c"p".as_ptr(), m, &raw const p);
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -19125,29 +18694,23 @@ pub unsafe fn member_assignment_weak_cross_thread_persistent_untraced_member(hea
         }
     }
     {
-        rt::local!(
-            m = BasicMemberGCedUntracedMemberTag::construct(make_garbage_collected::<
-                GCed,
-                MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-                0,
-            >(Heap::get_allocation_handle(heap)))
-        );
+        rt::local!(BasicMember<GCed, UntracedMemberTag, NoWriteBarrierPolicy>, m = <BasicMember<GCed, UntracedMemberTag, NoWriteBarrierPolicy>>::construct(make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(Heap::get_allocation_handle(heap))));
         rt::scoped!(BasicCrossThreadPersistent<GCed, WeakCrossThreadPersistentPolicy>, p = BasicCrossThreadPersistent::<GCed, WeakCrossThreadPersistentPolicy>::new(SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_242_VALUE.p() })));
         BasicCrossThreadPersistent::<GCed, WeakCrossThreadPersistentPolicy>::assign_basic_member::<
             UntracedMemberTag,
             NoWriteBarrierPolicy,
         >(&raw mut p, {
-            rt::local!(v = BasicMemberGCedUntracedMemberTag::construct_copy(m));
+            rt::local!(BasicMember<GCed, UntracedMemberTag, NoWriteBarrierPolicy>, v = <BasicMember<GCed, UntracedMemberTag, NoWriteBarrierPolicy>>::construct_copy(m));
             *v
         });
         expect_eq_4!(
-            &BasicMemberGCedUntracedMemberTag::get(m),
+            &<BasicMember<GCed, UntracedMemberTag, NoWriteBarrierPolicy>>::get(m),
             &BasicCrossThreadPersistent::<GCed, WeakCrossThreadPersistentPolicy>::get(&raw const p)
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::compare::<
-                BasicMemberGCedUntracedMemberTag,
+                BasicMember<GCed, UntracedMemberTag, NoWriteBarrierPolicy>,
                 BasicCrossThreadPersistent<GCed, WeakCrossThreadPersistentPolicy>,
             >(&raw mut gtest_ar, c"m".as_ptr(), c"p".as_ptr(), m, &raw const p);
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -19242,29 +18805,23 @@ pub unsafe fn member_assignment_weak_cross_thread_persistent_weak_member(heap: *
         }
     }
     {
-        rt::local!(
-            m = BasicMemberGCedWeakMemberTag_4::construct(make_garbage_collected::<
-                GCed,
-                MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-                0,
-            >(Heap::get_allocation_handle(heap)))
-        );
+        rt::local!(BasicMember<GCed, WeakMemberTag, DijkstraWriteBarrierPolicy>, m = <BasicMember<GCed, WeakMemberTag, DijkstraWriteBarrierPolicy>>::construct(make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(Heap::get_allocation_handle(heap))));
         rt::scoped!(BasicCrossThreadPersistent<GCed, WeakCrossThreadPersistentPolicy>, p = BasicCrossThreadPersistent::<GCed, WeakCrossThreadPersistentPolicy>::new(SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_315_VALUE.p() })));
         BasicCrossThreadPersistent::<GCed, WeakCrossThreadPersistentPolicy>::assign_basic_member::<
             WeakMemberTag,
             DijkstraWriteBarrierPolicy,
         >(&raw mut p, {
-            rt::local!(v = BasicMemberGCedWeakMemberTag_4::construct_copy(m));
+            rt::local!(BasicMember<GCed, WeakMemberTag, DijkstraWriteBarrierPolicy>, v = <BasicMember<GCed, WeakMemberTag, DijkstraWriteBarrierPolicy>>::construct_copy(m));
             *v
         });
         expect_eq_4!(
-            &BasicMemberGCedWeakMemberTag_4::get(m),
+            &<BasicMember<GCed, WeakMemberTag, DijkstraWriteBarrierPolicy>>::get(m),
             &BasicCrossThreadPersistent::<GCed, WeakCrossThreadPersistentPolicy>::get(&raw const p)
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::compare::<
-                BasicMemberGCedWeakMemberTag_4,
+                BasicMember<GCed, WeakMemberTag, DijkstraWriteBarrierPolicy>,
                 BasicCrossThreadPersistent<GCed, WeakCrossThreadPersistentPolicy>,
             >(&raw mut gtest_ar, c"m".as_ptr(), c"p".as_ptr(), m, &raw const p);
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -19355,31 +18912,20 @@ pub static PERSISTENT_TEST_MEMBER_ASSIGNMENT_TEST_TEST_INFO: rt::Late<*mut TestI
 
 pub unsafe fn start_persistent_test_member_assignment_test_test_info() {
     *PERSISTENT_TEST_MEMBER_ASSIGNMENT_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrPersistentTestMemberAssignmentTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"PersistentTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"PersistentTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"MemberAssignment".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    532,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                532,
+            ))
+            .0,
             get_type_id_persistent_test(),
             SuiteApiResolver::<PersistentTest>::get_set_up_case_or_suite_str(
                 c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
@@ -19389,10 +18935,15 @@ pub unsafe fn start_persistent_test_member_assignment_test_test_info() {
                 c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
                 532,
             ),
-            UniquePtrPersistentTestMemberAssignmentTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<PersistentTestMemberAssignmentTest>>(TestFactoryImplVtable::<PersistentTestMemberAssignmentTest>::new_persistent_test_member_assignment_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrPersistentTestMemberAssignmentTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<PersistentTestMemberAssignmentTest>,
+                    UniquePtrPersistentTestMemberAssignmentTest,
+                >(
+                    TestFactoryImpl::<PersistentTestMemberAssignmentTest>::new_persistent_test_member_assignment_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -19401,8 +18952,7 @@ impl PersistentTestMemberAssignmentTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         PersistentTest::construct(this as *mut PersistentTest);
-        *(this as *mut *const rt::Table) =
-            &raw const PERSISTENT_TEST_MEMBER_ASSIGNMENT_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(PERSISTENT_TEST_MEMBER_ASSIGNMENT_TEST_VTABLE);
     }
 
     #[inline]
@@ -19469,12 +19019,10 @@ pub unsafe fn clear_test_persistent(heap: *mut Heap) {
         }
     }
     rt::object!(
-        p = BasicPersistent::<GCed, StrongPersistentPolicy>::construct_g_ced_ptr_g_ced(
-            make_garbage_collected::<
-                GCed,
-                MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-                0,
-            >(Heap::get_allocation_handle(heap)),
+        p = BasicPersistent::<GCed, StrongPersistentPolicy>::construct_g_ced_ptr(
+            make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+                Heap::get_allocation_handle(heap)
+            ),
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_325_VALUE.p() })
         )
     );
@@ -19598,12 +19146,10 @@ pub unsafe fn clear_test_weak_persistent(heap: *mut Heap) {
         }
     }
     rt::object!(
-        p = BasicPersistent::<GCed, WeakPersistentPolicy>::construct_g_ced_ptr_g_ced(
-            make_garbage_collected::<
-                GCed,
-                MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-                0,
-            >(Heap::get_allocation_handle(heap)),
+        p = BasicPersistent::<GCed, WeakPersistentPolicy>::construct_g_ced_ptr(
+            make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+                Heap::get_allocation_handle(heap)
+            ),
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_239_VALUE.p() })
         )
     );
@@ -19729,11 +19275,9 @@ pub unsafe fn clear_test_cross_thread_persistent(heap: *mut Heap) {
     }
     rt::object!(
         p = BasicCrossThreadPersistent::<GCed, StrongCrossThreadPersistentPolicy>::construct_g_ced(
-            make_garbage_collected::<
-                GCed,
-                MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-                0,
-            >(Heap::get_allocation_handle(heap)),
+            make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+                Heap::get_allocation_handle(heap)
+            ),
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_516_VALUE.p() })
         )
     );
@@ -19864,11 +19408,9 @@ pub unsafe fn clear_test_weak_cross_thread_persistent(heap: *mut Heap) {
     }
     rt::object!(
         p = BasicCrossThreadPersistent::<GCed, WeakCrossThreadPersistentPolicy>::construct_g_ced(
-            make_garbage_collected::<
-                GCed,
-                MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-                0,
-            >(Heap::get_allocation_handle(heap)),
+            make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+                Heap::get_allocation_handle(heap)
+            ),
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_169_VALUE.p() })
         )
     );
@@ -19986,31 +19528,20 @@ pub static PERSISTENT_TEST_CLEAR_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::L
 
 pub unsafe fn start_persistent_test_clear_test_test_info() {
     *PERSISTENT_TEST_CLEAR_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrPersistentTestClearTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"PersistentTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"PersistentTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Clear".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    560,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                560,
+            ))
+            .0,
             get_type_id_persistent_test(),
             SuiteApiResolver::<PersistentTest>::get_set_up_case_or_suite_str(
                 c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
@@ -20020,14 +19551,15 @@ pub unsafe fn start_persistent_test_clear_test_test_info() {
                 c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
                 560,
             ),
-            UniquePtrPersistentTestClearTest::release({
-                *t_4.p() =
-                    make_unique::<TestFactoryImplVtable<PersistentTestClearTest>>(TestFactoryImplVtable::<
-                        PersistentTestClearTest,
-                    >::new_persistent_test_clear_test(
-                    ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrPersistentTestClearTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<PersistentTestClearTest>,
+                    UniquePtrPersistentTestClearTest,
+                >(
+                    TestFactoryImpl::<PersistentTestClearTest>::new_persistent_test_clear_test()
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -20036,7 +19568,7 @@ impl PersistentTestClearTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         PersistentTest::construct(this as *mut PersistentTest);
-        *(this as *mut *const rt::Table) = &raw const PERSISTENT_TEST_CLEAR_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(PERSISTENT_TEST_CLEAR_TEST_VTABLE);
     }
 
     #[inline]
@@ -20101,13 +19633,11 @@ pub unsafe fn release_test_persistent(heap: *mut Heap) {
             }
         }
     }
-    let gced = make_garbage_collected::<
-        GCed,
-        MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-        0,
-    >(Heap::get_allocation_handle(heap));
+    let gced = make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+        Heap::get_allocation_handle(heap),
+    );
     rt::object!(
-        p = BasicPersistent::<GCed, StrongPersistentPolicy>::construct_g_ced_ptr_g_ced(
+        p = BasicPersistent::<GCed, StrongPersistentPolicy>::construct_g_ced_ptr(
             gced,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_594_VALUE.p() })
         )
@@ -20258,13 +19788,11 @@ pub unsafe fn release_test_weak_persistent(heap: *mut Heap) {
             }
         }
     }
-    let gced = make_garbage_collected::<
-        GCed,
-        MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-        0,
-    >(Heap::get_allocation_handle(heap));
+    let gced = make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+        Heap::get_allocation_handle(heap),
+    );
     rt::object!(
-        p = BasicPersistent::<GCed, WeakPersistentPolicy>::construct_g_ced_ptr_g_ced(
+        p = BasicPersistent::<GCed, WeakPersistentPolicy>::construct_g_ced_ptr(
             gced,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_213_VALUE.p() })
         )
@@ -20416,11 +19944,9 @@ pub unsafe fn release_test_cross_thread_persistent(heap: *mut Heap) {
             }
         }
     }
-    let gced = make_garbage_collected::<
-        GCed,
-        MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-        0,
-    >(Heap::get_allocation_handle(heap));
+    let gced = make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+        Heap::get_allocation_handle(heap),
+    );
     rt::object!(
         p = BasicCrossThreadPersistent::<GCed, StrongCrossThreadPersistentPolicy>::construct_g_ced(
             gced,
@@ -20579,11 +20105,9 @@ pub unsafe fn release_test_weak_cross_thread_persistent(heap: *mut Heap) {
             }
         }
     }
-    let gced = make_garbage_collected::<
-        GCed,
-        MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-        0,
-    >(Heap::get_allocation_handle(heap));
+    let gced = make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+        Heap::get_allocation_handle(heap),
+    );
     rt::object!(
         p = BasicCrossThreadPersistent::<GCed, WeakCrossThreadPersistentPolicy>::construct_g_ced(
             gced,
@@ -20730,57 +20254,48 @@ impl PersistentTestReleaseTest {
 pub static PERSISTENT_TEST_RELEASE_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_persistent_test_release_test_test_info() {
-    *PERSISTENT_TEST_RELEASE_TEST_TEST_INFO.start() =
-        {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, UniquePtrPersistentTestReleaseTest);
-            <basic_string<i8>>::construct_with_s(t.p(), c"PersistentTest".as_ptr(), rt::zeroed!(allocator<i8>));
-            make_and_register_test_info(
-                t.live(),
-                c"Release".as_ptr(),
-                std::ptr::null::<i8>(),
-                std::ptr::null::<i8>(),
-                {
-                    CodeLocation::construct(
-                        t_2.p(),
-                        {
-                            <basic_string<i8>>::construct_with_s(
-                                t_3.p(),
-                                c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_3.live()
-                        },
-                        581,
-                    );
-                    t_2.live()
-                },
-                get_type_id_persistent_test(),
-                SuiteApiResolver::<PersistentTest>::get_set_up_case_or_suite_str(
+    *PERSISTENT_TEST_RELEASE_TEST_TEST_INFO.start() = {
+        make_and_register_test_info(
+            &mut rt::scoped(string::with_s(c"PersistentTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            c"Release".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
                     c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
-                    581,
-                ),
-                SuiteApiResolver::<PersistentTest>::get_tear_down_case_or_suite_str(
-                    c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
-                    581,
-                ),
-                UniquePtrPersistentTestReleaseTest::release({
-                    *t_4.p() = make_unique::<TestFactoryImplVtable<PersistentTestReleaseTest>>(
-                        TestFactoryImplVtable::<PersistentTestReleaseTest>::new_persistent_test_release_test(),
-                    );
-                    t_4.live()
-                }) as *mut TestFactoryBase,
-            )
-        };
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                581,
+            ))
+            .0,
+            get_type_id_persistent_test(),
+            SuiteApiResolver::<PersistentTest>::get_set_up_case_or_suite_str(
+                c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
+                581,
+            ),
+            SuiteApiResolver::<PersistentTest>::get_tear_down_case_or_suite_str(
+                c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
+                581,
+            ),
+            UniquePtrPersistentTestReleaseTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<PersistentTestReleaseTest>,
+                    UniquePtrPersistentTestReleaseTest,
+                >(
+                    TestFactoryImpl::<PersistentTestReleaseTest>::new_persistent_test_release_test()
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
+        )
+    };
 }
 
 impl PersistentTestReleaseTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         PersistentTest::construct(this as *mut PersistentTest);
-        *(this as *mut *const rt::Table) = &raw const PERSISTENT_TEST_RELEASE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(PERSISTENT_TEST_RELEASE_TEST_VTABLE);
     }
 
     #[inline]
@@ -20876,12 +20391,10 @@ pub unsafe fn heterogeneous_conversion_persistent(heap: *mut Heap) {
     }
     {
         rt::object!(
-            persistent1 = BasicPersistent::<GCed, StrongPersistentPolicy>::construct_g_ced_ptr_g_ced(
-                make_garbage_collected::<
-                    GCed,
-                    MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-                    0,
-                >(Heap::get_allocation_handle(heap)),
+            persistent1 = BasicPersistent::<GCed, StrongPersistentPolicy>::construct_g_ced_ptr(
+                make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+                    Heap::get_allocation_handle(heap)
+                ),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_370_VALUE.p() })
             )
         );
@@ -21036,7 +20549,7 @@ pub unsafe fn heterogeneous_conversion_persistent(heap: *mut Heap) {
             persistent1 = BasicPersistent::<DerivedGCed, StrongPersistentPolicy>::construct_derived_g_ced(
                 make_garbage_collected::<
                     DerivedGCed,
-                    MakeGarbageCollectedTraitInternalAllocationDispatcher<DerivedGCed, { CanContainMixins::No as i32 }>,
+                    AllocationDispatcher<DerivedGCed, { CanContainMixins::No as i32 }>,
                     0,
                 >(Heap::get_allocation_handle(heap)),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_140_VALUE.p() })
@@ -21045,7 +20558,7 @@ pub unsafe fn heterogeneous_conversion_persistent(heap: *mut Heap) {
         rt::object!(BasicPersistent<GCed, WeakPersistentPolicy>, persistent2 = BasicPersistent::<GCed, WeakPersistentPolicy>::construct_with_other::<DerivedGCed, StrongPersistentPolicy>(persistent1, SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_398_VALUE.p() })));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_derived_g_ced_ptr::<DerivedGCed, GCed>(
+            EqHelper::compare_ptr_ptr::<DerivedGCed, GCed>(
                 &raw mut gtest_ar,
                 c"persistent1.Get()".as_ptr(),
                 c"persistent2.Get()".as_ptr(),
@@ -21190,12 +20703,10 @@ pub unsafe fn heterogeneous_conversion_persistent(heap: *mut Heap) {
     }
     {
         rt::object!(
-            persistent1 = BasicPersistent::<GCed, StrongPersistentPolicy>::construct_g_ced_ptr_g_ced(
-                make_garbage_collected::<
-                    GCed,
-                    MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-                    0,
-                >(Heap::get_allocation_handle(heap)),
+            persistent1 = BasicPersistent::<GCed, StrongPersistentPolicy>::construct_g_ced_ptr(
+                make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+                    Heap::get_allocation_handle(heap)
+                ),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_337_VALUE.p() })
             )
         );
@@ -21353,7 +20864,7 @@ pub unsafe fn heterogeneous_conversion_persistent(heap: *mut Heap) {
             persistent1 = BasicPersistent::<DerivedGCed, StrongPersistentPolicy>::construct_derived_g_ced(
                 make_garbage_collected::<
                     DerivedGCed,
-                    MakeGarbageCollectedTraitInternalAllocationDispatcher<DerivedGCed, { CanContainMixins::No as i32 }>,
+                    AllocationDispatcher<DerivedGCed, { CanContainMixins::No as i32 }>,
                     0,
                 >(Heap::get_allocation_handle(heap)),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_612_VALUE.p() })
@@ -21365,7 +20876,7 @@ pub unsafe fn heterogeneous_conversion_persistent(heap: *mut Heap) {
         >(&raw mut persistent2, persistent1);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_derived_g_ced_ptr::<DerivedGCed, GCed>(
+            EqHelper::compare_ptr_ptr::<DerivedGCed, GCed>(
                 &raw mut gtest_ar,
                 c"persistent1.Get()".as_ptr(),
                 c"persistent2.Get()".as_ptr(),
@@ -21571,12 +21082,10 @@ pub unsafe fn heterogeneous_conversion_weak_persistent(heap: *mut Heap) {
     }
     {
         rt::object!(
-            persistent1 = BasicPersistent::<GCed, WeakPersistentPolicy>::construct_g_ced_ptr_g_ced(
-                make_garbage_collected::<
-                    GCed,
-                    MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-                    0,
-                >(Heap::get_allocation_handle(heap)),
+            persistent1 = BasicPersistent::<GCed, WeakPersistentPolicy>::construct_g_ced_ptr(
+                make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+                    Heap::get_allocation_handle(heap)
+                ),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_159_VALUE.p() })
             )
         );
@@ -21731,7 +21240,7 @@ pub unsafe fn heterogeneous_conversion_weak_persistent(heap: *mut Heap) {
             persistent1 = BasicPersistent::<DerivedGCed, WeakPersistentPolicy>::construct_derived_g_ced(
                 make_garbage_collected::<
                     DerivedGCed,
-                    MakeGarbageCollectedTraitInternalAllocationDispatcher<DerivedGCed, { CanContainMixins::No as i32 }>,
+                    AllocationDispatcher<DerivedGCed, { CanContainMixins::No as i32 }>,
                     0,
                 >(Heap::get_allocation_handle(heap)),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_195_VALUE.p() })
@@ -21740,7 +21249,7 @@ pub unsafe fn heterogeneous_conversion_weak_persistent(heap: *mut Heap) {
         rt::object!(BasicPersistent<GCed, StrongPersistentPolicy>, persistent2 = BasicPersistent::<GCed, StrongPersistentPolicy>::construct_with_other::<DerivedGCed, WeakPersistentPolicy>(persistent1, SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_56_VALUE.p() })));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_derived_g_ced_ptr::<DerivedGCed, GCed>(
+            EqHelper::compare_ptr_ptr::<DerivedGCed, GCed>(
                 &raw mut gtest_ar,
                 c"persistent1.Get()".as_ptr(),
                 c"persistent2.Get()".as_ptr(),
@@ -21885,12 +21394,10 @@ pub unsafe fn heterogeneous_conversion_weak_persistent(heap: *mut Heap) {
     }
     {
         rt::object!(
-            persistent1 = BasicPersistent::<GCed, WeakPersistentPolicy>::construct_g_ced_ptr_g_ced(
-                make_garbage_collected::<
-                    GCed,
-                    MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-                    0,
-                >(Heap::get_allocation_handle(heap)),
+            persistent1 = BasicPersistent::<GCed, WeakPersistentPolicy>::construct_g_ced_ptr(
+                make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+                    Heap::get_allocation_handle(heap)
+                ),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_509_VALUE.p() })
             )
         );
@@ -22048,7 +21555,7 @@ pub unsafe fn heterogeneous_conversion_weak_persistent(heap: *mut Heap) {
             persistent1 = BasicPersistent::<DerivedGCed, WeakPersistentPolicy>::construct_derived_g_ced(
                 make_garbage_collected::<
                     DerivedGCed,
-                    MakeGarbageCollectedTraitInternalAllocationDispatcher<DerivedGCed, { CanContainMixins::No as i32 }>,
+                    AllocationDispatcher<DerivedGCed, { CanContainMixins::No as i32 }>,
                     0,
                 >(Heap::get_allocation_handle(heap)),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_383_VALUE.p() })
@@ -22060,7 +21567,7 @@ pub unsafe fn heterogeneous_conversion_weak_persistent(heap: *mut Heap) {
         >(&raw mut persistent2, persistent1);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_derived_g_ced_ptr::<DerivedGCed, GCed>(
+            EqHelper::compare_ptr_ptr::<DerivedGCed, GCed>(
                 &raw mut gtest_ar,
                 c"persistent1.Get()".as_ptr(),
                 c"persistent2.Get()".as_ptr(),
@@ -22223,45 +21730,7 @@ pub static PERSISTENT_TEST_HETEROGENEOUS_CONVERSION_TEST_TEST_INFO: rt::Late<*mu
 
 pub unsafe fn start_persistent_test_heterogeneous_conversion_test_test_info() {
     *PERSISTENT_TEST_HETEROGENEOUS_CONVERSION_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrPersistentTestHeterogeneousConversionTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"PersistentTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"HeterogeneousConversion".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    638,
-                );
-                t_2.live()
-            },
-            get_type_id_persistent_test(),
-            SuiteApiResolver::<PersistentTest>::get_set_up_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
-                638,
-            ),
-            SuiteApiResolver::<PersistentTest>::get_tear_down_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
-                638,
-            ),
-            UniquePtrPersistentTestHeterogeneousConversionTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<PersistentTestHeterogeneousConversionTest>>(TestFactoryImplVtable::<PersistentTestHeterogeneousConversionTest>::new_persistent_test_heterogeneous_conversion_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"PersistentTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"HeterogeneousConversion".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 638)).0, get_type_id_persistent_test(), SuiteApiResolver::<PersistentTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(), 638), SuiteApiResolver::<PersistentTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(), 638), UniquePtrPersistentTestHeterogeneousConversionTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<PersistentTestHeterogeneousConversionTest>, UniquePtrPersistentTestHeterogeneousConversionTest>(TestFactoryImpl::<PersistentTestHeterogeneousConversionTest>::new_persistent_test_heterogeneous_conversion_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -22269,8 +21738,7 @@ impl PersistentTestHeterogeneousConversionTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         PersistentTest::construct(this as *mut PersistentTest);
-        *(this as *mut *const rt::Table) =
-            &raw const PERSISTENT_TEST_HETEROGENEOUS_CONVERSION_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(PERSISTENT_TEST_HETEROGENEOUS_CONVERSION_TEST_VTABLE);
     }
 
     #[inline]
@@ -22314,7 +21782,7 @@ pub struct Parent {
 
 impl Parent {
     #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: &raw const PARENT_VTABLE.0.0.slots as *const rt::Table } }
+    pub unsafe fn new() -> Self { Self { vptr: rt::table!(PARENT_VTABLE) } }
 
     #[inline]
     pub unsafe fn trace(this: *const Self, p1: *mut Visitor) {}
@@ -22342,15 +21810,12 @@ impl Child {
     #[inline]
     pub unsafe fn new() -> Self {
         let mut this = Self { base: Parent::new() };
-        this.base.vptr = &raw const CHILD_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(CHILD_VTABLE);
         this
     }
 }
 
-impl New for Child {
-    #[inline(always)]
-    unsafe fn new() -> Self { Child::new() }
-}
+rt::forward!(Child as New: new() -> Self = Self::new);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -22387,11 +21852,9 @@ pub unsafe fn implicit_upcast_weak_cross_thread_persistent(heap: *mut Heap) {
 pub unsafe fn explicit_downcast_persistent(heap: *mut Heap) {
     rt::object!(
         parent = BasicPersistent::<Parent, StrongPersistentPolicy>::construct_parent(
-            make_garbage_collected::<
-                Child,
-                MakeGarbageCollectedTraitInternalAllocationDispatcher<Child, { CanContainMixins::No as i32 }>,
-                0,
-            >(Heap::get_allocation_handle(heap)) as *mut Parent,
+            make_garbage_collected::<Child, AllocationDispatcher<Child, { CanContainMixins::No as i32 }>, 0>(
+                Heap::get_allocation_handle(heap)
+            ) as *mut Parent,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_212_VALUE.p() })
         )
     );
@@ -22403,11 +21866,9 @@ pub unsafe fn explicit_downcast_persistent(heap: *mut Heap) {
 pub unsafe fn explicit_downcast_weak_persistent(heap: *mut Heap) {
     rt::object!(
         parent = BasicPersistent::<Parent, WeakPersistentPolicy>::construct_parent(
-            make_garbage_collected::<
-                Child,
-                MakeGarbageCollectedTraitInternalAllocationDispatcher<Child, { CanContainMixins::No as i32 }>,
-                0,
-            >(Heap::get_allocation_handle(heap)) as *mut Parent,
+            make_garbage_collected::<Child, AllocationDispatcher<Child, { CanContainMixins::No as i32 }>, 0>(
+                Heap::get_allocation_handle(heap)
+            ) as *mut Parent,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_184_VALUE.p() })
         )
     );
@@ -22419,11 +21880,9 @@ pub unsafe fn explicit_downcast_weak_persistent(heap: *mut Heap) {
 pub unsafe fn explicit_downcast_cross_thread_persistent(heap: *mut Heap) {
     rt::object!(
         parent = BasicCrossThreadPersistent::<Parent, StrongCrossThreadPersistentPolicy>::construct_parent(
-            make_garbage_collected::<
-                Child,
-                MakeGarbageCollectedTraitInternalAllocationDispatcher<Child, { CanContainMixins::No as i32 }>,
-                0,
-            >(Heap::get_allocation_handle(heap)) as *mut Parent,
+            make_garbage_collected::<Child, AllocationDispatcher<Child, { CanContainMixins::No as i32 }>, 0>(
+                Heap::get_allocation_handle(heap)
+            ) as *mut Parent,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_468_VALUE.p() })
         )
     );
@@ -22435,11 +21894,9 @@ pub unsafe fn explicit_downcast_cross_thread_persistent(heap: *mut Heap) {
 pub unsafe fn explicit_downcast_weak_cross_thread_persistent(heap: *mut Heap) {
     rt::object!(
         parent = BasicCrossThreadPersistent::<Parent, WeakCrossThreadPersistentPolicy>::construct_parent(
-            make_garbage_collected::<
-                Child,
-                MakeGarbageCollectedTraitInternalAllocationDispatcher<Child, { CanContainMixins::No as i32 }>,
-                0,
-            >(Heap::get_allocation_handle(heap)) as *mut Parent,
+            make_garbage_collected::<Child, AllocationDispatcher<Child, { CanContainMixins::No as i32 }>, 0>(
+                Heap::get_allocation_handle(heap)
+            ) as *mut Parent,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_387_VALUE.p() })
         )
     );
@@ -22468,31 +21925,20 @@ pub static PERSISTENT_TEST_IMPLICIT_UPCAST_TEST_TEST_INFO: rt::Late<*mut TestInf
 
 pub unsafe fn start_persistent_test_implicit_upcast_test_test_info() {
     *PERSISTENT_TEST_IMPLICIT_UPCAST_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrPersistentTestImplicitUpcastTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"PersistentTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"PersistentTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"ImplicitUpcast".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    674,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                674,
+            ))
+            .0,
             get_type_id_persistent_test(),
             SuiteApiResolver::<PersistentTest>::get_set_up_case_or_suite_str(
                 c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
@@ -22502,13 +21948,15 @@ pub unsafe fn start_persistent_test_implicit_upcast_test_test_info() {
                 c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
                 674,
             ),
-            UniquePtrPersistentTestImplicitUpcastTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<PersistentTestImplicitUpcastTest>>(
-                    TestFactoryImplVtable::<PersistentTestImplicitUpcastTest>::new_persistent_test_implicit_upcast_test(
-                    ),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrPersistentTestImplicitUpcastTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<PersistentTestImplicitUpcastTest>,
+                    UniquePtrPersistentTestImplicitUpcastTest,
+                >(
+                    TestFactoryImpl::<PersistentTestImplicitUpcastTest>::new_persistent_test_implicit_upcast_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -22517,8 +21965,7 @@ impl PersistentTestImplicitUpcastTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         PersistentTest::construct(this as *mut PersistentTest);
-        *(this as *mut *const rt::Table) =
-            &raw const PERSISTENT_TEST_IMPLICIT_UPCAST_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(PERSISTENT_TEST_IMPLICIT_UPCAST_TEST_VTABLE);
     }
 
     #[inline]
@@ -22574,31 +22021,20 @@ pub static PERSISTENT_TEST_EXPLICIT_DOWNCAST_TEST_TEST_INFO: rt::Late<*mut TestI
 
 pub unsafe fn start_persistent_test_explicit_downcast_test_test_info() {
     *PERSISTENT_TEST_EXPLICIT_DOWNCAST_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrPersistentTestExplicitDowncastTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"PersistentTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"PersistentTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"ExplicitDowncast".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    682,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                682,
+            ))
+            .0,
             get_type_id_persistent_test(),
             SuiteApiResolver::<PersistentTest>::get_set_up_case_or_suite_str(
                 c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
@@ -22608,10 +22044,15 @@ pub unsafe fn start_persistent_test_explicit_downcast_test_test_info() {
                 c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
                 682,
             ),
-            UniquePtrPersistentTestExplicitDowncastTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<PersistentTestExplicitDowncastTest>>(TestFactoryImplVtable::<PersistentTestExplicitDowncastTest>::new_persistent_test_explicit_downcast_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrPersistentTestExplicitDowncastTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<PersistentTestExplicitDowncastTest>,
+                    UniquePtrPersistentTestExplicitDowncastTest,
+                >(
+                    TestFactoryImpl::<PersistentTestExplicitDowncastTest>::new_persistent_test_explicit_downcast_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -22620,8 +22061,7 @@ impl PersistentTestExplicitDowncastTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         PersistentTest::construct(this as *mut PersistentTest);
-        *(this as *mut *const rt::Table) =
-            &raw const PERSISTENT_TEST_EXPLICIT_DOWNCAST_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(PERSISTENT_TEST_EXPLICIT_DOWNCAST_TEST_VTABLE);
     }
 
     #[inline]
@@ -22659,117 +22099,111 @@ pub static PERSISTENT_TEST_EXPLICIT_DOWNCAST_TEST_VTABLE: rt::Const<(
 
 pub unsafe fn equality_test_persistent_persistent(heap: *mut Heap) {
     {
-        let gced = make_garbage_collected::<
-            GCed,
-            MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-            0,
-        >(Heap::get_allocation_handle(heap));
+        let gced = make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+            Heap::get_allocation_handle(heap),
+        );
         rt::object!(
-            persistent1 = BasicPersistent::<GCed, StrongPersistentPolicy>::construct_g_ced_ptr_g_ced(
+            persistent1 = BasicPersistent::<GCed, StrongPersistentPolicy>::construct_g_ced_ptr(
                 gced,
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_393_VALUE.p() })
             )
         );
         rt::object!(
-            persistent2 = BasicPersistent::<GCed, StrongPersistentPolicy>::construct_g_ced_ptr_g_ced(
+            persistent2 = BasicPersistent::<GCed, StrongPersistentPolicy>::construct_g_ced_ptr(
                 gced,
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_234_VALUE.p() })
             )
         );
-        expect_true!(eq::<StrongPersistentPolicy, StrongPersistentPolicy>(persistent1, persistent2));
+        expect_true!(
+            eq::<StrongPersistentPolicy, StrongPersistentPolicy>(persistent1, persistent2),
+            c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc",
+            c"persistent1 == persistent2"
+        );
         expect_false!(ne::<StrongPersistentPolicy, StrongPersistentPolicy>(persistent1, persistent2));
         BasicPersistent::<GCed, StrongPersistentPolicy>::assign_basic_persistent(persistent2, persistent1);
-        expect_true_2!(eq::<StrongPersistentPolicy, StrongPersistentPolicy>(persistent1, persistent2));
+        expect_true!(eq::<StrongPersistentPolicy, StrongPersistentPolicy>(persistent1, persistent2));
         expect_false_2!(ne::<StrongPersistentPolicy, StrongPersistentPolicy>(persistent1, persistent2));
     }
     {
         rt::object!(
-            persistent1 = BasicPersistent::<GCed, StrongPersistentPolicy>::construct_g_ced_ptr_g_ced(
-                make_garbage_collected::<
-                    GCed,
-                    MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-                    0,
-                >(Heap::get_allocation_handle(heap)),
+            persistent1 = BasicPersistent::<GCed, StrongPersistentPolicy>::construct_g_ced_ptr(
+                make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+                    Heap::get_allocation_handle(heap)
+                ),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_10_VALUE.p() })
             )
         );
         rt::object!(
-            persistent2 = BasicPersistent::<GCed, StrongPersistentPolicy>::construct_g_ced_ptr_g_ced(
-                make_garbage_collected::<
-                    GCed,
-                    MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-                    0,
-                >(Heap::get_allocation_handle(heap)),
+            persistent2 = BasicPersistent::<GCed, StrongPersistentPolicy>::construct_g_ced_ptr(
+                make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+                    Heap::get_allocation_handle(heap)
+                ),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_402_VALUE.p() })
             )
         );
-        expect_true_3!(ne::<StrongPersistentPolicy, StrongPersistentPolicy>(persistent1, persistent2));
+        expect_true_2!(ne::<StrongPersistentPolicy, StrongPersistentPolicy>(persistent1, persistent2));
         expect_false_3!(eq::<StrongPersistentPolicy, StrongPersistentPolicy>(persistent1, persistent2));
     }
 }
 
 pub unsafe fn equality_test_persistent_weak_persistent(heap: *mut Heap) {
     {
-        let gced = make_garbage_collected::<
-            GCed,
-            MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-            0,
-        >(Heap::get_allocation_handle(heap));
+        let gced = make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+            Heap::get_allocation_handle(heap),
+        );
         rt::object!(
-            persistent1 = BasicPersistent::<GCed, StrongPersistentPolicy>::construct_g_ced_ptr_g_ced(
+            persistent1 = BasicPersistent::<GCed, StrongPersistentPolicy>::construct_g_ced_ptr(
                 gced,
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_378_VALUE.p() })
             )
         );
         rt::object!(
-            persistent2 = BasicPersistent::<GCed, WeakPersistentPolicy>::construct_g_ced_ptr_g_ced(
+            persistent2 = BasicPersistent::<GCed, WeakPersistentPolicy>::construct_g_ced_ptr(
                 gced,
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_277_VALUE.p() })
             )
         );
-        expect_true!(eq::<StrongPersistentPolicy, WeakPersistentPolicy>(persistent1, persistent2));
+        expect_true!(
+            eq::<StrongPersistentPolicy, WeakPersistentPolicy>(persistent1, persistent2),
+            c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc",
+            c"persistent1 == persistent2"
+        );
         expect_false!(ne::<StrongPersistentPolicy, WeakPersistentPolicy>(persistent1, persistent2));
         BasicPersistent::<GCed, WeakPersistentPolicy>::assign_basic_persistent_keep_location_policy_g_ced::<
             StrongPersistentPolicy,
         >(persistent2, persistent1);
-        expect_true_2!(eq::<StrongPersistentPolicy, WeakPersistentPolicy>(persistent1, persistent2));
+        expect_true!(eq::<StrongPersistentPolicy, WeakPersistentPolicy>(persistent1, persistent2));
         expect_false_2!(ne::<StrongPersistentPolicy, WeakPersistentPolicy>(persistent1, persistent2));
     }
     {
         rt::object!(
-            persistent1 = BasicPersistent::<GCed, StrongPersistentPolicy>::construct_g_ced_ptr_g_ced(
-                make_garbage_collected::<
-                    GCed,
-                    MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-                    0,
-                >(Heap::get_allocation_handle(heap)),
+            persistent1 = BasicPersistent::<GCed, StrongPersistentPolicy>::construct_g_ced_ptr(
+                make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+                    Heap::get_allocation_handle(heap)
+                ),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_551_VALUE.p() })
             )
         );
         rt::object!(
-            persistent2 = BasicPersistent::<GCed, WeakPersistentPolicy>::construct_g_ced_ptr_g_ced(
-                make_garbage_collected::<
-                    GCed,
-                    MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-                    0,
-                >(Heap::get_allocation_handle(heap)),
+            persistent2 = BasicPersistent::<GCed, WeakPersistentPolicy>::construct_g_ced_ptr(
+                make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+                    Heap::get_allocation_handle(heap)
+                ),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_382_VALUE.p() })
             )
         );
-        expect_true_3!(ne::<StrongPersistentPolicy, WeakPersistentPolicy>(persistent1, persistent2));
+        expect_true_2!(ne::<StrongPersistentPolicy, WeakPersistentPolicy>(persistent1, persistent2));
         expect_false_3!(eq::<StrongPersistentPolicy, WeakPersistentPolicy>(persistent1, persistent2));
     }
 }
 
 pub unsafe fn equality_test_persistent_cross_thread_persistent(heap: *mut Heap) {
     {
-        let gced = make_garbage_collected::<
-            GCed,
-            MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-            0,
-        >(Heap::get_allocation_handle(heap));
+        let gced = make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+            Heap::get_allocation_handle(heap),
+        );
         rt::object!(
-            persistent1 = BasicPersistent::<GCed, StrongPersistentPolicy>::construct_g_ced_ptr_g_ced(
+            persistent1 = BasicPersistent::<GCed, StrongPersistentPolicy>::construct_g_ced_ptr(
                 gced,
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_174_VALUE.p() })
             )
@@ -22782,7 +22216,9 @@ pub unsafe fn equality_test_persistent_cross_thread_persistent(heap: *mut Heap) 
         );
         expect_true!(
             BasicPersistent::<GCed, StrongPersistentPolicy>::to_g_ced_ptr(persistent1)
-                == BasicCrossThreadPersistent::<GCed, StrongCrossThreadPersistentPolicy>::to_g_ced_ptr(persistent2)
+                == BasicCrossThreadPersistent::<GCed, StrongCrossThreadPersistentPolicy>::to_g_ced_ptr(persistent2),
+            c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc",
+            c"persistent1 == persistent2"
         );
         expect_false!(
             BasicPersistent::<GCed, StrongPersistentPolicy>::to_g_ced_ptr(persistent1)
@@ -22792,7 +22228,7 @@ pub unsafe fn equality_test_persistent_cross_thread_persistent(heap: *mut Heap) 
             persistent2,
             BasicPersistent::<GCed, StrongPersistentPolicy>::to_g_ced_ptr(persistent1),
         );
-        expect_true_2!(
+        expect_true!(
             BasicPersistent::<GCed, StrongPersistentPolicy>::to_g_ced_ptr(persistent1)
                 == BasicCrossThreadPersistent::<GCed, StrongCrossThreadPersistentPolicy>::to_g_ced_ptr(persistent2)
         );
@@ -22803,26 +22239,22 @@ pub unsafe fn equality_test_persistent_cross_thread_persistent(heap: *mut Heap) 
     }
     {
         rt::object!(
-            persistent1 = BasicPersistent::<GCed, StrongPersistentPolicy>::construct_g_ced_ptr_g_ced(
-                make_garbage_collected::<
-                    GCed,
-                    MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-                    0,
-                >(Heap::get_allocation_handle(heap)),
+            persistent1 = BasicPersistent::<GCed, StrongPersistentPolicy>::construct_g_ced_ptr(
+                make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+                    Heap::get_allocation_handle(heap)
+                ),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_295_VALUE.p() })
             )
         );
         rt::object!(
             persistent2 = BasicCrossThreadPersistent::<GCed, StrongCrossThreadPersistentPolicy>::construct_g_ced(
-                make_garbage_collected::<
-                    GCed,
-                    MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-                    0,
-                >(Heap::get_allocation_handle(heap)),
+                make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+                    Heap::get_allocation_handle(heap)
+                ),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_32_VALUE.p() })
             )
         );
-        expect_true_3!(
+        expect_true_2!(
             BasicPersistent::<GCed, StrongPersistentPolicy>::to_g_ced_ptr(persistent1)
                 != BasicCrossThreadPersistent::<GCed, StrongCrossThreadPersistentPolicy>::to_g_ced_ptr(persistent2)
         );
@@ -22835,13 +22267,11 @@ pub unsafe fn equality_test_persistent_cross_thread_persistent(heap: *mut Heap) 
 
 pub unsafe fn equality_test_persistent_weak_cross_thread_persistent(heap: *mut Heap) {
     {
-        let gced = make_garbage_collected::<
-            GCed,
-            MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-            0,
-        >(Heap::get_allocation_handle(heap));
+        let gced = make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+            Heap::get_allocation_handle(heap),
+        );
         rt::object!(
-            persistent1 = BasicPersistent::<GCed, StrongPersistentPolicy>::construct_g_ced_ptr_g_ced(
+            persistent1 = BasicPersistent::<GCed, StrongPersistentPolicy>::construct_g_ced_ptr(
                 gced,
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_157_VALUE.p() })
             )
@@ -22854,7 +22284,9 @@ pub unsafe fn equality_test_persistent_weak_cross_thread_persistent(heap: *mut H
         );
         expect_true!(
             BasicPersistent::<GCed, StrongPersistentPolicy>::to_g_ced_ptr(persistent1)
-                == BasicCrossThreadPersistent::<GCed, WeakCrossThreadPersistentPolicy>::to_g_ced_ptr(persistent2)
+                == BasicCrossThreadPersistent::<GCed, WeakCrossThreadPersistentPolicy>::to_g_ced_ptr(persistent2),
+            c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc",
+            c"persistent1 == persistent2"
         );
         expect_false!(
             BasicPersistent::<GCed, StrongPersistentPolicy>::to_g_ced_ptr(persistent1)
@@ -22864,7 +22296,7 @@ pub unsafe fn equality_test_persistent_weak_cross_thread_persistent(heap: *mut H
             persistent2,
             BasicPersistent::<GCed, StrongPersistentPolicy>::to_g_ced_ptr(persistent1),
         );
-        expect_true_2!(
+        expect_true!(
             BasicPersistent::<GCed, StrongPersistentPolicy>::to_g_ced_ptr(persistent1)
                 == BasicCrossThreadPersistent::<GCed, WeakCrossThreadPersistentPolicy>::to_g_ced_ptr(persistent2)
         );
@@ -22875,26 +22307,22 @@ pub unsafe fn equality_test_persistent_weak_cross_thread_persistent(heap: *mut H
     }
     {
         rt::object!(
-            persistent1 = BasicPersistent::<GCed, StrongPersistentPolicy>::construct_g_ced_ptr_g_ced(
-                make_garbage_collected::<
-                    GCed,
-                    MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-                    0,
-                >(Heap::get_allocation_handle(heap)),
+            persistent1 = BasicPersistent::<GCed, StrongPersistentPolicy>::construct_g_ced_ptr(
+                make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+                    Heap::get_allocation_handle(heap)
+                ),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_583_VALUE.p() })
             )
         );
         rt::object!(
             persistent2 = BasicCrossThreadPersistent::<GCed, WeakCrossThreadPersistentPolicy>::construct_g_ced(
-                make_garbage_collected::<
-                    GCed,
-                    MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-                    0,
-                >(Heap::get_allocation_handle(heap)),
+                make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+                    Heap::get_allocation_handle(heap)
+                ),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_260_VALUE.p() })
             )
         );
-        expect_true_3!(
+        expect_true_2!(
             BasicPersistent::<GCed, StrongPersistentPolicy>::to_g_ced_ptr(persistent1)
                 != BasicCrossThreadPersistent::<GCed, WeakCrossThreadPersistentPolicy>::to_g_ced_ptr(persistent2)
         );
@@ -22907,117 +22335,111 @@ pub unsafe fn equality_test_persistent_weak_cross_thread_persistent(heap: *mut H
 
 pub unsafe fn equality_test_weak_persistent_persistent(heap: *mut Heap) {
     {
-        let gced = make_garbage_collected::<
-            GCed,
-            MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-            0,
-        >(Heap::get_allocation_handle(heap));
+        let gced = make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+            Heap::get_allocation_handle(heap),
+        );
         rt::object!(
-            persistent1 = BasicPersistent::<GCed, WeakPersistentPolicy>::construct_g_ced_ptr_g_ced(
+            persistent1 = BasicPersistent::<GCed, WeakPersistentPolicy>::construct_g_ced_ptr(
                 gced,
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_605_VALUE.p() })
             )
         );
         rt::object!(
-            persistent2 = BasicPersistent::<GCed, StrongPersistentPolicy>::construct_g_ced_ptr_g_ced(
+            persistent2 = BasicPersistent::<GCed, StrongPersistentPolicy>::construct_g_ced_ptr(
                 gced,
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_132_VALUE.p() })
             )
         );
-        expect_true!(eq::<WeakPersistentPolicy, StrongPersistentPolicy>(persistent1, persistent2));
+        expect_true!(
+            eq::<WeakPersistentPolicy, StrongPersistentPolicy>(persistent1, persistent2),
+            c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc",
+            c"persistent1 == persistent2"
+        );
         expect_false!(ne::<WeakPersistentPolicy, StrongPersistentPolicy>(persistent1, persistent2));
         BasicPersistent::<GCed, StrongPersistentPolicy>::assign_basic_persistent_keep_location_policy_g_ced::<
             WeakPersistentPolicy,
         >(persistent2, persistent1);
-        expect_true_2!(eq::<WeakPersistentPolicy, StrongPersistentPolicy>(persistent1, persistent2));
+        expect_true!(eq::<WeakPersistentPolicy, StrongPersistentPolicy>(persistent1, persistent2));
         expect_false_2!(ne::<WeakPersistentPolicy, StrongPersistentPolicy>(persistent1, persistent2));
     }
     {
         rt::object!(
-            persistent1 = BasicPersistent::<GCed, WeakPersistentPolicy>::construct_g_ced_ptr_g_ced(
-                make_garbage_collected::<
-                    GCed,
-                    MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-                    0,
-                >(Heap::get_allocation_handle(heap)),
+            persistent1 = BasicPersistent::<GCed, WeakPersistentPolicy>::construct_g_ced_ptr(
+                make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+                    Heap::get_allocation_handle(heap)
+                ),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_454_VALUE.p() })
             )
         );
         rt::object!(
-            persistent2 = BasicPersistent::<GCed, StrongPersistentPolicy>::construct_g_ced_ptr_g_ced(
-                make_garbage_collected::<
-                    GCed,
-                    MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-                    0,
-                >(Heap::get_allocation_handle(heap)),
+            persistent2 = BasicPersistent::<GCed, StrongPersistentPolicy>::construct_g_ced_ptr(
+                make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+                    Heap::get_allocation_handle(heap)
+                ),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_432_VALUE.p() })
             )
         );
-        expect_true_3!(ne::<WeakPersistentPolicy, StrongPersistentPolicy>(persistent1, persistent2));
+        expect_true_2!(ne::<WeakPersistentPolicy, StrongPersistentPolicy>(persistent1, persistent2));
         expect_false_3!(eq::<WeakPersistentPolicy, StrongPersistentPolicy>(persistent1, persistent2));
     }
 }
 
 pub unsafe fn equality_test_weak_persistent_weak_persistent(heap: *mut Heap) {
     {
-        let gced = make_garbage_collected::<
-            GCed,
-            MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-            0,
-        >(Heap::get_allocation_handle(heap));
+        let gced = make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+            Heap::get_allocation_handle(heap),
+        );
         rt::object!(
-            persistent1 = BasicPersistent::<GCed, WeakPersistentPolicy>::construct_g_ced_ptr_g_ced(
+            persistent1 = BasicPersistent::<GCed, WeakPersistentPolicy>::construct_g_ced_ptr(
                 gced,
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_568_VALUE.p() })
             )
         );
         rt::object!(
-            persistent2 = BasicPersistent::<GCed, WeakPersistentPolicy>::construct_g_ced_ptr_g_ced(
+            persistent2 = BasicPersistent::<GCed, WeakPersistentPolicy>::construct_g_ced_ptr(
                 gced,
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_54_VALUE.p() })
             )
         );
-        expect_true!(eq::<WeakPersistentPolicy, WeakPersistentPolicy>(persistent1, persistent2));
+        expect_true!(
+            eq::<WeakPersistentPolicy, WeakPersistentPolicy>(persistent1, persistent2),
+            c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc",
+            c"persistent1 == persistent2"
+        );
         expect_false!(ne::<WeakPersistentPolicy, WeakPersistentPolicy>(persistent1, persistent2));
         BasicPersistent::<GCed, WeakPersistentPolicy>::assign_basic_persistent(persistent2, persistent1);
-        expect_true_2!(eq::<WeakPersistentPolicy, WeakPersistentPolicy>(persistent1, persistent2));
+        expect_true!(eq::<WeakPersistentPolicy, WeakPersistentPolicy>(persistent1, persistent2));
         expect_false_2!(ne::<WeakPersistentPolicy, WeakPersistentPolicy>(persistent1, persistent2));
     }
     {
         rt::object!(
-            persistent1 = BasicPersistent::<GCed, WeakPersistentPolicy>::construct_g_ced_ptr_g_ced(
-                make_garbage_collected::<
-                    GCed,
-                    MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-                    0,
-                >(Heap::get_allocation_handle(heap)),
+            persistent1 = BasicPersistent::<GCed, WeakPersistentPolicy>::construct_g_ced_ptr(
+                make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+                    Heap::get_allocation_handle(heap)
+                ),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_444_VALUE.p() })
             )
         );
         rt::object!(
-            persistent2 = BasicPersistent::<GCed, WeakPersistentPolicy>::construct_g_ced_ptr_g_ced(
-                make_garbage_collected::<
-                    GCed,
-                    MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-                    0,
-                >(Heap::get_allocation_handle(heap)),
+            persistent2 = BasicPersistent::<GCed, WeakPersistentPolicy>::construct_g_ced_ptr(
+                make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+                    Heap::get_allocation_handle(heap)
+                ),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_101_VALUE.p() })
             )
         );
-        expect_true_3!(ne::<WeakPersistentPolicy, WeakPersistentPolicy>(persistent1, persistent2));
+        expect_true_2!(ne::<WeakPersistentPolicy, WeakPersistentPolicy>(persistent1, persistent2));
         expect_false_3!(eq::<WeakPersistentPolicy, WeakPersistentPolicy>(persistent1, persistent2));
     }
 }
 
 pub unsafe fn equality_test_weak_persistent_cross_thread_persistent(heap: *mut Heap) {
     {
-        let gced = make_garbage_collected::<
-            GCed,
-            MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-            0,
-        >(Heap::get_allocation_handle(heap));
+        let gced = make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+            Heap::get_allocation_handle(heap),
+        );
         rt::object!(
-            persistent1 = BasicPersistent::<GCed, WeakPersistentPolicy>::construct_g_ced_ptr_g_ced(
+            persistent1 = BasicPersistent::<GCed, WeakPersistentPolicy>::construct_g_ced_ptr(
                 gced,
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_340_VALUE.p() })
             )
@@ -23030,7 +22452,9 @@ pub unsafe fn equality_test_weak_persistent_cross_thread_persistent(heap: *mut H
         );
         expect_true!(
             BasicPersistent::<GCed, WeakPersistentPolicy>::to_g_ced_ptr(persistent1)
-                == BasicCrossThreadPersistent::<GCed, StrongCrossThreadPersistentPolicy>::to_g_ced_ptr(persistent2)
+                == BasicCrossThreadPersistent::<GCed, StrongCrossThreadPersistentPolicy>::to_g_ced_ptr(persistent2),
+            c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc",
+            c"persistent1 == persistent2"
         );
         expect_false!(
             BasicPersistent::<GCed, WeakPersistentPolicy>::to_g_ced_ptr(persistent1)
@@ -23040,7 +22464,7 @@ pub unsafe fn equality_test_weak_persistent_cross_thread_persistent(heap: *mut H
             persistent2,
             BasicPersistent::<GCed, WeakPersistentPolicy>::to_g_ced_ptr(persistent1),
         );
-        expect_true_2!(
+        expect_true!(
             BasicPersistent::<GCed, WeakPersistentPolicy>::to_g_ced_ptr(persistent1)
                 == BasicCrossThreadPersistent::<GCed, StrongCrossThreadPersistentPolicy>::to_g_ced_ptr(persistent2)
         );
@@ -23051,26 +22475,22 @@ pub unsafe fn equality_test_weak_persistent_cross_thread_persistent(heap: *mut H
     }
     {
         rt::object!(
-            persistent1 = BasicPersistent::<GCed, WeakPersistentPolicy>::construct_g_ced_ptr_g_ced(
-                make_garbage_collected::<
-                    GCed,
-                    MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-                    0,
-                >(Heap::get_allocation_handle(heap)),
+            persistent1 = BasicPersistent::<GCed, WeakPersistentPolicy>::construct_g_ced_ptr(
+                make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+                    Heap::get_allocation_handle(heap)
+                ),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_338_VALUE.p() })
             )
         );
         rt::object!(
             persistent2 = BasicCrossThreadPersistent::<GCed, StrongCrossThreadPersistentPolicy>::construct_g_ced(
-                make_garbage_collected::<
-                    GCed,
-                    MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-                    0,
-                >(Heap::get_allocation_handle(heap)),
+                make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+                    Heap::get_allocation_handle(heap)
+                ),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_280_VALUE.p() })
             )
         );
-        expect_true_3!(
+        expect_true_2!(
             BasicPersistent::<GCed, WeakPersistentPolicy>::to_g_ced_ptr(persistent1)
                 != BasicCrossThreadPersistent::<GCed, StrongCrossThreadPersistentPolicy>::to_g_ced_ptr(persistent2)
         );
@@ -23083,13 +22503,11 @@ pub unsafe fn equality_test_weak_persistent_cross_thread_persistent(heap: *mut H
 
 pub unsafe fn equality_test_weak_persistent_weak_cross_thread_persistent(heap: *mut Heap) {
     {
-        let gced = make_garbage_collected::<
-            GCed,
-            MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-            0,
-        >(Heap::get_allocation_handle(heap));
+        let gced = make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+            Heap::get_allocation_handle(heap),
+        );
         rt::object!(
-            persistent1 = BasicPersistent::<GCed, WeakPersistentPolicy>::construct_g_ced_ptr_g_ced(
+            persistent1 = BasicPersistent::<GCed, WeakPersistentPolicy>::construct_g_ced_ptr(
                 gced,
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_459_VALUE.p() })
             )
@@ -23102,7 +22520,9 @@ pub unsafe fn equality_test_weak_persistent_weak_cross_thread_persistent(heap: *
         );
         expect_true!(
             BasicPersistent::<GCed, WeakPersistentPolicy>::to_g_ced_ptr(persistent1)
-                == BasicCrossThreadPersistent::<GCed, WeakCrossThreadPersistentPolicy>::to_g_ced_ptr(persistent2)
+                == BasicCrossThreadPersistent::<GCed, WeakCrossThreadPersistentPolicy>::to_g_ced_ptr(persistent2),
+            c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc",
+            c"persistent1 == persistent2"
         );
         expect_false!(
             BasicPersistent::<GCed, WeakPersistentPolicy>::to_g_ced_ptr(persistent1)
@@ -23112,7 +22532,7 @@ pub unsafe fn equality_test_weak_persistent_weak_cross_thread_persistent(heap: *
             persistent2,
             BasicPersistent::<GCed, WeakPersistentPolicy>::to_g_ced_ptr(persistent1),
         );
-        expect_true_2!(
+        expect_true!(
             BasicPersistent::<GCed, WeakPersistentPolicy>::to_g_ced_ptr(persistent1)
                 == BasicCrossThreadPersistent::<GCed, WeakCrossThreadPersistentPolicy>::to_g_ced_ptr(persistent2)
         );
@@ -23123,26 +22543,22 @@ pub unsafe fn equality_test_weak_persistent_weak_cross_thread_persistent(heap: *
     }
     {
         rt::object!(
-            persistent1 = BasicPersistent::<GCed, WeakPersistentPolicy>::construct_g_ced_ptr_g_ced(
-                make_garbage_collected::<
-                    GCed,
-                    MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-                    0,
-                >(Heap::get_allocation_handle(heap)),
+            persistent1 = BasicPersistent::<GCed, WeakPersistentPolicy>::construct_g_ced_ptr(
+                make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+                    Heap::get_allocation_handle(heap)
+                ),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_607_VALUE.p() })
             )
         );
         rt::object!(
             persistent2 = BasicCrossThreadPersistent::<GCed, WeakCrossThreadPersistentPolicy>::construct_g_ced(
-                make_garbage_collected::<
-                    GCed,
-                    MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-                    0,
-                >(Heap::get_allocation_handle(heap)),
+                make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+                    Heap::get_allocation_handle(heap)
+                ),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_5_VALUE.p() })
             )
         );
-        expect_true_3!(
+        expect_true_2!(
             BasicPersistent::<GCed, WeakPersistentPolicy>::to_g_ced_ptr(persistent1)
                 != BasicCrossThreadPersistent::<GCed, WeakCrossThreadPersistentPolicy>::to_g_ced_ptr(persistent2)
         );
@@ -23155,11 +22571,9 @@ pub unsafe fn equality_test_weak_persistent_weak_cross_thread_persistent(heap: *
 
 pub unsafe fn equality_test_cross_thread_persistent_persistent(heap: *mut Heap) {
     {
-        let gced = make_garbage_collected::<
-            GCed,
-            MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-            0,
-        >(Heap::get_allocation_handle(heap));
+        let gced = make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+            Heap::get_allocation_handle(heap),
+        );
         rt::object!(
             persistent1 = BasicCrossThreadPersistent::<GCed, StrongCrossThreadPersistentPolicy>::construct_g_ced(
                 gced,
@@ -23167,14 +22581,16 @@ pub unsafe fn equality_test_cross_thread_persistent_persistent(heap: *mut Heap) 
             )
         );
         rt::object!(
-            persistent2 = BasicPersistent::<GCed, StrongPersistentPolicy>::construct_g_ced_ptr_g_ced(
+            persistent2 = BasicPersistent::<GCed, StrongPersistentPolicy>::construct_g_ced_ptr(
                 gced,
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_544_VALUE.p() })
             )
         );
         expect_true!(
             BasicCrossThreadPersistent::<GCed, StrongCrossThreadPersistentPolicy>::to_g_ced_ptr(persistent1)
-                == BasicPersistent::<GCed, StrongPersistentPolicy>::to_g_ced_ptr(persistent2)
+                == BasicPersistent::<GCed, StrongPersistentPolicy>::to_g_ced_ptr(persistent2),
+            c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc",
+            c"persistent1 == persistent2"
         );
         expect_false!(
             BasicCrossThreadPersistent::<GCed, StrongCrossThreadPersistentPolicy>::to_g_ced_ptr(persistent1)
@@ -23184,7 +22600,7 @@ pub unsafe fn equality_test_cross_thread_persistent_persistent(heap: *mut Heap) 
             persistent2,
             BasicCrossThreadPersistent::<GCed, StrongCrossThreadPersistentPolicy>::to_g_ced_ptr(persistent1),
         );
-        expect_true_2!(
+        expect_true!(
             BasicCrossThreadPersistent::<GCed, StrongCrossThreadPersistentPolicy>::to_g_ced_ptr(persistent1)
                 == BasicPersistent::<GCed, StrongPersistentPolicy>::to_g_ced_ptr(persistent2)
         );
@@ -23196,25 +22612,21 @@ pub unsafe fn equality_test_cross_thread_persistent_persistent(heap: *mut Heap) 
     {
         rt::object!(
             persistent1 = BasicCrossThreadPersistent::<GCed, StrongCrossThreadPersistentPolicy>::construct_g_ced(
-                make_garbage_collected::<
-                    GCed,
-                    MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-                    0,
-                >(Heap::get_allocation_handle(heap)),
+                make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+                    Heap::get_allocation_handle(heap)
+                ),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_582_VALUE.p() })
             )
         );
         rt::object!(
-            persistent2 = BasicPersistent::<GCed, StrongPersistentPolicy>::construct_g_ced_ptr_g_ced(
-                make_garbage_collected::<
-                    GCed,
-                    MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-                    0,
-                >(Heap::get_allocation_handle(heap)),
+            persistent2 = BasicPersistent::<GCed, StrongPersistentPolicy>::construct_g_ced_ptr(
+                make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+                    Heap::get_allocation_handle(heap)
+                ),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_104_VALUE.p() })
             )
         );
-        expect_true_3!(
+        expect_true_2!(
             BasicCrossThreadPersistent::<GCed, StrongCrossThreadPersistentPolicy>::to_g_ced_ptr(persistent1)
                 != BasicPersistent::<GCed, StrongPersistentPolicy>::to_g_ced_ptr(persistent2)
         );
@@ -23227,11 +22639,9 @@ pub unsafe fn equality_test_cross_thread_persistent_persistent(heap: *mut Heap) 
 
 pub unsafe fn equality_test_cross_thread_persistent_weak_persistent(heap: *mut Heap) {
     {
-        let gced = make_garbage_collected::<
-            GCed,
-            MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-            0,
-        >(Heap::get_allocation_handle(heap));
+        let gced = make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+            Heap::get_allocation_handle(heap),
+        );
         rt::object!(
             persistent1 = BasicCrossThreadPersistent::<GCed, StrongCrossThreadPersistentPolicy>::construct_g_ced(
                 gced,
@@ -23239,14 +22649,16 @@ pub unsafe fn equality_test_cross_thread_persistent_weak_persistent(heap: *mut H
             )
         );
         rt::object!(
-            persistent2 = BasicPersistent::<GCed, WeakPersistentPolicy>::construct_g_ced_ptr_g_ced(
+            persistent2 = BasicPersistent::<GCed, WeakPersistentPolicy>::construct_g_ced_ptr(
                 gced,
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_211_VALUE.p() })
             )
         );
         expect_true!(
             BasicCrossThreadPersistent::<GCed, StrongCrossThreadPersistentPolicy>::to_g_ced_ptr(persistent1)
-                == BasicPersistent::<GCed, WeakPersistentPolicy>::to_g_ced_ptr(persistent2)
+                == BasicPersistent::<GCed, WeakPersistentPolicy>::to_g_ced_ptr(persistent2),
+            c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc",
+            c"persistent1 == persistent2"
         );
         expect_false!(
             BasicCrossThreadPersistent::<GCed, StrongCrossThreadPersistentPolicy>::to_g_ced_ptr(persistent1)
@@ -23256,7 +22668,7 @@ pub unsafe fn equality_test_cross_thread_persistent_weak_persistent(heap: *mut H
             persistent2,
             BasicCrossThreadPersistent::<GCed, StrongCrossThreadPersistentPolicy>::to_g_ced_ptr(persistent1),
         );
-        expect_true_2!(
+        expect_true!(
             BasicCrossThreadPersistent::<GCed, StrongCrossThreadPersistentPolicy>::to_g_ced_ptr(persistent1)
                 == BasicPersistent::<GCed, WeakPersistentPolicy>::to_g_ced_ptr(persistent2)
         );
@@ -23268,25 +22680,21 @@ pub unsafe fn equality_test_cross_thread_persistent_weak_persistent(heap: *mut H
     {
         rt::object!(
             persistent1 = BasicCrossThreadPersistent::<GCed, StrongCrossThreadPersistentPolicy>::construct_g_ced(
-                make_garbage_collected::<
-                    GCed,
-                    MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-                    0,
-                >(Heap::get_allocation_handle(heap)),
+                make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+                    Heap::get_allocation_handle(heap)
+                ),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_152_VALUE.p() })
             )
         );
         rt::object!(
-            persistent2 = BasicPersistent::<GCed, WeakPersistentPolicy>::construct_g_ced_ptr_g_ced(
-                make_garbage_collected::<
-                    GCed,
-                    MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-                    0,
-                >(Heap::get_allocation_handle(heap)),
+            persistent2 = BasicPersistent::<GCed, WeakPersistentPolicy>::construct_g_ced_ptr(
+                make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+                    Heap::get_allocation_handle(heap)
+                ),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_461_VALUE.p() })
             )
         );
-        expect_true_3!(
+        expect_true_2!(
             BasicCrossThreadPersistent::<GCed, StrongCrossThreadPersistentPolicy>::to_g_ced_ptr(persistent1)
                 != BasicPersistent::<GCed, WeakPersistentPolicy>::to_g_ced_ptr(persistent2)
         );
@@ -23299,11 +22707,9 @@ pub unsafe fn equality_test_cross_thread_persistent_weak_persistent(heap: *mut H
 
 pub unsafe fn equality_test_cross_thread_persistent_cross_thread_persistent(heap: *mut Heap) {
     {
-        let gced = make_garbage_collected::<
-            GCed,
-            MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-            0,
-        >(Heap::get_allocation_handle(heap));
+        let gced = make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+            Heap::get_allocation_handle(heap),
+        );
         rt::object!(
             persistent1 = BasicCrossThreadPersistent::<GCed, StrongCrossThreadPersistentPolicy>::construct_g_ced(
                 gced,
@@ -23318,14 +22724,16 @@ pub unsafe fn equality_test_cross_thread_persistent_cross_thread_persistent(heap
         );
         expect_true!(
             BasicCrossThreadPersistent::<GCed, StrongCrossThreadPersistentPolicy>::to_g_ced_ptr(persistent1)
-                == BasicCrossThreadPersistent::<GCed, StrongCrossThreadPersistentPolicy>::to_g_ced_ptr(persistent2)
+                == BasicCrossThreadPersistent::<GCed, StrongCrossThreadPersistentPolicy>::to_g_ced_ptr(persistent2),
+            c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc",
+            c"persistent1 == persistent2"
         );
         expect_false!(
             BasicCrossThreadPersistent::<GCed, StrongCrossThreadPersistentPolicy>::to_g_ced_ptr(persistent1)
                 != BasicCrossThreadPersistent::<GCed, StrongCrossThreadPersistentPolicy>::to_g_ced_ptr(persistent2)
         );
         BasicCrossThreadPersistent::<GCed, StrongCrossThreadPersistentPolicy>::assign(persistent2, persistent1);
-        expect_true_2!(
+        expect_true!(
             BasicCrossThreadPersistent::<GCed, StrongCrossThreadPersistentPolicy>::to_g_ced_ptr(persistent1)
                 == BasicCrossThreadPersistent::<GCed, StrongCrossThreadPersistentPolicy>::to_g_ced_ptr(persistent2)
         );
@@ -23337,25 +22745,21 @@ pub unsafe fn equality_test_cross_thread_persistent_cross_thread_persistent(heap
     {
         rt::object!(
             persistent1 = BasicCrossThreadPersistent::<GCed, StrongCrossThreadPersistentPolicy>::construct_g_ced(
-                make_garbage_collected::<
-                    GCed,
-                    MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-                    0,
-                >(Heap::get_allocation_handle(heap)),
+                make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+                    Heap::get_allocation_handle(heap)
+                ),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_604_VALUE.p() })
             )
         );
         rt::object!(
             persistent2 = BasicCrossThreadPersistent::<GCed, StrongCrossThreadPersistentPolicy>::construct_g_ced(
-                make_garbage_collected::<
-                    GCed,
-                    MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-                    0,
-                >(Heap::get_allocation_handle(heap)),
+                make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+                    Heap::get_allocation_handle(heap)
+                ),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_4_VALUE.p() })
             )
         );
-        expect_true_3!(
+        expect_true_2!(
             BasicCrossThreadPersistent::<GCed, StrongCrossThreadPersistentPolicy>::to_g_ced_ptr(persistent1)
                 != BasicCrossThreadPersistent::<GCed, StrongCrossThreadPersistentPolicy>::to_g_ced_ptr(persistent2)
         );
@@ -23368,11 +22772,9 @@ pub unsafe fn equality_test_cross_thread_persistent_cross_thread_persistent(heap
 
 pub unsafe fn equality_test_cross_thread_persistent_weak_cross_thread_persistent(heap: *mut Heap) {
     {
-        let gced = make_garbage_collected::<
-            GCed,
-            MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-            0,
-        >(Heap::get_allocation_handle(heap));
+        let gced = make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+            Heap::get_allocation_handle(heap),
+        );
         rt::object!(
             persistent1 = BasicCrossThreadPersistent::<GCed, StrongCrossThreadPersistentPolicy>::construct_g_ced(
                 gced,
@@ -23387,7 +22789,9 @@ pub unsafe fn equality_test_cross_thread_persistent_weak_cross_thread_persistent
         );
         expect_true!(
             BasicCrossThreadPersistent::<GCed, StrongCrossThreadPersistentPolicy>::to_g_ced_ptr(persistent1)
-                == BasicCrossThreadPersistent::<GCed, WeakCrossThreadPersistentPolicy>::to_g_ced_ptr(persistent2)
+                == BasicCrossThreadPersistent::<GCed, WeakCrossThreadPersistentPolicy>::to_g_ced_ptr(persistent2),
+            c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc",
+            c"persistent1 == persistent2"
         );
         expect_false!(
             BasicCrossThreadPersistent::<GCed, StrongCrossThreadPersistentPolicy>::to_g_ced_ptr(persistent1)
@@ -23396,7 +22800,7 @@ pub unsafe fn equality_test_cross_thread_persistent_weak_cross_thread_persistent
         BasicCrossThreadPersistent::<GCed, WeakCrossThreadPersistentPolicy>::assign_other_g_ced::<
             StrongCrossThreadPersistentPolicy,
         >(persistent2, persistent1);
-        expect_true_2!(
+        expect_true!(
             BasicCrossThreadPersistent::<GCed, StrongCrossThreadPersistentPolicy>::to_g_ced_ptr(persistent1)
                 == BasicCrossThreadPersistent::<GCed, WeakCrossThreadPersistentPolicy>::to_g_ced_ptr(persistent2)
         );
@@ -23408,25 +22812,21 @@ pub unsafe fn equality_test_cross_thread_persistent_weak_cross_thread_persistent
     {
         rt::object!(
             persistent1 = BasicCrossThreadPersistent::<GCed, StrongCrossThreadPersistentPolicy>::construct_g_ced(
-                make_garbage_collected::<
-                    GCed,
-                    MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-                    0,
-                >(Heap::get_allocation_handle(heap)),
+                make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+                    Heap::get_allocation_handle(heap)
+                ),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_367_VALUE.p() })
             )
         );
         rt::object!(
             persistent2 = BasicCrossThreadPersistent::<GCed, WeakCrossThreadPersistentPolicy>::construct_g_ced(
-                make_garbage_collected::<
-                    GCed,
-                    MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-                    0,
-                >(Heap::get_allocation_handle(heap)),
+                make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+                    Heap::get_allocation_handle(heap)
+                ),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_257_VALUE.p() })
             )
         );
-        expect_true_3!(
+        expect_true_2!(
             BasicCrossThreadPersistent::<GCed, StrongCrossThreadPersistentPolicy>::to_g_ced_ptr(persistent1)
                 != BasicCrossThreadPersistent::<GCed, WeakCrossThreadPersistentPolicy>::to_g_ced_ptr(persistent2)
         );
@@ -23439,11 +22839,9 @@ pub unsafe fn equality_test_cross_thread_persistent_weak_cross_thread_persistent
 
 pub unsafe fn equality_test_weak_cross_thread_persistent_persistent(heap: *mut Heap) {
     {
-        let gced = make_garbage_collected::<
-            GCed,
-            MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-            0,
-        >(Heap::get_allocation_handle(heap));
+        let gced = make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+            Heap::get_allocation_handle(heap),
+        );
         rt::object!(
             persistent1 = BasicCrossThreadPersistent::<GCed, WeakCrossThreadPersistentPolicy>::construct_g_ced(
                 gced,
@@ -23451,14 +22849,16 @@ pub unsafe fn equality_test_weak_cross_thread_persistent_persistent(heap: *mut H
             )
         );
         rt::object!(
-            persistent2 = BasicPersistent::<GCed, StrongPersistentPolicy>::construct_g_ced_ptr_g_ced(
+            persistent2 = BasicPersistent::<GCed, StrongPersistentPolicy>::construct_g_ced_ptr(
                 gced,
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_563_VALUE.p() })
             )
         );
         expect_true!(
             BasicCrossThreadPersistent::<GCed, WeakCrossThreadPersistentPolicy>::to_g_ced_ptr(persistent1)
-                == BasicPersistent::<GCed, StrongPersistentPolicy>::to_g_ced_ptr(persistent2)
+                == BasicPersistent::<GCed, StrongPersistentPolicy>::to_g_ced_ptr(persistent2),
+            c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc",
+            c"persistent1 == persistent2"
         );
         expect_false!(
             BasicCrossThreadPersistent::<GCed, WeakCrossThreadPersistentPolicy>::to_g_ced_ptr(persistent1)
@@ -23468,7 +22868,7 @@ pub unsafe fn equality_test_weak_cross_thread_persistent_persistent(heap: *mut H
             persistent2,
             BasicCrossThreadPersistent::<GCed, WeakCrossThreadPersistentPolicy>::to_g_ced_ptr(persistent1),
         );
-        expect_true_2!(
+        expect_true!(
             BasicCrossThreadPersistent::<GCed, WeakCrossThreadPersistentPolicy>::to_g_ced_ptr(persistent1)
                 == BasicPersistent::<GCed, StrongPersistentPolicy>::to_g_ced_ptr(persistent2)
         );
@@ -23480,25 +22880,21 @@ pub unsafe fn equality_test_weak_cross_thread_persistent_persistent(heap: *mut H
     {
         rt::object!(
             persistent1 = BasicCrossThreadPersistent::<GCed, WeakCrossThreadPersistentPolicy>::construct_g_ced(
-                make_garbage_collected::<
-                    GCed,
-                    MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-                    0,
-                >(Heap::get_allocation_handle(heap)),
+                make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+                    Heap::get_allocation_handle(heap)
+                ),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_119_VALUE.p() })
             )
         );
         rt::object!(
-            persistent2 = BasicPersistent::<GCed, StrongPersistentPolicy>::construct_g_ced_ptr_g_ced(
-                make_garbage_collected::<
-                    GCed,
-                    MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-                    0,
-                >(Heap::get_allocation_handle(heap)),
+            persistent2 = BasicPersistent::<GCed, StrongPersistentPolicy>::construct_g_ced_ptr(
+                make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+                    Heap::get_allocation_handle(heap)
+                ),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_413_VALUE.p() })
             )
         );
-        expect_true_3!(
+        expect_true_2!(
             BasicCrossThreadPersistent::<GCed, WeakCrossThreadPersistentPolicy>::to_g_ced_ptr(persistent1)
                 != BasicPersistent::<GCed, StrongPersistentPolicy>::to_g_ced_ptr(persistent2)
         );
@@ -23511,11 +22907,9 @@ pub unsafe fn equality_test_weak_cross_thread_persistent_persistent(heap: *mut H
 
 pub unsafe fn equality_test_weak_cross_thread_persistent_weak_persistent(heap: *mut Heap) {
     {
-        let gced = make_garbage_collected::<
-            GCed,
-            MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-            0,
-        >(Heap::get_allocation_handle(heap));
+        let gced = make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+            Heap::get_allocation_handle(heap),
+        );
         rt::object!(
             persistent1 = BasicCrossThreadPersistent::<GCed, WeakCrossThreadPersistentPolicy>::construct_g_ced(
                 gced,
@@ -23523,14 +22917,16 @@ pub unsafe fn equality_test_weak_cross_thread_persistent_weak_persistent(heap: *
             )
         );
         rt::object!(
-            persistent2 = BasicPersistent::<GCed, WeakPersistentPolicy>::construct_g_ced_ptr_g_ced(
+            persistent2 = BasicPersistent::<GCed, WeakPersistentPolicy>::construct_g_ced_ptr(
                 gced,
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_17_VALUE.p() })
             )
         );
         expect_true!(
             BasicCrossThreadPersistent::<GCed, WeakCrossThreadPersistentPolicy>::to_g_ced_ptr(persistent1)
-                == BasicPersistent::<GCed, WeakPersistentPolicy>::to_g_ced_ptr(persistent2)
+                == BasicPersistent::<GCed, WeakPersistentPolicy>::to_g_ced_ptr(persistent2),
+            c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc",
+            c"persistent1 == persistent2"
         );
         expect_false!(
             BasicCrossThreadPersistent::<GCed, WeakCrossThreadPersistentPolicy>::to_g_ced_ptr(persistent1)
@@ -23540,7 +22936,7 @@ pub unsafe fn equality_test_weak_cross_thread_persistent_weak_persistent(heap: *
             persistent2,
             BasicCrossThreadPersistent::<GCed, WeakCrossThreadPersistentPolicy>::to_g_ced_ptr(persistent1),
         );
-        expect_true_2!(
+        expect_true!(
             BasicCrossThreadPersistent::<GCed, WeakCrossThreadPersistentPolicy>::to_g_ced_ptr(persistent1)
                 == BasicPersistent::<GCed, WeakPersistentPolicy>::to_g_ced_ptr(persistent2)
         );
@@ -23552,25 +22948,21 @@ pub unsafe fn equality_test_weak_cross_thread_persistent_weak_persistent(heap: *
     {
         rt::object!(
             persistent1 = BasicCrossThreadPersistent::<GCed, WeakCrossThreadPersistentPolicy>::construct_g_ced(
-                make_garbage_collected::<
-                    GCed,
-                    MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-                    0,
-                >(Heap::get_allocation_handle(heap)),
+                make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+                    Heap::get_allocation_handle(heap)
+                ),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_66_VALUE.p() })
             )
         );
         rt::object!(
-            persistent2 = BasicPersistent::<GCed, WeakPersistentPolicy>::construct_g_ced_ptr_g_ced(
-                make_garbage_collected::<
-                    GCed,
-                    MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-                    0,
-                >(Heap::get_allocation_handle(heap)),
+            persistent2 = BasicPersistent::<GCed, WeakPersistentPolicy>::construct_g_ced_ptr(
+                make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+                    Heap::get_allocation_handle(heap)
+                ),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_68_VALUE.p() })
             )
         );
-        expect_true_3!(
+        expect_true_2!(
             BasicCrossThreadPersistent::<GCed, WeakCrossThreadPersistentPolicy>::to_g_ced_ptr(persistent1)
                 != BasicPersistent::<GCed, WeakPersistentPolicy>::to_g_ced_ptr(persistent2)
         );
@@ -23583,11 +22975,9 @@ pub unsafe fn equality_test_weak_cross_thread_persistent_weak_persistent(heap: *
 
 pub unsafe fn equality_test_weak_cross_thread_persistent_cross_thread_persistent(heap: *mut Heap) {
     {
-        let gced = make_garbage_collected::<
-            GCed,
-            MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-            0,
-        >(Heap::get_allocation_handle(heap));
+        let gced = make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+            Heap::get_allocation_handle(heap),
+        );
         rt::object!(
             persistent1 = BasicCrossThreadPersistent::<GCed, WeakCrossThreadPersistentPolicy>::construct_g_ced(
                 gced,
@@ -23602,7 +22992,9 @@ pub unsafe fn equality_test_weak_cross_thread_persistent_cross_thread_persistent
         );
         expect_true!(
             BasicCrossThreadPersistent::<GCed, WeakCrossThreadPersistentPolicy>::to_g_ced_ptr(persistent1)
-                == BasicCrossThreadPersistent::<GCed, StrongCrossThreadPersistentPolicy>::to_g_ced_ptr(persistent2)
+                == BasicCrossThreadPersistent::<GCed, StrongCrossThreadPersistentPolicy>::to_g_ced_ptr(persistent2),
+            c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc",
+            c"persistent1 == persistent2"
         );
         expect_false!(
             BasicCrossThreadPersistent::<GCed, WeakCrossThreadPersistentPolicy>::to_g_ced_ptr(persistent1)
@@ -23611,7 +23003,7 @@ pub unsafe fn equality_test_weak_cross_thread_persistent_cross_thread_persistent
         BasicCrossThreadPersistent::<GCed, StrongCrossThreadPersistentPolicy>::assign_other_g_ced::<
             WeakCrossThreadPersistentPolicy,
         >(persistent2, persistent1);
-        expect_true_2!(
+        expect_true!(
             BasicCrossThreadPersistent::<GCed, WeakCrossThreadPersistentPolicy>::to_g_ced_ptr(persistent1)
                 == BasicCrossThreadPersistent::<GCed, StrongCrossThreadPersistentPolicy>::to_g_ced_ptr(persistent2)
         );
@@ -23623,25 +23015,21 @@ pub unsafe fn equality_test_weak_cross_thread_persistent_cross_thread_persistent
     {
         rt::object!(
             persistent1 = BasicCrossThreadPersistent::<GCed, WeakCrossThreadPersistentPolicy>::construct_g_ced(
-                make_garbage_collected::<
-                    GCed,
-                    MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-                    0,
-                >(Heap::get_allocation_handle(heap)),
+                make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+                    Heap::get_allocation_handle(heap)
+                ),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_103_VALUE.p() })
             )
         );
         rt::object!(
             persistent2 = BasicCrossThreadPersistent::<GCed, StrongCrossThreadPersistentPolicy>::construct_g_ced(
-                make_garbage_collected::<
-                    GCed,
-                    MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-                    0,
-                >(Heap::get_allocation_handle(heap)),
+                make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+                    Heap::get_allocation_handle(heap)
+                ),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_592_VALUE.p() })
             )
         );
-        expect_true_3!(
+        expect_true_2!(
             BasicCrossThreadPersistent::<GCed, WeakCrossThreadPersistentPolicy>::to_g_ced_ptr(persistent1)
                 != BasicCrossThreadPersistent::<GCed, StrongCrossThreadPersistentPolicy>::to_g_ced_ptr(persistent2)
         );
@@ -23654,11 +23042,9 @@ pub unsafe fn equality_test_weak_cross_thread_persistent_cross_thread_persistent
 
 pub unsafe fn equality_test_weak_cross_thread_persistent_weak_cross_thread_persistent(heap: *mut Heap) {
     {
-        let gced = make_garbage_collected::<
-            GCed,
-            MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-            0,
-        >(Heap::get_allocation_handle(heap));
+        let gced = make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+            Heap::get_allocation_handle(heap),
+        );
         rt::object!(
             persistent1 = BasicCrossThreadPersistent::<GCed, WeakCrossThreadPersistentPolicy>::construct_g_ced(
                 gced,
@@ -23673,14 +23059,16 @@ pub unsafe fn equality_test_weak_cross_thread_persistent_weak_cross_thread_persi
         );
         expect_true!(
             BasicCrossThreadPersistent::<GCed, WeakCrossThreadPersistentPolicy>::to_g_ced_ptr(persistent1)
-                == BasicCrossThreadPersistent::<GCed, WeakCrossThreadPersistentPolicy>::to_g_ced_ptr(persistent2)
+                == BasicCrossThreadPersistent::<GCed, WeakCrossThreadPersistentPolicy>::to_g_ced_ptr(persistent2),
+            c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc",
+            c"persistent1 == persistent2"
         );
         expect_false!(
             BasicCrossThreadPersistent::<GCed, WeakCrossThreadPersistentPolicy>::to_g_ced_ptr(persistent1)
                 != BasicCrossThreadPersistent::<GCed, WeakCrossThreadPersistentPolicy>::to_g_ced_ptr(persistent2)
         );
         BasicCrossThreadPersistent::<GCed, WeakCrossThreadPersistentPolicy>::assign(persistent2, persistent1);
-        expect_true_2!(
+        expect_true!(
             BasicCrossThreadPersistent::<GCed, WeakCrossThreadPersistentPolicy>::to_g_ced_ptr(persistent1)
                 == BasicCrossThreadPersistent::<GCed, WeakCrossThreadPersistentPolicy>::to_g_ced_ptr(persistent2)
         );
@@ -23692,25 +23080,21 @@ pub unsafe fn equality_test_weak_cross_thread_persistent_weak_cross_thread_persi
     {
         rt::object!(
             persistent1 = BasicCrossThreadPersistent::<GCed, WeakCrossThreadPersistentPolicy>::construct_g_ced(
-                make_garbage_collected::<
-                    GCed,
-                    MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-                    0,
-                >(Heap::get_allocation_handle(heap)),
+                make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+                    Heap::get_allocation_handle(heap)
+                ),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_20_VALUE.p() })
             )
         );
         rt::object!(
             persistent2 = BasicCrossThreadPersistent::<GCed, WeakCrossThreadPersistentPolicy>::construct_g_ced(
-                make_garbage_collected::<
-                    GCed,
-                    MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-                    0,
-                >(Heap::get_allocation_handle(heap)),
+                make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+                    Heap::get_allocation_handle(heap)
+                ),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_428_VALUE.p() })
             )
         );
-        expect_true_3!(
+        expect_true_2!(
             BasicCrossThreadPersistent::<GCed, WeakCrossThreadPersistentPolicy>::to_g_ced_ptr(persistent1)
                 != BasicCrossThreadPersistent::<GCed, WeakCrossThreadPersistentPolicy>::to_g_ced_ptr(persistent2)
         );
@@ -23753,31 +23137,20 @@ pub static PERSISTENT_TEST_EQUALITY_TEST_TEST_TEST_INFO: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_persistent_test_equality_test_test_test_info() {
     *PERSISTENT_TEST_EQUALITY_TEST_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrPersistentTestEqualityTestTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"PersistentTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"PersistentTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"EqualityTest".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    715,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                715,
+            ))
+            .0,
             get_type_id_persistent_test(),
             SuiteApiResolver::<PersistentTest>::get_set_up_case_or_suite_str(
                 c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
@@ -23787,12 +23160,15 @@ pub unsafe fn start_persistent_test_equality_test_test_test_info() {
                 c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
                 715,
             ),
-            UniquePtrPersistentTestEqualityTestTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<PersistentTestEqualityTestTest>>(
-                    TestFactoryImplVtable::<PersistentTestEqualityTestTest>::new_persistent_test_equality_test_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrPersistentTestEqualityTestTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<PersistentTestEqualityTestTest>,
+                    UniquePtrPersistentTestEqualityTestTest,
+                >(
+                    TestFactoryImpl::<PersistentTestEqualityTestTest>::new_persistent_test_equality_test_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -23801,8 +23177,7 @@ impl PersistentTestEqualityTestTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         PersistentTest::construct(this as *mut PersistentTest);
-        *(this as *mut *const rt::Table) =
-            &raw const PERSISTENT_TEST_EQUALITY_TEST_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(PERSISTENT_TEST_EQUALITY_TEST_TEST_VTABLE);
     }
 
     #[inline]
@@ -23846,18 +23221,19 @@ pub struct PersistentTestTraceStrongTest {
 impl PersistentTestTraceStrongTest {
     pub unsafe fn test_body(this: *mut Self) {
         let heap = TestWithHeap::get_heap(&raw const (*this).base.base);
-        rt::object!(vec = VectorGCedBasicPersistentAllocatorGCedStrongPersistentPolicy::construct(TEST_BODY_ITEMS));
+        rt::scoped!(
+            VectorGCedBasicPersistentGCedStrongPersistentPolicy,
+            vec = VectorGCedBasicPersistentGCedStrongPersistentPolicy::with_n(TEST_BODY_ITEMS)
+        );
         for p in rt::each(
-            VectorGCedBasicPersistentAllocatorGCedStrongPersistentPolicy::begin(vec).__i,
-            VectorGCedBasicPersistentAllocatorGCedStrongPersistentPolicy::end(vec).__i,
+            VectorGCedBasicPersistentGCedStrongPersistentPolicy::begin_mut(&raw mut vec).__i,
+            VectorGCedBasicPersistentGCedStrongPersistentPolicy::end_mut(&raw mut vec).__i,
         ) {
             BasicPersistent::<GCed, StrongPersistentPolicy>::assign_2(
                 p,
-                make_garbage_collected::<
-                    GCed,
-                    MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-                    0,
-                >(TestWithHeap::get_allocation_handle(&raw const (*this).base.base)),
+                make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+                    TestWithHeap::get_allocation_handle(&raw const (*this).base.base),
+                ),
             );
         }
         {
@@ -23928,16 +23304,16 @@ impl PersistentTestTraceStrongTest {
         {
             *TRACE_CALL_COUNT.p() = 0;
             BasicPersistent::<GCed, StrongPersistentPolicy>::clear(
-                VectorGCedBasicPersistentAllocatorGCedStrongPersistentPolicy::index(vec, 0),
+                VectorGCedBasicPersistentGCedStrongPersistentPolicy::index_mut(&raw mut vec, 0),
             );
             BasicPersistent::<GCed, StrongPersistentPolicy>::clear(
-                VectorGCedBasicPersistentAllocatorGCedStrongPersistentPolicy::index(vec, 512 / 2),
+                VectorGCedBasicPersistentGCedStrongPersistentPolicy::index_mut(&raw mut vec, 512 / 2),
             );
             BasicPersistent::<GCed, StrongPersistentPolicy>::clear(
-                VectorGCedBasicPersistentAllocatorGCedStrongPersistentPolicy::index(vec, 512 / 4),
+                VectorGCedBasicPersistentGCedStrongPersistentPolicy::index_mut(&raw mut vec, 512 / 4),
             );
             BasicPersistent::<GCed, StrongPersistentPolicy>::clear(
-                VectorGCedBasicPersistentAllocatorGCedStrongPersistentPolicy::index(vec, 512 - 1),
+                VectorGCedBasicPersistentGCedStrongPersistentPolicy::index_mut(&raw mut vec, 512 - 1),
             );
             rt::scoped!(TestRootVisitor, v = TestRootVisitor::new());
             PersistentRegionBase::iterate(
@@ -24004,7 +23380,7 @@ impl PersistentTestTraceStrongTest {
         }
         {
             *TRACE_CALL_COUNT.p() = 0;
-            VectorGCedBasicPersistentAllocatorGCedStrongPersistentPolicy::clear_2(vec);
+            VectorGCedBasicPersistentGCedStrongPersistentPolicy::clear_2(&raw mut vec);
             rt::scoped!(TestRootVisitor, v = TestRootVisitor::new());
             PersistentRegionBase::iterate(
                 get_region::<PersistentRegion, PersistentRegionTraitPersistent>(heap) as *mut PersistentRegionBase,
@@ -24075,31 +23451,20 @@ pub static PERSISTENT_TEST_TRACE_STRONG_TEST_TEST_INFO: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_persistent_test_trace_strong_test_test_info() {
     *PERSISTENT_TEST_TRACE_STRONG_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrPersistentTestTraceStrongTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"PersistentTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"PersistentTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"TraceStrong".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    739,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                739,
+            ))
+            .0,
             get_type_id_persistent_test(),
             SuiteApiResolver::<PersistentTest>::get_set_up_case_or_suite_str(
                 c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
@@ -24109,12 +23474,15 @@ pub unsafe fn start_persistent_test_trace_strong_test_test_info() {
                 c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
                 739,
             ),
-            UniquePtrPersistentTestTraceStrongTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<PersistentTestTraceStrongTest>>(
-                    TestFactoryImplVtable::<PersistentTestTraceStrongTest>::new_persistent_test_trace_strong_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrPersistentTestTraceStrongTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<PersistentTestTraceStrongTest>,
+                    UniquePtrPersistentTestTraceStrongTest,
+                >(
+                    TestFactoryImpl::<PersistentTestTraceStrongTest>::new_persistent_test_trace_strong_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -24127,8 +23495,7 @@ impl PersistentTestTraceStrongTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         PersistentTest::construct(this as *mut PersistentTest);
-        *(this as *mut *const rt::Table) =
-            &raw const PERSISTENT_TEST_TRACE_STRONG_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(PERSISTENT_TEST_TRACE_STRONG_TEST_VTABLE);
     }
 
     #[inline]
@@ -24172,22 +23539,21 @@ pub struct PersistentTestTraceWeakTest {
 impl PersistentTestTraceWeakTest {
     pub unsafe fn test_body(this: *mut Self) {
         let heap = TestWithHeap::get_heap(&raw const (*this).base.base);
-        rt::object!(
-            vec = VectorGCedBasicPersistentAllocatorGCedWeakPersistentPolicy::construct(
+        rt::scoped!(
+            VectorGCedBasicPersistentGCedWeakPersistentPolicy,
+            vec = VectorGCedBasicPersistentGCedWeakPersistentPolicy::with_n(
                 PERSISTENT_TEST_TRACE_WEAK_TEST_TEST_BODY_ITEMS
             )
         );
         for p in rt::each(
-            VectorGCedBasicPersistentAllocatorGCedWeakPersistentPolicy::begin(vec).__i,
-            VectorGCedBasicPersistentAllocatorGCedWeakPersistentPolicy::end(vec).__i,
+            VectorGCedBasicPersistentGCedWeakPersistentPolicy::begin_mut(&raw mut vec).__i,
+            VectorGCedBasicPersistentGCedWeakPersistentPolicy::end_mut(&raw mut vec).__i,
         ) {
             BasicPersistent::<GCed, WeakPersistentPolicy>::assign_2(
                 p,
-                make_garbage_collected::<
-                    GCed,
-                    MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-                    0,
-                >(TestWithHeap::get_allocation_handle(&raw const (*this).base.base)),
+                make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+                    TestWithHeap::get_allocation_handle(&raw const (*this).base.base),
+                ),
             );
         }
         *TRACE_CALL_COUNT.p() = 0;
@@ -24204,7 +23570,7 @@ impl PersistentTestTraceWeakTest {
                 c"kItems".as_ptr(),
                 c"callbacks.size()".as_ptr(),
                 PERSISTENT_TEST_TRACE_WEAK_TEST_TEST_BODY_ITEMS_STATIC.p(),
-                &VectorFnPairAllocator_2::size(callbacks),
+                &VectorFn::size(callbacks),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -24256,8 +23622,8 @@ impl PersistentTestTraceWeakTest {
         }
         TestRootVisitor::process_weak_callbacks(&raw mut v);
         for p in rt::each(
-            VectorGCedBasicPersistentAllocatorGCedWeakPersistentPolicy::begin(vec).__i,
-            VectorGCedBasicPersistentAllocatorGCedWeakPersistentPolicy::end(vec).__i,
+            VectorGCedBasicPersistentGCedWeakPersistentPolicy::begin_mut(&raw mut vec).__i,
+            VectorGCedBasicPersistentGCedWeakPersistentPolicy::end_mut(&raw mut vec).__i,
         ) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
@@ -24324,31 +23690,20 @@ pub static PERSISTENT_TEST_TRACE_WEAK_TEST_TEST_INFO: rt::Late<*mut TestInfo> = 
 
 pub unsafe fn start_persistent_test_trace_weak_test_test_info() {
     *PERSISTENT_TEST_TRACE_WEAK_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrPersistentTestTraceWeakTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"PersistentTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"PersistentTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"TraceWeak".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    774,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                774,
+            ))
+            .0,
             get_type_id_persistent_test(),
             SuiteApiResolver::<PersistentTest>::get_set_up_case_or_suite_str(
                 c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
@@ -24358,12 +23713,15 @@ pub unsafe fn start_persistent_test_trace_weak_test_test_info() {
                 c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
                 774,
             ),
-            UniquePtrPersistentTestTraceWeakTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<PersistentTestTraceWeakTest>>(
-                    TestFactoryImplVtable::<PersistentTestTraceWeakTest>::new_persistent_test_trace_weak_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrPersistentTestTraceWeakTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<PersistentTestTraceWeakTest>,
+                    UniquePtrPersistentTestTraceWeakTest,
+                >(
+                    TestFactoryImpl::<PersistentTestTraceWeakTest>::new_persistent_test_trace_weak_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -24377,8 +23735,7 @@ impl PersistentTestTraceWeakTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         PersistentTest::construct(this as *mut PersistentTest);
-        *(this as *mut *const rt::Table) =
-            &raw const PERSISTENT_TEST_TRACE_WEAK_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(PERSISTENT_TEST_TRACE_WEAK_TEST_VTABLE);
     }
 
     #[inline]
@@ -24424,33 +23781,26 @@ impl PersistentTestClearOnHeapDestructionTest {
         rt::scoped!(BasicPersistent<GCed, StrongPersistentPolicy>, persistent = BasicPersistent::<GCed, StrongPersistentPolicy>::new(SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_446_VALUE.p() })));
         rt::scoped!(BasicPersistent<GCed, WeakPersistentPolicy>, weak_persistent = BasicPersistent::<GCed, WeakPersistentPolicy>::new(SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_135_VALUE.p() })));
         // Create another heap that can be destroyed during the test.
-        rt::scoped!(
-            UniquePtrHeap,
-            heap = {
-                rt::temp!(t, shared_ptr<TestPlatform>);
-                rt::temp!(t_2, HeapOptions);
-                *t.p() = TestWithPlatform::get_platform_handle(&raw const (*this).base.base.base);
-                Heap::create(<shared_ptr<Platform>>::from_shared_ptr_move_test_platform(t.live()), {
-                    HeapOptions::default(t_2.p());
-                    t_2.live()
-                })
-            }
-        );
+        rt::scoped!(unique_ptr<Heap, default_delete<Heap>>, heap = {
+            rt::temp!(t, shared_ptr<TestPlatform>);
+            rt::temp!(t_2, HeapOptions);
+            *t.p() = TestWithPlatform::get_platform_handle(&raw const (*this).base.base.base);
+            Heap::create(<shared_ptr<Platform>>::from_shared_ptr_test_platform(t.live()), {
+                HeapOptions::default(t_2.p());
+                t_2.live()
+            })
+        });
         BasicPersistent::<GCed, StrongPersistentPolicy>::assign_2(
             &raw mut persistent,
-            make_garbage_collected::<
-                GCed,
-                MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-                0,
-            >(Heap::get_allocation_handle(heap.arrow())),
+            make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+                Heap::get_allocation_handle(heap.arrow()),
+            ),
         );
         BasicPersistent::<GCed, WeakPersistentPolicy>::assign_2(
             &raw mut weak_persistent,
-            make_garbage_collected::<
-                GCed,
-                MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-                0,
-            >(Heap::get_allocation_handle(heap.arrow())),
+            make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+                Heap::get_allocation_handle(heap.arrow()),
+            ),
         );
         rt::scoped!(BasicPersistent<GCed, StrongPersistentPolicy>, persistent_sentinel = BasicPersistent::<GCed, StrongPersistentPolicy>::with_s(SENTINEL_POINTER, SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_406_VALUE.p() })));
         rt::scoped!(BasicPersistent<GCed, WeakPersistentPolicy>, weak_persistent_sentinel = BasicPersistent::<GCed, WeakPersistentPolicy>::with_s(SENTINEL_POINTER, SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_115_VALUE.p() })));
@@ -24464,7 +23814,7 @@ impl PersistentTestClearOnHeapDestructionTest {
                 SENTINEL_POINTER,
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_97_VALUE.p() }),
             ));
-        UniquePtrHeap::reset_heap(&raw mut heap, std::ptr::null_mut::<Heap>());
+        unique_ptr::<Heap, default_delete<Heap>>::reset_ptr::<(), (), ()>(&raw mut heap, std::ptr::null_mut::<Heap>());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::compare::<*mut rt::c_void, BasicPersistent<GCed, StrongPersistentPolicy>>(
@@ -24581,45 +23931,7 @@ pub static PERSISTENT_TEST_CLEAR_ON_HEAP_DESTRUCTION_TEST_TEST_INFO: rt::Late<*m
 
 pub unsafe fn start_persistent_test_clear_on_heap_destruction_test_test_info() {
     *PERSISTENT_TEST_CLEAR_ON_HEAP_DESTRUCTION_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrPersistentTestClearOnHeapDestructionTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"PersistentTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"ClearOnHeapDestruction".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    795,
-                );
-                t_2.live()
-            },
-            get_type_id_persistent_test(),
-            SuiteApiResolver::<PersistentTest>::get_set_up_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
-                795,
-            ),
-            SuiteApiResolver::<PersistentTest>::get_tear_down_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
-                795,
-            ),
-            UniquePtrPersistentTestClearOnHeapDestructionTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<PersistentTestClearOnHeapDestructionTest>>(TestFactoryImplVtable::<PersistentTestClearOnHeapDestructionTest>::new_persistent_test_clear_on_heap_destruction_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"PersistentTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ClearOnHeapDestruction".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 795)).0, get_type_id_persistent_test(), SuiteApiResolver::<PersistentTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(), 795), SuiteApiResolver::<PersistentTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(), 795), UniquePtrPersistentTestClearOnHeapDestructionTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<PersistentTestClearOnHeapDestructionTest>, UniquePtrPersistentTestClearOnHeapDestructionTest>(TestFactoryImpl::<PersistentTestClearOnHeapDestructionTest>::new_persistent_test_clear_on_heap_destruction_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -24627,8 +23939,7 @@ impl PersistentTestClearOnHeapDestructionTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         PersistentTest::construct(this as *mut PersistentTest);
-        *(this as *mut *const rt::Table) =
-            &raw const PERSISTENT_TEST_CLEAR_ON_HEAP_DESTRUCTION_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(PERSISTENT_TEST_CLEAR_ON_HEAP_DESTRUCTION_TEST_VTABLE);
     }
 
     #[inline]
@@ -24672,15 +23983,13 @@ pub struct PersistentTestLocalizedPersistentTest {
 
 impl PersistentTestLocalizedPersistentTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let gced = make_garbage_collected::<
-            GCed,
-            MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-            0,
-        >(TestWithHeap::get_allocation_handle(&raw const (*this).base.base));
+        let gced = make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+            TestWithHeap::get_allocation_handle(&raw const (*this).base.base),
+        );
         {
             let expected_loc = SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_76_VALUE.p() });
             rt::object!(
-                p = BasicPersistent::<GCed, StrongPersistentPolicy>::construct_g_ced_ptr_g_ced(
+                p = BasicPersistent::<GCed, StrongPersistentPolicy>::construct_g_ced_ptr(
                     gced,
                     SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_164_VALUE.p() })
                 )
@@ -24862,7 +24171,7 @@ impl PersistentTestLocalizedPersistentTest {
         {
             // Copy ctor doesn't copy source location.
             rt::object!(
-                p1 = BasicPersistent::<GCed, StrongPersistentPolicy>::construct_g_ced_ptr_g_ced(
+                p1 = BasicPersistent::<GCed, StrongPersistentPolicy>::construct_g_ced_ptr(
                     gced,
                     SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_2_VALUE.p() })
                 )
@@ -25054,7 +24363,7 @@ impl PersistentTestLocalizedPersistentTest {
         {
             // Copy assignment doesn't copy source location.
             rt::object!(
-                p1 = BasicPersistent::<GCed, StrongPersistentPolicy>::construct_g_ced_ptr_g_ced(
+                p1 = BasicPersistent::<GCed, StrongPersistentPolicy>::construct_g_ced_ptr(
                     gced,
                     SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_488_VALUE.p() })
                 )
@@ -25238,13 +24547,13 @@ impl PersistentTestLocalizedPersistentTest {
         {
             // Clearing doesn't clear source location.
             rt::object!(
-                p1 = BasicPersistent::<GCed, StrongPersistentPolicy>::construct_g_ced_ptr_g_ced(
+                p1 = BasicPersistent::<GCed, StrongPersistentPolicy>::construct_g_ced_ptr(
                     gced,
                     SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_288_VALUE.p() })
                 )
             );
             rt::object!(
-                p2 = BasicPersistent::<GCed, StrongPersistentPolicy>::construct_g_ced_ptr_g_ced(
+                p2 = BasicPersistent::<GCed, StrongPersistentPolicy>::construct_g_ced_ptr(
                     gced,
                     SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_335_VALUE.p() })
                 )
@@ -25431,7 +24740,7 @@ impl PersistentTestLocalizedPersistentTest {
         }
         {
             rt::object!(
-                p1 = BasicPersistent::<GCed, StrongPersistentPolicy>::construct_g_ced_ptr_g_ced(
+                p1 = BasicPersistent::<GCed, StrongPersistentPolicy>::construct_g_ced_ptr(
                     gced,
                     SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_255_VALUE.p() })
                 )
@@ -25613,7 +24922,7 @@ impl PersistentTestLocalizedPersistentTest {
         }
         {
             rt::object!(
-                p1 = BasicPersistent::<GCed, StrongPersistentPolicy>::construct_g_ced_ptr_g_ced(
+                p1 = BasicPersistent::<GCed, StrongPersistentPolicy>::construct_g_ced_ptr(
                     gced,
                     SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_601_VALUE.p() })
                 )
@@ -25802,45 +25111,7 @@ pub static PERSISTENT_TEST_LOCALIZED_PERSISTENT_TEST_TEST_INFO: rt::Late<*mut Te
 
 pub unsafe fn start_persistent_test_localized_persistent_test_test_info() {
     *PERSISTENT_TEST_LOCALIZED_PERSISTENT_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrPersistentTestLocalizedPersistentTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"PersistentTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"LocalizedPersistent".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    818,
-                );
-                t_2.live()
-            },
-            get_type_id_persistent_test(),
-            SuiteApiResolver::<PersistentTest>::get_set_up_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
-                818,
-            ),
-            SuiteApiResolver::<PersistentTest>::get_tear_down_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
-                818,
-            ),
-            UniquePtrPersistentTestLocalizedPersistentTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<PersistentTestLocalizedPersistentTest>>(TestFactoryImplVtable::<PersistentTestLocalizedPersistentTest>::new_persistent_test_localized_persistent_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"PersistentTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LocalizedPersistent".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 818)).0, get_type_id_persistent_test(), SuiteApiResolver::<PersistentTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(), 818), SuiteApiResolver::<PersistentTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(), 818), UniquePtrPersistentTestLocalizedPersistentTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<PersistentTestLocalizedPersistentTest>, UniquePtrPersistentTestLocalizedPersistentTest>(TestFactoryImpl::<PersistentTestLocalizedPersistentTest>::new_persistent_test_localized_persistent_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -25848,8 +25119,7 @@ impl PersistentTestLocalizedPersistentTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         PersistentTest::construct(this as *mut PersistentTest);
-        *(this as *mut *const rt::Table) =
-            &raw const PERSISTENT_TEST_LOCALIZED_PERSISTENT_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(PERSISTENT_TEST_LOCALIZED_PERSISTENT_TEST_VTABLE);
     }
 
     #[inline]
@@ -25899,7 +25169,7 @@ impl ExpectingLocationVisitor {
     #[inline]
     pub unsafe fn new(expected_location: SourceLocation) -> Self {
         let mut this = Self { base: RootVisitorBase::new(), expected_loc: expected_location };
-        this.base.base.vptr = &raw const EXPECTING_LOCATION_VISITOR_VTABLE.0.0.slots as *const rt::Table;
+        this.base.base.vptr = rt::table!(EXPECTING_LOCATION_VISITOR_VTABLE);
         this
     }
 
@@ -26032,18 +25302,16 @@ pub struct PersistentTestPersistentTraceLocationTest {
 
 impl PersistentTestPersistentTraceLocationTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let gced = make_garbage_collected::<
-            GCed,
-            MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-            0,
-        >(TestWithHeap::get_allocation_handle(&raw const (*this).base.base));
+        let gced = make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+            TestWithHeap::get_allocation_handle(&raw const (*this).base.base),
+        );
         {
             // Make sure that the source location is on the same line as the persistent,
             // by disabling formatting.
             // clang-format off
             // NOLINTNEXTLINE
             rt::object!(
-                p = BasicPersistent::<GCed, StrongPersistentPolicy>::construct_g_ced_ptr_g_ced(
+                p = BasicPersistent::<GCed, StrongPersistentPolicy>::construct_g_ced_ptr(
                     gced,
                     SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_513_VALUE.p() })
                 )
@@ -26060,45 +25328,7 @@ pub static PERSISTENT_TEST_PERSISTENT_TRACE_LOCATION_TEST_TEST_INFO: rt::Late<*m
 
 pub unsafe fn start_persistent_test_persistent_trace_location_test_test_info() {
     *PERSISTENT_TEST_PERSISTENT_TRACE_LOCATION_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrPersistentTestPersistentTraceLocationTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"PersistentTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"PersistentTraceLocation".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    945,
-                );
-                t_2.live()
-            },
-            get_type_id_persistent_test(),
-            SuiteApiResolver::<PersistentTest>::get_set_up_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
-                945,
-            ),
-            SuiteApiResolver::<PersistentTest>::get_tear_down_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
-                945,
-            ),
-            UniquePtrPersistentTestPersistentTraceLocationTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<PersistentTestPersistentTraceLocationTest>>(TestFactoryImplVtable::<PersistentTestPersistentTraceLocationTest>::new_persistent_test_persistent_trace_location_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"PersistentTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"PersistentTraceLocation".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 945)).0, get_type_id_persistent_test(), SuiteApiResolver::<PersistentTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(), 945), SuiteApiResolver::<PersistentTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(), 945), UniquePtrPersistentTestPersistentTraceLocationTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<PersistentTestPersistentTraceLocationTest>, UniquePtrPersistentTestPersistentTraceLocationTest>(TestFactoryImpl::<PersistentTestPersistentTraceLocationTest>::new_persistent_test_persistent_trace_location_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -26106,8 +25336,7 @@ impl PersistentTestPersistentTraceLocationTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         PersistentTest::construct(this as *mut PersistentTest);
-        *(this as *mut *const rt::Table) =
-            &raw const PERSISTENT_TEST_PERSISTENT_TRACE_LOCATION_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(PERSISTENT_TEST_PERSISTENT_TRACE_LOCATION_TEST_VTABLE);
     }
 
     #[inline]
@@ -26174,45 +25403,7 @@ pub static PERSISTENT_TEST_EMPTY_PERSISTENT_CONSTRUCT_DESTRUCT_WITHOUT_COMPLETE_
 
 pub unsafe fn start_persistent_test_empty_persistent_construct_destruct_without_complete_type_test_test_info() {
     *PERSISTENT_TEST_EMPTY_PERSISTENT_CONSTRUCT_DESTRUCT_WITHOUT_COMPLETE_TYPE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrPersistentTestEmptyPersistentConstructDestructWithoutCompleteTypeTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"PersistentTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"EmptyPersistentConstructDestructWithoutCompleteType".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    963,
-                );
-                t_2.live()
-            },
-            get_type_id_persistent_test(),
-            SuiteApiResolver::<PersistentTest>::get_set_up_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
-                963,
-            ),
-            SuiteApiResolver::<PersistentTest>::get_tear_down_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
-                963,
-            ),
-            UniquePtrPersistentTestEmptyPersistentConstructDestructWithoutCompleteTypeTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<PersistentTestEmptyPersistentConstructDestructWithoutCompleteTypeTest>>(TestFactoryImplVtable::<PersistentTestEmptyPersistentConstructDestructWithoutCompleteTypeTest>::new_persistent_test_empty_persistent_construct_destruct_without_complete_type_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"PersistentTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"EmptyPersistentConstructDestructWithoutCompleteType".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 963)).0, get_type_id_persistent_test(), SuiteApiResolver::<PersistentTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(), 963), SuiteApiResolver::<PersistentTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(), 963), UniquePtrPersistentTestEmptyPersistentConstructDestructWithoutCompleteTypeTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<PersistentTestEmptyPersistentConstructDestructWithoutCompleteTypeTest>, UniquePtrPersistentTestEmptyPersistentConstructDestructWithoutCompleteTypeTest>(TestFactoryImpl::<PersistentTestEmptyPersistentConstructDestructWithoutCompleteTypeTest>::new_persistent_test_empty_persistent_construct_destruct_without_complete_type_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -26221,8 +25412,7 @@ impl PersistentTestEmptyPersistentConstructDestructWithoutCompleteTypeTest {
     pub unsafe fn construct(this: *mut Self) {
         PersistentTest::construct(this as *mut PersistentTest);
         *(this as *mut *const rt::Table) =
-            &raw const PERSISTENT_TEST_EMPTY_PERSISTENT_CONSTRUCT_DESTRUCT_WITHOUT_COMPLETE_TYPE_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(PERSISTENT_TEST_EMPTY_PERSISTENT_CONSTRUCT_DESTRUCT_WITHOUT_COMPLETE_TYPE_TEST_VTABLE);
     }
 
     #[inline]
@@ -26279,31 +25469,20 @@ pub static PERSISTENT_TEST_LOCK_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::La
 
 pub unsafe fn start_persistent_test_lock_test_test_info() {
     *PERSISTENT_TEST_LOCK_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrPersistentTestLockTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"PersistentTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"PersistentTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Lock".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    972,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                972,
+            ))
+            .0,
             get_type_id_persistent_test(),
             SuiteApiResolver::<PersistentTest>::get_set_up_case_or_suite_str(
                 c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
@@ -26313,13 +25492,14 @@ pub unsafe fn start_persistent_test_lock_test_test_info() {
                 c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
                 972,
             ),
-            UniquePtrPersistentTestLockTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<PersistentTestLockTest>>(TestFactoryImplVtable::<
-                    PersistentTestLockTest,
-                >::new_persistent_test_lock_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrPersistentTestLockTest::release(
+                &mut rt::scoped(
+                    make_unique::<TestFactoryImpl<PersistentTestLockTest>, UniquePtrPersistentTestLockTest>(
+                        TestFactoryImpl::<PersistentTestLockTest>::new_persistent_test_lock_test(),
+                    ),
+                )
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -26328,7 +25508,7 @@ impl PersistentTestLockTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         PersistentTest::construct(this as *mut PersistentTest);
-        *(this as *mut *const rt::Table) = &raw const PERSISTENT_TEST_LOCK_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(PERSISTENT_TEST_LOCK_TEST_VTABLE);
     }
 
     #[inline]
@@ -26374,10 +25554,7 @@ impl TraceCounter {
     pub unsafe fn new() -> Self { Self { trace_calls: 0 } }
 }
 
-impl New for TraceCounter {
-    #[inline(always)]
-    unsafe fn new() -> Self { TraceCounter::new() }
-}
+rt::forward!(TraceCounter as New: new() -> Self = Self::new);
 
 impl TraceCounter {
     #[inline]
@@ -26400,10 +25577,7 @@ impl DestructionCounter {
     pub unsafe fn destroy(this: *mut Self) { *DESTRUCTOR_CALLS.p() = (*DESTRUCTOR_CALLS.p()).wrapping_add(1); }
 }
 
-impl Destroy for DestructionCounter {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { DestructionCounter::destroy(this) }
-}
+rt::forward!(DestructionCounter as DynDestroy: dyn_destroy(this: *mut Self) = Self::destroy);
 
 pub static DESTRUCTOR_CALLS: rt::Global<usize> = rt::Global::zeroed();
 
@@ -26419,10 +25593,7 @@ impl PersistentTestPersistentRetainsObjectTest {
             trace_counter = BasicPersistent::<TraceCounter, StrongPersistentPolicy>::construct_trace_counter(
                 make_garbage_collected::<
                     TraceCounter,
-                    MakeGarbageCollectedTraitInternalAllocationDispatcher<
-                        TraceCounter,
-                        { CanContainMixins::No as i32 },
-                    >,
+                    AllocationDispatcher<TraceCounter, { CanContainMixins::No as i32 }>,
                     0,
                 >(TestWithHeap::get_allocation_handle(&raw const (*this).base.base)),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_596_VALUE.p() })
@@ -26536,20 +25707,16 @@ impl PersistentTestPersistentRetainsObjectTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
-                            __size: 61,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc"),
                         1013,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -26571,45 +25738,7 @@ pub static PERSISTENT_TEST_PERSISTENT_RETAINS_OBJECT_TEST_TEST_INFO: rt::Late<*m
 
 pub unsafe fn start_persistent_test_persistent_retains_object_test_test_info() {
     *PERSISTENT_TEST_PERSISTENT_RETAINS_OBJECT_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrPersistentTestPersistentRetainsObjectTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"PersistentTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"PersistentRetainsObject".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1003,
-                );
-                t_2.live()
-            },
-            get_type_id_persistent_test(),
-            SuiteApiResolver::<PersistentTest>::get_set_up_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
-                1003,
-            ),
-            SuiteApiResolver::<PersistentTest>::get_tear_down_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
-                1003,
-            ),
-            UniquePtrPersistentTestPersistentRetainsObjectTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<PersistentTestPersistentRetainsObjectTest>>(TestFactoryImplVtable::<PersistentTestPersistentRetainsObjectTest>::new_persistent_test_persistent_retains_object_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"PersistentTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"PersistentRetainsObject".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1003)).0, get_type_id_persistent_test(), SuiteApiResolver::<PersistentTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(), 1003), SuiteApiResolver::<PersistentTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(), 1003), UniquePtrPersistentTestPersistentRetainsObjectTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<PersistentTestPersistentRetainsObjectTest>, UniquePtrPersistentTestPersistentRetainsObjectTest>(TestFactoryImpl::<PersistentTestPersistentRetainsObjectTest>::new_persistent_test_persistent_retains_object_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -26617,8 +25746,7 @@ impl PersistentTestPersistentRetainsObjectTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         PersistentTest::construct(this as *mut PersistentTest);
-        *(this as *mut *const rt::Table) =
-            &raw const PERSISTENT_TEST_PERSISTENT_RETAINS_OBJECT_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(PERSISTENT_TEST_PERSISTENT_RETAINS_OBJECT_TEST_VTABLE);
     }
 
     #[inline]
@@ -26666,10 +25794,7 @@ impl PersistentTestWeakPersistentDoesNotRetainObjectTest {
             weak_trace_counter = BasicPersistent::<TraceCounter, WeakPersistentPolicy>::construct_trace_counter(
                 make_garbage_collected::<
                     TraceCounter,
-                    MakeGarbageCollectedTraitInternalAllocationDispatcher<
-                        TraceCounter,
-                        { CanContainMixins::No as i32 },
-                    >,
+                    AllocationDispatcher<TraceCounter, { CanContainMixins::No as i32 }>,
                     0,
                 >(TestWithHeap::get_allocation_handle(&raw const (*this).base.base)),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_282_VALUE.p() })
@@ -26689,20 +25814,16 @@ impl PersistentTestWeakPersistentDoesNotRetainObjectTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
-                            __size: 61,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc"),
                         1020,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -26725,31 +25846,20 @@ pub static PERSISTENT_TEST_WEAK_PERSISTENT_DOES_NOT_RETAIN_OBJECT_TEST_TEST_INFO
 
 pub unsafe fn start_persistent_test_weak_persistent_does_not_retain_object_test_test_info() {
     *PERSISTENT_TEST_WEAK_PERSISTENT_DOES_NOT_RETAIN_OBJECT_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrPersistentTestWeakPersistentDoesNotRetainObjectTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"PersistentTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"PersistentTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"WeakPersistentDoesNotRetainObject".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1016,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                1016,
+            ))
+            .0,
             get_type_id_persistent_test(),
             SuiteApiResolver::<PersistentTest>::get_set_up_case_or_suite_str(
                 c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
@@ -26759,10 +25869,16 @@ pub unsafe fn start_persistent_test_weak_persistent_does_not_retain_object_test_
                 c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
                 1016,
             ),
-            UniquePtrPersistentTestWeakPersistentDoesNotRetainObjectTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<PersistentTestWeakPersistentDoesNotRetainObjectTest>>(TestFactoryImplVtable::<PersistentTestWeakPersistentDoesNotRetainObjectTest>::new_persistent_test_weak_persistent_does_not_retain_object_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrPersistentTestWeakPersistentDoesNotRetainObjectTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<PersistentTestWeakPersistentDoesNotRetainObjectTest>,
+                    UniquePtrPersistentTestWeakPersistentDoesNotRetainObjectTest,
+                >(TestFactoryImpl::<
+                    PersistentTestWeakPersistentDoesNotRetainObjectTest,
+                >::new_persistent_test_weak_persistent_does_not_retain_object_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -26772,7 +25888,7 @@ impl PersistentTestWeakPersistentDoesNotRetainObjectTest {
     pub unsafe fn construct(this: *mut Self) {
         PersistentTest::construct(this as *mut PersistentTest);
         *(this as *mut *const rt::Table) =
-            &raw const PERSISTENT_TEST_WEAK_PERSISTENT_DOES_NOT_RETAIN_OBJECT_TEST_VTABLE.0.0.slots as *const rt::Table;
+            rt::table!(PERSISTENT_TEST_WEAK_PERSISTENT_DOES_NOT_RETAIN_OBJECT_TEST_VTABLE);
     }
 
     #[inline]
@@ -26823,12 +25939,9 @@ impl PersistentTestObjectReclaimedAfterClearedPersistentTest {
             rt::object!(
                 finalized =
                     BasicPersistent::<DestructionCounter, StrongPersistentPolicy>::construct_destruction_counter(
-                        make_garbage_collected_allocation_handle_3::<
+                        make_garbage_collected_allocation_handle::<
                             DestructionCounter,
-                            MakeGarbageCollectedTraitInternalAllocationDispatcher<
-                                DestructionCounter,
-                                { CanContainMixins::No as i32 },
-                            >,
+                            AllocationDispatcher<DestructionCounter, { CanContainMixins::No as i32 }>,
                             0,
                         >(TestWithHeap::get_allocation_handle(&raw const (*this).base.base)),
                         SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_522_VALUE.p() })
@@ -26906,20 +26019,16 @@ impl PersistentTestObjectReclaimedAfterClearedPersistentTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
-                                __size: 61,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc"),
                             1034,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -26976,20 +26085,16 @@ impl PersistentTestObjectReclaimedAfterClearedPersistentTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
-                            __size: 61,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc"),
                         1038,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -27012,31 +26117,20 @@ pub static PERSISTENT_TEST_OBJECT_RECLAIMED_AFTER_CLEARED_PERSISTENT_TEST_TEST_I
 
 pub unsafe fn start_persistent_test_object_reclaimed_after_cleared_persistent_test_test_info() {
     *PERSISTENT_TEST_OBJECT_RECLAIMED_AFTER_CLEARED_PERSISTENT_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrPersistentTestObjectReclaimedAfterClearedPersistentTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"PersistentTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"PersistentTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"ObjectReclaimedAfterClearedPersistent".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1023,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                1023,
+            ))
+            .0,
             get_type_id_persistent_test(),
             SuiteApiResolver::<PersistentTest>::get_set_up_case_or_suite_str(
                 c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
@@ -27046,10 +26140,16 @@ pub unsafe fn start_persistent_test_object_reclaimed_after_cleared_persistent_te
                 c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
                 1023,
             ),
-            UniquePtrPersistentTestObjectReclaimedAfterClearedPersistentTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<PersistentTestObjectReclaimedAfterClearedPersistentTest>>(TestFactoryImplVtable::<PersistentTestObjectReclaimedAfterClearedPersistentTest>::new_persistent_test_object_reclaimed_after_cleared_persistent_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrPersistentTestObjectReclaimedAfterClearedPersistentTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<PersistentTestObjectReclaimedAfterClearedPersistentTest>,
+                    UniquePtrPersistentTestObjectReclaimedAfterClearedPersistentTest,
+                >(TestFactoryImpl::<
+                    PersistentTestObjectReclaimedAfterClearedPersistentTest,
+                >::new_persistent_test_object_reclaimed_after_cleared_persistent_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -27059,8 +26159,7 @@ impl PersistentTestObjectReclaimedAfterClearedPersistentTest {
     pub unsafe fn construct(this: *mut Self) {
         PersistentTest::construct(this as *mut PersistentTest);
         *(this as *mut *const rt::Table) =
-            &raw const PERSISTENT_TEST_OBJECT_RECLAIMED_AFTER_CLEARED_PERSISTENT_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(PERSISTENT_TEST_OBJECT_RECLAIMED_AFTER_CLEARED_PERSISTENT_TEST_VTABLE);
     }
 
     #[inline]
@@ -27114,7 +26213,7 @@ impl PersistentAccessOnBackgroundThread {
             this as *mut Thread,
             &ThreadOptions::with_name(c"PersistentAccessOnBackgroundThread".as_ptr(), (2 * MB) as i32),
         );
-        (*this).base.vptr = &raw const PERSISTENT_ACCESS_ON_BACKGROUND_THREAD_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(PERSISTENT_ACCESS_ON_BACKGROUND_THREAD_VTABLE);
         (*this).raw_gced = raw_gced as *mut rt::c_void;
     }
 
@@ -27141,8 +26240,9 @@ impl PersistentAccessOnBackgroundThread {
                     continue;
                 }
                 if !gtest_dt.is_null() {
-                    let _gtest_dt_ptr = rt::scoped(UniquePtrDeathTest::with_p(gtest_dt));
-                    match TestRole::test_role(((**(gtest_dt as *const *const DeathTestVtable)).assume_role)(gtest_dt)) {
+                    let _gtest_dt_ptr =
+                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_p(gtest_dt));
+                    match DeathTest::assume_role(gtest_dt) {
                         TestRole::OVERSEE_TEST => {
                             if !DeathTestImpl::passed(
                                 gtest_dt as *mut DeathTestImpl,
@@ -27156,7 +26256,7 @@ impl PersistentAccessOnBackgroundThread {
                             let _gtest_sentinel = rt::scoped(ReturnSentinel::new(gtest_dt));
                             if always_true() {
                                 rt::object!(
-                                    gced = BasicPersistent::<GCed, StrongPersistentPolicy>::construct_g_ced_ptr_g_ced(
+                                    gced = BasicPersistent::<GCed, StrongPersistentPolicy>::construct_g_ced_ptr(
                                         (*this).raw_gced as *mut GCed,
                                         SourceLocation::current(source_location {
                                             __ptr: SOURCE_LOCATION_IMPL_552_VALUE.p()
@@ -27238,7 +26338,7 @@ impl PersistentDeathTestCheckCreationThreadTest {
         rt::object!(
             thread = PersistentAccessOnBackgroundThread::construct(make_garbage_collected::<
                 GCed,
-                MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
+                AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
                 0,
             >(TestWithHeap::get_allocation_handle(
                 &raw const (*this).base.base
@@ -27253,45 +26353,7 @@ pub static PERSISTENT_DEATH_TEST_CHECK_CREATION_THREAD_TEST_TEST_INFO: rt::Late<
 
 pub unsafe fn start_persistent_death_test_check_creation_thread_test_test_info() {
     *PERSISTENT_DEATH_TEST_CHECK_CREATION_THREAD_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrPersistentDeathTestCheckCreationThreadTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"PersistentDeathTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"CheckCreationThread".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1061,
-                );
-                t_2.live()
-            },
-            get_type_id_persistent_death_test(),
-            SuiteApiResolver::<PersistentDeathTest>::get_set_up_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
-                1061,
-            ),
-            SuiteApiResolver::<PersistentDeathTest>::get_tear_down_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
-                1061,
-            ),
-            UniquePtrPersistentDeathTestCheckCreationThreadTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<PersistentDeathTestCheckCreationThreadTest>>(TestFactoryImplVtable::<PersistentDeathTestCheckCreationThreadTest>::new_persistent_death_test_check_creation_thread_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"PersistentDeathTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CheckCreationThread".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1061)).0, get_type_id_persistent_death_test(), SuiteApiResolver::<PersistentDeathTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(), 1061), SuiteApiResolver::<PersistentDeathTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(), 1061), UniquePtrPersistentDeathTestCheckCreationThreadTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<PersistentDeathTestCheckCreationThreadTest>, UniquePtrPersistentDeathTestCheckCreationThreadTest>(TestFactoryImpl::<PersistentDeathTestCheckCreationThreadTest>::new_persistent_death_test_check_creation_thread_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -27299,8 +26361,7 @@ impl PersistentDeathTestCheckCreationThreadTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         PersistentDeathTest::construct(this as *mut PersistentDeathTest);
-        *(this as *mut *const rt::Table) =
-            &raw const PERSISTENT_DEATH_TEST_CHECK_CREATION_THREAD_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(PERSISTENT_DEATH_TEST_CHECK_CREATION_THREAD_TEST_VTABLE);
     }
 
     #[inline]

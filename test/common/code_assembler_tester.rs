@@ -5,12 +5,12 @@
 // From test/common/code-assembler-tester.h
 
 use crate::builtin_definitions::builtin;
-use crate::experimental::redline::commands::minimize_command;
-use crate::experimental::redline::fast::scope::Call;
-use crate::lib::functional::{__policy_storage, function, function_3, function_82};
-use crate::lib::memory::UniquePtrCodeAssemblerCompilationJob;
+use crate::lib::functional::{__policy_storage, function, function_3, function_5};
+use crate::lib::memory::{default_delete, unique_ptr};
+use crate::lib::type_traits::CallWithSeed;
 use crate::src::base::flags::Flags;
 use crate::src::base::logging::{check, v8_fatal};
+use crate::src::baseline::baseline_compiler::Call;
 use crate::src::builtins::builtins::Builtin;
 use crate::src::codegen::assembler::AssemblerOptions;
 use crate::src::codegen::compiler::{CompilationJobStatus, OptimizedCompilationJob};
@@ -33,7 +33,7 @@ use crate::src::zone::zone::Zone;
 #[derive(Clone, Copy)]
 pub struct CodeAssemblerTester {
     pub isolate: *mut Isolate,
-    pub job: UniquePtrCodeAssemblerCompilationJob,
+    pub job: unique_ptr<CodeAssemblerCompilationJob, default_delete<CodeAssemblerCompilationJob>>,
     pub scope: HandleScope,
     pub code: Handle<Code>,
 }
@@ -42,7 +42,9 @@ impl CodeAssemblerTester {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         HandleScope::destroy(&raw mut (*this).scope);
-        UniquePtrCodeAssemblerCompilationJob::destroy::<(), (), ()>(&raw mut (*this).job);
+        unique_ptr::<CodeAssemblerCompilationJob, default_delete<CodeAssemblerCompilationJob>>::destroy::<(), (), ()>(
+            &raw mut (*this).job,
+        );
     }
 
     #[inline]
@@ -55,7 +57,7 @@ impl CodeAssemblerTester {
         (*this).isolate = isolate;
         (*this).job = {
             rt::temp!(t, function<*const __policy_storage, *mut CodeAssemblerState>);
-            rt::temp!(t_2, function_82);
+            rt::temp!(t_2, function_5<*const __policy_storage, Builtin, *mut Handle<Code>>);
             rt::temp!(t_3, function_3<*mut Zone, *mut CallDescriptor>);
             function::<*const __policy_storage, *mut CodeAssemblerState>::construct::<CodeAssemblerTesterClosure_7>(
                 t.p(),
@@ -66,10 +68,9 @@ impl CodeAssemblerTester {
                 builtin::NoBuiltinId,
                 t.live(),
                 {
-                    function_82::construct::<CodeAssemblerTesterClosure_4>(
-                        t_2.p(),
-                        CodeAssemblerTesterClosure_4 { this_: this },
-                    );
+                    function_5::<*const __policy_storage, Builtin, *mut Handle<Code>>::construct::<
+                        CodeAssemblerTesterClosure_4,
+                    >(t_2.p(), CodeAssemblerTesterClosure_4 { this_: this });
                     t_2.live()
                 },
                 {
@@ -148,7 +149,7 @@ impl CodeAssemblerTester {
         (*this).isolate = isolate;
         (*this).job = {
             rt::temp!(t, function<*const __policy_storage, *mut CodeAssemblerState>);
-            rt::temp!(t_2, function_82);
+            rt::temp!(t_2, function_5<*const __policy_storage, Builtin, *mut Handle<Code>>);
             rt::temp!(t_3, function_3<*mut Zone, *mut CallDescriptor>);
             function::<*const __policy_storage, *mut CodeAssemblerState>::construct::<CodeAssemblerTesterClosure_8>(
                 t.p(),
@@ -159,10 +160,9 @@ impl CodeAssemblerTester {
                 builtin::NoBuiltinId,
                 t.live(),
                 {
-                    function_82::construct::<CodeAssemblerTesterClosure_5>(
-                        t_2.p(),
-                        CodeAssemblerTesterClosure_5 { this_: this },
-                    );
+                    function_5::<*const __policy_storage, Builtin, *mut Handle<Code>>::construct::<
+                        CodeAssemblerTesterClosure_5,
+                    >(t_2.p(), CodeAssemblerTesterClosure_5 { this_: this });
                     t_2.live()
                 },
                 {
@@ -230,7 +230,7 @@ impl CodeAssemblerTester {
         (*this).isolate = isolate;
         (*this).job = {
             rt::temp!(t, function<*const __policy_storage, *mut CodeAssemblerState>);
-            rt::temp!(t_2, function_82);
+            rt::temp!(t_2, function_5<*const __policy_storage, Builtin, *mut Handle<Code>>);
             rt::temp!(t_3, function_3<*mut Zone, *mut CallDescriptor>);
             function::<*const __policy_storage, *mut CodeAssemblerState>::construct::<CodeAssemblerTesterClosure_9>(
                 t.p(),
@@ -241,10 +241,9 @@ impl CodeAssemblerTester {
                 builtin::NoBuiltinId,
                 t.live(),
                 {
-                    function_82::construct::<CodeAssemblerTesterClosure_6>(
-                        t_2.p(),
-                        CodeAssemblerTesterClosure_6 { this_: this },
-                    );
+                    function_5::<*const __policy_storage, Builtin, *mut Handle<Code>>::construct::<
+                        CodeAssemblerTesterClosure_6,
+                    >(t_2.p(), CodeAssemblerTesterClosure_6 { this_: this });
                     t_2.live()
                 },
                 {
@@ -353,44 +352,9 @@ impl rt::Destroy for CodeAssemblerTester {
     unsafe fn destroy(this: *mut CodeAssemblerTester) { CodeAssemblerTester::destroy(this) }
 }
 
-impl Call<Builtin, Handle<Code>> for CodeAssemblerTesterClosure_4 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, p1: Builtin, code: Handle<Code>) {
-        CodeAssemblerTesterClosure_4::call(this, p1, code)
-    }
-}
-
-impl minimize_command::Call<*mut Zone, *mut CallDescriptor, 0, (), 0> for CodeAssemblerTesterClosure_2 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, zone: *mut Zone) -> *mut CallDescriptor {
-        CodeAssemblerTesterClosure_2::call(this, zone)
-    }
-}
-
-impl Call<Builtin, Handle<Code>> for CodeAssemblerTesterClosure_5 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, p1: Builtin, code: Handle<Code>) {
-        CodeAssemblerTesterClosure_5::call(this, p1, code)
-    }
-}
-
-impl minimize_command::Call<*mut Zone, *mut CallDescriptor, 0, (), 0> for CodeAssemblerTesterClosure_3 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, zone: *mut Zone) -> *mut CallDescriptor {
-        CodeAssemblerTesterClosure_3::call(this, zone)
-    }
-}
-
-impl Call<Builtin, Handle<Code>> for CodeAssemblerTesterClosure_6 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, p1: Builtin, code: Handle<Code>) {
-        CodeAssemblerTesterClosure_6::call(this, p1, code)
-    }
-}
-
-impl minimize_command::Call<*mut Zone, *mut CallDescriptor, 0, (), 0> for CodeAssemblerTesterClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, p1: *mut Zone) -> *mut CallDescriptor {
-        CodeAssemblerTesterClosure::call(this, p1)
-    }
-}
+rt::forward!(CodeAssemblerTesterClosure_4 as Call<Builtin, Handle<Code>>: call(this: *const Self, p1: Builtin, code: Handle<Code>) = Self::call);
+rt::forward!(CodeAssemblerTesterClosure_2 as CallWithSeed<*mut Zone, *mut CallDescriptor, 0, 0>: call(this: *const Self, zone: *mut Zone) -> *mut CallDescriptor = Self::call);
+rt::forward!(CodeAssemblerTesterClosure_5 as Call<Builtin, Handle<Code>>: call(this: *const Self, p1: Builtin, code: Handle<Code>) = Self::call);
+rt::forward!(CodeAssemblerTesterClosure_3 as CallWithSeed<*mut Zone, *mut CallDescriptor, 0, 0>: call(this: *const Self, zone: *mut Zone) -> *mut CallDescriptor = Self::call);
+rt::forward!(CodeAssemblerTesterClosure_6 as Call<Builtin, Handle<Code>>: call(this: *const Self, p1: Builtin, code: Handle<Code>) = Self::call);
+rt::forward!(CodeAssemblerTesterClosure as CallWithSeed<*mut Zone, *mut CallDescriptor, 0, 0>: call(this: *const Self, p1: *mut Zone) -> *mut CallDescriptor = Self::call);

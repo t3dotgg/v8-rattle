@@ -7,21 +7,26 @@
 use crate::lib::memory::{
     UniquePtrStoreStoreEliminationReducerTestMergeObjectInitialzationStoreTest, allocator, make_unique,
 };
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::basic_string_view;
-use crate::src::compiler::turboshaft::assembler::{AssemblerOpInterface, GraphEmitterVariableReducer, ReducerBase};
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
+use crate::src::compiler::turboshaft::assembler::{
+    AssemblerData, AssemblerOpInterfaceStoreStoreEliminationReducer, AssemblerOpInterfaceVariableReducer,
+    EmitProjectionReducer,
+};
 use crate::src::compiler::turboshaft::graph::Graph;
 use crate::src::compiler::turboshaft::operations::{LoadOpKind, OperationT, StoreOp};
 use crate::src::compiler::turboshaft::representations::MemoryRepresentation;
+use crate::src::compiler::turboshaft::store_store_elimination_reducer::StoreStoreEliminationReducer;
 use crate::src::compiler::write_barrier_kind::WriteBarrierKind;
 use crate::src::heap::factory::Factory;
 use crate::src::heap::factory_base::FactoryBase;
 use crate::src::objects::objects::Object;
 use crate::src::objects::oddball::{Null, Undefined};
 use crate::src::sandbox::trusted_pointer_tag::TRUSTED_POINTER_NULL_TAG;
-use crate::test_::unittests::compiler::turboshaft::call_runtime_unittest::Call;
-use crate::test_::unittests::compiler::turboshaft::reducer_test::{CapturedOperation, ReducerTest, TestInstance};
-use crate::test_::unittests::copies::src::compiler::turboshaft::assembler::AssemblerVariableReducer;
+use crate::test_::unittests::compiler::turboshaft::reducer_test::{Call, CapturedOperation, ReducerTest, TestInstance};
+use crate::test_::unittests::copies::src::compiler::turboshaft::assembler::{
+    AssemblerStoreStoreEliminationReducer, AssemblerVariableReducer,
+};
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_store_store_elimination_reducer_test;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
@@ -32,7 +37,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{
     get_bool_assertion_failure_message, make_and_register_test_info,
@@ -48,8 +53,7 @@ impl StoreStoreEliminationReducerTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         ReducerTest::construct(this as *mut ReducerTest);
-        *(this as *mut *const rt::Table) =
-            &raw const STORE_STORE_ELIMINATION_REDUCER_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(STORE_STORE_ELIMINATION_REDUCER_TEST_VTABLE);
     }
 
     #[inline]
@@ -103,12 +107,16 @@ impl StoreStoreEliminationReducerTestMergeObjectInitialzationStoreTest {
                 &StoreStoreEliminationReducerTestMergeObjectInitialzationStoreTestTestBodyClosure { _empty: 0 }
             )
         );
-        TestInstance::run_store_store_elimination_reducer(test);
-        let store0_out: *const CapturedOperation = {
-            rt::temp!(t, basic_string<i8>);
-            <basic_string<i8>>::construct_with_s(t.p(), c"store0".as_ptr(), rt::zeroed!(allocator<i8>));
-            TestInstance::get_capture(test, t.live())
-        };
+        TestInstance::run_2::<
+            AssemblerStoreStoreEliminationReducer,
+            StoreStoreEliminationReducer<EmitProjectionReducer<AssemblerOpInterfaceStoreStoreEliminationReducer>>,
+            (),
+            (),
+        >(test);
+        let store0_out = TestInstance::get_capture(
+            test,
+            &rt::scoped(string::with_s(c"store0".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+        );
         let store64 = CapturedOperation::get_first::<StoreOp, { OperationT::<StoreOp>::OPCODE as u8 }>(store0_out);
         {
             rt::scoped!(
@@ -121,22 +129,18 @@ impl StoreStoreEliminationReducerTestMergeObjectInitialzationStoreTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data:
-                                c"../../test/unittests/compiler/turboshaft/store-store-elimination-reducer-unittest.cc"
-                                    .as_ptr(),
-                            __size: 84,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(
+                            c"../../test/unittests/compiler/turboshaft/store-store-elimination-reducer-unittest.cc",
+                        ),
                         46,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -183,7 +187,7 @@ impl StoreStoreEliminationReducerTestMergeObjectInitialzationStoreTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_7::<MemoryRepresentation>(
+            EqHelper::compare_memory_representation(
                 &raw mut gtest_ar,
                 c"store64->stored_rep".as_ptr(),
                 c"MemoryRepresentation::Uint64()".as_ptr(),
@@ -239,11 +243,10 @@ impl StoreStoreEliminationReducerTestMergeObjectInitialzationStoreTest {
                 return;
             }
         }
-        let store1_out: *const CapturedOperation = {
-            rt::temp!(t, basic_string<i8>);
-            <basic_string<i8>>::construct_with_s(t.p(), c"store1".as_ptr(), rt::zeroed!(allocator<i8>));
-            TestInstance::get_capture(test, t.live())
-        };
+        let store1_out = TestInstance::get_capture(
+            test,
+            &rt::scoped(string::with_s(c"store1".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+        );
         {
             rt::scoped!(
                 AssertionResultExpectation,
@@ -255,22 +258,18 @@ impl StoreStoreEliminationReducerTestMergeObjectInitialzationStoreTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data:
-                                c"../../test/unittests/compiler/turboshaft/store-store-elimination-reducer-unittest.cc"
-                                    .as_ptr(),
-                            __size: 84,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(
+                            c"../../test/unittests/compiler/turboshaft/store-store-elimination-reducer-unittest.cc",
+                        ),
                         52,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -293,50 +292,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrStoreStoreEliminationReducerTestMergeObjectInitialzationStoreTest);
-        <basic_string<i8>>::construct_with_s(
-            t.p(),
-            c"StoreStoreEliminationReducerTest".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
-        make_and_register_test_info(
-            t.live(),
-            c"MergeObjectInitialzationStore".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/turboshaft/store-store-elimination-reducer-unittest.cc"
-                                .as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    16,
-                );
-                t_2.live()
-            },
-            get_type_id_store_store_elimination_reducer_test(),
-            SuiteApiResolver::<StoreStoreEliminationReducerTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/turboshaft/store-store-elimination-reducer-unittest.cc".as_ptr(),
-                16,
-            ),
-            SuiteApiResolver::<StoreStoreEliminationReducerTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/turboshaft/store-store-elimination-reducer-unittest.cc".as_ptr(),
-                16,
-            ),
-            UniquePtrStoreStoreEliminationReducerTestMergeObjectInitialzationStoreTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<StoreStoreEliminationReducerTestMergeObjectInitialzationStoreTest>>(TestFactoryImplVtable::<StoreStoreEliminationReducerTestMergeObjectInitialzationStoreTest>::new_store_store_elimination_reducer_test_merge_object_initialzation_store_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"StoreStoreEliminationReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MergeObjectInitialzationStore".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/turboshaft/store-store-elimination-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 16)).0, get_type_id_store_store_elimination_reducer_test(), SuiteApiResolver::<StoreStoreEliminationReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft/store-store-elimination-reducer-unittest.cc".as_ptr(), 16), SuiteApiResolver::<StoreStoreEliminationReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft/store-store-elimination-reducer-unittest.cc".as_ptr(), 16), UniquePtrStoreStoreEliminationReducerTestMergeObjectInitialzationStoreTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<StoreStoreEliminationReducerTestMergeObjectInitialzationStoreTest>, UniquePtrStoreStoreEliminationReducerTestMergeObjectInitialzationStoreTest>(TestFactoryImpl::<StoreStoreEliminationReducerTestMergeObjectInitialzationStoreTest>::new_store_store_elimination_reducer_test_merge_object_initialzation_store_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -350,23 +306,18 @@ impl StoreStoreEliminationReducerTestMergeObjectInitialzationStoreTestTestBodyCl
     #[inline]
     pub unsafe fn call(this: *const Self, asm: *mut TestInstance) {
         let param0 = TestInstance::get_parameter::<Object>(asm, 0).base;
-        let heap_const0 =
-            AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::heap_constant::<Undefined, (), (), ()>(
-                &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                    as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
-                FactoryBase::<Factory>::undefined_value(TestInstance::factory(asm) as *mut FactoryBase<Factory>),
-            )
-            .base;
-        let heap_const1 =
-            AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::heap_constant::<Null, (), (), ()>(
-                &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                    as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
-                FactoryBase::<Factory>::null_value(TestInstance::factory(asm) as *mut FactoryBase<Factory>),
-            )
-            .base;
-        AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::store(
-            &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
+        let heap_const0 = AssemblerOpInterfaceVariableReducer::heap_constant_handle::<Undefined>(
+            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+            FactoryBase::<Factory>::undefined_value(TestInstance::factory(asm) as *mut FactoryBase<Factory>),
+        )
+        .base;
+        let heap_const1 = AssemblerOpInterfaceVariableReducer::heap_constant_handle::<Null>(
+            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+            FactoryBase::<Factory>::null_value(TestInstance::factory(asm) as *mut FactoryBase<Factory>),
+        )
+        .base;
+        AssemblerOpInterfaceVariableReducer::store_i32_2(
+            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
             param0,
             heap_const0,
             LoadOpKind::tagged_base(),
@@ -377,14 +328,13 @@ impl StoreStoreEliminationReducerTestMergeObjectInitialzationStoreTestTestBodyCl
             TRUSTED_POINTER_NULL_TAG,
         );
         let store0 = Graph::last_operation(AssemblerVariableReducer::output_graph(TestInstance::call(asm)));
-        {
-            rt::temp!(t, basic_string<i8>);
-            <basic_string<i8>>::construct_with_s(t.p(), c"store0".as_ptr(), rt::zeroed!(allocator<i8>));
-            TestInstance::capture(asm, store0, t.live());
-        }
-        AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::store(
-            &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
+        TestInstance::capture(
+            asm,
+            store0,
+            &rt::scoped(string::with_s(c"store0".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+        );
+        AssemblerOpInterfaceVariableReducer::store_i32_2(
+            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
             param0,
             heap_const1,
             LoadOpKind::tagged_base(),
@@ -395,14 +345,13 @@ impl StoreStoreEliminationReducerTestMergeObjectInitialzationStoreTestTestBodyCl
             TRUSTED_POINTER_NULL_TAG,
         );
         let store1 = Graph::last_operation(AssemblerVariableReducer::output_graph(TestInstance::call(asm)));
-        {
-            rt::temp!(t, basic_string<i8>);
-            <basic_string<i8>>::construct_with_s(t.p(), c"store1".as_ptr(), rt::zeroed!(allocator<i8>));
-            TestInstance::capture(asm, store1, t.live());
-        }
-        AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::return_(
-            &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
+        TestInstance::capture(
+            asm,
+            store1,
+            &rt::scoped(string::with_s(c"store1".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+        );
+        AssemblerOpInterfaceVariableReducer::return_(
+            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
             param0,
         );
     }
@@ -413,8 +362,7 @@ impl StoreStoreEliminationReducerTestMergeObjectInitialzationStoreTest {
     pub unsafe fn construct(this: *mut Self) {
         StoreStoreEliminationReducerTest::construct(this as *mut StoreStoreEliminationReducerTest);
         *(this as *mut *const rt::Table) =
-            &raw const STORE_STORE_ELIMINATION_REDUCER_TEST_MERGE_OBJECT_INITIALZATION_STORE_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(STORE_STORE_ELIMINATION_REDUCER_TEST_MERGE_OBJECT_INITIALZATION_STORE_TEST_VTABLE);
     }
 
     #[inline]
@@ -454,9 +402,4 @@ pub static STORE_STORE_ELIMINATION_REDUCER_TEST_MERGE_OBJECT_INITIALZATION_STORE
     },
 },));
 
-impl Call for StoreStoreEliminationReducerTestMergeObjectInitialzationStoreTestTestBodyClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, asm: *mut TestInstance) {
-        StoreStoreEliminationReducerTestMergeObjectInitialzationStoreTestTestBodyClosure::call(this, asm)
-    }
-}
+rt::forward!(StoreStoreEliminationReducerTestMergeObjectInitialzationStoreTestTestBodyClosure as Call: call(this: *const Self, asm: *mut TestInstance) = Self::call);

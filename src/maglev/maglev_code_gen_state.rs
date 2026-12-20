@@ -4,12 +4,10 @@
 //
 // From src/maglev/maglev-code-gen-state-inl.h, src/maglev/maglev-code-gen-state.h
 
+use crate::lib::memory::allocator;
 use crate::lib::unordered_set::UnorderedSetEqualToHeapObject;
-use crate::lib::utility::exchange_vector_move;
-use crate::lib::vector::{
-    VectorBasicBlockPtrAllocator_2, VectorDeferredCodeInfo, VectorEagerDeoptInfo, VectorLazyDeoptInfo,
-    VectorMaglevVariableInfo, VectorNodeBase_2,
-};
+use crate::lib::utility::exchange_vector;
+use crate::lib::vector::vector;
 use crate::src::codegen::label::Label;
 use crate::src::codegen::maglev_safepoint_table::MaglevSafepointTableBuilder;
 use crate::src::codegen::source_position_table::SourcePositionTableBuilder;
@@ -17,10 +15,12 @@ use crate::src::codegen::x64::register_x64::{Register, XMMRegister};
 use crate::src::common::globals::{MAX_UINT32, SYSTEM_POINTER_SIZE};
 use crate::src::compiler::backend::instruction::{AllocatedOperand, InstructionOperand};
 use crate::src::compiler::js_heap_broker::JSHeapBroker;
+use crate::src::diagnostics::gdb_jit::MaglevVariableInfo;
 use crate::src::execution::frame_constants::StandardFrameConstants;
 use crate::src::handles::handles::Handle;
 use crate::src::maglev::maglev_assembler::MaglevAssembler;
 use crate::src::maglev::maglev_basic_block::BasicBlock;
+use crate::src::maglev::maglev_code_generator::ToRegisterT;
 use crate::src::maglev::maglev_compilation_info::MaglevCompilationInfo;
 use crate::src::maglev::maglev_compilation_unit::MaglevCompilationUnit;
 use crate::src::maglev::maglev_graph_labeller::MaglevGraphLabeller;
@@ -38,10 +38,12 @@ pub struct DeferredCodeInfo {
 impl DeferredCodeInfo {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self {
-            vptr: &raw const DEFERRED_CODE_INFO_VTABLE.0.0.slots as *const rt::Table,
-            deferred_code_label: Label::new(),
-        }
+        Self { vptr: rt::table!(DEFERRED_CODE_INFO_VTABLE), deferred_code_label: Label::new() }
+    }
+
+    #[inline(always)]
+    pub unsafe fn generate(this: *mut Self, masm: *mut MaglevAssembler) {
+        ((**(this as *const *const DeferredCodeInfoVtable)).generate)(this, masm)
     }
 }
 
@@ -63,11 +65,11 @@ pub struct MaglevCodeGenState {
     pub compilation_info: *mut MaglevCompilationInfo,
     pub safepoint_table_builder: *mut MaglevSafepointTableBuilder,
     pub source_position_table_builder: *mut SourcePositionTableBuilder,
-    pub maglev_variables: VectorMaglevVariableInfo,
-    pub deferred_code: VectorDeferredCodeInfo,
-    pub eager_deopts: VectorEagerDeoptInfo,
-    pub lazy_deopts: VectorLazyDeoptInfo,
-    pub handlers: VectorNodeBase_2,
+    pub maglev_variables: vector<MaglevVariableInfo, allocator<MaglevVariableInfo>>,
+    pub deferred_code: vector<*mut DeferredCodeInfo, allocator<*mut DeferredCodeInfo>>,
+    pub eager_deopts: vector<*mut EagerDeoptInfo, allocator<*mut EagerDeoptInfo>>,
+    pub lazy_deopts: vector<*mut LazyDeoptInfo, allocator<*mut LazyDeoptInfo>>,
+    pub handlers: vector<*mut NodeBase, allocator<*mut NodeBase>>,
     pub retained_objects: UnorderedSetEqualToHeapObject,
     pub untagged_slots: i32,
     pub tagged_slots: i32,
@@ -77,19 +79,19 @@ pub struct MaglevCodeGenState {
     pub entry_label: Label,
     pub osr_entry: Label,
     /// Cached jump targets skipping empty blocks.
-    pub real_jump_target: VectorBasicBlockPtrAllocator_2,
+    pub real_jump_target: vector<*mut BasicBlock, allocator<*mut BasicBlock>>,
 }
 
 impl MaglevCodeGenState {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        VectorBasicBlockPtrAllocator_2::destroy(&raw mut (*this).real_jump_target);
+        vector::<*mut BasicBlock, allocator<*mut BasicBlock>>::destroy(&raw mut (*this).real_jump_target);
         UnorderedSetEqualToHeapObject::destroy(&raw mut (*this).retained_objects);
-        VectorNodeBase_2::destroy(&raw mut (*this).handlers);
-        VectorLazyDeoptInfo::destroy(&raw mut (*this).lazy_deopts);
-        VectorEagerDeoptInfo::destroy(&raw mut (*this).eager_deopts);
-        VectorDeferredCodeInfo::destroy(&raw mut (*this).deferred_code);
-        VectorMaglevVariableInfo::destroy(&raw mut (*this).maglev_variables);
+        vector::<*mut NodeBase, allocator<*mut NodeBase>>::destroy(&raw mut (*this).handlers);
+        vector::<*mut LazyDeoptInfo, allocator<*mut LazyDeoptInfo>>::destroy(&raw mut (*this).lazy_deopts);
+        vector::<*mut EagerDeoptInfo, allocator<*mut EagerDeoptInfo>>::destroy(&raw mut (*this).eager_deopts);
+        vector::<*mut DeferredCodeInfo, allocator<*mut DeferredCodeInfo>>::destroy(&raw mut (*this).deferred_code);
+        vector::<MaglevVariableInfo, allocator<MaglevVariableInfo>>::destroy(&raw mut (*this).maglev_variables);
     }
 
     #[inline]
@@ -103,11 +105,11 @@ impl MaglevCodeGenState {
         (*this).compilation_info = compilation_info;
         (*this).safepoint_table_builder = safepoint_table_builder;
         (*this).source_position_table_builder = source_position_table_builder;
-        (*this).maglev_variables = VectorMaglevVariableInfo::new();
-        (*this).deferred_code = VectorDeferredCodeInfo::new();
-        (*this).eager_deopts = VectorEagerDeoptInfo::new();
-        (*this).lazy_deopts = VectorLazyDeoptInfo::new();
-        (*this).handlers = VectorNodeBase_2::new();
+        (*this).maglev_variables = vector::<MaglevVariableInfo, allocator<MaglevVariableInfo>>::new();
+        (*this).deferred_code = vector::<*mut DeferredCodeInfo, allocator<*mut DeferredCodeInfo>>::new();
+        (*this).eager_deopts = vector::<*mut EagerDeoptInfo, allocator<*mut EagerDeoptInfo>>::new();
+        (*this).lazy_deopts = vector::<*mut LazyDeoptInfo, allocator<*mut LazyDeoptInfo>>::new();
+        (*this).handlers = vector::<*mut NodeBase, allocator<*mut NodeBase>>::new();
         (*this).retained_objects = UnorderedSetEqualToHeapObject::new();
         (*this).untagged_slots = 0;
         (*this).tagged_slots = 0;
@@ -115,7 +117,7 @@ impl MaglevCodeGenState {
         (*this).max_call_stack_args = MAX_UINT32;
         (*this).entry_label = Label::new();
         (*this).osr_entry = Label::new();
-        VectorBasicBlockPtrAllocator_2::construct(&raw mut (*this).real_jump_target, max_block_id as usize);
+        (*this).real_jump_target = vector::<*mut BasicBlock, allocator<*mut BasicBlock>>::with_n(max_block_id as usize);
     }
 
     #[inline]
@@ -126,44 +128,65 @@ impl MaglevCodeGenState {
 
     #[inline]
     pub unsafe fn push_deferred_code(this: *mut Self, deferred_code: *mut DeferredCodeInfo) {
-        VectorDeferredCodeInfo::push_back(&raw mut (*this).deferred_code, deferred_code);
+        vector::<*mut DeferredCodeInfo, allocator<*mut DeferredCodeInfo>>::push_back_copy(
+            &raw mut (*this).deferred_code,
+            deferred_code,
+        );
     }
 
     #[inline]
-    pub unsafe fn deferred_code(this: *const Self) -> *const VectorDeferredCodeInfo { &raw const (*this).deferred_code }
+    pub unsafe fn deferred_code(
+        this: *const Self,
+    ) -> *const vector<*mut DeferredCodeInfo, allocator<*mut DeferredCodeInfo>> {
+        &raw const (*this).deferred_code
+    }
 
     #[inline]
-    pub unsafe fn take_deferred_code(ret: *mut VectorDeferredCodeInfo, this: *mut Self) {
-        exchange_vector_move::<*mut DeferredCodeInfo>(
+    pub unsafe fn take_deferred_code(
+        ret: *mut vector<*mut DeferredCodeInfo, allocator<*mut DeferredCodeInfo>>,
+        this: *mut Self,
+    ) {
+        exchange_vector::<*mut DeferredCodeInfo>(
             ret,
             &raw mut (*this).deferred_code,
-            &mut rt::scoped(VectorDeferredCodeInfo::new()).0,
+            &mut rt::scoped(vector::<*mut DeferredCodeInfo, allocator<*mut DeferredCodeInfo>>::new()).0,
         );
     }
 
     #[inline]
     pub unsafe fn push_eager_deopt(this: *mut Self, info: *mut EagerDeoptInfo) {
-        VectorEagerDeoptInfo::push_back(&raw mut (*this).eager_deopts, info);
+        vector::<*mut EagerDeoptInfo, allocator<*mut EagerDeoptInfo>>::push_back_copy(
+            &raw mut (*this).eager_deopts,
+            info,
+        );
     }
 
     #[inline]
     pub unsafe fn push_lazy_deopt(this: *mut Self, info: *mut LazyDeoptInfo) {
-        VectorLazyDeoptInfo::push_back(&raw mut (*this).lazy_deopts, info);
+        vector::<*mut LazyDeoptInfo, allocator<*mut LazyDeoptInfo>>::push_back_copy(&raw mut (*this).lazy_deopts, info);
     }
 
     #[inline]
-    pub unsafe fn eager_deopts(this: *const Self) -> *const VectorEagerDeoptInfo { &raw const (*this).eager_deopts }
+    pub unsafe fn eager_deopts(
+        this: *const Self,
+    ) -> *const vector<*mut EagerDeoptInfo, allocator<*mut EagerDeoptInfo>> {
+        &raw const (*this).eager_deopts
+    }
 
     #[inline]
-    pub unsafe fn lazy_deopts(this: *const Self) -> *const VectorLazyDeoptInfo { &raw const (*this).lazy_deopts }
+    pub unsafe fn lazy_deopts(this: *const Self) -> *const vector<*mut LazyDeoptInfo, allocator<*mut LazyDeoptInfo>> {
+        &raw const (*this).lazy_deopts
+    }
 
     #[inline]
     pub unsafe fn push_handler_info(this: *mut Self, node: *mut NodeBase) {
-        VectorNodeBase_2::push_back(&raw mut (*this).handlers, node);
+        vector::<*mut NodeBase, allocator<*mut NodeBase>>::push_back_copy(&raw mut (*this).handlers, node);
     }
 
     #[inline]
-    pub unsafe fn handlers(this: *const Self) -> *const VectorNodeBase_2 { &raw const (*this).handlers }
+    pub unsafe fn handlers(this: *const Self) -> *const vector<*mut NodeBase, allocator<*mut NodeBase>> {
+        &raw const (*this).handlers
+    }
 
     #[inline]
     pub unsafe fn broker(this: *const Self) -> *mut JSHeapBroker {
@@ -236,7 +259,7 @@ impl MaglevCodeGenState {
 
     #[inline]
     pub unsafe fn retain(this: *mut Self, heap_object: Handle<HeapObject>) {
-        UnorderedSetEqualToHeapObject::insert_x(&raw mut (*this).retained_objects, &raw const heap_object);
+        UnorderedSetEqualToHeapObject::insert_copy(&raw mut (*this).retained_objects, &raw const heap_object);
     }
 
     #[inline]
@@ -255,10 +278,6 @@ pub unsafe fn to_double_register(operand: *const InstructionOperand) -> XMMRegis
     AllocatedOperand::cast_instruction_operand(operand).base.get_double_register()
 }
 
-pub trait ToRegisterT<RegisterT>: Sized {
-    unsafe fn to_register_t(operand: *const InstructionOperand) -> RegisterT;
-}
-
 #[inline]
 pub unsafe fn to_register_t_register(operand: *const InstructionOperand) -> Register { to_register(operand) }
 
@@ -267,15 +286,8 @@ pub unsafe fn to_register_t_xmm_register(operand: *const InstructionOperand) -> 
     to_double_register(operand)
 }
 
-impl ToRegisterT<Register> for *const InstructionOperand {
-    #[inline(always)]
-    unsafe fn to_register_t(operand: Self) -> Register { to_register_t_register(operand) }
-}
-
-impl ToRegisterT<XMMRegister> for *const InstructionOperand {
-    #[inline(always)]
-    unsafe fn to_register_t(operand: Self) -> XMMRegister { to_register_t_xmm_register(operand) }
-}
+rt::forward!(*const InstructionOperand as ToRegisterT<Register>: to_register_t(operand: Self) -> Register = to_register_t_register);
+rt::forward!(*const InstructionOperand as ToRegisterT<XMMRegister>: to_register_t(operand: Self) -> XMMRegister = to_register_t_xmm_register);
 
 #[inline]
 pub unsafe fn to_register_value_location(location: *const ValueLocation) -> Register {
@@ -296,12 +308,20 @@ pub unsafe fn to_double_register_input(input: Input) -> XMMRegister { to_double_
 impl MaglevCodeGenState {
     #[inline]
     pub unsafe fn real_jump_target(this: *mut Self, block: *mut BasicBlock) -> *mut BasicBlock {
-        if (*VectorBasicBlockPtrAllocator_2::index(&raw mut (*this).real_jump_target, BasicBlock::id(block) as usize))
-            .is_null()
+        if (*vector::<*mut BasicBlock, allocator<*mut BasicBlock>>::index_mut(
+            &raw mut (*this).real_jump_target,
+            BasicBlock::id(block) as usize,
+        ))
+        .is_null()
         {
-            *VectorBasicBlockPtrAllocator_2::index(&raw mut (*this).real_jump_target, BasicBlock::id(block) as usize) =
-                BasicBlock::compute_real_jump_target(block);
+            *vector::<*mut BasicBlock, allocator<*mut BasicBlock>>::index_mut(
+                &raw mut (*this).real_jump_target,
+                BasicBlock::id(block) as usize,
+            ) = BasicBlock::compute_real_jump_target(block);
         }
-        *VectorBasicBlockPtrAllocator_2::index(&raw mut (*this).real_jump_target, BasicBlock::id(block) as usize)
+        *vector::<*mut BasicBlock, allocator<*mut BasicBlock>>::index_mut(
+            &raw mut (*this).real_jump_target,
+            BasicBlock::id(block) as usize,
+        )
     }
 }

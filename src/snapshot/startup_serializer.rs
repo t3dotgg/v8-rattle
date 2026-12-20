@@ -7,14 +7,13 @@
 use crate::include::v8_internal::ExternalPointerTag;
 use crate::lib::hash_table::ne_hash_const_iterator;
 use crate::lib::unordered_set::UnorderedSetObject;
-use crate::lib::vector::VectorContextTaggedAllocator;
-use crate::opaque::HeapObjectSizeTag;
+use crate::lib::vector::VectorContextTagged;
 use crate::src::base::enum_set::EnumSet;
-use crate::src::base::flags::FlagsFooEnum;
+use crate::src::base::flags::Flags;
 use crate::src::base::logging::{check, check_null};
-use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::strong_alias::SafeHeapObjectSize;
 use crate::src::codegen::external_reference_table::ExternalReferenceTable;
-use crate::src::common::assert_scope::PerThreadAssertScopeEmpty;
+use crate::src::common::assert_scope::DisallowGarbageCollection;
 use crate::src::common::globals::HeapObjectReferenceType;
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::v8threads::ThreadManager;
@@ -35,7 +34,7 @@ use crate::src::objects::objects::{Object, WriteBarrierMode, print};
 use crate::src::objects::oddball_predicates::is_undefined_object;
 use crate::src::objects::script::Script;
 use crate::src::objects::shared_function_info::{SharedFunctionInfo, UncompiledData};
-use crate::src::objects::slots::{FullObjectSlot, SlotBaseFullObjectSlot};
+use crate::src::objects::slots::{FullObjectSlot, SlotBase};
 use crate::src::objects::string::String;
 use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedObject};
 use crate::src::objects::tagged_impl::TaggedImpl;
@@ -98,19 +97,19 @@ pub static STARTUP_SERIALIZER_VTABLE: rt::Const<(rt::VTable<StartupSerializerVta
             visit_root_pointers: |p0, p1, p2, p3, p4| unsafe {
                 RootsSerializer::visit_root_pointers(
                     p0 as *mut RootsSerializer,
-                    Root::root(p1),
+                    Root::from_raw(p1),
                     p2,
                     rt::same_bytes(p3),
                     rt::same_bytes(p4),
                 )
             },
             visit_root_pointer: |p0, p1, p2, p3| unsafe {
-                RootVisitor::visit_root_pointer(p0 as *mut RootVisitor, Root::root(p1), p2, rt::same_bytes(p3))
+                RootVisitor::visit_root_pointer(p0 as *mut RootVisitor, Root::from_raw(p1), p2, rt::same_bytes(p3))
             },
             visit_compressed_root_pointers: |p0, p1, p2, p3, p4| unsafe {
                 RootVisitor::visit_compressed_root_pointers(
                     p0 as *mut RootVisitor,
-                    Root::root(p1),
+                    Root::from_raw(p1),
                     p2,
                     rt::same_bytes(p3),
                     rt::same_bytes(p4),
@@ -120,7 +119,7 @@ pub static STARTUP_SERIALIZER_VTABLE: rt::Const<(rt::VTable<StartupSerializerVta
                 RootVisitor::visit_running_code(p0 as *mut RootVisitor, rt::same_bytes(p1), rt::same_bytes(p2))
             },
             synchronize: |p0, p1| unsafe {
-                RootsSerializer::synchronize(p0 as *mut RootsSerializer, SyncTag::sync_tag(p1))
+                RootsSerializer::synchronize(p0 as *mut RootsSerializer, SyncTag::from_raw(p1))
             },
             collector: |p0| unsafe { RootVisitor::collector(p0 as *const RootVisitor) as i32 },
             serialize_deferred_object: |p0, p1| unsafe {
@@ -130,7 +129,7 @@ pub static STARTUP_SERIALIZER_VTABLE: rt::Const<(rt::VTable<StartupSerializerVta
                 StartupSerializer::serialize_object_impl(
                     p0,
                     rt::same_bytes(p1),
-                    SerializerDeserializerSlotType::slot_type(p2),
+                    SerializerDeserializerSlotType::from_raw(p2),
                 )
             },
             must_be_deferred: |p0, p1| unsafe {
@@ -139,7 +138,7 @@ pub static STARTUP_SERIALIZER_VTABLE: rt::Const<(rt::VTable<StartupSerializerVta
             serialize_sliced_strings_as_sequential_strings: |p0| unsafe {
                 Serializer::serialize_sliced_strings_as_sequential_strings(p0 as *const Serializer)
             },
-            trusted_serializer: |p0| unsafe { Serializer::trusted_serializer(p0 as *mut Serializer) },
+            trusted_serializer: |p0| unsafe { Serializer::trusted_serializer_mut(p0 as *mut Serializer) },
             serialize_trusted_external_reference: |p0, p1, p2| unsafe {
                 Serializer::serialize_trusted_external_reference(p0 as *mut Serializer, rt::same_bytes(p1), p2)
             },
@@ -158,7 +157,7 @@ pub struct SerializedHandleChecker {
 impl SerializedHandleChecker {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.vptr = &raw const SERIALIZED_HANDLE_CHECKER_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(SERIALIZED_HANDLE_CHECKER_VTABLE);
         UnorderedSetObject::destroy(&raw mut (*this).serialized);
         RootVisitor::destroy(this as *mut RootVisitor);
     }
@@ -195,19 +194,19 @@ pub static SERIALIZED_HANDLE_CHECKER_VTABLE: rt::Const<(rt::VTable<SerializedHan
             visit_root_pointers: |p0, p1, p2, p3, p4| unsafe {
                 SerializedHandleChecker::visit_root_pointers(
                     p0,
-                    Root::root(p1),
+                    Root::from_raw(p1),
                     p2,
                     rt::same_bytes(p3),
                     rt::same_bytes(p4),
                 )
             },
             visit_root_pointer: |p0, p1, p2, p3| unsafe {
-                RootVisitor::visit_root_pointer(p0 as *mut RootVisitor, Root::root(p1), p2, rt::same_bytes(p3))
+                RootVisitor::visit_root_pointer(p0 as *mut RootVisitor, Root::from_raw(p1), p2, rt::same_bytes(p3))
             },
             visit_compressed_root_pointers: |p0, p1, p2, p3, p4| unsafe {
                 RootVisitor::visit_compressed_root_pointers(
                     p0 as *mut RootVisitor,
-                    Root::root(p1),
+                    Root::from_raw(p1),
                     p2,
                     rt::same_bytes(p3),
                     rt::same_bytes(p4),
@@ -216,7 +215,7 @@ pub static SERIALIZED_HANDLE_CHECKER_VTABLE: rt::Const<(rt::VTable<SerializedHan
             visit_running_code: |p0, p1, p2| unsafe {
                 RootVisitor::visit_running_code(p0 as *mut RootVisitor, rt::same_bytes(p1), rt::same_bytes(p2))
             },
-            synchronize: |p0, p1| unsafe { RootVisitor::synchronize(p0 as *mut RootVisitor, SyncTag::sync_tag(p1)) },
+            synchronize: |p0, p1| unsafe { RootVisitor::synchronize(p0 as *mut RootVisitor, SyncTag::from_raw(p1)) },
             collector: |p0| unsafe { RootVisitor::collector(p0 as *const RootVisitor) as i32 },
         },
     },));
@@ -236,19 +235,21 @@ impl SanitizeIsolateScope {
     pub unsafe fn new(
         isolate: *mut Isolate,
         allow_active_isolate_for_testing: bool,
-        no_gc: PerThreadAssertScopeEmpty<false>,
+        no_gc: DisallowGarbageCollection,
     ) -> Self {
         let this = Self {
             isolate,
-            feedback_vectors_for_profiling_tools: Heap::feedback_vectors_for_profiling_tools(Isolate::heap(isolate)),
-            detached_contexts: Heap::detached_contexts(Isolate::heap(isolate)),
+            feedback_vectors_for_profiling_tools: Heap::feedback_vectors_for_profiling_tools(Isolate::heap_mut(
+                isolate,
+            )),
+            detached_contexts: Heap::detached_contexts(Isolate::heap_mut(isolate)),
         };
         Isolate::set_feedback_vectors_for_profiling_tools(
             isolate,
             TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).undefined_value().base.base.base),
         );
         Heap::set_detached_contexts_2(
-            Isolate::heap(isolate),
+            Isolate::heap_mut(isolate),
             <Tagged<WeakArrayList>>::from_tagged_read_only(
                 ReadOnlyRoots::from_isolate(isolate).empty_weak_array_list(),
             ),
@@ -263,7 +264,7 @@ impl SanitizeIsolateScope {
             (*this).isolate,
             (*this).feedback_vectors_for_profiling_tools,
         );
-        Heap::set_detached_contexts_2(Isolate::heap((*this).isolate), (*this).detached_contexts);
+        Heap::set_detached_contexts_2(Isolate::heap_mut((*this).isolate), (*this).detached_contexts);
     }
 }
 
@@ -276,15 +277,15 @@ impl StartupSerializer {
     pub unsafe fn construct(
         this: *mut Self,
         isolate: *mut Isolate,
-        flags: FlagsFooEnum,
+        flags: Flags<u32, u32, u32>,
         shared_heap_serializer: *mut SharedHeapSerializer,
     ) {
-        RootsSerializer::construct(this as *mut RootsSerializer, isolate, flags, RootIndex::FirstStrongRoot);
-        *(this as *mut *const rt::Table) = &raw const STARTUP_SERIALIZER_VTABLE.0.0.slots as *const rt::Table;
+        RootsSerializer::construct(this as *mut RootsSerializer, isolate, flags, RootIndex::FIRST_STRONG_ROOT);
+        *(this as *mut *const rt::Table) = rt::table!(STARTUP_SERIALIZER_VTABLE);
         (*this).shared_heap_serializer = shared_heap_serializer;
-        (*this).accessor_infos = GlobalHandleVector::<AccessorInfo>::new(Isolate::heap(isolate));
-        (*this).interceptor_infos = GlobalHandleVector::<InterceptorInfo>::new(Isolate::heap(isolate));
-        (*this).function_template_infos = GlobalHandleVector::<FunctionTemplateInfo>::new(Isolate::heap(isolate));
+        (*this).accessor_infos = GlobalHandleVector::<AccessorInfo>::new(Isolate::heap_mut(isolate));
+        (*this).interceptor_infos = GlobalHandleVector::<InterceptorInfo>::new(Isolate::heap_mut(isolate));
+        (*this).function_template_infos = GlobalHandleVector::<FunctionTemplateInfo>::new(Isolate::heap_mut(isolate));
         Serializer::initialize_code_address_map(this as *mut Serializer);
         // This serializes any external reference which don't encode to their own
         // index. This is so that the deserializer can verify that any entries that
@@ -313,7 +314,7 @@ impl StartupSerializer {
     }
 
     pub unsafe fn destroy(this: *mut Self) {
-        *(this as *mut *const rt::Table) = &raw const STARTUP_SERIALIZER_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(STARTUP_SERIALIZER_VTABLE);
         // Restore redirections removed during serialization.
         let mut begin = GlobalHandleVector::<AccessorInfo>::begin(&raw mut (*this).accessor_infos);
         let end = GlobalHandleVector::<AccessorInfo>::end(&raw mut (*this).accessor_infos);
@@ -466,7 +467,7 @@ impl StartupSerializer {
             ),
         );
         Heap::iterate_weak_roots(
-            Isolate::heap(Serializer::isolate(this as *const Serializer)),
+            Isolate::heap_mut(Serializer::isolate(this as *const Serializer)),
             this as *mut RootVisitor,
             EnumSet::<SkipRoot, i32> { bits: 64, _of: std::marker::PhantomData },
         );
@@ -480,7 +481,7 @@ impl StartupSerializer {
     /// 2) Builtins and bytecode handlers
     /// 3) Startup object cache
     /// 4) Weak references (e.g. the string table)
-    pub unsafe fn serialize_strong_references(this: *mut Self, no_gc: *const PerThreadAssertScopeEmpty<false>) {
+    pub unsafe fn serialize_strong_references(this: *mut Self, no_gc: *const DisallowGarbageCollection) {
         let isolate = Serializer::isolate(this as *const Serializer);
         // No active threads.
         check_null!(
@@ -494,9 +495,9 @@ impl StartupSerializer {
         ));
         // Visit smi roots and immortal immovables first to make sure they end up in
         // the first page.
-        Heap::iterate_smi_roots(Isolate::heap(isolate), this as *mut RootVisitor);
+        Heap::iterate_smi_roots(Isolate::heap_mut(isolate), this as *mut RootVisitor);
         Heap::iterate_roots(
-            Isolate::heap(isolate),
+            Isolate::heap_mut(isolate),
             this as *mut RootVisitor,
             EnumSet::<SkipRoot, i32> { bits: 708, _of: std::marker::PhantomData },
             IterateRootsMode::MainIsolate,
@@ -505,20 +506,20 @@ impl StartupSerializer {
 }
 
 impl SerializedHandleChecker {
-    pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate, contexts: *mut VectorContextTaggedAllocator) {
+    pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate, contexts: *mut VectorContextTagged) {
         *(this as *mut RootVisitor) = RootVisitor::new();
-        (*this).base.vptr = &raw const SERIALIZED_HANDLE_CHECKER_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(SERIALIZED_HANDLE_CHECKER_VTABLE);
         (*this).isolate = isolate;
         (*this).serialized = UnorderedSetObject::new();
         (*this).ok = true;
         Self::add_to_set(
             this,
             cast::<TaggedHeapObject, Tagged<FixedArray>, FixedArray, HeapObject>(Heap::serialized_objects(
-                Isolate::heap(isolate),
+                Isolate::heap_mut(isolate),
             )),
         );
         for context in
-            rt::each(VectorContextTaggedAllocator::begin(contexts).__i, VectorContextTaggedAllocator::end(contexts).__i)
+            rt::each(VectorContextTagged::begin_mut(contexts).__i, VectorContextTagged::end_mut(contexts).__i)
         {
             Self::add_to_set(
                 this,
@@ -560,11 +561,11 @@ impl StartupSerializer {
     pub unsafe fn check_no_dirty_finalization_registries(this: *mut Self) {
         let isolate = Serializer::isolate(this as *const Serializer);
         check!(
-            is_undefined_object(Heap::dirty_js_finalization_registries_list(Isolate::heap(isolate))),
+            is_undefined_object(Heap::dirty_js_finalization_registries_list(Isolate::heap_mut(isolate))),
             c"IsUndefined(isolate->heap()->dirty_js_finalization_registries_list())"
         );
         check!(
-            is_undefined_object(Heap::dirty_js_finalization_registries_list_tail(Isolate::heap(isolate))),
+            is_undefined_object(Heap::dirty_js_finalization_registries_list_tail(Isolate::heap_mut(isolate))),
             c"IsUndefined( isolate->heap()->dirty_js_finalization_registries_list_tail())"
         );
     }
@@ -572,9 +573,8 @@ impl StartupSerializer {
 
 impl SerializedHandleChecker {
     pub unsafe fn add_to_set(this: *mut Self, serialized: Tagged<FixedArray>) {
-        let length = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
-            serialized.arrow() as *const FixedArrayBase
-        ));
+        let length =
+            *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(serialized.arrow() as *const FixedArrayBase));
         for i in 0..length {
             UnorderedSetObject::insert(
                 &raw mut (*this).serialized,
@@ -597,8 +597,8 @@ impl SerializedHandleChecker {
         while p.base.lt(end.base) {
             'next: {
                 if ne_hash_const_iterator::<TaggedObject, TaggedObject>(
-                    UnorderedSetObject::find(&raw mut (*this).serialized, &p.deref()),
-                    UnorderedSetObject::end(&raw mut (*this).serialized),
+                    UnorderedSetObject::find_mut(&raw mut (*this).serialized, &p.deref()),
+                    UnorderedSetObject::end_mut(&raw mut (*this).serialized),
                 ) {
                     break 'next;
                 }
@@ -607,7 +607,7 @@ impl SerializedHandleChecker {
                 print_f(c"\n".as_ptr(), rt::va!());
                 (*this).ok = false;
             }
-            SlotBaseFullObjectSlot::inc_2(&raw mut p.base);
+            SlotBase::<FullObjectSlot, usize, 8>::inc(&raw mut p.base);
         }
     }
 

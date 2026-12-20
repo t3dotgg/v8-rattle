@@ -916,25 +916,6 @@
    ]
   },
   {
-   "library": "third_party/partition_alloc",
-   "options": [
-    "-D__STDC_CONSTANT_MACROS",
-    "-D__STDC_FORMAT_MACROS",
-    "-D_FORTIFY_SOURCE=3",
-    "-DIS_ALLOCATOR_SHIM_IMPL",
-    "-Ithird_party/partition_alloc/src",
-    "-Ithird_party/gen/third_party/partition_alloc/src",
-    "-O3",
-    "-fno-exceptions",
-    "-fno-rtti"
-   ],
-   "files": [
-    "third_party/partition_alloc/src/partition_alloc/shim/allocator_shim.cc",
-    "third_party/partition_alloc/src/partition_alloc/shim/allocator_shim_dispatch_to_noop_on_free.cc",
-    "third_party/partition_alloc/src/partition_alloc/shim/allocator_shim_default_dispatch_to_partition_alloc.cc"
-   ]
-  },
-  {
    "library": "third_party/libc++",
    "options": [
     "-D_LIBCPP_OVERRIDABLE_FUNC_VIS=__attribute__((__visibility__(\"default\")))",
@@ -1605,6 +1586,25 @@
    ],
    "files": [
     "third_party/zlib/google/compression_utils_portable.cc"
+   ]
+  },
+  {
+   "library": "third_party/partition_alloc",
+   "options": [
+    "-D__STDC_CONSTANT_MACROS",
+    "-D__STDC_FORMAT_MACROS",
+    "-D_FORTIFY_SOURCE=3",
+    "-DIS_ALLOCATOR_SHIM_IMPL",
+    "-Ithird_party/partition_alloc/src",
+    "-Ithird_party/gen/third_party/partition_alloc/src",
+    "-O3",
+    "-fno-exceptions",
+    "-fno-rtti"
+   ],
+   "files": [
+    "third_party/partition_alloc/src/partition_alloc/shim/allocator_shim.cc",
+    "third_party/partition_alloc/src/partition_alloc/shim/allocator_shim_dispatch_to_noop_on_free.cc",
+    "third_party/partition_alloc/src/partition_alloc/shim/allocator_shim_default_dispatch_to_partition_alloc.cc"
    ]
   },
   {

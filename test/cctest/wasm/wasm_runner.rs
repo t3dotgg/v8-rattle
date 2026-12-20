@@ -6,24 +6,26 @@
 
 use crate::test_::cctest::cctest::CcTest;
 use crate::test_::common::wasm::wasm_run_utils::{
-    CommonWasmRunnerI32I32, CommonWasmRunner_3, ManuallyImportedJSFunction, TestExecutionTier,
+    CommonWasmRunner0, CommonWasmRunner2, ManuallyImportedJSFunction, TestExecutionTier,
 };
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmRunnerI32 {
-    pub base: CommonWasmRunnerI32I32,
+    pub base: CommonWasmRunner2<i32, i32, i32>,
 }
 
 impl WasmRunnerI32 {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { CommonWasmRunnerI32I32::destroy(this as *mut CommonWasmRunnerI32I32); }
+    pub unsafe fn destroy(this: *mut Self) {
+        CommonWasmRunner2::<i32, i32, i32>::destroy(this as *mut CommonWasmRunner2<i32, i32, i32>);
+    }
 
     /// If the caller does not provide an isolate, use CcTest's main isolate.
     #[inline]
     pub unsafe fn construct(this: *mut Self, execution_tier: TestExecutionTier) {
-        CommonWasmRunnerI32I32::construct(
-            this as *mut CommonWasmRunnerI32I32,
+        CommonWasmRunner2::<i32, i32, i32>::construct(
+            this as *mut CommonWasmRunner2<i32, i32, i32>,
             CcTest::init_isolate_once(),
             execution_tier,
             std::ptr::null_mut::<ManuallyImportedJSFunction>(),
@@ -35,17 +37,17 @@ impl WasmRunnerI32 {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmRunner {
-    pub base: CommonWasmRunner_3<i32>,
+    pub base: CommonWasmRunner0<i32>,
 }
 
 impl WasmRunner {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { CommonWasmRunner_3::<i32>::destroy(this as *mut CommonWasmRunner_3<i32>); }
+    pub unsafe fn destroy(this: *mut Self) { CommonWasmRunner0::<i32>::destroy(this as *mut CommonWasmRunner0<i32>); }
 
     #[inline]
     pub unsafe fn construct(this: *mut Self, execution_tier: TestExecutionTier) {
-        CommonWasmRunner_3::<i32>::construct(
-            this as *mut CommonWasmRunner_3<i32>,
+        CommonWasmRunner0::<i32>::construct(
+            this as *mut CommonWasmRunner0<i32>,
             CcTest::init_isolate_once(),
             execution_tier,
             std::ptr::null_mut::<ManuallyImportedJSFunction>(),

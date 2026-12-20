@@ -10,17 +10,13 @@
 // From third_party/libc++/src/include/__thread/support/pthread.h, third_party/libc++/src/include/__thread/this_thread.h, third_party/libc++/src/include/__thread/thread.h
 
 use crate::imports;
-use crate::experimental::fuzztests::modules_fuzztest;
-use crate::experimental::redline::commands::roundtrip_command::Call;
-use crate::experimental::redline::fast::scope::New;
-use crate::imports::{destroy_47, pthread_setspecific, sched_yield, terminate};
-use crate::lib::chrono::{DurationI64Nano, DurationRtf80Ratio, cmp, cmp_nano, cmp_ratio, duration, duration_cast};
+use crate::imports::{dispose_46, pthread_setspecific, sched_yield, terminate};
+use crate::include::v8_maybe::{New, NewWithZone};
+use crate::lib::chrono::{cmp, cmp_nano, cmp_ratio, duration, duration_cast, nanoseconds};
 use crate::lib::compare::{CmpUnspecifiedParam, gt_strong_ordering_2, lt, lt_strong_ordering_2};
-use crate::lib::memory::UniquePtrThreadStruct;
 use crate::lib::ratio::ratio;
-use crate::lib::tuple::{get_1_tuple_ref, tuple_2};
-use crate::lib::type_traits::__invoke_2;
-use crate::lib::utility::{IntegerSequence0_3, __exchange};
+use crate::lib::type_traits::{Call_2, __invoke_3};
+use crate::lib::utility::{__exchange, __integer_sequence_0};
 use crate::opaque::__thread_struct_imp;
 
 #[inline]
@@ -49,16 +45,18 @@ pub unsafe fn sleep_for<const N: isize, const M: i64, const K: isize, const L: i
         // The standard guarantees a 64bit signed integer resolution for nanoseconds,
         // so use INT64_MAX / 1e9 as cut-off point. Use a constant to avoid <climits>
         // and issues with long double folding on PowerPC with GCC.
-        let max =
-            DurationRtf80Ratio { __rep: rt::f80_from_bits(0x89705f4100000000, 0x4020), _of: std::marker::PhantomData };
-        let mut ns: DurationI64Nano;
+        let max = duration::<rt::f80, ratio<1>> {
+            __rep: rt::f80_from_bits(0x89705f4100000000, 0x4020),
+            _of: std::marker::PhantomData,
+        };
+        let mut ns: nanoseconds;
         if lt(cmp_ratio::<N, M>(__d, max), CmpUnspecifiedParam { _empty: 0 }) {
             ns = duration_cast::<N, K, L>(__d);
             if lt_strong_ordering_2(cmp_nano::<N, K, L>(ns, __d), CmpUnspecifiedParam { _empty: 0 }) {
-                DurationI64Nano::inc(&raw mut ns);
+                nanoseconds::inc(&raw mut ns);
             }
         } else {
-            ns = DurationI64Nano::max();
+            ns = nanoseconds::max();
         }
         imports::sleep_for(&raw const ns);
     }
@@ -86,11 +84,16 @@ impl __thread_specific_ptr {
 }
 
 #[inline]
-pub unsafe fn __thread_execute<_Fp: Copy>(__t: *mut tuple_2<UniquePtrThreadStruct, _Fp>, p2: IntegerSequence0_3)
+pub unsafe fn __thread_execute<T: Copy, _Fp: Copy>(__t: *mut T, p2: __integer_sequence_0)
 where
-    _Fp: Call,
+    _Fp: Call_2,
+    *mut T: Get<_Fp>,
 {
-    __invoke_2::<_Fp>(get_1_tuple_ref::<UniquePtrThreadStruct, _Fp>(__t));
+    __invoke_3::<_Fp>(<*mut T as Get<_Fp>>::get(__t));
+}
+
+pub trait Get<_Tp1>: Sized {
+    unsafe fn get(__t: Self) -> *mut _Tp1;
 }
 
 #[repr(C)]
@@ -121,15 +124,8 @@ impl thread {
 
 impl rt::Destroy for thread {
     #[inline(always)]
-    unsafe fn destroy(this: *mut thread) { destroy_47(this) }
+    unsafe fn destroy(this: *mut thread) { dispose_46(this) }
 }
 
-impl New for thread {
-    #[inline(always)]
-    unsafe fn new() -> Self { thread::new() }
-}
-
-impl modules_fuzztest::New<*mut thread, false, (), (), (), false> for thread {
-    #[inline(always)]
-    unsafe fn new(__t: *mut Self) -> Self { thread::new_move(__t) }
-}
+rt::forward!(thread as New: new() -> Self = Self::new);
+rt::forward!(thread as NewWithZone<*mut thread, (), false, (), (), false>: new(__t: *mut Self) -> Self = Self::new_move);

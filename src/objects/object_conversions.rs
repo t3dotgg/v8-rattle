@@ -12,34 +12,33 @@ use crate::src::objects::heap_object::is_heap_number;
 use crate::src::objects::object_predicates::is_smi_object;
 use crate::src::objects::objects::Object;
 use crate::src::objects::smi::Smi;
-use crate::src::objects::tagged::{Tagged, TaggedNumber, TaggedObject, TaggedSmi};
-use crate::src::objects::union::Union;
+use crate::src::objects::tagged::{Tagged, TaggedObject, TaggedSmi, TaggedUnion};
+use crate::src::objects::union::Number;
 
 impl Object {
     /// Extract the double value of a Number (Smi or HeapNumber).
     #[inline]
-    pub unsafe fn number_value(obj: TaggedNumber) -> f64 {
+    pub unsafe fn number_value(obj: TaggedUnion<Number, TaggedObject>) -> f64 {
         if is_smi_object(obj.base) {
-            return unchecked_cast_union_2::<Union<Smi, HeapNumber>, TaggedSmi>(obj).value() as f64;
+            return unchecked_cast_union_2::<Number, TaggedSmi>(obj).value() as f64;
         }
-        HeapNumber::value(unchecked_cast_union_2::<Union<Smi, HeapNumber>, Tagged<HeapNumber>>(obj).arrow())
+        HeapNumber::value(unchecked_cast_union_2::<Number, Tagged<HeapNumber>>(obj).arrow())
     }
 
     /// TODO(leszeks): Remove in favour of Tagged<Number>
-    /// static
     #[inline]
     pub unsafe fn number_value_object(obj: TaggedObject) -> f64 {
-        Self::number_value(unchecked_cast::<TaggedNumber>(obj))
+        Self::number_value(unchecked_cast::<TaggedUnion<Number, TaggedObject>>(obj))
     }
 
     #[inline]
     pub unsafe fn number_value_heap_number(obj: Tagged<HeapNumber>) -> f64 {
-        Self::number_value(unchecked_cast_2::<HeapNumber, TaggedNumber>(obj))
+        Self::number_value(unchecked_cast_2::<HeapNumber, TaggedUnion<Number, TaggedObject>>(obj))
     }
 
     #[inline]
     pub unsafe fn number_value_smi(obj: TaggedSmi) -> f64 {
-        Self::number_value(unchecked_cast_smi::<TaggedNumber>(obj))
+        Self::number_value(unchecked_cast_smi::<TaggedUnion<Number, TaggedObject>>(obj))
     }
 
     #[inline]

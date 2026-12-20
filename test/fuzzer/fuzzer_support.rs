@@ -4,33 +4,34 @@
 //
 // From test/fuzzer/fuzzer-support.cc, test/fuzzer/fuzzer-support.h
 
-use crate::experimental::fuzztests::modules_fuzztest::Destroy;
 use crate::imports::{setenv, stderr};
 use crate::include::libplatform::libplatform::{IdleTaskSupport, InProcessStackDumping, MessageLoopBehavior, PriorityMode};
-use crate::include::v8_array_buffer::{ArrayBufferAllocator, ArrayBufferAllocatorVtable};
+use crate::include::v8_array_buffer::ArrayBufferAllocator;
 use crate::include::v8_context::{Context, ExtensionConfiguration};
 use crate::include::v8_initialization::V8;
 use crate::include::v8_internal::MB;
 use crate::include::v8_isolate::{CreateParams, Isolate, IsolateScope, ResourceConstraints};
 use crate::include::v8_local_handle::{EscapableHandleScope, HandleScope, Local, MaybeLocal};
+use crate::include::v8_maybe::Destroy;
 use crate::include::v8_microtask_queue::MicrotaskQueue;
 use crate::include::v8_persistent_handle::{Global, PersistentBase};
+use crate::include::v8_platform::{Platform, TracingController};
 use crate::include::v8_snapshot::{
     DeserializeAPIWrapperCallback, DeserializeContextDataCallback, DeserializeInternalFieldsCallback,
 };
 use crate::include::v8_template::ObjectTemplate;
 use crate::include::v8_value::Value;
 use crate::lib::algorithm::move_;
-use crate::lib::memory::{UniquePtrFuzzerSupport, UniquePtrPlatform, UniquePtrTracingController};
+use crate::lib::memory::{default_delete, unique_ptr};
 use crate::src::base::logging::{check, fatal};
 use crate::src::flags::flags::{FlagList, FlagValue, V8_FLAGS};
 use crate::src::libplatform::default_platform::{new_default_platform, notify_isolate_shutdown, pump_message_loop};
-use crate::test_::common::copies::lib::memory::make_unique_isolate_fuzzer_support;
+use crate::test_::common::copies::lib::memory::make_unique_i32;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FuzzerSupport {
-    pub platform: UniquePtrPlatform,
+    pub platform: unique_ptr<Platform, default_delete<Platform>>,
     pub allocator: *mut ArrayBufferAllocator,
     pub isolate: *mut Isolate,
     pub context: Global<Context>,
@@ -47,7 +48,7 @@ pub const MAX_OLD_GENERATION_SIZE: usize = (512 * MB) as usize;
 
 impl FuzzerSupport {
     pub unsafe fn construct(this: *mut Self, argc: *mut i32, argv: *mut *mut *mut i8) {
-        (*this).platform = UniquePtrPlatform::new();
+        (*this).platform = unique_ptr::<Platform, default_delete<Platform>>::new();
         (*this).context = Global::<Context>::new();
         // Disable hard abort, which generates a trap instead of a proper abortion.
         // Traps by default do not cause libfuzzer to generate a crash file.
@@ -76,7 +77,7 @@ impl FuzzerSupport {
                 }
                 rt::fprintf(*stderr.p(), c"Unrecognized flag %s\n".as_ptr(), rt::va!(arg));
                 // Move remaining flags down.
-                move_::<*mut *mut i8, *mut *mut i8, 0>(
+                move_::<*mut *mut i8, *mut *mut i8>(
                     (*argv).offset(arg_idx as isize).add(1),
                     (*argv).offset(*argc as isize),
                     (*argv).offset(arg_idx as isize),
@@ -92,13 +93,13 @@ impl FuzzerSupport {
             c"v8::V8::InitializeICUDefaultLocation((*argv)[0])"
         );
         V8::initialize_external_startup_data(*(*argv).add(0));
-        UniquePtrPlatform::assign_move::<(), ()>(
+        unique_ptr::<Platform, default_delete<Platform>>::assign_move::<(), (), ()>(
             &raw mut (*this).platform,
             &mut rt::scoped(new_default_platform(
                 0,
                 IdleTaskSupport::Disabled,
                 InProcessStackDumping::Disabled,
-                UniquePtrTracingController::new(),
+                unique_ptr::<TracingController, default_delete<TracingController>>::new(),
                 PriorityMode::DontApply,
             ))
             .0,
@@ -150,22 +151,19 @@ impl FuzzerSupport {
         Isolate::dispose((*this).isolate);
         (*this).isolate = std::ptr::null_mut::<Isolate>();
         if !(*this).allocator.is_null() {
-            ((**((*this).allocator as *const *const ArrayBufferAllocatorVtable)).delete)((*this).allocator);
+            ArrayBufferAllocator::delete((*this).allocator);
         }
         (*this).allocator = std::ptr::null_mut::<ArrayBufferAllocator>();
         V8::dispose();
         V8::dispose_platform();
         Global::<Context>::destroy(&raw mut (*this).context);
-        UniquePtrPlatform::destroy::<(), (), ()>(&raw mut (*this).platform);
+        unique_ptr::<Platform, default_delete<Platform>>::destroy::<(), (), ()>(&raw mut (*this).platform);
     }
 }
 
-impl Destroy<(), (), (), 0, 0, 0> for FuzzerSupport {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { FuzzerSupport::destroy(this) }
-}
+rt::forward!(FuzzerSupport as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
-pub static FUZZER_SUPPORT: rt::Global<UniquePtrFuzzerSupport> = rt::Global::zeroed();
+pub static FUZZER_SUPPORT: rt::Global<unique_ptr<FuzzerSupport, default_delete<FuzzerSupport>>> = rt::Global::zeroed();
 
 pub unsafe fn start_fuzzer_support() {
     rt::at_exit!(FUZZER_SUPPORT.p());
@@ -173,9 +171,9 @@ pub unsafe fn start_fuzzer_support() {
 
 impl FuzzerSupport {
     pub unsafe fn initialize_fuzzer_support(argc: *mut i32, argv: *mut *mut *mut i8) {
-        UniquePtrFuzzerSupport::assign_move_unique_ptr_move(
+        unique_ptr::<Self, default_delete<Self>>::assign_move_unique_ptr(
             FUZZER_SUPPORT.p(),
-            &mut rt::scoped(make_unique_isolate_fuzzer_support(argc, argv)).0,
+            &mut rt::scoped(make_unique_i32(argc, argv)).0,
         );
     }
 

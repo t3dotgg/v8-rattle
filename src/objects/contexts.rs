@@ -8,25 +8,27 @@
 
 use crate::instance_types;
 use crate::imports::stdout;
-use crate::include::v8_internal::HEAP_OBJECT_TAG;
-use crate::include::v8_maybe::{Maybe, just_move, nothing_6};
-use crate::lib::atomic::{AtomicBaseContextCellState, MEMORY_ORDER_ACQUIRE, MEMORY_ORDER_RELEASE, atomic};
+use crate::include::v8_internal::{HEAP_OBJECT_TAG, Internals};
+use crate::include::v8_maybe::{Maybe, just, nothing_2};
+use crate::lib::atomic::{
+    AtomicContextCellState, MEMORY_ORDER_ACQUIRE, MEMORY_ORDER_RELEASE, __atomic_base, __cxx_atomic_base_impl,
+};
 use crate::lib::optional::optional;
-use crate::lib::ostream::{basic_ostream, print_str};
-use crate::opaque::HeapObjectSizeTag;
+use crate::lib::ostream::{ostream, print_str};
 use crate::src::ast::modules::{CellIndexKind, SourceTextModuleDescriptor};
-use crate::src::base::atomic_utils::{AsAtomicImpl, AsAtomicImplCastHelper};
-use crate::src::base::flags::FlagsFooEnum;
+use crate::src::base::atomic_utils::{AsAtomic32, AsAtomicImplCastHelper};
+use crate::src::base::flags::Flags;
 use crate::src::base::logging::unreachable;
-use crate::src::base::strong_alias::StrongAlias;
-use crate::src::common::assert_scope::PerThreadAssertScopeEmpty;
+use crate::src::base::strong_alias::SafeHeapObjectSize;
+use crate::src::codegen::code_stub_assembler::OffsetOfDataStart;
+use crate::src::common::assert_scope::DisallowGarbageCollection;
 use crate::src::common::globals::{
     ACQUIRE_LOAD, AcquireLoadTag, AllocationHint, AllocationType, CPP_HEAP_POINTER_SLOT_SIZE, HeapObjectReferenceType,
     InitializationFlag, LanguageMode, MaybeAssignedFlag, MinimumCapacity, RELAXED_LOAD, RELAXED_STORE, RELEASE_STORE,
     RelaxedLoadTag, RelaxedStoreTag, ReleaseStoreTag, TAGGED_SIZE, VariableMode,
     is_immutable_lexical_or_private_variable_mode, is_sloppy,
 };
-use crate::src::common::ptr_compr::{MainCage, V8HeapCompressionSchemeImpl};
+use crate::src::common::ptr_compr::MainCage;
 use crate::src::copies::lib::math::signbit_f64;
 use crate::src::execution::isolate::{Isolate, assign_return_on_exception_2};
 use crate::src::execution::microtask_queue::MicrotaskQueue;
@@ -36,16 +38,14 @@ use crate::src::heap::factory::Factory;
 use crate::src::heap::factory_base::FactoryBase;
 use crate::src::heap::heap::Heap;
 use crate::src::heap::heap_write_barrier::WriteBarrier;
-use crate::src::objects::allocation_site;
-use crate::src::objects::arguments::OffsetOfDataStart;
 use crate::src::objects::casting::{
     CastTraitsImpl, CastTraitsSmi, cast, is, is_heap_object, is_union_tagged, unchecked_cast,
 };
 use crate::src::objects::cell::Cell;
 use crate::src::objects::compressed_slots::CompressedObjectSlot;
-use crate::src::objects::dependent_code::DependentCode;
+use crate::src::objects::dependent_code::{DependentCode, DependentCode_2};
 use crate::src::objects::elements_kind::{ElementsKind, is_fast_elements_kind};
-use crate::src::objects::fixed_array::{DEFAULT_MODE, FixedArray, TaggedArrayBaseScriptContextTable};
+use crate::src::objects::fixed_array::{DEFAULT_MODE, FixedArray, Objects, Objects_2, TaggedArrayBase};
 use crate::src::objects::fixed_primitive_array::{ByteArray, FixedDoubleArray};
 use crate::src::objects::function_kind::{
     FunctionKind, is_async_function, is_class_constructor, is_function_without_prototype, is_generator_function,
@@ -78,14 +78,11 @@ use crate::src::objects::smi::Smi;
 use crate::src::objects::source_text_module::SourceTextModule;
 use crate::src::objects::string::String;
 use crate::src::objects::string_set::StringSet;
-use crate::src::objects::tagged::{
-    Tagged, TaggedHeapObject, TaggedMaybeObject, TaggedObject, TaggedSmi, TaggedSmiUnionUndefined,
-    TaggedTheHoleUnionStringSet, TaggedUndefinedUnionFixedDoubleArray, TaggedUnion,
-};
+use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedObject, TaggedSmi, TaggedUnion};
 use crate::src::objects::tagged_field::{TaggedMember, UnalignedDoubleMember};
-use crate::src::objects::tagged_impl::short_print;
+use crate::src::objects::tagged_impl::{TaggedImpl, short_print};
 use crate::src::objects::templates::ObjectTemplateInfo;
-use crate::src::objects::union::{Union, UnionCppHeapExternalObject, UnionHeapNumberBigInt};
+use crate::src::objects::union::{JSAny, MaybeObject, Union, UnionCppGCManagedBase};
 use crate::src::roots::roots::{ReadOnlyRoots, RootIndex};
 use crate::src::sandbox::cppheap_pointer_tag::MICROTASK_QUEUE_TAG;
 use crate::src::sandbox::isolate::IsolateForPointerCompression;
@@ -745,10 +742,18 @@ impl ContextField {
 }
 
 impl ContextField {
-    // The one with this number. There has to be one.
+    // The one with this number, if there is one.
     #[inline(always)]
-    pub const fn field(number: u32) -> Self {
-        if !matches!(number, 0..=303) {
+    pub const fn try_from_raw(number: u32) -> Option<Self> {
+        if number > Self::NATIVE_CONTEXT_SLOTS as u32 {
+            return None;
+        }
+        Some(unsafe { std::mem::transmute(number) })
+    }
+
+    #[inline(always)]
+    pub const fn from_raw(number: u32) -> Self {
+        if number > Self::NATIVE_CONTEXT_SLOTS as u32 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -777,16 +782,18 @@ impl Context {
     pub unsafe fn offset_of_data_start() -> i32 { offset_of!(Self, flexible_array_member_data) as i32 }
 
     #[inline]
-    pub unsafe fn elements_const(this: *const Self) -> *const [TaggedMember<Object>; 0] {
+    pub unsafe fn elements(this: *const Self) -> *const [TaggedMember<Object>; 0] {
         &raw const (*this).flexible_array_member_data
     }
 
     #[inline]
-    pub unsafe fn elements(this: *mut Self) -> *mut [TaggedMember<Object>; 0] {
+    pub unsafe fn elements_mut(this: *mut Self) -> *mut [TaggedMember<Object>; 0] {
         &raw mut (*this).flexible_array_member_data
     }
 
-    pub const ELEMENTS_OFFSET: i32 = 8;
+    pub const ELEMENTS_OFFSET: i32 = offset_of!(Self, flexible_array_member_data) as i32;
+
+    pub const HEADER_SIZE: i32 = Self::ELEMENTS_OFFSET;
 
     pub const SCOPE_INFO_OFFSET: i32 = Self::ELEMENTS_OFFSET;
 
@@ -874,6 +881,14 @@ pub struct FunctionContext {
 pub struct NativeContext {
     pub base: Context,
 }
+// TODO(ishell): define fields using TaggedMember<T> and CppHeapMember<T>
+// once the latter is available.
+// TaggedMember<Object> elements[Context::NATIVE_CONTEXT_SLOTS];
+// CppHeapMember<MicrotaskQueue> microtask_queue;
+const _: () = assert!(
+    Context::ELEMENTS_OFFSET + ContextField::EMBEDDER_DATA_INDEX as i32 * TAGGED_SIZE
+        == Internals::NATIVE_CONTEXT_EMBEDDER_DATA_OFFSET
+);
 
 pub type NativeContextEnum = u32;
 impl NativeContext {
@@ -921,7 +936,7 @@ impl NativeContext {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ScriptContextTable {
-    pub base: TaggedArrayBaseScriptContextTable,
+    pub base: TaggedArrayBase<ScriptContextTable, Context, HeapObject>,
     pub capacity: u32,
     pub length: u32,
     pub names_to_context_index: TaggedMember<NameToIndexHashTable>,
@@ -935,48 +950,27 @@ impl ScriptContextTable {
     pub unsafe fn offset_of_data_start() -> i32 { offset_of!(Self, flexible_array_member_data) as i32 }
 
     #[inline]
-    pub unsafe fn objects_const(this: *const Self) -> *const [TaggedMember<Context>; 0] {
+    pub unsafe fn objects(this: *const Self) -> *const [TaggedMember<Context>; 0] {
         &raw const (*this).flexible_array_member_data
     }
 
     #[inline]
-    pub unsafe fn objects(this: *mut Self) -> *mut [TaggedMember<Context>; 0] {
+    pub unsafe fn objects_mut(this: *mut Self) -> *mut [TaggedMember<Context>; 0] {
         &raw mut (*this).flexible_array_member_data
     }
 }
 
-pub trait Objects<T, U>: Sized {
-    unsafe fn objects(this: *const Self) -> *const [TaggedMember<T, V8HeapCompressionSchemeImpl<U>>; 0];
-}
-
-pub trait Objects_2<T>: Sized {
-    unsafe fn objects(this: *mut Self) -> *mut [TaggedMember<T>; 0];
-}
-
-impl OffsetOfDataStart for ScriptContextTable {
-    #[inline(always)]
-    unsafe fn offset_of_data_start() -> i32 { ScriptContextTable::offset_of_data_start() }
-}
-
-impl Objects<Context, MainCage> for ScriptContextTable {
-    #[inline(always)]
-    unsafe fn objects(this: *const Self) -> *const [TaggedMember<Context>; 0] {
-        ScriptContextTable::objects_const(this)
-    }
-}
-
-impl Objects_2<Context> for ScriptContextTable {
-    #[inline(always)]
-    unsafe fn objects(this: *mut Self) -> *mut [TaggedMember<Context>; 0] { ScriptContextTable::objects(this) }
-}
+rt::forward!(ScriptContextTable as OffsetOfDataStart: offset_of_data_start() -> i32 = Self::offset_of_data_start);
+rt::forward!(ScriptContextTable as Objects<Context, MainCage>: objects(this: *const Self) -> *const [TaggedMember<Context>; 0] = Self::objects);
+rt::forward!(ScriptContextTable as Objects_2<Context>: objects(this: *mut Self) -> *mut [TaggedMember<Context>; 0] = Self::objects_mut);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ContextCell {
     pub base: HeapObject,
-    pub tagged_value: TaggedMember<UnionHeapNumberBigInt>,
+    pub tagged_value: TaggedMember<JSAny>,
     pub dependent_code: TaggedMember<DependentCode>,
-    pub state: atomic<ContextCellState, AtomicBaseContextCellState>,
+    pub state: AtomicContextCellState,
     pub double_value: UnalignedDoubleMember,
 }
 
@@ -997,15 +991,13 @@ impl ScriptContextTable {
     // Has to be the last include (doesn't have include guards):
 
     #[inline]
-    pub unsafe fn length(this: *const Self, p1: AcquireLoadTag) -> StrongAlias<HeapObjectSizeTag, u32> {
-        StrongAlias::<HeapObjectSizeTag, u32>::from_move(AsAtomicImpl::<i32>::acquire_load_const::<u32>(
-            &raw const (*this).length,
-        ))
+    pub unsafe fn length(this: *const Self, p1: AcquireLoadTag) -> SafeHeapObjectSize {
+        SafeHeapObjectSize::new(AsAtomic32::acquire_load_const::<u32>(&raw const (*this).length))
     }
 
     #[inline]
     pub unsafe fn set_length(this: *mut Self, value: u32, p2: ReleaseStoreTag) {
-        AsAtomicImpl::<i32>::release_store::<u32, AsAtomicImplCastHelper<i32, u32>>(&raw mut (*this).length, value);
+        AsAtomic32::release_store::<u32, AsAtomicImplCastHelper<i32, u32>>(&raw mut (*this).length, value);
     }
 
     #[inline]
@@ -1029,13 +1021,16 @@ impl ScriptContextTable {
 
     #[inline]
     pub unsafe fn get(this: *const Self, i: u32) -> Tagged<Context> {
-        TaggedArrayBaseScriptContextTable::get_u32(this as *const TaggedArrayBaseScriptContextTable, i)
+        TaggedArrayBase::<Self, Context, HeapObject>::get_2(
+            this as *const TaggedArrayBase<Self, Context, HeapObject>,
+            i,
+        )
     }
 
     #[inline]
     pub unsafe fn get_with_tag(this: *const Self, i: u32, tag: AcquireLoadTag) -> Tagged<Context> {
-        TaggedArrayBaseScriptContextTable::get_with_acquire_load_tag::<Tagged<Context>>(
-            this as *const TaggedArrayBaseScriptContextTable,
+        TaggedArrayBase::<Self, Context, HeapObject>::get_with_acquire_load_tag::<Tagged<Context>>(
+            this as *const TaggedArrayBase<Self, Context, HeapObject>,
             i,
             tag,
         )
@@ -1088,16 +1083,6 @@ impl Context {
     {
         <Self as Set<MemoryTag>>::set(this, index, value, mode, tag);
     }
-
-    #[inline(always)]
-    pub unsafe fn get_no_cell(this: *mut Self, index: i32) -> TaggedObject {
-        Self::get_no_cell_with_tag::<RelaxedLoadTag>(this, index, RELAXED_LOAD)
-    }
-
-    #[inline(always)]
-    pub unsafe fn set_no_cell(this: *mut Self, index: i32, value: TaggedObject, mode: WriteBarrierMode) {
-        Self::set_no_cell_tag::<RelaxedStoreTag>(this, index, value, RELAXED_STORE, mode);
-    }
 }
 
 pub trait Get<T>: Sized {
@@ -1105,40 +1090,9 @@ pub trait Get<T>: Sized {
 }
 
 impl Context {
-    /// Setter and getter for elements (relaxed / acquire-release variants).
     #[inline(always)]
-    pub unsafe fn get(this: *const Self, index: i32, p2: RelaxedLoadTag) -> TaggedObject {
-        <TaggedMember<Object>>::relaxed_load::<TaggedObject>(
-            (Self::elements_const(this) as *const TaggedMember<Object>).offset(index as isize),
-        )
-    }
-}
-
-impl Get<RelaxedLoadTag> for Context {
-    #[inline(always)]
-    unsafe fn get(this: *const Self, index: i32, p2: RelaxedLoadTag) -> TaggedObject { Context::get(this, index, p2) }
-}
-
-impl Context {
-    #[inline(always)]
-    pub unsafe fn get_acquire_load_tag(this: *const Self, index: i32, p2: AcquireLoadTag) -> TaggedObject {
-        <TaggedMember<Object>>::acquire_load::<TaggedObject>(
-            (Self::elements_const(this) as *const TaggedMember<Object>).offset(index as isize),
-        )
-    }
-}
-
-impl Get<AcquireLoadTag> for Context {
-    #[inline(always)]
-    unsafe fn get(this: *const Self, index: i32, p2: AcquireLoadTag) -> TaggedObject {
-        Context::get_acquire_load_tag(this, index, p2)
-    }
-}
-
-impl Context {
-    #[inline(always)]
-    pub unsafe fn set(this: *mut Self, index: i32, value: TaggedObject, mode: WriteBarrierMode) {
-        Self::set_with_relaxed_store_tag(this, index, value, mode, RELAXED_STORE);
+    pub unsafe fn get_no_cell(this: *mut Self, index: i32) -> TaggedObject {
+        Self::get_no_cell_with_tag::<RelaxedLoadTag>(this, index, RELAXED_LOAD)
     }
 }
 
@@ -1148,6 +1102,39 @@ pub trait Set<T>: Sized {
 
 impl Context {
     #[inline(always)]
+    pub unsafe fn set_no_cell(this: *mut Self, index: i32, value: TaggedObject, mode: WriteBarrierMode) {
+        Self::set_no_cell_tag::<RelaxedStoreTag>(this, index, value, RELAXED_STORE, mode);
+    }
+
+    /// Setter and getter for elements (relaxed / acquire-release variants).
+    #[inline(always)]
+    pub unsafe fn get(this: *const Self, index: i32, p2: RelaxedLoadTag) -> TaggedObject {
+        <TaggedMember<Object>>::relaxed_load::<TaggedObject>(
+            (Self::elements(this) as *const TaggedMember<Object>).offset(index as isize),
+        )
+    }
+}
+
+rt::forward!(Context as Get<RelaxedLoadTag>: get(this: *const Self, index: i32, p2: RelaxedLoadTag) -> TaggedObject = Self::get);
+
+impl Context {
+    #[inline(always)]
+    pub unsafe fn get_acquire_load_tag(this: *const Self, index: i32, p2: AcquireLoadTag) -> TaggedObject {
+        <TaggedMember<Object>>::acquire_load::<TaggedObject>(
+            (Self::elements(this) as *const TaggedMember<Object>).offset(index as isize),
+        )
+    }
+}
+
+rt::forward!(Context as Get<AcquireLoadTag>: get(this: *const Self, index: i32, p2: AcquireLoadTag) -> TaggedObject = Self::get_acquire_load_tag);
+
+impl Context {
+    #[inline(always)]
+    pub unsafe fn set(this: *mut Self, index: i32, value: TaggedObject, mode: WriteBarrierMode) {
+        Self::set_with_relaxed_store_tag(this, index, value, mode, RELAXED_STORE);
+    }
+
+    #[inline(always)]
     pub unsafe fn set_with_relaxed_store_tag(
         this: *mut Self,
         index: i32,
@@ -1156,7 +1143,7 @@ impl Context {
         p4: RelaxedStoreTag,
     ) {
         <TaggedMember<Object>>::relaxed_store::<TaggedObject>(
-            (Self::elements(this) as *mut TaggedMember<Object>).offset(index as isize),
+            (Self::elements_mut(this) as *mut TaggedMember<Object>).offset(index as isize),
             this as *mut HeapObject,
             value,
             mode,
@@ -1164,12 +1151,7 @@ impl Context {
     }
 }
 
-impl Set<RelaxedStoreTag> for Context {
-    #[inline(always)]
-    unsafe fn set(this: *mut Self, index: i32, value: TaggedObject, mode: WriteBarrierMode, p4: RelaxedStoreTag) {
-        Context::set_with_relaxed_store_tag(this, index, value, mode, p4)
-    }
-}
+rt::forward!(Context as Set<RelaxedStoreTag>: set(this: *mut Self, index: i32, value: TaggedObject, mode: WriteBarrierMode, p4: RelaxedStoreTag) = Self::set_with_relaxed_store_tag);
 
 impl Context {
     #[inline(always)]
@@ -1181,7 +1163,7 @@ impl Context {
         p4: ReleaseStoreTag,
     ) {
         <TaggedMember<Object>>::release_store::<TaggedObject>(
-            (Self::elements(this) as *mut TaggedMember<Object>).offset(index as isize),
+            (Self::elements_mut(this) as *mut TaggedMember<Object>).offset(index as isize),
             this as *mut HeapObject,
             value,
             mode,
@@ -1189,12 +1171,7 @@ impl Context {
     }
 }
 
-impl Set<ReleaseStoreTag> for Context {
-    #[inline(always)]
-    unsafe fn set(this: *mut Self, index: i32, value: TaggedObject, mode: WriteBarrierMode, p4: ReleaseStoreTag) {
-        Context::set_with_release_store_tag(this, index, value, mode, p4)
-    }
-}
+rt::forward!(Context as Set<ReleaseStoreTag>: set(this: *mut Self, index: i32, value: TaggedObject, mode: WriteBarrierMode, p4: ReleaseStoreTag) = Self::set_with_release_store_tag);
 
 impl NativeContext {
     #[inline(always)]
@@ -1208,9 +1185,8 @@ impl Context {
     #[inline]
     pub unsafe fn scope_info(this: *const Self) -> Tagged<ScopeInfo> {
         cast::<TaggedObject, Tagged<ScopeInfo>, ScopeInfo, Object>(
-            (*(Self::elements_const(this) as *const TaggedMember<Object>)
-                .offset(ContextField::SCOPE_INFO_INDEX as isize))
-            .load_object(),
+            (*(Self::elements(this) as *const TaggedMember<Object>).offset(ContextField::SCOPE_INFO_INDEX as isize))
+                .load_object(),
         )
     }
 
@@ -1218,7 +1194,7 @@ impl Context {
     #[inline]
     pub unsafe fn set_scope_info(this: *mut Self, value: Tagged<ScopeInfo>, mode: WriteBarrierMode) {
         <TaggedMember<Object>>::store_object(
-            (Self::elements(this) as *mut TaggedMember<Object>).offset(ContextField::SCOPE_INFO_INDEX as isize),
+            (Self::elements_mut(this) as *mut TaggedMember<Object>).offset(ContextField::SCOPE_INFO_INDEX as isize),
             this as *mut HeapObject,
             TaggedObject::from_tagged_impl(value.base.base),
             mode,
@@ -1684,12 +1660,10 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn debug_context_id(this: *const Self) -> TaggedSmiUnionUndefined {
-        cast::<TaggedObject, TaggedSmiUnionUndefined, Union<Smi, Undefined>, Object>(Self::get(
-            this,
-            ContextField::DEBUG_CONTEXT_ID_INDEX as i32,
-            RELAXED_LOAD,
-        ))
+    pub unsafe fn debug_context_id(this: *const Self) -> TaggedUnion<Union<Smi, Undefined>, TaggedObject> {
+        cast::<TaggedObject, TaggedUnion<Union<Smi, Undefined>, TaggedObject>, Union<Smi, Undefined>, Object>(
+            Self::get(this, ContextField::DEBUG_CONTEXT_ID_INDEX as i32, RELAXED_LOAD),
+        )
     }
 
     #[inline]
@@ -2536,8 +2510,8 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn math_random_cache(this: *const Self) -> TaggedUndefinedUnionFixedDoubleArray {
-        cast::<TaggedObject, TaggedUndefinedUnionFixedDoubleArray, Union<Undefined, FixedDoubleArray>, Object>(
+    pub unsafe fn math_random_cache(this: *const Self) -> TaggedUnion<Union<Undefined, FixedDoubleArray>> {
+        cast::<TaggedObject, TaggedUnion<Union<Undefined, FixedDoubleArray>>, Union<Undefined, FixedDoubleArray>, Object>(
             Self::get(this, ContextField::MATH_RANDOM_CACHE_INDEX as i32, RELAXED_LOAD),
         )
     }
@@ -3291,7 +3265,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_debug_context_id(this: *mut Self, value: TaggedSmiUnionUndefined) {
+    pub unsafe fn set_debug_context_id(this: *mut Self, value: TaggedUnion<Union<Smi, Undefined>, TaggedObject>) {
         Self::set_with_release_store_tag(
             this,
             ContextField::DEBUG_CONTEXT_ID_INDEX as i32,
@@ -4253,7 +4227,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_math_random_cache(this: *mut Self, value: TaggedUndefinedUnionFixedDoubleArray) {
+    pub unsafe fn set_math_random_cache(this: *mut Self, value: TaggedUnion<Union<Undefined, FixedDoubleArray>>) {
         Self::set_with_release_store_tag(
             this,
             ContextField::MATH_RANDOM_CACHE_INDEX as i32,
@@ -5623,7 +5597,7 @@ impl NativeContext {
             MICROTASK_QUEUE_TAG,
         );
         WriteBarrier::for_cpp_heap_pointer(
-            <TaggedUnion<UnionCppHeapExternalObject>>::from_tagged::<Self>(<Tagged<Self>>::from_ptr(this)),
+            <TaggedUnion<UnionCppGCManagedBase>>::from_tagged::<Self>(<Tagged<Self>>::from_ptr(this)),
             HeapObject::raw_cpp_heap_pointer_field(&raw const (*this).base.base, Self::MICROTASK_QUEUE_OFFSET as i32),
             queue as *mut rt::c_void,
         );
@@ -5738,7 +5712,7 @@ impl NativeContext {
 }
 
 #[inline]
-pub unsafe fn print_context_cell_state(os: *mut basic_ostream, state: ContextCellState) -> *mut basic_ostream {
+pub unsafe fn print_context_cell_state(os: *mut ostream, state: ContextCellState) -> *mut ostream {
     match state {
         ContextCellState::Const => {
             print_str(os, c"const".as_ptr());
@@ -5762,22 +5736,26 @@ pub unsafe fn print_context_cell_state(os: *mut basic_ostream, state: ContextCel
 impl ContextCell {
     #[inline]
     pub unsafe fn state(this: *const Self) -> ContextCellState {
-        AtomicBaseContextCellState::load(&raw const (*this).state.base, MEMORY_ORDER_ACQUIRE)
+        __atomic_base::<ContextCellState, __cxx_atomic_base_impl<ContextCellState>>::load(
+            &raw const (*this).state.base,
+            MEMORY_ORDER_ACQUIRE,
+        )
     }
 
     #[inline]
     pub unsafe fn set_state(this: *mut Self, state: ContextCellState) {
-        AtomicBaseContextCellState::store(&raw mut (*this).state.base, state, MEMORY_ORDER_RELEASE);
+        __atomic_base::<ContextCellState, __cxx_atomic_base_impl<ContextCellState>>::store(
+            &raw mut (*this).state.base,
+            state,
+            MEMORY_ORDER_RELEASE,
+        );
     }
 
     #[inline]
     pub unsafe fn dependent_code(this: *const Self) -> Tagged<DependentCode> { (*this).dependent_code.load() }
 }
 
-impl allocation_site::DependentCode for ContextCell {
-    #[inline(always)]
-    unsafe fn dependent_code(this: *const Self) -> Tagged<DependentCode> { ContextCell::dependent_code(this) }
-}
+rt::forward!(ContextCell as DependentCode_2: dependent_code(this: *const Self) -> Tagged<DependentCode> = Self::dependent_code);
 
 impl ContextCell {
     #[inline]
@@ -5786,19 +5764,13 @@ impl ContextCell {
     }
 
     #[inline]
-    pub unsafe fn tagged_value(this: *const Self) -> TaggedUnion<UnionHeapNumberBigInt, TaggedObject> {
-        <TaggedMember<UnionHeapNumberBigInt>>::relaxed_load::<TaggedUnion<UnionHeapNumberBigInt, TaggedObject>>(
-            &raw const (*this).tagged_value,
-        )
+    pub unsafe fn tagged_value(this: *const Self) -> TaggedUnion<JSAny, TaggedObject> {
+        <TaggedMember<JSAny>>::relaxed_load::<TaggedUnion<JSAny, TaggedObject>>(&raw const (*this).tagged_value)
     }
 
     #[inline]
-    pub unsafe fn set_tagged_value(
-        this: *mut Self,
-        value: TaggedUnion<UnionHeapNumberBigInt, TaggedObject>,
-        mode: WriteBarrierMode,
-    ) {
-        <TaggedMember<UnionHeapNumberBigInt>>::relaxed_store::<TaggedUnion<UnionHeapNumberBigInt, TaggedObject>>(
+    pub unsafe fn set_tagged_value(this: *mut Self, value: TaggedUnion<JSAny, TaggedObject>, mode: WriteBarrierMode) {
+        <TaggedMember<JSAny>>::relaxed_store::<TaggedUnion<JSAny, TaggedObject>>(
             &raw mut (*this).tagged_value,
             this as *mut HeapObject,
             value,
@@ -5808,10 +5780,10 @@ impl ContextCell {
 
     #[inline]
     pub unsafe fn set_smi_value(this: *mut Self, value: TaggedSmi) {
-        <TaggedMember<UnionHeapNumberBigInt>>::relaxed_store::<TaggedUnion<UnionHeapNumberBigInt, TaggedObject>>(
+        <TaggedMember<JSAny>>::relaxed_store::<TaggedUnion<JSAny, TaggedObject>>(
             &raw mut (*this).tagged_value,
             this as *mut HeapObject,
-            TaggedUnion::<UnionHeapNumberBigInt, TaggedObject>::from_tagged_smi(value),
+            TaggedUnion::<JSAny, TaggedObject>::from_tagged_smi(value),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
     }
@@ -5820,7 +5792,7 @@ impl ContextCell {
     pub unsafe fn clear_tagged_value(this: *mut Self) {
         Self::set_tagged_value(
             this,
-            TaggedUnion::<UnionHeapNumberBigInt, TaggedObject>::from_tagged_smi(Smi::from_int(0)),
+            TaggedUnion::<JSAny, TaggedObject>::from_tagged_smi(Smi::from_int(0)),
             WriteBarrierMode::SKIP_WRITE_BARRIER,
         );
     }
@@ -5850,8 +5822,8 @@ impl ScriptContextTable {
             AllocationType::Young,
             MinimumCapacity::USE_DEFAULT_MINIMUM_CAPACITY,
         );
-        let mut no_gc = optional::<PerThreadAssertScopeEmpty<false>>::new();
-        let result = TaggedArrayBaseScriptContextTable::allocate::<{ Self::MAP_ROOT_INDEX as u16 }>(
+        let mut no_gc = optional::<DisallowGarbageCollection>::new();
+        let result = TaggedArrayBase::<Self, Context, HeapObject>::allocate::<{ Self::MAP_ROOT_INDEX as u16 }>(
             isolate,
             capacity,
             &raw mut no_gc,
@@ -5861,14 +5833,7 @@ impl ScriptContextTable {
         Self::set_length(result.arrow().arrow(), 0, RELEASE_STORE);
         Self::set_names_to_context_index(result.arrow().arrow(), names.deref(), WriteBarrierMode::UPDATE_WRITE_BARRIER);
         let roots = ReadOnlyRoots::from_isolate(isolate);
-        memset_tagged_slot_base::<CompressedObjectSlot>(
-            TaggedArrayBaseScriptContextTable::raw_field_of_first_element::<CompressedObjectSlot, MainCage>(
-                result.arrow().arrow() as *const TaggedArrayBaseScriptContextTable,
-            )
-            .base,
-            TaggedMaybeObject::from_tagged_read_only::<Undefined>(roots.undefined_value()),
-            capacity as usize,
-        );
+        memset_tagged_slot_base::<CompressedObjectSlot>(TaggedArrayBase::<Self, Context, HeapObject>::raw_field_of_first_element::<CompressedObjectSlot, MainCage>(result.arrow().arrow() as *const TaggedArrayBase<Self, Context, HeapObject>).base, TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_read_only::<Undefined>(roots.undefined_value()), capacity as usize);
         result
     }
 }
@@ -5932,16 +5897,16 @@ impl ScriptContextTable {
         script_context: DirectHandle<Context>,
         ignore_duplicates: bool,
     ) -> Handle<Self> {
-        let old_length =
-            *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut Self::length(table.arrow().arrow(), ACQUIRE_LOAD));
+        let old_length = *SafeHeapObjectSize::value_move(&mut Self::length(table.arrow().arrow(), ACQUIRE_LOAD));
         let new_length = old_length.wrapping_add(1);
         let mut result = table;
         let old_capacity =
-            *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut TaggedArrayBaseScriptContextTable::capacity(
-                table.arrow().arrow() as *const TaggedArrayBaseScriptContextTable,
+            *SafeHeapObjectSize::value_move(&mut TaggedArrayBase::<Self, Context, HeapObject>::capacity(
+                table.arrow().arrow() as *const TaggedArrayBase<Self, Context, HeapObject>,
             ));
         if old_length == old_capacity {
-            let new_capacity = TaggedArrayBaseScriptContextTable::new_capacity_for_index(old_length, old_capacity);
+            let new_capacity =
+                TaggedArrayBase::<Self, Context, HeapObject>::new_capacity_for_index(old_length, old_capacity);
             let new_table = Self::make(isolate, new_capacity, AllocationType::Young);
             Self::set_length(new_table.arrow().arrow(), old_length, RELEASE_STORE);
             Self::set_names_to_context_index(
@@ -5949,7 +5914,7 @@ impl ScriptContextTable {
                 Self::names_to_context_index(table.arrow().arrow()),
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
-            TaggedArrayBaseScriptContextTable::copy_elements::<CompressedObjectSlot>(
+            TaggedArrayBase::<Self, Context, HeapObject>::copy_elements::<CompressedObjectSlot>(
                 isolate,
                 new_table.deref(),
                 0,
@@ -5969,8 +5934,8 @@ impl ScriptContextTable {
             names_table.deref(),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
-        TaggedArrayBaseScriptContextTable::set_value_release_store_tag::<Tagged<Context>>(
-            result.arrow().arrow() as *mut TaggedArrayBaseScriptContextTable,
+        TaggedArrayBase::<Self, Context, HeapObject>::set_value_release_store_tag::<Tagged<Context>>(
+            result.arrow().arrow() as *mut TaggedArrayBase<Self, Context, HeapObject>,
             old_length,
             script_context.deref(),
             RELEASE_STORE,
@@ -6169,7 +6134,6 @@ impl Context {
     }
 }
 
-/// *
 /// Lookups a property in an object environment, taking the unscopables into
 /// account. This is used For HasBinding spec algorithms for ObjectEnvironment.
 pub unsafe fn unscopable_lookup(it: *mut LookupIterator, is_with_context: bool) -> Maybe<bool> {
@@ -6183,16 +6147,14 @@ pub unsafe fn unscopable_lookup(it: *mut LookupIterator, is_with_context: bool) 
         &raw mut unscopables,
         JSReceiver::get_property(
             isolate,
-            cast::<DirectHandle<UnionHeapNumberBigInt>, DirectHandle<JSReceiver>, JSReceiver, UnionHeapNumberBigInt>(
-                LookupIterator::get_receiver(it)
-            ),
+            cast::<DirectHandle<JSAny>, DirectHandle<JSReceiver>, JSReceiver, JSAny>(LookupIterator::get_receiver(it)),
             DirectHandle::<Name>::from_handle_symbol(FactoryBase::<Factory>::unscopables_symbol::<Isolate>(
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>
             ))
         )
     );
     if !is_js_receiver(unscopables.deref_object()) {
-        return just_move::<bool>(true);
+        return just::<bool>(true);
     }
     let mut blocklist = DirectHandle::<Object>::new();
     assign_return_on_exception_2!(
@@ -6203,7 +6165,7 @@ pub unsafe fn unscopable_lookup(it: *mut LookupIterator, is_with_context: bool) 
             LookupIterator::name(it)
         )
     );
-    just_move::<bool>(!Object::boolean_value::<Isolate>(blocklist.deref_object(), isolate))
+    just::<bool>(!Object::boolean_value::<Isolate>(blocklist.deref_object(), isolate))
 }
 
 pub unsafe fn get_attributes_for_mode(mode: VariableMode) -> PropertyAttributes {
@@ -6333,25 +6295,25 @@ impl Context {
                         // TODO(v8:5405): Replace this check with a DCHECK when resolution of
                         // of synthetic variables does not go through this code path.
                         if ScopeInfo::variable_is_synthetic(name.deref()) {
-                            just_move::<PropertyAttributes>(ABSENT)
+                            just::<PropertyAttributes>(ABSENT)
                         } else {
                             rt::local!(
                                 it = LookupIterator::construct_with_lookup_start_object(
                                     isolate,
-                                    DirectHandle::<UnionHeapNumberBigInt>::from_handle_js_receiver(object),
+                                    DirectHandle::<JSAny>::from_handle_js_receiver(object),
                                     DirectHandle::<Name>::from_handle_string(name),
-                                    DirectHandle::<UnionHeapNumberBigInt>::from_handle_js_receiver(object),
+                                    DirectHandle::<JSAny>::from_handle_js_receiver(object),
                                     LookupIteratorConfiguration::DEFAULT
                                 )
                             );
                             let found = unscopable_lookup(it, Self::is_with_context(context.arrow().arrow()));
                             if found.is_nothing() {
-                                nothing_6()
+                                nothing_2()
                             } else {
                                 // Luckily, consumers of |maybe| only care whether the property
                                 // was absent or not, so we can return a dummy |NONE| value
                                 // for its attributes when it was present.
-                                just_move::<PropertyAttributes>(if Maybe::<bool>::from_just(&raw const found) {
+                                just::<PropertyAttributes>(if Maybe::<bool>::from_just(&raw const found) {
                                     NONE
                                 } else {
                                     ABSENT
@@ -6488,9 +6450,9 @@ impl Context {
                         rt::local!(
                             it = LookupIterator::construct_with_lookup_start_object(
                                 isolate,
-                                DirectHandle::<UnionHeapNumberBigInt>::from_handle_js_receiver(extension),
+                                DirectHandle::<JSAny>::from_handle_js_receiver(extension),
                                 DirectHandle::<Name>::from_handle_string(name),
-                                DirectHandle::<UnionHeapNumberBigInt>::from_handle_js_receiver(extension),
+                                DirectHandle::<JSAny>::from_handle_js_receiver(extension),
                                 LookupIteratorConfiguration::DEFAULT
                             )
                         );
@@ -6571,14 +6533,26 @@ impl Context {
                 // "wrapped" context lookup for DebugEvaluateContexts. In that case
                 // `has_seen_debug_evaluate_context` will always be false.
                 if has_seen_debug_evaluate_context
-                    && is_ephemeron_hash_table(Heap::locals_block_list_cache(Isolate::heap(isolate)))
+                    && is_ephemeron_hash_table(Heap::locals_block_list_cache(Isolate::heap_mut(isolate)))
                 {
                     let scope_info = direct_handle_tagged::<Tagged<ScopeInfo>, ScopeInfo>(
                         Self::scope_info(context.arrow().arrow()),
                         isolate,
                     );
                     let maybe_outer_block_list = Isolate::locals_block_list_cache_get(isolate, scope_info);
-                    if !is_the_hole_tagged(maybe_outer_block_list.base) && StringSet::has(cast::<TaggedTheHoleUnionStringSet, Tagged<StringSet>, StringSet, Union<TheHole, StringSet>>(maybe_outer_block_list).arrow(), isolate, DirectHandle::<String>::from_handle(name)) {
+                    if !is_the_hole_tagged(maybe_outer_block_list.base)
+                        && StringSet::has(
+                            cast::<
+                                TaggedUnion<Union<TheHole, StringSet>>,
+                                Tagged<StringSet>,
+                                StringSet,
+                                Union<TheHole, StringSet>,
+                            >(maybe_outer_block_list)
+                            .arrow(),
+                            isolate,
+                            DirectHandle::<String>::from_handle(name),
+                        )
+                    {
                         if FlagValues::TRACE_CONTEXTS.to_bool() {
                             print_f(c" - name is blocklisted. Aborting.\n".as_ptr(), rt::va!());
                         }
@@ -6623,7 +6597,7 @@ pub unsafe fn notify_context_cell_state_will_change(cell: DirectHandle<ContextCe
         DependentCode::deoptimize_dependency_groups_tagged::<ContextCell>(
             isolate,
             cell.deref(),
-            FlagsFooEnum::from_flag(DependentCode::CONTEXT_CELL_CHANGED_GROUP),
+            Flags::<u32, u32, u32>::from_flag(DependentCode::CONTEXT_CELL_CHANGED_GROUP),
         );
     }
 }
@@ -6652,13 +6626,12 @@ impl Context {
         }
         let cell = cast::<DirectHandle<Object>, DirectHandle<ContextCell>, ContextCell, Object>(value);
         match ContextCell::state(cell.arrow().arrow().arrow()) {
-            ContextCellState::Const | ContextCellState::Smi => DirectHandle::<Object>::from_handle_js_any(handle::<
-                TaggedUnion<UnionHeapNumberBigInt, TaggedObject>,
-                UnionHeapNumberBigInt,
-            >(
-                ContextCell::tagged_value(cell.arrow().arrow().arrow()),
-                isolate,
-            )),
+            ContextCellState::Const | ContextCellState::Smi => {
+                DirectHandle::<Object>::from_handle_js_any(handle::<TaggedUnion<JSAny, TaggedObject>, JSAny>(
+                    ContextCell::tagged_value(cell.arrow().arrow().arrow()),
+                    isolate,
+                ))
+            }
             ContextCellState::Int32 => {
                 if Smi::is_valid::<i32>(ContextCell::int32_value(cell.arrow().arrow().arrow())) {
                     return DirectHandle::from_handle_smi(handle::<TaggedSmi, Smi>(
@@ -6704,9 +6677,7 @@ impl Context {
             // Setting the initial value.
             let cell = Factory::new_context_cell(
                 Isolate::factory(isolate),
-                cast::<DirectHandle<Object>, DirectHandle<UnionHeapNumberBigInt>, UnionHeapNumberBigInt, Object>(
-                    new_value,
-                ),
+                cast::<DirectHandle<Object>, DirectHandle<JSAny>, JSAny, Object>(new_value),
                 AllocationType::Young,
             );
             Self::set(
@@ -6742,9 +6713,7 @@ impl Context {
             }
             let cell = Factory::new_context_cell(
                 Isolate::factory(isolate),
-                cast::<DirectHandle<Object>, DirectHandle<UnionHeapNumberBigInt>, UnionHeapNumberBigInt, Object>(
-                    new_value,
-                ),
+                cast::<DirectHandle<Object>, DirectHandle<JSAny>, JSAny, Object>(new_value),
                 AllocationType::Young,
             );
             Self::set(
@@ -6764,7 +6733,7 @@ impl Context {
                 }
                 // If both values are HeapNumbers with the same double value, the property
                 // won't change either.
-                if is_union_tagged::<UnionHeapNumberBigInt, TaggedObject, HeapNumber, CastTraitsHeapNumber, ()>(
+                if is_union_tagged::<JSAny, TaggedObject, HeapNumber, CastTraitsHeapNumber, ()>(
                     ContextCell::tagged_value(cell.arrow().arrow().arrow()),
                 ) && is::<
                     TaggedObject,
@@ -6784,12 +6753,9 @@ impl Context {
                 >(new_value.deref_object())
                 {
                     let old_number = HeapNumber::value(
-                        cast::<
-                            TaggedUnion<UnionHeapNumberBigInt, TaggedObject>,
-                            Tagged<HeapNumber>,
-                            HeapNumber,
-                            UnionHeapNumberBigInt,
-                        >(ContextCell::tagged_value(cell.arrow().arrow().arrow()))
+                        cast::<TaggedUnion<JSAny, TaggedObject>, Tagged<HeapNumber>, HeapNumber, JSAny>(
+                            ContextCell::tagged_value(cell.arrow().arrow().arrow()),
+                        )
                         .arrow(),
                     );
                     let new_number = HeapNumber::value(
@@ -6991,3 +6957,30 @@ impl NativeContext {
 const _: () = assert!(ContextField::MIN_CONTEXT_SLOTS as i32 == 2);
 
 const _: () = assert!(ContextField::MIN_CONTEXT_EXTENDED_SLOTS as i32 == 3);
+
+const _: () = assert!(
+    Context::SCOPE_INFO_OFFSET == Context::ELEMENTS_OFFSET + ContextField::SCOPE_INFO_INDEX as i32 * TAGGED_SIZE
+);
+
+const _: () =
+    assert!(Context::PREVIOUS_OFFSET == Context::ELEMENTS_OFFSET + ContextField::PREVIOUS_INDEX as i32 * TAGGED_SIZE);
+
+const _: () =
+    assert!(Context::EXTENSION_OFFSET == Context::ELEMENTS_OFFSET + ContextField::EXTENSION_INDEX as i32 * TAGGED_SIZE);
+
+const _: () = assert!(
+    NativeContext::START_OF_WEAK_FIELDS_OFFSET as i32
+        == Context::ELEMENTS_OFFSET + ContextField::FIRST_WEAK_SLOT as i32 * TAGGED_SIZE
+);
+
+const _: () = assert!(
+    NativeContext::MICROTASK_QUEUE_OFFSET as i32
+        == Context::ELEMENTS_OFFSET + ContextField::NATIVE_CONTEXT_SLOTS as i32 * TAGGED_SIZE
+);
+
+const _: () = assert!(
+    NativeContext::SIZE as i32
+        == Context::ELEMENTS_OFFSET
+            + ContextField::NATIVE_CONTEXT_SLOTS as i32 * TAGGED_SIZE
+            + NativeContext::MICROTASK_QUEUE_SLOT_SIZE
+);

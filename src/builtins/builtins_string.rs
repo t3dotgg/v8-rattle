@@ -5,11 +5,12 @@
 // From src/builtins/builtins-string.cc
 
 use crate::include::v8_maybe::Maybe;
-use crate::lib::vector::{VectorU16Allocator, VectorWasmType};
+use crate::lib::memory::allocator;
+use crate::lib::vector::vector;
 use crate::src::base::vector::vector_of;
 use crate::src::builtins::builtins::CppBuiltin;
 use crate::src::builtins::builtins_utils::BuiltinArguments;
-use crate::src::common::assert_scope::PerThreadAssertScopeEmpty;
+use crate::src::common::assert_scope::DisallowGarbageCollection;
 use crate::src::common::globals::{AllocationHint, AllocationType, ShouldThrow};
 use crate::src::common::message_template::MessageTemplate;
 use crate::src::execution::isolate::{
@@ -28,7 +29,7 @@ use crate::src::objects::object_predicates::is_number;
 use crate::src::objects::objects::Object;
 use crate::src::objects::string::{SeqTwoByteString, String};
 use crate::src::objects::tagged::TaggedObject;
-use crate::src::objects::union::UnionHeapNumberBigInt;
+use crate::src::objects::union::JSAny;
 use crate::src::roots::roots::ReadOnlyRoots;
 use crate::src::strings::string_builder::IncrementalStringBuilder;
 use crate::src::strings::unicode::Utf16;
@@ -90,8 +91,8 @@ pub unsafe fn builtin_impl_string_from_code_point(args: BuiltinArguments, isolat
     }
     // Optimistically assume that the resulting String contains only one byte
     // characters.
-    rt::scoped!(VectorWasmType, one_byte_buffer = VectorWasmType::new());
-    VectorWasmType::reserve_3(&raw mut one_byte_buffer, length as usize);
+    rt::scoped!(vector<u8, allocator<u8>>, one_byte_buffer = vector::<u8, allocator<u8>>::new());
+    vector::<u8, allocator<u8>>::reserve_4(&raw mut one_byte_buffer, length as usize);
     let mut code: u32 = 0;
     let mut index: i32 = 0;
     while index < length {
@@ -102,14 +103,14 @@ pub unsafe fn builtin_impl_string_from_code_point(args: BuiltinArguments, isolat
         if code > String::MAX_ONE_BYTE_CHAR_CODE as u32 {
             break;
         }
-        VectorWasmType::push_back_move_move_4(&raw mut one_byte_buffer, code as u8);
+        vector::<u8, allocator<u8>>::push_back_move_3(&raw mut one_byte_buffer, code as u8);
         index += 1;
     }
     if index == length {
         let mut result = Handle::<String>::new();
         if !FactoryBase::<Factory>::new_string_from_one_byte(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-            vector_of::<VectorWasmType, u8>(&raw mut one_byte_buffer).to_u8_vector(),
+            vector_of::<vector<u8, allocator<u8>>, u8>(&raw mut one_byte_buffer).to_u8_vector(),
             AllocationType::Young,
         )
         .to(&raw mut result)
@@ -118,14 +119,14 @@ pub unsafe fn builtin_impl_string_from_code_point(args: BuiltinArguments, isolat
         }
         return TaggedObject::from_tagged_impl(result.deref().base.base);
     }
-    rt::scoped!(VectorU16Allocator, two_byte_buffer = VectorU16Allocator::new());
-    VectorU16Allocator::reserve(&raw mut two_byte_buffer, length.wrapping_sub(index) as usize);
+    rt::scoped!(vector<u16, allocator<u16>>, two_byte_buffer = vector::<u16, allocator<u16>>::new());
+    vector::<u16, allocator<u16>>::reserve(&raw mut two_byte_buffer, length.wrapping_sub(index) as usize);
     loop {
         if code <= Utf16::MAX_NON_SURROGATE_CHAR_CODE {
-            VectorU16Allocator::push_back_move_move(&raw mut two_byte_buffer, code as u16);
+            vector::<u16, allocator<u16>>::push_back_move(&raw mut two_byte_buffer, code as u16);
         } else {
-            VectorU16Allocator::push_back_move_move(&raw mut two_byte_buffer, Utf16::lead_surrogate(code));
-            VectorU16Allocator::push_back_move_move(&raw mut two_byte_buffer, Utf16::trail_surrogate(code));
+            vector::<u16, allocator<u16>>::push_back_move(&raw mut two_byte_buffer, Utf16::lead_surrogate(code));
+            vector::<u16, allocator<u16>>::push_back_move(&raw mut two_byte_buffer, Utf16::trail_surrogate(code));
         }
         index = index.wrapping_add(1);
         if index == length {
@@ -141,24 +142,24 @@ pub unsafe fn builtin_impl_string_from_code_point(args: BuiltinArguments, isolat
         &raw mut result,
         FactoryBase::<Factory>::new_raw_two_byte_string(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-            VectorWasmType::size(&raw const one_byte_buffer)
-                .wrapping_add(VectorU16Allocator::size(&raw const two_byte_buffer)) as u32,
+            vector::<u8, allocator<u8>>::size(&raw const one_byte_buffer)
+                .wrapping_add(vector::<u16, allocator<u16>>::size(&raw const two_byte_buffer)) as u32,
             AllocationType::Young,
             AllocationHint::new()
         ),
         isolate
     );
-    let no_gc = PerThreadAssertScopeEmpty::<false>::new();
+    let no_gc = DisallowGarbageCollection::new();
     copy_chars_u8_u16_2(
         SeqTwoByteString::get_chars(result.arrow().arrow().arrow(), no_gc),
-        VectorWasmType::data(&raw mut one_byte_buffer),
-        VectorWasmType::size(&raw const one_byte_buffer),
+        vector::<u8, allocator<u8>>::data_mut(&raw mut one_byte_buffer),
+        vector::<u8, allocator<u8>>::size(&raw const one_byte_buffer),
     );
     copy_chars_u16_u16(
         SeqTwoByteString::get_chars(result.arrow().arrow().arrow(), no_gc)
-            .add(VectorWasmType::size(&raw const one_byte_buffer)),
-        VectorU16Allocator::data(&raw mut two_byte_buffer),
-        VectorU16Allocator::size(&raw const two_byte_buffer),
+            .add(vector::<u8, allocator<u8>>::size(&raw const one_byte_buffer)),
+        vector::<u16, allocator<u16>>::data_mut(&raw mut two_byte_buffer),
+        vector::<u16, allocator<u16>>::size(&raw const two_byte_buffer),
     );
     TaggedObject::from_tagged_impl(result.deref().base.base)
 }
@@ -213,16 +214,14 @@ pub unsafe fn builtin_impl_string_raw(args: BuiltinArguments, isolate: *mut Isol
         Object::to_object_object_direct_handle(isolate, templ, std::ptr::null::<i8>()),
         isolate
     );
-    let mut raw = DirectHandle::<UnionHeapNumberBigInt>::new();
+    let mut raw = DirectHandle::<JSAny>::new();
     assign_return_failure_on_exception_2!(
         &raw mut raw,
-        cast::<MaybeHandle<Object>, MaybeHandle<UnionHeapNumberBigInt>, UnionHeapNumberBigInt, Object>(
-            Object::get_property_isolate(
-                isolate,
-                DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_receiver(cooked),
-                DirectHandle::<Name>::from_direct_handle(raw_string)
-            )
-        ),
+        cast::<MaybeHandle<Object>, MaybeHandle<JSAny>, JSAny, Object>(Object::get_property_isolate(
+            isolate,
+            DirectHandle::<JSAny>::from_direct_handle_js_receiver(cooked),
+            DirectHandle::<Name>::from_direct_handle(raw_string)
+        )),
         isolate
     );
     if !Object::to_object_js_any_direct_handle(isolate, raw, std::ptr::null::<i8>()).to_js_any(&raw mut raw) {

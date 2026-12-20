@@ -8,70 +8,63 @@
 
 use crate::include::v8_callbacks::ModuleImportPhase;
 use crate::lib::map;
-use crate::lib::atomic::{AtomicBaseScopeInfoFlags, MEMORY_ORDER_RELAXED, atomic};
+use crate::lib::atomic::{AtomicScopeInfoFlags, MEMORY_ORDER_RELAXED, __atomic_base, __cxx_atomic_base_impl};
 use crate::lib::map::{
-    MapSourceTextModuleDescriptorEntryAstRawStringComparer, MapSourceTextModuleDescriptorEntryAstRawStringComparer_2,
-    __map_const_iterator,
+    MapConstIteratorSourceTextModuleDescriptorEntry, MapConstIteratorSourceTextModuleDescriptorEntry_2,
+    MapPairZoneAllocator,
 };
-use crate::lib::ostream::{basic_ostream, print_str};
+use crate::lib::ostream::{ostream, print_str};
 use crate::lib::set::SetAstModuleRequest;
 use crate::lib::tree::{
-    TreeConstIteratorAstModuleRequest, TreeConstIteratorAstRawStringSourceTextModuleDescriptorEntry,
-    TreeConstIteratorAstRawStringSourceTextModuleDescriptorEntry_2, TreeNodeSourceTextModuleDescriptorEntry,
-    TreeNodeSourceTextModuleDescriptorEntry_2, __tree_node, ne_tree_const_iterator,
+    TreeNodeSourceTextModuleDescriptorEntry, TreeNodeSourceTextModuleDescriptorEntry_2, __tree_const_iterator,
+    __tree_node, ne_tree_const_iterator,
 };
-use crate::lib::utility::{PairStringTagged, make_pair};
-use crate::opaque::HeapObjectSizeTag;
+use crate::lib::utility::{make_pair, pair};
+use crate::src::ast::{ast_value_factory, modules};
+use crate::src::ast::ast::UndefinedValue;
 use crate::src::ast::ast_value_factory::AstRawString;
-use crate::src::ast::modules::{AstModuleRequest, SourceTextModuleDescriptor, SourceTextModuleDescriptorEntry};
-use crate::src::ast::scopes::{ClassScope, DeclarationScope, ModuleScope, Scope};
+use crate::src::ast::modules::{
+    AstModuleRequest, AstRawStringComparer, NewFixedArray, SourceTextModuleDescriptor, SourceTextModuleDescriptorEntry,
+};
+use crate::src::ast::scopes::{ClassScope, Create, DeclarationScope, ModuleScope, Scope};
 use crate::src::ast::variables::Variable;
-use crate::src::base::address_region::PrintOpcode;
 use crate::src::base::bit_field::{
     BIT_FIELD_SHIFT_10, BIT_FIELD_SHIFT_11, BIT_FIELD_SHIFT_12, BIT_FIELD_SHIFT_14, BIT_FIELD_SHIFT_15,
     BIT_FIELD_SHIFT_16, BIT_FIELD_SHIFT_21, BIT_FIELD_SHIFT_22, BIT_FIELD_SHIFT_23, BIT_FIELD_SHIFT_24,
     BIT_FIELD_SHIFT_25, BIT_FIELD_SHIFT_26, BIT_FIELD_SHIFT_27, BIT_FIELD_SHIFT_28, BIT_FIELD_SHIFT_29,
     BIT_FIELD_SHIFT_30, BIT_FIELD_SHIFT_4, BIT_FIELD_SHIFT_5, BIT_FIELD_SHIFT_6, BIT_FIELD_SHIFT_7, BIT_FIELD_SHIFT_9,
-    BitFieldBool10U32, BitFieldBool11U32, BitFieldBool14, BitFieldBool15U32, BitFieldBool21, BitFieldBool22,
-    BitFieldBool23, BitFieldBool24, BitFieldBool25, BitFieldBool26, BitFieldBool27, BitFieldBool28, BitFieldBool29,
-    BitFieldBool30, BitFieldBool4U32, BitFieldBool6U32, BitFieldBool9U32, BitFieldFunctionKind16,
-    BitFieldInitializationFlag4, BitFieldIsStaticFlag23, BitFieldLanguageMode5, BitFieldMaybeAssignedFlag5,
-    BitFieldScopeType, BitFieldU32_7_16, BitFieldVariableAllocationInfo12, BitFieldVariableAllocationInfo7,
-    BitFieldVariableMode0U32,
+    BitField,
 };
+use crate::src::base::hashing::hash_combine_i32_4;
 use crate::src::base::logging::{check, unreachable};
-use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::strong_alias::SafeHeapObjectSize;
 use crate::src::base::threaded_list::{ThreadedListBase, ThreadedListBaseIterator};
-use crate::src::common::assert_scope::PerThreadAssertScopeEmpty;
+use crate::src::common::assert_scope::DisallowGarbageCollection;
 use crate::src::common::globals::{
-    AllocationHint, AllocationType, InitializationFlag, IsStaticFlag, LanguageMode, MAX_INT, MaybeAssignedFlag,
-    MinimumCapacity, NO_SOURCE_POSITION, RELAXED_LOAD, RELAXED_STORE, RelaxedLoadTag, RelaxedStoreTag,
-    SCOPE_INFO_MAX_INLINED_LOCAL_NAMES_SIZE, ScopeType, TAGGED_SIZE, VariableAllocationInfo, VariableLocation,
-    VariableMode, is_sloppy,
+    AllocationHint, AllocationType, HeapObjectReferenceType, InitializationFlag, IsStaticFlag, LanguageMode, MAX_INT,
+    MaybeAssignedFlag, MinimumCapacity, NO_SOURCE_POSITION, RELAXED_LOAD, RELAXED_STORE, RelaxedLoadTag,
+    RelaxedStoreTag, SCOPE_INFO_MAX_INLINED_LOCAL_NAMES_SIZE, ScopeType, TAGGED_SIZE, VariableAllocationInfo,
+    VariableLocation, VariableMode, is_sloppy,
 };
-use crate::src::copies::base::hashing::hash_combine_scope_info_flags;
-use crate::src::execution::isolate;
-use crate::src::execution::isolate::{Isolate, RootsTable};
+use crate::src::compiler::operator::PrintOpcode;
+use crate::src::execution::isolate::Isolate;
 use crate::src::execution::local_isolate::LocalIsolate;
 use crate::src::flags::flags::V8_FLAGS;
-use crate::src::handles::handles::{
-    DirectHandle, DirectHandleUndefinedString, DirectHandle_3, Handle, Handle_2, IndirectHandle,
-};
+use crate::src::handles::handles::{DirectHandle, Handle};
 use crate::src::handles::maybe_handles::MaybeDirectHandle;
 use crate::src::heap::factory_base;
-use crate::src::heap::factory::{AllocateRaw, Factory};
-use crate::src::heap::factory_base::{AllocateRawArray, FactoryBase, NewFixedArray, UndefinedValue};
+use crate::src::heap::factory::Factory;
+use crate::src::heap::factory_base::{AllocateRaw, AllocateRawArray, FactoryBase, IndirectHandle, RootsTable};
 use crate::src::heap::heap::Heap;
 use crate::src::heap::heap_write_barrier::WriteBarrierModeScope;
 use crate::src::heap::local_factory::LocalFactory;
 use crate::src::heap::read_only_heap::ReadOnlyHeap;
-use crate::src::objects::{allocation_site, heap_object};
-use crate::src::objects::api_callbacks::New;
-use crate::src::objects::bit_field_group::BitFieldGroup;
+use crate::src::objects::heap_object;
+use crate::src::objects::bit_field_group::{BitFieldGroup, New};
 use crate::src::objects::casting::cast;
 use crate::src::objects::compressed_slots::CompressedObjectSlot;
 use crate::src::objects::contexts::ContextField;
-use crate::src::objects::dependent_code::DependentCode;
+use crate::src::objects::dependent_code::{DependentCode, DependentCode_2};
 use crate::src::objects::fixed_array::{DEFAULT_MODE, FixedArray, TaggedArrayBase};
 use crate::src::objects::fixed_array_base::FixedArrayBase;
 use crate::src::objects::function_kind::{FunctionKind, is_default_constructor};
@@ -90,26 +83,19 @@ use crate::src::objects::slots::memset_tagged_slot_base;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::source_text_module::{ModuleRequest, SourceTextModuleInfo, SourceTextModuleInfoEntry};
 use crate::src::objects::string::String;
-use crate::src::objects::tagged::{
-    Tagged, TaggedHeapObject, TaggedMaybeObject, TaggedNameSmi, TaggedObject, TaggedSmi, TaggedSmiUnionString,
-    TaggedStringUnion,
-};
+use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedObject, TaggedSmi, TaggedUnion};
 use crate::src::objects::tagged_field::TaggedMember;
-use crate::src::objects::union::Union;
+use crate::src::objects::tagged_impl::TaggedImpl;
+use crate::src::objects::union::{MaybeObject, Union};
 use crate::src::roots::roots::{ReadOnlyRoots, get_read_only_roots};
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::ZoneVector;
 use rt::offset_of;
 
 #[inline]
-pub unsafe fn print_scope_type(os: *mut basic_ostream, type_: ScopeType) -> *mut basic_ostream {
-    print_str(os, to_string(type_))
-}
+pub unsafe fn print_scope_type(os: *mut ostream, type_: ScopeType) -> *mut ostream { print_str(os, to_string(type_)) }
 
-impl PrintOpcode<ScopeType> for *mut basic_ostream {
-    #[inline(always)]
-    unsafe fn print_opcode(os: Self, type_: ScopeType) -> Self { print_scope_type(os, type_) }
-}
+rt::forward!(*mut ostream as PrintOpcode<ScopeType>: print_opcode(os: Self, type_: ScopeType) -> Self = print_scope_type);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -147,7 +133,7 @@ pub struct ModuleVariableInfo {
 #[derive(Clone, Copy)]
 pub struct ScopeInfo {
     pub base: HeapObject,
-    pub flags: atomic<ScopeInfoFlags, AtomicBaseScopeInfoFlags>,
+    pub flags: AtomicScopeInfoFlags,
     /// TODO(jgruber): Consider plain uint32_t (or similar) for these.
     pub parameter_count: TaggedMember<Smi>,
     pub context_local_count: TaggedMember<Smi>,
@@ -167,213 +153,215 @@ impl ScopeInfoFlags {
 
     #[inline]
     pub unsafe fn with_scope_type(self, value: ScopeType) -> Self {
-        self.base.with::<ScopeType, 0, 4, { BitFieldScopeType::MASK_SCOPE_TYPE }, 0, 0, 0, 0>(value)
+        self.base.with::<ScopeType, 0, 4, { <BitField<ScopeType, 0, 4>>::MASK_SCOPE_TYPE }, 0, 0, 0, 0>(value)
     }
 
     #[inline]
     pub unsafe fn sloppy_eval_can_extend_vars(self) -> bool {
-        self.base.get::<bool, 4, 1, { BitFieldBool4U32::MASK_BOOL }, 0, 0, 0>()
+        self.base.get::<bool, 4, 1, { <BitField<bool, 4, 1>>::MASK_BOOL }, 0, 0, 0>()
     }
 
     #[inline]
     pub unsafe fn with_sloppy_eval_can_extend_vars(self, value: bool) -> Self {
-        self.base.with::<bool, 4, 1, { BitFieldBool4U32::MASK_BOOL }, { BIT_FIELD_SHIFT_4 }, 0, 0, 0>(value)
+        self.base.with::<bool, 4, 1, { <BitField<bool, 4, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_4 }, 0, 0, 0>(value)
     }
 
     #[inline]
     pub unsafe fn language_mode(self) -> LanguageMode {
-        self.base.get::<LanguageMode, 5, 1, { BitFieldLanguageMode5::MASK_LANGUAGE_MODE }, 0, 0, 0>()
+        self.base.get::<LanguageMode, 5, 1, { <BitField<LanguageMode, 5, 1>>::MASK_LANGUAGE_MODE }, 0, 0, 0>()
     }
 
     #[inline]
     pub unsafe fn with_language_mode(self, value: LanguageMode) -> Self {
-        self.base.with_language_mode::<5, { BitFieldLanguageMode5::MASK_LANGUAGE_MODE }, { BIT_FIELD_SHIFT_5 }>(value)
+        self.base
+            .with_language_mode::<5, { <BitField<LanguageMode, 5, 1>>::MASK_LANGUAGE_MODE }, { BIT_FIELD_SHIFT_5 }>(
+                value,
+            )
     }
 
     #[inline]
     pub unsafe fn declaration_scope(self) -> bool {
-        self.base.get::<bool, 6, 1, { BitFieldBool6U32::MASK_BOOL }, 0, 0, 0>()
+        self.base.get::<bool, 6, 1, { <BitField<bool, 6, 1>>::MASK_BOOL }, 0, 0, 0>()
     }
 
     #[inline]
     pub unsafe fn with_declaration_scope(self, value: bool) -> Self {
-        self.base.with::<bool, 6, 1, { BitFieldBool6U32::MASK_BOOL }, { BIT_FIELD_SHIFT_6 }, 0, 0, 0>(value)
+        self.base.with::<bool, 6, 1, { <BitField<bool, 6, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_6 }, 0, 0, 0>(value)
     }
 
     #[inline]
     pub unsafe fn receiver_variable(self) -> VariableAllocationInfo {
-        self.base.get::<VariableAllocationInfo, 7, 2, { BitFieldVariableAllocationInfo7::MASK_VARIABLE_ALLOCATION_INFO }, { BIT_FIELD_SHIFT_7 }, 0, 0>()
+        self.base.get::<VariableAllocationInfo, 7, 2, { <BitField<VariableAllocationInfo, 7, 2>>::MASK_VARIABLE_ALLOCATION_INFO }, { BIT_FIELD_SHIFT_7 }, 0, 0>()
     }
 
     #[inline]
     pub unsafe fn with_receiver_variable(self, value: VariableAllocationInfo) -> Self {
-        self.base.with::<VariableAllocationInfo, 7, 2, { BitFieldVariableAllocationInfo7::MASK_VARIABLE_ALLOCATION_INFO }, { BIT_FIELD_SHIFT_7 }, 0, 0, 0>(value)
+        self.base.with::<VariableAllocationInfo, 7, 2, { <BitField<VariableAllocationInfo, 7, 2>>::MASK_VARIABLE_ALLOCATION_INFO }, { BIT_FIELD_SHIFT_7 }, 0, 0, 0>(value)
     }
 
     #[inline]
     pub unsafe fn class_scope_has_private_brand(self) -> bool {
-        self.base.get::<bool, 9, 1, { BitFieldBool9U32::MASK_BOOL }, 0, 0, 0>()
+        self.base.get::<bool, 9, 1, { <BitField<bool, 9, 1>>::MASK_BOOL }, 0, 0, 0>()
     }
 
     #[inline]
     pub unsafe fn with_class_scope_has_private_brand(self, value: bool) -> Self {
-        self.base.with::<bool, 9, 1, { BitFieldBool9U32::MASK_BOOL }, { BIT_FIELD_SHIFT_9 }, 0, 0, 0>(value)
+        self.base.with::<bool, 9, 1, { <BitField<bool, 9, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_9 }, 0, 0, 0>(value)
     }
 
     #[inline]
     pub unsafe fn has_saved_class_variable(self) -> bool {
-        self.base.get::<bool, 10, 1, { BitFieldBool10U32::MASK_BOOL }, 0, 0, 0>()
+        self.base.get::<bool, 10, 1, { <BitField<bool, 10, 1>>::MASK_BOOL }, 0, 0, 0>()
     }
 
     #[inline]
     pub unsafe fn with_has_saved_class_variable(self, value: bool) -> Self {
-        self.base.with::<bool, 10, 1, { BitFieldBool10U32::MASK_BOOL }, { BIT_FIELD_SHIFT_10 }, 0, 0, 0>(value)
+        self.base.with::<bool, 10, 1, { <BitField<bool, 10, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_10 }, 0, 0, 0>(value)
     }
 
     #[inline]
     pub unsafe fn allocates_arguments(self) -> bool {
-        self.base.get::<bool, 11, 1, { BitFieldBool11U32::MASK_BOOL }, 0, 0, 0>()
+        self.base.get::<bool, 11, 1, { <BitField<bool, 11, 1>>::MASK_BOOL }, 0, 0, 0>()
     }
 
     #[inline]
     pub unsafe fn with_allocates_arguments(self, value: bool) -> Self {
-        self.base.with::<bool, 11, 1, { BitFieldBool11U32::MASK_BOOL }, { BIT_FIELD_SHIFT_11 }, 0, 0, 0>(value)
+        self.base.with::<bool, 11, 1, { <BitField<bool, 11, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_11 }, 0, 0, 0>(value)
     }
 
     #[inline]
     pub unsafe fn function_variable(self) -> VariableAllocationInfo {
-        self.base.get::<VariableAllocationInfo, 12, 2, { BitFieldVariableAllocationInfo12::MASK_VARIABLE_ALLOCATION_INFO }, { BIT_FIELD_SHIFT_12 }, 0, 0>()
+        self.base.get::<VariableAllocationInfo, 12, 2, { <BitField<VariableAllocationInfo, 12, 2>>::MASK_VARIABLE_ALLOCATION_INFO }, { BIT_FIELD_SHIFT_12 }, 0, 0>()
     }
 
     #[inline]
     pub unsafe fn with_function_variable(self, value: VariableAllocationInfo) -> Self {
-        self.base.with::<VariableAllocationInfo, 12, 2, { BitFieldVariableAllocationInfo12::MASK_VARIABLE_ALLOCATION_INFO }, { BIT_FIELD_SHIFT_12 }, 0, 0, 0>(value)
+        self.base.with::<VariableAllocationInfo, 12, 2, { <BitField<VariableAllocationInfo, 12, 2>>::MASK_VARIABLE_ALLOCATION_INFO }, { BIT_FIELD_SHIFT_12 }, 0, 0, 0>(value)
     }
 
     #[inline]
     pub unsafe fn has_inferred_function_name(self) -> bool {
-        self.base.get::<bool, 14, 1, { BitFieldBool14::MASK_BOOL }, 0, 0, 0>()
+        self.base.get::<bool, 14, 1, { <BitField<bool, 14, 1>>::MASK_BOOL }, 0, 0, 0>()
     }
 
     #[inline]
     pub unsafe fn with_has_inferred_function_name(self, value: bool) -> Self {
-        self.base.with::<bool, 14, 1, { BitFieldBool14::MASK_BOOL }, { BIT_FIELD_SHIFT_14 }, 0, 0, 0>(value)
+        self.base.with::<bool, 14, 1, { <BitField<bool, 14, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_14 }, 0, 0, 0>(value)
     }
 
     #[inline]
     pub unsafe fn has_simple_parameters(self) -> bool {
-        self.base.get::<bool, 15, 1, { BitFieldBool15U32::MASK_BOOL }, 0, 0, 0>()
+        self.base.get::<bool, 15, 1, { <BitField<bool, 15, 1>>::MASK_BOOL }, 0, 0, 0>()
     }
 
     #[inline]
     pub unsafe fn with_has_simple_parameters(self, value: bool) -> Self {
-        self.base.with::<bool, 15, 1, { BitFieldBool15U32::MASK_BOOL }, { BIT_FIELD_SHIFT_15 }, 0, 0, 0>(value)
+        self.base.with::<bool, 15, 1, { <BitField<bool, 15, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_15 }, 0, 0, 0>(value)
     }
 
     #[inline]
     pub unsafe fn function_kind(self) -> FunctionKind {
-        self.base
-            .get::<FunctionKind, 16, 5, { BitFieldFunctionKind16::MASK_FUNCTION_KIND }, { BIT_FIELD_SHIFT_16 }, 0, 0>()
+        self.base.get::<FunctionKind, 16, 5, { <BitField<FunctionKind, 16, 5>>::MASK_FUNCTION_KIND }, { BIT_FIELD_SHIFT_16 }, 0, 0>()
     }
 
     #[inline]
     pub unsafe fn with_function_kind(self, value: FunctionKind) -> Self {
-        self.base.with::<FunctionKind, 16, 5, { BitFieldFunctionKind16::MASK_FUNCTION_KIND }, { BIT_FIELD_SHIFT_16 }, 0, 0, 0>(value)
+        self.base.with::<FunctionKind, 16, 5, { <BitField<FunctionKind, 16, 5>>::MASK_FUNCTION_KIND }, { BIT_FIELD_SHIFT_16 }, 0, 0, 0>(value)
     }
 
     #[inline]
     pub unsafe fn has_outer_scope_info(self) -> bool {
-        self.base.get::<bool, 21, 1, { BitFieldBool21::MASK_BOOL }, 0, 0, 0>()
+        self.base.get::<bool, 21, 1, { <BitField<bool, 21, 1>>::MASK_BOOL }, 0, 0, 0>()
     }
 
     #[inline]
     pub unsafe fn with_has_outer_scope_info(self, value: bool) -> Self {
-        self.base.with::<bool, 21, 1, { BitFieldBool21::MASK_BOOL }, { BIT_FIELD_SHIFT_21 }, 0, 0, 0>(value)
+        self.base.with::<bool, 21, 1, { <BitField<bool, 21, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_21 }, 0, 0, 0>(value)
     }
 
     #[inline]
     pub unsafe fn is_debug_evaluate_scope(self) -> bool {
-        self.base.get::<bool, 22, 1, { BitFieldBool22::MASK_BOOL }, 0, 0, 0>()
+        self.base.get::<bool, 22, 1, { <BitField<bool, 22, 1>>::MASK_BOOL }, 0, 0, 0>()
     }
 
     #[inline]
     pub unsafe fn with_is_debug_evaluate_scope(self, value: bool) -> Self {
-        self.base.with::<bool, 22, 1, { BitFieldBool22::MASK_BOOL }, { BIT_FIELD_SHIFT_22 }, 0, 0, 0>(value)
+        self.base.with::<bool, 22, 1, { <BitField<bool, 22, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_22 }, 0, 0, 0>(value)
     }
 
     #[inline]
     pub unsafe fn force_context_allocation(self) -> bool {
-        self.base.get::<bool, 23, 1, { BitFieldBool23::MASK_BOOL }, 0, 0, 0>()
+        self.base.get::<bool, 23, 1, { <BitField<bool, 23, 1>>::MASK_BOOL }, 0, 0, 0>()
     }
 
     #[inline]
     pub unsafe fn with_force_context_allocation(self, value: bool) -> Self {
-        self.base.with::<bool, 23, 1, { BitFieldBool23::MASK_BOOL }, { BIT_FIELD_SHIFT_23 }, 0, 0, 0>(value)
+        self.base.with::<bool, 23, 1, { <BitField<bool, 23, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_23 }, 0, 0, 0>(value)
     }
 
     #[inline]
     pub unsafe fn private_name_lookup_skips_outer_class(self) -> bool {
-        self.base.get::<bool, 24, 1, { BitFieldBool24::MASK_BOOL }, 0, 0, 0>()
+        self.base.get::<bool, 24, 1, { <BitField<bool, 24, 1>>::MASK_BOOL }, 0, 0, 0>()
     }
 
     #[inline]
     pub unsafe fn with_private_name_lookup_skips_outer_class(self, value: bool) -> Self {
-        self.base.with::<bool, 24, 1, { BitFieldBool24::MASK_BOOL }, { BIT_FIELD_SHIFT_24 }, 0, 0, 0>(value)
+        self.base.with::<bool, 24, 1, { <BitField<bool, 24, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_24 }, 0, 0, 0>(value)
     }
 
     #[inline]
     pub unsafe fn has_context_extension_slot(self) -> bool {
-        self.base.get::<bool, 25, 1, { BitFieldBool25::MASK_BOOL }, 0, 0, 0>()
+        self.base.get::<bool, 25, 1, { <BitField<bool, 25, 1>>::MASK_BOOL }, 0, 0, 0>()
     }
 
     #[inline]
     pub unsafe fn with_has_context_extension_slot(self, value: bool) -> Self {
-        self.base.with::<bool, 25, 1, { BitFieldBool25::MASK_BOOL }, { BIT_FIELD_SHIFT_25 }, 0, 0, 0>(value)
+        self.base.with::<bool, 25, 1, { <BitField<bool, 25, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_25 }, 0, 0, 0>(value)
     }
 
     #[inline]
     pub unsafe fn some_context_has_extension(self) -> bool {
-        self.base.get::<bool, 26, 1, { BitFieldBool26::MASK_BOOL }, 0, 0, 0>()
+        self.base.get::<bool, 26, 1, { <BitField<bool, 26, 1>>::MASK_BOOL }, 0, 0, 0>()
     }
 
     #[inline]
     pub unsafe fn with_some_context_has_extension(self, value: bool) -> Self {
-        self.base.with::<bool, 26, 1, { BitFieldBool26::MASK_BOOL }, { BIT_FIELD_SHIFT_26 }, 0, 0, 0>(value)
+        self.base.with::<bool, 26, 1, { <BitField<bool, 26, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_26 }, 0, 0, 0>(value)
     }
 
     #[inline]
     pub unsafe fn with_is_hidden(self, value: bool) -> Self {
-        self.base.with::<bool, 27, 1, { BitFieldBool27::MASK_BOOL }, { BIT_FIELD_SHIFT_27 }, 0, 0, 0>(value)
+        self.base.with::<bool, 27, 1, { <BitField<bool, 27, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_27 }, 0, 0, 0>(value)
     }
 
     #[inline]
     pub unsafe fn is_wrapped_function(self) -> bool {
-        self.base.get::<bool, 28, 1, { BitFieldBool28::MASK_BOOL }, 0, 0, 0>()
+        self.base.get::<bool, 28, 1, { <BitField<bool, 28, 1>>::MASK_BOOL }, 0, 0, 0>()
     }
 
     #[inline]
     pub unsafe fn with_is_wrapped_function(self, value: bool) -> Self {
-        self.base.with::<bool, 28, 1, { BitFieldBool28::MASK_BOOL }, { BIT_FIELD_SHIFT_28 }, 0, 0, 0>(value)
+        self.base.with::<bool, 28, 1, { <BitField<bool, 28, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_28 }, 0, 0, 0>(value)
     }
 
     #[inline]
     pub unsafe fn has_context_cells(self) -> bool {
-        self.base.get::<bool, 29, 1, { BitFieldBool29::MASK_BOOL }, 0, 0, 0>()
+        self.base.get::<bool, 29, 1, { <BitField<bool, 29, 1>>::MASK_BOOL }, 0, 0, 0>()
     }
 
     #[inline]
     pub unsafe fn with_has_context_cells(self, value: bool) -> Self {
-        self.base.with::<bool, 29, 1, { BitFieldBool29::MASK_BOOL }, { BIT_FIELD_SHIFT_29 }, 0, 0, 0>(value)
+        self.base.with::<bool, 29, 1, { <BitField<bool, 29, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_29 }, 0, 0, 0>(value)
     }
 
     #[inline]
     pub unsafe fn is_hoisted_in_context(self) -> bool {
-        self.base.get::<bool, 30, 1, { BitFieldBool30::MASK_BOOL }, 0, 0, 0>()
+        self.base.get::<bool, 30, 1, { <BitField<bool, 30, 1>>::MASK_BOOL }, 0, 0, 0>()
     }
 
     #[inline]
     pub unsafe fn with_is_hoisted_in_context(self, value: bool) -> Self {
-        self.base.with::<bool, 30, 1, { BitFieldBool30::MASK_BOOL }, { BIT_FIELD_SHIFT_30 }, 0, 0, 0>(value)
+        self.base.with::<bool, 30, 1, { <BitField<bool, 30, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_30 }, 0, 0, 0>(value)
     }
 }
 
@@ -430,28 +418,27 @@ impl ScopeInfo {
     pub unsafe fn offset_of_data_start() -> i32 { offset_of!(Self, flexible_array_member_data) as i32 }
 
     #[inline]
-    pub unsafe fn data_const(this: *const Self) -> *const [TaggedMember<Object>; 0] {
+    pub unsafe fn data(this: *const Self) -> *const [TaggedMember<Object>; 0] {
         &raw const (*this).flexible_array_member_data
     }
 
     #[inline]
-    pub unsafe fn data(this: *mut Self) -> *mut [TaggedMember<Object>; 0] {
+    pub unsafe fn data_mut(this: *mut Self) -> *mut [TaggedMember<Object>; 0] {
         &raw mut (*this).flexible_array_member_data
     }
 }
 
-impl New<u32> for ScopeInfoFlags {
-    #[inline(always)]
-    unsafe fn new(p1: u32) -> Self { ScopeInfoFlags::from_u32(p1) }
-}
+rt::forward!(ScopeInfoFlags as New<u32>: new(p1: u32) -> Self = Self::from_u32);
 
 impl ScopeInfo {
     /// module_variable_count is the first slot of the variable tail (data[0]).
-    pub const MODULE_VARIABLE_COUNT_OFFSET: i32 = 24;
+    pub const MODULE_VARIABLE_COUNT_OFFSET: i32 = offset_of!(Self, flexible_array_member_data) as i32;
 
     /// Derived from the C++ layout so adding/removing a TaggedMember<Smi>
     /// header field keeps this in sync automatically.
-    pub const FIXED_TAGGED_HEADER_SLOT_COUNT: i32 = 4;
+    pub const FIXED_TAGGED_HEADER_SLOT_COUNT: i32 = ((offset_of!(Self, flexible_array_member_data) as i32 as usize
+        - offset_of!(Self, parameter_count))
+        / TAGGED_SIZE as usize) as i32;
 
     /// Returns the size in bytes for a ScopeInfo with |length| variable-part
     /// (tail) slots. |length| is the count returned by length(). Defined
@@ -502,12 +489,19 @@ impl ScopeInfo {
     /// Named field accessors.
     #[inline]
     pub unsafe fn flags_with_relaxed_load_tag(this: *const Self, p1: RelaxedLoadTag) -> ScopeInfoFlags {
-        AtomicBaseScopeInfoFlags::load(&raw const (*this).flags.base, MEMORY_ORDER_RELAXED)
+        __atomic_base::<ScopeInfoFlags, __cxx_atomic_base_impl<ScopeInfoFlags>>::load(
+            &raw const (*this).flags.base,
+            MEMORY_ORDER_RELAXED,
+        )
     }
 
     #[inline]
     pub unsafe fn set_flags(this: *mut Self, value: ScopeInfoFlags, p2: RelaxedStoreTag) {
-        AtomicBaseScopeInfoFlags::store(&raw mut (*this).flags.base, value, MEMORY_ORDER_RELAXED);
+        __atomic_base::<ScopeInfoFlags, __cxx_atomic_base_impl<ScopeInfoFlags>>::store(
+            &raw mut (*this).flags.base,
+            value,
+            MEMORY_ORDER_RELAXED,
+        );
     }
 
     #[inline]
@@ -690,7 +684,7 @@ impl ScopeInfo {
     pub unsafe fn module_variable_count(this: *const Self) -> i32 {
         // Only valid when scope_type == MODULE_SCOPE.
         cast::<TaggedObject, TaggedSmi, Smi, Object>(
-            (*(Self::data_const(this) as *const TaggedMember<Object>).add(0)).load_object(),
+            (*(Self::data(this) as *const TaggedMember<Object>).add(0)).load_object(),
         )
         .value()
     }
@@ -698,7 +692,7 @@ impl ScopeInfo {
     #[inline]
     pub unsafe fn set_module_variable_count(this: *mut Self, value: i32) {
         <TaggedMember<Object>>::store_object(
-            (Self::data(this) as *mut TaggedMember<Object>).add(0),
+            (Self::data_mut(this) as *mut TaggedMember<Object>).add(0),
             this as *mut HeapObject,
             TaggedObject::from_tagged_impl(Smi::from_int(value).base),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
@@ -711,7 +705,7 @@ impl ScopeInfo {
     pub unsafe fn context_local_names(this: *const Self, i: i32) -> Tagged<String> {
         let slot = data_slot_index(Self::context_local_names_offset(this).wrapping_add(i.wrapping_mul(TAGGED_SIZE)));
         cast::<TaggedObject, Tagged<String>, String, Object>(
-            (*(Self::data_const(this) as *const TaggedMember<Object>).offset(slot as isize)).load_object(),
+            (*(Self::data(this) as *const TaggedMember<Object>).offset(slot as isize)).load_object(),
         )
     }
 
@@ -719,7 +713,7 @@ impl ScopeInfo {
     pub unsafe fn context_local_names_hashtable(this: *const Self) -> Tagged<NameToIndexHashTable> {
         let slot = data_slot_index(Self::context_local_names_hashtable_offset(this));
         cast::<TaggedObject, Tagged<NameToIndexHashTable>, NameToIndexHashTable, Object>(
-            (*(Self::data_const(this) as *const TaggedMember<Object>).offset(slot as isize)).load_object(),
+            (*(Self::data(this) as *const TaggedMember<Object>).offset(slot as isize)).load_object(),
         )
     }
 
@@ -731,7 +725,7 @@ impl ScopeInfo {
     ) {
         let slot = data_slot_index(Self::context_local_names_hashtable_offset(this));
         <TaggedMember<Object>>::store_object(
-            (Self::data(this) as *mut TaggedMember<Object>).offset(slot as isize),
+            (Self::data_mut(this) as *mut TaggedMember<Object>).offset(slot as isize),
             this as *mut HeapObject,
             TaggedObject::from_tagged_impl(value.base.base),
             mode,
@@ -742,40 +736,40 @@ impl ScopeInfo {
     pub unsafe fn context_local_infos(this: *const Self, i: i32) -> i32 {
         let slot = data_slot_index(Self::context_local_infos_offset(this).wrapping_add(i.wrapping_mul(TAGGED_SIZE)));
         cast::<TaggedObject, TaggedSmi, Smi, Object>(
-            (*(Self::data_const(this) as *const TaggedMember<Object>).offset(slot as isize)).load_object(),
+            (*(Self::data(this) as *const TaggedMember<Object>).offset(slot as isize)).load_object(),
         )
         .value()
     }
 
     #[inline]
-    pub unsafe fn saved_class_variable_info(this: *const Self) -> TaggedNameSmi {
+    pub unsafe fn saved_class_variable_info(this: *const Self) -> TaggedUnion<Union<Name, Smi>, TaggedObject> {
         let slot = data_slot_index(Self::saved_class_variable_info_offset(this));
-        cast::<TaggedObject, TaggedNameSmi, Union<Name, Smi>, Object>(
-            (*(Self::data_const(this) as *const TaggedMember<Object>).offset(slot as isize)).load_object(),
+        cast::<TaggedObject, TaggedUnion<Union<Name, Smi>, TaggedObject>, Union<Name, Smi>, Object>(
+            (*(Self::data(this) as *const TaggedMember<Object>).offset(slot as isize)).load_object(),
         )
     }
 
     #[inline]
-    pub unsafe fn function_variable_info_name(this: *const Self) -> TaggedSmiUnionString {
+    pub unsafe fn function_variable_info_name(this: *const Self) -> TaggedUnion<Union<Smi, String>, TaggedObject> {
         let slot = data_slot_index(
             Self::function_variable_info_offset(this).wrapping_add(offset_of!(FunctionVariableInfo, name) as i32),
         );
-        cast::<TaggedObject, TaggedSmiUnionString, Union<Smi, String>, Object>(
-            (*(Self::data_const(this) as *const TaggedMember<Object>).offset(slot as isize)).load_object(),
+        cast::<TaggedObject, TaggedUnion<Union<Smi, String>, TaggedObject>, Union<Smi, String>, Object>(
+            (*(Self::data(this) as *const TaggedMember<Object>).offset(slot as isize)).load_object(),
         )
     }
 
     #[inline]
     pub unsafe fn set_function_variable_info_name(
         this: *mut Self,
-        value: TaggedSmiUnionString,
+        value: TaggedUnion<Union<Smi, String>, TaggedObject>,
         mode: WriteBarrierMode,
     ) {
         let slot = data_slot_index(
             Self::function_variable_info_offset(this).wrapping_add(offset_of!(FunctionVariableInfo, name) as i32),
         );
         <TaggedMember<Object>>::store_object(
-            (Self::data(this) as *mut TaggedMember<Object>).offset(slot as isize),
+            (Self::data_mut(this) as *mut TaggedMember<Object>).offset(slot as isize),
             this as *mut HeapObject,
             value.base,
             mode,
@@ -789,24 +783,28 @@ impl ScopeInfo {
                 .wrapping_add(offset_of!(FunctionVariableInfo, context_or_stack_slot_index) as i32),
         );
         cast::<TaggedObject, TaggedSmi, Smi, Object>(
-            (*(Self::data_const(this) as *const TaggedMember<Object>).offset(slot as isize)).load_object(),
+            (*(Self::data(this) as *const TaggedMember<Object>).offset(slot as isize)).load_object(),
         )
         .value()
     }
 
     #[inline]
-    pub unsafe fn inferred_function_name(this: *const Self) -> TaggedStringUnion {
+    pub unsafe fn inferred_function_name(this: *const Self) -> TaggedUnion<Union<String, Undefined>> {
         let slot = data_slot_index(Self::inferred_function_name_offset(this));
-        cast::<TaggedObject, TaggedStringUnion, Union<String, Undefined>, Object>(
-            (*(Self::data_const(this) as *const TaggedMember<Object>).offset(slot as isize)).load_object(),
+        cast::<TaggedObject, TaggedUnion<Union<String, Undefined>>, Union<String, Undefined>, Object>(
+            (*(Self::data(this) as *const TaggedMember<Object>).offset(slot as isize)).load_object(),
         )
     }
 
     #[inline]
-    pub unsafe fn set_inferred_function_name_union(this: *mut Self, value: TaggedStringUnion, mode: WriteBarrierMode) {
+    pub unsafe fn set_inferred_function_name_union(
+        this: *mut Self,
+        value: TaggedUnion<Union<String, Undefined>>,
+        mode: WriteBarrierMode,
+    ) {
         let slot = data_slot_index(Self::inferred_function_name_offset(this));
         <TaggedMember<Object>>::store_object(
-            (Self::data(this) as *mut TaggedMember<Object>).offset(slot as isize),
+            (Self::data_mut(this) as *mut TaggedMember<Object>).offset(slot as isize),
             this as *mut HeapObject,
             TaggedObject::from_tagged_impl(value.base.base),
             mode,
@@ -817,7 +815,7 @@ impl ScopeInfo {
     pub unsafe fn outer_scope_info(this: *const Self) -> Tagged<Self> {
         let slot = data_slot_index(Self::outer_scope_info_offset(this));
         cast::<TaggedObject, Tagged<Self>, Self, Object>(
-            (*(Self::data_const(this) as *const TaggedMember<Object>).offset(slot as isize)).load_object(),
+            (*(Self::data(this) as *const TaggedMember<Object>).offset(slot as isize)).load_object(),
         )
     }
 
@@ -825,7 +823,7 @@ impl ScopeInfo {
     pub unsafe fn set_outer_scope_info(this: *mut Self, value: Tagged<Self>, mode: WriteBarrierMode) {
         let slot = data_slot_index(Self::outer_scope_info_offset(this));
         <TaggedMember<Object>>::store_object(
-            (Self::data(this) as *mut TaggedMember<Object>).offset(slot as isize),
+            (Self::data_mut(this) as *mut TaggedMember<Object>).offset(slot as isize),
             this as *mut HeapObject,
             TaggedObject::from_tagged_impl(value.base.base),
             mode,
@@ -836,7 +834,7 @@ impl ScopeInfo {
     pub unsafe fn module_info(this: *const Self) -> Tagged<FixedArray> {
         let slot = data_slot_index(Self::module_info_offset(this));
         cast::<TaggedObject, Tagged<FixedArray>, FixedArray, Object>(
-            (*(Self::data_const(this) as *const TaggedMember<Object>).offset(slot as isize)).load_object(),
+            (*(Self::data(this) as *const TaggedMember<Object>).offset(slot as isize)).load_object(),
         )
     }
 
@@ -848,7 +846,7 @@ impl ScopeInfo {
                 .wrapping_add(offset_of!(ModuleVariableInfo, name) as i32),
         );
         cast::<TaggedObject, Tagged<String>, String, Object>(
-            (*(Self::data_const(this) as *const TaggedMember<Object>).offset(slot as isize)).load_object(),
+            (*(Self::data(this) as *const TaggedMember<Object>).offset(slot as isize)).load_object(),
         )
     }
 
@@ -860,7 +858,7 @@ impl ScopeInfo {
                 .wrapping_add(offset_of!(ModuleVariableInfo, index) as i32),
         );
         cast::<TaggedObject, TaggedSmi, Smi, Object>(
-            (*(Self::data_const(this) as *const TaggedMember<Object>).offset(slot as isize)).load_object(),
+            (*(Self::data(this) as *const TaggedMember<Object>).offset(slot as isize)).load_object(),
         )
         .value()
     }
@@ -873,7 +871,7 @@ impl ScopeInfo {
                 .wrapping_add(offset_of!(ModuleVariableInfo, properties) as i32),
         );
         cast::<TaggedObject, TaggedSmi, Smi, Object>(
-            (*(Self::data_const(this) as *const TaggedMember<Object>).offset(slot as isize)).load_object(),
+            (*(Self::data(this) as *const TaggedMember<Object>).offset(slot as isize)).load_object(),
         )
         .value()
     }
@@ -895,7 +893,7 @@ impl ScopeInfo {
     pub unsafe fn module_variables_hashtable(this: *const Self) -> Tagged<NameToIndexHashTable> {
         let slot = data_slot_index(Self::module_variables_hashtable_offset(this));
         cast::<TaggedObject, Tagged<NameToIndexHashTable>, NameToIndexHashTable, Object>(
-            (*(Self::data_const(this) as *const TaggedMember<Object>).offset(slot as isize)).load_object(),
+            (*(Self::data(this) as *const TaggedMember<Object>).offset(slot as isize)).load_object(),
         )
     }
 
@@ -903,22 +901,19 @@ impl ScopeInfo {
     pub unsafe fn dependent_code(this: *const Self) -> Tagged<DependentCode> {
         let slot = data_slot_index(Self::dependent_code_offset(this));
         cast::<TaggedObject, Tagged<DependentCode>, DependentCode, Object>(
-            (*(Self::data_const(this) as *const TaggedMember<Object>).offset(slot as isize)).load_object(),
+            (*(Self::data(this) as *const TaggedMember<Object>).offset(slot as isize)).load_object(),
         )
     }
 }
 
-impl allocation_site::DependentCode for ScopeInfo {
-    #[inline(always)]
-    unsafe fn dependent_code(this: *const Self) -> Tagged<DependentCode> { ScopeInfo::dependent_code(this) }
-}
+rt::forward!(ScopeInfo as DependentCode_2: dependent_code(this: *const Self) -> Tagged<DependentCode> = Self::dependent_code);
 
 impl ScopeInfo {
     #[inline]
     pub unsafe fn set_dependent_code(this: *mut Self, value: Tagged<DependentCode>, mode: WriteBarrierMode) {
         let slot = data_slot_index(Self::dependent_code_offset(this));
         <TaggedMember<Object>>::store_object(
-            (Self::data(this) as *mut TaggedMember<Object>).offset(slot as isize),
+            (Self::data_mut(this) as *mut TaggedMember<Object>).offset(slot as isize),
             this as *mut HeapObject,
             TaggedObject::from_tagged_impl(value.base.base),
             mode,
@@ -928,9 +923,7 @@ impl ScopeInfo {
     #[inline]
     pub unsafe fn unused_parameter_bits(this: *const Self) -> u32 {
         let slot = data_slot_index(Self::unused_parameter_bits_offset(this));
-        Smi::to31_bit_pattern(
-            (*(Self::data_const(this) as *const TaggedMember<Object>).offset(slot as isize)).load_object(),
-        )
+        Smi::to31_bit_pattern((*(Self::data(this) as *const TaggedMember<Object>).offset(slot as isize)).load_object())
     }
 
     /// Zero-initializes all GC-visible tagged slots (4 fixed Smi header fields
@@ -945,7 +938,9 @@ impl ScopeInfo {
         // slots. Matches the GC-visible range of ScopeInfo::BodyDescriptor.
         memset_tagged_slot_base::<CompressedObjectSlot>(
             CompressedObjectSlot::new((this as usize).wrapping_add(offset_of!(Self, parameter_count))).base,
-            TaggedMaybeObject::from_tagged_object(value),
+            TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_object(
+                value,
+            ),
             Self::FIXED_TAGGED_HEADER_SLOT_COUNT.wrapping_add(tail_length) as usize,
         );
     }
@@ -1198,22 +1193,11 @@ impl<ScopeInfoPtr: Copy> LocalNamesRange<ScopeInfoPtr> {
     }
 }
 
+rt::forward!(LocalNamesRangeIterator<DirectHandle<ScopeInfo>> as Construct<DirectHandle<ScopeInfo>>: construct(this: *mut Self, range: *const LocalNamesRange<DirectHandle<ScopeInfo>>, index: InternalIndex) = LocalNamesRangeIterator::<DirectHandle<ScopeInfo>>::construct);
+rt::forward!(LocalNamesRangeIterator<Tagged<ScopeInfo>> as Construct<Tagged<ScopeInfo>>: construct(this: *mut Self, range: *const LocalNamesRange<Tagged<ScopeInfo>>, index: InternalIndex) = LocalNamesRangeIterator::<Tagged<ScopeInfo>>::construct);
+
 pub trait Construct<ScopeInfoPtr>: Sized {
     unsafe fn construct(this: *mut Self, range: *const LocalNamesRange<ScopeInfoPtr>, index: InternalIndex);
-}
-
-impl Construct<DirectHandle<ScopeInfo>> for LocalNamesRangeIterator<DirectHandle<ScopeInfo>> {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self, range: *const LocalNamesRange<DirectHandle<ScopeInfo>>, index: InternalIndex) {
-        LocalNamesRangeIterator::<DirectHandle<ScopeInfo>>::construct(this, range, index)
-    }
-}
-
-impl Construct<Tagged<ScopeInfo>> for LocalNamesRangeIterator<Tagged<ScopeInfo>> {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self, range: *const LocalNamesRange<Tagged<ScopeInfo>>, index: InternalIndex) {
-        LocalNamesRangeIterator::<Tagged<ScopeInfo>>::construct(this, range, index)
-    }
 }
 
 impl ScopeInfo {
@@ -1225,7 +1209,7 @@ impl ScopeInfo {
     #[inline]
     pub unsafe fn iterate_local_names_tagged(
         scope_info: Tagged<Self>,
-        no_gc: PerThreadAssertScopeEmpty<false>,
+        no_gc: DisallowGarbageCollection,
     ) -> LocalNamesRange<Tagged<Self>> {
         LocalNamesRange::<Tagged<Self>>::new(scope_info)
     }
@@ -1375,18 +1359,7 @@ impl ScopeInfo {
         }
         true
     }
-}
 
-pub trait Create<IsolateT>: Sized {
-    unsafe fn create(
-        isolate: *mut IsolateT,
-        zone: *mut Zone,
-        scope: *mut Scope,
-        outer_scope: MaybeDirectHandle<ScopeInfo>,
-    ) -> Handle<ScopeInfo>;
-}
-
-impl ScopeInfo {
     pub unsafe fn create_isolate(
         isolate: *mut Isolate,
         zone: *mut Zone,
@@ -1401,8 +1374,8 @@ impl ScopeInfo {
         // slot index indicates at which offset a particular scope starts in the
         // parent declaration scope.
         let range = Scope::locals(scope);
-        let mut begin = <ThreadedListBase<Variable>>::begin(range);
-        let end = <ThreadedListBase<Variable>>::end(range);
+        let mut begin = <ThreadedListBase<Variable>>::begin_mut(range);
+        let end = <ThreadedListBase<Variable>>::end_mut(range);
         while !begin.eq(end) {
             let var = *<ThreadedListBaseIterator<Variable>>::deref(&raw mut begin);
             match Variable::location(var) {
@@ -1419,9 +1392,9 @@ impl ScopeInfo {
         // Determine use and location of the "this" binding if it is present.
         let mut receiver_info = VariableAllocationInfo::NONE;
         if Scope::is_declaration_scope(scope)
-            && DeclarationScope::has_this_declaration(Scope::as_declaration_scope(scope))
+            && DeclarationScope::has_this_declaration(Scope::as_declaration_scope_mut(scope))
         {
-            let var = DeclarationScope::receiver(Scope::as_declaration_scope(scope));
+            let var = DeclarationScope::receiver(Scope::as_declaration_scope_mut(scope));
             if !Variable::is_used(var) {
                 receiver_info = VariableAllocationInfo::UNUSED;
             } else if Variable::is_context_slot(var) {
@@ -1437,14 +1410,14 @@ impl ScopeInfo {
         // in the scope info object.
         let has_inlined_local_names = context_local_count < SCOPE_INFO_MAX_INLINED_LOCAL_NAMES_SIZE;
         let allocates_arguments = Scope::is_function_scope(scope)
-            && !DeclarationScope::arguments(Scope::as_declaration_scope(scope)).is_null();
+            && !DeclarationScope::arguments(Scope::as_declaration_scope_mut(scope)).is_null();
         // TODO(cbruni): Don't always waste a field for the inferred name.
         let has_inferred_function_name = Scope::is_function_scope(scope);
         // Determine use and location of the function variable if it is present.
         let mut function_name_info = VariableAllocationInfo::NONE;
         if Scope::is_function_scope(scope) {
-            if !DeclarationScope::function_var(Scope::as_declaration_scope(scope)).is_null() {
-                let var = DeclarationScope::function_var(Scope::as_declaration_scope(scope));
+            if !DeclarationScope::function_var(Scope::as_declaration_scope_mut(scope)).is_null() {
+                let var = DeclarationScope::function_var(Scope::as_declaration_scope_mut(scope));
                 if !Variable::is_used(var) {
                     function_name_info = VariableAllocationInfo::UNUSED;
                 } else if Variable::is_context_slot(var) {
@@ -1463,19 +1436,19 @@ impl ScopeInfo {
             function_name_info = VariableAllocationInfo::NONE;
         }
         let has_brand: bool = if Scope::is_class_scope(scope) {
-            !ClassScope::brand(Scope::as_class_scope(scope)).is_null()
+            !ClassScope::brand(Scope::as_class_scope_mut(scope)).is_null()
         } else {
             Scope::is_constructor_scope(scope)
-                && DeclarationScope::class_scope_has_private_brand(Scope::as_declaration_scope(scope))
+                && DeclarationScope::class_scope_has_private_brand(Scope::as_declaration_scope_mut(scope))
         };
         let should_save_class_variable: bool = if Scope::is_class_scope(scope) {
-            ClassScope::should_save_class_variable(Scope::as_class_scope(scope))
+            ClassScope::should_save_class_variable(Scope::as_class_scope_mut(scope))
         } else {
             false
         };
         let has_function_name = !matches!(function_name_info, VariableAllocationInfo::NONE);
         let parameter_count: i32 = if Scope::is_declaration_scope(scope) {
-            DeclarationScope::num_parameters(Scope::as_declaration_scope(scope))
+            DeclarationScope::num_parameters(Scope::as_declaration_scope_mut(scope))
         } else {
             0
         };
@@ -1485,15 +1458,15 @@ impl ScopeInfo {
             module_info = SourceTextModuleInfo::make::<Isolate, Factory>(
                 isolate,
                 zone,
-                ModuleScope::module(Scope::as_module_scope(scope)),
+                ModuleScope::module(Scope::as_module_scope_mut(scope)),
             );
         }
         let mut function_kind = FunctionKind::NormalFunction;
         let mut sloppy_eval_can_extend_vars = false;
         if Scope::is_declaration_scope(scope) {
-            function_kind = DeclarationScope::function_kind(Scope::as_declaration_scope(scope));
+            function_kind = DeclarationScope::function_kind(Scope::as_declaration_scope_mut(scope));
             sloppy_eval_can_extend_vars =
-                DeclarationScope::sloppy_eval_can_extend_vars(Scope::as_declaration_scope(scope));
+                DeclarationScope::sloppy_eval_can_extend_vars(Scope::as_declaration_scope_mut(scope));
         }
         let local_names_container_size: i32 = if has_inlined_local_names { context_local_count } else { 1 };
         let has_dependent_code = sloppy_eval_can_extend_vars as i32;
@@ -1542,14 +1515,14 @@ impl ScopeInfo {
         );
         let mut index: i32 = 0;
         {
-            let no_gc = PerThreadAssertScopeEmpty::<false>::new();
+            let no_gc = DisallowGarbageCollection::new();
             let scope_info = scope_info_handle.deref();
             let mut mode = rt::room!(WriteBarrierModeScope);
             HeapObject::get_write_barrier_mode(&raw mut mode, scope_info.arrow() as *mut HeapObject, no_gc);
             let _mode = rt::guard(&raw mut mode);
             let mut has_simple_parameters = false;
             if Scope::is_function_scope(scope) {
-                let function_scope = Scope::as_declaration_scope(scope);
+                let function_scope = Scope::as_declaration_scope_mut(scope);
                 has_simple_parameters = DeclarationScope::has_simple_parameters(function_scope);
             }
             // Encode the flags.
@@ -1598,8 +1571,8 @@ impl ScopeInfo {
             let mut module_var_entry = Self::module_variables_index(scope_info.arrow());
             let mut module_var_number: i32 = 0;
             let range_2 = Scope::locals(scope);
-            let mut begin_2 = <ThreadedListBase<Variable>>::begin(range_2);
-            let end_2 = <ThreadedListBase<Variable>>::end(range_2);
+            let mut begin_2 = <ThreadedListBase<Variable>>::begin_mut(range_2);
+            let end_2 = <ThreadedListBase<Variable>>::end_mut(range_2);
             while !begin_2.eq(end_2) {
                 let var = *<ThreadedListBaseIterator<Variable>>::deref(&raw mut begin_2);
                 match Variable::location(var) {
@@ -1607,30 +1580,28 @@ impl ScopeInfo {
                         // Due to duplicate parameters, context locals aren't guaranteed to
                         // come in order.
                         let local_index = Variable::index(var).wrapping_sub(Scope::context_header_length(scope));
-                        let mut info = BitFieldVariableMode0U32::encode_variable_mode_0(Variable::mode(var))
-                            | BitFieldInitializationFlag4::encode_initialization_flag(Variable::initialization_flag(
-                                var,
-                            ))
-                            | BitFieldMaybeAssignedFlag5::encode_maybe_assigned_flag_5(Variable::maybe_assigned(var))
-                            | BitFieldBool6U32::encode_bool::<{ BIT_FIELD_SHIFT_6 }>(false)
-                            | BitFieldIsStaticFlag23::encode_is_static_flag(Variable::is_static_flag(var));
+                        let mut info = <BitField<VariableMode, 0, 4>>::encode(Variable::mode(var))
+                            | <BitField<InitializationFlag, 4, 1>>::encode(Variable::initialization_flag(var))
+                            | <BitField<MaybeAssignedFlag, 5, 1>>::encode(Variable::maybe_assigned(var))
+                            | <BitField<bool, 6, 1>>::encode::<{ BIT_FIELD_SHIFT_6 }>(false)
+                            | <BitField<IsStaticFlag, 23, 1>>::encode(Variable::is_static_flag(var));
                         let position = Variable::initializer_position(var);
                         if position != NO_SOURCE_POSITION {
                             let mut relative_position = position.wrapping_sub(Scope::start_position(scope)).max(0);
-                            if relative_position >= BitFieldU32_7_16::MAX as i32 {
-                                relative_position = BitFieldU32_7_16::MAX as i32;
+                            if relative_position >= BitField::<u32, 7, 16, u32>::MAX as i32 {
+                                relative_position = BitField::<u32, 7, 16, u32>::MAX as i32;
                             }
-                            info = BitFieldU32_7_16::update_u32_u32::<
-                                { BitFieldU32_7_16::MASK_U32 },
-                                { BitFieldU32_7_16::MAX },
+                            info = BitField::<u32, 7, 16, u32>::update_u32::<
+                                { BitField::<u32, 7, 16, u32>::MASK_U32 },
+                                { BitField::<u32, 7, 16, u32>::MAX },
                                 { BIT_FIELD_SHIFT_7 },
                             >(info, relative_position as u32);
                         } else {
-                            info = BitFieldU32_7_16::update_u32_u32::<
-                                { BitFieldU32_7_16::MASK_U32 },
-                                { BitFieldU32_7_16::MAX },
+                            info = BitField::<u32, 7, 16, u32>::update_u32::<
+                                { BitField::<u32, 7, 16, u32>::MASK_U32 },
+                                { BitField::<u32, 7, 16, u32>::MAX },
                                 { BIT_FIELD_SHIFT_7 },
-                            >(info, BitFieldU32_7_16::MAX);
+                            >(info, BitField::<u32, 7, 16, u32>::MAX);
                         }
                         if has_inlined_local_names {
                             Self::set_object(
@@ -1667,30 +1638,28 @@ impl ScopeInfo {
                                 .wrapping_add((offset_of!(ModuleVariableInfo, index) / TAGGED_SIZE as usize) as i32),
                             Smi::from_int(Variable::index(var)),
                         );
-                        let mut properties = BitFieldVariableMode0U32::encode_variable_mode_0(Variable::mode(var))
-                            | BitFieldInitializationFlag4::encode_initialization_flag(Variable::initialization_flag(
-                                var,
-                            ))
-                            | BitFieldMaybeAssignedFlag5::encode_maybe_assigned_flag_5(Variable::maybe_assigned(var))
-                            | BitFieldBool6U32::encode_bool::<{ BIT_FIELD_SHIFT_6 }>(false)
-                            | BitFieldIsStaticFlag23::encode_is_static_flag(Variable::is_static_flag(var));
+                        let mut properties = <BitField<VariableMode, 0, 4>>::encode(Variable::mode(var))
+                            | <BitField<InitializationFlag, 4, 1>>::encode(Variable::initialization_flag(var))
+                            | <BitField<MaybeAssignedFlag, 5, 1>>::encode(Variable::maybe_assigned(var))
+                            | <BitField<bool, 6, 1>>::encode::<{ BIT_FIELD_SHIFT_6 }>(false)
+                            | <BitField<IsStaticFlag, 23, 1>>::encode(Variable::is_static_flag(var));
                         let position = Variable::initializer_position(var);
                         if position != NO_SOURCE_POSITION {
                             let mut relative_position = position.wrapping_sub(Scope::start_position(scope)).max(0);
-                            if relative_position >= BitFieldU32_7_16::MAX as i32 {
-                                relative_position = BitFieldU32_7_16::MAX as i32;
+                            if relative_position >= BitField::<u32, 7, 16, u32>::MAX as i32 {
+                                relative_position = BitField::<u32, 7, 16, u32>::MAX as i32;
                             }
-                            properties = BitFieldU32_7_16::update_u32_u32::<
-                                { BitFieldU32_7_16::MASK_U32 },
-                                { BitFieldU32_7_16::MAX },
+                            properties = BitField::<u32, 7, 16, u32>::update_u32::<
+                                { BitField::<u32, 7, 16, u32>::MASK_U32 },
+                                { BitField::<u32, 7, 16, u32>::MAX },
                                 { BIT_FIELD_SHIFT_7 },
                             >(properties, relative_position as u32);
                         } else {
-                            properties = BitFieldU32_7_16::update_u32_u32::<
-                                { BitFieldU32_7_16::MASK_U32 },
-                                { BitFieldU32_7_16::MAX },
+                            properties = BitField::<u32, 7, 16, u32>::update_u32::<
+                                { BitField::<u32, 7, 16, u32>::MASK_U32 },
+                                { BitField::<u32, 7, 16, u32>::MAX },
                                 { BIT_FIELD_SHIFT_7 },
-                            >(properties, BitFieldU32_7_16::MAX);
+                            >(properties, BitField::<u32, 7, 16, u32>::MAX);
                         }
                         Self::set(
                             scope_info.arrow(),
@@ -1725,20 +1694,21 @@ impl ScopeInfo {
                 // context slot. All lower parameters will only be available on the stack
                 // through the arguments object.
                 for i in 0..parameter_count {
-                    let parameter = DeclarationScope::parameter(Scope::as_declaration_scope(scope), i);
+                    let parameter = DeclarationScope::parameter(Scope::as_declaration_scope_mut(scope), i);
                     if !matches!(Variable::location(parameter), VariableLocation::CONTEXT) {
                         continue;
                     }
                     let param_index = Variable::index(parameter).wrapping_sub(Scope::context_header_length(scope));
                     let info_index = context_local_info_base.wrapping_add(param_index);
                     let mut info = Smi::to_int(Self::get(scope_info.arrow(), info_index));
-                    info = BitFieldBool6U32::update::<{ BitFieldBool6U32::MASK_BOOL }, { BIT_FIELD_SHIFT_6 }, 0>(
-                        info as u32,
-                        true,
-                    ) as i32;
-                    info = BitFieldU32_7_16::update_u32_u32::<
-                        { BitFieldU32_7_16::MASK_U32 },
-                        { BitFieldU32_7_16::MAX },
+                    info = <BitField<bool, 6, 1>>::update::<
+                        { <BitField<bool, 6, 1>>::MASK_BOOL },
+                        { BIT_FIELD_SHIFT_6 },
+                        0,
+                    >(info as u32, true) as i32;
+                    info = BitField::<u32, 7, 16, u32>::update_u32::<
+                        { BitField::<u32, 7, 16, u32>::MASK_U32 },
+                        { BitField::<u32, 7, 16, u32>::MAX },
                         { BIT_FIELD_SHIFT_7 },
                     >(info as u32, i as u32) as i32;
                     Self::set(scope_info.arrow(), info_index, Smi::from_int(info));
@@ -1749,7 +1719,7 @@ impl ScopeInfo {
             // If the scope is a class scope and has used static private methods,
             // save context slot index if locals are inlined, otherwise save the name.
             if should_save_class_variable {
-                let class_variable = ClassScope::class_variable(Scope::as_class_scope(scope));
+                let class_variable = ClassScope::class_variable(Scope::as_class_scope_mut(scope));
                 if has_inlined_local_names {
                     Self::set(scope_info.arrow(), index, Smi::from_int(Variable::index(class_variable)));
                     index = index.wrapping_add(1);
@@ -1765,7 +1735,7 @@ impl ScopeInfo {
             }
             // If present, add the function variable name and its index.
             if has_function_name {
-                let var = DeclarationScope::function_var(Scope::as_declaration_scope(scope));
+                let var = DeclarationScope::function_var(Scope::as_declaration_scope_mut(scope));
                 let mut var_index: i32 = -1;
                 let mut name = TaggedObject::from_tagged_impl(Smi::zero().base);
                 if !var.is_null() {
@@ -1824,7 +1794,7 @@ impl ScopeInfo {
             }
             if Scope::is_function_scope(scope) {
                 let mut unused_parameter_bits: u32 = 0;
-                let func_scope = Scope::as_declaration_scope(scope);
+                let func_scope = Scope::as_declaration_scope_mut(scope);
                 let count = DeclarationScope::num_parameters(func_scope).min(31);
                 for i in 0..count {
                     let unused = !Variable::is_used(DeclarationScope::parameter(func_scope, i));
@@ -1851,8 +1821,8 @@ impl ScopeInfo {
         // slot index indicates at which offset a particular scope starts in the
         // parent declaration scope.
         let range = Scope::locals(scope);
-        let mut begin = <ThreadedListBase<Variable>>::begin(range);
-        let end = <ThreadedListBase<Variable>>::end(range);
+        let mut begin = <ThreadedListBase<Variable>>::begin_mut(range);
+        let end = <ThreadedListBase<Variable>>::end_mut(range);
         while !begin.eq(end) {
             let var = *<ThreadedListBaseIterator<Variable>>::deref(&raw mut begin);
             match Variable::location(var) {
@@ -1869,9 +1839,9 @@ impl ScopeInfo {
         // Determine use and location of the "this" binding if it is present.
         let mut receiver_info = VariableAllocationInfo::NONE;
         if Scope::is_declaration_scope(scope)
-            && DeclarationScope::has_this_declaration(Scope::as_declaration_scope(scope))
+            && DeclarationScope::has_this_declaration(Scope::as_declaration_scope_mut(scope))
         {
-            let var = DeclarationScope::receiver(Scope::as_declaration_scope(scope));
+            let var = DeclarationScope::receiver(Scope::as_declaration_scope_mut(scope));
             if !Variable::is_used(var) {
                 receiver_info = VariableAllocationInfo::UNUSED;
             } else if Variable::is_context_slot(var) {
@@ -1887,14 +1857,14 @@ impl ScopeInfo {
         // in the scope info object.
         let has_inlined_local_names = context_local_count < SCOPE_INFO_MAX_INLINED_LOCAL_NAMES_SIZE;
         let allocates_arguments = Scope::is_function_scope(scope)
-            && !DeclarationScope::arguments(Scope::as_declaration_scope(scope)).is_null();
+            && !DeclarationScope::arguments(Scope::as_declaration_scope_mut(scope)).is_null();
         // TODO(cbruni): Don't always waste a field for the inferred name.
         let has_inferred_function_name = Scope::is_function_scope(scope);
         // Determine use and location of the function variable if it is present.
         let mut function_name_info = VariableAllocationInfo::NONE;
         if Scope::is_function_scope(scope) {
-            if !DeclarationScope::function_var(Scope::as_declaration_scope(scope)).is_null() {
-                let var = DeclarationScope::function_var(Scope::as_declaration_scope(scope));
+            if !DeclarationScope::function_var(Scope::as_declaration_scope_mut(scope)).is_null() {
+                let var = DeclarationScope::function_var(Scope::as_declaration_scope_mut(scope));
                 if !Variable::is_used(var) {
                     function_name_info = VariableAllocationInfo::UNUSED;
                 } else if Variable::is_context_slot(var) {
@@ -1913,19 +1883,19 @@ impl ScopeInfo {
             function_name_info = VariableAllocationInfo::NONE;
         }
         let has_brand: bool = if Scope::is_class_scope(scope) {
-            !ClassScope::brand(Scope::as_class_scope(scope)).is_null()
+            !ClassScope::brand(Scope::as_class_scope_mut(scope)).is_null()
         } else {
             Scope::is_constructor_scope(scope)
-                && DeclarationScope::class_scope_has_private_brand(Scope::as_declaration_scope(scope))
+                && DeclarationScope::class_scope_has_private_brand(Scope::as_declaration_scope_mut(scope))
         };
         let should_save_class_variable: bool = if Scope::is_class_scope(scope) {
-            ClassScope::should_save_class_variable(Scope::as_class_scope(scope))
+            ClassScope::should_save_class_variable(Scope::as_class_scope_mut(scope))
         } else {
             false
         };
         let has_function_name = !matches!(function_name_info, VariableAllocationInfo::NONE);
         let parameter_count: i32 = if Scope::is_declaration_scope(scope) {
-            DeclarationScope::num_parameters(Scope::as_declaration_scope(scope))
+            DeclarationScope::num_parameters(Scope::as_declaration_scope_mut(scope))
         } else {
             0
         };
@@ -1935,15 +1905,15 @@ impl ScopeInfo {
             module_info = SourceTextModuleInfo::make::<LocalIsolate, LocalFactory>(
                 isolate,
                 zone,
-                ModuleScope::module(Scope::as_module_scope(scope)),
+                ModuleScope::module(Scope::as_module_scope_mut(scope)),
             );
         }
         let mut function_kind = FunctionKind::NormalFunction;
         let mut sloppy_eval_can_extend_vars = false;
         if Scope::is_declaration_scope(scope) {
-            function_kind = DeclarationScope::function_kind(Scope::as_declaration_scope(scope));
+            function_kind = DeclarationScope::function_kind(Scope::as_declaration_scope_mut(scope));
             sloppy_eval_can_extend_vars =
-                DeclarationScope::sloppy_eval_can_extend_vars(Scope::as_declaration_scope(scope));
+                DeclarationScope::sloppy_eval_can_extend_vars(Scope::as_declaration_scope_mut(scope));
         }
         let local_names_container_size: i32 = if has_inlined_local_names { context_local_count } else { 1 };
         let has_dependent_code = sloppy_eval_can_extend_vars as i32;
@@ -1992,14 +1962,14 @@ impl ScopeInfo {
         );
         let mut index: i32 = 0;
         {
-            let no_gc = PerThreadAssertScopeEmpty::<false>::new();
+            let no_gc = DisallowGarbageCollection::new();
             let scope_info = scope_info_handle.deref();
             let mut mode = rt::room!(WriteBarrierModeScope);
             HeapObject::get_write_barrier_mode(&raw mut mode, scope_info.arrow() as *mut HeapObject, no_gc);
             let _mode = rt::guard(&raw mut mode);
             let mut has_simple_parameters = false;
             if Scope::is_function_scope(scope) {
-                let function_scope = Scope::as_declaration_scope(scope);
+                let function_scope = Scope::as_declaration_scope_mut(scope);
                 has_simple_parameters = DeclarationScope::has_simple_parameters(function_scope);
             }
             // Encode the flags.
@@ -2048,8 +2018,8 @@ impl ScopeInfo {
             let mut module_var_entry = Self::module_variables_index(scope_info.arrow());
             let mut module_var_number: i32 = 0;
             let range_2 = Scope::locals(scope);
-            let mut begin_2 = <ThreadedListBase<Variable>>::begin(range_2);
-            let end_2 = <ThreadedListBase<Variable>>::end(range_2);
+            let mut begin_2 = <ThreadedListBase<Variable>>::begin_mut(range_2);
+            let end_2 = <ThreadedListBase<Variable>>::end_mut(range_2);
             while !begin_2.eq(end_2) {
                 let var = *<ThreadedListBaseIterator<Variable>>::deref(&raw mut begin_2);
                 match Variable::location(var) {
@@ -2057,30 +2027,28 @@ impl ScopeInfo {
                         // Due to duplicate parameters, context locals aren't guaranteed to
                         // come in order.
                         let local_index = Variable::index(var).wrapping_sub(Scope::context_header_length(scope));
-                        let mut info = BitFieldVariableMode0U32::encode_variable_mode_0(Variable::mode(var))
-                            | BitFieldInitializationFlag4::encode_initialization_flag(Variable::initialization_flag(
-                                var,
-                            ))
-                            | BitFieldMaybeAssignedFlag5::encode_maybe_assigned_flag_5(Variable::maybe_assigned(var))
-                            | BitFieldBool6U32::encode_bool::<{ BIT_FIELD_SHIFT_6 }>(false)
-                            | BitFieldIsStaticFlag23::encode_is_static_flag(Variable::is_static_flag(var));
+                        let mut info = <BitField<VariableMode, 0, 4>>::encode(Variable::mode(var))
+                            | <BitField<InitializationFlag, 4, 1>>::encode(Variable::initialization_flag(var))
+                            | <BitField<MaybeAssignedFlag, 5, 1>>::encode(Variable::maybe_assigned(var))
+                            | <BitField<bool, 6, 1>>::encode::<{ BIT_FIELD_SHIFT_6 }>(false)
+                            | <BitField<IsStaticFlag, 23, 1>>::encode(Variable::is_static_flag(var));
                         let position = Variable::initializer_position(var);
                         if position != NO_SOURCE_POSITION {
                             let mut relative_position = position.wrapping_sub(Scope::start_position(scope)).max(0);
-                            if relative_position >= BitFieldU32_7_16::MAX as i32 {
-                                relative_position = BitFieldU32_7_16::MAX as i32;
+                            if relative_position >= BitField::<u32, 7, 16, u32>::MAX as i32 {
+                                relative_position = BitField::<u32, 7, 16, u32>::MAX as i32;
                             }
-                            info = BitFieldU32_7_16::update_u32_u32::<
-                                { BitFieldU32_7_16::MASK_U32 },
-                                { BitFieldU32_7_16::MAX },
+                            info = BitField::<u32, 7, 16, u32>::update_u32::<
+                                { BitField::<u32, 7, 16, u32>::MASK_U32 },
+                                { BitField::<u32, 7, 16, u32>::MAX },
                                 { BIT_FIELD_SHIFT_7 },
                             >(info, relative_position as u32);
                         } else {
-                            info = BitFieldU32_7_16::update_u32_u32::<
-                                { BitFieldU32_7_16::MASK_U32 },
-                                { BitFieldU32_7_16::MAX },
+                            info = BitField::<u32, 7, 16, u32>::update_u32::<
+                                { BitField::<u32, 7, 16, u32>::MASK_U32 },
+                                { BitField::<u32, 7, 16, u32>::MAX },
                                 { BIT_FIELD_SHIFT_7 },
-                            >(info, BitFieldU32_7_16::MAX);
+                            >(info, BitField::<u32, 7, 16, u32>::MAX);
                         }
                         if has_inlined_local_names {
                             Self::set_object(
@@ -2117,30 +2085,28 @@ impl ScopeInfo {
                                 .wrapping_add((offset_of!(ModuleVariableInfo, index) / TAGGED_SIZE as usize) as i32),
                             Smi::from_int(Variable::index(var)),
                         );
-                        let mut properties = BitFieldVariableMode0U32::encode_variable_mode_0(Variable::mode(var))
-                            | BitFieldInitializationFlag4::encode_initialization_flag(Variable::initialization_flag(
-                                var,
-                            ))
-                            | BitFieldMaybeAssignedFlag5::encode_maybe_assigned_flag_5(Variable::maybe_assigned(var))
-                            | BitFieldBool6U32::encode_bool::<{ BIT_FIELD_SHIFT_6 }>(false)
-                            | BitFieldIsStaticFlag23::encode_is_static_flag(Variable::is_static_flag(var));
+                        let mut properties = <BitField<VariableMode, 0, 4>>::encode(Variable::mode(var))
+                            | <BitField<InitializationFlag, 4, 1>>::encode(Variable::initialization_flag(var))
+                            | <BitField<MaybeAssignedFlag, 5, 1>>::encode(Variable::maybe_assigned(var))
+                            | <BitField<bool, 6, 1>>::encode::<{ BIT_FIELD_SHIFT_6 }>(false)
+                            | <BitField<IsStaticFlag, 23, 1>>::encode(Variable::is_static_flag(var));
                         let position = Variable::initializer_position(var);
                         if position != NO_SOURCE_POSITION {
                             let mut relative_position = position.wrapping_sub(Scope::start_position(scope)).max(0);
-                            if relative_position >= BitFieldU32_7_16::MAX as i32 {
-                                relative_position = BitFieldU32_7_16::MAX as i32;
+                            if relative_position >= BitField::<u32, 7, 16, u32>::MAX as i32 {
+                                relative_position = BitField::<u32, 7, 16, u32>::MAX as i32;
                             }
-                            properties = BitFieldU32_7_16::update_u32_u32::<
-                                { BitFieldU32_7_16::MASK_U32 },
-                                { BitFieldU32_7_16::MAX },
+                            properties = BitField::<u32, 7, 16, u32>::update_u32::<
+                                { BitField::<u32, 7, 16, u32>::MASK_U32 },
+                                { BitField::<u32, 7, 16, u32>::MAX },
                                 { BIT_FIELD_SHIFT_7 },
                             >(properties, relative_position as u32);
                         } else {
-                            properties = BitFieldU32_7_16::update_u32_u32::<
-                                { BitFieldU32_7_16::MASK_U32 },
-                                { BitFieldU32_7_16::MAX },
+                            properties = BitField::<u32, 7, 16, u32>::update_u32::<
+                                { BitField::<u32, 7, 16, u32>::MASK_U32 },
+                                { BitField::<u32, 7, 16, u32>::MAX },
                                 { BIT_FIELD_SHIFT_7 },
-                            >(properties, BitFieldU32_7_16::MAX);
+                            >(properties, BitField::<u32, 7, 16, u32>::MAX);
                         }
                         Self::set(
                             scope_info.arrow(),
@@ -2175,20 +2141,21 @@ impl ScopeInfo {
                 // context slot. All lower parameters will only be available on the stack
                 // through the arguments object.
                 for i in 0..parameter_count {
-                    let parameter = DeclarationScope::parameter(Scope::as_declaration_scope(scope), i);
+                    let parameter = DeclarationScope::parameter(Scope::as_declaration_scope_mut(scope), i);
                     if !matches!(Variable::location(parameter), VariableLocation::CONTEXT) {
                         continue;
                     }
                     let param_index = Variable::index(parameter).wrapping_sub(Scope::context_header_length(scope));
                     let info_index = context_local_info_base.wrapping_add(param_index);
                     let mut info = Smi::to_int(Self::get(scope_info.arrow(), info_index));
-                    info = BitFieldBool6U32::update::<{ BitFieldBool6U32::MASK_BOOL }, { BIT_FIELD_SHIFT_6 }, 0>(
-                        info as u32,
-                        true,
-                    ) as i32;
-                    info = BitFieldU32_7_16::update_u32_u32::<
-                        { BitFieldU32_7_16::MASK_U32 },
-                        { BitFieldU32_7_16::MAX },
+                    info = <BitField<bool, 6, 1>>::update::<
+                        { <BitField<bool, 6, 1>>::MASK_BOOL },
+                        { BIT_FIELD_SHIFT_6 },
+                        0,
+                    >(info as u32, true) as i32;
+                    info = BitField::<u32, 7, 16, u32>::update_u32::<
+                        { BitField::<u32, 7, 16, u32>::MASK_U32 },
+                        { BitField::<u32, 7, 16, u32>::MAX },
                         { BIT_FIELD_SHIFT_7 },
                     >(info as u32, i as u32) as i32;
                     Self::set(scope_info.arrow(), info_index, Smi::from_int(info));
@@ -2199,7 +2166,7 @@ impl ScopeInfo {
             // If the scope is a class scope and has used static private methods,
             // save context slot index if locals are inlined, otherwise save the name.
             if should_save_class_variable {
-                let class_variable = ClassScope::class_variable(Scope::as_class_scope(scope));
+                let class_variable = ClassScope::class_variable(Scope::as_class_scope_mut(scope));
                 if has_inlined_local_names {
                     Self::set(scope_info.arrow(), index, Smi::from_int(Variable::index(class_variable)));
                     index = index.wrapping_add(1);
@@ -2215,7 +2182,7 @@ impl ScopeInfo {
             }
             // If present, add the function variable name and its index.
             if has_function_name {
-                let var = DeclarationScope::function_var(Scope::as_declaration_scope(scope));
+                let var = DeclarationScope::function_var(Scope::as_declaration_scope_mut(scope));
                 let mut var_index: i32 = -1;
                 let mut name = TaggedObject::from_tagged_impl(Smi::zero().base);
                 if !var.is_null() {
@@ -2274,7 +2241,7 @@ impl ScopeInfo {
             }
             if Scope::is_function_scope(scope) {
                 let mut unused_parameter_bits: u32 = 0;
-                let func_scope = Scope::as_declaration_scope(scope);
+                let func_scope = Scope::as_declaration_scope_mut(scope);
                 let count = DeclarationScope::num_parameters(func_scope).min(31);
                 for i in 0..count {
                     let unused = !Variable::is_used(DeclarationScope::parameter(func_scope, i));
@@ -2288,29 +2255,8 @@ impl ScopeInfo {
     }
 }
 
-impl Create<Isolate> for ScopeInfo {
-    #[inline(always)]
-    unsafe fn create(
-        isolate: *mut Isolate,
-        zone: *mut Zone,
-        scope: *mut Scope,
-        outer_scope: MaybeDirectHandle<ScopeInfo>,
-    ) -> Handle<ScopeInfo> {
-        ScopeInfo::create_isolate(isolate, zone, scope, outer_scope)
-    }
-}
-
-impl Create<LocalIsolate> for ScopeInfo {
-    #[inline(always)]
-    unsafe fn create(
-        isolate: *mut LocalIsolate,
-        zone: *mut Zone,
-        scope: *mut Scope,
-        outer_scope: MaybeDirectHandle<ScopeInfo>,
-    ) -> Handle<ScopeInfo> {
-        ScopeInfo::create_local_isolate(isolate, zone, scope, outer_scope)
-    }
-}
+rt::forward!(ScopeInfo as Create<Isolate>: create(isolate: *mut Isolate, zone: *mut Zone, scope: *mut Scope, outer_scope: MaybeDirectHandle<ScopeInfo>) -> Handle<ScopeInfo> = Self::create_isolate);
+rt::forward!(ScopeInfo as Create<LocalIsolate>: create(isolate: *mut LocalIsolate, zone: *mut Zone, scope: *mut Scope, outer_scope: MaybeDirectHandle<ScopeInfo>) -> Handle<ScopeInfo> = Self::create_local_isolate);
 
 impl ScopeInfo {
     pub unsafe fn create_for_with_scope(
@@ -2371,7 +2317,7 @@ impl ScopeInfo {
 
     pub unsafe fn create_for_empty_function(isolate: *mut Isolate) -> DirectHandle<Self> {
         let scope_info = Self::create_for_bootstrapping(isolate, BootstrappingType::Function);
-        if (*V8_FLAGS.p()).function_context_cells.to_bool() {
+        if V8_FLAGS.function_context_cells.to_bool() {
             // An empty function scope will set the has_context_cells flag, since it is
             // set to true for all function scopes with the number of context locals (in
             // this case zero) below the threshold
@@ -2503,14 +2449,14 @@ impl ScopeInfo {
 
     pub unsafe fn get(this: *const Self, index: i32) -> TaggedObject {
         <TaggedMember<Object>>::relaxed_load::<TaggedObject>(
-            (Self::data_const(this) as *const TaggedMember<Object>).offset(index as isize),
+            (Self::data(this) as *const TaggedMember<Object>).offset(index as isize),
         )
     }
 
     /// Setter that doesn't need write barrier.
     pub unsafe fn set(this: *mut Self, index: i32, value: TaggedSmi) {
         <TaggedMember<Object>>::relaxed_store::<TaggedObject>(
-            (Self::data(this) as *mut TaggedMember<Object>).offset(index as isize),
+            (Self::data_mut(this) as *mut TaggedMember<Object>).offset(index as isize),
             this as *mut HeapObject,
             TaggedObject::from_tagged_impl(value.base),
             WriteBarrierMode::SKIP_WRITE_BARRIER,
@@ -2520,7 +2466,7 @@ impl ScopeInfo {
     /// Setter with explicit barrier mode.
     pub unsafe fn set_object(this: *mut Self, index: i32, value: TaggedObject, mode: WriteBarrierMode) {
         <TaggedMember<Object>>::relaxed_store::<TaggedObject>(
-            (Self::data(this) as *mut TaggedMember<Object>).offset(index as isize),
+            (Self::data_mut(this) as *mut TaggedMember<Object>).offset(index as isize),
             this as *mut HeapObject,
             value,
             mode,
@@ -2541,8 +2487,8 @@ impl ScopeInfo {
         }
         let dst_slot = Self::raw_field_of_element_at(this, dst_index);
         let src_slot = Self::raw_field_of_element_at(src.arrow(), src_index);
-        Heap::copy_range::<CompressedObjectSlot>(
-            Isolate::heap(isolate),
+        Heap::copy_range_compressed_object_slot(
+            Isolate::heap_mut(isolate),
             TaggedHeapObject::from_heap_object(this as *const HeapObject),
             dst_slot,
             src_slot,
@@ -2743,14 +2689,14 @@ impl ScopeInfo {
         Self::function_name(this).base.base.ne(SharedFunctionInfo::NO_SHARED_NAME_SENTINEL.base)
     }
 
-    pub unsafe fn set_function_name(this: *mut Self, name: TaggedSmiUnionString) {
+    pub unsafe fn set_function_name(this: *mut Self, name: TaggedUnion<Union<Smi, String>, TaggedObject>) {
         Self::set_function_variable_info_name(this, name, WriteBarrierMode::UPDATE_WRITE_BARRIER);
     }
 
     pub unsafe fn set_inferred_function_name(this: *mut Self, name: Tagged<String>) {
         Self::set_inferred_function_name_union(
             this,
-            TaggedStringUnion::from_tagged::<String>(name),
+            <TaggedUnion<Union<String, Undefined>>>::from_tagged::<String>(name),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
     }
@@ -2785,7 +2731,9 @@ impl ScopeInfo {
     /// Return if contexts are allocated for this scope.
     pub unsafe fn has_context(this: *const Self) -> bool { Self::context_length(this) > 0 }
 
-    pub unsafe fn function_name(this: *const Self) -> TaggedSmiUnionString { Self::function_variable_info_name(this) }
+    pub unsafe fn function_name(this: *const Self) -> TaggedUnion<Union<Smi, String>, TaggedObject> {
+        Self::function_variable_info_name(this)
+    }
 
     pub unsafe fn inferred_function_name_2(this: *const Self) -> TaggedObject {
         TaggedObject::from_tagged_impl(Self::inferred_function_name(this).base.base)
@@ -2837,37 +2785,40 @@ impl ScopeInfo {
     /// Return the mode of the given context local.
     pub unsafe fn context_local_mode(this: *const Self, var: i32) -> VariableMode {
         let value = Self::context_local_infos(this, var);
-        BitFieldVariableMode0U32::decode_variable_mode(value as u32)
+        <BitField<VariableMode, 0, 4>>::decode(value as u32)
     }
 
     /// Return whether the given context local variable is static.
     pub unsafe fn context_local_is_static_flag(this: *const Self, var: i32) -> IsStaticFlag {
         let value = Self::context_local_infos(this, var);
-        BitFieldIsStaticFlag23::decode_is_static_flag(value as u32)
+        <BitField<IsStaticFlag, 23, 1>>::decode(value as u32)
     }
 
     /// Return the initialization flag of the given context local.
     pub unsafe fn context_local_init_flag(this: *const Self, var: i32) -> InitializationFlag {
         let value = Self::context_local_infos(this, var);
-        BitFieldInitializationFlag4::decode_initialization_flag(value as u32)
+        <BitField<InitializationFlag, 4, 1>>::decode(value as u32)
     }
 
     pub unsafe fn context_local_is_parameter(this: *const Self, var: i32) -> bool {
         let value = Self::context_local_infos(this, var);
-        BitFieldBool6U32::decode::<{ BitFieldBool6U32::MASK_BOOL }>(value as u32)
+        <BitField<bool, 6, 1>>::decode::<{ <BitField<bool, 6, 1>>::MASK_BOOL }>(value as u32)
     }
 
     pub unsafe fn context_local_parameter_number(this: *const Self, var: i32) -> u32 {
         let value = Self::context_local_infos(this, var);
-        BitFieldU32_7_16::decode_u32_3::<{ BitFieldU32_7_16::MASK_U32 }, { BIT_FIELD_SHIFT_7 }>(value as u32)
+        BitField::<u32, 7, 16, u32>::decode::<{ BitField::<u32, 7, 16, u32>::MASK_U32 }, { BIT_FIELD_SHIFT_7 }>(
+            value as u32,
+        )
     }
 
     pub unsafe fn context_local_initializer_position(this: *const Self, var: i32) -> i32 {
         let value = Self::context_local_infos(this, var);
-        let position =
-            BitFieldU32_7_16::decode_u32_3::<{ BitFieldU32_7_16::MASK_U32 }, { BIT_FIELD_SHIFT_7 }>(value as u32)
-                as i32;
-        if position == BitFieldU32_7_16::MAX as i32 {
+        let position = BitField::<u32, 7, 16, u32>::decode::<
+            { BitField::<u32, 7, 16, u32>::MASK_U32 },
+            { BIT_FIELD_SHIFT_7 },
+        >(value as u32) as i32;
+        if position == BitField::<u32, 7, 16, u32>::MAX as i32 {
             return MAX_INT;
         }
         Self::start_position(this).wrapping_add(position)
@@ -2876,13 +2827,12 @@ impl ScopeInfo {
     /// Return the initialization flag of the given context local.
     pub unsafe fn context_local_maybe_assigned_flag(this: *const Self, var: i32) -> MaybeAssignedFlag {
         let value = Self::context_local_infos(this, var);
-        BitFieldMaybeAssignedFlag5::decode_maybe_assigned_flag(value as u32)
+        <BitField<MaybeAssignedFlag, 5, 1>>::decode(value as u32)
     }
 
     /// Return true if this local was introduced by the compiler, and should not be
     /// exposed to the user in a debugger.
     /// LINT.IfChange(variable_is_synthetic)
-    /// static
     pub unsafe fn variable_is_synthetic(name: Tagged<String>) -> bool {
         // There's currently no flag stored on the ScopeInfo to indicate that a
         // variable is a compiler-introduced temporary. However, to avoid conflict
@@ -3007,7 +2957,7 @@ impl ScopeInfo {
     /// Lookup support for serialized scope info.  Returns the name and index of
     /// the saved class variable in context local slots if scope is a class scope
     /// and it contains static private methods that may be accessed.
-    pub unsafe fn saved_class_variable(this: *const Self) -> PairStringTagged {
+    pub unsafe fn saved_class_variable(this: *const Self) -> pair<Tagged<String>, i32> {
         let class_variable_info = Self::saved_class_variable_info(this);
         if Self::has_inlined_local_names(this) {
             // The saved class variable info corresponds to the context slot index.
@@ -3017,7 +2967,9 @@ impl ScopeInfo {
             make_pair::<Tagged<String>, i32>(name, index)
         } else {
             // The saved class variable info corresponds to the name.
-            let name = cast::<TaggedNameSmi, Tagged<Name>, Name, Union<Name, Smi>>(class_variable_info);
+            let name = cast::<TaggedUnion<Union<Name, Smi>, TaggedObject>, Tagged<Name>, Name, Union<Name, Smi>>(
+                class_variable_info,
+            );
             let table = Self::context_local_names_hashtable(this);
             let index = NameToIndexHashTable::lookup(table.arrow(), name);
             make_pair::<Tagged<String>, i32>(cast::<Tagged<Name>, Tagged<String>, String, Name>(name), index)
@@ -3126,19 +3078,20 @@ impl ScopeInfo {
             *index = Self::module_variables_index_with_i(this, i);
         }
         if !mode.is_null() {
-            *mode = BitFieldVariableMode0U32::decode_variable_mode(properties as u32);
+            *mode = <BitField<VariableMode, 0, 4>>::decode(properties as u32);
         }
         if !init_flag.is_null() {
-            *init_flag = BitFieldInitializationFlag4::decode_initialization_flag(properties as u32);
+            *init_flag = <BitField<InitializationFlag, 4, 1>>::decode(properties as u32);
         }
         if !maybe_assigned_flag.is_null() {
-            *maybe_assigned_flag = BitFieldMaybeAssignedFlag5::decode_maybe_assigned_flag(properties as u32);
+            *maybe_assigned_flag = <BitField<MaybeAssignedFlag, 5, 1>>::decode(properties as u32);
         }
         if !initializer_position.is_null() {
-            let position = BitFieldU32_7_16::decode_u32_3::<{ BitFieldU32_7_16::MASK_U32 }, { BIT_FIELD_SHIFT_7 }>(
-                properties as u32,
-            ) as i32;
-            if position == BitFieldU32_7_16::MAX as i32 {
+            let position = BitField::<u32, 7, 16, u32>::decode::<
+                { BitField::<u32, 7, 16, u32>::MASK_U32 },
+                { BIT_FIELD_SHIFT_7 },
+            >(properties as u32) as i32;
+            if position == BitField::<u32, 7, 16, u32>::MAX as i32 {
                 *initializer_position = MAX_INT;
             } else {
                 *initializer_position = Self::start_position(this).wrapping_add(position);
@@ -3158,7 +3111,7 @@ impl ScopeInfo {
         // Hash ScopeInfo based on its start and end position.
         // Note: Ideally we'd also have the script ID. But since we only use the
         // hash in a debug-evaluate cache, we don't worry too much about collisions.
-        hash_combine_scope_info_flags(
+        hash_combine_i32_4::<ScopeInfoFlags>(
             Self::flags_with_relaxed_load_tag(this, RELAXED_LOAD),
             &Self::start_position(this),
             &Self::end_position(this),
@@ -3166,10 +3119,7 @@ impl ScopeInfo {
     }
 }
 
-pub unsafe fn print_variable_allocation_info(
-    os: *mut basic_ostream,
-    var_info: VariableAllocationInfo,
-) -> *mut basic_ostream {
+pub unsafe fn print_variable_allocation_info(os: *mut ostream, var_info: VariableAllocationInfo) -> *mut ostream {
     match var_info {
         VariableAllocationInfo::NONE => print_str(os, c"NONE".as_ptr()),
         VariableAllocationInfo::STACK => print_str(os, c"STACK".as_ptr()),
@@ -3178,12 +3128,7 @@ pub unsafe fn print_variable_allocation_info(
     }
 }
 
-impl PrintOpcode<VariableAllocationInfo> for *mut basic_ostream {
-    #[inline(always)]
-    unsafe fn print_opcode(os: Self, var_info: VariableAllocationInfo) -> Self {
-        print_variable_allocation_info(os, var_info)
-    }
-}
+rt::forward!(*mut ostream as PrintOpcode<VariableAllocationInfo>: print_opcode(os: Self, var_info: VariableAllocationInfo) -> Self = print_variable_allocation_info);
 
 impl ModuleRequest {
     pub unsafe fn make<IsolateT: Copy, T: Copy>(
@@ -3197,8 +3142,8 @@ impl ModuleRequest {
         DirectHandle<Self>: IndirectHandle<IsolateT, Self>,
         T: AllocateRaw,
         FactoryBase<T>: factory_base::ReadOnlyRoots + factory_base::Isolate<IsolateT>,
-        *const Self: DirectHandle_3<IsolateT, Self>,
-        IsolateT: isolate::Factory<T>,
+        *const Self: factory_base::DirectHandle<IsolateT, Self>,
+        IsolateT: ast_value_factory::Factory<T>,
     {
         <DirectHandle<Self> as IndirectHandle<IsolateT, Self>>::indirect_handle(
             FactoryBase::<T>::make_ref::<
@@ -3211,7 +3156,7 @@ impl ModuleRequest {
                 IsolateT,
                 { AllocationType::Old as u8 },
             >(
-                <IsolateT as isolate::Factory<T>>::factory(isolate) as *mut FactoryBase<T>,
+                <IsolateT as ast_value_factory::Factory<T>>::factory(isolate) as *mut FactoryBase<T>,
                 &raw mut specifier,
                 &raw mut phase,
                 &raw mut import_attributes,
@@ -3225,9 +3170,9 @@ impl ModuleRequest {
 impl SourceTextModuleInfoEntry {
     pub unsafe fn make<IsolateT: Copy, T: Copy>(
         isolate: *mut IsolateT,
-        mut export_name: DirectHandleUndefinedString,
-        mut local_name: DirectHandleUndefinedString,
-        mut import_name: DirectHandleUndefinedString,
+        mut export_name: DirectHandle<Union<String, Undefined>>,
+        mut local_name: DirectHandle<Union<String, Undefined>>,
+        mut import_name: DirectHandle<Union<String, Undefined>>,
         mut module_request: i32,
         mut cell_index: i32,
         mut beg_pos: i32,
@@ -3237,12 +3182,12 @@ impl SourceTextModuleInfoEntry {
         DirectHandle<Self>: IndirectHandle<IsolateT, Self>,
         T: AllocateRaw,
         FactoryBase<T>: factory_base::ReadOnlyRoots + factory_base::Isolate<IsolateT>,
-        *const Self: DirectHandle_3<IsolateT, Self>,
-        IsolateT: isolate::Factory<T>,
+        *const Self: factory_base::DirectHandle<IsolateT, Self>,
+        IsolateT: ast_value_factory::Factory<T>,
     {
         <DirectHandle<Self> as IndirectHandle<IsolateT, Self>>::indirect_handle(
-            FactoryBase::<T>::make_string_union_direct_handle_ref::<IsolateT>(
-                <IsolateT as isolate::Factory<T>>::factory(isolate) as *mut FactoryBase<T>,
+            FactoryBase::<T>::make_string_union::<IsolateT>(
+                <IsolateT as ast_value_factory::Factory<T>>::factory(isolate) as *mut FactoryBase<T>,
                 &raw mut export_name,
                 &raw mut local_name,
                 &raw mut import_name,
@@ -3268,14 +3213,14 @@ impl SourceTextModuleInfo {
             + factory_base::Isolate<IsolateT>
             + UndefinedValue
             + AllocateRawArray,
-        IsolateT: isolate::Factory<T> + RootsTable,
+        IsolateT: ast_value_factory::Factory<T> + RootsTable,
         DirectHandle<ModuleRequest>: IndirectHandle<IsolateT, ModuleRequest>,
         T: AllocateRaw,
-        *const ModuleRequest: DirectHandle_3<IsolateT, ModuleRequest>,
+        *const ModuleRequest: factory_base::DirectHandle<IsolateT, ModuleRequest>,
         DirectHandle<SourceTextModuleInfoEntry>: IndirectHandle<IsolateT, SourceTextModuleInfoEntry>,
-        *const SourceTextModuleInfoEntry: DirectHandle_3<IsolateT, SourceTextModuleInfoEntry>,
-        TaggedSmi: Handle_2<IsolateT, Smi>,
-        Tagged<FixedArray>: Handle_2<IsolateT, FixedArray>,
+        *const SourceTextModuleInfoEntry: factory_base::DirectHandle<IsolateT, SourceTextModuleInfoEntry>,
+        TaggedSmi: modules::Handle<IsolateT, Smi>,
+        Tagged<FixedArray>: modules::Handle<IsolateT, FixedArray>,
     {
         // Serialize module requests.
         let size =
@@ -3283,20 +3228,23 @@ impl SourceTextModuleInfo {
                 as i32;
         let module_requests =
             DirectHandle::<FixedArray>::from_handle(<FactoryBase<T> as NewFixedArray>::new_fixed_array(
-                <IsolateT as isolate::Factory<T>>::factory(isolate) as *mut FactoryBase<T>,
+                <IsolateT as ast_value_factory::Factory<T>>::factory(isolate) as *mut FactoryBase<T>,
                 size as u32,
                 AllocationType::Old,
                 AllocationHint::new(),
             ));
         let range = SourceTextModuleDescriptor::module_requests(descr);
-        let mut begin = SetAstModuleRequest::begin_const(range as *const SetAstModuleRequest);
-        let end = SetAstModuleRequest::end_const(range as *const SetAstModuleRequest);
+        let mut begin = SetAstModuleRequest::begin(range as *const SetAstModuleRequest);
+        let end = SetAstModuleRequest::end(range as *const SetAstModuleRequest);
         while ne_tree_const_iterator::<
             *const AstModuleRequest,
             __tree_node<*const AstModuleRequest, *const AstModuleRequest>,
         >(begin, end)
         {
-            let elem = TreeConstIteratorAstModuleRequest::deref::<*const AstModuleRequest>(&raw const begin);
+            let elem = __tree_const_iterator::<
+                *const AstModuleRequest,
+                *mut __tree_node<*const AstModuleRequest, *const AstModuleRequest>,
+            >::deref::<*const AstModuleRequest>(&raw const begin);
             let serialized_module_request = AstModuleRequest::serialize::<IsolateT, T>(*elem, isolate);
             <TaggedArrayBase<FixedArray, Object>>::set_value(
                 module_requests.arrow().arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
@@ -3304,12 +3252,15 @@ impl SourceTextModuleInfo {
                 TaggedObject::from_tagged_impl(serialized_module_request.deref().base.base),
                 DEFAULT_MODE,
             );
-            TreeConstIteratorAstModuleRequest::inc(&raw mut begin);
+            __tree_const_iterator::<
+                *const AstModuleRequest,
+                *mut __tree_node<*const AstModuleRequest, *const AstModuleRequest>,
+            >::inc(&raw mut begin);
         }
         // Serialize special exports.
         let special_exports =
             DirectHandle::<FixedArray>::from_handle(<FactoryBase<T> as NewFixedArray>::new_fixed_array(
-                <IsolateT as isolate::Factory<T>>::factory(isolate) as *mut FactoryBase<T>,
+                <IsolateT as ast_value_factory::Factory<T>>::factory(isolate) as *mut FactoryBase<T>,
                 ZoneVector::<*const SourceTextModuleDescriptorEntry>::size(SourceTextModuleDescriptor::special_exports(
                     descr,
                 )) as u32,
@@ -3319,8 +3270,8 @@ impl SourceTextModuleInfo {
         let mut i: i32 = 0;
         let range_2 = SourceTextModuleDescriptor::special_exports(descr);
         for entry in rt::values(
-            ZoneVector::<*const SourceTextModuleDescriptorEntry>::begin_const(range_2),
-            ZoneVector::<*const SourceTextModuleDescriptorEntry>::end_const(range_2),
+            ZoneVector::<*const SourceTextModuleDescriptorEntry>::begin(range_2),
+            ZoneVector::<*const SourceTextModuleDescriptorEntry>::end(range_2),
         ) {
             let serialized_entry = SourceTextModuleDescriptorEntry::serialize::<IsolateT, T>(entry, isolate);
             <TaggedArrayBase<FixedArray, Object>>::set_value(
@@ -3334,21 +3285,51 @@ impl SourceTextModuleInfo {
         // Serialize namespace imports.
         let namespace_imports =
             DirectHandle::<FixedArray>::from_handle(<FactoryBase<T> as NewFixedArray>::new_fixed_array(
-                <IsolateT as isolate::Factory<T>>::factory(isolate) as *mut FactoryBase<T>,
-                MapSourceTextModuleDescriptorEntryAstRawStringComparer::size(
-                    SourceTextModuleDescriptor::namespace_imports(descr)
-                        as *const MapSourceTextModuleDescriptorEntryAstRawStringComparer,
-                ) as u32,
+                <IsolateT as ast_value_factory::Factory<T>>::factory(isolate) as *mut FactoryBase<T>,
+                MapPairZoneAllocator::<
+                    *const AstRawString,
+                    *const SourceTextModuleDescriptorEntry,
+                    AstRawStringComparer,
+                    TreeNodeSourceTextModuleDescriptorEntry,
+                >::size(SourceTextModuleDescriptor::namespace_imports(descr)
+                    as *const MapPairZoneAllocator<
+                        *const AstRawString,
+                        *const SourceTextModuleDescriptorEntry,
+                        AstRawStringComparer,
+                        TreeNodeSourceTextModuleDescriptorEntry,
+                    >) as u32,
                 AllocationType::Old,
                 AllocationHint::new(),
             ));
         let mut i: i32 = 0;
         let range_3 = SourceTextModuleDescriptor::namespace_imports(descr);
-        let mut begin_2 = MapSourceTextModuleDescriptorEntryAstRawStringComparer::begin_const(
-            range_3 as *const MapSourceTextModuleDescriptorEntryAstRawStringComparer,
+        let mut begin_2 = MapPairZoneAllocator::<
+            *const AstRawString,
+            *const SourceTextModuleDescriptorEntry,
+            AstRawStringComparer,
+            TreeNodeSourceTextModuleDescriptorEntry,
+        >::begin(
+            range_3
+                as *const MapPairZoneAllocator<
+                    *const AstRawString,
+                    *const SourceTextModuleDescriptorEntry,
+                    AstRawStringComparer,
+                    TreeNodeSourceTextModuleDescriptorEntry,
+                >,
         );
-        let end_2 = MapSourceTextModuleDescriptorEntryAstRawStringComparer::end_const(
-            range_3 as *const MapSourceTextModuleDescriptorEntryAstRawStringComparer,
+        let end_2 = MapPairZoneAllocator::<
+            *const AstRawString,
+            *const SourceTextModuleDescriptorEntry,
+            AstRawStringComparer,
+            TreeNodeSourceTextModuleDescriptorEntry,
+        >::end(
+            range_3
+                as *const MapPairZoneAllocator<
+                    *const AstRawString,
+                    *const SourceTextModuleDescriptorEntry,
+                    AstRawStringComparer,
+                    TreeNodeSourceTextModuleDescriptorEntry,
+                >,
         );
         while map::ne_tree_const_iterator::<
             *const AstRawString,
@@ -3356,9 +3337,7 @@ impl SourceTextModuleInfo {
             TreeNodeSourceTextModuleDescriptorEntry,
         >(begin_2, end_2)
         {
-            let entry = *__map_const_iterator::<TreeConstIteratorAstRawStringSourceTextModuleDescriptorEntry>::deref(
-                &raw const begin_2,
-            );
+            let entry = *MapConstIteratorSourceTextModuleDescriptorEntry::deref(&raw const begin_2);
             let serialized_entry = SourceTextModuleDescriptorEntry::serialize::<IsolateT, T>(entry.second, isolate);
             <TaggedArrayBase<FixedArray, Object>>::set_value(
                 namespace_imports.arrow().arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
@@ -3367,7 +3346,7 @@ impl SourceTextModuleInfo {
                 DEFAULT_MODE,
             );
             i = i.wrapping_add(1);
-            __map_const_iterator::<TreeConstIteratorAstRawStringSourceTextModuleDescriptorEntry>::inc(&raw mut begin_2);
+            MapConstIteratorSourceTextModuleDescriptorEntry::inc(&raw mut begin_2);
         }
         // Serialize regular exports.
         let regular_exports =
@@ -3375,21 +3354,51 @@ impl SourceTextModuleInfo {
         // Serialize regular imports.
         let regular_imports =
             DirectHandle::<FixedArray>::from_handle(<FactoryBase<T> as NewFixedArray>::new_fixed_array(
-                <IsolateT as isolate::Factory<T>>::factory(isolate) as *mut FactoryBase<T>,
-                MapSourceTextModuleDescriptorEntryAstRawStringComparer_2::size(
-                    SourceTextModuleDescriptor::regular_imports(descr)
-                        as *const MapSourceTextModuleDescriptorEntryAstRawStringComparer_2,
-                ) as u32,
+                <IsolateT as ast_value_factory::Factory<T>>::factory(isolate) as *mut FactoryBase<T>,
+                MapPairZoneAllocator::<
+                    *const AstRawString,
+                    *mut SourceTextModuleDescriptorEntry,
+                    AstRawStringComparer,
+                    TreeNodeSourceTextModuleDescriptorEntry_2,
+                >::size(SourceTextModuleDescriptor::regular_imports(descr)
+                    as *const MapPairZoneAllocator<
+                        *const AstRawString,
+                        *mut SourceTextModuleDescriptorEntry,
+                        AstRawStringComparer,
+                        TreeNodeSourceTextModuleDescriptorEntry_2,
+                    >) as u32,
                 AllocationType::Old,
                 AllocationHint::new(),
             ));
         let mut i: i32 = 0;
         let range_4 = SourceTextModuleDescriptor::regular_imports(descr);
-        let mut begin_3 = MapSourceTextModuleDescriptorEntryAstRawStringComparer_2::begin_const(
-            range_4 as *const MapSourceTextModuleDescriptorEntryAstRawStringComparer_2,
+        let mut begin_3 = MapPairZoneAllocator::<
+            *const AstRawString,
+            *mut SourceTextModuleDescriptorEntry,
+            AstRawStringComparer,
+            TreeNodeSourceTextModuleDescriptorEntry_2,
+        >::begin(
+            range_4
+                as *const MapPairZoneAllocator<
+                    *const AstRawString,
+                    *mut SourceTextModuleDescriptorEntry,
+                    AstRawStringComparer,
+                    TreeNodeSourceTextModuleDescriptorEntry_2,
+                >,
         );
-        let end_3 = MapSourceTextModuleDescriptorEntryAstRawStringComparer_2::end_const(
-            range_4 as *const MapSourceTextModuleDescriptorEntryAstRawStringComparer_2,
+        let end_3 = MapPairZoneAllocator::<
+            *const AstRawString,
+            *mut SourceTextModuleDescriptorEntry,
+            AstRawStringComparer,
+            TreeNodeSourceTextModuleDescriptorEntry_2,
+        >::end(
+            range_4
+                as *const MapPairZoneAllocator<
+                    *const AstRawString,
+                    *mut SourceTextModuleDescriptorEntry,
+                    AstRawStringComparer,
+                    TreeNodeSourceTextModuleDescriptorEntry_2,
+                >,
         );
         while map::ne_tree_const_iterator::<
             *const AstRawString,
@@ -3397,9 +3406,7 @@ impl SourceTextModuleInfo {
             TreeNodeSourceTextModuleDescriptorEntry_2,
         >(begin_3, end_3)
         {
-            let elem = __map_const_iterator::<TreeConstIteratorAstRawStringSourceTextModuleDescriptorEntry_2>::deref(
-                &raw const begin_3,
-            );
+            let elem = MapConstIteratorSourceTextModuleDescriptorEntry_2::deref(&raw const begin_3);
             let serialized_entry = SourceTextModuleDescriptorEntry::serialize::<IsolateT, T>((*elem).second, isolate);
             <TaggedArrayBase<FixedArray, Object>>::set_value(
                 regular_imports.arrow().arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
@@ -3408,12 +3415,10 @@ impl SourceTextModuleInfo {
                 DEFAULT_MODE,
             );
             i = i.wrapping_add(1);
-            __map_const_iterator::<TreeConstIteratorAstRawStringSourceTextModuleDescriptorEntry_2>::inc(
-                &raw mut begin_3,
-            );
+            MapConstIteratorSourceTextModuleDescriptorEntry_2::inc(&raw mut begin_3);
         }
         let result = FactoryBase::<T>::new_source_text_module_info::<IsolateT>(
-            <IsolateT as isolate::Factory<T>>::factory(isolate) as *mut FactoryBase<T>,
+            <IsolateT as ast_value_factory::Factory<T>>::factory(isolate) as *mut FactoryBase<T>,
         );
         <TaggedArrayBase<FixedArray, Object>>::set_value(
             result.arrow().arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
@@ -3450,8 +3455,8 @@ impl SourceTextModuleInfo {
 
     /// Accessors for [regular_exports].
     pub unsafe fn regular_export_count(this: *const Self) -> u32 {
-        let len = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
-            Self::regular_exports(this).arrow() as *const FixedArrayBase,
+        let len = *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
+            Self::regular_exports(this).arrow() as *const FixedArrayBase
         ));
         len / Self::REGULAR_EXPORT_LENGTH
     }
@@ -3480,9 +3485,8 @@ impl SourceTextModuleInfo {
     /// Whether the module has at least one `export * from '...'` statement.
     pub unsafe fn has_star_exports(this: *const Self) -> bool {
         let exports = Self::special_exports(this);
-        let length = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
-            exports.arrow() as *const FixedArrayBase
-        ));
+        let length =
+            *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(exports.arrow() as *const FixedArrayBase));
         for i in 0..length {
             // Star exports are the only special exports without a name.
             if is_undefined(

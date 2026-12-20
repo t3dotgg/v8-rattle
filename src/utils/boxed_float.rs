@@ -4,19 +4,21 @@
 //
 // From src/utils/boxed-float.h
 
-use crate::experimental::redline::fast::scope::New;
-use crate::lib::absl::strings::str_format::FormatSink;
+use crate::include::v8_maybe::New;
 use crate::lib::math::{isinf, isnan, isnan_f64};
-use crate::lib::ostream::{basic_ostream, print_str};
-use crate::src::base::address_region::PrintOpcode;
+use crate::lib::ostream::{ostream, print_str};
 use crate::src::base::hashing::hash_value_usize;
 use crate::src::base::macros::bit_cast;
 use crate::src::base::numbers::double::{Double, double_to_uint64};
 use crate::src::common::globals::{HOLE_NAN_INT64, UNDEFINED_NAN_INT64};
-use crate::src::common::simd128::{AbslStringify, PrintSimd128};
-use crate::src::utils::ostreams::{AsHex, print_as_hex};
+use crate::src::compiler::operator::PrintOpcode;
+use crate::src::utils::ostreams::{AsHex, PrintSimd128, print_as_hex};
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::copies::src::utils::boxed_float::absl_stringify;
+#[cfg(not(feature = "libv8.so"))]
+use crate::lib::absl::strings::internal::str_format::arg::AbslStringify;
+#[cfg(not(feature = "libv8.so"))]
+use crate::lib::absl::strings::str_format::FormatSink;
 
 // TODO(ahaas): Make these classes with the one in double.h
 
@@ -77,7 +79,7 @@ impl Float32 {
     pub unsafe fn to_negative(self) -> Self { Self::from_bits(self.bit_pattern | Self::SIGN_BIT) }
 
     #[inline]
-    pub unsafe fn eq(self, p1: Self) -> bool { self.bit_pattern == p1.bit_pattern }
+    pub unsafe fn eq(self, other: Self) -> bool { self.bit_pattern == other.bit_pattern }
 
     #[inline]
     pub unsafe fn from_bits(bits: u32) -> Self { Self::with_bit_pattern(bits) }
@@ -105,32 +107,22 @@ impl Float32 {
     pub const SIGN_BIT: u32 = 1 << 31;
 }
 
-impl New for Float32 {
-    #[inline(always)]
-    unsafe fn new() -> Self { Float32::new() }
-}
-
+rt::forward!(Float32 as New: new() -> Self = Self::new);
 #[cfg(feature = "unittests")]
-impl AbslStringify<Float32> for *mut FormatSink {
-    #[inline(always)]
-    unsafe fn absl_stringify(sink: Self, f: Float32) { absl_stringify(sink, f) }
-}
+rt::forward!(*mut FormatSink as AbslStringify<Float32>: absl_stringify(sink: Self, f: Float32) = absl_stringify);
 
 #[inline]
-pub unsafe fn print_float32(os: *mut basic_ostream, float32: *const Float32) -> *mut basic_ostream {
+pub unsafe fn print_float32(os: *mut ostream, float32: *const Float32) -> *mut ostream {
     print_str(
         print_as_hex(
-            print_str(basic_ostream::shl_f32(os, Float32::get_scalar(float32)), c" (".as_ptr()),
+            print_str(ostream::shl_f32(os, Float32::get_scalar(float32)), c" (".as_ptr()),
             &AsHex::new((*float32).get_bits() as usize, 8, true),
         ),
         c")".as_ptr(),
     )
 }
 
-impl PrintSimd128<Float32> for *mut basic_ostream {
-    #[inline(always)]
-    unsafe fn print_simd128(os: Self, float32: *const Float32) -> Self { print_float32(os, float32) }
-}
+rt::forward!(*mut ostream as PrintSimd128<Float32>: print_simd128(os: Self, float32: *const Float32) -> Self = print_float32);
 
 /// Safety wrapper for a 64-bit floating-point value to make sure we don't lose
 /// the exact bit pattern during deoptimization when passing this value.
@@ -216,7 +208,7 @@ impl Float64 {
     }
 
     #[inline]
-    pub unsafe fn eq(self, p1: Self) -> bool { self.bit_pattern == p1.bit_pattern }
+    pub unsafe fn eq(self, other: Self) -> bool { self.bit_pattern == other.bit_pattern }
 
     #[inline]
     pub unsafe fn hash_value(self) -> usize { hash_value_usize(self.bit_pattern) }
@@ -225,23 +217,17 @@ impl Float64 {
     pub unsafe fn with_bit_pattern(bit_pattern: usize) -> Self { Self { bit_pattern } }
 }
 
-impl New for Float64 {
-    #[inline(always)]
-    unsafe fn new() -> Self { Float64::new() }
-}
+rt::forward!(Float64 as New: new() -> Self = Self::new);
 
 #[inline]
-pub unsafe fn print_float64(os: *mut basic_ostream, float64: *const Float64) -> *mut basic_ostream {
+pub unsafe fn print_float64(os: *mut ostream, float64: *const Float64) -> *mut ostream {
     print_str(
         print_as_hex(
-            print_str(basic_ostream::shl_f64(os, Float64::get_scalar(float64)), c" (".as_ptr()),
+            print_str(ostream::shl_f64(os, Float64::get_scalar(float64)), c" (".as_ptr()),
             &AsHex::new((*float64).get_bits(), 16, true),
         ),
         c")".as_ptr(),
     )
 }
 
-impl PrintOpcode<*const Float64> for *mut basic_ostream {
-    #[inline(always)]
-    unsafe fn print_opcode(os: Self, float64: *const Float64) -> Self { print_float64(os, float64) }
-}
+rt::forward!(*mut ostream as PrintOpcode<*const Float64>: print_opcode(os: Self, float64: *const Float64) -> Self = print_float64);

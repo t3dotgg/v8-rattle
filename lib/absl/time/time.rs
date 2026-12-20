@@ -61,15 +61,15 @@
 //
 // From third_party/abseil-cpp/absl/time/time.h
 
-use crate::lib::ratio::ratio;
+use crate::lib::ratio::nano;
 #[cfg(feature = "unittests")]
 use crate::imports::{add_assign, sub_assign};
 #[cfg(feature = "unittests")]
-use crate::lib::absl::log::internal::log_message::StringifySink;
+use crate::lib::absl::log::internal::log_message::{AbslStringify, StringifySink};
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::copies::lib::absl::time::time::{absl_stringify, seconds_isize};
-#[cfg(feature = "unittests")]
-use crate::third_party::abseil_cpp::absl::status::status::AbslStringify;
+#[cfg(not(feature = "libv8.so"))]
+use crate::lib::ratio::ratio;
 
 pub const TICKS_PER_NANOSECOND: isize = 4;
 
@@ -220,13 +220,10 @@ pub unsafe fn zero_duration() -> Duration {
 ///   absl::Duration a = absl::seconds(60);
 ///   absl::Duration b = absl::minutes(1);  // b == a
 #[inline]
-pub unsafe fn nanoseconds(n: usize) -> Duration { from_int64(n as isize, ratio::<1, 1000000000> { _empty: 0 }) }
+pub unsafe fn nanoseconds(n: usize) -> Duration { from_int64(n as isize, nano { _empty: 0 }) }
 
 #[cfg(feature = "unittests")]
-impl AbslStringify<Duration> for *mut StringifySink {
-    #[inline(always)]
-    unsafe fn absl_stringify(sink: Self, d: Duration) { absl_stringify(sink, d) }
-}
+rt::forward!(*mut StringifySink as AbslStringify<Duration>: absl_stringify(sink: Self, d: Duration) = absl_stringify);
 
 /// Time
 ///
@@ -271,7 +268,6 @@ impl AbslStringify<Duration> for *mut StringifySink {
 ///   absl::Time t1 = ...;
 ///   absl::Time t2 = t1 + absl::minutes(2);
 ///   absl::Duration d = t2 - t1;  // == absl::minutes(2)
-///
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Time {
@@ -371,7 +367,7 @@ pub unsafe fn negate_and_subtract_one(n: isize) -> isize {
 pub unsafe fn from_unix_duration(d: Duration) -> Time { Time::new(d) }
 
 #[inline]
-pub unsafe fn from_int64(v: isize, p2: ratio<1, 1000000000>) -> Duration {
+pub unsafe fn from_int64(v: isize, p2: nano) -> Duration {
     // Subsecond ratios cannot overflow.
     make_normalized_duration(v / 1000000000, v % 1000000000 * TICKS_PER_NANOSECOND * 1000 * 1000 * 1000 / 1000000000)
 }

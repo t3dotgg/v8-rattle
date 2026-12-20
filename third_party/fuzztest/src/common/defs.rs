@@ -15,25 +15,22 @@
 // From third_party/fuzztest/src/common/defs.h
 
 use crate::lib::absl::types::span::Span;
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::basic_string_view;
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
 
 /// Wraps a container's data into a `byte_span`. The lifetime of `blob` should be
 /// >= that of the returned object.
-pub unsafe fn as_byte_span_string(blob: *const basic_string<i8>) -> Span<u8> {
-    <Span<u8>>::with_array(
-        <basic_string<i8>>::data(blob) as *const u8,
-        <basic_string<i8>>::size(blob) * size_of::<i8>(),
-    )
+pub unsafe fn as_byte_span_string(blob: *const string) -> Span<u8> {
+    <Span<u8>>::with_array(string::data(blob) as *const u8, string::size(blob) * size_of::<i8>())
 }
 
-pub unsafe fn as_byte_span_string_view(blob: basic_string_view<i8, CharTraitsI8>) -> Span<u8> {
+pub unsafe fn as_byte_span_string_view(blob: string_view) -> Span<u8> {
     <Span<u8>>::with_array(blob.data() as *const u8, blob.size() * size_of::<i8>())
 }
 
 /// Reinterprets a `byte_span` as a string_view pointing at the same data. The
 /// lifetime of `str` should be >= that of the returned object.
 #[inline]
-pub unsafe fn as_string_view(str_: Span<u8>) -> basic_string_view<i8, CharTraitsI8> {
-    basic_string_view::<i8, CharTraitsI8>::with_s(str_.data() as *const i8, str_.size())
+pub unsafe fn as_string_view(str_: Span<u8>) -> string_view {
+    string_view::with_s(str_.data() as *const i8, str_.size())
 }

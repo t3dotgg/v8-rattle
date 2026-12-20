@@ -4,7 +4,7 @@
 //
 // From src/codegen/cpu-features.h
 
-use crate::src::base::enum_set::EnumSet;
+use crate::src::base::enum_set::CpuFeatureSet;
 use crate::src::codegen::assembler::{CPU_FEATURES_INITIALIZED, CPU_FEATURES_SUPPORTED};
 use crate::src::common::globals::BITS_PER_INT;
 
@@ -62,33 +62,29 @@ impl CpuFeatures {
     }
 
     #[inline]
-    pub unsafe fn supported_features() -> EnumSet<CpuFeature, u32> {
+    pub unsafe fn supported_features() -> CpuFeatureSet {
         Self::probe(false);
         *CPU_FEATURES_SUPPORTED.p()
     }
 
     #[inline]
-    pub unsafe fn is_supported(f: CpuFeature) -> bool { (*CPU_FEATURES_SUPPORTED.p()).contains_cpu_feature(f) }
+    pub unsafe fn is_supported(f: CpuFeature) -> bool { (*CPU_FEATURES_SUPPORTED.p()).contains(f) }
 
     #[inline]
-    pub unsafe fn set_supported(f: CpuFeature) {
-        EnumSet::<CpuFeature, u32>::add_cpu_feature(CPU_FEATURES_SUPPORTED.p(), f);
-    }
+    pub unsafe fn set_supported(f: CpuFeature) { CpuFeatureSet::add(CPU_FEATURES_SUPPORTED.p(), f); }
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn set_supported_cpu_feature_set(f_set: EnumSet<CpuFeature, u32>) {
-        EnumSet::<CpuFeature, u32>::add_cpu_feature_2(CPU_FEATURES_SUPPORTED.p(), f_set);
+    pub unsafe fn set_supported_cpu_feature_set(f_set: CpuFeatureSet) {
+        CpuFeatureSet::add_2(CPU_FEATURES_SUPPORTED.p(), f_set);
     }
 
     #[inline]
-    pub unsafe fn set_unsupported(f: CpuFeature) {
-        EnumSet::<CpuFeature, u32>::remove_cpu_feature(CPU_FEATURES_SUPPORTED.p(), f);
-    }
+    pub unsafe fn set_unsupported(f: CpuFeature) { CpuFeatureSet::remove(CPU_FEATURES_SUPPORTED.p(), f); }
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn set_unsupported_cpu_feature_set(f_set: EnumSet<CpuFeature, u32>) {
-        EnumSet::<CpuFeature, u32>::remove_cpu_feature_set(CPU_FEATURES_SUPPORTED.p(), f_set);
+    pub unsafe fn set_unsupported_cpu_feature_set(f_set: CpuFeatureSet) {
+        CpuFeatureSet::remove_cpu_feature_set(CPU_FEATURES_SUPPORTED.p(), f_set);
     }
 }

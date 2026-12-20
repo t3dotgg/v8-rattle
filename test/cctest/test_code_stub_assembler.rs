@@ -4,224 +4,351 @@
 //
 // From test/cctest/test-code-stub-assembler.cc
 
-use crate::instance_types;
-use crate::builtin_definitions::builtin;
-use crate::experimental::redline::core_::tunable::Call;
-use crate::gen_::torque_generated::exported_macros_assembler::TorqueGeneratedExportedMacrosAssembler;
-use crate::imports::nan;
-use crate::include::v8_isolate;
-use crate::include::v8_array_buffer::{ArrayBuffer, ArrayBufferBase, BackingStoreInitializationMode};
-use crate::include::v8_data::Data;
-use crate::include::v8_internal::{
-    GB, MB, SMI_MAX_VALUE, SMI_MIN_VALUE, SMI_TAG_SIZE, SMI_VALUE_SIZE, SmiTagging, smi_values_are32_bits,
-};
-use crate::include::v8_local_handle::{Local, New};
-use crate::include::v8_maybe::Maybe;
-use crate::include::v8_promise::{Promise, PromiseHookType, PromiseState};
+use crate::include::v8_internal::{GB, MB};
+use crate::include::v8_local_handle::Local;
+use crate::include::v8_promise::{Promise, PromiseHookType};
 use crate::include::v8_source_location::SourceLocation;
 use crate::include::v8_value::Value;
-use crate::lib::functional::{
-    function_104, function_4, function_45, function_46, function_47, function_48, function_57, function_60,
-    function_61, function_62, function_91,
-};
-use crate::lib::initializer_list::{InitializerListU32I32, initializer_list};
-use crate::lib::math::isnan_f64;
-use crate::lib::optional::{NULLOPT, optional};
-use crate::lib::source_location::{
-    NameDictionaryLookupValue, NameDictionaryLookupValue_2, NameDictionaryLookupValue_3, NameDictionaryLookupValue_4,
-    NameDictionaryLookupValue_5, TestDictionaryAllocationValue, TestEntryToIndexValue, TestNameDictionaryLookupValue,
-    TestNameDictionaryLookupValue_2, TestNameDictionaryLookupValue_3, TestNameDictionaryLookupValue_4,
-    TestNameDictionaryLookupValue_5, TestNameDictionaryLookupValue_6, source_location,
-};
-use crate::lib::string::CharTraitsI8;
-use crate::lib::string_view::basic_string_view;
-use crate::lib::utility::{make_pair, pair};
-use crate::lib::vector::{VectorJSObjectHandleAllocator, VectorU32PairAllocatorI32};
-use crate::opaque::HeapObjectSizeTag;
-use crate::src::api::api::Utils;
-use crate::src::base::bit_field::{BIT_FIELD_SHIFT_3, BIT_FIELD_SHIFT_8, BitFieldU32_3_3};
-use crate::src::base::bits::{signed_mul_high32, signed_mul_high64, unsigned_mul_high32, unsigned_mul_high64};
-use crate::src::base::flags::{Flags, FlagsPropertyHandlerFlags};
-use crate::src::base::logging::{
-    check, check_eq, check_eq_2, check_eq_3, check_eq_4, check_lt, cmp_eq_impl, cmp_eq_impl_13, cmp_eq_impl_2,
-    cmp_eq_impl_i32_usize, cmp_eq_impl_object_tagged, cmp_eq_impl_read_only_tagged_object,
-    cmp_eq_impl_read_only_tagged_tagged, cmp_eq_impl_tagged_object, cmp_eq_impl_tagged_tagged, cmp_ge_impl,
-    cmp_lt_impl_usize, cmp_ne_impl_usize, unreachable, v8_fatal,
-};
-use crate::src::base::macros::{arraysize, arraysize_2, bit_cast};
-use crate::src::base::strong_alias::StrongAlias;
-use crate::src::base::utils::random_number_generator::RandomNumberGenerator;
-use crate::src::base::vector::{array_vector, vector_of_array_ref};
-use crate::src::builtins::builtins_array_gen;
-use crate::src::builtins::builtins_array_gen::Call_2;
-use crate::src::builtins::builtins_promise::{FunctionContextSlot, PromiseBuiltins, PromiseResolvingFunctionContextSlot};
+use crate::lib::algorithm::CallWithContext;
+use crate::lib::source_location::source_location_impl;
+use crate::lib::utility::pair;
+use crate::src::base::logging::{check, check_eq_2, cmp_ge_impl, cmp_lt_impl_usize, unreachable, v8_fatal};
+use crate::src::codegen::tnode::TNode;
+use crate::src::common::globals::{AllocationType, MinimumCapacity, SHORT_BUILTIN_CALLS_OLD_SPACE_SIZE_THRESHOLD};
+use crate::src::compiler::code_assembler::CodeAssembler;
+use crate::src::copies::base::logging::cmp_eq_impl_isize;
+use crate::src::execution::isolate::Isolate;
+use crate::src::handles::handles::{DirectHandle, Handle};
+use crate::src::heap::heap::Heap;
+use crate::src::numbers::conversions::{double_to_int32, number_to_int64, number_to_uint32};
+use crate::src::objects::casting::cast;
+use crate::src::objects::dictionary::NameDictionary;
+use crate::src::objects::heap_number::HeapNumber;
+use crate::src::objects::heap_object::{is_accessor_pair, is_heap_number};
+use crate::src::objects::js_objects::JSObject;
+use crate::src::objects::name::Name;
+use crate::src::objects::object_predicates::is_smi_object;
+use crate::src::objects::objects::Object;
+use crate::src::objects::ordered_hash_table::{INITIAL_CAPACITY, OrderedHashMap, OrderedHashSet, OrderedNameDictionary};
+use crate::src::objects::property_details::{NONE, PropertyAttributes};
+use crate::src::objects::smi::Smi;
+use crate::src::objects::struct_::AccessorPair;
+use crate::src::objects::tagged::{Tagged, TaggedObject};
+#[cfg(feature = "builtins")]
+use crate::gen_::torque_generated::exported_macros_assembler::TorqueGeneratedExportedMacrosAssembler;
+#[cfg(feature = "builtins")]
 use crate::src::builtins::builtins_promise_gen::PromiseBuiltinsAssembler;
+#[cfg(feature = "builtins")]
 use crate::src::builtins::builtins_string_gen::StringBuiltinsAssembler;
+#[cfg(feature = "builtins")]
 use crate::src::builtins::copies::src::codegen::tnode;
+#[cfg(feature = "builtins")]
 use crate::src::builtins::copies::src::codegen::tnode::{
     PHI_MACHINE_REPRESENTATION_OF_INT_PTR_T, PHI_MACHINE_REPRESENTATION_OF_NAME, PHI_MACHINE_REPRESENTATION_OF_SMI,
 };
-use crate::src::codegen::assembler::{AssemblerOptions, BuiltinCallJumpMode};
+#[cfg(feature = "builtins")]
 use crate::src::codegen::code_stub_assembler::{
-    AllocationFlag, CodeStubArguments, CodeStubAssembler, ExpectedReceiverMode, IndexAdvanceMode, LoadName, LookupMode,
-    SlackTrackingMode, extract_fixed_array_flag,
+    CodeStubArguments, CodeStubAssembler, ExpectedReceiverMode, LoadName, LookupMode, SlackTrackingMode,
 };
+#[cfg(feature = "builtins")]
 use crate::src::codegen::define_code_stub_assembler_macros::bind;
-use crate::src::codegen::external_reference::{ExternalReference, ExternalReferenceType};
-use crate::src::codegen::interface_descriptors::{
-    FirstInvalidRegisterHelper, FirstInvalidRegisterHelper_2, JSTrampolineDescriptor,
-    JSTrampolineDescriptorParameterIndices, StaticCallInterfaceDescriptor,
+#[cfg(feature = "cctest")]
+use crate::lib::functional::{function_21, function_23, function_24, function_25};
+#[cfg(feature = "cctest")]
+use crate::src::base::logging::{
+    cmp_eq_impl_object, cmp_eq_impl_read_only_object, cmp_eq_impl_read_only_tagged, cmp_eq_impl_tagged_object,
 };
-use crate::src::codegen::machine_type::{MachineRepresentation, MachineType};
-use crate::src::codegen::tnode::{
-    BoolT, Float32T, Float64T, Int32T, IntPtrT, IntegralT, MACHINE_REPRESENTATION_OF_VALUE, MachineRepresentationOf,
-    MachineRepresentationOf_3, PHI_MACHINE_REPRESENTATION_OF_OBJECT, TNode, TNodeJSFunctionUndefined, TNodeJSReceiver,
-    Uint16T, Uint32T, UintPtrT, Word32T, Word64T, WordT,
-};
-use crate::src::common::assert_scope::PerThreadAssertScopeEmpty;
-use crate::src::common::globals::{
-    ACQUIRE_LOAD, AllocationHint, AllocationType, BranchHint, CallJumpMode, EXTERNAL_INT32_ARRAY, GotoHint,
-    LanguageMode, MAX_INT, MAX_SAFE_INTEGER, MinimumCapacity, NewJSObjectType,
-    SHORT_BUILTIN_CALLS_OLD_SPACE_SIZE_THRESHOLD, SaveFPRegsMode, ShouldThrow, TAGGED_SIZE, js_parameter_count,
-    kJSArgcReceiverSlots,
-};
-use crate::src::common::operation::Operation;
-use crate::src::compiler::code_assembler::{
-    CheckBounds, CodeAssembler, CodeAssemblerCheckedNode, CodeAssemblerLabel, CodeAssemblerLabelType,
-    CodeAssemblerState, CodeAssemblerVariable, Parameter_2, TypedCodeAssemblerVariable,
-};
-use crate::src::copies::base::logging::{
-    cmp_eq_impl_elements_kind, cmp_eq_impl_isize_i32, cmp_eq_impl_isize_isize, cmp_eq_impl_object,
-    cmp_eq_impl_promise_state, cmp_le_impl_u32, cmp_le_impl_u32_2, cmp_lt_impl_i32_u32, cmp_lt_impl_lhs_u32_2,
-};
-use crate::src::copies::base::macros::is_aligned_usize_i32;
-use crate::src::debug::debug::Debug;
-use crate::src::execution::execution::Execution;
-use crate::src::execution::isolate::Isolate;
-use crate::src::execution::isolate_data::IsolateData;
-use crate::src::flags::flags::{FlagValue, V8_FLAGS};
+#[cfg(feature = "cctest")]
 use crate::src::gen_::intl_wasm::interface_descriptors::FlattenIntoArrayWithMapFnDescriptor;
-use crate::src::handles::handles::{DirectHandle, Handle, HandleScope, direct_handle_tagged, handle, is_js_any, is_object};
-use crate::src::handles::maybe_handles::{MaybeDirectHandle, NULL_MAYBE_HANDLE};
-use crate::src::heap::factory::{ArrayStorageAllocationMode, Factory};
-use crate::src::heap::factory_base::{FactoryBase, NumberCacheMode};
-use crate::src::heap::heap::Heap;
-use crate::src::numbers::conversions::{double_to_int32, number_to_int64, number_to_uint32};
-use crate::src::numbers::hash_seed::HashSeed;
-use crate::src::objects::dictionary;
-use crate::src::objects::allocation_site::AllocationSite;
-use crate::src::objects::casting::{CastTraitsSmi, cast};
-use crate::src::objects::code::Code;
-use crate::src::objects::compilation_cache_table::IsMatch;
-use crate::src::objects::contexts::{Context, ContextField, NativeContext};
-use crate::src::objects::dictionary::{
-    BaseDictionaryShape, BaseNameDictionary, BaseNameDictionaryShape, DetailsAt, DetailsAtPut, Dictionary,
-    GlobalDictionary, GlobalDictionaryShape, HAS_DETAILS, NameDictionary, NameDictionaryShape, NumberDictionary,
-    NumberDictionaryBaseShape, NumberDictionaryShape, Unwrap,
-};
-use crate::src::objects::elements_kind::ElementsKind;
-use crate::src::objects::feedback_cell::FeedbackCell;
-use crate::src::objects::field_type::FieldType;
-use crate::src::objects::fixed_array::{DEFAULT_MODE, FixedArray, TaggedArrayBase};
-use crate::src::objects::fixed_array_base::FixedArrayBase;
-use crate::src::objects::fixed_primitive_array::{ByteArray, FixedDoubleArray, PrimitiveArrayBase};
-use crate::src::objects::hash_table::{
-    BaseShape, ENTRY_KEY_INDEX, EntryToIndex, FirstProbe, HashTable, MAX_CAPACITY, MAX_CAPACITY_2,
-};
-use crate::src::objects::heap_number::HeapNumber;
-use crate::src::objects::heap_object::{
-    HeapObject, is_accessor_pair, is_context, is_fixed_array, is_heap_number, is_heap_number_heap_object,
-    is_internalized_string_heap_object, is_js_function, is_js_object_heap_object, is_js_promise,
-    is_js_promise_heap_object, is_promise_capability, is_string, is_transition_array,
-};
-use crate::src::objects::instance_type::InstanceType;
-use crate::src::objects::internal_index::InternalIndex;
-use crate::src::objects::js_array::JSArray;
-use crate::src::objects::js_array_buffer::JSTypedArray;
-use crate::src::objects::js_function::JSFunction;
-use crate::src::objects::js_objects::{JSGlobalObject, JSGlobalProxy, JSObject, JSPrimitiveWrapper, JSReceiver};
-use crate::src::objects::js_promise::JSPromise;
-use crate::src::objects::js_proxy::JSProxy;
-use crate::src::objects::map::Map;
-use crate::src::objects::name::{Name, Symbol};
-use crate::src::objects::number_string_cache::{DoubleStringCache, SmiStringCache};
-use crate::src::objects::object_predicates::{is_number, is_smi_object};
-use crate::src::objects::objects::{
-    AddNoUpdateNextEnumerationIndex, Make_2, Object, PropertyNormalizationMode, Rehash, TransitionFlag, TryNew,
-    WriteBarrierMode,
-};
-use crate::src::objects::oddball::{False, Null, True, Undefined};
-use crate::src::objects::oddball_predicates::{is_false_object, is_the_hole_object, is_true_object, is_undefined_object};
-use crate::src::objects::ordered_hash_table::{INITIAL_CAPACITY, OrderedHashMap, OrderedHashSet, OrderedNameDictionary};
-use crate::src::objects::promise::PromiseCapability;
-use crate::src::objects::property_array::PropertyArray;
-use crate::src::objects::property_details::{
-    DONT_DELETE, DONT_ENUM, NONE, PropertyAttributes, PropertyCellType, PropertyConstness, PropertyDetails, READ_ONLY,
-    Representation, property_attributes_from_int,
-};
-use crate::src::objects::scope_info::ScopeInfo;
-use crate::src::objects::shared_function_info::SharedFunctionInfo;
-use crate::src::objects::smi::Smi;
-use crate::src::objects::string::{SeqOneByteString, SeqTwoByteString, String, StringEncoding};
-use crate::src::objects::struct_::AccessorPair;
-use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedJSReceiver, TaggedObject, TaggedSmi, TaggedUnion};
-use crate::src::objects::tagged_index::TaggedIndex;
-use crate::src::objects::transitions::{TransitionArray, TransitionsAccessor};
-use crate::src::objects::union::{Union, UnionBigInt_2, UnionHeapNumberBigInt, UnionHeapObject, UnionObject};
-use crate::src::roots::roots::{ReadOnlyRoots, RootIndex};
-use crate::src::sandbox::isolate::IsolateForSandbox;
-use crate::src::strings::char_predicates::is_white_space_or_line_terminator;
-use crate::src::utils::utils::compute_seeded_hash;
-use crate::src::zone::zone_containers::ZoneVector;
+#[cfg(feature = "cctest")]
 use crate::test_::cctest::cctest::{CcTest, compile_run_str};
-use crate::test_::cctest::cctest_utils::get_stack_pointer;
+#[cfg(feature = "cctest")]
 use crate::test_::cctest::compiler::function_tester::FunctionTester;
+#[cfg(feature = "cctest")]
 use crate::test_::cctest::copies::lib::source_location::{
     SOURCE_LOCATION_IMPL_100_VALUE, SOURCE_LOCATION_IMPL_101_VALUE, SOURCE_LOCATION_IMPL_102_VALUE,
     SOURCE_LOCATION_IMPL_103_VALUE, SOURCE_LOCATION_IMPL_104_VALUE, SOURCE_LOCATION_IMPL_105_VALUE,
     SOURCE_LOCATION_IMPL_106_VALUE, SOURCE_LOCATION_IMPL_107_VALUE, SOURCE_LOCATION_IMPL_108_VALUE,
     SOURCE_LOCATION_IMPL_109_VALUE, SOURCE_LOCATION_IMPL_112_VALUE, SOURCE_LOCATION_IMPL_115_VALUE,
-    SOURCE_LOCATION_IMPL_116_VALUE, SOURCE_LOCATION_IMPL_117_VALUE, SOURCE_LOCATION_IMPL_118_VALUE,
-    SOURCE_LOCATION_IMPL_119_VALUE, SOURCE_LOCATION_IMPL_11_VALUE, SOURCE_LOCATION_IMPL_120_VALUE,
-    SOURCE_LOCATION_IMPL_121_VALUE, SOURCE_LOCATION_IMPL_122_VALUE, SOURCE_LOCATION_IMPL_123_VALUE,
-    SOURCE_LOCATION_IMPL_126_VALUE, SOURCE_LOCATION_IMPL_127_VALUE, SOURCE_LOCATION_IMPL_130_VALUE,
-    SOURCE_LOCATION_IMPL_131_VALUE, SOURCE_LOCATION_IMPL_132_VALUE, SOURCE_LOCATION_IMPL_136_VALUE,
-    SOURCE_LOCATION_IMPL_138_VALUE, SOURCE_LOCATION_IMPL_139_VALUE, SOURCE_LOCATION_IMPL_13_VALUE,
-    SOURCE_LOCATION_IMPL_140_VALUE, SOURCE_LOCATION_IMPL_141_VALUE, SOURCE_LOCATION_IMPL_142_VALUE,
-    SOURCE_LOCATION_IMPL_143_VALUE, SOURCE_LOCATION_IMPL_144_VALUE, SOURCE_LOCATION_IMPL_145_VALUE,
-    SOURCE_LOCATION_IMPL_146_VALUE, SOURCE_LOCATION_IMPL_148_VALUE, SOURCE_LOCATION_IMPL_149_VALUE,
-    SOURCE_LOCATION_IMPL_14_VALUE, SOURCE_LOCATION_IMPL_151_VALUE, SOURCE_LOCATION_IMPL_155_VALUE,
-    SOURCE_LOCATION_IMPL_156_VALUE, SOURCE_LOCATION_IMPL_158_VALUE, SOURCE_LOCATION_IMPL_159_VALUE,
-    SOURCE_LOCATION_IMPL_15_VALUE, SOURCE_LOCATION_IMPL_160_VALUE, SOURCE_LOCATION_IMPL_161_VALUE,
-    SOURCE_LOCATION_IMPL_165_VALUE, SOURCE_LOCATION_IMPL_17_VALUE, SOURCE_LOCATION_IMPL_18_VALUE,
-    SOURCE_LOCATION_IMPL_19_VALUE, SOURCE_LOCATION_IMPL_20_VALUE, SOURCE_LOCATION_IMPL_21_VALUE,
-    SOURCE_LOCATION_IMPL_22_VALUE, SOURCE_LOCATION_IMPL_23_VALUE, SOURCE_LOCATION_IMPL_25_VALUE,
-    SOURCE_LOCATION_IMPL_27_VALUE, SOURCE_LOCATION_IMPL_29_VALUE, SOURCE_LOCATION_IMPL_2_VALUE,
-    SOURCE_LOCATION_IMPL_30_VALUE, SOURCE_LOCATION_IMPL_34_VALUE, SOURCE_LOCATION_IMPL_35_VALUE,
-    SOURCE_LOCATION_IMPL_39_VALUE, SOURCE_LOCATION_IMPL_3_VALUE, SOURCE_LOCATION_IMPL_40_VALUE,
-    SOURCE_LOCATION_IMPL_41_VALUE, SOURCE_LOCATION_IMPL_42_VALUE, SOURCE_LOCATION_IMPL_44_VALUE,
-    SOURCE_LOCATION_IMPL_45_VALUE, SOURCE_LOCATION_IMPL_47_VALUE, SOURCE_LOCATION_IMPL_48_VALUE,
-    SOURCE_LOCATION_IMPL_49_VALUE, SOURCE_LOCATION_IMPL_4_VALUE, SOURCE_LOCATION_IMPL_50_VALUE,
-    SOURCE_LOCATION_IMPL_53_VALUE, SOURCE_LOCATION_IMPL_54_VALUE, SOURCE_LOCATION_IMPL_58_VALUE,
-    SOURCE_LOCATION_IMPL_59_VALUE, SOURCE_LOCATION_IMPL_5_VALUE, SOURCE_LOCATION_IMPL_60_VALUE,
-    SOURCE_LOCATION_IMPL_61_VALUE, SOURCE_LOCATION_IMPL_62_VALUE, SOURCE_LOCATION_IMPL_64_VALUE,
-    SOURCE_LOCATION_IMPL_66_VALUE, SOURCE_LOCATION_IMPL_67_VALUE, SOURCE_LOCATION_IMPL_68_VALUE,
-    SOURCE_LOCATION_IMPL_6_VALUE, SOURCE_LOCATION_IMPL_70_VALUE, SOURCE_LOCATION_IMPL_71_VALUE,
-    SOURCE_LOCATION_IMPL_72_VALUE, SOURCE_LOCATION_IMPL_73_VALUE, SOURCE_LOCATION_IMPL_78_VALUE,
-    SOURCE_LOCATION_IMPL_79_VALUE, SOURCE_LOCATION_IMPL_7_VALUE, SOURCE_LOCATION_IMPL_80_VALUE,
-    SOURCE_LOCATION_IMPL_81_VALUE, SOURCE_LOCATION_IMPL_83_VALUE, SOURCE_LOCATION_IMPL_84_VALUE,
-    SOURCE_LOCATION_IMPL_85_VALUE, SOURCE_LOCATION_IMPL_86_VALUE, SOURCE_LOCATION_IMPL_88_VALUE,
-    SOURCE_LOCATION_IMPL_89_VALUE, SOURCE_LOCATION_IMPL_90_VALUE, SOURCE_LOCATION_IMPL_93_VALUE,
-    SOURCE_LOCATION_IMPL_96_VALUE, SOURCE_LOCATION_IMPL_97_VALUE, SOURCE_LOCATION_IMPL_98_VALUE,
-    SOURCE_LOCATION_IMPL_99_VALUE, SOURCE_LOCATION_IMPL_9_VALUE, SOURCE_LOCATION_IMPL_VALUE,
+    SOURCE_LOCATION_IMPL_116_VALUE, SOURCE_LOCATION_IMPL_117_VALUE, SOURCE_LOCATION_IMPL_119_VALUE,
+    SOURCE_LOCATION_IMPL_11_VALUE, SOURCE_LOCATION_IMPL_120_VALUE, SOURCE_LOCATION_IMPL_121_VALUE,
+    SOURCE_LOCATION_IMPL_122_VALUE, SOURCE_LOCATION_IMPL_123_VALUE, SOURCE_LOCATION_IMPL_126_VALUE,
+    SOURCE_LOCATION_IMPL_127_VALUE, SOURCE_LOCATION_IMPL_130_VALUE, SOURCE_LOCATION_IMPL_131_VALUE,
+    SOURCE_LOCATION_IMPL_132_VALUE, SOURCE_LOCATION_IMPL_136_VALUE, SOURCE_LOCATION_IMPL_138_VALUE,
+    SOURCE_LOCATION_IMPL_139_VALUE, SOURCE_LOCATION_IMPL_140_VALUE, SOURCE_LOCATION_IMPL_141_VALUE,
+    SOURCE_LOCATION_IMPL_142_VALUE, SOURCE_LOCATION_IMPL_143_VALUE, SOURCE_LOCATION_IMPL_144_VALUE,
+    SOURCE_LOCATION_IMPL_145_VALUE, SOURCE_LOCATION_IMPL_146_VALUE, SOURCE_LOCATION_IMPL_148_VALUE,
+    SOURCE_LOCATION_IMPL_149_VALUE, SOURCE_LOCATION_IMPL_14_VALUE, SOURCE_LOCATION_IMPL_151_VALUE,
+    SOURCE_LOCATION_IMPL_155_VALUE, SOURCE_LOCATION_IMPL_156_VALUE, SOURCE_LOCATION_IMPL_158_VALUE,
+    SOURCE_LOCATION_IMPL_159_VALUE, SOURCE_LOCATION_IMPL_15_VALUE, SOURCE_LOCATION_IMPL_160_VALUE,
+    SOURCE_LOCATION_IMPL_161_VALUE, SOURCE_LOCATION_IMPL_165_VALUE, SOURCE_LOCATION_IMPL_17_VALUE,
+    SOURCE_LOCATION_IMPL_18_VALUE, SOURCE_LOCATION_IMPL_19_VALUE, SOURCE_LOCATION_IMPL_20_VALUE,
+    SOURCE_LOCATION_IMPL_21_VALUE, SOURCE_LOCATION_IMPL_22_VALUE, SOURCE_LOCATION_IMPL_23_VALUE,
+    SOURCE_LOCATION_IMPL_25_VALUE, SOURCE_LOCATION_IMPL_27_VALUE, SOURCE_LOCATION_IMPL_29_VALUE,
+    SOURCE_LOCATION_IMPL_2_VALUE, SOURCE_LOCATION_IMPL_30_VALUE, SOURCE_LOCATION_IMPL_34_VALUE,
+    SOURCE_LOCATION_IMPL_35_VALUE, SOURCE_LOCATION_IMPL_39_VALUE, SOURCE_LOCATION_IMPL_3_VALUE,
+    SOURCE_LOCATION_IMPL_40_VALUE, SOURCE_LOCATION_IMPL_41_VALUE, SOURCE_LOCATION_IMPL_42_VALUE,
+    SOURCE_LOCATION_IMPL_44_VALUE, SOURCE_LOCATION_IMPL_45_VALUE, SOURCE_LOCATION_IMPL_47_VALUE,
+    SOURCE_LOCATION_IMPL_48_VALUE, SOURCE_LOCATION_IMPL_49_VALUE, SOURCE_LOCATION_IMPL_4_VALUE,
+    SOURCE_LOCATION_IMPL_50_VALUE, SOURCE_LOCATION_IMPL_53_VALUE, SOURCE_LOCATION_IMPL_54_VALUE,
+    SOURCE_LOCATION_IMPL_58_VALUE, SOURCE_LOCATION_IMPL_59_VALUE, SOURCE_LOCATION_IMPL_5_VALUE,
+    SOURCE_LOCATION_IMPL_60_VALUE, SOURCE_LOCATION_IMPL_61_VALUE, SOURCE_LOCATION_IMPL_62_VALUE,
+    SOURCE_LOCATION_IMPL_64_VALUE, SOURCE_LOCATION_IMPL_66_VALUE, SOURCE_LOCATION_IMPL_67_VALUE,
+    SOURCE_LOCATION_IMPL_68_VALUE, SOURCE_LOCATION_IMPL_6_VALUE, SOURCE_LOCATION_IMPL_70_VALUE,
+    SOURCE_LOCATION_IMPL_71_VALUE, SOURCE_LOCATION_IMPL_72_VALUE, SOURCE_LOCATION_IMPL_73_VALUE,
+    SOURCE_LOCATION_IMPL_78_VALUE, SOURCE_LOCATION_IMPL_79_VALUE, SOURCE_LOCATION_IMPL_7_VALUE,
+    SOURCE_LOCATION_IMPL_80_VALUE, SOURCE_LOCATION_IMPL_81_VALUE, SOURCE_LOCATION_IMPL_83_VALUE,
+    SOURCE_LOCATION_IMPL_84_VALUE, SOURCE_LOCATION_IMPL_85_VALUE, SOURCE_LOCATION_IMPL_86_VALUE,
+    SOURCE_LOCATION_IMPL_88_VALUE, SOURCE_LOCATION_IMPL_89_VALUE, SOURCE_LOCATION_IMPL_90_VALUE,
+    SOURCE_LOCATION_IMPL_93_VALUE, SOURCE_LOCATION_IMPL_96_VALUE, SOURCE_LOCATION_IMPL_97_VALUE,
+    SOURCE_LOCATION_IMPL_98_VALUE, SOURCE_LOCATION_IMPL_99_VALUE, SOURCE_LOCATION_IMPL_9_VALUE,
+    SOURCE_LOCATION_IMPL_VALUE,
 };
-use crate::test_::cctest::copies::src::base::logging;
-use crate::test_::cctest::copies::src::base::logging::{cmp_eq_impl_js_receiver, cmp_eq_impl_u8};
-use crate::test_::common::code_assembler_tester::CodeAssemblerTester;
+#[cfg(feature = "cctest")]
+use crate::test_::cctest::copies::src::base::logging::{
+    cmp_eq_impl_js_receiver, cmp_eq_impl_object_js_receiver, cmp_eq_impl_u8,
+};
+#[cfg(feature = "cctest")]
+use crate::test_::cctest::copies::test_code_stub_assembler::{
+    CallFunctionWithStackPointerChecksClosure, TestNameDictionaryLookupResult, call_function_with_stack_pointer_checks,
+};
+#[cfg(feature = "testing")]
 use crate::test_::common::copies::src::base::logging::cmp_eq_impl_f64;
+#[cfg(feature = "tests")]
+use crate::imports::nan;
+#[cfg(feature = "tests")]
+use crate::src::base::logging::cmp_eq_impl_tagged_tagged;
+#[cfg(feature = "tests")]
+use crate::test_::common::code_assembler_tester::CodeAssemblerTester;
+#[cfg(feature = "tests")]
 use crate::test_::shared::copies::src::base::logging::{
     cmp_eq_impl_f64_i32, cmp_eq_impl_i32_2, cmp_eq_impl_smi_object, cmp_eq_impl_smi_smi, cmp_ne_impl_fixed_array,
 };
+#[cfg(not(feature = "libv8.so"))]
+use crate::instance_types;
+#[cfg(not(feature = "libv8.so"))]
+use crate::builtin_definitions::builtin;
+#[cfg(not(feature = "libv8.so"))]
+use crate::include::v8_isolate;
+#[cfg(not(feature = "libv8.so"))]
+use crate::include::v8_array_buffer::{ArrayBuffer, ArrayBufferBase, BackingStoreInitializationMode};
+#[cfg(not(feature = "libv8.so"))]
+use crate::include::v8_data::Data;
+#[cfg(not(feature = "libv8.so"))]
+use crate::include::v8_internal::{
+    PlatformSmiTagging, SMI_MAX_VALUE, SMI_MIN_VALUE, SMI_TAG_SIZE, SMI_VALUE_SIZE, smi_values_are32_bits,
+};
+#[cfg(not(feature = "libv8.so"))]
+use crate::include::v8_maybe::Maybe;
+#[cfg(not(feature = "libv8.so"))]
+use crate::include::v8_promise::PromiseState;
+#[cfg(not(feature = "libv8.so"))]
+use crate::lib::functional::{__policy_storage, function, function_4};
+#[cfg(not(feature = "libv8.so"))]
+use crate::lib::initializer_list::initializer_list;
+#[cfg(not(feature = "libv8.so"))]
+use crate::lib::math::isnan_f64;
+#[cfg(not(feature = "libv8.so"))]
+use crate::lib::optional::{NULLOPT, optional};
+#[cfg(not(feature = "libv8.so"))]
+use crate::lib::source_location::source_location;
+#[cfg(not(feature = "libv8.so"))]
+use crate::lib::string_view::string_view;
+#[cfg(not(feature = "libv8.so"))]
+use crate::lib::type_traits::{CallWithArgs, CallWithRet};
+#[cfg(not(feature = "libv8.so"))]
+use crate::lib::utility::make_pair;
+#[cfg(not(feature = "libv8.so"))]
+use crate::lib::vector::{VectorJSObjectHandle, VectorU32PairI32};
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::api::api::{New, Utils};
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::base::logging;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::base::bit_field::{BIT_FIELD_SHIFT_3, BIT_FIELD_SHIFT_8, BitField};
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::base::bits::{signed_mul_high32, signed_mul_high64, unsigned_mul_high32, unsigned_mul_high64};
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::base::flags::Flags;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::base::logging::{
+    check_eq, check_eq_3, check_eq_4, check_lt, cmp_eq_impl_12, cmp_eq_impl_7, cmp_eq_impl_i32_lhs,
+    cmp_eq_impl_i32_usize, cmp_eq_impl_tagged, cmp_le_impl_i32_lhs, cmp_ne_impl_usize,
+};
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::base::macros::{arraysize, arraysize_2, bit_cast};
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::base::strong_alias::SafeHeapObjectSize;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::base::utils::random_number_generator::RandomNumberGenerator;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::base::vector::{array_vector, vector_of_array_ref};
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::builtins::builtins_promise::{FunctionContextSlot, PromiseBuiltins, PromiseResolvingFunctionContextSlot};
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::codegen::assembler::{AssemblerOptions, BuiltinCallJumpMode};
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::codegen::code_stub_assembler::{
+    AllocationFlag, NameDictionaryLookupValue, NameDictionaryLookupValue_2, NameDictionaryLookupValue_3,
+    NameDictionaryLookupValue_4, NameDictionaryLookupValue_5, extract_fixed_array_flag,
+};
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::codegen::external_reference::{ExternalReference, ExternalReferenceType};
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::codegen::interface_descriptors::{
+    FirstInvalidRegisterHelper, FirstInvalidRegisterHelper_2, JSTrampolineDescriptor,
+    JSTrampolineDescriptorParameterIndices, StaticCallInterfaceDescriptor,
+};
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::codegen::machine_type::{MachineRepresentation, MachineType};
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::codegen::tnode::{
+    BoolT, Float32T, Float64T, Int32T, IntPtrT, IntegralT, MACHINE_REPRESENTATION_OF_VALUE, MachineRepresentationOf,
+    MachineRepresentationOf_3, PHI_MACHINE_REPRESENTATION_OF_OBJECT, Uint16T, Uint32T, UintPtrT, Word32T, Word64T,
+    WordT,
+};
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::common::assert_scope::DisallowGarbageCollection;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::common::globals::{
+    ACQUIRE_LOAD, AllocationHint, BranchHint, CallJumpMode, EXTERNAL_INT32_ARRAY, GotoHint, LanguageMode, MAX_INT,
+    MAX_SAFE_INTEGER, NewJSObjectType, SaveFPRegsMode, ShouldThrow, TAGGED_SIZE, js_parameter_count,
+    kJSArgcReceiverSlots,
+};
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::common::operation::Operation;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::compiler::code_assembler::{
+    CheckBounds, CodeAssemblerCheckedNode, CodeAssemblerLabel, CodeAssemblerLabelType, CodeAssemblerState,
+    CodeAssemblerVariable, TypedCodeAssemblerVariable,
+};
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::copies::base::logging::{
+    cmp_eq_impl_elements_kind, cmp_eq_impl_isize_3, cmp_eq_impl_object_object, cmp_eq_impl_promise_state,
+    cmp_eq_impl_u8_u8, cmp_le_impl_u32_u32, cmp_lt_impl_i32_u32, cmp_lt_impl_lhs_u32_u32,
+};
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::copies::base::macros::is_aligned_usize_i32;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::debug::debug::Debug;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::execution::execution::Execution;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::execution::isolate_data::IsolateData;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::flags::flags::{FlagValue, V8_FLAGS};
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::handles::handles::{HandleScope, direct_handle_tagged, handle};
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::handles::maybe_handles::{MaybeDirectHandle, NULL_MAYBE_HANDLE};
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::heap::factory::{ArrayStorageAllocationMode, Factory};
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::heap::factory_base::{FactoryBase, NumberCacheMode};
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::numbers::hash_seed::HashSeed;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::objects::dictionary;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::objects::allocation_site::AllocationSite;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::objects::code::Code;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::objects::contexts::{Context, ContextField, NativeContext};
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::objects::dictionary::{
+    BaseDictionaryShape, BaseNameDictionary, BaseNameDictionaryShape, DetailsAt, DetailsAtPut, Dictionary,
+    EntryToIndex, GlobalDictionary, GlobalDictionaryShape, HAS_DETAILS, NameDictionaryShape, NumberDictionary,
+    NumberDictionaryBaseShape, NumberDictionaryShape,
+};
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::objects::elements_kind::ElementsKind;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::objects::feedback_cell::FeedbackCell;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::objects::field_type::FieldType;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::objects::fixed_array::{DEFAULT_MODE, FixedArray, TaggedArrayBase};
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::objects::fixed_array_base::FixedArrayBase;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::objects::fixed_primitive_array::{ByteArray, FixedDoubleArray, PrimitiveArrayBase};
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::objects::hash_table::{
+    BaseShape, ENTRY_KEY_INDEX, FirstProbe, HashTable, IsMatch, MAX_CAPACITY, MAX_CAPACITY_2, Unwrap,
+};
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::objects::heap_object::{
+    HeapObject, is_context, is_fixed_array, is_heap_number_heap_object, is_internalized_string_heap_object,
+    is_js_function, is_js_object_heap_object, is_js_promise, is_js_promise_heap_object, is_promise_capability,
+    is_string, is_transition_array,
+};
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::objects::instance_type::InstanceType;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::objects::internal_index::InternalIndex;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::objects::js_array::JSArray;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::objects::js_array_buffer::JSTypedArray;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::objects::js_function::JSFunction;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::objects::js_objects::{JSGlobalObject, JSGlobalProxy, JSPrimitiveWrapper, JSReceiver};
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::objects::js_promise::JSPromise;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::objects::js_proxy::JSProxy;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::objects::map::Map;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::objects::name::Symbol;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::objects::number_string_cache::{DoubleStringCache, SmiStringCache};
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::objects::object_predicates::is_number;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::objects::objects::{
+    AddNoUpdateNextEnumerationIndex, PropertyNormalizationMode, Rehash, TransitionFlag, TryNew, WriteBarrierMode,
+};
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::objects::oddball::{False, Null, True, Undefined};
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::objects::oddball_predicates::{is_false_object, is_the_hole_object, is_true_object, is_undefined_object};
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::objects::promise::PromiseCapability;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::objects::property_array::PropertyArray;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::objects::property_details::{
+    DONT_DELETE, DONT_ENUM, PropertyCellType, PropertyConstness, PropertyDetails, READ_ONLY, Representation,
+    property_attributes_from_int,
+};
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::objects::scope_info::ScopeInfo;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::objects::shared_function_info::SharedFunctionInfo;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::objects::string::{SeqOneByteString, SeqTwoByteString, String, StringEncoding};
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::objects::tagged::{TaggedHeapObject, TaggedSmi, TaggedUnion};
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::objects::tagged_index::TaggedIndex;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::objects::transitions::{TransitionArray, TransitionsAccessor};
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::objects::union::{JSAny, MaybeObject, Number, Union, UnionHeapObject};
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::roots::roots::{ReadOnlyRoots, RootIndex};
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::sandbox::isolate::IsolateForSandbox;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::strings::char_predicates::is_white_space_or_line_terminator;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::utils::utils::compute_seeded_hash;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::zone::zone_containers::CodeAssemblerVariableList;
+#[cfg(not(feature = "libv8.so"))]
 use rt::offset_of;
 
 pub unsafe fn sum10(
@@ -249,6 +376,7 @@ pub unsafe fn sum10(
 
 pub unsafe fn sum3(a0: i32, a1: i32, a2: i32) -> i32 { a0.wrapping_add(a1).wrapping_add(a2) }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_call_c_function() {
     let isolate = CcTest::init_isolate_once();
     let num_params: i32 = 0;
@@ -337,8 +465,10 @@ pub unsafe fn test_call_c_function() {
     );
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_CALL_C_FUNCTION: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_call_c_function() {
     CcTest::construct(
         REGISTER_TEST_CALL_C_FUNCTION.p(),
@@ -353,6 +483,7 @@ pub unsafe fn start_register_test_call_c_function() {
     rt::at_exit!(REGISTER_TEST_CALL_C_FUNCTION.p());
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_call_c_function_with_caller_saved_registers() {
     let isolate = CcTest::init_isolate_once();
     let num_params: i32 = 0;
@@ -411,8 +542,10 @@ pub unsafe fn test_call_c_function_with_caller_saved_registers() {
     );
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_CALL_C_FUNCTION_WITH_CALLER_SAVED_REGISTERS: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_call_c_function_with_caller_saved_registers() {
     CcTest::construct(
         REGISTER_TEST_CALL_C_FUNCTION_WITH_CALLER_SAVED_REGISTERS.p(),
@@ -427,6 +560,7 @@ pub unsafe fn start_register_test_call_c_function_with_caller_saved_registers() 
     rt::at_exit!(REGISTER_TEST_CALL_C_FUNCTION_WITH_CALLER_SAVED_REGISTERS.p());
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_store_raw_argument() {
     let isolate = CcTest::init_isolate_once();
     let factory = Isolate::factory(isolate);
@@ -565,7 +699,7 @@ pub unsafe fn test_store_raw_argument() {
     )
     .to_handle_checked();
     for i in 0..raw_arguments_count {
-        let _cmp = cmp_eq_impl_13::<usize, i32>(
+        let _cmp = cmp_eq_impl_i32_lhs::<usize>(
             IsolateData::get_raw_argument::<usize>(Isolate::isolate_data_mut(isolate), i),
             0,
         );
@@ -622,7 +756,7 @@ pub unsafe fn test_store_raw_argument() {
     )
     .to_handle_checked();
     for i in 0..raw_arguments_count {
-        let _cmp = cmp_eq_impl_isize_isize(
+        let _cmp = cmp_eq_impl_isize(
             IsolateData::get_raw_argument::<isize>(Isolate::isolate_data_mut(isolate), i),
             *(&raw mut inputs as *mut usize).offset(i as isize) as isize,
         );
@@ -658,8 +792,10 @@ pub unsafe fn test_store_raw_argument() {
     }
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_STORE_RAW_ARGUMENT: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_store_raw_argument() {
     CcTest::construct(
         REGISTER_TEST_STORE_RAW_ARGUMENT.p(),
@@ -684,6 +820,7 @@ pub enum TestStoreRawArgumentMode {
     ModesCount,
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_number_to_string() {
     let isolate = CcTest::init_isolate_once();
     let factory = Isolate::factory(isolate);
@@ -772,7 +909,7 @@ pub unsafe fn test_number_to_string() {
             SmiStringCache::capacity(Factory::smi_string_cache(factory).arrow().arrow());
         let double_cache_length_before_addition =
             DoubleStringCache::capacity(Factory::double_string_cache(factory).arrow().arrow());
-        let input = Handle::<Object>::from_handle::<Union<Smi, HeapNumber>>(FactoryBase::<Factory>::new_number_young(
+        let input = Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_young(
             factory as *mut FactoryBase<Factory>,
             *(&raw mut inputs as *mut f64).offset(i as isize),
         ));
@@ -787,15 +924,16 @@ pub unsafe fn test_number_to_string() {
             // Query may fail if cache was resized, in which case the entry is not
             // added to the cache.
             if is_smi_object(input.deref_object()) {
-                let _cmp = cmp_le_impl_u32(smi_cache_length_before_addition, SmiStringCache::MAX_CAPACITY);
+                let _cmp = cmp_le_impl_u32_u32(smi_cache_length_before_addition, SmiStringCache::MAX_CAPACITY);
                 rt::check!(_cmp, v8_fatal, c"smi_cache_length_before_addition <= SmiStringCache::kMaxCapacity");
-                let _cmp = cmp_lt_impl_lhs_u32_2(
+                let _cmp = cmp_lt_impl_lhs_u32_u32(
                     SmiStringCache::INITIAL_SIZE,
                     SmiStringCache::capacity(Factory::smi_string_cache(factory).arrow().arrow()),
                 );
                 rt::check!(_cmp, v8_fatal, c"SmiStringCache::kInitialSize < factory->smi_string_cache()->capacity()");
             } else {
-                let _cmp = cmp_le_impl_u32_2(double_cache_length_before_addition, DoubleStringCache::INITIAL_SIZE);
+                let _cmp =
+                    cmp_le_impl_i32_lhs::<u32>(double_cache_length_before_addition, DoubleStringCache::INITIAL_SIZE);
                 rt::check!(_cmp, v8_fatal, c"double_cache_length_before_addition <= DoubleStringCache::kInitialSize");
                 let _cmp = cmp_lt_impl_i32_u32(
                     DoubleStringCache::INITIAL_SIZE,
@@ -822,8 +960,10 @@ pub unsafe fn test_number_to_string() {
     }
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_NUMBER_TO_STRING: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_number_to_string() {
     CcTest::construct(
         REGISTER_TEST_NUMBER_TO_STRING.p(),
@@ -841,7 +981,7 @@ pub unsafe fn start_register_test_number_to_string() {
 pub unsafe fn check_to_uint32_result(expected: u32, result: DirectHandle<Object>) {
     let result_int64 = number_to_int64(result.deref_object());
     let result_uint32 = number_to_uint32(result.deref_object());
-    let _cmp = cmp_eq_impl_isize_isize(result_uint32 as isize, result_int64);
+    let _cmp = cmp_eq_impl_isize(result_uint32 as isize, result_int64);
     rt::check!(_cmp, v8_fatal, c"static_cast<int64_t>(result_uint32) == result_int64");
     check_eq_2!(expected, result_uint32, c"expected == result_uint32");
     // Ensure that the result is normalized to a Smi, i.e. a HeapNumber is only
@@ -854,6 +994,7 @@ pub unsafe fn check_to_uint32_result(expected: u32, result: DirectHandle<Object>
     }
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_to_uint32() {
     let isolate = CcTest::init_isolate_once();
     let factory = Isolate::factory(isolate);
@@ -953,11 +1094,10 @@ pub unsafe fn test_to_uint32() {
 
     let test_count = arraysize_2!(inputs);
     for i in 0..test_count {
-        let input_obj =
-            Handle::<Object>::from_handle::<Union<Smi, HeapNumber>>(FactoryBase::<Factory>::new_number_young(
-                factory as *mut FactoryBase<Factory>,
-                *(&raw mut inputs as *mut f64).offset(i as isize),
-            ));
+        let input_obj = Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_young(
+            factory as *mut FactoryBase<Factory>,
+            *(&raw mut inputs as *mut f64).offset(i as isize),
+        ));
         // Check with Smi input.
         let input_num: Handle<HeapNumber> = if is_smi_object(input_obj.deref_object()) {
             let input_smi = cast::<Handle<Object>, Handle<Smi>, Smi, Object>(input_obj);
@@ -1042,8 +1182,10 @@ pub unsafe fn test_to_uint32() {
     );
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_TO_UINT32: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_to_uint32() {
     CcTest::construct(
         REGISTER_TEST_TO_UINT32.p(),
@@ -1058,6 +1200,7 @@ pub unsafe fn start_register_test_to_uint32() {
     rt::at_exit!(REGISTER_TEST_TO_UINT32.p());
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn is_valid_positive_smi_case(isolate: *mut Isolate, value: isize) {
     let num_params: i32 = 0;
     rt::object!(
@@ -1085,7 +1228,7 @@ pub unsafe fn is_valid_positive_smi_case(isolate: *mut Isolate, value: isize) {
         )
     );
     let maybe_handle = MaybeDirectHandle::<Object>::from_maybe_handle(FunctionTester::call(ft));
-    let expected = SmiTagging::is_valid_smi_isize(value) && value >= 0;
+    let expected = PlatformSmiTagging::is_valid_smi_isize(value) && value >= 0;
     if expected {
         check!(
             is_true_object(maybe_handle.to_handle_checked().deref_object()),
@@ -1099,6 +1242,7 @@ pub unsafe fn is_valid_positive_smi_case(isolate: *mut Isolate, value: isize) {
     }
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_is_valid_positive_smi() {
     let isolate = CcTest::init_isolate_once();
     is_valid_positive_smi_case(isolate, -1);
@@ -1114,8 +1258,10 @@ pub unsafe fn test_is_valid_positive_smi() {
     is_valid_positive_smi_case(isolate, i32::MIN as isize - 1);
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_IS_VALID_POSITIVE_SMI: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_is_valid_positive_smi() {
     CcTest::construct(
         REGISTER_TEST_IS_VALID_POSITIVE_SMI.p(),
@@ -1130,6 +1276,7 @@ pub unsafe fn start_register_test_is_valid_positive_smi() {
     rt::at_exit!(REGISTER_TEST_IS_VALID_POSITIVE_SMI.p());
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_convert_and_clamp_relative_index() {
     let isolate = CcTest::init_isolate_once();
     let num_params: i32 = 3;
@@ -1309,29 +1456,28 @@ pub unsafe fn test_convert_and_clamp_relative_index() {
                 // skip them instead of ifdef'ing the test cases above.
                 break 'next;
             }
-            let index =
-                Handle::<Object>::from_handle::<Union<Smi, HeapNumber>>(FactoryBase::<Factory>::new_number_young(
-                    factory as *mut FactoryBase<Factory>,
-                    (*(&raw mut test_cases as *mut TestConvertAndClampRelativeIndexStruct).add(i)).index,
-                ));
-            let length =
-                Handle::<Object>::from_handle::<Union<Smi, HeapNumber>>(FactoryBase::<Factory>::new_number_young(
-                    factory as *mut FactoryBase<Factory>,
-                    (*(&raw mut test_cases as *mut TestConvertAndClampRelativeIndexStruct).add(i)).length,
-                ));
-            let expected =
-                Handle::<Object>::from_handle::<Union<Smi, HeapNumber>>(FactoryBase::<Factory>::new_number_young(
-                    factory as *mut FactoryBase<Factory>,
-                    (*(&raw mut test_cases as *mut TestConvertAndClampRelativeIndexStruct).add(i)).expected_result,
-                ));
+            let index = Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_young(
+                factory as *mut FactoryBase<Factory>,
+                (*(&raw mut test_cases as *mut TestConvertAndClampRelativeIndexStruct).add(i)).index,
+            ));
+            let length = Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_young(
+                factory as *mut FactoryBase<Factory>,
+                (*(&raw mut test_cases as *mut TestConvertAndClampRelativeIndexStruct).add(i)).length,
+            ));
+            let expected = Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_young(
+                factory as *mut FactoryBase<Factory>,
+                (*(&raw mut test_cases as *mut TestConvertAndClampRelativeIndexStruct).add(i)).expected_result,
+            ));
             FunctionTester::check_true_with_c(ft, index, length, expected);
         }
         i += 1;
     }
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_CONVERT_AND_CLAMP_RELATIVE_INDEX: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_convert_and_clamp_relative_index() {
     CcTest::construct(
         REGISTER_TEST_CONVERT_AND_CLAMP_RELATIVE_INDEX.p(),
@@ -1354,6 +1500,7 @@ pub struct TestConvertAndClampRelativeIndexStruct {
     pub expected_result: f64,
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_fixed_array_access_smi_index() {
     let isolate = CcTest::init_isolate_once();
     rt::object!(asm_tester = CodeAssemblerTester::construct(isolate, c"test".as_ptr()));
@@ -1393,8 +1540,10 @@ pub unsafe fn test_fixed_array_access_smi_index() {
     );
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_FIXED_ARRAY_ACCESS_SMI_INDEX: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_fixed_array_access_smi_index() {
     CcTest::construct(
         REGISTER_TEST_FIXED_ARRAY_ACCESS_SMI_INDEX.p(),
@@ -1409,6 +1558,7 @@ pub unsafe fn start_register_test_fixed_array_access_smi_index() {
     rt::at_exit!(REGISTER_TEST_FIXED_ARRAY_ACCESS_SMI_INDEX.p());
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_load_heap_number_value() {
     let isolate = CcTest::init_isolate_once();
     rt::object!(asm_tester = CodeAssemblerTester::construct(isolate, c"test".as_ptr()));
@@ -1447,8 +1597,10 @@ pub unsafe fn test_load_heap_number_value() {
     );
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_LOAD_HEAP_NUMBER_VALUE: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_load_heap_number_value() {
     CcTest::construct(
         REGISTER_TEST_LOAD_HEAP_NUMBER_VALUE.p(),
@@ -1463,6 +1615,7 @@ pub unsafe fn start_register_test_load_heap_number_value() {
     rt::at_exit!(REGISTER_TEST_LOAD_HEAP_NUMBER_VALUE.p());
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_load_instance_type() {
     let isolate = CcTest::init_isolate_once();
     rt::object!(asm_tester = CodeAssemblerTester::construct(isolate, c"test".as_ptr()));
@@ -1487,15 +1640,17 @@ pub unsafe fn test_load_instance_type() {
         )
     );
     let result = MaybeDirectHandle::<Object>::from_maybe_handle(FunctionTester::call(ft));
-    let _cmp = cmp_eq_impl_13::<InstanceType, i32>(
+    let _cmp = cmp_eq_impl_12::<InstanceType, i32>(
         instance_types::ODDBALL_TYPE,
         cast::<TaggedObject, TaggedSmi, Smi, Object>(result.to_handle_checked().deref_object()).value(),
     );
     rt::check!(_cmp, v8_fatal, c"InstanceType::ODDBALL_TYPE == Cast<Smi>(*result.ToHandleChecked()).value()");
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_LOAD_INSTANCE_TYPE: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_load_instance_type() {
     CcTest::construct(
         REGISTER_TEST_LOAD_INSTANCE_TYPE.p(),
@@ -1510,6 +1665,7 @@ pub unsafe fn start_register_test_load_instance_type() {
     rt::at_exit!(REGISTER_TEST_LOAD_INSTANCE_TYPE.p());
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_decode_word_from_word32() {
     let isolate = CcTest::init_isolate_once();
     rt::object!(asm_tester = CodeAssemblerTester::construct(isolate, c"test".as_ptr()));
@@ -1526,7 +1682,7 @@ pub unsafe fn test_decode_word_from_word32() {
                     3,
                     u32,
                     { BIT_FIELD_SHIFT_3 },
-                    { BitFieldU32_3_3::MASK_U32 },
+                    { BitField::<u32, 3, 3, u32>::MASK_U32 },
                 >(
                     m,
                     TNode::<Word32T>::from_t_node_int32_t(CodeAssembler::int32_constant(m as *mut CodeAssembler, 0x2F)),
@@ -1551,8 +1707,10 @@ pub unsafe fn test_decode_word_from_word32() {
     );
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_DECODE_WORD_FROM_WORD32: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_decode_word_from_word32() {
     CcTest::construct(
         REGISTER_TEST_DECODE_WORD_FROM_WORD32.p(),
@@ -1567,6 +1725,7 @@ pub unsafe fn start_register_test_decode_word_from_word32() {
     rt::at_exit!(REGISTER_TEST_DECODE_WORD_FROM_WORD32.p());
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_js_function() {
     let num_params: i32 = 2; // left, right.
     let isolate = CcTest::init_isolate_once();
@@ -1621,8 +1780,10 @@ pub unsafe fn test_js_function() {
     );
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_JS_FUNCTION: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_js_function() {
     CcTest::construct(
         REGISTER_TEST_JS_FUNCTION.p(),
@@ -1637,6 +1798,7 @@ pub unsafe fn start_register_test_js_function() {
     rt::at_exit!(REGISTER_TEST_JS_FUNCTION.p());
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_compute_integer_hash() {
     let isolate = CcTest::init_isolate_once();
     let num_params: i32 = 1;
@@ -1674,7 +1836,7 @@ pub unsafe fn test_compute_integer_hash() {
             num_params
         )
     );
-    rt::local!(rand_gen = RandomNumberGenerator::construct_with_seed((*V8_FLAGS.p()).random_seed.to_i32() as isize));
+    rt::local!(rand_gen = RandomNumberGenerator::construct_with_seed(V8_FLAGS.random_seed.to_i32() as isize));
     for _ in 0..1024i32 {
         let k = RandomNumberGenerator::next_int_with_max(rand_gen, Smi::MAX_VALUE);
         let key = Handle::<Smi>::with_object_smi(Smi::from_int(k), isolate);
@@ -1687,8 +1849,10 @@ pub unsafe fn test_compute_integer_hash() {
     }
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_COMPUTE_INTEGER_HASH: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_compute_integer_hash() {
     CcTest::construct(
         REGISTER_TEST_COMPUTE_INTEGER_HASH.p(),
@@ -1703,6 +1867,7 @@ pub unsafe fn start_register_test_compute_integer_hash() {
     rt::at_exit!(REGISTER_TEST_COMPUTE_INTEGER_HASH.p());
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_to_string() {
     let isolate = CcTest::init_isolate_once();
     let num_params: i32 = 1;
@@ -1751,7 +1916,7 @@ pub unsafe fn test_to_string() {
     );
     let mut str_ = DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(
         Isolate::factory(isolate),
-        basic_string_view::<i8, CharTraitsI8> { __data: c"42".as_ptr(), __size: 2, _of: std::marker::PhantomData },
+        string_view::of(c"42"),
     ));
     <TaggedArrayBase<FixedArray, Object>>::set_value(
         smi_test.arrow().arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
@@ -1783,7 +1948,7 @@ pub unsafe fn test_to_string() {
     );
     str_ = DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(
         Isolate::factory(isolate),
-        basic_string_view::<i8, CharTraitsI8> { __data: c"3.14".as_ptr(), __size: 4, _of: std::marker::PhantomData },
+        string_view::of(c"3.14"),
     ));
     <TaggedArrayBase<FixedArray, Object>>::set_value(
         number_test.arrow().arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
@@ -1805,7 +1970,7 @@ pub unsafe fn test_to_string() {
     ));
     str_ = DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(
         Isolate::factory(isolate),
-        basic_string_view::<i8, CharTraitsI8> { __data: c"test".as_ptr(), __size: 4, _of: std::marker::PhantomData },
+        string_view::of(c"test"),
     ));
     <TaggedArrayBase<FixedArray, Object>>::set_value(
         string_test.arrow().arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
@@ -1839,11 +2004,7 @@ pub unsafe fn test_to_string() {
     );
     str_ = DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(
         Isolate::factory(isolate),
-        basic_string_view::<i8, CharTraitsI8> {
-            __data: c"undefined".as_ptr(),
-            __size: 9,
-            _of: std::marker::PhantomData,
-        },
+        string_view::of(c"undefined"),
     ));
     <TaggedArrayBase<FixedArray, Object>>::set_value(
         oddball_test.arrow().arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
@@ -1898,7 +2059,7 @@ pub unsafe fn test_to_string() {
     );
     str_ = DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(
         Isolate::factory(isolate),
-        basic_string_view::<i8, CharTraitsI8> { __data: c"1,2".as_ptr(), __size: 3, _of: std::marker::PhantomData },
+        string_view::of(c"1,2"),
     ));
     <TaggedArrayBase<FixedArray, Object>>::set_value(
         tostring_test.arrow().arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
@@ -1948,8 +2109,10 @@ pub unsafe fn test_to_string() {
     }
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_TO_STRING: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_to_string() {
     CcTest::construct(
         REGISTER_TEST_TO_STRING.p(),
@@ -1964,6 +2127,7 @@ pub unsafe fn start_register_test_to_string() {
     rt::at_exit!(REGISTER_TEST_TO_STRING.p());
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_try_to_name() {
     let isolate = CcTest::init_isolate_once();
     let num_params: i32 = 3;
@@ -1981,7 +2145,7 @@ pub unsafe fn test_try_to_name() {
             1,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_89_VALUE.p() }),
         );
-        let expected_result = CodeAssembler::unchecked_parameter::<UnionHeapObject>(m as *mut CodeAssembler, 2);
+        let expected_result = CodeAssembler::unchecked_parameter::<MaybeObject>(m as *mut CodeAssembler, 2);
         let expected_arg = CodeAssembler::parameter_object(
             m as *mut CodeAssembler,
             3,
@@ -2037,8 +2201,8 @@ pub unsafe fn test_try_to_name() {
                 m as *mut CodeAssembler,
                 TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
                     m,
-                    TNode::<UnionObject>::from_t_node_maybe_object(expected_result),
-                    TNode::<UnionObject>::from_t_node_smi(CodeAssembler::smi_constant_smi(
+                    TNode::<UnionHeapObject>::from_t_node_maybe_object(expected_result),
+                    TNode::<UnionHeapObject>::from_t_node_smi(CodeAssembler::smi_constant_smi(
                         m as *mut CodeAssembler,
                         Smi::from_int(TestTryToNameResult::KeyIsIndex as i32),
                     )),
@@ -2063,7 +2227,7 @@ pub unsafe fn test_try_to_name() {
                 m as *mut CodeAssembler,
                 TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_smi(
                     m,
-                    TNode::<UnionHeapObject>::from_t_node_object(expected_arg),
+                    TNode::<MaybeObject>::from_t_node_object(expected_arg),
                 )),
                 if_expectedissmi,
                 if_expectedisheapnumber,
@@ -2120,8 +2284,8 @@ pub unsafe fn test_try_to_name() {
                 m as *mut CodeAssembler,
                 TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
                     m,
-                    TNode::<UnionObject>::from_t_node_maybe_object(expected_result),
-                    TNode::<UnionObject>::from_t_node_smi(CodeAssembler::smi_constant_smi(
+                    TNode::<UnionHeapObject>::from_t_node_maybe_object(expected_result),
+                    TNode::<UnionHeapObject>::from_t_node_smi(CodeAssembler::smi_constant_smi(
                         m as *mut CodeAssembler,
                         Smi::from_int(TestTryToNameResult::KeyIsUnique as i32),
                     )),
@@ -2134,8 +2298,8 @@ pub unsafe fn test_try_to_name() {
                 m as *mut CodeAssembler,
                 TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
                     m,
-                    TNode::<UnionObject>::from_t_node_object(expected_arg),
-                    TNode::<UnionObject>::from_t_node_name(TypedCodeAssemblerVariable::<Name>::value(var_unique)),
+                    TNode::<UnionHeapObject>::from_t_node_object(expected_arg),
+                    TNode::<UnionHeapObject>::from_t_node_name(TypedCodeAssemblerVariable::<Name>::value(var_unique)),
                     SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_123_VALUE.p() }),
                 )),
                 passed,
@@ -2148,8 +2312,8 @@ pub unsafe fn test_try_to_name() {
             m as *mut CodeAssembler,
             TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
                 m,
-                TNode::<UnionObject>::from_t_node_maybe_object(expected_result),
-                TNode::<UnionObject>::from_t_node_smi(CodeAssembler::smi_constant_smi(
+                TNode::<UnionHeapObject>::from_t_node_maybe_object(expected_result),
+                TNode::<UnionHeapObject>::from_t_node_smi(CodeAssembler::smi_constant_smi(
                     m as *mut CodeAssembler,
                     Smi::from_int(TestTryToNameResult::Bailout as i32),
                 )),
@@ -2211,7 +2375,7 @@ pub unsafe fn test_try_to_name() {
     ));
     let unique = Handle::<Object>::from_handle::<String>(Factory::internalize_utf8_string(
         Isolate::factory(isolate),
-        basic_string_view::<i8, CharTraitsI8> { __data: c"true".as_ptr(), __size: 4, _of: std::marker::PhantomData },
+        string_view::of(c"true"),
     ));
     FunctionTester::check_true_with_c(ft, key, expect_unique, unique);
     // try_to_name(<false>) => if_keyisunique: "false".
@@ -2220,7 +2384,7 @@ pub unsafe fn test_try_to_name() {
     ));
     let unique = Handle::<Object>::from_handle::<String>(Factory::internalize_utf8_string(
         Isolate::factory(isolate),
-        basic_string_view::<i8, CharTraitsI8> { __data: c"false".as_ptr(), __size: 5, _of: std::marker::PhantomData },
+        string_view::of(c"false"),
     ));
     FunctionTester::check_true_with_c(ft, key, expect_unique, unique);
     // try_to_name(<null>) => if_keyisunique: "null".
@@ -2229,7 +2393,7 @@ pub unsafe fn test_try_to_name() {
     ));
     let unique = Handle::<Object>::from_handle::<String>(Factory::internalize_utf8_string(
         Isolate::factory(isolate),
-        basic_string_view::<i8, CharTraitsI8> { __data: c"null".as_ptr(), __size: 4, _of: std::marker::PhantomData },
+        string_view::of(c"null"),
     ));
     FunctionTester::check_true_with_c(ft, key, expect_unique, unique);
     // try_to_name(<undefined>) => if_keyisunique: "undefined".
@@ -2239,11 +2403,7 @@ pub unsafe fn test_try_to_name() {
         as *mut FactoryBase<Factory>));
     let unique = Handle::<Object>::from_handle::<String>(Factory::internalize_utf8_string(
         Isolate::factory(isolate),
-        basic_string_view::<i8, CharTraitsI8> {
-            __data: c"undefined".as_ptr(),
-            __size: 9,
-            _of: std::marker::PhantomData,
-        },
+        string_view::of(c"undefined"),
     ));
     FunctionTester::check_true_with_c(ft, key, expect_unique, unique);
     // try_to_name(<symbol>) => if_keyisunique: <symbol>.
@@ -2253,13 +2413,13 @@ pub unsafe fn test_try_to_name() {
     // try_to_name(<internalized string>) => if_keyisunique: <internalized string>
     let key = Handle::<Object>::from_handle::<String>(Factory::internalize_utf8_string(
         Isolate::factory(isolate),
-        basic_string_view::<i8, CharTraitsI8> { __data: c"test".as_ptr(), __size: 4, _of: std::marker::PhantomData },
+        string_view::of(c"test"),
     ));
     FunctionTester::check_true_with_c(ft, key, expect_unique, key);
     // try_to_name(<internalized number string>) => if_keyisindex: number.
     let key = Handle::<Object>::from_handle::<String>(Factory::internalize_utf8_string(
         Isolate::factory(isolate),
-        basic_string_view::<i8, CharTraitsI8> { __data: c"153".as_ptr(), __size: 3, _of: std::marker::PhantomData },
+        string_view::of(c"153"),
     ));
     let index = Handle::<Object>::with_object_object(TaggedObject::from_tagged_impl(Smi::from_int(153).base), isolate);
     FunctionTester::check_true_with_c(ft, key, expect_index, index);
@@ -2269,33 +2429,21 @@ pub unsafe fn test_try_to_name() {
     // let the runtime handle the string-to-size_t parsing.
     let key = Handle::<Object>::from_handle::<String>(Factory::internalize_utf8_string(
         Isolate::factory(isolate),
-        basic_string_view::<i8, CharTraitsI8> {
-            __data: c"4294967296".as_ptr(),
-            __size: 10,
-            _of: std::marker::PhantomData,
-        },
+        string_view::of(c"4294967296"),
     ));
     FunctionTester::check_true(ft, key, expect_bailout);
     // try_to_name(<internalized uncacheable number string greater than
     // INT_MAX but less than array index>) => bailout.
     let key = Handle::<Object>::from_handle::<String>(Factory::internalize_utf8_string(
         Isolate::factory(isolate),
-        basic_string_view::<i8, CharTraitsI8> {
-            __data: c"4294967294".as_ptr(),
-            __size: 10,
-            _of: std::marker::PhantomData,
-        },
+        string_view::of(c"4294967294"),
     ));
     FunctionTester::check_true(ft, key, expect_bailout);
     // try_to_name(<internalized uncacheable number string less than
     // INT_MAX>) => bailout
     let key = Handle::<Object>::from_handle::<String>(Factory::internalize_utf8_string(
         Isolate::factory(isolate),
-        basic_string_view::<i8, CharTraitsI8> {
-            __data: c"2147483647".as_ptr(),
-            __size: 10,
-            _of: std::marker::PhantomData,
-        },
+        string_view::of(c"2147483647"),
     ));
     FunctionTester::check_true(ft, key, expect_bailout);
     // try_to_name(<non-internalized number string>) => if_keyisindex: number.
@@ -2355,8 +2503,10 @@ pub unsafe fn test_try_to_name() {
     );
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_TRY_TO_NAME: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_try_to_name() {
     CcTest::construct(
         REGISTER_TEST_TRY_TO_NAME.p(),
@@ -2379,6 +2529,7 @@ pub enum TestTryToNameResult {
     Bailout,
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_entry_to_index<Dictionary: Copy, const N: i32, const M: i32, const K: u32, T: Copy>()
 where
     Dictionary: TestEntryToIndexValue,
@@ -2429,6 +2580,11 @@ where
     }
 }
 
+pub trait TestEntryToIndexValue: Sized {
+    unsafe fn value() -> &'static rt::Const<source_location_impl>;
+}
+
+#[cfg(feature = "cctest")]
 pub unsafe fn test_name_dictionary_entry_to_index() {
     test_entry_to_index::<
         NameDictionary,
@@ -2439,8 +2595,10 @@ pub unsafe fn test_name_dictionary_entry_to_index() {
     >();
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_NAME_DICTIONARY_ENTRY_TO_INDEX: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_name_dictionary_entry_to_index() {
     CcTest::construct(
         REGISTER_TEST_NAME_DICTIONARY_ENTRY_TO_INDEX.p(),
@@ -2455,6 +2613,7 @@ pub unsafe fn start_register_test_name_dictionary_entry_to_index() {
     rt::at_exit!(REGISTER_TEST_NAME_DICTIONARY_ENTRY_TO_INDEX.p());
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_global_dictionary_entry_to_index() {
     test_entry_to_index::<
         GlobalDictionary,
@@ -2465,8 +2624,10 @@ pub unsafe fn test_global_dictionary_entry_to_index() {
     >();
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_GLOBAL_DICTIONARY_ENTRY_TO_INDEX: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_global_dictionary_entry_to_index() {
     CcTest::construct(
         REGISTER_TEST_GLOBAL_DICTIONARY_ENTRY_TO_INDEX.p(),
@@ -2481,7 +2642,21 @@ pub unsafe fn start_register_test_global_dictionary_entry_to_index() {
     rt::at_exit!(REGISTER_TEST_GLOBAL_DICTIONARY_ENTRY_TO_INDEX.p());
 }
 
-pub unsafe fn test_name_dictionary_lookup<
+pub trait Parameter<T>: Sized {
+    unsafe fn parameter(this: *mut CodeAssembler, value: i32, loc: SourceLocation) -> TNode<T>;
+}
+
+pub trait Make<T, U, const N: i32>: Sized {
+    unsafe fn make(
+        isolate: *mut T,
+        at_least_space_for: i32,
+        allocation: AllocationType,
+        capacity_option: MinimumCapacity,
+    ) -> Handle<U>;
+}
+
+#[cfg(feature = "cctest")]
+pub unsafe fn test_name_dictionary_lookup_as<
     Dictionary: Copy,
     const N: i32,
     const M: i32,
@@ -2498,7 +2673,7 @@ pub unsafe fn test_name_dictionary_lookup<
     Y: Copy,
 >()
 where
-    CodeAssembler: Parameter_2<Dictionary>,
+    CodeAssembler: Parameter<Dictionary>,
     Dictionary: TestNameDictionaryLookupValue_5
         + TestNameDictionaryLookupValue_6
         + TestNameDictionaryLookupValue_2
@@ -2512,7 +2687,7 @@ where
         + TestNameDictionaryLookupValue_3,
     TNode<FixedArray>: New<TNode<Dictionary>, Dictionary>,
     CodeStubAssembler: LoadName<Dictionary>,
-    T: Make_2<Isolate, Dictionary, L>,
+    T: Make<Isolate, Dictionary, L>,
     HashTable<Dictionary, U>: EntryToIndex + TryNew<Isolate, Dictionary, Factory> + Rehash<Dictionary> + FirstProbe,
     V: Unwrap,
     dictionary::Dictionary<Dictionary, U>: DetailsAt,
@@ -2531,7 +2706,7 @@ where
     );
     rt::object!(m = CodeStubAssembler::construct(CodeAssemblerTester::state(asm_tester)));
     {
-        let mut dictionary = <CodeAssembler as Parameter_2<Dictionary>>::parameter(
+        let mut dictionary = <CodeAssembler as Parameter<Dictionary>>::parameter(
             m as *mut CodeAssembler,
             1,
             SourceLocation::current(source_location {
@@ -2591,8 +2766,8 @@ where
             m as *mut CodeAssembler,
             TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
                 m,
-                TNode::<UnionObject>::from_t_node_smi(expected_result),
-                TNode::<UnionObject>::from_t_node_smi(CodeAssembler::smi_constant_smi(
+                TNode::<UnionHeapObject>::from_t_node_smi(expected_result),
+                TNode::<UnionHeapObject>::from_t_node_smi(CodeAssembler::smi_constant_smi(
                     m as *mut CodeAssembler,
                     Smi::from_int(TestNameDictionaryLookupResult::Found as i32),
                 )),
@@ -2626,8 +2801,8 @@ where
             m as *mut CodeAssembler,
             TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
                 m,
-                TNode::<UnionObject>::from_t_node_smi(expected_result),
-                TNode::<UnionObject>::from_t_node_smi(CodeAssembler::smi_constant_smi(
+                TNode::<UnionHeapObject>::from_t_node_smi(expected_result),
+                TNode::<UnionHeapObject>::from_t_node_smi(CodeAssembler::smi_constant_smi(
                     m as *mut CodeAssembler,
                     Smi::from_int(TestNameDictionaryLookupResult::NotFound as i32),
                 )),
@@ -2664,55 +2839,25 @@ where
         TaggedObject::from_tagged_impl(Smi::from_int(TestNameDictionaryLookupResult::NotFound as i32).base),
         isolate,
     );
-    let mut dictionary = <T as Make_2<Isolate, Dictionary, L>>::make(
+    let mut dictionary = <T as Make<Isolate, Dictionary, L>>::make(
         isolate,
         40,
         AllocationType::Young,
         MinimumCapacity::USE_DEFAULT_MINIMUM_CAPACITY,
     );
-    let fake_details = PropertyDetails::empty(PropertyCellType::NoCell);
+    let fake_details = PropertyDetails::empty(PropertyCellType::NO_CELL);
     let factory = Isolate::factory(isolate);
     let mut keys: [Handle<Name>; 9] = [
+        Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(factory, string_view::of(c"0"))),
+        Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(factory, string_view::of(c"42"))),
+        Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(factory, string_view::of(c"-153"))),
+        Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(factory, string_view::of(c"0.0"))),
+        Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(factory, string_view::of(c"4.2"))),
         Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(
             factory,
-            basic_string_view::<i8, CharTraitsI8> { __data: c"0".as_ptr(), __size: 1, _of: std::marker::PhantomData },
+            string_view { __data: rt::EMPTY.as_ptr(), __size: 0, _of: std::marker::PhantomData },
         )),
-        Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(
-            factory,
-            basic_string_view::<i8, CharTraitsI8> { __data: c"42".as_ptr(), __size: 2, _of: std::marker::PhantomData },
-        )),
-        Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(
-            factory,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"-153".as_ptr(),
-                __size: 4,
-                _of: std::marker::PhantomData,
-            },
-        )),
-        Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(
-            factory,
-            basic_string_view::<i8, CharTraitsI8> { __data: c"0.0".as_ptr(), __size: 3, _of: std::marker::PhantomData },
-        )),
-        Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(
-            factory,
-            basic_string_view::<i8, CharTraitsI8> { __data: c"4.2".as_ptr(), __size: 3, _of: std::marker::PhantomData },
-        )),
-        Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(
-            factory,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: rt::EMPTY.as_ptr(),
-                __size: 0,
-                _of: std::marker::PhantomData,
-            },
-        )),
-        Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(
-            factory,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"name".as_ptr(),
-                __size: 4,
-                _of: std::marker::PhantomData,
-            },
-        )),
+        Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(factory, string_view::of(c"name"))),
         Handle::<Name>::from_handle::<Symbol>(Factory::new_symbol(factory, AllocationType::Old)),
         Handle::<Name>::from_handle::<Symbol>(Factory::new_private_symbol(factory, AllocationType::Old)),
     ];
@@ -2759,42 +2904,13 @@ where
         i += 1;
     }
     let mut non_existing_keys: [Handle<Name>; 9] = [
-        Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(
-            factory,
-            basic_string_view::<i8, CharTraitsI8> { __data: c"1".as_ptr(), __size: 1, _of: std::marker::PhantomData },
-        )),
-        Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(
-            factory,
-            basic_string_view::<i8, CharTraitsI8> { __data: c"-42".as_ptr(), __size: 3, _of: std::marker::PhantomData },
-        )),
-        Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(
-            factory,
-            basic_string_view::<i8, CharTraitsI8> { __data: c"153".as_ptr(), __size: 3, _of: std::marker::PhantomData },
-        )),
-        Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(
-            factory,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"-1.0".as_ptr(),
-                __size: 4,
-                _of: std::marker::PhantomData,
-            },
-        )),
-        Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(
-            factory,
-            basic_string_view::<i8, CharTraitsI8> { __data: c"1.3".as_ptr(), __size: 3, _of: std::marker::PhantomData },
-        )),
-        Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(
-            factory,
-            basic_string_view::<i8, CharTraitsI8> { __data: c"a".as_ptr(), __size: 1, _of: std::marker::PhantomData },
-        )),
-        Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(
-            factory,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"boom".as_ptr(),
-                __size: 4,
-                _of: std::marker::PhantomData,
-            },
-        )),
+        Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(factory, string_view::of(c"1"))),
+        Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(factory, string_view::of(c"-42"))),
+        Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(factory, string_view::of(c"153"))),
+        Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(factory, string_view::of(c"-1.0"))),
+        Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(factory, string_view::of(c"1.3"))),
+        Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(factory, string_view::of(c"a"))),
+        Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(factory, string_view::of(c"boom"))),
         Handle::<Name>::from_handle::<Symbol>(Factory::new_symbol(factory, AllocationType::Old)),
         Handle::<Name>::from_handle::<Symbol>(Factory::new_private_symbol(factory, AllocationType::Old)),
     ];
@@ -2816,15 +2932,33 @@ where
     }
 }
 
-#[repr(u32)]
-#[derive(Clone, Copy, PartialEq, Eq)]
-pub enum TestNameDictionaryLookupResult {
-    Found,
-    NotFound,
+pub trait TestNameDictionaryLookupValue_5: Sized {
+    unsafe fn value() -> &'static rt::Const<source_location_impl>;
 }
 
-pub unsafe fn compiler_test_name_dictionary_lookup() {
-    test_name_dictionary_lookup::<
+pub trait TestNameDictionaryLookupValue_6: Sized {
+    unsafe fn value() -> &'static rt::Const<source_location_impl>;
+}
+
+pub trait TestNameDictionaryLookupValue_2: Sized {
+    unsafe fn value() -> &'static rt::Const<source_location_impl>;
+}
+
+pub trait TestNameDictionaryLookupValue_4: Sized {
+    unsafe fn value() -> &'static rt::Const<source_location_impl>;
+}
+
+pub trait TestNameDictionaryLookupValue: Sized {
+    unsafe fn value() -> &'static rt::Const<source_location_impl>;
+}
+
+pub trait TestNameDictionaryLookupValue_3: Sized {
+    unsafe fn value() -> &'static rt::Const<source_location_impl>;
+}
+
+#[cfg(feature = "cctest")]
+pub unsafe fn test_name_dictionary_lookup() {
+    test_name_dictionary_lookup_as::<
         NameDictionary,
         { HashTable::<NameDictionary, NameDictionaryShape>::ENTRY_SIZE },
         { HashTable::<NameDictionary, NameDictionaryShape>::ELEMENTS_START_INDEX },
@@ -2842,12 +2976,14 @@ pub unsafe fn compiler_test_name_dictionary_lookup() {
     >();
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_NAME_DICTIONARY_LOOKUP: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_name_dictionary_lookup() {
     CcTest::construct(
         REGISTER_TEST_NAME_DICTIONARY_LOOKUP.p(),
-        Some(compiler_test_name_dictionary_lookup),
+        Some(test_name_dictionary_lookup),
         c"../../test/cctest/test-code-stub-assembler.cc".as_ptr(),
         c"NameDictionaryLookup".as_ptr(),
         true,
@@ -2858,8 +2994,9 @@ pub unsafe fn start_register_test_name_dictionary_lookup() {
     rt::at_exit!(REGISTER_TEST_NAME_DICTIONARY_LOOKUP.p());
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_global_dictionary_lookup() {
-    test_name_dictionary_lookup::<
+    test_name_dictionary_lookup_as::<
         GlobalDictionary,
         { HashTable::<GlobalDictionary, GlobalDictionaryShape>::ENTRY_SIZE },
         { HashTable::<GlobalDictionary, GlobalDictionaryShape>::ELEMENTS_START_INDEX },
@@ -2877,8 +3014,10 @@ pub unsafe fn test_global_dictionary_lookup() {
     >();
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_GLOBAL_DICTIONARY_LOOKUP: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_global_dictionary_lookup() {
     CcTest::construct(
         REGISTER_TEST_GLOBAL_DICTIONARY_LOOKUP.p(),
@@ -2893,6 +3032,7 @@ pub unsafe fn start_register_test_global_dictionary_lookup() {
     rt::at_exit!(REGISTER_TEST_GLOBAL_DICTIONARY_LOOKUP.p());
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_number_dictionary_lookup() {
     let isolate = CcTest::init_isolate_once();
     let num_params: i32 = 4;
@@ -2952,8 +3092,8 @@ pub unsafe fn test_number_dictionary_lookup() {
             m as *mut CodeAssembler,
             TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
                 m,
-                TNode::<UnionObject>::from_t_node_smi(expected_result),
-                TNode::<UnionObject>::from_t_node_smi(CodeAssembler::smi_constant_smi(
+                TNode::<UnionHeapObject>::from_t_node_smi(expected_result),
+                TNode::<UnionHeapObject>::from_t_node_smi(CodeAssembler::smi_constant_smi(
                     m as *mut CodeAssembler,
                     Smi::from_int(TestNumberDictionaryLookupResult::Found as i32),
                 )),
@@ -2985,8 +3125,8 @@ pub unsafe fn test_number_dictionary_lookup() {
             m as *mut CodeAssembler,
             TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
                 m,
-                TNode::<UnionObject>::from_t_node_smi(expected_result),
-                TNode::<UnionObject>::from_t_node_smi(CodeAssembler::smi_constant_smi(
+                TNode::<UnionHeapObject>::from_t_node_smi(expected_result),
+                TNode::<UnionHeapObject>::from_t_node_smi(CodeAssembler::smi_constant_smi(
                     m as *mut CodeAssembler,
                     Smi::from_int(TestNumberDictionaryLookupResult::NotFound as i32),
                 )),
@@ -3031,8 +3171,8 @@ pub unsafe fn test_number_dictionary_lookup() {
     rt::local!(keys, [u32; 1000]);
     let fake_value =
         DirectHandle::<Object>::with_object_object(TaggedObject::from_tagged_impl(Smi::from_int(42).base), isolate);
-    let fake_details = PropertyDetails::empty(PropertyCellType::NoCell);
-    rt::local!(rand_gen = RandomNumberGenerator::construct_with_seed((*V8_FLAGS.p()).random_seed.to_i32() as isize));
+    let fake_details = PropertyDetails::empty(PropertyCellType::NO_CELL);
+    rt::local!(rand_gen = RandomNumberGenerator::construct_with_seed(V8_FLAGS.random_seed.to_i32() as isize));
     for i in 0..keys_count {
         let random_key = RandomNumberGenerator::next_int_with_max(rand_gen, Smi::MAX_VALUE);
         *(keys as *mut u32).offset(i as isize) = random_key as u32;
@@ -3129,8 +3269,10 @@ pub unsafe fn test_number_dictionary_lookup() {
     }
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_NUMBER_DICTIONARY_LOOKUP: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_number_dictionary_lookup() {
     CcTest::construct(
         REGISTER_TEST_NUMBER_DICTIONARY_LOOKUP.p(),
@@ -3152,6 +3294,7 @@ pub enum TestNumberDictionaryLookupResult {
     NotFound,
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_transition_lookup() {
     let isolate = CcTest::init_isolate_once();
     let num_params: i32 = 4;
@@ -3186,7 +3329,7 @@ pub unsafe fn test_transition_lookup() {
     let root_map = DirectHandle::<Map>::from_handle(Map::create(isolate, 0));
     rt::local!(keys, [Handle<Name>; 300]);
     rt::construct_array(keys as *mut Handle<Name>, rt::len(keys), |e_2| *e_2 = Handle::<Name>::new());
-    rt::local!(rand_gen = RandomNumberGenerator::construct_with_seed((*V8_FLAGS.p()).random_seed.to_i32() as isize));
+    rt::local!(rand_gen = RandomNumberGenerator::construct_with_seed(V8_FLAGS.random_seed.to_i32() as isize));
     let factory = Isolate::factory(isolate);
     let any = FieldType::any_with_isolate(isolate);
     for i in 0..keys_count {
@@ -3276,8 +3419,10 @@ pub unsafe fn test_transition_lookup() {
     check!(negative_lookup_tested, c"negative_lookup_tested");
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_TRANSITION_LOOKUP: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_transition_lookup() {
     CcTest::construct(
         REGISTER_TEST_TRANSITION_LOOKUP.p(),
@@ -3299,12 +3444,14 @@ pub enum TestTransitionLookupResult {
     NotFound,
 }
 
+#[cfg(feature = "cctest")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TempAssembler {
     pub base: CodeStubAssembler,
 }
 
+#[cfg(feature = "cctest")]
 impl TempAssembler {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { CodeStubAssembler::destroy(this as *mut CodeStubAssembler); }
@@ -3379,8 +3526,8 @@ impl TempAssembler {
             &raw mut (*this).base.base_code_assembler,
             TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
                 this as *mut CodeStubAssembler,
-                TNode::<UnionObject>::from_t_node_smi(expected_result),
-                TNode::<UnionObject>::from_t_node_smi(CodeAssembler::smi_constant_test_transition_lookup_result(
+                TNode::<UnionHeapObject>::from_t_node_smi(expected_result),
+                TNode::<UnionHeapObject>::from_t_node_smi(CodeAssembler::smi_constant_test_transition_lookup_result(
                     &raw mut (*this).base.base_code_assembler,
                     TestTransitionLookupResult::Found,
                 )),
@@ -3393,8 +3540,8 @@ impl TempAssembler {
             &raw mut (*this).base.base_code_assembler,
             TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
                 this as *mut CodeStubAssembler,
-                TNode::<UnionObject>::from_t_node_object(expected_arg),
-                TNode::<UnionObject>::from_t_node_smi(CodeStubAssembler::smi_tag(
+                TNode::<UnionHeapObject>::from_t_node_object(expected_arg),
+                TNode::<UnionHeapObject>::from_t_node_smi(CodeStubAssembler::smi_tag(
                     this as *mut CodeStubAssembler,
                     TypedCodeAssemblerVariable::<IntPtrT>::value(var_transition_index),
                 )),
@@ -3409,8 +3556,8 @@ impl TempAssembler {
             &raw mut (*this).base.base_code_assembler,
             TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
                 this as *mut CodeStubAssembler,
-                TNode::<UnionObject>::from_t_node_smi(expected_result),
-                TNode::<UnionObject>::from_t_node_smi(CodeAssembler::smi_constant_test_transition_lookup_result(
+                TNode::<UnionHeapObject>::from_t_node_smi(expected_result),
+                TNode::<UnionHeapObject>::from_t_node_smi(CodeAssembler::smi_constant_test_transition_lookup_result(
                     &raw mut (*this).base.base_code_assembler,
                     TestTransitionLookupResult::NotFound,
                 )),
@@ -3439,6 +3586,7 @@ impl TempAssembler {
     }
 }
 
+#[cfg(feature = "cctest")]
 impl rt::Destroy for TempAssembler {
     #[inline(always)]
     unsafe fn destroy(this: *mut TempAssembler) { TempAssembler::destroy(this) }
@@ -3455,6 +3603,7 @@ pub unsafe fn add_properties(object: DirectHandle<JSObject>, names: *mut Handle<
     }
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn create_accessor_pair(
     ft: *mut FunctionTester,
     getter_body: *const i8,
@@ -3510,6 +3659,7 @@ pub unsafe fn add_properties_with_values(
     }
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_try_has_own_property() {
     let isolate = CcTest::init_isolate_once();
     let num_params: i32 = 3;
@@ -3532,7 +3682,7 @@ pub unsafe fn test_try_has_own_property() {
             2,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_14_VALUE.p() }),
         );
-        let expected_result = CodeAssembler::unchecked_parameter::<UnionHeapObject>(m as *mut CodeAssembler, 3);
+        let expected_result = CodeAssembler::unchecked_parameter::<MaybeObject>(m as *mut CodeAssembler, 3);
         rt::object!(
             passed = CodeAssemblerLabel::construct(m as *mut CodeAssembler, CodeAssemblerLabelType::NonDeferred)
         );
@@ -3565,8 +3715,8 @@ pub unsafe fn test_try_has_own_property() {
             m as *mut CodeAssembler,
             TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
                 m,
-                TNode::<UnionObject>::from_t_node_maybe_object(expected_result),
-                TNode::<UnionObject>::from_t_node_smi(CodeAssembler::smi_constant_smi(
+                TNode::<UnionHeapObject>::from_t_node_maybe_object(expected_result),
+                TNode::<UnionHeapObject>::from_t_node_smi(CodeAssembler::smi_constant_smi(
                     m as *mut CodeAssembler,
                     Smi::from_int(TestTryHasOwnPropertyResult::Found as i32),
                 )),
@@ -3581,8 +3731,8 @@ pub unsafe fn test_try_has_own_property() {
             m as *mut CodeAssembler,
             TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
                 m,
-                TNode::<UnionObject>::from_t_node_maybe_object(expected_result),
-                TNode::<UnionObject>::from_t_node_smi(CodeAssembler::smi_constant_smi(
+                TNode::<UnionHeapObject>::from_t_node_maybe_object(expected_result),
+                TNode::<UnionHeapObject>::from_t_node_smi(CodeAssembler::smi_constant_smi(
                     m as *mut CodeAssembler,
                     Smi::from_int(TestTryHasOwnPropertyResult::NotFound as i32),
                 )),
@@ -3597,8 +3747,8 @@ pub unsafe fn test_try_has_own_property() {
             m as *mut CodeAssembler,
             TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
                 m,
-                TNode::<UnionObject>::from_t_node_maybe_object(expected_result),
-                TNode::<UnionObject>::from_t_node_smi(CodeAssembler::smi_constant_smi(
+                TNode::<UnionHeapObject>::from_t_node_maybe_object(expected_result),
+                TNode::<UnionHeapObject>::from_t_node_smi(CodeAssembler::smi_constant_smi(
                     m as *mut CodeAssembler,
                     Smi::from_int(TestTryHasOwnPropertyResult::Bailout as i32),
                 )),
@@ -3638,59 +3788,23 @@ pub unsafe fn test_try_has_own_property() {
         isolate,
     );
     let factory = Isolate::factory(isolate);
-    let deleted_property_name = Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(
-        factory,
-        basic_string_view::<i8, CharTraitsI8> { __data: c"deleted".as_ptr(), __size: 7, _of: std::marker::PhantomData },
-    ));
+    let deleted_property_name =
+        Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(factory, string_view::of(c"deleted")));
     let mut names: [Handle<Name>; 9] = [
+        Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(factory, string_view::of(c"a"))),
+        Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(factory, string_view::of(c"bb"))),
+        Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(factory, string_view::of(c"ccc"))),
+        Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(factory, string_view::of(c"dddd"))),
+        Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(factory, string_view::of(c"eeeee"))),
         Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(
             factory,
-            basic_string_view::<i8, CharTraitsI8> { __data: c"a".as_ptr(), __size: 1, _of: std::marker::PhantomData },
+            string_view { __data: rt::EMPTY.as_ptr(), __size: 0, _of: std::marker::PhantomData },
         )),
-        Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(
-            factory,
-            basic_string_view::<i8, CharTraitsI8> { __data: c"bb".as_ptr(), __size: 2, _of: std::marker::PhantomData },
-        )),
-        Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(
-            factory,
-            basic_string_view::<i8, CharTraitsI8> { __data: c"ccc".as_ptr(), __size: 3, _of: std::marker::PhantomData },
-        )),
-        Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(
-            factory,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"dddd".as_ptr(),
-                __size: 4,
-                _of: std::marker::PhantomData,
-            },
-        )),
-        Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(
-            factory,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"eeeee".as_ptr(),
-                __size: 5,
-                _of: std::marker::PhantomData,
-            },
-        )),
-        Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(
-            factory,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: rt::EMPTY.as_ptr(),
-                __size: 0,
-                _of: std::marker::PhantomData,
-            },
-        )),
-        Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(
-            factory,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"name".as_ptr(),
-                __size: 4,
-                _of: std::marker::PhantomData,
-            },
-        )),
+        Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(factory, string_view::of(c"name"))),
         Handle::<Name>::from_handle::<Symbol>(Factory::new_symbol(factory, AllocationType::Old)),
         Handle::<Name>::from_handle::<Symbol>(Factory::new_private_symbol(factory, AllocationType::Old)),
     ];
-    rt::scoped!(VectorJSObjectHandleAllocator, objects = VectorJSObjectHandleAllocator::new());
+    rt::scoped!(VectorJSObjectHandle, objects = VectorJSObjectHandle::new());
     // Fast object, no inobject properties.
     let inobject_properties: i32 = 0;
     let map = DirectHandle::<Map>::from_handle(Map::create(isolate, inobject_properties));
@@ -3706,7 +3820,7 @@ pub unsafe fn test_try_has_own_property() {
         &raw mut names as *mut Handle<Name>,
         arraysize!(names),
     );
-    let _cmp = cmp_eq_impl(
+    let _cmp = cmp_eq_impl_7(
         instance_types::JS_OBJECT_TYPE,
         Map::instance_type(HeapObject::map(object.arrow().arrow() as *const HeapObject).arrow()),
     );
@@ -3720,7 +3834,7 @@ pub unsafe fn test_try_has_own_property() {
         !Map::is_dictionary_map(HeapObject::map(object.arrow().arrow() as *const HeapObject).arrow()),
         c"!object->map()->is_dictionary_map()"
     );
-    VectorJSObjectHandleAllocator::push_back(&raw mut objects, object);
+    VectorJSObjectHandle::push_back_copy(&raw mut objects, object);
     // Fast object, all inobject properties.
     let inobject_properties = (rt::len(&raw const names) * 2) as i32;
     let map = DirectHandle::<Map>::from_handle(Map::create(isolate, inobject_properties));
@@ -3736,7 +3850,7 @@ pub unsafe fn test_try_has_own_property() {
         &raw mut names as *mut Handle<Name>,
         arraysize!(names),
     );
-    let _cmp = cmp_eq_impl(
+    let _cmp = cmp_eq_impl_7(
         instance_types::JS_OBJECT_TYPE,
         Map::instance_type(HeapObject::map(object.arrow().arrow() as *const HeapObject).arrow()),
     );
@@ -3750,7 +3864,7 @@ pub unsafe fn test_try_has_own_property() {
         !Map::is_dictionary_map(HeapObject::map(object.arrow().arrow() as *const HeapObject).arrow()),
         c"!object->map()->is_dictionary_map()"
     );
-    VectorJSObjectHandleAllocator::push_back(&raw mut objects, object);
+    VectorJSObjectHandle::push_back_copy(&raw mut objects, object);
     // Fast object, half inobject properties.
     let inobject_properties = (rt::len(&raw const names) / 2) as i32;
     let map = DirectHandle::<Map>::from_handle(Map::create(isolate, inobject_properties));
@@ -3766,7 +3880,7 @@ pub unsafe fn test_try_has_own_property() {
         &raw mut names as *mut Handle<Name>,
         arraysize!(names),
     );
-    let _cmp = cmp_eq_impl(
+    let _cmp = cmp_eq_impl_7(
         instance_types::JS_OBJECT_TYPE,
         Map::instance_type(HeapObject::map(object.arrow().arrow() as *const HeapObject).arrow()),
     );
@@ -3780,7 +3894,7 @@ pub unsafe fn test_try_has_own_property() {
         !Map::is_dictionary_map(HeapObject::map(object.arrow().arrow() as *const HeapObject).arrow()),
         c"!object->map()->is_dictionary_map()"
     );
-    VectorJSObjectHandleAllocator::push_back(&raw mut objects, object);
+    VectorJSObjectHandle::push_back_copy(&raw mut objects, object);
     // Dictionary mode object.
     let function = DirectHandle::<JSFunction>::from_handle(Factory::new_function_for_testing(
         factory,
@@ -3814,7 +3928,7 @@ pub unsafe fn test_try_has_own_property() {
         NONE,
     );
     check!(
-        Maybe::<bool>::from_just_mut(&mut JSReceiver::delete_property_isolate(
+        Maybe::<bool>::from_just_move(&mut JSReceiver::delete_property_isolate(
             isolate,
             DirectHandle::<JSReceiver>::from_handle_js_object(object),
             DirectHandle::<Name>::from_handle(deleted_property_name),
@@ -3822,7 +3936,7 @@ pub unsafe fn test_try_has_own_property() {
         )),
         c"JSObject::DeleteProperty(isolate, object, deleted_property_name, LanguageMode::kSloppy) .FromJust()"
     );
-    let _cmp = cmp_eq_impl(
+    let _cmp = cmp_eq_impl_7(
         instance_types::JS_OBJECT_TYPE,
         Map::instance_type(HeapObject::map(object.arrow().arrow() as *const HeapObject).arrow()),
     );
@@ -3831,7 +3945,7 @@ pub unsafe fn test_try_has_own_property() {
         Map::is_dictionary_map(HeapObject::map(object.arrow().arrow() as *const HeapObject).arrow()),
         c"object->map()->is_dictionary_map()"
     );
-    VectorJSObjectHandleAllocator::push_back(&raw mut objects, object);
+    VectorJSObjectHandle::push_back_copy(&raw mut objects, object);
     // Global object.
     let function = DirectHandle::<JSFunction>::from_handle(Factory::new_function_for_testing(
         factory,
@@ -3870,7 +3984,7 @@ pub unsafe fn test_try_has_own_property() {
         NONE,
     );
     check!(
-        Maybe::<bool>::from_just_mut(&mut JSReceiver::delete_property_isolate(
+        Maybe::<bool>::from_just_move(&mut JSReceiver::delete_property_isolate(
             isolate,
             DirectHandle::<JSReceiver>::from_handle_js_object(object),
             DirectHandle::<Name>::from_handle(deleted_property_name),
@@ -3878,7 +3992,7 @@ pub unsafe fn test_try_has_own_property() {
         )),
         c"JSObject::DeleteProperty(isolate, object, deleted_property_name, LanguageMode::kSloppy) .FromJust()"
     );
-    let _cmp = cmp_eq_impl(
+    let _cmp = cmp_eq_impl_7(
         instance_types::JS_GLOBAL_OBJECT_TYPE,
         Map::instance_type(HeapObject::map(object.arrow().arrow() as *const HeapObject).arrow()),
     );
@@ -3887,16 +4001,16 @@ pub unsafe fn test_try_has_own_property() {
         Map::is_dictionary_map(HeapObject::map(object.arrow().arrow() as *const HeapObject).arrow()),
         c"object->map()->is_dictionary_map()"
     );
-    VectorJSObjectHandleAllocator::push_back(&raw mut objects, object);
+    VectorJSObjectHandle::push_back_copy(&raw mut objects, object);
     for object in rt::values(
-        VectorJSObjectHandleAllocator::begin(&raw mut objects).__i,
-        VectorJSObjectHandleAllocator::end(&raw mut objects).__i,
+        VectorJSObjectHandle::begin_mut(&raw mut objects).__i,
+        VectorJSObjectHandle::end_mut(&raw mut objects).__i,
     ) {
         let mut name_index: usize = 0;
         while name_index < arraysize!(names) {
             let name = *(&raw mut names as *mut Handle<Name>).add(name_index);
             check!(
-                Maybe::<bool>::from_just_mut(&mut JSReceiver::has_property_isolate(
+                Maybe::<bool>::from_just_move(&mut JSReceiver::has_property_isolate(
                     isolate,
                     DirectHandle::<JSReceiver>::from_handle_js_object(object),
                     DirectHandle::<Name>::from_handle(name)
@@ -3915,50 +4029,28 @@ pub unsafe fn test_try_has_own_property() {
     {
         let mut non_existing_names: [Handle<Name>; 7] = [
             Handle::<Name>::from_handle::<Symbol>(Factory::new_symbol(factory, AllocationType::Old)),
-            Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(
-                factory,
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"ne_a".as_ptr(),
-                    __size: 4,
-                    _of: std::marker::PhantomData,
-                },
-            )),
-            Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(
-                factory,
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"ne_bb".as_ptr(),
-                    __size: 5,
-                    _of: std::marker::PhantomData,
-                },
-            )),
+            Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(factory, string_view::of(c"ne_a"))),
+            Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(factory, string_view::of(c"ne_bb"))),
             Handle::<Name>::from_handle::<Symbol>(Factory::new_private_symbol(factory, AllocationType::Old)),
             Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(
                 factory,
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"ne_ccc".as_ptr(),
-                    __size: 6,
-                    _of: std::marker::PhantomData,
-                },
+                string_view::of(c"ne_ccc"),
             )),
             Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(
                 factory,
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"ne_dddd".as_ptr(),
-                    __size: 7,
-                    _of: std::marker::PhantomData,
-                },
+                string_view::of(c"ne_dddd"),
             )),
             deleted_property_name,
         ];
         for object in rt::values(
-            VectorJSObjectHandleAllocator::begin(&raw mut objects).__i,
-            VectorJSObjectHandleAllocator::end(&raw mut objects).__i,
+            VectorJSObjectHandle::begin_mut(&raw mut objects).__i,
+            VectorJSObjectHandle::end_mut(&raw mut objects).__i,
         ) {
             let mut key_index: usize = 0;
             while key_index < arraysize!(non_existing_names) {
                 let name = *(&raw mut non_existing_names as *mut Handle<Name>).add(key_index);
                 check!(
-                    !Maybe::<bool>::from_just_mut(&mut JSReceiver::has_property_isolate(
+                    !Maybe::<bool>::from_just_move(&mut JSReceiver::has_property_isolate(
                         isolate,
                         DirectHandle::<JSReceiver>::from_handle_js_object(object),
                         DirectHandle::<Name>::from_handle(name)
@@ -3984,10 +4076,10 @@ pub unsafe fn test_try_has_own_property() {
     let object = Factory::new_js_proxy(
         factory,
         DirectHandle::<JSReceiver>::from_direct_handle_js_function(function),
-        DirectHandle::<JSReceiver>::from_handle_js_object(*VectorJSObjectHandleAllocator::index(&raw mut objects, 0)),
+        DirectHandle::<JSReceiver>::from_handle_js_object(*VectorJSObjectHandle::index_mut(&raw mut objects, 0)),
         false,
     );
-    let _cmp = cmp_eq_impl(
+    let _cmp = cmp_eq_impl_7(
         instance_types::JS_PROXY_TYPE,
         Map::instance_type(HeapObject::map(object.arrow().arrow() as *const HeapObject).arrow()),
     );
@@ -3999,7 +4091,7 @@ pub unsafe fn test_try_has_own_property() {
         expect_bailout,
     );
     let object = Handle::<JSObject>::from_handle::<JSGlobalProxy>(Isolate::global_proxy(isolate));
-    let _cmp = cmp_eq_impl(
+    let _cmp = cmp_eq_impl_7(
         instance_types::JS_GLOBAL_PROXY_TYPE,
         Map::instance_type(HeapObject::map(object.arrow().arrow() as *const HeapObject).arrow()),
     );
@@ -4012,8 +4104,10 @@ pub unsafe fn test_try_has_own_property() {
     );
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_TRY_HAS_OWN_PROPERTY: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_try_has_own_property() {
     CcTest::construct(
         REGISTER_TEST_TRY_HAS_OWN_PROPERTY.p(),
@@ -4036,6 +4130,7 @@ pub enum TestTryHasOwnPropertyResult {
     Bailout,
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_try_get_own_property() {
     let isolate = CcTest::init_isolate_once();
     let factory = Isolate::factory(isolate);
@@ -4082,7 +4177,7 @@ pub unsafe fn test_try_get_own_property() {
         CodeStubAssembler::try_get_own_property(
             m,
             context,
-            TNode::<UnionHeapNumberBigInt>::from_t_node_js_receiver(object),
+            TNode::<JSAny>::from_t_node_js_receiver(object),
             object,
             map,
             TNode::<Int32T>::from_t_node_uint16_t(instance_type),
@@ -4124,90 +4219,28 @@ pub unsafe fn test_try_get_own_property() {
             num_params
         )
     );
-    let deleted_property_name = Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(
-        factory,
-        basic_string_view::<i8, CharTraitsI8> { __data: c"deleted".as_ptr(), __size: 7, _of: std::marker::PhantomData },
-    ));
+    let deleted_property_name =
+        Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(factory, string_view::of(c"deleted")));
     let mut names: [Handle<Name>; 17] = [
-        Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(
-            factory,
-            basic_string_view::<i8, CharTraitsI8> { __data: c"bb".as_ptr(), __size: 2, _of: std::marker::PhantomData },
-        )),
+        Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(factory, string_view::of(c"bb"))),
         Handle::<Name>::from_handle::<Symbol>(Factory::new_symbol(factory, AllocationType::Old)),
-        Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(
-            factory,
-            basic_string_view::<i8, CharTraitsI8> { __data: c"a".as_ptr(), __size: 1, _of: std::marker::PhantomData },
-        )),
-        Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(
-            factory,
-            basic_string_view::<i8, CharTraitsI8> { __data: c"ccc".as_ptr(), __size: 3, _of: std::marker::PhantomData },
-        )),
-        Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(
-            factory,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"esajefe".as_ptr(),
-                __size: 7,
-                _of: std::marker::PhantomData,
-            },
-        )),
+        Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(factory, string_view::of(c"a"))),
+        Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(factory, string_view::of(c"ccc"))),
+        Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(factory, string_view::of(c"esajefe"))),
         Handle::<Name>::from_handle::<Symbol>(Factory::new_private_symbol(factory, AllocationType::Old)),
+        Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(factory, string_view::of(c"eeeee"))),
+        Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(factory, string_view::of(c"p1"))),
+        Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(factory, string_view::of(c"acshw23e"))),
         Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(
             factory,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"eeeee".as_ptr(),
-                __size: 5,
-                _of: std::marker::PhantomData,
-            },
+            string_view { __data: rt::EMPTY.as_ptr(), __size: 0, _of: std::marker::PhantomData },
         )),
-        Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(
-            factory,
-            basic_string_view::<i8, CharTraitsI8> { __data: c"p1".as_ptr(), __size: 2, _of: std::marker::PhantomData },
-        )),
-        Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(
-            factory,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"acshw23e".as_ptr(),
-                __size: 8,
-                _of: std::marker::PhantomData,
-            },
-        )),
-        Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(
-            factory,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: rt::EMPTY.as_ptr(),
-                __size: 0,
-                _of: std::marker::PhantomData,
-            },
-        )),
-        Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(
-            factory,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"dddd".as_ptr(),
-                __size: 4,
-                _of: std::marker::PhantomData,
-            },
-        )),
+        Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(factory, string_view::of(c"dddd"))),
         Handle::<Name>::from_handle::<Symbol>(Factory::new_private_symbol(factory, AllocationType::Old)),
-        Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(
-            factory,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"name".as_ptr(),
-                __size: 4,
-                _of: std::marker::PhantomData,
-            },
-        )),
-        Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(
-            factory,
-            basic_string_view::<i8, CharTraitsI8> { __data: c"p2".as_ptr(), __size: 2, _of: std::marker::PhantomData },
-        )),
-        Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(
-            factory,
-            basic_string_view::<i8, CharTraitsI8> { __data: c"p3".as_ptr(), __size: 2, _of: std::marker::PhantomData },
-        )),
-        Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(
-            factory,
-            basic_string_view::<i8, CharTraitsI8> { __data: c"p4".as_ptr(), __size: 2, _of: std::marker::PhantomData },
-        )),
+        Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(factory, string_view::of(c"name"))),
+        Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(factory, string_view::of(c"p2"))),
+        Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(factory, string_view::of(c"p3"))),
+        Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(factory, string_view::of(c"p4"))),
         Handle::<Name>::from_handle::<Symbol>(Factory::new_private_symbol(factory, AllocationType::Old)),
     ];
     let mut values: [Handle<Object>; 14] = [
@@ -4218,10 +4251,7 @@ pub unsafe fn test_try_get_own_property() {
             )),
         )),
         Handle::<Object>::from_handle::<Symbol>(Factory::new_symbol(factory, AllocationType::Old)),
-        Handle::<Object>::from_handle::<String>(Factory::internalize_utf8_string(
-            factory,
-            basic_string_view::<i8, CharTraitsI8> { __data: c"a".as_ptr(), __size: 1, _of: std::marker::PhantomData },
-        )),
+        Handle::<Object>::from_handle::<String>(Factory::internalize_utf8_string(factory, string_view::of(c"a"))),
         Handle::<Object>::from_handle::<AccessorPair>(create_accessor_pair(
             ft,
             c"() => 188;".as_ptr(),
@@ -4229,19 +4259,9 @@ pub unsafe fn test_try_get_own_property() {
         )),
         Handle::<Object>::from_handle::<JSFunction>(Factory::new_function_for_testing(
             factory,
-            DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(
-                factory,
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"bb".as_ptr(),
-                    __size: 2,
-                    _of: std::marker::PhantomData,
-                },
-            )),
+            DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(factory, string_view::of(c"bb"))),
         )),
-        Handle::<Object>::from_handle::<String>(Factory::internalize_utf8_string(
-            factory,
-            basic_string_view::<i8, CharTraitsI8> { __data: c"ccc".as_ptr(), __size: 3, _of: std::marker::PhantomData },
-        )),
+        Handle::<Object>::from_handle::<String>(Factory::internalize_utf8_string(factory, string_view::of(c"ccc"))),
         Handle::<Object>::from_handle::<AccessorPair>(create_accessor_pair(
             ft,
             c"() => 88;".as_ptr(),
@@ -4250,11 +4270,7 @@ pub unsafe fn test_try_get_own_property() {
         Handle::<Object>::from_handle::<Smi>(handle::<TaggedSmi, Smi>(Smi::from_int(1), isolate)),
         Handle::<Object>::from_handle::<String>(Factory::internalize_utf8_string(
             factory,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: rt::EMPTY.as_ptr(),
-                __size: 0,
-                _of: std::marker::PhantomData,
-            },
+            string_view { __data: rt::EMPTY.as_ptr(), __size: 0, _of: std::marker::PhantomData },
         )),
         Handle::<Object>::from_handle::<AccessorPair>(create_accessor_pair(
             ft,
@@ -4279,8 +4295,8 @@ pub unsafe fn test_try_get_own_property() {
         )),
         Handle::<Object>::from_handle::<Symbol>(Factory::new_private_symbol(factory, AllocationType::Old)),
     ];
-    rt::local!(rand_gen = RandomNumberGenerator::construct_with_seed((*V8_FLAGS.p()).random_seed.to_i32() as isize));
-    rt::scoped!(VectorJSObjectHandleAllocator, objects = VectorJSObjectHandleAllocator::new());
+    rt::local!(rand_gen = RandomNumberGenerator::construct_with_seed(V8_FLAGS.random_seed.to_i32() as isize));
+    rt::scoped!(VectorJSObjectHandle, objects = VectorJSObjectHandle::new());
     // Fast object, no inobject properties.
     let inobject_properties: i32 = 0;
     let map = DirectHandle::<Map>::from_handle(Map::create(isolate, inobject_properties));
@@ -4299,7 +4315,7 @@ pub unsafe fn test_try_get_own_property() {
         arraysize!(values),
         RandomNumberGenerator::next_int(rand_gen),
     );
-    let _cmp = cmp_eq_impl(
+    let _cmp = cmp_eq_impl_7(
         instance_types::JS_OBJECT_TYPE,
         Map::instance_type(HeapObject::map(object.arrow().arrow() as *const HeapObject).arrow()),
     );
@@ -4313,7 +4329,7 @@ pub unsafe fn test_try_get_own_property() {
         !Map::is_dictionary_map(HeapObject::map(object.arrow().arrow() as *const HeapObject).arrow()),
         c"!object->map()->is_dictionary_map()"
     );
-    VectorJSObjectHandleAllocator::push_back(&raw mut objects, object);
+    VectorJSObjectHandle::push_back_copy(&raw mut objects, object);
     // Fast object, all inobject properties.
     let inobject_properties = (rt::len(&raw const names) * 2) as i32;
     let map = DirectHandle::<Map>::from_handle(Map::create(isolate, inobject_properties));
@@ -4332,7 +4348,7 @@ pub unsafe fn test_try_get_own_property() {
         arraysize!(values),
         RandomNumberGenerator::next_int(rand_gen),
     );
-    let _cmp = cmp_eq_impl(
+    let _cmp = cmp_eq_impl_7(
         instance_types::JS_OBJECT_TYPE,
         Map::instance_type(HeapObject::map(object.arrow().arrow() as *const HeapObject).arrow()),
     );
@@ -4346,7 +4362,7 @@ pub unsafe fn test_try_get_own_property() {
         !Map::is_dictionary_map(HeapObject::map(object.arrow().arrow() as *const HeapObject).arrow()),
         c"!object->map()->is_dictionary_map()"
     );
-    VectorJSObjectHandleAllocator::push_back(&raw mut objects, object);
+    VectorJSObjectHandle::push_back_copy(&raw mut objects, object);
     // Fast object, half inobject properties.
     let inobject_properties = (rt::len(&raw const names) / 2) as i32;
     let map = DirectHandle::<Map>::from_handle(Map::create(isolate, inobject_properties));
@@ -4365,7 +4381,7 @@ pub unsafe fn test_try_get_own_property() {
         arraysize!(values),
         RandomNumberGenerator::next_int(rand_gen),
     );
-    let _cmp = cmp_eq_impl(
+    let _cmp = cmp_eq_impl_7(
         instance_types::JS_OBJECT_TYPE,
         Map::instance_type(HeapObject::map(object.arrow().arrow() as *const HeapObject).arrow()),
     );
@@ -4379,7 +4395,7 @@ pub unsafe fn test_try_get_own_property() {
         !Map::is_dictionary_map(HeapObject::map(object.arrow().arrow() as *const HeapObject).arrow()),
         c"!object->map()->is_dictionary_map()"
     );
-    VectorJSObjectHandleAllocator::push_back(&raw mut objects, object);
+    VectorJSObjectHandle::push_back_copy(&raw mut objects, object);
     // Dictionary mode object.
     let function = DirectHandle::<JSFunction>::from_handle(Factory::new_function_for_testing(
         factory,
@@ -4416,7 +4432,7 @@ pub unsafe fn test_try_get_own_property() {
         NONE,
     );
     check!(
-        Maybe::<bool>::from_just_mut(&mut JSReceiver::delete_property_isolate(
+        Maybe::<bool>::from_just_move(&mut JSReceiver::delete_property_isolate(
             isolate,
             DirectHandle::<JSReceiver>::from_handle_js_object(object),
             DirectHandle::<Name>::from_handle(deleted_property_name),
@@ -4424,7 +4440,7 @@ pub unsafe fn test_try_get_own_property() {
         )),
         c"JSObject::DeleteProperty(isolate, object, deleted_property_name, LanguageMode::kSloppy) .FromJust()"
     );
-    let _cmp = cmp_eq_impl(
+    let _cmp = cmp_eq_impl_7(
         instance_types::JS_OBJECT_TYPE,
         Map::instance_type(HeapObject::map(object.arrow().arrow() as *const HeapObject).arrow()),
     );
@@ -4433,7 +4449,7 @@ pub unsafe fn test_try_get_own_property() {
         Map::is_dictionary_map(HeapObject::map(object.arrow().arrow() as *const HeapObject).arrow()),
         c"object->map()->is_dictionary_map()"
     );
-    VectorJSObjectHandleAllocator::push_back(&raw mut objects, object);
+    VectorJSObjectHandle::push_back_copy(&raw mut objects, object);
     // Global object.
     let object = Isolate::global_object(isolate);
     add_properties_with_values(
@@ -4452,7 +4468,7 @@ pub unsafe fn test_try_get_own_property() {
         NONE,
     );
     check!(
-        Maybe::<bool>::from_just_mut(&mut JSReceiver::delete_property_isolate(
+        Maybe::<bool>::from_just_move(&mut JSReceiver::delete_property_isolate(
             isolate,
             DirectHandle::<JSReceiver>::from_handle_js_global_object(object),
             DirectHandle::<Name>::from_handle(deleted_property_name),
@@ -4460,7 +4476,7 @@ pub unsafe fn test_try_get_own_property() {
         )),
         c"JSObject::DeleteProperty(isolate, object, deleted_property_name, LanguageMode::kSloppy) .FromJust()"
     );
-    let _cmp = cmp_eq_impl(
+    let _cmp = cmp_eq_impl_7(
         instance_types::JS_GLOBAL_OBJECT_TYPE,
         Map::instance_type(HeapObject::map(object.arrow().arrow() as *const HeapObject).arrow()),
     );
@@ -4469,15 +4485,12 @@ pub unsafe fn test_try_get_own_property() {
         Map::is_dictionary_map(HeapObject::map(object.arrow().arrow() as *const HeapObject).arrow()),
         c"object->map()->is_dictionary_map()"
     );
-    VectorJSObjectHandleAllocator::push_back_move_move(
-        &raw mut objects,
-        Handle::<JSObject>::from_handle::<JSGlobalObject>(object),
-    );
+    VectorJSObjectHandle::push_back_move(&raw mut objects, Handle::<JSObject>::from_handle::<JSGlobalObject>(object));
     // TODO(ishell): test proxy and interceptors when they are supported.
 
     for object in rt::values(
-        VectorJSObjectHandleAllocator::begin(&raw mut objects).__i,
-        VectorJSObjectHandleAllocator::end(&raw mut objects).__i,
+        VectorJSObjectHandle::begin_mut(&raw mut objects).__i,
+        VectorJSObjectHandle::end_mut(&raw mut objects).__i,
     ) {
         let mut name_index: usize = 0;
         while name_index < arraysize!(names) {
@@ -4503,44 +4516,22 @@ pub unsafe fn test_try_get_own_property() {
     {
         let mut non_existing_names: [Handle<Name>; 7] = [
             Handle::<Name>::from_handle::<Symbol>(Factory::new_symbol(factory, AllocationType::Old)),
-            Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(
-                factory,
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"ne_a".as_ptr(),
-                    __size: 4,
-                    _of: std::marker::PhantomData,
-                },
-            )),
-            Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(
-                factory,
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"ne_bb".as_ptr(),
-                    __size: 5,
-                    _of: std::marker::PhantomData,
-                },
-            )),
+            Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(factory, string_view::of(c"ne_a"))),
+            Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(factory, string_view::of(c"ne_bb"))),
             Handle::<Name>::from_handle::<Symbol>(Factory::new_private_symbol(factory, AllocationType::Old)),
             Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(
                 factory,
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"ne_ccc".as_ptr(),
-                    __size: 6,
-                    _of: std::marker::PhantomData,
-                },
+                string_view::of(c"ne_ccc"),
             )),
             Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(
                 factory,
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"ne_dddd".as_ptr(),
-                    __size: 7,
-                    _of: std::marker::PhantomData,
-                },
+                string_view::of(c"ne_dddd"),
             )),
             deleted_property_name,
         ];
         for object in rt::values(
-            VectorJSObjectHandleAllocator::begin(&raw mut objects).__i,
-            VectorJSObjectHandleAllocator::end(&raw mut objects).__i,
+            VectorJSObjectHandle::begin_mut(&raw mut objects).__i,
+            VectorJSObjectHandle::end_mut(&raw mut objects).__i,
         ) {
             let mut key_index: usize = 0;
             while key_index < arraysize!(non_existing_names) {
@@ -4572,10 +4563,10 @@ pub unsafe fn test_try_get_own_property() {
     let object = Factory::new_js_proxy(
         factory,
         DirectHandle::<JSReceiver>::from_direct_handle_js_function(function),
-        DirectHandle::<JSReceiver>::from_handle_js_object(*VectorJSObjectHandleAllocator::index(&raw mut objects, 0)),
+        DirectHandle::<JSReceiver>::from_handle_js_object(*VectorJSObjectHandle::index_mut(&raw mut objects, 0)),
         false,
     );
-    let _cmp = cmp_eq_impl(
+    let _cmp = cmp_eq_impl_7(
         instance_types::JS_PROXY_TYPE,
         Map::instance_type(HeapObject::map(object.arrow().arrow() as *const HeapObject).arrow()),
     );
@@ -4587,7 +4578,7 @@ pub unsafe fn test_try_get_own_property() {
     let _cmp = cmp_eq_impl_tagged_object::<Symbol>(bailout_symbol.deref(), value.deref_object());
     rt::check!(_cmp, v8_fatal, c"*bailout_symbol == *value");
     let object = Handle::<JSObject>::from_handle::<JSGlobalProxy>(Isolate::global_proxy(isolate));
-    let _cmp = cmp_eq_impl(
+    let _cmp = cmp_eq_impl_7(
         instance_types::JS_GLOBAL_PROXY_TYPE,
         Map::instance_type(HeapObject::map(object.arrow().arrow() as *const HeapObject).arrow()),
     );
@@ -4600,8 +4591,10 @@ pub unsafe fn test_try_get_own_property() {
     rt::check!(_cmp, v8_fatal, c"*bailout_symbol == *value");
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_TRY_GET_OWN_PROPERTY: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_try_get_own_property() {
     CcTest::construct(
         REGISTER_TEST_TRY_GET_OWN_PROPERTY.p(),
@@ -4626,6 +4619,7 @@ pub unsafe fn add_element(
     JSObject::add_data_element(isolate, object, index, value, attributes);
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_try_lookup_element() {
     let isolate = CcTest::init_isolate_once();
     let num_params: i32 = 3;
@@ -4651,7 +4645,7 @@ pub unsafe fn test_try_lookup_element() {
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_47_VALUE.p() }),
             ),
         );
-        let expected_result = CodeAssembler::unchecked_parameter::<UnionHeapObject>(m as *mut CodeAssembler, 3);
+        let expected_result = CodeAssembler::unchecked_parameter::<MaybeObject>(m as *mut CodeAssembler, 3);
         rt::object!(
             passed = CodeAssemblerLabel::construct(m as *mut CodeAssembler, CodeAssemblerLabelType::NonDeferred)
         );
@@ -4688,8 +4682,8 @@ pub unsafe fn test_try_lookup_element() {
             m as *mut CodeAssembler,
             TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
                 m,
-                TNode::<UnionObject>::from_t_node_maybe_object(expected_result),
-                TNode::<UnionObject>::from_t_node_smi(CodeAssembler::smi_constant_smi(
+                TNode::<UnionHeapObject>::from_t_node_maybe_object(expected_result),
+                TNode::<UnionHeapObject>::from_t_node_smi(CodeAssembler::smi_constant_smi(
                     m as *mut CodeAssembler,
                     Smi::from_int(TestTryLookupElementResult::Found as i32),
                 )),
@@ -4704,8 +4698,8 @@ pub unsafe fn test_try_lookup_element() {
             m as *mut CodeAssembler,
             TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
                 m,
-                TNode::<UnionObject>::from_t_node_maybe_object(expected_result),
-                TNode::<UnionObject>::from_t_node_smi(CodeAssembler::smi_constant_smi(
+                TNode::<UnionHeapObject>::from_t_node_maybe_object(expected_result),
+                TNode::<UnionHeapObject>::from_t_node_smi(CodeAssembler::smi_constant_smi(
                     m as *mut CodeAssembler,
                     Smi::from_int(TestTryLookupElementResult::Absent as i32),
                 )),
@@ -4720,8 +4714,8 @@ pub unsafe fn test_try_lookup_element() {
             m as *mut CodeAssembler,
             TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
                 m,
-                TNode::<UnionObject>::from_t_node_maybe_object(expected_result),
-                TNode::<UnionObject>::from_t_node_smi(CodeAssembler::smi_constant_smi(
+                TNode::<UnionHeapObject>::from_t_node_maybe_object(expected_result),
+                TNode::<UnionHeapObject>::from_t_node_smi(CodeAssembler::smi_constant_smi(
                     m as *mut CodeAssembler,
                     Smi::from_int(TestTryLookupElementResult::NotFound as i32),
                 )),
@@ -4736,8 +4730,8 @@ pub unsafe fn test_try_lookup_element() {
             m as *mut CodeAssembler,
             TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
                 m,
-                TNode::<UnionObject>::from_t_node_maybe_object(expected_result),
-                TNode::<UnionObject>::from_t_node_smi(CodeAssembler::smi_constant_smi(
+                TNode::<UnionHeapObject>::from_t_node_maybe_object(expected_result),
+                TNode::<UnionHeapObject>::from_t_node_smi(CodeAssembler::smi_constant_smi(
                     m as *mut CodeAssembler,
                     Smi::from_int(TestTryLookupElementResult::Bailout as i32),
                 )),
@@ -4807,7 +4801,7 @@ pub unsafe fn test_try_lookup_element() {
     );
     rt::check!(_cmp, v8_fatal, c"PACKED_SMI_ELEMENTS == object->map()->elements_kind()");
     rt::check!(
-        Maybe::<bool>::from_just_mut(&mut JSReceiver::has_element(
+        Maybe::<bool>::from_just_move(&mut JSReceiver::has_element(
             isolate,
             DirectHandle::<JSReceiver>::from_handle_js_array(object),
             0
@@ -4817,7 +4811,7 @@ pub unsafe fn test_try_lookup_element() {
     );
     FunctionTester::check_true_with_c(ft, Handle::<Object>::from_handle::<JSArray>(object), smi0, expect_found);
     rt::check!(
-        Maybe::<bool>::from_just_mut(&mut JSReceiver::has_element(
+        Maybe::<bool>::from_just_move(&mut JSReceiver::has_element(
             isolate,
             DirectHandle::<JSReceiver>::from_handle_js_array(object),
             1
@@ -4827,7 +4821,7 @@ pub unsafe fn test_try_lookup_element() {
     );
     FunctionTester::check_true_with_c(ft, Handle::<Object>::from_handle::<JSArray>(object), smi1, expect_found);
     rt::check!(
-        !Maybe::<bool>::from_just_mut(&mut JSReceiver::has_element(
+        !Maybe::<bool>::from_just_move(&mut JSReceiver::has_element(
             isolate,
             DirectHandle::<JSReceiver>::from_handle_js_array(object),
             7
@@ -4837,7 +4831,7 @@ pub unsafe fn test_try_lookup_element() {
     );
     FunctionTester::check_true_with_c(ft, Handle::<Object>::from_handle::<JSArray>(object), smi7, expect_not_found);
     rt::check!(
-        !Maybe::<bool>::from_just_mut(&mut JSReceiver::has_element(
+        !Maybe::<bool>::from_just_move(&mut JSReceiver::has_element(
             isolate,
             DirectHandle::<JSReceiver>::from_handle_js_array(object),
             13
@@ -4847,7 +4841,7 @@ pub unsafe fn test_try_lookup_element() {
     );
     FunctionTester::check_true_with_c(ft, Handle::<Object>::from_handle::<JSArray>(object), smi13, expect_not_found);
     rt::check!(
-        !Maybe::<bool>::from_just_mut(&mut JSReceiver::has_element(
+        !Maybe::<bool>::from_just_move(&mut JSReceiver::has_element(
             isolate,
             DirectHandle::<JSReceiver>::from_handle_js_array(object),
             42
@@ -4877,7 +4871,7 @@ pub unsafe fn test_try_lookup_element() {
     );
     rt::check!(_cmp, v8_fatal, c"HOLEY_SMI_ELEMENTS == object->map()->elements_kind()");
     rt::check!(
-        Maybe::<bool>::from_just_mut(&mut JSReceiver::has_element(
+        Maybe::<bool>::from_just_move(&mut JSReceiver::has_element(
             isolate,
             DirectHandle::<JSReceiver>::from_handle_js_array(object),
             0
@@ -4887,7 +4881,7 @@ pub unsafe fn test_try_lookup_element() {
     );
     FunctionTester::check_true_with_c(ft, Handle::<Object>::from_handle::<JSArray>(object), smi0, expect_found);
     rt::check!(
-        !Maybe::<bool>::from_just_mut(&mut JSReceiver::has_element(
+        !Maybe::<bool>::from_just_move(&mut JSReceiver::has_element(
             isolate,
             DirectHandle::<JSReceiver>::from_handle_js_array(object),
             1
@@ -4897,7 +4891,7 @@ pub unsafe fn test_try_lookup_element() {
     );
     FunctionTester::check_true_with_c(ft, Handle::<Object>::from_handle::<JSArray>(object), smi1, expect_not_found);
     rt::check!(
-        !Maybe::<bool>::from_just_mut(&mut JSReceiver::has_element(
+        !Maybe::<bool>::from_just_move(&mut JSReceiver::has_element(
             isolate,
             DirectHandle::<JSReceiver>::from_handle_js_array(object),
             7
@@ -4907,7 +4901,7 @@ pub unsafe fn test_try_lookup_element() {
     );
     FunctionTester::check_true_with_c(ft, Handle::<Object>::from_handle::<JSArray>(object), smi7, expect_not_found);
     rt::check!(
-        Maybe::<bool>::from_just_mut(&mut JSReceiver::has_element(
+        Maybe::<bool>::from_just_move(&mut JSReceiver::has_element(
             isolate,
             DirectHandle::<JSReceiver>::from_handle_js_array(object),
             13
@@ -4917,7 +4911,7 @@ pub unsafe fn test_try_lookup_element() {
     );
     FunctionTester::check_true_with_c(ft, Handle::<Object>::from_handle::<JSArray>(object), smi13, expect_found);
     rt::check!(
-        !Maybe::<bool>::from_just_mut(&mut JSReceiver::has_element(
+        !Maybe::<bool>::from_just_move(&mut JSReceiver::has_element(
             isolate,
             DirectHandle::<JSReceiver>::from_handle_js_array(object),
             42
@@ -4947,7 +4941,7 @@ pub unsafe fn test_try_lookup_element() {
     );
     rt::check!(_cmp, v8_fatal, c"PACKED_ELEMENTS == object->map()->elements_kind()");
     rt::check!(
-        Maybe::<bool>::from_just_mut(&mut JSReceiver::has_element(
+        Maybe::<bool>::from_just_move(&mut JSReceiver::has_element(
             isolate,
             DirectHandle::<JSReceiver>::from_handle_js_array(object),
             0
@@ -4957,7 +4951,7 @@ pub unsafe fn test_try_lookup_element() {
     );
     FunctionTester::check_true_with_c(ft, Handle::<Object>::from_handle::<JSArray>(object), smi0, expect_found);
     rt::check!(
-        Maybe::<bool>::from_just_mut(&mut JSReceiver::has_element(
+        Maybe::<bool>::from_just_move(&mut JSReceiver::has_element(
             isolate,
             DirectHandle::<JSReceiver>::from_handle_js_array(object),
             1
@@ -4967,7 +4961,7 @@ pub unsafe fn test_try_lookup_element() {
     );
     FunctionTester::check_true_with_c(ft, Handle::<Object>::from_handle::<JSArray>(object), smi1, expect_found);
     rt::check!(
-        !Maybe::<bool>::from_just_mut(&mut JSReceiver::has_element(
+        !Maybe::<bool>::from_just_move(&mut JSReceiver::has_element(
             isolate,
             DirectHandle::<JSReceiver>::from_handle_js_array(object),
             7
@@ -4977,7 +4971,7 @@ pub unsafe fn test_try_lookup_element() {
     );
     FunctionTester::check_true_with_c(ft, Handle::<Object>::from_handle::<JSArray>(object), smi7, expect_not_found);
     rt::check!(
-        !Maybe::<bool>::from_just_mut(&mut JSReceiver::has_element(
+        !Maybe::<bool>::from_just_move(&mut JSReceiver::has_element(
             isolate,
             DirectHandle::<JSReceiver>::from_handle_js_array(object),
             13
@@ -4987,7 +4981,7 @@ pub unsafe fn test_try_lookup_element() {
     );
     FunctionTester::check_true_with_c(ft, Handle::<Object>::from_handle::<JSArray>(object), smi13, expect_not_found);
     rt::check!(
-        !Maybe::<bool>::from_just_mut(&mut JSReceiver::has_element(
+        !Maybe::<bool>::from_just_move(&mut JSReceiver::has_element(
             isolate,
             DirectHandle::<JSReceiver>::from_handle_js_array(object),
             42
@@ -5017,7 +5011,7 @@ pub unsafe fn test_try_lookup_element() {
     );
     rt::check!(_cmp, v8_fatal, c"HOLEY_ELEMENTS == object->map()->elements_kind()");
     rt::check!(
-        Maybe::<bool>::from_just_mut(&mut JSReceiver::has_element(
+        Maybe::<bool>::from_just_move(&mut JSReceiver::has_element(
             isolate,
             DirectHandle::<JSReceiver>::from_handle_js_array(object),
             0
@@ -5027,7 +5021,7 @@ pub unsafe fn test_try_lookup_element() {
     );
     FunctionTester::check_true_with_c(ft, Handle::<Object>::from_handle::<JSArray>(object), smi0, expect_found);
     rt::check!(
-        !Maybe::<bool>::from_just_mut(&mut JSReceiver::has_element(
+        !Maybe::<bool>::from_just_move(&mut JSReceiver::has_element(
             isolate,
             DirectHandle::<JSReceiver>::from_handle_js_array(object),
             1
@@ -5037,7 +5031,7 @@ pub unsafe fn test_try_lookup_element() {
     );
     FunctionTester::check_true_with_c(ft, Handle::<Object>::from_handle::<JSArray>(object), smi1, expect_not_found);
     rt::check!(
-        !Maybe::<bool>::from_just_mut(&mut JSReceiver::has_element(
+        !Maybe::<bool>::from_just_move(&mut JSReceiver::has_element(
             isolate,
             DirectHandle::<JSReceiver>::from_handle_js_array(object),
             7
@@ -5047,7 +5041,7 @@ pub unsafe fn test_try_lookup_element() {
     );
     FunctionTester::check_true_with_c(ft, Handle::<Object>::from_handle::<JSArray>(object), smi7, expect_not_found);
     rt::check!(
-        Maybe::<bool>::from_just_mut(&mut JSReceiver::has_element(
+        Maybe::<bool>::from_just_move(&mut JSReceiver::has_element(
             isolate,
             DirectHandle::<JSReceiver>::from_handle_js_array(object),
             13
@@ -5057,7 +5051,7 @@ pub unsafe fn test_try_lookup_element() {
     );
     FunctionTester::check_true_with_c(ft, Handle::<Object>::from_handle::<JSArray>(object), smi13, expect_found);
     rt::check!(
-        !Maybe::<bool>::from_just_mut(&mut JSReceiver::has_element(
+        !Maybe::<bool>::from_just_move(&mut JSReceiver::has_element(
             isolate,
             DirectHandle::<JSReceiver>::from_handle_js_array(object),
             42
@@ -5085,7 +5079,7 @@ pub unsafe fn test_try_lookup_element() {
     );
     rt::check!(_cmp, v8_fatal, c"INT32_ELEMENTS == object->map()->elements_kind()");
     rt::check!(
-        Maybe::<bool>::from_just_mut(&mut JSReceiver::has_element(
+        Maybe::<bool>::from_just_move(&mut JSReceiver::has_element(
             isolate,
             DirectHandle::<JSReceiver>::from_handle_js_typed_array(object),
             0
@@ -5095,7 +5089,7 @@ pub unsafe fn test_try_lookup_element() {
     );
     FunctionTester::check_true_with_c(ft, Handle::<Object>::from_handle::<JSTypedArray>(object), smi0, expect_found);
     rt::check!(
-        Maybe::<bool>::from_just_mut(&mut JSReceiver::has_element(
+        Maybe::<bool>::from_just_move(&mut JSReceiver::has_element(
             isolate,
             DirectHandle::<JSReceiver>::from_handle_js_typed_array(object),
             1
@@ -5105,7 +5099,7 @@ pub unsafe fn test_try_lookup_element() {
     );
     FunctionTester::check_true_with_c(ft, Handle::<Object>::from_handle::<JSTypedArray>(object), smi1, expect_found);
     check_absent!(
-        DirectHandle::<UnionHeapNumberBigInt>::from_handle_js_typed_array(object),
+        DirectHandle::<JSAny>::from_handle_js_typed_array(object),
         Handle::<Object>::from_handle::<JSTypedArray>(object),
         -10,
         isolate,
@@ -5113,7 +5107,7 @@ pub unsafe fn test_try_lookup_element() {
         expect_absent
     );
     check_absent!(
-        DirectHandle::<UnionHeapNumberBigInt>::from_handle_js_typed_array(object),
+        DirectHandle::<JSAny>::from_handle_js_typed_array(object),
         Handle::<Object>::from_handle::<JSTypedArray>(object),
         13,
         isolate,
@@ -5121,7 +5115,7 @@ pub unsafe fn test_try_lookup_element() {
         expect_absent
     );
     check_absent!(
-        DirectHandle::<UnionHeapNumberBigInt>::from_handle_js_typed_array(object),
+        DirectHandle::<JSAny>::from_handle_js_typed_array(object),
         Handle::<Object>::from_handle::<JSTypedArray>(object),
         42,
         isolate,
@@ -5135,7 +5129,7 @@ pub unsafe fn test_try_lookup_element() {
         ArrayBuffer::detach_with_key(Local::<ArrayBuffer>::arrow(&raw const buffer), Local::<Value>::new()).check();
     }
     check_absent!(
-        DirectHandle::<UnionHeapNumberBigInt>::from_handle_js_typed_array(object),
+        DirectHandle::<JSAny>::from_handle_js_typed_array(object),
         Handle::<Object>::from_handle::<JSTypedArray>(object),
         0,
         isolate,
@@ -5143,7 +5137,7 @@ pub unsafe fn test_try_lookup_element() {
         expect_absent
     );
     check_absent!(
-        DirectHandle::<UnionHeapNumberBigInt>::from_handle_js_typed_array(object),
+        DirectHandle::<JSAny>::from_handle_js_typed_array(object),
         Handle::<Object>::from_handle::<JSTypedArray>(object),
         1,
         isolate,
@@ -5151,7 +5145,7 @@ pub unsafe fn test_try_lookup_element() {
         expect_absent
     );
     check_absent!(
-        DirectHandle::<UnionHeapNumberBigInt>::from_handle_js_typed_array(object),
+        DirectHandle::<JSAny>::from_handle_js_typed_array(object),
         Handle::<Object>::from_handle::<JSTypedArray>(object),
         -10,
         isolate,
@@ -5159,7 +5153,7 @@ pub unsafe fn test_try_lookup_element() {
         expect_absent
     );
     check_absent!(
-        DirectHandle::<UnionHeapNumberBigInt>::from_handle_js_typed_array(object),
+        DirectHandle::<JSAny>::from_handle_js_typed_array(object),
         Handle::<Object>::from_handle::<JSTypedArray>(object),
         13,
         isolate,
@@ -5167,7 +5161,7 @@ pub unsafe fn test_try_lookup_element() {
         expect_absent
     );
     check_absent!(
-        DirectHandle::<UnionHeapNumberBigInt>::from_handle_js_typed_array(object),
+        DirectHandle::<JSAny>::from_handle_js_typed_array(object),
         Handle::<Object>::from_handle::<JSTypedArray>(object),
         42,
         isolate,
@@ -5181,13 +5175,10 @@ pub unsafe fn test_try_lookup_element() {
         AllocationType::Young,
         NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper,
     );
-    let str_ = DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(
-        factory,
-        basic_string_view::<i8, CharTraitsI8> { __data: c"ab".as_ptr(), __size: 2, _of: std::marker::PhantomData },
-    ));
+    let str_ = DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(factory, string_view::of(c"ab")));
     JSPrimitiveWrapper::set_value(
         cast::<Handle<JSObject>, Handle<JSPrimitiveWrapper>, JSPrimitiveWrapper, JSObject>(object).arrow().arrow(),
-        TaggedUnion::<UnionHeapNumberBigInt, TaggedObject>::from_tagged::<String>(str_.deref()),
+        TaggedUnion::<JSAny, TaggedObject>::from_tagged::<String>(str_.deref()),
         WriteBarrierMode::UPDATE_WRITE_BARRIER,
     );
     add_element(
@@ -5203,7 +5194,7 @@ pub unsafe fn test_try_lookup_element() {
     );
     rt::check!(_cmp, v8_fatal, c"FAST_STRING_WRAPPER_ELEMENTS == object->map()->elements_kind()");
     rt::check!(
-        Maybe::<bool>::from_just_mut(&mut JSReceiver::has_element(
+        Maybe::<bool>::from_just_move(&mut JSReceiver::has_element(
             isolate,
             DirectHandle::<JSReceiver>::from_handle_js_object(object),
             0
@@ -5213,7 +5204,7 @@ pub unsafe fn test_try_lookup_element() {
     );
     FunctionTester::check_true_with_c(ft, Handle::<Object>::from_handle::<JSObject>(object), smi0, expect_found);
     rt::check!(
-        Maybe::<bool>::from_just_mut(&mut JSReceiver::has_element(
+        Maybe::<bool>::from_just_move(&mut JSReceiver::has_element(
             isolate,
             DirectHandle::<JSReceiver>::from_handle_js_object(object),
             1
@@ -5223,7 +5214,7 @@ pub unsafe fn test_try_lookup_element() {
     );
     FunctionTester::check_true_with_c(ft, Handle::<Object>::from_handle::<JSObject>(object), smi1, expect_found);
     rt::check!(
-        !Maybe::<bool>::from_just_mut(&mut JSReceiver::has_element(
+        !Maybe::<bool>::from_just_move(&mut JSReceiver::has_element(
             isolate,
             DirectHandle::<JSReceiver>::from_handle_js_object(object),
             7
@@ -5233,7 +5224,7 @@ pub unsafe fn test_try_lookup_element() {
     );
     FunctionTester::check_true_with_c(ft, Handle::<Object>::from_handle::<JSObject>(object), smi7, expect_not_found);
     rt::check!(
-        Maybe::<bool>::from_just_mut(&mut JSReceiver::has_element(
+        Maybe::<bool>::from_just_move(&mut JSReceiver::has_element(
             isolate,
             DirectHandle::<JSReceiver>::from_handle_js_object(object),
             13
@@ -5243,7 +5234,7 @@ pub unsafe fn test_try_lookup_element() {
     );
     FunctionTester::check_true_with_c(ft, Handle::<Object>::from_handle::<JSObject>(object), smi13, expect_found);
     rt::check!(
-        !Maybe::<bool>::from_just_mut(&mut JSReceiver::has_element(
+        !Maybe::<bool>::from_just_move(&mut JSReceiver::has_element(
             isolate,
             DirectHandle::<JSReceiver>::from_handle_js_object(object),
             42
@@ -5259,13 +5250,10 @@ pub unsafe fn test_try_lookup_element() {
         AllocationType::Young,
         NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper,
     );
-    let str_ = DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(
-        factory,
-        basic_string_view::<i8, CharTraitsI8> { __data: c"ab".as_ptr(), __size: 2, _of: std::marker::PhantomData },
-    ));
+    let str_ = DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(factory, string_view::of(c"ab")));
     JSPrimitiveWrapper::set_value(
         cast::<Handle<JSObject>, Handle<JSPrimitiveWrapper>, JSPrimitiveWrapper, JSObject>(object).arrow().arrow(),
-        TaggedUnion::<UnionHeapNumberBigInt, TaggedObject>::from_tagged::<String>(str_.deref()),
+        TaggedUnion::<JSAny, TaggedObject>::from_tagged::<String>(str_.deref()),
         WriteBarrierMode::UPDATE_WRITE_BARRIER,
     );
     add_element(
@@ -5282,7 +5270,7 @@ pub unsafe fn test_try_lookup_element() {
     );
     rt::check!(_cmp, v8_fatal, c"SLOW_STRING_WRAPPER_ELEMENTS == object->map()->elements_kind()");
     rt::check!(
-        Maybe::<bool>::from_just_mut(&mut JSReceiver::has_element(
+        Maybe::<bool>::from_just_move(&mut JSReceiver::has_element(
             isolate,
             DirectHandle::<JSReceiver>::from_handle_js_object(object),
             0
@@ -5292,7 +5280,7 @@ pub unsafe fn test_try_lookup_element() {
     );
     FunctionTester::check_true_with_c(ft, Handle::<Object>::from_handle::<JSObject>(object), smi0, expect_found);
     rt::check!(
-        Maybe::<bool>::from_just_mut(&mut JSReceiver::has_element(
+        Maybe::<bool>::from_just_move(&mut JSReceiver::has_element(
             isolate,
             DirectHandle::<JSReceiver>::from_handle_js_object(object),
             1
@@ -5302,7 +5290,7 @@ pub unsafe fn test_try_lookup_element() {
     );
     FunctionTester::check_true_with_c(ft, Handle::<Object>::from_handle::<JSObject>(object), smi1, expect_found);
     rt::check!(
-        !Maybe::<bool>::from_just_mut(&mut JSReceiver::has_element(
+        !Maybe::<bool>::from_just_move(&mut JSReceiver::has_element(
             isolate,
             DirectHandle::<JSReceiver>::from_handle_js_object(object),
             7
@@ -5312,7 +5300,7 @@ pub unsafe fn test_try_lookup_element() {
     );
     FunctionTester::check_true_with_c(ft, Handle::<Object>::from_handle::<JSObject>(object), smi7, expect_not_found);
     rt::check!(
-        Maybe::<bool>::from_just_mut(&mut JSReceiver::has_element(
+        Maybe::<bool>::from_just_move(&mut JSReceiver::has_element(
             isolate,
             DirectHandle::<JSReceiver>::from_handle_js_object(object),
             13
@@ -5322,7 +5310,7 @@ pub unsafe fn test_try_lookup_element() {
     );
     FunctionTester::check_true_with_c(ft, Handle::<Object>::from_handle::<JSObject>(object), smi13, expect_found);
     rt::check!(
-        !Maybe::<bool>::from_just_mut(&mut JSReceiver::has_element(
+        !Maybe::<bool>::from_just_move(&mut JSReceiver::has_element(
             isolate,
             DirectHandle::<JSReceiver>::from_handle_js_object(object),
             42
@@ -5363,21 +5351,21 @@ pub unsafe fn test_try_lookup_element() {
         DirectHandle::<JSReceiver>::from_direct_handle_js_array(handler),
         false,
     );
-    let _cmp = cmp_eq_impl(
+    let _cmp = cmp_eq_impl_7(
         instance_types::JS_PROXY_TYPE,
         Map::instance_type(HeapObject::map(object.arrow().arrow() as *const HeapObject).arrow()),
     );
     rt::check!(_cmp, v8_fatal, c"JS_PROXY_TYPE == object->map()->instance_type()");
     FunctionTester::check_true_with_c(ft, Handle::<Object>::from_handle::<JSProxy>(object), smi0, expect_bailout);
     let object = Handle::<JSObject>::from_handle::<JSGlobalObject>(Isolate::global_object(isolate));
-    let _cmp = cmp_eq_impl(
+    let _cmp = cmp_eq_impl_7(
         instance_types::JS_GLOBAL_OBJECT_TYPE,
         Map::instance_type(HeapObject::map(object.arrow().arrow() as *const HeapObject).arrow()),
     );
     rt::check!(_cmp, v8_fatal, c"JS_GLOBAL_OBJECT_TYPE == object->map()->instance_type()");
     FunctionTester::check_true_with_c(ft, Handle::<Object>::from_handle::<JSObject>(object), smi0, expect_bailout);
     let object = Handle::<JSObject>::from_handle::<JSGlobalProxy>(Isolate::global_proxy(isolate));
-    let _cmp = cmp_eq_impl(
+    let _cmp = cmp_eq_impl_7(
         instance_types::JS_GLOBAL_PROXY_TYPE,
         Map::instance_type(HeapObject::map(object.arrow().arrow() as *const HeapObject).arrow()),
     );
@@ -5385,8 +5373,10 @@ pub unsafe fn test_try_lookup_element() {
     FunctionTester::check_true_with_c(ft, Handle::<Object>::from_handle::<JSObject>(object), smi0, expect_bailout);
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_TRY_LOOKUP_ELEMENT: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_try_lookup_element() {
     CcTest::construct(
         REGISTER_TEST_TRY_LOOKUP_ELEMENT.p(),
@@ -5410,6 +5400,7 @@ pub enum TestTryLookupElementResult {
     Bailout,
 }
 
+#[cfg(feature = "cctest")]
 macro_rules! check_absent {
     ($object:expr, $object_2:expr, $index:expr, $isolate:expr, $ft:expr, $expect_absent:expr) => {{
         let smi = crate::src::handles::handles::Handle::<crate::src::objects::smi::Smi>::with_object_smi(
@@ -5432,7 +5423,7 @@ macro_rules! check_absent {
             )
         );
         rt::check!(
-            !crate::include::v8_maybe::Maybe::<bool>::from_just_mut(
+            !crate::include::v8_maybe::Maybe::<bool>::from_just_move(
                 &mut crate::src::objects::js_objects::JSReceiver::has_property(it)
             ),
             crate::src::base::logging::v8_fatal,
@@ -5448,8 +5439,10 @@ macro_rules! check_absent {
         );
     }};
 }
+#[cfg(feature = "cctest")]
 pub(crate) use check_absent;
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_allocate_js_object_from_map() {
     let isolate = CcTest::init_isolate_once();
     let factory = Isolate::factory(isolate);
@@ -5528,7 +5521,7 @@ pub unsafe fn test_allocate_js_object_from_map() {
             FunctionTester::call_with_arg1_map_fixed_array(ft, map, empty_fixed_array, empty_fixed_array)
                 .to_handle_checked(),
         ));
-        let _cmp = cmp_eq_impl_tagged_tagged::<Map, Map>(
+        let _cmp = cmp_eq_impl_tagged::<Map, Map>(
             HeapObject::map(result.arrow().arrow().arrow() as *const HeapObject),
             map.deref(),
         );
@@ -5579,12 +5572,12 @@ pub unsafe fn test_allocate_js_object_from_map() {
         )
         .to_handle_checked(),
     ));
-    let _cmp = cmp_eq_impl_tagged_tagged::<Map, Map>(
+    let _cmp = cmp_eq_impl_tagged::<Map, Map>(
         HeapObject::map(result.arrow().arrow().arrow() as *const HeapObject),
         HeapObject::map(object.arrow().arrow().arrow() as *const HeapObject),
     );
     rt::check!(_cmp, v8_fatal, c"result->map() == object->map()");
-    let _cmp = cmp_eq_impl_tagged_tagged::<NameDictionary, NameDictionary>(
+    let _cmp = cmp_eq_impl_tagged::<NameDictionary, NameDictionary>(
         JSReceiver::property_dictionary(result.arrow().arrow().arrow() as *const JSReceiver),
         JSReceiver::property_dictionary(object.arrow().arrow().arrow() as *const JSReceiver),
     );
@@ -5595,8 +5588,10 @@ pub unsafe fn test_allocate_js_object_from_map() {
     );
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_ALLOCATE_JS_OBJECT_FROM_MAP: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_allocate_js_object_from_map() {
     CcTest::construct(
         REGISTER_TEST_ALLOCATE_JS_OBJECT_FROM_MAP.p(),
@@ -5611,6 +5606,7 @@ pub unsafe fn start_register_test_allocate_js_object_from_map() {
     rt::at_exit!(REGISTER_TEST_ALLOCATE_JS_OBJECT_FROM_MAP.p());
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_allocation_folding_csa() {
     let isolate = CcTest::init_isolate_once();
     let num_params: i32 = 1;
@@ -5672,7 +5668,7 @@ pub unsafe fn test_allocation_folding_csa() {
             FunctionTester::call_with_arg1_smi(ft, fixed_array_length).to_handle_checked(),
         ));
     check_eq_2!(
-        *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::length(
+        *SafeHeapObjectSize::value_move(&mut FixedArrayBase::length(
             result.arrow().arrow().arrow() as *const FixedArrayBase
         )),
         num_arrays,
@@ -5695,9 +5691,9 @@ pub unsafe fn test_allocation_folding_csa() {
             c"IsAligned(current_array.address(), kTaggedSize)"
         );
         check_eq_2!(
-            *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::length(
-                current_array.arrow() as *const FixedArrayBase
-            )),
+            *SafeHeapObjectSize::value_move(
+                &mut FixedArrayBase::length(current_array.arrow() as *const FixedArrayBase)
+            ),
             i * TAGGED_SIZE as u32,
             c"current_array->length().value() == i * kTaggedSize"
         );
@@ -5717,8 +5713,10 @@ pub unsafe fn test_allocation_folding_csa() {
     }
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_ALLOCATION_FOLDING_CSA: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_allocation_folding_csa() {
     CcTest::construct(
         REGISTER_TEST_ALLOCATION_FOLDING_CSA.p(),
@@ -5735,6 +5733,7 @@ pub unsafe fn start_register_test_allocation_folding_csa() {
 
 /// Tests that allocation code emitted by {csa_alloc} yields ordered hash tables
 /// identical to those produced by {alloc}.
+#[cfg(feature = "cctest")]
 pub unsafe fn test_dictionary_allocation<Dictionary: Copy>(
     csa_alloc: *const function_4<*mut CodeStubAssembler, *mut TNode<IntPtrT>, TNode<Dictionary>>,
     alloc_: *const function_4<*mut Isolate, i32, Handle<Dictionary>>,
@@ -5795,17 +5794,25 @@ pub unsafe fn test_dictionary_allocation<Dictionary: Copy>(
     }
 }
 
+pub trait TestDictionaryAllocationValue: Sized {
+    unsafe fn value() -> &'static rt::Const<source_location_impl>;
+}
+
+#[cfg(feature = "cctest")]
 pub unsafe fn test_allocate_name_dictionary() {
     let csa_alloc = TestAllocateNameDictionaryClosure_2 { _empty: 0 };
     let alloc_ = TestAllocateNameDictionaryClosure { _empty: 0 };
     {
-        rt::temp!(t, function_57);
-        rt::temp!(t_2, function_45);
-        function_57::construct::<TestAllocateNameDictionaryClosure_2>(t.p(), csa_alloc);
+        rt::temp!(t, function_21);
+        rt::temp!(t_2, function_4<*mut Isolate, i32, Handle<NameDictionary>>);
+        function_21::construct::<TestAllocateNameDictionaryClosure_2>(t.p(), csa_alloc);
         test_dictionary_allocation::<NameDictionary>(
             t.live(),
             {
-                function_45::construct::<TestAllocateNameDictionaryClosure>(t_2.p(), alloc_);
+                function_4::<*mut Isolate, i32, Handle<NameDictionary>>::construct::<TestAllocateNameDictionaryClosure>(
+                    t_2.p(),
+                    alloc_,
+                );
                 t_2.live()
             },
             256,
@@ -5813,8 +5820,10 @@ pub unsafe fn test_allocate_name_dictionary() {
     }
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_ALLOCATE_NAME_DICTIONARY: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_allocate_name_dictionary() {
     CcTest::construct(
         REGISTER_TEST_ALLOCATE_NAME_DICTIONARY.p(),
@@ -5835,7 +5844,9 @@ pub struct TestAllocateNameDictionaryClosure_2 {
     pub _empty: u8,
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl TestAllocateNameDictionaryClosure_2 {
+    #[cfg(feature = "cctest")]
     #[inline]
     pub unsafe fn call(this: *const Self, m: *mut CodeStubAssembler, cap: TNode<IntPtrT>) -> TNode<NameDictionary> {
         CodeStubAssembler::allocate_name_dictionary_int_ptr_t(
@@ -5864,31 +5875,24 @@ impl TestAllocateNameDictionaryClosure {
     }
 }
 
-impl Call<*mut CodeStubAssembler, TNode<IntPtrT>, TNode<NameDictionary>> for TestAllocateNameDictionaryClosure_2 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, m: *mut CodeStubAssembler, cap: TNode<IntPtrT>) -> TNode<NameDictionary> {
-        TestAllocateNameDictionaryClosure_2::call(this, m, cap)
-    }
-}
+#[cfg(feature = "cctest")]
+rt::forward!(TestAllocateNameDictionaryClosure_2 as CallWithContext<*mut CodeStubAssembler, TNode<IntPtrT>, TNode<NameDictionary>>: call(this: *const Self, m: *mut CodeStubAssembler, cap: TNode<IntPtrT>) -> TNode<NameDictionary> = Self::call);
+rt::forward!(TestAllocateNameDictionaryClosure as CallWithContext<*mut Isolate, i32, Handle<NameDictionary>>: call(this: *const Self, isolate: *mut Isolate, capacity: i32) -> Handle<NameDictionary> = Self::call);
 
-impl Call<*mut Isolate, i32, Handle<NameDictionary>> for TestAllocateNameDictionaryClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, isolate: *mut Isolate, capacity: i32) -> Handle<NameDictionary> {
-        TestAllocateNameDictionaryClosure::call(this, isolate, capacity)
-    }
-}
-
+#[cfg(feature = "cctest")]
 pub unsafe fn test_allocate_ordered_name_dictionary() {
     let csa_alloc = TestAllocateOrderedNameDictionaryClosure_2 { _empty: 0 };
     let alloc_ = TestAllocateOrderedNameDictionaryClosure { _empty: 0 };
     {
-        rt::temp!(t, function_62);
-        rt::temp!(t_2, function_48);
-        function_62::construct::<TestAllocateOrderedNameDictionaryClosure_2>(t.p(), csa_alloc);
+        rt::temp!(t, function_25);
+        rt::temp!(t_2, function_4<*mut Isolate, i32, Handle<OrderedNameDictionary>>);
+        function_25::construct::<TestAllocateOrderedNameDictionaryClosure_2>(t.p(), csa_alloc);
         test_dictionary_allocation::<OrderedNameDictionary>(
             t.live(),
             {
-                function_48::construct::<TestAllocateOrderedNameDictionaryClosure>(t_2.p(), alloc_);
+                function_4::<*mut Isolate, i32, Handle<OrderedNameDictionary>>::construct::<
+                    TestAllocateOrderedNameDictionaryClosure,
+                >(t_2.p(), alloc_);
                 t_2.live()
             },
             256,
@@ -5896,8 +5900,10 @@ pub unsafe fn test_allocate_ordered_name_dictionary() {
     }
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_ALLOCATE_ORDERED_NAME_DICTIONARY: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_allocate_ordered_name_dictionary() {
     CcTest::construct(
         REGISTER_TEST_ALLOCATE_ORDERED_NAME_DICTIONARY.p(),
@@ -5918,7 +5924,9 @@ pub struct TestAllocateOrderedNameDictionaryClosure_2 {
     pub _empty: u8,
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl TestAllocateOrderedNameDictionaryClosure_2 {
+    #[cfg(feature = "cctest")]
     #[inline]
     pub unsafe fn call(
         this: *const Self,
@@ -5942,34 +5950,26 @@ impl TestAllocateOrderedNameDictionaryClosure {
     }
 }
 
-impl Call<*mut CodeStubAssembler, TNode<IntPtrT>, TNode<OrderedNameDictionary>>
-    for TestAllocateOrderedNameDictionaryClosure_2
-{
-    #[inline(always)]
-    unsafe fn call(this: *const Self, m: *mut CodeStubAssembler, cap: TNode<IntPtrT>) -> TNode<OrderedNameDictionary> {
-        TestAllocateOrderedNameDictionaryClosure_2::call(this, m, cap)
-    }
-}
+#[cfg(feature = "cctest")]
+rt::forward!(TestAllocateOrderedNameDictionaryClosure_2 as CallWithContext<*mut CodeStubAssembler, TNode<IntPtrT>, TNode<OrderedNameDictionary>>: call(this: *const Self, m: *mut CodeStubAssembler, cap: TNode<IntPtrT>) -> TNode<OrderedNameDictionary> = Self::call);
+rt::forward!(TestAllocateOrderedNameDictionaryClosure as CallWithContext<*mut Isolate, i32, Handle<OrderedNameDictionary>>: call(this: *const Self, isolate: *mut Isolate, capacity: i32) -> Handle<OrderedNameDictionary> = Self::call);
 
-impl Call<*mut Isolate, i32, Handle<OrderedNameDictionary>> for TestAllocateOrderedNameDictionaryClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, isolate: *mut Isolate, capacity: i32) -> Handle<OrderedNameDictionary> {
-        TestAllocateOrderedNameDictionaryClosure::call(this, isolate, capacity)
-    }
-}
-
+#[cfg(feature = "cctest")]
 pub unsafe fn test_allocate_ordered_hash_set() {
     // ignoring capacitites, as the API cannot take them
     let csa_alloc = TestAllocateOrderedHashSetClosure_2 { _empty: 0 };
     let alloc_ = TestAllocateOrderedHashSetClosure { _empty: 0 };
     {
-        rt::temp!(t, function_61);
-        rt::temp!(t_2, function_47);
-        function_61::construct::<TestAllocateOrderedHashSetClosure_2>(t.p(), csa_alloc);
+        rt::temp!(t, function_24);
+        rt::temp!(t_2, function_4<*mut Isolate, i32, Handle<OrderedHashSet>>);
+        function_24::construct::<TestAllocateOrderedHashSetClosure_2>(t.p(), csa_alloc);
         test_dictionary_allocation::<OrderedHashSet>(
             t.live(),
             {
-                function_47::construct::<TestAllocateOrderedHashSetClosure>(t_2.p(), alloc_);
+                function_4::<*mut Isolate, i32, Handle<OrderedHashSet>>::construct::<TestAllocateOrderedHashSetClosure>(
+                    t_2.p(),
+                    alloc_,
+                );
                 t_2.live()
             },
             1,
@@ -5977,8 +5977,10 @@ pub unsafe fn test_allocate_ordered_hash_set() {
     }
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_ALLOCATE_ORDERED_HASH_SET: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_allocate_ordered_hash_set() {
     CcTest::construct(
         REGISTER_TEST_ALLOCATE_ORDERED_HASH_SET.p(),
@@ -5999,7 +6001,9 @@ pub struct TestAllocateOrderedHashSetClosure_2 {
     pub _empty: u8,
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl TestAllocateOrderedHashSetClosure_2 {
+    #[cfg(feature = "cctest")]
     #[inline]
     pub unsafe fn call(this: *const Self, m: *mut CodeStubAssembler, cap: TNode<IntPtrT>) -> TNode<OrderedHashSet> {
         CodeStubAssembler::allocate_ordered_hash_set(m)
@@ -6019,32 +6023,26 @@ impl TestAllocateOrderedHashSetClosure {
     }
 }
 
-impl Call<*mut CodeStubAssembler, TNode<IntPtrT>, TNode<OrderedHashSet>> for TestAllocateOrderedHashSetClosure_2 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, m: *mut CodeStubAssembler, cap: TNode<IntPtrT>) -> TNode<OrderedHashSet> {
-        TestAllocateOrderedHashSetClosure_2::call(this, m, cap)
-    }
-}
+#[cfg(feature = "cctest")]
+rt::forward!(TestAllocateOrderedHashSetClosure_2 as CallWithContext<*mut CodeStubAssembler, TNode<IntPtrT>, TNode<OrderedHashSet>>: call(this: *const Self, m: *mut CodeStubAssembler, cap: TNode<IntPtrT>) -> TNode<OrderedHashSet> = Self::call);
+rt::forward!(TestAllocateOrderedHashSetClosure as CallWithContext<*mut Isolate, i32, Handle<OrderedHashSet>>: call(this: *const Self, isolate: *mut Isolate, capacity: i32) -> Handle<OrderedHashSet> = Self::call);
 
-impl Call<*mut Isolate, i32, Handle<OrderedHashSet>> for TestAllocateOrderedHashSetClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, isolate: *mut Isolate, capacity: i32) -> Handle<OrderedHashSet> {
-        TestAllocateOrderedHashSetClosure::call(this, isolate, capacity)
-    }
-}
-
+#[cfg(feature = "cctest")]
 pub unsafe fn test_allocate_ordered_hash_map() {
     // ignoring capacities, as the API cannot take them
     let csa_alloc = TestAllocateOrderedHashMapClosure_2 { _empty: 0 };
     let alloc_ = TestAllocateOrderedHashMapClosure { _empty: 0 };
     {
-        rt::temp!(t, function_60);
-        rt::temp!(t_2, function_46);
-        function_60::construct::<TestAllocateOrderedHashMapClosure_2>(t.p(), csa_alloc);
+        rt::temp!(t, function_23);
+        rt::temp!(t_2, function_4<*mut Isolate, i32, Handle<OrderedHashMap>>);
+        function_23::construct::<TestAllocateOrderedHashMapClosure_2>(t.p(), csa_alloc);
         test_dictionary_allocation::<OrderedHashMap>(
             t.live(),
             {
-                function_46::construct::<TestAllocateOrderedHashMapClosure>(t_2.p(), alloc_);
+                function_4::<*mut Isolate, i32, Handle<OrderedHashMap>>::construct::<TestAllocateOrderedHashMapClosure>(
+                    t_2.p(),
+                    alloc_,
+                );
                 t_2.live()
             },
             1,
@@ -6052,8 +6050,10 @@ pub unsafe fn test_allocate_ordered_hash_map() {
     }
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_ALLOCATE_ORDERED_HASH_MAP: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_allocate_ordered_hash_map() {
     CcTest::construct(
         REGISTER_TEST_ALLOCATE_ORDERED_HASH_MAP.p(),
@@ -6074,7 +6074,9 @@ pub struct TestAllocateOrderedHashMapClosure_2 {
     pub _empty: u8,
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl TestAllocateOrderedHashMapClosure_2 {
+    #[cfg(feature = "cctest")]
     #[inline]
     pub unsafe fn call(this: *const Self, m: *mut CodeStubAssembler, cap: TNode<IntPtrT>) -> TNode<OrderedHashMap> {
         CodeStubAssembler::allocate_ordered_hash_map(m)
@@ -6094,20 +6096,11 @@ impl TestAllocateOrderedHashMapClosure {
     }
 }
 
-impl Call<*mut CodeStubAssembler, TNode<IntPtrT>, TNode<OrderedHashMap>> for TestAllocateOrderedHashMapClosure_2 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, m: *mut CodeStubAssembler, cap: TNode<IntPtrT>) -> TNode<OrderedHashMap> {
-        TestAllocateOrderedHashMapClosure_2::call(this, m, cap)
-    }
-}
+#[cfg(feature = "cctest")]
+rt::forward!(TestAllocateOrderedHashMapClosure_2 as CallWithContext<*mut CodeStubAssembler, TNode<IntPtrT>, TNode<OrderedHashMap>>: call(this: *const Self, m: *mut CodeStubAssembler, cap: TNode<IntPtrT>) -> TNode<OrderedHashMap> = Self::call);
+rt::forward!(TestAllocateOrderedHashMapClosure as CallWithContext<*mut Isolate, i32, Handle<OrderedHashMap>>: call(this: *const Self, isolate: *mut Isolate, capacity: i32) -> Handle<OrderedHashMap> = Self::call);
 
-impl Call<*mut Isolate, i32, Handle<OrderedHashMap>> for TestAllocateOrderedHashMapClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, isolate: *mut Isolate, capacity: i32) -> Handle<OrderedHashMap> {
-        TestAllocateOrderedHashMapClosure::call(this, isolate, capacity)
-    }
-}
-
+#[cfg(feature = "cctest")]
 pub unsafe fn test_pop_and_return_from_js_builtin_with_stack_parameters() {
     let isolate = CcTest::init_isolate_once();
     let num_stack_params: i32 = 1;
@@ -6140,9 +6133,11 @@ pub unsafe fn test_pop_and_return_from_js_builtin_with_stack_parameters() {
     CodeAssemblerTester::generate_code(asm_tester);
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_POP_AND_RETURN_FROM_JS_BUILTIN_WITH_STACK_PARAMETERS: rt::Global<CcTest> =
     rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_pop_and_return_from_js_builtin_with_stack_parameters() {
     CcTest::construct(
         REGISTER_TEST_POP_AND_RETURN_FROM_JS_BUILTIN_WITH_STACK_PARAMETERS.p(),
@@ -6157,6 +6152,7 @@ pub unsafe fn start_register_test_pop_and_return_from_js_builtin_with_stack_para
     rt::at_exit!(REGISTER_TEST_POP_AND_RETURN_FROM_JS_BUILTIN_WITH_STACK_PARAMETERS.p());
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_pop_and_return_from_tfc_builtin_with_stack_parameters() {
     let isolate = CcTest::init_isolate_once();
     // Setup CSA for creating TFC-style builtin with stack arguments.
@@ -6211,9 +6207,11 @@ pub unsafe fn test_pop_and_return_from_tfc_builtin_with_stack_parameters() {
     CodeAssemblerTester::generate_code(asm_tester);
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_POP_AND_RETURN_FROM_TFC_BUILTIN_WITH_STACK_PARAMETERS: rt::Global<CcTest> =
     rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_pop_and_return_from_tfc_builtin_with_stack_parameters() {
     CcTest::construct(
         REGISTER_TEST_POP_AND_RETURN_FROM_TFC_BUILTIN_WITH_STACK_PARAMETERS.p(),
@@ -6228,203 +6226,10 @@ pub unsafe fn start_register_test_pop_and_return_from_tfc_builtin_with_stack_par
     rt::at_exit!(REGISTER_TEST_POP_AND_RETURN_FROM_TFC_BUILTIN_WITH_STACK_PARAMETERS.p());
 }
 
-pub unsafe fn make_constant_node_object(m: *mut CodeStubAssembler, value: Handle<Object>) -> TNode<Object> {
-    if is_object::<Smi>(value) {
-        return TNode::from_t_node_smi(CodeAssembler::smi_constant_i32(
-            m as *mut CodeAssembler,
-            Smi::to_int(value.deref_object()),
-        ));
-    }
-    TNode::from_t_node_heap_object(CodeAssembler::heap_constant_no_hole_heap_object(
-        m as *mut CodeAssembler,
-        cast::<Handle<Object>, Handle<HeapObject>, HeapObject, Object>(value),
-    ))
-}
+#[cfg(feature = "cctest")]
+rt::forward!(CallFunctionWithStackPointerChecksClosure as CallWithArgs<TNode<IntPtrT>, ()>: call(this: *const Self, index: TNode<IntPtrT>) = Self::call);
 
-pub unsafe fn make_constant_node_smi(m: *mut CodeStubAssembler, value: Handle<Smi>) -> TNode<Smi> {
-    CodeAssembler::smi_constant_i32(
-        m as *mut CodeAssembler,
-        Smi::to_int(TaggedObject::from_tagged_impl(value.deref_smi().base)),
-    )
-}
-
-pub unsafe fn make_constant_node_js_any(
-    m: *mut CodeStubAssembler,
-    value: Handle<UnionHeapNumberBigInt>,
-) -> TNode<UnionHeapNumberBigInt> {
-    if is_js_any::<Smi, CastTraitsSmi>(value) {
-        return TNode::from_t_node_smi(CodeAssembler::smi_constant_i32(
-            m as *mut CodeAssembler,
-            Smi::to_int(value.deref_3().base),
-        ));
-    }
-    TNode::from_t_node_js_any_not_smi(CodeAssembler::heap_constant_no_hole::<UnionBigInt_2>(
-        m as *mut CodeAssembler,
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<UnionBigInt_2>, UnionBigInt_2, UnionHeapNumberBigInt>(value),
-    ))
-}
-
-/// Builds a CSA function that calls |target| function with given arguments
-/// |number_of_iterations| times and checks that the stack pointer values before
-/// the calls and after the calls are the same.
-/// Then this new function is called multiple times.
-pub unsafe fn call_function_with_stack_pointer_checks(
-    isolate: *mut Isolate,
-    mut expected_result: Handle<Object>,
-    mut target: Handle<UnionHeapNumberBigInt>,
-    mut receiver: Handle<UnionHeapNumberBigInt>,
-    mut args: Handle<Smi>,
-    mut args_6: Handle<Smi>,
-    mut args_7: Handle<Smi>,
-    mut args_8: Handle<Smi>,
-) {
-    // Setup CSA for creating TFJ-style builtin.
-    rt::object!(
-        asm_tester = CodeAssemblerTester::construct_with_descriptor(
-            isolate,
-            &JSTrampolineDescriptor::new().base.base.base,
-            c"test".as_ptr()
-        )
-    );
-    {
-        rt::object!(m = CodeStubAssembler::construct(CodeAssemblerTester::state(asm_tester)));
-        let mut context = CodeAssembler::parameter_context(
-            m as *mut CodeAssembler,
-            JSTrampolineDescriptorParameterIndices::Context as i32,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_13_VALUE.p() }),
-        );
-        // get_stack_pointer is available only when V8_CC_GNU is defined.
-        let get_stack_ptr = CodeAssembler::external_constant(
-            m as *mut CodeAssembler,
-            ExternalReference::create_usize(
-                rt::fn_address(get_stack_pointer as unsafe fn() -> usize),
-                ExternalReferenceType::BUILTIN_CALL,
-            ),
-        );
-        // CSA doesn't have instructions for reading current stack pointer value,
-        // so we use a C function that returns address of its local variable.
-        // This is a good-enough approximation for the stack pointer.
-        let type_intptr = MachineType::IntPtr();
-        let stack_pointer0 = CodeAssembler::unchecked_cast::<WordT>(
-            m as *mut CodeAssembler,
-            CodeAssembler::call_c_function_2(
-                m as *mut CodeAssembler,
-                get_stack_ptr.to_node_ptr(),
-                optional::<MachineType>::from_v_ref(type_intptr),
-            ),
-        );
-        // CSA::call_c_function() aligns stack pointer before the call, so off-by one
-        // errors will not be detected. In order to handle this we do the calls in a
-        // loop in order to exaggerate the effect of potentially broken stack
-        // pointer so that the get_stack_pointer function will be able to notice it.
-        {
-            rt::temp!(t, function_91);
-            CodeStubAssembler::build_fast_loop(
-                m,
-                CodeAssembler::int_ptr_constant(m as *mut CodeAssembler, 0),
-                CodeAssembler::int_ptr_constant(m as *mut CodeAssembler, 153),
-                {
-                    function_91::construct::<CallFunctionWithStackPointerChecksClosure>(
-                        t.p(),
-                        CallFunctionWithStackPointerChecksClosure {
-                            m,
-                            context: &raw mut context,
-                            target: &raw mut target,
-                            receiver: &raw mut receiver,
-                            args_4: &raw mut args,
-                            args_5: &raw mut args_6,
-                            args_6: &raw mut args_7,
-                            args_7: &raw mut args_8,
-                            expected_result: &raw mut expected_result,
-                        },
-                    );
-                    t.live()
-                },
-                1,
-                CodeStubAssembler::NO_LOOP_UNROLLING,
-                IndexAdvanceMode::Post,
-            );
-        }
-        let stack_pointer1 = CodeAssembler::unchecked_cast::<WordT>(
-            m as *mut CodeAssembler,
-            CodeAssembler::call_c_function_2(
-                m as *mut CodeAssembler,
-                get_stack_ptr.to_node_ptr(),
-                optional::<MachineType>::from_v_ref(type_intptr),
-            ),
-        );
-        CodeStubAssembler::fast_check(
-            m,
-            CodeAssembler::word_equal(m as *mut CodeAssembler, stack_pointer0, stack_pointer1),
-        );
-        CodeAssembler::return_(
-            m as *mut CodeAssembler,
-            TNode::<Object>::from_t_node_smi(CodeAssembler::smi_constant_i32(m as *mut CodeAssembler, 42)),
-        );
-    }
-    rt::object!(
-        ft = FunctionTester::construct_with_code(
-            DirectHandle::<Code>::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
-            1
-        )
-    );
-    let mut result = DirectHandle::<Object>::new();
-    for _ in 0..100i32 {
-        result = DirectHandle::<Object>::from_handle(FunctionTester::call(ft).to_handle_checked());
-        let _cmp = cmp_eq_impl_smi_object(Smi::from_int(42), result.deref_object());
-        rt::check!(_cmp, v8_fatal, c"Smi::FromInt(42) == *result");
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CallFunctionWithStackPointerChecksClosure {
-    pub m: *mut CodeStubAssembler,
-    pub context: *mut TNode<Context>,
-    pub target: *mut Handle<UnionHeapNumberBigInt>,
-    pub receiver: *mut Handle<UnionHeapNumberBigInt>,
-    pub args_4: *mut Handle<Smi>,
-    pub args_5: *mut Handle<Smi>,
-    pub args_6: *mut Handle<Smi>,
-    pub args_7: *mut Handle<Smi>,
-    pub expected_result: *mut Handle<Object>,
-}
-
-impl CallFunctionWithStackPointerChecksClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, index: TNode<IntPtrT>) {
-        let result = TNode::<Object>::from_t_node_js_any(CodeStubAssembler::call_js_any_t_node_js_any::<Smi>(
-            (*this).m,
-            *(*this).context,
-            make_constant_node_js_any((*this).m, *(*this).target),
-            make_constant_node_js_any((*this).m, *(*this).receiver),
-            make_constant_node_smi((*this).m, *(*this).args_4),
-            make_constant_node_smi((*this).m, *(*this).args_5),
-            make_constant_node_smi((*this).m, *(*this).args_6),
-            make_constant_node_smi((*this).m, *(*this).args_7),
-        ));
-        CodeStubAssembler::fast_check(
-            (*this).m,
-            CodeStubAssembler::tagged_equal(
-                (*this).m,
-                TNode::<UnionObject>::from_t_node_object(result),
-                TNode::<UnionObject>::from_t_node_object(make_constant_node_object(
-                    (*this).m,
-                    *(*this).expected_result,
-                )),
-                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_118_VALUE.p() }),
-            ),
-        );
-    }
-}
-
-impl builtins_array_gen::Call<TNode<IntPtrT>, ()> for CallFunctionWithStackPointerChecksClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, index: TNode<IntPtrT>) {
-        CallFunctionWithStackPointerChecksClosure::call(this, index)
-    }
-}
-
+#[cfg(feature = "cctest")]
 pub unsafe fn test_pop_and_return_constant() {
     let isolate = CcTest::init_isolate_once();
     // Setup CSA for creating TFJ-style builtin.
@@ -6469,7 +6274,7 @@ pub unsafe fn test_pop_and_return_constant() {
     );
     // Now call this function multiple time also checking that the stack pointer
     // didn't change after the calls.
-    let receiver = Handle::<UnionHeapNumberBigInt>::from_handle::<Undefined>(FactoryBase::<Factory>::undefined_value(
+    let receiver = Handle::<JSAny>::from_handle::<Undefined>(FactoryBase::<Factory>::undefined_value(
         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
     ));
     let expected_result = Handle::<Smi>::with_object_smi(Smi::from_int(1234), isolate);
@@ -6477,7 +6282,7 @@ pub unsafe fn test_pop_and_return_constant() {
     call_function_with_stack_pointer_checks(
         isolate,
         Handle::<Object>::from_handle::<Smi>(expected_result),
-        Handle::<UnionHeapNumberBigInt>::from_handle::<JSFunction>((*ft).function),
+        Handle::<JSAny>::from_handle::<JSFunction>((*ft).function),
         receiver,
         Handle::<Smi>::with_object_smi(Smi::from_int(1), isolate),
         Handle::<Smi>::with_object_smi(Smi::from_int(2), isolate),
@@ -6486,8 +6291,10 @@ pub unsafe fn test_pop_and_return_constant() {
     );
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_POP_AND_RETURN_CONSTANT: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_pop_and_return_constant() {
     CcTest::construct(
         REGISTER_TEST_POP_AND_RETURN_CONSTANT.p(),
@@ -6502,6 +6309,7 @@ pub unsafe fn start_register_test_pop_and_return_constant() {
     rt::at_exit!(REGISTER_TEST_POP_AND_RETURN_CONSTANT.p());
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_pop_and_return_variable() {
     let isolate = CcTest::init_isolate_once();
     // Setup CSA for creating TFJ-style builtin.
@@ -6546,7 +6354,7 @@ pub unsafe fn test_pop_and_return_variable() {
     );
     // Now call this function multiple time also checking that the stack pointer
     // didn't change after the calls.
-    let receiver = Handle::<UnionHeapNumberBigInt>::from_handle::<Undefined>(FactoryBase::<Factory>::undefined_value(
+    let receiver = Handle::<JSAny>::from_handle::<Undefined>(FactoryBase::<Factory>::undefined_value(
         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
     ));
     let expected_result = Handle::<Smi>::with_object_smi(Smi::from_int(1234), isolate);
@@ -6554,7 +6362,7 @@ pub unsafe fn test_pop_and_return_variable() {
     call_function_with_stack_pointer_checks(
         isolate,
         Handle::<Object>::from_handle::<Smi>(expected_result),
-        Handle::<UnionHeapNumberBigInt>::from_handle::<JSFunction>((*ft).function),
+        Handle::<JSAny>::from_handle::<JSFunction>((*ft).function),
         receiver,
         Handle::<Smi>::with_object_smi(Smi::from_int(1), isolate),
         Handle::<Smi>::with_object_smi(Smi::from_int(2), isolate),
@@ -6563,8 +6371,10 @@ pub unsafe fn test_pop_and_return_variable() {
     );
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_POP_AND_RETURN_VARIABLE: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_pop_and_return_variable() {
     CcTest::construct(
         REGISTER_TEST_POP_AND_RETURN_VARIABLE.p(),
@@ -6579,6 +6389,7 @@ pub unsafe fn start_register_test_pop_and_return_variable() {
     rt::at_exit!(REGISTER_TEST_POP_AND_RETURN_VARIABLE.p());
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_one_to_two_byte_string_copy() {
     let isolate = CcTest::init_isolate_once();
     let num_params: i32 = 2;
@@ -6615,10 +6426,7 @@ pub unsafe fn test_one_to_two_byte_string_copy() {
             Smi::from_int(0),
         )),
     );
-    let string1 = Factory::internalize_utf8_string(
-        Isolate::factory(isolate),
-        basic_string_view::<i8, CharTraitsI8> { __data: c"abcde".as_ptr(), __size: 5, _of: std::marker::PhantomData },
-    );
+    let string1 = Factory::internalize_utf8_string(Isolate::factory(isolate), string_view::of(c"abcde"));
     let mut array: [u16; 5] = [1000, 1001, 1002, 1003, 1004];
     let string2 = Factory::new_string_from_two_byte(
         Isolate::factory(isolate),
@@ -6633,7 +6441,7 @@ pub unsafe fn test_one_to_two_byte_string_copy() {
         )
     );
     FunctionTester::call_with_arg1_string_string(ft, string1, string2);
-    let no_gc = PerThreadAssertScopeEmpty::<false>::new();
+    let no_gc = DisallowGarbageCollection::new();
     let _cmp = cmp_eq_impl_u8(
         *SeqOneByteString::get_chars(
             cast::<Handle<String>, Handle<SeqOneByteString>, SeqOneByteString, String>(string1).arrow().arrow(),
@@ -6721,8 +6529,10 @@ pub unsafe fn test_one_to_two_byte_string_copy() {
     );
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_ONE_TO_TWO_BYTE_STRING_COPY: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_one_to_two_byte_string_copy() {
     CcTest::construct(
         REGISTER_TEST_ONE_TO_TWO_BYTE_STRING_COPY.p(),
@@ -6737,6 +6547,7 @@ pub unsafe fn start_register_test_one_to_two_byte_string_copy() {
     rt::at_exit!(REGISTER_TEST_ONE_TO_TWO_BYTE_STRING_COPY.p());
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_one_to_one_byte_string_copy() {
     let isolate = CcTest::init_isolate_once();
     let num_params: i32 = 2;
@@ -6773,10 +6584,7 @@ pub unsafe fn test_one_to_one_byte_string_copy() {
             Smi::from_int(0),
         )),
     );
-    let string1 = Factory::internalize_utf8_string(
-        Isolate::factory(isolate),
-        basic_string_view::<i8, CharTraitsI8> { __data: c"abcde".as_ptr(), __size: 5, _of: std::marker::PhantomData },
-    );
+    let string1 = Factory::internalize_utf8_string(Isolate::factory(isolate), string_view::of(c"abcde"));
     let mut array: [u8; 5] = [100, 101, 102, 103, 104];
     let string2 = FactoryBase::<Factory>::new_string_from_one_byte(
         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -6791,8 +6599,8 @@ pub unsafe fn test_one_to_one_byte_string_copy() {
         )
     );
     FunctionTester::call_with_arg1_string_string(ft, string1, string2);
-    let no_gc = PerThreadAssertScopeEmpty::<false>::new();
-    let _cmp = cmp_eq_impl_2(
+    let no_gc = DisallowGarbageCollection::new();
+    let _cmp = cmp_eq_impl_u8_u8(
         *SeqOneByteString::get_chars(
             cast::<Handle<String>, Handle<SeqOneByteString>, SeqOneByteString, String>(string1).arrow().arrow(),
             no_gc,
@@ -6809,7 +6617,7 @@ pub unsafe fn test_one_to_one_byte_string_copy() {
         v8_fatal,
         c"Cast<SeqOneByteString>(string1)->GetChars(no_gc)[0] == Cast<SeqOneByteString>(string2)->GetChars(no_gc)[0]"
     );
-    let _cmp = cmp_eq_impl_2(
+    let _cmp = cmp_eq_impl_u8_u8(
         *SeqOneByteString::get_chars(
             cast::<Handle<String>, Handle<SeqOneByteString>, SeqOneByteString, String>(string1).arrow().arrow(),
             no_gc,
@@ -6826,7 +6634,7 @@ pub unsafe fn test_one_to_one_byte_string_copy() {
         v8_fatal,
         c"Cast<SeqOneByteString>(string1)->GetChars(no_gc)[1] == Cast<SeqOneByteString>(string2)->GetChars(no_gc)[1]"
     );
-    let _cmp = cmp_eq_impl_2(
+    let _cmp = cmp_eq_impl_u8_u8(
         *SeqOneByteString::get_chars(
             cast::<Handle<String>, Handle<SeqOneByteString>, SeqOneByteString, String>(string1).arrow().arrow(),
             no_gc,
@@ -6843,7 +6651,7 @@ pub unsafe fn test_one_to_one_byte_string_copy() {
         v8_fatal,
         c"Cast<SeqOneByteString>(string1)->GetChars(no_gc)[2] == Cast<SeqOneByteString>(string2)->GetChars(no_gc)[2]"
     );
-    let _cmp = cmp_eq_impl_2(
+    let _cmp = cmp_eq_impl_u8_u8(
         *SeqOneByteString::get_chars(
             cast::<Handle<String>, Handle<SeqOneByteString>, SeqOneByteString, String>(string1).arrow().arrow(),
             no_gc,
@@ -6860,7 +6668,7 @@ pub unsafe fn test_one_to_one_byte_string_copy() {
         v8_fatal,
         c"Cast<SeqOneByteString>(string1)->GetChars(no_gc)[3] == Cast<SeqOneByteString>(string2)->GetChars(no_gc)[3]"
     );
-    let _cmp = cmp_eq_impl_2(
+    let _cmp = cmp_eq_impl_u8_u8(
         *SeqOneByteString::get_chars(
             cast::<Handle<String>, Handle<SeqOneByteString>, SeqOneByteString, String>(string1).arrow().arrow(),
             no_gc,
@@ -6879,8 +6687,10 @@ pub unsafe fn test_one_to_one_byte_string_copy() {
     );
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_ONE_TO_ONE_BYTE_STRING_COPY: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_one_to_one_byte_string_copy() {
     CcTest::construct(
         REGISTER_TEST_ONE_TO_ONE_BYTE_STRING_COPY.p(),
@@ -6895,6 +6705,7 @@ pub unsafe fn start_register_test_one_to_one_byte_string_copy() {
     rt::at_exit!(REGISTER_TEST_ONE_TO_ONE_BYTE_STRING_COPY.p());
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_one_to_one_byte_string_copy_non_zero_start() {
     let isolate = CcTest::init_isolate_once();
     let num_params: i32 = 2;
@@ -6931,10 +6742,7 @@ pub unsafe fn test_one_to_one_byte_string_copy_non_zero_start() {
             Smi::from_int(0),
         )),
     );
-    let string1 = Factory::internalize_utf8_string(
-        Isolate::factory(isolate),
-        basic_string_view::<i8, CharTraitsI8> { __data: c"abcde".as_ptr(), __size: 5, _of: std::marker::PhantomData },
-    );
+    let string1 = Factory::internalize_utf8_string(Isolate::factory(isolate), string_view::of(c"abcde"));
     let mut array: [u8; 5] = [100, 101, 102, 103, 104];
     let string2 = FactoryBase::<Factory>::new_string_from_one_byte(
         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -6949,8 +6757,8 @@ pub unsafe fn test_one_to_one_byte_string_copy_non_zero_start() {
         )
     );
     FunctionTester::call_with_arg1_string_string(ft, string1, string2);
-    let no_gc = PerThreadAssertScopeEmpty::<false>::new();
-    let _cmp = cmp_eq_impl_2(
+    let no_gc = DisallowGarbageCollection::new();
+    let _cmp = cmp_eq_impl_u8_u8(
         *SeqOneByteString::get_chars(
             cast::<Handle<String>, Handle<SeqOneByteString>, SeqOneByteString, String>(string1).arrow().arrow(),
             no_gc,
@@ -6967,7 +6775,7 @@ pub unsafe fn test_one_to_one_byte_string_copy_non_zero_start() {
         v8_fatal,
         c"Cast<SeqOneByteString>(string1)->GetChars(no_gc)[0] == Cast<SeqOneByteString>(string2)->GetChars(no_gc)[3]"
     );
-    let _cmp = cmp_eq_impl_2(
+    let _cmp = cmp_eq_impl_u8_u8(
         *SeqOneByteString::get_chars(
             cast::<Handle<String>, Handle<SeqOneByteString>, SeqOneByteString, String>(string1).arrow().arrow(),
             no_gc,
@@ -7013,8 +6821,10 @@ pub unsafe fn test_one_to_one_byte_string_copy_non_zero_start() {
     rt::check!(_cmp, v8_fatal, c"102 == Cast<SeqOneByteString>(string2)->GetChars(no_gc)[2]");
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_ONE_TO_ONE_BYTE_STRING_COPY_NON_ZERO_START: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_one_to_one_byte_string_copy_non_zero_start() {
     CcTest::construct(
         REGISTER_TEST_ONE_TO_ONE_BYTE_STRING_COPY_NON_ZERO_START.p(),
@@ -7029,6 +6839,7 @@ pub unsafe fn start_register_test_one_to_one_byte_string_copy_non_zero_start() {
     rt::at_exit!(REGISTER_TEST_ONE_TO_ONE_BYTE_STRING_COPY_NON_ZERO_START.p());
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_two_to_two_byte_string_copy() {
     let isolate = CcTest::init_isolate_once();
     let num_params: i32 = 2;
@@ -7086,8 +6897,8 @@ pub unsafe fn test_two_to_two_byte_string_copy() {
         )
     );
     FunctionTester::call_with_arg1_string_string(ft, string1, string2);
-    let no_gc = PerThreadAssertScopeEmpty::<false>::new();
-    let _cmp = cmp_eq_impl(
+    let no_gc = DisallowGarbageCollection::new();
+    let _cmp = cmp_eq_impl_7(
         *SeqTwoByteString::get_chars(
             cast::<Handle<String>, Handle<SeqTwoByteString>, SeqTwoByteString, String>(string1).arrow().arrow(),
             no_gc,
@@ -7104,7 +6915,7 @@ pub unsafe fn test_two_to_two_byte_string_copy() {
         v8_fatal,
         c"Cast<SeqTwoByteString>(string1)->GetChars(no_gc)[0] == Cast<SeqTwoByteString>(string2)->GetChars(no_gc)[0]"
     );
-    let _cmp = cmp_eq_impl(
+    let _cmp = cmp_eq_impl_7(
         *SeqTwoByteString::get_chars(
             cast::<Handle<String>, Handle<SeqTwoByteString>, SeqTwoByteString, String>(string1).arrow().arrow(),
             no_gc,
@@ -7121,7 +6932,7 @@ pub unsafe fn test_two_to_two_byte_string_copy() {
         v8_fatal,
         c"Cast<SeqTwoByteString>(string1)->GetChars(no_gc)[1] == Cast<SeqTwoByteString>(string2)->GetChars(no_gc)[1]"
     );
-    let _cmp = cmp_eq_impl(
+    let _cmp = cmp_eq_impl_7(
         *SeqTwoByteString::get_chars(
             cast::<Handle<String>, Handle<SeqTwoByteString>, SeqTwoByteString, String>(string1).arrow().arrow(),
             no_gc,
@@ -7138,7 +6949,7 @@ pub unsafe fn test_two_to_two_byte_string_copy() {
         v8_fatal,
         c"Cast<SeqTwoByteString>(string1)->GetChars(no_gc)[2] == Cast<SeqTwoByteString>(string2)->GetChars(no_gc)[2]"
     );
-    let _cmp = cmp_eq_impl(
+    let _cmp = cmp_eq_impl_7(
         *SeqTwoByteString::get_chars(
             cast::<Handle<String>, Handle<SeqTwoByteString>, SeqTwoByteString, String>(string1).arrow().arrow(),
             no_gc,
@@ -7155,7 +6966,7 @@ pub unsafe fn test_two_to_two_byte_string_copy() {
         v8_fatal,
         c"Cast<SeqTwoByteString>(string1)->GetChars(no_gc)[3] == Cast<SeqTwoByteString>(string2)->GetChars(no_gc)[3]"
     );
-    let _cmp = cmp_eq_impl(
+    let _cmp = cmp_eq_impl_7(
         *SeqTwoByteString::get_chars(
             cast::<Handle<String>, Handle<SeqTwoByteString>, SeqTwoByteString, String>(string1).arrow().arrow(),
             no_gc,
@@ -7174,8 +6985,10 @@ pub unsafe fn test_two_to_two_byte_string_copy() {
     );
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_TWO_TO_TWO_BYTE_STRING_COPY: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_two_to_two_byte_string_copy() {
     CcTest::construct(
         REGISTER_TEST_TWO_TO_TWO_BYTE_STRING_COPY.p(),
@@ -7190,6 +7003,7 @@ pub unsafe fn start_register_test_two_to_two_byte_string_copy() {
     rt::at_exit!(REGISTER_TEST_TWO_TO_TWO_BYTE_STRING_COPY.p());
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_arguments() {
     let isolate = CcTest::init_isolate_once();
     // Setup CSA for creating TFJ-style builtin.
@@ -7211,8 +7025,8 @@ pub unsafe fn test_arguments() {
             m,
             CodeStubAssembler::tagged_equal(
                 m,
-                TNode::<UnionObject>::from_t_node_js_any(CodeStubArguments::at_index_i32(arguments, 0)),
-                TNode::<UnionObject>::from_t_node_smi(CodeAssembler::smi_constant_i32(m as *mut CodeAssembler, 12)),
+                TNode::<UnionHeapObject>::from_t_node_js_any(CodeStubArguments::at_index_i32(arguments, 0)),
+                TNode::<UnionHeapObject>::from_t_node_smi(CodeAssembler::smi_constant_i32(m as *mut CodeAssembler, 12)),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_132_VALUE.p() }),
             ),
         );
@@ -7220,8 +7034,8 @@ pub unsafe fn test_arguments() {
             m,
             CodeStubAssembler::tagged_equal(
                 m,
-                TNode::<UnionObject>::from_t_node_js_any(CodeStubArguments::at_index_i32(arguments, 1)),
-                TNode::<UnionObject>::from_t_node_smi(CodeAssembler::smi_constant_i32(m as *mut CodeAssembler, 13)),
+                TNode::<UnionHeapObject>::from_t_node_js_any(CodeStubArguments::at_index_i32(arguments, 1)),
+                TNode::<UnionHeapObject>::from_t_node_smi(CodeAssembler::smi_constant_i32(m as *mut CodeAssembler, 13)),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_97_VALUE.p() }),
             ),
         );
@@ -7229,8 +7043,8 @@ pub unsafe fn test_arguments() {
             m,
             CodeStubAssembler::tagged_equal(
                 m,
-                TNode::<UnionObject>::from_t_node_js_any(CodeStubArguments::at_index_i32(arguments, 2)),
-                TNode::<UnionObject>::from_t_node_smi(CodeAssembler::smi_constant_i32(m as *mut CodeAssembler, 14)),
+                TNode::<UnionHeapObject>::from_t_node_js_any(CodeStubArguments::at_index_i32(arguments, 2)),
+                TNode::<UnionHeapObject>::from_t_node_smi(CodeAssembler::smi_constant_i32(m as *mut CodeAssembler, 14)),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_120_VALUE.p() }),
             ),
         );
@@ -7288,8 +7102,10 @@ pub unsafe fn test_arguments() {
     rt::check!(_cmp, v8_fatal, c"*isolate->global_proxy() == *result");
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_ARGUMENTS: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_arguments() {
     CcTest::construct(
         REGISTER_TEST_ARGUMENTS.p(),
@@ -7304,6 +7120,7 @@ pub unsafe fn start_register_test_arguments() {
     rt::at_exit!(REGISTER_TEST_ARGUMENTS.p());
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_arguments_for_each() {
     let isolate = CcTest::init_isolate_once();
     // Setup CSA for creating TFJ-style builtin.
@@ -7327,19 +7144,18 @@ pub unsafe fn test_arguments_for_each() {
                 m as *mut CodeAssembler
             )
         );
-        let list = ZoneVector::<*mut CodeAssemblerVariable>::with_list(
-            initializer_list::<*mut CodeAssemblerVariable> {
-                __begin: &[sum as *mut CodeAssemblerVariable] as *const [*mut CodeAssemblerVariable; 1]
-                    as *const *mut CodeAssemblerVariable,
-                __size: 1,
-            },
+        let list = CodeAssemblerVariableList::with_list(
+            initializer_list::of(&[sum as *mut CodeAssemblerVariable]),
             CodeAssembler::zone(m as *const CodeAssembler),
         );
         TypedCodeAssemblerVariable::<Smi>::assign(sum, CodeAssembler::smi_constant_i32(m as *mut CodeAssembler, 0));
         {
-            rt::temp!(t, function_104);
-            function_104::construct::<TestArgumentsForEachClosure>(t.p(), TestArgumentsForEachClosure { sum, m });
-            CodeStubArguments::for_each_code_assembler_variable(
+            rt::temp!(t, function<*const __policy_storage, *mut TNode<JSAny>>);
+            function::<*const __policy_storage, *mut TNode<JSAny>>::construct::<TestArgumentsForEachClosure>(
+                t.p(),
+                TestArgumentsForEachClosure { sum, m },
+            );
+            CodeStubArguments::for_each_code_assembler_variable_list(
                 arguments,
                 &raw const list,
                 t.live(),
@@ -7349,7 +7165,7 @@ pub unsafe fn test_arguments_for_each() {
         }
         CodeStubArguments::pop_and_return(
             arguments,
-            TNode::<UnionHeapNumberBigInt>::from_t_node_smi(TypedCodeAssemblerVariable::<Smi>::value(sum)),
+            TNode::<JSAny>::from_t_node_smi(TypedCodeAssemblerVariable::<Smi>::value(sum)),
         );
     }
     rt::object!(
@@ -7399,8 +7215,10 @@ pub unsafe fn test_arguments_for_each() {
     rt::check!(_cmp, v8_fatal, c"Smi::FromInt(12 + 13 + 14 + 15 + 16 + 17 + 18 + 19) == *result");
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_ARGUMENTS_FOR_EACH: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_arguments_for_each() {
     CcTest::construct(
         REGISTER_TEST_ARGUMENTS_FOR_EACH.p(),
@@ -7415,6 +7233,7 @@ pub unsafe fn start_register_test_arguments_for_each() {
     rt::at_exit!(REGISTER_TEST_ARGUMENTS_FOR_EACH.p());
 }
 
+#[cfg(feature = "cctest")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TestArgumentsForEachClosure {
@@ -7422,6 +7241,7 @@ pub struct TestArgumentsForEachClosure {
     pub m: *mut CodeStubAssembler,
 }
 
+#[cfg(feature = "cctest")]
 impl TestArgumentsForEachClosure {
     #[inline]
     pub unsafe fn call(this: *const Self, arg: TNode<Object>) {
@@ -7440,11 +7260,10 @@ impl TestArgumentsForEachClosure {
     }
 }
 
-impl Call_2<TNode<Object>> for TestArgumentsForEachClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, arg: TNode<Object>) { TestArgumentsForEachClosure::call(this, arg) }
-}
+#[cfg(feature = "cctest")]
+rt::forward!(TestArgumentsForEachClosure as CallWithRet<TNode<Object>>: call(this: *const Self, arg: TNode<Object>) = Self::call);
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_is_debug_active() {
     let isolate = CcTest::init_isolate_once();
     let num_params: i32 = 0;
@@ -7493,7 +7312,7 @@ pub unsafe fn test_is_debug_active() {
         )
         .to_handle_checked(),
     );
-    let _cmp = cmp_eq_impl_read_only_tagged_object::<False>(
+    let _cmp = cmp_eq_impl_read_only_object::<False>(
         ReadOnlyRoots::from_isolate(isolate).false_value(),
         result.deref_object(),
     );
@@ -7502,17 +7321,17 @@ pub unsafe fn test_is_debug_active() {
     // Cheat to enable debug (TODO: do this properly).
     *debug_is_active = true;
     result = DirectHandle::<Object>::from_handle(FunctionTester::call(ft).to_handle_checked());
-    let _cmp = cmp_eq_impl_read_only_tagged_object::<True>(
-        ReadOnlyRoots::from_isolate(isolate).true_value(),
-        result.deref_object(),
-    );
+    let _cmp =
+        cmp_eq_impl_read_only_object::<True>(ReadOnlyRoots::from_isolate(isolate).true_value(), result.deref_object());
     rt::check!(_cmp, v8_fatal, c"ReadOnlyRoots(isolate).true_value() == *result");
     // Reset debug mode.
     *debug_is_active = false;
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_IS_DEBUG_ACTIVE: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_is_debug_active() {
     CcTest::construct(
         REGISTER_TEST_IS_DEBUG_ACTIVE.p(),
@@ -7554,8 +7373,10 @@ pub unsafe fn test_short_builtin_calls_threshold() {
     rt::check!(_cmp, v8_fatal, c"old >= kShortBuiltinCallsOldSpaceSizeThreshold");
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_SHORT_BUILTIN_CALLS_THRESHOLD: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_short_builtin_calls_threshold() {
     CcTest::construct(
         REGISTER_TEST_SHORT_BUILTIN_CALLS_THRESHOLD.p(),
@@ -7570,6 +7391,7 @@ pub unsafe fn start_register_test_short_builtin_calls_threshold() {
     rt::at_exit!(REGISTER_TEST_SHORT_BUILTIN_CALLS_THRESHOLD.p());
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_call_builtin() {
     let isolate = CcTest::init_isolate_once();
     let num_params: i32 = 2;
@@ -7607,10 +7429,7 @@ pub unsafe fn test_call_builtin() {
         )
     );
     let factory = Isolate::factory(isolate);
-    let name = Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(
-        factory,
-        basic_string_view::<i8, CharTraitsI8> { __data: c"a".as_ptr(), __size: 1, _of: std::marker::PhantomData },
-    ));
+    let name = Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(factory, string_view::of(c"a")));
     let value =
         DirectHandle::<Object>::with_object_object(TaggedObject::from_tagged_impl(Smi::from_int(153).base), isolate);
     let object = Factory::new_js_object_with_null_proto(factory);
@@ -7624,12 +7443,14 @@ pub unsafe fn test_call_builtin() {
     let result = DirectHandle::<Object>::from_handle(
         FunctionTester::call_with_arg1_js_object(ft, object, name).to_handle_checked(),
     );
-    let _cmp = cmp_eq_impl_object(value.deref_object(), result.deref_object());
+    let _cmp = cmp_eq_impl_object_object(value.deref_object(), result.deref_object());
     rt::check!(_cmp, v8_fatal, c"*value == *result");
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_CALL_BUILTIN: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_call_builtin() {
     CcTest::construct(
         REGISTER_TEST_CALL_BUILTIN.p(),
@@ -7644,6 +7465,7 @@ pub unsafe fn start_register_test_call_builtin() {
     rt::at_exit!(REGISTER_TEST_CALL_BUILTIN.p());
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_tail_call_builtin() {
     let isolate = CcTest::init_isolate_once();
     let num_params: i32 = 2;
@@ -7680,10 +7502,7 @@ pub unsafe fn test_tail_call_builtin() {
         )
     );
     let factory = Isolate::factory(isolate);
-    let name = Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(
-        factory,
-        basic_string_view::<i8, CharTraitsI8> { __data: c"a".as_ptr(), __size: 1, _of: std::marker::PhantomData },
-    ));
+    let name = Handle::<Name>::from_handle::<String>(Factory::internalize_utf8_string(factory, string_view::of(c"a")));
     let value =
         DirectHandle::<Object>::with_object_object(TaggedObject::from_tagged_impl(Smi::from_int(153).base), isolate);
     let object = Factory::new_js_object_with_null_proto(factory);
@@ -7697,12 +7516,14 @@ pub unsafe fn test_tail_call_builtin() {
     let result = DirectHandle::<Object>::from_handle(
         FunctionTester::call_with_arg1_js_object(ft, object, name).to_handle_checked(),
     );
-    let _cmp = cmp_eq_impl_object(value.deref_object(), result.deref_object());
+    let _cmp = cmp_eq_impl_object_object(value.deref_object(), result.deref_object());
     rt::check!(_cmp, v8_fatal, c"*value == *result");
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_TAIL_CALL_BUILTIN: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_tail_call_builtin() {
     CcTest::construct(
         REGISTER_TEST_TAIL_CALL_BUILTIN.p(),
@@ -7717,6 +7538,7 @@ pub unsafe fn start_register_test_tail_call_builtin() {
     rt::at_exit!(REGISTER_TEST_TAIL_CALL_BUILTIN.p());
 }
 
+#[cfg(feature = "cctest")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AppendJSArrayCodeStubAssembler {
@@ -7724,6 +7546,7 @@ pub struct AppendJSArrayCodeStubAssembler {
     pub kind: ElementsKind,
 }
 
+#[cfg(feature = "cctest")]
 impl AppendJSArrayCodeStubAssembler {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { CodeStubAssembler::destroy(this as *mut CodeStubAssembler); }
@@ -7756,7 +7579,7 @@ impl AppendJSArrayCodeStubAssembler {
         );
         Object::set_element(
             isolate,
-            DirectHandle::<UnionHeapNumberBigInt>::from_handle_js_array(array),
+            DirectHandle::<JSAny>::from_handle_js_array(array),
             0,
             DirectHandle::<Object>::from_direct_handle_smi(DirectHandle::<Smi>::with_object_smi(
                 Smi::from_int(1),
@@ -7767,7 +7590,7 @@ impl AppendJSArrayCodeStubAssembler {
         .check();
         Object::set_element(
             isolate,
-            DirectHandle::<UnionHeapNumberBigInt>::from_handle_js_array(array),
+            DirectHandle::<JSAny>::from_handle_js_array(array),
             1,
             DirectHandle::<Object>::from_direct_handle_smi(DirectHandle::<Smi>::with_object_smi(
                 Smi::from_int(2),
@@ -7854,7 +7677,7 @@ impl AppendJSArrayCodeStubAssembler {
             ReadOnlyRoots::from_isolate(isolate).undefined_value().base.base,
             isolate,
         );
-        let _cmp = cmp_eq_impl_object(
+        let _cmp = cmp_eq_impl_object_object(
             if result_size < 3 {
                 TaggedObject::from_tagged_impl(undefined_value.deref_heap_object().base)
             } else {
@@ -7867,7 +7690,7 @@ impl AppendJSArrayCodeStubAssembler {
             JSReceiver::get_element(isolate, DirectHandle::<JSReceiver>::from_handle_js_array(array), 3)
                 .to_handle_checked(),
         );
-        let _cmp = cmp_eq_impl_object(
+        let _cmp = cmp_eq_impl_object_object(
             if result_size < 4 {
                 TaggedObject::from_tagged_impl(undefined_value.deref_heap_object().base)
             } else {
@@ -7880,7 +7703,7 @@ impl AppendJSArrayCodeStubAssembler {
             JSReceiver::get_element(isolate, DirectHandle::<JSReceiver>::from_handle_js_array(array), 4)
                 .to_handle_checked(),
         );
-        let _cmp = cmp_eq_impl_object(
+        let _cmp = cmp_eq_impl_object_object(
             if result_size < 5 {
                 TaggedObject::from_tagged_impl(undefined_value.deref_heap_object().base)
             } else {
@@ -7893,7 +7716,7 @@ impl AppendJSArrayCodeStubAssembler {
             JSReceiver::get_element(isolate, DirectHandle::<JSReceiver>::from_handle_js_array(array), 5)
                 .to_handle_checked(),
         );
-        let _cmp = cmp_eq_impl_object(
+        let _cmp = cmp_eq_impl_object_object(
             if result_size < 6 {
                 TaggedObject::from_tagged_impl(undefined_value.deref_heap_object().base)
             } else {
@@ -7939,11 +7762,13 @@ impl AppendJSArrayCodeStubAssembler {
     pub const NUM_PARAMS: i32 = 4;
 }
 
+#[cfg(feature = "cctest")]
 impl rt::Destroy for AppendJSArrayCodeStubAssembler {
     #[inline(always)]
     unsafe fn destroy(this: *mut AppendJSArrayCodeStubAssembler) { AppendJSArrayCodeStubAssembler::destroy(this) }
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_build_append_js_array_fast_element() {
     let isolate = CcTest::init_isolate_once();
     AppendJSArrayCodeStubAssembler::test_append_js_array(
@@ -7958,8 +7783,10 @@ pub unsafe fn test_build_append_js_array_fast_element() {
     );
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_BUILD_APPEND_JS_ARRAY_FAST_ELEMENT: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_build_append_js_array_fast_element() {
     CcTest::construct(
         REGISTER_TEST_BUILD_APPEND_JS_ARRAY_FAST_ELEMENT.p(),
@@ -7974,6 +7801,7 @@ pub unsafe fn start_register_test_build_append_js_array_fast_element() {
     rt::at_exit!(REGISTER_TEST_BUILD_APPEND_JS_ARRAY_FAST_ELEMENT.p());
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_build_append_js_array_fast_element_grow() {
     let isolate = CcTest::init_isolate_once();
     AppendJSArrayCodeStubAssembler::test_append_js_array(
@@ -7988,8 +7816,10 @@ pub unsafe fn test_build_append_js_array_fast_element_grow() {
     );
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_BUILD_APPEND_JS_ARRAY_FAST_ELEMENT_GROW: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_build_append_js_array_fast_element_grow() {
     CcTest::construct(
         REGISTER_TEST_BUILD_APPEND_JS_ARRAY_FAST_ELEMENT_GROW.p(),
@@ -8004,6 +7834,7 @@ pub unsafe fn start_register_test_build_append_js_array_fast_element_grow() {
     rt::at_exit!(REGISTER_TEST_BUILD_APPEND_JS_ARRAY_FAST_ELEMENT_GROW.p());
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_build_append_js_array_fast_smi_element() {
     let isolate = CcTest::init_isolate_once();
     AppendJSArrayCodeStubAssembler::test_append_js_array(
@@ -8018,8 +7849,10 @@ pub unsafe fn test_build_append_js_array_fast_smi_element() {
     );
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_BUILD_APPEND_JS_ARRAY_FAST_SMI_ELEMENT: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_build_append_js_array_fast_smi_element() {
     CcTest::construct(
         REGISTER_TEST_BUILD_APPEND_JS_ARRAY_FAST_SMI_ELEMENT.p(),
@@ -8034,6 +7867,7 @@ pub unsafe fn start_register_test_build_append_js_array_fast_smi_element() {
     rt::at_exit!(REGISTER_TEST_BUILD_APPEND_JS_ARRAY_FAST_SMI_ELEMENT.p());
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_build_append_js_array_fast_smi_element_grow() {
     let isolate = CcTest::init_isolate_once();
     AppendJSArrayCodeStubAssembler::test_append_js_array(
@@ -8048,8 +7882,10 @@ pub unsafe fn test_build_append_js_array_fast_smi_element_grow() {
     );
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_BUILD_APPEND_JS_ARRAY_FAST_SMI_ELEMENT_GROW: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_build_append_js_array_fast_smi_element_grow() {
     CcTest::construct(
         REGISTER_TEST_BUILD_APPEND_JS_ARRAY_FAST_SMI_ELEMENT_GROW.p(),
@@ -8064,6 +7900,7 @@ pub unsafe fn start_register_test_build_append_js_array_fast_smi_element_grow() 
     rt::at_exit!(REGISTER_TEST_BUILD_APPEND_JS_ARRAY_FAST_SMI_ELEMENT_GROW.p());
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_build_append_js_array_fast_smi_element_object() {
     let isolate = CcTest::init_isolate_once();
     AppendJSArrayCodeStubAssembler::test_append_js_array(
@@ -8078,8 +7915,10 @@ pub unsafe fn test_build_append_js_array_fast_smi_element_object() {
     );
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_BUILD_APPEND_JS_ARRAY_FAST_SMI_ELEMENT_OBJECT: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_build_append_js_array_fast_smi_element_object() {
     CcTest::construct(
         REGISTER_TEST_BUILD_APPEND_JS_ARRAY_FAST_SMI_ELEMENT_OBJECT.p(),
@@ -8094,6 +7933,7 @@ pub unsafe fn start_register_test_build_append_js_array_fast_smi_element_object(
     rt::at_exit!(REGISTER_TEST_BUILD_APPEND_JS_ARRAY_FAST_SMI_ELEMENT_OBJECT.p());
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_build_append_js_array_fast_smi_element_object_grow() {
     let isolate = CcTest::init_isolate_once();
     AppendJSArrayCodeStubAssembler::test_append_js_array(
@@ -8108,8 +7948,10 @@ pub unsafe fn test_build_append_js_array_fast_smi_element_object_grow() {
     );
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_BUILD_APPEND_JS_ARRAY_FAST_SMI_ELEMENT_OBJECT_GROW: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_build_append_js_array_fast_smi_element_object_grow() {
     CcTest::construct(
         REGISTER_TEST_BUILD_APPEND_JS_ARRAY_FAST_SMI_ELEMENT_OBJECT_GROW.p(),
@@ -8124,6 +7966,7 @@ pub unsafe fn start_register_test_build_append_js_array_fast_smi_element_object_
     rt::at_exit!(REGISTER_TEST_BUILD_APPEND_JS_ARRAY_FAST_SMI_ELEMENT_OBJECT_GROW.p());
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_build_append_js_array_fast_double_elements() {
     let isolate = CcTest::init_isolate_once();
     AppendJSArrayCodeStubAssembler::test_append_js_array(
@@ -8138,8 +7981,10 @@ pub unsafe fn test_build_append_js_array_fast_double_elements() {
     );
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_BUILD_APPEND_JS_ARRAY_FAST_DOUBLE_ELEMENTS: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_build_append_js_array_fast_double_elements() {
     CcTest::construct(
         REGISTER_TEST_BUILD_APPEND_JS_ARRAY_FAST_DOUBLE_ELEMENTS.p(),
@@ -8154,6 +7999,7 @@ pub unsafe fn start_register_test_build_append_js_array_fast_double_elements() {
     rt::at_exit!(REGISTER_TEST_BUILD_APPEND_JS_ARRAY_FAST_DOUBLE_ELEMENTS.p());
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_build_append_js_array_fast_double_elements_grow() {
     let isolate = CcTest::init_isolate_once();
     AppendJSArrayCodeStubAssembler::test_append_js_array(
@@ -8168,8 +8014,10 @@ pub unsafe fn test_build_append_js_array_fast_double_elements_grow() {
     );
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_BUILD_APPEND_JS_ARRAY_FAST_DOUBLE_ELEMENTS_GROW: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_build_append_js_array_fast_double_elements_grow() {
     CcTest::construct(
         REGISTER_TEST_BUILD_APPEND_JS_ARRAY_FAST_DOUBLE_ELEMENTS_GROW.p(),
@@ -8184,6 +8032,7 @@ pub unsafe fn start_register_test_build_append_js_array_fast_double_elements_gro
     rt::at_exit!(REGISTER_TEST_BUILD_APPEND_JS_ARRAY_FAST_DOUBLE_ELEMENTS_GROW.p());
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_build_append_js_array_fast_double_elements_object() {
     let isolate = CcTest::init_isolate_once();
     AppendJSArrayCodeStubAssembler::test_append_js_array(
@@ -8198,8 +8047,10 @@ pub unsafe fn test_build_append_js_array_fast_double_elements_object() {
     );
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_BUILD_APPEND_JS_ARRAY_FAST_DOUBLE_ELEMENTS_OBJECT: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_build_append_js_array_fast_double_elements_object() {
     CcTest::construct(
         REGISTER_TEST_BUILD_APPEND_JS_ARRAY_FAST_DOUBLE_ELEMENTS_OBJECT.p(),
@@ -8214,12 +8065,14 @@ pub unsafe fn start_register_test_build_append_js_array_fast_double_elements_obj
     rt::at_exit!(REGISTER_TEST_BUILD_APPEND_JS_ARRAY_FAST_DOUBLE_ELEMENTS_OBJECT.p());
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub unsafe fn custom_promise_hook_plain(p0: i32, p1: usize, p2: usize) {
-    custom_promise_hook(PromiseHookType::promise_hook_type(p0), rt::same_bytes(p1), rt::same_bytes(p2))
+    custom_promise_hook(PromiseHookType::from_raw(p0), rt::same_bytes(p1), rt::same_bytes(p2))
 }
 
 pub unsafe fn custom_promise_hook(type_: PromiseHookType, promise: Local<Promise>, parent_promise: Local<Value>) {}
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_is_promise_hook_enabled() {
     let isolate = CcTest::init_isolate_once();
     let num_params: i32 = 1;
@@ -8251,7 +8104,7 @@ pub unsafe fn test_is_promise_hook_enabled() {
         )
         .to_handle_checked(),
     );
-    let _cmp = cmp_eq_impl_read_only_tagged_object::<False>(
+    let _cmp = cmp_eq_impl_read_only_object::<False>(
         ReadOnlyRoots::from_isolate(isolate).false_value(),
         result.deref_object(),
     );
@@ -8264,10 +8117,8 @@ pub unsafe fn test_is_promise_hook_enabled() {
         )
         .to_handle_checked(),
     );
-    let _cmp = cmp_eq_impl_read_only_tagged_object::<True>(
-        ReadOnlyRoots::from_isolate(isolate).true_value(),
-        result.deref_object(),
-    );
+    let _cmp =
+        cmp_eq_impl_read_only_object::<True>(ReadOnlyRoots::from_isolate(isolate).true_value(), result.deref_object());
     rt::check!(_cmp, v8_fatal, c"ReadOnlyRoots(isolate).true_value() == *result");
     Isolate::set_promise_hook(isolate, None);
     result = DirectHandle::<Object>::from_handle(
@@ -8277,15 +8128,17 @@ pub unsafe fn test_is_promise_hook_enabled() {
         )
         .to_handle_checked(),
     );
-    let _cmp = cmp_eq_impl_read_only_tagged_object::<False>(
+    let _cmp = cmp_eq_impl_read_only_object::<False>(
         ReadOnlyRoots::from_isolate(isolate).false_value(),
         result.deref_object(),
     );
     rt::check!(_cmp, v8_fatal, c"ReadOnlyRoots(isolate).false_value() == *result");
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_IS_PROMISE_HOOK_ENABLED: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_is_promise_hook_enabled() {
     CcTest::construct(
         REGISTER_TEST_IS_PROMISE_HOOK_ENABLED.p(),
@@ -8300,6 +8153,7 @@ pub unsafe fn start_register_test_is_promise_hook_enabled() {
     rt::at_exit!(REGISTER_TEST_IS_PROMISE_HOOK_ENABLED.p());
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_new_js_promise() {
     let isolate = CcTest::init_isolate_once();
     let num_params: i32 = 1;
@@ -8333,8 +8187,10 @@ pub unsafe fn test_new_js_promise() {
     check!(is_js_promise(result.deref_object()), c"IsJSPromise(*result)");
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_NEW_JS_PROMISE: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_new_js_promise() {
     CcTest::construct(
         REGISTER_TEST_NEW_JS_PROMISE.p(),
@@ -8349,6 +8205,7 @@ pub unsafe fn start_register_test_new_js_promise() {
     rt::at_exit!(REGISTER_TEST_NEW_JS_PROMISE.p());
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_new_js_promise2() {
     let isolate = CcTest::init_isolate_once();
     let num_params: i32 = 1;
@@ -8365,10 +8222,7 @@ pub unsafe fn test_new_js_promise2() {
         &raw mut (*m).base.base_torque_generated_exported_macros_assembler,
         context,
         PromiseState::Rejected,
-        TNode::<UnionHeapNumberBigInt>::from_t_node_smi(CodeAssembler::smi_constant_i32(
-            &raw mut (*m).base.base_code_assembler,
-            1,
-        )),
+        TNode::<JSAny>::from_t_node_smi(CodeAssembler::smi_constant_i32(&raw mut (*m).base.base_code_assembler, 1)),
     );
     CodeAssembler::return_(&raw mut (*m).base.base_code_assembler, TNode::<Object>::from_t_node_js_promise(promise));
     rt::object!(
@@ -8393,8 +8247,10 @@ pub unsafe fn test_new_js_promise2() {
     check!(!JSPromise::has_handler(js_promise.arrow().arrow().arrow()), c"!js_promise->has_handler()");
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_NEW_JS_PROMISE2: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_new_js_promise2() {
     CcTest::construct(
         REGISTER_TEST_NEW_JS_PROMISE2.p(),
@@ -8409,6 +8265,7 @@ pub unsafe fn start_register_test_new_js_promise2() {
     rt::at_exit!(REGISTER_TEST_NEW_JS_PROMISE2.p());
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_is_symbol() {
     let isolate = CcTest::init_isolate_once();
     let num_params: i32 = 1;
@@ -8445,10 +8302,8 @@ pub unsafe fn test_is_symbol() {
         FunctionTester::call_with_arg1_symbol(ft, Factory::new_symbol(Isolate::factory(isolate), AllocationType::Old))
             .to_handle_checked(),
     );
-    let _cmp = cmp_eq_impl_read_only_tagged_object::<True>(
-        ReadOnlyRoots::from_isolate(isolate).true_value(),
-        result.deref_object(),
-    );
+    let _cmp =
+        cmp_eq_impl_read_only_object::<True>(ReadOnlyRoots::from_isolate(isolate).true_value(), result.deref_object());
     rt::check!(_cmp, v8_fatal, c"ReadOnlyRoots(isolate).true_value() == *result");
     result = DirectHandle::<Object>::from_handle(
         FunctionTester::call_with_arg1_internalized_string(
@@ -8457,15 +8312,17 @@ pub unsafe fn test_is_symbol() {
         )
         .to_handle_checked(),
     );
-    let _cmp = cmp_eq_impl_read_only_tagged_object::<False>(
+    let _cmp = cmp_eq_impl_read_only_object::<False>(
         ReadOnlyRoots::from_isolate(isolate).false_value(),
         result.deref_object(),
     );
     rt::check!(_cmp, v8_fatal, c"ReadOnlyRoots(isolate).false_value() == *result");
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_IS_SYMBOL: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_is_symbol() {
     CcTest::construct(
         REGISTER_TEST_IS_SYMBOL.p(),
@@ -8480,6 +8337,7 @@ pub unsafe fn start_register_test_is_symbol() {
     rt::at_exit!(REGISTER_TEST_IS_SYMBOL.p());
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_is_private_symbol() {
     let isolate = CcTest::init_isolate_once();
     let num_params: i32 = 1;
@@ -8516,7 +8374,7 @@ pub unsafe fn test_is_private_symbol() {
         FunctionTester::call_with_arg1_symbol(ft, Factory::new_symbol(Isolate::factory(isolate), AllocationType::Old))
             .to_handle_checked(),
     );
-    let _cmp = cmp_eq_impl_read_only_tagged_object::<False>(
+    let _cmp = cmp_eq_impl_read_only_object::<False>(
         ReadOnlyRoots::from_isolate(isolate).false_value(),
         result.deref_object(),
     );
@@ -8528,7 +8386,7 @@ pub unsafe fn test_is_private_symbol() {
         )
         .to_handle_checked(),
     );
-    let _cmp = cmp_eq_impl_read_only_tagged_object::<False>(
+    let _cmp = cmp_eq_impl_read_only_object::<False>(
         ReadOnlyRoots::from_isolate(isolate).false_value(),
         result.deref_object(),
     );
@@ -8540,15 +8398,15 @@ pub unsafe fn test_is_private_symbol() {
         )
         .to_handle_checked(),
     );
-    let _cmp = cmp_eq_impl_read_only_tagged_object::<True>(
-        ReadOnlyRoots::from_isolate(isolate).true_value(),
-        result.deref_object(),
-    );
+    let _cmp =
+        cmp_eq_impl_read_only_object::<True>(ReadOnlyRoots::from_isolate(isolate).true_value(), result.deref_object());
     rt::check!(_cmp, v8_fatal, c"ReadOnlyRoots(isolate).true_value() == *result");
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_IS_PRIVATE_SYMBOL: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_is_private_symbol() {
     CcTest::construct(
         REGISTER_TEST_IS_PRIVATE_SYMBOL.p(),
@@ -8563,6 +8421,7 @@ pub unsafe fn start_register_test_is_private_symbol() {
     rt::at_exit!(REGISTER_TEST_IS_PRIVATE_SYMBOL.p());
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_promise_has_handler() {
     let isolate = CcTest::init_isolate_once();
     let num_params: i32 = 1;
@@ -8605,15 +8464,17 @@ pub unsafe fn test_promise_has_handler() {
         )
         .to_handle_checked(),
     );
-    let _cmp = cmp_eq_impl_read_only_tagged_object::<False>(
+    let _cmp = cmp_eq_impl_read_only_object::<False>(
         ReadOnlyRoots::from_isolate(isolate).false_value(),
         result.deref_object(),
     );
     rt::check!(_cmp, v8_fatal, c"ReadOnlyRoots(isolate).false_value() == *result");
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_PROMISE_HAS_HANDLER: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_promise_has_handler() {
     CcTest::construct(
         REGISTER_TEST_PROMISE_HAS_HANDLER.p(),
@@ -8628,6 +8489,7 @@ pub unsafe fn start_register_test_promise_has_handler() {
     rt::at_exit!(REGISTER_TEST_PROMISE_HAS_HANDLER.p());
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_create_promise_resolving_functions_context() {
     let isolate = CcTest::init_isolate_once();
     let num_params: i32 = 0;
@@ -8668,7 +8530,7 @@ pub unsafe fn test_create_promise_resolving_functions_context() {
     let result = DirectHandle::<Object>::from_handle(FunctionTester::call(ft).to_handle_checked());
     check!(is_context(result.deref_object()), c"IsContext(*result)");
     let context_js = cast::<DirectHandle<Object>, DirectHandle<Context>, Context, Object>(result);
-    let _cmp = cmp_eq_impl_object_tagged::<ScopeInfo>(
+    let _cmp = cmp_eq_impl_object::<ScopeInfo>(
         Isolate::root(isolate, RootIndex::EmptyScopeInfo),
         Context::scope_info(context_js.arrow().arrow().arrow()),
     );
@@ -8685,7 +8547,7 @@ pub unsafe fn test_create_promise_resolving_functions_context() {
         )),
         c"IsJSPromise( context_js->GetNoCell(PromiseBuiltins::kPromiseIfNotResolvedSlot))"
     );
-    let _cmp = cmp_eq_impl_read_only_tagged_object::<False>(
+    let _cmp = cmp_eq_impl_read_only_object::<False>(
         ReadOnlyRoots::from_isolate(isolate).false_value(),
         Context::get_no_cell(context_js.arrow().arrow().arrow(), PromiseBuiltins::DEBUG_EVENT_SLOT as i32),
     );
@@ -8696,8 +8558,10 @@ pub unsafe fn test_create_promise_resolving_functions_context() {
     );
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_CREATE_PROMISE_RESOLVING_FUNCTIONS_CONTEXT: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_create_promise_resolving_functions_context() {
     CcTest::construct(
         REGISTER_TEST_CREATE_PROMISE_RESOLVING_FUNCTIONS_CONTEXT.p(),
@@ -8712,6 +8576,7 @@ pub unsafe fn start_register_test_create_promise_resolving_functions_context() {
     rt::at_exit!(REGISTER_TEST_CREATE_PROMISE_RESOLVING_FUNCTIONS_CONTEXT.p());
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_create_promise_resolving_functions() {
     let isolate = CcTest::init_isolate_once();
     let num_params: i32 = 1;
@@ -8804,8 +8669,10 @@ pub unsafe fn test_create_promise_resolving_functions() {
     );
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_CREATE_PROMISE_RESOLVING_FUNCTIONS: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_create_promise_resolving_functions() {
     CcTest::construct(
         REGISTER_TEST_CREATE_PROMISE_RESOLVING_FUNCTIONS.p(),
@@ -8820,6 +8687,7 @@ pub unsafe fn start_register_test_create_promise_resolving_functions() {
     rt::at_exit!(REGISTER_TEST_CREATE_PROMISE_RESOLVING_FUNCTIONS.p());
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_new_elements_capacity() {
     let isolate = CcTest::init_isolate_once();
     let num_params: i32 = 1;
@@ -8884,8 +8752,10 @@ pub unsafe fn test_new_elements_capacity() {
     );
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_NEW_ELEMENTS_CAPACITY: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_new_elements_capacity() {
     CcTest::construct(
         REGISTER_TEST_NEW_ELEMENTS_CAPACITY.p(),
@@ -8900,6 +8770,7 @@ pub unsafe fn start_register_test_new_elements_capacity() {
     rt::at_exit!(REGISTER_TEST_NEW_ELEMENTS_CAPACITY.p());
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_new_elements_capacity_smi() {
     let isolate = CcTest::init_isolate_once();
     let num_params: i32 = 1;
@@ -8954,8 +8825,10 @@ pub unsafe fn test_new_elements_capacity_smi() {
     );
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_NEW_ELEMENTS_CAPACITY_SMI: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_new_elements_capacity_smi() {
     CcTest::construct(
         REGISTER_TEST_NEW_ELEMENTS_CAPACITY_SMI.p(),
@@ -8970,6 +8843,7 @@ pub unsafe fn start_register_test_new_elements_capacity_smi() {
     rt::at_exit!(REGISTER_TEST_NEW_ELEMENTS_CAPACITY_SMI.p());
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_allocate_root_function_with_context() {
     let isolate = CcTest::init_isolate_once();
     let num_params: i32 = 1;
@@ -9019,12 +8893,12 @@ pub unsafe fn test_allocate_root_function_with_context() {
     );
     check!(is_js_function(result_obj.deref_object()), c"IsJSFunction(*result_obj)");
     let fun = cast::<DirectHandle<Object>, DirectHandle<JSFunction>, JSFunction, Object>(result_obj);
-    let _cmp = cmp_eq_impl_read_only_tagged_tagged::<PropertyArray, PropertyArray>(
+    let _cmp = cmp_eq_impl_read_only_tagged::<PropertyArray, PropertyArray>(
         ReadOnlyRoots::from_isolate(isolate).empty_property_array(),
         JSReceiver::property_array(fun.arrow().arrow().arrow() as *const JSReceiver),
     );
     rt::check!(_cmp, v8_fatal, c"ReadOnlyRoots(isolate).empty_property_array() == fun->property_array()");
-    let _cmp = cmp_eq_impl_read_only_tagged_tagged::<FixedArray, FixedArrayBase>(
+    let _cmp = cmp_eq_impl_read_only_tagged::<FixedArray, FixedArrayBase>(
         ReadOnlyRoots::from_isolate(isolate).empty_fixed_array(),
         JSObject::elements(fun.arrow().arrow().arrow() as *const JSObject),
     );
@@ -9036,7 +8910,7 @@ pub unsafe fn test_allocate_root_function_with_context() {
     );
     rt::check!(_cmp, v8_fatal, c"*isolate->factory()->many_closures_cell() == fun->raw_feedback_cell()");
     check!(!JSFunction::has_prototype_slot(fun.arrow().arrow().arrow()), c"!fun->has_prototype_slot()");
-    let _cmp = cmp_eq_impl_tagged_tagged::<SharedFunctionInfo, SharedFunctionInfo>(
+    let _cmp = cmp_eq_impl_tagged::<SharedFunctionInfo, SharedFunctionInfo>(
         Factory::promise_capability_default_resolve_shared_fun(Isolate::factory(isolate)).deref(),
         JSFunction::shared(fun.arrow().arrow().arrow()),
     );
@@ -9055,8 +8929,10 @@ pub unsafe fn test_allocate_root_function_with_context() {
     rt::check!(_cmp, v8_fatal, c"isolate->factory() ->promise_capability_default_resolve_shared_fun() ->GetCode(isolate) == fun->code(isolate)");
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_ALLOCATE_ROOT_FUNCTION_WITH_CONTEXT: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_allocate_root_function_with_context() {
     CcTest::construct(
         REGISTER_TEST_ALLOCATE_ROOT_FUNCTION_WITH_CONTEXT.p(),
@@ -9071,6 +8947,7 @@ pub unsafe fn start_register_test_allocate_root_function_with_context() {
     rt::at_exit!(REGISTER_TEST_ALLOCATE_ROOT_FUNCTION_WITH_CONTEXT.p());
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_create_promise_get_capabilities_executor_context() {
     let isolate = CcTest::init_isolate_once();
     let num_params: i32 = 1;
@@ -9086,13 +8963,13 @@ pub unsafe fn test_create_promise_get_capabilities_executor_context() {
     let native_context = CodeStubAssembler::load_native_context(m as *mut CodeStubAssembler, context);
     let capability = TorqueGeneratedExportedMacrosAssembler::CreatePromiseCapability(
         &raw mut (*m).base.base_torque_generated_exported_macros_assembler,
-        TNodeJSReceiver::from_t_node_undefined_read_only(CodeStubAssembler::undefined_constant(
+        TNode::<Union<JSReceiver, Undefined>>::from_t_node_undefined_read_only(CodeStubAssembler::undefined_constant(
             m as *mut CodeStubAssembler,
         )),
-        TNodeJSFunctionUndefined::from_t_node_undefined_read_only(CodeStubAssembler::undefined_constant(
+        TNode::<Union<JSFunction, Undefined>>::from_t_node_undefined_read_only(CodeStubAssembler::undefined_constant(
             m as *mut CodeStubAssembler,
         )),
-        TNodeJSFunctionUndefined::from_t_node_undefined_read_only(CodeStubAssembler::undefined_constant(
+        TNode::<Union<JSFunction, Undefined>>::from_t_node_undefined_read_only(CodeStubAssembler::undefined_constant(
             m as *mut CodeStubAssembler,
         )),
     );
@@ -9120,12 +8997,12 @@ pub unsafe fn test_create_promise_get_capabilities_executor_context() {
     );
     check!(is_context(result_obj.deref_object()), c"IsContext(*result_obj)");
     let context_js = cast::<DirectHandle<Object>, DirectHandle<Context>, Context, Object>(result_obj);
-    let _cmp = cmp_eq_impl_13::<FunctionContextSlot, i32>(
+    let _cmp = cmp_eq_impl_12::<FunctionContextSlot, i32>(
         PromiseBuiltins::CAPABILITIES_CONTEXT_LENGTH,
         Context::length(context_js.arrow().arrow().arrow()),
     );
     rt::check!(_cmp, v8_fatal, c"PromiseBuiltins::kCapabilitiesContextLength == context_js->length()");
-    let _cmp = cmp_eq_impl_object_tagged::<ScopeInfo>(
+    let _cmp = cmp_eq_impl_object::<ScopeInfo>(
         Isolate::root(isolate, RootIndex::EmptyScopeInfo),
         Context::scope_info(context_js.arrow().arrow().arrow()),
     );
@@ -9144,8 +9021,10 @@ pub unsafe fn test_create_promise_get_capabilities_executor_context() {
     );
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_CREATE_PROMISE_GET_CAPABILITIES_EXECUTOR_CONTEXT: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_create_promise_get_capabilities_executor_context() {
     CcTest::construct(
         REGISTER_TEST_CREATE_PROMISE_GET_CAPABILITIES_EXECUTOR_CONTEXT.p(),
@@ -9160,6 +9039,7 @@ pub unsafe fn start_register_test_create_promise_get_capabilities_executor_conte
     rt::at_exit!(REGISTER_TEST_CREATE_PROMISE_GET_CAPABILITIES_EXECUTOR_CONTEXT.p());
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_new_promise_capability() {
     let isolate = CcTest::init_isolate_once();
     {
@@ -9212,49 +9092,37 @@ pub unsafe fn test_new_promise_capability() {
             is_js_function(PromiseCapability::reject(result.arrow().arrow().arrow()).base),
             c"IsJSFunction(result->reject())"
         );
-        let _cmp = cmp_eq_impl_tagged_tagged::<SharedFunctionInfo, SharedFunctionInfo>(
+        let _cmp = cmp_eq_impl_tagged::<SharedFunctionInfo, SharedFunctionInfo>(
             Factory::promise_capability_default_reject_shared_fun(Isolate::factory(isolate)).deref(),
             JSFunction::shared(
-                cast::<
-                    TaggedUnion<UnionHeapNumberBigInt, TaggedObject>,
-                    Tagged<JSFunction>,
-                    JSFunction,
-                    UnionHeapNumberBigInt,
-                >(PromiseCapability::reject(result.arrow().arrow().arrow()))
+                cast::<TaggedUnion<JSAny, TaggedObject>, Tagged<JSFunction>, JSFunction, JSAny>(
+                    PromiseCapability::reject(result.arrow().arrow().arrow()),
+                )
                 .arrow(),
             ),
         );
         rt::check!(_cmp, v8_fatal, c"*isolate->factory()->promise_capability_default_reject_shared_fun() == Cast<JSFunction>(result->reject())->shared()");
-        let _cmp = cmp_eq_impl_tagged_tagged::<SharedFunctionInfo, SharedFunctionInfo>(
+        let _cmp = cmp_eq_impl_tagged::<SharedFunctionInfo, SharedFunctionInfo>(
             Factory::promise_capability_default_resolve_shared_fun(Isolate::factory(isolate)).deref(),
             JSFunction::shared(
-                cast::<
-                    TaggedUnion<UnionHeapNumberBigInt, TaggedObject>,
-                    Tagged<JSFunction>,
-                    JSFunction,
-                    UnionHeapNumberBigInt,
-                >(PromiseCapability::resolve(result.arrow().arrow().arrow()))
+                cast::<TaggedUnion<JSAny, TaggedObject>, Tagged<JSFunction>, JSFunction, JSAny>(
+                    PromiseCapability::resolve(result.arrow().arrow().arrow()),
+                )
                 .arrow(),
             ),
         );
         rt::check!(_cmp, v8_fatal, c"*isolate->factory()->promise_capability_default_resolve_shared_fun() == Cast<JSFunction>(result->resolve())->shared()");
         let mut callbacks: [Handle<JSFunction>; 2] = [
             handle::<Tagged<JSFunction>, JSFunction>(
-                cast::<
-                    TaggedUnion<UnionHeapNumberBigInt, TaggedObject>,
-                    Tagged<JSFunction>,
-                    JSFunction,
-                    UnionHeapNumberBigInt,
-                >(PromiseCapability::resolve(result.arrow().arrow().arrow())),
+                cast::<TaggedUnion<JSAny, TaggedObject>, Tagged<JSFunction>, JSFunction, JSAny>(
+                    PromiseCapability::resolve(result.arrow().arrow().arrow()),
+                ),
                 isolate,
             ),
             handle::<Tagged<JSFunction>, JSFunction>(
-                cast::<
-                    TaggedUnion<UnionHeapNumberBigInt, TaggedObject>,
-                    Tagged<JSFunction>,
-                    JSFunction,
-                    UnionHeapNumberBigInt,
-                >(PromiseCapability::reject(result.arrow().arrow().arrow())),
+                cast::<TaggedUnion<JSAny, TaggedObject>, Tagged<JSFunction>, JSFunction, JSAny>(
+                    PromiseCapability::reject(result.arrow().arrow().arrow()),
+                ),
                 isolate,
             ),
         ];
@@ -9265,7 +9133,7 @@ pub unsafe fn test_new_promise_capability() {
                 )),
                 isolate,
             );
-            let _cmp = cmp_eq_impl_object_tagged::<ScopeInfo>(
+            let _cmp = cmp_eq_impl_object::<ScopeInfo>(
                 Isolate::root(isolate, RootIndex::EmptyScopeInfo),
                 Context::scope_info(callback_context.arrow().arrow().arrow()),
             );
@@ -9275,12 +9143,12 @@ pub unsafe fn test_new_promise_capability() {
                 Context::native_context(callback_context.arrow().arrow().arrow()),
             );
             rt::check!(_cmp, v8_fatal, c"*isolate->native_context() == callback_context->native_context()");
-            let _cmp = cmp_eq_impl_13::<PromiseResolvingFunctionContextSlot, i32>(
+            let _cmp = cmp_eq_impl_12::<PromiseResolvingFunctionContextSlot, i32>(
                 PromiseBuiltins::PROMISE_CONTEXT_LENGTH,
                 Context::length(callback_context.arrow().arrow().arrow()),
             );
             rt::check!(_cmp, v8_fatal, c"PromiseBuiltins::kPromiseContextLength == callback_context->length()");
-            let _cmp = logging::cmp_eq_impl_object(
+            let _cmp = cmp_eq_impl_object_js_receiver(
                 Context::get_no_cell(
                     callback_context.arrow().arrow().arrow(),
                     PromiseBuiltins::PROMISE_IF_NOT_RESOLVED_SLOT as i32,
@@ -9339,7 +9207,7 @@ pub unsafe fn test_new_promise_capability() {
             c"IsJSObject(result->promise())"
         );
         let promise = DirectHandle::<JSObject>::with_object(
-            cast::<TaggedJSReceiver, Tagged<JSObject>, JSObject, Union<JSReceiver, Undefined>>(
+            cast::<TaggedUnion<Union<JSReceiver, Undefined>>, Tagged<JSObject>, JSObject, Union<JSReceiver, Undefined>>(
                 PromiseCapability::promise(result.arrow().arrow().arrow()),
             ),
             isolate,
@@ -9372,8 +9240,8 @@ pub unsafe fn test_new_promise_capability() {
             Execution::call(
                 isolate,
                 DirectHandle::<Object>::from_direct_handle_js_any(direct_handle_tagged::<
-                    TaggedUnion<UnionHeapNumberBigInt, TaggedObject>,
-                    UnionHeapNumberBigInt,
+                    TaggedUnion<JSAny, TaggedObject>,
+                    JSAny,
                 >(
                     PromiseCapability::resolve(result.arrow().arrow().arrow()),
                     isolate,
@@ -9400,8 +9268,8 @@ pub unsafe fn test_new_promise_capability() {
             Execution::call(
                 isolate,
                 DirectHandle::<Object>::from_direct_handle_js_any(direct_handle_tagged::<
-                    TaggedUnion<UnionHeapNumberBigInt, TaggedObject>,
-                    UnionHeapNumberBigInt,
+                    TaggedUnion<JSAny, TaggedObject>,
+                    JSAny,
                 >(
                     PromiseCapability::reject(result.arrow().arrow().arrow()),
                     isolate,
@@ -9426,8 +9294,10 @@ pub unsafe fn test_new_promise_capability() {
     }
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_NEW_PROMISE_CAPABILITY: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_new_promise_capability() {
     CcTest::construct(
         REGISTER_TEST_NEW_PROMISE_CAPABILITY.p(),
@@ -9442,6 +9312,7 @@ pub unsafe fn start_register_test_new_promise_capability() {
     rt::at_exit!(REGISTER_TEST_NEW_PROMISE_CAPABILITY.p());
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_direct_memory_test8_bit_word32_immediate() {
     let isolate = CcTest::init_isolate_once();
     let num_params: i32 = 0;
@@ -9514,8 +9385,10 @@ pub unsafe fn test_direct_memory_test8_bit_word32_immediate() {
     check_eq!(1, FunctionTester::call_checked_2(ft).deref_smi().value(), c"1 == (*ft.CallChecked<Smi>()).value()");
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_DIRECT_MEMORY_TEST8_BIT_WORD32_IMMEDIATE: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_direct_memory_test8_bit_word32_immediate() {
     CcTest::construct(
         REGISTER_TEST_DIRECT_MEMORY_TEST8_BIT_WORD32_IMMEDIATE.p(),
@@ -9530,6 +9403,7 @@ pub unsafe fn start_register_test_direct_memory_test8_bit_word32_immediate() {
     rt::at_exit!(REGISTER_TEST_DIRECT_MEMORY_TEST8_BIT_WORD32_IMMEDIATE.p());
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_direct_memory_test16_bit_word32_immediate() {
     let isolate = CcTest::init_isolate_once();
     let num_params: i32 = 0;
@@ -9602,8 +9476,10 @@ pub unsafe fn test_direct_memory_test16_bit_word32_immediate() {
     check_eq!(1, FunctionTester::call_checked_2(ft).deref_smi().value(), c"1 == (*ft.CallChecked<Smi>()).value()");
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_DIRECT_MEMORY_TEST16_BIT_WORD32_IMMEDIATE: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_direct_memory_test16_bit_word32_immediate() {
     CcTest::construct(
         REGISTER_TEST_DIRECT_MEMORY_TEST16_BIT_WORD32_IMMEDIATE.p(),
@@ -9618,6 +9494,7 @@ pub unsafe fn start_register_test_direct_memory_test16_bit_word32_immediate() {
     rt::at_exit!(REGISTER_TEST_DIRECT_MEMORY_TEST16_BIT_WORD32_IMMEDIATE.p());
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_direct_memory_test8_bit_word32() {
     let isolate = CcTest::init_isolate_once();
     let num_params: i32 = 0;
@@ -9731,8 +9608,10 @@ pub unsafe fn test_direct_memory_test8_bit_word32() {
     check_eq!(1, FunctionTester::call_checked_2(ft).deref_smi().value(), c"1 == (*ft.CallChecked<Smi>()).value()");
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_DIRECT_MEMORY_TEST8_BIT_WORD32: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_direct_memory_test8_bit_word32() {
     CcTest::construct(
         REGISTER_TEST_DIRECT_MEMORY_TEST8_BIT_WORD32.p(),
@@ -9747,6 +9626,7 @@ pub unsafe fn start_register_test_direct_memory_test8_bit_word32() {
     rt::at_exit!(REGISTER_TEST_DIRECT_MEMORY_TEST8_BIT_WORD32.p());
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_direct_memory_test16_bit_word32() {
     let isolate = CcTest::init_isolate_once();
     let num_params: i32 = 0;
@@ -9898,8 +9778,10 @@ pub unsafe fn test_direct_memory_test16_bit_word32() {
     check_eq!(1, FunctionTester::call_checked_2(ft).deref_smi().value(), c"1 == (*ft.CallChecked<Smi>()).value()");
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_DIRECT_MEMORY_TEST16_BIT_WORD32: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_direct_memory_test16_bit_word32() {
     CcTest::construct(
         REGISTER_TEST_DIRECT_MEMORY_TEST16_BIT_WORD32.p(),
@@ -9914,6 +9796,7 @@ pub unsafe fn start_register_test_direct_memory_test16_bit_word32() {
     rt::at_exit!(REGISTER_TEST_DIRECT_MEMORY_TEST16_BIT_WORD32.p());
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_load_js_array_elements_map() {
     let isolate = CcTest::init_isolate_once();
     let num_params: i32 = 1;
@@ -9951,7 +9834,7 @@ pub unsafe fn test_load_js_array_elements_map() {
     while kind <= ElementsKind::HOLEY_DOUBLE_ELEMENTS as i32 {
         let csa_result =
             FunctionTester::call_checked_smi::<Map>(ft, handle::<TaggedSmi, Smi>(Smi::from_int(kind), isolate));
-        let elements_kind = ElementsKind::elements_kind(kind as u8);
+        let elements_kind = ElementsKind::from_raw(kind as u8);
         let result = DirectHandle::<Map>::with_object(
             Context::get_initial_js_array_map(
                 Isolate::native_context(isolate).arrow().arrow() as *const Context,
@@ -9959,14 +9842,16 @@ pub unsafe fn test_load_js_array_elements_map() {
             ),
             isolate,
         );
-        let _cmp = cmp_eq_impl_tagged_tagged::<Map, Map>(csa_result.deref(), result.deref());
+        let _cmp = cmp_eq_impl_tagged::<Map, Map>(csa_result.deref(), result.deref());
         rt::check!(_cmp, v8_fatal, c"*csa_result == *result");
         kind += 1;
     }
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_LOAD_JS_ARRAY_ELEMENTS_MAP: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_load_js_array_elements_map() {
     CcTest::construct(
         REGISTER_TEST_LOAD_JS_ARRAY_ELEMENTS_MAP.p(),
@@ -9981,6 +9866,7 @@ pub unsafe fn start_register_test_load_js_array_elements_map() {
     rt::at_exit!(REGISTER_TEST_LOAD_JS_ARRAY_ELEMENTS_MAP.p());
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_is_white_space_or_line_terminator() {
     let isolate = CcTest::init_isolate_once();
     let num_params: i32 = 1;
@@ -10053,8 +9939,10 @@ pub unsafe fn test_is_white_space_or_line_terminator() {
     }
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_IS_WHITE_SPACE_OR_LINE_TERMINATOR: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_is_white_space_or_line_terminator() {
     CcTest::construct(
         REGISTER_TEST_IS_WHITE_SPACE_OR_LINE_TERMINATOR.p(),
@@ -10069,6 +9957,7 @@ pub unsafe fn start_register_test_is_white_space_or_line_terminator() {
     rt::at_exit!(REGISTER_TEST_IS_WHITE_SPACE_OR_LINE_TERMINATOR.p());
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_branch_if_number_relational_comparison() {
     let isolate = CcTest::init_isolate_once();
     let f = Isolate::factory(isolate);
@@ -10123,107 +10012,109 @@ pub unsafe fn test_branch_if_number_relational_comparison() {
     );
     FunctionTester::check_true(
         ft,
-        Handle::<Object>::from_handle::<Union<Smi, HeapNumber>>(FactoryBase::<Factory>::new_number_young(
+        Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_young(
             f as *mut FactoryBase<Factory>,
             0.0,
         )),
-        Handle::<Object>::from_handle::<Union<Smi, HeapNumber>>(FactoryBase::<Factory>::new_number_young(
-            f as *mut FactoryBase<Factory>,
-            0.0,
-        )),
-    );
-    FunctionTester::check_true(
-        ft,
-        Handle::<Object>::from_handle::<Union<Smi, HeapNumber>>(FactoryBase::<Factory>::new_number_young(
-            f as *mut FactoryBase<Factory>,
-            1.0,
-        )),
-        Handle::<Object>::from_handle::<Union<Smi, HeapNumber>>(FactoryBase::<Factory>::new_number_young(
+        Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_young(
             f as *mut FactoryBase<Factory>,
             0.0,
         )),
     );
     FunctionTester::check_true(
         ft,
-        Handle::<Object>::from_handle::<Union<Smi, HeapNumber>>(FactoryBase::<Factory>::new_number_young(
+        Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_young(
             f as *mut FactoryBase<Factory>,
             1.0,
         )),
-        Handle::<Object>::from_handle::<Union<Smi, HeapNumber>>(FactoryBase::<Factory>::new_number_young(
-            f as *mut FactoryBase<Factory>,
-            1.0,
-        )),
-    );
-    FunctionTester::check_false(
-        ft,
-        Handle::<Object>::from_handle::<Union<Smi, HeapNumber>>(FactoryBase::<Factory>::new_number_young(
+        Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_young(
             f as *mut FactoryBase<Factory>,
             0.0,
         )),
-        Handle::<Object>::from_handle::<Union<Smi, HeapNumber>>(FactoryBase::<Factory>::new_number_young(
+    );
+    FunctionTester::check_true(
+        ft,
+        Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_young(
+            f as *mut FactoryBase<Factory>,
+            1.0,
+        )),
+        Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_young(
             f as *mut FactoryBase<Factory>,
             1.0,
         )),
     );
     FunctionTester::check_false(
         ft,
-        Handle::<Object>::from_handle::<Union<Smi, HeapNumber>>(FactoryBase::<Factory>::new_number_young(
+        Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_young(
+            f as *mut FactoryBase<Factory>,
+            0.0,
+        )),
+        Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_young(
+            f as *mut FactoryBase<Factory>,
+            1.0,
+        )),
+    );
+    FunctionTester::check_false(
+        ft,
+        Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_young(
             f as *mut FactoryBase<Factory>,
             -1.0,
         )),
-        Handle::<Object>::from_handle::<Union<Smi, HeapNumber>>(FactoryBase::<Factory>::new_number_young(
+        Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_young(
             f as *mut FactoryBase<Factory>,
             0.0,
         )),
     );
     FunctionTester::check_true(
         ft,
-        Handle::<Object>::from_handle::<Union<Smi, HeapNumber>>(FactoryBase::<Factory>::new_number_young(
+        Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_young(
             f as *mut FactoryBase<Factory>,
             -1.0,
         )),
-        Handle::<Object>::from_handle::<Union<Smi, HeapNumber>>(FactoryBase::<Factory>::new_number_young(
+        Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_young(
             f as *mut FactoryBase<Factory>,
             -1.0,
         )),
     );
     FunctionTester::check_true(
         ft,
-        Handle::<Object>::from_handle::<Union<Smi, HeapNumber>>(FactoryBase::<Factory>::new_number_young(
+        Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_young(
             f as *mut FactoryBase<Factory>,
             -1.0,
         )),
-        Handle::<Object>::from_handle::<Union<Smi, HeapNumber>>(FactoryBase::<Factory>::new_number_young(
+        Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_young(
             f as *mut FactoryBase<Factory>,
             -1.5,
         )),
     );
     FunctionTester::check_false(
         ft,
-        Handle::<Object>::from_handle::<Union<Smi, HeapNumber>>(FactoryBase::<Factory>::new_number_young(
+        Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_young(
             f as *mut FactoryBase<Factory>,
             -1.5,
         )),
-        Handle::<Object>::from_handle::<Union<Smi, HeapNumber>>(FactoryBase::<Factory>::new_number_young(
+        Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_young(
             f as *mut FactoryBase<Factory>,
             -1.0,
         )),
     );
     FunctionTester::check_true(
         ft,
-        Handle::<Object>::from_handle::<Union<Smi, HeapNumber>>(FactoryBase::<Factory>::new_number_young(
+        Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_young(
             f as *mut FactoryBase<Factory>,
             -1.5,
         )),
-        Handle::<Object>::from_handle::<Union<Smi, HeapNumber>>(FactoryBase::<Factory>::new_number_young(
+        Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_young(
             f as *mut FactoryBase<Factory>,
             -1.5,
         )),
     );
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_BRANCH_IF_NUMBER_RELATIONAL_COMPARISON: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_branch_if_number_relational_comparison() {
     CcTest::construct(
         REGISTER_TEST_BRANCH_IF_NUMBER_RELATIONAL_COMPARISON.p(),
@@ -10238,6 +10129,7 @@ pub unsafe fn start_register_test_branch_if_number_relational_comparison() {
     rt::at_exit!(REGISTER_TEST_BRANCH_IF_NUMBER_RELATIONAL_COMPARISON.p());
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_is_number_array_index() {
     let isolate = CcTest::init_isolate_once();
     let num_params: i32 = 1;
@@ -10302,7 +10194,7 @@ pub unsafe fn test_is_number_array_index() {
     ];
     let mut i: usize = 0;
     while i < arraysize!(indices) {
-        let index = Handle::<Object>::from_handle::<Union<Smi, HeapNumber>>(FactoryBase::<Factory>::new_number_young(
+        let index = Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_young(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             *(&raw mut indices as *mut f64).add(i),
         ));
@@ -10316,8 +10208,10 @@ pub unsafe fn test_is_number_array_index() {
     }
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_IS_NUMBER_ARRAY_INDEX: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_is_number_array_index() {
     CcTest::construct(
         REGISTER_TEST_IS_NUMBER_ARRAY_INDEX.p(),
@@ -10332,6 +10226,7 @@ pub unsafe fn start_register_test_is_number_array_index() {
     rt::at_exit!(REGISTER_TEST_IS_NUMBER_ARRAY_INDEX.p());
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_number_min_max() {
     let isolate = CcTest::init_isolate_once();
     let num_params: i32 = 2;
@@ -10424,19 +10319,19 @@ pub unsafe fn test_number_min_max() {
         c"(*ft_max.CallChecked<Smi>(smi_2, smi_1)).value() == 2"
     );
     // Test double values.
-    let double_a = Handle::<Object>::from_handle::<Union<Smi, HeapNumber>>(FactoryBase::<Factory>::new_number_young(
+    let double_a = Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_young(
         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
         2.5,
     ));
-    let double_b = Handle::<Object>::from_handle::<Union<Smi, HeapNumber>>(FactoryBase::<Factory>::new_number_young(
+    let double_b = Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_young(
         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
         3.5,
     ));
-    let nan = Handle::<Object>::from_handle::<Union<Smi, HeapNumber>>(FactoryBase::<Factory>::new_number_young(
+    let nan = Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_young(
         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
         f64::NAN,
     ));
-    let infinity = Handle::<Object>::from_handle::<Union<Smi, HeapNumber>>(FactoryBase::<Factory>::new_number_young(
+    let infinity = Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_young(
         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
         f64::INFINITY,
     ));
@@ -10583,8 +10478,10 @@ pub unsafe fn test_number_min_max() {
     rt::check!(_cmp, v8_fatal, c"ft_min.CallChecked<HeapNumber>(double_b, smi_5)->value() == 3.5");
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_NUMBER_MIN_MAX: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_number_min_max() {
     CcTest::construct(
         REGISTER_TEST_NUMBER_MIN_MAX.p(),
@@ -10599,6 +10496,7 @@ pub unsafe fn start_register_test_number_min_max() {
     rt::at_exit!(REGISTER_TEST_NUMBER_MIN_MAX.p());
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_number_add_sub() {
     let isolate = CcTest::init_isolate_once();
     let num_params: i32 = 2;
@@ -10680,11 +10578,11 @@ pub unsafe fn test_number_add_sub() {
         c"(*ft_sub.CallChecked<Smi>(smi_2, smi_1)).value() == 1"
     );
     // Test double values.
-    let double_a = Handle::<Object>::from_handle::<Union<Smi, HeapNumber>>(FactoryBase::<Factory>::new_number_young(
+    let double_a = Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_young(
         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
         2.5,
     ));
-    let double_b = Handle::<Object>::from_handle::<Union<Smi, HeapNumber>>(FactoryBase::<Factory>::new_number_young(
+    let double_b = Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_young(
         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
         3.0,
     ));
@@ -10764,8 +10662,10 @@ pub unsafe fn test_number_add_sub() {
     rt::check!(_cmp, v8_fatal, c"ft_sub.CallChecked<HeapNumber>(double_a, smi_1)->value() == 1.5");
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_NUMBER_ADD_SUB: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_number_add_sub() {
     CcTest::construct(
         REGISTER_TEST_NUMBER_ADD_SUB.p(),
@@ -10780,6 +10680,7 @@ pub unsafe fn start_register_test_number_add_sub() {
     rt::at_exit!(REGISTER_TEST_NUMBER_ADD_SUB.p());
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_clone_empty_fixed_array() {
     let isolate = CcTest::init_isolate_once();
     let num_params: i32 = 1;
@@ -10801,7 +10702,7 @@ pub unsafe fn test_clone_empty_fixed_array() {
                     1,
                     SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_60_VALUE.p() }),
                 ),
-                FlagsPropertyHandlerFlags::from_flag(extract_fixed_array_flag::ALL_FIXED_ARRAYS_DONT_COPY_COW),
+                Flags::<i32, i32, i32>::from_flag(extract_fixed_array_flag::ALL_FIXED_ARRAYS_DONT_COPY_COW),
             )),
         );
     }
@@ -10818,9 +10719,7 @@ pub unsafe fn test_clone_empty_fixed_array() {
     let result = cast::<TaggedObject, Tagged<FixedArray>, FixedArray, Object>(result_raw.deref_object());
     check_eq_2!(
         0,
-        *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::length(
-            result.arrow() as *const FixedArrayBase
-        )),
+        *SafeHeapObjectSize::value_move(&mut FixedArrayBase::length(result.arrow() as *const FixedArrayBase)),
         c"0u == result->length().value()"
     );
     let _cmp = cmp_eq_impl_tagged_tagged::<FixedArray, FixedArray>(
@@ -10830,8 +10729,10 @@ pub unsafe fn test_clone_empty_fixed_array() {
     rt::check!(_cmp, v8_fatal, c"*(isolate->factory()->empty_fixed_array()) == result");
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_CLONE_EMPTY_FIXED_ARRAY: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_clone_empty_fixed_array() {
     CcTest::construct(
         REGISTER_TEST_CLONE_EMPTY_FIXED_ARRAY.p(),
@@ -10846,6 +10747,7 @@ pub unsafe fn start_register_test_clone_empty_fixed_array() {
     rt::at_exit!(REGISTER_TEST_CLONE_EMPTY_FIXED_ARRAY.p());
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_clone_fixed_array() {
     let isolate = CcTest::init_isolate_once();
     let num_params: i32 = 1;
@@ -10867,7 +10769,7 @@ pub unsafe fn test_clone_fixed_array() {
                     1,
                     SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_3_VALUE.p() }),
                 ),
-                FlagsPropertyHandlerFlags::from_flag(extract_fixed_array_flag::ALL_FIXED_ARRAYS_DONT_COPY_COW),
+                Flags::<i32, i32, i32>::from_flag(extract_fixed_array_flag::ALL_FIXED_ARRAYS_DONT_COPY_COW),
             )),
         );
     }
@@ -10893,9 +10795,7 @@ pub unsafe fn test_clone_fixed_array() {
     let result = cast::<TaggedObject, Tagged<FixedArray>, FixedArray, Object>(result_raw.deref_object());
     check_eq_2!(
         5,
-        *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::length(
-            result.arrow() as *const FixedArrayBase
-        )),
+        *SafeHeapObjectSize::value_move(&mut FixedArrayBase::length(result.arrow() as *const FixedArrayBase)),
         c"5u == result->length().value()"
     );
     check!(
@@ -10937,8 +10837,10 @@ pub unsafe fn test_clone_fixed_array() {
     );
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_CLONE_FIXED_ARRAY: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_clone_fixed_array() {
     CcTest::construct(
         REGISTER_TEST_CLONE_FIXED_ARRAY.p(),
@@ -10953,6 +10855,7 @@ pub unsafe fn start_register_test_clone_fixed_array() {
     rt::at_exit!(REGISTER_TEST_CLONE_FIXED_ARRAY.p());
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_clone_fixed_array_cow() {
     let isolate = CcTest::init_isolate_once();
     let num_params: i32 = 1;
@@ -10974,7 +10877,7 @@ pub unsafe fn test_clone_fixed_array_cow() {
                     1,
                     SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_40_VALUE.p() }),
                 ),
-                FlagsPropertyHandlerFlags::from_flag(extract_fixed_array_flag::ALL_FIXED_ARRAYS_DONT_COPY_COW),
+                Flags::<i32, i32, i32>::from_flag(extract_fixed_array_flag::ALL_FIXED_ARRAYS_DONT_COPY_COW),
             )),
         );
     }
@@ -11007,8 +10910,10 @@ pub unsafe fn test_clone_fixed_array_cow() {
     rt::check!(_cmp, v8_fatal, c"*source == result");
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_CLONE_FIXED_ARRAY_COW: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_clone_fixed_array_cow() {
     CcTest::construct(
         REGISTER_TEST_CLONE_FIXED_ARRAY_COW.p(),
@@ -11023,6 +10928,7 @@ pub unsafe fn start_register_test_clone_fixed_array_cow() {
     rt::at_exit!(REGISTER_TEST_CLONE_FIXED_ARRAY_COW.p());
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_extract_fixed_array_cow_force_copy() {
     let isolate = CcTest::init_isolate_once();
     let num_params: i32 = 1;
@@ -11035,8 +10941,8 @@ pub unsafe fn test_extract_fixed_array_cow_force_copy() {
     );
     {
         rt::object!(m = CodeStubAssembler::construct(CodeAssemblerTester::state(asm_tester)));
-        let mut flags = FlagsPropertyHandlerFlags::new_2();
-        FlagsPropertyHandlerFlags::bitor_assign(&raw mut flags, extract_fixed_array_flag::ALL_FIXED_ARRAYS);
+        let mut flags = Flags::<i32, i32, i32>::new();
+        Flags::<i32, i32, i32>::bitor_assign(&raw mut flags, extract_fixed_array_flag::ALL_FIXED_ARRAYS);
         let constant = optional::<TNode<Smi>>::from_v(CodeAssembler::smi_constant_i32(m as *mut CodeAssembler, 0));
         CodeAssembler::return_(
             m as *mut CodeAssembler,
@@ -11085,9 +10991,7 @@ pub unsafe fn test_extract_fixed_array_cow_force_copy() {
     rt::check!(_cmp, v8_fatal, c"*source != result");
     check_eq_2!(
         5,
-        *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::length(
-            result.arrow() as *const FixedArrayBase
-        )),
+        *SafeHeapObjectSize::value_move(&mut FixedArrayBase::length(result.arrow() as *const FixedArrayBase)),
         c"5u == result->length().value()"
     );
     check!(
@@ -11129,8 +11033,10 @@ pub unsafe fn test_extract_fixed_array_cow_force_copy() {
     );
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_EXTRACT_FIXED_ARRAY_COW_FORCE_COPY: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_extract_fixed_array_cow_force_copy() {
     CcTest::construct(
         REGISTER_TEST_EXTRACT_FIXED_ARRAY_COW_FORCE_COPY.p(),
@@ -11145,6 +11051,7 @@ pub unsafe fn start_register_test_extract_fixed_array_cow_force_copy() {
     rt::at_exit!(REGISTER_TEST_EXTRACT_FIXED_ARRAY_COW_FORCE_COPY.p());
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_extract_fixed_array_simple() {
     let isolate = CcTest::init_isolate_once();
     let num_params: i32 = 3;
@@ -11157,9 +11064,9 @@ pub unsafe fn test_extract_fixed_array_simple() {
     );
     {
         rt::object!(m = CodeStubAssembler::construct(CodeAssemblerTester::state(asm_tester)));
-        let mut flags = FlagsPropertyHandlerFlags::new_2();
-        FlagsPropertyHandlerFlags::bitor_assign(&raw mut flags, extract_fixed_array_flag::ALL_FIXED_ARRAYS);
-        FlagsPropertyHandlerFlags::bitor_assign(&raw mut flags, extract_fixed_array_flag::DONT_COPY_COW);
+        let mut flags = Flags::<i32, i32, i32>::new();
+        Flags::<i32, i32, i32>::bitor_assign(&raw mut flags, extract_fixed_array_flag::ALL_FIXED_ARRAYS);
+        Flags::<i32, i32, i32>::bitor_assign(&raw mut flags, extract_fixed_array_flag::DONT_COPY_COW);
         let p1_untagged = optional::<TNode<IntPtrT>>::from_v(CodeStubAssembler::smi_untag(
             m,
             CodeAssembler::parameter::<Smi>(
@@ -11222,9 +11129,7 @@ pub unsafe fn test_extract_fixed_array_simple() {
     let result = cast::<TaggedObject, Tagged<FixedArray>, FixedArray, Object>(result_raw.deref_object());
     check_eq_2!(
         2,
-        *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::length(
-            result.arrow() as *const FixedArrayBase
-        )),
+        *SafeHeapObjectSize::value_move(&mut FixedArrayBase::length(result.arrow() as *const FixedArrayBase)),
         c"2u == result->length().value()"
     );
     check_eq!(
@@ -11245,8 +11150,10 @@ pub unsafe fn test_extract_fixed_array_simple() {
     );
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_EXTRACT_FIXED_ARRAY_SIMPLE: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_extract_fixed_array_simple() {
     CcTest::construct(
         REGISTER_TEST_EXTRACT_FIXED_ARRAY_SIMPLE.p(),
@@ -11261,6 +11168,7 @@ pub unsafe fn start_register_test_extract_fixed_array_simple() {
     rt::at_exit!(REGISTER_TEST_EXTRACT_FIXED_ARRAY_SIMPLE.p());
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_extract_fixed_array_simple_smi_constant() {
     let isolate = CcTest::init_isolate_once();
     let num_params: i32 = 1;
@@ -11273,9 +11181,9 @@ pub unsafe fn test_extract_fixed_array_simple_smi_constant() {
     );
     {
         rt::object!(m = CodeStubAssembler::construct(CodeAssemblerTester::state(asm_tester)));
-        let mut flags = FlagsPropertyHandlerFlags::new_2();
-        FlagsPropertyHandlerFlags::bitor_assign(&raw mut flags, extract_fixed_array_flag::ALL_FIXED_ARRAYS);
-        FlagsPropertyHandlerFlags::bitor_assign(&raw mut flags, extract_fixed_array_flag::DONT_COPY_COW);
+        let mut flags = Flags::<i32, i32, i32>::new();
+        Flags::<i32, i32, i32>::bitor_assign(&raw mut flags, extract_fixed_array_flag::ALL_FIXED_ARRAYS);
+        Flags::<i32, i32, i32>::bitor_assign(&raw mut flags, extract_fixed_array_flag::DONT_COPY_COW);
         let constant_1 = optional::<TNode<Smi>>::from_v(CodeAssembler::smi_constant_i32(m as *mut CodeAssembler, 1));
         let constant_2 = optional::<TNode<Smi>>::from_v(CodeAssembler::smi_constant_i32(m as *mut CodeAssembler, 2));
         CodeAssembler::return_(
@@ -11318,9 +11226,7 @@ pub unsafe fn test_extract_fixed_array_simple_smi_constant() {
     let result = cast::<TaggedObject, Tagged<FixedArray>, FixedArray, Object>(result_raw.deref_object());
     check_eq_2!(
         2,
-        *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::length(
-            result.arrow() as *const FixedArrayBase
-        )),
+        *SafeHeapObjectSize::value_move(&mut FixedArrayBase::length(result.arrow() as *const FixedArrayBase)),
         c"2u == result->length().value()"
     );
     check_eq!(
@@ -11341,8 +11247,10 @@ pub unsafe fn test_extract_fixed_array_simple_smi_constant() {
     );
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_EXTRACT_FIXED_ARRAY_SIMPLE_SMI_CONSTANT: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_extract_fixed_array_simple_smi_constant() {
     CcTest::construct(
         REGISTER_TEST_EXTRACT_FIXED_ARRAY_SIMPLE_SMI_CONSTANT.p(),
@@ -11357,6 +11265,7 @@ pub unsafe fn start_register_test_extract_fixed_array_simple_smi_constant() {
     rt::at_exit!(REGISTER_TEST_EXTRACT_FIXED_ARRAY_SIMPLE_SMI_CONSTANT.p());
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_extract_fixed_array_simple_int_ptr_constant() {
     let isolate = CcTest::init_isolate_once();
     let num_params: i32 = 1;
@@ -11369,9 +11278,9 @@ pub unsafe fn test_extract_fixed_array_simple_int_ptr_constant() {
     );
     {
         rt::object!(m = CodeStubAssembler::construct(CodeAssemblerTester::state(asm_tester)));
-        let mut flags = FlagsPropertyHandlerFlags::new_2();
-        FlagsPropertyHandlerFlags::bitor_assign(&raw mut flags, extract_fixed_array_flag::ALL_FIXED_ARRAYS);
-        FlagsPropertyHandlerFlags::bitor_assign(&raw mut flags, extract_fixed_array_flag::DONT_COPY_COW);
+        let mut flags = Flags::<i32, i32, i32>::new();
+        Flags::<i32, i32, i32>::bitor_assign(&raw mut flags, extract_fixed_array_flag::ALL_FIXED_ARRAYS);
+        Flags::<i32, i32, i32>::bitor_assign(&raw mut flags, extract_fixed_array_flag::DONT_COPY_COW);
         let constant_1 =
             optional::<TNode<IntPtrT>>::from_v(CodeAssembler::int_ptr_constant(m as *mut CodeAssembler, 1));
         let constant_2 =
@@ -11416,9 +11325,7 @@ pub unsafe fn test_extract_fixed_array_simple_int_ptr_constant() {
     let result = cast::<TaggedObject, Tagged<FixedArray>, FixedArray, Object>(result_raw.deref_object());
     check_eq_2!(
         2,
-        *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::length(
-            result.arrow() as *const FixedArrayBase
-        )),
+        *SafeHeapObjectSize::value_move(&mut FixedArrayBase::length(result.arrow() as *const FixedArrayBase)),
         c"2u == result->length().value()"
     );
     check_eq!(
@@ -11439,8 +11346,10 @@ pub unsafe fn test_extract_fixed_array_simple_int_ptr_constant() {
     );
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_EXTRACT_FIXED_ARRAY_SIMPLE_INT_PTR_CONSTANT: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_extract_fixed_array_simple_int_ptr_constant() {
     CcTest::construct(
         REGISTER_TEST_EXTRACT_FIXED_ARRAY_SIMPLE_INT_PTR_CONSTANT.p(),
@@ -11455,6 +11364,7 @@ pub unsafe fn start_register_test_extract_fixed_array_simple_int_ptr_constant() 
     rt::at_exit!(REGISTER_TEST_EXTRACT_FIXED_ARRAY_SIMPLE_INT_PTR_CONSTANT.p());
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_extract_fixed_array_simple_int_ptr_constant_no_doubles() {
     let isolate = CcTest::init_isolate_once();
     let num_params: i32 = 1;
@@ -11483,7 +11393,7 @@ pub unsafe fn test_extract_fixed_array_simple_int_ptr_constant_no_doubles() {
                 constant_1,
                 constant_2,
                 optional::<TNode<IntPtrT>>::from_nullopt_t(NULLOPT),
-                FlagsPropertyHandlerFlags::from_flag(extract_fixed_array_flag::FIXED_ARRAYS),
+                Flags::<i32, i32, i32>::from_flag(extract_fixed_array_flag::FIXED_ARRAYS),
                 std::ptr::null_mut::<TypedCodeAssemblerVariable<BoolT>>(),
                 optional::<TNode<Int32T>>::from_nullopt_t(NULLOPT),
             )),
@@ -11511,9 +11421,7 @@ pub unsafe fn test_extract_fixed_array_simple_int_ptr_constant_no_doubles() {
     let result = cast::<TaggedObject, Tagged<FixedArray>, FixedArray, Object>(result_raw.deref_object());
     check_eq_2!(
         2,
-        *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::length(
-            result.arrow() as *const FixedArrayBase
-        )),
+        *SafeHeapObjectSize::value_move(&mut FixedArrayBase::length(result.arrow() as *const FixedArrayBase)),
         c"2u == result->length().value()"
     );
     check_eq!(
@@ -11534,9 +11442,11 @@ pub unsafe fn test_extract_fixed_array_simple_int_ptr_constant_no_doubles() {
     );
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_EXTRACT_FIXED_ARRAY_SIMPLE_INT_PTR_CONSTANT_NO_DOUBLES: rt::Global<CcTest> =
     rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_extract_fixed_array_simple_int_ptr_constant_no_doubles() {
     CcTest::construct(
         REGISTER_TEST_EXTRACT_FIXED_ARRAY_SIMPLE_INT_PTR_CONSTANT_NO_DOUBLES.p(),
@@ -11551,6 +11461,7 @@ pub unsafe fn start_register_test_extract_fixed_array_simple_int_ptr_constant_no
     rt::at_exit!(REGISTER_TEST_EXTRACT_FIXED_ARRAY_SIMPLE_INT_PTR_CONSTANT_NO_DOUBLES.p());
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_extract_fixed_array_simple_int_ptr_parameters() {
     let isolate = CcTest::init_isolate_once();
     let num_params: i32 = 3;
@@ -11591,7 +11502,7 @@ pub unsafe fn test_extract_fixed_array_simple_int_ptr_parameters() {
                 p1_untagged,
                 p2_untagged,
                 optional::<TNode<IntPtrT>>::from_nullopt_t(NULLOPT),
-                FlagsPropertyHandlerFlags::from_flag(extract_fixed_array_flag::ALL_FIXED_ARRAYS),
+                Flags::<i32, i32, i32>::from_flag(extract_fixed_array_flag::ALL_FIXED_ARRAYS),
                 std::ptr::null_mut::<TypedCodeAssemblerVariable<BoolT>>(),
                 optional::<TNode<Int32T>>::from_nullopt_t(NULLOPT),
             )),
@@ -11625,9 +11536,7 @@ pub unsafe fn test_extract_fixed_array_simple_int_ptr_parameters() {
     let result = cast::<TaggedObject, Tagged<FixedArray>, FixedArray, Object>(result_raw.deref_object());
     check_eq_2!(
         2,
-        *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::length(
-            result.arrow() as *const FixedArrayBase
-        )),
+        *SafeHeapObjectSize::value_move(&mut FixedArrayBase::length(result.arrow() as *const FixedArrayBase)),
         c"2u == result->length().value()"
     );
     check_eq!(
@@ -11671,9 +11580,7 @@ pub unsafe fn test_extract_fixed_array_simple_int_ptr_parameters() {
         cast::<TaggedObject, Tagged<FixedDoubleArray>, FixedDoubleArray, Object>(double_result_raw.deref_object());
     check_eq_2!(
         2,
-        *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::length(
-            double_result.arrow() as *const FixedArrayBase
-        )),
+        *SafeHeapObjectSize::value_move(&mut FixedArrayBase::length(double_result.arrow() as *const FixedArrayBase)),
         c"2u == double_result->length().value()"
     );
     let _cmp = cmp_eq_impl_f64_i32(FixedDoubleArray::get_scalar(double_result.arrow(), 0), 11);
@@ -11682,8 +11589,10 @@ pub unsafe fn test_extract_fixed_array_simple_int_ptr_parameters() {
     rt::check!(_cmp, v8_fatal, c"double_result->get_scalar(1) == 12");
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_EXTRACT_FIXED_ARRAY_SIMPLE_INT_PTR_PARAMETERS: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_extract_fixed_array_simple_int_ptr_parameters() {
     CcTest::construct(
         REGISTER_TEST_EXTRACT_FIXED_ARRAY_SIMPLE_INT_PTR_PARAMETERS.p(),
@@ -11698,6 +11607,7 @@ pub unsafe fn start_register_test_extract_fixed_array_simple_int_ptr_parameters(
     rt::at_exit!(REGISTER_TEST_EXTRACT_FIXED_ARRAY_SIMPLE_INT_PTR_PARAMETERS.p());
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_single_input_phi_elimination() {
     let isolate = CcTest::init_isolate_once();
     let num_params: i32 = 2;
@@ -11725,24 +11635,14 @@ pub unsafe fn test_single_input_phi_elimination() {
         rt::object!(
             temp_label = CodeAssemblerLabel::construct_with_vars(
                 m as *mut CodeAssembler,
-                initializer_list::<*mut CodeAssemblerVariable> {
-                    __begin: &[temp1 as *mut CodeAssemblerVariable, temp2 as *mut CodeAssemblerVariable]
-                        as *const [*mut CodeAssemblerVariable; 2]
-                        as *const *mut CodeAssemblerVariable,
-                    __size: 2
-                },
+                initializer_list::of(&[temp1 as *mut CodeAssemblerVariable, temp2 as *mut CodeAssemblerVariable]),
                 CodeAssemblerLabelType::NonDeferred
             )
         );
         rt::object!(
             end_label = CodeAssemblerLabel::construct_with_vars(
                 m as *mut CodeAssembler,
-                initializer_list::<*mut CodeAssemblerVariable> {
-                    __begin: &[temp1 as *mut CodeAssemblerVariable, temp2 as *mut CodeAssemblerVariable]
-                        as *const [*mut CodeAssemblerVariable; 2]
-                        as *const *mut CodeAssemblerVariable,
-                    __size: 2
-                },
+                initializer_list::of(&[temp1 as *mut CodeAssemblerVariable, temp2 as *mut CodeAssemblerVariable]),
                 CodeAssemblerLabelType::NonDeferred
             )
         );
@@ -11766,12 +11666,12 @@ pub unsafe fn test_single_input_phi_elimination() {
             m as *mut CodeAssembler,
             TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
                 m,
-                TNode::<UnionObject>::from_t_node_object(CodeAssembler::parameter_object(
+                TNode::<UnionHeapObject>::from_t_node_object(CodeAssembler::parameter_object(
                     m as *mut CodeAssembler,
                     0,
                     SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_151_VALUE.p() }),
                 )),
-                TNode::<UnionObject>::from_t_node_object(CodeAssembler::parameter_object(
+                TNode::<UnionHeapObject>::from_t_node_object(CodeAssembler::parameter_object(
                     m as *mut CodeAssembler,
                     1,
                     SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_161_VALUE.p() }),
@@ -11819,8 +11719,10 @@ pub unsafe fn test_single_input_phi_elimination() {
     // single-input phi is properly eliminated.
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_SINGLE_INPUT_PHI_ELIMINATION: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_single_input_phi_elimination() {
     CcTest::construct(
         REGISTER_TEST_SINGLE_INPUT_PHI_ELIMINATION.p(),
@@ -11835,6 +11737,7 @@ pub unsafe fn start_register_test_single_input_phi_elimination() {
     rt::at_exit!(REGISTER_TEST_SINGLE_INPUT_PHI_ELIMINATION.p());
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_is_double_elements_kind() {
     let isolate = CcTest::init_isolate_once();
     let num_params: i32 = 2;
@@ -11907,8 +11810,10 @@ pub unsafe fn test_is_double_elements_kind() {
     check_eq!(cast::<Handle<Object>, Handle<Smi>, Smi, Object>(FunctionTester::call_with_arg1_smi(ft, Handle::<Smi>::with_object_smi(Smi::from_int(ElementsKind::DICTIONARY_ELEMENTS as i32), isolate)).to_handle_checked()).deref_smi().value(), 0, c"(*Cast<Smi>( ft.Call(Handle<Smi>(Smi::FromInt(DICTIONARY_ELEMENTS), isolate)) .ToHandleChecked())) .value() == 0");
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_IS_DOUBLE_ELEMENTS_KIND: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_is_double_elements_kind() {
     CcTest::construct(
         REGISTER_TEST_IS_DOUBLE_ELEMENTS_KIND.p(),
@@ -11923,6 +11828,7 @@ pub unsafe fn start_register_test_is_double_elements_kind() {
     rt::at_exit!(REGISTER_TEST_IS_DOUBLE_ELEMENTS_KIND.p());
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_call_jump_builtin(mode: CallJumpMode, builtin_call_jump_mode: BuiltinCallJumpMode) {
     let isolate = CcTest::init_isolate_once();
     if matches!(builtin_call_jump_mode, BuiltinCallJumpMode::PCRelative)
@@ -11992,12 +11898,15 @@ pub unsafe fn test_call_jump_builtin(mode: CallJumpMode, builtin_call_jump_mode:
     );
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_test_call_builtin_absolute() {
     test_call_jump_builtin(CallJumpMode::Call, BuiltinCallJumpMode::Absolute);
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_TEST_CALL_BUILTIN_ABSOLUTE: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_test_call_builtin_absolute() {
     CcTest::construct(
         REGISTER_TEST_TEST_CALL_BUILTIN_ABSOLUTE.p(),
@@ -12012,12 +11921,15 @@ pub unsafe fn start_register_test_test_call_builtin_absolute() {
     rt::at_exit!(REGISTER_TEST_TEST_CALL_BUILTIN_ABSOLUTE.p());
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_test_call_builtin_pc_relative() {
     test_call_jump_builtin(CallJumpMode::Call, BuiltinCallJumpMode::PCRelative);
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_TEST_CALL_BUILTIN_PC_RELATIVE: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_test_call_builtin_pc_relative() {
     CcTest::construct(
         REGISTER_TEST_TEST_CALL_BUILTIN_PC_RELATIVE.p(),
@@ -12032,12 +11944,15 @@ pub unsafe fn start_register_test_test_call_builtin_pc_relative() {
     rt::at_exit!(REGISTER_TEST_TEST_CALL_BUILTIN_PC_RELATIVE.p());
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_test_call_builtin_indirect() {
     test_call_jump_builtin(CallJumpMode::Call, BuiltinCallJumpMode::Indirect);
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_TEST_CALL_BUILTIN_INDIRECT: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_test_call_builtin_indirect() {
     CcTest::construct(
         REGISTER_TEST_TEST_CALL_BUILTIN_INDIRECT.p(),
@@ -12052,12 +11967,15 @@ pub unsafe fn start_register_test_test_call_builtin_indirect() {
     rt::at_exit!(REGISTER_TEST_TEST_CALL_BUILTIN_INDIRECT.p());
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_test_tail_call_builtin_absolute() {
     test_call_jump_builtin(CallJumpMode::TailCall, BuiltinCallJumpMode::Absolute);
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_TEST_TAIL_CALL_BUILTIN_ABSOLUTE: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_test_tail_call_builtin_absolute() {
     CcTest::construct(
         REGISTER_TEST_TEST_TAIL_CALL_BUILTIN_ABSOLUTE.p(),
@@ -12072,12 +11990,15 @@ pub unsafe fn start_register_test_test_tail_call_builtin_absolute() {
     rt::at_exit!(REGISTER_TEST_TEST_TAIL_CALL_BUILTIN_ABSOLUTE.p());
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_test_tail_call_builtin_pc_relative() {
     test_call_jump_builtin(CallJumpMode::TailCall, BuiltinCallJumpMode::PCRelative);
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_TEST_TAIL_CALL_BUILTIN_PC_RELATIVE: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_test_tail_call_builtin_pc_relative() {
     CcTest::construct(
         REGISTER_TEST_TEST_TAIL_CALL_BUILTIN_PC_RELATIVE.p(),
@@ -12092,12 +12013,15 @@ pub unsafe fn start_register_test_test_tail_call_builtin_pc_relative() {
     rt::at_exit!(REGISTER_TEST_TEST_TAIL_CALL_BUILTIN_PC_RELATIVE.p());
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_test_tail_call_builtin_indirect() {
     test_call_jump_builtin(CallJumpMode::TailCall, BuiltinCallJumpMode::Indirect);
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_TEST_TAIL_CALL_BUILTIN_INDIRECT: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_test_tail_call_builtin_indirect() {
     CcTest::construct(
         REGISTER_TEST_TEST_TAIL_CALL_BUILTIN_INDIRECT.p(),
@@ -12112,11 +12036,12 @@ pub unsafe fn start_register_test_test_tail_call_builtin_indirect() {
     rt::at_exit!(REGISTER_TEST_TEST_TAIL_CALL_BUILTIN_INDIRECT.p());
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_instruction_scheduling_caller_saved_registers() {
     // This is a regression test for v8:9775, where TF's instruction scheduler
     // incorrectly moved pure operations in between an ArchSaveCallerRegisters and
     // an ArchRestoreCallerRegisters instruction.
-    let old_turbo_instruction_scheduling = (*V8_FLAGS.p()).turbo_instruction_scheduling.to_bool();
+    let old_turbo_instruction_scheduling = V8_FLAGS.turbo_instruction_scheduling.to_bool();
     FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).turbo_instruction_scheduling, true);
     let isolate = CcTest::init_isolate_once();
     let num_params: i32 = 1;
@@ -12181,7 +12106,7 @@ pub unsafe fn test_instruction_scheduling_caller_saved_registers() {
             num_params
         )
     );
-    let input = Handle::<Object>::from_handle::<Union<Smi, HeapNumber>>(FactoryBase::<Factory>::new_number_young(
+    let input = Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_young(
         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
         8.0,
     ));
@@ -12192,8 +12117,10 @@ pub unsafe fn test_instruction_scheduling_caller_saved_registers() {
     FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).turbo_instruction_scheduling, old_turbo_instruction_scheduling);
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_INSTRUCTION_SCHEDULING_CALLER_SAVED_REGISTERS: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_instruction_scheduling_caller_saved_registers() {
     CcTest::construct(
         REGISTER_TEST_INSTRUCTION_SCHEDULING_CALLER_SAVED_REGISTERS.p(),
@@ -12208,6 +12135,7 @@ pub unsafe fn start_register_test_instruction_scheduling_caller_saved_registers(
     rt::at_exit!(REGISTER_TEST_INSTRUCTION_SCHEDULING_CALLER_SAVED_REGISTERS.p());
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_wasm_int32_to_heap_number() {
     let isolate = CcTest::init_isolate_once();
     // Smi values.
@@ -12258,8 +12186,10 @@ pub unsafe fn test_wasm_int32_to_heap_number() {
     }
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_WASM_INT32_TO_HEAP_NUMBER: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_wasm_int32_to_heap_number() {
     CcTest::construct(
         REGISTER_TEST_WASM_INT32_TO_HEAP_NUMBER.p(),
@@ -12287,41 +12217,42 @@ pub unsafe fn number_to_int32(number: DirectHandle<Object>) -> i32 {
     unreachable!()
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_wasm_tagged_non_smi_to_int32() {
     let isolate = CcTest::init_isolate_once();
     let factory = Isolate::factory(isolate);
     let _scope = rt::scoped(HandleScope::new(isolate));
     // No Smis here; the builtin can't handle them correctly.
     let mut test_values: [Handle<Object>; 8] = [
-        Handle::<Object>::from_handle::<Union<Smi, HeapNumber>>(FactoryBase::<Factory>::new_number_young(
+        Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_young(
             factory as *mut FactoryBase<Factory>,
             -0.0,
         )),
-        Handle::<Object>::from_handle::<Union<Smi, HeapNumber>>(FactoryBase::<Factory>::new_number_young(
+        Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_young(
             factory as *mut FactoryBase<Factory>,
             1.5,
         )),
-        Handle::<Object>::from_handle::<Union<Smi, HeapNumber>>(FactoryBase::<Factory>::new_number_young(
+        Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_young(
             factory as *mut FactoryBase<Factory>,
             -1.5,
         )),
-        Handle::<Object>::from_handle::<Union<Smi, HeapNumber>>(FactoryBase::<Factory>::new_number_young(
+        Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_young(
             factory as *mut FactoryBase<Factory>,
             2.0 * SMI_MAX_VALUE as f64,
         )),
-        Handle::<Object>::from_handle::<Union<Smi, HeapNumber>>(FactoryBase::<Factory>::new_number_young(
+        Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_young(
             factory as *mut FactoryBase<Factory>,
             2.0 * SMI_MIN_VALUE as f64,
         )),
-        Handle::<Object>::from_handle::<Union<Smi, HeapNumber>>(FactoryBase::<Factory>::new_number_young(
+        Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_young(
             factory as *mut FactoryBase<Factory>,
             f64::INFINITY,
         )),
-        Handle::<Object>::from_handle::<Union<Smi, HeapNumber>>(FactoryBase::<Factory>::new_number_young(
+        Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_young(
             factory as *mut FactoryBase<Factory>,
             -f64::INFINITY,
         )),
-        Handle::<Object>::from_handle::<Union<Smi, HeapNumber>>(FactoryBase::<Factory>::new_number_young(
+        Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_young(
             factory as *mut FactoryBase<Factory>,
             -f64::NAN,
         )),
@@ -12372,8 +12303,10 @@ pub unsafe fn test_wasm_tagged_non_smi_to_int32() {
     }
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_WASM_TAGGED_NON_SMI_TO_INT32: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_wasm_tagged_non_smi_to_int32() {
     CcTest::construct(
         REGISTER_TEST_WASM_TAGGED_NON_SMI_TO_INT32.p(),
@@ -12388,6 +12321,7 @@ pub unsafe fn start_register_test_wasm_tagged_non_smi_to_int32() {
     rt::at_exit!(REGISTER_TEST_WASM_TAGGED_NON_SMI_TO_INT32.p());
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_wasm_float32_to_number() {
     let isolate = CcTest::init_isolate_once();
     // Smi values.
@@ -12441,8 +12375,10 @@ pub unsafe fn test_wasm_float32_to_number() {
     }
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_WASM_FLOAT32_TO_NUMBER: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_wasm_float32_to_number() {
     CcTest::construct(
         REGISTER_TEST_WASM_FLOAT32_TO_NUMBER.p(),
@@ -12457,6 +12393,7 @@ pub unsafe fn start_register_test_wasm_float32_to_number() {
     rt::at_exit!(REGISTER_TEST_WASM_FLOAT32_TO_NUMBER.p());
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_wasm_float64_to_number() {
     let isolate = CcTest::init_isolate_once();
     // Smi values.
@@ -12510,8 +12447,10 @@ pub unsafe fn test_wasm_float64_to_number() {
     }
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_WASM_FLOAT64_TO_NUMBER: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_wasm_float64_to_number() {
     CcTest::construct(
         REGISTER_TEST_WASM_FLOAT64_TO_NUMBER.p(),
@@ -12538,6 +12477,7 @@ pub unsafe fn number_to_float64(number: DirectHandle<Object>) -> f64 {
     unreachable!()
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_wasm_tagged_to_float64() {
     let isolate = CcTest::init_isolate_once();
     let factory = Isolate::factory(isolate);
@@ -12551,35 +12491,35 @@ pub unsafe fn test_wasm_tagged_to_float64() {
         Handle::<Object>::from_handle::<Smi>(handle::<TaggedSmi, Smi>(Smi::from_int(-1), isolate)),
         Handle::<Object>::from_handle::<Smi>(handle::<TaggedSmi, Smi>(Smi::from_int(SMI_MAX_VALUE), isolate)),
         Handle::<Object>::from_handle::<Smi>(handle::<TaggedSmi, Smi>(Smi::from_int(SMI_MIN_VALUE), isolate)),
-        Handle::<Object>::from_handle::<Union<Smi, HeapNumber>>(FactoryBase::<Factory>::new_number_young(
+        Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_young(
             factory as *mut FactoryBase<Factory>,
             -0.0,
         )),
-        Handle::<Object>::from_handle::<Union<Smi, HeapNumber>>(FactoryBase::<Factory>::new_number_young(
+        Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_young(
             factory as *mut FactoryBase<Factory>,
             1.5,
         )),
-        Handle::<Object>::from_handle::<Union<Smi, HeapNumber>>(FactoryBase::<Factory>::new_number_young(
+        Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_young(
             factory as *mut FactoryBase<Factory>,
             -1.5,
         )),
-        Handle::<Object>::from_handle::<Union<Smi, HeapNumber>>(FactoryBase::<Factory>::new_number_young(
+        Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_young(
             factory as *mut FactoryBase<Factory>,
             (2 * SMI_MAX_VALUE) as f64,
         )),
-        Handle::<Object>::from_handle::<Union<Smi, HeapNumber>>(FactoryBase::<Factory>::new_number_young(
+        Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_young(
             factory as *mut FactoryBase<Factory>,
             (2 * SMI_MIN_VALUE) as f64,
         )),
-        Handle::<Object>::from_handle::<Union<Smi, HeapNumber>>(FactoryBase::<Factory>::new_number_young(
+        Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_young(
             factory as *mut FactoryBase<Factory>,
             f64::INFINITY,
         )),
-        Handle::<Object>::from_handle::<Union<Smi, HeapNumber>>(FactoryBase::<Factory>::new_number_young(
+        Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_young(
             factory as *mut FactoryBase<Factory>,
             -f64::INFINITY,
         )),
-        Handle::<Object>::from_handle::<Union<Smi, HeapNumber>>(FactoryBase::<Factory>::new_number_young(
+        Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_young(
             factory as *mut FactoryBase<Factory>,
             -f64::NAN,
         )),
@@ -12635,8 +12575,10 @@ pub unsafe fn test_wasm_tagged_to_float64() {
     }
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_WASM_TAGGED_TO_FLOAT64: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_wasm_tagged_to_float64() {
     CcTest::construct(
         REGISTER_TEST_WASM_TAGGED_TO_FLOAT64.p(),
@@ -12651,6 +12593,7 @@ pub unsafe fn start_register_test_wasm_tagged_to_float64() {
     rt::at_exit!(REGISTER_TEST_WASM_TAGGED_TO_FLOAT64.p());
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_smi_untag_left_shift_optimization() {
     let isolate = CcTest::init_isolate_once();
     let num_params: i32 = 1;
@@ -12672,7 +12615,7 @@ pub unsafe fn test_smi_untag_left_shift_optimization() {
         m as *mut CodeAssembler,
         TNode::<WordT>::from_t_node_int_ptr_t(CodeAssembler::bitcast_tagged_to_word_for_tag_and_smi_bits(
             m as *mut CodeAssembler,
-            TNode::<UnionObject>::from_t_node_tagged_index(param),
+            TNode::<UnionHeapObject>::from_t_node_tagged_index(param),
         )),
         3 - SMI_TAG_SIZE,
     );
@@ -12697,8 +12640,10 @@ pub unsafe fn test_smi_untag_left_shift_optimization() {
     );
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_SMI_UNTAG_LEFT_SHIFT_OPTIMIZATION: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_smi_untag_left_shift_optimization() {
     CcTest::construct(
         REGISTER_TEST_SMI_UNTAG_LEFT_SHIFT_OPTIMIZATION.p(),
@@ -12713,6 +12658,7 @@ pub unsafe fn start_register_test_smi_untag_left_shift_optimization() {
     rt::at_exit!(REGISTER_TEST_SMI_UNTAG_LEFT_SHIFT_OPTIMIZATION.p());
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_unsigned_smi_shift_left() {
     let isolate = CcTest::init_isolate_once();
     rt::object!(asm_tester = CodeAssemblerTester::construct(isolate, c"test".as_ptr()));
@@ -12747,8 +12693,10 @@ pub unsafe fn test_unsigned_smi_shift_left() {
     FunctionTester::call(ft);
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_UNSIGNED_SMI_SHIFT_LEFT: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_unsigned_smi_shift_left() {
     CcTest::construct(
         REGISTER_TEST_UNSIGNED_SMI_SHIFT_LEFT.p(),
@@ -12763,6 +12711,7 @@ pub unsafe fn start_register_test_unsigned_smi_shift_left() {
     rt::at_exit!(REGISTER_TEST_UNSIGNED_SMI_SHIFT_LEFT.p());
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_smi_untag_comparison_optimization() {
     let isolate = CcTest::init_isolate_once();
     let num_params: i32 = 2;
@@ -12787,14 +12736,14 @@ pub unsafe fn test_smi_untag_comparison_optimization() {
             m,
             CodeAssembler::bitcast_tagged_to_word_for_tag_and_smi_bits(
                 m as *mut CodeAssembler,
-                TNode::<UnionObject>::from_t_node_smi(a),
+                TNode::<UnionHeapObject>::from_t_node_smi(a),
             ),
         )),
         TNode::<Word32T>::from_t_node_int32_t(CodeStubAssembler::truncate_int_ptr_to_int32(
             m,
             CodeAssembler::bitcast_tagged_to_word_for_tag_and_smi_bits(
                 m as *mut CodeAssembler,
-                TNode::<UnionObject>::from_t_node_smi(b),
+                TNode::<UnionHeapObject>::from_t_node_smi(b),
             ),
         )),
     );
@@ -12823,8 +12772,10 @@ pub unsafe fn test_smi_untag_comparison_optimization() {
     );
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_SMI_UNTAG_COMPARISON_OPTIMIZATION: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_smi_untag_comparison_optimization() {
     CcTest::construct(
         REGISTER_TEST_SMI_UNTAG_COMPARISON_OPTIMIZATION.p(),
@@ -12839,28 +12790,25 @@ pub unsafe fn start_register_test_smi_untag_comparison_optimization() {
     rt::at_exit!(REGISTER_TEST_SMI_UNTAG_COMPARISON_OPTIMIZATION.p());
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_pop_count() {
     let isolate = CcTest::init_isolate_once();
     rt::object!(asm_tester = CodeAssemblerTester::construct(isolate, c"test".as_ptr()));
     rt::object!(m = CodeStubAssembler::construct(CodeAssemblerTester::state(asm_tester)));
-    rt::object!(
-        test_cases =
-            VectorU32PairAllocatorI32::construct_from_initializer_list_initializer_list_3(InitializerListU32I32 {
-                __begin: &[
-                    pair::<u32, i32>::with_u1_i32_i32(0, 0),
-                    pair::<u32, i32>::with_u1_i32_i32(1, 1),
-                    pair::<u32, i32>::with_u1_i32_i32(1 << 31, 1),
-                    pair::<u32, i32>::with_u1_i32_i32(0b01010101010101010101010101010101, 16),
-                    pair::<u32, i32>::with_u1(0b10101010101010101010101010101010, 16),
-                    /* arbitrarily chosen */ pair::<u32, i32>::with_u1(0b11100011100000011100011111000111, 17)
-                ] as *const [pair<u32, i32>; 6] as *const pair<u32, i32>,
-                __size: 6
-            })
+    rt::scoped!(
+        VectorU32PairI32,
+        test_cases = VectorU32PairI32::from_initializer_list_initializer_list_4(initializer_list::of(&[
+            pair::<u32, i32>::with_u1_i32_i32(0, 0),
+            pair::<u32, i32>::with_u1_i32_i32(1, 1),
+            pair::<u32, i32>::with_u1_i32_i32(1 << 31, 1),
+            pair::<u32, i32>::with_u1_i32_i32(0b01010101010101010101010101010101, 16),
+            pair::<u32, i32>::with_u1(0b10101010101010101010101010101010, 16),
+            /* arbitrarily chosen */ pair::<u32, i32>::with_u1(0b11100011100000011100011111000111, 17)
+        ]))
     );
-    for test_case in rt::values(
-        VectorU32PairAllocatorI32::begin_const(test_cases).__i,
-        VectorU32PairAllocatorI32::end_const(test_cases).__i,
-    ) {
+    for test_case in
+        rt::values(VectorU32PairI32::begin(&raw const test_cases).__i, VectorU32PairI32::end(&raw const test_cases).__i)
+    {
         let value32 = test_case.first;
         let value64 = ((value32 as usize) << 32) | value32 as usize;
         let expected_pop32 = test_case.second;
@@ -12917,8 +12865,10 @@ pub unsafe fn test_pop_count() {
     FunctionTester::call(ft);
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_POP_COUNT: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_pop_count() {
     CcTest::construct(
         REGISTER_TEST_POP_COUNT.p(),
@@ -12933,27 +12883,24 @@ pub unsafe fn start_register_test_pop_count() {
     rt::at_exit!(REGISTER_TEST_POP_COUNT.p());
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_count_trailing_zeros() {
     let isolate = CcTest::init_isolate_once();
     rt::object!(asm_tester = CodeAssemblerTester::construct(isolate, c"test".as_ptr()));
     rt::object!(m = CodeStubAssembler::construct(CodeAssemblerTester::state(asm_tester)));
-    rt::object!(
-        test_cases =
-            VectorU32PairAllocatorI32::construct_from_initializer_list_initializer_list_3(InitializerListU32I32 {
-                __begin: &[
-                    pair::<u32, i32>::with_u1_i32_i32(1, 0),
-                    pair::<u32, i32>::with_u1_i32_i32(2, 1),
-                    pair::<u32, i32>::with_u1_i32_i32(0b0101010_0000_0000, 9),
-                    pair::<u32, i32>::with_u1_i32_i32(1 << 31, 31),
-                    pair::<u32, i32>::with_u1(u32::MAX, 0)
-                ] as *const [pair<u32, i32>; 5] as *const pair<u32, i32>,
-                __size: 5
-            })
+    rt::scoped!(
+        VectorU32PairI32,
+        test_cases = VectorU32PairI32::from_initializer_list_initializer_list_4(initializer_list::of(&[
+            pair::<u32, i32>::with_u1_i32_i32(1, 0),
+            pair::<u32, i32>::with_u1_i32_i32(2, 1),
+            pair::<u32, i32>::with_u1_i32_i32(0b0101010_0000_0000, 9),
+            pair::<u32, i32>::with_u1_i32_i32(1 << 31, 31),
+            pair::<u32, i32>::with_u1(u32::MAX, 0)
+        ]))
     );
-    for test_case in rt::values(
-        VectorU32PairAllocatorI32::begin_const(test_cases).__i,
-        VectorU32PairAllocatorI32::end_const(test_cases).__i,
-    ) {
+    for test_case in
+        rt::values(VectorU32PairI32::begin(&raw const test_cases).__i, VectorU32PairI32::end(&raw const test_cases).__i)
+    {
         let value32 = test_case.first;
         let value64 = (value32 as usize) << 32;
         let expected_ctz32 = test_case.second;
@@ -13028,8 +12975,10 @@ pub unsafe fn test_count_trailing_zeros() {
     FunctionTester::call(ft);
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_COUNT_TRAILING_ZEROS: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_count_trailing_zeros() {
     CcTest::construct(
         REGISTER_TEST_COUNT_TRAILING_ZEROS.p(),
@@ -13044,6 +12993,7 @@ pub unsafe fn start_register_test_count_trailing_zeros() {
     rt::at_exit!(REGISTER_TEST_COUNT_TRAILING_ZEROS.p());
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_int_ptr_mul_high() {
     let isolate = CcTest::init_isolate_once();
     let num_params: i32 = 1;
@@ -13087,12 +13037,14 @@ pub unsafe fn test_int_ptr_mul_high() {
         signed_mul_high32(i32::MIN, 295387),
         c"-147694 == base::bits::SignedMulHigh32( std::numeric_limits<int32_t>::min(), 295387)"
     );
-    let _cmp = cmp_eq_impl_isize_i32(-147694, signed_mul_high64(isize::MIN, 295387));
+    let _cmp = cmp_eq_impl_isize_3(-147694, signed_mul_high64(isize::MIN, 295387));
     rt::check!(_cmp, v8_fatal, c"-147694 == base::bits::SignedMulHigh64( std::numeric_limits<int64_t>::min(), 295387)");
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_INT_PTR_MUL_HIGH: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_int_ptr_mul_high() {
     CcTest::construct(
         REGISTER_TEST_INT_PTR_MUL_HIGH.p(),
@@ -13107,6 +13059,7 @@ pub unsafe fn start_register_test_int_ptr_mul_high() {
     rt::at_exit!(REGISTER_TEST_INT_PTR_MUL_HIGH.p());
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_int_ptr_mul_high_constant_foldable() {
     let isolate = CcTest::init_isolate_once();
     rt::object!(asm_tester = CodeAssemblerTester::construct(isolate, c"test".as_ptr()));
@@ -13134,12 +13087,14 @@ pub unsafe fn test_int_ptr_mul_high_constant_foldable() {
         signed_mul_high32(i32::MIN, 295387),
         c"-147694 == base::bits::SignedMulHigh32( std::numeric_limits<int32_t>::min(), 295387)"
     );
-    let _cmp = cmp_eq_impl_isize_i32(-147694, signed_mul_high64(isize::MIN, 295387));
+    let _cmp = cmp_eq_impl_isize_3(-147694, signed_mul_high64(isize::MIN, 295387));
     rt::check!(_cmp, v8_fatal, c"-147694 == base::bits::SignedMulHigh64( std::numeric_limits<int64_t>::min(), 295387)");
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_INT_PTR_MUL_HIGH_CONSTANT_FOLDABLE: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_int_ptr_mul_high_constant_foldable() {
     CcTest::construct(
         REGISTER_TEST_INT_PTR_MUL_HIGH_CONSTANT_FOLDABLE.p(),
@@ -13154,6 +13109,7 @@ pub unsafe fn start_register_test_int_ptr_mul_high_constant_foldable() {
     rt::at_exit!(REGISTER_TEST_INT_PTR_MUL_HIGH_CONSTANT_FOLDABLE.p());
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_uint_ptr_mul_high() {
     let isolate = CcTest::init_isolate_once();
     let num_params: i32 = 1;
@@ -13199,7 +13155,7 @@ pub unsafe fn test_uint_ptr_mul_high() {
             .value(),
         c"147693 == (*ft.CallChecked<Smi>(handle(Smi::FromInt(295387), isolate))).value()"
     );
-    let _cmp = crate::src::base::logging::cmp_eq_impl_i32_2(147693, unsigned_mul_high32(i32::MIN as u32, 295387));
+    let _cmp = logging::cmp_eq_impl_i32_2(147693, unsigned_mul_high32(i32::MIN as u32, 295387));
     rt::check!(
         _cmp,
         v8_fatal,
@@ -13213,8 +13169,10 @@ pub unsafe fn test_uint_ptr_mul_high() {
     );
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_UINT_PTR_MUL_HIGH: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_uint_ptr_mul_high() {
     CcTest::construct(
         REGISTER_TEST_UINT_PTR_MUL_HIGH.p(),
@@ -13229,6 +13187,7 @@ pub unsafe fn start_register_test_uint_ptr_mul_high() {
     rt::at_exit!(REGISTER_TEST_UINT_PTR_MUL_HIGH.p());
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_uint_ptr_mul_high_constant_foldable() {
     let isolate = CcTest::init_isolate_once();
     rt::object!(asm_tester = CodeAssemblerTester::construct(isolate, c"test".as_ptr()));
@@ -13258,7 +13217,7 @@ pub unsafe fn test_uint_ptr_mul_high_constant_foldable() {
         FunctionTester::call_checked_2(ft).deref_smi().value(),
         c"147693 == (*ft.CallChecked<Smi>()).value()"
     );
-    let _cmp = crate::src::base::logging::cmp_eq_impl_i32_2(147693, unsigned_mul_high32(i32::MIN as u32, 295387));
+    let _cmp = logging::cmp_eq_impl_i32_2(147693, unsigned_mul_high32(i32::MIN as u32, 295387));
     rt::check!(
         _cmp,
         v8_fatal,
@@ -13272,8 +13231,10 @@ pub unsafe fn test_uint_ptr_mul_high_constant_foldable() {
     );
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_UINT_PTR_MUL_HIGH_CONSTANT_FOLDABLE: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_uint_ptr_mul_high_constant_foldable() {
     CcTest::construct(
         REGISTER_TEST_UINT_PTR_MUL_HIGH_CONSTANT_FOLDABLE.p(),
@@ -13288,6 +13249,7 @@ pub unsafe fn start_register_test_uint_ptr_mul_high_constant_foldable() {
     rt::at_exit!(REGISTER_TEST_UINT_PTR_MUL_HIGH_CONSTANT_FOLDABLE.p());
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_int_ptr_mul_with_overflow() {
     let isolate = CcTest::init_isolate_once();
     let num_params: i32 = 1;
@@ -13411,8 +13373,10 @@ pub unsafe fn test_int_ptr_mul_with_overflow() {
     }
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_INT_PTR_MUL_WITH_OVERFLOW: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_int_ptr_mul_with_overflow() {
     CcTest::construct(
         REGISTER_TEST_INT_PTR_MUL_WITH_OVERFLOW.p(),
@@ -13426,3 +13390,9 @@ pub unsafe fn start_register_test_int_ptr_mul_with_overflow() {
     );
     rt::at_exit!(REGISTER_TEST_INT_PTR_MUL_WITH_OVERFLOW.p());
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../embed/test/cctest/test_code_stub_assembler.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

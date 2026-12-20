@@ -17,9 +17,9 @@
 
 use crate::lib::absl::strings::internal::str_format::extension::{FormatRawSinkImpl, FormatSinkImpl};
 use crate::lib::absl::strings::str_format::{FormatRawSink, FormatSink};
-use crate::lib::ostream::basic_ostream;
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::basic_string_view;
+use crate::lib::ostream::ostream;
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
 use crate::third_party::fuzztest::src::fuzztest::internal::runtime::FILESink;
 
 impl FormatRawSinkImpl {
@@ -36,33 +36,27 @@ impl FormatRawSinkImpl {
     }
 
     #[inline]
-    pub unsafe fn from_ostream(raw: *mut basic_ostream) -> Self {
+    pub unsafe fn from_ostream(raw: *mut ostream) -> Self {
         Self { sink: raw as *mut rt::c_void, write: Some(Self::flush_c_ostream) }
     }
 
     #[inline]
-    pub unsafe fn from_string(raw: *mut basic_string<i8>) -> Self {
+    pub unsafe fn from_string(raw: *mut string) -> Self {
         Self { sink: raw as *mut rt::c_void, write: Some(Self::flush_c_string) }
     }
 
     #[inline]
     pub unsafe fn extract(s: FormatRawSink) -> Self { s.sink }
 
-    pub unsafe extern "C" fn flush_c_format_sink(p0: *mut rt::c_void, p1: basic_string_view<i8, CharTraitsI8>) {
+    pub unsafe extern "C" fn flush_c_format_sink(p0: *mut rt::c_void, p1: string_view) {
         Self::flush::<FormatSink>(p0, p1)
     }
 
-    pub unsafe extern "C" fn flush_c_file_sink(p0: *mut rt::c_void, p1: basic_string_view<i8, CharTraitsI8>) {
-        Self::flush::<FILESink>(p0, p1)
-    }
+    pub unsafe extern "C" fn flush_c_file_sink(p0: *mut rt::c_void, p1: string_view) { Self::flush::<FILESink>(p0, p1) }
 
-    pub unsafe extern "C" fn flush_c_ostream(p0: *mut rt::c_void, p1: basic_string_view<i8, CharTraitsI8>) {
-        Self::flush::<basic_ostream>(p0, p1)
-    }
+    pub unsafe extern "C" fn flush_c_ostream(p0: *mut rt::c_void, p1: string_view) { Self::flush::<ostream>(p0, p1) }
 
-    pub unsafe extern "C" fn flush_c_string(p0: *mut rt::c_void, p1: basic_string_view<i8, CharTraitsI8>) {
-        Self::flush::<basic_string<i8>>(p0, p1)
-    }
+    pub unsafe extern "C" fn flush_c_string(p0: *mut rt::c_void, p1: string_view) { Self::flush::<string>(p0, p1) }
 }
 
 impl FormatSinkImpl {

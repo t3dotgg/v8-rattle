@@ -18,7 +18,7 @@ use crate::lib::memory::{
     UniquePtrWasmCodegenTestWasmModuleObjectCompileFailureTest, allocator, make_unique,
 };
 use crate::lib::span::span;
-use crate::lib::string::basic_string;
+use crate::lib::string::string;
 use crate::src::api::api::Utils;
 use crate::src::base::logging::{check, check_eq_4};
 use crate::src::base::macros::arraysize_2;
@@ -29,16 +29,16 @@ use crate::src::wasm::wasm_module_builder::{WasmModuleBuilder, ZoneBuffer};
 use crate::src::zone::accounting_allocator::AccountingAllocator;
 use crate::src::zone::zone::Zone;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_wasm_codegen_test;
-use crate::test_::unittests::heap::heap_utils::WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin;
+use crate::test_::unittests::heap::heap_utils::{TestWithHeapInternals, WithCppHeap};
 use crate::test_::unittests::test_utils::{
-    WithContextMixinVtable, WithIsolateMixinTestWithPlatformWithCppHeap, WithIsolateScopeMixinVtable,
+    CountersMode, TestWithHeapInternalsAndContext, TestWithPlatform, WithIsolateMixin, WithIsolateScopeMixin,
 };
 use crate::test_::unittests::wasm::wasm_runner::WithWasmTrapHandlerMixin;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
 
@@ -50,23 +50,23 @@ use crate::third_party::googletest::src::googletest::src::gtest::make_and_regist
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmCodegenTest {
-    pub base: WithWasmTrapHandlerMixin<
-        WithContextMixinVtable<
-            WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
-        >,
-    >,
+    pub base: WithWasmTrapHandlerMixin<TestWithHeapInternalsAndContext>,
 }
 
 impl WasmCodegenTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithWasmTrapHandlerMixin::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::construct(this as *mut WithWasmTrapHandlerMixin<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>);
-        *(this as *mut *const rt::Table) = &raw const WASM_CODEGEN_TEST_VTABLE.0.0.slots as *const rt::Table;
+        WithWasmTrapHandlerMixin::<TestWithHeapInternalsAndContext>::construct(
+            this as *mut WithWasmTrapHandlerMixin<TestWithHeapInternalsAndContext>,
+        );
+        *(this as *mut *const rt::Table) = rt::table!(WASM_CODEGEN_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithWasmTrapHandlerMixin::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::destroy(this as *mut WithWasmTrapHandlerMixin<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>);
+        WithWasmTrapHandlerMixin::<TestWithHeapInternalsAndContext>::destroy(
+            this as *mut WithWasmTrapHandlerMixin<TestWithHeapInternalsAndContext>,
+        );
     }
 }
 
@@ -153,13 +153,23 @@ pub unsafe fn test_module(isolate: *mut Isolate, wire_bytes: span<u8, *const u8>
     let v8_isolate = isolate as *mut v8_isolate::Isolate;
     let context = Utils::to_local::<NativeContext, Context>(Isolate::native_context(isolate));
     // Get the "WebAssembly.Module" function.
-    let get_property = TestModuleClosure { context, v8_isolate };
-    let wasm_class = TestModuleClosure::call(
-        &raw const get_property,
-        Context::global(Local::<Context>::arrow(&raw const context)),
-        c"WebAssembly".as_ptr(),
-    );
-    let module_class = TestModuleClosure::call(&raw const get_property, wasm_class, c"Module".as_ptr());
+    let get_property = move |obj: Local<Object>, property_name: *const i8| -> Local<Object> {
+        let name = MaybeLocal::<String>::to_local_checked(&mut String::new_from_utf8(
+            v8_isolate,
+            property_name,
+            NewStringType::Internalized,
+            -1,
+        ));
+        MaybeLocal::<Value>::to_local_checked(&mut Object::get(
+            Local::<Object>::arrow(&raw const obj),
+            context,
+            Local::<Value>::from_local(name),
+        ))
+        .as_()
+    };
+    let wasm_class: Local<Object> =
+        get_property(Context::global(Local::<Context>::arrow(&raw const context)), c"WebAssembly".as_ptr());
+    let module_class: Local<Object> = get_property(wasm_class, c"Module".as_ptr());
     // Create an arraybuffer with the wire bytes.
     let buf = ArrayBuffer::make_usize(v8_isolate, wire_bytes.size(), BackingStoreInitializationMode::ZeroInitialized);
     rt::memcpy(
@@ -193,31 +203,6 @@ pub unsafe fn test_module(isolate: *mut Isolate, wire_bytes: span<u8, *const u8>
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct TestModuleClosure {
-    pub context: Local<Context>,
-    pub v8_isolate: *mut v8_isolate::Isolate,
-}
-
-impl TestModuleClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, obj: Local<Object>, property_name: *const i8) -> Local<Object> {
-        let name = MaybeLocal::<String>::to_local_checked(&mut String::new_from_utf8(
-            (*this).v8_isolate,
-            property_name,
-            NewStringType::Internalized,
-            -1,
-        ));
-        MaybeLocal::<Value>::to_local_checked(&mut Object::get(
-            Local::<Object>::arrow(&raw const obj),
-            (*this).context,
-            Local::<Value>::from_local(name),
-        ))
-        .as_()
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
 pub struct WasmCodegenTestPropertiesOfCodegenCallbacksTest {
     pub base: WasmCodegenTest,
 }
@@ -229,8 +214,12 @@ impl WasmCodegenTestPropertiesOfCodegenCallbacksTest {
         let mut buffer = ZoneBuffer::new(zone, ZoneBuffer::INITIAL_SIZE);
         build_trivial_module(zone, &raw mut buffer);
         let wire_bytes = span::<u8, *const u8>::from_r_zone_buffer(&raw mut buffer);
-        let isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithCppHeap>::i_isolate(
-            this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
+        let isolate = WithIsolateScopeMixin::<
+            WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+        >::i_isolate(
+            this as *const WithIsolateScopeMixin<
+                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+            >,
         );
         let _scope = rt::scoped(HandleScope::new(isolate));
         for wasm_codegen in rt::values_in(ALL_TEST_VALUES.p()) {
@@ -240,15 +229,15 @@ impl WasmCodegenTestPropertiesOfCodegenCallbacksTest {
                 rt::va!(*(TEST_VALUE_NAME.p() as *mut *const i8).offset(wasm_codegen as isize)),
             );
             v8_isolate::Isolate::set_allow_wasm_code_generation_callback(
-                WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-                    this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+                WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                    this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
                 ),
                 *(CALLBACK.p() as *mut Option<unsafe fn(usize, usize) -> bool>).offset(wasm_codegen as isize),
             );
             let found = test_module(isolate, wire_bytes);
             let expected = *(EXPECTED_RESULTS.p() as *const bool).offset(wasm_codegen as isize);
             check_eq_4!(expected, found, c"expected == found");
-            WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::invoke_memory_reducing_major_gcs(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
+            TestWithHeapInternals::invoke_memory_reducing_major_gcs(this as *mut TestWithHeapInternals);
         }
     }
 }
@@ -257,45 +246,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrWasmCodegenTestPropertiesOfCodegenCallbacksTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"WasmCodegenTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"PropertiesOfCodegenCallbacks".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/wasm-codegen-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    99,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_codegen_test(),
-            SuiteApiResolver::<WasmCodegenTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/wasm-codegen-unittest.cc".as_ptr(),
-                99,
-            ),
-            SuiteApiResolver::<WasmCodegenTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/wasm-codegen-unittest.cc".as_ptr(),
-                99,
-            ),
-            UniquePtrWasmCodegenTestPropertiesOfCodegenCallbacksTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<WasmCodegenTestPropertiesOfCodegenCallbacksTest>>(TestFactoryImplVtable::<WasmCodegenTestPropertiesOfCodegenCallbacksTest>::new_wasm_codegen_test_properties_of_codegen_callbacks_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmCodegenTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"PropertiesOfCodegenCallbacks".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/wasm-codegen-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 99)).0, get_type_id_wasm_codegen_test(), SuiteApiResolver::<WasmCodegenTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-codegen-unittest.cc".as_ptr(), 99), SuiteApiResolver::<WasmCodegenTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-codegen-unittest.cc".as_ptr(), 99), UniquePtrWasmCodegenTestPropertiesOfCodegenCallbacksTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmCodegenTestPropertiesOfCodegenCallbacksTest>, UniquePtrWasmCodegenTestPropertiesOfCodegenCallbacksTest>(TestFactoryImpl::<WasmCodegenTestPropertiesOfCodegenCallbacksTest>::new_wasm_codegen_test_properties_of_codegen_callbacks_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -303,8 +254,7 @@ impl WasmCodegenTestPropertiesOfCodegenCallbacksTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         WasmCodegenTest::construct(this as *mut WasmCodegenTest);
-        *(this as *mut *const rt::Table) =
-            &raw const WASM_CODEGEN_TEST_PROPERTIES_OF_CODEGEN_CALLBACKS_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(WASM_CODEGEN_TEST_PROPERTIES_OF_CODEGEN_CALLBACKS_TEST_VTABLE);
     }
 
     #[inline]
@@ -348,8 +298,12 @@ pub struct WasmCodegenTestWasmModuleObjectCompileFailureTest {
 
 impl WasmCodegenTestWasmModuleObjectCompileFailureTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithCppHeap>::i_isolate(
-            this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
+        let isolate = WithIsolateScopeMixin::<
+            WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+        >::i_isolate(
+            this as *const WithIsolateScopeMixin<
+                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+            >,
         );
         let _scope = rt::scoped(HandleScope::new(isolate));
         check!(
@@ -364,45 +318,7 @@ pub static WASM_CODEGEN_TEST_WASM_MODULE_OBJECT_COMPILE_FAILURE_TEST_TEST_INFO: 
 
 pub unsafe fn start_wasm_codegen_test_wasm_module_object_compile_failure_test_test_info() {
     *WASM_CODEGEN_TEST_WASM_MODULE_OBJECT_COMPILE_FAILURE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrWasmCodegenTestWasmModuleObjectCompileFailureTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"WasmCodegenTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"WasmModuleObjectCompileFailure".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/wasm-codegen-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    118,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_codegen_test(),
-            SuiteApiResolver::<WasmCodegenTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/wasm-codegen-unittest.cc".as_ptr(),
-                118,
-            ),
-            SuiteApiResolver::<WasmCodegenTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/wasm-codegen-unittest.cc".as_ptr(),
-                118,
-            ),
-            UniquePtrWasmCodegenTestWasmModuleObjectCompileFailureTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<WasmCodegenTestWasmModuleObjectCompileFailureTest>>(TestFactoryImplVtable::<WasmCodegenTestWasmModuleObjectCompileFailureTest>::new_wasm_codegen_test_wasm_module_object_compile_failure_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmCodegenTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"WasmModuleObjectCompileFailure".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/wasm-codegen-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 118)).0, get_type_id_wasm_codegen_test(), SuiteApiResolver::<WasmCodegenTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-codegen-unittest.cc".as_ptr(), 118), SuiteApiResolver::<WasmCodegenTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-codegen-unittest.cc".as_ptr(), 118), UniquePtrWasmCodegenTestWasmModuleObjectCompileFailureTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmCodegenTestWasmModuleObjectCompileFailureTest>, UniquePtrWasmCodegenTestWasmModuleObjectCompileFailureTest>(TestFactoryImpl::<WasmCodegenTestWasmModuleObjectCompileFailureTest>::new_wasm_codegen_test_wasm_module_object_compile_failure_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -412,8 +328,7 @@ impl WasmCodegenTestWasmModuleObjectCompileFailureTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         WasmCodegenTest::construct(this as *mut WasmCodegenTest);
-        *(this as *mut *const rt::Table) =
-            &raw const WASM_CODEGEN_TEST_WASM_MODULE_OBJECT_COMPILE_FAILURE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(WASM_CODEGEN_TEST_WASM_MODULE_OBJECT_COMPILE_FAILURE_TEST_VTABLE);
     }
 
     #[inline]

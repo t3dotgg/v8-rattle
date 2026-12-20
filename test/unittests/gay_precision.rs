@@ -597644,6 +597644,6 @@ pub static PRECISION_TEST_NUMBERS: rt::Const<[PrecomputedPrecision; 100000]> = r
 /// Returns precomputed values of dtoa. The strings have been generated using
 /// Gay's dtoa in mode "precision".
 pub unsafe fn precomputed_precision_representations() -> ConstVector<PrecomputedPrecision> {
-    let number_elements = (size_of::<[PrecomputedPrecision; 100000]>() / size_of::<PrecomputedPrecision>()) as i32;
+    let number_elements = rt::len(PRECISION_TEST_NUMBERS.p()) as i32;
     ConstVector::with_data(PRECISION_TEST_NUMBERS.p() as *const PrecomputedPrecision, number_elements as usize)
 }

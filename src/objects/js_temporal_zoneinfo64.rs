@@ -5,8 +5,8 @@
 // From src/objects/js-temporal-zoneinfo64.cc, src/objects/js-temporal-zoneinfo64.h
 
 use crate::imports::{udata_close_78, udata_get_memory_78, udata_get_raw_memory_78, udata_open_78};
-use crate::lib::memory::UniquePtrProvider;
-use crate::lib::optional::{OptionalMoveBaseProvider, optional_2};
+use crate::lib::memory::{default_delete, unique_ptr};
+use crate::lib::optional::OptionalProvider;
 use crate::lib::span::span;
 use crate::lib::third_party::icu::source::common::udatamem::UDataMemory;
 use crate::lib::third_party::icu::source::common::unicode::utypes::{U_ZERO_ERROR, u_failure};
@@ -21,7 +21,7 @@ use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ZoneInfo64Provider {
-    pub provider: UniquePtrProvider,
+    pub provider: unique_ptr<Provider, default_delete<Provider>>,
     pub memory: *mut UDataMemory,
 }
 
@@ -31,12 +31,12 @@ impl ZoneInfo64Provider {
 
     /// People should be using the singleton
     pub unsafe fn construct(this: *mut Self) {
-        (*this).provider = UniquePtrProvider::new();
+        (*this).provider = unique_ptr::<Provider, default_delete<Provider>>::new();
         let mut status = U_ZERO_ERROR;
         (*this).memory =
             udata_open_78(std::ptr::null::<i8>(), c"res".as_ptr(), c"zoneinfo64".as_ptr(), &raw mut status);
         if u_failure(status) != 0 {
-            UniquePtrProvider::assign_move_unique_ptr_move_3(
+            unique_ptr::<Provider, default_delete<Provider>>::assign_move_unique_ptr_3(
                 &raw mut (*this).provider,
                 &mut rt::scoped(Provider::empty()).0,
             );
@@ -47,7 +47,7 @@ impl ZoneInfo64Provider {
         let mut length = (*(*this).memory).length;
         let data = udata_get_raw_memory_78((*this).memory);
         if data.is_null() {
-            UniquePtrProvider::assign_move_unique_ptr_move_3(
+            unique_ptr::<Provider, default_delete<Provider>>::assign_move_unique_ptr_3(
                 &raw mut (*this).provider,
                 &mut rt::scoped(Provider::empty()).0,
             );
@@ -84,7 +84,7 @@ impl ZoneInfo64Provider {
             }
         }
         if resb_length == -1 || (length != -1 && resb_length > length) {
-            UniquePtrProvider::assign_move_unique_ptr_move_3(
+            unique_ptr::<Provider, default_delete<Provider>>::assign_move_unique_ptr_3(
                 &raw mut (*this).provider,
                 &mut rt::scoped(Provider::empty()).0,
             );
@@ -97,7 +97,7 @@ impl ZoneInfo64Provider {
         // to 4 when baking them in
         // Length may not be known. If we're not OK with that, don't proceed.
         if length % 4 != 0 || length == -1 {
-            UniquePtrProvider::assign_move_unique_ptr_move_3(
+            unique_ptr::<Provider, default_delete<Provider>>::assign_move_unique_ptr_3(
                 &raw mut (*this).provider,
                 &mut rt::scoped(Provider::empty()).0,
             );
@@ -109,15 +109,15 @@ impl ZoneInfo64Provider {
         let _result = rt::guard(&raw mut result);
         if ResultProvider::is_ok(&raw const result) {
             {
-                rt::temp!(t, optional_2<UniquePtrProvider, OptionalMoveBaseProvider>);
-                ResultProvider::ok::<(), (), 0>(t.p(), &raw mut result);
-                UniquePtrProvider::assign_move_unique_ptr_move_3(
+                rt::temp!(t, OptionalProvider);
+                ResultProvider::ok::<(), ()>(t.p(), &raw mut result);
+                unique_ptr::<Provider, default_delete<Provider>>::assign_move_unique_ptr_3(
                     &raw mut (*this).provider,
-                    optional_2::<UniquePtrProvider, OptionalMoveBaseProvider>::value_mut_5(t.live()),
+                    OptionalProvider::value_move(t.live()),
                 );
             }
         } else {
-            UniquePtrProvider::assign_move_unique_ptr_move_3(
+            unique_ptr::<Provider, default_delete<Provider>>::assign_move_unique_ptr_3(
                 &raw mut (*this).provider,
                 &mut rt::scoped(Provider::empty()).0,
             );
@@ -147,13 +147,16 @@ impl ZoneInfo64Provider {
     pub unsafe fn destroy(this: *mut Self) {
         // Release provider first since it
         // may reference memory
-        UniquePtrProvider::assign_mutrtcvoid_provider(&raw mut (*this).provider, std::ptr::null_mut::<rt::c_void>());
+        unique_ptr::<Provider, default_delete<Provider>>::assign_mutrtcvoid_provider(
+            &raw mut (*this).provider,
+            std::ptr::null_mut::<rt::c_void>(),
+        );
         // Then clean up memory
         // This ideally is a no-op when using static data
 
         if !(*this).memory.is_null() {
             udata_close_78((*this).memory);
         }
-        UniquePtrProvider::destroy_7(&raw mut (*this).provider);
+        unique_ptr::<Provider, default_delete<Provider>>::destroy_5(&raw mut (*this).provider);
     }
 }

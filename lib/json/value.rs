@@ -5,11 +5,11 @@
 //
 // From third_party/jsoncpp/source/include/json/value.h
 
-use crate::imports::destroy_34;
+use crate::imports::dispose_33;
 use crate::lib::memory::UniquePtrStringArray;
 use crate::test_::unittests::copies::lib::map::MapValueCZString;
 
-/// * \brief Type of the value held by a Value object.
+/// \brief Type of the value held by a Value object.
 pub type ValueType = u32;
 /// < 'null' value
 pub const NULL_VALUE: ValueType = 0;
@@ -28,7 +28,7 @@ pub const ARRAY_VALUE: ValueType = 6;
 /// < object value (collection of name/value pairs).
 pub const OBJECT_VALUE: ValueType = 7;
 
-/// * \brief Represents a <a HREF="http://www.json.org">JSON</a> value.
+/// \brief Represents a <a HREF="http://www.json.org">JSON</a> value.
 ///
 /// This class is a discriminated union wrapper that can represents a:
 /// - signed integer [range: Value::minInt - Value::maxInt]
@@ -183,5 +183,5 @@ pub struct ValueComments {
 
 impl rt::Destroy for Value {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Value) { destroy_34(this) }
+    unsafe fn destroy(this: *mut Value) { dispose_33(this) }
 }

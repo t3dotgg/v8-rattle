@@ -6,10 +6,9 @@
 //
 // From src/heap/evacuation-allocator-inl.h, src/heap/evacuation-allocator.cc, src/heap/evacuation-allocator.h
 
-use crate::lib::optional::{OptionalMoveBaseMainAllocator, optional, optional_2};
-use crate::opaque::{ClearFreedMemoryModeTag, HeapObjectSizeTag};
+use crate::lib::optional::{OptionalMainAllocator, optional};
 use crate::src::base::logging::unreachable;
-use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::strong_alias::{ClearFreedMemoryMode, SafeHeapObjectSize};
 use crate::src::common::globals::{
     AllocationAlignment, AllocationHint, AllocationSpace, AllocationType, CompactionSpaceKind,
 };
@@ -29,49 +28,47 @@ pub struct EvacuationAllocator {
     pub heap: *mut Heap,
     pub new_space: *mut NewSpace,
     pub compaction_spaces: CompactionSpaceCollection,
-    pub new_space_allocator: optional_2<MainAllocator, OptionalMoveBaseMainAllocator>,
-    pub old_space_allocator: optional_2<MainAllocator, OptionalMoveBaseMainAllocator>,
-    pub code_space_allocator: optional_2<MainAllocator, OptionalMoveBaseMainAllocator>,
-    pub shared_space_allocator: optional_2<MainAllocator, OptionalMoveBaseMainAllocator>,
-    pub trusted_space_allocator: optional_2<MainAllocator, OptionalMoveBaseMainAllocator>,
+    pub new_space_allocator: OptionalMainAllocator,
+    pub old_space_allocator: OptionalMainAllocator,
+    pub code_space_allocator: OptionalMainAllocator,
+    pub shared_space_allocator: OptionalMainAllocator,
+    pub trusted_space_allocator: OptionalMainAllocator,
 }
 
 impl EvacuationAllocator {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        optional_2::<MainAllocator, OptionalMoveBaseMainAllocator>::destroy(&raw mut (*this).trusted_space_allocator);
-        optional_2::<MainAllocator, OptionalMoveBaseMainAllocator>::destroy(&raw mut (*this).shared_space_allocator);
-        optional_2::<MainAllocator, OptionalMoveBaseMainAllocator>::destroy(&raw mut (*this).code_space_allocator);
-        optional_2::<MainAllocator, OptionalMoveBaseMainAllocator>::destroy(&raw mut (*this).old_space_allocator);
-        optional_2::<MainAllocator, OptionalMoveBaseMainAllocator>::destroy(&raw mut (*this).new_space_allocator);
+        OptionalMainAllocator::destroy(&raw mut (*this).trusted_space_allocator);
+        OptionalMainAllocator::destroy(&raw mut (*this).shared_space_allocator);
+        OptionalMainAllocator::destroy(&raw mut (*this).code_space_allocator);
+        OptionalMainAllocator::destroy(&raw mut (*this).old_space_allocator);
+        OptionalMainAllocator::destroy(&raw mut (*this).new_space_allocator);
         CompactionSpaceCollection::destroy(&raw mut (*this).compaction_spaces);
     }
 
     #[inline]
     pub unsafe fn new_space_allocator(this: *mut Self) -> *mut MainAllocator {
-        optional_2::<MainAllocator, OptionalMoveBaseMainAllocator>::value_mut_2(&raw mut (*this).new_space_allocator)
+        OptionalMainAllocator::value_mut_2(&raw mut (*this).new_space_allocator)
     }
 
     #[inline]
     pub unsafe fn old_space_allocator(this: *mut Self) -> *mut MainAllocator {
-        optional_2::<MainAllocator, OptionalMoveBaseMainAllocator>::value_mut_2(&raw mut (*this).old_space_allocator)
+        OptionalMainAllocator::value_mut_2(&raw mut (*this).old_space_allocator)
     }
 
     #[inline]
     pub unsafe fn code_space_allocator(this: *mut Self) -> *mut MainAllocator {
-        optional_2::<MainAllocator, OptionalMoveBaseMainAllocator>::value_mut_2(&raw mut (*this).code_space_allocator)
+        OptionalMainAllocator::value_mut_2(&raw mut (*this).code_space_allocator)
     }
 
     #[inline]
     pub unsafe fn shared_space_allocator(this: *mut Self) -> *mut MainAllocator {
-        optional_2::<MainAllocator, OptionalMoveBaseMainAllocator>::value_mut_2(&raw mut (*this).shared_space_allocator)
+        OptionalMainAllocator::value_mut_2(&raw mut (*this).shared_space_allocator)
     }
 
     #[inline]
     pub unsafe fn trusted_space_allocator(this: *mut Self) -> *mut MainAllocator {
-        optional_2::<MainAllocator, OptionalMoveBaseMainAllocator>::value_mut_2(
-            &raw mut (*this).trusted_space_allocator,
-        )
+        OptionalMainAllocator::value_mut_2(&raw mut (*this).trusted_space_allocator)
     }
 
     // Include the non-inl header before the rest of the headers.
@@ -80,7 +77,7 @@ impl EvacuationAllocator {
     pub unsafe fn allocate(
         this: *mut Self,
         space: AllocationSpace,
-        mut object_size: StrongAlias<HeapObjectSizeTag, u32>,
+        mut object_size: SafeHeapObjectSize,
         alignment: AllocationAlignment,
     ) -> AllocationResult {
         // TODO(425150995): We should have uint versions for allocation to avoid
@@ -130,44 +127,40 @@ impl EvacuationAllocator {
         (*this).heap = heap;
         (*this).new_space = Heap::new_space(heap);
         CompactionSpaceCollection::construct(&raw mut (*this).compaction_spaces, heap, compaction_space_kind);
-        optional_2::<MainAllocator, OptionalMoveBaseMainAllocator>::construct(&raw mut (*this).new_space_allocator);
-        optional_2::<MainAllocator, OptionalMoveBaseMainAllocator>::construct(&raw mut (*this).old_space_allocator);
-        optional_2::<MainAllocator, OptionalMoveBaseMainAllocator>::construct(&raw mut (*this).code_space_allocator);
-        optional_2::<MainAllocator, OptionalMoveBaseMainAllocator>::construct(&raw mut (*this).shared_space_allocator);
-        optional_2::<MainAllocator, OptionalMoveBaseMainAllocator>::construct(&raw mut (*this).trusted_space_allocator);
+        OptionalMainAllocator::construct(&raw mut (*this).new_space_allocator);
+        OptionalMainAllocator::construct(&raw mut (*this).old_space_allocator);
+        OptionalMainAllocator::construct(&raw mut (*this).code_space_allocator);
+        OptionalMainAllocator::construct(&raw mut (*this).shared_space_allocator);
+        OptionalMainAllocator::construct(&raw mut (*this).trusted_space_allocator);
         if !(*this).new_space.is_null() {
-            optional_2::<MainAllocator, OptionalMoveBaseMainAllocator>::emplace_heap_ptr_ref(
+            OptionalMainAllocator::emplace_heap_ref(
                 &raw mut (*this).new_space_allocator,
                 &raw mut heap,
                 &raw const (*this).new_space,
                 IN_GC_STATIC.p(),
             );
         }
-        optional_2::<MainAllocator, OptionalMoveBaseMainAllocator>::emplace_ptr_ref_ptr::<Heap, CompactionSpace, InGCTag>(
+        OptionalMainAllocator::emplace_ref_ptr::<Heap, CompactionSpace, InGCTag>(
             &raw mut (*this).old_space_allocator,
             &raw mut heap,
             &mut CompactionSpaceCollection::get(&raw mut (*this).compaction_spaces, AllocationSpace::OLD_SPACE),
             IN_GC_STATIC.p(),
         );
-        optional_2::<MainAllocator, OptionalMoveBaseMainAllocator>::emplace_ptr_ref_ptr::<Heap, CompactionSpace, InGCTag>(
+        OptionalMainAllocator::emplace_ref_ptr::<Heap, CompactionSpace, InGCTag>(
             &raw mut (*this).code_space_allocator,
             &raw mut heap,
             &mut CompactionSpaceCollection::get(&raw mut (*this).compaction_spaces, AllocationSpace::CODE_SPACE),
             IN_GC_STATIC.p(),
         );
         if Isolate::has_shared_space(Isolate::from_heap((*this).heap)) {
-            optional_2::<MainAllocator, OptionalMoveBaseMainAllocator>::emplace_ptr_ref_ptr::<
-                Heap,
-                CompactionSpace,
-                InGCTag,
-            >(
+            OptionalMainAllocator::emplace_ref_ptr::<Heap, CompactionSpace, InGCTag>(
                 &raw mut (*this).shared_space_allocator,
                 &raw mut heap,
                 &mut CompactionSpaceCollection::get(&raw mut (*this).compaction_spaces, AllocationSpace::SHARED_SPACE),
                 IN_GC_STATIC.p(),
             );
         }
-        optional_2::<MainAllocator, OptionalMoveBaseMainAllocator>::emplace_ptr_ref_ptr::<Heap, CompactionSpace, InGCTag>(
+        OptionalMainAllocator::emplace_ref_ptr::<Heap, CompactionSpace, InGCTag>(
             &raw mut (*this).trusted_space_allocator,
             &raw mut heap,
             &mut CompactionSpaceCollection::get(&raw mut (*this).compaction_spaces, AllocationSpace::TRUSTED_SPACE),
@@ -179,11 +172,11 @@ impl EvacuationAllocator {
         this: *mut Self,
         space: AllocationSpace,
         object: TaggedHeapObject,
-        mut object_size: StrongAlias<HeapObjectSizeTag, u32>,
+        mut object_size: SafeHeapObjectSize,
     ) {
         // TODO(425150995): We should have uint versions for allocation to avoid
         // introducing OOBs via sign-extended ints along the way.
-        let unsafe_object_size = *StrongAlias::<HeapObjectSizeTag, u32>::value(&raw mut object_size) as i32;
+        let unsafe_object_size = *SafeHeapObjectSize::value_mut(&raw mut object_size) as i32;
         match space {
             AllocationSpace::NEW_SPACE => {
                 Self::free_last_in_main_allocator(this, Self::new_space_allocator(this), object, unsafe_object_size);
@@ -213,7 +206,7 @@ impl EvacuationAllocator {
                 (*this).heap,
                 object.address(),
                 object_size,
-                StrongAlias::<ClearFreedMemoryModeTag, bool>::from_move(false),
+                ClearFreedMemoryMode::new(false),
                 optional::<AllocationType>::new_allocation_type(),
             );
         }
@@ -235,14 +228,10 @@ impl EvacuationAllocator {
             Heap::code_space((*this).heap) as *mut PagedSpaceBase,
             CompactionSpaceCollection::get(&raw mut (*this).compaction_spaces, AllocationSpace::CODE_SPACE),
         );
-        if optional_2::<MainAllocator, OptionalMoveBaseMainAllocator>::to_bool_2(
-            &raw const (*this).shared_space_allocator,
-        ) {
-            MainAllocator::free_linear_allocation_area(
-                optional_2::<MainAllocator, OptionalMoveBaseMainAllocator>::arrow_mut(
-                    &raw mut (*this).shared_space_allocator,
-                ),
-            );
+        if OptionalMainAllocator::to_bool_2(&raw const (*this).shared_space_allocator) {
+            MainAllocator::free_linear_allocation_area(OptionalMainAllocator::arrow_mut(
+                &raw mut (*this).shared_space_allocator,
+            ));
             PagedSpaceBase::merge_compaction_space(
                 Heap::shared_allocation_space((*this).heap) as *mut PagedSpaceBase,
                 CompactionSpaceCollection::get(&raw mut (*this).compaction_spaces, AllocationSpace::SHARED_SPACE),

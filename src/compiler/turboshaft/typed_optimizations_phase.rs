@@ -4,15 +4,18 @@
 //
 // From src/compiler/turboshaft/typed-optimizations-phase.cc, src/compiler/turboshaft/typed-optimizations-phase.h
 
-use crate::lib::string::CharTraitsI8;
-use crate::lib::string_view::basic_string_view;
+use crate::lib::string_view::string_view;
 use crate::src::base::contextual::ContextualVariableScope;
-use crate::src::compiler::turboshaft::block_instrumentation_phase::{PhaseName, Run, SynchronizationPointName};
-use crate::src::compiler::turboshaft::copying_phase::CopyingPhase_4;
-use crate::src::compiler::turboshaft::phase::PipelineData;
-use crate::src::compiler::turboshaft::type_inference_reducer::{
-    InputGraphTyping, OutputGraphTyping, TypeInferenceReducerArgs,
+use crate::src::compiler::turboshaft::assembler::{
+    AssemblerOpInterfaceTypedOptimizationsReducer, AssemblerTypedOptimizationsReducer, EmitProjectionReducer,
 };
+use crate::src::compiler::turboshaft::copying_phase::CopyingPhase2;
+use crate::src::compiler::turboshaft::phase::PipelineData;
+use crate::src::compiler::turboshaft::pipelines::{PhaseName, Run, SynchronizationPointName};
+use crate::src::compiler::turboshaft::type_inference_reducer::{
+    InputGraphTyping, OutputGraphTyping, TypeInferenceReducer, TypeInferenceReducerArgs,
+};
+use crate::src::compiler::turboshaft::typed_optimizations_reducer::TypedOptimizationsReducer;
 use crate::src::zone::zone::Zone;
 
 #[repr(C)]
@@ -26,37 +29,29 @@ impl TypedOptimizationsPhase {
     pub unsafe fn phase_name() -> *const i8 { c"V8.TFTurboshaftTypedOptimizations".as_ptr() }
 
     #[inline]
-    pub unsafe fn synchronization_point_name() -> basic_string_view<i8, CharTraitsI8> {
-        basic_string_view::<i8, CharTraitsI8> {
-            __data: c"TurboshaftTypedOptimizations".as_ptr(),
-            __size: 28,
-            _of: std::marker::PhantomData,
-        }
-    }
+    pub unsafe fn synchronization_point_name() -> string_view { string_view::of(c"TurboshaftTypedOptimizations") }
 }
 
-impl PhaseName for TypedOptimizationsPhase {
-    #[inline(always)]
-    unsafe fn phase_name() -> *const i8 { TypedOptimizationsPhase::phase_name() }
-}
-
-impl SynchronizationPointName for TypedOptimizationsPhase {
-    #[inline(always)]
-    unsafe fn synchronization_point_name() -> basic_string_view<i8, CharTraitsI8> {
-        TypedOptimizationsPhase::synchronization_point_name()
-    }
-}
+rt::forward!(TypedOptimizationsPhase as PhaseName: phase_name() -> *const i8 = Self::phase_name);
+rt::forward!(TypedOptimizationsPhase as SynchronizationPointName: synchronization_point_name() -> string_view = Self::synchronization_point_name);
 
 impl TypedOptimizationsPhase {
     pub unsafe fn run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) {
-        rt::object!(typing_args = ContextualVariableScope::<TypeInferenceReducerArgs, TypeInferenceReducerArgs>::construct_input_graph_typing(InputGraphTyping::Precise, OutputGraphTyping::None));
-        CopyingPhase_4::run_typed_optimizations_reducer(data, temp_zone);
+        rt::object!(
+            typing_args = ContextualVariableScope::<TypeInferenceReducerArgs, TypeInferenceReducerArgs>::construct(
+                InputGraphTyping::Precise,
+                OutputGraphTyping::None
+            )
+        );
+        CopyingPhase2::run_pipeline_data::<
+            AssemblerTypedOptimizationsReducer,
+            TypedOptimizationsReducer,
+            TypeInferenceReducer<EmitProjectionReducer<AssemblerOpInterfaceTypedOptimizationsReducer>>,
+            AssemblerTypedOptimizationsReducer,
+            (),
+            (),
+        >(data, temp_zone);
     }
 }
 
-impl Run for TypedOptimizationsPhase {
-    #[inline(always)]
-    unsafe fn run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) {
-        TypedOptimizationsPhase::run(this, data, temp_zone)
-    }
-}
+rt::forward!(TypedOptimizationsPhase as Run: run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) = Self::run);

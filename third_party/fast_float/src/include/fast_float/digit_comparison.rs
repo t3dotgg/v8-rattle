@@ -2,9 +2,7 @@
 
 use crate::lib::bit::bit_cast;
 use crate::lib::iterator::distance;
-use crate::third_party::fast_float::src::include::fast_float::ascii_number::{
-    ParseEightDigitsUnrolled, parsed_number_string_t,
-};
+use crate::third_party::fast_float::src::include::fast_float::ascii_number::parsed_number_string_t;
 use crate::third_party::fast_float::src::include::fast_float::bigint::bigint;
 use crate::third_party::fast_float::src::include::fast_float::float_common::{
     INVALID_AM_BIAS, adjusted_mantissa, binary_format, cpp20_and_in_constexpr, int_cmp_len, int_cmp_zeros, span,
@@ -92,22 +90,19 @@ pub unsafe fn to_extended_halfway(value: f64) -> adjusted_mantissa {
 
 /// round an extended-precision float to the nearest machine float.
 #[inline(always)]
-pub unsafe fn round<callback: Copy>(am: *mut adjusted_mantissa, cb: callback)
-where
-    callback: Call,
-{
+pub unsafe fn round(am: *mut adjusted_mantissa, cb: impl Fn(*mut adjusted_mantissa, i32) + Copy) {
     let mantissa_shift: i32 = 64i32.wrapping_sub(binary_format::mantissa_explicit_bits()).wrapping_sub(1);
     if (*am).power2.wrapping_neg() >= mantissa_shift {
         // have a denormal float
         let shift = (*am).power2.wrapping_neg().wrapping_add(1);
-        <callback as Call>::call(&raw const cb, am, if shift < 64 { shift } else { 64 });
+        cb(am, if shift < 64 { shift } else { 64 });
         // check for round-up: if rounding-nearest carried us to the hidden bit.
         (*am).power2 =
             if (*am).mantissa < 1usize.wrapping_shl(binary_format::mantissa_explicit_bits() as u32) { 0 } else { 1 };
         return;
     }
     // have a normal float, use the default shift.
-    <callback as Call>::call(&raw const cb, am, mantissa_shift);
+    cb(am, mantissa_shift);
     // check for carry
     if (*am).mantissa >= 2usize.wrapping_shl(binary_format::mantissa_explicit_bits() as u32) {
         (*am).mantissa = 1usize.wrapping_shl(binary_format::mantissa_explicit_bits() as u32);
@@ -122,10 +117,11 @@ where
 }
 
 #[inline(always)]
-pub unsafe fn round_nearest_tie_even<callback: Copy>(am: *mut adjusted_mantissa, shift: i32, cb: callback)
-where
-    callback: Call_2,
-{
+pub unsafe fn round_nearest_tie_even(
+    am: *mut adjusted_mantissa,
+    shift: i32,
+    cb: impl Fn(bool, bool, bool) -> bool + Copy,
+) {
     let mask: usize = if shift == 64 { usize::MAX } else { 1usize.wrapping_shl(shift as u32).wrapping_sub(1) };
     let halfway: usize = if shift == 0 { 0 } else { 1usize.wrapping_shl(shift.wrapping_sub(1) as u32) };
     let truncated_bits = (*am).mantissa & mask;
@@ -139,8 +135,7 @@ where
     }
     (*am).power2 = (*am).power2.wrapping_add(shift);
     let is_odd = ((*am).mantissa & 1) == 1;
-    (*am).mantissa =
-        (*am).mantissa.wrapping_add(<callback as Call_2>::call(&raw const cb, is_odd, is_halfway, is_above) as usize);
+    (*am).mantissa = (*am).mantissa.wrapping_add(cb(is_odd, is_halfway, is_above) as usize);
 }
 
 #[inline(always)]
@@ -151,10 +146,6 @@ pub unsafe fn round_down(am: *mut adjusted_mantissa, shift: i32) {
         (*am).mantissa = (*am).mantissa.wrapping_shr(shift as u32);
     }
     (*am).power2 = (*am).power2.wrapping_add(shift);
-}
-
-pub trait SkipZeros<UC>: Sized {
-    unsafe fn skip_zeros(first: Self, last: *const UC);
 }
 
 #[inline(always)]
@@ -193,19 +184,8 @@ pub unsafe fn skip_zeros_i8(first: *mut *const i8, last: *const i8) {
     }
 }
 
-impl SkipZeros<u16> for *mut *const u16 {
-    #[inline(always)]
-    unsafe fn skip_zeros(first: Self, last: *const u16) { skip_zeros_u16(first, last) }
-}
-
-impl SkipZeros<i8> for *mut *const i8 {
-    #[inline(always)]
-    unsafe fn skip_zeros(first: Self, last: *const i8) { skip_zeros_i8(first, last) }
-}
-
-pub trait IsTruncated: Sized {
-    unsafe fn is_truncated(first: Self, last: Self) -> bool;
-}
+rt::forward!(*mut *const u16 as SkipZeros<u16>: skip_zeros(first: Self, last: *const u16) = skip_zeros_u16);
+rt::forward!(*mut *const i8 as SkipZeros<i8>: skip_zeros(first: Self, last: *const i8) = skip_zeros_i8);
 
 /// determine if any non-zero digits were truncated.
 /// all characters must be valid digits.
@@ -249,14 +229,11 @@ pub unsafe fn is_truncated_first_i8(mut first: *const i8, last: *const i8) -> bo
     false
 }
 
-impl IsTruncated for *const u16 {
-    #[inline(always)]
-    unsafe fn is_truncated(first: Self, last: Self) -> bool { is_truncated_first_u16(first, last) }
-}
+rt::forward!(*const u16 as IsTruncated: is_truncated(first: Self, last: Self) -> bool = is_truncated_first_u16);
+rt::forward!(*const i8 as IsTruncated: is_truncated(first: Self, last: Self) -> bool = is_truncated_first_i8);
 
-impl IsTruncated for *const i8 {
-    #[inline(always)]
-    unsafe fn is_truncated(first: Self, last: Self) -> bool { is_truncated_first_i8(first, last) }
+pub trait IsTruncated: Sized {
+    unsafe fn is_truncated(first: Self, last: Self) -> bool;
 }
 
 #[inline(always)]
@@ -265,6 +242,10 @@ where
     *const UC: IsTruncated,
 {
     <*const UC as IsTruncated>::is_truncated(s.ptr, s.ptr.add(s.len()))
+}
+
+pub trait ParseEightDigitsUnrolled: Sized {
+    unsafe fn parse_eight_digits_unrolled(chars: Self) -> u32;
 }
 
 #[inline(always)]
@@ -278,10 +259,6 @@ where
     *p = (*p).add(8);
     *counter = (*counter).wrapping_add(8);
     *count = (*count).wrapping_add(8);
-}
-
-pub trait ParseOneDigit: Sized {
-    unsafe fn parse_one_digit(p: Self, value: *mut usize, counter: *mut usize, count: *mut usize);
 }
 
 #[inline(always)]
@@ -300,19 +277,8 @@ pub unsafe fn parse_one_digit_i8(p: *mut *const i8, value: *mut usize, counter: 
     *count = (*count).wrapping_add(1);
 }
 
-impl ParseOneDigit for *mut *const u16 {
-    #[inline(always)]
-    unsafe fn parse_one_digit(p: Self, value: *mut usize, counter: *mut usize, count: *mut usize) {
-        parse_one_digit_u16(p, value, counter, count)
-    }
-}
-
-impl ParseOneDigit for *mut *const i8 {
-    #[inline(always)]
-    unsafe fn parse_one_digit(p: Self, value: *mut usize, counter: *mut usize, count: *mut usize) {
-        parse_one_digit_i8(p, value, counter, count)
-    }
-}
+rt::forward!(*mut *const u16 as ParseOneDigit: parse_one_digit(p: Self, value: *mut usize, counter: *mut usize, count: *mut usize) = parse_one_digit_u16);
+rt::forward!(*mut *const i8 as ParseOneDigit: parse_one_digit(p: Self, value: *mut usize, counter: *mut usize, count: *mut usize) = parse_one_digit_i8);
 
 #[inline(always)]
 pub unsafe fn add_native(big: *mut bigint, power: usize, value: usize) {
@@ -326,6 +292,14 @@ pub unsafe fn round_up_bigint(big: *mut bigint, count: *mut usize) {
     // ....9999 to ...10000, which could cause a false halfway point.
     add_native(big, 10, 1);
     *count = (*count).wrapping_add(1);
+}
+
+pub trait SkipZeros<UC>: Sized {
+    unsafe fn skip_zeros(first: Self, last: *const UC);
+}
+
+pub trait ParseOneDigit: Sized {
+    unsafe fn parse_one_digit(p: Self, value: *mut usize, counter: *mut usize, count: *mut usize);
 }
 
 /// parse the significant digits into a big integer
@@ -426,60 +400,12 @@ pub unsafe fn positive_digit_comp(bigmant: *mut bigint, exponent: i32) -> adjust
     answer.mantissa = bigint::hi64(bigmant, &raw mut truncated);
     let bias = binary_format::mantissa_explicit_bits().wrapping_sub(binary_format::minimum_exponent());
     answer.power2 = bigint::bit_length(bigmant).wrapping_sub(64).wrapping_add(bias);
-    round::<PositiveDigitCompClosure>(&raw mut answer, PositiveDigitCompClosure { truncated });
+    round(&raw mut answer, move |a: *mut adjusted_mantissa, shift: i32| {
+        round_nearest_tie_even(a, shift, move |is_odd: bool, is_halfway: bool, is_above: bool| {
+            is_above || (is_halfway && truncated) || (is_odd && is_halfway)
+        });
+    });
     answer
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct PositiveDigitCompClosure {
-    pub truncated: bool,
-}
-
-impl PositiveDigitCompClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, a: *mut adjusted_mantissa, shift: i32) {
-        round_nearest_tie_even::<PositiveDigitCompClosure_2>(
-            a,
-            shift,
-            PositiveDigitCompClosure_2 { truncated: (*this).truncated },
-        );
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct PositiveDigitCompClosure_2 {
-    pub truncated: bool,
-}
-
-impl PositiveDigitCompClosure_2 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, is_odd: bool, is_halfway: bool, is_above: bool) -> bool {
-        is_above || (is_halfway && (*this).truncated) || (is_odd && is_halfway)
-    }
-}
-
-pub trait Call: Sized {
-    unsafe fn call(this: *const Self, a: *mut adjusted_mantissa, shift: i32);
-}
-
-impl Call for PositiveDigitCompClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, a: *mut adjusted_mantissa, shift: i32) {
-        PositiveDigitCompClosure::call(this, a, shift)
-    }
-}
-
-pub trait Call_2: Sized {
-    unsafe fn call(this: *const Self, is_odd: bool, is_halfway: bool, is_above: bool) -> bool;
-}
-
-impl Call_2 for PositiveDigitCompClosure_2 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, is_odd: bool, is_halfway: bool, is_above: bool) -> bool {
-        PositiveDigitCompClosure_2::call(this, is_odd, is_halfway, is_above)
-    }
 }
 
 /// the scaling here is quite simple: we have, for the real digits `m * 10^e`,
@@ -495,7 +421,9 @@ pub unsafe fn negative_digit_comp(bigmant: *mut bigint, am: adjusted_mantissa, e
     let mut am_b = am;
     // gcc7 buf: use a lambda to remove the noexcept qualifier bug with
     // -Wnoexcept-type.
-    round::<NegativeDigitCompClosure>(&raw mut am_b, NegativeDigitCompClosure { _empty: 0 });
+    round(&raw mut am_b, |a: *mut adjusted_mantissa, shift: i32| {
+        round_down(a, shift);
+    });
     let mut b = 0.0f64;
     to_float(false, am_b, &raw mut b);
     let theor = to_extended_halfway(b);
@@ -515,72 +443,18 @@ pub unsafe fn negative_digit_comp(bigmant: *mut bigint, am: adjusted_mantissa, e
     // compare digits, and use it to direct rounding
     let ord = bigint::compare(real_digits, theor_digits);
     let mut answer = am;
-    round::<NegativeDigitCompClosure_2>(&raw mut answer, NegativeDigitCompClosure_2 { ord });
+    round(&raw mut answer, move |a: *mut adjusted_mantissa, shift: i32| {
+        round_nearest_tie_even(a, shift, move |is_odd: bool, unused_: bool, __: bool| {
+            if ord > 0 {
+                true
+            } else if ord < 0 {
+                false
+            } else {
+                is_odd
+            }
+        });
+    });
     answer
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NegativeDigitCompClosure {
-    pub _empty: u8,
-}
-
-impl NegativeDigitCompClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, a: *mut adjusted_mantissa, shift: i32) { round_down(a, shift); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NegativeDigitCompClosure_2 {
-    pub ord: i32,
-}
-
-impl NegativeDigitCompClosure_2 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, a: *mut adjusted_mantissa, shift: i32) {
-        round_nearest_tie_even::<NegativeDigitCompClosure_3>(a, shift, NegativeDigitCompClosure_3 { ord: (*this).ord });
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NegativeDigitCompClosure_3 {
-    pub ord: i32,
-}
-
-impl NegativeDigitCompClosure_3 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, is_odd: bool, unused_: bool, __: bool) -> bool {
-        if (*this).ord > 0 {
-            true
-        } else if (*this).ord < 0 {
-            false
-        } else {
-            is_odd
-        }
-    }
-}
-
-impl Call for NegativeDigitCompClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, a: *mut adjusted_mantissa, shift: i32) {
-        NegativeDigitCompClosure::call(this, a, shift)
-    }
-}
-
-impl Call for NegativeDigitCompClosure_2 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, a: *mut adjusted_mantissa, shift: i32) {
-        NegativeDigitCompClosure_2::call(this, a, shift)
-    }
-}
-
-impl Call_2 for NegativeDigitCompClosure_3 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, is_odd: bool, unused_: bool, __: bool) -> bool {
-        NegativeDigitCompClosure_3::call(this, is_odd, unused_, __)
-    }
 }
 
 /// parse the significant digits as a big integer to unambiguously round

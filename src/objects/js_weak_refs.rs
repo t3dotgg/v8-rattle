@@ -5,57 +5,81 @@
 //
 // From src/objects/js-weak-refs-inl.h, src/objects/js-weak-refs.cc, src/objects/js-weak-refs.h
 
-use crate::include::v8_maybe::{Maybe, just_move, nothing_bool};
-use crate::src::base::bit_field::{BIT_FIELD_SHIFT_0, BitFieldBool0U32};
+use crate::include::v8_maybe::{Maybe, just};
 use crate::src::base::logging::check;
-use crate::src::base::vector::vector_of_array_ref;
-use crate::src::builtins::builtins_collections_gen::Call;
 use crate::src::common::globals::{AllocationType, HeapObjectReferenceType, MinimumCapacity};
+use crate::src::handles::handles::{DirectHandle, Handle};
+#[cfg(feature = "v8")]
+use crate::src::base::bit_field::{BIT_FIELD_SHIFT_0, BitField};
+#[cfg(feature = "v8")]
+use crate::src::base::vector::vector_of_array_ref;
+#[cfg(feature = "v8")]
+use crate::src::copies::include::v8_maybe::nothing_bool;
+#[cfg(feature = "v8")]
 use crate::src::execution::execution::Execution;
+#[cfg(feature = "v8")]
 use crate::src::execution::isolate::Isolate;
-use crate::src::handles::handles::{DirectHandle, Handle, HandleScope, direct_handle_tagged, handle};
+#[cfg(feature = "v8")]
+use crate::src::handles::handles::{HandleScope, direct_handle_tagged, handle};
+#[cfg(feature = "v8")]
 use crate::src::heap::factory::Factory;
+#[cfg(feature = "v8")]
 use crate::src::heap::factory_base::FactoryBase;
-use crate::src::objects::api_callbacks::New;
-use crate::src::objects::bit_field_group::BitFieldGroup;
+#[cfg(feature = "v8")]
+use crate::src::objects::bit_field_group::{BitFieldGroup, New};
+#[cfg(feature = "v8")]
 use crate::src::objects::casting::cast;
+#[cfg(feature = "v8")]
 use crate::src::objects::compressed_slots::CompressedObjectSlot;
+#[cfg(feature = "v8")]
 use crate::src::objects::contexts::NativeContext;
+#[cfg(feature = "v8")]
 use crate::src::objects::dictionary::{
     Dictionary, NumberDictionaryBaseShape, SimpleNumberDictionary, SimpleNumberDictionaryShape,
 };
+#[cfg(feature = "v8")]
 use crate::src::objects::hash_table::{HashTable, HashTableBase};
+#[cfg(feature = "v8")]
 use crate::src::objects::heap_object::{HeapObject, eq_tagged_impl, is_weak_cell};
-use crate::src::objects::js_objects::JSObject;
+#[cfg(feature = "v8")]
+use crate::src::objects::js_objects::{JSObject, JSReceiver};
+#[cfg(feature = "v8")]
+use crate::src::objects::name::Symbol;
+#[cfg(feature = "v8")]
 use crate::src::objects::objects::{Object, WriteBarrierMode};
+#[cfg(feature = "v8")]
 use crate::src::objects::oddball::Undefined;
+#[cfg(feature = "v8")]
 use crate::src::objects::oddball_predicates::{is_undefined, is_undefined_object};
+#[cfg(feature = "v8")]
 use crate::src::objects::smi::Smi;
-use crate::src::objects::tagged::{
-    Tagged, TaggedHeapObject, TaggedJSFinalizationRegistry, TaggedObject, TaggedUndefinedUnionWeakCell, TaggedUnion,
-    TaggedWeakCell,
-};
-use crate::src::objects::tagged_field::{
-    SmiBitFieldMember, TaggedMember, TaggedMemberJSFinalizationRegistry, TaggedMemberWeakCell,
-};
+#[cfg(feature = "v8")]
+use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedObject, TaggedUnion};
+#[cfg(feature = "v8")]
+use crate::src::objects::tagged_field::{SmiBitFieldMember, TaggedMember};
+#[cfg(feature = "v8")]
 use crate::src::objects::tagged_impl::TaggedImpl;
-use crate::src::objects::union::{Union, UnionHeapNumberBigInt, UnionJSFunctionJSBoundFunction, UnionJSReceiver};
+#[cfg(feature = "v8")]
+use crate::src::objects::union::{JSAny, JSCallable, Union, Union3};
+#[cfg(feature = "v8")]
 use crate::src::roots::roots::ReadOnlyRoots;
 use rt::offset_of;
 
+#[cfg(feature = "v8")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSFinalizationRegistry {
     pub base: JSObject,
     pub native_context: TaggedMember<NativeContext>,
-    pub cleanup: TaggedMember<UnionJSFunctionJSBoundFunction>,
-    pub active_cells: TaggedMemberWeakCell,
-    pub cleared_cells: TaggedMemberWeakCell,
+    pub cleanup: TaggedMember<JSCallable>,
+    pub active_cells: TaggedMember<Union<WeakCell, Undefined>>,
+    pub cleared_cells: TaggedMember<Union<WeakCell, Undefined>>,
     pub key_map: TaggedMember<Object>,
-    pub next_dirty: TaggedMemberJSFinalizationRegistry,
+    pub next_dirty: TaggedMember<Union<JSFinalizationRegistry, Undefined>>,
     pub flags: SmiBitFieldMember<JSFinalizationRegistryFlags>,
 }
 
+#[cfg(feature = "v8")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSFinalizationRegistryFlags {
@@ -66,6 +90,7 @@ pub struct JSFinalizationRegistryFlags {
 /// it modifies slots in key_map and WeakCells and the normal write barrier is
 /// disabled during GC, we need to tell the GC about the modified slots via the
 /// gc_notify_updated_slot function.
+#[cfg(feature = "v8")]
 #[repr(u32)]
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum RemoveUnregisterTokenMode {
@@ -73,41 +98,44 @@ pub enum RemoveUnregisterTokenMode {
     KeepMatchedCellsInRegistry,
 }
 
+#[cfg(feature = "v8")]
 impl JSFinalizationRegistryFlags {
     #[inline]
     pub unsafe fn new(p1: u32) -> Self { Self { base: BitFieldGroup::<Self, u32>::from_value(p1) } }
 }
 
-impl New<u32> for JSFinalizationRegistryFlags {
-    #[inline(always)]
-    unsafe fn new(p1: u32) -> Self { JSFinalizationRegistryFlags::new(p1) }
-}
+#[cfg(feature = "v8")]
+rt::forward!(JSFinalizationRegistryFlags as New<u32>: new(p1: u32) -> Self = Self::new);
 
+#[cfg(feature = "v8")]
 impl JSFinalizationRegistry {
     pub const HEADER_SIZE: i32 = size_of::<Self>() as i32;
 }
 
+#[cfg(feature = "v8")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WeakCell {
     pub base: HeapObject,
     pub finalization_registry: TaggedMember<JSFinalizationRegistry>,
-    pub holdings: TaggedMember<UnionHeapNumberBigInt>,
-    pub target: TaggedMember<UnionJSReceiver>,
-    pub unregister_token: TaggedMember<UnionJSReceiver>,
-    pub prev: TaggedMemberWeakCell,
-    pub next: TaggedMemberWeakCell,
-    pub key_list_prev: TaggedMemberWeakCell,
-    pub key_list_next: TaggedMemberWeakCell,
+    pub holdings: TaggedMember<JSAny>,
+    pub target: TaggedMember<Union3<Symbol, JSReceiver, Undefined>>,
+    pub unregister_token: TaggedMember<Union3<Symbol, JSReceiver, Undefined>>,
+    pub prev: TaggedMember<Union<WeakCell, Undefined>>,
+    pub next: TaggedMember<Union<WeakCell, Undefined>>,
+    pub key_list_prev: TaggedMember<Union<WeakCell, Undefined>>,
+    pub key_list_next: TaggedMember<Union<WeakCell, Undefined>>,
 }
 
+#[cfg(feature = "v8")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSWeakRef {
     pub base: JSObject,
-    pub target: TaggedMember<UnionJSReceiver>,
+    pub target: TaggedMember<Union3<Symbol, JSReceiver, Undefined>>,
 }
 
+#[cfg(feature = "v8")]
 impl JSFinalizationRegistry {
     // Include the non-inl header before the rest of the headers.
 
@@ -116,6 +144,7 @@ impl JSFinalizationRegistry {
     #[inline]
     pub unsafe fn native_context(this: *const Self) -> Tagged<NativeContext> { (*this).native_context.load() }
 
+    #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn set_native_context(this: *mut Self, value: Tagged<NativeContext>, mode: WriteBarrierMode) {
         <TaggedMember<NativeContext>>::store(
@@ -127,15 +156,12 @@ impl JSFinalizationRegistry {
     }
 
     #[inline]
-    pub unsafe fn cleanup(this: *const Self) -> TaggedUnion<UnionJSFunctionJSBoundFunction> { (*this).cleanup.load_2() }
+    pub unsafe fn cleanup(this: *const Self) -> TaggedUnion<JSCallable> { (*this).cleanup.load_2() }
 
+    #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn set_cleanup(
-        this: *mut Self,
-        value: TaggedUnion<UnionJSFunctionJSBoundFunction>,
-        mode: WriteBarrierMode,
-    ) {
-        <TaggedMember<UnionJSFunctionJSBoundFunction>>::store_heap_object_ptr(
+    pub unsafe fn set_cleanup(this: *mut Self, value: TaggedUnion<JSCallable>, mode: WriteBarrierMode) {
+        <TaggedMember<JSCallable>>::store_heap_object_ptr(
             &raw mut (*this).cleanup,
             &raw mut (*this).base.base.base,
             value,
@@ -144,11 +170,17 @@ impl JSFinalizationRegistry {
     }
 
     #[inline]
-    pub unsafe fn active_cells(this: *const Self) -> TaggedWeakCell { (*this).active_cells.load_2() }
+    pub unsafe fn active_cells(this: *const Self) -> TaggedUnion<Union<WeakCell, Undefined>> {
+        (*this).active_cells.load_2()
+    }
 
     #[inline]
-    pub unsafe fn set_active_cells(this: *mut Self, value: TaggedWeakCell, mode: WriteBarrierMode) {
-        TaggedMemberWeakCell::store_heap_object_ptr(
+    pub unsafe fn set_active_cells(
+        this: *mut Self,
+        value: TaggedUnion<Union<WeakCell, Undefined>>,
+        mode: WriteBarrierMode,
+    ) {
+        <TaggedMember<Union<WeakCell, Undefined>>>::store_heap_object_ptr(
             &raw mut (*this).active_cells,
             &raw mut (*this).base.base.base,
             value,
@@ -157,11 +189,17 @@ impl JSFinalizationRegistry {
     }
 
     #[inline]
-    pub unsafe fn cleared_cells(this: *const Self) -> TaggedWeakCell { (*this).cleared_cells.load_2() }
+    pub unsafe fn cleared_cells(this: *const Self) -> TaggedUnion<Union<WeakCell, Undefined>> {
+        (*this).cleared_cells.load_2()
+    }
 
     #[inline]
-    pub unsafe fn set_cleared_cells(this: *mut Self, value: TaggedWeakCell, mode: WriteBarrierMode) {
-        TaggedMemberWeakCell::store_heap_object_ptr(
+    pub unsafe fn set_cleared_cells(
+        this: *mut Self,
+        value: TaggedUnion<Union<WeakCell, Undefined>>,
+        mode: WriteBarrierMode,
+    ) {
+        <TaggedMember<Union<WeakCell, Undefined>>>::store_heap_object_ptr(
             &raw mut (*this).cleared_cells,
             &raw mut (*this).base.base.base,
             value,
@@ -178,11 +216,11 @@ impl JSFinalizationRegistry {
     }
 
     #[inline]
-    pub unsafe fn next_dirty(this: *const Self) -> TaggedJSFinalizationRegistry { (*this).next_dirty.load_2() }
+    pub unsafe fn next_dirty(this: *const Self) -> TaggedUnion<Union<Self, Undefined>> { (*this).next_dirty.load_2() }
 
     #[inline]
-    pub unsafe fn set_next_dirty(this: *mut Self, value: TaggedJSFinalizationRegistry, mode: WriteBarrierMode) {
-        TaggedMemberJSFinalizationRegistry::store_heap_object_ptr(
+    pub unsafe fn set_next_dirty(this: *mut Self, value: TaggedUnion<Union<Self, Undefined>>, mode: WriteBarrierMode) {
+        <TaggedMember<Union<Self, Undefined>>>::store_heap_object_ptr(
             &raw mut (*this).next_dirty,
             &raw mut (*this).base.base.base,
             value,
@@ -200,7 +238,7 @@ impl JSFinalizationRegistry {
 
     #[inline]
     pub unsafe fn scheduled_for_cleanup(this: *const Self) -> bool {
-        Self::flags(this).base.get::<bool, 0, 1, { BitFieldBool0U32::MASK_BOOL }, 0, 0, 0>()
+        Self::flags(this).base.get::<bool, 0, 1, { <BitField<bool, 0, 1>>::MASK_BOOL }, 0, 0, 0>()
     }
 
     #[inline]
@@ -209,18 +247,25 @@ impl JSFinalizationRegistry {
             this,
             Self::flags(this)
                 .base
-                .with::<bool, 0, 1, { BitFieldBool0U32::MASK_BOOL }, { BIT_FIELD_SHIFT_0 }, 0, 0, 0>(value),
+                .with::<bool, 0, 1, { <BitField<bool, 0, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_0 }, 0, 0, 0>(value),
         );
     }
 }
 
+#[cfg(feature = "v8")]
 impl JSWeakRef {
     #[inline]
-    pub unsafe fn target(this: *const Self) -> TaggedUnion<UnionJSReceiver> { (*this).target.load_2() }
+    pub unsafe fn target(this: *const Self) -> TaggedUnion<Union3<Symbol, JSReceiver, Undefined>> {
+        (*this).target.load_2()
+    }
 
     #[inline]
-    pub unsafe fn set_target(this: *mut Self, value: TaggedUnion<UnionJSReceiver>, mode: WriteBarrierMode) {
-        <TaggedMember<UnionJSReceiver>>::store_heap_object_ptr(
+    pub unsafe fn set_target(
+        this: *mut Self,
+        value: TaggedUnion<Union3<Symbol, JSReceiver, Undefined>>,
+        mode: WriteBarrierMode,
+    ) {
+        <TaggedMember<Union3<Symbol, JSReceiver, Undefined>>>::store_heap_object_ptr(
             &raw mut (*this).target,
             &raw mut (*this).base.base.base,
             value,
@@ -229,6 +274,7 @@ impl JSWeakRef {
     }
 }
 
+#[cfg(feature = "v8")]
 impl JSFinalizationRegistry {
     #[inline]
     pub unsafe fn register_weak_cell_with_unregister_token(
@@ -280,12 +326,12 @@ impl JSFinalizationRegistry {
             let existing_weak_cell = cast::<TaggedObject, Tagged<WeakCell>, WeakCell, Object>(value);
             WeakCell::set_key_list_prev(
                 existing_weak_cell.arrow(),
-                TaggedWeakCell::from_tagged::<WeakCell>(weak_cell.deref()),
+                <TaggedUnion<Union<WeakCell, Undefined>>>::from_tagged::<WeakCell>(weak_cell.deref()),
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
             WeakCell::set_key_list_next(
                 weak_cell.arrow().arrow().arrow(),
-                TaggedWeakCell::from_tagged::<WeakCell>(existing_weak_cell),
+                <TaggedUnion<Union<WeakCell, Undefined>>>::from_tagged::<WeakCell>(existing_weak_cell),
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
         }
@@ -311,23 +357,22 @@ impl JSFinalizationRegistry {
         // Iterate through the doubly linked list of WeakCells associated with the
         // key. Each WeakCell will be in the "active_cells" or "cleared_cells" list of
         // its FinalizationRegistry; remove it from there.
-        Self::remove_unregister_token_2::<UnregisterClosure>(
+        Self::remove_unregister_token_heap_object(
             finalization_registry.arrow().arrow().arrow(),
             unregister_token.deref_heap_object(),
             isolate,
             RemoveUnregisterTokenMode::RemoveMatchedCellsFromRegistry,
-            UnregisterClosure { _empty: 0 },
+            |_: TaggedHeapObject, _: CompressedObjectSlot, _: TaggedObject| {},
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         )
     }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct UnregisterClosure {
-    pub _empty: u8,
+pub trait Call<T, U, V>: Sized {
+    unsafe fn call(this: *const Self, out: T, idx: U, element: V);
 }
 
+#[cfg(feature = "v8")]
 impl JSFinalizationRegistry {
     #[inline]
     pub unsafe fn remove_unregister_token<GCNotifyUpdatedSlotCallback: Copy>(
@@ -377,8 +422,8 @@ impl JSFinalizationRegistry {
         let mut was_present = false;
         let undefined =
             <Tagged<Undefined>>::from_tagged_read_only(ReadOnlyRoots::from_isolate(isolate).undefined_value());
-        let mut new_key_list_head = TaggedUndefinedUnionWeakCell::from_tagged::<Undefined>(undefined);
-        let mut new_key_list_prev = TaggedUndefinedUnionWeakCell::from_tagged::<Undefined>(undefined);
+        let mut new_key_list_head = <TaggedUnion<Union<Undefined, WeakCell>>>::from_tagged::<Undefined>(undefined);
+        let mut new_key_list_prev = <TaggedUnion<Union<Undefined, WeakCell>>>::from_tagged::<Undefined>(undefined);
         // Compute a new key list that doesn't have unregister_token. Because
         // unregister tokens are held weakly, key_map is keyed using the tokens'
         // identity hashes, and identity hashes may collide.
@@ -398,17 +443,17 @@ impl JSFinalizationRegistry {
                 // Clear unregister token-related fields.
                 WeakCell::set_unregister_token(
                     weak_cell.arrow(),
-                    <TaggedUnion<UnionJSReceiver>>::from_tagged::<Undefined>(undefined),
+                    <TaggedUnion<Union3<Symbol, JSReceiver, Undefined>>>::from_tagged::<Undefined>(undefined),
                     WriteBarrierMode::SKIP_WRITE_BARRIER,
                 );
                 WeakCell::set_key_list_prev(
                     weak_cell.arrow(),
-                    TaggedWeakCell::from_tagged::<Undefined>(undefined),
+                    <TaggedUnion<Union<WeakCell, Undefined>>>::from_tagged::<Undefined>(undefined),
                     WriteBarrierMode::SKIP_WRITE_BARRIER,
                 );
                 WeakCell::set_key_list_next(
                     weak_cell.arrow(),
-                    TaggedWeakCell::from_tagged::<Undefined>(undefined),
+                    <TaggedUnion<Union<WeakCell, Undefined>>>::from_tagged::<Undefined>(undefined),
                     WriteBarrierMode::SKIP_WRITE_BARRIER,
                 );
                 was_present = true;
@@ -417,7 +462,9 @@ impl JSFinalizationRegistry {
                 // collision); fix up the list.
                 WeakCell::set_key_list_prev(
                     weak_cell.arrow(),
-                    TaggedWeakCell::from_tagged_union::<Union<Undefined, WeakCell>>(new_key_list_prev),
+                    <TaggedUnion<Union<WeakCell, Undefined>>>::from_tagged_union_2::<Union<Undefined, WeakCell>>(
+                        new_key_list_prev,
+                    ),
                     write_barrier_mode,
                 );
                 <GCNotifyUpdatedSlotCallback as Call<TaggedHeapObject, CompressedObjectSlot, TaggedHeapObject>>::call(
@@ -431,27 +478,29 @@ impl JSFinalizationRegistry {
                 );
                 WeakCell::set_key_list_next(
                     weak_cell.arrow(),
-                    TaggedWeakCell::from_tagged::<Undefined>(undefined),
+                    <TaggedUnion<Union<WeakCell, Undefined>>>::from_tagged::<Undefined>(undefined),
                     WriteBarrierMode::SKIP_WRITE_BARRIER,
                 );
                 if is_undefined(new_key_list_prev.base) {
-                    TaggedUndefinedUnionWeakCell::assign::<Tagged<WeakCell>, WeakCell>(
+                    <TaggedUnion<Union<Undefined, WeakCell>>>::assign::<Tagged<WeakCell>, WeakCell>(
                         &raw mut new_key_list_head,
                         weak_cell,
                     );
                 } else {
-                    let prev_cell =
-                        cast::<TaggedUndefinedUnionWeakCell, Tagged<WeakCell>, WeakCell, Union<Undefined, WeakCell>>(
-                            new_key_list_prev,
-                        );
+                    let prev_cell = cast::<
+                        TaggedUnion<Union<Undefined, WeakCell>>,
+                        Tagged<WeakCell>,
+                        WeakCell,
+                        Union<Undefined, WeakCell>,
+                    >(new_key_list_prev);
                     WeakCell::set_key_list_next(
                         prev_cell.arrow(),
-                        TaggedWeakCell::from_tagged::<WeakCell>(weak_cell),
+                        <TaggedUnion<Union<WeakCell, Undefined>>>::from_tagged::<WeakCell>(weak_cell),
                         write_barrier_mode,
                     );
                     <GCNotifyUpdatedSlotCallback as Call<TaggedHeapObject, CompressedObjectSlot, TaggedHeapObject>>::call(&raw const gc_notify_updated_slot, prev_cell.base, CompressedObjectSlot::from_tagged_impl(&raw mut (*prev_cell.arrow()).key_list_next as *const TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, u32>), weak_cell.base);
                 }
-                TaggedUndefinedUnionWeakCell::assign::<Tagged<WeakCell>, WeakCell>(
+                <TaggedUnion<Union<Undefined, WeakCell>>>::assign::<Tagged<WeakCell>, WeakCell>(
                     &raw mut new_key_list_prev,
                     weak_cell,
                 );
@@ -494,12 +543,12 @@ impl JSFinalizationRegistry {
     }
 
     #[inline]
-    pub unsafe fn remove_unregister_token_2<GCNotifyUpdatedSlotCallback: Copy>(
+    pub unsafe fn remove_unregister_token_heap_object(
         this: *mut Self,
         unregister_token: TaggedHeapObject,
         isolate: *mut Isolate,
         removal_mode: RemoveUnregisterTokenMode,
-        gc_notify_updated_slot: GCNotifyUpdatedSlotCallback,
+        gc_notify_updated_slot: impl Fn(TaggedHeapObject, CompressedObjectSlot, TaggedObject) + Copy,
         write_barrier_mode: WriteBarrierMode,
     ) -> bool {
         // This method is called from both FinalizationRegistry#unregister and for
@@ -538,8 +587,8 @@ impl JSFinalizationRegistry {
         let mut was_present = false;
         let undefined =
             <Tagged<Undefined>>::from_tagged_read_only(ReadOnlyRoots::from_isolate(isolate).undefined_value());
-        let mut new_key_list_head = TaggedUndefinedUnionWeakCell::from_tagged::<Undefined>(undefined);
-        let mut new_key_list_prev = TaggedUndefinedUnionWeakCell::from_tagged::<Undefined>(undefined);
+        let mut new_key_list_head = <TaggedUnion<Union<Undefined, WeakCell>>>::from_tagged::<Undefined>(undefined);
+        let mut new_key_list_prev = <TaggedUnion<Union<Undefined, WeakCell>>>::from_tagged::<Undefined>(undefined);
         // Compute a new key list that doesn't have unregister_token. Because
         // unregister tokens are held weakly, key_map is keyed using the tokens'
         // identity hashes, and identity hashes may collide.
@@ -559,17 +608,17 @@ impl JSFinalizationRegistry {
                 // Clear unregister token-related fields.
                 WeakCell::set_unregister_token(
                     weak_cell.arrow(),
-                    <TaggedUnion<UnionJSReceiver>>::from_tagged::<Undefined>(undefined),
+                    <TaggedUnion<Union3<Symbol, JSReceiver, Undefined>>>::from_tagged::<Undefined>(undefined),
                     WriteBarrierMode::SKIP_WRITE_BARRIER,
                 );
                 WeakCell::set_key_list_prev(
                     weak_cell.arrow(),
-                    TaggedWeakCell::from_tagged::<Undefined>(undefined),
+                    <TaggedUnion<Union<WeakCell, Undefined>>>::from_tagged::<Undefined>(undefined),
                     WriteBarrierMode::SKIP_WRITE_BARRIER,
                 );
                 WeakCell::set_key_list_next(
                     weak_cell.arrow(),
-                    TaggedWeakCell::from_tagged::<Undefined>(undefined),
+                    <TaggedUnion<Union<WeakCell, Undefined>>>::from_tagged::<Undefined>(undefined),
                     WriteBarrierMode::SKIP_WRITE_BARRIER,
                 );
                 was_present = true;
@@ -578,31 +627,35 @@ impl JSFinalizationRegistry {
                 // collision); fix up the list.
                 WeakCell::set_key_list_prev(
                     weak_cell.arrow(),
-                    TaggedWeakCell::from_tagged_union::<Union<Undefined, WeakCell>>(new_key_list_prev),
+                    <TaggedUnion<Union<WeakCell, Undefined>>>::from_tagged_union_2::<Union<Undefined, WeakCell>>(
+                        new_key_list_prev,
+                    ),
                     write_barrier_mode,
                 );
                 WeakCell::set_key_list_next(
                     weak_cell.arrow(),
-                    TaggedWeakCell::from_tagged::<Undefined>(undefined),
+                    <TaggedUnion<Union<WeakCell, Undefined>>>::from_tagged::<Undefined>(undefined),
                     WriteBarrierMode::SKIP_WRITE_BARRIER,
                 );
                 if is_undefined(new_key_list_prev.base) {
-                    TaggedUndefinedUnionWeakCell::assign::<Tagged<WeakCell>, WeakCell>(
+                    <TaggedUnion<Union<Undefined, WeakCell>>>::assign::<Tagged<WeakCell>, WeakCell>(
                         &raw mut new_key_list_head,
                         weak_cell,
                     );
                 } else {
-                    let prev_cell =
-                        cast::<TaggedUndefinedUnionWeakCell, Tagged<WeakCell>, WeakCell, Union<Undefined, WeakCell>>(
-                            new_key_list_prev,
-                        );
+                    let prev_cell = cast::<
+                        TaggedUnion<Union<Undefined, WeakCell>>,
+                        Tagged<WeakCell>,
+                        WeakCell,
+                        Union<Undefined, WeakCell>,
+                    >(new_key_list_prev);
                     WeakCell::set_key_list_next(
                         prev_cell.arrow(),
-                        TaggedWeakCell::from_tagged::<WeakCell>(weak_cell),
+                        <TaggedUnion<Union<WeakCell, Undefined>>>::from_tagged::<WeakCell>(weak_cell),
                         write_barrier_mode,
                     );
                 }
-                TaggedUndefinedUnionWeakCell::assign::<Tagged<WeakCell>, WeakCell>(
+                <TaggedUnion<Union<Undefined, WeakCell>>>::assign::<Tagged<WeakCell>, WeakCell>(
                     &raw mut new_key_list_prev,
                     weak_cell,
                 );
@@ -639,6 +692,7 @@ impl JSFinalizationRegistry {
     pub unsafe fn needs_cleanup(this: *const Self) -> bool { is_weak_cell(Self::cleared_cells(this).base) }
 }
 
+#[cfg(feature = "v8")]
 impl WeakCell {
     #[inline]
     pub unsafe fn finalization_registry(this: *const Self) -> Tagged<JSFinalizationRegistry> {
@@ -646,19 +700,23 @@ impl WeakCell {
     }
 
     #[inline]
-    pub unsafe fn holdings(this: *const Self) -> TaggedUnion<UnionHeapNumberBigInt, TaggedObject> {
-        (*this).holdings.load_3()
+    pub unsafe fn holdings(this: *const Self) -> TaggedUnion<JSAny, TaggedObject> { (*this).holdings.load_3() }
+
+    #[inline]
+    pub unsafe fn target(this: *const Self) -> TaggedUnion<Union3<Symbol, JSReceiver, Undefined>> {
+        (*this).target.load_2()
     }
 
     #[inline]
-    pub unsafe fn target(this: *const Self) -> TaggedUnion<UnionJSReceiver> { (*this).target.load_2() }
-
-    #[inline]
-    pub unsafe fn set_target(this: *mut Self, value: TaggedUnion<UnionJSReceiver>, mode: WriteBarrierMode) {
+    pub unsafe fn set_target(
+        this: *mut Self,
+        value: TaggedUnion<Union3<Symbol, JSReceiver, Undefined>>,
+        mode: WriteBarrierMode,
+    ) {
         // `target` is set once during initialization to a non-undefined object.
         // After that, it can only be set to Undefined or for updating pointers to a
         // forwarding address.
-        <TaggedMember<UnionJSReceiver>>::store_heap_object_ptr(
+        <TaggedMember<Union3<Symbol, JSReceiver, Undefined>>>::store_heap_object_ptr(
             &raw mut (*this).target,
             this as *mut HeapObject,
             value,
@@ -667,16 +725,20 @@ impl WeakCell {
     }
 
     #[inline]
-    pub unsafe fn unregister_token(this: *const Self) -> TaggedUnion<UnionJSReceiver> {
+    pub unsafe fn unregister_token(this: *const Self) -> TaggedUnion<Union3<Symbol, JSReceiver, Undefined>> {
         (*this).unregister_token.load_2()
     }
 
     #[inline]
-    pub unsafe fn set_unregister_token(this: *mut Self, value: TaggedUnion<UnionJSReceiver>, mode: WriteBarrierMode) {
+    pub unsafe fn set_unregister_token(
+        this: *mut Self,
+        value: TaggedUnion<Union3<Symbol, JSReceiver, Undefined>>,
+        mode: WriteBarrierMode,
+    ) {
         // `unregister_token` is set once during initialization to a non-undefined
         // object. After that, it can only be set to Undefined or for updating
         // pointers to a forwarding address.
-        <TaggedMember<UnionJSReceiver>>::store_heap_object_ptr(
+        <TaggedMember<Union3<Symbol, JSReceiver, Undefined>>>::store_heap_object_ptr(
             &raw mut (*this).unregister_token,
             this as *mut HeapObject,
             value,
@@ -685,27 +747,43 @@ impl WeakCell {
     }
 
     #[inline]
-    pub unsafe fn prev(this: *const Self) -> TaggedWeakCell { (*this).prev.load_2() }
+    pub unsafe fn prev(this: *const Self) -> TaggedUnion<Union<Self, Undefined>> { (*this).prev.load_2() }
 
     #[inline]
-    pub unsafe fn set_prev(this: *mut Self, value: TaggedWeakCell, mode: WriteBarrierMode) {
-        TaggedMemberWeakCell::store_heap_object_ptr(&raw mut (*this).prev, this as *mut HeapObject, value, mode);
+    pub unsafe fn set_prev(this: *mut Self, value: TaggedUnion<Union<Self, Undefined>>, mode: WriteBarrierMode) {
+        <TaggedMember<Union<Self, Undefined>>>::store_heap_object_ptr(
+            &raw mut (*this).prev,
+            this as *mut HeapObject,
+            value,
+            mode,
+        );
     }
 
     #[inline]
-    pub unsafe fn next(this: *const Self) -> TaggedWeakCell { (*this).next.load_2() }
+    pub unsafe fn next(this: *const Self) -> TaggedUnion<Union<Self, Undefined>> { (*this).next.load_2() }
 
     #[inline]
-    pub unsafe fn set_next(this: *mut Self, value: TaggedWeakCell, mode: WriteBarrierMode) {
-        TaggedMemberWeakCell::store_heap_object_ptr(&raw mut (*this).next, this as *mut HeapObject, value, mode);
+    pub unsafe fn set_next(this: *mut Self, value: TaggedUnion<Union<Self, Undefined>>, mode: WriteBarrierMode) {
+        <TaggedMember<Union<Self, Undefined>>>::store_heap_object_ptr(
+            &raw mut (*this).next,
+            this as *mut HeapObject,
+            value,
+            mode,
+        );
     }
 
     #[inline]
-    pub unsafe fn key_list_prev(this: *const Self) -> TaggedWeakCell { (*this).key_list_prev.load_2() }
+    pub unsafe fn key_list_prev(this: *const Self) -> TaggedUnion<Union<Self, Undefined>> {
+        (*this).key_list_prev.load_2()
+    }
 
     #[inline]
-    pub unsafe fn set_key_list_prev(this: *mut Self, value: TaggedWeakCell, mode: WriteBarrierMode) {
-        TaggedMemberWeakCell::store_heap_object_ptr(
+    pub unsafe fn set_key_list_prev(
+        this: *mut Self,
+        value: TaggedUnion<Union<Self, Undefined>>,
+        mode: WriteBarrierMode,
+    ) {
+        <TaggedMember<Union<Self, Undefined>>>::store_heap_object_ptr(
             &raw mut (*this).key_list_prev,
             this as *mut HeapObject,
             value,
@@ -714,11 +792,17 @@ impl WeakCell {
     }
 
     #[inline]
-    pub unsafe fn key_list_next(this: *const Self) -> TaggedWeakCell { (*this).key_list_next.load_2() }
+    pub unsafe fn key_list_next(this: *const Self) -> TaggedUnion<Union<Self, Undefined>> {
+        (*this).key_list_next.load_2()
+    }
 
     #[inline]
-    pub unsafe fn set_key_list_next(this: *mut Self, value: TaggedWeakCell, mode: WriteBarrierMode) {
-        TaggedMemberWeakCell::store_heap_object_ptr(
+    pub unsafe fn set_key_list_next(
+        this: *mut Self,
+        value: TaggedUnion<Union<Self, Undefined>>,
+        mode: WriteBarrierMode,
+    ) {
+        <TaggedMember<Union<Self, Undefined>>>::store_heap_object_ptr(
             &raw mut (*this).key_list_next,
             this as *mut HeapObject,
             value,
@@ -729,15 +813,18 @@ impl WeakCell {
     /// Provide relaxed load access to target field.
     #[inline]
     pub unsafe fn relaxed_target(this: *const Self) -> TaggedHeapObject {
-        <TaggedMember<UnionJSReceiver>>::relaxed_load::<TaggedUnion<UnionJSReceiver>>(&raw const (*this).target).base
+        <TaggedMember<Union3<Symbol, JSReceiver, Undefined>>>::relaxed_load::<
+            TaggedUnion<Union3<Symbol, JSReceiver, Undefined>>,
+        >(&raw const (*this).target)
+        .base
     }
 
     /// Provide relaxed load access to the unregister token field.
     #[inline]
     pub unsafe fn relaxed_unregister_token(this: *const Self) -> TaggedHeapObject {
-        <TaggedMember<UnionJSReceiver>>::relaxed_load::<TaggedUnion<UnionJSReceiver>>(
-            &raw const (*this).unregister_token,
-        )
+        <TaggedMember<Union3<Symbol, JSReceiver, Undefined>>>::relaxed_load::<
+            TaggedUnion<Union3<Symbol, JSReceiver, Undefined>>,
+        >(&raw const (*this).unregister_token)
         .base
     }
 
@@ -763,7 +850,7 @@ impl WeakCell {
         // for unregistered WeakCells by checking that the target is not undefined.)
         Self::set_target(
             this,
-            <TaggedUnion<UnionJSReceiver>>::from_tagged_read_only::<Undefined>(
+            <TaggedUnion<Union3<Symbol, JSReceiver, Undefined>>>::from_tagged_read_only::<Undefined>(
                 ReadOnlyRoots::from_isolate(isolate).undefined_value(),
             ),
             WriteBarrierMode::SKIP_WRITE_BARRIER,
@@ -775,7 +862,9 @@ impl WeakCell {
             JSFinalizationRegistry,
         >(Self::finalization_registry(this));
         if is_weak_cell(Self::prev(this).base) {
-            let prev_cell = cast::<TaggedWeakCell, Tagged<Self>, Self, Union<Self, Undefined>>(Self::prev(this));
+            let prev_cell = cast::<TaggedUnion<Union<Self, Undefined>>, Tagged<Self>, Self, Union<Self, Undefined>>(
+                Self::prev(this),
+            );
             Self::set_next(prev_cell.arrow(), Self::next(this), WriteBarrierMode::SKIP_WRITE_BARRIER_FOR_GC);
             <GCNotifyUpdatedSlotCallback as Call<TaggedHeapObject, CompressedObjectSlot, TaggedHeapObject>>::call(
                 &raw const gc_notify_updated_slot,
@@ -803,7 +892,9 @@ impl WeakCell {
             );
         }
         if is_weak_cell(Self::next(this).base) {
-            let next_cell = cast::<TaggedWeakCell, Tagged<Self>, Self, Union<Self, Undefined>>(Self::next(this));
+            let next_cell = cast::<TaggedUnion<Union<Self, Undefined>>, Tagged<Self>, Self, Union<Self, Undefined>>(
+                Self::next(this),
+            );
             Self::set_prev(next_cell.arrow(), Self::prev(this), WriteBarrierMode::SKIP_WRITE_BARRIER_FOR_GC);
             <GCNotifyUpdatedSlotCallback as Call<TaggedHeapObject, CompressedObjectSlot, TaggedHeapObject>>::call(
                 &raw const gc_notify_updated_slot,
@@ -817,18 +908,20 @@ impl WeakCell {
         }
         Self::set_prev(
             this,
-            TaggedWeakCell::from_tagged_read_only::<Undefined>(ReadOnlyRoots::from_isolate(isolate).undefined_value()),
+            <TaggedUnion<Union<Self, Undefined>>>::from_tagged_read_only::<Undefined>(
+                ReadOnlyRoots::from_isolate(isolate).undefined_value(),
+            ),
             WriteBarrierMode::SKIP_WRITE_BARRIER,
         );
-        let cleared_head = TaggedUndefinedUnionWeakCell::from_tagged_union::<Union<Self, Undefined>>(
+        let cleared_head = <TaggedUnion<Union<Undefined, Self>>>::from_tagged_union_2::<Union<Self, Undefined>>(
             JSFinalizationRegistry::cleared_cells(fr.arrow()),
         );
         if is_weak_cell(cleared_head.base) {
             let cleared_head_cell =
-                cast::<TaggedUndefinedUnionWeakCell, Tagged<Self>, Self, Union<Undefined, Self>>(cleared_head);
+                cast::<TaggedUnion<Union<Undefined, Self>>, Tagged<Self>, Self, Union<Undefined, Self>>(cleared_head);
             Self::set_prev(
                 cleared_head_cell.arrow(),
-                TaggedWeakCell::from_tagged::<Self>(<Tagged<Self>>::from_ptr(this)),
+                <TaggedUnion<Union<Self, Undefined>>>::from_tagged::<Self>(<Tagged<Self>>::from_ptr(this)),
                 WriteBarrierMode::SKIP_WRITE_BARRIER_FOR_GC,
             );
             <GCNotifyUpdatedSlotCallback as Call<TaggedHeapObject, CompressedObjectSlot, TaggedHeapObject>>::call(
@@ -843,7 +936,7 @@ impl WeakCell {
         }
         Self::set_next(
             this,
-            TaggedWeakCell::from_tagged_union::<Union<Undefined, Self>>(cleared_head),
+            <TaggedUnion<Union<Self, Undefined>>>::from_tagged_union_2::<Union<Undefined, Self>>(cleared_head),
             WriteBarrierMode::SKIP_WRITE_BARRIER_FOR_GC,
         );
         <GCNotifyUpdatedSlotCallback as Call<TaggedHeapObject, CompressedObjectSlot, TaggedHeapObject>>::call(
@@ -856,7 +949,7 @@ impl WeakCell {
         );
         JSFinalizationRegistry::set_cleared_cells(
             fr.arrow(),
-            TaggedWeakCell::from_tagged::<Self>(<Tagged<Self>>::from_ptr(this)),
+            <TaggedUnion<Union<Self, Undefined>>>::from_tagged::<Self>(<Tagged<Self>>::from_ptr(this)),
             WriteBarrierMode::SKIP_WRITE_BARRIER_FOR_GC,
         );
         <GCNotifyUpdatedSlotCallback as Call<TaggedHeapObject, CompressedObjectSlot, TaggedHeapObject>>::call(
@@ -879,7 +972,7 @@ impl WeakCell {
         // call Nullify (which assumes that the WeakCell is in active_cells).
         Self::set_target(
             this,
-            <TaggedUnion<UnionJSReceiver>>::from_tagged_read_only::<Undefined>(
+            <TaggedUnion<Union3<Symbol, JSReceiver, Undefined>>>::from_tagged_read_only::<Undefined>(
                 ReadOnlyRoots::from_isolate(isolate).undefined_value(),
             ),
             WriteBarrierMode::SKIP_WRITE_BARRIER,
@@ -904,26 +997,35 @@ impl WeakCell {
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
         } else {
-            let prev_cell = cast::<TaggedWeakCell, Tagged<Self>, Self, Union<Self, Undefined>>(Self::prev(this));
+            let prev_cell = cast::<TaggedUnion<Union<Self, Undefined>>, Tagged<Self>, Self, Union<Self, Undefined>>(
+                Self::prev(this),
+            );
             Self::set_next(prev_cell.arrow(), Self::next(this), WriteBarrierMode::UPDATE_WRITE_BARRIER);
         }
         if is_weak_cell(Self::next(this).base) {
-            let next_cell = cast::<TaggedWeakCell, Tagged<Self>, Self, Union<Self, Undefined>>(Self::next(this));
+            let next_cell = cast::<TaggedUnion<Union<Self, Undefined>>, Tagged<Self>, Self, Union<Self, Undefined>>(
+                Self::next(this),
+            );
             Self::set_prev(next_cell.arrow(), Self::prev(this), WriteBarrierMode::UPDATE_WRITE_BARRIER);
         }
         Self::set_prev(
             this,
-            TaggedWeakCell::from_tagged_read_only::<Undefined>(ReadOnlyRoots::from_isolate(isolate).undefined_value()),
+            <TaggedUnion<Union<Self, Undefined>>>::from_tagged_read_only::<Undefined>(
+                ReadOnlyRoots::from_isolate(isolate).undefined_value(),
+            ),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
         Self::set_next(
             this,
-            TaggedWeakCell::from_tagged_read_only::<Undefined>(ReadOnlyRoots::from_isolate(isolate).undefined_value()),
+            <TaggedUnion<Union<Self, Undefined>>>::from_tagged_read_only::<Undefined>(
+                ReadOnlyRoots::from_isolate(isolate).undefined_value(),
+            ),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
     }
 }
 
+#[cfg(feature = "v8")]
 impl JSFinalizationRegistry {
     pub unsafe fn pop_cleared_cell(
         this: *mut Self,
@@ -933,25 +1035,23 @@ impl JSFinalizationRegistry {
         let undefined =
             <Tagged<Undefined>>::from_tagged_read_only(ReadOnlyRoots::from_isolate(isolate).undefined_value());
         let head =
-            cast::<TaggedWeakCell, Tagged<WeakCell>, WeakCell, Union<WeakCell, Undefined>>(Self::cleared_cells(this));
-        let tail =
-            TaggedUndefinedUnionWeakCell::from_tagged_union::<Union<WeakCell, Undefined>>(WeakCell::next(head.arrow()));
+            cast::<TaggedUnion<Union<WeakCell, Undefined>>, Tagged<WeakCell>, WeakCell, Union<WeakCell, Undefined>>(
+                Self::cleared_cells(this),
+            );
+        let tail = <TaggedUnion<Union<Undefined, WeakCell>>>::from_tagged_union_2::<Union<WeakCell, Undefined>>(
+            WeakCell::next(head.arrow()),
+        );
         WeakCell::set_next(
             head.arrow(),
-            TaggedWeakCell::from_tagged::<Undefined>(undefined),
+            <TaggedUnion<Union<WeakCell, Undefined>>>::from_tagged::<Undefined>(undefined),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
         if is_weak_cell(tail.base) {
-            WeakCell::set_prev(
-                cast::<TaggedUndefinedUnionWeakCell, Tagged<WeakCell>, WeakCell, Union<Undefined, WeakCell>>(tail)
-                    .arrow(),
-                TaggedWeakCell::from_tagged::<Undefined>(undefined),
-                WriteBarrierMode::UPDATE_WRITE_BARRIER,
-            );
+            WeakCell::set_prev(cast::<TaggedUnion<Union<Undefined, WeakCell>>, Tagged<WeakCell>, WeakCell, Union<Undefined, WeakCell>>(tail).arrow(), <TaggedUnion<Union<WeakCell, Undefined>>>::from_tagged::<Undefined>(undefined), WriteBarrierMode::UPDATE_WRITE_BARRIER);
         }
         Self::set_cleared_cells(
             this,
-            TaggedWeakCell::from_tagged_union::<Union<Undefined, WeakCell>>(tail),
+            <TaggedUnion<Union<WeakCell, Undefined>>>::from_tagged_union_2::<Union<Undefined, WeakCell>>(tail),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
         // If the WeakCell has an unregister token, remove the cell from the
@@ -985,7 +1085,6 @@ impl JSFinalizationRegistry {
 
     /// Pop cleared cells and call their finalizers.
     /// https://tc39.es/ecma262/#sec-cleanup-finalization-registry
-    /// static
     pub unsafe fn cleanup_with_isolate(
         isolate: *mut Isolate,
         finalization_registry: DirectHandle<Self>,
@@ -1019,8 +1118,8 @@ impl JSFinalizationRegistry {
             //    « cell.[[HeldValue]] »).
             let mut args: [DirectHandle<Object>; 1] =
                 [DirectHandle::<Object>::from_direct_handle_js_any(direct_handle_tagged::<
-                    TaggedUnion<UnionHeapNumberBigInt, TaggedObject>,
-                    UnionHeapNumberBigInt,
+                    TaggedUnion<JSAny, TaggedObject>,
+                    JSAny,
                 >(
                     WeakCell::holdings(weak_cell.arrow().arrow().arrow()),
                     isolate,
@@ -1045,7 +1144,7 @@ impl JSFinalizationRegistry {
         if key_map_may_need_shrink {
             Self::shrink_key_map(isolate, finalization_registry);
         }
-        just_move::<bool>(true)
+        just::<bool>(true)
     }
 
     pub unsafe fn remove_cell_from_unregister_token_map(
@@ -1093,12 +1192,15 @@ impl JSFinalizationRegistry {
             } else {
                 // weak_cell is the list head for its key; we need to change the value
                 // of the key in the hash table.
-                let next = cast::<TaggedWeakCell, Tagged<WeakCell>, WeakCell, Union<WeakCell, Undefined>>(
-                    WeakCell::key_list_next(weak_cell.arrow()),
-                );
+                let next = cast::<
+                    TaggedUnion<Union<WeakCell, Undefined>>,
+                    Tagged<WeakCell>,
+                    WeakCell,
+                    Union<WeakCell, Undefined>,
+                >(WeakCell::key_list_next(weak_cell.arrow()));
                 WeakCell::set_key_list_prev(
                     next.arrow(),
-                    TaggedWeakCell::from_tagged::<Undefined>(undefined),
+                    <TaggedUnion<Union<WeakCell, Undefined>>>::from_tagged::<Undefined>(undefined),
                     WriteBarrierMode::SKIP_WRITE_BARRIER,
                 );
                 Dictionary::<SimpleNumberDictionary, SimpleNumberDictionaryShape>::value_at_put::<
@@ -1112,18 +1214,24 @@ impl JSFinalizationRegistry {
             }
         } else {
             // weak_cell is somewhere in the middle of its key list.
-            let prev = cast::<TaggedWeakCell, Tagged<WeakCell>, WeakCell, Union<WeakCell, Undefined>>(
-                WeakCell::key_list_prev(weak_cell.arrow()),
-            );
+            let prev = cast::<
+                TaggedUnion<Union<WeakCell, Undefined>>,
+                Tagged<WeakCell>,
+                WeakCell,
+                Union<WeakCell, Undefined>,
+            >(WeakCell::key_list_prev(weak_cell.arrow()));
             WeakCell::set_key_list_next(
                 prev.arrow(),
                 WeakCell::key_list_next(weak_cell.arrow()),
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
             if !is_undefined(WeakCell::key_list_next(weak_cell.arrow()).base) {
-                let next = cast::<TaggedWeakCell, Tagged<WeakCell>, WeakCell, Union<WeakCell, Undefined>>(
-                    WeakCell::key_list_next(weak_cell.arrow()),
-                );
+                let next = cast::<
+                    TaggedUnion<Union<WeakCell, Undefined>>,
+                    Tagged<WeakCell>,
+                    WeakCell,
+                    Union<WeakCell, Undefined>,
+                >(WeakCell::key_list_next(weak_cell.arrow()));
                 WeakCell::set_key_list_prev(
                     next.arrow(),
                     WeakCell::key_list_prev(weak_cell.arrow()),
@@ -1135,17 +1243,17 @@ impl JSFinalizationRegistry {
         // unregister token-related fields.
         WeakCell::set_unregister_token(
             weak_cell.arrow(),
-            <TaggedUnion<UnionJSReceiver>>::from_tagged::<Undefined>(undefined),
+            <TaggedUnion<Union3<Symbol, JSReceiver, Undefined>>>::from_tagged::<Undefined>(undefined),
             WriteBarrierMode::SKIP_WRITE_BARRIER,
         );
         WeakCell::set_key_list_prev(
             weak_cell.arrow(),
-            TaggedWeakCell::from_tagged::<Undefined>(undefined),
+            <TaggedUnion<Union<WeakCell, Undefined>>>::from_tagged::<Undefined>(undefined),
             WriteBarrierMode::SKIP_WRITE_BARRIER,
         );
         WeakCell::set_key_list_next(
             weak_cell.arrow(),
-            TaggedWeakCell::from_tagged::<Undefined>(undefined),
+            <TaggedUnion<Union<WeakCell, Undefined>>>::from_tagged::<Undefined>(undefined),
             WriteBarrierMode::SKIP_WRITE_BARRIER,
         );
     }

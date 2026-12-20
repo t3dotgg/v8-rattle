@@ -4,10 +4,10 @@
 //
 // From src/bigint/tostring.cc
 
-use crate::experimental::fuzztests::modules_fuzztest::Destroy;
 use crate::imports::{abort, cerr};
-use crate::lib::memory::{UniquePtrRecursionLevel, UniquePtrStorage};
-use crate::lib::ostream::{basic_ostream, print_str};
+use crate::include::v8_maybe::Destroy;
+use crate::lib::memory::{default_delete, unique_ptr};
+use crate::lib::ostream::{ostream, print_str};
 use crate::src::bigint::vector_arithmetic;
 use crate::src::bigint::bigint::{
     DIGIT_BITS, Digits, HALF_DIGIT_BITS, HALF_DIGIT_MASK, Platform, Processor, RWDigits, Status,
@@ -340,7 +340,7 @@ pub struct RecursionLevel {
     pub is_toplevel: bool,
     pub next: *mut RecursionLevel,
     pub divisor: ScratchDigits,
-    pub inverse_storage: UniquePtrStorage,
+    pub inverse_storage: unique_ptr<Storage, default_delete<Storage>>,
     pub inverse: Digits,
 }
 
@@ -351,7 +351,7 @@ impl RecursionLevel {
             Self::destroy((*this).next);
             rt::operator_delete((*this).next as *mut rt::c_void);
         }
-        UniquePtrStorage::destroy_2::<()>(&raw mut (*this).inverse_storage);
+        unique_ptr::<Storage, default_delete<Storage>>::destroy_2::<()>(&raw mut (*this).inverse_storage);
         ScratchDigits::destroy(&raw mut (*this).divisor);
     }
 
@@ -367,7 +367,7 @@ impl RecursionLevel {
         (*this).is_toplevel = true;
         (*this).next = std::ptr::null_mut::<Self>();
         (*this).divisor = ScratchDigits::new(1, platform);
-        (*this).inverse_storage = UniquePtrStorage::new();
+        (*this).inverse_storage = unique_ptr::<Storage, default_delete<Storage>>::new();
         (*this).inverse = Digits::new();
         WritableDigitReference::assign(&mut RWDigits::index(&raw mut (*this).divisor.base, 0), base_divisor);
     }
@@ -379,12 +379,12 @@ impl RecursionLevel {
         (*this).is_toplevel = true;
         (*this).next = next;
         (*this).divisor = ScratchDigits::new(Digits::len(&raw mut (*next).divisor.base.base).wrapping_mul(2), platform);
-        (*this).inverse_storage = UniquePtrStorage::new();
+        (*this).inverse_storage = unique_ptr::<Storage, default_delete<Storage>>::new();
         (*this).inverse = Digits::new();
         (*next).is_toplevel = false;
         if !((*this).char_count < u32::MAX / 2) {
             print_str(
-                basic_ostream::shl_i32(
+                ostream::shl_i32(
                     print_str(print_str(cerr.p(), c"../../src/bigint/tostring.cc".as_ptr()), c":".as_ptr()),
                     344,
                 ),
@@ -402,10 +402,7 @@ impl RecursionLevel {
     }
 }
 
-impl Destroy<(), (), (), 0, 0, 0> for RecursionLevel {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { RecursionLevel::destroy(this) }
-}
+rt::forward!(RecursionLevel as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 impl RecursionLevel {
     pub unsafe fn create_levels(
@@ -472,7 +469,7 @@ impl RecursionLevel {
             rt::operator_new(size_of::<Storage>()) as *mut Storage,
             Storage::new(inverse_len.wrapping_add(1), platform),
         );
-        UniquePtrStorage::reset::<()>(&raw mut (*this).inverse_storage, inv_storage);
+        unique_ptr::<Storage, default_delete<Storage>>::reset::<()>(&raw mut (*this).inverse_storage, inv_storage);
         let mut inverse_initializer = RWDigits::new(Storage::get(inv_storage), inverse_len.wrapping_add(1));
         let input = Digits::with_src(
             (*this).divisor.base.base,
@@ -492,15 +489,7 @@ impl RecursionLevel {
 
 impl ToStringFormatter {
     pub unsafe fn fast(this: *mut Self) {
-        rt::scoped!(
-            UniquePtrRecursionLevel,
-            recursion_levels = UniquePtrRecursionLevel::with_p(RecursionLevel::create_levels(
-                (*this).chunk_divisor,
-                (*this).chunk_chars,
-                bit_length((*this).digits),
-                (*this).processor
-            ))
-        );
+        rt::scoped!(unique_ptr<RecursionLevel, default_delete<RecursionLevel>>, recursion_levels = unique_ptr::<RecursionLevel, default_delete<RecursionLevel>>::with_p(RecursionLevel::create_levels((*this).chunk_divisor, (*this).chunk_chars, bit_length((*this).digits), (*this).processor)));
         if ProcessorImpl::should_terminate((*this).processor) {
             return;
         }

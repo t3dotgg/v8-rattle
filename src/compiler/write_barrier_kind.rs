@@ -4,9 +4,9 @@
 //
 // From src/compiler/write-barrier-kind.h
 
-use crate::lib::ostream::{basic_ostream, print_str};
-use crate::src::base::address_region::PrintOpcode;
-use crate::src::base::hashing::HashValue;
+use crate::lib::ostream::{ostream, print_str};
+use crate::src::base::hashing::HashValueWithId;
+use crate::src::compiler::operator::PrintOpcode;
 
 /// Write barrier kinds supported by compiler.
 #[repr(u8)]
@@ -27,13 +27,10 @@ pub enum WriteBarrierKind {
 #[inline]
 pub unsafe fn hash_value(kind: WriteBarrierKind) -> usize { kind as usize }
 
-impl HashValue for WriteBarrierKind {
-    #[inline(always)]
-    unsafe fn hash_value(kind: Self) -> usize { hash_value(kind) }
-}
+rt::forward!(WriteBarrierKind as HashValueWithId: hash_value(kind: Self) -> usize = hash_value);
 
 #[inline]
-pub unsafe fn print_write_barrier_kind(os: *mut basic_ostream, kind: WriteBarrierKind) -> *mut basic_ostream {
+pub unsafe fn print_write_barrier_kind(os: *mut ostream, kind: WriteBarrierKind) -> *mut ostream {
     match kind {
         WriteBarrierKind::NoWriteBarrier => print_str(os, c"NoWriteBarrier".as_ptr()),
         WriteBarrierKind::AssertNoWriteBarrier => print_str(os, c"AssertNoWriteBarrier".as_ptr()),
@@ -46,7 +43,4 @@ pub unsafe fn print_write_barrier_kind(os: *mut basic_ostream, kind: WriteBarrie
     }
 }
 
-impl PrintOpcode<WriteBarrierKind> for *mut basic_ostream {
-    #[inline(always)]
-    unsafe fn print_opcode(os: Self, kind: WriteBarrierKind) -> Self { print_write_barrier_kind(os, kind) }
-}
+rt::forward!(*mut ostream as PrintOpcode<WriteBarrierKind>: print_opcode(os: Self, kind: WriteBarrierKind) -> Self = print_write_barrier_kind);

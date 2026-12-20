@@ -506,8 +506,8 @@ pub enum MessageTemplate {
 impl MessageTemplate {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn message_template(number: i32) -> Self {
-        if !matches!(number, 0..=493) {
+    pub const fn from_raw(number: i32) -> Self {
+        if number < Self::None as i32 || number > Self::MessageCount as i32 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -515,6 +515,4 @@ impl MessageTemplate {
 }
 
 #[inline]
-pub unsafe fn message_template_from_int(message_id: i32) -> MessageTemplate {
-    MessageTemplate::message_template(message_id)
-}
+pub unsafe fn message_template_from_int(message_id: i32) -> MessageTemplate { MessageTemplate::from_raw(message_id) }

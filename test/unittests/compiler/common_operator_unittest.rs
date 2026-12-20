@@ -13,10 +13,9 @@ use crate::lib::memory::{
     UniquePtrCommonOperatorTestProjectionTest, UniquePtrCommonOperatorTestReturnTest,
     UniquePtrCommonOperatorTestSelectTest, UniquePtrCommonOperatorTestSwitchTest, allocator, make_unique,
 };
-use crate::lib::ostream::{basic_ostream, print_str};
-use crate::lib::string::basic_string;
-use crate::lib::tuple::{make_tuple_param_generator_move, tuple};
-use crate::src::base::address_region::PrintOpcode;
+use crate::lib::ostream::{ostream, print_str};
+use crate::lib::string::string;
+use crate::lib::tuple::{TupleImplUsize, TupleParamGenerator, make_tuple_move};
 use crate::src::base::flags::Flags;
 use crate::src::base::hashing::{BitEqualToF32, BitEqualToF64};
 use crate::src::base::logging::check;
@@ -34,7 +33,7 @@ use crate::src::compiler::frame_states::{
 };
 use crate::src::compiler::opcodes::{IrOpcode, IrOpcodeValue};
 use crate::src::compiler::operator::{
-    OpEqualTo, OpEqualToF32, OpEqualToF64, OpHash, OpHashF32, OpHashF64, Operator, OperatorProperty, OperatorVtable,
+    OpEqualTo, OpEqualToF32, OpEqualToF64, OpHash, OpHashF32, OpHashF64, Operator, OperatorProperty, PrintOpcode,
     op_parameter,
 };
 use crate::src::compiler::operator_properties::OperatorProperties;
@@ -49,10 +48,10 @@ use crate::test_::unittests::copies::third_party::googletest::src::googletest::i
     cmp_helper_ne_deoptimize_parameters, cmp_helper_ne_frame_state_info, cmp_helper_ne_usize,
 };
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_common_operator_test;
-use crate::test_::unittests::test_utils::{WithDefaultPlatformMixinVtable, WithZoneMixin};
+use crate::test_::unittests::test_utils::TestWithZone;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, ScopedTrace, Test, TestInfo, TestSetupShouldBeSpelledSetUp, UnitTest, WithParamInterface,
-    WithParamInterface_2,
+    WithParamInterfaceVtable,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
@@ -62,11 +61,11 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_pred_
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable, always_false,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl, always_false,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_param_util::{
-    ParamGenerator, ParameterizedTestSuiteInfoVtable, ParameterizedTestSuiteRegistry, TestMetaFactoryBase,
-    TestMetaFactoryVtable, TestParamInfo, default_param_name,
+    ParamGenerator, ParameterizedTestSuiteInfo, ParameterizedTestSuiteRegistry, TestMetaFactory, TestMetaFactoryBase,
+    TestParamInfo, default_param_name,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
 use rt::offset_of;
@@ -88,14 +87,11 @@ pub struct SharedOperator {
     pub control_output_count: i32,
 }
 
-pub unsafe fn print_shared_operator(os: *mut basic_ostream, fop: *const SharedOperator) -> *mut basic_ostream {
+pub unsafe fn print_shared_operator(os: *mut ostream, fop: *const SharedOperator) -> *mut ostream {
     print_str(os, IrOpcode::mnemonic((*fop).opcode))
 }
 
-impl PrintOpcode<*const SharedOperator> for *mut basic_ostream {
-    #[inline(always)]
-    unsafe fn print_opcode(os: Self, fop: *const SharedOperator) -> Self { print_shared_operator(os, fop) }
-}
+rt::forward!(*mut ostream as PrintOpcode<*const SharedOperator>: print_opcode(os: Self, fop: *const SharedOperator) -> Self = print_shared_operator);
 
 pub static SHARED_OPERATORS: rt::Const<[SharedOperator; 7]> = rt::Const::new([
     SharedOperator {
@@ -215,28 +211,24 @@ pub static SHARED_OPERATORS: rt::Const<[SharedOperator; 7]> = rt::Const::new([
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CommonSharedOperatorTest {
-    pub base_with_zone_mixin: WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
-    pub base_with_param_interface: WithParamInterface_2<SharedOperator>,
+    pub base_with_zone_mixin: TestWithZone,
+    pub base_with_param_interface: WithParamInterface<SharedOperator>,
 }
 
 impl CommonSharedOperatorTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::construct(
-            this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
-        );
-        (*this).base_with_param_interface = WithParamInterface_2::<SharedOperator>::new();
-        *(this as *mut *const rt::Table) = &raw const COMMON_SHARED_OPERATOR_TEST_VTABLE.0.0.slots as *const rt::Table;
-        (*this).base_with_param_interface.vptr =
-            &raw const COMMON_SHARED_OPERATOR_TEST_VTABLE.0.1.slots as *const rt::Table;
+        TestWithZone::construct(this as *mut TestWithZone);
+        *rt::base_after::<TestWithZone, _, WithParamInterface<SharedOperator>>(this) =
+            WithParamInterface::<SharedOperator>::new();
+        *(this as *mut *const rt::Table) = rt::table!(COMMON_SHARED_OPERATOR_TEST_VTABLE);
+        (*this).base_with_param_interface.vptr = rt::table!(COMMON_SHARED_OPERATOR_TEST_VTABLE, 1);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithParamInterface_2::<SharedOperator>::destroy(&raw mut (*this).base_with_param_interface);
-        WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::destroy(
-            this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
-        );
+        WithParamInterface::<SharedOperator>::destroy(rt::base_after::<TestWithZone, _, _>(this));
+        TestWithZone::destroy(this as *mut TestWithZone);
     }
 }
 
@@ -253,7 +245,7 @@ pub struct CommonSharedOperatorTestVtable {
 
 pub static COMMON_SHARED_OPERATOR_TEST_VTABLE: rt::Const<(
     rt::VTable<CommonSharedOperatorTestVtable>,
-    rt::VTable<WithParamInterface<SharedOperator>>,
+    rt::VTable<WithParamInterfaceVtable<SharedOperator>>,
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
@@ -273,7 +265,7 @@ pub static COMMON_SHARED_OPERATOR_TEST_VTABLE: rt::Const<(
     rt::VTable {
         offset_to_top: -(offset_of!(CommonSharedOperatorTest, base_with_param_interface) as isize),
         type_info: std::ptr::null(),
-        slots: WithParamInterface::<SharedOperator> {
+        slots: WithParamInterfaceVtable::<SharedOperator> {
             destroy: |p0| unsafe {
                 CommonSharedOperatorTest::destroy(
                     (p0 as *mut u8).sub(offset_of!(CommonSharedOperatorTest, base_with_param_interface))
@@ -303,17 +295,9 @@ pub struct CommonSharedOperatorTestInstancesAreGloballySharedTest {
 
 impl CommonSharedOperatorTestInstancesAreGloballySharedTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let sop = WithParamInterface_2::<SharedOperator>::get_param();
-        rt::local!(
-            common1 = CommonOperatorBuilder::construct(WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>
-            ))
-        );
-        rt::local!(
-            common2 = CommonOperatorBuilder::construct(WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>
-            ))
-        );
+        let sop = WithParamInterface::<SharedOperator>::get_param();
+        rt::local!(common1 = CommonOperatorBuilder::construct(TestWithZone::zone(this as *mut TestWithZone)));
+        rt::local!(common2 = CommonOperatorBuilder::construct(TestWithZone::zone(this as *mut TestWithZone)));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::compare::<*const Operator, *const Operator>(
@@ -360,63 +344,37 @@ impl CommonSharedOperatorTestInstancesAreGloballySharedTest {
 
     #[inline]
     pub unsafe fn add_to_registry() -> i32 {
-        {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, basic_string<i8>);
-            rt::temp!(t_5, CodeLocation);
-            ParameterizedTestSuiteInfoVtable::<CommonSharedOperatorTest, SharedOperator>::add_test_pattern(
-                ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_common_shared_operator_test(
-                    UnitTest::parameterized_test_registry(UnitTest::get_instance()),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t.p(),
-                            c"CommonSharedOperatorTest".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t.live()
-                    },
-                    {
-                        CodeLocation::construct(
-                            t_2.p(),
-                            {
-                                <basic_string<i8>>::construct_with_s(
-                                    t_3.p(),
-                                    c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                t_3.live()
-                            },
-                            68,
-                        );
-                        t_2.live()
-                    },
-                ),
-                c"CommonSharedOperatorTest".as_ptr(),
-                c"InstancesAreGloballyShared".as_ptr(),
-                rt::new_at(
-                    rt::operator_new(size_of::<TestMetaFactoryVtable<Self, SharedOperator>>())
-                        as *mut TestMetaFactoryVtable<Self, SharedOperator>,
-                    TestMetaFactoryVtable::<Self, SharedOperator>::new(),
-                ) as *mut TestMetaFactoryBase<SharedOperator>,
-                {
-                    CodeLocation::construct(
-                        t_5.p(),
-                        {
-                            <basic_string<i8>>::construct_with_s(
-                                t_4.p(),
-                                c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_4.live()
-                        },
-                        68,
-                    );
-                    t_5.live()
-                },
-            );
-        }
+        ParameterizedTestSuiteInfo::<CommonSharedOperatorTest, SharedOperator>::add_test_pattern(
+            ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_common_shared_operator_test(
+                UnitTest::parameterized_test_registry(UnitTest::get_instance()),
+                &mut rt::scoped(string::with_s(c"CommonSharedOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &mut rt::scoped(CodeLocation::new(
+                    &mut rt::scoped(string::with_s(
+                        c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
+                        rt::zeroed!(allocator<i8>),
+                    ))
+                    .0,
+                    68,
+                ))
+                .0,
+            ),
+            c"CommonSharedOperatorTest".as_ptr(),
+            c"InstancesAreGloballyShared".as_ptr(),
+            rt::new_at(
+                rt::operator_new(size_of::<TestMetaFactory<Self, SharedOperator>>())
+                    as *mut TestMetaFactory<Self, SharedOperator>,
+                TestMetaFactory::<Self, SharedOperator>::new(),
+            ) as *mut TestMetaFactoryBase<SharedOperator>,
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                68,
+            ))
+            .0,
+        );
         0
     }
 
@@ -424,11 +382,9 @@ impl CommonSharedOperatorTestInstancesAreGloballySharedTest {
     pub unsafe fn construct(this: *mut Self) {
         CommonSharedOperatorTest::construct(this as *mut CommonSharedOperatorTest);
         *(this as *mut *const rt::Table) =
-            &raw const COMMON_SHARED_OPERATOR_TEST_INSTANCES_ARE_GLOBALLY_SHARED_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(COMMON_SHARED_OPERATOR_TEST_INSTANCES_ARE_GLOBALLY_SHARED_TEST_VTABLE);
         (*this).base.base_with_param_interface.vptr =
-            &raw const COMMON_SHARED_OPERATOR_TEST_INSTANCES_ARE_GLOBALLY_SHARED_TEST_VTABLE.0.1.slots
-                as *const rt::Table;
+            rt::table!(COMMON_SHARED_OPERATOR_TEST_INSTANCES_ARE_GLOBALLY_SHARED_TEST_VTABLE, 1);
     }
 }
 
@@ -446,7 +402,7 @@ pub struct CommonSharedOperatorTestInstancesAreGloballySharedTestVtable {
 
 pub static COMMON_SHARED_OPERATOR_TEST_INSTANCES_ARE_GLOBALLY_SHARED_TEST_VTABLE: rt::Const<(
     rt::VTable<CommonSharedOperatorTestInstancesAreGloballySharedTestVtable>,
-    rt::VTable<WithParamInterface<SharedOperator>>,
+    rt::VTable<WithParamInterfaceVtable<SharedOperator>>,
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
@@ -469,7 +425,7 @@ pub static COMMON_SHARED_OPERATOR_TEST_INSTANCES_ARE_GLOBALLY_SHARED_TEST_VTABLE
             base.base_with_param_interface
         ) as isize),
         type_info: std::ptr::null(),
-        slots: WithParamInterface::<SharedOperator> {
+        slots: WithParamInterfaceVtable::<SharedOperator> {
             destroy: |p0| unsafe {
                 CommonSharedOperatorTestInstancesAreGloballySharedTest::destroy((p0 as *mut u8).sub(offset_of!(
                     CommonSharedOperatorTestInstancesAreGloballySharedTest,
@@ -501,12 +457,8 @@ pub struct CommonSharedOperatorTestNumberOfInputsAndOutputsTest {
 
 impl CommonSharedOperatorTestNumberOfInputsAndOutputsTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(
-            common = CommonOperatorBuilder::construct(WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>
-            ))
-        );
-        let sop = WithParamInterface_2::<SharedOperator>::get_param();
+        rt::local!(common = CommonOperatorBuilder::construct(TestWithZone::zone(this as *mut TestWithZone)));
+        let sop = WithParamInterface::<SharedOperator>::get_param();
         let op: *const Operator =
             (*sop).constructor.get::<unsafe fn(*mut CommonOperatorBuilder) -> *const Operator, _>(common)(
                 (*sop).constructor.adjust(common),
@@ -720,63 +672,37 @@ impl CommonSharedOperatorTestNumberOfInputsAndOutputsTest {
 
     #[inline]
     pub unsafe fn add_to_registry() -> i32 {
-        {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, basic_string<i8>);
-            rt::temp!(t_5, CodeLocation);
-            ParameterizedTestSuiteInfoVtable::<CommonSharedOperatorTest, SharedOperator>::add_test_pattern(
-                ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_common_shared_operator_test(
-                    UnitTest::parameterized_test_registry(UnitTest::get_instance()),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t.p(),
-                            c"CommonSharedOperatorTest".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t.live()
-                    },
-                    {
-                        CodeLocation::construct(
-                            t_2.p(),
-                            {
-                                <basic_string<i8>>::construct_with_s(
-                                    t_3.p(),
-                                    c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                t_3.live()
-                            },
-                            76,
-                        );
-                        t_2.live()
-                    },
-                ),
-                c"CommonSharedOperatorTest".as_ptr(),
-                c"NumberOfInputsAndOutputs".as_ptr(),
-                rt::new_at(
-                    rt::operator_new(size_of::<TestMetaFactoryVtable<Self, SharedOperator>>())
-                        as *mut TestMetaFactoryVtable<Self, SharedOperator>,
-                    TestMetaFactoryVtable::<Self, SharedOperator>::new(),
-                ) as *mut TestMetaFactoryBase<SharedOperator>,
-                {
-                    CodeLocation::construct(
-                        t_5.p(),
-                        {
-                            <basic_string<i8>>::construct_with_s(
-                                t_4.p(),
-                                c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_4.live()
-                        },
-                        76,
-                    );
-                    t_5.live()
-                },
-            );
-        }
+        ParameterizedTestSuiteInfo::<CommonSharedOperatorTest, SharedOperator>::add_test_pattern(
+            ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_common_shared_operator_test(
+                UnitTest::parameterized_test_registry(UnitTest::get_instance()),
+                &mut rt::scoped(string::with_s(c"CommonSharedOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &mut rt::scoped(CodeLocation::new(
+                    &mut rt::scoped(string::with_s(
+                        c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
+                        rt::zeroed!(allocator<i8>),
+                    ))
+                    .0,
+                    76,
+                ))
+                .0,
+            ),
+            c"CommonSharedOperatorTest".as_ptr(),
+            c"NumberOfInputsAndOutputs".as_ptr(),
+            rt::new_at(
+                rt::operator_new(size_of::<TestMetaFactory<Self, SharedOperator>>())
+                    as *mut TestMetaFactory<Self, SharedOperator>,
+                TestMetaFactory::<Self, SharedOperator>::new(),
+            ) as *mut TestMetaFactoryBase<SharedOperator>,
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                76,
+            ))
+            .0,
+        );
         0
     }
 
@@ -784,11 +710,9 @@ impl CommonSharedOperatorTestNumberOfInputsAndOutputsTest {
     pub unsafe fn construct(this: *mut Self) {
         CommonSharedOperatorTest::construct(this as *mut CommonSharedOperatorTest);
         *(this as *mut *const rt::Table) =
-            &raw const COMMON_SHARED_OPERATOR_TEST_NUMBER_OF_INPUTS_AND_OUTPUTS_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(COMMON_SHARED_OPERATOR_TEST_NUMBER_OF_INPUTS_AND_OUTPUTS_TEST_VTABLE);
         (*this).base.base_with_param_interface.vptr =
-            &raw const COMMON_SHARED_OPERATOR_TEST_NUMBER_OF_INPUTS_AND_OUTPUTS_TEST_VTABLE.0.1.slots
-                as *const rt::Table;
+            rt::table!(COMMON_SHARED_OPERATOR_TEST_NUMBER_OF_INPUTS_AND_OUTPUTS_TEST_VTABLE, 1);
     }
 }
 
@@ -806,7 +730,7 @@ pub struct CommonSharedOperatorTestNumberOfInputsAndOutputsTestVtable {
 
 pub static COMMON_SHARED_OPERATOR_TEST_NUMBER_OF_INPUTS_AND_OUTPUTS_TEST_VTABLE: rt::Const<(
     rt::VTable<CommonSharedOperatorTestNumberOfInputsAndOutputsTestVtable>,
-    rt::VTable<WithParamInterface<SharedOperator>>,
+    rt::VTable<WithParamInterfaceVtable<SharedOperator>>,
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
@@ -829,7 +753,7 @@ pub static COMMON_SHARED_OPERATOR_TEST_NUMBER_OF_INPUTS_AND_OUTPUTS_TEST_VTABLE:
             base.base_with_param_interface
         ) as isize),
         type_info: std::ptr::null(),
-        slots: WithParamInterface::<SharedOperator> {
+        slots: WithParamInterfaceVtable::<SharedOperator> {
             destroy: |p0| unsafe {
                 CommonSharedOperatorTestNumberOfInputsAndOutputsTest::destroy((p0 as *mut u8).sub(offset_of!(
                     CommonSharedOperatorTestNumberOfInputsAndOutputsTest,
@@ -861,12 +785,8 @@ pub struct CommonSharedOperatorTestOpcodeIsCorrectTest {
 
 impl CommonSharedOperatorTestOpcodeIsCorrectTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(
-            common = CommonOperatorBuilder::construct(WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>
-            ))
-        );
-        let sop = WithParamInterface_2::<SharedOperator>::get_param();
+        rt::local!(common = CommonOperatorBuilder::construct(TestWithZone::zone(this as *mut TestWithZone)));
+        let sop = WithParamInterface::<SharedOperator>::get_param();
         let op: *const Operator =
             (*sop).constructor.get::<unsafe fn(*mut CommonOperatorBuilder) -> *const Operator, _>(common)(
                 (*sop).constructor.adjust(common),
@@ -915,73 +835,46 @@ impl CommonSharedOperatorTestOpcodeIsCorrectTest {
 
     #[inline]
     pub unsafe fn add_to_registry() -> i32 {
-        {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, basic_string<i8>);
-            rt::temp!(t_5, CodeLocation);
-            ParameterizedTestSuiteInfoVtable::<CommonSharedOperatorTest, SharedOperator>::add_test_pattern(
-                ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_common_shared_operator_test(
-                    UnitTest::parameterized_test_registry(UnitTest::get_instance()),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t.p(),
-                            c"CommonSharedOperatorTest".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t.live()
-                    },
-                    {
-                        CodeLocation::construct(
-                            t_2.p(),
-                            {
-                                <basic_string<i8>>::construct_with_s(
-                                    t_3.p(),
-                                    c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                t_3.live()
-                            },
-                            94,
-                        );
-                        t_2.live()
-                    },
-                ),
-                c"CommonSharedOperatorTest".as_ptr(),
-                c"OpcodeIsCorrect".as_ptr(),
-                rt::new_at(
-                    rt::operator_new(size_of::<TestMetaFactoryVtable<Self, SharedOperator>>())
-                        as *mut TestMetaFactoryVtable<Self, SharedOperator>,
-                    TestMetaFactoryVtable::<Self, SharedOperator>::new(),
-                ) as *mut TestMetaFactoryBase<SharedOperator>,
-                {
-                    CodeLocation::construct(
-                        t_5.p(),
-                        {
-                            <basic_string<i8>>::construct_with_s(
-                                t_4.p(),
-                                c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_4.live()
-                        },
-                        94,
-                    );
-                    t_5.live()
-                },
-            );
-        }
+        ParameterizedTestSuiteInfo::<CommonSharedOperatorTest, SharedOperator>::add_test_pattern(
+            ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_common_shared_operator_test(
+                UnitTest::parameterized_test_registry(UnitTest::get_instance()),
+                &mut rt::scoped(string::with_s(c"CommonSharedOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &mut rt::scoped(CodeLocation::new(
+                    &mut rt::scoped(string::with_s(
+                        c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
+                        rt::zeroed!(allocator<i8>),
+                    ))
+                    .0,
+                    94,
+                ))
+                .0,
+            ),
+            c"CommonSharedOperatorTest".as_ptr(),
+            c"OpcodeIsCorrect".as_ptr(),
+            rt::new_at(
+                rt::operator_new(size_of::<TestMetaFactory<Self, SharedOperator>>())
+                    as *mut TestMetaFactory<Self, SharedOperator>,
+                TestMetaFactory::<Self, SharedOperator>::new(),
+            ) as *mut TestMetaFactoryBase<SharedOperator>,
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                94,
+            ))
+            .0,
+        );
         0
     }
 
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         CommonSharedOperatorTest::construct(this as *mut CommonSharedOperatorTest);
-        *(this as *mut *const rt::Table) =
-            &raw const COMMON_SHARED_OPERATOR_TEST_OPCODE_IS_CORRECT_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(COMMON_SHARED_OPERATOR_TEST_OPCODE_IS_CORRECT_TEST_VTABLE);
         (*this).base.base_with_param_interface.vptr =
-            &raw const COMMON_SHARED_OPERATOR_TEST_OPCODE_IS_CORRECT_TEST_VTABLE.0.1.slots as *const rt::Table;
+            rt::table!(COMMON_SHARED_OPERATOR_TEST_OPCODE_IS_CORRECT_TEST_VTABLE, 1);
     }
 }
 
@@ -998,7 +891,7 @@ pub struct CommonSharedOperatorTestOpcodeIsCorrectTestVtable {
 
 pub static COMMON_SHARED_OPERATOR_TEST_OPCODE_IS_CORRECT_TEST_VTABLE: rt::Const<(
     rt::VTable<CommonSharedOperatorTestOpcodeIsCorrectTestVtable>,
-    rt::VTable<WithParamInterface<SharedOperator>>,
+    rt::VTable<WithParamInterfaceVtable<SharedOperator>>,
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
@@ -1019,7 +912,7 @@ pub static COMMON_SHARED_OPERATOR_TEST_OPCODE_IS_CORRECT_TEST_VTABLE: rt::Const<
         offset_to_top: -(offset_of!(CommonSharedOperatorTestOpcodeIsCorrectTest, base.base_with_param_interface)
             as isize),
         type_info: std::ptr::null(),
-        slots: WithParamInterface::<SharedOperator> {
+        slots: WithParamInterfaceVtable::<SharedOperator> {
             destroy: |p0| unsafe {
                 CommonSharedOperatorTestOpcodeIsCorrectTest::destroy(
                     (p0 as *mut u8)
@@ -1052,12 +945,8 @@ pub struct CommonSharedOperatorTestPropertiesTest {
 
 impl CommonSharedOperatorTestPropertiesTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(
-            common = CommonOperatorBuilder::construct(WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>
-            ))
-        );
-        let sop = WithParamInterface_2::<SharedOperator>::get_param();
+        rt::local!(common = CommonOperatorBuilder::construct(TestWithZone::zone(this as *mut TestWithZone)));
+        let sop = WithParamInterface::<SharedOperator>::get_param();
         let op: *const Operator =
             (*sop).constructor.get::<unsafe fn(*mut CommonOperatorBuilder) -> *const Operator, _>(common)(
                 (*sop).constructor.adjust(common),
@@ -1105,73 +994,45 @@ impl CommonSharedOperatorTestPropertiesTest {
 
     #[inline]
     pub unsafe fn add_to_registry() -> i32 {
-        {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, basic_string<i8>);
-            rt::temp!(t_5, CodeLocation);
-            ParameterizedTestSuiteInfoVtable::<CommonSharedOperatorTest, SharedOperator>::add_test_pattern(
-                ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_common_shared_operator_test(
-                    UnitTest::parameterized_test_registry(UnitTest::get_instance()),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t.p(),
-                            c"CommonSharedOperatorTest".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t.live()
-                    },
-                    {
-                        CodeLocation::construct(
-                            t_2.p(),
-                            {
-                                <basic_string<i8>>::construct_with_s(
-                                    t_3.p(),
-                                    c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                t_3.live()
-                            },
-                            102,
-                        );
-                        t_2.live()
-                    },
-                ),
-                c"CommonSharedOperatorTest".as_ptr(),
-                c"Properties".as_ptr(),
-                rt::new_at(
-                    rt::operator_new(size_of::<TestMetaFactoryVtable<Self, SharedOperator>>())
-                        as *mut TestMetaFactoryVtable<Self, SharedOperator>,
-                    TestMetaFactoryVtable::<Self, SharedOperator>::new(),
-                ) as *mut TestMetaFactoryBase<SharedOperator>,
-                {
-                    CodeLocation::construct(
-                        t_5.p(),
-                        {
-                            <basic_string<i8>>::construct_with_s(
-                                t_4.p(),
-                                c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_4.live()
-                        },
-                        102,
-                    );
-                    t_5.live()
-                },
-            );
-        }
+        ParameterizedTestSuiteInfo::<CommonSharedOperatorTest, SharedOperator>::add_test_pattern(
+            ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_common_shared_operator_test(
+                UnitTest::parameterized_test_registry(UnitTest::get_instance()),
+                &mut rt::scoped(string::with_s(c"CommonSharedOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &mut rt::scoped(CodeLocation::new(
+                    &mut rt::scoped(string::with_s(
+                        c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
+                        rt::zeroed!(allocator<i8>),
+                    ))
+                    .0,
+                    102,
+                ))
+                .0,
+            ),
+            c"CommonSharedOperatorTest".as_ptr(),
+            c"Properties".as_ptr(),
+            rt::new_at(
+                rt::operator_new(size_of::<TestMetaFactory<Self, SharedOperator>>())
+                    as *mut TestMetaFactory<Self, SharedOperator>,
+                TestMetaFactory::<Self, SharedOperator>::new(),
+            ) as *mut TestMetaFactoryBase<SharedOperator>,
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                102,
+            ))
+            .0,
+        );
         0
     }
 
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         CommonSharedOperatorTest::construct(this as *mut CommonSharedOperatorTest);
-        *(this as *mut *const rt::Table) =
-            &raw const COMMON_SHARED_OPERATOR_TEST_PROPERTIES_TEST_VTABLE.0.0.slots as *const rt::Table;
-        (*this).base.base_with_param_interface.vptr =
-            &raw const COMMON_SHARED_OPERATOR_TEST_PROPERTIES_TEST_VTABLE.0.1.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(COMMON_SHARED_OPERATOR_TEST_PROPERTIES_TEST_VTABLE);
+        (*this).base.base_with_param_interface.vptr = rt::table!(COMMON_SHARED_OPERATOR_TEST_PROPERTIES_TEST_VTABLE, 1);
     }
 }
 
@@ -1188,7 +1049,7 @@ pub struct CommonSharedOperatorTestPropertiesTestVtable {
 
 pub static COMMON_SHARED_OPERATOR_TEST_PROPERTIES_TEST_VTABLE: rt::Const<(
     rt::VTable<CommonSharedOperatorTestPropertiesTestVtable>,
-    rt::VTable<WithParamInterface<SharedOperator>>,
+    rt::VTable<WithParamInterfaceVtable<SharedOperator>>,
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
@@ -1208,7 +1069,7 @@ pub static COMMON_SHARED_OPERATOR_TEST_PROPERTIES_TEST_VTABLE: rt::Const<(
     rt::VTable {
         offset_to_top: -(offset_of!(CommonSharedOperatorTestPropertiesTest, base.base_with_param_interface) as isize),
         type_info: std::ptr::null(),
-        slots: WithParamInterface::<SharedOperator> {
+        slots: WithParamInterfaceVtable::<SharedOperator> {
             destroy: |p0| unsafe {
                 CommonSharedOperatorTestPropertiesTest::destroy(
                     (p0 as *mut u8)
@@ -1234,15 +1095,18 @@ pub static COMMON_SHARED_OPERATOR_TEST_PROPERTIES_TEST_VTABLE: rt::Const<(
 ));
 
 pub unsafe fn gtest_common_operator_test_common_shared_operator_test_eval_generate_name_(
-    ret: *mut basic_string<i8>,
+    ret: *mut string,
     info: *const TestParamInfo<SharedOperator>,
 ) {
     if always_false() {
-        let mut t = rt::room!(tuple<ParamGenerator<SharedOperator>>);
+        let mut t = rt::room!(TupleParamGenerator<TupleImplUsize<ParamGenerator<SharedOperator>>>);
         {
             rt::temp!(t_2, ParamGenerator<SharedOperator>);
             values_in::<SharedOperator, 7>(t_2.p(), SHARED_OPERATORS.p());
-            make_tuple_param_generator_move::<SharedOperator>(&raw mut t, t_2.live());
+            make_tuple_move::<
+                TupleParamGenerator<TupleImplUsize<ParamGenerator<SharedOperator>>>,
+                ParamGenerator<SharedOperator>,
+            >(&raw mut t, t_2.live());
         }
         let _t = rt::guard(&raw mut t);
     }
@@ -1259,45 +1123,21 @@ pub static GTEST_COMMON_OPERATOR_TEST_COMMON_SHARED_OPERATOR_TEST_DUMMY: rt::Glo
 
 pub unsafe fn start_gtest_common_operator_test_common_shared_operator_test_dummy() {
     *GTEST_COMMON_OPERATOR_TEST_COMMON_SHARED_OPERATOR_TEST_DUMMY.p() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, basic_string<i8>);
-        ParameterizedTestSuiteInfoVtable::<CommonSharedOperatorTest, SharedOperator>::add_test_suite_instantiation(
+        ParameterizedTestSuiteInfo::<CommonSharedOperatorTest, SharedOperator>::add_test_suite_instantiation(
             ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_common_shared_operator_test(
                 UnitTest::parameterized_test_registry(UnitTest::get_instance()),
-                {
-                    <basic_string<i8>>::construct_with_s(
-                        t.p(),
-                        c"CommonSharedOperatorTest".as_ptr(),
+                &mut rt::scoped(string::with_s(c"CommonSharedOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &mut rt::scoped(CodeLocation::new(
+                    &mut rt::scoped(string::with_s(
+                        c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
                         rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                },
-                {
-                    CodeLocation::construct(
-                        t_2.p(),
-                        {
-                            <basic_string<i8>>::construct_with_s(
-                                t_3.p(),
-                                c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_3.live()
-                        },
-                        110,
-                    );
-                    t_2.live()
-                },
+                    ))
+                    .0,
+                    110,
+                ))
+                .0,
             ),
-            {
-                <basic_string<i8>>::construct_with_s(
-                    t_4.p(),
-                    c"CommonOperatorTest".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                );
-                t_4.live()
-            },
+            &mut rt::scoped(string::with_s(c"CommonOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             Some(gtest_common_operator_test_common_shared_operator_test_eval_generator_),
             Some(gtest_common_operator_test_common_shared_operator_test_eval_generate_name_),
             c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
@@ -1312,31 +1152,20 @@ pub unsafe fn start_gtest_common_operator_test_common_shared_operator_test_dummy
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CommonOperatorTest {
-    pub base: WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
+    pub base: TestWithZone,
     pub common: CommonOperatorBuilder,
 }
 
 impl CommonOperatorTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::construct(
-            this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
-        );
-        *(this as *mut *const rt::Table) = &raw const COMMON_OPERATOR_TEST_VTABLE.0.0.slots as *const rt::Table;
-        CommonOperatorBuilder::construct(
-            &raw mut (*this).common,
-            WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
-            ),
-        );
+        TestWithZone::construct(this as *mut TestWithZone);
+        *(this as *mut *const rt::Table) = rt::table!(COMMON_OPERATOR_TEST_VTABLE);
+        CommonOperatorBuilder::construct(&raw mut (*this).common, TestWithZone::zone(this as *mut TestWithZone));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::destroy(
-            this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
-        );
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithZone::destroy(this as *mut TestWithZone); }
 
     #[inline]
     pub unsafe fn common(this: *mut Self) -> *mut CommonOperatorBuilder { &raw mut (*this).common }
@@ -1789,58 +1618,48 @@ impl CommonOperatorTestEndTest {
 pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
-    *TEST_INFO.start() =
-        {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, UniquePtrCommonOperatorTestEndTest);
-            <basic_string<i8>>::construct_with_s(t.p(), c"CommonOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
-            make_and_register_test_info(
-                t.live(),
-                c"End".as_ptr(),
-                std::ptr::null::<i8>(),
-                std::ptr::null::<i8>(),
-                {
-                    CodeLocation::construct(
-                        t_2.p(),
-                        {
-                            <basic_string<i8>>::construct_with_s(
-                                t_3.p(),
-                                c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_3.live()
-                        },
-                        171,
-                    );
-                    t_2.live()
-                },
-                get_type_id_common_operator_test(),
-                SuiteApiResolver::<CommonOperatorTest>::get_set_up_case_or_suite(
+    *TEST_INFO.start() = {
+        make_and_register_test_info(
+            &mut rt::scoped(string::with_s(c"CommonOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            c"End".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
                     c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
-                    171,
-                ),
-                SuiteApiResolver::<CommonOperatorTest>::get_tear_down_case_or_suite(
-                    c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
-                    171,
-                ),
-                UniquePtrCommonOperatorTestEndTest::release({
-                    *t_4.p() = make_unique::<TestFactoryImplVtable<CommonOperatorTestEndTest>>(
-                        TestFactoryImplVtable::<CommonOperatorTestEndTest>::new_common_operator_test_end_test(),
-                    );
-                    t_4.live()
-                }) as *mut TestFactoryBase,
-            )
-        };
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                171,
+            ))
+            .0,
+            get_type_id_common_operator_test(),
+            SuiteApiResolver::<CommonOperatorTest>::get_set_up_case_or_suite(
+                c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
+                171,
+            ),
+            SuiteApiResolver::<CommonOperatorTest>::get_tear_down_case_or_suite(
+                c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
+                171,
+            ),
+            UniquePtrCommonOperatorTestEndTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<CommonOperatorTestEndTest>,
+                    UniquePtrCommonOperatorTestEndTest,
+                >(
+                    TestFactoryImpl::<CommonOperatorTestEndTest>::new_common_operator_test_end_test()
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
+        )
+    };
 }
 
 impl CommonOperatorTestEndTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         CommonOperatorTest::construct(this as *mut CommonOperatorTest);
-        *(this as *mut *const rt::Table) =
-            &raw const COMMON_OPERATOR_TEST_END_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(COMMON_OPERATOR_TEST_END_TEST_VTABLE);
     }
 
     #[inline]
@@ -2170,31 +1989,20 @@ pub static COMMON_OPERATOR_TEST_RETURN_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_common_operator_test_return_test_test_info() {
     *COMMON_OPERATOR_TEST_RETURN_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrCommonOperatorTestReturnTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"CommonOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"CommonOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Return".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    188,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                188,
+            ))
+            .0,
             get_type_id_common_operator_test(),
             SuiteApiResolver::<CommonOperatorTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
@@ -2204,12 +2012,15 @@ pub unsafe fn start_common_operator_test_return_test_test_info() {
                 c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
                 188,
             ),
-            UniquePtrCommonOperatorTestReturnTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<CommonOperatorTestReturnTest>>(
-                    TestFactoryImplVtable::<CommonOperatorTestReturnTest>::new_common_operator_test_return_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrCommonOperatorTestReturnTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<CommonOperatorTestReturnTest>,
+                    UniquePtrCommonOperatorTestReturnTest,
+                >(
+                    TestFactoryImpl::<CommonOperatorTestReturnTest>::new_common_operator_test_return_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -2218,8 +2029,7 @@ impl CommonOperatorTestReturnTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         CommonOperatorTest::construct(this as *mut CommonOperatorTest);
-        *(this as *mut *const rt::Table) =
-            &raw const COMMON_OPERATOR_TEST_RETURN_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(COMMON_OPERATOR_TEST_RETURN_TEST_VTABLE);
     }
 
     #[inline]
@@ -2273,7 +2083,7 @@ impl CommonOperatorTestBranchTest {
                             gtest_trace,
                             c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
                             205,
-                            Message::shl_3::<BranchHint>(
+                            Message::shl_2::<BranchHint>(
                                 Message::shl_i8_array::<4>(
                                     Message::shl_i8_array::<5>(
                                         {
@@ -2577,31 +2387,20 @@ pub static COMMON_OPERATOR_TEST_BRANCH_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_common_operator_test_branch_test_test_info() {
     *COMMON_OPERATOR_TEST_BRANCH_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrCommonOperatorTestBranchTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"CommonOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"CommonOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Branch".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    204,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                204,
+            ))
+            .0,
             get_type_id_common_operator_test(),
             SuiteApiResolver::<CommonOperatorTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
@@ -2611,12 +2410,15 @@ pub unsafe fn start_common_operator_test_branch_test_test_info() {
                 c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
                 204,
             ),
-            UniquePtrCommonOperatorTestBranchTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<CommonOperatorTestBranchTest>>(
-                    TestFactoryImplVtable::<CommonOperatorTestBranchTest>::new_common_operator_test_branch_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrCommonOperatorTestBranchTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<CommonOperatorTestBranchTest>,
+                    UniquePtrCommonOperatorTestBranchTest,
+                >(
+                    TestFactoryImpl::<CommonOperatorTestBranchTest>::new_common_operator_test_branch_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -2625,8 +2427,7 @@ impl CommonOperatorTestBranchTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         CommonOperatorTest::construct(this as *mut CommonOperatorTest);
-        *(this as *mut *const rt::Table) =
-            &raw const COMMON_OPERATOR_TEST_BRANCH_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(COMMON_OPERATOR_TEST_BRANCH_TEST_VTABLE);
     }
 
     #[inline]
@@ -2956,31 +2757,20 @@ pub static COMMON_OPERATOR_TEST_SWITCH_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_common_operator_test_switch_test_test_info() {
     *COMMON_OPERATOR_TEST_SWITCH_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrCommonOperatorTestSwitchTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"CommonOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"CommonOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Switch".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    221,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                221,
+            ))
+            .0,
             get_type_id_common_operator_test(),
             SuiteApiResolver::<CommonOperatorTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
@@ -2990,12 +2780,15 @@ pub unsafe fn start_common_operator_test_switch_test_test_info() {
                 c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
                 221,
             ),
-            UniquePtrCommonOperatorTestSwitchTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<CommonOperatorTestSwitchTest>>(
-                    TestFactoryImplVtable::<CommonOperatorTestSwitchTest>::new_common_operator_test_switch_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrCommonOperatorTestSwitchTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<CommonOperatorTestSwitchTest>,
+                    UniquePtrCommonOperatorTestSwitchTest,
+                >(
+                    TestFactoryImpl::<CommonOperatorTestSwitchTest>::new_common_operator_test_switch_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -3004,8 +2797,7 @@ impl CommonOperatorTestSwitchTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         CommonOperatorTest::construct(this as *mut CommonOperatorTest);
-        *(this as *mut *const rt::Table) =
-            &raw const COMMON_OPERATOR_TEST_SWITCH_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(COMMON_OPERATOR_TEST_SWITCH_TEST_VTABLE);
     }
 
     #[inline]
@@ -3168,7 +2960,7 @@ impl CommonOperatorTestIfValueTest {
                                         }
                                         {
                                             let mut gtest_ar = rt::room!(AssertionResult);
-                                            EqHelper::compare_6::<IfValueParameters>(
+                                            EqHelper::compare_if_value_parameters(
                                                 &raw mut gtest_ar,
                                                 c"IfValueParameters(value, order)".as_ptr(),
                                                 c"IfValueParametersOf(op)".as_ptr(),
@@ -3429,31 +3221,20 @@ pub static COMMON_OPERATOR_TEST_IF_VALUE_TEST_TEST_INFO: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_common_operator_test_if_value_test_test_info() {
     *COMMON_OPERATOR_TEST_IF_VALUE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrCommonOperatorTestIfValueTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"CommonOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"CommonOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"IfValue".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    237,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                237,
+            ))
+            .0,
             get_type_id_common_operator_test(),
             SuiteApiResolver::<CommonOperatorTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
@@ -3463,12 +3244,15 @@ pub unsafe fn start_common_operator_test_if_value_test_test_info() {
                 c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
                 237,
             ),
-            UniquePtrCommonOperatorTestIfValueTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<CommonOperatorTestIfValueTest>>(
-                    TestFactoryImplVtable::<CommonOperatorTestIfValueTest>::new_common_operator_test_if_value_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrCommonOperatorTestIfValueTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<CommonOperatorTestIfValueTest>,
+                    UniquePtrCommonOperatorTestIfValueTest,
+                >(
+                    TestFactoryImpl::<CommonOperatorTestIfValueTest>::new_common_operator_test_if_value_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -3477,8 +3261,7 @@ impl CommonOperatorTestIfValueTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         CommonOperatorTest::construct(this as *mut CommonOperatorTest);
-        *(this as *mut *const rt::Table) =
-            &raw const COMMON_OPERATOR_TEST_IF_VALUE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(COMMON_OPERATOR_TEST_IF_VALUE_TEST_VTABLE);
     }
 
     #[inline]
@@ -3532,7 +3315,7 @@ impl CommonOperatorTestSelectTest {
                             gtest_trace,
                             c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
                             270,
-                            Message::shl_3::<MachineRepresentation>(
+                            Message::shl_2::<MachineRepresentation>(
                                 Message::shl_i8_array::<4>(
                                     Message::shl_i8_array::<4>(
                                         {
@@ -3560,7 +3343,7 @@ impl CommonOperatorTestSelectTest {
                                             gtest_trace_2,
                                             c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
                                             271,
-                                            Message::shl_3::<BranchHint>(
+                                            Message::shl_2::<BranchHint>(
                                                 Message::shl_i8_array::<4>(
                                                     Message::shl_i8_array::<5>(
                                                         {
@@ -3908,31 +3691,20 @@ pub static COMMON_OPERATOR_TEST_SELECT_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_common_operator_test_select_test_test_info() {
     *COMMON_OPERATOR_TEST_SELECT_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrCommonOperatorTestSelectTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"CommonOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"CommonOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Select".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    262,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                262,
+            ))
+            .0,
             get_type_id_common_operator_test(),
             SuiteApiResolver::<CommonOperatorTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
@@ -3942,12 +3714,15 @@ pub unsafe fn start_common_operator_test_select_test_test_info() {
                 c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
                 262,
             ),
-            UniquePtrCommonOperatorTestSelectTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<CommonOperatorTestSelectTest>>(
-                    TestFactoryImplVtable::<CommonOperatorTestSelectTest>::new_common_operator_test_select_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrCommonOperatorTestSelectTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<CommonOperatorTestSelectTest>,
+                    UniquePtrCommonOperatorTestSelectTest,
+                >(
+                    TestFactoryImpl::<CommonOperatorTestSelectTest>::new_common_operator_test_select_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -3967,8 +3742,7 @@ impl CommonOperatorTestSelectTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         CommonOperatorTest::construct(this as *mut CommonOperatorTest);
-        *(this as *mut *const rt::Table) =
-            &raw const COMMON_OPERATOR_TEST_SELECT_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(COMMON_OPERATOR_TEST_SELECT_TEST_VTABLE);
     }
 
     #[inline]
@@ -4285,7 +4059,7 @@ impl CommonOperatorTestFloat32ConstantTest {
                                                 c"op1->Equals(op2)".as_ptr(),
                                                 &(bit_cast::<f32, u32>(&raw const v1)
                                                     == bit_cast::<f32, u32>(&raw const v2)),
-                                                &((**(op1 as *const *const OperatorVtable)).equals)(op1, op2),
+                                                &Operator::dyn_equals(op1, op2),
                                             );
                                             let _gtest_ar = rt::guard(&raw mut gtest_ar);
                                             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -4323,45 +4097,7 @@ pub static COMMON_OPERATOR_TEST_FLOAT32_CONSTANT_TEST_TEST_INFO: rt::Late<*mut T
 
 pub unsafe fn start_common_operator_test_float32_constant_test_test_info() {
     *COMMON_OPERATOR_TEST_FLOAT32_CONSTANT_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrCommonOperatorTestFloat32ConstantTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"CommonOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"Float32Constant".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    289,
-                );
-                t_2.live()
-            },
-            get_type_id_common_operator_test(),
-            SuiteApiResolver::<CommonOperatorTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
-                289,
-            ),
-            SuiteApiResolver::<CommonOperatorTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
-                289,
-            ),
-            UniquePtrCommonOperatorTestFloat32ConstantTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<CommonOperatorTestFloat32ConstantTest>>(TestFactoryImplVtable::<CommonOperatorTestFloat32ConstantTest>::new_common_operator_test_float32_constant_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"CommonOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Float32Constant".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 289)).0, get_type_id_common_operator_test(), SuiteApiResolver::<CommonOperatorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(), 289), SuiteApiResolver::<CommonOperatorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(), 289), UniquePtrCommonOperatorTestFloat32ConstantTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<CommonOperatorTestFloat32ConstantTest>, UniquePtrCommonOperatorTestFloat32ConstantTest>(TestFactoryImpl::<CommonOperatorTestFloat32ConstantTest>::new_common_operator_test_float32_constant_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4369,8 +4105,7 @@ impl CommonOperatorTestFloat32ConstantTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         CommonOperatorTest::construct(this as *mut CommonOperatorTest);
-        *(this as *mut *const rt::Table) =
-            &raw const COMMON_OPERATOR_TEST_FLOAT32_CONSTANT_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(COMMON_OPERATOR_TEST_FLOAT32_CONSTANT_TEST_VTABLE);
     }
 
     #[inline]
@@ -4691,7 +4426,7 @@ impl CommonOperatorTestFloat64ConstantTest {
                                                 c"op1->Equals(op2)".as_ptr(),
                                                 &(bit_cast::<f64, usize>(&raw const v1)
                                                     == bit_cast::<f64, usize>(&raw const v2)),
-                                                &((**(op1 as *const *const OperatorVtable)).equals)(op1, op2),
+                                                &Operator::dyn_equals(op1, op2),
                                             );
                                             let _gtest_ar = rt::guard(&raw mut gtest_ar);
                                             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -4729,45 +4464,7 @@ pub static COMMON_OPERATOR_TEST_FLOAT64_CONSTANT_TEST_TEST_INFO: rt::Late<*mut T
 
 pub unsafe fn start_common_operator_test_float64_constant_test_test_info() {
     *COMMON_OPERATOR_TEST_FLOAT64_CONSTANT_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrCommonOperatorTestFloat64ConstantTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"CommonOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"Float64Constant".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    310,
-                );
-                t_2.live()
-            },
-            get_type_id_common_operator_test(),
-            SuiteApiResolver::<CommonOperatorTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
-                310,
-            ),
-            SuiteApiResolver::<CommonOperatorTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
-                310,
-            ),
-            UniquePtrCommonOperatorTestFloat64ConstantTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<CommonOperatorTestFloat64ConstantTest>>(TestFactoryImplVtable::<CommonOperatorTestFloat64ConstantTest>::new_common_operator_test_float64_constant_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"CommonOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Float64Constant".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 310)).0, get_type_id_common_operator_test(), SuiteApiResolver::<CommonOperatorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(), 310), SuiteApiResolver::<CommonOperatorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(), 310), UniquePtrCommonOperatorTestFloat64ConstantTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<CommonOperatorTestFloat64ConstantTest>, UniquePtrCommonOperatorTestFloat64ConstantTest>(TestFactoryImpl::<CommonOperatorTestFloat64ConstantTest>::new_common_operator_test_float64_constant_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4775,8 +4472,7 @@ impl CommonOperatorTestFloat64ConstantTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         CommonOperatorTest::construct(this as *mut CommonOperatorTest);
-        *(this as *mut *const rt::Table) =
-            &raw const COMMON_OPERATOR_TEST_FLOAT64_CONSTANT_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(COMMON_OPERATOR_TEST_FLOAT64_CONSTANT_TEST_VTABLE);
     }
 
     #[inline]
@@ -5097,7 +4793,7 @@ impl CommonOperatorTestNumberConstantTest {
                                                 c"op1->Equals(op2)".as_ptr(),
                                                 &(bit_cast::<f64, usize>(&raw const v1)
                                                     == bit_cast::<f64, usize>(&raw const v2)),
-                                                &((**(op1 as *const *const OperatorVtable)).equals)(op1, op2),
+                                                &Operator::dyn_equals(op1, op2),
                                             );
                                             let _gtest_ar = rt::guard(&raw mut gtest_ar);
                                             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -5135,45 +4831,7 @@ pub static COMMON_OPERATOR_TEST_NUMBER_CONSTANT_TEST_TEST_INFO: rt::Late<*mut Te
 
 pub unsafe fn start_common_operator_test_number_constant_test_test_info() {
     *COMMON_OPERATOR_TEST_NUMBER_CONSTANT_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrCommonOperatorTestNumberConstantTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"CommonOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"NumberConstant".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    332,
-                );
-                t_2.live()
-            },
-            get_type_id_common_operator_test(),
-            SuiteApiResolver::<CommonOperatorTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
-                332,
-            ),
-            SuiteApiResolver::<CommonOperatorTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
-                332,
-            ),
-            UniquePtrCommonOperatorTestNumberConstantTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<CommonOperatorTestNumberConstantTest>>(TestFactoryImplVtable::<CommonOperatorTestNumberConstantTest>::new_common_operator_test_number_constant_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"CommonOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NumberConstant".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 332)).0, get_type_id_common_operator_test(), SuiteApiResolver::<CommonOperatorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(), 332), SuiteApiResolver::<CommonOperatorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(), 332), UniquePtrCommonOperatorTestNumberConstantTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<CommonOperatorTestNumberConstantTest>, UniquePtrCommonOperatorTestNumberConstantTest>(TestFactoryImpl::<CommonOperatorTestNumberConstantTest>::new_common_operator_test_number_constant_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5181,8 +4839,7 @@ impl CommonOperatorTestNumberConstantTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         CommonOperatorTest::construct(this as *mut CommonOperatorTest);
-        *(this as *mut *const rt::Table) =
-            &raw const COMMON_OPERATOR_TEST_NUMBER_CONSTANT_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(COMMON_OPERATOR_TEST_NUMBER_CONSTANT_TEST_VTABLE);
     }
 
     #[inline]
@@ -5511,31 +5168,20 @@ pub static COMMON_OPERATOR_TEST_BEGIN_REGION_TEST_TEST_INFO: rt::Late<*mut TestI
 
 pub unsafe fn start_common_operator_test_begin_region_test_test_info() {
     *COMMON_OPERATOR_TEST_BEGIN_REGION_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrCommonOperatorTestBeginRegionTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"CommonOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"CommonOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"BeginRegion".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    353,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                353,
+            ))
+            .0,
             get_type_id_common_operator_test(),
             SuiteApiResolver::<CommonOperatorTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
@@ -5545,10 +5191,15 @@ pub unsafe fn start_common_operator_test_begin_region_test_test_info() {
                 c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
                 353,
             ),
-            UniquePtrCommonOperatorTestBeginRegionTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<CommonOperatorTestBeginRegionTest>>(TestFactoryImplVtable::<CommonOperatorTestBeginRegionTest>::new_common_operator_test_begin_region_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrCommonOperatorTestBeginRegionTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<CommonOperatorTestBeginRegionTest>,
+                    UniquePtrCommonOperatorTestBeginRegionTest,
+                >(
+                    TestFactoryImpl::<CommonOperatorTestBeginRegionTest>::new_common_operator_test_begin_region_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -5557,8 +5208,7 @@ impl CommonOperatorTestBeginRegionTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         CommonOperatorTest::construct(this as *mut CommonOperatorTest);
-        *(this as *mut *const rt::Table) =
-            &raw const COMMON_OPERATOR_TEST_BEGIN_REGION_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(COMMON_OPERATOR_TEST_BEGIN_REGION_TEST_VTABLE);
     }
 
     #[inline]
@@ -5772,31 +5422,20 @@ pub static COMMON_OPERATOR_TEST_FINISH_REGION_TEST_TEST_INFO: rt::Late<*mut Test
 
 pub unsafe fn start_common_operator_test_finish_region_test_test_info() {
     *COMMON_OPERATOR_TEST_FINISH_REGION_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrCommonOperatorTestFinishRegionTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"CommonOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"CommonOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"FinishRegion".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    374,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                374,
+            ))
+            .0,
             get_type_id_common_operator_test(),
             SuiteApiResolver::<CommonOperatorTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
@@ -5806,10 +5445,16 @@ pub unsafe fn start_common_operator_test_finish_region_test_test_info() {
                 c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
                 374,
             ),
-            UniquePtrCommonOperatorTestFinishRegionTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<CommonOperatorTestFinishRegionTest>>(TestFactoryImplVtable::<CommonOperatorTestFinishRegionTest>::new_common_operator_test_finish_region_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrCommonOperatorTestFinishRegionTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<CommonOperatorTestFinishRegionTest>,
+                    UniquePtrCommonOperatorTestFinishRegionTest,
+                >(
+                    TestFactoryImpl::<CommonOperatorTestFinishRegionTest>::new_common_operator_test_finish_region_test(
+                    ),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -5818,8 +5463,7 @@ impl CommonOperatorTestFinishRegionTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         CommonOperatorTest::construct(this as *mut CommonOperatorTest);
-        *(this as *mut *const rt::Table) =
-            &raw const COMMON_OPERATOR_TEST_FINISH_REGION_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(COMMON_OPERATOR_TEST_FINISH_REGION_TEST_VTABLE);
     }
 
     #[inline]
@@ -6101,31 +5745,20 @@ pub static COMMON_OPERATOR_TEST_PROJECTION_TEST_TEST_INFO: rt::Late<*mut TestInf
 
 pub unsafe fn start_common_operator_test_projection_test_test_info() {
     *COMMON_OPERATOR_TEST_PROJECTION_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrCommonOperatorTestProjectionTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"CommonOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"CommonOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Projection".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    384,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                384,
+            ))
+            .0,
             get_type_id_common_operator_test(),
             SuiteApiResolver::<CommonOperatorTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
@@ -6135,13 +5768,15 @@ pub unsafe fn start_common_operator_test_projection_test_test_info() {
                 c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
                 384,
             ),
-            UniquePtrCommonOperatorTestProjectionTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<CommonOperatorTestProjectionTest>>(
-                    TestFactoryImplVtable::<CommonOperatorTestProjectionTest>::new_common_operator_test_projection_test(
-                    ),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrCommonOperatorTestProjectionTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<CommonOperatorTestProjectionTest>,
+                    UniquePtrCommonOperatorTestProjectionTest,
+                >(
+                    TestFactoryImpl::<CommonOperatorTestProjectionTest>::new_common_operator_test_projection_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -6150,8 +5785,7 @@ impl CommonOperatorTestProjectionTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         CommonOperatorTest::construct(this as *mut CommonOperatorTest);
-        *(this as *mut *const rt::Table) =
-            &raw const COMMON_OPERATOR_TEST_PROJECTION_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(COMMON_OPERATOR_TEST_PROJECTION_TEST_VTABLE);
     }
 
     #[inline]
@@ -6203,7 +5837,7 @@ impl CommonOperatorTestDeoptimizeParametersTest {
         let p4 = DeoptimizeParameters::new(DeoptimizeReason::NotASmi, *feedback2);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_5::<DeoptimizeParameters>(
+            EqHelper::compare_deoptimize_parameters(
                 &raw mut gtest_ar,
                 c"p1".as_ptr(),
                 c"p2".as_ptr(),
@@ -6370,45 +6004,7 @@ pub static COMMON_OPERATOR_TEST_DEOPTIMIZE_PARAMETERS_TEST_TEST_INFO: rt::Late<*
 
 pub unsafe fn start_common_operator_test_deoptimize_parameters_test_test_info() {
     *COMMON_OPERATOR_TEST_DEOPTIMIZE_PARAMETERS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrCommonOperatorTestDeoptimizeParametersTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"CommonOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"DeoptimizeParameters".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    397,
-                );
-                t_2.live()
-            },
-            get_type_id_common_operator_test(),
-            SuiteApiResolver::<CommonOperatorTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
-                397,
-            ),
-            SuiteApiResolver::<CommonOperatorTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
-                397,
-            ),
-            UniquePtrCommonOperatorTestDeoptimizeParametersTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<CommonOperatorTestDeoptimizeParametersTest>>(TestFactoryImplVtable::<CommonOperatorTestDeoptimizeParametersTest>::new_common_operator_test_deoptimize_parameters_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"CommonOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DeoptimizeParameters".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 397)).0, get_type_id_common_operator_test(), SuiteApiResolver::<CommonOperatorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(), 397), SuiteApiResolver::<CommonOperatorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(), 397), UniquePtrCommonOperatorTestDeoptimizeParametersTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<CommonOperatorTestDeoptimizeParametersTest>, UniquePtrCommonOperatorTestDeoptimizeParametersTest>(TestFactoryImpl::<CommonOperatorTestDeoptimizeParametersTest>::new_common_operator_test_deoptimize_parameters_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -6416,8 +6012,7 @@ impl CommonOperatorTestDeoptimizeParametersTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         CommonOperatorTest::construct(this as *mut CommonOperatorTest);
-        *(this as *mut *const rt::Table) =
-            &raw const COMMON_OPERATOR_TEST_DEOPTIMIZE_PARAMETERS_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(COMMON_OPERATOR_TEST_DEOPTIMIZE_PARAMETERS_TEST_VTABLE);
     }
 
     #[inline]
@@ -6495,7 +6090,7 @@ impl CommonOperatorTestFrameStateInfoTest {
         let state5 = FrameStateInfo::new(BytecodeOffset::new(1), OutputFrameStateCombine::ignore(), function_info3);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_6::<FrameStateInfo>(
+            EqHelper::compare_frame_state_info(
                 &raw mut gtest_ar,
                 c"state1".as_ptr(),
                 c"state2".as_ptr(),
@@ -6662,45 +6257,7 @@ pub static COMMON_OPERATOR_TEST_FRAME_STATE_INFO_TEST_TEST_INFO: rt::Late<*mut T
 
 pub unsafe fn start_common_operator_test_frame_state_info_test_test_info() {
     *COMMON_OPERATOR_TEST_FRAME_STATE_INFO_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrCommonOperatorTestFrameStateInfoTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"CommonOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"FrameStateInfo".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    412,
-                );
-                t_2.live()
-            },
-            get_type_id_common_operator_test(),
-            SuiteApiResolver::<CommonOperatorTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
-                412,
-            ),
-            SuiteApiResolver::<CommonOperatorTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
-                412,
-            ),
-            UniquePtrCommonOperatorTestFrameStateInfoTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<CommonOperatorTestFrameStateInfoTest>>(TestFactoryImplVtable::<CommonOperatorTestFrameStateInfoTest>::new_common_operator_test_frame_state_info_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"CommonOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FrameStateInfo".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 412)).0, get_type_id_common_operator_test(), SuiteApiResolver::<CommonOperatorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(), 412), SuiteApiResolver::<CommonOperatorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(), 412), UniquePtrCommonOperatorTestFrameStateInfoTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<CommonOperatorTestFrameStateInfoTest>, UniquePtrCommonOperatorTestFrameStateInfoTest>(TestFactoryImpl::<CommonOperatorTestFrameStateInfoTest>::new_common_operator_test_frame_state_info_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -6708,8 +6265,7 @@ impl CommonOperatorTestFrameStateInfoTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         CommonOperatorTest::construct(this as *mut CommonOperatorTest);
-        *(this as *mut *const rt::Table) =
-            &raw const COMMON_OPERATOR_TEST_FRAME_STATE_INFO_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(COMMON_OPERATOR_TEST_FRAME_STATE_INFO_TEST_VTABLE);
     }
 
     #[inline]

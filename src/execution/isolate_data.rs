@@ -8,11 +8,10 @@ use crate::builtin_definitions::builtin;
 use crate::include::v8_internal::{HandleScopeData, Internals, NULL_ADDRESS};
 use crate::lib::array::array;
 use crate::lib::initializer_list::initializer_list;
-use crate::src::base::enum_set::EnumSet;
-use crate::src::base::flags::{Flags, FlagsIsolateExecutionModeFlag, bitand};
+use crate::src::base::enum_set::CpuFeatureSet;
+use crate::src::base::flags::{FlagsIsolateExecutionModeFlag, IsolateMarkingFlags, bitand};
 use crate::src::base::logging::unreachable;
 use crate::src::builtins::builtins::{Builtin, Builtins};
-use crate::src::codegen::cpu_features::CpuFeature;
 use crate::src::codegen::external_reference_table::ExternalReferenceTable;
 use crate::src::codegen::x64::constants_x64::ROOT_REGISTER_BIAS;
 use crate::src::common::globals::{
@@ -84,14 +83,14 @@ pub enum JSBuiltinDispatchHandleRootIdx {
 }
 
 impl JSBuiltinDispatchHandleRootIdx {
-    pub const First: Self = Self::ProxyRevoke;
+    pub const FIRST: Self = Self::ProxyRevoke;
 }
 
 impl JSBuiltinDispatchHandleRootIdx {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn idx(number: u32) -> Self {
-        if !matches!(number, 0..=28) {
+    pub const fn from_raw(number: u32) -> Self {
+        if number > Self::Count as u32 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -101,7 +100,7 @@ impl JSBuiltinDispatchHandleRootIdx {
 impl JSBuiltinDispatchHandleRoot {
     #[inline]
     pub unsafe fn to_builtin(idx: JSBuiltinDispatchHandleRootIdx) -> Builtin {
-        *array::<Builtin, 28>::index(
+        *array::<Builtin, 28>::index_mut(
             &mut array::<Builtin, 28> {
                 __elems: [
                     builtin::ProxyRevoke,
@@ -296,9 +295,8 @@ pub struct IsolateData {
     pub stack_guard: StackGuard,
     //
     // Hot flags that are regularly checked.
-    //
     /// These flags are regularly checked by write barriers.
-    pub is_marking_flag: Flags<IsolateMarkingFlag, u8>,
+    pub is_marking_flag: IsolateMarkingFlags,
     pub is_marking_flag_padding: u8,
     pub is_shared_space_isolate_flag: u8,
     pub uses_shared_heap_flag: u8,
@@ -308,7 +306,6 @@ pub struct IsolateData {
     //
     // Not super hot flags, which are put here because we have to align the
     // builtin entry table to SYSTEM_POINTER_SIZE anyway.
-    //
     /// Whether the StackFrameIteratorForProfiler can successfully iterate the
     /// current stack. The only valid values are 0 or 1.
     pub stack_is_iterable: u8,
@@ -401,7 +398,7 @@ pub struct IsolateData {
     pub stress_deopt_count: usize,
     /// Cache of CpuFeatures::supported_features() for easy access from generated
     /// code.
-    pub cpu_features: EnumSet<CpuFeature, u32>,
+    pub cpu_features: CpuFeatureSet,
     /// Ensure the size is 8-byte aligned in order to make alignment of the field
     /// following the IsolateData field predictable. This solves the issue with
     /// C++ compilers for 32-bit platforms which are not consistent at aligning
@@ -551,9 +548,13 @@ impl IsolateData {
     pub const HAS_LAZY_CLOSURES_SIZE: IsolateDataEnum = UINT8_SIZE;
     pub const HAS_LAZY_CLOSURES_OFFSET_END: IsolateDataEnum = Self::HAS_LAZY_CLOSURES_OFFSET + UINT8_SIZE - 1;
     pub const TABLES_ALIGNMENT_PADDING_OFFSET: IsolateDataEnum = Self::HAS_LAZY_CLOSURES_OFFSET_END + 1;
-    pub const TABLES_ALIGNMENT_PADDING_SIZE: IsolateDataEnum = 0;
-    pub const TABLES_ALIGNMENT_PADDING_OFFSET_END: IsolateDataEnum = 79;
-    pub const REGEXP_STATIC_RESULT_OFFSETS_VECTOR_OFFSET: IsolateDataEnum = 80;
+    pub const TABLES_ALIGNMENT_PADDING_SIZE: IsolateDataEnum =
+        ((Self::TABLES_ALIGNMENT_PADDING_OFFSET + 7) & -8) - Self::TABLES_ALIGNMENT_PADDING_OFFSET;
+    pub const TABLES_ALIGNMENT_PADDING_OFFSET_END: IsolateDataEnum = Self::TABLES_ALIGNMENT_PADDING_OFFSET
+        + (((Self::TABLES_ALIGNMENT_PADDING_OFFSET + 7) & -8) - Self::TABLES_ALIGNMENT_PADDING_OFFSET)
+        - 1;
+    pub const REGEXP_STATIC_RESULT_OFFSETS_VECTOR_OFFSET: IsolateDataEnum =
+        Self::TABLES_ALIGNMENT_PADDING_OFFSET_END + 1;
     pub const REGEXP_STATIC_RESULT_OFFSETS_VECTOR_SIZE: IsolateDataEnum = SYSTEM_POINTER_SIZE;
     pub const REGEXP_STATIC_RESULT_OFFSETS_VECTOR_OFFSET_END: IsolateDataEnum =
         Self::REGEXP_STATIC_RESULT_OFFSETS_VECTOR_OFFSET + SYSTEM_POINTER_SIZE - 1;
@@ -569,12 +570,14 @@ impl IsolateData {
     pub const BUILTINS_TIER0_TABLE_OFFSET_END: IsolateDataEnum =
         Self::BUILTINS_TIER0_TABLE_OFFSET + crate::builtin_definitions::TIER0_COUNT * SYSTEM_POINTER_SIZE - 1;
     pub const NEW_ALLOCATION_INFO_OFFSET: IsolateDataEnum = Self::BUILTINS_TIER0_TABLE_OFFSET_END + 1;
-    pub const NEW_ALLOCATION_INFO_SIZE: IsolateDataEnum = 24;
-    pub const NEW_ALLOCATION_INFO_OFFSET_END: IsolateDataEnum = 223;
-    pub const OLD_ALLOCATION_INFO_OFFSET: IsolateDataEnum = 224;
-    pub const OLD_ALLOCATION_INFO_SIZE: IsolateDataEnum = 24;
-    pub const OLD_ALLOCATION_INFO_OFFSET_END: IsolateDataEnum = 247;
-    pub const LAST_YOUNG_ALLOCATION_OFFSET: IsolateDataEnum = 248;
+    pub const NEW_ALLOCATION_INFO_SIZE: IsolateDataEnum = size_of::<LinearAllocationArea>() as i32;
+    pub const NEW_ALLOCATION_INFO_OFFSET_END: IsolateDataEnum =
+        Self::NEW_ALLOCATION_INFO_OFFSET + size_of::<LinearAllocationArea>() as i32 - 1;
+    pub const OLD_ALLOCATION_INFO_OFFSET: IsolateDataEnum = Self::NEW_ALLOCATION_INFO_OFFSET_END + 1;
+    pub const OLD_ALLOCATION_INFO_SIZE: IsolateDataEnum = size_of::<LinearAllocationArea>() as i32;
+    pub const OLD_ALLOCATION_INFO_OFFSET_END: IsolateDataEnum =
+        Self::OLD_ALLOCATION_INFO_OFFSET + size_of::<LinearAllocationArea>() as i32 - 1;
+    pub const LAST_YOUNG_ALLOCATION_OFFSET: IsolateDataEnum = Self::OLD_ALLOCATION_INFO_OFFSET_END + 1;
     pub const LAST_YOUNG_ALLOCATION_SIZE: IsolateDataEnum = SYSTEM_POINTER_SIZE;
     pub const LAST_YOUNG_ALLOCATION_OFFSET_END: IsolateDataEnum =
         Self::LAST_YOUNG_ALLOCATION_OFFSET + SYSTEM_POINTER_SIZE - 1;
@@ -723,9 +726,14 @@ impl IsolateData {
         Self::DEFAULT_LOCALE_MAY_REQUIRE_SPECIAL_CASE_MAPPING_OFFSET.wrapping_add(UINT8_SIZE).wrapping_sub(1);
     pub const RAW_ARGUMENTS_PADDING_OFFSET: IsolateDataEnum =
         Self::DEFAULT_LOCALE_MAY_REQUIRE_SPECIAL_CASE_MAPPING_OFFSET_END + 1;
-    pub const RAW_ARGUMENTS_PADDING_SIZE: IsolateDataEnum = 2;
-    pub const RAW_ARGUMENTS_PADDING_OFFSET_END: IsolateDataEnum = 64519;
-    pub const RAW_ARGUMENTS_OFFSET: IsolateDataEnum = 64520;
+    pub const RAW_ARGUMENTS_PADDING_SIZE: IsolateDataEnum =
+        (Self::RAW_ARGUMENTS_PADDING_OFFSET.wrapping_add(7) & -8).wrapping_sub(Self::RAW_ARGUMENTS_PADDING_OFFSET);
+    pub const RAW_ARGUMENTS_PADDING_OFFSET_END: IsolateDataEnum = Self::RAW_ARGUMENTS_PADDING_OFFSET
+        .wrapping_add(
+            (Self::RAW_ARGUMENTS_PADDING_OFFSET.wrapping_add(7) & -8).wrapping_sub(Self::RAW_ARGUMENTS_PADDING_OFFSET),
+        )
+        .wrapping_sub(1);
+    pub const RAW_ARGUMENTS_OFFSET: IsolateDataEnum = Self::RAW_ARGUMENTS_PADDING_OFFSET_END + 1;
     pub const RAW_ARGUMENTS_SIZE: IsolateDataEnum = 2 * DOUBLE_SIZE;
     pub const RAW_ARGUMENTS_OFFSET_END: IsolateDataEnum =
         Self::RAW_ARGUMENTS_OFFSET.wrapping_add(2 * DOUBLE_SIZE).wrapping_sub(1);
@@ -738,9 +746,12 @@ impl IsolateData {
     pub const CPU_FEATURES_OFFSET_END: IsolateDataEnum =
         Self::CPU_FEATURES_OFFSET.wrapping_add(INT32_SIZE).wrapping_sub(1);
     pub const TRAILING_PADDING_OFFSET: IsolateDataEnum = Self::CPU_FEATURES_OFFSET_END + 1;
-    pub const TRAILING_PADDING_SIZE: IsolateDataEnum = 4;
-    pub const TRAILING_PADDING_OFFSET_END: IsolateDataEnum = 64551;
-    pub const SIZE_OFFSET: IsolateDataEnum = 64552;
+    pub const TRAILING_PADDING_SIZE: IsolateDataEnum =
+        (Self::TRAILING_PADDING_OFFSET.wrapping_add(7) & -8).wrapping_sub(Self::TRAILING_PADDING_OFFSET);
+    pub const TRAILING_PADDING_OFFSET_END: IsolateDataEnum = Self::TRAILING_PADDING_OFFSET
+        .wrapping_add((Self::TRAILING_PADDING_OFFSET.wrapping_add(7) & -8).wrapping_sub(Self::TRAILING_PADDING_OFFSET))
+        .wrapping_sub(1);
+    pub const SIZE_OFFSET: IsolateDataEnum = Self::TRAILING_PADDING_OFFSET_END + 1;
     pub const SIZE_SIZE: IsolateDataEnum = 0;
     pub const SIZE_OFFSET_END: IsolateDataEnum = Self::SIZE_OFFSET.wrapping_add(0).wrapping_sub(1);
 }
@@ -757,18 +768,13 @@ impl IsolateData {
     pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate, group: *mut IsolateGroup) {
         (*this).cage_base = IsolateGroup::get_ptr_compr_cage_base(group);
         (*this).stack_guard = StackGuard::new(isolate);
-        (*this).is_marking_flag =
-            <Flags<IsolateMarkingFlag, u8>>::from_flag_isolate_marking_flag(IsolateMarkingFlag::NoMarking);
+        (*this).is_marking_flag = IsolateMarkingFlags::from_flag_isolate_marking_flag(IsolateMarkingFlag::NoMarking);
         (*this).is_marking_flag_padding = 0;
         (*this).is_shared_space_isolate_flag = false as u8;
         (*this).uses_shared_heap_flag = false as u8;
         FlagsIsolateExecutionModeFlag::construct(
             &raw mut (*this).execution_mode,
-            initializer_list::<IsolateExecutionModeFlag> {
-                __begin: &[IsolateExecutionModeFlag::NoFlags] as *const [IsolateExecutionModeFlag; 1]
-                    as *const IsolateExecutionModeFlag,
-                __size: 1,
-            },
+            initializer_list::of(&[IsolateExecutionModeFlag::NoFlags]),
         );
         (*this).stack_is_iterable = 1;
         (*this).has_lazy_closures = 0;
@@ -810,7 +816,7 @@ impl IsolateData {
         (*this).default_locale_may_require_special_case_mapping = true as u8;
         (*this).raw_arguments = [RawArgument { storage: [0; DOUBLE_SIZE as usize] }; 2];
         (*this).stress_deopt_count = 0;
-        (*this).cpu_features = EnumSet::<CpuFeature, u32>::new_cpu_feature();
+        (*this).cpu_features = CpuFeatureSet::new();
     }
 
     pub const ISOLATE_ROOT_BIAS: isize = ROOT_REGISTER_BIAS as isize;
@@ -1734,7 +1740,7 @@ impl IsolateData {
     }
 
     #[inline]
-    pub unsafe fn roots(this: *mut Self) -> *mut RootsTable { &raw mut (*this).roots_table }
+    pub unsafe fn roots_mut(this: *mut Self) -> *mut RootsTable { &raw mut (*this).roots_table }
 
     #[inline]
     pub unsafe fn regexp_exec_vector_argument(this: *const Self) -> usize { (*this).regexp_exec_vector_argument }
@@ -1760,7 +1766,7 @@ impl IsolateData {
     }
 
     #[inline]
-    pub unsafe fn roots_const(this: *const Self) -> *const RootsTable { &raw const (*this).roots_table }
+    pub unsafe fn roots(this: *const Self) -> *const RootsTable { &raw const (*this).roots_table }
 
     #[inline]
     pub unsafe fn external_reference_table(this: *mut Self) -> *mut ExternalReferenceTable {
@@ -1821,24 +1827,24 @@ impl IsolateData {
             (*this).is_marking_flag,
             bitor(IsolateMarkingFlag::LocalMajorMarking, IsolateMarkingFlag::LocalMinorMarking),
         )
-        .eq_3(IsolateMarkingFlag::NoMarking)
+        .eq_2(IsolateMarkingFlag::NoMarking)
     }
 
     #[inline]
     pub unsafe fn is_shared_marking(this: *const Self) -> bool {
-        (*this).is_marking_flag.contains(<Flags<IsolateMarkingFlag, u8>>::from_flag_isolate_marking_flag(
-            IsolateMarkingFlag::SharedMarking,
-        ))
+        (*this)
+            .is_marking_flag
+            .contains(IsolateMarkingFlags::from_flag_isolate_marking_flag(IsolateMarkingFlag::SharedMarking))
     }
 
     #[inline]
     pub unsafe fn is_any_marking_active(this: *const Self) -> bool {
-        !(*this).is_marking_flag.eq_3(IsolateMarkingFlag::NoMarking)
+        !(*this).is_marking_flag.eq_2(IsolateMarkingFlag::NoMarking)
     }
 
     #[inline]
     pub unsafe fn set_marking_flag(this: *mut Self, flag: IsolateMarkingFlag, value: bool) {
-        <Flags<IsolateMarkingFlag, u8>>::set(&raw mut (*this).is_marking_flag, flag, value);
+        IsolateMarkingFlags::set(&raw mut (*this).is_marking_flag, flag, value);
     }
 
     #[inline]
@@ -1861,7 +1867,7 @@ impl IsolateData {
             IsolateFieldId::NewAllocationInfo => Self::new_allocation_info_offset(),
             IsolateFieldId::OldAllocationInfo => Self::old_allocation_info_offset(),
             IsolateFieldId::LastYoungAllocation => Self::last_young_allocation_offset(),
-            IsolateFieldId::kkFastCCallAlignmentPaddingOffset => Self::fast_c_call_alignment_padding_offset(),
+            IsolateFieldId::KkFastCCallAlignmentPaddingOffset => Self::fast_c_call_alignment_padding_offset(),
             IsolateFieldId::FastCCallCallerPC => Self::fast_c_call_caller_pc_offset(),
             IsolateFieldId::FastCCallCallerFP => Self::fast_c_call_caller_fp_offset(),
             IsolateFieldId::FastApiCallTarget => Self::fast_api_call_target_offset(),
@@ -1956,7 +1962,7 @@ impl IsolateData {
             IsolateFieldId::NewAllocationInfo => Self::new_allocation_info_address(this),
             IsolateFieldId::OldAllocationInfo => Self::old_allocation_info_address(this),
             IsolateFieldId::LastYoungAllocation => Self::last_young_allocation_address(this),
-            IsolateFieldId::kkFastCCallAlignmentPaddingOffset => Self::fast_c_call_alignment_padding_address(this),
+            IsolateFieldId::KkFastCCallAlignmentPaddingOffset => Self::fast_c_call_alignment_padding_address(this),
             IsolateFieldId::FastCCallCallerPC => Self::fast_c_call_caller_pc_address(this),
             IsolateFieldId::FastCCallCallerFP => Self::fast_c_call_caller_fp_address(this),
             IsolateFieldId::FastApiCallTarget => Self::fast_api_call_target_address(this),

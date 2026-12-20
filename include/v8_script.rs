@@ -9,13 +9,11 @@ use crate::include::v8_local_handle::Local;
 use crate::include::v8_message::{ScriptOrigin, ScriptOriginOptions};
 use crate::include::v8_primitive::String;
 use crate::include::v8_value::Value;
-use crate::lib::memory::{
-    UniquePtrBackgroundDeserializeTask, UniquePtrCachedData, UniquePtrConsumeCodeCacheTask,
-    UniquePtrScriptStreamingData,
-};
-use crate::src::codegen::compiler::ScriptStreamingData;
+use crate::lib::memory::{default_delete, unique_ptr};
+use crate::src::codegen::compiler::{BackgroundDeserializeTask, ScriptStreamingData};
+#[cfg(not(feature = "libv8.so"))]
+use crate::lib::memory::Delete;
 
-/// *
 /// A container type that holds relevant metadata for module loading.
 ///
 /// This is passed back to the embedder as part of
@@ -26,7 +24,6 @@ pub struct ScriptOrModule {
     pub _empty: u8,
 }
 
-/// *
 /// A compiled JavaScript script, not yet tied to a Context.
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -38,7 +35,6 @@ impl UnboundScript {
     pub const NO_SCRIPT_ID: i32 = 0;
 }
 
-/// *
 /// A compiled JavaScript module, not yet tied to a Context.
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -52,7 +48,6 @@ impl UnboundModuleScript {
 
 const _: () = assert!(UnboundModuleScript::NO_SCRIPT_ID == UnboundScript::NO_SCRIPT_ID);
 
-/// *
 /// A location in JavaScript source.
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -78,7 +73,6 @@ pub struct ModuleRequest {
     pub _empty: u8,
 }
 
-/// *
 /// A compiled JavaScript module.
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -86,10 +80,9 @@ pub struct Module {
     pub _empty: u8,
 }
 
-/// *
 /// The different states a module can be in.
 ///
-/// This corresponds to the states used in ECMA_SCRIPT except that "evaluated"
+/// This corresponds to the states used in ECMAScript except that "evaluated"
 /// is split into Evaluated and Errored, indicating success and failure,
 /// respectively.
 #[repr(u32)]
@@ -109,7 +102,6 @@ pub struct CompileHintsCollector {
     pub _empty: u8,
 }
 
-/// *
 /// A compiled JavaScript script, tied to a Context which was active when the
 /// script was compiled.
 #[repr(C)]
@@ -121,8 +113,8 @@ pub struct Script {
 impl ScriptType {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn script_type(number: i32) -> Self {
-        if !matches!(number, 0..=1) {
+    pub const fn from_raw(number: i32) -> Self {
+        if number < Self::Classic as i32 || number > Self::Module as i32 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -136,7 +128,6 @@ pub enum ScriptType {
     Module,
 }
 
-/// *
 /// For compiling scripts.
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -144,7 +135,6 @@ pub struct ScriptCompiler {
     pub _empty: u8,
 }
 
-/// *
 /// Compilation data that the embedder can cache and pass back to speed up
 /// future compilations. The data is produced if the CompilerOptions passed to
 /// the compilation functions in ScriptCompiler contains produce_data_to_cache
@@ -186,7 +176,7 @@ pub enum CompatibilityCheckResult {
 
 impl CompatibilityCheckResult {
     /// This should always point at the last real enum value.
-    pub const Last: Self = Self::ReadOnlySnapshotChecksumMismatch;
+    pub const LAST: Self = Self::ReadOnlySnapshotChecksumMismatch;
 }
 
 impl rt::Destroy for CachedData {
@@ -223,7 +213,7 @@ impl CompilationDetails {
     pub const TIME_NOT_MEASURED: isize = -1;
 }
 
-/// *
+#[cfg(not(feature = "libv8.so"))]
 /// Source code which can be then compiled to a UnboundScript or Script.
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -239,8 +229,8 @@ pub struct ScriptCompilerSource {
     /// Cached data from previous compilation (if a kConsume*Cache flag is
     /// set), or hold newly generated cache data (kProduce*Cache flags) are
     /// set when calling a compile method.
-    pub cached_data: UniquePtrCachedData,
-    pub consume_cache_task: UniquePtrConsumeCodeCacheTask,
+    pub cached_data: unique_ptr<CachedData, default_delete<CachedData>>,
+    pub consume_cache_task: unique_ptr<ConsumeCodeCacheTask, default_delete<ConsumeCodeCacheTask>>,
     /// For requesting compile hints from the embedder.
     pub compile_hint_callback: Option<unsafe fn(i32, *mut rt::c_void) -> bool>,
     pub compile_hint_callback_data: *mut rt::c_void,
@@ -252,8 +242,10 @@ pub struct ScriptCompilerSource {
 impl ScriptCompilerSource {
     #[inline(always)]
     pub unsafe fn destroy(this: *mut Self) {
-        UniquePtrConsumeCodeCacheTask::destroy_2::<()>(&raw mut (*this).consume_cache_task);
-        UniquePtrCachedData::destroy_2::<()>(&raw mut (*this).cached_data);
+        unique_ptr::<ConsumeCodeCacheTask, default_delete<ConsumeCodeCacheTask>>::destroy_2::<()>(
+            &raw mut (*this).consume_cache_task,
+        );
+        unique_ptr::<CachedData, default_delete<CachedData>>::destroy_2::<()>(&raw mut (*this).cached_data);
     }
 }
 
@@ -269,10 +261,15 @@ pub struct ExternalSourceStreamBase {
 }
 
 impl ExternalSourceStreamBase {
+    #[cfg(not(feature = "libv8.so"))]
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const ExternalSourceStreamBaseVtable)).delete)(this) }
+
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {}
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ExternalSourceStreamBaseVtable {
@@ -280,7 +277,6 @@ pub struct ExternalSourceStreamBaseVtable {
     pub delete: unsafe fn(*mut ExternalSourceStreamBase),
 }
 
-/// *
 /// For streaming incomplete script data to V8. The embedder should implement a
 /// subclass of this class.
 #[repr(C)]
@@ -290,10 +286,40 @@ pub struct ExternalSourceStream {
 }
 
 impl ExternalSourceStream {
+    #[cfg(not(feature = "libv8.so"))]
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const ExternalSourceStreamVtable)).delete)(this) }
+
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { ExternalSourceStreamBase::destroy(this as *mut ExternalSourceStreamBase); }
+
+    #[cfg(not(feature = "libv8.so"))]
+    /// V8 calls this to request the next chunk of data from the embedder. This
+    /// function will be called on a background thread, so it's OK to block and
+    /// wait for the data, if the embedder doesn't have data yet. Returns the
+    /// length of the data returned. When the data ends, get_more_data should
+    /// return 0. Caller takes ownership of the data.
+    ///
+    /// When streaming UTF-8 data, V8 handles multi-byte characters split between
+    /// two data chunks, but doesn't handle multi-byte characters split between
+    /// more than two data chunks. The embedder can avoid this problem by always
+    /// returning at least 2 bytes of data.
+    ///
+    /// When streaming UTF-16 data, V8 does not handle characters split between
+    /// two data chunks. The embedder has to make sure that chunks have an even
+    /// length.
+    ///
+    /// If the embedder wants to cancel the streaming, they should make the next
+    /// get_more_data call return 0. V8 will interpret it as end of data (and most
+    /// probably, parsing will fail). The streaming task will return as soon as
+    /// V8 has parsed the data it received so far.
+    #[inline(always)]
+    pub unsafe fn get_more_data(this: *mut Self, src: *mut *const u8) -> usize {
+        ((**(this as *const *const ExternalSourceStreamVtable)).get_more_data)(this, src)
+    }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ExternalSourceStreamVtable {
@@ -302,7 +328,6 @@ pub struct ExternalSourceStreamVtable {
     pub get_more_data: unsafe fn(*mut ExternalSourceStream, *mut *const u8) -> usize,
 }
 
-/// *
 /// For streaming incomplete UTF16-decoded script data to V8 where each chunk
 /// can be optionally packed as 1-byte per character if it only contains 1-byte
 /// data. The embedder should implement a subclass of this class.
@@ -345,10 +370,28 @@ impl FlexibleExternalSourceStreamChunk {
 }
 
 impl FlexibleExternalSourceStream {
+    #[cfg(not(feature = "libv8.so"))]
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) {
+        ((**(this as *const *const FlexibleExternalSourceStreamVtable)).delete)(this)
+    }
+
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { ExternalSourceStreamBase::destroy(this as *mut ExternalSourceStreamBase); }
+
+    #[cfg(not(feature = "libv8.so"))]
+    /// Reads the next chunk from the stream. Returns the length of the chunk in
+    /// characters.
+    /// `src` will point to the data
+    /// `encoding` will be set to `OneByte` if the chunk is fully 1-byte and
+    /// packed as 1 byte per character, `kTwoByte` otherwise.
+    #[inline(always)]
+    pub unsafe fn get_next_chunk(this: *mut Self) -> FlexibleExternalSourceStreamChunk {
+        ((**(this as *const *const FlexibleExternalSourceStreamVtable)).get_next_chunk)(this)
+    }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FlexibleExternalSourceStreamVtable {
@@ -357,7 +400,6 @@ pub struct FlexibleExternalSourceStreamVtable {
     pub get_next_chunk: unsafe fn(*mut FlexibleExternalSourceStream) -> FlexibleExternalSourceStreamChunk,
 }
 
-/// *
 /// Source code which can be streamed into V8 in pieces. It will be parsed
 /// while streaming and compiled after parsing has completed. StreamedSource
 /// must be kept alive while the streaming task is run (see ScriptStreamingTask
@@ -365,7 +407,7 @@ pub struct FlexibleExternalSourceStreamVtable {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StreamedSource {
-    pub impl_: UniquePtrScriptStreamingData,
+    pub impl_: unique_ptr<ScriptStreamingData, default_delete<ScriptStreamingData>>,
     /// V8 writes this data and never reads it. It exists only to be informative
     /// to the embedder.
     pub compilation_details: CompilationDetails,
@@ -396,7 +438,6 @@ impl rt::Destroy for StreamedSource {
     unsafe fn destroy(this: *mut StreamedSource) { StreamedSource::destroy(this) }
 }
 
-/// *
 /// A streaming task which the embedder must run on a background thread to
 /// stream scripts into V8. Returned by ScriptCompiler::start_streaming.
 #[repr(C)]
@@ -410,14 +451,13 @@ impl ScriptStreamingTask {
     pub unsafe fn new(data: *mut ScriptStreamingData) -> Self { Self { data } }
 }
 
-/// *
 /// A task which the embedder must run on a background thread to
 /// consume a V8 code cache. Returned by
 /// ScriptCompiler::start_consuming_code_cache.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ConsumeCodeCacheTask {
-    pub impl_: UniquePtrBackgroundDeserializeTask,
+    pub impl_: unique_ptr<BackgroundDeserializeTask, default_delete<BackgroundDeserializeTask>>,
 }
 
 pub type ScriptCompilerCompileOptions = u32;
@@ -431,7 +471,6 @@ impl ScriptCompiler {
     pub const FOLLOW_COMPILE_HINTS_PER_FUNCTION_MAGIC_COMMENT: ScriptCompilerCompileOptions = 1 << 5;
 }
 
-/// *
 /// The reason for which we are not requesting or providing a code cache.
 #[repr(u32)]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -468,11 +507,10 @@ impl CompilationDetails {
 
 impl ExternalSourceStreamBase {
     #[inline]
-    pub unsafe fn new() -> Self {
-        Self { vptr: &raw const EXTERNAL_SOURCE_STREAM_BASE_VTABLE.0.0.slots as *const rt::Table }
-    }
+    pub unsafe fn new() -> Self { Self { vptr: rt::table!(EXTERNAL_SOURCE_STREAM_BASE_VTABLE) } }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub static EXTERNAL_SOURCE_STREAM_BASE_VTABLE: rt::Const<(rt::VTable<ExternalSourceStreamBaseVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
@@ -490,11 +528,12 @@ impl ExternalSourceStream {
     #[inline]
     pub unsafe fn new() -> Self {
         let mut this = Self { base: ExternalSourceStreamBase::new() };
-        this.base.vptr = &raw const EXTERNAL_SOURCE_STREAM_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(EXTERNAL_SOURCE_STREAM_VTABLE);
         this
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub static EXTERNAL_SOURCE_STREAM_VTABLE: rt::Const<(rt::VTable<ExternalSourceStreamVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
@@ -513,11 +552,12 @@ impl FlexibleExternalSourceStream {
     #[inline]
     pub unsafe fn new() -> Self {
         let mut this = Self { base: ExternalSourceStreamBase::new() };
-        this.base.vptr = &raw const FLEXIBLE_EXTERNAL_SOURCE_STREAM_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(FLEXIBLE_EXTERNAL_SOURCE_STREAM_VTABLE);
         this
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub static FLEXIBLE_EXTERNAL_SOURCE_STREAM_VTABLE: rt::Const<(rt::VTable<FlexibleExternalSourceStreamVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
@@ -553,6 +593,13 @@ impl ScriptCompiler {
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
+rt::forward!(ExternalSourceStreamBase as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
+#[cfg(not(feature = "libv8.so"))]
+rt::forward!(ExternalSourceStream as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
+#[cfg(not(feature = "libv8.so"))]
+rt::forward!(FlexibleExternalSourceStream as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
+
 impl ScriptCompilerSource {
     /// Source takes ownership of both CachedData and CodeCacheConsumeTask.
     /// The caller *must* ensure that the cached data is from a trusted source.
@@ -571,8 +618,10 @@ impl ScriptCompilerSource {
             resource_options: ScriptOrigin::options(origin),
             source_map_url: ScriptOrigin::source_map_url(origin),
             host_defined_options: ScriptOrigin::get_host_defined_options(origin),
-            cached_data: UniquePtrCachedData::with_p(data),
-            consume_cache_task: UniquePtrConsumeCodeCacheTask::with_p(consume_cache_task),
+            cached_data: unique_ptr::<CachedData, default_delete<CachedData>>::with_p(data),
+            consume_cache_task: unique_ptr::<ConsumeCodeCacheTask, default_delete<ConsumeCodeCacheTask>>::with_p(
+                consume_cache_task,
+            ),
             compile_hint_callback: None,
             compile_hint_callback_data: std::ptr::null_mut::<rt::c_void>(),
             compilation_details: CompilationDetails::new(),
@@ -594,8 +643,10 @@ impl ScriptCompilerSource {
             resource_options: ScriptOriginOptions::with_is_shared_cross_origin(false, false, false, false),
             source_map_url: Local::<Value>::new(),
             host_defined_options: Local::<Data>::new(),
-            cached_data: UniquePtrCachedData::with_p(data),
-            consume_cache_task: UniquePtrConsumeCodeCacheTask::with_p(consume_cache_task),
+            cached_data: unique_ptr::<CachedData, default_delete<CachedData>>::with_p(data),
+            consume_cache_task: unique_ptr::<ConsumeCodeCacheTask, default_delete<ConsumeCodeCacheTask>>::with_p(
+                consume_cache_task,
+            ),
             compile_hint_callback: None,
             compile_hint_callback_data: std::ptr::null_mut::<rt::c_void>(),
             compilation_details: CompilationDetails::new(),
@@ -618,8 +669,8 @@ impl ScriptCompilerSource {
             resource_options: ScriptOrigin::options(origin),
             source_map_url: ScriptOrigin::source_map_url(origin),
             host_defined_options: ScriptOrigin::get_host_defined_options(origin),
-            cached_data: UniquePtrCachedData::new(),
-            consume_cache_task: UniquePtrConsumeCodeCacheTask::new(),
+            cached_data: unique_ptr::<CachedData, default_delete<CachedData>>::new(),
+            consume_cache_task: unique_ptr::<ConsumeCodeCacheTask, default_delete<ConsumeCodeCacheTask>>::new(),
             compile_hint_callback: callback,
             compile_hint_callback_data: callback_data,
             compilation_details: CompilationDetails::new(),
@@ -643,3 +694,9 @@ impl ScriptCompilerSource {
         &raw const (*this).compilation_details
     }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../embed/include/v8_script.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

@@ -1,6 +1,6 @@
 // From third_party/utf8-decoder/utf8-decoder.h
 
-use crate::third_party::utf8_decoder::generalized_utf8_decoder::Decode;
+use crate::src::strings::unicode_decoder::Decode;
 
 // See http://bjoern.hoehrmann.de/utf-8/decoder/dfa/ for details.
 // The remapped transition table is justified at
@@ -76,9 +76,4 @@ pub static DECODE_STATES: rt::Const<[u8; 108]> = rt::Const::new([
     0, 0, 36, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 24, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 36, 36, 0, 0, 0, 0, 0, 0, 0, 0,
 ]);
 
-impl Decode for Utf8DfaDecoder {
-    #[inline(always)]
-    unsafe fn decode(byte: u8, state: *mut Utf8DfaDecoderState, buffer: *mut u32) {
-        Utf8DfaDecoder::decode(byte, state, buffer)
-    }
-}
+rt::forward!(Utf8DfaDecoder as Decode: decode(byte: u8, state: *mut Utf8DfaDecoderState, buffer: *mut u32) = Self::decode);

@@ -4,12 +4,12 @@
 //
 // From test/unittests/compiler/verify-type-unittest.cc
 
-use crate::experimental::redline::core_::tunable;
-use crate::lib::functional::{__policy_storage, function, function_67};
+use crate::lib::algorithm::CallWithContext;
+use crate::lib::functional::{__policy_storage, function, function_4};
 use crate::lib::memory::{UniquePtrVerifyTypeTestTestVerifyTypeTest, allocator, make_unique};
-use crate::lib::string::basic_string;
+use crate::lib::string::string;
+use crate::lib::type_traits::CallWithArgs;
 use crate::src::base::logging::{check, unreachable, v8_fatal};
-use crate::src::builtins::builtins_array_gen::Call;
 use crate::src::compiler::js_operator::call_runtime_parameters_of;
 use crate::src::compiler::node::Node;
 use crate::src::compiler::node_observer::{NodeObserver, NodeObserverObservation, ObservableNodeState};
@@ -24,22 +24,19 @@ use crate::test_::common::flag_utils::FlagScope;
 use crate::test_::common::node_observer_tester::{ModificationObserver, ObserveNodeScope};
 use crate::test_::unittests::copies::src::base::logging::cmp_eq_impl_function_id;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_test_with_native_context_and_zone;
-use crate::test_::unittests::test_utils::{
-    WithInternalIsolateMixinTestWithContext, WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-    WithIsolateScopeMixinVtable, WithZoneMixin,
-};
+use crate::test_::unittests::test_utils::{TestWithIsolate, TestWithNativeContext, TestWithNativeContextAndZone};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct VerifyTypeTestTestVerifyTypeTest {
-    pub base: WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
+    pub base: TestWithNativeContextAndZone,
 }
 
 impl VerifyTypeTestTestVerifyTypeTest {
@@ -47,25 +44,21 @@ impl VerifyTypeTestTestVerifyTypeTest {
         rt::object!(
             allow_natives_syntax = FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).allow_natives_syntax, true)
         );
-        let _handle_scope = rt::scoped(HandleScope::new(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::i_isolate(
-            this as *const WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        )));
+        let _handle_scope = rt::scoped(HandleScope::new(TestWithIsolate::i_isolate(this as *const TestWithIsolate)));
         let source: *const i8 = c"function test(b) {\n  let x = -8;\n  if(b) x = 42;\n  return %ObserveNode(%VerifyType(x));\n}\n\n%PrepareFunctionForOptimization(test);\ntest(false); test(true);\n%OptimizeFunctionOnNextCall(test);\ntest(false);\n".as_ptr();
         let mut js_intrinsic_lowering_happened = false;
         let mut simplified_lowering_happened = false;
         rt::local!(observer, ModificationObserver);
         {
             rt::temp!(t, function<*const __policy_storage, *const Node>);
-            rt::temp!(t_2, function_67);
+            rt::temp!(t_2, function_4<*const Node, *const ObservableNodeState, i32>);
             function::<*const __policy_storage, *const Node>::construct::<
                 VerifyTypeTestTestVerifyTypeTestTestBodyClosure_2,
             >(t.p(), VerifyTypeTestTestVerifyTypeTestTestBodyClosure_2 { _empty: 0 });
             ModificationObserver::construct(observer, t.live(), {
-                function_67::construct::<VerifyTypeTestTestVerifyTypeTestTestBodyClosure>(
+                function_4::<*const Node, *const ObservableNodeState, i32>::construct::<
+                    VerifyTypeTestTestVerifyTypeTestTestBodyClosure,
+                >(
                     t_2.p(),
                     VerifyTypeTestTestVerifyTypeTestTestBodyClosure {
                         js_intrinsic_lowering_happened: &raw mut js_intrinsic_lowering_happened,
@@ -77,8 +70,11 @@ impl VerifyTypeTestTestVerifyTypeTest {
             });
         }
         let _observer = rt::guard(observer);
-        let _scope = rt::scoped(ObserveNodeScope::new(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), observer as *mut NodeObserver));
-        WithInternalIsolateMixinTestWithContext::run_js(this as *mut WithInternalIsolateMixinTestWithContext, source);
+        let _scope = rt::scoped(ObserveNodeScope::new(
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            observer as *mut NodeObserver,
+        ));
+        TestWithNativeContext::run_js(this as *mut TestWithNativeContext, source);
         check!(js_intrinsic_lowering_happened, c"js_intrinsic_lowering_happened");
         check!(simplified_lowering_happened, c"simplified_lowering_happened");
     }
@@ -88,44 +84,38 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrVerifyTypeTestTestVerifyTypeTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"VerifyTypeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"VerifyTypeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"TestVerifyType".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/verify-type-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    17,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/verify-type-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                17,
+            ))
+            .0,
             get_type_id_test_with_native_context_and_zone(),
-            SuiteApiResolver::<WithZoneMixin<WithInternalIsolateMixinTestWithContext>>::get_set_up_case_or_suite(
+            SuiteApiResolver::<TestWithNativeContextAndZone>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/verify-type-unittest.cc".as_ptr(),
                 17,
             ),
-            SuiteApiResolver::<WithZoneMixin<WithInternalIsolateMixinTestWithContext>>::get_tear_down_case_or_suite(
+            SuiteApiResolver::<TestWithNativeContextAndZone>::get_tear_down_case_or_suite(
                 c"../../test/unittests/compiler/verify-type-unittest.cc".as_ptr(),
                 17,
             ),
-            UniquePtrVerifyTypeTestTestVerifyTypeTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<VerifyTypeTestTestVerifyTypeTest>>(TestFactoryImplVtable::<VerifyTypeTestTestVerifyTypeTest>::new_verify_type_test_test_verify_type_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrVerifyTypeTestTestVerifyTypeTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<VerifyTypeTestTestVerifyTypeTest>,
+                    UniquePtrVerifyTypeTestTestVerifyTypeTest,
+                >(
+                    TestFactoryImpl::<VerifyTypeTestTestVerifyTypeTest>::new_verify_type_test_test_verify_type_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -180,9 +170,7 @@ impl VerifyTypeTestTestVerifyTypeTestTestBodyClosure {
                     Type::range_f64(
                         -8.0,
                         42.0,
-                        WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::zone(
-                            (*this).this_ as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>
-                        )
+                        TestWithNativeContextAndZone::zone((*this).this_ as *mut TestWithNativeContextAndZone)
                     )
                 ),
                 c"asserted_type.Equals(Type::Range(-8, 42, zone()))"
@@ -201,18 +189,13 @@ impl VerifyTypeTestTestVerifyTypeTestTestBodyClosure {
 impl VerifyTypeTestTestVerifyTypeTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::construct(
-            this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const VERIFY_TYPE_TEST_TEST_VERIFY_TYPE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithNativeContextAndZone::construct(this as *mut TestWithNativeContextAndZone);
+        *(this as *mut *const rt::Table) = rt::table!(VERIFY_TYPE_TEST_TEST_VERIFY_TYPE_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::destroy(
-            this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
-        );
+        TestWithNativeContextAndZone::destroy(this as *mut TestWithNativeContextAndZone);
     }
 }
 
@@ -245,22 +228,5 @@ pub static VERIFY_TYPE_TEST_TEST_VERIFY_TYPE_TEST_VTABLE: rt::Const<(
     },
 },));
 
-impl Call<*const Node, ()> for VerifyTypeTestTestVerifyTypeTestTestBodyClosure_2 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, node: *const Node) {
-        VerifyTypeTestTestVerifyTypeTestTestBodyClosure_2::call(this, node)
-    }
-}
-
-impl tunable::Call<*const Node, *const ObservableNodeState, NodeObserverObservation>
-    for VerifyTypeTestTestVerifyTypeTestTestBodyClosure
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        node: *const Node,
-        old_state: *const ObservableNodeState,
-    ) -> NodeObserverObservation {
-        VerifyTypeTestTestVerifyTypeTestTestBodyClosure::call(this, node, old_state)
-    }
-}
+rt::forward!(VerifyTypeTestTestVerifyTypeTestTestBodyClosure_2 as CallWithArgs<*const Node, ()>: call(this: *const Self, node: *const Node) = Self::call);
+rt::forward!(VerifyTypeTestTestVerifyTypeTestTestBodyClosure as CallWithContext<*const Node, *const ObservableNodeState, NodeObserverObservation>: call(this: *const Self, node: *const Node, old_state: *const ObservableNodeState) -> NodeObserverObservation = Self::call);

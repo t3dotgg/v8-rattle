@@ -5,8 +5,8 @@
 // From src/snapshot/embedded/platform-embedded-file-writer-generic.cc, src/snapshot/embedded/platform-embedded-file-writer-generic.h
 
 use crate::lib::algorithm::replace;
-use crate::lib::memory::allocator;
-use crate::lib::string::basic_string;
+use crate::lib::memory::{Delete, allocator};
+use crate::lib::string::string;
 use crate::src::objects::instruction_stream::InstructionStream;
 use crate::src::snapshot::embedded::embedded_data::EmbeddedData;
 use crate::src::snapshot::embedded::platform_embedded_file_writer_base::{
@@ -22,15 +22,24 @@ pub struct PlatformEmbeddedFileWriterGeneric {
 }
 
 impl PlatformEmbeddedFileWriterGeneric {
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) {
+        ((**(this as *const *const PlatformEmbeddedFileWriterGenericVtable)).delete)(this)
+    }
+
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         PlatformEmbeddedFileWriterBase::destroy(this as *mut PlatformEmbeddedFileWriterBase);
     }
+}
 
+rt::forward!(PlatformEmbeddedFileWriterGeneric as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
+
+impl PlatformEmbeddedFileWriterGeneric {
     #[inline]
     pub unsafe fn new(target_arch: EmbeddedTargetArch, target_os: EmbeddedTargetOs) -> Self {
         let mut this = Self { base: PlatformEmbeddedFileWriterBase::new(), target_arch, target_os };
-        this.base.vptr = &raw const PLATFORM_EMBEDDED_FILE_WRITER_GENERIC_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(PLATFORM_EMBEDDED_FILE_WRITER_GENERIC_VTABLE);
         this
     }
 }
@@ -103,7 +112,7 @@ pub static PLATFORM_EMBEDDED_FILE_WRITER_GENERIC_VTABLE: rt::Const<(
         declare_external_filename: PlatformEmbeddedFileWriterGeneric::declare_external_filename,
         file_epilogue: PlatformEmbeddedFileWriterGeneric::file_epilogue,
         indented_data_directive: |p0, p1| unsafe {
-            PlatformEmbeddedFileWriterGeneric::indented_data_directive(p0, DataDirective::data_directive(p1))
+            PlatformEmbeddedFileWriterGeneric::indented_data_directive(p0, DataDirective::from_raw(p1))
         },
         byte_chunk_data_directive: |p0| unsafe {
             PlatformEmbeddedFileWriterGeneric::byte_chunk_data_directive(p0) as u32
@@ -211,15 +220,17 @@ impl PlatformEmbeddedFileWriterGeneric {
     pub unsafe fn declare_external_filename(this: *mut Self, fileid: i32, filename: *const i8) {
         // Replace any Windows style paths (backslashes) with forward
         // slashes.
-        rt::object!(
-            basic_string<i8>,
-            fixed_filename = <basic_string<i8>>::construct_with_s(filename, rt::zeroed!(allocator<i8>))
+        rt::scoped!(string, fixed_filename = string::with_s(filename, rt::zeroed!(allocator<i8>)));
+        replace(
+            string::begin_mut(&raw mut fixed_filename),
+            string::end_mut(&raw mut fixed_filename),
+            &92,
+            &(b'/' as i8),
         );
-        replace(<basic_string<i8>>::begin(fixed_filename), <basic_string<i8>>::end(fixed_filename), &92, &(b'/' as i8));
         rt::fprintf(
             (*this).base.fp,
             c".file %d \"%s\"\n".as_ptr(),
-            rt::va!(fileid, <basic_string<i8>>::c_str(fixed_filename)),
+            rt::va!(fileid, string::c_str(&raw const fixed_filename)),
         );
     }
 

@@ -46,8 +46,6 @@ pub struct NonIterableBitMask<T, const SIGNIFICANT_BITS: i32, const SHIFT: i32 =
     pub mask: T,
 }
 
-pub type NonIterableBitMaskUsize = NonIterableBitMask<usize, 8, 3>;
-
 impl<T: Copy, const SIGNIFICANT_BITS: i32, const SHIFT: i32> NonIterableBitMask<T, SIGNIFICANT_BITS, SHIFT> {
     #[inline]
     pub unsafe fn new(mask: T) -> Self { Self { mask } }
@@ -73,7 +71,7 @@ impl NonIterableBitMask<u32, 16> {
     }
 }
 
-impl NonIterableBitMaskUsize {
+impl NonIterableBitMask<usize, 8, 3> {
     #[inline]
     pub unsafe fn lowest_bit_set(self) -> u32 { trailing_zeros::<usize>(self.mask) >> 3 }
 }
@@ -97,8 +95,6 @@ pub struct BitMask<T, const SIGNIFICANT_BITS: i32, const SHIFT: i32 = 0> {
     pub base: NonIterableBitMask<T, SIGNIFICANT_BITS, SHIFT>,
 }
 
-pub type BitMaskUsize = BitMask<usize, 8, 3>;
-
 impl<T: Copy, const SIGNIFICANT_BITS: i32, const SHIFT: i32> BitMask<T, SIGNIFICANT_BITS, SHIFT> {
     #[inline]
     pub unsafe fn new(mask: T) -> Self { Self { base: NonIterableBitMask::<T, SIGNIFICANT_BITS, SHIFT>::new(mask) } }
@@ -121,7 +117,7 @@ impl BitMask<u32, 16> {
     pub unsafe fn end(self) -> Self { Self::new(0) }
 }
 
-impl BitMaskUsize {
+impl BitMask<usize, 8, 3> {
     #[inline]
     pub unsafe fn inc(this: *mut Self) -> *mut Self {
         (*this).base.mask &= (*this).base.mask.wrapping_sub(1);
@@ -139,7 +135,7 @@ impl BitMaskUsize {
 pub unsafe fn ne_u32(a: BitMask<u32, 16>, b: BitMask<u32, 16>) -> bool { a.base.mask != b.base.mask }
 
 #[inline]
-pub unsafe fn ne_usize(a: BitMaskUsize, b: BitMaskUsize) -> bool { a.base.mask != b.base.mask }
+pub unsafe fn ne_usize(a: BitMask<usize, 8, 3>, b: BitMask<usize, 8, 3>) -> bool { a.base.mask != b.base.mask }
 
 // The values here are selected for maximum performance. See the static asserts
 // below for details.
@@ -346,5 +342,7 @@ impl GroupPortableImpl {
     /// Note: for `is_small()` tables group may contain the "same" slot twice:
     /// original and mirrored.
     #[inline]
-    pub unsafe fn mask_full(self) -> BitMaskUsize { BitMaskUsize::new((self.ctrl ^ MSBS8_BYTES) & MSBS8_BYTES) }
+    pub unsafe fn mask_full(self) -> BitMask<usize, 8, 3> {
+        BitMask::<usize, 8, 3>::new((self.ctrl ^ MSBS8_BYTES) & MSBS8_BYTES)
+    }
 }

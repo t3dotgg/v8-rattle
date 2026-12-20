@@ -5,10 +5,11 @@
 // From src/compiler/backend/jump-threading.cc, src/compiler/backend/jump-threading.h
 
 use crate::lib::functional::__hash_impl;
-use crate::lib::stack::StackRpoNumber;
-use crate::lib::unordered_map::{UnorderedMapGapJumpRecordRecord, eq};
-use crate::lib::utility::{PairRpoNumberConst, PairRpoNumberHashValueTypeHashNodePtrHashIteratorHashMapIterator};
-use crate::src::base::bit_field::BitFieldFlagsMode;
+use crate::lib::hash_table::{HashNodeGapJumpRecordRecord, __hash_iterator};
+use crate::lib::stack::stack;
+use crate::lib::unordered_map::{UnorderedMapGapJumpRecordRecord, __hash_map_iterator, eq};
+use crate::lib::utility::pair;
+use crate::src::base::bit_field::FlagsModeField;
 use crate::src::base::logging::check_implies;
 use crate::src::compiler::backend::instruction::{
     GapPosition, ImmediateOperand, Instruction, InstructionBlock, InstructionSequence, ParallelMove, RpoNumber,
@@ -17,7 +18,9 @@ use crate::src::compiler::backend::instruction_codes::{ArchOpcode, FlagsMode};
 use crate::src::flags::flags::{FlagValues, V8_FLAGS};
 use crate::src::utils::utils::print_f;
 use crate::src::zone::zone::Zone;
-use crate::src::zone::zone_containers::{ZoneStack, ZoneUnorderedMapGapJumpRecordRecord, ZoneVector};
+use crate::src::zone::zone_containers::{
+    InstructionBlocks, ZoneDeque, ZoneStack, ZoneUnorderedMapGapJumpRecordRecord, ZoneVector,
+};
 
 /// Forwards jumps to empty basic blocks that end with a second jump to the
 /// destination of the second jump, transitively.
@@ -52,44 +55,54 @@ impl JumpThreadingState {
 
     #[inline]
     pub unsafe fn push_if_unvisited(this: *mut Self, num: RpoNumber) {
-        if (*ZoneVector::<RpoNumber>::index((*this).result, num.to_int() as usize)).eq(Self::unvisited(this)) {
-            StackRpoNumber::push::<128>((*this).stack as *mut StackRpoNumber, &raw const num);
-            *ZoneVector::<RpoNumber>::index((*this).result, num.to_int() as usize) = Self::onstack(this);
+        if (*ZoneVector::<RpoNumber>::index_mut((*this).result, num.to_int() as usize)).eq(Self::unvisited(this)) {
+            stack::<RpoNumber, ZoneDeque<RpoNumber>>::push_copy::<128>(
+                (*this).stack as *mut stack<RpoNumber, ZoneDeque<RpoNumber>>,
+                &raw const num,
+            );
+            *ZoneVector::<RpoNumber>::index_mut((*this).result, num.to_int() as usize) = Self::onstack(this);
         }
     }
 
     #[inline]
     pub unsafe fn forward(this: *mut Self, to: RpoNumber) {
-        let from = *StackRpoNumber::top_2::<128>((*this).stack as *mut StackRpoNumber);
-        let to_to = *ZoneVector::<RpoNumber>::index((*this).result, to.to_int() as usize);
+        let from = *stack::<RpoNumber, ZoneDeque<RpoNumber>>::top_mut_2::<128>(
+            (*this).stack as *mut stack<RpoNumber, ZoneDeque<RpoNumber>>,
+        );
+        let to_to = *ZoneVector::<RpoNumber>::index_mut((*this).result, to.to_int() as usize);
         let mut pop = true;
         if to.eq(from) {
             if FlagValues::TRACE_TURBO_JT.to_bool() {
                 print_f(c"  xx %d\n".as_ptr(), rt::va!(from.to_int()));
             }
-            *ZoneVector::<RpoNumber>::index((*this).result, from.to_int() as usize) = from;
+            *ZoneVector::<RpoNumber>::index_mut((*this).result, from.to_int() as usize) = from;
         } else if to_to.eq(Self::unvisited(this)) {
             if FlagValues::TRACE_TURBO_JT.to_bool() {
                 print_f(c"  fw %d -> %d (recurse)\n".as_ptr(), rt::va!(from.to_int(), to.to_int()));
             }
-            StackRpoNumber::push::<128>((*this).stack as *mut StackRpoNumber, &raw const to);
-            *ZoneVector::<RpoNumber>::index((*this).result, to.to_int() as usize) = Self::onstack(this);
+            stack::<RpoNumber, ZoneDeque<RpoNumber>>::push_copy::<128>(
+                (*this).stack as *mut stack<RpoNumber, ZoneDeque<RpoNumber>>,
+                &raw const to,
+            );
+            *ZoneVector::<RpoNumber>::index_mut((*this).result, to.to_int() as usize) = Self::onstack(this);
             pop = false; // recurse.
         } else if to_to.eq(Self::onstack(this)) {
             if FlagValues::TRACE_TURBO_JT.to_bool() {
                 print_f(c"  fw %d -> %d (cycle)\n".as_ptr(), rt::va!(from.to_int(), to.to_int()));
             }
-            *ZoneVector::<RpoNumber>::index((*this).result, from.to_int() as usize) = to;
+            *ZoneVector::<RpoNumber>::index_mut((*this).result, from.to_int() as usize) = to;
             (*this).forwarded = true;
         } else {
             if FlagValues::TRACE_TURBO_JT.to_bool() {
                 print_f(c"  fw %d -> %d (forward)\n".as_ptr(), rt::va!(from.to_int(), to.to_int()));
             }
-            *ZoneVector::<RpoNumber>::index((*this).result, from.to_int() as usize) = to_to;
+            *ZoneVector::<RpoNumber>::index_mut((*this).result, from.to_int() as usize) = to_to;
             (*this).forwarded = true;
         }
         if pop {
-            StackRpoNumber::pop::<128>((*this).stack as *mut StackRpoNumber);
+            stack::<RpoNumber, ZoneDeque<RpoNumber>>::pop::<128>(
+                (*this).stack as *mut stack<RpoNumber, ZoneDeque<RpoNumber>>,
+            );
         }
     }
 
@@ -151,23 +164,24 @@ impl GapJumpRecord {
     ) -> bool {
         let mut can_forward = false;
         let search =
-            UnorderedMapGapJumpRecordRecord::find(&raw mut (*this).gap_jump_records.base, &raw const target_block);
+            UnorderedMapGapJumpRecordRecord::find_mut(&raw mut (*this).gap_jump_records.base, &raw const target_block);
         if !eq::<RpoNumber, ZoneVector<GapJumpRecordRecord>>(
             search,
-            UnorderedMapGapJumpRecordRecord::end(&raw mut (*this).gap_jump_records.base),
+            UnorderedMapGapJumpRecordRecord::end_mut(&raw mut (*this).gap_jump_records.base),
         ) {
             let range = &raw mut (*search.arrow()).second;
-            for record in
-                rt::each(ZoneVector::<GapJumpRecordRecord>::begin(range), ZoneVector::<GapJumpRecordRecord>::end(range))
-            {
+            for record in rt::each(
+                ZoneVector::<GapJumpRecordRecord>::begin_mut(range),
+                ZoneVector::<GapJumpRecordRecord>::end_mut(range),
+            ) {
                 let record_instr = (*record).instr;
                 let mut is_same_instr = true;
                 let mut i = GapPosition::FIRST_GAP_POSITION as i32;
                 'outer: while i <= GapPosition::LAST_GAP_POSITION as i32 {
                     'next: {
-                        let pos = GapPosition::gap_position(i as u32);
-                        let record_move = Instruction::get_parallel_move(record_instr, pos);
-                        let instr_move = Instruction::get_parallel_move(instr, pos);
+                        let pos = GapPosition::from_raw(i as u32);
+                        let record_move = Instruction::get_parallel_move_mut(record_instr, pos);
+                        let instr_move = Instruction::get_parallel_move_mut(instr, pos);
                         if record_move.is_null() && instr_move.is_null() {
                             break 'next;
                         }
@@ -190,26 +204,25 @@ impl GapJumpRecord {
             if !can_forward {
                 // No recorded instruction has been found for this target block,
                 // so create a new record with the given instruction.
-                ZoneVector::<GapJumpRecordRecord>::push_back_move(
+                ZoneVector::<GapJumpRecordRecord>::push_back(
                     &raw mut (*search.arrow()).second,
                     &mut GapJumpRecordRecord { block: instr_block, instr },
                 );
             }
         } else {
             // This is the first explored gap jump to target block.
-            let ins: PairRpoNumberHashValueTypeHashNodePtrHashIteratorHashMapIterator = {
-                rt::local!(t, PairRpoNumberConst);
+            let ins: pair<__hash_map_iterator<__hash_iterator<*mut HashNodeGapJumpRecordRecord>>, bool> = {
+                rt::local!(t, pair<RpoNumber, ZoneVector<GapJumpRecordRecord>>);
                 let mut t_2 = ZoneVector::<GapJumpRecordRecord>::new((*this).zone);
-                PairRpoNumberConst::construct_with_u1_2::<*mut ZoneVector<GapJumpRecordRecord>, 0>(
-                    t,
-                    target_block,
-                    &raw mut t_2,
-                );
+                pair::<RpoNumber, ZoneVector<GapJumpRecordRecord>>::construct_with_u1::<
+                    *mut ZoneVector<GapJumpRecordRecord>,
+                    0,
+                >(t, target_block, &raw mut t_2);
                 UnorderedMapGapJumpRecordRecord::insert(&raw mut (*this).gap_jump_records.base, t)
             };
             if ins.second {
                 ZoneVector::<GapJumpRecordRecord>::reserve(&raw mut (*ins.first.arrow()).second, 4);
-                ZoneVector::<GapJumpRecordRecord>::push_back_move(
+                ZoneVector::<GapJumpRecordRecord>::push_back(
                     &raw mut (*ins.first.arrow()).second,
                     &mut GapJumpRecordRecord { block: instr_block, instr },
                 );
@@ -242,24 +255,25 @@ impl JumpThreading {
         rt::object!(record = GapJumpRecord::construct(local_zone));
         // Iterate over the blocks forward, pushing the blocks onto the stack.
         let range = InstructionSequence::instruction_blocks(code);
-        for instruction_block in rt::values(
-            ZoneVector::<*mut InstructionBlock>::begin_const(range),
-            ZoneVector::<*mut InstructionBlock>::end_const(range),
-        ) {
+        for instruction_block in rt::values(InstructionBlocks::begin(range), InstructionBlocks::end(range)) {
             let current = InstructionBlock::rpo_number(instruction_block);
             JumpThreadingState::push_if_unvisited(&raw mut state, current);
             // Process the stack, which implements DFS through empty blocks.
-            while !StackRpoNumber::empty_2(state.stack as *const StackRpoNumber) {
-                let block = InstructionSequence::instruction_block_at(
+            while !stack::<RpoNumber, ZoneDeque<RpoNumber>>::empty(
+                state.stack as *const stack<RpoNumber, ZoneDeque<RpoNumber>>,
+            ) {
+                let block = InstructionSequence::instruction_block_at_mut(
                     code,
-                    *StackRpoNumber::top_2::<128>(state.stack as *mut StackRpoNumber),
+                    *stack::<RpoNumber, ZoneDeque<RpoNumber>>::top_mut_2::<128>(
+                        state.stack as *mut stack<RpoNumber, ZoneDeque<RpoNumber>>,
+                    ),
                 );
                 // Process the instructions in a block up to a non-empty instruction.
                 if FlagValues::TRACE_TURBO_JT.to_bool() {
                     print_f(
                         c"jt [%d] B%d\n".as_ptr(),
                         rt::va!(
-                            StackRpoNumber::size(&raw const stack.base) as i32,
+                            stack::<RpoNumber, ZoneDeque<RpoNumber>>::size(&raw const stack.base) as i32,
                             InstructionBlock::rpo_number(block).to_int()
                         ),
                     );
@@ -300,10 +314,7 @@ impl JumpThreading {
                                 }
                             }
                             trace!(c"\n".as_ptr());
-                        } else if !matches!(
-                            BitFieldFlagsMode::decode_flags_mode(Instruction::opcode(instr)),
-                            FlagsMode::Flags_none
-                        ) {
+                        } else if !matches!(FlagsModeField::decode(Instruction::opcode(instr)), FlagsMode::Flags_none) {
                             // can't skip instructions with flags continuations.
                             trace!(c"  flags\n".as_ptr());
                         } else if Instruction::is_nop(instr) {
@@ -332,8 +343,8 @@ impl JumpThreading {
                             // Dynamic return values might use different registers at
                             // different return sites and therefore cannot be shared.
                             if (*Instruction::input_at_mut(instr, 0)).is_immediate() {
-                                let return_size =
-                                    (*ImmediateOperand::cast(Instruction::input_at_mut(instr, 0))).inline_int32_value();
+                                let return_size = (*ImmediateOperand::cast_mut(Instruction::input_at_mut(instr, 0)))
+                                    .inline_int32_value();
                                 // Instructions can be shared only for blocks that share
                                 // the same |must_deconstruct_frame| attribute.
                                 if InstructionBlock::must_deconstruct_frame(block) {
@@ -368,7 +379,7 @@ impl JumpThreading {
                 if FlagValues::TRACE_TURBO_JT.to_bool() {
                     print_f(c"B%d ".as_ptr(), rt::va!(i));
                 }
-                let to = (*ZoneVector::<RpoNumber>::index(result, i as usize)).to_int();
+                let to = (*ZoneVector::<RpoNumber>::index_mut(result, i as usize)).to_int();
                 if i != to {
                     if FlagValues::TRACE_TURBO_JT.to_bool() {
                         print_f(c"-> B%d\n".as_ptr(), rt::va!(to));
@@ -389,31 +400,29 @@ impl JumpThreading {
         result: *const ZoneVector<RpoNumber>,
         code: *mut InstructionSequence,
     ) {
-        if !(*V8_FLAGS.p()).turbo_jt.to_bool() {
+        if !V8_FLAGS.turbo_jt.to_bool() {
             return;
         }
         // Skip empty blocks except for the first block.
         let mut ao: i32 = 0;
         let range = InstructionSequence::ao_blocks(code);
-        for block in rt::values(
-            ZoneVector::<*mut InstructionBlock>::begin_const(range),
-            ZoneVector::<*mut InstructionBlock>::end_const(range),
-        ) {
+        for block in rt::values(InstructionBlocks::begin(range), InstructionBlocks::end(range)) {
             let block_rpo = InstructionBlock::rpo_number(block);
             let block_num = block_rpo.to_int();
-            let result_rpo = *ZoneVector::<RpoNumber>::index_const(result, block_num as usize);
+            let result_rpo = *ZoneVector::<RpoNumber>::index(result, block_num as usize);
             let skip = block_rpo.ne(RpoNumber::from_int(0)) && result_rpo.ne(block_rpo);
             if result_rpo.ne(block_rpo) {
                 // We need the handler and switch target information to be propagated, so
                 // that branch targets are annotated as necessary for control flow
                 // integrity checks (when enabled).
-                if InstructionBlock::is_handler(InstructionSequence::instruction_block_at(code, block_rpo)) {
-                    InstructionBlock::mark_handler(InstructionSequence::instruction_block_at(code, result_rpo));
+                if InstructionBlock::is_handler(InstructionSequence::instruction_block_at_mut(code, block_rpo)) {
+                    InstructionBlock::mark_handler(InstructionSequence::instruction_block_at_mut(code, result_rpo));
                 }
-                if InstructionBlock::is_table_switch_target(InstructionSequence::instruction_block_at(code, block_rpo))
-                {
+                if InstructionBlock::is_table_switch_target(InstructionSequence::instruction_block_at_mut(
+                    code, block_rpo,
+                )) {
                     InstructionBlock::set_table_switch_target(
-                        InstructionSequence::instruction_block_at(code, result_rpo),
+                        InstructionSequence::instruction_block_at_mut(code, result_rpo),
                         true,
                     );
                 }
@@ -433,8 +442,8 @@ impl JumpThreading {
                         // Eliminate all the ParallelMoves.
                         let mut i = GapPosition::FIRST_GAP_POSITION as i32;
                         while i <= GapPosition::LAST_GAP_POSITION as i32 {
-                            let pos = GapPosition::gap_position(i as u32);
-                            let instr_move = Instruction::get_parallel_move(instr, pos);
+                            let pos = GapPosition::from_raw(i as u32);
+                            let instr_move = Instruction::get_parallel_move_mut(instr, pos);
                             if !instr_move.is_null() {
                                 ParallelMove::eliminate(instr_move);
                             }
@@ -442,12 +451,14 @@ impl JumpThreading {
                         }
                         // If this block was marked as a handler or a switch target, it can be
                         // unmarked now.
-                        InstructionBlock::unmark_handler(InstructionSequence::instruction_block_at(code, block_rpo));
+                        InstructionBlock::unmark_handler(InstructionSequence::instruction_block_at_mut(
+                            code, block_rpo,
+                        ));
                         InstructionBlock::set_table_switch_target(
-                            InstructionSequence::instruction_block_at(code, block_rpo),
+                            InstructionSequence::instruction_block_at_mut(code, block_rpo),
                             false,
                         );
-                        InstructionBlock::set_omitted_by_jump_threading(InstructionSequence::instruction_block_at(
+                        InstructionBlock::set_omitted_by_jump_threading(InstructionSequence::instruction_block_at_mut(
                             code, block_rpo,
                         ));
                     }
@@ -465,11 +476,11 @@ impl JumpThreading {
         let rpo_immediates = InstructionSequence::rpo_immediates(code);
         let mut i: usize = 0;
         while i < ZoneVector::<RpoNumber>::size(rpo_immediates) {
-            let rpo = *ZoneVector::<RpoNumber>::index(rpo_immediates, i);
+            let rpo = *ZoneVector::<RpoNumber>::index_mut(rpo_immediates, i);
             if rpo.is_valid() {
-                let fw = *ZoneVector::<RpoNumber>::index_const(result, rpo.to_int() as usize);
+                let fw = *ZoneVector::<RpoNumber>::index(result, rpo.to_int() as usize);
                 if fw.ne(rpo) {
-                    *ZoneVector::<RpoNumber>::index(rpo_immediates, i) = fw;
+                    *ZoneVector::<RpoNumber>::index_mut(rpo_immediates, i) = fw;
                 }
             }
             i += 1;

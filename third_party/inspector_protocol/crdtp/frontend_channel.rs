@@ -4,6 +4,9 @@
 //
 // From third_party/inspector_protocol/crdtp/frontend_channel.h
 
+use crate::lib::memory::{default_delete, unique_ptr};
+use crate::third_party::inspector_protocol::crdtp::serializable::Serializable;
+
 /// =============================================================================
 /// FrontendChannel - For sending notifications and responses to protocol clients
 /// =============================================================================
@@ -15,10 +18,44 @@ pub struct FrontendChannel {
 
 impl FrontendChannel {
     #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: &raw const FRONTEND_CHANNEL_VTABLE.0.0.slots as *const rt::Table } }
+    pub unsafe fn new() -> Self { Self { vptr: rt::table!(FRONTEND_CHANNEL_VTABLE) } }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {}
+
+    /// Sends protocol responses and notifications. The |call_id| parameter is
+    /// seemingly redundant because it's also included in the message, but
+    /// responses may be sent from an untrusted source to a trusted process (e.g.
+    /// from Chromium's renderer (blink) to the browser process), which needs
+    /// to be able to match the response to an earlier request without parsing the
+    /// message.
+    #[inline(always)]
+    pub unsafe fn send_protocol_response(
+        this: *mut Self,
+        call_id: i32,
+        message: unique_ptr<Serializable, default_delete<Serializable>>,
+    ) {
+        ((**(this as *const *const FrontendChannelVtable)).send_protocol_response)(
+            this,
+            call_id,
+            rt::same_bytes(message),
+        )
+    }
+
+    #[inline(always)]
+    pub unsafe fn send_protocol_notification(
+        this: *mut Self,
+        message: unique_ptr<Serializable, default_delete<Serializable>>,
+    ) {
+        ((**(this as *const *const FrontendChannelVtable)).send_protocol_notification)(this, rt::same_bytes(message))
+    }
+
+    /// Session implementations may queue notifications for performance or
+    /// other considerations; this is a hook for domain handlers to manually flush.
+    #[inline(always)]
+    pub unsafe fn flush_protocol_notifications(this: *mut Self) {
+        ((**(this as *const *const FrontendChannelVtable)).flush_protocol_notifications)(this)
+    }
 }
 
 #[repr(C)]

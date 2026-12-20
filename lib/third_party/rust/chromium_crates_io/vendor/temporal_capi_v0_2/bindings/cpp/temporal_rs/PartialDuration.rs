@@ -1,6 +1,6 @@
 // From third_party/rust/chromium_crates_io/vendor/temporal_capi-v0_2/bindings/cpp/temporal_rs/PartialDuration.d.hpp, third_party/rust/chromium_crates_io/vendor/temporal_capi-v0_2/bindings/cpp/temporal_rs/PartialDuration.hpp
 
-use crate::experimental::redline::base::json_parser::Construct;
+use crate::include::v8_maybe::Construct;
 use crate::lib::optional::optional;
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::diplomat_runtime::{OptionF64,
 OptionI64};
@@ -51,10 +51,7 @@ impl PartialDuration {
     }
 }
 
-impl Construct for PartialDuration {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self) { PartialDuration::construct(this) }
-}
+rt::forward!(PartialDuration as Construct: construct(this: *mut Self) = Self::construct);
 
 impl PartialDuration {
     #[inline]

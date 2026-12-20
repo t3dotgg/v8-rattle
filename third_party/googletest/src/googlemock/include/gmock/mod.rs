@@ -1,10 +1,12 @@
-#[cfg(feature = "unittests")]
 pub mod gmock_actions;
+#[cfg(feature = "testing")]
 pub mod gmock_cardinalities;
 pub mod gmock_matchers;
 #[cfg(feature = "unittests")]
 pub mod gmock_more_matchers;
 #[cfg(feature = "unittests")]
 pub mod gmock_nice_strict;
+#[cfg(feature = "testing")]
 pub mod gmock_spec_builders;
+#[cfg(feature = "v8")]
 pub mod internal;

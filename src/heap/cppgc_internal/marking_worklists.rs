@@ -7,13 +7,13 @@
 use crate::include::cppgc::liveness_broker::LivenessBroker;
 use crate::include::cppgc::trace_trait::TraceDescriptor;
 use crate::include::cppgc::visitor::Visitor;
-use crate::lib::utility::swap_ref_2;
-use crate::src::base::platform::mutex::{LockGuard, Mutex};
+use crate::lib::utility::swap_mut_4;
+use crate::src::base::platform::mutex::{Mutex, MutexGuard};
 use crate::src::heap::base::worklist::Worklist;
 use crate::src::heap::cppgc_internal::heap_object_header::HeapObjectHeader;
 use crate::third_party::abseil_cpp::absl::container::flat_hash_set::{FlatHashSetHeapObjectHeader_2, FlatHashSetPolicy};
 use crate::third_party::abseil_cpp::absl::container::internal::hash_function_defaults::{HashEqEq, HashEqHash};
-use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{ne, raw_hash_set};
+use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{ne, raw_hash_set_2};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -77,6 +77,7 @@ pub struct ExternalMarkingWorklist {
     pub objects: FlatHashSetHeapObjectHeader_2,
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WeakCallbackItem {
@@ -84,6 +85,7 @@ pub struct WeakCallbackItem {
     pub parameter: *const rt::c_void,
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ConcurrentMarkingBailoutItem {
@@ -179,15 +181,15 @@ impl MarkingWorklists {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ConditionalMutexGuard {
-    pub guard: LockGuard<Mutex>,
+    pub guard: MutexGuard,
 }
 
 impl ConditionalMutexGuard {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { LockGuard::<Mutex>::destroy(&raw mut (*this).guard); }
+    pub unsafe fn destroy(this: *mut Self) { MutexGuard::destroy(&raw mut (*this).guard); }
 
     #[inline]
-    pub unsafe fn new(lock: *mut Mutex) -> Self { Self { guard: LockGuard::<Mutex>::new(lock) } }
+    pub unsafe fn new(lock: *mut Mutex) -> Self { Self { guard: MutexGuard::new(lock) } }
 }
 
 impl rt::Destroy for ConditionalMutexGuard {
@@ -198,20 +200,20 @@ impl rt::Destroy for ConditionalMutexGuard {
 impl ExternalMarkingWorklist {
     pub unsafe fn push(this: *mut Self, object: *mut HeapObjectHeader) {
         let _guard = rt::scoped(ConditionalMutexGuard::new(&raw mut (*this).lock));
-        raw_hash_set::<FlatHashSetPolicy<*mut HeapObjectHeader>>::insert_2(&raw mut (*this).objects.base, object);
+        raw_hash_set_2::<FlatHashSetPolicy<*mut HeapObjectHeader>>::insert(&raw mut (*this).objects.base, object);
     }
 
     pub unsafe fn contains_atomic(this: *mut Self, object: *mut HeapObjectHeader) -> bool {
         let _guard = rt::scoped(ConditionalMutexGuard::new(&raw mut (*this).lock));
         ne::<FlatHashSetPolicy<*mut HeapObjectHeader>, *mut HeapObjectHeader>(
-            &raw_hash_set::<FlatHashSetPolicy<*mut HeapObjectHeader>>::find::<
+            &raw_hash_set_2::<FlatHashSetPolicy<*mut HeapObjectHeader>>::find_mut::<
                 *mut HeapObjectHeader,
                 *mut HeapObjectHeader,
                 (),
                 (),
                 HashEqHash<*mut HeapObjectHeader>,
             >(&raw mut (*this).objects.base, &raw const object),
-            &raw_hash_set::<FlatHashSetPolicy<*mut HeapObjectHeader>>::end::<*mut HeapObjectHeader>(
+            &raw_hash_set_2::<FlatHashSetPolicy<*mut HeapObjectHeader>>::end_mut::<*mut HeapObjectHeader>(
                 &raw mut (*this).objects.base,
             ),
         )
@@ -221,10 +223,10 @@ impl ExternalMarkingWorklist {
         let _guard = rt::scoped(ConditionalMutexGuard::new(&raw mut (*this).lock));
         *ret = FlatHashSetHeapObjectHeader_2::new();
         let _extracted = rt::guard(ret);
-        swap_ref_2::<
+        swap_mut_4::<
             FlatHashSetHeapObjectHeader_2,
-            true,
             *mut HeapObjectHeader,
+            true,
             HashEqHash<*mut HeapObjectHeader>,
             HashEqEq<*mut HeapObjectHeader>,
         >(ret, &raw mut (*this).objects);
@@ -232,11 +234,11 @@ impl ExternalMarkingWorklist {
     }
 
     pub unsafe fn clear(this: *mut Self) {
-        raw_hash_set::<FlatHashSetPolicy<*mut HeapObjectHeader>>::clear::<true, 8>(&raw mut (*this).objects.base);
+        raw_hash_set_2::<FlatHashSetPolicy<*mut HeapObjectHeader>>::clear::<true, 8>(&raw mut (*this).objects.base);
     }
 
     pub unsafe fn is_empty(this: *mut Self) -> bool {
-        raw_hash_set::<FlatHashSetPolicy<*mut HeapObjectHeader>>::empty(&raw const (*this).objects.base)
+        raw_hash_set_2::<FlatHashSetPolicy<*mut HeapObjectHeader>>::empty(&raw const (*this).objects.base)
     }
 }
 
@@ -262,3 +264,9 @@ impl ExternalMarkingWorklist {
         Mutex::destroy(&raw mut (*this).lock);
     }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../../embed/src/heap/cppgc_internal/marking_worklists.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

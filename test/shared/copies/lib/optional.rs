@@ -8,13 +8,13 @@
 //
 // From third_party/libc++/src/include/__optional/optional.h
 
-use crate::imports::{assign_locale, destroy_40};
+use crate::imports::{assign_locale, dispose_39};
 use crate::lib::locale_dir::locale;
-use crate::lib::memory::__construct_at_ptr_15;
+use crate::lib::memory::__construct_at_ptr_5;
 use crate::lib::optional::{
-    OptionalCopyAssignBaseFalse, OptionalCopyBaseLocale, OptionalJSFunction, OptionalMoveAssignBaseFalse,
-    OptionalMoveBaseLocale, OptionalStorageBaseJSFunctionDirectHandleVector, OptionalStorageBaseLocale,
-    __optional_destruct_base, optional_2,
+    OptionalCopyAssignBaseLocale, OptionalCopyBaseFalse, OptionalLocale, OptionalMoveAssignBaseLocale,
+    OptionalMoveBaseJSFunctionDirectHandleVector, OptionalStorageBaseJSFunctionDirectHandleVector,
+    __optional_destruct_base, __optional_move_base, __optional_storage_base, optional_2,
 };
 use crate::src::execution::isolate::Isolate;
 use crate::src::handles::handles::DirectHandleVector;
@@ -26,12 +26,12 @@ impl __optional_destruct_base<locale> {
     #[inline]
     pub unsafe fn destroy_locale(this: *mut Self) {
         if (*this).__engaged {
-            destroy_40(&raw mut (*this).__val);
+            dispose_39(&raw mut (*this).__val);
         }
     }
 }
 
-impl OptionalStorageBaseLocale {
+impl __optional_storage_base<locale, __optional_destruct_base<locale>> {
     #[inline]
     pub unsafe fn destroy_locale(this: *mut Self) {
         __optional_destruct_base::<locale>::destroy_locale(this as *mut __optional_destruct_base<locale>);
@@ -44,17 +44,20 @@ impl OptionalStorageBaseLocale {
     }
 
     #[inline]
-    pub unsafe fn __construct_from_locale(this: *mut Self, __opt: *mut OptionalMoveBaseLocale) {
-        if Self::has_value_2(__opt as *const Self) {
-            Self::__construct_locale(this, Self::__get_3(__opt as *mut Self));
+    pub unsafe fn __construct_from_locale(
+        this: *mut Self,
+        __opt: *mut __optional_move_base<locale, __optional_destruct_base<locale>>,
+    ) {
+        if Self::has_value(__opt as *const Self) {
+            Self::__construct_locale(this, Self::__get_move(__opt as *mut Self));
         }
     }
 }
 
 impl OptionalStorageBaseJSFunctionDirectHandleVector {
     #[inline]
-    pub unsafe fn __construct_isolate_ptr(this: *mut Self, __args: *mut Isolate) {
-        __construct_at_ptr_15::<DirectHandleVector<JSFunction>, *mut Isolate, Isolate>(
+    pub unsafe fn __construct_js_function(this: *mut Self, __args: *mut Isolate) {
+        __construct_at_ptr_5::<DirectHandleVector<JSFunction>, *mut Isolate, Isolate>(
             &raw mut (*this).base.__val,
             __args,
         );
@@ -62,92 +65,108 @@ impl OptionalStorageBaseJSFunctionDirectHandleVector {
     }
 }
 
-impl OptionalCopyBaseLocale {
+impl OptionalCopyBaseFalse<locale, __optional_destruct_base<locale>> {
     #[inline]
     pub unsafe fn destroy_locale(this: *mut Self) {
-        OptionalStorageBaseLocale::destroy_locale(this as *mut OptionalStorageBaseLocale);
+        __optional_storage_base::<locale, __optional_destruct_base<locale>>::destroy_locale(
+            this as *mut __optional_storage_base<locale, __optional_destruct_base<locale>>,
+        );
     }
 }
 
-impl OptionalMoveBaseLocale {
+impl __optional_move_base<locale, __optional_destruct_base<locale>> {
     #[inline]
     pub unsafe fn destroy_locale(this: *mut Self) {
-        OptionalCopyBaseLocale::destroy_locale(this as *mut OptionalCopyBaseLocale);
+        OptionalCopyBaseFalse::<locale, __optional_destruct_base<locale>>::destroy_locale(
+            this as *mut OptionalCopyBaseFalse<locale, __optional_destruct_base<locale>>,
+        );
     }
 
     #[inline]
     pub unsafe fn construct_move_locale(this: *mut Self, __opt: *mut Self) {
-        let made = OptionalCopyBaseLocale::new();
+        let made = OptionalCopyBaseFalse::<locale, __optional_destruct_base<locale>>::new();
         rt::copy_bytes(
             this as *mut u8,
             &raw const made as *const u8,
-            offset_of!(OptionalCopyBaseLocale, base.base.__engaged) + size_of::<bool>(),
+            offset_of!(OptionalCopyBaseFalse<locale, __optional_destruct_base<locale>>, base.base.__engaged)
+                + size_of::<bool>(),
         );
-        OptionalStorageBaseLocale::__construct_from_locale(&raw mut (*this).base.base, __opt);
-    }
-}
-
-impl OptionalCopyAssignBaseFalse<locale, OptionalMoveBaseLocale> {
-    #[inline]
-    pub unsafe fn destroy_locale(this: *mut Self) {
-        OptionalMoveBaseLocale::destroy_locale(this as *mut OptionalMoveBaseLocale);
-    }
-
-    #[inline]
-    pub unsafe fn construct_move_locale(this: *mut Self, p1: *mut Self) {
-        OptionalMoveBaseLocale::construct_move_locale(
-            this as *mut OptionalMoveBaseLocale,
-            p1 as *mut OptionalMoveBaseLocale,
+        __optional_storage_base::<locale, __optional_destruct_base<locale>>::__construct_from_locale(
+            &raw mut (*this).base.base,
+            __opt,
         );
     }
 }
 
-impl OptionalMoveAssignBaseFalse<locale, OptionalMoveBaseLocale> {
+impl OptionalCopyAssignBaseLocale {
     #[inline]
     pub unsafe fn destroy_locale(this: *mut Self) {
-        OptionalCopyAssignBaseFalse::<locale, OptionalMoveBaseLocale>::destroy_locale(
-            this as *mut OptionalCopyAssignBaseFalse<locale, OptionalMoveBaseLocale>,
+        __optional_move_base::<locale, __optional_destruct_base<locale>>::destroy_locale(
+            this as *mut __optional_move_base<locale, __optional_destruct_base<locale>>,
         );
     }
 
     #[inline]
-    pub unsafe fn construct_move_locale(this: *mut Self, p1: *mut Self) {
-        OptionalCopyAssignBaseFalse::<locale, OptionalMoveBaseLocale>::construct_move_locale(
-            this as *mut OptionalCopyAssignBaseFalse<locale, OptionalMoveBaseLocale>,
-            p1 as *mut OptionalCopyAssignBaseFalse<locale, OptionalMoveBaseLocale>,
+    pub unsafe fn construct_move_locale(this: *mut Self, other: *mut Self) {
+        __optional_move_base::<locale, __optional_destruct_base<locale>>::construct_move_locale(
+            this as *mut __optional_move_base<locale, __optional_destruct_base<locale>>,
+            other as *mut __optional_move_base<locale, __optional_destruct_base<locale>>,
         );
     }
 }
 
-impl optional_2<locale, OptionalMoveBaseLocale> {
+impl OptionalMoveAssignBaseLocale {
     #[inline]
     pub unsafe fn destroy_locale(this: *mut Self) {
-        OptionalMoveAssignBaseFalse::<locale, OptionalMoveBaseLocale>::destroy_locale(
-            this as *mut OptionalMoveAssignBaseFalse<locale, OptionalMoveBaseLocale>,
-        );
+        OptionalCopyAssignBaseLocale::destroy_locale(this as *mut OptionalCopyAssignBaseLocale);
     }
 
     #[inline]
-    pub unsafe fn construct_move_locale(this: *mut Self, p1: *mut Self) {
-        OptionalMoveAssignBaseFalse::<locale, OptionalMoveBaseLocale>::construct_move_locale(
-            this as *mut OptionalMoveAssignBaseFalse<locale, OptionalMoveBaseLocale>,
-            p1 as *mut OptionalMoveAssignBaseFalse<locale, OptionalMoveBaseLocale>,
+    pub unsafe fn construct_move_locale(this: *mut Self, other: *mut Self) {
+        OptionalCopyAssignBaseLocale::construct_move_locale(
+            this as *mut OptionalCopyAssignBaseLocale,
+            other as *mut OptionalCopyAssignBaseLocale,
+        );
+    }
+}
+
+impl OptionalLocale {
+    #[inline]
+    pub unsafe fn destroy_locale(this: *mut Self) {
+        OptionalMoveAssignBaseLocale::destroy_locale(this as *mut OptionalMoveAssignBaseLocale);
+    }
+
+    #[inline]
+    pub unsafe fn construct_move_locale(this: *mut Self, other: *mut Self) {
+        OptionalMoveAssignBaseLocale::construct_move_locale(
+            this as *mut OptionalMoveAssignBaseLocale,
+            other as *mut OptionalMoveAssignBaseLocale,
         );
     }
 
     /// LWG2756
     #[inline]
     pub unsafe fn assign_v_locale(this: *mut Self, __v: *mut locale) -> *mut Self {
-        if OptionalStorageBaseLocale::has_value_2(&raw const (*this).base.base.base.base.base) {
-            assign_locale(OptionalStorageBaseLocale::__get(&raw mut (*this).base.base.base.base.base), __v);
+        if __optional_storage_base::<locale, __optional_destruct_base<locale>>::has_value(
+            &raw const (*this).base.base.base.base.base,
+        ) {
+            assign_locale(
+                __optional_storage_base::<locale, __optional_destruct_base<locale>>::__get_mut(
+                    &raw mut (*this).base.base.base.base.base,
+                ),
+                __v,
+            );
         } else {
-            OptionalStorageBaseLocale::__construct_locale(&raw mut (*this).base.base.base.base.base, __v);
+            __optional_storage_base::<locale, __optional_destruct_base<locale>>::__construct_locale(
+                &raw mut (*this).base.base.base.base.base,
+                __v,
+            );
         }
         this
     }
 }
 
-impl OptionalJSFunction {
+impl optional_2<DirectHandleVector<JSFunction>, OptionalMoveBaseJSFunctionDirectHandleVector> {
     #[inline]
     pub unsafe fn emplace_isolate_ptr(
         this: *mut Self,
@@ -156,17 +175,15 @@ impl OptionalJSFunction {
         __optional_destruct_base::<DirectHandleVector<JSFunction>>::reset(
             &raw mut (*this).base.base.base.base.base.base,
         );
-        OptionalStorageBaseJSFunctionDirectHandleVector::__construct_isolate_ptr(
+        OptionalStorageBaseJSFunctionDirectHandleVector::__construct_js_function(
             &raw mut (*this).base.base.base.base.base,
             *__args,
         );
-        OptionalStorageBaseJSFunctionDirectHandleVector::__get(&raw mut (*this).base.base.base.base.base)
+        OptionalStorageBaseJSFunctionDirectHandleVector::__get_mut(&raw mut (*this).base.base.base.base.base)
     }
 }
 
-impl rt::Destroy for optional_2<locale, OptionalMoveBaseLocale> {
+impl rt::Destroy for OptionalLocale {
     #[inline(always)]
-    unsafe fn destroy(this: *mut optional_2<locale, OptionalMoveBaseLocale>) {
-        optional_2::<locale, OptionalMoveBaseLocale>::destroy_locale(this)
-    }
+    unsafe fn destroy(this: *mut OptionalLocale) { OptionalLocale::destroy_locale(this) }
 }

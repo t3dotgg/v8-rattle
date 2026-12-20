@@ -34,7 +34,7 @@ use crate::lib::memory::{
     make_unique,
 };
 use crate::lib::span::span;
-use crate::lib::string::basic_string;
+use crate::lib::string::string;
 use crate::src::base::logging::{check_eq, check_ge};
 use crate::src::base::numbers::bignum_dtoa::{BignumDtoaMode, bignum_dtoa};
 use crate::src::base::numbers::double::Double;
@@ -46,7 +46,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable, get_type_id_test,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl, get_type_id_test,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
 
@@ -513,45 +513,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrBignumDtoaTestBignumDtoaVariousDoublesTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"BignumDtoaTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"BignumDtoaVariousDoubles".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/base/bignum-dtoa-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    55,
-                );
-                t_2.live()
-            },
-            get_type_id_test(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/base/bignum-dtoa-unittest.cc".as_ptr(),
-                55,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/base/bignum-dtoa-unittest.cc".as_ptr(),
-                55,
-            ),
-            UniquePtrBignumDtoaTestBignumDtoaVariousDoublesTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<BignumDtoaTestBignumDtoaVariousDoublesTest>>(TestFactoryImplVtable::<BignumDtoaTestBignumDtoaVariousDoublesTest>::new_bignum_dtoa_test_bignum_dtoa_various_doubles_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BignumDtoaTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BignumDtoaVariousDoubles".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/base/bignum-dtoa-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 55)).0, get_type_id_test(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/bignum-dtoa-unittest.cc".as_ptr(), 55), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/base/bignum-dtoa-unittest.cc".as_ptr(), 55), UniquePtrBignumDtoaTestBignumDtoaVariousDoublesTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BignumDtoaTestBignumDtoaVariousDoublesTest>, UniquePtrBignumDtoaTestBignumDtoaVariousDoublesTest>(TestFactoryImpl::<BignumDtoaTestBignumDtoaVariousDoublesTest>::new_bignum_dtoa_test_bignum_dtoa_various_doubles_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -559,8 +521,7 @@ impl BignumDtoaTestBignumDtoaVariousDoublesTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr =
-            &raw const BIGNUM_DTOA_TEST_BIGNUM_DTOA_VARIOUS_DOUBLES_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(BIGNUM_DTOA_TEST_BIGNUM_DTOA_VARIOUS_DOUBLES_TEST_VTABLE);
     }
 
     #[inline]
@@ -636,45 +597,7 @@ pub static BIGNUM_DTOA_TEST_BIGNUM_DTOA_GAY_SHORTEST_TEST_TEST_INFO: rt::Late<*m
 
 pub unsafe fn start_bignum_dtoa_test_bignum_dtoa_gay_shortest_test_test_info() {
     *BIGNUM_DTOA_TEST_BIGNUM_DTOA_GAY_SHORTEST_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrBignumDtoaTestBignumDtoaGayShortestTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"BignumDtoaTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"BignumDtoaGayShortest".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/base/bignum-dtoa-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    247,
-                );
-                t_2.live()
-            },
-            get_type_id_test(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/base/bignum-dtoa-unittest.cc".as_ptr(),
-                247,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/base/bignum-dtoa-unittest.cc".as_ptr(),
-                247,
-            ),
-            UniquePtrBignumDtoaTestBignumDtoaGayShortestTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<BignumDtoaTestBignumDtoaGayShortestTest>>(TestFactoryImplVtable::<BignumDtoaTestBignumDtoaGayShortestTest>::new_bignum_dtoa_test_bignum_dtoa_gay_shortest_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BignumDtoaTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BignumDtoaGayShortest".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/base/bignum-dtoa-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 247)).0, get_type_id_test(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/bignum-dtoa-unittest.cc".as_ptr(), 247), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/base/bignum-dtoa-unittest.cc".as_ptr(), 247), UniquePtrBignumDtoaTestBignumDtoaGayShortestTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BignumDtoaTestBignumDtoaGayShortestTest>, UniquePtrBignumDtoaTestBignumDtoaGayShortestTest>(TestFactoryImpl::<BignumDtoaTestBignumDtoaGayShortestTest>::new_bignum_dtoa_test_bignum_dtoa_gay_shortest_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -682,8 +605,7 @@ impl BignumDtoaTestBignumDtoaGayShortestTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr =
-            &raw const BIGNUM_DTOA_TEST_BIGNUM_DTOA_GAY_SHORTEST_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(BIGNUM_DTOA_TEST_BIGNUM_DTOA_GAY_SHORTEST_TEST_VTABLE);
     }
 
     #[inline]
@@ -762,45 +684,7 @@ pub static BIGNUM_DTOA_TEST_BIGNUM_DTOA_GAY_FIXED_TEST_TEST_INFO: rt::Late<*mut 
 
 pub unsafe fn start_bignum_dtoa_test_bignum_dtoa_gay_fixed_test_test_info() {
     *BIGNUM_DTOA_TEST_BIGNUM_DTOA_GAY_FIXED_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrBignumDtoaTestBignumDtoaGayFixedTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"BignumDtoaTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"BignumDtoaGayFixed".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/base/bignum-dtoa-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    264,
-                );
-                t_2.live()
-            },
-            get_type_id_test(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/base/bignum-dtoa-unittest.cc".as_ptr(),
-                264,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/base/bignum-dtoa-unittest.cc".as_ptr(),
-                264,
-            ),
-            UniquePtrBignumDtoaTestBignumDtoaGayFixedTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<BignumDtoaTestBignumDtoaGayFixedTest>>(TestFactoryImplVtable::<BignumDtoaTestBignumDtoaGayFixedTest>::new_bignum_dtoa_test_bignum_dtoa_gay_fixed_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BignumDtoaTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BignumDtoaGayFixed".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/base/bignum-dtoa-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 264)).0, get_type_id_test(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/bignum-dtoa-unittest.cc".as_ptr(), 264), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/base/bignum-dtoa-unittest.cc".as_ptr(), 264), UniquePtrBignumDtoaTestBignumDtoaGayFixedTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BignumDtoaTestBignumDtoaGayFixedTest>, UniquePtrBignumDtoaTestBignumDtoaGayFixedTest>(TestFactoryImpl::<BignumDtoaTestBignumDtoaGayFixedTest>::new_bignum_dtoa_test_bignum_dtoa_gay_fixed_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -808,7 +692,7 @@ impl BignumDtoaTestBignumDtoaGayFixedTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const BIGNUM_DTOA_TEST_BIGNUM_DTOA_GAY_FIXED_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(BIGNUM_DTOA_TEST_BIGNUM_DTOA_GAY_FIXED_TEST_VTABLE);
     }
 
     #[inline]
@@ -887,45 +771,7 @@ pub static BIGNUM_DTOA_TEST_BIGNUM_DTOA_GAY_PRECISION_TEST_TEST_INFO: rt::Late<*
 
 pub unsafe fn start_bignum_dtoa_test_bignum_dtoa_gay_precision_test_test_info() {
     *BIGNUM_DTOA_TEST_BIGNUM_DTOA_GAY_PRECISION_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrBignumDtoaTestBignumDtoaGayPrecisionTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"BignumDtoaTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"BignumDtoaGayPrecision".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/base/bignum-dtoa-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    284,
-                );
-                t_2.live()
-            },
-            get_type_id_test(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/base/bignum-dtoa-unittest.cc".as_ptr(),
-                284,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/base/bignum-dtoa-unittest.cc".as_ptr(),
-                284,
-            ),
-            UniquePtrBignumDtoaTestBignumDtoaGayPrecisionTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<BignumDtoaTestBignumDtoaGayPrecisionTest>>(TestFactoryImplVtable::<BignumDtoaTestBignumDtoaGayPrecisionTest>::new_bignum_dtoa_test_bignum_dtoa_gay_precision_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BignumDtoaTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BignumDtoaGayPrecision".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/base/bignum-dtoa-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 284)).0, get_type_id_test(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/bignum-dtoa-unittest.cc".as_ptr(), 284), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/base/bignum-dtoa-unittest.cc".as_ptr(), 284), UniquePtrBignumDtoaTestBignumDtoaGayPrecisionTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BignumDtoaTestBignumDtoaGayPrecisionTest>, UniquePtrBignumDtoaTestBignumDtoaGayPrecisionTest>(TestFactoryImpl::<BignumDtoaTestBignumDtoaGayPrecisionTest>::new_bignum_dtoa_test_bignum_dtoa_gay_precision_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -933,8 +779,7 @@ impl BignumDtoaTestBignumDtoaGayPrecisionTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr =
-            &raw const BIGNUM_DTOA_TEST_BIGNUM_DTOA_GAY_PRECISION_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(BIGNUM_DTOA_TEST_BIGNUM_DTOA_GAY_PRECISION_TEST_VTABLE);
     }
 
     #[inline]

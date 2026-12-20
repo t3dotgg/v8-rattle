@@ -559474,6 +559474,6 @@ pub static FIXED_TEST_NUMBERS: rt::Const<[PrecomputedFixed; 100000]> = rt::Const
 /// Returns precomputed values of dtoa. The strings have been generated using
 /// Gay's dtoa in mode "fixed".
 pub unsafe fn precomputed_fixed_representations() -> ConstVector<PrecomputedFixed> {
-    let number_elements = (size_of::<[PrecomputedFixed; 100000]>() / size_of::<PrecomputedFixed>()) as i32;
+    let number_elements = rt::len(FIXED_TEST_NUMBERS.p()) as i32;
     ConstVector::with_data(FIXED_TEST_NUMBERS.p() as *const PrecomputedFixed, number_elements as usize)
 }

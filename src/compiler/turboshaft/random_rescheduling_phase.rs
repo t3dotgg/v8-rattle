@@ -6,21 +6,19 @@
 
 use crate::imports::cout;
 use crate::lib::iomanip::{print___iom_t6, setw};
-use crate::lib::optional::OptionalAssemblerGraphVisitor;
-use crate::lib::ostream::{basic_ostream, print_str};
-use crate::lib::string::CharTraitsI8;
-use crate::lib::string_view::basic_string_view;
+use crate::lib::optional::{OptionalMoveBaseAssemblerGraphVisitor, optional_2};
+use crate::lib::ostream::{ostream, print_str};
+use crate::lib::string_view::string_view;
 use crate::src::base::iterator::{DerefPtrIterator, iterator_range};
 use crate::src::base::logging::{check, check_not_null, v8_fatal};
 use crate::src::base::small_vector::SmallVector;
 use crate::src::base::utils::random_number_generator::RandomNumberGenerator;
 use crate::src::codegen::tick_counter::TickCounter;
 use crate::src::compiler::turboshaft::assembler::{
-    AssemblerData, AssemblerGraphVisitor_2, AssemblerOpInterface, EmitProjectionReducerGraphVisitorReschedulingReducer,
-    GraphEmitterGraphVisitorReschedulingReducer, ReducerBase,
+    AssembleOutputGraphCheckException, AssemblerData, AssemblerGraphVisitor_2,
+    AssemblerOpInterfaceGraphVisitorReschedulingReducer, CatchScopeImpl, EmitProjectionReducer,
 };
-use crate::src::compiler::turboshaft::block_instrumentation_phase::{PhaseName, Run, SynchronizationPointName};
-use crate::src::compiler::turboshaft::copying_phase::GraphVisitor;
+use crate::src::compiler::turboshaft::copying_phase::{CanAutoInlineBlocksWithSinglePredecessor, GraphVisitor};
 use crate::src::compiler::turboshaft::graph::{Block, BlockKind, Graph, OpIndexIterator};
 use crate::src::compiler::turboshaft::index::{BlockIndex, None_, OpIndex, V};
 use crate::src::compiler::turboshaft::operations::{
@@ -28,8 +26,10 @@ use crate::src::compiler::turboshaft::operations::{
     ParameterOp, PhiOp, is_block_terminator, print_block_index, print_operation,
 };
 use crate::src::compiler::turboshaft::phase::PipelineData;
+use crate::src::compiler::turboshaft::pipelines::{PhaseName, Run, SynchronizationPointName};
 use crate::src::compiler::turboshaft::sidetable::{FixedOpIndexSidetable, FixedSidetable};
 use crate::src::copies::base::logging::cmp_eq_impl_op_state;
+use crate::src::copies::base::small_vector::INLINE_SIZE_128;
 use crate::src::flags::flags::V8_FLAGS;
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::ZoneVector;
@@ -45,31 +45,16 @@ impl RandomReschedulingPhase {
     pub unsafe fn phase_name() -> *const i8 { c"V8.TFTurboshaftRandomRescheduling".as_ptr() }
 
     #[inline]
-    pub unsafe fn synchronization_point_name() -> basic_string_view<i8, CharTraitsI8> {
-        basic_string_view::<i8, CharTraitsI8> {
-            __data: c"TurboshaftRandomRescheduling".as_ptr(),
-            __size: 28,
-            _of: std::marker::PhantomData,
-        }
-    }
+    pub unsafe fn synchronization_point_name() -> string_view { string_view::of(c"TurboshaftRandomRescheduling") }
 }
 
-impl PhaseName for RandomReschedulingPhase {
-    #[inline(always)]
-    unsafe fn phase_name() -> *const i8 { RandomReschedulingPhase::phase_name() }
-}
-
-impl SynchronizationPointName for RandomReschedulingPhase {
-    #[inline(always)]
-    unsafe fn synchronization_point_name() -> basic_string_view<i8, CharTraitsI8> {
-        RandomReschedulingPhase::synchronization_point_name()
-    }
-}
+rt::forward!(RandomReschedulingPhase as PhaseName: phase_name() -> *const i8 = Self::phase_name);
+rt::forward!(RandomReschedulingPhase as SynchronizationPointName: synchronization_point_name() -> string_view = Self::synchronization_point_name);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ReschedulingReducer {
-    pub base: GraphVisitor<EmitProjectionReducerGraphVisitorReschedulingReducer>,
+    pub base: GraphVisitor<EmitProjectionReducer<AssemblerOpInterfaceGraphVisitorReschedulingReducer>>,
     pub graph: *const Graph,
     pub trace_scheduling: bool,
     pub op_states: FixedOpIndexSidetable<OpState>,
@@ -78,8 +63,8 @@ pub struct ReschedulingReducer {
 impl ReschedulingReducer {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        GraphVisitor::<EmitProjectionReducerGraphVisitorReschedulingReducer>::destroy(
-            this as *mut GraphVisitor<EmitProjectionReducerGraphVisitorReschedulingReducer>,
+        GraphVisitor::<EmitProjectionReducer<AssemblerOpInterfaceGraphVisitorReschedulingReducer>>::destroy(
+            this as *mut GraphVisitor<EmitProjectionReducer<AssemblerOpInterfaceGraphVisitorReschedulingReducer>>,
         );
     }
 
@@ -90,13 +75,18 @@ impl ReschedulingReducer {
 
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        GraphVisitor::<EmitProjectionReducerGraphVisitorReschedulingReducer>::construct::<
+        GraphVisitor::<EmitProjectionReducer<AssemblerOpInterfaceGraphVisitorReschedulingReducer>>::construct::<
             AssemblerGraphVisitor_2,
             (),
             (),
             (),
             (),
-        >(this as *mut GraphVisitor<EmitProjectionReducerGraphVisitorReschedulingReducer>);
+            (),
+            (),
+            (),
+            (),
+            (),
+        >(this as *mut GraphVisitor<EmitProjectionReducer<AssemblerOpInterfaceGraphVisitorReschedulingReducer>>);
         (*this).graph = AssemblerGraphVisitor_2::input_graph(Self::asm(this));
         (*this).trace_scheduling = false;
         (*this).op_states = FixedOpIndexSidetable::<OpState>::with_default_value_2(
@@ -107,18 +97,16 @@ impl ReschedulingReducer {
         );
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn assemble_output_graph_check_exception(this: *mut Self, op: *const CheckExceptionOp) -> V<None_> {
-        rt::scoped!(OptionalAssemblerGraphVisitor, catch_scope = OptionalAssemblerGraphVisitor::new());
+        rt::scoped!(
+            optional_2<CatchScopeImpl<AssemblerGraphVisitor_2>, OptionalMoveBaseAssemblerGraphVisitor>,
+            catch_scope =
+                optional_2::<CatchScopeImpl<AssemblerGraphVisitor_2>, OptionalMoveBaseAssemblerGraphVisitor>::new()
+        );
         if !(*op).catch_block.is_null() {
-            OptionalAssemblerGraphVisitor::emplace_assembler(
-                &raw mut catch_scope,
-                Self::asm(this),
-                &mut GraphVisitor::<EmitProjectionReducerGraphVisitorReschedulingReducer>::map_to_new_graph(
-                    this as *const GraphVisitor<EmitProjectionReducerGraphVisitorReschedulingReducer>,
-                    (*op).catch_block,
-                ),
-            );
+            optional_2::<CatchScopeImpl<AssemblerGraphVisitor_2>, OptionalMoveBaseAssemblerGraphVisitor>::emplace_assembler::<Block>(&raw mut catch_scope, Self::asm(this), &mut GraphVisitor::<EmitProjectionReducer<AssemblerOpInterfaceGraphVisitorReschedulingReducer>>::map_to_new_graph(this as *const GraphVisitor<EmitProjectionReducer<AssemblerOpInterfaceGraphVisitorReschedulingReducer>>, (*op).catch_block));
         }
         if !(*op).effect_handlers.empty() {
             let output_handlers = Zone::allocate_vector::<EffectHandler>(
@@ -131,11 +119,14 @@ impl ReschedulingReducer {
                     (*(*op).effect_handlers.index(i as usize)).tag_and_kind;
                 (*output_handlers.index(i as usize)).sig = (*(*op).effect_handlers.index(i as usize)).sig;
                 if !EffectHandler::is_switch((*op).effect_handlers.index(i as usize)) {
-                    (*output_handlers.index(i as usize)).block =
-                        GraphVisitor::<EmitProjectionReducerGraphVisitorReschedulingReducer>::map_to_new_graph(
-                            this as *const GraphVisitor<EmitProjectionReducerGraphVisitorReschedulingReducer>,
-                            (*(*op).effect_handlers.index(i as usize)).block,
-                        );
+                    (*output_handlers.index(i as usize)).block = GraphVisitor::<
+                        EmitProjectionReducer<AssemblerOpInterfaceGraphVisitorReschedulingReducer>,
+                    >::map_to_new_graph(
+                        this as *const GraphVisitor<
+                            EmitProjectionReducer<AssemblerOpInterfaceGraphVisitorReschedulingReducer>,
+                        >,
+                        (*(*op).effect_handlers.index(i as usize)).block,
+                    );
                 } else {
                     (*output_handlers.index(i as usize)).block = std::ptr::null_mut::<Block>();
                 }
@@ -151,31 +142,27 @@ impl ReschedulingReducer {
         // properly scheduled when the rescheduler visits that block later. Note
         // that this will result in the DidntThrowOp being visited twice (once here,
         // and once when the success block is processed normally). This is safe
-        // because the rescheduler's `visit_op_and_update_mapping` will see that it has
+        // because the rescheduler's `VisitOpAndUpdateMapping` will see that it has
         // already been mapped and return early without emitting it again.
         let it = OpIndexIterator::new(Block::begin((*op).didnt_throw_block), (*this).graph);
         check!(
             Operation::is::<{ OperationT::<DidntThrowOp>::OPCODE as u8 }>(Graph::get((*this).graph, it.deref())),
             c"graph_.Get(*it).template Is<DidntThrowOp>()"
         );
-        if !GraphVisitor::<EmitProjectionReducerGraphVisitorReschedulingReducer>::inline_op::<AssemblerGraphVisitor_2>(
-            &raw mut (*Self::asm(this)).base_reducer_stack
-                as *mut GraphVisitor<EmitProjectionReducerGraphVisitorReschedulingReducer>,
+        if !GraphVisitor::<EmitProjectionReducer<AssemblerOpInterfaceGraphVisitorReschedulingReducer>>::inline_op::<()>(
+            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
             it.deref(),
             (*op).didnt_throw_block,
         ) {
             AssemblerGraphVisitor_2::clear_effect_handlers(Self::asm(this));
             return V::invalid();
         }
-        *FixedOpIndexSidetable::<OpState>::index(&raw mut (*this).op_states, it.deref()) = OpState::Scheduled;
+        *FixedOpIndexSidetable::<OpState>::index_mut(&raw mut (*this).op_states, it.deref()) = OpState::Scheduled;
         AssemblerGraphVisitor_2::clear_effect_handlers(Self::asm(this));
-        let successor_block = GraphVisitor::<EmitProjectionReducerGraphVisitorReschedulingReducer>::map_to_new_graph(
-            this as *const GraphVisitor<EmitProjectionReducerGraphVisitorReschedulingReducer>,
-            (*op).didnt_throw_block,
-        );
+        let successor_block = GraphVisitor::<EmitProjectionReducer<AssemblerOpInterfaceGraphVisitorReschedulingReducer>>::map_to_new_graph(this as *const GraphVisitor<EmitProjectionReducer<AssemblerOpInterfaceGraphVisitorReschedulingReducer>>, (*op).didnt_throw_block);
         if (*this).trace_scheduling {
             print_str(
-                basic_ostream::shl_i32(
+                ostream::shl_i32(
                     print_str(
                         print_block_index(
                             print_str(cout.p(), c"CheckException: successor_block=".as_ptr()),
@@ -188,14 +175,16 @@ impl ReschedulingReducer {
                 c"\n".as_ptr(),
             );
         }
-        AssemblerOpInterface::<ReducerBase<GraphEmitterGraphVisitorReschedulingReducer>>::goto(
-            &raw mut (*Self::asm(this)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterGraphVisitorReschedulingReducer>>,
-            successor_block,
-        );
+        AssemblerOpInterfaceGraphVisitorReschedulingReducer::goto::<
+            EmitProjectionReducer<AssemblerOpInterfaceGraphVisitorReschedulingReducer>,
+            AssemblerOpInterfaceGraphVisitorReschedulingReducer,
+            EmitProjectionReducer<AssemblerOpInterfaceGraphVisitorReschedulingReducer>,
+            (),
+            (),
+        >(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), successor_block);
         if (*this).trace_scheduling {
             print_str(
-                basic_ostream::shl_i32(
+                ostream::shl_i32(
                     print_str(cout.p(), c"CheckException: after Goto, predecessor_count=".as_ptr()),
                     Block::predecessor_count(successor_block),
                 ),
@@ -224,6 +213,9 @@ pub enum OpState {
     /// This operation has been emitted.
     Scheduled,
 }
+
+rt::forward!(ReschedulingReducer as AssembleOutputGraphCheckException<(), ()>: assemble_output_graph_check_exception(this: *mut Self, op: *const CheckExceptionOp) -> V<None_> = Self::assemble_output_graph_check_exception);
+rt::forward!(ReschedulingReducer as CanAutoInlineBlocksWithSinglePredecessor: can_auto_inline_blocks_with_single_predecessor(this: *const Self) -> bool = Self::can_auto_inline_blocks_with_single_predecessor);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -255,19 +247,19 @@ impl RandomRescheduler {
         (*this).ready_ops = ZoneVector::<OpIndex>::new(phase_zone);
         RandomNumberGenerator::construct_with_seed(
             &raw mut (*this).rng,
-            ((*V8_FLAGS.p()).random_seed.to_i32() as u32 ^ Graph::op_id_count(input_graph)) as isize,
+            (V8_FLAGS.random_seed.to_i32() as u32 ^ Graph::op_id_count(input_graph)) as isize,
         );
     }
 
     #[inline]
     pub unsafe fn run(this: *mut Self) {
         // Creating initial old-to-new Block mapping.
-        let range = Graph::blocks_const((*this).base.base_reducer_stack.graph);
+        let range = Graph::blocks((*this).base.base_reducer_stack.graph);
         let mut begin = range.begin();
         let end = range.end();
         while !begin.eq(end) {
             let input_block = begin.deref();
-            *FixedSidetable::<*mut Block, BlockIndex>::index(
+            *FixedSidetable::<*mut Block, BlockIndex>::index_mut(
                 &raw mut (*this).base.base_reducer_stack.base.block_mapping.base,
                 Block::index(input_block),
             ) = Graph::new_block_block_kind(
@@ -277,7 +269,7 @@ impl RandomRescheduler {
                 if Block::is_loop(input_block) { BlockKind::LoopHeader } else { BlockKind::Merge },
                 input_block,
             );
-            // Set Parameters, Phis and CatchBlockBegin to fixed.
+            // Set Parameters, Phis and catch_block_begin to fixed.
             let range_2 = Graph::operation_indices((*this).base.base_reducer_stack.graph, input_block);
             let mut begin_2 = iterator_range::<OpIndexIterator>::begin_2(&raw const range_2);
             let end_2 = iterator_range::<OpIndexIterator>::end_2(&raw const range_2);
@@ -288,7 +280,7 @@ impl RandomRescheduler {
                     || Operation::is::<{ OperationT::<PhiOp>::OPCODE as u8 }>(op)
                     || Operation::is::<{ OperationT::<CatchBlockBeginOp>::OPCODE as u8 }>(op)
                 {
-                    *FixedOpIndexSidetable::<OpState>::index(
+                    *FixedOpIndexSidetable::<OpState>::index_mut(
                         &raw mut (*this).base.base_reducer_stack.op_states,
                         index,
                     ) = OpState::Fixed;
@@ -298,7 +290,7 @@ impl RandomRescheduler {
             // Set block terminators to fixed.
             let last_op = Block::last_operation(input_block, (*this).base.base_reducer_stack.graph);
             check!(is_block_terminator((*last_op).opcode), c"IsBlockTerminator(last_op.opcode)");
-            *FixedOpIndexSidetable::<OpState>::index(
+            *FixedOpIndexSidetable::<OpState>::index_mut(
                 &raw mut (*this).base.base_reducer_stack.op_states,
                 Graph::index((*this).base.base_reducer_stack.graph, last_op),
             ) = OpState::Fixed;
@@ -306,21 +298,26 @@ impl RandomRescheduler {
         }
         // Visiting the graph.
         Self::visit_all_blocks(this);
-        GraphVisitor::<EmitProjectionReducerGraphVisitorReschedulingReducer>::finalize::<AssemblerGraphVisitor_2>(
+        GraphVisitor::<EmitProjectionReducer<AssemblerOpInterfaceGraphVisitorReschedulingReducer>>::finalize::<
+            AssemblerGraphVisitor_2,
+        >(
             &raw mut (*this).base.base_reducer_stack
-                as *mut GraphVisitor<EmitProjectionReducerGraphVisitorReschedulingReducer>,
+                as *mut GraphVisitor<EmitProjectionReducer<AssemblerOpInterfaceGraphVisitorReschedulingReducer>>,
         );
     }
 
     #[inline]
     pub unsafe fn visit_all_blocks(this: *mut Self) {
-        rt::object!(SmallVector<*const Block, 128>, visit_stack = <SmallVector<*const Block, 128>>::construct_4());
+        rt::object!(
+            SmallVector<*const Block, 128>,
+            visit_stack = <SmallVector<*const Block, 128>>::construct::<{ INLINE_SIZE_128 }>()
+        );
         <SmallVector<*const Block, 128>>::push_back(
             visit_stack,
-            Graph::start_block_const((*this).base.base_reducer_stack.graph),
+            Graph::start_block((*this).base.base_reducer_stack.graph),
         );
         while !<SmallVector<*const Block, 128>>::empty(visit_stack) {
-            let block = *<SmallVector<*const Block, 128>>::back(visit_stack);
+            let block = *<SmallVector<*const Block, 128>>::back_mut(visit_stack);
             <SmallVector<*const Block, 128>>::pop_back(visit_stack, 1);
             Self::visit_block(this, block);
             let mut child = (*block).base.base.last_child();
@@ -340,11 +337,7 @@ impl RandomRescheduler {
             ReschedulingReducer::asm(&raw mut (*this).base.base_reducer_stack),
             OpIndex::invalid(),
         );
-        let new_block = GraphVisitor::<EmitProjectionReducerGraphVisitorReschedulingReducer>::map_to_new_graph(
-            &raw mut (*this).base.base_reducer_stack
-                as *const GraphVisitor<EmitProjectionReducerGraphVisitorReschedulingReducer>,
-            input_block,
-        );
+        let new_block = GraphVisitor::<EmitProjectionReducer<AssemblerOpInterfaceGraphVisitorReschedulingReducer>>::map_to_new_graph(&raw mut (*this).base.base_reducer_stack as *const GraphVisitor<EmitProjectionReducer<AssemblerOpInterfaceGraphVisitorReschedulingReducer>>, input_block);
         AssemblerGraphVisitor_2::bind_reachable(
             ReschedulingReducer::asm(&raw mut (*this).base.base_reducer_stack),
             new_block,
@@ -372,7 +365,7 @@ impl RandomRescheduler {
             );
         }
         // Entry block contains parameters and they need to stay in place.
-        if Block::index(input_block).eq(Block::index(Graph::start_block_const((*this).base.base_reducer_stack.graph))) {
+        if Block::index(input_block).eq(Block::index(Graph::start_block((*this).base.base_reducer_stack.graph))) {
             // Nothing to do for the entry block. The parameters are already in place.
             let range = Graph::operation_indices((*this).base.base_reducer_stack.graph, input_block);
             let mut begin = iterator_range::<OpIndexIterator>::begin_2(&raw const range);
@@ -384,7 +377,7 @@ impl RandomRescheduler {
                     index,
                 )) {
                     let _cmp = cmp_eq_impl_op_state(
-                        *FixedOpIndexSidetable::<OpState>::index(
+                        *FixedOpIndexSidetable::<OpState>::index_mut(
                             &raw mut (*this).base.base_reducer_stack.op_states,
                             index,
                         ),
@@ -392,7 +385,7 @@ impl RandomRescheduler {
                     );
                     rt::check!(_cmp, v8_fatal, c"op_states_[index] == OpState::kFixed");
                     Self::visit_op_and_update_mapping(this, index, input_block);
-                    *FixedOpIndexSidetable::<OpState>::index(
+                    *FixedOpIndexSidetable::<OpState>::index_mut(
                         &raw mut (*this).base.base_reducer_stack.op_states,
                         index,
                     ) = OpState::Scheduled;
@@ -400,7 +393,7 @@ impl RandomRescheduler {
                         print_str(
                             print_operation(
                                 print_str(
-                                    basic_ostream::shl_u32(print___iom_t6(cout.p(), setw(4)), index.id()),
+                                    ostream::shl_u32(print___iom_t6(cout.p(), setw(4)), index.id()),
                                     c":".as_ptr(),
                                 ),
                                 Graph::get((*this).base.base_reducer_stack.graph, index),
@@ -419,7 +412,7 @@ impl RandomRescheduler {
             it.deref(),
         )) {
             let _cmp = cmp_eq_impl_op_state(
-                *FixedOpIndexSidetable::<OpState>::index(
+                *FixedOpIndexSidetable::<OpState>::index_mut(
                     &raw mut (*this).base.base_reducer_stack.op_states,
                     it.deref(),
                 ),
@@ -427,15 +420,14 @@ impl RandomRescheduler {
             );
             rt::check!(_cmp, v8_fatal, c"op_states_[*it] == OpState::kFixed");
             Self::visit_op_and_update_mapping(this, it.deref(), input_block);
-            *FixedOpIndexSidetable::<OpState>::index(&raw mut (*this).base.base_reducer_stack.op_states, it.deref()) =
-                OpState::Scheduled;
+            *FixedOpIndexSidetable::<OpState>::index_mut(
+                &raw mut (*this).base.base_reducer_stack.op_states,
+                it.deref(),
+            ) = OpState::Scheduled;
             if (*this).base.base_reducer_stack.trace_scheduling {
                 print_str(
                     print_operation(
-                        print_str(
-                            basic_ostream::shl_u32(print___iom_t6(cout.p(), setw(4)), it.deref().id()),
-                            c":".as_ptr(),
-                        ),
+                        print_str(ostream::shl_u32(print___iom_t6(cout.p(), setw(4)), it.deref().id()), c":".as_ptr()),
                         Graph::get((*this).base.base_reducer_stack.graph, it.deref()),
                     ),
                     c" (because CatchBlockBegin)\n".as_ptr(),
@@ -459,20 +451,22 @@ impl RandomRescheduler {
                 index,
             )) {
                 let _cmp = cmp_eq_impl_op_state(
-                    *FixedOpIndexSidetable::<OpState>::index(&raw mut (*this).base.base_reducer_stack.op_states, index),
+                    *FixedOpIndexSidetable::<OpState>::index_mut(
+                        &raw mut (*this).base.base_reducer_stack.op_states,
+                        index,
+                    ),
                     OpState::Fixed,
                 );
                 rt::check!(_cmp, v8_fatal, c"op_states_[index] == OpState::kFixed");
                 Self::visit_op_and_update_mapping(this, index, input_block);
-                *FixedOpIndexSidetable::<OpState>::index(&raw mut (*this).base.base_reducer_stack.op_states, index) =
-                    OpState::Scheduled;
+                *FixedOpIndexSidetable::<OpState>::index_mut(
+                    &raw mut (*this).base.base_reducer_stack.op_states,
+                    index,
+                ) = OpState::Scheduled;
                 if (*this).base.base_reducer_stack.trace_scheduling {
                     print_str(
                         print_operation(
-                            print_str(
-                                basic_ostream::shl_u32(print___iom_t6(cout.p(), setw(4)), index.id()),
-                                c":".as_ptr(),
-                            ),
+                            print_str(ostream::shl_u32(print___iom_t6(cout.p(), setw(4)), index.id()), c":".as_ptr()),
                             Graph::get((*this).base.base_reducer_stack.graph, index),
                         ),
                         c" (because Phi)\n".as_ptr(),
@@ -493,29 +487,29 @@ impl RandomRescheduler {
                 break;
             }
             let _cmp = cmp_eq_impl_op_state(
-                *FixedOpIndexSidetable::<OpState>::index(&raw mut (*this).base.base_reducer_stack.op_states, next_op),
+                *FixedOpIndexSidetable::<OpState>::index_mut(
+                    &raw mut (*this).base.base_reducer_stack.op_states,
+                    next_op,
+                ),
                 OpState::Ready,
             );
             rt::check!(_cmp, v8_fatal, c"op_states_[next_op] == OpState::kReady");
             Self::visit_op_and_update_mapping(this, next_op, input_block);
-            *FixedOpIndexSidetable::<OpState>::index(&raw mut (*this).base.base_reducer_stack.op_states, next_op) =
+            *FixedOpIndexSidetable::<OpState>::index_mut(&raw mut (*this).base.base_reducer_stack.op_states, next_op) =
                 OpState::Scheduled;
             if (*this).base.base_reducer_stack.trace_scheduling {
                 print_str(
                     print_operation(
-                        print_str(
-                            basic_ostream::shl_u32(print___iom_t6(cout.p(), setw(4)), next_op.id()),
-                            c":".as_ptr(),
-                        ),
+                        print_str(ostream::shl_u32(print___iom_t6(cout.p(), setw(4)), next_op.id()), c":".as_ptr()),
                         Graph::get((*this).base.base_reducer_stack.graph, next_op),
                     ),
                     c" out of {".as_ptr(),
                 );
                 for ready_op in rt::values(
-                    ZoneVector::<OpIndex>::begin(&raw mut (*this).ready_ops),
-                    ZoneVector::<OpIndex>::end(&raw mut (*this).ready_ops),
+                    ZoneVector::<OpIndex>::begin_mut(&raw mut (*this).ready_ops),
+                    ZoneVector::<OpIndex>::end_mut(&raw mut (*this).ready_ops),
                 ) {
-                    print_str(basic_ostream::shl_u32(cout.p(), ready_op.id()), c", ".as_ptr());
+                    print_str(ostream::shl_u32(cout.p(), ready_op.id()), c", ".as_ptr());
                 }
                 print_str(cout.p(), c"}\n".as_ptr());
             }
@@ -526,20 +520,15 @@ impl RandomRescheduler {
         check!(Operation::is_block_terminator(terminator), c"terminator.IsBlockTerminator()");
         let terminator_index = Graph::index((*this).base.base_reducer_stack.graph, terminator);
         let _cmp = cmp_eq_impl_op_state(
-            *FixedOpIndexSidetable::<OpState>::index(
+            *FixedOpIndexSidetable::<OpState>::index_mut(
                 &raw mut (*this).base.base_reducer_stack.op_states,
                 terminator_index,
             ),
             OpState::Fixed,
         );
         rt::check!(_cmp, v8_fatal, c"op_states_[terminator_index] == OpState::kFixed");
-        GraphVisitor::<EmitProjectionReducerGraphVisitorReschedulingReducer>::visit_block_terminator(
-            &raw mut (*this).base.base_reducer_stack
-                as *mut GraphVisitor<EmitProjectionReducerGraphVisitorReschedulingReducer>,
-            terminator,
-            input_block,
-        );
-        *FixedOpIndexSidetable::<OpState>::index(
+        GraphVisitor::<EmitProjectionReducer<AssemblerOpInterfaceGraphVisitorReschedulingReducer>>::visit_block_terminator_2::<ReschedulingReducer, AssemblerGraphVisitor_2>(&raw mut (*this).base.base_reducer_stack as *mut GraphVisitor<EmitProjectionReducer<AssemblerOpInterfaceGraphVisitorReschedulingReducer>>, terminator, input_block);
+        *FixedOpIndexSidetable::<OpState>::index_mut(
             &raw mut (*this).base.base_reducer_stack.op_states,
             terminator_index,
         ) = OpState::Scheduled;
@@ -547,7 +536,7 @@ impl RandomRescheduler {
             print_str(
                 print_operation(
                     print_str(
-                        basic_ostream::shl_u32(print___iom_t6(cout.p(), setw(4)), terminator_index.id()),
+                        ostream::shl_u32(print___iom_t6(cout.p(), setw(4)), terminator_index.id()),
                         c":".as_ptr(),
                     ),
                     terminator,
@@ -566,8 +555,11 @@ impl RandomRescheduler {
         }
         // DidntThrowOp is emitted already during processing of CheckException, so
         // we need to prevent it being processed again here.
-        if (*FixedOpIndexSidetable::<OpIndex>::index(&raw mut (*this).base.base_reducer_stack.base.op_mapping, index))
-            .valid()
+        if (*FixedOpIndexSidetable::<OpIndex>::index_mut(
+            &raw mut (*this).base.base_reducer_stack.base.op_mapping,
+            index,
+        ))
+        .valid()
         {
             check!(
                 Operation::is::<{ OperationT::<DidntThrowOp>::OPCODE as u8 }>(Graph::get(
@@ -578,14 +570,7 @@ impl RandomRescheduler {
             );
             return true;
         }
-        GraphVisitor::<EmitProjectionReducerGraphVisitorReschedulingReducer>::visit_op_and_update_mapping::<
-            AssemblerGraphVisitor_2,
-        >(
-            &raw mut (*(this as *mut AssemblerGraphVisitor_2)).base_reducer_stack
-                as *mut GraphVisitor<EmitProjectionReducerGraphVisitorReschedulingReducer>,
-            index,
-            input_block,
-        )
+        GraphVisitor::<EmitProjectionReducer<AssemblerOpInterfaceGraphVisitorReschedulingReducer>>::visit_op_and_update_mapping_assembler(rt::base_after::<AssemblerData, _, _>(this as *mut AssemblerGraphVisitor_2), index, input_block)
     }
 
     #[inline]
@@ -595,7 +580,7 @@ impl RandomRescheduler {
             return OpIndex::invalid();
         }
         let pick = RandomNumberGenerator::next_int64(&raw mut (*this).rng) as usize % ready_op_count;
-        *ZoneVector::<OpIndex>::index(&raw mut (*this).ready_ops, pick)
+        *ZoneVector::<OpIndex>::index_mut(&raw mut (*this).ready_ops, pick)
     }
 
     #[inline]
@@ -603,7 +588,7 @@ impl RandomRescheduler {
         let range = Operation::inputs(Graph::get((*this).base.base_reducer_stack.graph, index));
         for input in rt::values(range.begin(), range.end()) {
             if !matches!(
-                *FixedOpIndexSidetable::<OpState>::index(&raw mut (*this).base.base_reducer_stack.op_states, input),
+                *FixedOpIndexSidetable::<OpState>::index_mut(&raw mut (*this).base.base_reducer_stack.op_states, input),
                 OpState::Scheduled
             ) {
                 return false;
@@ -649,15 +634,17 @@ impl RandomRescheduler {
             'next: {
                 let index = iter.deref();
                 let op = Graph::get((*this).base.base_reducer_stack.graph, index);
-                let on =
-                    *FixedOpIndexSidetable::<OpState>::index(&raw mut (*this).base.base_reducer_stack.op_states, index);
+                let on = *FixedOpIndexSidetable::<OpState>::index_mut(
+                    &raw mut (*this).base.base_reducer_stack.op_states,
+                    index,
+                );
                 match on {
                     OpState::Pending | OpState::Ready => 'switch: {
                         if on == OpState::Pending {
                             if !Self::is_ready(this, index, op, produced_effects) {
                                 break 'switch;
                             }
-                            *FixedOpIndexSidetable::<OpState>::index(
+                            *FixedOpIndexSidetable::<OpState>::index_mut(
                                 &raw mut (*this).base.base_reducer_stack.op_states,
                                 index,
                             ) = OpState::Ready;
@@ -667,7 +654,7 @@ impl RandomRescheduler {
                             Self::is_ready(this, index, op, produced_effects),
                             c"IsReady(index, op, produced_effects)"
                         );
-                        ZoneVector::<OpIndex>::push_back(&raw mut (*this).ready_ops, &raw const index);
+                        ZoneVector::<OpIndex>::push_back_copy(&raw mut (*this).ready_ops, &raw const index);
                         if !has_advanced {
                             has_advanced = true;
                             *first_unscheduled_iter = iter;
@@ -711,9 +698,10 @@ impl RandomReschedulingPhase {
     }
 }
 
-impl Run for RandomReschedulingPhase {
-    #[inline(always)]
-    unsafe fn run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) {
-        RandomReschedulingPhase::run(this, data, temp_zone)
-    }
-}
+rt::forward!(RandomReschedulingPhase as Run: run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) = Self::run);
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../../embed/src/compiler/turboshaft/random_rescheduling_phase.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

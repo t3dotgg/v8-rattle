@@ -4,16 +4,23 @@
 //
 // From include/v8-value-serializer.h
 
-use crate::include::v8_array_buffer::SharedArrayBuffer;
 use crate::include::v8_isolate::Isolate;
-use crate::include::v8_local_handle::MaybeLocal;
-use crate::include::v8_maybe::Maybe;
-use crate::include::v8_object::Object;
-use crate::include::v8_wasm::WasmModuleObject;
-use crate::lib::memory::UniquePtrSharedObjectConveyorHandles;
+use crate::lib::memory::{default_delete, unique_ptr};
 use crate::src::api::api::{ValueDeserializerPrivateData, ValueSerializerPrivateData};
+use crate::src::handles::shared_object_conveyor_handles::SharedObjectConveyorHandles;
+#[cfg(not(feature = "libv8.so"))]
+use crate::include::v8_array_buffer::SharedArrayBuffer;
+#[cfg(not(feature = "libv8.so"))]
+use crate::include::v8_local_handle::{Local, MaybeLocal};
+#[cfg(not(feature = "libv8.so"))]
+use crate::include::v8_maybe::Maybe;
+#[cfg(not(feature = "libv8.so"))]
+use crate::include::v8_object::Object;
+#[cfg(not(feature = "libv8.so"))]
+use crate::include::v8_primitive::String;
+#[cfg(not(feature = "libv8.so"))]
+use crate::include::v8_wasm::WasmModuleObject;
 
-/// *
 /// A move-only class for managing the lifetime of shared value conveyors used
 /// by V8 to keep JS shared values alive in transit when serialized.
 ///
@@ -25,7 +32,7 @@ use crate::src::api::api::{ValueDeserializerPrivateData, ValueSerializerPrivateD
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SharedValueConveyor {
-    pub private: UniquePtrSharedObjectConveyorHandles,
+    pub private: unique_ptr<SharedObjectConveyorHandles, default_delete<SharedObjectConveyorHandles>>,
 }
 
 impl rt::Destroy for SharedValueConveyor {
@@ -33,7 +40,6 @@ impl rt::Destroy for SharedValueConveyor {
     unsafe fn destroy(this: *mut SharedValueConveyor) { SharedValueConveyor::destroy(this) }
 }
 
-/// *
 /// Value serialization compatible with the HTML structured clone algorithm.
 /// The format is backward-compatible (i.e. safe to store to disk).
 #[repr(C)]
@@ -51,8 +57,107 @@ pub struct ValueSerializerDelegate {
 impl ValueSerializerDelegate {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {}
+
+    #[cfg(not(feature = "libv8.so"))]
+    /// Handles the case where a DataCloneError would be thrown in the structured
+    /// clone spec. Other V8 embedders may throw some other appropriate exception
+    /// type.
+    #[inline(always)]
+    pub unsafe fn throw_data_clone_error(this: *mut Self, message: Local<String>) {
+        ((**(this as *const *const ValueSerializerDelegateVtable)).throw_data_clone_error)(
+            this,
+            rt::same_bytes(message),
+        )
+    }
+
+    #[cfg(not(feature = "libv8.so"))]
+    #[inline(always)]
+    pub unsafe fn dyn_has_custom_host_object(this: *mut Self, isolate: *mut Isolate) -> bool {
+        ((**(this as *const *const ValueSerializerDelegateVtable)).has_custom_host_object)(this, isolate)
+    }
+
+    #[cfg(not(feature = "libv8.so"))]
+    #[inline(always)]
+    pub unsafe fn dyn_is_host_object(this: *mut Self, isolate: *mut Isolate, object: Local<Object>) -> Maybe<bool> {
+        ((**(this as *const *const ValueSerializerDelegateVtable)).is_host_object)(
+            this,
+            isolate,
+            rt::same_bytes(object),
+        )
+    }
+
+    #[cfg(not(feature = "libv8.so"))]
+    #[inline(always)]
+    pub unsafe fn dyn_write_host_object(this: *mut Self, isolate: *mut Isolate, object: Local<Object>) -> Maybe<bool> {
+        ((**(this as *const *const ValueSerializerDelegateVtable)).write_host_object)(
+            this,
+            isolate,
+            rt::same_bytes(object),
+        )
+    }
+
+    #[cfg(not(feature = "libv8.so"))]
+    #[inline(always)]
+    pub unsafe fn dyn_get_shared_array_buffer_id(
+        this: *mut Self,
+        isolate: *mut Isolate,
+        shared_array_buffer: Local<SharedArrayBuffer>,
+    ) -> Maybe<u32> {
+        ((**(this as *const *const ValueSerializerDelegateVtable)).get_shared_array_buffer_id)(
+            this,
+            isolate,
+            rt::same_bytes(shared_array_buffer),
+        )
+    }
+
+    #[cfg(not(feature = "libv8.so"))]
+    #[inline(always)]
+    pub unsafe fn dyn_get_wasm_module_transfer_id(
+        this: *mut Self,
+        isolate: *mut Isolate,
+        module: Local<WasmModuleObject>,
+    ) -> Maybe<u32> {
+        ((**(this as *const *const ValueSerializerDelegateVtable)).get_wasm_module_transfer_id)(
+            this,
+            isolate,
+            rt::same_bytes(module),
+        )
+    }
+
+    #[cfg(not(feature = "libv8.so"))]
+    #[inline(always)]
+    pub unsafe fn dyn_adopt_shared_value_conveyor(
+        this: *mut Self,
+        isolate: *mut Isolate,
+        conveyor: *mut SharedValueConveyor,
+    ) -> bool {
+        ((**(this as *const *const ValueSerializerDelegateVtable)).adopt_shared_value_conveyor)(this, isolate, conveyor)
+    }
+
+    #[cfg(not(feature = "libv8.so"))]
+    #[inline(always)]
+    pub unsafe fn dyn_reallocate_buffer_memory(
+        this: *mut Self,
+        old_buffer: *mut rt::c_void,
+        size: usize,
+        actual_size: *mut usize,
+    ) -> *mut rt::c_void {
+        ((**(this as *const *const ValueSerializerDelegateVtable)).reallocate_buffer_memory)(
+            this,
+            old_buffer,
+            size,
+            actual_size,
+        )
+    }
+
+    #[cfg(not(feature = "libv8.so"))]
+    #[inline(always)]
+    pub unsafe fn dyn_free_buffer_memory(this: *mut Self, buffer: *mut rt::c_void) {
+        ((**(this as *const *const ValueSerializerDelegateVtable)).free_buffer_memory)(this, buffer)
+    }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ValueSerializerDelegateVtable {
@@ -80,11 +185,10 @@ pub enum SharedImmutableArrayBufferMode {
 
 impl ValueSerializerDelegate {
     #[inline]
-    pub unsafe fn new() -> Self {
-        Self { vptr: &raw const VALUE_SERIALIZER_DELEGATE_VTABLE.0.0.slots as *const rt::Table }
-    }
+    pub unsafe fn new() -> Self { Self { vptr: rt::table!(VALUE_SERIALIZER_DELEGATE_VTABLE) } }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub static VALUE_SERIALIZER_DELEGATE_VTABLE: rt::Const<(rt::VTable<ValueSerializerDelegateVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
@@ -118,7 +222,6 @@ impl rt::Destroy for ValueSerializer {
     unsafe fn destroy(this: *mut ValueSerializer) { ValueSerializer::destroy(this) }
 }
 
-/// *
 /// Deserializes values from data written with ValueSerializer, or a compatible
 /// implementation.
 #[repr(C)]
@@ -136,8 +239,47 @@ pub struct ValueDeserializerDelegate {
 impl ValueDeserializerDelegate {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {}
+
+    #[cfg(not(feature = "libv8.so"))]
+    #[inline(always)]
+    pub unsafe fn dyn_read_host_object(this: *mut Self, isolate: *mut Isolate) -> MaybeLocal<Object> {
+        ((**(this as *const *const ValueDeserializerDelegateVtable)).read_host_object)(this, isolate)
+    }
+
+    #[cfg(not(feature = "libv8.so"))]
+    #[inline(always)]
+    pub unsafe fn dyn_get_wasm_module_from_id(
+        this: *mut Self,
+        isolate: *mut Isolate,
+        transfer_id: u32,
+    ) -> MaybeLocal<WasmModuleObject> {
+        ((**(this as *const *const ValueDeserializerDelegateVtable)).get_wasm_module_from_id)(
+            this,
+            isolate,
+            transfer_id,
+        )
+    }
+
+    #[cfg(not(feature = "libv8.so"))]
+    #[inline(always)]
+    pub unsafe fn dyn_get_shared_array_buffer_from_id(
+        this: *mut Self,
+        isolate: *mut Isolate,
+        clone_id: u32,
+    ) -> MaybeLocal<SharedArrayBuffer> {
+        ((**(this as *const *const ValueDeserializerDelegateVtable)).get_shared_array_buffer_from_id)(
+            this, isolate, clone_id,
+        )
+    }
+
+    #[cfg(not(feature = "libv8.so"))]
+    #[inline(always)]
+    pub unsafe fn dyn_get_shared_value_conveyor(this: *mut Self, isolate: *mut Isolate) -> *const SharedValueConveyor {
+        ((**(this as *const *const ValueDeserializerDelegateVtable)).get_shared_value_conveyor)(this, isolate)
+    }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ValueDeserializerDelegateVtable {
@@ -154,11 +296,10 @@ pub struct ValueDeserializerDelegateVtable {
 
 impl ValueDeserializerDelegate {
     #[inline]
-    pub unsafe fn new() -> Self {
-        Self { vptr: &raw const VALUE_DESERIALIZER_DELEGATE_VTABLE.0.0.slots as *const rt::Table }
-    }
+    pub unsafe fn new() -> Self { Self { vptr: rt::table!(VALUE_DESERIALIZER_DELEGATE_VTABLE) } }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub static VALUE_DESERIALIZER_DELEGATE_VTABLE: rt::Const<(rt::VTable<ValueDeserializerDelegateVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
@@ -180,3 +321,9 @@ impl rt::Destroy for ValueDeserializer {
     #[inline(always)]
     unsafe fn destroy(this: *mut ValueDeserializer) { ValueDeserializer::destroy(this) }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../embed/include/v8_value_serializer.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

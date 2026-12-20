@@ -5,49 +5,43 @@
 // From src/debug/debug.cc, src/debug/debug.h
 
 use crate::builtin_definitions::builtin;
-use crate::experimental::fuzztests::modules_fuzztest::{AssignMove, Destroy, New};
 use crate::imports::stdout;
 use crate::include::{v8_context, v8_isolate};
 use crate::include::v8_callbacks::NO_GC_CALLBACK_FLAGS;
 use crate::include::v8_isolate::IsolateScope;
+use crate::include::v8_maybe::{AssignMove, Destroy, NewWithZone};
 use crate::include::v8_object::SideEffectType;
 use crate::lib::tree;
-use crate::lib::atomic::{AtomicBaseBool, atomic};
-use crate::lib::functional::{__policy_storage, function, function_84};
+use crate::lib::atomic::{AtomicBool, __atomic_base, __cxx_atomic_base_impl};
+use crate::lib::functional::{__policy_storage, function};
 use crate::lib::iterator::{__wrap_iter, eq_wrap_iter};
 use crate::lib::map::{
-    MapI32UnorderedSet, MapUsizeUsize, __map_const_iterator, eq_tree_const_iterator, ne_tree_const_iterator,
+    MapConstIteratorUsizeUsize, MapI32UnorderedSet, MapUsizeUsize, eq_tree_const_iterator, ne_tree_const_iterator,
 };
-use crate::lib::memory::{UniquePtrTemporaryObjectsTracker, allocator};
-use crate::lib::optional::{OptionalMoveBaseExceptionScope, optional, optional_2};
+use crate::lib::memory::{Delete, allocator, default_delete, unique_ptr};
+use crate::lib::optional::{OptionalExceptionScope, optional};
 use crate::lib::set::SetAccessorPair;
-use crate::lib::tree::{TreeConstIteratorUsizeValueTypeUsize, TreeNodeAccessorPair, TreeNodeUsizeUsize};
+use crate::lib::tree::{TreeNodeUsizeUsize, __tree_node};
+use crate::lib::type_traits::{CallWithArgs, CallWithRet};
 use crate::lib::unordered_map::{UnorderedMapUsizePtr, eq, eq_hash_const_iterator};
 use crate::lib::unordered_set::UnorderedSetI32EqualTo;
-use crate::lib::vector::{
-    VectorAccessorPairHandlePairAllocator, VectorBreakLocationAllocator_2, VectorI32Allocator, VectorIsCompiledScope,
-    VectorJSFunctionHandleAllocator, VectorSharedFunctionInfoHandleAllocator, VectorUsizePtrAllocator,
-};
-use crate::opaque::{AllowAllocationTag, CreateSourcePositionsTag, HeapObjectSizeTag, PerformHeapLimitCheckTag};
+use crate::lib::vector::{VectorAccessorPairHandle, VectorJSFunctionHandle, VectorSharedFunctionInfoHandle, vector};
 use crate::src::api::api::{Utils, to_api_handle};
 use crate::src::base::atomicops::{acquire_load_isize, relaxed_load_isize, relaxed_store_isize};
-use crate::src::base::enum_set::EnumSet;
-use crate::src::base::flags::Flags;
-use crate::src::base::logging::{
-    check, check_not_null, cmp_eq_impl_i32, cmp_eq_impl_ptr_5, cmp_eq_impl_tagged_tagged, unreachable, v8_fatal,
-};
-use crate::src::base::platform::mutex::{LockGuard, Mutex};
+use crate::src::base::enum_set::BreakReasons;
+use crate::src::base::flags::GCFlags;
+use crate::src::base::logging::{check, check_not_null, cmp_eq_impl_ptr_5, cmp_eq_impl_tagged, unreachable, v8_fatal};
+use crate::src::base::platform::mutex::{Mutex, MutexGuard};
 use crate::src::base::small_vector::SmallVector;
-use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::strong_alias::{AllowAllocation, CreateSourcePositions, PerformHeapLimitCheck, SafeHeapObjectSize};
 use crate::src::builtins::builtins::{Builtin, Builtins};
-use crate::src::builtins::builtins_array_gen::{Call, Call_2};
 use crate::src::codegen::compilation_cache::CompilationCache;
 use crate::src::codegen::compiler::{ClearExceptionFlag, Compiler};
 use crate::src::codegen::handler_table::{CatchPrediction, HandlerTable};
 use crate::src::codegen::source_position_table::{FunctionEntryFilter, IterationFilter, SourcePositionTableIterator};
 use crate::src::common::assert_scope::{
-    AllowJavascriptExecution, AllowSideEffectsInInterruptHandler, DisallowJavascriptExecution,
-    PerThreadAssertScopeEmpty,
+    AllowJavascriptExecution, AllowSideEffectsInInterruptHandler, DisallowGarbageCollection,
+    DisallowJavascriptExecution,
 };
 use crate::src::common::globals::{
     ACQUIRE_LOAD, AllocationHint, AllocationType, FUNCTION_ENTRY_BYTECODE_OFFSET, FUNCTION_LITERAL_ID_TOP_LEVEL,
@@ -59,20 +53,17 @@ use crate::src::copies::base::logging::cmp_eq_impl_code_kind;
 use crate::src::debug::debug_interface;
 use crate::src::debug::debug_evaluate::DebugEvaluate;
 use crate::src::debug::debug_frames::{RedirectActiveFunctions, RedirectActiveFunctionsMode};
-use crate::src::debug::debug_interface::{
-    ActionAfterInstrumentation, BreakReason, DebugDelegate, DebugDelegateVtable, ExceptionType,
-};
+use crate::src::debug::debug_interface::{ActionAfterInstrumentation, BreakReason, DebugDelegate, ExceptionType};
 use crate::src::debug::interface_types::{BreakLocationType, Location};
 use crate::src::deoptimizer::deoptimize_reason::LazyDeoptimizeReason;
 use crate::src::deoptimizer::deoptimizer::Deoptimizer;
 use crate::src::execution::frames::{
-    CommonFrame, CommonFrameWithJSLinkage, CommonFrameWithJSLinkageVtable, DebuggableStackFrameIterator,
-    FrameSummaries, FrameSummary, InterpretedFrame, JavaScriptFrame, JavaScriptFrameSummary, JavaScriptFrameVtable,
-    JavaScriptStackFrameIterator, StackFrame, StackFrameIterator, StackFrameIteratorBase, UnoptimizedJSFrame,
-    WasmFrame, WasmFrameSummary,
+    CommonFrame, CommonFrameWithJSLinkage, DebuggableStackFrameIterator, FrameSummaries, FrameSummary,
+    InterpretedFrame, JavaScriptFrame, JavaScriptFrameSummary, JavaScriptStackFrameIterator, StackFrame,
+    StackFrameIterator, StackFrameIteratorBase, UnoptimizedJSFrame, WasmFrame, WasmFrameSummary,
 };
 use crate::src::execution::interrupts_scope::PostponeInterruptsScope;
-use crate::src::execution::isolate::{CatchType, ExceptionScope, ExecutionAccess, Isolate, PromiseHandler, StackLimitCheck};
+use crate::src::execution::isolate::{CatchType, ExecutionAccess, Isolate, PromiseHandler, StackLimitCheck};
 use crate::src::execution::messages::MessageLocation;
 use crate::src::execution::pointer_authentication::PointerAuthentication;
 use crate::src::execution::protectors::Protectors;
@@ -139,13 +130,11 @@ use crate::src::objects::slots::FullObjectSlot;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::String;
 use crate::src::objects::struct_::AccessorPair;
-use crate::src::objects::tagged::{
-    Tagged, TaggedCoverageInfo, TaggedHeapObject, TaggedMaybeObject, TaggedObject, make_weak,
-};
+use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedObject, TaggedUnion, make_weak};
 use crate::src::objects::tagged_impl::{TaggedImpl, short_print};
 use crate::src::objects::templates::FunctionTemplateInfo;
-use crate::src::objects::union::UnionHeapObject;
-use crate::src::objects::visitors::{Root, RootVisitor, RootVisitorVtable};
+use crate::src::objects::union::{MaybeObject, Union};
+use crate::src::objects::visitors::{Root, RootVisitor};
 use crate::src::parsing::parse_info::{
     ParseInfo, ReusableUnoptimizedCompileState, UnoptimizedCompileFlags, UnoptimizedCompileState,
 };
@@ -159,6 +148,10 @@ use crate::src::wasm::wasm_code_manager::{NativeModule, WasmCode, WasmCodeRefSco
 use crate::src::wasm::wasm_objects::{
     WasmExportedFunctionData, WasmInstanceObject, WasmModuleObject, WasmScript, WasmTrustedInstanceData,
 };
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::base::logging::cmp_eq_impl_i32;
+#[cfg(feature = "libv8.so")]
+use crate::src::copies::base::logging::cmp_eq_impl_i32;
 
 /// Step actions.
 #[repr(i8)]
@@ -176,14 +169,14 @@ pub enum StepAction {
 }
 
 impl StepAction {
-    pub const LastStepAction: Self = Self::StepInto;
+    pub const LAST_STEP_ACTION: Self = Self::StepInto;
 }
 
 impl StepAction {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn step_action(number: i8) -> Self {
-        if !matches!(number, -1..=2) {
+    pub const fn from_raw(number: i8) -> Self {
+        if number < Self::StepNone as i8 || number > Self::LAST_STEP_ACTION as i8 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -201,8 +194,8 @@ pub enum ExceptionBreakType {
 impl ExceptionBreakType {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn exception_break_type(number: u32) -> Self {
-        if !matches!(number, 0..=1) {
+    pub const fn from_raw(number: u32) -> Self {
+        if number > Self::BreakUncaughtException as u32 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -243,21 +236,18 @@ pub struct BreakLocation {
 
 impl BreakLocation {
     #[inline]
-    pub unsafe fn assign_move(this: *mut Self, p1: *mut Self) -> *mut Self {
-        (*this).abstract_code = (*p1).abstract_code;
-        (*this).code_offset = (*p1).code_offset;
-        (*this).type_ = (*p1).type_;
-        (*this).position = (*p1).position;
-        (*this).generator_obj_reg_index = (*p1).generator_obj_reg_index;
-        (*this).generator_suspend_id = (*p1).generator_suspend_id;
+    pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
+        (*this).abstract_code = (*other).abstract_code;
+        (*this).code_offset = (*other).code_offset;
+        (*this).type_ = (*other).type_;
+        (*this).position = (*other).position;
+        (*this).generator_obj_reg_index = (*other).generator_obj_reg_index;
+        (*this).generator_suspend_id = (*other).generator_suspend_id;
         this
     }
 }
 
-impl AssignMove<*mut BreakLocation, (), ()> for BreakLocation {
-    #[inline(always)]
-    unsafe fn assign_move(this: *mut Self, p1: *mut Self) -> *mut Self { BreakLocation::assign_move(this, p1) }
-}
+rt::forward!(BreakLocation as AssignMove<*mut BreakLocation, (), (), ()>: assign_move(this: *mut Self, other: *mut Self) -> *mut Self = Self::assign_move);
 
 impl BreakLocation {
     #[inline]
@@ -397,7 +387,7 @@ impl rt::Destroy for BreakIterator {
 #[derive(Clone, Copy)]
 pub struct DebugInfoCollection {
     pub isolate: *mut Isolate,
-    pub list: VectorUsizePtrAllocator,
+    pub list: vector<*mut usize, allocator<*mut usize>>,
     pub map: UnorderedMapUsizePtr,
 }
 
@@ -405,7 +395,7 @@ impl DebugInfoCollection {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         UnorderedMapUsizePtr::destroy(&raw mut (*this).map);
-        VectorUsizePtrAllocator::destroy(&raw mut (*this).list);
+        vector::<*mut usize, allocator<*mut usize>>::destroy(&raw mut (*this).list);
     }
 }
 
@@ -423,7 +413,7 @@ impl DebugInfoCollectionIterator {
 
     #[inline]
     pub unsafe fn has_next(self) -> bool {
-        self.index < VectorUsizePtrAllocator::size(&raw const (*self.collection).list) as i32
+        self.index < vector::<*mut usize, allocator<*mut usize>>::size(&raw const (*self.collection).list) as i32
     }
 
     #[inline]
@@ -447,11 +437,13 @@ impl DebugInfoCollectionIterator {
 impl DebugInfoCollection {
     #[inline]
     pub unsafe fn new(isolate: *mut Isolate) -> Self {
-        Self { isolate, list: VectorUsizePtrAllocator::new(), map: UnorderedMapUsizePtr::new() }
+        Self { isolate, list: vector::<*mut usize, allocator<*mut usize>>::new(), map: UnorderedMapUsizePtr::new() }
     }
 
     #[inline]
-    pub unsafe fn size(this: *const Self) -> usize { VectorUsizePtrAllocator::size(&raw const (*this).list) }
+    pub unsafe fn size(this: *const Self) -> usize {
+        vector::<*mut usize, allocator<*mut usize>>::size(&raw const (*this).list)
+    }
 }
 
 /// This class contains the debugger support. The main purpose is to handle
@@ -468,7 +460,7 @@ pub struct Debug {
     /// Debugger is active, i.e. there is a debug event listener attached.
     /// This field is atomic because background compilation jobs can read it
     /// through Isolate::needs_detailed_optimized_code_line_info.
-    pub is_active: atomic<bool, AtomicBaseBool>,
+    pub is_active: AtomicBool,
     /// Debugger needs to be notified on every new function call.
     /// Used for stepping and read-only checks
     pub hook_on_function_call: bool,
@@ -486,7 +478,7 @@ pub struct Debug {
     pub side_effect_check_failed: bool,
     /// List of active debug info objects.
     pub debug_infos: DebugInfoCollection,
-    pub temporary_objects: UniquePtrTemporaryObjectsTracker,
+    pub temporary_objects: unique_ptr<TemporaryObjectsTracker, default_delete<TemporaryObjectsTracker>>,
     pub regexp_match_info: Handle<RegExpMatchInfo>,
     /// Storage location for registers when handling debug break calls
     pub thread_local: DebugThreadLocal,
@@ -561,7 +553,7 @@ pub struct DebugThreadLocal {
     /// Non-empty when we break via stack check (BreakReason::Scheduled or
     /// BreakReason::OOM). We don't stay paused there but instead "step in" to
     /// the function similar to what "BreakOnNextFunctionCall" does.
-    pub scheduled_break_on_next_function_call: EnumSet<BreakReason>,
+    pub scheduled_break_on_next_function_call: BreakReasons,
     /// Frame ID for the frame that needs to be restarted. StackFrameId::NO_ID
     /// otherwise. The unwinder uses the id to restart execution in this frame
     /// instead of any potential catch handler.
@@ -596,7 +588,9 @@ impl Debug {
 
     /// Flags and states.
     #[inline]
-    pub unsafe fn is_active(this: *const Self) -> bool { AtomicBaseBool::to_bool(&raw const (*this).is_active.base) }
+    pub unsafe fn is_active(this: *const Self) -> bool {
+        __atomic_base::<bool, __cxx_atomic_base_impl<bool>>::to_bool(&raw const (*this).is_active.base)
+    }
 
     #[inline]
     pub unsafe fn in_debug_scope(this: *const Self) -> bool {
@@ -657,11 +651,11 @@ impl Debug {
 
     #[inline]
     pub unsafe fn scheduled_break_on_function_call(this: *const Self) -> bool {
-        !(*this).thread_local.scheduled_break_on_next_function_call.empty_2()
+        !(*this).thread_local.scheduled_break_on_next_function_call.empty()
     }
 
     #[inline]
-    pub unsafe fn scheduled_break_on_next_function_call(this: *const Self) -> EnumSet<BreakReason> {
+    pub unsafe fn scheduled_break_on_next_function_call(this: *const Self) -> BreakReasons {
         (*this).thread_local.scheduled_break_on_next_function_call
     }
 
@@ -716,7 +710,7 @@ impl Debug {
     #[inline]
     pub unsafe fn ignore_events(this: *const Self) -> bool {
         (*this).is_suppressed
-            || !AtomicBaseBool::to_bool(&raw const (*this).is_active.base)
+            || !__atomic_base::<bool, __cxx_atomic_base_impl<bool>>::to_bool(&raw const (*this).is_active.base)
             || matches!(Isolate::debug_execution_mode((*this).isolate), ExecutionMode::SideEffects)
     }
 
@@ -749,7 +743,7 @@ impl DebugThreadLocal {
             suspended_generator: TaggedObject::new(),
             last_breakpoint_id: 0,
             break_on_next_function_call: false,
-            scheduled_break_on_next_function_call: <EnumSet<BreakReason>>::new(),
+            scheduled_break_on_next_function_call: BreakReasons::new(),
             restart_frame_id: 0,
             restart_inline_frame_index: 0,
             muted_function: TaggedObject::new(),
@@ -820,10 +814,7 @@ impl rt::Destroy for DisableBreak {
     unsafe fn destroy(this: *mut DisableBreak) { DisableBreak::destroy(this) }
 }
 
-impl Destroy<(), (), (), 0, 0, 0> for DisableBreak {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { DisableBreak::destroy(this) }
-}
+rt::forward!(DisableBreak as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 /// Stack allocated class for disabling temporary object tracking.
 #[repr(C)]
@@ -847,15 +838,8 @@ impl DisableTemporaryObjectTracking {
     }
 }
 
-impl New<*mut Debug, false, (), (), (), false> for DisableTemporaryObjectTracking {
-    #[inline(always)]
-    unsafe fn new(debug: *mut Debug) -> Self { DisableTemporaryObjectTracking::new(debug) }
-}
-
-impl Destroy<(), (), (), 0, 0, 0> for DisableTemporaryObjectTracking {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { DisableTemporaryObjectTracking::destroy(this) }
-}
+rt::forward!(DisableTemporaryObjectTracking as NewWithZone<*mut Debug, (), false, (), (), false>: new(debug: *mut Debug) -> Self = Self::new);
+rt::forward!(DisableTemporaryObjectTracking as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -881,15 +865,8 @@ impl rt::Destroy for SuppressDebug {
     unsafe fn destroy(this: *mut SuppressDebug) { SuppressDebug::destroy(this) }
 }
 
-impl New<*mut Debug, false, (), (), (), false> for SuppressDebug {
-    #[inline(always)]
-    unsafe fn new(debug: *mut Debug) -> Self { SuppressDebug::new(debug) }
-}
-
-impl Destroy<(), (), (), 0, 0, 0> for SuppressDebug {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { SuppressDebug::destroy(this) }
-}
+rt::forward!(SuppressDebug as NewWithZone<*mut Debug, (), false, (), (), false>: new(debug: *mut Debug) -> Self = Self::new);
+rt::forward!(SuppressDebug as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -908,17 +885,20 @@ impl TemporaryObjectsTracker {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         *(this as *mut HeapObjectAllocationTracker) = HeapObjectAllocationTracker::new();
-        (*this).base.vptr = &raw const TEMPORARY_OBJECTS_TRACKER_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(TEMPORARY_OBJECTS_TRACKER_VTABLE);
         (*this).disabled = false;
         MapUsizeUsize::construct(&raw mut (*this).regions);
         Mutex::construct(&raw mut (*this).mutex);
     }
 
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const TemporaryObjectsTrackerVtable)).delete)(this) }
+
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.vptr = &raw const TEMPORARY_OBJECTS_TRACKER_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(TEMPORARY_OBJECTS_TRACKER_VTABLE);
         Mutex::destroy(&raw mut (*this).mutex);
-        MapUsizeUsize::destroy_4::<allocator<TreeNodeUsizeUsize>>(&raw mut (*this).regions);
+        MapUsizeUsize::destroy_2::<allocator<TreeNodeUsizeUsize>>(&raw mut (*this).regions);
         HeapObjectAllocationTracker::destroy(this as *mut HeapObjectAllocationTracker);
     }
 
@@ -936,7 +916,7 @@ impl TemporaryObjectsTracker {
         if from == to {
             return;
         }
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
+        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
         if Self::remove_from_regions(this, from, from.wrapping_add(size as usize)) {
             // We had the object tracked as temporary, so we will track the
             // new location as temporary, too.
@@ -978,10 +958,7 @@ impl TemporaryObjectsTracker {
         // Check if there is a region that contains (overlaps) this object's space.
         let it = Self::find_overlapping_region(this, start, end, false);
         // If there is, we expect the region to contain the entire object.
-        ne_tree_const_iterator::<usize, usize, TreeNodeUsizeUsize>(
-            it,
-            MapUsizeUsize::end_const_4(&raw const (*this).regions),
-        )
+        ne_tree_const_iterator::<usize, usize, TreeNodeUsizeUsize>(it, MapUsizeUsize::end_2(&raw const (*this).regions))
     }
 
     /// This function returns any one of the overlapping regions (there might be
@@ -993,7 +970,7 @@ impl TemporaryObjectsTracker {
         start: usize,
         end: usize,
         include_adjacent: bool,
-    ) -> __map_const_iterator<TreeConstIteratorUsizeValueTypeUsize> {
+    ) -> MapConstIteratorUsizeUsize {
         // Region A = [start, end) overlaps with an existing region [existing_start,
         // existing_end) iff (start <= existing_end) && (existing_start <= end).
         // Since we index {regions} by end address, we can find a candidate that
@@ -1002,29 +979,26 @@ impl TemporaryObjectsTracker {
             let it = MapUsizeUsize::lower_bound_usize(&raw const (*this).regions, &raw const start);
             if eq_tree_const_iterator::<usize, usize, TreeNodeUsizeUsize>(
                 it,
-                MapUsizeUsize::end_const_4(&raw const (*this).regions),
+                MapUsizeUsize::end_2(&raw const (*this).regions),
             ) {
-                return MapUsizeUsize::end_const_4(&raw const (*this).regions);
+                return MapUsizeUsize::end_2(&raw const (*this).regions);
             }
-            if (*__map_const_iterator::<TreeConstIteratorUsizeValueTypeUsize>::arrow(&raw const it)).second <= end {
+            if (*MapConstIteratorUsizeUsize::arrow(&raw const it)).second <= end {
                 return it;
             }
         } else {
-            let it = MapUsizeUsize::upper_bound_const::<TreeNodeUsizeUsize, ()>(
-                &raw const (*this).regions,
-                &raw const start,
-            );
+            let it = MapUsizeUsize::upper_bound::<TreeNodeUsizeUsize, ()>(&raw const (*this).regions, &raw const start);
             if eq_tree_const_iterator::<usize, usize, TreeNodeUsizeUsize>(
                 it,
-                MapUsizeUsize::end_const_4(&raw const (*this).regions),
+                MapUsizeUsize::end_2(&raw const (*this).regions),
             ) {
-                return MapUsizeUsize::end_const_4(&raw const (*this).regions);
+                return MapUsizeUsize::end_2(&raw const (*this).regions);
             }
-            if (*__map_const_iterator::<TreeConstIteratorUsizeValueTypeUsize>::arrow(&raw const it)).second < end {
+            if (*MapConstIteratorUsizeUsize::arrow(&raw const it)).second < end {
                 return it;
             }
         }
-        MapUsizeUsize::end_const_4(&raw const (*this).regions)
+        MapUsizeUsize::end_2(&raw const (*this).regions)
     }
 
     #[inline]
@@ -1036,22 +1010,21 @@ impl TemporaryObjectsTracker {
             // If there is no such region, we don't need to merge anything.
             if eq_tree_const_iterator::<usize, usize, TreeNodeUsizeUsize>(
                 it,
-                __map_const_iterator::<TreeConstIteratorUsizeValueTypeUsize>::from___value_type_tree_iterator(
-                    MapUsizeUsize::end_4(&raw mut (*this).regions),
-                ),
+                MapConstIteratorUsizeUsize::from___value_type_tree_iterator(MapUsizeUsize::end_mut_2(
+                    &raw mut (*this).regions,
+                )),
             ) {
                 break;
             }
             // Otherwise, we found an overlapping region. We remove the old one and
             // add the new region recursively (to handle cases where the new region
             // overlaps multiple existing ones).
-            start =
-                start.min((*__map_const_iterator::<TreeConstIteratorUsizeValueTypeUsize>::arrow(&raw const it)).second);
-            end = end.max((*__map_const_iterator::<TreeConstIteratorUsizeValueTypeUsize>::arrow(&raw const it)).first);
+            start = start.min((*MapConstIteratorUsizeUsize::arrow(&raw const it)).second);
+            end = end.max((*MapConstIteratorUsizeUsize::arrow(&raw const it)).first);
             MapUsizeUsize::erase(&raw mut (*this).regions, it);
         }
         // Add the new (possibly combined) region.
-        MapUsizeUsize::emplace_ref::<TreeNodeUsizeUsize, *mut usize>(
+        MapUsizeUsize::emplace::<*mut usize, *mut usize, TreeNodeUsizeUsize, *mut usize, *mut usize, ()>(
             &raw mut (*this).regions,
             &raw mut end,
             &raw mut start,
@@ -1064,23 +1037,21 @@ impl TemporaryObjectsTracker {
         let mut it = Self::find_overlapping_region(this, start, end, false);
         if eq_tree_const_iterator::<usize, usize, TreeNodeUsizeUsize>(
             it,
-            __map_const_iterator::<TreeConstIteratorUsizeValueTypeUsize>::from___value_type_tree_iterator(
-                MapUsizeUsize::end_4(&raw mut (*this).regions),
-            ),
+            MapConstIteratorUsizeUsize::from___value_type_tree_iterator(MapUsizeUsize::end_mut_2(
+                &raw mut (*this).regions,
+            )),
         ) {
             return false;
         }
         // We need to update all overlapping regions.
         while ne_tree_const_iterator::<usize, usize, TreeNodeUsizeUsize>(
             it,
-            __map_const_iterator::<TreeConstIteratorUsizeValueTypeUsize>::from___value_type_tree_iterator(
-                MapUsizeUsize::end_4(&raw mut (*this).regions),
-            ),
+            MapConstIteratorUsizeUsize::from___value_type_tree_iterator(MapUsizeUsize::end_mut_2(
+                &raw mut (*this).regions,
+            )),
         ) {
-            let existing_start =
-                (*__map_const_iterator::<TreeConstIteratorUsizeValueTypeUsize>::arrow(&raw const it)).second;
-            let existing_end =
-                (*__map_const_iterator::<TreeConstIteratorUsizeValueTypeUsize>::arrow(&raw const it)).first;
+            let existing_start = (*MapConstIteratorUsizeUsize::arrow(&raw const it)).second;
+            let existing_end = (*MapConstIteratorUsizeUsize::arrow(&raw const it)).first;
             // If we remove the region [start, end) from an existing region
             // [existing_start, existing_end), there can be at most 2 regions left:
             MapUsizeUsize::erase(&raw mut (*this).regions, it);
@@ -1126,10 +1097,12 @@ pub static TEMPORARY_OBJECTS_TRACKER_VTABLE: rt::Const<(rt::VTable<TemporaryObje
         },
     },));
 
+rt::forward!(TemporaryObjectsTracker as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
+
 impl Debug {
     pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate) {
         (*this).debug_delegate = std::ptr::null_mut::<DebugDelegate>();
-        (*this).is_active = atomic::<bool, AtomicBaseBool>::from_d(false);
+        (*this).is_active = AtomicBool::from_d(false);
         (*this).hook_on_function_call = false;
         (*this).is_suppressed = false;
         (*this).break_disabled = false;
@@ -1138,7 +1111,8 @@ impl Debug {
         (*this).break_on_uncaught_exception = false;
         (*this).side_effect_check_failed = false;
         (*this).debug_infos = DebugInfoCollection::new(isolate);
-        (*this).temporary_objects = UniquePtrTemporaryObjectsTracker::new();
+        (*this).temporary_objects =
+            unique_ptr::<TemporaryObjectsTracker, default_delete<TemporaryObjectsTracker>>::new();
         (*this).regexp_match_info = Handle::<RegExpMatchInfo>::new();
         (*this).thread_local = DebugThreadLocal::new();
         (*this).wasm_scripts_with_break_points = Handle::<WeakArrayList>::new();
@@ -1151,7 +1125,9 @@ impl Debug {
     }
 
     pub unsafe fn destroy(this: *mut Self) {
-        UniquePtrTemporaryObjectsTracker::destroy::<(), (), ()>(&raw mut (*this).temporary_objects);
+        unique_ptr::<TemporaryObjectsTracker, default_delete<TemporaryObjectsTracker>>::destroy::<(), (), ()>(
+            &raw mut (*this).temporary_objects,
+        );
         DebugInfoCollection::destroy(&raw mut (*this).debug_infos);
     }
 
@@ -1248,11 +1224,11 @@ impl Debug {
                             as *mut ObjectHashTableBase<EphemeronHashTable, EphemeronHashTableShape>,
                         i,
                     ));
-                let contexts_len =
-                    *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut WeakArrayList::length(contexts.arrow()));
+                let contexts_len = *SafeHeapObjectSize::value_move(&mut WeakArrayList::length(contexts.arrow()));
                 for j in 0..contexts_len {
                     let mut heap_object = TaggedHeapObject::new();
-                    if !WeakArrayList::get(contexts.arrow(), j).base.get_heap_object_if_weak(&raw mut heap_object) {
+                    if !WeakArrayList::get(contexts.arrow(), j).base.get_heap_object_if_weak_weak(&raw mut heap_object)
+                    {
                         continue;
                     }
                     let debug_context_id = Context::debug_context_id(
@@ -1266,7 +1242,7 @@ impl Debug {
                     let context_id = Smi::to_int(debug_context_id);
                     if context_id > 0 {
                         UnorderedSetI32EqualTo::insert(
-                            MapI32UnorderedSet::index(context_scripts, &raw const context_id),
+                            MapI32UnorderedSet::index_copy_i32_unordered_set(context_scripts, &raw const context_id),
                             &mut Script::id(script.arrow()),
                         );
                     }
@@ -1301,12 +1277,7 @@ impl Debug {
                 );
             }
         }
-        if !list.is_null()
-            && WeakArrayList::contains(
-                list.arrow().arrow().arrow(),
-                TaggedMaybeObject::from_tagged_weak::<NativeContext>(make_weak::<NativeContext>(context.deref())),
-            )
-        {
+        if !list.is_null() && WeakArrayList::contains(list.arrow().arrow().arrow(), TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_weak::<NativeContext>(make_weak::<NativeContext>(context.deref()))) {
             return;
         }
         if list.is_null() {
@@ -1369,7 +1340,7 @@ impl Debug {
     pub unsafe fn check_break_points_for_locations(
         this: *mut Self,
         debug_info: Handle<DebugInfo>,
-        break_locations: *mut VectorBreakLocationAllocator_2,
+        break_locations: *mut vector<BreakLocation, allocator<BreakLocation>>,
         has_break_points: *mut bool,
     ) -> MaybeDirectHandle<FixedArray> {
         let break_points_hit = DirectHandle::<FixedArray>::from_handle(FactoryBase::<Factory>::new_fixed_array(
@@ -1381,18 +1352,18 @@ impl Debug {
         let mut break_points_hit_count: u32 = 0;
         let mut has_break_points_at_all = false;
         let mut i: usize = 0;
-        while i < VectorBreakLocationAllocator_2::size(break_locations) {
+        while i < vector::<BreakLocation, allocator<BreakLocation>>::size(break_locations) {
             let mut location_has_break_points = false;
             let check_result = MaybeDirectHandle::<FixedArray>::from_maybe_handle(Self::check_break_points(
                 this,
                 debug_info,
-                VectorBreakLocationAllocator_2::index(break_locations, i),
+                vector::<BreakLocation, allocator<BreakLocation>>::index_mut(break_locations, i),
                 &raw mut location_has_break_points,
             ));
             has_break_points_at_all |= location_has_break_points;
             if !check_result.is_null() {
                 let break_points_current_hit = check_result.to_handle_checked();
-                let num_objects = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
+                let num_objects = *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
                     break_points_current_hit.arrow().arrow().arrow() as *const FixedArrayBase,
                 ));
                 for j in 0..num_objects {
@@ -1424,7 +1395,7 @@ impl BreakLocation {
     pub unsafe fn all_at_current_statement(
         debug_info: Handle<DebugInfo>,
         frame: *mut JavaScriptFrame,
-        result_out: *mut VectorBreakLocationAllocator_2,
+        result_out: *mut vector<Self, allocator<Self>>,
     ) {
         let summary: JavaScriptFrameSummary = {
             rt::temp!(t, FrameSummary);
@@ -1446,7 +1417,7 @@ impl BreakLocation {
             rt::object!(it = BreakIterator::construct(debug_info));
             while !BreakIterator::done(it) {
                 if BreakIterator::statement_position(it) == statement_position {
-                    VectorBreakLocationAllocator_2::push_back_move_move_2(
+                    vector::<Self, allocator<Self>>::push_back_move_4(
                         result_out,
                         &mut BreakIterator::get_break_location(it),
                     );
@@ -1462,7 +1433,7 @@ impl BreakLocation {
     ) -> Tagged<JSGeneratorObject> {
         sbxcheck_ge!((*this).generator_obj_reg_index, 0, c"generator_obj_reg_index_ >= 0");
         let generator_obj = UnoptimizedJSFrame::read_interpreter_register(
-            UnoptimizedJSFrame::cast(frame as *mut StackFrame),
+            UnoptimizedJSFrame::cast_mut(frame as *mut StackFrame),
             (*this).generator_obj_reg_index,
         );
         checked_cast::<TaggedObject, Tagged<JSGeneratorObject>, JSGeneratorObject, Object, (), (), (), (), (), (), false>(
@@ -1535,7 +1506,7 @@ impl BreakIterator {
     pub unsafe fn construct(this: *mut Self, debug_info: Handle<DebugInfo>) {
         (*this).debug_info = debug_info;
         (*this).break_index = -1;
-        _ = PerThreadAssertScopeEmpty::<false>::new();
+        _ = DisallowGarbageCollection::new();
         SourcePositionTableIterator::construct(
             &raw mut (*this).source_position_iterator,
             BytecodeArray::source_position_table(
@@ -1548,7 +1519,7 @@ impl BreakIterator {
             &raw mut (*this).bytecode_iterator,
             DebugInfo::original_bytecode_array_isolate(debug_info.arrow().arrow(), Isolate::Current()),
             0,
-            &raw mut (*this).debug_info as *mut PerThreadAssertScopeEmpty<false>,
+            &raw mut (*this).debug_info as *mut DisallowGarbageCollection,
         );
         let _cmp = cmp_eq_impl_i32(
             BytecodeArray::length(
@@ -1667,7 +1638,7 @@ impl BreakIterator {
                 t.p(),
                 DebugInfo::debug_bytecode_array_with_isolate((*this).debug_info.arrow().arrow(), isolate),
                 Self::code_offset(this),
-                &raw mut (*this).debug_info as *mut PerThreadAssertScopeEmpty<false>,
+                &raw mut (*this).debug_info as *mut DisallowGarbageCollection,
             );
             BytecodeArrayIterator::apply_debug_break(t.live());
         }
@@ -1738,7 +1709,7 @@ impl Debug {
         Self::clear_suspended_generator(this);
         relaxed_store_isize(&raw mut (*this).thread_local.current_debug_scope, 0);
         (*this).thread_local.break_on_next_function_call = false;
-        (*this).thread_local.scheduled_break_on_next_function_call = <EnumSet<BreakReason>>::new();
+        (*this).thread_local.scheduled_break_on_next_function_call = BreakReasons::new();
         Self::update_hook_on_function_call(this);
         TaggedObject::assign(&raw mut (*this).thread_local.muted_function, Smi::zero().base);
         (*this).thread_local.muted_position = -1;
@@ -1798,52 +1769,52 @@ impl Debug {
     }
 
     pub unsafe fn iterate_with_thread_local_data(v: *mut RootVisitor, thread_local_data: *mut DebugThreadLocal) {
-        ((**(v as *const *const RootVisitorVtable)).visit_root_pointer)(
+        RootVisitor::dyn_visit_root_pointer(
             v,
-            Root::Debug as i32,
+            Root::Debug,
             std::ptr::null::<i8>(),
-            rt::same_bytes(FullObjectSlot::with_object(
+            FullObjectSlot::with_object(
                 &raw mut (*thread_local_data).return_value
                     as *mut TaggedImpl<{ HeapObjectReferenceType::STRONG as i32 }, usize>,
-            )),
+            ),
         );
-        ((**(v as *const *const RootVisitorVtable)).visit_root_pointer)(
+        RootVisitor::dyn_visit_root_pointer(
             v,
-            Root::Debug as i32,
+            Root::Debug,
             std::ptr::null::<i8>(),
-            rt::same_bytes(FullObjectSlot::with_object(
+            FullObjectSlot::with_object(
                 &raw mut (*thread_local_data).suspended_generator
                     as *mut TaggedImpl<{ HeapObjectReferenceType::STRONG as i32 }, usize>,
-            )),
+            ),
         );
-        ((**(v as *const *const RootVisitorVtable)).visit_root_pointer)(
+        RootVisitor::dyn_visit_root_pointer(
             v,
-            Root::Debug as i32,
+            Root::Debug,
             std::ptr::null::<i8>(),
-            rt::same_bytes(FullObjectSlot::with_object(
+            FullObjectSlot::with_object(
                 &raw mut (*thread_local_data).ignore_step_into_function
                     as *mut TaggedImpl<{ HeapObjectReferenceType::STRONG as i32 }, usize>,
-            )),
+            ),
         );
-        ((**(v as *const *const RootVisitorVtable)).visit_root_pointer)(
+        RootVisitor::dyn_visit_root_pointer(
             v,
-            Root::Debug as i32,
+            Root::Debug,
             std::ptr::null::<i8>(),
-            rt::same_bytes(FullObjectSlot::with_object(
+            FullObjectSlot::with_object(
                 &raw mut (*thread_local_data).muted_function
                     as *mut TaggedImpl<{ HeapObjectReferenceType::STRONG as i32 }, usize>,
-            )),
+            ),
         );
     }
 }
 
 impl DebugInfoCollection {
     pub unsafe fn insert(this: *mut Self, sfi: Tagged<SharedFunctionInfo>, debug_info: Tagged<DebugInfo>) {
-        let _mutex_guard = rt::scoped(LockGuard::<Mutex>::new(Isolate::shared_function_info_access((*this).isolate)));
+        let _mutex_guard = rt::scoped(MutexGuard::new(Isolate::shared_function_info_access((*this).isolate)));
         let mut location =
             GlobalHandles::create_2::<DebugInfo>(Isolate::global_handles((*this).isolate), debug_info).base.location();
-        VectorUsizePtrAllocator::push_back(&raw mut (*this).list, location);
-        let inserted = UnorderedMapUsizePtr::emplace_move_2::<i32, *mut *mut usize>(
+        vector::<*mut usize, allocator<*mut usize>>::push_back_copy(&raw mut (*this).list, location);
+        let inserted = UnorderedMapUsizePtr::emplace_usize_ptr(
             &raw mut (*this).map,
             &mut SharedFunctionInfo::unique_id(sfi.arrow()),
             &raw mut location,
@@ -1853,14 +1824,12 @@ impl DebugInfoCollection {
     }
 
     pub unsafe fn contains(this: *const Self, sfi: Tagged<SharedFunctionInfo>) -> bool {
-        let it = UnorderedMapUsizePtr::find_const(
-            &raw const (*this).map,
-            &(SharedFunctionInfo::unique_id(sfi.arrow()) as u32),
-        );
-        if eq_hash_const_iterator::<u32, *mut usize>(it, UnorderedMapUsizePtr::end_const(&raw const (*this).map)) {
+        let it =
+            UnorderedMapUsizePtr::find(&raw const (*this).map, &(SharedFunctionInfo::unique_id(sfi.arrow()) as u32));
+        if eq_hash_const_iterator::<u32, *mut usize>(it, UnorderedMapUsizePtr::end(&raw const (*this).map)) {
             return false;
         }
-        let _cmp = cmp_eq_impl_tagged_tagged::<SharedFunctionInfo, SharedFunctionInfo>(
+        let _cmp = cmp_eq_impl_tagged::<SharedFunctionInfo, SharedFunctionInfo>(
             DebugInfo::shared(
                 trusted_cast::<TaggedObject, Tagged<DebugInfo>, DebugInfo, Object>(TaggedObject::with_o(
                     *(*it.arrow()).second,
@@ -1874,18 +1843,15 @@ impl DebugInfoCollection {
     }
 
     pub unsafe fn find(this: *const Self, sfi: Tagged<SharedFunctionInfo>) -> optional<Tagged<DebugInfo>> {
-        let it = UnorderedMapUsizePtr::find_const(
-            &raw const (*this).map,
-            &(SharedFunctionInfo::unique_id(sfi.arrow()) as u32),
-        );
-        if eq_hash_const_iterator::<u32, *mut usize>(it, UnorderedMapUsizePtr::end_const(&raw const (*this).map)) {
+        let it =
+            UnorderedMapUsizePtr::find(&raw const (*this).map, &(SharedFunctionInfo::unique_id(sfi.arrow()) as u32));
+        if eq_hash_const_iterator::<u32, *mut usize>(it, UnorderedMapUsizePtr::end(&raw const (*this).map)) {
             return optional::new();
         }
         let di = trusted_cast::<TaggedObject, Tagged<DebugInfo>, DebugInfo, Object>(TaggedObject::with_o(
             *(*it.arrow()).second,
         ));
-        let _cmp =
-            cmp_eq_impl_tagged_tagged::<SharedFunctionInfo, SharedFunctionInfo>(DebugInfo::shared(di.arrow()), sfi);
+        let _cmp = cmp_eq_impl_tagged::<SharedFunctionInfo, SharedFunctionInfo>(DebugInfo::shared(di.arrow()), sfi);
         rt::check!(_cmp, v8_fatal, c"di->shared() == sfi");
         optional::from_v(di)
     }
@@ -1907,24 +1873,32 @@ impl DebugInfoCollection {
     }
 
     pub unsafe fn entry_as_debug_info(this: *const Self, index: usize) -> Tagged<DebugInfo> {
-        trusted_cast::<TaggedObject, Tagged<DebugInfo>, DebugInfo, Object>(TaggedObject::with_o(
-            **VectorUsizePtrAllocator::index_const(&raw const (*this).list, index),
-        ))
+        trusted_cast::<TaggedObject, Tagged<DebugInfo>, DebugInfo, Object>(TaggedObject::with_o(**vector::<
+            *mut usize,
+            allocator<*mut usize>,
+        >::index(
+            &raw const (*this).list,
+            index,
+        )))
     }
 
     pub unsafe fn delete_index(this: *mut Self, index: usize) {
-        let _mutex_guard = rt::scoped(LockGuard::<Mutex>::new(Isolate::shared_function_info_access((*this).isolate)));
+        let _mutex_guard = rt::scoped(MutexGuard::new(Isolate::shared_function_info_access((*this).isolate)));
         let debug_info = Self::entry_as_debug_info(this, index);
         let sfi = DebugInfo::shared(debug_info.arrow());
-        let it = UnorderedMapUsizePtr::find(&raw mut (*this).map, &(SharedFunctionInfo::unique_id(sfi.arrow()) as u32));
-        sbxcheck!(!eq::<u32, *mut usize>(it, UnorderedMapUsizePtr::end(&raw mut (*this).map)), c"it != map_.end()");
+        let it =
+            UnorderedMapUsizePtr::find_mut(&raw mut (*this).map, &(SharedFunctionInfo::unique_id(sfi.arrow()) as u32));
+        sbxcheck!(!eq::<u32, *mut usize>(it, UnorderedMapUsizePtr::end_mut(&raw mut (*this).map)), c"it != map_.end()");
         let location = (*it.arrow()).second;
-        let _cmp = cmp_eq_impl_ptr_5::<usize>(location, *VectorUsizePtrAllocator::index(&raw mut (*this).list, index));
+        let _cmp = cmp_eq_impl_ptr_5::<usize>(
+            location,
+            *vector::<*mut usize, allocator<*mut usize>>::index_mut(&raw mut (*this).list, index),
+        );
         rt::check!(_cmp, v8_fatal, c"location == list_[index]");
         UnorderedMapUsizePtr::erase(&raw mut (*this).map, it);
-        *VectorUsizePtrAllocator::index(&raw mut (*this).list, index) =
-            *VectorUsizePtrAllocator::back(&raw mut (*this).list);
-        VectorUsizePtrAllocator::pop_back(&raw mut (*this).list);
+        *vector::<*mut usize, allocator<*mut usize>>::index_mut(&raw mut (*this).list, index) =
+            *vector::<*mut usize, allocator<*mut usize>>::back_mut(&raw mut (*this).list);
+        vector::<*mut usize, allocator<*mut usize>>::pop_back(&raw mut (*this).list);
         GlobalHandles::destroy_with_location(location);
     }
 }
@@ -1945,15 +1919,11 @@ impl Debug {
         }
         let _scope = rt::scoped(HandleScope::new((*this).isolate));
         let _no_recursive_break = rt::scoped(DisableBreak::new(this, true));
-        ActionAfterInstrumentation::action_after_instrumentation(((**((*this).debug_delegate
-            as *const *const DebugDelegateVtable))
-            .break_on_instrumentation)(
+        DebugDelegate::dyn_break_on_instrumentation(
             (*this).debug_delegate,
-            rt::same_bytes(Utils::to_local::<NativeContext, v8_context::Context>(Isolate::native_context(
-                (*this).isolate,
-            ))),
+            Utils::to_local::<NativeContext, v8_context::Context>(Isolate::native_context((*this).isolate)),
             Self::INSTRUMENTATION_ID,
-        ))
+        )
     }
 
     /// The break target may not be the top-most frame, since we may be
@@ -1974,7 +1944,7 @@ impl Debug {
             return;
         }
         let debug_info = Handle::<DebugInfo>::with_object(
-            *optional::<Tagged<DebugInfo>>::value_mut_3(&mut Self::try_get_debug_info(this, shared.deref())),
+            *optional::<Tagged<DebugInfo>>::value_move(&mut Self::try_get_debug_info(this, shared.deref())),
             (*this).isolate,
         );
         if !DebugInfo::can_break_at_entry(debug_info.arrow().arrow()) {
@@ -1982,7 +1952,7 @@ impl Debug {
             let active_bytecode =
                 SharedFunctionInfo::get_active_bytecode_array(shared.arrow().arrow(), (*this).isolate);
             let frame_bytecode =
-                UnoptimizedJSFrame::get_bytecode_array(UnoptimizedJSFrame::cast(frame as *mut StackFrame));
+                UnoptimizedJSFrame::get_bytecode_array(UnoptimizedJSFrame::cast_mut(frame as *mut StackFrame));
             sbxcheck_eq!(active_bytecode, frame_bytecode, c"active_bytecode == frame_bytecode");
         }
         Self::prepare_function_for_debug_execution(this, DirectHandle::<SharedFunctionInfo>::from_handle(shared));
@@ -1996,7 +1966,7 @@ impl Debug {
             let debug_bytecode =
                 DebugInfo::debug_bytecode_array_with_isolate(debug_info.arrow().arrow(), (*this).isolate);
             let frame_bytecode =
-                UnoptimizedJSFrame::get_bytecode_array(UnoptimizedJSFrame::cast(frame as *mut StackFrame));
+                UnoptimizedJSFrame::get_bytecode_array(UnoptimizedJSFrame::cast_mut(frame as *mut StackFrame));
             sbxcheck_eq!(debug_bytecode, frame_bytecode, c"debug_bytecode == frame_bytecode");
         }
         // Find the break location where execution has stopped.
@@ -2027,13 +1997,13 @@ impl Debug {
             let last_step_action = Self::last_step_action(this);
             let mut break_reasons = (*this).thread_local.scheduled_break_on_next_function_call;
             if should_pause_after_instrumentation {
-                <EnumSet<BreakReason>>::add(&raw mut break_reasons, BreakReason::Scheduled);
+                BreakReasons::add(&raw mut break_reasons, BreakReason::Scheduled);
             }
             // If it's a debugger statement, add the reason and then mute the location
             // so we don't stop a second time.
             let is_debugger_statement = BreakLocation::is_debugger_statement(&raw const location);
             if is_debugger_statement {
-                <EnumSet<BreakReason>>::add(&raw mut break_reasons, BreakReason::DebuggerStatement);
+                BreakReasons::add(&raw mut break_reasons, BreakReason::DebuggerStatement);
             }
             // Clear all current stepping setup.
             Self::clear_stepping(this);
@@ -2154,10 +2124,10 @@ impl Debug {
         if step_break {
             // If it's a debugger statement, add the reason and then mute the location
             // so we don't stop a second time.
-            let mut break_reasons = <EnumSet<BreakReason>>::new();
+            let mut break_reasons = BreakReasons::new();
             let is_debugger_statement = BreakLocation::is_debugger_statement(&raw const location);
             if is_debugger_statement {
-                <EnumSet<BreakReason>>::add(&raw mut break_reasons, BreakReason::DebuggerStatement);
+                BreakReasons::add(&raw mut break_reasons, BreakReason::DebuggerStatement);
             } else if Self::continue_stepping_if_skipped(this, last_step_action) {
                 return;
             }
@@ -2205,8 +2175,8 @@ impl Debug {
             cast::<TaggedObject, Tagged<FixedArray>, FixedArray, Object>(break_points.deref_object()),
             (*this).isolate,
         );
-        let array_len = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
-            array.arrow().arrow().arrow() as *const FixedArrayBase,
+        let array_len = *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
+            array.arrow().arrow().arrow() as *const FixedArrayBase
         ));
         for i in 0..array_len {
             let break_point =
@@ -2255,7 +2225,7 @@ impl Debug {
     pub unsafe fn is_muted_at_any_break_location(
         this: *mut Self,
         function: DirectHandle<SharedFunctionInfo>,
-        locations: *const VectorBreakLocationAllocator_2,
+        locations: *const vector<BreakLocation, allocator<BreakLocation>>,
     ) -> bool {
         // A break location is considered muted if break locations on the current
         // statement have at least one break point, and all of these break points
@@ -2271,8 +2241,8 @@ impl Debug {
             return false;
         }
         for location in rt::each(
-            VectorBreakLocationAllocator_2::begin_const(locations).__i,
-            VectorBreakLocationAllocator_2::end_const(locations).__i,
+            vector::<BreakLocation, allocator<BreakLocation>>::begin(locations).__i,
+            vector::<BreakLocation, allocator<BreakLocation>>::end(locations).__i,
         ) {
             if BreakLocation::position(location) == (*this).thread_local.muted_position {
                 return true;
@@ -2368,14 +2338,12 @@ impl Debug {
             return false;
         }
         let _no_recursive_break = rt::scoped(DisableBreak::new(this, true));
-        ((**((*this).debug_delegate as *const *const DebugDelegateVtable)).breakpoint_condition_evaluated)(
+        DebugDelegate::dyn_breakpoint_condition_evaluated(
             (*this).debug_delegate,
-            rt::same_bytes(Utils::to_local::<NativeContext, v8_context::Context>(Isolate::native_context(
-                (*this).isolate,
-            ))),
+            Utils::to_local::<NativeContext, v8_context::Context>(Isolate::native_context((*this).isolate)),
             BreakPoint::id(break_point.arrow().arrow().arrow()),
             exception_thrown,
-            rt::same_bytes(Utils::to_local_object(maybe_exception)),
+            Utils::to_local_object(maybe_exception),
         );
         if !result.is_null() { Object::boolean_value::<Isolate>(result.deref_object(), (*this).isolate) } else { false }
     }
@@ -2393,7 +2361,7 @@ impl Debug {
         }
         Self::prepare_function_for_debug_execution(this, DirectHandle::<SharedFunctionInfo>::from_handle(shared));
         let debug_info = Handle::<DebugInfo>::with_object(
-            *optional::<Tagged<DebugInfo>>::value_mut_3(&mut Self::try_get_debug_info(this, shared.deref())),
+            *optional::<Tagged<DebugInfo>>::value_move(&mut Self::try_get_debug_info(this, shared.deref())),
             (*this).isolate,
         );
         // Source positions starts with zero.
@@ -2471,8 +2439,8 @@ impl Debug {
                 return;
             }
             let break_points = DebugInfo::break_points(debug_info.arrow().arrow());
-            let break_points_len = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
-                break_points.arrow() as *const FixedArrayBase,
+            let break_points_len = *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
+                break_points.arrow() as *const FixedArrayBase
             ));
             for i in 0..break_points_len {
                 if is_undefined_object(<TaggedArrayBase<FixedArray, Object>>::get(
@@ -2570,7 +2538,7 @@ impl Debug {
         let debug_info = DirectHandle::<DebugInfo>::from_handle(Self::get_or_create_debug_info(this, shared));
         let mut id = DebugInfo::debugging_id(debug_info.arrow().arrow().arrow());
         if id == DebugInfo::NO_DEBUGGING_ID {
-            id = Heap::next_debugging_id(Isolate::heap((*this).isolate));
+            id = Heap::next_debugging_id(Isolate::heap_mut((*this).isolate));
             DebugInfo::set_debugging_id(debug_info.arrow().arrow().arrow(), id);
         }
         id
@@ -2660,7 +2628,7 @@ impl Debug {
             (*this).wasm_scripts_with_break_points =
                 GlobalHandles::create::<WeakArrayList>(Isolate::global_handles((*this).isolate), new_list.deref());
         }
-        let wasm_scripts_len = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut WeakArrayList::length(
+        let wasm_scripts_len = *SafeHeapObjectSize::value_move(&mut WeakArrayList::length(
             (*this).wasm_scripts_with_break_points.arrow().arrow(),
         ));
         let mut idx = (wasm_scripts_len as i32).wrapping_sub(1);
@@ -2668,7 +2636,7 @@ impl Debug {
             let mut wasm_script = TaggedHeapObject::new();
             if WeakArrayList::get((*this).wasm_scripts_with_break_points.arrow().arrow(), idx as u32)
                 .base
-                .get_heap_object_with_result(&raw mut wasm_script)
+                .get_heap_object_with_result_weak(&raw mut wasm_script)
                 && wasm_script.base.eq(script.deref().base.base)
             {
                 return;
@@ -2692,13 +2660,16 @@ impl Debug {
     /// Clear out all the debug break code.
     pub unsafe fn clear_all_break_points(this: *mut Self) {
         {
-            rt::temp!(t, function_84);
-            function_84::construct::<ClearAllBreakPointsClosure>(t.p(), ClearAllBreakPointsClosure { this_: this });
+            rt::temp!(t, function<*const __policy_storage, *mut Handle<DebugInfo>>);
+            function::<*const __policy_storage, *mut Handle<DebugInfo>>::construct::<ClearAllBreakPointsClosure>(
+                t.p(),
+                ClearAllBreakPointsClosure { this_: this },
+            );
             Self::clear_all_debug_infos(this, t.live());
         }
         // Clear all wasm breakpoints.
         if !(*this).wasm_scripts_with_break_points.base.is_null() {
-            let wasm_scripts_len = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut WeakArrayList::length(
+            let wasm_scripts_len = *SafeHeapObjectSize::value_move(&mut WeakArrayList::length(
                 (*this).wasm_scripts_with_break_points.arrow().arrow(),
             ));
             let mut idx = (wasm_scripts_len as i32).wrapping_sub(1);
@@ -2706,12 +2677,12 @@ impl Debug {
                 let mut raw_wasm_script = TaggedHeapObject::new();
                 if WeakArrayList::get((*this).wasm_scripts_with_break_points.arrow().arrow(), idx as u32)
                     .base
-                    .get_heap_object_with_result(&raw mut raw_wasm_script)
+                    .get_heap_object_with_result_weak(&raw mut raw_wasm_script)
                 {
                     let wasm_script = cast::<TaggedHeapObject, Tagged<Script>, Script, HeapObject>(raw_wasm_script);
                     WasmScript::clear_all_breakpoints(wasm_script);
                     wasm_debug::DebugInfo::remove_isolate(
-                        NativeModule::get_debug_info(CppGCManagedPtr::<NativeModule>::arrow(
+                        NativeModule::get_debug_info(CppGCManagedPtr::<NativeModule>::arrow_mut(
                             &mut rt::scoped(Script::wasm_native_module(wasm_script.arrow())).0,
                         )),
                         (*this).isolate,
@@ -2738,10 +2709,7 @@ impl ClearAllBreakPointsClosure {
     }
 }
 
-impl Call<Handle<DebugInfo>, ()> for ClearAllBreakPointsClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, info: Handle<DebugInfo>) { ClearAllBreakPointsClosure::call(this, info) }
-}
+rt::forward!(ClearAllBreakPointsClosure as CallWithArgs<Handle<DebugInfo>, ()>: call(this: *const Self, info: Handle<DebugInfo>) = Self::call);
 
 impl Debug {
     /// Instrument a function with one-shots. Blackboxed functions are ignored.
@@ -2764,7 +2732,7 @@ impl Debug {
         }
         Self::prepare_function_for_debug_execution(this, DirectHandle::<SharedFunctionInfo>::from_handle(shared));
         let debug_info = Handle::<DebugInfo>::with_object(
-            *optional::<Tagged<DebugInfo>>::value_mut_3(&mut Self::try_get_debug_info(this, shared.deref())),
+            *optional::<Tagged<DebugInfo>>::value_move(&mut Self::try_get_debug_info(this, shared.deref())),
             (*this).isolate,
         );
         // Flood the function with break points.
@@ -2834,8 +2802,8 @@ impl Debug {
             cast::<TaggedObject, Tagged<FixedArray>, FixedArray, Object>(break_points.deref_object()),
             (*this).isolate,
         );
-        let num_objects = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
-            array.arrow().arrow().arrow() as *const FixedArrayBase,
+        let num_objects = *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
+            array.arrow().arrow().arrow() as *const FixedArrayBase
         ));
         let break_points_hit = FactoryBase::<Factory>::new_fixed_array(
             Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>,
@@ -2979,7 +2947,7 @@ impl Debug {
         while !DebuggableStackFrameIterator::done(it) {
             if DebuggableStackFrameIterator::is_javascript(it) {
                 let frame = DebuggableStackFrameIterator::javascript_frame(it);
-                if ((**(frame as *const *const CommonFrameWithJSLinkageVtable)).lookup_exception_handler_in_table)(
+                if CommonFrameWithJSLinkage::dyn_lookup_exception_handler_in_table(
                     frame as *mut CommonFrameWithJSLinkage,
                     std::ptr::null_mut::<i32>(),
                     std::ptr::null_mut::<CatchPrediction>(),
@@ -3018,16 +2986,16 @@ impl Debug {
                     );
                 }
                 rt::local!(summaries, FrameSummaries);
-                ((**(frame as *const *const CommonFrameWithJSLinkageVtable)).summarize)(
+                CommonFrameWithJSLinkage::dyn_summarize(
                     summaries,
                     frame as *const CommonFrameWithJSLinkage,
-                    rt::same_bytes(StrongAlias::<AllowAllocationTag, bool>::from_move(true)),
+                    AllowAllocation::new(true),
                 );
                 let _summaries = rt::guard(summaries);
                 let mut i = FrameSummaries::size(summaries) as usize;
                 while i != 0 {
                     'next2: {
-                        let summary = <SmallVector<FrameSummary, 3>>::index(&raw mut (*summaries).frames, i - 1)
+                        let summary = <SmallVector<FrameSummary, 3>>::index_mut(&raw mut (*summaries).frames, i - 1)
                             as *const FrameSummary;
                         if !found_handler {
                             // We have yet to find the handler. If the frame inlines multiple
@@ -3136,7 +3104,7 @@ impl Debug {
             // prepare_function_for_debug_execution can invalidate Baseline frames
             let js_frame = JavaScriptFrame::cast(DebuggableStackFrameIterator::reframe(frames_it) as *mut StackFrame);
             let debug_info = Handle::<DebugInfo>::with_object(
-                *optional::<Tagged<DebugInfo>>::value_mut_3(&mut Self::try_get_debug_info(this, shared.deref())),
+                *optional::<Tagged<DebugInfo>>::value_move(&mut Self::try_get_debug_info(this, shared.deref())),
                 (*this).isolate,
             );
             location = BreakLocation::from_frame(debug_info, js_frame);
@@ -3231,32 +3199,32 @@ impl Debug {
                                         )
                                             as *mut FactoryBase<Factory>),
                                     ),
-                                    StrongAlias::<AllowAllocationTag, bool>::from_move(true),
+                                    AllowAllocation::new(true),
                                 ));
                             if is_weak_fixed_array(awaited_by_holder.deref_object()) {
                                 let weak_fixed_array =
                                     cast::<DirectHandle<Object>, DirectHandle<WeakFixedArray>, WeakFixedArray, Object>(
                                         awaited_by_holder,
                                     );
-                                if *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
+                                if *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
                                     weak_fixed_array.arrow().arrow().arrow() as *const FixedArrayBase,
                                 )) == 1
-                                    && <TaggedArrayBase<WeakFixedArray, UnionHeapObject>>::get_u32_2(
+                                    && <TaggedArrayBase<WeakFixedArray, MaybeObject>>::get(
                                         weak_fixed_array.arrow().arrow().arrow()
-                                            as *const TaggedArrayBase<WeakFixedArray, UnionHeapObject>,
+                                            as *const TaggedArrayBase<WeakFixedArray, MaybeObject>,
                                         0,
                                     )
                                     .base
-                                    .is_weak()
+                                    .is_weak_weak()
                                 {
                                     let awaited_by = DirectHandle::<HeapObject>::with_object_heap_object(
-                                        <TaggedArrayBase<WeakFixedArray, UnionHeapObject>>::get_u32_2(
+                                        <TaggedArrayBase<WeakFixedArray, MaybeObject>>::get(
                                             weak_fixed_array.arrow().arrow().arrow()
-                                                as *const TaggedArrayBase<WeakFixedArray, UnionHeapObject>,
+                                                as *const TaggedArrayBase<WeakFixedArray, MaybeObject>,
                                             0,
                                         )
                                         .base
-                                        .get_heap_object_assume_weak_with_isolate((*this).isolate),
+                                        .get_heap_object_assume_weak_with_isolate_weak((*this).isolate),
                                         (*this).isolate,
                                     );
                                     if is_js_generator_object_heap_object(awaited_by.deref_heap_object()) {
@@ -3306,15 +3274,12 @@ impl Debug {
                             );
                         }
                         let _inner_scope = rt::scoped(HandleScope::new((*this).isolate));
-                        rt::scoped!(
-                            VectorSharedFunctionInfoHandleAllocator,
-                            infos = VectorSharedFunctionInfoHandleAllocator::new()
-                        );
+                        rt::scoped!(VectorSharedFunctionInfoHandle, infos = VectorSharedFunctionInfoHandle::new());
                         JavaScriptFrame::get_functions_handle(js_frame, &raw mut infos);
-                        while !VectorSharedFunctionInfoHandleAllocator::empty(&raw const infos) {
+                        while !VectorSharedFunctionInfoHandle::empty(&raw const infos) {
                             'next2: {
-                                let info = *VectorSharedFunctionInfoHandleAllocator::back(&raw mut infos);
-                                VectorSharedFunctionInfoHandleAllocator::pop_back(&raw mut infos);
+                                let info = *VectorSharedFunctionInfoHandle::back_mut(&raw mut infos);
+                                VectorSharedFunctionInfoHandle::pop_back(&raw mut infos);
                                 if in_current_frame {
                                     // We want to step out, so skip the current frame.
                                     in_current_frame = false;
@@ -3343,7 +3308,6 @@ impl Debug {
     }
 
     /// Simple function for returning the source positions for active break points.
-    /// static
     pub unsafe fn get_source_break_locations(
         isolate: *mut Isolate,
         shared: DirectHandle<SharedFunctionInfo>,
@@ -3354,7 +3318,7 @@ impl Debug {
             ));
         }
         let debug_info = DirectHandle::<DebugInfo>::with_object(
-            *optional::<Tagged<DebugInfo>>::value_mut_3(&mut Self::try_get_debug_info(
+            *optional::<Tagged<DebugInfo>>::value_move(&mut Self::try_get_debug_info(
                 Isolate::debug(isolate),
                 shared.deref(),
             )),
@@ -3372,7 +3336,7 @@ impl Debug {
             AllocationHint::new(),
         ));
         let mut count: u32 = 0;
-        let break_points_len = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
+        let break_points_len = *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
             DebugInfo::break_points(debug_info.arrow().arrow().arrow()).arrow() as *const FixedArrayBase,
         ));
         for i in 0..break_points_len {
@@ -3419,7 +3383,7 @@ impl Debug {
         (*this).thread_local.last_frame_count = -1;
         (*this).thread_local.target_frame_count = -1;
         (*this).thread_local.break_on_next_function_call = false;
-        (*this).thread_local.scheduled_break_on_next_function_call = <EnumSet<BreakReason>>::new();
+        (*this).thread_local.scheduled_break_on_next_function_call = BreakReasons::new();
         Self::clear_restart_frame(this);
         Self::update_hook_on_function_call(this);
     }
@@ -3473,14 +3437,14 @@ impl DiscardBaselineCodeVisitor {
     #[inline]
     pub unsafe fn with_shared(shared: Tagged<SharedFunctionInfo>) -> Self {
         let mut this = Self { base: ThreadVisitor::new(), shared };
-        this.base.vptr = &raw const DISCARD_BASELINE_CODE_VISITOR_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(DISCARD_BASELINE_CODE_VISITOR_VTABLE);
         this
     }
 
     #[inline]
     pub unsafe fn new() -> Self {
         let mut this = Self { base: ThreadVisitor::new(), shared: <Tagged<SharedFunctionInfo>>::new() };
-        this.base.vptr = &raw const DISCARD_BASELINE_CODE_VISITOR_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(DISCARD_BASELINE_CODE_VISITOR_VTABLE);
         this
     }
 
@@ -3493,11 +3457,7 @@ impl DiscardBaselineCodeVisitor {
                 'next: {
                     if !deopt_all
                         && JSFunction::shared(
-                            ({
-                                let object = JavaScriptStackFrameIterator::frame(it) as *const JavaScriptFrame;
-                                JavaScriptFrame::function(object)
-                            })
-                            .arrow(),
+                            JavaScriptFrame::function(JavaScriptStackFrameIterator::frame(it)).arrow(),
                         )
                         .base
                         .base
@@ -3505,12 +3465,8 @@ impl DiscardBaselineCodeVisitor {
                     {
                         break 'next;
                     }
-                    let object = JavaScriptStackFrameIterator::frame(it) as *const JavaScriptFrame;
-                    if ((**(object as *const *const JavaScriptFrameVtable)).type_)(object) != StackFrame::BASELINE && {
-                        let object_2 = JavaScriptStackFrameIterator::frame(it) as *const JavaScriptFrame;
-                        ((**(object_2 as *const *const JavaScriptFrameVtable)).type_)(object_2)
-                    }
-                        != StackFrame::INTERPRETED
+                    if JavaScriptFrame::type_(JavaScriptStackFrameIterator::frame(it)) != StackFrame::BASELINE
+                        && JavaScriptFrame::type_(JavaScriptStackFrameIterator::frame(it)) != StackFrame::INTERPRETED
                     {
                         break 'next;
                     }
@@ -3520,8 +3476,8 @@ impl DiscardBaselineCodeVisitor {
                     // but we need to update remaining baseline stack frames as well.
                     if matches!(Code::kind(code.arrow()), CodeKind::BASELINE) {
                         let frame =
-                            UnoptimizedJSFrame::cast(JavaScriptStackFrameIterator::frame(it) as *mut StackFrame);
-                        if (*V8_FLAGS.p()).trace_baseline.to_bool() {
+                            UnoptimizedJSFrame::cast_mut(JavaScriptStackFrameIterator::frame(it) as *mut StackFrame);
+                        if V8_FLAGS.trace_baseline.to_bool() {
                             print_f(c"[Sparkplug] discarding on-stack ".as_ptr(), rt::va!());
                             short_print::<{ HeapObjectReferenceType::STRONG as i32 }>(code.base.base, *stdout.p());
                             print_f(c"\n".as_ptr(), rt::va!());
@@ -3562,7 +3518,7 @@ impl DiscardBaselineCodeVisitor {
                             PointerAuthentication::replace_pc(pc_addr, advance, SYSTEM_POINTER_SIZE);
                         }
                         InterpretedFrame::patch_bytecode_offset(
-                            InterpretedFrame::cast(JavaScriptStackFrameIterator::reframe(it) as *mut StackFrame),
+                            InterpretedFrame::cast_mut(JavaScriptStackFrameIterator::reframe(it) as *mut StackFrame),
                             bytecode_offset,
                         );
                     }
@@ -3597,7 +3553,7 @@ pub static DISCARD_BASELINE_CODE_VISITOR_VTABLE: rt::Const<(rt::VTable<DiscardBa
 
 impl Debug {
     pub unsafe fn discard_baseline_code(this: *mut Self, shared: Tagged<SharedFunctionInfo>) {
-        if (*V8_FLAGS.p()).trace_baseline.to_bool() {
+        if V8_FLAGS.trace_baseline.to_bool() {
             print_f(c"[Sparkplug] discarding baseline code for ".as_ptr(), rt::va!());
             short_print::<{ HeapObjectReferenceType::STRONG as i32 }>(shared.base.base, *stdout.p());
             print_f(c"\n".as_ptr(), rt::va!());
@@ -3606,7 +3562,7 @@ impl Debug {
         DiscardBaselineCodeVisitor::visit_thread(
             &raw mut visitor,
             (*this).isolate,
-            Isolate::thread_local_top((*this).isolate),
+            Isolate::thread_local_top_mut((*this).isolate),
         );
         ThreadManager::iterate_archived_threads(
             Isolate::thread_manager((*this).isolate),
@@ -3614,7 +3570,8 @@ impl Debug {
         );
         // TODO(v8:11429): Avoid this heap walk somehow.
         rt::object!(
-            iterator = HeapObjectIterator::construct(Isolate::heap((*this).isolate), HeapObjectsFiltering::NoFiltering)
+            iterator =
+                HeapObjectIterator::construct(Isolate::heap_mut((*this).isolate), HeapObjectsFiltering::NoFiltering)
         );
         let trampoline = Builtins::code_handle(Isolate::builtins((*this).isolate), builtin::InterpreterEntryTrampoline);
         SharedFunctionInfo::flush_baseline_code(shared.arrow());
@@ -3641,17 +3598,18 @@ impl Debug {
     }
 
     pub unsafe fn discard_all_baseline_code(this: *mut Self) {
-        if (*V8_FLAGS.p()).trace_baseline.to_bool() {
+        if V8_FLAGS.trace_baseline.to_bool() {
             print_f(c"[Sparkplug] discarding all baseline code\n".as_ptr(), rt::va!());
         }
         let mut visitor = DiscardBaselineCodeVisitor::new();
         DiscardBaselineCodeVisitor::visit_thread(
             &raw mut visitor,
             (*this).isolate,
-            Isolate::thread_local_top((*this).isolate),
+            Isolate::thread_local_top_mut((*this).isolate),
         );
         rt::object!(
-            iterator = HeapObjectIterator::construct(Isolate::heap((*this).isolate), HeapObjectsFiltering::NoFiltering)
+            iterator =
+                HeapObjectIterator::construct(Isolate::heap_mut((*this).isolate), HeapObjectsFiltering::NoFiltering)
         );
         let trampoline = Builtins::code_handle(Isolate::builtins((*this).isolate), builtin::InterpreterEntryTrampoline);
         ThreadManager::iterate_archived_threads(
@@ -3693,7 +3651,7 @@ impl Debug {
         // info (containing the debug copy) upfront, but since we do not recompile,
         // preparing for break points cannot fail.
         let debug_info = DirectHandle::<DebugInfo>::with_object(
-            *optional::<Tagged<DebugInfo>>::value_mut_3(&mut Self::try_get_debug_info(this, shared.deref())),
+            *optional::<Tagged<DebugInfo>>::value_move(&mut Self::try_get_debug_info(this, shared.deref())),
             (*this).isolate,
         );
         let flags = DebugInfo::flags(debug_info.arrow().arrow().arrow(), RELAXED_LOAD);
@@ -3743,7 +3701,7 @@ impl Debug {
             RedirectActiveFunctions::visit_thread(
                 redirect_visitor,
                 (*this).isolate,
-                Isolate::thread_local_top((*this).isolate),
+                Isolate::thread_local_top_mut((*this).isolate),
             );
             ThreadManager::iterate_archived_threads(
                 Isolate::thread_manager((*this).isolate),
@@ -3799,17 +3757,16 @@ impl Debug {
             Isolate::builtins((*this).isolate),
             builtin::DebugBreakTrampoline,
         ));
-        rt::scoped!(VectorJSFunctionHandleAllocator, needs_compile = VectorJSFunctionHandleAllocator::new());
-        rt::scoped!(
-            VectorAccessorPairHandlePairAllocator,
-            needs_instantiate = VectorAccessorPairHandlePairAllocator::new()
-        );
+        rt::scoped!(VectorJSFunctionHandle, needs_compile = VectorJSFunctionHandle::new());
+        rt::scoped!(VectorAccessorPairHandle, needs_instantiate = VectorAccessorPairHandle::new());
         {
             // Deduplicate {needs_instantiate} by recording all collected AccessorPairs.
             rt::object!(recorded = SetAccessorPair::construct());
             rt::object!(
-                iterator =
-                    HeapObjectIterator::construct(Isolate::heap((*this).isolate), HeapObjectsFiltering::NoFiltering)
+                iterator = HeapObjectIterator::construct(
+                    Isolate::heap_mut((*this).isolate),
+                    HeapObjectsFiltering::NoFiltering
+                )
             );
             let mut obj = HeapObjectIterator::next(iterator);
             while !obj.is_null() {
@@ -3822,7 +3779,7 @@ impl Debug {
                 {
                     let fun = cast::<TaggedHeapObject, Tagged<JSFunction>, JSFunction, HeapObject>(obj);
                     if !JSFunction::is_compiled(fun.arrow(), IsolateForSandbox::new::<Isolate>((*this).isolate)) {
-                        VectorJSFunctionHandleAllocator::push_back_move_move(
+                        VectorJSFunctionHandle::push_back_move(
                             &raw mut needs_compile,
                             handle::<Tagged<JSFunction>, JSFunction>(fun, (*this).isolate),
                         );
@@ -3862,16 +3819,16 @@ impl Debug {
                                 {
                                     break 'next;
                                 }
-                                if tree::ne_tree_const_iterator::<Tagged<AccessorPair>, TreeNodeAccessorPair>(
-                                    SetAccessorPair::find::<TreeNodeAccessorPair, (), ()>(
-                                        recorded,
-                                        &raw const accessor_pair,
-                                    ),
-                                    SetAccessorPair::end(recorded),
+                                if tree::ne_tree_const_iterator::<
+                                    Tagged<AccessorPair>,
+                                    __tree_node<Tagged<AccessorPair>, Tagged<AccessorPair>>,
+                                >(
+                                    SetAccessorPair::find_mut_2(recorded, &raw const accessor_pair),
+                                    SetAccessorPair::end_mut(recorded),
                                 ) {
                                     break 'next;
                                 }
-                                VectorAccessorPairHandlePairAllocator::emplace_back::<
+                                VectorAccessorPairHandle::emplace_back::<
                                     Handle<AccessorPair>,
                                     Handle<NativeContext>,
                                     Handle<AccessorPair>,
@@ -3880,13 +3837,13 @@ impl Debug {
                                     &raw mut needs_instantiate,
                                     handle::<Tagged<AccessorPair>, AccessorPair>(accessor_pair, (*this).isolate),
                                     handle::<Tagged<NativeContext>, NativeContext>(
-                                        *optional::<Tagged<NativeContext>>::value_mut_3(
+                                        *optional::<Tagged<NativeContext>>::value_move(
                                             &mut JSReceiver::get_creation_context(object.arrow() as *const JSReceiver),
                                         ),
                                         (*this).isolate,
                                     ),
                                 );
-                                SetAccessorPair::insert_2(recorded, &raw const accessor_pair);
+                                SetAccessorPair::insert_copy_accessor_pair(recorded, &raw const accessor_pair);
                             }
                         }
                         InternalIndex::inc(&raw mut begin);
@@ -3898,8 +3855,8 @@ impl Debug {
         // Forcibly instantiate all lazy accessor pairs to make sure that they
         // properly hit the debug break trampoline.
         for tuple in rt::values(
-            VectorAccessorPairHandlePairAllocator::begin(&raw mut needs_instantiate).__i,
-            VectorAccessorPairHandlePairAllocator::end(&raw mut needs_instantiate).__i,
+            VectorAccessorPairHandle::begin_mut(&raw mut needs_instantiate).__i,
+            VectorAccessorPairHandle::end_mut(&raw mut needs_instantiate).__i,
         ) {
             let accessor_pair = DirectHandle::<AccessorPair>::from_handle(tuple.first);
             let native_context = DirectHandle::<NativeContext>::from_handle(tuple.second);
@@ -3940,8 +3897,8 @@ impl Debug {
         }
         // By overwriting the function code with DebugBreakTrampoline, which tailcalls
         // to shared code, we bypass compile_lazy. Perform compile_lazy here instead.
-        let mut begin = VectorJSFunctionHandleAllocator::begin(&raw mut needs_compile);
-        let end = VectorJSFunctionHandleAllocator::end(&raw mut needs_compile);
+        let mut begin = VectorJSFunctionHandle::begin_mut(&raw mut needs_compile);
+        let end = VectorJSFunctionHandle::end_mut(&raw mut needs_compile);
         while !eq_wrap_iter::<Handle<JSFunction>>(begin, end) {
             let fun = DirectHandle::<JSFunction>::from_handle(*begin.deref());
             let mut is_compiled_scope = IsCompiledScope::new();
@@ -3952,7 +3909,7 @@ impl Debug {
                 trampoline.deref(),
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
-            __wrap_iter::<*mut Handle<JSFunction>>::inc_2(&raw mut begin);
+            __wrap_iter::<*mut Handle<JSFunction>>::inc(&raw mut begin);
         }
     }
 }
@@ -3961,7 +3918,7 @@ pub unsafe fn find_breakable_positions(
     debug_info: Handle<DebugInfo>,
     start_position: i32,
     end_position: i32,
-    locations: *mut VectorBreakLocationAllocator_2,
+    locations: *mut vector<BreakLocation, allocator<BreakLocation>>,
 ) {
     rt::object!(it = BreakIterator::construct(debug_info));
     while !BreakIterator::done(it) {
@@ -3969,7 +3926,7 @@ pub unsafe fn find_breakable_positions(
             && BreakIterator::position(it) >= start_position
             && BreakIterator::position(it) < end_position
         {
-            VectorBreakLocationAllocator_2::push_back_move_move_2(
+            vector::<BreakLocation, allocator<BreakLocation>>::push_back_move_4(
                 locations,
                 &mut BreakIterator::get_break_location(it),
             );
@@ -4012,7 +3969,7 @@ impl Debug {
         start_position: i32,
         end_position: i32,
         restrict_to_function: bool,
-        locations: *mut VectorBreakLocationAllocator_2,
+        locations: *mut vector<BreakLocation, allocator<BreakLocation>>,
     ) -> bool {
         if restrict_to_function {
             let result = Self::find_innermost_containing_function_info(this, script, start_position);
@@ -4026,17 +3983,14 @@ impl Debug {
             }
             Self::prepare_function_for_debug_execution(this, DirectHandle::<SharedFunctionInfo>::from_handle(shared));
             let debug_info = Handle::<DebugInfo>::with_object(
-                *optional::<Tagged<DebugInfo>>::value_mut_3(&mut Self::try_get_debug_info(this, shared.deref())),
+                *optional::<Tagged<DebugInfo>>::value_move(&mut Self::try_get_debug_info(this, shared.deref())),
                 (*this).isolate,
             );
             find_breakable_positions(debug_info, start_position, end_position, locations);
             return true;
         }
         let _scope = rt::scoped(HandleScope::new((*this).isolate));
-        rt::scoped!(
-            VectorSharedFunctionInfoHandleAllocator,
-            candidates = VectorSharedFunctionInfoHandleAllocator::new()
-        );
+        rt::scoped!(VectorSharedFunctionInfoHandle, candidates = VectorSharedFunctionInfoHandle::new());
         if !Self::find_shared_function_infos_intersecting_range(
             this,
             script,
@@ -4047,15 +4001,15 @@ impl Debug {
             return false;
         }
         for candidate in rt::each(
-            VectorSharedFunctionInfoHandleAllocator::begin(&raw mut candidates).__i,
-            VectorSharedFunctionInfoHandleAllocator::end(&raw mut candidates).__i,
+            VectorSharedFunctionInfoHandle::begin_mut(&raw mut candidates).__i,
+            VectorSharedFunctionInfoHandle::end_mut(&raw mut candidates).__i,
         ) {
             check!(
                 SharedFunctionInfo::has_break_info((*candidate).arrow().arrow(), (*this).isolate),
                 c"candidate->HasBreakInfo(isolate_)"
             );
             let debug_info = Handle::<DebugInfo>::with_object(
-                *optional::<Tagged<DebugInfo>>::value_mut_3(&mut Self::try_get_debug_info(this, (*candidate).deref())),
+                *optional::<Tagged<DebugInfo>>::value_move(&mut Self::try_get_debug_info(this, (*candidate).deref())),
                 (*this).isolate,
             );
             find_breakable_positions(debug_info, start_position, end_position, locations);
@@ -4164,7 +4118,7 @@ impl Debug {
         outer_shared: Handle<SharedFunctionInfo>,
     ) -> Handle<SharedFunctionInfo> {
         let outer_debug_info = Handle::<DebugInfo>::with_object(
-            *optional::<Tagged<DebugInfo>>::value_mut_3(&mut Self::try_get_debug_info(this, outer_shared.deref())),
+            *optional::<Tagged<DebugInfo>>::value_move(&mut Self::try_get_debug_info(this, outer_shared.deref())),
             (*this).isolate,
         );
         check!(DebugInfo::has_break_info(outer_debug_info.arrow().arrow()), c"outer_debug_info->HasBreakInfo()");
@@ -4186,10 +4140,7 @@ impl Debug {
         if closest_position < position {
             closest_position = end_position;
         }
-        rt::scoped!(
-            VectorSharedFunctionInfoHandleAllocator,
-            candidates = VectorSharedFunctionInfoHandleAllocator::new()
-        );
+        rt::scoped!(VectorSharedFunctionInfoHandle, candidates = VectorSharedFunctionInfoHandle::new());
         // Find all shared function infos of functions that are intersecting from
         // the requested position until the end of the enclosing function.
         if !Self::find_shared_function_infos_intersecting_range(
@@ -4202,11 +4153,11 @@ impl Debug {
             return outer_shared;
         }
         for candidate in rt::values(
-            VectorSharedFunctionInfoHandleAllocator::begin(&raw mut candidates).__i,
-            VectorSharedFunctionInfoHandleAllocator::end(&raw mut candidates).__i,
+            VectorSharedFunctionInfoHandle::begin_mut(&raw mut candidates).__i,
+            VectorSharedFunctionInfoHandle::end_mut(&raw mut candidates).__i,
         ) {
             let debug_info = Handle::<DebugInfo>::with_object(
-                *optional::<Tagged<DebugInfo>>::value_mut_3(&mut Self::try_get_debug_info(this, candidate.deref())),
+                *optional::<Tagged<DebugInfo>>::value_move(&mut Self::try_get_debug_info(this, candidate.deref())),
                 (*this).isolate,
             );
             check!(DebugInfo::has_break_info(debug_info.arrow().arrow()), c"debug_info->HasBreakInfo()");
@@ -4227,16 +4178,13 @@ impl Debug {
         script: Handle<Script>,
         start_position: i32,
         end_position: i32,
-        intersecting_shared: *mut VectorSharedFunctionInfoHandleAllocator,
+        intersecting_shared: *mut VectorSharedFunctionInfoHandle,
     ) -> bool {
         let mut candidate_subsumes_range = false;
         let mut tried_top_level_compile = false;
         loop {
-            rt::scoped!(
-                VectorSharedFunctionInfoHandleAllocator,
-                candidates = VectorSharedFunctionInfoHandleAllocator::new()
-            );
-            rt::scoped!(VectorIsCompiledScope, compiled_scopes = VectorIsCompiledScope::new());
+            rt::scoped!(VectorSharedFunctionInfoHandle, candidates = VectorSharedFunctionInfoHandle::new());
+            rt::scoped!(vector<IsCompiledScope, allocator<IsCompiledScope>>, compiled_scopes = vector::<IsCompiledScope, allocator<IsCompiledScope>>::new());
             {
                 rt::local!(
                     iterator =
@@ -4260,7 +4208,7 @@ impl Debug {
                         {
                             break 'next;
                         }
-                        VectorSharedFunctionInfoHandleAllocator::push_back_move_move(
+                        VectorSharedFunctionInfoHandle::push_back_move(
                             &raw mut candidates,
                             handle::<Tagged<SharedFunctionInfo>, SharedFunctionInfo>(info, (*this).isolate),
                         );
@@ -4270,7 +4218,7 @@ impl Debug {
             }
             if !tried_top_level_compile
                 && !candidate_subsumes_range
-                && *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
+                && *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
                     Script::infos(script.arrow().arrow()).arrow() as *const FixedArrayBase,
                 )) > 0
             {
@@ -4284,8 +4232,8 @@ impl Debug {
             }
             let mut was_compiled = false;
             for candidate in rt::each(
-                VectorSharedFunctionInfoHandleAllocator::begin(&raw mut candidates).__i,
-                VectorSharedFunctionInfoHandleAllocator::end(&raw mut candidates).__i,
+                VectorSharedFunctionInfoHandle::begin_mut(&raw mut candidates).__i,
+                VectorSharedFunctionInfoHandle::end_mut(&raw mut candidates).__i,
             ) {
                 let mut is_compiled_scope =
                     SharedFunctionInfo::is_compiled_scope_isolate((*candidate).arrow().arrow(), (*this).isolate);
@@ -4297,14 +4245,17 @@ impl Debug {
                         *candidate,
                         ClearExceptionFlag::CLEAR_EXCEPTION,
                         &raw mut is_compiled_scope,
-                        StrongAlias::<CreateSourcePositionsTag, bool>::from_move(false),
+                        CreateSourcePositions::new(false),
                     ) {
                         return false;
                     } else {
                         was_compiled = true;
                     }
                 }
-                VectorIsCompiledScope::push_back(&raw mut compiled_scopes, is_compiled_scope);
+                vector::<IsCompiledScope, allocator<IsCompiledScope>>::push_back_copy(
+                    &raw mut compiled_scopes,
+                    is_compiled_scope,
+                );
                 if !Self::ensure_break_info(this, *candidate) {
                     return false;
                 }
@@ -4316,7 +4267,7 @@ impl Debug {
             if was_compiled {
                 continue;
             }
-            VectorSharedFunctionInfoHandleAllocator::assign_move(intersecting_shared, &raw mut candidates);
+            VectorSharedFunctionInfoHandle::assign_move(intersecting_shared, &raw mut candidates);
             return true;
         }
     }
@@ -4326,13 +4277,13 @@ impl Debug {
         script: Handle<Script>,
         did_compile: *mut bool,
     ) -> MaybeDirectHandle<SharedFunctionInfo> {
-        let maybe_toplevel = <TaggedArrayBase<WeakFixedArray, UnionHeapObject>>::get_u32_2(
-            Script::infos(script.arrow().arrow()).arrow() as *const TaggedArrayBase<WeakFixedArray, UnionHeapObject>,
+        let maybe_toplevel = <TaggedArrayBase<WeakFixedArray, MaybeObject>>::get(
+            Script::infos(script.arrow().arrow()).arrow() as *const TaggedArrayBase<WeakFixedArray, MaybeObject>,
             FUNCTION_LITERAL_ID_TOP_LEVEL as u32,
         );
         let mut heap_object = TaggedHeapObject::new();
         let top_level_info_exists =
-            maybe_toplevel.base.get_heap_object_with_result(&raw mut heap_object) && !is_undefined(heap_object);
+            maybe_toplevel.base.get_heap_object_with_result_weak(&raw mut heap_object) && !is_undefined(heap_object);
         if top_level_info_exists {
             if !did_compile.is_null() {
                 *did_compile = false;
@@ -4418,7 +4369,7 @@ impl Debug {
                     handle::<Tagged<SharedFunctionInfo>, SharedFunctionInfo>(shared, (*this).isolate),
                     ClearExceptionFlag::CLEAR_EXCEPTION,
                     &raw mut is_compiled_scope,
-                    StrongAlias::<CreateSourcePositionsTag, bool>::from_move(false),
+                    CreateSourcePositions::new(false),
                 ) {
                     break 'outer;
                 }
@@ -4450,7 +4401,7 @@ impl Debug {
                 shared,
                 ClearExceptionFlag::CLEAR_EXCEPTION,
                 &raw mut is_compiled_scope,
-                StrongAlias::<CreateSourcePositionsTag, bool>::from_move(true),
+                CreateSourcePositions::new(true),
             )
         {
             return false;
@@ -4520,15 +4471,15 @@ impl Debug {
         );
         DebugInfo::set_coverage_info(
             debug_info.arrow().arrow().arrow(),
-            TaggedCoverageInfo::from_tagged::<CoverageInfo>(coverage_info.deref()),
+            <TaggedUnion<Union<CoverageInfo, Undefined>>>::from_tagged::<CoverageInfo>(coverage_info.deref()),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
     }
 
     pub unsafe fn remove_all_coverage_infos(this: *mut Self) {
         {
-            rt::temp!(t, function_84);
-            function_84::construct::<RemoveAllCoverageInfosClosure>(
+            rt::temp!(t, function<*const __policy_storage, *mut Handle<DebugInfo>>);
+            function::<*const __policy_storage, *mut Handle<DebugInfo>>::construct::<RemoveAllCoverageInfosClosure>(
                 t.p(),
                 RemoveAllCoverageInfosClosure { this_: this },
             );
@@ -4550,16 +4501,16 @@ impl RemoveAllCoverageInfosClosure {
     }
 }
 
-impl Call_2<DirectHandle<DebugInfo>> for RemoveAllCoverageInfosClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, info: DirectHandle<DebugInfo>) { RemoveAllCoverageInfosClosure::call(this, info) }
-}
+rt::forward!(RemoveAllCoverageInfosClosure as CallWithRet<DirectHandle<DebugInfo>>: call(this: *const Self, info: DirectHandle<DebugInfo>) = Self::call);
 
 impl Debug {
     pub unsafe fn clear_all_debugger_hints(this: *mut Self) {
         {
-            rt::temp!(t, function_84);
-            function_84::construct::<ClearAllDebuggerHintsClosure>(t.p(), ClearAllDebuggerHintsClosure { _empty: 0 });
+            rt::temp!(t, function<*const __policy_storage, *mut Handle<DebugInfo>>);
+            function::<*const __policy_storage, *mut Handle<DebugInfo>>::construct::<ClearAllDebuggerHintsClosure>(
+                t.p(),
+                ClearAllDebuggerHintsClosure { _empty: 0 },
+            );
             Self::clear_all_debug_infos(this, t.live());
         }
     }
@@ -4578,18 +4529,18 @@ impl ClearAllDebuggerHintsClosure {
     }
 }
 
-impl Call_2<DirectHandle<DebugInfo>> for ClearAllDebuggerHintsClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, info: DirectHandle<DebugInfo>) { ClearAllDebuggerHintsClosure::call(this, info) }
-}
+rt::forward!(ClearAllDebuggerHintsClosure as CallWithRet<DirectHandle<DebugInfo>>: call(this: *const Self, info: DirectHandle<DebugInfo>) = Self::call);
 
 impl Debug {
-    pub unsafe fn clear_all_debug_infos(this: *mut Self, clear_function: *const function_84) {
+    pub unsafe fn clear_all_debug_infos(
+        this: *mut Self,
+        clear_function: *const function<*const __policy_storage, *mut Handle<DebugInfo>>,
+    ) {
         let _scope = rt::scoped(HandleScope::new((*this).isolate));
         let mut it = DebugInfoCollectionIterator::new(&raw mut (*this).debug_infos);
         while it.has_next() {
             let debug_info = Handle::<DebugInfo>::with_object(it.next(), (*this).isolate);
-            function_84::call(clear_function, debug_info);
+            function::<*const __policy_storage, *mut Handle<DebugInfo>>::call(clear_function, debug_info);
             if DebugInfo::is_empty(debug_info.arrow().arrow()) {
                 DebugInfoCollectionIterator::delete_next(&raw mut it);
             }
@@ -4629,11 +4580,11 @@ impl Debug {
     /// Scripts handling.
     pub unsafe fn get_loaded_scripts(this: *mut Self) -> DirectHandle<FixedArray> {
         Heap::collect_all_garbage(
-            Isolate::heap((*this).isolate),
-            <Flags<GCFlag, u8>>::from_flag_gc_flag(GCFlag::NoFlags),
+            Isolate::heap_mut((*this).isolate),
+            GCFlags::from_flag_gc_flag(GCFlag::NoFlags),
             GarbageCollectionReason::Debugger,
             NO_GC_CALLBACK_FLAGS,
-            StrongAlias::<PerformHeapLimitCheckTag, bool>::from_move(true),
+            PerformHeapLimitCheck::new(true),
         );
         let factory = Isolate::factory((*this).isolate);
         if !is_weak_array_list_heap_object(Factory::script_list(factory).deref().base) {
@@ -4644,8 +4595,7 @@ impl Debug {
         let array = cast::<Handle<WeakArrayList>, Handle<WeakArrayList>, WeakArrayList, WeakArrayList>(
             Factory::script_list(factory),
         );
-        let array_length =
-            *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut WeakArrayList::length(array.arrow().arrow()));
+        let array_length = *SafeHeapObjectSize::value_move(&mut WeakArrayList::length(array.arrow().arrow()));
         let results = FactoryBase::<Factory>::new_fixed_array(
             factory as *mut FactoryBase<Factory>,
             array_length,
@@ -4719,12 +4669,9 @@ impl Debug {
         // JavaScript from the debug event handler.
         let _scope = rt::scoped(HandleScope::new((*this).isolate));
         {
-            rt::scoped!(optional_2<ExceptionScope, OptionalMoveBaseExceptionScope>, exception_scope = optional_2::<ExceptionScope, OptionalMoveBaseExceptionScope>::new());
+            rt::scoped!(OptionalExceptionScope, exception_scope = OptionalExceptionScope::new());
             if Isolate::has_exception((*this).isolate) {
-                optional_2::<ExceptionScope, OptionalMoveBaseExceptionScope>::emplace::<Isolate>(
-                    &raw mut exception_scope,
-                    &raw mut (*this).isolate,
-                );
+                OptionalExceptionScope::emplace::<Isolate>(&raw mut exception_scope, &raw mut (*this).isolate);
             }
             let catch_type = Isolate::predict_exception_catcher((*this).isolate);
             Self::on_exception(
@@ -4770,11 +4717,11 @@ impl Debug {
 
     pub unsafe fn is_frame_blackboxed(this: *mut Self, frame: *mut JavaScriptFrame) -> bool {
         let _scope = rt::scoped(HandleScope::new((*this).isolate));
-        rt::scoped!(VectorSharedFunctionInfoHandleAllocator, infos = VectorSharedFunctionInfoHandleAllocator::new());
+        rt::scoped!(VectorSharedFunctionInfoHandle, infos = VectorSharedFunctionInfoHandle::new());
         JavaScriptFrame::get_functions_handle(frame, &raw mut infos);
         for info in rt::each(
-            VectorSharedFunctionInfoHandleAllocator::begin(&raw mut infos).__i,
-            VectorSharedFunctionInfoHandleAllocator::end(&raw mut infos).__i,
+            VectorSharedFunctionInfoHandle::begin_mut(&raw mut infos).__i,
+            VectorSharedFunctionInfoHandle::end_mut(&raw mut infos).__i,
         ) {
             if !Self::is_blackboxed(this, DirectHandle::<SharedFunctionInfo>::from_handle(*info)) {
                 return false;
@@ -4783,6 +4730,7 @@ impl Debug {
         true
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn on_exception(
         this: *mut Self,
         exception: DirectHandle<Object>,
@@ -4837,16 +4785,16 @@ impl Debug {
                     if StackFrame::is_javascript(StackFrameIterator::frame(it)) {
                         let frame = JavaScriptFrame::cast(StackFrameIterator::frame(it));
                         rt::local!(summaries, FrameSummaries);
-                        ((**(frame as *const *const CommonFrameWithJSLinkageVtable)).summarize)(
+                        CommonFrameWithJSLinkage::dyn_summarize(
                             summaries,
                             frame as *const CommonFrameWithJSLinkage,
-                            rt::same_bytes(StrongAlias::<AllowAllocationTag, bool>::from_move(true)),
+                            AllowAllocation::new(true),
                         );
                         let _summaries = rt::guard(summaries);
                         if FrameSummaries::size(summaries) == 0 {
                             break 'next;
                         }
-                        let summary = <SmallVector<FrameSummary, 3>>::back(&raw mut (*summaries).frames);
+                        let summary = <SmallVector<FrameSummary, 3>>::back_mut(&raw mut (*summaries).frames);
                         let shared = DirectHandle::<SharedFunctionInfo>::with_object(
                             JSFunction::shared(
                                 JavaScriptFrameSummary::function(FrameSummary::as_java_script(summary)).arrow().arrow(),
@@ -4855,10 +4803,7 @@ impl Debug {
                         );
                         if SharedFunctionInfo::is_subject_to_debugging(shared.arrow().arrow().arrow()) {
                             let mut debug_info = Handle::<DebugInfo>::new();
-                            rt::scoped!(
-                                VectorBreakLocationAllocator_2,
-                                break_locations = VectorBreakLocationAllocator_2::new()
-                            );
+                            rt::scoped!(vector<BreakLocation, allocator<BreakLocation>>, break_locations = vector::<BreakLocation, allocator<BreakLocation>>::new());
                             if to_handle(
                                 (*this).isolate,
                                 Self::try_get_debug_info(this, shared.deref()),
@@ -4911,15 +4856,13 @@ impl Debug {
             ));
         }
         (*this).thread_local.step_over_enters_functions = false;
-        ((**((*this).debug_delegate as *const *const DebugDelegateVtable)).exception_thrown)(
+        DebugDelegate::dyn_exception_thrown(
             (*this).debug_delegate,
-            rt::same_bytes(Utils::to_local::<NativeContext, v8_context::Context>(Isolate::native_context(
-                (*this).isolate,
-            ))),
-            rt::same_bytes(Utils::to_local_object(exception)),
-            rt::same_bytes(Utils::to_local_object(promise_object)),
+            Utils::to_local::<NativeContext, v8_context::Context>(Isolate::native_context((*this).isolate)),
+            Utils::to_local_object(exception),
+            Utils::to_local_object(promise_object),
             uncaught,
-            exception_type as u32,
+            exception_type,
         );
     }
 }
@@ -4953,10 +4896,7 @@ impl OnExceptionClosure {
     }
 }
 
-impl Call<PromiseHandler, ()> for OnExceptionClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, handler: PromiseHandler) { OnExceptionClosure::call(this, handler) }
-}
+rt::forward!(OnExceptionClosure as CallWithArgs<PromiseHandler, ()>: call(this: *const Self, handler: PromiseHandler) = Self::call);
 
 impl Debug {
     /// Debug event triggers.
@@ -4964,7 +4904,7 @@ impl Debug {
         this: *mut Self,
         break_points_hit: DirectHandle<FixedArray>,
         last_step_action: StepAction,
-        mut break_reasons: EnumSet<BreakReason>,
+        mut break_reasons: BreakReasons,
     ) {
         // The caller provided for DebugScope.
         // Bail out if there is no listener for this event
@@ -4976,9 +4916,9 @@ impl Debug {
         }
         let _scope = rt::scoped(HandleScope::new((*this).isolate));
         let _no_recursive_break = rt::scoped(DisableBreak::new(this, true));
-        rt::scoped!(VectorI32Allocator, inspector_break_points_hit = VectorI32Allocator::new());
+        rt::scoped!(vector<i32, allocator<i32>>, inspector_break_points_hit = vector::<i32, allocator<i32>>::new());
         // This array contains breakpoints installed using JS debug API.
-        let break_points_hit_count = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
+        let break_points_hit_count = *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
             break_points_hit.arrow().arrow().arrow() as *const FixedArrayBase,
         ));
         for i in 0..break_points_hit_count {
@@ -4989,22 +4929,20 @@ impl Debug {
                 break_points_hit.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
                 i,
             ));
-            VectorI32Allocator::push_back_move_move(
+            vector::<i32, allocator<i32>>::push_back_move(
                 &raw mut inspector_break_points_hit,
                 BreakPoint::id(break_point.arrow()),
             );
         }
         if !matches!(last_step_action, StepAction::StepNone) {
-            <EnumSet<BreakReason>>::add(&raw mut break_reasons, BreakReason::Step);
+            BreakReasons::add(&raw mut break_reasons, BreakReason::Step);
         }
         (*this).thread_local.step_over_enters_functions = false;
-        ((**((*this).debug_delegate as *const *const DebugDelegateVtable)).break_program_requested)(
+        DebugDelegate::dyn_break_program_requested(
             (*this).debug_delegate,
-            rt::same_bytes(Utils::to_local::<NativeContext, v8_context::Context>(Isolate::native_context(
-                (*this).isolate,
-            ))),
+            Utils::to_local::<NativeContext, v8_context::Context>(Isolate::native_context((*this).isolate)),
             &raw const inspector_break_points_hit,
-            rt::same_bytes(break_reasons),
+            break_reasons,
         );
     }
 
@@ -5049,11 +4987,9 @@ impl Debug {
     pub unsafe fn is_function_blackboxed(this: *mut Self, script: DirectHandle<Script>, start: i32, end: i32) -> bool {
         let start_location = get_debug_location(script, start);
         let end_location = get_debug_location(script, end);
-        ((**((*this).debug_delegate as *const *const DebugDelegateVtable)).is_function_blackboxed)(
+        DebugDelegate::dyn_is_function_blackboxed(
             (*this).debug_delegate,
-            rt::same_bytes(to_api_handle::<debug_interface::Script>(
-                DirectHandle::<Object>::from_direct_handle_script(script),
-            )),
+            to_api_handle::<debug_interface::Script>(DirectHandle::<Object>::from_direct_handle_script(script)),
             &raw const start_location,
             &raw const end_location,
         )
@@ -5076,11 +5012,9 @@ impl Debug {
             )),
             (*this).isolate,
         );
-        ((**((*this).debug_delegate as *const *const DebugDelegateVtable)).should_enter_function)(
+        DebugDelegate::dyn_should_enter_function(
             (*this).debug_delegate,
-            rt::same_bytes(to_api_handle::<debug_interface::Script>(
-                DirectHandle::<Object>::from_direct_handle_script(script),
-            )),
+            to_api_handle::<debug_interface::Script>(DirectHandle::<Object>::from_direct_handle_script(script)),
             &get_debug_location(script, SharedFunctionInfo::start_position(shared.arrow().arrow().arrow())),
             &get_debug_location(script, SharedFunctionInfo::end_position(shared.arrow().arrow().arrow())),
         )
@@ -5135,11 +5069,9 @@ impl Debug {
         let source_position = FrameSummary::source_position(summary);
         let mut info = ScriptPositionInfo::new();
         Script::get_position_info_script(script, source_position, &raw mut info, OffsetFlag::WithOffset);
-        ((**((*this).debug_delegate as *const *const DebugDelegateVtable)).should_be_skipped)(
+        DebugDelegate::dyn_should_be_skipped(
             (*this).debug_delegate,
-            rt::same_bytes(to_api_handle::<debug_interface::Script>(
-                DirectHandle::<Object>::from_direct_handle_script(script),
-            )),
+            to_api_handle::<debug_interface::Script>(DirectHandle::<Object>::from_direct_handle_script(script)),
             info.line,
             info.column,
         )
@@ -5150,7 +5082,10 @@ impl Debug {
         let _scope = rt::scoped(HandleScope::new((*this).isolate));
         {
             rt::local!(
-                it = StackFrameIterator::construct_with_t((*this).isolate, Isolate::thread_local_top((*this).isolate))
+                it = StackFrameIterator::construct_with_t(
+                    (*this).isolate,
+                    Isolate::thread_local_top_mut((*this).isolate)
+                )
             );
             while !StackFrameIteratorBase::done(it as *const StackFrameIteratorBase) {
                 let frame = StackFrameIterator::frame(it);
@@ -5209,11 +5144,9 @@ impl Debug {
         let _no_recursive_break = rt::scoped(DisableBreak::new(this, true));
         rt::object!(allow_script = AllowJavascriptExecution::construct_with_isolate((*this).isolate));
         rt::object!(allow_side_effects = AllowSideEffectsInInterruptHandler::construct_with_isolate((*this).isolate));
-        ((**((*this).debug_delegate as *const *const DebugDelegateVtable)).script_compiled)(
+        DebugDelegate::dyn_script_compiled(
             (*this).debug_delegate,
-            rt::same_bytes(to_api_handle::<debug_interface::Script>(
-                DirectHandle::<Object>::from_direct_handle_script(script),
-            )),
+            to_api_handle::<debug_interface::Script>(DirectHandle::<Object>::from_direct_handle_script(script)),
             has_compile_error,
         );
     }
@@ -5245,7 +5178,8 @@ impl Debug {
 
     pub unsafe fn update_state(this: *mut Self) {
         let mut is_active = !(*this).debug_delegate.is_null();
-        if is_active == AtomicBaseBool::to_bool(&raw const (*this).is_active.base) {
+        if is_active == __atomic_base::<bool, __cxx_atomic_base_impl<bool>>::to_bool(&raw const (*this).is_active.base)
+        {
             return;
         }
         if is_active {
@@ -5258,12 +5192,12 @@ impl Debug {
             CompilationCache::enable_script_and_eval(Isolate::compilation_cache((*this).isolate));
             Self::unload(this);
         }
-        atomic::<bool, AtomicBaseBool>::assign(&raw mut (*this).is_active, is_active);
+        AtomicBool::assign(&raw mut (*this).is_active, is_active);
         Isolate::promise_hook_state_updated((*this).isolate);
     }
 
     pub unsafe fn update_hook_on_function_call(this: *mut Self) {
-        const { assert!(StepAction::LastStepAction as i32 == StepAction::StepInto as i32) };
+        const { assert!(StepAction::LAST_STEP_ACTION as i32 == StepAction::StepInto as i32) };
         (*this).hook_on_function_call = matches!((*this).thread_local.last_step_action, StepAction::StepInto)
             || Self::step_over_enters_functions(this)
             || matches!(Isolate::debug_execution_mode((*this).isolate), ExecutionMode::SideEffects)
@@ -5277,7 +5211,7 @@ impl Debug {
     pub unsafe fn handle_debug_break(
         this: *mut Self,
         ignore_break_mode: IgnoreBreakMode,
-        break_reasons: EnumSet<BreakReason>,
+        break_reasons: BreakReasons,
     ) -> bool {
         // Ignore debug break during bootstrapping.
         if Bootstrapper::is_active(Isolate::bootstrapper((*this).isolate)) {
@@ -5336,7 +5270,7 @@ impl Debug {
                 // inspector relies on them to happen (see
                 // V8Debugger::nearHeapLimitCallback). This mirrors the inspector, where
                 // OOM breaks also override "skip all pauses".
-                let ignore_break = !break_reasons.contains_2(BreakReason::OOM)
+                let ignore_break = !break_reasons.contains(BreakReason::OOM)
                     && if matches!(ignore_break_mode, IgnoreBreakMode::IgnoreIfTopFrameBlackboxed) {
                         Self::is_blackboxed(this, shared)
                     } else {
@@ -5353,13 +5287,13 @@ impl Debug {
                 // the function directly instead of using prepare_step_in: The step-in
                 // filters (e.g. blackboxing) must not drop an explicitly requested
                 // pause. Blackboxing was already taken into account above.
-                if (break_reasons.contains_2(BreakReason::Scheduled) || break_reasons.contains_2(BreakReason::OOM))
+                if (break_reasons.contains(BreakReason::Scheduled) || break_reasons.contains(BreakReason::OOM))
                     && BreakLocation::is_paused_in_js_function_entry(frame)
                 {
                     if Self::ignore_events(this) {
                         return false;
                     }
-                    <EnumSet<BreakReason>>::add_2(
+                    BreakReasons::add_2(
                         &raw mut (*this).thread_local.scheduled_break_on_next_function_call,
                         break_reasons,
                     );
@@ -5376,12 +5310,9 @@ impl Debug {
                 {
                     // Enter the debugger.
                     rt::object!(debug_scope = DebugScope::construct(this));
-                    rt::scoped!(
-                        VectorBreakLocationAllocator_2,
-                        break_locations = VectorBreakLocationAllocator_2::new()
-                    );
+                    rt::scoped!(vector<BreakLocation, allocator<BreakLocation>>, break_locations = vector::<BreakLocation, allocator<BreakLocation>>::new());
                     BreakLocation::all_at_current_statement(debug_info, frame, &raw mut break_locations);
-                    if !break_reasons.contains_2(BreakReason::OOM)
+                    if !break_reasons.contains(BreakReason::OOM)
                         && Self::is_muted_at_any_break_location(this, shared, &raw const break_locations)
                     {
                         // If we get to this point, a break was triggered because e.g. of
@@ -5408,7 +5339,7 @@ impl Debug {
                         if Self::ignore_events(this) {
                             return false;
                         }
-                        <EnumSet<BreakReason>>::add_2(
+                        BreakReasons::add_2(
                             &raw mut (*this).thread_local.scheduled_break_on_next_function_call,
                             break_reasons,
                         );
@@ -5441,14 +5372,14 @@ impl Debug {
                                 }
                                 let _inner_scope = rt::scoped(HandleScope::new((*this).isolate));
                                 rt::scoped!(
-                                    VectorSharedFunctionInfoHandleAllocator,
-                                    infos = VectorSharedFunctionInfoHandleAllocator::new()
+                                    VectorSharedFunctionInfoHandle,
+                                    infos = VectorSharedFunctionInfoHandle::new()
                                 );
                                 JavaScriptFrame::get_functions_handle(js_frame, &raw mut infos);
                                 let mut flooded = false;
-                                'outer2: while !VectorSharedFunctionInfoHandleAllocator::empty(&raw const infos) {
+                                'outer2: while !VectorSharedFunctionInfoHandle::empty(&raw const infos) {
                                     'next2: {
-                                        let info = *VectorSharedFunctionInfoHandleAllocator::back(&raw mut infos);
+                                        let info = *VectorSharedFunctionInfoHandle::back_mut(&raw mut infos);
                                         if Self::is_blackboxed(
                                             this,
                                             DirectHandle::<SharedFunctionInfo>::from_handle(info),
@@ -5459,7 +5390,7 @@ impl Debug {
                                         flooded = true;
                                         break 'outer2;
                                     }
-                                    VectorSharedFunctionInfoHandleAllocator::pop_back(&raw mut infos);
+                                    VectorSharedFunctionInfoHandle::pop_back(&raw mut infos);
                                 }
                                 if flooded {
                                     break 'outer;
@@ -5591,9 +5522,12 @@ impl Debug {
         let p = rt::operator_new(size_of::<TemporaryObjectsTracker>()) as *mut TemporaryObjectsTracker;
         *p = rt::zeroed!(TemporaryObjectsTracker);
         TemporaryObjectsTracker::construct(p);
-        UniquePtrTemporaryObjectsTracker::reset_temporary_objects_tracker(&raw mut (*this).temporary_objects, p);
+        unique_ptr::<TemporaryObjectsTracker, default_delete<TemporaryObjectsTracker>>::reset_ptr::<(), (), ()>(
+            &raw mut (*this).temporary_objects,
+            p,
+        );
         Heap::add_heap_object_allocation_tracker(
-            Isolate::heap((*this).isolate),
+            Isolate::heap_mut((*this).isolate),
             (*this).temporary_objects.get() as *mut HeapObjectAllocationTracker,
         );
         let current_match_info = DirectHandle::<RegExpMatchInfo>::with_object(
@@ -5655,10 +5589,10 @@ impl Debug {
         Self::update_hook_on_function_call(this);
         (*this).side_effect_check_failed = false;
         Heap::remove_heap_object_allocation_tracker(
-            Isolate::heap((*this).isolate),
+            Isolate::heap_mut((*this).isolate),
             (*this).temporary_objects.get() as *mut HeapObjectAllocationTracker,
         );
-        UniquePtrTemporaryObjectsTracker::reset_temporary_objects_tracker(
+        unique_ptr::<TemporaryObjectsTracker, default_delete<TemporaryObjectsTracker>>::reset_ptr::<(), (), ()>(
             &raw mut (*this).temporary_objects,
             std::ptr::null_mut::<TemporaryObjectsTracker>(),
         );
@@ -5740,7 +5674,7 @@ impl Debug {
         }
         match side_effect_state {
             SideEffectState::HasSideEffects => {
-                if (*V8_FLAGS.p()).trace_side_effect_free_debug_evaluate.to_bool() {
+                if V8_FLAGS.trace_side_effect_free_debug_evaluate.to_bool() {
                     print_f(
                         c"[debug-evaluate] Function %s failed side effect check.\n".as_ptr(),
                         rt::va!(
@@ -5788,7 +5722,7 @@ impl Debug {
                     // Force RegExps to go slow path so that we have a chance to perform
                     // side-effect checks for the functions for Symbol.match,
                     // Symbol.matchAll, Symbol.search, Symbol.split and Symbol.replace.
-                    if (*V8_FLAGS.p()).trace_side_effect_free_debug_evaluate.to_bool() {
+                    if V8_FLAGS.trace_side_effect_free_debug_evaluate.to_bool() {
                         print_f(c"[debug-evaluate] invalidating protector cell for RegExps\n".as_ptr(), rt::va!());
                     }
                     Protectors::invalidate_regexp_species_lookup_chain((*this).isolate);
@@ -5828,7 +5762,7 @@ impl Debug {
             }
             SideEffectType::HasSideEffect => {}
         }
-        if (*V8_FLAGS.p()).trace_side_effect_free_debug_evaluate.to_bool() {
+        if V8_FLAGS.trace_side_effect_free_debug_evaluate.to_bool() {
             print_f(
                 c"[debug-evaluate] API Native Accessor Callback (%s) '".as_ptr(),
                 rt::va!(if matches!(component, AccessorComponent::ACCESSOR_GETTER) {
@@ -5880,7 +5814,7 @@ impl Debug {
             (*this).ignore_side_effects_for_function_template_info = Handle::<FunctionTemplateInfo>::new();
             return true;
         }
-        if (*V8_FLAGS.p()).trace_side_effect_free_debug_evaluate.to_bool() {
+        if V8_FLAGS.trace_side_effect_free_debug_evaluate.to_bool() {
             print_f(c"[debug-evaluate] FunctionTemplateInfo may cause side effect.\n".as_ptr(), rt::va!());
         }
         (*this).side_effect_check_failed = true;
@@ -5899,7 +5833,7 @@ impl Debug {
                 return true;
             }
         }
-        if (*V8_FLAGS.p()).trace_side_effect_free_debug_evaluate.to_bool() {
+        if V8_FLAGS.trace_side_effect_free_debug_evaluate.to_bool() {
             print_f(c"[debug-evaluate] API Interceptor may cause side effect.\n".as_ptr(), rt::va!());
         }
         (*this).side_effect_check_failed = true;
@@ -5913,7 +5847,7 @@ impl Debug {
         // capability) before any of its code runs, so it has to be rejected before
         // Module::evaluate is called. Terminating later, from inside the module
         // body, would be recorded as the module's evaluation error.
-        if (*V8_FLAGS.p()).trace_side_effect_free_debug_evaluate.to_bool() {
+        if V8_FLAGS.trace_side_effect_free_debug_evaluate.to_bool() {
             print_f(c"[debug-evaluate] Deferred module evaluation may cause side effect.\n".as_ptr(), rt::va!());
         }
         (*this).side_effect_check_failed = true;
@@ -5944,7 +5878,7 @@ impl Debug {
             (*optional::<Tagged<DebugInfo>>::value_mut(&raw mut debug_info)).arrow(),
             (*this).isolate,
         );
-        let offset: i32 = InterpretedFrame::get_bytecode_offset(frame);
+        let offset = InterpretedFrame::get_bytecode_offset(frame);
         rt::object!(
             bytecode_iterator = BytecodeArrayIterator::construct(
                 handle::<Tagged<BytecodeArray>, BytecodeArray>(bytecode_array, (*this).isolate),
@@ -5991,7 +5925,7 @@ impl Debug {
         ) {
             return true;
         }
-        if (*V8_FLAGS.p()).trace_side_effect_free_debug_evaluate.to_bool() {
+        if V8_FLAGS.trace_side_effect_free_debug_evaluate.to_bool() {
             print_f(c"[debug-evaluate] failed runtime side effect check.\n".as_ptr(), rt::va!());
         }
         (*this).side_effect_check_failed = true;
@@ -6036,3 +5970,9 @@ impl Debug {
         Self::prepare_step(this, StepAction::StepInto);
     }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../embed/src/debug/debug.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

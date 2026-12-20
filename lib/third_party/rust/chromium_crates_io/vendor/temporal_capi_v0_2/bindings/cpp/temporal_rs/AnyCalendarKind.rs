@@ -1,12 +1,11 @@
 // From third_party/rust/chromium_crates_io/vendor/temporal_capi-v0_2/bindings/cpp/temporal_rs/AnyCalendarKind.d.hpp, third_party/rust/chromium_crates_io/vendor/temporal_capi-v0_2/bindings/cpp/temporal_rs/AnyCalendarKind.hpp
 
-use crate::experimental::redline::fast::scope::New;
 use crate::imports::{
     abort, temporal_rs_any_calendar_kind_get_for_str, temporal_rs_any_calendar_kind_parse_temporal_calendar_string,
 };
+use crate::include::v8_maybe::New;
 use crate::lib::optional::{NULLOPT, optional};
-use crate::lib::string::CharTraitsI8;
-use crate::lib::string_view::basic_string_view;
+use crate::lib::string_view::string_view;
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::diplomat_runtime::DiplomatStringView;
 
 pub type CapiAnyCalendarKind = u32;
@@ -65,10 +64,7 @@ impl AnyCalendarKind {
     pub unsafe fn to_any_calendar_kind_value(self) -> AnyCalendarKindValue { self.value }
 }
 
-impl New for AnyCalendarKind {
-    #[inline(always)]
-    unsafe fn new() -> Self { AnyCalendarKind::new() }
-}
+rt::forward!(AnyCalendarKind as New: new() -> Self = Self::new);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -113,7 +109,7 @@ impl AnyCalendarKind {
     }
 
     #[inline]
-    pub unsafe fn get_for_str(s: basic_string_view<i8, CharTraitsI8>) -> optional<Self> {
+    pub unsafe fn get_for_str(s: string_view) -> optional<Self> {
         let result: TemporalRsAnyCalendarKindGetForStrResult =
             rt::same_bytes(temporal_rs_any_calendar_kind_get_for_str(DiplomatStringView {
                 data: s.data(),
@@ -127,7 +123,7 @@ impl AnyCalendarKind {
     }
 
     #[inline]
-    pub unsafe fn parse_temporal_calendar_string(s: basic_string_view<i8, CharTraitsI8>) -> optional<Self> {
+    pub unsafe fn parse_temporal_calendar_string(s: string_view) -> optional<Self> {
         let result: TemporalRsAnyCalendarKindParseTemporalCalendarStringResult =
             rt::same_bytes(temporal_rs_any_calendar_kind_parse_temporal_calendar_string(DiplomatStringView {
                 data: s.data(),

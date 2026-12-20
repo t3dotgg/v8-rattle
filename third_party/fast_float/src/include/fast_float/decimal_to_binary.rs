@@ -1,18 +1,17 @@
 // From third_party/fast_float/src/include/fast_float/decimal_to_binary.h
 
-use crate::third_party::fast_float::src::include::fast_float::fast_table::{POWER_OF_FIVE_128, powers_template};
+use crate::third_party::fast_float::src::include::fast_float::fast_table::{POWER_OF_FIVE_128, powers};
 use crate::third_party::fast_float::src::include::fast_float::float_common::{
-    INVALID_AM_BIAS, adjusted_mantissa, binary_format, full_multiplication, leading_zeroes, value128,
+    INVALID_AM_BIAS, Value128, adjusted_mantissa, binary_format, full_multiplication, leading_zeroes,
 };
 
 /// This will compute or rather approximate w * 5**q and return a pair of 64-bit
 /// words approximating the result, with the "high" part corresponding to the
 /// most significant bits and the low part corresponding to the least significant
 /// bits.
-///
 #[inline(always)]
-pub unsafe fn compute_product_approximation(q: isize, w: usize) -> value128 {
-    let index: i32 = 2i32.wrapping_mul((q as i32).wrapping_sub(powers_template::SMALLEST_POWER_OF_FIVE));
+pub unsafe fn compute_product_approximation(q: isize, w: usize) -> Value128 {
+    let index: i32 = 2i32.wrapping_mul((q as i32).wrapping_sub(powers::SMALLEST_POWER_OF_FIVE));
     // For small values of q, e.g., q in [0,27], the answer is always exact
     // because The line value128 firstproduct = full_multiplication(w,
     // power_of_five_128[index]); gives the exact answer.
@@ -33,7 +32,6 @@ pub unsafe fn compute_product_approximation(q: isize, w: usize) -> value128 {
     firstproduct
 }
 
-/// *
 /// For q in (0,350), we have that
 /// f = (((152170 + 65536) * q ) >> 16);
 /// is equal to

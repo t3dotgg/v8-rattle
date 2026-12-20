@@ -4,15 +4,8 @@
 //
 // From test/unittests/zone/zone-compact-set-unittest.cc
 
-use crate::lib::memory::{allocator, make_unique};
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::basic_string_view;
-use crate::src::zone::zone::Zone;
-use crate::src::zone::zone_compact_set::ZoneCompactSet;
 #[cfg(feature = "testing")]
-use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
-};
+use crate::third_party::googletest::src::googletest::include::gtest::gtest::{AssertHelper, Test, TestInfo};
 #[cfg(feature = "testing")]
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
     AssertionResult, AssertionResultExpectation,
@@ -23,7 +16,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_messa
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 #[cfg(feature = "testing")]
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 #[cfg(feature = "testing")]
 use crate::third_party::googletest::src::googletest::src::gtest::{
@@ -42,7 +35,21 @@ use crate::lib::memory::{
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_zone_compact_set_test;
 #[cfg(feature = "unittests")]
-use crate::test_::unittests::test_utils::{WithDefaultPlatformMixinVtable, WithZoneMixin};
+use crate::test_::unittests::test_utils::TestWithZone;
+#[cfg(feature = "unittests")]
+use crate::third_party::googletest::src::googletest::include::gtest::gtest::{expect_false_3, expect_true_4};
+#[cfg(not(feature = "libv8.so"))]
+use crate::lib::memory::{allocator, make_unique};
+#[cfg(not(feature = "libv8.so"))]
+use crate::lib::string::string;
+#[cfg(not(feature = "libv8.so"))]
+use crate::lib::string_view::string_view;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::zone::zone::Zone;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::zone::zone_compact_set::ZoneCompactSet;
+#[cfg(not(feature = "libv8.so"))]
+use crate::third_party::googletest::src::googletest::include::gtest::gtest::{EqHelper, TestSetupShouldBeSpelledSetUp};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -70,36 +77,23 @@ impl ZoneCompactSetTraitsHandleLike {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ZoneCompactSetTest {
-    pub base: WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
+    pub base: TestWithZone,
 }
 
 #[cfg(feature = "unittests")]
 impl ZoneCompactSetTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::construct(
-            this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
-        );
-        *(this as *mut *const rt::Table) = &raw const ZONE_COMPACT_SET_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithZone::construct(this as *mut TestWithZone);
+        *(this as *mut *const rt::Table) = rt::table!(ZONE_COMPACT_SET_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::destroy(
-            this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
-        );
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithZone::destroy(this as *mut TestWithZone); }
 
     #[inline]
     pub unsafe fn new_handle_like(this: *mut Self, value: i32) -> HandleLike {
-        HandleLike {
-            ptr: Zone::make::<i32>(
-                WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                    this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
-                ),
-                value,
-            ),
-        }
+        HandleLike { ptr: Zone::make::<i32>(TestWithZone::zone(this as *mut TestWithZone), value) }
     }
 }
 
@@ -182,20 +176,16 @@ impl ZoneCompactSetTestEmptyTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
-                            __size: 54,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/zone/zone-compact-set-unittest.cc"),
                         40,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -219,31 +209,20 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 #[cfg(feature = "unittests")]
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrZoneCompactSetTestEmptyTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ZoneCompactSetTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"ZoneCompactSetTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Empty".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    36,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                36,
+            ))
+            .0,
             get_type_id_zone_compact_set_test(),
             SuiteApiResolver::<ZoneCompactSetTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
@@ -253,12 +232,15 @@ pub unsafe fn start_test_info() {
                 c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
                 36,
             ),
-            UniquePtrZoneCompactSetTestEmptyTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ZoneCompactSetTestEmptyTest>>(
-                    TestFactoryImplVtable::<ZoneCompactSetTestEmptyTest>::new_zone_compact_set_test_empty_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrZoneCompactSetTestEmptyTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<ZoneCompactSetTestEmptyTest>,
+                    UniquePtrZoneCompactSetTestEmptyTest,
+                >(
+                    TestFactoryImpl::<ZoneCompactSetTestEmptyTest>::new_zone_compact_set_test_empty_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -268,8 +250,7 @@ impl ZoneCompactSetTestEmptyTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         ZoneCompactSetTest::construct(this as *mut ZoneCompactSetTest);
-        *(this as *mut *const rt::Table) =
-            &raw const ZONE_COMPACT_SET_TEST_EMPTY_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(ZONE_COMPACT_SET_TEST_EMPTY_TEST_VTABLE);
     }
 
     #[inline]
@@ -321,9 +302,7 @@ impl ZoneCompactSetTestSingleValueTest {
         ZoneCompactSet::<HandleLike>::insert(
             &raw mut zone_compact_set,
             handle,
-            WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
-            ),
+            TestWithZone::zone(this as *mut TestWithZone),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -363,20 +342,16 @@ impl ZoneCompactSetTestSingleValueTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
-                            __size: 54,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/zone/zone-compact-set-unittest.cc"),
                         50,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -418,45 +393,11 @@ impl ZoneCompactSetTestSingleValueTest {
                 }
             }
         }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(zone_compact_set.contains_handle(handle)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
-                            __size: 54,
-                            _of: std::marker::PhantomData,
-                        },
-                        52,
-                        <basic_string<i8>>::to_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"zone_compact_set.contains(handle)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        expect_true_4!(
+            zone_compact_set.contains_handle(handle),
+            c"../../test/unittests/zone/zone-compact-set-unittest.cc",
+            c"zone_compact_set.contains(handle)"
+        );
     }
 }
 
@@ -466,31 +407,20 @@ pub static ZONE_COMPACT_SET_TEST_SINGLE_VALUE_TEST_TEST_INFO: rt::Late<*mut Test
 #[cfg(feature = "unittests")]
 pub unsafe fn start_zone_compact_set_test_single_value_test_test_info() {
     *ZONE_COMPACT_SET_TEST_SINGLE_VALUE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrZoneCompactSetTestSingleValueTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ZoneCompactSetTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"ZoneCompactSetTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"SingleValue".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    43,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                43,
+            ))
+            .0,
             get_type_id_zone_compact_set_test(),
             SuiteApiResolver::<ZoneCompactSetTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
@@ -500,10 +430,15 @@ pub unsafe fn start_zone_compact_set_test_single_value_test_test_info() {
                 c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
                 43,
             ),
-            UniquePtrZoneCompactSetTestSingleValueTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ZoneCompactSetTestSingleValueTest>>(TestFactoryImplVtable::<ZoneCompactSetTestSingleValueTest>::new_zone_compact_set_test_single_value_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrZoneCompactSetTestSingleValueTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<ZoneCompactSetTestSingleValueTest>,
+                    UniquePtrZoneCompactSetTestSingleValueTest,
+                >(
+                    TestFactoryImpl::<ZoneCompactSetTestSingleValueTest>::new_zone_compact_set_test_single_value_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -513,8 +448,7 @@ impl ZoneCompactSetTestSingleValueTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         ZoneCompactSetTest::construct(this as *mut ZoneCompactSetTest);
-        *(this as *mut *const rt::Table) =
-            &raw const ZONE_COMPACT_SET_TEST_SINGLE_VALUE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(ZONE_COMPACT_SET_TEST_SINGLE_VALUE_TEST_VTABLE);
     }
 
     #[inline]
@@ -570,30 +504,22 @@ impl ZoneCompactSetTestMultipleValueTest {
         ZoneCompactSet::<HandleLike>::insert(
             &raw mut zone_compact_set,
             handle1,
-            WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
-            ),
+            TestWithZone::zone(this as *mut TestWithZone),
         );
         ZoneCompactSet::<HandleLike>::insert(
             &raw mut zone_compact_set,
             handle2,
-            WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
-            ),
+            TestWithZone::zone(this as *mut TestWithZone),
         );
         ZoneCompactSet::<HandleLike>::insert(
             &raw mut zone_compact_set,
             handle3,
-            WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
-            ),
+            TestWithZone::zone(this as *mut TestWithZone),
         );
         ZoneCompactSet::<HandleLike>::insert(
             &raw mut zone_compact_set,
             handle4,
-            WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
-            ),
+            TestWithZone::zone(this as *mut TestWithZone),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -633,20 +559,16 @@ impl ZoneCompactSetTestMultipleValueTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
-                            __size: 54,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/zone/zone-compact-set-unittest.cc"),
                         69,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -672,20 +594,16 @@ impl ZoneCompactSetTestMultipleValueTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
-                            __size: 54,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/zone/zone-compact-set-unittest.cc"),
                         71,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -711,20 +629,16 @@ impl ZoneCompactSetTestMultipleValueTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
-                            __size: 54,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/zone/zone-compact-set-unittest.cc"),
                         72,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -750,20 +664,16 @@ impl ZoneCompactSetTestMultipleValueTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
-                            __size: 54,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/zone/zone-compact-set-unittest.cc"),
                         73,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -789,20 +699,16 @@ impl ZoneCompactSetTestMultipleValueTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
-                            __size: 54,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/zone/zone-compact-set-unittest.cc"),
                         74,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -826,45 +732,7 @@ pub static ZONE_COMPACT_SET_TEST_MULTIPLE_VALUE_TEST_TEST_INFO: rt::Late<*mut Te
 #[cfg(feature = "unittests")]
 pub unsafe fn start_zone_compact_set_test_multiple_value_test_test_info() {
     *ZONE_COMPACT_SET_TEST_MULTIPLE_VALUE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrZoneCompactSetTestMultipleValueTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ZoneCompactSetTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"MultipleValue".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    55,
-                );
-                t_2.live()
-            },
-            get_type_id_zone_compact_set_test(),
-            SuiteApiResolver::<ZoneCompactSetTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
-                55,
-            ),
-            SuiteApiResolver::<ZoneCompactSetTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
-                55,
-            ),
-            UniquePtrZoneCompactSetTestMultipleValueTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ZoneCompactSetTestMultipleValueTest>>(TestFactoryImplVtable::<ZoneCompactSetTestMultipleValueTest>::new_zone_compact_set_test_multiple_value_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ZoneCompactSetTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MultipleValue".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 55)).0, get_type_id_zone_compact_set_test(), SuiteApiResolver::<ZoneCompactSetTest>::get_set_up_case_or_suite(c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(), 55), SuiteApiResolver::<ZoneCompactSetTest>::get_tear_down_case_or_suite(c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(), 55), UniquePtrZoneCompactSetTestMultipleValueTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ZoneCompactSetTestMultipleValueTest>, UniquePtrZoneCompactSetTestMultipleValueTest>(TestFactoryImpl::<ZoneCompactSetTestMultipleValueTest>::new_zone_compact_set_test_multiple_value_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -873,8 +741,7 @@ impl ZoneCompactSetTestMultipleValueTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         ZoneCompactSetTest::construct(this as *mut ZoneCompactSetTest);
-        *(this as *mut *const rt::Table) =
-            &raw const ZONE_COMPACT_SET_TEST_MULTIPLE_VALUE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(ZONE_COMPACT_SET_TEST_MULTIPLE_VALUE_TEST_VTABLE);
     }
 
     #[inline]
@@ -928,30 +795,22 @@ impl ZoneCompactSetTestDuplicateValueTest {
         ZoneCompactSet::<HandleLike>::insert(
             &raw mut zone_compact_set,
             handle1,
-            WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
-            ),
+            TestWithZone::zone(this as *mut TestWithZone),
         );
         ZoneCompactSet::<HandleLike>::insert(
             &raw mut zone_compact_set,
             handle1,
-            WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
-            ),
+            TestWithZone::zone(this as *mut TestWithZone),
         );
         ZoneCompactSet::<HandleLike>::insert(
             &raw mut zone_compact_set,
             handle2,
-            WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
-            ),
+            TestWithZone::zone(this as *mut TestWithZone),
         );
         ZoneCompactSet::<HandleLike>::insert(
             &raw mut zone_compact_set,
             handle2,
-            WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
-            ),
+            TestWithZone::zone(this as *mut TestWithZone),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -991,20 +850,16 @@ impl ZoneCompactSetTestDuplicateValueTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
-                            __size: 54,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/zone/zone-compact-set-unittest.cc"),
                         89,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1030,20 +885,16 @@ impl ZoneCompactSetTestDuplicateValueTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
-                            __size: 54,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/zone/zone-compact-set-unittest.cc"),
                         91,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1069,20 +920,16 @@ impl ZoneCompactSetTestDuplicateValueTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
-                            __size: 54,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/zone/zone-compact-set-unittest.cc"),
                         92,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1106,45 +953,7 @@ pub static ZONE_COMPACT_SET_TEST_DUPLICATE_VALUE_TEST_TEST_INFO: rt::Late<*mut T
 #[cfg(feature = "unittests")]
 pub unsafe fn start_zone_compact_set_test_duplicate_value_test_test_info() {
     *ZONE_COMPACT_SET_TEST_DUPLICATE_VALUE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrZoneCompactSetTestDuplicateValueTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ZoneCompactSetTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"DuplicateValue".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    77,
-                );
-                t_2.live()
-            },
-            get_type_id_zone_compact_set_test(),
-            SuiteApiResolver::<ZoneCompactSetTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
-                77,
-            ),
-            SuiteApiResolver::<ZoneCompactSetTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
-                77,
-            ),
-            UniquePtrZoneCompactSetTestDuplicateValueTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ZoneCompactSetTestDuplicateValueTest>>(TestFactoryImplVtable::<ZoneCompactSetTestDuplicateValueTest>::new_zone_compact_set_test_duplicate_value_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ZoneCompactSetTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DuplicateValue".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 77)).0, get_type_id_zone_compact_set_test(), SuiteApiResolver::<ZoneCompactSetTest>::get_set_up_case_or_suite(c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(), 77), SuiteApiResolver::<ZoneCompactSetTest>::get_tear_down_case_or_suite(c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(), 77), UniquePtrZoneCompactSetTestDuplicateValueTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ZoneCompactSetTestDuplicateValueTest>, UniquePtrZoneCompactSetTestDuplicateValueTest>(TestFactoryImpl::<ZoneCompactSetTestDuplicateValueTest>::new_zone_compact_set_test_duplicate_value_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1153,8 +962,7 @@ impl ZoneCompactSetTestDuplicateValueTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         ZoneCompactSetTest::construct(this as *mut ZoneCompactSetTest);
-        *(this as *mut *const rt::Table) =
-            &raw const ZONE_COMPACT_SET_TEST_DUPLICATE_VALUE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(ZONE_COMPACT_SET_TEST_DUPLICATE_VALUE_TEST_VTABLE);
     }
 
     #[inline]
@@ -1207,9 +1015,7 @@ impl ZoneCompactSetTestRemoveSingleValueTest {
         ZoneCompactSet::<HandleLike>::insert(
             &raw mut zone_compact_set,
             handle1,
-            WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
-            ),
+            TestWithZone::zone(this as *mut TestWithZone),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -1241,9 +1047,7 @@ impl ZoneCompactSetTestRemoveSingleValueTest {
         ZoneCompactSet::<HandleLike>::remove(
             &raw mut zone_compact_set,
             handle1,
-            WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
-            ),
+            TestWithZone::zone(this as *mut TestWithZone),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -1283,20 +1087,16 @@ impl ZoneCompactSetTestRemoveSingleValueTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
-                            __size: 54,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/zone/zone-compact-set-unittest.cc"),
                         107,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1322,20 +1122,16 @@ impl ZoneCompactSetTestRemoveSingleValueTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
-                            __size: 54,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/zone/zone-compact-set-unittest.cc"),
                         109,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1359,45 +1155,7 @@ pub static ZONE_COMPACT_SET_TEST_REMOVE_SINGLE_VALUE_TEST_TEST_INFO: rt::Late<*m
 #[cfg(feature = "unittests")]
 pub unsafe fn start_zone_compact_set_test_remove_single_value_test_test_info() {
     *ZONE_COMPACT_SET_TEST_REMOVE_SINGLE_VALUE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrZoneCompactSetTestRemoveSingleValueTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ZoneCompactSetTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RemoveSingleValue".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    95,
-                );
-                t_2.live()
-            },
-            get_type_id_zone_compact_set_test(),
-            SuiteApiResolver::<ZoneCompactSetTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
-                95,
-            ),
-            SuiteApiResolver::<ZoneCompactSetTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
-                95,
-            ),
-            UniquePtrZoneCompactSetTestRemoveSingleValueTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ZoneCompactSetTestRemoveSingleValueTest>>(TestFactoryImplVtable::<ZoneCompactSetTestRemoveSingleValueTest>::new_zone_compact_set_test_remove_single_value_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ZoneCompactSetTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RemoveSingleValue".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 95)).0, get_type_id_zone_compact_set_test(), SuiteApiResolver::<ZoneCompactSetTest>::get_set_up_case_or_suite(c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(), 95), SuiteApiResolver::<ZoneCompactSetTest>::get_tear_down_case_or_suite(c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(), 95), UniquePtrZoneCompactSetTestRemoveSingleValueTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ZoneCompactSetTestRemoveSingleValueTest>, UniquePtrZoneCompactSetTestRemoveSingleValueTest>(TestFactoryImpl::<ZoneCompactSetTestRemoveSingleValueTest>::new_zone_compact_set_test_remove_single_value_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1406,8 +1164,7 @@ impl ZoneCompactSetTestRemoveSingleValueTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         ZoneCompactSetTest::construct(this as *mut ZoneCompactSetTest);
-        *(this as *mut *const rt::Table) =
-            &raw const ZONE_COMPACT_SET_TEST_REMOVE_SINGLE_VALUE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(ZONE_COMPACT_SET_TEST_REMOVE_SINGLE_VALUE_TEST_VTABLE);
     }
 
     #[inline]
@@ -1461,16 +1218,12 @@ impl ZoneCompactSetTestRemoveFromMultipleValueTest {
         ZoneCompactSet::<HandleLike>::insert(
             &raw mut zone_compact_set,
             handle1,
-            WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
-            ),
+            TestWithZone::zone(this as *mut TestWithZone),
         );
         ZoneCompactSet::<HandleLike>::insert(
             &raw mut zone_compact_set,
             handle2,
-            WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
-            ),
+            TestWithZone::zone(this as *mut TestWithZone),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -1502,9 +1255,7 @@ impl ZoneCompactSetTestRemoveFromMultipleValueTest {
         ZoneCompactSet::<HandleLike>::remove(
             &raw mut zone_compact_set,
             handle1,
-            WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
-            ),
+            TestWithZone::zone(this as *mut TestWithZone),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -1544,20 +1295,16 @@ impl ZoneCompactSetTestRemoveFromMultipleValueTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
-                            __size: 54,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/zone/zone-compact-set-unittest.cc"),
                         126,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1572,45 +1319,11 @@ impl ZoneCompactSetTestRemoveFromMultipleValueTest {
                 }
             }
         }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(zone_compact_set.contains_handle(handle1)),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
-                            __size: 54,
-                            _of: std::marker::PhantomData,
-                        },
-                        128,
-                        <basic_string<i8>>::to_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"zone_compact_set.contains(handle1)".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        expect_false_3!(
+            zone_compact_set.contains_handle(handle1),
+            c"../../test/unittests/zone/zone-compact-set-unittest.cc",
+            c"zone_compact_set.contains(handle1)"
+        );
         {
             rt::scoped!(
                 AssertionResultExpectation,
@@ -1622,20 +1335,16 @@ impl ZoneCompactSetTestRemoveFromMultipleValueTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
-                            __size: 54,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/zone/zone-compact-set-unittest.cc"),
                         129,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1660,45 +1369,7 @@ pub static ZONE_COMPACT_SET_TEST_REMOVE_FROM_MULTIPLE_VALUE_TEST_TEST_INFO: rt::
 #[cfg(feature = "unittests")]
 pub unsafe fn start_zone_compact_set_test_remove_from_multiple_value_test_test_info() {
     *ZONE_COMPACT_SET_TEST_REMOVE_FROM_MULTIPLE_VALUE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrZoneCompactSetTestRemoveFromMultipleValueTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ZoneCompactSetTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RemoveFromMultipleValue".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    112,
-                );
-                t_2.live()
-            },
-            get_type_id_zone_compact_set_test(),
-            SuiteApiResolver::<ZoneCompactSetTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
-                112,
-            ),
-            SuiteApiResolver::<ZoneCompactSetTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
-                112,
-            ),
-            UniquePtrZoneCompactSetTestRemoveFromMultipleValueTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ZoneCompactSetTestRemoveFromMultipleValueTest>>(TestFactoryImplVtable::<ZoneCompactSetTestRemoveFromMultipleValueTest>::new_zone_compact_set_test_remove_from_multiple_value_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ZoneCompactSetTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RemoveFromMultipleValue".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 112)).0, get_type_id_zone_compact_set_test(), SuiteApiResolver::<ZoneCompactSetTest>::get_set_up_case_or_suite(c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(), 112), SuiteApiResolver::<ZoneCompactSetTest>::get_tear_down_case_or_suite(c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(), 112), UniquePtrZoneCompactSetTestRemoveFromMultipleValueTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ZoneCompactSetTestRemoveFromMultipleValueTest>, UniquePtrZoneCompactSetTestRemoveFromMultipleValueTest>(TestFactoryImpl::<ZoneCompactSetTestRemoveFromMultipleValueTest>::new_zone_compact_set_test_remove_from_multiple_value_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1707,8 +1378,7 @@ impl ZoneCompactSetTestRemoveFromMultipleValueTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         ZoneCompactSetTest::construct(this as *mut ZoneCompactSetTest);
-        *(this as *mut *const rt::Table) =
-            &raw const ZONE_COMPACT_SET_TEST_REMOVE_FROM_MULTIPLE_VALUE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(ZONE_COMPACT_SET_TEST_REMOVE_FROM_MULTIPLE_VALUE_TEST_VTABLE);
     }
 
     #[inline]
@@ -1764,30 +1434,22 @@ impl ZoneCompactSetTestRemoveFromEvenMoreMultipleValueTest {
         ZoneCompactSet::<HandleLike>::insert(
             &raw mut zone_compact_set,
             handle1,
-            WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
-            ),
+            TestWithZone::zone(this as *mut TestWithZone),
         );
         ZoneCompactSet::<HandleLike>::insert(
             &raw mut zone_compact_set,
             handle2,
-            WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
-            ),
+            TestWithZone::zone(this as *mut TestWithZone),
         );
         ZoneCompactSet::<HandleLike>::insert(
             &raw mut zone_compact_set,
             handle3,
-            WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
-            ),
+            TestWithZone::zone(this as *mut TestWithZone),
         );
         ZoneCompactSet::<HandleLike>::insert(
             &raw mut zone_compact_set,
             handle4,
-            WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
-            ),
+            TestWithZone::zone(this as *mut TestWithZone),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -1819,9 +1481,7 @@ impl ZoneCompactSetTestRemoveFromEvenMoreMultipleValueTest {
         ZoneCompactSet::<HandleLike>::remove(
             &raw mut zone_compact_set,
             handle2,
-            WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
-            ),
+            TestWithZone::zone(this as *mut TestWithZone),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -1861,20 +1521,16 @@ impl ZoneCompactSetTestRemoveFromEvenMoreMultipleValueTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
-                            __size: 54,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/zone/zone-compact-set-unittest.cc"),
                         150,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1900,20 +1556,16 @@ impl ZoneCompactSetTestRemoveFromEvenMoreMultipleValueTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
-                            __size: 54,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/zone/zone-compact-set-unittest.cc"),
                         152,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1939,20 +1591,16 @@ impl ZoneCompactSetTestRemoveFromEvenMoreMultipleValueTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
-                            __size: 54,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/zone/zone-compact-set-unittest.cc"),
                         153,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1978,20 +1626,16 @@ impl ZoneCompactSetTestRemoveFromEvenMoreMultipleValueTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
-                            __size: 54,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/zone/zone-compact-set-unittest.cc"),
                         154,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2017,20 +1661,16 @@ impl ZoneCompactSetTestRemoveFromEvenMoreMultipleValueTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
-                            __size: 54,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/zone/zone-compact-set-unittest.cc"),
                         155,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2055,31 +1695,20 @@ pub static ZONE_COMPACT_SET_TEST_REMOVE_FROM_EVEN_MORE_MULTIPLE_VALUE_TEST_TEST_
 #[cfg(feature = "unittests")]
 pub unsafe fn start_zone_compact_set_test_remove_from_even_more_multiple_value_test_test_info() {
     *ZONE_COMPACT_SET_TEST_REMOVE_FROM_EVEN_MORE_MULTIPLE_VALUE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrZoneCompactSetTestRemoveFromEvenMoreMultipleValueTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ZoneCompactSetTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"ZoneCompactSetTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"RemoveFromEvenMoreMultipleValue".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    132,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                132,
+            ))
+            .0,
             get_type_id_zone_compact_set_test(),
             SuiteApiResolver::<ZoneCompactSetTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
@@ -2089,10 +1718,16 @@ pub unsafe fn start_zone_compact_set_test_remove_from_even_more_multiple_value_t
                 c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
                 132,
             ),
-            UniquePtrZoneCompactSetTestRemoveFromEvenMoreMultipleValueTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ZoneCompactSetTestRemoveFromEvenMoreMultipleValueTest>>(TestFactoryImplVtable::<ZoneCompactSetTestRemoveFromEvenMoreMultipleValueTest>::new_zone_compact_set_test_remove_from_even_more_multiple_value_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrZoneCompactSetTestRemoveFromEvenMoreMultipleValueTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<ZoneCompactSetTestRemoveFromEvenMoreMultipleValueTest>,
+                    UniquePtrZoneCompactSetTestRemoveFromEvenMoreMultipleValueTest,
+                >(TestFactoryImpl::<
+                    ZoneCompactSetTestRemoveFromEvenMoreMultipleValueTest,
+                >::new_zone_compact_set_test_remove_from_even_more_multiple_value_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -2103,8 +1738,7 @@ impl ZoneCompactSetTestRemoveFromEvenMoreMultipleValueTest {
     pub unsafe fn construct(this: *mut Self) {
         ZoneCompactSetTest::construct(this as *mut ZoneCompactSetTest);
         *(this as *mut *const rt::Table) =
-            &raw const ZONE_COMPACT_SET_TEST_REMOVE_FROM_EVEN_MORE_MULTIPLE_VALUE_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(ZONE_COMPACT_SET_TEST_REMOVE_FROM_EVEN_MORE_MULTIPLE_VALUE_TEST_VTABLE);
     }
 
     #[inline]
@@ -2160,23 +1794,17 @@ impl ZoneCompactSetTestRemoveNonExistentTest {
         ZoneCompactSet::<HandleLike>::insert(
             &raw mut zone_compact_set,
             handle1,
-            WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
-            ),
+            TestWithZone::zone(this as *mut TestWithZone),
         );
         ZoneCompactSet::<HandleLike>::insert(
             &raw mut zone_compact_set,
             handle2,
-            WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
-            ),
+            TestWithZone::zone(this as *mut TestWithZone),
         );
         ZoneCompactSet::<HandleLike>::remove(
             &raw mut zone_compact_set,
             handle3,
-            WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
-            ),
+            TestWithZone::zone(this as *mut TestWithZone),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -2216,20 +1844,16 @@ impl ZoneCompactSetTestRemoveNonExistentTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
-                            __size: 54,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/zone/zone-compact-set-unittest.cc"),
                         171,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2255,20 +1879,16 @@ impl ZoneCompactSetTestRemoveNonExistentTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
-                            __size: 54,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/zone/zone-compact-set-unittest.cc"),
                         173,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2294,20 +1914,16 @@ impl ZoneCompactSetTestRemoveNonExistentTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
-                            __size: 54,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/zone/zone-compact-set-unittest.cc"),
                         174,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2333,20 +1949,16 @@ impl ZoneCompactSetTestRemoveNonExistentTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
-                            __size: 54,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/zone/zone-compact-set-unittest.cc"),
                         175,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2370,45 +1982,7 @@ pub static ZONE_COMPACT_SET_TEST_REMOVE_NON_EXISTENT_TEST_TEST_INFO: rt::Late<*m
 #[cfg(feature = "unittests")]
 pub unsafe fn start_zone_compact_set_test_remove_non_existent_test_test_info() {
     *ZONE_COMPACT_SET_TEST_REMOVE_NON_EXISTENT_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrZoneCompactSetTestRemoveNonExistentTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ZoneCompactSetTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RemoveNonExistent".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    158,
-                );
-                t_2.live()
-            },
-            get_type_id_zone_compact_set_test(),
-            SuiteApiResolver::<ZoneCompactSetTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
-                158,
-            ),
-            SuiteApiResolver::<ZoneCompactSetTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
-                158,
-            ),
-            UniquePtrZoneCompactSetTestRemoveNonExistentTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ZoneCompactSetTestRemoveNonExistentTest>>(TestFactoryImplVtable::<ZoneCompactSetTestRemoveNonExistentTest>::new_zone_compact_set_test_remove_non_existent_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ZoneCompactSetTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RemoveNonExistent".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 158)).0, get_type_id_zone_compact_set_test(), SuiteApiResolver::<ZoneCompactSetTest>::get_set_up_case_or_suite(c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(), 158), SuiteApiResolver::<ZoneCompactSetTest>::get_tear_down_case_or_suite(c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(), 158), UniquePtrZoneCompactSetTestRemoveNonExistentTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ZoneCompactSetTestRemoveNonExistentTest>, UniquePtrZoneCompactSetTestRemoveNonExistentTest>(TestFactoryImpl::<ZoneCompactSetTestRemoveNonExistentTest>::new_zone_compact_set_test_remove_non_existent_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2417,8 +1991,7 @@ impl ZoneCompactSetTestRemoveNonExistentTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         ZoneCompactSetTest::construct(this as *mut ZoneCompactSetTest);
-        *(this as *mut *const rt::Table) =
-            &raw const ZONE_COMPACT_SET_TEST_REMOVE_NON_EXISTENT_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(ZONE_COMPACT_SET_TEST_REMOVE_NON_EXISTENT_TEST_VTABLE);
     }
 
     #[inline]
@@ -2473,16 +2046,12 @@ impl ZoneCompactSetTestContainsEmptySubsetTest {
         ZoneCompactSet::<HandleLike>::insert(
             &raw mut zone_compact_set,
             handle1,
-            WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
-            ),
+            TestWithZone::zone(this as *mut TestWithZone),
         );
         ZoneCompactSet::<HandleLike>::insert(
             &raw mut zone_compact_set,
             handle2,
-            WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
-            ),
+            TestWithZone::zone(this as *mut TestWithZone),
         );
         {
             rt::scoped!(
@@ -2495,20 +2064,16 @@ impl ZoneCompactSetTestContainsEmptySubsetTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
-                            __size: 54,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/zone/zone-compact-set-unittest.cc"),
                         188,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2534,20 +2099,16 @@ impl ZoneCompactSetTestContainsEmptySubsetTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
-                            __size: 54,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/zone/zone-compact-set-unittest.cc"),
                         189,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2571,45 +2132,7 @@ pub static ZONE_COMPACT_SET_TEST_CONTAINS_EMPTY_SUBSET_TEST_TEST_INFO: rt::Late<
 #[cfg(feature = "unittests")]
 pub unsafe fn start_zone_compact_set_test_contains_empty_subset_test_test_info() {
     *ZONE_COMPACT_SET_TEST_CONTAINS_EMPTY_SUBSET_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrZoneCompactSetTestContainsEmptySubsetTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ZoneCompactSetTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"ContainsEmptySubset".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    178,
-                );
-                t_2.live()
-            },
-            get_type_id_zone_compact_set_test(),
-            SuiteApiResolver::<ZoneCompactSetTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
-                178,
-            ),
-            SuiteApiResolver::<ZoneCompactSetTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
-                178,
-            ),
-            UniquePtrZoneCompactSetTestContainsEmptySubsetTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ZoneCompactSetTestContainsEmptySubsetTest>>(TestFactoryImplVtable::<ZoneCompactSetTestContainsEmptySubsetTest>::new_zone_compact_set_test_contains_empty_subset_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ZoneCompactSetTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ContainsEmptySubset".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 178)).0, get_type_id_zone_compact_set_test(), SuiteApiResolver::<ZoneCompactSetTest>::get_set_up_case_or_suite(c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(), 178), SuiteApiResolver::<ZoneCompactSetTest>::get_tear_down_case_or_suite(c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(), 178), UniquePtrZoneCompactSetTestContainsEmptySubsetTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ZoneCompactSetTestContainsEmptySubsetTest>, UniquePtrZoneCompactSetTestContainsEmptySubsetTest>(TestFactoryImpl::<ZoneCompactSetTestContainsEmptySubsetTest>::new_zone_compact_set_test_contains_empty_subset_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2618,8 +2141,7 @@ impl ZoneCompactSetTestContainsEmptySubsetTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         ZoneCompactSetTest::construct(this as *mut ZoneCompactSetTest);
-        *(this as *mut *const rt::Table) =
-            &raw const ZONE_COMPACT_SET_TEST_CONTAINS_EMPTY_SUBSET_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(ZONE_COMPACT_SET_TEST_CONTAINS_EMPTY_SUBSET_TEST_VTABLE);
     }
 
     #[inline]
@@ -2674,23 +2196,17 @@ impl ZoneCompactSetTestContainsSingleElementSubsetTest {
         ZoneCompactSet::<HandleLike>::insert(
             &raw mut zone_compact_set,
             handle1,
-            WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
-            ),
+            TestWithZone::zone(this as *mut TestWithZone),
         );
         ZoneCompactSet::<HandleLike>::insert(
             &raw mut zone_compact_set,
             handle2,
-            WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
-            ),
+            TestWithZone::zone(this as *mut TestWithZone),
         );
         ZoneCompactSet::<HandleLike>::insert(
             &raw mut zone_compact_subset,
             handle1,
-            WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
-            ),
+            TestWithZone::zone(this as *mut TestWithZone),
         );
         {
             rt::scoped!(
@@ -2703,20 +2219,16 @@ impl ZoneCompactSetTestContainsSingleElementSubsetTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
-                            __size: 54,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/zone/zone-compact-set-unittest.cc"),
                         204,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2742,20 +2254,16 @@ impl ZoneCompactSetTestContainsSingleElementSubsetTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
-                            __size: 54,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/zone/zone-compact-set-unittest.cc"),
                         205,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2780,45 +2288,7 @@ pub static ZONE_COMPACT_SET_TEST_CONTAINS_SINGLE_ELEMENT_SUBSET_TEST_TEST_INFO: 
 #[cfg(feature = "unittests")]
 pub unsafe fn start_zone_compact_set_test_contains_single_element_subset_test_test_info() {
     *ZONE_COMPACT_SET_TEST_CONTAINS_SINGLE_ELEMENT_SUBSET_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrZoneCompactSetTestContainsSingleElementSubsetTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ZoneCompactSetTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"ContainsSingleElementSubset".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    192,
-                );
-                t_2.live()
-            },
-            get_type_id_zone_compact_set_test(),
-            SuiteApiResolver::<ZoneCompactSetTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
-                192,
-            ),
-            SuiteApiResolver::<ZoneCompactSetTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
-                192,
-            ),
-            UniquePtrZoneCompactSetTestContainsSingleElementSubsetTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ZoneCompactSetTestContainsSingleElementSubsetTest>>(TestFactoryImplVtable::<ZoneCompactSetTestContainsSingleElementSubsetTest>::new_zone_compact_set_test_contains_single_element_subset_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ZoneCompactSetTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ContainsSingleElementSubset".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 192)).0, get_type_id_zone_compact_set_test(), SuiteApiResolver::<ZoneCompactSetTest>::get_set_up_case_or_suite(c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(), 192), SuiteApiResolver::<ZoneCompactSetTest>::get_tear_down_case_or_suite(c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(), 192), UniquePtrZoneCompactSetTestContainsSingleElementSubsetTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ZoneCompactSetTestContainsSingleElementSubsetTest>, UniquePtrZoneCompactSetTestContainsSingleElementSubsetTest>(TestFactoryImpl::<ZoneCompactSetTestContainsSingleElementSubsetTest>::new_zone_compact_set_test_contains_single_element_subset_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2827,8 +2297,7 @@ impl ZoneCompactSetTestContainsSingleElementSubsetTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         ZoneCompactSetTest::construct(this as *mut ZoneCompactSetTest);
-        *(this as *mut *const rt::Table) =
-            &raw const ZONE_COMPACT_SET_TEST_CONTAINS_SINGLE_ELEMENT_SUBSET_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(ZONE_COMPACT_SET_TEST_CONTAINS_SINGLE_ELEMENT_SUBSET_TEST_VTABLE);
     }
 
     #[inline]
@@ -2885,44 +2354,32 @@ impl ZoneCompactSetTestContainsMultiElementSubsetTest {
         ZoneCompactSet::<HandleLike>::insert(
             &raw mut zone_compact_set,
             handle1,
-            WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
-            ),
+            TestWithZone::zone(this as *mut TestWithZone),
         );
         ZoneCompactSet::<HandleLike>::insert(
             &raw mut zone_compact_set,
             handle2,
-            WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
-            ),
+            TestWithZone::zone(this as *mut TestWithZone),
         );
         ZoneCompactSet::<HandleLike>::insert(
             &raw mut zone_compact_set,
             handle3,
-            WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
-            ),
+            TestWithZone::zone(this as *mut TestWithZone),
         );
         ZoneCompactSet::<HandleLike>::insert(
             &raw mut zone_compact_set,
             handle4,
-            WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
-            ),
+            TestWithZone::zone(this as *mut TestWithZone),
         );
         ZoneCompactSet::<HandleLike>::insert(
             &raw mut zone_compact_subset,
             handle2,
-            WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
-            ),
+            TestWithZone::zone(this as *mut TestWithZone),
         );
         ZoneCompactSet::<HandleLike>::insert(
             &raw mut zone_compact_subset,
             handle3,
-            WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
-            ),
+            TestWithZone::zone(this as *mut TestWithZone),
         );
         {
             rt::scoped!(
@@ -2935,20 +2392,16 @@ impl ZoneCompactSetTestContainsMultiElementSubsetTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
-                            __size: 54,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/zone/zone-compact-set-unittest.cc"),
                         225,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2974,20 +2427,16 @@ impl ZoneCompactSetTestContainsMultiElementSubsetTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
-                            __size: 54,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/zone/zone-compact-set-unittest.cc"),
                         226,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3012,45 +2461,7 @@ pub static ZONE_COMPACT_SET_TEST_CONTAINS_MULTI_ELEMENT_SUBSET_TEST_TEST_INFO: r
 #[cfg(feature = "unittests")]
 pub unsafe fn start_zone_compact_set_test_contains_multi_element_subset_test_test_info() {
     *ZONE_COMPACT_SET_TEST_CONTAINS_MULTI_ELEMENT_SUBSET_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrZoneCompactSetTestContainsMultiElementSubsetTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ZoneCompactSetTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"ContainsMultiElementSubset".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    208,
-                );
-                t_2.live()
-            },
-            get_type_id_zone_compact_set_test(),
-            SuiteApiResolver::<ZoneCompactSetTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
-                208,
-            ),
-            SuiteApiResolver::<ZoneCompactSetTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
-                208,
-            ),
-            UniquePtrZoneCompactSetTestContainsMultiElementSubsetTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ZoneCompactSetTestContainsMultiElementSubsetTest>>(TestFactoryImplVtable::<ZoneCompactSetTestContainsMultiElementSubsetTest>::new_zone_compact_set_test_contains_multi_element_subset_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ZoneCompactSetTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ContainsMultiElementSubset".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 208)).0, get_type_id_zone_compact_set_test(), SuiteApiResolver::<ZoneCompactSetTest>::get_set_up_case_or_suite(c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(), 208), SuiteApiResolver::<ZoneCompactSetTest>::get_tear_down_case_or_suite(c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(), 208), UniquePtrZoneCompactSetTestContainsMultiElementSubsetTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ZoneCompactSetTestContainsMultiElementSubsetTest>, UniquePtrZoneCompactSetTestContainsMultiElementSubsetTest>(TestFactoryImpl::<ZoneCompactSetTestContainsMultiElementSubsetTest>::new_zone_compact_set_test_contains_multi_element_subset_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3059,8 +2470,7 @@ impl ZoneCompactSetTestContainsMultiElementSubsetTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         ZoneCompactSetTest::construct(this as *mut ZoneCompactSetTest);
-        *(this as *mut *const rt::Table) =
-            &raw const ZONE_COMPACT_SET_TEST_CONTAINS_MULTI_ELEMENT_SUBSET_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(ZONE_COMPACT_SET_TEST_CONTAINS_MULTI_ELEMENT_SUBSET_TEST_VTABLE);
     }
 
     #[inline]
@@ -3117,37 +2527,27 @@ impl ZoneCompactSetTestDoesNotContainsNonSubsetTest {
         ZoneCompactSet::<HandleLike>::insert(
             &raw mut zone_compact_set,
             handle1,
-            WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
-            ),
+            TestWithZone::zone(this as *mut TestWithZone),
         );
         ZoneCompactSet::<HandleLike>::insert(
             &raw mut zone_compact_set,
             handle2,
-            WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
-            ),
+            TestWithZone::zone(this as *mut TestWithZone),
         );
         ZoneCompactSet::<HandleLike>::insert(
             &raw mut zone_compact_set,
             handle3,
-            WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
-            ),
+            TestWithZone::zone(this as *mut TestWithZone),
         );
         ZoneCompactSet::<HandleLike>::insert(
             &raw mut zone_compact_other_set,
             handle2,
-            WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
-            ),
+            TestWithZone::zone(this as *mut TestWithZone),
         );
         ZoneCompactSet::<HandleLike>::insert(
             &raw mut zone_compact_other_set,
             handle4,
-            WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
-            ),
+            TestWithZone::zone(this as *mut TestWithZone),
         );
         {
             rt::scoped!(
@@ -3160,20 +2560,16 @@ impl ZoneCompactSetTestDoesNotContainsNonSubsetTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
-                            __size: 54,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/zone/zone-compact-set-unittest.cc"),
                         245,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3199,20 +2595,16 @@ impl ZoneCompactSetTestDoesNotContainsNonSubsetTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
-                            __size: 54,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/zone/zone-compact-set-unittest.cc"),
                         246,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3237,45 +2629,7 @@ pub static ZONE_COMPACT_SET_TEST_DOES_NOT_CONTAINS_NON_SUBSET_TEST_TEST_INFO: rt
 #[cfg(feature = "unittests")]
 pub unsafe fn start_zone_compact_set_test_does_not_contains_non_subset_test_test_info() {
     *ZONE_COMPACT_SET_TEST_DOES_NOT_CONTAINS_NON_SUBSET_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrZoneCompactSetTestDoesNotContainsNonSubsetTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ZoneCompactSetTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"DoesNotContainsNonSubset".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    229,
-                );
-                t_2.live()
-            },
-            get_type_id_zone_compact_set_test(),
-            SuiteApiResolver::<ZoneCompactSetTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
-                229,
-            ),
-            SuiteApiResolver::<ZoneCompactSetTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
-                229,
-            ),
-            UniquePtrZoneCompactSetTestDoesNotContainsNonSubsetTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ZoneCompactSetTestDoesNotContainsNonSubsetTest>>(TestFactoryImplVtable::<ZoneCompactSetTestDoesNotContainsNonSubsetTest>::new_zone_compact_set_test_does_not_contains_non_subset_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ZoneCompactSetTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DoesNotContainsNonSubset".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 229)).0, get_type_id_zone_compact_set_test(), SuiteApiResolver::<ZoneCompactSetTest>::get_set_up_case_or_suite(c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(), 229), SuiteApiResolver::<ZoneCompactSetTest>::get_tear_down_case_or_suite(c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(), 229), UniquePtrZoneCompactSetTestDoesNotContainsNonSubsetTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ZoneCompactSetTestDoesNotContainsNonSubsetTest>, UniquePtrZoneCompactSetTestDoesNotContainsNonSubsetTest>(TestFactoryImpl::<ZoneCompactSetTestDoesNotContainsNonSubsetTest>::new_zone_compact_set_test_does_not_contains_non_subset_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3284,8 +2638,7 @@ impl ZoneCompactSetTestDoesNotContainsNonSubsetTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         ZoneCompactSetTest::construct(this as *mut ZoneCompactSetTest);
-        *(this as *mut *const rt::Table) =
-            &raw const ZONE_COMPACT_SET_TEST_DOES_NOT_CONTAINS_NON_SUBSET_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(ZONE_COMPACT_SET_TEST_DOES_NOT_CONTAINS_NON_SUBSET_TEST_VTABLE);
     }
 
     #[inline]

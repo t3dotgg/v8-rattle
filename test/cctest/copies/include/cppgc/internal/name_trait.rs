@@ -18,13 +18,13 @@ pub static GET_TYPENAME_BUFFER_G_CED_WITH_CPP_HEAP_EXTERNAL_JS_REF: rt::Const<Na
 
 impl NameTrait<GCedWithCppHeapExternalJSRef> {
     pub unsafe fn get_name_plain_g_ced_with_cpp_heap_external_js_ref(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_3(p0, HeapObjectNameForUnnamedObject::heap_object_name_for_unnamed_object(p1))
+        Self::get_name_void_23(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<TestGarbagedCollectedData> {
     pub unsafe fn get_name_plain_test_garbaged_collected_data(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_4(p0, HeapObjectNameForUnnamedObject::heap_object_name_for_unnamed_object(p1))
+        Self::get_name_void_24(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
@@ -33,6 +33,6 @@ impl NameTrait<TestArrayBufferDetachCallbackWrappedWrapper> {
         p0: *const rt::c_void,
         p1: u8,
     ) -> HeapObjectName {
-        Self::get_name_void(p0, HeapObjectNameForUnnamedObject::heap_object_name_for_unnamed_object(p1))
+        Self::get_name_void(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }

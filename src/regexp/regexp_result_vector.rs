@@ -4,7 +4,7 @@
 //
 // From src/regexp/regexp-result-vector.cc, src/regexp/regexp-result-vector.h
 
-use crate::lib::unordered_set::UnorderedSetI32PtrEqualTo;
+use crate::lib::unordered_set::UnorderedSetI32Ptr;
 use crate::src::execution::isolate::Isolate;
 
 #[repr(C)]
@@ -73,19 +73,17 @@ impl ResultVectorScope {
 
 impl ResultVector {
     /// Note this may be called through call_c_function.
-    /// static
     pub unsafe fn allocate(isolate: *mut Isolate, size: u32) -> *mut i32 {
-        let vector = rt::operator_new(rt::array_size::<i32>(size as usize, 0)) as *mut i32;
-        UnorderedSetI32PtrEqualTo::insert_x(Isolate::active_dynamic_regexp_result_vectors(isolate), &raw const vector);
+        let vector = rt::operator_new_array(rt::array_size::<i32>(size as usize, 0)) as *mut i32;
+        UnorderedSetI32Ptr::insert_copy(Isolate::active_dynamic_regexp_result_vectors(isolate), &raw const vector);
         vector
     }
 
     /// Note this may be called through call_c_function.
-    /// static
     pub unsafe fn free(isolate: *mut Isolate, vector: *mut i32) {
-        UnorderedSetI32PtrEqualTo::erase_k(Isolate::active_dynamic_regexp_result_vectors(isolate), &raw const vector);
+        UnorderedSetI32Ptr::erase_k(Isolate::active_dynamic_regexp_result_vectors(isolate), &raw const vector);
         if !vector.is_null() {
-            rt::operator_delete(vector as *mut rt::c_void);
+            rt::operator_delete_array(vector as *mut rt::c_void);
         }
     }
 }

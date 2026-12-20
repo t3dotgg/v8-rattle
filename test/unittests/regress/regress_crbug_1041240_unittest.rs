@@ -5,17 +5,15 @@
 // From test/unittests/regress/regress-crbug-1041240-unittest.cc
 
 use crate::lib::memory::{
-    UniquePtrDeathTest, UniquePtrNewUninitializedFixedArrayTestThrowOnNegativeLengthTest, allocator, make_unique,
+    UniquePtrNewUninitializedFixedArrayTestThrowOnNegativeLengthTest, allocator, default_delete, make_unique,
+    unique_ptr,
 };
-use crate::lib::string::basic_string;
+use crate::lib::string::string;
 use crate::src::common::globals::{AllocationHint, AllocationType};
 use crate::src::heap::factory::Factory;
 use crate::src::heap::factory_base::FactoryBase;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_test_with_isolate_and_zone;
-use crate::test_::unittests::test_utils::{
-    WithInternalIsolateMixin, WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-    WithIsolateScopeMixinVtable, WithZoneMixinTestWithIsolate,
-};
+use crate::test_::unittests::test_utils::{InternalTestWithIsolate, TestWithIsolateAndZone};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
@@ -23,10 +21,10 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_match
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_death_test_internal::{
-    DeathTest, DeathTestAbortReason, DeathTestVtable, ReturnSentinel, TestRole, make_death_test_matcher,
+    DeathTest, DeathTestAbortReason, ReturnSentinel, TestRole, make_death_test_matcher,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{always_true, make_and_register_test_info};
 use crate::third_party::googletest::src::googletest::src::gtest_death_test::{
@@ -36,7 +34,7 @@ use crate::third_party::googletest::src::googletest::src::gtest_death_test::{
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct NewUninitializedFixedArrayTestThrowOnNegativeLengthTest {
-    pub base: WithZoneMixinTestWithIsolate,
+    pub base: TestWithIsolateAndZone,
 }
 
 impl NewUninitializedFixedArrayTestThrowOnNegativeLengthTest {
@@ -62,8 +60,9 @@ impl NewUninitializedFixedArrayTestThrowOnNegativeLengthTest {
                     continue;
                 }
                 if !gtest_dt.is_null() {
-                    let _gtest_dt_ptr = rt::scoped(UniquePtrDeathTest::with_p(gtest_dt));
-                    match TestRole::test_role(((**(gtest_dt as *const *const DeathTestVtable)).assume_role)(gtest_dt)) {
+                    let _gtest_dt_ptr =
+                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_p(gtest_dt));
+                    match DeathTest::assume_role(gtest_dt) {
                         TestRole::OVERSEE_TEST => {
                             if !DeathTestImpl::passed(
                                 gtest_dt as *mut DeathTestImpl,
@@ -77,17 +76,8 @@ impl NewUninitializedFixedArrayTestThrowOnNegativeLengthTest {
                             let _gtest_sentinel = rt::scoped(ReturnSentinel::new(gtest_dt));
                             if always_true() {
                                 FactoryBase::<Factory>::new_fixed_array(
-                                    WithInternalIsolateMixin::<
-                                        WithIsolateScopeMixinVtable<
-                                            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                                        >,
-                                    >::factory(
-                                        this as *const WithInternalIsolateMixin<
-                                            WithIsolateScopeMixinVtable<
-                                                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                                            >,
-                                        >,
-                                    ) as *mut FactoryBase<Factory>,
+                                    InternalTestWithIsolate::factory(this as *const InternalTestWithIsolate)
+                                        as *mut FactoryBase<Factory>,
                                     u32::MAX,
                                     AllocationType::Young,
                                     AllocationHint::new(),
@@ -127,65 +117,20 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrNewUninitializedFixedArrayTestThrowOnNegativeLengthTest);
-        <basic_string<i8>>::construct_with_s(
-            t.p(),
-            c"NewUninitializedFixedArrayTest".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
-        make_and_register_test_info(
-            t.live(),
-            c"ThrowOnNegativeLength".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/regress/regress-crbug-1041240-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    14,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_isolate_and_zone(),
-            SuiteApiResolver::<WithZoneMixinTestWithIsolate>::get_set_up_case_or_suite(
-                c"../../test/unittests/regress/regress-crbug-1041240-unittest.cc".as_ptr(),
-                14,
-            ),
-            SuiteApiResolver::<WithZoneMixinTestWithIsolate>::get_tear_down_case_or_suite(
-                c"../../test/unittests/regress/regress-crbug-1041240-unittest.cc".as_ptr(),
-                14,
-            ),
-            UniquePtrNewUninitializedFixedArrayTestThrowOnNegativeLengthTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<NewUninitializedFixedArrayTestThrowOnNegativeLengthTest>>(TestFactoryImplVtable::<NewUninitializedFixedArrayTestThrowOnNegativeLengthTest>::new_new_uninitialized_fixed_array_test_throw_on_negative_length_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"NewUninitializedFixedArrayTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ThrowOnNegativeLength".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/regress/regress-crbug-1041240-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 14)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/regress/regress-crbug-1041240-unittest.cc".as_ptr(), 14), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/regress/regress-crbug-1041240-unittest.cc".as_ptr(), 14), UniquePtrNewUninitializedFixedArrayTestThrowOnNegativeLengthTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<NewUninitializedFixedArrayTestThrowOnNegativeLengthTest>, UniquePtrNewUninitializedFixedArrayTestThrowOnNegativeLengthTest>(TestFactoryImpl::<NewUninitializedFixedArrayTestThrowOnNegativeLengthTest>::new_new_uninitialized_fixed_array_test_throw_on_negative_length_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl NewUninitializedFixedArrayTestThrowOnNegativeLengthTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithZoneMixinTestWithIsolate::construct(this as *mut WithZoneMixinTestWithIsolate);
+        TestWithIsolateAndZone::construct(this as *mut TestWithIsolateAndZone);
         *(this as *mut *const rt::Table) =
-            &raw const NEW_UNINITIALIZED_FIXED_ARRAY_TEST_THROW_ON_NEGATIVE_LENGTH_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(NEW_UNINITIALIZED_FIXED_ARRAY_TEST_THROW_ON_NEGATIVE_LENGTH_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithZoneMixinTestWithIsolate::destroy(this as *mut WithZoneMixinTestWithIsolate);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithIsolateAndZone::destroy(this as *mut TestWithIsolateAndZone); }
 }
 
 #[repr(C)]

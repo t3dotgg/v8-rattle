@@ -4,8 +4,10 @@
 //
 // From src/heap/cppgc-internal/gc-info-table.cc, src/heap/cppgc-internal/gc-info-table.h
 
-use crate::include::cppgc::internal::gc_info::{GCInfo, GCInfoTableSection};
+use crate::include::cppgc::internal::gc_info::GCInfo;
 use crate::include::v8_platform::PageAllocator;
+#[cfg(not(feature = "libv8.so"))]
+use crate::include::cppgc::internal::gc_info::GCInfoTableSection;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -13,6 +15,7 @@ pub struct GlobalGCInfoTable {
     pub _empty: u8,
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl GlobalGCInfoTable {
     #[inline]
     pub unsafe fn gc_info_from_index(index: u16) -> *const GCInfo { GCInfoTableSection::gc_info_from_index(index) }
@@ -22,3 +25,9 @@ impl GlobalGCInfoTable {
     /// times with the same `page_allocator` argument.
     pub unsafe fn initialize(page_allocator: *mut PageAllocator) {}
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../../embed/src/heap/cppgc_internal/gc_info_table.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

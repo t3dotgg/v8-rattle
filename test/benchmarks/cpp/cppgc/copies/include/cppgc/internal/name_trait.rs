@@ -22,30 +22,30 @@ pub static GET_TYPENAME_BUFFER_LARGE_OBJECT: rt::Const<NameBuffer<51, 52>> =
 
 impl NameTrait<TreeNode> {
     pub unsafe fn get_name_plain_tree_node(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_2(p0, HeapObjectNameForUnnamedObject::heap_object_name_for_unnamed_object(p1))
+        Self::get_name_void_22(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<GCedWithMixin> {
     pub unsafe fn get_name_plain_g_ced_with_mixin(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_31(p0, HeapObjectNameForUnnamedObject::heap_object_name_for_unnamed_object(p1))
+        Self::get_name_void_4(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<Holder> {
     pub unsafe fn get_name_plain_holder(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_33(p0, HeapObjectNameForUnnamedObject::heap_object_name_for_unnamed_object(p1))
+        Self::get_name_void_8(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<LargeObject> {
     pub unsafe fn get_name_plain_large_object(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_17(p0, HeapObjectNameForUnnamedObject::heap_object_name_for_unnamed_object(p1))
+        Self::get_name_void_2(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<TinyObject> {
     pub unsafe fn get_name_plain_tiny_object(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_35(p0, HeapObjectNameForUnnamedObject::heap_object_name_for_unnamed_object(p1))
+        Self::get_name_void_15(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }

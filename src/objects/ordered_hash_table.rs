@@ -8,9 +8,10 @@ use crate::include::v8_maybe::NULL_MAYBE;
 use crate::lib::bit::bit_ceil;
 use crate::src::base::logging::check;
 use crate::src::base::macros::round_up_i32;
+use crate::src::builtins::builtins_collections_gen::{HashTableStartIndex, NumberOfElementsOffset};
 use crate::src::common::globals::{
-    AllocationType, ONE_BYTE_SIZE, SMALL_ORDERED_HASH_MAP_MIN_CAPACITY, SMALL_ORDERED_HASH_SET_MIN_CAPACITY,
-    TAGGED_SIZE,
+    AllocationType, HeapObjectReferenceType, ONE_BYTE_SIZE, SMALL_ORDERED_HASH_MAP_MIN_CAPACITY,
+    SMALL_ORDERED_HASH_SET_MIN_CAPACITY, TAGGED_SIZE,
 };
 use crate::src::common::message_template::MessageTemplate;
 use crate::src::copies::base::macros::round_up_x_i32;
@@ -18,7 +19,7 @@ use crate::src::execution::isolate::Isolate;
 use crate::src::execution::messages::MessageLocation;
 use crate::src::handles::handles::{DirectHandle, Handle};
 use crate::src::handles::maybe_handles::{MaybeDirectHandle, MaybeHandle};
-use crate::src::heap::factory::Factory;
+use crate::src::heap::factory::{Factory, Initialize};
 use crate::src::heap::factory_base::FactoryBase;
 use crate::src::heap::heap_layout::HeapLayout;
 use crate::src::heap::heap_write_barrier::WriteBarrier;
@@ -44,8 +45,10 @@ use crate::src::objects::property_array::PropertyArray;
 use crate::src::objects::property_details::{PropertyCellType, PropertyDetails};
 use crate::src::objects::slots::memset_tagged_slot_base;
 use crate::src::objects::smi::Smi;
-use crate::src::objects::tagged::{ReadOnly, Tagged, TaggedHeapObject, TaggedMaybeObject, TaggedObject, TaggedSmi};
+use crate::src::objects::tagged::{ReadOnly, Tagged, TaggedHeapObject, TaggedObject, TaggedSmi, TaggedUnion};
 use crate::src::objects::tagged_field::{TaggedField, TaggedMember};
+use crate::src::objects::tagged_impl::TaggedImpl;
+use crate::src::objects::union::MaybeObject;
 use crate::src::roots::roots::{ReadOnlyRoots, RootIndex, RootsTable, get_read_only_roots};
 
 // Has to be the last include (doesn't have include guards):
@@ -1197,7 +1200,7 @@ impl<Derived: Copy, const ENTRYSIZE: i32> OrderedHashTable<Derived, ENTRYSIZE> {
     ) -> MaybeDirectHandle<Derived>
     where
         Self: NumberOfElements + NumberOfDeletedElements + NumberOfBuckets,
-        Derived: Rehash_2<DirectHandle<Derived>, MaybeDirectHandle<Derived>>,
+        Derived: RehashOrderedHashSet<DirectHandle<Derived>, MaybeDirectHandle<Derived>>,
     {
         let nof = <Self as NumberOfElements>::number_of_elements(table.arrow().arrow().arrow() as *const Self);
         let nod =
@@ -1217,13 +1220,17 @@ impl<Derived: Copy, const ENTRYSIZE: i32> OrderedHashTable<Derived, ENTRYSIZE> {
         } else {
             capacity << 1
         };
-        <Derived as Rehash_2<DirectHandle<Derived>, MaybeDirectHandle<Derived>>>::rehash(isolate, table, new_capacity)
+        <Derived as RehashOrderedHashSet<DirectHandle<Derived>, MaybeDirectHandle<Derived>>>::rehash(
+            isolate,
+            table,
+            new_capacity,
+        )
     }
 
     pub unsafe fn ensure_capacity_for_adding(isolate: *mut Isolate, table: Handle<Derived>) -> MaybeHandle<Derived>
     where
         Self: NumberOfElements + NumberOfDeletedElements + NumberOfBuckets,
-        Derived: Rehash_2<Handle<Derived>, MaybeHandle<Derived>>,
+        Derived: RehashOrderedHashSet<Handle<Derived>, MaybeHandle<Derived>>,
     {
         let nof = <Self as NumberOfElements>::number_of_elements(table.arrow().arrow() as *const Self);
         let nod = <Self as NumberOfDeletedElements>::number_of_deleted_elements(table.arrow().arrow() as *const Self);
@@ -1242,7 +1249,7 @@ impl<Derived: Copy, const ENTRYSIZE: i32> OrderedHashTable<Derived, ENTRYSIZE> {
         } else {
             capacity << 1
         };
-        <Derived as Rehash_2<Handle<Derived>, MaybeHandle<Derived>>>::rehash(isolate, table, new_capacity)
+        <Derived as RehashOrderedHashSet<Handle<Derived>, MaybeHandle<Derived>>>::rehash(isolate, table, new_capacity)
     }
 
     /// Returns an OrderedHashTable (possibly |table|) that's shrunken
@@ -1250,28 +1257,32 @@ impl<Derived: Copy, const ENTRYSIZE: i32> OrderedHashTable<Derived, ENTRYSIZE> {
     pub unsafe fn shrink_direct_handle(isolate: *mut Isolate, table: DirectHandle<Derived>) -> DirectHandle<Derived>
     where
         Self: NumberOfElements + NumberOfBuckets,
-        Derived: Rehash_2<DirectHandle<Derived>, MaybeDirectHandle<Derived>>,
+        Derived: RehashOrderedHashSet<DirectHandle<Derived>, MaybeDirectHandle<Derived>>,
     {
         let nof = <Self as NumberOfElements>::number_of_elements(table.arrow().arrow().arrow() as *const Self);
         let capacity = Self::capacity(table.arrow().arrow().arrow() as *mut Self);
         if nof >= capacity >> 2 {
             return table;
         }
-        <Derived as Rehash_2<DirectHandle<Derived>, MaybeDirectHandle<Derived>>>::rehash(isolate, table, capacity / 2)
-            .to_handle_checked()
+        <Derived as RehashOrderedHashSet<DirectHandle<Derived>, MaybeDirectHandle<Derived>>>::rehash(
+            isolate,
+            table,
+            capacity / 2,
+        )
+        .to_handle_checked()
     }
 
     pub unsafe fn shrink(isolate: *mut Isolate, table: Handle<Derived>) -> Handle<Derived>
     where
         Self: NumberOfElements + NumberOfBuckets,
-        Derived: Rehash_2<Handle<Derived>, MaybeHandle<Derived>>,
+        Derived: RehashOrderedHashSet<Handle<Derived>, MaybeHandle<Derived>>,
     {
         let nof = <Self as NumberOfElements>::number_of_elements(table.arrow().arrow() as *const Self);
         let capacity = Self::capacity(table.arrow().arrow() as *mut Self);
         if nof >= capacity >> 2 {
             return table;
         }
-        <Derived as Rehash_2<Handle<Derived>, MaybeHandle<Derived>>>::rehash(isolate, table, capacity / 2)
+        <Derived as RehashOrderedHashSet<Handle<Derived>, MaybeHandle<Derived>>>::rehash(isolate, table, capacity / 2)
             .to_handle_checked()
     }
 
@@ -1328,9 +1339,9 @@ impl<Derived: Copy, const ENTRYSIZE: i32> OrderedHashTable<Derived, ENTRYSIZE> {
 
     pub unsafe fn rehash(isolate: *mut Isolate, table: DirectHandle<Derived>) -> MaybeDirectHandle<Derived>
     where
-        Self: Rehash<DirectHandle<Derived>, MaybeDirectHandle<Derived>> + NumberOfBuckets,
+        Self: RehashWithNewCapacity<DirectHandle<Derived>, MaybeDirectHandle<Derived>> + NumberOfBuckets,
     {
-        <Self as Rehash<DirectHandle<Derived>, MaybeDirectHandle<Derived>>>::rehash(
+        <Self as RehashWithNewCapacity<DirectHandle<Derived>, MaybeDirectHandle<Derived>>>::rehash(
             isolate,
             table,
             Self::capacity(table.arrow().arrow().arrow() as *mut Self),
@@ -1339,9 +1350,9 @@ impl<Derived: Copy, const ENTRYSIZE: i32> OrderedHashTable<Derived, ENTRYSIZE> {
 
     pub unsafe fn rehash_handle(isolate: *mut Isolate, table: Handle<Derived>) -> MaybeHandle<Derived>
     where
-        Self: Rehash<Handle<Derived>, MaybeHandle<Derived>> + NumberOfBuckets,
+        Self: RehashWithNewCapacity<Handle<Derived>, MaybeHandle<Derived>> + NumberOfBuckets,
     {
-        <Self as Rehash<Handle<Derived>, MaybeHandle<Derived>>>::rehash(
+        <Self as RehashWithNewCapacity<Handle<Derived>, MaybeHandle<Derived>>>::rehash(
             isolate,
             table,
             Self::capacity(table.arrow().arrow() as *mut Self),
@@ -1362,114 +1373,21 @@ pub const LOAD_FACTOR: i32 = 2;
 /// optimize that case.
 pub const CLEARED_TABLE_SENTINEL: i32 = -1;
 
-pub trait NumberOfElements: Sized {
-    unsafe fn number_of_elements(this: *const Self) -> i32;
-}
-
-impl NumberOfElements for OrderedHashTable<OrderedHashMap, 2> {
-    #[inline(always)]
-    unsafe fn number_of_elements(this: *const Self) -> i32 {
-        OrderedHashTable::<OrderedHashMap, 2>::number_of_elements(this)
-    }
-}
-
-impl NumberOfElements for OrderedHashTable<OrderedHashSet, 1> {
-    #[inline(always)]
-    unsafe fn number_of_elements(this: *const Self) -> i32 {
-        OrderedHashTable::<OrderedHashSet, 1>::number_of_elements(this)
-    }
-}
-
-impl NumberOfElements for OrderedHashTable<OrderedNameDictionary, 3> {
-    #[inline(always)]
-    unsafe fn number_of_elements(this: *const Self) -> i32 {
-        OrderedHashTable::<OrderedNameDictionary, 3>::number_of_elements(this)
-    }
-}
-
-pub trait NumberOfDeletedElements: Sized {
-    unsafe fn number_of_deleted_elements(this: *const Self) -> i32;
-}
-
-impl NumberOfDeletedElements for OrderedHashTable<OrderedHashMap, 2> {
-    #[inline(always)]
-    unsafe fn number_of_deleted_elements(this: *const Self) -> i32 {
-        OrderedHashTable::<OrderedHashMap, 2>::number_of_deleted_elements(this)
-    }
-}
-
-impl NumberOfDeletedElements for OrderedHashTable<OrderedHashSet, 1> {
-    #[inline(always)]
-    unsafe fn number_of_deleted_elements(this: *const Self) -> i32 {
-        OrderedHashTable::<OrderedHashSet, 1>::number_of_deleted_elements(this)
-    }
-}
-
-impl NumberOfDeletedElements for OrderedHashTable<OrderedNameDictionary, 3> {
-    #[inline(always)]
-    unsafe fn number_of_deleted_elements(this: *const Self) -> i32 {
-        OrderedHashTable::<OrderedNameDictionary, 3>::number_of_deleted_elements(this)
-    }
-}
-
-pub trait NumberOfBuckets: Sized {
-    unsafe fn number_of_buckets(this: *const Self) -> i32;
-}
-
-impl NumberOfBuckets for OrderedHashTable<OrderedHashMap, 2> {
-    #[inline(always)]
-    unsafe fn number_of_buckets(this: *const Self) -> i32 {
-        OrderedHashTable::<OrderedHashMap, 2>::number_of_buckets(this)
-    }
-}
-
-impl NumberOfBuckets for OrderedHashTable<OrderedHashSet, 1> {
-    #[inline(always)]
-    unsafe fn number_of_buckets(this: *const Self) -> i32 {
-        OrderedHashTable::<OrderedHashSet, 1>::number_of_buckets(this)
-    }
-}
-
-impl NumberOfBuckets for OrderedHashTable<OrderedNameDictionary, 3> {
-    #[inline(always)]
-    unsafe fn number_of_buckets(this: *const Self) -> i32 {
-        OrderedHashTable::<OrderedNameDictionary, 3>::number_of_buckets(this)
-    }
-}
-
-pub trait HashTableStartIndex: Sized {
-    unsafe fn hash_table_start_index() -> i32;
-}
-
-impl HashTableStartIndex for OrderedHashTable<OrderedHashMap, 2> {
-    #[inline(always)]
-    unsafe fn hash_table_start_index() -> i32 { OrderedHashTable::<OrderedHashMap, 2>::hash_table_start_index() }
-}
-
-impl HashTableStartIndex for OrderedHashTable<OrderedHashSet, 1> {
-    #[inline(always)]
-    unsafe fn hash_table_start_index() -> i32 { OrderedHashTable::<OrderedHashSet, 1>::hash_table_start_index() }
-}
-
-impl HashTableStartIndex for OrderedHashTable<OrderedNameDictionary, 3> {
-    #[inline(always)]
-    unsafe fn hash_table_start_index() -> i32 { OrderedHashTable::<OrderedNameDictionary, 3>::hash_table_start_index() }
-}
-
-pub trait NumberOfElementsOffset: Sized {
-    unsafe fn number_of_elements_offset() -> i32;
-}
-
-impl NumberOfElementsOffset for OrderedHashTable<OrderedHashMap, 2> {
-    #[inline(always)]
-    unsafe fn number_of_elements_offset() -> i32 { OrderedHashTable::<OrderedHashMap, 2>::number_of_elements_offset() }
-}
-
+rt::forward!(OrderedHashTable<OrderedHashMap, 2> as NumberOfElements: number_of_elements(this: *const Self) -> i32 = OrderedHashTable::<OrderedHashMap, 2>::number_of_elements);
+rt::forward!(OrderedHashTable<OrderedHashSet, 1> as NumberOfElements: number_of_elements(this: *const Self) -> i32 = OrderedHashTable::<OrderedHashSet, 1>::number_of_elements);
+rt::forward!(OrderedHashTable<OrderedNameDictionary, 3> as NumberOfElements: number_of_elements(this: *const Self) -> i32 = OrderedHashTable::<OrderedNameDictionary, 3>::number_of_elements);
+rt::forward!(OrderedHashTable<OrderedHashMap, 2> as NumberOfDeletedElements: number_of_deleted_elements(this: *const Self) -> i32 = OrderedHashTable::<OrderedHashMap, 2>::number_of_deleted_elements);
+rt::forward!(OrderedHashTable<OrderedHashSet, 1> as NumberOfDeletedElements: number_of_deleted_elements(this: *const Self) -> i32 = OrderedHashTable::<OrderedHashSet, 1>::number_of_deleted_elements);
+rt::forward!(OrderedHashTable<OrderedNameDictionary, 3> as NumberOfDeletedElements: number_of_deleted_elements(this: *const Self) -> i32 = OrderedHashTable::<OrderedNameDictionary, 3>::number_of_deleted_elements);
+rt::forward!(OrderedHashTable<OrderedHashMap, 2> as NumberOfBuckets: number_of_buckets(this: *const Self) -> i32 = OrderedHashTable::<OrderedHashMap, 2>::number_of_buckets);
+rt::forward!(OrderedHashTable<OrderedHashSet, 1> as NumberOfBuckets: number_of_buckets(this: *const Self) -> i32 = OrderedHashTable::<OrderedHashSet, 1>::number_of_buckets);
+rt::forward!(OrderedHashTable<OrderedNameDictionary, 3> as NumberOfBuckets: number_of_buckets(this: *const Self) -> i32 = OrderedHashTable::<OrderedNameDictionary, 3>::number_of_buckets);
+rt::forward!(OrderedHashTable<OrderedHashMap, 2> as HashTableStartIndex: hash_table_start_index() -> i32 = OrderedHashTable::<OrderedHashMap, 2>::hash_table_start_index);
+rt::forward!(OrderedHashTable<OrderedHashSet, 1> as HashTableStartIndex: hash_table_start_index() -> i32 = OrderedHashTable::<OrderedHashSet, 1>::hash_table_start_index);
+rt::forward!(OrderedHashTable<OrderedNameDictionary, 3> as HashTableStartIndex: hash_table_start_index() -> i32 = OrderedHashTable::<OrderedNameDictionary, 3>::hash_table_start_index);
+rt::forward!(OrderedHashTable<OrderedHashMap, 2> as NumberOfElementsOffset: number_of_elements_offset() -> i32 = OrderedHashTable::<OrderedHashMap, 2>::number_of_elements_offset);
 #[cfg(feature = "builtins")]
-impl NumberOfElementsOffset for OrderedHashTable<OrderedHashSet, 1> {
-    #[inline(always)]
-    unsafe fn number_of_elements_offset() -> i32 { OrderedHashTable::<OrderedHashSet, 1>::number_of_elements_offset() }
-}
+rt::forward!(OrderedHashTable<OrderedHashSet, 1> as NumberOfElementsOffset: number_of_elements_offset() -> i32 = OrderedHashTable::<OrderedHashSet, 1>::number_of_elements_offset);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1802,11 +1720,7 @@ impl<Derived: Copy> SmallOrderedHashTableImpl<Derived> {
             SmallOrderedHashTable::NOT_FOUND as i32,
             num_buckets.wrapping_add(num_chains) as usize,
         );
-        memset_tagged_slot_base::<CompressedObjectSlot>(
-            HeapObject::raw_field(&raw const (*this).base.base, Self::data_table_start_offset()).base,
-            TaggedMaybeObject::from_tagged_read_only::<TheHole>(ReadOnlyRoots::from_isolate(isolate).the_hole_value()),
-            capacity.wrapping_mul(N) as usize,
-        );
+        memset_tagged_slot_base::<CompressedObjectSlot>(HeapObject::raw_field(&raw const (*this).base.base, Self::data_table_start_offset()).base, TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_read_only::<TheHole>(ReadOnlyRoots::from_isolate(isolate).the_hole_value()), capacity.wrapping_mul(N) as usize);
     }
 
     /// Returns a true if the OrderedHashTable contains the key
@@ -1905,14 +1819,14 @@ impl<Derived: Copy> SmallOrderedHashTableImpl<Derived> {
     pub unsafe fn shrink(isolate: *mut Isolate, table: Handle<Derived>) -> Handle<Derived>
     where
         Self: NumberOfElements_2 + NumberOfBuckets_2,
-        Derived: Rehash_3,
+        Derived: RehashSmallOrderedHashSet,
     {
         let nof = <Self as NumberOfElements_2>::number_of_elements(table.arrow().arrow() as *const Self);
         let capacity = Self::capacity(table.arrow().arrow() as *const Self);
         if nof >= capacity >> 2 {
             return table;
         }
-        <Derived as Rehash_3>::rehash(isolate, table, capacity / 2)
+        <Derived as RehashSmallOrderedHashSet>::rehash(isolate, table, capacity / 2)
     }
 
     /// Returns an SmallOrderedHashTable (possibly |table|) with enough
@@ -1921,7 +1835,7 @@ impl<Derived: Copy> SmallOrderedHashTableImpl<Derived> {
     pub unsafe fn grow(isolate: *mut Isolate, table: Handle<Derived>) -> MaybeHandle<Derived>
     where
         Self: NumberOfBuckets_2 + NumberOfDeletedElements_2,
-        Derived: Rehash_3,
+        Derived: RehashSmallOrderedHashSet,
     {
         let capacity = Self::capacity(table.arrow().arrow() as *const Self);
         let mut new_capacity = capacity;
@@ -1942,7 +1856,11 @@ impl<Derived: Copy> SmallOrderedHashTableImpl<Derived> {
                 return MaybeHandle::new();
             }
         }
-        MaybeHandle::from_handle::<Derived>(<Derived as Rehash_3>::rehash(isolate, table, new_capacity))
+        MaybeHandle::from_handle::<Derived>(<Derived as RehashSmallOrderedHashSet>::rehash(
+            isolate,
+            table,
+            new_capacity,
+        ))
     }
 
     pub unsafe fn find_entry_2<const N: i32>(this: *mut Self, isolate: *mut Isolate, key: TaggedObject) -> InternalIndex
@@ -2087,11 +2005,7 @@ impl SmallOrderedHashTableImpl<SmallOrderedHashSet> {
             SmallOrderedHashTable::NOT_FOUND as i32,
             num_buckets.wrapping_add(num_chains) as usize,
         );
-        memset_tagged_slot_base::<CompressedObjectSlot>(
-            HeapObject::raw_field(&raw const (*this).base.base, Self::data_table_start_offset()).base,
-            TaggedMaybeObject::from_tagged_read_only::<TheHole>(ReadOnlyRoots::from_isolate(isolate).the_hole_value()),
-            (capacity * SmallOrderedHashSet::ENTRY_SIZE) as usize,
-        );
+        memset_tagged_slot_base::<CompressedObjectSlot>(HeapObject::raw_field(&raw const (*this).base.base, Self::data_table_start_offset()).base, TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_read_only::<TheHole>(ReadOnlyRoots::from_isolate(isolate).the_hole_value()), (capacity * SmallOrderedHashSet::ENTRY_SIZE) as usize);
     }
 }
 
@@ -2172,237 +2086,40 @@ impl SmallOrderedHashTableImpl<SmallOrderedNameDictionary> {
     }
 }
 
-pub trait NumberOfElements_2: Sized {
-    unsafe fn number_of_elements(this: *const Self) -> i32;
-}
-
-impl NumberOfElements_2 for SmallOrderedHashTableImpl<SmallOrderedHashMap> {
-    #[inline(always)]
-    unsafe fn number_of_elements(this: *const Self) -> i32 {
-        SmallOrderedHashTableImpl::<SmallOrderedHashMap>::number_of_elements(this)
-    }
-}
-
-impl NumberOfElements_2 for SmallOrderedHashTableImpl<SmallOrderedHashSet> {
-    #[inline(always)]
-    unsafe fn number_of_elements(this: *const Self) -> i32 {
-        SmallOrderedHashTableImpl::<SmallOrderedHashSet>::number_of_elements(this)
-    }
-}
-
-impl NumberOfElements_2 for SmallOrderedHashTableImpl<SmallOrderedNameDictionary> {
-    #[inline(always)]
-    unsafe fn number_of_elements(this: *const Self) -> i32 {
-        SmallOrderedHashTableImpl::<SmallOrderedNameDictionary>::number_of_elements(this)
-    }
-}
-
-pub trait NumberOfDeletedElements_2: Sized {
-    unsafe fn number_of_deleted_elements(this: *const Self) -> i32;
-}
-
-impl NumberOfDeletedElements_2 for SmallOrderedHashTableImpl<SmallOrderedHashMap> {
-    #[inline(always)]
-    unsafe fn number_of_deleted_elements(this: *const Self) -> i32 {
-        SmallOrderedHashTableImpl::<SmallOrderedHashMap>::number_of_deleted_elements(this)
-    }
-}
-
-impl NumberOfDeletedElements_2 for SmallOrderedHashTableImpl<SmallOrderedHashSet> {
-    #[inline(always)]
-    unsafe fn number_of_deleted_elements(this: *const Self) -> i32 {
-        SmallOrderedHashTableImpl::<SmallOrderedHashSet>::number_of_deleted_elements(this)
-    }
-}
-
-impl NumberOfDeletedElements_2 for SmallOrderedHashTableImpl<SmallOrderedNameDictionary> {
-    #[inline(always)]
-    unsafe fn number_of_deleted_elements(this: *const Self) -> i32 {
-        SmallOrderedHashTableImpl::<SmallOrderedNameDictionary>::number_of_deleted_elements(this)
-    }
+pub trait DataTableSizeFor: Sized {
+    unsafe fn data_table_size_for(capacity: i32) -> i32;
 }
 
 pub trait NumberOfBuckets_2: Sized {
     unsafe fn number_of_buckets(this: *const Self) -> i32;
 }
 
-impl NumberOfBuckets_2 for SmallOrderedHashTableImpl<SmallOrderedHashMap> {
-    #[inline(always)]
-    unsafe fn number_of_buckets(this: *const Self) -> i32 {
-        SmallOrderedHashTableImpl::<SmallOrderedHashMap>::number_of_buckets(this)
-    }
-}
-
-impl NumberOfBuckets_2 for SmallOrderedHashTableImpl<SmallOrderedHashSet> {
-    #[inline(always)]
-    unsafe fn number_of_buckets(this: *const Self) -> i32 {
-        SmallOrderedHashTableImpl::<SmallOrderedHashSet>::number_of_buckets(this)
-    }
-}
-
-impl NumberOfBuckets_2 for SmallOrderedHashTableImpl<SmallOrderedNameDictionary> {
-    #[inline(always)]
-    unsafe fn number_of_buckets(this: *const Self) -> i32 {
-        SmallOrderedHashTableImpl::<SmallOrderedNameDictionary>::number_of_buckets(this)
-    }
-}
-
-pub trait SetNumberOfBuckets: Sized {
-    unsafe fn set_number_of_buckets(this: *mut Self, num: i32);
-}
-
-impl SetNumberOfBuckets for SmallOrderedHashTableImpl<SmallOrderedHashMap> {
-    #[inline(always)]
-    unsafe fn set_number_of_buckets(this: *mut Self, num: i32) {
-        SmallOrderedHashTableImpl::<SmallOrderedHashMap>::set_number_of_buckets(this, num)
-    }
-}
-
-impl SetNumberOfBuckets for SmallOrderedHashTableImpl<SmallOrderedNameDictionary> {
-    #[inline(always)]
-    unsafe fn set_number_of_buckets(this: *mut Self, num: i32) {
-        SmallOrderedHashTableImpl::<SmallOrderedNameDictionary>::set_number_of_buckets(this, num)
-    }
-}
-
-pub trait SetNumberOfElements: Sized {
-    unsafe fn set_number_of_elements(this: *mut Self, num: i32);
-}
-
-impl SetNumberOfElements for SmallOrderedHashTableImpl<SmallOrderedHashMap> {
-    #[inline(always)]
-    unsafe fn set_number_of_elements(this: *mut Self, num: i32) {
-        SmallOrderedHashTableImpl::<SmallOrderedHashMap>::set_number_of_elements(this, num)
-    }
-}
-
-impl SetNumberOfElements for SmallOrderedHashTableImpl<SmallOrderedHashSet> {
-    #[inline(always)]
-    unsafe fn set_number_of_elements(this: *mut Self, num: i32) {
-        SmallOrderedHashTableImpl::<SmallOrderedHashSet>::set_number_of_elements(this, num)
-    }
-}
-
-impl SetNumberOfElements for SmallOrderedHashTableImpl<SmallOrderedNameDictionary> {
-    #[inline(always)]
-    unsafe fn set_number_of_elements(this: *mut Self, num: i32) {
-        SmallOrderedHashTableImpl::<SmallOrderedNameDictionary>::set_number_of_elements(this, num)
-    }
-}
-
-pub trait SetNumberOfDeletedElements: Sized {
-    unsafe fn set_number_of_deleted_elements(this: *mut Self, num: i32);
-}
-
-impl SetNumberOfDeletedElements for SmallOrderedHashTableImpl<SmallOrderedHashMap> {
-    #[inline(always)]
-    unsafe fn set_number_of_deleted_elements(this: *mut Self, num: i32) {
-        SmallOrderedHashTableImpl::<SmallOrderedHashMap>::set_number_of_deleted_elements(this, num)
-    }
-}
-
-impl SetNumberOfDeletedElements for SmallOrderedHashTableImpl<SmallOrderedHashSet> {
-    #[inline(always)]
-    unsafe fn set_number_of_deleted_elements(this: *mut Self, num: i32) {
-        SmallOrderedHashTableImpl::<SmallOrderedHashSet>::set_number_of_deleted_elements(this, num)
-    }
-}
-
-impl SetNumberOfDeletedElements for SmallOrderedHashTableImpl<SmallOrderedNameDictionary> {
-    #[inline(always)]
-    unsafe fn set_number_of_deleted_elements(this: *mut Self, num: i32) {
-        SmallOrderedHashTableImpl::<SmallOrderedNameDictionary>::set_number_of_deleted_elements(this, num)
-    }
-}
-
-pub trait PaddingOffset: Sized {
-    unsafe fn padding_offset() -> i32;
-}
-
-impl PaddingOffset for SmallOrderedHashTableImpl<SmallOrderedHashMap> {
-    #[inline(always)]
-    unsafe fn padding_offset() -> i32 {
-        SmallOrderedHashTableImpl::<SmallOrderedHashMap>::padding_offset::<{ SmallOrderedHashMap::PREFIX_SIZE }>()
-    }
-}
-
-impl PaddingOffset for SmallOrderedHashTableImpl<SmallOrderedHashSet> {
-    #[inline(always)]
-    unsafe fn padding_offset() -> i32 {
-        SmallOrderedHashTableImpl::<SmallOrderedHashSet>::padding_offset::<{ SmallOrderedHashSet::PREFIX_SIZE }>()
-    }
-}
-
-impl PaddingOffset for SmallOrderedHashTableImpl<SmallOrderedNameDictionary> {
-    #[inline(always)]
-    unsafe fn padding_offset() -> i32 {
-        SmallOrderedHashTableImpl::<SmallOrderedNameDictionary>::padding_offset_small_ordered_name_dictionary()
-    }
-}
-
-pub trait DataTableSizeFor: Sized {
-    unsafe fn data_table_size_for(capacity: i32) -> i32;
-}
-
-impl DataTableSizeFor for SmallOrderedHashTableImpl<SmallOrderedHashMap> {
-    #[inline(always)]
-    unsafe fn data_table_size_for(capacity: i32) -> i32 {
-        SmallOrderedHashTableImpl::<SmallOrderedHashMap>::data_table_size_for::<{ SmallOrderedHashMap::ENTRY_SIZE }>(
-            capacity,
-        )
-    }
-}
-
-impl DataTableSizeFor for SmallOrderedHashTableImpl<SmallOrderedNameDictionary> {
-    #[inline(always)]
-    unsafe fn data_table_size_for(capacity: i32) -> i32 {
-        SmallOrderedHashTableImpl::<SmallOrderedNameDictionary>::data_table_size_for::<
-            { SmallOrderedNameDictionary::ENTRY_SIZE },
-        >(capacity)
-    }
-}
-
-impl DataTableSizeFor for SmallOrderedHashTableImpl<SmallOrderedHashSet> {
-    #[inline(always)]
-    unsafe fn data_table_size_for(capacity: i32) -> i32 {
-        SmallOrderedHashTableImpl::<SmallOrderedHashSet>::data_table_size_for_small_ordered_hash_set(capacity)
-    }
-}
-
-pub trait GetDataEntryOffset: Sized {
-    unsafe fn get_data_entry_offset(this: *const Self, entry: i32, relative_index: i32) -> i32;
-}
-
-impl GetDataEntryOffset for SmallOrderedHashTableImpl<SmallOrderedHashMap> {
-    #[inline(always)]
-    unsafe fn get_data_entry_offset(this: *const Self, entry: i32, relative_index: i32) -> i32 {
-        SmallOrderedHashTableImpl::<SmallOrderedHashMap>::get_data_entry_offset::<{ SmallOrderedHashMap::ENTRY_SIZE }>(
-            this,
-            entry,
-            relative_index,
-        )
-    }
-}
-
-impl GetDataEntryOffset for SmallOrderedHashTableImpl<SmallOrderedNameDictionary> {
-    #[inline(always)]
-    unsafe fn get_data_entry_offset(this: *const Self, entry: i32, relative_index: i32) -> i32 {
-        SmallOrderedHashTableImpl::<SmallOrderedNameDictionary>::get_data_entry_offset::<
-            { SmallOrderedNameDictionary::ENTRY_SIZE },
-        >(this, entry, relative_index)
-    }
-}
-
-impl GetDataEntryOffset for SmallOrderedHashTableImpl<SmallOrderedHashSet> {
-    #[inline(always)]
-    unsafe fn get_data_entry_offset(this: *const Self, entry: i32, relative_index: i32) -> i32 {
-        SmallOrderedHashTableImpl::<SmallOrderedHashSet>::get_data_entry_offset_small_ordered_hash_set(
-            this,
-            entry,
-            relative_index,
-        )
-    }
-}
+rt::forward!(SmallOrderedHashTableImpl<SmallOrderedHashMap> as NumberOfElements_2: number_of_elements(this: *const Self) -> i32 = SmallOrderedHashTableImpl::<SmallOrderedHashMap>::number_of_elements);
+rt::forward!(SmallOrderedHashTableImpl<SmallOrderedHashSet> as NumberOfElements_2: number_of_elements(this: *const Self) -> i32 = SmallOrderedHashTableImpl::<SmallOrderedHashSet>::number_of_elements);
+rt::forward!(SmallOrderedHashTableImpl<SmallOrderedNameDictionary> as NumberOfElements_2: number_of_elements(this: *const Self) -> i32 = SmallOrderedHashTableImpl::<SmallOrderedNameDictionary>::number_of_elements);
+rt::forward!(SmallOrderedHashTableImpl<SmallOrderedHashMap> as NumberOfDeletedElements_2: number_of_deleted_elements(this: *const Self) -> i32 = SmallOrderedHashTableImpl::<SmallOrderedHashMap>::number_of_deleted_elements);
+rt::forward!(SmallOrderedHashTableImpl<SmallOrderedHashSet> as NumberOfDeletedElements_2: number_of_deleted_elements(this: *const Self) -> i32 = SmallOrderedHashTableImpl::<SmallOrderedHashSet>::number_of_deleted_elements);
+rt::forward!(SmallOrderedHashTableImpl<SmallOrderedNameDictionary> as NumberOfDeletedElements_2: number_of_deleted_elements(this: *const Self) -> i32 = SmallOrderedHashTableImpl::<SmallOrderedNameDictionary>::number_of_deleted_elements);
+rt::forward!(SmallOrderedHashTableImpl<SmallOrderedHashMap> as NumberOfBuckets_2: number_of_buckets(this: *const Self) -> i32 = SmallOrderedHashTableImpl::<SmallOrderedHashMap>::number_of_buckets);
+rt::forward!(SmallOrderedHashTableImpl<SmallOrderedHashSet> as NumberOfBuckets_2: number_of_buckets(this: *const Self) -> i32 = SmallOrderedHashTableImpl::<SmallOrderedHashSet>::number_of_buckets);
+rt::forward!(SmallOrderedHashTableImpl<SmallOrderedNameDictionary> as NumberOfBuckets_2: number_of_buckets(this: *const Self) -> i32 = SmallOrderedHashTableImpl::<SmallOrderedNameDictionary>::number_of_buckets);
+rt::forward!(SmallOrderedHashTableImpl<SmallOrderedHashMap> as SetNumberOfBuckets: set_number_of_buckets(this: *mut Self, num: i32) = SmallOrderedHashTableImpl::<SmallOrderedHashMap>::set_number_of_buckets);
+rt::forward!(SmallOrderedHashTableImpl<SmallOrderedNameDictionary> as SetNumberOfBuckets: set_number_of_buckets(this: *mut Self, num: i32) = SmallOrderedHashTableImpl::<SmallOrderedNameDictionary>::set_number_of_buckets);
+rt::forward!(SmallOrderedHashTableImpl<SmallOrderedHashMap> as SetNumberOfElements: set_number_of_elements(this: *mut Self, num: i32) = SmallOrderedHashTableImpl::<SmallOrderedHashMap>::set_number_of_elements);
+rt::forward!(SmallOrderedHashTableImpl<SmallOrderedHashSet> as SetNumberOfElements: set_number_of_elements(this: *mut Self, num: i32) = SmallOrderedHashTableImpl::<SmallOrderedHashSet>::set_number_of_elements);
+rt::forward!(SmallOrderedHashTableImpl<SmallOrderedNameDictionary> as SetNumberOfElements: set_number_of_elements(this: *mut Self, num: i32) = SmallOrderedHashTableImpl::<SmallOrderedNameDictionary>::set_number_of_elements);
+rt::forward!(SmallOrderedHashTableImpl<SmallOrderedHashMap> as SetNumberOfDeletedElements: set_number_of_deleted_elements(this: *mut Self, num: i32) = SmallOrderedHashTableImpl::<SmallOrderedHashMap>::set_number_of_deleted_elements);
+rt::forward!(SmallOrderedHashTableImpl<SmallOrderedHashSet> as SetNumberOfDeletedElements: set_number_of_deleted_elements(this: *mut Self, num: i32) = SmallOrderedHashTableImpl::<SmallOrderedHashSet>::set_number_of_deleted_elements);
+rt::forward!(SmallOrderedHashTableImpl<SmallOrderedNameDictionary> as SetNumberOfDeletedElements: set_number_of_deleted_elements(this: *mut Self, num: i32) = SmallOrderedHashTableImpl::<SmallOrderedNameDictionary>::set_number_of_deleted_elements);
+rt::forward!(SmallOrderedHashTableImpl<SmallOrderedHashMap> as PaddingOffset: padding_offset() -> i32 = Self::padding_offset::<{ SmallOrderedHashMap::PREFIX_SIZE }>);
+rt::forward!(SmallOrderedHashTableImpl<SmallOrderedHashSet> as PaddingOffset: padding_offset() -> i32 = Self::padding_offset::<{ SmallOrderedHashSet::PREFIX_SIZE }>);
+rt::forward!(SmallOrderedHashTableImpl<SmallOrderedNameDictionary> as PaddingOffset: padding_offset() -> i32 = SmallOrderedHashTableImpl::<SmallOrderedNameDictionary>::padding_offset_small_ordered_name_dictionary);
+rt::forward!(SmallOrderedHashTableImpl<SmallOrderedHashMap> as DataTableSizeFor: data_table_size_for(capacity: i32) -> i32 = Self::data_table_size_for::<{ SmallOrderedHashMap::ENTRY_SIZE }>);
+rt::forward!(SmallOrderedHashTableImpl<SmallOrderedNameDictionary> as DataTableSizeFor: data_table_size_for(capacity: i32) -> i32 = Self::data_table_size_for::<{ SmallOrderedNameDictionary::ENTRY_SIZE }>);
+rt::forward!(SmallOrderedHashTableImpl<SmallOrderedHashSet> as DataTableSizeFor: data_table_size_for(capacity: i32) -> i32 = SmallOrderedHashTableImpl::<SmallOrderedHashSet>::data_table_size_for_small_ordered_hash_set);
+rt::forward!(SmallOrderedHashTableImpl<SmallOrderedHashMap> as GetDataEntryOffset: get_data_entry_offset(this: *const Self, entry: i32, relative_index: i32) -> i32 = Self::get_data_entry_offset::<{ SmallOrderedHashMap::ENTRY_SIZE }>);
+rt::forward!(SmallOrderedHashTableImpl<SmallOrderedNameDictionary> as GetDataEntryOffset: get_data_entry_offset(this: *const Self, entry: i32, relative_index: i32) -> i32 = Self::get_data_entry_offset::<{ SmallOrderedNameDictionary::ENTRY_SIZE }>);
+rt::forward!(SmallOrderedHashTableImpl<SmallOrderedHashSet> as GetDataEntryOffset: get_data_entry_offset(this: *const Self, entry: i32, relative_index: i32) -> i32 = SmallOrderedHashTableImpl::<SmallOrderedHashSet>::get_data_entry_offset_small_ordered_hash_set);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -2522,8 +2239,8 @@ impl SmallOrderedNameDictionary {
     pub const PREFIX_SIZE: i32 = 1;
 }
 
-pub trait GetMap: Sized {
-    unsafe fn get_map(roots: *mut RootsTable) -> Handle<Map>;
+pub trait GetDataEntryOffset: Sized {
+    unsafe fn get_data_entry_offset(this: *const Self, entry: i32, relative_index: i32) -> i32;
 }
 
 impl OrderedHashSet {
@@ -2533,10 +2250,7 @@ impl OrderedHashSet {
     }
 }
 
-impl GetMap for OrderedHashSet {
-    #[inline(always)]
-    unsafe fn get_map(roots: *mut RootsTable) -> Handle<Map> { OrderedHashSet::get_map(roots) }
-}
+rt::forward!(OrderedHashSet as GetMap: get_map(roots: *mut RootsTable) -> Handle<Map> = Self::get_map);
 
 impl OrderedHashMap {
     #[inline]
@@ -2545,10 +2259,7 @@ impl OrderedHashMap {
     }
 }
 
-impl GetMap for OrderedHashMap {
-    #[inline(always)]
-    unsafe fn get_map(roots: *mut RootsTable) -> Handle<Map> { OrderedHashMap::get_map(roots) }
-}
+rt::forward!(OrderedHashMap as GetMap: get_map(roots: *mut RootsTable) -> Handle<Map> = Self::get_map);
 
 impl OrderedNameDictionary {
     #[inline]
@@ -2557,10 +2268,7 @@ impl OrderedNameDictionary {
     }
 }
 
-impl GetMap for OrderedNameDictionary {
-    #[inline(always)]
-    unsafe fn get_map(roots: *mut RootsTable) -> Handle<Map> { OrderedNameDictionary::get_map(roots) }
-}
+rt::forward!(OrderedNameDictionary as GetMap: get_map(roots: *mut RootsTable) -> Handle<Map> = Self::get_map);
 
 impl OrderedHashMap {
     #[inline]
@@ -2697,19 +2405,12 @@ impl OrderedHashMap {
     pub unsafe fn is(table: DirectHandle<HeapObject>) -> bool { is_ordered_hash_map(table.deref_heap_object()) }
 }
 
-pub trait Is: Sized {
-    unsafe fn is(table: DirectHandle<HeapObject>) -> bool;
-}
-
 impl SmallOrderedHashSet {
     #[inline]
     pub unsafe fn is(table: DirectHandle<HeapObject>) -> bool { is_small_ordered_hash_set(table.deref_heap_object()) }
 }
 
-impl Is for SmallOrderedHashSet {
-    #[inline(always)]
-    unsafe fn is(table: DirectHandle<HeapObject>) -> bool { SmallOrderedHashSet::is(table) }
-}
+rt::forward!(SmallOrderedHashSet as Is: is(table: DirectHandle<HeapObject>) -> bool = Self::is);
 
 impl SmallOrderedNameDictionary {
     #[inline]
@@ -2718,20 +2419,14 @@ impl SmallOrderedNameDictionary {
     }
 }
 
-impl Is for SmallOrderedNameDictionary {
-    #[inline(always)]
-    unsafe fn is(table: DirectHandle<HeapObject>) -> bool { SmallOrderedNameDictionary::is(table) }
-}
+rt::forward!(SmallOrderedNameDictionary as Is: is(table: DirectHandle<HeapObject>) -> bool = Self::is);
 
 impl SmallOrderedHashMap {
     #[inline]
     pub unsafe fn is(table: DirectHandle<HeapObject>) -> bool { is_small_ordered_hash_map(table.deref_heap_object()) }
 }
 
-impl Is for SmallOrderedHashMap {
-    #[inline(always)]
-    unsafe fn is(table: DirectHandle<HeapObject>) -> bool { SmallOrderedHashMap::is(table) }
-}
+rt::forward!(SmallOrderedHashMap as Is: is(table: DirectHandle<HeapObject>) -> bool = Self::is);
 
 impl<Derived: Copy, TableType: Copy> OrderedHashTableIterator<Derived, TableType> {
     /// Returns the current key of the iterator. This should only be called when
@@ -2869,23 +2564,28 @@ impl OrderedNameDictionary {
     }
 }
 
-pub trait HasKey<Derived>: Sized {
-    unsafe fn has_key(isolate: *mut Isolate, table: Tagged<Derived>, key: TaggedObject) -> bool;
+pub trait GetMap: Sized {
+    unsafe fn get_map(roots: *mut RootsTable) -> Handle<Map>;
 }
 
-impl HasKey<OrderedHashMap> for OrderedHashTable<OrderedHashMap, 2> {
-    #[inline(always)]
-    unsafe fn has_key(isolate: *mut Isolate, table: Tagged<OrderedHashMap>, key: TaggedObject) -> bool {
-        OrderedHashTable::<OrderedHashMap, 2>::has_key(isolate, table, key)
-    }
+pub trait RehashOrderedHashSet<T, U>: Sized {
+    unsafe fn rehash(isolate: *mut Isolate, table: T, new_capacity: i32) -> U;
 }
 
-impl HasKey<OrderedHashSet> for OrderedHashTable<OrderedHashSet, 1> {
-    #[inline(always)]
-    unsafe fn has_key(isolate: *mut Isolate, table: Tagged<OrderedHashSet>, key: TaggedObject) -> bool {
-        OrderedHashTable::<OrderedHashSet, 1>::has_key(isolate, table, key)
-    }
+pub trait NumberOfElements: Sized {
+    unsafe fn number_of_elements(this: *const Self) -> i32;
 }
+
+pub trait NumberOfDeletedElements: Sized {
+    unsafe fn number_of_deleted_elements(this: *const Self) -> i32;
+}
+
+pub trait NumberOfBuckets: Sized {
+    unsafe fn number_of_buckets(this: *const Self) -> i32;
+}
+
+rt::forward!(OrderedHashTable<OrderedHashMap, 2> as HasKeyWithTable<OrderedHashMap>: has_key(isolate: *mut Isolate, table: Tagged<OrderedHashMap>, key: TaggedObject) -> bool = OrderedHashTable::<OrderedHashMap, 2>::has_key);
+rt::forward!(OrderedHashTable<OrderedHashSet, 1> as HasKeyWithTable<OrderedHashSet>: has_key(isolate: *mut Isolate, table: Tagged<OrderedHashSet>, key: TaggedObject) -> bool = OrderedHashTable::<OrderedHashSet, 1>::has_key);
 
 impl OrderedHashSet {
     pub unsafe fn add_direct_handle(
@@ -3085,38 +2785,26 @@ impl OrderedHashSet {
         }
         FixedArray::right_trim_or_empty_handle(isolate, result, length)
     }
-}
 
-pub trait GetEmpty: Sized {
-    unsafe fn get_empty(ro_roots: ReadOnlyRoots) -> TaggedHeapObject;
-}
-
-impl OrderedHashSet {
     pub unsafe fn get_empty(ro_roots: ReadOnlyRoots) -> TaggedHeapObject { ro_roots.empty_ordered_hash_set().base.base }
 }
 
-impl GetEmpty for OrderedHashSet {
-    #[inline(always)]
-    unsafe fn get_empty(ro_roots: ReadOnlyRoots) -> TaggedHeapObject { OrderedHashSet::get_empty(ro_roots) }
-}
+rt::forward!(OrderedHashSet as GetEmpty: get_empty(ro_roots: ReadOnlyRoots) -> TaggedHeapObject = Self::get_empty);
 
 impl OrderedHashMap {
     pub unsafe fn get_empty(ro_roots: ReadOnlyRoots) -> TaggedHeapObject { ro_roots.empty_ordered_hash_map().base.base }
 }
 
-impl GetEmpty for OrderedHashMap {
-    #[inline(always)]
-    unsafe fn get_empty(ro_roots: ReadOnlyRoots) -> TaggedHeapObject { OrderedHashMap::get_empty(ro_roots) }
+rt::forward!(OrderedHashMap as GetEmpty: get_empty(ro_roots: ReadOnlyRoots) -> TaggedHeapObject = Self::get_empty);
+
+pub trait RehashWithNewCapacity<T, U>: Sized {
+    unsafe fn rehash(isolate: *mut Isolate, table: T, new_capacity: i32) -> U;
 }
 
-pub trait Rehash_4<T, U>: Sized {
-    unsafe fn rehash(isolate: *mut Isolate, table: T) -> U;
-}
-
-impl<Derived: Copy, const ENTRYSIZE: i32> Rehash_4<DirectHandle<Derived>, MaybeDirectHandle<Derived>>
+impl<Derived: Copy, const ENTRYSIZE: i32> Rehash<DirectHandle<Derived>, MaybeDirectHandle<Derived>>
     for OrderedHashTable<Derived, ENTRYSIZE>
 where
-    Self: Rehash<DirectHandle<Derived>, MaybeDirectHandle<Derived>> + NumberOfBuckets,
+    Self: RehashWithNewCapacity<DirectHandle<Derived>, MaybeDirectHandle<Derived>> + NumberOfBuckets,
 {
     #[inline(always)]
     unsafe fn rehash(isolate: *mut Isolate, table: DirectHandle<Derived>) -> MaybeDirectHandle<Derived> {
@@ -3124,10 +2812,10 @@ where
     }
 }
 
-impl<Derived: Copy, const ENTRYSIZE: i32> Rehash_4<Handle<Derived>, MaybeHandle<Derived>>
+impl<Derived: Copy, const ENTRYSIZE: i32> Rehash<Handle<Derived>, MaybeHandle<Derived>>
     for OrderedHashTable<Derived, ENTRYSIZE>
 where
-    Self: Rehash<Handle<Derived>, MaybeHandle<Derived>> + NumberOfBuckets,
+    Self: RehashWithNewCapacity<Handle<Derived>, MaybeHandle<Derived>> + NumberOfBuckets,
 {
     #[inline(always)]
     unsafe fn rehash(isolate: *mut Isolate, table: Handle<Derived>) -> MaybeHandle<Derived> {
@@ -3135,93 +2823,34 @@ where
     }
 }
 
+rt::forward!(OrderedHashTable<OrderedHashMap, 2> as RehashWithNewCapacity<DirectHandle<OrderedHashMap>, MaybeDirectHandle<OrderedHashMap>>: rehash(isolate: *mut Isolate, table: DirectHandle<OrderedHashMap>, new_capacity: i32) -> MaybeDirectHandle<OrderedHashMap> = OrderedHashTable::<OrderedHashMap, 2>::rehash_with_new_capacity_ordered_hash_map_direct_handle);
+rt::forward!(OrderedHashTable<OrderedHashMap, 2> as RehashWithNewCapacity<Handle<OrderedHashMap>, MaybeHandle<OrderedHashMap>>: rehash(isolate: *mut Isolate, table: Handle<OrderedHashMap>, new_capacity: i32) -> MaybeHandle<OrderedHashMap> = OrderedHashTable::<OrderedHashMap, 2>::rehash_with_new_capacity_ordered_hash_map_handle);
+rt::forward!(OrderedHashTable<OrderedHashSet, 1> as RehashWithNewCapacity<DirectHandle<OrderedHashSet>, MaybeDirectHandle<OrderedHashSet>>: rehash(isolate: *mut Isolate, table: DirectHandle<OrderedHashSet>, new_capacity: i32) -> MaybeDirectHandle<OrderedHashSet> = OrderedHashTable::<OrderedHashSet, 1>::rehash_with_new_capacity_ordered_hash_set_direct_handle);
+rt::forward!(OrderedHashTable<OrderedHashSet, 1> as RehashWithNewCapacity<Handle<OrderedHashSet>, MaybeHandle<OrderedHashSet>>: rehash(isolate: *mut Isolate, table: Handle<OrderedHashSet>, new_capacity: i32) -> MaybeHandle<OrderedHashSet> = OrderedHashTable::<OrderedHashSet, 1>::rehash_with_new_capacity_ordered_hash_set_handle);
+
 pub trait Rehash<T, U>: Sized {
-    unsafe fn rehash(isolate: *mut Isolate, table: T, new_capacity: i32) -> U;
-}
-
-impl Rehash<DirectHandle<OrderedHashMap>, MaybeDirectHandle<OrderedHashMap>> for OrderedHashTable<OrderedHashMap, 2> {
-    #[inline(always)]
-    unsafe fn rehash(
-        isolate: *mut Isolate,
-        table: DirectHandle<OrderedHashMap>,
-        new_capacity: i32,
-    ) -> MaybeDirectHandle<OrderedHashMap> {
-        OrderedHashTable::<OrderedHashMap, 2>::rehash_with_new_capacity_ordered_hash_map_direct_handle(
-            isolate,
-            table,
-            new_capacity,
-        )
-    }
-}
-
-impl Rehash<Handle<OrderedHashMap>, MaybeHandle<OrderedHashMap>> for OrderedHashTable<OrderedHashMap, 2> {
-    #[inline(always)]
-    unsafe fn rehash(
-        isolate: *mut Isolate,
-        table: Handle<OrderedHashMap>,
-        new_capacity: i32,
-    ) -> MaybeHandle<OrderedHashMap> {
-        OrderedHashTable::<OrderedHashMap, 2>::rehash_with_new_capacity_ordered_hash_map_handle(
-            isolate,
-            table,
-            new_capacity,
-        )
-    }
-}
-
-impl Rehash<DirectHandle<OrderedHashSet>, MaybeDirectHandle<OrderedHashSet>> for OrderedHashTable<OrderedHashSet, 1> {
-    #[inline(always)]
-    unsafe fn rehash(
-        isolate: *mut Isolate,
-        table: DirectHandle<OrderedHashSet>,
-        new_capacity: i32,
-    ) -> MaybeDirectHandle<OrderedHashSet> {
-        OrderedHashTable::<OrderedHashSet, 1>::rehash_with_new_capacity_ordered_hash_set_direct_handle(
-            isolate,
-            table,
-            new_capacity,
-        )
-    }
-}
-
-impl Rehash<Handle<OrderedHashSet>, MaybeHandle<OrderedHashSet>> for OrderedHashTable<OrderedHashSet, 1> {
-    #[inline(always)]
-    unsafe fn rehash(
-        isolate: *mut Isolate,
-        table: Handle<OrderedHashSet>,
-        new_capacity: i32,
-    ) -> MaybeHandle<OrderedHashSet> {
-        OrderedHashTable::<OrderedHashSet, 1>::rehash_with_new_capacity_ordered_hash_set_handle(
-            isolate,
-            table,
-            new_capacity,
-        )
-    }
+    unsafe fn rehash(isolate: *mut Isolate, table: T) -> U;
 }
 
 impl OrderedHashSet {
     pub unsafe fn rehash<T: Copy, U: Copy>(isolate: *mut Isolate, table: T) -> U
     where
-        OrderedHashTable<Self, 1>: Rehash_4<T, U>,
+        OrderedHashTable<Self, 1>: Rehash<T, U>,
     {
-        <OrderedHashTable<Self, 1> as Rehash_4<T, U>>::rehash(isolate, table)
+        <OrderedHashTable<Self, 1> as Rehash<T, U>>::rehash(isolate, table)
     }
 
     pub unsafe fn rehash_with_new_capacity<T: Copy, U: Copy>(isolate: *mut Isolate, table: T, new_capacity: i32) -> U
     where
-        OrderedHashTable<Self, 1>: Rehash<T, U>,
+        OrderedHashTable<Self, 1>: RehashWithNewCapacity<T, U>,
     {
-        <OrderedHashTable<Self, 1> as Rehash<T, U>>::rehash(isolate, table, new_capacity)
+        <OrderedHashTable<Self, 1> as RehashWithNewCapacity<T, U>>::rehash(isolate, table, new_capacity)
     }
 }
 
-pub trait Rehash_2<T, U>: Sized {
-    unsafe fn rehash(isolate: *mut Isolate, table: T, new_capacity: i32) -> U;
-}
-
-impl<T: Copy, U: Copy> Rehash_2<T, U> for OrderedHashSet
+impl<T: Copy, U: Copy> RehashOrderedHashSet<T, U> for OrderedHashSet
 where
-    OrderedHashTable<Self, 1>: Rehash<T, U>,
+    OrderedHashTable<Self, 1>: RehashWithNewCapacity<T, U>,
 {
     #[inline(always)]
     unsafe fn rehash(isolate: *mut Isolate, table: T, new_capacity: i32) -> U {
@@ -3232,22 +2861,22 @@ where
 impl OrderedHashMap {
     pub unsafe fn rehash<T: Copy, U: Copy>(isolate: *mut Isolate, table: T) -> U
     where
-        OrderedHashTable<Self, 2>: Rehash_4<T, U>,
+        OrderedHashTable<Self, 2>: Rehash<T, U>,
     {
-        <OrderedHashTable<Self, 2> as Rehash_4<T, U>>::rehash(isolate, table)
+        <OrderedHashTable<Self, 2> as Rehash<T, U>>::rehash(isolate, table)
     }
 
     pub unsafe fn rehash_with_new_capacity<T: Copy, U: Copy>(isolate: *mut Isolate, table: T, new_capacity: i32) -> U
     where
-        OrderedHashTable<Self, 2>: Rehash<T, U>,
+        OrderedHashTable<Self, 2>: RehashWithNewCapacity<T, U>,
     {
-        <OrderedHashTable<Self, 2> as Rehash<T, U>>::rehash(isolate, table, new_capacity)
+        <OrderedHashTable<Self, 2> as RehashWithNewCapacity<T, U>>::rehash(isolate, table, new_capacity)
     }
 }
 
-impl<T: Copy, U: Copy> Rehash_2<T, U> for OrderedHashMap
+impl<T: Copy, U: Copy> RehashOrderedHashSet<T, U> for OrderedHashMap
 where
-    OrderedHashTable<Self, 2>: Rehash<T, U>,
+    OrderedHashTable<Self, 2>: RehashWithNewCapacity<T, U>,
 {
     #[inline(always)]
     unsafe fn rehash(isolate: *mut Isolate, table: T, new_capacity: i32) -> U {
@@ -3288,52 +2917,11 @@ impl OrderedNameDictionary {
     }
 }
 
-impl Rehash_2<DirectHandle<OrderedNameDictionary>, MaybeDirectHandle<OrderedNameDictionary>> for OrderedNameDictionary {
-    #[inline(always)]
-    unsafe fn rehash(
-        isolate: *mut Isolate,
-        table: DirectHandle<OrderedNameDictionary>,
-        new_capacity: i32,
-    ) -> MaybeDirectHandle<OrderedNameDictionary> {
-        OrderedNameDictionary::rehash_direct_handle(isolate, table, new_capacity)
-    }
-}
-
-impl Rehash_2<Handle<OrderedNameDictionary>, MaybeHandle<OrderedNameDictionary>> for OrderedNameDictionary {
-    #[inline(always)]
-    unsafe fn rehash(
-        isolate: *mut Isolate,
-        table: Handle<OrderedNameDictionary>,
-        new_capacity: i32,
-    ) -> MaybeHandle<OrderedNameDictionary> {
-        OrderedNameDictionary::rehash_handle(isolate, table, new_capacity)
-    }
-}
-
-pub trait Delete<Derived>: Sized {
-    unsafe fn delete(isolate: *mut Isolate, table: Tagged<Derived>, key: TaggedObject) -> bool;
-}
-
-impl Delete<OrderedHashMap> for OrderedHashTable<OrderedHashMap, 2> {
-    #[inline(always)]
-    unsafe fn delete(isolate: *mut Isolate, table: Tagged<OrderedHashMap>, key: TaggedObject) -> bool {
-        OrderedHashTable::<OrderedHashMap, 2>::delete(isolate, table, key)
-    }
-}
-
-impl Delete<OrderedHashSet> for OrderedHashTable<OrderedHashSet, 1> {
-    #[inline(always)]
-    unsafe fn delete(isolate: *mut Isolate, table: Tagged<OrderedHashSet>, key: TaggedObject) -> bool {
-        OrderedHashTable::<OrderedHashSet, 1>::delete(isolate, table, key)
-    }
-}
-
-impl Delete<OrderedNameDictionary> for OrderedHashTable<OrderedNameDictionary, 3> {
-    #[inline(always)]
-    unsafe fn delete(isolate: *mut Isolate, table: Tagged<OrderedNameDictionary>, key: TaggedObject) -> bool {
-        OrderedHashTable::<OrderedNameDictionary, 3>::delete(isolate, table, key)
-    }
-}
+rt::forward!(OrderedNameDictionary as RehashOrderedHashSet<DirectHandle<OrderedNameDictionary>, MaybeDirectHandle<OrderedNameDictionary>>: rehash(isolate: *mut Isolate, table: DirectHandle<OrderedNameDictionary>, new_capacity: i32) -> MaybeDirectHandle<OrderedNameDictionary> = Self::rehash_direct_handle);
+rt::forward!(OrderedNameDictionary as RehashOrderedHashSet<Handle<OrderedNameDictionary>, MaybeHandle<OrderedNameDictionary>>: rehash(isolate: *mut Isolate, table: Handle<OrderedNameDictionary>, new_capacity: i32) -> MaybeHandle<OrderedNameDictionary> = Self::rehash_handle);
+rt::forward!(OrderedHashTable<OrderedHashMap, 2> as Delete<OrderedHashMap>: delete(isolate: *mut Isolate, table: Tagged<OrderedHashMap>, key: TaggedObject) -> bool = OrderedHashTable::<OrderedHashMap, 2>::delete);
+rt::forward!(OrderedHashTable<OrderedHashSet, 1> as Delete<OrderedHashSet>: delete(isolate: *mut Isolate, table: Tagged<OrderedHashSet>, key: TaggedObject) -> bool = OrderedHashTable::<OrderedHashSet, 1>::delete);
+rt::forward!(OrderedHashTable<OrderedNameDictionary, 3> as Delete<OrderedNameDictionary>: delete(isolate: *mut Isolate, table: Tagged<OrderedNameDictionary>, key: TaggedObject) -> bool = OrderedHashTable::<OrderedNameDictionary, 3>::delete);
 
 impl OrderedHashMap {
     /// This takes and returns raw Address values containing tagged Object
@@ -3590,7 +3178,7 @@ impl OrderedNameDictionary {
     pub unsafe fn delete_entry(isolate: *mut Isolate, table: Handle<Self>, entry: InternalIndex) -> Handle<Self> {
         let hash_table_hole =
             TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).hash_table_hole_value().base.base.base);
-        let details = PropertyDetails::empty(PropertyCellType::NoCell);
+        let details = PropertyDetails::empty(PropertyCellType::NO_CELL);
         Self::set_entry(table.arrow().arrow(), entry, hash_table_hole, hash_table_hole, details);
         let nof =
             OrderedHashTable::<Self, 3>::number_of_elements(table.arrow().arrow() as *const OrderedHashTable<Self, 3>);
@@ -3609,10 +3197,6 @@ impl OrderedNameDictionary {
     }
 }
 
-pub trait Allocate_2: Sized {
-    unsafe fn allocate(isolate: *mut Isolate, capacity: i32, allocation: AllocationType) -> MaybeHandle<Self>;
-}
-
 impl OrderedHashSet {
     pub unsafe fn allocate(isolate: *mut Isolate, capacity: i32, allocation: AllocationType) -> MaybeHandle<Self> {
         OrderedHashTable::<Self, 1>::allocate::<{ OrderedHashTable::<Self, 1>::ENTRY_SIZE }, { Self::PREFIX_SIZE }>(
@@ -3621,16 +3205,7 @@ impl OrderedHashSet {
     }
 }
 
-impl Allocate_2 for OrderedHashSet {
-    #[inline(always)]
-    unsafe fn allocate(
-        isolate: *mut Isolate,
-        capacity: i32,
-        allocation: AllocationType,
-    ) -> MaybeHandle<OrderedHashSet> {
-        OrderedHashSet::allocate(isolate, capacity, allocation)
-    }
-}
+rt::forward!(OrderedHashSet as Allocate_2: allocate(isolate: *mut Isolate, capacity: i32, allocation: AllocationType) -> MaybeHandle<OrderedHashSet> = Self::allocate);
 
 impl OrderedHashMap {
     pub unsafe fn allocate(isolate: *mut Isolate, capacity: i32, allocation: AllocationType) -> MaybeHandle<Self> {
@@ -3640,16 +3215,7 @@ impl OrderedHashMap {
     }
 }
 
-impl Allocate_2 for OrderedHashMap {
-    #[inline(always)]
-    unsafe fn allocate(
-        isolate: *mut Isolate,
-        capacity: i32,
-        allocation: AllocationType,
-    ) -> MaybeHandle<OrderedHashMap> {
-        OrderedHashMap::allocate(isolate, capacity, allocation)
-    }
-}
+rt::forward!(OrderedHashMap as Allocate_2: allocate(isolate: *mut Isolate, capacity: i32, allocation: AllocationType) -> MaybeHandle<OrderedHashMap> = Self::allocate);
 
 impl OrderedNameDictionary {
     pub unsafe fn allocate(isolate: *mut Isolate, capacity: i32, allocation: AllocationType) -> MaybeHandle<Self> {
@@ -3692,71 +3258,29 @@ impl OrderedNameDictionary {
     }
 }
 
-pub trait Allocate<Derived>: Sized {
-    unsafe fn allocate(isolate: *mut Isolate, capacity: i32, allocation: AllocationType) -> Handle<Derived>;
+rt::forward!(SmallOrderedHashTableImpl<SmallOrderedHashSet> as Allocate<SmallOrderedHashSet>: allocate(isolate: *mut Isolate, capacity: i32, allocation: AllocationType) -> Handle<SmallOrderedHashSet> = SmallOrderedHashTableImpl::<SmallOrderedHashSet>::allocate);
+rt::forward!(SmallOrderedHashTableImpl<SmallOrderedHashMap> as Allocate<SmallOrderedHashMap>: allocate(isolate: *mut Isolate, capacity: i32, allocation: AllocationType) -> Handle<SmallOrderedHashMap> = SmallOrderedHashTableImpl::<SmallOrderedHashMap>::allocate);
+rt::forward!(SmallOrderedHashTableImpl<SmallOrderedNameDictionary> as Allocate<SmallOrderedNameDictionary>: allocate(isolate: *mut Isolate, capacity: i32, allocation: AllocationType) -> Handle<SmallOrderedNameDictionary> = SmallOrderedHashTableImpl::<SmallOrderedNameDictionary>::allocate);
+
+pub trait SetNumberOfBuckets: Sized {
+    unsafe fn set_number_of_buckets(this: *mut Self, num: i32);
 }
 
-impl Allocate<SmallOrderedHashSet> for SmallOrderedHashTableImpl<SmallOrderedHashSet> {
-    #[inline(always)]
-    unsafe fn allocate(
-        isolate: *mut Isolate,
-        capacity: i32,
-        allocation: AllocationType,
-    ) -> Handle<SmallOrderedHashSet> {
-        SmallOrderedHashTableImpl::<SmallOrderedHashSet>::allocate(isolate, capacity, allocation)
-    }
+pub trait SetNumberOfElements: Sized {
+    unsafe fn set_number_of_elements(this: *mut Self, num: i32);
 }
 
-impl Allocate<SmallOrderedHashMap> for SmallOrderedHashTableImpl<SmallOrderedHashMap> {
-    #[inline(always)]
-    unsafe fn allocate(
-        isolate: *mut Isolate,
-        capacity: i32,
-        allocation: AllocationType,
-    ) -> Handle<SmallOrderedHashMap> {
-        SmallOrderedHashTableImpl::<SmallOrderedHashMap>::allocate(isolate, capacity, allocation)
-    }
+pub trait SetNumberOfDeletedElements: Sized {
+    unsafe fn set_number_of_deleted_elements(this: *mut Self, num: i32);
 }
 
-impl Allocate<SmallOrderedNameDictionary> for SmallOrderedHashTableImpl<SmallOrderedNameDictionary> {
-    #[inline(always)]
-    unsafe fn allocate(
-        isolate: *mut Isolate,
-        capacity: i32,
-        allocation: AllocationType,
-    ) -> Handle<SmallOrderedNameDictionary> {
-        SmallOrderedHashTableImpl::<SmallOrderedNameDictionary>::allocate(isolate, capacity, allocation)
-    }
+pub trait PaddingOffset: Sized {
+    unsafe fn padding_offset() -> i32;
 }
 
-pub trait Initialize: Sized {
-    unsafe fn initialize(this: *mut Self, isolate: *mut Isolate, capacity: i32);
-}
-
-impl Initialize for SmallOrderedHashTableImpl<SmallOrderedHashMap> {
-    #[inline(always)]
-    unsafe fn initialize(this: *mut Self, isolate: *mut Isolate, capacity: i32) {
-        SmallOrderedHashTableImpl::<SmallOrderedHashMap>::initialize::<{ SmallOrderedHashMap::ENTRY_SIZE }>(
-            this, isolate, capacity,
-        )
-    }
-}
-
-impl Initialize for SmallOrderedHashTableImpl<SmallOrderedNameDictionary> {
-    #[inline(always)]
-    unsafe fn initialize(this: *mut Self, isolate: *mut Isolate, capacity: i32) {
-        SmallOrderedHashTableImpl::<SmallOrderedNameDictionary>::initialize::<{ SmallOrderedNameDictionary::ENTRY_SIZE }>(
-            this, isolate, capacity,
-        )
-    }
-}
-
-impl Initialize for SmallOrderedHashTableImpl<SmallOrderedHashSet> {
-    #[inline(always)]
-    unsafe fn initialize(this: *mut Self, isolate: *mut Isolate, capacity: i32) {
-        SmallOrderedHashTableImpl::<SmallOrderedHashSet>::initialize_small_ordered_hash_set(this, isolate, capacity)
-    }
-}
+rt::forward!(SmallOrderedHashTableImpl<SmallOrderedHashMap> as Initialize: initialize(this: *mut Self, isolate: *mut Isolate, capacity: i32) = Self::initialize::<{ SmallOrderedHashMap::ENTRY_SIZE }>);
+rt::forward!(SmallOrderedHashTableImpl<SmallOrderedNameDictionary> as Initialize: initialize(this: *mut Self, isolate: *mut Isolate, capacity: i32) = Self::initialize::<{ SmallOrderedNameDictionary::ENTRY_SIZE }>);
+rt::forward!(SmallOrderedHashTableImpl<SmallOrderedHashSet> as Initialize: initialize(this: *mut Self, isolate: *mut Isolate, capacity: i32) = SmallOrderedHashTableImpl::<SmallOrderedHashSet>::initialize_small_ordered_hash_set);
 
 impl SmallOrderedHashSet {
     pub unsafe fn add(isolate: *mut Isolate, mut table: Handle<Self>, key: DirectHandle<Object>) -> MaybeHandle<Self> {
@@ -3814,28 +3338,13 @@ impl SmallOrderedHashSet {
         );
         MaybeHandle::from_handle::<Self>(table)
     }
-}
 
-pub trait Delete_2<T, const N: i32>: Sized {
-    unsafe fn delete(isolate: *mut Isolate, table: Tagged<T>, key: TaggedObject) -> bool;
-}
-
-impl SmallOrderedHashSet {
     pub unsafe fn delete(isolate: *mut Isolate, table: Tagged<Self>, key: TaggedObject) -> bool {
         SmallOrderedHashTableImpl::<Self>::delete::<{ Self::ENTRY_SIZE }>(isolate, table, key)
     }
 }
 
-impl Delete_2<SmallOrderedHashSet, 0> for SmallOrderedHashSet {
-    #[inline(always)]
-    unsafe fn delete(isolate: *mut Isolate, table: Tagged<SmallOrderedHashSet>, key: TaggedObject) -> bool {
-        SmallOrderedHashSet::delete(isolate, table, key)
-    }
-}
-
-pub trait HasKey_2: Sized {
-    unsafe fn has_key(this: *mut Self, isolate: *mut Isolate, key: DirectHandle<Object>) -> bool;
-}
+rt::forward!(SmallOrderedHashSet as DeleteSmallOrderedHashMap<SmallOrderedHashSet, 0>: delete(isolate: *mut Isolate, table: Tagged<SmallOrderedHashSet>, key: TaggedObject) -> bool = Self::delete);
 
 impl SmallOrderedHashSet {
     pub unsafe fn has_key(this: *mut Self, isolate: *mut Isolate, key: DirectHandle<Object>) -> bool {
@@ -3847,12 +3356,7 @@ impl SmallOrderedHashSet {
     }
 }
 
-impl HasKey_2 for SmallOrderedHashSet {
-    #[inline(always)]
-    unsafe fn has_key(this: *mut Self, isolate: *mut Isolate, key: DirectHandle<Object>) -> bool {
-        SmallOrderedHashSet::has_key(this, isolate, key)
-    }
-}
+rt::forward!(SmallOrderedHashSet as HasKey: has_key(this: *mut Self, isolate: *mut Isolate, key: DirectHandle<Object>) -> bool = Self::has_key);
 
 impl SmallOrderedHashMap {
     pub unsafe fn add(
@@ -3927,12 +3431,7 @@ impl SmallOrderedHashMap {
     }
 }
 
-impl Delete_2<SmallOrderedHashMap, 0> for SmallOrderedHashMap {
-    #[inline(always)]
-    unsafe fn delete(isolate: *mut Isolate, table: Tagged<SmallOrderedHashMap>, key: TaggedObject) -> bool {
-        SmallOrderedHashMap::delete(isolate, table, key)
-    }
-}
+rt::forward!(SmallOrderedHashMap as DeleteSmallOrderedHashMap<SmallOrderedHashMap, 0>: delete(isolate: *mut Isolate, table: Tagged<SmallOrderedHashMap>, key: TaggedObject) -> bool = Self::delete);
 
 impl SmallOrderedHashMap {
     pub unsafe fn has_key(this: *mut Self, isolate: *mut Isolate, key: DirectHandle<Object>) -> bool {
@@ -3944,23 +3443,8 @@ impl SmallOrderedHashMap {
     }
 }
 
-impl HasKey_2 for SmallOrderedHashMap {
-    #[inline(always)]
-    unsafe fn has_key(this: *mut Self, isolate: *mut Isolate, key: DirectHandle<Object>) -> bool {
-        SmallOrderedHashMap::has_key(this, isolate, key)
-    }
-}
-
-pub trait FindEntry: Sized {
-    unsafe fn find_entry(this: *mut Self, isolate: *mut Isolate, key: TaggedObject) -> InternalIndex;
-}
-
-impl FindEntry for SmallOrderedHashTableImpl<SmallOrderedNameDictionary> {
-    #[inline(always)]
-    unsafe fn find_entry(this: *mut Self, isolate: *mut Isolate, key: TaggedObject) -> InternalIndex {
-        SmallOrderedHashTableImpl::<SmallOrderedNameDictionary>::find_entry(this, isolate, key)
-    }
-}
+rt::forward!(SmallOrderedHashMap as HasKey: has_key(this: *mut Self, isolate: *mut Isolate, key: DirectHandle<Object>) -> bool = Self::has_key);
+rt::forward!(SmallOrderedHashTableImpl<SmallOrderedNameDictionary> as FindEntry: find_entry(this: *mut Self, isolate: *mut Isolate, key: TaggedObject) -> InternalIndex = SmallOrderedHashTableImpl::<SmallOrderedNameDictionary>::find_entry);
 
 impl SmallOrderedNameDictionary {
     pub unsafe fn add(
@@ -4066,7 +3550,19 @@ impl SmallOrderedNameDictionary {
     }
 }
 
-impl<Derived: Copy, const N: i32> Delete_2<Derived, N> for SmallOrderedHashTableImpl<Derived>
+pub trait FindEntry: Sized {
+    unsafe fn find_entry(this: *mut Self, isolate: *mut Isolate, key: TaggedObject) -> InternalIndex;
+}
+
+pub trait NumberOfElements_2: Sized {
+    unsafe fn number_of_elements(this: *const Self) -> i32;
+}
+
+pub trait NumberOfDeletedElements_2: Sized {
+    unsafe fn number_of_deleted_elements(this: *const Self) -> i32;
+}
+
+impl<Derived: Copy, const N: i32> DeleteSmallOrderedHashMap<Derived, N> for SmallOrderedHashTableImpl<Derived>
 where
     Self: FindEntry
         + NumberOfElements_2
@@ -4085,7 +3581,7 @@ impl SmallOrderedNameDictionary {
     pub unsafe fn delete_entry(isolate: *mut Isolate, table: Handle<Self>, entry: InternalIndex) -> Handle<Self> {
         let the_hole =
             TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).the_hole_value().base.base.base);
-        let details = PropertyDetails::empty(PropertyCellType::NoCell);
+        let details = PropertyDetails::empty(PropertyCellType::NO_CELL);
         Self::set_entry(table.arrow().arrow(), entry, the_hole, the_hole, details);
         let nof = SmallOrderedHashTableImpl::<Self>::number_of_elements(
             table.arrow().arrow() as *const SmallOrderedHashTableImpl<Self>
@@ -4105,8 +3601,8 @@ impl SmallOrderedNameDictionary {
     }
 }
 
-pub trait Rehash_3: Sized {
-    unsafe fn rehash(isolate: *mut Isolate, table: Handle<Self>, new_capacity: i32) -> Handle<Self>;
+pub trait Allocate<Derived>: Sized {
+    unsafe fn allocate(isolate: *mut Isolate, capacity: i32, allocation: AllocationType) -> Handle<Derived>;
 }
 
 impl SmallOrderedHashSet {
@@ -4119,16 +3615,7 @@ impl SmallOrderedHashSet {
     }
 }
 
-impl Rehash_3 for SmallOrderedHashSet {
-    #[inline(always)]
-    unsafe fn rehash(
-        isolate: *mut Isolate,
-        table: Handle<SmallOrderedHashSet>,
-        new_capacity: i32,
-    ) -> Handle<SmallOrderedHashSet> {
-        SmallOrderedHashSet::rehash(isolate, table, new_capacity)
-    }
-}
+rt::forward!(SmallOrderedHashSet as RehashSmallOrderedHashSet: rehash(isolate: *mut Isolate, table: Handle<SmallOrderedHashSet>, new_capacity: i32) -> Handle<SmallOrderedHashSet> = Self::rehash);
 
 impl SmallOrderedHashMap {
     pub unsafe fn rehash(isolate: *mut Isolate, table: Handle<Self>, new_capacity: i32) -> Handle<Self> {
@@ -4140,16 +3627,7 @@ impl SmallOrderedHashMap {
     }
 }
 
-impl Rehash_3 for SmallOrderedHashMap {
-    #[inline(always)]
-    unsafe fn rehash(
-        isolate: *mut Isolate,
-        table: Handle<SmallOrderedHashMap>,
-        new_capacity: i32,
-    ) -> Handle<SmallOrderedHashMap> {
-        SmallOrderedHashMap::rehash(isolate, table, new_capacity)
-    }
-}
+rt::forward!(SmallOrderedHashMap as RehashSmallOrderedHashSet: rehash(isolate: *mut Isolate, table: Handle<SmallOrderedHashMap>, new_capacity: i32) -> Handle<SmallOrderedHashMap> = Self::rehash);
 
 impl SmallOrderedNameDictionary {
     pub unsafe fn rehash(isolate: *mut Isolate, table: Handle<Self>, new_capacity: i32) -> Handle<Self> {
@@ -4163,33 +3641,17 @@ impl SmallOrderedNameDictionary {
     }
 }
 
-impl Rehash_3 for SmallOrderedNameDictionary {
-    #[inline(always)]
-    unsafe fn rehash(
-        isolate: *mut Isolate,
-        table: Handle<SmallOrderedNameDictionary>,
-        new_capacity: i32,
-    ) -> Handle<SmallOrderedNameDictionary> {
-        SmallOrderedNameDictionary::rehash(isolate, table, new_capacity)
-    }
+rt::forward!(SmallOrderedNameDictionary as RehashSmallOrderedHashSet: rehash(isolate: *mut Isolate, table: Handle<SmallOrderedNameDictionary>, new_capacity: i32) -> Handle<SmallOrderedNameDictionary> = Self::rehash);
+
+pub trait RehashSmallOrderedHashSet: Sized {
+    unsafe fn rehash(isolate: *mut Isolate, table: Handle<Self>, new_capacity: i32) -> Handle<Self>;
 }
 
-impl FindEntry for SmallOrderedHashTableImpl<SmallOrderedHashMap> {
-    #[inline(always)]
-    unsafe fn find_entry(this: *mut Self, isolate: *mut Isolate, key: TaggedObject) -> InternalIndex {
-        SmallOrderedHashTableImpl::<SmallOrderedHashMap>::find_entry_2::<{ SmallOrderedHashMap::KEY_INDEX }>(
-            this, isolate, key,
-        )
-    }
-}
+rt::forward!(SmallOrderedHashTableImpl<SmallOrderedHashMap> as FindEntry: find_entry(this: *mut Self, isolate: *mut Isolate, key: TaggedObject) -> InternalIndex = Self::find_entry_2::<{ SmallOrderedHashMap::KEY_INDEX }>);
+rt::forward!(SmallOrderedHashTableImpl<SmallOrderedHashSet> as FindEntry: find_entry(this: *mut Self, isolate: *mut Isolate, key: TaggedObject) -> InternalIndex = Self::find_entry_2::<{ SmallOrderedHashSet::KEY_INDEX }>);
 
-impl FindEntry for SmallOrderedHashTableImpl<SmallOrderedHashSet> {
-    #[inline(always)]
-    unsafe fn find_entry(this: *mut Self, isolate: *mut Isolate, key: TaggedObject) -> InternalIndex {
-        SmallOrderedHashTableImpl::<SmallOrderedHashSet>::find_entry_2::<{ SmallOrderedHashSet::KEY_INDEX }>(
-            this, isolate, key,
-        )
-    }
+pub trait Allocate_2: Sized {
+    unsafe fn allocate(isolate: *mut Isolate, capacity: i32, allocation: AllocationType) -> MaybeHandle<Self>;
 }
 
 impl<SmallTable: Copy, LargeTable: Copy> OrderedHashTableHandler<SmallTable, LargeTable> {
@@ -4219,11 +3681,11 @@ impl<SmallTable: Copy, LargeTable: Copy> OrderedHashTableHandler<SmallTable, Lar
     ) -> bool
     where
         SmallTable: Is,
-        T: Delete_2<SmallTable, N>,
+        T: DeleteSmallOrderedHashMap<SmallTable, N>,
         OrderedHashTable<LargeTable, M>: Delete<LargeTable>,
     {
         if <SmallTable as Is>::is(DirectHandle::<HeapObject>::from_handle(table)) {
-            return <T as Delete_2<SmallTable, N>>::delete(
+            return <T as DeleteSmallOrderedHashMap<SmallTable, N>>::delete(
                 isolate,
                 cast::<Handle<HeapObject>, Handle<SmallTable>, SmallTable, HeapObject>(table).deref(),
                 key.deref_object(),
@@ -4240,17 +3702,17 @@ impl<SmallTable: Copy, LargeTable: Copy> OrderedHashTableHandler<SmallTable, Lar
 
     pub unsafe fn has_key<const N: i32>(isolate: *mut Isolate, table: Handle<HeapObject>, key: Handle<Object>) -> bool
     where
-        SmallTable: Is + HasKey_2,
-        OrderedHashTable<LargeTable, N>: HasKey<LargeTable>,
+        SmallTable: Is + HasKey,
+        OrderedHashTable<LargeTable, N>: HasKeyWithTable<LargeTable>,
     {
         if <SmallTable as Is>::is(DirectHandle::<HeapObject>::from_handle(table)) {
-            return <SmallTable as HasKey_2>::has_key(
+            return <SmallTable as HasKey>::has_key(
                 cast::<Handle<HeapObject>, Handle<SmallTable>, SmallTable, HeapObject>(table).arrow().arrow(),
                 isolate,
                 DirectHandle::<Object>::from_handle(key),
             );
         }
-        <OrderedHashTable<LargeTable, N> as HasKey<LargeTable>>::has_key(
+        <OrderedHashTable<LargeTable, N> as HasKeyWithTable<LargeTable>>::has_key(
             isolate,
             cast::<TaggedHeapObject, Tagged<LargeTable>, LargeTable, HeapObject>(table.deref_heap_object()),
             key.deref_object(),
@@ -4276,6 +3738,26 @@ impl OrderedHashTableHandler<SmallOrderedNameDictionary, OrderedNameDictionary> 
             AllocationType::Young,
         ))
     }
+}
+
+pub trait Is: Sized {
+    unsafe fn is(table: DirectHandle<HeapObject>) -> bool;
+}
+
+pub trait Delete<Derived>: Sized {
+    unsafe fn delete(isolate: *mut Isolate, table: Tagged<Derived>, key: TaggedObject) -> bool;
+}
+
+pub trait DeleteSmallOrderedHashMap<T, const N: i32>: Sized {
+    unsafe fn delete(isolate: *mut Isolate, table: Tagged<T>, key: TaggedObject) -> bool;
+}
+
+pub trait HasKeyWithTable<Derived>: Sized {
+    unsafe fn has_key(isolate: *mut Isolate, table: Tagged<Derived>, key: TaggedObject) -> bool;
+}
+
+pub trait HasKey: Sized {
+    unsafe fn has_key(this: *mut Self, isolate: *mut Isolate, key: DirectHandle<Object>) -> bool;
 }
 
 impl OrderedHashMapHandler {
@@ -4760,4 +4242,8 @@ impl OrderedNameDictionaryHandler {
             isolate, large_dict, entry,
         ))
     }
+}
+
+pub trait GetEmpty: Sized {
+    unsafe fn get_empty(ro_roots: ReadOnlyRoots) -> TaggedHeapObject;
 }

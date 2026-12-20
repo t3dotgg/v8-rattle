@@ -5,7 +5,7 @@
 // From include/v8-context.h
 
 use crate::include::v8_context::Context;
-use crate::include::v8_internal::{Internals, TagRange, ValueHelper};
+use crate::include::v8_internal::{CppHeapPointerTagRange, Internals, ValueHelper};
 use crate::include::v8_isolate::Isolate;
 use crate::include::v8_sandbox::{CppHeapPointerTag, read_cpp_heap_pointer_field};
 use crate::test_::cctest::test_api::TestGarbagedCollectedData;
@@ -47,7 +47,7 @@ impl Context {
             isolate,
             embedder_data,
             value_offset,
-            TagRange::with_last(tag, tag),
+            CppHeapPointerTagRange::with_last(tag, tag),
         )
     }
 }

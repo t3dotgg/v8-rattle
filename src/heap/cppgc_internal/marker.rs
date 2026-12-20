@@ -9,20 +9,18 @@ use crate::include::cppgc::heap::HeapMarkingType;
 use crate::include::cppgc::heap_consistency::DisallowGarbageCollectionScope;
 use crate::include::cppgc::internal::persistent_node::{CrossThreadPersistentRegion, PersistentRegionBase};
 use crate::include::cppgc::liveness_broker::LivenessBroker;
-use crate::include::cppgc::platform::{Platform, PlatformVtable};
+use crate::include::cppgc::platform::Platform;
 use crate::include::cppgc::trace_trait::TraceDescriptor;
 use crate::include::cppgc::visitor::Visitor;
-use crate::include::v8_platform::{JobDelegate, JobHandleVtable, JobTask, Task, TaskPriority, TaskRunner, TaskRunnerVtable};
+use crate::include::v8_platform::{JobDelegate, JobHandle, JobTask, Task, TaskPriority, TaskRunner};
 use crate::include::v8_source_location::SourceLocation;
+use crate::lib::absl::functional::function_ref::FunctionRef;
 use crate::lib::compare::{CmpUnspecifiedParam, le_2};
-use crate::lib::memory::{
-    UniquePtrIncrementalMarkingSchedule, UniquePtrIncrementalMarkingTask, UniquePtrJobHandle, UniquePtrJobTask,
-    UniquePtrTask, UniquePtrWeakCallbackJobTask, make_unique, shared_ptr,
-};
-use crate::lib::source_location::{SOURCE_LOCATION_IMPL_521_VALUE, SOURCE_LOCATION_IMPL_655_VALUE, source_location};
+use crate::lib::memory::{ConstructWithHeapMut, Delete, default_delete, make_unique, shared_ptr, unique_ptr};
+use crate::lib::source_location::{SOURCE_LOCATION_IMPL_522_VALUE, SOURCE_LOCATION_IMPL_655_VALUE, source_location};
+use crate::lib::type_traits::Call_2;
 use crate::src::base::logging::{check, v8_fatal};
 use crate::src::base::platform::time::{TimeDelta, TimeTicks};
-use crate::src::builtins::torque_runtime::Construct;
 use crate::src::copies::base::logging::cmp_eq_impl_marking_type;
 use crate::src::copies::lib::memory::make_unique_incremental_marking_task;
 use crate::src::heap::base::incremental_marking_schedule::IncrementalMarkingSchedule;
@@ -30,18 +28,17 @@ use crate::src::heap::base::stack::{Stack, StackVisitor};
 use crate::src::heap::base::worklist::{Worklist, WorklistLocal};
 use crate::src::heap::cppgc_internal::compaction_worklists::CompactionWorklists;
 use crate::src::heap::cppgc_internal::compactor::Compactor;
-use crate::src::heap::cppgc_internal::concurrent_marker::{
-    Call, Call_2, Call_3, Call_4, ConcurrentMarker, ConcurrentMarkerBase,
-};
+use crate::src::heap::cppgc_internal::concurrent_marker::{ConcurrentMarker, ConcurrentMarkerBase};
 use crate::src::heap::cppgc_internal::globals::{AccessMode, KB};
-use crate::src::heap::cppgc_internal::heap_base::{HeapBase, HeapBaseVtable};
+use crate::src::heap::cppgc_internal::heap_base::HeapBase;
 use crate::src::heap::cppgc_internal::heap_config::{CollectionType, MarkingConfig};
 use crate::src::heap::cppgc_internal::heap_object_header::HeapObjectHeader;
 use crate::src::heap::cppgc_internal::heap_page::BasePage;
 use crate::src::heap::cppgc_internal::liveness_broker::LivenessBrokerFactory;
 use crate::src::heap::cppgc_internal::marking_state::{
     BasicMarkingState, MarkingStateBase, MutatorMarkingState, drain_worklist_with_predicate,
-    drain_worklist_with_predicate_2, dynamically_trace_marked_object,
+    drain_worklist_with_predicate_150, drain_worklist_with_predicate_150_2, drain_worklist_with_predicate_30,
+    dynamically_trace_marked_object,
 };
 use crate::src::heap::cppgc_internal::marking_visitor::{
     ConservativeMarkingVisitor, MutatorMarkingVisitor, RootMarkingVisitor,
@@ -53,17 +50,15 @@ use crate::src::heap::cppgc_internal::object_allocator::ObjectAllocator;
 use crate::src::heap::cppgc_internal::process_heap::ProcessGlobalLock;
 use crate::src::heap::cppgc_internal::remembered_set::OldToNewRememberedSet;
 use crate::src::heap::cppgc_internal::stats_collector::{
-    ConcurrentScopeId, ScopeContext, StatsCollector, StatsCollectorAllocationObserver, StatsCollectorInternalScope,
-    StatsCollectorInternalScopeEnabled, StatsCollectorScopeId, TraceCategory,
+    ConcurrentScopeId, InternalScope, ScopeContext, StatsCollector, StatsCollectorAllocationObserver,
+    StatsCollectorScopeId, TraceCategory,
 };
 use crate::src::heap::cppgc_internal::task_handle::{NonEmptyTag, SingleThreadedHandle};
 use crate::src::heap::cppgc_internal::visitor::ConservativeTracingVisitor;
 use crate::src::heap::cppgc_internal::write_barrier::FlagUpdater;
 use crate::src::heap::cppgc_js::cpp_heap::UnifiedHeapMarker;
 use crate::third_party::abseil_cpp::absl::container::flat_hash_set::{FlatHashSetHeapObjectHeader_2, FlatHashSetPolicy};
-use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
-    RawHashSetIteratorHeapObjectHeaderPtrFlatHashSetPolicy_2, ne, raw_hash_set,
-};
+use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{ne, raw_hash_set_2, raw_hash_set_iterator};
 
 /// Marking algorithm. Example for a valid call sequence creating the marking
 /// phase:
@@ -138,8 +133,8 @@ pub struct IncrementalMarkingAllocationObserverVtable {
 impl MarkerBaseWriteBarrierType {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn write_barrier_type(number: i32) -> Self {
-        if !matches!(number, 0..=1) {
+    pub const fn from_raw(number: i32) -> Self {
+        if number < Self::Dijkstra as i32 || number > Self::Steele as i32 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -147,6 +142,9 @@ impl MarkerBaseWriteBarrierType {
 }
 
 impl MarkerBase {
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const MarkerBaseVtable)).delete)(this) }
+
     #[inline]
     pub unsafe fn to(this: *mut Self) -> *mut UnifiedHeapMarker { this as *mut UnifiedHeapMarker }
 
@@ -159,9 +157,7 @@ impl MarkerBase {
     pub unsafe fn heap(this: *mut Self) -> *mut HeapBase { (*this).heap }
 
     #[inline]
-    pub unsafe fn visitor(this: *mut Self) -> *mut Visitor {
-        ((**(this as *const *const MarkerBaseVtable)).visitor)(this)
-    }
+    pub unsafe fn visitor(this: *mut Self) -> *mut Visitor { Self::visitor_2(this) }
 
     #[inline]
     pub unsafe fn is_marking(this: *const Self) -> bool { (*this).is_marking }
@@ -202,6 +198,36 @@ pub static INCREMENTAL_MARKING_ALLOCATION_OBSERVER_VTABLE: rt::Const<(
 
 impl MarkerBase {
     pub const MAXIMUM_INCREMENTAL_STEP_DURATION: TimeDelta = TimeDelta { delta: 2000 };
+
+    #[inline(always)]
+    pub unsafe fn visitor_2(this: *mut Self) -> *mut Visitor {
+        ((**(this as *const *const MarkerBaseVtable)).visitor)(this)
+    }
+
+    #[inline(always)]
+    pub unsafe fn conservative_visitor(this: *mut Self) -> *mut ConservativeTracingVisitor {
+        ((**(this as *const *const MarkerBaseVtable)).conservative_visitor)(this)
+    }
+
+    #[inline(always)]
+    pub unsafe fn stack_visitor(this: *mut Self) -> *mut StackVisitor {
+        ((**(this as *const *const MarkerBaseVtable)).stack_visitor)(this)
+    }
+
+    #[inline(always)]
+    pub unsafe fn concurrent_marker(this: *mut Self) -> *mut ConcurrentMarkerBase {
+        ((**(this as *const *const MarkerBaseVtable)).concurrent_marker)(this)
+    }
+
+    #[inline(always)]
+    pub unsafe fn schedule(this: *mut Self) -> *mut IncrementalMarkingSchedule {
+        ((**(this as *const *const MarkerBaseVtable)).schedule)(this)
+    }
+
+    #[inline(always)]
+    pub unsafe fn dyn_advance_marking_on_allocation_impl(this: *mut Self) {
+        ((**(this as *const *const MarkerBaseVtable)).advance_marking_on_allocation_impl)(this)
+    }
 }
 
 #[repr(C)]
@@ -237,26 +263,37 @@ pub static MARKER_BASE_VTABLE: rt::Const<(rt::VTable<MarkerBaseVtable>,)> = rt::
     },
 },));
 
+rt::forward!(MarkerBase as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Marker {
     pub base: MarkerBase,
     pub marking_visitor: MutatorMarkingVisitor,
     pub conservative_marking_visitor: ConservativeMarkingVisitor,
-    pub schedule: UniquePtrIncrementalMarkingSchedule,
+    pub schedule: unique_ptr<IncrementalMarkingSchedule, default_delete<IncrementalMarkingSchedule>>,
     pub concurrent_marker: ConcurrentMarker,
 }
 
 impl Marker {
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const MarkerVtable)).delete)(this) }
+
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         ConcurrentMarker::destroy(&raw mut (*this).concurrent_marker);
-        UniquePtrIncrementalMarkingSchedule::destroy_3(&raw mut (*this).schedule);
+        unique_ptr::<IncrementalMarkingSchedule, default_delete<IncrementalMarkingSchedule>>::destroy_3(
+            &raw mut (*this).schedule,
+        );
         ConservativeMarkingVisitor::destroy(&raw mut (*this).conservative_marking_visitor);
         MutatorMarkingVisitor::destroy(&raw mut (*this).marking_visitor);
         MarkerBase::destroy(this as *mut MarkerBase);
     }
+}
 
+rt::forward!(Marker as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
+
+impl Marker {
     #[inline]
     pub unsafe fn visitor(this: *mut Self) -> *mut Visitor { &raw mut (*this).marking_visitor.base.base.base }
 
@@ -375,289 +412,100 @@ pub unsafe fn exit_incremental_marking_if_needed(config: MarkingConfig, heap: *m
     matches!(config.marking_type, HeapMarkingType::Incremental | HeapMarkingType::IncrementalAndConcurrent)
 }
 
-pub unsafe fn drain_worklist_with_bytes_and_time_deadline<
-    T: Copy,
-    const N: u16,
-    Callback: Copy,
-    const SCOPE_ID: u32,
-    const DEADLINE_CHECK_INTERVAL: usize,
->(
+pub unsafe fn drain_worklist_with_bytes_and_time_deadline_mark_process_bail_out_objects(
     stats_collector: *mut StatsCollector,
     marking_state: *mut BasicMarkingState,
     marked_bytes_deadline: usize,
     time_deadline: TimeTicks,
-    worklist_local: *mut WorklistLocal<T, N>,
-    callback: Callback,
-) -> bool
-where
-    Callback: Call_2<T>,
-{
-    drain_worklist_with_predicate::<
-        DrainWorklistWithBytesAndTimeDeadlineClosure<SCOPE_ID, DEADLINE_CHECK_INTERVAL, WorklistLocal<T, N>, Callback>,
-        DrainWorklistWithBytesAndTimeDeadlineClosure_2<
-            SCOPE_ID,
-            DEADLINE_CHECK_INTERVAL,
-            WorklistLocal<T, N>,
-            Callback,
-        >,
-        T,
-        N,
-        Callback,
-        { ScopeContext::MutatorThread as u32 },
-        StatsCollectorScopeId,
-        DEADLINE_CHECK_INTERVAL,
-    >(
-        DrainWorklistWithBytesAndTimeDeadlineClosure::<
-            SCOPE_ID,
-            DEADLINE_CHECK_INTERVAL,
-            WorklistLocal<T, N>,
-            Callback,
-        > {
-            marking_state,
-            marked_bytes_deadline,
-            time_deadline,
-            _of: std::marker::PhantomData,
+    worklist_local: *mut WorklistLocal<ConcurrentMarkingBailoutItem, 64>,
+    callback: impl Fn(*const ConcurrentMarkingBailoutItem) + Copy,
+) -> bool {
+    drain_worklist_with_predicate_30(
+        move || {
+            marked_bytes_deadline <= BasicMarkingState::marked_bytes(marking_state)
+                || le_2(time_deadline.base.cmp(TimeTicks::now().base), CmpUnspecifiedParam { _empty: 0 })
         },
-        DrainWorklistWithBytesAndTimeDeadlineClosure_2::<
-            SCOPE_ID,
-            DEADLINE_CHECK_INTERVAL,
-            WorklistLocal<T, N>,
-            Callback,
-        > {
-            stats_collector,
-            _of: std::marker::PhantomData,
+        move |ret: *mut InternalScope<{ TraceCategory::Disabled as u32 }, { ScopeContext::MutatorThread as u32 }>| {
+            *ret = <InternalScope<{ TraceCategory::Disabled as u32 }, { ScopeContext::MutatorThread as u32 }>>::new(
+                stats_collector,
+                StatsCollectorScopeId::MarkProcessBailOutObjects,
+            );
         },
         worklist_local,
         callback,
     )
 }
 
-pub unsafe fn drain_worklist_with_bytes_and_time_deadline_150<const N: u16, Callback: Copy, const SCOPE_ID: u32>(
+pub unsafe fn drain_worklist_with_bytes_and_time_deadline_mark_process_ephemerons(
+    stats_collector: *mut StatsCollector,
+    marking_state: *mut BasicMarkingState,
+    marked_bytes_deadline: usize,
+    time_deadline: TimeTicks,
+    worklist_local: *mut WorklistLocal<EphemeronPairItem, 64>,
+    callback: impl Fn(*const EphemeronPairItem) + Copy,
+) -> bool {
+    drain_worklist_with_predicate_150_2(
+        move || {
+            marked_bytes_deadline <= BasicMarkingState::marked_bytes(marking_state)
+                || le_2(time_deadline.base.cmp(TimeTicks::now().base), CmpUnspecifiedParam { _empty: 0 })
+        },
+        move |ret: *mut InternalScope<{ TraceCategory::Disabled as u32 }, { ScopeContext::MutatorThread as u32 }>| {
+            *ret = <InternalScope<{ TraceCategory::Disabled as u32 }, { ScopeContext::MutatorThread as u32 }>>::new(
+                stats_collector,
+                StatsCollectorScopeId::MarkProcessEphemerons,
+            );
+        },
+        worklist_local,
+        callback,
+    )
+}
+
+pub unsafe fn drain_worklist_with_bytes_and_time_deadline_mark_process_marking_worklist(
+    stats_collector: *mut StatsCollector,
+    marking_state: *mut BasicMarkingState,
+    marked_bytes_deadline: usize,
+    time_deadline: TimeTicks,
+    worklist_local: *mut WorklistLocal<TraceDescriptor, 512>,
+    callback: impl Fn(*const TraceDescriptor) + Copy,
+) -> bool {
+    drain_worklist_with_predicate_150(
+        move || {
+            marked_bytes_deadline <= BasicMarkingState::marked_bytes(marking_state)
+                || le_2(time_deadline.base.cmp(TimeTicks::now().base), CmpUnspecifiedParam { _empty: 0 })
+        },
+        move |ret: *mut InternalScope<{ TraceCategory::Disabled as u32 }, { ScopeContext::MutatorThread as u32 }>| {
+            *ret = <InternalScope<{ TraceCategory::Disabled as u32 }, { ScopeContext::MutatorThread as u32 }>>::new(
+                stats_collector,
+                StatsCollectorScopeId::MarkProcessMarkingWorklist,
+            );
+        },
+        worklist_local,
+        callback,
+    )
+}
+
+pub unsafe fn drain_worklist_with_bytes_and_time_deadline<const N: u16, const SCOPE_ID: u32>(
     stats_collector: *mut StatsCollector,
     marking_state: *mut BasicMarkingState,
     marked_bytes_deadline: usize,
     time_deadline: TimeTicks,
     worklist_local: *mut WorklistLocal<*mut HeapObjectHeader, N>,
-    callback: Callback,
-) -> bool
-where
-    Callback: Call,
-{
-    drain_worklist_with_predicate_2::<
-        DrainWorklistWithBytesAndTimeDeadlineClosure<SCOPE_ID, 150, WorklistLocal<*mut HeapObjectHeader, N>, Callback>,
-        DrainWorklistWithBytesAndTimeDeadlineClosure_2<
-            SCOPE_ID,
-            150,
-            WorklistLocal<*mut HeapObjectHeader, N>,
-            Callback,
-        >,
-        N,
-        Callback,
-        { ScopeContext::MutatorThread as u32 },
-        StatsCollectorScopeId,
-        150,
-    >(
-        DrainWorklistWithBytesAndTimeDeadlineClosure::<
-            SCOPE_ID,
-            150,
-            WorklistLocal<*mut HeapObjectHeader, N>,
-            Callback,
-        > {
-            marking_state,
-            marked_bytes_deadline,
-            time_deadline,
-            _of: std::marker::PhantomData,
+    callback: impl Fn(*mut HeapObjectHeader) + Copy,
+) -> bool {
+    drain_worklist_with_predicate::<N>(
+        move || {
+            marked_bytes_deadline <= BasicMarkingState::marked_bytes(marking_state)
+                || le_2(time_deadline.base.cmp(TimeTicks::now().base), CmpUnspecifiedParam { _empty: 0 })
         },
-        DrainWorklistWithBytesAndTimeDeadlineClosure_2::<
-            SCOPE_ID,
-            150,
-            WorklistLocal<*mut HeapObjectHeader, N>,
-            Callback,
-        > {
-            stats_collector,
-            _of: std::marker::PhantomData,
+        move |ret: *mut InternalScope<{ TraceCategory::Disabled as u32 }, { ScopeContext::MutatorThread as u32 }>| {
+            *ret = <InternalScope<{ TraceCategory::Disabled as u32 }, { ScopeContext::MutatorThread as u32 }>>::new(
+                stats_collector,
+                StatsCollectorScopeId::from_raw(SCOPE_ID),
+            );
         },
         worklist_local,
         callback,
     )
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DrainWorklistWithBytesAndTimeDeadlineClosure<
-    const SCOPE_ID: u32,
-    const DEADLINE_CHECK_INTERVAL: usize,
-    WorklistLocal,
-    Callback,
-> {
-    pub marking_state: *mut BasicMarkingState,
-    pub marked_bytes_deadline: usize,
-    pub time_deadline: TimeTicks,
-    pub _of: std::marker::PhantomData<(WorklistLocal, Callback)>,
-}
-
-impl<const SCOPE_ID: u32, const DEADLINE_CHECK_INTERVAL: usize, T: Copy, const N: u16, Callback: Copy>
-    DrainWorklistWithBytesAndTimeDeadlineClosure<SCOPE_ID, DEADLINE_CHECK_INTERVAL, WorklistLocal<T, N>, Callback>
-{
-    #[inline]
-    pub unsafe fn call(this: *const Self) -> bool {
-        (*this).marked_bytes_deadline <= BasicMarkingState::marked_bytes((*this).marking_state)
-            || le_2(
-                {
-                    let a = TimeTicks::now().base;
-                    (*this).time_deadline.base.cmp(a)
-                },
-                CmpUnspecifiedParam { _empty: 0 },
-            )
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DrainWorklistWithBytesAndTimeDeadlineClosure_2<
-    const SCOPE_ID: u32,
-    const DEADLINE_CHECK_INTERVAL: usize,
-    WorklistLocal,
-    Callback,
-> {
-    pub stats_collector: *mut StatsCollector,
-    pub _of: std::marker::PhantomData<(WorklistLocal, Callback)>,
-}
-
-impl<const SCOPE_ID: u32, const DEADLINE_CHECK_INTERVAL: usize, T: Copy, const N: u16, Callback: Copy>
-    DrainWorklistWithBytesAndTimeDeadlineClosure_2<SCOPE_ID, DEADLINE_CHECK_INTERVAL, WorklistLocal<T, N>, Callback>
-{
-    #[inline]
-    pub unsafe fn call(
-        ret: *mut StatsCollectorInternalScope<
-            { TraceCategory::Disabled as u32 },
-            { ScopeContext::MutatorThread as u32 },
-        >,
-        this: *const Self,
-    ) {
-        *ret = <StatsCollectorInternalScope<{ TraceCategory::Disabled as u32 }, { ScopeContext::MutatorThread as u32 }>>::new((*this).stats_collector, StatsCollectorScopeId::scope_id(SCOPE_ID));
-    }
-}
-
-pub type DrainWorklistWithBytesAndTimeDeadlineClosureMarkProcessWriteBarrierWorklist =
-    DrainWorklistWithBytesAndTimeDeadlineClosure<
-        { StatsCollectorScopeId::MarkProcessWriteBarrierWorklist as u32 },
-        150,
-        WorklistLocal<*mut HeapObjectHeader, 64>,
-        MarkerBaseProcessWorklistsWithDeadlineClosure_5,
-    >;
-
-pub type DrainWorklistWithBytesAndTimeDeadlineClosureMarkProcessNotFullyconstructedWorklist =
-    DrainWorklistWithBytesAndTimeDeadlineClosure<
-        { StatsCollectorScopeId::MarkProcessNotFullyconstructedWorklist as u32 },
-        150,
-        WorklistLocal<*mut HeapObjectHeader, 16>,
-        MarkerBaseProcessWorklistsWithDeadlineClosure_4,
-    >;
-
-pub type DrainWorklistWithBytesAndTimeDeadlineClosureMarkProcessRetraceWorklist =
-    DrainWorklistWithBytesAndTimeDeadlineClosure<
-        { StatsCollectorScopeId::MarkProcessRetraceWorklist as u32 },
-        150,
-        WorklistLocal<*mut HeapObjectHeader, 16>,
-        MarkerBaseProcessWorklistsWithDeadlineClosure_6,
-    >;
-
-pub type DrainWorklistWithBytesAndTimeDeadlineClosureMarkProcessBailOutObjects =
-    DrainWorklistWithBytesAndTimeDeadlineClosure<
-        { StatsCollectorScopeId::MarkProcessBailOutObjects as u32 },
-        30,
-        WorklistLocal<ConcurrentMarkingBailoutItem, 64>,
-        MarkerBaseProcessWorklistsWithDeadlineClosure,
-    >;
-
-pub type DrainWorklistWithBytesAndTimeDeadlineClosureMarkProcessMarkingWorklist =
-    DrainWorklistWithBytesAndTimeDeadlineClosure<
-        { StatsCollectorScopeId::MarkProcessMarkingWorklist as u32 },
-        150,
-        WorklistLocal<TraceDescriptor, 512>,
-        MarkerBaseProcessWorklistsWithDeadlineClosure_2,
-    >;
-
-pub type DrainWorklistWithBytesAndTimeDeadlineClosureMarkProcessEphemerons =
-    DrainWorklistWithBytesAndTimeDeadlineClosure<
-        { StatsCollectorScopeId::MarkProcessEphemerons as u32 },
-        150,
-        WorklistLocal<EphemeronPairItem, 64>,
-        MarkerBaseProcessWorklistsWithDeadlineClosure_3,
-    >;
-
-impl<const SCOPE_ID: u32, const DEADLINE_CHECK_INTERVAL: usize, T: Copy, const N: u16, Callback: Copy> Call_3
-    for DrainWorklistWithBytesAndTimeDeadlineClosure<SCOPE_ID, DEADLINE_CHECK_INTERVAL, WorklistLocal<T, N>, Callback>
-{
-    #[inline(always)]
-    unsafe fn call(this: *const Self) -> bool {
-        DrainWorklistWithBytesAndTimeDeadlineClosure::<SCOPE_ID, DEADLINE_CHECK_INTERVAL, WorklistLocal<T, N>, Callback>::call(this)
-    }
-}
-
-pub type DrainWorklistWithBytesAndTimeDeadlineClosureMarkProcessEphemerons_2 =
-    DrainWorklistWithBytesAndTimeDeadlineClosure_2<
-        { StatsCollectorScopeId::MarkProcessEphemerons as u32 },
-        150,
-        WorklistLocal<EphemeronPairItem, 64>,
-        MarkerBaseProcessWorklistsWithDeadlineClosure_3,
-    >;
-
-pub type DrainWorklistWithBytesAndTimeDeadlineClosureMarkProcessMarkingWorklist_2 =
-    DrainWorklistWithBytesAndTimeDeadlineClosure_2<
-        { StatsCollectorScopeId::MarkProcessMarkingWorklist as u32 },
-        150,
-        WorklistLocal<TraceDescriptor, 512>,
-        MarkerBaseProcessWorklistsWithDeadlineClosure_2,
-    >;
-
-pub type DrainWorklistWithBytesAndTimeDeadlineClosureMarkProcessWriteBarrierWorklist_2 =
-    DrainWorklistWithBytesAndTimeDeadlineClosure_2<
-        { StatsCollectorScopeId::MarkProcessWriteBarrierWorklist as u32 },
-        150,
-        WorklistLocal<*mut HeapObjectHeader, 64>,
-        MarkerBaseProcessWorklistsWithDeadlineClosure_5,
-    >;
-
-pub type DrainWorklistWithBytesAndTimeDeadlineClosureMarkProcessRetraceWorklist_2 =
-    DrainWorklistWithBytesAndTimeDeadlineClosure_2<
-        { StatsCollectorScopeId::MarkProcessRetraceWorklist as u32 },
-        150,
-        WorklistLocal<*mut HeapObjectHeader, 16>,
-        MarkerBaseProcessWorklistsWithDeadlineClosure_6,
-    >;
-
-pub type DrainWorklistWithBytesAndTimeDeadlineClosureMarkProcessNotFullyconstructedWorklist_2 =
-    DrainWorklistWithBytesAndTimeDeadlineClosure_2<
-        { StatsCollectorScopeId::MarkProcessNotFullyconstructedWorklist as u32 },
-        150,
-        WorklistLocal<*mut HeapObjectHeader, 16>,
-        MarkerBaseProcessWorklistsWithDeadlineClosure_4,
-    >;
-
-pub type DrainWorklistWithBytesAndTimeDeadlineClosureMarkProcessBailOutObjects_2 =
-    DrainWorklistWithBytesAndTimeDeadlineClosure_2<
-        { StatsCollectorScopeId::MarkProcessBailOutObjects as u32 },
-        30,
-        WorklistLocal<ConcurrentMarkingBailoutItem, 64>,
-        MarkerBaseProcessWorklistsWithDeadlineClosure,
-    >;
-
-impl<const SCOPE_ID: u32, const DEADLINE_CHECK_INTERVAL: usize, T: Copy, const N: u16, Callback: Copy>
-    Call_4<{ ScopeContext::MutatorThread as u32 }, StatsCollectorScopeId>
-    for DrainWorklistWithBytesAndTimeDeadlineClosure_2<SCOPE_ID, DEADLINE_CHECK_INTERVAL, WorklistLocal<T, N>, Callback>
-{
-    #[inline(always)]
-    unsafe fn call(
-        ret: *mut StatsCollectorInternalScope<
-            { TraceCategory::Disabled as u32 },
-            { ScopeContext::MutatorThread as u32 },
-        >,
-        this: *const Self,
-    ) {
-        DrainWorklistWithBytesAndTimeDeadlineClosure_2::<SCOPE_ID, DEADLINE_CHECK_INTERVAL, WorklistLocal<T, N>, Callback>::call(ret, this)
-    }
 }
 
 pub unsafe fn get_next_incremental_step_duration(
@@ -681,6 +529,10 @@ pub struct IncrementalMarkingTask {
 }
 
 impl IncrementalMarkingTask {
+    #[cfg(not(feature = "libv8.so"))]
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const IncrementalMarkingTaskVtable)).delete)(this) }
+
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         SingleThreadedHandle::destroy(&raw mut (*this).handle);
@@ -688,6 +540,10 @@ impl IncrementalMarkingTask {
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
+rt::forward!(IncrementalMarkingTask as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
+
+#[cfg(not(feature = "libv8.so"))]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct IncrementalMarkingTaskVtable {
@@ -696,6 +552,7 @@ pub struct IncrementalMarkingTaskVtable {
     pub run: unsafe fn(*mut IncrementalMarkingTask),
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub static INCREMENTAL_MARKING_TASK_VTABLE: rt::Const<(rt::VTable<IncrementalMarkingTaskVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
@@ -713,43 +570,37 @@ pub static INCREMENTAL_MARKING_TASK_VTABLE: rt::Const<(rt::VTable<IncrementalMar
 impl IncrementalMarkingTask {
     pub unsafe fn construct(this: *mut Self, marker: *mut MarkerBase, stack_state: EmbedderStackState) {
         *(this as *mut Task) = Task::new();
-        (*this).base.vptr = &raw const INCREMENTAL_MARKING_TASK_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(INCREMENTAL_MARKING_TASK_VTABLE);
         (*this).marker = marker;
         (*this).stack_state = stack_state;
         (*this).handle = SingleThreadedHandle::with_non_empty_tag(NonEmptyTag { _empty: 0 });
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn post(runner: *mut TaskRunner, marker: *mut MarkerBase) -> SingleThreadedHandle {
         // Incremental GC is possible only via the GCInvoker, so getting here
         // guarantees that either non-nestable tasks or conservative stack
         // scanning are supported. This is required so that the incremental
         // task can safely finalize GC if needed.
-        let non_nestable_tasks_enabled: bool =
-            ((**(runner as *const *const TaskRunnerVtable)).non_nestable_tasks_enabled)(runner);
-        rt::scoped!(
-            UniquePtrIncrementalMarkingTask,
-            task = make_unique_incremental_marking_task(
-                marker,
-                if non_nestable_tasks_enabled {
-                    EmbedderStackState::NoHeapPointers
-                } else {
-                    EmbedderStackState::MayContainHeapPointers
-                }
-            )
-        );
+        let non_nestable_tasks_enabled = TaskRunner::dyn_non_nestable_tasks_enabled(runner);
+        rt::scoped!(unique_ptr<Self, default_delete<Self>>, task = make_unique_incremental_marking_task(marker, if non_nestable_tasks_enabled { EmbedderStackState::NoHeapPointers } else { EmbedderStackState::MayContainHeapPointers }));
         let mut handle = SingleThreadedHandle::new_copy((*task.arrow()).handle);
         let _handle = rt::guard(&raw mut handle);
         if non_nestable_tasks_enabled {
             TaskRunner::post_non_nestable_task(
                 runner,
-                UniquePtrTask::from_unique_ptr::<UniquePtrIncrementalMarkingTask, Self>(&raw mut task),
+                unique_ptr::<Task, default_delete<Task>>::from_unique_ptr::<unique_ptr<Self, default_delete<Self>>, Self>(
+                    &raw mut task,
+                ),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_655_VALUE.p() }),
             );
         } else {
             TaskRunner::post_task(
                 runner,
-                UniquePtrTask::from_unique_ptr::<UniquePtrIncrementalMarkingTask, Self>(&raw mut task),
-                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_521_VALUE.p() }),
+                unique_ptr::<Task, default_delete<Task>>::from_unique_ptr::<unique_ptr<Self, default_delete<Self>>, Self>(
+                    &raw mut task,
+                ),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_522_VALUE.p() }),
             );
         }
         core::mem::forget(_handle);
@@ -760,7 +611,7 @@ impl IncrementalMarkingTask {
         if (*this).handle.is_canceled() {
             return;
         }
-        let _stats_scope = rt::scoped(<StatsCollectorInternalScope<
+        let _stats_scope = rt::scoped(<InternalScope<
             { TraceCategory::Enabled as u32 },
             { ScopeContext::MutatorThread as u32 },
         >>::new(
@@ -769,18 +620,18 @@ impl IncrementalMarkingTask {
         ));
         if MarkerBase::incremental_marking_step((*this).marker, (*this).stack_state) {
             // Incremental marking is done so should finalize GC.
-            let object = MarkerBase::heap((*this).marker);
-            ((**(object as *const *const HeapBaseVtable)).finalize_incremental_garbage_collection_if_needed)(
-                object,
-                (*this).stack_state as i32,
+            HeapBase::finalize_incremental_garbage_collection_if_needed(
+                MarkerBase::heap((*this).marker),
+                (*this).stack_state,
             );
         }
     }
 }
 
 impl MarkerBase {
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn construct(this: *mut Self, heap: *mut HeapBase, platform: *mut Platform, config: MarkingConfig) {
-        (*this).vptr = &raw const MARKER_BASE_VTABLE.0.0.slots as *const rt::Table;
+        (*this).vptr = rt::table!(MARKER_BASE_VTABLE);
         (*this).heap = heap;
         (*this).config = config;
         (*this).platform = platform;
@@ -802,7 +653,7 @@ impl MarkerBase {
     }
 
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).vptr = &raw const MARKER_BASE_VTABLE.0.0.slots as *const rt::Table;
+        (*this).vptr = rt::table!(MARKER_BASE_VTABLE);
         // The fixed point iteration may have found not-fully-constructed objects.
         // Such objects should have already been found through the stack scan though
         // and should thus already be marked.
@@ -833,7 +684,7 @@ impl MarkerBase {
 impl IncrementalMarkingAllocationObserver {
     pub unsafe fn construct(this: *mut Self, marker: *mut MarkerBase) {
         *(this as *mut StatsCollectorAllocationObserver) = StatsCollectorAllocationObserver::new();
-        (*this).base.vptr = &raw const INCREMENTAL_MARKING_ALLOCATION_OBSERVER_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(INCREMENTAL_MARKING_ALLOCATION_OBSERVER_VTABLE);
         (*this).marker = marker;
         (*this).current_allocated_size = 0;
     }
@@ -851,7 +702,7 @@ impl MarkerBase {
     /// Initialize marking according to the given config. This method will
     /// trigger incremental/concurrent marking if needed.
     pub unsafe fn start_marking(this: *mut Self) {
-        let _stats_scope = rt::scoped(<StatsCollectorInternalScope<
+        let _stats_scope = rt::scoped(<InternalScope<
             { TraceCategory::Enabled as u32 },
             { ScopeContext::MutatorThread as u32 },
         >>::new(
@@ -870,7 +721,7 @@ impl MarkerBase {
         );
         (*this).is_marking = true;
         if enter_incremental_marking_if_needed((*this).config, Self::heap(this)) {
-            let _inner_stats_scope = rt::scoped(<StatsCollectorInternalScope<
+            let _inner_stats_scope = rt::scoped(<InternalScope<
                 { TraceCategory::Enabled as u32 },
                 { ScopeContext::MutatorThread as u32 },
             >>::new(
@@ -878,15 +729,13 @@ impl MarkerBase {
                 StatsCollectorScopeId::MarkIncrementalStart,
             ));
             // Performing incremental or concurrent marking.
-            IncrementalMarkingSchedule::notify_incremental_marking_start(((**(this
-                as *const *const MarkerBaseVtable))
-                .schedule)(this));
+            IncrementalMarkingSchedule::notify_incremental_marking_start(Self::schedule(this));
             // Scanning the stack is expensive so we only do it at the atomic pause.
             Self::visit_local_roots(this, EmbedderStackState::NoHeapPointers);
-            ((**(this as *const *const MarkerBaseVtable)).schedule_incremental_marking_task)(this);
+            Self::dyn_schedule_incremental_marking_task(this);
             if matches!((*this).config.marking_type, HeapMarkingType::IncrementalAndConcurrent) {
                 MutatorMarkingState::publish(&raw mut (*this).mutator_marking_state);
-                ConcurrentMarkerBase::start(((**(this as *const *const MarkerBaseVtable)).concurrent_marker)(this));
+                ConcurrentMarkerBase::start(Self::concurrent_marker(this));
             }
             Self::mark_strong_cross_thread_roots(this);
             StatsCollector::register_observer(
@@ -910,14 +759,14 @@ impl MarkerBase {
     /// - Updates the MarkingConfig if the stack state has changed;
     /// - marks local roots
     pub unsafe fn enter_atomic_pause(this: *mut Self, stack_state: EmbedderStackState) {
-        let _top_stats_scope = rt::scoped(<StatsCollectorInternalScope<
+        let _top_stats_scope = rt::scoped(<InternalScope<
             { TraceCategory::Enabled as u32 },
             { ScopeContext::MutatorThread as u32 },
         >>::new(
             HeapBase::stats_collector(Self::heap(this)),
             StatsCollectorScopeId::AtomicMark,
         ));
-        let _stats_scope = rt::scoped(<StatsCollectorInternalScope<
+        let _stats_scope = rt::scoped(<InternalScope<
             { TraceCategory::Enabled as u32 },
             { ScopeContext::MutatorThread as u32 },
         >>::new(
@@ -947,8 +796,7 @@ impl MarkerBase {
         if matches!(old_marking_type, HeapMarkingType::IncrementalAndConcurrent) {
             // Start parallel marking.
             MutatorMarkingState::publish(&raw mut (*this).mutator_marking_state);
-            let marker: *mut ConcurrentMarkerBase =
-                ((**(this as *const *const MarkerBaseVtable)).concurrent_marker)(this);
+            let marker = Self::concurrent_marker(this);
             if ConcurrentMarkerBase::is_active(marker) {
                 ConcurrentMarkerBase::notify_incremental_mutator_step_completed(marker);
             } else {
@@ -967,7 +815,7 @@ impl MarkerBase {
         rt::check!(_cmp, v8_fatal, c"config_.marking_type == MarkingConfig::MarkingType::kIncremental");
         (*this).config.marking_type = HeapMarkingType::IncrementalAndConcurrent;
         MutatorMarkingState::publish(&raw mut (*this).mutator_marking_state);
-        let marker: *mut ConcurrentMarkerBase = ((**(this as *const *const MarkerBaseVtable)).concurrent_marker)(this);
+        let marker = Self::concurrent_marker(this);
         check!(!ConcurrentMarkerBase::is_active(marker), c"!marker.IsActive()");
         ConcurrentMarkerBase::start(marker);
         check!(ConcurrentMarkerBase::is_active(marker), c"marker.IsActive()");
@@ -977,14 +825,14 @@ impl MarkerBase {
     /// objects to be marked and merely updates marking states if needed.
     pub unsafe fn leave_atomic_pause(this: *mut Self) {
         {
-            let _top_stats_scope = rt::scoped(<StatsCollectorInternalScope<
+            let _top_stats_scope = rt::scoped(<InternalScope<
                 { TraceCategory::Enabled as u32 },
                 { ScopeContext::MutatorThread as u32 },
             >>::new(
                 HeapBase::stats_collector(Self::heap(this)),
                 StatsCollectorScopeId::AtomicMark,
             ));
-            let _stats_scope = rt::scoped(<StatsCollectorInternalScope<
+            let _stats_scope = rt::scoped(<InternalScope<
                 { TraceCategory::Enabled as u32 },
                 { ScopeContext::MutatorThread as u32 },
             >>::new(
@@ -992,11 +840,7 @@ impl MarkerBase {
                 StatsCollectorScopeId::MarkAtomicEpilogue,
             ));
             let overall_marked_bytes = BasicMarkingState::marked_bytes(&raw const (*this).mutator_marking_state.base)
-                .wrapping_add(ConcurrentMarkerBase::concurrently_marked_bytes(((**(this
-                    as *const *const MarkerBaseVtable))
-                    .concurrent_marker)(
-                    this
-                )));
+                .wrapping_add(ConcurrentMarkerBase::concurrently_marked_bytes(Self::concurrent_marker(this)));
             StatsCollector::notify_marking_completed(HeapBase::stats_collector(Self::heap(this)), overall_marked_bytes);
             (*this).is_marking = false;
         }
@@ -1021,7 +865,7 @@ impl MarkerBase {
         Self::enter_atomic_pause(this, stack_state);
         Self::enter_process_global_atomic_pause(this);
         {
-            let _stats_scope = rt::scoped(<StatsCollectorInternalScope<
+            let _stats_scope = rt::scoped(<InternalScope<
                 { TraceCategory::Enabled as u32 },
                 { ScopeContext::MutatorThread as u32 },
             >>::new(
@@ -1054,9 +898,18 @@ pub struct WeakCallbackJobTask {
 }
 
 impl WeakCallbackJobTask {
+    #[cfg(not(feature = "libv8.so"))]
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const WeakCallbackJobTaskVtable)).delete)(this) }
+
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { JobTask::destroy(this as *mut JobTask); }
+}
 
+#[cfg(not(feature = "libv8.so"))]
+rt::forward!(WeakCallbackJobTask as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
+
+impl WeakCallbackJobTask {
     #[inline]
     pub unsafe fn new(
         marker: *mut MarkerBase,
@@ -1064,13 +917,17 @@ impl WeakCallbackJobTask {
         broker: *mut LivenessBroker,
     ) -> Self {
         let mut this = Self { base: JobTask::new(), marker, callback_worklist, broker };
-        this.base.vptr = &raw const WEAK_CALLBACK_JOB_TASK_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(WEAK_CALLBACK_JOB_TASK_VTABLE);
         this
     }
 
     #[inline]
     pub unsafe fn run(this: *mut Self, delegate: *mut JobDelegate) {
-        let _stats_scope = rt::scoped(StatsCollectorInternalScopeEnabled::new(
+        let _stats_scope = rt::scoped(InternalScope::<
+            { TraceCategory::Enabled as u32 },
+            { ScopeContext::ConcurrentThread as u32 },
+            ConcurrentScopeId,
+        >::new(
             HeapBase::stats_collector(MarkerBase::heap((*this).marker)),
             ConcurrentScopeId::ConcurrentWeakCallback,
         ));
@@ -1087,6 +944,7 @@ impl WeakCallbackJobTask {
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WeakCallbackJobTaskVtable {
@@ -1096,6 +954,7 @@ pub struct WeakCallbackJobTaskVtable {
     pub get_max_concurrency: unsafe fn(*const WeakCallbackJobTask, usize) -> usize,
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub static WEAK_CALLBACK_JOB_TASK_VTABLE: rt::Const<(rt::VTable<WeakCallbackJobTaskVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
@@ -1116,7 +975,7 @@ impl MarkerBase {
         if (*this).processed_cross_thread_weakness {
             return;
         }
-        let _stats_scope = rt::scoped(<StatsCollectorInternalScope<
+        let _stats_scope = rt::scoped(<InternalScope<
             { TraceCategory::Enabled as u32 },
             { ScopeContext::MutatorThread as u32 },
         >>::new(
@@ -1142,13 +1001,14 @@ impl MarkerBase {
         (*this).processed_cross_thread_weakness = true;
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn process_weakness(this: *mut Self) {
         Self::process_cross_thread_weakness_if_needed(this);
         // Weakness callbacks are forbidden from allocating objects.
         rt::object!(
             disallow_gc_scope = DisallowGarbageCollectionScope::construct(&raw mut (*(*this).heap).base_heap_handle)
         );
-        let _stats_scope = rt::scoped(<StatsCollectorInternalScope<
+        let _stats_scope = rt::scoped(<InternalScope<
             { TraceCategory::Enabled as u32 },
             { ScopeContext::MutatorThread as u32 },
         >>::new(
@@ -1158,27 +1018,27 @@ impl MarkerBase {
         // Launch the parallel job before anything else to provide the maximum time
         // slice for processing.
         let mut broker = LivenessBrokerFactory::create();
-        rt::scoped!(
-            UniquePtrJobHandle,
-            job_handle = UniquePtrJobHandle::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())
-        );
+        rt::scoped!(unique_ptr<JobHandle, default_delete<JobHandle>>, job_handle = unique_ptr::<JobHandle, default_delete<JobHandle>>::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()));
         if matches!(HeapBase::marking_support(Self::heap(this)), HeapMarkingType::IncrementalAndConcurrent) {
-            UniquePtrJobHandle::assign_move::<(), ()>(
+            unique_ptr::<JobHandle, default_delete<JobHandle>>::assign_move::<(), (), ()>(
                 &raw mut job_handle,
-                &mut rt::scoped(((**((*this).platform as *const *const PlatformVtable)).post_job)(
+                &mut rt::scoped(Platform::dyn_post_job(
                     (*this).platform,
-                    TaskPriority::UserBlocking as u8,
-                    rt::same_bytes(UniquePtrJobTask::from_unique_ptr::<
-                        UniquePtrWeakCallbackJobTask,
+                    TaskPriority::UserBlocking,
+                    unique_ptr::<JobTask, default_delete<JobTask>>::from_unique_ptr::<
+                        unique_ptr<WeakCallbackJobTask, default_delete<WeakCallbackJobTask>>,
                         WeakCallbackJobTask,
                     >(
-                        &mut rt::scoped(make_unique::<WeakCallbackJobTask>(WeakCallbackJobTask::new(
+                        &mut rt::scoped(make_unique::<
+                            WeakCallbackJobTask,
+                            unique_ptr<WeakCallbackJobTask, default_delete<WeakCallbackJobTask>>,
+                        >(WeakCallbackJobTask::new(
                             this,
                             MarkingWorklists::parallel_weak_callback_worklist(&raw mut (*this).marking_worklists),
                             &raw mut broker,
                         )))
                         .0,
-                    )),
+                    ),
                 ))
                 .0,
             );
@@ -1208,7 +1068,7 @@ impl MarkerBase {
         }
         {
             // First, process weak container callbacks.
-            let _inner_stats_scope = rt::scoped(<StatsCollectorInternalScope<
+            let _inner_stats_scope = rt::scoped(<InternalScope<
                 { TraceCategory::Enabled as u32 },
                 { ScopeContext::MutatorThread as u32 },
             >>::new(
@@ -1224,7 +1084,7 @@ impl MarkerBase {
         }
         {
             // Then, process custom weak callbacks.
-            let _inner_stats_scope = rt::scoped(<StatsCollectorInternalScope<
+            let _inner_stats_scope = rt::scoped(<InternalScope<
                 { TraceCategory::Enabled as u32 },
                 { ScopeContext::MutatorThread as u32 },
             >>::new(
@@ -1242,8 +1102,7 @@ impl MarkerBase {
             }
         }
         if job_handle.to_bool() {
-            let object = job_handle.arrow();
-            ((**(object as *const *const JobHandleVtable)).join)(object);
+            JobHandle::join(job_handle.arrow());
         } else {
             let mut item = rt::room!(WeakCallbackItem);
             let local = BasicMarkingState::parallel_weak_callback_worklist(&raw mut (*this).mutator_marking_state.base);
@@ -1255,7 +1114,7 @@ impl MarkerBase {
     }
 
     pub unsafe fn visit_local_roots(this: *mut Self, stack_state: EmbedderStackState) {
-        let _stats_scope = rt::scoped(<StatsCollectorInternalScope<
+        let _stats_scope = rt::scoped(<InternalScope<
             { TraceCategory::Enabled as u32 },
             { ScopeContext::MutatorThread as u32 },
         >>::new(
@@ -1266,7 +1125,7 @@ impl MarkerBase {
         // ObjectStartBitmap handling without considering LABs.
         ObjectAllocator::reset_linear_allocation_buffers(HeapBase::object_allocator(Self::heap(this)));
         {
-            let _inner_stats_scope = rt::scoped(<StatsCollectorInternalScope<
+            let _inner_stats_scope = rt::scoped(<InternalScope<
                 { TraceCategory::Disabled as u32 },
                 { ScopeContext::MutatorThread as u32 },
             >>::new(
@@ -1280,21 +1139,22 @@ impl MarkerBase {
             );
         }
         if !matches!(stack_state, EmbedderStackState::NoHeapPointers) {
-            let _stack_stats_scope = rt::scoped(<StatsCollectorInternalScope<
+            let _stack_stats_scope = rt::scoped(<InternalScope<
                 { TraceCategory::Disabled as u32 },
                 { ScopeContext::MutatorThread as u32 },
             >>::new(
                 HeapBase::stats_collector(Self::heap(this)),
                 StatsCollectorScopeId::MarkVisitStack,
             ));
-            let object = Self::heap(this);
-            Stack::set_marker_if_needed_and_callback_visit_local_roots_closure(
-                ((**(object as *const *const HeapBaseVtable)).stack)(object),
-                VisitLocalRootsClosure { this_: this },
+            Stack::set_marker_if_needed_and_callback(
+                HeapBase::dyn_stack(Self::heap(this)),
+                FunctionRef::<unsafe fn(usize)>::new::<*mut VisitLocalRootsClosure, VisitLocalRootsClosure>(
+                    &mut VisitLocalRootsClosure { this_: this },
+                ),
             );
         }
         if matches!((*this).config.collection_type, CollectionType::Minor) {
-            let _inner_stats_scope = rt::scoped(<StatsCollectorInternalScope<
+            let _inner_stats_scope = rt::scoped(<InternalScope<
                 { TraceCategory::Enabled as u32 },
                 { ScopeContext::MutatorThread as u32 },
             >>::new(
@@ -1303,8 +1163,8 @@ impl MarkerBase {
             ));
             OldToNewRememberedSet::visit(
                 HeapBase::remembered_set(Self::heap(this)),
-                ((**(this as *const *const MarkerBaseVtable)).visitor)(this),
-                ((**(this as *const *const MarkerBaseVtable)).conservative_visitor)(this),
+                Self::visitor_2(this),
+                Self::conservative_visitor(this),
                 &raw mut (*this).mutator_marking_state,
             );
         }
@@ -1320,17 +1180,18 @@ pub struct VisitLocalRootsClosure {
 impl VisitLocalRootsClosure {
     #[inline]
     pub unsafe fn call(this: *const Self) {
-        let object = MarkerBase::heap((*this).this_);
         Stack::iterate_pointers_until_marker(
-            ((**(object as *const *const HeapBaseVtable)).stack)(object),
-            ((**((*this).this_ as *const *const MarkerBaseVtable)).stack_visitor)((*this).this_),
+            HeapBase::dyn_stack(MarkerBase::heap((*this).this_)),
+            MarkerBase::stack_visitor((*this).this_),
         );
     }
 }
 
+rt::forward!(VisitLocalRootsClosure as Call_2: call(this: *const Self) = Self::call);
+
 impl MarkerBase {
     pub unsafe fn visit_cross_thread_roots(this: *mut Self) {
-        let _inner_stats_scope = rt::scoped(<StatsCollectorInternalScope<
+        let _inner_stats_scope = rt::scoped(<InternalScope<
             { TraceCategory::Disabled as u32 },
             { ScopeContext::MutatorThread as u32 },
         >>::new(
@@ -1366,6 +1227,11 @@ impl MarkerBase {
         ProcessGlobalLock::unlock();
     }
 
+    #[inline(always)]
+    pub unsafe fn dyn_schedule_incremental_marking_task(this: *mut Self) {
+        ((**(this as *const *const MarkerBaseVtable)).schedule_incremental_marking_task)(this)
+    }
+
     pub unsafe fn schedule_incremental_marking_task(this: *mut Self) {
         if !(*this).foreground_task_runner.to_bool() || (*this).incremental_marking_handle.to_bool() {
             return;
@@ -1385,45 +1251,39 @@ impl MarkerBase {
             MutatorMarkingState::flush_not_fully_constructed_objects(&raw mut (*this).mutator_marking_state);
         }
         (*this).config.stack_state = stack_state;
-        let marked_bytes_limit = get_next_incremental_step_duration(
-            ((**(this as *const *const MarkerBaseVtable)).schedule)(this),
-            (*this).heap,
-        );
+        let marked_bytes_limit = get_next_incremental_step_duration(Self::schedule(this), (*this).heap);
         Self::advance_marking_with_limits(this, Self::MAXIMUM_INCREMENTAL_STEP_DURATION, marked_bytes_limit)
     }
 
     pub unsafe fn advance_marking_on_allocation(this: *mut Self) {
-        let _stats_scope = rt::scoped(<StatsCollectorInternalScope<
+        let _stats_scope = rt::scoped(<InternalScope<
             { TraceCategory::Enabled as u32 },
             { ScopeContext::MutatorThread as u32 },
         >>::new(
             HeapBase::stats_collector(Self::heap(this)),
             StatsCollectorScopeId::IncrementalMark,
         ));
-        let _nested_scope = rt::scoped(<StatsCollectorInternalScope<
+        let _nested_scope = rt::scoped(<InternalScope<
             { TraceCategory::Enabled as u32 },
             { ScopeContext::MutatorThread as u32 },
         >>::new(
             HeapBase::stats_collector(Self::heap(this)),
             StatsCollectorScopeId::MarkOnAllocation,
         ));
-        ((**(this as *const *const MarkerBaseVtable)).advance_marking_on_allocation_impl)(this);
+        Self::dyn_advance_marking_on_allocation_impl(this);
     }
 
     pub unsafe fn advance_marking_on_allocation_impl(this: *mut Self) {
-        let marked_bytes_limit = get_next_incremental_step_duration(
-            ((**(this as *const *const MarkerBaseVtable)).schedule)(this),
-            (*this).heap,
-        );
+        let marked_bytes_limit = get_next_incremental_step_duration(Self::schedule(this), (*this).heap);
         if Self::advance_marking_with_limits(this, Self::MAXIMUM_INCREMENTAL_STEP_DURATION, marked_bytes_limit) {
             // Schedule another incremental task for finalizing without a stack.
-            ((**(this as *const *const MarkerBaseVtable)).schedule_incremental_marking_task)(this);
+            Self::dyn_schedule_incremental_marking_task(this);
         }
     }
 
     pub unsafe fn join_concurrent_marking_if_needed(this: *mut Self) -> bool {
         if !matches!((*this).config.marking_type, HeapMarkingType::Atomic)
-            || !ConcurrentMarkerBase::join(((**(this as *const *const MarkerBaseVtable)).concurrent_marker)(this))
+            || !ConcurrentMarkerBase::join(Self::concurrent_marker(this))
         {
             return false;
         }
@@ -1434,7 +1294,7 @@ impl MarkerBase {
     }
 
     pub unsafe fn notify_concurrent_marking_of_work_if_needed(this: *mut Self, priority: TaskPriority) {
-        let marker: *mut ConcurrentMarkerBase = ((**(this as *const *const MarkerBaseVtable)).concurrent_marker)(this);
+        let marker = Self::concurrent_marker(this);
         if ConcurrentMarkerBase::is_active(marker) {
             ConcurrentMarkerBase::notify_of_work_if_needed(marker, priority);
         }
@@ -1442,11 +1302,9 @@ impl MarkerBase {
 
     pub unsafe fn advance_marking_with_limits_epilogue(this: *mut Self) {
         // Epilogue is only needed when marking is not finished.
-        ((**(this as *const *const MarkerBaseVtable)).schedule_incremental_marking_task)(this);
+        Self::dyn_schedule_incremental_marking_task(this);
         if matches!((*this).config.marking_type, HeapMarkingType::IncrementalAndConcurrent) {
-            ConcurrentMarkerBase::notify_incremental_mutator_step_completed(((**(this
-                as *const *const MarkerBaseVtable))
-                .concurrent_marker)(this));
+            ConcurrentMarkerBase::notify_incremental_mutator_step_completed(Self::concurrent_marker(this));
         }
     }
 
@@ -1463,7 +1321,7 @@ impl MarkerBase {
             Self::advance_marking_with_limits_epilogue(this);
             return false;
         }
-        let _deadline_scope = rt::scoped(<StatsCollectorInternalScope<
+        let _deadline_scope = rt::scoped(<InternalScope<
             { TraceCategory::Enabled as u32 },
             { ScopeContext::MutatorThread as u32 },
         >>::new_str::<usize>(
@@ -1486,10 +1344,7 @@ impl MarkerBase {
         let is_done = Self::process_worklists_with_deadline(this, time_deadline, marked_bytes_deadline);
         (*this).last_bytes_marked =
             BasicMarkingState::recently_marked_bytes(&raw mut (*this).mutator_marking_state.base);
-        IncrementalMarkingSchedule::add_mutator_thread_marked_bytes(
-            ((**(this as *const *const MarkerBaseVtable)).schedule)(this),
-            (*this).last_bytes_marked,
-        );
+        IncrementalMarkingSchedule::add_mutator_thread_marked_bytes(Self::schedule(this), (*this).last_bytes_marked);
         MutatorMarkingState::publish(&raw mut (*this).mutator_marking_state);
         if !is_done {
             Self::advance_marking_with_limits_epilogue(this);
@@ -1508,7 +1363,7 @@ impl MarkerBase {
         marked_bytes_deadline: usize,
     ) -> bool {
         let stats_collector = HeapBase::stats_collector(Self::heap(this));
-        let _stats_scope = rt::scoped(<StatsCollectorInternalScope<
+        let _stats_scope = rt::scoped(<InternalScope<
             { TraceCategory::Enabled as u32 },
             { ScopeContext::MutatorThread as u32 },
         >>::new(stats_collector, StatsCollectorScopeId::MarkTransitiveClosure));
@@ -1516,9 +1371,7 @@ impl MarkerBase {
         loop {
             BasicMarkingState::reset_did_discover_new_ephemeron_pairs(&raw mut (*this).mutator_marking_state.base);
             if matches!((*this).config.marking_type, HeapMarkingType::Atomic)
-                || IncrementalMarkingSchedule::should_flush_ephemeron_pairs(((**(this
-                    as *const *const MarkerBaseVtable))
-                    .schedule)(this))
+                || IncrementalMarkingSchedule::should_flush_ephemeron_pairs(Self::schedule(this))
             {
                 MutatorMarkingState::flush_discovered_ephemeron_pairs(&raw mut (*this).mutator_marking_state);
             }
@@ -1527,25 +1380,25 @@ impl MarkerBase {
             // checks to guarantee the deadline is not exceeded. This block also ignores
             // `marked_bytes_deadline` and instead forces marking of bailout objects
             // independent of the actual schedule. We only respect time deadlines here.
-            if !drain_worklist_with_bytes_and_time_deadline::<
-                ConcurrentMarkingBailoutItem,
-                64,
-                MarkerBaseProcessWorklistsWithDeadlineClosure,
-                { StatsCollectorScopeId::MarkProcessBailOutObjects as u32 },
-                30,
-            >(
+            if !drain_worklist_with_bytes_and_time_deadline_mark_process_bail_out_objects(
                 stats_collector,
                 &raw mut (*this).mutator_marking_state.base,
                 MARKED_BYTES_DEADLINE_FOR_BAILOUT_OBJECTS,
                 time_deadline,
                 BasicMarkingState::concurrent_marking_bailout_worklist(&raw mut (*this).mutator_marking_state.base),
-                MarkerBaseProcessWorklistsWithDeadlineClosure { this_: this },
+                move |item: *const ConcurrentMarkingBailoutItem| {
+                    BasicMarkingState::account_marked_bytes_base_page(
+                        &raw mut (*this).mutator_marking_state.base,
+                        BasePage::from_payload_mut((*item).parameter as *mut rt::c_void),
+                        (*item).bailedout_size,
+                    );
+                    rt::known((*item).callback)(Self::visitor_2(this), (*item).parameter);
+                },
             ) {
                 return false;
             }
-            if !drain_worklist_with_bytes_and_time_deadline_150::<
+            if !drain_worklist_with_bytes_and_time_deadline::<
                 16,
-                MarkerBaseProcessWorklistsWithDeadlineClosure_4,
                 { StatsCollectorScopeId::MarkProcessNotFullyconstructedWorklist as u32 },
             >(
                 stats_collector,
@@ -1555,29 +1408,29 @@ impl MarkerBase {
                 BasicMarkingState::previously_not_fully_constructed_worklist(
                     &raw mut (*this).mutator_marking_state.base,
                 ),
-                MarkerBaseProcessWorklistsWithDeadlineClosure_4 { this_: this },
+                move |header: *mut HeapObjectHeader| {
+                    BasicMarkingState::account_marked_bytes(&raw mut (*this).mutator_marking_state.base, header);
+                    dynamically_trace_marked_object::<{ AccessMode::NonAtomic as u8 }>(Self::visitor_2(this), header);
+                },
             ) {
                 return false;
             }
-            if !drain_worklist_with_bytes_and_time_deadline::<
-                TraceDescriptor,
-                512,
-                MarkerBaseProcessWorklistsWithDeadlineClosure_2,
-                { StatsCollectorScopeId::MarkProcessMarkingWorklist as u32 },
-                150,
-            >(
+            if !drain_worklist_with_bytes_and_time_deadline_mark_process_marking_worklist(
                 stats_collector,
                 &raw mut (*this).mutator_marking_state.base,
                 marked_bytes_deadline,
                 time_deadline,
                 MarkingStateBase::marking_worklist(&raw mut (*this).mutator_marking_state.base.base),
-                MarkerBaseProcessWorklistsWithDeadlineClosure_2 { this_: this },
+                move |item: *const TraceDescriptor| {
+                    let header = HeapObjectHeader::from_object((*item).base_object_payload);
+                    BasicMarkingState::account_marked_bytes(&raw mut (*this).mutator_marking_state.base, header);
+                    rt::known((*item).callback)(Self::visitor_2(this), (*item).base_object_payload);
+                },
             ) {
                 return false;
             }
-            if !drain_worklist_with_bytes_and_time_deadline_150::<
+            if !drain_worklist_with_bytes_and_time_deadline::<
                 64,
-                MarkerBaseProcessWorklistsWithDeadlineClosure_5,
                 { StatsCollectorScopeId::MarkProcessWriteBarrierWorklist as u32 },
             >(
                 stats_collector,
@@ -1585,13 +1438,15 @@ impl MarkerBase {
                 marked_bytes_deadline,
                 time_deadline,
                 BasicMarkingState::write_barrier_worklist(&raw mut (*this).mutator_marking_state.base),
-                MarkerBaseProcessWorklistsWithDeadlineClosure_5 { this_: this },
+                move |header: *mut HeapObjectHeader| {
+                    BasicMarkingState::account_marked_bytes(&raw mut (*this).mutator_marking_state.base, header);
+                    dynamically_trace_marked_object::<{ AccessMode::NonAtomic as u8 }>(Self::visitor_2(this), header);
+                },
             ) {
                 return false;
             }
-            if !drain_worklist_with_bytes_and_time_deadline_150::<
+            if !drain_worklist_with_bytes_and_time_deadline::<
                 16,
-                MarkerBaseProcessWorklistsWithDeadlineClosure_6,
                 { StatsCollectorScopeId::MarkProcessRetraceWorklist as u32 },
             >(
                 stats_collector,
@@ -1599,25 +1454,31 @@ impl MarkerBase {
                 marked_bytes_deadline,
                 time_deadline,
                 MutatorMarkingState::retrace_marked_objects_worklist(&raw mut (*this).mutator_marking_state),
-                MarkerBaseProcessWorklistsWithDeadlineClosure_6 { this_: this },
+                move |header: *mut HeapObjectHeader| {
+                    // Retracing does not increment marked bytes as the object has
+                    // already been processed before.
+                    dynamically_trace_marked_object::<{ AccessMode::NonAtomic as u8 }>(Self::visitor_2(this), header);
+                },
             ) {
                 return false;
             }
             saved_did_discover_new_ephemeron_pairs =
                 BasicMarkingState::did_discover_new_ephemeron_pairs(&raw const (*this).mutator_marking_state.base);
-            if !drain_worklist_with_bytes_and_time_deadline::<
-                EphemeronPairItem,
-                64,
-                MarkerBaseProcessWorklistsWithDeadlineClosure_3,
-                { StatsCollectorScopeId::MarkProcessEphemerons as u32 },
-                150,
-            >(
+            if !drain_worklist_with_bytes_and_time_deadline_mark_process_ephemerons(
                 stats_collector,
                 &raw mut (*this).mutator_marking_state.base,
                 marked_bytes_deadline,
                 time_deadline,
                 BasicMarkingState::ephemeron_pairs_for_processing_worklist(&raw mut (*this).mutator_marking_state.base),
-                MarkerBaseProcessWorklistsWithDeadlineClosure_3 { this_: this },
+                move |item: *const EphemeronPairItem| {
+                    BasicMarkingState::process_ephemeron(
+                        &raw mut (*this).mutator_marking_state.base,
+                        (*item).key,
+                        (*item).value,
+                        (*item).value_desc,
+                        Self::visitor_2(this),
+                    );
+                },
             ) {
                 return false;
             }
@@ -1639,158 +1500,6 @@ impl MarkerBase {
 /// independent of the actual schedule. We only respect time deadlines here.
 pub const MARKED_BYTES_DEADLINE_FOR_BAILOUT_OBJECTS: usize = usize::MAX;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MarkerBaseProcessWorklistsWithDeadlineClosure {
-    pub this_: *mut MarkerBase,
-}
-
-impl MarkerBaseProcessWorklistsWithDeadlineClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, item: *const ConcurrentMarkingBailoutItem) {
-        BasicMarkingState::account_marked_bytes_base_page(
-            &raw mut (*(*this).this_).mutator_marking_state.base,
-            BasePage::from_payload((*item).parameter as *mut rt::c_void),
-            (*item).bailedout_size,
-        );
-        rt::known((*item).callback)(
-            ((**((*this).this_ as *const *const MarkerBaseVtable)).visitor)((*this).this_),
-            (*item).parameter,
-        );
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MarkerBaseProcessWorklistsWithDeadlineClosure_4 {
-    pub this_: *mut MarkerBase,
-}
-
-impl MarkerBaseProcessWorklistsWithDeadlineClosure_4 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, header: *mut HeapObjectHeader) {
-        BasicMarkingState::account_marked_bytes(&raw mut (*(*this).this_).mutator_marking_state.base, header);
-        dynamically_trace_marked_object::<{ AccessMode::NonAtomic as u8 }>(
-            ((**((*this).this_ as *const *const MarkerBaseVtable)).visitor)((*this).this_),
-            header,
-        );
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MarkerBaseProcessWorklistsWithDeadlineClosure_2 {
-    pub this_: *mut MarkerBase,
-}
-
-impl MarkerBaseProcessWorklistsWithDeadlineClosure_2 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, item: *const TraceDescriptor) {
-        let header = HeapObjectHeader::from_object_2((*item).base_object_payload);
-        BasicMarkingState::account_marked_bytes(&raw mut (*(*this).this_).mutator_marking_state.base, header);
-        rt::known((*item).callback)(
-            ((**((*this).this_ as *const *const MarkerBaseVtable)).visitor)((*this).this_),
-            (*item).base_object_payload,
-        );
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MarkerBaseProcessWorklistsWithDeadlineClosure_5 {
-    pub this_: *mut MarkerBase,
-}
-
-impl MarkerBaseProcessWorklistsWithDeadlineClosure_5 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, header: *mut HeapObjectHeader) {
-        BasicMarkingState::account_marked_bytes(&raw mut (*(*this).this_).mutator_marking_state.base, header);
-        dynamically_trace_marked_object::<{ AccessMode::NonAtomic as u8 }>(
-            ((**((*this).this_ as *const *const MarkerBaseVtable)).visitor)((*this).this_),
-            header,
-        );
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MarkerBaseProcessWorklistsWithDeadlineClosure_6 {
-    pub this_: *mut MarkerBase,
-}
-
-impl MarkerBaseProcessWorklistsWithDeadlineClosure_6 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, header: *mut HeapObjectHeader) {
-        // Retracing does not increment marked bytes as the object has
-        // already been processed before.
-        dynamically_trace_marked_object::<{ AccessMode::NonAtomic as u8 }>(
-            ((**((*this).this_ as *const *const MarkerBaseVtable)).visitor)((*this).this_),
-            header,
-        );
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MarkerBaseProcessWorklistsWithDeadlineClosure_3 {
-    pub this_: *mut MarkerBase,
-}
-
-impl MarkerBaseProcessWorklistsWithDeadlineClosure_3 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, item: *const EphemeronPairItem) {
-        BasicMarkingState::process_ephemeron(
-            &raw mut (*(*this).this_).mutator_marking_state.base,
-            (*item).key,
-            (*item).value,
-            (*item).value_desc,
-            ((**((*this).this_ as *const *const MarkerBaseVtable)).visitor)((*this).this_),
-        );
-    }
-}
-
-impl Call_2<ConcurrentMarkingBailoutItem> for MarkerBaseProcessWorklistsWithDeadlineClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, item: *const ConcurrentMarkingBailoutItem) {
-        MarkerBaseProcessWorklistsWithDeadlineClosure::call(this, item)
-    }
-}
-
-impl Call for MarkerBaseProcessWorklistsWithDeadlineClosure_4 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, header: *mut HeapObjectHeader) {
-        MarkerBaseProcessWorklistsWithDeadlineClosure_4::call(this, header)
-    }
-}
-
-impl Call_2<TraceDescriptor> for MarkerBaseProcessWorklistsWithDeadlineClosure_2 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, item: *const TraceDescriptor) {
-        MarkerBaseProcessWorklistsWithDeadlineClosure_2::call(this, item)
-    }
-}
-
-impl Call for MarkerBaseProcessWorklistsWithDeadlineClosure_5 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, header: *mut HeapObjectHeader) {
-        MarkerBaseProcessWorklistsWithDeadlineClosure_5::call(this, header)
-    }
-}
-
-impl Call for MarkerBaseProcessWorklistsWithDeadlineClosure_6 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, header: *mut HeapObjectHeader) {
-        MarkerBaseProcessWorklistsWithDeadlineClosure_6::call(this, header)
-    }
-}
-
-impl Call_2<EphemeronPairItem> for MarkerBaseProcessWorklistsWithDeadlineClosure_3 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, item: *const EphemeronPairItem) {
-        MarkerBaseProcessWorklistsWithDeadlineClosure_3::call(this, item)
-    }
-}
-
 impl MarkerBase {
     pub unsafe fn mark_not_fully_constructed_objects(this: *mut Self) {
         // Parallel marking may still be running which is why atomic extraction is
@@ -1801,32 +1510,37 @@ impl MarkerBase {
             MarkingStateBase::not_fully_constructed_worklist(&raw mut (*this).mutator_marking_state.base.base),
         );
         let _objects = rt::guard(&raw mut objects);
-        if raw_hash_set::<FlatHashSetPolicy<*mut HeapObjectHeader>>::empty(&raw const objects.base) {
+        if raw_hash_set_2::<FlatHashSetPolicy<*mut HeapObjectHeader>>::empty(&raw const objects.base) {
             return;
         }
-        let _stats_scope = rt::scoped(<StatsCollectorInternalScope<
+        let _stats_scope = rt::scoped(<InternalScope<
             { TraceCategory::Disabled as u32 },
             { ScopeContext::MutatorThread as u32 },
         >>::new(
             HeapBase::stats_collector(Self::heap(this)),
             StatsCollectorScopeId::MarkVisitNotFullyConstructedObjects,
         ));
-        let mut begin = raw_hash_set::<FlatHashSetPolicy<*mut HeapObjectHeader>>::begin::<*mut HeapObjectHeader>(
+        let mut begin = raw_hash_set_2::<FlatHashSetPolicy<*mut HeapObjectHeader>>::begin_mut::<*mut HeapObjectHeader>(
             &raw mut objects.base,
         );
-        let end = raw_hash_set::<FlatHashSetPolicy<*mut HeapObjectHeader>>::end::<*mut HeapObjectHeader>(
+        let end = raw_hash_set_2::<FlatHashSetPolicy<*mut HeapObjectHeader>>::end_mut::<*mut HeapObjectHeader>(
             &raw mut objects.base,
         );
         while ne::<FlatHashSetPolicy<*mut HeapObjectHeader>, *mut HeapObjectHeader>(&raw const begin, &raw const end) {
-            let object = *RawHashSetIteratorHeapObjectHeaderPtrFlatHashSetPolicy_2::deref(&raw const begin);
+            let object =
+                *raw_hash_set_iterator::<FlatHashSetPolicy<*mut HeapObjectHeader>, *mut HeapObjectHeader>::deref(
+                    &raw const begin,
+                );
             // trace_conservatively_if_needed delegates to either in-construction or
             // fully constructed handling. Both handlers have their own marked bytes
             // accounting and markbit handling (bailout).
             ConservativeTracingVisitor::trace_conservatively_if_needed_heap_object_header(
-                ((**(this as *const *const MarkerBaseVtable)).conservative_visitor)(this),
+                Self::conservative_visitor(this),
                 object,
             );
-            RawHashSetIteratorHeapObjectHeaderPtrFlatHashSetPolicy_2::inc(&raw mut begin);
+            raw_hash_set_iterator::<FlatHashSetPolicy<*mut HeapObjectHeader>, *mut HeapObjectHeader>::inc(
+                &raw mut begin,
+            );
         }
     }
 
@@ -1843,23 +1557,19 @@ impl MarkerBase {
     }
 
     pub unsafe fn wait_for_concurrent_marking_for_testing(this: *mut Self) {
-        ConcurrentMarkerBase::join(((**(this as *const *const MarkerBaseVtable)).concurrent_marker)(this));
+        ConcurrentMarkerBase::join(Self::concurrent_marker(this));
     }
 }
 
 impl PauseConcurrentMarkingScope {
     pub unsafe fn construct(this: *mut Self, marker: *mut MarkerBase) {
         (*this).marker = marker;
-        (*this).resume_on_exit = ConcurrentMarkerBase::cancel(
-            ((**((*this).marker as *const *const MarkerBaseVtable)).concurrent_marker)((*this).marker)
-        );
+        (*this).resume_on_exit = ConcurrentMarkerBase::cancel(MarkerBase::concurrent_marker((*this).marker));
     }
 
     pub unsafe fn destroy(this: *mut Self) {
         if (*this).resume_on_exit {
-            ConcurrentMarkerBase::start(((**((*this).marker as *const *const MarkerBaseVtable)).concurrent_marker)(
-                (*this).marker,
-            ));
+            ConcurrentMarkerBase::start(MarkerBase::concurrent_marker((*this).marker));
         }
     }
 }
@@ -1867,7 +1577,7 @@ impl PauseConcurrentMarkingScope {
 impl Marker {
     pub unsafe fn construct(this: *mut Self, heap: *mut HeapBase, platform: *mut Platform, config: MarkingConfig) {
         MarkerBase::construct(this as *mut MarkerBase, heap, platform, config);
-        (*this).base.vptr = &raw const MARKER_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(MARKER_VTABLE);
         MutatorMarkingVisitor::construct(
             &raw mut (*this).marking_visitor,
             heap,
@@ -1890,9 +1600,10 @@ impl Marker {
     }
 }
 
-impl Construct<HeapBase, *mut Platform, MarkingConfig> for Marker {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self, heap: *mut HeapBase, platform: *mut Platform, config: MarkingConfig) {
-        Marker::construct(this, heap, platform, config)
-    }
-}
+rt::forward!(Marker as ConstructWithHeapMut<HeapBase, *mut Platform, MarkingConfig>: construct(this: *mut Self, heap: *mut HeapBase, platform: *mut Platform, config: MarkingConfig) = Self::construct);
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../../embed/src/heap/cppgc_internal/marker.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

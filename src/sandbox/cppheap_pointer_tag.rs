@@ -8,9 +8,9 @@ use crate::include::v8_sandbox::{CppHeapPointerTag, cpp_heap_pointer_tag};
 
 pub type WrappableCppHeapPointerTag = u16;
 pub mod wrappable_cpp_heap_pointer_tag {
-    pub const FIRST: u16 = 28416;
+    pub const FIRST: u16 = super::cpp_heap_pointer_tag::FIRST_V8_INTERNAL_WRAPPABLE_TAG;
     /// Repeat kFirst so the first macro entry gets value kFirst.
-    pub const BEFORE_FIRST: u16 = FIRST.wrapping_sub(1);
+    pub const BEFORE_FIRST: u16 = FIRST - 1;
     pub const TAG_FOR_TESTING: u16 = BEFORE_FIRST + 1;
     pub const INSPECTOR_TASK_INFO_TAG: u16 = TAG_FOR_TESTING + 1;
     pub const WASM_MEMORY_MAP_DESCRIPTOR_TAG: u16 = INSPECTOR_TASK_INFO_TAG + 1;
@@ -26,8 +26,8 @@ pub const TAG_FOR_TESTING: CppHeapPointerTag = wrappable_cpp_heap_pointer_tag::T
 
 pub type NonWrappableCppHeapPointerTag = u16;
 pub mod non_wrappable_cpp_heap_pointer_tag {
-    pub const FIRST: u16 = 28672;
-    pub const BEFORE_FIRST: u16 = FIRST.wrapping_sub(1);
+    pub const FIRST: u16 = super::cpp_heap_pointer_tag::FIRST_V8_INTERNAL_NON_WRAPPABLE_TAG;
+    pub const BEFORE_FIRST: u16 = FIRST - 1;
     pub const MICROTASK_QUEUE_TAG: u16 = BEFORE_FIRST + 1;
     pub const CPP_GC_MANAGED_TAG: u16 = MICROTASK_QUEUE_TAG + 1;
     pub const EMBEDDER_DATA_SLOT_TAG: u16 = CPP_GC_MANAGED_TAG + 1;

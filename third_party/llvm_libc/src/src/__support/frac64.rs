@@ -34,8 +34,8 @@ impl Frac64 {
     pub unsafe fn add(this: *const Self, mut other: Self) -> Self {
         rt::local!(
             v = Self::construct(
-                (*array::<1>::index_const(&raw const (*this).base.val, 0))
-                    .wrapping_add(*array::<1>::index(&raw mut other.base.val, 0))
+                (*array::<1>::index(&raw const (*this).base.val, 0))
+                    .wrapping_add(*array::<1>::index_mut(&raw mut other.base.val, 0))
             )
         );
         *v
@@ -45,8 +45,8 @@ impl Frac64 {
     pub unsafe fn sub(this: *const Self, mut other: Self) -> Self {
         rt::local!(
             v = Self::construct(
-                (*array::<1>::index_const(&raw const (*this).base.val, 0))
-                    .wrapping_sub(*array::<1>::index(&raw mut other.base.val, 0))
+                (*array::<1>::index(&raw const (*this).base.val, 0))
+                    .wrapping_sub(*array::<1>::index_mut(&raw mut other.base.val, 0))
             )
         );
         *v
@@ -61,9 +61,7 @@ impl Frac64 {
 
     #[inline(always)]
     pub unsafe fn shl(this: *const Self, s: usize) -> Self {
-        rt::local!(
-            v = Self::construct((*array::<1>::index_const(&raw const (*this).base.val, 0)).wrapping_shl(s as u32))
-        );
+        rt::local!(v = Self::construct((*array::<1>::index(&raw const (*this).base.val, 0)).wrapping_shl(s as u32)));
         *v
     }
 }

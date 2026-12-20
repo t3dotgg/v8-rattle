@@ -9,7 +9,7 @@
 // From third_party/llvm-libc/src/src/__support/math/atan2.h
 
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::FPBits::{
-    FPBitsF64, FPLayoutIEEE754Binary64, FPRepSemIEEE754Binary64,
+    FPBits, FPLayoutIEEE754Binary64, FPRepSemIEEE754Binary64, FPType,
 };
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::double_double::{add, div, exact_add_fast2_sum, exact_mult};
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::multiply_add::multiply_add;
@@ -75,8 +75,8 @@ use crate::third_party::llvm_libc::src::src::__support::sign::Sign;
 pub unsafe fn atan2(y: f64, x: f64) -> f64 {
     // Adjustment for constant term:
     //   CONST_ADJ[x_sign][y_sign][recip]
-    let mut x_bits = FPBitsF64::new(x);
-    let mut y_bits = FPBitsF64::new(y);
+    let mut x_bits = FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::new(x);
+    let mut y_bits = FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::new(y);
     let x_sign = x_bits.base.base.base.sign().is_neg();
     let y_sign = y_bits.base.base.base.sign().is_neg();
     x_bits = x_bits.base.abs();
@@ -88,25 +88,35 @@ pub unsafe fn atan2(y: f64, x: f64) -> f64 {
     let mut max_abs: usize = if !recip { x_abs } else { y_abs };
     let mut min_exp = (min_abs >> FPLayoutIEEE754Binary64::FRACTION_LEN) as u32;
     let mut max_exp = (max_abs >> FPLayoutIEEE754Binary64::FRACTION_LEN) as u32;
-    let mut num = FPBitsF64::get_val(&FPBitsF64::from_usize(min_abs));
-    let mut den = FPBitsF64::get_val(&FPBitsF64::from_usize(max_abs));
+    let mut num = FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::get_val(&FPBits::<
+        f64,
+        { FPType::IEEE754_Binary64 as i32 },
+        usize,
+    >::from_usize(min_abs));
+    let mut den = FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::get_val(&FPBits::<
+        f64,
+        { FPType::IEEE754_Binary64 as i32 },
+        usize,
+    >::from_usize(max_abs));
     // Check for exceptional cases, whether inputs are 0, inf, nan, or close to
     // overflow, or close to underflow.
     if max_exp > 0x7ff - 128 || min_exp < 128 {
         if x_bits.base.base.is_nan() || y_bits.base.base.is_nan() {
             if x_bits.base.base.is_signaling_nan() || y_bits.base.base.is_signaling_nan() {}
-            return FPBitsF64::get_val(&FPRepSemIEEE754Binary64::quiet_nan(Sign::POS, 0));
+            return FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::get_val(
+                &FPRepSemIEEE754Binary64::quiet_nan(Sign::POS, 0),
+            );
         }
         let x_except = if x == 0.0 {
             0i32
-        } else if FPBitsF64::from_usize(x_abs).base.base.is_inf() {
+        } else if FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::from_usize(x_abs).base.base.is_inf() {
             2i32
         } else {
             1i32
         } as u32;
         let y_except = if y == 0.0 {
             0i32
-        } else if FPBitsF64::from_usize(y_abs).base.base.is_inf() {
+        } else if FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::from_usize(y_abs).base.base.is_inf() {
             2i32
         } else {
             1i32
@@ -118,8 +128,7 @@ pub unsafe fn atan2(y: f64, x: f64) -> f64 {
         //   1: finite, non-zero
         //   2: infinity
         if x_except != 1 || y_except != 1 {
-            let mut r = *(((ATAN2_EXCEPTS.p() as *const [[NumberPair; 2]; 3]).offset(y_except as isize)
-                as *const [NumberPair; 2])
+            let mut r = *((&raw const (*(&raw const (*ATAN2_EXCEPTS.p())[0]).offset(y_except as isize))[0])
                 .offset(x_except as isize) as *const NumberPair)
                 .offset(x_sign as isize);
             return multiply_add(
@@ -143,14 +152,13 @@ pub unsafe fn atan2(y: f64, x: f64) -> f64 {
                 num *= 5.421010862427522e-20;
             }
         }
-        min_abs = FPBitsF64::new(num).base.uintval();
-        max_abs = FPBitsF64::new(den).base.uintval();
+        min_abs = FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::new(num).base.uintval();
+        max_abs = FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::new(den).base.uintval();
         min_exp = (min_abs >> FPLayoutIEEE754Binary64::FRACTION_LEN) as u32;
         max_exp = (max_abs >> FPLayoutIEEE754Binary64::FRACTION_LEN) as u32;
     }
     let final_sign = *(IS_NEG.p() as *const f64).offset(((x_sign != y_sign) != recip) as isize);
-    let const_term = *(((CONST_ADJ.p() as *const [[NumberPair; 2]; 2]).offset(x_sign as isize)
-        as *const [NumberPair; 2])
+    let const_term = *((&raw const (*(&raw const (*CONST_ADJ.p())[0]).offset(x_sign as isize))[0])
         .offset(y_sign as isize) as *const NumberPair)
         .offset(recip as isize);
     let exp_diff = max_exp.wrapping_sub(min_exp);

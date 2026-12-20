@@ -5,8 +5,8 @@
 //
 // From src/compiler/opcodes.cc, src/compiler/opcodes.h
 
-use crate::lib::ostream::{basic_ostream, print_str};
-use crate::src::base::address_region::PrintOpcode;
+use crate::lib::ostream::{ostream, print_str};
+use crate::src::compiler::operator::PrintOpcode;
 
 /// Declare an enumeration with all the opcodes at all levels so that they
 /// can be globally, uniquely numbered.
@@ -1059,14 +1059,22 @@ pub enum IrOpcodeValue {
 }
 
 impl IrOpcodeValue {
-    pub const Last: Self = Self::JSDebugger;
+    pub const LAST: Self = Self::JSDebugger;
 }
 
 impl IrOpcodeValue {
-    // The one with this number. There has to be one.
+    // The one with this number, if there is one.
     #[inline(always)]
-    pub const fn value(number: u32) -> Self {
-        if !matches!(number, 0..=1036) {
+    pub const fn try_from_raw(number: u32) -> Option<Self> {
+        if number > Self::LAST as u32 {
+            return None;
+        }
+        Some(unsafe { std::mem::transmute(number) })
+    }
+
+    #[inline(always)]
+    pub const fn from_raw(number: u32) -> Self {
+        if number > Self::LAST as u32 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -2277,11 +2285,8 @@ impl IrOpcode {
     }
 }
 
-pub unsafe fn print_ir_opcode_value(os: *mut basic_ostream, opcode: IrOpcodeValue) -> *mut basic_ostream {
+pub unsafe fn print_ir_opcode_value(os: *mut ostream, opcode: IrOpcodeValue) -> *mut ostream {
     print_str(os, IrOpcode::mnemonic(opcode))
 }
 
-impl PrintOpcode<IrOpcodeValue> for *mut basic_ostream {
-    #[inline(always)]
-    unsafe fn print_opcode(os: Self, opcode: IrOpcodeValue) -> Self { print_ir_opcode_value(os, opcode) }
-}
+rt::forward!(*mut ostream as PrintOpcode<IrOpcodeValue>: print_opcode(os: Self, opcode: IrOpcodeValue) -> Self = print_ir_opcode_value);

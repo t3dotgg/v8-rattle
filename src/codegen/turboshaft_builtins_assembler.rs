@@ -5,46 +5,47 @@
 // From src/codegen/turboshaft-builtins-assembler-inl.h
 
 use crate::instance_types;
-use crate::experimental::redline::commands::selftest_selection::Call;
 use crate::include::v8_internal::is64;
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::functional::function_69;
+use crate::lib::functional::function_2;
 use crate::lib::optional::{NULLOPT, optional};
 use crate::lib::source_location::source_location;
-use crate::lib::tuple::{TupleLoopLabel, TupleWord32, tuple, tuple_5};
-use crate::opaque::{IsKnownTaggedPointerTag, LazyDeoptOnThrowTag, SharedFlagTag};
+use crate::lib::tuple::{TupleBoolLoopLabel, TupleConstOrV, TupleV, tuple_0};
+use crate::lib::type_traits::Call;
+use crate::opaque::IsKnownTaggedPointerTag;
 use crate::src::base::logging::{unimplemented, unreachable};
-use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::strong_alias::{LazyDeoptOnThrow, SharedFlag, StrongAlias};
+use crate::src::base::template_meta_programming::list::List1_2;
 use crate::src::builtins::copies::lib::source_location::{
-    SOURCE_LOCATION_IMPL_1652_VALUE, SOURCE_LOCATION_IMPL_1680_VALUE, SOURCE_LOCATION_IMPL_1694_VALUE,
-    SOURCE_LOCATION_IMPL_302_VALUE, SOURCE_LOCATION_IMPL_514_VALUE, SOURCE_LOCATION_IMPL_783_VALUE,
+    SOURCE_LOCATION_IMPL_1650_VALUE, SOURCE_LOCATION_IMPL_1678_VALUE, SOURCE_LOCATION_IMPL_1692_VALUE,
+    SOURCE_LOCATION_IMPL_301_VALUE, SOURCE_LOCATION_IMPL_514_VALUE, SOURCE_LOCATION_IMPL_779_VALUE,
 };
 use crate::src::builtins::copies::src::compiler::turboshaft::assembler::AssemblerBytecodeHandlerReducer;
-use crate::src::builtins::number_builtins_reducer::Asm;
 use crate::src::codegen::external_reference::ExternalReference;
 use crate::src::common::globals::{BinaryOperationFeedbackType, BranchHint};
 use crate::src::compiler::code_assembler::MessageWithSourceLocation;
 use crate::src::compiler::js_heap_broker::JSHeapBroker;
 use crate::src::compiler::turboshaft::access_builder::AccessBuilderTS;
 use crate::src::compiler::turboshaft::assembler::{
-    AssemblerData, AssemblerOpInterface, ConditionWithHint, ControlFlowHelperIfState,
-    EmitProjectionReducerBytecodeHandlerReducer, GraphEmitterBytecodeHandlerReducer, Label, LabelBase,
-    LabelBaseLikelyness, LabelBaseWord32NoLoop, LabelBase_2, Label_2, ReducerBase, ScopedVar, Var,
+    Asm_3, AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer, ConditionWithHint,
+    ControlFlowHelperIfStateBytecodeHandlerReducer, Create, EmitProjectionReducer, Label, LabelBase,
+    LabelBaseLikelyness, LabelBase_2, ScopedVar, Var,
 };
-use crate::src::compiler::turboshaft::builtin_call_descriptors::{CollectArguments, NonNumberToNumericArguments};
+use crate::src::compiler::turboshaft::builtin_call_descriptors::NonNumberToNumericArguments;
+use crate::src::compiler::turboshaft::call_descriptors_util::CollectArguments;
 use crate::src::compiler::turboshaft::graph::Block;
 use crate::src::compiler::turboshaft::index::{
-    Any, ConstOrV, ConstOrVFloat64, ConstOrVWord32, ConstOrVWord64, LazyFrameState, OptionalOpIndex, OptionalV, V,
-    VFeedbackVector, WordWithBits,
+    Any, ConstOrV, Float64, LazyFrameState, OptionalOpIndex, OptionalV, V, Word32, Word64,
 };
 use crate::src::compiler::turboshaft::machine_lowering_reducer::MachineLoweringReducer;
 use crate::src::compiler::turboshaft::operation_matcher::OperationMatcher;
 use crate::src::compiler::turboshaft::operations::LoadOpKind;
 use crate::src::compiler::turboshaft::phase::PipelineData;
 use crate::src::compiler::turboshaft::representations::MemoryRepresentation;
-use crate::src::compiler::turboshaft::runtime_call_descriptors::{Create, ReThrow, ReThrowArguments, RuntimeDescriptor};
+use crate::src::compiler::turboshaft::runtime_call_descriptors::{ReThrow, ReThrowArguments, RuntimeDescriptor};
 use crate::src::compiler::turboshaft::variable_reducer::VariableReducer;
 use crate::src::compiler::write_barrier_kind::WriteBarrierKind;
+use crate::src::copies::lib::tuple::TupleBool;
 use crate::src::execution::isolate::Isolate;
 use crate::src::heap::factory::Factory;
 use crate::src::objects::bigint::BigInt;
@@ -54,25 +55,26 @@ use crate::src::objects::elements_kind::{ElementsKind, elements_kind_to_shift_si
 use crate::src::objects::feedback_vector::{FeedbackVector, UpdateFeedbackMode};
 use crate::src::objects::heap_number::HeapNumber;
 use crate::src::objects::heap_object::HeapObject;
+use crate::src::objects::map::Map;
 use crate::src::objects::objects::{Object, ObjectConversion, WriteBarrierMode};
 use crate::src::objects::oddball::{Oddball, Undefined};
 use crate::src::objects::smi::Smi;
 use crate::src::objects::tagged::TaggedSmi;
-use crate::src::objects::union::{Union, UnionHeapNumberBigInt_4, UnionHeapObject, UnionStringBigInt};
+use crate::src::objects::union::{JSAnyNotNumber, MaybeObject, Numeric, Union};
 use crate::src::sandbox::trusted_pointer_tag::TRUSTED_POINTER_NULL_TAG;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FeedbackCollectorReducer {
-    pub base: VariableReducer<EmitProjectionReducerBytecodeHandlerReducer>,
+    pub base: VariableReducer<EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>>,
     pub isolate: *mut Isolate,
     pub factory: *mut Factory,
     pub broker: *mut JSHeapBroker,
     pub undetectable_objects_protector: optional<bool>,
-    pub maybe_feedback_vector: VFeedbackVector,
-    pub slot_id: V<WordWithBits<64>>,
+    pub maybe_feedback_vector: V<Union<FeedbackVector, Undefined>>,
+    pub slot_id: V<Word64>,
     pub bytecode_array: V<BytecodeArray>,
-    pub embedded_feedback_offset: V<WordWithBits<64>>,
+    pub embedded_feedback_offset: V<Word64>,
     pub feedback_mode: FeedbackMode,
     pub feedback: Var<Smi, AssemblerBytecodeHandlerReducer>,
     pub feedback_on_exception: Var<Smi, AssemblerBytecodeHandlerReducer>,
@@ -82,25 +84,26 @@ pub struct FeedbackCollectorReducer {
 impl FeedbackCollectorReducer {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        MachineLoweringReducer::<VariableReducer<EmitProjectionReducerBytecodeHandlerReducer>>::construct::<
-            AssemblerBytecodeHandlerReducer,
-            AssemblerBytecodeHandlerReducer,
-        >(this as *mut MachineLoweringReducer<VariableReducer<EmitProjectionReducerBytecodeHandlerReducer>>);
-        (*this).maybe_feedback_vector = VFeedbackVector::new();
-        (*this).slot_id = V::<WordWithBits<64>>::new();
+        MachineLoweringReducer::<VariableReducer<EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>>>::construct::<AssemblerBytecodeHandlerReducer, AssemblerBytecodeHandlerReducer, (), ()>(this as *mut MachineLoweringReducer<VariableReducer<EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>>>);
+        (*this).maybe_feedback_vector = V::<Union<FeedbackVector, Undefined>>::new();
+        (*this).slot_id = V::<Word64>::new();
         (*this).bytecode_array = V::<BytecodeArray>::new();
-        (*this).embedded_feedback_offset = V::<WordWithBits<64>>::new();
+        (*this).embedded_feedback_offset = V::<Word64>::new();
         (*this).feedback_mode = FeedbackMode::VectorSlot;
-        (*this).feedback = Var::<Smi, AssemblerBytecodeHandlerReducer>::new::<Self>(this);
-        (*this).feedback_on_exception = Var::<Smi, AssemblerBytecodeHandlerReducer>::new::<Self>(this);
+        (*this).feedback = Var::<Smi, AssemblerBytecodeHandlerReducer>::new::<
+            Self,
+            EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>,
+        >(this);
+        (*this).feedback_on_exception = Var::<Smi, AssemblerBytecodeHandlerReducer>::new::<
+            Self,
+            EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>,
+        >(this);
         (*this).mode = Self::default_update_feedback_mode();
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        MachineLoweringReducer::<VariableReducer<EmitProjectionReducerBytecodeHandlerReducer>>::destroy(
-            this as *mut MachineLoweringReducer<VariableReducer<EmitProjectionReducerBytecodeHandlerReducer>>,
-        );
+        MachineLoweringReducer::<VariableReducer<EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>>>::destroy(this as *mut MachineLoweringReducer<VariableReducer<EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>>>);
     }
 
     #[inline]
@@ -113,22 +116,24 @@ impl FeedbackCollectorReducer {
 
     #[inline]
     pub unsafe fn combine_feedback(this: *mut Self, additional_feedback: i32) {
-        AssemblerOpInterface::<ReducerBase<GraphEmitterBytecodeHandlerReducer>>::code_comment(
-            &raw mut (*Self::asm(this)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>,
+        AssemblerOpInterfaceBytecodeHandlerReducer::code_comment(
+            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
             MessageWithSourceLocation::new(
                 c"CombineFeedback".as_ptr(),
-                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_302_VALUE.p() }),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_301_VALUE.p() }),
             ),
         );
-        Var::<Smi, AssemblerBytecodeHandlerReducer>::assign::<ConstOrV<Smi, TaggedSmi>>(
+        Var::<Smi, AssemblerBytecodeHandlerReducer>::assign::<
+            ConstOrV<Smi, TaggedSmi>,
+            EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>,
+            List1_2,
+        >(
             &raw mut (*this).feedback,
             ConstOrV::<Smi, TaggedSmi>::from_v(Self::smi_bitwise_or(
-                &raw mut (*Self::asm(this)).base_reducer_stack as *mut Self,
+                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 Var::<Smi, AssemblerBytecodeHandlerReducer>::to_smi_v(&raw const (*this).feedback),
-                AssemblerOpInterface::<ReducerBase<GraphEmitterBytecodeHandlerReducer>>::smi_constant(
-                    &raw mut (*Self::asm(this)).base_reducer_stack
-                        as *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>,
+                AssemblerOpInterfaceBytecodeHandlerReducer::smi_constant_number_builtins_reducer(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                     Smi::from_int(additional_feedback),
                 ),
             )),
@@ -137,20 +142,22 @@ impl FeedbackCollectorReducer {
 
     #[inline]
     pub unsafe fn overwrite_feedback(this: *mut Self, new_feedback: i32) {
-        AssemblerOpInterface::<ReducerBase<GraphEmitterBytecodeHandlerReducer>>::code_comment(
-            &raw mut (*Self::asm(this)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>,
+        AssemblerOpInterfaceBytecodeHandlerReducer::code_comment(
+            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
             MessageWithSourceLocation::new(
                 c"OverwriteFeedback".as_ptr(),
-                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1652_VALUE.p() }),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1650_VALUE.p() }),
             ),
         );
-        Var::<Smi, AssemblerBytecodeHandlerReducer>::assign::<ConstOrV<Smi, TaggedSmi>>(
+        Var::<Smi, AssemblerBytecodeHandlerReducer>::assign::<
+            ConstOrV<Smi, TaggedSmi>,
+            EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>,
+            List1_2,
+        >(
             &raw mut (*this).feedback,
             ConstOrV::<Smi, TaggedSmi>::from_v(
-                AssemblerOpInterface::<ReducerBase<GraphEmitterBytecodeHandlerReducer>>::smi_constant(
-                    &raw mut (*Self::asm(this)).base_reducer_stack
-                        as *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>,
+                AssemblerOpInterfaceBytecodeHandlerReducer::smi_constant_number_builtins_reducer(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                     Smi::from_int(new_feedback),
                 ),
             ),
@@ -159,10 +166,14 @@ impl FeedbackCollectorReducer {
 
     #[inline]
     pub unsafe fn combine_exception_feedback(this: *mut Self) {
-        Var::<Smi, AssemblerBytecodeHandlerReducer>::assign::<ConstOrV<Smi, TaggedSmi>>(
+        Var::<Smi, AssemblerBytecodeHandlerReducer>::assign::<
+            ConstOrV<Smi, TaggedSmi>,
+            EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>,
+            List1_2,
+        >(
             &raw mut (*this).feedback,
             ConstOrV::<Smi, TaggedSmi>::from_v(Self::smi_bitwise_or(
-                &raw mut (*Self::asm(this)).base_reducer_stack as *mut Self,
+                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 Var::<Smi, AssemblerBytecodeHandlerReducer>::to_smi_v(&raw const (*this).feedback),
                 Var::<Smi, AssemblerBytecodeHandlerReducer>::to_smi_v(&raw const (*this).feedback_on_exception),
             )),
@@ -173,67 +184,61 @@ impl FeedbackCollectorReducer {
     pub unsafe fn load_feedback_vector_slot(
         this: *mut Self,
         feedback_vector: V<FeedbackVector>,
-        slot: V<WordWithBits<64>>,
+        slot: V<Word64>,
         additional_offset: i32,
-    ) -> V<UnionHeapObject> {
-        AssemblerOpInterface::<ReducerBase<GraphEmitterBytecodeHandlerReducer>>::code_comment(
-            &raw mut (*Self::asm(this)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>,
+    ) -> V<MaybeObject> {
+        AssemblerOpInterfaceBytecodeHandlerReducer::code_comment(
+            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
             MessageWithSourceLocation::new(
                 c"LoadFeedbackVectorSlot".as_ptr(),
-                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1680_VALUE.p() }),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1678_VALUE.p() }),
             ),
         );
         let header_size = FeedbackVector::RAW_FEEDBACK_SLOTS_OFFSET.wrapping_add(additional_offset);
         let offset = BuiltinsReducer::element_offset_from_index(
-            &raw mut (*Self::asm(this)).base_reducer_stack as *mut BuiltinsReducer,
-            ConstOrVWord64::from_v(slot),
+            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+            ConstOrV::<Word64, usize>::from_v(slot),
             ElementsKind::HOLEY_ELEMENTS,
             header_size as isize,
         );
-        V::cast_op_index(
-            AssemblerOpInterface::<ReducerBase<GraphEmitterBytecodeHandlerReducer>>::load_optional_op_index(
-                &raw mut (*Self::asm(this)).base_reducer_stack
-                    as *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>,
-                feedback_vector.base,
-                OptionalOpIndex::from_op_index(offset.base),
-                LoadOpKind::tagged_base(),
-                MemoryRepresentation::any_tagged(),
-                0,
-                0,
-            ),
-        )
+        V::cast_op_index(AssemblerOpInterfaceBytecodeHandlerReducer::load_optional_op_index_number_builtins_reducer(
+            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+            feedback_vector.base,
+            OptionalOpIndex::from_op_index(offset.base),
+            LoadOpKind::tagged_base(),
+            MemoryRepresentation::any_tagged(),
+            0,
+            0,
+        ))
     }
 
     #[inline]
     pub unsafe fn store_feedback_vector_slot(
         this: *mut Self,
         feedback_vector: V<FeedbackVector>,
-        slot: V<WordWithBits<64>>,
+        slot: V<Word64>,
         value: V<Object>,
         barrier_mode: WriteBarrierMode,
         additional_offset: i32,
     ) {
-        AssemblerOpInterface::<ReducerBase<GraphEmitterBytecodeHandlerReducer>>::code_comment(
-            &raw mut (*Self::asm(this)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>,
+        AssemblerOpInterfaceBytecodeHandlerReducer::code_comment(
+            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
             MessageWithSourceLocation::new(
                 c"StoreFeedbackVectorSlot".as_ptr(),
-                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1694_VALUE.p() }),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1692_VALUE.p() }),
             ),
         );
         let header_size = FeedbackVector::RAW_FEEDBACK_SLOTS_OFFSET.wrapping_add(additional_offset);
         let offset = BuiltinsReducer::element_offset_from_index(
-            &raw mut (*Self::asm(this)).base_reducer_stack as *mut BuiltinsReducer,
-            ConstOrVWord64::from_v(slot),
+            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+            ConstOrV::<Word64, usize>::from_v(slot),
             ElementsKind::HOLEY_ELEMENTS,
             header_size as isize,
         );
         match barrier_mode {
             WriteBarrierMode::SKIP_WRITE_BARRIER => {
-                AssemblerOpInterface::<ReducerBase<GraphEmitterBytecodeHandlerReducer>>::store_optional_op_index(
-                    &raw mut (*Self::asm(this)).base_reducer_stack
-                        as *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>,
+                AssemblerOpInterfaceBytecodeHandlerReducer::store_optional_op_index_assembler(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                     feedback_vector.base,
                     OptionalOpIndex::from_op_index(offset.base),
                     value.base,
@@ -259,28 +264,31 @@ impl FeedbackCollectorReducer {
     }
 
     #[inline]
-    pub unsafe fn set_embedded_feedback(
-        this: *mut Self,
-        bytecode_array: V<BytecodeArray>,
-        feedback_offset: V<WordWithBits<64>>,
-    ) {
+    pub unsafe fn set_embedded_feedback(this: *mut Self, bytecode_array: V<BytecodeArray>, feedback_offset: V<Word64>) {
         (*this).bytecode_array = bytecode_array;
         (*this).embedded_feedback_offset = feedback_offset;
-        Var::<Smi, AssemblerBytecodeHandlerReducer>::assign::<ConstOrV<Smi, TaggedSmi>>(
+        Var::<Smi, AssemblerBytecodeHandlerReducer>::assign::<
+            ConstOrV<Smi, TaggedSmi>,
+            EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>,
+            List1_2,
+        >(
             &raw mut (*this).feedback,
             ConstOrV::<Smi, TaggedSmi>::from_v(
-                AssemblerOpInterface::<ReducerBase<GraphEmitterBytecodeHandlerReducer>>::smi_constant(
-                    &raw mut (*Self::asm(this)).base_reducer_stack
-                        as *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>,
+                AssemblerOpInterfaceBytecodeHandlerReducer::smi_constant_number_builtins_reducer(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                     Smi::from_int(0),
                 ),
             ),
         );
-        Var::<Smi, AssemblerBytecodeHandlerReducer>::assign::<ConstOrV<Smi, TaggedSmi>>(
+        Var::<Smi, AssemblerBytecodeHandlerReducer>::assign::<
+            ConstOrV<Smi, TaggedSmi>,
+            EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>,
+            List1_2,
+        >(
             &raw mut (*this).feedback_on_exception,
-            ConstOrV::<Smi, TaggedSmi>::from_v(Var::<Smi, AssemblerBytecodeHandlerReducer>::get(
-                &raw const (*this).feedback,
-            )),
+            ConstOrV::<Smi, TaggedSmi>::from_v(Var::<Smi, AssemblerBytecodeHandlerReducer>::get::<
+                EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>,
+            >(&raw const (*this).feedback)),
         );
         (*this).feedback_mode = FeedbackMode::Embedded;
     }
@@ -294,74 +302,88 @@ impl FeedbackCollectorReducer {
             Self::update_embedded_feedback(this);
             return;
         }
-        AssemblerOpInterface::<ReducerBase<GraphEmitterBytecodeHandlerReducer>>::code_comment(
-            &raw mut (*Self::asm(this)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>,
+        AssemblerOpInterfaceBytecodeHandlerReducer::code_comment(
+            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
             MessageWithSourceLocation::new(
                 c"UpdateFeedback".as_ptr(),
-                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_783_VALUE.p() }),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_779_VALUE.p() }),
             ),
         );
         if matches!((*this).mode, UpdateFeedbackMode::NoFeedback) {
             unreachable!();
         }
         rt::object!(
-            Label_2,
-            done = Label_2::construct::<Self, AssemblerBytecodeHandlerReducer>(
+            Label<LabelBase_2<false>>,
+            done = Label::<LabelBase_2<false>>::construct::<Self, AssemblerBytecodeHandlerReducer>(
                 this,
                 LabelBaseLikelyness::Unknown,
                 SourceLocation::current_if_debug()
             )
         );
         if matches!((*this).mode, UpdateFeedbackMode::OptionalFeedback) {
-            AssemblerOpInterface::<ReducerBase<GraphEmitterBytecodeHandlerReducer>>::control_flow_helper_goto_if::<
-                Label_2,
-                tuple_5,
-                tuple_5,
-                tuple_5,
+            AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_goto_if::<
                 LabelBase_2<false>,
+                tuple_0,
+                tuple_0,
+                tuple_0,
+                (),
+                (),
+                (),
+                (),
+                (),
             >(
-                &raw mut (*Self::asm(this)).base_reducer_stack
-                    as *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>,
+                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 ConditionWithHint::new(
-                    AssemblerOpInterface::<ReducerBase<GraphEmitterBytecodeHandlerReducer>>::is_undefined(
-                        &raw mut (*Self::asm(this)).base_reducer_stack
-                            as *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>,
-                        V::<Object>::from_v_feedback_vector_union((*this).maybe_feedback_vector),
+                    AssemblerOpInterfaceBytecodeHandlerReducer::is_undefined(
+                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                        V::<Object>::from_v::<Union<FeedbackVector, Undefined>>((*this).maybe_feedback_vector),
                     ),
                     BranchHint::None,
                 ),
                 done,
-                rt::zeroed!(tuple_5),
+                rt::zeroed!(tuple_0),
             );
         }
         let feedback_vector =
             V::<FeedbackVector>::cast::<Union<FeedbackVector, Undefined>>((*this).maybe_feedback_vector);
         let feedback_element = Self::load_feedback_vector_slot(this, feedback_vector, (*this).slot_id, 0);
-        let previous_feedback = V::<Smi>::cast::<UnionHeapObject>(feedback_element);
+        let previous_feedback = V::<Smi>::cast::<MaybeObject>(feedback_element);
         let combined_feedback = Self::smi_bitwise_or(
-            &raw mut (*Self::asm(this)).base_reducer_stack as *mut Self,
+            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
             previous_feedback,
             Var::<Smi, AssemblerBytecodeHandlerReducer>::to_smi_v(&raw const (*this).feedback),
         );
         {
-            let mut state = rt::room!(ControlFlowHelperIfState<ReducerBase<GraphEmitterBytecodeHandlerReducer>>);
+            let mut state = rt::room!(ControlFlowHelperIfStateBytecodeHandlerReducer);
             let mut iteration: i32 = 0;
             let mut bound = false as i32;
             while iteration < 3 {
                 if iteration == 2 {
-                    AssemblerOpInterface::<ReducerBase<GraphEmitterBytecodeHandlerReducer>>::control_flow_helper_end_if_bytecode_handler_reducer(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>, &raw mut state);
-                } else if iteration == 0
-                    && {
-                        bound = AssemblerOpInterface::<ReducerBase<GraphEmitterBytecodeHandlerReducer>>::control_flow_helper_bind_if_not(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitterBytecodeHandlerReducer>>::smi_equal(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>, ConstOrV::<Smi, TaggedSmi>::from_v(previous_feedback), ConstOrV::<Smi, TaggedSmi>::from_v(combined_feedback)), BranchHint::None), &raw mut state) as i32;
-                        bound
-                    } != 0
+                    AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_end_if(
+                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                        &raw mut state,
+                    );
+                } else if iteration == 0 && {
+                    bound = AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_bind_if_not(
+                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                        ConditionWithHint::new(
+                            AssemblerOpInterfaceBytecodeHandlerReducer::smi_equal(
+                                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                                ConstOrV::<Smi, TaggedSmi>::from_v(previous_feedback),
+                                ConstOrV::<Smi, TaggedSmi>::from_v(combined_feedback),
+                            ),
+                            BranchHint::None,
+                        ),
+                        &raw mut state,
+                    ) as i32;
+                    bound
+                } != 0
                 {
                     Self::store_feedback_vector_slot(
                         this,
                         feedback_vector,
                         (*this).slot_id,
-                        V::<Object>::from_v_smi(combined_feedback),
+                        V::<Object>::from_v::<Smi>(combined_feedback),
                         WriteBarrierMode::SKIP_WRITE_BARRIER,
                         0,
                     );
@@ -370,31 +392,28 @@ impl FeedbackCollectorReducer {
                     // "UpdateFeedback");
                 }
                 if bound != 0 {
-                    AssemblerOpInterface::<ReducerBase<GraphEmitterBytecodeHandlerReducer>>::control_flow_helper_finish_if_block_bytecode_handler_reducer(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>, &raw mut state);
+                    AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_finish_if_block(
+                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                        &raw mut state,
+                    );
                 }
                 bound = false as i32;
                 iteration += 1;
             }
         }
-        AssemblerOpInterface::<ReducerBase<GraphEmitterBytecodeHandlerReducer>>::control_flow_helper_goto::<
-            Label_2,
-            tuple_5,
-            tuple_5,
-            tuple_5,
+        AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_goto::<
             LabelBase_2<false>,
-        >(
-            &raw mut (*Self::asm(this)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>,
-            done,
-            rt::zeroed!(tuple_5),
-        );
-        AssemblerOpInterface::<ReducerBase<GraphEmitterBytecodeHandlerReducer>>::control_flow_helper_bind::<
-            Label_2,
-            tuple<bool>,
-            LabelBase_2<false>,
-        >(
-            &raw mut (*Self::asm(this)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>,
+            tuple_0,
+            tuple_0,
+            tuple_0,
+            (),
+            (),
+            (),
+            (),
+            (),
+        >(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), done, rt::zeroed!(tuple_0));
+        AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_bind::<LabelBase_2<false>, TupleBool, (), ()>(
+            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
             done,
             SourceLocation::current_if_debug(),
         )
@@ -403,148 +422,134 @@ impl FeedbackCollectorReducer {
 
     #[inline]
     pub unsafe fn smi_bitwise_or(this: *mut Self, a: V<Smi>, b: V<Smi>) -> V<Smi> {
-        AssemblerOpInterface::<ReducerBase<GraphEmitterBytecodeHandlerReducer>>::bitcast_word_ptr_to_smi(
-            &raw mut (*Self::asm(this)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>,
-            AssemblerOpInterface::<ReducerBase<GraphEmitterBytecodeHandlerReducer>>::word_ptr_bitwise_or(
-                &raw mut (*Self::asm(this)).base_reducer_stack
-                    as *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>,
-                ConstOrVWord64::from_v(
-                    AssemblerOpInterface::<ReducerBase<GraphEmitterBytecodeHandlerReducer>>::bitcast_smi_to_word_ptr(
-                        &raw mut (*Self::asm(this)).base_reducer_stack
-                            as *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>,
-                        a,
-                    ),
-                ),
-                ConstOrVWord64::from_v(
-                    AssemblerOpInterface::<ReducerBase<GraphEmitterBytecodeHandlerReducer>>::bitcast_smi_to_word_ptr(
-                        &raw mut (*Self::asm(this)).base_reducer_stack
-                            as *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>,
-                        b,
-                    ),
-                ),
+        AssemblerOpInterfaceBytecodeHandlerReducer::bitcast_word_ptr_to_smi(
+            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+            AssemblerOpInterfaceBytecodeHandlerReducer::word_ptr_bitwise_or(
+                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                ConstOrV::<Word64, usize>::from_v(AssemblerOpInterfaceBytecodeHandlerReducer::bitcast_smi_to_word_ptr(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                    a,
+                )),
+                ConstOrV::<Word64, usize>::from_v(AssemblerOpInterfaceBytecodeHandlerReducer::bitcast_smi_to_word_ptr(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                    b,
+                )),
             ),
         )
     }
 
     #[inline]
     pub unsafe fn update_embedded_feedback(this: *mut Self) {
-        AssemblerOpInterface::<ReducerBase<GraphEmitterBytecodeHandlerReducer>>::code_comment(
-            &raw mut (*Self::asm(this)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>,
+        AssemblerOpInterfaceBytecodeHandlerReducer::code_comment(
+            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
             MessageWithSourceLocation::new(
                 c"UpdateEmbeddedFeedback".as_ptr(),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_514_VALUE.p() }),
             ),
         );
         rt::object!(
-            Label_2,
-            done = Label_2::construct::<Self, AssemblerBytecodeHandlerReducer>(
+            Label<LabelBase_2<false>>,
+            done = Label::<LabelBase_2<false>>::construct::<Self, AssemblerBytecodeHandlerReducer>(
                 this,
                 LabelBaseLikelyness::Unknown,
                 SourceLocation::current_if_debug()
             )
         );
         // Load old encoded feedback byte from BytecodeArray.
-        let old_feedback = V::<WordWithBits<32>>::from_op_index(AssemblerOpInterface::<
-            ReducerBase<GraphEmitterBytecodeHandlerReducer>,
-        >::load_optional_op_index(
-            &raw mut (*Self::asm(this)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>,
-            (*this).bytecode_array.base,
-            OptionalOpIndex::from_op_index((*this).embedded_feedback_offset.base),
-            LoadOpKind::tagged_base(),
-            MemoryRepresentation::uint8(),
-            0,
-            0,
-        ));
+        let old_feedback = V::<Word32>::from_op_index(
+            AssemblerOpInterfaceBytecodeHandlerReducer::load_optional_op_index_number_builtins_reducer(
+                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                (*this).bytecode_array.base,
+                OptionalOpIndex::from_op_index((*this).embedded_feedback_offset.base),
+                LoadOpKind::tagged_base(),
+                MemoryRepresentation::uint8(),
+                0,
+                0,
+            ),
+        );
         // Encode current feedback (Smi bits → type index via encode table).
-        let encode_table = V::<WordWithBits<64>>::from_op_index(AssemblerOpInterface::<
-            ReducerBase<GraphEmitterBytecodeHandlerReducer>,
-        >::external_constant(
-            &raw mut (*Self::asm(this)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>,
-            ExternalReference::binary_operation_feedback_encode_table(),
-        ));
-        let feedback_word = AssemblerOpInterface::<ReducerBase<GraphEmitterBytecodeHandlerReducer>>::change_uint32_to_uint_ptr(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>, AssemblerOpInterface::<ReducerBase<GraphEmitterBytecodeHandlerReducer>>::untag_smi_number_builtins_reducer(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>, Var::<Smi, AssemblerBytecodeHandlerReducer>::to_smi_v(&raw const (*this).feedback)));
-        let current_index = V::<WordWithBits<32>>::from_op_index(AssemblerOpInterface::<
-            ReducerBase<GraphEmitterBytecodeHandlerReducer>,
-        >::load_optional_op_index(
-            &raw mut (*Self::asm(this)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>,
-            encode_table.base,
-            OptionalOpIndex::from_op_index(feedback_word.base),
-            LoadOpKind::raw_aligned(),
-            MemoryRepresentation::uint8(),
-            0,
-            0,
-        ));
+        let encode_table =
+            V::<Word64>::from_op_index(AssemblerOpInterfaceBytecodeHandlerReducer::external_constant_assembler(
+                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                ExternalReference::binary_operation_feedback_encode_table(),
+            ));
+        let feedback_word = AssemblerOpInterfaceBytecodeHandlerReducer::change_uint32_to_uint_ptr(
+            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+            AssemblerOpInterfaceBytecodeHandlerReducer::untag_smi_assembler(
+                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                Var::<Smi, AssemblerBytecodeHandlerReducer>::to_smi_v(&raw const (*this).feedback),
+            ),
+        );
+        let current_index = V::<Word32>::from_op_index(
+            AssemblerOpInterfaceBytecodeHandlerReducer::load_optional_op_index_number_builtins_reducer(
+                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                encode_table.base,
+                OptionalOpIndex::from_op_index(feedback_word.base),
+                LoadOpKind::raw_aligned(),
+                MemoryRepresentation::uint8(),
+                0,
+                0,
+            ),
+        );
         // Combine via transition table: table[old << kShift | current].
         let shift: i32 = 4;
-        let transition_table = V::<WordWithBits<64>>::from_op_index(AssemblerOpInterface::<
-            ReducerBase<GraphEmitterBytecodeHandlerReducer>,
-        >::external_constant(
-            &raw mut (*Self::asm(this)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>,
-            ExternalReference::binary_operation_feedback_transition_table(),
-        ));
-        let table_index = AssemblerOpInterface::<ReducerBase<GraphEmitterBytecodeHandlerReducer>>::word32_bitwise_or(
-            &raw mut (*Self::asm(this)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>,
-            ConstOrVWord32::from_v(
-                AssemblerOpInterface::<ReducerBase<GraphEmitterBytecodeHandlerReducer>>::word32_shift_left(
-                    &raw mut (*Self::asm(this)).base_reducer_stack
-                        as *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>,
-                    ConstOrVWord32::from_v(old_feedback),
-                    ConstOrVWord32::new(shift as u32),
-                ),
-            ),
-            ConstOrVWord32::from_v(current_index),
+        let transition_table =
+            V::<Word64>::from_op_index(AssemblerOpInterfaceBytecodeHandlerReducer::external_constant_assembler(
+                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                ExternalReference::binary_operation_feedback_transition_table(),
+            ));
+        let table_index = AssemblerOpInterfaceBytecodeHandlerReducer::word32_bitwise_or(
+            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+            ConstOrV::<Word32, u32>::from_v(AssemblerOpInterfaceBytecodeHandlerReducer::word32_shift_left(
+                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                ConstOrV::<Word32, u32>::from_v(old_feedback),
+                ConstOrV::<Word32, u32>::new(shift as u32),
+            )),
+            ConstOrV::<Word32, u32>::from_v(current_index),
         );
-        let new_feedback = V::<WordWithBits<32>>::from_op_index(AssemblerOpInterface::<
-            ReducerBase<GraphEmitterBytecodeHandlerReducer>,
-        >::load_optional_op_index(
-            &raw mut (*Self::asm(this)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>,
-            transition_table.base,
-            OptionalOpIndex::from_op_index(
-                AssemblerOpInterface::<ReducerBase<GraphEmitterBytecodeHandlerReducer>>::change_uint32_to_uint_ptr(
-                    &raw mut (*Self::asm(this)).base_reducer_stack
-                        as *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>,
-                    table_index,
-                )
-                .base,
+        let new_feedback = V::<Word32>::from_op_index(
+            AssemblerOpInterfaceBytecodeHandlerReducer::load_optional_op_index_number_builtins_reducer(
+                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                transition_table.base,
+                OptionalOpIndex::from_op_index(
+                    AssemblerOpInterfaceBytecodeHandlerReducer::change_uint32_to_uint_ptr(
+                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                        table_index,
+                    )
+                    .base,
+                ),
+                LoadOpKind::raw_aligned(),
+                MemoryRepresentation::uint8(),
+                0,
+                0,
             ),
-            LoadOpKind::raw_aligned(),
-            MemoryRepresentation::uint8(),
-            0,
-            0,
-        ));
-        AssemblerOpInterface::<ReducerBase<GraphEmitterBytecodeHandlerReducer>>::control_flow_helper_goto_if::<
-            Label_2,
-            tuple_5,
-            tuple_5,
-            tuple_5,
+        );
+        AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_goto_if::<
             LabelBase_2<false>,
+            tuple_0,
+            tuple_0,
+            tuple_0,
+            (),
+            (),
+            (),
+            (),
+            (),
         >(
-            &raw mut (*Self::asm(this)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>,
+            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
             ConditionWithHint::new(
-                AssemblerOpInterface::<ReducerBase<GraphEmitterBytecodeHandlerReducer>>::word32_equal(
-                    &raw mut (*Self::asm(this)).base_reducer_stack
-                        as *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>,
-                    ConstOrVWord32::from_v(old_feedback),
-                    ConstOrVWord32::from_v(new_feedback),
+                AssemblerOpInterfaceBytecodeHandlerReducer::word32_equal(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                    ConstOrV::<Word32, u32>::from_v(old_feedback),
+                    ConstOrV::<Word32, u32>::from_v(new_feedback),
                 ),
                 BranchHint::None,
             ),
             done,
-            rt::zeroed!(tuple_5),
+            rt::zeroed!(tuple_0),
         );
         // Store updated feedback byte back to BytecodeArray.
-        AssemblerOpInterface::<ReducerBase<GraphEmitterBytecodeHandlerReducer>>::store_optional_op_index(
-            &raw mut (*Self::asm(this)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>,
+        AssemblerOpInterfaceBytecodeHandlerReducer::store_optional_op_index_assembler(
+            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
             (*this).bytecode_array.base,
             OptionalOpIndex::from_op_index((*this).embedded_feedback_offset.base),
             new_feedback.base,
@@ -556,25 +561,19 @@ impl FeedbackCollectorReducer {
             false,
             TRUSTED_POINTER_NULL_TAG,
         );
-        AssemblerOpInterface::<ReducerBase<GraphEmitterBytecodeHandlerReducer>>::control_flow_helper_goto::<
-            Label_2,
-            tuple_5,
-            tuple_5,
-            tuple_5,
+        AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_goto::<
             LabelBase_2<false>,
-        >(
-            &raw mut (*Self::asm(this)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>,
-            done,
-            rt::zeroed!(tuple_5),
-        );
-        AssemblerOpInterface::<ReducerBase<GraphEmitterBytecodeHandlerReducer>>::control_flow_helper_bind::<
-            Label_2,
-            tuple<bool>,
-            LabelBase_2<false>,
-        >(
-            &raw mut (*Self::asm(this)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>,
+            tuple_0,
+            tuple_0,
+            tuple_0,
+            (),
+            (),
+            (),
+            (),
+            (),
+        >(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), done, rt::zeroed!(tuple_0));
+        AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_bind::<LabelBase_2<false>, TupleBool, (), ()>(
+            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
             done,
             SourceLocation::current_if_debug(),
         )
@@ -589,10 +588,7 @@ pub enum FeedbackMode {
     Embedded,
 }
 
-impl Asm<AssemblerBytecodeHandlerReducer> for FeedbackCollectorReducer {
-    #[inline(always)]
-    unsafe fn asm(this: *mut Self) -> *mut AssemblerBytecodeHandlerReducer { FeedbackCollectorReducer::asm(this) }
-}
+rt::forward!(FeedbackCollectorReducer as Asm_3<AssemblerBytecodeHandlerReducer>: asm(this: *mut Self) -> *mut AssemblerBytecodeHandlerReducer = Self::asm);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -623,50 +619,51 @@ impl BuiltinsReducer {
             // If the handler can potentially throw, we catch the exception here and
             // update the feedback vector before we rethrow the exception.
             if AssemblerBytecodeHandlerReducer::bind(Self::asm(this), catch_block) {
-                let exception =
-                    AssemblerOpInterface::<ReducerBase<GraphEmitterBytecodeHandlerReducer>>::catch_block_begin(
-                        &raw mut (*Self::asm(this)).base_reducer_stack
-                            as *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>,
-                    );
-                FeedbackCollectorReducer::combine_exception_feedback(
-                    &raw mut (*Self::asm(this)).base_reducer_stack as *mut FeedbackCollectorReducer,
+                let exception = AssemblerOpInterfaceBytecodeHandlerReducer::catch_block_begin_bytecode_handler_reducer(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 );
-                FeedbackCollectorReducer::update_feedback(
-                    &raw mut (*Self::asm(this)).base_reducer_stack as *mut FeedbackCollectorReducer,
-                );
+                FeedbackCollectorReducer::combine_exception_feedback(rt::base_after::<AssemblerData, _, _>(Self::asm(
+                    this,
+                )));
+                FeedbackCollectorReducer::update_feedback(rt::base_after::<AssemblerData, _, _>(Self::asm(this)));
                 Self::call_runtime::<ReThrowArguments, Any, { ReThrow::FUNCTION as i32 }, ReThrow>(
-                    &raw mut (*Self::asm(this)).base_reducer_stack as *mut Self,
-                    AssemblerOpInterface::<ReducerBase<GraphEmitterBytecodeHandlerReducer>>::no_context_constant(
-                        &raw mut (*Self::asm(this)).base_reducer_stack
-                            as *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>,
-                    ),
+                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                    AssemblerOpInterfaceBytecodeHandlerReducer::no_context_constant_assembler(rt::base_after::<
+                        AssemblerData,
+                        _,
+                        _,
+                    >(
+                        Self::asm(this)
+                    )),
                     &ReThrowArguments { exception },
                 );
-                AssemblerOpInterface::<ReducerBase<GraphEmitterBytecodeHandlerReducer>>::unreachable(
-                    &raw mut (*Self::asm(this)).base_reducer_stack
-                        as *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>,
-                );
+                AssemblerOpInterfaceBytecodeHandlerReducer::unreachable_bytecode_handler_reducer(rt::base_after::<
+                    AssemblerData,
+                    _,
+                    _,
+                >(
+                    Self::asm(this)
+                ));
             }
         }
     }
 
     #[inline]
-    pub unsafe fn is_bigint_instance_type(this: *mut Self, instance_type: ConstOrVWord32) -> V<WordWithBits<32>> {
-        Self::instance_type_equal(this, instance_type, ConstOrVWord32::new(instance_types::BIGINT_TYPE as u32))
+    pub unsafe fn is_bigint_instance_type(this: *mut Self, instance_type: ConstOrV<Word32, u32>) -> V<Word32> {
+        Self::instance_type_equal(this, instance_type, ConstOrV::<Word32, u32>::new(instance_types::BIGINT_TYPE as u32))
     }
 
     #[inline]
-    pub unsafe fn is_small_bigint(this: *mut Self, value: V<BigInt>) -> V<WordWithBits<32>> { unimplemented!() }
+    pub unsafe fn is_small_bigint(this: *mut Self, value: V<BigInt>) -> V<Word32> { unimplemented!() }
 
     #[inline]
     pub unsafe fn instance_type_equal(
         this: *mut Self,
-        instance_type: ConstOrVWord32,
-        other_instance_type: ConstOrVWord32,
-    ) -> V<WordWithBits<32>> {
-        AssemblerOpInterface::<ReducerBase<GraphEmitterBytecodeHandlerReducer>>::word32_equal(
-            &raw mut (*Self::asm(this)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>,
+        instance_type: ConstOrV<Word32, u32>,
+        other_instance_type: ConstOrV<Word32, u32>,
+    ) -> V<Word32> {
+        AssemblerOpInterfaceBytecodeHandlerReducer::word32_equal(
+            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
             instance_type,
             other_instance_type,
         )
@@ -675,16 +672,15 @@ impl BuiltinsReducer {
     #[inline]
     pub unsafe fn element_offset_from_index(
         this: *mut Self,
-        index: ConstOrVWord64,
+        index: ConstOrV<Word64, usize>,
         kind: ElementsKind,
         base_size: isize,
-    ) -> V<WordWithBits<64>> {
+    ) -> V<Word64> {
         let element_size_shift = elements_kind_to_shift_size(kind);
         let mut constant_index = Self::try_to_int_ptr_constant(this, index);
         if constant_index.to_bool() {
-            return AssemblerOpInterface::<ReducerBase<GraphEmitterBytecodeHandlerReducer>>::word_ptr_constant(
-                &raw mut (*Self::asm(this)).base_reducer_stack
-                    as *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>,
+            return AssemblerOpInterfaceBytecodeHandlerReducer::word_ptr_constant::<(), (), (), ()>(
+                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                 base_size.wrapping_add(
                     (1i32.wrapping_shl(element_size_shift as u32) as isize)
                         .wrapping_mul(*optional::<isize>::deref_mut(&raw mut constant_index)),
@@ -692,37 +688,32 @@ impl BuiltinsReducer {
             );
         }
         if element_size_shift == 0 {
-            AssemblerOpInterface::<ReducerBase<GraphEmitterBytecodeHandlerReducer>>::word_ptr_add(
-                &raw mut (*Self::asm(this)).base_reducer_stack
-                    as *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>,
-                ConstOrVWord64::new(base_size as usize),
+            AssemblerOpInterfaceBytecodeHandlerReducer::word_ptr_add(
+                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                ConstOrV::<Word64, usize>::new(base_size as usize),
                 index,
             )
         } else {
-            AssemblerOpInterface::<ReducerBase<GraphEmitterBytecodeHandlerReducer>>::word_ptr_add(
-                &raw mut (*Self::asm(this)).base_reducer_stack
-                    as *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>,
-                ConstOrVWord64::new(base_size as usize),
-                ConstOrVWord64::from_v(
-                    AssemblerOpInterface::<ReducerBase<GraphEmitterBytecodeHandlerReducer>>::word_ptr_shift_left(
-                        &raw mut (*Self::asm(this)).base_reducer_stack
-                            as *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>,
-                        index,
-                        ConstOrVWord32::new(element_size_shift as u32),
-                    ),
-                ),
+            AssemblerOpInterfaceBytecodeHandlerReducer::word_ptr_add(
+                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                ConstOrV::<Word64, usize>::new(base_size as usize),
+                ConstOrV::<Word64, usize>::from_v(AssemblerOpInterfaceBytecodeHandlerReducer::word_ptr_shift_left(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                    index,
+                    ConstOrV::<Word32, u32>::new(element_size_shift as u32),
+                )),
             )
         }
     }
 
     #[inline]
-    pub unsafe fn try_to_int_ptr_constant(this: *mut Self, index: ConstOrVWord64) -> optional<isize> {
-        if ConstOrVWord64::is_constant(&raw const index) {
-            return optional::<isize>::from_v_usize(ConstOrVWord64::constant_value(&raw const index));
+    pub unsafe fn try_to_int_ptr_constant(this: *mut Self, index: ConstOrV<Word64, usize>) -> optional<isize> {
+        if ConstOrV::<Word64, usize>::is_constant(&raw const index) {
+            return optional::<isize>::from_v_usize(ConstOrV::<Word64, usize>::constant_value(&raw const index));
         }
         let mut value: isize = 0;
         if (*this).matcher.match_integral_word_ptr_constant(
-            V::<Any>::from_v_word64_word_with_bits(ConstOrVWord64::value(&raw const index)),
+            V::<Any>::from_v::<Word64>(ConstOrV::<Word64, usize>::value(&raw const index)),
             &raw mut value,
         ) {
             return optional::from_v(value);
@@ -736,49 +727,82 @@ impl BuiltinsReducer {
         context: V<Context>,
         value: V<Object>,
         is_known_tagged_pointer: StrongAlias<IsKnownTaggedPointerTag, bool>,
-        if_number: *mut Label<WordWithBits<32>>,
-        if_bigint: *mut Label<BigInt>,
-        if_bigint64: *mut Label<BigInt>,
+        if_number: *mut Label<LabelBase<false, Word32>>,
+        if_bigint: *mut Label<LabelBase<false, BigInt>>,
+        if_bigint64: *mut Label<LabelBase<false, BigInt>>,
     ) {
         if !*StrongAlias::<IsKnownTaggedPointerTag, bool>::to_bool(&raw const is_known_tagged_pointer) {
             {
-                let mut state = rt::room!(ControlFlowHelperIfState<ReducerBase<GraphEmitterBytecodeHandlerReducer>>);
+                let mut state = rt::room!(ControlFlowHelperIfStateBytecodeHandlerReducer);
                 let mut iteration: i32 = 0;
                 let mut bound = false as i32;
                 while iteration < 3 {
                     if iteration == 2 {
-                        AssemblerOpInterface::<ReducerBase<GraphEmitterBytecodeHandlerReducer>>::control_flow_helper_end_if_bytecode_handler_reducer(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>, &raw mut state);
-                    } else if iteration == 0
-                        && {
-                            bound = AssemblerOpInterface::<ReducerBase<GraphEmitterBytecodeHandlerReducer>>::control_flow_helper_bind_if(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitterBytecodeHandlerReducer>>::is_smi(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>, value), BranchHint::None), &raw mut state) as i32;
-                            bound
-                        } != 0
+                        AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_end_if(
+                            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                            &raw mut state,
+                        );
+                    } else if iteration == 0 && {
+                        bound = AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_bind_if(
+                            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                            ConditionWithHint::new(
+                                AssemblerOpInterfaceBytecodeHandlerReducer::is_smi(
+                                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                                    value,
+                                ),
+                                BranchHint::None,
+                            ),
+                            &raw mut state,
+                        ) as i32;
+                        bound
+                    } != 0
                     {
                         FeedbackCollectorReducer::combine_feedback(
-                            &raw mut (*Self::asm(this)).base_reducer_stack as *mut FeedbackCollectorReducer,
+                            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                             BinaryOperationFeedbackType::SignedSmall as i32,
                         );
-                        AssemblerOpInterface::<ReducerBase<GraphEmitterBytecodeHandlerReducer>>::control_flow_helper_goto::<Label<WordWithBits<32>>, *const tuple<ConstOrVWord32>, TupleWord32, tuple<ConstOrVWord32>, LabelBaseWord32NoLoop>(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>, if_number, &tuple::<ConstOrVWord32>::from_u::<V<WordWithBits<32>>, WordWithBits<32>>(AssemblerOpInterface::<ReducerBase<GraphEmitterBytecodeHandlerReducer>>::untag_smi_number_builtins_reducer(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>, V::<Smi>::cast::<Object>(value))));
+                        AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_goto::<
+                            LabelBase<false, Word32>,
+                            *const TupleConstOrV<ConstOrV<Word32, u32>>,
+                            TupleV<V<Word32>>,
+                            TupleConstOrV<ConstOrV<Word32, u32>>,
+                            (),
+                            (),
+                            (),
+                            (),
+                            List1_2,
+                        >(
+                            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                            if_number,
+                            &TupleConstOrV::<ConstOrV<Word32, u32>>::new(
+                                AssemblerOpInterfaceBytecodeHandlerReducer::untag_smi_assembler(
+                                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                                    V::<Smi>::cast::<Object>(value),
+                                ),
+                            ),
+                        );
                     }
                     if bound != 0 {
-                        AssemblerOpInterface::<ReducerBase<GraphEmitterBytecodeHandlerReducer>>::control_flow_helper_finish_if_block_bytecode_handler_reducer(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>, &raw mut state);
+                        AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_finish_if_block(
+                            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                            &raw mut state,
+                        );
                     }
                     bound = false as i32;
                     iteration += 1;
                 }
             }
         }
-        rt::object!(ScopedVar<HeapObject, AssemblerBytecodeHandlerReducer>, value_heap_object = ScopedVar::<HeapObject, AssemblerBytecodeHandlerReducer>::construct::<Self, V<HeapObject>>(this, V::<HeapObject>::cast::<Object>(value)));
+        rt::object!(ScopedVar<HeapObject, AssemblerBytecodeHandlerReducer>, value_heap_object = ScopedVar::<HeapObject, AssemblerBytecodeHandlerReducer>::construct::<Self, V<HeapObject>, EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>, List1_2>(this, V::<HeapObject>::cast::<Object>(value)));
         {
-            rt::local!(parts, TupleLoopLabel);
+            rt::local!(parts, TupleBoolLoopLabel);
             {
-                rt::temp!(t, function_69);
-                AssemblerOpInterface::<ReducerBase<GraphEmitterBytecodeHandlerReducer>>::control_flow_helper_while(
+                rt::temp!(t, function_2<V<Word32>>);
+                AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_while(
                     parts,
-                    &raw mut (*Self::asm(this)).base_reducer_stack
-                        as *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>,
+                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                     {
-                        function_69::construct::<TaggedToWord32OrBigIntImplClosure>(
+                        function_2::<V<Word32>>::construct::<TaggedToWord32OrBigIntImplClosure>(
                             t.p(),
                             TaggedToWord32OrBigIntImplClosure { this_: this },
                         );
@@ -791,105 +815,156 @@ impl BuiltinsReducer {
             let loop_header_xx = &raw mut (*parts).__base.base___tuple_leaf_.__value;
             let loop_exit_xx = &raw mut (*parts).__base.base___tuple_leaf__.__value;
             while *run_loop_667 {
-                let map = AssemblerOpInterface::<ReducerBase<GraphEmitterBytecodeHandlerReducer>>::load_map_field(
-                    &raw mut (*Self::asm(this)).base_reducer_stack
-                        as *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>,
-                    Var::<HeapObject, AssemblerBytecodeHandlerReducer>::to_object_v(
-                        value_heap_object as *const Var<HeapObject, AssemblerBytecodeHandlerReducer>,
-                    ),
-                    StrongAlias::<SharedFlagTag, bool>::from_move(false),
+                let map = AssemblerOpInterfaceBytecodeHandlerReducer::load_map_field(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                    Var::<HeapObject, AssemblerBytecodeHandlerReducer>::to_object_v::<
+                        EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>,
+                    >(value_heap_object as *const Var<HeapObject, AssemblerBytecodeHandlerReducer>),
+                    SharedFlag::new(false),
                 );
                 {
-                    let mut state =
-                        rt::room!(ControlFlowHelperIfState<ReducerBase<GraphEmitterBytecodeHandlerReducer>>);
+                    let mut state = rt::room!(ControlFlowHelperIfStateBytecodeHandlerReducer);
                     let mut iteration: i32 = 0;
                     let mut bound = false as i32;
                     while iteration < 3 {
                         if iteration == 2 {
-                            AssemblerOpInterface::<ReducerBase<GraphEmitterBytecodeHandlerReducer>>::control_flow_helper_end_if_bytecode_handler_reducer(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>, &raw mut state);
-                        } else if iteration == 0
-                            && {
-                                bound = AssemblerOpInterface::<ReducerBase<GraphEmitterBytecodeHandlerReducer>>::control_flow_helper_bind_if(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitterBytecodeHandlerReducer>>::is_heap_number_map(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>, V::<Object>::from_v_map(map)), BranchHint::None), &raw mut state) as i32;
-                                bound
-                            } != 0
+                            AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_end_if(
+                                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                                &raw mut state,
+                            );
+                        } else if iteration == 0 && {
+                            bound = AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_bind_if(
+                                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                                ConditionWithHint::new(
+                                    AssemblerOpInterfaceBytecodeHandlerReducer::is_heap_number_map(
+                                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                                        V::<Object>::from_v::<Map>(map),
+                                    ),
+                                    BranchHint::None,
+                                ),
+                                &raw mut state,
+                            ) as i32;
+                            bound
+                        } != 0
                         {
                             FeedbackCollectorReducer::combine_feedback(
-                                &raw mut (*Self::asm(this)).base_reducer_stack as *mut FeedbackCollectorReducer,
+                                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                                 BinaryOperationFeedbackType::Number as i32,
                             );
-                            let value_float64 = AssemblerOpInterface::<ReducerBase<GraphEmitterBytecodeHandlerReducer>>::load_heap_number_value(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>, V::<HeapNumber>::cast_op_index(Var::<HeapObject, AssemblerBytecodeHandlerReducer>::to_op_index(value_heap_object as *const Var<HeapObject, AssemblerBytecodeHandlerReducer>)));
-                            AssemblerOpInterface::<ReducerBase<GraphEmitterBytecodeHandlerReducer>>::control_flow_helper_goto::<Label<WordWithBits<32>>, *const tuple<ConstOrVWord32>, TupleWord32, tuple<ConstOrVWord32>, LabelBaseWord32NoLoop>(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>, if_number, &tuple::<ConstOrVWord32>::from_u::<V<WordWithBits<32>>, WordWithBits<32>>(AssemblerOpInterface::<ReducerBase<GraphEmitterBytecodeHandlerReducer>>::js_truncate_float64_to_word32(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>, ConstOrVFloat64::from_v(value_float64))));
+                            let value_float64 = AssemblerOpInterfaceBytecodeHandlerReducer::load_heap_number_value(
+                                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                                V::<HeapNumber>::cast_op_index(
+                                    Var::<HeapObject, AssemblerBytecodeHandlerReducer>::to_op_index::<List1_2>(
+                                        value_heap_object as *const Var<HeapObject, AssemblerBytecodeHandlerReducer>,
+                                    ),
+                                ),
+                            );
+                            AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_goto::<
+                                LabelBase<false, Word32>,
+                                *const TupleConstOrV<ConstOrV<Word32, u32>>,
+                                TupleV<V<Word32>>,
+                                TupleConstOrV<ConstOrV<Word32, u32>>,
+                                (),
+                                (),
+                                (),
+                                (),
+                                List1_2,
+                            >(
+                                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                                if_number,
+                                &TupleConstOrV::<ConstOrV<Word32, u32>>::new(
+                                    AssemblerOpInterfaceBytecodeHandlerReducer::js_truncate_float64_to_word32(
+                                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                                        ConstOrV::<Float64, f64>::from_v(value_float64),
+                                    ),
+                                ),
+                            );
                         }
                         if bound != 0 {
-                            AssemblerOpInterface::<ReducerBase<GraphEmitterBytecodeHandlerReducer>>::control_flow_helper_finish_if_block_bytecode_handler_reducer(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>, &raw mut state);
+                            AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_finish_if_block(
+                                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                                &raw mut state,
+                            );
                         }
                         bound = false as i32;
                         iteration += 1;
                     }
                 }
-                let instance_type =
-                    AssemblerOpInterface::<ReducerBase<GraphEmitterBytecodeHandlerReducer>>::load_instance_type_field(
-                        &raw mut (*Self::asm(this)).base_reducer_stack
-                            as *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>,
-                        map,
-                    );
+                let instance_type = AssemblerOpInterfaceBytecodeHandlerReducer::load_instance_type_field(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                    map,
+                );
                 if ObjectConversion::ToNumeric == ObjectConversion::ToNumeric {
                     {
-                        let mut state =
-                            rt::room!(ControlFlowHelperIfState<ReducerBase<GraphEmitterBytecodeHandlerReducer>>);
+                        let mut state = rt::room!(ControlFlowHelperIfStateBytecodeHandlerReducer);
                         let mut iteration: i32 = 0;
                         let mut bound = false as i32;
                         while iteration < 3 {
                             if iteration == 2 {
-                                AssemblerOpInterface::<ReducerBase<GraphEmitterBytecodeHandlerReducer>>::control_flow_helper_end_if_bytecode_handler_reducer(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>, &raw mut state);
-                            } else if iteration == 0
-                                && {
-                                    bound = AssemblerOpInterface::<ReducerBase<GraphEmitterBytecodeHandlerReducer>>::control_flow_helper_bind_if(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>, ConditionWithHint::new(Self::is_bigint_instance_type(this, ConstOrVWord32::from_v(instance_type)), BranchHint::None), &raw mut state) as i32;
-                                    bound
-                                } != 0
+                                AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_end_if(
+                                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                                    &raw mut state,
+                                );
+                            } else if iteration == 0 && {
+                                bound = AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_bind_if(
+                                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                                    ConditionWithHint::new(
+                                        Self::is_bigint_instance_type(
+                                            this,
+                                            ConstOrV::<Word32, u32>::from_v(instance_type),
+                                        ),
+                                        BranchHint::None,
+                                    ),
+                                    &raw mut state,
+                                ) as i32;
+                                bound
+                            } != 0
                             {
                                 let value_bigint = V::<BigInt>::cast_op_index(Var::<
                                     HeapObject,
                                     AssemblerBytecodeHandlerReducer,
-                                >::to_op_index(
+                                >::to_op_index::<List1_2>(
                                     value_heap_object as *const Var<HeapObject, AssemblerBytecodeHandlerReducer>,
                                 ));
                                 if is64() && !if_bigint64.is_null() {
                                     {
-                                        let mut state = rt::room!(
-                                            ControlFlowHelperIfState<ReducerBase<GraphEmitterBytecodeHandlerReducer>>
-                                        );
+                                        let mut state = rt::room!(ControlFlowHelperIfStateBytecodeHandlerReducer);
                                         let mut iteration: i32 = 0;
                                         let mut bound = false as i32;
                                         while iteration < 3 {
                                             if iteration == 2 {
-                                                AssemblerOpInterface::<ReducerBase<GraphEmitterBytecodeHandlerReducer>>::control_flow_helper_end_if_bytecode_handler_reducer(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>, &raw mut state);
-                                            } else if iteration == 0 && {
-                                                bound = AssemblerOpInterface::<
-                                                    ReducerBase<GraphEmitterBytecodeHandlerReducer>,
-                                                >::control_flow_helper_bind_if(
-                                                    &raw mut (*Self::asm(this)).base_reducer_stack
-                                                        as *mut AssemblerOpInterface<
-                                                            ReducerBase<GraphEmitterBytecodeHandlerReducer>,
-                                                        >,
-                                                    ConditionWithHint::new(
-                                                        Self::is_small_bigint(this, value_bigint),
-                                                        BranchHint::None,
-                                                    ),
+                                                AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_end_if(
+                                                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                                                     &raw mut state,
-                                                ) as i32;
-                                                bound
-                                            } != 0
+                                                );
+                                            } else if iteration == 0
+                                                && {
+                                                    bound = AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_bind_if(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConditionWithHint::new(Self::is_small_bigint(this, value_bigint), BranchHint::None), &raw mut state) as i32;
+                                                    bound
+                                                } != 0
                                             {
                                                 FeedbackCollectorReducer::combine_feedback(
-                                                    &raw mut (*Self::asm(this)).base_reducer_stack
-                                                        as *mut FeedbackCollectorReducer,
+                                                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                                                     BinaryOperationFeedbackType::BigInt64 as i32,
                                                 );
-                                                AssemblerOpInterface::<ReducerBase<GraphEmitterBytecodeHandlerReducer>>::control_flow_helper_goto::<Label<BigInt>, *const tuple<V<BigInt>>, tuple<V<BigInt>>, tuple<V<BigInt>>, LabelBase<false, BigInt>>(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>, if_bigint64, &tuple::<V<BigInt>>::from_u_2(value_bigint));
+                                                AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_goto::<
+                                                    LabelBase<false, BigInt>,
+                                                    *const TupleV<V<BigInt>>,
+                                                    TupleV<V<BigInt>>,
+                                                    TupleV<V<BigInt>>,
+                                                    (),
+                                                    (),
+                                                    (),
+                                                    (),
+                                                    List1_2,
+                                                >(
+                                                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                                                    if_bigint64,
+                                                    &TupleV::<V<BigInt>>::from_u(value_bigint),
+                                                );
                                             }
                                             if bound != 0 {
-                                                AssemblerOpInterface::<ReducerBase<GraphEmitterBytecodeHandlerReducer>>::control_flow_helper_finish_if_block_bytecode_handler_reducer(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>, &raw mut state);
+                                                AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_finish_if_block(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), &raw mut state);
                                             }
                                             bound = false as i32;
                                             iteration += 1;
@@ -897,13 +972,30 @@ impl BuiltinsReducer {
                                     }
                                 }
                                 FeedbackCollectorReducer::combine_feedback(
-                                    &raw mut (*Self::asm(this)).base_reducer_stack as *mut FeedbackCollectorReducer,
+                                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                                     BinaryOperationFeedbackType::BigInt as i32,
                                 );
-                                AssemblerOpInterface::<ReducerBase<GraphEmitterBytecodeHandlerReducer>>::control_flow_helper_goto::<Label<BigInt>, *const tuple<V<BigInt>>, tuple<V<BigInt>>, tuple<V<BigInt>>, LabelBase<false, BigInt>>(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>, if_bigint, &tuple::<V<BigInt>>::from_u_2(value_bigint));
+                                AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_goto::<
+                                    LabelBase<false, BigInt>,
+                                    *const TupleV<V<BigInt>>,
+                                    TupleV<V<BigInt>>,
+                                    TupleV<V<BigInt>>,
+                                    (),
+                                    (),
+                                    (),
+                                    (),
+                                    List1_2,
+                                >(
+                                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                                    if_bigint,
+                                    &TupleV::<V<BigInt>>::from_u(value_bigint),
+                                );
                             }
                             if bound != 0 {
-                                AssemblerOpInterface::<ReducerBase<GraphEmitterBytecodeHandlerReducer>>::control_flow_helper_finish_if_block_bytecode_handler_reducer(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>, &raw mut state);
+                                AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_finish_if_block(
+                                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                                    &raw mut state,
+                                );
                             }
                             bound = false as i32;
                             iteration += 1;
@@ -917,28 +1009,79 @@ impl BuiltinsReducer {
                     // only reach this path on the first pass when the feedback is kNone.
                 }
                 {
-                    let mut state =
-                        rt::room!(ControlFlowHelperIfState<ReducerBase<GraphEmitterBytecodeHandlerReducer>>);
+                    let mut state = rt::room!(ControlFlowHelperIfStateBytecodeHandlerReducer);
                     let mut iteration: i32 = 0;
                     let mut bound = false as i32;
                     while iteration < 3 {
                         if iteration == 2 {
-                            AssemblerOpInterface::<ReducerBase<GraphEmitterBytecodeHandlerReducer>>::control_flow_helper_end_if_bytecode_handler_reducer(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>, &raw mut state);
-                        } else if iteration == 0
-                            && {
-                                bound = AssemblerOpInterface::<ReducerBase<GraphEmitterBytecodeHandlerReducer>>::control_flow_helper_bind_if(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>, ConditionWithHint::new(Self::instance_type_equal(this, ConstOrVWord32::from_v(instance_type), ConstOrVWord32::new(instance_types::ODDBALL_TYPE as u32)), BranchHint::None), &raw mut state) as i32;
-                                bound
-                            } != 0
+                            AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_end_if(
+                                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                                &raw mut state,
+                            );
+                        } else if iteration == 0 && {
+                            bound = AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_bind_if(
+                                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                                ConditionWithHint::new(
+                                    Self::instance_type_equal(
+                                        this,
+                                        ConstOrV::<Word32, u32>::from_v(instance_type),
+                                        ConstOrV::<Word32, u32>::new(instance_types::ODDBALL_TYPE as u32),
+                                    ),
+                                    BranchHint::None,
+                                ),
+                                &raw mut state,
+                            ) as i32;
+                            bound
+                        } != 0
                         {
                             FeedbackCollectorReducer::overwrite_feedback(
-                                &raw mut (*Self::asm(this)).base_reducer_stack as *mut FeedbackCollectorReducer,
+                                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                                 BinaryOperationFeedbackType::NumberOrOddball as i32,
                             );
-                            let oddball_value = AssemblerOpInterface::<ReducerBase<GraphEmitterBytecodeHandlerReducer>>::load_field_object::<Oddball, Union<HeapNumber, Oddball>>(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>, V::<Oddball>::cast_op_index(Var::<HeapObject, AssemblerBytecodeHandlerReducer>::to_op_index(value_heap_object as *const Var<HeapObject, AssemblerBytecodeHandlerReducer>)), &AccessBuilderTS::for_heap_number_or_oddball_value());
-                            AssemblerOpInterface::<ReducerBase<GraphEmitterBytecodeHandlerReducer>>::control_flow_helper_goto::<Label<WordWithBits<32>>, *const tuple<ConstOrVWord32>, TupleWord32, tuple<ConstOrVWord32>, LabelBaseWord32NoLoop>(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>, if_number, &tuple::<ConstOrVWord32>::from_u::<V<WordWithBits<32>>, WordWithBits<32>>(AssemblerOpInterface::<ReducerBase<GraphEmitterBytecodeHandlerReducer>>::js_truncate_float64_to_word32(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>, ConstOrVFloat64::from_v(oddball_value))));
+                            let oddball_value = AssemblerOpInterfaceBytecodeHandlerReducer::load_field_object::<
+                                Oddball,
+                                Union<HeapNumber, Oddball>,
+                                (),
+                                (),
+                                (),
+                                (),
+                                (),
+                                (),
+                            >(
+                                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                                V::<Oddball>::cast_op_index(
+                                    Var::<HeapObject, AssemblerBytecodeHandlerReducer>::to_op_index::<List1_2>(
+                                        value_heap_object as *const Var<HeapObject, AssemblerBytecodeHandlerReducer>,
+                                    ),
+                                ),
+                                &AccessBuilderTS::for_heap_number_or_oddball_value(),
+                            );
+                            AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_goto::<
+                                LabelBase<false, Word32>,
+                                *const TupleConstOrV<ConstOrV<Word32, u32>>,
+                                TupleV<V<Word32>>,
+                                TupleConstOrV<ConstOrV<Word32, u32>>,
+                                (),
+                                (),
+                                (),
+                                (),
+                                List1_2,
+                            >(
+                                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                                if_number,
+                                &TupleConstOrV::<ConstOrV<Word32, u32>>::new(
+                                    AssemblerOpInterfaceBytecodeHandlerReducer::js_truncate_float64_to_word32(
+                                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                                        ConstOrV::<Float64, f64>::from_v(oddball_value),
+                                    ),
+                                ),
+                            );
                         }
                         if bound != 0 {
-                            AssemblerOpInterface::<ReducerBase<GraphEmitterBytecodeHandlerReducer>>::control_flow_helper_finish_if_block_bytecode_handler_reducer(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>, &raw mut state);
+                            AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_finish_if_block(
+                                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                                &raw mut state,
+                            );
                         }
                         bound = false as i32;
                         iteration += 1;
@@ -948,33 +1091,68 @@ impl BuiltinsReducer {
                 // TODO(nicohartmann): We have to make sure that we store the feedback if
                 // any of those calls throws an exception.
                 FeedbackCollectorReducer::overwrite_feedback(
-                    &raw mut (*Self::asm(this)).base_reducer_stack as *mut FeedbackCollectorReducer,
+                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                     BinaryOperationFeedbackType::Any as i32,
                 );
-                let converted_value = V::<Object>::from_v_numeric(Self::call_builtin(
-                    &raw mut (*Self::asm(this)).base_reducer_stack as *mut Self,
+                let converted_value = V::<Object>::from_v::<Numeric>(Self::call_builtin(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                     context,
                     &NonNumberToNumericArguments {
-                        input: V::<UnionStringBigInt>::cast_op_index(
-                            Var::<HeapObject, AssemblerBytecodeHandlerReducer>::to_op_index(
+                        input: V::<JSAnyNotNumber>::cast_op_index(
+                            Var::<HeapObject, AssemblerBytecodeHandlerReducer>::to_op_index::<List1_2>(
                                 value_heap_object as *const Var<HeapObject, AssemblerBytecodeHandlerReducer>,
                             ),
                         ),
                     },
                 ));
-                AssemblerOpInterface::<ReducerBase<GraphEmitterBytecodeHandlerReducer>>::control_flow_helper_goto_if::<Label<WordWithBits<32>>, *const tuple<ConstOrVWord32>, TupleWord32, tuple<ConstOrVWord32>, LabelBaseWord32NoLoop>(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitterBytecodeHandlerReducer>>::is_smi(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>, converted_value), BranchHint::None), if_number, &tuple::<ConstOrVWord32>::from_u::<V<WordWithBits<32>>, WordWithBits<32>>(AssemblerOpInterface::<ReducerBase<GraphEmitterBytecodeHandlerReducer>>::untag_smi_number_builtins_reducer(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>, V::<Smi>::cast::<Object>(converted_value))));
-                Var::<HeapObject, AssemblerBytecodeHandlerReducer>::assign::<V<HeapObject>>(
+                AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_goto_if::<
+                    LabelBase<false, Word32>,
+                    *const TupleConstOrV<ConstOrV<Word32, u32>>,
+                    TupleV<V<Word32>>,
+                    TupleConstOrV<ConstOrV<Word32, u32>>,
+                    (),
+                    (),
+                    (),
+                    (),
+                    List1_2,
+                >(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                    ConditionWithHint::new(
+                        AssemblerOpInterfaceBytecodeHandlerReducer::is_smi(
+                            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                            converted_value,
+                        ),
+                        BranchHint::None,
+                    ),
+                    if_number,
+                    &TupleConstOrV::<ConstOrV<Word32, u32>>::new(
+                        AssemblerOpInterfaceBytecodeHandlerReducer::untag_smi_assembler(
+                            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                            V::<Smi>::cast::<Object>(converted_value),
+                        ),
+                    ),
+                );
+                Var::<HeapObject, AssemblerBytecodeHandlerReducer>::assign::<
+                    V<HeapObject>,
+                    EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>,
+                    List1_2,
+                >(
                     value_heap_object as *mut Var<HeapObject, AssemblerBytecodeHandlerReducer>,
                     V::<HeapObject>::cast::<Object>(converted_value),
                 );
-                AssemblerOpInterface::<ReducerBase<GraphEmitterBytecodeHandlerReducer>>::control_flow_helper_end_while_loop(&raw mut (*Self::asm(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>, loop_header_xx, loop_exit_xx);
+                AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_end_while_loop(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                    loop_header_xx,
+                    loop_exit_xx,
+                );
                 *run_loop_667 = false;
             }
         }
-        AssemblerOpInterface::<ReducerBase<GraphEmitterBytecodeHandlerReducer>>::unreachable(
-            &raw mut (*Self::asm(this)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>,
-        );
+        AssemblerOpInterfaceBytecodeHandlerReducer::unreachable_bytecode_handler_reducer(rt::base_after::<
+            AssemblerData,
+            _,
+            _,
+        >(Self::asm(this)));
     }
 
     #[inline]
@@ -987,8 +1165,8 @@ impl BuiltinsReducer {
         T: CollectArguments,
         RuntimeDescriptor<Desc>: Create,
     {
-        AssemblerOpInterface::<ReducerBase<GraphEmitterBytecodeHandlerReducer>>::call_runtime::<T, U, N, Desc>(
-            this as *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>,
+        AssemblerOpInterfaceBytecodeHandlerReducer::call_runtime::<T, U, N, Desc>(
+            this as *mut AssemblerOpInterfaceBytecodeHandlerReducer,
             context,
             args,
         )
@@ -999,8 +1177,14 @@ impl BuiltinsReducer {
         this: *mut Self,
         context: V<Context>,
         args: *const NonNumberToNumericArguments,
-    ) -> V<UnionHeapNumberBigInt_4> {
-        AssemblerOpInterface::<ReducerBase<GraphEmitterBytecodeHandlerReducer>>::call_builtin_lazy_frame_state_context_non_number_to_numeric(this as *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>, OptionalV::<LazyFrameState>::nullopt(), context, args, StrongAlias::<LazyDeoptOnThrowTag, bool>::from_move(false))
+    ) -> V<Numeric> {
+        AssemblerOpInterfaceBytecodeHandlerReducer::call_builtin_lazy_frame_state_context(
+            this as *mut AssemblerOpInterfaceBytecodeHandlerReducer,
+            OptionalV::<LazyFrameState>::nullopt(),
+            context,
+            args,
+            LazyDeoptOnThrow::new(false),
+        )
     }
 }
 
@@ -1012,21 +1196,13 @@ pub struct TaggedToWord32OrBigIntImplClosure {
 
 impl TaggedToWord32OrBigIntImplClosure {
     #[inline]
-    pub unsafe fn call(this: *const Self) -> V<WordWithBits<32>> {
-        AssemblerOpInterface::<ReducerBase<GraphEmitterBytecodeHandlerReducer>>::resolve_word32(
-            &raw mut (*BuiltinsReducer::asm((*this).this_)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>,
-            &ConstOrVWord32::new(1),
+    pub unsafe fn call(this: *const Self) -> V<Word32> {
+        AssemblerOpInterfaceBytecodeHandlerReducer::resolve_word32_assembler(
+            rt::base_after::<AssemblerData, _, _>(BuiltinsReducer::asm((*this).this_)),
+            &ConstOrV::<Word32, u32>::new(1),
         )
     }
 }
 
-impl Asm<AssemblerBytecodeHandlerReducer> for BuiltinsReducer {
-    #[inline(always)]
-    unsafe fn asm(this: *mut Self) -> *mut AssemblerBytecodeHandlerReducer { BuiltinsReducer::asm(this) }
-}
-
-impl Call<V<WordWithBits<32>>, 0> for TaggedToWord32OrBigIntImplClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) -> V<WordWithBits<32>> { TaggedToWord32OrBigIntImplClosure::call(this) }
-}
+rt::forward!(BuiltinsReducer as Asm_3<AssemblerBytecodeHandlerReducer>: asm(this: *mut Self) -> *mut AssemblerBytecodeHandlerReducer = Self::asm);
+rt::forward!(TaggedToWord32OrBigIntImplClosure as Call<V<Word32>, 0, (), ()>: call(this: *const Self) -> V<Word32> = Self::call);

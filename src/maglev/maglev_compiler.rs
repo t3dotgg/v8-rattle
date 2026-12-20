@@ -8,13 +8,12 @@
 use crate::imports::cout;
 use crate::include::v8_internal::KB;
 use crate::lib::ios::ios_base;
-use crate::lib::memory::UniquePtrMaglevCodeGenerator;
-use crate::lib::optional::{OptionalMoveBaseMaglevGraphLabellerScope, optional, optional_2};
-use crate::lib::ostream::{basic_ostream, print_str, print_string};
-use crate::lib::string::CharTraitsI8;
-use crate::lib::string_view::basic_string_view;
-use crate::lib::utility::PairCodeMaybeHandle;
-use crate::src::base::synchronization_point_support::{SynchronizationPointSupport, synchronization_point};
+use crate::lib::memory::{default_delete, unique_ptr};
+use crate::lib::optional::{OptionalMaglevGraphLabellerScope, optional};
+use crate::lib::ostream::{ostream, print_str, print_string};
+use crate::lib::string_view::string_view;
+use crate::lib::utility::pair;
+use crate::src::base::synchronization_point_support::synchronization_point;
 use crate::src::codegen::bailout_reason::BailoutReason;
 use crate::src::common::globals::{HeapObjectReferenceType, SYSTEM_POINTER_SIZE};
 use crate::src::compiler::compilation_dependencies::CompilationDependencies;
@@ -34,19 +33,23 @@ use crate::src::maglev::maglev_compilation_info::MaglevCompilationInfo;
 use crate::src::maglev::maglev_compilation_unit::MaglevCompilationUnit;
 use crate::src::maglev::maglev_graph::Graph;
 use crate::src::maglev::maglev_graph_builder::{MaglevCallerDetails, MaglevGraphBuilder};
-use crate::src::maglev::maglev_graph_labeller::{MaglevGraphLabeller, MaglevGraphLabellerScope};
+use crate::src::maglev::maglev_graph_labeller::MaglevGraphLabeller;
 use crate::src::maglev::maglev_graph_processor::{
-    GraphBackwardProcessor, GraphProcessor, GraphProcessorReachableExceptionHandlerTracker,
-    NodeMultiProcessorDeadNodeSweepingProcessor, NodeMultiProcessorReturnedValueRepresentationSelector,
+    GraphBackwardProcessor, GraphProcessor, NodeMultiProcessor, NodeMultiProcessor3,
+    NodeMultiProcessorDeadNodeSweepingProcessor,
 };
 use crate::src::maglev::maglev_graph_serializer::{
     MaglevJsonFile, finalize_maglev_logging, json_print_function_source, print_maglev_graph_as_json,
 };
-use crate::src::maglev::maglev_inlining::MaglevInliner;
+use crate::src::maglev::maglev_inlining::{MaglevInliner, ReturnedValueRepresentationSelector};
 use crate::src::maglev::maglev_phase::{MaglevPhase, phase_name};
 use crate::src::maglev::maglev_phi_representation_selector::MaglevPhiRepresentationSelector;
-use crate::src::maglev::maglev_post_hoc_optimizations_processors::ReachableExceptionHandlerTracker;
-use crate::src::maglev::maglev_pre_regalloc_codegen_processors::LiveRangeAndNextUseProcessor;
+use crate::src::maglev::maglev_post_hoc_optimizations_processors::{
+    AnyUseMarkingProcessor, ReachableExceptionHandlerTracker,
+};
+use crate::src::maglev::maglev_pre_regalloc_codegen_processors::{
+    LiveRangeAndNextUseProcessor, RegallocNodeInfoAllocationProcessor,
+};
 use crate::src::maglev::maglev_regalloc::{RegallocBlockInfo, StraightForwardRegisterAllocator};
 use crate::src::maglev::maglev_truncation::{PropagateTruncationProcessor, TruncationProcessor};
 use crate::src::objects::bytecode_array::BytecodeArray;
@@ -79,7 +82,7 @@ pub unsafe fn print_graph(graph: *mut Graph, condition: bool, phase: MaglevPhase
                 true
             )
         );
-        basic_ostream::shl(
+        ostream::shl(
             print_str(print_str(print_str(cout.p(), c"\n----- ".as_ptr()), phase_name(phase)), c" -----".as_ptr()),
             Some(endl),
         );
@@ -103,7 +106,7 @@ pub unsafe fn print_and_verify(graph: *mut Graph, printing_condition: bool, phas
 impl MaglevCompiler {
     pub unsafe fn compile(local_isolate: *mut LocalIsolate, compilation_info: *mut MaglevCompilationInfo) -> bool {
         MaglevCompilationInfo::set_optimization_id(compilation_info, LocalIsolate::next_optimization_id(local_isolate));
-        rt::scoped!(optional_2<MaglevGraphLabellerScope, OptionalMoveBaseMaglevGraphLabellerScope>, graph_labeller_scope = optional_2::<MaglevGraphLabellerScope, OptionalMoveBaseMaglevGraphLabellerScope>::new());
+        rt::scoped!(OptionalMaglevGraphLabellerScope, graph_labeller_scope = OptionalMaglevGraphLabellerScope::new());
         let graph = Graph::make(compilation_info);
         let enable_labeller = MaglevCompilationInfo::is_tracing_enabled(compilation_info)
             || MaglevCompilationInfo::trace_json_enabled(compilation_info)
@@ -117,7 +120,10 @@ impl MaglevCompiler {
                     MaglevGraphLabeller::new(),
                 ),
             );
-            optional_2::<MaglevGraphLabellerScope, OptionalMoveBaseMaglevGraphLabellerScope>::emplace_maglev_graph_labeller(&raw mut graph_labeller_scope, &mut MaglevCompilationInfo::graph_labeller(compilation_info));
+            OptionalMaglevGraphLabellerScope::emplace_maglev_graph_labeller(
+                &raw mut graph_labeller_scope,
+                &mut MaglevCompilationInfo::graph_labeller(compilation_info),
+            );
         }
         if MaglevCompilationInfo::is_tracing_enabled(compilation_info)
             || MaglevCompilationInfo::trace_json_enabled(compilation_info)
@@ -127,7 +133,7 @@ impl MaglevCompiler {
                     LocalIsolate::get_main_thread_isolate_unsafe(local_isolate)
                 ))
             );
-            basic_ostream::shl(
+            ostream::shl(
                 print_str(
                     print_string(
                         print_str(
@@ -162,9 +168,9 @@ impl MaglevCompiler {
             // always closed at the end. (Turbolizer can handle some invalid JSON, but
             // it would be better not to rely on that)
             rt::object!(json_of = MaglevJsonFile::construct(compilation_info, ios_base::TRUNC));
-            print_str(json_of as *mut basic_ostream, c"{\"function\" : ".as_ptr());
+            print_str(json_of as *mut ostream, c"{\"function\" : ".as_ptr());
             json_print_function_source(
-                json_of as *mut basic_ostream,
+                json_of as *mut ostream,
                 -1,
                 MaglevCompilationInfo::function_name(compilation_info),
                 script,
@@ -172,13 +178,11 @@ impl MaglevCompiler {
                 DirectHandle::<SharedFunctionInfo>::from_handle(shared_info),
                 false,
             );
-            print_str(json_of as *mut basic_ostream, c",\n\"phases\":[\n".as_ptr());
+            print_str(json_of as *mut ostream, c",\n\"phases\":[\n".as_ptr());
         }
         {
             rt::object!(unparked_scope = UnparkedScopeIfNeeded::construct_with_local_isolate(local_isolate, true));
-            if (*V8_FLAGS.p()).maglev_print_bytecode.to_bool()
-                && MaglevCompilationInfo::is_tracing_enabled(compilation_info)
-            {
+            if V8_FLAGS.maglev_print_bytecode.to_bool() && MaglevCompilationInfo::is_tracing_enabled(compilation_info) {
                 let top_level_unit = MaglevCompilationInfo::toplevel_compilation_unit(compilation_info);
                 print_str(
                     print_brief(
@@ -189,12 +193,12 @@ impl MaglevCompiler {
                     ),
                     c" with Maglev".as_ptr(),
                 );
-                basic_ostream::shl(print_str(cout.p(), c"\n----- Bytecode array -----".as_ptr()), Some(endl));
+                ostream::shl(print_str(cout.p(), c"\n----- Bytecode array -----".as_ptr()), Some(endl));
                 BytecodeArray::disassemble_bytecode_array(
                     BytecodeArrayRef::object(&MaglevCompilationUnit::bytecode(top_level_unit)),
                     cout.p(),
                 );
-                if (*V8_FLAGS.p()).maglev_print_feedback.to_bool() {
+                if V8_FLAGS.maglev_print_feedback.to_bool() {
                     print_with_os(
                         FeedbackVectorRef::object(&MaglevCompilationUnit::feedback(top_level_unit)).deref().base.base,
                         cout.p(),
@@ -202,11 +206,7 @@ impl MaglevCompiler {
                 }
             }
             {
-                synchronization_point!(basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"MaglevGraphBuilding".as_ptr(),
-                    __size: 19,
-                    _of: std::marker::PhantomData
-                });
+                synchronization_point!(string_view::of(c"MaglevGraphBuilding"));
                 rt::object!(
                     graph_builder = MaglevGraphBuilder::construct(
                         local_isolate,
@@ -218,61 +218,43 @@ impl MaglevCompiler {
                 if !MaglevGraphBuilder::build(graph_builder) {
                     return false;
                 }
-                print_and_verify(
-                    graph,
-                    (*V8_FLAGS.p()).print_maglev_graphs.to_bool(),
-                    MaglevPhase::MaglevGraphBuilding,
-                );
+                print_and_verify(graph, V8_FLAGS.print_maglev_graphs.to_bool(), MaglevPhase::MaglevGraphBuilding);
             }
-            if (*V8_FLAGS.p()).maglev_non_eager_inlining.to_bool() {
-                synchronization_point!(basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"MaglevInlining".as_ptr(),
-                    __size: 14,
-                    _of: std::marker::PhantomData
-                });
-                rt::object!(inliner = MaglevInliner::construct(graph));
-                if !MaglevInliner::run(inliner) {
+            if V8_FLAGS.maglev_non_eager_inlining.to_bool() {
+                synchronization_point!(string_view::of(c"MaglevInlining"));
+                rt::scoped!(MaglevInliner, inliner = MaglevInliner::new(graph));
+                if !MaglevInliner::run(&raw mut inliner) {
                     return false;
                 }
-                print_and_verify(graph, (*V8_FLAGS.p()).print_maglev_graphs.to_bool(), MaglevPhase::Inlining);
+                print_and_verify(graph, V8_FLAGS.print_maglev_graphs.to_bool(), MaglevPhase::Inlining);
             }
-            if (*V8_FLAGS.p()).maglev_truncation.to_bool() && Graph::may_have_truncation(graph) {
-                synchronization_point!(basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"MaglevTruncation".as_ptr(),
-                    __size: 16,
-                    _of: std::marker::PhantomData
-                });
+            if V8_FLAGS.maglev_truncation.to_bool() && Graph::may_have_truncation(graph) {
+                synchronization_point!(string_view::of(c"MaglevTruncation"));
                 rt::object!(propagate = GraphBackwardProcessor::<PropagateTruncationProcessor>::construct(graph));
                 GraphBackwardProcessor::<PropagateTruncationProcessor>::process_graph(propagate, graph);
-                print_graph(graph, (*V8_FLAGS.p()).print_maglev_graphs.to_bool(), MaglevPhase::TruncationPropagation);
+                print_graph(graph, V8_FLAGS.print_maglev_graphs.to_bool(), MaglevPhase::TruncationPropagation);
                 rt::object!(
                     GraphProcessor<TruncationProcessor>,
                     truncate = GraphProcessor::<TruncationProcessor>::construct::<Graph>(graph)
                 );
                 GraphProcessor::<TruncationProcessor>::process_graph_truncation_processor(truncate, graph);
-                print_and_verify(graph, (*V8_FLAGS.p()).print_maglev_graphs.to_bool(), MaglevPhase::Truncation);
+                print_and_verify(graph, V8_FLAGS.print_maglev_graphs.to_bool(), MaglevPhase::Truncation);
             }
-            if (*V8_FLAGS.p()).maglev_untagged_phis.to_bool() {
-                synchronization_point!(basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"MaglevPhiUntagging".as_ptr(),
-                    __size: 18,
-                    _of: std::marker::PhantomData
-                });
+            if V8_FLAGS.maglev_untagged_phis.to_bool() {
+                synchronization_point!(string_view::of(c"MaglevPhiUntagging"));
                 rt::object!(tracker = ReachableExceptionHandlerTracker::construct(graph));
                 rt::object!(representation_selector = MaglevPhiRepresentationSelector::construct(graph));
                 let mut processor =
-                    GraphProcessorReachableExceptionHandlerTracker::new_maglev_phi_representation_selector(
-                        tracker,
-                        representation_selector,
-                    );
-                GraphProcessorReachableExceptionHandlerTracker::process_graph_reachable_exception_handler_tracker(
-                    &raw mut processor,
-                    graph,
-                );
+                    GraphProcessor::<
+                        NodeMultiProcessor<*mut ReachableExceptionHandlerTracker, *mut MaglevPhiRepresentationSelector>,
+                    >::new_maglev_phi_representation_selector(tracker, representation_selector);
+                GraphProcessor::<
+                    NodeMultiProcessor<*mut ReachableExceptionHandlerTracker, *mut MaglevPhiRepresentationSelector>,
+                >::process_graph_reachable_exception_handler_tracker(&raw mut processor, graph);
                 if Graph::may_have_unreachable_blocks(graph) {
                     Graph::remove_unreachable_blocks(graph);
                 }
-                print_and_verify(graph, (*V8_FLAGS.p()).print_maglev_graphs.to_bool(), MaglevPhase::PhiUntagging);
+                print_and_verify(graph, V8_FLAGS.print_maglev_graphs.to_bool(), MaglevPhase::PhiUntagging);
             }
         }
         {
@@ -280,18 +262,28 @@ impl MaglevCompiler {
             //   - Remove unreachable blocks
             //   - Dead node marking
             //   - Cleaning up identity nodes
-            synchronization_point!(basic_string_view::<i8, CharTraitsI8> {
-                __data: c"MaglevDeadCodeMarking".as_ptr(),
-                __size: 21,
-                _of: std::marker::PhantomData
-            });
+            synchronization_point!(string_view::of(c"MaglevDeadCodeMarking"));
             if Graph::may_have_unreachable_blocks(graph) {
                 Graph::remove_unreachable_blocks(graph);
             }
             Graph::unwrap_deopt_frames(graph);
-            rt::object!(processor = GraphProcessor::<NodeMultiProcessorReturnedValueRepresentationSelector>::construct_returned_value_representation_selector());
-            GraphProcessor::<NodeMultiProcessorReturnedValueRepresentationSelector>::process_graph_returned_value_representation_selector(processor, graph);
-            print_and_verify(graph, (*V8_FLAGS.p()).print_maglev_graphs.to_bool(), MaglevPhase::AnyUseMarking);
+            rt::object!(
+                processor = GraphProcessor::<
+                    NodeMultiProcessor3<
+                        ReturnedValueRepresentationSelector,
+                        AnyUseMarkingProcessor,
+                        RegallocNodeInfoAllocationProcessor,
+                    >,
+                >::construct_returned_value_representation_selector()
+            );
+            GraphProcessor::<
+                NodeMultiProcessor3<
+                    ReturnedValueRepresentationSelector,
+                    AnyUseMarkingProcessor,
+                    RegallocNodeInfoAllocationProcessor,
+                >,
+            >::process_graph_returned_value_representation_selector(processor, graph);
+            print_and_verify(graph, V8_FLAGS.print_maglev_graphs.to_bool(), MaglevPhase::AnyUseMarking);
         }
         {
             rt::scoped!(RegallocBlockInfo, regalloc_info = RegallocBlockInfo::new());
@@ -302,27 +294,19 @@ impl MaglevCompiler {
                 //   - Find the maximum number of stack arguments passed to calls
                 //   - Collect use information, for SSA liveness and next-use distance.
                 //   - Mark
-                synchronization_point!(basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"MaglevNodeProcessing".as_ptr(),
-                    __size: 20,
-                    _of: std::marker::PhantomData
-                });
+                synchronization_point!(string_view::of(c"MaglevNodeProcessing"));
                 rt::object!(unparked_scope = UnparkedScopeIfNeeded::construct_with_local_isolate(local_isolate, true));
                 rt::scoped!(GraphProcessor<NodeMultiProcessorDeadNodeSweepingProcessor>, processor = GraphProcessor::<NodeMultiProcessorDeadNodeSweepingProcessor>::from_dead_node_sweeping_processor(&mut rt::scoped(LiveRangeAndNextUseProcessor::new(compilation_info, graph, &raw mut regalloc_info)).0));
                 GraphProcessor::<NodeMultiProcessorDeadNodeSweepingProcessor>::process_graph_dead_node_sweeping_processor_node_multi_processor(&raw mut processor, graph);
-                print_and_verify(graph, (*V8_FLAGS.p()).print_maglev_graphs.to_bool(), MaglevPhase::DeadNodeSweeping);
+                print_and_verify(graph, V8_FLAGS.print_maglev_graphs.to_bool(), MaglevPhase::DeadNodeSweeping);
             }
             {
-                synchronization_point!(basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"MaglevRegisterAllocation".as_ptr(),
-                    __size: 24,
-                    _of: std::marker::PhantomData
-                });
+                synchronization_point!(string_view::of(c"MaglevRegisterAllocation"));
                 rt::object!(
                     allocator =
                         StraightForwardRegisterAllocator::construct(compilation_info, graph, &raw mut regalloc_info)
                 );
-                print_graph(graph, (*V8_FLAGS.p()).print_maglev_graph.to_bool(), MaglevPhase::RegAlloc);
+                print_graph(graph, V8_FLAGS.print_maglev_graph.to_bool(), MaglevPhase::RegAlloc);
             }
         }
         // The prologue grows the frame with a single stack pointer decrement, before
@@ -335,18 +319,11 @@ impl MaglevCompiler {
             return false;
         }
         {
-            synchronization_point!(basic_string_view::<i8, CharTraitsI8> {
-                __data: c"MaglevCodeAssembly".as_ptr(),
-                __size: 18,
-                _of: std::marker::PhantomData
-            });
+            synchronization_point!(string_view::of(c"MaglevCodeAssembly"));
             rt::object!(unparked_scope = UnparkedScopeIfNeeded::construct_with_local_isolate(local_isolate, true));
-            rt::scoped!(
-                UniquePtrMaglevCodeGenerator,
-                code_generator = make_unique_maglev_code_generator(local_isolate, compilation_info, graph)
-            );
+            rt::scoped!(unique_ptr<MaglevCodeGenerator, default_delete<MaglevCodeGenerator>>, code_generator = make_unique_maglev_code_generator(local_isolate, compilation_info, graph));
             let success = MaglevCodeGenerator::assemble(code_generator.arrow());
-            if (*V8_FLAGS.p()).maglev_build_code_on_background.to_bool() || !success {
+            if V8_FLAGS.maglev_build_code_on_background.to_bool() || !success {
                 JSHeapBroker::detach_canonical_handles::<MaglevCompilationInfo>(
                     MaglevCompilationInfo::broker(compilation_info),
                     compilation_info,
@@ -358,7 +335,9 @@ impl MaglevCompiler {
             // Stash the compiled code_generator on the compilation info.
             MaglevCompilationInfo::set_code_generator(
                 compilation_info,
-                UniquePtrMaglevCodeGenerator::new_move(&raw mut code_generator),
+                unique_ptr::<MaglevCodeGenerator, default_delete<MaglevCodeGenerator>>::new_move(
+                    &raw mut code_generator,
+                ),
             );
         }
         true
@@ -369,19 +348,21 @@ impl MaglevCompiler {
     pub unsafe fn generate_code(
         isolate: *mut Isolate,
         compilation_info: *mut MaglevCompilationInfo,
-    ) -> PairCodeMaybeHandle {
+    ) -> pair<MaybeHandle<Code>, BailoutReason> {
         let code_generator = MaglevCompilationInfo::code_generator(compilation_info);
         let mut code = Handle::<Code>::new();
         {
-            rt::scoped!(optional_2<MaglevGraphLabellerScope, OptionalMoveBaseMaglevGraphLabellerScope>, current_thread_graph_labeller = optional_2::<MaglevGraphLabellerScope, OptionalMoveBaseMaglevGraphLabellerScope>::new());
+            rt::scoped!(
+                OptionalMaglevGraphLabellerScope,
+                current_thread_graph_labeller = OptionalMaglevGraphLabellerScope::new()
+            );
             if MaglevCompilationInfo::has_graph_labeller(compilation_info) {
-                optional_2::<MaglevGraphLabellerScope, OptionalMoveBaseMaglevGraphLabellerScope>::emplace_maglev_graph_labeller(&raw mut current_thread_graph_labeller, &mut MaglevCompilationInfo::graph_labeller(compilation_info));
+                OptionalMaglevGraphLabellerScope::emplace_maglev_graph_labeller(
+                    &raw mut current_thread_graph_labeller,
+                    &mut MaglevCompilationInfo::graph_labeller(compilation_info),
+                );
             }
-            synchronization_point!(basic_string_view::<i8, CharTraitsI8> {
-                __data: c"MaglevCodeGeneration".as_ptr(),
-                __size: 20,
-                _of: std::marker::PhantomData
-            });
+            synchronization_point!(string_view::of(c"MaglevCodeGeneration"));
             if MaglevCompilationInfo::is_detached(compilation_info)
                 || !MaglevCodeGenerator::generate(code_generator, isolate).to_handle(&raw mut code)
             {
@@ -393,10 +374,7 @@ impl MaglevCompiler {
                     .arrow(),
                     true,
                 );
-                return PairCodeMaybeHandle::with_t1(
-                    MaybeHandle::<Code>::new(),
-                    BailoutReason::MaglevCodeGenerationFailed,
-                );
+                return pair::with_t1(MaybeHandle::<Code>::new(), BailoutReason::MaglevCodeGenerationFailed);
             }
         }
         if MaglevCompilationInfo::trace_json_enabled(compilation_info) {
@@ -406,7 +384,7 @@ impl MaglevCompiler {
             || MaglevCompilationInfo::trace_json_enabled(compilation_info)
         {
             rt::object!(tracing_scope = StreamScope::construct(Isolate::get_code_tracer(isolate)));
-            basic_ostream::shl(
+            ostream::shl(
                 print_str(
                     print_string(
                         print_str(
@@ -423,14 +401,7 @@ impl MaglevCompiler {
                 Some(endl),
             );
         }
-        SynchronizationPointSupport::block_if_requested(
-            SynchronizationPointSupport::get(),
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"MaglevCommittingDependencies".as_ptr(),
-                __size: 28,
-                _of: std::marker::PhantomData,
-            },
-        );
+        synchronization_point!(string_view::of(c"MaglevCommittingDependencies"));
         if !CompilationDependencies::commit(
             JSHeapBroker::dependencies(MaglevCompilationInfo::broker(compilation_info)),
             code,
@@ -450,14 +421,11 @@ impl MaglevCompiler {
                 BudgetModification::Reduce,
                 optional::<CodeKind>::new_code_kind(),
             );
-            return PairCodeMaybeHandle::with_t1(
-                MaybeHandle::<Code>::new(),
-                BailoutReason::BailedOutDueToDependencyChange,
-            );
+            return pair::with_t1(MaybeHandle::<Code>::new(), BailoutReason::BailedOutDueToDependencyChange);
         }
-        if (*V8_FLAGS.p()).print_maglev_code.to_bool() {
+        if V8_FLAGS.print_maglev_code.to_bool() {
             print(code.deref().base.base);
         }
-        PairCodeMaybeHandle::with_u1_move_4::<Handle<Code>, Code>(code, BailoutReason::NoReason)
+        pair::<MaybeHandle<Code>, BailoutReason>::with_u1_move_2::<Handle<Code>, Code>(code, BailoutReason::NoReason)
     }
 }

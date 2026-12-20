@@ -5,7 +5,7 @@
 // From src/heap/trusted-range.cc, src/heap/trusted-range.h
 
 use crate::include::v8_internal::{GB, MB};
-use crate::include::v8_platform::{PageAllocatorPermission, PageAllocatorVtable};
+use crate::include::v8_platform::PageAllocatorPermission;
 use crate::src::base::address_region::AddressRegion;
 use crate::src::base::bounded_page_allocator::{BoundedPageAllocator, PageFreeingMode, PageInitializationMode};
 use crate::src::base::logging::check;
@@ -13,6 +13,8 @@ use crate::src::base::macros::{is_aligned, round_down_usize};
 use crate::src::common::globals::CONTIGUOUS_READ_ONLY_RESERVATION_SIZE;
 use crate::src::heap::normal_page::NormalPage;
 use crate::src::utils::allocation::{ReservationParams, VirtualMemoryCage, get_platform_page_allocator};
+#[cfg(not(feature = "libv8.so"))]
+use crate::include::v8_platform::PageAllocator;
 
 /// When the sandbox is enabled, the heap's trusted spaces are located outside
 /// of the sandbox so that an attacker cannot corrupt their contents. This
@@ -29,7 +31,7 @@ impl TrustedRange {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         VirtualMemoryCage::construct(this as *mut VirtualMemoryCage);
-        (*this).base.vptr = &raw const TRUSTED_RANGE_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(TRUSTED_RANGE_VTABLE);
     }
 
     #[inline]
@@ -55,15 +57,13 @@ pub static TRUSTED_RANGE_VTABLE: rt::Const<(rt::VTable<TrustedRangeVtable>,)> = 
     },
 },));
 
+#[cfg(not(feature = "libv8.so"))]
 impl TrustedRange {
     pub unsafe fn init_reservation(this: *mut Self, requested: usize) -> bool {
         let page_allocator = get_platform_page_allocator();
         let page_size = NormalPage::PAGE_SIZE as usize;
         check!(
-            is_aligned(
-                page_size,
-                ((**(page_allocator as *const *const PageAllocatorVtable)).allocate_page_size)(page_allocator)
-            ),
+            is_aligned(page_size, PageAllocator::allocate_page_size(page_allocator)),
             c"IsAligned(kPageSize, page_allocator->AllocatePageSize())"
         );
         // We want the trusted range to be allocated above 4GB, for a few reasons:
@@ -79,10 +79,8 @@ impl TrustedRange {
         // To achieve this, we simply require 4GB alignment of the allocation and
         // assume that we can never map the zeroth page.
         let base_alignment: usize = 4 * GB as usize;
-        let requested_start_hint = round_down_usize(
-            ((**(page_allocator as *const *const PageAllocatorVtable)).get_random_mmap_addr)(page_allocator) as usize,
-            base_alignment as isize,
-        );
+        let requested_start_hint =
+            round_down_usize(PageAllocator::get_random_mmap_addr(page_allocator) as usize, base_alignment as isize);
         let mut params = rt::room!(ReservationParams);
         params.page_allocator = page_allocator;
         params.reservation_size = requested;
@@ -122,3 +120,9 @@ impl TrustedRange {
         success
     }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../embed/src/heap/trusted_range.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

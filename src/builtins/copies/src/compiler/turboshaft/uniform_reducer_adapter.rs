@@ -6,16 +6,17 @@
 
 use crate::include::v8_internal::ExternalPointerTag;
 use crate::lib::optional::optional;
+use crate::src::base::template_meta_programming::list::List1_2;
 use crate::src::base::vector::ConstVector;
+use crate::src::builtins::copies::src::compiler::turboshaft::assembler::AssemblerBytecodeHandlerReducer;
 use crate::src::common::globals::{AllocationAlignment, AllocationType, BranchHint};
 use crate::src::compiler::turboshaft::assembler::{
-    AssemblerOpInterface, EmitProjectionReducerBytecodeHandlerReducer, GraphEmitterBytecodeHandlerReducer, ReducerBase,
+    AssemblerOpInterfaceBytecodeHandlerReducer, EmitProjectionReducer, GraphEmitter, ReducerBase, StackBottom,
 };
 use crate::src::compiler::turboshaft::deopt_data::FrameStateData;
 use crate::src::compiler::turboshaft::graph::Block;
 use crate::src::compiler::turboshaft::index::{
-    Any, LazyFrameState, None_, OpIndex, OptionalOpIndex, OptionalV, UntaggedUnionFloat32, UntaggedUnionWord64, V,
-    WordWithBits,
+    Any, CallTarget, Float, LazyFrameState, None_, OpIndex, OptionalOpIndex, OptionalV, V, Word32, Word64,
 };
 use crate::src::compiler::turboshaft::operations::{
     FloatUnaryOpKind, FrameConstantOpKind, LoadOpKind, OpEffects, OverflowCheckedBinopOpKind, TSCallDescriptor,
@@ -24,7 +25,7 @@ use crate::src::compiler::turboshaft::operations::{
 use crate::src::compiler::turboshaft::representations::{
     FloatRepresentation, MemoryRepresentation, RegisterRepresentation, WordRepresentation,
 };
-use crate::src::compiler::turboshaft::uniform_reducer_adapter::UniformReducerAdapterBytecodeHandlerReducer;
+use crate::src::compiler::turboshaft::uniform_reducer_adapter::UniformReducerAdapter;
 use crate::src::compiler::write_barrier_kind::WriteBarrierKind;
 use crate::src::objects::fixed_array::FixedArray;
 use crate::src::sandbox::trusted_pointer_tag::TrustedPointerTag;
@@ -32,182 +33,177 @@ use crate::src::wasm::value_type::ModuleTypeIndex;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct UniformReducerAdapterReduceAllocateContinuationBytecodeHandlerReducer {
-    pub this_: *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>,
+pub struct ReduceAllocateContinuationEmitProjectionReducer {
+    pub this_: *mut AssemblerOpInterfaceBytecodeHandlerReducer,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct UniformReducerAdapterReduceBranchContinuationBytecodeHandlerReducer {
-    pub this_: *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>,
+pub struct ReduceBranchContinuationEmitProjectionReducer {
+    pub this_: *mut AssemblerOpInterfaceBytecodeHandlerReducer,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct UniformReducerAdapterReduceCallContinuationBytecodeHandlerReducer {
-    pub this_: *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>,
+pub struct ReduceCallContinuationEmitProjectionReducer {
+    pub this_: *mut AssemblerOpInterfaceBytecodeHandlerReducer,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct UniformReducerAdapterReduceChangeContinuationBytecodeHandlerReducer {
-    pub this_: *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>,
+pub struct ReduceChangeContinuationEmitProjectionReducer {
+    pub this_: *mut AssemblerOpInterfaceBytecodeHandlerReducer,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct UniformReducerAdapterReduceCommentContinuationBytecodeHandlerReducer {
-    pub this_: *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>,
+pub struct ReduceCommentContinuationNumberBuiltinsReducer {
+    pub this_: *mut AssemblerOpInterfaceBytecodeHandlerReducer,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct UniformReducerAdapterReduceComparisonContinuationBytecodeHandlerReducer {
-    pub this_: *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>,
+pub struct ReduceComparisonContinuationEmitProjectionReducer {
+    pub this_: *mut AssemblerOpInterfaceBytecodeHandlerReducer,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct UniformReducerAdapterReduceConstantContinuationBytecodeHandlerReducer {
-    pub this_: *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>,
+pub struct ReduceConstantContinuationEmitProjectionReducer {
+    pub this_: *mut AssemblerOpInterfaceBytecodeHandlerReducer,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct UniformReducerAdapterReduceFloatBinopContinuationBytecodeHandlerReducer {
-    pub this_: *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>,
+pub struct ReduceFloatBinopContinuationEmitProjectionReducer {
+    pub this_: *mut AssemblerOpInterfaceBytecodeHandlerReducer,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct UniformReducerAdapterReduceFloatUnaryContinuationBytecodeHandlerReducer {
-    pub this_: *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>,
+pub struct ReduceFloatUnaryContinuationNumberBuiltinsReducer {
+    pub this_: *mut AssemblerOpInterfaceBytecodeHandlerReducer,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct UniformReducerAdapterReduceFrameConstantContinuationBytecodeHandlerReducer {
-    pub this_: *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>,
+pub struct ReduceFrameConstantContinuationNumberBuiltinsReducer {
+    pub this_: *mut AssemblerOpInterfaceBytecodeHandlerReducer,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct UniformReducerAdapterReduceFrameStateContinuationBytecodeHandlerReducer {
-    pub this_: *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>,
+pub struct ReduceFrameStateContinuationEmitProjectionReducer {
+    pub this_: *mut AssemblerOpInterfaceBytecodeHandlerReducer,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct UniformReducerAdapterReduceGotoContinuationBytecodeHandlerReducer {
-    pub this_: *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>,
+pub struct ReduceGotoContinuationEmitProjectionReducer {
+    pub this_: *mut AssemblerOpInterfaceBytecodeHandlerReducer,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct UniformReducerAdapterReduceLoadContinuationBytecodeHandlerReducer {
-    pub this_: *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>,
+pub struct ReduceLoadContinuationEmitProjectionReducer {
+    pub this_: *mut AssemblerOpInterfaceBytecodeHandlerReducer,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct UniformReducerAdapterReduceLoadExternalPointerContinuationBytecodeHandlerReducer {
-    pub this_: *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>,
+pub struct ReduceLoadExternalPointerContinuationEmitProjectionReducer {
+    pub this_: *mut AssemblerOpInterfaceBytecodeHandlerReducer,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct UniformReducerAdapterReduceLoadRootRegisterContinuationBytecodeHandlerReducer {
-    pub this_: *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>,
+pub struct ReduceLoadRootRegisterContinuationEmitProjectionReducer {
+    pub this_: *mut AssemblerOpInterfaceBytecodeHandlerReducer,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct UniformReducerAdapterReduceMakeTupleContinuationBytecodeHandlerReducer {
-    pub this_: *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>,
+pub struct ReduceMakeTupleContinuationEmitProjectionReducer {
+    pub this_: *mut AssemblerOpInterfaceBytecodeHandlerReducer,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct UniformReducerAdapterReduceOverflowCheckedBinopContinuationBytecodeHandlerReducer {
-    pub this_: *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>,
+pub struct ReduceOverflowCheckedBinopContinuationEmitProjectionReducer {
+    pub this_: *mut AssemblerOpInterfaceBytecodeHandlerReducer,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct UniformReducerAdapterReduceParameterContinuationBytecodeHandlerReducer {
-    pub this_: *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>,
+pub struct ReduceParameterContinuationEmitProjectionReducer {
+    pub this_: *mut AssemblerOpInterfaceBytecodeHandlerReducer,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct UniformReducerAdapterReducePendingLoopPhiContinuationBytecodeHandlerReducer {
-    pub this_: *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>,
+pub struct ReducePendingLoopPhiContinuationEmitProjectionReducer {
+    pub this_: *mut AssemblerOpInterfaceBytecodeHandlerReducer,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct UniformReducerAdapterReducePhiContinuationBytecodeHandlerReducer {
-    pub this_: *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>,
+pub struct ReducePhiContinuationEmitProjectionReducer {
+    pub this_: *mut AssemblerOpInterfaceBytecodeHandlerReducer,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct UniformReducerAdapterReduceProjectionContinuationBytecodeHandlerReducer {
-    pub this_: *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>,
+pub struct ReduceProjectionContinuationEmitProjectionReducer {
+    pub this_: *mut AssemblerOpInterfaceBytecodeHandlerReducer,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct UniformReducerAdapterReduceRttCanonContinuationBytecodeHandlerReducer {
-    pub this_: *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>,
+pub struct ReduceRttCanonContinuationEmitProjectionReducer {
+    pub this_: *mut AssemblerOpInterfaceBytecodeHandlerReducer,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct UniformReducerAdapterReduceShiftContinuationBytecodeHandlerReducer {
-    pub this_: *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>,
+pub struct ReduceShiftContinuationEmitProjectionReducer {
+    pub this_: *mut AssemblerOpInterfaceBytecodeHandlerReducer,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct UniformReducerAdapterReduceStoreContinuationBytecodeHandlerReducer {
-    pub this_: *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>,
+pub struct ReduceStoreContinuationEmitProjectionReducer {
+    pub this_: *mut AssemblerOpInterfaceBytecodeHandlerReducer,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct UniformReducerAdapterReduceTaggedBitcastContinuationBytecodeHandlerReducer {
-    pub this_: *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>,
+pub struct ReduceTaggedBitcastContinuationEmitProjectionReducer {
+    pub this_: *mut AssemblerOpInterfaceBytecodeHandlerReducer,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct UniformReducerAdapterReduceTailCallContinuationBytecodeHandlerReducer {
-    pub this_: *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>,
+pub struct ReduceTailCallContinuationNumberBuiltinsReducer {
+    pub this_: *mut AssemblerOpInterfaceBytecodeHandlerReducer,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct UniformReducerAdapterReduceUnreachableContinuationBytecodeHandlerReducer {
-    pub this_: *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>,
+pub struct ReduceUnreachableContinuationEmitProjectionReducer {
+    pub this_: *mut AssemblerOpInterfaceBytecodeHandlerReducer,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct UniformReducerAdapterReduceWordBinopContinuationBytecodeHandlerReducer {
-    pub this_: *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>,
+pub struct ReduceWordBinopContinuationEmitProjectionReducer {
+    pub this_: *mut AssemblerOpInterfaceBytecodeHandlerReducer,
 }
 
-impl UniformReducerAdapterReduceAllocateContinuationBytecodeHandlerReducer {
+impl ReduceAllocateContinuationEmitProjectionReducer {
     #[inline]
-    pub unsafe fn reduce(
-        self,
-        args: V<WordWithBits<64>>,
-        args_2: AllocationType,
-        args_3: AllocationAlignment,
-    ) -> OpIndex {
-        GraphEmitterBytecodeHandlerReducer::reduce_allocate(
-            self.this_ as *mut GraphEmitterBytecodeHandlerReducer,
+    pub unsafe fn reduce(self, args: V<Word64>, args_2: AllocationType, args_3: AllocationAlignment) -> OpIndex {
+        GraphEmitter::<StackBottom<AssemblerBytecodeHandlerReducer, List1_2>>::reduce_allocate(
+            self.this_ as *mut GraphEmitter<StackBottom<AssemblerBytecodeHandlerReducer, List1_2>>,
             args,
             args_2,
             args_3,
@@ -215,22 +211,20 @@ impl UniformReducerAdapterReduceAllocateContinuationBytecodeHandlerReducer {
     }
 
     #[inline]
-    pub unsafe fn new(_this: *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>) -> Self {
-        Self { this_: _this }
-    }
+    pub unsafe fn new(_this: *mut AssemblerOpInterfaceBytecodeHandlerReducer) -> Self { Self { this_: _this } }
 }
 
-impl UniformReducerAdapterReduceBranchContinuationBytecodeHandlerReducer {
+impl ReduceBranchContinuationEmitProjectionReducer {
     #[inline]
     pub unsafe fn reduce(
         self,
-        args: V<WordWithBits<32>>,
+        args: V<Word32>,
         args_2: *mut Block,
         args_3: *mut Block,
         args_4: BranchHint,
     ) -> V<None_> {
-        ReducerBase::<GraphEmitterBytecodeHandlerReducer>::reduce_branch(
-            self.this_ as *mut ReducerBase<GraphEmitterBytecodeHandlerReducer>,
+        ReducerBase::<GraphEmitter<StackBottom<AssemblerBytecodeHandlerReducer, List1_2>>>::reduce_branch(
+            self.this_ as *mut ReducerBase<GraphEmitter<StackBottom<AssemblerBytecodeHandlerReducer, List1_2>>>,
             args,
             args_2,
             args_3,
@@ -239,23 +233,21 @@ impl UniformReducerAdapterReduceBranchContinuationBytecodeHandlerReducer {
     }
 
     #[inline]
-    pub unsafe fn new(_this: *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>) -> Self {
-        Self { this_: _this }
-    }
+    pub unsafe fn new(_this: *mut AssemblerOpInterfaceBytecodeHandlerReducer) -> Self { Self { this_: _this } }
 }
 
-impl UniformReducerAdapterReduceCallContinuationBytecodeHandlerReducer {
+impl ReduceCallContinuationEmitProjectionReducer {
     #[inline]
     pub unsafe fn reduce(
         self,
-        args: V<UntaggedUnionWord64>,
+        args: V<CallTarget>,
         args_2: OptionalV<LazyFrameState>,
         args_3: ConstVector<OpIndex>,
         args_4: *const TSCallDescriptor,
         args_5: OpEffects,
     ) -> V<Any> {
-        ReducerBase::<GraphEmitterBytecodeHandlerReducer>::reduce_call(
-            self.this_ as *mut ReducerBase<GraphEmitterBytecodeHandlerReducer>,
+        ReducerBase::<GraphEmitter<StackBottom<AssemblerBytecodeHandlerReducer, List1_2>>>::reduce_call(
+            self.this_ as *mut ReducerBase<GraphEmitter<StackBottom<AssemblerBytecodeHandlerReducer, List1_2>>>,
             args,
             args_2,
             args_3,
@@ -265,61 +257,47 @@ impl UniformReducerAdapterReduceCallContinuationBytecodeHandlerReducer {
     }
 
     #[inline]
-    pub unsafe fn new(_this: *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>) -> Self {
-        Self { this_: _this }
-    }
+    pub unsafe fn new(_this: *mut AssemblerOpInterfaceBytecodeHandlerReducer) -> Self { Self { this_: _this } }
 }
 
-impl UniformReducerAdapterReduceChangeContinuationBytecodeHandlerReducer {
+impl ReduceChangeContinuationEmitProjectionReducer {
     #[inline]
-    pub unsafe fn new(_this: *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>) -> Self {
-        Self { this_: _this }
-    }
+    pub unsafe fn new(_this: *mut AssemblerOpInterfaceBytecodeHandlerReducer) -> Self { Self { this_: _this } }
 }
 
-impl UniformReducerAdapterReduceCommentContinuationBytecodeHandlerReducer {
+impl ReduceCommentContinuationNumberBuiltinsReducer {
     #[inline]
     pub unsafe fn reduce(self, args: *const i8) -> OpIndex {
-        GraphEmitterBytecodeHandlerReducer::reduce_comment(self.this_ as *mut GraphEmitterBytecodeHandlerReducer, args)
+        GraphEmitter::<StackBottom<AssemblerBytecodeHandlerReducer, List1_2>>::reduce_comment(
+            self.this_ as *mut GraphEmitter<StackBottom<AssemblerBytecodeHandlerReducer, List1_2>>,
+            args,
+        )
     }
 
     #[inline]
-    pub unsafe fn new(_this: *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>) -> Self {
-        Self { this_: _this }
-    }
+    pub unsafe fn new(_this: *mut AssemblerOpInterfaceBytecodeHandlerReducer) -> Self { Self { this_: _this } }
 }
 
-impl UniformReducerAdapterReduceComparisonContinuationBytecodeHandlerReducer {
+impl ReduceComparisonContinuationEmitProjectionReducer {
     #[inline]
-    pub unsafe fn new(_this: *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>) -> Self {
-        Self { this_: _this }
-    }
+    pub unsafe fn new(_this: *mut AssemblerOpInterfaceBytecodeHandlerReducer) -> Self { Self { this_: _this } }
 }
 
-impl UniformReducerAdapterReduceConstantContinuationBytecodeHandlerReducer {
+impl ReduceConstantContinuationEmitProjectionReducer {
     #[inline]
-    pub unsafe fn new(_this: *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>) -> Self {
-        Self { this_: _this }
-    }
+    pub unsafe fn new(_this: *mut AssemblerOpInterfaceBytecodeHandlerReducer) -> Self { Self { this_: _this } }
 }
 
-impl UniformReducerAdapterReduceFloatBinopContinuationBytecodeHandlerReducer {
+impl ReduceFloatBinopContinuationEmitProjectionReducer {
     #[inline]
-    pub unsafe fn new(_this: *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>) -> Self {
-        Self { this_: _this }
-    }
+    pub unsafe fn new(_this: *mut AssemblerOpInterfaceBytecodeHandlerReducer) -> Self { Self { this_: _this } }
 }
 
-impl UniformReducerAdapterReduceFloatUnaryContinuationBytecodeHandlerReducer {
+impl ReduceFloatUnaryContinuationNumberBuiltinsReducer {
     #[inline]
-    pub unsafe fn reduce(
-        self,
-        args: V<UntaggedUnionFloat32>,
-        args_2: FloatUnaryOpKind,
-        args_3: FloatRepresentation,
-    ) -> OpIndex {
-        GraphEmitterBytecodeHandlerReducer::reduce_float_unary(
-            self.this_ as *mut GraphEmitterBytecodeHandlerReducer,
+    pub unsafe fn reduce(self, args: V<Float>, args_2: FloatUnaryOpKind, args_3: FloatRepresentation) -> OpIndex {
+        GraphEmitter::<StackBottom<AssemblerBytecodeHandlerReducer, List1_2>>::reduce_float_unary(
+            self.this_ as *mut GraphEmitter<StackBottom<AssemblerBytecodeHandlerReducer, List1_2>>,
             args,
             args_2,
             args_3,
@@ -327,31 +305,27 @@ impl UniformReducerAdapterReduceFloatUnaryContinuationBytecodeHandlerReducer {
     }
 
     #[inline]
-    pub unsafe fn new(_this: *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>) -> Self {
-        Self { this_: _this }
-    }
+    pub unsafe fn new(_this: *mut AssemblerOpInterfaceBytecodeHandlerReducer) -> Self { Self { this_: _this } }
 }
 
-impl UniformReducerAdapterReduceFrameConstantContinuationBytecodeHandlerReducer {
+impl ReduceFrameConstantContinuationNumberBuiltinsReducer {
     #[inline]
     pub unsafe fn reduce(self, args: FrameConstantOpKind) -> OpIndex {
-        GraphEmitterBytecodeHandlerReducer::reduce_frame_constant(
-            self.this_ as *mut GraphEmitterBytecodeHandlerReducer,
+        GraphEmitter::<StackBottom<AssemblerBytecodeHandlerReducer, List1_2>>::reduce_frame_constant(
+            self.this_ as *mut GraphEmitter<StackBottom<AssemblerBytecodeHandlerReducer, List1_2>>,
             args,
         )
     }
 
     #[inline]
-    pub unsafe fn new(_this: *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>) -> Self {
-        Self { this_: _this }
-    }
+    pub unsafe fn new(_this: *mut AssemblerOpInterfaceBytecodeHandlerReducer) -> Self { Self { this_: _this } }
 }
 
-impl UniformReducerAdapterReduceFrameStateContinuationBytecodeHandlerReducer {
+impl ReduceFrameStateContinuationEmitProjectionReducer {
     #[inline]
     pub unsafe fn reduce(self, args: ConstVector<OpIndex>, args_2: bool, args_3: *const FrameStateData) -> OpIndex {
-        GraphEmitterBytecodeHandlerReducer::reduce_frame_state(
-            self.this_ as *mut GraphEmitterBytecodeHandlerReducer,
+        GraphEmitter::<StackBottom<AssemblerBytecodeHandlerReducer, List1_2>>::reduce_frame_state(
+            self.this_ as *mut GraphEmitter<StackBottom<AssemblerBytecodeHandlerReducer, List1_2>>,
             args,
             args_2,
             args_3,
@@ -359,28 +333,24 @@ impl UniformReducerAdapterReduceFrameStateContinuationBytecodeHandlerReducer {
     }
 
     #[inline]
-    pub unsafe fn new(_this: *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>) -> Self {
-        Self { this_: _this }
-    }
+    pub unsafe fn new(_this: *mut AssemblerOpInterfaceBytecodeHandlerReducer) -> Self { Self { this_: _this } }
 }
 
-impl UniformReducerAdapterReduceGotoContinuationBytecodeHandlerReducer {
+impl ReduceGotoContinuationEmitProjectionReducer {
     #[inline]
     pub unsafe fn reduce(self, args: *mut Block, args_2: bool) -> V<None_> {
-        ReducerBase::<GraphEmitterBytecodeHandlerReducer>::reduce_goto(
-            self.this_ as *mut ReducerBase<GraphEmitterBytecodeHandlerReducer>,
+        ReducerBase::<GraphEmitter<StackBottom<AssemblerBytecodeHandlerReducer, List1_2>>>::reduce_goto(
+            self.this_ as *mut ReducerBase<GraphEmitter<StackBottom<AssemblerBytecodeHandlerReducer, List1_2>>>,
             args,
             args_2,
         )
     }
 
     #[inline]
-    pub unsafe fn new(_this: *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>) -> Self {
-        Self { this_: _this }
-    }
+    pub unsafe fn new(_this: *mut AssemblerOpInterfaceBytecodeHandlerReducer) -> Self { Self { this_: _this } }
 }
 
-impl UniformReducerAdapterReduceLoadContinuationBytecodeHandlerReducer {
+impl ReduceLoadContinuationEmitProjectionReducer {
     #[inline]
     pub unsafe fn reduce(
         self,
@@ -392,8 +362,8 @@ impl UniformReducerAdapterReduceLoadContinuationBytecodeHandlerReducer {
         args_6: i32,
         args_7: u8,
     ) -> OpIndex {
-        GraphEmitterBytecodeHandlerReducer::reduce_load(
-            self.this_ as *mut GraphEmitterBytecodeHandlerReducer,
+        GraphEmitter::<StackBottom<AssemblerBytecodeHandlerReducer, List1_2>>::reduce_load(
+            self.this_ as *mut GraphEmitter<StackBottom<AssemblerBytecodeHandlerReducer, List1_2>>,
             args,
             args_2,
             args_3,
@@ -405,67 +375,59 @@ impl UniformReducerAdapterReduceLoadContinuationBytecodeHandlerReducer {
     }
 
     #[inline]
-    pub unsafe fn new(_this: *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>) -> Self {
-        Self { this_: _this }
-    }
+    pub unsafe fn new(_this: *mut AssemblerOpInterfaceBytecodeHandlerReducer) -> Self { Self { this_: _this } }
 }
 
-impl UniformReducerAdapterReduceLoadExternalPointerContinuationBytecodeHandlerReducer {
+impl ReduceLoadExternalPointerContinuationEmitProjectionReducer {
     #[inline]
-    pub unsafe fn reduce(self, args: V<WordWithBits<32>>, args_2: ExternalPointerTag) -> OpIndex {
-        GraphEmitterBytecodeHandlerReducer::reduce_load_external_pointer(
-            self.this_ as *mut GraphEmitterBytecodeHandlerReducer,
+    pub unsafe fn reduce(self, args: V<Word32>, args_2: ExternalPointerTag) -> OpIndex {
+        GraphEmitter::<StackBottom<AssemblerBytecodeHandlerReducer, List1_2>>::reduce_load_external_pointer(
+            self.this_ as *mut GraphEmitter<StackBottom<AssemblerBytecodeHandlerReducer, List1_2>>,
             args,
             args_2,
         )
     }
 
     #[inline]
-    pub unsafe fn new(_this: *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>) -> Self {
-        Self { this_: _this }
-    }
+    pub unsafe fn new(_this: *mut AssemblerOpInterfaceBytecodeHandlerReducer) -> Self { Self { this_: _this } }
 }
 
-impl UniformReducerAdapterReduceLoadRootRegisterContinuationBytecodeHandlerReducer {
+impl ReduceLoadRootRegisterContinuationEmitProjectionReducer {
     #[inline]
     pub unsafe fn reduce(self) -> OpIndex {
-        GraphEmitterBytecodeHandlerReducer::reduce_load_root_register(
-            self.this_ as *mut GraphEmitterBytecodeHandlerReducer,
+        GraphEmitter::<StackBottom<AssemblerBytecodeHandlerReducer, List1_2>>::reduce_load_root_register(
+            self.this_ as *mut GraphEmitter<StackBottom<AssemblerBytecodeHandlerReducer, List1_2>>,
         )
     }
 
     #[inline]
-    pub unsafe fn new(_this: *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>) -> Self {
-        Self { this_: _this }
-    }
+    pub unsafe fn new(_this: *mut AssemblerOpInterfaceBytecodeHandlerReducer) -> Self { Self { this_: _this } }
 }
 
-impl UniformReducerAdapterReduceMakeTupleContinuationBytecodeHandlerReducer {
+impl ReduceMakeTupleContinuationEmitProjectionReducer {
     #[inline]
     pub unsafe fn reduce(self, args: ConstVector<V<Any>>) -> OpIndex {
-        GraphEmitterBytecodeHandlerReducer::reduce_make_tuple(
-            self.this_ as *mut GraphEmitterBytecodeHandlerReducer,
+        GraphEmitter::<StackBottom<AssemblerBytecodeHandlerReducer, List1_2>>::reduce_make_tuple(
+            self.this_ as *mut GraphEmitter<StackBottom<AssemblerBytecodeHandlerReducer, List1_2>>,
             args,
         )
     }
 
     #[inline]
-    pub unsafe fn new(_this: *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>) -> Self {
-        Self { this_: _this }
-    }
+    pub unsafe fn new(_this: *mut AssemblerOpInterfaceBytecodeHandlerReducer) -> Self { Self { this_: _this } }
 }
 
-impl UniformReducerAdapterReduceOverflowCheckedBinopContinuationBytecodeHandlerReducer {
+impl ReduceOverflowCheckedBinopContinuationEmitProjectionReducer {
     #[inline]
     pub unsafe fn reduce(
         self,
-        args: V<WordWithBits<32>>,
-        args_2: V<WordWithBits<32>>,
+        args: V<Word32>,
+        args_2: V<Word32>,
         args_3: OverflowCheckedBinopOpKind,
         args_4: WordRepresentation,
     ) -> OpIndex {
-        GraphEmitterBytecodeHandlerReducer::reduce_overflow_checked_binop(
-            self.this_ as *mut GraphEmitterBytecodeHandlerReducer,
+        GraphEmitter::<StackBottom<AssemblerBytecodeHandlerReducer, List1_2>>::reduce_overflow_checked_binop(
+            self.this_ as *mut GraphEmitter<StackBottom<AssemblerBytecodeHandlerReducer, List1_2>>,
             args,
             args_2,
             args_3,
@@ -474,16 +436,14 @@ impl UniformReducerAdapterReduceOverflowCheckedBinopContinuationBytecodeHandlerR
     }
 
     #[inline]
-    pub unsafe fn new(_this: *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>) -> Self {
-        Self { this_: _this }
-    }
+    pub unsafe fn new(_this: *mut AssemblerOpInterfaceBytecodeHandlerReducer) -> Self { Self { this_: _this } }
 }
 
-impl UniformReducerAdapterReduceParameterContinuationBytecodeHandlerReducer {
+impl ReduceParameterContinuationEmitProjectionReducer {
     #[inline]
     pub unsafe fn reduce(self, args: i32, args_2: RegisterRepresentation, args_3: *const i8) -> OpIndex {
-        GraphEmitterBytecodeHandlerReducer::reduce_parameter(
-            self.this_ as *mut GraphEmitterBytecodeHandlerReducer,
+        GraphEmitter::<StackBottom<AssemblerBytecodeHandlerReducer, List1_2>>::reduce_parameter(
+            self.this_ as *mut GraphEmitter<StackBottom<AssemblerBytecodeHandlerReducer, List1_2>>,
             args,
             args_2,
             args_3,
@@ -491,48 +451,42 @@ impl UniformReducerAdapterReduceParameterContinuationBytecodeHandlerReducer {
     }
 
     #[inline]
-    pub unsafe fn new(_this: *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>) -> Self {
-        Self { this_: _this }
-    }
+    pub unsafe fn new(_this: *mut AssemblerOpInterfaceBytecodeHandlerReducer) -> Self { Self { this_: _this } }
 }
 
-impl UniformReducerAdapterReducePendingLoopPhiContinuationBytecodeHandlerReducer {
+impl ReducePendingLoopPhiContinuationEmitProjectionReducer {
     #[inline]
     pub unsafe fn reduce(self, args: OpIndex, args_2: RegisterRepresentation) -> OpIndex {
-        ReducerBase::<GraphEmitterBytecodeHandlerReducer>::reduce_pending_loop_phi(
-            self.this_ as *mut ReducerBase<GraphEmitterBytecodeHandlerReducer>,
+        ReducerBase::<GraphEmitter<StackBottom<AssemblerBytecodeHandlerReducer, List1_2>>>::reduce_pending_loop_phi(
+            self.this_ as *mut ReducerBase<GraphEmitter<StackBottom<AssemblerBytecodeHandlerReducer, List1_2>>>,
             args,
             args_2,
         )
     }
 
     #[inline]
-    pub unsafe fn new(_this: *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>) -> Self {
-        Self { this_: _this }
-    }
+    pub unsafe fn new(_this: *mut AssemblerOpInterfaceBytecodeHandlerReducer) -> Self { Self { this_: _this } }
 }
 
-impl UniformReducerAdapterReducePhiContinuationBytecodeHandlerReducer {
+impl ReducePhiContinuationEmitProjectionReducer {
     #[inline]
     pub unsafe fn reduce(self, args: ConstVector<OpIndex>, args_2: RegisterRepresentation) -> OpIndex {
-        ReducerBase::<GraphEmitterBytecodeHandlerReducer>::reduce_phi(
-            self.this_ as *mut ReducerBase<GraphEmitterBytecodeHandlerReducer>,
+        ReducerBase::<GraphEmitter<StackBottom<AssemblerBytecodeHandlerReducer, List1_2>>>::reduce_phi(
+            self.this_ as *mut ReducerBase<GraphEmitter<StackBottom<AssemblerBytecodeHandlerReducer, List1_2>>>,
             args,
             args_2,
         )
     }
 
     #[inline]
-    pub unsafe fn new(_this: *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>) -> Self {
-        Self { this_: _this }
-    }
+    pub unsafe fn new(_this: *mut AssemblerOpInterfaceBytecodeHandlerReducer) -> Self { Self { this_: _this } }
 }
 
-impl UniformReducerAdapterReduceProjectionContinuationBytecodeHandlerReducer {
+impl ReduceProjectionContinuationEmitProjectionReducer {
     #[inline]
     pub unsafe fn reduce(self, args: V<Any>, args_2: u16, args_3: RegisterRepresentation) -> OpIndex {
-        GraphEmitterBytecodeHandlerReducer::reduce_projection(
-            self.this_ as *mut GraphEmitterBytecodeHandlerReducer,
+        GraphEmitter::<StackBottom<AssemblerBytecodeHandlerReducer, List1_2>>::reduce_projection(
+            self.this_ as *mut GraphEmitter<StackBottom<AssemblerBytecodeHandlerReducer, List1_2>>,
             args,
             args_2,
             args_3,
@@ -540,35 +494,29 @@ impl UniformReducerAdapterReduceProjectionContinuationBytecodeHandlerReducer {
     }
 
     #[inline]
-    pub unsafe fn new(_this: *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>) -> Self {
-        Self { this_: _this }
-    }
+    pub unsafe fn new(_this: *mut AssemblerOpInterfaceBytecodeHandlerReducer) -> Self { Self { this_: _this } }
 }
 
-impl UniformReducerAdapterReduceRttCanonContinuationBytecodeHandlerReducer {
+impl ReduceRttCanonContinuationEmitProjectionReducer {
     #[inline]
     pub unsafe fn reduce(self, args: V<FixedArray>, args_2: ModuleTypeIndex) -> OpIndex {
-        GraphEmitterBytecodeHandlerReducer::reduce_rtt_canon(
-            self.this_ as *mut GraphEmitterBytecodeHandlerReducer,
+        GraphEmitter::<StackBottom<AssemblerBytecodeHandlerReducer, List1_2>>::reduce_rtt_canon(
+            self.this_ as *mut GraphEmitter<StackBottom<AssemblerBytecodeHandlerReducer, List1_2>>,
             args,
             args_2,
         )
     }
 
     #[inline]
-    pub unsafe fn new(_this: *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>) -> Self {
-        Self { this_: _this }
-    }
+    pub unsafe fn new(_this: *mut AssemblerOpInterfaceBytecodeHandlerReducer) -> Self { Self { this_: _this } }
 }
 
-impl UniformReducerAdapterReduceShiftContinuationBytecodeHandlerReducer {
+impl ReduceShiftContinuationEmitProjectionReducer {
     #[inline]
-    pub unsafe fn new(_this: *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>) -> Self {
-        Self { this_: _this }
-    }
+    pub unsafe fn new(_this: *mut AssemblerOpInterfaceBytecodeHandlerReducer) -> Self { Self { this_: _this } }
 }
 
-impl UniformReducerAdapterReduceStoreContinuationBytecodeHandlerReducer {
+impl ReduceStoreContinuationEmitProjectionReducer {
     #[inline]
     pub unsafe fn reduce(
         self,
@@ -584,8 +532,8 @@ impl UniformReducerAdapterReduceStoreContinuationBytecodeHandlerReducer {
         args_10: bool,
         args_11: TrustedPointerTag,
     ) -> OpIndex {
-        GraphEmitterBytecodeHandlerReducer::reduce_store(
-            self.this_ as *mut GraphEmitterBytecodeHandlerReducer,
+        GraphEmitter::<StackBottom<AssemblerBytecodeHandlerReducer, List1_2>>::reduce_store(
+            self.this_ as *mut GraphEmitter<StackBottom<AssemblerBytecodeHandlerReducer, List1_2>>,
             args,
             args_2,
             args_3,
@@ -601,12 +549,10 @@ impl UniformReducerAdapterReduceStoreContinuationBytecodeHandlerReducer {
     }
 
     #[inline]
-    pub unsafe fn new(_this: *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>) -> Self {
-        Self { this_: _this }
-    }
+    pub unsafe fn new(_this: *mut AssemblerOpInterfaceBytecodeHandlerReducer) -> Self { Self { this_: _this } }
 }
 
-impl UniformReducerAdapterReduceTaggedBitcastContinuationBytecodeHandlerReducer {
+impl ReduceTaggedBitcastContinuationEmitProjectionReducer {
     #[inline]
     pub unsafe fn reduce(
         self,
@@ -615,8 +561,8 @@ impl UniformReducerAdapterReduceTaggedBitcastContinuationBytecodeHandlerReducer 
         args_3: RegisterRepresentation,
         args_4: TaggedBitcastOpKind,
     ) -> OpIndex {
-        GraphEmitterBytecodeHandlerReducer::reduce_tagged_bitcast(
-            self.this_ as *mut GraphEmitterBytecodeHandlerReducer,
+        GraphEmitter::<StackBottom<AssemblerBytecodeHandlerReducer, List1_2>>::reduce_tagged_bitcast(
+            self.this_ as *mut GraphEmitter<StackBottom<AssemblerBytecodeHandlerReducer, List1_2>>,
             args,
             args_2,
             args_3,
@@ -625,21 +571,19 @@ impl UniformReducerAdapterReduceTaggedBitcastContinuationBytecodeHandlerReducer 
     }
 
     #[inline]
-    pub unsafe fn new(_this: *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>) -> Self {
-        Self { this_: _this }
-    }
+    pub unsafe fn new(_this: *mut AssemblerOpInterfaceBytecodeHandlerReducer) -> Self { Self { this_: _this } }
 }
 
-impl UniformReducerAdapterReduceTailCallContinuationBytecodeHandlerReducer {
+impl ReduceTailCallContinuationNumberBuiltinsReducer {
     #[inline]
     pub unsafe fn reduce(
         self,
-        args: V<UntaggedUnionWord64>,
+        args: V<CallTarget>,
         args_2: ConstVector<OpIndex>,
         args_3: *const TSCallDescriptor,
     ) -> OpIndex {
-        GraphEmitterBytecodeHandlerReducer::reduce_tail_call(
-            self.this_ as *mut GraphEmitterBytecodeHandlerReducer,
+        GraphEmitter::<StackBottom<AssemblerBytecodeHandlerReducer, List1_2>>::reduce_tail_call(
+            self.this_ as *mut GraphEmitter<StackBottom<AssemblerBytecodeHandlerReducer, List1_2>>,
             args,
             args_2,
             args_3,
@@ -647,40 +591,36 @@ impl UniformReducerAdapterReduceTailCallContinuationBytecodeHandlerReducer {
     }
 
     #[inline]
-    pub unsafe fn new(_this: *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>) -> Self {
-        Self { this_: _this }
-    }
+    pub unsafe fn new(_this: *mut AssemblerOpInterfaceBytecodeHandlerReducer) -> Self { Self { this_: _this } }
 }
 
-impl UniformReducerAdapterReduceUnreachableContinuationBytecodeHandlerReducer {
+impl ReduceUnreachableContinuationEmitProjectionReducer {
     #[inline]
     pub unsafe fn reduce(self) -> OpIndex {
-        GraphEmitterBytecodeHandlerReducer::reduce_unreachable(self.this_ as *mut GraphEmitterBytecodeHandlerReducer)
+        GraphEmitter::<StackBottom<AssemblerBytecodeHandlerReducer, List1_2>>::reduce_unreachable(
+            self.this_ as *mut GraphEmitter<StackBottom<AssemblerBytecodeHandlerReducer, List1_2>>,
+        )
     }
 
     #[inline]
-    pub unsafe fn new(_this: *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>) -> Self {
-        Self { this_: _this }
-    }
+    pub unsafe fn new(_this: *mut AssemblerOpInterfaceBytecodeHandlerReducer) -> Self { Self { this_: _this } }
 }
 
-impl UniformReducerAdapterReduceWordBinopContinuationBytecodeHandlerReducer {
+impl ReduceWordBinopContinuationEmitProjectionReducer {
     #[inline]
-    pub unsafe fn new(_this: *mut AssemblerOpInterface<ReducerBase<GraphEmitterBytecodeHandlerReducer>>) -> Self {
-        Self { this_: _this }
-    }
+    pub unsafe fn new(_this: *mut AssemblerOpInterfaceBytecodeHandlerReducer) -> Self { Self { this_: _this } }
 }
 
-impl UniformReducerAdapterBytecodeHandlerReducer {
+impl UniformReducerAdapter<AssemblerOpInterfaceBytecodeHandlerReducer> {
     #[inline]
-    pub unsafe fn reduce_allocate_word64_2(
+    pub unsafe fn reduce_allocate_word64(
         this: *mut Self,
-        args: V<WordWithBits<64>>,
+        args: V<Word64>,
         args_2: AllocationType,
         args_3: AllocationAlignment,
     ) -> OpIndex {
-        EmitProjectionReducerBytecodeHandlerReducer::reduce_operation_allocate_word64(
-            this as *mut EmitProjectionReducerBytecodeHandlerReducer,
+        EmitProjectionReducer::<AssemblerOpInterfaceBytecodeHandlerReducer>::reduce_operation_allocate_assembler(
+            this as *mut EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>,
             args,
             args_2,
             args_3,
@@ -690,40 +630,56 @@ impl UniformReducerAdapterBytecodeHandlerReducer {
     #[inline]
     pub unsafe fn reduce_branch_word32_2(
         this: *mut Self,
-        args: V<WordWithBits<32>>,
+        args: V<Word32>,
         args_2: *mut Block,
         args_3: *mut Block,
         args_4: BranchHint,
     ) -> OpIndex {
-        EmitProjectionReducerBytecodeHandlerReducer::reduce_operation_branch_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface(this as *mut EmitProjectionReducerBytecodeHandlerReducer, args, args_2, args_3, args_4)
+        EmitProjectionReducer::<AssemblerOpInterfaceBytecodeHandlerReducer>::reduce_operation_branch_assembler(
+            this as *mut EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>,
+            args,
+            args_2,
+            args_3,
+            args_4,
+        )
     }
 
     #[inline]
     pub unsafe fn reduce_call_4(
         this: *mut Self,
-        args: V<UntaggedUnionWord64>,
+        args: V<CallTarget>,
         args_2: OptionalV<LazyFrameState>,
         args_3: ConstVector<OpIndex>,
         args_4: *const TSCallDescriptor,
         args_5: OpEffects,
     ) -> OpIndex {
-        EmitProjectionReducerBytecodeHandlerReducer::reduce_operation_call_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface(this as *mut EmitProjectionReducerBytecodeHandlerReducer, args, args_2, args_3, args_4, args_5)
+        EmitProjectionReducer::<AssemblerOpInterfaceBytecodeHandlerReducer>::reduce_operation_call_assembler(
+            this as *mut EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>,
+            args,
+            args_2,
+            args_3,
+            args_4,
+            args_5,
+        )
     }
 
     #[inline]
     pub unsafe fn reduce_comment_4(this: *mut Self, args: *const i8) -> OpIndex {
-        EmitProjectionReducerBytecodeHandlerReducer::reduce_operation_comment_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface(this as *mut EmitProjectionReducerBytecodeHandlerReducer, args)
+        EmitProjectionReducer::<AssemblerOpInterfaceBytecodeHandlerReducer>::reduce_operation_comment_assembler(
+            this as *mut EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>,
+            args,
+        )
     }
 
     #[inline]
     pub unsafe fn reduce_float_unary_float(
         this: *mut Self,
-        args: V<UntaggedUnionFloat32>,
+        args: V<Float>,
         args_2: FloatUnaryOpKind,
         args_3: FloatRepresentation,
     ) -> OpIndex {
-        EmitProjectionReducerBytecodeHandlerReducer::reduce_operation_float_unary_float(
-            this as *mut EmitProjectionReducerBytecodeHandlerReducer,
+        EmitProjectionReducer::<AssemblerOpInterfaceBytecodeHandlerReducer>::reduce_operation_float_unary_assembler(
+            this as *mut EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>,
             args,
             args_2,
             args_3,
@@ -732,7 +688,10 @@ impl UniformReducerAdapterBytecodeHandlerReducer {
 
     #[inline]
     pub unsafe fn reduce_frame_constant_4(this: *mut Self, args: FrameConstantOpKind) -> OpIndex {
-        EmitProjectionReducerBytecodeHandlerReducer::reduce_operation_frame_constant_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface(this as *mut EmitProjectionReducerBytecodeHandlerReducer, args)
+        EmitProjectionReducer::<AssemblerOpInterfaceBytecodeHandlerReducer>::reduce_operation_frame_constant_assembler(
+            this as *mut EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>,
+            args,
+        )
     }
 
     #[inline]
@@ -742,8 +701,8 @@ impl UniformReducerAdapterBytecodeHandlerReducer {
         args_2: bool,
         args_3: *const FrameStateData,
     ) -> OpIndex {
-        EmitProjectionReducerBytecodeHandlerReducer::reduce_operation_frame_state_assembler(
-            this as *mut EmitProjectionReducerBytecodeHandlerReducer,
+        EmitProjectionReducer::<AssemblerOpInterfaceBytecodeHandlerReducer>::reduce_operation_frame_state_assembler(
+            this as *mut EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>,
             args,
             args_2,
             args_3,
@@ -752,11 +711,15 @@ impl UniformReducerAdapterBytecodeHandlerReducer {
 
     #[inline]
     pub unsafe fn reduce_goto_4(this: *mut Self, args: *mut Block, args_2: bool) -> OpIndex {
-        EmitProjectionReducerBytecodeHandlerReducer::reduce_operation_goto_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface(this as *mut EmitProjectionReducerBytecodeHandlerReducer, args, args_2)
+        EmitProjectionReducer::<AssemblerOpInterfaceBytecodeHandlerReducer>::reduce_operation_goto_assembler(
+            this as *mut EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>,
+            args,
+            args_2,
+        )
     }
 
     #[inline]
-    pub unsafe fn reduce_load_5(
+    pub unsafe fn reduce_load_3(
         this: *mut Self,
         args: OpIndex,
         args_2: OptionalOpIndex,
@@ -766,31 +729,36 @@ impl UniformReducerAdapterBytecodeHandlerReducer {
         args_6: i32,
         args_7: u8,
     ) -> OpIndex {
-        EmitProjectionReducerBytecodeHandlerReducer::reduce_operation_load_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface(this as *mut EmitProjectionReducerBytecodeHandlerReducer, args, args_2, args_3, args_4, args_5, args_6, args_7)
-    }
-
-    #[inline]
-    pub unsafe fn reduce_load_external_pointer_word32_2(
-        this: *mut Self,
-        args: V<WordWithBits<32>>,
-        args_2: ExternalPointerTag,
-    ) -> OpIndex {
-        EmitProjectionReducerBytecodeHandlerReducer::reduce_operation_load_external_pointer_word32(
-            this as *mut EmitProjectionReducerBytecodeHandlerReducer,
+        EmitProjectionReducer::<AssemblerOpInterfaceBytecodeHandlerReducer>::reduce_operation_load_assembler(
+            this as *mut EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>,
             args,
             args_2,
+            args_3,
+            args_4,
+            args_5,
+            args_6,
+            args_7,
         )
     }
 
     #[inline]
+    pub unsafe fn reduce_load_external_pointer_word32(
+        this: *mut Self,
+        args: V<Word32>,
+        args_2: ExternalPointerTag,
+    ) -> OpIndex {
+        EmitProjectionReducer::<AssemblerOpInterfaceBytecodeHandlerReducer>::reduce_operation_load_external_pointer_assembler(this as *mut EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>, args, args_2)
+    }
+
+    #[inline]
     pub unsafe fn reduce_load_root_register_4(this: *mut Self) -> OpIndex {
-        EmitProjectionReducerBytecodeHandlerReducer::reduce_operation_load_root_register_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface(this as *mut EmitProjectionReducerBytecodeHandlerReducer)
+        EmitProjectionReducer::<AssemblerOpInterfaceBytecodeHandlerReducer>::reduce_operation_load_root_register_assembler(this as *mut EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>)
     }
 
     #[inline]
     pub unsafe fn reduce_make_tuple_any(this: *mut Self, args: ConstVector<V<Any>>) -> OpIndex {
-        EmitProjectionReducerBytecodeHandlerReducer::reduce_operation_make_tuple_any(
-            this as *mut EmitProjectionReducerBytecodeHandlerReducer,
+        EmitProjectionReducer::<AssemblerOpInterfaceBytecodeHandlerReducer>::reduce_operation_make_tuple_assembler(
+            this as *mut EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>,
             args,
         )
     }
@@ -798,18 +766,12 @@ impl UniformReducerAdapterBytecodeHandlerReducer {
     #[inline]
     pub unsafe fn reduce_overflow_checked_binop_word32(
         this: *mut Self,
-        args: V<WordWithBits<32>>,
-        args_2: V<WordWithBits<32>>,
+        args: V<Word32>,
+        args_2: V<Word32>,
         args_3: OverflowCheckedBinopOpKind,
         args_4: WordRepresentation,
     ) -> OpIndex {
-        EmitProjectionReducerBytecodeHandlerReducer::reduce_operation_overflow_checked_binop_word32(
-            this as *mut EmitProjectionReducerBytecodeHandlerReducer,
-            args,
-            args_2,
-            args_3,
-            args_4,
-        )
+        EmitProjectionReducer::<AssemblerOpInterfaceBytecodeHandlerReducer>::reduce_operation_overflow_checked_binop_assembler(this as *mut EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>, args, args_2, args_3, args_4)
     }
 
     #[inline]
@@ -819,17 +781,30 @@ impl UniformReducerAdapterBytecodeHandlerReducer {
         args_2: RegisterRepresentation,
         args_3: *const i8,
     ) -> OpIndex {
-        EmitProjectionReducerBytecodeHandlerReducer::reduce_operation_parameter_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface(this as *mut EmitProjectionReducerBytecodeHandlerReducer, args, args_2, args_3)
+        EmitProjectionReducer::<AssemblerOpInterfaceBytecodeHandlerReducer>::reduce_operation_parameter_assembler(
+            this as *mut EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>,
+            args,
+            args_2,
+            args_3,
+        )
     }
 
     #[inline]
     pub unsafe fn reduce_pending_loop_phi_3(this: *mut Self, args: OpIndex, args_2: RegisterRepresentation) -> OpIndex {
-        EmitProjectionReducerBytecodeHandlerReducer::reduce_operation_pending_loop_phi_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface(this as *mut EmitProjectionReducerBytecodeHandlerReducer, args, args_2)
+        EmitProjectionReducer::<AssemblerOpInterfaceBytecodeHandlerReducer>::reduce_operation_pending_loop_phi_assembler(
+            this as *mut EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>,
+            args,
+            args_2,
+        )
     }
 
     #[inline]
     pub unsafe fn reduce_phi_3(this: *mut Self, args: ConstVector<OpIndex>, args_2: RegisterRepresentation) -> OpIndex {
-        EmitProjectionReducerBytecodeHandlerReducer::reduce_operation_phi_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface(this as *mut EmitProjectionReducerBytecodeHandlerReducer, args, args_2)
+        EmitProjectionReducer::<AssemblerOpInterfaceBytecodeHandlerReducer>::reduce_operation_phi_assembler(
+            this as *mut EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>,
+            args,
+            args_2,
+        )
     }
 
     #[inline]
@@ -839,7 +814,12 @@ impl UniformReducerAdapterBytecodeHandlerReducer {
         args_2: u16,
         args_3: RegisterRepresentation,
     ) -> OpIndex {
-        EmitProjectionReducerBytecodeHandlerReducer::reduce_operation_projection_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface(this as *mut EmitProjectionReducerBytecodeHandlerReducer, args, args_2, args_3)
+        EmitProjectionReducer::<AssemblerOpInterfaceBytecodeHandlerReducer>::reduce_operation_projection_assembler(
+            this as *mut EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>,
+            args,
+            args_2,
+            args_3,
+        )
     }
 
     #[inline]
@@ -848,15 +828,15 @@ impl UniformReducerAdapterBytecodeHandlerReducer {
         args: V<FixedArray>,
         args_2: ModuleTypeIndex,
     ) -> OpIndex {
-        EmitProjectionReducerBytecodeHandlerReducer::reduce_operation_rtt_canon_fixed_array(
-            this as *mut EmitProjectionReducerBytecodeHandlerReducer,
+        EmitProjectionReducer::<AssemblerOpInterfaceBytecodeHandlerReducer>::reduce_operation_rtt_canon_assembler(
+            this as *mut EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>,
             args,
             args_2,
         )
     }
 
     #[inline]
-    pub unsafe fn reduce_store_5(
+    pub unsafe fn reduce_store_3(
         this: *mut Self,
         args: OpIndex,
         args_2: OptionalOpIndex,
@@ -870,7 +850,20 @@ impl UniformReducerAdapterBytecodeHandlerReducer {
         args_10: bool,
         args_11: TrustedPointerTag,
     ) -> OpIndex {
-        EmitProjectionReducerBytecodeHandlerReducer::reduce_operation_store_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface(this as *mut EmitProjectionReducerBytecodeHandlerReducer, args, args_2, args_3, args_4, args_5, args_6, args_7, args_8, args_9, args_10, args_11)
+        EmitProjectionReducer::<AssemblerOpInterfaceBytecodeHandlerReducer>::reduce_operation_store_assembler(
+            this as *mut EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>,
+            args,
+            args_2,
+            args_3,
+            args_4,
+            args_5,
+            args_6,
+            args_7,
+            args_8,
+            args_9,
+            args_10,
+            args_11,
+        )
     }
 
     #[inline]
@@ -881,21 +874,34 @@ impl UniformReducerAdapterBytecodeHandlerReducer {
         args_3: RegisterRepresentation,
         args_4: TaggedBitcastOpKind,
     ) -> OpIndex {
-        EmitProjectionReducerBytecodeHandlerReducer::reduce_operation_tagged_bitcast_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface(this as *mut EmitProjectionReducerBytecodeHandlerReducer, args, args_2, args_3, args_4)
+        EmitProjectionReducer::<AssemblerOpInterfaceBytecodeHandlerReducer>::reduce_operation_tagged_bitcast_assembler(
+            this as *mut EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>,
+            args,
+            args_2,
+            args_3,
+            args_4,
+        )
     }
 
     #[inline]
     pub unsafe fn reduce_tail_call_call_target(
         this: *mut Self,
-        args: V<UntaggedUnionWord64>,
+        args: V<CallTarget>,
         args_2: ConstVector<OpIndex>,
         args_3: *const TSCallDescriptor,
     ) -> OpIndex {
-        EmitProjectionReducerBytecodeHandlerReducer::reduce_operation_tail_call_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface(this as *mut EmitProjectionReducerBytecodeHandlerReducer, args, args_2, args_3)
+        EmitProjectionReducer::<AssemblerOpInterfaceBytecodeHandlerReducer>::reduce_operation_tail_call_assembler(
+            this as *mut EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>,
+            args,
+            args_2,
+            args_3,
+        )
     }
 
     #[inline]
     pub unsafe fn reduce_unreachable_4(this: *mut Self) -> OpIndex {
-        EmitProjectionReducerBytecodeHandlerReducer::reduce_operation_unreachable_assembler_stack_bottom_graph_emitter_reducer_base_assembler_op_interface(this as *mut EmitProjectionReducerBytecodeHandlerReducer)
+        EmitProjectionReducer::<AssemblerOpInterfaceBytecodeHandlerReducer>::reduce_operation_unreachable_assembler(
+            this as *mut EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>,
+        )
     }
 }

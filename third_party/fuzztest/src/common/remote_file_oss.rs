@@ -33,11 +33,11 @@ use crate::lib::filesystem::{
     ne_recursive_directory_iterator, path, recursive_directory_iterator, remove, remove_all, rename,
 };
 use crate::lib::glob::glob_t;
-use crate::lib::memory::{UniquePtrI8Array, allocator, make_unique_with_n};
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::basic_string_view;
+use crate::lib::memory::{UniquePtrArray_2, allocator, make_unique_with_n};
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
 use crate::lib::system_error::error_code;
-use crate::lib::vector::{VectorStringAllocator, VectorWasmType};
+use crate::lib::vector::vector;
 use crate::lib::x86_64_linux_gnu::bits::stat::stat;
 use crate::lib::x86_64_linux_gnu::bits::stdio2::fread;
 use crate::lib::x86_64_linux_gnu::bits::types::struct_FILE::IOFILE;
@@ -57,26 +57,22 @@ use crate::third_party::fuzztest::src::common::remote_file::RemoteFile;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LocalRemoteFile {
-    pub path: basic_string<i8>,
+    pub path: string,
     pub file: *mut IOFILE,
-    pub write_buf: UniquePtrI8Array,
+    pub write_buf: UniquePtrArray_2<[i8; 0], *mut i8>,
 }
 
 impl LocalRemoteFile {
     #[inline]
-    pub unsafe fn create(
-        ret: *mut StatusOr<*mut Self>,
-        path: *mut basic_string<i8>,
-        mode: basic_string_view<i8, CharTraitsI8>,
-    ) {
-        let file = fopen(<basic_string<i8>>::c_str(path), mode.data());
+    pub unsafe fn create(ret: *mut StatusOr<*mut Self>, path: *mut string, mode: string_view) {
+        let file = fopen(string::c_str(path), mode.data());
         if file.is_null() {
             {
                 let mut t = rt::room!(AlphaNum);
                 let mut t_3 = rt::room!(AlphaNum);
                 let mut t_4 = rt::room!(AlphaNum);
                 let mut t_5 = rt::room!(AlphaNum);
-                rt::temp!(t_2, basic_string<i8>);
+                rt::temp!(t_2, string);
                 rt::temp!(t_6, Status);
                 unknown_error(
                     t_6.p(),
@@ -112,13 +108,13 @@ impl LocalRemoteFile {
             }
             return;
         }
-        {
-            rt::temp!(t, basic_string<i8>);
-            let p = rt::operator_new(size_of::<Self>()) as *mut Self;
-            <basic_string<i8>>::construct_move(t.p(), path);
-            Self::construct(p, t.live(), file);
-            <StatusOr<*mut Self>>::construct_from_u_2(ret, p);
-        }
+        <StatusOr<*mut Self>>::construct_from_u_3(
+            ret,
+            rt::new_at(
+                rt::operator_new(size_of::<Self>()) as *mut Self,
+                Self::new(&mut rt::scoped(string::new_move(path)).0, file),
+            ),
+        );
     }
 
     #[inline]
@@ -147,8 +143,8 @@ impl LocalRemoteFile {
                 ));
             }
         }
-        UniquePtrI8Array::destroy(&raw mut (*this).write_buf);
-        <basic_string<i8>>::destroy(&raw mut (*this).path);
+        UniquePtrArray_2::<[i8; 0], *mut i8>::destroy(&raw mut (*this).write_buf);
+        string::destroy(&raw mut (*this).path);
     }
 
     #[inline]
@@ -156,11 +152,7 @@ impl LocalRemoteFile {
         if !eq_i8((*this).write_buf, std::ptr::null_mut::<rt::c_void>()) {
             failed_precondition_error(
                 ret,
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"SetWriteBufCapacity called twice".as_ptr(),
-                    __size: 32,
-                    _of: std::marker::PhantomData,
-                },
+                string_view::of(c"SetWriteBufCapacity called twice"),
                 SourceLocation::current(
                     rt::zeroed!(PrivateTag),
                     88,
@@ -169,14 +161,17 @@ impl LocalRemoteFile {
             );
             return;
         }
-        UniquePtrI8Array::assign_move(&raw mut (*this).write_buf, &mut rt::scoped(make_unique_with_n::<i8>(size)).0);
+        UniquePtrArray_2::<[i8; 0], *mut i8>::assign_move(
+            &raw mut (*this).write_buf,
+            &mut rt::scoped(make_unique_with_n::<i8>(size)).0,
+        );
         if setvbuf((*this).file, (*this).write_buf.get(), 0, size) != 0 {
             {
                 let mut t = rt::room!(AlphaNum);
                 let mut t_2 = rt::room!(AlphaNum);
                 let mut t_3 = rt::room!(AlphaNum);
                 let mut t_4 = rt::room!(AlphaNum);
-                rt::temp!(t_5, basic_string<i8>);
+                rt::temp!(t_5, string);
                 str_cat_with_c_and_d(
                     t_5.p(),
                     {
@@ -222,7 +217,7 @@ impl LocalRemoteFile {
                 let mut t_3 = rt::room!(AlphaNum);
                 let mut t_4 = rt::room!(AlphaNum);
                 let mut t_5 = rt::room!(AlphaNum);
-                rt::temp!(t_6, basic_string<i8>);
+                rt::temp!(t_6, string);
                 str_cat_string(
                     t_6.p(),
                     {
@@ -271,11 +266,7 @@ impl LocalRemoteFile {
         if fflush((*this).file) != 0 {
             status::unknown_error(
                 ret,
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"fflush() failed".as_ptr(),
-                    __size: 15,
-                    _of: std::marker::PhantomData,
-                },
+                string_view::of(c"fflush() failed"),
                 SourceLocation::current(
                     rt::zeroed!(PrivateTag),
                     114,
@@ -288,7 +279,7 @@ impl LocalRemoteFile {
     }
 
     #[inline]
-    pub unsafe fn read(ret: *mut Status, this: *mut Self, ba: *mut VectorWasmType) {
+    pub unsafe fn read(ret: *mut Status, this: *mut Self, ba: *mut vector<u8, allocator<u8>>) {
         // Compute the file size as a difference between the end and start offsets.
         fseek((*this).file, 0, 2);
         if false {
@@ -297,7 +288,7 @@ impl LocalRemoteFile {
                 let mut t_2 = rt::room!(AlphaNum);
                 let mut t_3 = rt::room!(AlphaNum);
                 let mut t_4 = rt::room!(AlphaNum);
-                rt::temp!(t_5, basic_string<i8>);
+                rt::temp!(t_5, string);
                 str_cat_with_c_and_d(
                     t_5.p(),
                     {
@@ -337,7 +328,7 @@ impl LocalRemoteFile {
                 let mut t_2 = rt::room!(AlphaNum);
                 let mut t_3 = rt::room!(AlphaNum);
                 let mut t_4 = rt::room!(AlphaNum);
-                rt::temp!(t_5, basic_string<i8>);
+                rt::temp!(t_5, string);
                 str_cat_with_c_and_d(
                     t_5.p(),
                     {
@@ -423,7 +414,7 @@ impl LocalRemoteFile {
                 let mut t_3 = rt::room!(AlphaNum);
                 let mut t_4 = rt::room!(AlphaNum);
                 let mut t_5 = rt::room!(AlphaNum);
-                rt::temp!(t_6, basic_string<i8>);
+                rt::temp!(t_6, string);
                 str_cat_string(
                     t_6.p(),
                     {
@@ -453,8 +444,13 @@ impl LocalRemoteFile {
             return;
         }
         let elts_to_read = file_size as usize;
-        VectorWasmType::resize_usize_4(ba, elts_to_read);
-        let elts_read = fread(VectorWasmType::data(ba) as *mut rt::c_void, READ_ELT_SIZE, elts_to_read, (*this).file);
+        vector::<u8, allocator<u8>>::resize_usize(ba, elts_to_read);
+        let elts_read = fread(
+            vector::<u8, allocator<u8>>::data_mut(ba) as *mut rt::c_void,
+            READ_ELT_SIZE,
+            elts_to_read,
+            (*this).file,
+        );
         if elts_read != elts_to_read {
             {
                 rt::local!(t, AlphaNum);
@@ -462,7 +458,7 @@ impl LocalRemoteFile {
                 let mut t_3 = rt::room!(AlphaNum);
                 let mut t_4 = rt::room!(AlphaNum);
                 let mut t_5 = rt::room!(AlphaNum);
-                rt::temp!(t_6, basic_string<i8>);
+                rt::temp!(t_6, string);
                 str_cat_string(
                     t_6.p(),
                     {
@@ -514,7 +510,7 @@ impl LocalRemoteFile {
                 let mut t_2 = rt::room!(AlphaNum);
                 let mut t_3 = rt::room!(AlphaNum);
                 let mut t_4 = rt::room!(AlphaNum);
-                rt::temp!(t_5, basic_string<i8>);
+                rt::temp!(t_5, string);
                 str_cat_with_c_and_d(
                     t_5.p(),
                     {
@@ -547,29 +543,26 @@ impl LocalRemoteFile {
             return;
         }
         (*this).file = std::ptr::null_mut::<IOFILE>();
-        UniquePtrI8Array::assign_mutrtcvoid(&raw mut (*this).write_buf, std::ptr::null_mut::<rt::c_void>());
+        UniquePtrArray_2::<[i8; 0], *mut i8>::assign_mutrtcvoid(
+            &raw mut (*this).write_buf,
+            std::ptr::null_mut::<rt::c_void>(),
+        );
         ok_status(ret);
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, path: *mut basic_string<i8>, file: *mut IOFILE) {
-        <basic_string<i8>>::construct_move(&raw mut (*this).path, path);
-        (*this).file = file;
-        (*this).write_buf = UniquePtrI8Array::new();
+    pub unsafe fn new(path: *mut string, file: *mut IOFILE) -> Self {
+        Self { path: string::new_move(path), file, write_buf: UniquePtrArray_2::<[i8; 0], *mut i8>::new() }
     }
 }
 
 /// Creates a (potentially remote) directory 'dir_path', as well as any missing
 /// parent directories. No-op if the directory already exists.
-pub unsafe fn remote_mkdir(ret: *mut Status, path: basic_string_view<i8, CharTraitsI8>) {
+pub unsafe fn remote_mkdir(ret: *mut Status, path: string_view) {
     if path.empty() {
         invalid_argument_error(
             ret,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"Unable to RemoteMkdir() an empty path".as_ptr(),
-                __size: 37,
-                _of: std::marker::PhantomData,
-            },
+            string_view::of(c"Unable to RemoteMkdir() an empty path"),
             SourceLocation::current(
                 rt::zeroed!(PrivateTag),
                 209,
@@ -581,21 +574,18 @@ pub unsafe fn remote_mkdir(ret: *mut Status, path: basic_string_view<i8, CharTra
     let mut error = error_code::new();
     {
         rt::temp!(t, path);
-        path::construct_from_src::<basic_string_view<i8, CharTraitsI8>, basic_string_view<i8, CharTraitsI8>>(
-            t.p(),
-            path,
-        );
+        path::construct::<string_view, string_view>(t.p(), path);
         create_directories_with_ec(t.live(), &raw mut error);
     }
     if error.to_bool() {
         {
             let mut t = rt::room!(AlphaNum);
-            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_4, string);
             let mut t_5 = rt::room!(AlphaNum);
             let mut t_6 = rt::room!(AlphaNum);
-            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, string);
             let mut t_7 = rt::room!(AlphaNum);
-            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_2, string);
             str_cat_with_c_and_d(
                 t_2.p(),
                 {
@@ -603,8 +593,8 @@ pub unsafe fn remote_mkdir(ret: *mut Status, path: basic_string_view<i8, CharTra
                     &raw const t
                 },
                 {
-                    <basic_string<i8>>::construct_with_t(t_3.p(), path, rt::zeroed!(allocator<i8>));
-                    t_5 = AlphaNum::from_string(t_3.live());
+                    *t_4.p() = string::with_t(path, rt::zeroed!(allocator<i8>));
+                    t_5 = AlphaNum::from_string(t_4.live());
                     &raw const t_5
                 },
                 {
@@ -612,8 +602,8 @@ pub unsafe fn remote_mkdir(ret: *mut Status, path: basic_string_view<i8, CharTra
                     &raw const t_6
                 },
                 {
-                    message(t_4.p(), &raw const error);
-                    t_7 = AlphaNum::from_string(t_4.live());
+                    message(t_3.p(), &raw const error);
+                    t_7 = AlphaNum::from_string(t_3.live());
                     &raw const t_7
                 },
             );
@@ -633,16 +623,16 @@ pub unsafe fn remote_mkdir(ret: *mut Status, path: basic_string_view<i8, CharTra
 }
 
 /// Returns true if `path` exists.
-pub unsafe fn remote_path_exists(path: basic_string_view<i8, CharTraitsI8>) -> bool {
+pub unsafe fn remote_path_exists(path: string_view) -> bool {
     rt::temp!(t, path);
-    path::construct_from_src::<basic_string_view<i8, CharTraitsI8>, basic_string_view<i8, CharTraitsI8>>(t.p(), path);
+    path::construct::<string_view, string_view>(t.p(), path);
     exists_path(t.live())
 }
 
 /// Returns true if `path` is a directory.
-pub unsafe fn remote_path_is_directory(path: basic_string_view<i8, CharTraitsI8>) -> bool {
+pub unsafe fn remote_path_is_directory(path: string_view) -> bool {
     rt::temp!(t, path);
-    path::construct_from_src::<basic_string_view<i8, CharTraitsI8>, basic_string_view<i8, CharTraitsI8>>(t.p(), path);
+    path::construct::<string_view, string_view>(t.p(), path);
     is_directory_path(t.live())
 }
 
@@ -651,48 +641,42 @@ pub unsafe fn remote_path_is_directory(path: basic_string_view<i8, CharTraitsI8>
 /// vector if `path` is an empty directory, or `path` does not exist. Returns
 /// `{path}` if `path` is a non-directory.
 pub unsafe fn remote_list_files(
-    ret: *mut StatusOr<VectorStringAllocator>,
-    path: basic_string_view<i8, CharTraitsI8>,
+    ret: *mut StatusOr<vector<string, allocator<string>>>,
+    path: string_view,
     recursively: bool,
 ) {
     if {
         rt::temp!(t, path);
-        path::construct_from_src::<basic_string_view<i8, CharTraitsI8>, basic_string_view<i8, CharTraitsI8>>(
-            t.p(),
-            path,
-        );
+        path::construct::<string_view, string_view>(t.p(), path);
         !exists_path(t.live())
     } {
-        <StatusOr<VectorStringAllocator>>::construct_from_u(ret, &mut rt::scoped(VectorStringAllocator::new()).0);
+        <StatusOr<vector<string, allocator<string>>>>::construct_from_u(
+            ret,
+            &mut rt::scoped(vector::<string, allocator<string>>::new()).0,
+        );
         return;
     }
     let list_files = RemoteListFilesClosure { _empty: 0 };
     {
         rt::temp!(t, path);
         rt::temp!(t_3, path);
-        rt::temp!(t_2, VectorStringAllocator);
+        rt::temp!(t_2, vector<string, allocator<string>>);
         if recursively {
             RemoteListFilesClosure::call_recursive_directory_iterator(t_2.p(), &raw const list_files, {
                 rt::local!(v, recursive_directory_iterator);
-                path::construct_from_src::<basic_string_view<i8, CharTraitsI8>, basic_string_view<i8, CharTraitsI8>>(
-                    t.p(),
-                    path,
-                );
+                path::construct::<string_view, string_view>(t.p(), path);
                 recursive_directory_iterator::construct(v, t.live(), directory_options_::NONE);
                 *v
             });
         } else {
             RemoteListFilesClosure::call_directory_iterator(t_2.p(), &raw const list_files, {
                 rt::local!(v, directory_iterator);
-                path::construct_from_src::<basic_string_view<i8, CharTraitsI8>, basic_string_view<i8, CharTraitsI8>>(
-                    t_3.p(),
-                    path,
-                );
+                path::construct::<string_view, string_view>(t_3.p(), path);
                 directory_iterator::construct(v, t_3.live());
                 *v
             });
         }
-        <StatusOr<VectorStringAllocator>>::construct_from_u(ret, t_2.live());
+        <StatusOr<vector<string, allocator<string>>>>::construct_from_u(ret, t_2.live());
     }
 }
 
@@ -705,12 +689,12 @@ pub struct RemoteListFilesClosure {
 impl RemoteListFilesClosure {
     #[inline]
     pub unsafe fn call_directory_iterator(
-        ret: *mut VectorStringAllocator,
+        ret: *mut vector<string, allocator<string>>,
         this: *const Self,
         mut dir_iter: directory_iterator,
     ) {
         let _dir_iter = rt::guard(&raw mut dir_iter);
-        rt::scoped!(VectorStringAllocator, ret_ = VectorStringAllocator::new());
+        rt::scoped!(vector<string, allocator<string>>, ret_ = vector::<string, allocator<string>>::new());
         {
             rt::scoped!(directory_iterator, begin = filesystem::begin(directory_iterator::new_copy(dir_iter)));
             rt::scoped!(directory_iterator, end = filesystem::end(directory_iterator::new_copy(dir_iter)));
@@ -723,25 +707,25 @@ impl RemoteListFilesClosure {
                     // On Windows, there's no implicit conversion from `std::filesystem::path`
                     // to `std::string`.
                     {
-                        rt::temp!(t, basic_string<i8>);
+                        rt::temp!(t, string);
                         path::string(t.p(), directory_entry::path(entry));
-                        VectorStringAllocator::push_back_move_string_basic_string(&raw mut ret_, t.live());
+                        vector::<string, allocator<string>>::push_back(&raw mut ret_, t.live());
                     }
                 }
                 directory_iterator::inc(&raw mut begin);
             }
         }
-        *ret = VectorStringAllocator::new_move(&raw mut ret_);
+        *ret = vector::<string, allocator<string>>::new_move(&raw mut ret_);
     }
 
     #[inline]
     pub unsafe fn call_recursive_directory_iterator(
-        ret: *mut VectorStringAllocator,
+        ret: *mut vector<string, allocator<string>>,
         this: *const Self,
         mut dir_iter: recursive_directory_iterator,
     ) {
         let _dir_iter = rt::guard(&raw mut dir_iter);
-        rt::scoped!(VectorStringAllocator, ret_ = VectorStringAllocator::new());
+        rt::scoped!(vector<string, allocator<string>>, ret_ = vector::<string, allocator<string>>::new());
         {
             rt::scoped!(
                 recursive_directory_iterator,
@@ -760,39 +744,29 @@ impl RemoteListFilesClosure {
                     // On Windows, there's no implicit conversion from `std::filesystem::path`
                     // to `std::string`.
                     {
-                        rt::temp!(t, basic_string<i8>);
+                        rt::temp!(t, string);
                         path::string(t.p(), directory_entry::path(entry));
-                        VectorStringAllocator::push_back_move_string_basic_string(&raw mut ret_, t.live());
+                        vector::<string, allocator<string>>::push_back(&raw mut ret_, t.live());
                     }
                 }
                 recursive_directory_iterator::inc(&raw mut begin);
             }
         }
-        *ret = VectorStringAllocator::new_move(&raw mut ret_);
+        *ret = vector::<string, allocator<string>>::new_move(&raw mut ret_);
     }
 }
 
 /// Renames a file from `from` to `to`.
-pub unsafe fn remote_file_rename(
-    ret: *mut Status,
-    from: basic_string_view<i8, CharTraitsI8>,
-    to: basic_string_view<i8, CharTraitsI8>,
-) {
+pub unsafe fn remote_file_rename(ret: *mut Status, from: string_view, to: string_view) {
     let mut error = error_code::new();
     {
         rt::temp!(t, path);
         rt::temp!(t_2, path);
-        path::construct_from_src::<basic_string_view<i8, CharTraitsI8>, basic_string_view<i8, CharTraitsI8>>(
-            t.p(),
-            from,
-        );
+        path::construct::<string_view, string_view>(t.p(), from);
         rename(
             t.live(),
             {
-                path::construct_from_src::<basic_string_view<i8, CharTraitsI8>, basic_string_view<i8, CharTraitsI8>>(
-                    t_2.p(),
-                    to,
-                );
+                path::construct::<string_view, string_view>(t_2.p(), to);
                 t_2.live()
             },
             &raw mut error,
@@ -801,14 +775,14 @@ pub unsafe fn remote_file_rename(
     if error.to_bool() {
         {
             let mut t = rt::room!(AlphaNum);
-            rt::temp!(t_2, basic_string<i8>);
-            let mut t_4 = rt::room!(AlphaNum);
-            let mut t_7 = rt::room!(AlphaNum);
-            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_2, string);
+            let mut t_5 = rt::room!(AlphaNum);
+            let mut t_6 = rt::room!(AlphaNum);
+            rt::temp!(t_7, string);
             let mut t_8 = rt::room!(AlphaNum);
             let mut t_9 = rt::room!(AlphaNum);
-            rt::temp!(t_6, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_4, string);
+            rt::temp!(t_3, string);
             str_cat_string(
                 t_3.p(),
                 {
@@ -816,17 +790,17 @@ pub unsafe fn remote_file_rename(
                     &raw const t
                 },
                 {
-                    <basic_string<i8>>::construct_with_t(t_2.p(), from, rt::zeroed!(allocator<i8>));
-                    t_4 = AlphaNum::from_string(t_2.live());
-                    &raw const t_4
+                    *t_2.p() = string::with_t(from, rt::zeroed!(allocator<i8>));
+                    t_5 = AlphaNum::from_string(t_2.live());
+                    &raw const t_5
                 },
                 {
-                    t_7 = AlphaNum::new(c", to: ".as_ptr());
-                    &raw const t_7
+                    t_6 = AlphaNum::new(c", to: ".as_ptr());
+                    &raw const t_6
                 },
                 {
-                    <basic_string<i8>>::construct_with_t(t_5.p(), to, rt::zeroed!(allocator<i8>));
-                    t_8 = AlphaNum::from_string(t_5.live());
+                    *t_7.p() = string::with_t(to, rt::zeroed!(allocator<i8>));
+                    t_8 = AlphaNum::from_string(t_7.live());
                     &raw const t_8
                 },
                 {
@@ -834,8 +808,8 @@ pub unsafe fn remote_file_rename(
                     &raw const t_9
                 },
                 {
-                    message(t_6.p(), &raw const error);
-                    t_6.live()
+                    message(t_4.p(), &raw const error);
+                    t_4.live()
                 },
             );
             unknown_error(
@@ -854,26 +828,16 @@ pub unsafe fn remote_file_rename(
 }
 
 /// Copies a file from `from` to `to`.
-pub unsafe fn remote_file_copy(
-    ret: *mut Status,
-    from: basic_string_view<i8, CharTraitsI8>,
-    to: basic_string_view<i8, CharTraitsI8>,
-) {
+pub unsafe fn remote_file_copy(ret: *mut Status, from: string_view, to: string_view) {
     let mut error = error_code::new();
     {
         rt::temp!(t, path);
         rt::temp!(t_2, path);
-        path::construct_from_src::<basic_string_view<i8, CharTraitsI8>, basic_string_view<i8, CharTraitsI8>>(
-            t.p(),
-            from,
-        );
+        path::construct::<string_view, string_view>(t.p(), from);
         copy(
             t.live(),
             {
-                path::construct_from_src::<basic_string_view<i8, CharTraitsI8>, basic_string_view<i8, CharTraitsI8>>(
-                    t_2.p(),
-                    to,
-                );
+                path::construct::<string_view, string_view>(t_2.p(), to);
                 t_2.live()
             },
             copy_options_::OVERWRITE_EXISTING,
@@ -883,14 +847,14 @@ pub unsafe fn remote_file_copy(
     if error.to_bool() {
         {
             let mut t = rt::room!(AlphaNum);
-            rt::temp!(t_2, basic_string<i8>);
-            let mut t_4 = rt::room!(AlphaNum);
-            let mut t_7 = rt::room!(AlphaNum);
-            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_2, string);
+            let mut t_5 = rt::room!(AlphaNum);
+            let mut t_6 = rt::room!(AlphaNum);
+            rt::temp!(t_7, string);
             let mut t_8 = rt::room!(AlphaNum);
             let mut t_9 = rt::room!(AlphaNum);
-            rt::temp!(t_6, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_4, string);
+            rt::temp!(t_3, string);
             str_cat_string(
                 t_3.p(),
                 {
@@ -898,17 +862,17 @@ pub unsafe fn remote_file_copy(
                     &raw const t
                 },
                 {
-                    <basic_string<i8>>::construct_with_t(t_2.p(), from, rt::zeroed!(allocator<i8>));
-                    t_4 = AlphaNum::from_string(t_2.live());
-                    &raw const t_4
+                    *t_2.p() = string::with_t(from, rt::zeroed!(allocator<i8>));
+                    t_5 = AlphaNum::from_string(t_2.live());
+                    &raw const t_5
                 },
                 {
-                    t_7 = AlphaNum::new(c", to: ".as_ptr());
-                    &raw const t_7
+                    t_6 = AlphaNum::new(c", to: ".as_ptr());
+                    &raw const t_6
                 },
                 {
-                    <basic_string<i8>>::construct_with_t(t_5.p(), to, rt::zeroed!(allocator<i8>));
-                    t_8 = AlphaNum::from_string(t_5.live());
+                    *t_7.p() = string::with_t(to, rt::zeroed!(allocator<i8>));
+                    t_8 = AlphaNum::from_string(t_7.live());
                     &raw const t_8
                 },
                 {
@@ -916,8 +880,8 @@ pub unsafe fn remote_file_copy(
                     &raw const t_9
                 },
                 {
-                    message(t_6.p(), &raw const error);
-                    t_6.live()
+                    message(t_4.p(), &raw const error);
+                    t_4.live()
                 },
             );
             unknown_error(
@@ -936,14 +900,14 @@ pub unsafe fn remote_file_copy(
 }
 
 /// Updates the last-modified time of `path` to the current time.
-pub unsafe fn remote_path_touch_existing_file(ret: *mut Status, path: basic_string_view<i8, CharTraitsI8>) {
+pub unsafe fn remote_path_touch_existing_file(ret: *mut Status, path: string_view) {
     if !remote_path_exists(path) {
         {
             let mut t = rt::room!(AlphaNum);
-            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_2, string);
             let mut t_3 = rt::room!(AlphaNum);
             let mut t_4 = rt::room!(AlphaNum);
-            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_5, string);
             str_cat_with_c(
                 t_5.p(),
                 {
@@ -951,7 +915,7 @@ pub unsafe fn remote_path_touch_existing_file(ret: *mut Status, path: basic_stri
                     &raw const t
                 },
                 {
-                    <basic_string<i8>>::construct_with_t(t_2.p(), path, rt::zeroed!(allocator<i8>));
+                    *t_2.p() = string::with_t(path, rt::zeroed!(allocator<i8>));
                     t_3 = AlphaNum::from_string(t_2.live());
                     &raw const t_3
                 },
@@ -979,7 +943,7 @@ pub unsafe fn remote_path_touch_existing_file(ret: *mut Status, path: basic_stri
             let mut t_3 = rt::room!(AlphaNum);
             let mut t_4 = rt::room!(AlphaNum);
             let mut t_5 = rt::room!(AlphaNum);
-            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_6, string);
             str_cat_alpha_num(
                 t_6.p(),
                 {
@@ -1020,36 +984,30 @@ pub unsafe fn remote_path_touch_existing_file(ret: *mut Status, path: basic_stri
 
 /// Deletes `path`. If `path` is a directory and `recursively` is true,
 /// recursively deletes all files and subdirectories within `path`.
-pub unsafe fn remote_path_delete(ret: *mut Status, path: basic_string_view<i8, CharTraitsI8>, recursively: bool) {
+pub unsafe fn remote_path_delete(ret: *mut Status, path: string_view, recursively: bool) {
     let mut error = error_code::new();
     if recursively {
         {
             rt::temp!(t, path);
-            path::construct_from_src::<basic_string_view<i8, CharTraitsI8>, basic_string_view<i8, CharTraitsI8>>(
-                t.p(),
-                path,
-            );
+            path::construct::<string_view, string_view>(t.p(), path);
             remove_all(t.live(), &raw mut error);
         }
     } else {
         {
             rt::temp!(t, path);
-            path::construct_from_src::<basic_string_view<i8, CharTraitsI8>, basic_string_view<i8, CharTraitsI8>>(
-                t.p(),
-                path,
-            );
+            path::construct::<string_view, string_view>(t.p(), path);
             remove(t.live(), &raw mut error);
         }
     }
     if error.to_bool() {
         {
             let mut t = rt::room!(AlphaNum);
-            rt::temp!(t_2, basic_string<i8>);
-            let mut t_4 = rt::room!(AlphaNum);
+            rt::temp!(t_2, string);
+            let mut t_5 = rt::room!(AlphaNum);
             let mut t_6 = rt::room!(AlphaNum);
-            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, string);
             let mut t_7 = rt::room!(AlphaNum);
-            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_3, string);
             str_cat_with_c_and_d(
                 t_3.p(),
                 {
@@ -1057,17 +1015,17 @@ pub unsafe fn remote_path_delete(ret: *mut Status, path: basic_string_view<i8, C
                     &raw const t
                 },
                 {
-                    <basic_string<i8>>::construct_with_t(t_2.p(), path, rt::zeroed!(allocator<i8>));
-                    t_4 = AlphaNum::from_string(t_2.live());
-                    &raw const t_4
+                    *t_2.p() = string::with_t(path, rt::zeroed!(allocator<i8>));
+                    t_5 = AlphaNum::from_string(t_2.live());
+                    &raw const t_5
                 },
                 {
                     t_6 = AlphaNum::new(c", error: ".as_ptr());
                     &raw const t_6
                 },
                 {
-                    message(t_5.p(), &raw const error);
-                    t_7 = AlphaNum::from_string(t_5.live());
+                    message(t_4.p(), &raw const error);
+                    t_7 = AlphaNum::from_string(t_4.live());
                     &raw const t_7
                 },
             );
@@ -1091,21 +1049,17 @@ pub unsafe fn remote_path_delete(ret: *mut Status, path: basic_string_view<i8, C
 /// TODO(ussuri): For now, simulate the old behavior, where a failure to open
 ///  a file returned nullptr. Adjust the clients to expect non-null and use a
 ///  normal ctor with a FUZZTEST_CHECK instead of `Create()` here instead.
-pub unsafe fn remote_file_open(
-    ret: *mut StatusOr<*mut RemoteFile>,
-    path: basic_string_view<i8, CharTraitsI8>,
-    mode: *const i8,
-) {
+pub unsafe fn remote_file_open(ret: *mut StatusOr<*mut RemoteFile>, path: string_view, mode: *const i8) {
     {
-        rt::temp!(t, basic_string<i8>);
+        rt::temp!(t, string);
         rt::temp!(t_2, StatusOr<*mut LocalRemoteFile>);
         LocalRemoteFile::create(
             t_2.p(),
             {
-                <basic_string<i8>>::construct_with_t(t.p(), path, rt::zeroed!(allocator<i8>));
+                *t.p() = string::with_t(path, rt::zeroed!(allocator<i8>));
                 t.live()
             },
-            basic_string_view::<i8, CharTraitsI8>::from_s(mode),
+            string_view::from_s(mode),
         );
         <StatusOr<*mut RemoteFile>>::construct::<*mut LocalRemoteFile>(ret, t_2.live());
     }
@@ -1151,21 +1105,21 @@ pub unsafe fn remote_file_flush(ret: *mut Status, f: *mut RemoteFile) {
 }
 
 /// Reads all current contents of 'f' into 'ba'.
-pub unsafe fn remote_file_read(ret: *mut Status, f: *mut RemoteFile, ba: *mut VectorWasmType) {
+pub unsafe fn remote_file_read(ret: *mut Status, f: *mut RemoteFile, ba: *mut vector<u8, allocator<u8>>) {
     LocalRemoteFile::read(ret, f as *mut LocalRemoteFile, ba);
 }
 
 /// Returns the size of the file at `path` in bytes. The file must exist.
-pub unsafe fn remote_file_get_size(ret: *mut StatusOr<isize>, path: basic_string_view<i8, CharTraitsI8>) {
+pub unsafe fn remote_file_get_size(ret: *mut StatusOr<isize>, path: string_view) {
     let f = fopen(path.data(), c"r".as_ptr());
     if f.is_null() {
         {
             let mut t = rt::room!(AlphaNum);
-            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_3, string);
             let mut t_4 = rt::room!(AlphaNum);
             let mut t_5 = rt::room!(AlphaNum);
             let mut t_6 = rt::room!(AlphaNum);
-            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_2, string);
             rt::temp!(t_7, Status);
             unknown_error(
                 t_7.p(),
@@ -1177,7 +1131,7 @@ pub unsafe fn remote_file_get_size(ret: *mut StatusOr<isize>, path: basic_string
                             &raw const t
                         },
                         {
-                            <basic_string<i8>>::construct_with_t(t_3.p(), path, rt::zeroed!(allocator<i8>));
+                            *t_3.p() = string::with_t(path, rt::zeroed!(allocator<i8>));
                             t_4 = AlphaNum::from_string(t_3.live());
                             &raw const t_4
                         },
@@ -1205,11 +1159,11 @@ pub unsafe fn remote_file_get_size(ret: *mut StatusOr<isize>, path: basic_string
     if fseek(f, 0, 2) != 0 {
         {
             let mut t = rt::room!(AlphaNum);
-            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_2, string);
             let mut t_3 = rt::room!(AlphaNum);
             let mut t_4 = rt::room!(AlphaNum);
             let mut t_5 = rt::room!(AlphaNum);
-            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_6, string);
             rt::temp!(t_7, Status);
             unknown_error(
                 t_7.p(),
@@ -1221,7 +1175,7 @@ pub unsafe fn remote_file_get_size(ret: *mut StatusOr<isize>, path: basic_string
                             &raw const t
                         },
                         {
-                            <basic_string<i8>>::construct_with_t(t_2.p(), path, rt::zeroed!(allocator<i8>));
+                            *t_2.p() = string::with_t(path, rt::zeroed!(allocator<i8>));
                             t_3 = AlphaNum::from_string(t_2.live());
                             &raw const t_3
                         },
@@ -1250,11 +1204,11 @@ pub unsafe fn remote_file_get_size(ret: *mut StatusOr<isize>, path: basic_string
     if sz == -1 {
         {
             let mut t = rt::room!(AlphaNum);
-            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_2, string);
             let mut t_3 = rt::room!(AlphaNum);
             let mut t_4 = rt::room!(AlphaNum);
             let mut t_5 = rt::room!(AlphaNum);
-            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_6, string);
             rt::temp!(t_7, Status);
             unknown_error(
                 t_7.p(),
@@ -1266,7 +1220,7 @@ pub unsafe fn remote_file_get_size(ret: *mut StatusOr<isize>, path: basic_string
                             &raw const t
                         },
                         {
-                            <basic_string<i8>>::construct_with_t(t_2.p(), path, rt::zeroed!(allocator<i8>));
+                            *t_2.p() = string::with_t(path, rt::zeroed!(allocator<i8>));
                             t_3 = AlphaNum::from_string(t_2.live());
                             &raw const t_3
                         },
@@ -1292,50 +1246,50 @@ pub unsafe fn remote_file_get_size(ret: *mut StatusOr<isize>, path: basic_string
         return;
     }
     fclose(f);
-    <StatusOr<isize>>::construct_from_u_2(ret, sz);
+    <StatusOr<isize>>::construct_from_u_3(ret, sz);
 }
 
 /// Returns the last modification time of the file at `path`.
 /// The file must exist.
-pub unsafe fn remote_file_get_m_time(ret: *mut StatusOr<Time>, path: basic_string_view<i8, CharTraitsI8>) {
+pub unsafe fn remote_file_get_m_time(ret: *mut StatusOr<Time>, path: string_view) {
     rt::local!(st, stat);
-    if {
-        rt::temp!(t, basic_string<i8>);
-        <basic_string<i8>>::construct_with_t(t.p(), path, rt::zeroed!(allocator<i8>));
-        crate::lib::x86_64_linux_gnu::sys::stat::stat(<basic_string<i8>>::c_str(t.live()), st) != 0
-    } {
+    if crate::lib::x86_64_linux_gnu::sys::stat::stat(
+        string::c_str(&rt::scoped(string::with_t(path, rt::zeroed!(allocator<i8>))).0),
+        st,
+    ) != 0
+    {
         {
             let mut t = rt::room!(AlphaNum);
-            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, string);
+            let mut t_4 = rt::room!(AlphaNum);
             let mut t_5 = rt::room!(AlphaNum);
             let mut t_6 = rt::room!(AlphaNum);
-            let mut t_7 = rt::room!(AlphaNum);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, Status);
+            rt::temp!(t_2, string);
+            rt::temp!(t_7, Status);
             unknown_error(
-                t_2.p(),
+                t_7.p(),
                 {
                     str_cat_with_c_and_d(
-                        t_3.p(),
+                        t_2.p(),
                         {
                             t = AlphaNum::new(c"stat() failed, path: ".as_ptr());
                             &raw const t
                         },
                         {
-                            <basic_string<i8>>::construct_with_t(t_4.p(), path, rt::zeroed!(allocator<i8>));
-                            t_5 = AlphaNum::from_string(t_4.live());
+                            *t_3.p() = string::with_t(path, rt::zeroed!(allocator<i8>));
+                            t_4 = AlphaNum::from_string(t_3.live());
+                            &raw const t_4
+                        },
+                        {
+                            t_5 = AlphaNum::new(c", errno: ".as_ptr());
                             &raw const t_5
                         },
                         {
-                            t_6 = AlphaNum::new(c", errno: ".as_ptr());
+                            t_6 = AlphaNum::new(strerror(*__errno_location()));
                             &raw const t_6
                         },
-                        {
-                            t_7 = AlphaNum::new(strerror(*__errno_location()));
-                            &raw const t_7
-                        },
                     );
-                    t_3.live()
+                    t_2.live()
                 },
                 SourceLocation::current(
                     rt::zeroed!(PrivateTag),
@@ -1343,11 +1297,11 @@ pub unsafe fn remote_file_get_m_time(ret: *mut StatusOr<Time>, path: basic_strin
                     c"../../third_party/fuzztest/src/common/remote_file_oss.cc".as_ptr(),
                 ),
             );
-            <StatusOr<Time>>::construct_from_status(ret, t_2.live());
+            <StatusOr<Time>>::construct_from_status(ret, t_7.live());
         }
         return;
     }
-    <StatusOr<Time>>::construct_from_u_2(ret, from_time_t((*st).st_mtim.tv_sec));
+    <StatusOr<Time>>::construct_from_u_3(ret, from_time_t((*st).st_mtim.tv_sec));
 }
 
 pub unsafe fn handle_glob_error(epath: *const i8, eerrno: i32) -> i32 {
@@ -1383,11 +1337,7 @@ pub unsafe fn handle_glob_error(epath: *const i8, eerrno: i32) -> i32 {
     -1
 }
 
-pub unsafe fn remote_glob_match(
-    ret: *mut Status,
-    glob: basic_string_view<i8, CharTraitsI8>,
-    matches: *mut VectorStringAllocator,
-) {
+pub unsafe fn remote_glob_match(ret: *mut Status, glob: string_view, matches: *mut vector<string, allocator<string>>) {
     // See `man glob.3`.
     let mut glob_ret = glob_t {
         gl_pathc: 0,
@@ -1400,38 +1350,34 @@ pub unsafe fn remote_glob_match(
         gl_lstat: None,
         gl_stat: None,
     };
-    let ret_: i32 = {
-        rt::temp!(t, basic_string<i8>);
-        <basic_string<i8>>::construct_with_t(t.p(), glob, rt::zeroed!(allocator<i8>));
-        imports::glob(
-            <basic_string<i8>>::c_str(t.live()),
-            1 << 12,
-            rt::c_callback(Some(handle_glob_error as unsafe fn(*const i8, i32) -> i32)),
-            &raw mut glob_ret,
-        )
-    };
+    let ret_ = imports::glob(
+        string::c_str(&rt::scoped(string::with_t(glob, rt::zeroed!(allocator<i8>))).0),
+        1 << 12,
+        rt::c_callback(Some(handle_glob_error as unsafe fn(*const i8, i32) -> i32)),
+        &raw mut glob_ret,
+    );
     if ret_ != 0 {
         if ret_ == 3 {
             {
                 let mut t = rt::room!(AlphaNum);
-                rt::temp!(t_3, basic_string<i8>);
-                let mut t_4 = rt::room!(AlphaNum);
-                rt::temp!(t_2, basic_string<i8>);
+                rt::temp!(t_2, string);
+                let mut t_3 = rt::room!(AlphaNum);
+                rt::temp!(t_4, string);
                 str_cat(
-                    t_2.p(),
+                    t_4.p(),
                     {
                         t = AlphaNum::new(c"glob() returned NOMATCH for pattern: ".as_ptr());
                         &raw const t
                     },
                     {
-                        <basic_string<i8>>::construct_with_t(t_3.p(), glob, rt::zeroed!(allocator<i8>));
-                        t_4 = AlphaNum::from_string(t_3.live());
-                        &raw const t_4
+                        *t_2.p() = string::with_t(glob, rt::zeroed!(allocator<i8>));
+                        t_3 = AlphaNum::from_string(t_2.live());
+                        &raw const t_3
                     },
                 );
                 not_found_error(
                     ret,
-                    t_2.live(),
+                    t_4.live(),
                     SourceLocation::current(
                         rt::zeroed!(PrivateTag),
                         402,
@@ -1444,24 +1390,24 @@ pub unsafe fn remote_glob_match(
         {
             rt::local!(t, AlphaNum);
             let mut t_2 = rt::room!(AlphaNum);
-            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_3, string);
             let mut t_4 = rt::room!(AlphaNum);
-            let mut t_5 = rt::room!(AlphaNum);
-            rt::temp!(t_6, basic_string<i8>);
+            let mut t_6 = rt::room!(AlphaNum);
+            rt::temp!(t_5, string);
             str_cat_with_c_and_d(
-                t_6.p(),
+                t_5.p(),
                 {
                     t_2 = AlphaNum::new(c"glob() failed, pattern: ".as_ptr());
                     &raw const t_2
                 },
                 {
-                    <basic_string<i8>>::construct_with_t(t_3.p(), glob, rt::zeroed!(allocator<i8>));
+                    *t_3.p() = string::with_t(glob, rt::zeroed!(allocator<i8>));
                     t_4 = AlphaNum::from_string(t_3.live());
                     &raw const t_4
                 },
                 {
-                    t_5 = AlphaNum::new(c", returned: ".as_ptr());
-                    &raw const t_5
+                    t_6 = AlphaNum::new(c", returned: ".as_ptr());
+                    &raw const t_6
                 },
                 {
                     AlphaNum::construct(t, ret_);
@@ -1470,7 +1416,7 @@ pub unsafe fn remote_glob_match(
             );
             unknown_error(
                 ret,
-                t_6.live(),
+                t_5.live(),
                 SourceLocation::current(
                     rt::zeroed!(PrivateTag),
                     405,
@@ -1482,7 +1428,7 @@ pub unsafe fn remote_glob_match(
     }
     let mut i: i32 = 0;
     while (i as usize) < glob_ret.gl_pathc {
-        VectorStringAllocator::emplace_back_10(matches, glob_ret.gl_pathv.offset(i as isize));
+        vector::<string, allocator<string>>::emplace_back_24(matches, glob_ret.gl_pathv.offset(i as isize));
         i = i.wrapping_add(1);
     }
     globfree(&raw mut glob_ret);

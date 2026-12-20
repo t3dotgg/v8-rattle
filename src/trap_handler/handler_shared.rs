@@ -4,7 +4,7 @@
 //
 // From src/trap-handler/handler-shared.cc
 
-use crate::lib::atomic::{AtomicUsize, MEMORY_ORDER_ACQUIRE, MEMORY_ORDER_RELEASE, atomic_flag};
+use crate::lib::atomic::{AtomicBaseTrue, MEMORY_ORDER_ACQUIRE, MEMORY_ORDER_RELEASE, atomic, atomic_flag};
 use crate::src::trap_handler::trap_handler_internal::{
     CodeProtectionInfoListEntry, CoveredMemoryRecord, CoveredMemoryRecordsLock, MetadataLock, SandboxRecord,
     SandboxRecordsLock, TrapHandlerGuard,
@@ -23,9 +23,9 @@ pub static G_SANDBOX_RECORDS_HEAD: rt::Global<*mut SandboxRecord> =
 pub static G_COVERED_MEMORY_RECORDS_HEAD: rt::Global<*mut CoveredMemoryRecord> =
     rt::Global::new(std::ptr::null_mut::<CoveredMemoryRecord>());
 
-pub static G_RECOVERED_TRAP_COUNT: rt::Global<AtomicUsize> = rt::Global::zeroed();
+pub static G_RECOVERED_TRAP_COUNT: rt::Global<atomic<usize, AtomicBaseTrue<usize>>> = rt::Global::zeroed();
 
-pub static G_LANDING_PAD: rt::Global<AtomicUsize> = rt::Global::zeroed();
+pub static G_LANDING_PAD: rt::Global<atomic<usize, AtomicBaseTrue<usize>>> = rt::Global::zeroed();
 
 pub static METADATA_LOCK_SPINLOCK: rt::Global<atomic_flag> = rt::Global::zeroed();
 

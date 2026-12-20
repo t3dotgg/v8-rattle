@@ -4,13 +4,14 @@
 //
 // From src/objects/dependent-code-inl.h, src/objects/dependent-code.cc, src/objects/dependent-code.h
 
-use crate::lib::ostream::{shl, shl_2};
+use crate::lib::ostream::{shl, shl_4};
 use crate::lib::string::CharTraitsI8;
 use crate::opaque::HeapObjectSizeTag;
 use crate::src::base::bits::count_trailing_zeros32;
-use crate::src::base::flags::{FlagsFooEnum, bitand_3};
+use crate::src::base::flags::{Flags, bitand_3};
 use crate::src::base::logging::unreachable;
-use crate::src::base::strong_alias::{StrongAlias, eq_2};
+use crate::src::base::strong_alias::{SafeHeapObjectSize, eq_2};
+use crate::src::common::globals::HeapObjectReferenceType;
 use crate::src::copies::base::bits::count_trailing_zeros_u32;
 use crate::src::deoptimizer::deoptimize_reason::LazyDeoptimizeReason;
 use crate::src::deoptimizer::deoptimizer::Deoptimizer;
@@ -18,7 +19,6 @@ use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::V8_FLAGS;
 use crate::src::handles::handles::{DirectHandle, Handle};
 use crate::src::handles::maybe_handles::MaybeObjectDirectHandle;
-use crate::src::objects::allocation_site;
 use crate::src::objects::allocation_site::AllocationSite;
 use crate::src::objects::casting::cast;
 use crate::src::objects::code::{Code, CodeWrapper};
@@ -33,11 +33,9 @@ use crate::src::objects::objects::WriteBarrierMode;
 use crate::src::objects::property_cell::PropertyCell;
 use crate::src::objects::scope_info::ScopeInfo;
 use crate::src::objects::smi::Smi;
-use crate::src::objects::tagged::{
-    ReadOnly, Tagged, TaggedHeapObject, TaggedMaybeObject, TaggedSmi, TaggedUnion, TaggedWeakArrayListReadOnly,
-    make_weak,
-};
-use crate::src::objects::union::{UnionHeapObject, UnionPropertyCell};
+use crate::src::objects::tagged::{ReadOnly, Tagged, TaggedHeapObject, TaggedReadOnly, TaggedSmi, TaggedUnion, make_weak};
+use crate::src::objects::tagged_impl::TaggedImpl;
+use crate::src::objects::union::{MaybeObject, UnionContextCell};
 use crate::src::roots::roots::{ReadOnlyRoots, RootIndex};
 use crate::src::sandbox::isolate::IsolateForSandbox;
 use crate::src::utils::ostreams::StdoutStream;
@@ -107,19 +105,23 @@ impl DependentCode {
 }
 
 #[inline]
-pub unsafe fn bitnot(val: DependencyGroup) -> FlagsFooEnum { FlagsFooEnum::from_flag(val).bitnot() }
+pub unsafe fn bitnot(val: DependencyGroup) -> Flags<u32, u32, u32> { Flags::<u32, u32, u32>::from_flag(val).bitnot() }
+
+pub trait DependentCode_2: Sized {
+    unsafe fn dependent_code(this: *const Self) -> Tagged<DependentCode>;
+}
 
 impl DependentCode {
     pub unsafe fn deoptimize_dependency_groups_tagged<ObjectT: Copy>(
         isolate: *mut Isolate,
         object: Tagged<ObjectT>,
-        groups: FlagsFooEnum,
+        groups: Flags<u32, u32, u32>,
     ) where
-        ObjectT: allocation_site::DependentCode,
+        ObjectT: DependentCode_2,
     {
         // Shared objects are designed to never invalidate code.
         Self::deoptimize_dependency_groups(
-            <ObjectT as allocation_site::DependentCode>::dependent_code(object.arrow()).arrow(),
+            <ObjectT as DependentCode_2>::dependent_code(object.arrow()).arrow(),
             isolate,
             groups,
         );
@@ -128,12 +130,12 @@ impl DependentCode {
     /// The callback is called for all non-cleared entries, and should return true
     /// iff the current entry should be cleared. The Function template argument
     /// must be of type: bool (Tagged<Code>, DependencyGroups).
-    pub unsafe fn iterate_and_compact<Function: Copy>(this: *mut Self, isolate: IsolateForSandbox, fn_: *const Function)
-    where
-        Function: Call,
-    {
-        let mut len =
-            *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut WeakArrayList::length(this as *const WeakArrayList));
+    pub unsafe fn iterate_and_compact(
+        this: *mut Self,
+        isolate: IsolateForSandbox,
+        fn_: impl Fn(Tagged<Code>, Flags<u32, u32, u32>) -> bool + Copy,
+    ) {
+        let mut len = *SafeHeapObjectSize::value_move(&mut WeakArrayList::length(this as *const WeakArrayList));
         if len == 0 {
             return;
         }
@@ -146,21 +148,20 @@ impl DependentCode {
         let mut i = (len as i32).wrapping_sub(Self::SLOTS_PER_ENTRY);
         while i >= 0 {
             let obj = WeakArrayList::get(this as *const WeakArrayList, (i + Self::CODE_SLOT_OFFSET) as u32);
-            if obj.base.is_cleared() {
+            if obj.base.is_cleared_weak() {
                 len = Self::fill_entry_from_back(this, i, len as i32) as u32;
                 i -= Self::SLOTS_PER_ENTRY;
                 continue;
             }
-            if <Function as Call>::call(
-                fn_,
+            if fn_(
                 CodeWrapper::code(
                     cast::<TaggedHeapObject, Tagged<CodeWrapper>, CodeWrapper, HeapObject>(
-                        obj.base.get_heap_object_assume_weak(),
+                        obj.base.get_heap_object_assume_weak_weak(),
                     )
                     .arrow(),
                     isolate,
                 ),
-                FlagsFooEnum::with_mask(
+                Flags::<u32, u32, u32>::with_mask(
                     WeakArrayList::get(this as *const WeakArrayList, i.wrapping_add(Self::GROUPS_SLOT_OFFSET) as u32)
                         .base
                         .to_smi()
@@ -175,49 +176,47 @@ impl DependentCode {
     }
 
     /// Get/Set {object}'s {DependentCode}.
-    pub unsafe fn get_dependent_code(object: TaggedUnion<UnionPropertyCell>) -> Tagged<Self> {
+    pub unsafe fn get_dependent_code(object: TaggedUnion<UnionContextCell>) -> Tagged<Self> {
         if is_map_heap_object(object.base) {
             return Map::dependent_code(
-                cast::<TaggedUnion<UnionPropertyCell>, Tagged<Map>, Map, UnionPropertyCell>(object).arrow(),
+                cast::<TaggedUnion<UnionContextCell>, Tagged<Map>, Map, UnionContextCell>(object).arrow(),
             );
         } else if is_property_cell_heap_object(object.base) {
             return PropertyCell::dependent_code(
-                cast::<TaggedUnion<UnionPropertyCell>, Tagged<PropertyCell>, PropertyCell, UnionPropertyCell>(object)
+                cast::<TaggedUnion<UnionContextCell>, Tagged<PropertyCell>, PropertyCell, UnionContextCell>(object)
                     .arrow(),
             );
         } else if is_allocation_site_heap_object(object.base) {
             return AllocationSite::dependent_code(
-                cast::<TaggedUnion<UnionPropertyCell>, Tagged<AllocationSite>, AllocationSite, UnionPropertyCell>(
-                    object,
-                )
-                .arrow(),
+                cast::<TaggedUnion<UnionContextCell>, Tagged<AllocationSite>, AllocationSite, UnionContextCell>(object)
+                    .arrow(),
             );
         } else if is_context_cell_heap_object(object.base) {
             return ContextCell::dependent_code(
-                cast::<TaggedUnion<UnionPropertyCell>, Tagged<ContextCell>, ContextCell, UnionPropertyCell>(object)
+                cast::<TaggedUnion<UnionContextCell>, Tagged<ContextCell>, ContextCell, UnionContextCell>(object)
                     .arrow(),
             );
         } else if is_scope_info_heap_object(object.base) {
             return ScopeInfo::dependent_code(
-                cast::<TaggedUnion<UnionPropertyCell>, Tagged<ScopeInfo>, ScopeInfo, UnionPropertyCell>(object).arrow(),
+                cast::<TaggedUnion<UnionContextCell>, Tagged<ScopeInfo>, ScopeInfo, UnionContextCell>(object).arrow(),
             );
         }
         unreachable!()
     }
 
-    pub unsafe fn set_dependent_code(object: DirectHandle<UnionPropertyCell>, dep: DirectHandle<Self>) {
-        if is_map_heap_object(object.deref_2().base) {
+    pub unsafe fn set_dependent_code(object: DirectHandle<UnionContextCell>, dep: DirectHandle<Self>) {
+        if is_map_heap_object(object.deref_3().base) {
             Map::set_dependent_code(
-                cast::<DirectHandle<UnionPropertyCell>, DirectHandle<Map>, Map, UnionPropertyCell>(object)
+                cast::<DirectHandle<UnionContextCell>, DirectHandle<Map>, Map, UnionContextCell>(object)
                     .arrow()
                     .arrow()
                     .arrow(),
                 dep.deref(),
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
-        } else if is_property_cell_heap_object(object.deref_2().base) {
+        } else if is_property_cell_heap_object(object.deref_3().base) {
             PropertyCell::set_dependent_code(
-                cast::<DirectHandle<UnionPropertyCell>, DirectHandle<PropertyCell>, PropertyCell, UnionPropertyCell>(
+                cast::<DirectHandle<UnionContextCell>, DirectHandle<PropertyCell>, PropertyCell, UnionContextCell>(
                     object,
                 )
                 .arrow()
@@ -226,11 +225,20 @@ impl DependentCode {
                 dep.deref(),
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
-        } else if is_allocation_site_heap_object(object.deref_2().base) {
-            AllocationSite::set_dependent_code(cast::<DirectHandle<UnionPropertyCell>, DirectHandle<AllocationSite>, AllocationSite, UnionPropertyCell>(object).arrow().arrow().arrow(), dep.deref(), WriteBarrierMode::UPDATE_WRITE_BARRIER);
-        } else if is_context_cell_heap_object(object.deref_2().base) {
+        } else if is_allocation_site_heap_object(object.deref_3().base) {
+            AllocationSite::set_dependent_code(
+                cast::<DirectHandle<UnionContextCell>, DirectHandle<AllocationSite>, AllocationSite, UnionContextCell>(
+                    object,
+                )
+                .arrow()
+                .arrow()
+                .arrow(),
+                dep.deref(),
+                WriteBarrierMode::UPDATE_WRITE_BARRIER,
+            );
+        } else if is_context_cell_heap_object(object.deref_3().base) {
             ContextCell::set_dependent_code(
-                cast::<DirectHandle<UnionPropertyCell>, DirectHandle<ContextCell>, ContextCell, UnionPropertyCell>(
+                cast::<DirectHandle<UnionContextCell>, DirectHandle<ContextCell>, ContextCell, UnionContextCell>(
                     object,
                 )
                 .arrow()
@@ -239,9 +247,9 @@ impl DependentCode {
                 dep.deref(),
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
-        } else if is_scope_info_heap_object(object.deref_2().base) {
+        } else if is_scope_info_heap_object(object.deref_3().base) {
             ScopeInfo::set_dependent_code(
-                cast::<DirectHandle<UnionPropertyCell>, DirectHandle<ScopeInfo>, ScopeInfo, UnionPropertyCell>(object)
+                cast::<DirectHandle<UnionContextCell>, DirectHandle<ScopeInfo>, ScopeInfo, UnionContextCell>(object)
                     .arrow()
                     .arrow()
                     .arrow(),
@@ -254,15 +262,15 @@ impl DependentCode {
     }
 }
 
-pub unsafe fn print_dependency_groups(mut groups: FlagsFooEnum) {
+pub unsafe fn print_dependency_groups(mut groups: Flags<u32, u32, u32>) {
     while groups.to_u32() != 0 {
         let group = 1i32.wrapping_shl(count_trailing_zeros_u32(groups.to_u32())) as DependencyGroup;
         {
             rt::temp!(t, StdoutStream);
             StdoutStream::construct(t.p());
-            shl_2::<StdoutStream, *const i8, CharTraitsI8>(t.live(), DependentCode::dependency_group_name(group));
+            shl_4::<StdoutStream, *const i8, CharTraitsI8>(t.live(), DependentCode::dependency_group_name(group));
         }
-        FlagsFooEnum::bitand_assign_flags(&raw mut groups, bitnot(group));
+        Flags::<u32, u32, u32>::bitand_assign_flags(&raw mut groups, bitnot(group));
         if groups.to_u32() != 0 {
             {
                 rt::temp!(t, StdoutStream);
@@ -277,17 +285,17 @@ impl DependentCode {
     pub unsafe fn install_dependency(
         isolate: *mut Isolate,
         code: Handle<Code>,
-        object: Handle<UnionPropertyCell>,
-        groups: FlagsFooEnum,
+        object: Handle<UnionContextCell>,
+        groups: Flags<u32, u32, u32>,
     ) {
-        if (*V8_FLAGS.p()).trace_compilation_dependencies.to_bool() {
+        if V8_FLAGS.trace_compilation_dependencies.to_bool() {
             {
                 rt::temp!(t, StdoutStream);
                 StdoutStream::construct(t.p());
                 shl::<StdoutStream, 14>(
-                    shl_2::<StdoutStream, Handle<UnionPropertyCell>, UnionPropertyCell>(
+                    shl_4::<StdoutStream, Handle<UnionContextCell>, UnionContextCell>(
                         shl::<StdoutStream, 7>(
-                            shl_2::<StdoutStream, Handle<Code>, Code>(
+                            shl_4::<StdoutStream, Handle<Code>, Code>(
                                 shl::<StdoutStream, 27>(t.live(), rt::literal(b"Installing dependency of [\0")),
                                 code,
                             ),
@@ -305,18 +313,18 @@ impl DependentCode {
                 shl::<StdoutStream, 3>(t.live(), rt::literal(b"]\n\0"));
             }
         }
-        let old_deps = Handle::<Self>::with_object(Self::get_dependent_code(object.deref_2()), isolate);
+        let old_deps = Handle::<Self>::with_object(Self::get_dependent_code(object.deref_3()), isolate);
         let new_deps = Self::insert_weak_code(isolate, old_deps, groups, DirectHandle::<Code>::from_handle(code));
         // Update the list head if necessary.
         if !new_deps.is_identical_to::<Self>(old_deps) {
-            Self::set_dependent_code(DirectHandle::<UnionPropertyCell>::from_handle(object), new_deps);
+            Self::set_dependent_code(DirectHandle::<UnionContextCell>::from_handle(object), new_deps);
         }
     }
 
     pub unsafe fn insert_weak_code(
         isolate: *mut Isolate,
         mut entries: Handle<Self>,
-        groups: FlagsFooEnum,
+        groups: Flags<u32, u32, u32>,
         code: DirectHandle<Code>,
     ) -> DirectHandle<Self> {
         if eq_2::<HeapObjectSizeTag>(
@@ -324,10 +332,10 @@ impl DependentCode {
             WeakArrayList::capacity(entries.arrow().arrow() as *const WeakArrayList),
         ) {
             // We'd have to grow - try to compact first.
-            Self::iterate_and_compact::<InsertWeakCodeClosure>(
+            Self::iterate_and_compact(
                 entries.arrow().arrow(),
                 IsolateForSandbox::new::<Isolate>(isolate),
-                &InsertWeakCodeClosure { _empty: 0 },
+                |_: Tagged<Code>, _: Flags<u32, u32, u32>| -> bool { false },
             );
         }
         // As the Code object lives outside of the sandbox in trusted space, we need
@@ -345,89 +353,39 @@ impl DependentCode {
             ));
         DirectHandle::from_handle(entries)
     }
-}
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InsertWeakCodeClosure {
-    pub _empty: u8,
-}
-
-impl InsertWeakCodeClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, p1: Tagged<Code>, p2: FlagsFooEnum) -> bool { false }
-}
-
-pub trait Call: Sized {
-    unsafe fn call(this: *const Self, p1: Tagged<Code>, p2: FlagsFooEnum) -> bool;
-}
-
-impl Call for InsertWeakCodeClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, p1: Tagged<Code>, p2: FlagsFooEnum) -> bool {
-        InsertWeakCodeClosure::call(this, p1, p2)
-    }
-}
-
-impl DependentCode {
     pub unsafe fn mark_code_for_deoptimization(
         this: *mut Self,
-        mut isolate: *mut Isolate,
-        mut deopt_groups: FlagsFooEnum,
+        isolate: *mut Isolate,
+        mut deopt_groups: Flags<u32, u32, u32>,
     ) -> bool {
         let mut marked_something = false;
-        Self::iterate_and_compact::<MarkCodeForDeoptimizationClosure>(
-            this,
-            IsolateForSandbox::new::<Isolate>(isolate),
-            &MarkCodeForDeoptimizationClosure {
-                deopt_groups: &raw mut deopt_groups,
-                isolate: &raw mut isolate,
-                marked_something: &raw mut marked_something,
-            },
-        );
+        Self::iterate_and_compact(this, IsolateForSandbox::new::<Isolate>(isolate), {
+            let deopt_groups = &raw mut deopt_groups;
+            let marked_something = &raw mut marked_something;
+            move |code: Tagged<Code>, groups: Flags<u32, u32, u32>| -> bool {
+                if bitand_3::<DependencyGroup>(groups, *deopt_groups).to_u32() == 0 {
+                    return false;
+                }
+                if !Code::marked_for_deoptimization(code.arrow()) {
+                    // Pick a single group out of the applicable deopt groups, to use as the
+                    // deopt reason. Only one group is reported to avoid string concatenation.
+                    let first_group = 1i32.wrapping_shl(count_trailing_zeros32(
+                        bitand_3::<DependencyGroup>(groups, *deopt_groups).to_u32(),
+                    )) as DependencyGroup;
+                    Code::set_marked_for_deoptimization_isolate(
+                        code.arrow(),
+                        isolate,
+                        Self::dependency_group_to_lazy_deopt_reason(first_group),
+                    );
+                    *marked_something = true;
+                }
+                true
+            }
+        });
         marked_something
     }
-}
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MarkCodeForDeoptimizationClosure {
-    pub deopt_groups: *mut FlagsFooEnum,
-    pub isolate: *mut *mut Isolate,
-    pub marked_something: *mut bool,
-}
-
-impl MarkCodeForDeoptimizationClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, code: Tagged<Code>, groups: FlagsFooEnum) -> bool {
-        if bitand_3::<DependencyGroup>(groups, *(*this).deopt_groups).to_u32() == 0 {
-            return false;
-        }
-        if !Code::marked_for_deoptimization(code.arrow()) {
-            // Pick a single group out of the applicable deopt groups, to use as the
-            // deopt reason. Only one group is reported to avoid string concatenation.
-            let first_group = 1i32.wrapping_shl(count_trailing_zeros32(
-                bitand_3::<DependencyGroup>(groups, *(*this).deopt_groups).to_u32(),
-            )) as DependencyGroup;
-            Code::set_marked_for_deoptimization_isolate(
-                code.arrow(),
-                *(*this).isolate,
-                DependentCode::dependency_group_to_lazy_deopt_reason(first_group),
-            );
-            *(*this).marked_something = true;
-        }
-        true
-    }
-}
-
-impl Call for MarkCodeForDeoptimizationClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, code: Tagged<Code>, groups: FlagsFooEnum) -> bool {
-        MarkCodeForDeoptimizationClosure::call(this, code, groups)
-    }
-}
-
-impl DependentCode {
     /// Fills the given entry with the last non-cleared entry in this list, and
     /// returns the new length after the last non-cleared entry has been moved.
     pub unsafe fn fill_entry_from_back(this: *mut Self, index: i32, length: i32) -> i32 {
@@ -435,7 +393,7 @@ impl DependentCode {
         while i > index {
             'next: {
                 let obj = WeakArrayList::get(this as *const WeakArrayList, (i + Self::CODE_SLOT_OFFSET) as u32);
-                if obj.base.is_cleared() {
+                if obj.base.is_cleared_weak() {
                     break 'next;
                 }
                 WeakArrayList::set_maybe_object(
@@ -447,7 +405,12 @@ impl DependentCode {
                 WeakArrayList::set(
                     this as *mut WeakArrayList,
                     (index + Self::GROUPS_SLOT_OFFSET) as u32,
-                    cast::<TaggedMaybeObject, TaggedSmi, Smi, UnionHeapObject>(WeakArrayList::get(
+                    cast::<
+                        TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
+                        TaggedSmi,
+                        Smi,
+                        MaybeObject,
+                    >(WeakArrayList::get(
                         this as *const WeakArrayList,
                         i.wrapping_add(Self::GROUPS_SLOT_OFFSET) as u32,
                     )),
@@ -460,7 +423,7 @@ impl DependentCode {
         index
     }
 
-    pub unsafe fn deoptimize_dependency_groups(this: *mut Self, isolate: *mut Isolate, groups: FlagsFooEnum) {
+    pub unsafe fn deoptimize_dependency_groups(this: *mut Self, isolate: *mut Isolate, groups: Flags<u32, u32, u32>) {
         let marked_something = Self::mark_code_for_deoptimization(this, isolate, groups);
         if marked_something {
             Deoptimizer::deoptimize_marked_code(isolate);
@@ -468,9 +431,12 @@ impl DependentCode {
     }
 
     pub unsafe fn empty_dependent_code(roots: *const ReadOnlyRoots) -> Tagged<Self> {
-        cast::<TaggedWeakArrayListReadOnly, Tagged<Self>, Self, ReadOnly<WeakArrayList>>(
-            (*roots).empty_weak_array_list(),
-        )
+        cast::<
+            TaggedReadOnly<ReadOnly<WeakArrayList>, Tagged<WeakArrayList>>,
+            Tagged<Self>,
+            Self,
+            ReadOnly<WeakArrayList>,
+        >((*roots).empty_weak_array_list())
     }
 
     pub unsafe fn dependency_group_name(group: DependencyGroup) -> *const i8 {

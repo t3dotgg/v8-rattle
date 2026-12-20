@@ -17,6 +17,7 @@ pub mod split_buffer;
 pub mod string_view;
 pub mod thread;
 pub mod tree;
+pub mod tuple;
 pub mod type_traits;
 pub mod unordered_map;
 pub mod unordered_set;

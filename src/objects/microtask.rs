@@ -4,16 +4,17 @@
 //
 // From src/objects/microtask-inl.h, src/objects/microtask.h
 
+use crate::src::heap::factory_base::ConstructWithCallable;
 use crate::src::objects::contexts::NativeContext;
 use crate::src::objects::foreign::Foreign;
 use crate::src::objects::heap_object::AllocationWitness;
 use crate::src::objects::js_generator::JSGeneratorObject;
 use crate::src::objects::js_objects::JSReceiver;
-use crate::src::objects::literal_objects::Construct;
+use crate::src::objects::map::Map;
 use crate::src::objects::objects::Object;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::struct_::Struct;
-use crate::src::objects::tagged::{Tagged, TaggedMapReadOnly, TaggedObject};
+use crate::src::objects::tagged::{ReadOnly, Tagged, TaggedObject, TaggedReadOnly};
 use crate::src::objects::tagged_field::TaggedMember;
 use rt::offset_of;
 
@@ -93,7 +94,7 @@ impl Microtask {
     pub unsafe fn construct(
         this: *mut Self,
         witness: *const AllocationWitness,
-        map: TaggedMapReadOnly,
+        map: TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>,
         continuation_preserved_embedder_data: TaggedObject,
     ) {
         Struct::construct(this as *mut Struct, map);
@@ -129,18 +130,7 @@ impl CallbackTask {
     }
 }
 
-impl Construct<Foreign, TaggedObject, TaggedObject> for CallbackTask {
-    #[inline(always)]
-    unsafe fn construct(
-        this: *mut Self,
-        witness: *const AllocationWitness,
-        callback: Tagged<Foreign>,
-        data: TaggedObject,
-        continuation_preserved_embedder_data: TaggedObject,
-    ) {
-        CallbackTask::construct(this, witness, callback, data, continuation_preserved_embedder_data)
-    }
-}
+rt::forward!(CallbackTask as ConstructWithCallable<Foreign, TaggedObject, TaggedObject>: construct(this: *mut Self, witness: *const AllocationWitness, callback: Tagged<Foreign>, data: TaggedObject, continuation_preserved_embedder_data: TaggedObject) = Self::construct);
 
 impl CallableTask {
     #[inline]
@@ -170,18 +160,7 @@ impl CallableTask {
     }
 }
 
-impl Construct<JSReceiver, Tagged<NativeContext>, TaggedObject> for CallableTask {
-    #[inline(always)]
-    unsafe fn construct(
-        this: *mut Self,
-        witness: *const AllocationWitness,
-        callable: Tagged<JSReceiver>,
-        context: Tagged<NativeContext>,
-        continuation_preserved_embedder_data: TaggedObject,
-    ) {
-        CallableTask::construct(this, witness, callable, context, continuation_preserved_embedder_data)
-    }
-}
+rt::forward!(CallableTask as ConstructWithCallable<JSReceiver, Tagged<NativeContext>, TaggedObject>: construct(this: *mut Self, witness: *const AllocationWitness, callable: Tagged<JSReceiver>, context: Tagged<NativeContext>, continuation_preserved_embedder_data: TaggedObject) = Self::construct);
 
 impl CallableTask {
     #[inline]

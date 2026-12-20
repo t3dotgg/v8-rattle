@@ -4,7 +4,7 @@
 //
 // From test/unittests/compiler/js-context-specialization-unittest.cc
 
-use crate::include::v8_maybe::{Maybe, just_move, nothing};
+use crate::include::v8_maybe::{Maybe, just, nothing};
 use crate::lib::memory::{
     UniquePtrJSContextSpecializationTestReduceJSLoadContextNoCell0Test,
     UniquePtrJSContextSpecializationTestReduceJSLoadContextNoCell1Test,
@@ -19,10 +19,10 @@ use crate::lib::memory::{
     UniquePtrJSContextSpecializationTestSpecializeJSFunctionToConstant3Test,
     UniquePtrJSContextSpecializationTestSpecializeJSFunctionToConstantUninitTest, allocator, make_unique,
 };
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::basic_string_view;
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
 use crate::src::base::logging::{
-    check, check_eq, check_eq_3, check_eq_4, cmp_eq_impl_14, cmp_eq_impl_ptr_2, cmp_eq_impl_tagged_tagged_2, v8_fatal,
+    check, check_eq, check_eq_3, check_eq_4, cmp_eq_impl_13, cmp_eq_impl_ptr, cmp_eq_impl_tagged_tagged_2, v8_fatal,
 };
 use crate::src::codegen::machine_type::MachineType;
 use crate::src::codegen::tick_counter::TickCounter;
@@ -37,7 +37,7 @@ use crate::src::compiler::js_heap_broker::{JSHeapBroker, make_ref_handle};
 use crate::src::compiler::js_operator::{JSOperatorBuilder, context_access_of};
 use crate::src::compiler::machine_operator::{AlignmentRequirements, MachineOperatorBuilder};
 use crate::src::compiler::node::Node;
-use crate::src::compiler::node_matchers::{HeapObjectMatcherImpl, ValueMatcherHeapObject};
+use crate::src::compiler::node_matchers::{HeapObjectMatcher, ValueMatcher};
 use crate::src::compiler::node_observer::ObserveNodeManager;
 use crate::src::compiler::node_properties::NodeProperties;
 use crate::src::compiler::opcodes::IrOpcodeValue;
@@ -66,15 +66,12 @@ use crate::test_::unittests::copies::src::base::logging::{
     cmp_eq_impl_heap_object_heap_object, cmp_eq_impl_heap_object_object,
 };
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_test_with_native_context_and_zone;
-use crate::test_::unittests::test_utils::{
-    WithInternalIsolateMixinTestWithContext, WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-    WithIsolateScopeMixinVtable, WithZoneMixin,
-};
+use crate::test_::unittests::test_utils::{TestWithIsolate, TestWithNativeContext, TestWithNativeContextAndZone};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
 
@@ -238,10 +235,18 @@ impl ContextSpecializationTester {
     pub unsafe fn check_changes_to_value(this: *mut Self, node: *mut Node, expected_value: DirectHandle<HeapObject>) {
         let r = JSContextSpecialization::reduce(Self::spec_(this), node);
         check!(r.changed(), c"r.Changed()");
-        let match_ = HeapObjectMatcherImpl::new(r.replacement());
-        check!(ValueMatcherHeapObject::has_resolved_value(&raw const match_.base), c"match.HasResolvedValue()");
+        let match_ = HeapObjectMatcher::new(r.replacement());
+        check!(
+            ValueMatcher::<Handle<HeapObject>, { IrOpcodeValue::HeapConstant as u32 }>::has_resolved_value(
+                &raw const match_.base
+            ),
+            c"match.HasResolvedValue()"
+        );
         let _cmp = cmp_eq_impl_heap_object_heap_object(
-            (*ValueMatcherHeapObject::resolved_value(&raw const match_.base)).deref_heap_object(),
+            (*ValueMatcher::<Handle<HeapObject>, { IrOpcodeValue::HeapConstant as u32 }>::resolved_value(
+                &raw const match_.base,
+            ))
+            .deref_heap_object(),
             expected_value.deref_heap_object(),
         );
         rt::check!(_cmp, v8_fatal, c"*match.ResolvedValue() == *expected_value");
@@ -260,15 +265,18 @@ impl ContextSpecializationTester {
         let new_context = NodeProperties::get_context_input(r.replacement());
         let _cmp = cmp_eq_impl_ir_opcode_value(IrOpcodeValue::HeapConstant, Node::opcode(new_context));
         rt::check!(_cmp, v8_fatal, c"IrOpcode::kHeapConstant == new_context->opcode()");
-        let match_ = HeapObjectMatcherImpl::new(new_context);
+        let match_ = HeapObjectMatcher::new(new_context);
         let _cmp = cmp_eq_impl_tagged_tagged_2::<Context, Context>(
             cast::<TaggedHeapObject, Tagged<Context>, Context, HeapObject>(
-                (*ValueMatcherHeapObject::resolved_value(&raw const match_.base)).deref_heap_object(),
+                (*ValueMatcher::<Handle<HeapObject>, { IrOpcodeValue::HeapConstant as u32 }>::resolved_value(
+                    &raw const match_.base,
+                ))
+                .deref_heap_object(),
             ),
             expected_new_context_object.deref(),
         );
         rt::check!(_cmp, v8_fatal, c"Cast<Context>(*match.ResolvedValue()) == *expected_new_context_object");
-        let _cmp = cmp_eq_impl_ptr_2::<Node>(NodeProperties::get_control_input(r.replacement(), 0), expected_control);
+        let _cmp = cmp_eq_impl_ptr::<Node>(NodeProperties::get_control_input(r.replacement(), 0), expected_control);
         rt::check!(_cmp, v8_fatal, c"NodeProperties::GetControlInput(r.replacement()) == expected_control");
         let new_access = *context_access_of(Node::op(r.replacement()));
         check_eq_3!(new_access.depth(), expected_new_depth, c"new_access.depth() == expected_new_depth");
@@ -287,9 +295,9 @@ impl ContextSpecializationTester {
         let r = JSContextSpecialization::reduce(Self::spec_(this), node);
         check!(r.changed(), c"r.Changed()");
         let new_context = NodeProperties::get_context_input(r.replacement());
-        let _cmp = cmp_eq_impl_ptr_2::<Node>(new_context, expected_new_context);
+        let _cmp = cmp_eq_impl_ptr::<Node>(new_context, expected_new_context);
         rt::check!(_cmp, v8_fatal, c"new_context == expected_new_context");
-        let _cmp = cmp_eq_impl_ptr_2::<Node>(NodeProperties::get_control_input(r.replacement(), 0), expected_control);
+        let _cmp = cmp_eq_impl_ptr::<Node>(NodeProperties::get_control_input(r.replacement(), 0), expected_control);
         rt::check!(_cmp, v8_fatal, c"NodeProperties::GetControlInput(r.replacement()) == expected_control");
         let new_access = *context_access_of(Node::op(r.replacement()));
         check_eq_3!(new_access.depth(), expected_new_depth, c"new_access.depth() == expected_new_depth");
@@ -345,12 +353,18 @@ pub const SLOT_INDEX: i32 = 5;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSContextSpecializationTestReduceJSLoadContextNoCell0Test {
-    pub base: WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
+    pub base: TestWithNativeContextAndZone,
 }
 
 impl JSContextSpecializationTestReduceJSLoadContextNoCell0Test {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::object!(t = ContextSpecializationTester::construct(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::zone(this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>), nothing::<OuterContext>()));
+        rt::object!(
+            t = ContextSpecializationTester::construct(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                nothing::<OuterContext>()
+            )
+        );
         let start = TFGraph::new_node_2(
             ContextSpecializationTester::graph(t),
             CommonOperatorBuilder::start(ContextSpecializationTester::common(t), 0),
@@ -374,15 +388,8 @@ impl JSContextSpecializationTestReduceJSLoadContextNoCell0Test {
             String,
         >(
             t as *mut JSHeapBrokerTestBase,
-            Factory::internalize_utf8_string(
-                ContextSpecializationTester::factory(t),
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"gboy!".as_ptr(),
-                    __size: 5,
-                    _of: std::marker::PhantomData,
-                },
-            )
-            .deref(),
+            Factory::internalize_utf8_string(ContextSpecializationTester::factory(t), string_view::of(c"gboy!"))
+                .deref(),
         ));
         let slot: i32 = 5;
         Context::set_no_cell(
@@ -469,18 +476,21 @@ impl JSContextSpecializationTestReduceJSLoadContextNoCell0Test {
         let new_context_input = NodeProperties::get_context_input(r.replacement());
         let _cmp = cmp_eq_impl_ir_opcode_value(IrOpcodeValue::HeapConstant, Node::opcode(new_context_input));
         rt::check!(_cmp, v8_fatal, c"IrOpcode::kHeapConstant == new_context_input->opcode()");
-        let match_ = HeapObjectMatcherImpl::new(new_context_input);
+        let match_ = HeapObjectMatcher::new(new_context_input);
         let _cmp = cmp_eq_impl_tagged_tagged_2::<Context, Context>(
             native.deref(),
             cast::<TaggedHeapObject, Tagged<Context>, Context, HeapObject>(
-                (*ValueMatcherHeapObject::resolved_value(&raw const match_.base)).deref_heap_object(),
+                (*ValueMatcher::<Handle<HeapObject>, { IrOpcodeValue::HeapConstant as u32 }>::resolved_value(
+                    &raw const match_.base,
+                ))
+                .deref_heap_object(),
             ),
         );
         rt::check!(_cmp, v8_fatal, c"*native == Cast<Context>(*match.ResolvedValue())");
-        let _cmp = cmp_eq_impl_ptr_2::<Node>(control, NodeProperties::get_control_input(r.replacement(), 0));
+        let _cmp = cmp_eq_impl_ptr::<Node>(control, NodeProperties::get_control_input(r.replacement(), 0));
         rt::check!(_cmp, v8_fatal, c"control == NodeProperties::GetControlInput(r.replacement())");
         let access = *context_access_of(Node::op(r.replacement()));
-        let _cmp = cmp_eq_impl_14::<ContextField, i32>(ContextField::GLOBAL_EVAL_FUN_INDEX, access.index() as i32);
+        let _cmp = cmp_eq_impl_13::<ContextField, i32>(ContextField::GLOBAL_EVAL_FUN_INDEX, access.index() as i32);
         rt::check!(_cmp, v8_fatal, c"Context::GLOBAL_EVAL_FUN_INDEX == static_cast<int>(access.index())");
         check_eq!(0, access.depth() as i32, c"0 == static_cast<int>(access.depth())");
         check_eq_4!(false, access.immutable(), c"false == access.immutable()");
@@ -495,11 +505,19 @@ impl JSContextSpecializationTestReduceJSLoadContextNoCell0Test {
         let r = JSContextSpecialization::reduce(ContextSpecializationTester::spec_(t), load);
         check!(r.changed(), c"r.Changed()");
         check!(r.replacement() != load, c"r.replacement() != load");
-        let match_ = HeapObjectMatcherImpl::new(r.replacement());
-        check!(ValueMatcherHeapObject::has_resolved_value(&raw const match_.base), c"match.HasResolvedValue()");
+        let match_ = HeapObjectMatcher::new(r.replacement());
+        check!(
+            ValueMatcher::<Handle<HeapObject>, { IrOpcodeValue::HeapConstant as u32 }>::has_resolved_value(
+                &raw const match_.base
+            ),
+            c"match.HasResolvedValue()"
+        );
         let _cmp = cmp_eq_impl_heap_object_object(
             expected.deref_object(),
-            (*ValueMatcherHeapObject::resolved_value(&raw const match_.base)).deref_heap_object(),
+            (*ValueMatcher::<Handle<HeapObject>, { IrOpcodeValue::HeapConstant as u32 }>::resolved_value(
+                &raw const match_.base,
+            ))
+            .deref_heap_object(),
         );
         rt::check!(_cmp, v8_fatal, c"*expected == *match.ResolvedValue()");
         // Clean up so that verifiers don't complain.
@@ -516,73 +534,21 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrJSContextSpecializationTestReduceJSLoadContextNoCell0Test);
-        <basic_string<i8>>::construct_with_s(
-            t.p(),
-            c"JSContextSpecializationTest".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
-        make_and_register_test_info(
-            t.live(),
-            c"ReduceJSLoadContextNoCell0".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/js-context-specialization-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    166,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_native_context_and_zone(),
-            SuiteApiResolver::<WithZoneMixin<WithInternalIsolateMixinTestWithContext>>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/js-context-specialization-unittest.cc".as_ptr(),
-                166,
-            ),
-            SuiteApiResolver::<WithZoneMixin<WithInternalIsolateMixinTestWithContext>>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/js-context-specialization-unittest.cc".as_ptr(),
-                166,
-            ),
-            UniquePtrJSContextSpecializationTestReduceJSLoadContextNoCell0Test::release({
-                *t_4.p() = make_unique::<
-                    TestFactoryImplVtable<JSContextSpecializationTestReduceJSLoadContextNoCell0Test>,
-                >(TestFactoryImplVtable::<
-                    JSContextSpecializationTestReduceJSLoadContextNoCell0Test,
-                >::new_js_context_specialization_test_reduce_js_load_context_no_cell0_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"JSContextSpecializationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ReduceJSLoadContextNoCell0".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/js-context-specialization-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 166)).0, get_type_id_test_with_native_context_and_zone(), SuiteApiResolver::<TestWithNativeContextAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/js-context-specialization-unittest.cc".as_ptr(), 166), SuiteApiResolver::<TestWithNativeContextAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/js-context-specialization-unittest.cc".as_ptr(), 166), UniquePtrJSContextSpecializationTestReduceJSLoadContextNoCell0Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<JSContextSpecializationTestReduceJSLoadContextNoCell0Test>, UniquePtrJSContextSpecializationTestReduceJSLoadContextNoCell0Test>(TestFactoryImpl::<JSContextSpecializationTestReduceJSLoadContextNoCell0Test>::new_js_context_specialization_test_reduce_js_load_context_no_cell0_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl JSContextSpecializationTestReduceJSLoadContextNoCell0Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::construct(
-            this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
-        );
+        TestWithNativeContextAndZone::construct(this as *mut TestWithNativeContextAndZone);
         *(this as *mut *const rt::Table) =
-            &raw const JS_CONTEXT_SPECIALIZATION_TEST_REDUCE_JS_LOAD_CONTEXT_NO_CELL0_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(JS_CONTEXT_SPECIALIZATION_TEST_REDUCE_JS_LOAD_CONTEXT_NO_CELL0_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::destroy(
-            this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
-        );
+        TestWithNativeContextAndZone::destroy(this as *mut TestWithNativeContextAndZone);
     }
 }
 
@@ -619,7 +585,7 @@ pub static JS_CONTEXT_SPECIALIZATION_TEST_REDUCE_JS_LOAD_CONTEXT_NO_CELL0_TEST_V
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSContextSpecializationTestReduceJSLoadContextNoCell1Test {
-    pub base: WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
+    pub base: TestWithNativeContextAndZone,
 }
 
 impl JSContextSpecializationTestReduceJSLoadContextNoCell1Test {
@@ -628,7 +594,13 @@ impl JSContextSpecializationTestReduceJSLoadContextNoCell1Test {
         //
         //   context2 <-- context1 <-- context0 (= Parameter(0))
 
-        rt::object!(t = ContextSpecializationTester::construct(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::zone(this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>), nothing::<OuterContext>()));
+        rt::object!(
+            t = ContextSpecializationTester::construct(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                nothing::<OuterContext>()
+            )
+        );
         let start = TFGraph::new_node_2(
             ContextSpecializationTester::graph(t),
             CommonOperatorBuilder::start(ContextSpecializationTester::common(t), 0),
@@ -793,73 +765,21 @@ pub static JS_CONTEXT_SPECIALIZATION_TEST_REDUCE_JS_LOAD_CONTEXT_NO_CELL1_TEST_T
 
 pub unsafe fn start_js_context_specialization_test_reduce_js_load_context_no_cell1_test_test_info() {
     *JS_CONTEXT_SPECIALIZATION_TEST_REDUCE_JS_LOAD_CONTEXT_NO_CELL1_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrJSContextSpecializationTestReduceJSLoadContextNoCell1Test);
-        <basic_string<i8>>::construct_with_s(
-            t.p(),
-            c"JSContextSpecializationTest".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
-        make_and_register_test_info(
-            t.live(),
-            c"ReduceJSLoadContextNoCell1".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/js-context-specialization-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    244,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_native_context_and_zone(),
-            SuiteApiResolver::<WithZoneMixin<WithInternalIsolateMixinTestWithContext>>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/js-context-specialization-unittest.cc".as_ptr(),
-                244,
-            ),
-            SuiteApiResolver::<WithZoneMixin<WithInternalIsolateMixinTestWithContext>>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/js-context-specialization-unittest.cc".as_ptr(),
-                244,
-            ),
-            UniquePtrJSContextSpecializationTestReduceJSLoadContextNoCell1Test::release({
-                *t_4.p() = make_unique::<
-                    TestFactoryImplVtable<JSContextSpecializationTestReduceJSLoadContextNoCell1Test>,
-                >(TestFactoryImplVtable::<
-                    JSContextSpecializationTestReduceJSLoadContextNoCell1Test,
-                >::new_js_context_specialization_test_reduce_js_load_context_no_cell1_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"JSContextSpecializationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ReduceJSLoadContextNoCell1".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/js-context-specialization-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 244)).0, get_type_id_test_with_native_context_and_zone(), SuiteApiResolver::<TestWithNativeContextAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/js-context-specialization-unittest.cc".as_ptr(), 244), SuiteApiResolver::<TestWithNativeContextAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/js-context-specialization-unittest.cc".as_ptr(), 244), UniquePtrJSContextSpecializationTestReduceJSLoadContextNoCell1Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<JSContextSpecializationTestReduceJSLoadContextNoCell1Test>, UniquePtrJSContextSpecializationTestReduceJSLoadContextNoCell1Test>(TestFactoryImpl::<JSContextSpecializationTestReduceJSLoadContextNoCell1Test>::new_js_context_specialization_test_reduce_js_load_context_no_cell1_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl JSContextSpecializationTestReduceJSLoadContextNoCell1Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::construct(
-            this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
-        );
+        TestWithNativeContextAndZone::construct(this as *mut TestWithNativeContextAndZone);
         *(this as *mut *const rt::Table) =
-            &raw const JS_CONTEXT_SPECIALIZATION_TEST_REDUCE_JS_LOAD_CONTEXT_NO_CELL1_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(JS_CONTEXT_SPECIALIZATION_TEST_REDUCE_JS_LOAD_CONTEXT_NO_CELL1_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::destroy(
-            this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
-        );
+        TestWithNativeContextAndZone::destroy(this as *mut TestWithNativeContextAndZone);
     }
 }
 
@@ -896,7 +816,7 @@ pub static JS_CONTEXT_SPECIALIZATION_TEST_REDUCE_JS_LOAD_CONTEXT_NO_CELL1_TEST_V
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSContextSpecializationTestReduceJSLoadContextNoCell2Test {
-    pub base: WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
+    pub base: TestWithNativeContextAndZone,
 }
 
 impl JSContextSpecializationTestReduceJSLoadContextNoCell2Test {
@@ -908,7 +828,13 @@ impl JSContextSpecializationTestReduceJSLoadContextNoCell2Test {
         //   heap_constant_no_hole(context_object1))
         //   context_object1 <~~ context_object0
 
-        rt::object!(t = ContextSpecializationTester::construct(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::zone(this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>), nothing::<OuterContext>()));
+        rt::object!(
+            t = ContextSpecializationTester::construct(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                nothing::<OuterContext>()
+            )
+        );
         let start = TFGraph::new_node_2(
             ContextSpecializationTester::graph(t),
             CommonOperatorBuilder::start(ContextSpecializationTester::common(t), 0),
@@ -926,30 +852,14 @@ impl JSContextSpecializationTestReduceJSLoadContextNoCell2Test {
             String,
         >(
             t as *mut JSHeapBrokerTestBase,
-            Factory::internalize_utf8_string(
-                ContextSpecializationTester::factory(t),
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"0".as_ptr(),
-                    __size: 1,
-                    _of: std::marker::PhantomData,
-                },
-            )
-            .deref(),
+            Factory::internalize_utf8_string(ContextSpecializationTester::factory(t), string_view::of(c"0")).deref(),
         ));
         let slot_value1 = DirectHandle::<HeapObject>::from_handle_string(JSHeapBrokerTestBase::canonical_handle::<
             Tagged<String>,
             String,
         >(
             t as *mut JSHeapBrokerTestBase,
-            Factory::internalize_utf8_string(
-                ContextSpecializationTester::factory(t),
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"1".as_ptr(),
-                    __size: 1,
-                    _of: std::marker::PhantomData,
-                },
-            )
-            .deref(),
+            Factory::internalize_utf8_string(ContextSpecializationTester::factory(t), string_view::of(c"1")).deref(),
         ));
         let context_object0 =
             DirectHandle::<Context>::from_handle_native_context(JSHeapBrokerTestBase::canonical_handle::<
@@ -1132,73 +1042,21 @@ pub static JS_CONTEXT_SPECIALIZATION_TEST_REDUCE_JS_LOAD_CONTEXT_NO_CELL2_TEST_T
 
 pub unsafe fn start_js_context_specialization_test_reduce_js_load_context_no_cell2_test_test_info() {
     *JS_CONTEXT_SPECIALIZATION_TEST_REDUCE_JS_LOAD_CONTEXT_NO_CELL2_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrJSContextSpecializationTestReduceJSLoadContextNoCell2Test);
-        <basic_string<i8>>::construct_with_s(
-            t.p(),
-            c"JSContextSpecializationTest".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
-        make_and_register_test_info(
-            t.live(),
-            c"ReduceJSLoadContextNoCell2".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/js-context-specialization-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    322,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_native_context_and_zone(),
-            SuiteApiResolver::<WithZoneMixin<WithInternalIsolateMixinTestWithContext>>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/js-context-specialization-unittest.cc".as_ptr(),
-                322,
-            ),
-            SuiteApiResolver::<WithZoneMixin<WithInternalIsolateMixinTestWithContext>>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/js-context-specialization-unittest.cc".as_ptr(),
-                322,
-            ),
-            UniquePtrJSContextSpecializationTestReduceJSLoadContextNoCell2Test::release({
-                *t_4.p() = make_unique::<
-                    TestFactoryImplVtable<JSContextSpecializationTestReduceJSLoadContextNoCell2Test>,
-                >(TestFactoryImplVtable::<
-                    JSContextSpecializationTestReduceJSLoadContextNoCell2Test,
-                >::new_js_context_specialization_test_reduce_js_load_context_no_cell2_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"JSContextSpecializationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ReduceJSLoadContextNoCell2".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/js-context-specialization-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 322)).0, get_type_id_test_with_native_context_and_zone(), SuiteApiResolver::<TestWithNativeContextAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/js-context-specialization-unittest.cc".as_ptr(), 322), SuiteApiResolver::<TestWithNativeContextAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/js-context-specialization-unittest.cc".as_ptr(), 322), UniquePtrJSContextSpecializationTestReduceJSLoadContextNoCell2Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<JSContextSpecializationTestReduceJSLoadContextNoCell2Test>, UniquePtrJSContextSpecializationTestReduceJSLoadContextNoCell2Test>(TestFactoryImpl::<JSContextSpecializationTestReduceJSLoadContextNoCell2Test>::new_js_context_specialization_test_reduce_js_load_context_no_cell2_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl JSContextSpecializationTestReduceJSLoadContextNoCell2Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::construct(
-            this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
-        );
+        TestWithNativeContextAndZone::construct(this as *mut TestWithNativeContextAndZone);
         *(this as *mut *const rt::Table) =
-            &raw const JS_CONTEXT_SPECIALIZATION_TEST_REDUCE_JS_LOAD_CONTEXT_NO_CELL2_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(JS_CONTEXT_SPECIALIZATION_TEST_REDUCE_JS_LOAD_CONTEXT_NO_CELL2_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::destroy(
-            this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
-        );
+        TestWithNativeContextAndZone::destroy(this as *mut TestWithNativeContextAndZone);
     }
 }
 
@@ -1235,7 +1093,7 @@ pub static JS_CONTEXT_SPECIALIZATION_TEST_REDUCE_JS_LOAD_CONTEXT_NO_CELL2_TEST_V
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSContextSpecializationTestReduceJSLoadContextNoCell3Test {
-    pub base: WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
+    pub base: TestWithNativeContextAndZone,
 }
 
 impl JSContextSpecializationTestReduceJSLoadContextNoCell3Test {
@@ -1247,22 +1105,29 @@ impl JSContextSpecializationTestReduceJSLoadContextNoCell3Test {
         // test expectations are the same as in ReduceJSLoadContextNoCell2.
 
         let slot_value0 = DirectHandle::<HeapObject>::from_handle_string(Factory::internalize_utf8_string(
-            WithInternalIsolateMixinTestWithContext::factory(this as *const WithInternalIsolateMixinTestWithContext),
-            basic_string_view::<i8, CharTraitsI8> { __data: c"0".as_ptr(), __size: 1, _of: std::marker::PhantomData },
+            TestWithNativeContext::factory(this as *const TestWithNativeContext),
+            string_view::of(c"0"),
         ));
         let slot_value1 = DirectHandle::<HeapObject>::from_handle_string(Factory::internalize_utf8_string(
-            WithInternalIsolateMixinTestWithContext::factory(this as *const WithInternalIsolateMixinTestWithContext),
-            basic_string_view::<i8, CharTraitsI8> { __data: c"1".as_ptr(), __size: 1, _of: std::marker::PhantomData },
+            TestWithNativeContext::factory(this as *const TestWithNativeContext),
+            string_view::of(c"1"),
         ));
-        rt::scoped!(CanonicalHandles, canonical_handles = CanonicalHandles::new(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::zone(this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>)));
+        rt::scoped!(
+            CanonicalHandles,
+            canonical_handles = CanonicalHandles::new(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)
+            )
+        );
         let context_object0 =
             DirectHandle::<Context>::from_handle_native_context(CanonicalHandles::create_handle::<NativeContext>(
                 &raw mut canonical_handles,
-                Factory::new_native_context(WithInternalIsolateMixinTestWithContext::factory(
-                    this as *const WithInternalIsolateMixinTestWithContext,
-                )),
+                Factory::new_native_context(TestWithNativeContext::factory(this as *const TestWithNativeContext)),
             ));
-        let context_object1 = CanonicalHandles::create_handle::<Context>(&raw mut canonical_handles, new_context_for_testing(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), context_object0));
+        let context_object1 = CanonicalHandles::create_handle::<Context>(
+            &raw mut canonical_handles,
+            new_context_for_testing(TestWithIsolate::i_isolate(this as *const TestWithIsolate), context_object0),
+        );
         Context::set_extension(
             context_object0.arrow().arrow().arrow(),
             slot_value0.deref_heap_object(),
@@ -1273,7 +1138,14 @@ impl JSContextSpecializationTestReduceJSLoadContextNoCell3Test {
             slot_value1.deref_heap_object(),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
-        rt::object!(t = ContextSpecializationTester::construct_with_handles(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::zone(this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>), just_move::<OuterContext>(OuterContext::with_context(context_object1, 0)), &raw mut canonical_handles));
+        rt::object!(
+            t = ContextSpecializationTester::construct_with_handles(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                just::<OuterContext>(OuterContext::with_context(context_object1, 0)),
+                &raw mut canonical_handles
+            )
+        );
         let start = TFGraph::new_node_2(
             ContextSpecializationTester::graph(t),
             CommonOperatorBuilder::start(ContextSpecializationTester::common(t), 2),
@@ -1443,73 +1315,21 @@ pub static JS_CONTEXT_SPECIALIZATION_TEST_REDUCE_JS_LOAD_CONTEXT_NO_CELL3_TEST_T
 
 pub unsafe fn start_js_context_specialization_test_reduce_js_load_context_no_cell3_test_test_info() {
     *JS_CONTEXT_SPECIALIZATION_TEST_REDUCE_JS_LOAD_CONTEXT_NO_CELL3_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrJSContextSpecializationTestReduceJSLoadContextNoCell3Test);
-        <basic_string<i8>>::construct_with_s(
-            t.p(),
-            c"JSContextSpecializationTest".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
-        make_and_register_test_info(
-            t.live(),
-            c"ReduceJSLoadContextNoCell3".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/js-context-specialization-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    417,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_native_context_and_zone(),
-            SuiteApiResolver::<WithZoneMixin<WithInternalIsolateMixinTestWithContext>>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/js-context-specialization-unittest.cc".as_ptr(),
-                417,
-            ),
-            SuiteApiResolver::<WithZoneMixin<WithInternalIsolateMixinTestWithContext>>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/js-context-specialization-unittest.cc".as_ptr(),
-                417,
-            ),
-            UniquePtrJSContextSpecializationTestReduceJSLoadContextNoCell3Test::release({
-                *t_4.p() = make_unique::<
-                    TestFactoryImplVtable<JSContextSpecializationTestReduceJSLoadContextNoCell3Test>,
-                >(TestFactoryImplVtable::<
-                    JSContextSpecializationTestReduceJSLoadContextNoCell3Test,
-                >::new_js_context_specialization_test_reduce_js_load_context_no_cell3_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"JSContextSpecializationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ReduceJSLoadContextNoCell3".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/js-context-specialization-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 417)).0, get_type_id_test_with_native_context_and_zone(), SuiteApiResolver::<TestWithNativeContextAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/js-context-specialization-unittest.cc".as_ptr(), 417), SuiteApiResolver::<TestWithNativeContextAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/js-context-specialization-unittest.cc".as_ptr(), 417), UniquePtrJSContextSpecializationTestReduceJSLoadContextNoCell3Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<JSContextSpecializationTestReduceJSLoadContextNoCell3Test>, UniquePtrJSContextSpecializationTestReduceJSLoadContextNoCell3Test>(TestFactoryImpl::<JSContextSpecializationTestReduceJSLoadContextNoCell3Test>::new_js_context_specialization_test_reduce_js_load_context_no_cell3_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl JSContextSpecializationTestReduceJSLoadContextNoCell3Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::construct(
-            this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
-        );
+        TestWithNativeContextAndZone::construct(this as *mut TestWithNativeContextAndZone);
         *(this as *mut *const rt::Table) =
-            &raw const JS_CONTEXT_SPECIALIZATION_TEST_REDUCE_JS_LOAD_CONTEXT_NO_CELL3_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(JS_CONTEXT_SPECIALIZATION_TEST_REDUCE_JS_LOAD_CONTEXT_NO_CELL3_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::destroy(
-            this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
-        );
+        TestWithNativeContextAndZone::destroy(this as *mut TestWithNativeContextAndZone);
     }
 }
 
@@ -1546,12 +1366,18 @@ pub static JS_CONTEXT_SPECIALIZATION_TEST_REDUCE_JS_LOAD_CONTEXT_NO_CELL3_TEST_V
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSContextSpecializationTestReduceJSStoreContextNoCell0Test {
-    pub base: WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
+    pub base: TestWithNativeContextAndZone,
 }
 
 impl JSContextSpecializationTestReduceJSStoreContextNoCell0Test {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::object!(t = ContextSpecializationTester::construct(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::zone(this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>), nothing::<OuterContext>()));
+        rt::object!(
+            t = ContextSpecializationTester::construct(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                nothing::<OuterContext>()
+            )
+        );
         let start = TFGraph::new_node_2(
             ContextSpecializationTester::graph(t),
             CommonOperatorBuilder::start(ContextSpecializationTester::common(t), 0),
@@ -1575,15 +1401,8 @@ impl JSContextSpecializationTestReduceJSStoreContextNoCell0Test {
             String,
         >(
             t as *mut JSHeapBrokerTestBase,
-            Factory::internalize_utf8_string(
-                ContextSpecializationTester::factory(t),
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"gboy!".as_ptr(),
-                    __size: 5,
-                    _of: std::marker::PhantomData,
-                },
-            )
-            .deref(),
+            Factory::internalize_utf8_string(ContextSpecializationTester::factory(t), string_view::of(c"gboy!"))
+                .deref(),
         ));
         let slot: i32 = 5;
         Context::set_no_cell(
@@ -1668,16 +1487,19 @@ impl JSContextSpecializationTestReduceJSStoreContextNoCell0Test {
         let new_context_input = NodeProperties::get_context_input(r.replacement());
         let _cmp = cmp_eq_impl_ir_opcode_value(IrOpcodeValue::HeapConstant, Node::opcode(new_context_input));
         rt::check!(_cmp, v8_fatal, c"IrOpcode::kHeapConstant == new_context_input->opcode()");
-        let match_ = HeapObjectMatcherImpl::new(new_context_input);
+        let match_ = HeapObjectMatcher::new(new_context_input);
         let _cmp = cmp_eq_impl_tagged_tagged_2::<Context, Context>(
             native.deref(),
             cast::<TaggedHeapObject, Tagged<Context>, Context, HeapObject>(
-                (*ValueMatcherHeapObject::resolved_value(&raw const match_.base)).deref_heap_object(),
+                (*ValueMatcher::<Handle<HeapObject>, { IrOpcodeValue::HeapConstant as u32 }>::resolved_value(
+                    &raw const match_.base,
+                ))
+                .deref_heap_object(),
             ),
         );
         rt::check!(_cmp, v8_fatal, c"*native == Cast<Context>(*match.ResolvedValue())");
         let access = *context_access_of(Node::op(r.replacement()));
-        let _cmp = cmp_eq_impl_14::<ContextField, i32>(ContextField::GLOBAL_EVAL_FUN_INDEX, access.index() as i32);
+        let _cmp = cmp_eq_impl_13::<ContextField, i32>(ContextField::GLOBAL_EVAL_FUN_INDEX, access.index() as i32);
         rt::check!(_cmp, v8_fatal, c"Context::GLOBAL_EVAL_FUN_INDEX == static_cast<int>(access.index())");
         check_eq!(0, access.depth() as i32, c"0 == static_cast<int>(access.depth())");
         check_eq_4!(false, access.immutable(), c"false == access.immutable()");
@@ -1696,73 +1518,21 @@ pub static JS_CONTEXT_SPECIALIZATION_TEST_REDUCE_JS_STORE_CONTEXT_NO_CELL0_TEST_
 
 pub unsafe fn start_js_context_specialization_test_reduce_js_store_context_no_cell0_test_test_info() {
     *JS_CONTEXT_SPECIALIZATION_TEST_REDUCE_JS_STORE_CONTEXT_NO_CELL0_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrJSContextSpecializationTestReduceJSStoreContextNoCell0Test);
-        <basic_string<i8>>::construct_with_s(
-            t.p(),
-            c"JSContextSpecializationTest".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
-        make_and_register_test_info(
-            t.live(),
-            c"ReduceJSStoreContextNoCell0".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/js-context-specialization-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    511,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_native_context_and_zone(),
-            SuiteApiResolver::<WithZoneMixin<WithInternalIsolateMixinTestWithContext>>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/js-context-specialization-unittest.cc".as_ptr(),
-                511,
-            ),
-            SuiteApiResolver::<WithZoneMixin<WithInternalIsolateMixinTestWithContext>>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/js-context-specialization-unittest.cc".as_ptr(),
-                511,
-            ),
-            UniquePtrJSContextSpecializationTestReduceJSStoreContextNoCell0Test::release({
-                *t_4.p() = make_unique::<
-                    TestFactoryImplVtable<JSContextSpecializationTestReduceJSStoreContextNoCell0Test>,
-                >(TestFactoryImplVtable::<
-                    JSContextSpecializationTestReduceJSStoreContextNoCell0Test,
-                >::new_js_context_specialization_test_reduce_js_store_context_no_cell0_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"JSContextSpecializationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ReduceJSStoreContextNoCell0".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/js-context-specialization-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 511)).0, get_type_id_test_with_native_context_and_zone(), SuiteApiResolver::<TestWithNativeContextAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/js-context-specialization-unittest.cc".as_ptr(), 511), SuiteApiResolver::<TestWithNativeContextAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/js-context-specialization-unittest.cc".as_ptr(), 511), UniquePtrJSContextSpecializationTestReduceJSStoreContextNoCell0Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<JSContextSpecializationTestReduceJSStoreContextNoCell0Test>, UniquePtrJSContextSpecializationTestReduceJSStoreContextNoCell0Test>(TestFactoryImpl::<JSContextSpecializationTestReduceJSStoreContextNoCell0Test>::new_js_context_specialization_test_reduce_js_store_context_no_cell0_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl JSContextSpecializationTestReduceJSStoreContextNoCell0Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::construct(
-            this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
-        );
+        TestWithNativeContextAndZone::construct(this as *mut TestWithNativeContextAndZone);
         *(this as *mut *const rt::Table) =
-            &raw const JS_CONTEXT_SPECIALIZATION_TEST_REDUCE_JS_STORE_CONTEXT_NO_CELL0_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(JS_CONTEXT_SPECIALIZATION_TEST_REDUCE_JS_STORE_CONTEXT_NO_CELL0_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::destroy(
-            this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
-        );
+        TestWithNativeContextAndZone::destroy(this as *mut TestWithNativeContextAndZone);
     }
 }
 
@@ -1800,12 +1570,18 @@ pub static JS_CONTEXT_SPECIALIZATION_TEST_REDUCE_JS_STORE_CONTEXT_NO_CELL0_TEST_
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSContextSpecializationTestReduceJSStoreContextNoCell1Test {
-    pub base: WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
+    pub base: TestWithNativeContextAndZone,
 }
 
 impl JSContextSpecializationTestReduceJSStoreContextNoCell1Test {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::object!(t = ContextSpecializationTester::construct(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::zone(this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>), nothing::<OuterContext>()));
+        rt::object!(
+            t = ContextSpecializationTester::construct(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                nothing::<OuterContext>()
+            )
+        );
         let start = TFGraph::new_node_2(
             ContextSpecializationTester::graph(t),
             CommonOperatorBuilder::start(ContextSpecializationTester::common(t), 0),
@@ -1900,73 +1676,21 @@ pub static JS_CONTEXT_SPECIALIZATION_TEST_REDUCE_JS_STORE_CONTEXT_NO_CELL1_TEST_
 
 pub unsafe fn start_js_context_specialization_test_reduce_js_store_context_no_cell1_test_test_info() {
     *JS_CONTEXT_SPECIALIZATION_TEST_REDUCE_JS_STORE_CONTEXT_NO_CELL1_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrJSContextSpecializationTestReduceJSStoreContextNoCell1Test);
-        <basic_string<i8>>::construct_with_s(
-            t.p(),
-            c"JSContextSpecializationTest".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
-        make_and_register_test_info(
-            t.live(),
-            c"ReduceJSStoreContextNoCell1".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/js-context-specialization-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    577,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_native_context_and_zone(),
-            SuiteApiResolver::<WithZoneMixin<WithInternalIsolateMixinTestWithContext>>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/js-context-specialization-unittest.cc".as_ptr(),
-                577,
-            ),
-            SuiteApiResolver::<WithZoneMixin<WithInternalIsolateMixinTestWithContext>>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/js-context-specialization-unittest.cc".as_ptr(),
-                577,
-            ),
-            UniquePtrJSContextSpecializationTestReduceJSStoreContextNoCell1Test::release({
-                *t_4.p() = make_unique::<
-                    TestFactoryImplVtable<JSContextSpecializationTestReduceJSStoreContextNoCell1Test>,
-                >(TestFactoryImplVtable::<
-                    JSContextSpecializationTestReduceJSStoreContextNoCell1Test,
-                >::new_js_context_specialization_test_reduce_js_store_context_no_cell1_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"JSContextSpecializationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ReduceJSStoreContextNoCell1".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/js-context-specialization-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 577)).0, get_type_id_test_with_native_context_and_zone(), SuiteApiResolver::<TestWithNativeContextAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/js-context-specialization-unittest.cc".as_ptr(), 577), SuiteApiResolver::<TestWithNativeContextAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/js-context-specialization-unittest.cc".as_ptr(), 577), UniquePtrJSContextSpecializationTestReduceJSStoreContextNoCell1Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<JSContextSpecializationTestReduceJSStoreContextNoCell1Test>, UniquePtrJSContextSpecializationTestReduceJSStoreContextNoCell1Test>(TestFactoryImpl::<JSContextSpecializationTestReduceJSStoreContextNoCell1Test>::new_js_context_specialization_test_reduce_js_store_context_no_cell1_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl JSContextSpecializationTestReduceJSStoreContextNoCell1Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::construct(
-            this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
-        );
+        TestWithNativeContextAndZone::construct(this as *mut TestWithNativeContextAndZone);
         *(this as *mut *const rt::Table) =
-            &raw const JS_CONTEXT_SPECIALIZATION_TEST_REDUCE_JS_STORE_CONTEXT_NO_CELL1_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(JS_CONTEXT_SPECIALIZATION_TEST_REDUCE_JS_STORE_CONTEXT_NO_CELL1_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::destroy(
-            this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
-        );
+        TestWithNativeContextAndZone::destroy(this as *mut TestWithNativeContextAndZone);
     }
 }
 
@@ -2004,12 +1728,18 @@ pub static JS_CONTEXT_SPECIALIZATION_TEST_REDUCE_JS_STORE_CONTEXT_NO_CELL1_TEST_
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSContextSpecializationTestReduceJSStoreContextNoCell2Test {
-    pub base: WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
+    pub base: TestWithNativeContextAndZone,
 }
 
 impl JSContextSpecializationTestReduceJSStoreContextNoCell2Test {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::object!(t = ContextSpecializationTester::construct(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::zone(this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>), nothing::<OuterContext>()));
+        rt::object!(
+            t = ContextSpecializationTester::construct(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                nothing::<OuterContext>()
+            )
+        );
         let start = TFGraph::new_node_2(
             ContextSpecializationTester::graph(t),
             CommonOperatorBuilder::start(ContextSpecializationTester::common(t), 0),
@@ -2027,30 +1757,14 @@ impl JSContextSpecializationTestReduceJSStoreContextNoCell2Test {
             String,
         >(
             t as *mut JSHeapBrokerTestBase,
-            Factory::internalize_utf8_string(
-                ContextSpecializationTester::factory(t),
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"0".as_ptr(),
-                    __size: 1,
-                    _of: std::marker::PhantomData,
-                },
-            )
-            .deref(),
+            Factory::internalize_utf8_string(ContextSpecializationTester::factory(t), string_view::of(c"0")).deref(),
         ));
         let slot_value1 = DirectHandle::<HeapObject>::from_handle_string(JSHeapBrokerTestBase::canonical_handle::<
             Tagged<String>,
             String,
         >(
             t as *mut JSHeapBrokerTestBase,
-            Factory::internalize_utf8_string(
-                ContextSpecializationTester::factory(t),
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"1".as_ptr(),
-                    __size: 1,
-                    _of: std::marker::PhantomData,
-                },
-            )
-            .deref(),
+            Factory::internalize_utf8_string(ContextSpecializationTester::factory(t), string_view::of(c"1")).deref(),
         ));
         let context_object0 =
             DirectHandle::<Context>::from_handle_native_context(JSHeapBrokerTestBase::canonical_handle::<
@@ -2158,73 +1872,21 @@ pub static JS_CONTEXT_SPECIALIZATION_TEST_REDUCE_JS_STORE_CONTEXT_NO_CELL2_TEST_
 
 pub unsafe fn start_js_context_specialization_test_reduce_js_store_context_no_cell2_test_test_info() {
     *JS_CONTEXT_SPECIALIZATION_TEST_REDUCE_JS_STORE_CONTEXT_NO_CELL2_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrJSContextSpecializationTestReduceJSStoreContextNoCell2Test);
-        <basic_string<i8>>::construct_with_s(
-            t.p(),
-            c"JSContextSpecializationTest".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
-        make_and_register_test_info(
-            t.live(),
-            c"ReduceJSStoreContextNoCell2".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/js-context-specialization-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    621,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_native_context_and_zone(),
-            SuiteApiResolver::<WithZoneMixin<WithInternalIsolateMixinTestWithContext>>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/js-context-specialization-unittest.cc".as_ptr(),
-                621,
-            ),
-            SuiteApiResolver::<WithZoneMixin<WithInternalIsolateMixinTestWithContext>>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/js-context-specialization-unittest.cc".as_ptr(),
-                621,
-            ),
-            UniquePtrJSContextSpecializationTestReduceJSStoreContextNoCell2Test::release({
-                *t_4.p() = make_unique::<
-                    TestFactoryImplVtable<JSContextSpecializationTestReduceJSStoreContextNoCell2Test>,
-                >(TestFactoryImplVtable::<
-                    JSContextSpecializationTestReduceJSStoreContextNoCell2Test,
-                >::new_js_context_specialization_test_reduce_js_store_context_no_cell2_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"JSContextSpecializationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ReduceJSStoreContextNoCell2".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/js-context-specialization-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 621)).0, get_type_id_test_with_native_context_and_zone(), SuiteApiResolver::<TestWithNativeContextAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/js-context-specialization-unittest.cc".as_ptr(), 621), SuiteApiResolver::<TestWithNativeContextAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/js-context-specialization-unittest.cc".as_ptr(), 621), UniquePtrJSContextSpecializationTestReduceJSStoreContextNoCell2Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<JSContextSpecializationTestReduceJSStoreContextNoCell2Test>, UniquePtrJSContextSpecializationTestReduceJSStoreContextNoCell2Test>(TestFactoryImpl::<JSContextSpecializationTestReduceJSStoreContextNoCell2Test>::new_js_context_specialization_test_reduce_js_store_context_no_cell2_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl JSContextSpecializationTestReduceJSStoreContextNoCell2Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::construct(
-            this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
-        );
+        TestWithNativeContextAndZone::construct(this as *mut TestWithNativeContextAndZone);
         *(this as *mut *const rt::Table) =
-            &raw const JS_CONTEXT_SPECIALIZATION_TEST_REDUCE_JS_STORE_CONTEXT_NO_CELL2_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(JS_CONTEXT_SPECIALIZATION_TEST_REDUCE_JS_STORE_CONTEXT_NO_CELL2_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::destroy(
-            this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
-        );
+        TestWithNativeContextAndZone::destroy(this as *mut TestWithNativeContextAndZone);
     }
 }
 
@@ -2262,46 +1924,41 @@ pub static JS_CONTEXT_SPECIALIZATION_TEST_REDUCE_JS_STORE_CONTEXT_NO_CELL2_TEST_
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSContextSpecializationTestReduceJSStoreContextNoCell3Test {
-    pub base: WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
+    pub base: TestWithNativeContextAndZone,
 }
 
 impl JSContextSpecializationTestReduceJSStoreContextNoCell3Test {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::scoped!(CanonicalHandles, canonical_handles = CanonicalHandles::new(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::zone(this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>)));
+        rt::scoped!(
+            CanonicalHandles,
+            canonical_handles = CanonicalHandles::new(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)
+            )
+        );
         let slot_value0 = DirectHandle::<HeapObject>::from_handle_string(CanonicalHandles::create_handle::<String>(
             &raw mut canonical_handles,
             Factory::internalize_utf8_string(
-                WithInternalIsolateMixinTestWithContext::factory(
-                    this as *const WithInternalIsolateMixinTestWithContext,
-                ),
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"0".as_ptr(),
-                    __size: 1,
-                    _of: std::marker::PhantomData,
-                },
+                TestWithNativeContext::factory(this as *const TestWithNativeContext),
+                string_view::of(c"0"),
             ),
         ));
         let slot_value1 = DirectHandle::<HeapObject>::from_handle_string(CanonicalHandles::create_handle::<String>(
             &raw mut canonical_handles,
             Factory::internalize_utf8_string(
-                WithInternalIsolateMixinTestWithContext::factory(
-                    this as *const WithInternalIsolateMixinTestWithContext,
-                ),
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"1".as_ptr(),
-                    __size: 1,
-                    _of: std::marker::PhantomData,
-                },
+                TestWithNativeContext::factory(this as *const TestWithNativeContext),
+                string_view::of(c"1"),
             ),
         ));
         let context_object0 =
             DirectHandle::<Context>::from_handle_native_context(CanonicalHandles::create_handle::<NativeContext>(
                 &raw mut canonical_handles,
-                Factory::new_native_context(WithInternalIsolateMixinTestWithContext::factory(
-                    this as *const WithInternalIsolateMixinTestWithContext,
-                )),
+                Factory::new_native_context(TestWithNativeContext::factory(this as *const TestWithNativeContext)),
             ));
-        let context_object1 = CanonicalHandles::create_handle::<Context>(&raw mut canonical_handles, new_context_for_testing(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), context_object0));
+        let context_object1 = CanonicalHandles::create_handle::<Context>(
+            &raw mut canonical_handles,
+            new_context_for_testing(TestWithIsolate::i_isolate(this as *const TestWithIsolate), context_object0),
+        );
         Context::set_extension(
             context_object0.arrow().arrow().arrow(),
             slot_value0.deref_heap_object(),
@@ -2312,7 +1969,14 @@ impl JSContextSpecializationTestReduceJSStoreContextNoCell3Test {
             slot_value1.deref_heap_object(),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
-        rt::object!(t = ContextSpecializationTester::construct_with_handles(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::zone(this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>), just_move::<OuterContext>(OuterContext::with_context(context_object1, 0)), &raw mut canonical_handles));
+        rt::object!(
+            t = ContextSpecializationTester::construct_with_handles(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                just::<OuterContext>(OuterContext::with_context(context_object1, 0)),
+                &raw mut canonical_handles
+            )
+        );
         let start = TFGraph::new_node_2(
             ContextSpecializationTester::graph(t),
             CommonOperatorBuilder::start(ContextSpecializationTester::common(t), 2),
@@ -2412,73 +2076,21 @@ pub static JS_CONTEXT_SPECIALIZATION_TEST_REDUCE_JS_STORE_CONTEXT_NO_CELL3_TEST_
 
 pub unsafe fn start_js_context_specialization_test_reduce_js_store_context_no_cell3_test_test_info() {
     *JS_CONTEXT_SPECIALIZATION_TEST_REDUCE_JS_STORE_CONTEXT_NO_CELL3_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrJSContextSpecializationTestReduceJSStoreContextNoCell3Test);
-        <basic_string<i8>>::construct_with_s(
-            t.p(),
-            c"JSContextSpecializationTest".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
-        make_and_register_test_info(
-            t.live(),
-            c"ReduceJSStoreContextNoCell3".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/js-context-specialization-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    678,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_native_context_and_zone(),
-            SuiteApiResolver::<WithZoneMixin<WithInternalIsolateMixinTestWithContext>>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/js-context-specialization-unittest.cc".as_ptr(),
-                678,
-            ),
-            SuiteApiResolver::<WithZoneMixin<WithInternalIsolateMixinTestWithContext>>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/js-context-specialization-unittest.cc".as_ptr(),
-                678,
-            ),
-            UniquePtrJSContextSpecializationTestReduceJSStoreContextNoCell3Test::release({
-                *t_4.p() = make_unique::<
-                    TestFactoryImplVtable<JSContextSpecializationTestReduceJSStoreContextNoCell3Test>,
-                >(TestFactoryImplVtable::<
-                    JSContextSpecializationTestReduceJSStoreContextNoCell3Test,
-                >::new_js_context_specialization_test_reduce_js_store_context_no_cell3_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"JSContextSpecializationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ReduceJSStoreContextNoCell3".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/js-context-specialization-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 678)).0, get_type_id_test_with_native_context_and_zone(), SuiteApiResolver::<TestWithNativeContextAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/js-context-specialization-unittest.cc".as_ptr(), 678), SuiteApiResolver::<TestWithNativeContextAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/js-context-specialization-unittest.cc".as_ptr(), 678), UniquePtrJSContextSpecializationTestReduceJSStoreContextNoCell3Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<JSContextSpecializationTestReduceJSStoreContextNoCell3Test>, UniquePtrJSContextSpecializationTestReduceJSStoreContextNoCell3Test>(TestFactoryImpl::<JSContextSpecializationTestReduceJSStoreContextNoCell3Test>::new_js_context_specialization_test_reduce_js_store_context_no_cell3_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl JSContextSpecializationTestReduceJSStoreContextNoCell3Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::construct(
-            this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
-        );
+        TestWithNativeContextAndZone::construct(this as *mut TestWithNativeContextAndZone);
         *(this as *mut *const rt::Table) =
-            &raw const JS_CONTEXT_SPECIALIZATION_TEST_REDUCE_JS_STORE_CONTEXT_NO_CELL3_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(JS_CONTEXT_SPECIALIZATION_TEST_REDUCE_JS_STORE_CONTEXT_NO_CELL3_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::destroy(
-            this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
-        );
+        TestWithNativeContextAndZone::destroy(this as *mut TestWithNativeContextAndZone);
     }
 }
 
@@ -2516,12 +2128,18 @@ pub static JS_CONTEXT_SPECIALIZATION_TEST_REDUCE_JS_STORE_CONTEXT_NO_CELL3_TEST_
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSContextSpecializationTestSpecializeJSFunctionToConstant1Test {
-    pub base: WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
+    pub base: TestWithNativeContextAndZone,
 }
 
 impl JSContextSpecializationTestSpecializeJSFunctionToConstant1Test {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(t = FunctionTester::construct(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), c"(function() { var x = 1; function inc(a) { return a + x; } return inc; })()".as_ptr(), 0));
+        rt::local!(
+            t = FunctionTester::construct(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                c"(function() { var x = 1; function inc(a) { return a + x; } return inc; })()".as_ptr(),
+                0
+            )
+        );
         FunctionTester::check_call_f64(t, 1.0, 0.0, 0.0);
         FunctionTester::check_call_f64(t, 2.0, 1.0, 0.0);
         FunctionTester::check_call_f64(t, 2.1, 1.1, 0.0);
@@ -2533,48 +2151,41 @@ pub static JS_CONTEXT_SPECIALIZATION_TEST_SPECIALIZE_JS_FUNCTION_TO_CONSTANT1_TE
 
 pub unsafe fn start_js_context_specialization_test_specialize_js_function_to_constant1_test_test_info() {
     *JS_CONTEXT_SPECIALIZATION_TEST_SPECIALIZE_JS_FUNCTION_TO_CONSTANT1_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrJSContextSpecializationTestSpecializeJSFunctionToConstant1Test);
-        <basic_string<i8>>::construct_with_s(
-            t.p(),
-            c"JSContextSpecializationTest".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"JSContextSpecializationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"SpecializeJSFunction_ToConstant1".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/js-context-specialization-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    738,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/js-context-specialization-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                738,
+            ))
+            .0,
             get_type_id_test_with_native_context_and_zone(),
-            SuiteApiResolver::<WithZoneMixin<WithInternalIsolateMixinTestWithContext>>::get_set_up_case_or_suite(
+            SuiteApiResolver::<TestWithNativeContextAndZone>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/js-context-specialization-unittest.cc".as_ptr(),
                 738,
             ),
-            SuiteApiResolver::<WithZoneMixin<WithInternalIsolateMixinTestWithContext>>::get_tear_down_case_or_suite(
+            SuiteApiResolver::<TestWithNativeContextAndZone>::get_tear_down_case_or_suite(
                 c"../../test/unittests/compiler/js-context-specialization-unittest.cc".as_ptr(),
                 738,
             ),
-            UniquePtrJSContextSpecializationTestSpecializeJSFunctionToConstant1Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<JSContextSpecializationTestSpecializeJSFunctionToConstant1Test>>(TestFactoryImplVtable::<JSContextSpecializationTestSpecializeJSFunctionToConstant1Test>::new_js_context_specialization_test_specialize_js_function_to_constant1_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrJSContextSpecializationTestSpecializeJSFunctionToConstant1Test::release(
+                &mut rt::scoped(
+                    make_unique::<
+                        TestFactoryImpl<JSContextSpecializationTestSpecializeJSFunctionToConstant1Test>,
+                        UniquePtrJSContextSpecializationTestSpecializeJSFunctionToConstant1Test,
+                    >(TestFactoryImpl::<
+                        JSContextSpecializationTestSpecializeJSFunctionToConstant1Test,
+                    >::new_js_context_specialization_test_specialize_js_function_to_constant1_test(
+                    )),
+                )
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -2582,19 +2193,14 @@ pub unsafe fn start_js_context_specialization_test_specialize_js_function_to_con
 impl JSContextSpecializationTestSpecializeJSFunctionToConstant1Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::construct(
-            this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
-        );
+        TestWithNativeContextAndZone::construct(this as *mut TestWithNativeContextAndZone);
         *(this as *mut *const rt::Table) =
-            &raw const JS_CONTEXT_SPECIALIZATION_TEST_SPECIALIZE_JS_FUNCTION_TO_CONSTANT1_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(JS_CONTEXT_SPECIALIZATION_TEST_SPECIALIZE_JS_FUNCTION_TO_CONSTANT1_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::destroy(
-            this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
-        );
+        TestWithNativeContextAndZone::destroy(this as *mut TestWithNativeContextAndZone);
     }
 }
 
@@ -2632,12 +2238,12 @@ pub static JS_CONTEXT_SPECIALIZATION_TEST_SPECIALIZE_JS_FUNCTION_TO_CONSTANT1_TE
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSContextSpecializationTestSpecializeJSFunctionToConstant2Test {
-    pub base: WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
+    pub base: TestWithNativeContextAndZone,
 }
 
 impl JSContextSpecializationTestSpecializeJSFunctionToConstant2Test {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(t = FunctionTester::construct(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), c"(function() { var x = 1.5; var y = 2.25; var z = 3.75; function f(a) { return a - x + y - z; } return f; })()".as_ptr(), 0));
+        rt::local!(t = FunctionTester::construct(TestWithIsolate::i_isolate(this as *const TestWithIsolate), c"(function() { var x = 1.5; var y = 2.25; var z = 3.75; function f(a) { return a - x + y - z; } return f; })()".as_ptr(), 0));
         FunctionTester::check_call_f64(t, -3.0, 0.0, 0.0);
         FunctionTester::check_call_f64(t, -2.0, 1.0, 0.0);
         FunctionTester::check_call_f64(t, -1.9, 1.1, 0.0);
@@ -2649,48 +2255,41 @@ pub static JS_CONTEXT_SPECIALIZATION_TEST_SPECIALIZE_JS_FUNCTION_TO_CONSTANT2_TE
 
 pub unsafe fn start_js_context_specialization_test_specialize_js_function_to_constant2_test_test_info() {
     *JS_CONTEXT_SPECIALIZATION_TEST_SPECIALIZE_JS_FUNCTION_TO_CONSTANT2_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrJSContextSpecializationTestSpecializeJSFunctionToConstant2Test);
-        <basic_string<i8>>::construct_with_s(
-            t.p(),
-            c"JSContextSpecializationTest".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"JSContextSpecializationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"SpecializeJSFunction_ToConstant2".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/js-context-specialization-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    748,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/js-context-specialization-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                748,
+            ))
+            .0,
             get_type_id_test_with_native_context_and_zone(),
-            SuiteApiResolver::<WithZoneMixin<WithInternalIsolateMixinTestWithContext>>::get_set_up_case_or_suite(
+            SuiteApiResolver::<TestWithNativeContextAndZone>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/js-context-specialization-unittest.cc".as_ptr(),
                 748,
             ),
-            SuiteApiResolver::<WithZoneMixin<WithInternalIsolateMixinTestWithContext>>::get_tear_down_case_or_suite(
+            SuiteApiResolver::<TestWithNativeContextAndZone>::get_tear_down_case_or_suite(
                 c"../../test/unittests/compiler/js-context-specialization-unittest.cc".as_ptr(),
                 748,
             ),
-            UniquePtrJSContextSpecializationTestSpecializeJSFunctionToConstant2Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<JSContextSpecializationTestSpecializeJSFunctionToConstant2Test>>(TestFactoryImplVtable::<JSContextSpecializationTestSpecializeJSFunctionToConstant2Test>::new_js_context_specialization_test_specialize_js_function_to_constant2_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrJSContextSpecializationTestSpecializeJSFunctionToConstant2Test::release(
+                &mut rt::scoped(
+                    make_unique::<
+                        TestFactoryImpl<JSContextSpecializationTestSpecializeJSFunctionToConstant2Test>,
+                        UniquePtrJSContextSpecializationTestSpecializeJSFunctionToConstant2Test,
+                    >(TestFactoryImpl::<
+                        JSContextSpecializationTestSpecializeJSFunctionToConstant2Test,
+                    >::new_js_context_specialization_test_specialize_js_function_to_constant2_test(
+                    )),
+                )
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -2698,19 +2297,14 @@ pub unsafe fn start_js_context_specialization_test_specialize_js_function_to_con
 impl JSContextSpecializationTestSpecializeJSFunctionToConstant2Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::construct(
-            this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
-        );
+        TestWithNativeContextAndZone::construct(this as *mut TestWithNativeContextAndZone);
         *(this as *mut *const rt::Table) =
-            &raw const JS_CONTEXT_SPECIALIZATION_TEST_SPECIALIZE_JS_FUNCTION_TO_CONSTANT2_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(JS_CONTEXT_SPECIALIZATION_TEST_SPECIALIZE_JS_FUNCTION_TO_CONSTANT2_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::destroy(
-            this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
-        );
+        TestWithNativeContextAndZone::destroy(this as *mut TestWithNativeContextAndZone);
     }
 }
 
@@ -2748,12 +2342,12 @@ pub static JS_CONTEXT_SPECIALIZATION_TEST_SPECIALIZE_JS_FUNCTION_TO_CONSTANT2_TE
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSContextSpecializationTestSpecializeJSFunctionToConstant3Test {
-    pub base: WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
+    pub base: TestWithNativeContextAndZone,
 }
 
 impl JSContextSpecializationTestSpecializeJSFunctionToConstant3Test {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(t = FunctionTester::construct(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), c"(function() { var x = -11.5; function inc() { return (function(a) { return a + x; }); } return inc(); })()".as_ptr(), 0));
+        rt::local!(t = FunctionTester::construct(TestWithIsolate::i_isolate(this as *const TestWithIsolate), c"(function() { var x = -11.5; function inc() { return (function(a) { return a + x; }); } return inc(); })()".as_ptr(), 0));
         FunctionTester::check_call_f64(t, -11.5, 0.0, 0.0);
         FunctionTester::check_call_f64(t, -10.5, 1.0, 0.0);
         FunctionTester::check_call_f64(t, -10.4, 1.1, 0.0);
@@ -2765,48 +2359,41 @@ pub static JS_CONTEXT_SPECIALIZATION_TEST_SPECIALIZE_JS_FUNCTION_TO_CONSTANT3_TE
 
 pub unsafe fn start_js_context_specialization_test_specialize_js_function_to_constant3_test_test_info() {
     *JS_CONTEXT_SPECIALIZATION_TEST_SPECIALIZE_JS_FUNCTION_TO_CONSTANT3_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrJSContextSpecializationTestSpecializeJSFunctionToConstant3Test);
-        <basic_string<i8>>::construct_with_s(
-            t.p(),
-            c"JSContextSpecializationTest".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"JSContextSpecializationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"SpecializeJSFunction_ToConstant3".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/js-context-specialization-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    758,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/js-context-specialization-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                758,
+            ))
+            .0,
             get_type_id_test_with_native_context_and_zone(),
-            SuiteApiResolver::<WithZoneMixin<WithInternalIsolateMixinTestWithContext>>::get_set_up_case_or_suite(
+            SuiteApiResolver::<TestWithNativeContextAndZone>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/js-context-specialization-unittest.cc".as_ptr(),
                 758,
             ),
-            SuiteApiResolver::<WithZoneMixin<WithInternalIsolateMixinTestWithContext>>::get_tear_down_case_or_suite(
+            SuiteApiResolver::<TestWithNativeContextAndZone>::get_tear_down_case_or_suite(
                 c"../../test/unittests/compiler/js-context-specialization-unittest.cc".as_ptr(),
                 758,
             ),
-            UniquePtrJSContextSpecializationTestSpecializeJSFunctionToConstant3Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<JSContextSpecializationTestSpecializeJSFunctionToConstant3Test>>(TestFactoryImplVtable::<JSContextSpecializationTestSpecializeJSFunctionToConstant3Test>::new_js_context_specialization_test_specialize_js_function_to_constant3_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrJSContextSpecializationTestSpecializeJSFunctionToConstant3Test::release(
+                &mut rt::scoped(
+                    make_unique::<
+                        TestFactoryImpl<JSContextSpecializationTestSpecializeJSFunctionToConstant3Test>,
+                        UniquePtrJSContextSpecializationTestSpecializeJSFunctionToConstant3Test,
+                    >(TestFactoryImpl::<
+                        JSContextSpecializationTestSpecializeJSFunctionToConstant3Test,
+                    >::new_js_context_specialization_test_specialize_js_function_to_constant3_test(
+                    )),
+                )
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -2814,19 +2401,14 @@ pub unsafe fn start_js_context_specialization_test_specialize_js_function_to_con
 impl JSContextSpecializationTestSpecializeJSFunctionToConstant3Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::construct(
-            this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
-        );
+        TestWithNativeContextAndZone::construct(this as *mut TestWithNativeContextAndZone);
         *(this as *mut *const rt::Table) =
-            &raw const JS_CONTEXT_SPECIALIZATION_TEST_SPECIALIZE_JS_FUNCTION_TO_CONSTANT3_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(JS_CONTEXT_SPECIALIZATION_TEST_SPECIALIZE_JS_FUNCTION_TO_CONSTANT3_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::destroy(
-            this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
-        );
+        TestWithNativeContextAndZone::destroy(this as *mut TestWithNativeContextAndZone);
     }
 }
 
@@ -2864,13 +2446,19 @@ pub static JS_CONTEXT_SPECIALIZATION_TEST_SPECIALIZE_JS_FUNCTION_TO_CONSTANT3_TE
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSContextSpecializationTestSpecializeJSFunctionToConstantUninitTest {
-    pub base: WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
+    pub base: TestWithNativeContextAndZone,
 }
 
 impl JSContextSpecializationTestSpecializeJSFunctionToConstantUninitTest {
     pub unsafe fn test_body(this: *mut Self) {
         {
-            rt::local!(t = FunctionTester::construct(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), c"(function() { if (false) { var x = 1; } function inc(a) { return x; } return inc; })()".as_ptr(), 0)); // x is undefined!
+            rt::local!(
+                t = FunctionTester::construct(
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                    c"(function() { if (false) { var x = 1; } function inc(a) { return x; } return inc; })()".as_ptr(),
+                    0
+                )
+            ); // x is undefined!
             check!(
                 is_undefined_object(
                     FunctionTester::call_with_arg1::<Handle<Object>, Handle<Object>, Object, Object>(
@@ -2909,7 +2497,14 @@ impl JSContextSpecializationTestSpecializeJSFunctionToConstantUninitTest {
             );
         }
         {
-            rt::local!(t = FunctionTester::construct(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), c"(function() { if (false) { var x = 1; } function inc(a) { return a + x; } return inc; })()".as_ptr(), 0)); // x is undefined!
+            rt::local!(
+                t = FunctionTester::construct(
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                    c"(function() { if (false) { var x = 1; } function inc(a) { return a + x; } return inc; })()"
+                        .as_ptr(),
+                    0
+                )
+            ); // x is undefined!
             check!(
                 is_nan(
                     FunctionTester::call_with_arg1::<Handle<Object>, Handle<Object>, Object, Object>(
@@ -2956,68 +2551,21 @@ pub static JS_CONTEXT_SPECIALIZATION_TEST_SPECIALIZE_JS_FUNCTION_TO_CONSTANT_UNI
 
 pub unsafe fn start_js_context_specialization_test_specialize_js_function_to_constant_uninit_test_test_info() {
     *JS_CONTEXT_SPECIALIZATION_TEST_SPECIALIZE_JS_FUNCTION_TO_CONSTANT_UNINIT_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrJSContextSpecializationTestSpecializeJSFunctionToConstantUninitTest);
-        <basic_string<i8>>::construct_with_s(
-            t.p(),
-            c"JSContextSpecializationTest".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
-        make_and_register_test_info(
-            t.live(),
-            c"SpecializeJSFunction_ToConstant_uninit".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/js-context-specialization-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    769,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_native_context_and_zone(),
-            SuiteApiResolver::<WithZoneMixin<WithInternalIsolateMixinTestWithContext>>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/js-context-specialization-unittest.cc".as_ptr(),
-                769,
-            ),
-            SuiteApiResolver::<WithZoneMixin<WithInternalIsolateMixinTestWithContext>>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/js-context-specialization-unittest.cc".as_ptr(),
-                769,
-            ),
-            UniquePtrJSContextSpecializationTestSpecializeJSFunctionToConstantUninitTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<JSContextSpecializationTestSpecializeJSFunctionToConstantUninitTest>>(TestFactoryImplVtable::<JSContextSpecializationTestSpecializeJSFunctionToConstantUninitTest>::new_js_context_specialization_test_specialize_js_function_to_constant_uninit_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"JSContextSpecializationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SpecializeJSFunction_ToConstant_uninit".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/js-context-specialization-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 769)).0, get_type_id_test_with_native_context_and_zone(), SuiteApiResolver::<TestWithNativeContextAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/js-context-specialization-unittest.cc".as_ptr(), 769), SuiteApiResolver::<TestWithNativeContextAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/js-context-specialization-unittest.cc".as_ptr(), 769), UniquePtrJSContextSpecializationTestSpecializeJSFunctionToConstantUninitTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<JSContextSpecializationTestSpecializeJSFunctionToConstantUninitTest>, UniquePtrJSContextSpecializationTestSpecializeJSFunctionToConstantUninitTest>(TestFactoryImpl::<JSContextSpecializationTestSpecializeJSFunctionToConstantUninitTest>::new_js_context_specialization_test_specialize_js_function_to_constant_uninit_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl JSContextSpecializationTestSpecializeJSFunctionToConstantUninitTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::construct(
-            this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
-        );
+        TestWithNativeContextAndZone::construct(this as *mut TestWithNativeContextAndZone);
         *(this as *mut *const rt::Table) =
-            &raw const JS_CONTEXT_SPECIALIZATION_TEST_SPECIALIZE_JS_FUNCTION_TO_CONSTANT_UNINIT_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(JS_CONTEXT_SPECIALIZATION_TEST_SPECIALIZE_JS_FUNCTION_TO_CONSTANT_UNINIT_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::destroy(
-            this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
-        );
+        TestWithNativeContextAndZone::destroy(this as *mut TestWithNativeContextAndZone);
     }
 }
 

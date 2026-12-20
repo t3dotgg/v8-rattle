@@ -13,11 +13,10 @@
 //
 // From third_party/icu/source/i18n/unicode/measunit.h
 
-use crate::imports::destroy_24;
+use crate::imports::dispose_23;
 use crate::lib::third_party::icu::source::common::unicode::uobject::UObject;
 use crate::opaque::MeasureUnitImpl;
 
-/// *
 /// A unit such as length, mass, volume, currency, etc.  A unit is
 /// coupled with a numeric amount to produce a Measure.
 ///
@@ -39,7 +38,6 @@ pub struct MeasureUnit {
 }
 
 impl MeasureUnit {
-    /// *
     /// Inequality operator.  Return true if this object is not equal
     /// to the given object.
     /// @stable ICU 53
@@ -61,5 +59,5 @@ pub struct MeasureUnitVtable {
 
 impl rt::Destroy for MeasureUnit {
     #[inline(always)]
-    unsafe fn destroy(this: *mut MeasureUnit) { destroy_24(this) }
+    unsafe fn destroy(this: *mut MeasureUnit) { dispose_23(this) }
 }

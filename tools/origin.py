@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""origin.py [ARGUMENT OF build.py]...: builds from nothing, and shows what the programs were made from.
+"""origin.py [ARGUMENT OF build.py]...: builds from nothing, and shows what the programs were made from: `origin.py d8 --rattle .. --clang ..`
 
 It runs `build.py` with a new folder (out/origin, or --out) under strace, which writes down each file that any process of the build opens, and then says:
 
   ran        all programs that ran: the compilers, the system's, and what this build has made
   read       all files that they read, by place: this tree, Rattle, clang, Rust, C's headers, the system. Nothing else may be there
-  C and C++  what clang read of this tree, by library. V8 has no such file here: only third_party/, and what is ours for Linux (rt/native, natives.c)
+  C and C++  what clang read of this tree, by library: only third_party/, and what is ours for Linux (rt/native, natives.c). V8 has no such file here but the
+             headers of its API, for programs in C++ that use libv8.so, and the build doesn't read those
   builtins   that no file that was read has a piece of the builtins' machine code or of the snapshot in it: they are made here
   programs   for each one the origin of all that the C++ linker put into it, and that no library has a name of V8's C++
 
@@ -20,7 +21,9 @@ import build
 
 # C and C++ of others, and C and assembly that was written for this port.
 THEIRS = 'third_party/', 'buildtools/third_party/'
-OURS = 'rt/native/', 'natives.c', 'src/snapshot/embedded/embedded-empty.S', 'tools/profile/counters.c'
+OURS = 'rt/native/', 'natives.c', 'embed/for_cxx.c', 'src/snapshot/embedded/embedded-empty.S', 'tools/profile/counters.c'
+# For programs in C++ that use libv8.so: V8's headers as they are, and such programs. No program of this build reads them.
+FOR_EMBEDDERS = 'include/', 'gen/include/', 'third_party/wasm-api/', 'test/embed/'
 C = re.compile(r'\.(c|cc|cpp|cxx|h|hh|hpp|inc|S|s|asm|ipp|tcc)$')
 # The namespaces of V8's C++ as a mangled name begins with them, and how V8's own C functions are called.
 V8 = re.compile(r'_ZN[KVRO]*(2v8|5cppgc|10heap_base|12v8_inspector|11v8_inspector|8torque|4v8_)|_ZT[VISTC]N?(2v8|5cppgc|10heap_base|12v8_inspector)|v8_|Builtins_')
@@ -154,10 +157,11 @@ def show_c(here, of, read, tracked):
     libraries = collections.Counter('/'.join(it.split('/')[:2]) for it in names if it.startswith(THEIRS))
     table([('', 'files')] + sorted(libraries.items()) + [(it, 1) for it in names if it.startswith(OURS)])
     for it in names:
-        if not it.startswith((*THEIRS, *OURS)):
+        if not it.startswith((*THEIRS, *OURS)) or it.startswith(FOR_EMBEDDERS):
             problem(f'clang read {it}')
-    others = [it for it in tracked if C.search(it) and not it.startswith((*THEIRS, *OURS))]
-    print(f'\n  C and C++ anywhere else in this repository: {len(others)} files')
+    print(f'\n  For programs in C++ that use libv8.so, and not read: {sum(bool(C.search(it)) and it.startswith(FOR_EMBEDDERS) for it in tracked)} files')
+    others = [it for it in tracked if C.search(it) and not it.startswith((*THEIRS, *OURS, *FOR_EMBEDDERS))]
+    print(f'  C and C++ anywhere else in this repository: {len(others)} files')
     for it in others[:20]:
         problem(it)
     made = [os.path.relpath(it, here.out) for it in of['made by this build'] if it in by_clang and not it.endswith(('.o', '.a', '.rlib', '.rmeta'))]
@@ -257,8 +261,10 @@ def main():
     options = build.arguments(words)
     options.out = os.path.abspath(options.out or f'{source}/out/origin')
     if '--again' not in sys.argv:
+        if gone := build.missing(options) + ([] if shutil.which('strace') else ['strace']):
+            sys.exit(f'origin.py: this is missing: {", and ".join(gone)}. It takes the arguments of build.py')
         if os.path.exists(options.out) and os.listdir(options.out):
-            sys.exit(f'origin.py: {options.out} has something in it. It has to be a new folder, so that all in it is of this build')
+            sys.exit(f'origin.py: {options.out} has something in it, maybe of an earlier try. All in there has to be of this build: remove it, or name another one with --out')
         trace([sys.executable, f'{source}/build.py', *words, *([] if '--out' in words else ['--out', options.out])], f'{options.out}.trace')
         shutil.move(f'{options.out}.trace', f'{options.out}/trace')
     here = build.Build(options)

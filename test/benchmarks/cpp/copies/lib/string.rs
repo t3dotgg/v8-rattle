@@ -9,15 +9,15 @@
 //
 // From third_party/libc++/src/include/string
 
-use crate::lib::string::{CharTraitsI8, __concatenate_strings, basic_string};
-use crate::lib::string_view::basic_string_view;
+use crate::lib::string::{__concatenate_strings, string};
+use crate::lib::string_view::string_view;
 
 #[inline]
-pub unsafe fn add(ret: *mut basic_string<i8>, __lhs: i8, __rhs: *const basic_string<i8>) {
+pub unsafe fn add(ret: *mut string, __lhs: i8, __rhs: *const string) {
     __concatenate_strings(
         ret,
-        <basic_string<i8>>::get_allocator(__rhs),
-        basic_string_view::<i8, CharTraitsI8>::with_s(&raw const __lhs, 1),
-        <basic_string<i8>>::to_string_view(__rhs),
+        string::get_allocator(__rhs),
+        string_view::with_s(&raw const __lhs, 1),
+        string::to_string_view(__rhs),
     );
 }

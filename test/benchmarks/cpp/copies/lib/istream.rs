@@ -9,15 +9,15 @@
 //
 // From third_party/libc++/src/include/istream
 
-use crate::copies::lib::istream::{basic_istream, basic_istream_sentry};
+use crate::copies::lib::istream::{basic_istream_sentry, istream};
 use crate::imports::getloc;
-use crate::lib::ios::{basic_ios, ios_base};
+use crate::lib::ios::{ios, ios_base};
 use crate::lib::istream::__input_arithmetic;
 use crate::lib::iterator::istreambuf_iterator;
 use crate::lib::locale_dir::locale;
 use crate::test_::common::copies::lib::locale_dir::{num_get, use_facet};
 
-impl basic_istream {
+impl istream {
     pub unsafe fn shr(this: *mut Self, __n: *mut isize) -> *mut Self { __input_arithmetic::<isize>(this, __n) }
 
     pub unsafe fn shr_i32(this: *mut Self, __n: *mut i32) -> *mut Self {
@@ -25,19 +25,19 @@ impl basic_istream {
     }
 }
 
-pub unsafe fn __input_arithmetic_with_numeric_limits(__is: *mut basic_istream, __n: *mut i32) -> *mut basic_istream {
+pub unsafe fn __input_arithmetic_with_numeric_limits(__is: *mut istream, __n: *mut i32) -> *mut istream {
     let mut state = ios_base::GOODBIT;
     let s = basic_istream_sentry::new(__is, false);
     if basic_istream_sentry::to_bool(&raw const s) {
         let mut temp: isize = 0;
         {
             rt::temp!(t, locale);
-            getloc(t.p(), rt::virtual_base_const::<basic_istream, ios_base>(__is, -3));
+            getloc(t.p(), rt::virtual_base_const::<istream, ios_base>(__is, -3));
             num_get::get(
                 use_facet(t.live()),
                 istreambuf_iterator::from_istream(__is),
                 istreambuf_iterator::new(),
-                rt::virtual_base::<basic_istream, ios_base>(__is, -3),
+                rt::virtual_base::<istream, ios_base>(__is, -3),
                 &raw mut state,
                 &raw mut temp,
             );
@@ -51,7 +51,7 @@ pub unsafe fn __input_arithmetic_with_numeric_limits(__is: *mut basic_istream, _
         } else {
             *__n = temp as i32;
         }
-        basic_ios::setstate(rt::virtual_base::<basic_istream, basic_ios>(__is, -3), state);
+        ios::setstate(rt::virtual_base::<istream, ios>(__is, -3), state);
     }
     __is
 }

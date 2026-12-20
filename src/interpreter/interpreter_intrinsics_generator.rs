@@ -10,7 +10,7 @@ use crate::lib::source_location::source_location;
 use crate::src::base::logging::unreachable;
 use crate::src::base::macros::arraysize;
 use crate::src::builtins::builtins::Builtin;
-use crate::src::builtins::copies::lib::source_location::SOURCE_LOCATION_IMPL_312_VALUE;
+use crate::src::builtins::copies::lib::source_location::SOURCE_LOCATION_IMPL_311_VALUE;
 use crate::src::codegen::bailout_reason::AbortReason;
 use crate::src::codegen::code_stub_assembler::CodeStubAssembler;
 use crate::src::codegen::tnode::{
@@ -31,7 +31,7 @@ use crate::src::objects::objects::Object;
 use crate::src::objects::oddball::False;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::tagged::ReadOnly;
-use crate::src::objects::union::UnionObject;
+use crate::src::objects::union::UnionHeapObject;
 use crate::src::zone::zone::Zone;
 use rt::offset_of;
 
@@ -519,12 +519,12 @@ impl IntrinsicsGenerator {
             (*this).assembler as *mut CodeAssembler,
             TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_not_equal(
                 (*this).assembler as *mut CodeStubAssembler,
-                TNode::<UnionObject>::from_t_node_object(mode),
-                TNode::<UnionObject>::from_t_node_smi(CodeAssembler::smi_constant_resume_mode(
+                TNode::<UnionHeapObject>::from_t_node_object(mode),
+                TNode::<UnionHeapObject>::from_t_node_smi(CodeAssembler::smi_constant_resume_mode(
                     (*this).assembler as *mut CodeAssembler,
                     ResumeMode::NextTrySkipAlloc,
                 )),
-                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_312_VALUE.p() }),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_311_VALUE.p() }),
             )),
             allocate,
             GotoHint::None,

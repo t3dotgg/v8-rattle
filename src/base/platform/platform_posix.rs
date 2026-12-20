@@ -16,7 +16,7 @@ use crate::imports::{
 };
 use crate::include::v8_platform::SharedMemoryHandle;
 use crate::lib::math::isnan_f64;
-use crate::lib::optional::{NULLOPT, optional};
+use crate::lib::optional::{NULLOPT, PlatformSharedMemoryHandle, optional};
 use crate::lib::x86_64_linux_gnu::bits::confname::_SC_PAGESIZE;
 use crate::lib::x86_64_linux_gnu::bits::pthreadtypes::pthread_attr_t;
 use crate::lib::x86_64_linux_gnu::bits::resource::{PRIO_PROCESS, RUSAGE_SELF};
@@ -30,13 +30,12 @@ use crate::lib::x86_64_linux_gnu::bits::types::struct_rusage::rusage;
 use crate::lib::x86_64_linux_gnu::bits::types::struct_tm::tm;
 use crate::lib::x86_64_linux_gnu::sys::stat::fstat;
 use crate::src::base::abort_mode::{AbortMode, G_ABORT_MODE};
-use crate::src::base::lazy_instance::{LazyInstanceImplMutex, LeakyObject};
+use crate::src::base::lazy_instance::{LazyMutex, LeakyObject};
 use crate::src::base::logging::{
-    check, check_eq, cmp_eq_impl_i32_usize, cmp_eq_impl_void, cmp_ge_impl_i32_usize, cmp_ne_impl_void, fatal,
-    unreachable, v8_fatal,
+    check, check_eq, check_ge_4, cmp_eq_impl_i32_usize, cmp_eq_impl_void, cmp_ne_impl_void, unreachable, v8_fatal,
 };
 use crate::src::base::macros::{Use, aligned_address, round_up_usize, use_2};
-use crate::src::base::platform::mutex::{LockGuard, Mutex};
+use crate::src::base::platform::mutex::{Mutex, MutexGuard};
 use crate::src::base::platform::platform::{
     AddressSpaceReservation, FileMode, MemoryMappedFile, MemoryPermission, OS, PreventNonDefaultParameters, Stack,
     StackSlot, THREAD_VTABLE, Thread, ThreadOptions, ThreadPriority,
@@ -56,7 +55,7 @@ impl PosixTimezoneCache {
     #[inline]
     pub unsafe fn new() -> Self {
         let mut this = Self { base: TimezoneCache::new() };
-        this.base.vptr = &raw const POSIX_TIMEZONE_CACHE_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(POSIX_TIMEZONE_CACHE_VTABLE);
         this
     }
 
@@ -88,9 +87,7 @@ pub static POSIX_TIMEZONE_CACHE_VTABLE: rt::Const<(rt::VTable<PosixTimezoneCache
             local_timezone: |p0, p1| rt::pure_virtual(),
             daylight_savings_offset: PosixTimezoneCache::daylight_savings_offset,
             local_time_offset: |p0, p1, p2| rt::pure_virtual(),
-            clear: |p0, p1| unsafe {
-                PosixTimezoneCache::clear(p0, TimezoneCacheTimeZoneDetection::time_zone_detection(p1))
-            },
+            clear: |p0, p1| unsafe { PosixTimezoneCache::clear(p0, TimezoneCacheTimeZoneDetection::from_raw(p1)) },
             destroy: PosixTimezoneCache::destroy,
             delete: |p0| unsafe {
                 PosixTimezoneCache::destroy(p0);
@@ -105,7 +102,7 @@ pub static G_GC_FAKE_MMAP: rt::Global<*const i8> = rt::Global::new(std::ptr::nul
 
 pub unsafe fn get_platform_random_number_generator() -> *mut RandomNumberGenerator {
     if GET_PLATFORM_RANDOM_NUMBER_GENERATOR_OBJECT_GUARD.begin() {
-        LeakyObject::<RandomNumberGenerator>::construct_3(GET_PLATFORM_RANDOM_NUMBER_GENERATOR_OBJECT.p());
+        LeakyObject::<RandomNumberGenerator>::construct_2(GET_PLATFORM_RANDOM_NUMBER_GENERATOR_OBJECT.p());
         GET_PLATFORM_RANDOM_NUMBER_GENERATOR_OBJECT_GUARD.end();
     }
     LeakyObject::<RandomNumberGenerator>::get(GET_PLATFORM_RANDOM_NUMBER_GENERATOR_OBJECT.p())
@@ -116,7 +113,7 @@ pub static GET_PLATFORM_RANDOM_NUMBER_GENERATOR_OBJECT: rt::Global<LeakyObject<R
 
 pub static GET_PLATFORM_RANDOM_NUMBER_GENERATOR_OBJECT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static RNG_MUTEX: rt::Global<LazyInstanceImplMutex> = rt::Global::zeroed();
+pub static RNG_MUTEX: rt::Global<LazyMutex> = rt::Global::zeroed();
 
 pub const MMAP_FD_OFFSET: i32 = 0;
 
@@ -130,7 +127,7 @@ pub enum PageType {
 pub unsafe fn get_flags_for_memory_permission(
     access: MemoryPermission,
     page_type: PageType,
-    handle: optional<SharedMemoryHandle>,
+    handle: PlatformSharedMemoryHandle,
     fixed: bool,
 ) -> i32 {
     let mut flags: i32 = 0;
@@ -152,13 +149,13 @@ pub unsafe fn allocate(
     size: usize,
     access: MemoryPermission,
     page_type: PageType,
-    mut handle: optional<SharedMemoryHandle>,
+    mut handle: PlatformSharedMemoryHandle,
     fixed: bool,
 ) -> *mut rt::c_void {
     let prot = get_protection_from_memory_permission(access);
     let flags = get_flags_for_memory_permission(access, page_type, handle, fixed);
     let fd: i32 = if handle.base.base.base.base.base.has_value() {
-        (*optional::<SharedMemoryHandle>::arrow_mut_2(&raw mut handle)).get_platform_handle()
+        (*PlatformSharedMemoryHandle::arrow_mut_2(&raw mut handle)).get_platform_handle()
     } else {
         -1
     };
@@ -202,10 +199,9 @@ impl OS {
         rt::memset_inline(&raw mut ss as *mut rt::c_void, 0i32, size_of::<stack_t>());
         rt::memset_inline(&raw mut old_ss as *mut rt::c_void, 0i32, size_of::<stack_t>());
         if sigaltstack(std::ptr::null::<stack_t>(), &raw mut old_ss) == -1 {
-            fatal!(
+            v8_fatal(
                 c"sigaltstack failed with error %d: %s".as_ptr(),
-                *__errno_location(),
-                strerror(*__errno_location())
+                rt::va!(*__errno_location(), strerror(*__errno_location())),
             );
         }
         // If an alternative stack is already registered, there's nothing left to do.
@@ -215,8 +211,7 @@ impl OS {
         // The default alternative stack size of SIGSTKSZ can be too small (e.g.
         // 8192). For example the profiler signal handler requires a larger stack.
         let stack_size = (1024i32 * 1024) as usize;
-        let _cmp = cmp_ge_impl_i32_usize(stack_size, 8192);
-        rt::check!(_cmp, v8_fatal, c"kStackSize >= 8192");
+        check_ge_4!(stack_size, 8192, c"kStackSize >= 8192");
         // Allocate the alternative stack with guard regions on both sides to
         // ensure that we catch stack overflows (and similar issues) on that stack.
         let page_size = Self::allocate_page_size();
@@ -226,7 +221,7 @@ impl OS {
             allocation_size,
             page_size,
             MemoryPermission::NoAccess,
-            optional::<SharedMemoryHandle>::from_nullopt_t(NULLOPT),
+            PlatformSharedMemoryHandle::from_nullopt_t(NULLOPT),
         );
         let _cmp = cmp_ne_impl_void(ptr, std::ptr::null_mut::<rt::c_void>());
         rt::check!(_cmp, v8_fatal, c"ptr != nullptr");
@@ -239,10 +234,9 @@ impl OS {
         ss.ss_size = stack_size;
         ss.ss_flags = 0;
         if sigaltstack(&raw const ss, std::ptr::null_mut::<stack_t>()) == -1 {
-            fatal!(
+            v8_fatal(
                 c"sigaltstack failed with error %d: %s".as_ptr(),
-                *__errno_location(),
-                strerror(*__errno_location())
+                rt::va!(*__errno_location(), strerror(*__errno_location())),
             );
         }
     }
@@ -279,7 +273,7 @@ impl OS {
 
     pub unsafe fn set_random_mmap_seed(seed: isize) {
         if seed != 0 {
-            let _guard = rt::scoped(LockGuard::<Mutex>::new(LazyInstanceImplMutex::pointer::<8>(RNG_MUTEX.p())));
+            let _guard = rt::scoped(MutexGuard::new(LazyMutex::pointer::<8>(RNG_MUTEX.p())));
             RandomNumberGenerator::set_seed(get_platform_random_number_generator(), seed);
         }
     }
@@ -287,7 +281,7 @@ impl OS {
     pub unsafe fn get_random_mmap_addr() -> *mut rt::c_void {
         let mut raw_addr: usize = 0;
         {
-            let _guard = rt::scoped(LockGuard::<Mutex>::new(LazyInstanceImplMutex::pointer::<8>(RNG_MUTEX.p())));
+            let _guard = rt::scoped(MutexGuard::new(LazyMutex::pointer::<8>(RNG_MUTEX.p())));
             RandomNumberGenerator::next_bytes(
                 get_platform_random_number_generator(),
                 &raw mut raw_addr as *mut rt::c_void,
@@ -308,7 +302,7 @@ impl OS {
         size: usize,
         alignment: usize,
         access: MemoryPermission,
-        handle: optional<SharedMemoryHandle>,
+        handle: PlatformSharedMemoryHandle,
     ) -> *mut rt::c_void {
         let page_size = Self::allocate_page_size();
         hint = aligned_address(hint, alignment);
@@ -352,7 +346,7 @@ impl OS {
             size,
             access,
             PageType::Shared,
-            optional::<SharedMemoryHandle>::from_nullopt_t(NULLOPT),
+            PlatformSharedMemoryHandle::from_nullopt_t(NULLOPT),
             false,
         )
     }
@@ -439,7 +433,6 @@ impl OS {
     }
 
     /// See AIX version for details.
-    /// static
     pub unsafe fn decommit_pages(address: *mut rt::c_void, size: usize) -> bool {
         // From https://pubs.opengroup.org/onlinepubs/9699919799/functions/mmap.html:
         // "If a MAP_FIXED request is successful, then any previous mappings [...] for
@@ -467,7 +460,7 @@ impl OS {
         size: usize,
         alignment: usize,
         max_permission: MemoryPermission,
-        handle: optional<SharedMemoryHandle>,
+        handle: PlatformSharedMemoryHandle,
     ) -> optional<AddressSpaceReservation> {
         // On POSIX, address space reservations are backed by private memory mappings.
         let mut permission = MemoryPermission::NoAccess;
@@ -493,9 +486,8 @@ impl OS {
     // Darwin specific implementation in platform-darwin.cc.
 
     /// Helpers to create shared memory objects. Currently only used for testing.
-    /// static
     /// Need to disable CFI_ICALL due to the indirect call to memfd_create.
-    pub unsafe fn create_shared_memory_handle_for_testing(size: usize) -> optional<SharedMemoryHandle> {
+    pub unsafe fn create_shared_memory_handle_for_testing(size: usize) -> PlatformSharedMemoryHandle {
         // Use memfd_create if available, otherwise mkstemp.
         let memfd_create: Option<unsafe fn(*const i8, u32) -> i32> =
             rt::fn_from_address(dlsym(std::ptr::null_mut::<rt::c_void>(), c"memfd_create".as_ptr()) as usize);
@@ -511,10 +503,10 @@ impl OS {
             }
         }
         if fd == -1 {
-            return optional::from_nullopt_t(NULLOPT);
+            return PlatformSharedMemoryHandle::from_nullopt_t(NULLOPT);
         }
         check_eq!(0, ftruncate(fd, size as isize), c"0 == ftruncate(fd, size)");
-        optional::from_v(SharedMemoryHandle::from_platform_handle(fd))
+        PlatformSharedMemoryHandle::from_v(SharedMemoryHandle::from_platform_handle(fd))
     }
 
     pub unsafe fn destroy_shared_memory_handle(handle: SharedMemoryHandle) {
@@ -581,7 +573,7 @@ impl PosixMemoryMappedFile {
     #[inline]
     pub unsafe fn new(file: *mut IOFILE, memory: *mut rt::c_void, size: usize) -> Self {
         let mut this = Self { base: MemoryMappedFile::new(), file, memory, size };
-        this.base.vptr = &raw const POSIX_MEMORY_MAPPED_FILE_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(POSIX_MEMORY_MAPPED_FILE_VTABLE);
         this
     }
 
@@ -706,7 +698,6 @@ impl OS {
 
     // ----------------------------------------------------------------------------
     // POSIX date/time support.
-    //
 
     /// Returns the accumulated user time for thread. This routine
     /// can be used for profiling. The implementation should
@@ -758,7 +749,6 @@ impl OS {
 
     // ----------------------------------------------------------------------------
     // POSIX stdio support.
-    //
 
     pub unsafe fn f_open(path: *const i8, mode: *const i8) -> *mut IOFILE {
         let file = fopen(path, mode);
@@ -791,6 +781,7 @@ impl OS {
 pub static LOG_FILE_OPEN_MODE: rt::Const<*const i8> = rt::Const::new(c"w+".as_ptr());
 
 impl OS {
+    #[cfg(not(feature = "libv8.so"))]
     /// Print output to console. This is mostly used for debugging output.
     /// On platforms that has standard terminal output, the output
     /// should go to stdout.
@@ -802,6 +793,7 @@ impl OS {
 
     pub unsafe fn v_print(format: *const i8, args: *mut __va_list_tag) { vprintf(format, args); }
 
+    #[cfg(not(feature = "libv8.so"))]
     /// Print output to a file. This is mostly used for debugging output.
     pub unsafe fn f_print(out: *mut IOFILE, format: *const i8, va_: rt::Varargs) {
         let mut args = rt::room!([__va_list_tag; 1]);
@@ -813,6 +805,7 @@ impl OS {
         vfprintf(out, format, args);
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     /// Print error output to console. This is mostly used for error message
     /// output. On platforms that has standard terminal output, the output
     /// should go to stderr.
@@ -825,6 +818,7 @@ impl OS {
 
     pub unsafe fn v_print_error(format: *const i8, args: *mut __va_list_tag) { vfprintf(*stderr.p(), format, args); }
 
+    #[cfg(not(feature = "libv8.so"))]
     /// Safe formatting print. Ensures that str is always null-terminated.
     /// Returns the number of chars written, or -1 if output was truncated.
     pub unsafe fn sn_print_f(str_: *mut i8, length: usize, format: *const i8, va_: rt::Varargs) -> i32 {
@@ -849,7 +843,6 @@ impl OS {
 
     // ----------------------------------------------------------------------------
     // POSIX string support.
-    //
 
     pub unsafe fn str_n_cpy(dest: *mut i8, length: usize, src: *const i8, n: usize) { strncpy(dest, src, n); }
 }
@@ -857,7 +850,6 @@ impl OS {
 impl AddressSpaceReservation {
     // ----------------------------------------------------------------------------
     // POSIX Address space reservation support.
-    //
 
     pub unsafe fn create_sub_reservation(
         this: *mut Self,
@@ -939,7 +931,6 @@ impl AddressSpaceReservation {
 
 // ----------------------------------------------------------------------------
 // POSIX thread support.
-//
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -964,7 +955,7 @@ impl ThreadPlatformData {
 impl Thread {
     /// Create new thread.
     pub unsafe fn construct(this: *mut Self, options: *const ThreadOptions) {
-        (*this).vptr = &raw const THREAD_VTABLE.0.0.slots as *const rt::Table;
+        (*this).vptr = rt::table!(THREAD_VTABLE);
         let p = rt::operator_new(size_of::<ThreadPlatformData>()) as *mut ThreadPlatformData;
         ThreadPlatformData::construct(p);
         (*this).data = p;
@@ -979,7 +970,7 @@ impl Thread {
     }
 
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).vptr = &raw const THREAD_VTABLE.0.0.slots as *const rt::Table;
+        (*this).vptr = rt::table!(THREAD_VTABLE);
         if !(*this).data.is_null() {
             ThreadPlatformData::destroy((*this).data);
             rt::operator_delete((*this).data as *mut rt::c_void);
@@ -1002,7 +993,7 @@ pub unsafe fn thread_entry(arg: *mut rt::c_void) -> *mut rt::c_void {
     // we don't know which thread will run first (the original thread or the new
     // one).
     {
-        let _lock_guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*Thread::data(thread)).thread_creation_mutex));
+        let _lock_guard = rt::scoped(MutexGuard::new(&raw mut (*Thread::data(thread)).thread_creation_mutex));
     }
     set_thread_name(Thread::name(thread));
     match Thread::priority(thread) {
@@ -1024,7 +1015,7 @@ pub unsafe fn thread_entry(arg: *mut rt::c_void) -> *mut rt::c_void {
 impl Thread {
     pub unsafe fn set_name(this: *mut Self, name: *const i8) {
         strncpy(&raw mut (*this).name as *mut i8, name, size_of::<[i8; Self::MAX_THREAD_NAME_LENGTH as usize]>() - 1);
-        (*this).name[15] = 0;
+        (*this).name[size_of::<[i8; Self::MAX_THREAD_NAME_LENGTH as usize]>() - 1] = 0;
     }
 
     /// Start new thread by calling the Run() method on the new thread.
@@ -1044,7 +1035,7 @@ impl Thread {
             }
         }
         {
-            let _lock_guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*(*this).data).thread_creation_mutex));
+            let _lock_guard = rt::scoped(MutexGuard::new(&raw mut (*(*this).data).thread_creation_mutex));
             result = rt::pthread_create(
                 &raw mut (*(*this).data).thread,
                 attr as *const rt::c_void,
@@ -1147,3 +1138,9 @@ impl Stack {
     #[inline(never)]
     pub unsafe fn get_current_stack_position() -> StackSlot { StackSlot::new(rt::frame_address()) }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../../embed/src/base/platform/platform_posix.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

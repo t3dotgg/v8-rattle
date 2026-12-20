@@ -15,7 +15,9 @@
 //
 // From third_party/abseil-cpp/absl/types/internal/span.h
 
-use crate::include::v8_local_handle::Data;
+pub trait Data<T, U>: Sized {
+    unsafe fn data(this: T) -> U;
+}
 
 /// Wrappers for access to container data pointers.
 #[inline]

@@ -4,15 +4,12 @@
 //
 // From src/interpreter/bytecode-flags-and-tokens.cc, src/interpreter/bytecode-flags-and-tokens.h
 
-use crate::lib::ostream::{basic_ostream, print_str};
+use crate::lib::ostream::{ostream, print_str};
 use crate::src::ast::ast::Literal;
 use crate::src::ast::ast_value_factory::AstStringConstants;
-use crate::src::base::address_region::PrintOpcode;
-use crate::src::base::bit_field::{
-    BIT_FIELD_SHIFT_0, BIT_FIELD_SHIFT_1, BIT_FIELD_SHIFT_5, BitFieldBool0U8, BitFieldBool1U32, BitFieldBool1U8,
-    BitFieldBool5U8, BitFieldI32_0_5, BitFieldLanguageMode0U32, BitFieldLanguageMode0U8,
-};
+use crate::src::base::bit_field::{BIT_FIELD_SHIFT_0, BIT_FIELD_SHIFT_1, BIT_FIELD_SHIFT_5, BitField};
 use crate::src::common::globals::{LanguageMode, LookupHoistingMode};
+use crate::src::compiler::operator::PrintOpcode;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -55,8 +52,8 @@ pub enum LiteralFlag {
 impl LiteralFlag {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn literal_flag(number: u8) -> Self {
-        if !matches!(number, 0..=8) {
+    pub const fn from_raw(number: u8) -> Self {
+        if number > Self::Other as u8 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -78,8 +75,8 @@ pub struct ResolveEvalFlags {
 impl ResolveEvalFlags {
     #[inline]
     pub unsafe fn encode(language_mode: LanguageMode, private_name_lookup_skips_outer_class: bool) -> i32 {
-        (BitFieldLanguageMode0U32::encode_language_mode::<{ BIT_FIELD_SHIFT_0 }>(language_mode)
-            | BitFieldBool1U32::encode_bool::<{ BIT_FIELD_SHIFT_1 }>(private_name_lookup_skips_outer_class))
+        (<BitField<LanguageMode, 0, 1>>::encode::<{ BIT_FIELD_SHIFT_0 }>(language_mode)
+            | <BitField<bool, 1, 1>>::encode::<{ BIT_FIELD_SHIFT_1 }>(private_name_lookup_skips_outer_class))
             as i32
     }
 }
@@ -100,23 +97,23 @@ pub enum TryFinallyContinuationToken {
 
 impl CreateArrayLiteralFlags {
     pub unsafe fn encode(use_fast_shallow_clone: bool, runtime_flags: i32) -> u8 {
-        let mut result = BitFieldI32_0_5::encode_i32_0(runtime_flags);
-        result |= BitFieldBool5U8::encode::<{ BIT_FIELD_SHIFT_5 }>(use_fast_shallow_clone);
+        let mut result = BitField::<i32, 0, 5, u8>::encode(runtime_flags);
+        result |= BitField::<bool, 5, 1, u8>::encode::<{ BIT_FIELD_SHIFT_5 }>(use_fast_shallow_clone);
         result
     }
 }
 
 impl CreateObjectLiteralFlags {
     pub unsafe fn encode(runtime_flags: i32, fast_clone_supported: bool) -> u8 {
-        let mut result = BitFieldI32_0_5::encode_i32_0(runtime_flags);
-        result |= BitFieldBool5U8::encode::<{ BIT_FIELD_SHIFT_5 }>(fast_clone_supported);
+        let mut result = BitField::<i32, 0, 5, u8>::encode(runtime_flags);
+        result |= BitField::<bool, 5, 1, u8>::encode::<{ BIT_FIELD_SHIFT_5 }>(fast_clone_supported);
         result
     }
 }
 
 impl CreateClosureFlags {
     pub unsafe fn encode(is_function_scope: bool) -> u8 {
-        BitFieldBool0U8::encode::<{ BIT_FIELD_SHIFT_0 }>(is_function_scope)
+        BitField::<bool, 0, 1, u8>::encode::<{ BIT_FIELD_SHIFT_0 }>(is_function_scope)
     }
 }
 
@@ -146,7 +143,7 @@ impl TestTypeOfFlags {
 
     pub unsafe fn encode(literal_flag: LiteralFlag) -> u8 { literal_flag as u8 }
 
-    pub unsafe fn decode(raw_flag: u8) -> LiteralFlag { LiteralFlag::literal_flag(raw_flag) }
+    pub unsafe fn decode(raw_flag: u8) -> LiteralFlag { LiteralFlag::from_raw(raw_flag) }
 
     pub unsafe fn to_string(literal_flag: LiteralFlag) -> *const i8 {
         match literal_flag {
@@ -163,27 +160,24 @@ impl TestTypeOfFlags {
     }
 }
 
-pub unsafe fn print_literal_flag(os: *mut basic_ostream, type_: LiteralFlag) -> *mut basic_ostream {
+pub unsafe fn print_literal_flag(os: *mut ostream, type_: LiteralFlag) -> *mut ostream {
     print_str(os, TestTypeOfFlags::to_string(type_))
 }
 
-impl PrintOpcode<LiteralFlag> for *mut basic_ostream {
-    #[inline(always)]
-    unsafe fn print_opcode(os: Self, type_: LiteralFlag) -> Self { print_literal_flag(os, type_) }
-}
+rt::forward!(*mut ostream as PrintOpcode<LiteralFlag>: print_opcode(os: Self, type_: LiteralFlag) -> Self = print_literal_flag);
 
 impl StoreLookupSlotFlags {
     pub unsafe fn encode(language_mode: LanguageMode, lookup_hoisting_mode: LookupHoistingMode) -> u8 {
-        BitFieldLanguageMode0U8::encode_language_mode_0(language_mode)
-            | BitFieldBool1U8::encode::<{ BIT_FIELD_SHIFT_1 }>(!matches!(
+        BitField::<LanguageMode, 0, 1, u8>::encode(language_mode)
+            | BitField::<bool, 1, 1, u8>::encode::<{ BIT_FIELD_SHIFT_1 }>(!matches!(
                 lookup_hoisting_mode,
                 LookupHoistingMode::Normal
             ))
     }
 
-    pub unsafe fn get_language_mode(flags: u8) -> LanguageMode { BitFieldLanguageMode0U8::decode_language_mode(flags) }
+    pub unsafe fn get_language_mode(flags: u8) -> LanguageMode { BitField::<LanguageMode, 0, 1, u8>::decode(flags) }
 
     pub unsafe fn is_lookup_hoisting_mode(flags: u8) -> bool {
-        BitFieldBool1U8::decode_u8::<{ BitFieldBool1U8::MASK_BOOL }>(flags)
+        BitField::<bool, 1, 1, u8>::decode::<{ BitField::<bool, 1, 1, u8>::MASK_BOOL }>(flags)
     }
 }

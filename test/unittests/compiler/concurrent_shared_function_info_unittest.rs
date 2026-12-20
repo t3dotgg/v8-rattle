@@ -10,10 +10,10 @@ use crate::include::v8_function::Function;
 use crate::include::v8_local_handle::{Local, MaybeLocal};
 use crate::include::v8_value::Value;
 use crate::lib::memory::{
-    UniquePtrConcurrentSharedFunctionInfoTestTestConcurrentSharedFunctionInfoTest, UniquePtrTurbofanCompilationJob,
-    allocator, make_unique,
+    UniquePtrConcurrentSharedFunctionInfoTestTestConcurrentSharedFunctionInfoTest, allocator, default_delete,
+    make_unique, unique_ptr,
 };
-use crate::lib::string::basic_string;
+use crate::lib::string::string;
 use crate::src::api::api::Utils;
 use crate::src::base::logging::{check, v8_fatal};
 use crate::src::base::platform::platform::{PreventNonDefaultParameters, Stack, Thread, ThreadOptions};
@@ -49,14 +49,13 @@ use crate::src::utils::utils::BytecodeOffset;
 use crate::test_::common::flag_utils::FlagScope;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_test_with_native_context_and_zone;
 use crate::test_::unittests::test_utils::{
-    WithContextMixinVtable, WithInternalIsolateMixinTestWithContext,
-    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters, WithIsolateScopeMixinVtable, WithZoneMixin,
+    TestWithContext, TestWithIsolate, TestWithNativeContext, TestWithNativeContextAndZone,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
 
@@ -74,7 +73,7 @@ pub unsafe fn expect_shared_function_info_state(
     expected_state: SfiState,
 ) {
     let function_data =
-        SharedFunctionInfo::get_trusted_data_2(sfi.arrow(), IsolateForSandbox::new::<Isolate>(isolate)).base;
+        SharedFunctionInfo::get_trusted_data(sfi.arrow(), IsolateForSandbox::new::<Isolate>(isolate)).base;
     let script = SharedFunctionInfo::script_with_acquire_load_tag(sfi.arrow(), ACQUIRE_LOAD);
     match expected_state {
         SfiState::Compiled => {
@@ -149,7 +148,7 @@ impl BackgroundCompilationThread {
         job: *mut OptimizedCompilationJob,
     ) {
         Thread::construct(this as *mut Thread, &ThreadOptions::with_name(c"BackgroundCompilationThread".as_ptr(), 0));
-        (*this).base.vptr = &raw const BACKGROUND_COMPILATION_THREAD_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(BACKGROUND_COMPILATION_THREAD_VTABLE);
         (*this).isolate = isolate;
         (*this).sema_execute_start = sema_execute_start;
         (*this).sema_execute_complete = sema_execute_complete;
@@ -208,7 +207,7 @@ pub static BACKGROUND_COMPILATION_THREAD_VTABLE: rt::Const<(rt::VTable<Backgroun
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ConcurrentSharedFunctionInfoTestTestConcurrentSharedFunctionInfoTest {
-    pub base: WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
+    pub base: TestWithNativeContextAndZone,
 }
 
 impl ConcurrentSharedFunctionInfoTestTestConcurrentSharedFunctionInfoTest {
@@ -216,42 +215,18 @@ impl ConcurrentSharedFunctionInfoTestTestConcurrentSharedFunctionInfoTest {
         rt::object!(
             allow_natives_syntax = FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).allow_natives_syntax, true)
         );
-        let isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>);
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let source_code: *const i8 = c"function f(x, y) { return x + y; }\nfunction test(x) { return f(f(1, x), f(x, 1)); }\n%PrepareFunctionForOptimization(f);\n%PrepareFunctionForOptimization(test);\ntest(3);\ntest(-9);\n".as_ptr();
-        WithInternalIsolateMixinTestWithContext::run_js(
-            this as *mut WithInternalIsolateMixinTestWithContext,
-            source_code,
-        );
+        TestWithNativeContext::run_js(this as *mut TestWithNativeContext, source_code);
         // Get function "test"
         let function_test =
             Local::<Function>::cast(MaybeLocal::<Value>::to_local_checked(&mut v8_object::Object::get(
                 Local::<v8_object::Object>::arrow(&Context::global(Local::<Context>::arrow(
-                    &WithContextMixinVtable::<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >::v8_context(
-                        this as *const WithContextMixinVtable<
-                            WithIsolateScopeMixinVtable<
-                                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                            >,
-                        >,
-                    ),
+                    &TestWithContext::v8_context(this as *const TestWithContext),
                 ))),
-                WithContextMixinVtable::<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >::v8_context(
-                    this as *const WithContextMixinVtable<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >,
-                ),
-                Local::<Value>::from_local(WithIsolateScopeMixinVtable::<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >::new_string(
-                    this as *mut WithIsolateScopeMixinVtable<
-                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                    >,
-                    c"test".as_ptr(),
-                )),
+                TestWithContext::v8_context(this as *const TestWithContext),
+                Local::<Value>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"test".as_ptr())),
             )));
         let test = cast::<Handle<JSReceiver>, Handle<JSFunction>, JSFunction, JSReceiver>(Utils::open_handle_function(
             Local::<Function>::deref(&raw const function_test),
@@ -265,28 +240,11 @@ impl ConcurrentSharedFunctionInfoTestTestConcurrentSharedFunctionInfoTest {
         );
         // Get function "f"
         let function_f = Local::<Function>::cast(MaybeLocal::<Value>::to_local_checked(&mut v8_object::Object::get(
-            Local::<v8_object::Object>::arrow(&Context::global(Local::<Context>::arrow(&WithContextMixinVtable::<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >::v8_context(
-                this as *const WithContextMixinVtable<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >,
+            Local::<v8_object::Object>::arrow(&Context::global(Local::<Context>::arrow(&TestWithContext::v8_context(
+                this as *const TestWithContext,
             )))),
-            WithContextMixinVtable::<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >::v8_context(
-                this as *const WithContextMixinVtable<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >,
-            ),
-            Local::<Value>::from_local(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >::new_string(
-                this as *mut WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-                c"f".as_ptr(),
-            )),
+            TestWithContext::v8_context(this as *const TestWithContext),
+            Local::<Value>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"f".as_ptr())),
         )));
         let f = cast::<Handle<JSReceiver>, Handle<JSFunction>, JSFunction, JSReceiver>(Utils::open_handle_function(
             Local::<Function>::deref(&raw const function_f),
@@ -294,9 +252,7 @@ impl ConcurrentSharedFunctionInfoTestTestConcurrentSharedFunctionInfoTest {
         let f_sfi = Handle::<SharedFunctionInfo>::with_object(JSFunction::shared(f.arrow().arrow()), isolate);
         rt::object!(
             f_info = OptimizedCompilationInfo::construct_with_zone(
-                WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::zone(
-                    this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>
-                ),
+                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 isolate,
                 f_sfi,
                 f,
@@ -318,10 +274,7 @@ impl ConcurrentSharedFunctionInfoTestTestConcurrentSharedFunctionInfoTest {
             &raw mut compiled_scope_f,
         );
         expect_shared_function_info_state(isolate, test_sfi.deref(), SfiState::Compiled);
-        rt::scoped!(
-            UniquePtrTurbofanCompilationJob,
-            job = Pipeline::new_compilation_job(isolate, test, CodeKind::TURBOFAN_JS, true, BytecodeOffset::none())
-        );
+        rt::scoped!(unique_ptr<TurbofanCompilationJob, default_delete<TurbofanCompilationJob>>, job = Pipeline::new_compilation_job(isolate, test, CodeKind::TURBOFAN_JS, true, BytecodeOffset::none()));
         // Prepare job.
         {
             rt::object!(
@@ -390,68 +343,21 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrConcurrentSharedFunctionInfoTestTestConcurrentSharedFunctionInfoTest);
-        <basic_string<i8>>::construct_with_s(
-            t.p(),
-            c"ConcurrentSharedFunctionInfoTest".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
-        make_and_register_test_info(
-            t.live(),
-            c"TestConcurrentSharedFunctionInfo".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/concurrent-shared-function-info-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    93,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_native_context_and_zone(),
-            SuiteApiResolver::<WithZoneMixin<WithInternalIsolateMixinTestWithContext>>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/concurrent-shared-function-info-unittest.cc".as_ptr(),
-                93,
-            ),
-            SuiteApiResolver::<WithZoneMixin<WithInternalIsolateMixinTestWithContext>>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/concurrent-shared-function-info-unittest.cc".as_ptr(),
-                93,
-            ),
-            UniquePtrConcurrentSharedFunctionInfoTestTestConcurrentSharedFunctionInfoTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ConcurrentSharedFunctionInfoTestTestConcurrentSharedFunctionInfoTest>>(TestFactoryImplVtable::<ConcurrentSharedFunctionInfoTestTestConcurrentSharedFunctionInfoTest>::new_concurrent_shared_function_info_test_test_concurrent_shared_function_info_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ConcurrentSharedFunctionInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TestConcurrentSharedFunctionInfo".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/concurrent-shared-function-info-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 93)).0, get_type_id_test_with_native_context_and_zone(), SuiteApiResolver::<TestWithNativeContextAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/concurrent-shared-function-info-unittest.cc".as_ptr(), 93), SuiteApiResolver::<TestWithNativeContextAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/concurrent-shared-function-info-unittest.cc".as_ptr(), 93), UniquePtrConcurrentSharedFunctionInfoTestTestConcurrentSharedFunctionInfoTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ConcurrentSharedFunctionInfoTestTestConcurrentSharedFunctionInfoTest>, UniquePtrConcurrentSharedFunctionInfoTestTestConcurrentSharedFunctionInfoTest>(TestFactoryImpl::<ConcurrentSharedFunctionInfoTestTestConcurrentSharedFunctionInfoTest>::new_concurrent_shared_function_info_test_test_concurrent_shared_function_info_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl ConcurrentSharedFunctionInfoTestTestConcurrentSharedFunctionInfoTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::construct(
-            this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
-        );
+        TestWithNativeContextAndZone::construct(this as *mut TestWithNativeContextAndZone);
         *(this as *mut *const rt::Table) =
-            &raw const CONCURRENT_SHARED_FUNCTION_INFO_TEST_TEST_CONCURRENT_SHARED_FUNCTION_INFO_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(CONCURRENT_SHARED_FUNCTION_INFO_TEST_TEST_CONCURRENT_SHARED_FUNCTION_INFO_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::destroy(
-            this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
-        );
+        TestWithNativeContextAndZone::destroy(this as *mut TestWithNativeContextAndZone);
     }
 }
 

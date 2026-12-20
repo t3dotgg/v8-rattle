@@ -4,25 +4,24 @@
 //
 // From test/unittests/compiler/persistent-unittest.cc
 
-use crate::lib::map::{MapI32I32PairAllocator, __map_iterator, ne};
+use crate::lib::map::{MapI32I32Allocator, MapIteratorI32I32, ne};
 use crate::lib::memory::{UniquePtrPersistentMapTestRefTestTest, UniquePtrPersistentMapTestZipTest, allocator, make_unique};
 use crate::lib::set::SetI32Allocator;
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::basic_string_view;
-use crate::lib::tree::{TreeIteratorI32I32ValueType, TreeNodeI32I32, TreeNodeU32I32};
-use crate::lib::tuple::{get_0_3, get_1_2, get_2_2};
-use crate::lib::vector::{VectorI32MapAllocator, VectorI32PersistentMapAllocator};
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
+use crate::lib::tree::{TreeNodeI32I32ValueType, TreeNodeU32I32};
+use crate::lib::tuple::{get_mut_0, get_mut_1, get_mut_2_2};
+use crate::lib::vector::{VectorI32PersistentMap, vector};
 use crate::src::base::hashing::hash_value_usize;
 use crate::src::base::utils::random_number_generator::RandomNumberGenerator;
 use crate::src::compiler::persistent_map::{
-    PersistentMapDoubleIteratorBadHash, PersistentMapIteratorBadHash, PersistentMapIteratorI32I32,
-    PersistentMapZipIterableBadHash, PersistentMap_2,
+    DoubleIteratorI32, PersistentMapI32, PersistentMapIteratorI32, PersistentMapIteratorU32, ZipIterableI32,
 };
 use crate::src::zone::accounting_allocator::AccountingAllocator;
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::ZoneMapLess;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_persistent_map_test;
-use crate::test_::unittests::test_utils::WithDefaultPlatformMixinVtable;
+use crate::test_::unittests::test_utils::TestWithPlatform;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
@@ -32,7 +31,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{
     get_bool_assertion_failure_message, make_and_register_test_info,
@@ -46,20 +45,18 @@ pub unsafe fn small_big_distr(rand: *mut RandomNumberGenerator) -> i32 {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PersistentMapTest {
-    pub base: WithDefaultPlatformMixinVtable<Test>,
+    pub base: TestWithPlatform,
 }
 
 impl PersistentMapTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::construct(this as *mut WithDefaultPlatformMixinVtable<Test>);
-        (*this).base.base.vptr = &raw const PERSISTENT_MAP_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithPlatform::construct(this as *mut TestWithPlatform);
+        (*this).base.base.vptr = rt::table!(PERSISTENT_MAP_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::destroy(this as *mut WithDefaultPlatformMixinVtable<Test>);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithPlatform::destroy(this as *mut TestWithPlatform); }
 }
 
 #[repr(C)]
@@ -101,25 +98,35 @@ impl PersistentMapTestRefTestTest {
         rt::local!(rand = RandomNumberGenerator::construct_with_seed(92834738));
         rt::object!(allocator = AccountingAllocator::construct());
         rt::object!(zone = Zone::construct(allocator, c"TestBody".as_ptr()));
-        rt::scoped!(VectorI32PersistentMapAllocator, pers_maps = VectorI32PersistentMapAllocator::new());
-        VectorI32PersistentMapAllocator::emplace_back_zone(&raw mut pers_maps, zone);
-        rt::object!(ref_maps = VectorI32MapAllocator::construct(1));
+        rt::scoped!(VectorI32PersistentMap, pers_maps = VectorI32PersistentMap::new());
+        VectorI32PersistentMap::emplace_back_zone(&raw mut pers_maps, zone);
+        rt::scoped!(vector<MapI32I32Allocator, allocator<MapI32I32Allocator>>, ref_maps = vector::<MapI32I32Allocator, allocator<MapI32I32Allocator>>::with_n(1));
         for _ in 0..100000i32 {
             if RandomNumberGenerator::next_int_with_max(rand, 2) == 0 {
                 // Read value;
                 let key = small_big_distr(rand);
-                if MapI32I32PairAllocator::count_i32(VectorI32MapAllocator::index(ref_maps, 0), &raw const key) > 0 {
+                if MapI32I32Allocator::count_i32(
+                    vector::<MapI32I32Allocator, allocator<MapI32I32Allocator>>::index_mut(&raw mut ref_maps, 0),
+                    &raw const key,
+                ) > 0
+                {
                     {
                         let mut gtest_ar = rt::room!(AssertionResult);
                         EqHelper::compare::<i32, i32>(
                             &raw mut gtest_ar,
                             c"pers_maps[0].Get(key)".as_ptr(),
                             c"ref_maps[0][key]".as_ptr(),
-                            <PersistentMap_2<i32>>::get(
-                                VectorI32PersistentMapAllocator::index(&raw mut pers_maps, 0),
+                            <PersistentMapI32<i32>>::get(
+                                VectorI32PersistentMap::index_mut(&raw mut pers_maps, 0),
                                 &raw const key,
                             ),
-                            MapI32I32PairAllocator::index_5(VectorI32MapAllocator::index(ref_maps, 0), &raw const key),
+                            MapI32I32Allocator::index_copy(
+                                vector::<MapI32I32Allocator, allocator<MapI32I32Allocator>>::index_mut(
+                                    &raw mut ref_maps,
+                                    0,
+                                ),
+                                &raw const key,
+                            ),
                         );
                         let _gtest_ar = rt::guard(&raw mut gtest_ar);
                         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -147,8 +154,8 @@ impl PersistentMapTestRefTestTest {
                             &raw mut gtest_ar,
                             c"pers_maps[0].Get(key)".as_ptr(),
                             c"0".as_ptr(),
-                            <PersistentMap_2<i32>>::get(
-                                VectorI32PersistentMapAllocator::index(&raw mut pers_maps, 0),
+                            <PersistentMapI32<i32>>::get(
+                                VectorI32PersistentMap::index_mut(&raw mut pers_maps, 0),
                                 &raw const key,
                             ),
                             &0,
@@ -178,42 +185,51 @@ impl PersistentMapTestRefTestTest {
                 // Add value;
                 let key = small_big_distr(rand);
                 let value = small_big_distr(rand);
-                <PersistentMap_2<i32>>::set(VectorI32PersistentMapAllocator::index(&raw mut pers_maps, 0), key, value);
-                *MapI32I32PairAllocator::index_5(VectorI32MapAllocator::index(ref_maps, 0), &raw const key) = value;
+                <PersistentMapI32<i32>>::set(VectorI32PersistentMap::index_mut(&raw mut pers_maps, 0), key, value);
+                *MapI32I32Allocator::index_copy(
+                    vector::<MapI32I32Allocator, allocator<MapI32I32Allocator>>::index_mut(&raw mut ref_maps, 0),
+                    &raw const key,
+                ) = value;
             }
             if RandomNumberGenerator::next_int_with_max(rand, 1000) == 0 {
                 // Create empty map.
-                VectorI32PersistentMapAllocator::emplace_back_zone(&raw mut pers_maps, zone);
-                VectorI32MapAllocator::emplace_back_i32_map(ref_maps);
+                VectorI32PersistentMap::emplace_back_zone(&raw mut pers_maps, zone);
+                vector::<MapI32I32Allocator, allocator<MapI32I32Allocator>>::emplace_back_i32_map(&raw mut ref_maps);
             }
             if RandomNumberGenerator::next_int_with_max(rand, 100) == 0 {
                 // Copy and move around maps.
-                let num_maps = VectorI32PersistentMapAllocator::size(&raw const pers_maps) as i32;
+                let num_maps = VectorI32PersistentMap::size(&raw const pers_maps) as i32;
                 let source = RandomNumberGenerator::next_int_with_max(rand, num_maps.wrapping_sub(1)).wrapping_add(1);
                 let target = RandomNumberGenerator::next_int_with_max(rand, num_maps.wrapping_sub(1)).wrapping_add(1);
-                *VectorI32PersistentMapAllocator::index(&raw mut pers_maps, target as usize) =
-                    *VectorI32PersistentMapAllocator::index(&raw mut pers_maps, 0);
-                MapI32I32PairAllocator::assign_move(
-                    VectorI32MapAllocator::index(ref_maps, target as usize),
-                    VectorI32MapAllocator::index(ref_maps, 0),
+                *VectorI32PersistentMap::index_mut(&raw mut pers_maps, target as usize) =
+                    *VectorI32PersistentMap::index_mut(&raw mut pers_maps, 0);
+                MapI32I32Allocator::assign_move(
+                    vector::<MapI32I32Allocator, allocator<MapI32I32Allocator>>::index_mut(
+                        &raw mut ref_maps,
+                        target as usize,
+                    ),
+                    vector::<MapI32I32Allocator, allocator<MapI32I32Allocator>>::index_mut(&raw mut ref_maps, 0),
                 );
-                *VectorI32PersistentMapAllocator::index(&raw mut pers_maps, 0) =
-                    *VectorI32PersistentMapAllocator::index(&raw mut pers_maps, source as usize);
-                MapI32I32PairAllocator::assign::<()>(
-                    VectorI32MapAllocator::index(ref_maps, 0),
-                    VectorI32MapAllocator::index(ref_maps, source as usize),
+                *VectorI32PersistentMap::index_mut(&raw mut pers_maps, 0) =
+                    *VectorI32PersistentMap::index_mut(&raw mut pers_maps, source as usize);
+                MapI32I32Allocator::assign(
+                    vector::<MapI32I32Allocator, allocator<MapI32I32Allocator>>::index_mut(&raw mut ref_maps, 0),
+                    vector::<MapI32I32Allocator, allocator<MapI32I32Allocator>>::index_mut(
+                        &raw mut ref_maps,
+                        source as usize,
+                    ),
                 );
             }
         }
         let mut i: usize = 0;
-        while i < VectorI32PersistentMapAllocator::size(&raw const pers_maps) {
+        while i < VectorI32PersistentMap::size(&raw const pers_maps) {
             {
                 rt::object!(keys = SetI32Allocator::construct());
-                let range = VectorI32PersistentMapAllocator::index(&raw mut pers_maps, i);
-                let mut begin = <PersistentMap_2<i32>>::begin(range);
-                let end = <PersistentMap_2<i32>>::end(range);
-                while PersistentMapIteratorI32I32::ne(&raw const begin, &raw const end) {
-                    let pair = PersistentMapIteratorI32I32::deref_2(&raw const begin);
+                let range = VectorI32PersistentMap::index_mut(&raw mut pers_maps, i);
+                let mut begin = <PersistentMapI32<i32>>::begin(range);
+                let end = <PersistentMapI32<i32>>::end(range);
+                while PersistentMapIteratorI32::ne(&raw const begin, &raw const end) {
+                    let pair = PersistentMapIteratorI32::deref_2(&raw const begin);
                     {
                         let mut gtest_ar = rt::room!(AssertionResult);
                         EqHelper::compare::<usize, u32>(
@@ -242,15 +258,18 @@ impl PersistentMapTestRefTestTest {
                             return;
                         }
                     }
-                    SetI32Allocator::insert_4(keys, &raw const pair.first);
+                    SetI32Allocator::insert_copy_i32(keys, &raw const pair.first);
                     {
                         let mut gtest_ar = rt::room!(AssertionResult);
                         EqHelper::compare::<i32, i32>(
                             &raw mut gtest_ar,
                             c"ref_maps[i][pair.first]".as_ptr(),
                             c"pair.second".as_ptr(),
-                            MapI32I32PairAllocator::index_5(
-                                VectorI32MapAllocator::index(ref_maps, i),
+                            MapI32I32Allocator::index_copy(
+                                vector::<MapI32I32Allocator, allocator<MapI32I32Allocator>>::index_mut(
+                                    &raw mut ref_maps,
+                                    i,
+                                ),
                                 &raw const pair.first,
                             ),
                             &raw const pair.second,
@@ -274,15 +293,16 @@ impl PersistentMapTestRefTestTest {
                             return;
                         }
                     }
-                    PersistentMapIteratorI32I32::inc_i32(&raw mut begin);
+                    PersistentMapIteratorI32::inc(&raw mut begin);
                 }
-                let range_2 = VectorI32MapAllocator::index(ref_maps, i);
-                let mut begin_2 = MapI32I32PairAllocator::begin_2(range_2);
-                let end_2 = MapI32I32PairAllocator::end_2(range_2);
-                while ne::<i32, i32, TreeNodeI32I32>(begin_2, end_2) {
-                    let pair = *__map_iterator::<TreeIteratorI32I32ValueType>::deref(&raw const begin_2);
-                    let value = *<PersistentMap_2<i32>>::get(
-                        VectorI32PersistentMapAllocator::index(&raw mut pers_maps, i),
+                let range_2 =
+                    vector::<MapI32I32Allocator, allocator<MapI32I32Allocator>>::index_mut(&raw mut ref_maps, i);
+                let mut begin_2 = MapI32I32Allocator::begin_mut_2(range_2);
+                let end_2 = MapI32I32Allocator::end_mut_3(range_2);
+                while ne::<i32, i32, TreeNodeI32I32ValueType>(begin_2, end_2) {
+                    let pair = *MapIteratorI32I32::deref(&raw const begin_2);
+                    let value = *<PersistentMapI32<i32>>::get(
+                        VectorI32PersistentMap::index_mut(&raw mut pers_maps, i),
                         &raw const pair.first,
                     );
                     {
@@ -342,9 +362,9 @@ impl PersistentMapTestRefTestTest {
                                 return;
                             }
                         }
-                        SetI32Allocator::erase_k_2(keys, &raw const pair.first);
+                        SetI32Allocator::erase_k(keys, &raw const pair.first);
                     }
-                    __map_iterator::<TreeIteratorI32I32ValueType>::inc(&raw mut begin_2);
+                    MapIteratorI32I32::inc(&raw mut begin_2);
                 }
                 {
                     rt::scoped!(
@@ -357,20 +377,16 @@ impl PersistentMapTestRefTestTest {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t, Message);
-                            rt::temp!(t_2, basic_string<i8>);
+                            rt::temp!(t_2, string);
                             rt::temp!(t_3, AssertHelper);
                             Message::construct(t.p());
                             let a = t.live() as *const Message;
                             AssertHelper::construct_string_view(
                                 t_3.p(),
                                 TestPartResultType::FatalFailure,
-                                basic_string_view::<i8, CharTraitsI8> {
-                                    __data: c"../../test/unittests/compiler/persistent-unittest.cc".as_ptr(),
-                                    __size: 52,
-                                    _of: std::marker::PhantomData,
-                                },
+                                string_view::of(c"../../test/unittests/compiler/persistent-unittest.cc"),
                                 77,
-                                <basic_string<i8>>::to_string_view({
+                                string::to_string_view({
                                     get_bool_assertion_failure_message(
                                         t_2.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -396,31 +412,20 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrPersistentMapTestRefTestTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"PersistentMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"PersistentMapTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"RefTest".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/persistent-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    22,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/persistent-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                22,
+            ))
+            .0,
             get_type_id_persistent_map_test(),
             SuiteApiResolver::<PersistentMapTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/persistent-unittest.cc".as_ptr(),
@@ -430,12 +435,15 @@ pub unsafe fn start_test_info() {
                 c"../../test/unittests/compiler/persistent-unittest.cc".as_ptr(),
                 22,
             ),
-            UniquePtrPersistentMapTestRefTestTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<PersistentMapTestRefTestTest>>(
-                    TestFactoryImplVtable::<PersistentMapTestRefTestTest>::new_persistent_map_test_ref_test_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrPersistentMapTestRefTestTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<PersistentMapTestRefTestTest>,
+                    UniquePtrPersistentMapTestRefTestTest,
+                >(
+                    TestFactoryImpl::<PersistentMapTestRefTestTest>::new_persistent_map_test_ref_test_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -444,8 +452,7 @@ impl PersistentMapTestRefTestTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         PersistentMapTest::construct(this as *mut PersistentMapTest);
-        *(this as *mut *const rt::Table) =
-            &raw const PERSISTENT_MAP_TEST_REF_TEST_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(PERSISTENT_MAP_TEST_REF_TEST_TEST_VTABLE);
     }
 
     #[inline]
@@ -492,8 +499,8 @@ impl PersistentMapTestZipTest {
         rt::object!(allocator = AccountingAllocator::construct());
         rt::object!(zone = Zone::construct(allocator, c"TestBody".as_ptr()));
         // Provoke hash collisions to stress the iterator.
-        let mut a = PersistentMap_2::<u32, bad_hash>::new(zone, 0);
-        let mut b = PersistentMap_2::<u32, bad_hash>::new(zone, 0);
+        let mut a = PersistentMapI32::<u32, bad_hash>::new(zone, 0);
+        let mut b = PersistentMapI32::<u32, bad_hash>::new(zone, 0);
         let mut sum_a: u32 = 0;
         let mut sum_b: u32 = 0;
         for _ in 0..30000i32 {
@@ -501,27 +508,27 @@ impl PersistentMapTestZipTest {
             let value = small_big_distr(rand) as u32;
             if RandomNumberGenerator::next_bool(rand) {
                 sum_a = sum_a.wrapping_add(value);
-                PersistentMap_2::<u32, bad_hash>::set(
+                PersistentMapI32::<u32, bad_hash>::set(
                     &raw mut a,
                     key,
-                    (*PersistentMap_2::<u32, bad_hash>::get(&raw const a, &raw const key)).wrapping_add(value),
+                    (*PersistentMapI32::<u32, bad_hash>::get(&raw const a, &raw const key)).wrapping_add(value),
                 );
             } else {
                 sum_b = sum_b.wrapping_add(value);
-                PersistentMap_2::<u32, bad_hash>::set(
+                PersistentMapI32::<u32, bad_hash>::set(
                     &raw mut b,
                     key,
-                    (*PersistentMap_2::<u32, bad_hash>::get(&raw const b, &raw const key)).wrapping_add(value),
+                    (*PersistentMapI32::<u32, bad_hash>::get(&raw const b, &raw const key)).wrapping_add(value),
                 );
             }
         }
         let mut sum = sum_a.wrapping_add(sum_b);
-        let mut begin = PersistentMap_2::<u32, bad_hash>::begin(&raw const a);
-        let end = PersistentMap_2::<u32, bad_hash>::end(&raw const a);
-        while PersistentMapIteratorBadHash::ne(&raw const begin, &raw const end) {
-            let pair = PersistentMapIteratorBadHash::deref_2(&raw const begin);
+        let mut begin = PersistentMapI32::<u32, bad_hash>::begin(&raw const a);
+        let end = PersistentMapI32::<u32, bad_hash>::end(&raw const a);
+        while PersistentMapIteratorU32::ne(&raw const begin, &raw const end) {
+            let pair = PersistentMapIteratorU32::deref_2(&raw const begin);
             sum_a = sum_a.wrapping_sub(pair.second);
-            PersistentMapIteratorBadHash::inc_u32(&raw mut begin);
+            PersistentMapIteratorU32::inc(&raw mut begin);
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -545,12 +552,12 @@ impl PersistentMapTestZipTest {
                 return;
             }
         }
-        let mut begin_2 = PersistentMap_2::<u32, bad_hash>::begin(&raw const b);
-        let end_2 = PersistentMap_2::<u32, bad_hash>::end(&raw const b);
-        while PersistentMapIteratorBadHash::ne(&raw const begin_2, &raw const end_2) {
-            let pair = PersistentMapIteratorBadHash::deref_2(&raw const begin_2);
+        let mut begin_2 = PersistentMapI32::<u32, bad_hash>::begin(&raw const b);
+        let end_2 = PersistentMapI32::<u32, bad_hash>::end(&raw const b);
+        while PersistentMapIteratorU32::ne(&raw const begin_2, &raw const end_2) {
+            let pair = PersistentMapIteratorU32::deref_2(&raw const begin_2);
             sum_b = sum_b.wrapping_sub(pair.second);
-            PersistentMapIteratorBadHash::inc_u32(&raw mut begin_2);
+            PersistentMapIteratorU32::inc(&raw mut begin_2);
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -574,15 +581,14 @@ impl PersistentMapTestZipTest {
                 return;
             }
         }
-        let mut range = PersistentMap_2::<u32, bad_hash>::zip(&raw const a, &raw const b);
-        let mut begin_3 =
-            PersistentMapZipIterableBadHash::begin::<TreeNodeU32I32, ZoneMapLess<i32, u32>, ()>(&raw mut range);
-        let end_3 = PersistentMapZipIterableBadHash::end::<TreeNodeU32I32, ZoneMapLess<i32, u32>>(&raw mut range);
-        while PersistentMapDoubleIteratorBadHash::ne(&raw mut begin_3, &raw const end_3) {
-            let mut triple = PersistentMapDoubleIteratorBadHash::deref(&raw mut begin_3);
-            let key = *get_0_3::<i32, u32, u32>(&raw mut triple);
-            let value_a = *get_1_2::<i32, u32, u32>(&raw mut triple);
-            let value_b = *get_2_2::<i32, u32, u32>(&raw mut triple);
+        let mut range = PersistentMapI32::<u32, bad_hash>::zip(&raw const a, &raw const b);
+        let mut begin_3 = ZipIterableI32::begin::<TreeNodeU32I32, ZoneMapLess<i32, u32>, ()>(&raw mut range);
+        let end_3 = ZipIterableI32::end::<TreeNodeU32I32, ZoneMapLess<i32, u32>>(&raw mut range);
+        while DoubleIteratorI32::ne(&raw mut begin_3, &raw const end_3) {
+            let mut triple = DoubleIteratorI32::deref(&raw mut begin_3);
+            let key = *get_mut_0::<i32, u32, u32>(&raw mut triple);
+            let value_a = *get_mut_1::<i32, u32, u32>(&raw mut triple);
+            let value_b = *get_mut_2_2::<i32, u32, u32>(&raw mut triple);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 EqHelper::compare_u32(
@@ -590,7 +596,7 @@ impl PersistentMapTestZipTest {
                     c"value_a".as_ptr(),
                     c"a.Get(key)".as_ptr(),
                     &raw const value_a,
-                    PersistentMap_2::<u32, bad_hash>::get(&raw const a, &raw const key),
+                    PersistentMapI32::<u32, bad_hash>::get(&raw const a, &raw const key),
                 );
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -618,7 +624,7 @@ impl PersistentMapTestZipTest {
                     c"value_b".as_ptr(),
                     c"b.Get(key)".as_ptr(),
                     &raw const value_b,
-                    PersistentMap_2::<u32, bad_hash>::get(&raw const b, &raw const key),
+                    PersistentMapI32::<u32, bad_hash>::get(&raw const b, &raw const key),
                 );
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -641,7 +647,7 @@ impl PersistentMapTestZipTest {
             }
             sum = sum.wrapping_sub(value_a);
             sum = sum.wrapping_sub(value_b);
-            PersistentMapDoubleIteratorBadHash::inc::<()>(&raw mut begin_3);
+            DoubleIteratorI32::inc::<()>(&raw mut begin_3);
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -671,50 +677,41 @@ impl PersistentMapTestZipTest {
 pub static PERSISTENT_MAP_TEST_ZIP_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_persistent_map_test_zip_test_test_info() {
-    *PERSISTENT_MAP_TEST_ZIP_TEST_TEST_INFO.start() =
-        {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, UniquePtrPersistentMapTestZipTest);
-            <basic_string<i8>>::construct_with_s(t.p(), c"PersistentMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
-            make_and_register_test_info(
-                t.live(),
-                c"Zip".as_ptr(),
-                std::ptr::null::<i8>(),
-                std::ptr::null::<i8>(),
-                {
-                    CodeLocation::construct(
-                        t_2.p(),
-                        {
-                            <basic_string<i8>>::construct_with_s(
-                                t_3.p(),
-                                c"../../test/unittests/compiler/persistent-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_3.live()
-                        },
-                        81,
-                    );
-                    t_2.live()
-                },
-                get_type_id_persistent_map_test(),
-                SuiteApiResolver::<PersistentMapTest>::get_set_up_case_or_suite(
+    *PERSISTENT_MAP_TEST_ZIP_TEST_TEST_INFO.start() = {
+        make_and_register_test_info(
+            &mut rt::scoped(string::with_s(c"PersistentMapTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            c"Zip".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
                     c"../../test/unittests/compiler/persistent-unittest.cc".as_ptr(),
-                    81,
-                ),
-                SuiteApiResolver::<PersistentMapTest>::get_tear_down_case_or_suite(
-                    c"../../test/unittests/compiler/persistent-unittest.cc".as_ptr(),
-                    81,
-                ),
-                UniquePtrPersistentMapTestZipTest::release({
-                    *t_4.p() = make_unique::<TestFactoryImplVtable<PersistentMapTestZipTest>>(
-                        TestFactoryImplVtable::<PersistentMapTestZipTest>::new_persistent_map_test_zip_test(),
-                    );
-                    t_4.live()
-                }) as *mut TestFactoryBase,
-            )
-        };
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                81,
+            ))
+            .0,
+            get_type_id_persistent_map_test(),
+            SuiteApiResolver::<PersistentMapTest>::get_set_up_case_or_suite(
+                c"../../test/unittests/compiler/persistent-unittest.cc".as_ptr(),
+                81,
+            ),
+            SuiteApiResolver::<PersistentMapTest>::get_tear_down_case_or_suite(
+                c"../../test/unittests/compiler/persistent-unittest.cc".as_ptr(),
+                81,
+            ),
+            UniquePtrPersistentMapTestZipTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<PersistentMapTestZipTest>,
+                    UniquePtrPersistentMapTestZipTest,
+                >(
+                    TestFactoryImpl::<PersistentMapTestZipTest>::new_persistent_map_test_zip_test()
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
+        )
+    };
 }
 
 /// Provoke hash collisions to stress the iterator.
@@ -733,7 +730,7 @@ impl PersistentMapTestZipTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         PersistentMapTest::construct(this as *mut PersistentMapTest);
-        *(this as *mut *const rt::Table) = &raw const PERSISTENT_MAP_TEST_ZIP_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(PERSISTENT_MAP_TEST_ZIP_TEST_VTABLE);
     }
 
     #[inline]

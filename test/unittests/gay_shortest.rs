@@ -314593,6 +314593,6 @@ pub static SHORTEST_TEST_NUMBERS: rt::Const<[PrecomputedShortest; 100000]> = rt:
 ]);
 
 pub unsafe fn precomputed_shortest_representations() -> ConstVector<PrecomputedShortest> {
-    let number_elements = (size_of::<[PrecomputedShortest; 100000]>() / size_of::<PrecomputedShortest>()) as i32;
+    let number_elements = rt::len(SHORTEST_TEST_NUMBERS.p()) as i32;
     ConstVector::with_data(SHORTEST_TEST_NUMBERS.p() as *const PrecomputedShortest, number_elements as usize)
 }

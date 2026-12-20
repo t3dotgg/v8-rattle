@@ -5,11 +5,11 @@
 // From src/codegen/reglist-base.h
 
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::ostream::{basic_ostream, print_str};
+use crate::lib::ostream::{ostream, print_str};
 use crate::src::base::logging::check;
 use crate::src::codegen::register_base;
-use crate::src::codegen::register_base::RegisterBase;
-use crate::src::codegen::x64::register_x64::{New, Register, RegisterName, XMMRegister};
+use crate::src::codegen::register_base::{New, RegisterBase, RegisterName};
+use crate::src::codegen::x64::register_x64::{Register, XMMRegister};
 use crate::src::copies::base::bits::{count_leading_zeros_u16, count_population_u16, count_trailing_zeros_non_zero_u16};
 
 #[repr(C)]
@@ -144,10 +144,7 @@ impl RegListBase<Register> {
 
     #[inline]
     pub unsafe fn sub_register(self, reg: Register) -> Self {
-        self.sub(Self::from_initializer_list(initializer_list::<Register> {
-            __begin: &[reg] as *const [Register; 1] as *const Register,
-            __size: 1,
-        }))
+        self.sub(Self::from_initializer_list(initializer_list::of(&[reg])))
     }
 
     #[inline]
@@ -184,28 +181,13 @@ pub trait Set<RegisterT>: Sized {
     unsafe fn set(this: *mut Self, reg: RegisterT);
 }
 
-impl Set<Register> for RegListBase<Register> {
-    #[inline(always)]
-    unsafe fn set(this: *mut Self, reg: Register) { RegListBase::<Register>::set(this, reg) }
-}
-
-impl Set<XMMRegister> for RegListBase<XMMRegister> {
-    #[inline(always)]
-    unsafe fn set(this: *mut Self, reg: XMMRegister) { RegListBase::<XMMRegister>::set(this, reg) }
-}
+rt::forward!(RegListBase<Register> as Set<Register>: set(this: *mut Self, reg: Register) = RegListBase::<Register>::set);
+rt::forward!(RegListBase<XMMRegister> as Set<XMMRegister>: set(this: *mut Self, reg: XMMRegister) = RegListBase::<XMMRegister>::set);
+rt::forward!(RegListBase<Register> as Clear<Register>: clear(this: *mut Self, reg: Register) = RegListBase::<Register>::clear);
+rt::forward!(RegListBase<XMMRegister> as Clear<XMMRegister>: clear(this: *mut Self, reg: XMMRegister) = RegListBase::<XMMRegister>::clear);
 
 pub trait Clear<RegisterT>: Sized {
     unsafe fn clear(this: *mut Self, reg: RegisterT);
-}
-
-impl Clear<Register> for RegListBase<Register> {
-    #[inline(always)]
-    unsafe fn clear(this: *mut Self, reg: Register) { RegListBase::<Register>::clear(this, reg) }
-}
-
-impl Clear<XMMRegister> for RegListBase<XMMRegister> {
-    #[inline(always)]
-    unsafe fn clear(this: *mut Self, reg: XMMRegister) { RegListBase::<XMMRegister>::clear(this, reg) }
 }
 
 #[repr(C)]
@@ -275,10 +257,7 @@ impl<RegisterT: Copy> RegListBaseReverseIterator<RegisterT> {
 }
 
 #[inline]
-pub unsafe fn print_register<RegisterT: Copy>(
-    os: *mut basic_ostream,
-    mut reglist: RegListBase<RegisterT>,
-) -> *mut basic_ostream
+pub unsafe fn print_register<RegisterT: Copy>(os: *mut ostream, mut reglist: RegListBase<RegisterT>) -> *mut ostream
 where
     RegisterT: New + RegisterName,
     RegListBase<RegisterT>: Clear<RegisterT>,

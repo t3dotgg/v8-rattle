@@ -15,14 +15,14 @@
 // From third_party/abseil-cpp/absl/strings/internal/cord_internal.h
 
 use crate::imports::increment_overflow;
-use crate::lib::atomic::{AtomicBaseTrue, AtomicI32, MEMORY_ORDER_RELAXED};
+use crate::lib::atomic::{AtomicBaseTrue, MEMORY_ORDER_RELAXED, atomic};
 
 /// Compact class for tracking the reference count and state flags for CordRep
 /// instances.  Data is stored in an atomic int32_t for compactness and speed.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RefcountAndFlags {
-    pub count: AtomicI32,
+    pub count: atomic<i32, AtomicBaseTrue<i32>>,
 }
 
 /// We reserve the bottom bit for flag.

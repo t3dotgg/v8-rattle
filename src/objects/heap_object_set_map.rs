@@ -16,7 +16,7 @@ use crate::src::objects::map::Map;
 use crate::src::objects::map_word::MapWord;
 use crate::src::objects::objects::WriteBarrierMode;
 use crate::src::objects::primitive_heap_object::PrimitiveHeapObject;
-use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedMapReadOnly};
+use crate::src::objects::tagged::{ReadOnly, Tagged, TaggedHeapObject, TaggedReadOnly};
 use crate::src::objects::tagged_field::{TaggedField, TaggedMember};
 use crate::src::roots::roots::ReadOnlyRoots;
 
@@ -140,6 +140,10 @@ impl HeapObject {
     }
 }
 
+pub trait SetMapWord<T>: Sized {
+    unsafe fn set_map_word(this: *mut HeapObject, map: Tagged<Map>, p2: T);
+}
+
 impl AllocationWitness {
     #[inline]
     pub unsafe fn write_barrier_mode_for_allocation(
@@ -175,7 +179,7 @@ impl AllocationWitness {
 
 impl HeapObject {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, map: TaggedMapReadOnly) {
+    pub unsafe fn construct(this: *mut Self, map: TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>) {
         (*this).map = <TaggedMember<Map>>::new();
         Self::set_map_after_allocation::<Isolate>(
             this,
@@ -199,7 +203,7 @@ impl HeapObject {
 
 impl PrimitiveHeapObject {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, map: TaggedMapReadOnly) {
+    pub unsafe fn construct(this: *mut Self, map: TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>) {
         HeapObject::construct(this as *mut HeapObject, map);
     }
 }
@@ -214,13 +218,7 @@ impl HeapObject {
     pub unsafe fn map_slot(this: *const Self) -> CompressedObjectSlot {
         CompressedObjectSlot::new(<TaggedField<MapWord>>::address(TaggedHeapObject::from_heap_object(this), 0))
     }
-}
 
-pub trait SetMapWord<T>: Sized {
-    unsafe fn set_map_word(this: *mut HeapObject, map: Tagged<Map>, p2: T);
-}
-
-impl HeapObject {
     #[inline]
     pub unsafe fn set_map_word(this: *mut Self, map: Tagged<Map>, p2: RelaxedStoreTag) {
         <TaggedField<MapWord>>::relaxed_store_map_word(
@@ -230,12 +228,7 @@ impl HeapObject {
     }
 }
 
-impl SetMapWord<RelaxedStoreTag> for HeapObject {
-    #[inline(always)]
-    unsafe fn set_map_word(this: *mut Self, map: Tagged<Map>, p2: RelaxedStoreTag) {
-        HeapObject::set_map_word(this, map, p2)
-    }
-}
+rt::forward!(HeapObject as SetMapWord<RelaxedStoreTag>: set_map_word(this: *mut Self, map: Tagged<Map>, p2: RelaxedStoreTag) = Self::set_map_word);
 
 impl HeapObject {
     #[inline]
@@ -255,12 +248,7 @@ impl HeapObject {
     }
 }
 
-impl SetMapWord<ReleaseStoreTag> for HeapObject {
-    #[inline(always)]
-    unsafe fn set_map_word(this: *mut Self, map: Tagged<Map>, p2: ReleaseStoreTag) {
-        HeapObject::set_map_word_release_store_tag(this, map, p2)
-    }
-}
+rt::forward!(HeapObject as SetMapWord<ReleaseStoreTag>: set_map_word(this: *mut Self, map: Tagged<Map>, p2: ReleaseStoreTag) = Self::set_map_word_release_store_tag);
 
 impl HeapObject {
     /// Compare-and-swaps map word using relaxed store, returns true if the map

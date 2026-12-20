@@ -26,8 +26,8 @@ impl DstRangeRelationToSrcRangeImpl<i32, f32> {
     #[inline]
     pub unsafe fn check(value: f32) -> RangeCheck {
         RangeCheck::new(
-            value >= NarrowingRange::<i32, f32>::lowest_2::<{ NarrowingRange::<i32, f32>::SHIFT }>() as f32,
-            value <= NarrowingRange::<i32, f32>::max_2::<{ NarrowingRange::<i32, f32>::SHIFT }>() as f32,
+            value >= NarrowingRange::<i32, f32>::lowest::<{ NarrowingRange::<i32, f32>::SHIFT }>() as f32,
+            value <= NarrowingRange::<i32, f32>::max::<{ NarrowingRange::<i32, f32>::SHIFT }>() as f32,
         )
     }
 }
@@ -40,11 +40,11 @@ impl DstRangeRelationToSrcRangeImplUnsigned<u32, f32> {
         let ge_zero = value > -1.0;
         RangeCheck::new(
             ge_zero
-                && (NarrowingRange::<u32, f32>::lowest_6::<{ NarrowingRange::<u32, f32>::SHIFT }>() == 0
+                && (NarrowingRange::<u32, f32>::lowest::<{ NarrowingRange::<u32, f32>::SHIFT }>() == 0
                     || rt::f32_to_u32(value)
-                        >= NarrowingRange::<u32, f32>::lowest_6::<{ NarrowingRange::<u32, f32>::SHIFT }>()),
-            f32::MAX <= NarrowingRange::<u32, f32>::max_6::<{ NarrowingRange::<u32, f32>::SHIFT }>() as f32
-                || value <= NarrowingRange::<u32, f32>::max_6::<{ NarrowingRange::<u32, f32>::SHIFT }>() as f32,
+                        >= NarrowingRange::<u32, f32>::lowest::<{ NarrowingRange::<u32, f32>::SHIFT }>()),
+            f32::MAX <= NarrowingRange::<u32, f32>::max::<{ NarrowingRange::<u32, f32>::SHIFT }>() as f32
+                || value <= NarrowingRange::<u32, f32>::max::<{ NarrowingRange::<u32, f32>::SHIFT }>() as f32,
         )
     }
 }

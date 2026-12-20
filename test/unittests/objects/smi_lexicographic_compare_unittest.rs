@@ -6,27 +6,22 @@
 
 use crate::lib::algorithm::lexicographical_compare;
 use crate::lib::iterator::__wrap_iter;
-use crate::lib::memory::{
-    AllocatorSmi, UniquePtrSmiLexicographicCompareTestTestSmiLexicographicCompareTest, allocator, make_unique,
-};
+use crate::lib::memory::{UniquePtrSmiLexicographicCompareTestTestSmiLexicographicCompareTest, allocator, make_unique};
 use crate::lib::set::SetSmi;
-use crate::lib::string::basic_string;
-use crate::lib::tree::{TreeConstIteratorSmi, __tree_node, ne_tree_const_iterator};
+use crate::lib::string::string;
+use crate::lib::tree::{__tree_const_iterator, __tree_node, ne_tree_const_iterator};
 use crate::src::base::logging::check;
 use crate::src::execution::isolate::Isolate;
 use crate::src::handles::handles::HandleScope;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::tagged::TaggedSmi;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_test_with_isolate_with_internal_isolate_mixin;
-use crate::test_::unittests::test_utils::{
-    WithInternalIsolateMixin, WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-    WithIsolateScopeMixinVtable,
-};
+use crate::test_::unittests::test_utils::{InternalTestWithIsolate, TestWithIsolate};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolverTestWithIsolate, TestFactoryBase, TestFactoryImplVtable,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
 use crate::third_party::libc__::src::src::string::to_string;
@@ -35,31 +30,25 @@ pub unsafe fn add_signed(smis: *mut SetSmi, x: isize) {
     if !Smi::is_valid::<isize>(x) {
         return;
     }
-    SetSmi::insert_move_move_2::<__tree_node<TaggedSmi, TaggedSmi>, (), (), AllocatorSmi>(
-        smis,
-        &mut Smi::from_int(x as i32),
-    );
-    SetSmi::insert_move_move_2::<__tree_node<TaggedSmi, TaggedSmi>, (), (), AllocatorSmi>(
-        smis,
-        &mut Smi::from_int(x.wrapping_neg() as i32),
-    );
+    SetSmi::insert_smi(smis, &mut Smi::from_int(x as i32));
+    SetSmi::insert_smi(smis, &mut Smi::from_int(x.wrapping_neg() as i32));
 }
 
 /// Uses std::lexicographical_compare twice to convert the result to -1, 0 or 1.
 pub unsafe fn expected_compare_result(a: TaggedSmi, b: TaggedSmi) -> i32 {
-    rt::object!(basic_string<i8>, str_a = to_string(a.value()));
-    rt::object!(basic_string<i8>, str_b = to_string(b.value()));
+    rt::object!(string, str_a = to_string(a.value()));
+    rt::object!(string, str_b = to_string(b.value()));
     let expected_a_lt_b = lexicographical_compare::<__wrap_iter<*mut i8>>(
-        <basic_string<i8>>::begin(str_a),
-        <basic_string<i8>>::end(str_a),
-        <basic_string<i8>>::begin(str_b),
-        <basic_string<i8>>::end(str_b),
+        string::begin_mut(str_a),
+        string::end_mut(str_a),
+        string::begin_mut(str_b),
+        string::end_mut(str_b),
     );
     let expected_b_lt_a = lexicographical_compare::<__wrap_iter<*mut i8>>(
-        <basic_string<i8>>::begin(str_b),
-        <basic_string<i8>>::end(str_b),
-        <basic_string<i8>>::begin(str_a),
-        <basic_string<i8>>::end(str_a),
+        string::begin_mut(str_b),
+        string::end_mut(str_b),
+        string::begin_mut(str_a),
+        string::end_mut(str_a),
     );
     if !expected_a_lt_b && !expected_b_lt_a {
         0
@@ -80,14 +69,12 @@ pub unsafe fn test_lexicographic_compare(isolate: *mut Isolate, a: TaggedSmi, b:
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SmiLexicographicCompareTestTestSmiLexicographicCompareTest {
-    pub base: WithInternalIsolateMixin<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: InternalTestWithIsolate,
 }
 
 impl SmiLexicographicCompareTestTestSmiLexicographicCompareTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>);
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let _scope = rt::scoped(HandleScope::new(isolate));
         rt::object!(smis = SetSmi::construct());
         let mut xb: isize = 1;
@@ -112,18 +99,22 @@ impl SmiLexicographicCompareTestTestSmiLexicographicCompareTest {
             }
             yb = yb.wrapping_mul(2);
         }
-        let mut begin = SetSmi::begin(smis);
-        let end = SetSmi::end(smis);
+        let mut begin = SetSmi::begin_mut(smis);
+        let end = SetSmi::end_mut(smis);
         while ne_tree_const_iterator::<TaggedSmi, __tree_node<TaggedSmi, TaggedSmi>>(begin, end) {
-            let a = *TreeConstIteratorSmi::deref::<TaggedSmi>(&raw const begin);
-            let mut begin_2 = SetSmi::begin(smis);
-            let end_2 = SetSmi::end(smis);
+            let a = *__tree_const_iterator::<TaggedSmi, *mut __tree_node<TaggedSmi, TaggedSmi>>::deref::<TaggedSmi>(
+                &raw const begin,
+            );
+            let mut begin_2 = SetSmi::begin_mut(smis);
+            let end_2 = SetSmi::end_mut(smis);
             while ne_tree_const_iterator::<TaggedSmi, __tree_node<TaggedSmi, TaggedSmi>>(begin_2, end_2) {
-                let b = *TreeConstIteratorSmi::deref::<TaggedSmi>(&raw const begin_2);
+                let b = *__tree_const_iterator::<TaggedSmi, *mut __tree_node<TaggedSmi, TaggedSmi>>::deref::<TaggedSmi>(
+                    &raw const begin_2,
+                );
                 check!(test_lexicographic_compare(isolate, a, b), c"TestLexicographicCompare(isolate, a, b)");
-                TreeConstIteratorSmi::inc(&raw mut begin_2);
+                __tree_const_iterator::<TaggedSmi, *mut __tree_node<TaggedSmi, TaggedSmi>>::inc(&raw mut begin_2);
             }
-            TreeConstIteratorSmi::inc(&raw mut begin);
+            __tree_const_iterator::<TaggedSmi, *mut __tree_node<TaggedSmi, TaggedSmi>>::inc(&raw mut begin);
         }
     }
 }
@@ -132,80 +123,24 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrSmiLexicographicCompareTestTestSmiLexicographicCompareTest);
-        <basic_string<i8>>::construct_with_s(
-            t.p(),
-            c"SmiLexicographicCompareTest".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
-        make_and_register_test_info(
-            t.live(),
-            c"TestSmiLexicographicCompare".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/objects/smi-lexicographic-compare-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    55,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_isolate_with_internal_isolate_mixin(),
-            SuiteApiResolverTestWithIsolate::get_set_up_case_or_suite(
-                c"../../test/unittests/objects/smi-lexicographic-compare-unittest.cc".as_ptr(),
-                55,
-            ),
-            SuiteApiResolverTestWithIsolate::get_tear_down_case_or_suite(
-                c"../../test/unittests/objects/smi-lexicographic-compare-unittest.cc".as_ptr(),
-                55,
-            ),
-            UniquePtrSmiLexicographicCompareTestTestSmiLexicographicCompareTest::release({
-                *t_4.p() = make_unique::<
-                    TestFactoryImplVtable<SmiLexicographicCompareTestTestSmiLexicographicCompareTest>,
-                >(TestFactoryImplVtable::<
-                    SmiLexicographicCompareTestTestSmiLexicographicCompareTest,
-                >::new_smi_lexicographic_compare_test_test_smi_lexicographic_compare_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SmiLexicographicCompareTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TestSmiLexicographicCompare".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/objects/smi-lexicographic-compare-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 55)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/objects/smi-lexicographic-compare-unittest.cc".as_ptr(), 55), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/objects/smi-lexicographic-compare-unittest.cc".as_ptr(), 55), UniquePtrSmiLexicographicCompareTestTestSmiLexicographicCompareTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SmiLexicographicCompareTestTestSmiLexicographicCompareTest>, UniquePtrSmiLexicographicCompareTestTestSmiLexicographicCompareTest>(TestFactoryImpl::<SmiLexicographicCompareTestTestSmiLexicographicCompareTest>::new_smi_lexicographic_compare_test_test_smi_lexicographic_compare_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl SmiLexicographicCompareTestTestSmiLexicographicCompareTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::construct_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
         *(this as *mut *const rt::Table) =
-            &raw const SMI_LEXICOGRAPHIC_COMPARE_TEST_TEST_SMI_LEXICOGRAPHIC_COMPARE_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(SMI_LEXICOGRAPHIC_COMPARE_TEST_TEST_SMI_LEXICOGRAPHIC_COMPARE_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::destroy_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
     }
 }

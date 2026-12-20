@@ -13,7 +13,7 @@
 //
 // From third_party/llvm-libc/src/src/__support/math/sinhcosh_utils.h
 use crate::third_party::llvm_libc::src::src::__support::CPP::bit::bit_cast;
-use crate::third_party::llvm_libc::src::src::__support::FPUtil::FPBits::FPBitsF64;
+use crate::third_party::llvm_libc::src::src::__support::FPUtil::FPBits::{FPBits, FPType};
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::double_double::{exact_add_fast2_sum, exact_sub};
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::fp_bitwise::{fp_and, fp_xor, scale_exp2};
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::multiply_add::multiply_add;
@@ -56,8 +56,8 @@ use crate::third_party::llvm_libc::src::src::__support::number_pair::NumberPair;
 /// [1024 * log(2), 1025 * log(2)) without a separate branch.
 #[inline(always)]
 pub unsafe fn exp_pm_eval(x: f64, is_sinh: bool) -> f64 {
-    let xbits = FPBitsF64::new(x);
-    let x_a = FPBitsF64::get_val(&xbits.base.abs());
+    let xbits = FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::new(x);
+    let x_a = FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::get_val(&xbits.base.abs());
     let log2_e_scale: f64 = 184.6649652337873;
     // Using ROUND_BIAS, ROUND_SHIFT, and ROUND_MASK (see exp_utils.h), we compute
     // k_biased = fma(x_a, LOG2_E_SCALE, ROUND_BIAS) and extract in parallel:

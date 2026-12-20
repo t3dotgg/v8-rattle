@@ -1,36 +1,32 @@
 //! Blocks of 8 KB to 2 MB for heap.rs, from one store for all threads.
 //!
-//! In library/heap each thread has a page of 512 KB or 2 MB for each such size, and keeps one of them when it is empty. V8 compiles on up to 33 threads, with zones and
-//! vectors of these sizes that live as long as one function takes, and at its peak that was 40 MB of free memory. Here what one thread frees is there for all.
-//!
 //! A block is a run of pages in a segment of 2 MB: the first one that is long enough, so that the last segments get empty. PERF: V8 fills such a block before it asks for the
 //! next one, so one lock is enough. What is free stays resident up to a limit, since a page from the kernel costs more than half a microsecond. What is above it goes back.
 //!
 //! The words that say this lie in front of the blocks of a segment. A `free` of what isn't a block ends the program, also a second one of the same block.
 
-use core::sync::atomic::{AtomicU32, Ordering};
+use core::sync::atomic::{AtomicU32, AtomicUsize, Ordering};
 
+use crate::slabs;
 use crate::{Global, c_void, direct, errno, libc, pause, trap};
 
-const PAGE: usize = 4096;
+pub const PAGE: usize = 4096;
 const PAGES: usize = 512;
-/// The first page has the header. What begins at the second one is a block of another kind (`is_other` in heap.rs).
-const FIRST: usize = 2;
-const SEGMENT: usize = PAGES * PAGE;
+pub const SEGMENT: usize = PAGES * PAGE;
+/// Where a segment has its header, also one with slabs (slabs.rs): in the second page. Nobody can read or write the pages before and behind it, so no block lies beside the heap's own data.
+/// Nothing begins in the first page or right behind it, as in those of blocks that have a mapping of their own (`is_other` in heap.rs).
+pub const HEADER: usize = PAGE;
+const FIRST: usize = 3;
 /// The largest block.
 pub const MOST: usize = (PAGES - FIRST) * PAGE;
-/// `size_of_block` in heap.rs finds this for each block here.
-const NO_SIZE: usize = 1 << 62;
 
 type Bits = [u64; PAGES / 64];
 
-/// The start of a segment. `size_of_block` reads the first two of these words, where a segment of library/heap has the same.
+/// The header of a segment.
 #[repr(C)]
 struct Segment {
-    before: [usize; 3],
-    page_shift: usize,
-    between: [usize; 23],
-    block_size: usize,
+    /// 0 for each, since these aren't slabs (`Kind` in slabs.rs).
+    kinds: [u64; slabs::SLABS],
     /// Its place in `ENTRIES`.
     index: usize,
     /// The pages that aren't free.
@@ -40,7 +36,7 @@ struct Segment {
     /// How many pages the block has that begins here, or 0.
     lengths: [u16; PAGES],
 }
-const _: () = assert!(core::mem::offset_of!(Segment, page_shift) == 24 && core::mem::offset_of!(Segment, block_size) == 216 && size_of::<Segment>() <= PAGE);
+const _: () = assert!(size_of::<Segment>() <= PAGE);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -56,6 +52,8 @@ struct Entry {
 const MOST_SEGMENTS: usize = 1 << 16;
 static ENTRIES: Global<[Entry; MOST_SEGMENTS]> = Global::zeroed();
 
+/// tools/heap_at_peak.py reads this too, and the headers of segments.
+#[repr(C)]
 struct Store {
     /// The entries behind these are empty.
     count: usize,
@@ -85,55 +83,71 @@ unsafe fn entry(index: usize) -> *mut Entry {
 
 // ------------------------------------------------------------------------------------------------- the lock
 
-/// 1 if a thread has it, 2 if another may wait for it.
-static LOCK: AtomicU32 = AtomicU32::new(0);
+/// A lock that is held for less than a microsecond. 1 if a thread has it, 2 if another may wait for it.
+#[repr(transparent)]
+pub struct Lock(AtomicU32);
 
-#[inline]
+impl Lock {
+    #[inline]
+    pub fn lock(&self) {
+        if self.0.compare_exchange(0, 1, Ordering::Acquire, Ordering::Relaxed).is_err() {
+            self.wait();
+        }
+    }
+
+    #[cold]
+    #[inline(never)]
+    fn wait(&self) {
+        for _ in 0..100 {
+            if self.0.load(Ordering::Relaxed) == 0 && self.0.compare_exchange(0, 1, Ordering::Acquire, Ordering::Relaxed).is_ok() {
+                return;
+            }
+            pause();
+        }
+        unsafe {
+            let before = *errno();
+            while self.0.swap(2, Ordering::Acquire) != 0 {
+                libc::futex(self.0.as_ptr(), libc::FUTEX_WAIT_PRIVATE, 2);
+            }
+            *errno() = before;
+        }
+    }
+
+    #[inline]
+    pub fn unlock(&self) {
+        if self.0.swap(0, Ordering::Release) == 2 {
+            self.wake();
+        }
+    }
+
+    #[cold]
+    #[inline(never)]
+    fn wake(&self) {
+        unsafe { libc::futex(self.0.as_ptr(), libc::FUTEX_WAKE_PRIVATE, 1) };
+    }
+}
+
+static LOCK: Lock = Lock(AtomicU32::new(0));
+
+#[inline(always)]
 fn lock() {
-    if LOCK.compare_exchange(0, 1, Ordering::Acquire, Ordering::Relaxed).is_err() {
-        wait();
-    }
+    LOCK.lock();
 }
 
-#[cold]
-#[inline(never)]
-fn wait() {
-    // It is held for less than a microsecond.
-    for _ in 0..100 {
-        if LOCK.load(Ordering::Relaxed) == 0 && LOCK.compare_exchange(0, 1, Ordering::Acquire, Ordering::Relaxed).is_ok() {
-            return;
-        }
-        pause();
-    }
-    unsafe {
-        let before = *errno();
-        while LOCK.swap(2, Ordering::Acquire) != 0 {
-            libc::futex(LOCK.as_ptr(), libc::FUTEX_WAIT_PRIVATE, 2);
-        }
-        *errno() = before;
-    }
-}
-
-#[inline]
+#[inline(always)]
 fn unlock() {
-    if LOCK.swap(0, Ordering::Release) == 2 {
-        wake();
-    }
-}
-
-#[cold]
-#[inline(never)]
-fn wake() {
-    unsafe { libc::futex(LOCK.as_ptr(), libc::FUTEX_WAKE_PRIVATE, 1) };
+    LOCK.unlock();
 }
 
 /// A `fork` waits until no thread is at work here, so that the child, which has only one, finds everything in order.
 pub fn prepare() {
     unsafe extern "C" fn before() {
+        slabs::lock_all();
         lock();
     }
     unsafe extern "C" fn after() {
         unlock();
+        slabs::unlock_all();
     }
     unsafe { libc::pthread_atfork(Some(before), Some(after), Some(after)) };
 }
@@ -260,15 +274,17 @@ pub unsafe fn allocate(size: usize, align: usize, is_zeroed: bool) -> *mut c_voi
     loop {
         if index >= (*store()).count {
             unlock();
-            let segment = map_segment();
-            if segment.is_null() {
-                return segment.cast();
+            let start = map_segment();
+            if start.is_null() {
+                return start.cast();
             }
+            let segment = segment_of(start.cast());
+            set(used(segment), 0, FIRST);
             lock();
             is_start = false; // another thread may have freed something before it
             if !add(segment) {
                 unlock();
-                libc::munmap(segment.cast(), SEGMENT);
+                unmap(start, SEGMENT);
                 return core::ptr::null_mut();
             }
             index = (*segment).index;
@@ -285,7 +301,7 @@ pub unsafe fn allocate(size: usize, align: usize, is_zeroed: bool) -> *mut c_voi
                 let is_new = take(segment, first, pages);
                 *length(segment, first) = pages as u16;
                 unlock();
-                let block = segment.cast::<u8>().add(first * PAGE).cast::<c_void>();
+                let block = page_of(segment, first);
                 if is_zeroed && !is_new {
                     direct::memset(block, 0, size);
                 }
@@ -303,23 +319,37 @@ pub unsafe fn allocate(size: usize, align: usize, is_zeroed: bool) -> *mut c_voi
     }
 }
 
-/// An empty segment, or null. Without the lock.
+/// A new segment, full of zeros, or null. Without the lock.
 #[cold]
 #[inline(never)]
-unsafe fn map_segment() -> *mut Segment {
+pub unsafe fn map_segment() -> *mut u8 {
     let start = map_aligned(SEGMENT, 0, SEGMENT);
     if !start.is_null() {
         // A huge page would be resident from the first byte on that somebody writes.
         libc::madvise(start.cast(), SEGMENT, libc::MADV_NOHUGEPAGE);
-        let segment = start.cast::<Segment>();
-        (*segment).page_shift = 63;
-        (*segment).block_size = NO_SIZE;
-        set(used(segment), 0, FIRST);
+        close(start);
+        close(start.add(HEADER + PAGE));
     }
-    start.cast()
+    start
 }
 
-/// New memory of `size` bytes, a multiple of `PAGE`, whose page at `offset` is at a multiple of `align`, or null.
+/// How many segments and larger blocks there are.
+static MAPPED: AtomicUsize = AtomicUsize::new(0);
+/// If there are more, new ones get no closed pages. Each such page makes two mappings more, and the kernel gives a process 65,530. So many segments have 16 GB, all that PartitionAlloc could
+/// have.
+const MOST_CLOSED: usize = 8192;
+
+/// Nobody can read or write this page any more. If the kernel has no room to remember that, it stays as it is.
+pub unsafe fn close(page: *mut u8) {
+    if MAPPED.load(Ordering::Relaxed) > MOST_CLOSED {
+        return;
+    }
+    let before = *errno();
+    libc::mprotect(page.cast(), PAGE, libc::PROT_NONE);
+    *errno() = before;
+}
+
+/// New memory of `size` bytes, a multiple of `PAGE`, whose page at `offset` is at a multiple of `align`, or null. It goes back by `unmap`.
 pub unsafe fn map_aligned(size: usize, offset: usize, align: usize) -> *mut u8 {
     let whole = size + align;
     let start = libc::mmap(core::ptr::null_mut(), whole, libc::PROT_READ | libc::PROT_WRITE, libc::MAP_PRIVATE | libc::MAP_ANONYMOUS | libc::MAP_NORESERVE, -1, 0);
@@ -334,7 +364,14 @@ pub unsafe fn map_aligned(size: usize, offset: usize, align: usize) -> *mut u8 {
     if before != align {
         libc::munmap(start.add(before + size), align - before);
     }
+    MAPPED.fetch_add(1, Ordering::Relaxed);
     start.add(before).cast()
+}
+
+/// All that is still there of one piece of `map_aligned`.
+pub unsafe fn unmap(start: *mut u8, size: usize) {
+    MAPPED.fetch_sub(1, Ordering::Relaxed);
+    libc::munmap(start.cast(), size);
 }
 
 /// Whether there was room for one more.
@@ -379,7 +416,7 @@ const MOST_GIVEN: usize = 64;
 
 #[derive(Clone, Copy)]
 struct Given {
-    start: *mut Segment,
+    segment: *mut Segment,
     first: usize,
     /// 0: all of the segment.
     pages: usize,
@@ -417,7 +454,7 @@ unsafe fn choose(given: *mut Given, left: usize) -> usize {
             while (*store).count > 0 && (*entry((*store).count - 1)).segment.is_null() {
                 (*store).count -= 1;
             }
-            *given.add(count) = Given { start: segment, first: 0, pages: 0, is_stuck: false };
+            *given.add(count) = Given { segment, first: 0, pages: 0, is_stuck: false };
             count += 1;
             continue;
         }
@@ -440,7 +477,7 @@ unsafe fn choose(given: *mut Given, left: usize) -> usize {
             clear(touched(segment), first, end - first);
             (*it).used += end - first;
             (*store).idle -= end - first;
-            *given.add(count) = Given { start: segment, first, pages: end - first, is_stuck: false };
+            *given.add(count) = Given { segment, first, pages: end - first, is_stuck: false };
             count += 1;
             at = end;
         }
@@ -456,10 +493,9 @@ unsafe fn give(given: *mut Given, count: usize) -> bool {
     for i in 0..count {
         let it = given.add(i);
         if (*it).pages == 0 {
-            libc::munmap((*it).start.cast(), SEGMENT);
+            unmap(page_of((*it).segment, 0).cast(), SEGMENT);
         } else {
-            let start = (*it).start.cast::<c_void>().add((*it).first * PAGE);
-            (*it).is_stuck = libc::madvise(start, (*it).pages * PAGE, libc::MADV_DONTNEED) != 0;
+            (*it).is_stuck = libc::madvise(page_of((*it).segment, (*it).first), (*it).pages * PAGE, libc::MADV_DONTNEED) != 0;
         }
     }
     *errno() = before;
@@ -473,10 +509,10 @@ unsafe fn give(given: *mut Given, count: usize) -> bool {
         }
         if it.is_stuck {
             is_stuck = true;
-            set(touched(it.start), it.first, it.pages);
+            set(touched(it.segment), it.first, it.pages);
             (*store).idle += it.pages;
         }
-        release(it.start, it.first, it.pages);
+        release(it.segment, it.first, it.pages);
     }
     if is_stuck {
         // Not the same again with each `free`.
@@ -512,8 +548,13 @@ pub unsafe fn trim() {
 }
 
 #[inline(always)]
-fn segment_of(block: *const c_void) -> *mut Segment {
-    (block as usize & !(SEGMENT - 1)) as *mut Segment
+fn segment_of(inside: *const c_void) -> *mut Segment {
+    (inside as usize & !(SEGMENT - 1)).wrapping_add(HEADER) as *mut Segment
+}
+
+#[inline(always)]
+unsafe fn page_of(segment: *mut Segment, page: usize) -> *mut c_void {
+    segment.cast::<c_void>().sub(HEADER).add(page * PAGE)
 }
 
 /// This isn't a block. A signal's handler may want one, so nobody has the lock when the program ends.
@@ -529,7 +570,7 @@ fn end() -> ! {
 pub unsafe fn free(block: *mut c_void) {
     let (segment, first) = (segment_of(block), block as usize % SEGMENT / PAGE);
     lock();
-    if (*segment).block_size != NO_SIZE || (*segment).index >= (*store()).count || (*entry((*segment).index)).segment != segment {
+    if (*segment).index >= (*store()).count || (*entry((*segment).index)).segment != segment {
         end();
     }
     let pages = *length(segment, first) as usize;

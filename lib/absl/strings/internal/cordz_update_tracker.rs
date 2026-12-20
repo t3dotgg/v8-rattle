@@ -14,7 +14,7 @@
 //
 // From third_party/abseil-cpp/absl/strings/internal/cordz_update_tracker.h
 
-use crate::lib::atomic::AtomicIsize;
+use crate::lib::atomic::{AtomicBaseTrue, atomic};
 
 /// CordzUpdateTracker tracks counters for Cord update methods.
 ///
@@ -69,5 +69,5 @@ impl CordzUpdateTracker {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CordzUpdateTrackerCounter {
-    pub base: AtomicIsize,
+    pub base: atomic<isize, AtomicBaseTrue<isize>>,
 }

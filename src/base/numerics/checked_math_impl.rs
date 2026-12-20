@@ -7,12 +7,13 @@
 //
 // From src/base/numerics/checked_math_impl.h
 
-use crate::src::base::numerics::safe_math_clang_gcc_impl;
+use crate::src::base::numerics::checked_math;
+use crate::src::base::numerics::checked_math::New;
 use crate::src::base::numerics::safe_conversions::{IS_SUPPORTED, IsValueInRangeFastOp, is_value_in_range_for_numeric_type};
 use crate::src::base::numerics::safe_conversions_impl::{
     DstRangeRelationToSrcRangeImpl_2, IntegerRepresentation, as_unsigned_i32, is_value_negative_i32,
 };
-use crate::src::base::numerics::safe_math_clang_gcc_impl::{CheckedAddFastOp, CheckedMulFastOp, Do_2};
+use crate::src::base::numerics::safe_math_clang_gcc_impl::{CheckedAddFastOp, CheckedMulFastOp};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -25,19 +26,19 @@ impl<U: Copy> CheckedAddOp<U> {
     #[inline]
     pub unsafe fn do_(x: i32, y: U, result: *mut i32) -> bool
     where
-        CheckedAddFastOp<U>: safe_math_clang_gcc_impl::Do<U>,
+        CheckedAddFastOp<U>: Do<U>,
     {
-        <CheckedAddFastOp<U> as safe_math_clang_gcc_impl::Do<U>>::do_(x, y, result)
+        <CheckedAddFastOp<U> as Do<U>>::do_(x, y, result)
     }
 }
 
-pub trait Do<T, U, V>: Sized {
-    unsafe fn do_(x: T, y: U, result: *mut V) -> bool;
+pub trait Do<U>: Sized {
+    unsafe fn do_(x: i32, y: U, result: *mut i32) -> bool;
 }
 
-impl<U: Copy> Do<i32, U, i32> for CheckedAddOp<U>
+impl<U: Copy> checked_math::Do<i32, U, i32> for CheckedAddOp<U>
 where
-    CheckedAddFastOp<U>: safe_math_clang_gcc_impl::Do<U>,
+    CheckedAddFastOp<U>: Do<U>,
 {
     #[inline(always)]
     unsafe fn do_(x: i32, y: U, result: *mut i32) -> bool { CheckedAddOp::<U>::do_(x, y, result) }
@@ -60,7 +61,11 @@ impl<T: Copy, U: Copy> CheckedMulOp<T, U> {
     }
 }
 
-impl<T: Copy, U: Copy, V: Copy> Do<T, U, V> for CheckedMulOp<T, U>
+pub trait Do_2<T, U, V>: Sized {
+    unsafe fn do_(x: T, y: U, result: *mut V) -> bool;
+}
+
+impl<T: Copy, U: Copy, V: Copy> checked_math::Do<T, U, V> for CheckedMulOp<T, U>
 where
     CheckedMulFastOp<T, U>: Do_2<T, U, V>,
 {
@@ -96,10 +101,7 @@ impl CheckedLshOp {
     }
 }
 
-impl Do<i32, i32, i32> for CheckedLshOp {
-    #[inline(always)]
-    unsafe fn do_(x: i32, shift: i32, result: *mut i32) -> bool { CheckedLshOp::do_(x, shift, result) }
-}
+rt::forward!(CheckedLshOp as checked_math::Do<i32, i32, i32>: do_(x: i32, shift: i32, result: *mut i32) -> bool = Self::do_);
 
 /// Integrals require quite a bit of additional housekeeping to manage state.
 #[repr(C)]
@@ -181,21 +183,6 @@ impl<T: Copy> CheckedNumericState<T> {
     pub unsafe fn well_defined_conversion_or_zero(value: T, is_valid: bool) -> T { value }
 }
 
-pub trait New<T>: Sized {
-    unsafe fn new(value: T, is_valid: bool) -> Self;
-}
-
-impl New<i32> for CheckedNumericState<i32> {
-    #[inline(always)]
-    unsafe fn new(value: i32, is_valid: bool) -> Self { CheckedNumericState::<i32>::new(value, is_valid) }
-}
-
-impl New<u32> for CheckedNumericState<u32> {
-    #[inline(always)]
-    unsafe fn new(value: u32, is_valid: bool) -> Self { CheckedNumericState::<u32>::new(value, is_valid) }
-}
-
-impl New<usize> for CheckedNumericState<usize> {
-    #[inline(always)]
-    unsafe fn new(value: usize, is_valid: bool) -> Self { CheckedNumericState::<usize>::new(value, is_valid) }
-}
+rt::forward!(CheckedNumericState<i32> as New<i32>: new(value: i32, is_valid: bool) -> Self = CheckedNumericState::<i32>::new);
+rt::forward!(CheckedNumericState<u32> as New<u32>: new(value: u32, is_valid: bool) -> Self = CheckedNumericState::<u32>::new);
+rt::forward!(CheckedNumericState<usize> as New<usize>: new(value: usize, is_valid: bool) -> Self = CheckedNumericState::<usize>::new);

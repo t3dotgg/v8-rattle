@@ -7,14 +7,10 @@
 use crate::include::v8_source_location::SourceLocation;
 use crate::lib::iomanip::{print___iom_t6, setw};
 use crate::lib::ios::{dec, hex};
-use crate::lib::ostream::{basic_ostream, print_str};
-use crate::lib::source_location::{SOURCE_LOCATION_IMPL_771_VALUE, source_location};
-use crate::lib::string::CharTraitsI8;
-use crate::lib::string_view::basic_string_view;
-use crate::src::base::bit_field::{
-    BIT_FIELD_SHIFT_0, BIT_FIELD_SHIFT_1, BIT_FIELD_SHIFT_4, BIT_FIELD_SHIFT_7, BitFieldBool0U32, BitFieldI32_1_3,
-    BitFieldI32_4_3, BitFieldI32_7,
-};
+use crate::lib::ostream::{ostream, print_str};
+use crate::lib::source_location::{SOURCE_LOCATION_IMPL_773_VALUE, source_location};
+use crate::lib::string_view::string_view;
+use crate::src::base::bit_field::{BIT_FIELD_SHIFT_0, BIT_FIELD_SHIFT_1, BIT_FIELD_SHIFT_4, BIT_FIELD_SHIFT_7, BitField};
 use crate::src::base::bits::count_leading_zeros32;
 use crate::src::base::logging::{check, unreachable};
 use crate::src::base::memory::memory;
@@ -187,22 +183,28 @@ impl MaglevSafepointTable {
 
     #[inline]
     pub unsafe fn has_deopt_data(this: *const Self) -> bool {
-        BitFieldBool0U32::decode::<{ BitFieldBool0U32::MASK_BOOL }>((*this).entry_configuration)
+        <BitField<bool, 0, 1>>::decode::<{ <BitField<bool, 0, 1>>::MASK_BOOL }>((*this).entry_configuration)
     }
 
     #[inline]
     pub unsafe fn pc_size(this: *const Self) -> i32 {
-        BitFieldI32_4_3::decode_u32::<{ BitFieldI32_4_3::MASK_I32 }, { BIT_FIELD_SHIFT_4 }>((*this).entry_configuration)
+        <BitField<i32, 4, 3>>::decode::<{ <BitField<i32, 4, 3>>::MASK_I32 }, { BIT_FIELD_SHIFT_4 }>(
+            (*this).entry_configuration,
+        )
     }
 
     #[inline]
     pub unsafe fn deopt_index_size(this: *const Self) -> i32 {
-        BitFieldI32_7::decode_u32::<{ BitFieldI32_7::MASK_I32 }, { BIT_FIELD_SHIFT_7 }>((*this).entry_configuration)
+        <BitField<i32, 7, 3>>::decode::<{ <BitField<i32, 7, 3>>::MASK_I32 }, { BIT_FIELD_SHIFT_7 }>(
+            (*this).entry_configuration,
+        )
     }
 
     #[inline]
     pub unsafe fn register_indexes_size(this: *const Self) -> i32 {
-        BitFieldI32_1_3::decode_u32::<{ BitFieldI32_1_3::MASK_I32 }, { BIT_FIELD_SHIFT_1 }>((*this).entry_configuration)
+        <BitField<i32, 1, 3>>::decode::<{ <BitField<i32, 1, 3>>::MASK_I32 }, { BIT_FIELD_SHIFT_1 }>(
+            (*this).entry_configuration,
+        )
     }
 
     #[inline]
@@ -283,7 +285,7 @@ pub struct MaglevSafepointTableBuilderSafepoint {
 impl MaglevSafepointTableBuilderSafepoint {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        ZoneVector::<MaglevSafepointTableBuilderEntryBuilder>::push_back(
+        ZoneVector::<MaglevSafepointTableBuilderEntryBuilder>::push_back_copy(
             &raw mut (*(*this).table).entries,
             &raw const (*this).entry,
         );
@@ -427,15 +429,15 @@ impl MaglevSafepointTable {
         Self::find_entry(table, pc)
     }
 
-    pub unsafe fn print(this: *const Self, os: *mut basic_ostream) {
+    pub unsafe fn print(this: *const Self, os: *mut ostream) {
         print_str(
-            basic_ostream::shl_u32(
+            ostream::shl_u32(
                 print_str(
-                    basic_ostream::shl_i32(
+                    ostream::shl_i32(
                         print_str(
-                            basic_ostream::shl_i32(
+                            ostream::shl_i32(
                                 print_str(
-                                    basic_ostream::shl_u32(
+                                    ostream::shl_u32(
                                         print_str(os, c"Safepoints (stack slots = ".as_ptr()),
                                         (*this).stack_slots,
                                     ),
@@ -455,12 +457,12 @@ impl MaglevSafepointTable {
         );
         for index in 0..(*this).length {
             let entry = Self::get_entry(this, index);
-            basic_ostream::shl_2(
-                basic_ostream::shl_i32(
-                    basic_ostream::shl_2(
+            ostream::shl_2(
+                ostream::shl_i32(
+                    ostream::shl_2(
                         print___iom_t6(
                             print_str(
-                                basic_ostream::shl_void(
+                                ostream::shl_void(
                                     os,
                                     (*this).instruction_start.wrapping_add(entry.base.pc() as usize)
                                         as *const rt::c_void,
@@ -475,7 +477,7 @@ impl MaglevSafepointTable {
                 ),
                 Some(dec),
             );
-            basic_ostream::shl_i32(
+            ostream::shl_i32(
                 print_str(os, c"  num extra spill slots: ".as_ptr()),
                 MaglevSafepointEntry::num_extra_spill_slots(&raw const entry) as i32,
             );
@@ -485,17 +487,17 @@ impl MaglevSafepointTable {
                 let bits = 32u32.wrapping_sub(count_leading_zeros32(register_bits)) as i32;
                 let mut j = bits.wrapping_sub(1);
                 while j >= 0 {
-                    basic_ostream::shl_u32(os, register_bits.wrapping_shr(j as u32) & 1);
+                    ostream::shl_u32(os, register_bits.wrapping_shr(j as u32) & 1);
                     j -= 1;
                 }
             }
             if entry.base.has_deoptimization_index() {
-                basic_ostream::shl_2(
-                    basic_ostream::shl_i32(
-                        basic_ostream::shl_2(
+                ostream::shl_2(
+                    ostream::shl_i32(
+                        ostream::shl_2(
                             print___iom_t6(
                                 print_str(
-                                    basic_ostream::shl_i32(
+                                    ostream::shl_i32(
                                         print___iom_t6(print_str(os, c"  deopt ".as_ptr()), setw(6)),
                                         entry.base.deoptimization_index(),
                                     ),
@@ -539,7 +541,7 @@ impl MaglevSafepointTableBuilder {
         start: i32,
         deopt_index: i32,
     ) -> i32 {
-        let mut it = ZoneVector::<MaglevSafepointTableBuilderEntryBuilder>::begin(&raw mut (*this).entries)
+        let mut it = ZoneVector::<MaglevSafepointTableBuilderEntryBuilder>::begin_mut(&raw mut (*this).entries)
             .offset(start as isize);
         let mut index = start;
         while (*it).pc != pc {
@@ -556,12 +558,8 @@ impl MaglevSafepointTableBuilder {
         Assembler::align(assembler, InstructionStream::METADATA_ALIGNMENT);
         AssemblerBase::record_comment(
             assembler as *mut AssemblerBase,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c";;; Maglev safepoint table.".as_ptr(),
-                __size: 27,
-                _of: std::marker::PhantomData,
-            },
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_771_VALUE.p() }),
+            string_view::of(c";;; Maglev safepoint table."),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_773_VALUE.p() }),
         );
         SafepointTableBuilderBase::set_safepoint_table_offset(
             this as *mut SafepointTableBuilderBase,
@@ -574,43 +572,57 @@ impl MaglevSafepointTableBuilder {
         const { assert!(MaglevSafepointEntry::NO_DEOPT_INDEX == -1) };
         let mut max_deopt_index = MaglevSafepointEntry::NO_DEOPT_INDEX;
         for entry in rt::each(
-            ZoneVector::<MaglevSafepointTableBuilderEntryBuilder>::begin(&raw mut (*this).entries),
-            ZoneVector::<MaglevSafepointTableBuilderEntryBuilder>::end(&raw mut (*this).entries),
+            ZoneVector::<MaglevSafepointTableBuilderEntryBuilder>::begin_mut(&raw mut (*this).entries),
+            ZoneVector::<MaglevSafepointTableBuilderEntryBuilder>::end_mut(&raw mut (*this).entries),
         ) {
             used_register_indexes |= (*entry).tagged_register_indexes as i32;
             max_pc = max_pc.max((*entry).pc.max((*entry).trampoline));
             max_deopt_index = max_deopt_index.max((*entry).deopt_index);
         }
         // Derive the bytes and bools for the entry configuration from the values.
-        let value_to_bytes = MaglevSafepointTableBuilderEmitClosure { _empty: 0 };
+        let value_to_bytes = |value: i32| -> i32 {
+            if value == 0 {
+                return 0;
+            }
+            if value <= 0xff {
+                return 1;
+            }
+            if value <= 0xffff {
+                return 2;
+            }
+            if value <= 0xffffff {
+                return 3;
+            }
+            4
+        };
         let has_deopt_data = max_deopt_index != -1;
-        let register_indexes_size =
-            MaglevSafepointTableBuilderEmitClosure::call(&raw const value_to_bytes, used_register_indexes);
+        let register_indexes_size: i32 = value_to_bytes(used_register_indexes);
         // Add 1 so all values (including NO_DEOPT_INDEX and NO_TRAMPOLINE_PC) are
         // non-negative.
         const { assert!(MaglevSafepointEntry::NO_DEOPT_INDEX == -1) };
         const { assert!(MaglevSafepointEntry::NO_TRAMPOLINE_PC == -1) };
-        let pc_size = MaglevSafepointTableBuilderEmitClosure::call(&raw const value_to_bytes, max_pc.wrapping_add(1));
-        let deopt_index_size =
-            MaglevSafepointTableBuilderEmitClosure::call(&raw const value_to_bytes, max_deopt_index.wrapping_add(1));
+        let pc_size: i32 = value_to_bytes(max_pc.wrapping_add(1));
+        let deopt_index_size: i32 = value_to_bytes(max_deopt_index.wrapping_add(1));
         // Add a CHECK to ensure we never overflow the space in the bitfield, even for
         // huge functions which might not be covered by tests.
         check!(
-            BitFieldI32_1_3::is_valid_i32::<{ BitFieldI32_1_3::MAX }>(register_indexes_size),
+            <BitField<i32, 1, 3>>::is_valid::<{ <BitField<i32, 1, 3>>::MAX }>(register_indexes_size),
             c"MaglevSafepointTable::RegisterIndexesSizeField::is_valid( register_indexes_size)"
         );
         check!(
-            BitFieldI32_4_3::is_valid_i32::<{ BitFieldI32_4_3::MAX }>(pc_size),
+            <BitField<i32, 4, 3>>::is_valid::<{ <BitField<i32, 4, 3>>::MAX }>(pc_size),
             c"MaglevSafepointTable::PcSizeField::is_valid(pc_size)"
         );
         check!(
-            BitFieldI32_7::is_valid_i32::<{ BitFieldI32_7::MAX }>(deopt_index_size),
+            <BitField<i32, 7, 3>>::is_valid::<{ <BitField<i32, 7, 3>>::MAX }>(deopt_index_size),
             c"MaglevSafepointTable::DeoptIndexSizeField::is_valid(deopt_index_size)"
         );
-        let entry_configuration = BitFieldBool0U32::encode_bool::<{ BIT_FIELD_SHIFT_0 }>(has_deopt_data)
-            | BitFieldI32_1_3::encode_i32::<{ BitFieldI32_1_3::MAX }, { BIT_FIELD_SHIFT_1 }>(register_indexes_size)
-            | BitFieldI32_4_3::encode_i32::<{ BitFieldI32_4_3::MAX }, { BIT_FIELD_SHIFT_4 }>(pc_size)
-            | BitFieldI32_7::encode_i32::<{ BitFieldI32_7::MAX }, { BIT_FIELD_SHIFT_7 }>(deopt_index_size);
+        let entry_configuration = <BitField<bool, 0, 1>>::encode::<{ BIT_FIELD_SHIFT_0 }>(has_deopt_data)
+            | <BitField<i32, 1, 3>>::encode::<{ <BitField<i32, 1, 3>>::MAX }, { BIT_FIELD_SHIFT_1 }>(
+                register_indexes_size,
+            )
+            | <BitField<i32, 4, 3>>::encode::<{ <BitField<i32, 4, 3>>::MAX }, { BIT_FIELD_SHIFT_4 }>(pc_size)
+            | <BitField<i32, 7, 3>>::encode::<{ <BitField<i32, 7, 3>>::MAX }, { BIT_FIELD_SHIFT_7 }>(deopt_index_size);
         // Emit the table header.
         const { assert!(MaglevSafepointTable::STACK_SLOTS_OFFSET == 0 * INT_SIZE) };
         const { assert!(MaglevSafepointTable::LENGTH_OFFSET == 1 * INT_SIZE) };
@@ -622,77 +634,29 @@ impl MaglevSafepointTableBuilder {
         Assembler::dd(assembler, length as u32);
         Assembler::dd(assembler, entry_configuration);
         Assembler::dd(assembler, (*this).num_tagged_slots);
-        let emit_bytes = MaglevSafepointTableBuilderEmitClosure_2 { assembler };
+        let emit_bytes = move |mut value: i32, mut bytes: i32| {
+            while bytes > 0 {
+                Assembler::db(assembler, value as u8);
+                bytes -= 1;
+                value >>= 8;
+            }
+        };
         // Emit entries, sorted by pc offsets.
         for entry in rt::each(
-            ZoneVector::<MaglevSafepointTableBuilderEntryBuilder>::begin(&raw mut (*this).entries),
-            ZoneVector::<MaglevSafepointTableBuilderEntryBuilder>::end(&raw mut (*this).entries),
+            ZoneVector::<MaglevSafepointTableBuilderEntryBuilder>::begin_mut(&raw mut (*this).entries),
+            ZoneVector::<MaglevSafepointTableBuilderEntryBuilder>::end_mut(&raw mut (*this).entries),
         ) {
-            MaglevSafepointTableBuilderEmitClosure_2::call(&raw const emit_bytes, (*entry).pc, pc_size);
+            emit_bytes((*entry).pc, pc_size);
             if has_deopt_data {
                 // Add 1 so all values (including NO_DEOPT_INDEX and NO_TRAMPOLINE_PC) are
                 // non-negative.
                 const { assert!(MaglevSafepointEntry::NO_DEOPT_INDEX == -1) };
                 const { assert!(MaglevSafepointEntry::NO_TRAMPOLINE_PC == -1) };
-                MaglevSafepointTableBuilderEmitClosure_2::call(
-                    &raw const emit_bytes,
-                    (*entry).deopt_index.wrapping_add(1),
-                    deopt_index_size,
-                );
-                MaglevSafepointTableBuilderEmitClosure_2::call(
-                    &raw const emit_bytes,
-                    (*entry).trampoline.wrapping_add(1),
-                    pc_size,
-                );
+                emit_bytes((*entry).deopt_index.wrapping_add(1), deopt_index_size);
+                emit_bytes((*entry).trampoline.wrapping_add(1), pc_size);
             }
             Assembler::db(assembler, (*entry).num_extra_spill_slots);
-            MaglevSafepointTableBuilderEmitClosure_2::call(
-                &raw const emit_bytes,
-                (*entry).tagged_register_indexes as i32,
-                register_indexes_size,
-            );
-        }
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MaglevSafepointTableBuilderEmitClosure {
-    pub _empty: u8,
-}
-
-impl MaglevSafepointTableBuilderEmitClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, value: i32) -> i32 {
-        if value == 0 {
-            return 0;
-        }
-        if value <= 0xff {
-            return 1;
-        }
-        if value <= 0xffff {
-            return 2;
-        }
-        if value <= 0xffffff {
-            return 3;
-        }
-        4
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MaglevSafepointTableBuilderEmitClosure_2 {
-    pub assembler: *mut Assembler,
-}
-
-impl MaglevSafepointTableBuilderEmitClosure_2 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, mut value: i32, mut bytes: i32) {
-        while bytes > 0 {
-            Assembler::db((*this).assembler, value as u8);
-            bytes -= 1;
-            value >>= 8;
+            emit_bytes((*entry).tagged_register_indexes as i32, register_indexes_size);
         }
     }
 }

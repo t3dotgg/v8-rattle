@@ -4,9 +4,9 @@
 //
 // From src/bigint/mul-fft.cc
 
-use crate::lib::memory::{UniquePtrArray, UniquePtrUsizePtrArray, make_unique_for_overwrite};
+use crate::lib::memory::{UniquePtrArray, UniquePtrArray_2, make_unique_for_overwrite};
 use crate::src::bigint::bigint::{
-    DIGIT_BITS, Digits, FFT_INNER_THRESHOLD, LOG2_DIGIT_BITS, PlatformDeleter, PlatformVtable, Processor, RWDigits,
+    DIGIT_BITS, Digits, FFT_INNER_THRESHOLD, LOG2_DIGIT_BITS, Platform, PlatformDeleter, Processor, RWDigits,
     WritableDigitReference, bit_length, digit_add2, digit_add3, digit_sub, digit_sub2,
 };
 use crate::src::bigint::bigint_internal::{ProcessorImpl, ScratchDigits};
@@ -489,7 +489,7 @@ pub struct FFTContainer {
     /// Combined storage of all parts.
     pub storage: UniquePtrArray<PlatformDeleter, usize>,
     /// Pointers to each part.
-    pub part: UniquePtrUsizePtrArray,
+    pub part: UniquePtrArray_2<[*mut usize; 0], *mut *mut usize>,
     /// Temporary storage with size 2 * length.
     pub temp: UniquePtrArray<PlatformDeleter, usize>,
 }
@@ -498,7 +498,7 @@ impl FFTContainer {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         UniquePtrArray::<PlatformDeleter, usize>::destroy_2(&raw mut (*this).temp);
-        UniquePtrUsizePtrArray::destroy(&raw mut (*this).part);
+        UniquePtrArray_2::<[*mut usize; 0], *mut *mut usize>::destroy(&raw mut (*this).part);
         UniquePtrArray::<PlatformDeleter, usize>::destroy_2(&raw mut (*this).storage);
     }
 
@@ -510,19 +510,17 @@ impl FFTContainer {
         (*this).k = k;
         (*this).length = k.wrapping_add(1);
         (*this).processor = processor;
-        let object = Processor::platform((*this).processor as *mut Processor);
         (*this).storage = UniquePtrArray::<PlatformDeleter, usize>::with_ptr(
-            ((**(object as *const *const PlatformVtable)).allocate)(
-                object,
+            Platform::allocate(
+                Processor::platform((*this).processor as *mut Processor),
                 (*this).length.wrapping_mul((*this).n) as usize,
             ),
             PlatformDeleter::new(Processor::platform((*this).processor as *mut Processor)),
         );
         (*this).part = make_unique_for_overwrite::<*mut usize>(n as usize);
-        let object_2 = Processor::platform((*this).processor as *mut Processor);
         (*this).temp = UniquePtrArray::<PlatformDeleter, usize>::with_ptr(
-            ((**(object_2 as *const *const PlatformVtable)).allocate)(
-                object_2,
+            Platform::allocate(
+                Processor::platform((*this).processor as *mut Processor),
                 (*this).length.wrapping_mul(2) as usize,
             ),
             PlatformDeleter::new(Processor::platform((*this).processor as *mut Processor)),
@@ -898,8 +896,8 @@ impl FFTContainer {
         }
         let mut result = RWDigits::new(temp, 2u32.wrapping_mul((*this).length));
         for i in start..end {
-            let a = Digits::with_mem_2(*(*this).part.index(i as usize), (*this).length);
-            let b = Digits::with_mem_2(*(*other).part.index(i as usize), (*this).length);
+            let a = Digits::with_mem_mut(*(*this).part.index(i as usize), (*this).length);
+            let b = Digits::with_mem_mut(*(*other).part.index(i as usize), (*this).length);
             if use_fft {
                 multiply_fft_inner(result, a, b, &raw const params, (*this).processor);
             } else {

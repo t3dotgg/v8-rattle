@@ -4,8 +4,7 @@
 //
 // From src/heap/marking-state-inl.h, src/heap/marking-state.h
 
-use crate::opaque::HeapObjectSizeTag;
-use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::strong_alias::SafeHeapObjectSize;
 use crate::src::common::globals::AccessMode;
 use crate::src::execution::isolate::Isolate;
 use crate::src::heap::marking::MarkBit;
@@ -74,7 +73,7 @@ impl MarkingStateBase<MarkingState, { AccessMode::ATOMIC as i32 }> {
         if Self::try_mark(this, obj) {
             MutablePage::increment_live_bytes_atomically(
                 MutablePage::from_heap_object((*this).isolate, obj),
-                *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut HeapObject::safe_size(obj.arrow())) as isize,
+                *SafeHeapObjectSize::value_move(&mut HeapObject::safe_size(obj.arrow())) as isize,
             );
             return true;
         }

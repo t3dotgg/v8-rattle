@@ -5,9 +5,10 @@
 // From src/wasm/string-builder.h
 
 use crate::include::v8_internal::MB;
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::basic_string_view;
-use crate::lib::vector::VectorI8PtrAllocator;
+use crate::lib::memory::allocator;
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
+use crate::lib::vector::vector;
 
 /// Similar to std::ostringstream, but about 4x faster.
 /// This base class works best for small-ish strings (up to CHUNK_SIZE); for
@@ -18,7 +19,7 @@ use crate::lib::vector::VectorI8PtrAllocator;
 pub struct StringBuilder {
     pub stack_buffer: [i8; StringBuilder::STACK_SIZE],
     /// A very simple Zone, essentially.
-    pub chunks: VectorI8PtrAllocator,
+    pub chunks: vector<*mut i8, allocator<*mut i8>>,
     pub start: *mut i8,
     pub cursor: *mut i8,
     pub remaining_bytes: usize,
@@ -35,7 +36,7 @@ pub enum OnGrowth {
 impl StringBuilder {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        (*this).chunks = VectorI8PtrAllocator::new();
+        (*this).chunks = vector::<*mut i8, allocator<*mut i8>>::new();
         (*this).start = &raw mut (*this).stack_buffer as *mut i8;
         (*this).cursor = &raw mut (*this).stack_buffer as *mut i8;
         (*this).remaining_bytes = Self::STACK_SIZE;
@@ -45,21 +46,21 @@ impl StringBuilder {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         for chunk in rt::values(
-            VectorI8PtrAllocator::begin(&raw mut (*this).chunks).__i,
-            VectorI8PtrAllocator::end(&raw mut (*this).chunks).__i,
+            vector::<*mut i8, allocator<*mut i8>>::begin_mut(&raw mut (*this).chunks).__i,
+            vector::<*mut i8, allocator<*mut i8>>::end_mut(&raw mut (*this).chunks).__i,
         ) {
             if !chunk.is_null() {
-                rt::operator_delete(chunk as *mut rt::c_void);
+                rt::operator_delete_array(chunk as *mut rt::c_void);
             }
         }
         if matches!((*this).on_growth, OnGrowth::ReplacePreviousChunk)
             && (*this).start != &raw mut (*this).stack_buffer as *mut i8
         {
             if !(*this).start.is_null() {
-                rt::operator_delete((*this).start as *mut rt::c_void);
+                rt::operator_delete_array((*this).start as *mut rt::c_void);
             }
         }
-        VectorI8PtrAllocator::destroy(&raw mut (*this).chunks);
+        vector::<*mut i8, allocator<*mut i8>>::destroy(&raw mut (*this).chunks);
     }
 
     /// Reserves space for {n} characters and returns a pointer to its beginning.
@@ -115,7 +116,7 @@ impl StringBuilder {
     /// Useful for subclasses that divide the text into ranges, e.g. lines.
     #[inline]
     pub unsafe fn construct_with_on_growth(this: *mut Self, on_growth: OnGrowth) {
-        (*this).chunks = VectorI8PtrAllocator::new();
+        (*this).chunks = vector::<*mut i8, allocator<*mut i8>>::new();
         (*this).start = &raw mut (*this).stack_buffer as *mut i8;
         (*this).cursor = &raw mut (*this).stack_buffer as *mut i8;
         (*this).remaining_bytes = Self::STACK_SIZE;
@@ -128,7 +129,7 @@ impl StringBuilder {
     #[inline]
     pub unsafe fn approximate_size_mb(this: *mut Self) -> usize {
         const { assert!(Self::CHUNK_SIZE == MB as usize) };
-        VectorI8PtrAllocator::size(&raw const (*this).chunks)
+        vector::<*mut i8, allocator<*mut i8>>::size(&raw const (*this).chunks)
     }
 
     #[inline]
@@ -143,13 +144,13 @@ impl StringBuilder {
             // when it grows, to minimize both wasted memory and growth effort.
             required.wrapping_mul(2)
         };
-        let new_chunk = rt::operator_new(rt::array_size::<i8>(chunk_size, 0)) as *mut i8;
+        let new_chunk = rt::operator_new_array(rt::array_size::<i8>(chunk_size, 0)) as *mut i8;
         rt::memcpy(new_chunk as *mut rt::c_void, (*this).start as *const rt::c_void, used);
         if matches!((*this).on_growth, OnGrowth::KeepOldChunks) {
-            VectorI8PtrAllocator::push_back(&raw mut (*this).chunks, new_chunk);
+            vector::<*mut i8, allocator<*mut i8>>::push_back_copy(&raw mut (*this).chunks, new_chunk);
         } else if (*this).start != &raw mut (*this).stack_buffer as *mut i8 {
             if !(*this).start.is_null() {
-                rt::operator_delete((*this).start as *mut rt::c_void);
+                rt::operator_delete_array((*this).start as *mut rt::c_void);
             }
         }
         (*this).start = new_chunk;
@@ -184,13 +185,13 @@ pub unsafe fn shl_i8(sb: *mut StringBuilder, c: i8) -> *mut StringBuilder {
 }
 
 #[inline]
-pub unsafe fn shl_string(sb: *mut StringBuilder, s: *const basic_string<i8>) -> *mut StringBuilder {
-    StringBuilder::write_2(sb, <basic_string<i8>>::data(s), <basic_string<i8>>::length(s));
+pub unsafe fn shl_string(sb: *mut StringBuilder, s: *const string) -> *mut StringBuilder {
+    StringBuilder::write_2(sb, string::data(s), string::length(s));
     sb
 }
 
 #[inline]
-pub unsafe fn shl_string_view(sb: *mut StringBuilder, s: basic_string_view<i8, CharTraitsI8>) -> *mut StringBuilder {
+pub unsafe fn shl_string_view(sb: *mut StringBuilder, s: string_view) -> *mut StringBuilder {
     StringBuilder::write_2(sb, s.data(), s.length());
     sb
 }

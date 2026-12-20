@@ -4,18 +4,19 @@
 //
 // From src/zone/zone-compact-set.h
 
-use crate::experimental::redline::fast::scope::New;
+use crate::include::v8_maybe::New;
 use crate::lib::algorithm::{binary_search, copy, equal_with_last2, lower_bound};
+use crate::lib::functional::Eq;
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::ostream::{basic_ostream, print_str};
+use crate::lib::ostream::{ostream, print_str};
 use crate::src::base::pointer_with_payload;
-use crate::src::base::hashing::HashValue_2;
-use crate::src::base::pointer_with_payload::PointerWithPayloadVoidZoneCompactSetTag;
-use crate::src::base::small_vector::{Begin, End};
+use crate::src::base::hashing::HashValueWithV;
+use crate::src::base::pointer_with_payload::PointerWithPayload;
+use crate::src::base::string_format::PrintArrayType;
 use crate::src::base::vector::Vector;
 use crate::src::compiler::heap_refs::{MapRef, ObjectData, ZoneCompactSetTraitsMapRef, print_object_ref};
 use crate::src::copies::lib::algorithm::sort_object_data;
-use crate::src::handles::handles::PrintArrayType;
+use crate::src::maglev::maglev_known_node_aspects::{Begin, End};
 use crate::src::zone::zone::Zone;
 
 /// A Zone-allocated set which has a compact encoding of zero and one values.
@@ -31,7 +32,7 @@ use crate::src::zone::zone::Zone;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ZoneCompactSet<T> {
-    pub data: PointerWithPayloadVoidZoneCompactSetTag,
+    pub data: PointerWithPayload<(), ZoneCompactSetTag, 2>,
     pub _of: std::marker::PhantomData<T>,
 }
 
@@ -47,7 +48,7 @@ impl<T: Copy> ZoneCompactSet<T> {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            data: PointerWithPayloadVoidZoneCompactSetTag::with_payload(ZoneCompactSetTag::EmptyTag),
+            data: PointerWithPayload::<(), ZoneCompactSetTag, 2>::with_payload(ZoneCompactSetTag::EmptyTag),
             _of: std::marker::PhantomData,
         }
     }
@@ -72,8 +73,8 @@ impl<T: Copy> ZoneCompactSet<T> {
     }
 
     #[inline]
-    pub unsafe fn empty_value() -> PointerWithPayloadVoidZoneCompactSetTag {
-        PointerWithPayloadVoidZoneCompactSetTag::with_pointer_and_payload::<*mut rt::c_void>(
+    pub unsafe fn empty_value() -> PointerWithPayload<(), ZoneCompactSetTag, 2> {
+        PointerWithPayload::<(), ZoneCompactSetTag, 2>::with_pointer_and_payload::<*mut rt::c_void>(
             std::ptr::null_mut::<rt::c_void>(),
             ZoneCompactSetTag::EmptyTag,
         )
@@ -84,7 +85,7 @@ impl ZoneCompactSet<MapRef> {
     #[inline]
     pub unsafe fn with_handle(handle: MapRef) -> Self {
         Self {
-            data: PointerWithPayloadVoidZoneCompactSetTag::with_pointer_and_payload::<*mut rt::c_void>(
+            data: PointerWithPayload::<(), ZoneCompactSetTag, 2>::with_pointer_and_payload::<*mut rt::c_void>(
                 ZoneCompactSetTraitsMapRef::handle_to_pointer(handle) as *mut rt::c_void,
                 ZoneCompactSetTag::SingletonTag,
             ),
@@ -99,12 +100,13 @@ impl ZoneCompactSet<MapRef> {
 
     #[inline]
     pub unsafe fn with_first_map_ref(first: *const MapRef, last: *const MapRef, zone: *mut Zone) -> Self {
-        let mut this = Self { data: PointerWithPayloadVoidZoneCompactSetTag::new(), _of: std::marker::PhantomData };
+        let mut this =
+            Self { data: PointerWithPayload::<(), ZoneCompactSetTag, 2>::new(), _of: std::marker::PhantomData };
         let size: isize = rt::ptr_diff(last, first);
         if size == 0 {
             this.data = Self::empty_value();
         } else if size == 1 {
-            this.data = PointerWithPayloadVoidZoneCompactSetTag::with_pointer_and_payload::<*mut rt::c_void>(
+            this.data = PointerWithPayload::<(), ZoneCompactSetTag, 2>::with_pointer_and_payload::<*mut rt::c_void>(
                 ZoneCompactSetTraitsMapRef::handle_to_pointer(*first) as *mut rt::c_void,
                 ZoneCompactSetTag::SingletonTag,
             );
@@ -118,7 +120,7 @@ impl ZoneCompactSet<MapRef> {
                 it = it.add(1);
             }
             sort_object_data((*list).begin(), (*list).end());
-            this.data = PointerWithPayloadVoidZoneCompactSetTag::with_pointer_and_payload::<*mut rt::c_void>(
+            this.data = PointerWithPayload::<(), ZoneCompactSetTag, 2>::with_pointer_and_payload::<*mut rt::c_void>(
                 list as *mut rt::c_void,
                 ZoneCompactSetTag::ListTag,
             );
@@ -132,12 +134,13 @@ impl ZoneCompactSet<MapRef> {
         last: ZoneCompactSetConstIterator,
         zone: *mut Zone,
     ) -> Self {
-        let mut this = Self { data: PointerWithPayloadVoidZoneCompactSetTag::new(), _of: std::marker::PhantomData };
+        let mut this =
+            Self { data: PointerWithPayload::<(), ZoneCompactSetTag, 2>::new(), _of: std::marker::PhantomData };
         let size = last.sub(first);
         if size == 0 {
             this.data = Self::empty_value();
         } else if size == 1 {
-            this.data = PointerWithPayloadVoidZoneCompactSetTag::with_pointer_and_payload::<*mut rt::c_void>(
+            this.data = PointerWithPayload::<(), ZoneCompactSetTag, 2>::with_pointer_and_payload::<*mut rt::c_void>(
                 ZoneCompactSetTraitsMapRef::handle_to_pointer(first.deref()) as *mut rt::c_void,
                 ZoneCompactSetTag::SingletonTag,
             );
@@ -151,7 +154,7 @@ impl ZoneCompactSet<MapRef> {
                 ZoneCompactSetConstIterator::inc(&raw mut it);
             }
             sort_object_data((*list).begin(), (*list).end());
-            this.data = PointerWithPayloadVoidZoneCompactSetTag::with_pointer_and_payload::<*mut rt::c_void>(
+            this.data = PointerWithPayload::<(), ZoneCompactSetTag, 2>::with_pointer_and_payload::<*mut rt::c_void>(
                 list as *mut rt::c_void,
                 ZoneCompactSetTag::ListTag,
             );
@@ -190,7 +193,7 @@ impl ZoneCompactSet<MapRef> {
     pub unsafe fn insert(this: *mut Self, handle: MapRef, zone: *mut Zone) {
         let value = ZoneCompactSetTraitsMapRef::handle_to_pointer(handle);
         if (*this).is_empty() {
-            (*this).data = PointerWithPayloadVoidZoneCompactSetTag::with_pointer_and_payload::<*mut rt::c_void>(
+            (*this).data = PointerWithPayload::<(), ZoneCompactSetTag, 2>::with_pointer_and_payload::<*mut rt::c_void>(
                 value as *mut rt::c_void,
                 ZoneCompactSetTag::SingletonTag,
             );
@@ -206,7 +209,7 @@ impl ZoneCompactSet<MapRef> {
                 *(*list).index(0) = value;
                 *(*list).index(1) = (*this).singleton::<ObjectData>();
             }
-            (*this).data = PointerWithPayloadVoidZoneCompactSetTag::with_pointer_and_payload::<*mut rt::c_void>(
+            (*this).data = PointerWithPayload::<(), ZoneCompactSetTag, 2>::with_pointer_and_payload::<*mut rt::c_void>(
                 list as *mut rt::c_void,
                 ZoneCompactSetTag::ListTag,
             );
@@ -242,7 +245,7 @@ impl ZoneCompactSet<MapRef> {
                 (*current_list).end(),
                 new_it,
             );
-            (*this).data = PointerWithPayloadVoidZoneCompactSetTag::with_pointer_and_payload::<*mut rt::c_void>(
+            (*this).data = PointerWithPayload::<(), ZoneCompactSetTag, 2>::with_pointer_and_payload::<*mut rt::c_void>(
                 new_list as *mut rt::c_void,
                 ZoneCompactSetTag::ListTag,
             );
@@ -339,7 +342,7 @@ impl ZoneCompactSet<MapRef> {
         if (*current_list).size() == 2 {
             let other_value: *mut ObjectData =
                 if found_it == (*current_list).begin() { *(*current_list).at(1) } else { *(*current_list).at(0) };
-            (*this).data = PointerWithPayloadVoidZoneCompactSetTag::with_pointer_and_payload::<*mut rt::c_void>(
+            (*this).data = PointerWithPayload::<(), ZoneCompactSetTag, 2>::with_pointer_and_payload::<*mut rt::c_void>(
                 other_value as *mut rt::c_void,
                 ZoneCompactSetTag::SingletonTag,
             );
@@ -359,7 +362,7 @@ impl ZoneCompactSet<MapRef> {
             (*current_list).end(),
             new_it,
         );
-        (*this).data = PointerWithPayloadVoidZoneCompactSetTag::with_pointer_and_payload::<*mut rt::c_void>(
+        (*this).data = PointerWithPayload::<(), ZoneCompactSetTag, 2>::with_pointer_and_payload::<*mut rt::c_void>(
             new_list as *mut rt::c_void,
             ZoneCompactSetTag::ListTag,
         );
@@ -370,12 +373,12 @@ impl ZoneCompactSet<MapRef> {
 
     #[inline]
     pub unsafe fn is_singleton(self) -> bool {
-        matches!(self.data.get_payload_zone_compact_set_tag_2(), ZoneCompactSetTag::SingletonTag)
+        matches!(self.data.get_payload_zone_compact_set_tag(), ZoneCompactSetTag::SingletonTag)
     }
 
     #[inline]
     pub unsafe fn is_list(self) -> bool {
-        matches!(self.data.get_payload_zone_compact_set_tag_2(), ZoneCompactSetTag::ListTag)
+        matches!(self.data.get_payload_zone_compact_set_tag(), ZoneCompactSetTag::ListTag)
     }
 
     #[inline]
@@ -419,8 +422,8 @@ pub unsafe fn hash_value(set: ZoneCompactSet<MapRef>) -> usize { set.data.raw() 
 impl ZoneCompactSetTag {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn tag_map_ref(number: u32) -> Self {
-        if !matches!(number, 0..=2) {
+    pub const fn from_raw_map_ref(number: u32) -> Self {
+        if number > Self::ListTag as u32 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -432,21 +435,10 @@ impl<T: Copy> New for ZoneCompactSet<T> {
     unsafe fn new() -> Self { ZoneCompactSet::<T>::new() }
 }
 
-pub trait Eq<ContainerT>: Sized {
-    unsafe fn eq(lhs: Self, rhs: Self) -> bool;
-}
+rt::forward!(ZoneCompactSet<MapRef> as Eq<MapRef>: eq(lhs: Self, rhs: Self) -> bool = eq);
+rt::forward!(ZoneCompactSet<MapRef> as HashValueWithV<MapRef>: hash_value(set: Self) -> usize = hash_value);
 
-impl Eq<MapRef> for ZoneCompactSet<MapRef> {
-    #[inline(always)]
-    unsafe fn eq(lhs: Self, rhs: Self) -> bool { eq(lhs, rhs) }
-}
-
-impl HashValue_2<MapRef> for ZoneCompactSet<MapRef> {
-    #[inline(always)]
-    unsafe fn hash_value(set: Self) -> usize { hash_value(set) }
-}
-
-pub unsafe fn print_map_ref(os: *mut basic_ostream, set: ZoneCompactSet<MapRef>) -> *mut basic_ostream {
+pub unsafe fn print_map_ref(os: *mut ostream, set: ZoneCompactSet<MapRef>) -> *mut ostream {
     let mut i: usize = 0;
     while i < set.size() {
         if i > 0 {
@@ -458,10 +450,7 @@ pub unsafe fn print_map_ref(os: *mut basic_ostream, set: ZoneCompactSet<MapRef>)
     os
 }
 
-impl PrintArrayType<ZoneCompactSet<MapRef>, MapRef> for *mut basic_ostream {
-    #[inline(always)]
-    unsafe fn print_array_type(os: Self, set: ZoneCompactSet<MapRef>) -> Self { print_map_ref(os, set) }
-}
+rt::forward!(*mut ostream as PrintArrayType<ZoneCompactSet<MapRef>, MapRef>: print_array_type(os: Self, set: ZoneCompactSet<MapRef>) -> Self = print_map_ref);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -493,12 +482,5 @@ impl ZoneCompactSetConstIterator {
     pub unsafe fn new(set: *const ZoneCompactSet<MapRef>, current: usize) -> Self { Self { set, current } }
 }
 
-impl Begin<*const ZoneCompactSet<MapRef>, ZoneCompactSetConstIterator> for ZoneCompactSet<MapRef> {
-    #[inline(always)]
-    unsafe fn begin(this: *const Self) -> ZoneCompactSetConstIterator { ZoneCompactSet::<MapRef>::begin(this) }
-}
-
-impl End<*const ZoneCompactSet<MapRef>, ZoneCompactSetConstIterator> for ZoneCompactSet<MapRef> {
-    #[inline(always)]
-    unsafe fn end(this: *const Self) -> ZoneCompactSetConstIterator { ZoneCompactSet::<MapRef>::end(this) }
-}
+rt::forward!(ZoneCompactSet<MapRef> as Begin<*const ZoneCompactSet<MapRef>, ZoneCompactSetConstIterator>: begin(this: *const Self) -> ZoneCompactSetConstIterator = ZoneCompactSet::<MapRef>::begin);
+rt::forward!(ZoneCompactSet<MapRef> as End<*const ZoneCompactSet<MapRef>, ZoneCompactSetConstIterator>: end(this: *const Self) -> ZoneCompactSetConstIterator = ZoneCompactSet::<MapRef>::end);

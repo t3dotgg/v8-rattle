@@ -11,24 +11,31 @@ use crate::include::v8_context::{Context, ContextScope};
 use crate::include::v8_data::Data;
 use crate::include::v8_external::External;
 use crate::include::v8_fast_api_calls::{
-    CFunction, CFunctionBuilder, CFunctionBuilderWithFunctionBoolI32FastApiCallbackOptions,
-    CFunctionBuilderWithFunctionBoolI32None, CFunctionBuilderWithFunctionBoolIsizeFastApiCallbackOptions,
-    CFunctionBuilderWithFunctionBoolIsizeNone, CFunctionBuilderWithFunctionBoolU32FastApiCallbackOptions,
-    CFunctionBuilderWithFunctionBoolU32None, CFunctionBuilderWithFunctionBoolUsizeFastApiCallbackOptions,
-    CFunctionBuilderWithFunctionBoolUsizeNone, CFunctionBuilderWithFunctionBoolVoid,
-    CFunctionBuilderWithFunctionCTypeInfoBuilder_2, CFunctionBuilderWithFunctionFastApiCallbackOptionsRefI32,
-    CFunctionBuilderWithFunctionFastApiCallbackOptionsRefVoidPtrCTypeInfoBuilder, CFunctionBuilderWithFunctionI32,
-    CFunctionBuilderWithFunctionI32FastApiCallbackOptions, CFunctionBuilderWithFunctionIsize,
-    CFunctionBuilderWithFunctionIsizeIsize, CFunctionBuilderWithFunctionObjectF32Void,
-    CFunctionBuilderWithFunctionObjectF32Void_2, CFunctionBuilderWithFunctionObjectF64Void,
-    CFunctionBuilderWithFunctionObjectF64Void_2, CFunctionBuilderWithFunctionObjectI32Void,
-    CFunctionBuilderWithFunctionObjectObjectVoid, CFunctionBuilderWithFunctionObjectU32Bool,
-    CFunctionBuilderWithFunctionObjectValueBool, CFunctionBuilderWithFunctionObjectVoid,
-    CFunctionBuilderWithFunctionU32, CFunctionBuilderWithFunctionU32CTypeInfoBuilder,
-    CFunctionBuilderWithFunctionU32CTypeInfoBuilderFastApiCallbackOptionsFastApiCallbackOptions,
-    CFunctionBuilderWithFunctionU32CTypeInfoBuilderNone, CFunctionBuilderWithFunctionUsize,
-    CFunctionBuilderWithFunctionUsizeUsize, CFunctionBuilderWithFunctionVoid, CTypeInfoBuilder, CTypeInfoBuilderNone,
-    CTypeInfoFlags, FAST_API_POINTER_TAG, FastApiCallbackOptions, FastOneByteString, Int64Representation,
+    CFunction, CFunctionBuilder, CFunctionBuilderWithFunctionF64CTypeInfoBuilder,
+    CFunctionBuilderWithFunctionFastApiCallbackOptionsF32Void,
+    CFunctionBuilderWithFunctionFastApiCallbackOptionsF32Void_2,
+    CFunctionBuilderWithFunctionFastApiCallbackOptionsF64Void,
+    CFunctionBuilderWithFunctionFastApiCallbackOptionsF64Void_2,
+    CFunctionBuilderWithFunctionFastApiCallbackOptionsI32Void,
+    CFunctionBuilderWithFunctionFastApiCallbackOptionsObjectVoid,
+    CFunctionBuilderWithFunctionFastApiCallbackOptionsU32Bool,
+    CFunctionBuilderWithFunctionFastApiCallbackOptionsValueBool,
+    CFunctionBuilderWithFunctionFastApiCallbackOptionsVoid,
+    CFunctionBuilderWithFunctionI32CTypeInfoBuilderFastApiCallbackOptions,
+    CFunctionBuilderWithFunctionI32CTypeInfoBuilderNone, CFunctionBuilderWithFunctionI32CTypeInfoBuilderObject,
+    CFunctionBuilderWithFunctionI32CTypeInfoBuilderObjectFastApiCallbackOptions,
+    CFunctionBuilderWithFunctionI32CTypeInfoBuilderObjectNone, CFunctionBuilderWithFunctionI32FastApiCallbackOptions,
+    CFunctionBuilderWithFunctionIsizeCTypeInfoBuilderBoolFastApiCallbackOptions,
+    CFunctionBuilderWithFunctionIsizeCTypeInfoBuilderBoolNone, CFunctionBuilderWithFunctionIsizeCTypeInfoBuilderIsize,
+    CFunctionBuilderWithFunctionObjectCTypeInfoBuilder,
+    CFunctionBuilderWithFunctionU32CTypeInfoBuilderFastApiCallbackOptionsBool,
+    CFunctionBuilderWithFunctionU32CTypeInfoBuilderFastApiCallbackOptionsI32,
+    CFunctionBuilderWithFunctionU32CTypeInfoBuilderNone,
+    CFunctionBuilderWithFunctionUsizeCTypeInfoBuilderBoolFastApiCallbackOptions,
+    CFunctionBuilderWithFunctionUsizeCTypeInfoBuilderBoolNone, CFunctionBuilderWithFunctionUsizeCTypeInfoBuilderUsize,
+    CFunctionBuilderWithFunctionVoidCTypeInfoBuilder, CFunctionBuilderWithFunctionVoidPtrFastApiCallbackOptions,
+    CTypeInfoBuilder, CTypeInfoBuilderNone, CTypeInfoFlags, FAST_API_POINTER_TAG, FastApiCallbackOptions,
+    FastOneByteString, Int64Representation,
 };
 use crate::include::v8_function::Function;
 use crate::include::v8_function_callback::{FunctionCallbackInfo, PropertyCallbackInfo, ReturnValue};
@@ -62,7 +69,7 @@ use crate::src::base::numerics::safe_conversions_impl::{
     DstRangeRelationToSrcRangeImpl, DstRangeRelationToSrcRangeImplUnsigned,
 };
 use crate::src::common::globals::{MAX_SAFE_INTEGER, MIN_SAFE_INTEGER};
-use crate::src::copies::base::logging::{cmp_eq_impl_isize_i32, cmp_eq_impl_isize_isize, cmp_le_impl_f64};
+use crate::src::copies::base::logging::{cmp_eq_impl_isize, cmp_eq_impl_isize_3, cmp_le_impl_f64};
 use crate::src::d8::copies::include::v8_fast_api_calls::CFunctionBuilderWithFunctionObject;
 use crate::src::d8::d8::{PerIsolateData, Shell};
 use crate::src::flags::flags::V8_FLAGS;
@@ -264,7 +271,7 @@ impl FastCApiObject {
         if FunctionCallbackInfo::<Value>::length(info) > 0
             && Value::is_number(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 0)))
         {
-            sum += Maybe::<i32>::from_just_mut(&mut Value::int32_value(
+            sum += Maybe::<i32>::from_just_move(&mut Value::int32_value(
                 Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 0)),
                 Isolate::get_current_context(isolate),
             )) as f64;
@@ -272,7 +279,7 @@ impl FastCApiObject {
         if FunctionCallbackInfo::<Value>::length(info) > 1
             && Value::is_number(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 1)))
         {
-            sum += Maybe::<u32>::from_just_mut(&mut Value::uint32_value(
+            sum += Maybe::<u32>::from_just_move(&mut Value::uint32_value(
                 Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 1)),
                 Isolate::get_current_context(isolate),
             )) as f64;
@@ -280,7 +287,7 @@ impl FastCApiObject {
         if FunctionCallbackInfo::<Value>::length(info) > 2
             && Value::is_number(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 2)))
         {
-            sum += Maybe::<isize>::from_just_mut(&mut Value::integer_value(
+            sum += Maybe::<isize>::from_just_move(&mut Value::integer_value(
                 Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 2)),
                 Isolate::get_current_context(isolate),
             )) as f64;
@@ -288,7 +295,7 @@ impl FastCApiObject {
         if FunctionCallbackInfo::<Value>::length(info) > 3
             && Value::is_number(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 3)))
         {
-            sum += Maybe::<isize>::from_just_mut(&mut Value::integer_value(
+            sum += Maybe::<isize>::from_just_move(&mut Value::integer_value(
                 Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 3)),
                 Isolate::get_current_context(isolate),
             )) as f64;
@@ -296,7 +303,7 @@ impl FastCApiObject {
         if FunctionCallbackInfo::<Value>::length(info) > 4
             && Value::is_number(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 4)))
         {
-            sum += Maybe::<f64>::from_just_mut(&mut Value::number_value(
+            sum += Maybe::<f64>::from_just_move(&mut Value::number_value(
                 Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 4)),
                 Isolate::get_current_context(isolate),
             ));
@@ -306,7 +313,7 @@ impl FastCApiObject {
         if FunctionCallbackInfo::<Value>::length(info) > 5
             && Value::is_number(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 5)))
         {
-            sum += Maybe::<f64>::from_just_mut(&mut Value::number_value(
+            sum += Maybe::<f64>::from_just_move(&mut Value::number_value(
                 Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 5)),
                 Isolate::get_current_context(isolate),
             ));
@@ -321,7 +328,7 @@ impl FastCApiObject {
 
     #[inline]
     pub unsafe fn add_all_sequence_js_array_helper(isolate: *mut Isolate, seq_arg: Local<Array>) -> f64 {
-        if (*V8_FLAGS.p()).fuzzing.to_bool() {
+        if V8_FLAGS.fuzzing.to_bool() {
             // TODO(418936518): The code below may trigger deopt. Once deopt support
             // for fast API calls with return values is supported, remove this early
             // return here again.
@@ -847,7 +854,7 @@ impl FastCApiObject {
         if FunctionCallbackInfo::<Value>::length(info) > 0
             && Value::is_number(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 0)))
         {
-            sum += Maybe::<i32>::from_just_mut(&mut Value::int32_value(
+            sum += Maybe::<i32>::from_just_move(&mut Value::int32_value(
                 Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 0)),
                 Isolate::get_current_context(isolate),
             )) as f64;
@@ -855,7 +862,7 @@ impl FastCApiObject {
         if FunctionCallbackInfo::<Value>::length(info) > 1
             && Value::is_number(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 1)))
         {
-            sum += Maybe::<u32>::from_just_mut(&mut Value::uint32_value(
+            sum += Maybe::<u32>::from_just_move(&mut Value::uint32_value(
                 Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 1)),
                 Isolate::get_current_context(isolate),
             )) as f64;
@@ -995,7 +1002,7 @@ impl FastCApiObject {
         if FunctionCallbackInfo::<Value>::length(info) > 0
             && Value::is_number(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 0)))
         {
-            sum += Maybe::<i32>::from_just_mut(&mut Value::int32_value(
+            sum += Maybe::<i32>::from_just_move(&mut Value::int32_value(
                 Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 0)),
                 context,
             )) as f64;
@@ -1003,7 +1010,7 @@ impl FastCApiObject {
         if FunctionCallbackInfo::<Value>::length(info) > 1
             && Value::is_number(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 1)))
         {
-            sum += Maybe::<i32>::from_just_mut(&mut Value::int32_value(
+            sum += Maybe::<i32>::from_just_move(&mut Value::int32_value(
                 Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 1)),
                 context,
             )) as f64;
@@ -1011,7 +1018,7 @@ impl FastCApiObject {
         if FunctionCallbackInfo::<Value>::length(info) > 2
             && Value::is_number(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 2)))
         {
-            sum += Maybe::<i32>::from_just_mut(&mut Value::int32_value(
+            sum += Maybe::<i32>::from_just_move(&mut Value::int32_value(
                 Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 2)),
                 context,
             )) as f64;
@@ -1019,7 +1026,7 @@ impl FastCApiObject {
         if FunctionCallbackInfo::<Value>::length(info) > 3
             && Value::is_number(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 3)))
         {
-            sum += Maybe::<u32>::from_just_mut(&mut Value::uint32_value(
+            sum += Maybe::<u32>::from_just_move(&mut Value::uint32_value(
                 Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 3)),
                 context,
             )) as f64;
@@ -1027,7 +1034,7 @@ impl FastCApiObject {
         if FunctionCallbackInfo::<Value>::length(info) > 4
             && Value::is_number(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 4)))
         {
-            sum += Maybe::<u32>::from_just_mut(&mut Value::uint32_value(
+            sum += Maybe::<u32>::from_just_move(&mut Value::uint32_value(
                 Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 4)),
                 context,
             )) as f64;
@@ -1035,7 +1042,7 @@ impl FastCApiObject {
         if FunctionCallbackInfo::<Value>::length(info) > 5
             && Value::is_number(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 5)))
         {
-            sum += Maybe::<u32>::from_just_mut(&mut Value::uint32_value(
+            sum += Maybe::<u32>::from_just_move(&mut Value::uint32_value(
                 Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 5)),
                 context,
             )) as f64;
@@ -1047,11 +1054,11 @@ impl FastCApiObject {
             // info[6] and info[7] only get handled together, because we want to
             // have functions in the list of overloads with 6 parameters and with 8
             // parameters, but not with 7 parameters.
-            sum += Maybe::<u32>::from_just_mut(&mut Value::uint32_value(
+            sum += Maybe::<u32>::from_just_move(&mut Value::uint32_value(
                 Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 6)),
                 context,
             )) as f64;
-            sum += Maybe::<u32>::from_just_mut(&mut Value::uint32_value(
+            sum += Maybe::<u32>::from_just_move(&mut Value::uint32_value(
                 Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 7)),
                 context,
             )) as f64;
@@ -1099,7 +1106,7 @@ impl FastCApiObject {
         if FunctionCallbackInfo::<Value>::length(info) > 1
             && Value::is_number(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 1)))
         {
-            sum += Maybe::<i32>::from_just_mut(&mut Value::int32_value(
+            sum += Maybe::<i32>::from_just_move(&mut Value::int32_value(
                 Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 1)),
                 Isolate::get_current_context(isolate),
             )) as f64;
@@ -1107,7 +1114,7 @@ impl FastCApiObject {
         if FunctionCallbackInfo::<Value>::length(info) > 2
             && Value::is_number(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 2)))
         {
-            sum += Maybe::<u32>::from_just_mut(&mut Value::uint32_value(
+            sum += Maybe::<u32>::from_just_move(&mut Value::uint32_value(
                 Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 2)),
                 Isolate::get_current_context(isolate),
             )) as f64;
@@ -1115,7 +1122,7 @@ impl FastCApiObject {
         if FunctionCallbackInfo::<Value>::length(info) > 3
             && Value::is_number(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 3)))
         {
-            sum += Maybe::<isize>::from_just_mut(&mut Value::integer_value(
+            sum += Maybe::<isize>::from_just_move(&mut Value::integer_value(
                 Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 3)),
                 Isolate::get_current_context(isolate),
             )) as f64;
@@ -1123,7 +1130,7 @@ impl FastCApiObject {
         if FunctionCallbackInfo::<Value>::length(info) > 4
             && Value::is_number(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 4)))
         {
-            sum += Maybe::<isize>::from_just_mut(&mut Value::integer_value(
+            sum += Maybe::<isize>::from_just_move(&mut Value::integer_value(
                 Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 4)),
                 Isolate::get_current_context(isolate),
             )) as f64;
@@ -1273,7 +1280,7 @@ impl FastCApiObject {
         if FunctionCallbackInfo::<Value>::length(info) > 0
             && Value::is_number(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 0)))
         {
-            real_arg = Maybe::<f64>::from_just_mut(&mut Value::number_value(
+            real_arg = Maybe::<f64>::from_just_move(&mut Value::number_value(
                 Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 0)),
                 Isolate::get_current_context(isolate),
             ));
@@ -1293,7 +1300,7 @@ impl FastCApiObject {
             if FunctionCallbackInfo::<Value>::length(info) > 1
                 && Value::is_number(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 1)))
             {
-                let checked_arg_as_double = Maybe::<f64>::from_just_mut(&mut Value::number_value(
+                let checked_arg_as_double = Maybe::<f64>::from_just_move(&mut Value::number_value(
                     Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 1)),
                     Isolate::get_current_context(isolate),
                 ));
@@ -1331,7 +1338,7 @@ impl FastCApiObject {
         if FunctionCallbackInfo::<Value>::length(info) > 0
             && Value::is_number(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 0)))
         {
-            real_arg = Maybe::<f64>::from_just_mut(&mut Value::number_value(
+            real_arg = Maybe::<f64>::from_just_move(&mut Value::number_value(
                 Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 0)),
                 Isolate::get_current_context(isolate),
             ));
@@ -1351,7 +1358,7 @@ impl FastCApiObject {
             if FunctionCallbackInfo::<Value>::length(info) > 1
                 && Value::is_number(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 1)))
             {
-                let checked_arg_as_double = Maybe::<f64>::from_just_mut(&mut Value::number_value(
+                let checked_arg_as_double = Maybe::<f64>::from_just_move(&mut Value::number_value(
                     Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 1)),
                     Isolate::get_current_context(isolate),
                 ));
@@ -1389,7 +1396,7 @@ impl FastCApiObject {
         if FunctionCallbackInfo::<Value>::length(info) > 0
             && Value::is_number(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 0)))
         {
-            real_arg = Maybe::<f64>::from_just_mut(&mut Value::number_value(
+            real_arg = Maybe::<f64>::from_just_move(&mut Value::number_value(
                 Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 0)),
                 Isolate::get_current_context(isolate),
             ));
@@ -1409,7 +1416,7 @@ impl FastCApiObject {
             if FunctionCallbackInfo::<Value>::length(info) > 1
                 && Value::is_number(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 1)))
             {
-                let checked_arg_as_double = Maybe::<f64>::from_just_mut(&mut Value::number_value(
+                let checked_arg_as_double = Maybe::<f64>::from_just_move(&mut Value::number_value(
                     Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 1)),
                     Isolate::get_current_context(isolate),
                 ));
@@ -1447,7 +1454,7 @@ impl FastCApiObject {
         if FunctionCallbackInfo::<Value>::length(info) > 0
             && Value::is_number(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 0)))
         {
-            real_arg = Maybe::<f64>::from_just_mut(&mut Value::number_value(
+            real_arg = Maybe::<f64>::from_just_move(&mut Value::number_value(
                 Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 0)),
                 Isolate::get_current_context(isolate),
             ));
@@ -1467,7 +1474,7 @@ impl FastCApiObject {
             if FunctionCallbackInfo::<Value>::length(info) > 1
                 && Value::is_number(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 1)))
             {
-                let checked_arg_as_double = Maybe::<f64>::from_just_mut(&mut Value::number_value(
+                let checked_arg_as_double = Maybe::<f64>::from_just_move(&mut Value::number_value(
                     Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 1)),
                     Isolate::get_current_context(isolate),
                 ));
@@ -1496,7 +1503,7 @@ impl FastCApiObject {
 
     #[inline]
     pub unsafe fn clamp_compare_compute_i32(in_range: bool, real_arg: f64, mut checked_arg: i32) -> f64 {
-        if (*V8_FLAGS.p()).fuzzing.to_bool() {
+        if V8_FLAGS.fuzzing.to_bool() {
             return checked_arg as f64;
         }
         if !in_range {
@@ -1539,7 +1546,7 @@ impl FastCApiObject {
 
     #[inline]
     pub unsafe fn clamp_compare_compute_isize(in_range: bool, real_arg: f64, mut checked_arg: isize) -> f64 {
-        if (*V8_FLAGS.p()).fuzzing.to_bool() {
+        if V8_FLAGS.fuzzing.to_bool() {
             return checked_arg as f64;
         }
         if !in_range {
@@ -1553,10 +1560,10 @@ impl FastCApiObject {
             }
             check!(!isnan_f64(real_arg), c"!std::isnan(real_arg)");
             if real_arg < lower_bound as f64 {
-                let _cmp = cmp_eq_impl_isize_isize(lower_bound, checked_arg);
+                let _cmp = cmp_eq_impl_isize(lower_bound, checked_arg);
                 rt::check!(_cmp, v8_fatal, c"lower_bound == checked_arg");
             } else if real_arg > upper_bound as f64 {
-                let _cmp = cmp_eq_impl_isize_isize(upper_bound, checked_arg);
+                let _cmp = cmp_eq_impl_isize(upper_bound, checked_arg);
                 rt::check!(_cmp, v8_fatal, c"upper_bound == checked_arg");
             } else {
                 fatal!(c"Expected value to be out of range.");
@@ -1569,7 +1576,7 @@ impl FastCApiObject {
                 rt::check!(_cmp, v8_fatal, c"diff <= 0.5");
                 if diff == 0.0 {
                     // Check if rounding towards nearest even number happened.
-                    let _cmp = cmp_eq_impl_isize_i32(0, checked_arg % 2);
+                    let _cmp = cmp_eq_impl_isize_3(0, checked_arg % 2);
                     rt::check!(_cmp, v8_fatal, c"0 == checked_arg % 2");
                 } else if checked_arg % 2 == 1 {
                     // Behave as if rounding towards nearest even number *has*
@@ -1577,7 +1584,7 @@ impl FastCApiObject {
                     checked_arg = checked_arg.wrapping_add(1);
                 }
             } else {
-                let _cmp = cmp_eq_impl_isize_isize(rt::f64_to_isize(real_arg), checked_arg);
+                let _cmp = cmp_eq_impl_isize(rt::f64_to_isize(real_arg), checked_arg);
                 rt::check!(_cmp, v8_fatal, c"static_cast<IntegerT>(real_arg) == checked_arg");
             }
         }
@@ -1586,7 +1593,7 @@ impl FastCApiObject {
 
     #[inline]
     pub unsafe fn clamp_compare_compute_u32(in_range: bool, real_arg: f64, mut checked_arg: u32) -> f64 {
-        if (*V8_FLAGS.p()).fuzzing.to_bool() {
+        if V8_FLAGS.fuzzing.to_bool() {
             return checked_arg as f64;
         }
         if !in_range {
@@ -1630,7 +1637,7 @@ impl FastCApiObject {
 
     #[inline]
     pub unsafe fn clamp_compare_compute_usize(in_range: bool, real_arg: f64, mut checked_arg: usize) -> f64 {
-        if (*V8_FLAGS.p()).fuzzing.to_bool() {
+        if V8_FLAGS.fuzzing.to_bool() {
             return checked_arg as f64;
         }
         if !in_range {
@@ -1740,7 +1747,7 @@ impl FastCApiObject {
         if FunctionCallbackInfo::<Value>::length(info) > 1
             && Value::is_number(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 1)))
         {
-            real_arg = Maybe::<f64>::from_just_mut(&mut Value::number_value(
+            real_arg = Maybe::<f64>::from_just_move(&mut Value::number_value(
                 Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 1)),
                 Isolate::get_current_context(isolate),
             ));
@@ -1809,7 +1816,7 @@ impl FastCApiObject {
         if FunctionCallbackInfo::<Value>::length(info) > 1
             && Value::is_number(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 1)))
         {
-            real_arg = Maybe::<f64>::from_just_mut(&mut Value::number_value(
+            real_arg = Maybe::<f64>::from_just_move(&mut Value::number_value(
                 Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 1)),
                 Isolate::get_current_context(isolate),
             ));
@@ -1878,7 +1885,7 @@ impl FastCApiObject {
         if FunctionCallbackInfo::<Value>::length(info) > 1
             && Value::is_number(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 1)))
         {
-            real_arg = Maybe::<f64>::from_just_mut(&mut Value::number_value(
+            real_arg = Maybe::<f64>::from_just_move(&mut Value::number_value(
                 Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 1)),
                 Isolate::get_current_context(isolate),
             ));
@@ -1947,7 +1954,7 @@ impl FastCApiObject {
         if FunctionCallbackInfo::<Value>::length(info) > 1
             && Value::is_number(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 1)))
         {
-            real_arg = Maybe::<f64>::from_just_mut(&mut Value::number_value(
+            real_arg = Maybe::<f64>::from_just_move(&mut Value::number_value(
                 Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 1)),
                 Isolate::get_current_context(isolate),
             ));
@@ -2051,7 +2058,7 @@ impl FastCApiObject {
             Isolate::throw_error::<27, 27>(isolate, rt::literal(b"Argument must be a number.\0"));
             return;
         }
-        let param = Maybe::<f64>::from_just_mut(&mut Value::number_value(
+        let param = Maybe::<f64>::from_just_move(&mut Value::number_value(
             Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 0)),
             Isolate::get_current_context(isolate),
         )) as f32;
@@ -2073,7 +2080,7 @@ impl FastCApiObject {
             Isolate::throw_error::<27, 27>(isolate, rt::literal(b"Argument must be a number.\0"));
             return;
         }
-        let param = Maybe::<f64>::from_just_mut(&mut Value::number_value(
+        let param = Maybe::<f64>::from_just_move(&mut Value::number_value(
             Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 0)),
             Isolate::get_current_context(isolate),
         ));
@@ -2201,7 +2208,7 @@ impl FastCApiObject {
         let self_ = Self::unwrap_object(receiver);
         check_self_or_throw_fast_options!(_handle_scope, false, self_, options);
         (*self_).fast_call_count = (*self_).fast_call_count.wrapping_add(1);
-        if (*V8_FLAGS.p()).fuzzing.to_bool() {
+        if V8_FLAGS.fuzzing.to_bool() {
             return true;
         }
         let isolate = Isolate::get_current();
@@ -2278,7 +2285,7 @@ impl FastCApiObject {
         let self_ = Self::unwrap_object(receiver);
         check_self_or_throw_fast_options!(std::ptr::null_mut::<rt::c_void>(), self_, options);
         (*self_).fast_call_count = (*self_).fast_call_count.wrapping_add(1);
-        if (*V8_FLAGS.p()).fuzzing.to_bool() {
+        if V8_FLAGS.fuzzing.to_bool() {
             return std::ptr::null_mut::<rt::c_void>();
         }
         self_ as *mut rt::c_void
@@ -2294,7 +2301,7 @@ impl FastCApiObject {
         let self_ = Self::unwrap_object(FunctionCallbackInfo::<Value>::this_(info));
         check_self_or_throw_slow!(self_, info);
         (*self_).slow_call_count = (*self_).slow_call_count.wrapping_add(1);
-        if (*V8_FLAGS.p()).fuzzing.to_bool() {
+        if V8_FLAGS.fuzzing.to_bool() {
             ReturnValue::<Value>::set_local::<Primitive>(
                 &mut FunctionCallbackInfo::<Value>::get_return_value(info),
                 null(isolate),
@@ -2748,7 +2755,7 @@ impl FastCApiObject {
             );
             return;
         }
-        let double_val = Maybe::<f64>::from_just_mut(&mut Value::number_value(
+        let double_val = Maybe::<f64>::from_just_move(&mut Value::number_value(
             Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 0)),
             Isolate::get_current_context(FunctionCallbackInfo::<Value>::get_isolate(info)),
         ));
@@ -2880,36 +2887,13 @@ impl FastCApiObject {
     }
 }
 
+rt::forward!(FastCApiObject as ClampCompareCompute<i32>: clamp_compare_compute(in_range: bool, real_arg: f64, checked_arg: i32) -> f64 = Self::clamp_compare_compute_i32);
+rt::forward!(FastCApiObject as ClampCompareCompute<isize>: clamp_compare_compute(in_range: bool, real_arg: f64, checked_arg: isize) -> f64 = Self::clamp_compare_compute_isize);
+rt::forward!(FastCApiObject as ClampCompareCompute<u32>: clamp_compare_compute(in_range: bool, real_arg: f64, checked_arg: u32) -> f64 = Self::clamp_compare_compute_u32);
+rt::forward!(FastCApiObject as ClampCompareCompute<usize>: clamp_compare_compute(in_range: bool, real_arg: f64, checked_arg: usize) -> f64 = Self::clamp_compare_compute_usize);
+
 pub trait ClampCompareCompute<IntegerT>: Sized {
     unsafe fn clamp_compare_compute(in_range: bool, real_arg: f64, checked_arg: IntegerT) -> f64;
-}
-
-impl ClampCompareCompute<i32> for FastCApiObject {
-    #[inline(always)]
-    unsafe fn clamp_compare_compute(in_range: bool, real_arg: f64, checked_arg: i32) -> f64 {
-        FastCApiObject::clamp_compare_compute_i32(in_range, real_arg, checked_arg)
-    }
-}
-
-impl ClampCompareCompute<isize> for FastCApiObject {
-    #[inline(always)]
-    unsafe fn clamp_compare_compute(in_range: bool, real_arg: f64, checked_arg: isize) -> f64 {
-        FastCApiObject::clamp_compare_compute_isize(in_range, real_arg, checked_arg)
-    }
-}
-
-impl ClampCompareCompute<u32> for FastCApiObject {
-    #[inline(always)]
-    unsafe fn clamp_compare_compute(in_range: bool, real_arg: f64, checked_arg: u32) -> f64 {
-        FastCApiObject::clamp_compare_compute_u32(in_range, real_arg, checked_arg)
-    }
-}
-
-impl ClampCompareCompute<usize> for FastCApiObject {
-    #[inline(always)]
-    unsafe fn clamp_compare_compute(in_range: bool, real_arg: f64, checked_arg: usize) -> f64 {
-        FastCApiObject::clamp_compare_compute_usize(in_range, real_arg, checked_arg)
-    }
 }
 
 /// The object is statically initialized for simplicity, typically the embedder
@@ -3015,7 +2999,7 @@ impl Shell {
             *COPY_STR_FUNC.p() =
                 CFunction::make::<
                     unsafe fn(usize, *const FastOneByteString, usize, *mut FastApiCallbackOptions),
-                    CFunctionBuilderWithFunctionVoid,
+                    CFunctionBuilderWithFunctionObjectCTypeInfoBuilder,
                 >(Some(FastCApiObject::copy_string_fast_callback_plain), Int64Representation::Number);
             COPY_STR_FUNC_GUARD.end();
         }
@@ -3071,7 +3055,7 @@ impl Shell {
         if FAST_SETTER_GUARD.begin() {
             *FAST_SETTER.p() = CFunction::make::<
                 unsafe fn(usize, i32, *mut FastApiCallbackOptions),
-                CFunctionBuilderWithFunctionObjectI32Void,
+                CFunctionBuilderWithFunctionFastApiCallbackOptionsI32Void,
             >(
                 Some(FastCApiObject::attribute_setter_fast_callback_plain),
                 Int64Representation::Number,
@@ -3081,7 +3065,7 @@ impl Shell {
         if FAST_GETTER_GUARD.begin() {
             *FAST_GETTER.p() = CFunction::make::<
                 unsafe fn(usize, *mut FastApiCallbackOptions) -> i32,
-                CFunctionBuilderWithFunctionFastApiCallbackOptionsRefI32,
+                CFunctionBuilderWithFunctionI32FastApiCallbackOptions,
             >(
                 Some(FastCApiObject::attribute_getter_fast_callback_plain),
                 Int64Representation::Number,
@@ -3127,7 +3111,7 @@ impl Shell {
             NONE,
         );
         if ADD_ALL_SEQ_C_FUNC_GUARD.begin() {
-            *ADD_ALL_SEQ_C_FUNC.p() = CFunction::make_3::<
+            *ADD_ALL_SEQ_C_FUNC.p() = CFunction::make_2::<
                 unsafe fn(usize, usize, *mut FastApiCallbackOptions) -> f64,
                 f64,
                 Local<Object>,
@@ -3160,7 +3144,7 @@ impl Shell {
             NONE,
         );
         if ADD_ALL_UINT8_TYPED_ARRAY_C_FUNC_GUARD.begin() {
-            *ADD_ALL_UINT8_TYPED_ARRAY_C_FUNC.p() = CFunction::make_3::<
+            *ADD_ALL_UINT8_TYPED_ARRAY_C_FUNC.p() = CFunction::make_2::<
                 unsafe fn(usize, usize, *mut FastApiCallbackOptions) -> f64,
                 f64,
                 Local<Value>,
@@ -3193,7 +3177,7 @@ impl Shell {
             NONE,
         );
         if ADD_ALL_INT32_TYPED_ARRAY_C_FUNC_GUARD.begin() {
-            *ADD_ALL_INT32_TYPED_ARRAY_C_FUNC.p() = CFunction::make_3::<
+            *ADD_ALL_INT32_TYPED_ARRAY_C_FUNC.p() = CFunction::make_2::<
                 unsafe fn(usize, usize, *mut FastApiCallbackOptions) -> f64,
                 f64,
                 Local<Value>,
@@ -3226,7 +3210,7 @@ impl Shell {
             NONE,
         );
         if ADD_ALL_INT64_TYPED_ARRAY_C_FUNC_GUARD.begin() {
-            *ADD_ALL_INT64_TYPED_ARRAY_C_FUNC.p() = CFunction::make_3::<
+            *ADD_ALL_INT64_TYPED_ARRAY_C_FUNC.p() = CFunction::make_2::<
                 unsafe fn(usize, usize, *mut FastApiCallbackOptions) -> f64,
                 f64,
                 Local<Value>,
@@ -3259,7 +3243,7 @@ impl Shell {
             NONE,
         );
         if ADD_ALL_UINT64_TYPED_ARRAY_C_FUNC_GUARD.begin() {
-            *ADD_ALL_UINT64_TYPED_ARRAY_C_FUNC.p() = CFunction::make_3::<
+            *ADD_ALL_UINT64_TYPED_ARRAY_C_FUNC.p() = CFunction::make_2::<
                 unsafe fn(usize, usize, *mut FastApiCallbackOptions) -> f64,
                 f64,
                 Local<Value>,
@@ -3292,7 +3276,7 @@ impl Shell {
             NONE,
         );
         if ADD_ALL_UINT32_TYPED_ARRAY_C_FUNC_GUARD.begin() {
-            *ADD_ALL_UINT32_TYPED_ARRAY_C_FUNC.p() = CFunction::make_3::<
+            *ADD_ALL_UINT32_TYPED_ARRAY_C_FUNC.p() = CFunction::make_2::<
                 unsafe fn(usize, usize, *mut FastApiCallbackOptions) -> f64,
                 f64,
                 Local<Value>,
@@ -3325,7 +3309,7 @@ impl Shell {
             NONE,
         );
         if ADD_ALL_FLOAT32_TYPED_ARRAY_C_FUNC_GUARD.begin() {
-            *ADD_ALL_FLOAT32_TYPED_ARRAY_C_FUNC.p() = CFunction::make_3::<
+            *ADD_ALL_FLOAT32_TYPED_ARRAY_C_FUNC.p() = CFunction::make_2::<
                 unsafe fn(usize, usize, *mut FastApiCallbackOptions) -> f64,
                 f64,
                 Local<Value>,
@@ -3386,7 +3370,7 @@ impl Shell {
             NONE,
         );
         if ADD_ALL_FLOAT64_TYPED_ARRAY_C_FUNC_GUARD.begin() {
-            *ADD_ALL_FLOAT64_TYPED_ARRAY_C_FUNC.p() = CFunction::make_3::<
+            *ADD_ALL_FLOAT64_TYPED_ARRAY_C_FUNC.p() = CFunction::make_2::<
                 unsafe fn(usize, usize, *mut FastApiCallbackOptions) -> f64,
                 f64,
                 Local<Value>,
@@ -3527,7 +3511,7 @@ impl Shell {
             *ADD_32BIT_INT_C_FUNC.p() =
                 CFunction::make::<
                     unsafe fn(usize, i32, u32, *mut FastApiCallbackOptions) -> i32,
-                    CFunctionBuilderWithFunctionI32FastApiCallbackOptions,
+                    CFunctionBuilderWithFunctionU32CTypeInfoBuilderFastApiCallbackOptionsI32,
                 >(Some(FastCApiObject::add32_bit_int_fast_callback_plain), Int64Representation::Number);
             ADD_32BIT_INT_C_FUNC_GUARD.end();
         }
@@ -3584,8 +3568,8 @@ impl Shell {
 
         // V8_USE_SIMULATOR_WITH_GENERIC_C_CALLS
         if ENFORCE_RANGE_COMPARE_I32_C_FUNC_GUARD.begin() {
-            *ENFORCE_RANGE_COMPARE_I32_C_FUNC.p() = CFunctionBuilderWithFunctionBoolI32None::build_f64(
-                &mut CFunctionBuilderWithFunctionBoolI32FastApiCallbackOptions::arg(
+            *ENFORCE_RANGE_COMPARE_I32_C_FUNC.p() = CFunctionBuilderWithFunctionI32CTypeInfoBuilderNone::build_f64(
+                &mut CFunctionBuilderWithFunctionI32CTypeInfoBuilderFastApiCallbackOptions::arg(
                     &mut CFunctionBuilder::fn_f64::<i32>(
                         &mut CFunctionBuilder::new(),
                         Some(FastCApiObject::enforce_range_compare_plain_i32),
@@ -3617,8 +3601,8 @@ impl Shell {
         );
         // V8_USE_SIMULATOR_WITH_GENERIC_C_CALLS
         if ENFORCE_RANGE_COMPARE_U32_C_FUNC_GUARD.begin() {
-            *ENFORCE_RANGE_COMPARE_U32_C_FUNC.p() = CFunctionBuilderWithFunctionBoolU32None::build_f64(
-                &mut CFunctionBuilderWithFunctionBoolU32FastApiCallbackOptions::arg(
+            *ENFORCE_RANGE_COMPARE_U32_C_FUNC.p() = CFunctionBuilderWithFunctionU32CTypeInfoBuilderNone::build_f64(
+                &mut CFunctionBuilderWithFunctionU32CTypeInfoBuilderFastApiCallbackOptionsBool::arg(
                     &mut CFunctionBuilder::fn_f64::<u32>(
                         &mut CFunctionBuilder::new(),
                         Some(FastCApiObject::enforce_range_compare_plain_u32),
@@ -3650,14 +3634,15 @@ impl Shell {
         );
         // V8_USE_SIMULATOR_WITH_GENERIC_C_CALLS
         if ENFORCE_RANGE_COMPARE_I64_C_FUNC_GUARD.begin() {
-            *ENFORCE_RANGE_COMPARE_I64_C_FUNC.p() = CFunctionBuilderWithFunctionBoolIsizeNone::build_f64(
-                &mut CFunctionBuilderWithFunctionBoolIsizeFastApiCallbackOptions::arg(&mut CFunctionBuilder::fn_f64::<
-                    isize,
-                >(
-                    &mut CFunctionBuilder::new(),
-                    Some(FastCApiObject::enforce_range_compare_plain_isize),
-                )),
-            );
+            *ENFORCE_RANGE_COMPARE_I64_C_FUNC.p() =
+                CFunctionBuilderWithFunctionIsizeCTypeInfoBuilderBoolNone::build_f64(
+                    &mut CFunctionBuilderWithFunctionIsizeCTypeInfoBuilderBoolFastApiCallbackOptions::arg(
+                        &mut CFunctionBuilder::fn_f64::<isize>(
+                            &mut CFunctionBuilder::new(),
+                            Some(FastCApiObject::enforce_range_compare_plain_isize),
+                        ),
+                    ),
+                );
             ENFORCE_RANGE_COMPARE_I64_C_FUNC_GUARD.end();
         }
         Template::set_isolate(
@@ -3683,14 +3668,15 @@ impl Shell {
         );
         // V8_USE_SIMULATOR_WITH_GENERIC_C_CALLS
         if ENFORCE_RANGE_COMPARE_U64_C_FUNC_GUARD.begin() {
-            *ENFORCE_RANGE_COMPARE_U64_C_FUNC.p() = CFunctionBuilderWithFunctionBoolUsizeNone::build_f64(
-                &mut CFunctionBuilderWithFunctionBoolUsizeFastApiCallbackOptions::arg(&mut CFunctionBuilder::fn_f64::<
-                    usize,
-                >(
-                    &mut CFunctionBuilder::new(),
-                    Some(FastCApiObject::enforce_range_compare_plain_usize),
-                )),
-            );
+            *ENFORCE_RANGE_COMPARE_U64_C_FUNC.p() =
+                CFunctionBuilderWithFunctionUsizeCTypeInfoBuilderBoolNone::build_f64(
+                    &mut CFunctionBuilderWithFunctionUsizeCTypeInfoBuilderBoolFastApiCallbackOptions::arg(
+                        &mut CFunctionBuilder::fn_f64::<usize>(
+                            &mut CFunctionBuilder::new(),
+                            Some(FastCApiObject::enforce_range_compare_plain_usize),
+                        ),
+                    ),
+                );
             ENFORCE_RANGE_COMPARE_U64_C_FUNC_GUARD.end();
         }
         Template::set_isolate(
@@ -3719,14 +3705,16 @@ impl Shell {
         // V8_USE_SIMULATOR_WITH_GENERIC_C_CALLS
         if CLAMP_COMPARE_I32_C_FUNC_GUARD.begin() {
             *CLAMP_COMPARE_I32_C_FUNC.p() =
-                CFunctionBuilderWithFunctionI32::build(&mut CFunctionBuilderWithFunctionCTypeInfoBuilder_2::<
-                    CTypeInfoBuilder<i32>,
-                >::arg(&mut CFunctionBuilder::fn_bool::<
-                    i32,
-                >(
-                    &mut CFunctionBuilder::new(),
-                    Some(FastCApiObject::clamp_compare_plain_i32),
-                )));
+                CFunctionBuilderWithFunctionF64CTypeInfoBuilder::<
+                    CTypeInfoBuilderNone<i32, { CTypeInfoFlags::ClampBit as u8 }>,
+                >::build(
+                    &mut CFunctionBuilderWithFunctionF64CTypeInfoBuilder::<CTypeInfoBuilder<i32>>::arg(
+                        &mut CFunctionBuilder::fn_bool::<i32>(
+                            &mut CFunctionBuilder::new(),
+                            Some(FastCApiObject::clamp_compare_plain_i32),
+                        ),
+                    ),
+                );
             CLAMP_COMPARE_I32_C_FUNC_GUARD.end();
         }
         Template::set_isolate(
@@ -3753,14 +3741,16 @@ impl Shell {
         // V8_USE_SIMULATOR_WITH_GENERIC_C_CALLS
         if CLAMP_COMPARE_U32_C_FUNC_GUARD.begin() {
             *CLAMP_COMPARE_U32_C_FUNC.p() =
-                CFunctionBuilderWithFunctionU32::build(&mut CFunctionBuilderWithFunctionCTypeInfoBuilder_2::<
-                    CTypeInfoBuilder<u32>,
-                >::arg(&mut CFunctionBuilder::fn_bool::<
-                    u32,
-                >(
-                    &mut CFunctionBuilder::new(),
-                    Some(FastCApiObject::clamp_compare_plain_u32),
-                )));
+                CFunctionBuilderWithFunctionF64CTypeInfoBuilder::<
+                    CTypeInfoBuilderNone<u32, { CTypeInfoFlags::ClampBit as u8 }>,
+                >::build(
+                    &mut CFunctionBuilderWithFunctionF64CTypeInfoBuilder::<CTypeInfoBuilder<u32>>::arg(
+                        &mut CFunctionBuilder::fn_bool::<u32>(
+                            &mut CFunctionBuilder::new(),
+                            Some(FastCApiObject::clamp_compare_plain_u32),
+                        ),
+                    ),
+                );
             CLAMP_COMPARE_U32_C_FUNC_GUARD.end();
         }
         Template::set_isolate(
@@ -3787,14 +3777,16 @@ impl Shell {
         // V8_USE_SIMULATOR_WITH_GENERIC_C_CALLS
         if CLAMP_COMPARE_I64_C_FUNC_GUARD.begin() {
             *CLAMP_COMPARE_I64_C_FUNC.p() =
-                CFunctionBuilderWithFunctionIsize::build(&mut CFunctionBuilderWithFunctionCTypeInfoBuilder_2::<
-                    CTypeInfoBuilder<isize>,
-                >::arg(&mut CFunctionBuilder::fn_bool::<
-                    isize,
-                >(
-                    &mut CFunctionBuilder::new(),
-                    Some(FastCApiObject::clamp_compare_plain_isize),
-                )));
+                CFunctionBuilderWithFunctionF64CTypeInfoBuilder::<
+                    CTypeInfoBuilderNone<isize, { CTypeInfoFlags::ClampBit as u8 }>,
+                >::build(
+                    &mut CFunctionBuilderWithFunctionF64CTypeInfoBuilder::<CTypeInfoBuilder<isize>>::arg(
+                        &mut CFunctionBuilder::fn_bool::<isize>(
+                            &mut CFunctionBuilder::new(),
+                            Some(FastCApiObject::clamp_compare_plain_isize),
+                        ),
+                    ),
+                );
             CLAMP_COMPARE_I64_C_FUNC_GUARD.end();
         }
         Template::set_isolate(
@@ -3821,14 +3813,16 @@ impl Shell {
         // V8_USE_SIMULATOR_WITH_GENERIC_C_CALLS
         if CLAMP_COMPARE_U64_C_FUNC_GUARD.begin() {
             *CLAMP_COMPARE_U64_C_FUNC.p() =
-                CFunctionBuilderWithFunctionUsize::build(&mut CFunctionBuilderWithFunctionCTypeInfoBuilder_2::<
-                    CTypeInfoBuilder<usize>,
-                >::arg(&mut CFunctionBuilder::fn_bool::<
-                    usize,
-                >(
-                    &mut CFunctionBuilder::new(),
-                    Some(FastCApiObject::clamp_compare_plain_usize),
-                )));
+                CFunctionBuilderWithFunctionF64CTypeInfoBuilder::<
+                    CTypeInfoBuilderNone<usize, { CTypeInfoFlags::ClampBit as u8 }>,
+                >::build(
+                    &mut CFunctionBuilderWithFunctionF64CTypeInfoBuilder::<CTypeInfoBuilder<usize>>::arg(
+                        &mut CFunctionBuilder::fn_bool::<usize>(
+                            &mut CFunctionBuilder::new(),
+                            Some(FastCApiObject::clamp_compare_plain_usize),
+                        ),
+                    ),
+                );
             CLAMP_COMPARE_U64_C_FUNC_GUARD.end();
         }
         Template::set_isolate(
@@ -3856,19 +3850,20 @@ impl Shell {
 
         // V8_USE_SIMULATOR_WITH_GENERIC_C_CALLS
         if CHECK_RESTRICTED_FLOAT32_C_FUNC_GUARD.begin() {
-            *CHECK_RESTRICTED_FLOAT32_C_FUNC.p() = CFunctionBuilderWithFunctionObjectF32Void::build_f32_number(
-                &mut CFunctionBuilderWithFunctionObjectF32Void_2::arg(
-                    &mut CFunctionBuilder::fn_fast_api_callback_options::<
-                        unsafe fn(usize, f32, *mut FastApiCallbackOptions),
-                        (),
-                        f32,
-                        false,
-                    >(
-                        &mut CFunctionBuilder::new(),
-                        Some(FastCApiObject::check_restricted_float32_fast_callback_plain),
+            *CHECK_RESTRICTED_FLOAT32_C_FUNC.p() =
+                CFunctionBuilderWithFunctionFastApiCallbackOptionsF32Void::build_f32_number(
+                    &mut CFunctionBuilderWithFunctionFastApiCallbackOptionsF32Void_2::arg(
+                        &mut CFunctionBuilder::fn_fast_api_callback_options::<
+                            unsafe fn(usize, f32, *mut FastApiCallbackOptions),
+                            (),
+                            f32,
+                            false,
+                        >(
+                            &mut CFunctionBuilder::new(),
+                            Some(FastCApiObject::check_restricted_float32_fast_callback_plain),
+                        ),
                     ),
-                ),
-            );
+                );
             CHECK_RESTRICTED_FLOAT32_C_FUNC_GUARD.end();
         }
         Template::set_isolate(
@@ -3894,19 +3889,20 @@ impl Shell {
         );
         // V8_USE_SIMULATOR_WITH_GENERIC_C_CALLS
         if CHECK_RESTRICTED_FLOAT64_C_FUNC_GUARD.begin() {
-            *CHECK_RESTRICTED_FLOAT64_C_FUNC.p() = CFunctionBuilderWithFunctionObjectF64Void::build_f64_number(
-                &mut CFunctionBuilderWithFunctionObjectF64Void_2::arg(
-                    &mut CFunctionBuilder::fn_fast_api_callback_options::<
-                        unsafe fn(usize, f64, *mut FastApiCallbackOptions),
-                        (),
-                        f64,
-                        false,
-                    >(
-                        &mut CFunctionBuilder::new(),
-                        Some(FastCApiObject::check_restricted_float64_fast_callback_plain),
+            *CHECK_RESTRICTED_FLOAT64_C_FUNC.p() =
+                CFunctionBuilderWithFunctionFastApiCallbackOptionsF64Void::build_f64_number(
+                    &mut CFunctionBuilderWithFunctionFastApiCallbackOptionsF64Void_2::arg(
+                        &mut CFunctionBuilder::fn_fast_api_callback_options::<
+                            unsafe fn(usize, f64, *mut FastApiCallbackOptions),
+                            (),
+                            f64,
+                            false,
+                        >(
+                            &mut CFunctionBuilder::new(),
+                            Some(FastCApiObject::check_restricted_float64_fast_callback_plain),
+                        ),
                     ),
-                ),
-            );
+                );
             CHECK_RESTRICTED_FLOAT64_C_FUNC_GUARD.end();
         }
         Template::set_isolate(
@@ -3933,7 +3929,7 @@ impl Shell {
         if IS_VALID_API_OBJECT_C_FUNC_GUARD.begin() {
             *IS_VALID_API_OBJECT_C_FUNC.p() = CFunction::make::<
                 unsafe fn(usize, usize, *mut FastApiCallbackOptions) -> bool,
-                CFunctionBuilderWithFunctionObjectValueBool,
+                CFunctionBuilderWithFunctionFastApiCallbackOptionsValueBool,
             >(
                 Some(FastCApiObject::is_fast_c_api_object_fast_callback_plain),
                 Int64Representation::Number,
@@ -3965,7 +3961,7 @@ impl Shell {
             *CALL_TO_NUMBER_C_FUNC.p() =
                 CFunction::make::<
                     unsafe fn(usize, usize, *mut FastApiCallbackOptions),
-                    CFunctionBuilderWithFunctionObjectObjectVoid,
+                    CFunctionBuilderWithFunctionFastApiCallbackOptionsObjectVoid,
                 >(Some(FastCApiObject::call_to_number_fast_callback_plain), Int64Representation::Number);
             CALL_TO_NUMBER_C_FUNC_GUARD.end();
         }
@@ -3993,7 +3989,7 @@ impl Shell {
         if TEST_WASM_MEMORY_C_FUNC_GUARD.begin() {
             *TEST_WASM_MEMORY_C_FUNC.p() = CFunction::make::<
                 unsafe fn(usize, u32, *mut FastApiCallbackOptions) -> bool,
-                CFunctionBuilderWithFunctionObjectU32Bool,
+                CFunctionBuilderWithFunctionFastApiCallbackOptionsU32Bool,
             >(
                 Some(FastCApiObject::test_wasm_memory_fast_callback_plain),
                 Int64Representation::Number,
@@ -4046,7 +4042,7 @@ impl Shell {
             *GET_POINTER_C_FUNC.p() =
                 CFunction::make::<
                     unsafe fn(usize, *mut FastApiCallbackOptions) -> *mut rt::c_void,
-                    CFunctionBuilderWithFunctionFastApiCallbackOptionsRefVoidPtrCTypeInfoBuilder,
+                    CFunctionBuilderWithFunctionVoidPtrFastApiCallbackOptions,
                 >(Some(FastCApiObject::get_pointer_fast_callback_plain), Int64Representation::Number);
             GET_POINTER_C_FUNC_GUARD.end();
         }
@@ -4074,7 +4070,7 @@ impl Shell {
         if GET_NULL_POINTER_C_FUNC_GUARD.begin() {
             *GET_NULL_POINTER_C_FUNC.p() = CFunction::make::<
                 unsafe fn(usize, *mut FastApiCallbackOptions) -> *mut rt::c_void,
-                CFunctionBuilderWithFunctionFastApiCallbackOptionsRefVoidPtrCTypeInfoBuilder,
+                CFunctionBuilderWithFunctionVoidPtrFastApiCallbackOptions,
             >(
                 Some(FastCApiObject::get_null_pointer_fast_callback_plain),
                 Int64Representation::Number,
@@ -4106,7 +4102,7 @@ impl Shell {
             *PASS_POINTER_C_FUNC.p() =
                 CFunction::make::<
                     unsafe fn(usize, *mut rt::c_void, *mut FastApiCallbackOptions) -> *mut rt::c_void,
-                    CFunctionBuilderWithFunctionObjectVoid,
+                    CFunctionBuilderWithFunctionFastApiCallbackOptionsVoid,
                 >(Some(FastCApiObject::pass_pointer_fast_callback_plain), Int64Representation::Number);
             PASS_POINTER_C_FUNC_GUARD.end();
         }
@@ -4134,7 +4130,7 @@ impl Shell {
         if COMPARE_POINTERS_C_FUNC_GUARD.begin() {
             *COMPARE_POINTERS_C_FUNC.p() = CFunction::make::<
                 unsafe fn(usize, *mut rt::c_void, *mut rt::c_void, *mut FastApiCallbackOptions) -> bool,
-                CFunctionBuilderWithFunctionBoolVoid,
+                CFunctionBuilderWithFunctionVoidCTypeInfoBuilder,
             >(
                 Some(FastCApiObject::compare_pointers_fast_callback_plain),
                 Int64Representation::Number,
@@ -4164,13 +4160,14 @@ impl Shell {
         );
         if SUM_INT64_AS_NUMBER_C_FUNC_GUARD.begin() {
             *SUM_INT64_AS_NUMBER_C_FUNC.p() =
-                CFunctionBuilderWithFunctionIsizeIsize::build_isize_number(&mut CFunctionBuilder::fn_::<
-                    unsafe fn(usize, isize, isize, *mut FastApiCallbackOptions) -> isize,
-                    CFunctionBuilderWithFunctionIsizeIsize,
-                >(
-                    &mut CFunctionBuilder::new(),
-                    Some(FastCApiObject::sum_int64_fast_callback_plain),
-                ));
+                CFunctionBuilderWithFunctionIsizeCTypeInfoBuilderIsize::build_isize_number(
+                    &mut CFunctionBuilder::fn_::<
+                        unsafe fn(usize, isize, isize, *mut FastApiCallbackOptions) -> isize,
+                        CFunctionBuilderWithFunctionIsizeCTypeInfoBuilderIsize,
+                    >(
+                        &mut CFunctionBuilder::new(), Some(FastCApiObject::sum_int64_fast_callback_plain)
+                    ),
+                );
             SUM_INT64_AS_NUMBER_C_FUNC_GUARD.end();
         }
         Template::set_isolate(
@@ -4196,13 +4193,14 @@ impl Shell {
         );
         if SUM_INT64_AS_BIGINT_C_FUNC_GUARD.begin() {
             *SUM_INT64_AS_BIGINT_C_FUNC.p() =
-                CFunctionBuilderWithFunctionIsizeIsize::build_isize_bigint(&mut CFunctionBuilder::fn_::<
-                    unsafe fn(usize, isize, isize, *mut FastApiCallbackOptions) -> isize,
-                    CFunctionBuilderWithFunctionIsizeIsize,
-                >(
-                    &mut CFunctionBuilder::new(),
-                    Some(FastCApiObject::sum_int64_fast_callback_plain),
-                ));
+                CFunctionBuilderWithFunctionIsizeCTypeInfoBuilderIsize::build_isize_bigint(
+                    &mut CFunctionBuilder::fn_::<
+                        unsafe fn(usize, isize, isize, *mut FastApiCallbackOptions) -> isize,
+                        CFunctionBuilderWithFunctionIsizeCTypeInfoBuilderIsize,
+                    >(
+                        &mut CFunctionBuilder::new(), Some(FastCApiObject::sum_int64_fast_callback_plain)
+                    ),
+                );
             SUM_INT64_AS_BIGINT_C_FUNC_GUARD.end();
         }
         Template::set_isolate(
@@ -4228,13 +4226,14 @@ impl Shell {
         );
         if SUM_UINT64_AS_NUMBER_C_FUNC_GUARD.begin() {
             *SUM_UINT64_AS_NUMBER_C_FUNC.p() =
-                CFunctionBuilderWithFunctionUsizeUsize::build_usize_number(&mut CFunctionBuilder::fn_::<
-                    unsafe fn(usize, usize, usize, *mut FastApiCallbackOptions) -> usize,
-                    CFunctionBuilderWithFunctionUsizeUsize,
-                >(
-                    &mut CFunctionBuilder::new(),
-                    Some(FastCApiObject::sum_uint64_fast_callback_plain),
-                ));
+                CFunctionBuilderWithFunctionUsizeCTypeInfoBuilderUsize::build_usize_number(
+                    &mut CFunctionBuilder::fn_::<
+                        unsafe fn(usize, usize, usize, *mut FastApiCallbackOptions) -> usize,
+                        CFunctionBuilderWithFunctionUsizeCTypeInfoBuilderUsize,
+                    >(
+                        &mut CFunctionBuilder::new(), Some(FastCApiObject::sum_uint64_fast_callback_plain)
+                    ),
+                );
             SUM_UINT64_AS_NUMBER_C_FUNC_GUARD.end();
         }
         Template::set_isolate(
@@ -4260,13 +4259,14 @@ impl Shell {
         );
         if SUM_UINT64_AS_BIGINT_C_FUNC_GUARD.begin() {
             *SUM_UINT64_AS_BIGINT_C_FUNC.p() =
-                CFunctionBuilderWithFunctionUsizeUsize::build_usize_bigint(&mut CFunctionBuilder::fn_::<
-                    unsafe fn(usize, usize, usize, *mut FastApiCallbackOptions) -> usize,
-                    CFunctionBuilderWithFunctionUsizeUsize,
-                >(
-                    &mut CFunctionBuilder::new(),
-                    Some(FastCApiObject::sum_uint64_fast_callback_plain),
-                ));
+                CFunctionBuilderWithFunctionUsizeCTypeInfoBuilderUsize::build_usize_bigint(
+                    &mut CFunctionBuilder::fn_::<
+                        unsafe fn(usize, usize, usize, *mut FastApiCallbackOptions) -> usize,
+                        CFunctionBuilderWithFunctionUsizeCTypeInfoBuilderUsize,
+                    >(
+                        &mut CFunctionBuilder::new(), Some(FastCApiObject::sum_uint64_fast_callback_plain)
+                    ),
+                );
             SUM_UINT64_AS_BIGINT_C_FUNC_GUARD.end();
         }
         Template::set_isolate(
@@ -4355,7 +4355,19 @@ impl Shell {
         );
         // V8_USE_SIMULATOR_WITH_GENERIC_C_CALLS
         if ADD_ALL_32BIT_INT_5ARGS_ENFORCE_RANGE_C_FUNC_GUARD.begin() {
-            *ADD_ALL_32BIT_INT_5ARGS_ENFORCE_RANGE_C_FUNC.p() = CFunctionBuilderWithFunctionU32CTypeInfoBuilderNone::build_none(&mut CFunctionBuilderWithFunctionU32CTypeInfoBuilderFastApiCallbackOptionsFastApiCallbackOptions::arg::<CTypeInfoBuilderNone<u32, { CTypeInfoFlags::EnforceRangeBit as u8 }>>(&mut CFunctionBuilderWithFunctionU32CTypeInfoBuilder::arg::<CTypeInfoBuilder<u32>>(&mut CFunctionBuilder::fn_i32_fast_api_callback_options(&mut CFunctionBuilder::new(), Some(FastCApiObject::add_all32_bit_int_fast_callback_5_args_plain)))));
+            *ADD_ALL_32BIT_INT_5ARGS_ENFORCE_RANGE_C_FUNC.p() =
+                CFunctionBuilderWithFunctionI32CTypeInfoBuilderObjectNone::build_none(
+                    &mut CFunctionBuilderWithFunctionI32CTypeInfoBuilderObjectFastApiCallbackOptions::arg::<
+                        CTypeInfoBuilderNone<u32, { CTypeInfoFlags::EnforceRangeBit as u8 }>,
+                    >(&mut CFunctionBuilderWithFunctionI32CTypeInfoBuilderObject::arg::<
+                        CTypeInfoBuilder<u32>,
+                    >(
+                        &mut CFunctionBuilder::fn_i32_fast_api_callback_options(
+                            &mut CFunctionBuilder::new(),
+                            Some(FastCApiObject::add_all32_bit_int_fast_callback_5_args_plain),
+                        ),
+                    )),
+                );
             ADD_ALL_32BIT_INT_5ARGS_ENFORCE_RANGE_C_FUNC_GUARD.end();
         }
         Template::set_isolate(
@@ -4647,8 +4659,8 @@ pub enum AccessPolicy {
 impl AccessPolicy {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn access_policy(number: usize) -> Self {
-        if !matches!(number, 0..=3) {
+    pub const fn from_raw(number: usize) -> Self {
+        if number > Self::SecurityToken as usize {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -4666,11 +4678,11 @@ pub unsafe fn parse_access_policy(isolate: *mut Isolate, val: Local<Value>, poli
     }
     if Value::is_string(Local::<Value>::arrow(&raw const val)) {
         rt::object!(str_ = Utf8Value::construct(isolate, val));
-        if strcmp(Utf8Value::deref(str_), c"same-context".as_ptr()) == 0 {
+        if strcmp(Utf8Value::deref_mut(str_), c"same-context".as_ptr()) == 0 {
             *policy = AccessPolicy::SameContext;
             return true;
         }
-        if strcmp(Utf8Value::deref(str_), c"security-token".as_ptr()) == 0 {
+        if strcmp(Utf8Value::deref_mut(str_), c"security-token".as_ptr()) == 0 {
             *policy = AccessPolicy::SecurityToken;
             return true;
         }
@@ -4690,7 +4702,7 @@ pub unsafe fn d8_access_check(
     if Object::internal_field_count(Local::<Object>::arrow(&raw const accessed_object)) == 0 {
         return true;
     }
-    let policy = AccessPolicy::access_policy(Object::get_aligned_pointer_from_internal_field(
+    let policy = AccessPolicy::from_raw(Object::get_aligned_pointer_from_internal_field(
         Local::<Object>::arrow(&raw const accessed_object),
         0,
         EMBEDDER_DATA_TYPE_TAG_DEFAULT,

@@ -4,10 +4,9 @@
 //
 // From src/builtins/builtins-json.cc
 
-use crate::lib::optional::{NULLOPT, OptionalMoveBaseScriptDetails, optional_2};
+use crate::lib::optional::{NULLOPT, OptionalScriptDetails};
 use crate::src::builtins::builtins::CppBuiltin;
 use crate::src::builtins::builtins_utils::BuiltinArguments;
-use crate::src::codegen::script_details::ScriptDetails;
 use crate::src::common::globals::AllocationType;
 use crate::src::execution::isolate::{Isolate, return_result_or_failure};
 use crate::src::handles::handles::{DirectHandle, Handle, HandleScope};
@@ -20,7 +19,7 @@ use crate::src::objects::js_raw_json::JSRawJson;
 use crate::src::objects::objects::Object;
 use crate::src::objects::string::String;
 use crate::src::objects::tagged::TaggedObject;
-use crate::src::objects::union::UnionHeapNumberBigInt;
+use crate::src::objects::union::JSAny;
 use crate::src::roots::roots::ReadOnlyRoots;
 
 /// ES6 section 24.3.1 JSON.parse.
@@ -39,14 +38,14 @@ pub unsafe fn builtin_impl_json_parse(args: BuiltinArguments, isolate: *mut Isol
             isolate,
             string,
             reviver,
-            optional_2::<ScriptDetails, OptionalMoveBaseScriptDetails>::from_nullopt_t(NULLOPT),
+            OptionalScriptDetails::from_nullopt_t(NULLOPT),
         )
     } else {
         JsonParser::<u16>::parse::<0, 125, 0, 58, 0, 93, 0, 44, 0, 34>(
             isolate,
             string,
             reviver,
-            optional_2::<ScriptDetails, OptionalMoveBaseScriptDetails>::from_nullopt_t(NULLOPT),
+            OptionalScriptDetails::from_nullopt_t(NULLOPT),
         )
     })
     .to(&raw mut result)
@@ -67,12 +66,8 @@ impl CppBuiltin {
 /// ES6 section 24.3.2 JSON.stringify.
 pub unsafe fn builtin_impl_json_stringify(args: BuiltinArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let object = cast::<Handle<Object>, Handle<UnionHeapNumberBigInt>, UnionHeapNumberBigInt, Object>(
-        args.at_or_undefined(isolate, 1),
-    );
-    let replacer = cast::<Handle<Object>, Handle<UnionHeapNumberBigInt>, UnionHeapNumberBigInt, Object>(
-        args.at_or_undefined(isolate, 2),
-    );
+    let object = cast::<Handle<Object>, Handle<JSAny>, JSAny, Object>(args.at_or_undefined(isolate, 1));
+    let replacer = cast::<Handle<Object>, Handle<JSAny>, JSAny, Object>(args.at_or_undefined(isolate, 2));
     let indent = args.at_or_undefined(isolate, 3);
     return_result_or_failure!(json_stringify(isolate, object, replacer, indent), isolate);
 }
@@ -109,7 +104,7 @@ pub unsafe fn builtin_impl_json_is_raw_json(args: BuiltinArguments, isolate: *mu
     let _scope = rt::scoped(HandleScope::new(isolate));
     let text = DirectHandle::<Object>::from_handle(args.at_or_undefined(isolate, 1));
     TaggedObject::from_tagged_impl(
-        Heap::to_boolean(Isolate::heap(isolate), is_js_raw_json(text.deref_object())).base.base,
+        Heap::to_boolean(Isolate::heap_mut(isolate), is_js_raw_json(text.deref_object())).base.base,
     )
 }
 

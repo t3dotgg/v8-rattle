@@ -5,7 +5,8 @@
 // From src/libplatform/tracing/trace-object.cc
 
 use crate::include::libplatform::v8_tracing::{ArgValue, TRACE_MAX_NUM_ARGS, TraceObject};
-use crate::lib::memory::UniquePtrConvertableToTraceFormat;
+use crate::include::v8_platform::ConvertableToTraceFormat;
+use crate::lib::memory::{default_delete, unique_ptr};
 use crate::src::base::platform::platform::OS;
 
 /// We perform checks for nullptr strings since it is possible that a string arg
@@ -29,6 +30,7 @@ pub unsafe fn copy_trace_object_parameter(buffer: *mut *mut i8, member: *mut *co
 }
 
 impl TraceObject {
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn initialize(
         this: *mut Self,
         phase: i8,
@@ -41,7 +43,7 @@ impl TraceObject {
         arg_names: *mut *const i8,
         arg_types: *const u8,
         arg_values: *const usize,
-        arg_convertables: *mut UniquePtrConvertableToTraceFormat,
+        arg_convertables: *mut unique_ptr<ConvertableToTraceFormat, default_delete<ConvertableToTraceFormat>>,
         flags: u32,
         timestamp: isize,
         cpu_timestamp: isize,
@@ -68,8 +70,14 @@ impl TraceObject {
                 *arg_values.offset(i as isize);
             *(&raw mut (*this).arg_types as *mut u8).offset(i as isize) = *arg_types.offset(i as isize);
             if *arg_types.offset(i as isize) == 8 {
-                UniquePtrConvertableToTraceFormat::assign_move::<(), ()>(
-                    (&raw mut (*this).arg_convertables as *mut UniquePtrConvertableToTraceFormat).offset(i as isize),
+                unique_ptr::<ConvertableToTraceFormat, default_delete<ConvertableToTraceFormat>>::assign_move::<
+                    (),
+                    (),
+                    (),
+                >(
+                    (&raw mut (*this).arg_convertables
+                        as *mut unique_ptr<ConvertableToTraceFormat, default_delete<ConvertableToTraceFormat>>)
+                        .offset(i as isize),
                     arg_convertables.offset(i as isize),
                 );
             }
@@ -105,9 +113,9 @@ impl TraceObject {
             // Since TraceObject can be initialized multiple times, we might need
             // to free old memory.
             if !(*this).parameter_copy_storage.is_null() {
-                rt::operator_delete((*this).parameter_copy_storage as *mut rt::c_void);
+                rt::operator_delete_array((*this).parameter_copy_storage as *mut rt::c_void);
             }
-            (*this).parameter_copy_storage = rt::operator_new(rt::array_size::<i8>(alloc_size, 0)) as *mut i8;
+            (*this).parameter_copy_storage = rt::operator_new_array(rt::array_size::<i8>(alloc_size, 0)) as *mut i8;
             let mut ptr = (*this).parameter_copy_storage;
             if copy {
                 copy_trace_object_parameter(&raw mut ptr, &raw mut (*this).name);
@@ -136,10 +144,11 @@ impl TraceObject {
 
     pub unsafe fn destroy(this: *mut Self) {
         if !(*this).parameter_copy_storage.is_null() {
-            rt::operator_delete((*this).parameter_copy_storage as *mut rt::c_void);
+            rt::operator_delete_array((*this).parameter_copy_storage as *mut rt::c_void);
         }
         rt::destroy_array(
-            &raw mut (*this).arg_convertables as *mut UniquePtrConvertableToTraceFormat,
+            &raw mut (*this).arg_convertables
+                as *mut unique_ptr<ConvertableToTraceFormat, default_delete<ConvertableToTraceFormat>>,
             rt::len(&raw const (*this).arg_convertables),
         );
     }
@@ -161,7 +170,7 @@ impl TraceObject {
         arg_names: *mut *const i8,
         arg_types: *const u8,
         arg_values: *const usize,
-        arg_convertables: *mut UniquePtrConvertableToTraceFormat,
+        arg_convertables: *mut unique_ptr<ConvertableToTraceFormat, default_delete<ConvertableToTraceFormat>>,
         flags: u32,
         pid: i32,
         tid: i32,
@@ -186,3 +195,9 @@ impl TraceObject {
         (*this).cpu_duration = cpu_duration;
     }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../../embed/src/libplatform/tracing/trace_object.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

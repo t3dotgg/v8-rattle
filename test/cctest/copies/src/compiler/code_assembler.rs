@@ -5,12 +5,12 @@
 // From src/compiler/code-assembler.h
 
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::initializer_list::InitializerListMachineType;
+use crate::lib::initializer_list::initializer_list;
 use crate::lib::optional::optional;
-use crate::lib::ostream::{basic_ostream, print_str};
-use crate::lib::sstream::basic_stringstream;
-use crate::lib::string::basic_string;
-use crate::lib::utility::{PairMachineTypeIntPtrT, pair};
+use crate::lib::ostream::{ostream, print_str};
+use crate::lib::sstream::stringstream;
+use crate::lib::string::string;
+use crate::lib::utility::pair;
 use crate::src::codegen::machine_type::MachineType;
 use crate::src::codegen::tnode::{IntPtrT, TNode};
 use crate::src::compiler::code_assembler::{CodeAssembler, CodeAssemblerCheckedNode};
@@ -44,20 +44,20 @@ impl CodeAssembler {
         value: i32,
         loc: SourceLocation,
     ) -> TNode<GlobalDictionary> {
-        rt::object!(message = basic_stringstream::construct());
-        basic_ostream::shl_i32(
+        rt::object!(message = stringstream::construct());
+        ostream::shl_i32(
             print_str(
-                (message as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"Parameter ".as_ptr(),
             ),
             value,
         );
         if loc.to_bool() {
-            basic_ostream::shl_usize(
+            ostream::shl_usize(
                 print_str(
                     print_str(
                         print_str(
-                            (message as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                            (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                             c" at ".as_ptr(),
                         ),
                         loc.file_name(),
@@ -68,19 +68,19 @@ impl CodeAssembler {
             );
         }
         let buf_size: usize = {
-            rt::temp!(t, basic_string<i8>);
-            basic_stringstream::str(t.p(), message);
-            <basic_string<i8>>::size(t.live()).wrapping_add(1)
+            rt::temp!(t, string);
+            stringstream::str(t.p(), message);
+            string::size(t.live()).wrapping_add(1)
         };
         let message_dup = Zone::allocate_array_2::<i8>(Self::zone(this), buf_size);
         {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             rt::snprintf(
                 message_dup,
                 buf_size,
                 c"%s".as_ptr(),
-                rt::va!(<basic_string<i8>>::c_str({
-                    basic_stringstream::str(t.p(), message);
+                rt::va!(string::c_str({
+                    stringstream::str(t.p(), message);
                     t.live()
                 })),
             );
@@ -94,20 +94,20 @@ impl CodeAssembler {
 
     #[inline]
     pub unsafe fn parameter_name_dictionary(this: *mut Self, value: i32, loc: SourceLocation) -> TNode<NameDictionary> {
-        rt::object!(message = basic_stringstream::construct());
-        basic_ostream::shl_i32(
+        rt::object!(message = stringstream::construct());
+        ostream::shl_i32(
             print_str(
-                (message as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"Parameter ".as_ptr(),
             ),
             value,
         );
         if loc.to_bool() {
-            basic_ostream::shl_usize(
+            ostream::shl_usize(
                 print_str(
                     print_str(
                         print_str(
-                            (message as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                            (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                             c" at ".as_ptr(),
                         ),
                         loc.file_name(),
@@ -118,19 +118,19 @@ impl CodeAssembler {
             );
         }
         let buf_size: usize = {
-            rt::temp!(t, basic_string<i8>);
-            basic_stringstream::str(t.p(), message);
-            <basic_string<i8>>::size(t.live()).wrapping_add(1)
+            rt::temp!(t, string);
+            stringstream::str(t.p(), message);
+            string::size(t.live()).wrapping_add(1)
         };
         let message_dup = Zone::allocate_array_2::<i8>(Self::zone(this), buf_size);
         {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             rt::snprintf(
                 message_dup,
                 buf_size,
                 c"%s".as_ptr(),
-                rt::va!(<basic_string<i8>>::c_str({
-                    basic_stringstream::str(t.p(), message);
+                rt::va!(string::c_str({
+                    stringstream::str(t.p(), message);
                     t.live()
                 })),
             );
@@ -148,20 +148,20 @@ impl CodeAssembler {
         value: i32,
         loc: SourceLocation,
     ) -> TNode<NumberDictionary> {
-        rt::object!(message = basic_stringstream::construct());
-        basic_ostream::shl_i32(
+        rt::object!(message = stringstream::construct());
+        ostream::shl_i32(
             print_str(
-                (message as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"Parameter ".as_ptr(),
             ),
             value,
         );
         if loc.to_bool() {
-            basic_ostream::shl_usize(
+            ostream::shl_usize(
                 print_str(
                     print_str(
                         print_str(
-                            (message as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                            (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                             c" at ".as_ptr(),
                         ),
                         loc.file_name(),
@@ -172,19 +172,19 @@ impl CodeAssembler {
             );
         }
         let buf_size: usize = {
-            rt::temp!(t, basic_string<i8>);
-            basic_stringstream::str(t.p(), message);
-            <basic_string<i8>>::size(t.live()).wrapping_add(1)
+            rt::temp!(t, string);
+            stringstream::str(t.p(), message);
+            string::size(t.live()).wrapping_add(1)
         };
         let message_dup = Zone::allocate_array_2::<i8>(Self::zone(this), buf_size);
         {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             rt::snprintf(
                 message_dup,
                 buf_size,
                 c"%s".as_ptr(),
-                rt::va!(<basic_string<i8>>::c_str({
-                    basic_stringstream::str(t.p(), message);
+                rt::va!(string::c_str({
+                    stringstream::str(t.p(), message);
                     t.live()
                 })),
             );
@@ -202,37 +202,33 @@ impl CodeAssembler {
         this: *mut Self,
         function: *mut Node,
         return_type: optional<MachineType>,
-        cargs: PairMachineTypeIntPtrT,
-        cargs_4: PairMachineTypeIntPtrT,
-        cargs_5: PairMachineTypeIntPtrT,
-        cargs_6: PairMachineTypeIntPtrT,
-        cargs_7: PairMachineTypeIntPtrT,
-        cargs_8: PairMachineTypeIntPtrT,
-        cargs_9: PairMachineTypeIntPtrT,
-        cargs_10: PairMachineTypeIntPtrT,
-        cargs_11: PairMachineTypeIntPtrT,
-        cargs_12: PairMachineTypeIntPtrT,
+        cargs: pair<MachineType, TNode<IntPtrT>>,
+        cargs_2: pair<MachineType, TNode<IntPtrT>>,
+        cargs_3: pair<MachineType, TNode<IntPtrT>>,
+        cargs_4: pair<MachineType, TNode<IntPtrT>>,
+        cargs_5: pair<MachineType, TNode<IntPtrT>>,
+        cargs_6: pair<MachineType, TNode<IntPtrT>>,
+        cargs_7: pair<MachineType, TNode<IntPtrT>>,
+        cargs_8: pair<MachineType, TNode<IntPtrT>>,
+        cargs_9: pair<MachineType, TNode<IntPtrT>>,
+        cargs_10: pair<MachineType, TNode<IntPtrT>>,
     ) -> *mut Node {
         Self::call_c_function_with_args(
             this,
             function,
             return_type,
-            InitializerListMachineType {
-                __begin: &[
-                    pair::<MachineType, *mut Node>::from_pair_t_node::<IntPtrT>(cargs),
-                    pair::<MachineType, *mut Node>::from_pair_t_node::<IntPtrT>(cargs_4),
-                    pair::<MachineType, *mut Node>::from_pair_t_node::<IntPtrT>(cargs_5),
-                    pair::<MachineType, *mut Node>::from_pair_t_node::<IntPtrT>(cargs_6),
-                    pair::<MachineType, *mut Node>::from_pair_t_node::<IntPtrT>(cargs_7),
-                    pair::<MachineType, *mut Node>::from_pair_t_node::<IntPtrT>(cargs_8),
-                    pair::<MachineType, *mut Node>::from_pair_t_node::<IntPtrT>(cargs_9),
-                    pair::<MachineType, *mut Node>::from_pair_t_node::<IntPtrT>(cargs_10),
-                    pair::<MachineType, *mut Node>::from_pair_t_node::<IntPtrT>(cargs_11),
-                    pair::<MachineType, *mut Node>::from_pair_t_node::<IntPtrT>(cargs_12),
-                ] as *const [pair<MachineType, *mut Node>; 10]
-                    as *const pair<MachineType, *mut Node>,
-                __size: 10,
-            },
+            initializer_list::of(&[
+                pair::<MachineType, *mut Node>::from_pair_copy::<IntPtrT>(cargs),
+                pair::<MachineType, *mut Node>::from_pair_copy::<IntPtrT>(cargs_2),
+                pair::<MachineType, *mut Node>::from_pair_copy::<IntPtrT>(cargs_3),
+                pair::<MachineType, *mut Node>::from_pair_copy::<IntPtrT>(cargs_4),
+                pair::<MachineType, *mut Node>::from_pair_copy::<IntPtrT>(cargs_5),
+                pair::<MachineType, *mut Node>::from_pair_copy::<IntPtrT>(cargs_6),
+                pair::<MachineType, *mut Node>::from_pair_copy::<IntPtrT>(cargs_7),
+                pair::<MachineType, *mut Node>::from_pair_copy::<IntPtrT>(cargs_8),
+                pair::<MachineType, *mut Node>::from_pair_copy::<IntPtrT>(cargs_9),
+                pair::<MachineType, *mut Node>::from_pair_copy::<IntPtrT>(cargs_10),
+            ]),
         )
     }
 }

@@ -4,7 +4,7 @@
 //
 // From include/cppgc/tagged-member.h
 
-use crate::include::cppgc::member::BasicMemberGCedStrongMemberTagDijkstraWriteBarrierPolicy_9;
+use crate::include::cppgc::member::BasicMemberGCed;
 use crate::test_::unittests::heap::cppgc::member_unittest::{GCed, TestTag1, TestTag2};
 
 /// The class allows to store a Member along with a single bit tag. It uses
@@ -21,7 +21,7 @@ use crate::test_::unittests::heap::cppgc::member_unittest::{GCed, TestTag1, Test
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TaggedUncompressedMember {
-    pub ptr: BasicMemberGCedStrongMemberTagDijkstraWriteBarrierPolicy_9,
+    pub ptr: BasicMemberGCed,
 }
 
 impl TaggedUncompressedMember {
@@ -29,20 +29,17 @@ impl TaggedUncompressedMember {
 
     #[inline]
     pub unsafe fn construct(this: *mut Self, p1: TestTag1, ptr: *mut GCed) {
-        BasicMemberGCedStrongMemberTagDijkstraWriteBarrierPolicy_9::construct(&raw mut (*this).ptr, ptr);
+        BasicMemberGCed::construct(&raw mut (*this).ptr, ptr);
     }
 
     #[inline]
     pub unsafe fn construct_test_tag2(this: *mut Self, p1: TestTag2, ptr: *mut GCed) {
-        BasicMemberGCedStrongMemberTagDijkstraWriteBarrierPolicy_9::construct(
-            &raw mut (*this).ptr,
-            (ptr as usize | Self::TAG_BIT) as *mut GCed,
-        );
+        BasicMemberGCed::construct(&raw mut (*this).ptr, (ptr as usize | Self::TAG_BIT) as *mut GCed);
     }
 
     #[inline]
     pub unsafe fn get_as_test_tag1(this: *const Self) -> *mut GCed {
-        let raw = BasicMemberGCedStrongMemberTagDijkstraWriteBarrierPolicy_9::get(&raw const (*this).ptr);
+        let raw = BasicMemberGCed::get(&raw const (*this).ptr);
         raw
     }
 
@@ -51,13 +48,13 @@ impl TaggedUncompressedMember {
 
     #[inline]
     pub unsafe fn try_get_as_test_tag1(this: *const Self) -> *mut GCed {
-        let raw = BasicMemberGCedStrongMemberTagDijkstraWriteBarrierPolicy_9::get(&raw const (*this).ptr);
+        let raw = BasicMemberGCed::get(&raw const (*this).ptr);
         if (raw as usize & Self::TAG_BIT) != 0 { std::ptr::null_mut::<GCed>() } else { raw }
     }
 
     #[inline]
     pub unsafe fn try_get_as_test_tag2(this: *const Self) -> *mut GCed {
-        let raw = BasicMemberGCedStrongMemberTagDijkstraWriteBarrierPolicy_9::get(&raw const (*this).ptr);
+        let raw = BasicMemberGCed::get(&raw const (*this).ptr);
         if (raw as usize & Self::TAG_BIT) != 0 {
             (raw as usize & !Self::TAG_BIT) as *mut GCed
         } else {
@@ -67,38 +64,28 @@ impl TaggedUncompressedMember {
 
     #[inline]
     pub unsafe fn get_untagged(this: *const Self) -> *mut GCed {
-        (BasicMemberGCedStrongMemberTagDijkstraWriteBarrierPolicy_9::get(&raw const (*this).ptr) as usize
-            & !Self::TAG_BIT) as *mut GCed
+        (BasicMemberGCed::get(&raw const (*this).ptr) as usize & !Self::TAG_BIT) as *mut GCed
     }
 
     #[inline]
     pub unsafe fn set_as_test_tag1(this: *mut Self, pointee: *mut GCed) {
-        BasicMemberGCedStrongMemberTagDijkstraWriteBarrierPolicy_9::assign_ptr(&raw mut (*this).ptr, pointee);
+        BasicMemberGCed::assign_ptr(&raw mut (*this).ptr, pointee);
     }
 
     #[inline]
     pub unsafe fn set_as_test_tag2(this: *mut Self, pointee: *mut GCed) {
-        BasicMemberGCedStrongMemberTagDijkstraWriteBarrierPolicy_9::assign_ptr(
-            &raw mut (*this).ptr,
-            (pointee as usize | Self::TAG_BIT) as *mut GCed,
-        );
+        BasicMemberGCed::assign_ptr(&raw mut (*this).ptr, (pointee as usize | Self::TAG_BIT) as *mut GCed);
     }
 
     #[inline]
     pub unsafe fn is_test_tag1(this: *const Self) -> bool {
-        let tag_set = (BasicMemberGCedStrongMemberTagDijkstraWriteBarrierPolicy_9::get(&raw const (*this).ptr)
-            as usize
-            & Self::TAG_BIT)
-            != 0;
+        let tag_set = (BasicMemberGCed::get(&raw const (*this).ptr) as usize & Self::TAG_BIT) != 0;
         !tag_set
     }
 
     #[inline]
     pub unsafe fn is_test_tag2(this: *const Self) -> bool {
-        let tag_set = (BasicMemberGCedStrongMemberTagDijkstraWriteBarrierPolicy_9::get(&raw const (*this).ptr)
-            as usize
-            & Self::TAG_BIT)
-            != 0;
+        let tag_set = (BasicMemberGCed::get(&raw const (*this).ptr) as usize & Self::TAG_BIT) != 0;
         tag_set
     }
 }

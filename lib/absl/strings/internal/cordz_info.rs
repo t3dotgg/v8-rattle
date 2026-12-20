@@ -22,6 +22,7 @@ use crate::lib::absl::synchronization::mutex::Mutex;
 use crate::lib::absl::time::time::Time;
 use crate::lib::atomic::AtomicPtr;
 
+#[cfg(not(feature = "libv8.so"))]
 /// CordzInfo tracks a profiled Cord. Each of these objects can be in two places.
 /// If a Cord is alive, the CordzInfo will be in the global_cordz_infos map, and
 /// can also be retrieved via the linked list starting with
@@ -99,3 +100,9 @@ impl CordzInfo {
         }
     }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../../../embed/lib/absl/strings/internal/cordz_info.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

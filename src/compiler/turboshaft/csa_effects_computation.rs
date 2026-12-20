@@ -5,8 +5,7 @@
 // From src/compiler/turboshaft/csa-effects-computation.cc, src/compiler/turboshaft/csa-effects-computation.h
 
 use crate::lib::optional::optional;
-use crate::lib::string::CharTraitsI8;
-use crate::lib::string_view::basic_string_view;
+use crate::lib::string_view::string_view;
 use crate::lib::unordered_set::UnorderedSetI32EqualTo;
 use crate::src::base::iterator::iterator_range;
 use crate::src::base::logging::unreachable;
@@ -16,14 +15,13 @@ use crate::src::builtins::builtins_effects_analyzer::{BuiltinAllocateEffect, Bui
 use crate::src::codegen::optimized_compilation_info::OptimizedCompilationInfo;
 use crate::src::compiler::js_heap_broker::UnparkedScopeIfNeeded;
 use crate::src::compiler::linkage::CallDescriptor;
-use crate::src::compiler::turboshaft::block_instrumentation_phase::{PhaseName, Run, SynchronizationPointName};
 use crate::src::compiler::turboshaft::graph::{Graph, OperationIterator};
-use crate::src::compiler::turboshaft::index::{Any, OpIndex, UntaggedUnionWord64, V};
+use crate::src::compiler::turboshaft::index::{Any, CallTarget, OpIndex, V};
 use crate::src::compiler::turboshaft::operations::{
-    CallOp, ConstantOp, OP_MASK_T_MASK_1095216660735, OpMaskT30064771154, OpMaskT34359738450, Opcode, Operation,
-    TSCallDescriptor, TailCallOp,
+    CallOp, ConstantOp, OP_MASK_T_MASK_1095216660735, OpMaskT, Opcode, Operation, TSCallDescriptor, TailCallOp,
 };
 use crate::src::compiler::turboshaft::phase::PipelineData;
+use crate::src::compiler::turboshaft::pipelines::{PhaseName, Run, SynchronizationPointName};
 use crate::src::execution::isolate::Isolate;
 use crate::src::handles::handles::{Handle, is_heap_object};
 use crate::src::objects::casting::trusted_cast;
@@ -69,32 +67,17 @@ impl CsaEffectsComputationPhase {
     pub unsafe fn phase_name() -> *const i8 { c"V8.TFTurboshaftCsaEffectsComputation".as_ptr() }
 
     #[inline]
-    pub unsafe fn synchronization_point_name() -> basic_string_view<i8, CharTraitsI8> {
-        basic_string_view::<i8, CharTraitsI8> {
-            __data: c"TurboshaftCsaEffectsComputation".as_ptr(),
-            __size: 31,
-            _of: std::marker::PhantomData,
-        }
-    }
+    pub unsafe fn synchronization_point_name() -> string_view { string_view::of(c"TurboshaftCsaEffectsComputation") }
 }
 
-impl PhaseName for CsaEffectsComputationPhase {
-    #[inline(always)]
-    unsafe fn phase_name() -> *const i8 { CsaEffectsComputationPhase::phase_name() }
-}
-
-impl SynchronizationPointName for CsaEffectsComputationPhase {
-    #[inline(always)]
-    unsafe fn synchronization_point_name() -> basic_string_view<i8, CharTraitsI8> {
-        CsaEffectsComputationPhase::synchronization_point_name()
-    }
-}
+rt::forward!(CsaEffectsComputationPhase as PhaseName: phase_name() -> *const i8 = Self::phase_name);
+rt::forward!(CsaEffectsComputationPhase as SynchronizationPointName: synchronization_point_name() -> string_view = Self::synchronization_point_name);
 
 /// Just a wrapper around calls to unify CallOp and TailCallOp.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CallView {
-    pub target: V<UntaggedUnionWord64>,
+    pub target: V<CallTarget>,
     pub arguments: ConstVector<OpIndex>,
     pub descriptor: *const TSCallDescriptor,
 }
@@ -103,21 +86,21 @@ impl CallView {
     #[inline]
     pub unsafe fn new(op: *const Operation) -> Self {
         let mut this = Self {
-            target: V::<UntaggedUnionWord64>::new(),
+            target: V::<CallTarget>::new(),
             arguments: ConstVector::<OpIndex>::new(),
             descriptor: std::ptr::null::<TSCallDescriptor>(),
         };
         match (*op).opcode {
             Opcode::Call => {
-                let call = Operation::cast_const::<CallOp>(op);
+                let call = Operation::cast::<CallOp>(op);
                 this.target = CallOp::callee(call);
                 this.arguments = CallOp::arguments(call);
                 this.descriptor = (*call).descriptor;
                 this
             }
             Opcode::TailCall => {
-                let call = Operation::cast_const::<TailCallOp>(op);
-                this.target = V::<UntaggedUnionWord64>::from_op_index(TailCallOp::callee(call));
+                let call = Operation::cast::<TailCallOp>(op);
+                this.target = V::<CallTarget>::from_op_index(TailCallOp::callee(call));
                 this.arguments = TailCallOp::arguments(call);
                 this.descriptor = (*call).descriptor;
                 this
@@ -128,9 +111,10 @@ impl CallView {
 }
 
 pub unsafe fn try_get_builtin(node: V<Any>, graph: *mut Graph) -> optional<i32> {
-    let target_obj_cst = Operation::try_cast_mut_op_mask_t::<ConstantOp, { OpMaskT34359738450::VALUE }>(Graph::get_mut(
-        graph, node.base,
-    )) as *const ConstantOp;
+    let target_obj_cst = Operation::try_cast_mut_op_mask_t::<
+        ConstantOp,
+        { OpMaskT::<ConstantOp, 0xff000000ff, 34359738450>::VALUE },
+    >(Graph::get_mut(graph, node.base)) as *const ConstantOp;
     if !target_obj_cst.is_null() {
         let target_obj = ConstantOp::handle(target_obj_cst);
         if is_heap_object::<Code, CastTraitsCode>(target_obj) {
@@ -156,7 +140,7 @@ pub unsafe fn analyze_call(
         return;
     }
     let target = call.target;
-    let mut builtin = try_get_builtin(V::<Any>::from_v_call_target(target), graph);
+    let mut builtin = try_get_builtin(V::<Any>::from_v::<CallTarget>(target), graph);
     if builtin.to_bool() {
         if *optional::<i32>::deref_mut(&raw mut builtin) == current_builtin {
             // Recursive call, no need to record anything.
@@ -178,14 +162,19 @@ pub unsafe fn analyze_call(
                 }
                 return;
             } else {
-                UnorderedSetI32EqualTo::insert_x_builtin(called_builtins, optional::<i32>::deref_mut(&raw mut builtin));
+                UnorderedSetI32EqualTo::insert_copy_builtin(
+                    called_builtins,
+                    optional::<i32>::deref_mut(&raw mut builtin),
+                );
                 *can_allocate = BuiltinAllocateEffect::MaybeWithBuiltinCall;
                 return;
             }
         }
-    } else if Operation::is_op_mask_t::<{ OP_MASK_T_MASK_1095216660735 }, { OpMaskT30064771154::VALUE }>(
-        Graph::get_mut(graph, target.base),
-    ) {
+    } else if Operation::is_op_mask_t::<
+        { OP_MASK_T_MASK_1095216660735 },
+        { OpMaskT::<ConstantOp, 0xff000000ff, 30064771154>::VALUE },
+    >(Graph::get_mut(graph, target.base))
+    {
         // External functions cannot allocate without conservative stack scanning.
         return;
     }
@@ -200,7 +189,7 @@ impl CsaEffectsComputationPhase {
         let builtin = OptimizedCompilationInfo::builtin(PipelineData::info(data));
         let mut can_allocate = BuiltinAllocateEffect::No;
         rt::scoped!(UnorderedSetI32EqualTo, called_builtins = UnorderedSetI32EqualTo::new());
-        let range = Graph::all_operations(PipelineData::graph(data));
+        let range = Graph::all_operations_mut(PipelineData::graph(data));
         let mut begin = iterator_range::<OperationIterator<*mut Graph>>::begin_2(&raw const range);
         let end = iterator_range::<OperationIterator<*mut Graph>>::end_2(&raw const range);
         while begin.ne(end) {
@@ -237,9 +226,4 @@ impl CsaEffectsComputationPhase {
     }
 }
 
-impl Run for CsaEffectsComputationPhase {
-    #[inline(always)]
-    unsafe fn run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) {
-        CsaEffectsComputationPhase::run(this, data, temp_zone)
-    }
-}
+rt::forward!(CsaEffectsComputationPhase as Run: run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) = Self::run);

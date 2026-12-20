@@ -5,7 +5,7 @@
 // From src/base/thread-id.cc, src/base/thread-id.h
 
 use crate::lib::atomic::{
-    AtomicBaseI32, AtomicBaseTrue, AtomicI32, CxxAtomicImplI32, MEMORY_ORDER_SEQ_CST, __cxx_atomic_base_impl,
+    AtomicBaseTrue, MEMORY_ORDER_SEQ_CST, __atomic_base, __cxx_atomic_base_impl, __cxx_atomic_impl, atomic,
 };
 use crate::src::base::logging::check_le_2;
 
@@ -47,18 +47,19 @@ impl ThreadId {
 
 rt::thread_local! { pub static THREAD_ID: i32; }
 
-pub static NEXT_THREAD_ID: rt::Global<AtomicI32> = rt::Global::new(AtomicI32 {
-    base: AtomicBaseTrue::<i32> {
-        base: AtomicBaseI32 {
-            __a: CxxAtomicImplI32 {
-                base: __cxx_atomic_base_impl::<i32> { __a_value: 1 },
+pub static NEXT_THREAD_ID: rt::Global<atomic<i32, AtomicBaseTrue<i32>>> =
+    rt::Global::new(atomic::<i32, AtomicBaseTrue<i32>> {
+        base: AtomicBaseTrue::<i32> {
+            base: __atomic_base::<i32, __cxx_atomic_base_impl<i32>> {
+                __a: __cxx_atomic_impl::<i32, __cxx_atomic_base_impl<i32>> {
+                    base: __cxx_atomic_base_impl::<i32> { __a_value: 1 },
+                    _of: std::marker::PhantomData,
+                },
                 _of: std::marker::PhantomData,
             },
-            _of: std::marker::PhantomData,
         },
-    },
-    _of: std::marker::PhantomData,
-});
+        _of: std::marker::PhantomData,
+    });
 
 impl ThreadId {
     pub unsafe fn try_get_current() -> Self {

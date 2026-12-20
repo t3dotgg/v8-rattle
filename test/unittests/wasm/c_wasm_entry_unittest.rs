@@ -4,9 +4,9 @@
 //
 // From test/unittests/wasm/c-wasm-entry-unittest.cc
 
-use crate::experimental::redline::commands::minimize_command::Call;
-use crate::experimental::redline::core_::tunable;
-use crate::lib::functional::{Destroy_3, NewCopy_3, __policy_func, __policy_storage, function_11, function_17, function_3};
+use crate::include::v8_maybe;
+use crate::lib::algorithm::CallWithContext;
+use crate::lib::functional::{NewCopy_3, __policy_func, __policy_storage, function_11, function_3, function_4};
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::memory::{
     UniquePtrCWasmEntryTestTestCWasmEntryArgPassingAllTypesTest,
@@ -16,18 +16,18 @@ use crate::lib::memory::{
     UniquePtrCWasmEntryTestTestCWasmEntryArgPassingInt32Test,
     UniquePtrCWasmEntryTestTestCWasmEntryArgPassingInt64DoubleTest, allocator, make_unique,
 };
-use crate::lib::string::basic_string;
-use crate::lib::vector::VectorWasmType;
+use crate::lib::string::string;
+use crate::lib::type_traits::{CallWithSeed, CallWithSmiValue};
+use crate::lib::vector::vector;
 use crate::src::base::logging::{CmpEqImpl, check, v8_fatal};
 use crate::src::base::macros::bit_cast;
 use crate::src::base::numerics::safe_conversions::{IS_SUPPORTED, IsValueInRangeFastOp, is_value_in_range_for_numeric_type};
 use crate::src::base::numerics::safe_conversions_impl::DstRangeRelationToSrcRangeImpl;
-use crate::src::base::overflowing_math::{add_with_wraparound, mul_with_wraparound_i32};
 use crate::src::compiler::wasm_compiler::compile_c_wasm_entry;
+use crate::src::copies::base::overflowing_math::{add_with_wraparound_i32, mul_with_wraparound_i32};
 use crate::src::execution::execution::Execution;
 use crate::src::execution::isolate::Isolate;
 use crate::src::handles::handles::{DirectHandle, Handle};
-use crate::src::ic::unary_op_assembler;
 use crate::src::objects::code::Code;
 use crate::src::objects::objects::Object;
 use crate::src::wasm::value_type::CanonicalSig;
@@ -41,16 +41,15 @@ use crate::src::wasm::wasm_opcodes::{
 use crate::test_::common::value_helper::{ValueHelper, check_double_eq};
 use crate::test_::common::wasm::wasm_run_utils::{CreateSig, TestingModuleBuilder, WasmRunnerBase, test_execution_tier};
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_wasm_execution_test_base;
-use crate::test_::unittests::wasm::wasm_runner::{WasmExecutionTestBase, WasmRunner, WasmRunnerF64F64, WasmRunnerI32F64};
+use crate::test_::unittests::wasm::wasm_runner::{WasmExecutionTestBase, WasmRunner, WasmRunner2, WasmRunner4};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
 
-// *
 // We test the interface from C to compiled wasm code by generating a wasm
 // function, creating a corresponding signature, compiling the c wasm entry for
 // that signature, and then calling that entry using different test values.
@@ -59,33 +58,76 @@ use crate::third_party::googletest::src::googletest::src::gtest::make_and_regist
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct CWasmEntryArgTesterF64 {
-    pub runner: WasmRunnerF64F64,
-    pub expected_fn: function_17,
+pub struct CWasmEntryArgTester<T, U> {
+    pub runner: T,
+    pub expected_fn: U,
     pub sig: *const CanonicalSig,
     pub c_wasm_entry: Handle<Code>,
     pub wasm_code: *mut WasmCode,
 }
 
-impl CWasmEntryArgTesterF64 {
+pub type CWasmEntryArgTesterF64F64 = CWasmEntryArgTester<WasmRunner2<f64, f64, f64>, function_4<f64, f64, f64>>;
+
+impl<T: Copy, U: Copy> CWasmEntryArgTester<T, U> {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        function_17::destroy(&raw mut (*this).expected_fn);
-        WasmRunnerF64F64::destroy(&raw mut (*this).runner);
+    pub unsafe fn destroy(this: *mut Self)
+    where
+        U: v8_maybe::Destroy<(), (), (), 0, 0, 0>,
+        T: Destroy,
+    {
+        <U as v8_maybe::Destroy<(), (), (), 0, 0, 0>>::destroy(&raw mut (*this).expected_fn);
+        <T as Destroy>::destroy(&raw mut (*this).runner);
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, wasm_function_bytes: initializer_list<u8>, expected_fn: *mut function_17) {
-        WasmRunnerF64F64::construct(&raw mut (*this).runner, test_execution_tier::TURBOFAN);
-        (*this).expected_fn = function_17::new_copy(expected_fn);
+    pub unsafe fn write_to_buffer_f64<First: Copy>(
+        this: *mut Self,
+        packer: *mut CWasmArgumentsPacker,
+        first: First,
+        rest: f64,
+    ) {
+        CWasmArgumentsPacker::push::<First>(packer, first);
+        Self::write_to_buffer::<f64>(this, packer, rest);
+    }
+
+    #[inline]
+    pub unsafe fn write_to_buffer<V: Copy>(this: *mut Self, packer: *mut CWasmArgumentsPacker, first: V) {
+        CWasmArgumentsPacker::push::<V>(packer, first);
+    }
+}
+
+pub type CWasmEntryArgTesterF32 = CWasmEntryArgTester<WasmRunner<f64, f32>, function_3<f32, f64>>;
+
+pub type CWasmEntryArgTesterI32F64 = CWasmEntryArgTester<WasmRunner4<f64, i32, isize, f32>, function_11<i32>>;
+
+pub type CWasmEntryArgTesterIsize = CWasmEntryArgTester<WasmRunner<f64, isize>, function_3<isize, f64>>;
+
+pub type CWasmEntryArgTesterI32I32 = CWasmEntryArgTester<WasmRunner<i32, i32>, function_3<i32, i32>>;
+
+pub type CWasmEntryArgTesterF64Isize = CWasmEntryArgTester<WasmRunner<isize, f64>, function_3<f64, isize>>;
+
+pub trait Destroy: Sized {
+    unsafe fn destroy(this: *mut Self);
+}
+
+impl CWasmEntryArgTesterF64F64 {
+    #[inline]
+    pub unsafe fn construct(
+        this: *mut Self,
+        wasm_function_bytes: initializer_list<u8>,
+        expected_fn: *mut function_4<f64, f64, f64>,
+    ) {
+        WasmRunner2::<f64, f64, f64>::construct(&raw mut (*this).runner, test_execution_tier::TURBOFAN);
+        (*this).expected_fn = function_4::<f64, f64, f64>::new_copy(expected_fn);
         (*this).sig =
             WasmRunnerBase::canonicalize_sig(WasmRunnerBase::create_sig_f64_f64(&raw mut (*this).runner.base.base));
         (*this).c_wasm_entry = Handle::<Code>::new();
-        rt::object!(code = VectorWasmType::construct_from_initializer_list_initializer_list_2(wasm_function_bytes));
+        rt::scoped!(vector<u8, allocator<u8>>, code = vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(wasm_function_bytes));
         WasmRunnerBase::build_str(
             &raw mut (*this).runner.base.base,
-            VectorWasmType::data(code),
-            VectorWasmType::data(code).add(VectorWasmType::size(code)),
+            vector::<u8, allocator<u8>>::data_mut(&raw mut code),
+            vector::<u8, allocator<u8>>::data_mut(&raw mut code)
+                .add(vector::<u8, allocator<u8>>::size(&raw const code)),
         );
         (*this).wasm_code =
             TestingModuleBuilder::get_function_code(WasmRunnerBase::builder(&raw mut (*this).runner.base.base), 0);
@@ -94,20 +136,9 @@ impl CWasmEntryArgTesterF64 {
     }
 
     #[inline]
-    pub unsafe fn write_to_buffer_f64(this: *mut Self, packer: *mut CWasmArgumentsPacker, first: f64, rest: f64) {
-        CWasmArgumentsPacker::push::<f64>(packer, first);
-        Self::write_to_buffer(this, packer, rest);
-    }
-
-    #[inline]
-    pub unsafe fn write_to_buffer(this: *mut Self, packer: *mut CWasmArgumentsPacker, first: f64) {
-        CWasmArgumentsPacker::push::<f64>(packer, first);
-    }
-
-    #[inline]
     pub unsafe fn check_call(this: *mut Self, args: f64, args_2: f64) {
         rt::object!(packer = CWasmArgumentsPacker::construct(CWasmArgumentsPacker::total_size((*this).sig) as usize));
-        Self::write_to_buffer_f64(this, packer, args, args_2);
+        Self::write_to_buffer_f64::<f64>(this, packer, args, args_2);
         let wasm_call_target = WasmCodePointerTable::allocate_and_initialize_entry(
             get_process_wide_wasm_code_pointer_table(),
             WasmCode::instruction_start((*this).wasm_code),
@@ -131,31 +162,12 @@ impl CWasmEntryArgTesterF64 {
         CWasmArgumentsPacker::reset(packer);
         // Check the result.
         let result = CWasmArgumentsPacker::pop::<f64>(packer);
-        let expected = function_17::call_2(&raw const (*this).expected_fn, args, args_2);
+        let expected = function_4::<f64, f64, f64>::call_2(&raw const (*this).expected_fn, args, args_2);
         check_double_eq!(expected, result, c"DoubleWrapper(expected) == DoubleWrapper(result)");
     }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CWasmEntryArgTester<ReturnType, Args0> {
-    pub runner: WasmRunner<ReturnType, Args0>,
-    pub expected_fn: function_3<Args0, ReturnType>,
-    pub sig: *const CanonicalSig,
-    pub c_wasm_entry: Handle<Code>,
-    pub wasm_code: *mut WasmCode,
-}
-
-impl<ReturnType: Copy, Args0: Copy> CWasmEntryArgTester<ReturnType, Args0> {
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self)
-    where
-        __policy_func<unsafe fn(*const __policy_storage, Args0) -> ReturnType>: Destroy_3,
-    {
-        function_3::<Args0, ReturnType>::destroy(&raw mut (*this).expected_fn);
-        WasmRunner::<ReturnType, Args0>::destroy(&raw mut (*this).runner);
-    }
-
+impl<ReturnType: Copy, Args0: Copy> CWasmEntryArgTester<WasmRunner<ReturnType, Args0>, function_3<Args0, ReturnType>> {
     #[inline]
     pub unsafe fn construct(
         this: *mut Self,
@@ -171,11 +183,12 @@ impl<ReturnType: Copy, Args0: Copy> CWasmEntryArgTester<ReturnType, Args0> {
             &raw mut (*this).runner.base.base,
         ));
         (*this).c_wasm_entry = Handle::<Code>::new();
-        rt::object!(code = VectorWasmType::construct_from_initializer_list_initializer_list_2(wasm_function_bytes));
+        rt::scoped!(vector<u8, allocator<u8>>, code = vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(wasm_function_bytes));
         WasmRunnerBase::build_str(
             &raw mut (*this).runner.base.base,
-            VectorWasmType::data(code),
-            VectorWasmType::data(code).add(VectorWasmType::size(code)),
+            vector::<u8, allocator<u8>>::data_mut(&raw mut code),
+            vector::<u8, allocator<u8>>::data_mut(&raw mut code)
+                .add(vector::<u8, allocator<u8>>::size(&raw const code)),
         );
         (*this).wasm_code =
             TestingModuleBuilder::get_function_code(WasmRunnerBase::builder(&raw mut (*this).runner.base.base), 0);
@@ -184,17 +197,12 @@ impl<ReturnType: Copy, Args0: Copy> CWasmEntryArgTester<ReturnType, Args0> {
     }
 
     #[inline]
-    pub unsafe fn write_to_buffer(this: *mut Self, packer: *mut CWasmArgumentsPacker, first: Args0) {
-        CWasmArgumentsPacker::push::<Args0>(packer, first);
-    }
-
-    #[inline]
     pub unsafe fn check_call_2(this: *mut Self, args: Args0)
     where
         ReturnType: CmpEqImpl<ReturnType>,
     {
         rt::object!(packer = CWasmArgumentsPacker::construct(CWasmArgumentsPacker::total_size((*this).sig) as usize));
-        Self::write_to_buffer(this, packer, args);
+        Self::write_to_buffer::<Args0>(this, packer, args);
         let wasm_call_target = WasmCodePointerTable::allocate_and_initialize_entry(
             get_process_wide_wasm_code_pointer_table(),
             WasmCode::instruction_start((*this).wasm_code),
@@ -224,39 +232,24 @@ impl<ReturnType: Copy, Args0: Copy> CWasmEntryArgTester<ReturnType, Args0> {
     }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CWasmEntryArgTesterI32 {
-    pub runner: WasmRunnerI32F64,
-    pub expected_fn: function_11<i32>,
-    pub sig: *const CanonicalSig,
-    pub c_wasm_entry: Handle<Code>,
-    pub wasm_code: *mut WasmCode,
-}
-
-impl CWasmEntryArgTesterI32 {
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        <function_11<i32>>::destroy(&raw mut (*this).expected_fn);
-        WasmRunnerI32F64::destroy(&raw mut (*this).runner);
-    }
-
+impl CWasmEntryArgTesterI32F64 {
     #[inline]
     pub unsafe fn construct(
         this: *mut Self,
         wasm_function_bytes: initializer_list<u8>,
         expected_fn: *mut function_11<i32>,
     ) {
-        WasmRunnerI32F64::construct(&raw mut (*this).runner, test_execution_tier::TURBOFAN);
+        WasmRunner4::<f64, i32, isize, f32>::construct(&raw mut (*this).runner, test_execution_tier::TURBOFAN);
         (*this).expected_fn = <function_11<i32>>::new_copy(expected_fn);
         (*this).sig =
             WasmRunnerBase::canonicalize_sig(WasmRunnerBase::create_sig_i32_f64(&raw mut (*this).runner.base.base));
         (*this).c_wasm_entry = Handle::<Code>::new();
-        rt::object!(code = VectorWasmType::construct_from_initializer_list_initializer_list_2(wasm_function_bytes));
+        rt::scoped!(vector<u8, allocator<u8>>, code = vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(wasm_function_bytes));
         WasmRunnerBase::build_str(
             &raw mut (*this).runner.base.base,
-            VectorWasmType::data(code),
-            VectorWasmType::data(code).add(VectorWasmType::size(code)),
+            vector::<u8, allocator<u8>>::data_mut(&raw mut code),
+            vector::<u8, allocator<u8>>::data_mut(&raw mut code)
+                .add(vector::<u8, allocator<u8>>::size(&raw const code)),
         );
         (*this).wasm_code =
             TestingModuleBuilder::get_function_code(WasmRunnerBase::builder(&raw mut (*this).runner.base.base), 0);
@@ -265,45 +258,34 @@ impl CWasmEntryArgTesterI32 {
     }
 
     #[inline]
-    pub unsafe fn write_to_buffer_f64(this: *mut Self, packer: *mut CWasmArgumentsPacker, first: f64) {
-        CWasmArgumentsPacker::push::<f64>(packer, first);
-    }
-
-    #[inline]
-    pub unsafe fn write_to_buffer_f32(this: *mut Self, packer: *mut CWasmArgumentsPacker, first: f32, rest: f64) {
-        CWasmArgumentsPacker::push::<f32>(packer, first);
-        Self::write_to_buffer_f64(this, packer, rest);
-    }
-
-    #[inline]
-    pub unsafe fn write_to_buffer_i32(
+    pub unsafe fn write_to_buffer_isize(
         this: *mut Self,
         packer: *mut CWasmArgumentsPacker,
         first: i32,
         rest: isize,
-        rest_4: f32,
-        rest_5: f64,
+        rest_2: f32,
+        rest_3: f64,
     ) {
         CWasmArgumentsPacker::push::<i32>(packer, first);
-        Self::write_to_buffer_isize(this, packer, rest, rest_4, rest_5);
+        Self::write_to_buffer_f32(this, packer, rest, rest_2, rest_3);
     }
 
     #[inline]
-    pub unsafe fn write_to_buffer_isize(
+    pub unsafe fn write_to_buffer_f32(
         this: *mut Self,
         packer: *mut CWasmArgumentsPacker,
         first: isize,
         rest: f32,
-        rest_4: f64,
+        rest_2: f64,
     ) {
         CWasmArgumentsPacker::push::<isize>(packer, first);
-        Self::write_to_buffer_f32(this, packer, rest, rest_4);
+        Self::write_to_buffer_f64::<f32>(this, packer, rest, rest_2);
     }
 
     #[inline]
     pub unsafe fn check_call(this: *mut Self, args: i32, args_2: isize, args_3: f32, args_4: f64) {
         rt::object!(packer = CWasmArgumentsPacker::construct(CWasmArgumentsPacker::total_size((*this).sig) as usize));
-        Self::write_to_buffer_i32(this, packer, args, args_2, args_3, args_4);
+        Self::write_to_buffer_isize(this, packer, args, args_2, args_3, args_4);
         let wasm_call_target = WasmCodePointerTable::allocate_and_initialize_entry(
             get_process_wide_wasm_code_pointer_table(),
             WasmCode::instruction_start((*this).wasm_code),
@@ -332,11 +314,11 @@ impl CWasmEntryArgTesterI32 {
     }
 }
 
-impl<Args0: Copy> CWasmEntryArgTester<f64, Args0> {
+impl<Args0: Copy> CWasmEntryArgTester<WasmRunner<f64, Args0>, function_3<Args0, f64>> {
     #[inline]
     pub unsafe fn check_call(this: *mut Self, args: Args0) {
         rt::object!(packer = CWasmArgumentsPacker::construct(CWasmArgumentsPacker::total_size((*this).sig) as usize));
-        Self::write_to_buffer(this, packer, args);
+        Self::write_to_buffer::<Args0>(this, packer, args);
         let wasm_call_target = WasmCodePointerTable::allocate_and_initialize_entry(
             get_process_wide_wasm_code_pointer_table(),
             WasmCode::instruction_start((*this).wasm_code),
@@ -365,24 +347,13 @@ impl<Args0: Copy> CWasmEntryArgTester<f64, Args0> {
     }
 }
 
-impl rt::Destroy for CWasmEntryArgTesterF64 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut CWasmEntryArgTesterF64) { CWasmEntryArgTesterF64::destroy(this) }
-}
-
-impl<ReturnType: Copy, Args0: Copy> rt::Destroy for CWasmEntryArgTester<ReturnType, Args0>
+impl<T: Copy, U: Copy> rt::Destroy for CWasmEntryArgTester<T, U>
 where
-    __policy_func<unsafe fn(*const __policy_storage, Args0) -> ReturnType>: Destroy_3,
+    U: v8_maybe::Destroy<(), (), (), 0, 0, 0>,
+    T: Destroy,
 {
     #[inline(always)]
-    unsafe fn destroy(this: *mut CWasmEntryArgTester<ReturnType, Args0>) {
-        CWasmEntryArgTester::<ReturnType, Args0>::destroy(this)
-    }
-}
-
-impl rt::Destroy for CWasmEntryArgTesterI32 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut CWasmEntryArgTesterI32) { CWasmEntryArgTesterI32::destroy(this) }
+    unsafe fn destroy(this: *mut CWasmEntryArgTester<T, U>) { CWasmEntryArgTester::<T, U>::destroy(this) }
 }
 
 /// Pass int32_t, return int32_t.
@@ -395,24 +366,21 @@ pub struct CWasmEntryTestTestCWasmEntryArgPassingInt32Test {
 impl CWasmEntryTestTestCWasmEntryArgPassingInt32Test {
     pub unsafe fn test_body(this: *mut Self) {
         // Return 2*<0> + 1.
-        rt::local!(tester, CWasmEntryArgTester<i32, i32>);
+        rt::local!(tester, CWasmEntryArgTesterI32I32);
         {
             rt::temp!(t, function_3<i32, i32>);
-            CWasmEntryArgTester::<i32, i32>::construct(
+            CWasmEntryArgTesterI32I32::construct(
                 tester,
-                initializer_list::<u8> {
-                    __begin: &[
-                        EXPR_I32_CONST as u8,
-                        2 & (1u8 << 7).wrapping_sub(1),
-                        EXPR_LOCAL_GET as u8,
-                        0,
-                        EXPR_I32_MUL as u8,
-                        EXPR_I32_CONST as u8,
-                        1 & (1u8 << 7).wrapping_sub(1),
-                        EXPR_I32_ADD as u8,
-                    ] as *const [u8; 8] as *const u8,
-                    __size: 8,
-                },
+                initializer_list::of(&[
+                    EXPR_I32_CONST as u8,
+                    2 & (1u8 << 7).wrapping_sub(1),
+                    EXPR_LOCAL_GET as u8,
+                    0,
+                    EXPR_I32_MUL as u8,
+                    EXPR_I32_CONST as u8,
+                    1 & (1u8 << 7).wrapping_sub(1),
+                    EXPR_I32_ADD as u8,
+                ]),
                 {
                     function_3::<i32, i32>::construct_2::<CWasmEntryTestTestCWasmEntryArgPassingInt32TestTestBodyClosure>(
                         t.p(),
@@ -425,7 +393,7 @@ impl CWasmEntryTestTestCWasmEntryArgPassingInt32Test {
         let _tester = rt::guard(tester);
         let range = ValueHelper::int32_vector();
         for v in rt::values(range.begin(), range.end()) {
-            CWasmEntryArgTester::<i32, i32>::check_call_2(tester, v);
+            CWasmEntryArgTesterI32I32::check_call_2(tester, v);
         }
     }
 }
@@ -434,45 +402,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrCWasmEntryTestTestCWasmEntryArgPassingInt32Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"CWasmEntryTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"TestCWasmEntryArgPassing_int32".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/c-wasm-entry-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    93,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/c-wasm-entry-unittest.cc".as_ptr(),
-                93,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/c-wasm-entry-unittest.cc".as_ptr(),
-                93,
-            ),
-            UniquePtrCWasmEntryTestTestCWasmEntryArgPassingInt32Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<CWasmEntryTestTestCWasmEntryArgPassingInt32Test>>(TestFactoryImplVtable::<CWasmEntryTestTestCWasmEntryArgPassingInt32Test>::new_c_wasm_entry_test_test_c_wasm_entry_arg_passing_int32_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"CWasmEntryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TestCWasmEntryArgPassing_int32".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/c-wasm-entry-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 93)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/c-wasm-entry-unittest.cc".as_ptr(), 93), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/c-wasm-entry-unittest.cc".as_ptr(), 93), UniquePtrCWasmEntryTestTestCWasmEntryArgPassingInt32Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<CWasmEntryTestTestCWasmEntryArgPassingInt32Test>, UniquePtrCWasmEntryTestTestCWasmEntryArgPassingInt32Test>(TestFactoryImpl::<CWasmEntryTestTestCWasmEntryArgPassingInt32Test>::new_c_wasm_entry_test_test_c_wasm_entry_arg_passing_int32_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -484,7 +414,7 @@ pub struct CWasmEntryTestTestCWasmEntryArgPassingInt32TestTestBodyClosure {
 
 impl CWasmEntryTestTestCWasmEntryArgPassingInt32TestTestBodyClosure {
     #[inline]
-    pub unsafe fn call(this: *const Self, a: i32) -> i32 { add_with_wraparound(mul_with_wraparound_i32(2, a), 1) }
+    pub unsafe fn call(this: *const Self, a: i32) -> i32 { add_with_wraparound_i32(mul_with_wraparound_i32(2, a), 1) }
 }
 
 impl CWasmEntryTestTestCWasmEntryArgPassingInt32Test {
@@ -492,7 +422,7 @@ impl CWasmEntryTestTestCWasmEntryArgPassingInt32Test {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const C_WASM_ENTRY_TEST_TEST_C_WASM_ENTRY_ARG_PASSING_INT32_TEST_VTABLE.0.0.slots as *const rt::Table;
+            rt::table!(C_WASM_ENTRY_TEST_TEST_C_WASM_ENTRY_ARG_PASSING_INT32_TEST_VTABLE);
         // Pass int32_t, return int32_t.
     }
 
@@ -529,12 +459,7 @@ pub static C_WASM_ENTRY_TEST_TEST_C_WASM_ENTRY_ARG_PASSING_INT32_TEST_VTABLE: rt
     },
 },));
 
-impl Call<i32, i32, 0, (), 0> for CWasmEntryTestTestCWasmEntryArgPassingInt32TestTestBodyClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, a: i32) -> i32 {
-        CWasmEntryTestTestCWasmEntryArgPassingInt32TestTestBodyClosure::call(this, a)
-    }
-}
+rt::forward!(CWasmEntryTestTestCWasmEntryArgPassingInt32TestTestBodyClosure as CallWithSeed<i32, i32, 0, 0>: call(this: *const Self, a: i32) -> i32 = Self::call);
 
 /// Pass int64_t, return double.
 #[repr(C)]
@@ -546,15 +471,12 @@ pub struct CWasmEntryTestTestCWasmEntryArgPassingDoubleInt64Test {
 impl CWasmEntryTestTestCWasmEntryArgPassingDoubleInt64Test {
     pub unsafe fn test_body(this: *mut Self) {
         // Return (double)<0>.
-        rt::local!(tester, CWasmEntryArgTester<f64, isize>);
+        rt::local!(tester, CWasmEntryArgTesterIsize);
         {
             rt::temp!(t, function_3<isize, f64>);
-            CWasmEntryArgTester::<f64, isize>::construct(
+            CWasmEntryArgTesterIsize::construct(
                 tester,
-                initializer_list::<u8> {
-                    __begin: &[EXPR_LOCAL_GET as u8, 0, EXPR_F64_S_CONVERT_I64 as u8] as *const [u8; 3] as *const u8,
-                    __size: 3,
-                },
+                initializer_list::of(&[EXPR_LOCAL_GET as u8, 0, EXPR_F64_S_CONVERT_I64 as u8]),
                 {
                     function_3::<isize, f64>::construct_2::<
                         CWasmEntryTestTestCWasmEntryArgPassingDoubleInt64TestTestBodyClosure,
@@ -568,7 +490,7 @@ impl CWasmEntryTestTestCWasmEntryArgPassingDoubleInt64Test {
         let _tester = rt::guard(tester);
         let range = ValueHelper::int64_vector();
         for v in rt::values(range.begin(), range.end()) {
-            CWasmEntryArgTester::<f64, isize>::check_call(tester, v);
+            CWasmEntryArgTesterIsize::check_call(tester, v);
         }
     }
 }
@@ -578,45 +500,7 @@ pub static C_WASM_ENTRY_TEST_TEST_C_WASM_ENTRY_ARG_PASSING_DOUBLE_INT64_TEST_TES
 
 pub unsafe fn start_c_wasm_entry_test_test_c_wasm_entry_arg_passing_double_int64_test_test_info() {
     *C_WASM_ENTRY_TEST_TEST_C_WASM_ENTRY_ARG_PASSING_DOUBLE_INT64_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrCWasmEntryTestTestCWasmEntryArgPassingDoubleInt64Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"CWasmEntryTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"TestCWasmEntryArgPassing_double_int64".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/c-wasm-entry-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    105,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/c-wasm-entry-unittest.cc".as_ptr(),
-                105,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/c-wasm-entry-unittest.cc".as_ptr(),
-                105,
-            ),
-            UniquePtrCWasmEntryTestTestCWasmEntryArgPassingDoubleInt64Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<CWasmEntryTestTestCWasmEntryArgPassingDoubleInt64Test>>(TestFactoryImplVtable::<CWasmEntryTestTestCWasmEntryArgPassingDoubleInt64Test>::new_c_wasm_entry_test_test_c_wasm_entry_arg_passing_double_int64_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"CWasmEntryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TestCWasmEntryArgPassing_double_int64".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/c-wasm-entry-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 105)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/c-wasm-entry-unittest.cc".as_ptr(), 105), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/c-wasm-entry-unittest.cc".as_ptr(), 105), UniquePtrCWasmEntryTestTestCWasmEntryArgPassingDoubleInt64Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<CWasmEntryTestTestCWasmEntryArgPassingDoubleInt64Test>, UniquePtrCWasmEntryTestTestCWasmEntryArgPassingDoubleInt64Test>(TestFactoryImpl::<CWasmEntryTestTestCWasmEntryArgPassingDoubleInt64Test>::new_c_wasm_entry_test_test_c_wasm_entry_arg_passing_double_int64_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -636,8 +520,7 @@ impl CWasmEntryTestTestCWasmEntryArgPassingDoubleInt64Test {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const C_WASM_ENTRY_TEST_TEST_C_WASM_ENTRY_ARG_PASSING_DOUBLE_INT64_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(C_WASM_ENTRY_TEST_TEST_C_WASM_ENTRY_ARG_PASSING_DOUBLE_INT64_TEST_VTABLE);
         // Pass int64_t, return double.
     }
 
@@ -675,12 +558,7 @@ pub static C_WASM_ENTRY_TEST_TEST_C_WASM_ENTRY_ARG_PASSING_DOUBLE_INT64_TEST_VTA
     },
 },));
 
-impl Call<isize, f64, 0, (), 0> for CWasmEntryTestTestCWasmEntryArgPassingDoubleInt64TestTestBodyClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, a: isize) -> f64 {
-        CWasmEntryTestTestCWasmEntryArgPassingDoubleInt64TestTestBodyClosure::call(this, a)
-    }
-}
+rt::forward!(CWasmEntryTestTestCWasmEntryArgPassingDoubleInt64TestTestBodyClosure as CallWithSeed<isize, f64, 0, 0>: call(this: *const Self, a: isize) -> f64 = Self::call);
 
 /// Pass double, return int64_t.
 #[repr(C)]
@@ -692,15 +570,12 @@ pub struct CWasmEntryTestTestCWasmEntryArgPassingInt64DoubleTest {
 impl CWasmEntryTestTestCWasmEntryArgPassingInt64DoubleTest {
     pub unsafe fn test_body(this: *mut Self) {
         // Return (int64_t)<0>.
-        rt::local!(tester, CWasmEntryArgTester<isize, f64>);
+        rt::local!(tester, CWasmEntryArgTesterF64Isize);
         {
             rt::temp!(t, function_3<f64, isize>);
-            CWasmEntryArgTester::<isize, f64>::construct(
+            CWasmEntryArgTesterF64Isize::construct(
                 tester,
-                initializer_list::<u8> {
-                    __begin: &[EXPR_LOCAL_GET as u8, 0, EXPR_I64_S_CONVERT_F64 as u8] as *const [u8; 3] as *const u8,
-                    __size: 3,
-                },
+                initializer_list::of(&[EXPR_LOCAL_GET as u8, 0, EXPR_I64_S_CONVERT_F64 as u8]),
                 {
                     function_3::<f64, isize>::construct_2::<
                         CWasmEntryTestTestCWasmEntryArgPassingInt64DoubleTestTestBodyClosure,
@@ -722,7 +597,7 @@ impl CWasmEntryTestTestCWasmEntryArgPassingInt64DoubleTest {
                 DstRangeRelationToSrcRangeImpl<isize, f64>,
             >(d)
             {
-                CWasmEntryArgTester::<isize, f64>::check_call_2(tester, d);
+                CWasmEntryArgTesterF64Isize::check_call_2(tester, d);
             }
         }
     }
@@ -733,45 +608,7 @@ pub static C_WASM_ENTRY_TEST_TEST_C_WASM_ENTRY_ARG_PASSING_INT64_DOUBLE_TEST_TES
 
 pub unsafe fn start_c_wasm_entry_test_test_c_wasm_entry_arg_passing_int64_double_test_test_info() {
     *C_WASM_ENTRY_TEST_TEST_C_WASM_ENTRY_ARG_PASSING_INT64_DOUBLE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrCWasmEntryTestTestCWasmEntryArgPassingInt64DoubleTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"CWasmEntryTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"TestCWasmEntryArgPassing_int64_double".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/c-wasm-entry-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    115,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/c-wasm-entry-unittest.cc".as_ptr(),
-                115,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/c-wasm-entry-unittest.cc".as_ptr(),
-                115,
-            ),
-            UniquePtrCWasmEntryTestTestCWasmEntryArgPassingInt64DoubleTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<CWasmEntryTestTestCWasmEntryArgPassingInt64DoubleTest>>(TestFactoryImplVtable::<CWasmEntryTestTestCWasmEntryArgPassingInt64DoubleTest>::new_c_wasm_entry_test_test_c_wasm_entry_arg_passing_int64_double_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"CWasmEntryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TestCWasmEntryArgPassing_int64_double".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/c-wasm-entry-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 115)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/c-wasm-entry-unittest.cc".as_ptr(), 115), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/c-wasm-entry-unittest.cc".as_ptr(), 115), UniquePtrCWasmEntryTestTestCWasmEntryArgPassingInt64DoubleTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<CWasmEntryTestTestCWasmEntryArgPassingInt64DoubleTest>, UniquePtrCWasmEntryTestTestCWasmEntryArgPassingInt64DoubleTest>(TestFactoryImpl::<CWasmEntryTestTestCWasmEntryArgPassingInt64DoubleTest>::new_c_wasm_entry_test_test_c_wasm_entry_arg_passing_int64_double_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -791,8 +628,7 @@ impl CWasmEntryTestTestCWasmEntryArgPassingInt64DoubleTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const C_WASM_ENTRY_TEST_TEST_C_WASM_ENTRY_ARG_PASSING_INT64_DOUBLE_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(C_WASM_ENTRY_TEST_TEST_C_WASM_ENTRY_ARG_PASSING_INT64_DOUBLE_TEST_VTABLE);
         // Pass double, return int64_t.
     }
 
@@ -830,12 +666,7 @@ pub static C_WASM_ENTRY_TEST_TEST_C_WASM_ENTRY_ARG_PASSING_INT64_DOUBLE_TEST_VTA
     },
 },));
 
-impl Call<f64, isize, 0, (), 0> for CWasmEntryTestTestCWasmEntryArgPassingInt64DoubleTestTestBodyClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, d: f64) -> isize {
-        CWasmEntryTestTestCWasmEntryArgPassingInt64DoubleTestTestBodyClosure::call(this, d)
-    }
-}
+rt::forward!(CWasmEntryTestTestCWasmEntryArgPassingInt64DoubleTestTestBodyClosure as CallWithSeed<f64, isize, 0, 0>: call(this: *const Self, d: f64) -> isize = Self::call);
 
 /// Pass float, return double.
 #[repr(C)]
@@ -847,39 +678,36 @@ pub struct CWasmEntryTestTestCWasmEntryArgPassingFloatDoubleTest {
 impl CWasmEntryTestTestCWasmEntryArgPassingFloatDoubleTest {
     pub unsafe fn test_body(this: *mut Self) {
         // Return 2*(double)<0> + 1.
-        rt::local!(tester, CWasmEntryArgTester<f64, f32>);
+        rt::local!(tester, CWasmEntryArgTesterF32);
         {
             rt::temp!(t, function_3<f32, f64>);
-            CWasmEntryArgTester::<f64, f32>::construct(
+            CWasmEntryArgTesterF32::construct(
                 tester,
-                initializer_list::<u8> {
-                    __begin: &[
-                        EXPR_F64_CONST as u8,
-                        bit_cast::<f64, usize>(&2.0) as u8,
-                        (bit_cast::<f64, usize>(&2.0) >> 8) as u8,
-                        (bit_cast::<f64, usize>(&2.0) >> 16) as u8,
-                        (bit_cast::<f64, usize>(&2.0) >> 24) as u8,
-                        (bit_cast::<f64, usize>(&2.0) >> 32) as u8,
-                        (bit_cast::<f64, usize>(&2.0) >> 40) as u8,
-                        (bit_cast::<f64, usize>(&2.0) >> 48) as u8,
-                        (bit_cast::<f64, usize>(&2.0) >> 56) as u8,
-                        EXPR_LOCAL_GET as u8,
-                        0u8,
-                        EXPR_F64_CONVERT_F32 as u8,
-                        EXPR_F64_MUL as u8,
-                        EXPR_F64_CONST as u8,
-                        bit_cast::<f64, usize>(&1.0) as u8,
-                        (bit_cast::<f64, usize>(&1.0) >> 8) as u8,
-                        (bit_cast::<f64, usize>(&1.0) >> 16) as u8,
-                        (bit_cast::<f64, usize>(&1.0) >> 24) as u8,
-                        (bit_cast::<f64, usize>(&1.0) >> 32) as u8,
-                        (bit_cast::<f64, usize>(&1.0) >> 40) as u8,
-                        (bit_cast::<f64, usize>(&1.0) >> 48) as u8,
-                        (bit_cast::<f64, usize>(&1.0) >> 56) as u8,
-                        EXPR_F64_ADD as u8,
-                    ] as *const [u8; 23] as *const u8,
-                    __size: 23,
-                },
+                initializer_list::of(&[
+                    EXPR_F64_CONST as u8,
+                    bit_cast::<f64, usize>(&2.0) as u8,
+                    (bit_cast::<f64, usize>(&2.0) >> 8) as u8,
+                    (bit_cast::<f64, usize>(&2.0) >> 16) as u8,
+                    (bit_cast::<f64, usize>(&2.0) >> 24) as u8,
+                    (bit_cast::<f64, usize>(&2.0) >> 32) as u8,
+                    (bit_cast::<f64, usize>(&2.0) >> 40) as u8,
+                    (bit_cast::<f64, usize>(&2.0) >> 48) as u8,
+                    (bit_cast::<f64, usize>(&2.0) >> 56) as u8,
+                    EXPR_LOCAL_GET as u8,
+                    0,
+                    EXPR_F64_CONVERT_F32 as u8,
+                    EXPR_F64_MUL as u8,
+                    EXPR_F64_CONST as u8,
+                    bit_cast::<f64, usize>(&1.0) as u8,
+                    (bit_cast::<f64, usize>(&1.0) >> 8) as u8,
+                    (bit_cast::<f64, usize>(&1.0) >> 16) as u8,
+                    (bit_cast::<f64, usize>(&1.0) >> 24) as u8,
+                    (bit_cast::<f64, usize>(&1.0) >> 32) as u8,
+                    (bit_cast::<f64, usize>(&1.0) >> 40) as u8,
+                    (bit_cast::<f64, usize>(&1.0) >> 48) as u8,
+                    (bit_cast::<f64, usize>(&1.0) >> 56) as u8,
+                    EXPR_F64_ADD as u8,
+                ]),
                 {
                     function_3::<f32, f64>::construct_2::<
                         CWasmEntryTestTestCWasmEntryArgPassingFloatDoubleTestTestBodyClosure,
@@ -893,7 +721,7 @@ impl CWasmEntryTestTestCWasmEntryArgPassingFloatDoubleTest {
         let _tester = rt::guard(tester);
         let range = ValueHelper::float32_vector();
         for f in rt::values(range.begin(), range.end()) {
-            CWasmEntryArgTester::<f64, f32>::check_call(tester, f);
+            CWasmEntryArgTesterF32::check_call(tester, f);
         }
     }
 }
@@ -903,45 +731,7 @@ pub static C_WASM_ENTRY_TEST_TEST_C_WASM_ENTRY_ARG_PASSING_FLOAT_DOUBLE_TEST_TES
 
 pub unsafe fn start_c_wasm_entry_test_test_c_wasm_entry_arg_passing_float_double_test_test_info() {
     *C_WASM_ENTRY_TEST_TEST_C_WASM_ENTRY_ARG_PASSING_FLOAT_DOUBLE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrCWasmEntryTestTestCWasmEntryArgPassingFloatDoubleTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"CWasmEntryTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"TestCWasmEntryArgPassing_float_double".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/c-wasm-entry-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    129,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/c-wasm-entry-unittest.cc".as_ptr(),
-                129,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/c-wasm-entry-unittest.cc".as_ptr(),
-                129,
-            ),
-            UniquePtrCWasmEntryTestTestCWasmEntryArgPassingFloatDoubleTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<CWasmEntryTestTestCWasmEntryArgPassingFloatDoubleTest>>(TestFactoryImplVtable::<CWasmEntryTestTestCWasmEntryArgPassingFloatDoubleTest>::new_c_wasm_entry_test_test_c_wasm_entry_arg_passing_float_double_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"CWasmEntryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TestCWasmEntryArgPassing_float_double".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/c-wasm-entry-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 129)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/c-wasm-entry-unittest.cc".as_ptr(), 129), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/c-wasm-entry-unittest.cc".as_ptr(), 129), UniquePtrCWasmEntryTestTestCWasmEntryArgPassingFloatDoubleTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<CWasmEntryTestTestCWasmEntryArgPassingFloatDoubleTest>, UniquePtrCWasmEntryTestTestCWasmEntryArgPassingFloatDoubleTest>(TestFactoryImpl::<CWasmEntryTestTestCWasmEntryArgPassingFloatDoubleTest>::new_c_wasm_entry_test_test_c_wasm_entry_arg_passing_float_double_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -961,8 +751,7 @@ impl CWasmEntryTestTestCWasmEntryArgPassingFloatDoubleTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const C_WASM_ENTRY_TEST_TEST_C_WASM_ENTRY_ARG_PASSING_FLOAT_DOUBLE_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(C_WASM_ENTRY_TEST_TEST_C_WASM_ENTRY_ARG_PASSING_FLOAT_DOUBLE_TEST_VTABLE);
         // Pass float, return double.
     }
 
@@ -1000,12 +789,7 @@ pub static C_WASM_ENTRY_TEST_TEST_C_WASM_ENTRY_ARG_PASSING_FLOAT_DOUBLE_TEST_VTA
     },
 },));
 
-impl Call<f32, f64, 0, (), 0> for CWasmEntryTestTestCWasmEntryArgPassingFloatDoubleTestTestBodyClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, f: f32) -> f64 {
-        CWasmEntryTestTestCWasmEntryArgPassingFloatDoubleTestTestBodyClosure::call(this, f)
-    }
-}
+rt::forward!(CWasmEntryTestTestCWasmEntryArgPassingFloatDoubleTestTestBodyClosure as CallWithSeed<f32, f64, 0, 0>: call(this: *const Self, f: f32) -> f64 = Self::call);
 
 /// Pass two doubles, return double.
 #[repr(C)]
@@ -1017,20 +801,17 @@ pub struct CWasmEntryTestTestCWasmEntryArgPassingDoubleDoubleTest {
 impl CWasmEntryTestTestCWasmEntryArgPassingDoubleDoubleTest {
     pub unsafe fn test_body(this: *mut Self) {
         // Return <0> + <1>.
-        rt::local!(tester, CWasmEntryArgTesterF64);
+        rt::local!(tester, CWasmEntryArgTesterF64F64);
         {
-            rt::temp!(t, function_17);
-            CWasmEntryArgTesterF64::construct(
+            rt::temp!(t, function_4<f64, f64, f64>);
+            CWasmEntryArgTesterF64F64::construct(
                 tester,
-                initializer_list::<u8> {
-                    __begin: &[EXPR_LOCAL_GET as u8, 0, EXPR_LOCAL_GET as u8, 1, EXPR_F64_ADD as u8] as *const [u8; 5]
-                        as *const u8,
-                    __size: 5,
-                },
+                initializer_list::of(&[EXPR_LOCAL_GET as u8, 0, EXPR_LOCAL_GET as u8, 1, EXPR_F64_ADD as u8]),
                 {
-                    function_17::construct::<CWasmEntryTestTestCWasmEntryArgPassingDoubleDoubleTestTestBodyClosure>(
-                        t.p(),
-                        CWasmEntryTestTestCWasmEntryArgPassingDoubleDoubleTestTestBodyClosure { _empty: 0 },
+                    function_4::<f64, f64, f64>::construct::<
+                        CWasmEntryTestTestCWasmEntryArgPassingDoubleDoubleTestTestBodyClosure,
+                    >(
+                        t.p(), CWasmEntryTestTestCWasmEntryArgPassingDoubleDoubleTestTestBodyClosure { _empty: 0 }
                     );
                     t.live()
                 },
@@ -1041,7 +822,7 @@ impl CWasmEntryTestTestCWasmEntryArgPassingDoubleDoubleTest {
         for d1 in rt::values(range.begin(), range.end()) {
             let range_2 = ValueHelper::float64_vector();
             for d2 in rt::values(range_2.begin(), range_2.end()) {
-                CWasmEntryArgTesterF64::check_call(tester, d1, d2);
+                CWasmEntryArgTesterF64F64::check_call(tester, d1, d2);
             }
         }
     }
@@ -1052,45 +833,7 @@ pub static C_WASM_ENTRY_TEST_TEST_C_WASM_ENTRY_ARG_PASSING_DOUBLE_DOUBLE_TEST_TE
 
 pub unsafe fn start_c_wasm_entry_test_test_c_wasm_entry_arg_passing_double_double_test_test_info() {
     *C_WASM_ENTRY_TEST_TEST_C_WASM_ENTRY_ARG_PASSING_DOUBLE_DOUBLE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrCWasmEntryTestTestCWasmEntryArgPassingDoubleDoubleTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"CWasmEntryTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"TestCWasmEntryArgPassing_double_double".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/c-wasm-entry-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    141,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/c-wasm-entry-unittest.cc".as_ptr(),
-                141,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/c-wasm-entry-unittest.cc".as_ptr(),
-                141,
-            ),
-            UniquePtrCWasmEntryTestTestCWasmEntryArgPassingDoubleDoubleTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<CWasmEntryTestTestCWasmEntryArgPassingDoubleDoubleTest>>(TestFactoryImplVtable::<CWasmEntryTestTestCWasmEntryArgPassingDoubleDoubleTest>::new_c_wasm_entry_test_test_c_wasm_entry_arg_passing_double_double_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"CWasmEntryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TestCWasmEntryArgPassing_double_double".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/c-wasm-entry-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 141)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/c-wasm-entry-unittest.cc".as_ptr(), 141), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/c-wasm-entry-unittest.cc".as_ptr(), 141), UniquePtrCWasmEntryTestTestCWasmEntryArgPassingDoubleDoubleTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<CWasmEntryTestTestCWasmEntryArgPassingDoubleDoubleTest>, UniquePtrCWasmEntryTestTestCWasmEntryArgPassingDoubleDoubleTest>(TestFactoryImpl::<CWasmEntryTestTestCWasmEntryArgPassingDoubleDoubleTest>::new_c_wasm_entry_test_test_c_wasm_entry_arg_passing_double_double_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1110,8 +853,7 @@ impl CWasmEntryTestTestCWasmEntryArgPassingDoubleDoubleTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const C_WASM_ENTRY_TEST_TEST_C_WASM_ENTRY_ARG_PASSING_DOUBLE_DOUBLE_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(C_WASM_ENTRY_TEST_TEST_C_WASM_ENTRY_ARG_PASSING_DOUBLE_DOUBLE_TEST_VTABLE);
         // Pass two doubles, return double.
     }
 
@@ -1149,12 +891,7 @@ pub static C_WASM_ENTRY_TEST_TEST_C_WASM_ENTRY_ARG_PASSING_DOUBLE_DOUBLE_TEST_VT
     },
 },));
 
-impl tunable::Call<f64, f64, f64> for CWasmEntryTestTestCWasmEntryArgPassingDoubleDoubleTestTestBodyClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, a: f64, b: f64) -> f64 {
-        CWasmEntryTestTestCWasmEntryArgPassingDoubleDoubleTestTestBodyClosure::call(this, a, b)
-    }
-}
+rt::forward!(CWasmEntryTestTestCWasmEntryArgPassingDoubleDoubleTestTestBodyClosure as CallWithContext<f64, f64, f64>: call(this: *const Self, a: f64, b: f64) -> f64 = Self::call);
 
 /// Pass int32_t, int64_t, float and double, return double.
 #[repr(C)]
@@ -1169,30 +906,27 @@ impl CWasmEntryTestTestCWasmEntryArgPassingAllTypesTest {
         // <0+1+2> + <3>
         // <0+1> + <2>
         // <0> + <1>
-        rt::local!(tester, CWasmEntryArgTesterI32);
+        rt::local!(tester, CWasmEntryArgTesterI32F64);
         {
             rt::temp!(t, function_11<i32>);
-            CWasmEntryArgTesterI32::construct(
+            CWasmEntryArgTesterI32F64::construct(
                 tester,
-                initializer_list::<u8> {
-                    __begin: &[
-                        EXPR_LOCAL_GET as u8,
-                        0,
-                        /* <0> to double */ EXPR_F64_S_CONVERT_I32 as u8,
-                        EXPR_LOCAL_GET as u8,
-                        1,
-                        EXPR_F64_S_CONVERT_I64 as u8,
-                        /* <1> to double */ EXPR_F64_ADD as u8,
-                        EXPR_LOCAL_GET as u8,
-                        2,
-                        EXPR_F64_CONVERT_F32 as u8,
-                        /* <2> to double */ EXPR_F64_ADD as u8,
-                        EXPR_LOCAL_GET as u8,
-                        3,
-                        /* <3> */ EXPR_F64_ADD as u8,
-                    ] as *const [u8; 14] as *const u8,
-                    __size: 14,
-                },
+                initializer_list::of(&[
+                    EXPR_LOCAL_GET as u8,
+                    0,
+                    /* <0> to double */ EXPR_F64_S_CONVERT_I32 as u8,
+                    EXPR_LOCAL_GET as u8,
+                    1,
+                    EXPR_F64_S_CONVERT_I64 as u8,
+                    /* <1> to double */ EXPR_F64_ADD as u8,
+                    EXPR_LOCAL_GET as u8,
+                    2,
+                    EXPR_F64_CONVERT_F32 as u8,
+                    /* <2> to double */ EXPR_F64_ADD as u8,
+                    EXPR_LOCAL_GET as u8,
+                    3,
+                    /* <3> */ EXPR_F64_ADD as u8,
+                ]),
                 {
                     <function_11<i32>>::construct::<CWasmEntryTestTestCWasmEntryArgPassingAllTypesTestTestBodyClosure>(
                         t.p(),
@@ -1214,7 +948,7 @@ impl CWasmEntryTestTestCWasmEntryArgPassingAllTypesTest {
             let i64_ = *test_values_i64.index(rt::rem(i, test_values_i64.size()));
             let f32_ = *test_values_f32.index(rt::rem(i, test_values_f32.size()));
             let f64_ = *test_values_f64.index(rt::rem(i, test_values_f64.size()));
-            CWasmEntryArgTesterI32::check_call(tester, i32_, i64_, f32_, f64_);
+            CWasmEntryArgTesterI32F64::check_call(tester, i32_, i64_, f32_, f64_);
         }
     }
 }
@@ -1224,45 +958,7 @@ pub static C_WASM_ENTRY_TEST_TEST_C_WASM_ENTRY_ARG_PASSING_ALL_TYPES_TEST_TEST_I
 
 pub unsafe fn start_c_wasm_entry_test_test_c_wasm_entry_arg_passing_all_types_test_test_info() {
     *C_WASM_ENTRY_TEST_TEST_C_WASM_ENTRY_ARG_PASSING_ALL_TYPES_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrCWasmEntryTestTestCWasmEntryArgPassingAllTypesTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"CWasmEntryTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"TestCWasmEntryArgPassing_AllTypes".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/c-wasm-entry-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    153,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/c-wasm-entry-unittest.cc".as_ptr(),
-                153,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/c-wasm-entry-unittest.cc".as_ptr(),
-                153,
-            ),
-            UniquePtrCWasmEntryTestTestCWasmEntryArgPassingAllTypesTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<CWasmEntryTestTestCWasmEntryArgPassingAllTypesTest>>(TestFactoryImplVtable::<CWasmEntryTestTestCWasmEntryArgPassingAllTypesTest>::new_c_wasm_entry_test_test_c_wasm_entry_arg_passing_all_types_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"CWasmEntryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TestCWasmEntryArgPassing_AllTypes".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/c-wasm-entry-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 153)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/c-wasm-entry-unittest.cc".as_ptr(), 153), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/c-wasm-entry-unittest.cc".as_ptr(), 153), UniquePtrCWasmEntryTestTestCWasmEntryArgPassingAllTypesTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<CWasmEntryTestTestCWasmEntryArgPassingAllTypesTest>, UniquePtrCWasmEntryTestTestCWasmEntryArgPassingAllTypesTest>(TestFactoryImpl::<CWasmEntryTestTestCWasmEntryArgPassingAllTypesTest>::new_c_wasm_entry_test_test_c_wasm_entry_arg_passing_all_types_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1284,8 +980,7 @@ impl CWasmEntryTestTestCWasmEntryArgPassingAllTypesTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const C_WASM_ENTRY_TEST_TEST_C_WASM_ENTRY_ARG_PASSING_ALL_TYPES_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(C_WASM_ENTRY_TEST_TEST_C_WASM_ENTRY_ARG_PASSING_ALL_TYPES_TEST_VTABLE);
         // Pass int32_t, int64_t, float and double, return double.
     }
 
@@ -1322,11 +1017,4 @@ pub static C_WASM_ENTRY_TEST_TEST_C_WASM_ENTRY_ARG_PASSING_ALL_TYPES_TEST_VTABLE
     },
 },));
 
-impl unary_op_assembler::Call<i32, isize, f32, f64, f64, 0>
-    for CWasmEntryTestTestCWasmEntryArgPassingAllTypesTestTestBodyClosure
-{
-    #[inline(always)]
-    unsafe fn call(this: *const Self, a: i32, b: isize, c: f32, d: f64) -> f64 {
-        CWasmEntryTestTestCWasmEntryArgPassingAllTypesTestTestBodyClosure::call(this, a, b, c, d)
-    }
-}
+rt::forward!(CWasmEntryTestTestCWasmEntryArgPassingAllTypesTestTestBodyClosure as CallWithSmiValue<i32, isize, f32, f64, f64, 0>: call(this: *const Self, a: i32, b: isize, c: f32, d: f64) -> f64 = Self::call);

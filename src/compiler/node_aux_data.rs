@@ -4,26 +4,21 @@
 //
 // From src/compiler/node-aux-data.h
 
-use crate::experimental::redline::fast::scope::New;
+use crate::include::v8_maybe::New;
 use crate::lib::utility::{make_pair_2, pair};
+use crate::src::base::hashing::hash;
 use crate::src::codegen::source_position::{SourcePosition, ne};
-use crate::src::compiler::{branch_elimination, node_origin_table};
-use crate::src::compiler::branch_elimination::{BranchCondition, Ne};
+use crate::src::compiler::{control_path_state, node_origin_table};
 use crate::src::compiler::compiler_source_position_table::SourcePositionTable;
-use crate::src::compiler::control_path_state::{ControlPathState, NodeUniqueness};
+use crate::src::compiler::control_path_state::{ControlPathState, Ne};
 use crate::src::compiler::functional_list::FunctionalList;
 use crate::src::compiler::loop_variable_optimizer::LoopVariableOptimizerConstraint;
 use crate::src::compiler::node::Node;
 use crate::src::compiler::node_origin_table::{NodeOrigin, NodeOriginTable};
 use crate::src::compiler::turboshaft::index::OpIndex;
-use crate::src::compiler::wasm_gc_operator_reducer::NodeWithType;
 use crate::src::copies::lib::utility::make_pair_usize;
 use crate::src::zone::zone::Zone;
-use crate::src::zone::zone_containers::{ZoneUnorderedMapI32U32, ZoneVector};
-
-pub trait DefaultConstruct<T>: Sized {
-    unsafe fn default_construct(zone: *mut Zone) -> T;
-}
+use crate::src::zone::zone_containers::{ZoneUnorderedMap, ZoneVector};
 
 pub unsafe fn default_construct_bool(zone: *mut Zone) -> bool { false }
 
@@ -36,31 +31,19 @@ where
     <T as New>::new()
 }
 
-impl DefaultConstruct<bool> for *mut Zone {
-    #[inline(always)]
-    unsafe fn default_construct(zone: Self) -> bool { default_construct_bool(zone) }
-}
+rt::forward!(*mut Zone as DefaultConstruct<bool>: default_construct(zone: Self) -> bool = default_construct_bool);
 
 impl<T: Copy> DefaultConstruct<*const T> for *mut Zone {
     #[inline(always)]
     unsafe fn default_construct(zone: Self) -> *const T { default_construct_abstract_state::<T>(zone) }
 }
 
-impl DefaultConstruct<FunctionalList<LoopVariableOptimizerConstraint>> for *mut Zone {
-    #[inline(always)]
-    unsafe fn default_construct(zone: Self) -> FunctionalList<LoopVariableOptimizerConstraint> {
-        default_construct::<FunctionalList<LoopVariableOptimizerConstraint>>(zone)
-    }
-}
-
-impl DefaultConstruct<OpIndex> for *mut Zone {
-    #[inline(always)]
-    unsafe fn default_construct(zone: Self) -> OpIndex { default_construct::<OpIndex>(zone) }
-}
+rt::forward!(*mut Zone as DefaultConstruct<FunctionalList<LoopVariableOptimizerConstraint>>: default_construct(zone: Self) -> FunctionalList<LoopVariableOptimizerConstraint> = default_construct::<FunctionalList<LoopVariableOptimizerConstraint>>);
+rt::forward!(*mut Zone as DefaultConstruct<OpIndex>: default_construct(zone: Self) -> OpIndex = default_construct::<OpIndex>);
 
 pub unsafe fn zone_construct<T: Copy, const N: u32>(zone: *mut Zone) -> ControlPathState<T, N>
 where
-    T: branch_elimination::New,
+    T: control_path_state::New,
 {
     ControlPathState::<T, N>::new(zone)
 }
@@ -71,12 +54,6 @@ pub struct NodeAuxData<T> {
     pub zone: *mut Zone,
     pub aux_data: ZoneVector<T>,
 }
-
-pub type NodeAuxDataBranchCondition =
-    NodeAuxData<ControlPathState<BranchCondition, { NodeUniqueness::UniqueInstance as u32 }>>;
-
-pub type NodeAuxDataNodeWithType =
-    NodeAuxData<ControlPathState<NodeWithType, { NodeUniqueness::MultipleInstances as u32 }>>;
 
 impl<T: Copy> NodeAuxData<T> {
     #[inline]
@@ -121,7 +98,7 @@ impl<T: Copy> NodeAuxData<T> {
         *mut Zone: DefaultConstruct<T>,
     {
         if (id as usize) < ZoneVector::<T>::size(&raw const (*this).aux_data) {
-            *ZoneVector::<T>::index_const(&raw const (*this).aux_data, id as usize)
+            *ZoneVector::<T>::index(&raw const (*this).aux_data, id as usize)
         } else {
             <*mut Zone as DefaultConstruct<T>>::default_construct((*this).zone)
         }
@@ -146,7 +123,7 @@ impl NodeAuxData<bool> {
     }
 
     #[inline]
-    pub unsafe fn set_u32_bool(this: *mut Self, id: u32, data: *const bool) -> bool {
+    pub unsafe fn set_u32(this: *mut Self, id: u32, data: *const bool) -> bool {
         if id as usize >= ZoneVector::<bool>::size(&raw const (*this).aux_data) {
             ZoneVector::<bool>::resize_with_value_usize(
                 &raw mut (*this).aux_data,
@@ -154,8 +131,8 @@ impl NodeAuxData<bool> {
                 &default_construct_bool((*this).zone),
             );
         }
-        if *ZoneVector::<bool>::index(&raw mut (*this).aux_data, id as usize) != *data {
-            *ZoneVector::<bool>::index(&raw mut (*this).aux_data, id as usize) = *data;
+        if *ZoneVector::<bool>::index_mut(&raw mut (*this).aux_data, id as usize) != *data {
+            *ZoneVector::<bool>::index_mut(&raw mut (*this).aux_data, id as usize) = *data;
             return true;
         }
         false
@@ -166,7 +143,7 @@ impl<T: Copy, const N: u32> NodeAuxData<ControlPathState<T, N>> {
     #[inline]
     pub unsafe fn with_initial_size_usize(initial_size: usize, zone: *mut Zone) -> Self
     where
-        T: branch_elimination::New,
+        T: control_path_state::New,
     {
         Self {
             zone,
@@ -179,9 +156,9 @@ impl<T: Copy, const N: u32> NodeAuxData<ControlPathState<T, N>> {
     }
 
     #[inline]
-    pub unsafe fn set_u32_u32(this: *mut Self, id: u32, data: *const ControlPathState<T, N>) -> bool
+    pub unsafe fn set_u32(this: *mut Self, id: u32, data: *const ControlPathState<T, N>) -> bool
     where
-        T: branch_elimination::New + Ne,
+        T: control_path_state::New + Ne,
     {
         if id as usize >= ZoneVector::<ControlPathState<T, N>>::size(&raw const (*this).aux_data) {
             ZoneVector::<ControlPathState<T, N>>::resize_with_value(
@@ -191,10 +168,10 @@ impl<T: Copy, const N: u32> NodeAuxData<ControlPathState<T, N>> {
             );
         }
         if ControlPathState::<T, N>::ne(
-            ZoneVector::<ControlPathState<T, N>>::index(&raw mut (*this).aux_data, id as usize),
+            ZoneVector::<ControlPathState<T, N>>::index_mut(&raw mut (*this).aux_data, id as usize),
             data,
         ) {
-            *ZoneVector::<ControlPathState<T, N>>::index(&raw mut (*this).aux_data, id as usize) = *data;
+            *ZoneVector::<ControlPathState<T, N>>::index_mut(&raw mut (*this).aux_data, id as usize) = *data;
             return true;
         }
         false
@@ -203,7 +180,7 @@ impl<T: Copy, const N: u32> NodeAuxData<ControlPathState<T, N>> {
     #[inline]
     pub unsafe fn get_node(this: *const Self, node: *mut Node) -> ControlPathState<T, N>
     where
-        T: branch_elimination::New,
+        T: control_path_state::New,
     {
         Self::get_u32_u32(this, Node::id(node))
     }
@@ -211,10 +188,10 @@ impl<T: Copy, const N: u32> NodeAuxData<ControlPathState<T, N>> {
     #[inline]
     pub unsafe fn get_u32_u32(this: *const Self, id: u32) -> ControlPathState<T, N>
     where
-        T: branch_elimination::New,
+        T: control_path_state::New,
     {
         if (id as usize) < ZoneVector::<ControlPathState<T, N>>::size(&raw const (*this).aux_data) {
-            *ZoneVector::<ControlPathState<T, N>>::index_const(&raw const (*this).aux_data, id as usize)
+            *ZoneVector::<ControlPathState<T, N>>::index(&raw const (*this).aux_data, id as usize)
         } else {
             zone_construct::<T, N>((*this).zone)
         }
@@ -231,8 +208,8 @@ impl<T: Copy> NodeAuxData<*const T> {
                 &default_construct_abstract_state::<T>((*this).zone),
             );
         }
-        if *ZoneVector::<*const T>::index(&raw mut (*this).aux_data, id as usize) != *data {
-            *ZoneVector::<*const T>::index(&raw mut (*this).aux_data, id as usize) = *data;
+        if *ZoneVector::<*const T>::index_mut(&raw mut (*this).aux_data, id as usize) != *data {
+            *ZoneVector::<*const T>::index_mut(&raw mut (*this).aux_data, id as usize) = *data;
             return true;
         }
         false
@@ -241,7 +218,7 @@ impl<T: Copy> NodeAuxData<*const T> {
 
 impl NodeAuxData<SourcePosition> {
     #[inline]
-    pub unsafe fn set_u32_source_position(this: *mut Self, id: u32, data: *const SourcePosition) -> bool {
+    pub unsafe fn set_u32(this: *mut Self, id: u32, data: *const SourcePosition) -> bool {
         if id as usize >= ZoneVector::<SourcePosition>::size(&raw const (*this).aux_data) {
             ZoneVector::<SourcePosition>::resize_with_value(
                 &raw mut (*this).aux_data,
@@ -249,8 +226,8 @@ impl NodeAuxData<SourcePosition> {
                 &SourcePositionTable::unknown_source_position((*this).zone),
             );
         }
-        if ne(*ZoneVector::<SourcePosition>::index(&raw mut (*this).aux_data, id as usize), *data) {
-            *ZoneVector::<SourcePosition>::index(&raw mut (*this).aux_data, id as usize) = *data;
+        if ne(*ZoneVector::<SourcePosition>::index_mut(&raw mut (*this).aux_data, id as usize), *data) {
+            *ZoneVector::<SourcePosition>::index_mut(&raw mut (*this).aux_data, id as usize) = *data;
             return true;
         }
         false
@@ -264,7 +241,7 @@ impl NodeAuxData<SourcePosition> {
     #[inline]
     pub unsafe fn get_u32_source_position(this: *const Self, id: u32) -> SourcePosition {
         if (id as usize) < ZoneVector::<SourcePosition>::size(&raw const (*this).aux_data) {
-            *ZoneVector::<SourcePosition>::index_const(&raw const (*this).aux_data, id as usize)
+            *ZoneVector::<SourcePosition>::index(&raw const (*this).aux_data, id as usize)
         } else {
             SourcePositionTable::unknown_source_position((*this).zone)
         }
@@ -273,7 +250,7 @@ impl NodeAuxData<SourcePosition> {
 
 impl NodeAuxData<FunctionalList<LoopVariableOptimizerConstraint>> {
     #[inline]
-    pub unsafe fn set_u32_loop_variable_optimizer_constraint(
+    pub unsafe fn set_u32(
         this: *mut Self,
         id: u32,
         data: *const FunctionalList<LoopVariableOptimizerConstraint>,
@@ -287,13 +264,13 @@ impl NodeAuxData<FunctionalList<LoopVariableOptimizerConstraint>> {
                 &default_construct::<FunctionalList<LoopVariableOptimizerConstraint>>((*this).zone),
             );
         }
-        if (*ZoneVector::<FunctionalList<LoopVariableOptimizerConstraint>>::index(
+        if (*ZoneVector::<FunctionalList<LoopVariableOptimizerConstraint>>::index_mut(
             &raw mut (*this).aux_data,
             id as usize,
         ))
         .ne_functional_list(*data)
         {
-            *ZoneVector::<FunctionalList<LoopVariableOptimizerConstraint>>::index(
+            *ZoneVector::<FunctionalList<LoopVariableOptimizerConstraint>>::index_mut(
                 &raw mut (*this).aux_data,
                 id as usize,
             ) = *data;
@@ -305,7 +282,7 @@ impl NodeAuxData<FunctionalList<LoopVariableOptimizerConstraint>> {
 
 impl NodeAuxData<NodeOrigin> {
     #[inline]
-    pub unsafe fn set_u32_node_origin(this: *mut Self, id: u32, data: *const NodeOrigin) -> bool {
+    pub unsafe fn set_u32(this: *mut Self, id: u32, data: *const NodeOrigin) -> bool {
         if id as usize >= ZoneVector::<NodeOrigin>::size(&raw const (*this).aux_data) {
             ZoneVector::<NodeOrigin>::resize_with_value(
                 &raw mut (*this).aux_data,
@@ -313,8 +290,8 @@ impl NodeAuxData<NodeOrigin> {
                 &NodeOriginTable::unknown_node_origin((*this).zone),
             );
         }
-        if node_origin_table::ne(ZoneVector::<NodeOrigin>::index(&raw mut (*this).aux_data, id as usize), data) {
-            *ZoneVector::<NodeOrigin>::index(&raw mut (*this).aux_data, id as usize) = *data;
+        if node_origin_table::ne(ZoneVector::<NodeOrigin>::index_mut(&raw mut (*this).aux_data, id as usize), data) {
+            *ZoneVector::<NodeOrigin>::index_mut(&raw mut (*this).aux_data, id as usize) = *data;
             return true;
         }
         false
@@ -328,7 +305,7 @@ impl NodeAuxData<NodeOrigin> {
     #[inline]
     pub unsafe fn get_u32_node_origin(this: *const Self, id: u32) -> NodeOrigin {
         if (id as usize) < ZoneVector::<NodeOrigin>::size(&raw const (*this).aux_data) {
-            *ZoneVector::<NodeOrigin>::index_const(&raw const (*this).aux_data, id as usize)
+            *ZoneVector::<NodeOrigin>::index(&raw const (*this).aux_data, id as usize)
         } else {
             NodeOriginTable::unknown_node_origin((*this).zone)
         }
@@ -337,7 +314,7 @@ impl NodeAuxData<NodeOrigin> {
 
 impl NodeAuxData<OpIndex> {
     #[inline]
-    pub unsafe fn set_u32_op_index(this: *mut Self, id: u32, data: *const OpIndex) -> bool {
+    pub unsafe fn set_u32(this: *mut Self, id: u32, data: *const OpIndex) -> bool {
         if id as usize >= ZoneVector::<OpIndex>::size(&raw const (*this).aux_data) {
             ZoneVector::<OpIndex>::resize_with_value(
                 &raw mut (*this).aux_data,
@@ -345,24 +322,23 @@ impl NodeAuxData<OpIndex> {
                 &default_construct::<OpIndex>((*this).zone),
             );
         }
-        if (*ZoneVector::<OpIndex>::index(&raw mut (*this).aux_data, id as usize)).ne(*data) {
-            *ZoneVector::<OpIndex>::index(&raw mut (*this).aux_data, id as usize) = *data;
+        if (*ZoneVector::<OpIndex>::index_mut(&raw mut (*this).aux_data, id as usize)).ne(*data) {
+            *ZoneVector::<OpIndex>::index_mut(&raw mut (*this).aux_data, id as usize) = *data;
             return true;
         }
         false
     }
 }
 
+pub trait DefaultConstruct<T>: Sized {
+    unsafe fn default_construct(zone: *mut Zone) -> T;
+}
+
 pub trait Set<T>: Sized {
     unsafe fn set(this: *mut Self, id: u32, data: *const T) -> bool;
 }
 
-impl Set<bool> for NodeAuxData<bool> {
-    #[inline(always)]
-    unsafe fn set(this: *mut Self, id: u32, data: *const bool) -> bool {
-        NodeAuxData::<bool>::set_u32_bool(this, id, data)
-    }
-}
+rt::forward!(NodeAuxData<bool> as Set<bool>: set(this: *mut Self, id: u32, data: *const bool) -> bool = NodeAuxData::<bool>::set_u32);
 
 impl<T: Copy> Set<*const T> for NodeAuxData<*const T> {
     #[inline(always)]
@@ -371,47 +347,21 @@ impl<T: Copy> Set<*const T> for NodeAuxData<*const T> {
     }
 }
 
-impl Set<SourcePosition> for NodeAuxData<SourcePosition> {
-    #[inline(always)]
-    unsafe fn set(this: *mut Self, id: u32, data: *const SourcePosition) -> bool {
-        NodeAuxData::<SourcePosition>::set_u32_source_position(this, id, data)
-    }
-}
+rt::forward!(NodeAuxData<SourcePosition> as Set<SourcePosition>: set(this: *mut Self, id: u32, data: *const SourcePosition) -> bool = NodeAuxData::<SourcePosition>::set_u32);
 
 impl<T: Copy, const N: u32> Set<ControlPathState<T, N>> for NodeAuxData<ControlPathState<T, N>>
 where
-    T: branch_elimination::New + Ne,
+    T: control_path_state::New + Ne,
 {
     #[inline(always)]
     unsafe fn set(this: *mut Self, id: u32, data: *const ControlPathState<T, N>) -> bool {
-        NodeAuxData::<ControlPathState<T, N>>::set_u32_u32(this, id, data)
+        NodeAuxData::<ControlPathState<T, N>>::set_u32(this, id, data)
     }
 }
 
-impl Set<FunctionalList<LoopVariableOptimizerConstraint>>
-    for NodeAuxData<FunctionalList<LoopVariableOptimizerConstraint>>
-{
-    #[inline(always)]
-    unsafe fn set(this: *mut Self, id: u32, data: *const FunctionalList<LoopVariableOptimizerConstraint>) -> bool {
-        NodeAuxData::<FunctionalList<LoopVariableOptimizerConstraint>>::set_u32_loop_variable_optimizer_constraint(
-            this, id, data,
-        )
-    }
-}
-
-impl Set<NodeOrigin> for NodeAuxData<NodeOrigin> {
-    #[inline(always)]
-    unsafe fn set(this: *mut Self, id: u32, data: *const NodeOrigin) -> bool {
-        NodeAuxData::<NodeOrigin>::set_u32_node_origin(this, id, data)
-    }
-}
-
-impl Set<OpIndex> for NodeAuxData<OpIndex> {
-    #[inline(always)]
-    unsafe fn set(this: *mut Self, id: u32, data: *const OpIndex) -> bool {
-        NodeAuxData::<OpIndex>::set_u32_op_index(this, id, data)
-    }
-}
+rt::forward!(NodeAuxData<FunctionalList<LoopVariableOptimizerConstraint>> as Set<FunctionalList<LoopVariableOptimizerConstraint>>: set(this: *mut Self, id: u32, data: *const FunctionalList<LoopVariableOptimizerConstraint>) -> bool = NodeAuxData::<FunctionalList<LoopVariableOptimizerConstraint>>::set_u32);
+rt::forward!(NodeAuxData<NodeOrigin> as Set<NodeOrigin>: set(this: *mut Self, id: u32, data: *const NodeOrigin) -> bool = NodeAuxData::<NodeOrigin>::set_u32);
+rt::forward!(NodeAuxData<OpIndex> as Set<OpIndex>: set(this: *mut Self, id: u32, data: *const OpIndex) -> bool = NodeAuxData::<OpIndex>::set_u32);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -442,7 +392,7 @@ impl NodeAuxDataConstIterator<SourcePosition> {
     pub unsafe fn deref(this: *const Self) -> pair<usize, SourcePosition> {
         make_pair_2::<usize, SourcePosition>(
             (*this).current,
-            *ZoneVector::<SourcePosition>::index_const((*this).data, (*this).current),
+            *ZoneVector::<SourcePosition>::index((*this).data, (*this).current),
         )
     }
 }
@@ -450,19 +400,19 @@ impl NodeAuxDataConstIterator<SourcePosition> {
 impl NodeAuxDataConstIterator<NodeOrigin> {
     #[inline]
     pub unsafe fn deref(this: *const Self) -> pair<usize, NodeOrigin> {
-        make_pair_usize((*this).current, ZoneVector::<NodeOrigin>::index_const((*this).data, (*this).current))
+        make_pair_usize((*this).current, ZoneVector::<NodeOrigin>::index((*this).data, (*this).current))
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct NodeAuxDataMap {
-    pub map: ZoneUnorderedMapI32U32,
+    pub map: ZoneUnorderedMap<u32, i32, hash<u32>>,
 }
 
 impl NodeAuxDataMap {
     #[inline]
     pub unsafe fn construct(this: *mut Self, zone: *mut Zone) {
-        ZoneUnorderedMapI32U32::construct(&raw mut (*this).map, zone, 0);
+        <ZoneUnorderedMap<u32, i32, hash<u32>>>::construct(&raw mut (*this).map, zone, 0);
     }
 }

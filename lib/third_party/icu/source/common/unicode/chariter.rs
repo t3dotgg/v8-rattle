@@ -13,7 +13,6 @@
 
 use crate::lib::third_party::icu::source::common::unicode::uobject::UObject;
 
-/// *
 /// Abstract class that defines an API for forward-only iteration
 /// on text objects.
 /// This is a minimal interface for iteration without random access
@@ -85,7 +84,6 @@ pub struct ForwardCharacterIterator {
     pub base: UObject,
 }
 
-/// *
 /// Abstract class that defines an API for iteration
 /// on text objects.
 /// This is an interface for forward and backward iteration
@@ -257,20 +255,16 @@ pub struct ForwardCharacterIterator {
 #[derive(Clone, Copy)]
 pub struct CharacterIterator {
     pub base: ForwardCharacterIterator,
-    /// *
     /// Base class text length field.
     /// Necessary this for correct getText() and hashCode().
     /// @stable ICU 2.0
     pub text_length: i32,
-    /// *
     /// Base class field for the current position.
     /// @stable ICU 2.0
     pub pos: i32,
-    /// *
     /// Base class field for the start of the iteration range.
     /// @stable ICU 2.0
     pub begin: i32,
-    /// *
     /// Base class field for the end of the iteration range.
     /// @stable ICU 2.0
     pub end: i32,

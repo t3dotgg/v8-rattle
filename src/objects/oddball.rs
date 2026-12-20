@@ -5,11 +5,11 @@
 // From src/objects/oddball-inl.h, src/objects/oddball.h
 
 use crate::src::execution::isolate::Isolate;
-use crate::src::handles::handles::{DirectHandle, HandleHeapNumber, handle};
+use crate::src::handles::handles::{DirectHandle, Handle, handle};
 use crate::src::heap::heap_layout::AllowFrom;
 use crate::src::objects::casting::{cast, is_heap_object, try_cast};
 use crate::src::objects::heap_number::HeapNumber;
-use crate::src::objects::heap_object::{AllocationWitness, HeapObject, is_heap_number, is_oddball_heap_object};
+use crate::src::objects::heap_object::{HeapObject, is_oddball_heap_object};
 use crate::src::objects::objects::{Object, WriteBarrierMode};
 use crate::src::objects::oddball_predicates::{
     is_false, is_null, is_null_object, is_true, is_undefined, is_undefined_object,
@@ -17,9 +17,15 @@ use crate::src::objects::oddball_predicates::{
 use crate::src::objects::primitive_heap_object::PrimitiveHeapObject;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::String;
-use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedMapReadOnly, TaggedNumber, TaggedObject};
-use crate::src::objects::tagged_field::{TaggedMember, TaggedMemberNumber, UnalignedDoubleMember};
-use crate::src::objects::union::Union;
+use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedObject, TaggedUnion};
+use crate::src::objects::tagged_field::{TaggedMember, UnalignedDoubleMember};
+use crate::src::objects::union::Number;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::objects::heap_object::{AllocationWitness, is_heap_number};
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::objects::map::Map;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::objects::tagged::{ReadOnly, TaggedReadOnly};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -27,7 +33,7 @@ pub struct Oddball {
     pub base: PrimitiveHeapObject,
     pub to_number_raw: UnalignedDoubleMember,
     pub to_string: TaggedMember<String>,
-    pub to_number: TaggedMemberNumber,
+    pub to_number: TaggedMember<Number>,
     pub type_of: TaggedMember<String>,
     pub kind: TaggedMember<Smi>,
 }
@@ -84,10 +90,7 @@ pub struct CastTraitsOddball {
     pub _empty: u8,
 }
 
-impl AllowFrom<TaggedHeapObject, ()> for CastTraitsOddball {
-    #[inline(always)]
-    unsafe fn allow_from(value: TaggedHeapObject) -> bool { CastTraitsOddball::allow_from(value) }
-}
+rt::forward!(CastTraitsOddball as AllowFrom<TaggedHeapObject, ()>: allow_from(value: TaggedHeapObject) -> bool = Self::allow_from);
 
 impl CastTraitsOddball {
     #[inline]
@@ -118,35 +121,12 @@ pub struct CastTraitsUndefined {
     pub _empty: u8,
 }
 
-impl AllowFrom<TaggedHeapObject, ()> for CastTraitsFalse {
-    #[inline(always)]
-    unsafe fn allow_from(value: TaggedHeapObject) -> bool { CastTraitsFalse::allow_from(value) }
-}
-
-impl AllowFrom<TaggedObject, ()> for CastTraitsNull {
-    #[inline(always)]
-    unsafe fn allow_from(value: TaggedObject) -> bool { CastTraitsNull::allow_from(value) }
-}
-
-impl AllowFrom<TaggedHeapObject, ()> for CastTraitsNull {
-    #[inline(always)]
-    unsafe fn allow_from(value: TaggedHeapObject) -> bool { CastTraitsNull::allow_from_heap_object(value) }
-}
-
-impl AllowFrom<TaggedHeapObject, ()> for CastTraitsTrue {
-    #[inline(always)]
-    unsafe fn allow_from(value: TaggedHeapObject) -> bool { CastTraitsTrue::allow_from(value) }
-}
-
-impl AllowFrom<TaggedObject, ()> for CastTraitsUndefined {
-    #[inline(always)]
-    unsafe fn allow_from(value: TaggedObject) -> bool { CastTraitsUndefined::allow_from(value) }
-}
-
-impl AllowFrom<TaggedHeapObject, ()> for CastTraitsUndefined {
-    #[inline(always)]
-    unsafe fn allow_from(value: TaggedHeapObject) -> bool { CastTraitsUndefined::allow_from_heap_object(value) }
-}
+rt::forward!(CastTraitsFalse as AllowFrom<TaggedHeapObject, ()>: allow_from(value: TaggedHeapObject) -> bool = Self::allow_from);
+rt::forward!(CastTraitsNull as AllowFrom<TaggedObject, ()>: allow_from(value: TaggedObject) -> bool = Self::allow_from);
+rt::forward!(CastTraitsNull as AllowFrom<TaggedHeapObject, ()>: allow_from(value: TaggedHeapObject) -> bool = Self::allow_from_heap_object);
+rt::forward!(CastTraitsTrue as AllowFrom<TaggedHeapObject, ()>: allow_from(value: TaggedHeapObject) -> bool = Self::allow_from);
+rt::forward!(CastTraitsUndefined as AllowFrom<TaggedObject, ()>: allow_from(value: TaggedObject) -> bool = Self::allow_from);
+rt::forward!(CastTraitsUndefined as AllowFrom<TaggedHeapObject, ()>: allow_from(value: TaggedHeapObject) -> bool = Self::allow_from_heap_object);
 
 impl CastTraitsFalse {
     #[inline]
@@ -174,13 +154,14 @@ impl CastTraitsUndefined {
     pub unsafe fn allow_from_heap_object(value: TaggedHeapObject) -> bool { is_undefined(value) }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl Oddball {
     #[cfg(feature = "builtins")]
     #[inline]
-    pub unsafe fn construct(this: *mut Self, map: TaggedMapReadOnly, kind: u8) {
+    pub unsafe fn construct(this: *mut Self, map: TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>, kind: u8) {
         PrimitiveHeapObject::construct(this as *mut PrimitiveHeapObject, map);
         (*this).to_string = <TaggedMember<String>>::new();
-        (*this).to_number = TaggedMemberNumber::new();
+        (*this).to_number = <TaggedMember<Number>>::new();
         (*this).type_of = <TaggedMember<String>>::new();
         <TaggedMember<Smi>>::construct_from_smi(&raw mut (*this).kind, Smi::from_int(kind as i32));
     }
@@ -192,14 +173,15 @@ impl Oddball {
     pub unsafe fn finish_initialization(
         this: *mut Self,
         to_string: Tagged<String>,
-        to_number: TaggedNumber,
+        to_number: TaggedUnion<Number, TaggedObject>,
         type_of: Tagged<String>,
     ) {
         if is_heap_number(to_number.base) {
             Self::set_to_number_raw_as_bits(
                 this,
                 HeapNumber::value_as_bits(
-                    cast::<TaggedNumber, Tagged<HeapNumber>, HeapNumber, Union<Smi, HeapNumber>>(to_number).arrow(),
+                    cast::<TaggedUnion<Number, TaggedObject>, Tagged<HeapNumber>, HeapNumber, Number>(to_number)
+                        .arrow(),
                 ),
             );
         } else {
@@ -211,6 +193,7 @@ impl Oddball {
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl Null {
     #[cfg(feature = "builtins")]
     #[inline]
@@ -219,6 +202,7 @@ impl Null {
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl Undefined {
     #[cfg(feature = "builtins")]
     #[inline]
@@ -227,6 +211,7 @@ impl Undefined {
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl Boolean {
     #[cfg(feature = "builtins")]
     #[inline]
@@ -235,6 +220,7 @@ impl Boolean {
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl True {
     #[cfg(feature = "builtins")]
     #[inline]
@@ -243,6 +229,7 @@ impl True {
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl False {
     #[cfg(feature = "builtins")]
     #[inline]
@@ -281,11 +268,11 @@ impl Oddball {
 
     /// [to_number]: Cached to_number computed at startup.
     #[inline]
-    pub unsafe fn to_number(this: *const Self) -> TaggedNumber { (*this).to_number.load_3() }
+    pub unsafe fn to_number(this: *const Self) -> TaggedUnion<Number, TaggedObject> { (*this).to_number.load_3() }
 
     #[inline]
-    pub unsafe fn set_to_number(this: *mut Self, value: TaggedNumber, mode: WriteBarrierMode) {
-        TaggedMemberNumber::store_heap_object_ptr_2(
+    pub unsafe fn set_to_number(this: *mut Self, value: TaggedUnion<Number, TaggedObject>, mode: WriteBarrierMode) {
+        <TaggedMember<Number>>::store_heap_object_ptr_2(
             &raw mut (*this).to_number,
             &raw mut (*this).base.base,
             value,
@@ -307,8 +294,8 @@ impl Oddball {
 
     /// ES6 section 7.1.3 ToNumber for Boolean, Null, Undefined.
     #[inline]
-    pub unsafe fn to_number_with_isolate(isolate: *mut Isolate, input: DirectHandle<Self>) -> HandleHeapNumber {
-        handle::<TaggedNumber, Union<Smi, HeapNumber>>(Self::to_number(input.arrow().arrow().arrow()), isolate)
+    pub unsafe fn to_number_with_isolate(isolate: *mut Isolate, input: DirectHandle<Self>) -> Handle<Number> {
+        handle::<TaggedUnion<Number, TaggedObject>, Number>(Self::to_number(input.arrow().arrow().arrow()), isolate)
     }
 }
 

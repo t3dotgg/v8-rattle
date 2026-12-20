@@ -52,6 +52,7 @@ impl BasicTracedReferenceExtractor {
 }
 
 impl UnifiedHeapMarkingState {
+    #[cfg(not(feature = "libv8.so"))]
     #[inline(always)]
     pub unsafe fn mark_and_push(this: *mut Self, reference: *const TracedReferenceBase) {
         // The following code will crash with null pointer derefs when finding a
@@ -103,3 +104,9 @@ impl UnifiedHeapMarkingState {
         (*this).local_marking_worklist = local_marking_worklist;
     }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../../embed/src/heap/cppgc_js/unified_heap_marking_state.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

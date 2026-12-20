@@ -10,7 +10,7 @@ use crate::include::v8_object::Object;
 use crate::include::v8_persistent_handle::PersistentBase;
 use crate::include::v8_primitive::String;
 use crate::src::api::api::clear_weak;
-use crate::test_::cctest::test_api::WeakCallbackDataType;
+use crate::test_::cctest::copies::test_api::WeakCallbackDataType;
 
 impl PersistentBase<String> {
     #[inline(always)]
@@ -23,7 +23,6 @@ impl PersistentBase<Object> {
         clear_weak(*IndirectHandleBase::slot_mut(this as *mut IndirectHandleBase)) as *mut WeakCallbackDataType
     }
 
-    /// *
     /// Returns the class ID previously assigned to this handle or 0 if no class ID
     /// was previously assigned.
     #[inline(always)]

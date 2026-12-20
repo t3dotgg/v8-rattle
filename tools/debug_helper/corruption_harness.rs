@@ -5,11 +5,11 @@
 // From tools/debug_helper/corruption-harness.cc
 
 use crate::instance_types;
-use crate::copies::lib::istream::basic_istream;
+use crate::copies::lib::istream::istream;
 use crate::imports::{abort, cerr, stderr};
 use crate::include::v8_script;
 use crate::include::libplatform::libplatform::{IdleTaskSupport, InProcessStackDumping, PriorityMode};
-use crate::include::v8_array_buffer::{ArrayBufferAllocator, ArrayBufferAllocatorVtable};
+use crate::include::v8_array_buffer::ArrayBufferAllocator;
 use crate::include::v8_context::{Context, ContextScope, ExtensionConfiguration};
 use crate::include::v8_data::Data;
 use crate::include::v8_exception::TryCatch;
@@ -21,18 +21,19 @@ use crate::include::v8_local_handle::{HandleScope, Local, MaybeLocal};
 use crate::include::v8_message::{Message, ScriptOrigin};
 use crate::include::v8_microtask_queue::MicrotaskQueue;
 use crate::include::v8_object::{Object, SideEffectType};
+use crate::include::v8_platform::{Platform, TracingController};
 use crate::include::v8_primitive::{NewStringType, String, Utf8Value};
 use crate::include::v8_snapshot::{
     DeserializeAPIWrapperCallback, DeserializeContextDataCallback, DeserializeInternalFieldsCallback,
 };
 use crate::include::v8_template::{ConstructorBehavior, ObjectTemplate};
 use crate::include::v8_value::Value;
-use crate::lib::fstream::basic_ifstream;
+use crate::lib::fstream::ifstream;
 use crate::lib::ios::ios_base;
 use crate::lib::iterator::istreambuf_iterator;
-use crate::lib::memory::{UniquePtrPlatform, UniquePtrTracingController, allocator};
-use crate::lib::ostream::{basic_ostream, flush, print_str};
-use crate::lib::string::basic_string;
+use crate::lib::memory::{allocator, default_delete, unique_ptr};
+use crate::lib::ostream::{flush, ostream, print_str};
+use crate::lib::string::string;
 use crate::src::api::api::Utils;
 use crate::src::base::logging::v8_fatal;
 use crate::src::copies::lib::ostream::endl;
@@ -57,26 +58,25 @@ pub unsafe fn report_exception(isolate: *mut Isolate, try_catch: *mut TryCatch) 
             Local::<Value>::from_local(Message::get(Local::<Message>::arrow(&raw const message)))
         )
     );
-    basic_ostream::shl(print_str(cerr.p(), Utf8Value::deref(message_str)), Some(endl));
+    ostream::shl(print_str(cerr.p(), Utf8Value::deref_mut(message_str)), Some(endl));
     Message::print_current_stack_trace(isolate, cerr.p(), None);
-    basic_ostream::shl(cerr.p(), Some(flush));
+    ostream::shl(cerr.p(), Some(flush));
 }
 
-pub unsafe fn read_file(path: *const i8, contents: *mut basic_string<i8>) -> bool {
-    rt::object!(input = basic_ifstream::construct_with_s(path, ios_base::BINARY));
-    if !basic_ifstream::is_open(input) {
+pub unsafe fn read_file(path: *const i8, contents: *mut string) -> bool {
+    rt::object!(input = ifstream::construct_with_s(path, ios_base::BINARY));
+    if !ifstream::is_open(input) {
         return false;
     }
-    {
-        rt::temp!(t, basic_string<i8>);
-        <basic_string<i8>>::construct_with_first_i8_2(
-            t.p(),
-            istreambuf_iterator::from_istream(input as *mut basic_istream),
+    string::assign_move(
+        contents,
+        &mut rt::scoped(string::with_first_i8_2(
+            istreambuf_iterator::from_istream(input as *mut istream),
             istreambuf_iterator::new(),
             rt::zeroed!(allocator<i8>),
-        );
-        <basic_string<i8>>::assign_move(contents, t.live());
-    }
+        ))
+        .0,
+    );
     true
 }
 
@@ -204,17 +204,17 @@ pub unsafe fn install_helpers(isolate: *mut Isolate, context: Local<Context>) {
 }
 
 pub unsafe fn run_script(isolate: *mut Isolate, context: Local<Context>, script_path: *const i8) -> bool {
-    rt::object!(basic_string<i8>, source_text = <basic_string<i8>>::construct());
-    if !read_file(script_path, source_text) {
+    rt::scoped!(string, source_text = string::new());
+    if !read_file(script_path, &raw mut source_text) {
         rt::fprintf(*stderr.p(), c"corruption_harness: failed to read script file\n".as_ptr(), rt::va!());
         return false;
     }
     rt::object!(try_catch = TryCatch::construct(isolate));
     let source = MaybeLocal::<String>::to_local_checked(&mut String::new_from_utf8(
         isolate,
-        <basic_string<i8>>::c_str(source_text),
+        string::c_str(&raw const source_text),
         NewStringType::Normal,
-        <basic_string<i8>>::size(source_text) as i32,
+        string::size(&raw const source_text) as i32,
     ));
     let resource_name = MaybeLocal::<String>::to_local_checked(&mut String::new_from_utf8(
         isolate,
@@ -276,16 +276,7 @@ pub unsafe fn main_(argc: i32, argv: *mut *mut i8) -> i32 {
         return 1;
     }
     V8::initialize_external_startup_data(*argv.add(0));
-    rt::scoped!(
-        UniquePtrPlatform,
-        platform = new_default_platform(
-            0,
-            IdleTaskSupport::Disabled,
-            InProcessStackDumping::Disabled,
-            UniquePtrTracingController::new(),
-            PriorityMode::DontApply
-        )
-    );
+    rt::scoped!(unique_ptr<Platform, default_delete<Platform>>, platform = new_default_platform(0, IdleTaskSupport::Disabled, InProcessStackDumping::Disabled, unique_ptr::<TracingController, default_delete<TracingController>>::new(), PriorityMode::DontApply));
     V8::initialize_platform(platform.get());
     V8::initialize();
     rt::object!(create_params = CreateParams::construct());
@@ -315,9 +306,7 @@ pub unsafe fn main_(argc: i32, argv: *mut *mut i8) -> i32 {
     V8::dispose();
     V8::dispose_platform();
     if !(*create_params).array_buffer_allocator.is_null() {
-        ((**((*create_params).array_buffer_allocator as *const *const ArrayBufferAllocatorVtable)).delete)(
-            (*create_params).array_buffer_allocator,
-        );
+        ArrayBufferAllocator::delete((*create_params).array_buffer_allocator);
     }
     exit_code
 }

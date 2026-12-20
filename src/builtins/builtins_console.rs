@@ -7,17 +7,16 @@
 use crate::builtin_definitions::builtin;
 use crate::include::v8_callbacks::LogEventStatus;
 use crate::include::v8_isolate::UseCounterFeature;
-use crate::lib::memory::UniquePtrI8Array;
-use crate::lib::stack::StackFormatterState;
-use crate::lib::string::CharTraitsI8;
-use crate::lib::string_view::basic_string_view;
+use crate::lib::deque::deque;
+use crate::lib::memory::UniquePtrArray_2;
+use crate::lib::stack::stack;
+use crate::lib::string_view::string_view;
 use crate::src::api::api::Utils;
-use crate::src::base::logging::{check, v8_fatal};
+use crate::src::base::logging::{check, cmp_eq_impl_i32_lhs, v8_fatal};
 use crate::src::base::vector::vector_of_array_ref;
 use crate::src::builtins::builtins::{Builtin, CppBuiltin};
 use crate::src::builtins::builtins_utils::BuiltinArguments;
 use crate::src::common::globals::{AllocationType, DONT_ADAPT, LanguageMode, NewJSObjectType};
-use crate::src::copies::base::logging::cmp_eq_impl_enum;
 use crate::src::debug::debug::Debug;
 use crate::src::debug::interface_types::{ConsoleCallArguments, ConsoleContext, ConsoleDelegate};
 use crate::src::execution::execution::Execution;
@@ -68,18 +67,18 @@ pub unsafe fn formatter(isolate: *mut Isolate, args: *mut BuiltinArguments, mut 
     if (*args).length() < index.wrapping_add(2) || !is_string((*args).index(index)) {
         return true;
     }
-    rt::scoped!(StackFormatterState, states = StackFormatterState::new());
+    rt::scoped!(stack<FormatterState, deque<FormatterState>>, states = stack::<FormatterState, deque<FormatterState>>::new());
     let _scope = rt::scoped(HandleScope::new(isolate));
     let percent = FactoryBase::<Factory>::percent_sign_string_2::<Isolate>(
         Isolate::factory(isolate) as *mut FactoryBase<Factory>
     );
-    StackFormatterState::push_move_move::<32>(
+    stack::<FormatterState, deque<FormatterState>>::push::<32>(
         &raw mut states,
         &mut FormatterState { str_: (*args).at::<String>(index), off: 0 },
     );
     index = index.wrapping_add(1);
-    while !StackFormatterState::empty(&raw const states) && index < (*args).length() {
-        let state = StackFormatterState::top::<32>(&raw mut states);
+    while !stack::<FormatterState, deque<FormatterState>>::empty(&raw const states) && index < (*args).length() {
+        let state = stack::<FormatterState, deque<FormatterState>>::top_mut::<32>(&raw mut states);
         (*state).off = String::index_of_string(
             isolate,
             DirectHandle::<String>::from_handle((*state).str_),
@@ -87,7 +86,7 @@ pub unsafe fn formatter(isolate: *mut Isolate, args: *mut BuiltinArguments, mut 
             (*state).off as u32,
         );
         if (*state).off < 0 || (*state).off == (String::length((*state).str_.arrow().arrow()) as i32).wrapping_sub(1) {
-            StackFormatterState::pop_2::<32>(&raw mut states);
+            stack::<FormatterState, deque<FormatterState>>::pop::<32>(&raw mut states);
             continue;
         }
         let mut current = (*args).at::<Object>(index);
@@ -140,7 +139,7 @@ pub unsafe fn formatter(isolate: *mut Isolate, args: *mut BuiltinArguments, mut 
             }
             // Recurse into string results from type conversions, as they
             // can themselves contain formatting specifiers.
-            StackFormatterState::push_move_move::<32>(
+            stack::<FormatterState, deque<FormatterState>>::push::<32>(
                 &raw mut states,
                 &mut FormatterState { str_: cast::<Handle<Object>, Handle<String>, String, Object>(current), off: 0 },
             );
@@ -208,7 +207,7 @@ pub unsafe fn console_call(isolate: *mut Isolate, args: *const BuiltinArguments,
     if !is_native_context_heap_object(JSFunction::context((*args).target().arrow().arrow()).base) {
         let context =
             DirectHandle::<Context>::with_object(JSFunction::context((*args).target().arrow().arrow()), isolate);
-        let _cmp = cmp_eq_impl_enum(CONSOLE_CONTEXT_SLOTS, Context::length(context.arrow().arrow().arrow()));
+        let _cmp = cmp_eq_impl_i32_lhs::<Enum>(CONSOLE_CONTEXT_SLOTS, Context::length(context.arrow().arrow().arrow()));
         rt::check!(_cmp, v8_fatal, c"CONSOLE_CONTEXT_SLOTS == context->length()");
         context_id = cast::<TaggedObject, TaggedSmi, Smi, Object>(Context::get_no_cell(
             context.arrow().arrow().arrow(),
@@ -241,21 +240,21 @@ pub unsafe fn console_call(isolate: *mut Isolate, args: *const BuiltinArguments,
 }
 
 pub unsafe fn log_timer_event(isolate: *mut Isolate, args: BuiltinArguments, se: LogEventStatus) {
-    if !(*V8_FLAGS.p()).log_timer_events.to_bool() {
+    if !V8_FLAGS.log_timer_events.to_bool() {
         return;
     }
     let _scope = rt::scoped(HandleScope::new(isolate));
-    rt::scoped!(UniquePtrI8Array, name = UniquePtrI8Array::new());
+    rt::scoped!(UniquePtrArray_2<[i8; 0], *mut i8>, name = UniquePtrArray_2::<[i8; 0], *mut i8>::new());
     let mut raw_name: *const i8 = c"default".as_ptr();
     if args.length() > 1 && is_string(args.index(1)) {
         // Try converting the first argument to a string.
-        UniquePtrI8Array::assign_move(
+        UniquePtrArray_2::<[i8; 0], *mut i8>::assign_move(
             &raw mut name,
             &mut rt::scoped(String::to_c_string(args.at::<String>(1).arrow().arrow(), std::ptr::null_mut::<usize>())).0,
         );
         raw_name = name.get();
     }
-    if (*V8_FLAGS.p()).log.to_bool() {
+    if V8_FLAGS.log.to_bool() {
         V8FileLogger::timer_event(Isolate::v8_file_logger(isolate), se, raw_name);
     }
 }
@@ -745,10 +744,8 @@ pub unsafe fn install_context_function(
 ) {
     let factory = Isolate::factory(isolate);
     let map = DirectHandle::<Map>::from_handle(Isolate::function_without_prototype_map(isolate));
-    let name_string = DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(
-        factory,
-        basic_string_view::<i8, CharTraitsI8>::from_s(name),
-    ));
+    let name_string =
+        DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(factory, string_view::from_s(name)));
     let info = DirectHandle::<SharedFunctionInfo>::from_handle(Factory::new_shared_function_info_for_builtin(
         factory,
         MaybeDirectHandle::<String>::from_direct_handle(name_string),
@@ -802,11 +799,7 @@ pub unsafe fn builtin_impl_console_context(args: BuiltinArguments, isolate: *mut
         factory,
         MaybeDirectHandle::<String>::from_handle::<String>(Factory::internalize_utf8_string(
             factory,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"Context".as_ptr(),
-                __size: 7,
-                _of: std::marker::PhantomData,
-            },
+            string_view::of(c"Context"),
         )),
         builtin::Illegal,
         0,

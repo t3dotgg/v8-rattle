@@ -22,8 +22,7 @@
 // From third_party/abseil-cpp/absl/strings/strip.h
 
 use crate::lib::absl::strings::match_::{ends_with, starts_with};
-use crate::lib::string::CharTraitsI8;
-use crate::lib::string_view::basic_string_view;
+use crate::lib::string_view::string_view;
 
 /// consume_prefix()
 ///
@@ -37,14 +36,11 @@ use crate::lib::string_view::basic_string_view;
 ///   EXPECT_TRUE(absl::consume_prefix(&input, "a"));
 ///   EXPECT_EQ(input, "bc");
 #[inline]
-pub unsafe fn consume_prefix(
-    str_: *mut basic_string_view<i8, CharTraitsI8>,
-    expected: basic_string_view<i8, CharTraitsI8>,
-) -> bool {
+pub unsafe fn consume_prefix(str_: *mut string_view, expected: string_view) -> bool {
     if !starts_with(*str_, expected) {
         return false;
     }
-    basic_string_view::<i8, CharTraitsI8>::remove_prefix(str_, expected.size());
+    string_view::remove_prefix(str_, expected.size());
     true
 }
 
@@ -60,13 +56,10 @@ pub unsafe fn consume_prefix(
 ///   EXPECT_TRUE(absl::consume_suffix(&input, "def"));
 ///   EXPECT_EQ(input, "abc");
 #[inline]
-pub unsafe fn consume_suffix(
-    str_: *mut basic_string_view<i8, CharTraitsI8>,
-    expected: basic_string_view<i8, CharTraitsI8>,
-) -> bool {
+pub unsafe fn consume_suffix(str_: *mut string_view, expected: string_view) -> bool {
     if !ends_with(*str_, expected) {
         return false;
     }
-    basic_string_view::<i8, CharTraitsI8>::remove_suffix(str_, expected.size());
+    string_view::remove_suffix(str_, expected.size());
     true
 }

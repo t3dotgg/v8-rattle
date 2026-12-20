@@ -4,30 +4,19 @@
 //
 // From src/debug/debug-coverage.cc, src/debug/debug-coverage.h
 
-use crate::experimental::fuzztests::modules_fuzztest;
-use crate::experimental::fuzztests::modules_fuzztest::{AssignMove, Destroy};
-use crate::experimental::redline::base::json_parser::ConstructCopy;
-use crate::experimental::redline::fast::scope;
-use crate::include::v8_profiler::New;
+use crate::include::v8_maybe::{AssignMove, Destroy, New, NewWithZone};
 use crate::lib::algorithm::{__unwrap_iter_impl, sort, sort_with_comp};
 use crate::lib::iterator::{__wrap_iter, eq_wrap_iter};
-use crate::lib::memory::{UniquePtrCoverage, UniquePtrI8Array};
+use crate::lib::memory::{NewWith3T, UniquePtrArray_2, allocator, default_delete, unique_ptr};
 use crate::lib::optional::optional;
-use crate::lib::split_buffer::__split_buffer;
-use crate::lib::string::basic_string;
-use crate::lib::vector::{
-    VectorCoverageBlock, VectorCoverageFunction, VectorCoverageScript, VectorElementOfImplCorpusTypeAllocator,
-    VectorJSFunctionHandleAllocator, VectorScriptHandleAllocator, VectorSharedFunctionInfoAndCount,
-    VectorStringAllocator,
-};
-use crate::opaque::{AllowAllocationTag, HeapObjectSizeTag};
+use crate::lib::string::string;
+use crate::lib::vector::{VectorJSFunctionHandle, VectorScriptHandle, vector};
 use crate::src::ast::ast_source_ranges::SourceRange;
-use crate::src::base::address_region;
 use crate::src::base::hashmap::{
     DEFAULT_HASH_MAP_CAPACITY, DefaultAllocationPolicy, KeyEqualityMatcher, TemplateHashMapImplObject,
 };
 use crate::src::base::logging::check;
-use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::strong_alias::{AllowAllocation, SafeHeapObjectSize};
 use crate::src::common::globals::{NO_SOURCE_POSITION, RELAXED_STORE};
 use crate::src::debug::debug::Debug;
 use crate::src::debug::interface_types::CoverageMode;
@@ -36,6 +25,7 @@ use crate::src::execution::frames::{JavaScriptFrame, JavaScriptStackFrameIterato
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::tiering_manager::TieringManager;
 use crate::src::flags::flags::V8_FLAGS;
+use crate::src::handles::handles;
 use crate::src::handles::handles::{DirectHandle, Handle, HandleScope, handle};
 use crate::src::heap::factory::Factory;
 use crate::src::heap::factory_base::FactoryBase;
@@ -45,7 +35,7 @@ use crate::src::objects::code_kind::CodeKind;
 use crate::src::objects::debug_objects::{CoverageInfo, DebugInfo};
 use crate::src::objects::feedback_cell::FeedbackCell;
 use crate::src::objects::feedback_vector::FeedbackVector;
-use crate::src::objects::fixed_array::{ArrayList, TaggedArrayBaseArrayList};
+use crate::src::objects::fixed_array::{ArrayList, TaggedArrayBase};
 use crate::src::objects::heap_object::{
     HeapObject, is_feedback_vector_heap_object, is_js_function_heap_object, is_shared_function_info_heap_object,
 };
@@ -56,7 +46,7 @@ use crate::src::objects::oddball::Undefined;
 use crate::src::objects::script::{Script, ScriptIterator, ScriptType};
 use crate::src::objects::shared_function_info::{SharedFunctionInfo, SharedFunctionInfoScriptIterator};
 use crate::src::objects::string::{InternalizedString, String};
-use crate::src::objects::tagged::{Tagged, TaggedCoverageInfo, TaggedHeapObject, TaggedObject};
+use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedObject, TaggedUnion};
 use crate::src::objects::union::Union;
 use crate::src::roots::roots::ReadOnlyRoots;
 use crate::src::utils::utils::print_f;
@@ -81,15 +71,8 @@ impl CoverageBlock {
     pub unsafe fn new() -> Self { Self::with_s(NO_SOURCE_POSITION, NO_SOURCE_POSITION, 0) }
 }
 
-impl New<i32, i32, u32> for CoverageBlock {
-    #[inline(always)]
-    unsafe fn new(s: i32, e: i32, c: u32) -> Self { CoverageBlock::with_s(s, e, c) }
-}
-
-impl scope::New for CoverageBlock {
-    #[inline(always)]
-    unsafe fn new() -> Self { CoverageBlock::new() }
-}
+rt::forward!(CoverageBlock as NewWith3T<i32, i32, u32, (), ()>: new(s: i32, e: i32, c: u32) -> Self = Self::with_s);
+rt::forward!(CoverageBlock as New: new() -> Self = Self::new);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -99,56 +82,56 @@ pub struct CoverageFunction {
     pub count: u32,
     pub name: Handle<String>,
     /// Blocks are sorted by start position, from outer to inner blocks.
-    pub blocks: VectorCoverageBlock,
+    pub blocks: vector<CoverageBlock, allocator<CoverageBlock>>,
     pub has_block_coverage: bool,
 }
 
 impl CoverageFunction {
     #[inline]
-    pub unsafe fn new_move(p1: *mut Self) -> Self {
+    pub unsafe fn new_copy(other: *const Self) -> Self {
         Self {
-            start: (*p1).start,
-            end: (*p1).end,
-            count: (*p1).count,
-            name: (*p1).name,
-            blocks: VectorCoverageBlock::new_move(&raw mut (*p1).blocks),
-            has_block_coverage: (*p1).has_block_coverage,
+            start: (*other).start,
+            end: (*other).end,
+            count: (*other).count,
+            name: (*other).name,
+            blocks: vector::<CoverageBlock, allocator<CoverageBlock>>::new_copy(&raw const (*other).blocks),
+            has_block_coverage: (*other).has_block_coverage,
         }
     }
 
     #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, p1: *const Self) {
-        (*this).start = (*p1).start;
-        (*this).end = (*p1).end;
-        (*this).count = (*p1).count;
-        (*this).name = (*p1).name;
-        VectorCoverageBlock::construct_copy(&raw mut (*this).blocks, &raw const (*p1).blocks);
-        (*this).has_block_coverage = (*p1).has_block_coverage;
+    pub unsafe fn new_move(other: *mut Self) -> Self {
+        Self {
+            start: (*other).start,
+            end: (*other).end,
+            count: (*other).count,
+            name: (*other).name,
+            blocks: vector::<CoverageBlock, allocator<CoverageBlock>>::new_move(&raw mut (*other).blocks),
+            has_block_coverage: (*other).has_block_coverage,
+        }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { VectorCoverageBlock::destroy(&raw mut (*this).blocks); }
+    pub unsafe fn destroy(this: *mut Self) {
+        vector::<CoverageBlock, allocator<CoverageBlock>>::destroy(&raw mut (*this).blocks);
+    }
 }
 
-impl modules_fuzztest::New<*mut CoverageFunction, false, (), (), (), false> for CoverageFunction {
-    #[inline(always)]
-    unsafe fn new(p1: *mut Self) -> Self { CoverageFunction::new_move(p1) }
-}
-
-impl ConstructCopy<*const CoverageFunction, 0, (), (), (), (), (), (), (), (), (), (), 0> for CoverageFunction {
-    #[inline(always)]
-    unsafe fn construct_copy(this: *mut Self, p1: *const Self) { CoverageFunction::construct_copy(this, p1) }
-}
-
-impl Destroy<(), (), (), 0, 0, 0> for CoverageFunction {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { CoverageFunction::destroy(this) }
-}
+rt::forward!(CoverageFunction as NewWithZone<*const CoverageFunction, (), false, (), (), false>: new(other: *const Self) -> Self = Self::new_copy);
+rt::forward!(CoverageFunction as NewWithZone<*mut CoverageFunction, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
+rt::forward!(CoverageFunction as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 impl CoverageFunction {
     #[inline]
     pub unsafe fn new(s: i32, e: i32, c: u32, n: Handle<String>) -> Self {
-        Self { start: s, end: e, count: c, name: n, blocks: VectorCoverageBlock::new(), has_block_coverage: false }
+        Self {
+            start: s,
+            end: e,
+            count: c,
+            name: n,
+            blocks: vector::<CoverageBlock, allocator<CoverageBlock>>::new(),
+            has_block_coverage: false,
+        }
     }
 
     #[inline]
@@ -157,7 +140,9 @@ impl CoverageFunction {
     }
 
     #[inline]
-    pub unsafe fn has_blocks(this: *const Self) -> bool { !VectorCoverageBlock::empty(&raw const (*this).blocks) }
+    pub unsafe fn has_blocks(this: *const Self) -> bool {
+        !vector::<CoverageBlock, allocator<CoverageBlock>>::empty(&raw const (*this).blocks)
+    }
 }
 
 impl rt::Destroy for CoverageFunction {
@@ -170,59 +155,57 @@ impl rt::Destroy for CoverageFunction {
 pub struct CoverageScript {
     pub script: Handle<Script>,
     /// Functions are sorted by start position, from outer to inner function.
-    pub functions: VectorCoverageFunction,
+    pub functions: vector<CoverageFunction, allocator<CoverageFunction>>,
 }
 
 impl CoverageScript {
     #[inline]
-    pub unsafe fn new_move(p1: *mut Self) -> Self {
-        Self { script: (*p1).script, functions: VectorCoverageFunction::new_move(&raw mut (*p1).functions) }
+    pub unsafe fn new_move(other: *mut Self) -> Self {
+        Self {
+            script: (*other).script,
+            functions: vector::<CoverageFunction, allocator<CoverageFunction>>::new_move(&raw mut (*other).functions),
+        }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { VectorCoverageFunction::destroy_2(&raw mut (*this).functions); }
+    pub unsafe fn destroy(this: *mut Self) {
+        vector::<CoverageFunction, allocator<CoverageFunction>>::destroy_2(&raw mut (*this).functions);
+    }
 }
 
-impl modules_fuzztest::New<*mut CoverageScript, false, (), (), (), false> for CoverageScript {
-    #[inline(always)]
-    unsafe fn new(p1: *mut Self) -> Self { CoverageScript::new_move(p1) }
-}
-
-impl Destroy<(), (), (), 0, 0, 0> for CoverageScript {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { CoverageScript::destroy(this) }
-}
+rt::forward!(CoverageScript as NewWithZone<*mut CoverageScript, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
+rt::forward!(CoverageScript as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 impl CoverageScript {
     /// Initialize top-level function in case it has been garbage-collected.
     #[inline]
-    pub unsafe fn new(s: Handle<Script>) -> Self { Self { script: s, functions: VectorCoverageFunction::new() } }
+    pub unsafe fn new(s: Handle<Script>) -> Self {
+        Self { script: s, functions: vector::<CoverageFunction, allocator<CoverageFunction>>::new() }
+    }
 }
 
-impl modules_fuzztest::New<Handle<Script>, false, (), (), (), false> for CoverageScript {
-    #[inline(always)]
-    unsafe fn new(s: Handle<Script>) -> Self { CoverageScript::new(s) }
-}
+rt::forward!(CoverageScript as NewWithZone<Handle<Script>, (), false, (), (), false>: new(s: Handle<Script>) -> Self = Self::new);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Coverage {
-    pub base: VectorCoverageScript,
+    pub base: vector<CoverageScript, allocator<CoverageScript>>,
 }
 
 impl Coverage {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { VectorCoverageScript::destroy_2(this as *mut VectorCoverageScript); }
+    pub unsafe fn destroy(this: *mut Self) {
+        vector::<CoverageScript, allocator<CoverageScript>>::destroy_2(
+            this as *mut vector<CoverageScript, allocator<CoverageScript>>,
+        );
+    }
 }
 
-impl Destroy<(), (), (), 0, 0, 0> for Coverage {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { Coverage::destroy(this) }
-}
+rt::forward!(Coverage as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 impl Coverage {
     #[inline]
-    pub unsafe fn new() -> Self { Self { base: VectorCoverageScript::new() } }
+    pub unsafe fn new() -> Self { Self { base: vector::<CoverageScript, allocator<CoverageScript>>::new() } }
 }
 
 #[repr(C)]
@@ -249,11 +232,11 @@ impl SharedToCounterMap {
 
     #[inline]
     pub unsafe fn add(this: *mut Self, key: Tagged<SharedFunctionInfo>, count: u32) {
-        let entry = TemplateHashMapImplObject::lookup_or_insert_with_value_func_add_closure(
+        let entry = TemplateHashMapImplObject::lookup_or_insert_with_value_func(
             this as *mut TemplateHashMapImplObject,
             &raw const key,
             Self::hash(key),
-            &SharedToCounterMapAddClosure { _empty: 0 },
+            || -> i32 { 0 },
         );
         let old_count = (*entry).value;
         if u32::MAX - count < old_count {
@@ -262,20 +245,7 @@ impl SharedToCounterMap {
             (*entry).value = old_count.wrapping_add(count);
         }
     }
-}
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SharedToCounterMapAddClosure {
-    pub _empty: u8,
-}
-
-impl SharedToCounterMapAddClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self) -> i32 { 0 }
-}
-
-impl SharedToCounterMap {
     #[inline]
     pub unsafe fn get(this: *mut Self, key: Tagged<SharedFunctionInfo>) -> u32 {
         let entry = TemplateHashMapImplObject::lookup_2(
@@ -317,7 +287,7 @@ pub unsafe fn compare_coverage_block_plain(p0: *const CoverageBlock, p1: *const 
     compare_coverage_block(*p0, *p1)
 }
 
-pub unsafe fn sort_block_data(v: *mut VectorCoverageBlock) {
+pub unsafe fn sort_block_data(v: *mut vector<CoverageBlock, allocator<CoverageBlock>>) {
     // Sort according to the block nesting structure.
     sort_with_comp::<
         __wrap_iter<*mut CoverageBlock>,
@@ -325,18 +295,26 @@ pub unsafe fn sort_block_data(v: *mut VectorCoverageBlock) {
         *mut CoverageBlock,
         (),
         __unwrap_iter_impl<__wrap_iter<*mut CoverageBlock>>,
-    >(VectorCoverageBlock::begin(v), VectorCoverageBlock::end(v), Some(compare_coverage_block_plain));
+    >(
+        vector::<CoverageBlock, allocator<CoverageBlock>>::begin_mut(v),
+        vector::<CoverageBlock, allocator<CoverageBlock>>::end_mut(v),
+        Some(compare_coverage_block_plain),
+    );
 }
 
 pub unsafe fn get_sorted_block_data(
-    ret: *mut VectorCoverageBlock,
+    ret: *mut vector<CoverageBlock, allocator<CoverageBlock>>,
     isolate: *mut Isolate,
     shared: Tagged<SharedFunctionInfo>,
 ) {
-    let coverage_info = cast::<TaggedCoverageInfo, Tagged<CoverageInfo>, CoverageInfo, Union<CoverageInfo, Undefined>>(
-        DebugInfo::coverage_info(SharedFunctionInfo::get_debug_info(shared.arrow(), isolate).arrow()),
-    );
-    *ret = VectorCoverageBlock::new();
+    let coverage_info =
+        cast::<
+            TaggedUnion<Union<CoverageInfo, Undefined>>,
+            Tagged<CoverageInfo>,
+            CoverageInfo,
+            Union<CoverageInfo, Undefined>,
+        >(DebugInfo::coverage_info(SharedFunctionInfo::get_debug_info(shared.arrow(), isolate).arrow()));
+    *ret = vector::<CoverageBlock, allocator<CoverageBlock>>::new();
     let _result = rt::guard(ret);
     if CoverageInfo::slot_count(coverage_info.arrow()) == 0 {
         core::mem::forget(_result);
@@ -347,9 +325,14 @@ pub unsafe fn get_sorted_block_data(
         let start_pos = CoverageInfo::slots_start_source_position(coverage_info.arrow(), i);
         let until_pos = CoverageInfo::slots_end_source_position(coverage_info.arrow(), i);
         let count = CoverageInfo::slots_block_count(coverage_info.arrow(), i);
-        VectorCoverageBlock::emplace_back_22::<i32, i32, i32, *const i32, *const i32, *const i32>(
-            ret, start_pos, until_pos, count,
-        );
+        vector::<CoverageBlock, allocator<CoverageBlock>>::emplace_back_6::<
+            i32,
+            i32,
+            i32,
+            *const i32,
+            *const i32,
+            *const i32,
+        >(ret, start_pos, until_pos, count);
         i += 1;
     }
     sort_block_data(ret);
@@ -365,7 +348,7 @@ pub unsafe fn get_sorted_block_data(
 #[derive(Clone, Copy)]
 pub struct CoverageBlockIterator {
     pub function: *mut CoverageFunction,
-    pub nesting_stack: VectorCoverageBlock,
+    pub nesting_stack: vector<CoverageBlock, allocator<CoverageBlock>>,
     pub ended: bool,
     pub delete_current: bool,
     pub read_index: i32,
@@ -377,7 +360,7 @@ impl CoverageBlockIterator {
     pub unsafe fn new(function: *mut CoverageFunction) -> Self {
         Self {
             function,
-            nesting_stack: VectorCoverageBlock::new(),
+            nesting_stack: vector::<CoverageBlock, allocator<CoverageBlock>>::new(),
             ended: false,
             delete_current: false,
             read_index: -1,
@@ -388,12 +371,13 @@ impl CoverageBlockIterator {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         Self::finalize(this);
-        VectorCoverageBlock::destroy(&raw mut (*this).nesting_stack);
+        vector::<CoverageBlock, allocator<CoverageBlock>>::destroy(&raw mut (*this).nesting_stack);
     }
 
     #[inline]
     pub unsafe fn has_next(this: *const Self) -> bool {
-        (*this).read_index.wrapping_add(1) < VectorCoverageBlock::size(&raw const (*(*this).function).blocks) as i32
+        (*this).read_index.wrapping_add(1)
+            < vector::<CoverageBlock, allocator<CoverageBlock>>::size(&raw const (*(*this).function).blocks) as i32
     }
 
     #[inline]
@@ -410,14 +394,14 @@ impl CoverageBlockIterator {
         Self::maybe_write_current(this);
         if (*this).read_index == -1 {
             // Initialize the nesting stack with the function range.
-            VectorCoverageBlock::emplace_back_21::<i32, i32, u32>(
+            vector::<CoverageBlock, allocator<CoverageBlock>>::emplace_back_5::<i32, i32, u32>(
                 &raw mut (*this).nesting_stack,
                 (*(*this).function).start,
                 (*(*this).function).end,
                 (*(*this).function).count,
             );
         } else if !(*this).delete_current {
-            VectorCoverageBlock::emplace_back_4::<__split_buffer<CoverageBlock>>(
+            vector::<CoverageBlock, allocator<CoverageBlock>>::emplace_back_13(
                 &raw mut (*this).nesting_stack,
                 *Self::get_block(this),
             );
@@ -425,32 +409,42 @@ impl CoverageBlockIterator {
         (*this).delete_current = false;
         (*this).read_index = (*this).read_index.wrapping_add(1);
         let block = Self::get_block(this);
-        while VectorCoverageBlock::size(&raw const (*this).nesting_stack) > 1
-            && (*VectorCoverageBlock::back(&raw mut (*this).nesting_stack)).end <= (*block).start
+        while vector::<CoverageBlock, allocator<CoverageBlock>>::size(&raw const (*this).nesting_stack) > 1
+            && (*vector::<CoverageBlock, allocator<CoverageBlock>>::back_mut(&raw mut (*this).nesting_stack)).end
+                <= (*block).start
         {
-            VectorCoverageBlock::pop_back(&raw mut (*this).nesting_stack);
+            vector::<CoverageBlock, allocator<CoverageBlock>>::pop_back(&raw mut (*this).nesting_stack);
         }
         true
     }
 
     #[inline]
     pub unsafe fn get_block(this: *mut Self) -> *mut CoverageBlock {
-        VectorCoverageBlock::index(&raw mut (*(*this).function).blocks, (*this).read_index as usize)
+        vector::<CoverageBlock, allocator<CoverageBlock>>::index_mut(
+            &raw mut (*(*this).function).blocks,
+            (*this).read_index as usize,
+        )
     }
 
     #[inline]
     pub unsafe fn get_next_block(this: *mut Self) -> *mut CoverageBlock {
-        VectorCoverageBlock::index(&raw mut (*(*this).function).blocks, (*this).read_index.wrapping_add(1) as usize)
+        vector::<CoverageBlock, allocator<CoverageBlock>>::index_mut(
+            &raw mut (*(*this).function).blocks,
+            (*this).read_index.wrapping_add(1) as usize,
+        )
     }
 
     #[inline]
     pub unsafe fn get_previous_block(this: *mut Self) -> *mut CoverageBlock {
-        VectorCoverageBlock::index(&raw mut (*(*this).function).blocks, (*this).read_index.wrapping_sub(1) as usize)
+        vector::<CoverageBlock, allocator<CoverageBlock>>::index_mut(
+            &raw mut (*(*this).function).blocks,
+            (*this).read_index.wrapping_sub(1) as usize,
+        )
     }
 
     #[inline]
     pub unsafe fn get_parent(this: *mut Self) -> *mut CoverageBlock {
-        VectorCoverageBlock::back(&raw mut (*this).nesting_stack)
+        vector::<CoverageBlock, allocator<CoverageBlock>>::back_mut(&raw mut (*this).nesting_stack)
     }
 
     #[inline]
@@ -465,7 +459,7 @@ impl CoverageBlockIterator {
     /// function range.
     #[inline]
     pub unsafe fn is_top_level(this: *const Self) -> bool {
-        VectorCoverageBlock::size(&raw const (*this).nesting_stack) == 1
+        vector::<CoverageBlock, allocator<CoverageBlock>>::size(&raw const (*this).nesting_stack) == 1
     }
 
     #[inline]
@@ -477,8 +471,13 @@ impl CoverageBlockIterator {
             return;
         }
         if (*this).read_index >= 0 && (*this).write_index != (*this).read_index {
-            *VectorCoverageBlock::index(&raw mut (*(*this).function).blocks, (*this).write_index as usize) =
-                *VectorCoverageBlock::index(&raw mut (*(*this).function).blocks, (*this).read_index as usize);
+            *vector::<CoverageBlock, allocator<CoverageBlock>>::index_mut(
+                &raw mut (*(*this).function).blocks,
+                (*this).write_index as usize,
+            ) = *vector::<CoverageBlock, allocator<CoverageBlock>>::index_mut(
+                &raw mut (*(*this).function).blocks,
+                (*this).read_index as usize,
+            );
         }
         (*this).write_index = (*this).write_index.wrapping_add(1);
     }
@@ -488,7 +487,10 @@ impl CoverageBlockIterator {
         while Self::next(this) {
             // Just iterate to the end.
         }
-        VectorCoverageBlock::resize(&raw mut (*(*this).function).blocks, (*this).write_index as usize);
+        vector::<CoverageBlock, allocator<CoverageBlock>>::resize(
+            &raw mut (*(*this).function).blocks,
+            (*this).write_index as usize,
+        );
     }
 }
 
@@ -641,9 +643,13 @@ pub unsafe fn clamp_to_binary(function: *mut CoverageFunction) {
 }
 
 pub unsafe fn reset_all_block_counts(isolate: *mut Isolate, shared: Tagged<SharedFunctionInfo>) {
-    let coverage_info = cast::<TaggedCoverageInfo, Tagged<CoverageInfo>, CoverageInfo, Union<CoverageInfo, Undefined>>(
-        DebugInfo::coverage_info(SharedFunctionInfo::get_debug_info(shared.arrow(), isolate).arrow()),
-    );
+    let coverage_info =
+        cast::<
+            TaggedUnion<Union<CoverageInfo, Undefined>>,
+            Tagged<CoverageInfo>,
+            CoverageInfo,
+            Union<CoverageInfo, Undefined>,
+        >(DebugInfo::coverage_info(SharedFunctionInfo::get_debug_info(shared.arrow(), isolate).arrow()));
     let mut i: i32 = 0;
     while i < CoverageInfo::slot_count(coverage_info.arrow()) {
         CoverageInfo::reset_block_count(coverage_info.arrow(), i);
@@ -678,9 +684,9 @@ pub unsafe fn collect_block_coverage_internal(
     }
     (*function).has_block_coverage = true;
     {
-        rt::temp!(t, VectorCoverageBlock);
+        rt::temp!(t, vector<CoverageBlock, allocator<CoverageBlock>>);
         get_sorted_block_data(t.p(), isolate, info);
-        VectorCoverageBlock::assign_move(&raw mut (*function).blocks, t.live());
+        vector::<CoverageBlock, allocator<CoverageBlock>>::assign_move(&raw mut (*function).blocks, t.live());
     }
     // If in binary mode, only report counts of 0/1.
     if matches!(mode, CoverageMode::BlockBinary) {
@@ -740,10 +746,7 @@ pub unsafe fn print_block_coverage(
     has_nonempty_source_range: bool,
     function_is_relevant: bool,
 ) {
-    rt::scoped!(
-        UniquePtrI8Array,
-        function_name = String::to_c_string((*function).name.arrow().arrow(), std::ptr::null_mut::<usize>())
-    );
+    rt::scoped!(UniquePtrArray_2<[i8; 0], *mut i8>, function_name = String::to_c_string((*function).name.arrow().arrow(), std::ptr::null_mut::<usize>()));
     print_f(
         c"Coverage for function='%s', SFI=%p, has_nonempty_source_range=%d, function_is_relevant=%d\n".as_ptr(),
         rt::va!(
@@ -758,8 +761,8 @@ pub unsafe fn print_block_coverage(
         rt::va!((*function).start, (*function).end, (*function).count),
     );
     for block in rt::each(
-        VectorCoverageBlock::begin_const(&raw const (*function).blocks).__i,
-        VectorCoverageBlock::end_const(&raw const (*function).blocks).__i,
+        vector::<CoverageBlock, allocator<CoverageBlock>>::begin(&raw const (*function).blocks).__i,
+        vector::<CoverageBlock, allocator<CoverageBlock>>::end(&raw const (*function).blocks).__i,
     ) {
         print_f(c"{start: %d, end: %d, count: %d}\n".as_ptr(), rt::va!((*block).start, (*block).end, (*block).count));
     }
@@ -780,12 +783,16 @@ pub unsafe fn collect_and_maybe_reset_counts(
             let list = cast::<Handle<Object>, Handle<ArrayList>, ArrayList, Object>(
                 Factory::feedback_vectors_for_profiling_tools(Isolate::factory(isolate)),
             );
-            let list_len =
-                *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut ArrayList::ulength(list.arrow().arrow()));
+            let list_len = *SafeHeapObjectSize::value_move(&mut ArrayList::ulength(list.arrow().arrow()));
             for i in 0..list_len {
-                let vector = cast::<TaggedObject, Tagged<FeedbackVector>, FeedbackVector, Object>(
-                    TaggedArrayBaseArrayList::get(list.arrow().arrow() as *const TaggedArrayBaseArrayList, i),
-                );
+                let vector = cast::<TaggedObject, Tagged<FeedbackVector>, FeedbackVector, Object>(TaggedArrayBase::<
+                    ArrayList,
+                    Object,
+                    HeapObject,
+                >::get(
+                    list.arrow().arrow() as *const TaggedArrayBase<ArrayList, Object, HeapObject>,
+                    i,
+                ));
                 let shared = FeedbackVector::shared_function_info(vector.arrow());
                 let mut count = FeedbackVector::invocation_count(vector.arrow()) as u32;
                 if reset_count {
@@ -797,7 +804,7 @@ pub unsafe fn collect_and_maybe_reset_counts(
         CoverageMode::BestEffort => {
             rt::object!(
                 heap_iterator =
-                    HeapObjectIterator::construct(Isolate::heap(isolate), HeapObjectsFiltering::NoFiltering)
+                    HeapObjectIterator::construct(Isolate::heap_mut(isolate), HeapObjectsFiltering::NoFiltering)
             );
             let mut current_obj = HeapObjectIterator::next(heap_iterator);
             while !current_obj.is_null() {
@@ -839,8 +846,9 @@ pub unsafe fn collect_and_maybe_reset_counts(
                 rt::local!(it = JavaScriptStackFrameIterator::construct(isolate));
                 while !JavaScriptStackFrameIterator::done(it) {
                     'next: {
-                        let object = JavaScriptStackFrameIterator::frame(it) as *const JavaScriptFrame;
-                        let shared = JSFunction::shared(JavaScriptFrame::function(object).arrow());
+                        let shared = JSFunction::shared(
+                            JavaScriptFrame::function(JavaScriptStackFrameIterator::frame(it)).arrow(),
+                        );
                         if SharedToCounterMap::get(counter_map, shared) != 0 {
                             break 'next;
                         }
@@ -866,21 +874,16 @@ pub struct SharedFunctionInfoAndCount {
 
 impl SharedFunctionInfoAndCount {
     #[inline]
-    pub unsafe fn assign_move(this: *mut Self, p1: *mut Self) -> *mut Self {
-        (*this).info = (*p1).info;
-        (*this).count = (*p1).count;
-        (*this).start = (*p1).start;
-        (*this).end = (*p1).end;
+    pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
+        (*this).info = (*other).info;
+        (*this).count = (*other).count;
+        (*this).start = (*other).start;
+        (*this).end = (*other).end;
         this
     }
 }
 
-impl AssignMove<*mut SharedFunctionInfoAndCount, (), ()> for SharedFunctionInfoAndCount {
-    #[inline(always)]
-    unsafe fn assign_move(this: *mut Self, p1: *mut Self) -> *mut Self {
-        SharedFunctionInfoAndCount::assign_move(this, p1)
-    }
-}
+rt::forward!(SharedFunctionInfoAndCount as AssignMove<*mut SharedFunctionInfoAndCount, (), (), ()>: assign_move(this: *mut Self, other: *mut Self) -> *mut Self = Self::assign_move);
 
 impl SharedFunctionInfoAndCount {
     #[inline]
@@ -915,10 +918,7 @@ impl SharedFunctionInfoAndCount {
     }
 }
 
-impl address_region::New<Handle<SharedFunctionInfo>, u32> for SharedFunctionInfoAndCount {
-    #[inline(always)]
-    unsafe fn new(info: Handle<SharedFunctionInfo>, count: u32) -> Self { SharedFunctionInfoAndCount::new(info, count) }
-}
+rt::forward!(SharedFunctionInfoAndCount as handles::New<Handle<SharedFunctionInfo>, u32>: new(info: Handle<SharedFunctionInfo>, count: u32) -> Self = Self::new);
 
 impl Coverage {
     /// Collecting precise coverage only works if the modes PreciseCount or
@@ -926,7 +926,7 @@ impl Coverage {
     /// In case of PreciseCount, an updated count since last collection is
     /// returned. In case of PreciseBinary, a count of 1 is returned if a
     /// function has been executed for the first time since last collection.
-    pub unsafe fn collect_precise(isolate: *mut Isolate) -> UniquePtrCoverage {
+    pub unsafe fn collect_precise(isolate: *mut Isolate) -> unique_ptr<Self, default_delete<Self>> {
         let mut result = Self::collect(isolate, Isolate::code_coverage_mode(isolate));
         let _result = rt::guard(&raw mut result);
         if Isolate::is_precise_binary_code_coverage(isolate) || Isolate::is_block_binary_code_coverage(isolate) {
@@ -943,22 +943,24 @@ impl Coverage {
 
     /// Collecting best effort coverage always works, but may be imprecise
     /// depending on selected mode. The invocation count is not reset.
-    pub unsafe fn collect_best_effort(isolate: *mut Isolate) -> UniquePtrCoverage {
+    pub unsafe fn collect_best_effort(isolate: *mut Isolate) -> unique_ptr<Self, default_delete<Self>> {
         Self::collect(isolate, CoverageMode::BestEffort)
     }
 
-    pub unsafe fn collect_wasm_data(isolate: *mut Isolate) -> UniquePtrCoverage {
+    pub unsafe fn collect_wasm_data(isolate: *mut Isolate) -> unique_ptr<Self, default_delete<Self>> {
         // Unsupported if jitless mode is enabled at build-time since related
         // optimizations deactivate invocation count updates.
         check!(!false, c"!V8_JITLESS_BOOL");
         // Iterate shared function infos of every script and build a mapping
         // between source ranges and invocation counts.
-        let mut result =
-            UniquePtrCoverage::with_p(rt::new_at(rt::operator_new(size_of::<Self>()) as *mut Self, Self::new()));
+        let mut result = unique_ptr::<Self, default_delete<Self>>::with_p(rt::new_at(
+            rt::operator_new(size_of::<Self>()) as *mut Self,
+            Self::new(),
+        ));
         let _result = rt::guard(&raw mut result);
         // We cannot allocate inside the iterator, so we temporarily store function
         // names as std::strings in this vector.
-        rt::scoped!(VectorStringAllocator, function_names = VectorStringAllocator::new());
+        rt::scoped!(vector<string, allocator<string>>, function_names = vector::<string, allocator<string>>::new());
         {
             rt::local!(script_it = ScriptIterator::construct(isolate));
             let mut script = ScriptIterator::next(script_it);
@@ -968,21 +970,27 @@ impl Coverage {
                         break 'next;
                     }
                     // Create and add new script data.
-                    VectorCoverageScript::emplace_back_8::<Handle<Script>, Handle<Script>>(
-                        result.arrow() as *mut VectorCoverageScript,
+                    vector::<CoverageScript, allocator<CoverageScript>>::emplace_back_15::<
+                        Handle<Script>,
+                        Handle<Script>,
+                    >(
+                        result.arrow() as *mut vector<CoverageScript, allocator<CoverageScript>>,
                         &mut handle::<Tagged<Script>, Script>(script, isolate),
                     );
-                    let functions =
-                        &raw mut (*VectorCoverageScript::back(result.arrow() as *mut VectorCoverageScript)).functions;
+                    let functions = &raw mut (*vector::<CoverageScript, allocator<CoverageScript>>::back_mut(
+                        result.arrow() as *mut vector<CoverageScript, allocator<CoverageScript>>,
+                    ))
+                    .functions;
                     rt::scoped!(
                         CppGCManagedPtr<NativeModule>,
                         native_module = Script::wasm_native_module(script.arrow())
                     );
                     let wasm_module =
-                        NativeModule::module(CppGCManagedPtr::<NativeModule>::arrow(&raw mut native_module));
-                    let coverage_data =
-                        (*NativeModule::coverage_data(CppGCManagedPtr::<NativeModule>::arrow(&raw mut native_module)))
-                            .get() as *const WasmModuleCoverageData;
+                        NativeModule::module(CppGCManagedPtr::<NativeModule>::arrow_mut(&raw mut native_module));
+                    let coverage_data = (*NativeModule::coverage_data(CppGCManagedPtr::<NativeModule>::arrow_mut(
+                        &raw mut native_module,
+                    )))
+                    .get() as *const WasmModuleCoverageData;
                     let mut declared_function_index: i32 = 0;
                     while declared_function_index < WasmModuleCoverageData::function_count(coverage_data) as i32 {
                         {
@@ -992,7 +1000,7 @@ impl Coverage {
                             rt::object!(
                                 names_provider = NamesProvider::construct(
                                     wasm_module,
-                                    NativeModule::wire_bytes(CppGCManagedPtr::<NativeModule>::arrow(
+                                    NativeModule::wire_bytes(CppGCManagedPtr::<NativeModule>::arrow_mut(
                                         &raw mut native_module
                                     ))
                                 )
@@ -1004,7 +1012,7 @@ impl Coverage {
                                 FunctionNamesBehavior::DevTools,
                                 IndexAsComment::DontPrintIndex,
                             );
-                            VectorStringAllocator::emplace_back_25::<*const i8, usize, *const i8, usize>(
+                            vector::<string, allocator<string>>::emplace_back_9::<*const i8, usize, *const i8, usize>(
                                 &raw mut function_names,
                                 &mut StringBuilder::start(sb),
                                 &mut StringBuilder::length(sb),
@@ -1031,7 +1039,7 @@ impl Coverage {
                                 for i_code_range in 0..code_ranges.size() {
                                     let code_range = *code_ranges.index(i_code_range);
                                     let counters = WasmFunctionCoverageData::counters(function_coverage);
-                                    VectorCoverageBlock::emplace_back_21::<i32, i32, u32>(
+                                    vector::<CoverageBlock, allocator<CoverageBlock>>::emplace_back_5::<i32, i32, u32>(
                                         &raw mut function.blocks,
                                         code_range.start,
                                         code_range.end,
@@ -1039,13 +1047,18 @@ impl Coverage {
                                     );
                                 }
                             }
-                            VectorCoverageFunction::emplace_back_coverage_function(functions, &raw mut function);
+                            vector::<CoverageFunction, allocator<CoverageFunction>>::emplace_back_coverage_function(
+                                functions,
+                                &raw mut function,
+                            );
                         }
                         declared_function_index += 1;
                     }
                     // Remove entries for scripts that have no coverage.
-                    if VectorCoverageFunction::empty(functions) {
-                        VectorCoverageScript::pop_back_2(result.arrow() as *mut VectorCoverageScript);
+                    if vector::<CoverageFunction, allocator<CoverageFunction>>::empty(functions) {
+                        vector::<CoverageScript, allocator<CoverageScript>>::pop_back_2(
+                            result.arrow() as *mut vector<CoverageScript, allocator<CoverageScript>>
+                        );
                     }
                 }
                 script = ScriptIterator::next(script_it);
@@ -1054,16 +1067,25 @@ impl Coverage {
         let mut i_name: usize = 0;
         let range = result.deref();
         for script in rt::each(
-            VectorCoverageScript::begin(range as *mut VectorCoverageScript).__i,
-            VectorCoverageScript::end(range as *mut VectorCoverageScript).__i,
+            vector::<CoverageScript, allocator<CoverageScript>>::begin_mut(
+                range as *mut vector<CoverageScript, allocator<CoverageScript>>,
+            )
+            .__i,
+            vector::<CoverageScript, allocator<CoverageScript>>::end_mut(
+                range as *mut vector<CoverageScript, allocator<CoverageScript>>,
+            )
+            .__i,
         ) {
             for function in rt::each(
-                VectorCoverageFunction::begin(&raw mut (*script).functions).__i,
-                VectorCoverageFunction::end(&raw mut (*script).functions).__i,
+                vector::<CoverageFunction, allocator<CoverageFunction>>::begin_mut(&raw mut (*script).functions).__i,
+                vector::<CoverageFunction, allocator<CoverageFunction>>::end_mut(&raw mut (*script).functions).__i,
             ) {
                 (*function).name = Factory::internalize_utf8_string(
                     Isolate::factory(isolate),
-                    <basic_string<i8>>::to_string_view(VectorStringAllocator::index(&raw mut function_names, i_name)),
+                    string::to_string_view(vector::<string, allocator<string>>::index_mut(
+                        &raw mut function_names,
+                        i_name,
+                    )),
                 );
                 i_name = i_name.wrapping_add(1);
             }
@@ -1072,7 +1094,10 @@ impl Coverage {
         result
     }
 
-    pub unsafe fn collect(isolate: *mut Isolate, collection_mode: CoverageMode) -> UniquePtrCoverage {
+    pub unsafe fn collect(
+        isolate: *mut Isolate,
+        collection_mode: CoverageMode,
+    ) -> unique_ptr<Self, default_delete<Self>> {
         // Unsupported if jitless mode is enabled at build-time since related
         // optimizations deactivate invocation count updates.
         check!(!false, c"!V8_JITLESS_BOOL");
@@ -1081,39 +1106,40 @@ impl Coverage {
         collect_and_maybe_reset_counts(isolate, counter_map, collection_mode);
         // Iterate shared function infos of every script and build a mapping
         // between source ranges and invocation counts.
-        let mut result =
-            UniquePtrCoverage::with_p(rt::new_at(rt::operator_new(size_of::<Self>()) as *mut Self, Self::new()));
+        let mut result = unique_ptr::<Self, default_delete<Self>>::with_p(rt::new_at(
+            rt::operator_new(size_of::<Self>()) as *mut Self,
+            Self::new(),
+        ));
         let _result = rt::guard(&raw mut result);
-        rt::scoped!(VectorScriptHandleAllocator, scripts = VectorScriptHandleAllocator::new());
+        rt::scoped!(VectorScriptHandle, scripts = VectorScriptHandle::new());
         rt::local!(script_it = ScriptIterator::construct(isolate));
         let mut script = ScriptIterator::next(script_it);
         while !script.base.is_null() {
             if Script::is_user_java_script(script.arrow()) {
-                VectorScriptHandleAllocator::push_back_move_move(
-                    &raw mut scripts,
-                    handle::<Tagged<Script>, Script>(script, isolate),
-                );
+                VectorScriptHandle::push_back_move(&raw mut scripts, handle::<Tagged<Script>, Script>(script, isolate));
             }
             script = ScriptIterator::next(script_it);
         }
         for mut script in rt::values(
-            VectorScriptHandleAllocator::begin(&raw mut scripts).__i,
-            VectorScriptHandleAllocator::end(&raw mut scripts).__i,
+            VectorScriptHandle::begin_mut(&raw mut scripts).__i,
+            VectorScriptHandle::end_mut(&raw mut scripts).__i,
         ) {
             // Create and add new script data.
-            VectorCoverageScript::emplace_back_8::<Handle<Script>, *mut Handle<Script>>(
-                result.arrow() as *mut VectorCoverageScript,
+            vector::<CoverageScript, allocator<CoverageScript>>::emplace_back_15::<Handle<Script>, *mut Handle<Script>>(
+                result.arrow() as *mut vector<CoverageScript, allocator<CoverageScript>>,
                 &raw mut script,
             );
-            let functions =
-                &raw mut (*VectorCoverageScript::back(result.arrow() as *mut VectorCoverageScript)).functions;
-            rt::scoped!(VectorSharedFunctionInfoAndCount, sorted = VectorSharedFunctionInfoAndCount::new());
+            let functions = &raw mut (*vector::<CoverageScript, allocator<CoverageScript>>::back_mut(
+                result.arrow() as *mut vector<CoverageScript, allocator<CoverageScript>>
+            ))
+            .functions;
+            rt::scoped!(vector<SharedFunctionInfoAndCount, allocator<SharedFunctionInfoAndCount>>, sorted = vector::<SharedFunctionInfoAndCount, allocator<SharedFunctionInfoAndCount>>::new());
             {
                 // Sort functions by start position, from outer to inner functions.
                 rt::local!(infos = SharedFunctionInfoScriptIterator::construct_with_isolate(isolate, script.deref()));
                 let mut info = SharedFunctionInfoScriptIterator::next(infos);
                 while !info.base.is_null() {
-                    VectorSharedFunctionInfoAndCount::emplace_back::<
+                    vector::<SharedFunctionInfoAndCount, allocator<SharedFunctionInfoAndCount>>::emplace_back::<
                         Handle<SharedFunctionInfo>,
                         u32,
                         Handle<SharedFunctionInfo>,
@@ -1130,19 +1156,22 @@ impl Coverage {
                     *mut SharedFunctionInfoAndCount,
                     __unwrap_iter_impl<__wrap_iter<*mut SharedFunctionInfoAndCount>>,
                 >(
-                    VectorSharedFunctionInfoAndCount::begin(&raw mut sorted),
-                    VectorSharedFunctionInfoAndCount::end(&raw mut sorted),
+                    vector::<SharedFunctionInfoAndCount, allocator<SharedFunctionInfoAndCount>>::begin_mut(
+                        &raw mut sorted,
+                    ),
+                    vector::<SharedFunctionInfoAndCount, allocator<SharedFunctionInfoAndCount>>::end_mut(
+                        &raw mut sorted,
+                    ),
                 );
             }
             // Stack to track nested functions, referring function by index.
-            rt::scoped!(
-                VectorElementOfImplCorpusTypeAllocator,
-                nesting = VectorElementOfImplCorpusTypeAllocator::new()
-            );
+            rt::scoped!(vector<usize, allocator<usize>>, nesting = vector::<usize, allocator<usize>>::new());
             // Use sorted list to reconstruct function nesting.
             for v in rt::each(
-                VectorSharedFunctionInfoAndCount::begin(&raw mut sorted).__i,
-                VectorSharedFunctionInfoAndCount::end(&raw mut sorted).__i,
+                vector::<SharedFunctionInfoAndCount, allocator<SharedFunctionInfoAndCount>>::begin_mut(&raw mut sorted)
+                    .__i,
+                vector::<SharedFunctionInfoAndCount, allocator<SharedFunctionInfoAndCount>>::end_mut(&raw mut sorted)
+                    .__i,
             ) {
                 let mut info = DirectHandle::<SharedFunctionInfo>::from_handle((*v).info);
                 let start = (*v).start;
@@ -1174,14 +1203,14 @@ impl Coverage {
                 // extra  top-level wrapper script, or change its source range, or ensure
                 // that it follows the invariant that nesting order is descending count
                 // order for SFIs with identical source ranges.
-                while !VectorElementOfImplCorpusTypeAllocator::empty(&raw const nesting)
-                    && (*VectorCoverageFunction::at(
+                while !vector::<usize, allocator<usize>>::empty(&raw const nesting)
+                    && (*vector::<CoverageFunction, allocator<CoverageFunction>>::at_mut(
                         functions,
-                        *VectorElementOfImplCorpusTypeAllocator::back(&raw mut nesting),
+                        *vector::<usize, allocator<usize>>::back_mut(&raw mut nesting),
                     ))
                     .end <= start
                 {
-                    VectorElementOfImplCorpusTypeAllocator::pop_back(&raw mut nesting);
+                    vector::<usize, allocator<usize>>::pop_back(&raw mut nesting);
                 }
                 if count != 0 {
                     match collection_mode {
@@ -1199,11 +1228,7 @@ impl Coverage {
                         }
                     }
                 }
-                let name = SharedFunctionInfo::debug_name(
-                    isolate,
-                    info,
-                    StrongAlias::<AllowAllocationTag, bool>::from_move(true),
-                );
+                let name = SharedFunctionInfo::debug_name(isolate, info, AllowAllocation::new(true));
                 rt::scoped!(CoverageFunction, function = CoverageFunction::new(start, end, count, name));
                 if is_block_mode(collection_mode)
                     && SharedFunctionInfo::has_coverage_info(info.arrow().arrow().arrow(), isolate)
@@ -1213,26 +1238,30 @@ impl Coverage {
                 // Only include a function range if itself or its parent function is
                 // covered, or if it contains non-trivial block coverage.
                 let is_covered = count != 0;
-                let parent_is_covered = !VectorElementOfImplCorpusTypeAllocator::empty(&raw const nesting)
-                    && (*VectorCoverageFunction::at(
+                let parent_is_covered = !vector::<usize, allocator<usize>>::empty(&raw const nesting)
+                    && (*vector::<CoverageFunction, allocator<CoverageFunction>>::at_mut(
                         functions,
-                        *VectorElementOfImplCorpusTypeAllocator::back(&raw mut nesting),
+                        *vector::<usize, allocator<usize>>::back_mut(&raw mut nesting),
                     ))
                     .count
                         != 0;
-                let has_block_coverage = !VectorCoverageBlock::empty(&raw const function.blocks);
+                let has_block_coverage =
+                    !vector::<CoverageBlock, allocator<CoverageBlock>>::empty(&raw const function.blocks);
                 let function_is_relevant = is_covered || parent_is_covered || has_block_coverage;
                 // It must also have a non-empty source range (otherwise it is not
                 // interesting to report).
                 let has_nonempty_source_range = CoverageFunction::has_non_empty_source_range(&raw const function);
                 if has_nonempty_source_range && function_is_relevant {
-                    VectorElementOfImplCorpusTypeAllocator::push_back_move_usize(
+                    vector::<usize, allocator<usize>>::push_back_usize(
                         &raw mut nesting,
-                        VectorCoverageFunction::size(functions),
+                        vector::<CoverageFunction, allocator<CoverageFunction>>::size(functions),
                     );
-                    VectorCoverageFunction::emplace_back_coverage_function(functions, &raw mut function);
+                    vector::<CoverageFunction, allocator<CoverageFunction>>::emplace_back_coverage_function(
+                        functions,
+                        &raw mut function,
+                    );
                 }
-                if (*V8_FLAGS.p()).trace_block_coverage.to_bool() {
+                if V8_FLAGS.trace_block_coverage.to_bool() {
                     print_block_coverage(
                         &raw const function,
                         info.deref(),
@@ -1242,8 +1271,10 @@ impl Coverage {
                 }
             }
             // Remove entries for scripts that have no coverage.
-            if VectorCoverageFunction::empty(functions) {
-                VectorCoverageScript::pop_back_2(result.arrow() as *mut VectorCoverageScript);
+            if vector::<CoverageFunction, allocator<CoverageFunction>>::empty(functions) {
+                vector::<CoverageScript, allocator<CoverageScript>>::pop_back_2(
+                    result.arrow() as *mut vector<CoverageScript, allocator<CoverageScript>>
+                );
             }
         }
         core::mem::forget(_result);
@@ -1283,21 +1314,20 @@ impl Coverage {
                 // Remove all optimized function. Optimized and inlined functions do not
                 // increment invocation count.
                 Deoptimizer::deoptimize_all(isolate);
-                rt::scoped!(
-                    VectorJSFunctionHandleAllocator,
-                    funcs_needing_feedback_vector = VectorJSFunctionHandleAllocator::new()
-                );
+                rt::scoped!(VectorJSFunctionHandle, funcs_needing_feedback_vector = VectorJSFunctionHandle::new());
                 {
                     rt::object!(
-                        heap_iterator =
-                            HeapObjectIterator::construct(Isolate::heap(isolate), HeapObjectsFiltering::NoFiltering)
+                        heap_iterator = HeapObjectIterator::construct(
+                            Isolate::heap_mut(isolate),
+                            HeapObjectsFiltering::NoFiltering
+                        )
                     );
                     let mut o = HeapObjectIterator::next(heap_iterator);
                     while !o.is_null() {
                         if is_js_function_heap_object(o) {
                             let func = cast::<TaggedHeapObject, Tagged<JSFunction>, JSFunction, HeapObject>(o);
                             if JSFunction::has_closure_feedback_cell_array(func.arrow()) {
-                                VectorJSFunctionHandleAllocator::push_back_move_move(
+                                VectorJSFunctionHandle::push_back_move(
                                     &raw mut funcs_needing_feedback_vector,
                                     Handle::<JSFunction>::with_object(func, isolate),
                                 );
@@ -1319,8 +1349,8 @@ impl Coverage {
                         o = HeapObjectIterator::next(heap_iterator);
                     }
                 }
-                let mut begin = VectorJSFunctionHandleAllocator::begin(&raw mut funcs_needing_feedback_vector);
-                let end = VectorJSFunctionHandleAllocator::end(&raw mut funcs_needing_feedback_vector);
+                let mut begin = VectorJSFunctionHandle::begin_mut(&raw mut funcs_needing_feedback_vector);
+                let end = VectorJSFunctionHandle::end_mut(&raw mut funcs_needing_feedback_vector);
                 while !eq_wrap_iter::<Handle<JSFunction>>(begin, end) {
                     let func = DirectHandle::<JSFunction>::from_handle(*begin.deref());
                     let mut is_compiled_scope = SharedFunctionInfo::is_compiled_scope_isolate(
@@ -1329,7 +1359,7 @@ impl Coverage {
                     );
                     check!(is_compiled_scope.is_compiled(), c"is_compiled_scope.is_compiled()");
                     JSFunction::ensure_feedback_vector(isolate, func, &raw mut is_compiled_scope);
-                    __wrap_iter::<*mut Handle<JSFunction>>::inc_2(&raw mut begin);
+                    __wrap_iter::<*mut Handle<JSFunction>>::inc(&raw mut begin);
                 }
                 // Root all feedback vectors to avoid early collection.
                 Isolate::maybe_initialize_vector_list_from_heap(isolate);

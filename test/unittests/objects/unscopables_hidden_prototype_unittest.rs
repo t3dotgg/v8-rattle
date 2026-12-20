@@ -14,57 +14,41 @@ use crate::include::v8_object::{Object, SideEffectType};
 use crate::include::v8_template::{ConstructorBehavior, FunctionTemplate, Signature};
 use crate::include::v8_value::Value;
 use crate::lib::memory::{UniquePtrUnscopablesHiddenPrototypeTestUnscopablesTest, allocator, make_unique};
-use crate::lib::string::basic_string;
+use crate::lib::string::string;
 use crate::src::base::logging::{check, check_eq};
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_unscopables_hidden_prototype_test;
 use crate::test_::unittests::test_utils::{
-    WithContextMixinVtable, WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-    WithIsolateScopeMixinVtable,
+    CountersMode, TestWithContext, TestWithIsolate, TestWithPlatform, WithIsolateMixin,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UnscopablesHiddenPrototypeTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl UnscopablesHiddenPrototypeTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const UNSCOPABLES_HIDDEN_PROTOTYPE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
+        *(this as *mut *const rt::Table) = rt::table!(UNSCOPABLES_HIDDEN_PROTOTYPE_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 
     #[inline]
     pub unsafe fn cleanup(this: *mut Self) {
-        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::run_js(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, c"delete object.x;delete prototype.x;delete object[Symbol.unscopables];delete prototype[Symbol.unscopables];".as_ptr());
+        TestWithIsolate::run_js(this as *mut TestWithIsolate, c"delete object.x;delete prototype.x;delete object[Symbol.unscopables];delete prototype[Symbol.unscopables];".as_ptr());
     }
 }
 
@@ -104,17 +88,11 @@ pub struct UnscopablesHiddenPrototypeTestUnscopablesTest {
 
 impl UnscopablesHiddenPrototypeTestUnscopablesTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let isolate = WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-            this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+        let isolate = WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(
+            this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
         );
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
-        let current_context = WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::v8_context(
-            this as *const WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        let current_context = TestWithContext::v8_context(this as *const TestWithContext);
         let t0 = FunctionTemplate::make(
             isolate,
             None,
@@ -156,7 +134,7 @@ impl UnscopablesHiddenPrototypeTestUnscopablesTest {
             current_context,
         ));
         check!(
-            Maybe::<bool>::from_just_mut(&mut Object::set_prototype(
+            Maybe::<bool>::from_just_move(&mut Object::set_prototype(
                 Local::<Object>::arrow(&raw const object),
                 current_context,
                 Local::<Value>::from_local_object(prototype)
@@ -166,42 +144,31 @@ impl UnscopablesHiddenPrototypeTestUnscopablesTest {
         Object::set(
             Local::<Object>::arrow(&Context::global(Local::<Context>::arrow(&raw const current_context))),
             current_context,
-            Local::<Value>::from_local(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >::new_string(
-                this as *mut WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-                c"object".as_ptr(),
-            )),
+            Local::<Value>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"object".as_ptr())),
             Local::<Value>::from_local_object(object),
         )
         .from_maybe(&false);
         Object::set(
             Local::<Object>::arrow(&Context::global(Local::<Context>::arrow(&raw const current_context))),
             current_context,
-            Local::<Value>::from_local(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >::new_string(
-                this as *mut WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
+            Local::<Value>::from_local(TestWithIsolate::new_string(
+                this as *mut TestWithIsolate,
                 c"prototype".as_ptr(),
             )),
             Local::<Value>::from_local_object(prototype),
         )
         .from_maybe(&false);
-        check_eq!(1, Maybe::<i32>::from_just_mut(&mut Value::int32_value(Local::<Value>::arrow(&WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::run_js(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, c"var result;var x = 0;object.x = 1;with (object) {  result = x;}result".as_ptr())), current_context)), c"1 == RunJS(\"var result;\" \"var x = 0;\" \"object.x = 1;\" \"with (object) {\" \"  result = x;\" \"}\" \"result\") ->Int32Value(current_context) .FromJust()");
+        check_eq!(1, Maybe::<i32>::from_just_move(&mut Value::int32_value(Local::<Value>::arrow(&TestWithIsolate::run_js(this as *mut TestWithIsolate, c"var result;var x = 0;object.x = 1;with (object) {  result = x;}result".as_ptr())), current_context)), c"1 == RunJS(\"var result;\" \"var x = 0;\" \"object.x = 1;\" \"with (object) {\" \"  result = x;\" \"}\" \"result\") ->Int32Value(current_context) .FromJust()");
         UnscopablesHiddenPrototypeTest::cleanup(this as *mut UnscopablesHiddenPrototypeTest);
-        check_eq!(2, Maybe::<i32>::from_just_mut(&mut Value::int32_value(Local::<Value>::arrow(&WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::run_js(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, c"var result;var x = 0;prototype.x = 2;with (object) {  result = x;}result".as_ptr())), current_context)), c"2 == RunJS(\"var result;\" \"var x = 0;\" \"prototype.x = 2;\" \"with (object) {\" \"  result = x;\" \"}\" \"result\") ->Int32Value(current_context) .FromJust()");
+        check_eq!(2, Maybe::<i32>::from_just_move(&mut Value::int32_value(Local::<Value>::arrow(&TestWithIsolate::run_js(this as *mut TestWithIsolate, c"var result;var x = 0;prototype.x = 2;with (object) {  result = x;}result".as_ptr())), current_context)), c"2 == RunJS(\"var result;\" \"var x = 0;\" \"prototype.x = 2;\" \"with (object) {\" \"  result = x;\" \"}\" \"result\") ->Int32Value(current_context) .FromJust()");
         UnscopablesHiddenPrototypeTest::cleanup(this as *mut UnscopablesHiddenPrototypeTest);
-        check_eq!(0, Maybe::<i32>::from_just_mut(&mut Value::int32_value(Local::<Value>::arrow(&WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::run_js(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, c"var result;var x = 0;object.x = 3;object[Symbol.unscopables] = {x: true};with (object) {  result = x;}result".as_ptr())), current_context)), c"0 == RunJS(\"var result;\" \"var x = 0;\" \"object.x = 3;\" \"object[Symbol.unscopables] = {x: true};\" \"with (object) {\" \"  result = x;\" \"}\" \"result\") ->Int32Value(current_context) .FromJust()");
+        check_eq!(0, Maybe::<i32>::from_just_move(&mut Value::int32_value(Local::<Value>::arrow(&TestWithIsolate::run_js(this as *mut TestWithIsolate, c"var result;var x = 0;object.x = 3;object[Symbol.unscopables] = {x: true};with (object) {  result = x;}result".as_ptr())), current_context)), c"0 == RunJS(\"var result;\" \"var x = 0;\" \"object.x = 3;\" \"object[Symbol.unscopables] = {x: true};\" \"with (object) {\" \"  result = x;\" \"}\" \"result\") ->Int32Value(current_context) .FromJust()");
         UnscopablesHiddenPrototypeTest::cleanup(this as *mut UnscopablesHiddenPrototypeTest);
-        check_eq!(0, Maybe::<i32>::from_just_mut(&mut Value::int32_value(Local::<Value>::arrow(&WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::run_js(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, c"var result;var x = 0;prototype.x = 4;prototype[Symbol.unscopables] = {x: true};with (object) {  result = x;}result".as_ptr())), current_context)), c"0 == RunJS(\"var result;\" \"var x = 0;\" \"prototype.x = 4;\" \"prototype[Symbol.unscopables] = {x: true};\" \"with (object) {\" \"  result = x;\" \"}\" \"result\") ->Int32Value(current_context) .FromJust()");
+        check_eq!(0, Maybe::<i32>::from_just_move(&mut Value::int32_value(Local::<Value>::arrow(&TestWithIsolate::run_js(this as *mut TestWithIsolate, c"var result;var x = 0;prototype.x = 4;prototype[Symbol.unscopables] = {x: true};with (object) {  result = x;}result".as_ptr())), current_context)), c"0 == RunJS(\"var result;\" \"var x = 0;\" \"prototype.x = 4;\" \"prototype[Symbol.unscopables] = {x: true};\" \"with (object) {\" \"  result = x;\" \"}\" \"result\") ->Int32Value(current_context) .FromJust()");
         UnscopablesHiddenPrototypeTest::cleanup(this as *mut UnscopablesHiddenPrototypeTest);
-        check_eq!(0, Maybe::<i32>::from_just_mut(&mut Value::int32_value(Local::<Value>::arrow(&WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::run_js(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, c"var result;var x = 0;object.x = 5;prototype[Symbol.unscopables] = {x: true};with (object) {  result = x;}result;".as_ptr())), current_context)), c"0 == RunJS(\"var result;\" \"var x = 0;\" \"object.x = 5;\" \"prototype[Symbol.unscopables] = {x: true};\" \"with (object) {\" \"  result = x;\" \"}\" \"result;\") ->Int32Value(current_context) .FromJust()");
+        check_eq!(0, Maybe::<i32>::from_just_move(&mut Value::int32_value(Local::<Value>::arrow(&TestWithIsolate::run_js(this as *mut TestWithIsolate, c"var result;var x = 0;object.x = 5;prototype[Symbol.unscopables] = {x: true};with (object) {  result = x;}result;".as_ptr())), current_context)), c"0 == RunJS(\"var result;\" \"var x = 0;\" \"object.x = 5;\" \"prototype[Symbol.unscopables] = {x: true};\" \"with (object) {\" \"  result = x;\" \"}\" \"result;\") ->Int32Value(current_context) .FromJust()");
         UnscopablesHiddenPrototypeTest::cleanup(this as *mut UnscopablesHiddenPrototypeTest);
-        check_eq!(0, Maybe::<i32>::from_just_mut(&mut Value::int32_value(Local::<Value>::arrow(&WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::run_js(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, c"var result;var x = 0;prototype.x = 6;object[Symbol.unscopables] = {x: true};with (object) {  result = x;}result".as_ptr())), current_context)), c"0 == RunJS(\"var result;\" \"var x = 0;\" \"prototype.x = 6;\" \"object[Symbol.unscopables] = {x: true};\" \"with (object) {\" \"  result = x;\" \"}\" \"result\") ->Int32Value(current_context) .FromJust()");
+        check_eq!(0, Maybe::<i32>::from_just_move(&mut Value::int32_value(Local::<Value>::arrow(&TestWithIsolate::run_js(this as *mut TestWithIsolate, c"var result;var x = 0;prototype.x = 6;object[Symbol.unscopables] = {x: true};with (object) {  result = x;}result".as_ptr())), current_context)), c"0 == RunJS(\"var result;\" \"var x = 0;\" \"prototype.x = 6;\" \"object[Symbol.unscopables] = {x: true};\" \"with (object) {\" \"  result = x;\" \"}\" \"result\") ->Int32Value(current_context) .FromJust()");
     }
 }
 
@@ -209,49 +176,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUnscopablesHiddenPrototypeTestUnscopablesTest);
-        <basic_string<i8>>::construct_with_s(
-            t.p(),
-            c"UnscopablesHiddenPrototypeTest".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
-        make_and_register_test_info(
-            t.live(),
-            c"Unscopables".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/objects/unscopables-hidden-prototype-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    25,
-                );
-                t_2.live()
-            },
-            get_type_id_unscopables_hidden_prototype_test(),
-            SuiteApiResolver::<UnscopablesHiddenPrototypeTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/objects/unscopables-hidden-prototype-unittest.cc".as_ptr(),
-                25,
-            ),
-            SuiteApiResolver::<UnscopablesHiddenPrototypeTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/objects/unscopables-hidden-prototype-unittest.cc".as_ptr(),
-                25,
-            ),
-            UniquePtrUnscopablesHiddenPrototypeTestUnscopablesTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<UnscopablesHiddenPrototypeTestUnscopablesTest>>(TestFactoryImplVtable::<UnscopablesHiddenPrototypeTestUnscopablesTest>::new_unscopables_hidden_prototype_test_unscopables_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"UnscopablesHiddenPrototypeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Unscopables".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/objects/unscopables-hidden-prototype-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 25)).0, get_type_id_unscopables_hidden_prototype_test(), SuiteApiResolver::<UnscopablesHiddenPrototypeTest>::get_set_up_case_or_suite(c"../../test/unittests/objects/unscopables-hidden-prototype-unittest.cc".as_ptr(), 25), SuiteApiResolver::<UnscopablesHiddenPrototypeTest>::get_tear_down_case_or_suite(c"../../test/unittests/objects/unscopables-hidden-prototype-unittest.cc".as_ptr(), 25), UniquePtrUnscopablesHiddenPrototypeTestUnscopablesTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<UnscopablesHiddenPrototypeTestUnscopablesTest>, UniquePtrUnscopablesHiddenPrototypeTestUnscopablesTest>(TestFactoryImpl::<UnscopablesHiddenPrototypeTestUnscopablesTest>::new_unscopables_hidden_prototype_test_unscopables_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -259,8 +184,7 @@ impl UnscopablesHiddenPrototypeTestUnscopablesTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         UnscopablesHiddenPrototypeTest::construct(this as *mut UnscopablesHiddenPrototypeTest);
-        *(this as *mut *const rt::Table) =
-            &raw const UNSCOPABLES_HIDDEN_PROTOTYPE_TEST_UNSCOPABLES_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(UNSCOPABLES_HIDDEN_PROTOTYPE_TEST_UNSCOPABLES_TEST_VTABLE);
     }
 
     #[inline]

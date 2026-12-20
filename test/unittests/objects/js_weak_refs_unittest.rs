@@ -23,12 +23,12 @@ use crate::lib::memory::{
     UniquePtrJSWeakRefsTestUnregisterTokenHeapVerifierTest,
     UniquePtrJSWeakRefsTestUnregisteredAndUnclearedCellHeapVerifierTest, allocator, make_unique,
 };
-use crate::lib::string::basic_string;
-use crate::src::base::logging::{check, check_ge, cmp_eq_impl_tagged_object_2, cmp_eq_impl_union_tagged, v8_fatal};
+use crate::lib::string::string;
+use crate::src::base::logging::{check, check_ge, cmp_eq_impl_tagged_object_2, cmp_eq_impl_union, v8_fatal};
 use crate::src::base::platform::time::TimeTicks;
 use crate::src::base::vector::vector_of_array_ref;
 use crate::src::common::globals::{AllocationType, GarbageCollectionReason, GarbageCollector, NewJSObjectType};
-use crate::src::copies::base::logging::cmp_eq_impl_object;
+use crate::src::copies::base::logging::cmp_eq_impl_object_object;
 use crate::src::execution::execution::Execution;
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::{FlagValues, V8_FLAGS};
@@ -57,32 +57,27 @@ use crate::src::objects::js_objects::{JSGlobalObject, JSObject, JSReceiver};
 use crate::src::objects::js_weak_refs::{
     JSFinalizationRegistry, JSFinalizationRegistryFlags, JSWeakRef, RemoveUnregisterTokenMode, WeakCell,
 };
-use crate::src::objects::name::Name;
+use crate::src::objects::name::{Name, Symbol};
 use crate::src::objects::objects::{Object, WriteBarrierMode};
 use crate::src::objects::oddball::Undefined;
 use crate::src::objects::oddball_predicates::{is_undefined, is_undefined_object};
 use crate::src::objects::property_details::NONE;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::String;
-use crate::src::objects::tagged::{
-    ReadOnly, Tagged, TaggedHeapObject, TaggedObject, TaggedUndefinedReadOnly, TaggedUnion, TaggedWeakCell,
-};
-use crate::src::objects::union::{Union, UnionHeapNumberBigInt, UnionJSFunctionJSBoundFunction, UnionJSReceiver};
+use crate::src::objects::tagged::{ReadOnly, Tagged, TaggedHeapObject, TaggedObject, TaggedReadOnly, TaggedUnion};
+use crate::src::objects::union::{JSAny, JSCallable, Union, Union3};
 use crate::src::roots::roots::ReadOnlyRoots;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_test_with_heap_internals_and_context;
-use crate::test_::unittests::heap::heap_utils::{
-    ManualGCScope,
-    WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
-};
+use crate::test_::unittests::heap::heap_utils::{ManualGCScope, TestWithHeapInternals, WithCppHeap};
 use crate::test_::unittests::test_utils::{
-    WithContextMixinVtable, WithInternalIsolateMixin, WithIsolateMixinTestWithPlatformWithCppHeap,
-    WithIsolateScopeMixinVtable,
+    CountersMode, TestWithHeapInternalsAndContext, TestWithPlatform, WithInternalIsolateMixinWithCppHeap,
+    WithIsolateMixin, WithIsolateScopeMixin,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
 
@@ -101,7 +96,7 @@ pub unsafe fn construct_js_finalization_registry(isolate: *mut Isolate) -> Direc
         DirectHandle::<JSFunction>::from_handle(cast::<Handle<Object>, Handle<JSFunction>, JSFunction, Object>(
             Object::get_property_isolate(
                 isolate,
-                DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_global_object(global),
+                DirectHandle::<JSAny>::from_direct_handle_js_global_object(global),
                 DirectHandle::<Name>::from_direct_handle(finalization_registry_name),
             )
             .to_handle_checked(),
@@ -125,7 +120,7 @@ pub unsafe fn construct_js_finalization_registry(isolate: *mut Isolate) -> Direc
     );
     JSFinalizationRegistry::set_cleanup(
         finalization_registry.arrow().arrow(),
-        <TaggedUnion<UnionJSFunctionJSBoundFunction>>::from_tagged::<JSFunction>(Context::empty_function(
+        <TaggedUnion<JSCallable>>::from_tagged::<JSFunction>(Context::empty_function(
             Isolate::native_context(isolate).arrow().arrow() as *const Context,
         )),
         WriteBarrierMode::UPDATE_WRITE_BARRIER,
@@ -147,7 +142,7 @@ pub unsafe fn construct_js_weak_ref(target: DirectHandle<JSReceiver>, isolate: *
         DirectHandle::<JSFunction>::from_handle(cast::<Handle<Object>, Handle<JSFunction>, JSFunction, Object>(
             Object::get_property_isolate(
                 isolate,
-                DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_global_object(global),
+                DirectHandle::<JSAny>::from_direct_handle_js_global_object(global),
                 DirectHandle::<Name>::from_direct_handle(weak_ref_name),
             )
             .to_handle_checked(),
@@ -163,7 +158,7 @@ pub unsafe fn construct_js_weak_ref(target: DirectHandle<JSReceiver>, isolate: *
     );
     JSWeakRef::set_target(
         weak_ref.arrow().arrow(),
-        <TaggedUnion<UnionJSReceiver>>::from_tagged::<JSReceiver>(target.deref()),
+        <TaggedUnion<Union3<Symbol, JSReceiver, Undefined>>>::from_tagged::<JSReceiver>(target.deref()),
         WriteBarrierMode::UPDATE_WRITE_BARRIER,
     );
     weak_ref
@@ -208,9 +203,7 @@ pub unsafe fn finalization_registry_register_object(
         DirectHandle::<JSFunction>::from_handle(cast::<Handle<Object>, Handle<JSFunction>, JSFunction, Object>(
             Object::get_property_isolate(
                 isolate,
-                DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_finalization_registry(
-                    finalization_registry,
-                ),
+                DirectHandle::<JSAny>::from_direct_handle_js_finalization_registry(finalization_registry),
                 DirectHandle::<Name>::from_handle_string(Factory::new_string_from_static_chars::<9>(
                     factory,
                     rt::literal(b"register\0"),
@@ -233,7 +226,7 @@ pub unsafe fn finalization_registry_register_object(
         c"IsWeakCell(finalization_registry->active_cells())"
     );
     let weak_cell = direct_handle_tagged::<Tagged<WeakCell>, WeakCell>(
-        cast::<TaggedWeakCell, Tagged<WeakCell>, WeakCell, Union<WeakCell, Undefined>>(
+        cast::<TaggedUnion<Union<WeakCell, Undefined>>, Tagged<WeakCell>, WeakCell, Union<WeakCell, Undefined>>(
             JSFinalizationRegistry::active_cells(finalization_registry.arrow().arrow().arrow()),
         ),
         isolate,
@@ -247,7 +240,7 @@ pub unsafe fn finalization_registry_register(
     isolate: *mut Isolate,
 ) -> DirectHandle<WeakCell> {
     let undefined = DirectHandle::<Object>::from_direct_handle_undefined_read_only(direct_handle_tagged::<
-        TaggedUndefinedReadOnly,
+        TaggedReadOnly<ReadOnly<Undefined>, Tagged<Undefined>>,
         ReadOnly<Undefined>,
     >(
         ReadOnlyRoots::from_isolate(isolate).undefined_value(),
@@ -307,20 +300,9 @@ impl rt::Destroy for FakeAtomicPauseScope {
 }
 
 pub unsafe fn nullify_weak_cell(weak_cell: DirectHandle<WeakCell>, isolate: *mut Isolate) {
-    let empty_func = NullifyWeakCellClosure { _empty: 0 };
-    let _fake_atomic_pause_scope = rt::scoped(FakeAtomicPauseScope::new(Isolate::heap(isolate)));
-    WeakCell::nullify_nullify_weak_cell_closure(weak_cell.arrow().arrow().arrow(), isolate, empty_func);
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NullifyWeakCellClosure {
-    pub _empty: u8,
-}
-
-impl NullifyWeakCellClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, object: TaggedHeapObject, slot: CompressedObjectSlot, target: TaggedObject) {}
+    let empty_func = |object: TaggedHeapObject, slot: CompressedObjectSlot, target: TaggedObject| {};
+    let _fake_atomic_pause_scope = rt::scoped(FakeAtomicPauseScope::new(Isolate::heap_mut(isolate)));
+    WeakCell::nullify_isolate(weak_cell.arrow().arrow().arrow(), isolate, empty_func);
 }
 
 pub unsafe fn pop_cleared_cell_holdings(
@@ -359,11 +341,9 @@ pub unsafe fn verify_weak_cell_chain(isolate: *mut Isolate, list_head: TaggedObj
                 cast::<TaggedObject, Tagged<WeakCell>, WeakCell, Object>(TaggedObject::with_o(rt::va_arg::<usize>(
                     &raw mut args as *mut rt::VaList,
                 )));
-            let _cmp =
-                cmp_eq_impl_union_tagged::<Union<WeakCell, Undefined>, WeakCell>(WeakCell::next(current.arrow()), next);
+            let _cmp = cmp_eq_impl_union::<Union<WeakCell, Undefined>, WeakCell>(WeakCell::next(current.arrow()), next);
             rt::check!(_cmp, v8_fatal, c"current->next() == next");
-            let _cmp =
-                cmp_eq_impl_union_tagged::<Union<WeakCell, Undefined>, WeakCell>(WeakCell::prev(next.arrow()), current);
+            let _cmp = cmp_eq_impl_union::<Union<WeakCell, Undefined>, WeakCell>(WeakCell::prev(next.arrow()), current);
             rt::check!(_cmp, v8_fatal, c"next->prev() == current");
             current = next;
             i += 1;
@@ -421,12 +401,12 @@ pub unsafe fn verify_weak_cell_key_chain(
                 cast::<TaggedObject, Tagged<WeakCell>, WeakCell, Object>(TaggedObject::with_o(rt::va_arg::<usize>(
                     &raw mut args as *mut rt::VaList,
                 )));
-            let _cmp = cmp_eq_impl_union_tagged::<Union<WeakCell, Undefined>, WeakCell>(
+            let _cmp = cmp_eq_impl_union::<Union<WeakCell, Undefined>, WeakCell>(
                 WeakCell::key_list_next(current.arrow()),
                 next,
             );
             rt::check!(_cmp, v8_fatal, c"current->key_list_next() == next");
-            let _cmp = cmp_eq_impl_union_tagged::<Union<WeakCell, Undefined>, WeakCell>(
+            let _cmp = cmp_eq_impl_union::<Union<WeakCell, Undefined>, WeakCell>(
                 WeakCell::key_list_prev(next.arrow()),
                 current,
             );
@@ -448,22 +428,27 @@ pub unsafe fn make_weak_ref_and_keep_during_job(isolate: *mut Isolate) -> Handle
     ));
     let inner_weak_ref =
         construct_js_weak_ref(DirectHandle::<JSReceiver>::from_direct_handle_js_object(js_object), isolate);
-    Heap::keep_during_job(Isolate::heap(isolate), DirectHandle::<HeapObject>::from_direct_handle_js_object(js_object));
+    Heap::keep_during_job(
+        Isolate::heap_mut(isolate),
+        DirectHandle::<HeapObject>::from_direct_handle_js_object(js_object),
+    );
     HandleScope::close_and_escape::<JSWeakRef>(&raw mut inner_scope, inner_weak_ref)
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSWeakRefsTestTestRegisterTest {
-    pub base: WithContextMixinVtable<
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
-    >,
+    pub base: TestWithHeapInternalsAndContext,
 }
 
 impl JSWeakRefsTestTestRegisterTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithCppHeap>::i_isolate(
-            this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
+        let isolate = WithIsolateScopeMixin::<
+            WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+        >::i_isolate(
+            this as *const WithIsolateScopeMixin<
+                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+            >,
         );
         let _outer_scope = rt::scoped(HandleScope::new(isolate));
         let finalization_registry = construct_js_finalization_registry(isolate);
@@ -536,35 +521,54 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrJSWeakRefsTestTestRegisterTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"JSWeakRefsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(t.live(), c"TestRegister".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::construct(t_2.p(), {
-                <basic_string<i8>>::construct_with_s(t_3.p(), c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 251);
-            t_2.live()
-        }, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_set_up_case_or_suite(c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), 251), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_tear_down_case_or_suite(c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), 251), UniquePtrJSWeakRefsTestTestRegisterTest::release({
-            *t_4.p() = make_unique::<TestFactoryImplVtable<JSWeakRefsTestTestRegisterTest>>(TestFactoryImplVtable::<JSWeakRefsTestTestRegisterTest>::new_js_weak_refs_test_test_register_test());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        make_and_register_test_info(
+            &mut rt::scoped(string::with_s(c"JSWeakRefsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            c"TestRegister".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                251,
+            ))
+            .0,
+            get_type_id_test_with_heap_internals_and_context(),
+            SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(
+                c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(),
+                251,
+            ),
+            SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(
+                c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(),
+                251,
+            ),
+            UniquePtrJSWeakRefsTestTestRegisterTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<JSWeakRefsTestTestRegisterTest>,
+                    UniquePtrJSWeakRefsTestTestRegisterTest,
+                >(
+                    TestFactoryImpl::<JSWeakRefsTestTestRegisterTest>::new_js_weak_refs_test_test_register_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl JSWeakRefsTestTestRegisterTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::construct(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
-        *(this as *mut *const rt::Table) =
-            &raw const JS_WEAK_REFS_TEST_TEST_REGISTER_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithHeapInternalsAndContext::construct_test_with_heap_internals(
+            this as *mut TestWithHeapInternalsAndContext,
+        );
+        *(this as *mut *const rt::Table) = rt::table!(JS_WEAK_REFS_TEST_TEST_REGISTER_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::destroy(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
+        TestWithHeapInternalsAndContext::destroy_test_with_heap_internals(this as *mut TestWithHeapInternalsAndContext);
     }
 }
 
@@ -599,15 +603,17 @@ pub static JS_WEAK_REFS_TEST_TEST_REGISTER_TEST_VTABLE: rt::Const<(rt::VTable<JS
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSWeakRefsTestTestRegisterWithKeyTest {
-    pub base: WithContextMixinVtable<
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
-    >,
+    pub base: TestWithHeapInternalsAndContext,
 }
 
 impl JSWeakRefsTestTestRegisterWithKeyTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithCppHeap>::i_isolate(
-            this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
+        let isolate = WithIsolateScopeMixin::<
+            WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+        >::i_isolate(
+            this as *const WithIsolateScopeMixin<
+                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+            >,
         );
         let _outer_scope = rt::scoped(HandleScope::new(isolate));
         let finalization_registry = construct_js_finalization_registry(isolate);
@@ -620,7 +626,7 @@ impl JSWeakRefsTestTestRegisterWithKeyTest {
         let token1 = create_key(c"token1".as_ptr(), isolate);
         let token2 = create_key(c"token2".as_ptr(), isolate);
         let undefined = DirectHandle::<Object>::from_direct_handle_undefined_read_only(direct_handle_tagged::<
-            TaggedUndefinedReadOnly,
+            TaggedReadOnly<ReadOnly<Undefined>, Tagged<Undefined>>,
             ReadOnly<Undefined>,
         >(
             ReadOnlyRoots::from_isolate(isolate).undefined_value(),
@@ -713,35 +719,22 @@ pub static JS_WEAK_REFS_TEST_TEST_REGISTER_WITH_KEY_TEST_TEST_INFO: rt::Late<*mu
 
 pub unsafe fn start_js_weak_refs_test_test_register_with_key_test_test_info() {
     *JS_WEAK_REFS_TEST_TEST_REGISTER_WITH_KEY_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrJSWeakRefsTestTestRegisterWithKeyTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"JSWeakRefsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(t.live(), c"TestRegisterWithKey".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::construct(t_2.p(), {
-                <basic_string<i8>>::construct_with_s(t_3.p(), c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 286);
-            t_2.live()
-        }, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_set_up_case_or_suite(c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), 286), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_tear_down_case_or_suite(c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), 286), UniquePtrJSWeakRefsTestTestRegisterWithKeyTest::release({
-            *t_4.p() = make_unique::<TestFactoryImplVtable<JSWeakRefsTestTestRegisterWithKeyTest>>(TestFactoryImplVtable::<JSWeakRefsTestTestRegisterWithKeyTest>::new_js_weak_refs_test_test_register_with_key_test());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"JSWeakRefsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TestRegisterWithKey".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 286)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), 286), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), 286), UniquePtrJSWeakRefsTestTestRegisterWithKeyTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<JSWeakRefsTestTestRegisterWithKeyTest>, UniquePtrJSWeakRefsTestTestRegisterWithKeyTest>(TestFactoryImpl::<JSWeakRefsTestTestRegisterWithKeyTest>::new_js_weak_refs_test_test_register_with_key_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl JSWeakRefsTestTestRegisterWithKeyTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::construct(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
-        *(this as *mut *const rt::Table) =
-            &raw const JS_WEAK_REFS_TEST_TEST_REGISTER_WITH_KEY_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithHeapInternalsAndContext::construct_test_with_heap_internals(
+            this as *mut TestWithHeapInternalsAndContext,
+        );
+        *(this as *mut *const rt::Table) = rt::table!(JS_WEAK_REFS_TEST_TEST_REGISTER_WITH_KEY_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::destroy(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
+        TestWithHeapInternalsAndContext::destroy_test_with_heap_internals(this as *mut TestWithHeapInternalsAndContext);
     }
 }
 
@@ -777,22 +770,26 @@ pub static JS_WEAK_REFS_TEST_TEST_REGISTER_WITH_KEY_TEST_VTABLE: rt::Const<(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSWeakRefsTestTestWeakCellNullify1Test {
-    pub base: WithContextMixinVtable<
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
-    >,
+    pub base: TestWithHeapInternalsAndContext,
 }
 
 impl JSWeakRefsTestTestWeakCellNullify1Test {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(
-            manual_gc_scope = ManualGCScope::construct(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithCppHeap,
+            manual_gc_scope = ManualGCScope::construct(WithIsolateScopeMixin::<
+                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             >::i_isolate(
-                this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>
+                this as *const WithIsolateScopeMixin<
+                    WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+                >
             ))
         );
-        let isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithCppHeap>::i_isolate(
-            this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
+        let isolate = WithIsolateScopeMixin::<
+            WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+        >::i_isolate(
+            this as *const WithIsolateScopeMixin<
+                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+            >,
         );
         let _outer_scope = rt::scoped(HandleScope::new(isolate));
         let finalization_registry = construct_js_finalization_registry(isolate);
@@ -806,7 +803,7 @@ impl JSWeakRefsTestTestWeakCellNullify1Test {
         let weak_cell2 = finalization_registry_register(finalization_registry, js_object, isolate);
         // Nullify the first WeakCell and verify internal data structures.
         nullify_weak_cell(weak_cell1, isolate);
-        let _cmp = cmp_eq_impl_union_tagged::<Union<WeakCell, Undefined>, WeakCell>(
+        let _cmp = cmp_eq_impl_union::<Union<WeakCell, Undefined>, WeakCell>(
             JSFinalizationRegistry::active_cells(finalization_registry.arrow().arrow().arrow()),
             weak_cell2.deref(),
         );
@@ -819,7 +816,7 @@ impl JSWeakRefsTestTestWeakCellNullify1Test {
             is_undefined(WeakCell::next(weak_cell2.arrow().arrow().arrow()).base),
             c"IsUndefined(weak_cell2->next())"
         );
-        let _cmp = cmp_eq_impl_union_tagged::<Union<WeakCell, Undefined>, WeakCell>(
+        let _cmp = cmp_eq_impl_union::<Union<WeakCell, Undefined>, WeakCell>(
             JSFinalizationRegistry::cleared_cells(finalization_registry.arrow().arrow().arrow()),
             weak_cell1.deref(),
         );
@@ -838,12 +835,12 @@ impl JSWeakRefsTestTestWeakCellNullify1Test {
             is_undefined(JSFinalizationRegistry::active_cells(finalization_registry.arrow().arrow().arrow()).base),
             c"IsUndefined(finalization_registry->active_cells())"
         );
-        let _cmp = cmp_eq_impl_union_tagged::<Union<WeakCell, Undefined>, WeakCell>(
+        let _cmp = cmp_eq_impl_union::<Union<WeakCell, Undefined>, WeakCell>(
             JSFinalizationRegistry::cleared_cells(finalization_registry.arrow().arrow().arrow()),
             weak_cell2.deref(),
         );
         rt::check!(_cmp, v8_fatal, c"finalization_registry->cleared_cells() == *weak_cell2");
-        let _cmp = cmp_eq_impl_union_tagged::<Union<WeakCell, Undefined>, WeakCell>(
+        let _cmp = cmp_eq_impl_union::<Union<WeakCell, Undefined>, WeakCell>(
             WeakCell::next(weak_cell2.arrow().arrow().arrow()),
             weak_cell1.deref(),
         );
@@ -852,7 +849,7 @@ impl JSWeakRefsTestTestWeakCellNullify1Test {
             is_undefined(WeakCell::prev(weak_cell2.arrow().arrow().arrow()).base),
             c"IsUndefined(weak_cell2->prev())"
         );
-        let _cmp = cmp_eq_impl_union_tagged::<Union<WeakCell, Undefined>, WeakCell>(
+        let _cmp = cmp_eq_impl_union::<Union<WeakCell, Undefined>, WeakCell>(
             WeakCell::prev(weak_cell1.arrow().arrow().arrow()),
             weak_cell2.deref(),
         );
@@ -868,35 +865,22 @@ pub static JS_WEAK_REFS_TEST_TEST_WEAK_CELL_NULLIFY1_TEST_TEST_INFO: rt::Late<*m
 
 pub unsafe fn start_js_weak_refs_test_test_weak_cell_nullify1_test_test_info() {
     *JS_WEAK_REFS_TEST_TEST_WEAK_CELL_NULLIFY1_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrJSWeakRefsTestTestWeakCellNullify1Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"JSWeakRefsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(t.live(), c"TestWeakCellNullify1".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::construct(t_2.p(), {
-                <basic_string<i8>>::construct_with_s(t_3.p(), c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 336);
-            t_2.live()
-        }, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_set_up_case_or_suite(c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), 336), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_tear_down_case_or_suite(c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), 336), UniquePtrJSWeakRefsTestTestWeakCellNullify1Test::release({
-            *t_4.p() = make_unique::<TestFactoryImplVtable<JSWeakRefsTestTestWeakCellNullify1Test>>(TestFactoryImplVtable::<JSWeakRefsTestTestWeakCellNullify1Test>::new_js_weak_refs_test_test_weak_cell_nullify1_test());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"JSWeakRefsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TestWeakCellNullify1".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 336)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), 336), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), 336), UniquePtrJSWeakRefsTestTestWeakCellNullify1Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<JSWeakRefsTestTestWeakCellNullify1Test>, UniquePtrJSWeakRefsTestTestWeakCellNullify1Test>(TestFactoryImpl::<JSWeakRefsTestTestWeakCellNullify1Test>::new_js_weak_refs_test_test_weak_cell_nullify1_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl JSWeakRefsTestTestWeakCellNullify1Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::construct(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
-        *(this as *mut *const rt::Table) =
-            &raw const JS_WEAK_REFS_TEST_TEST_WEAK_CELL_NULLIFY1_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithHeapInternalsAndContext::construct_test_with_heap_internals(
+            this as *mut TestWithHeapInternalsAndContext,
+        );
+        *(this as *mut *const rt::Table) = rt::table!(JS_WEAK_REFS_TEST_TEST_WEAK_CELL_NULLIFY1_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::destroy(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
+        TestWithHeapInternalsAndContext::destroy_test_with_heap_internals(this as *mut TestWithHeapInternalsAndContext);
     }
 }
 
@@ -932,22 +916,26 @@ pub static JS_WEAK_REFS_TEST_TEST_WEAK_CELL_NULLIFY1_TEST_VTABLE: rt::Const<(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSWeakRefsTestTestWeakCellNullify2Test {
-    pub base: WithContextMixinVtable<
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
-    >,
+    pub base: TestWithHeapInternalsAndContext,
 }
 
 impl JSWeakRefsTestTestWeakCellNullify2Test {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(
-            manual_gc_scope = ManualGCScope::construct(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithCppHeap,
+            manual_gc_scope = ManualGCScope::construct(WithIsolateScopeMixin::<
+                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             >::i_isolate(
-                this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>
+                this as *const WithIsolateScopeMixin<
+                    WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+                >
             ))
         );
-        let isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithCppHeap>::i_isolate(
-            this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
+        let isolate = WithIsolateScopeMixin::<
+            WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+        >::i_isolate(
+            this as *const WithIsolateScopeMixin<
+                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+            >,
         );
         let _outer_scope = rt::scoped(HandleScope::new(isolate));
         let finalization_registry = construct_js_finalization_registry(isolate);
@@ -961,7 +949,7 @@ impl JSWeakRefsTestTestWeakCellNullify2Test {
         let weak_cell2 = finalization_registry_register(finalization_registry, js_object, isolate);
         // Like TestWeakCellNullify1 but nullify the WeakCells in opposite order.
         nullify_weak_cell(weak_cell2, isolate);
-        let _cmp = cmp_eq_impl_union_tagged::<Union<WeakCell, Undefined>, WeakCell>(
+        let _cmp = cmp_eq_impl_union::<Union<WeakCell, Undefined>, WeakCell>(
             JSFinalizationRegistry::active_cells(finalization_registry.arrow().arrow().arrow()),
             weak_cell1.deref(),
         );
@@ -974,7 +962,7 @@ impl JSWeakRefsTestTestWeakCellNullify2Test {
             is_undefined(WeakCell::next(weak_cell1.arrow().arrow().arrow()).base),
             c"IsUndefined(weak_cell1->next())"
         );
-        let _cmp = cmp_eq_impl_union_tagged::<Union<WeakCell, Undefined>, WeakCell>(
+        let _cmp = cmp_eq_impl_union::<Union<WeakCell, Undefined>, WeakCell>(
             JSFinalizationRegistry::cleared_cells(finalization_registry.arrow().arrow().arrow()),
             weak_cell2.deref(),
         );
@@ -992,12 +980,12 @@ impl JSWeakRefsTestTestWeakCellNullify2Test {
             is_undefined(JSFinalizationRegistry::active_cells(finalization_registry.arrow().arrow().arrow()).base),
             c"IsUndefined(finalization_registry->active_cells())"
         );
-        let _cmp = cmp_eq_impl_union_tagged::<Union<WeakCell, Undefined>, WeakCell>(
+        let _cmp = cmp_eq_impl_union::<Union<WeakCell, Undefined>, WeakCell>(
             JSFinalizationRegistry::cleared_cells(finalization_registry.arrow().arrow().arrow()),
             weak_cell1.deref(),
         );
         rt::check!(_cmp, v8_fatal, c"finalization_registry->cleared_cells() == *weak_cell1");
-        let _cmp = cmp_eq_impl_union_tagged::<Union<WeakCell, Undefined>, WeakCell>(
+        let _cmp = cmp_eq_impl_union::<Union<WeakCell, Undefined>, WeakCell>(
             WeakCell::next(weak_cell1.arrow().arrow().arrow()),
             weak_cell2.deref(),
         );
@@ -1006,7 +994,7 @@ impl JSWeakRefsTestTestWeakCellNullify2Test {
             is_undefined(WeakCell::prev(weak_cell1.arrow().arrow().arrow()).base),
             c"IsUndefined(weak_cell1->prev())"
         );
-        let _cmp = cmp_eq_impl_union_tagged::<Union<WeakCell, Undefined>, WeakCell>(
+        let _cmp = cmp_eq_impl_union::<Union<WeakCell, Undefined>, WeakCell>(
             WeakCell::prev(weak_cell2.arrow().arrow().arrow()),
             weak_cell1.deref(),
         );
@@ -1022,35 +1010,22 @@ pub static JS_WEAK_REFS_TEST_TEST_WEAK_CELL_NULLIFY2_TEST_TEST_INFO: rt::Late<*m
 
 pub unsafe fn start_js_weak_refs_test_test_weak_cell_nullify2_test_test_info() {
     *JS_WEAK_REFS_TEST_TEST_WEAK_CELL_NULLIFY2_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrJSWeakRefsTestTestWeakCellNullify2Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"JSWeakRefsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(t.live(), c"TestWeakCellNullify2".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::construct(t_2.p(), {
-                <basic_string<i8>>::construct_with_s(t_3.p(), c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 369);
-            t_2.live()
-        }, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_set_up_case_or_suite(c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), 369), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_tear_down_case_or_suite(c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), 369), UniquePtrJSWeakRefsTestTestWeakCellNullify2Test::release({
-            *t_4.p() = make_unique::<TestFactoryImplVtable<JSWeakRefsTestTestWeakCellNullify2Test>>(TestFactoryImplVtable::<JSWeakRefsTestTestWeakCellNullify2Test>::new_js_weak_refs_test_test_weak_cell_nullify2_test());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"JSWeakRefsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TestWeakCellNullify2".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 369)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), 369), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), 369), UniquePtrJSWeakRefsTestTestWeakCellNullify2Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<JSWeakRefsTestTestWeakCellNullify2Test>, UniquePtrJSWeakRefsTestTestWeakCellNullify2Test>(TestFactoryImpl::<JSWeakRefsTestTestWeakCellNullify2Test>::new_js_weak_refs_test_test_weak_cell_nullify2_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl JSWeakRefsTestTestWeakCellNullify2Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::construct(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
-        *(this as *mut *const rt::Table) =
-            &raw const JS_WEAK_REFS_TEST_TEST_WEAK_CELL_NULLIFY2_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithHeapInternalsAndContext::construct_test_with_heap_internals(
+            this as *mut TestWithHeapInternalsAndContext,
+        );
+        *(this as *mut *const rt::Table) = rt::table!(JS_WEAK_REFS_TEST_TEST_WEAK_CELL_NULLIFY2_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::destroy(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
+        TestWithHeapInternalsAndContext::destroy_test_with_heap_internals(this as *mut TestWithHeapInternalsAndContext);
     }
 }
 
@@ -1086,22 +1061,26 @@ pub static JS_WEAK_REFS_TEST_TEST_WEAK_CELL_NULLIFY2_TEST_VTABLE: rt::Const<(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSWeakRefsTestTestJSFinalizationRegistryPopClearedCellHoldings1Test {
-    pub base: WithContextMixinVtable<
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
-    >,
+    pub base: TestWithHeapInternalsAndContext,
 }
 
 impl JSWeakRefsTestTestJSFinalizationRegistryPopClearedCellHoldings1Test {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(
-            manual_gc_scope = ManualGCScope::construct(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithCppHeap,
+            manual_gc_scope = ManualGCScope::construct(WithIsolateScopeMixin::<
+                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             >::i_isolate(
-                this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>
+                this as *const WithIsolateScopeMixin<
+                    WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+                >
             ))
         );
-        let isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithCppHeap>::i_isolate(
-            this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
+        let isolate = WithIsolateScopeMixin::<
+            WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+        >::i_isolate(
+            this as *const WithIsolateScopeMixin<
+                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+            >,
         );
         let factory = Isolate::factory(isolate);
         let _outer_scope = rt::scoped(HandleScope::new(isolate));
@@ -1113,7 +1092,7 @@ impl JSWeakRefsTestTestJSFinalizationRegistryPopClearedCellHoldings1Test {
             NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper,
         ));
         let undefined = DirectHandle::<Object>::from_direct_handle_undefined_read_only(direct_handle_tagged::<
-            TaggedUndefinedReadOnly,
+            TaggedReadOnly<ReadOnly<Undefined>, Tagged<Undefined>>,
             ReadOnly<Undefined>,
         >(
             ReadOnlyRoots::from_isolate(isolate).undefined_value(),
@@ -1150,7 +1129,7 @@ impl JSWeakRefsTestTestJSFinalizationRegistryPopClearedCellHoldings1Test {
             c"finalization_registry->NeedsCleanup()"
         );
         let cleared1 = pop_cleared_cell_holdings(finalization_registry, isolate);
-        let _cmp = cmp_eq_impl_object(cleared1, holdings3.deref_object());
+        let _cmp = cmp_eq_impl_object_object(cleared1, holdings3.deref_object());
         rt::check!(_cmp, v8_fatal, c"cleared1 == *holdings3");
         check!(
             is_undefined(WeakCell::prev(weak_cell3.arrow().arrow().arrow()).base),
@@ -1165,7 +1144,7 @@ impl JSWeakRefsTestTestJSFinalizationRegistryPopClearedCellHoldings1Test {
             c"finalization_registry->NeedsCleanup()"
         );
         let cleared2 = pop_cleared_cell_holdings(finalization_registry, isolate);
-        let _cmp = cmp_eq_impl_object(cleared2, holdings2.deref_object());
+        let _cmp = cmp_eq_impl_object_object(cleared2, holdings2.deref_object());
         rt::check!(_cmp, v8_fatal, c"cleared2 == *holdings2");
         check!(
             is_undefined(WeakCell::prev(weak_cell2.arrow().arrow().arrow()).base),
@@ -1185,7 +1164,7 @@ impl JSWeakRefsTestTestJSFinalizationRegistryPopClearedCellHoldings1Test {
             c"finalization_registry->NeedsCleanup()"
         );
         let cleared3 = pop_cleared_cell_holdings(finalization_registry, isolate);
-        let _cmp = cmp_eq_impl_object(cleared3, holdings1.deref_object());
+        let _cmp = cmp_eq_impl_object_object(cleared3, holdings1.deref_object());
         rt::check!(_cmp, v8_fatal, c"cleared3 == *holdings1");
         check!(
             is_undefined(WeakCell::prev(weak_cell1.arrow().arrow().arrow()).base),
@@ -1216,36 +1195,23 @@ pub static JS_WEAK_REFS_TEST_TEST_JS_FINALIZATION_REGISTRY_POP_CLEARED_CELL_HOLD
 
 pub unsafe fn start_js_weak_refs_test_test_js_finalization_registry_pop_cleared_cell_holdings1_test_test_info() {
     *JS_WEAK_REFS_TEST_TEST_JS_FINALIZATION_REGISTRY_POP_CLEARED_CELL_HOLDINGS1_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrJSWeakRefsTestTestJSFinalizationRegistryPopClearedCellHoldings1Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"JSWeakRefsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(t.live(), c"TestJSFinalizationRegistryPopClearedCellHoldings1".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::construct(t_2.p(), {
-                <basic_string<i8>>::construct_with_s(t_3.p(), c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 401);
-            t_2.live()
-        }, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_set_up_case_or_suite(c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), 401), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_tear_down_case_or_suite(c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), 401), UniquePtrJSWeakRefsTestTestJSFinalizationRegistryPopClearedCellHoldings1Test::release({
-            *t_4.p() = make_unique::<TestFactoryImplVtable<JSWeakRefsTestTestJSFinalizationRegistryPopClearedCellHoldings1Test>>(TestFactoryImplVtable::<JSWeakRefsTestTestJSFinalizationRegistryPopClearedCellHoldings1Test>::new_js_weak_refs_test_test_js_finalization_registry_pop_cleared_cell_holdings1_test());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"JSWeakRefsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TestJSFinalizationRegistryPopClearedCellHoldings1".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 401)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), 401), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), 401), UniquePtrJSWeakRefsTestTestJSFinalizationRegistryPopClearedCellHoldings1Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<JSWeakRefsTestTestJSFinalizationRegistryPopClearedCellHoldings1Test>, UniquePtrJSWeakRefsTestTestJSFinalizationRegistryPopClearedCellHoldings1Test>(TestFactoryImpl::<JSWeakRefsTestTestJSFinalizationRegistryPopClearedCellHoldings1Test>::new_js_weak_refs_test_test_js_finalization_registry_pop_cleared_cell_holdings1_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl JSWeakRefsTestTestJSFinalizationRegistryPopClearedCellHoldings1Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::construct(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
+        TestWithHeapInternalsAndContext::construct_test_with_heap_internals(
+            this as *mut TestWithHeapInternalsAndContext,
+        );
         *(this as *mut *const rt::Table) =
-            &raw const JS_WEAK_REFS_TEST_TEST_JS_FINALIZATION_REGISTRY_POP_CLEARED_CELL_HOLDINGS1_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(JS_WEAK_REFS_TEST_TEST_JS_FINALIZATION_REGISTRY_POP_CLEARED_CELL_HOLDINGS1_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::destroy(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
+        TestWithHeapInternalsAndContext::destroy_test_with_heap_internals(this as *mut TestWithHeapInternalsAndContext);
     }
 }
 
@@ -1283,9 +1249,7 @@ pub static JS_WEAK_REFS_TEST_TEST_JS_FINALIZATION_REGISTRY_POP_CLEARED_CELL_HOLD
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSWeakRefsTestTestJSFinalizationRegistryPopClearedCellHoldings2Test {
-    pub base: WithContextMixinVtable<
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
-    >,
+    pub base: TestWithHeapInternalsAndContext,
 }
 
 impl JSWeakRefsTestTestJSFinalizationRegistryPopClearedCellHoldings2Test {
@@ -1293,14 +1257,20 @@ impl JSWeakRefsTestTestJSFinalizationRegistryPopClearedCellHoldings2Test {
         // Test that when all WeakCells for a key are popped, the key is removed from
         // the key map.
         rt::object!(
-            manual_gc_scope = ManualGCScope::construct(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithCppHeap,
+            manual_gc_scope = ManualGCScope::construct(WithIsolateScopeMixin::<
+                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             >::i_isolate(
-                this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>
+                this as *const WithIsolateScopeMixin<
+                    WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+                >
             ))
         );
-        let isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithCppHeap>::i_isolate(
-            this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
+        let isolate = WithIsolateScopeMixin::<
+            WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+        >::i_isolate(
+            this as *const WithIsolateScopeMixin<
+                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+            >,
         );
         let factory = Isolate::factory(isolate);
         let _outer_scope = rt::scoped(HandleScope::new(isolate));
@@ -1356,7 +1326,7 @@ impl JSWeakRefsTestTestJSFinalizationRegistryPopClearedCellHoldings2Test {
             ),
         );
         let cleared1 = pop_cleared_cell_holdings(finalization_registry, isolate);
-        let _cmp = cmp_eq_impl_object(cleared1, holdings2.deref_object());
+        let _cmp = cmp_eq_impl_object_object(cleared1, holdings2.deref_object());
         rt::check!(_cmp, v8_fatal, c"cleared1 == *holdings2");
         let key_map = cast::<TaggedObject, Tagged<SimpleNumberDictionary>, SimpleNumberDictionary, Object>(
             JSFinalizationRegistry::key_map(finalization_registry.arrow().arrow().arrow()),
@@ -1369,7 +1339,7 @@ impl JSWeakRefsTestTestJSFinalizationRegistryPopClearedCellHoldings2Test {
             rt::va!(rt::word_of::<Tagged<WeakCell>>(weak_cell1.deref())),
         );
         let cleared2 = pop_cleared_cell_holdings(finalization_registry, isolate);
-        let _cmp = cmp_eq_impl_object(cleared2, holdings1.deref_object());
+        let _cmp = cmp_eq_impl_object_object(cleared2, holdings1.deref_object());
         rt::check!(_cmp, v8_fatal, c"cleared2 == *holdings1");
         let key_map = cast::<TaggedObject, Tagged<SimpleNumberDictionary>, SimpleNumberDictionary, Object>(
             JSFinalizationRegistry::key_map(finalization_registry.arrow().arrow().arrow()),
@@ -1390,36 +1360,23 @@ pub static JS_WEAK_REFS_TEST_TEST_JS_FINALIZATION_REGISTRY_POP_CLEARED_CELL_HOLD
 
 pub unsafe fn start_js_weak_refs_test_test_js_finalization_registry_pop_cleared_cell_holdings2_test_test_info() {
     *JS_WEAK_REFS_TEST_TEST_JS_FINALIZATION_REGISTRY_POP_CLEARED_CELL_HOLDINGS2_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrJSWeakRefsTestTestJSFinalizationRegistryPopClearedCellHoldings2Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"JSWeakRefsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(t.live(), c"TestJSFinalizationRegistryPopClearedCellHoldings2".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::construct(t_2.p(), {
-                <basic_string<i8>>::construct_with_s(t_3.p(), c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 459);
-            t_2.live()
-        }, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_set_up_case_or_suite(c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), 459), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_tear_down_case_or_suite(c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), 459), UniquePtrJSWeakRefsTestTestJSFinalizationRegistryPopClearedCellHoldings2Test::release({
-            *t_4.p() = make_unique::<TestFactoryImplVtable<JSWeakRefsTestTestJSFinalizationRegistryPopClearedCellHoldings2Test>>(TestFactoryImplVtable::<JSWeakRefsTestTestJSFinalizationRegistryPopClearedCellHoldings2Test>::new_js_weak_refs_test_test_js_finalization_registry_pop_cleared_cell_holdings2_test());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"JSWeakRefsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TestJSFinalizationRegistryPopClearedCellHoldings2".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 459)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), 459), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), 459), UniquePtrJSWeakRefsTestTestJSFinalizationRegistryPopClearedCellHoldings2Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<JSWeakRefsTestTestJSFinalizationRegistryPopClearedCellHoldings2Test>, UniquePtrJSWeakRefsTestTestJSFinalizationRegistryPopClearedCellHoldings2Test>(TestFactoryImpl::<JSWeakRefsTestTestJSFinalizationRegistryPopClearedCellHoldings2Test>::new_js_weak_refs_test_test_js_finalization_registry_pop_cleared_cell_holdings2_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl JSWeakRefsTestTestJSFinalizationRegistryPopClearedCellHoldings2Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::construct(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
+        TestWithHeapInternalsAndContext::construct_test_with_heap_internals(
+            this as *mut TestWithHeapInternalsAndContext,
+        );
         *(this as *mut *const rt::Table) =
-            &raw const JS_WEAK_REFS_TEST_TEST_JS_FINALIZATION_REGISTRY_POP_CLEARED_CELL_HOLDINGS2_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(JS_WEAK_REFS_TEST_TEST_JS_FINALIZATION_REGISTRY_POP_CLEARED_CELL_HOLDINGS2_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::destroy(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
+        TestWithHeapInternalsAndContext::destroy_test_with_heap_internals(this as *mut TestWithHeapInternalsAndContext);
     }
 }
 
@@ -1457,15 +1414,17 @@ pub static JS_WEAK_REFS_TEST_TEST_JS_FINALIZATION_REGISTRY_POP_CLEARED_CELL_HOLD
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSWeakRefsTestTestUnregisterActiveCellsTest {
-    pub base: WithContextMixinVtable<
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
-    >,
+    pub base: TestWithHeapInternalsAndContext,
 }
 
 impl JSWeakRefsTestTestUnregisterActiveCellsTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithCppHeap>::i_isolate(
-            this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
+        let isolate = WithIsolateScopeMixin::<
+            WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+        >::i_isolate(
+            this as *const WithIsolateScopeMixin<
+                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+            >,
         );
         let _outer_scope = rt::scoped(HandleScope::new(isolate));
         let finalization_registry = construct_js_finalization_registry(isolate);
@@ -1478,7 +1437,7 @@ impl JSWeakRefsTestTestUnregisterActiveCellsTest {
         let token1 = create_key(c"token1".as_ptr(), isolate);
         let token2 = create_key(c"token2".as_ptr(), isolate);
         let undefined = DirectHandle::<Object>::from_direct_handle_undefined_read_only(direct_handle_tagged::<
-            TaggedUndefinedReadOnly,
+            TaggedReadOnly<ReadOnly<Undefined>, Tagged<Undefined>>,
             ReadOnly<Undefined>,
         >(
             ReadOnlyRoots::from_isolate(isolate).undefined_value(),
@@ -1608,35 +1567,22 @@ pub static JS_WEAK_REFS_TEST_TEST_UNREGISTER_ACTIVE_CELLS_TEST_TEST_INFO: rt::La
 
 pub unsafe fn start_js_weak_refs_test_test_unregister_active_cells_test_test_info() {
     *JS_WEAK_REFS_TEST_TEST_UNREGISTER_ACTIVE_CELLS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrJSWeakRefsTestTestUnregisterActiveCellsTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"JSWeakRefsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(t.live(), c"TestUnregisterActiveCells".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::construct(t_2.p(), {
-                <basic_string<i8>>::construct_with_s(t_3.p(), c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 514);
-            t_2.live()
-        }, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_set_up_case_or_suite(c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), 514), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_tear_down_case_or_suite(c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), 514), UniquePtrJSWeakRefsTestTestUnregisterActiveCellsTest::release({
-            *t_4.p() = make_unique::<TestFactoryImplVtable<JSWeakRefsTestTestUnregisterActiveCellsTest>>(TestFactoryImplVtable::<JSWeakRefsTestTestUnregisterActiveCellsTest>::new_js_weak_refs_test_test_unregister_active_cells_test());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"JSWeakRefsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TestUnregisterActiveCells".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 514)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), 514), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), 514), UniquePtrJSWeakRefsTestTestUnregisterActiveCellsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<JSWeakRefsTestTestUnregisterActiveCellsTest>, UniquePtrJSWeakRefsTestTestUnregisterActiveCellsTest>(TestFactoryImpl::<JSWeakRefsTestTestUnregisterActiveCellsTest>::new_js_weak_refs_test_test_unregister_active_cells_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl JSWeakRefsTestTestUnregisterActiveCellsTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::construct(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
-        *(this as *mut *const rt::Table) =
-            &raw const JS_WEAK_REFS_TEST_TEST_UNREGISTER_ACTIVE_CELLS_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithHeapInternalsAndContext::construct_test_with_heap_internals(
+            this as *mut TestWithHeapInternalsAndContext,
+        );
+        *(this as *mut *const rt::Table) = rt::table!(JS_WEAK_REFS_TEST_TEST_UNREGISTER_ACTIVE_CELLS_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::destroy(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
+        TestWithHeapInternalsAndContext::destroy_test_with_heap_internals(this as *mut TestWithHeapInternalsAndContext);
     }
 }
 
@@ -1672,22 +1618,26 @@ pub static JS_WEAK_REFS_TEST_TEST_UNREGISTER_ACTIVE_CELLS_TEST_VTABLE: rt::Const
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSWeakRefsTestTestUnregisterActiveAndClearedCellsTest {
-    pub base: WithContextMixinVtable<
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
-    >,
+    pub base: TestWithHeapInternalsAndContext,
 }
 
 impl JSWeakRefsTestTestUnregisterActiveAndClearedCellsTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(
-            manual_gc_scope = ManualGCScope::construct(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithCppHeap,
+            manual_gc_scope = ManualGCScope::construct(WithIsolateScopeMixin::<
+                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             >::i_isolate(
-                this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>
+                this as *const WithIsolateScopeMixin<
+                    WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+                >
             ))
         );
-        let isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithCppHeap>::i_isolate(
-            this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
+        let isolate = WithIsolateScopeMixin::<
+            WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+        >::i_isolate(
+            this as *const WithIsolateScopeMixin<
+                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+            >,
         );
         let _outer_scope = rt::scoped(HandleScope::new(isolate));
         let finalization_registry = construct_js_finalization_registry(isolate);
@@ -1700,7 +1650,7 @@ impl JSWeakRefsTestTestUnregisterActiveAndClearedCellsTest {
         let token1 = create_key(c"token1".as_ptr(), isolate);
         let token2 = create_key(c"token2".as_ptr(), isolate);
         let undefined = DirectHandle::<Object>::from_direct_handle_undefined_read_only(direct_handle_tagged::<
-            TaggedUndefinedReadOnly,
+            TaggedReadOnly<ReadOnly<Undefined>, Tagged<Undefined>>,
             ReadOnly<Undefined>,
         >(
             ReadOnlyRoots::from_isolate(isolate).undefined_value(),
@@ -1831,36 +1781,56 @@ pub static JS_WEAK_REFS_TEST_TEST_UNREGISTER_ACTIVE_AND_CLEARED_CELLS_TEST_TEST_
 
 pub unsafe fn start_js_weak_refs_test_test_unregister_active_and_cleared_cells_test_test_info() {
     *JS_WEAK_REFS_TEST_TEST_UNREGISTER_ACTIVE_AND_CLEARED_CELLS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrJSWeakRefsTestTestUnregisterActiveAndClearedCellsTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"JSWeakRefsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(t.live(), c"TestUnregisterActiveAndClearedCells".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::construct(t_2.p(), {
-                <basic_string<i8>>::construct_with_s(t_3.p(), c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 564);
-            t_2.live()
-        }, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_set_up_case_or_suite(c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), 564), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_tear_down_case_or_suite(c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), 564), UniquePtrJSWeakRefsTestTestUnregisterActiveAndClearedCellsTest::release({
-            *t_4.p() = make_unique::<TestFactoryImplVtable<JSWeakRefsTestTestUnregisterActiveAndClearedCellsTest>>(TestFactoryImplVtable::<JSWeakRefsTestTestUnregisterActiveAndClearedCellsTest>::new_js_weak_refs_test_test_unregister_active_and_cleared_cells_test());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        make_and_register_test_info(
+            &mut rt::scoped(string::with_s(c"JSWeakRefsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            c"TestUnregisterActiveAndClearedCells".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                564,
+            ))
+            .0,
+            get_type_id_test_with_heap_internals_and_context(),
+            SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(
+                c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(),
+                564,
+            ),
+            SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(
+                c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(),
+                564,
+            ),
+            UniquePtrJSWeakRefsTestTestUnregisterActiveAndClearedCellsTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<JSWeakRefsTestTestUnregisterActiveAndClearedCellsTest>,
+                    UniquePtrJSWeakRefsTestTestUnregisterActiveAndClearedCellsTest,
+                >(TestFactoryImpl::<
+                    JSWeakRefsTestTestUnregisterActiveAndClearedCellsTest,
+                >::new_js_weak_refs_test_test_unregister_active_and_cleared_cells_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl JSWeakRefsTestTestUnregisterActiveAndClearedCellsTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::construct(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
+        TestWithHeapInternalsAndContext::construct_test_with_heap_internals(
+            this as *mut TestWithHeapInternalsAndContext,
+        );
         *(this as *mut *const rt::Table) =
-            &raw const JS_WEAK_REFS_TEST_TEST_UNREGISTER_ACTIVE_AND_CLEARED_CELLS_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(JS_WEAK_REFS_TEST_TEST_UNREGISTER_ACTIVE_AND_CLEARED_CELLS_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::destroy(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
+        TestWithHeapInternalsAndContext::destroy_test_with_heap_internals(this as *mut TestWithHeapInternalsAndContext);
     }
 }
 
@@ -1897,15 +1867,17 @@ pub static JS_WEAK_REFS_TEST_TEST_UNREGISTER_ACTIVE_AND_CLEARED_CELLS_TEST_VTABL
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSWeakRefsTestTestWeakCellUnregisterTwiceTest {
-    pub base: WithContextMixinVtable<
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
-    >,
+    pub base: TestWithHeapInternalsAndContext,
 }
 
 impl JSWeakRefsTestTestWeakCellUnregisterTwiceTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithCppHeap>::i_isolate(
-            this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
+        let isolate = WithIsolateScopeMixin::<
+            WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+        >::i_isolate(
+            this as *const WithIsolateScopeMixin<
+                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+            >,
         );
         let _outer_scope = rt::scoped(HandleScope::new(isolate));
         let finalization_registry = construct_js_finalization_registry(isolate);
@@ -1917,7 +1889,7 @@ impl JSWeakRefsTestTestWeakCellUnregisterTwiceTest {
         ));
         let token1 = create_key(c"token1".as_ptr(), isolate);
         let undefined = DirectHandle::<Object>::from_direct_handle_undefined_read_only(direct_handle_tagged::<
-            TaggedUndefinedReadOnly,
+            TaggedReadOnly<ReadOnly<Undefined>, Tagged<Undefined>>,
             ReadOnly<Undefined>,
         >(
             ReadOnlyRoots::from_isolate(isolate).undefined_value(),
@@ -2026,35 +1998,22 @@ pub static JS_WEAK_REFS_TEST_TEST_WEAK_CELL_UNREGISTER_TWICE_TEST_TEST_INFO: rt:
 
 pub unsafe fn start_js_weak_refs_test_test_weak_cell_unregister_twice_test_test_info() {
     *JS_WEAK_REFS_TEST_TEST_WEAK_CELL_UNREGISTER_TWICE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrJSWeakRefsTestTestWeakCellUnregisterTwiceTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"JSWeakRefsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(t.live(), c"TestWeakCellUnregisterTwice".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::construct(t_2.p(), {
-                <basic_string<i8>>::construct_with_s(t_3.p(), c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 618);
-            t_2.live()
-        }, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_set_up_case_or_suite(c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), 618), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_tear_down_case_or_suite(c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), 618), UniquePtrJSWeakRefsTestTestWeakCellUnregisterTwiceTest::release({
-            *t_4.p() = make_unique::<TestFactoryImplVtable<JSWeakRefsTestTestWeakCellUnregisterTwiceTest>>(TestFactoryImplVtable::<JSWeakRefsTestTestWeakCellUnregisterTwiceTest>::new_js_weak_refs_test_test_weak_cell_unregister_twice_test());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"JSWeakRefsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TestWeakCellUnregisterTwice".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 618)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), 618), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), 618), UniquePtrJSWeakRefsTestTestWeakCellUnregisterTwiceTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<JSWeakRefsTestTestWeakCellUnregisterTwiceTest>, UniquePtrJSWeakRefsTestTestWeakCellUnregisterTwiceTest>(TestFactoryImpl::<JSWeakRefsTestTestWeakCellUnregisterTwiceTest>::new_js_weak_refs_test_test_weak_cell_unregister_twice_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl JSWeakRefsTestTestWeakCellUnregisterTwiceTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::construct(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
-        *(this as *mut *const rt::Table) =
-            &raw const JS_WEAK_REFS_TEST_TEST_WEAK_CELL_UNREGISTER_TWICE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithHeapInternalsAndContext::construct_test_with_heap_internals(
+            this as *mut TestWithHeapInternalsAndContext,
+        );
+        *(this as *mut *const rt::Table) = rt::table!(JS_WEAK_REFS_TEST_TEST_WEAK_CELL_UNREGISTER_TWICE_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::destroy(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
+        TestWithHeapInternalsAndContext::destroy_test_with_heap_internals(this as *mut TestWithHeapInternalsAndContext);
     }
 }
 
@@ -2090,22 +2049,26 @@ pub static JS_WEAK_REFS_TEST_TEST_WEAK_CELL_UNREGISTER_TWICE_TEST_VTABLE: rt::Co
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSWeakRefsTestTestWeakCellUnregisterPoppedTest {
-    pub base: WithContextMixinVtable<
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
-    >,
+    pub base: TestWithHeapInternalsAndContext,
 }
 
 impl JSWeakRefsTestTestWeakCellUnregisterPoppedTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(
-            manual_gc_scope = ManualGCScope::construct(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithCppHeap,
+            manual_gc_scope = ManualGCScope::construct(WithIsolateScopeMixin::<
+                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             >::i_isolate(
-                this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>
+                this as *const WithIsolateScopeMixin<
+                    WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+                >
             ))
         );
-        let isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithCppHeap>::i_isolate(
-            this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
+        let isolate = WithIsolateScopeMixin::<
+            WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+        >::i_isolate(
+            this as *const WithIsolateScopeMixin<
+                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+            >,
         );
         let factory = Isolate::factory(isolate);
         let _outer_scope = rt::scoped(HandleScope::new(isolate));
@@ -2136,7 +2099,7 @@ impl JSWeakRefsTestTestWeakCellUnregisterPoppedTest {
             c"finalization_registry->NeedsCleanup()"
         );
         let cleared1 = pop_cleared_cell_holdings(finalization_registry, isolate);
-        let _cmp = cmp_eq_impl_object(cleared1, holdings1.deref_object());
+        let _cmp = cmp_eq_impl_object_object(cleared1, holdings1.deref_object());
         rt::check!(_cmp, v8_fatal, c"cleared1 == *holdings1");
         verify_weak_cell_chain(
             isolate,
@@ -2203,35 +2166,22 @@ pub static JS_WEAK_REFS_TEST_TEST_WEAK_CELL_UNREGISTER_POPPED_TEST_TEST_INFO: rt
 
 pub unsafe fn start_js_weak_refs_test_test_weak_cell_unregister_popped_test_test_info() {
     *JS_WEAK_REFS_TEST_TEST_WEAK_CELL_UNREGISTER_POPPED_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrJSWeakRefsTestTestWeakCellUnregisterPoppedTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"JSWeakRefsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(t.live(), c"TestWeakCellUnregisterPopped".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::construct(t_2.p(), {
-                <basic_string<i8>>::construct_with_s(t_3.p(), c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 663);
-            t_2.live()
-        }, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_set_up_case_or_suite(c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), 663), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_tear_down_case_or_suite(c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), 663), UniquePtrJSWeakRefsTestTestWeakCellUnregisterPoppedTest::release({
-            *t_4.p() = make_unique::<TestFactoryImplVtable<JSWeakRefsTestTestWeakCellUnregisterPoppedTest>>(TestFactoryImplVtable::<JSWeakRefsTestTestWeakCellUnregisterPoppedTest>::new_js_weak_refs_test_test_weak_cell_unregister_popped_test());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"JSWeakRefsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TestWeakCellUnregisterPopped".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 663)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), 663), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), 663), UniquePtrJSWeakRefsTestTestWeakCellUnregisterPoppedTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<JSWeakRefsTestTestWeakCellUnregisterPoppedTest>, UniquePtrJSWeakRefsTestTestWeakCellUnregisterPoppedTest>(TestFactoryImpl::<JSWeakRefsTestTestWeakCellUnregisterPoppedTest>::new_js_weak_refs_test_test_weak_cell_unregister_popped_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl JSWeakRefsTestTestWeakCellUnregisterPoppedTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::construct(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
-        *(this as *mut *const rt::Table) =
-            &raw const JS_WEAK_REFS_TEST_TEST_WEAK_CELL_UNREGISTER_POPPED_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithHeapInternalsAndContext::construct_test_with_heap_internals(
+            this as *mut TestWithHeapInternalsAndContext,
+        );
+        *(this as *mut *const rt::Table) = rt::table!(JS_WEAK_REFS_TEST_TEST_WEAK_CELL_UNREGISTER_POPPED_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::destroy(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
+        TestWithHeapInternalsAndContext::destroy_test_with_heap_internals(this as *mut TestWithHeapInternalsAndContext);
     }
 }
 
@@ -2267,15 +2217,17 @@ pub static JS_WEAK_REFS_TEST_TEST_WEAK_CELL_UNREGISTER_POPPED_TEST_VTABLE: rt::C
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSWeakRefsTestTestWeakCellUnregisterNonexistentKeyTest {
-    pub base: WithContextMixinVtable<
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
-    >,
+    pub base: TestWithHeapInternalsAndContext,
 }
 
 impl JSWeakRefsTestTestWeakCellUnregisterNonexistentKeyTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithCppHeap>::i_isolate(
-            this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
+        let isolate = WithIsolateScopeMixin::<
+            WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+        >::i_isolate(
+            this as *const WithIsolateScopeMixin<
+                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+            >,
         );
         let _outer_scope = rt::scoped(HandleScope::new(isolate));
         let finalization_registry = construct_js_finalization_registry(isolate);
@@ -2293,36 +2245,23 @@ pub static JS_WEAK_REFS_TEST_TEST_WEAK_CELL_UNREGISTER_NONEXISTENT_KEY_TEST_TEST
 
 pub unsafe fn start_js_weak_refs_test_test_weak_cell_unregister_nonexistent_key_test_test_info() {
     *JS_WEAK_REFS_TEST_TEST_WEAK_CELL_UNREGISTER_NONEXISTENT_KEY_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrJSWeakRefsTestTestWeakCellUnregisterNonexistentKeyTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"JSWeakRefsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(t.live(), c"TestWeakCellUnregisterNonexistentKey".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::construct(t_2.p(), {
-                <basic_string<i8>>::construct_with_s(t_3.p(), c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 704);
-            t_2.live()
-        }, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_set_up_case_or_suite(c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), 704), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_tear_down_case_or_suite(c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), 704), UniquePtrJSWeakRefsTestTestWeakCellUnregisterNonexistentKeyTest::release({
-            *t_4.p() = make_unique::<TestFactoryImplVtable<JSWeakRefsTestTestWeakCellUnregisterNonexistentKeyTest>>(TestFactoryImplVtable::<JSWeakRefsTestTestWeakCellUnregisterNonexistentKeyTest>::new_js_weak_refs_test_test_weak_cell_unregister_nonexistent_key_test());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"JSWeakRefsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TestWeakCellUnregisterNonexistentKey".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 704)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), 704), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), 704), UniquePtrJSWeakRefsTestTestWeakCellUnregisterNonexistentKeyTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<JSWeakRefsTestTestWeakCellUnregisterNonexistentKeyTest>, UniquePtrJSWeakRefsTestTestWeakCellUnregisterNonexistentKeyTest>(TestFactoryImpl::<JSWeakRefsTestTestWeakCellUnregisterNonexistentKeyTest>::new_js_weak_refs_test_test_weak_cell_unregister_nonexistent_key_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl JSWeakRefsTestTestWeakCellUnregisterNonexistentKeyTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::construct(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
+        TestWithHeapInternalsAndContext::construct_test_with_heap_internals(
+            this as *mut TestWithHeapInternalsAndContext,
+        );
         *(this as *mut *const rt::Table) =
-            &raw const JS_WEAK_REFS_TEST_TEST_WEAK_CELL_UNREGISTER_NONEXISTENT_KEY_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(JS_WEAK_REFS_TEST_TEST_WEAK_CELL_UNREGISTER_NONEXISTENT_KEY_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::destroy(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
+        TestWithHeapInternalsAndContext::destroy_test_with_heap_internals(this as *mut TestWithHeapInternalsAndContext);
     }
 }
 
@@ -2359,17 +2298,23 @@ pub static JS_WEAK_REFS_TEST_TEST_WEAK_CELL_UNREGISTER_NONEXISTENT_KEY_TEST_VTAB
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSWeakRefsTestTestJSWeakRefTest {
-    pub base: WithContextMixinVtable<
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
-    >,
+    pub base: TestWithHeapInternalsAndContext,
 }
 
 impl JSWeakRefsTestTestJSWeakRefTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithCppHeap>::i_isolate(
-            this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
+        let isolate = WithIsolateScopeMixin::<
+            WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+        >::i_isolate(
+            this as *const WithIsolateScopeMixin<
+                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+            >,
         );
-        rt::object!(no_stack_scanning = DisableConservativeStackScanningScopeForTesting::construct(WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::heap(this as *const WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin)));
+        rt::object!(
+            no_stack_scanning = DisableConservativeStackScanningScopeForTesting::construct(
+                TestWithHeapInternals::heap(this as *const TestWithHeapInternals)
+            )
+        );
         let _outer_scope = rt::scoped(HandleScope::new(isolate));
         let weak_ref: Handle<JSWeakRef> = {
             rt::scoped!(HandleScope, inner_scope = HandleScope::new(isolate));
@@ -2382,7 +2327,7 @@ impl JSWeakRefsTestTestJSWeakRefTest {
             // This doesn't add the target into the keep_during_job set.
             let inner_weak_ref =
                 construct_js_weak_ref(DirectHandle::<JSReceiver>::from_handle_js_object(js_object), isolate);
-            WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::invoke_major_gc(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
+            TestWithHeapInternals::invoke_major_gc(this as *mut TestWithHeapInternals);
             check!(
                 !is_undefined(JSWeakRef::target(inner_weak_ref.arrow().arrow()).base),
                 c"!IsUndefined(inner_weak_ref->target())"
@@ -2390,7 +2335,7 @@ impl JSWeakRefsTestTestJSWeakRefTest {
             HandleScope::close_and_escape::<JSWeakRef>(&raw mut inner_scope, inner_weak_ref)
         };
         check!(!is_undefined(JSWeakRef::target(weak_ref.arrow().arrow()).base), c"!IsUndefined(weak_ref->target())");
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::invoke_major_gc(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
+        TestWithHeapInternals::invoke_major_gc(this as *mut TestWithHeapInternals);
         check!(is_undefined(JSWeakRef::target(weak_ref.arrow().arrow()).base), c"IsUndefined(weak_ref->target())");
     }
 }
@@ -2399,35 +2344,54 @@ pub static JS_WEAK_REFS_TEST_TEST_JS_WEAK_REF_TEST_TEST_INFO: rt::Late<*mut Test
 
 pub unsafe fn start_js_weak_refs_test_test_js_weak_ref_test_test_info() {
     *JS_WEAK_REFS_TEST_TEST_JS_WEAK_REF_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrJSWeakRefsTestTestJSWeakRefTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"JSWeakRefsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(t.live(), c"TestJSWeakRef".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::construct(t_2.p(), {
-                <basic_string<i8>>::construct_with_s(t_3.p(), c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 714);
-            t_2.live()
-        }, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_set_up_case_or_suite(c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), 714), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_tear_down_case_or_suite(c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), 714), UniquePtrJSWeakRefsTestTestJSWeakRefTest::release({
-            *t_4.p() = make_unique::<TestFactoryImplVtable<JSWeakRefsTestTestJSWeakRefTest>>(TestFactoryImplVtable::<JSWeakRefsTestTestJSWeakRefTest>::new_js_weak_refs_test_test_js_weak_ref_test());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        make_and_register_test_info(
+            &mut rt::scoped(string::with_s(c"JSWeakRefsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            c"TestJSWeakRef".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                714,
+            ))
+            .0,
+            get_type_id_test_with_heap_internals_and_context(),
+            SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(
+                c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(),
+                714,
+            ),
+            SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(
+                c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(),
+                714,
+            ),
+            UniquePtrJSWeakRefsTestTestJSWeakRefTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<JSWeakRefsTestTestJSWeakRefTest>,
+                    UniquePtrJSWeakRefsTestTestJSWeakRefTest,
+                >(
+                    TestFactoryImpl::<JSWeakRefsTestTestJSWeakRefTest>::new_js_weak_refs_test_test_js_weak_ref_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl JSWeakRefsTestTestJSWeakRefTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::construct(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
-        *(this as *mut *const rt::Table) =
-            &raw const JS_WEAK_REFS_TEST_TEST_JS_WEAK_REF_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithHeapInternalsAndContext::construct_test_with_heap_internals(
+            this as *mut TestWithHeapInternalsAndContext,
+        );
+        *(this as *mut *const rt::Table) = rt::table!(JS_WEAK_REFS_TEST_TEST_JS_WEAK_REF_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::destroy(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
+        TestWithHeapInternalsAndContext::destroy_test_with_heap_internals(this as *mut TestWithHeapInternalsAndContext);
     }
 }
 
@@ -2463,9 +2427,7 @@ pub static JS_WEAK_REFS_TEST_TEST_JS_WEAK_REF_TEST_VTABLE: rt::Const<(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSWeakRefsTestTestJSWeakRefMinorGCTest {
-    pub base: WithContextMixinVtable<
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
-    >,
+    pub base: TestWithHeapInternalsAndContext,
 }
 
 impl JSWeakRefsTestTestJSWeakRefMinorGCTest {
@@ -2474,22 +2436,32 @@ impl JSWeakRefsTestTestJSWeakRefMinorGCTest {
         // can handle them. If scavenger chaos mode is enabled, object may randomly
         // move to the old generation, which will make the test fail.
         if FlagValues::SINGLE_GENERATION.to_bool()
-            || !(*V8_FLAGS.p()).handle_weak_ref_weakly_in_minor_gc.to_bool()
-            || (*V8_FLAGS.p()).scavenger_chaos_mode.to_bool()
+            || !V8_FLAGS.handle_weak_ref_weakly_in_minor_gc.to_bool()
+            || V8_FLAGS.scavenger_chaos_mode.to_bool()
         {
             return;
         }
         rt::object!(
-            manual_gc_scope = ManualGCScope::construct(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithCppHeap,
+            manual_gc_scope = ManualGCScope::construct(WithIsolateScopeMixin::<
+                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             >::i_isolate(
-                this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>
+                this as *const WithIsolateScopeMixin<
+                    WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+                >
             ))
         );
-        let isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithCppHeap>::i_isolate(
-            this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
+        let isolate = WithIsolateScopeMixin::<
+            WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+        >::i_isolate(
+            this as *const WithIsolateScopeMixin<
+                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+            >,
         );
-        rt::object!(no_stack_scanning = DisableConservativeStackScanningScopeForTesting::construct(WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::heap(this as *const WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin)));
+        rt::object!(
+            no_stack_scanning = DisableConservativeStackScanningScopeForTesting::construct(
+                TestWithHeapInternals::heap(this as *const TestWithHeapInternals)
+            )
+        );
         let _outer_scope = rt::scoped(HandleScope::new(isolate));
         let weak_ref: Handle<JSWeakRef> = {
             rt::scoped!(HandleScope, inner_scope = HandleScope::new(isolate));
@@ -2502,7 +2474,7 @@ impl JSWeakRefsTestTestJSWeakRefMinorGCTest {
             // This doesn't add the target into the keep_during_job set.
             let inner_weak_ref =
                 construct_js_weak_ref(DirectHandle::<JSReceiver>::from_handle_js_object(js_object), isolate);
-            WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::invoke_minor_gc(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
+            TestWithHeapInternals::invoke_minor_gc(this as *mut TestWithHeapInternals);
             check!(
                 !is_undefined(JSWeakRef::target(inner_weak_ref.arrow().arrow()).base),
                 c"!IsUndefined(inner_weak_ref->target())"
@@ -2510,7 +2482,7 @@ impl JSWeakRefsTestTestJSWeakRefMinorGCTest {
             HandleScope::close_and_escape::<JSWeakRef>(&raw mut inner_scope, inner_weak_ref)
         };
         check!(!is_undefined(JSWeakRef::target(weak_ref.arrow().arrow()).base), c"!IsUndefined(weak_ref->target())");
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::invoke_minor_gc(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
+        TestWithHeapInternals::invoke_minor_gc(this as *mut TestWithHeapInternals);
         check!(is_undefined(JSWeakRef::target(weak_ref.arrow().arrow()).base), c"IsUndefined(weak_ref->target())");
     }
 }
@@ -2519,35 +2491,22 @@ pub static JS_WEAK_REFS_TEST_TEST_JS_WEAK_REF_MINOR_GC_TEST_TEST_INFO: rt::Late<
 
 pub unsafe fn start_js_weak_refs_test_test_js_weak_ref_minor_gc_test_test_info() {
     *JS_WEAK_REFS_TEST_TEST_JS_WEAK_REF_MINOR_GC_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrJSWeakRefsTestTestJSWeakRefMinorGCTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"JSWeakRefsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(t.live(), c"TestJSWeakRefMinorGC".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::construct(t_2.p(), {
-                <basic_string<i8>>::construct_with_s(t_3.p(), c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 741);
-            t_2.live()
-        }, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_set_up_case_or_suite(c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), 741), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_tear_down_case_or_suite(c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), 741), UniquePtrJSWeakRefsTestTestJSWeakRefMinorGCTest::release({
-            *t_4.p() = make_unique::<TestFactoryImplVtable<JSWeakRefsTestTestJSWeakRefMinorGCTest>>(TestFactoryImplVtable::<JSWeakRefsTestTestJSWeakRefMinorGCTest>::new_js_weak_refs_test_test_js_weak_ref_minor_gc_test());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"JSWeakRefsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TestJSWeakRefMinorGC".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 741)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), 741), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), 741), UniquePtrJSWeakRefsTestTestJSWeakRefMinorGCTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<JSWeakRefsTestTestJSWeakRefMinorGCTest>, UniquePtrJSWeakRefsTestTestJSWeakRefMinorGCTest>(TestFactoryImpl::<JSWeakRefsTestTestJSWeakRefMinorGCTest>::new_js_weak_refs_test_test_js_weak_ref_minor_gc_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl JSWeakRefsTestTestJSWeakRefMinorGCTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::construct(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
-        *(this as *mut *const rt::Table) =
-            &raw const JS_WEAK_REFS_TEST_TEST_JS_WEAK_REF_MINOR_GC_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithHeapInternalsAndContext::construct_test_with_heap_internals(
+            this as *mut TestWithHeapInternalsAndContext,
+        );
+        *(this as *mut *const rt::Table) = rt::table!(JS_WEAK_REFS_TEST_TEST_JS_WEAK_REF_MINOR_GC_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::destroy(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
+        TestWithHeapInternalsAndContext::destroy_test_with_heap_internals(this as *mut TestWithHeapInternalsAndContext);
     }
 }
 
@@ -2583,27 +2542,35 @@ pub static JS_WEAK_REFS_TEST_TEST_JS_WEAK_REF_MINOR_GC_TEST_VTABLE: rt::Const<(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSWeakRefsTestTestJSWeakRefIncrementalMarkingTest {
-    pub base: WithContextMixinVtable<
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
-    >,
+    pub base: TestWithHeapInternalsAndContext,
 }
 
 impl JSWeakRefsTestTestJSWeakRefIncrementalMarkingTest {
     pub unsafe fn test_body(this: *mut Self) {
-        if !(*V8_FLAGS.p()).incremental_marking.to_bool() {
+        if !V8_FLAGS.incremental_marking.to_bool() {
             return;
         }
         rt::object!(
-            manual_gc_scope = ManualGCScope::construct(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithCppHeap,
+            manual_gc_scope = ManualGCScope::construct(WithIsolateScopeMixin::<
+                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             >::i_isolate(
-                this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>
+                this as *const WithIsolateScopeMixin<
+                    WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+                >
             ))
         );
-        let isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithCppHeap>::i_isolate(
-            this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
+        let isolate = WithIsolateScopeMixin::<
+            WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+        >::i_isolate(
+            this as *const WithIsolateScopeMixin<
+                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+            >,
         );
-        rt::object!(no_stack_scanning = DisableConservativeStackScanningScopeForTesting::construct(WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::heap(this as *const WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin)));
+        rt::object!(
+            no_stack_scanning = DisableConservativeStackScanningScopeForTesting::construct(
+                TestWithHeapInternals::heap(this as *const TestWithHeapInternals)
+            )
+        );
         let _outer_scope = rt::scoped(HandleScope::new(isolate));
         let weak_ref: Handle<JSWeakRef> = {
             rt::scoped!(HandleScope, inner_scope = HandleScope::new(isolate));
@@ -2616,8 +2583,8 @@ impl JSWeakRefsTestTestJSWeakRefIncrementalMarkingTest {
             // This doesn't add the target into the keep_during_job set.
             let inner_weak_ref =
                 construct_js_weak_ref(DirectHandle::<JSReceiver>::from_handle_js_object(js_object), isolate);
-            WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::simulate_incremental_marking(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin, true);
-            WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::invoke_major_gc(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
+            TestWithHeapInternals::simulate_incremental_marking(this as *mut TestWithHeapInternals, true);
+            TestWithHeapInternals::invoke_major_gc(this as *mut TestWithHeapInternals);
             check!(
                 !is_undefined(JSWeakRef::target(inner_weak_ref.arrow().arrow()).base),
                 c"!IsUndefined(inner_weak_ref->target())"
@@ -2625,8 +2592,8 @@ impl JSWeakRefsTestTestJSWeakRefIncrementalMarkingTest {
             HandleScope::close_and_escape::<JSWeakRef>(&raw mut inner_scope, inner_weak_ref)
         };
         check!(!is_undefined(JSWeakRef::target(weak_ref.arrow().arrow()).base), c"!IsUndefined(weak_ref->target())");
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::simulate_incremental_marking(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin, true);
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::invoke_major_gc(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
+        TestWithHeapInternals::simulate_incremental_marking(this as *mut TestWithHeapInternals, true);
+        TestWithHeapInternals::invoke_major_gc(this as *mut TestWithHeapInternals);
         check!(is_undefined(JSWeakRef::target(weak_ref.arrow().arrow()).base), c"IsUndefined(weak_ref->target())");
     }
 }
@@ -2636,35 +2603,23 @@ pub static JS_WEAK_REFS_TEST_TEST_JS_WEAK_REF_INCREMENTAL_MARKING_TEST_TEST_INFO
 
 pub unsafe fn start_js_weak_refs_test_test_js_weak_ref_incremental_marking_test_test_info() {
     *JS_WEAK_REFS_TEST_TEST_JS_WEAK_REF_INCREMENTAL_MARKING_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrJSWeakRefsTestTestJSWeakRefIncrementalMarkingTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"JSWeakRefsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(t.live(), c"TestJSWeakRefIncrementalMarking".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::construct(t_2.p(), {
-                <basic_string<i8>>::construct_with_s(t_3.p(), c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 778);
-            t_2.live()
-        }, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_set_up_case_or_suite(c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), 778), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_tear_down_case_or_suite(c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), 778), UniquePtrJSWeakRefsTestTestJSWeakRefIncrementalMarkingTest::release({
-            *t_4.p() = make_unique::<TestFactoryImplVtable<JSWeakRefsTestTestJSWeakRefIncrementalMarkingTest>>(TestFactoryImplVtable::<JSWeakRefsTestTestJSWeakRefIncrementalMarkingTest>::new_js_weak_refs_test_test_js_weak_ref_incremental_marking_test());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"JSWeakRefsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TestJSWeakRefIncrementalMarking".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 778)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), 778), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), 778), UniquePtrJSWeakRefsTestTestJSWeakRefIncrementalMarkingTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<JSWeakRefsTestTestJSWeakRefIncrementalMarkingTest>, UniquePtrJSWeakRefsTestTestJSWeakRefIncrementalMarkingTest>(TestFactoryImpl::<JSWeakRefsTestTestJSWeakRefIncrementalMarkingTest>::new_js_weak_refs_test_test_js_weak_ref_incremental_marking_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl JSWeakRefsTestTestJSWeakRefIncrementalMarkingTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::construct(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
+        TestWithHeapInternalsAndContext::construct_test_with_heap_internals(
+            this as *mut TestWithHeapInternalsAndContext,
+        );
         *(this as *mut *const rt::Table) =
-            &raw const JS_WEAK_REFS_TEST_TEST_JS_WEAK_REF_INCREMENTAL_MARKING_TEST_VTABLE.0.0.slots as *const rt::Table;
+            rt::table!(JS_WEAK_REFS_TEST_TEST_JS_WEAK_REF_INCREMENTAL_MARKING_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::destroy(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
+        TestWithHeapInternalsAndContext::destroy_test_with_heap_internals(this as *mut TestWithHeapInternalsAndContext);
     }
 }
 
@@ -2700,47 +2655,62 @@ pub static JS_WEAK_REFS_TEST_TEST_JS_WEAK_REF_INCREMENTAL_MARKING_TEST_VTABLE: r
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSWeakRefsTestTestJSWeakRefKeepDuringJobTest {
-    pub base: WithContextMixinVtable<
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
-    >,
+    pub base: TestWithHeapInternalsAndContext,
 }
 
 impl JSWeakRefsTestTestJSWeakRefKeepDuringJobTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithCppHeap>::i_isolate(
-            this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
+        let isolate = WithIsolateScopeMixin::<
+            WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+        >::i_isolate(
+            this as *const WithIsolateScopeMixin<
+                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+            >,
         );
-        rt::object!(no_stack_scanning = DisableConservativeStackScanningScopeForTesting::construct(WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::heap(this as *const WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin)));
+        rt::object!(
+            no_stack_scanning = DisableConservativeStackScanningScopeForTesting::construct(
+                TestWithHeapInternals::heap(this as *const TestWithHeapInternals)
+            )
+        );
         let _outer_scope = rt::scoped(HandleScope::new(isolate));
         let mut weak_ref = make_weak_ref_and_keep_during_job(isolate);
         check!(!is_undefined(JSWeakRef::target(weak_ref.arrow().arrow()).base), c"!IsUndefined(weak_ref->target())");
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::invoke_major_gc(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
+        TestWithHeapInternals::invoke_major_gc(this as *mut TestWithHeapInternals);
         check!(!is_undefined(JSWeakRef::target(weak_ref.arrow().arrow()).base), c"!IsUndefined(weak_ref->target())");
         // Clears the keep_during_job set.
-        v8_isolate::Isolate::clear_kept_objects(WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-            this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+        v8_isolate::Isolate::clear_kept_objects(WithIsolateMixin::<
+            WithCppHeap<TestWithPlatform>,
+            { CountersMode::NoCounters as u32 },
+        >::v8_isolate(
+            this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
         ));
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::invoke_major_gc(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
+        TestWithHeapInternals::invoke_major_gc(this as *mut TestWithHeapInternals);
         check!(is_undefined(JSWeakRef::target(weak_ref.arrow().arrow()).base), c"IsUndefined(weak_ref->target())");
         weak_ref = make_weak_ref_and_keep_during_job(isolate);
         check!(!is_undefined(JSWeakRef::target(weak_ref.arrow().arrow()).base), c"!IsUndefined(weak_ref->target())");
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::invoke_major_gc(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
+        TestWithHeapInternals::invoke_major_gc(this as *mut TestWithHeapInternals);
         check!(!is_undefined(JSWeakRef::target(weak_ref.arrow().arrow()).base), c"!IsUndefined(weak_ref->target())");
         // clear_kept_objects should be called by PerformMicrotasksCheckpoint.
-        v8_isolate::Isolate::perform_microtask_checkpoint(WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-            this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+        v8_isolate::Isolate::perform_microtask_checkpoint(WithIsolateMixin::<
+            WithCppHeap<TestWithPlatform>,
+            { CountersMode::NoCounters as u32 },
+        >::v8_isolate(
+            this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
         ));
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::invoke_major_gc(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
+        TestWithHeapInternals::invoke_major_gc(this as *mut TestWithHeapInternals);
         check!(is_undefined(JSWeakRef::target(weak_ref.arrow().arrow()).base), c"IsUndefined(weak_ref->target())");
         weak_ref = make_weak_ref_and_keep_during_job(isolate);
         check!(!is_undefined(JSWeakRef::target(weak_ref.arrow().arrow()).base), c"!IsUndefined(weak_ref->target())");
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::invoke_major_gc(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
+        TestWithHeapInternals::invoke_major_gc(this as *mut TestWithHeapInternals);
         check!(!is_undefined(JSWeakRef::target(weak_ref.arrow().arrow()).base), c"!IsUndefined(weak_ref->target())");
         // clear_kept_objects should be called by MicrotasksScope::perform_checkpoint.
-        MicrotasksScope::perform_checkpoint(WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-            this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+        MicrotasksScope::perform_checkpoint(WithIsolateMixin::<
+            WithCppHeap<TestWithPlatform>,
+            { CountersMode::NoCounters as u32 },
+        >::v8_isolate(
+            this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
         ));
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::invoke_major_gc(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
+        TestWithHeapInternals::invoke_major_gc(this as *mut TestWithHeapInternals);
         check!(is_undefined(JSWeakRef::target(weak_ref.arrow().arrow()).base), c"IsUndefined(weak_ref->target())");
     }
 }
@@ -2750,35 +2720,22 @@ pub static JS_WEAK_REFS_TEST_TEST_JS_WEAK_REF_KEEP_DURING_JOB_TEST_TEST_INFO: rt
 
 pub unsafe fn start_js_weak_refs_test_test_js_weak_ref_keep_during_job_test_test_info() {
     *JS_WEAK_REFS_TEST_TEST_JS_WEAK_REF_KEEP_DURING_JOB_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrJSWeakRefsTestTestJSWeakRefKeepDuringJobTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"JSWeakRefsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(t.live(), c"TestJSWeakRefKeepDuringJob".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::construct(t_2.p(), {
-                <basic_string<i8>>::construct_with_s(t_3.p(), c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 812);
-            t_2.live()
-        }, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_set_up_case_or_suite(c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), 812), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_tear_down_case_or_suite(c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), 812), UniquePtrJSWeakRefsTestTestJSWeakRefKeepDuringJobTest::release({
-            *t_4.p() = make_unique::<TestFactoryImplVtable<JSWeakRefsTestTestJSWeakRefKeepDuringJobTest>>(TestFactoryImplVtable::<JSWeakRefsTestTestJSWeakRefKeepDuringJobTest>::new_js_weak_refs_test_test_js_weak_ref_keep_during_job_test());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"JSWeakRefsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TestJSWeakRefKeepDuringJob".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 812)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), 812), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), 812), UniquePtrJSWeakRefsTestTestJSWeakRefKeepDuringJobTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<JSWeakRefsTestTestJSWeakRefKeepDuringJobTest>, UniquePtrJSWeakRefsTestTestJSWeakRefKeepDuringJobTest>(TestFactoryImpl::<JSWeakRefsTestTestJSWeakRefKeepDuringJobTest>::new_js_weak_refs_test_test_js_weak_ref_keep_during_job_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl JSWeakRefsTestTestJSWeakRefKeepDuringJobTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::construct(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
-        *(this as *mut *const rt::Table) =
-            &raw const JS_WEAK_REFS_TEST_TEST_JS_WEAK_REF_KEEP_DURING_JOB_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithHeapInternalsAndContext::construct_test_with_heap_internals(
+            this as *mut TestWithHeapInternalsAndContext,
+        );
+        *(this as *mut *const rt::Table) = rt::table!(JS_WEAK_REFS_TEST_TEST_JS_WEAK_REF_KEEP_DURING_JOB_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::destroy(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
+        TestWithHeapInternalsAndContext::destroy_test_with_heap_internals(this as *mut TestWithHeapInternalsAndContext);
     }
 }
 
@@ -2814,39 +2771,50 @@ pub static JS_WEAK_REFS_TEST_TEST_JS_WEAK_REF_KEEP_DURING_JOB_TEST_VTABLE: rt::C
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSWeakRefsTestTestJSWeakRefKeepDuringJobIncrementalMarkingTest {
-    pub base: WithContextMixinVtable<
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
-    >,
+    pub base: TestWithHeapInternalsAndContext,
 }
 
 impl JSWeakRefsTestTestJSWeakRefKeepDuringJobIncrementalMarkingTest {
     pub unsafe fn test_body(this: *mut Self) {
-        if !(*V8_FLAGS.p()).incremental_marking.to_bool() {
+        if !V8_FLAGS.incremental_marking.to_bool() {
             return;
         }
         rt::object!(
-            manual_gc_scope = ManualGCScope::construct(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithCppHeap,
+            manual_gc_scope = ManualGCScope::construct(WithIsolateScopeMixin::<
+                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             >::i_isolate(
-                this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>
+                this as *const WithIsolateScopeMixin<
+                    WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+                >
             ))
         );
-        let isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithCppHeap>::i_isolate(
-            this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
+        let isolate = WithIsolateScopeMixin::<
+            WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+        >::i_isolate(
+            this as *const WithIsolateScopeMixin<
+                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+            >,
         );
-        rt::object!(no_stack_scanning = DisableConservativeStackScanningScopeForTesting::construct(WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::heap(this as *const WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin)));
+        rt::object!(
+            no_stack_scanning = DisableConservativeStackScanningScopeForTesting::construct(
+                TestWithHeapInternals::heap(this as *const TestWithHeapInternals)
+            )
+        );
         let _outer_scope = rt::scoped(HandleScope::new(isolate));
         let weak_ref = make_weak_ref_and_keep_during_job(isolate);
         check!(!is_undefined(JSWeakRef::target(weak_ref.arrow().arrow()).base), c"!IsUndefined(weak_ref->target())");
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::simulate_incremental_marking(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin, true);
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::invoke_major_gc(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
+        TestWithHeapInternals::simulate_incremental_marking(this as *mut TestWithHeapInternals, true);
+        TestWithHeapInternals::invoke_major_gc(this as *mut TestWithHeapInternals);
         check!(!is_undefined(JSWeakRef::target(weak_ref.arrow().arrow()).base), c"!IsUndefined(weak_ref->target())");
         // Clears the keep_during_job set.
-        v8_isolate::Isolate::clear_kept_objects(WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-            this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+        v8_isolate::Isolate::clear_kept_objects(WithIsolateMixin::<
+            WithCppHeap<TestWithPlatform>,
+            { CountersMode::NoCounters as u32 },
+        >::v8_isolate(
+            this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
         ));
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::simulate_incremental_marking(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin, true);
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::invoke_major_gc(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
+        TestWithHeapInternals::simulate_incremental_marking(this as *mut TestWithHeapInternals, true);
+        TestWithHeapInternals::invoke_major_gc(this as *mut TestWithHeapInternals);
         check!(is_undefined(JSWeakRef::target(weak_ref.arrow().arrow()).base), c"IsUndefined(weak_ref->target())");
     }
 }
@@ -2857,36 +2825,23 @@ pub static JS_WEAK_REFS_TEST_TEST_JS_WEAK_REF_KEEP_DURING_JOB_INCREMENTAL_MARKIN
 
 pub unsafe fn start_js_weak_refs_test_test_js_weak_ref_keep_during_job_incremental_marking_test_test_info() {
     *JS_WEAK_REFS_TEST_TEST_JS_WEAK_REF_KEEP_DURING_JOB_INCREMENTAL_MARKING_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrJSWeakRefsTestTestJSWeakRefKeepDuringJobIncrementalMarkingTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"JSWeakRefsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(t.live(), c"TestJSWeakRefKeepDuringJobIncrementalMarking".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::construct(t_2.p(), {
-                <basic_string<i8>>::construct_with_s(t_3.p(), c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 848);
-            t_2.live()
-        }, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_set_up_case_or_suite(c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), 848), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_tear_down_case_or_suite(c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), 848), UniquePtrJSWeakRefsTestTestJSWeakRefKeepDuringJobIncrementalMarkingTest::release({
-            *t_4.p() = make_unique::<TestFactoryImplVtable<JSWeakRefsTestTestJSWeakRefKeepDuringJobIncrementalMarkingTest>>(TestFactoryImplVtable::<JSWeakRefsTestTestJSWeakRefKeepDuringJobIncrementalMarkingTest>::new_js_weak_refs_test_test_js_weak_ref_keep_during_job_incremental_marking_test());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"JSWeakRefsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TestJSWeakRefKeepDuringJobIncrementalMarking".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 848)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), 848), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), 848), UniquePtrJSWeakRefsTestTestJSWeakRefKeepDuringJobIncrementalMarkingTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<JSWeakRefsTestTestJSWeakRefKeepDuringJobIncrementalMarkingTest>, UniquePtrJSWeakRefsTestTestJSWeakRefKeepDuringJobIncrementalMarkingTest>(TestFactoryImpl::<JSWeakRefsTestTestJSWeakRefKeepDuringJobIncrementalMarkingTest>::new_js_weak_refs_test_test_js_weak_ref_keep_during_job_incremental_marking_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl JSWeakRefsTestTestJSWeakRefKeepDuringJobIncrementalMarkingTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::construct(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
+        TestWithHeapInternalsAndContext::construct_test_with_heap_internals(
+            this as *mut TestWithHeapInternalsAndContext,
+        );
         *(this as *mut *const rt::Table) =
-            &raw const JS_WEAK_REFS_TEST_TEST_JS_WEAK_REF_KEEP_DURING_JOB_INCREMENTAL_MARKING_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(JS_WEAK_REFS_TEST_TEST_JS_WEAK_REF_KEEP_DURING_JOB_INCREMENTAL_MARKING_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::destroy(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
+        TestWithHeapInternalsAndContext::destroy_test_with_heap_internals(this as *mut TestWithHeapInternalsAndContext);
     }
 }
 
@@ -2924,22 +2879,26 @@ pub static JS_WEAK_REFS_TEST_TEST_JS_WEAK_REF_KEEP_DURING_JOB_INCREMENTAL_MARKIN
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSWeakRefsTestTestRemoveUnregisterTokenTest {
-    pub base: WithContextMixinVtable<
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
-    >,
+    pub base: TestWithHeapInternalsAndContext,
 }
 
 impl JSWeakRefsTestTestRemoveUnregisterTokenTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(
-            manual_gc_scope = ManualGCScope::construct(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithCppHeap,
+            manual_gc_scope = ManualGCScope::construct(WithIsolateScopeMixin::<
+                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             >::i_isolate(
-                this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>
+                this as *const WithIsolateScopeMixin<
+                    WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+                >
             ))
         );
-        let isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithCppHeap>::i_isolate(
-            this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
+        let isolate = WithIsolateScopeMixin::<
+            WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+        >::i_isolate(
+            this as *const WithIsolateScopeMixin<
+                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+            >,
         );
         let _outer_scope = rt::scoped(HandleScope::new(isolate));
         let finalization_registry = construct_js_finalization_registry(isolate);
@@ -2952,7 +2911,7 @@ impl JSWeakRefsTestTestRemoveUnregisterTokenTest {
         let token1 = create_key(c"token1".as_ptr(), isolate);
         let token2 = create_key(c"token2".as_ptr(), isolate);
         let undefined = DirectHandle::<HeapObject>::from_direct_handle_undefined_read_only(direct_handle_tagged::<
-            TaggedUndefinedReadOnly,
+            TaggedReadOnly<ReadOnly<Undefined>, Tagged<Undefined>>,
             ReadOnly<Undefined>,
         >(
             ReadOnlyRoots::from_isolate(isolate).undefined_value(),
@@ -3030,12 +2989,12 @@ impl JSWeakRefsTestTestRemoveUnregisterTokenTest {
                 rt::word_of::<Tagged<WeakCell>>(weak_cell2a.deref())
             ),
         );
-        JSFinalizationRegistry::remove_unregister_token_2::<JSWeakRefsTestTestRemoveUnregisterTokenTestTestBodyClosure>(
+        JSFinalizationRegistry::remove_unregister_token_heap_object(
             finalization_registry.arrow().arrow().arrow(),
             cast::<Tagged<JSObject>, Tagged<JSReceiver>, JSReceiver, JSObject>(token2.deref()).base,
             isolate,
             RemoveUnregisterTokenMode::KeepMatchedCellsInRegistry,
-            JSWeakRefsTestTestRemoveUnregisterTokenTestTestBodyClosure { _empty: 0 },
+            |_: TaggedHeapObject, _: CompressedObjectSlot, _: TaggedObject| {},
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
         // Both weak_cell2a and weak_cell2b remain on the weak cell chains.
@@ -3087,41 +3046,22 @@ pub static JS_WEAK_REFS_TEST_TEST_REMOVE_UNREGISTER_TOKEN_TEST_TEST_INFO: rt::La
 
 pub unsafe fn start_js_weak_refs_test_test_remove_unregister_token_test_test_info() {
     *JS_WEAK_REFS_TEST_TEST_REMOVE_UNREGISTER_TOKEN_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrJSWeakRefsTestTestRemoveUnregisterTokenTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"JSWeakRefsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(t.live(), c"TestRemoveUnregisterToken".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::construct(t_2.p(), {
-                <basic_string<i8>>::construct_with_s(t_3.p(), c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 874);
-            t_2.live()
-        }, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_set_up_case_or_suite(c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), 874), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_tear_down_case_or_suite(c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), 874), UniquePtrJSWeakRefsTestTestRemoveUnregisterTokenTest::release({
-            *t_4.p() = make_unique::<TestFactoryImplVtable<JSWeakRefsTestTestRemoveUnregisterTokenTest>>(TestFactoryImplVtable::<JSWeakRefsTestTestRemoveUnregisterTokenTest>::new_js_weak_refs_test_test_remove_unregister_token_test());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"JSWeakRefsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TestRemoveUnregisterToken".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 874)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), 874), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), 874), UniquePtrJSWeakRefsTestTestRemoveUnregisterTokenTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<JSWeakRefsTestTestRemoveUnregisterTokenTest>, UniquePtrJSWeakRefsTestTestRemoveUnregisterTokenTest>(TestFactoryImpl::<JSWeakRefsTestTestRemoveUnregisterTokenTest>::new_js_weak_refs_test_test_remove_unregister_token_test())).0) as *mut TestFactoryBase)
     };
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct JSWeakRefsTestTestRemoveUnregisterTokenTestTestBodyClosure {
-    pub _empty: u8,
 }
 
 impl JSWeakRefsTestTestRemoveUnregisterTokenTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::construct(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
-        *(this as *mut *const rt::Table) =
-            &raw const JS_WEAK_REFS_TEST_TEST_REMOVE_UNREGISTER_TOKEN_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithHeapInternalsAndContext::construct_test_with_heap_internals(
+            this as *mut TestWithHeapInternalsAndContext,
+        );
+        *(this as *mut *const rt::Table) = rt::table!(JS_WEAK_REFS_TEST_TEST_REMOVE_UNREGISTER_TOKEN_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::destroy(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
+        TestWithHeapInternalsAndContext::destroy_test_with_heap_internals(this as *mut TestWithHeapInternalsAndContext);
     }
 }
 
@@ -3157,52 +3097,58 @@ pub static JS_WEAK_REFS_TEST_TEST_REMOVE_UNREGISTER_TOKEN_TEST_VTABLE: rt::Const
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSWeakRefsTestUnregisterTokenHeapVerifierTest {
-    pub base: WithContextMixinVtable<
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
-    >,
+    pub base: TestWithHeapInternalsAndContext,
 }
 
 impl JSWeakRefsTestUnregisterTokenHeapVerifierTest {
     pub unsafe fn test_body(this: *mut Self) {
-        if !(*V8_FLAGS.p()).incremental_marking.to_bool() {
+        if !V8_FLAGS.incremental_marking.to_bool() {
             return;
         }
         rt::object!(
-            manual_gc_scope = ManualGCScope::construct(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithCppHeap,
+            manual_gc_scope = ManualGCScope::construct(WithIsolateScopeMixin::<
+                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             >::i_isolate(
-                this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>
+                this as *const WithIsolateScopeMixin<
+                    WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+                >
             ))
         );
-        let isolate = WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-            this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+        let isolate =
+            WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+            );
+        rt::object!(
+            no_stack_scanning = DisableConservativeStackScanningScopeForTesting::construct(
+                TestWithHeapInternals::heap(this as *const TestWithHeapInternals)
+            )
         );
-        rt::object!(no_stack_scanning = DisableConservativeStackScanningScopeForTesting::construct(WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::heap(this as *const WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin)));
         let _outer_scope = rt::scoped(v8_local_handle::HandleScope::new(isolate));
         {
             // Make a new FinalizationRegistry and register two objects with the same
             // unregister token that's unreachable after the IIFE returns.
             let _scope = rt::scoped(v8_local_handle::HandleScope::new(isolate));
-            WithInternalIsolateMixin::<WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>>::run_js_object(this as *mut WithInternalIsolateMixin<WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>>, c"var token = {}; var registry = new FinalizationRegistry(function ()  {}); (function () {   let o1 = {};   let o2 = {};   registry.register(o1, {}, token);   registry.register(o2, {}, token); })();".as_ptr());
+            WithInternalIsolateMixinWithCppHeap::run_js_object(this as *mut WithInternalIsolateMixinWithCppHeap, c"var token = {}; var registry = new FinalizationRegistry(function ()  {}); (function () {   let o1 = {};   let o2 = {};   registry.register(o1, {}, token);   registry.register(o2, {}, token); })();".as_ptr());
         }
         // GC so the WeakCell corresponding to o is moved from the active_cells to
         // cleared_cells.
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::invoke_major_gc(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::invoke_major_gc(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
+        TestWithHeapInternals::invoke_major_gc(this as *mut TestWithHeapInternals);
+        TestWithHeapInternals::invoke_major_gc(this as *mut TestWithHeapInternals);
         {
             // Override the unregister token to make the original object collectible.
             let _scope = rt::scoped(v8_local_handle::HandleScope::new(isolate));
-            WithInternalIsolateMixin::<WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>>::run_js_object(this as *mut WithInternalIsolateMixin<WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>>, c"token = 0;".as_ptr());
+            WithInternalIsolateMixinWithCppHeap::run_js_object(
+                this as *mut WithInternalIsolateMixinWithCppHeap,
+                c"token = 0;".as_ptr(),
+            );
         }
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::simulate_incremental_marking(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin, true);
+        TestWithHeapInternals::simulate_incremental_marking(this as *mut TestWithHeapInternals, true);
         // Pump message loop to run the finalizer task, then the incremental marking
         // task. The finalizer task will pop the WeakCell from the cleared list. This
         // should make the unregister_token slot undefined. That slot is iterated as a
         // custom weak pointer, so if it is not made undefined, the verifier as part
         // of the incremental marking task will crash.
-        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithCppHeap>::empty_message_queues(
-            this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
-        );
+        WithIsolateScopeMixin::<WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>>::empty_message_queues(this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>>);
     }
 }
 
@@ -3211,35 +3157,22 @@ pub static JS_WEAK_REFS_TEST_UNREGISTER_TOKEN_HEAP_VERIFIER_TEST_TEST_INFO: rt::
 
 pub unsafe fn start_js_weak_refs_test_unregister_token_heap_verifier_test_test_info() {
     *JS_WEAK_REFS_TEST_UNREGISTER_TOKEN_HEAP_VERIFIER_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrJSWeakRefsTestUnregisterTokenHeapVerifierTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"JSWeakRefsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(t.live(), c"UnregisterTokenHeapVerifier".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::construct(t_2.p(), {
-                <basic_string<i8>>::construct_with_s(t_3.p(), c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 934);
-            t_2.live()
-        }, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_set_up_case_or_suite(c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), 934), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_tear_down_case_or_suite(c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), 934), UniquePtrJSWeakRefsTestUnregisterTokenHeapVerifierTest::release({
-            *t_4.p() = make_unique::<TestFactoryImplVtable<JSWeakRefsTestUnregisterTokenHeapVerifierTest>>(TestFactoryImplVtable::<JSWeakRefsTestUnregisterTokenHeapVerifierTest>::new_js_weak_refs_test_unregister_token_heap_verifier_test());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"JSWeakRefsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"UnregisterTokenHeapVerifier".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 934)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), 934), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), 934), UniquePtrJSWeakRefsTestUnregisterTokenHeapVerifierTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<JSWeakRefsTestUnregisterTokenHeapVerifierTest>, UniquePtrJSWeakRefsTestUnregisterTokenHeapVerifierTest>(TestFactoryImpl::<JSWeakRefsTestUnregisterTokenHeapVerifierTest>::new_js_weak_refs_test_unregister_token_heap_verifier_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl JSWeakRefsTestUnregisterTokenHeapVerifierTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::construct(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
-        *(this as *mut *const rt::Table) =
-            &raw const JS_WEAK_REFS_TEST_UNREGISTER_TOKEN_HEAP_VERIFIER_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithHeapInternalsAndContext::construct_test_with_heap_internals(
+            this as *mut TestWithHeapInternalsAndContext,
+        );
+        *(this as *mut *const rt::Table) = rt::table!(JS_WEAK_REFS_TEST_UNREGISTER_TOKEN_HEAP_VERIFIER_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::destroy(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
+        TestWithHeapInternalsAndContext::destroy_test_with_heap_internals(this as *mut TestWithHeapInternalsAndContext);
     }
 }
 
@@ -3275,35 +3208,40 @@ pub static JS_WEAK_REFS_TEST_UNREGISTER_TOKEN_HEAP_VERIFIER_TEST_VTABLE: rt::Con
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSWeakRefsTestUnregisteredAndUnclearedCellHeapVerifierTest {
-    pub base: WithContextMixinVtable<
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
-    >,
+    pub base: TestWithHeapInternalsAndContext,
 }
 
 impl JSWeakRefsTestUnregisteredAndUnclearedCellHeapVerifierTest {
     pub unsafe fn test_body(this: *mut Self) {
-        if !(*V8_FLAGS.p()).incremental_marking.to_bool() {
+        if !V8_FLAGS.incremental_marking.to_bool() {
             return;
         }
         rt::object!(
-            manual_gc_scope = ManualGCScope::construct(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithCppHeap,
+            manual_gc_scope = ManualGCScope::construct(WithIsolateScopeMixin::<
+                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             >::i_isolate(
-                this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>
+                this as *const WithIsolateScopeMixin<
+                    WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+                >
             ))
         );
-        let isolate = WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-            this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+        let isolate =
+            WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+            );
+        rt::object!(
+            no_stack_scanning = DisableConservativeStackScanningScopeForTesting::construct(
+                TestWithHeapInternals::heap(this as *const TestWithHeapInternals)
+            )
         );
-        rt::object!(no_stack_scanning = DisableConservativeStackScanningScopeForTesting::construct(WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::heap(this as *const WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin)));
         let _outer_scope = rt::scoped(v8_local_handle::HandleScope::new(isolate));
         {
             // Make a new FinalizationRegistry and register an object with a token.
             let _scope = rt::scoped(v8_local_handle::HandleScope::new(isolate));
-            WithInternalIsolateMixin::<WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>>::run_js_object(this as *mut WithInternalIsolateMixin<WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>>, c"var token = {}; var registry = new FinalizationRegistry(function () {}); registry.register({}, undefined, token);".as_ptr());
+            WithInternalIsolateMixinWithCppHeap::run_js_object(this as *mut WithInternalIsolateMixinWithCppHeap, c"var token = {}; var registry = new FinalizationRegistry(function () {}); registry.register({}, undefined, token);".as_ptr());
         }
         // Start incremental marking to activate the marking barrier.
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::simulate_incremental_marking(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin, false);
+        TestWithHeapInternals::simulate_incremental_marking(this as *mut TestWithHeapInternals, false);
         {
             // Make a WeakCell list with length >1, then unregister with the token to
             // the WeakCell from the registry. The linked list manipulation keeps the
@@ -3311,17 +3249,18 @@ impl JSWeakRefsTestUnregisteredAndUnclearedCellHeapVerifierTest {
             // marking barrier from incremental marking. Then make the original token
             // collectible.
             let _scope = rt::scoped(v8_local_handle::HandleScope::new(isolate));
-            WithInternalIsolateMixin::<WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>>::run_js_object(this as *mut WithInternalIsolateMixin<WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>>, c"registry.register({}); registry.unregister(token); token = 0;".as_ptr());
+            WithInternalIsolateMixinWithCppHeap::run_js_object(
+                this as *mut WithInternalIsolateMixinWithCppHeap,
+                c"registry.register({}); registry.unregister(token); token = 0;".as_ptr(),
+            );
         }
         // Trigger GC.
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::invoke_major_gc(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::invoke_major_gc(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
+        TestWithHeapInternals::invoke_major_gc(this as *mut TestWithHeapInternals);
+        TestWithHeapInternals::invoke_major_gc(this as *mut TestWithHeapInternals);
         // Pump message loop to run the finalizer task, then the incremental marking
         // task. The verifier will verify that live WeakCells don't point to dead
         // unregister tokens.
-        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithCppHeap>::empty_message_queues(
-            this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
-        );
+        WithIsolateScopeMixin::<WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>>::empty_message_queues(this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>>);
     }
 }
 
@@ -3330,36 +3269,23 @@ pub static JS_WEAK_REFS_TEST_UNREGISTERED_AND_UNCLEARED_CELL_HEAP_VERIFIER_TEST_
 
 pub unsafe fn start_js_weak_refs_test_unregistered_and_uncleared_cell_heap_verifier_test_test_info() {
     *JS_WEAK_REFS_TEST_UNREGISTERED_AND_UNCLEARED_CELL_HEAP_VERIFIER_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrJSWeakRefsTestUnregisteredAndUnclearedCellHeapVerifierTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"JSWeakRefsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(t.live(), c"UnregisteredAndUnclearedCellHeapVerifier".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::construct(t_2.p(), {
-                <basic_string<i8>>::construct_with_s(t_3.p(), c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 981);
-            t_2.live()
-        }, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_set_up_case_or_suite(c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), 981), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_tear_down_case_or_suite(c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), 981), UniquePtrJSWeakRefsTestUnregisteredAndUnclearedCellHeapVerifierTest::release({
-            *t_4.p() = make_unique::<TestFactoryImplVtable<JSWeakRefsTestUnregisteredAndUnclearedCellHeapVerifierTest>>(TestFactoryImplVtable::<JSWeakRefsTestUnregisteredAndUnclearedCellHeapVerifierTest>::new_js_weak_refs_test_unregistered_and_uncleared_cell_heap_verifier_test());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"JSWeakRefsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"UnregisteredAndUnclearedCellHeapVerifier".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 981)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), 981), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/js-weak-refs-unittest.cc".as_ptr(), 981), UniquePtrJSWeakRefsTestUnregisteredAndUnclearedCellHeapVerifierTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<JSWeakRefsTestUnregisteredAndUnclearedCellHeapVerifierTest>, UniquePtrJSWeakRefsTestUnregisteredAndUnclearedCellHeapVerifierTest>(TestFactoryImpl::<JSWeakRefsTestUnregisteredAndUnclearedCellHeapVerifierTest>::new_js_weak_refs_test_unregistered_and_uncleared_cell_heap_verifier_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl JSWeakRefsTestUnregisteredAndUnclearedCellHeapVerifierTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::construct(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
+        TestWithHeapInternalsAndContext::construct_test_with_heap_internals(
+            this as *mut TestWithHeapInternalsAndContext,
+        );
         *(this as *mut *const rt::Table) =
-            &raw const JS_WEAK_REFS_TEST_UNREGISTERED_AND_UNCLEARED_CELL_HEAP_VERIFIER_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(JS_WEAK_REFS_TEST_UNREGISTERED_AND_UNCLEARED_CELL_HEAP_VERIFIER_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::destroy(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
+        TestWithHeapInternalsAndContext::destroy_test_with_heap_internals(this as *mut TestWithHeapInternalsAndContext);
     }
 }
 

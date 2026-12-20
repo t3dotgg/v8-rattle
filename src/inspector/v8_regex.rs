@@ -4,13 +4,13 @@
 //
 // From src/inspector/v8-regex.cc, src/inspector/v8-regex.h
 
-use crate::experimental::fuzztests::modules_fuzztest::Destroy;
 use crate::include::v8_container::Array;
 use crate::include::v8_context::{Context, ContextScope};
 use crate::include::v8_exception::TryCatch;
 use crate::include::v8_function::Function;
 use crate::include::v8_isolate::AllowJavascriptExecutionScope;
 use crate::include::v8_local_handle::{HandleScope, Local, MaybeLocal};
+use crate::include::v8_maybe::Destroy;
 use crate::include::v8_message::Message;
 use crate::include::v8_microtask_queue::{MicrotasksScope, MicrotasksScopeType};
 use crate::include::v8_object::Object;
@@ -40,10 +40,7 @@ impl V8Regex {
     }
 }
 
-impl Destroy<(), (), (), 0, 0, 0> for V8Regex {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { V8Regex::destroy(this) }
-}
+rt::forward!(V8Regex as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 impl V8Regex {
     #[inline]
@@ -61,7 +58,7 @@ impl V8Regex {
     ) {
         (*this).m_inspector = inspector;
         (*this).m_regex = Global::<RegExp>::new();
-        String16::construct(&raw mut (*this).m_error_message);
+        (*this).m_error_message = String16::new();
         let isolate = V8InspectorImpl::isolate((*this).m_inspector);
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let mut context = Local::<Context>::new();

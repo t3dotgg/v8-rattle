@@ -5,65 +5,70 @@
 // From include/v8-fast-api-calls.h
 
 use crate::include::v8_fast_api_calls::{
-    CFunction, CFunctionBuilderWithFunctionBoolBool, CFunctionBuilderWithFunctionBoolVoid_2,
-    CFunctionBuilderWithFunctionF32F32, CFunctionBuilderWithFunctionF32Void, CFunctionBuilderWithFunctionF64F64,
-    CFunctionBuilderWithFunctionF64Void,
-    CFunctionBuilderWithFunctionFastApiCallbackOptionsRefVoidCTypeInfoBuilderObject,
-    CFunctionBuilderWithFunctionFastOneByteStringBool, CFunctionBuilderWithFunctionFastOneByteStringF32,
-    CFunctionBuilderWithFunctionFastOneByteStringF64, CFunctionBuilderWithFunctionFastOneByteStringI32,
-    CFunctionBuilderWithFunctionFastOneByteStringIsize, CFunctionBuilderWithFunctionFastOneByteStringU32,
-    CFunctionBuilderWithFunctionFastOneByteStringUsize,
-    CFunctionBuilderWithFunctionFastOneByteStringVoidCTypeInfoBuilder,
-    CFunctionBuilderWithFunctionFastOneByteStringVoidPtrCTypeInfoBuilder, CFunctionBuilderWithFunctionI32I32,
-    CFunctionBuilderWithFunctionI32Void, CFunctionBuilderWithFunctionIsizeVoid,
-    CFunctionBuilderWithFunctionObjectBoolBool, CFunctionBuilderWithFunctionObjectBoolVoid,
-    CFunctionBuilderWithFunctionObjectF32F32, CFunctionBuilderWithFunctionObjectF32Void_2,
-    CFunctionBuilderWithFunctionObjectF64F64, CFunctionBuilderWithFunctionObjectF64Void_2,
-    CFunctionBuilderWithFunctionObjectI32I32, CFunctionBuilderWithFunctionObjectIsize,
-    CFunctionBuilderWithFunctionObjectU32U32, CFunctionBuilderWithFunctionObjectU32Void,
-    CFunctionBuilderWithFunctionObjectUsize, CFunctionBuilderWithFunctionObjectValueVoid,
-    CFunctionBuilderWithFunctionU32U32, CFunctionBuilderWithFunctionU32Void, CFunctionBuilderWithFunctionUsizeVoid,
-    CFunctionBuilderWithFunctionValueObject, CFunctionInfo, CFunctionInfoImplBoolBigInt, CFunctionInfoImplBoolBigInt_2,
-    CFunctionInfoImplBoolNumber, CFunctionInfoImplBoolNumber_2, CFunctionInfoImplF32BigIntF32,
-    CFunctionInfoImplF32BigIntVoid, CFunctionInfoImplF32NumberF32, CFunctionInfoImplF32NumberVoid,
-    CFunctionInfoImplF64BigIntF64, CFunctionInfoImplF64BigIntVoid, CFunctionInfoImplF64NumberF64,
-    CFunctionInfoImplF64NumberVoid, CFunctionInfoImplFastApiCallbackOptionsRefVoidCTypeInfoBuilderBigInt,
-    CFunctionInfoImplFastApiCallbackOptionsRefVoidCTypeInfoBuilderNumber, CFunctionInfoImplFastOneByteStringBoolBigInt,
-    CFunctionInfoImplFastOneByteStringBoolNumber, CFunctionInfoImplFastOneByteStringF32BigInt,
-    CFunctionInfoImplFastOneByteStringF32Number, CFunctionInfoImplFastOneByteStringF64BigInt,
-    CFunctionInfoImplFastOneByteStringF64Number, CFunctionInfoImplFastOneByteStringI32BigInt,
-    CFunctionInfoImplFastOneByteStringI32Number, CFunctionInfoImplFastOneByteStringIsizeBigInt,
-    CFunctionInfoImplFastOneByteStringIsizeNumber, CFunctionInfoImplFastOneByteStringU32BigInt,
-    CFunctionInfoImplFastOneByteStringU32Number, CFunctionInfoImplFastOneByteStringUsizeBigInt,
-    CFunctionInfoImplFastOneByteStringUsizeNumber, CFunctionInfoImplFastOneByteStringVoidCTypeInfoBuilderBigInt,
-    CFunctionInfoImplFastOneByteStringVoidCTypeInfoBuilderNumber,
-    CFunctionInfoImplFastOneByteStringVoidPtrCTypeInfoBuilderBigInt,
-    CFunctionInfoImplFastOneByteStringVoidPtrCTypeInfoBuilderNumber, CFunctionInfoImplI32I32BigInt,
-    CFunctionInfoImplI32I32Number, CFunctionInfoImplI32VoidBigInt, CFunctionInfoImplI32VoidNumber,
-    CFunctionInfoImplIsizeBigIntVoid, CFunctionInfoImplIsizeNumberVoid, CFunctionInfoImplObjectBoolBigInt,
-    CFunctionInfoImplObjectBoolBigInt_2, CFunctionInfoImplObjectBoolNumber, CFunctionInfoImplObjectBoolNumber_2,
-    CFunctionInfoImplObjectF32BigInt, CFunctionInfoImplObjectF32BigInt_2, CFunctionInfoImplObjectF32Number,
-    CFunctionInfoImplObjectF32Number_3, CFunctionInfoImplObjectF64BigInt, CFunctionInfoImplObjectF64BigInt_2,
-    CFunctionInfoImplObjectF64Number, CFunctionInfoImplObjectF64Number_3, CFunctionInfoImplObjectI32BigInt,
-    CFunctionInfoImplObjectI32Number, CFunctionInfoImplObjectIsizeBigInt, CFunctionInfoImplObjectIsizeNumber,
-    CFunctionInfoImplObjectU32U32, CFunctionInfoImplObjectU32U32_2, CFunctionInfoImplObjectU32Void,
-    CFunctionInfoImplObjectU32Void_2, CFunctionInfoImplObjectUsizeBigInt, CFunctionInfoImplObjectUsizeNumber,
-    CFunctionInfoImplObjectValueVoid, CFunctionInfoImplObjectValueVoid_2, CFunctionInfoImplU32BigIntU32,
-    CFunctionInfoImplU32BigIntVoid, CFunctionInfoImplU32NumberU32, CFunctionInfoImplU32NumberVoid,
-    CFunctionInfoImplUsizeBigIntVoid, CFunctionInfoImplUsizeNumberVoid, CFunctionInfoImplValueObjectBigInt,
-    CFunctionInfoImplValueObjectNumber, TypeInfoHelperBool, TypeInfoHelperF32, TypeInfoHelperF64,
-    TypeInfoHelperFastApiCallbackOptions, TypeInfoHelperFastOneByteString, TypeInfoHelperI32, TypeInfoHelperIsize,
-    TypeInfoHelperObject, TypeInfoHelperU32, TypeInfoHelperUsize, TypeInfoHelperValue, TypeInfoHelperVoid,
-    TypeInfoHelperVoidPtr,
+    CFunction, CFunctionBuilderWithFunctionBoolBool, CFunctionBuilderWithFunctionBoolFastOneByteString,
+    CFunctionBuilderWithFunctionF32F32, CFunctionBuilderWithFunctionF32FastOneByteString,
+    CFunctionBuilderWithFunctionF64F64, CFunctionBuilderWithFunctionF64FastOneByteString,
+    CFunctionBuilderWithFunctionFastApiCallbackOptionsBoolBool,
+    CFunctionBuilderWithFunctionFastApiCallbackOptionsBoolVoid,
+    CFunctionBuilderWithFunctionFastApiCallbackOptionsF32F32,
+    CFunctionBuilderWithFunctionFastApiCallbackOptionsF32Void_2,
+    CFunctionBuilderWithFunctionFastApiCallbackOptionsF64F64,
+    CFunctionBuilderWithFunctionFastApiCallbackOptionsF64Void_2,
+    CFunctionBuilderWithFunctionFastApiCallbackOptionsI32I32, CFunctionBuilderWithFunctionFastApiCallbackOptionsIsize,
+    CFunctionBuilderWithFunctionFastApiCallbackOptionsU32U32,
+    CFunctionBuilderWithFunctionFastApiCallbackOptionsU32Void, CFunctionBuilderWithFunctionFastApiCallbackOptionsUsize,
+    CFunctionBuilderWithFunctionFastApiCallbackOptionsValueVoid, CFunctionBuilderWithFunctionI32FastOneByteString,
+    CFunctionBuilderWithFunctionI32I32, CFunctionBuilderWithFunctionIsize,
+    CFunctionBuilderWithFunctionU32FastOneByteString, CFunctionBuilderWithFunctionU32U32,
+    CFunctionBuilderWithFunctionUsize, CFunctionBuilderWithFunctionVoidBool, CFunctionBuilderWithFunctionVoidF32,
+    CFunctionBuilderWithFunctionVoidF64, CFunctionBuilderWithFunctionVoidFastApiCallbackOptionsObject,
+    CFunctionBuilderWithFunctionVoidFastOneByteString, CFunctionBuilderWithFunctionVoidI32,
+    CFunctionBuilderWithFunctionVoidIsize, CFunctionBuilderWithFunctionVoidPtrFastOneByteString,
+    CFunctionBuilderWithFunctionVoidU32, CFunctionBuilderWithFunctionVoidUsize, CFunctionBuilderWithFunctionVoidValue,
+    CFunctionInfo, CFunctionInfoImplBoolBigIntBool, CFunctionInfoImplBoolBigIntFastOneByteString,
+    CFunctionInfoImplBoolNumberBool, CFunctionInfoImplBoolNumberFastOneByteString, CFunctionInfoImplF32BigIntF32,
+    CFunctionInfoImplF32BigIntFastOneByteString, CFunctionInfoImplF32NumberF32,
+    CFunctionInfoImplF32NumberFastOneByteString, CFunctionInfoImplF64BigIntF64,
+    CFunctionInfoImplF64BigIntFastOneByteString, CFunctionInfoImplF64NumberF64,
+    CFunctionInfoImplF64NumberFastOneByteString, CFunctionInfoImplFastApiCallbackOptionsBoolBigInt,
+    CFunctionInfoImplFastApiCallbackOptionsBoolBigInt_2, CFunctionInfoImplFastApiCallbackOptionsBoolNumber,
+    CFunctionInfoImplFastApiCallbackOptionsBoolNumber_2, CFunctionInfoImplFastApiCallbackOptionsF32BigInt,
+    CFunctionInfoImplFastApiCallbackOptionsF32BigInt_2, CFunctionInfoImplFastApiCallbackOptionsF32Number,
+    CFunctionInfoImplFastApiCallbackOptionsF32Number_3, CFunctionInfoImplFastApiCallbackOptionsF64BigInt,
+    CFunctionInfoImplFastApiCallbackOptionsF64BigInt_2, CFunctionInfoImplFastApiCallbackOptionsF64Number,
+    CFunctionInfoImplFastApiCallbackOptionsF64Number_3, CFunctionInfoImplFastApiCallbackOptionsI32BigInt,
+    CFunctionInfoImplFastApiCallbackOptionsI32Number, CFunctionInfoImplFastApiCallbackOptionsIsizeBigInt,
+    CFunctionInfoImplFastApiCallbackOptionsIsizeNumber, CFunctionInfoImplFastApiCallbackOptionsU32U32,
+    CFunctionInfoImplFastApiCallbackOptionsU32U32_2, CFunctionInfoImplFastApiCallbackOptionsU32Void,
+    CFunctionInfoImplFastApiCallbackOptionsU32Void_2, CFunctionInfoImplFastApiCallbackOptionsUsizeBigInt,
+    CFunctionInfoImplFastApiCallbackOptionsUsizeNumber, CFunctionInfoImplFastApiCallbackOptionsValueVoid,
+    CFunctionInfoImplFastApiCallbackOptionsValueVoid_2, CFunctionInfoImplI32FastOneByteStringBigInt,
+    CFunctionInfoImplI32FastOneByteStringNumber, CFunctionInfoImplI32I32BigInt, CFunctionInfoImplI32I32Number,
+    CFunctionInfoImplIsizeBigInt, CFunctionInfoImplIsizeNumber, CFunctionInfoImplU32BigIntFastOneByteString,
+    CFunctionInfoImplU32BigIntU32, CFunctionInfoImplU32NumberFastOneByteString, CFunctionInfoImplU32NumberU32,
+    CFunctionInfoImplUsizeBigInt, CFunctionInfoImplUsizeNumber, CFunctionInfoImplVoidBoolBigInt,
+    CFunctionInfoImplVoidBoolNumber, CFunctionInfoImplVoidF32BigInt, CFunctionInfoImplVoidF32Number,
+    CFunctionInfoImplVoidF64BigInt, CFunctionInfoImplVoidF64Number, CFunctionInfoImplVoidFastApiCallbackOptionsBigInt,
+    CFunctionInfoImplVoidFastApiCallbackOptionsNumber, CFunctionInfoImplVoidFastOneByteStringBigInt,
+    CFunctionInfoImplVoidFastOneByteStringNumber, CFunctionInfoImplVoidI32BigInt, CFunctionInfoImplVoidI32Number,
+    CFunctionInfoImplVoidIsizeBigInt, CFunctionInfoImplVoidIsizeNumber,
+    CFunctionInfoImplVoidPtrBigIntFastOneByteString, CFunctionInfoImplVoidPtrNumberFastOneByteString,
+    CFunctionInfoImplVoidU32BigInt, CFunctionInfoImplVoidU32Number, CFunctionInfoImplVoidUsizeBigInt,
+    CFunctionInfoImplVoidUsizeNumber, CFunctionInfoImplVoidValueBigInt, CFunctionInfoImplVoidValueNumber,
+    TypeInfoHelperBool, TypeInfoHelperF32, TypeInfoHelperF64, TypeInfoHelperFastApiCallbackOptions,
+    TypeInfoHelperFastOneByteString, TypeInfoHelperI32, TypeInfoHelperIsize, TypeInfoHelperObject, TypeInfoHelperU32,
+    TypeInfoHelperUsize, TypeInfoHelperValue, TypeInfoHelperVoid, TypeInfoHelperVoidPtr,
 };
 
-impl CFunctionBuilderWithFunctionObjectBoolBool {
+impl CFunctionBuilderWithFunctionFastApiCallbackOptionsBoolBool {
     #[inline]
     pub unsafe fn build_bool_bigint(this: *mut Self) -> CFunction {
         if BUILD_INSTANCE_BOOL_BIGINT_BOOL_2_GUARD.begin() {
-            CFunctionInfoImplObjectBoolBigInt::construct::<TypeInfoHelperBool, TypeInfoHelperObject, TypeInfoHelperBool>(
-                BUILD_INSTANCE_BOOL_BIGINT_BOOL_2.p(),
-            );
+            CFunctionInfoImplFastApiCallbackOptionsBoolBigInt::construct::<
+                TypeInfoHelperBool,
+                TypeInfoHelperObject,
+                TypeInfoHelperBool,
+            >(BUILD_INSTANCE_BOOL_BIGINT_BOOL_2.p());
             BUILD_INSTANCE_BOOL_BIGINT_BOOL_2_GUARD.end();
         }
         {
@@ -77,9 +82,11 @@ impl CFunctionBuilderWithFunctionObjectBoolBool {
     #[inline]
     pub unsafe fn build_bool_number(this: *mut Self) -> CFunction {
         if BUILD_INSTANCE_BOOL_NUMBER_BOOL_GUARD.begin() {
-            CFunctionInfoImplObjectBoolNumber::construct::<TypeInfoHelperBool, TypeInfoHelperObject, TypeInfoHelperBool>(
-                BUILD_INSTANCE_BOOL_NUMBER_BOOL_2.p(),
-            );
+            CFunctionInfoImplFastApiCallbackOptionsBoolNumber::construct::<
+                TypeInfoHelperBool,
+                TypeInfoHelperObject,
+                TypeInfoHelperBool,
+            >(BUILD_INSTANCE_BOOL_NUMBER_BOOL_2.p());
             BUILD_INSTANCE_BOOL_NUMBER_BOOL_GUARD.end();
         }
         {
@@ -95,7 +102,7 @@ impl CFunctionBuilderWithFunctionBoolBool {
     #[inline]
     pub unsafe fn build_bool_bigint(this: *mut Self) -> CFunction {
         if BUILD_INSTANCE_BOOL_BIGINT_BOOL_GUARD.begin() {
-            CFunctionInfoImplBoolBigInt::construct::<TypeInfoHelperBool, TypeInfoHelperObject, TypeInfoHelperBool>(
+            CFunctionInfoImplBoolBigIntBool::construct::<TypeInfoHelperBool, TypeInfoHelperObject, TypeInfoHelperBool>(
                 BUILD_INSTANCE_BOOL_BIGINT_BOOL.p(),
             );
             BUILD_INSTANCE_BOOL_BIGINT_BOOL_GUARD.end();
@@ -111,7 +118,7 @@ impl CFunctionBuilderWithFunctionBoolBool {
     #[inline]
     pub unsafe fn build_bool_number(this: *mut Self) -> CFunction {
         if BUILD_INSTANCE_BOOL_NUMBER_BOOL_2_GUARD.begin() {
-            CFunctionInfoImplBoolNumber::construct::<TypeInfoHelperBool, TypeInfoHelperObject, TypeInfoHelperBool>(
+            CFunctionInfoImplBoolNumberBool::construct::<TypeInfoHelperBool, TypeInfoHelperObject, TypeInfoHelperBool>(
                 BUILD_INSTANCE_BOOL_NUMBER_BOOL.p(),
             );
             BUILD_INSTANCE_BOOL_NUMBER_BOOL_2_GUARD.end();
@@ -125,11 +132,11 @@ impl CFunctionBuilderWithFunctionBoolBool {
     }
 }
 
-impl CFunctionBuilderWithFunctionFastOneByteStringBool {
+impl CFunctionBuilderWithFunctionBoolFastOneByteString {
     #[inline]
     pub unsafe fn build_fast_one_byte_string_bool_bigint(this: *mut Self) -> CFunction {
         if BUILD_INSTANCE_FAST_ONE_BYTE_STRING_BOOL_BIGINT_GUARD.begin() {
-            CFunctionInfoImplFastOneByteStringBoolBigInt::construct::<
+            CFunctionInfoImplBoolBigIntFastOneByteString::construct::<
                 TypeInfoHelperBool,
                 TypeInfoHelperObject,
                 TypeInfoHelperFastOneByteString,
@@ -150,7 +157,7 @@ impl CFunctionBuilderWithFunctionFastOneByteStringBool {
     #[inline]
     pub unsafe fn build_fast_one_byte_string_bool_number(this: *mut Self) -> CFunction {
         if BUILD_INSTANCE_FAST_ONE_BYTE_STRING_BOOL_NUMBER_GUARD.begin() {
-            CFunctionInfoImplFastOneByteStringBoolNumber::construct::<
+            CFunctionInfoImplBoolNumberFastOneByteString::construct::<
                 TypeInfoHelperBool,
                 TypeInfoHelperObject,
                 TypeInfoHelperFastOneByteString,
@@ -169,11 +176,11 @@ impl CFunctionBuilderWithFunctionFastOneByteStringBool {
     }
 }
 
-impl CFunctionBuilderWithFunctionFastOneByteStringF64 {
+impl CFunctionBuilderWithFunctionF64FastOneByteString {
     #[inline]
     pub unsafe fn build_fast_one_byte_string_f64_bigint(this: *mut Self) -> CFunction {
         if BUILD_INSTANCE_FAST_ONE_BYTE_STRING_F64_BIGINT_GUARD.begin() {
-            CFunctionInfoImplFastOneByteStringF64BigInt::construct::<
+            CFunctionInfoImplF64BigIntFastOneByteString::construct::<
                 TypeInfoHelperF64,
                 TypeInfoHelperObject,
                 TypeInfoHelperFastOneByteString,
@@ -194,7 +201,7 @@ impl CFunctionBuilderWithFunctionFastOneByteStringF64 {
     #[inline]
     pub unsafe fn build_fast_one_byte_string_f64_number(this: *mut Self) -> CFunction {
         if BUILD_INSTANCE_FAST_ONE_BYTE_STRING_F64_NUMBER_GUARD.begin() {
-            CFunctionInfoImplFastOneByteStringF64Number::construct::<
+            CFunctionInfoImplF64NumberFastOneByteString::construct::<
                 TypeInfoHelperF64,
                 TypeInfoHelperObject,
                 TypeInfoHelperFastOneByteString,
@@ -213,13 +220,15 @@ impl CFunctionBuilderWithFunctionFastOneByteStringF64 {
     }
 }
 
-impl CFunctionBuilderWithFunctionObjectF64F64 {
+impl CFunctionBuilderWithFunctionFastApiCallbackOptionsF64F64 {
     #[inline]
     pub unsafe fn build_f64_bigint(this: *mut Self) -> CFunction {
         if BUILD_INSTANCE_F64_BIGINT_F64_GUARD.begin() {
-            CFunctionInfoImplObjectF64BigInt::construct::<TypeInfoHelperF64, TypeInfoHelperObject, TypeInfoHelperF64>(
-                BUILD_INSTANCE_F64_BIGINT_F64_2.p(),
-            );
+            CFunctionInfoImplFastApiCallbackOptionsF64BigInt::construct::<
+                TypeInfoHelperF64,
+                TypeInfoHelperObject,
+                TypeInfoHelperF64,
+            >(BUILD_INSTANCE_F64_BIGINT_F64_2.p());
             BUILD_INSTANCE_F64_BIGINT_F64_GUARD.end();
         }
         {
@@ -233,9 +242,11 @@ impl CFunctionBuilderWithFunctionObjectF64F64 {
     #[inline]
     pub unsafe fn build_f64_number(this: *mut Self) -> CFunction {
         if BUILD_INSTANCE_F64_NUMBER_F64_2_GUARD.begin() {
-            CFunctionInfoImplObjectF64Number::construct::<TypeInfoHelperF64, TypeInfoHelperObject, TypeInfoHelperF64>(
-                BUILD_INSTANCE_F64_NUMBER_F64_2.p(),
-            );
+            CFunctionInfoImplFastApiCallbackOptionsF64Number::construct::<
+                TypeInfoHelperF64,
+                TypeInfoHelperObject,
+                TypeInfoHelperF64,
+            >(BUILD_INSTANCE_F64_NUMBER_F64_2.p());
             BUILD_INSTANCE_F64_NUMBER_F64_2_GUARD.end();
         }
         {
@@ -281,11 +292,11 @@ impl CFunctionBuilderWithFunctionF64F64 {
     }
 }
 
-impl CFunctionBuilderWithFunctionFastOneByteStringF32 {
+impl CFunctionBuilderWithFunctionF32FastOneByteString {
     #[inline]
     pub unsafe fn build_fast_one_byte_string_f32_bigint(this: *mut Self) -> CFunction {
         if BUILD_INSTANCE_FAST_ONE_BYTE_STRING_F32_BIGINT_GUARD.begin() {
-            CFunctionInfoImplFastOneByteStringF32BigInt::construct::<
+            CFunctionInfoImplF32BigIntFastOneByteString::construct::<
                 TypeInfoHelperF32,
                 TypeInfoHelperObject,
                 TypeInfoHelperFastOneByteString,
@@ -306,7 +317,7 @@ impl CFunctionBuilderWithFunctionFastOneByteStringF32 {
     #[inline]
     pub unsafe fn build_fast_one_byte_string_f32_number(this: *mut Self) -> CFunction {
         if BUILD_INSTANCE_FAST_ONE_BYTE_STRING_F32_NUMBER_GUARD.begin() {
-            CFunctionInfoImplFastOneByteStringF32Number::construct::<
+            CFunctionInfoImplF32NumberFastOneByteString::construct::<
                 TypeInfoHelperF32,
                 TypeInfoHelperObject,
                 TypeInfoHelperFastOneByteString,
@@ -325,13 +336,15 @@ impl CFunctionBuilderWithFunctionFastOneByteStringF32 {
     }
 }
 
-impl CFunctionBuilderWithFunctionObjectF32F32 {
+impl CFunctionBuilderWithFunctionFastApiCallbackOptionsF32F32 {
     #[inline]
     pub unsafe fn build_f32_bigint(this: *mut Self) -> CFunction {
         if BUILD_INSTANCE_F32_BIGINT_F32_2_GUARD.begin() {
-            CFunctionInfoImplObjectF32BigInt::construct::<TypeInfoHelperF32, TypeInfoHelperObject, TypeInfoHelperF32>(
-                BUILD_INSTANCE_F32_BIGINT_F32_2.p(),
-            );
+            CFunctionInfoImplFastApiCallbackOptionsF32BigInt::construct::<
+                TypeInfoHelperF32,
+                TypeInfoHelperObject,
+                TypeInfoHelperF32,
+            >(BUILD_INSTANCE_F32_BIGINT_F32_2.p());
             BUILD_INSTANCE_F32_BIGINT_F32_2_GUARD.end();
         }
         {
@@ -345,9 +358,11 @@ impl CFunctionBuilderWithFunctionObjectF32F32 {
     #[inline]
     pub unsafe fn build_f32_number(this: *mut Self) -> CFunction {
         if BUILD_INSTANCE_F32_NUMBER_F32_2_GUARD.begin() {
-            CFunctionInfoImplObjectF32Number::construct::<TypeInfoHelperF32, TypeInfoHelperObject, TypeInfoHelperF32>(
-                BUILD_INSTANCE_F32_NUMBER_F32_2.p(),
-            );
+            CFunctionInfoImplFastApiCallbackOptionsF32Number::construct::<
+                TypeInfoHelperF32,
+                TypeInfoHelperObject,
+                TypeInfoHelperF32,
+            >(BUILD_INSTANCE_F32_NUMBER_F32_2.p());
             BUILD_INSTANCE_F32_NUMBER_F32_2_GUARD.end();
         }
         {
@@ -393,11 +408,11 @@ impl CFunctionBuilderWithFunctionF32F32 {
     }
 }
 
-impl CFunctionBuilderWithFunctionFastOneByteStringI32 {
+impl CFunctionBuilderWithFunctionI32FastOneByteString {
     #[inline]
     pub unsafe fn build_fast_one_byte_string_i32_bigint(this: *mut Self) -> CFunction {
         if BUILD_INSTANCE_FAST_ONE_BYTE_STRING_I32_BIGINT_GUARD.begin() {
-            CFunctionInfoImplFastOneByteStringI32BigInt::construct::<
+            CFunctionInfoImplI32FastOneByteStringBigInt::construct::<
                 TypeInfoHelperI32,
                 TypeInfoHelperObject,
                 TypeInfoHelperFastOneByteString,
@@ -418,7 +433,7 @@ impl CFunctionBuilderWithFunctionFastOneByteStringI32 {
     #[inline]
     pub unsafe fn build_fast_one_byte_string_i32_number(this: *mut Self) -> CFunction {
         if BUILD_INSTANCE_FAST_ONE_BYTE_STRING_I32_NUMBER_GUARD.begin() {
-            CFunctionInfoImplFastOneByteStringI32Number::construct::<
+            CFunctionInfoImplI32FastOneByteStringNumber::construct::<
                 TypeInfoHelperI32,
                 TypeInfoHelperObject,
                 TypeInfoHelperFastOneByteString,
@@ -437,13 +452,15 @@ impl CFunctionBuilderWithFunctionFastOneByteStringI32 {
     }
 }
 
-impl CFunctionBuilderWithFunctionObjectI32I32 {
+impl CFunctionBuilderWithFunctionFastApiCallbackOptionsI32I32 {
     #[inline]
     pub unsafe fn build_i32_bigint(this: *mut Self) -> CFunction {
         if BUILD_INSTANCE_I32_BIGINT_I32_2_GUARD.begin() {
-            CFunctionInfoImplObjectI32BigInt::construct::<TypeInfoHelperI32, TypeInfoHelperObject, TypeInfoHelperI32>(
-                BUILD_INSTANCE_I32_BIGINT_I32_2.p(),
-            );
+            CFunctionInfoImplFastApiCallbackOptionsI32BigInt::construct::<
+                TypeInfoHelperI32,
+                TypeInfoHelperObject,
+                TypeInfoHelperI32,
+            >(BUILD_INSTANCE_I32_BIGINT_I32_2.p());
             BUILD_INSTANCE_I32_BIGINT_I32_2_GUARD.end();
         }
         {
@@ -457,9 +474,11 @@ impl CFunctionBuilderWithFunctionObjectI32I32 {
     #[inline]
     pub unsafe fn build_i32_number(this: *mut Self) -> CFunction {
         if BUILD_INSTANCE_I32_NUMBER_I32_2_GUARD.begin() {
-            CFunctionInfoImplObjectI32Number::construct::<TypeInfoHelperI32, TypeInfoHelperObject, TypeInfoHelperI32>(
-                BUILD_INSTANCE_I32_NUMBER_I32_2.p(),
-            );
+            CFunctionInfoImplFastApiCallbackOptionsI32Number::construct::<
+                TypeInfoHelperI32,
+                TypeInfoHelperObject,
+                TypeInfoHelperI32,
+            >(BUILD_INSTANCE_I32_NUMBER_I32_2.p());
             BUILD_INSTANCE_I32_NUMBER_I32_2_GUARD.end();
         }
         {
@@ -505,11 +524,11 @@ impl CFunctionBuilderWithFunctionI32I32 {
     }
 }
 
-impl CFunctionBuilderWithFunctionFastOneByteStringIsize {
+impl CFunctionBuilderWithFunctionIsize {
     #[inline]
     pub unsafe fn build_fast_one_byte_string_isize_bigint(this: *mut Self) -> CFunction {
         if BUILD_INSTANCE_FAST_ONE_BYTE_STRING_ISIZE_BIGINT_GUARD.begin() {
-            CFunctionInfoImplFastOneByteStringIsizeBigInt::construct::<
+            CFunctionInfoImplIsizeBigInt::construct::<
                 TypeInfoHelperIsize,
                 TypeInfoHelperObject,
                 TypeInfoHelperFastOneByteString,
@@ -530,7 +549,7 @@ impl CFunctionBuilderWithFunctionFastOneByteStringIsize {
     #[inline]
     pub unsafe fn build_fast_one_byte_string_isize_number(this: *mut Self) -> CFunction {
         if BUILD_INSTANCE_FAST_ONE_BYTE_STRING_ISIZE_NUMBER_GUARD.begin() {
-            CFunctionInfoImplFastOneByteStringIsizeNumber::construct::<
+            CFunctionInfoImplIsizeNumber::construct::<
                 TypeInfoHelperIsize,
                 TypeInfoHelperObject,
                 TypeInfoHelperFastOneByteString,
@@ -549,11 +568,11 @@ impl CFunctionBuilderWithFunctionFastOneByteStringIsize {
     }
 }
 
-impl CFunctionBuilderWithFunctionFastOneByteStringU32 {
+impl CFunctionBuilderWithFunctionU32FastOneByteString {
     #[inline]
     pub unsafe fn build_fast_one_byte_string_u32_bigint(this: *mut Self) -> CFunction {
         if BUILD_INSTANCE_FAST_ONE_BYTE_STRING_U32_BIGINT_GUARD.begin() {
-            CFunctionInfoImplFastOneByteStringU32BigInt::construct::<
+            CFunctionInfoImplU32BigIntFastOneByteString::construct::<
                 TypeInfoHelperU32,
                 TypeInfoHelperObject,
                 TypeInfoHelperFastOneByteString,
@@ -574,7 +593,7 @@ impl CFunctionBuilderWithFunctionFastOneByteStringU32 {
     #[inline]
     pub unsafe fn build_fast_one_byte_string_u32_number(this: *mut Self) -> CFunction {
         if BUILD_INSTANCE_FAST_ONE_BYTE_STRING_U32_NUMBER_GUARD.begin() {
-            CFunctionInfoImplFastOneByteStringU32Number::construct::<
+            CFunctionInfoImplU32NumberFastOneByteString::construct::<
                 TypeInfoHelperU32,
                 TypeInfoHelperObject,
                 TypeInfoHelperFastOneByteString,
@@ -593,13 +612,15 @@ impl CFunctionBuilderWithFunctionFastOneByteStringU32 {
     }
 }
 
-impl CFunctionBuilderWithFunctionObjectU32U32 {
+impl CFunctionBuilderWithFunctionFastApiCallbackOptionsU32U32 {
     #[inline]
     pub unsafe fn build_u32_u32_bigint(this: *mut Self) -> CFunction {
         if BUILD_INSTANCE_U32_BIGINT_U32_2_GUARD.begin() {
-            CFunctionInfoImplObjectU32U32::construct::<TypeInfoHelperU32, TypeInfoHelperObject, TypeInfoHelperU32>(
-                BUILD_INSTANCE_U32_BIGINT_U32_2.p(),
-            );
+            CFunctionInfoImplFastApiCallbackOptionsU32U32::construct::<
+                TypeInfoHelperU32,
+                TypeInfoHelperObject,
+                TypeInfoHelperU32,
+            >(BUILD_INSTANCE_U32_BIGINT_U32_2.p());
             BUILD_INSTANCE_U32_BIGINT_U32_2_GUARD.end();
         }
         {
@@ -613,9 +634,11 @@ impl CFunctionBuilderWithFunctionObjectU32U32 {
     #[inline]
     pub unsafe fn build_u32_u32_number(this: *mut Self) -> CFunction {
         if BUILD_INSTANCE_U32_NUMBER_U32_2_GUARD.begin() {
-            CFunctionInfoImplObjectU32U32_2::construct::<TypeInfoHelperU32, TypeInfoHelperObject, TypeInfoHelperU32>(
-                BUILD_INSTANCE_U32_NUMBER_U32_2.p(),
-            );
+            CFunctionInfoImplFastApiCallbackOptionsU32U32_2::construct::<
+                TypeInfoHelperU32,
+                TypeInfoHelperObject,
+                TypeInfoHelperU32,
+            >(BUILD_INSTANCE_U32_NUMBER_U32_2.p());
             BUILD_INSTANCE_U32_NUMBER_U32_2_GUARD.end();
         }
         {
@@ -661,11 +684,11 @@ impl CFunctionBuilderWithFunctionU32U32 {
     }
 }
 
-impl CFunctionBuilderWithFunctionFastOneByteStringUsize {
+impl CFunctionBuilderWithFunctionUsize {
     #[inline]
     pub unsafe fn build_fast_one_byte_string_usize_bigint(this: *mut Self) -> CFunction {
         if BUILD_INSTANCE_FAST_ONE_BYTE_STRING_USIZE_BIGINT_GUARD.begin() {
-            CFunctionInfoImplFastOneByteStringUsizeBigInt::construct::<
+            CFunctionInfoImplUsizeBigInt::construct::<
                 TypeInfoHelperUsize,
                 TypeInfoHelperObject,
                 TypeInfoHelperFastOneByteString,
@@ -686,7 +709,7 @@ impl CFunctionBuilderWithFunctionFastOneByteStringUsize {
     #[inline]
     pub unsafe fn build_fast_one_byte_string_usize_number(this: *mut Self) -> CFunction {
         if BUILD_INSTANCE_FAST_ONE_BYTE_STRING_USIZE_NUMBER_GUARD.begin() {
-            CFunctionInfoImplFastOneByteStringUsizeNumber::construct::<
+            CFunctionInfoImplUsizeNumber::construct::<
                 TypeInfoHelperUsize,
                 TypeInfoHelperObject,
                 TypeInfoHelperFastOneByteString,
@@ -705,22 +728,22 @@ impl CFunctionBuilderWithFunctionFastOneByteStringUsize {
     }
 }
 
-impl CFunctionBuilderWithFunctionFastOneByteStringVoidPtrCTypeInfoBuilder {
+impl CFunctionBuilderWithFunctionVoidPtrFastOneByteString {
     #[inline]
-    pub unsafe fn build_fast_one_byte_string_void_ptr_c_type_info_builder_bigint(this: *mut Self) -> CFunction {
-        if BUILD_INSTANCE_FAST_ONE_BYTE_STRING_VOID_PTR_C_TYPE_INFO_BUILDER_BIGINT_GUARD.begin() {
-            CFunctionInfoImplFastOneByteStringVoidPtrCTypeInfoBuilderBigInt::construct::<
+    pub unsafe fn build_fast_one_byte_string_void_ptr_bigint(this: *mut Self) -> CFunction {
+        if BUILD_INSTANCE_FAST_ONE_BYTE_STRING_VOID_PTR_BIGINT_GUARD.begin() {
+            CFunctionInfoImplVoidPtrBigIntFastOneByteString::construct::<
                 TypeInfoHelperVoidPtr,
                 TypeInfoHelperObject,
                 TypeInfoHelperFastOneByteString,
-            >(BUILD_INSTANCE_FAST_ONE_BYTE_STRING_VOID_PTR_C_TYPE_INFO_BUILDER_BIGINT.p());
-            BUILD_INSTANCE_FAST_ONE_BYTE_STRING_VOID_PTR_C_TYPE_INFO_BUILDER_BIGINT_GUARD.end();
+            >(BUILD_INSTANCE_FAST_ONE_BYTE_STRING_VOID_PTR_BIGINT.p());
+            BUILD_INSTANCE_FAST_ONE_BYTE_STRING_VOID_PTR_BIGINT_GUARD.end();
         }
         {
             rt::local!(
                 v = CFunction::construct(
                     (*this).fn_,
-                    BUILD_INSTANCE_FAST_ONE_BYTE_STRING_VOID_PTR_C_TYPE_INFO_BUILDER_BIGINT.p() as *const CFunctionInfo
+                    BUILD_INSTANCE_FAST_ONE_BYTE_STRING_VOID_PTR_BIGINT.p() as *const CFunctionInfo
                 )
             );
             *v
@@ -728,20 +751,20 @@ impl CFunctionBuilderWithFunctionFastOneByteStringVoidPtrCTypeInfoBuilder {
     }
 
     #[inline]
-    pub unsafe fn build_fast_one_byte_string_void_ptr_c_type_info_builder_number(this: *mut Self) -> CFunction {
-        if BUILD_INSTANCE_FAST_ONE_BYTE_STRING_VOID_PTR_C_TYPE_INFO_BUILDER_NUMBER_GUARD.begin() {
-            CFunctionInfoImplFastOneByteStringVoidPtrCTypeInfoBuilderNumber::construct::<
+    pub unsafe fn build_fast_one_byte_string_void_ptr_number(this: *mut Self) -> CFunction {
+        if BUILD_INSTANCE_FAST_ONE_BYTE_STRING_VOID_PTR_NUMBER_GUARD.begin() {
+            CFunctionInfoImplVoidPtrNumberFastOneByteString::construct::<
                 TypeInfoHelperVoidPtr,
                 TypeInfoHelperObject,
                 TypeInfoHelperFastOneByteString,
-            >(BUILD_INSTANCE_FAST_ONE_BYTE_STRING_VOID_PTR_C_TYPE_INFO_BUILDER_NUMBER.p());
-            BUILD_INSTANCE_FAST_ONE_BYTE_STRING_VOID_PTR_C_TYPE_INFO_BUILDER_NUMBER_GUARD.end();
+            >(BUILD_INSTANCE_FAST_ONE_BYTE_STRING_VOID_PTR_NUMBER.p());
+            BUILD_INSTANCE_FAST_ONE_BYTE_STRING_VOID_PTR_NUMBER_GUARD.end();
         }
         {
             rt::local!(
                 v = CFunction::construct(
                     (*this).fn_,
-                    BUILD_INSTANCE_FAST_ONE_BYTE_STRING_VOID_PTR_C_TYPE_INFO_BUILDER_NUMBER.p() as *const CFunctionInfo
+                    BUILD_INSTANCE_FAST_ONE_BYTE_STRING_VOID_PTR_NUMBER.p() as *const CFunctionInfo
                 )
             );
             *v
@@ -749,11 +772,11 @@ impl CFunctionBuilderWithFunctionFastOneByteStringVoidPtrCTypeInfoBuilder {
     }
 }
 
-impl CFunctionBuilderWithFunctionObjectBoolVoid {
+impl CFunctionBuilderWithFunctionFastApiCallbackOptionsBoolVoid {
     #[inline]
     pub unsafe fn build_bool_bigint(this: *mut Self) -> CFunction {
         if BUILD_INSTANCE_BOOL_BIGINT_VOID_GUARD.begin() {
-            CFunctionInfoImplObjectBoolBigInt_2::construct::<
+            CFunctionInfoImplFastApiCallbackOptionsBoolBigInt_2::construct::<
                 TypeInfoHelperVoid,
                 TypeInfoHelperObject,
                 TypeInfoHelperBool,
@@ -771,7 +794,7 @@ impl CFunctionBuilderWithFunctionObjectBoolVoid {
     #[inline]
     pub unsafe fn build_bool_number(this: *mut Self) -> CFunction {
         if BUILD_INSTANCE_BOOL_NUMBER_VOID_GUARD.begin() {
-            CFunctionInfoImplObjectBoolNumber_2::construct::<
+            CFunctionInfoImplFastApiCallbackOptionsBoolNumber_2::construct::<
                 TypeInfoHelperVoid,
                 TypeInfoHelperObject,
                 TypeInfoHelperBool,
@@ -787,11 +810,11 @@ impl CFunctionBuilderWithFunctionObjectBoolVoid {
     }
 }
 
-impl CFunctionBuilderWithFunctionBoolVoid_2 {
+impl CFunctionBuilderWithFunctionVoidBool {
     #[inline]
     pub unsafe fn build_bool_bigint(this: *mut Self) -> CFunction {
         if BUILD_INSTANCE_BOOL_BIGINT_VOID_2_GUARD.begin() {
-            CFunctionInfoImplBoolBigInt_2::construct::<TypeInfoHelperVoid, TypeInfoHelperObject, TypeInfoHelperBool>(
+            CFunctionInfoImplVoidBoolBigInt::construct::<TypeInfoHelperVoid, TypeInfoHelperObject, TypeInfoHelperBool>(
                 BUILD_INSTANCE_BOOL_BIGINT_VOID.p(),
             );
             BUILD_INSTANCE_BOOL_BIGINT_VOID_2_GUARD.end();
@@ -807,7 +830,7 @@ impl CFunctionBuilderWithFunctionBoolVoid_2 {
     #[inline]
     pub unsafe fn build_bool_number(this: *mut Self) -> CFunction {
         if BUILD_INSTANCE_BOOL_NUMBER_VOID_2_GUARD.begin() {
-            CFunctionInfoImplBoolNumber_2::construct::<TypeInfoHelperVoid, TypeInfoHelperObject, TypeInfoHelperBool>(
+            CFunctionInfoImplVoidBoolNumber::construct::<TypeInfoHelperVoid, TypeInfoHelperObject, TypeInfoHelperBool>(
                 BUILD_INSTANCE_BOOL_NUMBER_VOID.p(),
             );
             BUILD_INSTANCE_BOOL_NUMBER_VOID_2_GUARD.end();
@@ -821,11 +844,11 @@ impl CFunctionBuilderWithFunctionBoolVoid_2 {
     }
 }
 
-impl CFunctionBuilderWithFunctionFastOneByteStringVoidCTypeInfoBuilder {
+impl CFunctionBuilderWithFunctionVoidFastOneByteString {
     #[inline]
     pub unsafe fn build_fast_one_byte_string_void_c_type_info_builder_bigint(this: *mut Self) -> CFunction {
         if BUILD_INSTANCE_FAST_ONE_BYTE_STRING_VOID_C_TYPE_INFO_BUILDER_BIGINT_GUARD.begin() {
-            CFunctionInfoImplFastOneByteStringVoidCTypeInfoBuilderBigInt::construct::<
+            CFunctionInfoImplVoidFastOneByteStringBigInt::construct::<
                 TypeInfoHelperVoid,
                 TypeInfoHelperObject,
                 TypeInfoHelperFastOneByteString,
@@ -846,7 +869,7 @@ impl CFunctionBuilderWithFunctionFastOneByteStringVoidCTypeInfoBuilder {
     #[inline]
     pub unsafe fn build_fast_one_byte_string_void_c_type_info_builder_number(this: *mut Self) -> CFunction {
         if BUILD_INSTANCE_FAST_ONE_BYTE_STRING_VOID_C_TYPE_INFO_BUILDER_NUMBER_GUARD.begin() {
-            CFunctionInfoImplFastOneByteStringVoidCTypeInfoBuilderNumber::construct::<
+            CFunctionInfoImplVoidFastOneByteStringNumber::construct::<
                 TypeInfoHelperVoid,
                 TypeInfoHelperObject,
                 TypeInfoHelperFastOneByteString,
@@ -865,13 +888,15 @@ impl CFunctionBuilderWithFunctionFastOneByteStringVoidCTypeInfoBuilder {
     }
 }
 
-impl CFunctionBuilderWithFunctionObjectF64Void_2 {
+impl CFunctionBuilderWithFunctionFastApiCallbackOptionsF64Void_2 {
     #[inline]
     pub unsafe fn build_f64_bigint(this: *mut Self) -> CFunction {
         if BUILD_INSTANCE_F64_BIGINT_VOID_GUARD.begin() {
-            CFunctionInfoImplObjectF64BigInt_2::construct::<TypeInfoHelperVoid, TypeInfoHelperObject, TypeInfoHelperF64>(
-                BUILD_INSTANCE_F64_BIGINT_VOID_2.p(),
-            );
+            CFunctionInfoImplFastApiCallbackOptionsF64BigInt_2::construct::<
+                TypeInfoHelperVoid,
+                TypeInfoHelperObject,
+                TypeInfoHelperF64,
+            >(BUILD_INSTANCE_F64_BIGINT_VOID_2.p());
             BUILD_INSTANCE_F64_BIGINT_VOID_GUARD.end();
         }
         {
@@ -885,9 +910,11 @@ impl CFunctionBuilderWithFunctionObjectF64Void_2 {
     #[inline]
     pub unsafe fn build_f64_number(this: *mut Self) -> CFunction {
         if BUILD_INSTANCE_F64_NUMBER_VOID_GUARD.begin() {
-            CFunctionInfoImplObjectF64Number_3::construct::<TypeInfoHelperVoid, TypeInfoHelperObject, TypeInfoHelperF64>(
-                BUILD_INSTANCE_F64_NUMBER_VOID_2.p(),
-            );
+            CFunctionInfoImplFastApiCallbackOptionsF64Number_3::construct::<
+                TypeInfoHelperVoid,
+                TypeInfoHelperObject,
+                TypeInfoHelperF64,
+            >(BUILD_INSTANCE_F64_NUMBER_VOID_2.p());
             BUILD_INSTANCE_F64_NUMBER_VOID_GUARD.end();
         }
         {
@@ -899,11 +926,11 @@ impl CFunctionBuilderWithFunctionObjectF64Void_2 {
     }
 }
 
-impl CFunctionBuilderWithFunctionF64Void {
+impl CFunctionBuilderWithFunctionVoidF64 {
     #[inline]
     pub unsafe fn build_f64_bigint(this: *mut Self) -> CFunction {
         if BUILD_INSTANCE_F64_BIGINT_VOID_2_GUARD.begin() {
-            CFunctionInfoImplF64BigIntVoid::construct::<TypeInfoHelperVoid, TypeInfoHelperObject, TypeInfoHelperF64>(
+            CFunctionInfoImplVoidF64BigInt::construct::<TypeInfoHelperVoid, TypeInfoHelperObject, TypeInfoHelperF64>(
                 BUILD_INSTANCE_F64_BIGINT_VOID.p(),
             );
             BUILD_INSTANCE_F64_BIGINT_VOID_2_GUARD.end();
@@ -919,7 +946,7 @@ impl CFunctionBuilderWithFunctionF64Void {
     #[inline]
     pub unsafe fn build_f64_number(this: *mut Self) -> CFunction {
         if BUILD_INSTANCE_F64_NUMBER_VOID_2_GUARD.begin() {
-            CFunctionInfoImplF64NumberVoid::construct::<TypeInfoHelperVoid, TypeInfoHelperObject, TypeInfoHelperF64>(
+            CFunctionInfoImplVoidF64Number::construct::<TypeInfoHelperVoid, TypeInfoHelperObject, TypeInfoHelperF64>(
                 BUILD_INSTANCE_F64_NUMBER_VOID.p(),
             );
             BUILD_INSTANCE_F64_NUMBER_VOID_2_GUARD.end();
@@ -933,13 +960,15 @@ impl CFunctionBuilderWithFunctionF64Void {
     }
 }
 
-impl CFunctionBuilderWithFunctionObjectF32Void_2 {
+impl CFunctionBuilderWithFunctionFastApiCallbackOptionsF32Void_2 {
     #[inline]
     pub unsafe fn build_f32_bigint(this: *mut Self) -> CFunction {
         if BUILD_INSTANCE_F32_BIGINT_VOID_2_GUARD.begin() {
-            CFunctionInfoImplObjectF32BigInt_2::construct::<TypeInfoHelperVoid, TypeInfoHelperObject, TypeInfoHelperF32>(
-                BUILD_INSTANCE_F32_BIGINT_VOID_2.p(),
-            );
+            CFunctionInfoImplFastApiCallbackOptionsF32BigInt_2::construct::<
+                TypeInfoHelperVoid,
+                TypeInfoHelperObject,
+                TypeInfoHelperF32,
+            >(BUILD_INSTANCE_F32_BIGINT_VOID_2.p());
             BUILD_INSTANCE_F32_BIGINT_VOID_2_GUARD.end();
         }
         {
@@ -953,9 +982,11 @@ impl CFunctionBuilderWithFunctionObjectF32Void_2 {
     #[inline]
     pub unsafe fn build_f32_number(this: *mut Self) -> CFunction {
         if BUILD_INSTANCE_F32_NUMBER_VOID_2_GUARD.begin() {
-            CFunctionInfoImplObjectF32Number_3::construct::<TypeInfoHelperVoid, TypeInfoHelperObject, TypeInfoHelperF32>(
-                BUILD_INSTANCE_F32_NUMBER_VOID_2.p(),
-            );
+            CFunctionInfoImplFastApiCallbackOptionsF32Number_3::construct::<
+                TypeInfoHelperVoid,
+                TypeInfoHelperObject,
+                TypeInfoHelperF32,
+            >(BUILD_INSTANCE_F32_NUMBER_VOID_2.p());
             BUILD_INSTANCE_F32_NUMBER_VOID_2_GUARD.end();
         }
         {
@@ -967,11 +998,11 @@ impl CFunctionBuilderWithFunctionObjectF32Void_2 {
     }
 }
 
-impl CFunctionBuilderWithFunctionF32Void {
+impl CFunctionBuilderWithFunctionVoidF32 {
     #[inline]
     pub unsafe fn build_f32_bigint(this: *mut Self) -> CFunction {
         if BUILD_INSTANCE_F32_BIGINT_VOID_GUARD.begin() {
-            CFunctionInfoImplF32BigIntVoid::construct::<TypeInfoHelperVoid, TypeInfoHelperObject, TypeInfoHelperF32>(
+            CFunctionInfoImplVoidF32BigInt::construct::<TypeInfoHelperVoid, TypeInfoHelperObject, TypeInfoHelperF32>(
                 BUILD_INSTANCE_F32_BIGINT_VOID.p(),
             );
             BUILD_INSTANCE_F32_BIGINT_VOID_GUARD.end();
@@ -987,7 +1018,7 @@ impl CFunctionBuilderWithFunctionF32Void {
     #[inline]
     pub unsafe fn build_f32_number(this: *mut Self) -> CFunction {
         if BUILD_INSTANCE_F32_NUMBER_VOID_GUARD.begin() {
-            CFunctionInfoImplF32NumberVoid::construct::<TypeInfoHelperVoid, TypeInfoHelperObject, TypeInfoHelperF32>(
+            CFunctionInfoImplVoidF32Number::construct::<TypeInfoHelperVoid, TypeInfoHelperObject, TypeInfoHelperF32>(
                 BUILD_INSTANCE_F32_NUMBER_VOID.p(),
             );
             BUILD_INSTANCE_F32_NUMBER_VOID_GUARD.end();
@@ -1001,11 +1032,11 @@ impl CFunctionBuilderWithFunctionF32Void {
     }
 }
 
-impl CFunctionBuilderWithFunctionI32Void {
+impl CFunctionBuilderWithFunctionVoidI32 {
     #[inline]
     pub unsafe fn build_i32_bigint(this: *mut Self) -> CFunction {
         if BUILD_INSTANCE_I32_BIGINT_VOID_GUARD.begin() {
-            CFunctionInfoImplI32VoidBigInt::construct::<TypeInfoHelperVoid, TypeInfoHelperObject, TypeInfoHelperI32>(
+            CFunctionInfoImplVoidI32BigInt::construct::<TypeInfoHelperVoid, TypeInfoHelperObject, TypeInfoHelperI32>(
                 BUILD_INSTANCE_I32_BIGINT_VOID.p(),
             );
             BUILD_INSTANCE_I32_BIGINT_VOID_GUARD.end();
@@ -1021,7 +1052,7 @@ impl CFunctionBuilderWithFunctionI32Void {
     #[inline]
     pub unsafe fn build_i32_number(this: *mut Self) -> CFunction {
         if BUILD_INSTANCE_I32_NUMBER_VOID_GUARD.begin() {
-            CFunctionInfoImplI32VoidNumber::construct::<TypeInfoHelperVoid, TypeInfoHelperObject, TypeInfoHelperI32>(
+            CFunctionInfoImplVoidI32Number::construct::<TypeInfoHelperVoid, TypeInfoHelperObject, TypeInfoHelperI32>(
                 BUILD_INSTANCE_I32_NUMBER_VOID.p(),
             );
             BUILD_INSTANCE_I32_NUMBER_VOID_GUARD.end();
@@ -1035,11 +1066,11 @@ impl CFunctionBuilderWithFunctionI32Void {
     }
 }
 
-impl CFunctionBuilderWithFunctionObjectIsize {
+impl CFunctionBuilderWithFunctionFastApiCallbackOptionsIsize {
     #[inline]
     pub unsafe fn build_isize_bigint(this: *mut Self) -> CFunction {
         if BUILD_INSTANCE_ISIZE_BIGINT_FAST_API_CALLBACK_OPTIONS_GUARD.begin() {
-            CFunctionInfoImplObjectIsizeBigInt::construct::<
+            CFunctionInfoImplFastApiCallbackOptionsIsizeBigInt::construct::<
                 TypeInfoHelperVoid,
                 TypeInfoHelperObject,
                 TypeInfoHelperIsize,
@@ -1060,7 +1091,7 @@ impl CFunctionBuilderWithFunctionObjectIsize {
     #[inline]
     pub unsafe fn build_isize_number(this: *mut Self) -> CFunction {
         if BUILD_INSTANCE_ISIZE_NUMBER_FAST_API_CALLBACK_OPTIONS_GUARD.begin() {
-            CFunctionInfoImplObjectIsizeNumber::construct::<
+            CFunctionInfoImplFastApiCallbackOptionsIsizeNumber::construct::<
                 TypeInfoHelperVoid,
                 TypeInfoHelperObject,
                 TypeInfoHelperIsize,
@@ -1079,11 +1110,11 @@ impl CFunctionBuilderWithFunctionObjectIsize {
     }
 }
 
-impl CFunctionBuilderWithFunctionIsizeVoid {
+impl CFunctionBuilderWithFunctionVoidIsize {
     #[inline]
     pub unsafe fn build_isize_bigint(this: *mut Self) -> CFunction {
         if BUILD_INSTANCE_ISIZE_BIGINT_GUARD.begin() {
-            CFunctionInfoImplIsizeBigIntVoid::construct::<TypeInfoHelperVoid, TypeInfoHelperObject, TypeInfoHelperIsize>(
+            CFunctionInfoImplVoidIsizeBigInt::construct::<TypeInfoHelperVoid, TypeInfoHelperObject, TypeInfoHelperIsize>(
                 BUILD_INSTANCE_ISIZE_BIGINT.p(),
             );
             BUILD_INSTANCE_ISIZE_BIGINT_GUARD.end();
@@ -1097,7 +1128,7 @@ impl CFunctionBuilderWithFunctionIsizeVoid {
     #[inline]
     pub unsafe fn build_isize_number(this: *mut Self) -> CFunction {
         if BUILD_INSTANCE_ISIZE_NUMBER_GUARD.begin() {
-            CFunctionInfoImplIsizeNumberVoid::construct::<TypeInfoHelperVoid, TypeInfoHelperObject, TypeInfoHelperIsize>(
+            CFunctionInfoImplVoidIsizeNumber::construct::<TypeInfoHelperVoid, TypeInfoHelperObject, TypeInfoHelperIsize>(
                 BUILD_INSTANCE_ISIZE_NUMBER.p(),
             );
             BUILD_INSTANCE_ISIZE_NUMBER_GUARD.end();
@@ -1109,13 +1140,15 @@ impl CFunctionBuilderWithFunctionIsizeVoid {
     }
 }
 
-impl CFunctionBuilderWithFunctionObjectU32Void {
+impl CFunctionBuilderWithFunctionFastApiCallbackOptionsU32Void {
     #[inline]
     pub unsafe fn build_u32_void_bigint(this: *mut Self) -> CFunction {
         if BUILD_INSTANCE_U32_BIGINT_VOID_2_GUARD.begin() {
-            CFunctionInfoImplObjectU32Void::construct::<TypeInfoHelperVoid, TypeInfoHelperObject, TypeInfoHelperU32>(
-                BUILD_INSTANCE_U32_BIGINT_VOID_2.p(),
-            );
+            CFunctionInfoImplFastApiCallbackOptionsU32Void::construct::<
+                TypeInfoHelperVoid,
+                TypeInfoHelperObject,
+                TypeInfoHelperU32,
+            >(BUILD_INSTANCE_U32_BIGINT_VOID_2.p());
             BUILD_INSTANCE_U32_BIGINT_VOID_2_GUARD.end();
         }
         {
@@ -1129,9 +1162,11 @@ impl CFunctionBuilderWithFunctionObjectU32Void {
     #[inline]
     pub unsafe fn build_u32_void_number(this: *mut Self) -> CFunction {
         if BUILD_INSTANCE_U32_NUMBER_VOID_GUARD.begin() {
-            CFunctionInfoImplObjectU32Void_2::construct::<TypeInfoHelperVoid, TypeInfoHelperObject, TypeInfoHelperU32>(
-                BUILD_INSTANCE_U32_NUMBER_VOID_2.p(),
-            );
+            CFunctionInfoImplFastApiCallbackOptionsU32Void_2::construct::<
+                TypeInfoHelperVoid,
+                TypeInfoHelperObject,
+                TypeInfoHelperU32,
+            >(BUILD_INSTANCE_U32_NUMBER_VOID_2.p());
             BUILD_INSTANCE_U32_NUMBER_VOID_GUARD.end();
         }
         {
@@ -1143,11 +1178,11 @@ impl CFunctionBuilderWithFunctionObjectU32Void {
     }
 }
 
-impl CFunctionBuilderWithFunctionU32Void {
+impl CFunctionBuilderWithFunctionVoidU32 {
     #[inline]
     pub unsafe fn build_u32_bigint(this: *mut Self) -> CFunction {
         if BUILD_INSTANCE_U32_BIGINT_VOID_GUARD.begin() {
-            CFunctionInfoImplU32BigIntVoid::construct::<TypeInfoHelperVoid, TypeInfoHelperObject, TypeInfoHelperU32>(
+            CFunctionInfoImplVoidU32BigInt::construct::<TypeInfoHelperVoid, TypeInfoHelperObject, TypeInfoHelperU32>(
                 BUILD_INSTANCE_U32_BIGINT_VOID.p(),
             );
             BUILD_INSTANCE_U32_BIGINT_VOID_GUARD.end();
@@ -1163,7 +1198,7 @@ impl CFunctionBuilderWithFunctionU32Void {
     #[inline]
     pub unsafe fn build_u32_number(this: *mut Self) -> CFunction {
         if BUILD_INSTANCE_U32_NUMBER_VOID_2_GUARD.begin() {
-            CFunctionInfoImplU32NumberVoid::construct::<TypeInfoHelperVoid, TypeInfoHelperObject, TypeInfoHelperU32>(
+            CFunctionInfoImplVoidU32Number::construct::<TypeInfoHelperVoid, TypeInfoHelperObject, TypeInfoHelperU32>(
                 BUILD_INSTANCE_U32_NUMBER_VOID.p(),
             );
             BUILD_INSTANCE_U32_NUMBER_VOID_2_GUARD.end();
@@ -1177,11 +1212,11 @@ impl CFunctionBuilderWithFunctionU32Void {
     }
 }
 
-impl CFunctionBuilderWithFunctionObjectUsize {
+impl CFunctionBuilderWithFunctionFastApiCallbackOptionsUsize {
     #[inline]
     pub unsafe fn build_usize_bigint(this: *mut Self) -> CFunction {
         if BUILD_INSTANCE_USIZE_BIGINT_FAST_API_CALLBACK_OPTIONS_GUARD.begin() {
-            CFunctionInfoImplObjectUsizeBigInt::construct::<
+            CFunctionInfoImplFastApiCallbackOptionsUsizeBigInt::construct::<
                 TypeInfoHelperVoid,
                 TypeInfoHelperObject,
                 TypeInfoHelperUsize,
@@ -1202,7 +1237,7 @@ impl CFunctionBuilderWithFunctionObjectUsize {
     #[inline]
     pub unsafe fn build_usize_number(this: *mut Self) -> CFunction {
         if BUILD_INSTANCE_USIZE_NUMBER_FAST_API_CALLBACK_OPTIONS_GUARD.begin() {
-            CFunctionInfoImplObjectUsizeNumber::construct::<
+            CFunctionInfoImplFastApiCallbackOptionsUsizeNumber::construct::<
                 TypeInfoHelperVoid,
                 TypeInfoHelperObject,
                 TypeInfoHelperUsize,
@@ -1221,11 +1256,11 @@ impl CFunctionBuilderWithFunctionObjectUsize {
     }
 }
 
-impl CFunctionBuilderWithFunctionUsizeVoid {
+impl CFunctionBuilderWithFunctionVoidUsize {
     #[inline]
     pub unsafe fn build_usize_bigint(this: *mut Self) -> CFunction {
         if BUILD_INSTANCE_USIZE_BIGINT_GUARD.begin() {
-            CFunctionInfoImplUsizeBigIntVoid::construct::<TypeInfoHelperVoid, TypeInfoHelperObject, TypeInfoHelperUsize>(
+            CFunctionInfoImplVoidUsizeBigInt::construct::<TypeInfoHelperVoid, TypeInfoHelperObject, TypeInfoHelperUsize>(
                 BUILD_INSTANCE_USIZE_BIGINT.p(),
             );
             BUILD_INSTANCE_USIZE_BIGINT_GUARD.end();
@@ -1239,7 +1274,7 @@ impl CFunctionBuilderWithFunctionUsizeVoid {
     #[inline]
     pub unsafe fn build_usize_number(this: *mut Self) -> CFunction {
         if BUILD_INSTANCE_USIZE_NUMBER_GUARD.begin() {
-            CFunctionInfoImplUsizeNumberVoid::construct::<TypeInfoHelperVoid, TypeInfoHelperObject, TypeInfoHelperUsize>(
+            CFunctionInfoImplVoidUsizeNumber::construct::<TypeInfoHelperVoid, TypeInfoHelperObject, TypeInfoHelperUsize>(
                 BUILD_INSTANCE_USIZE_NUMBER.p(),
             );
             BUILD_INSTANCE_USIZE_NUMBER_GUARD.end();
@@ -1251,11 +1286,11 @@ impl CFunctionBuilderWithFunctionUsizeVoid {
     }
 }
 
-impl CFunctionBuilderWithFunctionFastApiCallbackOptionsRefVoidCTypeInfoBuilderObject {
+impl CFunctionBuilderWithFunctionVoidFastApiCallbackOptionsObject {
     #[inline]
     pub unsafe fn build_fast_api_callback_options_void_c_type_info_builder_bigint(this: *mut Self) -> CFunction {
         if BUILD_INSTANCE_FAST_API_CALLBACK_OPTIONS_BIGINT_GUARD.begin() {
-            CFunctionInfoImplFastApiCallbackOptionsRefVoidCTypeInfoBuilderBigInt::construct::<
+            CFunctionInfoImplVoidFastApiCallbackOptionsBigInt::construct::<
                 TypeInfoHelperVoid,
                 TypeInfoHelperObject,
                 TypeInfoHelperFastApiCallbackOptions,
@@ -1276,7 +1311,7 @@ impl CFunctionBuilderWithFunctionFastApiCallbackOptionsRefVoidCTypeInfoBuilderOb
     #[inline]
     pub unsafe fn build_fast_api_callback_options_void_c_type_info_builder_number(this: *mut Self) -> CFunction {
         if BUILD_INSTANCE_FAST_API_CALLBACK_OPTIONS_NUMBER_GUARD.begin() {
-            CFunctionInfoImplFastApiCallbackOptionsRefVoidCTypeInfoBuilderNumber::construct::<
+            CFunctionInfoImplVoidFastApiCallbackOptionsNumber::construct::<
                 TypeInfoHelperVoid,
                 TypeInfoHelperObject,
                 TypeInfoHelperFastApiCallbackOptions,
@@ -1295,13 +1330,15 @@ impl CFunctionBuilderWithFunctionFastApiCallbackOptionsRefVoidCTypeInfoBuilderOb
     }
 }
 
-impl CFunctionBuilderWithFunctionObjectValueVoid {
+impl CFunctionBuilderWithFunctionFastApiCallbackOptionsValueVoid {
     #[inline]
     pub unsafe fn build_value_void_bigint(this: *mut Self) -> CFunction {
         if BUILD_INSTANCE_VALUE_BIGINT_FAST_API_CALLBACK_OPTIONS_GUARD.begin() {
-            CFunctionInfoImplObjectValueVoid::construct::<TypeInfoHelperVoid, TypeInfoHelperObject, TypeInfoHelperValue>(
-                BUILD_INSTANCE_VALUE_BIGINT_FAST_API_CALLBACK_OPTIONS.p(),
-            );
+            CFunctionInfoImplFastApiCallbackOptionsValueVoid::construct::<
+                TypeInfoHelperVoid,
+                TypeInfoHelperObject,
+                TypeInfoHelperValue,
+            >(BUILD_INSTANCE_VALUE_BIGINT_FAST_API_CALLBACK_OPTIONS.p());
             BUILD_INSTANCE_VALUE_BIGINT_FAST_API_CALLBACK_OPTIONS_GUARD.end();
         }
         {
@@ -1318,7 +1355,7 @@ impl CFunctionBuilderWithFunctionObjectValueVoid {
     #[inline]
     pub unsafe fn build_value_void_number(this: *mut Self) -> CFunction {
         if BUILD_INSTANCE_VALUE_NUMBER_FAST_API_CALLBACK_OPTIONS_GUARD.begin() {
-            CFunctionInfoImplObjectValueVoid_2::construct::<
+            CFunctionInfoImplFastApiCallbackOptionsValueVoid_2::construct::<
                 TypeInfoHelperVoid,
                 TypeInfoHelperObject,
                 TypeInfoHelperValue,
@@ -1337,15 +1374,13 @@ impl CFunctionBuilderWithFunctionObjectValueVoid {
     }
 }
 
-impl CFunctionBuilderWithFunctionValueObject {
+impl CFunctionBuilderWithFunctionVoidValue {
     #[inline]
     pub unsafe fn build_value_bigint(this: *mut Self) -> CFunction {
         if BUILD_INSTANCE_VALUE_BIGINT_GUARD.begin() {
-            CFunctionInfoImplValueObjectBigInt::construct::<
-                TypeInfoHelperVoid,
-                TypeInfoHelperObject,
-                TypeInfoHelperValue,
-            >(BUILD_INSTANCE_VALUE_BIGINT.p());
+            CFunctionInfoImplVoidValueBigInt::construct::<TypeInfoHelperVoid, TypeInfoHelperObject, TypeInfoHelperValue>(
+                BUILD_INSTANCE_VALUE_BIGINT.p(),
+            );
             BUILD_INSTANCE_VALUE_BIGINT_GUARD.end();
         }
         {
@@ -1357,11 +1392,9 @@ impl CFunctionBuilderWithFunctionValueObject {
     #[inline]
     pub unsafe fn build_value_number(this: *mut Self) -> CFunction {
         if BUILD_INSTANCE_VALUE_NUMBER_GUARD.begin() {
-            CFunctionInfoImplValueObjectNumber::construct::<
-                TypeInfoHelperVoid,
-                TypeInfoHelperObject,
-                TypeInfoHelperValue,
-            >(BUILD_INSTANCE_VALUE_NUMBER.p());
+            CFunctionInfoImplVoidValueNumber::construct::<TypeInfoHelperVoid, TypeInfoHelperObject, TypeInfoHelperValue>(
+                BUILD_INSTANCE_VALUE_NUMBER.p(),
+            );
             BUILD_INSTANCE_VALUE_NUMBER_GUARD.end();
         }
         {
@@ -1371,176 +1404,200 @@ impl CFunctionBuilderWithFunctionValueObject {
     }
 }
 
-pub static BUILD_INSTANCE_VALUE_BIGINT: rt::Global<CFunctionInfoImplValueObjectBigInt> = rt::Global::zeroed();
+pub static BUILD_INSTANCE_VALUE_BIGINT: rt::Global<CFunctionInfoImplVoidValueBigInt> = rt::Global::zeroed();
 
-pub static BUILD_INSTANCE_ISIZE_NUMBER_FAST_API_CALLBACK_OPTIONS: rt::Global<CFunctionInfoImplObjectIsizeNumber> =
+pub static BUILD_INSTANCE_ISIZE_NUMBER_FAST_API_CALLBACK_OPTIONS: rt::Global<
+    CFunctionInfoImplFastApiCallbackOptionsIsizeNumber,
+> = rt::Global::zeroed();
+
+pub static BUILD_INSTANCE_USIZE_NUMBER_FAST_API_CALLBACK_OPTIONS: rt::Global<
+    CFunctionInfoImplFastApiCallbackOptionsUsizeNumber,
+> = rt::Global::zeroed();
+
+pub static BUILD_INSTANCE_FAST_ONE_BYTE_STRING_U32_NUMBER: rt::Global<CFunctionInfoImplU32NumberFastOneByteString> =
     rt::Global::zeroed();
 
-pub static BUILD_INSTANCE_USIZE_NUMBER_FAST_API_CALLBACK_OPTIONS: rt::Global<CFunctionInfoImplObjectUsizeNumber> =
+pub static BUILD_INSTANCE_FAST_ONE_BYTE_STRING_F64_NUMBER: rt::Global<CFunctionInfoImplF64NumberFastOneByteString> =
     rt::Global::zeroed();
 
-pub static BUILD_INSTANCE_FAST_ONE_BYTE_STRING_U32_NUMBER: rt::Global<CFunctionInfoImplFastOneByteStringU32Number> =
+pub static BUILD_INSTANCE_F32_NUMBER_VOID_2: rt::Global<CFunctionInfoImplFastApiCallbackOptionsF32Number_3> =
     rt::Global::zeroed();
 
-pub static BUILD_INSTANCE_FAST_ONE_BYTE_STRING_F64_NUMBER: rt::Global<CFunctionInfoImplFastOneByteStringF64Number> =
+pub static BUILD_INSTANCE_F32_BIGINT_VOID: rt::Global<CFunctionInfoImplVoidF32BigInt> = rt::Global::zeroed();
+
+pub static BUILD_INSTANCE_FAST_ONE_BYTE_STRING_USIZE_NUMBER: rt::Global<CFunctionInfoImplUsizeNumber> =
     rt::Global::zeroed();
 
-pub static BUILD_INSTANCE_F32_NUMBER_VOID_2: rt::Global<CFunctionInfoImplObjectF32Number_3> = rt::Global::zeroed();
-
-pub static BUILD_INSTANCE_F32_BIGINT_VOID: rt::Global<CFunctionInfoImplF32BigIntVoid> = rt::Global::zeroed();
-
-pub static BUILD_INSTANCE_FAST_ONE_BYTE_STRING_USIZE_NUMBER: rt::Global<CFunctionInfoImplFastOneByteStringUsizeNumber> =
+pub static BUILD_INSTANCE_FAST_ONE_BYTE_STRING_I32_BIGINT: rt::Global<CFunctionInfoImplI32FastOneByteStringBigInt> =
     rt::Global::zeroed();
 
-pub static BUILD_INSTANCE_FAST_ONE_BYTE_STRING_I32_BIGINT: rt::Global<CFunctionInfoImplFastOneByteStringI32BigInt> =
+pub static BUILD_INSTANCE_BOOL_NUMBER_VOID: rt::Global<CFunctionInfoImplVoidBoolNumber> = rt::Global::zeroed();
+
+pub static BUILD_INSTANCE_U32_BIGINT_VOID: rt::Global<CFunctionInfoImplVoidU32BigInt> = rt::Global::zeroed();
+
+pub static BUILD_INSTANCE_BOOL_BIGINT_BOOL: rt::Global<CFunctionInfoImplBoolBigIntBool> = rt::Global::zeroed();
+
+pub static BUILD_INSTANCE_I32_NUMBER_VOID: rt::Global<CFunctionInfoImplVoidI32Number> = rt::Global::zeroed();
+
+pub static BUILD_INSTANCE_F64_NUMBER_F64_2: rt::Global<CFunctionInfoImplFastApiCallbackOptionsF64Number> =
     rt::Global::zeroed();
 
-pub static BUILD_INSTANCE_BOOL_NUMBER_VOID: rt::Global<CFunctionInfoImplBoolNumber_2> = rt::Global::zeroed();
+pub static BUILD_INSTANCE_F64_BIGINT_VOID: rt::Global<CFunctionInfoImplVoidF64BigInt> = rt::Global::zeroed();
 
-pub static BUILD_INSTANCE_U32_BIGINT_VOID: rt::Global<CFunctionInfoImplU32BigIntVoid> = rt::Global::zeroed();
-
-pub static BUILD_INSTANCE_BOOL_BIGINT_BOOL: rt::Global<CFunctionInfoImplBoolBigInt> = rt::Global::zeroed();
-
-pub static BUILD_INSTANCE_I32_NUMBER_VOID: rt::Global<CFunctionInfoImplI32VoidNumber> = rt::Global::zeroed();
-
-pub static BUILD_INSTANCE_F64_NUMBER_F64_2: rt::Global<CFunctionInfoImplObjectF64Number> = rt::Global::zeroed();
-
-pub static BUILD_INSTANCE_F64_BIGINT_VOID: rt::Global<CFunctionInfoImplF64BigIntVoid> = rt::Global::zeroed();
-
-pub static BUILD_INSTANCE_U32_BIGINT_U32_2: rt::Global<CFunctionInfoImplObjectU32U32> = rt::Global::zeroed();
-
-pub static BUILD_INSTANCE_FAST_ONE_BYTE_STRING_I32_NUMBER: rt::Global<CFunctionInfoImplFastOneByteStringI32Number> =
+pub static BUILD_INSTANCE_U32_BIGINT_U32_2: rt::Global<CFunctionInfoImplFastApiCallbackOptionsU32U32> =
     rt::Global::zeroed();
 
-pub static BUILD_INSTANCE_VALUE_NUMBER: rt::Global<CFunctionInfoImplValueObjectNumber> = rt::Global::zeroed();
+pub static BUILD_INSTANCE_FAST_ONE_BYTE_STRING_I32_NUMBER: rt::Global<CFunctionInfoImplI32FastOneByteStringNumber> =
+    rt::Global::zeroed();
 
-pub static BUILD_INSTANCE_BOOL_BIGINT_VOID: rt::Global<CFunctionInfoImplBoolBigInt_2> = rt::Global::zeroed();
+pub static BUILD_INSTANCE_VALUE_NUMBER: rt::Global<CFunctionInfoImplVoidValueNumber> = rt::Global::zeroed();
+
+pub static BUILD_INSTANCE_BOOL_BIGINT_VOID: rt::Global<CFunctionInfoImplVoidBoolBigInt> = rt::Global::zeroed();
 
 pub static BUILD_INSTANCE_U32_BIGINT_U32: rt::Global<CFunctionInfoImplU32BigIntU32> = rt::Global::zeroed();
 
-pub static BUILD_INSTANCE_BOOL_NUMBER_BOOL_2: rt::Global<CFunctionInfoImplObjectBoolNumber> = rt::Global::zeroed();
-
-pub static BUILD_INSTANCE_USIZE_BIGINT_FAST_API_CALLBACK_OPTIONS: rt::Global<CFunctionInfoImplObjectUsizeBigInt> =
+pub static BUILD_INSTANCE_BOOL_NUMBER_BOOL_2: rt::Global<CFunctionInfoImplFastApiCallbackOptionsBoolNumber> =
     rt::Global::zeroed();
 
-pub static BUILD_INSTANCE_I32_NUMBER_I32_2: rt::Global<CFunctionInfoImplObjectI32Number> = rt::Global::zeroed();
+pub static BUILD_INSTANCE_USIZE_BIGINT_FAST_API_CALLBACK_OPTIONS: rt::Global<
+    CFunctionInfoImplFastApiCallbackOptionsUsizeBigInt,
+> = rt::Global::zeroed();
+
+pub static BUILD_INSTANCE_I32_NUMBER_I32_2: rt::Global<CFunctionInfoImplFastApiCallbackOptionsI32Number> =
+    rt::Global::zeroed();
 
 pub static BUILD_INSTANCE_U32_NUMBER_U32: rt::Global<CFunctionInfoImplU32NumberU32> = rt::Global::zeroed();
 
-pub static BUILD_INSTANCE_FAST_ONE_BYTE_STRING_ISIZE_NUMBER: rt::Global<CFunctionInfoImplFastOneByteStringIsizeNumber> =
+pub static BUILD_INSTANCE_FAST_ONE_BYTE_STRING_ISIZE_NUMBER: rt::Global<CFunctionInfoImplIsizeNumber> =
     rt::Global::zeroed();
 
-pub static BUILD_INSTANCE_USIZE_BIGINT: rt::Global<CFunctionInfoImplUsizeBigIntVoid> = rt::Global::zeroed();
+pub static BUILD_INSTANCE_USIZE_BIGINT: rt::Global<CFunctionInfoImplVoidUsizeBigInt> = rt::Global::zeroed();
 
-pub static BUILD_INSTANCE_I32_BIGINT_I32_2: rt::Global<CFunctionInfoImplObjectI32BigInt> = rt::Global::zeroed();
+pub static BUILD_INSTANCE_I32_BIGINT_I32_2: rt::Global<CFunctionInfoImplFastApiCallbackOptionsI32BigInt> =
+    rt::Global::zeroed();
 
 pub static BUILD_INSTANCE_F64_BIGINT_F64: rt::Global<CFunctionInfoImplF64BigIntF64> = rt::Global::zeroed();
 
-pub static BUILD_INSTANCE_FAST_ONE_BYTE_STRING_BOOL_NUMBER: rt::Global<CFunctionInfoImplFastOneByteStringBoolNumber> =
+pub static BUILD_INSTANCE_FAST_ONE_BYTE_STRING_BOOL_NUMBER: rt::Global<CFunctionInfoImplBoolNumberFastOneByteString> =
     rt::Global::zeroed();
 
-pub static BUILD_INSTANCE_FAST_ONE_BYTE_STRING_BOOL_BIGINT: rt::Global<CFunctionInfoImplFastOneByteStringBoolBigInt> =
+pub static BUILD_INSTANCE_FAST_ONE_BYTE_STRING_BOOL_BIGINT: rt::Global<CFunctionInfoImplBoolBigIntFastOneByteString> =
     rt::Global::zeroed();
 
-pub static BUILD_INSTANCE_F32_NUMBER_VOID: rt::Global<CFunctionInfoImplF32NumberVoid> = rt::Global::zeroed();
+pub static BUILD_INSTANCE_F32_NUMBER_VOID: rt::Global<CFunctionInfoImplVoidF32Number> = rt::Global::zeroed();
 
-pub static BUILD_INSTANCE_FAST_ONE_BYTE_STRING_F64_BIGINT: rt::Global<CFunctionInfoImplFastOneByteStringF64BigInt> =
+pub static BUILD_INSTANCE_FAST_ONE_BYTE_STRING_F64_BIGINT: rt::Global<CFunctionInfoImplF64BigIntFastOneByteString> =
     rt::Global::zeroed();
 
-pub static BUILD_INSTANCE_ISIZE_NUMBER: rt::Global<CFunctionInfoImplIsizeNumberVoid> = rt::Global::zeroed();
+pub static BUILD_INSTANCE_ISIZE_NUMBER: rt::Global<CFunctionInfoImplVoidIsizeNumber> = rt::Global::zeroed();
 
-pub static BUILD_INSTANCE_BOOL_NUMBER_VOID_2: rt::Global<CFunctionInfoImplObjectBoolNumber_2> = rt::Global::zeroed();
+pub static BUILD_INSTANCE_BOOL_NUMBER_VOID_2: rt::Global<CFunctionInfoImplFastApiCallbackOptionsBoolNumber_2> =
+    rt::Global::zeroed();
 
 pub static BUILD_INSTANCE_I32_BIGINT_I32: rt::Global<CFunctionInfoImplI32I32BigInt> = rt::Global::zeroed();
 
-pub static BUILD_INSTANCE_USIZE_NUMBER: rt::Global<CFunctionInfoImplUsizeNumberVoid> = rt::Global::zeroed();
+pub static BUILD_INSTANCE_USIZE_NUMBER: rt::Global<CFunctionInfoImplVoidUsizeNumber> = rt::Global::zeroed();
 
-pub static BUILD_INSTANCE_F64_NUMBER_VOID: rt::Global<CFunctionInfoImplF64NumberVoid> = rt::Global::zeroed();
+pub static BUILD_INSTANCE_F64_NUMBER_VOID: rt::Global<CFunctionInfoImplVoidF64Number> = rt::Global::zeroed();
 
-pub static BUILD_INSTANCE_U32_NUMBER_VOID: rt::Global<CFunctionInfoImplU32NumberVoid> = rt::Global::zeroed();
+pub static BUILD_INSTANCE_U32_NUMBER_VOID: rt::Global<CFunctionInfoImplVoidU32Number> = rt::Global::zeroed();
 
-pub static BUILD_INSTANCE_BOOL_NUMBER_BOOL: rt::Global<CFunctionInfoImplBoolNumber> = rt::Global::zeroed();
+pub static BUILD_INSTANCE_BOOL_NUMBER_BOOL: rt::Global<CFunctionInfoImplBoolNumberBool> = rt::Global::zeroed();
 
-pub static BUILD_INSTANCE_U32_BIGINT_VOID_2: rt::Global<CFunctionInfoImplObjectU32Void> = rt::Global::zeroed();
-
-pub static BUILD_INSTANCE_FAST_ONE_BYTE_STRING_VOID_C_TYPE_INFO_BUILDER_BIGINT: rt::Global<
-    CFunctionInfoImplFastOneByteStringVoidCTypeInfoBuilderBigInt,
-> = rt::Global::zeroed();
-
-pub static BUILD_INSTANCE_U32_NUMBER_U32_2: rt::Global<CFunctionInfoImplObjectU32U32_2> = rt::Global::zeroed();
-
-pub static BUILD_INSTANCE_FAST_ONE_BYTE_STRING_F32_NUMBER: rt::Global<CFunctionInfoImplFastOneByteStringF32Number> =
+pub static BUILD_INSTANCE_U32_BIGINT_VOID_2: rt::Global<CFunctionInfoImplFastApiCallbackOptionsU32Void> =
     rt::Global::zeroed();
 
-pub static BUILD_INSTANCE_F64_BIGINT_F64_2: rt::Global<CFunctionInfoImplObjectF64BigInt> = rt::Global::zeroed();
+pub static BUILD_INSTANCE_FAST_ONE_BYTE_STRING_VOID_C_TYPE_INFO_BUILDER_BIGINT: rt::Global<
+    CFunctionInfoImplVoidFastOneByteStringBigInt,
+> = rt::Global::zeroed();
 
-pub static BUILD_INSTANCE_FAST_ONE_BYTE_STRING_VOID_PTR_C_TYPE_INFO_BUILDER_BIGINT: rt::Global<
-    CFunctionInfoImplFastOneByteStringVoidPtrCTypeInfoBuilderBigInt,
+pub static BUILD_INSTANCE_U32_NUMBER_U32_2: rt::Global<CFunctionInfoImplFastApiCallbackOptionsU32U32_2> =
+    rt::Global::zeroed();
+
+pub static BUILD_INSTANCE_FAST_ONE_BYTE_STRING_F32_NUMBER: rt::Global<CFunctionInfoImplF32NumberFastOneByteString> =
+    rt::Global::zeroed();
+
+pub static BUILD_INSTANCE_F64_BIGINT_F64_2: rt::Global<CFunctionInfoImplFastApiCallbackOptionsF64BigInt> =
+    rt::Global::zeroed();
+
+pub static BUILD_INSTANCE_FAST_ONE_BYTE_STRING_VOID_PTR_BIGINT: rt::Global<
+    CFunctionInfoImplVoidPtrBigIntFastOneByteString,
 > = rt::Global::zeroed();
 
 pub static BUILD_INSTANCE_F32_BIGINT_F32: rt::Global<CFunctionInfoImplF32BigIntF32> = rt::Global::zeroed();
 
-pub static BUILD_INSTANCE_VALUE_BIGINT_FAST_API_CALLBACK_OPTIONS: rt::Global<CFunctionInfoImplObjectValueVoid> =
-    rt::Global::zeroed();
-
-pub static BUILD_INSTANCE_ISIZE_BIGINT_FAST_API_CALLBACK_OPTIONS: rt::Global<CFunctionInfoImplObjectIsizeBigInt> =
-    rt::Global::zeroed();
-
-pub static BUILD_INSTANCE_BOOL_BIGINT_VOID_2: rt::Global<CFunctionInfoImplObjectBoolBigInt_2> = rt::Global::zeroed();
-
-pub static BUILD_INSTANCE_F32_BIGINT_F32_2: rt::Global<CFunctionInfoImplObjectF32BigInt> = rt::Global::zeroed();
-
-pub static BUILD_INSTANCE_FAST_ONE_BYTE_STRING_VOID_C_TYPE_INFO_BUILDER_NUMBER: rt::Global<
-    CFunctionInfoImplFastOneByteStringVoidCTypeInfoBuilderNumber,
+pub static BUILD_INSTANCE_VALUE_BIGINT_FAST_API_CALLBACK_OPTIONS: rt::Global<
+    CFunctionInfoImplFastApiCallbackOptionsValueVoid,
 > = rt::Global::zeroed();
 
-pub static BUILD_INSTANCE_FAST_ONE_BYTE_STRING_F32_BIGINT: rt::Global<CFunctionInfoImplFastOneByteStringF32BigInt> =
+pub static BUILD_INSTANCE_ISIZE_BIGINT_FAST_API_CALLBACK_OPTIONS: rt::Global<
+    CFunctionInfoImplFastApiCallbackOptionsIsizeBigInt,
+> = rt::Global::zeroed();
+
+pub static BUILD_INSTANCE_BOOL_BIGINT_VOID_2: rt::Global<CFunctionInfoImplFastApiCallbackOptionsBoolBigInt_2> =
     rt::Global::zeroed();
 
-pub static BUILD_INSTANCE_I32_BIGINT_VOID: rt::Global<CFunctionInfoImplI32VoidBigInt> = rt::Global::zeroed();
+pub static BUILD_INSTANCE_F32_BIGINT_F32_2: rt::Global<CFunctionInfoImplFastApiCallbackOptionsF32BigInt> =
+    rt::Global::zeroed();
 
-pub static BUILD_INSTANCE_F64_NUMBER_VOID_2: rt::Global<CFunctionInfoImplObjectF64Number_3> = rt::Global::zeroed();
+pub static BUILD_INSTANCE_FAST_ONE_BYTE_STRING_VOID_C_TYPE_INFO_BUILDER_NUMBER: rt::Global<
+    CFunctionInfoImplVoidFastOneByteStringNumber,
+> = rt::Global::zeroed();
+
+pub static BUILD_INSTANCE_FAST_ONE_BYTE_STRING_F32_BIGINT: rt::Global<CFunctionInfoImplF32BigIntFastOneByteString> =
+    rt::Global::zeroed();
+
+pub static BUILD_INSTANCE_I32_BIGINT_VOID: rt::Global<CFunctionInfoImplVoidI32BigInt> = rt::Global::zeroed();
+
+pub static BUILD_INSTANCE_F64_NUMBER_VOID_2: rt::Global<CFunctionInfoImplFastApiCallbackOptionsF64Number_3> =
+    rt::Global::zeroed();
 
 pub static BUILD_INSTANCE_I32_NUMBER_I32: rt::Global<CFunctionInfoImplI32I32Number> = rt::Global::zeroed();
 
-pub static BUILD_INSTANCE_FAST_ONE_BYTE_STRING_ISIZE_BIGINT: rt::Global<CFunctionInfoImplFastOneByteStringIsizeBigInt> =
+pub static BUILD_INSTANCE_FAST_ONE_BYTE_STRING_ISIZE_BIGINT: rt::Global<CFunctionInfoImplIsizeBigInt> =
     rt::Global::zeroed();
 
-pub static BUILD_INSTANCE_BOOL_BIGINT_BOOL_2: rt::Global<CFunctionInfoImplObjectBoolBigInt> = rt::Global::zeroed();
+pub static BUILD_INSTANCE_BOOL_BIGINT_BOOL_2: rt::Global<CFunctionInfoImplFastApiCallbackOptionsBoolBigInt> =
+    rt::Global::zeroed();
 
-pub static BUILD_INSTANCE_FAST_ONE_BYTE_STRING_U32_BIGINT: rt::Global<CFunctionInfoImplFastOneByteStringU32BigInt> =
+pub static BUILD_INSTANCE_FAST_ONE_BYTE_STRING_U32_BIGINT: rt::Global<CFunctionInfoImplU32BigIntFastOneByteString> =
     rt::Global::zeroed();
 
 pub static BUILD_INSTANCE_F32_NUMBER_F32: rt::Global<CFunctionInfoImplF32NumberF32> = rt::Global::zeroed();
 
-pub static BUILD_INSTANCE_U32_NUMBER_VOID_2: rt::Global<CFunctionInfoImplObjectU32Void_2> = rt::Global::zeroed();
+pub static BUILD_INSTANCE_U32_NUMBER_VOID_2: rt::Global<CFunctionInfoImplFastApiCallbackOptionsU32Void_2> =
+    rt::Global::zeroed();
 
 pub static BUILD_INSTANCE_F64_NUMBER_F64: rt::Global<CFunctionInfoImplF64NumberF64> = rt::Global::zeroed();
 
-pub static BUILD_INSTANCE_F32_BIGINT_VOID_2: rt::Global<CFunctionInfoImplObjectF32BigInt_2> = rt::Global::zeroed();
-
-pub static BUILD_INSTANCE_VALUE_NUMBER_FAST_API_CALLBACK_OPTIONS: rt::Global<CFunctionInfoImplObjectValueVoid_2> =
+pub static BUILD_INSTANCE_F32_BIGINT_VOID_2: rt::Global<CFunctionInfoImplFastApiCallbackOptionsF32BigInt_2> =
     rt::Global::zeroed();
 
-pub static BUILD_INSTANCE_FAST_ONE_BYTE_STRING_USIZE_BIGINT: rt::Global<CFunctionInfoImplFastOneByteStringUsizeBigInt> =
+pub static BUILD_INSTANCE_VALUE_NUMBER_FAST_API_CALLBACK_OPTIONS: rt::Global<
+    CFunctionInfoImplFastApiCallbackOptionsValueVoid_2,
+> = rt::Global::zeroed();
+
+pub static BUILD_INSTANCE_FAST_ONE_BYTE_STRING_USIZE_BIGINT: rt::Global<CFunctionInfoImplUsizeBigInt> =
     rt::Global::zeroed();
 
-pub static BUILD_INSTANCE_ISIZE_BIGINT: rt::Global<CFunctionInfoImplIsizeBigIntVoid> = rt::Global::zeroed();
+pub static BUILD_INSTANCE_ISIZE_BIGINT: rt::Global<CFunctionInfoImplVoidIsizeBigInt> = rt::Global::zeroed();
 
-pub static BUILD_INSTANCE_F64_BIGINT_VOID_2: rt::Global<CFunctionInfoImplObjectF64BigInt_2> = rt::Global::zeroed();
+pub static BUILD_INSTANCE_F64_BIGINT_VOID_2: rt::Global<CFunctionInfoImplFastApiCallbackOptionsF64BigInt_2> =
+    rt::Global::zeroed();
 
 pub static BUILD_INSTANCE_FAST_API_CALLBACK_OPTIONS_NUMBER: rt::Global<
-    CFunctionInfoImplFastApiCallbackOptionsRefVoidCTypeInfoBuilderNumber,
+    CFunctionInfoImplVoidFastApiCallbackOptionsNumber,
 > = rt::Global::zeroed();
 
-pub static BUILD_INSTANCE_F32_NUMBER_F32_2: rt::Global<CFunctionInfoImplObjectF32Number> = rt::Global::zeroed();
+pub static BUILD_INSTANCE_F32_NUMBER_F32_2: rt::Global<CFunctionInfoImplFastApiCallbackOptionsF32Number> =
+    rt::Global::zeroed();
 
 pub static BUILD_INSTANCE_FAST_API_CALLBACK_OPTIONS_BIGINT: rt::Global<
-    CFunctionInfoImplFastApiCallbackOptionsRefVoidCTypeInfoBuilderBigInt,
+    CFunctionInfoImplVoidFastApiCallbackOptionsBigInt,
 > = rt::Global::zeroed();
 
-pub static BUILD_INSTANCE_FAST_ONE_BYTE_STRING_VOID_PTR_C_TYPE_INFO_BUILDER_NUMBER: rt::Global<
-    CFunctionInfoImplFastOneByteStringVoidPtrCTypeInfoBuilderNumber,
+pub static BUILD_INSTANCE_FAST_ONE_BYTE_STRING_VOID_PTR_NUMBER: rt::Global<
+    CFunctionInfoImplVoidPtrNumberFastOneByteString,
 > = rt::Global::zeroed();
 
 pub static BUILD_INSTANCE_F64_BIGINT_F64_GUARD: rt::StaticGuard = rt::StaticGuard::new();
@@ -1555,8 +1612,7 @@ pub static BUILD_INSTANCE_BOOL_BIGINT_VOID_GUARD: rt::StaticGuard = rt::StaticGu
 
 pub static BUILD_INSTANCE_F32_BIGINT_VOID_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static BUILD_INSTANCE_FAST_ONE_BYTE_STRING_VOID_PTR_C_TYPE_INFO_BUILDER_BIGINT_GUARD: rt::StaticGuard =
-    rt::StaticGuard::new();
+pub static BUILD_INSTANCE_FAST_ONE_BYTE_STRING_VOID_PTR_BIGINT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
 pub static BUILD_INSTANCE_BOOL_NUMBER_VOID_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
@@ -1666,8 +1722,7 @@ pub static BUILD_INSTANCE_F64_NUMBER_VOID_2_GUARD: rt::StaticGuard = rt::StaticG
 
 pub static BUILD_INSTANCE_FAST_API_CALLBACK_OPTIONS_BIGINT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static BUILD_INSTANCE_FAST_ONE_BYTE_STRING_VOID_PTR_C_TYPE_INFO_BUILDER_NUMBER_GUARD: rt::StaticGuard =
-    rt::StaticGuard::new();
+pub static BUILD_INSTANCE_FAST_ONE_BYTE_STRING_VOID_PTR_NUMBER_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
 pub static BUILD_INSTANCE_U32_NUMBER_U32_2_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 

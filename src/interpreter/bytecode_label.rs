@@ -5,11 +5,10 @@
 //
 // From src/interpreter/bytecode-label.cc, src/interpreter/bytecode-label.h
 
-use crate::experimental::redline::fast::scope::New;
+use crate::include::v8_maybe::New;
 use crate::lib::list::{ListBytecodeLabel, __list_iterator, ne};
-use crate::src::ast::ast_source_ranges::Construct;
 use crate::src::interpreter::bytecode_array_builder::BytecodeArrayBuilder;
-use crate::src::zone::zone::Zone;
+use crate::src::zone::zone::{ConstructWithZone, Zone};
 use crate::src::zone::zone_containers::ZoneLinkedList;
 
 /// A label representing a loop header in a bytecode array. It is bound before
@@ -66,10 +65,7 @@ impl BytecodeLabel {
     pub unsafe fn set_referrer(this: *mut Self, offset: usize) { (*this).jump_offset = offset; }
 }
 
-impl New for BytecodeLabel {
-    #[inline(always)]
-    unsafe fn new() -> Self { BytecodeLabel::new() }
-}
+rt::forward!(BytecodeLabel as New: new() -> Self = Self::new);
 
 /// Class representing a branch target of multiple jumps.
 #[repr(C)]
@@ -101,10 +97,7 @@ impl rt::Destroy for BytecodeLabels {
     unsafe fn destroy(this: *mut BytecodeLabels) { BytecodeLabels::destroy(this) }
 }
 
-impl Construct for BytecodeLabels {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self, zone: *mut Zone) { BytecodeLabels::construct(this, zone) }
-}
+rt::forward!(BytecodeLabels as ConstructWithZone: construct(this: *mut Self, zone: *mut Zone) = Self::construct);
 
 impl BytecodeLabels {
     pub unsafe fn make(this: *mut Self) -> *mut BytecodeLabel {

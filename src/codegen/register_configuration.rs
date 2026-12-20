@@ -4,9 +4,8 @@
 //
 // From src/codegen/register-configuration.cc, src/codegen/register-configuration.h
 
-use crate::experimental::redline::base::json_parser::Construct;
-use crate::lib::memory::{UniquePtrI32ArrayI32, UniquePtrStrArrayStr};
-use crate::src::base::lazy_instance::LeakyObject;
+use crate::lib::memory::{Delete, UniquePtrArray_2};
+use crate::src::base::lazy_instance::{Construct, LeakyObject};
 use crate::src::codegen::machine_type::MachineRepresentation;
 use crate::src::codegen::register_base::{NUM_REGISTERS, RegisterBase};
 use crate::src::codegen::reglist_base::RegListBase;
@@ -146,6 +145,9 @@ impl RegisterConfiguration {
         &raw const (*this).allocatable_simd256_codes as *const i32
     }
 
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const RegisterConfigurationVtable)).delete)(this) }
+
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {}
 }
@@ -169,6 +171,8 @@ pub static REGISTER_CONFIGURATION_VTABLE: rt::Const<(rt::VTable<RegisterConfigur
             },
         },
     },));
+
+rt::forward!(RegisterConfiguration as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
 
 pub const MAX_ALLOCATABLE_GENERAL_REGISTER_COUNT: i32 = 11;
 
@@ -253,7 +257,7 @@ impl ArchDefaultRegisterConfiguration {
             get_allocatable_double_codes(),
             get_allocatable_simd128_codes(),
         );
-        (*this).base.vptr = &raw const ARCH_DEFAULT_REGISTER_CONFIGURATION_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(ARCH_DEFAULT_REGISTER_CONFIGURATION_VTABLE);
     }
 }
 
@@ -278,14 +282,11 @@ pub static ARCH_DEFAULT_REGISTER_CONFIGURATION_VTABLE: rt::Const<
     },
 },));
 
-impl Construct for ArchDefaultRegisterConfiguration {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self) { ArchDefaultRegisterConfiguration::construct(this) }
-}
+rt::forward!(ArchDefaultRegisterConfiguration as Construct: construct(this: *mut Self) = Self::construct);
 
 pub unsafe fn get_default_register_configuration() -> *mut ArchDefaultRegisterConfiguration {
     if GET_DEFAULT_REGISTER_CONFIGURATION_OBJECT_GUARD.begin() {
-        LeakyObject::<ArchDefaultRegisterConfiguration>::construct_3(GET_DEFAULT_REGISTER_CONFIGURATION_OBJECT.p());
+        LeakyObject::<ArchDefaultRegisterConfiguration>::construct_2(GET_DEFAULT_REGISTER_CONFIGURATION_OBJECT.p());
         GET_DEFAULT_REGISTER_CONFIGURATION_OBJECT_GUARD.end();
     }
     LeakyObject::<ArchDefaultRegisterConfiguration>::get(GET_DEFAULT_REGISTER_CONFIGURATION_OBJECT.p())
@@ -303,16 +304,18 @@ pub static GET_DEFAULT_REGISTER_CONFIGURATION_OBJECT_GUARD: rt::StaticGuard = rt
 #[derive(Clone, Copy)]
 pub struct RestrictedRegisterConfiguration {
     pub base: RegisterConfiguration,
-    pub allocatable_general_register_codes: UniquePtrI32ArrayI32,
-    pub allocatable_general_register_names: UniquePtrStrArrayStr,
+    pub allocatable_general_register_codes: UniquePtrArray_2<[i32; 0], *mut i32>,
+    pub allocatable_general_register_names: UniquePtrArray_2<[*const i8; 0], *mut *const i8>,
 }
 
 impl RestrictedRegisterConfiguration {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.vptr = &raw const RESTRICTED_REGISTER_CONFIGURATION_VTABLE.0.0.slots as *const rt::Table;
-        UniquePtrStrArrayStr::destroy(&raw mut (*this).allocatable_general_register_names);
-        UniquePtrI32ArrayI32::destroy(&raw mut (*this).allocatable_general_register_codes);
+        (*this).base.vptr = rt::table!(RESTRICTED_REGISTER_CONFIGURATION_VTABLE);
+        UniquePtrArray_2::<[*const i8; 0], *mut *const i8>::destroy(
+            &raw mut (*this).allocatable_general_register_names,
+        );
+        UniquePtrArray_2::<[i32; 0], *mut i32>::destroy(&raw mut (*this).allocatable_general_register_codes);
         RegisterConfiguration::destroy(this as *mut RegisterConfiguration);
     }
 
@@ -320,8 +323,8 @@ impl RestrictedRegisterConfiguration {
     pub unsafe fn construct(
         this: *mut Self,
         num_allocatable_general_registers: i32,
-        mut allocatable_general_register_codes: UniquePtrI32ArrayI32,
-        mut allocatable_general_register_names: UniquePtrStrArrayStr,
+        mut allocatable_general_register_codes: UniquePtrArray_2<[i32; 0], *mut i32>,
+        mut allocatable_general_register_names: UniquePtrArray_2<[*const i8; 0], *mut *const i8>,
     ) {
         let _allocatable_general_register_codes = rt::guard(&raw mut allocatable_general_register_codes);
         let _allocatable_general_register_names = rt::guard(&raw mut allocatable_general_register_names);
@@ -340,11 +343,11 @@ impl RestrictedRegisterConfiguration {
             get_allocatable_double_codes(),
             get_allocatable_simd128_codes(),
         );
-        (*this).base.vptr = &raw const RESTRICTED_REGISTER_CONFIGURATION_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(RESTRICTED_REGISTER_CONFIGURATION_VTABLE);
         (*this).allocatable_general_register_codes =
-            UniquePtrI32ArrayI32::new_move(&raw mut allocatable_general_register_codes);
+            UniquePtrArray_2::<[i32; 0], *mut i32>::new_move(&raw mut allocatable_general_register_codes);
         (*this).allocatable_general_register_names =
-            UniquePtrStrArrayStr::new_move(&raw mut allocatable_general_register_names);
+            UniquePtrArray_2::<[*const i8; 0], *mut *const i8>::new_move(&raw mut allocatable_general_register_names);
     }
 }
 
@@ -374,16 +377,15 @@ impl RegisterConfiguration {
 
     pub unsafe fn restrict_general_registers(registers: RegListBase<Register>) -> *const Self {
         let num = registers.count() as i32;
+        rt::scoped!(UniquePtrArray_2<[i32; 0], *mut i32>, codes = UniquePtrArray_2::<[i32; 0], *mut i32>::with_ptr(rt::operator_new_array(rt::array_size::<i32>(num as usize, 0)) as *mut i32));
         rt::scoped!(
-            UniquePtrI32ArrayI32,
-            codes =
-                UniquePtrI32ArrayI32::with_ptr(rt::operator_new(rt::array_size::<i32>(num as usize, 0)) as *mut i32)
-        );
-        rt::scoped!(
-            UniquePtrStrArrayStr,
-            names = UniquePtrStrArrayStr::with_ptr(
-                rt::operator_new(rt::array_size::<*const i8>(num as usize, 0)) as *mut *const i8
-            )
+            UniquePtrArray_2<[*const i8; 0], *mut *const i8>,
+            names =
+                UniquePtrArray_2::<[*const i8; 0], *mut *const i8>::with_ptr(rt::operator_new_array(rt::array_size::<
+                    *const i8,
+                >(
+                    num as usize, 0
+                )) as *mut *const i8)
         );
         let mut counter: i32 = 0;
         let mut i: i32 = 0;
@@ -400,8 +402,8 @@ impl RegisterConfiguration {
         RestrictedRegisterConfiguration::construct(
             p,
             num,
-            UniquePtrI32ArrayI32::new_move(&raw mut codes),
-            UniquePtrStrArrayStr::new_move(&raw mut names),
+            UniquePtrArray_2::<[i32; 0], *mut i32>::new_move(&raw mut codes),
+            UniquePtrArray_2::<[*const i8; 0], *mut *const i8>::new_move(&raw mut names),
         );
         p as *const Self
     }
@@ -421,7 +423,7 @@ impl RegisterConfiguration {
         allocatable_double_codes: *const i32,
         independent_allocatable_simd128_codes: *const i32,
     ) {
-        (*this).vptr = &raw const REGISTER_CONFIGURATION_VTABLE.0.0.slots as *const rt::Table;
+        (*this).vptr = rt::table!(REGISTER_CONFIGURATION_VTABLE);
         (*this).num_general_registers = num_general_registers;
         (*this).num_float_registers = 0;
         (*this).num_double_registers = num_double_registers;

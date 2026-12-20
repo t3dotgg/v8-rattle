@@ -4,7 +4,6 @@
 //
 // From src/snapshot/startup-deserializer.cc, src/snapshot/startup-deserializer.h
 
-use crate::include::v8_platform::TracingControllerVtable;
 use crate::src::base::atomicops::{acquire_load_isize, relaxed_load_i8, release_store_isize};
 use crate::src::base::enum_set::EnumSet;
 use crate::src::base::logging::check_eq_3;
@@ -18,9 +17,8 @@ use crate::src::flags::flags::V8_FLAGS;
 use crate::src::handles::handles::HandleScope;
 use crate::src::heap::base_page::BasePage;
 use crate::src::heap::heap::{Heap, IterateRootsMode, SkipRoot};
-use crate::src::heap::normal_page::NormalPage;
 use crate::src::heap::paged_spaces::PagedSpaceBase;
-use crate::src::heap::spaces::PageIteratorImpl;
+use crate::src::heap::spaces::PageIterator;
 use crate::src::logging::counters::Counters;
 use crate::src::logging::counters_scopes::NestedTimedHistogramScope;
 use crate::src::logging::log::V8FileLogger;
@@ -39,6 +37,8 @@ use crate::src::tracing::trace_event::{
     ScopedTracer, TraceEventHelper, add_trace_event,
 };
 use crate::src::utils::utils::print_f;
+#[cfg(not(feature = "libv8.so"))]
+use crate::include::v8_platform::TracingController;
 
 /// Initializes an isolate with context-independent data from a given snapshot.
 #[repr(C)]
@@ -68,7 +68,7 @@ impl StartupDeserializer {
             can_rehash,
             SnapshotTrustLevel::Trusted,
         );
-        *(this as *mut *const rt::Table) = &raw const STARTUP_DESERIALIZER_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(STARTUP_DESERIALIZER_VTABLE);
     }
 }
 
@@ -103,19 +103,19 @@ pub static STARTUP_DESERIALIZER_VTABLE: rt::Const<(rt::VTable<StartupDeserialize
             visit_root_pointers: |p0, p1, p2, p3, p4| unsafe {
                 Deserializer::<Isolate>::visit_root_pointers::<V8FileLogger>(
                     p0 as *mut Deserializer<Isolate>,
-                    Root::root(p1),
+                    Root::from_raw(p1),
                     p2,
                     rt::same_bytes(p3),
                     rt::same_bytes(p4),
                 )
             },
             visit_root_pointer: |p0, p1, p2, p3| unsafe {
-                RootVisitor::visit_root_pointer(p0 as *mut RootVisitor, Root::root(p1), p2, rt::same_bytes(p3))
+                RootVisitor::visit_root_pointer(p0 as *mut RootVisitor, Root::from_raw(p1), p2, rt::same_bytes(p3))
             },
             visit_compressed_root_pointers: |p0, p1, p2, p3, p4| unsafe {
                 RootVisitor::visit_compressed_root_pointers(
                     p0 as *mut RootVisitor,
-                    Root::root(p1),
+                    Root::from_raw(p1),
                     p2,
                     rt::same_bytes(p3),
                     rt::same_bytes(p4),
@@ -125,22 +125,22 @@ pub static STARTUP_DESERIALIZER_VTABLE: rt::Const<(rt::VTable<StartupDeserialize
                 RootVisitor::visit_running_code(p0 as *mut RootVisitor, rt::same_bytes(p1), rt::same_bytes(p2))
             },
             synchronize: |p0, p1| unsafe {
-                Deserializer::<Isolate>::synchronize(p0 as *mut Deserializer<Isolate>, SyncTag::sync_tag(p1))
+                Deserializer::<Isolate>::synchronize(p0 as *mut Deserializer<Isolate>, SyncTag::from_raw(p1))
             },
             collector: |p0| unsafe { RootVisitor::collector(p0 as *const RootVisitor) as i32 },
         },
     },));
 
+#[cfg(not(feature = "libv8.so"))]
 impl StartupDeserializer {
     /// Deserialize the snapshot into an empty heap.
     pub unsafe fn deserialize_into_isolate(this: *mut Self) {
         let mut trace_event_unique_category_group_enabled =
             acquire_load_isize(TRACE_EVENT_UNIQUE_ATOMIC24.p()) as usize as *const u8;
         if trace_event_unique_category_group_enabled.is_null() {
-            let object = TraceEventHelper::get_tracing_controller();
-            trace_event_unique_category_group_enabled = ((**(object as *const *const TracingControllerVtable))
-                .get_category_group_enabled)(
-                object, c"v8".as_ptr()
+            trace_event_unique_category_group_enabled = TracingController::dyn_get_category_group_enabled(
+                TraceEventHelper::get_tracing_controller(),
+                c"v8".as_ptr(),
             );
             release_store_isize(
                 TRACE_EVENT_UNIQUE_ATOMIC24.p(),
@@ -170,7 +170,7 @@ impl StartupDeserializer {
             );
         }
         let mut timer = ElapsedTimer::new();
-        if (*V8_FLAGS.p()).profile_deserialization.to_bool() {
+        if V8_FLAGS.profile_deserialization.to_bool() {
             ElapsedTimer::start(&raw mut timer);
         }
         rt::object!(
@@ -189,11 +189,11 @@ impl StartupDeserializer {
         // Builtins are already initialized if Code objects are in RO space.
         Self::deserialize_and_check_external_reference_table(this);
         Heap::iterate_smi_roots(
-            Isolate::heap(Deserializer::<Isolate>::isolate(this as *const Deserializer<Isolate>)),
+            Isolate::heap_mut(Deserializer::<Isolate>::isolate(this as *const Deserializer<Isolate>)),
             this as *mut RootVisitor,
         );
         Heap::iterate_roots(
-            Isolate::heap(Deserializer::<Isolate>::isolate(this as *const Deserializer<Isolate>)),
+            Isolate::heap_mut(Deserializer::<Isolate>::isolate(this as *const Deserializer<Isolate>)),
             this as *mut RootVisitor,
             EnumSet::<SkipRoot, i32> { bits: 708, _of: std::marker::PhantomData },
             IterateRootsMode::MainIsolate,
@@ -203,7 +203,7 @@ impl StartupDeserializer {
             this as *mut RootVisitor,
         );
         Heap::iterate_weak_roots(
-            Isolate::heap(Deserializer::<Isolate>::isolate(this as *const Deserializer<Isolate>)),
+            Isolate::heap_mut(Deserializer::<Isolate>::isolate(this as *const Deserializer<Isolate>)),
             this as *mut RootVisitor,
             EnumSet::<SkipRoot, i32> { bits: 64, _of: std::marker::PhantomData },
         );
@@ -240,7 +240,7 @@ impl StartupDeserializer {
         // builtins deserialization.
         Self::flush_i_cache(this);
         Heap::set_native_contexts_list(
-            Isolate::heap(Deserializer::<Isolate>::isolate(this as *const Deserializer<Isolate>)),
+            Isolate::heap_mut(Deserializer::<Isolate>::isolate(this as *const Deserializer<Isolate>)),
             TaggedObject::from_tagged_impl(
                 ReadOnlyRoots::from_isolate(Deserializer::<Isolate>::isolate(this as *const Deserializer<Isolate>))
                     .undefined_value()
@@ -250,7 +250,7 @@ impl StartupDeserializer {
             ),
         );
         Heap::set_dirty_js_finalization_registries_list(
-            Isolate::heap(Deserializer::<Isolate>::isolate(this as *const Deserializer<Isolate>)),
+            Isolate::heap_mut(Deserializer::<Isolate>::isolate(this as *const Deserializer<Isolate>)),
             TaggedObject::from_tagged_impl(
                 ReadOnlyRoots::from_isolate(Deserializer::<Isolate>::isolate(this as *const Deserializer<Isolate>))
                     .undefined_value()
@@ -260,7 +260,7 @@ impl StartupDeserializer {
             ),
         );
         Heap::set_dirty_js_finalization_registries_list_tail(
-            Isolate::heap(Deserializer::<Isolate>::isolate(this as *const Deserializer<Isolate>)),
+            Isolate::heap_mut(Deserializer::<Isolate>::isolate(this as *const Deserializer<Isolate>)),
             TaggedObject::from_tagged_impl(
                 ReadOnlyRoots::from_isolate(Deserializer::<Isolate>::isolate(this as *const Deserializer<Isolate>))
                     .undefined_value()
@@ -279,7 +279,7 @@ impl StartupDeserializer {
             // Hash seed was initialized in ReadOnlyDeserializer.
             Deserializer::<Isolate>::rehash(this as *mut Deserializer<Isolate>);
         }
-        if (*V8_FLAGS.p()).profile_deserialization.to_bool() {
+        if V8_FLAGS.profile_deserialization.to_bool() {
             // ATTENTION: The Memory.json benchmark greps for this exact output. Do not
             // change it without also updating Memory.json.
             let bytes = SnapshotByteSource::length(Deserializer::<Isolate>::source(this as *mut Deserializer<Isolate>));
@@ -314,8 +314,8 @@ impl StartupDeserializer {
     }
 
     pub unsafe fn log_new_map_events(this: *mut Self) {
-        if (*V8_FLAGS.p()).log_maps.to_bool() {
-            if (*V8_FLAGS.p()).log.to_bool() {
+        if V8_FLAGS.log_maps.to_bool() {
+            if V8_FLAGS.log.to_bool() {
                 V8FileLogger::log_all_maps(Isolate::v8_file_logger(Deserializer::<Isolate>::isolate(
                     this as *const Deserializer<Isolate>,
                 )));
@@ -329,16 +329,22 @@ impl StartupDeserializer {
         // heap-inl.h. We could consider moving this implementation elsewhere to
         // avoid that.
         let range =
-            Heap::code_space(Isolate::heap(Deserializer::<Isolate>::isolate(this as *const Deserializer<Isolate>)));
-        let mut begin = PagedSpaceBase::begin(range as *mut PagedSpaceBase);
-        let end = PagedSpaceBase::end(range as *mut PagedSpaceBase);
+            Heap::code_space(Isolate::heap_mut(Deserializer::<Isolate>::isolate(this as *const Deserializer<Isolate>)));
+        let mut begin = PagedSpaceBase::begin_mut(range as *mut PagedSpaceBase);
+        let end = PagedSpaceBase::end_mut(range as *mut PagedSpaceBase);
         while begin.ne(end) {
-            let p = PageIteratorImpl::<NormalPage, *mut NormalPage>::deref(&raw mut begin);
+            let p = PageIterator::deref(&raw mut begin);
             flush_instruction_cache(
                 BasePage::area_start(p as *const BasePage),
                 BasePage::area_end(p as *const BasePage).wrapping_sub(BasePage::area_start(p as *const BasePage)),
             );
-            PageIteratorImpl::<NormalPage, *mut NormalPage>::inc(&raw mut begin);
+            PageIterator::inc(&raw mut begin);
         }
     }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../embed/src/snapshot/startup_deserializer.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

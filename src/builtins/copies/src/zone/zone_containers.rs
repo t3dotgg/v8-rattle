@@ -6,9 +6,9 @@
 
 use crate::src::compiler::code_assembler::CodeAssemblerVariable;
 use crate::src::zone::zone::Zone;
-use crate::src::zone::zone_containers::ZoneVector;
+use crate::src::zone::zone_containers::CodeAssemblerVariableList;
 
-impl ZoneVector<*mut CodeAssemblerVariable> {
+impl CodeAssemblerVariableList {
     /// Constructs a new vector and fills it with the contents of the range
     /// [first, last).
     #[inline]

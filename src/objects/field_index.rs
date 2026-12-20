@@ -4,10 +4,7 @@
 //
 // From src/objects/field-index-inl.h, src/objects/field-index.h
 
-use crate::src::base::bit_field::{
-    BIT_FIELD_SHIFT_0, BIT_FIELD_SHIFT_13, BIT_FIELD_SHIFT_16, BIT_FIELD_SHIFT_26, BitFieldBool13Usize,
-    BitFieldFieldIndexEncoding, BitFieldI32_0_13, BitFieldI32_16, BitFieldI32_26,
-};
+use crate::src::base::bit_field::{BIT_FIELD_SHIFT_0, BIT_FIELD_SHIFT_13, BIT_FIELD_SHIFT_16, BIT_FIELD_SHIFT_26, BitField};
 use crate::src::base::logging::unreachable;
 use crate::src::common::globals::{ACQUIRE_LOAD, TAGGED_SIZE};
 use crate::src::objects::descriptor_array::DescriptorArray;
@@ -40,8 +37,8 @@ pub enum FieldIndexEncoding {
 impl FieldIndexEncoding {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn encoding(number: u32) -> Self {
-        if !matches!(number, 0..=2) {
+    pub const fn from_raw(number: u32) -> Self {
+        if number > Self::Word32 as u32 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -54,12 +51,12 @@ impl FieldIndex {
 
     #[inline]
     pub unsafe fn is_inobject(self) -> bool {
-        BitFieldBool13Usize::decode_usize::<{ BitFieldBool13Usize::MASK_BOOL }>(self.bit_field)
+        BitField::<bool, 13, 1, usize>::decode::<{ BitField::<bool, 13, 1, usize>::MASK_BOOL }>(self.bit_field)
     }
 
     #[inline]
     pub unsafe fn is_double(self) -> bool {
-        matches!(BitFieldFieldIndexEncoding::decode_field_index_encoding(self.bit_field), FieldIndexEncoding::Double)
+        matches!(BitField::<FieldIndexEncoding, 14, 2, usize>::decode(self.bit_field), FieldIndexEncoding::Double)
     }
 
     /// Offset from beginning of the storage object. This is the JSObject for
@@ -67,7 +64,9 @@ impl FieldIndex {
     /// out-of-object properties (is_inobject == false).
     #[inline]
     pub unsafe fn offset(self) -> i32 {
-        BitFieldI32_0_13::decode_usize_2::<{ BitFieldI32_0_13::MASK_I32 }, { BIT_FIELD_SHIFT_0 }>(self.bit_field)
+        BitField::<i32, 0, 13, usize>::decode::<{ BitField::<i32, 0, 13, usize>::MASK_I32 }, { BIT_FIELD_SHIFT_0 }>(
+            self.bit_field,
+        )
     }
 
     #[inline]
@@ -89,10 +88,10 @@ impl FieldIndex {
     pub unsafe fn property_index(self) -> i32 {
         let mut index = self.offset().wrapping_sub(self.first_field_offset_in_storage()) / TAGGED_SIZE;
         if !self.is_inobject() {
-            index = index
-                .wrapping_add(BitFieldI32_16::decode_usize_2::<{ BitFieldI32_16::MASK_I32 }, { BIT_FIELD_SHIFT_16 }>(
-                    self.bit_field,
-                ));
+            index = index.wrapping_add(BitField::<i32, 16, 10, usize>::decode::<
+                { BitField::<i32, 16, 10, usize>::MASK_I32 },
+                { BIT_FIELD_SHIFT_16 },
+            >(self.bit_field));
         }
         index
     }
@@ -100,9 +99,9 @@ impl FieldIndex {
     #[inline]
     pub unsafe fn get_field_access_stub_key(self) -> i32 {
         (self.bit_field
-            & (BitFieldBool13Usize::MASK_BOOL
-                | BitFieldFieldIndexEncoding::MASK_FIELD_INDEX_ENCODING
-                | BitFieldI32_0_13::MASK_I32)) as i32
+            & (BitField::<bool, 13, 1, usize>::MASK_BOOL
+                | BitField::<FieldIndexEncoding, 14, 2, usize>::MASK_FIELD_INDEX_ENCODING
+                | BitField::<i32, 0, 13, usize>::MASK_I32)) as i32
     }
 
     #[inline]
@@ -117,15 +116,18 @@ impl FieldIndex {
         first_field_offset_in_storage: i32,
     ) -> Self {
         Self {
-            bit_field: BitFieldBool13Usize::encode_bool_2::<{ BIT_FIELD_SHIFT_13 }>(is_inobject)
-                | BitFieldFieldIndexEncoding::encode_field_index_encoding(encoding)
-                | BitFieldI32_26::encode_i32_2::<{ BitFieldI32_26::MAX }, { BIT_FIELD_SHIFT_26 }>(
+            bit_field: BitField::<bool, 13, 1, usize>::encode::<{ BIT_FIELD_SHIFT_13 }>(is_inobject)
+                | BitField::<FieldIndexEncoding, 14, 2, usize>::encode(encoding)
+                | BitField::<i32, 26, 8, usize>::encode::<{ BitField::<i32, 26, 8, usize>::MAX }, { BIT_FIELD_SHIFT_26 }>(
                     first_field_offset_in_storage,
                 )
-                | BitFieldI32_0_13::encode_i32_2::<{ BitFieldI32_0_13::MAX }, { BIT_FIELD_SHIFT_0 }>(offset)
-                | BitFieldI32_16::encode_i32_2::<{ BitFieldI32_16::MAX }, { BIT_FIELD_SHIFT_16 }>(
-                    inobject_property_count,
-                ),
+                | BitField::<i32, 0, 13, usize>::encode::<{ BitField::<i32, 0, 13, usize>::MAX }, { BIT_FIELD_SHIFT_0 }>(
+                    offset,
+                )
+                | BitField::<i32, 16, 10, usize>::encode::<
+                    { BitField::<i32, 16, 10, usize>::MAX },
+                    { BIT_FIELD_SHIFT_16 },
+                >(inobject_property_count),
         }
     }
 
@@ -145,7 +147,9 @@ impl FieldIndex {
 
     #[inline]
     pub unsafe fn first_field_offset_in_storage(self) -> i32 {
-        BitFieldI32_26::decode_usize_2::<{ BitFieldI32_26::MASK_I32 }, { BIT_FIELD_SHIFT_26 }>(self.bit_field)
+        BitField::<i32, 26, 8, usize>::decode::<{ BitField::<i32, 26, 8, usize>::MASK_I32 }, { BIT_FIELD_SHIFT_26 }>(
+            self.bit_field,
+        )
     }
 
     // Include the non-inl header before the rest of the headers.

@@ -10,23 +10,23 @@ use crate::lib::memory::{
     UniquePtrNodeMatcherTestScaledWithOffset32MatcherTest, UniquePtrNodeMatcherTestScaledWithOffset64MatcherTest,
     allocator, make_unique,
 };
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::basic_string_view;
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
 use crate::src::codegen::machine_type::{MachineRepresentation, MachineType};
 use crate::src::common::globals::BranchHint;
 use crate::src::compiler::common_operator::{BranchSemantics, CommonOperatorBuilder};
 use crate::src::compiler::machine_operator::{AlignmentRequirements, MachineOperatorBuilder, StoreRepresentation};
 use crate::src::compiler::node::Node;
 use crate::src::compiler::node_matchers::{
-    AddMatcher, AddMatcherInt32BinopMatcher, AddMatcherInt64BinopMatcher, BaseWithIndexAndDisplacementMatcher,
-    BinopMatcher, BranchMatcher, DiamondMatcher, DisplacementMode, IntMatcher,
+    AddMatcher, BaseWithIndexAndDisplacement32Matcher, BaseWithIndexAndDisplacement64Matcher,
+    BaseWithIndexAndDisplacementMatcher, BinopMatcher, BranchMatcher, DiamondMatcher, DisplacementMode, IntMatcher,
 };
 use crate::src::compiler::opcodes::IrOpcodeValue;
 use crate::src::compiler::turbofan_graph::TFGraph;
 use crate::src::compiler::write_barrier_kind::WriteBarrierKind;
 use crate::test_::unittests::compiler::graph_unittest::GraphTest;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_node_matcher_test;
-use crate::test_::unittests::test_utils::{WithInternalIsolateMixinTestWithContext, WithZoneMixin};
+use crate::test_::unittests::test_utils::TestWithNativeContextAndZone;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
@@ -36,7 +36,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{
     get_bool_assertion_failure_message, make_and_register_test_info,
@@ -53,12 +53,10 @@ impl NodeMatcherTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         GraphTest::construct(this as *mut GraphTest, 1);
-        *(this as *mut *const rt::Table) = &raw const NODE_MATCHER_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(NODE_MATCHER_TEST_VTABLE);
         MachineOperatorBuilder::construct(
             &raw mut (*this).machine,
-            WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::zone(
-                this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
-            ),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             MachineType::PointerRepresentation(),
             MachineOperatorBuilder::NO_FLAGS,
             AlignmentRequirements::full_unaligned_access_support(),
@@ -128,20 +126,16 @@ pub unsafe fn check_base_with_index_and_displacement<
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t, Message);
-                rt::temp!(t_2, basic_string<i8>);
+                rt::temp!(t_2, string);
                 rt::temp!(t_3, AssertHelper);
                 Message::construct(t.p());
                 let a = t.live() as *const Message;
                 AssertHelper::construct_string_view(
                     t_3.p(),
                     TestPartResultType::NonFatalFailure,
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"../../test/unittests/compiler/node-matchers-unittest.cc".as_ptr(),
-                        __size: 55,
-                        _of: std::marker::PhantomData,
-                    },
+                    string_view::of(c"../../test/unittests/compiler/node-matchers-unittest.cc"),
                     35,
-                    <basic_string<i8>>::to_string_view({
+                    string::to_string_view({
                         get_bool_assertion_failure_message(
                             t_2.p(),
                             &raw const gtest_are_.assertion_result,
@@ -348,34 +342,30 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
         // 1 INPUT
 
         // Only relevant test dases is Checking for non-match.
-        let match0 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(d15);
+        let match0 = BaseWithIndexAndDisplacement32Matcher::new(d15);
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BaseWithIndexAndDisplacementMatcher::<
-                        AddMatcherInt32BinopMatcher,
-                    >::matches(&raw const match0)),
+                    assertion_result: AssertionResult::from_bool(BaseWithIndexAndDisplacement32Matcher::matches(
+                        &raw const match0
+                    )),
                     expected_result: false
                 }
             );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/compiler/node-matchers-unittest.cc".as_ptr(),
-                            __size: 55,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/compiler/node-matchers-unittest.cc"),
                         146,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -393,9 +383,12 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
         // 2 INPUT
 
         // (B0 + B1) -> [B0, 0, B1, NULL]
-        let mut match1 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, b0, b1),
-        );
+        let mut match1 = BaseWithIndexAndDisplacement32Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            b0,
+            b1,
+        ));
         check_base_with_index_and_displacement::<
             i32,
             { IrOpcodeValue::Int32Constant as u32 },
@@ -406,9 +399,12 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
             { IrOpcodeValue::Word32Shl as u32 },
         >(&raw mut match1, b1, 0, b0, std::ptr::null_mut::<Node>(), DisplacementMode::PositiveDisplacement);
         // (B0 + D15) -> [NULL, 0, B0, D15]
-        let mut match2 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, b0, d15),
-        );
+        let mut match2 = BaseWithIndexAndDisplacement32Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            b0,
+            d15,
+        ));
         check_base_with_index_and_displacement::<
             i32,
             { IrOpcodeValue::Int32Constant as u32 },
@@ -419,9 +415,12 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
             { IrOpcodeValue::Word32Shl as u32 },
         >(&raw mut match2, std::ptr::null_mut::<Node>(), 0, b0, d15, DisplacementMode::PositiveDisplacement);
         // (D15 + B0) -> [NULL, 0, B0, D15]
-        let mut match3 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, d15, b0),
-        );
+        let mut match3 = BaseWithIndexAndDisplacement32Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            d15,
+            b0,
+        ));
         check_base_with_index_and_displacement::<
             i32,
             { IrOpcodeValue::Int32Constant as u32 },
@@ -432,9 +431,12 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
             { IrOpcodeValue::Word32Shl as u32 },
         >(&raw mut match3, std::ptr::null_mut::<Node>(), 0, b0, d15, DisplacementMode::PositiveDisplacement);
         // (B0 + M1) -> [p1, 0, B0, NULL]
-        let mut match4 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, b0, m1),
-        );
+        let mut match4 = BaseWithIndexAndDisplacement32Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            b0,
+            m1,
+        ));
         check_base_with_index_and_displacement::<
             i32,
             { IrOpcodeValue::Int32Constant as u32 },
@@ -446,9 +448,12 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
         >(&raw mut match4, p1, 0, b0, std::ptr::null_mut::<Node>(), DisplacementMode::PositiveDisplacement);
         // (M1 + B0) -> [p1, 0, B0, NULL]
         m1 = TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), m_op, p1, d1);
-        let mut match5 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, m1, b0),
-        );
+        let mut match5 = BaseWithIndexAndDisplacement32Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            m1,
+            b0,
+        ));
         check_base_with_index_and_displacement::<
             i32,
             { IrOpcodeValue::Int32Constant as u32 },
@@ -460,9 +465,12 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
         >(&raw mut match5, p1, 0, b0, std::ptr::null_mut::<Node>(), DisplacementMode::PositiveDisplacement);
         // (D15 + M1) -> [P1, 0, NULL, D15]
         m1 = TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), m_op, p1, d1);
-        let mut match6 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, d15, m1),
-        );
+        let mut match6 = BaseWithIndexAndDisplacement32Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            d15,
+            m1,
+        ));
         check_base_with_index_and_displacement::<
             i32,
             { IrOpcodeValue::Int32Constant as u32 },
@@ -474,9 +482,12 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
         >(&raw mut match6, p1, 0, std::ptr::null_mut::<Node>(), d15, DisplacementMode::PositiveDisplacement);
         // (M1 + D15) -> [P1, 0, NULL, D15]
         m1 = TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), m_op, p1, d1);
-        let mut match7 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, m1, d15),
-        );
+        let mut match7 = BaseWithIndexAndDisplacement32Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            m1,
+            d15,
+        ));
         check_base_with_index_and_displacement::<
             i32,
             { IrOpcodeValue::Int32Constant as u32 },
@@ -487,9 +498,12 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
             { IrOpcodeValue::Word32Shl as u32 },
         >(&raw mut match7, p1, 0, std::ptr::null_mut::<Node>(), d15, DisplacementMode::PositiveDisplacement);
         // (B0 + S0) -> [p1, 0, B0, NULL]
-        let mut match8 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, b0, s0),
-        );
+        let mut match8 = BaseWithIndexAndDisplacement32Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            b0,
+            s0,
+        ));
         check_base_with_index_and_displacement::<
             i32,
             { IrOpcodeValue::Int32Constant as u32 },
@@ -501,9 +515,12 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
         >(&raw mut match8, p1, 0, b0, std::ptr::null_mut::<Node>(), DisplacementMode::PositiveDisplacement);
         // (S0 + B0) -> [p1, 0, B0, NULL]
         s0 = TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), s_op, p1, d0);
-        let mut match9 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, s0, b0),
-        );
+        let mut match9 = BaseWithIndexAndDisplacement32Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            s0,
+            b0,
+        ));
         check_base_with_index_and_displacement::<
             i32,
             { IrOpcodeValue::Int32Constant as u32 },
@@ -515,9 +532,12 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
         >(&raw mut match9, p1, 0, b0, std::ptr::null_mut::<Node>(), DisplacementMode::PositiveDisplacement);
         // (D15 + S0) -> [P1, 0, NULL, D15]
         s0 = TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), s_op, p1, d0);
-        let mut match10 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, d15, s0),
-        );
+        let mut match10 = BaseWithIndexAndDisplacement32Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            d15,
+            s0,
+        ));
         check_base_with_index_and_displacement::<
             i32,
             { IrOpcodeValue::Int32Constant as u32 },
@@ -529,9 +549,12 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
         >(&raw mut match10, p1, 0, std::ptr::null_mut::<Node>(), d15, DisplacementMode::PositiveDisplacement);
         // (S0 + D15) -> [P1, 0, NULL, D15]
         s0 = TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), s_op, p1, d0);
-        let mut match11 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, s0, d15),
-        );
+        let mut match11 = BaseWithIndexAndDisplacement32Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            s0,
+            d15,
+        ));
         check_base_with_index_and_displacement::<
             i32,
             { IrOpcodeValue::Int32Constant as u32 },
@@ -542,9 +565,12 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
             { IrOpcodeValue::Word32Shl as u32 },
         >(&raw mut match11, p1, 0, std::ptr::null_mut::<Node>(), d15, DisplacementMode::PositiveDisplacement);
         // (B0 + M2) -> [p1, 1, B0, NULL]
-        let mut match12 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, b0, m2),
-        );
+        let mut match12 = BaseWithIndexAndDisplacement32Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            b0,
+            m2,
+        ));
         check_base_with_index_and_displacement::<
             i32,
             { IrOpcodeValue::Int32Constant as u32 },
@@ -556,9 +582,12 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
         >(&raw mut match12, p1, 1, b0, std::ptr::null_mut::<Node>(), DisplacementMode::PositiveDisplacement);
         // (M2 + B0) -> [p1, 1, B0, NULL]
         m2 = TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), m_op, p1, d2);
-        let mut match13 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, m2, b0),
-        );
+        let mut match13 = BaseWithIndexAndDisplacement32Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            m2,
+            b0,
+        ));
         check_base_with_index_and_displacement::<
             i32,
             { IrOpcodeValue::Int32Constant as u32 },
@@ -570,9 +599,12 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
         >(&raw mut match13, p1, 1, b0, std::ptr::null_mut::<Node>(), DisplacementMode::PositiveDisplacement);
         // (D15 + M2) -> [P1, 1, NULL, D15]
         m2 = TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), m_op, p1, d2);
-        let mut match14 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, d15, m2),
-        );
+        let mut match14 = BaseWithIndexAndDisplacement32Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            d15,
+            m2,
+        ));
         check_base_with_index_and_displacement::<
             i32,
             { IrOpcodeValue::Int32Constant as u32 },
@@ -584,9 +616,12 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
         >(&raw mut match14, p1, 1, std::ptr::null_mut::<Node>(), d15, DisplacementMode::PositiveDisplacement);
         // (M2 + D15) -> [P1, 1, NULL, D15]
         m2 = TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), m_op, p1, d2);
-        let mut match15 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, m2, d15),
-        );
+        let mut match15 = BaseWithIndexAndDisplacement32Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            m2,
+            d15,
+        ));
         check_base_with_index_and_displacement::<
             i32,
             { IrOpcodeValue::Int32Constant as u32 },
@@ -597,9 +632,12 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
             { IrOpcodeValue::Word32Shl as u32 },
         >(&raw mut match15, p1, 1, std::ptr::null_mut::<Node>(), d15, DisplacementMode::PositiveDisplacement);
         // (B0 + S1) -> [p1, 1, B0, NULL]
-        let mut match16 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, b0, s1),
-        );
+        let mut match16 = BaseWithIndexAndDisplacement32Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            b0,
+            s1,
+        ));
         check_base_with_index_and_displacement::<
             i32,
             { IrOpcodeValue::Int32Constant as u32 },
@@ -611,9 +649,12 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
         >(&raw mut match16, p1, 1, b0, std::ptr::null_mut::<Node>(), DisplacementMode::PositiveDisplacement);
         // (S1 + B0) -> [p1, 1, B0, NULL]
         s1 = TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), s_op, p1, d1);
-        let mut match17 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, s1, b0),
-        );
+        let mut match17 = BaseWithIndexAndDisplacement32Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            s1,
+            b0,
+        ));
         check_base_with_index_and_displacement::<
             i32,
             { IrOpcodeValue::Int32Constant as u32 },
@@ -625,9 +666,12 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
         >(&raw mut match17, p1, 1, b0, std::ptr::null_mut::<Node>(), DisplacementMode::PositiveDisplacement);
         // (D15 + S1) -> [P1, 1, NULL, D15]
         s1 = TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), s_op, p1, d1);
-        let mut match18 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, d15, s1),
-        );
+        let mut match18 = BaseWithIndexAndDisplacement32Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            d15,
+            s1,
+        ));
         check_base_with_index_and_displacement::<
             i32,
             { IrOpcodeValue::Int32Constant as u32 },
@@ -639,9 +683,12 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
         >(&raw mut match18, p1, 1, std::ptr::null_mut::<Node>(), d15, DisplacementMode::PositiveDisplacement);
         // (S1 + D15) -> [P1, 1, NULL, D15]
         s1 = TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), s_op, p1, d1);
-        let mut match19 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, s1, d15),
-        );
+        let mut match19 = BaseWithIndexAndDisplacement32Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            s1,
+            d15,
+        ));
         check_base_with_index_and_displacement::<
             i32,
             { IrOpcodeValue::Int32Constant as u32 },
@@ -652,9 +699,12 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
             { IrOpcodeValue::Word32Shl as u32 },
         >(&raw mut match19, p1, 1, std::ptr::null_mut::<Node>(), d15, DisplacementMode::PositiveDisplacement);
         // (B0 + M4) -> [p1, 2, B0, NULL]
-        let mut match20 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, b0, m4),
-        );
+        let mut match20 = BaseWithIndexAndDisplacement32Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            b0,
+            m4,
+        ));
         check_base_with_index_and_displacement::<
             i32,
             { IrOpcodeValue::Int32Constant as u32 },
@@ -666,9 +716,12 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
         >(&raw mut match20, p1, 2, b0, std::ptr::null_mut::<Node>(), DisplacementMode::PositiveDisplacement);
         // (M4 + B0) -> [p1, 2, B0, NULL]
         m4 = TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), m_op, p1, d4);
-        let mut match21 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, m4, b0),
-        );
+        let mut match21 = BaseWithIndexAndDisplacement32Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            m4,
+            b0,
+        ));
         check_base_with_index_and_displacement::<
             i32,
             { IrOpcodeValue::Int32Constant as u32 },
@@ -680,9 +733,12 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
         >(&raw mut match21, p1, 2, b0, std::ptr::null_mut::<Node>(), DisplacementMode::PositiveDisplacement);
         // (D15 + M4) -> [p1, 2, NULL, D15]
         m4 = TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), m_op, p1, d4);
-        let mut match22 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, d15, m4),
-        );
+        let mut match22 = BaseWithIndexAndDisplacement32Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            d15,
+            m4,
+        ));
         check_base_with_index_and_displacement::<
             i32,
             { IrOpcodeValue::Int32Constant as u32 },
@@ -694,9 +750,12 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
         >(&raw mut match22, p1, 2, std::ptr::null_mut::<Node>(), d15, DisplacementMode::PositiveDisplacement);
         // (M4 + D15) -> [p1, 2, NULL, D15]
         m4 = TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), m_op, p1, d4);
-        let mut match23 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, m4, d15),
-        );
+        let mut match23 = BaseWithIndexAndDisplacement32Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            m4,
+            d15,
+        ));
         check_base_with_index_and_displacement::<
             i32,
             { IrOpcodeValue::Int32Constant as u32 },
@@ -707,9 +766,12 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
             { IrOpcodeValue::Word32Shl as u32 },
         >(&raw mut match23, p1, 2, std::ptr::null_mut::<Node>(), d15, DisplacementMode::PositiveDisplacement);
         // (B0 + S2) -> [p1, 2, B0, NULL]
-        let mut match24 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, b0, s2),
-        );
+        let mut match24 = BaseWithIndexAndDisplacement32Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            b0,
+            s2,
+        ));
         check_base_with_index_and_displacement::<
             i32,
             { IrOpcodeValue::Int32Constant as u32 },
@@ -721,9 +783,12 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
         >(&raw mut match24, p1, 2, b0, std::ptr::null_mut::<Node>(), DisplacementMode::PositiveDisplacement);
         // (S2 + B0) -> [p1, 2, B0, NULL]
         s2 = TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), s_op, p1, d2);
-        let mut match25 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, s2, b0),
-        );
+        let mut match25 = BaseWithIndexAndDisplacement32Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            s2,
+            b0,
+        ));
         check_base_with_index_and_displacement::<
             i32,
             { IrOpcodeValue::Int32Constant as u32 },
@@ -735,9 +800,12 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
         >(&raw mut match25, p1, 2, b0, std::ptr::null_mut::<Node>(), DisplacementMode::PositiveDisplacement);
         // (D15 + S2) -> [p1, 2, NULL, D15]
         s2 = TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), s_op, p1, d2);
-        let mut match26 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, d15, s2),
-        );
+        let mut match26 = BaseWithIndexAndDisplacement32Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            d15,
+            s2,
+        ));
         check_base_with_index_and_displacement::<
             i32,
             { IrOpcodeValue::Int32Constant as u32 },
@@ -749,9 +817,12 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
         >(&raw mut match26, p1, 2, std::ptr::null_mut::<Node>(), d15, DisplacementMode::PositiveDisplacement);
         // (S2 + D15) -> [p1, 2, NULL, D15]
         s2 = TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), s_op, p1, d2);
-        let mut match27 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, s2, d15),
-        );
+        let mut match27 = BaseWithIndexAndDisplacement32Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            s2,
+            d15,
+        ));
         check_base_with_index_and_displacement::<
             i32,
             { IrOpcodeValue::Int32Constant as u32 },
@@ -762,9 +833,12 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
             { IrOpcodeValue::Word32Shl as u32 },
         >(&raw mut match27, p1, 2, std::ptr::null_mut::<Node>(), d15, DisplacementMode::PositiveDisplacement);
         // (B0 + M8) -> [p1, 2, B0, NULL]
-        let mut match28 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, b0, m8),
-        );
+        let mut match28 = BaseWithIndexAndDisplacement32Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            b0,
+            m8,
+        ));
         check_base_with_index_and_displacement::<
             i32,
             { IrOpcodeValue::Int32Constant as u32 },
@@ -776,9 +850,12 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
         >(&raw mut match28, p1, 3, b0, std::ptr::null_mut::<Node>(), DisplacementMode::PositiveDisplacement);
         // (M8 + B0) -> [p1, 2, B0, NULL]
         m8 = TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), m_op, p1, d8);
-        let mut match29 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, m8, b0),
-        );
+        let mut match29 = BaseWithIndexAndDisplacement32Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            m8,
+            b0,
+        ));
         check_base_with_index_and_displacement::<
             i32,
             { IrOpcodeValue::Int32Constant as u32 },
@@ -790,9 +867,12 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
         >(&raw mut match29, p1, 3, b0, std::ptr::null_mut::<Node>(), DisplacementMode::PositiveDisplacement);
         // (D15 + M8) -> [p1, 2, NULL, D15]
         m8 = TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), m_op, p1, d8);
-        let mut match30 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, d15, m8),
-        );
+        let mut match30 = BaseWithIndexAndDisplacement32Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            d15,
+            m8,
+        ));
         check_base_with_index_and_displacement::<
             i32,
             { IrOpcodeValue::Int32Constant as u32 },
@@ -804,9 +884,12 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
         >(&raw mut match30, p1, 3, std::ptr::null_mut::<Node>(), d15, DisplacementMode::PositiveDisplacement);
         // (M8 + D15) -> [p1, 2, NULL, D15]
         m8 = TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), m_op, p1, d8);
-        let mut match31 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, m8, d15),
-        );
+        let mut match31 = BaseWithIndexAndDisplacement32Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            m8,
+            d15,
+        ));
         check_base_with_index_and_displacement::<
             i32,
             { IrOpcodeValue::Int32Constant as u32 },
@@ -817,9 +900,12 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
             { IrOpcodeValue::Word32Shl as u32 },
         >(&raw mut match31, p1, 3, std::ptr::null_mut::<Node>(), d15, DisplacementMode::PositiveDisplacement);
         // (B0 + S3) -> [p1, 2, B0, NULL]
-        let mut match32 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, b0, s3),
-        );
+        let mut match32 = BaseWithIndexAndDisplacement32Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            b0,
+            s3,
+        ));
         check_base_with_index_and_displacement::<
             i32,
             { IrOpcodeValue::Int32Constant as u32 },
@@ -831,9 +917,12 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
         >(&raw mut match32, p1, 3, b0, std::ptr::null_mut::<Node>(), DisplacementMode::PositiveDisplacement);
         // (S3 + B0) -> [p1, 2, B0, NULL]
         s3 = TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), s_op, p1, d3);
-        let mut match33 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, s3, b0),
-        );
+        let mut match33 = BaseWithIndexAndDisplacement32Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            s3,
+            b0,
+        ));
         check_base_with_index_and_displacement::<
             i32,
             { IrOpcodeValue::Int32Constant as u32 },
@@ -845,9 +934,12 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
         >(&raw mut match33, p1, 3, b0, std::ptr::null_mut::<Node>(), DisplacementMode::PositiveDisplacement);
         // (D15 + S3) -> [p1, 2, NULL, D15]
         s3 = TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), s_op, p1, d3);
-        let mut match34 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, d15, s3),
-        );
+        let mut match34 = BaseWithIndexAndDisplacement32Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            d15,
+            s3,
+        ));
         check_base_with_index_and_displacement::<
             i32,
             { IrOpcodeValue::Int32Constant as u32 },
@@ -859,9 +951,12 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
         >(&raw mut match34, p1, 3, std::ptr::null_mut::<Node>(), d15, DisplacementMode::PositiveDisplacement);
         // (S3 + D15) -> [p1, 2, NULL, D15]
         s3 = TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), s_op, p1, d3);
-        let mut match35 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, s3, d15),
-        );
+        let mut match35 = BaseWithIndexAndDisplacement32Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            s3,
+            d15,
+        ));
         check_base_with_index_and_displacement::<
             i32,
             { IrOpcodeValue::Int32Constant as u32 },
@@ -874,9 +969,12 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
         // 2 INPUT - NEGATIVE CASES
 
         // (M3 + B1) -> [B0, 0, M3, NULL]
-        let mut match36 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, b1, m3),
-        );
+        let mut match36 = BaseWithIndexAndDisplacement32Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            b1,
+            m3,
+        ));
         check_base_with_index_and_displacement::<
             i32,
             { IrOpcodeValue::Int32Constant as u32 },
@@ -887,9 +985,12 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
             { IrOpcodeValue::Word32Shl as u32 },
         >(&raw mut match36, m3, 0, b1, std::ptr::null_mut::<Node>(), DisplacementMode::PositiveDisplacement);
         // (S4 + B1) -> [B0, 0, S4, NULL]
-        let mut match37 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, b1, s4),
-        );
+        let mut match37 = BaseWithIndexAndDisplacement32Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            b1,
+            s4,
+        ));
         check_base_with_index_and_displacement::<
             i32,
             { IrOpcodeValue::Int32Constant as u32 },
@@ -903,14 +1004,12 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
 
         // (D15 + S3) + B0 -> [p1, 2, b0, d15]
         s3 = TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), s_op, p1, d3);
-        let mut match38 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(
-                GraphTest::graph(this as *mut GraphTest),
-                a_op,
-                TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, d15, s3),
-                b0,
-            ),
-        );
+        let mut match38 = BaseWithIndexAndDisplacement32Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, d15, s3),
+            b0,
+        ));
         check_base_with_index_and_displacement::<
             i32,
             { IrOpcodeValue::Int32Constant as u32 },
@@ -922,14 +1021,12 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
         >(&raw mut match38, p1, 3, b0, d15, DisplacementMode::PositiveDisplacement);
         // (B0 + D15) + S3 -> [p1, 2, b0, d15]
         s3 = TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), s_op, p1, d3);
-        let mut match39 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(
-                GraphTest::graph(this as *mut GraphTest),
-                a_op,
-                TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, b0, d15),
-                s3,
-            ),
-        );
+        let mut match39 = BaseWithIndexAndDisplacement32Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, b0, d15),
+            s3,
+        ));
         check_base_with_index_and_displacement::<
             i32,
             { IrOpcodeValue::Int32Constant as u32 },
@@ -941,14 +1038,12 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
         >(&raw mut match39, p1, 3, b0, d15, DisplacementMode::PositiveDisplacement);
         // (S3 + B0) + D15 -> [p1, 2, b0, d15]
         s3 = TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), s_op, p1, d3);
-        let mut match40 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(
-                GraphTest::graph(this as *mut GraphTest),
-                a_op,
-                TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, s3, b0),
-                d15,
-            ),
-        );
+        let mut match40 = BaseWithIndexAndDisplacement32Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, s3, b0),
+            d15,
+        ));
         check_base_with_index_and_displacement::<
             i32,
             { IrOpcodeValue::Int32Constant as u32 },
@@ -960,14 +1055,12 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
         >(&raw mut match40, p1, 3, b0, d15, DisplacementMode::PositiveDisplacement);
         // D15 + (S3 + B0) -> [p1, 2, b0, d15]
         s3 = TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), s_op, p1, d3);
-        let mut match41 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(
-                GraphTest::graph(this as *mut GraphTest),
-                a_op,
-                d15,
-                TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, s3, b0),
-            ),
-        );
+        let mut match41 = BaseWithIndexAndDisplacement32Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            d15,
+            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, s3, b0),
+        ));
         check_base_with_index_and_displacement::<
             i32,
             { IrOpcodeValue::Int32Constant as u32 },
@@ -979,14 +1072,12 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
         >(&raw mut match41, p1, 3, b0, d15, DisplacementMode::PositiveDisplacement);
         // B0 + (D15 + S3) -> [p1, 2, b0, d15]
         s3 = TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), s_op, p1, d3);
-        let mut match42 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(
-                GraphTest::graph(this as *mut GraphTest),
-                a_op,
-                b0,
-                TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, d15, s3),
-            ),
-        );
+        let mut match42 = BaseWithIndexAndDisplacement32Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            b0,
+            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, d15, s3),
+        ));
         check_base_with_index_and_displacement::<
             i32,
             { IrOpcodeValue::Int32Constant as u32 },
@@ -998,14 +1089,12 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
         >(&raw mut match42, p1, 3, b0, d15, DisplacementMode::PositiveDisplacement);
         // S3 + (B0 + D15) -> [p1, 2, b0, d15]
         s3 = TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), s_op, p1, d3);
-        let mut match43 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(
-                GraphTest::graph(this as *mut GraphTest),
-                a_op,
-                s3,
-                TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, b0, d15),
-            ),
-        );
+        let mut match43 = BaseWithIndexAndDisplacement32Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            s3,
+            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, b0, d15),
+        ));
         check_base_with_index_and_displacement::<
             i32,
             { IrOpcodeValue::Int32Constant as u32 },
@@ -1017,14 +1106,12 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
         >(&raw mut match43, p1, 3, b0, d15, DisplacementMode::PositiveDisplacement);
         // S3 + (B0 - D15) -> [p1, 2, b0, d15, true]
         s3 = TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), s_op, p1, d3);
-        let mut match44 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(
-                GraphTest::graph(this as *mut GraphTest),
-                a_op,
-                s3,
-                TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), sub_op, b0, d15),
-            ),
-        );
+        let mut match44 = BaseWithIndexAndDisplacement32Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            s3,
+            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), sub_op, b0, d15),
+        ));
         check_base_with_index_and_displacement::<
             i32,
             { IrOpcodeValue::Int32Constant as u32 },
@@ -1035,14 +1122,12 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
             { IrOpcodeValue::Word32Shl as u32 },
         >(&raw mut match44, p1, 3, b0, d15, DisplacementMode::NegativeDisplacement);
         // B0 + (B1 - D15) -> [p1, 2, b0, d15, true]
-        let mut match45 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(
-                GraphTest::graph(this as *mut GraphTest),
-                a_op,
-                b0,
-                TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), sub_op, b1, d15),
-            ),
-        );
+        let mut match45 = BaseWithIndexAndDisplacement32Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            b0,
+            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), sub_op, b1, d15),
+        ));
         check_base_with_index_and_displacement::<
             i32,
             { IrOpcodeValue::Int32Constant as u32 },
@@ -1054,14 +1139,12 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
         >(&raw mut match45, b1, 0, b0, d15, DisplacementMode::NegativeDisplacement);
         // (B0 - D15) + S3 -> [p1, 2, b0, d15, true]
         s3 = TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), s_op, p1, d3);
-        let mut match46 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(
-                GraphTest::graph(this as *mut GraphTest),
-                a_op,
-                TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), sub_op, b0, d15),
-                s3,
-            ),
-        );
+        let mut match46 = BaseWithIndexAndDisplacement32Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), sub_op, b0, d15),
+            s3,
+        ));
         check_base_with_index_and_displacement::<
             i32,
             { IrOpcodeValue::Int32Constant as u32 },
@@ -1104,9 +1187,12 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
             m1,
             d0,
         );
-        let mut match47 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, b0, m1),
-        );
+        let mut match47 = BaseWithIndexAndDisplacement32Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            b0,
+            m1,
+        ));
         check_base_with_index_and_displacement::<
             i32,
             { IrOpcodeValue::Int32Constant as u32 },
@@ -1147,9 +1233,12 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
             m1,
             d0,
         );
-        let mut match48 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, m1, b0),
-        );
+        let mut match48 = BaseWithIndexAndDisplacement32Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            m1,
+            b0,
+        ));
         check_base_with_index_and_displacement::<
             i32,
             { IrOpcodeValue::Int32Constant as u32 },
@@ -1190,9 +1279,12 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
             m1,
             d0,
         );
-        let mut match49 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, d15, m1),
-        );
+        let mut match49 = BaseWithIndexAndDisplacement32Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            d15,
+            m1,
+        ));
         check_base_with_index_and_displacement::<
             i32,
             { IrOpcodeValue::Int32Constant as u32 },
@@ -1233,9 +1325,12 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
             m1,
             d0,
         );
-        let mut match50 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, m1, d15),
-        );
+        let mut match50 = BaseWithIndexAndDisplacement32Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            m1,
+            d15,
+        ));
         check_base_with_index_and_displacement::<
             i32,
             { IrOpcodeValue::Int32Constant as u32 },
@@ -1276,9 +1371,12 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
             s0,
             d0,
         );
-        let mut match51 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, b0, s0),
-        );
+        let mut match51 = BaseWithIndexAndDisplacement32Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            b0,
+            s0,
+        ));
         check_base_with_index_and_displacement::<
             i32,
             { IrOpcodeValue::Int32Constant as u32 },
@@ -1319,9 +1417,12 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
             s0,
             d0,
         );
-        let mut match52 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, s0, b0),
-        );
+        let mut match52 = BaseWithIndexAndDisplacement32Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            s0,
+            b0,
+        ));
         check_base_with_index_and_displacement::<
             i32,
             { IrOpcodeValue::Int32Constant as u32 },
@@ -1362,9 +1463,12 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
             s0,
             d0,
         );
-        let mut match53 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, d15, s0),
-        );
+        let mut match53 = BaseWithIndexAndDisplacement32Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            d15,
+            s0,
+        ));
         check_base_with_index_and_displacement::<
             i32,
             { IrOpcodeValue::Int32Constant as u32 },
@@ -1405,9 +1509,12 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
             s0,
             d0,
         );
-        let mut match54 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, s0, d15),
-        );
+        let mut match54 = BaseWithIndexAndDisplacement32Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            s0,
+            d15,
+        ));
         check_base_with_index_and_displacement::<
             i32,
             { IrOpcodeValue::Int32Constant as u32 },
@@ -1448,9 +1555,12 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
             m2,
             d0,
         );
-        let mut match55 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, b0, m2),
-        );
+        let mut match55 = BaseWithIndexAndDisplacement32Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            b0,
+            m2,
+        ));
         check_base_with_index_and_displacement::<
             i32,
             { IrOpcodeValue::Int32Constant as u32 },
@@ -1491,9 +1601,12 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
             m2,
             d0,
         );
-        let mut match56 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, m2, b0),
-        );
+        let mut match56 = BaseWithIndexAndDisplacement32Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            m2,
+            b0,
+        ));
         check_base_with_index_and_displacement::<
             i32,
             { IrOpcodeValue::Int32Constant as u32 },
@@ -1534,9 +1647,12 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
             m2,
             d0,
         );
-        let mut match57 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, d15, m2),
-        );
+        let mut match57 = BaseWithIndexAndDisplacement32Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            d15,
+            m2,
+        ));
         check_base_with_index_and_displacement::<
             i32,
             { IrOpcodeValue::Int32Constant as u32 },
@@ -1577,9 +1693,12 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
             m2,
             d0,
         );
-        let mut match58 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, m2, d15),
-        );
+        let mut match58 = BaseWithIndexAndDisplacement32Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            m2,
+            d15,
+        ));
         check_base_with_index_and_displacement::<
             i32,
             { IrOpcodeValue::Int32Constant as u32 },
@@ -1620,9 +1739,12 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
             s1,
             d0,
         );
-        let mut match59 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, b0, s1),
-        );
+        let mut match59 = BaseWithIndexAndDisplacement32Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            b0,
+            s1,
+        ));
         check_base_with_index_and_displacement::<
             i32,
             { IrOpcodeValue::Int32Constant as u32 },
@@ -1663,9 +1785,12 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
             s1,
             d0,
         );
-        let mut match60 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, s1, b0),
-        );
+        let mut match60 = BaseWithIndexAndDisplacement32Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            s1,
+            b0,
+        ));
         check_base_with_index_and_displacement::<
             i32,
             { IrOpcodeValue::Int32Constant as u32 },
@@ -1706,9 +1831,12 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
             s1,
             d0,
         );
-        let mut match61 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, d15, s1),
-        );
+        let mut match61 = BaseWithIndexAndDisplacement32Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            d15,
+            s1,
+        ));
         check_base_with_index_and_displacement::<
             i32,
             { IrOpcodeValue::Int32Constant as u32 },
@@ -1749,9 +1877,12 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
             s1,
             d0,
         );
-        let mut match62 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, s1, d15),
-        );
+        let mut match62 = BaseWithIndexAndDisplacement32Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            s1,
+            d15,
+        ));
         check_base_with_index_and_displacement::<
             i32,
             { IrOpcodeValue::Int32Constant as u32 },
@@ -1792,9 +1923,12 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
             m4,
             d0,
         );
-        let mut match63 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, b0, m4),
-        );
+        let mut match63 = BaseWithIndexAndDisplacement32Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            b0,
+            m4,
+        ));
         check_base_with_index_and_displacement::<
             i32,
             { IrOpcodeValue::Int32Constant as u32 },
@@ -1835,9 +1969,12 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
             m4,
             d0,
         );
-        let mut match64 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, m4, b0),
-        );
+        let mut match64 = BaseWithIndexAndDisplacement32Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            m4,
+            b0,
+        ));
         check_base_with_index_and_displacement::<
             i32,
             { IrOpcodeValue::Int32Constant as u32 },
@@ -1878,9 +2015,12 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
             m4,
             d0,
         );
-        let mut match65 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, d15, m4),
-        );
+        let mut match65 = BaseWithIndexAndDisplacement32Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            d15,
+            m4,
+        ));
         check_base_with_index_and_displacement::<
             i32,
             { IrOpcodeValue::Int32Constant as u32 },
@@ -1921,9 +2061,12 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
             m4,
             d0,
         );
-        let mut match66 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, m4, d15),
-        );
+        let mut match66 = BaseWithIndexAndDisplacement32Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            m4,
+            d15,
+        ));
         check_base_with_index_and_displacement::<
             i32,
             { IrOpcodeValue::Int32Constant as u32 },
@@ -1964,9 +2107,12 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
             s2,
             d0,
         );
-        let mut match67 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, b0, s2),
-        );
+        let mut match67 = BaseWithIndexAndDisplacement32Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            b0,
+            s2,
+        ));
         check_base_with_index_and_displacement::<
             i32,
             { IrOpcodeValue::Int32Constant as u32 },
@@ -2007,9 +2153,12 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
             s2,
             d0,
         );
-        let mut match68 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, s2, b0),
-        );
+        let mut match68 = BaseWithIndexAndDisplacement32Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            s2,
+            b0,
+        ));
         check_base_with_index_and_displacement::<
             i32,
             { IrOpcodeValue::Int32Constant as u32 },
@@ -2050,9 +2199,12 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
             s2,
             d0,
         );
-        let mut match69 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, d15, s2),
-        );
+        let mut match69 = BaseWithIndexAndDisplacement32Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            d15,
+            s2,
+        ));
         check_base_with_index_and_displacement::<
             i32,
             { IrOpcodeValue::Int32Constant as u32 },
@@ -2093,9 +2245,12 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
             s2,
             d0,
         );
-        let mut match70 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, s2, d15),
-        );
+        let mut match70 = BaseWithIndexAndDisplacement32Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            s2,
+            d15,
+        ));
         check_base_with_index_and_displacement::<
             i32,
             { IrOpcodeValue::Int32Constant as u32 },
@@ -2136,9 +2291,12 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
             m8,
             d0,
         );
-        let mut match71 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, b0, m8),
-        );
+        let mut match71 = BaseWithIndexAndDisplacement32Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            b0,
+            m8,
+        ));
         check_base_with_index_and_displacement::<
             i32,
             { IrOpcodeValue::Int32Constant as u32 },
@@ -2179,9 +2337,12 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
             m8,
             d0,
         );
-        let mut match72 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, m8, b0),
-        );
+        let mut match72 = BaseWithIndexAndDisplacement32Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            m8,
+            b0,
+        ));
         check_base_with_index_and_displacement::<
             i32,
             { IrOpcodeValue::Int32Constant as u32 },
@@ -2222,9 +2383,12 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
             m8,
             d0,
         );
-        let mut match73 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, d15, m8),
-        );
+        let mut match73 = BaseWithIndexAndDisplacement32Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            d15,
+            m8,
+        ));
         check_base_with_index_and_displacement::<
             i32,
             { IrOpcodeValue::Int32Constant as u32 },
@@ -2265,9 +2429,12 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
             m8,
             d0,
         );
-        let mut match74 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, m8, d15),
-        );
+        let mut match74 = BaseWithIndexAndDisplacement32Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            m8,
+            d15,
+        ));
         check_base_with_index_and_displacement::<
             i32,
             { IrOpcodeValue::Int32Constant as u32 },
@@ -2308,9 +2475,12 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
             s3,
             d0,
         );
-        let mut match75 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, b0, s3),
-        );
+        let mut match75 = BaseWithIndexAndDisplacement32Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            b0,
+            s3,
+        ));
         check_base_with_index_and_displacement::<
             i32,
             { IrOpcodeValue::Int32Constant as u32 },
@@ -2351,9 +2521,12 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
             s3,
             d0,
         );
-        let mut match76 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, s3, b0),
-        );
+        let mut match76 = BaseWithIndexAndDisplacement32Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            s3,
+            b0,
+        ));
         check_base_with_index_and_displacement::<
             i32,
             { IrOpcodeValue::Int32Constant as u32 },
@@ -2394,9 +2567,12 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
             s3,
             d0,
         );
-        let mut match77 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, d15, s3),
-        );
+        let mut match77 = BaseWithIndexAndDisplacement32Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            d15,
+            s3,
+        ));
         check_base_with_index_and_displacement::<
             i32,
             { IrOpcodeValue::Int32Constant as u32 },
@@ -2437,9 +2613,12 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
             s3,
             d0,
         );
-        let mut match78 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, s3, d15),
-        );
+        let mut match78 = BaseWithIndexAndDisplacement32Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            s3,
+            d15,
+        ));
         check_base_with_index_and_displacement::<
             i32,
             { IrOpcodeValue::Int32Constant as u32 },
@@ -2481,9 +2660,12 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
             temp,
             d0,
         );
-        let mut match79 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, temp, b0),
-        );
+        let mut match79 = BaseWithIndexAndDisplacement32Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            temp,
+            b0,
+        ));
         check_base_with_index_and_displacement::<
             i32,
             { IrOpcodeValue::Int32Constant as u32 },
@@ -2525,9 +2707,12 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
             temp,
             d0,
         );
-        let mut match80 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, temp, s3),
-        );
+        let mut match80 = BaseWithIndexAndDisplacement32Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            temp,
+            s3,
+        ));
         check_base_with_index_and_displacement::<
             i32,
             { IrOpcodeValue::Int32Constant as u32 },
@@ -2570,9 +2755,12 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
             temp,
             d0,
         );
-        let mut match81 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, temp, d15),
-        );
+        let mut match81 = BaseWithIndexAndDisplacement32Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            temp,
+            d15,
+        ));
         check_base_with_index_and_displacement::<
             i32,
             { IrOpcodeValue::Int32Constant as u32 },
@@ -2615,9 +2803,12 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
             temp,
             d0,
         );
-        let mut match82 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, d15, temp),
-        );
+        let mut match82 = BaseWithIndexAndDisplacement32Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            d15,
+            temp,
+        ));
         check_base_with_index_and_displacement::<
             i32,
             { IrOpcodeValue::Int32Constant as u32 },
@@ -2659,9 +2850,12 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
             temp,
             d0,
         );
-        let mut match83 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, b0, temp),
-        );
+        let mut match83 = BaseWithIndexAndDisplacement32Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            b0,
+            temp,
+        ));
         check_base_with_index_and_displacement::<
             i32,
             { IrOpcodeValue::Int32Constant as u32 },
@@ -2703,9 +2897,12 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
             temp,
             d0,
         );
-        let mut match84 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, s3, temp),
-        );
+        let mut match84 = BaseWithIndexAndDisplacement32Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            s3,
+            temp,
+        ));
         check_base_with_index_and_displacement::<
             i32,
             { IrOpcodeValue::Int32Constant as u32 },
@@ -2747,9 +2944,12 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
             temp,
             d0,
         );
-        let mut match85 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, s3, temp),
-        );
+        let mut match85 = BaseWithIndexAndDisplacement32Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            s3,
+            temp,
+        ));
         check_base_with_index_and_displacement::<
             i32,
             { IrOpcodeValue::Int32Constant as u32 },
@@ -2790,9 +2990,12 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
             temp,
             d0,
         );
-        let mut match86 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, b0, temp),
-        );
+        let mut match86 = BaseWithIndexAndDisplacement32Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            b0,
+            temp,
+        ));
         check_base_with_index_and_displacement::<
             i32,
             { IrOpcodeValue::Int32Constant as u32 },
@@ -2834,9 +3037,12 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
             temp,
             d0,
         );
-        let mut match87 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, temp, s3),
-        );
+        let mut match87 = BaseWithIndexAndDisplacement32Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            temp,
+            s3,
+        ));
         check_base_with_index_and_displacement::<
             i32,
             { IrOpcodeValue::Int32Constant as u32 },
@@ -2878,9 +3084,12 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
             temp,
             d0,
         );
-        let mut match88 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, temp, d15),
-        );
+        let mut match88 = BaseWithIndexAndDisplacement32Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            temp,
+            d15,
+        ));
         check_base_with_index_and_displacement::<
             i32,
             { IrOpcodeValue::Int32Constant as u32 },
@@ -2922,9 +3131,12 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
             temp,
             d0,
         );
-        let mut match89 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, d15, temp),
-        );
+        let mut match89 = BaseWithIndexAndDisplacement32Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            d15,
+            temp,
+        ));
         check_base_with_index_and_displacement::<
             i32,
             { IrOpcodeValue::Int32Constant as u32 },
@@ -2947,9 +3159,12 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
         );
-        let mut match90 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, b0, m1),
-        );
+        let mut match90 = BaseWithIndexAndDisplacement32Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            b0,
+            m1,
+        ));
         check_base_with_index_and_displacement::<
             i32,
             { IrOpcodeValue::Int32Constant as u32 },
@@ -2970,9 +3185,12 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
         );
-        let mut match91 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, m1, b0),
-        );
+        let mut match91 = BaseWithIndexAndDisplacement32Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            m1,
+            b0,
+        ));
         check_base_with_index_and_displacement::<
             i32,
             { IrOpcodeValue::Int32Constant as u32 },
@@ -2993,9 +3211,12 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
         );
-        let mut match92 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, d15, m1),
-        );
+        let mut match92 = BaseWithIndexAndDisplacement32Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            d15,
+            m1,
+        ));
         check_base_with_index_and_displacement::<
             i32,
             { IrOpcodeValue::Int32Constant as u32 },
@@ -3016,9 +3237,12 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
         );
-        let mut match93 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, m1, d15),
-        );
+        let mut match93 = BaseWithIndexAndDisplacement32Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            m1,
+            d15,
+        ));
         check_base_with_index_and_displacement::<
             i32,
             { IrOpcodeValue::Int32Constant as u32 },
@@ -3039,9 +3263,12 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
         );
-        let mut match94 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, b0, s0),
-        );
+        let mut match94 = BaseWithIndexAndDisplacement32Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            b0,
+            s0,
+        ));
         check_base_with_index_and_displacement::<
             i32,
             { IrOpcodeValue::Int32Constant as u32 },
@@ -3062,9 +3289,12 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
         );
-        let mut match95 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, s0, b0),
-        );
+        let mut match95 = BaseWithIndexAndDisplacement32Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            s0,
+            b0,
+        ));
         check_base_with_index_and_displacement::<
             i32,
             { IrOpcodeValue::Int32Constant as u32 },
@@ -3085,9 +3315,12 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
         );
-        let mut match96 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, d15, s0),
-        );
+        let mut match96 = BaseWithIndexAndDisplacement32Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            d15,
+            s0,
+        ));
         check_base_with_index_and_displacement::<
             i32,
             { IrOpcodeValue::Int32Constant as u32 },
@@ -3108,9 +3341,12 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
         );
-        let mut match97 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, s0, d15),
-        );
+        let mut match97 = BaseWithIndexAndDisplacement32Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            s0,
+            d15,
+        ));
         check_base_with_index_and_displacement::<
             i32,
             { IrOpcodeValue::Int32Constant as u32 },
@@ -3131,9 +3367,12 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
         );
-        let mut match98 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, b0, m2),
-        );
+        let mut match98 = BaseWithIndexAndDisplacement32Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            b0,
+            m2,
+        ));
         check_base_with_index_and_displacement::<
             i32,
             { IrOpcodeValue::Int32Constant as u32 },
@@ -3154,9 +3393,12 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
         );
-        let mut match99 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, m2, b0),
-        );
+        let mut match99 = BaseWithIndexAndDisplacement32Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            m2,
+            b0,
+        ));
         check_base_with_index_and_displacement::<
             i32,
             { IrOpcodeValue::Int32Constant as u32 },
@@ -3177,9 +3419,12 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
         );
-        let mut match100 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, d15, m2),
-        );
+        let mut match100 = BaseWithIndexAndDisplacement32Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            d15,
+            m2,
+        ));
         check_base_with_index_and_displacement::<
             i32,
             { IrOpcodeValue::Int32Constant as u32 },
@@ -3200,9 +3445,12 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
         );
-        let mut match101 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, m2, d15),
-        );
+        let mut match101 = BaseWithIndexAndDisplacement32Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            m2,
+            d15,
+        ));
         check_base_with_index_and_displacement::<
             i32,
             { IrOpcodeValue::Int32Constant as u32 },
@@ -3223,9 +3471,12 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
         );
-        let mut match102 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, b0, s1),
-        );
+        let mut match102 = BaseWithIndexAndDisplacement32Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            b0,
+            s1,
+        ));
         check_base_with_index_and_displacement::<
             i32,
             { IrOpcodeValue::Int32Constant as u32 },
@@ -3246,9 +3497,12 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
         );
-        let mut match103 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, s1, b0),
-        );
+        let mut match103 = BaseWithIndexAndDisplacement32Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            s1,
+            b0,
+        ));
         check_base_with_index_and_displacement::<
             i32,
             { IrOpcodeValue::Int32Constant as u32 },
@@ -3269,9 +3523,12 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
         );
-        let mut match104 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, d15, s1),
-        );
+        let mut match104 = BaseWithIndexAndDisplacement32Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            d15,
+            s1,
+        ));
         check_base_with_index_and_displacement::<
             i32,
             { IrOpcodeValue::Int32Constant as u32 },
@@ -3292,9 +3549,12 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
         );
-        let mut match105 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, s1, d15),
-        );
+        let mut match105 = BaseWithIndexAndDisplacement32Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            s1,
+            d15,
+        ));
         check_base_with_index_and_displacement::<
             i32,
             { IrOpcodeValue::Int32Constant as u32 },
@@ -3315,9 +3575,12 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
         );
-        let mut match106 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, b0, m4),
-        );
+        let mut match106 = BaseWithIndexAndDisplacement32Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            b0,
+            m4,
+        ));
         check_base_with_index_and_displacement::<
             i32,
             { IrOpcodeValue::Int32Constant as u32 },
@@ -3338,9 +3601,12 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
         );
-        let mut match107 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, m4, b0),
-        );
+        let mut match107 = BaseWithIndexAndDisplacement32Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            m4,
+            b0,
+        ));
         check_base_with_index_and_displacement::<
             i32,
             { IrOpcodeValue::Int32Constant as u32 },
@@ -3361,9 +3627,12 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
         );
-        let mut match108 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, d15, m4),
-        );
+        let mut match108 = BaseWithIndexAndDisplacement32Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            d15,
+            m4,
+        ));
         check_base_with_index_and_displacement::<
             i32,
             { IrOpcodeValue::Int32Constant as u32 },
@@ -3384,9 +3653,12 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
         );
-        let mut match109 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, m4, d15),
-        );
+        let mut match109 = BaseWithIndexAndDisplacement32Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            m4,
+            d15,
+        ));
         check_base_with_index_and_displacement::<
             i32,
             { IrOpcodeValue::Int32Constant as u32 },
@@ -3407,9 +3679,12 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
         );
-        let mut match110 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, b0, s2),
-        );
+        let mut match110 = BaseWithIndexAndDisplacement32Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            b0,
+            s2,
+        ));
         check_base_with_index_and_displacement::<
             i32,
             { IrOpcodeValue::Int32Constant as u32 },
@@ -3430,9 +3705,12 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
         );
-        let mut match111 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, s2, b0),
-        );
+        let mut match111 = BaseWithIndexAndDisplacement32Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            s2,
+            b0,
+        ));
         check_base_with_index_and_displacement::<
             i32,
             { IrOpcodeValue::Int32Constant as u32 },
@@ -3453,9 +3731,12 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
         );
-        let mut match112 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, d15, s2),
-        );
+        let mut match112 = BaseWithIndexAndDisplacement32Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            d15,
+            s2,
+        ));
         check_base_with_index_and_displacement::<
             i32,
             { IrOpcodeValue::Int32Constant as u32 },
@@ -3476,9 +3757,12 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
         );
-        let mut match113 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, s2, d15),
-        );
+        let mut match113 = BaseWithIndexAndDisplacement32Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            s2,
+            d15,
+        ));
         check_base_with_index_and_displacement::<
             i32,
             { IrOpcodeValue::Int32Constant as u32 },
@@ -3499,9 +3783,12 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
         );
-        let mut match114 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, b0, m8),
-        );
+        let mut match114 = BaseWithIndexAndDisplacement32Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            b0,
+            m8,
+        ));
         check_base_with_index_and_displacement::<
             i32,
             { IrOpcodeValue::Int32Constant as u32 },
@@ -3522,9 +3809,12 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
         );
-        let mut match115 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, m8, b0),
-        );
+        let mut match115 = BaseWithIndexAndDisplacement32Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            m8,
+            b0,
+        ));
         check_base_with_index_and_displacement::<
             i32,
             { IrOpcodeValue::Int32Constant as u32 },
@@ -3545,9 +3835,12 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
         );
-        let mut match116 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, d15, m8),
-        );
+        let mut match116 = BaseWithIndexAndDisplacement32Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            d15,
+            m8,
+        ));
         check_base_with_index_and_displacement::<
             i32,
             { IrOpcodeValue::Int32Constant as u32 },
@@ -3568,9 +3861,12 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
         );
-        let mut match117 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, m8, d15),
-        );
+        let mut match117 = BaseWithIndexAndDisplacement32Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            m8,
+            d15,
+        ));
         check_base_with_index_and_displacement::<
             i32,
             { IrOpcodeValue::Int32Constant as u32 },
@@ -3591,9 +3887,12 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
         );
-        let mut match118 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, b0, s3),
-        );
+        let mut match118 = BaseWithIndexAndDisplacement32Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            b0,
+            s3,
+        ));
         check_base_with_index_and_displacement::<
             i32,
             { IrOpcodeValue::Int32Constant as u32 },
@@ -3614,9 +3913,12 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
         );
-        let mut match119 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, s3, b0),
-        );
+        let mut match119 = BaseWithIndexAndDisplacement32Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            s3,
+            b0,
+        ));
         check_base_with_index_and_displacement::<
             i32,
             { IrOpcodeValue::Int32Constant as u32 },
@@ -3637,9 +3939,12 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
         );
-        let mut match120 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, d15, s3),
-        );
+        let mut match120 = BaseWithIndexAndDisplacement32Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            d15,
+            s3,
+        ));
         check_base_with_index_and_displacement::<
             i32,
             { IrOpcodeValue::Int32Constant as u32 },
@@ -3660,9 +3965,12 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
         );
-        let mut match121 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, s3, d15),
-        );
+        let mut match121 = BaseWithIndexAndDisplacement32Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            s3,
+            d15,
+        ));
         check_base_with_index_and_displacement::<
             i32,
             { IrOpcodeValue::Int32Constant as u32 },
@@ -3684,9 +3992,12 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
         );
-        let mut match122 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, temp, b0),
-        );
+        let mut match122 = BaseWithIndexAndDisplacement32Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            temp,
+            b0,
+        ));
         check_base_with_index_and_displacement::<
             i32,
             { IrOpcodeValue::Int32Constant as u32 },
@@ -3708,9 +4019,12 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
         );
-        let mut match123 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, temp, s3),
-        );
+        let mut match123 = BaseWithIndexAndDisplacement32Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            temp,
+            s3,
+        ));
         check_base_with_index_and_displacement::<
             i32,
             { IrOpcodeValue::Int32Constant as u32 },
@@ -3732,9 +4046,12 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
         );
-        let mut match124 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, temp, d15),
-        );
+        let mut match124 = BaseWithIndexAndDisplacement32Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            temp,
+            d15,
+        ));
         check_base_with_index_and_displacement::<
             i32,
             { IrOpcodeValue::Int32Constant as u32 },
@@ -3756,9 +4073,12 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
         );
-        let mut match125 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, d15, temp),
-        );
+        let mut match125 = BaseWithIndexAndDisplacement32Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            d15,
+            temp,
+        ));
         check_base_with_index_and_displacement::<
             i32,
             { IrOpcodeValue::Int32Constant as u32 },
@@ -3780,9 +4100,12 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
         );
-        let mut match126 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, b0, temp),
-        );
+        let mut match126 = BaseWithIndexAndDisplacement32Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            b0,
+            temp,
+        ));
         check_base_with_index_and_displacement::<
             i32,
             { IrOpcodeValue::Int32Constant as u32 },
@@ -3804,9 +4127,12 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
         );
-        let mut match127 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, s3, temp),
-        );
+        let mut match127 = BaseWithIndexAndDisplacement32Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            s3,
+            temp,
+        ));
         check_base_with_index_and_displacement::<
             i32,
             { IrOpcodeValue::Int32Constant as u32 },
@@ -3828,9 +4154,12 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
         );
-        let mut match128 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, s3, temp),
-        );
+        let mut match128 = BaseWithIndexAndDisplacement32Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            s3,
+            temp,
+        ));
         check_base_with_index_and_displacement::<
             i32,
             { IrOpcodeValue::Int32Constant as u32 },
@@ -3851,9 +4180,12 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
         );
-        let mut match129 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, b0, temp),
-        );
+        let mut match129 = BaseWithIndexAndDisplacement32Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            b0,
+            temp,
+        ));
         check_base_with_index_and_displacement::<
             i32,
             { IrOpcodeValue::Int32Constant as u32 },
@@ -3875,9 +4207,12 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
         );
-        let mut match130 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, temp, s3),
-        );
+        let mut match130 = BaseWithIndexAndDisplacement32Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            temp,
+            s3,
+        ));
         check_base_with_index_and_displacement::<
             i32,
             { IrOpcodeValue::Int32Constant as u32 },
@@ -3898,9 +4233,12 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
         );
-        let mut match131 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, temp, d15),
-        );
+        let mut match131 = BaseWithIndexAndDisplacement32Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            temp,
+            d15,
+        ));
         check_base_with_index_and_displacement::<
             i32,
             { IrOpcodeValue::Int32Constant as u32 },
@@ -3921,9 +4259,12 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
         );
-        let mut match132 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt32BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, d15, temp),
-        );
+        let mut match132 = BaseWithIndexAndDisplacement32Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            d15,
+            temp,
+        ));
         check_base_with_index_and_displacement::<
             i32,
             { IrOpcodeValue::Int32Constant as u32 },
@@ -3940,45 +4281,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrNodeMatcherTestScaledWithOffset32MatcherTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"NodeMatcherTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"ScaledWithOffset32Matcher".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/node-matchers-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    57,
-                );
-                t_2.live()
-            },
-            get_type_id_node_matcher_test(),
-            SuiteApiResolver::<NodeMatcherTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/node-matchers-unittest.cc".as_ptr(),
-                57,
-            ),
-            SuiteApiResolver::<NodeMatcherTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/node-matchers-unittest.cc".as_ptr(),
-                57,
-            ),
-            UniquePtrNodeMatcherTestScaledWithOffset32MatcherTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<NodeMatcherTestScaledWithOffset32MatcherTest>>(TestFactoryImplVtable::<NodeMatcherTestScaledWithOffset32MatcherTest>::new_node_matcher_test_scaled_with_offset32_matcher_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"NodeMatcherTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ScaledWithOffset32Matcher".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/node-matchers-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 57)).0, get_type_id_node_matcher_test(), SuiteApiResolver::<NodeMatcherTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/node-matchers-unittest.cc".as_ptr(), 57), SuiteApiResolver::<NodeMatcherTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/node-matchers-unittest.cc".as_ptr(), 57), UniquePtrNodeMatcherTestScaledWithOffset32MatcherTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<NodeMatcherTestScaledWithOffset32MatcherTest>, UniquePtrNodeMatcherTestScaledWithOffset32MatcherTest>(TestFactoryImpl::<NodeMatcherTestScaledWithOffset32MatcherTest>::new_node_matcher_test_scaled_with_offset32_matcher_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3986,8 +4289,7 @@ impl NodeMatcherTestScaledWithOffset32MatcherTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         NodeMatcherTest::construct(this as *mut NodeMatcherTest);
-        *(this as *mut *const rt::Table) =
-            &raw const NODE_MATCHER_TEST_SCALED_WITH_OFFSET32_MATCHER_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(NODE_MATCHER_TEST_SCALED_WITH_OFFSET32_MATCHER_TEST_VTABLE);
     }
 
     #[inline]
@@ -4102,34 +4404,30 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
         // 1 INPUT
 
         // Only relevant test dases is Checking for non-match.
-        let match0 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(d15);
+        let match0 = BaseWithIndexAndDisplacement64Matcher::new(d15);
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(BaseWithIndexAndDisplacementMatcher::<
-                        AddMatcherInt64BinopMatcher,
-                    >::matches(&raw const match0)),
+                    assertion_result: AssertionResult::from_bool(BaseWithIndexAndDisplacement64Matcher::matches(
+                        &raw const match0
+                    )),
                     expected_result: false
                 }
             );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/compiler/node-matchers-unittest.cc".as_ptr(),
-                            __size: 55,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/compiler/node-matchers-unittest.cc"),
                         1097,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4147,9 +4445,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
         // 2 INPUT
 
         // (B0 + B1) -> [B0, 0, B1, NULL]
-        let mut match1 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, b0, b1),
-        );
+        let mut match1 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            b0,
+            b1,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -4160,9 +4461,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
             { IrOpcodeValue::Word64Shl as u32 },
         >(&raw mut match1, b1, 0, b0, std::ptr::null_mut::<Node>(), DisplacementMode::PositiveDisplacement);
         // (B0 + D15) -> [NULL, 0, B0, D15]
-        let mut match2 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, b0, d15),
-        );
+        let mut match2 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            b0,
+            d15,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -4172,9 +4476,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
             { IrOpcodeValue::Int64Mul as u32 },
             { IrOpcodeValue::Word64Shl as u32 },
         >(&raw mut match2, std::ptr::null_mut::<Node>(), 0, b0, d15, DisplacementMode::PositiveDisplacement);
-        let mut match2_32 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, b0, d15_32),
-        );
+        let mut match2_32 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            b0,
+            d15_32,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -4187,9 +4494,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
             &raw mut match2_32, std::ptr::null_mut::<Node>(), 0, b0, d15_32, DisplacementMode::PositiveDisplacement
         );
         // (D15 + B0) -> [NULL, 0, B0, D15]
-        let mut match3 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, d15, b0),
-        );
+        let mut match3 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            d15,
+            b0,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -4200,9 +4510,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
             { IrOpcodeValue::Word64Shl as u32 },
         >(&raw mut match3, std::ptr::null_mut::<Node>(), 0, b0, d15, DisplacementMode::PositiveDisplacement);
         // (B0 + M1) -> [p1, 0, B0, NULL]
-        let mut match4 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, b0, m1),
-        );
+        let mut match4 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            b0,
+            m1,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -4214,9 +4527,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
         >(&raw mut match4, p1, 0, b0, std::ptr::null_mut::<Node>(), DisplacementMode::PositiveDisplacement);
         // (M1 + B0) -> [p1, 0, B0, NULL]
         m1 = TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), m_op, p1, d1);
-        let mut match5 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, m1, b0),
-        );
+        let mut match5 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            m1,
+            b0,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -4228,9 +4544,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
         >(&raw mut match5, p1, 0, b0, std::ptr::null_mut::<Node>(), DisplacementMode::PositiveDisplacement);
         // (D15 + M1) -> [P1, 0, NULL, D15]
         m1 = TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), m_op, p1, d1);
-        let mut match6 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, d15, m1),
-        );
+        let mut match6 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            d15,
+            m1,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -4242,9 +4561,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
         >(&raw mut match6, p1, 0, std::ptr::null_mut::<Node>(), d15, DisplacementMode::PositiveDisplacement);
         // (M1 + D15) -> [P1, 0, NULL, D15]
         m1 = TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), m_op, p1, d1);
-        let mut match7 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, m1, d15),
-        );
+        let mut match7 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            m1,
+            d15,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -4255,9 +4577,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
             { IrOpcodeValue::Word64Shl as u32 },
         >(&raw mut match7, p1, 0, std::ptr::null_mut::<Node>(), d15, DisplacementMode::PositiveDisplacement);
         // (B0 + S0) -> [p1, 0, B0, NULL]
-        let mut match8 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, b0, s0),
-        );
+        let mut match8 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            b0,
+            s0,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -4269,9 +4594,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
         >(&raw mut match8, p1, 0, b0, std::ptr::null_mut::<Node>(), DisplacementMode::PositiveDisplacement);
         // (S0 + B0) -> [p1, 0, B0, NULL]
         s0 = TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), s_op, p1, d0);
-        let mut match9 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, s0, b0),
-        );
+        let mut match9 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            s0,
+            b0,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -4283,9 +4611,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
         >(&raw mut match9, p1, 0, b0, std::ptr::null_mut::<Node>(), DisplacementMode::PositiveDisplacement);
         // (D15 + S0) -> [P1, 0, NULL, D15]
         s0 = TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), s_op, p1, d0);
-        let mut match10 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, d15, s0),
-        );
+        let mut match10 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            d15,
+            s0,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -4297,9 +4628,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
         >(&raw mut match10, p1, 0, std::ptr::null_mut::<Node>(), d15, DisplacementMode::PositiveDisplacement);
         // (S0 + D15) -> [P1, 0, NULL, D15]
         s0 = TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), s_op, p1, d0);
-        let mut match11 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, s0, d15),
-        );
+        let mut match11 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            s0,
+            d15,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -4310,9 +4644,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
             { IrOpcodeValue::Word64Shl as u32 },
         >(&raw mut match11, p1, 0, std::ptr::null_mut::<Node>(), d15, DisplacementMode::PositiveDisplacement);
         // (B0 + M2) -> [p1, 1, B0, NULL]
-        let mut match12 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, b0, m2),
-        );
+        let mut match12 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            b0,
+            m2,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -4324,9 +4661,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
         >(&raw mut match12, p1, 1, b0, std::ptr::null_mut::<Node>(), DisplacementMode::PositiveDisplacement);
         // (M2 + B0) -> [p1, 1, B0, NULL]
         m2 = TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), m_op, p1, d2);
-        let mut match13 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, m2, b0),
-        );
+        let mut match13 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            m2,
+            b0,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -4338,9 +4678,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
         >(&raw mut match13, p1, 1, b0, std::ptr::null_mut::<Node>(), DisplacementMode::PositiveDisplacement);
         // (D15 + M2) -> [P1, 1, NULL, D15]
         m2 = TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), m_op, p1, d2);
-        let mut match14 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, d15, m2),
-        );
+        let mut match14 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            d15,
+            m2,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -4352,9 +4695,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
         >(&raw mut match14, p1, 1, std::ptr::null_mut::<Node>(), d15, DisplacementMode::PositiveDisplacement);
         // (M2 + D15) -> [P1, 1, NULL, D15]
         m2 = TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), m_op, p1, d2);
-        let mut match15 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, m2, d15),
-        );
+        let mut match15 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            m2,
+            d15,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -4365,9 +4711,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
             { IrOpcodeValue::Word64Shl as u32 },
         >(&raw mut match15, p1, 1, std::ptr::null_mut::<Node>(), d15, DisplacementMode::PositiveDisplacement);
         // (B0 + S1) -> [p1, 1, B0, NULL]
-        let mut match16 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, b0, s1),
-        );
+        let mut match16 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            b0,
+            s1,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -4379,9 +4728,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
         >(&raw mut match16, p1, 1, b0, std::ptr::null_mut::<Node>(), DisplacementMode::PositiveDisplacement);
         // (S1 + B0) -> [p1, 1, B0, NULL]
         s1 = TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), s_op, p1, d1);
-        let mut match17 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, s1, b0),
-        );
+        let mut match17 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            s1,
+            b0,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -4393,9 +4745,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
         >(&raw mut match17, p1, 1, b0, std::ptr::null_mut::<Node>(), DisplacementMode::PositiveDisplacement);
         // (D15 + S1) -> [P1, 1, NULL, D15]
         s1 = TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), s_op, p1, d1);
-        let mut match18 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, d15, s1),
-        );
+        let mut match18 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            d15,
+            s1,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -4407,9 +4762,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
         >(&raw mut match18, p1, 1, std::ptr::null_mut::<Node>(), d15, DisplacementMode::PositiveDisplacement);
         // (S1 + D15) -> [P1, 1, NULL, D15]
         s1 = TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), s_op, p1, d1);
-        let mut match19 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, s1, d15),
-        );
+        let mut match19 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            s1,
+            d15,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -4420,9 +4778,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
             { IrOpcodeValue::Word64Shl as u32 },
         >(&raw mut match19, p1, 1, std::ptr::null_mut::<Node>(), d15, DisplacementMode::PositiveDisplacement);
         // (B0 + M4) -> [p1, 2, B0, NULL]
-        let mut match20 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, b0, m4),
-        );
+        let mut match20 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            b0,
+            m4,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -4434,9 +4795,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
         >(&raw mut match20, p1, 2, b0, std::ptr::null_mut::<Node>(), DisplacementMode::PositiveDisplacement);
         // (M4 + B0) -> [p1, 2, B0, NULL]
         m4 = TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), m_op, p1, d4);
-        let mut match21 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, m4, b0),
-        );
+        let mut match21 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            m4,
+            b0,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -4448,9 +4812,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
         >(&raw mut match21, p1, 2, b0, std::ptr::null_mut::<Node>(), DisplacementMode::PositiveDisplacement);
         // (D15 + M4) -> [p1, 2, NULL, D15]
         m4 = TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), m_op, p1, d4);
-        let mut match22 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, d15, m4),
-        );
+        let mut match22 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            d15,
+            m4,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -4462,9 +4829,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
         >(&raw mut match22, p1, 2, std::ptr::null_mut::<Node>(), d15, DisplacementMode::PositiveDisplacement);
         // (M4 + D15) -> [p1, 2, NULL, D15]
         m4 = TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), m_op, p1, d4);
-        let mut match23 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, m4, d15),
-        );
+        let mut match23 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            m4,
+            d15,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -4475,9 +4845,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
             { IrOpcodeValue::Word64Shl as u32 },
         >(&raw mut match23, p1, 2, std::ptr::null_mut::<Node>(), d15, DisplacementMode::PositiveDisplacement);
         // (B0 + S2) -> [p1, 2, B0, NULL]
-        let mut match24 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, b0, s2),
-        );
+        let mut match24 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            b0,
+            s2,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -4489,9 +4862,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
         >(&raw mut match24, p1, 2, b0, std::ptr::null_mut::<Node>(), DisplacementMode::PositiveDisplacement);
         // (S2 + B0) -> [p1, 2, B0, NULL]
         s2 = TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), s_op, p1, d2);
-        let mut match25 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, s2, b0),
-        );
+        let mut match25 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            s2,
+            b0,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -4503,9 +4879,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
         >(&raw mut match25, p1, 2, b0, std::ptr::null_mut::<Node>(), DisplacementMode::PositiveDisplacement);
         // (D15 + S2) -> [p1, 2, NULL, D15]
         s2 = TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), s_op, p1, d2);
-        let mut match26 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, d15, s2),
-        );
+        let mut match26 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            d15,
+            s2,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -4517,9 +4896,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
         >(&raw mut match26, p1, 2, std::ptr::null_mut::<Node>(), d15, DisplacementMode::PositiveDisplacement);
         // (S2 + D15) -> [p1, 2, NULL, D15]
         s2 = TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), s_op, p1, d2);
-        let mut match27 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, s2, d15),
-        );
+        let mut match27 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            s2,
+            d15,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -4530,9 +4912,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
             { IrOpcodeValue::Word64Shl as u32 },
         >(&raw mut match27, p1, 2, std::ptr::null_mut::<Node>(), d15, DisplacementMode::PositiveDisplacement);
         // (B0 + M8) -> [p1, 2, B0, NULL]
-        let mut match28 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, b0, m8),
-        );
+        let mut match28 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            b0,
+            m8,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -4544,9 +4929,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
         >(&raw mut match28, p1, 3, b0, std::ptr::null_mut::<Node>(), DisplacementMode::PositiveDisplacement);
         // (M8 + B0) -> [p1, 2, B0, NULL]
         m8 = TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), m_op, p1, d8);
-        let mut match29 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, m8, b0),
-        );
+        let mut match29 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            m8,
+            b0,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -4558,9 +4946,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
         >(&raw mut match29, p1, 3, b0, std::ptr::null_mut::<Node>(), DisplacementMode::PositiveDisplacement);
         // (D15 + M8) -> [p1, 2, NULL, D15]
         m8 = TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), m_op, p1, d8);
-        let mut match30 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, d15, m8),
-        );
+        let mut match30 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            d15,
+            m8,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -4572,9 +4963,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
         >(&raw mut match30, p1, 3, std::ptr::null_mut::<Node>(), d15, DisplacementMode::PositiveDisplacement);
         // (M8 + D15) -> [p1, 2, NULL, D15]
         m8 = TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), m_op, p1, d8);
-        let mut match31 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, m8, d15),
-        );
+        let mut match31 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            m8,
+            d15,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -4585,9 +4979,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
             { IrOpcodeValue::Word64Shl as u32 },
         >(&raw mut match31, p1, 3, std::ptr::null_mut::<Node>(), d15, DisplacementMode::PositiveDisplacement);
         // (B0 + S3) -> [p1, 2, B0, NULL]
-        let mut match32 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, b0, s3),
-        );
+        let mut match32 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            b0,
+            s3,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -4599,9 +4996,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
         >(&raw mut match32, p1, 3, b0, std::ptr::null_mut::<Node>(), DisplacementMode::PositiveDisplacement);
         // (S3 + B0) -> [p1, 2, B0, NULL]
         s3 = TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), s_op, p1, d3);
-        let mut match33 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, s3, b0),
-        );
+        let mut match33 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            s3,
+            b0,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -4613,9 +5013,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
         >(&raw mut match33, p1, 3, b0, std::ptr::null_mut::<Node>(), DisplacementMode::PositiveDisplacement);
         // (D15 + S3) -> [p1, 2, NULL, D15]
         s3 = TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), s_op, p1, d3);
-        let mut match34 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, d15, s3),
-        );
+        let mut match34 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            d15,
+            s3,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -4627,9 +5030,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
         >(&raw mut match34, p1, 3, std::ptr::null_mut::<Node>(), d15, DisplacementMode::PositiveDisplacement);
         // (S3 + D15) -> [p1, 2, NULL, D15]
         s3 = TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), s_op, p1, d3);
-        let mut match35 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, s3, d15),
-        );
+        let mut match35 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            s3,
+            d15,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -4642,9 +5048,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
         // 2 INPUT - NEGATIVE CASES
 
         // (M3 + B1) -> [B0, 0, M3, NULL]
-        let mut match36 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, b1, m3),
-        );
+        let mut match36 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            b1,
+            m3,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -4655,9 +5064,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
             { IrOpcodeValue::Word64Shl as u32 },
         >(&raw mut match36, m3, 0, b1, std::ptr::null_mut::<Node>(), DisplacementMode::PositiveDisplacement);
         // (S4 + B1) -> [B0, 0, S4, NULL]
-        let mut match37 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, b1, s4),
-        );
+        let mut match37 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            b1,
+            s4,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -4671,14 +5083,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
 
         // (D15 + S3) + B0 -> [p1, 2, b0, d15]
         s3 = TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), s_op, p1, d3);
-        let mut match38 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(
-                GraphTest::graph(this as *mut GraphTest),
-                a_op,
-                TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, d15, s3),
-                b0,
-            ),
-        );
+        let mut match38 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, d15, s3),
+            b0,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -4690,14 +5100,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
         >(&raw mut match38, p1, 3, b0, d15, DisplacementMode::PositiveDisplacement);
         // (B0 + D15) + S3 -> [p1, 2, b0, d15]
         s3 = TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), s_op, p1, d3);
-        let mut match39 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(
-                GraphTest::graph(this as *mut GraphTest),
-                a_op,
-                TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, b0, d15),
-                s3,
-            ),
-        );
+        let mut match39 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, b0, d15),
+            s3,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -4709,14 +5117,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
         >(&raw mut match39, p1, 3, b0, d15, DisplacementMode::PositiveDisplacement);
         // (S3 + B0) + D15 -> [p1, 2, b0, d15]
         s3 = TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), s_op, p1, d3);
-        let mut match40 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(
-                GraphTest::graph(this as *mut GraphTest),
-                a_op,
-                TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, s3, b0),
-                d15,
-            ),
-        );
+        let mut match40 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, s3, b0),
+            d15,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -4728,14 +5134,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
         >(&raw mut match40, p1, 3, b0, d15, DisplacementMode::PositiveDisplacement);
         // D15 + (S3 + B0) -> [p1, 2, b0, d15]
         s3 = TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), s_op, p1, d3);
-        let mut match41 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(
-                GraphTest::graph(this as *mut GraphTest),
-                a_op,
-                d15,
-                TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, s3, b0),
-            ),
-        );
+        let mut match41 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            d15,
+            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, s3, b0),
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -4747,14 +5151,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
         >(&raw mut match41, p1, 3, b0, d15, DisplacementMode::PositiveDisplacement);
         // B0 + (D15 + S3) -> [p1, 2, b0, d15]
         s3 = TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), s_op, p1, d3);
-        let mut match42 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(
-                GraphTest::graph(this as *mut GraphTest),
-                a_op,
-                b0,
-                TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, d15, s3),
-            ),
-        );
+        let mut match42 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            b0,
+            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, d15, s3),
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -4766,14 +5168,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
         >(&raw mut match42, p1, 3, b0, d15, DisplacementMode::PositiveDisplacement);
         // S3 + (B0 + D15) -> [p1, 2, b0, d15]
         s3 = TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), s_op, p1, d3);
-        let mut match43 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(
-                GraphTest::graph(this as *mut GraphTest),
-                a_op,
-                s3,
-                TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, b0, d15),
-            ),
-        );
+        let mut match43 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            s3,
+            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, b0, d15),
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -4787,9 +5187,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
 
         // (M3 + D15) -> [p1, 1, p1, D15]
         m3 = TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), m_op, p1, d3);
-        let mut match44 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, m3, d15),
-        );
+        let mut match44 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            m3,
+            d15,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -4801,9 +5204,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
         >(&raw mut match44, p1, 1, p1, d15, DisplacementMode::PositiveDisplacement);
         // (M5 + D15) -> [p1, 2, p1, D15]
         m5 = TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), m_op, p1, d5);
-        let mut match45 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, m5, d15),
-        );
+        let mut match45 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            m5,
+            d15,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -4815,9 +5221,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
         >(&raw mut match45, p1, 2, p1, d15, DisplacementMode::PositiveDisplacement);
         // (M9 + D15) -> [p1, 3, p1, D15]
         m9 = TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), m_op, p1, d9);
-        let mut match46 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, m9, d15),
-        );
+        let mut match46 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            m9,
+            d15,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -4832,9 +5241,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
         // ((M3 + B0) + D15) -> [m3, 0, b0, D15]
         m3 = TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), m_op, p1, d3);
         let mut temp = TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, m3, b0);
-        let mut match47 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, temp, d15),
-        );
+        let mut match47 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            temp,
+            d15,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -4847,9 +5259,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
         // (M3 + (B0 + D15)) -> [m3, 0, b0, D15]
         m3 = TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), m_op, p1, d3);
         temp = TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, d15, b0);
-        let mut match48 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, m3, temp),
-        );
+        let mut match48 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            m3,
+            temp,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -4862,9 +5277,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
         // ((B0 + M3) + D15) -> [m3, 0, b0, D15]
         m3 = TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), m_op, p1, d3);
         temp = TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, b0, m3);
-        let mut match49 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, temp, d15),
-        );
+        let mut match49 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            temp,
+            d15,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -4877,9 +5295,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
         // (M3 + (D15 + B0)) -> [m3, 0, b0, D15]
         m3 = TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), m_op, p1, d3);
         temp = TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, b0, d15);
-        let mut match50 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, m3, temp),
-        );
+        let mut match50 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            m3,
+            temp,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -4891,14 +5312,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
         >(&raw mut match50, m3, 0, b0, d15, DisplacementMode::PositiveDisplacement);
         // S3 + (B0 - D15) -> [p1, 2, b0, d15, true]
         s3 = TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), s_op, p1, d3);
-        let mut match51 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(
-                GraphTest::graph(this as *mut GraphTest),
-                a_op,
-                s3,
-                TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), sub_op, b0, d15),
-            ),
-        );
+        let mut match51 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            s3,
+            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), sub_op, b0, d15),
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -4909,14 +5328,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
             { IrOpcodeValue::Word64Shl as u32 },
         >(&raw mut match51, p1, 3, b0, d15, DisplacementMode::NegativeDisplacement);
         // B0 + (B1 - D15) -> [p1, 2, b0, d15, true]
-        let mut match52 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(
-                GraphTest::graph(this as *mut GraphTest),
-                a_op,
-                b0,
-                TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), sub_op, b1, d15),
-            ),
-        );
+        let mut match52 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            b0,
+            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), sub_op, b1, d15),
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -4928,14 +5345,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
         >(&raw mut match52, b1, 0, b0, d15, DisplacementMode::NegativeDisplacement);
         // (B0 - D15) + S3 -> [p1, 2, b0, d15, true]
         s3 = TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), s_op, p1, d3);
-        let mut match53 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(
-                GraphTest::graph(this as *mut GraphTest),
-                a_op,
-                TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), sub_op, b0, d15),
-                s3,
-            ),
-        );
+        let mut match53 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), sub_op, b0, d15),
+            s3,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -4978,9 +5393,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
             m1,
             d0,
         );
-        let mut match54 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, b0, m1),
-        );
+        let mut match54 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            b0,
+            m1,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -5021,9 +5439,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
             m1,
             d0,
         );
-        let mut match55 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, m1, b0),
-        );
+        let mut match55 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            m1,
+            b0,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -5064,9 +5485,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
             m1,
             d0,
         );
-        let mut match56 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, d15, m1),
-        );
+        let mut match56 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            d15,
+            m1,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -5107,9 +5531,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
             m1,
             d0,
         );
-        let mut match57 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, m1, d15),
-        );
+        let mut match57 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            m1,
+            d15,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -5150,9 +5577,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
             s0,
             d0,
         );
-        let mut match58 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, b0, s0),
-        );
+        let mut match58 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            b0,
+            s0,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -5193,9 +5623,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
             s0,
             d0,
         );
-        let mut match59 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, s0, b0),
-        );
+        let mut match59 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            s0,
+            b0,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -5236,9 +5669,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
             s0,
             d0,
         );
-        let mut match60 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, d15, s0),
-        );
+        let mut match60 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            d15,
+            s0,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -5279,9 +5715,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
             s0,
             d0,
         );
-        let mut match61 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, s0, d15),
-        );
+        let mut match61 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            s0,
+            d15,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -5322,9 +5761,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
             m2,
             d0,
         );
-        let mut match62 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, b0, m2),
-        );
+        let mut match62 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            b0,
+            m2,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -5365,9 +5807,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
             m2,
             d0,
         );
-        let mut match63 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, m2, b0),
-        );
+        let mut match63 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            m2,
+            b0,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -5408,9 +5853,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
             m2,
             d0,
         );
-        let mut match64 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, d15, m2),
-        );
+        let mut match64 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            d15,
+            m2,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -5451,9 +5899,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
             m2,
             d0,
         );
-        let mut match65 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, m2, d15),
-        );
+        let mut match65 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            m2,
+            d15,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -5494,9 +5945,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
             s1,
             d0,
         );
-        let mut match66 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, b0, s1),
-        );
+        let mut match66 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            b0,
+            s1,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -5537,9 +5991,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
             s1,
             d0,
         );
-        let mut match67 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, s1, b0),
-        );
+        let mut match67 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            s1,
+            b0,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -5580,9 +6037,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
             s1,
             d0,
         );
-        let mut match68 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, d15, s1),
-        );
+        let mut match68 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            d15,
+            s1,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -5623,9 +6083,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
             s1,
             d0,
         );
-        let mut match69 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, s1, d15),
-        );
+        let mut match69 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            s1,
+            d15,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -5666,9 +6129,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
             m4,
             d0,
         );
-        let mut match70 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, b0, m4),
-        );
+        let mut match70 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            b0,
+            m4,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -5709,9 +6175,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
             m4,
             d0,
         );
-        let mut match71 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, m4, b0),
-        );
+        let mut match71 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            m4,
+            b0,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -5752,9 +6221,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
             m4,
             d0,
         );
-        let mut match72 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, d15, m4),
-        );
+        let mut match72 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            d15,
+            m4,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -5795,9 +6267,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
             m4,
             d0,
         );
-        let mut match73 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, m4, d15),
-        );
+        let mut match73 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            m4,
+            d15,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -5838,9 +6313,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
             s2,
             d0,
         );
-        let mut match74 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, b0, s2),
-        );
+        let mut match74 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            b0,
+            s2,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -5881,9 +6359,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
             s2,
             d0,
         );
-        let mut match75 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, s2, b0),
-        );
+        let mut match75 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            s2,
+            b0,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -5924,9 +6405,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
             s2,
             d0,
         );
-        let mut match76 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, d15, s2),
-        );
+        let mut match76 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            d15,
+            s2,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -5967,9 +6451,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
             s2,
             d0,
         );
-        let mut match77 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, s2, d15),
-        );
+        let mut match77 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            s2,
+            d15,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -6010,9 +6497,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
             m8,
             d0,
         );
-        let mut match78 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, b0, m8),
-        );
+        let mut match78 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            b0,
+            m8,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -6053,9 +6543,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
             m8,
             d0,
         );
-        let mut match79 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, m8, b0),
-        );
+        let mut match79 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            m8,
+            b0,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -6096,9 +6589,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
             m8,
             d0,
         );
-        let mut match80 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, d15, m8),
-        );
+        let mut match80 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            d15,
+            m8,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -6139,9 +6635,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
             m8,
             d0,
         );
-        let mut match81 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, m8, d15),
-        );
+        let mut match81 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            m8,
+            d15,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -6182,9 +6681,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
             s3,
             d0,
         );
-        let mut match82 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, b0, s3),
-        );
+        let mut match82 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            b0,
+            s3,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -6225,9 +6727,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
             s3,
             d0,
         );
-        let mut match83 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, s3, b0),
-        );
+        let mut match83 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            s3,
+            b0,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -6268,9 +6773,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
             s3,
             d0,
         );
-        let mut match84 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, d15, s3),
-        );
+        let mut match84 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            d15,
+            s3,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -6311,9 +6819,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
             s3,
             d0,
         );
-        let mut match85 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, s3, d15),
-        );
+        let mut match85 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            s3,
+            d15,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -6355,9 +6866,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
             temp,
             d0,
         );
-        let mut match86 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, temp, b0),
-        );
+        let mut match86 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            temp,
+            b0,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -6399,9 +6913,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
             temp,
             d0,
         );
-        let mut match87 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, temp, s3),
-        );
+        let mut match87 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            temp,
+            s3,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -6444,9 +6961,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
             temp,
             d0,
         );
-        let mut match88 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, temp, d15),
-        );
+        let mut match88 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            temp,
+            d15,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -6489,9 +7009,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
             temp,
             d0,
         );
-        let mut match89 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, d15, temp),
-        );
+        let mut match89 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            d15,
+            temp,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -6533,9 +7056,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
             temp,
             d0,
         );
-        let mut match90 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, b0, temp),
-        );
+        let mut match90 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            b0,
+            temp,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -6577,9 +7103,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
             temp,
             d0,
         );
-        let mut match91 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, s3, temp),
-        );
+        let mut match91 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            s3,
+            temp,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -6621,9 +7150,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
             temp,
             d0,
         );
-        let mut match92 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, s3, temp),
-        );
+        let mut match92 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            s3,
+            temp,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -6664,9 +7196,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
             temp,
             d0,
         );
-        let mut match93 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, b0, temp),
-        );
+        let mut match93 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            b0,
+            temp,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -6708,9 +7243,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
             temp,
             d0,
         );
-        let mut match94 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, temp, s3),
-        );
+        let mut match94 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            temp,
+            s3,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -6752,9 +7290,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
             temp,
             d0,
         );
-        let mut match95 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, temp, d15),
-        );
+        let mut match95 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            temp,
+            d15,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -6796,9 +7337,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
             temp,
             d0,
         );
-        let mut match96 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, d15, temp),
-        );
+        let mut match96 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            d15,
+            temp,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -6821,9 +7365,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
         );
-        let mut match97 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, b0, m1),
-        );
+        let mut match97 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            b0,
+            m1,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -6844,9 +7391,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
         );
-        let mut match98 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, m1, b0),
-        );
+        let mut match98 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            m1,
+            b0,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -6867,9 +7417,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
         );
-        let mut match99 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, d15, m1),
-        );
+        let mut match99 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            d15,
+            m1,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -6890,9 +7443,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
         );
-        let mut match100 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, m1, d15),
-        );
+        let mut match100 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            m1,
+            d15,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -6913,9 +7469,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
         );
-        let mut match101 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, b0, s0),
-        );
+        let mut match101 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            b0,
+            s0,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -6936,9 +7495,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
         );
-        let mut match102 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, s0, b0),
-        );
+        let mut match102 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            s0,
+            b0,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -6959,9 +7521,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
         );
-        let mut match103 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, d15, s0),
-        );
+        let mut match103 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            d15,
+            s0,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -6982,9 +7547,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
         );
-        let mut match104 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, s0, d15),
-        );
+        let mut match104 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            s0,
+            d15,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -7005,9 +7573,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
         );
-        let mut match105 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, b0, m2),
-        );
+        let mut match105 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            b0,
+            m2,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -7028,9 +7599,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
         );
-        let mut match106 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, m2, b0),
-        );
+        let mut match106 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            m2,
+            b0,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -7051,9 +7625,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
         );
-        let mut match107 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, d15, m2),
-        );
+        let mut match107 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            d15,
+            m2,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -7074,9 +7651,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
         );
-        let mut match108 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, m2, d15),
-        );
+        let mut match108 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            m2,
+            d15,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -7097,9 +7677,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
         );
-        let mut match109 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, b0, s1),
-        );
+        let mut match109 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            b0,
+            s1,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -7120,9 +7703,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
         );
-        let mut match110 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, s1, b0),
-        );
+        let mut match110 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            s1,
+            b0,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -7143,9 +7729,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
         );
-        let mut match111 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, d15, s1),
-        );
+        let mut match111 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            d15,
+            s1,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -7166,9 +7755,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
         );
-        let mut match112 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, s1, d15),
-        );
+        let mut match112 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            s1,
+            d15,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -7189,9 +7781,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
         );
-        let mut match113 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, b0, m4),
-        );
+        let mut match113 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            b0,
+            m4,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -7212,9 +7807,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
         );
-        let mut match114 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, m4, b0),
-        );
+        let mut match114 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            m4,
+            b0,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -7235,9 +7833,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
         );
-        let mut match115 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, d15, m4),
-        );
+        let mut match115 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            d15,
+            m4,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -7258,9 +7859,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
         );
-        let mut match116 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, m4, d15),
-        );
+        let mut match116 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            m4,
+            d15,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -7281,9 +7885,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
         );
-        let mut match117 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, b0, s2),
-        );
+        let mut match117 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            b0,
+            s2,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -7304,9 +7911,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
         );
-        let mut match118 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, s2, b0),
-        );
+        let mut match118 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            s2,
+            b0,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -7327,9 +7937,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
         );
-        let mut match119 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, d15, s2),
-        );
+        let mut match119 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            d15,
+            s2,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -7350,9 +7963,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
         );
-        let mut match120 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, s2, d15),
-        );
+        let mut match120 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            s2,
+            d15,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -7373,9 +7989,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
         );
-        let mut match121 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, b0, m8),
-        );
+        let mut match121 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            b0,
+            m8,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -7396,9 +8015,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
         );
-        let mut match122 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, m8, b0),
-        );
+        let mut match122 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            m8,
+            b0,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -7419,9 +8041,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
         );
-        let mut match123 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, d15, m8),
-        );
+        let mut match123 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            d15,
+            m8,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -7442,9 +8067,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
         );
-        let mut match124 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, m8, d15),
-        );
+        let mut match124 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            m8,
+            d15,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -7465,9 +8093,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
         );
-        let mut match125 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, b0, s3),
-        );
+        let mut match125 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            b0,
+            s3,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -7488,9 +8119,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
         );
-        let mut match126 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, s3, b0),
-        );
+        let mut match126 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            s3,
+            b0,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -7511,9 +8145,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
         );
-        let mut match127 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, d15, s3),
-        );
+        let mut match127 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            d15,
+            s3,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -7534,9 +8171,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
         );
-        let mut match128 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, s3, d15),
-        );
+        let mut match128 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            s3,
+            d15,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -7558,9 +8198,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
         );
-        let mut match129 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, temp, b0),
-        );
+        let mut match129 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            temp,
+            b0,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -7582,9 +8225,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
         );
-        let mut match130 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, temp, s3),
-        );
+        let mut match130 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            temp,
+            s3,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -7606,9 +8252,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
         );
-        let mut match131 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, temp, d15),
-        );
+        let mut match131 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            temp,
+            d15,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -7630,9 +8279,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
         );
-        let mut match132 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, d15, temp),
-        );
+        let mut match132 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            d15,
+            temp,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -7654,9 +8306,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
         );
-        let mut match133 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, b0, temp),
-        );
+        let mut match133 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            b0,
+            temp,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -7678,9 +8333,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
         );
-        let mut match134 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, s3, temp),
-        );
+        let mut match134 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            s3,
+            temp,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -7702,9 +8360,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
         );
-        let mut match135 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, s3, temp),
-        );
+        let mut match135 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            s3,
+            temp,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -7725,9 +8386,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
         );
-        let mut match136 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, b0, temp),
-        );
+        let mut match136 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            b0,
+            temp,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -7749,9 +8413,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
         );
-        let mut match137 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, temp, s3),
-        );
+        let mut match137 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            temp,
+            s3,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -7772,9 +8439,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
         );
-        let mut match138 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, temp, d15),
-        );
+        let mut match138 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            temp,
+            d15,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -7795,9 +8465,12 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
         );
-        let mut match139 = BaseWithIndexAndDisplacementMatcher::<AddMatcherInt64BinopMatcher>::new(
-            TFGraph::new_node_node_operator_node(GraphTest::graph(this as *mut GraphTest), a_op, d15, temp),
-        );
+        let mut match139 = BaseWithIndexAndDisplacement64Matcher::new(TFGraph::new_node_node_operator_node(
+            GraphTest::graph(this as *mut GraphTest),
+            a_op,
+            d15,
+            temp,
+        ));
         check_base_with_index_and_displacement::<
             isize,
             { IrOpcodeValue::Int64Constant as u32 },
@@ -7814,45 +8487,7 @@ pub static NODE_MATCHER_TEST_SCALED_WITH_OFFSET64_MATCHER_TEST_TEST_INFO: rt::La
 
 pub unsafe fn start_node_matcher_test_scaled_with_offset64_matcher_test_test_info() {
     *NODE_MATCHER_TEST_SCALED_WITH_OFFSET64_MATCHER_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrNodeMatcherTestScaledWithOffset64MatcherTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"NodeMatcherTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"ScaledWithOffset64Matcher".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/node-matchers-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1005,
-                );
-                t_2.live()
-            },
-            get_type_id_node_matcher_test(),
-            SuiteApiResolver::<NodeMatcherTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/node-matchers-unittest.cc".as_ptr(),
-                1005,
-            ),
-            SuiteApiResolver::<NodeMatcherTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/node-matchers-unittest.cc".as_ptr(),
-                1005,
-            ),
-            UniquePtrNodeMatcherTestScaledWithOffset64MatcherTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<NodeMatcherTestScaledWithOffset64MatcherTest>>(TestFactoryImplVtable::<NodeMatcherTestScaledWithOffset64MatcherTest>::new_node_matcher_test_scaled_with_offset64_matcher_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"NodeMatcherTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ScaledWithOffset64Matcher".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/node-matchers-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1005)).0, get_type_id_node_matcher_test(), SuiteApiResolver::<NodeMatcherTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/node-matchers-unittest.cc".as_ptr(), 1005), SuiteApiResolver::<NodeMatcherTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/node-matchers-unittest.cc".as_ptr(), 1005), UniquePtrNodeMatcherTestScaledWithOffset64MatcherTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<NodeMatcherTestScaledWithOffset64MatcherTest>, UniquePtrNodeMatcherTestScaledWithOffset64MatcherTest>(TestFactoryImpl::<NodeMatcherTestScaledWithOffset64MatcherTest>::new_node_matcher_test_scaled_with_offset64_matcher_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -7860,8 +8495,7 @@ impl NodeMatcherTestScaledWithOffset64MatcherTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         NodeMatcherTest::construct(this as *mut NodeMatcherTest);
-        *(this as *mut *const rt::Table) =
-            &raw const NODE_MATCHER_TEST_SCALED_WITH_OFFSET64_MATCHER_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(NODE_MATCHER_TEST_SCALED_WITH_OFFSET64_MATCHER_TEST_VTABLE);
     }
 
     #[inline]
@@ -7942,20 +8576,16 @@ impl NodeMatcherTestBranchMatcherMatchTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/compiler/node-matchers-unittest.cc".as_ptr(),
-                                __size: 55,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/compiler/node-matchers-unittest.cc"),
                             2021,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -8085,20 +8715,16 @@ impl NodeMatcherTestBranchMatcherMatchTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/compiler/node-matchers-unittest.cc".as_ptr(),
-                                __size: 55,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/compiler/node-matchers-unittest.cc"),
                             2032,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -8233,20 +8859,16 @@ impl NodeMatcherTestBranchMatcherMatchTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/compiler/node-matchers-unittest.cc".as_ptr(),
-                                __size: 55,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/compiler/node-matchers-unittest.cc"),
                             2044,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -8350,45 +8972,7 @@ pub static NODE_MATCHER_TEST_BRANCH_MATCHER_MATCH_TEST_TEST_INFO: rt::Late<*mut 
 
 pub unsafe fn start_node_matcher_test_branch_matcher_match_test_test_info() {
     *NODE_MATCHER_TEST_BRANCH_MATCHER_MATCH_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrNodeMatcherTestBranchMatcherMatchTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"NodeMatcherTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"BranchMatcher_match".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/node-matchers-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    2013,
-                );
-                t_2.live()
-            },
-            get_type_id_node_matcher_test(),
-            SuiteApiResolver::<NodeMatcherTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/node-matchers-unittest.cc".as_ptr(),
-                2013,
-            ),
-            SuiteApiResolver::<NodeMatcherTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/node-matchers-unittest.cc".as_ptr(),
-                2013,
-            ),
-            UniquePtrNodeMatcherTestBranchMatcherMatchTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<NodeMatcherTestBranchMatcherMatchTest>>(TestFactoryImplVtable::<NodeMatcherTestBranchMatcherMatchTest>::new_node_matcher_test_branch_matcher_match_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"NodeMatcherTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchMatcher_match".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/node-matchers-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2013)).0, get_type_id_node_matcher_test(), SuiteApiResolver::<NodeMatcherTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/node-matchers-unittest.cc".as_ptr(), 2013), SuiteApiResolver::<NodeMatcherTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/node-matchers-unittest.cc".as_ptr(), 2013), UniquePtrNodeMatcherTestBranchMatcherMatchTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<NodeMatcherTestBranchMatcherMatchTest>, UniquePtrNodeMatcherTestBranchMatcherMatchTest>(TestFactoryImpl::<NodeMatcherTestBranchMatcherMatchTest>::new_node_matcher_test_branch_matcher_match_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -8396,8 +8980,7 @@ impl NodeMatcherTestBranchMatcherMatchTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         NodeMatcherTest::construct(this as *mut NodeMatcherTest);
-        *(this as *mut *const rt::Table) =
-            &raw const NODE_MATCHER_TEST_BRANCH_MATCHER_MATCH_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(NODE_MATCHER_TEST_BRANCH_MATCHER_MATCH_TEST_VTABLE);
     }
 
     #[inline]
@@ -8473,20 +9056,16 @@ impl NodeMatcherTestBranchMatcherFailTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/compiler/node-matchers-unittest.cc".as_ptr(),
-                                __size: 55,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/compiler/node-matchers-unittest.cc"),
                             2060,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -8530,20 +9109,16 @@ impl NodeMatcherTestBranchMatcherFailTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/compiler/node-matchers-unittest.cc".as_ptr(),
-                                __size: 55,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/compiler/node-matchers-unittest.cc"),
                             2068,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -8572,20 +9147,16 @@ impl NodeMatcherTestBranchMatcherFailTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/compiler/node-matchers-unittest.cc".as_ptr(),
-                                __size: 55,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/compiler/node-matchers-unittest.cc"),
                             2074,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -8636,20 +9207,16 @@ impl NodeMatcherTestBranchMatcherFailTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/compiler/node-matchers-unittest.cc".as_ptr(),
-                            __size: 55,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/compiler/node-matchers-unittest.cc"),
                         2081,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8679,20 +9246,16 @@ impl NodeMatcherTestBranchMatcherFailTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/compiler/node-matchers-unittest.cc".as_ptr(),
-                            __size: 55,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/compiler/node-matchers-unittest.cc"),
                         2082,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8722,20 +9285,16 @@ impl NodeMatcherTestBranchMatcherFailTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/compiler/node-matchers-unittest.cc".as_ptr(),
-                            __size: 55,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/compiler/node-matchers-unittest.cc"),
                         2083,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8781,20 +9340,16 @@ impl NodeMatcherTestBranchMatcherFailTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/compiler/node-matchers-unittest.cc".as_ptr(),
-                            __size: 55,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/compiler/node-matchers-unittest.cc"),
                         2090,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8824,20 +9379,16 @@ impl NodeMatcherTestBranchMatcherFailTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/compiler/node-matchers-unittest.cc".as_ptr(),
-                            __size: 55,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/compiler/node-matchers-unittest.cc"),
                         2091,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8867,20 +9418,16 @@ impl NodeMatcherTestBranchMatcherFailTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/compiler/node-matchers-unittest.cc".as_ptr(),
-                            __size: 55,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/compiler/node-matchers-unittest.cc"),
                         2092,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8928,20 +9475,16 @@ impl NodeMatcherTestBranchMatcherFailTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/compiler/node-matchers-unittest.cc".as_ptr(),
-                                __size: 55,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/compiler/node-matchers-unittest.cc"),
                             2100,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -8971,20 +9514,16 @@ impl NodeMatcherTestBranchMatcherFailTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/compiler/node-matchers-unittest.cc".as_ptr(),
-                                __size: 55,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/compiler/node-matchers-unittest.cc"),
                             2101,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -9014,20 +9553,16 @@ impl NodeMatcherTestBranchMatcherFailTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/compiler/node-matchers-unittest.cc".as_ptr(),
-                                __size: 55,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/compiler/node-matchers-unittest.cc"),
                             2102,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -9050,45 +9585,7 @@ pub static NODE_MATCHER_TEST_BRANCH_MATCHER_FAIL_TEST_TEST_INFO: rt::Late<*mut T
 
 pub unsafe fn start_node_matcher_test_branch_matcher_fail_test_test_info() {
     *NODE_MATCHER_TEST_BRANCH_MATCHER_FAIL_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrNodeMatcherTestBranchMatcherFailTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"NodeMatcherTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"BranchMatcher_fail".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/node-matchers-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    2053,
-                );
-                t_2.live()
-            },
-            get_type_id_node_matcher_test(),
-            SuiteApiResolver::<NodeMatcherTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/node-matchers-unittest.cc".as_ptr(),
-                2053,
-            ),
-            SuiteApiResolver::<NodeMatcherTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/node-matchers-unittest.cc".as_ptr(),
-                2053,
-            ),
-            UniquePtrNodeMatcherTestBranchMatcherFailTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<NodeMatcherTestBranchMatcherFailTest>>(TestFactoryImplVtable::<NodeMatcherTestBranchMatcherFailTest>::new_node_matcher_test_branch_matcher_fail_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"NodeMatcherTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchMatcher_fail".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/node-matchers-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2053)).0, get_type_id_node_matcher_test(), SuiteApiResolver::<NodeMatcherTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/node-matchers-unittest.cc".as_ptr(), 2053), SuiteApiResolver::<NodeMatcherTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/node-matchers-unittest.cc".as_ptr(), 2053), UniquePtrNodeMatcherTestBranchMatcherFailTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<NodeMatcherTestBranchMatcherFailTest>, UniquePtrNodeMatcherTestBranchMatcherFailTest>(TestFactoryImpl::<NodeMatcherTestBranchMatcherFailTest>::new_node_matcher_test_branch_matcher_fail_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -9096,8 +9593,7 @@ impl NodeMatcherTestBranchMatcherFailTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         NodeMatcherTest::construct(this as *mut NodeMatcherTest);
-        *(this as *mut *const rt::Table) =
-            &raw const NODE_MATCHER_TEST_BRANCH_MATCHER_FAIL_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(NODE_MATCHER_TEST_BRANCH_MATCHER_FAIL_TEST_VTABLE);
     }
 
     #[inline]
@@ -9184,20 +9680,16 @@ impl NodeMatcherTestDiamondMatcherMatchTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/compiler/node-matchers-unittest.cc".as_ptr(),
-                                __size: 55,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/compiler/node-matchers-unittest.cc"),
                             2116,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -9360,20 +9852,16 @@ impl NodeMatcherTestDiamondMatcherMatchTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/compiler/node-matchers-unittest.cc".as_ptr(),
-                                __size: 55,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/compiler/node-matchers-unittest.cc"),
                             2129,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -9536,20 +10024,16 @@ impl NodeMatcherTestDiamondMatcherMatchTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/compiler/node-matchers-unittest.cc".as_ptr(),
-                                __size: 55,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/compiler/node-matchers-unittest.cc"),
                             2142,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -9680,45 +10164,7 @@ pub static NODE_MATCHER_TEST_DIAMOND_MATCHER_MATCH_TEST_TEST_INFO: rt::Late<*mut
 
 pub unsafe fn start_node_matcher_test_diamond_matcher_match_test_test_info() {
     *NODE_MATCHER_TEST_DIAMOND_MATCHER_MATCH_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrNodeMatcherTestDiamondMatcherMatchTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"NodeMatcherTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"DiamondMatcher_match".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/node-matchers-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    2107,
-                );
-                t_2.live()
-            },
-            get_type_id_node_matcher_test(),
-            SuiteApiResolver::<NodeMatcherTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/node-matchers-unittest.cc".as_ptr(),
-                2107,
-            ),
-            SuiteApiResolver::<NodeMatcherTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/node-matchers-unittest.cc".as_ptr(),
-                2107,
-            ),
-            UniquePtrNodeMatcherTestDiamondMatcherMatchTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<NodeMatcherTestDiamondMatcherMatchTest>>(TestFactoryImplVtable::<NodeMatcherTestDiamondMatcherMatchTest>::new_node_matcher_test_diamond_matcher_match_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"NodeMatcherTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DiamondMatcher_match".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/node-matchers-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2107)).0, get_type_id_node_matcher_test(), SuiteApiResolver::<NodeMatcherTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/node-matchers-unittest.cc".as_ptr(), 2107), SuiteApiResolver::<NodeMatcherTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/node-matchers-unittest.cc".as_ptr(), 2107), UniquePtrNodeMatcherTestDiamondMatcherMatchTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<NodeMatcherTestDiamondMatcherMatchTest>, UniquePtrNodeMatcherTestDiamondMatcherMatchTest>(TestFactoryImpl::<NodeMatcherTestDiamondMatcherMatchTest>::new_node_matcher_test_diamond_matcher_match_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -9726,8 +10172,7 @@ impl NodeMatcherTestDiamondMatcherMatchTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         NodeMatcherTest::construct(this as *mut NodeMatcherTest);
-        *(this as *mut *const rt::Table) =
-            &raw const NODE_MATCHER_TEST_DIAMOND_MATCHER_MATCH_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(NODE_MATCHER_TEST_DIAMOND_MATCHER_MATCH_TEST_VTABLE);
     }
 
     #[inline]
@@ -9814,20 +10259,16 @@ impl NodeMatcherTestDiamondMatcherFailTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/compiler/node-matchers-unittest.cc".as_ptr(),
-                                __size: 55,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/compiler/node-matchers-unittest.cc"),
                             2160,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -9882,20 +10323,16 @@ impl NodeMatcherTestDiamondMatcherFailTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/compiler/node-matchers-unittest.cc".as_ptr(),
-                                __size: 55,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/compiler/node-matchers-unittest.cc"),
                             2169,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -9950,20 +10387,16 @@ impl NodeMatcherTestDiamondMatcherFailTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/compiler/node-matchers-unittest.cc".as_ptr(),
-                                __size: 55,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/compiler/node-matchers-unittest.cc"),
                             2178,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -10101,20 +10534,16 @@ impl NodeMatcherTestDiamondMatcherFailTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/compiler/node-matchers-unittest.cc".as_ptr(),
-                                __size: 55,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/compiler/node-matchers-unittest.cc"),
                             2184,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -10144,20 +10573,16 @@ impl NodeMatcherTestDiamondMatcherFailTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/compiler/node-matchers-unittest.cc".as_ptr(),
-                                __size: 55,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/compiler/node-matchers-unittest.cc"),
                             2185,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -10187,20 +10612,16 @@ impl NodeMatcherTestDiamondMatcherFailTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/compiler/node-matchers-unittest.cc".as_ptr(),
-                                __size: 55,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/compiler/node-matchers-unittest.cc"),
                             2186,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -10256,20 +10677,16 @@ impl NodeMatcherTestDiamondMatcherFailTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/compiler/node-matchers-unittest.cc".as_ptr(),
-                                __size: 55,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/compiler/node-matchers-unittest.cc"),
                             2196,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -10320,20 +10737,16 @@ impl NodeMatcherTestDiamondMatcherFailTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/compiler/node-matchers-unittest.cc".as_ptr(),
-                                __size: 55,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/compiler/node-matchers-unittest.cc"),
                             2205,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -10384,20 +10797,16 @@ impl NodeMatcherTestDiamondMatcherFailTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/compiler/node-matchers-unittest.cc".as_ptr(),
-                                __size: 55,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/compiler/node-matchers-unittest.cc"),
                             2214,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -10462,20 +10871,16 @@ impl NodeMatcherTestDiamondMatcherFailTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/compiler/node-matchers-unittest.cc".as_ptr(),
-                                __size: 55,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/compiler/node-matchers-unittest.cc"),
                             2226,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -10498,45 +10903,7 @@ pub static NODE_MATCHER_TEST_DIAMOND_MATCHER_FAIL_TEST_TEST_INFO: rt::Late<*mut 
 
 pub unsafe fn start_node_matcher_test_diamond_matcher_fail_test_test_info() {
     *NODE_MATCHER_TEST_DIAMOND_MATCHER_FAIL_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrNodeMatcherTestDiamondMatcherFailTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"NodeMatcherTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"DiamondMatcher_fail".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/node-matchers-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    2151,
-                );
-                t_2.live()
-            },
-            get_type_id_node_matcher_test(),
-            SuiteApiResolver::<NodeMatcherTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/node-matchers-unittest.cc".as_ptr(),
-                2151,
-            ),
-            SuiteApiResolver::<NodeMatcherTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/node-matchers-unittest.cc".as_ptr(),
-                2151,
-            ),
-            UniquePtrNodeMatcherTestDiamondMatcherFailTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<NodeMatcherTestDiamondMatcherFailTest>>(TestFactoryImplVtable::<NodeMatcherTestDiamondMatcherFailTest>::new_node_matcher_test_diamond_matcher_fail_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"NodeMatcherTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DiamondMatcher_fail".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/node-matchers-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 2151)).0, get_type_id_node_matcher_test(), SuiteApiResolver::<NodeMatcherTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/node-matchers-unittest.cc".as_ptr(), 2151), SuiteApiResolver::<NodeMatcherTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/node-matchers-unittest.cc".as_ptr(), 2151), UniquePtrNodeMatcherTestDiamondMatcherFailTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<NodeMatcherTestDiamondMatcherFailTest>, UniquePtrNodeMatcherTestDiamondMatcherFailTest>(TestFactoryImpl::<NodeMatcherTestDiamondMatcherFailTest>::new_node_matcher_test_diamond_matcher_fail_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -10544,8 +10911,7 @@ impl NodeMatcherTestDiamondMatcherFailTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         NodeMatcherTest::construct(this as *mut NodeMatcherTest);
-        *(this as *mut *const rt::Table) =
-            &raw const NODE_MATCHER_TEST_DIAMOND_MATCHER_FAIL_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(NODE_MATCHER_TEST_DIAMOND_MATCHER_FAIL_TEST_VTABLE);
     }
 
     #[inline]

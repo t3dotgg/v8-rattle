@@ -4,10 +4,11 @@
 //
 // From src/compiler/wasm-escape-analysis.cc, src/compiler/wasm-escape-analysis.h
 
-use crate::lib::vector::VectorEdge;
+use crate::lib::memory::allocator;
+use crate::lib::vector::vector;
 use crate::src::compiler::graph_reducer::{AdvancedReducer, AdvancedReducerEditor, Reducer, Reduction};
 use crate::src::compiler::machine_graph::MachineGraph;
-use crate::src::compiler::node::{Node, UseEdges, UseEdgesIterator};
+use crate::src::compiler::node::{Edge, Node, UseEdges, UseEdgesIterator};
 use crate::src::compiler::node_properties::NodeProperties;
 use crate::src::compiler::opcodes::IrOpcodeValue;
 
@@ -27,7 +28,7 @@ impl WasmEscapeAnalysis {
     #[inline]
     pub unsafe fn new(editor: *mut AdvancedReducerEditor, mcgraph: *mut MachineGraph) -> Self {
         let mut this = Self { base: AdvancedReducer::new(editor), mcgraph };
-        this.base.base.vptr = &raw const WASM_ESCAPE_ANALYSIS_VTABLE.0.0.slots as *const rt::Table;
+        this.base.base.vptr = rt::table!(WASM_ESCAPE_ANALYSIS_VTABLE);
         this
     }
 
@@ -73,7 +74,7 @@ impl WasmEscapeAnalysis {
         // TODO(manoskouk): Account for phis that still have uses.
 
         // Collect all value edges of {node} in this vector.
-        rt::scoped!(VectorEdge, value_edges = VectorEdge::new());
+        rt::scoped!(vector<Edge, allocator<Edge>>, value_edges = vector::<Edge, allocator<Edge>>::new());
         let range = Node::use_edges(node);
         let mut begin = range.begin();
         let end = range.end();
@@ -88,7 +89,7 @@ impl WasmEscapeAnalysis {
                 {
                     // store_to_object, initialize_immutable_in_object and phis without uses can
                     // be replaced and do not require the allocation.
-                    VectorEdge::push_back(&raw mut value_edges, edge);
+                    vector::<Edge, allocator<Edge>>::push_back_copy(&raw mut value_edges, edge);
                 } else {
                     // Allocation not reducible.
                     return Reducer::no_change();
@@ -97,7 +98,10 @@ impl WasmEscapeAnalysis {
             UseEdgesIterator::inc(&raw mut begin);
         }
         // Remove all discovered stores from the effect chain.
-        for edge in rt::values(VectorEdge::begin(&raw mut value_edges).__i, VectorEdge::end(&raw mut value_edges).__i) {
+        for edge in rt::values(
+            vector::<Edge, allocator<Edge>>::begin_mut(&raw mut value_edges).__i,
+            vector::<Edge, allocator<Edge>>::end_mut(&raw mut value_edges).__i,
+        ) {
             let use_ = edge.from();
             if matches!(Node::opcode(use_), IrOpcodeValue::Phi) {
                 // Useless phi. Kill it.

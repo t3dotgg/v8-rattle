@@ -6,9 +6,7 @@
 
 use crate::imports::{sigemptyset, siglongjmp};
 use crate::include::v8_internal::{KB, MB};
-use crate::include::v8_platform::{
-    PageAllocator, PageAllocatorAllocationHint, PageAllocatorPermission, PageAllocatorVtable,
-};
+use crate::include::v8_platform::{PageAllocator, PageAllocatorAllocationHint, PageAllocatorPermission};
 use crate::lib::memory::{
     UniquePtrAllocationTestAccountingAllocatorCurrentAndMaxTest, UniquePtrAllocationTestAllocateAndFreeTest,
     UniquePtrAllocationTestBoundedPageAllocatorInvalidSizesTest, UniquePtrAllocationTestReserveMemoryTest,
@@ -16,8 +14,8 @@ use crate::lib::memory::{
     make_unique,
 };
 use crate::lib::setjmp::__jmp_buf_tag;
-use crate::lib::string::basic_string;
-use crate::lib::vector::VectorSegment;
+use crate::lib::string::string;
+use crate::lib::vector::vector;
 use crate::lib::x86_64_linux_gnu::bits::sigaction::sigaction;
 use crate::lib::x86_64_linux_gnu::bits::types::siginfo_t::siginfo_t;
 use crate::src::base::bounded_page_allocator::{BoundedPageAllocator, PageFreeingMode, PageInitializationMode};
@@ -37,14 +35,14 @@ use crate::test_::unittests::copies::src::base::logging::cmp_eq_impl_u8_3;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
     get_type_id_allocation_test, get_type_id_memory_allocation_permissions_test,
 };
-use crate::test_::unittests::test_utils::WithDefaultPlatformMixinVtable;
+use crate::test_::unittests::test_utils::TestWithPlatform;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
 
@@ -63,21 +61,19 @@ use crate::third_party::googletest::src::googletest::src::gtest::make_and_regist
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MemoryAllocationPermissionsTest {
-    pub base: WithDefaultPlatformMixinVtable<Test>,
+    pub base: TestWithPlatform,
     pub old_action: sigaction,
 }
 
 impl MemoryAllocationPermissionsTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::construct(this as *mut WithDefaultPlatformMixinVtable<Test>);
-        (*this).base.base.vptr = &raw const MEMORY_ALLOCATION_PERMISSIONS_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithPlatform::construct(this as *mut TestWithPlatform);
+        (*this).base.base.vptr = rt::table!(MEMORY_ALLOCATION_PERMISSIONS_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::destroy(this as *mut WithDefaultPlatformMixinVtable<Test>);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithPlatform::destroy(this as *mut TestWithPlatform); }
 }
 
 #[repr(i32)]
@@ -209,8 +205,7 @@ impl MemoryAllocationPermissionsTest {
         can_write: bool,
     ) {
         let page_allocator = get_platform_page_allocator();
-        let page_size: usize =
-            ((**(page_allocator as *const *const PageAllocatorVtable)).allocate_page_size)(page_allocator);
+        let page_size = PageAllocator::allocate_page_size(page_allocator);
         let buffer =
             allocate_pages(page_allocator, page_size, page_size, permission, PageAllocatorAllocationHint::new())
                 as *mut i32;
@@ -299,49 +294,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrMemoryAllocationPermissionsTestDoTestTest);
-        <basic_string<i8>>::construct_with_s(
-            t.p(),
-            c"MemoryAllocationPermissionsTest".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
-        make_and_register_test_info(
-            t.live(),
-            c"DoTest".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/utils/allocation-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    132,
-                );
-                t_2.live()
-            },
-            get_type_id_memory_allocation_permissions_test(),
-            SuiteApiResolver::<MemoryAllocationPermissionsTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/utils/allocation-unittest.cc".as_ptr(),
-                132,
-            ),
-            SuiteApiResolver::<MemoryAllocationPermissionsTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/utils/allocation-unittest.cc".as_ptr(),
-                132,
-            ),
-            UniquePtrMemoryAllocationPermissionsTestDoTestTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<MemoryAllocationPermissionsTestDoTestTest>>(TestFactoryImplVtable::<MemoryAllocationPermissionsTestDoTestTest>::new_memory_allocation_permissions_test_do_test_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"MemoryAllocationPermissionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DoTest".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/utils/allocation-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 132)).0, get_type_id_memory_allocation_permissions_test(), SuiteApiResolver::<MemoryAllocationPermissionsTest>::get_set_up_case_or_suite(c"../../test/unittests/utils/allocation-unittest.cc".as_ptr(), 132), SuiteApiResolver::<MemoryAllocationPermissionsTest>::get_tear_down_case_or_suite(c"../../test/unittests/utils/allocation-unittest.cc".as_ptr(), 132), UniquePtrMemoryAllocationPermissionsTestDoTestTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<MemoryAllocationPermissionsTestDoTestTest>, UniquePtrMemoryAllocationPermissionsTestDoTestTest>(TestFactoryImpl::<MemoryAllocationPermissionsTestDoTestTest>::new_memory_allocation_permissions_test_do_test_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -349,8 +302,7 @@ impl MemoryAllocationPermissionsTestDoTestTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         MemoryAllocationPermissionsTest::construct(this as *mut MemoryAllocationPermissionsTest);
-        *(this as *mut *const rt::Table) =
-            &raw const MEMORY_ALLOCATION_PERMISSIONS_TEST_DO_TEST_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(MEMORY_ALLOCATION_PERMISSIONS_TEST_DO_TEST_TEST_VTABLE);
         // TODO(almuthanna): This test was skipped because it causes a crash when it is
         // ran on Fuchsia. This issue should be solved later on
         // Ticket: https://crbug.com/1028617
@@ -398,20 +350,18 @@ pub static MEMORY_ALLOCATION_PERMISSIONS_TEST_DO_TEST_TEST_VTABLE: rt::Const<(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AllocationTest {
-    pub base: WithDefaultPlatformMixinVtable<Test>,
+    pub base: TestWithPlatform,
 }
 
 impl AllocationTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::construct(this as *mut WithDefaultPlatformMixinVtable<Test>);
-        (*this).base.base.vptr = &raw const ALLOCATION_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithPlatform::construct(this as *mut TestWithPlatform);
+        (*this).base.base.vptr = rt::table!(ALLOCATION_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::destroy(this as *mut WithDefaultPlatformMixinVtable<Test>);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithPlatform::destroy(this as *mut TestWithPlatform); }
 }
 
 #[repr(C)]
@@ -460,9 +410,7 @@ impl AllocationTestAllocateAndFreeTest {
             allocation_size,
             page_size,
             PageAllocatorPermission::ReadWrite,
-            PageAllocatorAllocationHint::new().with_address(((**(page_allocator
-                as *const *const PageAllocatorVtable))
-                .get_random_mmap_addr)(page_allocator)),
+            PageAllocatorAllocationHint::new().with_address(PageAllocator::get_random_mmap_addr(page_allocator)),
         );
         check_not_null!(mem_addr, c"(mem_addr) != nullptr");
         free_pages(page_allocator, mem_addr, allocation_size);
@@ -473,10 +421,8 @@ impl AllocationTestAllocateAndFreeTest {
             allocation_size,
             big_alignment,
             PageAllocatorPermission::ReadWrite,
-            PageAllocatorAllocationHint::new().with_address(aligned_address(
-                ((**(page_allocator as *const *const PageAllocatorVtable)).get_random_mmap_addr)(page_allocator),
-                big_alignment,
-            )),
+            PageAllocatorAllocationHint::new()
+                .with_address(aligned_address(PageAllocator::get_random_mmap_addr(page_allocator), big_alignment)),
         );
         check_not_null!(aligned_mem_addr, c"(aligned_mem_addr) != nullptr");
         let _cmp = cmp_eq_impl_void(aligned_mem_addr, aligned_address(aligned_mem_addr, big_alignment));
@@ -489,31 +435,20 @@ pub static ALLOCATION_TEST_ALLOCATE_AND_FREE_TEST_TEST_INFO: rt::Late<*mut TestI
 
 pub unsafe fn start_allocation_test_allocate_and_free_test_test_info() {
     *ALLOCATION_TEST_ALLOCATE_AND_FREE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrAllocationTestAllocateAndFreeTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"AllocationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"AllocationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"AllocateAndFree".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/utils/allocation-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    147,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/utils/allocation-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                147,
+            ))
+            .0,
             get_type_id_allocation_test(),
             SuiteApiResolver::<AllocationTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/utils/allocation-unittest.cc".as_ptr(),
@@ -523,10 +458,15 @@ pub unsafe fn start_allocation_test_allocate_and_free_test_test_info() {
                 c"../../test/unittests/utils/allocation-unittest.cc".as_ptr(),
                 147,
             ),
-            UniquePtrAllocationTestAllocateAndFreeTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<AllocationTestAllocateAndFreeTest>>(TestFactoryImplVtable::<AllocationTestAllocateAndFreeTest>::new_allocation_test_allocate_and_free_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrAllocationTestAllocateAndFreeTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<AllocationTestAllocateAndFreeTest>,
+                    UniquePtrAllocationTestAllocateAndFreeTest,
+                >(
+                    TestFactoryImpl::<AllocationTestAllocateAndFreeTest>::new_allocation_test_allocate_and_free_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -535,8 +475,7 @@ impl AllocationTestAllocateAndFreeTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         AllocationTest::construct(this as *mut AllocationTest);
-        *(this as *mut *const rt::Table) =
-            &raw const ALLOCATION_TEST_ALLOCATE_AND_FREE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(ALLOCATION_TEST_ALLOCATE_AND_FREE_TEST_VTABLE);
     }
 
     #[inline]
@@ -588,15 +527,12 @@ impl AllocationTestReserveMemoryTest {
             allocation_size,
             page_size,
             PageAllocatorPermission::ReadWrite,
-            PageAllocatorAllocationHint::new().with_address(((**(page_allocator
-                as *const *const PageAllocatorVtable))
-                .get_random_mmap_addr)(page_allocator)),
+            PageAllocatorAllocationHint::new().with_address(PageAllocator::get_random_mmap_addr(page_allocator)),
         );
         let _cmp = cmp_ne_impl_i32_usize(0, page_size);
         rt::check!(_cmp, v8_fatal, c"0 != page_size");
         check_not_null!(mem_addr, c"(mem_addr) != nullptr");
-        let commit_size: usize =
-            ((**(page_allocator as *const *const PageAllocatorVtable)).commit_page_size)(page_allocator);
+        let commit_size = PageAllocator::commit_page_size(page_allocator);
         check!(set_permissions_void(page_allocator, mem_addr, commit_size, PageAllocatorPermission::ReadWrite), c"v8::internal::SetPermissions(page_allocator, mem_addr, commit_size, PageAllocator::Permission::kReadWrite)");
         // Check whether we can write to memory.
         let addr = mem_addr as *mut i32;
@@ -610,31 +546,20 @@ pub static ALLOCATION_TEST_RESERVE_MEMORY_TEST_TEST_INFO: rt::Late<*mut TestInfo
 
 pub unsafe fn start_allocation_test_reserve_memory_test_test_info() {
     *ALLOCATION_TEST_RESERVE_MEMORY_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrAllocationTestReserveMemoryTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"AllocationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"AllocationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"ReserveMemory".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/utils/allocation-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    175,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/utils/allocation-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                175,
+            ))
+            .0,
             get_type_id_allocation_test(),
             SuiteApiResolver::<AllocationTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/utils/allocation-unittest.cc".as_ptr(),
@@ -644,12 +569,15 @@ pub unsafe fn start_allocation_test_reserve_memory_test_test_info() {
                 c"../../test/unittests/utils/allocation-unittest.cc".as_ptr(),
                 175,
             ),
-            UniquePtrAllocationTestReserveMemoryTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<AllocationTestReserveMemoryTest>>(
-                    TestFactoryImplVtable::<AllocationTestReserveMemoryTest>::new_allocation_test_reserve_memory_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrAllocationTestReserveMemoryTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<AllocationTestReserveMemoryTest>,
+                    UniquePtrAllocationTestReserveMemoryTest,
+                >(
+                    TestFactoryImpl::<AllocationTestReserveMemoryTest>::new_allocation_test_reserve_memory_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -658,8 +586,7 @@ impl AllocationTestReserveMemoryTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         AllocationTest::construct(this as *mut AllocationTest);
-        *(this as *mut *const rt::Table) =
-            &raw const ALLOCATION_TEST_RESERVE_MEMORY_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(ALLOCATION_TEST_RESERVE_MEMORY_TEST_VTABLE);
     }
 
     #[inline]
@@ -785,31 +712,20 @@ pub static ALLOCATION_TEST_RESIZE_MEMORY_TEST_TEST_INFO: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_allocation_test_resize_memory_test_test_info() {
     *ALLOCATION_TEST_RESIZE_MEMORY_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrAllocationTestResizeMemoryTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"AllocationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"AllocationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"ResizeMemory".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/utils/allocation-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    197,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/utils/allocation-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                197,
+            ))
+            .0,
             get_type_id_allocation_test(),
             SuiteApiResolver::<AllocationTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/utils/allocation-unittest.cc".as_ptr(),
@@ -819,12 +735,15 @@ pub unsafe fn start_allocation_test_resize_memory_test_test_info() {
                 c"../../test/unittests/utils/allocation-unittest.cc".as_ptr(),
                 197,
             ),
-            UniquePtrAllocationTestResizeMemoryTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<AllocationTestResizeMemoryTest>>(
-                    TestFactoryImplVtable::<AllocationTestResizeMemoryTest>::new_allocation_test_resize_memory_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrAllocationTestResizeMemoryTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<AllocationTestResizeMemoryTest>,
+                    UniquePtrAllocationTestResizeMemoryTest,
+                >(
+                    TestFactoryImpl::<AllocationTestResizeMemoryTest>::new_allocation_test_resize_memory_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -833,8 +752,7 @@ impl AllocationTestResizeMemoryTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         AllocationTest::construct(this as *mut AllocationTest);
-        *(this as *mut *const rt::Table) =
-            &raw const ALLOCATION_TEST_RESIZE_MEMORY_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(ALLOCATION_TEST_RESIZE_MEMORY_TEST_VTABLE);
     }
 
     #[inline]
@@ -967,45 +885,7 @@ pub static ALLOCATION_TEST_BOUNDED_PAGE_ALLOCATOR_INVALID_SIZES_TEST_TEST_INFO: 
 
 pub unsafe fn start_allocation_test_bounded_page_allocator_invalid_sizes_test_test_info() {
     *ALLOCATION_TEST_BOUNDED_PAGE_ALLOCATOR_INVALID_SIZES_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrAllocationTestBoundedPageAllocatorInvalidSizesTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"AllocationTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"BoundedPageAllocatorInvalidSizes".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/utils/allocation-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    241,
-                );
-                t_2.live()
-            },
-            get_type_id_allocation_test(),
-            SuiteApiResolver::<AllocationTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/utils/allocation-unittest.cc".as_ptr(),
-                241,
-            ),
-            SuiteApiResolver::<AllocationTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/utils/allocation-unittest.cc".as_ptr(),
-                241,
-            ),
-            UniquePtrAllocationTestBoundedPageAllocatorInvalidSizesTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<AllocationTestBoundedPageAllocatorInvalidSizesTest>>(TestFactoryImplVtable::<AllocationTestBoundedPageAllocatorInvalidSizesTest>::new_allocation_test_bounded_page_allocator_invalid_sizes_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"AllocationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BoundedPageAllocatorInvalidSizes".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/utils/allocation-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 241)).0, get_type_id_allocation_test(), SuiteApiResolver::<AllocationTest>::get_set_up_case_or_suite(c"../../test/unittests/utils/allocation-unittest.cc".as_ptr(), 241), SuiteApiResolver::<AllocationTest>::get_tear_down_case_or_suite(c"../../test/unittests/utils/allocation-unittest.cc".as_ptr(), 241), UniquePtrAllocationTestBoundedPageAllocatorInvalidSizesTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<AllocationTestBoundedPageAllocatorInvalidSizesTest>, UniquePtrAllocationTestBoundedPageAllocatorInvalidSizesTest>(TestFactoryImpl::<AllocationTestBoundedPageAllocatorInvalidSizesTest>::new_allocation_test_bounded_page_allocator_invalid_sizes_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1020,8 +900,7 @@ impl AllocationTestBoundedPageAllocatorInvalidSizesTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         AllocationTest::construct(this as *mut AllocationTest);
-        *(this as *mut *const rt::Table) =
-            &raw const ALLOCATION_TEST_BOUNDED_PAGE_ALLOCATOR_INVALID_SIZES_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(ALLOCATION_TEST_BOUNDED_PAGE_ALLOCATOR_INVALID_SIZES_TEST_VTABLE);
     }
 
     #[inline]
@@ -1068,7 +947,10 @@ pub struct AllocationTestAccountingAllocatorCurrentAndMaxTest {
 impl AllocationTestAccountingAllocatorCurrentAndMaxTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(allocator = AccountingAllocator::construct());
-        rt::scoped!(VectorSegment, segments = VectorSegment::new());
+        rt::scoped!(
+            vector<*mut Segment, allocator<*mut Segment>>,
+            segments = vector::<*mut Segment, allocator<*mut Segment>>::new()
+        );
         let _cmp = cmp_eq_impl_i32_usize(0, AccountingAllocator::get_current_memory_usage(allocator));
         rt::check!(_cmp, v8_fatal, c"0 == allocator.GetCurrentMemoryUsage()");
         let _cmp = cmp_eq_impl_i32_usize(0, AccountingAllocator::get_max_memory_usage(allocator));
@@ -1076,18 +958,23 @@ impl AllocationTestAccountingAllocatorCurrentAndMaxTest {
         let mut expected_current: usize = 0;
         let mut expected_max: usize = 0;
         for size in rt::values_in(ALLOCATION_SIZES.p()) {
-            VectorSegment::push_back_move_move(
+            vector::<*mut Segment, allocator<*mut Segment>>::push_back_move(
                 &raw mut segments,
                 AccountingAllocator::allocate_segment(allocator, size),
             );
-            check_not_null!(*VectorSegment::back(&raw mut segments), c"(segments.back()) != nullptr");
+            check_not_null!(
+                *vector::<*mut Segment, allocator<*mut Segment>>::back_mut(&raw mut segments),
+                c"(segments.back()) != nullptr"
+            );
             check_le!(
                 size,
-                Segment::total_size(*VectorSegment::back(&raw mut segments)),
+                Segment::total_size(*vector::<*mut Segment, allocator<*mut Segment>>::back_mut(&raw mut segments)),
                 c"size <= segments.back()->total_size()"
             );
             expected_current =
-                expected_current.wrapping_add(Segment::total_size(*VectorSegment::back(&raw mut segments)));
+                expected_current.wrapping_add(Segment::total_size(
+                    *vector::<*mut Segment, allocator<*mut Segment>>::back_mut(&raw mut segments),
+                ));
             if expected_current > expected_max {
                 expected_max = expected_current;
             }
@@ -1102,9 +989,10 @@ impl AllocationTestAccountingAllocatorCurrentAndMaxTest {
                 c"expected_max == allocator.GetMaxMemoryUsage()"
             );
         }
-        for segment in
-            rt::values(VectorSegment::begin(&raw mut segments).__i, VectorSegment::end(&raw mut segments).__i)
-        {
+        for segment in rt::values(
+            vector::<*mut Segment, allocator<*mut Segment>>::begin_mut(&raw mut segments).__i,
+            vector::<*mut Segment, allocator<*mut Segment>>::end_mut(&raw mut segments).__i,
+        ) {
             expected_current = expected_current.wrapping_sub(Segment::total_size(segment));
             AccountingAllocator::return_segment(allocator, segment);
             check_eq_3!(
@@ -1128,45 +1016,7 @@ pub static ALLOCATION_TEST_ACCOUNTING_ALLOCATOR_CURRENT_AND_MAX_TEST_TEST_INFO: 
 
 pub unsafe fn start_allocation_test_accounting_allocator_current_and_max_test_test_info() {
     *ALLOCATION_TEST_ACCOUNTING_ALLOCATOR_CURRENT_AND_MAX_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrAllocationTestAccountingAllocatorCurrentAndMaxTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"AllocationTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"AccountingAllocatorCurrentAndMax".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/utils/allocation-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    292,
-                );
-                t_2.live()
-            },
-            get_type_id_allocation_test(),
-            SuiteApiResolver::<AllocationTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/utils/allocation-unittest.cc".as_ptr(),
-                292,
-            ),
-            SuiteApiResolver::<AllocationTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/utils/allocation-unittest.cc".as_ptr(),
-                292,
-            ),
-            UniquePtrAllocationTestAccountingAllocatorCurrentAndMaxTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<AllocationTestAccountingAllocatorCurrentAndMaxTest>>(TestFactoryImplVtable::<AllocationTestAccountingAllocatorCurrentAndMaxTest>::new_allocation_test_accounting_allocator_current_and_max_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"AllocationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AccountingAllocatorCurrentAndMax".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/utils/allocation-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 292)).0, get_type_id_allocation_test(), SuiteApiResolver::<AllocationTest>::get_set_up_case_or_suite(c"../../test/unittests/utils/allocation-unittest.cc".as_ptr(), 292), SuiteApiResolver::<AllocationTest>::get_tear_down_case_or_suite(c"../../test/unittests/utils/allocation-unittest.cc".as_ptr(), 292), UniquePtrAllocationTestAccountingAllocatorCurrentAndMaxTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<AllocationTestAccountingAllocatorCurrentAndMaxTest>, UniquePtrAllocationTestAccountingAllocatorCurrentAndMaxTest>(TestFactoryImpl::<AllocationTestAccountingAllocatorCurrentAndMaxTest>::new_allocation_test_accounting_allocator_current_and_max_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1176,8 +1026,7 @@ impl AllocationTestAccountingAllocatorCurrentAndMaxTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         AllocationTest::construct(this as *mut AllocationTest);
-        *(this as *mut *const rt::Table) =
-            &raw const ALLOCATION_TEST_ACCOUNTING_ALLOCATOR_CURRENT_AND_MAX_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(ALLOCATION_TEST_ACCOUNTING_ALLOCATOR_CURRENT_AND_MAX_TEST_VTABLE);
         // We use |allocate_at_least| in the accounting allocator, so we check only that
         // we have _at least the expected amount of memory allocated.
     }

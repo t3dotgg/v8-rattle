@@ -4,7 +4,7 @@
 //
 // From src/tracing/tracing-category-observer.cc, src/tracing/tracing-category-observer.h
 
-use crate::include::v8_platform::{PlatformVtable, TraceStateObserver, TracingControllerVtable};
+use crate::include::v8_platform::TraceStateObserver;
 use crate::lib::atomic::{AtomicBaseTrue, MEMORY_ORDER_RELAXED};
 use crate::src::base::atomicops::{acquire_load_isize, relaxed_load_i8, release_store_isize};
 use crate::src::init::v8::V8;
@@ -13,6 +13,8 @@ use crate::src::tracing::trace_event::{
     ENABLED_FOR_EVENT_CALLBACK_CATEGORY_GROUP_ENABLED_FLAGS, ENABLED_FOR_RECORDING_CATEGORY_GROUP_ENABLED_FLAGS,
     TraceEventHelper,
 };
+#[cfg(not(feature = "libv8.so"))]
+use crate::include::v8_platform::{Platform, TracingController};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -24,9 +26,13 @@ impl TracingCategoryObserver {
     #[inline]
     pub unsafe fn new() -> Self {
         let mut this = Self { base: TraceStateObserver::new() };
-        this.base.vptr = &raw const TRACING_CATEGORY_OBSERVER_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(TRACING_CATEGORY_OBSERVER_VTABLE);
         this
     }
+
+    #[cfg(not(feature = "libv8.so"))]
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const TracingCategoryObserverVtable)).delete)(this) }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { TraceStateObserver::destroy(this as *mut TraceStateObserver); }
@@ -39,6 +45,7 @@ impl TracingCategoryObserver {
     pub const ENABLED_BY_SAMPLING: TracingCategoryObserverMode = 1 << 2;
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TracingCategoryObserverVtable {
@@ -48,6 +55,7 @@ pub struct TracingCategoryObserverVtable {
     pub on_trace_disabled: unsafe fn(*mut TracingCategoryObserver),
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub static TRACING_CATEGORY_OBSERVER_VTABLE: rt::Const<(rt::VTable<TracingCategoryObserverVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
@@ -66,28 +74,25 @@ pub static TRACING_CATEGORY_OBSERVER_VTABLE: rt::Const<(rt::VTable<TracingCatego
 pub static TRACING_CATEGORY_OBSERVER_INSTANCE: rt::Global<*mut TracingCategoryObserver> =
     rt::Global::new(std::ptr::null_mut::<TracingCategoryObserver>());
 
+#[cfg(not(feature = "libv8.so"))]
 impl TracingCategoryObserver {
     pub unsafe fn set_up() {
         *TRACING_CATEGORY_OBSERVER_INSTANCE.p() =
             rt::new_at(rt::operator_new(size_of::<Self>()) as *mut Self, Self::new());
-        let object = V8::get_current_platform();
-        let object_2 = ((**(object as *const *const PlatformVtable)).get_tracing_controller)(object);
-        ((**(object_2 as *const *const TracingControllerVtable)).add_trace_state_observer)(
-            object_2,
+        TracingController::dyn_add_trace_state_observer(
+            Platform::get_tracing_controller(V8::get_current_platform()),
             *TRACING_CATEGORY_OBSERVER_INSTANCE.p() as *mut TraceStateObserver,
         );
     }
 
     pub unsafe fn tear_down() {
-        let object = V8::get_current_platform();
-        let object_2 = ((**(object as *const *const PlatformVtable)).get_tracing_controller)(object);
-        ((**(object_2 as *const *const TracingControllerVtable)).remove_trace_state_observer)(
-            object_2,
+        TracingController::dyn_remove_trace_state_observer(
+            Platform::get_tracing_controller(V8::get_current_platform()),
             *TRACING_CATEGORY_OBSERVER_INSTANCE.p() as *mut TraceStateObserver,
         );
         let p = *TRACING_CATEGORY_OBSERVER_INSTANCE.p();
         if !p.is_null() {
-            ((**(p as *const *const TracingCategoryObserverVtable)).delete)(p);
+            Self::delete(p);
         }
     }
 
@@ -97,10 +102,9 @@ impl TracingCategoryObserver {
         let mut trace_event_unique_category_group_enabled =
             acquire_load_isize(TRACE_EVENT_UNIQUE_ATOMIC48.p()) as usize as *const u8;
         if trace_event_unique_category_group_enabled.is_null() {
-            let object = TraceEventHelper::get_tracing_controller();
-            trace_event_unique_category_group_enabled = ((**(object as *const *const TracingControllerVtable))
-                .get_category_group_enabled)(
-                object, c"disabled-by-default-v8.runtime_stats".as_ptr()
+            trace_event_unique_category_group_enabled = TracingController::dyn_get_category_group_enabled(
+                TraceEventHelper::get_tracing_controller(),
+                c"disabled-by-default-v8.runtime_stats".as_ptr(),
             );
             release_store_isize(
                 TRACE_EVENT_UNIQUE_ATOMIC48.p(),
@@ -126,10 +130,8 @@ impl TracingCategoryObserver {
         let mut trace_event_unique_category_group_enabled_2 =
             acquire_load_isize(TRACE_EVENT_UNIQUE_ATOMIC54.p()) as usize as *const u8;
         if trace_event_unique_category_group_enabled_2.is_null() {
-            let object = TraceEventHelper::get_tracing_controller();
-            trace_event_unique_category_group_enabled_2 = ((**(object as *const *const TracingControllerVtable))
-                .get_category_group_enabled)(
-                object,
+            trace_event_unique_category_group_enabled_2 = TracingController::dyn_get_category_group_enabled(
+                TraceEventHelper::get_tracing_controller(),
                 c"disabled-by-default-v8.runtime_stats_sampling".as_ptr(),
             );
             release_store_isize(
@@ -156,10 +158,9 @@ impl TracingCategoryObserver {
         let mut trace_event_unique_category_group_enabled_3 =
             acquire_load_isize(TRACE_EVENT_UNIQUE_ATOMIC60.p()) as usize as *const u8;
         if trace_event_unique_category_group_enabled_3.is_null() {
-            let object = TraceEventHelper::get_tracing_controller();
-            trace_event_unique_category_group_enabled_3 = ((**(object as *const *const TracingControllerVtable))
-                .get_category_group_enabled)(
-                object, c"disabled-by-default-v8.gc".as_ptr()
+            trace_event_unique_category_group_enabled_3 = TracingController::dyn_get_category_group_enabled(
+                TraceEventHelper::get_tracing_controller(),
+                c"disabled-by-default-v8.gc".as_ptr(),
             );
             release_store_isize(
                 TRACE_EVENT_UNIQUE_ATOMIC60.p(),
@@ -185,10 +186,9 @@ impl TracingCategoryObserver {
         let mut trace_event_unique_category_group_enabled_4 =
             acquire_load_isize(TRACE_EVENT_UNIQUE_ATOMIC65.p()) as usize as *const u8;
         if trace_event_unique_category_group_enabled_4.is_null() {
-            let object = TraceEventHelper::get_tracing_controller();
-            trace_event_unique_category_group_enabled_4 = ((**(object as *const *const TracingControllerVtable))
-                .get_category_group_enabled)(
-                object, c"disabled-by-default-v8.gc_stats".as_ptr()
+            trace_event_unique_category_group_enabled_4 = TracingController::dyn_get_category_group_enabled(
+                TraceEventHelper::get_tracing_controller(),
+                c"disabled-by-default-v8.gc_stats".as_ptr(),
             );
             release_store_isize(
                 TRACE_EVENT_UNIQUE_ATOMIC65.p(),
@@ -214,10 +214,9 @@ impl TracingCategoryObserver {
         let mut trace_event_unique_category_group_enabled_5 =
             acquire_load_isize(TRACE_EVENT_UNIQUE_ATOMIC71.p()) as usize as *const u8;
         if trace_event_unique_category_group_enabled_5.is_null() {
-            let object = TraceEventHelper::get_tracing_controller();
-            trace_event_unique_category_group_enabled_5 = ((**(object as *const *const TracingControllerVtable))
-                .get_category_group_enabled)(
-                object, c"disabled-by-default-v8.ic_stats".as_ptr()
+            trace_event_unique_category_group_enabled_5 = TracingController::dyn_get_category_group_enabled(
+                TraceEventHelper::get_tracing_controller(),
+                c"disabled-by-default-v8.ic_stats".as_ptr(),
             );
             release_store_isize(
                 TRACE_EVENT_UNIQUE_ATOMIC71.p(),
@@ -243,10 +242,9 @@ impl TracingCategoryObserver {
         let mut trace_event_unique_category_group_enabled_6 =
             acquire_load_isize(TRACE_EVENT_UNIQUE_ATOMIC78.p()) as usize as *const u8;
         if trace_event_unique_category_group_enabled_6.is_null() {
-            let object = TraceEventHelper::get_tracing_controller();
-            trace_event_unique_category_group_enabled_6 = ((**(object as *const *const TracingControllerVtable))
-                .get_category_group_enabled)(
-                object, c"disabled-by-default-v8.zone_stats".as_ptr()
+            trace_event_unique_category_group_enabled_6 = TracingController::dyn_get_category_group_enabled(
+                TraceEventHelper::get_tracing_controller(),
+                c"disabled-by-default-v8.zone_stats".as_ptr(),
             );
             release_store_isize(
                 TRACE_EVENT_UNIQUE_ATOMIC78.p(),
@@ -308,3 +306,9 @@ impl TracingCategoryObserver {
         );
     }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../embed/src/tracing/tracing_category_observer.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

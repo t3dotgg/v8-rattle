@@ -4,10 +4,12 @@
 //
 // From include/cppgc/member.h
 
-use crate::include::cppgc::member::BasicMemberRope;
+use crate::include::cppgc::internal::pointer_policies::DijkstraWriteBarrierPolicy;
+use crate::include::cppgc::member::BasicMember;
+use crate::opaque::StrongMemberTag;
 use crate::samples::cppgc::hello_world::Rope;
 
-impl BasicMemberRope {
+impl BasicMember<Rope, StrongMemberTag, DijkstraWriteBarrierPolicy> {
     #[inline(always)]
     pub unsafe fn deref(this: *const Self) -> *mut Rope { Self::get(this) }
 }

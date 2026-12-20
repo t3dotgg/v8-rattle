@@ -4,7 +4,7 @@
 //
 // From src/builtins/builtins-reflect.cc
 
-use crate::include::v8_maybe::{Maybe, just_move};
+use crate::include::v8_maybe::{Maybe, just};
 use crate::src::builtins::builtins::CppBuiltin;
 use crate::src::builtins::builtins_utils::BuiltinArguments;
 use crate::src::common::globals::{AllocationType, ShouldThrow, StoreOrigin};
@@ -29,7 +29,7 @@ use crate::src::objects::objects::Object;
 use crate::src::objects::property_descriptor::PropertyDescriptor;
 use crate::src::objects::property_details::ALL_PROPERTIES;
 use crate::src::objects::tagged::TaggedObject;
-use crate::src::objects::union::UnionHeapNumberBigInt;
+use crate::src::objects::union::JSAny;
 use crate::src::roots::roots::ReadOnlyRoots;
 
 // -----------------------------------------------------------------------------
@@ -43,7 +43,7 @@ pub unsafe fn builtin_impl_reflect_define_property(args: BuiltinArguments, isola
     let _scope = rt::scoped(HandleScope::new(isolate));
     let target = DirectHandle::<Object>::from_handle(args.at::<Object>(1));
     let key = DirectHandle::<Object>::from_handle(args.at::<Object>(2));
-    let attributes = args.at::<UnionHeapNumberBigInt>(3);
+    let attributes = args.at::<JSAny>(3);
     if !is_js_receiver(target.deref_object()) {
         return Isolate::throw(
             isolate,
@@ -76,7 +76,7 @@ pub unsafe fn builtin_impl_reflect_define_property(args: BuiltinArguments, isola
         cast::<DirectHandle<Object>, DirectHandle<JSReceiver>, JSReceiver, Object>(target),
         DirectHandle::<Object>::from_direct_handle_name(name),
         &raw mut desc,
-        just_move::<ShouldThrow>(ShouldThrow::DontThrow),
+        just::<ShouldThrow>(ShouldThrow::DontThrow),
     );
     maybe_return!(
         result,
@@ -192,10 +192,10 @@ pub unsafe fn builtin_impl_reflect_set(args: BuiltinArguments, isolate: *mut Iso
             false,
         );
     }
-    let receiver: DirectHandle<UnionHeapNumberBigInt> = if args.length() > 4 {
-        direct_handle::<UnionHeapNumberBigInt>(args.at::<UnionHeapNumberBigInt>(4))
+    let receiver: DirectHandle<JSAny> = if args.length() > 4 {
+        direct_handle::<JSAny>(args.at::<JSAny>(4))
     } else {
-        DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_receiver(target_recv)
+        DirectHandle::<JSAny>::from_direct_handle_js_receiver(target_recv)
     };
     let mut name = DirectHandle::<Name>::new();
     assign_return_failure_on_exception!(&raw mut name, Object::to_name_direct_handle(isolate, key), isolate);
@@ -205,19 +205,16 @@ pub unsafe fn builtin_impl_reflect_set(args: BuiltinArguments, isolate: *mut Iso
             isolate,
             receiver,
             *lookup_key,
-            DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_receiver(target_recv),
+            DirectHandle::<JSAny>::from_direct_handle_js_receiver(target_recv),
             LookupIteratorConfiguration::DEFAULT
         )
     );
-    let result = Object::set_super_property(
-        it,
-        value,
-        StoreOrigin::MaybeKeyed,
-        just_move::<ShouldThrow>(ShouldThrow::DontThrow),
+    let result =
+        Object::set_super_property(it, value, StoreOrigin::MaybeKeyed, just::<ShouldThrow>(ShouldThrow::DontThrow));
+    maybe_return!(
+        result,
+        TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base)
     );
-    if result.is_empty() {
-        return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base);
-    }
     TaggedObject::from_tagged_impl(
         FactoryBase::<Factory>::to_boolean(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,

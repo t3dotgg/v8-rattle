@@ -9,7 +9,7 @@ use crate::lib::memory::{
     UniquePtrBranchEliminationTestNestedBranchSameFalseTest, UniquePtrBranchEliminationTestNestedBranchSameTrueTest,
     allocator, make_unique,
 };
-use crate::lib::string::basic_string;
+use crate::lib::string::string;
 use crate::src::codegen::machine_type::{MachineRepresentation, MachineType};
 use crate::src::common::globals::BranchHint;
 use crate::src::compiler::branch_elimination::{BranchElimination, BranchEliminationPhase};
@@ -30,9 +30,9 @@ use crate::test_::unittests::compiler::node_test_utils::{
     is_branch, is_dead, is_int32_constant, is_merge, is_phi, is_return,
 };
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_branch_elimination_test;
-use crate::test_::unittests::test_utils::{WithInternalIsolateMixinTestWithContext, WithZoneMixin};
+use crate::test_::unittests::test_utils::{TestWithNativeContext, TestWithNativeContextAndZone};
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::{
-    MatcherCastImplNodePtrMatcherNode, PredicateFormatterFromMatcher, make_predicate_formatter_from_matcher,
+    MatcherCastImplMatcher, PredicateFormatterFromMatcher, make_predicate_formatter_from_matcher,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
@@ -42,7 +42,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_match
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
 
@@ -60,12 +60,10 @@ impl BranchEliminationTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         GraphTest::construct(this as *mut GraphTest, 1);
-        *(this as *mut *const rt::Table) = &raw const BRANCH_ELIMINATION_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(BRANCH_ELIMINATION_TEST_VTABLE);
         MachineOperatorBuilder::construct(
             &raw mut (*this).machine,
-            WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::zone(
-                this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
-            ),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             MachineType::PointerRepresentation(),
             MachineOperatorBuilder::NO_FLAGS,
             AlignmentRequirements::full_unaligned_access_support(),
@@ -78,15 +76,13 @@ impl BranchEliminationTest {
     #[inline]
     pub unsafe fn reduce(this: *mut Self) {
         rt::local!(
-            javascript = JSOperatorBuilder::construct(WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::zone(
-                this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>
+            javascript = JSOperatorBuilder::construct(TestWithNativeContextAndZone::zone(
+                this as *mut TestWithNativeContextAndZone
             ))
         );
         rt::object!(
             jsgraph = JSGraph::construct(
-                WithInternalIsolateMixinTestWithContext::isolate(
-                    this as *const WithInternalIsolateMixinTestWithContext
-                ),
+                TestWithNativeContext::isolate(this as *const TestWithNativeContext),
                 GraphTest::graph(this as *mut GraphTest),
                 GraphTest::common(this as *mut GraphTest),
                 javascript,
@@ -96,9 +92,7 @@ impl BranchEliminationTest {
         );
         rt::object!(
             graph_reducer = GraphReducer::construct(
-                WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::zone(
-                    this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>
-                ),
+                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 GraphTest::graph(this as *mut GraphTest),
                 GraphTest::tick_counter(this as *mut GraphTest),
                 GraphTest::broker(this as *mut GraphTest),
@@ -110,9 +104,7 @@ impl BranchEliminationTest {
             branch_condition_elimination = BranchElimination::construct(
                 graph_reducer as *mut AdvancedReducerEditor,
                 jsgraph,
-                WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::zone(
-                    this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>
-                ),
+                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 BranchEliminationPhase::LATE
             )
         );
@@ -277,7 +269,7 @@ impl BranchEliminationTestNestedBranchSameTrueTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(&raw mut gtest_ar, t_4.live(), c"outer_branch".as_ptr(), &raw const outer_branch);
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -356,7 +348,7 @@ impl BranchEliminationTestNestedBranchSameTrueTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(&raw mut gtest_ar, t_8.live(), c"inner_phi".as_ptr(), &raw const inner_phi);
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -384,45 +376,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrBranchEliminationTestNestedBranchSameTrueTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"BranchEliminationTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"NestedBranchSameTrue".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/branch-elimination-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    41,
-                );
-                t_2.live()
-            },
-            get_type_id_branch_elimination_test(),
-            SuiteApiResolver::<BranchEliminationTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/branch-elimination-unittest.cc".as_ptr(),
-                41,
-            ),
-            SuiteApiResolver::<BranchEliminationTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/branch-elimination-unittest.cc".as_ptr(),
-                41,
-            ),
-            UniquePtrBranchEliminationTestNestedBranchSameTrueTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<BranchEliminationTestNestedBranchSameTrueTest>>(TestFactoryImplVtable::<BranchEliminationTestNestedBranchSameTrueTest>::new_branch_elimination_test_nested_branch_same_true_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BranchEliminationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NestedBranchSameTrue".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/branch-elimination-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 41)).0, get_type_id_branch_elimination_test(), SuiteApiResolver::<BranchEliminationTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/branch-elimination-unittest.cc".as_ptr(), 41), SuiteApiResolver::<BranchEliminationTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/branch-elimination-unittest.cc".as_ptr(), 41), UniquePtrBranchEliminationTestNestedBranchSameTrueTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BranchEliminationTestNestedBranchSameTrueTest>, UniquePtrBranchEliminationTestNestedBranchSameTrueTest>(TestFactoryImpl::<BranchEliminationTestNestedBranchSameTrueTest>::new_branch_elimination_test_nested_branch_same_true_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -430,8 +384,7 @@ impl BranchEliminationTestNestedBranchSameTrueTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         BranchEliminationTest::construct(this as *mut BranchEliminationTest);
-        *(this as *mut *const rt::Table) =
-            &raw const BRANCH_ELIMINATION_TEST_NESTED_BRANCH_SAME_TRUE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(BRANCH_ELIMINATION_TEST_NESTED_BRANCH_SAME_TRUE_TEST_VTABLE);
     }
 
     #[inline]
@@ -595,7 +548,7 @@ impl BranchEliminationTestNestedBranchSameFalseTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(&raw mut gtest_ar, t_4.live(), c"outer_branch".as_ptr(), &raw const outer_branch);
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -674,7 +627,7 @@ impl BranchEliminationTestNestedBranchSameFalseTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(&raw mut gtest_ar, t_8.live(), c"inner_phi".as_ptr(), &raw const inner_phi);
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -703,45 +656,7 @@ pub static BRANCH_ELIMINATION_TEST_NESTED_BRANCH_SAME_FALSE_TEST_TEST_INFO: rt::
 
 pub unsafe fn start_branch_elimination_test_nested_branch_same_false_test_test_info() {
     *BRANCH_ELIMINATION_TEST_NESTED_BRANCH_SAME_FALSE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrBranchEliminationTestNestedBranchSameFalseTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"BranchEliminationTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"NestedBranchSameFalse".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/branch-elimination-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    81,
-                );
-                t_2.live()
-            },
-            get_type_id_branch_elimination_test(),
-            SuiteApiResolver::<BranchEliminationTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/branch-elimination-unittest.cc".as_ptr(),
-                81,
-            ),
-            SuiteApiResolver::<BranchEliminationTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/branch-elimination-unittest.cc".as_ptr(),
-                81,
-            ),
-            UniquePtrBranchEliminationTestNestedBranchSameFalseTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<BranchEliminationTestNestedBranchSameFalseTest>>(TestFactoryImplVtable::<BranchEliminationTestNestedBranchSameFalseTest>::new_branch_elimination_test_nested_branch_same_false_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BranchEliminationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NestedBranchSameFalse".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/branch-elimination-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 81)).0, get_type_id_branch_elimination_test(), SuiteApiResolver::<BranchEliminationTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/branch-elimination-unittest.cc".as_ptr(), 81), SuiteApiResolver::<BranchEliminationTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/branch-elimination-unittest.cc".as_ptr(), 81), UniquePtrBranchEliminationTestNestedBranchSameFalseTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BranchEliminationTestNestedBranchSameFalseTest>, UniquePtrBranchEliminationTestNestedBranchSameFalseTest>(TestFactoryImpl::<BranchEliminationTestNestedBranchSameFalseTest>::new_branch_elimination_test_nested_branch_same_false_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -749,8 +664,7 @@ impl BranchEliminationTestNestedBranchSameFalseTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         BranchEliminationTest::construct(this as *mut BranchEliminationTest);
-        *(this as *mut *const rt::Table) =
-            &raw const BRANCH_ELIMINATION_TEST_NESTED_BRANCH_SAME_FALSE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(BRANCH_ELIMINATION_TEST_NESTED_BRANCH_SAME_FALSE_TEST_VTABLE);
     }
 
     #[inline]
@@ -950,7 +864,7 @@ impl BranchEliminationTestBranchAfterDiamondTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(&raw mut gtest_ar, t_10.live(), c"branch2".as_ptr(), &raw const branch2);
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -978,45 +892,7 @@ pub static BRANCH_ELIMINATION_TEST_BRANCH_AFTER_DIAMOND_TEST_TEST_INFO: rt::Late
 
 pub unsafe fn start_branch_elimination_test_branch_after_diamond_test_test_info() {
     *BRANCH_ELIMINATION_TEST_BRANCH_AFTER_DIAMOND_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrBranchEliminationTestBranchAfterDiamondTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"BranchEliminationTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"BranchAfterDiamond".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/branch-elimination-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    122,
-                );
-                t_2.live()
-            },
-            get_type_id_branch_elimination_test(),
-            SuiteApiResolver::<BranchEliminationTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/branch-elimination-unittest.cc".as_ptr(),
-                122,
-            ),
-            SuiteApiResolver::<BranchEliminationTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/branch-elimination-unittest.cc".as_ptr(),
-                122,
-            ),
-            UniquePtrBranchEliminationTestBranchAfterDiamondTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<BranchEliminationTestBranchAfterDiamondTest>>(TestFactoryImplVtable::<BranchEliminationTestBranchAfterDiamondTest>::new_branch_elimination_test_branch_after_diamond_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BranchEliminationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchAfterDiamond".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/branch-elimination-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 122)).0, get_type_id_branch_elimination_test(), SuiteApiResolver::<BranchEliminationTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/branch-elimination-unittest.cc".as_ptr(), 122), SuiteApiResolver::<BranchEliminationTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/branch-elimination-unittest.cc".as_ptr(), 122), UniquePtrBranchEliminationTestBranchAfterDiamondTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BranchEliminationTestBranchAfterDiamondTest>, UniquePtrBranchEliminationTestBranchAfterDiamondTest>(TestFactoryImpl::<BranchEliminationTestBranchAfterDiamondTest>::new_branch_elimination_test_branch_after_diamond_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1024,8 +900,7 @@ impl BranchEliminationTestBranchAfterDiamondTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         BranchEliminationTest::construct(this as *mut BranchEliminationTest);
-        *(this as *mut *const rt::Table) =
-            &raw const BRANCH_ELIMINATION_TEST_BRANCH_AFTER_DIAMOND_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(BRANCH_ELIMINATION_TEST_BRANCH_AFTER_DIAMOND_TEST_VTABLE);
     }
 
     #[inline]
@@ -1134,9 +1009,7 @@ impl BranchEliminationTestBranchInsideLoopSameTest {
         );
         Node::append_input(
             loop_,
-            WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::zone(
-                this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
-            ),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             inner_if_false,
         );
         NodeProperties::change_op(
@@ -1145,9 +1018,7 @@ impl BranchEliminationTestBranchInsideLoopSameTest {
         );
         Node::insert_input(
             effect,
-            WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::zone(
-                this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
-            ),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             1,
             effect,
         );
@@ -1227,7 +1098,7 @@ impl BranchEliminationTestBranchInsideLoopSameTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(&raw mut gtest_ar, t_4.live(), c"outer_branch".as_ptr(), &raw const outer_branch);
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1282,7 +1153,7 @@ impl BranchEliminationTestBranchInsideLoopSameTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(&raw mut gtest_ar, t_6.live(), c"ret1".as_ptr(), &raw const ret1);
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1310,45 +1181,7 @@ pub static BRANCH_ELIMINATION_TEST_BRANCH_INSIDE_LOOP_SAME_TEST_TEST_INFO: rt::L
 
 pub unsafe fn start_branch_elimination_test_branch_inside_loop_same_test_test_info() {
     *BRANCH_ELIMINATION_TEST_BRANCH_INSIDE_LOOP_SAME_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrBranchEliminationTestBranchInsideLoopSameTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"BranchEliminationTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"BranchInsideLoopSame".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/branch-elimination-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    159,
-                );
-                t_2.live()
-            },
-            get_type_id_branch_elimination_test(),
-            SuiteApiResolver::<BranchEliminationTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/branch-elimination-unittest.cc".as_ptr(),
-                159,
-            ),
-            SuiteApiResolver::<BranchEliminationTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/branch-elimination-unittest.cc".as_ptr(),
-                159,
-            ),
-            UniquePtrBranchEliminationTestBranchInsideLoopSameTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<BranchEliminationTestBranchInsideLoopSameTest>>(TestFactoryImplVtable::<BranchEliminationTestBranchInsideLoopSameTest>::new_branch_elimination_test_branch_inside_loop_same_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BranchEliminationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchInsideLoopSame".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/branch-elimination-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 159)).0, get_type_id_branch_elimination_test(), SuiteApiResolver::<BranchEliminationTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/branch-elimination-unittest.cc".as_ptr(), 159), SuiteApiResolver::<BranchEliminationTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/branch-elimination-unittest.cc".as_ptr(), 159), UniquePtrBranchEliminationTestBranchInsideLoopSameTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BranchEliminationTestBranchInsideLoopSameTest>, UniquePtrBranchEliminationTestBranchInsideLoopSameTest>(TestFactoryImpl::<BranchEliminationTestBranchInsideLoopSameTest>::new_branch_elimination_test_branch_inside_loop_same_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1356,8 +1189,7 @@ impl BranchEliminationTestBranchInsideLoopSameTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         BranchEliminationTest::construct(this as *mut BranchEliminationTest);
-        *(this as *mut *const rt::Table) =
-            &raw const BRANCH_ELIMINATION_TEST_BRANCH_INSIDE_LOOP_SAME_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(BRANCH_ELIMINATION_TEST_BRANCH_INSIDE_LOOP_SAME_TEST_VTABLE);
     }
 
     #[inline]

@@ -13,9 +13,9 @@ use crate::lib::memory::{
     UniquePtrMathXsumTestXsumManyAddsTest, UniquePtrMathXsumTestXsumNaNTest, UniquePtrMathXsumTestXsumPreciseSumTest,
     UniquePtrMathXsumTestXsumSimpleSumTest, allocator, make_unique,
 };
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::basic_string_view;
-use crate::lib::vector::VectorF64Allocator;
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
+use crate::lib::vector::vector;
 use crate::src::base::logging::{check, check_ge};
 use crate::src::base::macros::bit_cast;
 use crate::src::base::numbers::bignum::Bignum;
@@ -23,8 +23,9 @@ use crate::src::base::numbers::double::Double;
 use crate::src::base::utils::random_number_generator::RandomNumberGenerator;
 use crate::src::builtins::builtins_math_xsum::Xsum;
 use crate::test_::common::copies::lib::math::pow;
+use crate::test_::common::copies::third_party::googletest::src::googletest::include::gtest::gtest::cmp_helper_floating_point_eq;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, cmp_helper_floating_point_eq,
+    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
     AssertionResult, AssertionResultExpectation,
@@ -32,7 +33,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable, get_type_id_test,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl, get_type_id_test,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{
     FLAGS_GTEST_RANDOM_SEED, get_bool_assertion_failure_message, make_and_register_test_info,
@@ -83,31 +84,20 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrMathXsumTestXsumSimpleSumTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"MathXsumTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"MathXsumTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"XsumSimpleSum".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/builtins/builtins-math-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    23,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/builtins/builtins-math-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                23,
+            ))
+            .0,
             get_type_id_test(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/builtins/builtins-math-unittest.cc".as_ptr(),
@@ -117,12 +107,15 @@ pub unsafe fn start_test_info() {
                 c"../../test/unittests/builtins/builtins-math-unittest.cc".as_ptr(),
                 23,
             ),
-            UniquePtrMathXsumTestXsumSimpleSumTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<MathXsumTestXsumSimpleSumTest>>(
-                    TestFactoryImplVtable::<MathXsumTestXsumSimpleSumTest>::new_math_xsum_test_xsum_simple_sum_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrMathXsumTestXsumSimpleSumTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<MathXsumTestXsumSimpleSumTest>,
+                    UniquePtrMathXsumTestXsumSimpleSumTest,
+                >(
+                    TestFactoryImpl::<MathXsumTestXsumSimpleSumTest>::new_math_xsum_test_xsum_simple_sum_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -131,7 +124,7 @@ impl MathXsumTestXsumSimpleSumTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const MATH_XSUM_TEST_XSUM_SIMPLE_SUM_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(MATH_XSUM_TEST_XSUM_SIMPLE_SUM_TEST_VTABLE);
     }
 
     #[inline]
@@ -212,31 +205,20 @@ pub static MATH_XSUM_TEST_XSUM_PRECISE_SUM_TEST_TEST_INFO: rt::Late<*mut TestInf
 
 pub unsafe fn start_math_xsum_test_xsum_precise_sum_test_test_info() {
     *MATH_XSUM_TEST_XSUM_PRECISE_SUM_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrMathXsumTestXsumPreciseSumTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"MathXsumTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"MathXsumTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"XsumPreciseSum".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/builtins/builtins-math-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    30,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/builtins/builtins-math-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                30,
+            ))
+            .0,
             get_type_id_test(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/builtins/builtins-math-unittest.cc".as_ptr(),
@@ -246,12 +228,15 @@ pub unsafe fn start_math_xsum_test_xsum_precise_sum_test_test_info() {
                 c"../../test/unittests/builtins/builtins-math-unittest.cc".as_ptr(),
                 30,
             ),
-            UniquePtrMathXsumTestXsumPreciseSumTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<MathXsumTestXsumPreciseSumTest>>(
-                    TestFactoryImplVtable::<MathXsumTestXsumPreciseSumTest>::new_math_xsum_test_xsum_precise_sum_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrMathXsumTestXsumPreciseSumTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<MathXsumTestXsumPreciseSumTest>,
+                    UniquePtrMathXsumTestXsumPreciseSumTest,
+                >(
+                    TestFactoryImpl::<MathXsumTestXsumPreciseSumTest>::new_math_xsum_test_xsum_precise_sum_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -260,7 +245,7 @@ impl MathXsumTestXsumPreciseSumTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const MATH_XSUM_TEST_XSUM_PRECISE_SUM_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(MATH_XSUM_TEST_XSUM_PRECISE_SUM_TEST_VTABLE);
     }
 
     #[inline]
@@ -341,31 +326,20 @@ pub static MATH_XSUM_TEST_XSUM_MANY_ADDS_TEST_TEST_INFO: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_math_xsum_test_xsum_many_adds_test_test_info() {
     *MATH_XSUM_TEST_XSUM_MANY_ADDS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrMathXsumTestXsumManyAddsTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"MathXsumTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"MathXsumTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"XsumManyAdds".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/builtins/builtins-math-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    38,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/builtins/builtins-math-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                38,
+            ))
+            .0,
             get_type_id_test(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/builtins/builtins-math-unittest.cc".as_ptr(),
@@ -375,12 +349,15 @@ pub unsafe fn start_math_xsum_test_xsum_many_adds_test_test_info() {
                 c"../../test/unittests/builtins/builtins-math-unittest.cc".as_ptr(),
                 38,
             ),
-            UniquePtrMathXsumTestXsumManyAddsTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<MathXsumTestXsumManyAddsTest>>(
-                    TestFactoryImplVtable::<MathXsumTestXsumManyAddsTest>::new_math_xsum_test_xsum_many_adds_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrMathXsumTestXsumManyAddsTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<MathXsumTestXsumManyAddsTest>,
+                    UniquePtrMathXsumTestXsumManyAddsTest,
+                >(
+                    TestFactoryImpl::<MathXsumTestXsumManyAddsTest>::new_math_xsum_test_xsum_many_adds_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -389,7 +366,7 @@ impl MathXsumTestXsumManyAddsTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const MATH_XSUM_TEST_XSUM_MANY_ADDS_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(MATH_XSUM_TEST_XSUM_MANY_ADDS_TEST_VTABLE);
     }
 
     #[inline]
@@ -499,31 +476,20 @@ pub static MATH_XSUM_TEST_XSUM_INFINITY_TEST_TEST_INFO: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_math_xsum_test_xsum_infinity_test_test_info() {
     *MATH_XSUM_TEST_XSUM_INFINITY_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrMathXsumTestXsumInfinityTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"MathXsumTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"MathXsumTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"XsumInfinity".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/builtins/builtins-math-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    46,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/builtins/builtins-math-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                46,
+            ))
+            .0,
             get_type_id_test(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/builtins/builtins-math-unittest.cc".as_ptr(),
@@ -533,12 +499,15 @@ pub unsafe fn start_math_xsum_test_xsum_infinity_test_test_info() {
                 c"../../test/unittests/builtins/builtins-math-unittest.cc".as_ptr(),
                 46,
             ),
-            UniquePtrMathXsumTestXsumInfinityTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<MathXsumTestXsumInfinityTest>>(
-                    TestFactoryImplVtable::<MathXsumTestXsumInfinityTest>::new_math_xsum_test_xsum_infinity_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrMathXsumTestXsumInfinityTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<MathXsumTestXsumInfinityTest>,
+                    UniquePtrMathXsumTestXsumInfinityTest,
+                >(
+                    TestFactoryImpl::<MathXsumTestXsumInfinityTest>::new_math_xsum_test_xsum_infinity_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -547,7 +516,7 @@ impl MathXsumTestXsumInfinityTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const MATH_XSUM_TEST_XSUM_INFINITY_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(MATH_XSUM_TEST_XSUM_INFINITY_TEST_VTABLE);
     }
 
     #[inline]
@@ -604,20 +573,16 @@ impl MathXsumTestXsumNaNTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/builtins/builtins-math-unittest.cc".as_ptr(),
-                            __size: 55,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/builtins/builtins-math-unittest.cc"),
                         62,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -639,31 +604,20 @@ pub static MATH_XSUM_TEST_XSUM_NAN_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt:
 
 pub unsafe fn start_math_xsum_test_xsum_nan_test_test_info() {
     *MATH_XSUM_TEST_XSUM_NAN_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrMathXsumTestXsumNaNTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"MathXsumTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"MathXsumTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"XsumNaN".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/builtins/builtins-math-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    58,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/builtins/builtins-math-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                58,
+            ))
+            .0,
             get_type_id_test(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/builtins/builtins-math-unittest.cc".as_ptr(),
@@ -673,14 +627,15 @@ pub unsafe fn start_math_xsum_test_xsum_nan_test_test_info() {
                 c"../../test/unittests/builtins/builtins-math-unittest.cc".as_ptr(),
                 58,
             ),
-            UniquePtrMathXsumTestXsumNaNTest::release({
-                *t_4.p() =
-                    make_unique::<TestFactoryImplVtable<MathXsumTestXsumNaNTest>>(TestFactoryImplVtable::<
-                        MathXsumTestXsumNaNTest,
-                    >::new_math_xsum_test_xsum_nan_test(
-                    ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrMathXsumTestXsumNaNTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<MathXsumTestXsumNaNTest>,
+                    UniquePtrMathXsumTestXsumNaNTest,
+                >(
+                    TestFactoryImpl::<MathXsumTestXsumNaNTest>::new_math_xsum_test_xsum_nan_test()
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -689,7 +644,7 @@ impl MathXsumTestXsumNaNTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const MATH_XSUM_TEST_XSUM_NAN_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(MATH_XSUM_TEST_XSUM_NAN_TEST_VTABLE);
     }
 
     #[inline]
@@ -746,20 +701,16 @@ impl MathXsumTestXsumInfMinusInfTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/builtins/builtins-math-unittest.cc".as_ptr(),
-                            __size: 55,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/builtins/builtins-math-unittest.cc"),
                         69,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -781,31 +732,20 @@ pub static MATH_XSUM_TEST_XSUM_INF_MINUS_INF_TEST_TEST_INFO: rt::Late<*mut TestI
 
 pub unsafe fn start_math_xsum_test_xsum_inf_minus_inf_test_test_info() {
     *MATH_XSUM_TEST_XSUM_INF_MINUS_INF_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrMathXsumTestXsumInfMinusInfTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"MathXsumTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"MathXsumTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"XsumInfMinusInf".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/builtins/builtins-math-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    65,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/builtins/builtins-math-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                65,
+            ))
+            .0,
             get_type_id_test(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/builtins/builtins-math-unittest.cc".as_ptr(),
@@ -815,10 +755,15 @@ pub unsafe fn start_math_xsum_test_xsum_inf_minus_inf_test_test_info() {
                 c"../../test/unittests/builtins/builtins-math-unittest.cc".as_ptr(),
                 65,
             ),
-            UniquePtrMathXsumTestXsumInfMinusInfTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<MathXsumTestXsumInfMinusInfTest>>(TestFactoryImplVtable::<MathXsumTestXsumInfMinusInfTest>::new_math_xsum_test_xsum_inf_minus_inf_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrMathXsumTestXsumInfMinusInfTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<MathXsumTestXsumInfMinusInfTest>,
+                    UniquePtrMathXsumTestXsumInfMinusInfTest,
+                >(
+                    TestFactoryImpl::<MathXsumTestXsumInfMinusInfTest>::new_math_xsum_test_xsum_inf_minus_inf_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -827,7 +772,7 @@ impl MathXsumTestXsumInfMinusInfTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const MATH_XSUM_TEST_XSUM_INF_MINUS_INF_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(MATH_XSUM_TEST_XSUM_INF_MINUS_INF_TEST_VTABLE);
     }
 
     #[inline]
@@ -872,19 +817,11 @@ pub struct MathXsumTestReproFailureTest {
 impl MathXsumTestReproFailureTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::local!(acc = Xsum::construct());
-        rt::object!(
-            inputs = VectorF64Allocator::construct_from_initializer_list(initializer_list::<f64> {
-                __begin: &[
-                    -1.1442589134409902e+308f64,
-                    9.593842098384855e+138,
-                    4.494232837155791e+307,
-                    -1.3482698511467367e+308,
-                    4.494232837155792e+307
-                ] as *const [f64; 5] as *const f64,
-                __size: 5
-            })
-        );
-        for d in rt::values(VectorF64Allocator::begin(inputs).__i, VectorF64Allocator::end(inputs).__i) {
+        rt::scoped!(vector<f64, allocator<f64>>, inputs = vector::<f64, allocator<f64>>::from_initializer_list(initializer_list::<f64>::of(&[-1.1442589134409902e+308, 9.593842098384855e+138, 4.494232837155791e+307, -1.3482698511467367e+308, 4.494232837155792e+307])));
+        for d in rt::values(
+            vector::<f64, allocator<f64>>::begin_mut(&raw mut inputs).__i,
+            vector::<f64, allocator<f64>>::end_mut(&raw mut inputs).__i,
+        ) {
             Xsum::add(acc, d);
         }
         // Expected: -1.5936821971565685e+308
@@ -928,31 +865,20 @@ pub static MATH_XSUM_TEST_REPRO_FAILURE_TEST_TEST_INFO: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_math_xsum_test_repro_failure_test_test_info() {
     *MATH_XSUM_TEST_REPRO_FAILURE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrMathXsumTestReproFailureTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"MathXsumTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"MathXsumTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"ReproFailure".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/builtins/builtins-math-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    72,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/builtins/builtins-math-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                72,
+            ))
+            .0,
             get_type_id_test(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/builtins/builtins-math-unittest.cc".as_ptr(),
@@ -962,12 +888,15 @@ pub unsafe fn start_math_xsum_test_repro_failure_test_test_info() {
                 c"../../test/unittests/builtins/builtins-math-unittest.cc".as_ptr(),
                 72,
             ),
-            UniquePtrMathXsumTestReproFailureTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<MathXsumTestReproFailureTest>>(
-                    TestFactoryImplVtable::<MathXsumTestReproFailureTest>::new_math_xsum_test_repro_failure_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrMathXsumTestReproFailureTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<MathXsumTestReproFailureTest>,
+                    UniquePtrMathXsumTestReproFailureTest,
+                >(
+                    TestFactoryImpl::<MathXsumTestReproFailureTest>::new_math_xsum_test_repro_failure_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -976,7 +905,7 @@ impl MathXsumTestReproFailureTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const MATH_XSUM_TEST_REPRO_FAILURE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(MATH_XSUM_TEST_REPRO_FAILURE_TEST_VTABLE);
     }
 
     #[inline]
@@ -1020,26 +949,61 @@ pub struct MathXsumTestRoundingEdgeCasesTest {
 impl MathXsumTestRoundingEdgeCasesTest {
     pub unsafe fn test_body(this: *mut Self) {
         // Test rounding to nearest, ties to even.
-        let check = MathXsumTestRoundingEdgeCasesTestTestBodyClosure { _empty: 0 };
+        let check = |start: f64, add: f64, expected: f64| {
+            rt::local!(acc = Xsum::construct());
+            Xsum::add(acc, start);
+            Xsum::add(acc, add);
+            {
+                let mut gtest_ar = rt::room!(AssertionResult);
+                EqHelper::compare::<f64, f64>(
+                    &raw mut gtest_ar,
+                    c"expected".as_ptr(),
+                    c"acc.Round()".as_ptr(),
+                    &raw const expected,
+                    &Xsum::round(acc),
+                );
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
+                if !AssertionResult::to_bool(&raw const gtest_ar) {
+                    {
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = Message::shl::<f64>(
+                            Message::shl_i8_array::<8>(
+                                Message::shl::<f64>(
+                                    Message::shl_i8_array::<8>(t.live(), rt::literal(b"Start: \0")),
+                                    start,
+                                ),
+                                rt::literal(b", Add: \0"),
+                            ),
+                            add,
+                        ) as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
+                            c"../../test/unittests/builtins/builtins-math-unittest.cc".as_ptr(),
+                            96,
+                            AssertionResult::failure_message(&raw const gtest_ar),
+                        );
+                        AssertHelper::assign(t_2.live(), a);
+                    }
+                }
+            }
+        };
         let one: f64 = 1.0;
         let ulp = pow(2.0, -52); // ULP at 1.0
         let half_ulp = pow(2.0, -53);
         let tiny = pow(2.0, -100);
         // Positive ties to even
         // 1.0 (mantissa ...00) + 0.5 ULP -> 1.0 (Round down to even)
-        MathXsumTestRoundingEdgeCasesTestTestBodyClosure::call(&raw const check, one, half_ulp, one);
+        check(one, half_ulp, one);
         // (1.0 + ULP) (mantissa ...01) + 0.5 ULP -> 1.0 + 2*ULP (Round up to even)
-        MathXsumTestRoundingEdgeCasesTestTestBodyClosure::call(&raw const check, one + ulp, half_ulp, one + 2.0 * ulp);
+        check(one + ulp, half_ulp, one + 2.0 * ulp);
         // Negative ties to even
         // -1.0 - 0.5 ULP -> -1.0
-        MathXsumTestRoundingEdgeCasesTestTestBodyClosure::call(&raw const check, -one, -half_ulp, -one);
+        check(-one, -half_ulp, -one);
         // -(1.0 + ULP) - 0.5 ULP -> -(1.0 + 2*ULP)
-        MathXsumTestRoundingEdgeCasesTestTestBodyClosure::call(
-            &raw const check,
-            -(one + ulp),
-            -half_ulp,
-            -(one + 2.0 * ulp),
-        );
+        check(-(one + ulp), -half_ulp, -(one + 2.0 * ulp));
         // Positive with sticky bit (should round away / up)
         // 1.0 + 0.5 ULP + eps -> 1.0 + ULP
         // We can't easily add (half_ulp + tiny) as one double if tiny is too small.
@@ -1119,31 +1083,20 @@ pub static MATH_XSUM_TEST_ROUNDING_EDGE_CASES_TEST_TEST_INFO: rt::Late<*mut Test
 
 pub unsafe fn start_math_xsum_test_rounding_edge_cases_test_test_info() {
     *MATH_XSUM_TEST_ROUNDING_EDGE_CASES_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrMathXsumTestRoundingEdgeCasesTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"MathXsumTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"MathXsumTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"RoundingEdgeCases".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/builtins/builtins-math-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    90,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/builtins/builtins-math-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                90,
+            ))
+            .0,
             get_type_id_test(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/builtins/builtins-math-unittest.cc".as_ptr(),
@@ -1153,67 +1106,24 @@ pub unsafe fn start_math_xsum_test_rounding_edge_cases_test_test_info() {
                 c"../../test/unittests/builtins/builtins-math-unittest.cc".as_ptr(),
                 90,
             ),
-            UniquePtrMathXsumTestRoundingEdgeCasesTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<MathXsumTestRoundingEdgeCasesTest>>(TestFactoryImplVtable::<MathXsumTestRoundingEdgeCasesTest>::new_math_xsum_test_rounding_edge_cases_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrMathXsumTestRoundingEdgeCasesTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<MathXsumTestRoundingEdgeCasesTest>,
+                    UniquePtrMathXsumTestRoundingEdgeCasesTest,
+                >(
+                    TestFactoryImpl::<MathXsumTestRoundingEdgeCasesTest>::new_math_xsum_test_rounding_edge_cases_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MathXsumTestRoundingEdgeCasesTestTestBodyClosure {
-    pub _empty: u8,
-}
-
-impl MathXsumTestRoundingEdgeCasesTestTestBodyClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, start: f64, add: f64, expected: f64) {
-        rt::local!(acc = Xsum::construct());
-        Xsum::add(acc, start);
-        Xsum::add(acc, add);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<f64, f64>(
-                &raw mut gtest_ar,
-                c"expected".as_ptr(),
-                c"acc.Round()".as_ptr(),
-                &raw const expected,
-                &Xsum::round(acc),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = Message::shl::<f64>(
-                        Message::shl_i8_array::<8>(
-                            Message::shl::<f64>(Message::shl_i8_array::<8>(t.live(), rt::literal(b"Start: \0")), start),
-                            rt::literal(b", Add: \0"),
-                        ),
-                        add,
-                    ) as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/builtins/builtins-math-unittest.cc".as_ptr(),
-                        96,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-    }
 }
 
 impl MathXsumTestRoundingEdgeCasesTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const MATH_XSUM_TEST_ROUNDING_EDGE_CASES_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(MATH_XSUM_TEST_ROUNDING_EDGE_CASES_TEST_VTABLE);
     }
 
     #[inline]
@@ -1279,7 +1189,7 @@ pub unsafe fn bignum_to_double(bignum_val: *const Bignum, negative: bool) -> f64
         return if negative { -0.0 } else { 0.0 };
     }
     rt::local!(buffer, [i8; 2048]);
-    let ok = Bignum::to_hex_string(bignum_val, buffer as *mut i8, size_of::<[i8; 2048]>() as i32);
+    let ok = Bignum::to_hex_string(bignum_val, buffer as *mut i8, rt::len(buffer) as i32);
     check!(ok, c"ok");
     let len: usize = rt::strlen(buffer as *const i8);
     let mut first_nz: usize = 0;
@@ -1377,67 +1287,87 @@ pub struct MathXsumTestBignumVerificationSmokeTest {
 
 impl MathXsumTestBignumVerificationSmokeTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let check_ref = MathXsumTestBignumVerificationSmokeTestTestBodyClosure { _empty: 0 };
-        {
-            let mut t = rt::room!([f64; 2]);
-            rt::temp!(t_2, VectorF64Allocator);
-            VectorF64Allocator::construct_from_initializer_list(
-                t_2.p(),
-                initializer_list::<f64> {
-                    __begin: {
-                        t = [1.0, 2.0];
-                        &raw const t
-                    } as *const f64,
-                    __size: 2,
-                },
-            );
-            MathXsumTestBignumVerificationSmokeTestTestBodyClosure::call(&raw const check_ref, t_2.live(), 3.0);
-        }
-        {
-            let mut t = rt::room!([f64; 3]);
-            rt::temp!(t_2, VectorF64Allocator);
-            VectorF64Allocator::construct_from_initializer_list(
-                t_2.p(),
-                initializer_list::<f64> {
-                    __begin: {
-                        t = [1e100, 1.0, -1e100];
-                        &raw const t
-                    } as *const f64,
-                    __size: 3,
-                },
-            );
-            MathXsumTestBignumVerificationSmokeTestTestBodyClosure::call(&raw const check_ref, t_2.live(), 1.0);
-        }
-        {
-            let mut t = rt::room!([f64; 2]);
-            rt::temp!(t_2, VectorF64Allocator);
-            VectorF64Allocator::construct_from_initializer_list(
-                t_2.p(),
-                initializer_list::<f64> {
-                    __begin: {
-                        t = [1e100, -1e100];
-                        &raw const t
-                    } as *const f64,
-                    __size: 2,
-                },
-            );
-            MathXsumTestBignumVerificationSmokeTestTestBodyClosure::call(&raw const check_ref, t_2.live(), 0.0);
-        }
-        {
-            let mut t = rt::room!([f64; 2]);
-            rt::temp!(t_2, VectorF64Allocator);
-            VectorF64Allocator::construct_from_initializer_list(
-                t_2.p(),
-                initializer_list::<f64> {
-                    __begin: {
-                        t = [1.1, 2.2];
-                        &raw const t
-                    } as *const f64,
-                    __size: 2,
-                },
-            );
-            MathXsumTestBignumVerificationSmokeTestTestBodyClosure::call(&raw const check_ref, t_2.live(), 1.1 + 2.2);
-        }
+        let check_ref = |addends: *mut vector<f64, allocator<f64>>, expected: f64| {
+            rt::local!(pos = Bignum::construct());
+            rt::local!(neg = Bignum::construct());
+            Bignum::assign_uint64(pos, 0);
+            Bignum::assign_uint64(neg, 0);
+            for d in rt::values(
+                vector::<f64, allocator<f64>>::begin_mut(addends).__i,
+                vector::<f64, allocator<f64>>::end_mut(addends).__i,
+            ) {
+                rt::local!(b = Bignum::construct());
+                double_to_bignum(abs_f64(d), b);
+                if d >= 0.0 {
+                    Bignum::add_bignum(pos, b);
+                } else {
+                    Bignum::add_bignum(neg, b);
+                }
+            }
+            let cmp = Bignum::compare(pos, neg);
+            let res: f64 = if cmp == 0 {
+                0.0
+            } else if cmp > 0 {
+                rt::local!(diff = Bignum::construct());
+                Bignum::assign_bignum(diff, pos);
+                Bignum::subtract_bignum(diff, neg);
+                bignum_to_double(diff, false)
+            } else {
+                rt::local!(diff = Bignum::construct());
+                Bignum::assign_bignum(diff, neg);
+                Bignum::subtract_bignum(diff, pos);
+                bignum_to_double(diff, true)
+            };
+            {
+                let mut gtest_ar = rt::room!(AssertionResult);
+                cmp_helper_floating_point_eq(&raw mut gtest_ar, c"expected".as_ptr(), c"res".as_ptr(), expected, res);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
+                if !AssertionResult::to_bool(&raw const gtest_ar) {
+                    {
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(
+                            t_2.p(),
+                            TestPartResultType::NonFatalFailure,
+                            c"../../test/unittests/builtins/builtins-math-unittest.cc".as_ptr(),
+                            300,
+                            AssertionResult::failure_message(&raw const gtest_ar),
+                        );
+                        AssertHelper::assign(t_2.live(), a);
+                    }
+                }
+            }
+        };
+        check_ref(
+            &mut rt::scoped(vector::<f64, allocator<f64>>::from_initializer_list(initializer_list::<f64>::of(&[
+                1.0, 2.0,
+            ])))
+            .0,
+            3.0,
+        );
+        check_ref(
+            &mut rt::scoped(vector::<f64, allocator<f64>>::from_initializer_list(initializer_list::<f64>::of(&[
+                1e100, 1.0, -1e100,
+            ])))
+            .0,
+            1.0,
+        );
+        check_ref(
+            &mut rt::scoped(vector::<f64, allocator<f64>>::from_initializer_list(initializer_list::<f64>::of(&[
+                1e100, -1e100,
+            ])))
+            .0,
+            0.0,
+        );
+        check_ref(
+            &mut rt::scoped(vector::<f64, allocator<f64>>::from_initializer_list(initializer_list::<f64>::of(&[
+                1.1, 2.2,
+            ])))
+            .0,
+            1.1 + 2.2,
+        );
     }
 }
 
@@ -1445,114 +1375,15 @@ pub static MATH_XSUM_TEST_BIGNUM_VERIFICATION_SMOKE_TEST_TEST_INFO: rt::Late<*mu
 
 pub unsafe fn start_math_xsum_test_bignum_verification_smoke_test_test_info() {
     *MATH_XSUM_TEST_BIGNUM_VERIFICATION_SMOKE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrMathXsumTestBignumVerificationSmokeTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"MathXsumTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"BignumVerificationSmoke".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/builtins/builtins-math-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    271,
-                );
-                t_2.live()
-            },
-            get_type_id_test(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/builtins/builtins-math-unittest.cc".as_ptr(),
-                271,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/builtins/builtins-math-unittest.cc".as_ptr(),
-                271,
-            ),
-            UniquePtrMathXsumTestBignumVerificationSmokeTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<MathXsumTestBignumVerificationSmokeTest>>(TestFactoryImplVtable::<MathXsumTestBignumVerificationSmokeTest>::new_math_xsum_test_bignum_verification_smoke_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"MathXsumTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BignumVerificationSmoke".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/builtins/builtins-math-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 271)).0, get_type_id_test(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/builtins/builtins-math-unittest.cc".as_ptr(), 271), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/builtins/builtins-math-unittest.cc".as_ptr(), 271), UniquePtrMathXsumTestBignumVerificationSmokeTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<MathXsumTestBignumVerificationSmokeTest>, UniquePtrMathXsumTestBignumVerificationSmokeTest>(TestFactoryImpl::<MathXsumTestBignumVerificationSmokeTest>::new_math_xsum_test_bignum_verification_smoke_test())).0) as *mut TestFactoryBase)
     };
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MathXsumTestBignumVerificationSmokeTestTestBodyClosure {
-    pub _empty: u8,
-}
-
-impl MathXsumTestBignumVerificationSmokeTestTestBodyClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, addends: *mut VectorF64Allocator, expected: f64) {
-        rt::local!(pos = Bignum::construct());
-        rt::local!(neg = Bignum::construct());
-        Bignum::assign_uint64(pos, 0);
-        Bignum::assign_uint64(neg, 0);
-        for d in rt::values(VectorF64Allocator::begin(addends).__i, VectorF64Allocator::end(addends).__i) {
-            rt::local!(b = Bignum::construct());
-            double_to_bignum(abs_f64(d), b);
-            if d >= 0.0 {
-                Bignum::add_bignum(pos, b);
-            } else {
-                Bignum::add_bignum(neg, b);
-            }
-        }
-        let cmp = Bignum::compare(pos, neg);
-        let res: f64 = if cmp == 0 {
-            0.0
-        } else if cmp > 0 {
-            rt::local!(diff = Bignum::construct());
-            Bignum::assign_bignum(diff, pos);
-            Bignum::subtract_bignum(diff, neg);
-            bignum_to_double(diff, false)
-        } else {
-            rt::local!(diff = Bignum::construct());
-            Bignum::assign_bignum(diff, neg);
-            Bignum::subtract_bignum(diff, pos);
-            bignum_to_double(diff, true)
-        };
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_floating_point_eq(&raw mut gtest_ar, c"expected".as_ptr(), c"res".as_ptr(), expected, res);
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/builtins/builtins-math-unittest.cc".as_ptr(),
-                        300,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-    }
 }
 
 impl MathXsumTestBignumVerificationSmokeTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr =
-            &raw const MATH_XSUM_TEST_BIGNUM_VERIFICATION_SMOKE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(MATH_XSUM_TEST_BIGNUM_VERIFICATION_SMOKE_TEST_VTABLE);
     }
 
     #[inline]
@@ -1671,31 +1502,20 @@ pub static MATH_XSUM_TEST_FUZZ_AGAINST_BIGNUM_TEST_TEST_INFO: rt::Late<*mut Test
 
 pub unsafe fn start_math_xsum_test_fuzz_against_bignum_test_test_info() {
     *MATH_XSUM_TEST_FUZZ_AGAINST_BIGNUM_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrMathXsumTestFuzzAgainstBignumTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"MathXsumTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"MathXsumTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"FuzzAgainstBignum".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/builtins/builtins-math-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    309,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/builtins/builtins-math-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                309,
+            ))
+            .0,
             get_type_id_test(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/builtins/builtins-math-unittest.cc".as_ptr(),
@@ -1705,10 +1525,15 @@ pub unsafe fn start_math_xsum_test_fuzz_against_bignum_test_test_info() {
                 c"../../test/unittests/builtins/builtins-math-unittest.cc".as_ptr(),
                 309,
             ),
-            UniquePtrMathXsumTestFuzzAgainstBignumTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<MathXsumTestFuzzAgainstBignumTest>>(TestFactoryImplVtable::<MathXsumTestFuzzAgainstBignumTest>::new_math_xsum_test_fuzz_against_bignum_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrMathXsumTestFuzzAgainstBignumTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<MathXsumTestFuzzAgainstBignumTest>,
+                    UniquePtrMathXsumTestFuzzAgainstBignumTest,
+                >(
+                    TestFactoryImpl::<MathXsumTestFuzzAgainstBignumTest>::new_math_xsum_test_fuzz_against_bignum_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -1717,7 +1542,7 @@ impl MathXsumTestFuzzAgainstBignumTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const MATH_XSUM_TEST_FUZZ_AGAINST_BIGNUM_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(MATH_XSUM_TEST_FUZZ_AGAINST_BIGNUM_TEST_VTABLE);
     }
 
     #[inline]

@@ -4,10 +4,12 @@
 //
 // From include/v8-internal.h
 
-use crate::include::v8_internal::{Internals, SmiTagging, WrappedIteratorJSGeneratorObject};
+use crate::include::v8_internal::{Internals, PlatformSmiTagging, WrappedIterator};
 use crate::lib::optional::optional;
+use crate::src::handles::handles::{DirectHandle, DirectHandleUnchecked};
+use crate::src::objects::js_generator::JSGeneratorObject;
 
-impl SmiTagging {
+impl PlatformSmiTagging {
     #[inline(always)]
     pub unsafe fn is_valid_smi(value: i32) -> bool {
         // Is value in range [SMI_MIN_VALUE, SMI_MAX_VALUE].
@@ -30,7 +32,7 @@ impl Internals {
 
     #[inline]
     pub unsafe fn try_integral_to_smi_i32(value: i32) -> optional<usize> {
-        if SmiTagging::is_valid_smi(value) {
+        if PlatformSmiTagging::is_valid_smi(value) {
             return optional::from_v(Self::address_to_smi(value as usize));
         }
         optional::<usize>::new_2()
@@ -38,7 +40,7 @@ impl Internals {
 
     #[inline]
     pub unsafe fn try_integral_to_smi_isize(value: isize) -> optional<usize> {
-        if SmiTagging::is_valid_smi_isize(value) {
+        if PlatformSmiTagging::is_valid_smi_isize(value) {
             return optional::from_v(Self::address_to_smi(value as usize));
         }
         optional::<usize>::new_2()
@@ -46,18 +48,18 @@ impl Internals {
 
     #[inline]
     pub unsafe fn try_integral_to_smi_u32(value: u32) -> optional<usize> {
-        if SmiTagging::is_valid_smi_u32(value) {
+        if PlatformSmiTagging::is_valid_smi_u32(value) {
             return optional::from_v(Self::address_to_smi(value as usize));
         }
         optional::<usize>::new_2()
     }
 }
 
-impl WrappedIteratorJSGeneratorObject {
+impl WrappedIterator<*mut DirectHandleUnchecked<JSGeneratorObject>, DirectHandle<JSGeneratorObject>> {
     #[inline]
     pub unsafe fn post_inc(this: *mut Self, p1: i32) -> Self {
         let result = *this;
-        Self::inc_2(this);
+        Self::inc(this);
         result
     }
 }

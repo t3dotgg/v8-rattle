@@ -6,16 +6,15 @@
 
 use crate::lib::bit::bit_ceil;
 use crate::lib::optional::optional;
-use crate::opaque::HeapObjectSizeTag;
-use crate::src::base::logging::v8_fatal;
-use crate::src::base::strong_alias::StrongAlias;
-use crate::src::common::assert_scope::PerThreadAssertScopeEmpty;
+use crate::src::base::logging::{cmp_le_impl_i32_lhs, v8_fatal};
+use crate::src::base::strong_alias::SafeHeapObjectSize;
+use crate::src::common::assert_scope::DisallowGarbageCollection;
 use crate::src::common::globals::{
-    AllocationAlignment, AllocationHint, AllocationType, HeapObjectReferenceType, TAGGED_SIZE, UINT32_SIZE,
-    object_pointer_align,
+    AllocationAlignment, AllocationHint, AllocationType, HeapObjectReferenceType, MAX_REGULAR_HEAP_OBJECT_SIZE,
+    OBJECT_ALIGNMENT_MASK, TAGGED_SIZE, UINT32_SIZE, object_pointer_align,
 };
 use crate::src::common::ptr_compr::MainCage;
-use crate::src::copies::base::logging::{cmp_le_impl_u32, cmp_le_impl_u32_2, cmp_lt_impl_i32_u32, cmp_lt_impl_lhs_u32_2};
+use crate::src::copies::base::logging::{cmp_le_impl_u32_u32, cmp_lt_impl_i32_u32, cmp_lt_impl_lhs_u32_u32};
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::V8_FLAGS;
 use crate::src::handles::handles::{DirectHandle, Handle, handle};
@@ -34,10 +33,10 @@ use crate::src::objects::oddball::Undefined;
 use crate::src::objects::slots::{relaxed_memset_tagged, relaxed_memset_tagged_compressed_object_slot};
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::String;
-use crate::src::objects::tagged::{Tagged, TaggedMaybeObject, TaggedObject, TaggedSmi, TaggedSmiUnionString};
-use crate::src::objects::tagged_field::{TaggedMemberSmiString, UnalignedDoubleMember};
+use crate::src::objects::tagged::{Tagged, TaggedObject, TaggedSmi, TaggedUnion};
+use crate::src::objects::tagged_field::{TaggedMember, UnalignedDoubleMember};
 use crate::src::objects::tagged_impl::TaggedImpl;
-use crate::src::objects::union::Union;
+use crate::src::objects::union::{MaybeObject, Union};
 use crate::src::roots::roots::ReadOnlyRoots;
 use rt::offset_of;
 
@@ -76,7 +75,7 @@ pub struct DoubleStringCache {
 #[derive(Clone, Copy)]
 pub struct DoubleStringCacheEntry {
     pub key: UnalignedDoubleMember,
-    pub value: TaggedMemberSmiString,
+    pub value: TaggedMember<Union<Smi, String>>,
 }
 
 impl DoubleStringCache {
@@ -123,6 +122,16 @@ impl DoubleStringCache {
     }
 }
 
+const _: () = assert!(
+    ((((size_of::<HeapObject>() as i32)
+        .wrapping_add(UINT32_SIZE)
+        .wrapping_add(DoubleStringCache::MAX_CAPACITY.wrapping_mul(size_of::<DoubleStringCacheEntry>() as i32))
+        as isize
+        + OBJECT_ALIGNMENT_MASK)
+        & !OBJECT_ALIGNMENT_MASK) as i32)
+        < MAX_REGULAR_HEAP_OBJECT_SIZE
+);
+
 impl SmiStringCache {
     // Include the non-inl header before the rest of the headers.
 
@@ -130,7 +139,7 @@ impl SmiStringCache {
 
     #[inline]
     pub unsafe fn capacity(this: *const Self) -> u32 {
-        *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut <TaggedArrayBase<FixedArray, Object>>::capacity(
+        *SafeHeapObjectSize::value_move(&mut <TaggedArrayBase<FixedArray, Object>>::capacity(
             this as *const TaggedArrayBase<FixedArray, Object>,
         )) / Self::ENTRY_SIZE
     }
@@ -160,7 +169,7 @@ impl SmiStringCache {
             entry_index + Self::ENTRY_KEY_INDEX as u32,
         );
         let match_ = key.base.eq(number.base);
-        if (*V8_FLAGS.p()).native_code_counters.to_bool() {
+        if V8_FLAGS.native_code_counters.to_bool() {
             let counters = Isolate::counters(isolate);
             StatsCounter::increment(Counters::number_string_cache_smi_probes(counters), 1);
             if !match_ {
@@ -203,14 +212,14 @@ impl SmiStringCache {
         {
             // Allocate full-size cache, recompute the entry and proceed with adding
             // the entry.
-            let full_size = bit_ceil::<u32>((*V8_FLAGS.p()).smi_string_cache_size.value());
-            let _cmp = cmp_lt_impl_lhs_u32_2(Self::INITIAL_SIZE, full_size);
+            let full_size = bit_ceil::<u32>(V8_FLAGS.smi_string_cache_size.value());
+            let _cmp = cmp_lt_impl_lhs_u32_u32(Self::INITIAL_SIZE, full_size);
             rt::check!(_cmp, v8_fatal, c"kInitialSize < full_size");
-            let _cmp = cmp_le_impl_u32(full_size, Self::MAX_CAPACITY);
+            let _cmp = cmp_le_impl_u32_u32(full_size, Self::MAX_CAPACITY);
             rt::check!(_cmp, v8_fatal, c"full_size <= kMaxCapacity");
             // TODO(ishell): consider copying entries from previous table.
             cache = Self::make(isolate, full_size);
-            Heap::set_smi_string_cache_2(Isolate::heap(isolate), cache.deref());
+            Heap::set_smi_string_cache_2(Isolate::heap_mut(isolate), cache.deref());
             entry = Self::get_entry_for(cache.arrow().arrow().arrow(), number);
             entry_index = entry.as_uint32().wrapping_mul(Self::ENTRY_SIZE);
         }
@@ -229,7 +238,7 @@ impl SmiStringCache {
 
     #[inline]
     pub unsafe fn make(isolate: *mut Isolate, capacity: u32) -> DirectHandle<Self> {
-        let mut no_gc = optional::<PerThreadAssertScopeEmpty<false>>::new();
+        let mut no_gc = optional::<DisallowGarbageCollection>::new();
         let result = DirectHandle::<Self>::from_handle(cast::<Handle<FixedArray>, Handle<Self>, Self, FixedArray>(
             <TaggedArrayBase<FixedArray, Object>>::allocate::<{ FixedArray::MAP_ROOT_INDEX as u16 }>(
                 isolate,
@@ -252,8 +261,10 @@ impl SmiStringCache {
                 &raw const (*this).base.base,
             )
             .base,
-            TaggedMaybeObject::from_tagged_smi(Self::EMPTY_SENTINEL),
-            *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut <TaggedArrayBase<FixedArray, Object>>::capacity(
+            TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_smi(
+                Self::EMPTY_SENTINEL,
+            ),
+            *SafeHeapObjectSize::value_move(&mut <TaggedArrayBase<FixedArray, Object>>::capacity(
                 this as *const TaggedArrayBase<FixedArray, Object>,
             )) as usize,
         );
@@ -290,7 +301,7 @@ impl DoubleStringCache {
         let entry = (Self::entries(cache.arrow().arrow().arrow()) as *mut DoubleStringCacheEntry)
             .offset(entry_index.as_uint32() as isize);
         let match_ = UnalignedDoubleMember::value_as_bits(&raw const (*entry).key) == number_bits;
-        if (*V8_FLAGS.p()).native_code_counters.to_bool() {
+        if V8_FLAGS.native_code_counters.to_bool() {
             let counters = Isolate::counters(isolate);
             StatsCounter::increment(Counters::number_string_cache_double_probes(counters), 1);
             if !match_ {
@@ -299,7 +310,9 @@ impl DoubleStringCache {
         }
         if match_ {
             let string =
-                cast::<TaggedSmiUnionString, Tagged<String>, String, Union<Smi, String>>((*entry).value.load_3());
+                cast::<TaggedUnion<Union<Smi, String>, TaggedObject>, Tagged<String>, String, Union<Smi, String>>(
+                    (*entry).value.load_3(),
+                );
             return Handle::from_handle::<String>(handle::<Tagged<String>, String>(string, isolate));
         }
         Handle::from_handle::<Undefined>(FactoryBase::<Factory>::undefined_value(factory as *mut FactoryBase<Factory>))
@@ -324,22 +337,22 @@ impl DoubleStringCache {
         {
             // Allocate full-size cache, recompute the entry and proceed with adding
             // the entry.
-            let full_size = bit_ceil::<u32>((*V8_FLAGS.p()).double_string_cache_size.value());
+            let full_size = bit_ceil::<u32>(V8_FLAGS.double_string_cache_size.value());
             let _cmp = cmp_lt_impl_i32_u32(Self::INITIAL_SIZE, full_size);
             rt::check!(_cmp, v8_fatal, c"kInitialSize < full_size");
-            let _cmp = cmp_le_impl_u32_2(full_size, Self::MAX_CAPACITY);
+            let _cmp = cmp_le_impl_i32_lhs::<u32>(full_size, Self::MAX_CAPACITY);
             rt::check!(_cmp, v8_fatal, c"full_size <= kMaxCapacity");
             cache = Self::make(isolate, full_size as i32);
-            Heap::set_double_string_cache_2(Isolate::heap(isolate), cache.deref());
+            Heap::set_double_string_cache_2(Isolate::heap_mut(isolate), cache.deref());
             entry_index = Self::get_entry_for(cache.arrow().arrow().arrow(), number_bits);
             entry = (Self::entries(cache.arrow().arrow().arrow()) as *mut DoubleStringCacheEntry)
                 .offset(entry_index.as_uint32() as isize);
         }
         UnalignedDoubleMember::set_value_as_bits(&raw mut (*entry).key, number_bits);
-        TaggedMemberSmiString::store_heap_object_ptr_2(
+        <TaggedMember<Union<Smi, String>>>::store_heap_object_ptr_2(
             &raw mut (*entry).value,
             cache.deref().deref() as *mut HeapObject,
-            TaggedSmiUnionString::from_tagged::<String>(string.deref()),
+            TaggedUnion::<Union<Smi, String>, TaggedObject>::from_tagged::<String>(string.deref()),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
     }
@@ -372,7 +385,9 @@ impl DoubleStringCache {
         let data = Self::begin(this) as *mut u32;
         relaxed_memset_tagged(
             data,
-            TaggedMaybeObject::from_tagged_smi(Self::EMPTY_SENTINEL),
+            TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_smi(
+                Self::EMPTY_SENTINEL,
+            ),
             Self::capacity(this) as usize * (size_of::<DoubleStringCacheEntry>() / TAGGED_SIZE as usize),
         );
     }

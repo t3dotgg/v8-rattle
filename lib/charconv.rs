@@ -12,7 +12,8 @@
 use crate::imports::__libcpp_verbose_abort;
 use crate::lib::bit::{__countl_zero, __countl_zero_u32};
 use crate::lib::system_error::{errc, errc_};
-use crate::lib::type_traits::{__to_unsigned_like, __to_unsigned_like_i32, integral_constant};
+use crate::lib::type_traits::{__to_unsigned_like, __to_unsigned_like_i32, false_type};
+use crate::third_party::libc__::src::src::string;
 #[cfg(feature = "tests")]
 use crate::test_::shared::copies::lib::charconv::{
     TraitsBaseU128, __to_chars_integral_u128, __to_chars_integral_u32, __to_chars_integral_usize,
@@ -21,6 +22,8 @@ use crate::test_::shared::copies::lib::charconv::{
 use crate::src::copies::lib::charconv;
 #[cfg(feature = "v8")]
 use crate::src::copies::lib::charconv::{__to_chars_itoa_false_type_u32, __to_chars_itoa_false_type_usize, to_chars_u8};
+#[cfg(feature = "v8")]
+use crate::src::profiler::output_stream_writer;
 
 pub type chars_format = i32;
 pub mod chars_format_ {
@@ -367,7 +370,7 @@ pub unsafe fn __to_chars_itoa_i32(
     mut __first: *mut i8,
     __last: *mut i8,
     __value: i32,
-    p4: integral_constant<bool>,
+    p4: false_type,
 ) -> __to_chars_result {
     let mut x: u32 = __to_unsigned_like_i32(__value);
     if __value < 0 && __first != __last {
@@ -376,7 +379,7 @@ pub unsafe fn __to_chars_itoa_i32(
         *v = b'-' as i8;
         x = __complement(x);
     }
-    __to_chars_itoa_false_type::<u32, 10, TraitsBaseU32>(__first, __last, x, rt::zeroed!(integral_constant<bool>))
+    __to_chars_itoa_false_type::<u32, 10, TraitsBaseU32>(__first, __last, x, rt::zeroed!(false_type))
 }
 
 #[inline]
@@ -384,7 +387,7 @@ pub unsafe fn __to_chars_itoa_isize(
     mut __first: *mut i8,
     __last: *mut i8,
     __value: isize,
-    p4: integral_constant<bool>,
+    p4: false_type,
 ) -> __to_chars_result {
     let mut x: usize = __to_unsigned_like(__value);
     if __value < 0 && __first != __last {
@@ -393,7 +396,7 @@ pub unsafe fn __to_chars_itoa_isize(
         *v = b'-' as i8;
         x = __complement_usize(x);
     }
-    __to_chars_itoa_false_type::<usize, 20, TraitsBaseUsize>(__first, __last, x, rt::zeroed!(integral_constant<bool>))
+    __to_chars_itoa_false_type::<usize, 20, TraitsBaseUsize>(__first, __last, x, rt::zeroed!(false_type))
 }
 
 #[inline]
@@ -401,7 +404,7 @@ pub unsafe fn __to_chars_itoa_false_type<_Tp: Copy, const N: isize, T: Copy>(
     __first: *mut i8,
     __last: *mut i8,
     __value: _Tp,
-    p4: integral_constant<bool>,
+    p4: false_type,
 ) -> __to_chars_result
 where
     T: Width<_Tp> + Convert<_Tp>,
@@ -414,40 +417,18 @@ where
     }
 }
 
-pub trait ToCharsItoa<_Tp>: Sized {
-    unsafe fn __to_chars_itoa(
-        __first: *mut i8,
-        __last: *mut i8,
-        __value: _Tp,
-        p4: integral_constant<bool>,
-    ) -> __to_chars_result;
+pub trait Width<_Tp>: Sized {
+    unsafe fn __width(__v: _Tp) -> i32;
+}
+
+pub trait Convert<_Tp>: Sized {
+    unsafe fn __convert(__p: *mut i8, __v: _Tp) -> *mut i8;
 }
 
 #[cfg(feature = "v8")]
-impl ToCharsItoa<u32> for *mut i8 {
-    #[inline(always)]
-    unsafe fn __to_chars_itoa(
-        __first: Self,
-        __last: Self,
-        __value: u32,
-        p4: integral_constant<bool>,
-    ) -> __to_chars_result {
-        __to_chars_itoa_false_type_u32(__first, __last, __value, p4)
-    }
-}
-
+rt::forward!(*mut i8 as ToCharsItoa<u32>: __to_chars_itoa(__first: Self, __last: Self, __value: u32, p4: false_type) -> __to_chars_result = __to_chars_itoa_false_type_u32);
 #[cfg(feature = "v8")]
-impl ToCharsItoa<usize> for *mut i8 {
-    #[inline(always)]
-    unsafe fn __to_chars_itoa(
-        __first: Self,
-        __last: Self,
-        __value: usize,
-        p4: integral_constant<bool>,
-    ) -> __to_chars_result {
-        __to_chars_itoa_false_type_usize(__first, __last, __value, p4)
-    }
-}
+rt::forward!(*mut i8 as ToCharsItoa<usize>: __to_chars_itoa(__first: Self, __last: Self, __value: usize, p4: false_type) -> __to_chars_result = __to_chars_itoa_false_type_usize);
 
 #[cfg(feature = "tests")]
 #[inline]
@@ -455,19 +436,14 @@ pub unsafe fn __to_chars_itoa_u128(
     __first: *mut i8,
     __last: *mut i8,
     __value: u128,
-    p4: integral_constant<bool>,
+    p4: false_type,
 ) -> __to_chars_result {
     // When the value fits in 64-bits use the 64-bit code path. This reduces
     // the number of expensive calculations on 128-bit values.
     //
     // NOTE the 128-bit code path requires this optimization.
     if __value <= usize::MAX as u128 {
-        return __to_chars_itoa_false_type_usize(
-            __first,
-            __last,
-            __value as usize,
-            rt::zeroed!(integral_constant<bool>),
-        );
+        return __to_chars_itoa_false_type_usize(__first, __last, __value as usize, rt::zeroed!(false_type));
     }
     let diff: isize = rt::ptr_diff(__last, __first);
     if 39 <= diff || TraitsBaseU128::__width(__value) as isize <= diff {
@@ -479,96 +455,45 @@ pub unsafe fn __to_chars_itoa_u128(
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct Integral2 {
+pub struct __integral_2 {
     pub _empty: u8,
 }
+
+#[cfg(feature = "tests")]
+rt::forward!(__integral_2 as ToChars<u128>: __to_chars(__first: *mut i8, __last: *mut i8, __value: u128) -> __to_chars_result = Self::__to_chars_u128);
+#[cfg(feature = "tests")]
+rt::forward!(__integral_2 as ToChars<u32>: __to_chars(__first: *mut i8, __last: *mut i8, __value: u32) -> __to_chars_result = Self::__to_chars_u32);
+#[cfg(feature = "tests")]
+rt::forward!(__integral_2 as ToChars<usize>: __to_chars(__first: *mut i8, __last: *mut i8, __value: usize) -> __to_chars_result = Self::__to_chars_usize);
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct __integral_8 {
+    pub _empty: u8,
+}
+
+#[cfg(feature = "tests")]
+rt::forward!(__integral_8 as ToChars<u128>: __to_chars(__first: *mut i8, __last: *mut i8, __value: u128) -> __to_chars_result = Self::__to_chars_u128);
+#[cfg(feature = "tests")]
+rt::forward!(__integral_8 as ToChars<u32>: __to_chars(__first: *mut i8, __last: *mut i8, __value: u32) -> __to_chars_result = Self::__to_chars_u32);
+#[cfg(feature = "tests")]
+rt::forward!(__integral_8 as ToChars<usize>: __to_chars(__first: *mut i8, __last: *mut i8, __value: usize) -> __to_chars_result = Self::__to_chars_usize);
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct __integral_16 {
+    pub _empty: u8,
+}
+
+#[cfg(feature = "tests")]
+rt::forward!(__integral_16 as ToChars<u128>: __to_chars(__first: *mut i8, __last: *mut i8, __value: u128) -> __to_chars_result = Self::__to_chars_u128);
+#[cfg(feature = "tests")]
+rt::forward!(__integral_16 as ToChars<u32>: __to_chars(__first: *mut i8, __last: *mut i8, __value: u32) -> __to_chars_result = Self::__to_chars_u32);
+#[cfg(feature = "tests")]
+rt::forward!(__integral_16 as ToChars<usize>: __to_chars(__first: *mut i8, __last: *mut i8, __value: usize) -> __to_chars_result = Self::__to_chars_usize);
 
 pub trait ToChars<_Tp>: Sized {
     unsafe fn __to_chars(__first: *mut i8, __last: *mut i8, __value: _Tp) -> __to_chars_result;
-}
-
-#[cfg(feature = "tests")]
-impl ToChars<u128> for Integral2 {
-    #[inline(always)]
-    unsafe fn __to_chars(__first: *mut i8, __last: *mut i8, __value: u128) -> __to_chars_result {
-        Integral2::__to_chars_u128(__first, __last, __value)
-    }
-}
-
-#[cfg(feature = "tests")]
-impl ToChars<u32> for Integral2 {
-    #[inline(always)]
-    unsafe fn __to_chars(__first: *mut i8, __last: *mut i8, __value: u32) -> __to_chars_result {
-        Integral2::__to_chars_u32(__first, __last, __value)
-    }
-}
-
-#[cfg(feature = "tests")]
-impl ToChars<usize> for Integral2 {
-    #[inline(always)]
-    unsafe fn __to_chars(__first: *mut i8, __last: *mut i8, __value: usize) -> __to_chars_result {
-        Integral2::__to_chars_usize(__first, __last, __value)
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Integral8 {
-    pub _empty: u8,
-}
-
-#[cfg(feature = "tests")]
-impl ToChars<u128> for Integral8 {
-    #[inline(always)]
-    unsafe fn __to_chars(__first: *mut i8, __last: *mut i8, __value: u128) -> __to_chars_result {
-        Integral8::__to_chars_u128(__first, __last, __value)
-    }
-}
-
-#[cfg(feature = "tests")]
-impl ToChars<u32> for Integral8 {
-    #[inline(always)]
-    unsafe fn __to_chars(__first: *mut i8, __last: *mut i8, __value: u32) -> __to_chars_result {
-        Integral8::__to_chars_u32(__first, __last, __value)
-    }
-}
-
-#[cfg(feature = "tests")]
-impl ToChars<usize> for Integral8 {
-    #[inline(always)]
-    unsafe fn __to_chars(__first: *mut i8, __last: *mut i8, __value: usize) -> __to_chars_result {
-        Integral8::__to_chars_usize(__first, __last, __value)
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Integral16 {
-    pub _empty: u8,
-}
-
-#[cfg(feature = "tests")]
-impl ToChars<u128> for Integral16 {
-    #[inline(always)]
-    unsafe fn __to_chars(__first: *mut i8, __last: *mut i8, __value: u128) -> __to_chars_result {
-        Integral16::__to_chars_u128(__first, __last, __value)
-    }
-}
-
-#[cfg(feature = "tests")]
-impl ToChars<u32> for Integral16 {
-    #[inline(always)]
-    unsafe fn __to_chars(__first: *mut i8, __last: *mut i8, __value: u32) -> __to_chars_result {
-        Integral16::__to_chars_u32(__first, __last, __value)
-    }
-}
-
-#[cfg(feature = "tests")]
-impl ToChars<usize> for Integral16 {
-    #[inline(always)]
-    unsafe fn __to_chars(__first: *mut i8, __last: *mut i8, __value: usize) -> __to_chars_result {
-        Integral16::__to_chars_usize(__first, __last, __value)
-    }
 }
 
 pub unsafe fn __to_chars_integral<_Tp: Copy, T: Copy>(
@@ -582,33 +507,12 @@ where
     <T as ToChars<_Tp>>::__to_chars(__first, __last, __value)
 }
 
-pub trait ToCharsIntegral<_Tp>: Sized {
-    unsafe fn __to_chars_integral(__first: *mut i8, __last: *mut i8, __value: _Tp, __base: i32) -> __to_chars_result;
-}
-
 #[cfg(feature = "tests")]
-impl ToCharsIntegral<u128> for *mut i8 {
-    #[inline(always)]
-    unsafe fn __to_chars_integral(__first: Self, __last: Self, __value: u128, __base: i32) -> __to_chars_result {
-        __to_chars_integral_u128(__first, __last, __value, __base)
-    }
-}
-
+rt::forward!(*mut i8 as ToCharsIntegral<u128>: __to_chars_integral(__first: Self, __last: Self, __value: u128, __base: i32) -> __to_chars_result = __to_chars_integral_u128);
 #[cfg(feature = "tests")]
-impl ToCharsIntegral<u32> for *mut i8 {
-    #[inline(always)]
-    unsafe fn __to_chars_integral(__first: Self, __last: Self, __value: u32, __base: i32) -> __to_chars_result {
-        __to_chars_integral_u32(__first, __last, __value, __base)
-    }
-}
-
+rt::forward!(*mut i8 as ToCharsIntegral<u32>: __to_chars_integral(__first: Self, __last: Self, __value: u32, __base: i32) -> __to_chars_result = __to_chars_integral_u32);
 #[cfg(feature = "tests")]
-impl ToCharsIntegral<usize> for *mut i8 {
-    #[inline(always)]
-    unsafe fn __to_chars_integral(__first: Self, __last: Self, __value: usize, __base: i32) -> __to_chars_result {
-        __to_chars_integral_usize(__first, __last, __value, __base)
-    }
-}
+rt::forward!(*mut i8 as ToCharsIntegral<usize>: __to_chars_integral(__first: Self, __last: Self, __value: usize, __base: i32) -> __to_chars_result = __to_chars_integral_usize);
 
 #[inline]
 pub unsafe fn __hex_to_upper(__c: i8) -> i8 {
@@ -624,8 +528,8 @@ pub unsafe fn __hex_to_upper(__c: i8) -> i8 {
     __c
 }
 
-pub trait ToChars_2<_Tp>: Sized {
-    unsafe fn to_chars(__first: *mut i8, __last: *mut i8, __value: _Tp) -> to_chars_result;
+pub trait ToCharsItoa<_Tp>: Sized {
+    unsafe fn __to_chars_itoa(__first: *mut i8, __last: *mut i8, __value: _Tp, p4: false_type) -> __to_chars_result;
 }
 
 #[inline]
@@ -634,12 +538,8 @@ pub unsafe fn to_chars_i32(__first: *mut i8, __last: *mut i8, __value: i32) -> t
         __first,
         __last,
         __value,
-        integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData },
+        false_type { _empty: 0, _of: std::marker::PhantomData },
     ))
-}
-
-pub trait ToChars_3<_Tp>: Sized {
-    unsafe fn to_chars(__first: *mut i8, __last: *mut i8, __value: _Tp) -> to_chars_result;
 }
 
 #[inline]
@@ -648,7 +548,7 @@ pub unsafe fn to_chars_i64(__first: *mut i8, __last: *mut i8, __value: i64) -> t
         __first,
         __last,
         __value as isize,
-        integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData },
+        false_type { _empty: 0, _of: std::marker::PhantomData },
     ))
 }
 
@@ -658,7 +558,7 @@ pub unsafe fn to_chars_isize(__first: *mut i8, __last: *mut i8, __value: isize) 
         __first,
         __last,
         __value,
-        integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData },
+        false_type { _empty: 0, _of: std::marker::PhantomData },
     ))
 }
 
@@ -675,7 +575,7 @@ where
         __first,
         __last,
         __value,
-        integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData },
+        false_type { _empty: 0, _of: std::marker::PhantomData },
     ))
 }
 
@@ -688,7 +588,7 @@ where
         __first,
         __last,
         __value,
-        integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData },
+        false_type { _empty: 0, _of: std::marker::PhantomData },
     ))
 }
 
@@ -698,90 +598,29 @@ pub unsafe fn to_chars_u64(__first: *mut i8, __last: *mut i8, __value: u64) -> t
         __first,
         __last,
         __value as usize,
-        integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData },
+        false_type { _empty: 0, _of: std::marker::PhantomData },
     ))
 }
 
-impl ToChars_2<i32> for *mut i8 {
-    #[inline(always)]
-    unsafe fn to_chars(__first: Self, __last: Self, __value: i32) -> to_chars_result {
-        to_chars_i32(__first, __last, __value)
-    }
-}
-
+rt::forward!(*mut i8 as string::ToChars<i32>: to_chars(__first: Self, __last: Self, __value: i32) -> to_chars_result = to_chars_i32);
 #[cfg(feature = "v8")]
-impl ToChars_3<i32> for *mut i8 {
-    #[inline(always)]
-    unsafe fn to_chars(__first: Self, __last: Self, __value: i32) -> to_chars_result {
-        charconv::to_chars_i32(__first, __last, __value)
-    }
-}
-
-impl ToChars_2<i64> for *mut i8 {
-    #[inline(always)]
-    unsafe fn to_chars(__first: Self, __last: Self, __value: i64) -> to_chars_result {
-        to_chars_i64(__first, __last, __value)
-    }
-}
-
-impl ToChars_2<isize> for *mut i8 {
-    #[inline(always)]
-    unsafe fn to_chars(__first: Self, __last: Self, __value: isize) -> to_chars_result {
-        to_chars_isize(__first, __last, __value)
-    }
-}
-
+rt::forward!(*mut i8 as output_stream_writer::ToChars<i32>: to_chars(__first: Self, __last: Self, __value: i32) -> to_chars_result = charconv::to_chars_i32);
+rt::forward!(*mut i8 as string::ToChars<i64>: to_chars(__first: Self, __last: Self, __value: i64) -> to_chars_result = to_chars_i64);
+rt::forward!(*mut i8 as string::ToChars<isize>: to_chars(__first: Self, __last: Self, __value: isize) -> to_chars_result = to_chars_isize);
 #[cfg(feature = "v8")]
-impl ToChars_3<isize> for *mut i8 {
-    #[inline(always)]
-    unsafe fn to_chars(__first: Self, __last: Self, __value: isize) -> to_chars_result {
-        charconv::to_chars_isize(__first, __last, __value)
-    }
-}
-
+rt::forward!(*mut i8 as output_stream_writer::ToChars<isize>: to_chars(__first: Self, __last: Self, __value: isize) -> to_chars_result = charconv::to_chars_isize);
 #[cfg(feature = "v8")]
-impl ToChars_3<u8> for *mut i8 {
-    #[inline(always)]
-    unsafe fn to_chars(__first: Self, __last: Self, __value: u8) -> to_chars_result {
-        to_chars_u8(__first, __last, __value)
-    }
-}
-
-impl ToChars_2<u32> for *mut i8 {
-    #[inline(always)]
-    unsafe fn to_chars(__first: Self, __last: Self, __value: u32) -> to_chars_result {
-        to_chars::<u32, 10, TraitsBaseU32>(__first, __last, __value)
-    }
-}
-
-impl ToChars_2<usize> for *mut i8 {
-    #[inline(always)]
-    unsafe fn to_chars(__first: Self, __last: Self, __value: usize) -> to_chars_result {
-        to_chars::<usize, 20, TraitsBaseUsize>(__first, __last, __value)
-    }
-}
-
+rt::forward!(*mut i8 as output_stream_writer::ToChars<u8>: to_chars(__first: Self, __last: Self, __value: u8) -> to_chars_result = to_chars_u8);
+rt::forward!(*mut i8 as string::ToChars<u32>: to_chars(__first: Self, __last: Self, __value: u32) -> to_chars_result = to_chars::<u32, 10, TraitsBaseU32>);
+rt::forward!(*mut i8 as string::ToChars<usize>: to_chars(__first: Self, __last: Self, __value: usize) -> to_chars_result = to_chars::<usize, 20, TraitsBaseUsize>);
 #[cfg(feature = "v8")]
-impl ToChars_3<u32> for *mut i8 {
-    #[inline(always)]
-    unsafe fn to_chars(__first: Self, __last: Self, __value: u32) -> to_chars_result {
-        to_chars_2::<u32>(__first, __last, __value)
-    }
-}
-
+rt::forward!(*mut i8 as output_stream_writer::ToChars<u32>: to_chars(__first: Self, __last: Self, __value: u32) -> to_chars_result = to_chars_2::<u32>);
 #[cfg(feature = "v8")]
-impl ToChars_3<usize> for *mut i8 {
-    #[inline(always)]
-    unsafe fn to_chars(__first: Self, __last: Self, __value: usize) -> to_chars_result {
-        to_chars_2::<usize>(__first, __last, __value)
-    }
-}
+rt::forward!(*mut i8 as output_stream_writer::ToChars<usize>: to_chars(__first: Self, __last: Self, __value: usize) -> to_chars_result = to_chars_2::<usize>);
+rt::forward!(*mut i8 as string::ToChars<u64>: to_chars(__first: Self, __last: Self, __value: u64) -> to_chars_result = to_chars_u64);
 
-impl ToChars_2<u64> for *mut i8 {
-    #[inline(always)]
-    unsafe fn to_chars(__first: Self, __last: Self, __value: u64) -> to_chars_result {
-        to_chars_u64(__first, __last, __value)
-    }
+pub trait ToCharsIntegral<_Tp>: Sized {
+    unsafe fn __to_chars_integral(__first: *mut i8, __last: *mut i8, __value: _Tp, __base: i32) -> __to_chars_result;
 }
 
 #[inline]
@@ -848,23 +687,12 @@ impl TraitsBaseU32 {
     pub unsafe fn __convert(__p: *mut i8, __v: u32) -> *mut i8 { __base_10_u32(__p, __v) }
 }
 
-pub trait Width<_Tp>: Sized {
-    unsafe fn __width(__v: _Tp) -> i32;
-}
-
 impl Width<u32> for TraitsBaseU32 {
     #[inline(always)]
     unsafe fn __width(__v: u32) -> i32 { TraitsBaseU32::__width(__v) }
 }
 
-pub trait Convert<_Tp>: Sized {
-    unsafe fn __convert(__p: *mut i8, __v: _Tp) -> *mut i8;
-}
-
-impl Convert<u32> for TraitsBaseU32 {
-    #[inline(always)]
-    unsafe fn __convert(__p: *mut i8, __v: u32) -> *mut i8 { TraitsBaseU32::__convert(__p, __v) }
-}
+rt::forward!(TraitsBaseU32 as Convert<u32>: __convert(__p: *mut i8, __v: u32) -> *mut i8 = Self::__convert);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -893,10 +721,7 @@ impl Width<usize> for TraitsBaseUsize {
     unsafe fn __width(__v: usize) -> i32 { TraitsBaseUsize::__width(__v) }
 }
 
-impl Convert<usize> for TraitsBaseUsize {
-    #[inline(always)]
-    unsafe fn __convert(__p: *mut i8, __v: usize) -> *mut i8 { TraitsBaseUsize::__convert(__p, __v) }
-}
+rt::forward!(TraitsBaseUsize as Convert<usize>: __convert(__p: *mut i8, __v: usize) -> *mut i8 = Self::__convert);
 
 #[inline]
 pub unsafe fn __complement(__x: u32) -> u32 { (!__x).wrapping_add(1) }

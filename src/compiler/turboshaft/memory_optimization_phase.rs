@@ -4,12 +4,14 @@
 //
 // From src/compiler/turboshaft/memory-optimization-phase.cc, src/compiler/turboshaft/memory-optimization-phase.h
 
-use crate::lib::string::CharTraitsI8;
-use crate::lib::string_view::basic_string_view;
+use crate::lib::string_view::string_view;
 use crate::src::compiler::js_heap_broker::UnparkedScopeIfNeeded;
-use crate::src::compiler::turboshaft::block_instrumentation_phase::{PhaseName, Run, SynchronizationPointName};
+use crate::src::compiler::turboshaft::assembler::AssemblerIfElseCascadeToSwitchReducer;
 use crate::src::compiler::turboshaft::copying_phase::CopyingPhaseValueNumberingReducer;
+use crate::src::compiler::turboshaft::if_else_cascade_to_switch_reducer::IfElseCascadeToSwitchReducer;
+use crate::src::compiler::turboshaft::late_escape_analysis_reducer::LateEscapeAnalysisReducerGraphEmitter;
 use crate::src::compiler::turboshaft::phase::PipelineData;
+use crate::src::compiler::turboshaft::pipelines::{PhaseName, Run, SynchronizationPointName};
 use crate::src::flags::flags::FlagValues;
 use crate::src::zone::zone::Zone;
 
@@ -24,26 +26,11 @@ impl MemoryOptimizationPhase {
     pub unsafe fn phase_name() -> *const i8 { c"V8.TFTurboshaftMemoryOptimization".as_ptr() }
 
     #[inline]
-    pub unsafe fn synchronization_point_name() -> basic_string_view<i8, CharTraitsI8> {
-        basic_string_view::<i8, CharTraitsI8> {
-            __data: c"TurboshaftMemoryOptimization".as_ptr(),
-            __size: 28,
-            _of: std::marker::PhantomData,
-        }
-    }
+    pub unsafe fn synchronization_point_name() -> string_view { string_view::of(c"TurboshaftMemoryOptimization") }
 }
 
-impl PhaseName for MemoryOptimizationPhase {
-    #[inline(always)]
-    unsafe fn phase_name() -> *const i8 { MemoryOptimizationPhase::phase_name() }
-}
-
-impl SynchronizationPointName for MemoryOptimizationPhase {
-    #[inline(always)]
-    unsafe fn synchronization_point_name() -> basic_string_view<i8, CharTraitsI8> {
-        MemoryOptimizationPhase::synchronization_point_name()
-    }
-}
+rt::forward!(MemoryOptimizationPhase as PhaseName: phase_name() -> *const i8 = Self::phase_name);
+rt::forward!(MemoryOptimizationPhase as SynchronizationPointName: synchronization_point_name() -> string_view = Self::synchronization_point_name);
 
 impl MemoryOptimizationPhase {
     pub unsafe fn run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) {
@@ -53,13 +40,14 @@ impl MemoryOptimizationPhase {
                 FlagValues::TURBOSHAFT_TRACE_REDUCTION.to_bool()
             )
         );
-        CopyingPhaseValueNumberingReducer::run_if_else_cascade_to_switch_reducer(data, temp_zone);
+        CopyingPhaseValueNumberingReducer::run::<
+            AssemblerIfElseCascadeToSwitchReducer,
+            IfElseCascadeToSwitchReducer,
+            LateEscapeAnalysisReducerGraphEmitter,
+            (),
+            (),
+        >(data, temp_zone);
     }
 }
 
-impl Run for MemoryOptimizationPhase {
-    #[inline(always)]
-    unsafe fn run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) {
-        MemoryOptimizationPhase::run(this, data, temp_zone)
-    }
-}
+rt::forward!(MemoryOptimizationPhase as Run: run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) = Self::run);

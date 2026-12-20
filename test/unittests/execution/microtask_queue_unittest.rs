@@ -4,7 +4,6 @@
 //
 // From test/unittests/execution/microtask-queue-unittest.cc
 
-use crate::experimental::redline::commands::roundtrip_command::Call;
 use crate::include::{v8_isolate, v8_microtask_queue, v8_object};
 use crate::include::cppgc::internal::pointer_policies::StrongPersistentPolicy;
 use crate::include::cppgc::persistent::BasicPersistent;
@@ -12,6 +11,7 @@ use crate::include::v8_context::{Context, ContextScope, ExtensionConfiguration};
 use crate::include::v8_data::Data;
 use crate::include::v8_external::{EXTERNAL_POINTER_TYPE_TAG_DEFAULT, External};
 use crate::include::v8_handle_base::IndirectHandleBase;
+use crate::include::v8_internal::{MICROTASK_CALLBACK_DATA_TAG, MICROTASK_CALLBACK_TAG};
 use crate::include::v8_local_handle::{Local, MaybeLocal};
 use crate::include::v8_maybe::Maybe;
 use crate::include::v8_microtask::MicrotasksPolicy;
@@ -24,14 +24,15 @@ use crate::include::v8_source_location::SourceLocation;
 use crate::include::v8_template::ObjectTemplate;
 use crate::include::v8_value::Value;
 use crate::lib::algorithm::{__unwrap_iter_impl, sort};
-use crate::lib::functional::{Construct_6, __policy_func, __policy_storage, function_6};
+use crate::lib::functional::{ConstructFuzzOneClosure, __policy_func, __policy_storage, function_6};
 use crate::lib::iterator::__wrap_iter;
-use crate::lib::memory::{UniquePtrFnFunction, allocator};
+use crate::lib::memory::{allocator, default_delete, unique_ptr};
 use crate::lib::source_location::source_location;
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::basic_string_view;
-use crate::lib::tuple::{TupleGtestMicrotaskQueueTestEvalGenerateNameClosure, make_tuple};
-use crate::lib::vector::VectorObjectTaggedAllocator;
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
+use crate::lib::tuple::make_tuple_2;
+use crate::lib::type_traits::Call_2;
+use crate::lib::vector::vector;
 use crate::src::api::api::Utils;
 use crate::src::base::logging::{check, check_not_null, check_null};
 use crate::src::common::globals::AllocationType;
@@ -57,25 +58,25 @@ use crate::src::objects::objects::Object;
 use crate::src::objects::oddball::Undefined;
 use crate::src::objects::oddball_predicates::{is_false_object, is_true_object};
 use crate::src::objects::promise::{PromiseFulfillReactionJobTask, PromiseReactionJobTask, PromiseRejectReactionJobTask};
-use crate::src::objects::slots::{FullObjectSlot, SlotBaseFullObjectSlot};
-use crate::src::objects::tagged::{ReadOnly, Tagged, TaggedObject, TaggedUndefinedReadOnly};
-use crate::src::objects::union::UnionHeapNumberBigInt;
+use crate::src::objects::slots::{FullObjectSlot, SlotBase};
+use crate::src::objects::tagged::{ReadOnly, Tagged, TaggedObject, TaggedReadOnly};
+use crate::src::objects::union::JSAny;
 use crate::src::objects::visitors::{Root, RootVisitor, SyncTag};
 use crate::src::roots::roots::ReadOnlyRoots;
 use crate::src::sandbox::isolate::IsolateForPointerCompression;
 use crate::test_::unittests::copies::lib::source_location::{
     SOURCE_LOCATION_IMPL_240_VALUE, SOURCE_LOCATION_IMPL_514_VALUE, SOURCE_LOCATION_IMPL_62_VALUE,
 };
+use crate::test_::unittests::copies::lib::tuple::TupleMicrotaskQueueTestConfig;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::{
     cmp_helper_gt_isize_isize, cmp_helper_lt_isize_i32, cmp_helper_lt_isize_isize,
 };
 use crate::test_::unittests::test_utils::{
-    WithContextMixinVtable, WithInternalIsolateMixin,
-    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters, WithIsolateScopeMixinVtable,
+    CountersMode, TestWithIsolate, TestWithPlatform, WithContextMixin, WithInternalIsolateMixin, WithIsolateMixin,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EqHelper, Test, TestSetupShouldBeSpelledSetUp, UnitTest, WithParamInterface, WithParamInterface_2,
-    cmp_helper_ne_ptr_ptr,
+    AssertHelper, EqHelper, Test, TestSetupShouldBeSpelledSetUp, UnitTest, WithParamInterface,
+    WithParamInterfaceVtable, cmp_helper_ne_ptr_ptr,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
     AssertionResult, AssertionResultExpectation,
@@ -84,11 +85,11 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_messa
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_param_test::values_4;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, always_false,
+    CodeLocation, FlatTuple4, always_false,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_param_util::{
-    ParamGenerator, ParameterizedTestSuiteInfoVtable, ParameterizedTestSuiteRegistry, TestMetaFactoryBase,
-    TestMetaFactoryVtable, TestParamInfo, ValueArray_3, test_not_empty,
+    ParamGenerator, ParameterizedTestSuiteInfo, ParameterizedTestSuiteRegistry, TestMetaFactory, TestMetaFactoryBase,
+    TestParamInfo, ValueArray, test_not_empty,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::get_bool_assertion_failure_message;
 use rt::offset_of;
@@ -98,19 +99,13 @@ pub unsafe fn get_raw(ptr: *const BasicPersistent<MicrotaskQueue, StrongPersiste
 }
 
 pub unsafe fn run_std_function(data: *mut rt::c_void) {
-    rt::scoped!(UniquePtrFnFunction, f = UniquePtrFnFunction::with_p(data as *mut function_6));
+    rt::scoped!(unique_ptr<function_6, default_delete<function_6>>, f = unique_ptr::<function_6, default_delete<function_6>>::with_p(data as *mut function_6));
     function_6::call(f.deref());
 }
 
 pub unsafe fn run_std_function_with_data(data: Local<Data>) {
     let ext = data.as_external();
-    rt::scoped!(
-        UniquePtrFnFunction,
-        f = UniquePtrFnFunction::with_p(External::value(
-            Local::<External>::arrow(&raw const ext),
-            EXTERNAL_POINTER_TYPE_TAG_DEFAULT
-        ) as *mut function_6)
-    );
+    rt::scoped!(unique_ptr<function_6, default_delete<function_6>>, f = unique_ptr::<function_6, default_delete<function_6>>::with_p(External::value(Local::<External>::arrow(&raw const ext), EXTERNAL_POINTER_TYPE_TAG_DEFAULT) as *mut function_6));
     function_6::call(f.deref());
 }
 
@@ -119,28 +114,19 @@ pub unsafe fn run_std_function_with_data_plain(p0: usize) { run_std_function_wit
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WithFinalizationRegistryMixin {
-    pub base: WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+    pub base: TestWithIsolate,
 }
 
 impl WithFinalizationRegistryMixin {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::construct(
-            this as *mut WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const WITH_FINALIZATION_REGISTRY_MIXIN_VTABLE.0.0.slots as *const rt::Table;
+        TestWithIsolate::construct_test_with_platform_with_isolate_mixin_no_counters(this as *mut TestWithIsolate);
+        *(this as *mut *const rt::Table) = rt::table!(WITH_FINALIZATION_REGISTRY_MIXIN_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::destroy(
-            this as *mut WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        );
+        TestWithIsolate::destroy_test_with_platform_with_isolate_mixin_no_counters(this as *mut TestWithIsolate);
     }
 
     #[inline]
@@ -196,7 +182,7 @@ pub static WITH_FINALIZATION_REGISTRY_MIXIN_VTABLE: rt::Const<(rt::VTable<WithFi
 pub static SAVE_FLAGS: rt::Global<*mut SaveFlags> = rt::Global::new(std::ptr::null_mut::<SaveFlags>());
 
 pub unsafe fn dummy_promise_hook_plain(p0: i32, p1: usize, p2: usize) {
-    dummy_promise_hook(PromiseHookType::promise_hook_type(p0), rt::same_bytes(p1), rt::same_bytes(p2))
+    dummy_promise_hook(PromiseHookType::from_raw(p0), rt::same_bytes(p1), rt::same_bytes(p2))
 }
 
 pub unsafe fn dummy_promise_hook(type_: PromiseHookType, promise: Local<Promise>, parent: Local<Value>) {}
@@ -211,21 +197,22 @@ pub struct MicrotaskQueueTestConfig {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MicrotaskQueueTest {
-    pub base_with_internal_isolate_mixin:
-        WithInternalIsolateMixin<WithContextMixinVtable<WithFinalizationRegistryMixin>>,
-    pub base_with_param_interface: WithParamInterface_2<MicrotaskQueueTestConfig>,
+    pub base_with_internal_isolate_mixin: WithInternalIsolateMixin<WithContextMixin<WithFinalizationRegistryMixin>>,
+    pub base_with_param_interface: WithParamInterface<MicrotaskQueueTestConfig>,
     pub microtask_queue: BasicPersistent<MicrotaskQueue, StrongPersistentPolicy>,
 }
 
 impl MicrotaskQueueTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithInternalIsolateMixin::<WithContextMixinVtable<WithFinalizationRegistryMixin>>::construct(
-            this as *mut WithInternalIsolateMixin<WithContextMixinVtable<WithFinalizationRegistryMixin>>,
-        );
-        (*this).base_with_param_interface = WithParamInterface_2::<MicrotaskQueueTestConfig>::new();
-        *(this as *mut *const rt::Table) = &raw const MICROTASK_QUEUE_TEST_VTABLE.0.0.slots as *const rt::Table;
-        (*this).base_with_param_interface.vptr = &raw const MICROTASK_QUEUE_TEST_VTABLE.0.1.slots as *const rt::Table;
+        WithInternalIsolateMixin::<WithContextMixin<WithFinalizationRegistryMixin>>::construct_test_with_isolate_with_finalization_registry_mixin(this as *mut WithInternalIsolateMixin<WithContextMixin<WithFinalizationRegistryMixin>>);
+        *rt::base_after::<
+            WithInternalIsolateMixin<WithContextMixin<WithFinalizationRegistryMixin>>,
+            _,
+            WithParamInterface<MicrotaskQueueTestConfig>,
+        >(this) = WithParamInterface::<MicrotaskQueueTestConfig>::new();
+        *(this as *mut *const rt::Table) = rt::table!(MICROTASK_QUEUE_TEST_VTABLE);
+        (*this).base_with_param_interface.vptr = rt::table!(MICROTASK_QUEUE_TEST_VTABLE, 1);
         (*this).microtask_queue =
             BasicPersistent::<MicrotaskQueue, StrongPersistentPolicy>::new(SourceLocation::current(source_location {
                 __ptr: SOURCE_LOCATION_IMPL_514_VALUE.p(),
@@ -234,13 +221,15 @@ impl MicrotaskQueueTest {
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        *(this as *mut *const rt::Table) = &raw const MICROTASK_QUEUE_TEST_VTABLE.0.0.slots as *const rt::Table;
-        (*this).base_with_param_interface.vptr = &raw const MICROTASK_QUEUE_TEST_VTABLE.0.1.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(MICROTASK_QUEUE_TEST_VTABLE);
+        (*this).base_with_param_interface.vptr = rt::table!(MICROTASK_QUEUE_TEST_VTABLE, 1);
         BasicPersistent::<MicrotaskQueue, StrongPersistentPolicy>::destroy(&raw mut (*this).microtask_queue);
-        WithParamInterface_2::<MicrotaskQueueTestConfig>::destroy(&raw mut (*this).base_with_param_interface);
-        WithInternalIsolateMixin::<WithContextMixinVtable<WithFinalizationRegistryMixin>>::destroy(
-            this as *mut WithInternalIsolateMixin<WithContextMixinVtable<WithFinalizationRegistryMixin>>,
-        );
+        WithParamInterface::<MicrotaskQueueTestConfig>::destroy(rt::base_after::<
+            WithInternalIsolateMixin<WithContextMixin<WithFinalizationRegistryMixin>>,
+            _,
+            _,
+        >(this));
+        WithInternalIsolateMixin::<WithContextMixin<WithFinalizationRegistryMixin>>::destroy_test_with_isolate_with_finalization_registry_mixin(this as *mut WithInternalIsolateMixin<WithContextMixin<WithFinalizationRegistryMixin>>);
     }
 
     #[inline]
@@ -250,11 +239,11 @@ impl MicrotaskQueueTest {
     ) -> DirectHandle<Microtask> {
         let closure = rt::operator_new(size_of::<function_6>()) as *mut function_6;
         function_6::construct::<MicrotaskQueueTestVisitRootTestTestBodyClosure>(closure, *f);
-        let runner = DirectHandle::<Foreign>::from_handle(Factory::new_foreign::<83>(
-            WithInternalIsolateMixin::<WithContextMixinVtable<WithFinalizationRegistryMixin>>::factory(
-                this as *const WithInternalIsolateMixin<WithContextMixinVtable<WithFinalizationRegistryMixin>>,
+        let runner = DirectHandle::<Foreign>::from_handle(Factory::new_foreign::<{ MICROTASK_CALLBACK_TAG }>(
+            WithInternalIsolateMixin::<WithContextMixin<WithFinalizationRegistryMixin>>::factory(
+                this as *const WithInternalIsolateMixin<WithContextMixin<WithFinalizationRegistryMixin>>,
             ),
-            if (*WithParamInterface_2::<MicrotaskQueueTestConfig>::get_param()).callback_v8_data {
+            if (*WithParamInterface::<MicrotaskQueueTestConfig>::get_param()).callback_v8_data {
                 rt::fn_address(run_std_function_with_data_plain as unsafe fn(usize))
             } else {
                 rt::fn_address(run_std_function as unsafe fn(*mut rt::c_void))
@@ -262,27 +251,27 @@ impl MicrotaskQueueTest {
             AllocationType::Young,
         ));
         let data: DirectHandle<Object> =
-            if (*WithParamInterface_2::<MicrotaskQueueTestConfig>::get_param()).callback_v8_data {
+            if (*WithParamInterface::<MicrotaskQueueTestConfig>::get_param()).callback_v8_data {
                 let ext_data = External::make(
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-                        this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                    WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                        this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
                     ),
                     closure as *mut rt::c_void,
                     EXTERNAL_POINTER_TYPE_TAG_DEFAULT,
                 );
                 Utils::open_direct_handle_external(Local::<External>::deref(&raw const ext_data))
             } else {
-                DirectHandle::<Object>::from_handle_foreign(Factory::new_foreign::<84>(
-                    WithInternalIsolateMixin::<WithContextMixinVtable<WithFinalizationRegistryMixin>>::factory(
-                        this as *const WithInternalIsolateMixin<WithContextMixinVtable<WithFinalizationRegistryMixin>>,
+                DirectHandle::<Object>::from_handle_foreign(Factory::new_foreign::<{ MICROTASK_CALLBACK_DATA_TAG }>(
+                    WithInternalIsolateMixin::<WithContextMixin<WithFinalizationRegistryMixin>>::factory(
+                        this as *const WithInternalIsolateMixin<WithContextMixin<WithFinalizationRegistryMixin>>,
                     ),
                     closure as usize,
                     AllocationType::Young,
                 ))
             };
         DirectHandle::<Microtask>::from_direct_handle_callback_task(Factory::new_callback_task(
-            WithInternalIsolateMixin::<WithContextMixinVtable<WithFinalizationRegistryMixin>>::factory(
-                this as *const WithInternalIsolateMixin<WithContextMixinVtable<WithFinalizationRegistryMixin>>,
+            WithInternalIsolateMixin::<WithContextMixin<WithFinalizationRegistryMixin>>::factory(
+                this as *const WithInternalIsolateMixin<WithContextMixin<WithFinalizationRegistryMixin>>,
             ),
             runner,
             data,
@@ -292,22 +281,22 @@ impl MicrotaskQueueTest {
     #[inline]
     pub unsafe fn enqueue<F: Copy>(this: *mut Self, f: *mut F)
     where
-        __policy_func<unsafe fn(*const __policy_storage)>: Construct_6<F>,
+        __policy_func<unsafe fn(*const __policy_storage)>: ConstructFuzzOneClosure<F>,
     {
         let closure = rt::operator_new(size_of::<function_6>()) as *mut function_6;
         function_6::construct::<F>(closure, *f);
-        if (*WithParamInterface_2::<MicrotaskQueueTestConfig>::get_param()).callback_v8_data {
+        if (*WithParamInterface::<MicrotaskQueueTestConfig>::get_param()).callback_v8_data {
             let data = External::make(
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-                    this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                    this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
                 ),
                 closure as *mut rt::c_void,
                 EXTERNAL_POINTER_TYPE_TAG_DEFAULT,
             );
             MicrotaskQueue::enqueue_microtask_isolate_fn_data(
                 Self::microtask_queue(this),
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-                    this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                    this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
                 ),
                 Some(run_std_function_with_data_plain),
                 Local::<Data>::from_local_external(data),
@@ -315,8 +304,8 @@ impl MicrotaskQueueTest {
         } else {
             MicrotaskQueue::enqueue_microtask_isolate_fn(
                 Self::microtask_queue(this),
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-                    this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                    this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
                 ),
                 Some(run_std_function),
                 closure as *mut rt::c_void,
@@ -327,11 +316,9 @@ impl MicrotaskQueueTest {
     #[inline]
     pub unsafe fn name_from_chars<const N: usize>(this: *mut Self, chars: *const [i8; N]) -> DirectHandle<Name> {
         DirectHandle::<Name>::from_handle_string(Factory::new_string_from_static_chars::<N>(
-            Isolate::factory(
-                WithInternalIsolateMixin::<WithContextMixinVtable<WithFinalizationRegistryMixin>>::isolate(
-                    this as *const WithInternalIsolateMixin<WithContextMixinVtable<WithFinalizationRegistryMixin>>,
-                ),
-            ),
+            Isolate::factory(WithInternalIsolateMixin::<WithContextMixin<WithFinalizationRegistryMixin>>::isolate(
+                this as *const WithInternalIsolateMixin<WithContextMixin<WithFinalizationRegistryMixin>>,
+            )),
             chars,
             AllocationType::Young,
         ))
@@ -341,32 +328,30 @@ impl MicrotaskQueueTest {
     pub unsafe fn set_up(this: *mut Self) {
         BasicPersistent::<MicrotaskQueue, StrongPersistentPolicy>::assign_2(
             &raw mut (*this).microtask_queue,
-            MicrotaskQueue::make(
-                WithInternalIsolateMixin::<WithContextMixinVtable<WithFinalizationRegistryMixin>>::isolate(
-                    this as *const WithInternalIsolateMixin<WithContextMixinVtable<WithFinalizationRegistryMixin>>,
-                ),
-            ),
+            MicrotaskQueue::make(WithInternalIsolateMixin::<WithContextMixin<WithFinalizationRegistryMixin>>::isolate(
+                this as *const WithInternalIsolateMixin<WithContextMixin<WithFinalizationRegistryMixin>>,
+            )),
         );
         NativeContext::set_microtask_queue(
-            WithInternalIsolateMixin::<WithContextMixinVtable<WithFinalizationRegistryMixin>>::native_context(
-                this as *const WithInternalIsolateMixin<WithContextMixinVtable<WithFinalizationRegistryMixin>>,
+            WithInternalIsolateMixin::<WithContextMixin<WithFinalizationRegistryMixin>>::native_context(
+                this as *const WithInternalIsolateMixin<WithContextMixin<WithFinalizationRegistryMixin>>,
             )
             .arrow()
             .arrow()
             .arrow(),
             IsolateForPointerCompression::new(WithInternalIsolateMixin::<
-                WithContextMixinVtable<WithFinalizationRegistryMixin>,
+                WithContextMixin<WithFinalizationRegistryMixin>,
             >::isolate(
-                this as *const WithInternalIsolateMixin<WithContextMixinVtable<WithFinalizationRegistryMixin>>,
+                this as *const WithInternalIsolateMixin<WithContextMixin<WithFinalizationRegistryMixin>>,
             )),
             Self::microtask_queue(this),
         );
-        if (*WithParamInterface_2::<MicrotaskQueueTestConfig>::get_param()).runtime_promise_hook {
+        if (*WithParamInterface::<MicrotaskQueueTestConfig>::get_param()).runtime_promise_hook {
             // Use a PromiseHook to switch the implementation to resolve_promise
             // runtime, instead of resolve_promise builtin.
             v8_isolate::Isolate::set_promise_hook(
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-                    this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                    this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
                 ),
                 Some(dummy_promise_hook_plain),
             );
@@ -378,13 +363,13 @@ impl MicrotaskQueueTest {
         if !Self::microtask_queue(this).is_null() {
             MicrotaskQueue::run_microtasks(
                 Self::microtask_queue(this),
-                WithInternalIsolateMixin::<WithContextMixinVtable<WithFinalizationRegistryMixin>>::isolate(
-                    this as *const WithInternalIsolateMixin<WithContextMixinVtable<WithFinalizationRegistryMixin>>,
+                WithInternalIsolateMixin::<WithContextMixin<WithFinalizationRegistryMixin>>::isolate(
+                    this as *const WithInternalIsolateMixin<WithContextMixin<WithFinalizationRegistryMixin>>,
                 ),
             );
             Context::detach_global(Local::<Context>::arrow(
-                &WithContextMixinVtable::<WithFinalizationRegistryMixin>::context(
-                    this as *const WithContextMixinVtable<WithFinalizationRegistryMixin>,
+                &WithContextMixin::<WithFinalizationRegistryMixin>::context(
+                    this as *const WithContextMixin<WithFinalizationRegistryMixin>,
                 ),
             ));
         }
@@ -409,7 +394,7 @@ pub struct MicrotaskQueueTestVtable {
 
 pub static MICROTASK_QUEUE_TEST_VTABLE: rt::Const<(
     rt::VTable<MicrotaskQueueTestVtable>,
-    rt::VTable<WithParamInterface<MicrotaskQueueTestConfig>>,
+    rt::VTable<WithParamInterfaceVtable<MicrotaskQueueTestConfig>>,
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
@@ -429,7 +414,7 @@ pub static MICROTASK_QUEUE_TEST_VTABLE: rt::Const<(
     rt::VTable {
         offset_to_top: -(offset_of!(MicrotaskQueueTest, base_with_param_interface) as isize),
         type_info: std::ptr::null(),
-        slots: WithParamInterface::<MicrotaskQueueTestConfig> {
+        slots: WithParamInterfaceVtable::<MicrotaskQueueTestConfig> {
             destroy: |p0| unsafe {
                 MicrotaskQueueTest::destroy(
                     (p0 as *mut u8).sub(offset_of!(MicrotaskQueueTest, base_with_param_interface))
@@ -454,21 +439,22 @@ pub static MICROTASK_QUEUE_TEST_VTABLE: rt::Const<(
 #[derive(Clone, Copy)]
 pub struct RecordingVisitor {
     pub base: RootVisitor,
-    pub visited: VectorObjectTaggedAllocator,
+    pub visited: vector<TaggedObject, allocator<TaggedObject>>,
 }
 
 impl RecordingVisitor {
     #[inline]
     pub unsafe fn new() -> Self {
-        let mut this = Self { base: RootVisitor::new(), visited: VectorObjectTaggedAllocator::new() };
-        this.base.vptr = &raw const RECORDING_VISITOR_VTABLE.0.0.slots as *const rt::Table;
+        let mut this =
+            Self { base: RootVisitor::new(), visited: vector::<TaggedObject, allocator<TaggedObject>>::new() };
+        this.base.vptr = rt::table!(RECORDING_VISITOR_VTABLE);
         this
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.vptr = &raw const RECORDING_VISITOR_VTABLE.0.0.slots as *const rt::Table;
-        VectorObjectTaggedAllocator::destroy(&raw mut (*this).visited);
+        (*this).base.vptr = rt::table!(RECORDING_VISITOR_VTABLE);
+        vector::<TaggedObject, allocator<TaggedObject>>::destroy(&raw mut (*this).visited);
         RootVisitor::destroy(this as *mut RootVisitor);
     }
 
@@ -482,13 +468,15 @@ impl RecordingVisitor {
     ) {
         let mut current = start;
         while current.base.ne(end.base) {
-            VectorObjectTaggedAllocator::push_back_move_move(&raw mut (*this).visited, current.deref());
-            SlotBaseFullObjectSlot::inc_2(&raw mut current.base);
+            vector::<TaggedObject, allocator<TaggedObject>>::push_back_move(&raw mut (*this).visited, current.deref());
+            SlotBase::<FullObjectSlot, usize, 8>::inc(&raw mut current.base);
         }
     }
 
     #[inline]
-    pub unsafe fn visited(this: *const Self) -> *const VectorObjectTaggedAllocator { &raw const (*this).visited }
+    pub unsafe fn visited(this: *const Self) -> *const vector<TaggedObject, allocator<TaggedObject>> {
+        &raw const (*this).visited
+    }
 }
 
 #[repr(C)]
@@ -519,15 +507,15 @@ pub static RECORDING_VISITOR_VTABLE: rt::Const<(rt::VTable<RecordingVisitorVtabl
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         visit_root_pointers: |p0, p1, p2, p3, p4| unsafe {
-            RecordingVisitor::visit_root_pointers(p0, Root::root(p1), p2, rt::same_bytes(p3), rt::same_bytes(p4))
+            RecordingVisitor::visit_root_pointers(p0, Root::from_raw(p1), p2, rt::same_bytes(p3), rt::same_bytes(p4))
         },
         visit_root_pointer: |p0, p1, p2, p3| unsafe {
-            RootVisitor::visit_root_pointer(p0 as *mut RootVisitor, Root::root(p1), p2, rt::same_bytes(p3))
+            RootVisitor::visit_root_pointer(p0 as *mut RootVisitor, Root::from_raw(p1), p2, rt::same_bytes(p3))
         },
         visit_compressed_root_pointers: |p0, p1, p2, p3, p4| unsafe {
             RootVisitor::visit_compressed_root_pointers(
                 p0 as *mut RootVisitor,
-                Root::root(p1),
+                Root::from_raw(p1),
                 p2,
                 rt::same_bytes(p3),
                 rt::same_bytes(p4),
@@ -536,7 +524,7 @@ pub static RECORDING_VISITOR_VTABLE: rt::Const<(rt::VTable<RecordingVisitorVtabl
         visit_running_code: |p0, p1, p2| unsafe {
             RootVisitor::visit_running_code(p0 as *mut RootVisitor, rt::same_bytes(p1), rt::same_bytes(p2))
         },
-        synchronize: |p0, p1| unsafe { RootVisitor::synchronize(p0 as *mut RootVisitor, SyncTag::sync_tag(p1)) },
+        synchronize: |p0, p1| unsafe { RootVisitor::synchronize(p0 as *mut RootVisitor, SyncTag::from_raw(p1)) },
         collector: |p0| unsafe { RootVisitor::collector(p0 as *const RootVisitor) as i32 },
     },
 },));
@@ -672,8 +660,8 @@ impl MicrotaskQueueTestEnqueueAndRunTest {
                 &1,
                 &MicrotaskQueue::run_microtasks(
                     MicrotaskQueueTest::microtask_queue(this as *const MicrotaskQueueTest),
-                    WithInternalIsolateMixin::<WithContextMixinVtable<WithFinalizationRegistryMixin>>::isolate(
-                        this as *const WithInternalIsolateMixin<WithContextMixinVtable<WithFinalizationRegistryMixin>>,
+                    WithInternalIsolateMixin::<WithContextMixin<WithFinalizationRegistryMixin>>::isolate(
+                        this as *const WithInternalIsolateMixin<WithContextMixin<WithFinalizationRegistryMixin>>,
                     ),
                 ),
             );
@@ -706,20 +694,16 @@ impl MicrotaskQueueTestEnqueueAndRunTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/execution/microtask-queue-unittest.cc".as_ptr(),
-                            __size: 58,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/execution/microtask-queue-unittest.cc"),
                         204,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -796,20 +780,16 @@ impl MicrotaskQueueTestEnqueueAndRunTestTestBodyClosure {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/execution/microtask-queue-unittest.cc".as_ptr(),
-                            __size: 58,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/execution/microtask-queue-unittest.cc"),
                         197,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -838,20 +818,16 @@ impl MicrotaskQueueTestEnqueueAndRunTestTestBodyClosure {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/execution/microtask-queue-unittest.cc".as_ptr(),
-                            __size: 58,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/execution/microtask-queue-unittest.cc"),
                         199,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -873,73 +849,45 @@ impl MicrotaskQueueTestEnqueueAndRunTest {
     #[inline]
     pub unsafe fn add_to_registry() -> i32 {
         // Sanity check. Ensure a microtask is stored in a queue and run.
-        {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, basic_string<i8>);
-            rt::temp!(t_5, CodeLocation);
-            ParameterizedTestSuiteInfoVtable::<MicrotaskQueueTest, MicrotaskQueueTestConfig>::add_test_pattern(
-                ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_microtask_queue_test(
-                    UnitTest::parameterized_test_registry(UnitTest::get_instance()),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t.p(),
-                            c"MicrotaskQueueTest".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t.live()
-                    },
-                    {
-                        CodeLocation::construct(
-                            t_2.p(),
-                            {
-                                <basic_string<i8>>::construct_with_s(
-                                    t_3.p(),
-                                    c"../../test/unittests/execution/microtask-queue-unittest.cc".as_ptr(),
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                t_3.live()
-                            },
-                            192,
-                        );
-                        t_2.live()
-                    },
-                ),
-                c"MicrotaskQueueTest".as_ptr(),
-                c"EnqueueAndRun".as_ptr(),
-                rt::new_at(
-                    rt::operator_new(size_of::<TestMetaFactoryVtable<Self, MicrotaskQueueTestConfig>>())
-                        as *mut TestMetaFactoryVtable<Self, MicrotaskQueueTestConfig>,
-                    TestMetaFactoryVtable::<Self, MicrotaskQueueTestConfig>::new(),
-                ) as *mut TestMetaFactoryBase<MicrotaskQueueTestConfig>,
-                {
-                    CodeLocation::construct(
-                        t_5.p(),
-                        {
-                            <basic_string<i8>>::construct_with_s(
-                                t_4.p(),
-                                c"../../test/unittests/execution/microtask-queue-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_4.live()
-                        },
-                        192,
-                    );
-                    t_5.live()
-                },
-            );
-        }
+        ParameterizedTestSuiteInfo::<MicrotaskQueueTest, MicrotaskQueueTestConfig>::add_test_pattern(
+            ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_microtask_queue_test(
+                UnitTest::parameterized_test_registry(UnitTest::get_instance()),
+                &mut rt::scoped(string::with_s(c"MicrotaskQueueTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &mut rt::scoped(CodeLocation::new(
+                    &mut rt::scoped(string::with_s(
+                        c"../../test/unittests/execution/microtask-queue-unittest.cc".as_ptr(),
+                        rt::zeroed!(allocator<i8>),
+                    ))
+                    .0,
+                    192,
+                ))
+                .0,
+            ),
+            c"MicrotaskQueueTest".as_ptr(),
+            c"EnqueueAndRun".as_ptr(),
+            rt::new_at(
+                rt::operator_new(size_of::<TestMetaFactory<Self, MicrotaskQueueTestConfig>>())
+                    as *mut TestMetaFactory<Self, MicrotaskQueueTestConfig>,
+                TestMetaFactory::<Self, MicrotaskQueueTestConfig>::new(),
+            ) as *mut TestMetaFactoryBase<MicrotaskQueueTestConfig>,
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/execution/microtask-queue-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                192,
+            ))
+            .0,
+        );
         0
     }
 
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         MicrotaskQueueTest::construct(this as *mut MicrotaskQueueTest);
-        *(this as *mut *const rt::Table) =
-            &raw const MICROTASK_QUEUE_TEST_ENQUEUE_AND_RUN_TEST_VTABLE.0.0.slots as *const rt::Table;
-        (*this).base.base_with_param_interface.vptr =
-            &raw const MICROTASK_QUEUE_TEST_ENQUEUE_AND_RUN_TEST_VTABLE.0.1.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(MICROTASK_QUEUE_TEST_ENQUEUE_AND_RUN_TEST_VTABLE);
+        (*this).base.base_with_param_interface.vptr = rt::table!(MICROTASK_QUEUE_TEST_ENQUEUE_AND_RUN_TEST_VTABLE, 1);
         // Sanity check. Ensure a microtask is stored in a queue and run.
     }
 }
@@ -957,7 +905,7 @@ pub struct MicrotaskQueueTestEnqueueAndRunTestVtable {
 
 pub static MICROTASK_QUEUE_TEST_ENQUEUE_AND_RUN_TEST_VTABLE: rt::Const<(
     rt::VTable<MicrotaskQueueTestEnqueueAndRunTestVtable>,
-    rt::VTable<WithParamInterface<MicrotaskQueueTestConfig>>,
+    rt::VTable<WithParamInterfaceVtable<MicrotaskQueueTestConfig>>,
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
@@ -977,7 +925,7 @@ pub static MICROTASK_QUEUE_TEST_ENQUEUE_AND_RUN_TEST_VTABLE: rt::Const<(
     rt::VTable {
         offset_to_top: -(offset_of!(MicrotaskQueueTestEnqueueAndRunTest, base.base_with_param_interface) as isize),
         type_info: std::ptr::null(),
-        slots: WithParamInterface::<MicrotaskQueueTestConfig> {
+        slots: WithParamInterfaceVtable::<MicrotaskQueueTestConfig> {
             destroy: |p0| unsafe {
                 MicrotaskQueueTestEnqueueAndRunTest::destroy(
                     (p0 as *mut u8).sub(offset_of!(MicrotaskQueueTestEnqueueAndRunTest, base.base_with_param_interface))
@@ -999,10 +947,7 @@ pub static MICROTASK_QUEUE_TEST_ENQUEUE_AND_RUN_TEST_VTABLE: rt::Const<(
     },
 ));
 
-impl Call for MicrotaskQueueTestEnqueueAndRunTestTestBodyClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) { MicrotaskQueueTestEnqueueAndRunTestTestBodyClosure::call(this) }
-}
+rt::forward!(MicrotaskQueueTestEnqueueAndRunTestTestBodyClosure as Call_2: call(this: *const Self) = Self::call);
 
 /// The public v8::MicrotaskQueue policy accessors control auto-running for
 /// this queue, independently of Isolate::set_microtasks_policy().
@@ -1079,8 +1024,8 @@ impl MicrotaskQueueTestSetMicrotasksPolicyTest {
             &mut MicrotaskQueueTestSetMicrotasksPolicyTestTestBodyClosure { ran: &raw mut ran },
         );
         // With Explicit, completing a script run does not drain this queue.
-        WithInternalIsolateMixin::<WithContextMixinVtable<WithFinalizationRegistryMixin>>::run_js(
-            this as *mut WithInternalIsolateMixin<WithContextMixinVtable<WithFinalizationRegistryMixin>>,
+        WithInternalIsolateMixin::<WithContextMixin<WithFinalizationRegistryMixin>>::run_js(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<WithFinalizationRegistryMixin>>,
             c"0".as_ptr(),
         );
         {
@@ -1094,20 +1039,16 @@ impl MicrotaskQueueTestSetMicrotasksPolicyTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/execution/microtask-queue-unittest.cc".as_ptr(),
-                            __size: 58,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/execution/microtask-queue-unittest.cc"),
                         221,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1178,8 +1119,8 @@ impl MicrotaskQueueTestSetMicrotasksPolicyTest {
                 }
             }
         }
-        WithInternalIsolateMixin::<WithContextMixinVtable<WithFinalizationRegistryMixin>>::run_js(
-            this as *mut WithInternalIsolateMixin<WithContextMixinVtable<WithFinalizationRegistryMixin>>,
+        WithInternalIsolateMixin::<WithContextMixin<WithFinalizationRegistryMixin>>::run_js(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<WithFinalizationRegistryMixin>>,
             c"0".as_ptr(),
         );
         {
@@ -1193,20 +1134,16 @@ impl MicrotaskQueueTestSetMicrotasksPolicyTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/execution/microtask-queue-unittest.cc".as_ptr(),
-                            __size: 58,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/execution/microtask-queue-unittest.cc"),
                         228,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1280,73 +1217,46 @@ impl MicrotaskQueueTestSetMicrotasksPolicyTest {
     pub unsafe fn add_to_registry() -> i32 {
         // The public v8::MicrotaskQueue policy accessors control auto-running for
         // this queue, independently of Isolate::set_microtasks_policy().
-        {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, basic_string<i8>);
-            rt::temp!(t_5, CodeLocation);
-            ParameterizedTestSuiteInfoVtable::<MicrotaskQueueTest, MicrotaskQueueTestConfig>::add_test_pattern(
-                ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_microtask_queue_test(
-                    UnitTest::parameterized_test_registry(UnitTest::get_instance()),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t.p(),
-                            c"MicrotaskQueueTest".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t.live()
-                    },
-                    {
-                        CodeLocation::construct(
-                            t_2.p(),
-                            {
-                                <basic_string<i8>>::construct_with_s(
-                                    t_3.p(),
-                                    c"../../test/unittests/execution/microtask-queue-unittest.cc".as_ptr(),
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                t_3.live()
-                            },
-                            210,
-                        );
-                        t_2.live()
-                    },
-                ),
-                c"MicrotaskQueueTest".as_ptr(),
-                c"SetMicrotasksPolicy".as_ptr(),
-                rt::new_at(
-                    rt::operator_new(size_of::<TestMetaFactoryVtable<Self, MicrotaskQueueTestConfig>>())
-                        as *mut TestMetaFactoryVtable<Self, MicrotaskQueueTestConfig>,
-                    TestMetaFactoryVtable::<Self, MicrotaskQueueTestConfig>::new(),
-                ) as *mut TestMetaFactoryBase<MicrotaskQueueTestConfig>,
-                {
-                    CodeLocation::construct(
-                        t_5.p(),
-                        {
-                            <basic_string<i8>>::construct_with_s(
-                                t_4.p(),
-                                c"../../test/unittests/execution/microtask-queue-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_4.live()
-                        },
-                        210,
-                    );
-                    t_5.live()
-                },
-            );
-        }
+        ParameterizedTestSuiteInfo::<MicrotaskQueueTest, MicrotaskQueueTestConfig>::add_test_pattern(
+            ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_microtask_queue_test(
+                UnitTest::parameterized_test_registry(UnitTest::get_instance()),
+                &mut rt::scoped(string::with_s(c"MicrotaskQueueTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &mut rt::scoped(CodeLocation::new(
+                    &mut rt::scoped(string::with_s(
+                        c"../../test/unittests/execution/microtask-queue-unittest.cc".as_ptr(),
+                        rt::zeroed!(allocator<i8>),
+                    ))
+                    .0,
+                    210,
+                ))
+                .0,
+            ),
+            c"MicrotaskQueueTest".as_ptr(),
+            c"SetMicrotasksPolicy".as_ptr(),
+            rt::new_at(
+                rt::operator_new(size_of::<TestMetaFactory<Self, MicrotaskQueueTestConfig>>())
+                    as *mut TestMetaFactory<Self, MicrotaskQueueTestConfig>,
+                TestMetaFactory::<Self, MicrotaskQueueTestConfig>::new(),
+            ) as *mut TestMetaFactoryBase<MicrotaskQueueTestConfig>,
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/execution/microtask-queue-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                210,
+            ))
+            .0,
+        );
         0
     }
 
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         MicrotaskQueueTest::construct(this as *mut MicrotaskQueueTest);
-        *(this as *mut *const rt::Table) =
-            &raw const MICROTASK_QUEUE_TEST_SET_MICROTASKS_POLICY_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(MICROTASK_QUEUE_TEST_SET_MICROTASKS_POLICY_TEST_VTABLE);
         (*this).base.base_with_param_interface.vptr =
-            &raw const MICROTASK_QUEUE_TEST_SET_MICROTASKS_POLICY_TEST_VTABLE.0.1.slots as *const rt::Table;
+            rt::table!(MICROTASK_QUEUE_TEST_SET_MICROTASKS_POLICY_TEST_VTABLE, 1);
         // The public v8::MicrotaskQueue policy accessors control auto-running for
         // this queue, independently of Isolate::set_microtasks_policy().
     }
@@ -1365,7 +1275,7 @@ pub struct MicrotaskQueueTestSetMicrotasksPolicyTestVtable {
 
 pub static MICROTASK_QUEUE_TEST_SET_MICROTASKS_POLICY_TEST_VTABLE: rt::Const<(
     rt::VTable<MicrotaskQueueTestSetMicrotasksPolicyTestVtable>,
-    rt::VTable<WithParamInterface<MicrotaskQueueTestConfig>>,
+    rt::VTable<WithParamInterfaceVtable<MicrotaskQueueTestConfig>>,
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
@@ -1386,7 +1296,7 @@ pub static MICROTASK_QUEUE_TEST_SET_MICROTASKS_POLICY_TEST_VTABLE: rt::Const<(
         offset_to_top: -(offset_of!(MicrotaskQueueTestSetMicrotasksPolicyTest, base.base_with_param_interface)
             as isize),
         type_info: std::ptr::null(),
-        slots: WithParamInterface::<MicrotaskQueueTestConfig> {
+        slots: WithParamInterfaceVtable::<MicrotaskQueueTestConfig> {
             destroy: |p0| unsafe {
                 MicrotaskQueueTestSetMicrotasksPolicyTest::destroy(
                     (p0 as *mut u8)
@@ -1411,10 +1321,7 @@ pub static MICROTASK_QUEUE_TEST_SET_MICROTASKS_POLICY_TEST_VTABLE: rt::Const<(
     },
 ));
 
-impl Call for MicrotaskQueueTestSetMicrotasksPolicyTestTestBodyClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) { MicrotaskQueueTestSetMicrotasksPolicyTestTestBodyClosure::call(this) }
-}
+rt::forward!(MicrotaskQueueTestSetMicrotasksPolicyTestTestBodyClosure as Call_2: call(this: *const Self) = Self::call);
 
 /// Check for a buffer growth.
 #[repr(C)]
@@ -1440,8 +1347,8 @@ impl MicrotaskQueueTestBufferGrowthTest {
                 &1,
                 &MicrotaskQueue::run_microtasks(
                     MicrotaskQueueTest::microtask_queue(this as *const MicrotaskQueueTest),
-                    WithInternalIsolateMixin::<WithContextMixinVtable<WithFinalizationRegistryMixin>>::isolate(
-                        this as *const WithInternalIsolateMixin<WithContextMixinVtable<WithFinalizationRegistryMixin>>,
+                    WithInternalIsolateMixin::<WithContextMixin<WithFinalizationRegistryMixin>>::isolate(
+                        this as *const WithInternalIsolateMixin<WithContextMixin<WithFinalizationRegistryMixin>>,
                     ),
                 ),
             );
@@ -1676,8 +1583,8 @@ impl MicrotaskQueueTestBufferGrowthTest {
                 &(*MINIMUM_CAPACITY.p()).wrapping_add(1),
                 &MicrotaskQueue::run_microtasks(
                     MicrotaskQueueTest::microtask_queue(this as *const MicrotaskQueueTest),
-                    WithInternalIsolateMixin::<WithContextMixinVtable<WithFinalizationRegistryMixin>>::isolate(
-                        this as *const WithInternalIsolateMixin<WithContextMixinVtable<WithFinalizationRegistryMixin>>,
+                    WithInternalIsolateMixin::<WithContextMixin<WithFinalizationRegistryMixin>>::isolate(
+                        this as *const WithInternalIsolateMixin<WithContextMixin<WithFinalizationRegistryMixin>>,
                     ),
                 ),
             );
@@ -1869,73 +1776,45 @@ impl MicrotaskQueueTestBufferGrowthTest {
     #[inline]
     pub unsafe fn add_to_registry() -> i32 {
         // Check for a buffer growth.
-        {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, basic_string<i8>);
-            rt::temp!(t_5, CodeLocation);
-            ParameterizedTestSuiteInfoVtable::<MicrotaskQueueTest, MicrotaskQueueTestConfig>::add_test_pattern(
-                ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_microtask_queue_test(
-                    UnitTest::parameterized_test_registry(UnitTest::get_instance()),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t.p(),
-                            c"MicrotaskQueueTest".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t.live()
-                    },
-                    {
-                        CodeLocation::construct(
-                            t_2.p(),
-                            {
-                                <basic_string<i8>>::construct_with_s(
-                                    t_3.p(),
-                                    c"../../test/unittests/execution/microtask-queue-unittest.cc".as_ptr(),
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                t_3.live()
-                            },
-                            233,
-                        );
-                        t_2.live()
-                    },
-                ),
-                c"MicrotaskQueueTest".as_ptr(),
-                c"BufferGrowth".as_ptr(),
-                rt::new_at(
-                    rt::operator_new(size_of::<TestMetaFactoryVtable<Self, MicrotaskQueueTestConfig>>())
-                        as *mut TestMetaFactoryVtable<Self, MicrotaskQueueTestConfig>,
-                    TestMetaFactoryVtable::<Self, MicrotaskQueueTestConfig>::new(),
-                ) as *mut TestMetaFactoryBase<MicrotaskQueueTestConfig>,
-                {
-                    CodeLocation::construct(
-                        t_5.p(),
-                        {
-                            <basic_string<i8>>::construct_with_s(
-                                t_4.p(),
-                                c"../../test/unittests/execution/microtask-queue-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_4.live()
-                        },
-                        233,
-                    );
-                    t_5.live()
-                },
-            );
-        }
+        ParameterizedTestSuiteInfo::<MicrotaskQueueTest, MicrotaskQueueTestConfig>::add_test_pattern(
+            ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_microtask_queue_test(
+                UnitTest::parameterized_test_registry(UnitTest::get_instance()),
+                &mut rt::scoped(string::with_s(c"MicrotaskQueueTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &mut rt::scoped(CodeLocation::new(
+                    &mut rt::scoped(string::with_s(
+                        c"../../test/unittests/execution/microtask-queue-unittest.cc".as_ptr(),
+                        rt::zeroed!(allocator<i8>),
+                    ))
+                    .0,
+                    233,
+                ))
+                .0,
+            ),
+            c"MicrotaskQueueTest".as_ptr(),
+            c"BufferGrowth".as_ptr(),
+            rt::new_at(
+                rt::operator_new(size_of::<TestMetaFactory<Self, MicrotaskQueueTestConfig>>())
+                    as *mut TestMetaFactory<Self, MicrotaskQueueTestConfig>,
+                TestMetaFactory::<Self, MicrotaskQueueTestConfig>::new(),
+            ) as *mut TestMetaFactoryBase<MicrotaskQueueTestConfig>,
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/execution/microtask-queue-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                233,
+            ))
+            .0,
+        );
         0
     }
 
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         MicrotaskQueueTest::construct(this as *mut MicrotaskQueueTest);
-        *(this as *mut *const rt::Table) =
-            &raw const MICROTASK_QUEUE_TEST_BUFFER_GROWTH_TEST_VTABLE.0.0.slots as *const rt::Table;
-        (*this).base.base_with_param_interface.vptr =
-            &raw const MICROTASK_QUEUE_TEST_BUFFER_GROWTH_TEST_VTABLE.0.1.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(MICROTASK_QUEUE_TEST_BUFFER_GROWTH_TEST_VTABLE);
+        (*this).base.base_with_param_interface.vptr = rt::table!(MICROTASK_QUEUE_TEST_BUFFER_GROWTH_TEST_VTABLE, 1);
         // Check for a buffer growth.
     }
 }
@@ -1953,7 +1832,7 @@ pub struct MicrotaskQueueTestBufferGrowthTestVtable {
 
 pub static MICROTASK_QUEUE_TEST_BUFFER_GROWTH_TEST_VTABLE: rt::Const<(
     rt::VTable<MicrotaskQueueTestBufferGrowthTestVtable>,
-    rt::VTable<WithParamInterface<MicrotaskQueueTestConfig>>,
+    rt::VTable<WithParamInterfaceVtable<MicrotaskQueueTestConfig>>,
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
@@ -1973,7 +1852,7 @@ pub static MICROTASK_QUEUE_TEST_BUFFER_GROWTH_TEST_VTABLE: rt::Const<(
     rt::VTable {
         offset_to_top: -(offset_of!(MicrotaskQueueTestBufferGrowthTest, base.base_with_param_interface) as isize),
         type_info: std::ptr::null(),
-        slots: WithParamInterface::<MicrotaskQueueTestConfig> {
+        slots: WithParamInterfaceVtable::<MicrotaskQueueTestConfig> {
             destroy: |p0| unsafe {
                 MicrotaskQueueTestBufferGrowthTest::destroy(
                     (p0 as *mut u8).sub(offset_of!(MicrotaskQueueTestBufferGrowthTest, base.base_with_param_interface))
@@ -1995,20 +1874,9 @@ pub static MICROTASK_QUEUE_TEST_BUFFER_GROWTH_TEST_VTABLE: rt::Const<(
     },
 ));
 
-impl Call for MicrotaskQueueTestBufferGrowthTestTestBodyClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) { MicrotaskQueueTestBufferGrowthTestTestBodyClosure::call(this) }
-}
-
-impl Call for MicrotaskQueueTestBufferGrowthTestTestBodyClosure_2 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) { MicrotaskQueueTestBufferGrowthTestTestBodyClosure_2::call(this) }
-}
-
-impl Call for MicrotaskQueueTestBufferGrowthTestTestBodyClosure_3 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) { MicrotaskQueueTestBufferGrowthTestTestBodyClosure_3::call(this) }
-}
+rt::forward!(MicrotaskQueueTestBufferGrowthTestTestBodyClosure as Call_2: call(this: *const Self) = Self::call);
+rt::forward!(MicrotaskQueueTestBufferGrowthTestTestBodyClosure_2 as Call_2: call(this: *const Self) = Self::call);
+rt::forward!(MicrotaskQueueTestBufferGrowthTestTestBodyClosure_3 as Call_2: call(this: *const Self) = Self::call);
 
 /// Pending Microtasks in MicrotaskQueues are strong roots. Ensure they are
 /// visited exactly once.
@@ -2038,8 +1906,8 @@ impl MicrotaskQueueTestVisitRootTest {
                 &(*MINIMUM_CAPACITY.p() / 2 + 1),
                 &MicrotaskQueue::run_microtasks(
                     MicrotaskQueueTest::microtask_queue(this as *const MicrotaskQueueTest),
-                    WithInternalIsolateMixin::<WithContextMixinVtable<WithFinalizationRegistryMixin>>::isolate(
-                        this as *const WithInternalIsolateMixin<WithContextMixinVtable<WithFinalizationRegistryMixin>>,
+                    WithInternalIsolateMixin::<WithContextMixin<WithFinalizationRegistryMixin>>::isolate(
+                        this as *const WithInternalIsolateMixin<WithContextMixin<WithFinalizationRegistryMixin>>,
                     ),
                 ),
             );
@@ -2061,14 +1929,14 @@ impl MicrotaskQueueTestVisitRootTest {
                 }
             }
         }
-        rt::scoped!(VectorObjectTaggedAllocator, expected = VectorObjectTaggedAllocator::new());
+        rt::scoped!(vector<TaggedObject, allocator<TaggedObject>>, expected = vector::<TaggedObject, allocator<TaggedObject>>::new());
         let mut i: i32 = 0;
         while (i as isize) < *MINIMUM_CAPACITY.p() / 2 + 1 {
             let microtask = MicrotaskQueueTest::new_microtask(
                 this as *mut MicrotaskQueueTest,
                 &mut MicrotaskQueueTestVisitRootTestTestBodyClosure { _empty: 0 },
             );
-            VectorObjectTaggedAllocator::push_back_move_move(
+            vector::<TaggedObject, allocator<TaggedObject>>::push_back_move(
                 &raw mut expected,
                 TaggedObject::from_tagged_impl(microtask.deref().base.base),
             );
@@ -2113,16 +1981,14 @@ impl MicrotaskQueueTestVisitRootTest {
             MicrotaskQueueTest::microtask_queue(this as *const MicrotaskQueueTest),
             &raw mut visitor as *mut RootVisitor,
         );
-        rt::object!(
-            actual = VectorObjectTaggedAllocator::construct_copy(RecordingVisitor::visited(&raw const visitor))
+        rt::scoped!(vector<TaggedObject, allocator<TaggedObject>>, actual = vector::<TaggedObject, allocator<TaggedObject>>::new_copy(RecordingVisitor::visited(&raw const visitor)));
+        sort::<__wrap_iter<*mut TaggedObject>, *mut TaggedObject, __unwrap_iter_impl<__wrap_iter<*mut TaggedObject>>>(
+            vector::<TaggedObject, allocator<TaggedObject>>::begin_mut(&raw mut expected),
+            vector::<TaggedObject, allocator<TaggedObject>>::end_mut(&raw mut expected),
         );
         sort::<__wrap_iter<*mut TaggedObject>, *mut TaggedObject, __unwrap_iter_impl<__wrap_iter<*mut TaggedObject>>>(
-            VectorObjectTaggedAllocator::begin(&raw mut expected),
-            VectorObjectTaggedAllocator::end(&raw mut expected),
-        );
-        sort::<__wrap_iter<*mut TaggedObject>, *mut TaggedObject, __unwrap_iter_impl<__wrap_iter<*mut TaggedObject>>>(
-            VectorObjectTaggedAllocator::begin(actual),
-            VectorObjectTaggedAllocator::end(actual),
+            vector::<TaggedObject, allocator<TaggedObject>>::begin_mut(&raw mut actual),
+            vector::<TaggedObject, allocator<TaggedObject>>::end_mut(&raw mut actual),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -2131,7 +1997,7 @@ impl MicrotaskQueueTestVisitRootTest {
                 c"expected".as_ptr(),
                 c"actual".as_ptr(),
                 &raw const expected,
-                actual,
+                &raw const actual,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2183,73 +2049,45 @@ impl MicrotaskQueueTestVisitRootTest {
     pub unsafe fn add_to_registry() -> i32 {
         // Pending Microtasks in MicrotaskQueues are strong roots. Ensure they are
         // visited exactly once.
-        {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, basic_string<i8>);
-            rt::temp!(t_5, CodeLocation);
-            ParameterizedTestSuiteInfoVtable::<MicrotaskQueueTest, MicrotaskQueueTestConfig>::add_test_pattern(
-                ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_microtask_queue_test(
-                    UnitTest::parameterized_test_registry(UnitTest::get_instance()),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t.p(),
-                            c"MicrotaskQueueTest".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t.live()
-                    },
-                    {
-                        CodeLocation::construct(
-                            t_2.p(),
-                            {
-                                <basic_string<i8>>::construct_with_s(
-                                    t_3.p(),
-                                    c"../../test/unittests/execution/microtask-queue-unittest.cc".as_ptr(),
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                t_3.live()
-                            },
-                            265,
-                        );
-                        t_2.live()
-                    },
-                ),
-                c"MicrotaskQueueTest".as_ptr(),
-                c"VisitRoot".as_ptr(),
-                rt::new_at(
-                    rt::operator_new(size_of::<TestMetaFactoryVtable<Self, MicrotaskQueueTestConfig>>())
-                        as *mut TestMetaFactoryVtable<Self, MicrotaskQueueTestConfig>,
-                    TestMetaFactoryVtable::<Self, MicrotaskQueueTestConfig>::new(),
-                ) as *mut TestMetaFactoryBase<MicrotaskQueueTestConfig>,
-                {
-                    CodeLocation::construct(
-                        t_5.p(),
-                        {
-                            <basic_string<i8>>::construct_with_s(
-                                t_4.p(),
-                                c"../../test/unittests/execution/microtask-queue-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_4.live()
-                        },
-                        265,
-                    );
-                    t_5.live()
-                },
-            );
-        }
+        ParameterizedTestSuiteInfo::<MicrotaskQueueTest, MicrotaskQueueTestConfig>::add_test_pattern(
+            ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_microtask_queue_test(
+                UnitTest::parameterized_test_registry(UnitTest::get_instance()),
+                &mut rt::scoped(string::with_s(c"MicrotaskQueueTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &mut rt::scoped(CodeLocation::new(
+                    &mut rt::scoped(string::with_s(
+                        c"../../test/unittests/execution/microtask-queue-unittest.cc".as_ptr(),
+                        rt::zeroed!(allocator<i8>),
+                    ))
+                    .0,
+                    265,
+                ))
+                .0,
+            ),
+            c"MicrotaskQueueTest".as_ptr(),
+            c"VisitRoot".as_ptr(),
+            rt::new_at(
+                rt::operator_new(size_of::<TestMetaFactory<Self, MicrotaskQueueTestConfig>>())
+                    as *mut TestMetaFactory<Self, MicrotaskQueueTestConfig>,
+                TestMetaFactory::<Self, MicrotaskQueueTestConfig>::new(),
+            ) as *mut TestMetaFactoryBase<MicrotaskQueueTestConfig>,
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/execution/microtask-queue-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                265,
+            ))
+            .0,
+        );
         0
     }
 
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         MicrotaskQueueTest::construct(this as *mut MicrotaskQueueTest);
-        *(this as *mut *const rt::Table) =
-            &raw const MICROTASK_QUEUE_TEST_VISIT_ROOT_TEST_VTABLE.0.0.slots as *const rt::Table;
-        (*this).base.base_with_param_interface.vptr =
-            &raw const MICROTASK_QUEUE_TEST_VISIT_ROOT_TEST_VTABLE.0.1.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(MICROTASK_QUEUE_TEST_VISIT_ROOT_TEST_VTABLE);
+        (*this).base.base_with_param_interface.vptr = rt::table!(MICROTASK_QUEUE_TEST_VISIT_ROOT_TEST_VTABLE, 1);
         // Pending Microtasks in MicrotaskQueues are strong roots. Ensure they are
         // visited exactly once.
     }
@@ -2268,7 +2106,7 @@ pub struct MicrotaskQueueTestVisitRootTestVtable {
 
 pub static MICROTASK_QUEUE_TEST_VISIT_ROOT_TEST_VTABLE: rt::Const<(
     rt::VTable<MicrotaskQueueTestVisitRootTestVtable>,
-    rt::VTable<WithParamInterface<MicrotaskQueueTestConfig>>,
+    rt::VTable<WithParamInterfaceVtable<MicrotaskQueueTestConfig>>,
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
@@ -2288,7 +2126,7 @@ pub static MICROTASK_QUEUE_TEST_VISIT_ROOT_TEST_VTABLE: rt::Const<(
     rt::VTable {
         offset_to_top: -(offset_of!(MicrotaskQueueTestVisitRootTest, base.base_with_param_interface) as isize),
         type_info: std::ptr::null(),
-        slots: WithParamInterface::<MicrotaskQueueTestConfig> {
+        slots: WithParamInterfaceVtable::<MicrotaskQueueTestConfig> {
             destroy: |p0| unsafe {
                 MicrotaskQueueTestVisitRootTest::destroy(
                     (p0 as *mut u8).sub(offset_of!(MicrotaskQueueTestVisitRootTest, base.base_with_param_interface))
@@ -2323,8 +2161,8 @@ impl MicrotaskQueueTestPromiseHandlerContextTest {
             MicrotasksPolicy::Explicit,
         );
         let v8_context2 = Context::make(
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
             ),
             std::ptr::null_mut::<ExtensionConfiguration>(),
             MaybeLocal::<ObjectTemplate>::new(),
@@ -2335,8 +2173,8 @@ impl MicrotaskQueueTestPromiseHandlerContextTest {
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
         let v8_context3 = Context::make(
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
             ),
             std::ptr::null_mut::<ExtensionConfiguration>(),
             MaybeLocal::<ObjectTemplate>::new(),
@@ -2347,8 +2185,8 @@ impl MicrotaskQueueTestPromiseHandlerContextTest {
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
         let v8_context4 = Context::make(
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
             ),
             std::ptr::null_mut::<ExtensionConfiguration>(),
             MaybeLocal::<ObjectTemplate>::new(),
@@ -2370,27 +2208,27 @@ impl MicrotaskQueueTestPromiseHandlerContextTest {
         NativeContext::set_microtask_queue(
             contexts::Context::native_context(context2.arrow().arrow().arrow()).arrow(),
             IsolateForPointerCompression::new(WithInternalIsolateMixin::<
-                WithContextMixinVtable<WithFinalizationRegistryMixin>,
+                WithContextMixin<WithFinalizationRegistryMixin>,
             >::isolate(
-                this as *const WithInternalIsolateMixin<WithContextMixinVtable<WithFinalizationRegistryMixin>>,
+                this as *const WithInternalIsolateMixin<WithContextMixin<WithFinalizationRegistryMixin>>,
             )),
             MicrotaskQueueTest::microtask_queue(this as *const MicrotaskQueueTest),
         );
         NativeContext::set_microtask_queue(
             contexts::Context::native_context(context3.arrow().arrow().arrow()).arrow(),
             IsolateForPointerCompression::new(WithInternalIsolateMixin::<
-                WithContextMixinVtable<WithFinalizationRegistryMixin>,
+                WithContextMixin<WithFinalizationRegistryMixin>,
             >::isolate(
-                this as *const WithInternalIsolateMixin<WithContextMixinVtable<WithFinalizationRegistryMixin>>,
+                this as *const WithInternalIsolateMixin<WithContextMixin<WithFinalizationRegistryMixin>>,
             )),
             MicrotaskQueueTest::microtask_queue(this as *const MicrotaskQueueTest),
         );
         NativeContext::set_microtask_queue(
             contexts::Context::native_context(context4.arrow().arrow().arrow()).arrow(),
             IsolateForPointerCompression::new(WithInternalIsolateMixin::<
-                WithContextMixinVtable<WithFinalizationRegistryMixin>,
+                WithContextMixin<WithFinalizationRegistryMixin>,
             >::isolate(
-                this as *const WithInternalIsolateMixin<WithContextMixinVtable<WithFinalizationRegistryMixin>>,
+                this as *const WithInternalIsolateMixin<WithContextMixin<WithFinalizationRegistryMixin>>,
             )),
             MicrotaskQueueTest::microtask_queue(this as *const MicrotaskQueueTest),
         );
@@ -2399,9 +2237,9 @@ impl MicrotaskQueueTestPromiseHandlerContextTest {
         {
             rt::object!(scope = ContextScope::construct(v8_context2));
             handler = DirectHandle::<JSFunction>::from_handle(WithInternalIsolateMixin::<
-                WithContextMixinVtable<WithFinalizationRegistryMixin>,
-            >::run_js_js_function_str(
-                this as *mut WithInternalIsolateMixin<WithContextMixinVtable<WithFinalizationRegistryMixin>>,
+                WithContextMixin<WithFinalizationRegistryMixin>,
+            >::run_js_js_function(
+                this as *mut WithInternalIsolateMixin<WithContextMixin<WithFinalizationRegistryMixin>>,
                 c"()=>{}".as_ptr(),
             ));
             {
@@ -2445,18 +2283,14 @@ impl MicrotaskQueueTestPromiseHandlerContextTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(Maybe::<bool>::from_just_mut(
+                        assertion_result: AssertionResult::from_bool(Maybe::<bool>::from_just_move(
                             &mut v8_object::Object::set(
                                 Local::<v8_object::Object>::arrow(&Context::global(Local::<Context>::arrow(
                                     &raw const v8_context3
                                 ))),
                                 v8_context3,
-                                Local::<Value>::from_local(WithIsolateScopeMixinVtable::<
-                                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                                >::new_string(
-                                    this as *mut WithIsolateScopeMixinVtable<
-                                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                                    >,
+                                Local::<Value>::from_local(TestWithIsolate::new_string(
+                                    this as *mut TestWithIsolate,
                                     c"handler".as_ptr()
                                 )),
                                 Local::<Value>::from_local_function(Utils::to_local_js_function(handler))
@@ -2468,20 +2302,16 @@ impl MicrotaskQueueTestPromiseHandlerContextTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::FatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/execution/microtask-queue-unittest.cc".as_ptr(),
-                                __size: 58,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/execution/microtask-queue-unittest.cc"),
                             325,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"v8_context3->Global() ->Set(v8_context3, NewString(\"handler\"), Utils::ToLocal(handler)) .FromJust()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                 t_2.live()
                             }),
@@ -2492,15 +2322,15 @@ impl MicrotaskQueueTestPromiseHandlerContextTest {
                 }
             }
             proxy = DirectHandle::<JSProxy>::from_handle(WithInternalIsolateMixin::<
-                WithContextMixinVtable<WithFinalizationRegistryMixin>,
+                WithContextMixin<WithFinalizationRegistryMixin>,
             >::run_js_js_proxy(
-                this as *mut WithInternalIsolateMixin<WithContextMixinVtable<WithFinalizationRegistryMixin>>,
+                this as *mut WithInternalIsolateMixin<WithContextMixin<WithFinalizationRegistryMixin>>,
                 c"new Proxy(handler, {})".as_ptr(),
             ));
             revoked_proxy = DirectHandle::<JSProxy>::from_handle(WithInternalIsolateMixin::<
-                WithContextMixinVtable<WithFinalizationRegistryMixin>,
+                WithContextMixin<WithFinalizationRegistryMixin>,
             >::run_js_js_proxy(
-                this as *mut WithInternalIsolateMixin<WithContextMixinVtable<WithFinalizationRegistryMixin>>,
+                this as *mut WithInternalIsolateMixin<WithContextMixin<WithFinalizationRegistryMixin>>,
                 c"let {proxy, revoke} = Proxy.revocable(handler, {});revoke();proxy".as_ptr(),
             ));
             {
@@ -2551,20 +2381,16 @@ impl MicrotaskQueueTestPromiseHandlerContextTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/execution/microtask-queue-unittest.cc".as_ptr(),
-                                __size: 58,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/execution/microtask-queue-unittest.cc"),
                             333,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -2589,18 +2415,14 @@ impl MicrotaskQueueTestPromiseHandlerContextTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(Maybe::<bool>::from_just_mut(
+                        assertion_result: AssertionResult::from_bool(Maybe::<bool>::from_just_move(
                             &mut v8_object::Object::set(
                                 Local::<v8_object::Object>::arrow(&Context::global(Local::<Context>::arrow(
                                     &raw const v8_context4
                                 ))),
                                 v8_context4,
-                                Local::<Value>::from_local(WithIsolateScopeMixinVtable::<
-                                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                                >::new_string(
-                                    this as *mut WithIsolateScopeMixinVtable<
-                                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                                    >,
+                                Local::<Value>::from_local(TestWithIsolate::new_string(
+                                    this as *mut TestWithIsolate,
                                     c"handler".as_ptr()
                                 )),
                                 Local::<Value>::from_local_function(Utils::to_local_js_function(handler))
@@ -2612,20 +2434,16 @@ impl MicrotaskQueueTestPromiseHandlerContextTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::FatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/execution/microtask-queue-unittest.cc".as_ptr(),
-                                __size: 58,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/execution/microtask-queue-unittest.cc"),
                             343,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"v8_context4->Global() ->Set(v8_context4, NewString(\"handler\"), Utils::ToLocal(handler)) .FromJust()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                 t_2.live()
                             }),
@@ -2636,9 +2454,9 @@ impl MicrotaskQueueTestPromiseHandlerContextTest {
                 }
             }
             bound = DirectHandle::<JSBoundFunction>::from_handle(WithInternalIsolateMixin::<
-                WithContextMixinVtable<WithFinalizationRegistryMixin>,
+                WithContextMixin<WithFinalizationRegistryMixin>,
             >::run_js_js_bound_function(
-                this as *mut WithInternalIsolateMixin<WithContextMixinVtable<WithFinalizationRegistryMixin>>,
+                this as *mut WithInternalIsolateMixin<WithContextMixin<WithFinalizationRegistryMixin>>,
                 c"handler.bind()".as_ptr(),
             ));
             {
@@ -2674,23 +2492,23 @@ impl MicrotaskQueueTestPromiseHandlerContextTest {
             }
         }
         // Give the objects to the main context.
-        WithContextMixinVtable::<WithFinalizationRegistryMixin>::set_global_property(
-            this as *mut WithContextMixinVtable<WithFinalizationRegistryMixin>,
+        WithContextMixin::<WithFinalizationRegistryMixin>::set_global_property(
+            this as *mut WithContextMixin<WithFinalizationRegistryMixin>,
             c"handler".as_ptr(),
             Local::<Value>::from_local_function(Utils::to_local_js_function(handler)),
         );
-        WithContextMixinVtable::<WithFinalizationRegistryMixin>::set_global_property(
-            this as *mut WithContextMixinVtable<WithFinalizationRegistryMixin>,
+        WithContextMixin::<WithFinalizationRegistryMixin>::set_global_property(
+            this as *mut WithContextMixin<WithFinalizationRegistryMixin>,
             c"proxy".as_ptr(),
             Local::<Value>::from_local_proxy(Utils::to_local_js_proxy(proxy)),
         );
-        WithContextMixinVtable::<WithFinalizationRegistryMixin>::set_global_property(
-            this as *mut WithContextMixinVtable<WithFinalizationRegistryMixin>,
+        WithContextMixin::<WithFinalizationRegistryMixin>::set_global_property(
+            this as *mut WithContextMixin<WithFinalizationRegistryMixin>,
             c"revoked_proxy".as_ptr(),
             Local::<Value>::from_local_proxy(Utils::to_local_js_proxy(revoked_proxy)),
         );
-        WithContextMixinVtable::<WithFinalizationRegistryMixin>::set_global_property(
-            this as *mut WithContextMixinVtable<WithFinalizationRegistryMixin>,
+        WithContextMixin::<WithFinalizationRegistryMixin>::set_global_property(
+            this as *mut WithContextMixin<WithFinalizationRegistryMixin>,
             c"bound".as_ptr(),
             Local::<Value>::from_local_object(Utils::to_local_js_receiver(cast::<
                 DirectHandle<JSBoundFunction>,
@@ -2699,7 +2517,7 @@ impl MicrotaskQueueTestPromiseHandlerContextTest {
                 JSBoundFunction,
             >(bound))),
         );
-        WithInternalIsolateMixin::<WithContextMixinVtable<WithFinalizationRegistryMixin>>::run_js(this as *mut WithInternalIsolateMixin<WithContextMixinVtable<WithFinalizationRegistryMixin>>, c"Promise.resolve().then(handler);Promise.reject().catch(proxy);Promise.resolve().then(revoked_proxy);Promise.resolve().then(bound);".as_ptr());
+        WithInternalIsolateMixin::<WithContextMixin<WithFinalizationRegistryMixin>>::run_js(this as *mut WithInternalIsolateMixin<WithContextMixin<WithFinalizationRegistryMixin>>, c"Promise.resolve().then(handler);Promise.reject().catch(proxy);Promise.resolve().then(revoked_proxy);Promise.resolve().then(bound);".as_ptr());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::compare::<i32, isize>(
@@ -2730,8 +2548,8 @@ impl MicrotaskQueueTestPromiseHandlerContextTest {
         }
         let microtask1 = DirectHandle::<Microtask>::with_object(
             MicrotaskQueue::get(MicrotaskQueueTest::microtask_queue(this as *const MicrotaskQueueTest), 0),
-            WithInternalIsolateMixin::<WithContextMixinVtable<WithFinalizationRegistryMixin>>::isolate(
-                this as *const WithInternalIsolateMixin<WithContextMixinVtable<WithFinalizationRegistryMixin>>,
+            WithInternalIsolateMixin::<WithContextMixin<WithFinalizationRegistryMixin>>::isolate(
+                this as *const WithInternalIsolateMixin<WithContextMixin<WithFinalizationRegistryMixin>>,
             ),
         );
         {
@@ -2747,20 +2565,16 @@ impl MicrotaskQueueTestPromiseHandlerContextTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/execution/microtask-queue-unittest.cc".as_ptr(),
-                            __size: 58,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/execution/microtask-queue-unittest.cc"),
                         362,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2815,8 +2629,8 @@ impl MicrotaskQueueTestPromiseHandlerContextTest {
         }
         let microtask2 = DirectHandle::<Microtask>::with_object(
             MicrotaskQueue::get(MicrotaskQueueTest::microtask_queue(this as *const MicrotaskQueueTest), 1),
-            WithInternalIsolateMixin::<WithContextMixinVtable<WithFinalizationRegistryMixin>>::isolate(
-                this as *const WithInternalIsolateMixin<WithContextMixinVtable<WithFinalizationRegistryMixin>>,
+            WithInternalIsolateMixin::<WithContextMixin<WithFinalizationRegistryMixin>>::isolate(
+                this as *const WithInternalIsolateMixin<WithContextMixin<WithFinalizationRegistryMixin>>,
             ),
         );
         {
@@ -2832,20 +2646,16 @@ impl MicrotaskQueueTestPromiseHandlerContextTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/execution/microtask-queue-unittest.cc".as_ptr(),
-                            __size: 58,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/execution/microtask-queue-unittest.cc"),
                         367,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2900,8 +2710,8 @@ impl MicrotaskQueueTestPromiseHandlerContextTest {
         }
         let microtask3 = DirectHandle::<Microtask>::with_object(
             MicrotaskQueue::get(MicrotaskQueueTest::microtask_queue(this as *const MicrotaskQueueTest), 2),
-            WithInternalIsolateMixin::<WithContextMixinVtable<WithFinalizationRegistryMixin>>::isolate(
-                this as *const WithInternalIsolateMixin<WithContextMixinVtable<WithFinalizationRegistryMixin>>,
+            WithInternalIsolateMixin::<WithContextMixin<WithFinalizationRegistryMixin>>::isolate(
+                this as *const WithInternalIsolateMixin<WithContextMixin<WithFinalizationRegistryMixin>>,
             ),
         );
         {
@@ -2917,20 +2727,16 @@ impl MicrotaskQueueTestPromiseHandlerContextTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/execution/microtask-queue-unittest.cc".as_ptr(),
-                            __size: 58,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/execution/microtask-queue-unittest.cc"),
                         372,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2955,8 +2761,8 @@ impl MicrotaskQueueTestPromiseHandlerContextTest {
                 &raw mut gtest_ar,
                 c"*native_context()".as_ptr(),
                 c"Cast<PromiseFulfillReactionJobTask>(microtask3)->context()".as_ptr(),
-                &WithInternalIsolateMixin::<WithContextMixinVtable<WithFinalizationRegistryMixin>>::native_context(
-                    this as *const WithInternalIsolateMixin<WithContextMixinVtable<WithFinalizationRegistryMixin>>,
+                &WithInternalIsolateMixin::<WithContextMixin<WithFinalizationRegistryMixin>>::native_context(
+                    this as *const WithInternalIsolateMixin<WithContextMixin<WithFinalizationRegistryMixin>>,
                 )
                 .deref(),
                 &PromiseReactionJobTask::context(
@@ -2991,8 +2797,8 @@ impl MicrotaskQueueTestPromiseHandlerContextTest {
         }
         let microtask4 = DirectHandle::<Microtask>::with_object(
             MicrotaskQueue::get(MicrotaskQueueTest::microtask_queue(this as *const MicrotaskQueueTest), 3),
-            WithInternalIsolateMixin::<WithContextMixinVtable<WithFinalizationRegistryMixin>>::isolate(
-                this as *const WithInternalIsolateMixin<WithContextMixinVtable<WithFinalizationRegistryMixin>>,
+            WithInternalIsolateMixin::<WithContextMixin<WithFinalizationRegistryMixin>>::isolate(
+                this as *const WithInternalIsolateMixin<WithContextMixin<WithFinalizationRegistryMixin>>,
             ),
         );
         {
@@ -3008,20 +2814,16 @@ impl MicrotaskQueueTestPromiseHandlerContextTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/execution/microtask-queue-unittest.cc".as_ptr(),
-                            __size: 58,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/execution/microtask-queue-unittest.cc"),
                         380,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3094,73 +2896,46 @@ impl MicrotaskQueueTestPromiseHandlerContextTest {
 
     #[inline]
     pub unsafe fn add_to_registry() -> i32 {
-        {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, basic_string<i8>);
-            rt::temp!(t_5, CodeLocation);
-            ParameterizedTestSuiteInfoVtable::<MicrotaskQueueTest, MicrotaskQueueTestConfig>::add_test_pattern(
-                ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_microtask_queue_test(
-                    UnitTest::parameterized_test_registry(UnitTest::get_instance()),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t.p(),
-                            c"MicrotaskQueueTest".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t.live()
-                    },
-                    {
-                        CodeLocation::construct(
-                            t_2.p(),
-                            {
-                                <basic_string<i8>>::construct_with_s(
-                                    t_3.p(),
-                                    c"../../test/unittests/execution/microtask-queue-unittest.cc".as_ptr(),
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                t_3.live()
-                            },
-                            291,
-                        );
-                        t_2.live()
-                    },
-                ),
-                c"MicrotaskQueueTest".as_ptr(),
-                c"PromiseHandlerContext".as_ptr(),
-                rt::new_at(
-                    rt::operator_new(size_of::<TestMetaFactoryVtable<Self, MicrotaskQueueTestConfig>>())
-                        as *mut TestMetaFactoryVtable<Self, MicrotaskQueueTestConfig>,
-                    TestMetaFactoryVtable::<Self, MicrotaskQueueTestConfig>::new(),
-                ) as *mut TestMetaFactoryBase<MicrotaskQueueTestConfig>,
-                {
-                    CodeLocation::construct(
-                        t_5.p(),
-                        {
-                            <basic_string<i8>>::construct_with_s(
-                                t_4.p(),
-                                c"../../test/unittests/execution/microtask-queue-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_4.live()
-                        },
-                        291,
-                    );
-                    t_5.live()
-                },
-            );
-        }
+        ParameterizedTestSuiteInfo::<MicrotaskQueueTest, MicrotaskQueueTestConfig>::add_test_pattern(
+            ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_microtask_queue_test(
+                UnitTest::parameterized_test_registry(UnitTest::get_instance()),
+                &mut rt::scoped(string::with_s(c"MicrotaskQueueTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &mut rt::scoped(CodeLocation::new(
+                    &mut rt::scoped(string::with_s(
+                        c"../../test/unittests/execution/microtask-queue-unittest.cc".as_ptr(),
+                        rt::zeroed!(allocator<i8>),
+                    ))
+                    .0,
+                    291,
+                ))
+                .0,
+            ),
+            c"MicrotaskQueueTest".as_ptr(),
+            c"PromiseHandlerContext".as_ptr(),
+            rt::new_at(
+                rt::operator_new(size_of::<TestMetaFactory<Self, MicrotaskQueueTestConfig>>())
+                    as *mut TestMetaFactory<Self, MicrotaskQueueTestConfig>,
+                TestMetaFactory::<Self, MicrotaskQueueTestConfig>::new(),
+            ) as *mut TestMetaFactoryBase<MicrotaskQueueTestConfig>,
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/execution/microtask-queue-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                291,
+            ))
+            .0,
+        );
         0
     }
 
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         MicrotaskQueueTest::construct(this as *mut MicrotaskQueueTest);
-        *(this as *mut *const rt::Table) =
-            &raw const MICROTASK_QUEUE_TEST_PROMISE_HANDLER_CONTEXT_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(MICROTASK_QUEUE_TEST_PROMISE_HANDLER_CONTEXT_TEST_VTABLE);
         (*this).base.base_with_param_interface.vptr =
-            &raw const MICROTASK_QUEUE_TEST_PROMISE_HANDLER_CONTEXT_TEST_VTABLE.0.1.slots as *const rt::Table;
+            rt::table!(MICROTASK_QUEUE_TEST_PROMISE_HANDLER_CONTEXT_TEST_VTABLE, 1);
     }
 }
 
@@ -3177,7 +2952,7 @@ pub struct MicrotaskQueueTestPromiseHandlerContextTestVtable {
 
 pub static MICROTASK_QUEUE_TEST_PROMISE_HANDLER_CONTEXT_TEST_VTABLE: rt::Const<(
     rt::VTable<MicrotaskQueueTestPromiseHandlerContextTestVtable>,
-    rt::VTable<WithParamInterface<MicrotaskQueueTestConfig>>,
+    rt::VTable<WithParamInterfaceVtable<MicrotaskQueueTestConfig>>,
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
@@ -3198,7 +2973,7 @@ pub static MICROTASK_QUEUE_TEST_PROMISE_HANDLER_CONTEXT_TEST_VTABLE: rt::Const<(
         offset_to_top: -(offset_of!(MicrotaskQueueTestPromiseHandlerContextTest, base.base_with_param_interface)
             as isize),
         type_info: std::ptr::null(),
-        slots: WithParamInterface::<MicrotaskQueueTestConfig> {
+        slots: WithParamInterfaceVtable::<MicrotaskQueueTestConfig> {
             destroy: |p0| unsafe {
                 MicrotaskQueueTestPromiseHandlerContextTest::destroy(
                     (p0 as *mut u8)
@@ -3259,11 +3034,9 @@ impl MicrotaskQueueTestDetachGlobalEnqueueTest {
             }
         }
         // Detach MicrotaskQueue from the current context.
-        Context::detach_global(Local::<Context>::arrow(
-            &WithContextMixinVtable::<WithFinalizationRegistryMixin>::context(
-                this as *const WithContextMixinVtable<WithFinalizationRegistryMixin>,
-            ),
-        ));
+        Context::detach_global(Local::<Context>::arrow(&WithContextMixin::<WithFinalizationRegistryMixin>::context(
+            this as *const WithContextMixin<WithFinalizationRegistryMixin>,
+        )));
         // No microtask should be enqueued after detach_global call.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -3292,8 +3065,8 @@ impl MicrotaskQueueTestDetachGlobalEnqueueTest {
                 }
             }
         }
-        WithInternalIsolateMixin::<WithContextMixinVtable<WithFinalizationRegistryMixin>>::run_js(
-            this as *mut WithInternalIsolateMixin<WithContextMixinVtable<WithFinalizationRegistryMixin>>,
+        WithInternalIsolateMixin::<WithContextMixin<WithFinalizationRegistryMixin>>::run_js(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<WithFinalizationRegistryMixin>>,
             c"Promise.resolve().then(()=>{})".as_ptr(),
         );
         {
@@ -3340,73 +3113,46 @@ impl MicrotaskQueueTestDetachGlobalEnqueueTest {
 
     #[inline]
     pub unsafe fn add_to_registry() -> i32 {
-        {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, basic_string<i8>);
-            rt::temp!(t_5, CodeLocation);
-            ParameterizedTestSuiteInfoVtable::<MicrotaskQueueTest, MicrotaskQueueTestConfig>::add_test_pattern(
-                ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_microtask_queue_test(
-                    UnitTest::parameterized_test_registry(UnitTest::get_instance()),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t.p(),
-                            c"MicrotaskQueueTest".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t.live()
-                    },
-                    {
-                        CodeLocation::construct(
-                            t_2.p(),
-                            {
-                                <basic_string<i8>>::construct_with_s(
-                                    t_3.p(),
-                                    c"../../test/unittests/execution/microtask-queue-unittest.cc".as_ptr(),
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                t_3.live()
-                            },
-                            389,
-                        );
-                        t_2.live()
-                    },
-                ),
-                c"MicrotaskQueueTest".as_ptr(),
-                c"DetachGlobal_Enqueue".as_ptr(),
-                rt::new_at(
-                    rt::operator_new(size_of::<TestMetaFactoryVtable<Self, MicrotaskQueueTestConfig>>())
-                        as *mut TestMetaFactoryVtable<Self, MicrotaskQueueTestConfig>,
-                    TestMetaFactoryVtable::<Self, MicrotaskQueueTestConfig>::new(),
-                ) as *mut TestMetaFactoryBase<MicrotaskQueueTestConfig>,
-                {
-                    CodeLocation::construct(
-                        t_5.p(),
-                        {
-                            <basic_string<i8>>::construct_with_s(
-                                t_4.p(),
-                                c"../../test/unittests/execution/microtask-queue-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_4.live()
-                        },
-                        389,
-                    );
-                    t_5.live()
-                },
-            );
-        }
+        ParameterizedTestSuiteInfo::<MicrotaskQueueTest, MicrotaskQueueTestConfig>::add_test_pattern(
+            ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_microtask_queue_test(
+                UnitTest::parameterized_test_registry(UnitTest::get_instance()),
+                &mut rt::scoped(string::with_s(c"MicrotaskQueueTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &mut rt::scoped(CodeLocation::new(
+                    &mut rt::scoped(string::with_s(
+                        c"../../test/unittests/execution/microtask-queue-unittest.cc".as_ptr(),
+                        rt::zeroed!(allocator<i8>),
+                    ))
+                    .0,
+                    389,
+                ))
+                .0,
+            ),
+            c"MicrotaskQueueTest".as_ptr(),
+            c"DetachGlobal_Enqueue".as_ptr(),
+            rt::new_at(
+                rt::operator_new(size_of::<TestMetaFactory<Self, MicrotaskQueueTestConfig>>())
+                    as *mut TestMetaFactory<Self, MicrotaskQueueTestConfig>,
+                TestMetaFactory::<Self, MicrotaskQueueTestConfig>::new(),
+            ) as *mut TestMetaFactoryBase<MicrotaskQueueTestConfig>,
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/execution/microtask-queue-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                389,
+            ))
+            .0,
+        );
         0
     }
 
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         MicrotaskQueueTest::construct(this as *mut MicrotaskQueueTest);
-        *(this as *mut *const rt::Table) =
-            &raw const MICROTASK_QUEUE_TEST_DETACH_GLOBAL_ENQUEUE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(MICROTASK_QUEUE_TEST_DETACH_GLOBAL_ENQUEUE_TEST_VTABLE);
         (*this).base.base_with_param_interface.vptr =
-            &raw const MICROTASK_QUEUE_TEST_DETACH_GLOBAL_ENQUEUE_TEST_VTABLE.0.1.slots as *const rt::Table;
+            rt::table!(MICROTASK_QUEUE_TEST_DETACH_GLOBAL_ENQUEUE_TEST_VTABLE, 1);
     }
 }
 
@@ -3423,7 +3169,7 @@ pub struct MicrotaskQueueTestDetachGlobalEnqueueTestVtable {
 
 pub static MICROTASK_QUEUE_TEST_DETACH_GLOBAL_ENQUEUE_TEST_VTABLE: rt::Const<(
     rt::VTable<MicrotaskQueueTestDetachGlobalEnqueueTestVtable>,
-    rt::VTable<WithParamInterface<MicrotaskQueueTestConfig>>,
+    rt::VTable<WithParamInterfaceVtable<MicrotaskQueueTestConfig>>,
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
@@ -3444,7 +3190,7 @@ pub static MICROTASK_QUEUE_TEST_DETACH_GLOBAL_ENQUEUE_TEST_VTABLE: rt::Const<(
         offset_to_top: -(offset_of!(MicrotaskQueueTestDetachGlobalEnqueueTest, base.base_with_param_interface)
             as isize),
         type_info: std::ptr::null(),
-        slots: WithParamInterface::<MicrotaskQueueTestConfig> {
+        slots: WithParamInterfaceVtable::<MicrotaskQueueTestConfig> {
             destroy: |p0| unsafe {
                 MicrotaskQueueTestDetachGlobalEnqueueTest::destroy(
                     (p0 as *mut u8)
@@ -3509,22 +3255,22 @@ impl MicrotaskQueueTestDetachGlobalRunTest {
             }
         }
         // Enqueue microtasks to the current context.
-        let ran = DirectHandle::<JSArray>::from_handle(WithInternalIsolateMixin::<WithContextMixinVtable<WithFinalizationRegistryMixin>>::run_js_js_array(this as *mut WithInternalIsolateMixin<WithContextMixinVtable<WithFinalizationRegistryMixin>>, c"var ran = [false, false, false, false];Promise.resolve().then(() => { ran[0] = true; });Promise.reject().catch(() => { ran[1] = true; });ran".as_ptr()));
+        let ran = DirectHandle::<JSArray>::from_handle(WithInternalIsolateMixin::<WithContextMixin<WithFinalizationRegistryMixin>>::run_js_js_array(this as *mut WithInternalIsolateMixin<WithContextMixin<WithFinalizationRegistryMixin>>, c"var ran = [false, false, false, false];Promise.resolve().then(() => { ran[0] = true; });Promise.reject().catch(() => { ran[1] = true; });ran".as_ptr()));
         let function = DirectHandle::<JSFunction>::from_handle(WithInternalIsolateMixin::<
-            WithContextMixinVtable<WithFinalizationRegistryMixin>,
-        >::run_js_js_function_str(
-            this as *mut WithInternalIsolateMixin<WithContextMixinVtable<WithFinalizationRegistryMixin>>,
+            WithContextMixin<WithFinalizationRegistryMixin>,
+        >::run_js_js_function(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<WithFinalizationRegistryMixin>>,
             c"(function() { ran[2] = true; })".as_ptr(),
         ));
         let callable = Factory::new_callable_task(
-            WithInternalIsolateMixin::<WithContextMixinVtable<WithFinalizationRegistryMixin>>::factory(
-                this as *const WithInternalIsolateMixin<WithContextMixinVtable<WithFinalizationRegistryMixin>>,
+            WithInternalIsolateMixin::<WithContextMixin<WithFinalizationRegistryMixin>>::factory(
+                this as *const WithInternalIsolateMixin<WithContextMixin<WithFinalizationRegistryMixin>>,
             ),
             DirectHandle::<JSReceiver>::from_direct_handle_js_function(function),
-            Utils::open_direct_handle_context(Local::<Context>::deref(&WithContextMixinVtable::<
+            Utils::open_direct_handle_context(Local::<Context>::deref(&WithContextMixin::<
                 WithFinalizationRegistryMixin,
             >::context(
-                this as *const WithContextMixinVtable<WithFinalizationRegistryMixin>,
+                this as *const WithContextMixin<WithFinalizationRegistryMixin>,
             ))),
         );
         MicrotaskQueue::enqueue_microtask(
@@ -3537,46 +3283,36 @@ impl MicrotaskQueueTestDetachGlobalRunTest {
             {
                 rt::scoped!(
                     AssertionResultExpectation,
-                    gtest_are_ =
-                        AssertionResultExpectation {
-                            assertion_result:
-                                AssertionResult::from_bool(
-                                    is_false_object(
-                                        Object::get_element(
-                                            WithInternalIsolateMixin::<
-                                                WithContextMixinVtable<WithFinalizationRegistryMixin>,
-                                            >::isolate(
-                                                this as *const WithInternalIsolateMixin<
-                                                    WithContextMixinVtable<WithFinalizationRegistryMixin>,
-                                                >
-                                            ),
-                                            DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_array(ran),
-                                            i as u32
-                                        )
-                                        .to_handle_checked()
-                                        .deref_object()
-                                    )
+                    gtest_are_ = AssertionResultExpectation {
+                        assertion_result: AssertionResult::from_bool(is_false_object(
+                            Object::get_element(
+                                WithInternalIsolateMixin::<WithContextMixin<WithFinalizationRegistryMixin>>::isolate(
+                                    this as *const WithInternalIsolateMixin<
+                                        WithContextMixin<WithFinalizationRegistryMixin>,
+                                    >
                                 ),
-                            expected_result: true
-                        }
+                                DirectHandle::<JSAny>::from_direct_handle_js_array(ran),
+                                i as u32
+                            )
+                            .to_handle_checked()
+                            .deref_object()
+                        )),
+                        expected_result: true
+                    }
                 );
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/execution/microtask-queue-unittest.cc".as_ptr(),
-                                __size: 58,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/execution/microtask-queue-unittest.cc"),
                             422,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -3620,18 +3356,16 @@ impl MicrotaskQueueTestDetachGlobalRunTest {
             }
         }
         // Detach MicrotaskQueue from the current context.
-        Context::detach_global(Local::<Context>::arrow(
-            &WithContextMixinVtable::<WithFinalizationRegistryMixin>::context(
-                this as *const WithContextMixinVtable<WithFinalizationRegistryMixin>,
-            ),
-        ));
+        Context::detach_global(Local::<Context>::arrow(&WithContextMixin::<WithFinalizationRegistryMixin>::context(
+            this as *const WithContextMixin<WithFinalizationRegistryMixin>,
+        )));
         // run_microtasks processes pending Microtasks, but Microtasks that are
         // associated to a detached context should be cancelled and should not take
         // effect.
         MicrotaskQueue::run_microtasks(
             MicrotaskQueueTest::microtask_queue(this as *const MicrotaskQueueTest),
-            WithInternalIsolateMixin::<WithContextMixinVtable<WithFinalizationRegistryMixin>>::isolate(
-                this as *const WithInternalIsolateMixin<WithContextMixinVtable<WithFinalizationRegistryMixin>>,
+            WithInternalIsolateMixin::<WithContextMixin<WithFinalizationRegistryMixin>>::isolate(
+                this as *const WithInternalIsolateMixin<WithContextMixin<WithFinalizationRegistryMixin>>,
             ),
         );
         {
@@ -3665,46 +3399,36 @@ impl MicrotaskQueueTestDetachGlobalRunTest {
             {
                 rt::scoped!(
                     AssertionResultExpectation,
-                    gtest_are_ =
-                        AssertionResultExpectation {
-                            assertion_result:
-                                AssertionResult::from_bool(
-                                    is_false_object(
-                                        Object::get_element(
-                                            WithInternalIsolateMixin::<
-                                                WithContextMixinVtable<WithFinalizationRegistryMixin>,
-                                            >::isolate(
-                                                this as *const WithInternalIsolateMixin<
-                                                    WithContextMixinVtable<WithFinalizationRegistryMixin>,
-                                                >
-                                            ),
-                                            DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_array(ran),
-                                            i as u32
-                                        )
-                                        .to_handle_checked()
-                                        .deref_object()
-                                    )
+                    gtest_are_ = AssertionResultExpectation {
+                        assertion_result: AssertionResult::from_bool(is_false_object(
+                            Object::get_element(
+                                WithInternalIsolateMixin::<WithContextMixin<WithFinalizationRegistryMixin>>::isolate(
+                                    this as *const WithInternalIsolateMixin<
+                                        WithContextMixin<WithFinalizationRegistryMixin>,
+                                    >
                                 ),
-                            expected_result: true
-                        }
+                                DirectHandle::<JSAny>::from_direct_handle_js_array(ran),
+                                i as u32
+                            )
+                            .to_handle_checked()
+                            .deref_object()
+                        )),
+                        expected_result: true
+                    }
                 );
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/execution/microtask-queue-unittest.cc".as_ptr(),
-                                __size: 58,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/execution/microtask-queue-unittest.cc"),
                             436,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -3736,73 +3460,45 @@ impl MicrotaskQueueTestDetachGlobalRunTest {
 
     #[inline]
     pub unsafe fn add_to_registry() -> i32 {
-        {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, basic_string<i8>);
-            rt::temp!(t_5, CodeLocation);
-            ParameterizedTestSuiteInfoVtable::<MicrotaskQueueTest, MicrotaskQueueTestConfig>::add_test_pattern(
-                ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_microtask_queue_test(
-                    UnitTest::parameterized_test_registry(UnitTest::get_instance()),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t.p(),
-                            c"MicrotaskQueueTest".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t.live()
-                    },
-                    {
-                        CodeLocation::construct(
-                            t_2.p(),
-                            {
-                                <basic_string<i8>>::construct_with_s(
-                                    t_3.p(),
-                                    c"../../test/unittests/execution/microtask-queue-unittest.cc".as_ptr(),
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                t_3.live()
-                            },
-                            401,
-                        );
-                        t_2.live()
-                    },
-                ),
-                c"MicrotaskQueueTest".as_ptr(),
-                c"DetachGlobal_Run".as_ptr(),
-                rt::new_at(
-                    rt::operator_new(size_of::<TestMetaFactoryVtable<Self, MicrotaskQueueTestConfig>>())
-                        as *mut TestMetaFactoryVtable<Self, MicrotaskQueueTestConfig>,
-                    TestMetaFactoryVtable::<Self, MicrotaskQueueTestConfig>::new(),
-                ) as *mut TestMetaFactoryBase<MicrotaskQueueTestConfig>,
-                {
-                    CodeLocation::construct(
-                        t_5.p(),
-                        {
-                            <basic_string<i8>>::construct_with_s(
-                                t_4.p(),
-                                c"../../test/unittests/execution/microtask-queue-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_4.live()
-                        },
-                        401,
-                    );
-                    t_5.live()
-                },
-            );
-        }
+        ParameterizedTestSuiteInfo::<MicrotaskQueueTest, MicrotaskQueueTestConfig>::add_test_pattern(
+            ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_microtask_queue_test(
+                UnitTest::parameterized_test_registry(UnitTest::get_instance()),
+                &mut rt::scoped(string::with_s(c"MicrotaskQueueTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &mut rt::scoped(CodeLocation::new(
+                    &mut rt::scoped(string::with_s(
+                        c"../../test/unittests/execution/microtask-queue-unittest.cc".as_ptr(),
+                        rt::zeroed!(allocator<i8>),
+                    ))
+                    .0,
+                    401,
+                ))
+                .0,
+            ),
+            c"MicrotaskQueueTest".as_ptr(),
+            c"DetachGlobal_Run".as_ptr(),
+            rt::new_at(
+                rt::operator_new(size_of::<TestMetaFactory<Self, MicrotaskQueueTestConfig>>())
+                    as *mut TestMetaFactory<Self, MicrotaskQueueTestConfig>,
+                TestMetaFactory::<Self, MicrotaskQueueTestConfig>::new(),
+            ) as *mut TestMetaFactoryBase<MicrotaskQueueTestConfig>,
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/execution/microtask-queue-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                401,
+            ))
+            .0,
+        );
         0
     }
 
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         MicrotaskQueueTest::construct(this as *mut MicrotaskQueueTest);
-        *(this as *mut *const rt::Table) =
-            &raw const MICROTASK_QUEUE_TEST_DETACH_GLOBAL_RUN_TEST_VTABLE.0.0.slots as *const rt::Table;
-        (*this).base.base_with_param_interface.vptr =
-            &raw const MICROTASK_QUEUE_TEST_DETACH_GLOBAL_RUN_TEST_VTABLE.0.1.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(MICROTASK_QUEUE_TEST_DETACH_GLOBAL_RUN_TEST_VTABLE);
+        (*this).base.base_with_param_interface.vptr = rt::table!(MICROTASK_QUEUE_TEST_DETACH_GLOBAL_RUN_TEST_VTABLE, 1);
     }
 }
 
@@ -3819,7 +3515,7 @@ pub struct MicrotaskQueueTestDetachGlobalRunTestVtable {
 
 pub static MICROTASK_QUEUE_TEST_DETACH_GLOBAL_RUN_TEST_VTABLE: rt::Const<(
     rt::VTable<MicrotaskQueueTestDetachGlobalRunTestVtable>,
-    rt::VTable<WithParamInterface<MicrotaskQueueTestConfig>>,
+    rt::VTable<WithParamInterfaceVtable<MicrotaskQueueTestConfig>>,
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
@@ -3839,7 +3535,7 @@ pub static MICROTASK_QUEUE_TEST_DETACH_GLOBAL_RUN_TEST_VTABLE: rt::Const<(
     rt::VTable {
         offset_to_top: -(offset_of!(MicrotaskQueueTestDetachGlobalRunTest, base.base_with_param_interface) as isize),
         type_info: std::ptr::null(),
-        slots: WithParamInterface::<MicrotaskQueueTestConfig> {
+        slots: WithParamInterfaceVtable::<MicrotaskQueueTestConfig> {
             destroy: |p0| unsafe {
                 MicrotaskQueueTestDetachGlobalRunTest::destroy(
                     (p0 as *mut u8)
@@ -3876,8 +3572,8 @@ impl MicrotaskQueueTestDetachGlobalPromiseResolveThenableJobTaskTest {
             MicrotaskQueueTest::microtask_queue(this as *const MicrotaskQueueTest),
             MicrotasksPolicy::Explicit,
         );
-        WithInternalIsolateMixin::<WithContextMixinVtable<WithFinalizationRegistryMixin>>::run_js(
-            this as *mut WithInternalIsolateMixin<WithContextMixinVtable<WithFinalizationRegistryMixin>>,
+        WithInternalIsolateMixin::<WithContextMixin<WithFinalizationRegistryMixin>>::run_js(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<WithFinalizationRegistryMixin>>,
             c"var resolve;var promise = new Promise(r => { resolve = r; });promise.then(() => {});resolve({});"
                 .as_ptr(),
         );
@@ -3910,11 +3606,9 @@ impl MicrotaskQueueTestDetachGlobalPromiseResolveThenableJobTaskTest {
             }
         }
         // Detach MicrotaskQueue from the current context.
-        Context::detach_global(Local::<Context>::arrow(
-            &WithContextMixinVtable::<WithFinalizationRegistryMixin>::context(
-                this as *const WithContextMixinVtable<WithFinalizationRegistryMixin>,
-            ),
-        ));
+        Context::detach_global(Local::<Context>::arrow(&WithContextMixin::<WithFinalizationRegistryMixin>::context(
+            this as *const WithContextMixin<WithFinalizationRegistryMixin>,
+        )));
         // run_microtasks processes the pending Microtask, but Microtasks that are
         // associated to a detached context should be cancelled and should not take
         // effect.
@@ -3929,8 +3623,8 @@ impl MicrotaskQueueTestDetachGlobalPromiseResolveThenableJobTaskTest {
                 &1,
                 &MicrotaskQueue::run_microtasks(
                     MicrotaskQueueTest::microtask_queue(this as *const MicrotaskQueueTest),
-                    WithInternalIsolateMixin::<WithContextMixinVtable<WithFinalizationRegistryMixin>>::isolate(
-                        this as *const WithInternalIsolateMixin<WithContextMixinVtable<WithFinalizationRegistryMixin>>,
+                    WithInternalIsolateMixin::<WithContextMixin<WithFinalizationRegistryMixin>>::isolate(
+                        this as *const WithInternalIsolateMixin<WithContextMixin<WithFinalizationRegistryMixin>>,
                     ),
                 ),
             );
@@ -3997,63 +3691,37 @@ impl MicrotaskQueueTestDetachGlobalPromiseResolveThenableJobTaskTest {
 
     #[inline]
     pub unsafe fn add_to_registry() -> i32 {
-        {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, basic_string<i8>);
-            rt::temp!(t_5, CodeLocation);
-            ParameterizedTestSuiteInfoVtable::<MicrotaskQueueTest, MicrotaskQueueTestConfig>::add_test_pattern(
-                ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_microtask_queue_test(
-                    UnitTest::parameterized_test_registry(UnitTest::get_instance()),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t.p(),
-                            c"MicrotaskQueueTest".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t.live()
-                    },
-                    {
-                        CodeLocation::construct(
-                            t_2.p(),
-                            {
-                                <basic_string<i8>>::construct_with_s(
-                                    t_3.p(),
-                                    c"../../test/unittests/execution/microtask-queue-unittest.cc".as_ptr(),
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                t_3.live()
-                            },
-                            440,
-                        );
-                        t_2.live()
-                    },
-                ),
-                c"MicrotaskQueueTest".as_ptr(),
-                c"DetachGlobal_PromiseResolveThenableJobTask".as_ptr(),
-                rt::new_at(
-                    rt::operator_new(size_of::<TestMetaFactoryVtable<Self, MicrotaskQueueTestConfig>>())
-                        as *mut TestMetaFactoryVtable<Self, MicrotaskQueueTestConfig>,
-                    TestMetaFactoryVtable::<Self, MicrotaskQueueTestConfig>::new(),
-                ) as *mut TestMetaFactoryBase<MicrotaskQueueTestConfig>,
-                {
-                    CodeLocation::construct(
-                        t_5.p(),
-                        {
-                            <basic_string<i8>>::construct_with_s(
-                                t_4.p(),
-                                c"../../test/unittests/execution/microtask-queue-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_4.live()
-                        },
-                        440,
-                    );
-                    t_5.live()
-                },
-            );
-        }
+        ParameterizedTestSuiteInfo::<MicrotaskQueueTest, MicrotaskQueueTestConfig>::add_test_pattern(
+            ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_microtask_queue_test(
+                UnitTest::parameterized_test_registry(UnitTest::get_instance()),
+                &mut rt::scoped(string::with_s(c"MicrotaskQueueTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &mut rt::scoped(CodeLocation::new(
+                    &mut rt::scoped(string::with_s(
+                        c"../../test/unittests/execution/microtask-queue-unittest.cc".as_ptr(),
+                        rt::zeroed!(allocator<i8>),
+                    ))
+                    .0,
+                    440,
+                ))
+                .0,
+            ),
+            c"MicrotaskQueueTest".as_ptr(),
+            c"DetachGlobal_PromiseResolveThenableJobTask".as_ptr(),
+            rt::new_at(
+                rt::operator_new(size_of::<TestMetaFactory<Self, MicrotaskQueueTestConfig>>())
+                    as *mut TestMetaFactory<Self, MicrotaskQueueTestConfig>,
+                TestMetaFactory::<Self, MicrotaskQueueTestConfig>::new(),
+            ) as *mut TestMetaFactoryBase<MicrotaskQueueTestConfig>,
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/execution/microtask-queue-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                440,
+            ))
+            .0,
+        );
         0
     }
 
@@ -4061,11 +3729,9 @@ impl MicrotaskQueueTestDetachGlobalPromiseResolveThenableJobTaskTest {
     pub unsafe fn construct(this: *mut Self) {
         MicrotaskQueueTest::construct(this as *mut MicrotaskQueueTest);
         *(this as *mut *const rt::Table) =
-            &raw const MICROTASK_QUEUE_TEST_DETACH_GLOBAL_PROMISE_RESOLVE_THENABLE_JOB_TASK_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(MICROTASK_QUEUE_TEST_DETACH_GLOBAL_PROMISE_RESOLVE_THENABLE_JOB_TASK_TEST_VTABLE);
         (*this).base.base_with_param_interface.vptr =
-            &raw const MICROTASK_QUEUE_TEST_DETACH_GLOBAL_PROMISE_RESOLVE_THENABLE_JOB_TASK_TEST_VTABLE.0.1.slots
-                as *const rt::Table;
+            rt::table!(MICROTASK_QUEUE_TEST_DETACH_GLOBAL_PROMISE_RESOLVE_THENABLE_JOB_TASK_TEST_VTABLE, 1);
     }
 }
 
@@ -4084,7 +3750,7 @@ pub struct MicrotaskQueueTestDetachGlobalPromiseResolveThenableJobTaskTestVtable
 
 pub static MICROTASK_QUEUE_TEST_DETACH_GLOBAL_PROMISE_RESOLVE_THENABLE_JOB_TASK_TEST_VTABLE: rt::Const<(
     rt::VTable<MicrotaskQueueTestDetachGlobalPromiseResolveThenableJobTaskTestVtable>,
-    rt::VTable<WithParamInterface<MicrotaskQueueTestConfig>>,
+    rt::VTable<WithParamInterfaceVtable<MicrotaskQueueTestConfig>>,
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
@@ -4107,7 +3773,7 @@ pub static MICROTASK_QUEUE_TEST_DETACH_GLOBAL_PROMISE_RESOLVE_THENABLE_JOB_TASK_
             base.base_with_param_interface
         ) as isize),
         type_info: std::ptr::null(),
-        slots: WithParamInterface::<MicrotaskQueueTestConfig> {
+        slots: WithParamInterfaceVtable::<MicrotaskQueueTestConfig> {
             destroy: |p0| unsafe {
                 MicrotaskQueueTestDetachGlobalPromiseResolveThenableJobTaskTest::destroy((p0 as *mut u8).sub(
                     offset_of!(
@@ -4148,15 +3814,15 @@ impl MicrotaskQueueTestDetachGlobalResolveThenableForeignThenTest {
             MicrotasksPolicy::Explicit,
         );
         let result = DirectHandle::<JSArray>::from_handle(WithInternalIsolateMixin::<
-            WithContextMixinVtable<WithFinalizationRegistryMixin>,
+            WithContextMixin<WithFinalizationRegistryMixin>,
         >::run_js_js_array(
-            this as *mut WithInternalIsolateMixin<WithContextMixinVtable<WithFinalizationRegistryMixin>>,
+            this as *mut WithInternalIsolateMixin<WithContextMixin<WithFinalizationRegistryMixin>>,
             c"let result = [false];result".as_ptr(),
         ));
         let then = DirectHandle::<JSFunction>::from_handle(WithInternalIsolateMixin::<
-            WithContextMixinVtable<WithFinalizationRegistryMixin>,
-        >::run_js_js_function_str(
-            this as *mut WithInternalIsolateMixin<WithContextMixinVtable<WithFinalizationRegistryMixin>>,
+            WithContextMixin<WithFinalizationRegistryMixin>,
+        >::run_js_js_function(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<WithFinalizationRegistryMixin>>,
             c"() => { result[0] = true; }".as_ptr(),
         ));
         let stale_promise: DirectHandle<JSPromise>;
@@ -4165,13 +3831,13 @@ impl MicrotaskQueueTestDetachGlobalResolveThenableForeignThenTest {
             rt::object!(
                 sub_microtask_queue =
                     BasicPersistent::<MicrotaskQueue, StrongPersistentPolicy>::construct_microtask_queue(
-                        MicrotaskQueue::make(WithInternalIsolateMixin::<
-                            WithContextMixinVtable<WithFinalizationRegistryMixin>,
-                        >::isolate(
-                            this as *const WithInternalIsolateMixin<
-                                WithContextMixinVtable<WithFinalizationRegistryMixin>,
-                            >
-                        )),
+                        MicrotaskQueue::make(
+                            WithInternalIsolateMixin::<WithContextMixin<WithFinalizationRegistryMixin>>::isolate(
+                                this as *const WithInternalIsolateMixin<
+                                    WithContextMixin<WithFinalizationRegistryMixin>,
+                                >
+                            )
+                        ),
                         SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_62_VALUE.p() })
                     )
             );
@@ -4180,8 +3846,8 @@ impl MicrotaskQueueTestDetachGlobalResolveThenableForeignThenTest {
                 MicrotasksPolicy::Explicit,
             );
             let sub_context = Context::make(
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-                    this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                    this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
                 ),
                 /* extensions= */ std::ptr::null_mut::<ExtensionConfiguration>(),
                 /* global_template= */ MaybeLocal::<ObjectTemplate>::new(),
@@ -4194,7 +3860,7 @@ impl MicrotaskQueueTestDetachGlobalResolveThenableForeignThenTest {
             );
             {
                 rt::object!(scope = ContextScope::construct(sub_context));
-                check!(Maybe::<bool>::from_just_mut(&mut v8_object::Object::set(Local::<v8_object::Object>::arrow(&Context::global(Local::<Context>::arrow(&raw const sub_context))), sub_context, Local::<Value>::from_local(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::new_string(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, c"then".as_ptr())), Local::<Value>::from_local_object(Utils::to_local_js_receiver(cast::<DirectHandle<JSFunction>, DirectHandle<JSReceiver>, JSReceiver, JSFunction>(then))))), c"sub_context->Global() ->Set(sub_context, NewString(\"then\"), Utils::ToLocal(Cast<JSReceiver>(then))) .FromJust()");
+                check!(Maybe::<bool>::from_just_move(&mut v8_object::Object::set(Local::<v8_object::Object>::arrow(&Context::global(Local::<Context>::arrow(&raw const sub_context))), sub_context, Local::<Value>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"then".as_ptr())), Local::<Value>::from_local_object(Utils::to_local_js_receiver(cast::<DirectHandle<JSFunction>, DirectHandle<JSReceiver>, JSReceiver, JSFunction>(then))))), c"sub_context->Global() ->Set(sub_context, NewString(\"then\"), Utils::ToLocal(Cast<JSReceiver>(then))) .FromJust()");
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
                     EqHelper::compare::<i32, isize>(
@@ -4256,45 +3922,42 @@ impl MicrotaskQueueTestDetachGlobalResolveThenableForeignThenTest {
                 {
                     rt::scoped!(
                         AssertionResultExpectation,
-                        gtest_are_ = AssertionResultExpectation {
-                            assertion_result:
-                                AssertionResult::from_bool(
-                                    is_false_object(
-                                        Object::get_element(
-                                            WithInternalIsolateMixin::<
-                                                WithContextMixinVtable<WithFinalizationRegistryMixin>,
-                                            >::isolate(
-                                                this as *const WithInternalIsolateMixin<
-                                                    WithContextMixinVtable<WithFinalizationRegistryMixin>,
-                                                >
-                                            ),
-                                            DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_array(result),
-                                            0
+                        gtest_are_ =
+                            AssertionResultExpectation {
+                                assertion_result:
+                                    AssertionResult::from_bool(
+                                        is_false_object(
+                                            Object::get_element(
+                                                WithInternalIsolateMixin::<
+                                                    WithContextMixin<WithFinalizationRegistryMixin>,
+                                                >::isolate(
+                                                    this as *const WithInternalIsolateMixin<
+                                                        WithContextMixin<WithFinalizationRegistryMixin>,
+                                                    >
+                                                ),
+                                                DirectHandle::<JSAny>::from_direct_handle_js_array(result),
+                                                0
+                                            )
+                                            .to_handle_checked()
+                                            .deref_object()
                                         )
-                                        .to_handle_checked()
-                                        .deref_object()
-                                    )
-                                ),
-                            expected_result: true
-                        }
+                                    ),
+                                expected_result: true
+                            }
                     );
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t, Message);
-                            rt::temp!(t_2, basic_string<i8>);
+                            rt::temp!(t_2, string);
                             rt::temp!(t_3, AssertHelper);
                             Message::construct(t.p());
                             let a = t.live() as *const Message;
                             AssertHelper::construct_string_view(
                                 t_3.p(),
                                 TestPartResultType::FatalFailure,
-                                basic_string_view::<i8, CharTraitsI8> {
-                                    __data: c"../../test/unittests/execution/microtask-queue-unittest.cc".as_ptr(),
-                                    __size: 58,
-                                    _of: std::marker::PhantomData,
-                                },
+                                string_view::of(c"../../test/unittests/execution/microtask-queue-unittest.cc"),
                                 497,
-                                <basic_string<i8>>::to_string_view({
+                                string::to_string_view({
                                     get_bool_assertion_failure_message(
                                         t_2.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -4312,8 +3975,8 @@ impl MicrotaskQueueTestDetachGlobalResolveThenableForeignThenTest {
                     }
                 }
                 // With a regular thenable, a microtask is queued on the sub-context.
-                WithInternalIsolateMixin::<WithContextMixinVtable<WithFinalizationRegistryMixin>>::run_js_js_promise(
-                    this as *mut WithInternalIsolateMixin<WithContextMixinVtable<WithFinalizationRegistryMixin>>,
+                WithInternalIsolateMixin::<WithContextMixin<WithFinalizationRegistryMixin>>::run_js_js_promise(
+                    this as *mut WithInternalIsolateMixin<WithContextMixin<WithFinalizationRegistryMixin>>,
                     c"Promise.resolve({ then: cb => cb(1) })".as_ptr(),
                 );
                 {
@@ -4375,45 +4038,42 @@ impl MicrotaskQueueTestDetachGlobalResolveThenableForeignThenTest {
                 {
                     rt::scoped!(
                         AssertionResultExpectation,
-                        gtest_are_ = AssertionResultExpectation {
-                            assertion_result:
-                                AssertionResult::from_bool(
-                                    is_false_object(
-                                        Object::get_element(
-                                            WithInternalIsolateMixin::<
-                                                WithContextMixinVtable<WithFinalizationRegistryMixin>,
-                                            >::isolate(
-                                                this as *const WithInternalIsolateMixin<
-                                                    WithContextMixinVtable<WithFinalizationRegistryMixin>,
-                                                >
-                                            ),
-                                            DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_array(result),
-                                            0
+                        gtest_are_ =
+                            AssertionResultExpectation {
+                                assertion_result:
+                                    AssertionResult::from_bool(
+                                        is_false_object(
+                                            Object::get_element(
+                                                WithInternalIsolateMixin::<
+                                                    WithContextMixin<WithFinalizationRegistryMixin>,
+                                                >::isolate(
+                                                    this as *const WithInternalIsolateMixin<
+                                                        WithContextMixin<WithFinalizationRegistryMixin>,
+                                                    >
+                                                ),
+                                                DirectHandle::<JSAny>::from_direct_handle_js_array(result),
+                                                0
+                                            )
+                                            .to_handle_checked()
+                                            .deref_object()
                                         )
-                                        .to_handle_checked()
-                                        .deref_object()
-                                    )
-                                ),
-                            expected_result: true
-                        }
+                                    ),
+                                expected_result: true
+                            }
                     );
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t, Message);
-                            rt::temp!(t_2, basic_string<i8>);
+                            rt::temp!(t_2, string);
                             rt::temp!(t_3, AssertHelper);
                             Message::construct(t.p());
                             let a = t.live() as *const Message;
                             AssertHelper::construct_string_view(
                                 t_3.p(),
                                 TestPartResultType::NonFatalFailure,
-                                basic_string_view::<i8, CharTraitsI8> {
-                                    __data: c"../../test/unittests/execution/microtask-queue-unittest.cc".as_ptr(),
-                                    __size: 58,
-                                    _of: std::marker::PhantomData,
-                                },
+                                string_view::of(c"../../test/unittests/execution/microtask-queue-unittest.cc"),
                                 504,
-                                <basic_string<i8>>::to_string_view({
+                                string::to_string_view({
                                     get_bool_assertion_failure_message(
                                         t_2.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -4432,9 +4092,9 @@ impl MicrotaskQueueTestDetachGlobalResolveThenableForeignThenTest {
                 // But when the `then` method comes from another context, a microtask is
                 // instead queued on the main context.
                 stale_promise = DirectHandle::<JSPromise>::from_handle(WithInternalIsolateMixin::<
-                    WithContextMixinVtable<WithFinalizationRegistryMixin>,
+                    WithContextMixin<WithFinalizationRegistryMixin>,
                 >::run_js_js_promise(
-                    this as *mut WithInternalIsolateMixin<WithContextMixinVtable<WithFinalizationRegistryMixin>>,
+                    this as *mut WithInternalIsolateMixin<WithContextMixin<WithFinalizationRegistryMixin>>,
                     c"Promise.resolve({ then })".as_ptr(),
                 ));
                 {
@@ -4496,45 +4156,42 @@ impl MicrotaskQueueTestDetachGlobalResolveThenableForeignThenTest {
                 {
                     rt::scoped!(
                         AssertionResultExpectation,
-                        gtest_are_ = AssertionResultExpectation {
-                            assertion_result:
-                                AssertionResult::from_bool(
-                                    is_false_object(
-                                        Object::get_element(
-                                            WithInternalIsolateMixin::<
-                                                WithContextMixinVtable<WithFinalizationRegistryMixin>,
-                                            >::isolate(
-                                                this as *const WithInternalIsolateMixin<
-                                                    WithContextMixinVtable<WithFinalizationRegistryMixin>,
-                                                >
-                                            ),
-                                            DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_array(result),
-                                            0
+                        gtest_are_ =
+                            AssertionResultExpectation {
+                                assertion_result:
+                                    AssertionResult::from_bool(
+                                        is_false_object(
+                                            Object::get_element(
+                                                WithInternalIsolateMixin::<
+                                                    WithContextMixin<WithFinalizationRegistryMixin>,
+                                                >::isolate(
+                                                    this as *const WithInternalIsolateMixin<
+                                                        WithContextMixin<WithFinalizationRegistryMixin>,
+                                                    >
+                                                ),
+                                                DirectHandle::<JSAny>::from_direct_handle_js_array(result),
+                                                0
+                                            )
+                                            .to_handle_checked()
+                                            .deref_object()
                                         )
-                                        .to_handle_checked()
-                                        .deref_object()
-                                    )
-                                ),
-                            expected_result: true
-                        }
+                                    ),
+                                expected_result: true
+                            }
                     );
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t, Message);
-                            rt::temp!(t_2, basic_string<i8>);
+                            rt::temp!(t_2, string);
                             rt::temp!(t_3, AssertHelper);
                             Message::construct(t.p());
                             let a = t.live() as *const Message;
                             AssertHelper::construct_string_view(
                                 t_3.p(),
                                 TestPartResultType::NonFatalFailure,
-                                basic_string_view::<i8, CharTraitsI8> {
-                                    __data: c"../../test/unittests/execution/microtask-queue-unittest.cc".as_ptr(),
-                                    __size: 58,
-                                    _of: std::marker::PhantomData,
-                                },
+                                string_view::of(c"../../test/unittests/execution/microtask-queue-unittest.cc"),
                                 512,
-                                <basic_string<i8>>::to_string_view({
+                                string::to_string_view({
                                     get_bool_assertion_failure_message(
                                         t_2.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -4586,12 +4243,12 @@ impl MicrotaskQueueTestDetachGlobalResolveThenableForeignThenTest {
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(is_false_object(
                         Object::get_element(
-                            WithInternalIsolateMixin::<WithContextMixinVtable<WithFinalizationRegistryMixin>>::isolate(
+                            WithInternalIsolateMixin::<WithContextMixin<WithFinalizationRegistryMixin>>::isolate(
                                 this as *const WithInternalIsolateMixin<
-                                    WithContextMixinVtable<WithFinalizationRegistryMixin>,
+                                    WithContextMixin<WithFinalizationRegistryMixin>,
                                 >
                             ),
-                            DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_array(result),
+                            DirectHandle::<JSAny>::from_direct_handle_js_array(result),
                             0
                         )
                         .to_handle_checked()
@@ -4603,20 +4260,16 @@ impl MicrotaskQueueTestDetachGlobalResolveThenableForeignThenTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/execution/microtask-queue-unittest.cc".as_ptr(),
-                            __size: 58,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/execution/microtask-queue-unittest.cc"),
                         520,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4640,8 +4293,8 @@ impl MicrotaskQueueTestDetachGlobalResolveThenableForeignThenTest {
                 &1,
                 &MicrotaskQueue::run_microtasks(
                     MicrotaskQueueTest::microtask_queue(this as *const MicrotaskQueueTest),
-                    WithInternalIsolateMixin::<WithContextMixinVtable<WithFinalizationRegistryMixin>>::isolate(
-                        this as *const WithInternalIsolateMixin<WithContextMixinVtable<WithFinalizationRegistryMixin>>,
+                    WithInternalIsolateMixin::<WithContextMixin<WithFinalizationRegistryMixin>>::isolate(
+                        this as *const WithInternalIsolateMixin<WithContextMixin<WithFinalizationRegistryMixin>>,
                     ),
                 ),
             );
@@ -4696,12 +4349,12 @@ impl MicrotaskQueueTestDetachGlobalResolveThenableForeignThenTest {
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(is_true_object(
                         Object::get_element(
-                            WithInternalIsolateMixin::<WithContextMixinVtable<WithFinalizationRegistryMixin>>::isolate(
+                            WithInternalIsolateMixin::<WithContextMixin<WithFinalizationRegistryMixin>>::isolate(
                                 this as *const WithInternalIsolateMixin<
-                                    WithContextMixinVtable<WithFinalizationRegistryMixin>,
+                                    WithContextMixin<WithFinalizationRegistryMixin>,
                                 >
                             ),
-                            DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_array(result),
+                            DirectHandle::<JSAny>::from_direct_handle_js_array(result),
                             0
                         )
                         .to_handle_checked()
@@ -4713,20 +4366,16 @@ impl MicrotaskQueueTestDetachGlobalResolveThenableForeignThenTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/execution/microtask-queue-unittest.cc".as_ptr(),
-                            __size: 58,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/execution/microtask-queue-unittest.cc"),
                         525,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4759,63 +4408,37 @@ impl MicrotaskQueueTestDetachGlobalResolveThenableForeignThenTest {
 
     #[inline]
     pub unsafe fn add_to_registry() -> i32 {
-        {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, basic_string<i8>);
-            rt::temp!(t_5, CodeLocation);
-            ParameterizedTestSuiteInfoVtable::<MicrotaskQueueTest, MicrotaskQueueTestConfig>::add_test_pattern(
-                ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_microtask_queue_test(
-                    UnitTest::parameterized_test_registry(UnitTest::get_instance()),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t.p(),
-                            c"MicrotaskQueueTest".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t.live()
-                    },
-                    {
-                        CodeLocation::construct(
-                            t_2.p(),
-                            {
-                                <basic_string<i8>>::construct_with_s(
-                                    t_3.p(),
-                                    c"../../test/unittests/execution/microtask-queue-unittest.cc".as_ptr(),
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                t_3.live()
-                            },
-                            463,
-                        );
-                        t_2.live()
-                    },
-                ),
-                c"MicrotaskQueueTest".as_ptr(),
-                c"DetachGlobal_ResolveThenableForeignThen".as_ptr(),
-                rt::new_at(
-                    rt::operator_new(size_of::<TestMetaFactoryVtable<Self, MicrotaskQueueTestConfig>>())
-                        as *mut TestMetaFactoryVtable<Self, MicrotaskQueueTestConfig>,
-                    TestMetaFactoryVtable::<Self, MicrotaskQueueTestConfig>::new(),
-                ) as *mut TestMetaFactoryBase<MicrotaskQueueTestConfig>,
-                {
-                    CodeLocation::construct(
-                        t_5.p(),
-                        {
-                            <basic_string<i8>>::construct_with_s(
-                                t_4.p(),
-                                c"../../test/unittests/execution/microtask-queue-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_4.live()
-                        },
-                        463,
-                    );
-                    t_5.live()
-                },
-            );
-        }
+        ParameterizedTestSuiteInfo::<MicrotaskQueueTest, MicrotaskQueueTestConfig>::add_test_pattern(
+            ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_microtask_queue_test(
+                UnitTest::parameterized_test_registry(UnitTest::get_instance()),
+                &mut rt::scoped(string::with_s(c"MicrotaskQueueTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &mut rt::scoped(CodeLocation::new(
+                    &mut rt::scoped(string::with_s(
+                        c"../../test/unittests/execution/microtask-queue-unittest.cc".as_ptr(),
+                        rt::zeroed!(allocator<i8>),
+                    ))
+                    .0,
+                    463,
+                ))
+                .0,
+            ),
+            c"MicrotaskQueueTest".as_ptr(),
+            c"DetachGlobal_ResolveThenableForeignThen".as_ptr(),
+            rt::new_at(
+                rt::operator_new(size_of::<TestMetaFactory<Self, MicrotaskQueueTestConfig>>())
+                    as *mut TestMetaFactory<Self, MicrotaskQueueTestConfig>,
+                TestMetaFactory::<Self, MicrotaskQueueTestConfig>::new(),
+            ) as *mut TestMetaFactoryBase<MicrotaskQueueTestConfig>,
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/execution/microtask-queue-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                463,
+            ))
+            .0,
+        );
         0
     }
 
@@ -4823,11 +4446,9 @@ impl MicrotaskQueueTestDetachGlobalResolveThenableForeignThenTest {
     pub unsafe fn construct(this: *mut Self) {
         MicrotaskQueueTest::construct(this as *mut MicrotaskQueueTest);
         *(this as *mut *const rt::Table) =
-            &raw const MICROTASK_QUEUE_TEST_DETACH_GLOBAL_RESOLVE_THENABLE_FOREIGN_THEN_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(MICROTASK_QUEUE_TEST_DETACH_GLOBAL_RESOLVE_THENABLE_FOREIGN_THEN_TEST_VTABLE);
         (*this).base.base_with_param_interface.vptr =
-            &raw const MICROTASK_QUEUE_TEST_DETACH_GLOBAL_RESOLVE_THENABLE_FOREIGN_THEN_TEST_VTABLE.0.1.slots
-                as *const rt::Table;
+            rt::table!(MICROTASK_QUEUE_TEST_DETACH_GLOBAL_RESOLVE_THENABLE_FOREIGN_THEN_TEST_VTABLE, 1);
     }
 }
 
@@ -4846,7 +4467,7 @@ pub struct MicrotaskQueueTestDetachGlobalResolveThenableForeignThenTestVtable {
 
 pub static MICROTASK_QUEUE_TEST_DETACH_GLOBAL_RESOLVE_THENABLE_FOREIGN_THEN_TEST_VTABLE: rt::Const<(
     rt::VTable<MicrotaskQueueTestDetachGlobalResolveThenableForeignThenTestVtable>,
-    rt::VTable<WithParamInterface<MicrotaskQueueTestConfig>>,
+    rt::VTable<WithParamInterfaceVtable<MicrotaskQueueTestConfig>>,
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
@@ -4869,7 +4490,7 @@ pub static MICROTASK_QUEUE_TEST_DETACH_GLOBAL_RESOLVE_THENABLE_FOREIGN_THEN_TEST
             base.base_with_param_interface
         ) as isize),
         type_info: std::ptr::null(),
-        slots: WithParamInterface::<MicrotaskQueueTestConfig> {
+        slots: WithParamInterfaceVtable::<MicrotaskQueueTestConfig> {
             destroy: |p0| unsafe {
                 MicrotaskQueueTestDetachGlobalResolveThenableForeignThenTest::destroy((p0 as *mut u8).sub(offset_of!(
                     MicrotaskQueueTestDetachGlobalResolveThenableForeignThenTest,
@@ -4907,9 +4528,9 @@ impl MicrotaskQueueTestDetachGlobalResolveThenableNativeThenTest {
         );
         // A native promise object built in the main context.
         let resolution = DirectHandle::<JSPromise>::from_handle(WithInternalIsolateMixin::<
-            WithContextMixinVtable<WithFinalizationRegistryMixin>,
+            WithContextMixin<WithFinalizationRegistryMixin>,
         >::run_js_js_promise(
-            this as *mut WithInternalIsolateMixin<WithContextMixinVtable<WithFinalizationRegistryMixin>>,
+            this as *mut WithInternalIsolateMixin<WithContextMixin<WithFinalizationRegistryMixin>>,
             c"Promise.resolve(true)".as_ptr(),
         ));
         {
@@ -4917,13 +4538,13 @@ impl MicrotaskQueueTestDetachGlobalResolveThenableNativeThenTest {
             rt::object!(
                 sub_microtask_queue =
                     BasicPersistent::<MicrotaskQueue, StrongPersistentPolicy>::construct_microtask_queue(
-                        MicrotaskQueue::make(WithInternalIsolateMixin::<
-                            WithContextMixinVtable<WithFinalizationRegistryMixin>,
-                        >::isolate(
-                            this as *const WithInternalIsolateMixin<
-                                WithContextMixinVtable<WithFinalizationRegistryMixin>,
-                            >
-                        )),
+                        MicrotaskQueue::make(
+                            WithInternalIsolateMixin::<WithContextMixin<WithFinalizationRegistryMixin>>::isolate(
+                                this as *const WithInternalIsolateMixin<
+                                    WithContextMixin<WithFinalizationRegistryMixin>,
+                                >
+                            )
+                        ),
                         SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_240_VALUE.p() })
                     )
             );
@@ -4932,8 +4553,8 @@ impl MicrotaskQueueTestDetachGlobalResolveThenableNativeThenTest {
                 MicrotasksPolicy::Explicit,
             );
             let sub_context = Context::make(
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-                    this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                    this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
                 ),
                 /* extensions= */ std::ptr::null_mut::<ExtensionConfiguration>(),
                 /* global_template= */ MaybeLocal::<ObjectTemplate>::new(),
@@ -4946,15 +4567,15 @@ impl MicrotaskQueueTestDetachGlobalResolveThenableNativeThenTest {
             );
             {
                 rt::object!(scope = ContextScope::construct(sub_context));
-                check!(Maybe::<bool>::from_just_mut(&mut v8_object::Object::set(Local::<v8_object::Object>::arrow(&Context::global(Local::<Context>::arrow(&raw const sub_context))), sub_context, Local::<Value>::from_local(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::new_string(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, c"resolution".as_ptr())), Local::<Value>::from_local_object(Utils::to_local_js_receiver(cast::<DirectHandle<JSPromise>, DirectHandle<JSReceiver>, JSReceiver, JSPromise>(resolution))))), c"sub_context->Global() ->Set(sub_context, NewString(\"resolution\"), Utils::ToLocal(Cast<JSReceiver>(resolution))) .FromJust()");
+                check!(Maybe::<bool>::from_just_move(&mut v8_object::Object::set(Local::<v8_object::Object>::arrow(&Context::global(Local::<Context>::arrow(&raw const sub_context))), sub_context, Local::<Value>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"resolution".as_ptr())), Local::<Value>::from_local_object(Utils::to_local_js_receiver(cast::<DirectHandle<JSPromise>, DirectHandle<JSReceiver>, JSReceiver, JSPromise>(resolution))))), c"sub_context->Global() ->Set(sub_context, NewString(\"resolution\"), Utils::ToLocal(Cast<JSReceiver>(resolution))) .FromJust()");
                 // A native promise object built in the sub-context.
                 let sub_resolution = DirectHandle::<JSPromise>::from_handle(WithInternalIsolateMixin::<
-                    WithContextMixinVtable<WithFinalizationRegistryMixin>,
+                    WithContextMixin<WithFinalizationRegistryMixin>,
                 >::run_js_js_promise(
-                    this as *mut WithInternalIsolateMixin<WithContextMixinVtable<WithFinalizationRegistryMixin>>,
+                    this as *mut WithInternalIsolateMixin<WithContextMixin<WithFinalizationRegistryMixin>>,
                     c"Promise.resolve(true)".as_ptr(),
                 ));
-                check!(Maybe::<bool>::from_just_mut(&mut v8_object::Object::set(Local::<v8_object::Object>::arrow(&Context::global(Local::<Context>::arrow(&raw const sub_context))), sub_context, Local::<Value>::from_local(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::new_string(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, c"sub_resolution".as_ptr())), Local::<Value>::from_local_object(Utils::to_local_js_receiver(cast::<DirectHandle<JSPromise>, DirectHandle<JSReceiver>, JSReceiver, JSPromise>(sub_resolution))))), c"sub_context->Global() ->Set(sub_context, NewString(\"sub_resolution\"), Utils::ToLocal(Cast<JSReceiver>(sub_resolution))) .FromJust()");
+                check!(Maybe::<bool>::from_just_move(&mut v8_object::Object::set(Local::<v8_object::Object>::arrow(&Context::global(Local::<Context>::arrow(&raw const sub_context))), sub_context, Local::<Value>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"sub_resolution".as_ptr())), Local::<Value>::from_local_object(Utils::to_local_js_receiver(cast::<DirectHandle<JSPromise>, DirectHandle<JSReceiver>, JSReceiver, JSPromise>(sub_resolution))))), c"sub_context->Global() ->Set(sub_context, NewString(\"sub_resolution\"), Utils::ToLocal(Cast<JSReceiver>(sub_resolution))) .FromJust()");
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
                     EqHelper::compare::<i32, isize>(
@@ -5015,8 +4636,8 @@ impl MicrotaskQueueTestDetachGlobalResolveThenableNativeThenTest {
                 }
                 // With a resolution from the sub-context, a microtask is enqueued on the
                 // sub-context.
-                WithInternalIsolateMixin::<WithContextMixinVtable<WithFinalizationRegistryMixin>>::run_js_js_promise(
-                    this as *mut WithInternalIsolateMixin<WithContextMixinVtable<WithFinalizationRegistryMixin>>,
+                WithInternalIsolateMixin::<WithContextMixin<WithFinalizationRegistryMixin>>::run_js_js_promise(
+                    this as *mut WithInternalIsolateMixin<WithContextMixin<WithFinalizationRegistryMixin>>,
                     c"(async () => { await sub_resolution; })()".as_ptr(),
                 );
                 {
@@ -5077,8 +4698,8 @@ impl MicrotaskQueueTestDetachGlobalResolveThenableNativeThenTest {
                 }
                 // But when the resolution comes from the main context, a microtask is
                 // enqueued on the main context.
-                WithInternalIsolateMixin::<WithContextMixinVtable<WithFinalizationRegistryMixin>>::run_js_js_promise(
-                    this as *mut WithInternalIsolateMixin<WithContextMixinVtable<WithFinalizationRegistryMixin>>,
+                WithInternalIsolateMixin::<WithContextMixin<WithFinalizationRegistryMixin>>::run_js_js_promise(
+                    this as *mut WithInternalIsolateMixin<WithContextMixin<WithFinalizationRegistryMixin>>,
                     c"(async () => { await resolution; })()".as_ptr(),
                 );
                 {
@@ -5158,63 +4779,37 @@ impl MicrotaskQueueTestDetachGlobalResolveThenableNativeThenTest {
 
     #[inline]
     pub unsafe fn add_to_registry() -> i32 {
-        {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, basic_string<i8>);
-            rt::temp!(t_5, CodeLocation);
-            ParameterizedTestSuiteInfoVtable::<MicrotaskQueueTest, MicrotaskQueueTestConfig>::add_test_pattern(
-                ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_microtask_queue_test(
-                    UnitTest::parameterized_test_registry(UnitTest::get_instance()),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t.p(),
-                            c"MicrotaskQueueTest".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t.live()
-                    },
-                    {
-                        CodeLocation::construct(
-                            t_2.p(),
-                            {
-                                <basic_string<i8>>::construct_with_s(
-                                    t_3.p(),
-                                    c"../../test/unittests/execution/microtask-queue-unittest.cc".as_ptr(),
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                t_3.live()
-                            },
-                            528,
-                        );
-                        t_2.live()
-                    },
-                ),
-                c"MicrotaskQueueTest".as_ptr(),
-                c"DetachGlobal_ResolveThenableNativeThen".as_ptr(),
-                rt::new_at(
-                    rt::operator_new(size_of::<TestMetaFactoryVtable<Self, MicrotaskQueueTestConfig>>())
-                        as *mut TestMetaFactoryVtable<Self, MicrotaskQueueTestConfig>,
-                    TestMetaFactoryVtable::<Self, MicrotaskQueueTestConfig>::new(),
-                ) as *mut TestMetaFactoryBase<MicrotaskQueueTestConfig>,
-                {
-                    CodeLocation::construct(
-                        t_5.p(),
-                        {
-                            <basic_string<i8>>::construct_with_s(
-                                t_4.p(),
-                                c"../../test/unittests/execution/microtask-queue-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_4.live()
-                        },
-                        528,
-                    );
-                    t_5.live()
-                },
-            );
-        }
+        ParameterizedTestSuiteInfo::<MicrotaskQueueTest, MicrotaskQueueTestConfig>::add_test_pattern(
+            ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_microtask_queue_test(
+                UnitTest::parameterized_test_registry(UnitTest::get_instance()),
+                &mut rt::scoped(string::with_s(c"MicrotaskQueueTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &mut rt::scoped(CodeLocation::new(
+                    &mut rt::scoped(string::with_s(
+                        c"../../test/unittests/execution/microtask-queue-unittest.cc".as_ptr(),
+                        rt::zeroed!(allocator<i8>),
+                    ))
+                    .0,
+                    528,
+                ))
+                .0,
+            ),
+            c"MicrotaskQueueTest".as_ptr(),
+            c"DetachGlobal_ResolveThenableNativeThen".as_ptr(),
+            rt::new_at(
+                rt::operator_new(size_of::<TestMetaFactory<Self, MicrotaskQueueTestConfig>>())
+                    as *mut TestMetaFactory<Self, MicrotaskQueueTestConfig>,
+                TestMetaFactory::<Self, MicrotaskQueueTestConfig>::new(),
+            ) as *mut TestMetaFactoryBase<MicrotaskQueueTestConfig>,
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/execution/microtask-queue-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                528,
+            ))
+            .0,
+        );
         0
     }
 
@@ -5222,11 +4817,9 @@ impl MicrotaskQueueTestDetachGlobalResolveThenableNativeThenTest {
     pub unsafe fn construct(this: *mut Self) {
         MicrotaskQueueTest::construct(this as *mut MicrotaskQueueTest);
         *(this as *mut *const rt::Table) =
-            &raw const MICROTASK_QUEUE_TEST_DETACH_GLOBAL_RESOLVE_THENABLE_NATIVE_THEN_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(MICROTASK_QUEUE_TEST_DETACH_GLOBAL_RESOLVE_THENABLE_NATIVE_THEN_TEST_VTABLE);
         (*this).base.base_with_param_interface.vptr =
-            &raw const MICROTASK_QUEUE_TEST_DETACH_GLOBAL_RESOLVE_THENABLE_NATIVE_THEN_TEST_VTABLE.0.1.slots
-                as *const rt::Table;
+            rt::table!(MICROTASK_QUEUE_TEST_DETACH_GLOBAL_RESOLVE_THENABLE_NATIVE_THEN_TEST_VTABLE, 1);
     }
 }
 
@@ -5245,7 +4838,7 @@ pub struct MicrotaskQueueTestDetachGlobalResolveThenableNativeThenTestVtable {
 
 pub static MICROTASK_QUEUE_TEST_DETACH_GLOBAL_RESOLVE_THENABLE_NATIVE_THEN_TEST_VTABLE: rt::Const<(
     rt::VTable<MicrotaskQueueTestDetachGlobalResolveThenableNativeThenTestVtable>,
-    rt::VTable<WithParamInterface<MicrotaskQueueTestConfig>>,
+    rt::VTable<WithParamInterfaceVtable<MicrotaskQueueTestConfig>>,
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
@@ -5268,7 +4861,7 @@ pub static MICROTASK_QUEUE_TEST_DETACH_GLOBAL_RESOLVE_THENABLE_NATIVE_THEN_TEST_
             base.base_with_param_interface
         ) as isize),
         type_info: std::ptr::null(),
-        slots: WithParamInterface::<MicrotaskQueueTestConfig> {
+        slots: WithParamInterfaceVtable::<MicrotaskQueueTestConfig> {
             destroy: |p0| unsafe {
                 MicrotaskQueueTestDetachGlobalResolveThenableNativeThenTest::destroy((p0 as *mut u8).sub(offset_of!(
                     MicrotaskQueueTestDetachGlobalResolveThenableNativeThenTest,
@@ -5316,16 +4909,14 @@ impl MicrotaskQueueTestDetachGlobalHandlerContextTest {
         //   resolved.then(handler);
 
         let results = DirectHandle::<JSReceiver>::from_handle_js_object(Factory::new_js_object_with_null_proto(
-            Isolate::factory(
-                WithInternalIsolateMixin::<WithContextMixinVtable<WithFinalizationRegistryMixin>>::isolate(
-                    this as *const WithInternalIsolateMixin<WithContextMixinVtable<WithFinalizationRegistryMixin>>,
-                ),
-            ),
+            Isolate::factory(WithInternalIsolateMixin::<WithContextMixin<WithFinalizationRegistryMixin>>::isolate(
+                this as *const WithInternalIsolateMixin<WithContextMixin<WithFinalizationRegistryMixin>>,
+            )),
         ));
         // These belong to a stale Context.
         let mut sub_context = Context::make(
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
             ),
             std::ptr::null_mut::<ExtensionConfiguration>(),
             MaybeLocal::<ObjectTemplate>::new(),
@@ -5341,34 +4932,34 @@ impl MicrotaskQueueTestDetachGlobalHandlerContextTest {
         {
             rt::object!(scope = ContextScope::construct(sub_context));
             stale_resolved_promise = DirectHandle::<JSPromise>::from_handle(WithInternalIsolateMixin::<
-                WithContextMixinVtable<WithFinalizationRegistryMixin>,
+                WithContextMixin<WithFinalizationRegistryMixin>,
             >::run_js_js_promise(
-                this as *mut WithInternalIsolateMixin<WithContextMixinVtable<WithFinalizationRegistryMixin>>,
+                this as *mut WithInternalIsolateMixin<WithContextMixin<WithFinalizationRegistryMixin>>,
                 c"Promise.resolve()".as_ptr(),
             ));
             stale_rejected_promise = DirectHandle::<JSPromise>::from_handle(WithInternalIsolateMixin::<
-                WithContextMixinVtable<WithFinalizationRegistryMixin>,
+                WithContextMixin<WithFinalizationRegistryMixin>,
             >::run_js_js_promise(
-                this as *mut WithInternalIsolateMixin<WithContextMixinVtable<WithFinalizationRegistryMixin>>,
+                this as *mut WithInternalIsolateMixin<WithContextMixin<WithFinalizationRegistryMixin>>,
                 c"Promise.reject()".as_ptr(),
             ));
             stale_handler = DirectHandle::<JSReceiver>::from_handle(WithInternalIsolateMixin::<
-                WithContextMixinVtable<WithFinalizationRegistryMixin>,
+                WithContextMixin<WithFinalizationRegistryMixin>,
             >::run_js_js_receiver(
-                this as *mut WithInternalIsolateMixin<WithContextMixinVtable<WithFinalizationRegistryMixin>>,
+                this as *mut WithInternalIsolateMixin<WithContextMixin<WithFinalizationRegistryMixin>>,
                 c"(results, label) => {  results[label] = true;}".as_ptr(),
             ));
         }
         // detach_global() cancels all microtasks associated to the context.
         Context::detach_global(Local::<Context>::arrow(&raw const sub_context));
         IndirectHandleBase::clear(&raw mut sub_context.base.base);
-        WithContextMixinVtable::<WithFinalizationRegistryMixin>::set_global_property(
-            this as *mut WithContextMixinVtable<WithFinalizationRegistryMixin>,
+        WithContextMixin::<WithFinalizationRegistryMixin>::set_global_property(
+            this as *mut WithContextMixin<WithFinalizationRegistryMixin>,
             c"results".as_ptr(),
             Local::<Value>::from_local_object(Utils::to_local_js_receiver(results)),
         );
-        WithContextMixinVtable::<WithFinalizationRegistryMixin>::set_global_property(
-            this as *mut WithContextMixinVtable<WithFinalizationRegistryMixin>,
+        WithContextMixin::<WithFinalizationRegistryMixin>::set_global_property(
+            this as *mut WithContextMixin<WithFinalizationRegistryMixin>,
             c"stale_resolved_promise".as_ptr(),
             Local::<Value>::from_local_object(Utils::to_local_js_receiver(cast::<
                 DirectHandle<JSPromise>,
@@ -5377,8 +4968,8 @@ impl MicrotaskQueueTestDetachGlobalHandlerContextTest {
                 JSPromise,
             >(stale_resolved_promise))),
         );
-        WithContextMixinVtable::<WithFinalizationRegistryMixin>::set_global_property(
-            this as *mut WithContextMixinVtable<WithFinalizationRegistryMixin>,
+        WithContextMixin::<WithFinalizationRegistryMixin>::set_global_property(
+            this as *mut WithContextMixin<WithFinalizationRegistryMixin>,
             c"stale_rejected_promise".as_ptr(),
             Local::<Value>::from_local_object(Utils::to_local_js_receiver(cast::<
                 DirectHandle<JSPromise>,
@@ -5387,35 +4978,35 @@ impl MicrotaskQueueTestDetachGlobalHandlerContextTest {
                 JSPromise,
             >(stale_rejected_promise))),
         );
-        WithContextMixinVtable::<WithFinalizationRegistryMixin>::set_global_property(
-            this as *mut WithContextMixinVtable<WithFinalizationRegistryMixin>,
+        WithContextMixin::<WithFinalizationRegistryMixin>::set_global_property(
+            this as *mut WithContextMixin<WithFinalizationRegistryMixin>,
             c"stale_handler".as_ptr(),
             Local::<Value>::from_local_object(Utils::to_local_js_receiver(stale_handler)),
         );
         // Set valid handlers to stale promises.
-        WithInternalIsolateMixin::<WithContextMixinVtable<WithFinalizationRegistryMixin>>::run_js(
-            this as *mut WithInternalIsolateMixin<WithContextMixinVtable<WithFinalizationRegistryMixin>>,
+        WithInternalIsolateMixin::<WithContextMixin<WithFinalizationRegistryMixin>>::run_js(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<WithFinalizationRegistryMixin>>,
             c"stale_resolved_promise.then(() => {  results['stale_resolved_promise'] = true;})".as_ptr(),
         );
-        WithInternalIsolateMixin::<WithContextMixinVtable<WithFinalizationRegistryMixin>>::run_js(
-            this as *mut WithInternalIsolateMixin<WithContextMixinVtable<WithFinalizationRegistryMixin>>,
+        WithInternalIsolateMixin::<WithContextMixin<WithFinalizationRegistryMixin>>::run_js(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<WithFinalizationRegistryMixin>>,
             c"stale_rejected_promise.catch(() => {  results['stale_rejected_promise'] = true;})".as_ptr(),
         );
         MicrotaskQueue::run_microtasks(
             MicrotaskQueueTest::microtask_queue(this as *const MicrotaskQueueTest),
-            WithInternalIsolateMixin::<WithContextMixinVtable<WithFinalizationRegistryMixin>>::isolate(
-                this as *const WithInternalIsolateMixin<WithContextMixinVtable<WithFinalizationRegistryMixin>>,
+            WithInternalIsolateMixin::<WithContextMixin<WithFinalizationRegistryMixin>>::isolate(
+                this as *const WithInternalIsolateMixin<WithContextMixin<WithFinalizationRegistryMixin>>,
             ),
         );
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Maybe::<bool>::from_just_mut(
+                    assertion_result: AssertionResult::from_bool(Maybe::<bool>::from_just_move(
                         &mut JSReceiver::has_property_isolate(
-                            WithInternalIsolateMixin::<WithContextMixinVtable<WithFinalizationRegistryMixin>>::isolate(
+                            WithInternalIsolateMixin::<WithContextMixin<WithFinalizationRegistryMixin>>::isolate(
                                 this as *const WithInternalIsolateMixin<
-                                    WithContextMixinVtable<WithFinalizationRegistryMixin>,
+                                    WithContextMixin<WithFinalizationRegistryMixin>,
                                 >
                             ),
                             results,
@@ -5431,20 +5022,16 @@ impl MicrotaskQueueTestDetachGlobalHandlerContextTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/execution/microtask-queue-unittest.cc".as_ptr(),
-                            __size: 58,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/execution/microtask-queue-unittest.cc"),
                         641,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"JSReceiver::HasProperty(isolate(), results, NameFromChars(\"stale_resolved_promise\")) .FromJust()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_2.live()
                         }),
@@ -5457,11 +5044,11 @@ impl MicrotaskQueueTestDetachGlobalHandlerContextTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Maybe::<bool>::from_just_mut(
+                    assertion_result: AssertionResult::from_bool(Maybe::<bool>::from_just_move(
                         &mut JSReceiver::has_property_isolate(
-                            WithInternalIsolateMixin::<WithContextMixinVtable<WithFinalizationRegistryMixin>>::isolate(
+                            WithInternalIsolateMixin::<WithContextMixin<WithFinalizationRegistryMixin>>::isolate(
                                 this as *const WithInternalIsolateMixin<
-                                    WithContextMixinVtable<WithFinalizationRegistryMixin>,
+                                    WithContextMixin<WithFinalizationRegistryMixin>,
                                 >
                             ),
                             results,
@@ -5477,20 +5064,16 @@ impl MicrotaskQueueTestDetachGlobalHandlerContextTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/execution/microtask-queue-unittest.cc".as_ptr(),
-                            __size: 58,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/execution/microtask-queue-unittest.cc"),
                         644,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"JSReceiver::HasProperty(isolate(), results, NameFromChars(\"stale_rejected_promise\")) .FromJust()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_2.live()
                         }),
@@ -5500,29 +5083,29 @@ impl MicrotaskQueueTestDetachGlobalHandlerContextTest {
             }
         }
         // Set stale handlers to valid promises.
-        WithInternalIsolateMixin::<WithContextMixinVtable<WithFinalizationRegistryMixin>>::run_js(
-            this as *mut WithInternalIsolateMixin<WithContextMixinVtable<WithFinalizationRegistryMixin>>,
+        WithInternalIsolateMixin::<WithContextMixin<WithFinalizationRegistryMixin>>::run_js(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<WithFinalizationRegistryMixin>>,
             c"Promise.resolve(    stale_handler.bind(null, results, 'stale_handler_resolve'))".as_ptr(),
         );
-        WithInternalIsolateMixin::<WithContextMixinVtable<WithFinalizationRegistryMixin>>::run_js(
-            this as *mut WithInternalIsolateMixin<WithContextMixinVtable<WithFinalizationRegistryMixin>>,
+        WithInternalIsolateMixin::<WithContextMixin<WithFinalizationRegistryMixin>>::run_js(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<WithFinalizationRegistryMixin>>,
             c"Promise.reject(    stale_handler.bind(null, results, 'stale_handler_reject'))".as_ptr(),
         );
         MicrotaskQueue::run_microtasks(
             MicrotaskQueueTest::microtask_queue(this as *const MicrotaskQueueTest),
-            WithInternalIsolateMixin::<WithContextMixinVtable<WithFinalizationRegistryMixin>>::isolate(
-                this as *const WithInternalIsolateMixin<WithContextMixinVtable<WithFinalizationRegistryMixin>>,
+            WithInternalIsolateMixin::<WithContextMixin<WithFinalizationRegistryMixin>>::isolate(
+                this as *const WithInternalIsolateMixin<WithContextMixin<WithFinalizationRegistryMixin>>,
             ),
         );
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Maybe::<bool>::from_just_mut(
+                    assertion_result: AssertionResult::from_bool(Maybe::<bool>::from_just_move(
                         &mut JSReceiver::has_property_isolate(
-                            WithInternalIsolateMixin::<WithContextMixinVtable<WithFinalizationRegistryMixin>>::isolate(
+                            WithInternalIsolateMixin::<WithContextMixin<WithFinalizationRegistryMixin>>::isolate(
                                 this as *const WithInternalIsolateMixin<
-                                    WithContextMixinVtable<WithFinalizationRegistryMixin>,
+                                    WithContextMixin<WithFinalizationRegistryMixin>,
                                 >
                             ),
                             results,
@@ -5538,20 +5121,16 @@ impl MicrotaskQueueTestDetachGlobalHandlerContextTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/execution/microtask-queue-unittest.cc".as_ptr(),
-                            __size: 58,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/execution/microtask-queue-unittest.cc"),
                         656,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"JSReceiver::HasProperty(isolate(), results, NameFromChars(\"stale_handler_resolve\")) .FromJust()".as_ptr(), c"true".as_ptr(), c"false".as_ptr());
                             t_2.live()
                         }),
@@ -5564,11 +5143,11 @@ impl MicrotaskQueueTestDetachGlobalHandlerContextTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Maybe::<bool>::from_just_mut(
+                    assertion_result: AssertionResult::from_bool(Maybe::<bool>::from_just_move(
                         &mut JSReceiver::has_property_isolate(
-                            WithInternalIsolateMixin::<WithContextMixinVtable<WithFinalizationRegistryMixin>>::isolate(
+                            WithInternalIsolateMixin::<WithContextMixin<WithFinalizationRegistryMixin>>::isolate(
                                 this as *const WithInternalIsolateMixin<
-                                    WithContextMixinVtable<WithFinalizationRegistryMixin>,
+                                    WithContextMixin<WithFinalizationRegistryMixin>,
                                 >
                             ),
                             results,
@@ -5584,20 +5163,16 @@ impl MicrotaskQueueTestDetachGlobalHandlerContextTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/execution/microtask-queue-unittest.cc".as_ptr(),
-                            __size: 58,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/execution/microtask-queue-unittest.cc"),
                         659,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"JSReceiver::HasProperty(isolate(), results, NameFromChars(\"stale_handler_reject\")) .FromJust()".as_ptr(), c"true".as_ptr(), c"false".as_ptr());
                             t_2.live()
                         }),
@@ -5623,73 +5198,46 @@ impl MicrotaskQueueTestDetachGlobalHandlerContextTest {
 
     #[inline]
     pub unsafe fn add_to_registry() -> i32 {
-        {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, basic_string<i8>);
-            rt::temp!(t_5, CodeLocation);
-            ParameterizedTestSuiteInfoVtable::<MicrotaskQueueTest, MicrotaskQueueTestConfig>::add_test_pattern(
-                ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_microtask_queue_test(
-                    UnitTest::parameterized_test_registry(UnitTest::get_instance()),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t.p(),
-                            c"MicrotaskQueueTest".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t.live()
-                    },
-                    {
-                        CodeLocation::construct(
-                            t_2.p(),
-                            {
-                                <basic_string<i8>>::construct_with_s(
-                                    t_3.p(),
-                                    c"../../test/unittests/execution/microtask-queue-unittest.cc".as_ptr(),
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                t_3.live()
-                            },
-                            584,
-                        );
-                        t_2.live()
-                    },
-                ),
-                c"MicrotaskQueueTest".as_ptr(),
-                c"DetachGlobal_HandlerContext".as_ptr(),
-                rt::new_at(
-                    rt::operator_new(size_of::<TestMetaFactoryVtable<Self, MicrotaskQueueTestConfig>>())
-                        as *mut TestMetaFactoryVtable<Self, MicrotaskQueueTestConfig>,
-                    TestMetaFactoryVtable::<Self, MicrotaskQueueTestConfig>::new(),
-                ) as *mut TestMetaFactoryBase<MicrotaskQueueTestConfig>,
-                {
-                    CodeLocation::construct(
-                        t_5.p(),
-                        {
-                            <basic_string<i8>>::construct_with_s(
-                                t_4.p(),
-                                c"../../test/unittests/execution/microtask-queue-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_4.live()
-                        },
-                        584,
-                    );
-                    t_5.live()
-                },
-            );
-        }
+        ParameterizedTestSuiteInfo::<MicrotaskQueueTest, MicrotaskQueueTestConfig>::add_test_pattern(
+            ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_microtask_queue_test(
+                UnitTest::parameterized_test_registry(UnitTest::get_instance()),
+                &mut rt::scoped(string::with_s(c"MicrotaskQueueTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &mut rt::scoped(CodeLocation::new(
+                    &mut rt::scoped(string::with_s(
+                        c"../../test/unittests/execution/microtask-queue-unittest.cc".as_ptr(),
+                        rt::zeroed!(allocator<i8>),
+                    ))
+                    .0,
+                    584,
+                ))
+                .0,
+            ),
+            c"MicrotaskQueueTest".as_ptr(),
+            c"DetachGlobal_HandlerContext".as_ptr(),
+            rt::new_at(
+                rt::operator_new(size_of::<TestMetaFactory<Self, MicrotaskQueueTestConfig>>())
+                    as *mut TestMetaFactory<Self, MicrotaskQueueTestConfig>,
+                TestMetaFactory::<Self, MicrotaskQueueTestConfig>::new(),
+            ) as *mut TestMetaFactoryBase<MicrotaskQueueTestConfig>,
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/execution/microtask-queue-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                584,
+            ))
+            .0,
+        );
         0
     }
 
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         MicrotaskQueueTest::construct(this as *mut MicrotaskQueueTest);
-        *(this as *mut *const rt::Table) =
-            &raw const MICROTASK_QUEUE_TEST_DETACH_GLOBAL_HANDLER_CONTEXT_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(MICROTASK_QUEUE_TEST_DETACH_GLOBAL_HANDLER_CONTEXT_TEST_VTABLE);
         (*this).base.base_with_param_interface.vptr =
-            &raw const MICROTASK_QUEUE_TEST_DETACH_GLOBAL_HANDLER_CONTEXT_TEST_VTABLE.0.1.slots as *const rt::Table;
+            rt::table!(MICROTASK_QUEUE_TEST_DETACH_GLOBAL_HANDLER_CONTEXT_TEST_VTABLE, 1);
     }
 }
 
@@ -5706,7 +5254,7 @@ pub struct MicrotaskQueueTestDetachGlobalHandlerContextTestVtable {
 
 pub static MICROTASK_QUEUE_TEST_DETACH_GLOBAL_HANDLER_CONTEXT_TEST_VTABLE: rt::Const<(
     rt::VTable<MicrotaskQueueTestDetachGlobalHandlerContextTestVtable>,
-    rt::VTable<WithParamInterface<MicrotaskQueueTestConfig>>,
+    rt::VTable<WithParamInterfaceVtable<MicrotaskQueueTestConfig>>,
 )> =
     rt::Const::new((
         rt::VTable {
@@ -5730,7 +5278,7 @@ pub static MICROTASK_QUEUE_TEST_DETACH_GLOBAL_HANDLER_CONTEXT_TEST_VTABLE: rt::C
                 base.base_with_param_interface
             ) as isize),
             type_info: std::ptr::null(),
-            slots: WithParamInterface::<MicrotaskQueueTestConfig> {
+            slots: WithParamInterfaceVtable::<MicrotaskQueueTestConfig> {
                 destroy: |p0| unsafe {
                     MicrotaskQueueTestDetachGlobalHandlerContextTest::destroy((p0 as *mut u8).sub(offset_of!(
                         MicrotaskQueueTestDetachGlobalHandlerContextTest,
@@ -5763,8 +5311,8 @@ pub struct MicrotaskQueueTestDetachGlobalChainTest {
 impl MicrotaskQueueTestDetachGlobalChainTest {
     pub unsafe fn test_body(this: *mut Self) {
         let mut sub_context = Context::make(
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
             ),
             std::ptr::null_mut::<ExtensionConfiguration>(),
             MaybeLocal::<ObjectTemplate>::new(),
@@ -5777,16 +5325,16 @@ impl MicrotaskQueueTestDetachGlobalChainTest {
         let stale_rejected_promise: DirectHandle<JSPromise> = {
             rt::object!(scope = ContextScope::construct(sub_context));
             DirectHandle::<JSPromise>::from_handle(WithInternalIsolateMixin::<
-                WithContextMixinVtable<WithFinalizationRegistryMixin>,
+                WithContextMixin<WithFinalizationRegistryMixin>,
             >::run_js_js_promise(
-                this as *mut WithInternalIsolateMixin<WithContextMixinVtable<WithFinalizationRegistryMixin>>,
+                this as *mut WithInternalIsolateMixin<WithContextMixin<WithFinalizationRegistryMixin>>,
                 c"Promise.reject()".as_ptr(),
             ))
         };
         Context::detach_global(Local::<Context>::arrow(&raw const sub_context));
         IndirectHandleBase::clear(&raw mut sub_context.base.base);
-        WithContextMixinVtable::<WithFinalizationRegistryMixin>::set_global_property(
-            this as *mut WithContextMixinVtable<WithFinalizationRegistryMixin>,
+        WithContextMixin::<WithFinalizationRegistryMixin>::set_global_property(
+            this as *mut WithContextMixin<WithFinalizationRegistryMixin>,
             c"stale_rejected_promise".as_ptr(),
             Local::<Value>::from_local_object(Utils::to_local_js_receiver(cast::<
                 DirectHandle<JSPromise>,
@@ -5795,11 +5343,11 @@ impl MicrotaskQueueTestDetachGlobalChainTest {
                 JSPromise,
             >(stale_rejected_promise))),
         );
-        let result = DirectHandle::<JSArray>::from_handle(WithInternalIsolateMixin::<WithContextMixinVtable<WithFinalizationRegistryMixin>>::run_js_js_array(this as *mut WithInternalIsolateMixin<WithContextMixinVtable<WithFinalizationRegistryMixin>>, c"let result = [false];stale_rejected_promise  .then(() => {})  .catch(() => {    result[0] = true;  });result".as_ptr()));
+        let result = DirectHandle::<JSArray>::from_handle(WithInternalIsolateMixin::<WithContextMixin<WithFinalizationRegistryMixin>>::run_js_js_array(this as *mut WithInternalIsolateMixin<WithContextMixin<WithFinalizationRegistryMixin>>, c"let result = [false];stale_rejected_promise  .then(() => {})  .catch(() => {    result[0] = true;  });result".as_ptr()));
         MicrotaskQueue::run_microtasks(
             MicrotaskQueueTest::microtask_queue(this as *const MicrotaskQueueTest),
-            WithInternalIsolateMixin::<WithContextMixinVtable<WithFinalizationRegistryMixin>>::isolate(
-                this as *const WithInternalIsolateMixin<WithContextMixinVtable<WithFinalizationRegistryMixin>>,
+            WithInternalIsolateMixin::<WithContextMixin<WithFinalizationRegistryMixin>>::isolate(
+                this as *const WithInternalIsolateMixin<WithContextMixin<WithFinalizationRegistryMixin>>,
             ),
         );
         {
@@ -5808,12 +5356,12 @@ impl MicrotaskQueueTestDetachGlobalChainTest {
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(is_true_object(
                         Object::get_element(
-                            WithInternalIsolateMixin::<WithContextMixinVtable<WithFinalizationRegistryMixin>>::isolate(
+                            WithInternalIsolateMixin::<WithContextMixin<WithFinalizationRegistryMixin>>::isolate(
                                 this as *const WithInternalIsolateMixin<
-                                    WithContextMixinVtable<WithFinalizationRegistryMixin>,
+                                    WithContextMixin<WithFinalizationRegistryMixin>,
                                 >
                             ),
-                            DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_array(result),
+                            DirectHandle::<JSAny>::from_direct_handle_js_array(result),
                             0
                         )
                         .to_handle_checked()
@@ -5825,20 +5373,16 @@ impl MicrotaskQueueTestDetachGlobalChainTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/execution/microtask-queue-unittest.cc".as_ptr(),
-                            __size: 58,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/execution/microtask-queue-unittest.cc"),
                         685,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5870,73 +5414,46 @@ impl MicrotaskQueueTestDetachGlobalChainTest {
 
     #[inline]
     pub unsafe fn add_to_registry() -> i32 {
-        {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, basic_string<i8>);
-            rt::temp!(t_5, CodeLocation);
-            ParameterizedTestSuiteInfoVtable::<MicrotaskQueueTest, MicrotaskQueueTestConfig>::add_test_pattern(
-                ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_microtask_queue_test(
-                    UnitTest::parameterized_test_registry(UnitTest::get_instance()),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t.p(),
-                            c"MicrotaskQueueTest".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t.live()
-                    },
-                    {
-                        CodeLocation::construct(
-                            t_2.p(),
-                            {
-                                <basic_string<i8>>::construct_with_s(
-                                    t_3.p(),
-                                    c"../../test/unittests/execution/microtask-queue-unittest.cc".as_ptr(),
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                t_3.live()
-                            },
-                            662,
-                        );
-                        t_2.live()
-                    },
-                ),
-                c"MicrotaskQueueTest".as_ptr(),
-                c"DetachGlobal_Chain".as_ptr(),
-                rt::new_at(
-                    rt::operator_new(size_of::<TestMetaFactoryVtable<Self, MicrotaskQueueTestConfig>>())
-                        as *mut TestMetaFactoryVtable<Self, MicrotaskQueueTestConfig>,
-                    TestMetaFactoryVtable::<Self, MicrotaskQueueTestConfig>::new(),
-                ) as *mut TestMetaFactoryBase<MicrotaskQueueTestConfig>,
-                {
-                    CodeLocation::construct(
-                        t_5.p(),
-                        {
-                            <basic_string<i8>>::construct_with_s(
-                                t_4.p(),
-                                c"../../test/unittests/execution/microtask-queue-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_4.live()
-                        },
-                        662,
-                    );
-                    t_5.live()
-                },
-            );
-        }
+        ParameterizedTestSuiteInfo::<MicrotaskQueueTest, MicrotaskQueueTestConfig>::add_test_pattern(
+            ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_microtask_queue_test(
+                UnitTest::parameterized_test_registry(UnitTest::get_instance()),
+                &mut rt::scoped(string::with_s(c"MicrotaskQueueTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &mut rt::scoped(CodeLocation::new(
+                    &mut rt::scoped(string::with_s(
+                        c"../../test/unittests/execution/microtask-queue-unittest.cc".as_ptr(),
+                        rt::zeroed!(allocator<i8>),
+                    ))
+                    .0,
+                    662,
+                ))
+                .0,
+            ),
+            c"MicrotaskQueueTest".as_ptr(),
+            c"DetachGlobal_Chain".as_ptr(),
+            rt::new_at(
+                rt::operator_new(size_of::<TestMetaFactory<Self, MicrotaskQueueTestConfig>>())
+                    as *mut TestMetaFactory<Self, MicrotaskQueueTestConfig>,
+                TestMetaFactory::<Self, MicrotaskQueueTestConfig>::new(),
+            ) as *mut TestMetaFactoryBase<MicrotaskQueueTestConfig>,
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/execution/microtask-queue-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                662,
+            ))
+            .0,
+        );
         0
     }
 
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         MicrotaskQueueTest::construct(this as *mut MicrotaskQueueTest);
-        *(this as *mut *const rt::Table) =
-            &raw const MICROTASK_QUEUE_TEST_DETACH_GLOBAL_CHAIN_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(MICROTASK_QUEUE_TEST_DETACH_GLOBAL_CHAIN_TEST_VTABLE);
         (*this).base.base_with_param_interface.vptr =
-            &raw const MICROTASK_QUEUE_TEST_DETACH_GLOBAL_CHAIN_TEST_VTABLE.0.1.slots as *const rt::Table;
+            rt::table!(MICROTASK_QUEUE_TEST_DETACH_GLOBAL_CHAIN_TEST_VTABLE, 1);
     }
 }
 
@@ -5953,7 +5470,7 @@ pub struct MicrotaskQueueTestDetachGlobalChainTestVtable {
 
 pub static MICROTASK_QUEUE_TEST_DETACH_GLOBAL_CHAIN_TEST_VTABLE: rt::Const<(
     rt::VTable<MicrotaskQueueTestDetachGlobalChainTestVtable>,
-    rt::VTable<WithParamInterface<MicrotaskQueueTestConfig>>,
+    rt::VTable<WithParamInterfaceVtable<MicrotaskQueueTestConfig>>,
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
@@ -5973,7 +5490,7 @@ pub static MICROTASK_QUEUE_TEST_DETACH_GLOBAL_CHAIN_TEST_VTABLE: rt::Const<(
     rt::VTable {
         offset_to_top: -(offset_of!(MicrotaskQueueTestDetachGlobalChainTest, base.base_with_param_interface) as isize),
         type_info: std::ptr::null(),
-        slots: WithParamInterface::<MicrotaskQueueTestConfig> {
+        slots: WithParamInterfaceVtable::<MicrotaskQueueTestConfig> {
             destroy: |p0| unsafe {
                 MicrotaskQueueTestDetachGlobalChainTest::destroy(
                     (p0 as *mut u8)
@@ -6007,8 +5524,8 @@ pub struct MicrotaskQueueTestDetachGlobalInactiveHandlerTest {
 impl MicrotaskQueueTestDetachGlobalInactiveHandlerTest {
     pub unsafe fn test_body(this: *mut Self) {
         let mut sub_context = Context::make(
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
             ),
             std::ptr::null_mut::<ExtensionConfiguration>(),
             MaybeLocal::<ObjectTemplate>::new(),
@@ -6027,9 +5544,9 @@ impl MicrotaskQueueTestDetachGlobalInactiveHandlerTest {
             )
             .arrow(),
             IsolateForPointerCompression::new(WithInternalIsolateMixin::<
-                WithContextMixinVtable<WithFinalizationRegistryMixin>,
+                WithContextMixin<WithFinalizationRegistryMixin>,
             >::isolate(
-                this as *const WithInternalIsolateMixin<WithContextMixinVtable<WithFinalizationRegistryMixin>>,
+                this as *const WithInternalIsolateMixin<WithContextMixin<WithFinalizationRegistryMixin>>,
             )),
             MicrotaskQueueTest::microtask_queue(this as *const MicrotaskQueueTest),
         );
@@ -6039,25 +5556,25 @@ impl MicrotaskQueueTestDetachGlobalInactiveHandlerTest {
         {
             rt::object!(scope = ContextScope::construct(sub_context));
             result = DirectHandle::<JSArray>::from_handle(WithInternalIsolateMixin::<
-                WithContextMixinVtable<WithFinalizationRegistryMixin>,
+                WithContextMixin<WithFinalizationRegistryMixin>,
             >::run_js_js_array(
-                this as *mut WithInternalIsolateMixin<WithContextMixinVtable<WithFinalizationRegistryMixin>>,
+                this as *mut WithInternalIsolateMixin<WithContextMixin<WithFinalizationRegistryMixin>>,
                 c"var result = [false, false]; result".as_ptr(),
             ));
             stale_handler = DirectHandle::<JSFunction>::from_handle(WithInternalIsolateMixin::<
-                WithContextMixinVtable<WithFinalizationRegistryMixin>,
-            >::run_js_js_function_str(
-                this as *mut WithInternalIsolateMixin<WithContextMixinVtable<WithFinalizationRegistryMixin>>,
+                WithContextMixin<WithFinalizationRegistryMixin>,
+            >::run_js_js_function(
+                this as *mut WithInternalIsolateMixin<WithContextMixin<WithFinalizationRegistryMixin>>,
                 c"() => { result[0] = true; }".as_ptr(),
             ));
             stale_promise = DirectHandle::<JSPromise>::from_handle(WithInternalIsolateMixin::<
-                WithContextMixinVtable<WithFinalizationRegistryMixin>,
+                WithContextMixin<WithFinalizationRegistryMixin>,
             >::run_js_js_promise(
-                this as *mut WithInternalIsolateMixin<WithContextMixinVtable<WithFinalizationRegistryMixin>>,
+                this as *mut WithInternalIsolateMixin<WithContextMixin<WithFinalizationRegistryMixin>>,
                 c"var stale_promise = new Promise(()=>{});stale_promise".as_ptr(),
             ));
-            WithInternalIsolateMixin::<WithContextMixinVtable<WithFinalizationRegistryMixin>>::run_js(
-                this as *mut WithInternalIsolateMixin<WithContextMixinVtable<WithFinalizationRegistryMixin>>,
+            WithInternalIsolateMixin::<WithContextMixin<WithFinalizationRegistryMixin>>::run_js(
+                this as *mut WithInternalIsolateMixin<WithContextMixin<WithFinalizationRegistryMixin>>,
                 c"stale_promise.then(() => { result [1] = true; });".as_ptr(),
             );
         }
@@ -6068,36 +5585,36 @@ impl MicrotaskQueueTestDetachGlobalInactiveHandlerTest {
         // Ensure that resolution handling for |stale_handler| is cancelled without
         // crash. Also, the resolution of |stale_promise| is also cancelled.
 
-        WithContextMixinVtable::<WithFinalizationRegistryMixin>::set_global_property(
-            this as *mut WithContextMixinVtable<WithFinalizationRegistryMixin>,
+        WithContextMixin::<WithFinalizationRegistryMixin>::set_global_property(
+            this as *mut WithContextMixin<WithFinalizationRegistryMixin>,
             c"stale_handler".as_ptr(),
             Local::<Value>::from_local_function(Utils::to_local_js_function(stale_handler)),
         );
-        WithInternalIsolateMixin::<WithContextMixinVtable<WithFinalizationRegistryMixin>>::run_js(
-            this as *mut WithInternalIsolateMixin<WithContextMixinVtable<WithFinalizationRegistryMixin>>,
+        WithInternalIsolateMixin::<WithContextMixin<WithFinalizationRegistryMixin>>::run_js(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<WithFinalizationRegistryMixin>>,
             c"%EnqueueMicrotask(stale_handler)".as_ptr(),
         );
         JSPromise::fulfill(
             stale_promise,
             DirectHandle::<Object>::from_direct_handle_undefined_read_only(direct_handle_tagged::<
-                TaggedUndefinedReadOnly,
+                TaggedReadOnly<ReadOnly<Undefined>, Tagged<Undefined>>,
                 ReadOnly<Undefined>,
             >(
-                ReadOnlyRoots::from_isolate(WithInternalIsolateMixin::<
-                    WithContextMixinVtable<WithFinalizationRegistryMixin>,
-                >::isolate(
-                    this as *const WithInternalIsolateMixin<WithContextMixinVtable<WithFinalizationRegistryMixin>>,
-                ))
+                ReadOnlyRoots::from_isolate(
+                    WithInternalIsolateMixin::<WithContextMixin<WithFinalizationRegistryMixin>>::isolate(
+                        this as *const WithInternalIsolateMixin<WithContextMixin<WithFinalizationRegistryMixin>>,
+                    ),
+                )
                 .undefined_value(),
-                WithInternalIsolateMixin::<WithContextMixinVtable<WithFinalizationRegistryMixin>>::isolate(
-                    this as *const WithInternalIsolateMixin<WithContextMixinVtable<WithFinalizationRegistryMixin>>,
+                WithInternalIsolateMixin::<WithContextMixin<WithFinalizationRegistryMixin>>::isolate(
+                    this as *const WithInternalIsolateMixin<WithContextMixin<WithFinalizationRegistryMixin>>,
                 ),
             )),
         );
         MicrotaskQueue::run_microtasks(
             MicrotaskQueueTest::microtask_queue(this as *const MicrotaskQueueTest),
-            WithInternalIsolateMixin::<WithContextMixinVtable<WithFinalizationRegistryMixin>>::isolate(
-                this as *const WithInternalIsolateMixin<WithContextMixinVtable<WithFinalizationRegistryMixin>>,
+            WithInternalIsolateMixin::<WithContextMixin<WithFinalizationRegistryMixin>>::isolate(
+                this as *const WithInternalIsolateMixin<WithContextMixin<WithFinalizationRegistryMixin>>,
             ),
         );
         {
@@ -6106,12 +5623,12 @@ impl MicrotaskQueueTestDetachGlobalInactiveHandlerTest {
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(is_false_object(
                         Object::get_element(
-                            WithInternalIsolateMixin::<WithContextMixinVtable<WithFinalizationRegistryMixin>>::isolate(
+                            WithInternalIsolateMixin::<WithContextMixin<WithFinalizationRegistryMixin>>::isolate(
                                 this as *const WithInternalIsolateMixin<
-                                    WithContextMixinVtable<WithFinalizationRegistryMixin>,
+                                    WithContextMixin<WithFinalizationRegistryMixin>,
                                 >
                             ),
-                            DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_array(result),
+                            DirectHandle::<JSAny>::from_direct_handle_js_array(result),
                             0
                         )
                         .to_handle_checked()
@@ -6123,20 +5640,16 @@ impl MicrotaskQueueTestDetachGlobalInactiveHandlerTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/execution/microtask-queue-unittest.cc".as_ptr(),
-                            __size: 58,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/execution/microtask-queue-unittest.cc"),
                         723,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6157,12 +5670,12 @@ impl MicrotaskQueueTestDetachGlobalInactiveHandlerTest {
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(is_false_object(
                         Object::get_element(
-                            WithInternalIsolateMixin::<WithContextMixinVtable<WithFinalizationRegistryMixin>>::isolate(
+                            WithInternalIsolateMixin::<WithContextMixin<WithFinalizationRegistryMixin>>::isolate(
                                 this as *const WithInternalIsolateMixin<
-                                    WithContextMixinVtable<WithFinalizationRegistryMixin>,
+                                    WithContextMixin<WithFinalizationRegistryMixin>,
                                 >
                             ),
-                            DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_array(result),
+                            DirectHandle::<JSAny>::from_direct_handle_js_array(result),
                             1
                         )
                         .to_handle_checked()
@@ -6174,20 +5687,16 @@ impl MicrotaskQueueTestDetachGlobalInactiveHandlerTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/execution/microtask-queue-unittest.cc".as_ptr(),
-                            __size: 58,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/execution/microtask-queue-unittest.cc"),
                         725,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6219,73 +5728,46 @@ impl MicrotaskQueueTestDetachGlobalInactiveHandlerTest {
 
     #[inline]
     pub unsafe fn add_to_registry() -> i32 {
-        {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, basic_string<i8>);
-            rt::temp!(t_5, CodeLocation);
-            ParameterizedTestSuiteInfoVtable::<MicrotaskQueueTest, MicrotaskQueueTestConfig>::add_test_pattern(
-                ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_microtask_queue_test(
-                    UnitTest::parameterized_test_registry(UnitTest::get_instance()),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t.p(),
-                            c"MicrotaskQueueTest".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t.live()
-                    },
-                    {
-                        CodeLocation::construct(
-                            t_2.p(),
-                            {
-                                <basic_string<i8>>::construct_with_s(
-                                    t_3.p(),
-                                    c"../../test/unittests/execution/microtask-queue-unittest.cc".as_ptr(),
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                t_3.live()
-                            },
-                            688,
-                        );
-                        t_2.live()
-                    },
-                ),
-                c"MicrotaskQueueTest".as_ptr(),
-                c"DetachGlobal_InactiveHandler".as_ptr(),
-                rt::new_at(
-                    rt::operator_new(size_of::<TestMetaFactoryVtable<Self, MicrotaskQueueTestConfig>>())
-                        as *mut TestMetaFactoryVtable<Self, MicrotaskQueueTestConfig>,
-                    TestMetaFactoryVtable::<Self, MicrotaskQueueTestConfig>::new(),
-                ) as *mut TestMetaFactoryBase<MicrotaskQueueTestConfig>,
-                {
-                    CodeLocation::construct(
-                        t_5.p(),
-                        {
-                            <basic_string<i8>>::construct_with_s(
-                                t_4.p(),
-                                c"../../test/unittests/execution/microtask-queue-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_4.live()
-                        },
-                        688,
-                    );
-                    t_5.live()
-                },
-            );
-        }
+        ParameterizedTestSuiteInfo::<MicrotaskQueueTest, MicrotaskQueueTestConfig>::add_test_pattern(
+            ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_microtask_queue_test(
+                UnitTest::parameterized_test_registry(UnitTest::get_instance()),
+                &mut rt::scoped(string::with_s(c"MicrotaskQueueTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &mut rt::scoped(CodeLocation::new(
+                    &mut rt::scoped(string::with_s(
+                        c"../../test/unittests/execution/microtask-queue-unittest.cc".as_ptr(),
+                        rt::zeroed!(allocator<i8>),
+                    ))
+                    .0,
+                    688,
+                ))
+                .0,
+            ),
+            c"MicrotaskQueueTest".as_ptr(),
+            c"DetachGlobal_InactiveHandler".as_ptr(),
+            rt::new_at(
+                rt::operator_new(size_of::<TestMetaFactory<Self, MicrotaskQueueTestConfig>>())
+                    as *mut TestMetaFactory<Self, MicrotaskQueueTestConfig>,
+                TestMetaFactory::<Self, MicrotaskQueueTestConfig>::new(),
+            ) as *mut TestMetaFactoryBase<MicrotaskQueueTestConfig>,
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/execution/microtask-queue-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                688,
+            ))
+            .0,
+        );
         0
     }
 
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         MicrotaskQueueTest::construct(this as *mut MicrotaskQueueTest);
-        *(this as *mut *const rt::Table) =
-            &raw const MICROTASK_QUEUE_TEST_DETACH_GLOBAL_INACTIVE_HANDLER_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(MICROTASK_QUEUE_TEST_DETACH_GLOBAL_INACTIVE_HANDLER_TEST_VTABLE);
         (*this).base.base_with_param_interface.vptr =
-            &raw const MICROTASK_QUEUE_TEST_DETACH_GLOBAL_INACTIVE_HANDLER_TEST_VTABLE.0.1.slots as *const rt::Table;
+            rt::table!(MICROTASK_QUEUE_TEST_DETACH_GLOBAL_INACTIVE_HANDLER_TEST_VTABLE, 1);
     }
 }
 
@@ -6302,7 +5784,7 @@ pub struct MicrotaskQueueTestDetachGlobalInactiveHandlerTestVtable {
 
 pub static MICROTASK_QUEUE_TEST_DETACH_GLOBAL_INACTIVE_HANDLER_TEST_VTABLE: rt::Const<(
     rt::VTable<MicrotaskQueueTestDetachGlobalInactiveHandlerTestVtable>,
-    rt::VTable<WithParamInterface<MicrotaskQueueTestConfig>>,
+    rt::VTable<WithParamInterfaceVtable<MicrotaskQueueTestConfig>>,
 )> =
     rt::Const::new((
         rt::VTable {
@@ -6326,7 +5808,7 @@ pub static MICROTASK_QUEUE_TEST_DETACH_GLOBAL_INACTIVE_HANDLER_TEST_VTABLE: rt::
                 base.base_with_param_interface
             ) as isize),
             type_info: std::ptr::null(),
-            slots: WithParamInterface::<MicrotaskQueueTestConfig> {
+            slots: WithParamInterfaceVtable::<MicrotaskQueueTestConfig> {
                 destroy: |p0| unsafe {
                     MicrotaskQueueTestDetachGlobalInactiveHandlerTest::destroy((p0 as *mut u8).sub(offset_of!(
                         MicrotaskQueueTestDetachGlobalInactiveHandlerTest,
@@ -6365,9 +5847,9 @@ impl MicrotaskQueueTestMicrotasksScopeTest {
                 c"isolate()->default_microtask_queue()".as_ptr(),
                 c"microtask_queue()".as_ptr(),
                 &Isolate::default_microtask_queue(WithInternalIsolateMixin::<
-                    WithContextMixinVtable<WithFinalizationRegistryMixin>,
+                    WithContextMixin<WithFinalizationRegistryMixin>,
                 >::isolate(
-                    this as *const WithInternalIsolateMixin<WithContextMixinVtable<WithFinalizationRegistryMixin>>,
+                    this as *const WithInternalIsolateMixin<WithContextMixin<WithFinalizationRegistryMixin>>,
                 )),
                 &MicrotaskQueueTest::microtask_queue(this as *const MicrotaskQueueTest),
             );
@@ -6398,8 +5880,8 @@ impl MicrotaskQueueTestMicrotasksScopeTest {
         {
             rt::object!(
                 scope = MicrotasksScope::construct_with_v8_isolate(
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-                        this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters
+                    WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                        this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>
                     ),
                     MicrotaskQueueTest::microtask_queue(this as *const MicrotaskQueueTest)
                         as *mut v8_microtask_queue::MicrotaskQueue,
@@ -6422,20 +5904,16 @@ impl MicrotaskQueueTestMicrotasksScopeTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/execution/microtask-queue-unittest.cc".as_ptr(),
-                            __size: 58,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/execution/microtask-queue-unittest.cc"),
                         741,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6485,20 +5963,16 @@ impl MicrotaskQueueTestMicrotasksScopeTestTestBodyClosure {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/execution/microtask-queue-unittest.cc".as_ptr(),
-                            __size: 58,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/execution/microtask-queue-unittest.cc"),
                         737,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6520,73 +5994,45 @@ impl MicrotaskQueueTestMicrotasksScopeTestTestBodyClosure {
 impl MicrotaskQueueTestMicrotasksScopeTest {
     #[inline]
     pub unsafe fn add_to_registry() -> i32 {
-        {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, basic_string<i8>);
-            rt::temp!(t_5, CodeLocation);
-            ParameterizedTestSuiteInfoVtable::<MicrotaskQueueTest, MicrotaskQueueTestConfig>::add_test_pattern(
-                ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_microtask_queue_test(
-                    UnitTest::parameterized_test_registry(UnitTest::get_instance()),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t.p(),
-                            c"MicrotaskQueueTest".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t.live()
-                    },
-                    {
-                        CodeLocation::construct(
-                            t_2.p(),
-                            {
-                                <basic_string<i8>>::construct_with_s(
-                                    t_3.p(),
-                                    c"../../test/unittests/execution/microtask-queue-unittest.cc".as_ptr(),
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                t_3.live()
-                            },
-                            728,
-                        );
-                        t_2.live()
-                    },
-                ),
-                c"MicrotaskQueueTest".as_ptr(),
-                c"MicrotasksScope".as_ptr(),
-                rt::new_at(
-                    rt::operator_new(size_of::<TestMetaFactoryVtable<Self, MicrotaskQueueTestConfig>>())
-                        as *mut TestMetaFactoryVtable<Self, MicrotaskQueueTestConfig>,
-                    TestMetaFactoryVtable::<Self, MicrotaskQueueTestConfig>::new(),
-                ) as *mut TestMetaFactoryBase<MicrotaskQueueTestConfig>,
-                {
-                    CodeLocation::construct(
-                        t_5.p(),
-                        {
-                            <basic_string<i8>>::construct_with_s(
-                                t_4.p(),
-                                c"../../test/unittests/execution/microtask-queue-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_4.live()
-                        },
-                        728,
-                    );
-                    t_5.live()
-                },
-            );
-        }
+        ParameterizedTestSuiteInfo::<MicrotaskQueueTest, MicrotaskQueueTestConfig>::add_test_pattern(
+            ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_microtask_queue_test(
+                UnitTest::parameterized_test_registry(UnitTest::get_instance()),
+                &mut rt::scoped(string::with_s(c"MicrotaskQueueTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &mut rt::scoped(CodeLocation::new(
+                    &mut rt::scoped(string::with_s(
+                        c"../../test/unittests/execution/microtask-queue-unittest.cc".as_ptr(),
+                        rt::zeroed!(allocator<i8>),
+                    ))
+                    .0,
+                    728,
+                ))
+                .0,
+            ),
+            c"MicrotaskQueueTest".as_ptr(),
+            c"MicrotasksScope".as_ptr(),
+            rt::new_at(
+                rt::operator_new(size_of::<TestMetaFactory<Self, MicrotaskQueueTestConfig>>())
+                    as *mut TestMetaFactory<Self, MicrotaskQueueTestConfig>,
+                TestMetaFactory::<Self, MicrotaskQueueTestConfig>::new(),
+            ) as *mut TestMetaFactoryBase<MicrotaskQueueTestConfig>,
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/execution/microtask-queue-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                728,
+            ))
+            .0,
+        );
         0
     }
 
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         MicrotaskQueueTest::construct(this as *mut MicrotaskQueueTest);
-        *(this as *mut *const rt::Table) =
-            &raw const MICROTASK_QUEUE_TEST_MICROTASKS_SCOPE_TEST_VTABLE.0.0.slots as *const rt::Table;
-        (*this).base.base_with_param_interface.vptr =
-            &raw const MICROTASK_QUEUE_TEST_MICROTASKS_SCOPE_TEST_VTABLE.0.1.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(MICROTASK_QUEUE_TEST_MICROTASKS_SCOPE_TEST_VTABLE);
+        (*this).base.base_with_param_interface.vptr = rt::table!(MICROTASK_QUEUE_TEST_MICROTASKS_SCOPE_TEST_VTABLE, 1);
     }
 }
 
@@ -6603,7 +6049,7 @@ pub struct MicrotaskQueueTestMicrotasksScopeTestVtable {
 
 pub static MICROTASK_QUEUE_TEST_MICROTASKS_SCOPE_TEST_VTABLE: rt::Const<(
     rt::VTable<MicrotaskQueueTestMicrotasksScopeTestVtable>,
-    rt::VTable<WithParamInterface<MicrotaskQueueTestConfig>>,
+    rt::VTable<WithParamInterfaceVtable<MicrotaskQueueTestConfig>>,
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
@@ -6623,7 +6069,7 @@ pub static MICROTASK_QUEUE_TEST_MICROTASKS_SCOPE_TEST_VTABLE: rt::Const<(
     rt::VTable {
         offset_to_top: -(offset_of!(MicrotaskQueueTestMicrotasksScopeTest, base.base_with_param_interface) as isize),
         type_info: std::ptr::null(),
-        slots: WithParamInterface::<MicrotaskQueueTestConfig> {
+        slots: WithParamInterfaceVtable::<MicrotaskQueueTestConfig> {
             destroy: |p0| unsafe {
                 MicrotaskQueueTestMicrotasksScopeTest::destroy(
                     (p0 as *mut u8)
@@ -6648,24 +6094,39 @@ pub static MICROTASK_QUEUE_TEST_MICROTASKS_SCOPE_TEST_VTABLE: rt::Const<(
     },
 ));
 
-impl Call for MicrotaskQueueTestMicrotasksScopeTestTestBodyClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) { MicrotaskQueueTestMicrotasksScopeTestTestBodyClosure::call(this) }
-}
+rt::forward!(MicrotaskQueueTestMicrotasksScopeTestTestBodyClosure as Call_2: call(this: *const Self) = Self::call);
 
 pub unsafe fn gtest_microtask_queue_test_eval_generate_name_(
-    ret: *mut basic_string<i8>,
+    ret: *mut string,
     info: *const TestParamInfo<MicrotaskQueueTestConfig>,
 ) {
     if always_false() {
-        test_not_empty::<GtestMicrotaskQueueTestEvalGenerateNameClosure_2>(
-            &GtestMicrotaskQueueTestEvalGenerateNameClosure_2 { _empty: 0 },
+        test_not_empty::<MicrotaskQueueTestConfig>(
+            |ret: *mut string, info: *const TestParamInfo<MicrotaskQueueTestConfig>| {
+                *ret = string::with_s(
+                    if (*info).param.runtime_promise_hook {
+                        rt::literal(b"runtime\0")
+                    } else {
+                        rt::literal(b"builtin\0")
+                    } as *const i8,
+                    rt::zeroed!(allocator<i8>),
+                );
+                let _name = rt::guard(ret);
+                string::add_assign_2(ret, c"_".as_ptr());
+                string::add_assign_2(
+                    ret,
+                    if (*info).param.callback_v8_data { rt::literal(b"v8data\0") } else { rt::literal(b"rawptr\0") }
+                        as *const i8,
+                );
+                core::mem::forget(_name);
+                return;
+            },
         );
-        make_tuple::<
-            ValueArray_3<MicrotaskQueueTestConfig>,
+        make_tuple_2::<
+            ValueArray<FlatTuple4<MicrotaskQueueTestConfig>>,
             *mut GtestMicrotaskQueueTestEvalGenerateNameClosure,
-            TupleGtestMicrotaskQueueTestEvalGenerateNameClosure,
-            ValueArray_3<MicrotaskQueueTestConfig>,
+            TupleMicrotaskQueueTestConfig,
+            ValueArray<FlatTuple4<MicrotaskQueueTestConfig>>,
             GtestMicrotaskQueueTestEvalGenerateNameClosure,
         >(
             values_4::<MicrotaskQueueTestConfig>(
@@ -6677,15 +6138,26 @@ pub unsafe fn gtest_microtask_queue_test_eval_generate_name_(
             &mut GtestMicrotaskQueueTestEvalGenerateNameClosure { _empty: 0 },
         );
     }
-    GtestMicrotaskQueueTestEvalGenerateNameClosure_3::call(
-        ret,
-        &GtestMicrotaskQueueTestEvalGenerateNameClosure_3 { _empty: 0 },
-        info,
-    );
+    (|ret: *mut string, info: *const TestParamInfo<MicrotaskQueueTestConfig>| {
+        *ret = string::with_s(
+            if (*info).param.runtime_promise_hook { rt::literal(b"runtime\0") } else { rt::literal(b"builtin\0") }
+                as *const i8,
+            rt::zeroed!(allocator<i8>),
+        );
+        let _name = rt::guard(ret);
+        string::add_assign_2(ret, c"_".as_ptr());
+        string::add_assign_2(
+            ret,
+            if (*info).param.callback_v8_data { rt::literal(b"v8data\0") } else { rt::literal(b"rawptr\0") }
+                as *const i8,
+        );
+        core::mem::forget(_name);
+        return;
+    })(ret, info);
 }
 
 pub unsafe fn gtest_microtask_queue_test_eval_generator_(ret: *mut ParamGenerator<MicrotaskQueueTestConfig>) {
-    ValueArray_3::<MicrotaskQueueTestConfig>::to_microtask_queue_test_config_param_generator(
+    ValueArray::<FlatTuple4<MicrotaskQueueTestConfig>>::to_microtask_queue_test_config_param_generator(
         ret,
         &values_4::<MicrotaskQueueTestConfig>(
             MicrotaskQueueTestConfig { runtime_promise_hook: false, callback_v8_data: false },
@@ -6700,41 +6172,21 @@ pub static GTEST_MICROTASK_QUEUE_TEST_DUMMY: rt::Global<i32> = rt::Global::zeroe
 
 pub unsafe fn start_gtest_microtask_queue_test_dummy() {
     *GTEST_MICROTASK_QUEUE_TEST_DUMMY.p() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, basic_string<i8>);
-        ParameterizedTestSuiteInfoVtable::<MicrotaskQueueTest, MicrotaskQueueTestConfig>::add_test_suite_instantiation(
+        ParameterizedTestSuiteInfo::<MicrotaskQueueTest, MicrotaskQueueTestConfig>::add_test_suite_instantiation(
             ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_microtask_queue_test(
                 UnitTest::parameterized_test_registry(UnitTest::get_instance()),
-                {
-                    <basic_string<i8>>::construct_with_s(
-                        t.p(),
-                        c"MicrotaskQueueTest".as_ptr(),
+                &mut rt::scoped(string::with_s(c"MicrotaskQueueTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &mut rt::scoped(CodeLocation::new(
+                    &mut rt::scoped(string::with_s(
+                        c"../../test/unittests/execution/microtask-queue-unittest.cc".as_ptr(),
                         rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                },
-                {
-                    CodeLocation::construct(
-                        t_2.p(),
-                        {
-                            <basic_string<i8>>::construct_with_s(
-                                t_3.p(),
-                                c"../../test/unittests/execution/microtask-queue-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_3.live()
-                        },
-                        756,
-                    );
-                    t_2.live()
-                },
+                    ))
+                    .0,
+                    756,
+                ))
+                .0,
             ),
-            {
-                <basic_string<i8>>::construct_with_s(t_4.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
-                t_4.live()
-            },
+            &mut rt::scoped(string::with_s(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>))).0,
             Some(gtest_microtask_queue_test_eval_generator_),
             Some(gtest_microtask_queue_test_eval_generate_name_),
             c"../../test/unittests/execution/microtask-queue-unittest.cc".as_ptr(),
@@ -6745,43 +6197,6 @@ pub unsafe fn start_gtest_microtask_queue_test_dummy() {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct GtestMicrotaskQueueTestEvalGenerateNameClosure_2 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
 pub struct GtestMicrotaskQueueTestEvalGenerateNameClosure {
     pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct GtestMicrotaskQueueTestEvalGenerateNameClosure_3 {
-    pub _empty: u8,
-}
-
-impl GtestMicrotaskQueueTestEvalGenerateNameClosure_3 {
-    #[inline]
-    pub unsafe fn call(
-        ret: *mut basic_string<i8>,
-        this: *const Self,
-        info: *const TestParamInfo<MicrotaskQueueTestConfig>,
-    ) {
-        <basic_string<i8>>::construct_with_s(
-            ret,
-            if (*info).param.runtime_promise_hook { rt::literal(b"runtime\0") } else { rt::literal(b"builtin\0") }
-                as *const i8,
-            rt::zeroed!(allocator<i8>),
-        );
-        let _name = rt::guard(ret);
-        <basic_string<i8>>::add_assign_2(ret, c"_".as_ptr());
-        <basic_string<i8>>::add_assign_2(
-            ret,
-            if (*info).param.callback_v8_data { rt::literal(b"v8data\0") } else { rt::literal(b"rawptr\0") }
-                as *const i8,
-        );
-        core::mem::forget(_name);
-        return;
-    }
 }

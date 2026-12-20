@@ -10,15 +10,14 @@ use crate::include::v8_local_handle::Local;
 use crate::include::v8_object::Object;
 use crate::include::v8_sandbox::ANY_CPP_HEAP_POINTER;
 use crate::include::v8_snapshot::{SerializeContextDataCallback, SerializeInternalFieldsCallback, StartupData};
-use crate::lib::functional::function_106;
-use crate::lib::optional::{NULLOPT, OptionalMoveBaseFnFunction_20, optional, optional_2};
-use crate::lib::split_buffer::SplitBufferUsizeAllocator;
-use crate::lib::vector::{VectorElementOfImplCorpusTypeAllocator, VectorStartupData, VectorWasmType};
+use crate::lib::memory::allocator;
+use crate::lib::optional::{NULLOPT, OptionalFnFunction_4, optional};
+use crate::lib::vector::vector;
 use crate::src::api::api::Utils;
-use crate::src::base::flags::FlagsFooEnum;
+use crate::src::base::flags::Flags;
 use crate::src::base::logging::check_gt;
-use crate::src::common::assert_scope::{DisallowCompilation, DisallowJavascriptExecution, PerThreadAssertScopeEmpty};
-use crate::src::copies::lib::vector::VectorBoolAllocator;
+use crate::src::common::assert_scope::{DisallowCompilation, DisallowGarbageCollection, DisallowJavascriptExecution};
+use crate::src::copies::lib::vector::VectorBool;
 use crate::src::execution::isolate::Isolate;
 use crate::src::handles::handles::{DirectHandle, Handle};
 use crate::src::numbers::math_random::MathRandom;
@@ -116,19 +115,19 @@ pub static CONTEXT_SERIALIZER_VTABLE: rt::Const<(rt::VTable<ContextSerializerVta
             visit_root_pointers: |p0, p1, p2, p3, p4| unsafe {
                 Serializer::visit_root_pointers(
                     p0 as *mut Serializer,
-                    Root::root(p1),
+                    Root::from_raw(p1),
                     p2,
                     rt::same_bytes(p3),
                     rt::same_bytes(p4),
                 )
             },
             visit_root_pointer: |p0, p1, p2, p3| unsafe {
-                RootVisitor::visit_root_pointer(p0 as *mut RootVisitor, Root::root(p1), p2, rt::same_bytes(p3))
+                RootVisitor::visit_root_pointer(p0 as *mut RootVisitor, Root::from_raw(p1), p2, rt::same_bytes(p3))
             },
             visit_compressed_root_pointers: |p0, p1, p2, p3, p4| unsafe {
                 RootVisitor::visit_compressed_root_pointers(
                     p0 as *mut RootVisitor,
-                    Root::root(p1),
+                    Root::from_raw(p1),
                     p2,
                     rt::same_bytes(p3),
                     rt::same_bytes(p4),
@@ -137,7 +136,7 @@ pub static CONTEXT_SERIALIZER_VTABLE: rt::Const<(rt::VTable<ContextSerializerVta
             visit_running_code: |p0, p1, p2| unsafe {
                 RootVisitor::visit_running_code(p0 as *mut RootVisitor, rt::same_bytes(p1), rt::same_bytes(p2))
             },
-            synchronize: |p0, p1| unsafe { RootVisitor::synchronize(p0 as *mut RootVisitor, SyncTag::sync_tag(p1)) },
+            synchronize: |p0, p1| unsafe { RootVisitor::synchronize(p0 as *mut RootVisitor, SyncTag::from_raw(p1)) },
             collector: |p0| unsafe { RootVisitor::collector(p0 as *const RootVisitor) as i32 },
             serialize_deferred_object: |p0, p1| unsafe {
                 Serializer::serialize_deferred_object(p0 as *mut Serializer, rt::same_bytes(p1))
@@ -146,7 +145,7 @@ pub static CONTEXT_SERIALIZER_VTABLE: rt::Const<(rt::VTable<ContextSerializerVta
                 ContextSerializer::serialize_object_impl(
                     p0,
                     rt::same_bytes(p1),
-                    SerializerDeserializerSlotType::slot_type(p2),
+                    SerializerDeserializerSlotType::from_raw(p2),
                 )
             },
             must_be_deferred: |p0, p1| unsafe {
@@ -155,7 +154,7 @@ pub static CONTEXT_SERIALIZER_VTABLE: rt::Const<(rt::VTable<ContextSerializerVta
             serialize_sliced_strings_as_sequential_strings: |p0| unsafe {
                 Serializer::serialize_sliced_strings_as_sequential_strings(p0 as *const Serializer)
             },
-            trusted_serializer: |p0| unsafe { Serializer::trusted_serializer(p0 as *mut Serializer) },
+            trusted_serializer: |p0| unsafe { Serializer::trusted_serializer_mut(p0 as *mut Serializer) },
             serialize_trusted_external_reference: |p0, p1, p2| unsafe {
                 Serializer::serialize_trusted_external_reference(p0 as *mut Serializer, rt::same_bytes(p1), p2)
             },
@@ -166,12 +165,12 @@ impl ContextSerializer {
     pub unsafe fn construct(
         this: *mut Self,
         isolate: *mut Isolate,
-        flags: FlagsFooEnum,
+        flags: Flags<u32, u32, u32>,
         startup_serializer: *mut StartupSerializer,
         callback: SerializeEmbedderFieldsCallback,
     ) {
         Serializer::construct(this as *mut Serializer, isolate, flags);
-        *(this as *mut *const rt::Table) = &raw const CONTEXT_SERIALIZER_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(CONTEXT_SERIALIZER_VTABLE);
         (*this).startup_serializer = startup_serializer;
         (*this).serialize_embedder_fields = callback;
         (*this).can_be_rehashed = true;
@@ -182,7 +181,7 @@ impl ContextSerializer {
     }
 
     pub unsafe fn destroy(this: *mut Self) {
-        *(this as *mut *const rt::Table) = &raw const CONTEXT_SERIALIZER_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(CONTEXT_SERIALIZER_VTABLE);
         Serializer::output_statistics(this as *mut Serializer, c"ContextSerializer".as_ptr());
         SnapshotByteSink::destroy(&raw mut (*this).api_wrapper_sink);
         SnapshotByteSink::destroy(&raw mut (*this).embedder_fields_sink);
@@ -190,7 +189,7 @@ impl ContextSerializer {
     }
 
     /// Serialize the objects reachable from a single object pointer.
-    pub unsafe fn serialize(this: *mut Self, o: *mut Tagged<Context>, no_gc: *const PerThreadAssertScopeEmpty<false>) {
+    pub unsafe fn serialize(this: *mut Self, o: *mut Tagged<Context>, no_gc: *const DisallowGarbageCollection) {
         (*this).context = *o;
         // Upon deserialization, references to the global proxy and its map will be
         // replaced.
@@ -212,7 +211,7 @@ impl ContextSerializer {
         );
         Serializer::serialize_deferred_objects(this as *mut Serializer);
         // Add section for embedder-serialized embedder fields.
-        if !VectorWasmType::empty(SnapshotByteSink::data(&raw const (*this).embedder_fields_sink)) {
+        if !vector::<u8, allocator<u8>>::empty(SnapshotByteSink::data(&raw const (*this).embedder_fields_sink)) {
             SnapshotByteSink::put(
                 &raw mut (*this).base.sink,
                 SerializerDeserializer::EMBEDDER_FIELDS_DATA,
@@ -226,7 +225,7 @@ impl ContextSerializer {
             );
         }
         // Add section for embedder-serializer API wrappers.
-        if !VectorWasmType::empty(SnapshotByteSink::data(&raw const (*this).api_wrapper_sink)) {
+        if !vector::<u8, allocator<u8>>::empty(SnapshotByteSink::data(&raw const (*this).api_wrapper_sink)) {
             SnapshotByteSink::put(
                 &raw mut (*this).base.sink,
                 SerializerDeserializer::API_WRAPPER_FIELDS_DATA,
@@ -378,8 +377,7 @@ impl ContextSerializer {
                 JSFunction::reset_if_code_flushed(
                     closure.arrow(),
                     Serializer::isolate(this as *const Serializer),
-                    &mut rt::scoped(optional_2::<function_106, OptionalMoveBaseFnFunction_20>::from_nullopt_t(NULLOPT))
-                        .0,
+                    &mut rt::scoped(OptionalFnFunction_4::from_nullopt_t(NULLOPT)).0,
                 );
                 if JSFunction::is_compiled(
                     closure.arrow(),
@@ -545,7 +543,7 @@ impl ContextSerializer {
     ) where
         EmbedderDataSlot: New<V8Type>,
     {
-        let no_gc = PerThreadAssertScopeEmpty::<false>::new();
+        let no_gc = DisallowGarbageCollection::new();
         check_gt!(embedder_fields_count, 0, c"embedder_fields_count > 0");
         rt::object!(
             no_js = DisallowJavascriptExecution::construct_with_isolate(Serializer::isolate(this as *const Serializer))
@@ -554,43 +552,40 @@ impl ContextSerializer {
             no_compile = DisallowCompilation::construct_with_isolate(Serializer::isolate(this as *const Serializer))
         );
         let mut raw_obj = data_holder.deref();
-        rt::scoped!(
-            VectorElementOfImplCorpusTypeAllocator,
-            original_embedder_values = VectorElementOfImplCorpusTypeAllocator::new()
-        );
-        rt::scoped!(VectorStartupData, serialized_data = VectorStartupData::new());
-        rt::scoped!(VectorBoolAllocator, should_clear_slot = VectorBoolAllocator::new());
+        rt::scoped!(vector<usize, allocator<usize>>, original_embedder_values = vector::<usize, allocator<usize>>::new());
+        rt::scoped!(vector<StartupData, allocator<StartupData>>, serialized_data = vector::<StartupData, allocator<StartupData>>::new());
+        rt::scoped!(VectorBool, should_clear_slot = VectorBool::new());
         // 1) Iterate embedder fields. Hold onto the original value of the fields.
         //    Ignore references to heap objects since these are to be handled by the
         //    serializer. For aligned pointers, call the serialize callback. Hold
         //    onto the result.
         for i in 0..embedder_fields_count {
             let mut slot = <EmbedderDataSlot as New<V8Type>>::new(raw_obj, i);
-            VectorElementOfImplCorpusTypeAllocator::emplace_back_4::<SplitBufferUsizeAllocator>(
+            vector::<usize, allocator<usize>>::emplace_back_usize(
                 &raw mut original_embedder_values,
                 slot.load_raw(IsolateForPointerCompression::new(Serializer::isolate(this as *const Serializer)), no_gc),
             );
             let object = slot.load_tagged();
             if is_heap_object(object) {
-                VectorStartupData::push_back_move_move(
+                vector::<StartupData, allocator<StartupData>>::push_back_move(
                     &raw mut serialized_data,
                     StartupData { data: std::ptr::null::<i8>(), raw_size: 0 },
                 );
-                VectorBoolAllocator::push_back(&raw mut should_clear_slot, &false);
+                VectorBool::push_back(&raw mut should_clear_slot, &false);
             } else {
                 let data: StartupData =
                     rt::known(wrapper)(i, object.base.eq(Smi::zero().base), user_callback, rt::same_bytes(api_obj));
-                VectorStartupData::push_back(&raw mut serialized_data, data);
+                vector::<StartupData, allocator<StartupData>>::push_back_copy(&raw mut serialized_data, data);
                 let clear_slot =
                     !data_is_empty(data) || EmbedderDataSlot::must_clear_during_serialization(&raw mut slot, no_gc);
-                VectorBoolAllocator::push_back(&raw mut should_clear_slot, &raw const clear_slot);
+                VectorBool::push_back(&raw mut should_clear_slot, &raw const clear_slot);
             }
         }
         // 2) Prevent embedder fields that are not V8 objects from ending up in the
         //    blob.  This is done separately to step 1 so as to not interleave with
         //    embedder callbacks.
         for i in 0..embedder_fields_count {
-            if VectorBoolAllocator::index(&raw mut should_clear_slot, i as usize).to_bool() {
+            if VectorBool::index_mut(&raw mut should_clear_slot, i as usize).to_bool() {
                 EmbedderDataSlot::store_raw(
                     &mut <EmbedderDataSlot as New<V8Type>>::new(raw_obj, i),
                     IsolateForPointerCompression::new(Serializer::isolate(this as *const Serializer)),
@@ -618,15 +613,15 @@ impl ContextSerializer {
         // 5) Write data returned by the embedder callbacks into a separate sink,
         //    headed by the back reference. Restore the original embedder fields.
         for i in 0..embedder_fields_count {
-            let data = *VectorStartupData::index(&raw mut serialized_data, i as usize);
-            if !VectorBoolAllocator::index(&raw mut should_clear_slot, i as usize).to_bool() {
+            let data = *vector::<StartupData, allocator<StartupData>>::index_mut(&raw mut serialized_data, i as usize);
+            if !VectorBool::index_mut(&raw mut should_clear_slot, i as usize).to_bool() {
                 continue;
             }
             // Restore original values from cleared fields.
             EmbedderDataSlot::store_raw(
                 &mut <EmbedderDataSlot as New<V8Type>>::new(raw_obj, i),
                 IsolateForPointerCompression::new(Serializer::isolate(this as *const Serializer)),
-                *VectorElementOfImplCorpusTypeAllocator::index(&raw mut original_embedder_values, i as usize),
+                *vector::<usize, allocator<usize>>::index_mut(&raw mut original_embedder_values, i as usize),
                 no_gc,
             );
             if data_is_empty(data) {
@@ -659,7 +654,7 @@ impl ContextSerializer {
                 c"embedder fields data".as_ptr(),
             );
             if !(data.data as *mut i8).is_null() {
-                rt::operator_delete(data.data as *mut rt::c_void);
+                rt::operator_delete_array(data.data as *mut rt::c_void);
             }
         }
         // 6) The content of the separate sink is appended eventually to the default

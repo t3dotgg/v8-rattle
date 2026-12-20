@@ -6,14 +6,12 @@
 // From src/strings/string-builder-inl.h, src/strings/string-builder.cc, src/strings/string-builder.h
 
 use crate::include::v8_maybe::NULL_MAYBE;
-use crate::lib::string::CharTraitsI8;
-use crate::lib::string_view::basic_string_view;
-use crate::opaque::HeapObjectSizeTag;
-use crate::src::base::bit_field::{BIT_FIELD_SHIFT_0, BIT_FIELD_SHIFT_11, BitFieldI32_0_11, BitFieldI32_11};
+use crate::lib::string_view::string_view;
+use crate::src::base::bit_field::{BIT_FIELD_SHIFT_0, BIT_FIELD_SHIFT_11, BitField};
 use crate::src::base::logging::dcheck;
-use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::strong_alias::SafeHeapObjectSize;
 use crate::src::base::vector::array_vector;
-use crate::src::common::assert_scope::PerThreadAssertScopeEmpty;
+use crate::src::common::assert_scope::DisallowGarbageCollection;
 use crate::src::common::globals::{AllocationHint, AllocationType, MAX_INT, ShouldThrow};
 use crate::src::execution::isolate::{Isolate, throw_new_error_3};
 use crate::src::handles::handles::{DirectHandle, indirect_handle_with_isolate};
@@ -55,9 +53,7 @@ impl FixedArrayBuilder {
     /// The functions return an alias instead of uint32_t to force appropriate
     /// conversions at the callsites.
     #[inline]
-    pub unsafe fn length(this: *mut Self) -> StrongAlias<HeapObjectSizeTag, u32> {
-        StrongAlias::<HeapObjectSizeTag, u32>::new((*this).length)
-    }
+    pub unsafe fn length(this: *mut Self) -> SafeHeapObjectSize { SafeHeapObjectSize::from_copy((*this).length) }
 }
 
 #[repr(C)]
@@ -129,7 +125,7 @@ impl IncrementalStringBuilder {
     pub const PART_LENGTH_GROWTH_FACTOR: i32 = 2;
 
     /// sizeof(string) includes \0.
-    pub const INT_TO_STRING_VIEW_BUFFER_SIZE: i32 = (size_of::<[i8; 12]>() - 1) as i32;
+    pub const INT_TO_STRING_VIEW_BUFFER_SIZE: i32 = (c"-2147483648".to_bytes_with_nul().len() - 1) as i32;
 }
 
 impl ReplacementStringBuilder {
@@ -137,12 +133,12 @@ impl ReplacementStringBuilder {
     #[inline]
     pub unsafe fn add_subject_slice_fixed_array_builder(builder: *mut FixedArrayBuilder, from: i32, to: i32) {
         let length = to.wrapping_sub(from);
-        if BitFieldI32_0_11::is_valid_i32::<{ BitFieldI32_0_11::MAX }>(length)
-            && BitFieldI32_11::is_valid_i32::<{ BitFieldI32_11::MAX }>(from)
+        if <BitField<i32, 0, 11>>::is_valid::<{ <BitField<i32, 0, 11>>::MAX }>(length)
+            && <BitField<i32, 11, 19>>::is_valid::<{ <BitField<i32, 11, 19>>::MAX }>(from)
         {
             let encoded_slice =
-                (BitFieldI32_0_11::encode_i32::<{ BitFieldI32_0_11::MAX }, { BIT_FIELD_SHIFT_0 }>(length)
-                    | BitFieldI32_11::encode_i32::<{ BitFieldI32_11::MAX }, { BIT_FIELD_SHIFT_11 }>(from))
+                (<BitField<i32, 0, 11>>::encode::<{ <BitField<i32, 0, 11>>::MAX }, { BIT_FIELD_SHIFT_0 }>(length)
+                    | <BitField<i32, 11, 19>>::encode::<{ <BitField<i32, 11, 19>>::MAX }, { BIT_FIELD_SHIFT_11 }>(from))
                     as i32;
             FixedArrayBuilder::add_smi(builder, Smi::from_int(encoded_slice));
         } else {
@@ -316,7 +312,7 @@ impl IncrementalStringBuilder {
     }
 
     #[inline(always)]
-    pub unsafe fn append_string(this: *mut Self, str_: basic_string_view<i8, CharTraitsI8>) {
+    pub unsafe fn append_string(this: *mut Self, str_: string_view) {
         let length = str_.length() as u32;
         if matches!((*this).encoding, StringEncoding::ONE_BYTE_ENCODING)
             && Self::current_part_can_fit(this, length as i32)
@@ -388,10 +384,11 @@ pub unsafe fn string_builder_concat_helper(
     // The sink is always the start of a string that was made for this text, so its length stands before it.
     let sink_end = (sink as usize).wrapping_add(*sink.cast::<u32>().wrapping_sub(1) as usize);
     dcheck!(is_sequential_one_byte((sink as usize).wrapping_sub(CHARS - TAG)), c"the sink is a string's");
-    let mut sink = sink as usize;
+    let start = sink as usize;
+    let mut sink = start;
     let mut element = array.wrapping_add(FIRST - TAG);
     let end = element.wrapping_add((array_length as usize).wrapping_mul(4));
-    loop {
+    while element < end {
         (element, sink) = write_short_pieces(element, end, sink, sink_end, subject);
         if element == end {
             break;
@@ -408,12 +405,13 @@ pub unsafe fn string_builder_concat_helper(
             let slice = value as i32 >> 1;
             let position;
             if slice > 0 {
-                position =
-                    BitFieldI32_11::decode_u32::<{ BitFieldI32_11::MASK_I32 }, { BIT_FIELD_SHIFT_11 }>(slice as u32)
-                        as u32;
-                length =
-                    BitFieldI32_0_11::decode_u32::<{ BitFieldI32_0_11::MASK_I32 }, { BIT_FIELD_SHIFT_0 }>(slice as u32)
-                        as u32;
+                position = <BitField<i32, 11, 19>>::decode::<
+                    { <BitField<i32, 11, 19>>::MASK_I32 },
+                    { BIT_FIELD_SHIFT_11 },
+                >(slice as u32) as u32;
+                length = <BitField<i32, 0, 11>>::decode::<{ <BitField<i32, 0, 11>>::MASK_I32 }, { BIT_FIELD_SHIFT_0 }>(
+                    slice as u32,
+                ) as u32;
             } else {
                 position = (*(element as *const u32) as i32 >> 1) as u32;
                 length = slice.wrapping_neg() as u32;
@@ -421,7 +419,8 @@ pub unsafe fn string_builder_concat_helper(
             }
             String::write_to_flat::<u8>(special, sink as *mut u8, position, length);
         }
-        sink = sink.wrapping_add(length as usize);
+        // The position has 32 bits as in C++, so wrong lengths in the sandbox lead to no place outside of it.
+        sink = start.wrapping_add(sink.wrapping_sub(start).wrapping_add(length as usize) as i32 as usize);
     }
     dcheck!(sink == sink_end, c"the sink is full");
 }
@@ -446,10 +445,10 @@ pub unsafe fn string_builder_concat_helper_u16(
             let len: i32;
             if encoded_slice > 0 {
                 // Position and length encoded in one smi.
-                pos = BitFieldI32_11::decode_u32::<{ BitFieldI32_11::MASK_I32 }, { BIT_FIELD_SHIFT_11 }>(
+                pos = <BitField<i32, 11, 19>>::decode::<{ <BitField<i32, 11, 19>>::MASK_I32 }, { BIT_FIELD_SHIFT_11 }>(
                     encoded_slice as u32,
                 );
-                len = BitFieldI32_0_11::decode_u32::<{ BitFieldI32_0_11::MASK_I32 }, { BIT_FIELD_SHIFT_0 }>(
+                len = <BitField<i32, 0, 11>>::decode::<{ <BitField<i32, 0, 11>>::MASK_I32 }, { BIT_FIELD_SHIFT_0 }>(
                     encoded_slice as u32,
                 );
             } else {
@@ -497,10 +496,10 @@ pub unsafe fn string_builder_concat_length(
             let len: i32;
             if smi_value > 0 {
                 // Position and length encoded in one smi.
-                pos = BitFieldI32_11::decode_u32::<{ BitFieldI32_11::MASK_I32 }, { BIT_FIELD_SHIFT_11 }>(
+                pos = <BitField<i32, 11, 19>>::decode::<{ <BitField<i32, 11, 19>>::MASK_I32 }, { BIT_FIELD_SHIFT_11 }>(
                     smi_value as u32,
                 );
-                len = BitFieldI32_0_11::decode_u32::<{ BitFieldI32_0_11::MASK_I32 }, { BIT_FIELD_SHIFT_0 }>(
+                len = <BitField<i32, 0, 11>>::decode::<{ <BitField<i32, 0, 11>>::MASK_I32 }, { BIT_FIELD_SHIFT_0 }>(
                     smi_value as u32,
                 );
             } else {
@@ -585,7 +584,7 @@ impl FixedArrayBuilder {
     }
 
     pub unsafe fn has_capacity(this: *mut Self, elements: u32) -> bool {
-        let length = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
+        let length = *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
             (*this).array.arrow().arrow().arrow() as *const FixedArrayBase,
         ));
         let required_length = (*this).length.wrapping_add(elements);
@@ -593,7 +592,7 @@ impl FixedArrayBuilder {
     }
 
     pub unsafe fn ensure_capacity(this: *mut Self, isolate: *mut Isolate, elements: u32) {
-        let length = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
+        let length = *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
             (*this).array.arrow().arrow().arrow() as *const FixedArrayBase,
         ));
         let required_length = (*this).length.wrapping_add(elements);
@@ -656,7 +655,7 @@ impl FixedArrayBuilder {
         (*this).length = (*this).length.wrapping_add(1);
     }
 
-    pub unsafe fn capacity(this: *mut Self) -> StrongAlias<HeapObjectSizeTag, u32> {
+    pub unsafe fn capacity(this: *mut Self) -> SafeHeapObjectSize {
         FixedArrayBase::ulength((*this).array.arrow().arrow().arrow() as *const FixedArrayBase)
     }
 }
@@ -696,9 +695,8 @@ impl ReplacementStringBuilder {
 
     pub unsafe fn to_string(this: *mut Self) -> MaybeDirectHandle<String> {
         let isolate = Isolate::from_heap((*this).heap);
-        let array_builder_len = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBuilder::length(
-            &raw mut (*this).array_builder,
-        ));
+        let array_builder_len =
+            *SafeHeapObjectSize::value_move(&mut FixedArrayBuilder::length(&raw mut (*this).array_builder));
         if array_builder_len == 0 {
             return MaybeDirectHandle::from_handle::<InternalizedString>(FactoryBase::<Factory>::empty_string(
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -716,7 +714,7 @@ impl ReplacementStringBuilder {
             {
                 return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
             }
-            let no_gc = PerThreadAssertScopeEmpty::<false>::new();
+            let no_gc = DisallowGarbageCollection::new();
             let char_buffer = SeqOneByteString::get_chars(seq.arrow().arrow().arrow(), no_gc);
             string_builder_concat_helper(
                 (*this).subject.deref(),
@@ -738,7 +736,7 @@ impl ReplacementStringBuilder {
             {
                 return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
             }
-            let no_gc = PerThreadAssertScopeEmpty::<false>::new();
+            let no_gc = DisallowGarbageCollection::new();
             let char_buffer = SeqTwoByteString::get_chars(seq.arrow().arrow().arrow(), no_gc);
             string_builder_concat_helper_u16(
                 (*this).subject.deref(),
@@ -876,7 +874,7 @@ impl IncrementalStringBuilder {
     }
 
     pub unsafe fn append_string_by_copy(this: *mut Self, string: DirectHandle<String>) {
-        let no_gc = PerThreadAssertScopeEmpty::<false>::new();
+        let no_gc = DisallowGarbageCollection::new();
         if matches!((*this).encoding, StringEncoding::ONE_BYTE_ENCODING) {
             String::write_to_flat::<u8>(
                 string.deref(),
@@ -996,12 +994,13 @@ unsafe fn write_short_pieces(
                 break;
             }
             // Position and length are encoded in one Smi.
-            chars = subject
-                .wrapping_add(BitFieldI32_11::decode_u32::<{ BitFieldI32_11::MASK_I32 }, { BIT_FIELD_SHIFT_11 }>(
-                    slice as u32,
-                ) as usize);
-            length = BitFieldI32_0_11::decode_u32::<{ BitFieldI32_0_11::MASK_I32 }, { BIT_FIELD_SHIFT_0 }>(slice as u32)
-                as usize;
+            chars = subject.wrapping_add(<BitField<i32, 11, 19>>::decode::<
+                { <BitField<i32, 11, 19>>::MASK_I32 },
+                { BIT_FIELD_SHIFT_11 },
+            >(slice as u32) as usize);
+            length = <BitField<i32, 0, 11>>::decode::<{ <BitField<i32, 0, 11>>::MASK_I32 }, { BIT_FIELD_SHIFT_0 }>(
+                slice as u32,
+            ) as usize;
         } else {
             let string = cage.wrapping_add(value as usize);
             chars = usual_characters(string);

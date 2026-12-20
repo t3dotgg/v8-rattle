@@ -4,7 +4,7 @@
 //
 // From src/base/cpu/cpu-x86.cc
 
-use crate::lib::utility::swap_ref;
+use crate::lib::utility::swap_mut;
 use crate::src::base::cpu::cpu::CPU;
 
 // Define __cpuid() for non-MSVC libraries.
@@ -39,7 +39,7 @@ impl CPU {
         // before using memcpy to copy these three array elements to cpu_string.
         __cpuid(&raw mut cpu_info as *mut i32, 0);
         let num_ids = cpu_info[0] as u32;
-        swap_ref::<i32>(&raw mut cpu_info[2], &raw mut cpu_info[3]);
+        swap_mut::<i32>(&raw mut cpu_info[2], &raw mut cpu_info[3]);
         rt::memcpy_inline(
             &raw mut (*this).vendor as *mut rt::c_void,
             (&raw mut cpu_info as *mut i32).add(1) as *const rt::c_void,

@@ -66,7 +66,7 @@ use crate::lib::absl::log::internal::log_message::StringifySink;
 use crate::lib::absl::strings::internal::stringify_sink;
 use crate::lib::absl::time::time::{Duration, TICKS_PER_NANOSECOND, from_int64_ratio, make_normalized_duration};
 use crate::lib::ratio::ratio;
-use crate::lib::string::basic_string;
+use crate::lib::string::string;
 
 impl Duration {
     /// Overloads that forward to either the int64_t or double overloads above.
@@ -115,17 +115,17 @@ pub unsafe fn minutes(n: i32) -> Duration { from_int64_ratio(n as isize, ratio::
 /// Support for str_format(), str_cat() etc.
 pub unsafe fn absl_stringify(sink: *mut StringifySink, d: Duration) {
     {
-        rt::temp!(t, basic_string<i8>);
+        rt::temp!(t, string);
         format_duration(t.p(), d);
-        StringifySink::append(sink, <basic_string<i8>>::to_string_view(t.live()));
+        StringifySink::append(sink, string::to_string_view(t.live()));
     }
 }
 
 pub unsafe fn absl_stringify_2(sink: *mut stringify_sink::StringifySink, d: Duration) {
     {
-        rt::temp!(t, basic_string<i8>);
+        rt::temp!(t, string);
         format_duration(t.p(), d);
-        append(sink, <basic_string<i8>>::to_string_view(t.live()));
+        append(sink, string::to_string_view(t.live()));
     }
 }
 

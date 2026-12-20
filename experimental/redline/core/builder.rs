@@ -4,34 +4,10 @@
 //
 // From experimental/redline/core/builder.cc, experimental/redline/core/builder.h
 
-use crate::experimental::fuzztests::modules_fuzztest::{AssignMove, Destroy};
-use crate::experimental::redline::fast::scope::BindingKind;
-use crate::lib::unordered_map;
-use crate::lib::algorithm::find_if_ptr___wrap_iter_3;
-use crate::lib::functional::function_3;
-use crate::lib::initializer_list::initializer_list;
-use crate::lib::iterator::{__wrap_iter, eq_wrap_iter, eq_wrap_iter_wrap_iter, sub_wrap_iter_ptr_ptr___wrap_iter};
-use crate::lib::memory::{allocator, default_delete, eq_unique_ptr};
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::{basic_string_view, eq};
-use crate::lib::unordered_map::{UnorderedMapBindingInfo, UnorderedMapI32String};
-use crate::lib::vector::{VectorJsType, VectorKnownKeyAllocator, VectorPrivateNameAllocator, VectorStringViewAllocator};
-use crate::third_party::abseil_cpp::absl::container::flat_hash_set::{FlatHashSetPolicy, FlatHashSetPolicyStringView};
-use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
-    RawHashSetConstIteratorStringView, ne_const_iterator_2, raw_hash_set,
-};
-use crate::third_party::libc__::src::src::string::to_string;
-#[cfg(feature = "redline")]
-use crate::experimental::redline::commands::shell_command;
-#[cfg(feature = "redline")]
 use crate::experimental::redline::core_::ast_builder;
-#[cfg(feature = "redline")]
 use crate::experimental::redline::core_::ast_builder::anchor;
-#[cfg(feature = "redline")]
 use crate::experimental::redline::core_::known_keys::derive_known_keys;
-#[cfg(feature = "redline")]
 use crate::experimental::redline::core_::random::Random;
-#[cfg(feature = "redline")]
 use crate::experimental::redline::fast::ast::{
     ArrowFunctionExpression, AssignmentExpression, AssignmentPattern, BinaryExpression, BinaryOp, BlockStatement,
     CallExpression, ClassBody, ClassDeclaration, ClassExpression, ConditionalExpression, Expression,
@@ -39,29 +15,31 @@ use crate::experimental::redline::fast::ast::{
     Identifier, LabeledStatement, LogicalExpression, MemberExpression, MethodDefinition, MethodKind, NewExpression,
     Node, NodeKind, ObjectExpression, PrivateIdentifier, Program, Property, PropertyDefinition, PropertyKind,
     SequenceExpression, SpreadElement, Statement, StaticBlock, SwitchCase, TaggedTemplateExpression, UnaryExpression,
-    UnaryOp, VariableDeclarator, as_class_data, as_function_data, for_each_child, walk,
+    UnaryOp, VariableDeclarator, as_class_data_mut, as_function_data_mut, for_each_child, walk,
 };
-#[cfg(feature = "redline")]
 use crate::experimental::redline::fast::ast_visit::for_each_child_slot;
-#[cfg(feature = "redline")]
-use crate::experimental::redline::fast::scope::{Binding, ScopeAnalysis};
-#[cfg(feature = "redline")]
+use crate::experimental::redline::fast::scope::{Binding, BindingKind, ScopeAnalysis};
 use crate::experimental::redline::fast::tree::Tree;
-#[cfg(feature = "redline")]
-use crate::lib::memory::UniquePtrScopeAnalysis;
-#[cfg(feature = "redline")]
-use crate::lib::vector::{
-    VectorBinding, VectorBuilderSlotAllocator, VectorExpressionPtrAllocator, VectorIdentifier, VectorMemberSlot,
-    VectorNodePtrAllocator, VectorStatementPtrAllocator, VectorVariableAllocator,
+use crate::include::v8_maybe::{AssignMove, Destroy};
+use crate::lib::unordered_map;
+use crate::lib::algorithm::find_if_private_name;
+use crate::lib::functional::function_3;
+use crate::lib::initializer_list::initializer_list;
+use crate::lib::iterator::{__wrap_iter, eq_wrap_iter, eq_wrap_iter_wrap_iter, sub_wrap_iter_ptr_ptr};
+use crate::lib::memory::{allocator, default_delete, eq_unique_ptr, unique_ptr};
+use crate::lib::string::string;
+use crate::lib::string_view::{eq, string_view};
+use crate::lib::unordered_map::{UnorderedMapBindingInfo, UnorderedMapI32String};
+use crate::lib::vector::vector;
+use crate::src::copies::lib::string::add_string_copy_string;
+use crate::third_party::abseil_cpp::absl::container::flat_hash_set::{
+    FlatHashSetBinding_2, FlatHashSetPolicy, FlatHashSetStringView,
 };
-#[cfg(feature = "redline")]
-use crate::third_party::abseil_cpp::absl::container::flat_hash_set::{FlatHashSetBinding_2, FlatHashSetStringView};
-#[cfg(feature = "v8")]
-use crate::experimental::redline::commands::selftest_selection;
-#[cfg(feature = "v8")]
-use crate::src::copies::lib::string::add_string_string;
-#[cfg(feature = "v8")]
 use crate::third_party::abseil_cpp::absl::container::internal::hash_function_defaults::StringHash;
+use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
+    ne_const_iterator, raw_hash_set_2, raw_hash_set_const_iterator, raw_hash_set_iterator,
+};
+use crate::third_party::libc__::src::src::string::to_string;
 
 /// Coarse value types used to pick plausible operands and methods. This is
 /// not a type system; it is a guess derived from declarations.
@@ -112,31 +90,29 @@ pub enum JsType {
 impl JsType {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn js_type(number: u8) -> Self {
-        if !matches!(number, 0..=36) {
+    pub const fn from_raw(number: u8) -> Self {
+        if number > Self::IntlLocale as u8 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
     }
 }
 
-#[cfg(feature = "redline")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Variable {
-    pub name: basic_string_view<i8, CharTraitsI8>,
+    pub name: string_view,
     pub type_: JsType,
     /// nullptr for globals/builtins
     pub binding: *mut Binding,
     pub is_constant: bool,
 }
 
-#[cfg(feature = "redline")]
 impl Variable {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            name: basic_string_view::<i8, CharTraitsI8>::new(),
+            name: string_view::new(),
             type_: JsType::Unknown,
             binding: std::ptr::null_mut::<Binding>(),
             is_constant: false,
@@ -144,26 +120,22 @@ impl Variable {
     }
 
     #[inline]
-    pub unsafe fn assign_move(this: *mut Self, p1: *mut Self) -> *mut Self {
-        (*this).name = (*p1).name;
-        (*this).type_ = (*p1).type_;
-        (*this).binding = (*p1).binding;
-        (*this).is_constant = (*p1).is_constant;
+    pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
+        (*this).name = (*other).name;
+        (*this).type_ = (*other).type_;
+        (*this).binding = (*other).binding;
+        (*this).is_constant = (*other).is_constant;
         this
     }
 }
 
-#[cfg(feature = "redline")]
-impl AssignMove<*mut Variable, (), ()> for Variable {
-    #[inline(always)]
-    unsafe fn assign_move(this: *mut Self, p1: *mut Self) -> *mut Self { Variable::assign_move(this, p1) }
-}
+rt::forward!(Variable as AssignMove<*mut Variable, (), (), ()>: assign_move(this: *mut Self, other: *mut Self) -> *mut Self = Self::assign_move);
 
 /// A property key that a value has, with what is known about its value.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct KnownKey {
-    pub name: basic_string_view<i8, CharTraitsI8>,
+    pub name: string_view,
     pub type_: JsType,
     /// The number of parameters of a method, or -1 for a data property.
     pub arity: i32,
@@ -180,40 +152,37 @@ pub struct KnownKey {
 pub struct BindingInfo {
     /// The types of the parameters of a function or of a class constructor,
     /// in order.
-    pub parameters: VectorJsType,
+    pub parameters: vector<JsType, allocator<JsType>>,
     /// Property keys that the value has.
-    pub keys: VectorKnownKeyAllocator,
+    pub keys: vector<KnownKey, allocator<KnownKey>>,
 }
 
 impl BindingInfo {
-    #[cfg(feature = "redline")]
     #[inline]
-    pub unsafe fn new() -> Self { Self { parameters: VectorJsType::new(), keys: VectorKnownKeyAllocator::new() } }
-
-    #[cfg(feature = "redline")]
-    #[inline]
-    pub unsafe fn new_move(p1: *mut Self) -> Self {
+    pub unsafe fn new() -> Self {
         Self {
-            parameters: VectorJsType::new_move(&raw mut (*p1).parameters),
-            keys: VectorKnownKeyAllocator::new_move(&raw mut (*p1).keys),
+            parameters: vector::<JsType, allocator<JsType>>::new(),
+            keys: vector::<KnownKey, allocator<KnownKey>>::new(),
         }
     }
 
-    #[cfg(feature = "redline")]
+    #[inline]
+    pub unsafe fn new_move(other: *mut Self) -> Self {
+        Self {
+            parameters: vector::<JsType, allocator<JsType>>::new_move(&raw mut (*other).parameters),
+            keys: vector::<KnownKey, allocator<KnownKey>>::new_move(&raw mut (*other).keys),
+        }
+    }
+
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        VectorKnownKeyAllocator::destroy(&raw mut (*this).keys);
-        VectorJsType::destroy(&raw mut (*this).parameters);
+        vector::<KnownKey, allocator<KnownKey>>::destroy(&raw mut (*this).keys);
+        vector::<JsType, allocator<JsType>>::destroy(&raw mut (*this).parameters);
     }
 }
 
-#[cfg(feature = "redline")]
-impl Destroy<(), (), (), 0, 0, 0> for BindingInfo {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { BindingInfo::destroy(this) }
-}
+rt::forward!(BindingInfo as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
-#[cfg(feature = "redline")]
 impl rt::Destroy for BindingInfo {
     #[inline(always)]
     unsafe fn destroy(this: *mut BindingInfo) { BindingInfo::destroy(this) }
@@ -237,7 +206,7 @@ pub enum ExpressionRole {
 #[derive(Clone, Copy)]
 pub struct PrivateName {
     /// without the '#'
-    pub name: basic_string_view<i8, CharTraitsI8>,
+    pub name: string_view,
     pub is_static: bool,
     /// a field, a method or a getter
     pub readable: bool,
@@ -254,7 +223,7 @@ impl PrivateName {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            name: basic_string_view::<i8, CharTraitsI8>::new(),
+            name: string_view::new(),
             is_static: false,
             readable: true,
             writable: true,
@@ -264,35 +233,29 @@ impl PrivateName {
     }
 
     #[inline]
-    pub unsafe fn assign_move(this: *mut Self, p1: *mut Self) -> *mut Self {
-        (*this).name = (*p1).name;
-        (*this).is_static = (*p1).is_static;
-        (*this).readable = (*p1).readable;
-        (*this).writable = (*p1).writable;
-        (*this).callable = (*p1).callable;
-        (*this).outer = (*p1).outer;
+    pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
+        (*this).name = (*other).name;
+        (*this).is_static = (*other).is_static;
+        (*this).readable = (*other).readable;
+        (*this).writable = (*other).writable;
+        (*this).callable = (*other).callable;
+        (*this).outer = (*other).outer;
         this
     }
-}
-
-impl AssignMove<*mut PrivateName, (), ()> for PrivateName {
-    #[inline(always)]
-    unsafe fn assign_move(this: *mut Self, p1: *mut Self) -> *mut Self { PrivateName::assign_move(this, p1) }
 }
 
 /// A mutable program under construction: a FAST tree plus the analyses and
 /// editing primitives mutators and generators need. Analyses are recomputed
 /// lazily after structural edits (invalidate()).
-#[cfg(feature = "redline")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Builder {
     pub tree: *mut Tree,
     pub rng: *mut Random,
-    pub scopes: UniquePtrScopeAnalysis,
+    pub scopes: unique_ptr<ScopeAnalysis, default_delete<ScopeAnalysis>>,
     /// Parent of each node, indexed by Node::id (nullptr for the root and for
     /// nodes created after the map was built).
-    pub parents: VectorNodePtrAllocator,
+    pub parents: vector<*mut Node, allocator<*mut Node>>,
     pub parents_valid: bool,
     /// Names fresh_name() must avoid; all views are interned in tree.
     pub used_names: FlatHashSetStringView,
@@ -308,25 +271,23 @@ pub struct Builder {
 
 /// A position in a statement list: `index` may equal list->size() for an
 /// insertion at the end.
-#[cfg(feature = "redline")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BuilderSlot {
-    pub list: *mut VectorStatementPtrAllocator,
+    pub list: *mut vector<*mut Statement, allocator<*mut Statement>>,
     pub index: usize,
     /// Program, BlockStatement, SwitchCase, StaticBlock
     pub owner: *mut Node,
 }
 
-#[cfg(feature = "redline")]
 impl BuilderSlot {
     #[inline]
     pub unsafe fn valid(this: *const Self) -> bool { !(*this).list.is_null() }
 
     #[inline]
     pub unsafe fn statement(this: *const Self) -> *mut Statement {
-        if (*this).index < VectorStatementPtrAllocator::size((*this).list) {
-            *VectorStatementPtrAllocator::index((*this).list, (*this).index)
+        if (*this).index < vector::<*mut Statement, allocator<*mut Statement>>::size((*this).list) {
+            *vector::<*mut Statement, allocator<*mut Statement>>::index_mut((*this).list, (*this).index)
         } else {
             std::ptr::null_mut::<Statement>()
         }
@@ -338,7 +299,6 @@ impl BuilderSlot {
 /// A position in the member list of a class body or in the property list
 /// of an object literal. `index` may equal the list size for an insertion
 /// at the end.
-#[cfg(feature = "redline")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MemberSlot {
@@ -375,9 +335,9 @@ pub struct BuilderContext {
     /// inside a non-arrow function
     pub has_arguments: bool,
     /// enclosing labels
-    pub labels: VectorStringViewAllocator,
+    pub labels: vector<string_view, allocator<string_view>>,
     /// The enclosing labels that name a loop: `continue L` needs one.
-    pub loop_labels: VectorStringViewAllocator,
+    pub loop_labels: vector<string_view, allocator<string_view>>,
     /// In a static method, static field initializer or static block: `this`
     /// is the class.
     pub static_member: bool,
@@ -385,7 +345,7 @@ pub struct BuilderContext {
     /// object literal: `this` is an instance or (static_member) the class.
     pub class_this: bool,
     /// The private names of the enclosing classes, innermost first.
-    pub private_names: VectorPrivateNameAllocator,
+    pub private_names: vector<PrivateName, allocator<PrivateName>>,
 }
 
 impl BuilderContext {
@@ -393,13 +353,11 @@ impl BuilderContext {
     pub unsafe fn break_allowed(this: *const Self) -> bool { (*this).in_loop || (*this).in_switch }
 }
 
-#[cfg(feature = "redline")]
 impl rt::Destroy for BuilderContext {
     #[inline(always)]
     unsafe fn destroy(this: *mut BuilderContext) { BuilderContext::destroy(this) }
 }
 
-#[cfg(feature = "redline")]
 impl Builder {
     #[inline]
     pub unsafe fn tree(this: *mut Self) -> *mut Tree { (*this).tree }
@@ -411,12 +369,11 @@ impl Builder {
     pub unsafe fn root(this: *mut Self) -> *mut Program { Tree::root((*this).tree) }
 }
 
-#[cfg(feature = "redline")]
 impl BuilderSlot {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            list: std::ptr::null_mut::<VectorStatementPtrAllocator>(),
+            list: std::ptr::null_mut::<vector<*mut Statement, allocator<*mut Statement>>>(),
             index: 0,
             owner: std::ptr::null_mut::<Node>(),
         }
@@ -424,7 +381,6 @@ impl BuilderSlot {
 }
 
 impl BuilderContext {
-    #[cfg(feature = "redline")]
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
@@ -441,126 +397,130 @@ impl BuilderContext {
             in_class_field: false,
             has_this: true,
             has_arguments: false,
-            labels: VectorStringViewAllocator::new(),
-            loop_labels: VectorStringViewAllocator::new(),
+            labels: vector::<string_view, allocator<string_view>>::new(),
+            loop_labels: vector::<string_view, allocator<string_view>>::new(),
             static_member: false,
             class_this: false,
-            private_names: VectorPrivateNameAllocator::new(),
+            private_names: vector::<PrivateName, allocator<PrivateName>>::new(),
         }
     }
 
-    #[cfg(feature = "redline")]
     #[inline]
-    pub unsafe fn new_move(p1: *mut Self) -> Self {
+    pub unsafe fn new_copy(other: *const Self) -> Self {
         Self {
-            strict: (*p1).strict,
-            in_function: (*p1).in_function,
-            in_async: (*p1).in_async,
-            in_generator: (*p1).in_generator,
-            in_loop: (*p1).in_loop,
-            in_switch: (*p1).in_switch,
-            in_method: (*p1).in_method,
-            in_constructor: (*p1).in_constructor,
-            has_super_class: (*p1).has_super_class,
-            in_static_block: (*p1).in_static_block,
-            in_class_field: (*p1).in_class_field,
-            has_this: (*p1).has_this,
-            has_arguments: (*p1).has_arguments,
-            labels: VectorStringViewAllocator::new_move(&raw mut (*p1).labels),
-            loop_labels: VectorStringViewAllocator::new_move(&raw mut (*p1).loop_labels),
-            static_member: (*p1).static_member,
-            class_this: (*p1).class_this,
-            private_names: VectorPrivateNameAllocator::new_move(&raw mut (*p1).private_names),
+            strict: (*other).strict,
+            in_function: (*other).in_function,
+            in_async: (*other).in_async,
+            in_generator: (*other).in_generator,
+            in_loop: (*other).in_loop,
+            in_switch: (*other).in_switch,
+            in_method: (*other).in_method,
+            in_constructor: (*other).in_constructor,
+            has_super_class: (*other).has_super_class,
+            in_static_block: (*other).in_static_block,
+            in_class_field: (*other).in_class_field,
+            has_this: (*other).has_this,
+            has_arguments: (*other).has_arguments,
+            labels: vector::<string_view, allocator<string_view>>::new_copy(&raw const (*other).labels),
+            loop_labels: vector::<string_view, allocator<string_view>>::new_copy(&raw const (*other).loop_labels),
+            static_member: (*other).static_member,
+            class_this: (*other).class_this,
+            private_names: vector::<PrivateName, allocator<PrivateName>>::new_copy_vector_3::<21>(
+                &raw const (*other).private_names,
+            ),
         }
     }
 
-    #[cfg(feature = "redline")]
     #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, p1: *const Self) {
-        (*this).strict = (*p1).strict;
-        (*this).in_function = (*p1).in_function;
-        (*this).in_async = (*p1).in_async;
-        (*this).in_generator = (*p1).in_generator;
-        (*this).in_loop = (*p1).in_loop;
-        (*this).in_switch = (*p1).in_switch;
-        (*this).in_method = (*p1).in_method;
-        (*this).in_constructor = (*p1).in_constructor;
-        (*this).has_super_class = (*p1).has_super_class;
-        (*this).in_static_block = (*p1).in_static_block;
-        (*this).in_class_field = (*p1).in_class_field;
-        (*this).has_this = (*p1).has_this;
-        (*this).has_arguments = (*p1).has_arguments;
-        VectorStringViewAllocator::construct_copy(&raw mut (*this).labels, &raw const (*p1).labels);
-        VectorStringViewAllocator::construct_copy(&raw mut (*this).loop_labels, &raw const (*p1).loop_labels);
-        (*this).static_member = (*p1).static_member;
-        (*this).class_this = (*p1).class_this;
-        VectorPrivateNameAllocator::construct_copy_vector_4::<21>(
-            &raw mut (*this).private_names,
-            &raw const (*p1).private_names,
-        );
+    pub unsafe fn new_move(other: *mut Self) -> Self {
+        Self {
+            strict: (*other).strict,
+            in_function: (*other).in_function,
+            in_async: (*other).in_async,
+            in_generator: (*other).in_generator,
+            in_loop: (*other).in_loop,
+            in_switch: (*other).in_switch,
+            in_method: (*other).in_method,
+            in_constructor: (*other).in_constructor,
+            has_super_class: (*other).has_super_class,
+            in_static_block: (*other).in_static_block,
+            in_class_field: (*other).in_class_field,
+            has_this: (*other).has_this,
+            has_arguments: (*other).has_arguments,
+            labels: vector::<string_view, allocator<string_view>>::new_move(&raw mut (*other).labels),
+            loop_labels: vector::<string_view, allocator<string_view>>::new_move(&raw mut (*other).loop_labels),
+            static_member: (*other).static_member,
+            class_this: (*other).class_this,
+            private_names: vector::<PrivateName, allocator<PrivateName>>::new_move(&raw mut (*other).private_names),
+        }
     }
 
-    #[cfg(feature = "redline")]
     #[inline]
-    pub unsafe fn assign(this: *mut Self, p1: *const Self) -> *mut Self {
-        (*this).strict = (*p1).strict;
-        (*this).in_function = (*p1).in_function;
-        (*this).in_async = (*p1).in_async;
-        (*this).in_generator = (*p1).in_generator;
-        (*this).in_loop = (*p1).in_loop;
-        (*this).in_switch = (*p1).in_switch;
-        (*this).in_method = (*p1).in_method;
-        (*this).in_constructor = (*p1).in_constructor;
-        (*this).has_super_class = (*p1).has_super_class;
-        (*this).in_static_block = (*p1).in_static_block;
-        (*this).in_class_field = (*p1).in_class_field;
-        (*this).has_this = (*p1).has_this;
-        (*this).has_arguments = (*p1).has_arguments;
-        VectorStringViewAllocator::assign_x(&raw mut (*this).labels, &raw const (*p1).labels);
-        VectorStringViewAllocator::assign_x(&raw mut (*this).loop_labels, &raw const (*p1).loop_labels);
-        (*this).static_member = (*p1).static_member;
-        (*this).class_this = (*p1).class_this;
-        VectorPrivateNameAllocator::assign_x_vector_4::<21>(
+    pub unsafe fn assign(this: *mut Self, other: *const Self) -> *mut Self {
+        (*this).strict = (*other).strict;
+        (*this).in_function = (*other).in_function;
+        (*this).in_async = (*other).in_async;
+        (*this).in_generator = (*other).in_generator;
+        (*this).in_loop = (*other).in_loop;
+        (*this).in_switch = (*other).in_switch;
+        (*this).in_method = (*other).in_method;
+        (*this).in_constructor = (*other).in_constructor;
+        (*this).has_super_class = (*other).has_super_class;
+        (*this).in_static_block = (*other).in_static_block;
+        (*this).in_class_field = (*other).in_class_field;
+        (*this).has_this = (*other).has_this;
+        (*this).has_arguments = (*other).has_arguments;
+        vector::<string_view, allocator<string_view>>::assign_x(&raw mut (*this).labels, &raw const (*other).labels);
+        vector::<string_view, allocator<string_view>>::assign_x(
+            &raw mut (*this).loop_labels,
+            &raw const (*other).loop_labels,
+        );
+        (*this).static_member = (*other).static_member;
+        (*this).class_this = (*other).class_this;
+        vector::<PrivateName, allocator<PrivateName>>::assign_x_vector_4::<21>(
             &raw mut (*this).private_names,
-            &raw const (*p1).private_names,
+            &raw const (*other).private_names,
         );
         this
     }
 
-    #[cfg(feature = "redline")]
     #[inline]
-    pub unsafe fn assign_move(this: *mut Self, p1: *mut Self) -> *mut Self {
-        (*this).strict = (*p1).strict;
-        (*this).in_function = (*p1).in_function;
-        (*this).in_async = (*p1).in_async;
-        (*this).in_generator = (*p1).in_generator;
-        (*this).in_loop = (*p1).in_loop;
-        (*this).in_switch = (*p1).in_switch;
-        (*this).in_method = (*p1).in_method;
-        (*this).in_constructor = (*p1).in_constructor;
-        (*this).has_super_class = (*p1).has_super_class;
-        (*this).in_static_block = (*p1).in_static_block;
-        (*this).in_class_field = (*p1).in_class_field;
-        (*this).has_this = (*p1).has_this;
-        (*this).has_arguments = (*p1).has_arguments;
-        VectorStringViewAllocator::assign_move(&raw mut (*this).labels, &raw mut (*p1).labels);
-        VectorStringViewAllocator::assign_move(&raw mut (*this).loop_labels, &raw mut (*p1).loop_labels);
-        (*this).static_member = (*p1).static_member;
-        (*this).class_this = (*p1).class_this;
-        VectorPrivateNameAllocator::assign_move(&raw mut (*this).private_names, &raw mut (*p1).private_names);
+    pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
+        (*this).strict = (*other).strict;
+        (*this).in_function = (*other).in_function;
+        (*this).in_async = (*other).in_async;
+        (*this).in_generator = (*other).in_generator;
+        (*this).in_loop = (*other).in_loop;
+        (*this).in_switch = (*other).in_switch;
+        (*this).in_method = (*other).in_method;
+        (*this).in_constructor = (*other).in_constructor;
+        (*this).has_super_class = (*other).has_super_class;
+        (*this).in_static_block = (*other).in_static_block;
+        (*this).in_class_field = (*other).in_class_field;
+        (*this).has_this = (*other).has_this;
+        (*this).has_arguments = (*other).has_arguments;
+        vector::<string_view, allocator<string_view>>::assign_move(&raw mut (*this).labels, &raw mut (*other).labels);
+        vector::<string_view, allocator<string_view>>::assign_move(
+            &raw mut (*this).loop_labels,
+            &raw mut (*other).loop_labels,
+        );
+        (*this).static_member = (*other).static_member;
+        (*this).class_this = (*other).class_this;
+        vector::<PrivateName, allocator<PrivateName>>::assign_move(
+            &raw mut (*this).private_names,
+            &raw mut (*other).private_names,
+        );
         this
     }
 
-    #[cfg(feature = "redline")]
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        VectorPrivateNameAllocator::destroy(&raw mut (*this).private_names);
-        VectorStringViewAllocator::destroy(&raw mut (*this).loop_labels);
-        VectorStringViewAllocator::destroy(&raw mut (*this).labels);
+        vector::<PrivateName, allocator<PrivateName>>::destroy(&raw mut (*this).private_names);
+        vector::<string_view, allocator<string_view>>::destroy(&raw mut (*this).loop_labels);
+        vector::<string_view, allocator<string_view>>::destroy(&raw mut (*this).labels);
     }
 }
 
-#[cfg(feature = "redline")]
 impl rt::Destroy for Builder {
     #[inline(always)]
     unsafe fn destroy(this: *mut Builder) { Builder::destroy(this) }
@@ -608,13 +568,12 @@ pub unsafe fn js_type_name(type_: JsType) -> *const i8 {
     }
 }
 
-#[cfg(feature = "redline")]
 impl Builder {
     pub unsafe fn construct(this: *mut Self, tree: *mut Tree, rng: *mut Random) {
         (*this).tree = tree;
         (*this).rng = rng;
-        (*this).scopes = UniquePtrScopeAnalysis::new();
-        (*this).parents = VectorNodePtrAllocator::new();
+        (*this).scopes = unique_ptr::<ScopeAnalysis, default_delete<ScopeAnalysis>>::new();
+        (*this).parents = vector::<*mut Node, allocator<*mut Node>>::new();
         (*this).parents_valid = false;
         (*this).used_names = FlatHashSetStringView::new_2();
         (*this).used_names_valid = false;
@@ -624,16 +583,19 @@ impl Builder {
 
     pub unsafe fn destroy(this: *mut Self) {
         UnorderedMapBindingInfo::destroy_2(&raw mut (*this).binding_info);
-        UnorderedMapI32String::destroy_6(&raw mut (*this).name_counters);
-        FlatHashSetStringView::destroy_4::<16>(&raw mut (*this).used_names);
-        VectorNodePtrAllocator::destroy(&raw mut (*this).parents);
-        UniquePtrScopeAnalysis::destroy_2::<()>(&raw mut (*this).scopes);
+        UnorderedMapI32String::destroy_5(&raw mut (*this).name_counters);
+        FlatHashSetStringView::destroy_2::<16>(&raw mut (*this).used_names);
+        vector::<*mut Node, allocator<*mut Node>>::destroy(&raw mut (*this).parents);
+        unique_ptr::<ScopeAnalysis, default_delete<ScopeAnalysis>>::destroy_2::<()>(&raw mut (*this).scopes);
     }
 
     /// Must be called after every structural edit done outside the Builder's
     /// own primitives.
     pub unsafe fn invalidate(this: *mut Self) {
-        UniquePtrScopeAnalysis::reset::<()>(&raw mut (*this).scopes, std::ptr::null_mut::<ScopeAnalysis>());
+        unique_ptr::<ScopeAnalysis, default_delete<ScopeAnalysis>>::reset::<()>(
+            &raw mut (*this).scopes,
+            std::ptr::null_mut::<ScopeAnalysis>(),
+        );
         (*this).parents_valid = false;
         // used_names only grows; names of removed code stay reserved, which is
         // harmless.
@@ -644,36 +606,18 @@ impl Builder {
 /// Scope analysis orders declarations and references by these positions
 /// (TDZ approximation), so after edits they must reflect tree order rather
 /// than the original source offsets, and synthesized nodes must have them.
-#[cfg(feature = "redline")]
-pub unsafe fn renumber(node: *mut Node, mut counter: *mut i32) {
+pub unsafe fn renumber(node: *mut Node, counter: *mut i32) {
     let v = *counter;
     *counter = v.wrapping_add(1);
     (*node).start = v;
-    for_each_child::<RenumberClosure>(node, &mut RenumberClosure { counter: &raw mut counter });
+    for_each_child(node, move |child: *mut Node| {
+        renumber(child, counter);
+    });
     let v_2 = *counter;
     *counter = v_2.wrapping_add(1);
     (*node).end = v_2;
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RenumberClosure {
-    pub counter: *mut *mut i32,
-}
-
-impl RenumberClosure {
-    #[cfg(feature = "redline")]
-    #[inline]
-    pub unsafe fn call(this: *const Self, child: *mut Node) { renumber(child, *(*this).counter); }
-}
-
-#[cfg(feature = "redline")]
-impl shell_command::Call for RenumberClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, child: *mut Node) { RenumberClosure::call(this, child) }
-}
-
-#[cfg(feature = "redline")]
 impl Builder {
     pub unsafe fn ensure_analysis(this: *mut Self) {
         if !eq_unique_ptr::<ScopeAnalysis, default_delete<ScopeAnalysis>>(
@@ -684,7 +628,7 @@ impl Builder {
         }
         let mut counter: i32 = 0;
         renumber(Tree::root((*this).tree) as *mut Node, &raw mut counter);
-        UniquePtrScopeAnalysis::assign_move_unique_ptr_move(
+        unique_ptr::<ScopeAnalysis, default_delete<ScopeAnalysis>>::assign_move_unique_ptr(
             &raw mut (*this).scopes,
             &mut rt::scoped(ScopeAnalysis::analyze((*this).tree)).0,
         );
@@ -697,81 +641,34 @@ impl Builder {
     }
 
     pub unsafe fn build_parent_map(this: *mut Self) {
-        VectorNodePtrAllocator::assign_usize(
+        vector::<*mut Node, allocator<*mut Node>>::assign_usize_usize(
             &raw mut (*this).parents,
             Tree::id_limit((*this).tree) as usize,
             &std::ptr::null_mut::<Node>(),
         );
-        walk::<BuilderBuildParentMapClosure, BuilderBuildParentMapClosure>(
-            Tree::root((*this).tree) as *mut Node,
-            &mut BuilderBuildParentMapClosure { this_: this },
-        );
+        walk(Tree::root((*this).tree) as *mut Node, move |node: *mut Node| -> bool {
+            for_each_child(node, move |child: *mut Node| {
+                if (*child).id as usize >= vector::<*mut Node, allocator<*mut Node>>::size(&raw const (*this).parents) {
+                    vector::<*mut Node, allocator<*mut Node>>::resize_with_x(
+                        &raw mut (*this).parents,
+                        (*child).id.wrapping_add(1) as usize,
+                        &std::ptr::null_mut::<Node>(),
+                    );
+                }
+                *vector::<*mut Node, allocator<*mut Node>>::index_mut(&raw mut (*this).parents, (*child).id as usize) =
+                    node;
+            });
+            true
+        });
         (*this).parents_valid = true;
     }
-}
 
-#[cfg(feature = "redline")]
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BuilderBuildParentMapClosure {
-    pub this_: *mut Builder,
-}
-
-#[cfg(feature = "redline")]
-impl BuilderBuildParentMapClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, mut node: *mut Node) -> bool {
-        for_each_child::<BuilderBuildParentMapClosure_2>(
-            node,
-            &mut BuilderBuildParentMapClosure_2 { this_: (*this).this_, node: &raw mut node },
-        );
-        true
-    }
-}
-
-#[cfg(feature = "redline")]
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BuilderBuildParentMapClosure_2 {
-    pub this_: *mut Builder,
-    pub node: *mut *mut Node,
-}
-
-#[cfg(feature = "redline")]
-impl BuilderBuildParentMapClosure_2 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, child: *mut Node) {
-        if (*child).id as usize >= VectorNodePtrAllocator::size(&raw const (*(*this).this_).parents) {
-            VectorNodePtrAllocator::resize_with_x(
-                &raw mut (*(*this).this_).parents,
-                (*child).id.wrapping_add(1) as usize,
-                &std::ptr::null_mut::<Node>(),
-            );
-        }
-        *VectorNodePtrAllocator::index(&raw mut (*(*this).this_).parents, (*child).id as usize) = *(*this).node;
-    }
-}
-
-#[cfg(feature = "redline")]
-impl selftest_selection::Call_2 for BuilderBuildParentMapClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, node: *mut Node) -> bool { BuilderBuildParentMapClosure::call(this, node) }
-}
-
-#[cfg(feature = "redline")]
-impl shell_command::Call for BuilderBuildParentMapClosure_2 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, child: *mut Node) { BuilderBuildParentMapClosure_2::call(this, child) }
-}
-
-#[cfg(feature = "redline")]
-impl Builder {
     pub unsafe fn parent_of(this: *mut Self, node: *mut Node) -> *mut Node {
         if !(*this).parents_valid {
             Self::build_parent_map(this);
         }
-        if ((*node).id as usize) < VectorNodePtrAllocator::size(&raw const (*this).parents) {
-            *VectorNodePtrAllocator::index(&raw mut (*this).parents, (*node).id as usize)
+        if ((*node).id as usize) < vector::<*mut Node, allocator<*mut Node>>::size(&raw const (*this).parents) {
+            *vector::<*mut Node, allocator<*mut Node>>::index_mut(&raw mut (*this).parents, (*node).id as usize)
         } else {
             std::ptr::null_mut::<Node>()
         }
@@ -779,13 +676,13 @@ impl Builder {
 
     // --- statement lists ---------------------------------------------------------
 
-    pub unsafe fn leading_directives(list: *const VectorStatementPtrAllocator) -> i32 {
+    pub unsafe fn leading_directives(list: *const vector<*mut Statement, allocator<*mut Statement>>) -> i32 {
         let mut n: i32 = 0;
         for s in rt::values(
-            VectorStatementPtrAllocator::begin_const(list).__i,
-            VectorStatementPtrAllocator::end_const(list).__i,
+            vector::<*mut Statement, allocator<*mut Statement>>::begin(list).__i,
+            vector::<*mut Statement, allocator<*mut Statement>>::end(list).__i,
         ) {
-            let e = Node::as_::<ExpressionStatement, { ExpressionStatement::KIND as u8 }>(s as *mut Node);
+            let e = Node::as_mut::<ExpressionStatement, { ExpressionStatement::KIND as u8 }>(s as *mut Node);
             if e.is_null() || !(*e).is_directive {
                 break;
             }
@@ -794,225 +691,124 @@ impl Builder {
         n
     }
 
-    pub unsafe fn for_each_statement_list<F: Copy>(this: *mut Self, f: *mut F)
-    where
-        F: Call_3,
-    {
-        walk::<ForEachStatementListClosure<F>, ForEachStatementListClosure<F>>(
-            Tree::root((*this).tree) as *mut Node,
-            &mut ForEachStatementListClosure::<F> { f },
-        );
+    pub unsafe fn for_each_statement_list(
+        this: *mut Self,
+        f: impl Fn(*mut vector<*mut Statement, allocator<*mut Statement>>, *mut Node) + Copy,
+    ) {
+        walk(Tree::root((*this).tree) as *mut Node, move |node: *mut Node| -> bool {
+            match (*node).kind {
+                NodeKind::Program => {
+                    f(&raw mut (*Node::cast_mut::<Program>(node)).body, node);
+                }
+                NodeKind::BlockStatement => {
+                    f(&raw mut (*Node::cast_mut::<BlockStatement>(node)).body, node);
+                }
+                NodeKind::SwitchCase => {
+                    f(&raw mut (*Node::cast_mut::<SwitchCase>(node)).consequent, node);
+                }
+                NodeKind::StaticBlock => {
+                    f(&raw mut (*Node::cast_mut::<StaticBlock>(node)).body, node);
+                }
+                _ => {}
+            }
+            true
+        });
     }
-}
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ForEachStatementListClosure<F> {
-    pub f: *mut F,
-}
-
-impl<F: Copy> ForEachStatementListClosure<F> {
-    #[cfg(feature = "redline")]
-    #[inline]
-    pub unsafe fn call(this: *const Self, node: *mut Node) -> bool
-    where
-        F: Call_3,
-    {
-        match (*node).kind {
-            NodeKind::Program => {
-                <F as Call_3>::call((*this).f, &raw mut (*Node::cast::<Program>(node)).body, node);
-            }
-            NodeKind::BlockStatement => {
-                <F as Call_3>::call((*this).f, &raw mut (*Node::cast::<BlockStatement>(node)).body, node);
-            }
-            NodeKind::SwitchCase => {
-                <F as Call_3>::call((*this).f, &raw mut (*Node::cast::<SwitchCase>(node)).consequent, node);
-            }
-            NodeKind::StaticBlock => {
-                <F as Call_3>::call((*this).f, &raw mut (*Node::cast::<StaticBlock>(node)).body, node);
-            }
-            _ => {}
-        }
-        true
-    }
-}
-
-#[cfg(feature = "redline")]
-impl<F: Copy> selftest_selection::Call_2 for ForEachStatementListClosure<F>
-where
-    F: Call_3,
-{
-    #[inline(always)]
-    unsafe fn call(this: *const Self, node: *mut Node) -> bool { ForEachStatementListClosure::<F>::call(this, node) }
-}
-
-#[cfg(feature = "redline")]
-impl Builder {
     /// Every insertion point (after directive prologues).
-    pub unsafe fn insertion_slots(ret: *mut VectorBuilderSlotAllocator, this: *mut Self) {
-        *ret = VectorBuilderSlotAllocator::new();
+    pub unsafe fn insertion_slots(ret: *mut vector<BuilderSlot, allocator<BuilderSlot>>, this: *mut Self) {
+        *ret = vector::<BuilderSlot, allocator<BuilderSlot>>::new();
         let _slots = rt::guard(ret);
-        Self::for_each_statement_list::<InsertionSlotsClosure>(this, &mut InsertionSlotsClosure { slots: ret });
+        Self::for_each_statement_list(
+            this,
+            move |list: *mut vector<*mut Statement, allocator<*mut Statement>>, owner: *mut Node| {
+                let first = Self::leading_directives(list) as usize;
+                let mut i = first;
+                while i <= vector::<*mut Statement, allocator<*mut Statement>>::size(list) {
+                    vector::<BuilderSlot, allocator<BuilderSlot>>::push_back_move_4(
+                        ret,
+                        &mut BuilderSlot { list, index: i, owner },
+                    );
+                    i = i.wrapping_add(1);
+                }
+            },
+        );
         core::mem::forget(_slots);
     }
-}
 
-#[cfg(feature = "redline")]
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InsertionSlotsClosure {
-    pub slots: *mut VectorBuilderSlotAllocator,
-}
-
-#[cfg(feature = "redline")]
-impl InsertionSlotsClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, list: *mut VectorStatementPtrAllocator, owner: *mut Node) {
-        let first = Builder::leading_directives(list) as usize;
-        let mut i = first;
-        while i <= VectorStatementPtrAllocator::size(list) {
-            VectorBuilderSlotAllocator::push_back_move_move_2(
-                (*this).slots,
-                &mut BuilderSlot { list, index: i, owner },
-            );
-            i = i.wrapping_add(1);
-        }
-    }
-}
-
-#[cfg(feature = "redline")]
-pub trait Call_3: Sized {
-    unsafe fn call(this: *const Self, list: *mut VectorStatementPtrAllocator, owner: *mut Node);
-}
-
-#[cfg(feature = "redline")]
-impl Call_3 for InsertionSlotsClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, list: *mut VectorStatementPtrAllocator, owner: *mut Node) {
-        InsertionSlotsClosure::call(this, list, owner)
-    }
-}
-
-#[cfg(feature = "redline")]
-impl Builder {
     /// Every existing statement position.
-    pub unsafe fn statement_slots(ret: *mut VectorBuilderSlotAllocator, this: *mut Self) {
-        *ret = VectorBuilderSlotAllocator::new();
+    pub unsafe fn statement_slots(ret: *mut vector<BuilderSlot, allocator<BuilderSlot>>, this: *mut Self) {
+        *ret = vector::<BuilderSlot, allocator<BuilderSlot>>::new();
         let _slots = rt::guard(ret);
-        Self::for_each_statement_list::<StatementSlotsClosure>(this, &mut StatementSlotsClosure { slots: ret });
+        Self::for_each_statement_list(
+            this,
+            move |list: *mut vector<*mut Statement, allocator<*mut Statement>>, owner: *mut Node| {
+                let first = Self::leading_directives(list) as usize;
+                let mut i = first;
+                while i < vector::<*mut Statement, allocator<*mut Statement>>::size(list) {
+                    vector::<BuilderSlot, allocator<BuilderSlot>>::push_back_move_4(
+                        ret,
+                        &mut BuilderSlot { list, index: i, owner },
+                    );
+                    i += 1;
+                }
+            },
+        );
         core::mem::forget(_slots);
     }
-}
 
-#[cfg(feature = "redline")]
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct StatementSlotsClosure {
-    pub slots: *mut VectorBuilderSlotAllocator,
-}
-
-#[cfg(feature = "redline")]
-impl StatementSlotsClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, list: *mut VectorStatementPtrAllocator, owner: *mut Node) {
-        let first = Builder::leading_directives(list) as usize;
-        let mut i = first;
-        while i < VectorStatementPtrAllocator::size(list) {
-            VectorBuilderSlotAllocator::push_back_move_move_2(
-                (*this).slots,
-                &mut BuilderSlot { list, index: i, owner },
-            );
-            i += 1;
-        }
-    }
-}
-
-#[cfg(feature = "redline")]
-impl Call_3 for StatementSlotsClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, list: *mut VectorStatementPtrAllocator, owner: *mut Node) {
-        StatementSlotsClosure::call(this, list, owner)
-    }
-}
-
-#[cfg(feature = "redline")]
-impl Builder {
     pub unsafe fn random_insertion_slot(this: *mut Self) -> BuilderSlot {
-        rt::object!(VectorBuilderSlotAllocator, slots = Self::insertion_slots(this));
-        if VectorBuilderSlotAllocator::empty(slots) {
+        rt::object!(vector<BuilderSlot, allocator<BuilderSlot>>, slots = Self::insertion_slots(this));
+        if vector::<BuilderSlot, allocator<BuilderSlot>>::empty(slots) {
             return BuilderSlot {
                 list: &raw mut (*Tree::root((*this).tree)).body,
                 index: 0,
                 owner: Tree::root((*this).tree) as *mut Node,
             };
         }
-        *Random::pick_ref::<BuilderSlot>((*this).rng, slots)
+        *Random::pick_mut::<BuilderSlot>((*this).rng, slots)
     }
 
     pub unsafe fn random_statement_slot(this: *mut Self) -> BuilderSlot {
-        rt::object!(VectorBuilderSlotAllocator, slots = Self::statement_slots(this));
-        if VectorBuilderSlotAllocator::empty(slots) {
+        rt::object!(vector<BuilderSlot, allocator<BuilderSlot>>, slots = Self::statement_slots(this));
+        if vector::<BuilderSlot, allocator<BuilderSlot>>::empty(slots) {
             return BuilderSlot {
-                list: std::ptr::null_mut::<VectorStatementPtrAllocator>(),
+                list: std::ptr::null_mut::<vector<*mut Statement, allocator<*mut Statement>>>(),
                 index: 0,
                 owner: std::ptr::null_mut::<Node>(),
             };
         }
-        *Random::pick_ref::<BuilderSlot>((*this).rng, slots)
+        *Random::pick_mut::<BuilderSlot>((*this).rng, slots)
     }
 
     /// The slot holding `statement`, if it sits in a statement list.
-    pub unsafe fn slot_of(this: *mut Self, mut statement: *mut Statement) -> BuilderSlot {
+    pub unsafe fn slot_of(this: *mut Self, statement: *mut Statement) -> BuilderSlot {
         let mut result = BuilderSlot::new();
-        Self::for_each_statement_list::<SlotOfClosure>(
-            this,
-            &mut SlotOfClosure { result: &raw mut result, statement: &raw mut statement },
-        );
+        Self::for_each_statement_list(this, {
+            let result = &raw mut result;
+            move |list: *mut vector<*mut Statement, allocator<*mut Statement>>, owner: *mut Node| {
+                if BuilderSlot::valid(result) {
+                    return;
+                }
+                let mut i: usize = 0;
+                while i < vector::<*mut Statement, allocator<*mut Statement>>::size(list) {
+                    if *vector::<*mut Statement, allocator<*mut Statement>>::index_mut(list, i) == statement {
+                        *result = BuilderSlot { list, index: i, owner };
+                        return;
+                    }
+                    i += 1;
+                }
+            }
+        });
         result
     }
-}
 
-#[cfg(feature = "redline")]
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SlotOfClosure {
-    pub result: *mut BuilderSlot,
-    pub statement: *mut *mut Statement,
-}
-
-#[cfg(feature = "redline")]
-impl SlotOfClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, list: *mut VectorStatementPtrAllocator, owner: *mut Node) {
-        if BuilderSlot::valid((*this).result) {
-            return;
-        }
-        let mut i: usize = 0;
-        while i < VectorStatementPtrAllocator::size(list) {
-            if *VectorStatementPtrAllocator::index(list, i) == *(*this).statement {
-                *(*this).result = BuilderSlot { list, index: i, owner };
-                return;
-            }
-            i += 1;
-        }
-    }
-}
-
-#[cfg(feature = "redline")]
-impl Call_3 for SlotOfClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, list: *mut VectorStatementPtrAllocator, owner: *mut Node) {
-        SlotOfClosure::call(this, list, owner)
-    }
-}
-
-#[cfg(feature = "redline")]
-impl Builder {
     pub unsafe fn anchor_node_for(this: *mut Self, slot: *const BuilderSlot, position: *mut i32) -> *mut Node {
         // Code inserted at `slot` sees what the previous statement sees (or what
         // the owner sees for the first position).
         let anchor: *mut Node = if (*slot).index > 0 {
-            *VectorStatementPtrAllocator::index((*slot).list, (*slot).index.wrapping_sub(1)) as *mut Node
+            *vector::<*mut Statement, allocator<*mut Statement>>::index_mut((*slot).list, (*slot).index.wrapping_sub(1))
+                as *mut Node
         } else {
             (*slot).owner
         };
@@ -1031,10 +827,11 @@ impl Builder {
         let mut position: i32 = 0;
         Self::anchor_node_for(this, slot, &raw mut position);
         anchor(statement as *mut Node, position);
-        VectorStatementPtrAllocator::insert(
+        vector::<*mut Statement, allocator<*mut Statement>>::insert_copy(
             (*slot).list,
             __wrap_iter::<*const *mut Statement>::from_ptr(
-                VectorStatementPtrAllocator::begin((*slot).list).add((*slot).index as isize),
+                vector::<*mut Statement, allocator<*mut Statement>>::begin_mut((*slot).list)
+                    .add((*slot).index as isize),
             ),
             &raw const statement,
         );
@@ -1044,12 +841,12 @@ impl Builder {
     pub unsafe fn insert_all(
         this: *mut Self,
         slot: *const BuilderSlot,
-        statements: *const VectorStatementPtrAllocator,
+        statements: *const vector<*mut Statement, allocator<*mut Statement>>,
     ) {
         let mut cursor = *slot;
         for statement in rt::values(
-            VectorStatementPtrAllocator::begin_const(statements).__i,
-            VectorStatementPtrAllocator::end_const(statements).__i,
+            vector::<*mut Statement, allocator<*mut Statement>>::begin(statements).__i,
+            vector::<*mut Statement, allocator<*mut Statement>>::end(statements).__i,
         ) {
             Self::insert(this, &raw const cursor, statement);
             cursor.index = cursor.index.wrapping_add(1);
@@ -1057,14 +854,17 @@ impl Builder {
     }
 
     pub unsafe fn remove(this: *mut Self, slot: *const BuilderSlot) -> *mut Statement {
-        if !BuilderSlot::valid(slot) || (*slot).index >= VectorStatementPtrAllocator::size((*slot).list) {
+        if !BuilderSlot::valid(slot)
+            || (*slot).index >= vector::<*mut Statement, allocator<*mut Statement>>::size((*slot).list)
+        {
             return std::ptr::null_mut::<Statement>();
         }
-        let removed = *VectorStatementPtrAllocator::index((*slot).list, (*slot).index);
-        VectorStatementPtrAllocator::erase_ptr___wrap_iter(
+        let removed = *vector::<*mut Statement, allocator<*mut Statement>>::index_mut((*slot).list, (*slot).index);
+        vector::<*mut Statement, allocator<*mut Statement>>::erase_ptr(
             (*slot).list,
             __wrap_iter::<*const *mut Statement>::from_ptr(
-                VectorStatementPtrAllocator::begin((*slot).list).add((*slot).index as isize),
+                vector::<*mut Statement, allocator<*mut Statement>>::begin_mut((*slot).list)
+                    .add((*slot).index as isize),
             ),
         );
         Self::invalidate(this);
@@ -1073,20 +873,21 @@ impl Builder {
 
     /// Replaces `old_node` with `new_node` wherever it is referenced from its
     /// parent. Returns false if `old_node` has no parent.
-    pub unsafe fn replace(this: *mut Self, mut old_node: *mut Node, mut new_node: *mut Node) -> bool {
+    pub unsafe fn replace(this: *mut Self, old_node: *mut Node, new_node: *mut Node) -> bool {
         let parent = Self::parent_of(this, old_node);
         if parent.is_null() {
             return false;
         }
         let mut replaced = false;
-        for_each_child_slot::<ReplaceClosure>(
-            parent,
-            &mut ReplaceClosure {
-                old_node: &raw mut old_node,
-                new_node: &raw mut new_node,
-                replaced: &raw mut replaced,
-            },
-        );
+        for_each_child_slot(parent, {
+            let replaced = &raw mut replaced;
+            move |slot: *mut *mut Node| {
+                if *slot == old_node {
+                    *slot = new_node;
+                    *replaced = true;
+                }
+            }
+        });
         if replaced {
             if (*old_node).start >= 0 {
                 anchor(new_node, (*old_node).start);
@@ -1095,46 +896,12 @@ impl Builder {
         }
         replaced
     }
-}
 
-#[cfg(feature = "redline")]
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ReplaceClosure {
-    pub old_node: *mut *mut Node,
-    pub new_node: *mut *mut Node,
-    pub replaced: *mut bool,
-}
-
-#[cfg(feature = "redline")]
-impl ReplaceClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, slot: *mut *mut Node) {
-        if *slot == *(*this).old_node {
-            *slot = *(*this).new_node;
-            *(*this).replaced = true;
-        }
-    }
-}
-
-#[cfg(feature = "redline")]
-pub trait Call_2: Sized {
-    unsafe fn call(this: *const Self, slot: *mut *mut Node);
-}
-
-#[cfg(feature = "redline")]
-impl Call_2 for ReplaceClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, slot: *mut *mut Node) { ReplaceClosure::call(this, slot) }
-}
-
-#[cfg(feature = "redline")]
-impl Builder {
     /// Replaces a single-statement body (if/loop body) by a block so that more
     /// statements can be inserted next to it. Returns the slot of the original
     /// statement inside the new block.
     pub unsafe fn blockify(this: *mut Self, statement: *mut Statement) -> BuilderSlot {
-        let block = Node::as_::<BlockStatement, { BlockStatement::KIND as u8 }>(statement as *mut Node);
+        let block = Node::as_mut::<BlockStatement, { BlockStatement::KIND as u8 }>(statement as *mut Node);
         if !block.is_null() {
             return BuilderSlot { list: &raw mut (*block).body, index: 0, owner: &raw mut (*block).base.base };
         }
@@ -1142,28 +909,18 @@ impl Builder {
         if BuilderSlot::valid(&raw const existing) {
             return existing;
         }
-        let block: *mut BlockStatement = {
-            let mut t = rt::room!([*mut Statement; 1]);
-            rt::temp!(t_2, VectorStatementPtrAllocator);
-            ast_builder::block((*this).tree, {
-                VectorStatementPtrAllocator::construct_from_initializer_list(
-                    t_2.p(),
-                    initializer_list::<*mut Statement> {
-                        __begin: {
-                            t = [statement];
-                            &raw const t
-                        } as *const *mut Statement,
-                        __size: 1,
-                    },
-                );
-                t_2.live()
-            })
-        };
+        let block = ast_builder::block(
+            (*this).tree,
+            &mut rt::scoped(vector::<*mut Statement, allocator<*mut Statement>>::from_initializer_list(
+                initializer_list::of(&[statement]),
+            ))
+            .0,
+        );
         (*block).base.base.start = (*statement).base.start;
         (*block).base.base.end = (*statement).base.end;
         if !Self::replace(this, statement as *mut Node, &raw mut (*block).base.base) {
             return BuilderSlot {
-                list: std::ptr::null_mut::<VectorStatementPtrAllocator>(),
+                list: std::ptr::null_mut::<vector<*mut Statement, allocator<*mut Statement>>>(),
                 index: 0,
                 owner: std::ptr::null_mut::<Node>(),
             };
@@ -1174,70 +931,51 @@ impl Builder {
     // --- member lists ------------------------------------------------------------
 
     /// Every position in class bodies and object literals.
-    pub unsafe fn member_slots(ret: *mut VectorMemberSlot, this: *mut Self) {
-        *ret = VectorMemberSlot::new();
+    pub unsafe fn member_slots(ret: *mut vector<MemberSlot, allocator<MemberSlot>>, this: *mut Self) {
+        *ret = vector::<MemberSlot, allocator<MemberSlot>>::new();
         let _slots = rt::guard(ret);
-        walk::<MemberSlotsClosure, MemberSlotsClosure>(
-            Tree::root((*this).tree) as *mut Node,
-            &mut MemberSlotsClosure { slots: ret },
-        );
+        walk(Tree::root((*this).tree) as *mut Node, move |node: *mut Node| -> bool {
+            let body = Node::as_mut::<ClassBody, { ClassBody::KIND as u8 }>(node);
+            let size: usize = if !body.is_null() {
+                vector::<*mut Node, allocator<*mut Node>>::size(&raw const (*body).members)
+            } else {
+                let object = Node::as_mut::<ObjectExpression, { ObjectExpression::KIND as u8 }>(node);
+                if !object.is_null() {
+                    vector::<*mut Node, allocator<*mut Node>>::size(&raw const (*object).properties)
+                } else {
+                    return true;
+                }
+            };
+            let mut i: usize = 0;
+            while i <= size {
+                vector::<MemberSlot, allocator<MemberSlot>>::push_back_move(ret, MemberSlot { owner: node, index: i });
+                i = i.wrapping_add(1);
+            }
+            true
+        });
         core::mem::forget(_slots);
     }
-}
 
-#[cfg(feature = "redline")]
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MemberSlotsClosure {
-    pub slots: *mut VectorMemberSlot,
-}
-
-#[cfg(feature = "redline")]
-impl MemberSlotsClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, node: *mut Node) -> bool {
-        let body = Node::as_::<ClassBody, { ClassBody::KIND as u8 }>(node);
-        let size: usize = if !body.is_null() {
-            VectorNodePtrAllocator::size(&raw const (*body).members)
-        } else {
-            let object = Node::as_::<ObjectExpression, { ObjectExpression::KIND as u8 }>(node);
-            if !object.is_null() { VectorNodePtrAllocator::size(&raw const (*object).properties) } else { return true }
-        };
-        let mut i: usize = 0;
-        while i <= size {
-            VectorMemberSlot::push_back_move_move((*this).slots, MemberSlot { owner: node, index: i });
-            i = i.wrapping_add(1);
-        }
-        true
-    }
-}
-
-#[cfg(feature = "redline")]
-impl selftest_selection::Call_2 for MemberSlotsClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, node: *mut Node) -> bool { MemberSlotsClosure::call(this, node) }
-}
-
-#[cfg(feature = "redline")]
-impl Builder {
     /// Inserts `member` (a class element, or a property of an object literal)
     /// at `slot` and invalidates analyses.
     pub unsafe fn insert_member(this: *mut Self, slot: *const MemberSlot, member: *mut Node) {
-        let list: *mut VectorNodePtrAllocator = if (*(*slot).owner).is::<{ ClassBody::KIND as u8 }>() {
-            &raw mut (*Node::cast::<ClassBody>((*slot).owner)).members
+        let list: *mut vector<*mut Node, allocator<*mut Node>> = if (*(*slot).owner).is::<{ ClassBody::KIND as u8 }>() {
+            &raw mut (*Node::cast_mut::<ClassBody>((*slot).owner)).members
         } else {
-            &raw mut (*Node::cast::<ObjectExpression>((*slot).owner)).properties
+            &raw mut (*Node::cast_mut::<ObjectExpression>((*slot).owner)).properties
         };
         // The new member sees what its predecessor sees.
         let position: i32 = if (*slot).index > 0 {
-            (**VectorNodePtrAllocator::index(list, (*slot).index.wrapping_sub(1))).end
+            (**vector::<*mut Node, allocator<*mut Node>>::index_mut(list, (*slot).index.wrapping_sub(1))).end
         } else {
             (*(*slot).owner).start
         };
         anchor(member, if position < 0 { 0 } else { position });
-        VectorNodePtrAllocator::insert(
+        vector::<*mut Node, allocator<*mut Node>>::insert_copy(
             list,
-            __wrap_iter::<*const *mut Node>::from_ptr(VectorNodePtrAllocator::begin(list).add((*slot).index as isize)),
+            __wrap_iter::<*const *mut Node>::from_ptr(
+                vector::<*mut Node, allocator<*mut Node>>::begin_mut(list).add((*slot).index as isize),
+            ),
             &raw const member,
         );
         Self::invalidate(this);
@@ -1247,54 +985,31 @@ impl Builder {
 
     // --- node queries ------------------------------------------------------------
 
-    pub unsafe fn collect(ret: *mut VectorNodePtrAllocator, this: *mut Self, pred: *const function_3<*mut Node>) {
-        *ret = VectorNodePtrAllocator::new();
+    pub unsafe fn collect(
+        ret: *mut vector<*mut Node, allocator<*mut Node>>,
+        this: *mut Self,
+        pred: *const function_3<*mut Node>,
+    ) {
+        *ret = vector::<*mut Node, allocator<*mut Node>>::new();
         let _result = rt::guard(ret);
-        walk::<CollectClosure, CollectClosure>(
-            Tree::root((*this).tree) as *mut Node,
-            &mut CollectClosure { pred, result: ret },
-        );
+        walk(Tree::root((*this).tree) as *mut Node, move |node: *mut Node| -> bool {
+            if <function_3<*mut Node>>::call(pred, node) {
+                vector::<*mut Node, allocator<*mut Node>>::push_back_copy(ret, node);
+            }
+            true
+        });
         core::mem::forget(_result);
     }
-}
 
-#[cfg(feature = "redline")]
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CollectClosure {
-    pub pred: *const function_3<*mut Node>,
-    pub result: *mut VectorNodePtrAllocator,
-}
-
-#[cfg(feature = "redline")]
-impl CollectClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, node: *mut Node) -> bool {
-        if <function_3<*mut Node>>::call((*this).pred, node) {
-            VectorNodePtrAllocator::push_back((*this).result, node);
-        }
-        true
-    }
-}
-
-#[cfg(feature = "redline")]
-impl selftest_selection::Call_2 for CollectClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, node: *mut Node) -> bool { CollectClosure::call(this, node) }
-}
-
-#[cfg(feature = "redline")]
-impl Builder {
     pub unsafe fn random_node(this: *mut Self, pred: *const function_3<*mut Node>) -> *mut Node {
-        rt::object!(VectorNodePtrAllocator, nodes = Self::collect(this, pred));
-        if VectorNodePtrAllocator::empty(nodes) {
+        rt::object!(vector<*mut Node, allocator<*mut Node>>, nodes = Self::collect(this, pred));
+        if vector::<*mut Node, allocator<*mut Node>>::empty(nodes) {
             return std::ptr::null_mut::<Node>();
         }
-        *Random::pick_ref::<*mut Node>((*this).rng, nodes)
+        *Random::pick_mut::<*mut Node>((*this).rng, nodes)
     }
 }
 
-#[cfg(feature = "redline")]
 pub unsafe fn is_pattern_kind(kind: NodeKind) -> bool {
     matches!(
         kind,
@@ -1302,7 +1017,6 @@ pub unsafe fn is_pattern_kind(kind: NodeKind) -> bool {
     )
 }
 
-#[cfg(feature = "redline")]
 impl Builder {
     pub unsafe fn role_of(this: *mut Self, node: *mut Node) -> ExpressionRole {
         if !(*node).is_expression() {
@@ -1322,7 +1036,7 @@ impl Builder {
         }
         match (*parent).kind {
             NodeKind::AssignmentExpression => {
-                if (*Node::cast::<AssignmentExpression>(parent)).left as *mut Node == node {
+                if (*Node::cast_mut::<AssignmentExpression>(parent)).left as *mut Node == node {
                     return if matches!((*node).kind, NodeKind::Identifier | NodeKind::MemberExpression) {
                         ExpressionRole::Target
                     } else {
@@ -1333,19 +1047,19 @@ impl Builder {
             }
             NodeKind::UpdateExpression => ExpressionRole::Target,
             NodeKind::ForInStatement => {
-                if (*Node::cast::<ForInStatement>(parent)).left == node {
+                if (*Node::cast_mut::<ForInStatement>(parent)).left == node {
                     return ExpressionRole::Target;
                 }
                 ExpressionRole::Value
             }
             NodeKind::ForOfStatement => {
-                if (*Node::cast::<ForOfStatement>(parent)).left == node {
+                if (*Node::cast_mut::<ForOfStatement>(parent)).left == node {
                     return ExpressionRole::Target;
                 }
                 ExpressionRole::Value
             }
             NodeKind::MemberExpression => {
-                let m = Node::cast::<MemberExpression>(parent);
+                let m = Node::cast_mut::<MemberExpression>(parent);
                 if (*m).property as *mut Node == node && !(*m).computed {
                     return ExpressionRole::NotReplaceable;
                 }
@@ -1355,7 +1069,7 @@ impl Builder {
                 ExpressionRole::Value
             }
             NodeKind::Property => {
-                let p = Node::cast::<Property>(parent);
+                let p = Node::cast_mut::<Property>(parent);
                 if (*p).key as *mut Node == node && !(*p).computed {
                     return ExpressionRole::NotReplaceable;
                 }
@@ -1375,14 +1089,14 @@ impl Builder {
             }
             NodeKind::MethodDefinition | NodeKind::PropertyDefinition => {
                 let key: *mut Expression = if matches!((*parent).kind, NodeKind::MethodDefinition) {
-                    (*Node::cast::<MethodDefinition>(parent)).key
+                    (*Node::cast_mut::<MethodDefinition>(parent)).key
                 } else {
-                    (*Node::cast::<PropertyDefinition>(parent)).key
+                    (*Node::cast_mut::<PropertyDefinition>(parent)).key
                 };
                 let computed: bool = if matches!((*parent).kind, NodeKind::MethodDefinition) {
-                    (*Node::cast::<MethodDefinition>(parent)).computed
+                    (*Node::cast_mut::<MethodDefinition>(parent)).computed
                 } else {
-                    (*Node::cast::<PropertyDefinition>(parent)).computed
+                    (*Node::cast_mut::<PropertyDefinition>(parent)).computed
                 };
                 if key as *mut Node == node && !computed {
                     return ExpressionRole::NotReplaceable;
@@ -1394,19 +1108,19 @@ impl Builder {
                 ExpressionRole::Value
             }
             NodeKind::VariableDeclarator => {
-                if (*Node::cast::<VariableDeclarator>(parent)).target as *mut Node == node {
+                if (*Node::cast_mut::<VariableDeclarator>(parent)).target as *mut Node == node {
                     return ExpressionRole::NotReplaceable;
                 }
                 ExpressionRole::Value
             }
             NodeKind::FunctionDeclaration | NodeKind::FunctionExpression | NodeKind::ArrowFunctionExpression => {
-                let fn_ = as_function_data(parent) as *const FunctionData;
+                let fn_ = as_function_data_mut(parent) as *const FunctionData;
                 if &raw mut (*(*fn_).name).base.base == node {
                     return ExpressionRole::NotReplaceable;
                 }
                 for param in rt::values(
-                    VectorExpressionPtrAllocator::begin_const(&raw const (*fn_).params).__i,
-                    VectorExpressionPtrAllocator::end_const(&raw const (*fn_).params).__i,
+                    vector::<*mut Expression, allocator<*mut Expression>>::begin(&raw const (*fn_).params).__i,
+                    vector::<*mut Expression, allocator<*mut Expression>>::end(&raw const (*fn_).params).__i,
                 ) {
                     if param as *mut Node == node {
                         return ExpressionRole::NotReplaceable;
@@ -1416,7 +1130,7 @@ impl Builder {
                 ExpressionRole::Value
             }
             NodeKind::ClassDeclaration | NodeKind::ClassExpression => {
-                if &raw mut (*(*as_class_data(parent)).name).base.base == node {
+                if &raw mut (*(*as_class_data_mut(parent)).name).base.base == node {
                     return ExpressionRole::NotReplaceable;
                 }
                 // heritage
@@ -1428,7 +1142,7 @@ impl Builder {
             | NodeKind::ContinueStatement
             | NodeKind::CatchClause => ExpressionRole::NotReplaceable,
             NodeKind::TaggedTemplateExpression => {
-                if &raw mut (*(*Node::cast::<TaggedTemplateExpression>(parent)).quasi).base.base == node {
+                if &raw mut (*(*Node::cast_mut::<TaggedTemplateExpression>(parent)).quasi).base.base == node {
                     return ExpressionRole::NotReplaceable;
                 }
                 ExpressionRole::Value
@@ -1437,13 +1151,13 @@ impl Builder {
                 ExpressionRole::NotReplaceable
             }
             NodeKind::AssignmentPattern => {
-                if (*Node::cast::<AssignmentPattern>(parent)).left as *mut Node == node {
+                if (*Node::cast_mut::<AssignmentPattern>(parent)).left as *mut Node == node {
                     return ExpressionRole::NotReplaceable;
                 }
                 ExpressionRole::Value
             }
             NodeKind::CallExpression => {
-                if (*Node::cast::<CallExpression>(parent)).callee as *mut Node == node
+                if (*Node::cast_mut::<CallExpression>(parent)).callee as *mut Node == node
                     && matches!((*node).kind, NodeKind::Super)
                 {
                     return ExpressionRole::NotReplaceable;
@@ -1456,50 +1170,27 @@ impl Builder {
     }
 
     /// Expression nodes in value position (see ExpressionRole).
-    pub unsafe fn value_expressions(ret: *mut VectorExpressionPtrAllocator, this: *mut Self) {
-        *ret = VectorExpressionPtrAllocator::new();
+    pub unsafe fn value_expressions(ret: *mut vector<*mut Expression, allocator<*mut Expression>>, this: *mut Self) {
+        *ret = vector::<*mut Expression, allocator<*mut Expression>>::new();
         let _result = rt::guard(ret);
-        walk::<ValueExpressionsClosure, ValueExpressionsClosure>(
-            Tree::root((*this).tree) as *mut Node,
-            &mut ValueExpressionsClosure { this_: this, result: ret },
-        );
+        walk(Tree::root((*this).tree) as *mut Node, move |node: *mut Node| -> bool {
+            if (*node).is_expression() && matches!(Self::role_of(this, node), ExpressionRole::Value) {
+                vector::<*mut Expression, allocator<*mut Expression>>::push_back_move(
+                    ret,
+                    Node::cast_mut::<Expression>(node),
+                );
+            }
+            true
+        });
         core::mem::forget(_result);
     }
-}
 
-#[cfg(feature = "redline")]
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ValueExpressionsClosure {
-    pub this_: *mut Builder,
-    pub result: *mut VectorExpressionPtrAllocator,
-}
-
-#[cfg(feature = "redline")]
-impl ValueExpressionsClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, node: *mut Node) -> bool {
-        if (*node).is_expression() && matches!(Builder::role_of((*this).this_, node), ExpressionRole::Value) {
-            VectorExpressionPtrAllocator::push_back_move_move((*this).result, Node::cast::<Expression>(node));
-        }
-        true
-    }
-}
-
-#[cfg(feature = "redline")]
-impl selftest_selection::Call_2 for ValueExpressionsClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, node: *mut Node) -> bool { ValueExpressionsClosure::call(this, node) }
-}
-
-#[cfg(feature = "redline")]
-impl Builder {
     /// The nearest enclosing statement of `node`.
     pub unsafe fn enclosing_statement(this: *mut Self, node: *mut Node) -> *mut Statement {
         let mut n = node;
         while !n.is_null() {
             if (*n).is_statement() {
-                return Node::cast::<Statement>(n);
+                return Node::cast_mut::<Statement>(n);
             }
             n = Self::parent_of(this, n);
         }
@@ -1521,7 +1212,6 @@ impl Builder {
 
 // --- context -----------------------------------------------------------------
 
-#[cfg(feature = "redline")]
 pub unsafe fn is_loop_kind(kind: NodeKind) -> bool {
     matches!(
         kind,
@@ -1537,23 +1227,26 @@ pub unsafe fn is_loop_kind(kind: NodeKind) -> bool {
 /// class declares the same name. A getter and a setter of one name make one
 /// entry that code can read and write. `outer` marks the names of a class
 /// that is not the innermost one.
-#[cfg(feature = "redline")]
-pub unsafe fn add_private_names(body: *const ClassBody, outer: bool, names: *mut VectorPrivateNameAllocator) {
-    let inner = VectorPrivateNameAllocator::size(names);
-    let mut begin = VectorNodePtrAllocator::begin_const(&raw const (*body).members);
-    let end = VectorNodePtrAllocator::end_const(&raw const (*body).members);
+pub unsafe fn add_private_names(
+    body: *const ClassBody,
+    outer: bool,
+    names: *mut vector<PrivateName, allocator<PrivateName>>,
+) {
+    let inner = vector::<PrivateName, allocator<PrivateName>>::size(names);
+    let mut begin = vector::<*mut Node, allocator<*mut Node>>::begin(&raw const (*body).members);
+    let end = vector::<*mut Node, allocator<*mut Node>>::end(&raw const (*body).members);
     while !eq_wrap_iter_wrap_iter::<*mut Node>(begin, end) {
         'next: {
             let member = *begin.deref() as *const Node;
             let mut key: *const Expression = std::ptr::null::<Expression>();
             let mut entry = PrivateName::new();
             entry.outer = outer;
-            let field = Node::as_const::<PropertyDefinition, { PropertyDefinition::KIND as u8 }>(member);
+            let field = Node::as_::<PropertyDefinition, { PropertyDefinition::KIND as u8 }>(member);
             if !field.is_null() {
                 key = (*field).key;
                 entry.is_static = (*field).is_static;
             } else {
-                let method = Node::as_const::<MethodDefinition, { MethodDefinition::KIND as u8 }>(member);
+                let method = Node::as_::<MethodDefinition, { MethodDefinition::KIND as u8 }>(member);
                 if !method.is_null() {
                     key = (*method).key;
                     entry.is_static = (*method).is_static;
@@ -1563,7 +1256,7 @@ pub unsafe fn add_private_names(body: *const ClassBody, outer: bool, names: *mut
                 }
             }
             let id: *const PrivateIdentifier = if !key.is_null() {
-                Node::as_const::<PrivateIdentifier, { PrivateIdentifier::KIND as u8 }>(key as *const Node)
+                Node::as_::<PrivateIdentifier, { PrivateIdentifier::KIND as u8 }>(key as *const Node)
             } else {
                 std::ptr::null::<PrivateIdentifier>()
             };
@@ -1571,15 +1264,20 @@ pub unsafe fn add_private_names(body: *const ClassBody, outer: bool, names: *mut
                 break 'next;
             }
             entry.name = (*id).name;
-            let same = find_if_ptr___wrap_iter_3::<PrivateName, AddPrivateNamesClosure>(
-                VectorPrivateNameAllocator::begin(names),
-                VectorPrivateNameAllocator::end(names),
-                AddPrivateNamesClosure { entry: &raw mut entry },
+            let same = find_if_private_name(
+                vector::<PrivateName, allocator<PrivateName>>::begin_mut(names),
+                vector::<PrivateName, allocator<PrivateName>>::end_mut(names),
+                {
+                    let entry = &raw const entry;
+                    move |other: *const PrivateName| eq((*other).name, (*entry).name)
+                },
             );
-            if eq_wrap_iter::<PrivateName>(same, VectorPrivateNameAllocator::end(names)) {
-                VectorPrivateNameAllocator::push_back_5(names, &raw const entry);
-            } else if sub_wrap_iter_ptr_ptr___wrap_iter::<PrivateName>(same, VectorPrivateNameAllocator::begin(names))
-                as usize
+            if eq_wrap_iter::<PrivateName>(same, vector::<PrivateName, allocator<PrivateName>>::end_mut(names)) {
+                vector::<PrivateName, allocator<PrivateName>>::push_back_copy_6(names, &raw const entry);
+            } else if sub_wrap_iter_ptr_ptr::<PrivateName>(
+                same,
+                vector::<PrivateName, allocator<PrivateName>>::begin_mut(names),
+            ) as usize
                 >= inner
             {
                 // The other accessor of a pair.
@@ -1591,29 +1289,6 @@ pub unsafe fn add_private_names(body: *const ClassBody, outer: bool, names: *mut
     }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct AddPrivateNamesClosure {
-    pub entry: *mut PrivateName,
-}
-
-impl AddPrivateNamesClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, other: *const PrivateName) -> bool {
-        eq((*other).name, (*(*this).entry).name)
-    }
-}
-
-pub trait Call<T>: Sized {
-    unsafe fn call(this: *const Self, handler: *const T) -> bool;
-}
-
-impl Call<PrivateName> for AddPrivateNamesClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, other: *const PrivateName) -> bool { AddPrivateNamesClosure::call(this, other) }
-}
-
-#[cfg(feature = "redline")]
 impl Builder {
     pub unsafe fn context_at(ret: *mut BuilderContext, this: *mut Self, node: *mut Node) {
         *ret = BuilderContext::new();
@@ -1632,7 +1307,7 @@ impl Builder {
             match (*n).kind {
                 NodeKind::Program => {
                     if !code_boundary {
-                        (*ret).strict = (*ret).strict || (*Node::cast::<Program>(n)).strict;
+                        (*ret).strict = (*ret).strict || (*Node::cast_mut::<Program>(n)).strict;
                     }
                 }
                 NodeKind::ForStatement
@@ -1651,13 +1326,19 @@ impl Builder {
                 }
                 NodeKind::LabeledStatement => {
                     if !code_boundary && n != node {
-                        let labeled = Node::cast::<LabeledStatement>(n);
-                        VectorStringViewAllocator::push_back(&raw mut (*ret).labels, (*(*labeled).label).name);
+                        let labeled = Node::cast_mut::<LabeledStatement>(n);
+                        vector::<string_view, allocator<string_view>>::push_back_copy(
+                            &raw mut (*ret).labels,
+                            (*(*labeled).label).name,
+                        );
                         if !(*labeled).body.is_null()
                             && (*labeled).body as *mut Node == child
                             && is_loop_kind((*(*labeled).body).base.kind)
                         {
-                            VectorStringViewAllocator::push_back(&raw mut (*ret).loop_labels, (*(*labeled).label).name);
+                            vector::<string_view, allocator<string_view>>::push_back_copy(
+                                &raw mut (*ret).loop_labels,
+                                (*(*labeled).label).name,
+                            );
                         }
                     }
                 }
@@ -1667,7 +1348,7 @@ impl Builder {
                     if n == node {
                         break 'switch;
                     }
-                    let fn_ = as_function_data(n) as *const FunctionData;
+                    let fn_ = as_function_data_mut(n) as *const FunctionData;
                     // Code in the parameter list or body of the function.
                     if !code_boundary {
                         (*ret).in_function = true;
@@ -1681,7 +1362,7 @@ impl Builder {
                         (*ret).has_arguments = true;
                         let parent = Self::parent_of(this, n);
                         if !parent.is_null() {
-                            let m = Node::as_::<MethodDefinition, { MethodDefinition::KIND as u8 }>(parent);
+                            let m = Node::as_mut::<MethodDefinition, { MethodDefinition::KIND as u8 }>(parent);
                             if !m.is_null() {
                                 if (*m).value as *mut Node == n {
                                     (*ret).in_method = true;
@@ -1690,7 +1371,7 @@ impl Builder {
                                     (*ret).class_this = true;
                                 }
                             } else {
-                                let p = Node::as_::<Property, { Property::KIND as u8 }>(parent);
+                                let p = Node::as_mut::<Property, { Property::KIND as u8 }>(parent);
                                 if !p.is_null() {
                                     if (*p).value as *mut Node == n
                                         && ((*p).method || !matches!((*p).property_kind, PropertyKind::Init))
@@ -1707,12 +1388,12 @@ impl Builder {
                     }
                 }
                 NodeKind::PropertyDefinition => {
-                    if !code_boundary && child == (*Node::cast::<PropertyDefinition>(n)).value as *mut Node {
+                    if !code_boundary && child == (*Node::cast_mut::<PropertyDefinition>(n)).value as *mut Node {
                         (*ret).in_class_field = true;
                         (*ret).in_method = true; // super.x is allowed in field initializers
                         (*ret).strict = true;
                         (*ret).in_function = false;
-                        (*ret).static_member = (*Node::cast::<PropertyDefinition>(n)).is_static;
+                        (*ret).static_member = (*Node::cast_mut::<PropertyDefinition>(n)).is_static;
                         (*ret).class_this = true;
                         code_boundary = true;
                         this_boundary = true;
@@ -1731,13 +1412,13 @@ impl Builder {
                 }
                 NodeKind::ClassBody => {
                     (*ret).strict = true; // class bodies are strict, nested functions too
-                    add_private_names(Node::cast::<ClassBody>(n), inner_class_seen, &raw mut (*ret).private_names);
+                    add_private_names(Node::cast_mut::<ClassBody>(n), inner_class_seen, &raw mut (*ret).private_names);
                     inner_class_seen = true;
                 }
                 NodeKind::ClassDeclaration | NodeKind::ClassExpression => {
                     (*ret).strict = true;
                     if (*ret).in_method && !class_resolved {
-                        (*ret).has_super_class = !(*as_class_data(n)).super_class.is_null();
+                        (*ret).has_super_class = !(*as_class_data_mut(n)).super_class.is_null();
                         class_resolved = true;
                     }
                 }
@@ -1768,8 +1449,8 @@ impl Builder {
             (*ret).in_function = false;
             (*ret).in_loop = false;
             (*ret).in_switch = false;
-            VectorStringViewAllocator::clear(&raw mut (*ret).labels);
-            VectorStringViewAllocator::clear(&raw mut (*ret).loop_labels);
+            vector::<string_view, allocator<string_view>>::clear(&raw mut (*ret).labels);
+            vector::<string_view, allocator<string_view>>::clear(&raw mut (*ret).loop_labels);
         }
         let parent = Self::parent_of(this, (*slot).owner);
         if !parent.is_null() && is_loop_kind((*parent).kind) {
@@ -1783,35 +1464,11 @@ impl Builder {
 
 /// The type of the instances of a constructor of the typed model that is a
 /// property of a namespace (`Temporal.PlainDate`, `Intl.Locale`), or Unknown.
-pub unsafe fn namespaced_constructor_type(
-    ns: basic_string_view<i8, CharTraitsI8>,
-    name: basic_string_view<i8, CharTraitsI8>,
-) -> JsType {
-    if eq(
-        ns,
-        basic_string_view::<i8, CharTraitsI8> { __data: c"Intl".as_ptr(), __size: 4, _of: std::marker::PhantomData },
-    ) {
-        return if eq(
-            name,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"Locale".as_ptr(),
-                __size: 6,
-                _of: std::marker::PhantomData,
-            },
-        ) {
-            JsType::IntlLocale
-        } else {
-            JsType::Unknown
-        };
+pub unsafe fn namespaced_constructor_type(ns: string_view, name: string_view) -> JsType {
+    if eq(ns, string_view::of(c"Intl")) {
+        return if eq(name, string_view::of(c"Locale")) { JsType::IntlLocale } else { JsType::Unknown };
     }
-    if !eq(
-        ns,
-        basic_string_view::<i8, CharTraitsI8> {
-            __data: c"Temporal".as_ptr(),
-            __size: 8,
-            _of: std::marker::PhantomData,
-        },
-    ) {
+    if !eq(ns, string_view::of(c"Temporal")) {
         return JsType::Unknown;
     }
     for entry in rt::each_in(NAMESPACED_CONSTRUCTOR_TYPE_TEMPORAL.p()) {
@@ -1825,90 +1482,29 @@ pub unsafe fn namespaced_constructor_type(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct NamespacedConstructorTypeStruct {
-    pub name: basic_string_view<i8, CharTraitsI8>,
+    pub name: string_view,
     pub type_: JsType,
 }
 
 pub static NAMESPACED_CONSTRUCTOR_TYPE_TEMPORAL: rt::Const<[NamespacedConstructorTypeStruct; 8]> = rt::Const::new([
-    NamespacedConstructorTypeStruct {
-        name: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"Instant".as_ptr(),
-            __size: 7,
-            _of: std::marker::PhantomData,
-        },
-        type_: JsType::TemporalInstant,
-    },
-    NamespacedConstructorTypeStruct {
-        name: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"Duration".as_ptr(),
-            __size: 8,
-            _of: std::marker::PhantomData,
-        },
-        type_: JsType::TemporalDuration,
-    },
-    NamespacedConstructorTypeStruct {
-        name: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"PlainDate".as_ptr(),
-            __size: 9,
-            _of: std::marker::PhantomData,
-        },
-        type_: JsType::TemporalPlainDate,
-    },
-    NamespacedConstructorTypeStruct {
-        name: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"PlainTime".as_ptr(),
-            __size: 9,
-            _of: std::marker::PhantomData,
-        },
-        type_: JsType::TemporalPlainTime,
-    },
-    NamespacedConstructorTypeStruct {
-        name: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"PlainDateTime".as_ptr(),
-            __size: 13,
-            _of: std::marker::PhantomData,
-        },
-        type_: JsType::TemporalPlainDateTime,
-    },
-    NamespacedConstructorTypeStruct {
-        name: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"PlainYearMonth".as_ptr(),
-            __size: 14,
-            _of: std::marker::PhantomData,
-        },
-        type_: JsType::TemporalPlainYearMonth,
-    },
-    NamespacedConstructorTypeStruct {
-        name: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"PlainMonthDay".as_ptr(),
-            __size: 13,
-            _of: std::marker::PhantomData,
-        },
-        type_: JsType::TemporalPlainMonthDay,
-    },
-    NamespacedConstructorTypeStruct {
-        name: basic_string_view::<i8, CharTraitsI8> {
-            __data: c"ZonedDateTime".as_ptr(),
-            __size: 13,
-            _of: std::marker::PhantomData,
-        },
-        type_: JsType::TemporalZonedDateTime,
-    },
+    NamespacedConstructorTypeStruct { name: string_view::of(c"Instant"), type_: JsType::TemporalInstant },
+    NamespacedConstructorTypeStruct { name: string_view::of(c"Duration"), type_: JsType::TemporalDuration },
+    NamespacedConstructorTypeStruct { name: string_view::of(c"PlainDate"), type_: JsType::TemporalPlainDate },
+    NamespacedConstructorTypeStruct { name: string_view::of(c"PlainTime"), type_: JsType::TemporalPlainTime },
+    NamespacedConstructorTypeStruct { name: string_view::of(c"PlainDateTime"), type_: JsType::TemporalPlainDateTime },
+    NamespacedConstructorTypeStruct { name: string_view::of(c"PlainYearMonth"), type_: JsType::TemporalPlainYearMonth },
+    NamespacedConstructorTypeStruct { name: string_view::of(c"PlainMonthDay"), type_: JsType::TemporalPlainMonthDay },
+    NamespacedConstructorTypeStruct { name: string_view::of(c"ZonedDateTime"), type_: JsType::TemporalZonedDateTime },
 ]);
 
 /// `Ns.Name` as two identifiers, or false.
-#[cfg(feature = "redline")]
-pub unsafe fn namespace_path(
-    e: *const Expression,
-    ns: *mut basic_string_view<i8, CharTraitsI8>,
-    name: *mut basic_string_view<i8, CharTraitsI8>,
-) -> bool {
-    let member = Node::as_const::<MemberExpression, { MemberExpression::KIND as u8 }>(e as *const Node);
+pub unsafe fn namespace_path(e: *const Expression, ns: *mut string_view, name: *mut string_view) -> bool {
+    let member = Node::as_::<MemberExpression, { MemberExpression::KIND as u8 }>(e as *const Node);
     if member.is_null() || (*member).computed {
         return false;
     }
-    let object = Node::as_::<Identifier, { Identifier::KIND as u8 }>((*member).object as *mut Node);
-    let property = Node::as_::<Identifier, { Identifier::KIND as u8 }>((*member).property as *mut Node);
+    let object = Node::as_mut::<Identifier, { Identifier::KIND as u8 }>((*member).object as *mut Node);
+    let property = Node::as_mut::<Identifier, { Identifier::KIND as u8 }>((*member).property as *mut Node);
     if object.is_null() || property.is_null() {
         return false;
     }
@@ -1917,7 +1513,6 @@ pub unsafe fn namespace_path(
     true
 }
 
-#[cfg(feature = "redline")]
 impl Builder {
     pub unsafe fn guess_type(e: *const Expression) -> JsType {
         if e.is_null() {
@@ -1935,38 +1530,17 @@ impl Builder {
             NodeKind::FunctionExpression | NodeKind::ArrowFunctionExpression => JsType::Function,
             NodeKind::ClassExpression => JsType::Class,
             NodeKind::Identifier => {
-                let mut name = (*Node::cast_const::<Identifier>(e as *const Node)).name;
-                if eq(
-                    name,
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"undefined".as_ptr(),
-                        __size: 9,
-                        _of: std::marker::PhantomData,
-                    },
-                ) {
+                let mut name = (*Node::cast::<Identifier>(e as *const Node)).name;
+                if eq(name, string_view::of(c"undefined")) {
                     return JsType::Nullish;
                 }
-                if eq(
-                    name,
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"NaN".as_ptr(),
-                        __size: 3,
-                        _of: std::marker::PhantomData,
-                    },
-                ) || eq(
-                    name,
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"Infinity".as_ptr(),
-                        __size: 8,
-                        _of: std::marker::PhantomData,
-                    },
-                ) {
+                if eq(name, string_view::of(c"NaN")) || eq(name, string_view::of(c"Infinity")) {
                     return JsType::Number;
                 }
                 JsType::Unknown
             }
             NodeKind::UnaryExpression => {
-                let u = Node::cast_const::<UnaryExpression>(e as *const Node);
+                let u = Node::cast::<UnaryExpression>(e as *const Node);
                 match (*u).op {
                     UnaryOp::Not | UnaryOp::Delete => JsType::Boolean,
                     UnaryOp::Typeof => JsType::String,
@@ -1984,7 +1558,7 @@ impl Builder {
             }
             NodeKind::UpdateExpression => JsType::Number,
             NodeKind::BinaryExpression => {
-                let b = Node::cast_const::<BinaryExpression>(e as *const Node);
+                let b = Node::cast::<BinaryExpression>(e as *const Node);
                 match (*b).op {
                     BinaryOp::Eq
                     | BinaryOp::NotEq
@@ -2020,35 +1594,37 @@ impl Builder {
                 }
             }
             NodeKind::LogicalExpression => {
-                let l = Node::cast_const::<LogicalExpression>(e as *const Node);
+                let l = Node::cast::<LogicalExpression>(e as *const Node);
                 let a = Self::guess_type((*l).left);
                 let b = Self::guess_type((*l).right);
                 if a == b { a } else { JsType::Unknown }
             }
             NodeKind::ConditionalExpression => {
-                let c = Node::cast_const::<ConditionalExpression>(e as *const Node);
+                let c = Node::cast::<ConditionalExpression>(e as *const Node);
                 let a = Self::guess_type((*c).consequent);
                 let b = Self::guess_type((*c).alternate);
                 if a == b { a } else { JsType::Unknown }
             }
             NodeKind::AssignmentExpression => {
-                Self::guess_type((*Node::cast_const::<AssignmentExpression>(e as *const Node)).right)
+                Self::guess_type((*Node::cast::<AssignmentExpression>(e as *const Node)).right)
             }
             NodeKind::SequenceExpression => {
-                let s = Node::cast_const::<SequenceExpression>(e as *const Node);
-                if VectorExpressionPtrAllocator::empty(&raw const (*s).expressions) {
+                let s = Node::cast::<SequenceExpression>(e as *const Node);
+                if vector::<*mut Expression, allocator<*mut Expression>>::empty(&raw const (*s).expressions) {
                     JsType::Unknown
                 } else {
-                    Self::guess_type(*VectorExpressionPtrAllocator::back_const(&raw const (*s).expressions))
+                    Self::guess_type(*vector::<*mut Expression, allocator<*mut Expression>>::back(
+                        &raw const (*s).expressions,
+                    ))
                 }
             }
             NodeKind::AwaitExpression => JsType::Unknown,
             NodeKind::NewExpression => {
-                let n = Node::cast_const::<NewExpression>(e as *const Node);
-                let callee = Node::as_::<Identifier, { Identifier::KIND as u8 }>((*n).callee as *mut Node);
+                let n = Node::cast::<NewExpression>(e as *const Node);
+                let callee = Node::as_mut::<Identifier, { Identifier::KIND as u8 }>((*n).callee as *mut Node);
                 if callee.is_null() {
-                    let mut ns = basic_string_view::<i8, CharTraitsI8>::new();
-                    let mut member = basic_string_view::<i8, CharTraitsI8>::new();
+                    let mut ns = string_view::new();
+                    let mut member = string_view::new();
                     if namespace_path((*n).callee, &raw mut ns, &raw mut member) {
                         let type_ = namespaced_constructor_type(ns, member);
                         if !matches!(type_, JsType::Unknown) {
@@ -2058,174 +1634,55 @@ impl Builder {
                     return JsType::Object;
                 }
                 let mut name = (*callee).name;
-                if eq(
-                    name,
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"Array".as_ptr(),
-                        __size: 5,
-                        _of: std::marker::PhantomData,
-                    },
-                ) {
+                if eq(name, string_view::of(c"Array")) {
                     return JsType::Array;
                 }
-                if eq(
-                    name,
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"Map".as_ptr(),
-                        __size: 3,
-                        _of: std::marker::PhantomData,
-                    },
-                ) {
+                if eq(name, string_view::of(c"Map")) {
                     return JsType::Map;
                 }
-                if eq(
-                    name,
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"Set".as_ptr(),
-                        __size: 3,
-                        _of: std::marker::PhantomData,
-                    },
-                ) {
+                if eq(name, string_view::of(c"Set")) {
                     return JsType::Set;
                 }
-                if eq(
-                    name,
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"WeakMap".as_ptr(),
-                        __size: 7,
-                        _of: std::marker::PhantomData,
-                    },
-                ) {
+                if eq(name, string_view::of(c"WeakMap")) {
                     return JsType::WeakMap;
                 }
-                if eq(
-                    name,
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"WeakSet".as_ptr(),
-                        __size: 7,
-                        _of: std::marker::PhantomData,
-                    },
-                ) {
+                if eq(name, string_view::of(c"WeakSet")) {
                     return JsType::WeakSet;
                 }
-                if eq(
-                    name,
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"WeakRef".as_ptr(),
-                        __size: 7,
-                        _of: std::marker::PhantomData,
-                    },
-                ) {
+                if eq(name, string_view::of(c"WeakRef")) {
                     return JsType::WeakRef;
                 }
-                if eq(
-                    name,
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"FinalizationRegistry".as_ptr(),
-                        __size: 20,
-                        _of: std::marker::PhantomData,
-                    },
-                ) {
+                if eq(name, string_view::of(c"FinalizationRegistry")) {
                     return JsType::FinalizationRegistry;
                 }
-                if eq(
-                    name,
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"DisposableStack".as_ptr(),
-                        __size: 15,
-                        _of: std::marker::PhantomData,
-                    },
-                ) {
+                if eq(name, string_view::of(c"DisposableStack")) {
                     return JsType::DisposableStack;
                 }
-                if eq(
-                    name,
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"AsyncDisposableStack".as_ptr(),
-                        __size: 20,
-                        _of: std::marker::PhantomData,
-                    },
-                ) {
+                if eq(name, string_view::of(c"AsyncDisposableStack")) {
                     return JsType::AsyncDisposableStack;
                 }
-                if eq(
-                    name,
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"DataView".as_ptr(),
-                        __size: 8,
-                        _of: std::marker::PhantomData,
-                    },
-                ) {
+                if eq(name, string_view::of(c"DataView")) {
                     return JsType::DataView;
                 }
-                if eq(
-                    name,
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"Promise".as_ptr(),
-                        __size: 7,
-                        _of: std::marker::PhantomData,
-                    },
-                ) {
+                if eq(name, string_view::of(c"Promise")) {
                     return JsType::Promise;
                 }
-                if eq(
-                    name,
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"RegExp".as_ptr(),
-                        __size: 6,
-                        _of: std::marker::PhantomData,
-                    },
-                ) {
+                if eq(name, string_view::of(c"RegExp")) {
                     return JsType::RegExp;
                 }
-                if eq(
-                    name,
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"Date".as_ptr(),
-                        __size: 4,
-                        _of: std::marker::PhantomData,
-                    },
-                ) {
+                if eq(name, string_view::of(c"Date")) {
                     return JsType::Date;
                 }
-                if eq(
-                    name,
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"ArrayBuffer".as_ptr(),
-                        __size: 11,
-                        _of: std::marker::PhantomData,
-                    },
-                ) {
+                if eq(name, string_view::of(c"ArrayBuffer")) {
                     return JsType::ArrayBuffer;
                 }
-                if eq(
-                    name,
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"SharedArrayBuffer".as_ptr(),
-                        __size: 17,
-                        _of: std::marker::PhantomData,
-                    },
-                ) {
+                if eq(name, string_view::of(c"SharedArrayBuffer")) {
                     return JsType::SharedArrayBuffer;
                 }
-                if eq(
-                    name,
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"String".as_ptr(),
-                        __size: 6,
-                        _of: std::marker::PhantomData,
-                    },
-                ) {
+                if eq(name, string_view::of(c"String")) {
                     return JsType::Object;
                 }
-                if eq(
-                    name,
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"Number".as_ptr(),
-                        __size: 6,
-                        _of: std::marker::PhantomData,
-                    },
-                ) {
+                if eq(name, string_view::of(c"Number")) {
                     return JsType::Object;
                 }
                 if name.size() > 5 && name.ends_with_str(c"Array".as_ptr()) {
@@ -2238,189 +1695,67 @@ impl Builder {
                 JsType::Object
             }
             NodeKind::CallExpression => {
-                let c = Node::cast_const::<CallExpression>(e as *const Node);
-                let callee = Node::as_::<Identifier, { Identifier::KIND as u8 }>((*c).callee as *mut Node);
+                let c = Node::cast::<CallExpression>(e as *const Node);
+                let callee = Node::as_mut::<Identifier, { Identifier::KIND as u8 }>((*c).callee as *mut Node);
                 if !callee.is_null() {
                     let mut name = (*callee).name;
-                    if eq(
-                        name,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"String".as_ptr(),
-                            __size: 6,
-                            _of: std::marker::PhantomData,
-                        },
-                    ) {
+                    if eq(name, string_view::of(c"String")) {
                         return JsType::String;
                     }
-                    if eq(
-                        name,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"Number".as_ptr(),
-                            __size: 6,
-                            _of: std::marker::PhantomData,
-                        },
-                    ) || eq(
-                        name,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"parseInt".as_ptr(),
-                            __size: 8,
-                            _of: std::marker::PhantomData,
-                        },
-                    ) || eq(
-                        name,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"parseFloat".as_ptr(),
-                            __size: 10,
-                            _of: std::marker::PhantomData,
-                        },
-                    ) {
+                    if eq(name, string_view::of(c"Number"))
+                        || eq(name, string_view::of(c"parseInt"))
+                        || eq(name, string_view::of(c"parseFloat"))
+                    {
                         return JsType::Number;
                     }
-                    if eq(
-                        name,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"Boolean".as_ptr(),
-                            __size: 7,
-                            _of: std::marker::PhantomData,
-                        },
-                    ) {
+                    if eq(name, string_view::of(c"Boolean")) {
                         return JsType::Boolean;
                     }
-                    if eq(
-                        name,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"BigInt".as_ptr(),
-                            __size: 6,
-                            _of: std::marker::PhantomData,
-                        },
-                    ) {
+                    if eq(name, string_view::of(c"BigInt")) {
                         return JsType::BigInt;
                     }
-                    if eq(
-                        name,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"Symbol".as_ptr(),
-                            __size: 6,
-                            _of: std::marker::PhantomData,
-                        },
-                    ) {
+                    if eq(name, string_view::of(c"Symbol")) {
                         return JsType::Symbol;
                     }
-                    if eq(
-                        name,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"Array".as_ptr(),
-                            __size: 5,
-                            _of: std::marker::PhantomData,
-                        },
-                    ) {
+                    if eq(name, string_view::of(c"Array")) {
                         return JsType::Array;
                     }
-                    if eq(
-                        name,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"Object".as_ptr(),
-                            __size: 6,
-                            _of: std::marker::PhantomData,
-                        },
-                    ) {
+                    if eq(name, string_view::of(c"Object")) {
                         return JsType::Object;
                     }
                     return JsType::Unknown;
                 }
                 let mut member =
-                    Node::as_::<MemberExpression, { MemberExpression::KIND as u8 }>((*c).callee as *mut Node);
+                    Node::as_mut::<MemberExpression, { MemberExpression::KIND as u8 }>((*c).callee as *mut Node);
                 if !member.is_null() {
-                    let object = Node::as_::<Identifier, { Identifier::KIND as u8 }>((*member).object as *mut Node);
-                    let property = Node::as_::<Identifier, { Identifier::KIND as u8 }>((*member).property as *mut Node);
+                    let object = Node::as_mut::<Identifier, { Identifier::KIND as u8 }>((*member).object as *mut Node);
+                    let property =
+                        Node::as_mut::<Identifier, { Identifier::KIND as u8 }>((*member).property as *mut Node);
                     if !property.is_null() && !(*member).computed && object.is_null() {
                         // Static factories of namespaced types: Temporal.PlainDate.from(..),
                         // Temporal.now.instant().
-                        let mut ns = basic_string_view::<i8, CharTraitsI8>::new();
-                        let mut name = basic_string_view::<i8, CharTraitsI8>::new();
+                        let mut ns = string_view::new();
+                        let mut name = string_view::new();
                         if namespace_path((*member).object, &raw mut ns, &raw mut name) {
-                            if eq(
-                                ns,
-                                basic_string_view::<i8, CharTraitsI8> {
-                                    __data: c"Temporal".as_ptr(),
-                                    __size: 8,
-                                    _of: std::marker::PhantomData,
-                                },
-                            ) && eq(
-                                name,
-                                basic_string_view::<i8, CharTraitsI8> {
-                                    __data: c"Now".as_ptr(),
-                                    __size: 3,
-                                    _of: std::marker::PhantomData,
-                                },
-                            ) {
+                            if eq(ns, string_view::of(c"Temporal")) && eq(name, string_view::of(c"Now")) {
                                 let p = (*property).name;
-                                return if eq(
-                                    p,
-                                    basic_string_view::<i8, CharTraitsI8> {
-                                        __data: c"instant".as_ptr(),
-                                        __size: 7,
-                                        _of: std::marker::PhantomData,
-                                    },
-                                ) {
+                                return if eq(p, string_view::of(c"instant")) {
                                     JsType::TemporalInstant
-                                } else if eq(
-                                    p,
-                                    basic_string_view::<i8, CharTraitsI8> {
-                                        __data: c"plainDateISO".as_ptr(),
-                                        __size: 12,
-                                        _of: std::marker::PhantomData,
-                                    },
-                                ) {
+                                } else if eq(p, string_view::of(c"plainDateISO")) {
                                     JsType::TemporalPlainDate
-                                } else if eq(
-                                    p,
-                                    basic_string_view::<i8, CharTraitsI8> {
-                                        __data: c"plainTimeISO".as_ptr(),
-                                        __size: 12,
-                                        _of: std::marker::PhantomData,
-                                    },
-                                ) {
+                                } else if eq(p, string_view::of(c"plainTimeISO")) {
                                     JsType::TemporalPlainTime
-                                } else if eq(
-                                    p,
-                                    basic_string_view::<i8, CharTraitsI8> {
-                                        __data: c"plainDateTimeISO".as_ptr(),
-                                        __size: 16,
-                                        _of: std::marker::PhantomData,
-                                    },
-                                ) {
+                                } else if eq(p, string_view::of(c"plainDateTimeISO")) {
                                     JsType::TemporalPlainDateTime
-                                } else if eq(
-                                    p,
-                                    basic_string_view::<i8, CharTraitsI8> {
-                                        __data: c"zonedDateTimeISO".as_ptr(),
-                                        __size: 16,
-                                        _of: std::marker::PhantomData,
-                                    },
-                                ) {
+                                } else if eq(p, string_view::of(c"zonedDateTimeISO")) {
                                     JsType::TemporalZonedDateTime
-                                } else if eq(
-                                    p,
-                                    basic_string_view::<i8, CharTraitsI8> {
-                                        __data: c"timeZoneId".as_ptr(),
-                                        __size: 10,
-                                        _of: std::marker::PhantomData,
-                                    },
-                                ) {
+                                } else if eq(p, string_view::of(c"timeZoneId")) {
                                     JsType::String
                                 } else {
                                     JsType::Unknown
                                 };
                             }
-                            if !eq(
-                                (*property).name,
-                                basic_string_view::<i8, CharTraitsI8> {
-                                    __data: c"compare".as_ptr(),
-                                    __size: 7,
-                                    _of: std::marker::PhantomData,
-                                },
-                            ) {
+                            if !eq((*property).name, string_view::of(c"compare")) {
                                 let type_ = namespaced_constructor_type(ns, name);
                                 if !matches!(type_, JsType::Unknown) {
                                     return type_;
@@ -2433,182 +1768,46 @@ impl Builder {
                     }
                     let o = (*object).name;
                     let p = (*property).name;
-                    if eq(
-                        o,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"Math".as_ptr(),
-                            __size: 4,
-                            _of: std::marker::PhantomData,
-                        },
-                    ) {
+                    if eq(o, string_view::of(c"Math")) {
                         return JsType::Number;
                     }
-                    if eq(
-                        o,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"JSON".as_ptr(),
-                            __size: 4,
-                            _of: std::marker::PhantomData,
-                        },
-                    ) {
-                        return if eq(
-                            p,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"stringify".as_ptr(),
-                                __size: 9,
-                                _of: std::marker::PhantomData,
-                            },
-                        ) {
-                            JsType::String
-                        } else {
-                            JsType::Unknown
-                        };
+                    if eq(o, string_view::of(c"JSON")) {
+                        return if eq(p, string_view::of(c"stringify")) { JsType::String } else { JsType::Unknown };
                     }
-                    if eq(
-                        o,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"Object".as_ptr(),
-                            __size: 6,
-                            _of: std::marker::PhantomData,
-                        },
-                    ) {
-                        if eq(
-                            p,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"keys".as_ptr(),
-                                __size: 4,
-                                _of: std::marker::PhantomData,
-                            },
-                        ) || eq(
-                            p,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"values".as_ptr(),
-                                __size: 6,
-                                _of: std::marker::PhantomData,
-                            },
-                        ) || eq(
-                            p,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"entries".as_ptr(),
-                                __size: 7,
-                                _of: std::marker::PhantomData,
-                            },
-                        ) || eq(
-                            p,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"getOwnPropertyNames".as_ptr(),
-                                __size: 19,
-                                _of: std::marker::PhantomData,
-                            },
-                        ) {
+                    if eq(o, string_view::of(c"Object")) {
+                        if eq(p, string_view::of(c"keys"))
+                            || eq(p, string_view::of(c"values"))
+                            || eq(p, string_view::of(c"entries"))
+                            || eq(p, string_view::of(c"getOwnPropertyNames"))
+                        {
                             return JsType::Array;
                         }
                         return JsType::Object;
                     }
-                    if eq(
-                        o,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"Array".as_ptr(),
-                            __size: 5,
-                            _of: std::marker::PhantomData,
-                        },
-                    ) {
+                    if eq(o, string_view::of(c"Array")) {
                         return JsType::Array;
                     }
-                    if eq(
-                        o,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"String".as_ptr(),
-                            __size: 6,
-                            _of: std::marker::PhantomData,
-                        },
-                    ) {
+                    if eq(o, string_view::of(c"String")) {
                         return JsType::String;
                     }
-                    if eq(
-                        o,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"Number".as_ptr(),
-                            __size: 6,
-                            _of: std::marker::PhantomData,
-                        },
-                    ) {
+                    if eq(o, string_view::of(c"Number")) {
                         return JsType::Number;
                     }
-                    if eq(
-                        o,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"Reflect".as_ptr(),
-                            __size: 7,
-                            _of: std::marker::PhantomData,
-                        },
-                    ) && eq(
-                        p,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"ownKeys".as_ptr(),
-                            __size: 7,
-                            _of: std::marker::PhantomData,
-                        },
-                    ) {
+                    if eq(o, string_view::of(c"Reflect")) && eq(p, string_view::of(c"ownKeys")) {
                         return JsType::Array;
                     }
-                    if eq(
-                        o,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"Promise".as_ptr(),
-                            __size: 7,
-                            _of: std::marker::PhantomData,
-                        },
-                    ) {
+                    if eq(o, string_view::of(c"Promise")) {
                         return JsType::Promise;
                     }
-                    if eq(
-                        o,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"Iterator".as_ptr(),
-                            __size: 8,
-                            _of: std::marker::PhantomData,
-                        },
-                    ) && !eq(
-                        p,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"prototype".as_ptr(),
-                            __size: 9,
-                            _of: std::marker::PhantomData,
-                        },
-                    ) {
+                    if eq(o, string_view::of(c"Iterator")) && !eq(p, string_view::of(c"prototype")) {
                         // Iterator.from, concat, zip, zipKeyed
                         return JsType::Iterator;
                     }
-                    if eq(
-                        p,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"keys".as_ptr(),
-                            __size: 4,
-                            _of: std::marker::PhantomData,
-                        },
-                    ) || eq(
-                        p,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"values".as_ptr(),
-                            __size: 6,
-                            _of: std::marker::PhantomData,
-                        },
-                    ) || eq(
-                        p,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"entries".as_ptr(),
-                            __size: 7,
-                            _of: std::marker::PhantomData,
-                        },
-                    ) || eq(
-                        p,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"matchAll".as_ptr(),
-                            __size: 8,
-                            _of: std::marker::PhantomData,
-                        },
-                    ) {
+                    if eq(p, string_view::of(c"keys"))
+                        || eq(p, string_view::of(c"values"))
+                        || eq(p, string_view::of(c"entries"))
+                        || eq(p, string_view::of(c"matchAll"))
+                    {
                         // Arrays, typed arrays, maps, sets and strings return iterators.
                         return JsType::Iterator;
                     }
@@ -2635,7 +1834,7 @@ impl Builder {
         if (*binding).declaration.is_null() {
             return JsType::Unknown;
         }
-        let declarator = Node::as_::<VariableDeclarator, { VariableDeclarator::KIND as u8 }>((*binding).declaration);
+        let declarator = Node::as_mut::<VariableDeclarator, { VariableDeclarator::KIND as u8 }>((*binding).declaration);
         if !declarator.is_null() {
             if (*declarator).target != (*binding).identifier as *mut Expression {
                 return JsType::Unknown;
@@ -2657,35 +1856,45 @@ impl Builder {
     // --- variables ------------------------------------------------------------
 
     /// Bindings visible at `node`, innermost first, with type guesses.
-    pub unsafe fn visible_at(ret: *mut VectorVariableAllocator, this: *mut Self, node: *mut Node) {
-        *ret = VectorVariableAllocator::new();
+    pub unsafe fn visible_at(ret: *mut vector<Variable, allocator<Variable>>, this: *mut Self, node: *mut Node) {
+        *ret = vector::<Variable, allocator<Variable>>::new();
         let _result = rt::guard(ret);
         {
             rt::object!(
-                VectorBinding,
+                vector<*mut Binding, allocator<*mut Binding>>,
                 range = ScopeAnalysis::visible_at(Self::scopes(this), node, /* initialized_only= */ true)
             );
-            for binding in rt::values(VectorBinding::begin(range).__i, VectorBinding::end(range).__i) {
-                VectorVariableAllocator::push_back_move_move_2(ret, &mut Self::to_variable(this, binding));
+            for binding in rt::values(
+                vector::<*mut Binding, allocator<*mut Binding>>::begin_mut(range).__i,
+                vector::<*mut Binding, allocator<*mut Binding>>::end_mut(range).__i,
+            ) {
+                vector::<Variable, allocator<Variable>>::push_back_move_4(ret, &mut Self::to_variable(this, binding));
             }
         }
         core::mem::forget(_result);
     }
 
-    pub unsafe fn visible_at_slot(ret: *mut VectorVariableAllocator, this: *mut Self, slot: *const BuilderSlot) {
+    pub unsafe fn visible_at_slot(
+        ret: *mut vector<Variable, allocator<Variable>>,
+        this: *mut Self,
+        slot: *const BuilderSlot,
+    ) {
         // The analysis renumbers positions; compute the slot position afterwards.
         let analysis = Self::scopes(this);
         let mut position: i32 = 0;
         Self::anchor_node_for(this, slot, &raw mut position);
-        *ret = VectorVariableAllocator::new();
+        *ret = vector::<Variable, allocator<Variable>>::new();
         let _result = rt::guard(ret);
         {
             rt::object!(
-                VectorBinding,
+                vector<*mut Binding, allocator<*mut Binding>>,
                 range = ScopeAnalysis::visible_in(analysis, (*slot).owner, position, /* initialized_only= */ true)
             );
-            for binding in rt::values(VectorBinding::begin(range).__i, VectorBinding::end(range).__i) {
-                VectorVariableAllocator::push_back_move_move_2(ret, &mut Self::to_variable(this, binding));
+            for binding in rt::values(
+                vector::<*mut Binding, allocator<*mut Binding>>::begin_mut(range).__i,
+                vector::<*mut Binding, allocator<*mut Binding>>::end_mut(range).__i,
+            ) {
+                vector::<Variable, allocator<Variable>>::push_back_move_4(ret, &mut Self::to_variable(this, binding));
             }
         }
         core::mem::forget(_result);
@@ -2697,134 +1906,91 @@ impl Builder {
     /// bindings are ignored (they stay visible when hoisted out of a block
     /// that is not a function).
     pub unsafe fn escaping_bindings(
-        ret: *mut VectorBinding,
+        ret: *mut vector<*mut Binding, allocator<*mut Binding>>,
         this: *mut Self,
-        nodes: *const VectorNodePtrAllocator,
-        mut block_scoped_only: bool,
+        nodes: *const vector<*mut Node, allocator<*mut Node>>,
+        block_scoped_only: bool,
     ) {
         let analysis = Self::scopes(this); // renumbers positions first
-        let mut inside = BuilderEscapingBindingsClosure_2 { nodes };
-        *ret = VectorBinding::new();
+        let inside = move |n: *const Node| -> bool {
+            let mut begin = vector::<*mut Node, allocator<*mut Node>>::begin(nodes);
+            let end = vector::<*mut Node, allocator<*mut Node>>::end(nodes);
+            while !eq_wrap_iter_wrap_iter::<*mut Node>(begin, end) {
+                let root = *begin.deref() as *const Node;
+                if (*root).start <= (*n).start && (*n).end <= (*root).end {
+                    return true;
+                }
+                __wrap_iter::<*const *mut Node>::inc(&raw mut begin);
+            }
+            false
+        };
+        *ret = vector::<*mut Binding, allocator<*mut Binding>>::new();
         let _result = rt::guard(ret);
         rt::scoped!(FlatHashSetBinding_2, seen = FlatHashSetBinding_2::new());
-        for root in
-            rt::values(VectorNodePtrAllocator::begin_const(nodes).__i, VectorNodePtrAllocator::end_const(nodes).__i)
-        {
-            walk::<BuilderEscapingBindingsClosure, BuilderEscapingBindingsClosure>(
-                root,
-                &mut BuilderEscapingBindingsClosure {
-                    analysis,
-                    seen: &raw mut seen,
-                    block_scoped_only: &raw mut block_scoped_only,
-                    inside: &raw mut inside,
-                    result: ret,
-                },
-            );
+        for root in rt::values(
+            vector::<*mut Node, allocator<*mut Node>>::begin(nodes).__i,
+            vector::<*mut Node, allocator<*mut Node>>::end(nodes).__i,
+        ) {
+            let seen = &raw mut seen;
+            walk(root, move |n: *mut Node| -> bool {
+                let id = Node::as_mut::<Identifier, { Identifier::KIND as u8 }>(n);
+                if id.is_null() || !ScopeAnalysis::is_declaration(analysis, id) {
+                    return true;
+                }
+                let binding = ScopeAnalysis::binding_of(analysis, id);
+                if binding.is_null()
+                    || !raw_hash_set_2::<FlatHashSetPolicy<*mut Binding>>::insert(
+                        seen as *mut raw_hash_set_2<FlatHashSetPolicy<*mut Binding>>,
+                        binding,
+                    )
+                    .second
+                {
+                    return true;
+                }
+                if block_scoped_only && matches!((*binding).kind, BindingKind::Var) {
+                    return true;
+                }
+                // Also declared elsewhere (`var x; ... var x;`): nothing is lost.
+                for declaration in rt::values(
+                    vector::<*mut Identifier, allocator<*mut Identifier>>::begin_mut(&raw mut (*binding).declarations)
+                        .__i,
+                    vector::<*mut Identifier, allocator<*mut Identifier>>::end_mut(&raw mut (*binding).declarations)
+                        .__i,
+                ) {
+                    if !inside(&raw const (*declaration).base.base) {
+                        return true;
+                    }
+                }
+                for reference in rt::values(
+                    vector::<*mut Identifier, allocator<*mut Identifier>>::begin_mut(&raw mut (*binding).references)
+                        .__i,
+                    vector::<*mut Identifier, allocator<*mut Identifier>>::end_mut(&raw mut (*binding).references).__i,
+                ) {
+                    if !inside(&raw const (*reference).base.base) {
+                        vector::<*mut Binding, allocator<*mut Binding>>::push_back_copy(ret, binding);
+                        break;
+                    }
+                }
+                true
+            });
         }
         core::mem::forget(_result);
     }
-}
 
-#[cfg(feature = "redline")]
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BuilderEscapingBindingsClosure_2 {
-    pub nodes: *const VectorNodePtrAllocator,
-}
-
-#[cfg(feature = "redline")]
-impl BuilderEscapingBindingsClosure_2 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, n: *const Node) -> bool {
-        let mut begin = VectorNodePtrAllocator::begin_const((*this).nodes);
-        let end = VectorNodePtrAllocator::end_const((*this).nodes);
-        while !eq_wrap_iter_wrap_iter::<*mut Node>(begin, end) {
-            let root = *begin.deref() as *const Node;
-            if (*root).start <= (*n).start && (*n).end <= (*root).end {
-                return true;
-            }
-            __wrap_iter::<*const *mut Node>::inc(&raw mut begin);
-        }
-        false
-    }
-}
-
-#[cfg(feature = "redline")]
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BuilderEscapingBindingsClosure {
-    pub analysis: *mut ScopeAnalysis,
-    pub seen: *mut FlatHashSetBinding_2,
-    pub block_scoped_only: *mut bool,
-    pub inside: *mut BuilderEscapingBindingsClosure_2,
-    pub result: *mut VectorBinding,
-}
-
-#[cfg(feature = "redline")]
-impl BuilderEscapingBindingsClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, n: *mut Node) -> bool {
-        let id = Node::as_::<Identifier, { Identifier::KIND as u8 }>(n);
-        if id.is_null() || !ScopeAnalysis::is_declaration((*this).analysis, id) {
-            return true;
-        }
-        let binding = ScopeAnalysis::binding_of((*this).analysis, id);
-        if binding.is_null()
-            || !raw_hash_set::<FlatHashSetPolicy<*mut Binding>>::insert_2(
-                (*this).seen as *mut raw_hash_set<FlatHashSetPolicy<*mut Binding>>,
-                binding,
-            )
-            .second
-        {
-            return true;
-        }
-        if *(*this).block_scoped_only && matches!((*binding).kind, BindingKind::Var) {
-            return true;
-        }
-        // Also declared elsewhere (`var x; ... var x;`): nothing is lost.
-        for declaration in rt::values(
-            VectorIdentifier::begin(&raw mut (*binding).declarations).__i,
-            VectorIdentifier::end(&raw mut (*binding).declarations).__i,
-        ) {
-            if !BuilderEscapingBindingsClosure_2::call((*this).inside, &raw const (*declaration).base.base) {
-                return true;
-            }
-        }
-        for reference in rt::values(
-            VectorIdentifier::begin(&raw mut (*binding).references).__i,
-            VectorIdentifier::end(&raw mut (*binding).references).__i,
-        ) {
-            if !BuilderEscapingBindingsClosure_2::call((*this).inside, &raw const (*reference).base.base) {
-                VectorBinding::push_back((*this).result, binding);
-                break;
-            }
-        }
-        true
-    }
-}
-
-#[cfg(feature = "redline")]
-impl selftest_selection::Call_2 for BuilderEscapingBindingsClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, n: *mut Node) -> bool { BuilderEscapingBindingsClosure::call(this, n) }
-}
-
-#[cfg(feature = "redline")]
-impl Builder {
     /// Variables of (roughly) the given type among `candidates`.
     pub unsafe fn of_type(
-        ret: *mut VectorVariableAllocator,
-        candidates: *const VectorVariableAllocator,
+        ret: *mut vector<Variable, allocator<Variable>>,
+        candidates: *const vector<Variable, allocator<Variable>>,
         type_: JsType,
     ) {
-        *ret = VectorVariableAllocator::new();
+        *ret = vector::<Variable, allocator<Variable>>::new();
         let _result = rt::guard(ret);
         for v in rt::each(
-            VectorVariableAllocator::begin_const(candidates).__i,
-            VectorVariableAllocator::end_const(candidates).__i,
+            vector::<Variable, allocator<Variable>>::begin(candidates).__i,
+            vector::<Variable, allocator<Variable>>::end(candidates).__i,
         ) {
             if (*v).type_ == type_ {
-                VectorVariableAllocator::push_back_5(ret, v);
+                vector::<Variable, allocator<Variable>>::push_back_copy_6(ret, v);
             }
         }
         core::mem::forget(_result);
@@ -2835,49 +2001,50 @@ impl Builder {
 
 /// The parameters of the function or class constructor that `binding`
 /// declares, or nullptr if `binding` does not declare one.
-#[cfg(feature = "redline")]
-pub unsafe fn declared_parameters(binding: *const Binding) -> *const VectorExpressionPtrAllocator {
+pub unsafe fn declared_parameters(
+    binding: *const Binding,
+) -> *const vector<*mut Expression, allocator<*mut Expression>> {
     let mut declaration = (*binding).declaration as *const Node;
     if declaration.is_null() {
-        return std::ptr::null::<VectorExpressionPtrAllocator>();
+        return std::ptr::null::<vector<*mut Expression, allocator<*mut Expression>>>();
     }
     let mut body: *const ClassBody = std::ptr::null::<ClassBody>();
-    let declarator = Node::as_const::<VariableDeclarator, { VariableDeclarator::KIND as u8 }>(declaration);
+    let declarator = Node::as_::<VariableDeclarator, { VariableDeclarator::KIND as u8 }>(declaration);
     if !declarator.is_null() {
         if (*declarator).target != (*binding).identifier as *mut Expression || (*declarator).init.is_null() {
-            return std::ptr::null::<VectorExpressionPtrAllocator>();
+            return std::ptr::null::<vector<*mut Expression, allocator<*mut Expression>>>();
         }
         declaration = (*declarator).init as *const Node;
     }
-    let fn_ = Node::as_const::<FunctionDeclaration, { FunctionDeclaration::KIND as u8 }>(declaration);
+    let fn_ = Node::as_::<FunctionDeclaration, { FunctionDeclaration::KIND as u8 }>(declaration);
     if !fn_.is_null() {
-        return &raw const (*fn_).base_function_data.params;
+        return &raw const (*((fn_ as *const u8).add(size_of::<Statement>()) as *const FunctionData)).params;
     }
-    let fn_ = Node::as_const::<FunctionExpression, { FunctionExpression::KIND as u8 }>(declaration);
+    let fn_ = Node::as_::<FunctionExpression, { FunctionExpression::KIND as u8 }>(declaration);
     if !fn_.is_null() {
-        return &raw const (*fn_).base_function_data.params;
+        return &raw const (*((fn_ as *const u8).add(size_of::<Expression>()) as *const FunctionData)).params;
     }
-    let fn_ = Node::as_const::<ArrowFunctionExpression, { ArrowFunctionExpression::KIND as u8 }>(declaration);
+    let fn_ = Node::as_::<ArrowFunctionExpression, { ArrowFunctionExpression::KIND as u8 }>(declaration);
     if !fn_.is_null() {
-        return &raw const (*fn_).base_function_data.params;
+        return &raw const (*((fn_ as *const u8).add(size_of::<Expression>()) as *const FunctionData)).params;
     }
-    let cls = Node::as_const::<ClassDeclaration, { ClassDeclaration::KIND as u8 }>(declaration);
+    let cls = Node::as_::<ClassDeclaration, { ClassDeclaration::KIND as u8 }>(declaration);
     if !cls.is_null() {
         body = (*cls).base_class_data.body;
     } else {
-        let cls_expr = Node::as_const::<ClassExpression, { ClassExpression::KIND as u8 }>(declaration);
+        let cls_expr = Node::as_::<ClassExpression, { ClassExpression::KIND as u8 }>(declaration);
         if !cls_expr.is_null() {
             body = (*cls_expr).base_class_data.body;
         }
     }
     if body.is_null() {
-        return std::ptr::null::<VectorExpressionPtrAllocator>();
+        return std::ptr::null::<vector<*mut Expression, allocator<*mut Expression>>>();
     }
-    let mut begin = VectorNodePtrAllocator::begin_const(&raw const (*body).members);
-    let end = VectorNodePtrAllocator::end_const(&raw const (*body).members);
+    let mut begin = vector::<*mut Node, allocator<*mut Node>>::begin(&raw const (*body).members);
+    let end = vector::<*mut Node, allocator<*mut Node>>::end(&raw const (*body).members);
     while !eq_wrap_iter_wrap_iter::<*mut Node>(begin, end) {
         let member = *begin.deref() as *const Node;
-        let method = Node::as_const::<MethodDefinition, { MethodDefinition::KIND as u8 }>(member);
+        let method = Node::as_::<MethodDefinition, { MethodDefinition::KIND as u8 }>(member);
         if !method.is_null() && matches!((*method).method_kind, MethodKind::Constructor) && !(*method).value.is_null() {
             return &raw const (*(*method).value).base_function_data.params;
         }
@@ -2887,33 +2054,33 @@ pub unsafe fn declared_parameters(binding: *const Binding) -> *const VectorExpre
     DECLARED_PARAMETERS_NONE.p()
 }
 
-#[cfg(feature = "redline")]
-pub static DECLARED_PARAMETERS_NONE: rt::Const<VectorExpressionPtrAllocator> = rt::Const::new(rt::zeroed());
+pub static DECLARED_PARAMETERS_NONE: rt::Const<vector<*mut Expression, allocator<*mut Expression>>> =
+    rt::Const::new(rt::zeroed());
 
 /// Adds to `info` the parameter types of the function or class that
 /// `binding` names. These are the types of the arguments of its first call
 /// or `new` in the tree. Generated code calls a function with arguments of
 /// its parameter types, and the call stays in the program.
-#[cfg(feature = "redline")]
 pub unsafe fn derive_parameters(builder: *mut Builder, binding: *const Binding, info: *mut BindingInfo) {
     let params = declared_parameters(binding);
-    if params.is_null() || VectorExpressionPtrAllocator::empty(params) {
+    if params.is_null() || vector::<*mut Expression, allocator<*mut Expression>>::empty(params) {
         return;
     }
     for reference in rt::values(
-        VectorIdentifier::begin_const(&raw const (*binding).references).__i,
-        VectorIdentifier::end_const(&raw const (*binding).references).__i,
+        vector::<*mut Identifier, allocator<*mut Identifier>>::begin(&raw const (*binding).references).__i,
+        vector::<*mut Identifier, allocator<*mut Identifier>>::end(&raw const (*binding).references).__i,
     ) {
         let parent = Builder::parent_of(builder, &raw mut (*reference).base.base);
-        let mut args: *const VectorExpressionPtrAllocator = std::ptr::null::<VectorExpressionPtrAllocator>();
+        let mut args: *const vector<*mut Expression, allocator<*mut Expression>> =
+            std::ptr::null::<vector<*mut Expression, allocator<*mut Expression>>>();
         if parent.is_null() {
             continue;
         }
-        let call = Node::as_::<CallExpression, { CallExpression::KIND as u8 }>(parent);
+        let call = Node::as_mut::<CallExpression, { CallExpression::KIND as u8 }>(parent);
         if !call.is_null() && (*call).callee == reference as *mut Expression {
             args = &raw const (*call).arguments;
         } else {
-            let construct = Node::as_::<NewExpression, { NewExpression::KIND as u8 }>(parent);
+            let construct = Node::as_mut::<NewExpression, { NewExpression::KIND as u8 }>(parent);
             if !construct.is_null() && (*construct).callee == reference as *mut Expression {
                 args = &raw const (*construct).arguments;
             }
@@ -2922,14 +2089,16 @@ pub unsafe fn derive_parameters(builder: *mut Builder, binding: *const Binding, 
             continue;
         }
         let mut i: usize = 0;
-        while i < VectorExpressionPtrAllocator::size(params) {
+        while i < vector::<*mut Expression, allocator<*mut Expression>>::size(params) {
             let mut type_ = JsType::Unknown;
-            if i < VectorExpressionPtrAllocator::size(args)
-                && !(**VectorExpressionPtrAllocator::index_const(args, i)).base.is::<{ SpreadElement::KIND as u8 }>()
+            if i < vector::<*mut Expression, allocator<*mut Expression>>::size(args)
+                && !(**vector::<*mut Expression, allocator<*mut Expression>>::index(args, i))
+                    .base
+                    .is::<{ SpreadElement::KIND as u8 }>()
             {
-                let arg = *VectorExpressionPtrAllocator::index_const(args, i) as *const Expression;
+                let arg = *vector::<*mut Expression, allocator<*mut Expression>>::index(args, i) as *const Expression;
                 let mut arg_binding: *const Binding = std::ptr::null::<Binding>();
-                let id = Node::as_const::<Identifier, { Identifier::KIND as u8 }>(arg as *const Node);
+                let id = Node::as_::<Identifier, { Identifier::KIND as u8 }>(arg as *const Node);
                 if !id.is_null() {
                     arg_binding = ScopeAnalysis::binding_of(Builder::scopes(builder), id);
                 }
@@ -2939,7 +2108,7 @@ pub unsafe fn derive_parameters(builder: *mut Builder, binding: *const Binding, 
                     Builder::guess_type(arg)
                 };
             }
-            VectorJsType::push_back_3(&raw mut (*info).parameters, type_);
+            vector::<JsType, allocator<JsType>>::push_back_copy_4(&raw mut (*info).parameters, type_);
             i += 1;
         }
         return;
@@ -2950,27 +2119,25 @@ pub unsafe fn derive_parameters(builder: *mut Builder, binding: *const Binding, 
 // changes of one field do not touch the code of the other fields.
 
 /// Adds to `info` the property keys of the value of `binding`.
-#[cfg(feature = "redline")]
 pub unsafe fn derive_keys(builder: *mut Builder, binding: *const Binding, info: *mut BindingInfo) {
     derive_known_keys(builder, binding, &raw mut (*info).keys);
 }
 
-#[cfg(feature = "redline")]
 impl Builder {
     /// The entry of `name` in binding_info, derived from the tree if new.
-    pub unsafe fn info_entry(this: *mut Self, name: basic_string_view<i8, CharTraitsI8>) -> *mut BindingInfo {
-        let it = UnorderedMapBindingInfo::find(&raw mut (*this).binding_info, &raw const name);
-        if !unordered_map::eq::<basic_string_view<i8, CharTraitsI8>, BindingInfo>(
+    pub unsafe fn info_entry(this: *mut Self, name: string_view) -> *mut BindingInfo {
+        let it = UnorderedMapBindingInfo::find_mut(&raw mut (*this).binding_info, &raw const name);
+        if !unordered_map::eq::<string_view, BindingInfo>(
             it,
-            UnorderedMapBindingInfo::end(&raw mut (*this).binding_info),
+            UnorderedMapBindingInfo::end_mut(&raw mut (*this).binding_info),
         ) {
             return &raw mut (*it.arrow()).second;
         }
         // Derive the facts once, for the first binding with this name.
         rt::scoped!(BindingInfo, info = BindingInfo::new());
         let range = ScopeAnalysis::bindings(Self::scopes(this));
-        let mut begin = VectorBinding::begin_const(range);
-        let end = VectorBinding::end_const(range);
+        let mut begin = vector::<*mut Binding, allocator<*mut Binding>>::begin(range);
+        let end = vector::<*mut Binding, allocator<*mut Binding>>::end(range);
         while !eq_wrap_iter_wrap_iter::<*mut Binding>(begin, end) {
             let binding = *begin.deref() as *const Binding;
             if eq((*binding).name, name) && !matches!((*binding).kind, BindingKind::Implicit) {
@@ -2996,16 +2163,15 @@ impl Builder {
     /// The facts about the variable `name`. A generator records here what it
     /// knows about a variable that it declares. If nothing is recorded for
     /// `name` yet, the facts derived from the tree come first (see info_of).
-    pub unsafe fn record_info(this: *mut Self, name: basic_string_view<i8, CharTraitsI8>) -> *mut BindingInfo {
-        Self::info_entry(this, name)
-    }
+    pub unsafe fn record_info(this: *mut Self, name: string_view) -> *mut BindingInfo { Self::info_entry(this, name) }
 
     /// The facts about the variable `name`, or nullptr if nothing is known. If
     /// no generator recorded facts for `name`, this function derives them
     /// from the tree once, for the first binding with this name.
-    pub unsafe fn info_of(this: *mut Self, name: basic_string_view<i8, CharTraitsI8>) -> *const BindingInfo {
+    pub unsafe fn info_of(this: *mut Self, name: string_view) -> *const BindingInfo {
         let info = Self::info_entry(this, name) as *const BindingInfo;
-        if VectorJsType::empty(&raw const (*info).parameters) && VectorKnownKeyAllocator::empty(&raw const (*info).keys)
+        if vector::<JsType, allocator<JsType>>::empty(&raw const (*info).parameters)
+            && vector::<KnownKey, allocator<KnownKey>>::empty(&raw const (*info).keys)
         {
             return std::ptr::null::<BindingInfo>();
         }
@@ -3021,13 +2187,15 @@ impl Builder {
         // The analysis' names are views into tree's arena, which outlives the
         // analysis: no copy needed.
         let names = ScopeAnalysis::all_names(Self::scopes(this));
-        raw_hash_set::<FlatHashSetPolicyStringView>::insert_with_last::<RawHashSetConstIteratorStringView>(
+        raw_hash_set_2::<FlatHashSetPolicy<string_view>>::insert_with_last::<
+            raw_hash_set_const_iterator<raw_hash_set_iterator<FlatHashSetPolicy<string_view>, string_view>>,
+        >(
             &raw mut (*this).used_names.base,
-            raw_hash_set::<FlatHashSetPolicyStringView>::begin_const::<basic_string_view<i8, CharTraitsI8>>(
-                names as *const raw_hash_set<FlatHashSetPolicyStringView>,
+            raw_hash_set_2::<FlatHashSetPolicy<string_view>>::begin::<string_view>(
+                names as *const raw_hash_set_2<FlatHashSetPolicy<string_view>>,
             ),
-            raw_hash_set::<FlatHashSetPolicyStringView>::end_const::<basic_string_view<i8, CharTraitsI8>>(
-                names as *const raw_hash_set<FlatHashSetPolicyStringView>,
+            raw_hash_set_2::<FlatHashSetPolicy<string_view>>::end::<string_view>(
+                names as *const raw_hash_set_2<FlatHashSetPolicy<string_view>>,
             ),
         );
         (*this).used_names_valid = true;
@@ -3036,31 +2204,28 @@ impl Builder {
     // --- names ----------------------------------------------------------------
 
     /// A name of the form <prefix><n> unused anywhere in the program.
-    pub unsafe fn fresh_name(
-        this: *mut Self,
-        prefix: basic_string_view<i8, CharTraitsI8>,
-    ) -> basic_string_view<i8, CharTraitsI8> {
+    pub unsafe fn fresh_name(this: *mut Self, prefix: string_view) -> string_view {
         Self::ensure_used_names(this);
-        rt::object!(basic_string<i8>, key = <basic_string<i8>>::construct_with_t(prefix, rt::zeroed!(allocator<i8>)));
-        let counter = UnorderedMapI32String::index(&raw mut (*this).name_counters, key);
+        rt::scoped!(string, key = string::with_t(prefix, rt::zeroed!(allocator<i8>)));
+        let counter = UnorderedMapI32String::index_copy_5(&raw mut (*this).name_counters, &raw const key);
         loop {
-            let mut candidate = rt::room!(basic_string<i8>);
+            let mut candidate = rt::room!(string);
             {
-                rt::temp!(t, basic_string<i8>);
+                rt::temp!(t, string);
                 to_string(t.p(), {
                     let v = *counter;
                     *counter = v.wrapping_add(1);
                     v
                 });
-                add_string_string(&raw mut candidate, key, t.live());
+                add_string_copy_string(&raw mut candidate, &raw const key, t.live());
             }
             let _candidate = rt::guard(&raw mut candidate);
-            if !raw_hash_set::<FlatHashSetPolicyStringView>::contains_string(
+            if !raw_hash_set_2::<FlatHashSetPolicy<string_view>>::contains_string(
                 &raw const (*this).used_names.base,
                 &raw const candidate,
             ) {
-                let interned = Tree::intern((*this).tree, <basic_string<i8>>::to_string_view(&raw const candidate));
-                raw_hash_set::<FlatHashSetPolicyStringView>::insert_2(&raw mut (*this).used_names.base, interned);
+                let interned = Tree::intern((*this).tree, string::to_string_view(&raw const candidate));
+                raw_hash_set_2::<FlatHashSetPolicy<string_view>>::insert(&raw mut (*this).used_names.base, interned);
                 return interned;
             }
         }
@@ -3070,31 +2235,33 @@ impl Builder {
     /// donor). The views may point anywhere; they are copied into the tree.
     pub unsafe fn reserve_names(this: *mut Self, names: *const FlatHashSetStringView) {
         Self::ensure_used_names(this);
-        let mut begin = raw_hash_set::<FlatHashSetPolicyStringView>::begin_const::<basic_string_view<i8, CharTraitsI8>>(
-            names as *const raw_hash_set<FlatHashSetPolicyStringView>,
+        let mut begin = raw_hash_set_2::<FlatHashSetPolicy<string_view>>::begin::<string_view>(
+            names as *const raw_hash_set_2<FlatHashSetPolicy<string_view>>,
         );
-        let end = raw_hash_set::<FlatHashSetPolicyStringView>::end_const::<basic_string_view<i8, CharTraitsI8>>(
-            names as *const raw_hash_set<FlatHashSetPolicyStringView>,
+        let end = raw_hash_set_2::<FlatHashSetPolicy<string_view>>::end::<string_view>(
+            names as *const raw_hash_set_2<FlatHashSetPolicy<string_view>>,
         );
-        while ne_const_iterator_2::<FlatHashSetPolicyStringView, basic_string_view<i8, CharTraitsI8>>(
+        while ne_const_iterator::<raw_hash_set_iterator<FlatHashSetPolicy<string_view>, string_view>>(
             &raw const begin,
             &raw const end,
         ) {
-            let name = *RawHashSetConstIteratorStringView::deref_string_view(&raw const begin);
-            if !raw_hash_set::<FlatHashSetPolicyStringView>::contains::<
-                basic_string_view<i8, CharTraitsI8>,
-                basic_string_view<i8, CharTraitsI8>,
-                basic_string_view<i8, CharTraitsI8>,
-                FlatHashSetPolicyStringView,
+            let name = *raw_hash_set_const_iterator::<raw_hash_set_iterator<FlatHashSetPolicy<string_view>, string_view>>::deref::<string_view>(&raw const begin);
+            if !raw_hash_set_2::<FlatHashSetPolicy<string_view>>::contains::<
+                string_view,
+                string_view,
+                string_view,
+                FlatHashSetPolicy<string_view>,
                 StringHash,
             >(&raw const (*this).used_names.base, &raw const name)
             {
-                raw_hash_set::<FlatHashSetPolicyStringView>::insert_2(
+                raw_hash_set_2::<FlatHashSetPolicy<string_view>>::insert(
                     &raw mut (*this).used_names.base,
                     Tree::intern((*this).tree, name),
                 );
             }
-            RawHashSetConstIteratorStringView::inc(&raw mut begin);
+            raw_hash_set_const_iterator::<raw_hash_set_iterator<FlatHashSetPolicy<string_view>, string_view>>::inc(
+                &raw mut begin,
+            );
         }
     }
 }

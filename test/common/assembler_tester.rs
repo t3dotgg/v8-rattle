@@ -5,7 +5,7 @@
 // From test/common/assembler-tester.h
 
 use crate::include::v8_platform::{PageAllocatorAllocationHint, PageAllocatorPermission};
-use crate::lib::memory::{UniquePtrAssemblerBuffer, UniquePtrTestingAssemblerBuffer};
+use crate::lib::memory::{Delete, default_delete, unique_ptr};
 use crate::src::base::logging::{check, cmp_ge_impl_i32, fatal, v8_fatal};
 use crate::src::base::macros::round_up_usize;
 use crate::src::codegen::assembler::{AssemblerBuffer, external_assembler_buffer};
@@ -34,7 +34,7 @@ impl TestingAssemblerBuffer {
         jit_permission: JitPermission,
     ) {
         *(this as *mut AssemblerBuffer) = AssemblerBuffer::new();
-        (*this).base.vptr = &raw const TESTING_ASSEMBLER_BUFFER_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(TESTING_ASSEMBLER_BUFFER_VTABLE);
         VirtualMemory::construct(&raw mut (*this).reservation);
         (*this).protection_reconfiguration_is_allowed = true;
         let page_size = allocate_page_size();
@@ -61,9 +61,12 @@ impl TestingAssemblerBuffer {
         Self::make_writable(this);
     }
 
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const TestingAssemblerBufferVtable)).delete)(this) }
+
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.vptr = &raw const TESTING_ASSEMBLER_BUFFER_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(TESTING_ASSEMBLER_BUFFER_VTABLE);
         VirtualMemory::free(&raw mut (*this).reservation);
         VirtualMemory::destroy(&raw mut (*this).reservation);
         AssemblerBuffer::destroy(this as *mut AssemblerBuffer);
@@ -78,12 +81,12 @@ impl TestingAssemblerBuffer {
     pub unsafe fn size(this: *const Self) -> i32 { VirtualMemory::size(&raw const (*this).reservation) as i32 }
 
     #[inline]
-    pub unsafe fn grow(this: *mut Self, new_size: i32) -> UniquePtrAssemblerBuffer {
+    pub unsafe fn grow(this: *mut Self, new_size: i32) -> unique_ptr<AssemblerBuffer, default_delete<AssemblerBuffer>> {
         fatal!(c"Cannot grow TestingAssemblerBuffer")
     }
 
     #[inline]
-    pub unsafe fn create_view(this: *const Self) -> UniquePtrAssemblerBuffer {
+    pub unsafe fn create_view(this: *const Self) -> unique_ptr<AssemblerBuffer, default_delete<AssemblerBuffer>> {
         external_assembler_buffer(Self::start(this) as *mut rt::c_void, Self::size(this))
     }
 
@@ -142,7 +145,8 @@ pub struct TestingAssemblerBufferVtable {
     pub delete: unsafe fn(*mut TestingAssemblerBuffer),
     pub start: unsafe fn(*const TestingAssemblerBuffer) -> *mut u8,
     pub size: unsafe fn(*const TestingAssemblerBuffer) -> i32,
-    pub grow: unsafe fn(*mut TestingAssemblerBuffer, i32) -> UniquePtrAssemblerBuffer,
+    pub grow:
+        unsafe fn(*mut TestingAssemblerBuffer, i32) -> unique_ptr<AssemblerBuffer, default_delete<AssemblerBuffer>>,
 }
 
 pub static TESTING_ASSEMBLER_BUFFER_VTABLE: rt::Const<(rt::VTable<TestingAssemblerBufferVtable>,)> =
@@ -160,6 +164,8 @@ pub static TESTING_ASSEMBLER_BUFFER_VTABLE: rt::Const<(rt::VTable<TestingAssembl
             grow: TestingAssemblerBuffer::grow,
         },
     },));
+
+rt::forward!(TestingAssemblerBuffer as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
 
 /// This scope class is mostly necesasry for arm64 tests running on Apple Silicon
 /// (M1) which prohibits reconfiguration of page permissions for RWX pages.
@@ -198,6 +204,6 @@ pub unsafe fn allocate_assembler_buffer(
     requested: usize,
     address: *mut rt::c_void,
     jit_permission: JitPermission,
-) -> UniquePtrTestingAssemblerBuffer {
+) -> unique_ptr<TestingAssemblerBuffer, default_delete<TestingAssemblerBuffer>> {
     make_unique_0_testing_assembler_buffer(requested, address, jit_permission)
 }

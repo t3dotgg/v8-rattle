@@ -30,7 +30,7 @@ impl TestJSONStream {
             eos_signaled: 0,
             abort_countdown: -1,
         };
-        this.base.vptr = &raw const TEST_JSON_STREAM_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(TEST_JSON_STREAM_VTABLE);
         this
     }
 
@@ -42,13 +42,13 @@ impl TestJSONStream {
             eos_signaled: 0,
             abort_countdown,
         };
-        this.base.vptr = &raw const TEST_JSON_STREAM_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(TEST_JSON_STREAM_VTABLE);
         this
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.vptr = &raw const TEST_JSON_STREAM_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(TEST_JSON_STREAM_VTABLE);
         Collector::<i8>::destroy(&raw mut (*this).buffer);
         OutputStream::destroy(this as *mut OutputStream);
     }
@@ -140,7 +140,7 @@ impl OneByteResource {
     #[inline]
     pub unsafe fn new(string: Vector<i8>) -> Self {
         let mut this = Self { base: ExternalOneByteStringResource::new(), data: string.begin(), length: 0 };
-        this.base.base.vptr = &raw const ONE_BYTE_RESOURCE_VTABLE.0.0.slots as *const rt::Table;
+        this.base.base.vptr = rt::table!(ONE_BYTE_RESOURCE_VTABLE);
         this.length = string.length() as usize;
         this
     }

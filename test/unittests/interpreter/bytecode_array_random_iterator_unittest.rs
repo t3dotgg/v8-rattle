@@ -13,8 +13,8 @@ use crate::lib::memory::{
     UniquePtrBytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest,
     UniquePtrBytecodeArrayRandomIteratorTestRandomAccessValidTest, allocator, make_unique,
 };
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::basic_string_view;
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
 use crate::src::ast::ast_value_factory::AstValueFactory;
 use crate::src::codegen::source_position_table::RecordingMode;
 use crate::src::common::globals::FEEDBACK_IS_EMBEDDED;
@@ -36,10 +36,7 @@ use crate::src::parsing::token::TokenValue;
 use crate::src::runtime::runtime::FunctionId;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_bytecode_array_random_iterator_test;
 use crate::test_::unittests::interpreter::bytecode_utils::BytecodeUtils;
-use crate::test_::unittests::test_utils::{
-    WithInternalIsolateMixin, WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-    WithIsolateScopeMixinVtable, WithZoneMixinTestWithIsolate,
-};
+use crate::test_::unittests::test_utils::{InternalTestWithIsolate, TestWithIsolateAndZone};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
@@ -49,7 +46,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{
     get_bool_assertion_failure_message, make_and_register_test_info,
@@ -58,21 +55,18 @@ use crate::third_party::googletest::src::googletest::src::gtest::{
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BytecodeArrayRandomIteratorTest {
-    pub base: WithZoneMixinTestWithIsolate,
+    pub base: TestWithIsolateAndZone,
 }
 
 impl BytecodeArrayRandomIteratorTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithZoneMixinTestWithIsolate::construct(this as *mut WithZoneMixinTestWithIsolate);
-        *(this as *mut *const rt::Table) =
-            &raw const BYTECODE_ARRAY_RANDOM_ITERATOR_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithIsolateAndZone::construct(this as *mut TestWithIsolateAndZone);
+        *(this as *mut *const rt::Table) = rt::table!(BYTECODE_ARRAY_RANDOM_ITERATOR_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithZoneMixinTestWithIsolate::destroy(this as *mut WithZoneMixinTestWithIsolate);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithIsolateAndZone::destroy(this as *mut TestWithIsolateAndZone); }
 }
 
 #[repr(C)]
@@ -114,13 +108,12 @@ impl BytecodeArrayRandomIteratorTestInvalidBeforeStartTest {
         // Use a builder to create an array with containing multiple bytecodes
         // with 0, 1 and 2 operands.
         rt::local!(
-            feedback_spec = FeedbackVectorSpec::construct(WithZoneMixinTestWithIsolate::zone(
-                this as *mut WithZoneMixinTestWithIsolate
-            ))
+            feedback_spec =
+                FeedbackVectorSpec::construct(TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone))
         );
         rt::object!(
             builder = BytecodeArrayBuilder::construct_with_zone(
-                WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate),
+                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 3,
                 3,
                 feedback_spec,
@@ -129,21 +122,9 @@ impl BytecodeArrayRandomIteratorTestInvalidBeforeStartTest {
         );
         rt::object!(
             ast_factory = AstValueFactory::construct(
-                WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate),
-                Isolate::ast_string_constants(WithInternalIsolateMixin::<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >::isolate(
-                    this as *const WithInternalIsolateMixin<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >
-                )),
-                HashSeed::from_isolate(WithInternalIsolateMixin::<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >::isolate(
-                    this as *const WithInternalIsolateMixin<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >
-                ))
+                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                Isolate::ast_string_constants(InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate)),
+                HashSeed::from_isolate(InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate))
             )
         );
         let heap_num_0: f64 = 2.718;
@@ -161,28 +142,16 @@ impl BytecodeArrayRandomIteratorTestInvalidBeforeStartTest {
         BytecodeArrayBuilder::return_(BytecodeArrayBuilder::debugger(BytecodeArrayBuilder::call_runtime_with_arg(BytecodeArrayBuilder::for_in_prepare(BytecodeArrayBuilder::call_runtime_for_pair_register(BytecodeArrayBuilder::store_accumulator_in_register(BytecodeArrayBuilder::binary_operation(BytecodeArrayBuilder::load_named_property(BytecodeArrayBuilder::store_accumulator_in_register(BytecodeArrayBuilder::binary_operation(BytecodeArrayBuilder::load_accumulator_with_register(BytecodeArrayBuilder::store_accumulator_in_register(BytecodeArrayBuilder::load_literal(BytecodeArrayBuilder::store_accumulator_in_register(BytecodeArrayBuilder::load_literal(BytecodeArrayBuilder::store_accumulator_in_register(BytecodeArrayBuilder::load_literal(BytecodeArrayBuilder::store_accumulator_in_register(BytecodeArrayBuilder::load_literal_f64(BytecodeArrayBuilder::store_accumulator_in_register(BytecodeArrayBuilder::load_literal_f64(builder, heap_num_0), reg_0), heap_num_1), reg_0), zero), reg_0), smi_0), reg_0), smi_1), reg_1), reg_0), TokenValue::Add, reg_0, FEEDBACK_IS_EMBEDDED), reg_1), reg_1, name, feedback_slot as i32), TokenValue::Add, reg_0, FEEDBACK_IS_EMBEDDED), param), FunctionId::LoadLookupSlotForCall, param, pair), triple, feedback_slot as i32), FunctionId::LoadIC_Miss, reg_0)));
         AstValueFactory::internalize::<Isolate, Factory>(
             ast_factory,
-            WithInternalIsolateMixin::<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >::isolate(
-                this as *const WithInternalIsolateMixin<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >,
-            ),
+            InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate),
         );
         let bytecode_array = BytecodeArrayBuilder::to_bytecode_array::<Isolate, Factory>(
             builder,
-            WithInternalIsolateMixin::<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >::isolate(
-                this as *const WithInternalIsolateMixin<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >,
-            ),
+            InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate),
         );
         rt::object!(
             iterator = BytecodeArrayRandomIterator::construct(
                 bytecode_array,
-                WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate)
+                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone)
             )
         );
         BytecodeArrayRandomIterator::go_to_start(iterator);
@@ -197,21 +166,16 @@ impl BytecodeArrayRandomIteratorTestInvalidBeforeStartTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"
-                                .as_ptr(),
-                            __size: 75,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"),
                         73,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -239,21 +203,16 @@ impl BytecodeArrayRandomIteratorTestInvalidBeforeStartTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"
-                                .as_ptr(),
-                            __size: 75,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"),
                         75,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -276,35 +235,20 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrBytecodeArrayRandomIteratorTestInvalidBeforeStartTest);
-        <basic_string<i8>>::construct_with_s(
-            t.p(),
-            c"BytecodeArrayRandomIteratorTest".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"BytecodeArrayRandomIteratorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"InvalidBeforeStart".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    26,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                26,
+            ))
+            .0,
             get_type_id_bytecode_array_random_iterator_test(),
             SuiteApiResolver::<BytecodeArrayRandomIteratorTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc".as_ptr(),
@@ -314,10 +258,16 @@ pub unsafe fn start_test_info() {
                 c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc".as_ptr(),
                 26,
             ),
-            UniquePtrBytecodeArrayRandomIteratorTestInvalidBeforeStartTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<BytecodeArrayRandomIteratorTestInvalidBeforeStartTest>>(TestFactoryImplVtable::<BytecodeArrayRandomIteratorTestInvalidBeforeStartTest>::new_bytecode_array_random_iterator_test_invalid_before_start_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrBytecodeArrayRandomIteratorTestInvalidBeforeStartTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<BytecodeArrayRandomIteratorTestInvalidBeforeStartTest>,
+                    UniquePtrBytecodeArrayRandomIteratorTestInvalidBeforeStartTest,
+                >(TestFactoryImpl::<
+                    BytecodeArrayRandomIteratorTestInvalidBeforeStartTest,
+                >::new_bytecode_array_random_iterator_test_invalid_before_start_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -327,8 +277,7 @@ impl BytecodeArrayRandomIteratorTestInvalidBeforeStartTest {
     pub unsafe fn construct(this: *mut Self) {
         BytecodeArrayRandomIteratorTest::construct(this as *mut BytecodeArrayRandomIteratorTest);
         *(this as *mut *const rt::Table) =
-            &raw const BYTECODE_ARRAY_RANDOM_ITERATOR_TEST_INVALID_BEFORE_START_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(BYTECODE_ARRAY_RANDOM_ITERATOR_TEST_INVALID_BEFORE_START_TEST_VTABLE);
     }
 
     #[inline]
@@ -378,13 +327,12 @@ impl BytecodeArrayRandomIteratorTestInvalidAfterEndTest {
         // Use a builder to create an array with containing multiple bytecodes
         // with 0, 1 and 2 operands.
         rt::local!(
-            feedback_spec = FeedbackVectorSpec::construct(WithZoneMixinTestWithIsolate::zone(
-                this as *mut WithZoneMixinTestWithIsolate
-            ))
+            feedback_spec =
+                FeedbackVectorSpec::construct(TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone))
         );
         rt::object!(
             builder = BytecodeArrayBuilder::construct_with_zone(
-                WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate),
+                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 3,
                 3,
                 feedback_spec,
@@ -393,21 +341,9 @@ impl BytecodeArrayRandomIteratorTestInvalidAfterEndTest {
         );
         rt::object!(
             ast_factory = AstValueFactory::construct(
-                WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate),
-                Isolate::ast_string_constants(WithInternalIsolateMixin::<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >::isolate(
-                    this as *const WithInternalIsolateMixin<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >
-                )),
-                HashSeed::from_isolate(WithInternalIsolateMixin::<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >::isolate(
-                    this as *const WithInternalIsolateMixin<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >
-                ))
+                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                Isolate::ast_string_constants(InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate)),
+                HashSeed::from_isolate(InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate))
             )
         );
         let heap_num_0: f64 = 2.718;
@@ -425,28 +361,16 @@ impl BytecodeArrayRandomIteratorTestInvalidAfterEndTest {
         BytecodeArrayBuilder::return_(BytecodeArrayBuilder::debugger(BytecodeArrayBuilder::call_runtime_with_arg(BytecodeArrayBuilder::for_in_prepare(BytecodeArrayBuilder::call_runtime_for_pair_register(BytecodeArrayBuilder::store_accumulator_in_register(BytecodeArrayBuilder::binary_operation(BytecodeArrayBuilder::load_named_property(BytecodeArrayBuilder::store_accumulator_in_register(BytecodeArrayBuilder::binary_operation(BytecodeArrayBuilder::load_accumulator_with_register(BytecodeArrayBuilder::store_accumulator_in_register(BytecodeArrayBuilder::load_literal(BytecodeArrayBuilder::store_accumulator_in_register(BytecodeArrayBuilder::load_literal(BytecodeArrayBuilder::store_accumulator_in_register(BytecodeArrayBuilder::load_literal(BytecodeArrayBuilder::store_accumulator_in_register(BytecodeArrayBuilder::load_literal_f64(BytecodeArrayBuilder::store_accumulator_in_register(BytecodeArrayBuilder::load_literal_f64(builder, heap_num_0), reg_0), heap_num_1), reg_0), zero), reg_0), smi_0), reg_0), smi_1), reg_1), reg_0), TokenValue::Add, reg_0, FEEDBACK_IS_EMBEDDED), reg_1), reg_1, name, feedback_slot as i32), TokenValue::Add, reg_0, FEEDBACK_IS_EMBEDDED), param), FunctionId::LoadLookupSlotForCall, param, pair), triple, feedback_slot as i32), FunctionId::LoadIC_Miss, reg_0)));
         AstValueFactory::internalize::<Isolate, Factory>(
             ast_factory,
-            WithInternalIsolateMixin::<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >::isolate(
-                this as *const WithInternalIsolateMixin<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >,
-            ),
+            InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate),
         );
         let bytecode_array = BytecodeArrayBuilder::to_bytecode_array::<Isolate, Factory>(
             builder,
-            WithInternalIsolateMixin::<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >::isolate(
-                this as *const WithInternalIsolateMixin<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >,
-            ),
+            InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate),
         );
         rt::object!(
             iterator = BytecodeArrayRandomIterator::construct(
                 bytecode_array,
-                WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate)
+                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone)
             )
         );
         BytecodeArrayRandomIterator::go_to_end(iterator);
@@ -461,21 +385,16 @@ impl BytecodeArrayRandomIteratorTestInvalidAfterEndTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"
-                                .as_ptr(),
-                            __size: 75,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"),
                         125,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -503,21 +422,16 @@ impl BytecodeArrayRandomIteratorTestInvalidAfterEndTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"
-                                .as_ptr(),
-                            __size: 75,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"),
                         127,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -541,49 +455,7 @@ pub static BYTECODE_ARRAY_RANDOM_ITERATOR_TEST_INVALID_AFTER_END_TEST_TEST_INFO:
 
 pub unsafe fn start_bytecode_array_random_iterator_test_invalid_after_end_test_test_info() {
     *BYTECODE_ARRAY_RANDOM_ITERATOR_TEST_INVALID_AFTER_END_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrBytecodeArrayRandomIteratorTestInvalidAfterEndTest);
-        <basic_string<i8>>::construct_with_s(
-            t.p(),
-            c"BytecodeArrayRandomIteratorTest".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
-        make_and_register_test_info(
-            t.live(),
-            c"InvalidAfterEnd".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    78,
-                );
-                t_2.live()
-            },
-            get_type_id_bytecode_array_random_iterator_test(),
-            SuiteApiResolver::<BytecodeArrayRandomIteratorTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc".as_ptr(),
-                78,
-            ),
-            SuiteApiResolver::<BytecodeArrayRandomIteratorTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc".as_ptr(),
-                78,
-            ),
-            UniquePtrBytecodeArrayRandomIteratorTestInvalidAfterEndTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<BytecodeArrayRandomIteratorTestInvalidAfterEndTest>>(TestFactoryImplVtable::<BytecodeArrayRandomIteratorTestInvalidAfterEndTest>::new_bytecode_array_random_iterator_test_invalid_after_end_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BytecodeArrayRandomIteratorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"InvalidAfterEnd".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 78)).0, get_type_id_bytecode_array_random_iterator_test(), SuiteApiResolver::<BytecodeArrayRandomIteratorTest>::get_set_up_case_or_suite(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc".as_ptr(), 78), SuiteApiResolver::<BytecodeArrayRandomIteratorTest>::get_tear_down_case_or_suite(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc".as_ptr(), 78), UniquePtrBytecodeArrayRandomIteratorTestInvalidAfterEndTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BytecodeArrayRandomIteratorTestInvalidAfterEndTest>, UniquePtrBytecodeArrayRandomIteratorTestInvalidAfterEndTest>(TestFactoryImpl::<BytecodeArrayRandomIteratorTestInvalidAfterEndTest>::new_bytecode_array_random_iterator_test_invalid_after_end_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -592,7 +464,7 @@ impl BytecodeArrayRandomIteratorTestInvalidAfterEndTest {
     pub unsafe fn construct(this: *mut Self) {
         BytecodeArrayRandomIteratorTest::construct(this as *mut BytecodeArrayRandomIteratorTest);
         *(this as *mut *const rt::Table) =
-            &raw const BYTECODE_ARRAY_RANDOM_ITERATOR_TEST_INVALID_AFTER_END_TEST_VTABLE.0.0.slots as *const rt::Table;
+            rt::table!(BYTECODE_ARRAY_RANDOM_ITERATOR_TEST_INVALID_AFTER_END_TEST_VTABLE);
     }
 
     #[inline]
@@ -641,13 +513,12 @@ impl BytecodeArrayRandomIteratorTestAccessesFirstTest {
         // Use a builder to create an array with containing multiple bytecodes
         // with 0, 1 and 2 operands.
         rt::local!(
-            feedback_spec = FeedbackVectorSpec::construct(WithZoneMixinTestWithIsolate::zone(
-                this as *mut WithZoneMixinTestWithIsolate
-            ))
+            feedback_spec =
+                FeedbackVectorSpec::construct(TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone))
         );
         rt::object!(
             builder = BytecodeArrayBuilder::construct_with_zone(
-                WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate),
+                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 3,
                 3,
                 feedback_spec,
@@ -656,21 +527,9 @@ impl BytecodeArrayRandomIteratorTestAccessesFirstTest {
         );
         rt::object!(
             ast_factory = AstValueFactory::construct(
-                WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate),
-                Isolate::ast_string_constants(WithInternalIsolateMixin::<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >::isolate(
-                    this as *const WithInternalIsolateMixin<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >
-                )),
-                HashSeed::from_isolate(WithInternalIsolateMixin::<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >::isolate(
-                    this as *const WithInternalIsolateMixin<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >
-                ))
+                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                Isolate::ast_string_constants(InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate)),
+                HashSeed::from_isolate(InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate))
             )
         );
         let heap_num_0: f64 = 2.718;
@@ -688,28 +547,16 @@ impl BytecodeArrayRandomIteratorTestAccessesFirstTest {
         BytecodeArrayBuilder::return_(BytecodeArrayBuilder::debugger(BytecodeArrayBuilder::call_runtime_with_arg(BytecodeArrayBuilder::for_in_prepare(BytecodeArrayBuilder::call_runtime_for_pair_register(BytecodeArrayBuilder::store_accumulator_in_register(BytecodeArrayBuilder::binary_operation(BytecodeArrayBuilder::load_named_property(BytecodeArrayBuilder::store_accumulator_in_register(BytecodeArrayBuilder::binary_operation(BytecodeArrayBuilder::load_accumulator_with_register(BytecodeArrayBuilder::store_accumulator_in_register(BytecodeArrayBuilder::load_literal(BytecodeArrayBuilder::store_accumulator_in_register(BytecodeArrayBuilder::load_literal(BytecodeArrayBuilder::store_accumulator_in_register(BytecodeArrayBuilder::load_literal(BytecodeArrayBuilder::store_accumulator_in_register(BytecodeArrayBuilder::load_literal_f64(BytecodeArrayBuilder::store_accumulator_in_register(BytecodeArrayBuilder::load_literal_f64(builder, heap_num_0), reg_0), heap_num_1), reg_0), zero), reg_0), smi_0), reg_0), smi_1), reg_1), reg_0), TokenValue::Add, reg_0, FEEDBACK_IS_EMBEDDED), reg_1), reg_1, name, feedback_slot as i32), TokenValue::Add, reg_0, FEEDBACK_IS_EMBEDDED), param), FunctionId::LoadLookupSlotForCall, param, pair), triple, feedback_slot as i32), FunctionId::LoadIC_Miss, reg_0)));
         AstValueFactory::internalize::<Isolate, Factory>(
             ast_factory,
-            WithInternalIsolateMixin::<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >::isolate(
-                this as *const WithInternalIsolateMixin<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >,
-            ),
+            InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate),
         );
         let bytecode_array = BytecodeArrayBuilder::to_bytecode_array::<Isolate, Factory>(
             builder,
-            WithInternalIsolateMixin::<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >::isolate(
-                this as *const WithInternalIsolateMixin<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >,
-            ),
+            InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate),
         );
         rt::object!(
             iterator = BytecodeArrayRandomIterator::construct(
                 bytecode_array,
-                WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate)
+                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone)
             )
         );
         BytecodeArrayRandomIterator::go_to_start(iterator);
@@ -831,17 +678,7 @@ impl BytecodeArrayRandomIteratorTestAccessesFirstTest {
                     BytecodeArrayIterator::get_constant_for_operand(
                         iterator as *const BytecodeArrayIterator,
                         0,
-                        WithInternalIsolateMixin::<
-                            WithIsolateScopeMixinVtable<
-                                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                            >,
-                        >::isolate(
-                            this as *const WithInternalIsolateMixin<
-                                WithIsolateScopeMixinVtable<
-                                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                                >,
-                            >,
-                        ),
+                        InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate),
                     )
                     .deref_object(),
                 ),
@@ -876,21 +713,16 @@ impl BytecodeArrayRandomIteratorTestAccessesFirstTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"
-                                .as_ptr(),
-                            __size: 75,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"),
                         184,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -914,49 +746,7 @@ pub static BYTECODE_ARRAY_RANDOM_ITERATOR_TEST_ACCESSES_FIRST_TEST_TEST_INFO: rt
 
 pub unsafe fn start_bytecode_array_random_iterator_test_accesses_first_test_test_info() {
     *BYTECODE_ARRAY_RANDOM_ITERATOR_TEST_ACCESSES_FIRST_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrBytecodeArrayRandomIteratorTestAccessesFirstTest);
-        <basic_string<i8>>::construct_with_s(
-            t.p(),
-            c"BytecodeArrayRandomIteratorTest".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
-        make_and_register_test_info(
-            t.live(),
-            c"AccessesFirst".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    130,
-                );
-                t_2.live()
-            },
-            get_type_id_bytecode_array_random_iterator_test(),
-            SuiteApiResolver::<BytecodeArrayRandomIteratorTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc".as_ptr(),
-                130,
-            ),
-            SuiteApiResolver::<BytecodeArrayRandomIteratorTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc".as_ptr(),
-                130,
-            ),
-            UniquePtrBytecodeArrayRandomIteratorTestAccessesFirstTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<BytecodeArrayRandomIteratorTestAccessesFirstTest>>(TestFactoryImplVtable::<BytecodeArrayRandomIteratorTestAccessesFirstTest>::new_bytecode_array_random_iterator_test_accesses_first_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BytecodeArrayRandomIteratorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AccessesFirst".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 130)).0, get_type_id_bytecode_array_random_iterator_test(), SuiteApiResolver::<BytecodeArrayRandomIteratorTest>::get_set_up_case_or_suite(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc".as_ptr(), 130), SuiteApiResolver::<BytecodeArrayRandomIteratorTest>::get_tear_down_case_or_suite(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc".as_ptr(), 130), UniquePtrBytecodeArrayRandomIteratorTestAccessesFirstTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BytecodeArrayRandomIteratorTestAccessesFirstTest>, UniquePtrBytecodeArrayRandomIteratorTestAccessesFirstTest>(TestFactoryImpl::<BytecodeArrayRandomIteratorTestAccessesFirstTest>::new_bytecode_array_random_iterator_test_accesses_first_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -964,8 +754,7 @@ impl BytecodeArrayRandomIteratorTestAccessesFirstTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         BytecodeArrayRandomIteratorTest::construct(this as *mut BytecodeArrayRandomIteratorTest);
-        *(this as *mut *const rt::Table) =
-            &raw const BYTECODE_ARRAY_RANDOM_ITERATOR_TEST_ACCESSES_FIRST_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(BYTECODE_ARRAY_RANDOM_ITERATOR_TEST_ACCESSES_FIRST_TEST_VTABLE);
     }
 
     #[inline]
@@ -1014,13 +803,12 @@ impl BytecodeArrayRandomIteratorTestAccessesLastTest {
         // Use a builder to create an array with containing multiple bytecodes
         // with 0, 1 and 2 operands.
         rt::local!(
-            feedback_spec = FeedbackVectorSpec::construct(WithZoneMixinTestWithIsolate::zone(
-                this as *mut WithZoneMixinTestWithIsolate
-            ))
+            feedback_spec =
+                FeedbackVectorSpec::construct(TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone))
         );
         rt::object!(
             builder = BytecodeArrayBuilder::construct_with_zone(
-                WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate),
+                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 3,
                 3,
                 feedback_spec,
@@ -1029,21 +817,9 @@ impl BytecodeArrayRandomIteratorTestAccessesLastTest {
         );
         rt::object!(
             ast_factory = AstValueFactory::construct(
-                WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate),
-                Isolate::ast_string_constants(WithInternalIsolateMixin::<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >::isolate(
-                    this as *const WithInternalIsolateMixin<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >
-                )),
-                HashSeed::from_isolate(WithInternalIsolateMixin::<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >::isolate(
-                    this as *const WithInternalIsolateMixin<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >
-                ))
+                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                Isolate::ast_string_constants(InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate)),
+                HashSeed::from_isolate(InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate))
             )
         );
         let heap_num_0: f64 = 2.718;
@@ -1061,28 +837,16 @@ impl BytecodeArrayRandomIteratorTestAccessesLastTest {
         BytecodeArrayBuilder::return_(BytecodeArrayBuilder::debugger(BytecodeArrayBuilder::call_runtime_with_arg(BytecodeArrayBuilder::for_in_prepare(BytecodeArrayBuilder::call_runtime_for_pair_register(BytecodeArrayBuilder::store_accumulator_in_register(BytecodeArrayBuilder::binary_operation(BytecodeArrayBuilder::load_named_property(BytecodeArrayBuilder::store_accumulator_in_register(BytecodeArrayBuilder::binary_operation(BytecodeArrayBuilder::load_accumulator_with_register(BytecodeArrayBuilder::store_accumulator_in_register(BytecodeArrayBuilder::load_literal(BytecodeArrayBuilder::store_accumulator_in_register(BytecodeArrayBuilder::load_literal(BytecodeArrayBuilder::store_accumulator_in_register(BytecodeArrayBuilder::load_literal(BytecodeArrayBuilder::store_accumulator_in_register(BytecodeArrayBuilder::load_literal_f64(BytecodeArrayBuilder::store_accumulator_in_register(BytecodeArrayBuilder::load_literal_f64(builder, heap_num_0), reg_0), heap_num_1), reg_0), zero), reg_0), smi_0), reg_0), smi_1), reg_1), reg_0), TokenValue::Add, reg_0, FEEDBACK_IS_EMBEDDED), reg_1), reg_1, name, feedback_slot as i32), TokenValue::Add, reg_0, FEEDBACK_IS_EMBEDDED), param), FunctionId::LoadLookupSlotForCall, param, pair), triple, feedback_slot as i32), FunctionId::LoadIC_Miss, reg_0)));
         AstValueFactory::internalize::<Isolate, Factory>(
             ast_factory,
-            WithInternalIsolateMixin::<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >::isolate(
-                this as *const WithInternalIsolateMixin<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >,
-            ),
+            InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate),
         );
         let bytecode_array = BytecodeArrayBuilder::to_bytecode_array::<Isolate, Factory>(
             builder,
-            WithInternalIsolateMixin::<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >::isolate(
-                this as *const WithInternalIsolateMixin<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >,
-            ),
+            InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate),
         );
         rt::object!(
             iterator = BytecodeArrayRandomIterator::construct(
                 bytecode_array,
-                WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate)
+                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone)
             )
         );
         BytecodeArrayRandomIterator::go_to_end(iterator);
@@ -1207,21 +971,16 @@ impl BytecodeArrayRandomIteratorTestAccessesLastTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"
-                                .as_ptr(),
-                            __size: 75,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"),
                         241,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1245,49 +1004,7 @@ pub static BYTECODE_ARRAY_RANDOM_ITERATOR_TEST_ACCESSES_LAST_TEST_TEST_INFO: rt:
 
 pub unsafe fn start_bytecode_array_random_iterator_test_accesses_last_test_test_info() {
     *BYTECODE_ARRAY_RANDOM_ITERATOR_TEST_ACCESSES_LAST_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrBytecodeArrayRandomIteratorTestAccessesLastTest);
-        <basic_string<i8>>::construct_with_s(
-            t.p(),
-            c"BytecodeArrayRandomIteratorTest".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
-        make_and_register_test_info(
-            t.live(),
-            c"AccessesLast".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    187,
-                );
-                t_2.live()
-            },
-            get_type_id_bytecode_array_random_iterator_test(),
-            SuiteApiResolver::<BytecodeArrayRandomIteratorTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc".as_ptr(),
-                187,
-            ),
-            SuiteApiResolver::<BytecodeArrayRandomIteratorTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc".as_ptr(),
-                187,
-            ),
-            UniquePtrBytecodeArrayRandomIteratorTestAccessesLastTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<BytecodeArrayRandomIteratorTestAccessesLastTest>>(TestFactoryImplVtable::<BytecodeArrayRandomIteratorTestAccessesLastTest>::new_bytecode_array_random_iterator_test_accesses_last_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BytecodeArrayRandomIteratorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AccessesLast".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 187)).0, get_type_id_bytecode_array_random_iterator_test(), SuiteApiResolver::<BytecodeArrayRandomIteratorTest>::get_set_up_case_or_suite(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc".as_ptr(), 187), SuiteApiResolver::<BytecodeArrayRandomIteratorTest>::get_tear_down_case_or_suite(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc".as_ptr(), 187), UniquePtrBytecodeArrayRandomIteratorTestAccessesLastTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BytecodeArrayRandomIteratorTestAccessesLastTest>, UniquePtrBytecodeArrayRandomIteratorTestAccessesLastTest>(TestFactoryImpl::<BytecodeArrayRandomIteratorTestAccessesLastTest>::new_bytecode_array_random_iterator_test_accesses_last_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1295,8 +1012,7 @@ impl BytecodeArrayRandomIteratorTestAccessesLastTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         BytecodeArrayRandomIteratorTest::construct(this as *mut BytecodeArrayRandomIteratorTest);
-        *(this as *mut *const rt::Table) =
-            &raw const BYTECODE_ARRAY_RANDOM_ITERATOR_TEST_ACCESSES_LAST_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(BYTECODE_ARRAY_RANDOM_ITERATOR_TEST_ACCESSES_LAST_TEST_VTABLE);
     }
 
     #[inline]
@@ -1345,13 +1061,12 @@ impl BytecodeArrayRandomIteratorTestRandomAccessValidTest {
         // Use a builder to create an array with containing multiple bytecodes
         // with 0, 1 and 2 operands.
         rt::local!(
-            feedback_spec = FeedbackVectorSpec::construct(WithZoneMixinTestWithIsolate::zone(
-                this as *mut WithZoneMixinTestWithIsolate
-            ))
+            feedback_spec =
+                FeedbackVectorSpec::construct(TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone))
         );
         rt::object!(
             builder = BytecodeArrayBuilder::construct_with_zone(
-                WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate),
+                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 3,
                 17,
                 feedback_spec,
@@ -1360,21 +1075,9 @@ impl BytecodeArrayRandomIteratorTestRandomAccessValidTest {
         );
         rt::object!(
             ast_factory = AstValueFactory::construct(
-                WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate),
-                Isolate::ast_string_constants(WithInternalIsolateMixin::<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >::isolate(
-                    this as *const WithInternalIsolateMixin<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >
-                )),
-                HashSeed::from_isolate(WithInternalIsolateMixin::<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >::isolate(
-                    this as *const WithInternalIsolateMixin<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >
-                ))
+                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                Isolate::ast_string_constants(InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate)),
+                HashSeed::from_isolate(InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate))
             )
         );
         let heap_num_0: f64 = 2.718;
@@ -1394,29 +1097,15 @@ impl BytecodeArrayRandomIteratorTestRandomAccessValidTest {
         // Test iterator sees the expected output from the builder.
         AstValueFactory::internalize::<Isolate, Factory>(
             ast_factory,
-            WithInternalIsolateMixin::<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >::isolate(
-                this as *const WithInternalIsolateMixin<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >,
-            ),
+            InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate),
         );
         rt::object!(
             iterator = BytecodeArrayRandomIterator::construct(
                 BytecodeArrayBuilder::to_bytecode_array::<Isolate, Factory>(
                     builder,
-                    WithInternalIsolateMixin::<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >::isolate(
-                        this as *const WithInternalIsolateMixin<
-                            WithIsolateScopeMixinVtable<
-                                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                            >,
-                        >
-                    )
+                    InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate)
                 ),
-                WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate)
+                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone)
             )
         );
         let prefix_byte_size: i32 = 1;
@@ -1606,21 +1295,16 @@ impl BytecodeArrayRandomIteratorTestRandomAccessValidTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"
-                                .as_ptr(),
-                            __size: 75,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"),
                         314,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1757,17 +1441,7 @@ impl BytecodeArrayRandomIteratorTestRandomAccessValidTest {
                     BytecodeArrayIterator::get_constant_for_operand(
                         iterator as *const BytecodeArrayIterator,
                         0,
-                        WithInternalIsolateMixin::<
-                            WithIsolateScopeMixinVtable<
-                                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                            >,
-                        >::isolate(
-                            this as *const WithInternalIsolateMixin<
-                                WithIsolateScopeMixinVtable<
-                                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                                >,
-                            >,
-                        ),
+                        InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate),
                     )
                     .deref_object(),
                 ),
@@ -1802,21 +1476,16 @@ impl BytecodeArrayRandomIteratorTestRandomAccessValidTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"
-                                .as_ptr(),
-                            __size: 75,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"),
                         326,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2131,21 +1800,16 @@ impl BytecodeArrayRandomIteratorTestRandomAccessValidTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"
-                                .as_ptr(),
-                            __size: 75,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"),
                         357,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2365,21 +2029,16 @@ impl BytecodeArrayRandomIteratorTestRandomAccessValidTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"
-                                .as_ptr(),
-                            __size: 75,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"),
                         371,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2571,21 +2230,16 @@ impl BytecodeArrayRandomIteratorTestRandomAccessValidTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"
-                                .as_ptr(),
-                            __size: 75,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"),
                         383,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2742,21 +2396,16 @@ impl BytecodeArrayRandomIteratorTestRandomAccessValidTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"
-                                .as_ptr(),
-                            __size: 75,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"),
                         413,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2784,21 +2433,16 @@ impl BytecodeArrayRandomIteratorTestRandomAccessValidTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"
-                                .as_ptr(),
-                            __size: 75,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"),
                         416,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2825,21 +2469,16 @@ impl BytecodeArrayRandomIteratorTestRandomAccessValidTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"
-                                .as_ptr(),
-                            __size: 75,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"),
                         419,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2862,35 +2501,20 @@ pub static BYTECODE_ARRAY_RANDOM_ITERATOR_TEST_RANDOM_ACCESS_VALID_TEST_TEST_INF
 
 pub unsafe fn start_bytecode_array_random_iterator_test_random_access_valid_test_test_info() {
     *BYTECODE_ARRAY_RANDOM_ITERATOR_TEST_RANDOM_ACCESS_VALID_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrBytecodeArrayRandomIteratorTestRandomAccessValidTest);
-        <basic_string<i8>>::construct_with_s(
-            t.p(),
-            c"BytecodeArrayRandomIteratorTest".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"BytecodeArrayRandomIteratorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"RandomAccessValid".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    244,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                244,
+            ))
+            .0,
             get_type_id_bytecode_array_random_iterator_test(),
             SuiteApiResolver::<BytecodeArrayRandomIteratorTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc".as_ptr(),
@@ -2900,10 +2524,16 @@ pub unsafe fn start_bytecode_array_random_iterator_test_random_access_valid_test
                 c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc".as_ptr(),
                 244,
             ),
-            UniquePtrBytecodeArrayRandomIteratorTestRandomAccessValidTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<BytecodeArrayRandomIteratorTestRandomAccessValidTest>>(TestFactoryImplVtable::<BytecodeArrayRandomIteratorTestRandomAccessValidTest>::new_bytecode_array_random_iterator_test_random_access_valid_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrBytecodeArrayRandomIteratorTestRandomAccessValidTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<BytecodeArrayRandomIteratorTestRandomAccessValidTest>,
+                    UniquePtrBytecodeArrayRandomIteratorTestRandomAccessValidTest,
+                >(TestFactoryImpl::<
+                    BytecodeArrayRandomIteratorTestRandomAccessValidTest,
+                >::new_bytecode_array_random_iterator_test_random_access_valid_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -2913,8 +2543,7 @@ impl BytecodeArrayRandomIteratorTestRandomAccessValidTest {
     pub unsafe fn construct(this: *mut Self) {
         BytecodeArrayRandomIteratorTest::construct(this as *mut BytecodeArrayRandomIteratorTest);
         *(this as *mut *const rt::Table) =
-            &raw const BYTECODE_ARRAY_RANDOM_ITERATOR_TEST_RANDOM_ACCESS_VALID_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(BYTECODE_ARRAY_RANDOM_ITERATOR_TEST_RANDOM_ACCESS_VALID_TEST_VTABLE);
     }
 
     #[inline]
@@ -2964,13 +2593,12 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
         // Use a builder to create an array with containing multiple bytecodes
         // with 0, 1 and 2 operands.
         rt::local!(
-            feedback_spec = FeedbackVectorSpec::construct(WithZoneMixinTestWithIsolate::zone(
-                this as *mut WithZoneMixinTestWithIsolate
-            ))
+            feedback_spec =
+                FeedbackVectorSpec::construct(TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone))
         );
         rt::object!(
             builder = BytecodeArrayBuilder::construct_with_zone(
-                WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate),
+                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 3,
                 17,
                 feedback_spec,
@@ -2979,21 +2607,9 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
         );
         rt::object!(
             ast_factory = AstValueFactory::construct(
-                WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate),
-                Isolate::ast_string_constants(WithInternalIsolateMixin::<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >::isolate(
-                    this as *const WithInternalIsolateMixin<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >
-                )),
-                HashSeed::from_isolate(WithInternalIsolateMixin::<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >::isolate(
-                    this as *const WithInternalIsolateMixin<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >
-                ))
+                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                Isolate::ast_string_constants(InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate)),
+                HashSeed::from_isolate(InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate))
             )
         );
         let heap_num_0: f64 = 2.718;
@@ -3013,29 +2629,15 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
         // Test iterator sees the expected output from the builder.
         AstValueFactory::internalize::<Isolate, Factory>(
             ast_factory,
-            WithInternalIsolateMixin::<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >::isolate(
-                this as *const WithInternalIsolateMixin<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >,
-            ),
+            InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate),
         );
         rt::object!(
             iterator = BytecodeArrayRandomIterator::construct(
                 BytecodeArrayBuilder::to_bytecode_array::<Isolate, Factory>(
                     builder,
-                    WithInternalIsolateMixin::<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >::isolate(
-                        this as *const WithInternalIsolateMixin<
-                            WithIsolateScopeMixinVtable<
-                                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                            >,
-                        >
-                    )
+                    InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate)
                 ),
-                WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate)
+                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone)
             )
         );
         let prefix_byte_size: i32 = 1;
@@ -3158,17 +2760,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
                     BytecodeArrayIterator::get_constant_for_operand(
                         iterator as *const BytecodeArrayIterator,
                         0,
-                        WithInternalIsolateMixin::<
-                            WithIsolateScopeMixinVtable<
-                                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                            >,
-                        >::isolate(
-                            this as *const WithInternalIsolateMixin<
-                                WithIsolateScopeMixinVtable<
-                                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                                >,
-                            >,
-                        ),
+                        InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate),
                     )
                     .deref_object(),
                 ),
@@ -3203,21 +2795,16 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"
-                                .as_ptr(),
-                            __size: 75,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"),
                         478,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3354,21 +2941,16 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"
-                                .as_ptr(),
-                            __size: 75,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"),
                         486,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3504,17 +3086,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
                     BytecodeArrayIterator::get_constant_for_operand(
                         iterator as *const BytecodeArrayIterator,
                         0,
-                        WithInternalIsolateMixin::<
-                            WithIsolateScopeMixinVtable<
-                                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                            >,
-                        >::isolate(
-                            this as *const WithInternalIsolateMixin<
-                                WithIsolateScopeMixinVtable<
-                                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                                >,
-                            >,
-                        ),
+                        InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate),
                     )
                     .deref_object(),
                 ),
@@ -3549,21 +3121,16 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"
-                                .as_ptr(),
-                            __size: 75,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"),
                         496,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3700,21 +3267,16 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"
-                                .as_ptr(),
-                            __size: 75,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"),
                         504,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3851,21 +3413,16 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"
-                                .as_ptr(),
-                            __size: 75,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"),
                         512,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4002,21 +3559,16 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"
-                                .as_ptr(),
-                            __size: 75,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"),
                         520,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4183,21 +3735,16 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"
-                                .as_ptr(),
-                            __size: 75,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"),
                         529,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4334,21 +3881,16 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"
-                                .as_ptr(),
-                            __size: 75,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"),
                         537,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4515,21 +4057,16 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"
-                                .as_ptr(),
-                            __size: 75,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"),
                         546,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4721,21 +4258,16 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"
-                                .as_ptr(),
-                            __size: 75,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"),
                         557,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4899,21 +4431,16 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"
-                                .as_ptr(),
-                            __size: 75,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"),
                         566,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5104,21 +4631,16 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"
-                                .as_ptr(),
-                            __size: 75,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"),
                         576,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5309,21 +4831,16 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"
-                                .as_ptr(),
-                            __size: 75,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"),
                         586,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5541,21 +5058,16 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"
-                                .as_ptr(),
-                            __size: 75,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"),
                         597,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5746,21 +5258,16 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"
-                                .as_ptr(),
-                            __size: 75,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"),
                         607,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5951,21 +5458,16 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"
-                                .as_ptr(),
-                            __size: 75,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"),
                         617,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6264,21 +5766,16 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"
-                                .as_ptr(),
-                            __size: 75,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"),
                         631,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6496,21 +5993,16 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"
-                                .as_ptr(),
-                            __size: 75,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"),
                         643,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6728,21 +6220,16 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"
-                                .as_ptr(),
-                            __size: 75,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"),
                         654,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6879,21 +6366,16 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"
-                                .as_ptr(),
-                            __size: 75,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"),
                         662,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7030,21 +6512,16 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"
-                                .as_ptr(),
-                            __size: 75,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"),
                         670,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7072,21 +6549,16 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"
-                                .as_ptr(),
-                            __size: 75,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"),
                         672,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7110,49 +6582,7 @@ pub static BYTECODE_ARRAY_RANDOM_ITERATOR_TEST_ITERATES_BYTECODE_ARRAY_TEST_TEST
 
 pub unsafe fn start_bytecode_array_random_iterator_test_iterates_bytecode_array_test_test_info() {
     *BYTECODE_ARRAY_RANDOM_ITERATOR_TEST_ITERATES_BYTECODE_ARRAY_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrBytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest);
-        <basic_string<i8>>::construct_with_s(
-            t.p(),
-            c"BytecodeArrayRandomIteratorTest".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
-        make_and_register_test_info(
-            t.live(),
-            c"IteratesBytecodeArray".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    422,
-                );
-                t_2.live()
-            },
-            get_type_id_bytecode_array_random_iterator_test(),
-            SuiteApiResolver::<BytecodeArrayRandomIteratorTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc".as_ptr(),
-                422,
-            ),
-            SuiteApiResolver::<BytecodeArrayRandomIteratorTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc".as_ptr(),
-                422,
-            ),
-            UniquePtrBytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest>>(TestFactoryImplVtable::<BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest>::new_bytecode_array_random_iterator_test_iterates_bytecode_array_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BytecodeArrayRandomIteratorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IteratesBytecodeArray".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 422)).0, get_type_id_bytecode_array_random_iterator_test(), SuiteApiResolver::<BytecodeArrayRandomIteratorTest>::get_set_up_case_or_suite(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc".as_ptr(), 422), SuiteApiResolver::<BytecodeArrayRandomIteratorTest>::get_tear_down_case_or_suite(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc".as_ptr(), 422), UniquePtrBytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest>, UniquePtrBytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest>(TestFactoryImpl::<BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest>::new_bytecode_array_random_iterator_test_iterates_bytecode_array_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -7161,8 +6591,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayTest {
     pub unsafe fn construct(this: *mut Self) {
         BytecodeArrayRandomIteratorTest::construct(this as *mut BytecodeArrayRandomIteratorTest);
         *(this as *mut *const rt::Table) =
-            &raw const BYTECODE_ARRAY_RANDOM_ITERATOR_TEST_ITERATES_BYTECODE_ARRAY_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(BYTECODE_ARRAY_RANDOM_ITERATOR_TEST_ITERATES_BYTECODE_ARRAY_TEST_VTABLE);
     }
 
     #[inline]
@@ -7212,13 +6641,12 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
         // Use a builder to create an array with containing multiple bytecodes
         // with 0, 1 and 2 operands.
         rt::local!(
-            feedback_spec = FeedbackVectorSpec::construct(WithZoneMixinTestWithIsolate::zone(
-                this as *mut WithZoneMixinTestWithIsolate
-            ))
+            feedback_spec =
+                FeedbackVectorSpec::construct(TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone))
         );
         rt::object!(
             builder = BytecodeArrayBuilder::construct_with_zone(
-                WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate),
+                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 3,
                 17,
                 feedback_spec,
@@ -7227,21 +6655,9 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
         );
         rt::object!(
             ast_factory = AstValueFactory::construct(
-                WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate),
-                Isolate::ast_string_constants(WithInternalIsolateMixin::<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >::isolate(
-                    this as *const WithInternalIsolateMixin<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >
-                )),
-                HashSeed::from_isolate(WithInternalIsolateMixin::<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >::isolate(
-                    this as *const WithInternalIsolateMixin<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >
-                ))
+                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                Isolate::ast_string_constants(InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate)),
+                HashSeed::from_isolate(InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate))
             )
         );
         let heap_num_0: f64 = 2.718;
@@ -7261,28 +6677,16 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
         // Test iterator sees the expected output from the builder.
         AstValueFactory::internalize::<Isolate, Factory>(
             ast_factory,
-            WithInternalIsolateMixin::<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >::isolate(
-                this as *const WithInternalIsolateMixin<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >,
-            ),
+            InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate),
         );
         let bytecode_array = BytecodeArrayBuilder::to_bytecode_array::<Isolate, Factory>(
             builder,
-            WithInternalIsolateMixin::<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >::isolate(
-                this as *const WithInternalIsolateMixin<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >,
-            ),
+            InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate),
         );
         rt::object!(
             iterator = BytecodeArrayRandomIterator::construct(
                 bytecode_array,
-                WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate)
+                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone)
             )
         );
         let prefix_byte_size: i32 = 1;
@@ -7408,21 +6812,16 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"
-                                .as_ptr(),
-                            __size: 75,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"),
                         732,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7559,21 +6958,16 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"
-                                .as_ptr(),
-                            __size: 75,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"),
                         740,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7791,21 +7185,16 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"
-                                .as_ptr(),
-                            __size: 75,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"),
                         751,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8023,21 +7412,16 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"
-                                .as_ptr(),
-                            __size: 75,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"),
                         762,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8336,21 +7720,16 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"
-                                .as_ptr(),
-                            __size: 75,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"),
                         777,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8541,21 +7920,16 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"
-                                .as_ptr(),
-                            __size: 75,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"),
                         787,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8746,21 +8120,16 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"
-                                .as_ptr(),
-                            __size: 75,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"),
                         797,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8978,21 +8347,16 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"
-                                .as_ptr(),
-                            __size: 75,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"),
                         808,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9183,21 +8547,16 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"
-                                .as_ptr(),
-                            __size: 75,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"),
                         818,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9388,21 +8747,16 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"
-                                .as_ptr(),
-                            __size: 75,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"),
                         828,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9566,21 +8920,16 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"
-                                .as_ptr(),
-                            __size: 75,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"),
                         837,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9771,21 +9120,16 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"
-                                .as_ptr(),
-                            __size: 75,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"),
                         847,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9953,21 +9297,16 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"
-                                .as_ptr(),
-                            __size: 75,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"),
                         857,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10104,21 +9443,16 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"
-                                .as_ptr(),
-                            __size: 75,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"),
                         865,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10285,21 +9619,16 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"
-                                .as_ptr(),
-                            __size: 75,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"),
                         874,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10436,21 +9765,16 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"
-                                .as_ptr(),
-                            __size: 75,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"),
                         882,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10587,21 +9911,16 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"
-                                .as_ptr(),
-                            __size: 75,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"),
                         890,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10738,21 +10057,16 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"
-                                .as_ptr(),
-                            __size: 75,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"),
                         898,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10888,17 +10202,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
                     BytecodeArrayIterator::get_constant_for_operand(
                         iterator as *const BytecodeArrayIterator,
                         0,
-                        WithInternalIsolateMixin::<
-                            WithIsolateScopeMixinVtable<
-                                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                            >,
-                        >::isolate(
-                            this as *const WithInternalIsolateMixin<
-                                WithIsolateScopeMixinVtable<
-                                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                                >,
-                            >,
-                        ),
+                        InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate),
                     )
                     .deref_object(),
                 ),
@@ -10933,21 +10237,16 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"
-                                .as_ptr(),
-                            __size: 75,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"),
                         908,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11084,21 +10383,16 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"
-                                .as_ptr(),
-                            __size: 75,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"),
                         916,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11234,17 +10528,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
                     BytecodeArrayIterator::get_constant_for_operand(
                         iterator as *const BytecodeArrayIterator,
                         0,
-                        WithInternalIsolateMixin::<
-                            WithIsolateScopeMixinVtable<
-                                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                            >,
-                        >::isolate(
-                            this as *const WithInternalIsolateMixin<
-                                WithIsolateScopeMixinVtable<
-                                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                                >,
-                            >,
-                        ),
+                        InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate),
                     )
                     .deref_object(),
                 ),
@@ -11279,21 +10563,16 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"
-                                .as_ptr(),
-                            __size: 75,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"),
                         926,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11321,21 +10600,16 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"
-                                .as_ptr(),
-                            __size: 75,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc"),
                         928,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11360,49 +10634,7 @@ pub static BYTECODE_ARRAY_RANDOM_ITERATOR_TEST_ITERATES_BYTECODE_ARRAY_BACKWARDS
 
 pub unsafe fn start_bytecode_array_random_iterator_test_iterates_bytecode_array_backwards_test_test_info() {
     *BYTECODE_ARRAY_RANDOM_ITERATOR_TEST_ITERATES_BYTECODE_ARRAY_BACKWARDS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrBytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest);
-        <basic_string<i8>>::construct_with_s(
-            t.p(),
-            c"BytecodeArrayRandomIteratorTest".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
-        make_and_register_test_info(
-            t.live(),
-            c"IteratesBytecodeArrayBackwards".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    675,
-                );
-                t_2.live()
-            },
-            get_type_id_bytecode_array_random_iterator_test(),
-            SuiteApiResolver::<BytecodeArrayRandomIteratorTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc".as_ptr(),
-                675,
-            ),
-            SuiteApiResolver::<BytecodeArrayRandomIteratorTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc".as_ptr(),
-                675,
-            ),
-            UniquePtrBytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest>>(TestFactoryImplVtable::<BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest>::new_bytecode_array_random_iterator_test_iterates_bytecode_array_backwards_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BytecodeArrayRandomIteratorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IteratesBytecodeArrayBackwards".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 675)).0, get_type_id_bytecode_array_random_iterator_test(), SuiteApiResolver::<BytecodeArrayRandomIteratorTest>::get_set_up_case_or_suite(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc".as_ptr(), 675), SuiteApiResolver::<BytecodeArrayRandomIteratorTest>::get_tear_down_case_or_suite(c"../../test/unittests/interpreter/bytecode-array-random-iterator-unittest.cc".as_ptr(), 675), UniquePtrBytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest>, UniquePtrBytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest>(TestFactoryImpl::<BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest>::new_bytecode_array_random_iterator_test_iterates_bytecode_array_backwards_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -11411,8 +10643,7 @@ impl BytecodeArrayRandomIteratorTestIteratesBytecodeArrayBackwardsTest {
     pub unsafe fn construct(this: *mut Self) {
         BytecodeArrayRandomIteratorTest::construct(this as *mut BytecodeArrayRandomIteratorTest);
         *(this as *mut *const rt::Table) =
-            &raw const BYTECODE_ARRAY_RANDOM_ITERATOR_TEST_ITERATES_BYTECODE_ARRAY_BACKWARDS_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(BYTECODE_ARRAY_RANDOM_ITERATOR_TEST_ITERATES_BYTECODE_ARRAY_BACKWARDS_TEST_VTABLE);
     }
 
     #[inline]

@@ -4,9 +4,9 @@
 //
 // From src/snapshot/embedded/platform-embedded-file-writer-win.cc, src/snapshot/embedded/platform-embedded-file-writer-win.h
 
+use crate::lib::memory::{ConstructWithTargetArch, Delete};
 use crate::src::common::globals::CODE_ALIGNMENT;
 use crate::src::snapshot::embedded::embedded_data::EmbeddedData;
-use crate::src::snapshot::embedded::platform_embedded_file_writer_aix::Construct;
 use crate::src::snapshot::embedded::platform_embedded_file_writer_base::{
     DataDirective, EmbeddedTargetArch, EmbeddedTargetOs, PlatformEmbeddedFileWriterBase,
 };
@@ -20,15 +20,24 @@ pub struct PlatformEmbeddedFileWriterWin {
 }
 
 impl PlatformEmbeddedFileWriterWin {
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) {
+        ((**(this as *const *const PlatformEmbeddedFileWriterWinVtable)).delete)(this)
+    }
+
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         PlatformEmbeddedFileWriterBase::destroy(this as *mut PlatformEmbeddedFileWriterBase);
     }
+}
 
+rt::forward!(PlatformEmbeddedFileWriterWin as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
+
+impl PlatformEmbeddedFileWriterWin {
     #[inline]
     pub unsafe fn construct(this: *mut Self, target_arch: EmbeddedTargetArch, target_os: EmbeddedTargetOs) {
         *(this as *mut PlatformEmbeddedFileWriterBase) = PlatformEmbeddedFileWriterBase::new();
-        (*this).base.vptr = &raw const PLATFORM_EMBEDDED_FILE_WRITER_WIN_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(PLATFORM_EMBEDDED_FILE_WRITER_WIN_VTABLE);
         (*this).target_arch = target_arch;
         (*this).target_os = target_os;
     }
@@ -101,7 +110,7 @@ pub static PLATFORM_EMBEDDED_FILE_WRITER_WIN_VTABLE: rt::Const<(rt::VTable<Platf
             declare_external_filename: PlatformEmbeddedFileWriterWin::declare_external_filename,
             file_epilogue: PlatformEmbeddedFileWriterWin::file_epilogue,
             indented_data_directive: |p0, p1| unsafe {
-                PlatformEmbeddedFileWriterWin::indented_data_directive(p0, DataDirective::data_directive(p1))
+                PlatformEmbeddedFileWriterWin::indented_data_directive(p0, DataDirective::from_raw(p1))
             },
             byte_chunk_data_directive: |p0| unsafe {
                 PlatformEmbeddedFileWriterWin::byte_chunk_data_directive(p0) as u32
@@ -111,12 +120,7 @@ pub static PLATFORM_EMBEDDED_FILE_WRITER_WIN_VTABLE: rt::Const<(rt::VTable<Platf
         },
     },));
 
-impl Construct for PlatformEmbeddedFileWriterWin {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self, target_arch: EmbeddedTargetArch, target_os: EmbeddedTargetOs) {
-        PlatformEmbeddedFileWriterWin::construct(this, target_arch, target_os)
-    }
-}
+rt::forward!(PlatformEmbeddedFileWriterWin as ConstructWithTargetArch: construct(this: *mut Self, target_arch: EmbeddedTargetArch, target_os: EmbeddedTargetOs) = Self::construct);
 
 impl PlatformEmbeddedFileWriterWin {
     pub unsafe fn directive_as_string(this: *mut Self, directive: DataDirective) -> *const i8 {

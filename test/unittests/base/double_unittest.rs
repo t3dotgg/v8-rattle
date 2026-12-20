@@ -33,7 +33,7 @@ use crate::lib::memory::{
     UniquePtrDoubleTestNormalizedBoundariesTest, UniquePtrDoubleTestSignTest, UniquePtrDoubleTestUint64ConversionsTest,
     allocator, make_unique,
 };
-use crate::lib::string::basic_string;
+use crate::lib::string::string;
 use crate::src::base::logging::{check, check_eq, check_gt_2, cmp_eq_impl_i32_usize, v8_fatal};
 use crate::src::base::numbers::diy_fp::DiyFp;
 use crate::src::base::numbers::double::Double;
@@ -42,7 +42,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable, get_type_id_test,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl, get_type_id_test,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
 
@@ -71,31 +71,20 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrDoubleTestUint64ConversionsTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"DoubleTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"DoubleTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Uint64Conversions".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/base/double-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    42,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/base/double-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                42,
+            ))
+            .0,
             get_type_id_test(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/double-unittest.cc".as_ptr(),
@@ -105,12 +94,15 @@ pub unsafe fn start_test_info() {
                 c"../../test/unittests/base/double-unittest.cc".as_ptr(),
                 42,
             ),
-            UniquePtrDoubleTestUint64ConversionsTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<DoubleTestUint64ConversionsTest>>(
-                    TestFactoryImplVtable::<DoubleTestUint64ConversionsTest>::new_double_test_uint64_conversions_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrDoubleTestUint64ConversionsTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<DoubleTestUint64ConversionsTest>,
+                    UniquePtrDoubleTestUint64ConversionsTest,
+                >(
+                    TestFactoryImpl::<DoubleTestUint64ConversionsTest>::new_double_test_uint64_conversions_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -119,7 +111,7 @@ impl DoubleTestUint64ConversionsTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const DOUBLE_TEST_UINT64_CONVERSIONS_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(DOUBLE_TEST_UINT64_CONVERSIONS_TEST_VTABLE);
     }
 
     #[inline]
@@ -186,31 +178,20 @@ pub static DOUBLE_TEST_AS_DIY_FP_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::L
 
 pub unsafe fn start_double_test_as_diy_fp_test_test_info() {
     *DOUBLE_TEST_AS_DIY_FP_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrDoubleTestAsDiyFpTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"DoubleTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"DoubleTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"AsDiyFp".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/base/double-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    54,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/base/double-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                54,
+            ))
+            .0,
             get_type_id_test(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/double-unittest.cc".as_ptr(),
@@ -220,13 +201,12 @@ pub unsafe fn start_double_test_as_diy_fp_test_test_info() {
                 c"../../test/unittests/base/double-unittest.cc".as_ptr(),
                 54,
             ),
-            UniquePtrDoubleTestAsDiyFpTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<DoubleTestAsDiyFpTest>>(TestFactoryImplVtable::<
-                    DoubleTestAsDiyFpTest,
-                >::new_double_test_as_diy_fp_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrDoubleTestAsDiyFpTest::release(
+                &mut rt::scoped(make_unique::<TestFactoryImpl<DoubleTestAsDiyFpTest>, UniquePtrDoubleTestAsDiyFpTest>(
+                    TestFactoryImpl::<DoubleTestAsDiyFpTest>::new_double_test_as_diy_fp_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -235,7 +215,7 @@ impl DoubleTestAsDiyFpTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const DOUBLE_TEST_AS_DIY_FP_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(DOUBLE_TEST_AS_DIY_FP_TEST_VTABLE);
     }
 
     #[inline]
@@ -304,31 +284,20 @@ pub static DOUBLE_TEST_AS_NORMALIZED_DIY_FP_TEST_TEST_INFO: rt::Late<*mut TestIn
 
 pub unsafe fn start_double_test_as_normalized_diy_fp_test_test_info() {
     *DOUBLE_TEST_AS_NORMALIZED_DIY_FP_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrDoubleTestAsNormalizedDiyFpTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"DoubleTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"DoubleTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"AsNormalizedDiyFp".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/base/double-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    73,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/base/double-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                73,
+            ))
+            .0,
             get_type_id_test(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/double-unittest.cc".as_ptr(),
@@ -338,13 +307,15 @@ pub unsafe fn start_double_test_as_normalized_diy_fp_test_test_info() {
                 c"../../test/unittests/base/double-unittest.cc".as_ptr(),
                 73,
             ),
-            UniquePtrDoubleTestAsNormalizedDiyFpTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<DoubleTestAsNormalizedDiyFpTest>>(
-                    TestFactoryImplVtable::<DoubleTestAsNormalizedDiyFpTest>::new_double_test_as_normalized_diy_fp_test(
-                    ),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrDoubleTestAsNormalizedDiyFpTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<DoubleTestAsNormalizedDiyFpTest>,
+                    UniquePtrDoubleTestAsNormalizedDiyFpTest,
+                >(
+                    TestFactoryImpl::<DoubleTestAsNormalizedDiyFpTest>::new_double_test_as_normalized_diy_fp_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -353,7 +324,7 @@ impl DoubleTestAsNormalizedDiyFpTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const DOUBLE_TEST_AS_NORMALIZED_DIY_FP_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(DOUBLE_TEST_AS_NORMALIZED_DIY_FP_TEST_VTABLE);
     }
 
     #[inline]
@@ -409,57 +380,48 @@ impl DoubleTestIsDenormalTest {
 pub static DOUBLE_TEST_IS_DENORMAL_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_double_test_is_denormal_test_test_info() {
-    *DOUBLE_TEST_IS_DENORMAL_TEST_TEST_INFO.start() =
-        {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, UniquePtrDoubleTestIsDenormalTest);
-            <basic_string<i8>>::construct_with_s(t.p(), c"DoubleTest".as_ptr(), rt::zeroed!(allocator<i8>));
-            make_and_register_test_info(
-                t.live(),
-                c"IsDenormal".as_ptr(),
-                std::ptr::null::<i8>(),
-                std::ptr::null::<i8>(),
-                {
-                    CodeLocation::construct(
-                        t_2.p(),
-                        {
-                            <basic_string<i8>>::construct_with_s(
-                                t_3.p(),
-                                c"../../test/unittests/base/double-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_3.live()
-                        },
-                        91,
-                    );
-                    t_2.live()
-                },
-                get_type_id_test(),
-                SuiteApiResolver::<Test>::get_set_up_case_or_suite(
+    *DOUBLE_TEST_IS_DENORMAL_TEST_TEST_INFO.start() = {
+        make_and_register_test_info(
+            &mut rt::scoped(string::with_s(c"DoubleTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            c"IsDenormal".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
                     c"../../test/unittests/base/double-unittest.cc".as_ptr(),
-                    91,
-                ),
-                SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                    c"../../test/unittests/base/double-unittest.cc".as_ptr(),
-                    91,
-                ),
-                UniquePtrDoubleTestIsDenormalTest::release({
-                    *t_4.p() = make_unique::<TestFactoryImplVtable<DoubleTestIsDenormalTest>>(
-                        TestFactoryImplVtable::<DoubleTestIsDenormalTest>::new_double_test_is_denormal_test(),
-                    );
-                    t_4.live()
-                }) as *mut TestFactoryBase,
-            )
-        };
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                91,
+            ))
+            .0,
+            get_type_id_test(),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
+                c"../../test/unittests/base/double-unittest.cc".as_ptr(),
+                91,
+            ),
+            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
+                c"../../test/unittests/base/double-unittest.cc".as_ptr(),
+                91,
+            ),
+            UniquePtrDoubleTestIsDenormalTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<DoubleTestIsDenormalTest>,
+                    UniquePtrDoubleTestIsDenormalTest,
+                >(
+                    TestFactoryImpl::<DoubleTestIsDenormalTest>::new_double_test_is_denormal_test()
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
+        )
+    };
 }
 
 impl DoubleTestIsDenormalTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const DOUBLE_TEST_IS_DENORMAL_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(DOUBLE_TEST_IS_DENORMAL_TEST_VTABLE);
     }
 
     #[inline]
@@ -528,31 +490,20 @@ pub static DOUBLE_TEST_IS_SPECIAL_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::
 
 pub unsafe fn start_double_test_is_special_test_test_info() {
     *DOUBLE_TEST_IS_SPECIAL_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrDoubleTestIsSpecialTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"DoubleTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"DoubleTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"IsSpecial".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/base/double-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    100,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/base/double-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                100,
+            ))
+            .0,
             get_type_id_test(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/double-unittest.cc".as_ptr(),
@@ -562,14 +513,15 @@ pub unsafe fn start_double_test_is_special_test_test_info() {
                 c"../../test/unittests/base/double-unittest.cc".as_ptr(),
                 100,
             ),
-            UniquePtrDoubleTestIsSpecialTest::release({
-                *t_4.p() =
-                    make_unique::<TestFactoryImplVtable<DoubleTestIsSpecialTest>>(TestFactoryImplVtable::<
-                        DoubleTestIsSpecialTest,
-                    >::new_double_test_is_special_test(
-                    ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrDoubleTestIsSpecialTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<DoubleTestIsSpecialTest>,
+                    UniquePtrDoubleTestIsSpecialTest,
+                >(
+                    TestFactoryImpl::<DoubleTestIsSpecialTest>::new_double_test_is_special_test()
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -578,7 +530,7 @@ impl DoubleTestIsSpecialTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const DOUBLE_TEST_IS_SPECIAL_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(DOUBLE_TEST_IS_SPECIAL_TEST_VTABLE);
     }
 
     #[inline]
@@ -636,57 +588,48 @@ impl DoubleTestIsInfiniteTest {
 pub static DOUBLE_TEST_IS_INFINITE_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_double_test_is_infinite_test_test_info() {
-    *DOUBLE_TEST_IS_INFINITE_TEST_TEST_INFO.start() =
-        {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, UniquePtrDoubleTestIsInfiniteTest);
-            <basic_string<i8>>::construct_with_s(t.p(), c"DoubleTest".as_ptr(), rt::zeroed!(allocator<i8>));
-            make_and_register_test_info(
-                t.live(),
-                c"IsInfinite".as_ptr(),
-                std::ptr::null::<i8>(),
-                std::ptr::null::<i8>(),
-                {
-                    CodeLocation::construct(
-                        t_2.p(),
-                        {
-                            <basic_string<i8>>::construct_with_s(
-                                t_3.p(),
-                                c"../../test/unittests/base/double-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_3.live()
-                        },
-                        122,
-                    );
-                    t_2.live()
-                },
-                get_type_id_test(),
-                SuiteApiResolver::<Test>::get_set_up_case_or_suite(
+    *DOUBLE_TEST_IS_INFINITE_TEST_TEST_INFO.start() = {
+        make_and_register_test_info(
+            &mut rt::scoped(string::with_s(c"DoubleTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            c"IsInfinite".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
                     c"../../test/unittests/base/double-unittest.cc".as_ptr(),
-                    122,
-                ),
-                SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                    c"../../test/unittests/base/double-unittest.cc".as_ptr(),
-                    122,
-                ),
-                UniquePtrDoubleTestIsInfiniteTest::release({
-                    *t_4.p() = make_unique::<TestFactoryImplVtable<DoubleTestIsInfiniteTest>>(
-                        TestFactoryImplVtable::<DoubleTestIsInfiniteTest>::new_double_test_is_infinite_test(),
-                    );
-                    t_4.live()
-                }) as *mut TestFactoryBase,
-            )
-        };
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                122,
+            ))
+            .0,
+            get_type_id_test(),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
+                c"../../test/unittests/base/double-unittest.cc".as_ptr(),
+                122,
+            ),
+            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
+                c"../../test/unittests/base/double-unittest.cc".as_ptr(),
+                122,
+            ),
+            UniquePtrDoubleTestIsInfiniteTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<DoubleTestIsInfiniteTest>,
+                    UniquePtrDoubleTestIsInfiniteTest,
+                >(
+                    TestFactoryImpl::<DoubleTestIsInfiniteTest>::new_double_test_is_infinite_test()
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
+        )
+    };
 }
 
 impl DoubleTestIsInfiniteTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const DOUBLE_TEST_IS_INFINITE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(DOUBLE_TEST_IS_INFINITE_TEST_VTABLE);
     }
 
     #[inline]
@@ -747,31 +690,20 @@ pub static DOUBLE_TEST_SIGN_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::
 
 pub unsafe fn start_double_test_sign_test_test_info() {
     *DOUBLE_TEST_SIGN_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrDoubleTestSignTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"DoubleTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"DoubleTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Sign".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/base/double-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    134,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/base/double-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                134,
+            ))
+            .0,
             get_type_id_test(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/double-unittest.cc".as_ptr(),
@@ -781,13 +713,12 @@ pub unsafe fn start_double_test_sign_test_test_info() {
                 c"../../test/unittests/base/double-unittest.cc".as_ptr(),
                 134,
             ),
-            UniquePtrDoubleTestSignTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<DoubleTestSignTest>>(TestFactoryImplVtable::<
-                    DoubleTestSignTest,
-                >::new_double_test_sign_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrDoubleTestSignTest::release(
+                &mut rt::scoped(make_unique::<TestFactoryImpl<DoubleTestSignTest>, UniquePtrDoubleTestSignTest>(
+                    TestFactoryImpl::<DoubleTestSignTest>::new_double_test_sign_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -796,7 +727,7 @@ impl DoubleTestSignTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const DOUBLE_TEST_SIGN_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(DOUBLE_TEST_SIGN_TEST_VTABLE);
     }
 
     #[inline]
@@ -940,31 +871,20 @@ pub static DOUBLE_TEST_NORMALIZED_BOUNDARIES_TEST_TEST_INFO: rt::Late<*mut TestI
 
 pub unsafe fn start_double_test_normalized_boundaries_test_test_info() {
     *DOUBLE_TEST_NORMALIZED_BOUNDARIES_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrDoubleTestNormalizedBoundariesTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"DoubleTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"DoubleTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"NormalizedBoundaries".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/base/double-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    144,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/base/double-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                144,
+            ))
+            .0,
             get_type_id_test(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/double-unittest.cc".as_ptr(),
@@ -974,10 +894,15 @@ pub unsafe fn start_double_test_normalized_boundaries_test_test_info() {
                 c"../../test/unittests/base/double-unittest.cc".as_ptr(),
                 144,
             ),
-            UniquePtrDoubleTestNormalizedBoundariesTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<DoubleTestNormalizedBoundariesTest>>(TestFactoryImplVtable::<DoubleTestNormalizedBoundariesTest>::new_double_test_normalized_boundaries_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrDoubleTestNormalizedBoundariesTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<DoubleTestNormalizedBoundariesTest>,
+                    UniquePtrDoubleTestNormalizedBoundariesTest,
+                >(
+                    TestFactoryImpl::<DoubleTestNormalizedBoundariesTest>::new_double_test_normalized_boundaries_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -986,7 +911,7 @@ impl DoubleTestNormalizedBoundariesTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const DOUBLE_TEST_NORMALIZED_BOUNDARIES_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(DOUBLE_TEST_NORMALIZED_BOUNDARIES_TEST_VTABLE);
     }
 
     #[inline]
@@ -1063,57 +988,48 @@ impl DoubleTestNextDoubleTest {
 pub static DOUBLE_TEST_NEXT_DOUBLE_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_double_test_next_double_test_test_info() {
-    *DOUBLE_TEST_NEXT_DOUBLE_TEST_TEST_INFO.start() =
-        {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, UniquePtrDoubleTestNextDoubleTest);
-            <basic_string<i8>>::construct_with_s(t.p(), c"DoubleTest".as_ptr(), rt::zeroed!(allocator<i8>));
-            make_and_register_test_info(
-                t.live(),
-                c"NextDouble".as_ptr(),
-                std::ptr::null::<i8>(),
-                std::ptr::null::<i8>(),
-                {
-                    CodeLocation::construct(
-                        t_2.p(),
-                        {
-                            <basic_string<i8>>::construct_with_s(
-                                t_3.p(),
-                                c"../../test/unittests/base/double-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_3.live()
-                        },
-                        208,
-                    );
-                    t_2.live()
-                },
-                get_type_id_test(),
-                SuiteApiResolver::<Test>::get_set_up_case_or_suite(
+    *DOUBLE_TEST_NEXT_DOUBLE_TEST_TEST_INFO.start() = {
+        make_and_register_test_info(
+            &mut rt::scoped(string::with_s(c"DoubleTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            c"NextDouble".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
                     c"../../test/unittests/base/double-unittest.cc".as_ptr(),
-                    208,
-                ),
-                SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                    c"../../test/unittests/base/double-unittest.cc".as_ptr(),
-                    208,
-                ),
-                UniquePtrDoubleTestNextDoubleTest::release({
-                    *t_4.p() = make_unique::<TestFactoryImplVtable<DoubleTestNextDoubleTest>>(
-                        TestFactoryImplVtable::<DoubleTestNextDoubleTest>::new_double_test_next_double_test(),
-                    );
-                    t_4.live()
-                }) as *mut TestFactoryBase,
-            )
-        };
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                208,
+            ))
+            .0,
+            get_type_id_test(),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
+                c"../../test/unittests/base/double-unittest.cc".as_ptr(),
+                208,
+            ),
+            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
+                c"../../test/unittests/base/double-unittest.cc".as_ptr(),
+                208,
+            ),
+            UniquePtrDoubleTestNextDoubleTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<DoubleTestNextDoubleTest>,
+                    UniquePtrDoubleTestNextDoubleTest,
+                >(
+                    TestFactoryImpl::<DoubleTestNextDoubleTest>::new_double_test_next_double_test()
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
+        )
+    };
 }
 
 impl DoubleTestNextDoubleTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const DOUBLE_TEST_NEXT_DOUBLE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(DOUBLE_TEST_NEXT_DOUBLE_TEST_VTABLE);
     }
 
     #[inline]

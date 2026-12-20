@@ -4,9 +4,9 @@
 //
 // From test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc
 
+use crate::builtin_definitions::builtin;
 use crate::include::v8_internal::HEAP_OBJECT_TAG;
-use crate::include::v8_local_handle::New;
-use crate::lib::initializer_list::{InitializerListWord32, initializer_list};
+use crate::lib::initializer_list::initializer_list;
 use crate::lib::memory::{
     UniquePtrLateLoadEliminationReducerTestFindOrderedHashEntryInvalidatesStringFirstLoadTest,
     UniquePtrLateLoadEliminationReducerTestIndexedStoreInvalidatesOffsetOnOtherObjectTest,
@@ -33,28 +33,32 @@ use crate::lib::memory::{
     UniquePtrWasmLoadEliminationReducerTestWasmStructGetOnFreshStructEscapedViaAssertNotNullTest,
     UniquePtrWasmLoadEliminationReducerTestWasmStructGetOnFreshStructWithTypeCastAndAnnotationTest,
     UniquePtrWasmLoadEliminationReducerTestWasmStructGetOnNonSharedStructInterveningAtomicStructSetTest,
-    UniquePtrWasmLoadEliminationReducerTestWasmTriviallyEliminatedStructGetTest, UniquePtrWasmModule, allocator,
-    make_unique,
+    UniquePtrWasmLoadEliminationReducerTestWasmTriviallyEliminatedStructGetTest, allocator, default_delete,
+    make_unique, unique_ptr,
 };
 use crate::lib::optional::optional;
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::basic_string_view;
-use crate::opaque::SharedFlagTag;
-use crate::src::base::strong_alias::StrongAlias;
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
+use crate::src::base::strong_alias::SharedFlag;
+use crate::src::base::template_meta_programming::list::List1GraphEmitter;
 use crate::src::base::vector::vector_of_initializer_list;
 use crate::src::codegen::atomic_memory_order::atomic_memory_order;
-use crate::src::codegen::signature::Signature;
+use crate::src::codegen::signature::FunctionSig;
 use crate::src::common::globals::{AllocationAlignment, AllocationType, BranchHint};
 use crate::src::compiler::access_builder::AccessBuilder;
 use crate::src::compiler::common_operator::trap_id;
 use crate::src::compiler::simplified_operator::FieldAccess;
-use crate::src::compiler::turboshaft::assembler::{AssemblerOpInterface, GraphEmitterVariableReducer, ReducerBase};
+use crate::src::compiler::turboshaft::assembler::{
+    AssemblerData, AssemblerOpInterfaceLateLoadEliminationReducerGraphVisitor, AssemblerOpInterfaceVariableReducer,
+    AssemblerOpInterfaceWasmLoadEliminationReducerGraphVisitor, EmitProjectionReducer,
+};
 use crate::src::compiler::turboshaft::builtin_call_descriptors::{FindOrderedHashEntry, FindOrderedHashEntryArguments};
 use crate::src::compiler::turboshaft::graph::Graph;
 use crate::src::compiler::turboshaft::index::{
-    Any, ConstOrVWord32, ConstOrVWord64, OpIndex, OptionalOpIndex, OptionalV, UntaggedUnion, UntaggedUnionFloat32,
-    UntaggedUnionWord32, V, VTraitsWord32, VTraitsWord64, WordWithBits,
+    Any, ConstOrV, OpIndex, OptionalOpIndex, OptionalV, Untagged, V, VTraitsWord32, VTraitsWord64, Word32, Word64,
+    WordWithBits,
 };
+use crate::src::compiler::turboshaft::late_load_elimination_reducer::LateLoadEliminationReducer;
 use crate::src::compiler::turboshaft::operations::{
     ChangeOp, LoadOp, LoadOpKind, OpEffects, Operation, OperationT, ReturnOp, SelectOp, StructGetOp, StructSetOpKind,
     TaggedBitcastOp,
@@ -62,6 +66,7 @@ use crate::src::compiler::turboshaft::operations::{
 use crate::src::compiler::turboshaft::representations::{
     MemoryRepresentation, RegisterRepresentation, memory_representation_enum,
 };
+use crate::src::compiler::turboshaft::wasm_load_elimination_reducer::WasmLoadEliminationReducer;
 use crate::src::compiler::wasm_compiler_definitions::{CheckForNull, SubtypeCheckExactness, WasmTypeCheckConfig};
 use crate::src::compiler::write_barrier_kind::WriteBarrierKind;
 use crate::src::flags::flags::V8_FLAGS;
@@ -70,27 +75,29 @@ use crate::src::objects::map::Map;
 use crate::src::objects::objects::Object;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::{ConsString, String};
-use crate::src::objects::union::UnionWasmCustomMap;
+use crate::src::objects::union::Union3;
 use crate::src::sandbox::trusted_pointer_tag::TRUSTED_POINTER_NULL_TAG;
 use crate::src::wasm::constant_expression::ConstantExpression;
-use crate::src::wasm::struct_types::{ComputeOffsets, StructType, StructTypeBaseBuilderImplStructTypeZone};
+use crate::src::wasm::struct_types::{BuilderImpl, ComputeOffsets, StructType};
 use crate::src::wasm::value_type::{ModuleTypeIndex, NO_SUPER_TYPE, RefTypeKind, TypeIndex, ValueType, WASM_I32};
 use crate::src::wasm::wasm_module::{WasmGlobal, WasmModule};
-use crate::src::wasm::wasm_objects::{WasmStruct, WasmTrustedInstanceData};
+use crate::src::wasm::wasm_objects::{WasmCustomMap, WasmNull, WasmStruct, WasmTrustedInstanceData};
 use crate::src::zone::zone::Zone;
 use crate::test_::common::flag_utils::FlagScope;
-use crate::test_::unittests::compiler::turboshaft::call_runtime_unittest;
-use crate::test_::unittests::compiler::turboshaft::duplication_optimization_reducer_unittest::Call;
 use crate::test_::unittests::compiler::turboshaft::reducer_test::{
-    CaptureHelper, CapturedOperation, ReducerTest, TestInstance,
+    Call, Call_2, CaptureHelper, CapturedOperation, ReducerTest, TestInstance,
+};
+use crate::test_::unittests::copies::src::compiler::turboshaft::assembler::{
+    AssemblerLateLoadEliminationReducer, AssemblerWasmLoadEliminationReducer,
 };
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
     get_type_id_late_load_elimination_reducer_test, get_type_id_wasm_late_load_elimination_reducer_test,
     get_type_id_wasm_load_elimination_reducer_test,
 };
-use crate::test_::unittests::test_utils::{WithInternalIsolateMixinTestWithContext, WithZoneMixin};
+use crate::test_::unittests::test_utils::TestWithNativeContextAndZone;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, cmp_helper_ne, cmp_helper_ne_ptr_mutrtcvoid,
+    expect_true_4,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
     AssertionResult, AssertionResultExpectation,
@@ -98,7 +105,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{
     get_bool_assertion_failure_message, make_and_register_test_info,
@@ -117,8 +124,7 @@ pub struct LateLoadEliminationReducerTest {
 impl LateLoadEliminationReducerTest {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        *(this as *mut *const rt::Table) =
-            &raw const LATE_LOAD_ELIMINATION_REDUCER_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(LATE_LOAD_ELIMINATION_REDUCER_TEST_VTABLE);
         FlagScope::<bool>::destroy(&raw mut (*this).flag_load_elimination);
         ReducerTest::destroy(this as *mut ReducerTest);
     }
@@ -127,8 +133,7 @@ impl LateLoadEliminationReducerTest {
     pub unsafe fn construct(this: *mut Self) {
         *(this as *mut ReducerTest) = rt::zeroed!(ReducerTest);
         ReducerTest::construct(this as *mut ReducerTest);
-        *(this as *mut *const rt::Table) =
-            &raw const LATE_LOAD_ELIMINATION_REDUCER_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(LATE_LOAD_ELIMINATION_REDUCER_TEST_VTABLE);
         FlagScope::<bool>::construct(
             &raw mut (*this).flag_load_elimination,
             &raw mut (*V8_FLAGS.p()).turboshaft_load_elimination,
@@ -141,15 +146,14 @@ impl LateLoadEliminationReducerTest {
         this: *mut Self,
         asm: *mut TestInstance,
         object: V<HeapObject>,
-        offset: V<WordWithBits<64>>,
+        offset: V<Word64>,
         value: V<Any>,
         memory_rep: MemoryRepresentation,
         write_barrier_kind: WriteBarrierKind,
         initializing_transitioning: bool,
     ) {
-        AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::store_optional_op_index(
-            &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
+        AssemblerOpInterfaceVariableReducer::store_optional_op_index_op_index_2(
+            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
             object.base,
             OptionalOpIndex::from_op_index(offset.base),
             value.base,
@@ -168,12 +172,11 @@ impl LateLoadEliminationReducerTest {
         this: *mut Self,
         asm: *mut TestInstance,
         object: V<HeapObject>,
-        offset: V<WordWithBits<64>>,
+        offset: V<Word64>,
         memory_rep: MemoryRepresentation,
-    ) -> V<WordWithBits<32>> {
-        V::from_op_index(AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::load_optional_op_index(
-            &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
+    ) -> V<Word32> {
+        V::from_op_index(AssemblerOpInterfaceVariableReducer::load_optional_op_index_u8_2(
+            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
             object.base,
             OptionalOpIndex::from_op_index(offset.base),
             LoadOpKind::tagged_base(),
@@ -193,15 +196,12 @@ impl LateLoadEliminationReducerTest {
         let mut t = rt::room!([RegisterRepresentation; 2]);
         *(&raw mut t as *mut RegisterRepresentation) = RegisterRepresentation::tagged();
         *(&raw mut t as *mut RegisterRepresentation).add(1) = VTraitsWord32::REP.base;
-        let parameter_types = initializer_list::<RegisterRepresentation> {
-            __begin: &raw mut t as *const RegisterRepresentation,
-            __size: 2,
-        };
-        ReducerTest::create_from_graph_register_representation::<CreateSimpleStoreLoadTestClosure<WordWithBits<32>>>(
+        let parameter_types = initializer_list::<RegisterRepresentation>::of(&raw mut t);
+        ReducerTest::create_from_graph_register_representation::<CreateSimpleStoreLoadTestClosure<Word32>>(
             ret,
             this as *mut ReducerTest,
             vector_of_initializer_list::<RegisterRepresentation>(parameter_types),
-            &CreateSimpleStoreLoadTestClosure::<WordWithBits<32>> {
+            &CreateSimpleStoreLoadTestClosure::<Word32> {
                 this_: this,
                 store_rep: &raw mut store_rep,
                 load_rep: &raw mut load_rep,
@@ -220,15 +220,12 @@ impl LateLoadEliminationReducerTest {
         let mut t = rt::room!([RegisterRepresentation; 2]);
         *(&raw mut t as *mut RegisterRepresentation) = RegisterRepresentation::tagged();
         *(&raw mut t as *mut RegisterRepresentation).add(1) = VTraitsWord64::REP.base;
-        let parameter_types = initializer_list::<RegisterRepresentation> {
-            __begin: &raw mut t as *const RegisterRepresentation,
-            __size: 2,
-        };
-        ReducerTest::create_from_graph_register_representation::<CreateSimpleStoreLoadTestClosure<WordWithBits<64>>>(
+        let parameter_types = initializer_list::<RegisterRepresentation>::of(&raw mut t);
+        ReducerTest::create_from_graph_register_representation::<CreateSimpleStoreLoadTestClosure<Word64>>(
             ret,
             this as *mut ReducerTest,
             vector_of_initializer_list::<RegisterRepresentation>(parameter_types),
-            &CreateSimpleStoreLoadTestClosure::<WordWithBits<64>> {
+            &CreateSimpleStoreLoadTestClosure::<Word64> {
                 this_: this,
                 store_rep: &raw mut store_rep,
                 load_rep: &raw mut load_rep,
@@ -249,22 +246,18 @@ pub struct CreateSimpleStoreLoadTestClosure<T> {
 
 impl<const N: usize> CreateSimpleStoreLoadTestClosure<WordWithBits<N>> {
     #[inline]
-    pub unsafe fn call(this: *const Self, asm: *mut TestInstance)
-    where
-        V<Any>: New<V<WordWithBits<N>>, WordWithBits<N>>,
-    {
+    pub unsafe fn call(this: *const Self, asm: *mut TestInstance) {
         let object = V::<HeapObject>::cast::<Object>(TestInstance::get_parameter::<Object>(asm, 0));
-        let offset = AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::word_ptr_constant(
-            &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
+        let offset = AssemblerOpInterfaceVariableReducer::word_ptr_constant::<(), (), (), ()>(
+            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
             5,
         );
         let value: V<WordWithBits<N>> = {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             rt::temp!(t_2, CaptureHelper);
             let a = TestInstance::get_parameter::<WordWithBits<N>>(asm, 1).base;
             TestInstance::capture_helper_for_macro(t_2.p(), asm, {
-                <basic_string<i8>>::construct_with_s(t.p(), c"value".as_ptr(), rt::zeroed!(allocator<i8>));
+                *t.p() = string::with_s(c"value".as_ptr(), rt::zeroed!(allocator<i8>));
                 t.live()
             });
             V::<WordWithBits<N>>::from_op_index(CaptureHelper::assign(t_2.live(), a))
@@ -274,26 +267,25 @@ impl<const N: usize> CreateSimpleStoreLoadTestClosure<WordWithBits<N>> {
             asm,
             object,
             offset,
-            <V<Any> as New<V<WordWithBits<N>>, WordWithBits<N>>>::new(value),
+            V::<Any>::from_v::<WordWithBits<N>>(value),
             *(*this).store_rep,
             WriteBarrierKind::NoWriteBarrier,
             false,
         );
-        let load: V<WordWithBits<32>> = {
-            rt::temp!(t, basic_string<i8>);
+        let load: V<Word32> = {
+            rt::temp!(t, string);
             rt::temp!(t_2, CaptureHelper);
             let a =
                 LateLoadEliminationReducerTest::load_from_object((*this).this_, asm, object, offset, *(*this).load_rep)
                     .base;
             TestInstance::capture_helper_for_macro(t_2.p(), asm, {
-                <basic_string<i8>>::construct_with_s(t.p(), c"load".as_ptr(), rt::zeroed!(allocator<i8>));
+                *t.p() = string::with_s(c"load".as_ptr(), rt::zeroed!(allocator<i8>));
                 t.live()
             });
-            V::<WordWithBits<32>>::from_op_index(CaptureHelper::assign(t_2.live(), a))
+            V::<Word32>::from_op_index(CaptureHelper::assign(t_2.live(), a))
         };
-        AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::return_(
-            &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
+        AssemblerOpInterfaceVariableReducer::return_(
+            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
             load.base,
         );
     }
@@ -327,10 +319,7 @@ pub static LATE_LOAD_ELIMINATION_REDUCER_TEST_VTABLE: rt::Const<(rt::VTable<Late
         },
     },));
 
-impl<const N: usize> Call for CreateSimpleStoreLoadTestClosure<WordWithBits<N>>
-where
-    V<Any>: New<V<WordWithBits<N>>, WordWithBits<N>>,
-{
+impl<const N: usize> Call_2 for CreateSimpleStoreLoadTestClosure<WordWithBits<N>> {
     #[inline(always)]
     unsafe fn call(this: *const Self, asm: *mut TestInstance) {
         CreateSimpleStoreLoadTestClosure::<WordWithBits<N>>::call(this, asm)
@@ -353,7 +342,14 @@ impl LateLoadEliminationReducerTestStoreInt32LoadInt32Test {
                 MemoryRepresentation::int32()
             )
         );
-        TestInstance::run_late_load_elimination_reducer(test);
+        TestInstance::run_2::<
+            AssemblerLateLoadEliminationReducer,
+            LateLoadEliminationReducer<
+                EmitProjectionReducer<AssemblerOpInterfaceLateLoadEliminationReducerGraphVisitor>,
+            >,
+            (),
+            (),
+        >(test);
         let ret_ = Operation::try_cast_mut::<ReturnOp, { OperationT::<ReturnOp>::OPCODE as u8 }>(Graph::get_mut(
             TestInstance::graph(test),
             Graph::last_operation(TestInstance::graph(test)),
@@ -418,37 +414,32 @@ impl LateLoadEliminationReducerTestStoreInt32LoadInt32Test {
         {
             rt::scoped!(
                 AssertionResultExpectation,
-                gtest_are_ = {
-                    rt::temp!(t, basic_string<i8>);
-                    <basic_string<i8>>::construct_with_s(t.p(), c"value".as_ptr(), rt::zeroed!(allocator<i8>));
-                    AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(CapturedOperation::is(
-                            TestInstance::get_capture(test, t.live()),
-                            ret_val,
-                        )),
-                        expected_result: true,
-                    }
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(CapturedOperation::is(
+                        TestInstance::get_capture(
+                            test,
+                            &rt::scoped(string::with_s(c"value".as_ptr(), rt::zeroed!(allocator<i8>))).0
+                        ),
+                        ret_val
+                    )),
+                    expected_result: true
                 }
             );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data:
-                                c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc"
-                                    .as_ptr(),
-                            __size: 82,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(
+                            c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc",
+                        ),
                         97,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -467,36 +458,31 @@ impl LateLoadEliminationReducerTestStoreInt32LoadInt32Test {
         {
             rt::scoped!(
                 AssertionResultExpectation,
-                gtest_are_ = {
-                    rt::temp!(t, basic_string<i8>);
-                    <basic_string<i8>>::construct_with_s(t.p(), c"load".as_ptr(), rt::zeroed!(allocator<i8>));
-                    AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(CapturedOperation::is_empty(
-                            TestInstance::get_capture(test, t.live()),
-                        )),
-                        expected_result: true,
-                    }
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(CapturedOperation::is_empty(
+                        TestInstance::get_capture(
+                            test,
+                            &rt::scoped(string::with_s(c"load".as_ptr(), rt::zeroed!(allocator<i8>))).0
+                        )
+                    )),
+                    expected_result: true
                 }
             );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data:
-                                c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc"
-                                    .as_ptr(),
-                            __size: 82,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(
+                            c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc",
+                        ),
                         98,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -519,36 +505,20 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrLateLoadEliminationReducerTestStoreInt32LoadInt32Test);
-        <basic_string<i8>>::construct_with_s(
-            t.p(),
-            c"LateLoadEliminationReducerTest".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"LateLoadEliminationReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Store_Int32_Load_Int32".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc"
-                                .as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    84,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                84,
+            ))
+            .0,
             get_type_id_late_load_elimination_reducer_test(),
             SuiteApiResolver::<LateLoadEliminationReducerTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(),
@@ -558,10 +528,16 @@ pub unsafe fn start_test_info() {
                 c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(),
                 84,
             ),
-            UniquePtrLateLoadEliminationReducerTestStoreInt32LoadInt32Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<LateLoadEliminationReducerTestStoreInt32LoadInt32Test>>(TestFactoryImplVtable::<LateLoadEliminationReducerTestStoreInt32LoadInt32Test>::new_late_load_elimination_reducer_test_store_int32_load_int32_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrLateLoadEliminationReducerTestStoreInt32LoadInt32Test::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<LateLoadEliminationReducerTestStoreInt32LoadInt32Test>,
+                    UniquePtrLateLoadEliminationReducerTestStoreInt32LoadInt32Test,
+                >(TestFactoryImpl::<
+                    LateLoadEliminationReducerTestStoreInt32LoadInt32Test,
+                >::new_late_load_elimination_reducer_test_store_int32_load_int32_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -571,8 +547,7 @@ impl LateLoadEliminationReducerTestStoreInt32LoadInt32Test {
     pub unsafe fn construct(this: *mut Self) {
         LateLoadEliminationReducerTest::construct(this as *mut LateLoadEliminationReducerTest);
         *(this as *mut *const rt::Table) =
-            &raw const LATE_LOAD_ELIMINATION_REDUCER_TEST_STORE_INT32_LOAD_INT32_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(LATE_LOAD_ELIMINATION_REDUCER_TEST_STORE_INT32_LOAD_INT32_TEST_VTABLE);
     }
 
     #[inline]
@@ -627,7 +602,14 @@ impl LateLoadEliminationReducerTestStoreInt64LoadInt64Test {
                 MemoryRepresentation::int64()
             )
         );
-        TestInstance::run_late_load_elimination_reducer(test);
+        TestInstance::run_2::<
+            AssemblerLateLoadEliminationReducer,
+            LateLoadEliminationReducer<
+                EmitProjectionReducer<AssemblerOpInterfaceLateLoadEliminationReducerGraphVisitor>,
+            >,
+            (),
+            (),
+        >(test);
         let ret_ = Operation::try_cast_mut::<ReturnOp, { OperationT::<ReturnOp>::OPCODE as u8 }>(Graph::get_mut(
             TestInstance::graph(test),
             Graph::last_operation(TestInstance::graph(test)),
@@ -692,37 +674,32 @@ impl LateLoadEliminationReducerTestStoreInt64LoadInt64Test {
         {
             rt::scoped!(
                 AssertionResultExpectation,
-                gtest_are_ = {
-                    rt::temp!(t, basic_string<i8>);
-                    <basic_string<i8>>::construct_with_s(t.p(), c"value".as_ptr(), rt::zeroed!(allocator<i8>));
-                    AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(CapturedOperation::is(
-                            TestInstance::get_capture(test, t.live()),
-                            ret_val,
-                        )),
-                        expected_result: true,
-                    }
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(CapturedOperation::is(
+                        TestInstance::get_capture(
+                            test,
+                            &rt::scoped(string::with_s(c"value".as_ptr(), rt::zeroed!(allocator<i8>))).0
+                        ),
+                        ret_val
+                    )),
+                    expected_result: true
                 }
             );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data:
-                                c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc"
-                                    .as_ptr(),
-                            __size: 82,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(
+                            c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc",
+                        ),
                         114,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -741,36 +718,31 @@ impl LateLoadEliminationReducerTestStoreInt64LoadInt64Test {
         {
             rt::scoped!(
                 AssertionResultExpectation,
-                gtest_are_ = {
-                    rt::temp!(t, basic_string<i8>);
-                    <basic_string<i8>>::construct_with_s(t.p(), c"load".as_ptr(), rt::zeroed!(allocator<i8>));
-                    AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(CapturedOperation::is_empty(
-                            TestInstance::get_capture(test, t.live()),
-                        )),
-                        expected_result: true,
-                    }
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(CapturedOperation::is_empty(
+                        TestInstance::get_capture(
+                            test,
+                            &rt::scoped(string::with_s(c"load".as_ptr(), rt::zeroed!(allocator<i8>))).0
+                        )
+                    )),
+                    expected_result: true
                 }
             );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data:
-                                c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc"
-                                    .as_ptr(),
-                            __size: 82,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(
+                            c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc",
+                        ),
                         115,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -794,36 +766,20 @@ pub static LATE_LOAD_ELIMINATION_REDUCER_TEST_STORE_INT64_LOAD_INT64_TEST_TEST_I
 
 pub unsafe fn start_late_load_elimination_reducer_test_store_int64_load_int64_test_test_info() {
     *LATE_LOAD_ELIMINATION_REDUCER_TEST_STORE_INT64_LOAD_INT64_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrLateLoadEliminationReducerTestStoreInt64LoadInt64Test);
-        <basic_string<i8>>::construct_with_s(
-            t.p(),
-            c"LateLoadEliminationReducerTest".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"LateLoadEliminationReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Store_Int64_Load_Int64".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc"
-                                .as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    101,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                101,
+            ))
+            .0,
             get_type_id_late_load_elimination_reducer_test(),
             SuiteApiResolver::<LateLoadEliminationReducerTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(),
@@ -833,10 +789,16 @@ pub unsafe fn start_late_load_elimination_reducer_test_store_int64_load_int64_te
                 c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(),
                 101,
             ),
-            UniquePtrLateLoadEliminationReducerTestStoreInt64LoadInt64Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<LateLoadEliminationReducerTestStoreInt64LoadInt64Test>>(TestFactoryImplVtable::<LateLoadEliminationReducerTestStoreInt64LoadInt64Test>::new_late_load_elimination_reducer_test_store_int64_load_int64_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrLateLoadEliminationReducerTestStoreInt64LoadInt64Test::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<LateLoadEliminationReducerTestStoreInt64LoadInt64Test>,
+                    UniquePtrLateLoadEliminationReducerTestStoreInt64LoadInt64Test,
+                >(TestFactoryImpl::<
+                    LateLoadEliminationReducerTestStoreInt64LoadInt64Test,
+                >::new_late_load_elimination_reducer_test_store_int64_load_int64_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -846,8 +808,7 @@ impl LateLoadEliminationReducerTestStoreInt64LoadInt64Test {
     pub unsafe fn construct(this: *mut Self) {
         LateLoadEliminationReducerTest::construct(this as *mut LateLoadEliminationReducerTest);
         *(this as *mut *const rt::Table) =
-            &raw const LATE_LOAD_ELIMINATION_REDUCER_TEST_STORE_INT64_LOAD_INT64_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(LATE_LOAD_ELIMINATION_REDUCER_TEST_STORE_INT64_LOAD_INT64_TEST_VTABLE);
     }
 
     #[inline]
@@ -908,13 +869,19 @@ impl LateLoadEliminationReducerTestInt32TruncatedLoadFoldableTest {
                 &LateLoadEliminationReducerTestInt32TruncatedLoadFoldableTestTestBodyClosure { _empty: 0 }
             )
         );
-        TestInstance::run_late_load_elimination_reducer(test);
+        TestInstance::run_2::<
+            AssemblerLateLoadEliminationReducer,
+            LateLoadEliminationReducer<
+                EmitProjectionReducer<AssemblerOpInterfaceLateLoadEliminationReducerGraphVisitor>,
+            >,
+            (),
+            (),
+        >(test);
         // Load should have been replaced by an int32 load.
-        let load: *const LoadOp = {
-            rt::temp!(t, basic_string<i8>);
-            <basic_string<i8>>::construct_with_s(t.p(), c"load".as_ptr(), rt::zeroed!(allocator<i8>));
-            TestInstance::get_captured_as::<LoadOp, { OperationT::<LoadOp>::OPCODE as u8 }>(test, t.live())
-        };
+        let load = TestInstance::get_captured_as::<LoadOp, { OperationT::<LoadOp>::OPCODE as u8 }>(
+            test,
+            &rt::scoped(string::with_s(c"load".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+        );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             cmp_helper_ne_ptr_mutrtcvoid::<LoadOp>(
@@ -945,7 +912,7 @@ impl LateLoadEliminationReducerTestInt32TruncatedLoadFoldableTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_7::<MemoryRepresentation>(
+            EqHelper::compare_memory_representation(
                 &raw mut gtest_ar,
                 c"load->loaded_rep".as_ptr(),
                 c"MemoryRepresentation::Int32()".as_ptr(),
@@ -1003,36 +970,31 @@ impl LateLoadEliminationReducerTestInt32TruncatedLoadFoldableTest {
         {
             rt::scoped!(
                 AssertionResultExpectation,
-                gtest_are_ = {
-                    rt::temp!(t, basic_string<i8>);
-                    <basic_string<i8>>::construct_with_s(t.p(), c"truncate".as_ptr(), rt::zeroed!(allocator<i8>));
-                    AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(CapturedOperation::is_empty(
-                            TestInstance::get_capture(test, t.live()),
-                        )),
-                        expected_result: true,
-                    }
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(CapturedOperation::is_empty(
+                        TestInstance::get_capture(
+                            test,
+                            &rt::scoped(string::with_s(c"truncate".as_ptr(), rt::zeroed!(allocator<i8>))).0
+                        )
+                    )),
+                    expected_result: true
                 }
             );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data:
-                                c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc"
-                                    .as_ptr(),
-                            __size: 82,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(
+                            c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc",
+                        ),
                         206,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1049,11 +1011,10 @@ impl LateLoadEliminationReducerTestInt32TruncatedLoadFoldableTest {
             }
         }
         // The select uses the load as condition directly.
-        let result: *const SelectOp = {
-            rt::temp!(t, basic_string<i8>);
-            <basic_string<i8>>::construct_with_s(t.p(), c"result".as_ptr(), rt::zeroed!(allocator<i8>));
-            TestInstance::get_captured_as::<SelectOp, { OperationT::<SelectOp>::OPCODE as u8 }>(test, t.live())
-        };
+        let result = TestInstance::get_captured_as::<SelectOp, { OperationT::<SelectOp>::OPCODE as u8 }>(
+            test,
+            &rt::scoped(string::with_s(c"result".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+        );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             cmp_helper_ne_ptr_mutrtcvoid::<SelectOp>(
@@ -1118,36 +1079,20 @@ pub static LATE_LOAD_ELIMINATION_REDUCER_TEST_INT32_TRUNCATED_LOAD_FOLDABLE_TEST
 
 pub unsafe fn start_late_load_elimination_reducer_test_int32_truncated_load_foldable_test_test_info() {
     *LATE_LOAD_ELIMINATION_REDUCER_TEST_INT32_TRUNCATED_LOAD_FOLDABLE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrLateLoadEliminationReducerTestInt32TruncatedLoadFoldableTest);
-        <basic_string<i8>>::construct_with_s(
-            t.p(),
-            c"LateLoadEliminationReducerTest".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"LateLoadEliminationReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Int32TruncatedLoad_Foldable".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc"
-                                .as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    183,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                183,
+            ))
+            .0,
             get_type_id_late_load_elimination_reducer_test(),
             SuiteApiResolver::<LateLoadEliminationReducerTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(),
@@ -1157,15 +1102,18 @@ pub unsafe fn start_late_load_elimination_reducer_test_int32_truncated_load_fold
                 c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(),
                 183,
             ),
-            UniquePtrLateLoadEliminationReducerTestInt32TruncatedLoadFoldableTest::release({
-                *t_4.p() = make_unique::<
-                    TestFactoryImplVtable<LateLoadEliminationReducerTestInt32TruncatedLoadFoldableTest>,
-                >(TestFactoryImplVtable::<
-                    LateLoadEliminationReducerTestInt32TruncatedLoadFoldableTest,
-                >::new_late_load_elimination_reducer_test_int32_truncated_load_foldable_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrLateLoadEliminationReducerTestInt32TruncatedLoadFoldableTest::release(
+                &mut rt::scoped(
+                    make_unique::<
+                        TestFactoryImpl<LateLoadEliminationReducerTestInt32TruncatedLoadFoldableTest>,
+                        UniquePtrLateLoadEliminationReducerTestInt32TruncatedLoadFoldableTest,
+                    >(TestFactoryImpl::<
+                        LateLoadEliminationReducerTestInt32TruncatedLoadFoldableTest,
+                    >::new_late_load_elimination_reducer_test_int32_truncated_load_foldable_test(
+                    )),
+                )
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -1180,52 +1128,61 @@ impl LateLoadEliminationReducerTestInt32TruncatedLoadFoldableTestTestBodyClosure
     #[inline]
     pub unsafe fn call(this: *const Self, asm: *mut TestInstance) {
         let load: V<Object> = {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             rt::temp!(t_2, CaptureHelper);
-            let a = AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::load_optional_op_index_register_representation(&raw mut (*TestInstance::call(asm)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>, TestInstance::get_parameter::<Object>(asm, 0).base, OptionalOpIndex::new(), LoadOpKind::tagged_base(), MemoryRepresentation::any_tagged(), RegisterRepresentation::tagged(), 0, 0);
+            let a = AssemblerOpInterfaceVariableReducer::load_optional_op_index_register_representation(
+                rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                TestInstance::get_parameter::<Object>(asm, 0).base,
+                OptionalOpIndex::new(),
+                LoadOpKind::tagged_base(),
+                MemoryRepresentation::any_tagged(),
+                RegisterRepresentation::tagged(),
+                0,
+                0,
+            );
             TestInstance::capture_helper_for_macro(t_2.p(), asm, {
-                <basic_string<i8>>::construct_with_s(t.p(), c"load".as_ptr(), rt::zeroed!(allocator<i8>));
+                *t.p() = string::with_s(c"load".as_ptr(), rt::zeroed!(allocator<i8>));
                 t.live()
             });
             V::<Object>::from_op_index(CaptureHelper::assign(t_2.live(), a))
         };
-        let temp = AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::bitcast_tagged_to_word_ptr_for_tag_and_smi_bits(&raw mut (*TestInstance::call(asm)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>, load);
-        let truncate: V<WordWithBits<32>> = {
-            rt::temp!(t, basic_string<i8>);
+        let temp = AssemblerOpInterfaceVariableReducer::bitcast_tagged_to_word_ptr_for_tag_and_smi_bits(
+            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+            load,
+        );
+        let truncate: V<Word32> = {
+            rt::temp!(t, string);
             rt::temp!(t_2, CaptureHelper);
-            let a = AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::truncate_word_ptr_to_word32(
-                &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                    as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
-                ConstOrVWord64::from_v(temp),
+            let a = AssemblerOpInterfaceVariableReducer::truncate_word_ptr_to_word32(
+                rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                ConstOrV::<Word64, usize>::from_v(temp),
             )
             .base;
             TestInstance::capture_helper_for_macro(t_2.p(), asm, {
-                <basic_string<i8>>::construct_with_s(t.p(), c"truncate".as_ptr(), rt::zeroed!(allocator<i8>));
+                *t.p() = string::with_s(c"truncate".as_ptr(), rt::zeroed!(allocator<i8>));
                 t.live()
             });
-            V::<WordWithBits<32>>::from_op_index(CaptureHelper::assign(t_2.live(), a))
+            V::<Word32>::from_op_index(CaptureHelper::assign(t_2.live(), a))
         };
         let result: V<Object> = {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             rt::temp!(t_2, CaptureHelper);
-            let a = AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::conditional::<Object>(
-                &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                    as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
-                ConstOrVWord32::from_v(truncate),
+            let a = AssemblerOpInterfaceVariableReducer::conditional_object(
+                rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                ConstOrV::<Word32, u32>::from_v(truncate),
                 TestInstance::get_parameter::<Object>(asm, 0),
                 TestInstance::get_parameter::<Object>(asm, 1),
                 BranchHint::None,
             )
             .base;
             TestInstance::capture_helper_for_macro(t_2.p(), asm, {
-                <basic_string<i8>>::construct_with_s(t.p(), c"result".as_ptr(), rt::zeroed!(allocator<i8>));
+                *t.p() = string::with_s(c"result".as_ptr(), rt::zeroed!(allocator<i8>));
                 t.live()
             });
             V::<Object>::from_op_index(CaptureHelper::assign(t_2.live(), a))
         };
-        AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::return_(
-            &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
+        AssemblerOpInterfaceVariableReducer::return_(
+            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
             result.base,
         );
     }
@@ -1236,8 +1193,7 @@ impl LateLoadEliminationReducerTestInt32TruncatedLoadFoldableTest {
     pub unsafe fn construct(this: *mut Self) {
         LateLoadEliminationReducerTest::construct(this as *mut LateLoadEliminationReducerTest);
         *(this as *mut *const rt::Table) =
-            &raw const LATE_LOAD_ELIMINATION_REDUCER_TEST_INT32_TRUNCATED_LOAD_FOLDABLE_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(LATE_LOAD_ELIMINATION_REDUCER_TEST_INT32_TRUNCATED_LOAD_FOLDABLE_TEST_VTABLE);
         // TruncateInt64ToInt32(
         //    bitcast_tagged_to_word_ptr_for_tag_and_smi_bits(
         //        Load[Tagged]))
@@ -1281,12 +1237,7 @@ pub static LATE_LOAD_ELIMINATION_REDUCER_TEST_INT32_TRUNCATED_LOAD_FOLDABLE_TEST
     },
 },));
 
-impl call_runtime_unittest::Call for LateLoadEliminationReducerTestInt32TruncatedLoadFoldableTestTestBodyClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, asm: *mut TestInstance) {
-        LateLoadEliminationReducerTestInt32TruncatedLoadFoldableTestTestBodyClosure::call(this, asm)
-    }
-}
+rt::forward!(LateLoadEliminationReducerTestInt32TruncatedLoadFoldableTestTestBodyClosure as Call: call(this: *const Self, asm: *mut TestInstance) = Self::call);
 
 /// TruncateInt64ToInt32(
 ///    bitcast_tagged_to_word_ptr_for_tag_and_smi_bits(
@@ -1312,13 +1263,19 @@ impl LateLoadEliminationReducerTestInt32TruncatedLoadNonFoldableAdditionalUseTes
                 }
             )
         );
-        TestInstance::run_late_load_elimination_reducer(test);
+        TestInstance::run_2::<
+            AssemblerLateLoadEliminationReducer,
+            LateLoadEliminationReducer<
+                EmitProjectionReducer<AssemblerOpInterfaceLateLoadEliminationReducerGraphVisitor>,
+            >,
+            (),
+            (),
+        >(test);
         // Load should still be tagged.
-        let load: *const LoadOp = {
-            rt::temp!(t, basic_string<i8>);
-            <basic_string<i8>>::construct_with_s(t.p(), c"load".as_ptr(), rt::zeroed!(allocator<i8>));
-            TestInstance::get_captured_as::<LoadOp, { OperationT::<LoadOp>::OPCODE as u8 }>(test, t.live())
-        };
+        let load = TestInstance::get_captured_as::<LoadOp, { OperationT::<LoadOp>::OPCODE as u8 }>(
+            test,
+            &rt::scoped(string::with_s(c"load".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+        );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             cmp_helper_ne_ptr_mutrtcvoid::<LoadOp>(
@@ -1349,7 +1306,7 @@ impl LateLoadEliminationReducerTestInt32TruncatedLoadNonFoldableAdditionalUseTes
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_7::<MemoryRepresentation>(
+            EqHelper::compare_memory_representation(
                 &raw mut gtest_ar,
                 c"load->loaded_rep".as_ptr(),
                 c"MemoryRepresentation::AnyTagged()".as_ptr(),
@@ -1407,36 +1364,31 @@ impl LateLoadEliminationReducerTestInt32TruncatedLoadNonFoldableAdditionalUseTes
         {
             rt::scoped!(
                 AssertionResultExpectation,
-                gtest_are_ = {
-                    rt::temp!(t, basic_string<i8>);
-                    <basic_string<i8>>::construct_with_s(t.p(), c"truncate".as_ptr(), rt::zeroed!(allocator<i8>));
-                    AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(CapturedOperation::is_empty(
-                            TestInstance::get_capture(test, t.live()),
-                        )),
-                        expected_result: false,
-                    }
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(CapturedOperation::is_empty(
+                        TestInstance::get_capture(
+                            test,
+                            &rt::scoped(string::with_s(c"truncate".as_ptr(), rt::zeroed!(allocator<i8>))).0
+                        )
+                    )),
+                    expected_result: false
                 }
             );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data:
-                                c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc"
-                                    .as_ptr(),
-                            __size: 82,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(
+                            c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc",
+                        ),
                         243,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1461,60 +1413,7 @@ pub static LATE_LOAD_ELIMINATION_REDUCER_TEST_INT32_TRUNCATED_LOAD_NON_FOLDABLE_
 pub unsafe fn start_late_load_elimination_reducer_test_int32_truncated_load_non_foldable_additional_use_test_test_info()
 {
     *LATE_LOAD_ELIMINATION_REDUCER_TEST_INT32_TRUNCATED_LOAD_NON_FOLDABLE_ADDITIONAL_USE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrLateLoadEliminationReducerTestInt32TruncatedLoadNonFoldableAdditionalUseTest);
-        <basic_string<i8>>::construct_with_s(
-            t.p(),
-            c"LateLoadEliminationReducerTest".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
-        make_and_register_test_info(
-            t.live(),
-            c"Int32TruncatedLoad_NonFoldable_AdditionalUse".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc"
-                                .as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    222,
-                );
-                t_2.live()
-            },
-            get_type_id_late_load_elimination_reducer_test(),
-            SuiteApiResolver::<LateLoadEliminationReducerTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(),
-                222,
-            ),
-            SuiteApiResolver::<LateLoadEliminationReducerTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(),
-                222,
-            ),
-            UniquePtrLateLoadEliminationReducerTestInt32TruncatedLoadNonFoldableAdditionalUseTest::release({
-                *t_4.p() =
-                    make_unique::<
-                        TestFactoryImplVtable<
-                            LateLoadEliminationReducerTestInt32TruncatedLoadNonFoldableAdditionalUseTest,
-                        >,
-                    >(
-                        TestFactoryImplVtable::<
-                            LateLoadEliminationReducerTestInt32TruncatedLoadNonFoldableAdditionalUseTest,
-                        >::new_late_load_elimination_reducer_test_int32_truncated_load_non_foldable_additional_use_test(
-                        ),
-                    );
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"LateLoadEliminationReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Int32TruncatedLoad_NonFoldable_AdditionalUse".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 222)).0, get_type_id_late_load_elimination_reducer_test(), SuiteApiResolver::<LateLoadEliminationReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(), 222), SuiteApiResolver::<LateLoadEliminationReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(), 222), UniquePtrLateLoadEliminationReducerTestInt32TruncatedLoadNonFoldableAdditionalUseTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<LateLoadEliminationReducerTestInt32TruncatedLoadNonFoldableAdditionalUseTest>, UniquePtrLateLoadEliminationReducerTestInt32TruncatedLoadNonFoldableAdditionalUseTest>(TestFactoryImpl::<LateLoadEliminationReducerTestInt32TruncatedLoadNonFoldableAdditionalUseTest>::new_late_load_elimination_reducer_test_int32_truncated_load_non_foldable_additional_use_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1528,38 +1427,47 @@ impl LateLoadEliminationReducerTestInt32TruncatedLoadNonFoldableAdditionalUseTes
     #[inline]
     pub unsafe fn call(this: *const Self, asm: *mut TestInstance) {
         let load: V<Object> = {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             rt::temp!(t_2, CaptureHelper);
-            let a = AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::load_optional_op_index_register_representation(&raw mut (*TestInstance::call(asm)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>, TestInstance::get_parameter::<Object>(asm, 0).base, OptionalOpIndex::new(), LoadOpKind::tagged_base(), MemoryRepresentation::any_tagged(), RegisterRepresentation::tagged(), 0, 0);
+            let a = AssemblerOpInterfaceVariableReducer::load_optional_op_index_register_representation(
+                rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                TestInstance::get_parameter::<Object>(asm, 0).base,
+                OptionalOpIndex::new(),
+                LoadOpKind::tagged_base(),
+                MemoryRepresentation::any_tagged(),
+                RegisterRepresentation::tagged(),
+                0,
+                0,
+            );
             TestInstance::capture_helper_for_macro(t_2.p(), asm, {
-                <basic_string<i8>>::construct_with_s(t.p(), c"load".as_ptr(), rt::zeroed!(allocator<i8>));
+                *t.p() = string::with_s(c"load".as_ptr(), rt::zeroed!(allocator<i8>));
                 t.live()
             });
             V::<Object>::from_op_index(CaptureHelper::assign(t_2.live(), a))
         };
-        let temp = AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::bitcast_tagged_to_word_ptr_for_tag_and_smi_bits(&raw mut (*TestInstance::call(asm)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>, load);
-        let truncate: V<WordWithBits<32>> = {
-            rt::temp!(t, basic_string<i8>);
+        let temp = AssemblerOpInterfaceVariableReducer::bitcast_tagged_to_word_ptr_for_tag_and_smi_bits(
+            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+            load,
+        );
+        let truncate: V<Word32> = {
+            rt::temp!(t, string);
             rt::temp!(t_2, CaptureHelper);
-            let a = AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::truncate_word_ptr_to_word32(
-                &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                    as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
-                ConstOrVWord64::from_v(temp),
+            let a = AssemblerOpInterfaceVariableReducer::truncate_word_ptr_to_word32(
+                rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                ConstOrV::<Word64, usize>::from_v(temp),
             )
             .base;
             TestInstance::capture_helper_for_macro(t_2.p(), asm, {
-                <basic_string<i8>>::construct_with_s(t.p(), c"truncate".as_ptr(), rt::zeroed!(allocator<i8>));
+                *t.p() = string::with_s(c"truncate".as_ptr(), rt::zeroed!(allocator<i8>));
                 t.live()
             });
-            V::<WordWithBits<32>>::from_op_index(CaptureHelper::assign(t_2.live(), a))
+            V::<Word32>::from_op_index(CaptureHelper::assign(t_2.live(), a))
         };
-        AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::return_(
-            &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
-            AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::conditional::<Object>(
-                &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                    as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
-                ConstOrVWord32::from_v(truncate),
+        AssemblerOpInterfaceVariableReducer::return_(
+            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+            AssemblerOpInterfaceVariableReducer::conditional_object(
+                rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                ConstOrV::<Word32, u32>::from_v(truncate),
                 TestInstance::get_parameter::<Object>(asm, 0),
                 load,
                 BranchHint::None,
@@ -1574,10 +1482,7 @@ impl LateLoadEliminationReducerTestInt32TruncatedLoadNonFoldableAdditionalUseTes
     pub unsafe fn construct(this: *mut Self) {
         LateLoadEliminationReducerTest::construct(this as *mut LateLoadEliminationReducerTest);
         *(this as *mut *const rt::Table) =
-            &raw const LATE_LOAD_ELIMINATION_REDUCER_TEST_INT32_TRUNCATED_LOAD_NON_FOLDABLE_ADDITIONAL_USE_TEST_VTABLE
-                .0
-                .0
-                .slots as *const rt::Table;
+            rt::table!(LATE_LOAD_ELIMINATION_REDUCER_TEST_INT32_TRUNCATED_LOAD_NON_FOLDABLE_ADDITIONAL_USE_TEST_VTABLE);
         // TruncateInt64ToInt32(
         //    bitcast_tagged_to_word_ptr_for_tag_and_smi_bits(
         //        Load[Tagged]))
@@ -1621,14 +1526,7 @@ pub static LATE_LOAD_ELIMINATION_REDUCER_TEST_INT32_TRUNCATED_LOAD_NON_FOLDABLE_
     },
 },));
 
-impl call_runtime_unittest::Call
-    for LateLoadEliminationReducerTestInt32TruncatedLoadNonFoldableAdditionalUseTestTestBodyClosure
-{
-    #[inline(always)]
-    unsafe fn call(this: *const Self, asm: *mut TestInstance) {
-        LateLoadEliminationReducerTestInt32TruncatedLoadNonFoldableAdditionalUseTestTestBodyClosure::call(this, asm)
-    }
-}
+rt::forward!(LateLoadEliminationReducerTestInt32TruncatedLoadNonFoldableAdditionalUseTestTestBodyClosure as Call: call(this: *const Self, asm: *mut TestInstance) = Self::call);
 
 /// TruncateInt64ToInt32(
 ///    bitcast_tagged_to_word_ptr_for_tag_and_smi_bits(
@@ -1655,13 +1553,19 @@ impl LateLoadEliminationReducerTestInt32TruncatedLoadNonFoldableReplacingOtherLo
                 }
             )
         );
-        TestInstance::run_late_load_elimination_reducer(test);
+        TestInstance::run_2::<
+            AssemblerLateLoadEliminationReducer,
+            LateLoadEliminationReducer<
+                EmitProjectionReducer<AssemblerOpInterfaceLateLoadEliminationReducerGraphVisitor>,
+            >,
+            (),
+            (),
+        >(test);
         // Load should still be tagged.
-        let load: *const LoadOp = {
-            rt::temp!(t, basic_string<i8>);
-            <basic_string<i8>>::construct_with_s(t.p(), c"load".as_ptr(), rt::zeroed!(allocator<i8>));
-            TestInstance::get_captured_as::<LoadOp, { OperationT::<LoadOp>::OPCODE as u8 }>(test, t.live())
-        };
+        let load = TestInstance::get_captured_as::<LoadOp, { OperationT::<LoadOp>::OPCODE as u8 }>(
+            test,
+            &rt::scoped(string::with_s(c"load".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+        );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             cmp_helper_ne_ptr_mutrtcvoid::<LoadOp>(
@@ -1692,7 +1596,7 @@ impl LateLoadEliminationReducerTestInt32TruncatedLoadNonFoldableReplacingOtherLo
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_7::<MemoryRepresentation>(
+            EqHelper::compare_memory_representation(
                 &raw mut gtest_ar,
                 c"load->loaded_rep".as_ptr(),
                 c"MemoryRepresentation::AnyTagged()".as_ptr(),
@@ -1750,36 +1654,31 @@ impl LateLoadEliminationReducerTestInt32TruncatedLoadNonFoldableReplacingOtherLo
         {
             rt::scoped!(
                 AssertionResultExpectation,
-                gtest_are_ = {
-                    rt::temp!(t, basic_string<i8>);
-                    <basic_string<i8>>::construct_with_s(t.p(), c"truncate".as_ptr(), rt::zeroed!(allocator<i8>));
-                    AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(CapturedOperation::is_empty(
-                            TestInstance::get_capture(test, t.live()),
-                        )),
-                        expected_result: false,
-                    }
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(CapturedOperation::is_empty(
+                        TestInstance::get_capture(
+                            test,
+                            &rt::scoped(string::with_s(c"truncate".as_ptr(), rt::zeroed!(allocator<i8>))).0
+                        )
+                    )),
+                    expected_result: false
                 }
             );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data:
-                                c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc"
-                                    .as_ptr(),
-                            __size: 82,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(
+                            c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc",
+                        ),
                         281,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1800,28 +1699,41 @@ impl LateLoadEliminationReducerTestInt32TruncatedLoadNonFoldableReplacingOtherLo
             {
                 rt::scoped!(
                     AssertionResultExpectation,
-                    gtest_are_ = {
-                        rt::temp!(t, basic_string<i8>);
-                        <basic_string<i8>>::construct_with_s(t.p(), c"other_load".as_ptr(), rt::zeroed!(allocator<i8>));
-                        AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(CapturedOperation::is_empty(
-                                TestInstance::get_capture(test, t.live()),
-                            )),
-                            expected_result: true,
-                        }
+                    gtest_are_ = AssertionResultExpectation {
+                        assertion_result: AssertionResult::from_bool(CapturedOperation::is_empty(
+                            TestInstance::get_capture(
+                                test,
+                                &rt::scoped(string::with_s(c"other_load".as_ptr(), rt::zeroed!(allocator<i8>))).0
+                            )
+                        )),
+                        expected_result: true
                     }
                 );
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
-                        AssertHelper::construct_string_view(t_3.p(), TestPartResultType::FatalFailure, basic_string_view::<i8, CharTraitsI8> { __data: c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(), __size: 82, _of: std::marker::PhantomData }, 285, <basic_string<i8>>::to_string_view({
-                            get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"test.GetCapture(\"other_load\").IsEmpty()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
-                            t_2.live()
-                        }));
+                        AssertHelper::construct_string_view(
+                            t_3.p(),
+                            TestPartResultType::FatalFailure,
+                            string_view::of(
+                                c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc",
+                            ),
+                            285,
+                            string::to_string_view({
+                                get_bool_assertion_failure_message(
+                                    t_2.p(),
+                                    &raw const gtest_are_.assertion_result,
+                                    c"test.GetCapture(\"other_load\").IsEmpty()".as_ptr(),
+                                    c"false".as_ptr(),
+                                    c"true".as_ptr(),
+                                );
+                                t_2.live()
+                            }),
+                        );
                         AssertHelper::assign(t_3.live(), a);
                     }
                     return;
@@ -1829,11 +1741,10 @@ impl LateLoadEliminationReducerTestInt32TruncatedLoadNonFoldableReplacingOtherLo
             }
         }
         // The select's input is the first load.
-        let result: *const SelectOp = {
-            rt::temp!(t, basic_string<i8>);
-            <basic_string<i8>>::construct_with_s(t.p(), c"result".as_ptr(), rt::zeroed!(allocator<i8>));
-            TestInstance::get_captured_as::<SelectOp, { OperationT::<SelectOp>::OPCODE as u8 }>(test, t.live())
-        };
+        let result = TestInstance::get_captured_as::<SelectOp, { OperationT::<SelectOp>::OPCODE as u8 }>(
+            test,
+            &rt::scoped(string::with_s(c"result".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+        );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             cmp_helper_ne_ptr_mutrtcvoid::<SelectOp>(
@@ -1899,50 +1810,7 @@ pub static LATE_LOAD_ELIMINATION_REDUCER_TEST_INT32_TRUNCATED_LOAD_NON_FOLDABLE_
 pub unsafe fn start_late_load_elimination_reducer_test_int32_truncated_load_non_foldable_replacing_other_load_test_test_info()
  {
     *LATE_LOAD_ELIMINATION_REDUCER_TEST_INT32_TRUNCATED_LOAD_NON_FOLDABLE_REPLACING_OTHER_LOAD_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrLateLoadEliminationReducerTestInt32TruncatedLoadNonFoldableReplacingOtherLoadTest);
-        <basic_string<i8>>::construct_with_s(
-            t.p(),
-            c"LateLoadEliminationReducerTest".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
-        make_and_register_test_info(
-            t.live(),
-            c"Int32TruncatedLoad_NonFoldable_ReplacingOtherLoad".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc"
-                                .as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    255,
-                );
-                t_2.live()
-            },
-            get_type_id_late_load_elimination_reducer_test(),
-            SuiteApiResolver::<LateLoadEliminationReducerTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(),
-                255,
-            ),
-            SuiteApiResolver::<LateLoadEliminationReducerTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(),
-                255,
-            ),
-            UniquePtrLateLoadEliminationReducerTestInt32TruncatedLoadNonFoldableReplacingOtherLoadTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<LateLoadEliminationReducerTestInt32TruncatedLoadNonFoldableReplacingOtherLoadTest>>(TestFactoryImplVtable::<LateLoadEliminationReducerTestInt32TruncatedLoadNonFoldableReplacingOtherLoadTest>::new_late_load_elimination_reducer_test_int32_truncated_load_non_foldable_replacing_other_load_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"LateLoadEliminationReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Int32TruncatedLoad_NonFoldable_ReplacingOtherLoad".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 255)).0, get_type_id_late_load_elimination_reducer_test(), SuiteApiResolver::<LateLoadEliminationReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(), 255), SuiteApiResolver::<LateLoadEliminationReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(), 255), UniquePtrLateLoadEliminationReducerTestInt32TruncatedLoadNonFoldableReplacingOtherLoadTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<LateLoadEliminationReducerTestInt32TruncatedLoadNonFoldableReplacingOtherLoadTest>, UniquePtrLateLoadEliminationReducerTestInt32TruncatedLoadNonFoldableReplacingOtherLoadTest>(TestFactoryImpl::<LateLoadEliminationReducerTestInt32TruncatedLoadNonFoldableReplacingOtherLoadTest>::new_late_load_elimination_reducer_test_int32_truncated_load_non_foldable_replacing_other_load_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1956,62 +1824,80 @@ impl LateLoadEliminationReducerTestInt32TruncatedLoadNonFoldableReplacingOtherLo
     #[inline]
     pub unsafe fn call(this: *const Self, asm: *mut TestInstance) {
         let load: V<Object> = {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             rt::temp!(t_2, CaptureHelper);
-            let a = AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::load_optional_op_index_register_representation(&raw mut (*TestInstance::call(asm)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>, TestInstance::get_parameter::<Object>(asm, 0).base, OptionalOpIndex::new(), LoadOpKind::tagged_base(), MemoryRepresentation::any_tagged(), RegisterRepresentation::tagged(), 0, 0);
+            let a = AssemblerOpInterfaceVariableReducer::load_optional_op_index_register_representation(
+                rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                TestInstance::get_parameter::<Object>(asm, 0).base,
+                OptionalOpIndex::new(),
+                LoadOpKind::tagged_base(),
+                MemoryRepresentation::any_tagged(),
+                RegisterRepresentation::tagged(),
+                0,
+                0,
+            );
             TestInstance::capture_helper_for_macro(t_2.p(), asm, {
-                <basic_string<i8>>::construct_with_s(t.p(), c"load".as_ptr(), rt::zeroed!(allocator<i8>));
+                *t.p() = string::with_s(c"load".as_ptr(), rt::zeroed!(allocator<i8>));
                 t.live()
             });
             V::<Object>::from_op_index(CaptureHelper::assign(t_2.live(), a))
         };
-        let temp = AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::bitcast_tagged_to_word_ptr_for_tag_and_smi_bits(&raw mut (*TestInstance::call(asm)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>, load);
-        let truncate: V<WordWithBits<32>> = {
-            rt::temp!(t, basic_string<i8>);
+        let temp = AssemblerOpInterfaceVariableReducer::bitcast_tagged_to_word_ptr_for_tag_and_smi_bits(
+            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+            load,
+        );
+        let truncate: V<Word32> = {
+            rt::temp!(t, string);
             rt::temp!(t_2, CaptureHelper);
-            let a = AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::truncate_word_ptr_to_word32(
-                &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                    as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
-                ConstOrVWord64::from_v(temp),
+            let a = AssemblerOpInterfaceVariableReducer::truncate_word_ptr_to_word32(
+                rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                ConstOrV::<Word64, usize>::from_v(temp),
             )
             .base;
             TestInstance::capture_helper_for_macro(t_2.p(), asm, {
-                <basic_string<i8>>::construct_with_s(t.p(), c"truncate".as_ptr(), rt::zeroed!(allocator<i8>));
+                *t.p() = string::with_s(c"truncate".as_ptr(), rt::zeroed!(allocator<i8>));
                 t.live()
             });
-            V::<WordWithBits<32>>::from_op_index(CaptureHelper::assign(t_2.live(), a))
+            V::<Word32>::from_op_index(CaptureHelper::assign(t_2.live(), a))
         };
         let other_load: V<Object> = {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             rt::temp!(t_2, CaptureHelper);
-            let a = AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::load_optional_op_index_register_representation(&raw mut (*TestInstance::call(asm)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>, TestInstance::get_parameter::<Object>(asm, 0).base, OptionalOpIndex::new(), LoadOpKind::tagged_base(), MemoryRepresentation::any_tagged(), RegisterRepresentation::tagged(), 0, 0);
+            let a = AssemblerOpInterfaceVariableReducer::load_optional_op_index_register_representation(
+                rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                TestInstance::get_parameter::<Object>(asm, 0).base,
+                OptionalOpIndex::new(),
+                LoadOpKind::tagged_base(),
+                MemoryRepresentation::any_tagged(),
+                RegisterRepresentation::tagged(),
+                0,
+                0,
+            );
             TestInstance::capture_helper_for_macro(t_2.p(), asm, {
-                <basic_string<i8>>::construct_with_s(t.p(), c"other_load".as_ptr(), rt::zeroed!(allocator<i8>));
+                *t.p() = string::with_s(c"other_load".as_ptr(), rt::zeroed!(allocator<i8>));
                 t.live()
             });
             V::<Object>::from_op_index(CaptureHelper::assign(t_2.live(), a))
         };
         let result: V<Object> = {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             rt::temp!(t_2, CaptureHelper);
-            let a = AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::conditional::<Object>(
-                &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                    as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
-                ConstOrVWord32::from_v(truncate),
+            let a = AssemblerOpInterfaceVariableReducer::conditional_object(
+                rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                ConstOrV::<Word32, u32>::from_v(truncate),
                 TestInstance::get_parameter::<Object>(asm, 0),
                 other_load,
                 BranchHint::None,
             )
             .base;
             TestInstance::capture_helper_for_macro(t_2.p(), asm, {
-                <basic_string<i8>>::construct_with_s(t.p(), c"result".as_ptr(), rt::zeroed!(allocator<i8>));
+                *t.p() = string::with_s(c"result".as_ptr(), rt::zeroed!(allocator<i8>));
                 t.live()
             });
             V::<Object>::from_op_index(CaptureHelper::assign(t_2.live(), a))
         };
-        AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::return_(
-            &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
+        AssemblerOpInterfaceVariableReducer::return_(
+            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
             result.base,
         );
     }
@@ -2021,7 +1907,9 @@ impl LateLoadEliminationReducerTestInt32TruncatedLoadNonFoldableReplacingOtherLo
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         LateLoadEliminationReducerTest::construct(this as *mut LateLoadEliminationReducerTest);
-        *(this as *mut *const rt::Table) = &raw const LATE_LOAD_ELIMINATION_REDUCER_TEST_INT32_TRUNCATED_LOAD_NON_FOLDABLE_REPLACING_OTHER_LOAD_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(
+            LATE_LOAD_ELIMINATION_REDUCER_TEST_INT32_TRUNCATED_LOAD_NON_FOLDABLE_REPLACING_OTHER_LOAD_TEST_VTABLE
+        );
         // TruncateInt64ToInt32(
         //    bitcast_tagged_to_word_ptr_for_tag_and_smi_bits(
         //        Load[Tagged]))
@@ -2066,16 +1954,7 @@ pub static LATE_LOAD_ELIMINATION_REDUCER_TEST_INT32_TRUNCATED_LOAD_NON_FOLDABLE_
         },
     },));
 
-impl call_runtime_unittest::Call
-    for LateLoadEliminationReducerTestInt32TruncatedLoadNonFoldableReplacingOtherLoadTestTestBodyClosure
-{
-    #[inline(always)]
-    unsafe fn call(this: *const Self, asm: *mut TestInstance) {
-        LateLoadEliminationReducerTestInt32TruncatedLoadNonFoldableReplacingOtherLoadTestTestBodyClosure::call(
-            this, asm,
-        )
-    }
-}
+rt::forward!(LateLoadEliminationReducerTestInt32TruncatedLoadNonFoldableReplacingOtherLoadTestTestBodyClosure as Call: call(this: *const Self, asm: *mut TestInstance) = Self::call);
 
 /// TruncateInt64ToInt32(
 ///    bitcast_tagged_to_word_ptr_for_tag_and_smi_bits(
@@ -2103,13 +1982,19 @@ impl LateLoadEliminationReducerTestInt32TruncatedLoadFoldableReplacingOtherLoadT
                 }
             )
         );
-        TestInstance::run_late_load_elimination_reducer(test);
+        TestInstance::run_2::<
+            AssemblerLateLoadEliminationReducer,
+            LateLoadEliminationReducer<
+                EmitProjectionReducer<AssemblerOpInterfaceLateLoadEliminationReducerGraphVisitor>,
+            >,
+            (),
+            (),
+        >(test);
         // Load should have been replaced by an int32 load.
-        let load: *const LoadOp = {
-            rt::temp!(t, basic_string<i8>);
-            <basic_string<i8>>::construct_with_s(t.p(), c"load".as_ptr(), rt::zeroed!(allocator<i8>));
-            TestInstance::get_captured_as::<LoadOp, { OperationT::<LoadOp>::OPCODE as u8 }>(test, t.live())
-        };
+        let load = TestInstance::get_captured_as::<LoadOp, { OperationT::<LoadOp>::OPCODE as u8 }>(
+            test,
+            &rt::scoped(string::with_s(c"load".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+        );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             cmp_helper_ne_ptr_mutrtcvoid::<LoadOp>(
@@ -2140,7 +2025,7 @@ impl LateLoadEliminationReducerTestInt32TruncatedLoadFoldableReplacingOtherLoadT
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_7::<MemoryRepresentation>(
+            EqHelper::compare_memory_representation(
                 &raw mut gtest_ar,
                 c"load->loaded_rep".as_ptr(),
                 c"MemoryRepresentation::Int32()".as_ptr(),
@@ -2198,36 +2083,31 @@ impl LateLoadEliminationReducerTestInt32TruncatedLoadFoldableReplacingOtherLoadT
         {
             rt::scoped!(
                 AssertionResultExpectation,
-                gtest_are_ = {
-                    rt::temp!(t, basic_string<i8>);
-                    <basic_string<i8>>::construct_with_s(t.p(), c"truncate".as_ptr(), rt::zeroed!(allocator<i8>));
-                    AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(CapturedOperation::is_empty(
-                            TestInstance::get_capture(test, t.live()),
-                        )),
-                        expected_result: true,
-                    }
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(CapturedOperation::is_empty(
+                        TestInstance::get_capture(
+                            test,
+                            &rt::scoped(string::with_s(c"truncate".as_ptr(), rt::zeroed!(allocator<i8>))).0
+                        )
+                    )),
+                    expected_result: true
                 }
             );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data:
-                                c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc"
-                                    .as_ptr(),
-                            __size: 82,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(
+                            c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc",
+                        ),
                         332,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2246,36 +2126,31 @@ impl LateLoadEliminationReducerTestInt32TruncatedLoadFoldableReplacingOtherLoadT
         {
             rt::scoped!(
                 AssertionResultExpectation,
-                gtest_are_ = {
-                    rt::temp!(t, basic_string<i8>);
-                    <basic_string<i8>>::construct_with_s(t.p(), c"other_truncate".as_ptr(), rt::zeroed!(allocator<i8>));
-                    AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(CapturedOperation::is_empty(
-                            TestInstance::get_capture(test, t.live()),
-                        )),
-                        expected_result: true,
-                    }
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(CapturedOperation::is_empty(
+                        TestInstance::get_capture(
+                            test,
+                            &rt::scoped(string::with_s(c"other_truncate".as_ptr(), rt::zeroed!(allocator<i8>))).0
+                        )
+                    )),
+                    expected_result: true
                 }
             );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data:
-                                c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc"
-                                    .as_ptr(),
-                            __size: 82,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(
+                            c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc",
+                        ),
                         333,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2296,28 +2171,41 @@ impl LateLoadEliminationReducerTestInt32TruncatedLoadFoldableReplacingOtherLoadT
             {
                 rt::scoped!(
                     AssertionResultExpectation,
-                    gtest_are_ = {
-                        rt::temp!(t, basic_string<i8>);
-                        <basic_string<i8>>::construct_with_s(t.p(), c"other_load".as_ptr(), rt::zeroed!(allocator<i8>));
-                        AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(CapturedOperation::is_empty(
-                                TestInstance::get_capture(test, t.live()),
-                            )),
-                            expected_result: true,
-                        }
+                    gtest_are_ = AssertionResultExpectation {
+                        assertion_result: AssertionResult::from_bool(CapturedOperation::is_empty(
+                            TestInstance::get_capture(
+                                test,
+                                &rt::scoped(string::with_s(c"other_load".as_ptr(), rt::zeroed!(allocator<i8>))).0
+                            )
+                        )),
+                        expected_result: true
                     }
                 );
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
-                        AssertHelper::construct_string_view(t_3.p(), TestPartResultType::FatalFailure, basic_string_view::<i8, CharTraitsI8> { __data: c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(), __size: 82, _of: std::marker::PhantomData }, 337, <basic_string<i8>>::to_string_view({
-                            get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"test.GetCapture(\"other_load\").IsEmpty()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
-                            t_2.live()
-                        }));
+                        AssertHelper::construct_string_view(
+                            t_3.p(),
+                            TestPartResultType::FatalFailure,
+                            string_view::of(
+                                c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc",
+                            ),
+                            337,
+                            string::to_string_view({
+                                get_bool_assertion_failure_message(
+                                    t_2.p(),
+                                    &raw const gtest_are_.assertion_result,
+                                    c"test.GetCapture(\"other_load\").IsEmpty()".as_ptr(),
+                                    c"false".as_ptr(),
+                                    c"true".as_ptr(),
+                                );
+                                t_2.live()
+                            }),
+                        );
                         AssertHelper::assign(t_3.live(), a);
                     }
                     return;
@@ -2325,11 +2213,10 @@ impl LateLoadEliminationReducerTestInt32TruncatedLoadFoldableReplacingOtherLoadT
             }
         }
         // The select uses the load as condition and the second input directly.
-        let result: *const SelectOp = {
-            rt::temp!(t, basic_string<i8>);
-            <basic_string<i8>>::construct_with_s(t.p(), c"result".as_ptr(), rt::zeroed!(allocator<i8>));
-            TestInstance::get_captured_as::<SelectOp, { OperationT::<SelectOp>::OPCODE as u8 }>(test, t.live())
-        };
+        let result = TestInstance::get_captured_as::<SelectOp, { OperationT::<SelectOp>::OPCODE as u8 }>(
+            test,
+            &rt::scoped(string::with_s(c"result".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+        );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             cmp_helper_ne_ptr_mutrtcvoid::<SelectOp>(
@@ -2423,59 +2310,7 @@ pub static LATE_LOAD_ELIMINATION_REDUCER_TEST_INT32_TRUNCATED_LOAD_FOLDABLE_REPL
 pub unsafe fn start_late_load_elimination_reducer_test_int32_truncated_load_foldable_replacing_other_load_test_test_info()
  {
     *LATE_LOAD_ELIMINATION_REDUCER_TEST_INT32_TRUNCATED_LOAD_FOLDABLE_REPLACING_OTHER_LOAD_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrLateLoadEliminationReducerTestInt32TruncatedLoadFoldableReplacingOtherLoadTest);
-        <basic_string<i8>>::construct_with_s(
-            t.p(),
-            c"LateLoadEliminationReducerTest".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
-        make_and_register_test_info(
-            t.live(),
-            c"Int32TruncatedLoad_Foldable_ReplacingOtherLoad".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc"
-                                .as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    304,
-                );
-                t_2.live()
-            },
-            get_type_id_late_load_elimination_reducer_test(),
-            SuiteApiResolver::<LateLoadEliminationReducerTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(),
-                304,
-            ),
-            SuiteApiResolver::<LateLoadEliminationReducerTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(),
-                304,
-            ),
-            UniquePtrLateLoadEliminationReducerTestInt32TruncatedLoadFoldableReplacingOtherLoadTest::release({
-                *t_4.p() = make_unique::<
-                    TestFactoryImplVtable<
-                        LateLoadEliminationReducerTestInt32TruncatedLoadFoldableReplacingOtherLoadTest,
-                    >,
-                >(
-                    TestFactoryImplVtable::<
-                        LateLoadEliminationReducerTestInt32TruncatedLoadFoldableReplacingOtherLoadTest,
-                    >::new_late_load_elimination_reducer_test_int32_truncated_load_foldable_replacing_other_load_test(
-                    ),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"LateLoadEliminationReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Int32TruncatedLoad_Foldable_ReplacingOtherLoad".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 304)).0, get_type_id_late_load_elimination_reducer_test(), SuiteApiResolver::<LateLoadEliminationReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(), 304), SuiteApiResolver::<LateLoadEliminationReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(), 304), UniquePtrLateLoadEliminationReducerTestInt32TruncatedLoadFoldableReplacingOtherLoadTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<LateLoadEliminationReducerTestInt32TruncatedLoadFoldableReplacingOtherLoadTest>, UniquePtrLateLoadEliminationReducerTestInt32TruncatedLoadFoldableReplacingOtherLoadTest>(TestFactoryImpl::<LateLoadEliminationReducerTestInt32TruncatedLoadFoldableReplacingOtherLoadTest>::new_late_load_elimination_reducer_test_int32_truncated_load_foldable_replacing_other_load_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2489,67 +2324,87 @@ impl LateLoadEliminationReducerTestInt32TruncatedLoadFoldableReplacingOtherLoadT
     #[inline]
     pub unsafe fn call(this: *const Self, asm: *mut TestInstance) {
         let load: V<Object> = {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             rt::temp!(t_2, CaptureHelper);
-            let a = AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::load_optional_op_index_register_representation(&raw mut (*TestInstance::call(asm)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>, TestInstance::get_parameter::<Object>(asm, 0).base, OptionalOpIndex::new(), LoadOpKind::tagged_base(), MemoryRepresentation::any_tagged(), RegisterRepresentation::tagged(), 0, 0);
+            let a = AssemblerOpInterfaceVariableReducer::load_optional_op_index_register_representation(
+                rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                TestInstance::get_parameter::<Object>(asm, 0).base,
+                OptionalOpIndex::new(),
+                LoadOpKind::tagged_base(),
+                MemoryRepresentation::any_tagged(),
+                RegisterRepresentation::tagged(),
+                0,
+                0,
+            );
             TestInstance::capture_helper_for_macro(t_2.p(), asm, {
-                <basic_string<i8>>::construct_with_s(t.p(), c"load".as_ptr(), rt::zeroed!(allocator<i8>));
+                *t.p() = string::with_s(c"load".as_ptr(), rt::zeroed!(allocator<i8>));
                 t.live()
             });
             V::<Object>::from_op_index(CaptureHelper::assign(t_2.live(), a))
         };
-        let temp = AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::bitcast_tagged_to_word_ptr_for_tag_and_smi_bits(&raw mut (*TestInstance::call(asm)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>, load);
-        let truncate: V<WordWithBits<32>> = {
-            rt::temp!(t, basic_string<i8>);
+        let temp = AssemblerOpInterfaceVariableReducer::bitcast_tagged_to_word_ptr_for_tag_and_smi_bits(
+            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+            load,
+        );
+        let truncate: V<Word32> = {
+            rt::temp!(t, string);
             rt::temp!(t_2, CaptureHelper);
-            let a = AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::truncate_word_ptr_to_word32(
-                &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                    as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
-                ConstOrVWord64::from_v(temp),
+            let a = AssemblerOpInterfaceVariableReducer::truncate_word_ptr_to_word32(
+                rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                ConstOrV::<Word64, usize>::from_v(temp),
             )
             .base;
             TestInstance::capture_helper_for_macro(t_2.p(), asm, {
-                <basic_string<i8>>::construct_with_s(t.p(), c"truncate".as_ptr(), rt::zeroed!(allocator<i8>));
+                *t.p() = string::with_s(c"truncate".as_ptr(), rt::zeroed!(allocator<i8>));
                 t.live()
             });
-            V::<WordWithBits<32>>::from_op_index(CaptureHelper::assign(t_2.live(), a))
+            V::<Word32>::from_op_index(CaptureHelper::assign(t_2.live(), a))
         };
         let other_load: V<Object> = {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             rt::temp!(t_2, CaptureHelper);
-            let a = AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::load_optional_op_index_register_representation(&raw mut (*TestInstance::call(asm)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>, TestInstance::get_parameter::<Object>(asm, 0).base, OptionalOpIndex::new(), LoadOpKind::tagged_base(), MemoryRepresentation::any_tagged(), RegisterRepresentation::tagged(), 0, 0);
+            let a = AssemblerOpInterfaceVariableReducer::load_optional_op_index_register_representation(
+                rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                TestInstance::get_parameter::<Object>(asm, 0).base,
+                OptionalOpIndex::new(),
+                LoadOpKind::tagged_base(),
+                MemoryRepresentation::any_tagged(),
+                RegisterRepresentation::tagged(),
+                0,
+                0,
+            );
             TestInstance::capture_helper_for_macro(t_2.p(), asm, {
-                <basic_string<i8>>::construct_with_s(t.p(), c"other_load".as_ptr(), rt::zeroed!(allocator<i8>));
+                *t.p() = string::with_s(c"other_load".as_ptr(), rt::zeroed!(allocator<i8>));
                 t.live()
             });
             V::<Object>::from_op_index(CaptureHelper::assign(t_2.live(), a))
         };
-        let other_temp = AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::bitcast_tagged_to_word_ptr_for_tag_and_smi_bits(&raw mut (*TestInstance::call(asm)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>, other_load);
-        let other_truncate: V<WordWithBits<32>> = {
-            rt::temp!(t, basic_string<i8>);
+        let other_temp = AssemblerOpInterfaceVariableReducer::bitcast_tagged_to_word_ptr_for_tag_and_smi_bits(
+            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+            other_load,
+        );
+        let other_truncate: V<Word32> = {
+            rt::temp!(t, string);
             rt::temp!(t_2, CaptureHelper);
-            let a = AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::truncate_word_ptr_to_word32(
-                &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                    as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
-                ConstOrVWord64::from_v(other_temp),
+            let a = AssemblerOpInterfaceVariableReducer::truncate_word_ptr_to_word32(
+                rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                ConstOrV::<Word64, usize>::from_v(other_temp),
             )
             .base;
             TestInstance::capture_helper_for_macro(t_2.p(), asm, {
-                <basic_string<i8>>::construct_with_s(t.p(), c"other_truncate".as_ptr(), rt::zeroed!(allocator<i8>));
+                *t.p() = string::with_s(c"other_truncate".as_ptr(), rt::zeroed!(allocator<i8>));
                 t.live()
             });
-            V::<WordWithBits<32>>::from_op_index(CaptureHelper::assign(t_2.live(), a))
+            V::<Word32>::from_op_index(CaptureHelper::assign(t_2.live(), a))
         };
-        let result: V<WordWithBits<32>> = {
-            rt::temp!(t, basic_string<i8>);
+        let result: V<Word32> = {
+            rt::temp!(t, string);
             rt::temp!(t_2, CaptureHelper);
-            let a = AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::conditional_word32(
-                &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                    as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
-                ConstOrVWord32::from_v(truncate),
-                AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::word32_constant_i32(
-                    &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                        as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
+            let a = AssemblerOpInterfaceVariableReducer::conditional_word32(
+                rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                ConstOrV::<Word32, u32>::from_v(truncate),
+                AssemblerOpInterfaceVariableReducer::word32_constant_i32(
+                    rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
                     42,
                 ),
                 other_truncate,
@@ -2557,18 +2412,16 @@ impl LateLoadEliminationReducerTestInt32TruncatedLoadFoldableReplacingOtherLoadT
             )
             .base;
             TestInstance::capture_helper_for_macro(t_2.p(), asm, {
-                <basic_string<i8>>::construct_with_s(t.p(), c"result".as_ptr(), rt::zeroed!(allocator<i8>));
+                *t.p() = string::with_s(c"result".as_ptr(), rt::zeroed!(allocator<i8>));
                 t.live()
             });
-            V::<WordWithBits<32>>::from_op_index(CaptureHelper::assign(t_2.live(), a))
+            V::<Word32>::from_op_index(CaptureHelper::assign(t_2.live(), a))
         };
-        AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::return_(
-            &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
-            AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::tag_smi_word32(
-                &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                    as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
-                ConstOrVWord32::from_v(result),
+        AssemblerOpInterfaceVariableReducer::return_(
+            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+            AssemblerOpInterfaceVariableReducer::tag_smi::<(), (), (), (), (), ()>(
+                rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                ConstOrV::<Word32, u32>::from_v(result),
             )
             .base,
         );
@@ -2579,11 +2432,9 @@ impl LateLoadEliminationReducerTestInt32TruncatedLoadFoldableReplacingOtherLoadT
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         LateLoadEliminationReducerTest::construct(this as *mut LateLoadEliminationReducerTest);
-        *(this as *mut *const rt::Table) =
-            &raw const LATE_LOAD_ELIMINATION_REDUCER_TEST_INT32_TRUNCATED_LOAD_FOLDABLE_REPLACING_OTHER_LOAD_TEST_VTABLE
-                .0
-                .0
-                .slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(
+            LATE_LOAD_ELIMINATION_REDUCER_TEST_INT32_TRUNCATED_LOAD_FOLDABLE_REPLACING_OTHER_LOAD_TEST_VTABLE
+        );
         // TruncateInt64ToInt32(
         //    bitcast_tagged_to_word_ptr_for_tag_and_smi_bits(
         //        Load[Tagged]))
@@ -2629,14 +2480,7 @@ pub static LATE_LOAD_ELIMINATION_REDUCER_TEST_INT32_TRUNCATED_LOAD_FOLDABLE_REPL
         },
     },));
 
-impl call_runtime_unittest::Call
-    for LateLoadEliminationReducerTestInt32TruncatedLoadFoldableReplacingOtherLoadTestTestBodyClosure
-{
-    #[inline(always)]
-    unsafe fn call(this: *const Self, asm: *mut TestInstance) {
-        LateLoadEliminationReducerTestInt32TruncatedLoadFoldableReplacingOtherLoadTestTestBodyClosure::call(this, asm)
-    }
-}
+rt::forward!(LateLoadEliminationReducerTestInt32TruncatedLoadFoldableReplacingOtherLoadTestTestBodyClosure as Call: call(this: *const Self, asm: *mut TestInstance) = Self::call);
 
 /// TruncateInt64ToInt32(
 ///    bitcast_tagged_to_word_ptr_for_tag_and_smi_bits(
@@ -2663,13 +2507,19 @@ impl LateLoadEliminationReducerTestInt32TruncatedLoadNonFoldableReplacedByOtherL
                 }
             )
         );
-        TestInstance::run_late_load_elimination_reducer(test);
+        TestInstance::run_2::<
+            AssemblerLateLoadEliminationReducer,
+            LateLoadEliminationReducer<
+                EmitProjectionReducer<AssemblerOpInterfaceLateLoadEliminationReducerGraphVisitor>,
+            >,
+            (),
+            (),
+        >(test);
         // The other load should still be tagged.
-        let other_load: *const LoadOp = {
-            rt::temp!(t, basic_string<i8>);
-            <basic_string<i8>>::construct_with_s(t.p(), c"other_load".as_ptr(), rt::zeroed!(allocator<i8>));
-            TestInstance::get_captured_as::<LoadOp, { OperationT::<LoadOp>::OPCODE as u8 }>(test, t.live())
-        };
+        let other_load = TestInstance::get_captured_as::<LoadOp, { OperationT::<LoadOp>::OPCODE as u8 }>(
+            test,
+            &rt::scoped(string::with_s(c"other_load".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+        );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             cmp_helper_ne_ptr_mutrtcvoid::<LoadOp>(
@@ -2700,7 +2550,7 @@ impl LateLoadEliminationReducerTestInt32TruncatedLoadNonFoldableReplacedByOtherL
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_7::<MemoryRepresentation>(
+            EqHelper::compare_memory_representation(
                 &raw mut gtest_ar,
                 c"other_load->loaded_rep".as_ptr(),
                 c"MemoryRepresentation::AnyTagged()".as_ptr(),
@@ -2755,11 +2605,10 @@ impl LateLoadEliminationReducerTestInt32TruncatedLoadNonFoldableReplacedByOtherL
             }
         }
         // The truncation chain should still be present.
-        let truncate: *const ChangeOp = {
-            rt::temp!(t, basic_string<i8>);
-            <basic_string<i8>>::construct_with_s(t.p(), c"truncate".as_ptr(), rt::zeroed!(allocator<i8>));
-            TestInstance::get_captured_as::<ChangeOp, { OperationT::<ChangeOp>::OPCODE as u8 }>(test, t.live())
-        };
+        let truncate = TestInstance::get_captured_as::<ChangeOp, { OperationT::<ChangeOp>::OPCODE as u8 }>(
+            test,
+            &rt::scoped(string::with_s(c"truncate".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+        );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             cmp_helper_ne_ptr_mutrtcvoid::<ChangeOp>(
@@ -2789,9 +2638,9 @@ impl LateLoadEliminationReducerTestInt32TruncatedLoadNonFoldableReplacedByOtherL
             }
         }
         // ... but the input is now the other load.
-        let bitcast = Operation::cast::<TaggedBitcastOp>(Graph::get_mut(
+        let bitcast = Operation::cast_mut::<TaggedBitcastOp>(Graph::get_mut(
             TestInstance::graph(test),
-            ChangeOp::input::<UntaggedUnion<UntaggedUnionWord32, UntaggedUnionFloat32>>(truncate).base,
+            ChangeOp::input::<Untagged>(truncate).base,
         )) as *const TaggedBitcastOp;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -2826,28 +2675,41 @@ impl LateLoadEliminationReducerTestInt32TruncatedLoadNonFoldableReplacedByOtherL
             {
                 rt::scoped!(
                     AssertionResultExpectation,
-                    gtest_are_ = {
-                        rt::temp!(t, basic_string<i8>);
-                        <basic_string<i8>>::construct_with_s(t.p(), c"load".as_ptr(), rt::zeroed!(allocator<i8>));
-                        AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(CapturedOperation::is_empty(
-                                TestInstance::get_capture(test, t.live()),
-                            )),
-                            expected_result: true,
-                        }
+                    gtest_are_ = AssertionResultExpectation {
+                        assertion_result: AssertionResult::from_bool(CapturedOperation::is_empty(
+                            TestInstance::get_capture(
+                                test,
+                                &rt::scoped(string::with_s(c"load".as_ptr(), rt::zeroed!(allocator<i8>))).0
+                            )
+                        )),
+                        expected_result: true
                     }
                 );
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
-                        AssertHelper::construct_string_view(t_3.p(), TestPartResultType::FatalFailure, basic_string_view::<i8, CharTraitsI8> { __data: c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(), __size: 82, _of: std::marker::PhantomData }, 391, <basic_string<i8>>::to_string_view({
-                            get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"test.GetCapture(\"load\").IsEmpty()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
-                            t_2.live()
-                        }));
+                        AssertHelper::construct_string_view(
+                            t_3.p(),
+                            TestPartResultType::FatalFailure,
+                            string_view::of(
+                                c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc",
+                            ),
+                            391,
+                            string::to_string_view({
+                                get_bool_assertion_failure_message(
+                                    t_2.p(),
+                                    &raw const gtest_are_.assertion_result,
+                                    c"test.GetCapture(\"load\").IsEmpty()".as_ptr(),
+                                    c"false".as_ptr(),
+                                    c"true".as_ptr(),
+                                );
+                                t_2.live()
+                            }),
+                        );
                         AssertHelper::assign(t_3.live(), a);
                     }
                     return;
@@ -2855,11 +2717,10 @@ impl LateLoadEliminationReducerTestInt32TruncatedLoadNonFoldableReplacedByOtherL
             }
         }
         // The select's input is unchanged.
-        let result: *const SelectOp = {
-            rt::temp!(t, basic_string<i8>);
-            <basic_string<i8>>::construct_with_s(t.p(), c"result".as_ptr(), rt::zeroed!(allocator<i8>));
-            TestInstance::get_captured_as::<SelectOp, { OperationT::<SelectOp>::OPCODE as u8 }>(test, t.live())
-        };
+        let result = TestInstance::get_captured_as::<SelectOp, { OperationT::<SelectOp>::OPCODE as u8 }>(
+            test,
+            &rt::scoped(string::with_s(c"result".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+        );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             cmp_helper_ne_ptr_mutrtcvoid::<SelectOp>(
@@ -2953,50 +2814,7 @@ pub unsafe fn start_late_load_elimination_reducer_test_int32_truncated_load_non_
  {
     *LATE_LOAD_ELIMINATION_REDUCER_TEST_INT32_TRUNCATED_LOAD_NON_FOLDABLE_REPLACED_BY_OTHER_LOAD_TEST_TEST_INFO
         .start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrLateLoadEliminationReducerTestInt32TruncatedLoadNonFoldableReplacedByOtherLoadTest);
-        <basic_string<i8>>::construct_with_s(
-            t.p(),
-            c"LateLoadEliminationReducerTest".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
-        make_and_register_test_info(
-            t.live(),
-            c"Int32TruncatedLoad_NonFoldable_ReplacedByOtherLoad".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc"
-                                .as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    356,
-                );
-                t_2.live()
-            },
-            get_type_id_late_load_elimination_reducer_test(),
-            SuiteApiResolver::<LateLoadEliminationReducerTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(),
-                356,
-            ),
-            SuiteApiResolver::<LateLoadEliminationReducerTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(),
-                356,
-            ),
-            UniquePtrLateLoadEliminationReducerTestInt32TruncatedLoadNonFoldableReplacedByOtherLoadTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<LateLoadEliminationReducerTestInt32TruncatedLoadNonFoldableReplacedByOtherLoadTest>>(TestFactoryImplVtable::<LateLoadEliminationReducerTestInt32TruncatedLoadNonFoldableReplacedByOtherLoadTest>::new_late_load_elimination_reducer_test_int32_truncated_load_non_foldable_replaced_by_other_load_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"LateLoadEliminationReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Int32TruncatedLoad_NonFoldable_ReplacedByOtherLoad".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 356)).0, get_type_id_late_load_elimination_reducer_test(), SuiteApiResolver::<LateLoadEliminationReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(), 356), SuiteApiResolver::<LateLoadEliminationReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(), 356), UniquePtrLateLoadEliminationReducerTestInt32TruncatedLoadNonFoldableReplacedByOtherLoadTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<LateLoadEliminationReducerTestInt32TruncatedLoadNonFoldableReplacedByOtherLoadTest>, UniquePtrLateLoadEliminationReducerTestInt32TruncatedLoadNonFoldableReplacedByOtherLoadTest>(TestFactoryImpl::<LateLoadEliminationReducerTestInt32TruncatedLoadNonFoldableReplacedByOtherLoadTest>::new_late_load_elimination_reducer_test_int32_truncated_load_non_foldable_replaced_by_other_load_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3010,62 +2828,80 @@ impl LateLoadEliminationReducerTestInt32TruncatedLoadNonFoldableReplacedByOtherL
     #[inline]
     pub unsafe fn call(this: *const Self, asm: *mut TestInstance) {
         let other_load: V<Object> = {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             rt::temp!(t_2, CaptureHelper);
-            let a = AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::load_optional_op_index_register_representation(&raw mut (*TestInstance::call(asm)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>, TestInstance::get_parameter::<Object>(asm, 0).base, OptionalOpIndex::new(), LoadOpKind::tagged_base(), MemoryRepresentation::any_tagged(), RegisterRepresentation::tagged(), 0, 0);
+            let a = AssemblerOpInterfaceVariableReducer::load_optional_op_index_register_representation(
+                rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                TestInstance::get_parameter::<Object>(asm, 0).base,
+                OptionalOpIndex::new(),
+                LoadOpKind::tagged_base(),
+                MemoryRepresentation::any_tagged(),
+                RegisterRepresentation::tagged(),
+                0,
+                0,
+            );
             TestInstance::capture_helper_for_macro(t_2.p(), asm, {
-                <basic_string<i8>>::construct_with_s(t.p(), c"other_load".as_ptr(), rt::zeroed!(allocator<i8>));
+                *t.p() = string::with_s(c"other_load".as_ptr(), rt::zeroed!(allocator<i8>));
                 t.live()
             });
             V::<Object>::from_op_index(CaptureHelper::assign(t_2.live(), a))
         };
         let load: V<Object> = {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             rt::temp!(t_2, CaptureHelper);
-            let a = AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::load_optional_op_index_register_representation(&raw mut (*TestInstance::call(asm)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>, TestInstance::get_parameter::<Object>(asm, 0).base, OptionalOpIndex::new(), LoadOpKind::tagged_base(), MemoryRepresentation::any_tagged(), RegisterRepresentation::tagged(), 0, 0);
+            let a = AssemblerOpInterfaceVariableReducer::load_optional_op_index_register_representation(
+                rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                TestInstance::get_parameter::<Object>(asm, 0).base,
+                OptionalOpIndex::new(),
+                LoadOpKind::tagged_base(),
+                MemoryRepresentation::any_tagged(),
+                RegisterRepresentation::tagged(),
+                0,
+                0,
+            );
             TestInstance::capture_helper_for_macro(t_2.p(), asm, {
-                <basic_string<i8>>::construct_with_s(t.p(), c"load".as_ptr(), rt::zeroed!(allocator<i8>));
+                *t.p() = string::with_s(c"load".as_ptr(), rt::zeroed!(allocator<i8>));
                 t.live()
             });
             V::<Object>::from_op_index(CaptureHelper::assign(t_2.live(), a))
         };
-        let temp = AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::bitcast_tagged_to_word_ptr_for_tag_and_smi_bits(&raw mut (*TestInstance::call(asm)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>, load);
-        let truncate: V<WordWithBits<32>> = {
-            rt::temp!(t, basic_string<i8>);
+        let temp = AssemblerOpInterfaceVariableReducer::bitcast_tagged_to_word_ptr_for_tag_and_smi_bits(
+            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+            load,
+        );
+        let truncate: V<Word32> = {
+            rt::temp!(t, string);
             rt::temp!(t_2, CaptureHelper);
-            let a = AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::truncate_word_ptr_to_word32(
-                &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                    as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
-                ConstOrVWord64::from_v(temp),
+            let a = AssemblerOpInterfaceVariableReducer::truncate_word_ptr_to_word32(
+                rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                ConstOrV::<Word64, usize>::from_v(temp),
             )
             .base;
             TestInstance::capture_helper_for_macro(t_2.p(), asm, {
-                <basic_string<i8>>::construct_with_s(t.p(), c"truncate".as_ptr(), rt::zeroed!(allocator<i8>));
+                *t.p() = string::with_s(c"truncate".as_ptr(), rt::zeroed!(allocator<i8>));
                 t.live()
             });
-            V::<WordWithBits<32>>::from_op_index(CaptureHelper::assign(t_2.live(), a))
+            V::<Word32>::from_op_index(CaptureHelper::assign(t_2.live(), a))
         };
         let result: V<Object> = {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             rt::temp!(t_2, CaptureHelper);
-            let a = AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::conditional::<Object>(
-                &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                    as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
-                ConstOrVWord32::from_v(truncate),
+            let a = AssemblerOpInterfaceVariableReducer::conditional_object(
+                rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                ConstOrV::<Word32, u32>::from_v(truncate),
                 TestInstance::get_parameter::<Object>(asm, 0),
                 other_load,
                 BranchHint::None,
             )
             .base;
             TestInstance::capture_helper_for_macro(t_2.p(), asm, {
-                <basic_string<i8>>::construct_with_s(t.p(), c"result".as_ptr(), rt::zeroed!(allocator<i8>));
+                *t.p() = string::with_s(c"result".as_ptr(), rt::zeroed!(allocator<i8>));
                 t.live()
             });
             V::<Object>::from_op_index(CaptureHelper::assign(t_2.live(), a))
         };
-        AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::return_(
-            &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
+        AssemblerOpInterfaceVariableReducer::return_(
+            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
             result.base,
         );
     }
@@ -3075,7 +2911,9 @@ impl LateLoadEliminationReducerTestInt32TruncatedLoadNonFoldableReplacedByOtherL
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         LateLoadEliminationReducerTest::construct(this as *mut LateLoadEliminationReducerTest);
-        *(this as *mut *const rt::Table) = &raw const LATE_LOAD_ELIMINATION_REDUCER_TEST_INT32_TRUNCATED_LOAD_NON_FOLDABLE_REPLACED_BY_OTHER_LOAD_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(
+            LATE_LOAD_ELIMINATION_REDUCER_TEST_INT32_TRUNCATED_LOAD_NON_FOLDABLE_REPLACED_BY_OTHER_LOAD_TEST_VTABLE
+        );
         // TruncateInt64ToInt32(
         //    bitcast_tagged_to_word_ptr_for_tag_and_smi_bits(
         //        Load[Tagged]))
@@ -3120,16 +2958,7 @@ pub static LATE_LOAD_ELIMINATION_REDUCER_TEST_INT32_TRUNCATED_LOAD_NON_FOLDABLE_
         },
     },));
 
-impl call_runtime_unittest::Call
-    for LateLoadEliminationReducerTestInt32TruncatedLoadNonFoldableReplacedByOtherLoadTestTestBodyClosure
-{
-    #[inline(always)]
-    unsafe fn call(this: *const Self, asm: *mut TestInstance) {
-        LateLoadEliminationReducerTestInt32TruncatedLoadNonFoldableReplacedByOtherLoadTestTestBodyClosure::call(
-            this, asm,
-        )
-    }
-}
+rt::forward!(LateLoadEliminationReducerTestInt32TruncatedLoadNonFoldableReplacedByOtherLoadTestTestBodyClosure as Call: call(this: *const Self, asm: *mut TestInstance) = Self::call);
 
 /// TruncateInt64ToInt32(
 ///    bitcast_tagged_to_word_ptr_for_tag_and_smi_bits(
@@ -3156,13 +2985,19 @@ impl LateLoadEliminationReducerTestInt32TruncatedLoadFoldableReplacedByOtherLoad
                 }
             )
         );
-        TestInstance::run_late_load_elimination_reducer(test);
+        TestInstance::run_2::<
+            AssemblerLateLoadEliminationReducer,
+            LateLoadEliminationReducer<
+                EmitProjectionReducer<AssemblerOpInterfaceLateLoadEliminationReducerGraphVisitor>,
+            >,
+            (),
+            (),
+        >(test);
         // The other load should be replaced by an int32 load.
-        let other_load: *const LoadOp = {
-            rt::temp!(t, basic_string<i8>);
-            <basic_string<i8>>::construct_with_s(t.p(), c"other_load".as_ptr(), rt::zeroed!(allocator<i8>));
-            TestInstance::get_captured_as::<LoadOp, { OperationT::<LoadOp>::OPCODE as u8 }>(test, t.live())
-        };
+        let other_load = TestInstance::get_captured_as::<LoadOp, { OperationT::<LoadOp>::OPCODE as u8 }>(
+            test,
+            &rt::scoped(string::with_s(c"other_load".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+        );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             cmp_helper_ne_ptr_mutrtcvoid::<LoadOp>(
@@ -3193,7 +3028,7 @@ impl LateLoadEliminationReducerTestInt32TruncatedLoadFoldableReplacedByOtherLoad
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_7::<MemoryRepresentation>(
+            EqHelper::compare_memory_representation(
                 &raw mut gtest_ar,
                 c"other_load->loaded_rep".as_ptr(),
                 c"MemoryRepresentation::Int32()".as_ptr(),
@@ -3251,36 +3086,31 @@ impl LateLoadEliminationReducerTestInt32TruncatedLoadFoldableReplacedByOtherLoad
         {
             rt::scoped!(
                 AssertionResultExpectation,
-                gtest_are_ = {
-                    rt::temp!(t, basic_string<i8>);
-                    <basic_string<i8>>::construct_with_s(t.p(), c"truncate".as_ptr(), rt::zeroed!(allocator<i8>));
-                    AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(CapturedOperation::is_empty(
-                            TestInstance::get_capture(test, t.live()),
-                        )),
-                        expected_result: true,
-                    }
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(CapturedOperation::is_empty(
+                        TestInstance::get_capture(
+                            test,
+                            &rt::scoped(string::with_s(c"truncate".as_ptr(), rt::zeroed!(allocator<i8>))).0
+                        )
+                    )),
+                    expected_result: true
                 }
             );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data:
-                                c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc"
-                                    .as_ptr(),
-                            __size: 82,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(
+                            c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc",
+                        ),
                         439,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3299,36 +3129,31 @@ impl LateLoadEliminationReducerTestInt32TruncatedLoadFoldableReplacedByOtherLoad
         {
             rt::scoped!(
                 AssertionResultExpectation,
-                gtest_are_ = {
-                    rt::temp!(t, basic_string<i8>);
-                    <basic_string<i8>>::construct_with_s(t.p(), c"other_truncate".as_ptr(), rt::zeroed!(allocator<i8>));
-                    AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(CapturedOperation::is_empty(
-                            TestInstance::get_capture(test, t.live()),
-                        )),
-                        expected_result: true,
-                    }
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(CapturedOperation::is_empty(
+                        TestInstance::get_capture(
+                            test,
+                            &rt::scoped(string::with_s(c"other_truncate".as_ptr(), rt::zeroed!(allocator<i8>))).0
+                        )
+                    )),
+                    expected_result: true
                 }
             );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data:
-                                c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc"
-                                    .as_ptr(),
-                            __size: 82,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(
+                            c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc",
+                        ),
                         440,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3349,28 +3174,41 @@ impl LateLoadEliminationReducerTestInt32TruncatedLoadFoldableReplacedByOtherLoad
             {
                 rt::scoped!(
                     AssertionResultExpectation,
-                    gtest_are_ = {
-                        rt::temp!(t, basic_string<i8>);
-                        <basic_string<i8>>::construct_with_s(t.p(), c"load".as_ptr(), rt::zeroed!(allocator<i8>));
-                        AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(CapturedOperation::is_empty(
-                                TestInstance::get_capture(test, t.live()),
-                            )),
-                            expected_result: true,
-                        }
+                    gtest_are_ = AssertionResultExpectation {
+                        assertion_result: AssertionResult::from_bool(CapturedOperation::is_empty(
+                            TestInstance::get_capture(
+                                test,
+                                &rt::scoped(string::with_s(c"load".as_ptr(), rt::zeroed!(allocator<i8>))).0
+                            )
+                        )),
+                        expected_result: true
                     }
                 );
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
-                        AssertHelper::construct_string_view(t_3.p(), TestPartResultType::FatalFailure, basic_string_view::<i8, CharTraitsI8> { __data: c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(), __size: 82, _of: std::marker::PhantomData }, 444, <basic_string<i8>>::to_string_view({
-                            get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"test.GetCapture(\"load\").IsEmpty()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
-                            t_2.live()
-                        }));
+                        AssertHelper::construct_string_view(
+                            t_3.p(),
+                            TestPartResultType::FatalFailure,
+                            string_view::of(
+                                c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc",
+                            ),
+                            444,
+                            string::to_string_view({
+                                get_bool_assertion_failure_message(
+                                    t_2.p(),
+                                    &raw const gtest_are_.assertion_result,
+                                    c"test.GetCapture(\"load\").IsEmpty()".as_ptr(),
+                                    c"false".as_ptr(),
+                                    c"true".as_ptr(),
+                                );
+                                t_2.live()
+                            }),
+                        );
                         AssertHelper::assign(t_3.live(), a);
                     }
                     return;
@@ -3378,11 +3216,10 @@ impl LateLoadEliminationReducerTestInt32TruncatedLoadFoldableReplacedByOtherLoad
             }
         }
         // The select uses the other load as condition and the second input directly.
-        let result: *const SelectOp = {
-            rt::temp!(t, basic_string<i8>);
-            <basic_string<i8>>::construct_with_s(t.p(), c"result".as_ptr(), rt::zeroed!(allocator<i8>));
-            TestInstance::get_captured_as::<SelectOp, { OperationT::<SelectOp>::OPCODE as u8 }>(test, t.live())
-        };
+        let result = TestInstance::get_captured_as::<SelectOp, { OperationT::<SelectOp>::OPCODE as u8 }>(
+            test,
+            &rt::scoped(string::with_s(c"result".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+        );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             cmp_helper_ne_ptr_mutrtcvoid::<SelectOp>(
@@ -3476,59 +3313,7 @@ pub static LATE_LOAD_ELIMINATION_REDUCER_TEST_INT32_TRUNCATED_LOAD_FOLDABLE_REPL
 pub unsafe fn start_late_load_elimination_reducer_test_int32_truncated_load_foldable_replaced_by_other_load_test_test_info()
  {
     *LATE_LOAD_ELIMINATION_REDUCER_TEST_INT32_TRUNCATED_LOAD_FOLDABLE_REPLACED_BY_OTHER_LOAD_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrLateLoadEliminationReducerTestInt32TruncatedLoadFoldableReplacedByOtherLoadTest);
-        <basic_string<i8>>::construct_with_s(
-            t.p(),
-            c"LateLoadEliminationReducerTest".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
-        make_and_register_test_info(
-            t.live(),
-            c"Int32TruncatedLoad_Foldable_ReplacedByOtherLoad".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc"
-                                .as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    410,
-                );
-                t_2.live()
-            },
-            get_type_id_late_load_elimination_reducer_test(),
-            SuiteApiResolver::<LateLoadEliminationReducerTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(),
-                410,
-            ),
-            SuiteApiResolver::<LateLoadEliminationReducerTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(),
-                410,
-            ),
-            UniquePtrLateLoadEliminationReducerTestInt32TruncatedLoadFoldableReplacedByOtherLoadTest::release({
-                *t_4.p() = make_unique::<
-                    TestFactoryImplVtable<
-                        LateLoadEliminationReducerTestInt32TruncatedLoadFoldableReplacedByOtherLoadTest,
-                    >,
-                >(
-                    TestFactoryImplVtable::<
-                        LateLoadEliminationReducerTestInt32TruncatedLoadFoldableReplacedByOtherLoadTest,
-                    >::new_late_load_elimination_reducer_test_int32_truncated_load_foldable_replaced_by_other_load_test(
-                    ),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"LateLoadEliminationReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Int32TruncatedLoad_Foldable_ReplacedByOtherLoad".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 410)).0, get_type_id_late_load_elimination_reducer_test(), SuiteApiResolver::<LateLoadEliminationReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(), 410), SuiteApiResolver::<LateLoadEliminationReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(), 410), UniquePtrLateLoadEliminationReducerTestInt32TruncatedLoadFoldableReplacedByOtherLoadTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<LateLoadEliminationReducerTestInt32TruncatedLoadFoldableReplacedByOtherLoadTest>, UniquePtrLateLoadEliminationReducerTestInt32TruncatedLoadFoldableReplacedByOtherLoadTest>(TestFactoryImpl::<LateLoadEliminationReducerTestInt32TruncatedLoadFoldableReplacedByOtherLoadTest>::new_late_load_elimination_reducer_test_int32_truncated_load_foldable_replaced_by_other_load_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3542,67 +3327,87 @@ impl LateLoadEliminationReducerTestInt32TruncatedLoadFoldableReplacedByOtherLoad
     #[inline]
     pub unsafe fn call(this: *const Self, asm: *mut TestInstance) {
         let other_load: V<Object> = {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             rt::temp!(t_2, CaptureHelper);
-            let a = AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::load_optional_op_index_register_representation(&raw mut (*TestInstance::call(asm)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>, TestInstance::get_parameter::<Object>(asm, 0).base, OptionalOpIndex::new(), LoadOpKind::tagged_base(), MemoryRepresentation::any_tagged(), RegisterRepresentation::tagged(), 0, 0);
+            let a = AssemblerOpInterfaceVariableReducer::load_optional_op_index_register_representation(
+                rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                TestInstance::get_parameter::<Object>(asm, 0).base,
+                OptionalOpIndex::new(),
+                LoadOpKind::tagged_base(),
+                MemoryRepresentation::any_tagged(),
+                RegisterRepresentation::tagged(),
+                0,
+                0,
+            );
             TestInstance::capture_helper_for_macro(t_2.p(), asm, {
-                <basic_string<i8>>::construct_with_s(t.p(), c"other_load".as_ptr(), rt::zeroed!(allocator<i8>));
+                *t.p() = string::with_s(c"other_load".as_ptr(), rt::zeroed!(allocator<i8>));
                 t.live()
             });
             V::<Object>::from_op_index(CaptureHelper::assign(t_2.live(), a))
         };
         let load: V<Object> = {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             rt::temp!(t_2, CaptureHelper);
-            let a = AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::load_optional_op_index_register_representation(&raw mut (*TestInstance::call(asm)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>, TestInstance::get_parameter::<Object>(asm, 0).base, OptionalOpIndex::new(), LoadOpKind::tagged_base(), MemoryRepresentation::any_tagged(), RegisterRepresentation::tagged(), 0, 0);
+            let a = AssemblerOpInterfaceVariableReducer::load_optional_op_index_register_representation(
+                rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                TestInstance::get_parameter::<Object>(asm, 0).base,
+                OptionalOpIndex::new(),
+                LoadOpKind::tagged_base(),
+                MemoryRepresentation::any_tagged(),
+                RegisterRepresentation::tagged(),
+                0,
+                0,
+            );
             TestInstance::capture_helper_for_macro(t_2.p(), asm, {
-                <basic_string<i8>>::construct_with_s(t.p(), c"load".as_ptr(), rt::zeroed!(allocator<i8>));
+                *t.p() = string::with_s(c"load".as_ptr(), rt::zeroed!(allocator<i8>));
                 t.live()
             });
             V::<Object>::from_op_index(CaptureHelper::assign(t_2.live(), a))
         };
-        let temp = AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::bitcast_tagged_to_word_ptr_for_tag_and_smi_bits(&raw mut (*TestInstance::call(asm)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>, load);
-        let truncate: V<WordWithBits<32>> = {
-            rt::temp!(t, basic_string<i8>);
+        let temp = AssemblerOpInterfaceVariableReducer::bitcast_tagged_to_word_ptr_for_tag_and_smi_bits(
+            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+            load,
+        );
+        let truncate: V<Word32> = {
+            rt::temp!(t, string);
             rt::temp!(t_2, CaptureHelper);
-            let a = AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::truncate_word_ptr_to_word32(
-                &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                    as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
-                ConstOrVWord64::from_v(temp),
+            let a = AssemblerOpInterfaceVariableReducer::truncate_word_ptr_to_word32(
+                rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                ConstOrV::<Word64, usize>::from_v(temp),
             )
             .base;
             TestInstance::capture_helper_for_macro(t_2.p(), asm, {
-                <basic_string<i8>>::construct_with_s(t.p(), c"truncate".as_ptr(), rt::zeroed!(allocator<i8>));
+                *t.p() = string::with_s(c"truncate".as_ptr(), rt::zeroed!(allocator<i8>));
                 t.live()
             });
-            V::<WordWithBits<32>>::from_op_index(CaptureHelper::assign(t_2.live(), a))
+            V::<Word32>::from_op_index(CaptureHelper::assign(t_2.live(), a))
         };
-        let other_temp = AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::bitcast_tagged_to_word_ptr_for_tag_and_smi_bits(&raw mut (*TestInstance::call(asm)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>, other_load);
-        let other_truncate: V<WordWithBits<32>> = {
-            rt::temp!(t, basic_string<i8>);
+        let other_temp = AssemblerOpInterfaceVariableReducer::bitcast_tagged_to_word_ptr_for_tag_and_smi_bits(
+            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+            other_load,
+        );
+        let other_truncate: V<Word32> = {
+            rt::temp!(t, string);
             rt::temp!(t_2, CaptureHelper);
-            let a = AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::truncate_word_ptr_to_word32(
-                &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                    as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
-                ConstOrVWord64::from_v(other_temp),
+            let a = AssemblerOpInterfaceVariableReducer::truncate_word_ptr_to_word32(
+                rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                ConstOrV::<Word64, usize>::from_v(other_temp),
             )
             .base;
             TestInstance::capture_helper_for_macro(t_2.p(), asm, {
-                <basic_string<i8>>::construct_with_s(t.p(), c"other_truncate".as_ptr(), rt::zeroed!(allocator<i8>));
+                *t.p() = string::with_s(c"other_truncate".as_ptr(), rt::zeroed!(allocator<i8>));
                 t.live()
             });
-            V::<WordWithBits<32>>::from_op_index(CaptureHelper::assign(t_2.live(), a))
+            V::<Word32>::from_op_index(CaptureHelper::assign(t_2.live(), a))
         };
-        let result: V<WordWithBits<32>> = {
-            rt::temp!(t, basic_string<i8>);
+        let result: V<Word32> = {
+            rt::temp!(t, string);
             rt::temp!(t_2, CaptureHelper);
-            let a = AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::conditional_word32(
-                &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                    as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
-                ConstOrVWord32::from_v(truncate),
-                AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::word32_constant_i32(
-                    &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                        as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
+            let a = AssemblerOpInterfaceVariableReducer::conditional_word32(
+                rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                ConstOrV::<Word32, u32>::from_v(truncate),
+                AssemblerOpInterfaceVariableReducer::word32_constant_i32(
+                    rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
                     42,
                 ),
                 other_truncate,
@@ -3610,18 +3415,16 @@ impl LateLoadEliminationReducerTestInt32TruncatedLoadFoldableReplacedByOtherLoad
             )
             .base;
             TestInstance::capture_helper_for_macro(t_2.p(), asm, {
-                <basic_string<i8>>::construct_with_s(t.p(), c"result".as_ptr(), rt::zeroed!(allocator<i8>));
+                *t.p() = string::with_s(c"result".as_ptr(), rt::zeroed!(allocator<i8>));
                 t.live()
             });
-            V::<WordWithBits<32>>::from_op_index(CaptureHelper::assign(t_2.live(), a))
+            V::<Word32>::from_op_index(CaptureHelper::assign(t_2.live(), a))
         };
-        AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::return_(
-            &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
-            AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::tag_smi_word32(
-                &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                    as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
-                ConstOrVWord32::from_v(result),
+        AssemblerOpInterfaceVariableReducer::return_(
+            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+            AssemblerOpInterfaceVariableReducer::tag_smi::<(), (), (), (), (), ()>(
+                rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                ConstOrV::<Word32, u32>::from_v(result),
             )
             .base,
         );
@@ -3632,7 +3435,9 @@ impl LateLoadEliminationReducerTestInt32TruncatedLoadFoldableReplacedByOtherLoad
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         LateLoadEliminationReducerTest::construct(this as *mut LateLoadEliminationReducerTest);
-        *(this as *mut *const rt::Table) = &raw const LATE_LOAD_ELIMINATION_REDUCER_TEST_INT32_TRUNCATED_LOAD_FOLDABLE_REPLACED_BY_OTHER_LOAD_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(
+            LATE_LOAD_ELIMINATION_REDUCER_TEST_INT32_TRUNCATED_LOAD_FOLDABLE_REPLACED_BY_OTHER_LOAD_TEST_VTABLE
+        );
         // TruncateInt64ToInt32(
         //    bitcast_tagged_to_word_ptr_for_tag_and_smi_bits(
         //        Load[Tagged]))
@@ -3677,14 +3482,7 @@ pub static LATE_LOAD_ELIMINATION_REDUCER_TEST_INT32_TRUNCATED_LOAD_FOLDABLE_REPL
         },
     },));
 
-impl call_runtime_unittest::Call
-    for LateLoadEliminationReducerTestInt32TruncatedLoadFoldableReplacedByOtherLoadTestTestBodyClosure
-{
-    #[inline(always)]
-    unsafe fn call(this: *const Self, asm: *mut TestInstance) {
-        LateLoadEliminationReducerTestInt32TruncatedLoadFoldableReplacedByOtherLoadTestTestBodyClosure::call(this, asm)
-    }
-}
+rt::forward!(LateLoadEliminationReducerTestInt32TruncatedLoadFoldableReplacedByOtherLoadTestTestBodyClosure as Call: call(this: *const Self, asm: *mut TestInstance) = Self::call);
 
 /// TruncateInt64ToInt32(
 ///    bitcast_tagged_to_word_ptr_for_tag_and_smi_bits(
@@ -3711,13 +3509,19 @@ impl LateLoadEliminationReducerTestInt32TruncatedLoadNonFoldableAdditionalBitcas
                 }
             )
         );
-        TestInstance::run_late_load_elimination_reducer(test);
+        TestInstance::run_2::<
+            AssemblerLateLoadEliminationReducer,
+            LateLoadEliminationReducer<
+                EmitProjectionReducer<AssemblerOpInterfaceLateLoadEliminationReducerGraphVisitor>,
+            >,
+            (),
+            (),
+        >(test);
         // The load should still be tagged.
-        let other_load: *const LoadOp = {
-            rt::temp!(t, basic_string<i8>);
-            <basic_string<i8>>::construct_with_s(t.p(), c"load".as_ptr(), rt::zeroed!(allocator<i8>));
-            TestInstance::get_captured_as::<LoadOp, { OperationT::<LoadOp>::OPCODE as u8 }>(test, t.live())
-        };
+        let other_load = TestInstance::get_captured_as::<LoadOp, { OperationT::<LoadOp>::OPCODE as u8 }>(
+            test,
+            &rt::scoped(string::with_s(c"load".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+        );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             cmp_helper_ne_ptr_mutrtcvoid::<LoadOp>(
@@ -3748,7 +3552,7 @@ impl LateLoadEliminationReducerTestInt32TruncatedLoadNonFoldableAdditionalBitcas
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_7::<MemoryRepresentation>(
+            EqHelper::compare_memory_representation(
                 &raw mut gtest_ar,
                 c"other_load->loaded_rep".as_ptr(),
                 c"MemoryRepresentation::AnyTagged()".as_ptr(),
@@ -3803,11 +3607,10 @@ impl LateLoadEliminationReducerTestInt32TruncatedLoadNonFoldableAdditionalBitcas
             }
         }
         // The truncation chain should still be present.
-        let truncate: *const ChangeOp = {
-            rt::temp!(t, basic_string<i8>);
-            <basic_string<i8>>::construct_with_s(t.p(), c"truncate".as_ptr(), rt::zeroed!(allocator<i8>));
-            TestInstance::get_captured_as::<ChangeOp, { OperationT::<ChangeOp>::OPCODE as u8 }>(test, t.live())
-        };
+        let truncate = TestInstance::get_captured_as::<ChangeOp, { OperationT::<ChangeOp>::OPCODE as u8 }>(
+            test,
+            &rt::scoped(string::with_s(c"truncate".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+        );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             cmp_helper_ne_ptr_mutrtcvoid::<ChangeOp>(
@@ -3837,11 +3640,10 @@ impl LateLoadEliminationReducerTestInt32TruncatedLoadNonFoldableAdditionalBitcas
             }
         }
         // The select's input is unchanged.
-        let result: *const SelectOp = {
-            rt::temp!(t, basic_string<i8>);
-            <basic_string<i8>>::construct_with_s(t.p(), c"result".as_ptr(), rt::zeroed!(allocator<i8>));
-            TestInstance::get_captured_as::<SelectOp, { OperationT::<SelectOp>::OPCODE as u8 }>(test, t.live())
-        };
+        let result = TestInstance::get_captured_as::<SelectOp, { OperationT::<SelectOp>::OPCODE as u8 }>(
+            test,
+            &rt::scoped(string::with_s(c"result".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+        );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             cmp_helper_ne_ptr_mutrtcvoid::<SelectOp>(
@@ -3907,50 +3709,7 @@ pub unsafe fn start_late_load_elimination_reducer_test_int32_truncated_load_non_
  {
     *LATE_LOAD_ELIMINATION_REDUCER_TEST_INT32_TRUNCATED_LOAD_NON_FOLDABLE_ADDITIONAL_BITCAST_USE_TEST_TEST_INFO
         .start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrLateLoadEliminationReducerTestInt32TruncatedLoadNonFoldableAdditionalBitcastUseTest);
-        <basic_string<i8>>::construct_with_s(
-            t.p(),
-            c"LateLoadEliminationReducerTest".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
-        make_and_register_test_info(
-            t.live(),
-            c"Int32TruncatedLoad_NonFoldable_AdditionalBitcastUse".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc"
-                                .as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    463,
-                );
-                t_2.live()
-            },
-            get_type_id_late_load_elimination_reducer_test(),
-            SuiteApiResolver::<LateLoadEliminationReducerTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(),
-                463,
-            ),
-            SuiteApiResolver::<LateLoadEliminationReducerTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(),
-                463,
-            ),
-            UniquePtrLateLoadEliminationReducerTestInt32TruncatedLoadNonFoldableAdditionalBitcastUseTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<LateLoadEliminationReducerTestInt32TruncatedLoadNonFoldableAdditionalBitcastUseTest>>(TestFactoryImplVtable::<LateLoadEliminationReducerTestInt32TruncatedLoadNonFoldableAdditionalBitcastUseTest>::new_late_load_elimination_reducer_test_int32_truncated_load_non_foldable_additional_bitcast_use_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"LateLoadEliminationReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Int32TruncatedLoad_NonFoldable_AdditionalBitcastUse".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 463)).0, get_type_id_late_load_elimination_reducer_test(), SuiteApiResolver::<LateLoadEliminationReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(), 463), SuiteApiResolver::<LateLoadEliminationReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(), 463), UniquePtrLateLoadEliminationReducerTestInt32TruncatedLoadNonFoldableAdditionalBitcastUseTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<LateLoadEliminationReducerTestInt32TruncatedLoadNonFoldableAdditionalBitcastUseTest>, UniquePtrLateLoadEliminationReducerTestInt32TruncatedLoadNonFoldableAdditionalBitcastUseTest>(TestFactoryImpl::<LateLoadEliminationReducerTestInt32TruncatedLoadNonFoldableAdditionalBitcastUseTest>::new_late_load_elimination_reducer_test_int32_truncated_load_non_foldable_additional_bitcast_use_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3964,41 +3723,50 @@ impl LateLoadEliminationReducerTestInt32TruncatedLoadNonFoldableAdditionalBitcas
     #[inline]
     pub unsafe fn call(this: *const Self, asm: *mut TestInstance) {
         let load: V<Object> = {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             rt::temp!(t_2, CaptureHelper);
-            let a = AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::load_optional_op_index_register_representation(&raw mut (*TestInstance::call(asm)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>, TestInstance::get_parameter::<Object>(asm, 0).base, OptionalOpIndex::new(), LoadOpKind::tagged_base(), MemoryRepresentation::any_tagged(), RegisterRepresentation::tagged(), 0, 0);
+            let a = AssemblerOpInterfaceVariableReducer::load_optional_op_index_register_representation(
+                rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                TestInstance::get_parameter::<Object>(asm, 0).base,
+                OptionalOpIndex::new(),
+                LoadOpKind::tagged_base(),
+                MemoryRepresentation::any_tagged(),
+                RegisterRepresentation::tagged(),
+                0,
+                0,
+            );
             TestInstance::capture_helper_for_macro(t_2.p(), asm, {
-                <basic_string<i8>>::construct_with_s(t.p(), c"load".as_ptr(), rt::zeroed!(allocator<i8>));
+                *t.p() = string::with_s(c"load".as_ptr(), rt::zeroed!(allocator<i8>));
                 t.live()
             });
             V::<Object>::from_op_index(CaptureHelper::assign(t_2.live(), a))
         };
-        let temp = AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::bitcast_tagged_to_word_ptr_for_tag_and_smi_bits(&raw mut (*TestInstance::call(asm)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>, load);
-        let truncate: V<WordWithBits<32>> = {
-            rt::temp!(t, basic_string<i8>);
+        let temp = AssemblerOpInterfaceVariableReducer::bitcast_tagged_to_word_ptr_for_tag_and_smi_bits(
+            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+            load,
+        );
+        let truncate: V<Word32> = {
+            rt::temp!(t, string);
             rt::temp!(t_2, CaptureHelper);
-            let a = AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::truncate_word_ptr_to_word32(
-                &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                    as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
-                ConstOrVWord64::from_v(temp),
+            let a = AssemblerOpInterfaceVariableReducer::truncate_word_ptr_to_word32(
+                rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                ConstOrV::<Word64, usize>::from_v(temp),
             )
             .base;
             TestInstance::capture_helper_for_macro(t_2.p(), asm, {
-                <basic_string<i8>>::construct_with_s(t.p(), c"truncate".as_ptr(), rt::zeroed!(allocator<i8>));
+                *t.p() = string::with_s(c"truncate".as_ptr(), rt::zeroed!(allocator<i8>));
                 t.live()
             });
-            V::<WordWithBits<32>>::from_op_index(CaptureHelper::assign(t_2.live(), a))
+            V::<Word32>::from_op_index(CaptureHelper::assign(t_2.live(), a))
         };
-        let result: V<WordWithBits<64>> = {
-            rt::temp!(t, basic_string<i8>);
+        let result: V<Word64> = {
+            rt::temp!(t, string);
             rt::temp!(t_2, CaptureHelper);
-            let a = AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::conditional_word64(
-                &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                    as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
-                ConstOrVWord32::from_v(truncate),
-                AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::bitcast_tagged_to_word_ptr(
-                    &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                        as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
+            let a = AssemblerOpInterfaceVariableReducer::conditional_word64(
+                rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                ConstOrV::<Word32, u32>::from_v(truncate),
+                AssemblerOpInterfaceVariableReducer::bitcast_tagged_to_word_ptr_2(
+                    rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
                     TestInstance::get_parameter::<Object>(asm, 0),
                 ),
                 temp,
@@ -4006,17 +3774,15 @@ impl LateLoadEliminationReducerTestInt32TruncatedLoadNonFoldableAdditionalBitcas
             )
             .base;
             TestInstance::capture_helper_for_macro(t_2.p(), asm, {
-                <basic_string<i8>>::construct_with_s(t.p(), c"result".as_ptr(), rt::zeroed!(allocator<i8>));
+                *t.p() = string::with_s(c"result".as_ptr(), rt::zeroed!(allocator<i8>));
                 t.live()
             });
-            V::<WordWithBits<64>>::from_op_index(CaptureHelper::assign(t_2.live(), a))
+            V::<Word64>::from_op_index(CaptureHelper::assign(t_2.live(), a))
         };
-        AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::return_(
-            &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
-            AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::bitcast_word_ptr_to_smi_3(
-                &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                    as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
+        AssemblerOpInterfaceVariableReducer::return_(
+            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+            AssemblerOpInterfaceVariableReducer::bitcast_word_ptr_to_smi_4(
+                rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
                 result,
             )
             .base,
@@ -4028,7 +3794,9 @@ impl LateLoadEliminationReducerTestInt32TruncatedLoadNonFoldableAdditionalBitcas
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         LateLoadEliminationReducerTest::construct(this as *mut LateLoadEliminationReducerTest);
-        *(this as *mut *const rt::Table) = &raw const LATE_LOAD_ELIMINATION_REDUCER_TEST_INT32_TRUNCATED_LOAD_NON_FOLDABLE_ADDITIONAL_BITCAST_USE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(
+            LATE_LOAD_ELIMINATION_REDUCER_TEST_INT32_TRUNCATED_LOAD_NON_FOLDABLE_ADDITIONAL_BITCAST_USE_TEST_VTABLE
+        );
         // TruncateInt64ToInt32(
         //    bitcast_tagged_to_word_ptr_for_tag_and_smi_bits(
         //        Load[Tagged]))
@@ -4073,16 +3841,7 @@ pub static LATE_LOAD_ELIMINATION_REDUCER_TEST_INT32_TRUNCATED_LOAD_NON_FOLDABLE_
         },
     },));
 
-impl call_runtime_unittest::Call
-    for LateLoadEliminationReducerTestInt32TruncatedLoadNonFoldableAdditionalBitcastUseTestTestBodyClosure
-{
-    #[inline(always)]
-    unsafe fn call(this: *const Self, asm: *mut TestInstance) {
-        LateLoadEliminationReducerTestInt32TruncatedLoadNonFoldableAdditionalBitcastUseTestTestBodyClosure::call(
-            this, asm,
-        )
-    }
-}
+rt::forward!(LateLoadEliminationReducerTestInt32TruncatedLoadNonFoldableAdditionalBitcastUseTestTestBodyClosure as Call: call(this: *const Self, asm: *mut TestInstance) = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -4098,27 +3857,29 @@ impl LateLoadEliminationReducerTestIndexedStoreInvalidatesOffsetOnOtherObjectTes
                 LateLoadEliminationReducerTestIndexedStoreInvalidatesOffsetOnOtherObjectTestTestBodyClosure,
             >(
                 this as *mut ReducerTest,
-                vector_of_initializer_list::<RegisterRepresentation>(initializer_list::<RegisterRepresentation> {
-                    __begin: &[
-                        RegisterRepresentation::tagged(),
-                        RegisterRepresentation::tagged(),
-                        RegisterRepresentation::word_ptr()
-                    ] as *const [RegisterRepresentation; 3]
-                        as *const RegisterRepresentation,
-                    __size: 3
-                }),
+                vector_of_initializer_list::<RegisterRepresentation>(initializer_list::of(&[
+                    RegisterRepresentation::tagged(),
+                    RegisterRepresentation::tagged(),
+                    RegisterRepresentation::word_ptr()
+                ])),
                 &LateLoadEliminationReducerTestIndexedStoreInvalidatesOffsetOnOtherObjectTestTestBodyClosure {
                     _empty: 0
                 }
             )
         );
-        TestInstance::run_late_load_elimination_reducer(test);
+        TestInstance::run_2::<
+            AssemblerLateLoadEliminationReducer,
+            LateLoadEliminationReducer<
+                EmitProjectionReducer<AssemblerOpInterfaceLateLoadEliminationReducerGraphVisitor>,
+            >,
+            (),
+            (),
+        >(test);
         // load1 MUST NOT be eliminated because obj1 may alias obj2 at runtime!
-        let load1: *const LoadOp = {
-            rt::temp!(t, basic_string<i8>);
-            <basic_string<i8>>::construct_with_s(t.p(), c"load1".as_ptr(), rt::zeroed!(allocator<i8>));
-            TestInstance::get_captured_as::<LoadOp, { OperationT::<LoadOp>::OPCODE as u8 }>(test, t.live())
-        };
+        let load1 = TestInstance::get_captured_as::<LoadOp, { OperationT::<LoadOp>::OPCODE as u8 }>(
+            test,
+            &rt::scoped(string::with_s(c"load1".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+        );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             cmp_helper_ne_ptr_mutrtcvoid::<LoadOp>(
@@ -4156,60 +3917,7 @@ pub static LATE_LOAD_ELIMINATION_REDUCER_TEST_INDEXED_STORE_INVALIDATES_OFFSET_O
 pub unsafe fn start_late_load_elimination_reducer_test_indexed_store_invalidates_offset_on_other_object_test_test_info()
 {
     *LATE_LOAD_ELIMINATION_REDUCER_TEST_INDEXED_STORE_INVALIDATES_OFFSET_ON_OTHER_OBJECT_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrLateLoadEliminationReducerTestIndexedStoreInvalidatesOffsetOnOtherObjectTest);
-        <basic_string<i8>>::construct_with_s(
-            t.p(),
-            c"LateLoadEliminationReducerTest".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
-        make_and_register_test_info(
-            t.live(),
-            c"IndexedStore_Invalidates_Offset_On_Other_Object".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc"
-                                .as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    498,
-                );
-                t_2.live()
-            },
-            get_type_id_late_load_elimination_reducer_test(),
-            SuiteApiResolver::<LateLoadEliminationReducerTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(),
-                498,
-            ),
-            SuiteApiResolver::<LateLoadEliminationReducerTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(),
-                498,
-            ),
-            UniquePtrLateLoadEliminationReducerTestIndexedStoreInvalidatesOffsetOnOtherObjectTest::release({
-                *t_4.p() =
-                    make_unique::<
-                        TestFactoryImplVtable<
-                            LateLoadEliminationReducerTestIndexedStoreInvalidatesOffsetOnOtherObjectTest,
-                        >,
-                    >(
-                        TestFactoryImplVtable::<
-                            LateLoadEliminationReducerTestIndexedStoreInvalidatesOffsetOnOtherObjectTest,
-                        >::new_late_load_elimination_reducer_test_indexed_store_invalidates_offset_on_other_object_test(
-                        ),
-                    );
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"LateLoadEliminationReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IndexedStore_Invalidates_Offset_On_Other_Object".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 498)).0, get_type_id_late_load_elimination_reducer_test(), SuiteApiResolver::<LateLoadEliminationReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(), 498), SuiteApiResolver::<LateLoadEliminationReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(), 498), UniquePtrLateLoadEliminationReducerTestIndexedStoreInvalidatesOffsetOnOtherObjectTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<LateLoadEliminationReducerTestIndexedStoreInvalidatesOffsetOnOtherObjectTest>, UniquePtrLateLoadEliminationReducerTestIndexedStoreInvalidatesOffsetOnOtherObjectTest>(TestFactoryImpl::<LateLoadEliminationReducerTestIndexedStoreInvalidatesOffsetOnOtherObjectTest>::new_late_load_elimination_reducer_test_indexed_store_invalidates_offset_on_other_object_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4224,29 +3932,36 @@ impl LateLoadEliminationReducerTestIndexedStoreInvalidatesOffsetOnOtherObjectTes
     pub unsafe fn call(this: *const Self, asm: *mut TestInstance) {
         let obj1 = V::<HeapObject>::cast::<Object>(TestInstance::get_parameter::<Object>(asm, 0));
         let obj2 = V::<HeapObject>::cast::<Object>(TestInstance::get_parameter::<Object>(asm, 1));
-        let index = TestInstance::get_parameter::<WordWithBits<64>>(asm, 2);
+        let index = TestInstance::get_parameter::<Word64>(asm, 2);
         // Initial load from obj2 at offset 8.
         let offset: i32 = 8;
         let rep = MemoryRepresentation { value: memory_representation_enum::INT32 };
-        let load0: V<WordWithBits<32>> = {
-            rt::temp!(t, basic_string<i8>);
+        let load0: V<Word32> = {
+            rt::temp!(t, string);
             rt::temp!(t_2, CaptureHelper);
-            let a = AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::load_optional_op_index_register_representation(&raw mut (*TestInstance::call(asm)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>, obj2.base, OptionalOpIndex::new(), LoadOpKind::tagged_base(), rep, RegisterRepresentation::word32(), offset, 0);
+            let a = AssemblerOpInterfaceVariableReducer::load_optional_op_index_register_representation(
+                rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                obj2.base,
+                OptionalOpIndex::new(),
+                LoadOpKind::tagged_base(),
+                rep,
+                RegisterRepresentation::word32(),
+                offset,
+                0,
+            );
             TestInstance::capture_helper_for_macro(t_2.p(), asm, {
-                <basic_string<i8>>::construct_with_s(t.p(), c"load0".as_ptr(), rt::zeroed!(allocator<i8>));
+                *t.p() = string::with_s(c"load0".as_ptr(), rt::zeroed!(allocator<i8>));
                 t.live()
             });
-            V::<WordWithBits<32>>::from_op_index(CaptureHelper::assign(t_2.live(), a))
+            V::<Word32>::from_op_index(CaptureHelper::assign(t_2.live(), a))
         };
         // Indexed store to obj1 (which may alias obj2).
-        AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::store_optional_op_index(
-            &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
+        AssemblerOpInterfaceVariableReducer::store_optional_op_index_op_index_2(
+            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
             obj1.base,
             OptionalOpIndex::from_op_index(index.base),
-            AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::word32_constant_i32(
-                &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                    as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
+            AssemblerOpInterfaceVariableReducer::word32_constant_i32(
+                rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
                 42,
             )
             .base,
@@ -4259,29 +3974,32 @@ impl LateLoadEliminationReducerTestIndexedStoreInvalidatesOffsetOnOtherObjectTes
             TRUSTED_POINTER_NULL_TAG,
         );
         // Second load from obj2 at offset 8.
-        let load1: V<WordWithBits<32>> = {
-            rt::temp!(t, basic_string<i8>);
+        let load1: V<Word32> = {
+            rt::temp!(t, string);
             rt::temp!(t_2, CaptureHelper);
-            let a = AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::load_optional_op_index_register_representation(&raw mut (*TestInstance::call(asm)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>, obj2.base, OptionalOpIndex::new(), LoadOpKind::tagged_base(), rep, RegisterRepresentation::word32(), offset, 0);
+            let a = AssemblerOpInterfaceVariableReducer::load_optional_op_index_register_representation(
+                rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                obj2.base,
+                OptionalOpIndex::new(),
+                LoadOpKind::tagged_base(),
+                rep,
+                RegisterRepresentation::word32(),
+                offset,
+                0,
+            );
             TestInstance::capture_helper_for_macro(t_2.p(), asm, {
-                <basic_string<i8>>::construct_with_s(t.p(), c"load1".as_ptr(), rt::zeroed!(allocator<i8>));
+                *t.p() = string::with_s(c"load1".as_ptr(), rt::zeroed!(allocator<i8>));
                 t.live()
             });
-            V::<WordWithBits<32>>::from_op_index(CaptureHelper::assign(t_2.live(), a))
+            V::<Word32>::from_op_index(CaptureHelper::assign(t_2.live(), a))
         };
-        AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::return_word32(
-            &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
-            AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::word32_constant_i32(
-                &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                    as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
+        AssemblerOpInterfaceVariableReducer::return_word32(
+            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+            AssemblerOpInterfaceVariableReducer::word32_constant_i32(
+                rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
                 0,
             ),
-            vector_of_initializer_list::<V<WordWithBits<32>>>(InitializerListWord32 {
-                __begin: &[load0, load1] as *const [V<WordWithBits<32>>; 2] as *const V<WordWithBits<32>>,
-                __size: 2,
-            })
-            .to_op_index_vector(),
+            vector_of_initializer_list::<V<Word32>>(initializer_list::of(&[load0, load1])).to_op_index_vector(),
         );
     }
 }
@@ -4291,10 +4009,7 @@ impl LateLoadEliminationReducerTestIndexedStoreInvalidatesOffsetOnOtherObjectTes
     pub unsafe fn construct(this: *mut Self) {
         LateLoadEliminationReducerTest::construct(this as *mut LateLoadEliminationReducerTest);
         *(this as *mut *const rt::Table) =
-            &raw const LATE_LOAD_ELIMINATION_REDUCER_TEST_INDEXED_STORE_INVALIDATES_OFFSET_ON_OTHER_OBJECT_TEST_VTABLE
-                .0
-                .0
-                .slots as *const rt::Table;
+            rt::table!(LATE_LOAD_ELIMINATION_REDUCER_TEST_INDEXED_STORE_INVALIDATES_OFFSET_ON_OTHER_OBJECT_TEST_VTABLE);
     }
 
     #[inline]
@@ -4334,12 +4049,7 @@ pub static LATE_LOAD_ELIMINATION_REDUCER_TEST_INDEXED_STORE_INVALIDATES_OFFSET_O
     },
 },));
 
-impl Call for LateLoadEliminationReducerTestIndexedStoreInvalidatesOffsetOnOtherObjectTestTestBodyClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, asm: *mut TestInstance) {
-        LateLoadEliminationReducerTestIndexedStoreInvalidatesOffsetOnOtherObjectTestTestBodyClosure::call(this, asm)
-    }
-}
+rt::forward!(LateLoadEliminationReducerTestIndexedStoreInvalidatesOffsetOnOtherObjectTestTestBodyClosure as Call_2: call(this: *const Self, asm: *mut TestInstance) = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -4362,34 +4072,16 @@ impl LateLoadEliminationReducerTestFindOrderedHashEntryInvalidatesStringFirstLoa
                     }
                 )
             );
-            let map_op: *const Operation = {
-                rt::temp!(t, basic_string<i8>);
-                <basic_string<i8>>::construct_with_s(t.p(), c"map_op".as_ptr(), rt::zeroed!(allocator<i8>));
-                CapturedOperation::get(TestInstance::get_capture(effects_test, t.live()))
-            };
-            {
-                rt::scoped!(
-                    AssertionResultExpectation,
-                    gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(Operation::effects(map_op).can_write()),
-                        expected_result: true
-                    }
-                );
-                if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
-                        rt::temp!(t_3, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct_string_view(t_3.p(), TestPartResultType::NonFatalFailure, basic_string_view::<i8, CharTraitsI8> { __data: c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(), __size: 82, _of: std::marker::PhantomData }, 548, <basic_string<i8>>::to_string_view({
-                            get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"map_op->Effects().can_write()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
-                            t_2.live()
-                        }));
-                        AssertHelper::assign(t_3.live(), a);
-                    }
-                }
-            }
+            let map_op = CapturedOperation::get(TestInstance::get_capture(
+                effects_test,
+                &rt::scoped(string::with_s(c"map_op".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            ));
+            expect_true_4!(
+                t,
+                Operation::effects(map_op).can_write(),
+                c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc",
+                c"map_op->Effects().can_write()"
+            );
             {
                 rt::scoped!(
                     AssertionResultExpectation,
@@ -4405,23 +4097,36 @@ impl LateLoadEliminationReducerTestFindOrderedHashEntryInvalidatesStringFirstLoa
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
-                        AssertHelper::construct_string_view(t_3.p(), TestPartResultType::NonFatalFailure, basic_string_view::<i8, CharTraitsI8> { __data: c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(), __size: 82, _of: std::marker::PhantomData }, 549, <basic_string<i8>>::to_string_view({
-                            get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"map_op->Effects().can_allocate".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
-                            t_2.live()
-                        }));
+                        AssertHelper::construct_string_view(
+                            t_3.p(),
+                            TestPartResultType::NonFatalFailure,
+                            string_view::of(
+                                c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc",
+                            ),
+                            549,
+                            string::to_string_view({
+                                get_bool_assertion_failure_message(
+                                    t_2.p(),
+                                    &raw const gtest_are_.assertion_result,
+                                    c"map_op->Effects().can_allocate".as_ptr(),
+                                    c"false".as_ptr(),
+                                    c"true".as_ptr(),
+                                );
+                                t_2.live()
+                            }),
+                        );
                         AssertHelper::assign(t_3.live(), a);
                     }
                 }
             }
-            let set_op: *const Operation = {
-                rt::temp!(t, basic_string<i8>);
-                <basic_string<i8>>::construct_with_s(t.p(), c"set_op".as_ptr(), rt::zeroed!(allocator<i8>));
-                CapturedOperation::get(TestInstance::get_capture(effects_test, t.live()))
-            };
+            let set_op = CapturedOperation::get(TestInstance::get_capture(
+                effects_test,
+                &rt::scoped(string::with_s(c"set_op".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            ));
             {
                 rt::scoped!(
                     AssertionResultExpectation,
@@ -4433,14 +4138,28 @@ impl LateLoadEliminationReducerTestFindOrderedHashEntryInvalidatesStringFirstLoa
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
-                        AssertHelper::construct_string_view(t_3.p(), TestPartResultType::NonFatalFailure, basic_string_view::<i8, CharTraitsI8> { __data: c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(), __size: 82, _of: std::marker::PhantomData }, 552, <basic_string<i8>>::to_string_view({
-                            get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"set_op->Effects().can_write()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
-                            t_2.live()
-                        }));
+                        AssertHelper::construct_string_view(
+                            t_3.p(),
+                            TestPartResultType::NonFatalFailure,
+                            string_view::of(
+                                c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc",
+                            ),
+                            552,
+                            string::to_string_view({
+                                get_bool_assertion_failure_message(
+                                    t_2.p(),
+                                    &raw const gtest_are_.assertion_result,
+                                    c"set_op->Effects().can_write()".as_ptr(),
+                                    c"false".as_ptr(),
+                                    c"true".as_ptr(),
+                                );
+                                t_2.live()
+                            }),
+                        );
                         AssertHelper::assign(t_3.live(), a);
                     }
                 }
@@ -4460,23 +4179,36 @@ impl LateLoadEliminationReducerTestFindOrderedHashEntryInvalidatesStringFirstLoa
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
-                        AssertHelper::construct_string_view(t_3.p(), TestPartResultType::NonFatalFailure, basic_string_view::<i8, CharTraitsI8> { __data: c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(), __size: 82, _of: std::marker::PhantomData }, 553, <basic_string<i8>>::to_string_view({
-                            get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"set_op->Effects().can_allocate".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
-                            t_2.live()
-                        }));
+                        AssertHelper::construct_string_view(
+                            t_3.p(),
+                            TestPartResultType::NonFatalFailure,
+                            string_view::of(
+                                c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc",
+                            ),
+                            553,
+                            string::to_string_view({
+                                get_bool_assertion_failure_message(
+                                    t_2.p(),
+                                    &raw const gtest_are_.assertion_result,
+                                    c"set_op->Effects().can_allocate".as_ptr(),
+                                    c"false".as_ptr(),
+                                    c"true".as_ptr(),
+                                );
+                                t_2.live()
+                            }),
+                        );
                         AssertHelper::assign(t_3.live(), a);
                     }
                 }
             }
-            let int32_op: *const Operation = {
-                rt::temp!(t, basic_string<i8>);
-                <basic_string<i8>>::construct_with_s(t.p(), c"int32_op".as_ptr(), rt::zeroed!(allocator<i8>));
-                CapturedOperation::get(TestInstance::get_capture(effects_test, t.live()))
-            };
+            let int32_op = CapturedOperation::get(TestInstance::get_capture(
+                effects_test,
+                &rt::scoped(string::with_s(c"int32_op".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            ));
             {
                 rt::scoped!(
                     AssertionResultExpectation,
@@ -4488,14 +4220,28 @@ impl LateLoadEliminationReducerTestFindOrderedHashEntryInvalidatesStringFirstLoa
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
-                        AssertHelper::construct_string_view(t_3.p(), TestPartResultType::NonFatalFailure, basic_string_view::<i8, CharTraitsI8> { __data: c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(), __size: 82, _of: std::marker::PhantomData }, 556, <basic_string<i8>>::to_string_view({
-                            get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"int32_op->Effects().can_write()".as_ptr(), c"true".as_ptr(), c"false".as_ptr());
-                            t_2.live()
-                        }));
+                        AssertHelper::construct_string_view(
+                            t_3.p(),
+                            TestPartResultType::NonFatalFailure,
+                            string_view::of(
+                                c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc",
+                            ),
+                            556,
+                            string::to_string_view({
+                                get_bool_assertion_failure_message(
+                                    t_2.p(),
+                                    &raw const gtest_are_.assertion_result,
+                                    c"int32_op->Effects().can_write()".as_ptr(),
+                                    c"true".as_ptr(),
+                                    c"false".as_ptr(),
+                                );
+                                t_2.live()
+                            }),
+                        );
                         AssertHelper::assign(t_3.live(), a);
                     }
                 }
@@ -4515,14 +4261,28 @@ impl LateLoadEliminationReducerTestFindOrderedHashEntryInvalidatesStringFirstLoa
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
-                        AssertHelper::construct_string_view(t_3.p(), TestPartResultType::NonFatalFailure, basic_string_view::<i8, CharTraitsI8> { __data: c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(), __size: 82, _of: std::marker::PhantomData }, 557, <basic_string<i8>>::to_string_view({
-                            get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"int32_op->Effects().can_allocate".as_ptr(), c"true".as_ptr(), c"false".as_ptr());
-                            t_2.live()
-                        }));
+                        AssertHelper::construct_string_view(
+                            t_3.p(),
+                            TestPartResultType::NonFatalFailure,
+                            string_view::of(
+                                c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc",
+                            ),
+                            557,
+                            string::to_string_view({
+                                get_bool_assertion_failure_message(
+                                    t_2.p(),
+                                    &raw const gtest_are_.assertion_result,
+                                    c"int32_op->Effects().can_allocate".as_ptr(),
+                                    c"true".as_ptr(),
+                                    c"false".as_ptr(),
+                                );
+                                t_2.live()
+                            }),
+                        );
                         AssertHelper::assign(t_3.live(), a);
                     }
                 }
@@ -4542,14 +4302,28 @@ impl LateLoadEliminationReducerTestFindOrderedHashEntryInvalidatesStringFirstLoa
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
-                        AssertHelper::construct_string_view(t_3.p(), TestPartResultType::NonFatalFailure, basic_string_view::<i8, CharTraitsI8> { __data: c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(), __size: 82, _of: std::marker::PhantomData }, 558, <basic_string<i8>>::to_string_view({
-                            get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"int32_op->Effects().produces.load_heap_memory".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
-                            t_2.live()
-                        }));
+                        AssertHelper::construct_string_view(
+                            t_3.p(),
+                            TestPartResultType::NonFatalFailure,
+                            string_view::of(
+                                c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc",
+                            ),
+                            558,
+                            string::to_string_view({
+                                get_bool_assertion_failure_message(
+                                    t_2.p(),
+                                    &raw const gtest_are_.assertion_result,
+                                    c"int32_op->Effects().produces.load_heap_memory".as_ptr(),
+                                    c"false".as_ptr(),
+                                    c"true".as_ptr(),
+                                );
+                                t_2.live()
+                            }),
+                        );
                         AssertHelper::assign(t_3.live(), a);
                     }
                 }
@@ -4594,13 +4368,19 @@ impl LateLoadEliminationReducerTestFindOrderedHashEntryInvalidatesStringFirstLoa
                 }
             )
         );
-        TestInstance::run_late_load_elimination_reducer(test);
+        TestInstance::run_2::<
+            AssemblerLateLoadEliminationReducer,
+            LateLoadEliminationReducer<
+                EmitProjectionReducer<AssemblerOpInterfaceLateLoadEliminationReducerGraphVisitor>,
+            >,
+            (),
+            (),
+        >(test);
         // The load from the escaped ConsString must NOT be replaced with `first0`.
-        let escaped_load: *const LoadOp = {
-            rt::temp!(t, basic_string<i8>);
-            <basic_string<i8>>::construct_with_s(t.p(), c"escaped_load".as_ptr(), rt::zeroed!(allocator<i8>));
-            TestInstance::get_captured_as::<LoadOp, { OperationT::<LoadOp>::OPCODE as u8 }>(test, t.live())
-        };
+        let escaped_load = TestInstance::get_captured_as::<LoadOp, { OperationT::<LoadOp>::OPCODE as u8 }>(
+            test,
+            &rt::scoped(string::with_s(c"escaped_load".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+        );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             cmp_helper_ne_ptr_mutrtcvoid::<LoadOp>(
@@ -4634,28 +4414,41 @@ impl LateLoadEliminationReducerTestFindOrderedHashEntryInvalidatesStringFirstLoa
             {
                 rt::scoped!(
                     AssertionResultExpectation,
-                    gtest_are_ = {
-                        rt::temp!(t, basic_string<i8>);
-                        <basic_string<i8>>::construct_with_s(t.p(), c"local_load".as_ptr(), rt::zeroed!(allocator<i8>));
-                        AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(CapturedOperation::is_empty(
-                                TestInstance::get_capture(test, t.live()),
-                            )),
-                            expected_result: true,
-                        }
+                    gtest_are_ = AssertionResultExpectation {
+                        assertion_result: AssertionResult::from_bool(CapturedOperation::is_empty(
+                            TestInstance::get_capture(
+                                test,
+                                &rt::scoped(string::with_s(c"local_load".as_ptr(), rt::zeroed!(allocator<i8>))).0
+                            )
+                        )),
+                        expected_result: true
                     }
                 );
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
-                        AssertHelper::construct_string_view(t_3.p(), TestPartResultType::FatalFailure, basic_string_view::<i8, CharTraitsI8> { __data: c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(), __size: 82, _of: std::marker::PhantomData }, 605, <basic_string<i8>>::to_string_view({
-                            get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"test.GetCapture(\"local_load\").IsEmpty()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
-                            t_2.live()
-                        }));
+                        AssertHelper::construct_string_view(
+                            t_3.p(),
+                            TestPartResultType::FatalFailure,
+                            string_view::of(
+                                c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc",
+                            ),
+                            605,
+                            string::to_string_view({
+                                get_bool_assertion_failure_message(
+                                    t_2.p(),
+                                    &raw const gtest_are_.assertion_result,
+                                    c"test.GetCapture(\"local_load\").IsEmpty()".as_ptr(),
+                                    c"false".as_ptr(),
+                                    c"true".as_ptr(),
+                                );
+                                t_2.live()
+                            }),
+                        );
                         AssertHelper::assign(t_3.live(), a);
                     }
                     return;
@@ -4671,50 +4464,7 @@ pub static LATE_LOAD_ELIMINATION_REDUCER_TEST_FIND_ORDERED_HASH_ENTRY_INVALIDATE
 pub unsafe fn start_late_load_elimination_reducer_test_find_ordered_hash_entry_invalidates_string_first_load_test_test_info()
  {
     *LATE_LOAD_ELIMINATION_REDUCER_TEST_FIND_ORDERED_HASH_ENTRY_INVALIDATES_STRING_FIRST_LOAD_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrLateLoadEliminationReducerTestFindOrderedHashEntryInvalidatesStringFirstLoadTest);
-        <basic_string<i8>>::construct_with_s(
-            t.p(),
-            c"LateLoadEliminationReducerTest".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
-        make_and_register_test_info(
-            t.live(),
-            c"FindOrderedHashEntry_Invalidates_String_First_Load".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc"
-                                .as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    535,
-                );
-                t_2.live()
-            },
-            get_type_id_late_load_elimination_reducer_test(),
-            SuiteApiResolver::<LateLoadEliminationReducerTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(),
-                535,
-            ),
-            SuiteApiResolver::<LateLoadEliminationReducerTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(),
-                535,
-            ),
-            UniquePtrLateLoadEliminationReducerTestFindOrderedHashEntryInvalidatesStringFirstLoadTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<LateLoadEliminationReducerTestFindOrderedHashEntryInvalidatesStringFirstLoadTest>>(TestFactoryImplVtable::<LateLoadEliminationReducerTestFindOrderedHashEntryInvalidatesStringFirstLoadTest>::new_late_load_elimination_reducer_test_find_ordered_hash_entry_invalidates_string_first_load_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"LateLoadEliminationReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FindOrderedHashEntry_Invalidates_String_First_Load".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 535)).0, get_type_id_late_load_elimination_reducer_test(), SuiteApiResolver::<LateLoadEliminationReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(), 535), SuiteApiResolver::<LateLoadEliminationReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(), 535), UniquePtrLateLoadEliminationReducerTestFindOrderedHashEntryInvalidatesStringFirstLoadTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<LateLoadEliminationReducerTestFindOrderedHashEntryInvalidatesStringFirstLoadTest>, UniquePtrLateLoadEliminationReducerTestFindOrderedHashEntryInvalidatesStringFirstLoadTest>(TestFactoryImpl::<LateLoadEliminationReducerTestFindOrderedHashEntryInvalidatesStringFirstLoadTest>::new_late_load_elimination_reducer_test_find_ordered_hash_entry_invalidates_string_first_load_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4730,59 +4480,60 @@ impl LateLoadEliminationReducerTestFindOrderedHashEntryInvalidatesStringFirstLoa
         let table = TestInstance::get_parameter::<Object>(asm, 0);
         let key = V::<Smi>::cast::<Object>(TestInstance::get_parameter::<Object>(asm, 1));
         let map_op: V<Smi> = {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             rt::temp!(t_2, CaptureHelper);
-            let a = AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::find_ordered_hash_map_entry(
-                &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                    as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
+            let a = AssemblerOpInterfaceVariableReducer::find_ordered_hash_map_entry(
+                rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
                 table,
                 key,
             )
             .base;
             TestInstance::capture_helper_for_macro(t_2.p(), asm, {
-                <basic_string<i8>>::construct_with_s(t.p(), c"map_op".as_ptr(), rt::zeroed!(allocator<i8>));
+                *t.p() = string::with_s(c"map_op".as_ptr(), rt::zeroed!(allocator<i8>));
                 t.live()
             });
             V::<Smi>::from_op_index(CaptureHelper::assign(t_2.live(), a))
         };
         let set_op: V<Smi> = {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             rt::temp!(t_2, CaptureHelper);
-            let a = AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::find_ordered_hash_set_entry(
-                &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                    as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
+            let a = AssemblerOpInterfaceVariableReducer::find_ordered_hash_set_entry(
+                rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
                 table,
                 key,
             )
             .base;
             TestInstance::capture_helper_for_macro(t_2.p(), asm, {
-                <basic_string<i8>>::construct_with_s(t.p(), c"set_op".as_ptr(), rt::zeroed!(allocator<i8>));
+                *t.p() = string::with_s(c"set_op".as_ptr(), rt::zeroed!(allocator<i8>));
                 t.live()
             });
             V::<Smi>::from_op_index(CaptureHelper::assign(t_2.live(), a))
         };
-        let int32_op: V<WordWithBits<64>> = {
-            rt::temp!(t, basic_string<i8>);
+        let int32_op: V<Word64> = {
+            rt::temp!(t, string);
             rt::temp!(t_2, CaptureHelper);
-            let a = AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::find_ordered_hash_map_entry_for_int32_key(&raw mut (*TestInstance::call(asm)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>, table, AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::word32_constant_i32(&raw mut (*TestInstance::call(asm)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>, 0)).base;
+            let a = AssemblerOpInterfaceVariableReducer::find_ordered_hash_map_entry_for_int32_key(
+                rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                table,
+                AssemblerOpInterfaceVariableReducer::word32_constant_i32(
+                    rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                    0,
+                ),
+            )
+            .base;
             TestInstance::capture_helper_for_macro(t_2.p(), asm, {
-                <basic_string<i8>>::construct_with_s(t.p(), c"int32_op".as_ptr(), rt::zeroed!(allocator<i8>));
+                *t.p() = string::with_s(c"int32_op".as_ptr(), rt::zeroed!(allocator<i8>));
                 t.live()
             });
-            V::<WordWithBits<64>>::from_op_index(CaptureHelper::assign(t_2.live(), a))
+            V::<Word64>::from_op_index(CaptureHelper::assign(t_2.live(), a))
         };
-        AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::return_word32(
-            &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
-            AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::word32_constant_i32(
-                &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                    as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
+        AssemblerOpInterfaceVariableReducer::return_word32(
+            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+            AssemblerOpInterfaceVariableReducer::word32_constant_i32(
+                rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
                 0,
             ),
-            vector_of_initializer_list::<OpIndex>(initializer_list::<OpIndex> {
-                __begin: &[map_op.base, set_op.base, int32_op.base] as *const [OpIndex; 3] as *const OpIndex,
-                __size: 3,
-            }),
+            vector_of_initializer_list::<OpIndex>(initializer_list::of(&[map_op.base, set_op.base, int32_op.base])),
         );
     }
 }
@@ -4799,76 +4550,67 @@ impl LateLoadEliminationReducerTestFindOrderedHashEntryInvalidatesStringFirstLoa
         let table = TestInstance::get_parameter::<Object>(asm, 0);
         let first0 = V::<String>::cast::<Object>(TestInstance::get_parameter::<Object>(asm, 1));
         let first1 = V::<String>::cast::<Object>(TestInstance::get_parameter::<Object>(asm, 2));
-        let mut escaped_alloc = AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::allocate::<ConsString>(
-            &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
-            ConstOrVWord64::from_v(
-                AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::word_ptr_constant(
-                    &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                        as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
+        let mut escaped_alloc = AssemblerOpInterfaceVariableReducer::allocate_2::<ConsString>(
+            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+            ConstOrV::<Word64, usize>::from_v(
+                AssemblerOpInterfaceVariableReducer::word_ptr_constant::<(), (), (), ()>(
+                    rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
                     size_of::<ConsString>(),
                 ),
             ),
             AllocationType::Young,
             AllocationAlignment::TaggedAligned,
         );
-        AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::initialize_field_field_access::<ConsString>(
-            &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
+        AssemblerOpInterfaceVariableReducer::initialize_field_field_access::<ConsString>(
+            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
             &raw mut escaped_alloc,
             &AccessBuilder::for_cons_string_first(),
-            V::<Any>::from_v_string(first0),
+            V::<Any>::from_v::<String>(first0),
         );
-        let escaped_str =
-            AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::finish_initialization::<ConsString>(
-                &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                    as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
-                &raw mut escaped_alloc,
-            );
-        let mut local_alloc = AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::allocate::<ConsString>(
-            &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
-            ConstOrVWord64::from_v(
-                AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::word_ptr_constant(
-                    &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                        as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
+        let escaped_str = AssemblerOpInterfaceVariableReducer::finish_initialization::<ConsString>(
+            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+            &raw mut escaped_alloc,
+        );
+        let mut local_alloc = AssemblerOpInterfaceVariableReducer::allocate_2::<ConsString>(
+            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+            ConstOrV::<Word64, usize>::from_v(
+                AssemblerOpInterfaceVariableReducer::word_ptr_constant::<(), (), (), ()>(
+                    rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
                     size_of::<ConsString>(),
                 ),
             ),
             AllocationType::Young,
             AllocationAlignment::TaggedAligned,
         );
-        AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::initialize_field_field_access::<ConsString>(
-            &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
+        AssemblerOpInterfaceVariableReducer::initialize_field_field_access::<ConsString>(
+            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
             &raw mut local_alloc,
             &AccessBuilder::for_cons_string_first(),
-            V::<Any>::from_v_string(first1),
+            V::<Any>::from_v::<String>(first1),
         );
-        let local_str =
-            AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::finish_initialization::<ConsString>(
-                &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                    as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
-                &raw mut local_alloc,
-            );
-        let entry = AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::call_builtin_context::<
-            531,
-            { FindOrderedHashEntry::<531>::FUNCTION },
+        let local_str = AssemblerOpInterfaceVariableReducer::finish_initialization::<ConsString>(
+            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+            &raw mut local_alloc,
+        );
+        let entry = AssemblerOpInterfaceVariableReducer::call_builtin_context::<
+            { builtin::FindOrderedHashMapEntry },
+            { FindOrderedHashEntry::<{ builtin::FindOrderedHashMapEntry }>::FUNCTION_FIND_ORDERED_HASH_MAP_ENTRY },
         >(
-            &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
+            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
             TestInstance::context(asm),
-            &FindOrderedHashEntryArguments::<531> { table, key: V::<Object>::from_v_cons_string(escaped_str) },
+            &FindOrderedHashEntryArguments::<{ builtin::FindOrderedHashMapEntry }> {
+                table,
+                key: V::<Object>::from_v::<ConsString>(escaped_str),
+            },
         );
         // String::MakeThin overwrites ConsString::first with ThinString::actual.
         let escaped_load: V<String> = {
             let mut t = rt::room!(FieldAccess);
-            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_3, string);
             rt::temp!(t_2, CaptureHelper);
-            let a = AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::load_field::<String>(
-                &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                    as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
-                V::<Object>::from_v_cons_string(escaped_str),
+            let a = AssemblerOpInterfaceVariableReducer::load_field::<String, (), (), (), (), (), ()>(
+                rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                V::<Object>::from_v::<ConsString>(escaped_str),
                 {
                     t = AccessBuilder::for_thin_string_actual();
                     &raw const t
@@ -4876,19 +4618,18 @@ impl LateLoadEliminationReducerTestFindOrderedHashEntryInvalidatesStringFirstLoa
             )
             .base;
             TestInstance::capture_helper_for_macro(t_2.p(), asm, {
-                <basic_string<i8>>::construct_with_s(t_3.p(), c"escaped_load".as_ptr(), rt::zeroed!(allocator<i8>));
+                *t_3.p() = string::with_s(c"escaped_load".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             });
             V::<String>::from_op_index(CaptureHelper::assign(t_2.live(), a))
         };
         let local_load: V<String> = {
             let mut t = rt::room!(FieldAccess);
-            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_2, string);
             rt::temp!(t_3, CaptureHelper);
-            let a = AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::load_field::<String>(
-                &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                    as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
-                V::<Object>::from_v_cons_string(local_str),
+            let a = AssemblerOpInterfaceVariableReducer::load_field::<String, (), (), (), (), (), ()>(
+                rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                V::<Object>::from_v::<ConsString>(local_str),
                 {
                     t = AccessBuilder::for_cons_string_first();
                     &raw const t
@@ -4896,23 +4637,22 @@ impl LateLoadEliminationReducerTestFindOrderedHashEntryInvalidatesStringFirstLoa
             )
             .base;
             TestInstance::capture_helper_for_macro(t_3.p(), asm, {
-                <basic_string<i8>>::construct_with_s(t_2.p(), c"local_load".as_ptr(), rt::zeroed!(allocator<i8>));
+                *t_2.p() = string::with_s(c"local_load".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_2.live()
             });
             V::<String>::from_op_index(CaptureHelper::assign(t_3.live(), a))
         };
-        AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::return_word32(
-            &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
-            AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::word32_constant_i32(
-                &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                    as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
+        AssemblerOpInterfaceVariableReducer::return_word32(
+            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+            AssemblerOpInterfaceVariableReducer::word32_constant_i32(
+                rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
                 0,
             ),
-            vector_of_initializer_list::<OpIndex>(initializer_list::<OpIndex> {
-                __begin: &[entry.base, escaped_load.base, local_load.base] as *const [OpIndex; 3] as *const OpIndex,
-                __size: 3,
-            }),
+            vector_of_initializer_list::<OpIndex>(initializer_list::of(&[
+                entry.base,
+                escaped_load.base,
+                local_load.base,
+            ])),
         );
     }
 }
@@ -4921,7 +4661,9 @@ impl LateLoadEliminationReducerTestFindOrderedHashEntryInvalidatesStringFirstLoa
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         LateLoadEliminationReducerTest::construct(this as *mut LateLoadEliminationReducerTest);
-        *(this as *mut *const rt::Table) = &raw const LATE_LOAD_ELIMINATION_REDUCER_TEST_FIND_ORDERED_HASH_ENTRY_INVALIDATES_STRING_FIRST_LOAD_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(
+            LATE_LOAD_ELIMINATION_REDUCER_TEST_FIND_ORDERED_HASH_ENTRY_INVALIDATES_STRING_FIRST_LOAD_TEST_VTABLE
+        );
     }
 
     #[inline]
@@ -4961,25 +4703,8 @@ pub static LATE_LOAD_ELIMINATION_REDUCER_TEST_FIND_ORDERED_HASH_ENTRY_INVALIDATE
         },
     },));
 
-impl call_runtime_unittest::Call
-    for LateLoadEliminationReducerTestFindOrderedHashEntryInvalidatesStringFirstLoadTestTestBodyClosure
-{
-    #[inline(always)]
-    unsafe fn call(this: *const Self, asm: *mut TestInstance) {
-        LateLoadEliminationReducerTestFindOrderedHashEntryInvalidatesStringFirstLoadTestTestBodyClosure::call(this, asm)
-    }
-}
-
-impl call_runtime_unittest::Call
-    for LateLoadEliminationReducerTestFindOrderedHashEntryInvalidatesStringFirstLoadTestTestBodyClosure_2
-{
-    #[inline(always)]
-    unsafe fn call(this: *const Self, asm: *mut TestInstance) {
-        LateLoadEliminationReducerTestFindOrderedHashEntryInvalidatesStringFirstLoadTestTestBodyClosure_2::call(
-            this, asm,
-        )
-    }
-}
+rt::forward!(LateLoadEliminationReducerTestFindOrderedHashEntryInvalidatesStringFirstLoadTestTestBodyClosure as Call: call(this: *const Self, asm: *mut TestInstance) = Self::call);
+rt::forward!(LateLoadEliminationReducerTestFindOrderedHashEntryInvalidatesStringFirstLoadTestTestBodyClosure_2 as Call: call(this: *const Self, asm: *mut TestInstance) = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -4991,8 +4716,7 @@ pub struct WasmLateLoadEliminationReducerTest {
 impl WasmLateLoadEliminationReducerTest {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        *(this as *mut *const rt::Table) =
-            &raw const WASM_LATE_LOAD_ELIMINATION_REDUCER_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(WASM_LATE_LOAD_ELIMINATION_REDUCER_TEST_VTABLE);
         FlagScope::<bool>::destroy(&raw mut (*this).flag_wasm_shared);
         LateLoadEliminationReducerTest::destroy(this as *mut LateLoadEliminationReducerTest);
     }
@@ -5000,8 +4724,7 @@ impl WasmLateLoadEliminationReducerTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         LateLoadEliminationReducerTest::construct(this as *mut LateLoadEliminationReducerTest);
-        *(this as *mut *const rt::Table) =
-            &raw const WASM_LATE_LOAD_ELIMINATION_REDUCER_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(WASM_LATE_LOAD_ELIMINATION_REDUCER_TEST_VTABLE);
         FlagScope::<bool>::construct(&raw mut (*this).flag_wasm_shared, &raw mut (*V8_FLAGS.p()).wasm_shared, true);
     }
 }
@@ -5054,41 +4777,43 @@ impl WasmLateLoadEliminationReducerTestWasmTriviallyEliminatedLoadTest {
                 /* is_wasm */ true
             )
         );
-        TestInstance::run_late_load_elimination_reducer(test);
+        TestInstance::run_2::<
+            AssemblerLateLoadEliminationReducer,
+            LateLoadEliminationReducer<
+                EmitProjectionReducer<AssemblerOpInterfaceLateLoadEliminationReducerGraphVisitor>,
+            >,
+            (),
+            (),
+        >(test);
         // Baseline: load elimination occurs.
         {
             rt::scoped!(
                 AssertionResultExpectation,
-                gtest_are_ = {
-                    rt::temp!(t, basic_string<i8>);
-                    <basic_string<i8>>::construct_with_s(t.p(), c"load1".as_ptr(), rt::zeroed!(allocator<i8>));
-                    AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(CapturedOperation::is_empty(
-                            TestInstance::get_capture(test, t.live()),
-                        )),
-                        expected_result: true,
-                    }
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(CapturedOperation::is_empty(
+                        TestInstance::get_capture(
+                            test,
+                            &rt::scoped(string::with_s(c"load1".as_ptr(), rt::zeroed!(allocator<i8>))).0
+                        )
+                    )),
+                    expected_result: true
                 }
             );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data:
-                                c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc"
-                                    .as_ptr(),
-                            __size: 82,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(
+                            c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc",
+                        ),
                         644,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5113,50 +4838,7 @@ pub static WASM_LATE_LOAD_ELIMINATION_REDUCER_TEST_WASM_TRIVIALLY_ELIMINATED_LOA
 
 pub unsafe fn start_wasm_late_load_elimination_reducer_test_wasm_trivially_eliminated_load_test_test_info() {
     *WASM_LATE_LOAD_ELIMINATION_REDUCER_TEST_WASM_TRIVIALLY_ELIMINATED_LOAD_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrWasmLateLoadEliminationReducerTestWasmTriviallyEliminatedLoadTest);
-        <basic_string<i8>>::construct_with_s(
-            t.p(),
-            c"WasmLateLoadEliminationReducerTest".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
-        make_and_register_test_info(
-            t.live(),
-            c"WasmTriviallyEliminatedLoad".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc"
-                                .as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    622,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_late_load_elimination_reducer_test(),
-            SuiteApiResolver::<WasmLateLoadEliminationReducerTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(),
-                622,
-            ),
-            SuiteApiResolver::<WasmLateLoadEliminationReducerTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(),
-                622,
-            ),
-            UniquePtrWasmLateLoadEliminationReducerTestWasmTriviallyEliminatedLoadTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<WasmLateLoadEliminationReducerTestWasmTriviallyEliminatedLoadTest>>(TestFactoryImplVtable::<WasmLateLoadEliminationReducerTestWasmTriviallyEliminatedLoadTest>::new_wasm_late_load_elimination_reducer_test_wasm_trivially_eliminated_load_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmLateLoadEliminationReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"WasmTriviallyEliminatedLoad".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 622)).0, get_type_id_wasm_late_load_elimination_reducer_test(), SuiteApiResolver::<WasmLateLoadEliminationReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(), 622), SuiteApiResolver::<WasmLateLoadEliminationReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(), 622), UniquePtrWasmLateLoadEliminationReducerTestWasmTriviallyEliminatedLoadTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmLateLoadEliminationReducerTestWasmTriviallyEliminatedLoadTest>, UniquePtrWasmLateLoadEliminationReducerTestWasmTriviallyEliminatedLoadTest>(TestFactoryImpl::<WasmLateLoadEliminationReducerTestWasmTriviallyEliminatedLoadTest>::new_wasm_late_load_elimination_reducer_test_wasm_trivially_eliminated_load_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5169,52 +4851,40 @@ pub struct WasmLateLoadEliminationReducerTestWasmTriviallyEliminatedLoadTestTest
 impl WasmLateLoadEliminationReducerTestWasmTriviallyEliminatedLoadTestTestBodyClosure {
     #[inline]
     pub unsafe fn call(this: *const Self, asm: *mut TestInstance) {
-        let make_load =
-            WasmLateLoadEliminationReducerTestWasmTriviallyEliminatedLoadTestTestBodyClosureTestInstance { asm };
-        let load0 = WasmLateLoadEliminationReducerTestWasmTriviallyEliminatedLoadTestTestBodyClosureTestInstance::call(
-            &raw const make_load,
-        );
-        let load1: V<WordWithBits<32>> = {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_2, CaptureHelper);
-            let a = WasmLateLoadEliminationReducerTestWasmTriviallyEliminatedLoadTestTestBodyClosureTestInstance::call(
-                &raw const make_load,
+        let make_load = move || {
+            V::<Word32>::from_op_index(
+                AssemblerOpInterfaceVariableReducer::load_optional_op_index_register_representation(
+                    rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                    TestInstance::get_parameter::<Object>(asm, 0).base,
+                    OptionalOpIndex::new(),
+                    LoadOpKind::tagged_base(),
+                    MemoryRepresentation::int32(),
+                    RegisterRepresentation::word32(),
+                    4,
+                    0,
+                ),
             )
-            .base;
+        };
+        let load0: V<Word32> = make_load();
+        let load1: V<Word32> = {
+            rt::temp!(t, string);
+            rt::temp!(t_2, CaptureHelper);
+            let a = make_load().base;
             TestInstance::capture_helper_for_macro(t_2.p(), asm, {
-                <basic_string<i8>>::construct_with_s(t.p(), c"load1".as_ptr(), rt::zeroed!(allocator<i8>));
+                *t.p() = string::with_s(c"load1".as_ptr(), rt::zeroed!(allocator<i8>));
                 t.live()
             });
-            V::<WordWithBits<32>>::from_op_index(CaptureHelper::assign(t_2.live(), a))
+            V::<Word32>::from_op_index(CaptureHelper::assign(t_2.live(), a))
         };
         // Make sure to keep both loads alive.
-        AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::return_word32(
-            &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
-            AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::word32_constant_i32(
-                &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                    as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
+        AssemblerOpInterfaceVariableReducer::return_word32(
+            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+            AssemblerOpInterfaceVariableReducer::word32_constant_i32(
+                rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
                 0,
             ),
-            vector_of_initializer_list::<V<WordWithBits<32>>>(InitializerListWord32 {
-                __begin: &[load0, load1] as *const [V<WordWithBits<32>>; 2] as *const V<WordWithBits<32>>,
-                __size: 2,
-            })
-            .to_op_index_vector(),
+            vector_of_initializer_list::<V<Word32>>(initializer_list::of(&[load0, load1])).to_op_index_vector(),
         );
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct WasmLateLoadEliminationReducerTestWasmTriviallyEliminatedLoadTestTestBodyClosureTestInstance {
-    pub asm: *mut TestInstance,
-}
-
-impl WasmLateLoadEliminationReducerTestWasmTriviallyEliminatedLoadTestTestBodyClosureTestInstance {
-    #[inline]
-    pub unsafe fn call(this: *const Self) -> V<WordWithBits<32>> {
-        V::from_op_index(AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::load_optional_op_index_register_representation(&raw mut (*TestInstance::call((*this).asm)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>, TestInstance::get_parameter::<Object>((*this).asm, 0).base, OptionalOpIndex::new(), LoadOpKind::tagged_base(), MemoryRepresentation::int32(), RegisterRepresentation::word32(), 4, 0))
     }
 }
 
@@ -5223,8 +4893,7 @@ impl WasmLateLoadEliminationReducerTestWasmTriviallyEliminatedLoadTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmLateLoadEliminationReducerTest::construct(this as *mut WasmLateLoadEliminationReducerTest);
         *(this as *mut *const rt::Table) =
-            &raw const WASM_LATE_LOAD_ELIMINATION_REDUCER_TEST_WASM_TRIVIALLY_ELIMINATED_LOAD_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(WASM_LATE_LOAD_ELIMINATION_REDUCER_TEST_WASM_TRIVIALLY_ELIMINATED_LOAD_TEST_VTABLE);
     }
 
     #[inline]
@@ -5264,12 +4933,7 @@ pub static WASM_LATE_LOAD_ELIMINATION_REDUCER_TEST_WASM_TRIVIALLY_ELIMINATED_LOA
     },
 },));
 
-impl call_runtime_unittest::Call for WasmLateLoadEliminationReducerTestWasmTriviallyEliminatedLoadTestTestBodyClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, asm: *mut TestInstance) {
-        WasmLateLoadEliminationReducerTestWasmTriviallyEliminatedLoadTestTestBodyClosure::call(this, asm)
-    }
-}
+rt::forward!(WasmLateLoadEliminationReducerTestWasmTriviallyEliminatedLoadTestTestBodyClosure as Call: call(this: *const Self, asm: *mut TestInstance) = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -5290,12 +4954,18 @@ impl WasmLateLoadEliminationReducerTestWasmAtomicsNoEliminationTest {
                 /* is_wasm */ true
             )
         );
-        TestInstance::run_late_load_elimination_reducer(test);
-        let load1: *const LoadOp = {
-            rt::temp!(t, basic_string<i8>);
-            <basic_string<i8>>::construct_with_s(t.p(), c"load1".as_ptr(), rt::zeroed!(allocator<i8>));
-            TestInstance::get_captured_as::<LoadOp, { OperationT::<LoadOp>::OPCODE as u8 }>(test, t.live())
-        };
+        TestInstance::run_2::<
+            AssemblerLateLoadEliminationReducer,
+            LateLoadEliminationReducer<
+                EmitProjectionReducer<AssemblerOpInterfaceLateLoadEliminationReducerGraphVisitor>,
+            >,
+            (),
+            (),
+        >(test);
+        let load1 = TestInstance::get_captured_as::<LoadOp, { OperationT::<LoadOp>::OPCODE as u8 }>(
+            test,
+            &rt::scoped(string::with_s(c"load1".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+        );
         // No load elimination for atomics.
         // TODO(manoskouk): Improve this.
         {
@@ -5334,36 +5004,21 @@ pub static WASM_LATE_LOAD_ELIMINATION_REDUCER_TEST_WASM_ATOMICS_NO_ELIMINATION_T
 
 pub unsafe fn start_wasm_late_load_elimination_reducer_test_wasm_atomics_no_elimination_test_test_info() {
     *WASM_LATE_LOAD_ELIMINATION_REDUCER_TEST_WASM_ATOMICS_NO_ELIMINATION_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrWasmLateLoadEliminationReducerTestWasmAtomicsNoEliminationTest);
-        <basic_string<i8>>::construct_with_s(
-            t.p(),
-            c"WasmLateLoadEliminationReducerTest".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"WasmLateLoadEliminationReducerTest".as_ptr(), rt::zeroed!(allocator<i8>)))
+                .0,
             c"WasmAtomicsNoElimination".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc"
-                                .as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    647,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                647,
+            ))
+            .0,
             get_type_id_wasm_late_load_elimination_reducer_test(),
             SuiteApiResolver::<WasmLateLoadEliminationReducerTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(),
@@ -5373,10 +5028,18 @@ pub unsafe fn start_wasm_late_load_elimination_reducer_test_wasm_atomics_no_elim
                 c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(),
                 647,
             ),
-            UniquePtrWasmLateLoadEliminationReducerTestWasmAtomicsNoEliminationTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<WasmLateLoadEliminationReducerTestWasmAtomicsNoEliminationTest>>(TestFactoryImplVtable::<WasmLateLoadEliminationReducerTestWasmAtomicsNoEliminationTest>::new_wasm_late_load_elimination_reducer_test_wasm_atomics_no_elimination_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrWasmLateLoadEliminationReducerTestWasmAtomicsNoEliminationTest::release(
+                &mut rt::scoped(
+                    make_unique::<
+                        TestFactoryImpl<WasmLateLoadEliminationReducerTestWasmAtomicsNoEliminationTest>,
+                        UniquePtrWasmLateLoadEliminationReducerTestWasmAtomicsNoEliminationTest,
+                    >(TestFactoryImpl::<
+                        WasmLateLoadEliminationReducerTestWasmAtomicsNoEliminationTest,
+                    >::new_wasm_late_load_elimination_reducer_test_wasm_atomics_no_elimination_test(
+                    )),
+                )
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -5390,51 +5053,39 @@ pub struct WasmLateLoadEliminationReducerTestWasmAtomicsNoEliminationTestTestBod
 impl WasmLateLoadEliminationReducerTestWasmAtomicsNoEliminationTestTestBodyClosure {
     #[inline]
     pub unsafe fn call(this: *const Self, asm: *mut TestInstance) {
-        let make_load =
-            WasmLateLoadEliminationReducerTestWasmAtomicsNoEliminationTestTestBodyClosureTestInstance { asm };
-        let load0 = WasmLateLoadEliminationReducerTestWasmAtomicsNoEliminationTestTestBodyClosureTestInstance::call(
-            &raw const make_load,
-        );
-        let load1: V<WordWithBits<32>> = {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_2, CaptureHelper);
-            let a = WasmLateLoadEliminationReducerTestWasmAtomicsNoEliminationTestTestBodyClosureTestInstance::call(
-                &raw const make_load,
+        let make_load = move || {
+            V::<Word32>::from_op_index(
+                AssemblerOpInterfaceVariableReducer::load_optional_op_index_register_representation(
+                    rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                    TestInstance::get_parameter::<Object>(asm, 0).base,
+                    OptionalOpIndex::new(),
+                    LoadOpKind::tagged_base().atomic(),
+                    MemoryRepresentation::int32(),
+                    RegisterRepresentation::word32(),
+                    4,
+                    0,
+                ),
             )
-            .base;
+        };
+        let load0: V<Word32> = make_load();
+        let load1: V<Word32> = {
+            rt::temp!(t, string);
+            rt::temp!(t_2, CaptureHelper);
+            let a = make_load().base;
             TestInstance::capture_helper_for_macro(t_2.p(), asm, {
-                <basic_string<i8>>::construct_with_s(t.p(), c"load1".as_ptr(), rt::zeroed!(allocator<i8>));
+                *t.p() = string::with_s(c"load1".as_ptr(), rt::zeroed!(allocator<i8>));
                 t.live()
             });
-            V::<WordWithBits<32>>::from_op_index(CaptureHelper::assign(t_2.live(), a))
+            V::<Word32>::from_op_index(CaptureHelper::assign(t_2.live(), a))
         };
-        AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::return_word32(
-            &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
-            AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::word32_constant_i32(
-                &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                    as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
+        AssemblerOpInterfaceVariableReducer::return_word32(
+            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+            AssemblerOpInterfaceVariableReducer::word32_constant_i32(
+                rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
                 0,
             ),
-            vector_of_initializer_list::<V<WordWithBits<32>>>(InitializerListWord32 {
-                __begin: &[load0, load1] as *const [V<WordWithBits<32>>; 2] as *const V<WordWithBits<32>>,
-                __size: 2,
-            })
-            .to_op_index_vector(),
+            vector_of_initializer_list::<V<Word32>>(initializer_list::of(&[load0, load1])).to_op_index_vector(),
         );
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct WasmLateLoadEliminationReducerTestWasmAtomicsNoEliminationTestTestBodyClosureTestInstance {
-    pub asm: *mut TestInstance,
-}
-
-impl WasmLateLoadEliminationReducerTestWasmAtomicsNoEliminationTestTestBodyClosureTestInstance {
-    #[inline]
-    pub unsafe fn call(this: *const Self) -> V<WordWithBits<32>> {
-        V::from_op_index(AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::load_optional_op_index_register_representation(&raw mut (*TestInstance::call((*this).asm)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>, TestInstance::get_parameter::<Object>((*this).asm, 0).base, OptionalOpIndex::new(), LoadOpKind::tagged_base().atomic(), MemoryRepresentation::int32(), RegisterRepresentation::word32(), 4, 0))
     }
 }
 
@@ -5443,8 +5094,7 @@ impl WasmLateLoadEliminationReducerTestWasmAtomicsNoEliminationTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmLateLoadEliminationReducerTest::construct(this as *mut WasmLateLoadEliminationReducerTest);
         *(this as *mut *const rt::Table) =
-            &raw const WASM_LATE_LOAD_ELIMINATION_REDUCER_TEST_WASM_ATOMICS_NO_ELIMINATION_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(WASM_LATE_LOAD_ELIMINATION_REDUCER_TEST_WASM_ATOMICS_NO_ELIMINATION_TEST_VTABLE);
     }
 
     #[inline]
@@ -5484,12 +5134,7 @@ pub static WASM_LATE_LOAD_ELIMINATION_REDUCER_TEST_WASM_ATOMICS_NO_ELIMINATION_T
     },
 },));
 
-impl call_runtime_unittest::Call for WasmLateLoadEliminationReducerTestWasmAtomicsNoEliminationTestTestBodyClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, asm: *mut TestInstance) {
-        WasmLateLoadEliminationReducerTestWasmAtomicsNoEliminationTestTestBodyClosure::call(this, asm)
-    }
-}
+rt::forward!(WasmLateLoadEliminationReducerTestWasmAtomicsNoEliminationTestTestBodyClosure as Call: call(this: *const Self, asm: *mut TestInstance) = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -5510,41 +5155,43 @@ impl WasmLateLoadEliminationReducerTestWasmInterveningNonAtomicStoreTest {
                 /* is_wasm */ true
             )
         );
-        TestInstance::run_late_load_elimination_reducer(test);
+        TestInstance::run_2::<
+            AssemblerLateLoadEliminationReducer,
+            LateLoadEliminationReducer<
+                EmitProjectionReducer<AssemblerOpInterfaceLateLoadEliminationReducerGraphVisitor>,
+            >,
+            (),
+            (),
+        >(test);
         // Baseline: load elimination happens if there exists an intervening store.
         {
             rt::scoped!(
                 AssertionResultExpectation,
-                gtest_are_ = {
-                    rt::temp!(t, basic_string<i8>);
-                    <basic_string<i8>>::construct_with_s(t.p(), c"load1".as_ptr(), rt::zeroed!(allocator<i8>));
-                    AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(CapturedOperation::is_empty(
-                            TestInstance::get_capture(test, t.live()),
-                        )),
-                        expected_result: true,
-                    }
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(CapturedOperation::is_empty(
+                        TestInstance::get_capture(
+                            test,
+                            &rt::scoped(string::with_s(c"load1".as_ptr(), rt::zeroed!(allocator<i8>))).0
+                        )
+                    )),
+                    expected_result: true
                 }
             );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data:
-                                c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc"
-                                    .as_ptr(),
-                            __size: 82,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(
+                            c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc",
+                        ),
                         701,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5569,50 +5216,7 @@ pub static WASM_LATE_LOAD_ELIMINATION_REDUCER_TEST_WASM_INTERVENING_NON_ATOMIC_S
 
 pub unsafe fn start_wasm_late_load_elimination_reducer_test_wasm_intervening_non_atomic_store_test_test_info() {
     *WASM_LATE_LOAD_ELIMINATION_REDUCER_TEST_WASM_INTERVENING_NON_ATOMIC_STORE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrWasmLateLoadEliminationReducerTestWasmInterveningNonAtomicStoreTest);
-        <basic_string<i8>>::construct_with_s(
-            t.p(),
-            c"WasmLateLoadEliminationReducerTest".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
-        make_and_register_test_info(
-            t.live(),
-            c"WasmInterveningNonAtomicStore".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc"
-                                .as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    672,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_late_load_elimination_reducer_test(),
-            SuiteApiResolver::<WasmLateLoadEliminationReducerTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(),
-                672,
-            ),
-            SuiteApiResolver::<WasmLateLoadEliminationReducerTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(),
-                672,
-            ),
-            UniquePtrWasmLateLoadEliminationReducerTestWasmInterveningNonAtomicStoreTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<WasmLateLoadEliminationReducerTestWasmInterveningNonAtomicStoreTest>>(TestFactoryImplVtable::<WasmLateLoadEliminationReducerTestWasmInterveningNonAtomicStoreTest>::new_wasm_late_load_elimination_reducer_test_wasm_intervening_non_atomic_store_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmLateLoadEliminationReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"WasmInterveningNonAtomicStore".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 672)).0, get_type_id_wasm_late_load_elimination_reducer_test(), SuiteApiResolver::<WasmLateLoadEliminationReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(), 672), SuiteApiResolver::<WasmLateLoadEliminationReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(), 672), UniquePtrWasmLateLoadEliminationReducerTestWasmInterveningNonAtomicStoreTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmLateLoadEliminationReducerTestWasmInterveningNonAtomicStoreTest>, UniquePtrWasmLateLoadEliminationReducerTestWasmInterveningNonAtomicStoreTest>(TestFactoryImpl::<WasmLateLoadEliminationReducerTestWasmInterveningNonAtomicStoreTest>::new_wasm_late_load_elimination_reducer_test_wasm_intervening_non_atomic_store_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5625,37 +5229,43 @@ pub struct WasmLateLoadEliminationReducerTestWasmInterveningNonAtomicStoreTestTe
 impl WasmLateLoadEliminationReducerTestWasmInterveningNonAtomicStoreTestTestBodyClosure {
     #[inline]
     pub unsafe fn call(this: *const Self, asm: *mut TestInstance) {
-        let make_load =
-            WasmLateLoadEliminationReducerTestWasmInterveningNonAtomicStoreTestTestBodyClosureTestInstance { asm };
-        let load0 =
-            WasmLateLoadEliminationReducerTestWasmInterveningNonAtomicStoreTestTestBodyClosureTestInstance::call(
-                &raw const make_load,
-            );
-        let fresh = AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::finish_initialization::<HeapObject>(
-            &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
-            &mut AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::allocate::<HeapObject>(
-                &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                    as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
-                ConstOrVWord64::from_v(
-                    AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::word_ptr_constant(
-                        &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                            as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
-                        16,
-                    ),
+        let make_load = move || {
+            V::<Word32>::from_op_index(
+                AssemblerOpInterfaceVariableReducer::load_optional_op_index_register_representation(
+                    rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                    TestInstance::get_parameter::<Object>(asm, 0).base,
+                    OptionalOpIndex::new(),
+                    LoadOpKind::tagged_base(),
+                    MemoryRepresentation::int32(),
+                    RegisterRepresentation::word32(),
+                    4,
+                    0,
                 ),
+            )
+        };
+        let load0: V<Word32> = make_load();
+        let fresh = AssemblerOpInterfaceVariableReducer::finish_initialization::<HeapObject>(
+            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+            &mut AssemblerOpInterfaceVariableReducer::allocate_2::<HeapObject>(
+                rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                ConstOrV::<Word64, usize>::from_v(AssemblerOpInterfaceVariableReducer::word_ptr_constant::<
+                    (),
+                    (),
+                    (),
+                    (),
+                >(
+                    rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)), 16
+                )),
                 AllocationType::SharedOld,
                 AllocationAlignment::TaggedAligned,
             ),
         );
-        AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::store_optional_op_index(
-            &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
+        AssemblerOpInterfaceVariableReducer::store_optional_op_index_op_index_2(
+            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
             fresh.base,
             OptionalOpIndex::new(),
-            AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::word32_constant_i32(
-                &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                    as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
+            AssemblerOpInterfaceVariableReducer::word32_constant_i32(
+                rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
                 1,
             )
             .base,
@@ -5667,47 +5277,24 @@ impl WasmLateLoadEliminationReducerTestWasmInterveningNonAtomicStoreTestTestBody
             false,
             TRUSTED_POINTER_NULL_TAG,
         );
-        let load1: V<WordWithBits<32>> = {
-            rt::temp!(t, basic_string<i8>);
+        let load1: V<Word32> = {
+            rt::temp!(t, string);
             rt::temp!(t_2, CaptureHelper);
-            let a =
-                WasmLateLoadEliminationReducerTestWasmInterveningNonAtomicStoreTestTestBodyClosureTestInstance::call(
-                    &raw const make_load,
-                )
-                .base;
+            let a = make_load().base;
             TestInstance::capture_helper_for_macro(t_2.p(), asm, {
-                <basic_string<i8>>::construct_with_s(t.p(), c"load1".as_ptr(), rt::zeroed!(allocator<i8>));
+                *t.p() = string::with_s(c"load1".as_ptr(), rt::zeroed!(allocator<i8>));
                 t.live()
             });
-            V::<WordWithBits<32>>::from_op_index(CaptureHelper::assign(t_2.live(), a))
+            V::<Word32>::from_op_index(CaptureHelper::assign(t_2.live(), a))
         };
-        AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::return_word32(
-            &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
-            AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::word32_constant_i32(
-                &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                    as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
+        AssemblerOpInterfaceVariableReducer::return_word32(
+            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+            AssemblerOpInterfaceVariableReducer::word32_constant_i32(
+                rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
                 0,
             ),
-            vector_of_initializer_list::<V<WordWithBits<32>>>(InitializerListWord32 {
-                __begin: &[load0, load1] as *const [V<WordWithBits<32>>; 2] as *const V<WordWithBits<32>>,
-                __size: 2,
-            })
-            .to_op_index_vector(),
+            vector_of_initializer_list::<V<Word32>>(initializer_list::of(&[load0, load1])).to_op_index_vector(),
         );
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct WasmLateLoadEliminationReducerTestWasmInterveningNonAtomicStoreTestTestBodyClosureTestInstance {
-    pub asm: *mut TestInstance,
-}
-
-impl WasmLateLoadEliminationReducerTestWasmInterveningNonAtomicStoreTestTestBodyClosureTestInstance {
-    #[inline]
-    pub unsafe fn call(this: *const Self) -> V<WordWithBits<32>> {
-        V::from_op_index(AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::load_optional_op_index_register_representation(&raw mut (*TestInstance::call((*this).asm)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>, TestInstance::get_parameter::<Object>((*this).asm, 0).base, OptionalOpIndex::new(), LoadOpKind::tagged_base(), MemoryRepresentation::int32(), RegisterRepresentation::word32(), 4, 0))
     }
 }
 
@@ -5716,8 +5303,7 @@ impl WasmLateLoadEliminationReducerTestWasmInterveningNonAtomicStoreTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmLateLoadEliminationReducerTest::construct(this as *mut WasmLateLoadEliminationReducerTest);
         *(this as *mut *const rt::Table) =
-            &raw const WASM_LATE_LOAD_ELIMINATION_REDUCER_TEST_WASM_INTERVENING_NON_ATOMIC_STORE_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(WASM_LATE_LOAD_ELIMINATION_REDUCER_TEST_WASM_INTERVENING_NON_ATOMIC_STORE_TEST_VTABLE);
     }
 
     #[inline]
@@ -5757,14 +5343,7 @@ pub static WASM_LATE_LOAD_ELIMINATION_REDUCER_TEST_WASM_INTERVENING_NON_ATOMIC_S
     },
 },));
 
-impl call_runtime_unittest::Call
-    for WasmLateLoadEliminationReducerTestWasmInterveningNonAtomicStoreTestTestBodyClosure
-{
-    #[inline(always)]
-    unsafe fn call(this: *const Self, asm: *mut TestInstance) {
-        WasmLateLoadEliminationReducerTestWasmInterveningNonAtomicStoreTestTestBodyClosure::call(this, asm)
-    }
-}
+rt::forward!(WasmLateLoadEliminationReducerTestWasmInterveningNonAtomicStoreTestTestBodyClosure as Call: call(this: *const Self, asm: *mut TestInstance) = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -5785,12 +5364,18 @@ impl WasmLateLoadEliminationReducerTestWasmInterveningAtomicStoreTest {
                 /* is_wasm */ true
             )
         );
-        TestInstance::run_late_load_elimination_reducer(test);
-        let load1: *const LoadOp = {
-            rt::temp!(t, basic_string<i8>);
-            <basic_string<i8>>::construct_with_s(t.p(), c"load1".as_ptr(), rt::zeroed!(allocator<i8>));
-            TestInstance::get_captured_as::<LoadOp, { OperationT::<LoadOp>::OPCODE as u8 }>(test, t.live())
-        };
+        TestInstance::run_2::<
+            AssemblerLateLoadEliminationReducer,
+            LateLoadEliminationReducer<
+                EmitProjectionReducer<AssemblerOpInterfaceLateLoadEliminationReducerGraphVisitor>,
+            >,
+            (),
+            (),
+        >(test);
+        let load1 = TestInstance::get_captured_as::<LoadOp, { OperationT::<LoadOp>::OPCODE as u8 }>(
+            test,
+            &rt::scoped(string::with_s(c"load1".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+        );
         // No load elimination if there exists an intervening atomic store.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -5829,50 +5414,7 @@ pub static WASM_LATE_LOAD_ELIMINATION_REDUCER_TEST_WASM_INTERVENING_ATOMIC_STORE
 
 pub unsafe fn start_wasm_late_load_elimination_reducer_test_wasm_intervening_atomic_store_test_test_info() {
     *WASM_LATE_LOAD_ELIMINATION_REDUCER_TEST_WASM_INTERVENING_ATOMIC_STORE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrWasmLateLoadEliminationReducerTestWasmInterveningAtomicStoreTest);
-        <basic_string<i8>>::construct_with_s(
-            t.p(),
-            c"WasmLateLoadEliminationReducerTest".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
-        make_and_register_test_info(
-            t.live(),
-            c"WasmInterveningAtomicStore".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc"
-                                .as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    704,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_late_load_elimination_reducer_test(),
-            SuiteApiResolver::<WasmLateLoadEliminationReducerTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(),
-                704,
-            ),
-            SuiteApiResolver::<WasmLateLoadEliminationReducerTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(),
-                704,
-            ),
-            UniquePtrWasmLateLoadEliminationReducerTestWasmInterveningAtomicStoreTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<WasmLateLoadEliminationReducerTestWasmInterveningAtomicStoreTest>>(TestFactoryImplVtable::<WasmLateLoadEliminationReducerTestWasmInterveningAtomicStoreTest>::new_wasm_late_load_elimination_reducer_test_wasm_intervening_atomic_store_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmLateLoadEliminationReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"WasmInterveningAtomicStore".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 704)).0, get_type_id_wasm_late_load_elimination_reducer_test(), SuiteApiResolver::<WasmLateLoadEliminationReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(), 704), SuiteApiResolver::<WasmLateLoadEliminationReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(), 704), UniquePtrWasmLateLoadEliminationReducerTestWasmInterveningAtomicStoreTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmLateLoadEliminationReducerTestWasmInterveningAtomicStoreTest>, UniquePtrWasmLateLoadEliminationReducerTestWasmInterveningAtomicStoreTest>(TestFactoryImpl::<WasmLateLoadEliminationReducerTestWasmInterveningAtomicStoreTest>::new_wasm_late_load_elimination_reducer_test_wasm_intervening_atomic_store_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5885,36 +5427,43 @@ pub struct WasmLateLoadEliminationReducerTestWasmInterveningAtomicStoreTestTestB
 impl WasmLateLoadEliminationReducerTestWasmInterveningAtomicStoreTestTestBodyClosure {
     #[inline]
     pub unsafe fn call(this: *const Self, asm: *mut TestInstance) {
-        let make_load =
-            WasmLateLoadEliminationReducerTestWasmInterveningAtomicStoreTestTestBodyClosureTestInstance { asm };
-        let load0 = WasmLateLoadEliminationReducerTestWasmInterveningAtomicStoreTestTestBodyClosureTestInstance::call(
-            &raw const make_load,
-        );
-        let fresh = AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::finish_initialization::<HeapObject>(
-            &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
-            &mut AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::allocate::<HeapObject>(
-                &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                    as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
-                ConstOrVWord64::from_v(
-                    AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::word_ptr_constant(
-                        &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                            as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
-                        16,
-                    ),
+        let make_load = move || {
+            V::<Word32>::from_op_index(
+                AssemblerOpInterfaceVariableReducer::load_optional_op_index_register_representation(
+                    rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                    TestInstance::get_parameter::<Object>(asm, 0).base,
+                    OptionalOpIndex::new(),
+                    LoadOpKind::tagged_base(),
+                    MemoryRepresentation::int32(),
+                    RegisterRepresentation::word32(),
+                    4,
+                    0,
                 ),
+            )
+        };
+        let load0: V<Word32> = make_load();
+        let fresh = AssemblerOpInterfaceVariableReducer::finish_initialization::<HeapObject>(
+            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+            &mut AssemblerOpInterfaceVariableReducer::allocate_2::<HeapObject>(
+                rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                ConstOrV::<Word64, usize>::from_v(AssemblerOpInterfaceVariableReducer::word_ptr_constant::<
+                    (),
+                    (),
+                    (),
+                    (),
+                >(
+                    rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)), 16
+                )),
                 AllocationType::SharedOld,
                 AllocationAlignment::TaggedAligned,
             ),
         );
-        AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::store_optional_op_index_atomic_memory_order(
-            &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
+        AssemblerOpInterfaceVariableReducer::store_optional_op_index_atomic_memory_order_write_barrier_kind(
+            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
             fresh.base,
             OptionalOpIndex::new(),
-            AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::word32_constant_i32(
-                &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                    as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
+            AssemblerOpInterfaceVariableReducer::word32_constant_i32(
+                rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
                 1,
             )
             .base,
@@ -5927,46 +5476,24 @@ impl WasmLateLoadEliminationReducerTestWasmInterveningAtomicStoreTestTestBodyClo
             false,
             TRUSTED_POINTER_NULL_TAG,
         );
-        let load1: V<WordWithBits<32>> = {
-            rt::temp!(t, basic_string<i8>);
+        let load1: V<Word32> = {
+            rt::temp!(t, string);
             rt::temp!(t_2, CaptureHelper);
-            let a = WasmLateLoadEliminationReducerTestWasmInterveningAtomicStoreTestTestBodyClosureTestInstance::call(
-                &raw const make_load,
-            )
-            .base;
+            let a = make_load().base;
             TestInstance::capture_helper_for_macro(t_2.p(), asm, {
-                <basic_string<i8>>::construct_with_s(t.p(), c"load1".as_ptr(), rt::zeroed!(allocator<i8>));
+                *t.p() = string::with_s(c"load1".as_ptr(), rt::zeroed!(allocator<i8>));
                 t.live()
             });
-            V::<WordWithBits<32>>::from_op_index(CaptureHelper::assign(t_2.live(), a))
+            V::<Word32>::from_op_index(CaptureHelper::assign(t_2.live(), a))
         };
-        AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::return_word32(
-            &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
-            AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::word32_constant_i32(
-                &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                    as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
+        AssemblerOpInterfaceVariableReducer::return_word32(
+            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+            AssemblerOpInterfaceVariableReducer::word32_constant_i32(
+                rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
                 0,
             ),
-            vector_of_initializer_list::<V<WordWithBits<32>>>(InitializerListWord32 {
-                __begin: &[load0, load1] as *const [V<WordWithBits<32>>; 2] as *const V<WordWithBits<32>>,
-                __size: 2,
-            })
-            .to_op_index_vector(),
+            vector_of_initializer_list::<V<Word32>>(initializer_list::of(&[load0, load1])).to_op_index_vector(),
         );
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct WasmLateLoadEliminationReducerTestWasmInterveningAtomicStoreTestTestBodyClosureTestInstance {
-    pub asm: *mut TestInstance,
-}
-
-impl WasmLateLoadEliminationReducerTestWasmInterveningAtomicStoreTestTestBodyClosureTestInstance {
-    #[inline]
-    pub unsafe fn call(this: *const Self) -> V<WordWithBits<32>> {
-        V::from_op_index(AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::load_optional_op_index_register_representation(&raw mut (*TestInstance::call((*this).asm)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>, TestInstance::get_parameter::<Object>((*this).asm, 0).base, OptionalOpIndex::new(), LoadOpKind::tagged_base(), MemoryRepresentation::int32(), RegisterRepresentation::word32(), 4, 0))
     }
 }
 
@@ -5975,8 +5502,7 @@ impl WasmLateLoadEliminationReducerTestWasmInterveningAtomicStoreTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmLateLoadEliminationReducerTest::construct(this as *mut WasmLateLoadEliminationReducerTest);
         *(this as *mut *const rt::Table) =
-            &raw const WASM_LATE_LOAD_ELIMINATION_REDUCER_TEST_WASM_INTERVENING_ATOMIC_STORE_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(WASM_LATE_LOAD_ELIMINATION_REDUCER_TEST_WASM_INTERVENING_ATOMIC_STORE_TEST_VTABLE);
     }
 
     #[inline]
@@ -6016,12 +5542,7 @@ pub static WASM_LATE_LOAD_ELIMINATION_REDUCER_TEST_WASM_INTERVENING_ATOMIC_STORE
     },
 },));
 
-impl call_runtime_unittest::Call for WasmLateLoadEliminationReducerTestWasmInterveningAtomicStoreTestTestBodyClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, asm: *mut TestInstance) {
-        WasmLateLoadEliminationReducerTestWasmInterveningAtomicStoreTestTestBodyClosure::call(this, asm)
-    }
-}
+rt::forward!(WasmLateLoadEliminationReducerTestWasmInterveningAtomicStoreTestTestBodyClosure as Call: call(this: *const Self, asm: *mut TestInstance) = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -6042,12 +5563,18 @@ impl WasmLateLoadEliminationReducerTestWasmInterveningAtomicLoadTest {
                 /* is_wasm */ true
             )
         );
-        TestInstance::run_late_load_elimination_reducer(test);
-        let load1: *const LoadOp = {
-            rt::temp!(t, basic_string<i8>);
-            <basic_string<i8>>::construct_with_s(t.p(), c"load1".as_ptr(), rt::zeroed!(allocator<i8>));
-            TestInstance::get_captured_as::<LoadOp, { OperationT::<LoadOp>::OPCODE as u8 }>(test, t.live())
-        };
+        TestInstance::run_2::<
+            AssemblerLateLoadEliminationReducer,
+            LateLoadEliminationReducer<
+                EmitProjectionReducer<AssemblerOpInterfaceLateLoadEliminationReducerGraphVisitor>,
+            >,
+            (),
+            (),
+        >(test);
+        let load1 = TestInstance::get_captured_as::<LoadOp, { OperationT::<LoadOp>::OPCODE as u8 }>(
+            test,
+            &rt::scoped(string::with_s(c"load1".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+        );
         // No load elimination if there exists an intervening atomic load.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -6086,50 +5613,7 @@ pub static WASM_LATE_LOAD_ELIMINATION_REDUCER_TEST_WASM_INTERVENING_ATOMIC_LOAD_
 
 pub unsafe fn start_wasm_late_load_elimination_reducer_test_wasm_intervening_atomic_load_test_test_info() {
     *WASM_LATE_LOAD_ELIMINATION_REDUCER_TEST_WASM_INTERVENING_ATOMIC_LOAD_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrWasmLateLoadEliminationReducerTestWasmInterveningAtomicLoadTest);
-        <basic_string<i8>>::construct_with_s(
-            t.p(),
-            c"WasmLateLoadEliminationReducerTest".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
-        make_and_register_test_info(
-            t.live(),
-            c"WasmInterveningAtomicLoad".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc"
-                                .as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    739,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_late_load_elimination_reducer_test(),
-            SuiteApiResolver::<WasmLateLoadEliminationReducerTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(),
-                739,
-            ),
-            SuiteApiResolver::<WasmLateLoadEliminationReducerTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(),
-                739,
-            ),
-            UniquePtrWasmLateLoadEliminationReducerTestWasmInterveningAtomicLoadTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<WasmLateLoadEliminationReducerTestWasmInterveningAtomicLoadTest>>(TestFactoryImplVtable::<WasmLateLoadEliminationReducerTestWasmInterveningAtomicLoadTest>::new_wasm_late_load_elimination_reducer_test_wasm_intervening_atomic_load_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmLateLoadEliminationReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"WasmInterveningAtomicLoad".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 739)).0, get_type_id_wasm_late_load_elimination_reducer_test(), SuiteApiResolver::<WasmLateLoadEliminationReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(), 739), SuiteApiResolver::<WasmLateLoadEliminationReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(), 739), UniquePtrWasmLateLoadEliminationReducerTestWasmInterveningAtomicLoadTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmLateLoadEliminationReducerTestWasmInterveningAtomicLoadTest>, UniquePtrWasmLateLoadEliminationReducerTestWasmInterveningAtomicLoadTest>(TestFactoryImpl::<WasmLateLoadEliminationReducerTestWasmInterveningAtomicLoadTest>::new_wasm_late_load_elimination_reducer_test_wasm_intervening_atomic_load_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -6142,81 +5626,68 @@ pub struct WasmLateLoadEliminationReducerTestWasmInterveningAtomicLoadTestTestBo
 impl WasmLateLoadEliminationReducerTestWasmInterveningAtomicLoadTestTestBodyClosure {
     #[inline]
     pub unsafe fn call(this: *const Self, asm: *mut TestInstance) {
-        let make_load =
-            WasmLateLoadEliminationReducerTestWasmInterveningAtomicLoadTestTestBodyClosureTestInstance { asm };
-        let load0 = WasmLateLoadEliminationReducerTestWasmInterveningAtomicLoadTestTestBodyClosureTestInstance::call(
-            &raw const make_load,
-        );
-        let fresh = AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::finish_initialization::<HeapObject>(
-            &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
-            &mut AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::allocate::<HeapObject>(
-                &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                    as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
-                ConstOrVWord64::from_v(
-                    AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::word_ptr_constant(
-                        &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                            as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
-                        16,
-                    ),
+        let make_load = move || {
+            V::<Word32>::from_op_index(
+                AssemblerOpInterfaceVariableReducer::load_optional_op_index_register_representation(
+                    rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                    TestInstance::get_parameter::<Object>(asm, 0).base,
+                    OptionalOpIndex::new(),
+                    LoadOpKind::tagged_base(),
+                    MemoryRepresentation::int32(),
+                    RegisterRepresentation::word32(),
+                    4,
+                    0,
                 ),
+            )
+        };
+        let load0: V<Word32> = make_load();
+        let fresh = AssemblerOpInterfaceVariableReducer::finish_initialization::<HeapObject>(
+            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+            &mut AssemblerOpInterfaceVariableReducer::allocate_2::<HeapObject>(
+                rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                ConstOrV::<Word64, usize>::from_v(AssemblerOpInterfaceVariableReducer::word_ptr_constant::<
+                    (),
+                    (),
+                    (),
+                    (),
+                >(
+                    rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)), 16
+                )),
                 AllocationType::SharedOld,
                 AllocationAlignment::TaggedAligned,
             ),
         );
-        let intervening = V::<WordWithBits<32>>::from_op_index(AssemblerOpInterface::<
-            ReducerBase<GraphEmitterVariableReducer>,
-        >::load_optional_op_index_register_representation(
-            &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
-            fresh.base,
-            OptionalOpIndex::new(),
-            LoadOpKind::tagged_base().atomic(),
-            MemoryRepresentation::int32(),
-            RegisterRepresentation::word32(),
-            8,
-            0,
-        ));
-        let load1: V<WordWithBits<32>> = {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_2, CaptureHelper);
-            let a = WasmLateLoadEliminationReducerTestWasmInterveningAtomicLoadTestTestBodyClosureTestInstance::call(
-                &raw const make_load,
-            )
-            .base;
-            TestInstance::capture_helper_for_macro(t_2.p(), asm, {
-                <basic_string<i8>>::construct_with_s(t.p(), c"load1".as_ptr(), rt::zeroed!(allocator<i8>));
-                t.live()
-            });
-            V::<WordWithBits<32>>::from_op_index(CaptureHelper::assign(t_2.live(), a))
-        };
-        AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::return_word32(
-            &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
-            AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::word32_constant_i32(
-                &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                    as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
+        let intervening = V::<Word32>::from_op_index(
+            AssemblerOpInterfaceVariableReducer::load_optional_op_index_register_representation(
+                rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                fresh.base,
+                OptionalOpIndex::new(),
+                LoadOpKind::tagged_base().atomic(),
+                MemoryRepresentation::int32(),
+                RegisterRepresentation::word32(),
+                8,
                 0,
             ),
-            vector_of_initializer_list::<V<WordWithBits<32>>>(InitializerListWord32 {
-                __begin: &[load0, intervening, load1] as *const [V<WordWithBits<32>>; 3] as *const V<WordWithBits<32>>,
-                __size: 3,
-            })
-            .to_op_index_vector(),
         );
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct WasmLateLoadEliminationReducerTestWasmInterveningAtomicLoadTestTestBodyClosureTestInstance {
-    pub asm: *mut TestInstance,
-}
-
-impl WasmLateLoadEliminationReducerTestWasmInterveningAtomicLoadTestTestBodyClosureTestInstance {
-    #[inline]
-    pub unsafe fn call(this: *const Self) -> V<WordWithBits<32>> {
-        V::from_op_index(AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::load_optional_op_index_register_representation(&raw mut (*TestInstance::call((*this).asm)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>, TestInstance::get_parameter::<Object>((*this).asm, 0).base, OptionalOpIndex::new(), LoadOpKind::tagged_base(), MemoryRepresentation::int32(), RegisterRepresentation::word32(), 4, 0))
+        let load1: V<Word32> = {
+            rt::temp!(t, string);
+            rt::temp!(t_2, CaptureHelper);
+            let a = make_load().base;
+            TestInstance::capture_helper_for_macro(t_2.p(), asm, {
+                *t.p() = string::with_s(c"load1".as_ptr(), rt::zeroed!(allocator<i8>));
+                t.live()
+            });
+            V::<Word32>::from_op_index(CaptureHelper::assign(t_2.live(), a))
+        };
+        AssemblerOpInterfaceVariableReducer::return_word32(
+            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+            AssemblerOpInterfaceVariableReducer::word32_constant_i32(
+                rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                0,
+            ),
+            vector_of_initializer_list::<V<Word32>>(initializer_list::of(&[load0, intervening, load1]))
+                .to_op_index_vector(),
+        );
     }
 }
 
@@ -6225,8 +5696,7 @@ impl WasmLateLoadEliminationReducerTestWasmInterveningAtomicLoadTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmLateLoadEliminationReducerTest::construct(this as *mut WasmLateLoadEliminationReducerTest);
         *(this as *mut *const rt::Table) =
-            &raw const WASM_LATE_LOAD_ELIMINATION_REDUCER_TEST_WASM_INTERVENING_ATOMIC_LOAD_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(WASM_LATE_LOAD_ELIMINATION_REDUCER_TEST_WASM_INTERVENING_ATOMIC_LOAD_TEST_VTABLE);
     }
 
     #[inline]
@@ -6266,12 +5736,7 @@ pub static WASM_LATE_LOAD_ELIMINATION_REDUCER_TEST_WASM_INTERVENING_ATOMIC_LOAD_
     },
 },));
 
-impl call_runtime_unittest::Call for WasmLateLoadEliminationReducerTestWasmInterveningAtomicLoadTestTestBodyClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, asm: *mut TestInstance) {
-        WasmLateLoadEliminationReducerTestWasmInterveningAtomicLoadTestTestBodyClosure::call(this, asm)
-    }
-}
+rt::forward!(WasmLateLoadEliminationReducerTestWasmInterveningAtomicLoadTestTestBodyClosure as Call: call(this: *const Self, asm: *mut TestInstance) = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -6279,15 +5744,14 @@ pub struct WasmLoadEliminationReducerTest {
     pub base: ReducerTest,
     pub flag_load_elimination: FlagScope<bool>,
     pub flag_wasm_shared: FlagScope<bool>,
-    pub module: UniquePtrWasmModule,
+    pub module: unique_ptr<WasmModule, default_delete<WasmModule>>,
 }
 
 impl WasmLoadEliminationReducerTest {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        *(this as *mut *const rt::Table) =
-            &raw const WASM_LOAD_ELIMINATION_REDUCER_TEST_VTABLE.0.0.slots as *const rt::Table;
-        UniquePtrWasmModule::destroy_2::<()>(&raw mut (*this).module);
+        *(this as *mut *const rt::Table) = rt::table!(WASM_LOAD_ELIMINATION_REDUCER_TEST_VTABLE);
+        unique_ptr::<WasmModule, default_delete<WasmModule>>::destroy_2::<()>(&raw mut (*this).module);
         FlagScope::<bool>::destroy(&raw mut (*this).flag_wasm_shared);
         FlagScope::<bool>::destroy(&raw mut (*this).flag_load_elimination);
         ReducerTest::destroy(this as *mut ReducerTest);
@@ -6297,34 +5761,31 @@ impl WasmLoadEliminationReducerTest {
     pub unsafe fn construct(this: *mut Self) {
         *(this as *mut ReducerTest) = rt::zeroed!(ReducerTest);
         ReducerTest::construct(this as *mut ReducerTest);
-        *(this as *mut *const rt::Table) =
-            &raw const WASM_LOAD_ELIMINATION_REDUCER_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(WASM_LOAD_ELIMINATION_REDUCER_TEST_VTABLE);
         FlagScope::<bool>::construct(
             &raw mut (*this).flag_load_elimination,
             &raw mut (*V8_FLAGS.p()).turboshaft_wasm_load_elimination,
             true,
         );
         FlagScope::<bool>::construct(&raw mut (*this).flag_wasm_shared, &raw mut (*V8_FLAGS.p()).wasm_shared, true);
-        (*this).module = UniquePtrWasmModule::new();
+        (*this).module = unique_ptr::<WasmModule, default_delete<WasmModule>>::new();
     }
 
     #[inline]
-    pub unsafe fn setup_module(this: *mut Self, shared: StrongAlias<SharedFlagTag, bool>) -> *mut StructType {
+    pub unsafe fn setup_module(this: *mut Self, shared: SharedFlag) -> *mut StructType {
         let p = rt::operator_new(size_of::<WasmModule>()) as *mut WasmModule;
         WasmModule::construct(p);
-        UniquePtrWasmModule::reset::<()>(&raw mut (*this).module, p);
-        let mut type_builder = StructTypeBaseBuilderImplStructTypeZone::new(
-            WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::zone(
-                this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
-            ),
+        unique_ptr::<WasmModule, default_delete<WasmModule>>::reset::<()>(&raw mut (*this).module, p);
+        let mut type_builder = BuilderImpl::<StructType, ValueType, Zone>::new(
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             /* field_count */ 2,
             /* is_descriptor */ false,
             shared,
         );
-        StructTypeBaseBuilderImplStructTypeZone::add_field(&raw mut type_builder, WASM_I32.to_value_type(), true, 0);
-        StructTypeBaseBuilderImplStructTypeZone::add_field(&raw mut type_builder, WASM_I32.to_value_type(), true, 0);
+        BuilderImpl::<StructType, ValueType, Zone>::add_field(&raw mut type_builder, WASM_I32.to_value_type(), true, 0);
+        BuilderImpl::<StructType, ValueType, Zone>::add_field(&raw mut type_builder, WASM_I32.to_value_type(), true, 0);
         let type_ =
-            StructTypeBaseBuilderImplStructTypeZone::build(&raw mut type_builder, ComputeOffsets::ComputeOffsets);
+            BuilderImpl::<StructType, ValueType, Zone>::build(&raw mut type_builder, ComputeOffsets::ComputeOffsets);
         WasmModule::add_struct_type_for_testing((*this).module.arrow(), type_, NO_SUPER_TYPE, true, shared);
         type_
     }
@@ -6335,10 +5796,11 @@ impl WasmLoadEliminationReducerTest {
         struct_type: *mut StructType,
         memory_order: optional<u8>,
     ) -> V<Any> {
-        AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::struct_get(
-            &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
-            V::<UnionWasmCustomMap>::cast::<Object>(TestInstance::get_parameter::<Object>(asm, 0)),
+        AssemblerOpInterfaceVariableReducer::struct_get(
+            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+            V::<Union3<WasmStruct, WasmCustomMap, WasmNull>>::cast::<Object>(TestInstance::get_parameter::<Object>(
+                asm, 0,
+            )),
             struct_type,
             ModuleTypeIndex { base: TypeIndex { index: 0 } },
             0,
@@ -6387,7 +5849,7 @@ impl WasmLoadEliminationReducerTestWasmTriviallyEliminatedStructGetTest {
     pub unsafe fn test_body(this: *mut Self) {
         let struct_type = WasmLoadEliminationReducerTest::setup_module(
             this as *mut WasmLoadEliminationReducerTest,
-            StrongAlias::<SharedFlagTag, bool>::from_move(true),
+            SharedFlag::new(true),
         );
         rt::object!(
             TestInstance,
@@ -6398,61 +5860,54 @@ impl WasmLoadEliminationReducerTestWasmTriviallyEliminatedStructGetTest {
                 1,
                 &WasmLoadEliminationReducerTestWasmTriviallyEliminatedStructGetTestTestBodyClosure { struct_type },
                 (*this).base.module.get(),
-                Signature::<ValueType>::build::<Zone>(
-                    WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::zone(
-                        this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>
-                    ),
-                    initializer_list::<ValueType> {
-                        __begin: &[WASM_I32.to_value_type(), WASM_I32.to_value_type()] as *const [ValueType; 2]
-                            as *const ValueType,
-                        __size: 2
-                    },
-                    initializer_list::<ValueType> {
-                        __begin: &[ValueType::ref_module_type_index(
-                            ModuleTypeIndex { base: TypeIndex { index: 0 } },
-                            StrongAlias::<SharedFlagTag, bool>::from_move(true),
-                            RefTypeKind::Struct
-                        )] as *const [ValueType; 1] as *const ValueType,
-                        __size: 1
-                    }
+                FunctionSig::build::<Zone>(
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                    initializer_list::of(&[WASM_I32.to_value_type(), WASM_I32.to_value_type()]),
+                    initializer_list::of(&[ValueType::ref_module_type_index(
+                        ModuleTypeIndex { base: TypeIndex { index: 0 } },
+                        SharedFlag::new(true),
+                        RefTypeKind::Struct
+                    )])
                 )
             )
         );
-        TestInstance::run_wasm_load_elimination_reducer(test);
+        TestInstance::run_2::<
+            AssemblerWasmLoadEliminationReducer,
+            WasmLoadEliminationReducer<
+                EmitProjectionReducer<AssemblerOpInterfaceWasmLoadEliminationReducerGraphVisitor>,
+            >,
+            AssemblerWasmLoadEliminationReducer,
+            List1GraphEmitter,
+        >(test);
         // Baseline: Load elimination happens.
         {
             rt::scoped!(
                 AssertionResultExpectation,
-                gtest_are_ = {
-                    rt::temp!(t, basic_string<i8>);
-                    <basic_string<i8>>::construct_with_s(t.p(), c"get1".as_ptr(), rt::zeroed!(allocator<i8>));
-                    AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(CapturedOperation::is_empty(
-                            TestInstance::get_capture(test, t.live()),
-                        )),
-                        expected_result: true,
-                    }
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(CapturedOperation::is_empty(
+                        TestInstance::get_capture(
+                            test,
+                            &rt::scoped(string::with_s(c"get1".as_ptr(), rt::zeroed!(allocator<i8>))).0
+                        )
+                    )),
+                    expected_result: true
                 }
             );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data:
-                                c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc"
-                                    .as_ptr(),
-                            __size: 82,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(
+                            c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc",
+                        ),
                         828,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6477,50 +5932,7 @@ pub static WASM_LOAD_ELIMINATION_REDUCER_TEST_WASM_TRIVIALLY_ELIMINATED_STRUCT_G
 
 pub unsafe fn start_wasm_load_elimination_reducer_test_wasm_trivially_eliminated_struct_get_test_test_info() {
     *WASM_LOAD_ELIMINATION_REDUCER_TEST_WASM_TRIVIALLY_ELIMINATED_STRUCT_GET_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrWasmLoadEliminationReducerTestWasmTriviallyEliminatedStructGetTest);
-        <basic_string<i8>>::construct_with_s(
-            t.p(),
-            c"WasmLoadEliminationReducerTest".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
-        make_and_register_test_info(
-            t.live(),
-            c"WasmTriviallyEliminatedStructGet".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc"
-                                .as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    809,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_load_elimination_reducer_test(),
-            SuiteApiResolver::<WasmLoadEliminationReducerTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(),
-                809,
-            ),
-            SuiteApiResolver::<WasmLoadEliminationReducerTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(),
-                809,
-            ),
-            UniquePtrWasmLoadEliminationReducerTestWasmTriviallyEliminatedStructGetTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<WasmLoadEliminationReducerTestWasmTriviallyEliminatedStructGetTest>>(TestFactoryImplVtable::<WasmLoadEliminationReducerTestWasmTriviallyEliminatedStructGetTest>::new_wasm_load_elimination_reducer_test_wasm_trivially_eliminated_struct_get_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmLoadEliminationReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"WasmTriviallyEliminatedStructGet".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 809)).0, get_type_id_wasm_load_elimination_reducer_test(), SuiteApiResolver::<WasmLoadEliminationReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(), 809), SuiteApiResolver::<WasmLoadEliminationReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(), 809), UniquePtrWasmLoadEliminationReducerTestWasmTriviallyEliminatedStructGetTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmLoadEliminationReducerTestWasmTriviallyEliminatedStructGetTest>, UniquePtrWasmLoadEliminationReducerTestWasmTriviallyEliminatedStructGetTest>(TestFactoryImpl::<WasmLoadEliminationReducerTestWasmTriviallyEliminatedStructGetTest>::new_wasm_load_elimination_reducer_test_wasm_trivially_eliminated_struct_get_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -6535,29 +5947,23 @@ impl WasmLoadEliminationReducerTestWasmTriviallyEliminatedStructGetTestTestBodyC
     pub unsafe fn call(this: *const Self, asm: *mut TestInstance) {
         let get0 = WasmLoadEliminationReducerTest::make_struct_get(asm, (*this).struct_type, optional::<u8>::new_2());
         let get1: V<Any> = {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             rt::temp!(t_2, CaptureHelper);
             let a =
                 WasmLoadEliminationReducerTest::make_struct_get(asm, (*this).struct_type, optional::<u8>::new_2()).base;
             TestInstance::capture_helper_for_macro(t_2.p(), asm, {
-                <basic_string<i8>>::construct_with_s(t.p(), c"get1".as_ptr(), rt::zeroed!(allocator<i8>));
+                *t.p() = string::with_s(c"get1".as_ptr(), rt::zeroed!(allocator<i8>));
                 t.live()
             });
             V::<Any>::from_op_index(CaptureHelper::assign(t_2.live(), a))
         };
-        AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::return_word32(
-            &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
-            AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::word32_constant_i32(
-                &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                    as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
+        AssemblerOpInterfaceVariableReducer::return_word32(
+            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+            AssemblerOpInterfaceVariableReducer::word32_constant_i32(
+                rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
                 0,
             ),
-            vector_of_initializer_list::<V<Any>>(initializer_list::<V<Any>> {
-                __begin: &[get0, get1] as *const [V<Any>; 2] as *const V<Any>,
-                __size: 2,
-            })
-            .to_op_index_vector(),
+            vector_of_initializer_list::<V<Any>>(initializer_list::of(&[get0, get1])).to_op_index_vector(),
         );
     }
 }
@@ -6567,8 +5973,7 @@ impl WasmLoadEliminationReducerTestWasmTriviallyEliminatedStructGetTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmLoadEliminationReducerTest::construct(this as *mut WasmLoadEliminationReducerTest);
         *(this as *mut *const rt::Table) =
-            &raw const WASM_LOAD_ELIMINATION_REDUCER_TEST_WASM_TRIVIALLY_ELIMINATED_STRUCT_GET_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(WASM_LOAD_ELIMINATION_REDUCER_TEST_WASM_TRIVIALLY_ELIMINATED_STRUCT_GET_TEST_VTABLE);
     }
 
     #[inline]
@@ -6608,12 +6013,7 @@ pub static WASM_LOAD_ELIMINATION_REDUCER_TEST_WASM_TRIVIALLY_ELIMINATED_STRUCT_G
     },
 },));
 
-impl call_runtime_unittest::Call for WasmLoadEliminationReducerTestWasmTriviallyEliminatedStructGetTestTestBodyClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, asm: *mut TestInstance) {
-        WasmLoadEliminationReducerTestWasmTriviallyEliminatedStructGetTestTestBodyClosure::call(this, asm)
-    }
-}
+rt::forward!(WasmLoadEliminationReducerTestWasmTriviallyEliminatedStructGetTestTestBodyClosure as Call: call(this: *const Self, asm: *mut TestInstance) = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -6625,7 +6025,7 @@ impl WasmLoadEliminationReducerTestWasmAtomicStructGetNoEliminationTest {
     pub unsafe fn test_body(this: *mut Self) {
         let struct_type = WasmLoadEliminationReducerTest::setup_module(
             this as *mut WasmLoadEliminationReducerTest,
-            StrongAlias::<SharedFlagTag, bool>::from_move(true),
+            SharedFlag::new(true),
         );
         rt::object!(
             TestInstance,
@@ -6636,32 +6036,29 @@ impl WasmLoadEliminationReducerTestWasmAtomicStructGetNoEliminationTest {
                 1,
                 &WasmLoadEliminationReducerTestWasmAtomicStructGetNoEliminationTestTestBodyClosure { struct_type },
                 (*this).base.module.get(),
-                Signature::<ValueType>::build::<Zone>(
-                    WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::zone(
-                        this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>
-                    ),
-                    initializer_list::<ValueType> {
-                        __begin: &[WASM_I32.to_value_type(), WASM_I32.to_value_type()] as *const [ValueType; 2]
-                            as *const ValueType,
-                        __size: 2
-                    },
-                    initializer_list::<ValueType> {
-                        __begin: &[ValueType::ref_module_type_index(
-                            ModuleTypeIndex { base: TypeIndex { index: 0 } },
-                            StrongAlias::<SharedFlagTag, bool>::from_move(true),
-                            RefTypeKind::Struct
-                        )] as *const [ValueType; 1] as *const ValueType,
-                        __size: 1
-                    }
+                FunctionSig::build::<Zone>(
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                    initializer_list::of(&[WASM_I32.to_value_type(), WASM_I32.to_value_type()]),
+                    initializer_list::of(&[ValueType::ref_module_type_index(
+                        ModuleTypeIndex { base: TypeIndex { index: 0 } },
+                        SharedFlag::new(true),
+                        RefTypeKind::Struct
+                    )])
                 )
             )
         );
-        TestInstance::run_wasm_load_elimination_reducer(test);
-        let get1: *const StructGetOp = {
-            rt::temp!(t, basic_string<i8>);
-            <basic_string<i8>>::construct_with_s(t.p(), c"get1".as_ptr(), rt::zeroed!(allocator<i8>));
-            TestInstance::get_captured_as::<StructGetOp, { OperationT::<StructGetOp>::OPCODE as u8 }>(test, t.live())
-        };
+        TestInstance::run_2::<
+            AssemblerWasmLoadEliminationReducer,
+            WasmLoadEliminationReducer<
+                EmitProjectionReducer<AssemblerOpInterfaceWasmLoadEliminationReducerGraphVisitor>,
+            >,
+            AssemblerWasmLoadEliminationReducer,
+            List1GraphEmitter,
+        >(test);
+        let get1 = TestInstance::get_captured_as::<StructGetOp, { OperationT::<StructGetOp>::OPCODE as u8 }>(
+            test,
+            &rt::scoped(string::with_s(c"get1".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+        );
         // No load elimination for atomics.
         // TODO(manoskouk): Improve this.
         {
@@ -6701,50 +6098,7 @@ pub static WASM_LOAD_ELIMINATION_REDUCER_TEST_WASM_ATOMIC_STRUCT_GET_NO_ELIMINAT
 
 pub unsafe fn start_wasm_load_elimination_reducer_test_wasm_atomic_struct_get_no_elimination_test_test_info() {
     *WASM_LOAD_ELIMINATION_REDUCER_TEST_WASM_ATOMIC_STRUCT_GET_NO_ELIMINATION_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrWasmLoadEliminationReducerTestWasmAtomicStructGetNoEliminationTest);
-        <basic_string<i8>>::construct_with_s(
-            t.p(),
-            c"WasmLoadEliminationReducerTest".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
-        make_and_register_test_info(
-            t.live(),
-            c"WasmAtomicStructGetNoElimination".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc"
-                                .as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    831,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_load_elimination_reducer_test(),
-            SuiteApiResolver::<WasmLoadEliminationReducerTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(),
-                831,
-            ),
-            SuiteApiResolver::<WasmLoadEliminationReducerTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(),
-                831,
-            ),
-            UniquePtrWasmLoadEliminationReducerTestWasmAtomicStructGetNoEliminationTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<WasmLoadEliminationReducerTestWasmAtomicStructGetNoEliminationTest>>(TestFactoryImplVtable::<WasmLoadEliminationReducerTestWasmAtomicStructGetNoEliminationTest>::new_wasm_load_elimination_reducer_test_wasm_atomic_struct_get_no_elimination_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmLoadEliminationReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"WasmAtomicStructGetNoElimination".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 831)).0, get_type_id_wasm_load_elimination_reducer_test(), SuiteApiResolver::<WasmLoadEliminationReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(), 831), SuiteApiResolver::<WasmLoadEliminationReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(), 831), UniquePtrWasmLoadEliminationReducerTestWasmAtomicStructGetNoEliminationTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmLoadEliminationReducerTestWasmAtomicStructGetNoEliminationTest>, UniquePtrWasmLoadEliminationReducerTestWasmAtomicStructGetNoEliminationTest>(TestFactoryImpl::<WasmLoadEliminationReducerTestWasmAtomicStructGetNoEliminationTest>::new_wasm_load_elimination_reducer_test_wasm_atomic_struct_get_no_elimination_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -6763,7 +6117,7 @@ impl WasmLoadEliminationReducerTestWasmAtomicStructGetNoEliminationTestTestBodyC
             optional::<u8>::from_v(atomic_memory_order::SEQ_CST),
         );
         let get1: V<Any> = {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             rt::temp!(t_2, CaptureHelper);
             let a = WasmLoadEliminationReducerTest::make_struct_get(
                 asm,
@@ -6772,24 +6126,18 @@ impl WasmLoadEliminationReducerTestWasmAtomicStructGetNoEliminationTestTestBodyC
             )
             .base;
             TestInstance::capture_helper_for_macro(t_2.p(), asm, {
-                <basic_string<i8>>::construct_with_s(t.p(), c"get1".as_ptr(), rt::zeroed!(allocator<i8>));
+                *t.p() = string::with_s(c"get1".as_ptr(), rt::zeroed!(allocator<i8>));
                 t.live()
             });
             V::<Any>::from_op_index(CaptureHelper::assign(t_2.live(), a))
         };
-        AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::return_word32(
-            &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
-            AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::word32_constant_i32(
-                &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                    as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
+        AssemblerOpInterfaceVariableReducer::return_word32(
+            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+            AssemblerOpInterfaceVariableReducer::word32_constant_i32(
+                rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
                 0,
             ),
-            vector_of_initializer_list::<V<Any>>(initializer_list::<V<Any>> {
-                __begin: &[get0, get1] as *const [V<Any>; 2] as *const V<Any>,
-                __size: 2,
-            })
-            .to_op_index_vector(),
+            vector_of_initializer_list::<V<Any>>(initializer_list::of(&[get0, get1])).to_op_index_vector(),
         );
     }
 }
@@ -6799,8 +6147,7 @@ impl WasmLoadEliminationReducerTestWasmAtomicStructGetNoEliminationTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmLoadEliminationReducerTest::construct(this as *mut WasmLoadEliminationReducerTest);
         *(this as *mut *const rt::Table) =
-            &raw const WASM_LOAD_ELIMINATION_REDUCER_TEST_WASM_ATOMIC_STRUCT_GET_NO_ELIMINATION_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(WASM_LOAD_ELIMINATION_REDUCER_TEST_WASM_ATOMIC_STRUCT_GET_NO_ELIMINATION_TEST_VTABLE);
     }
 
     #[inline]
@@ -6840,12 +6187,7 @@ pub static WASM_LOAD_ELIMINATION_REDUCER_TEST_WASM_ATOMIC_STRUCT_GET_NO_ELIMINAT
     },
 },));
 
-impl call_runtime_unittest::Call for WasmLoadEliminationReducerTestWasmAtomicStructGetNoEliminationTestTestBodyClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, asm: *mut TestInstance) {
-        WasmLoadEliminationReducerTestWasmAtomicStructGetNoEliminationTestTestBodyClosure::call(this, asm)
-    }
-}
+rt::forward!(WasmLoadEliminationReducerTestWasmAtomicStructGetNoEliminationTestTestBodyClosure as Call: call(this: *const Self, asm: *mut TestInstance) = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -6857,7 +6199,7 @@ impl WasmLoadEliminationReducerTestWasmStructGetInterveningAtomicStructSetTest {
     pub unsafe fn test_body(this: *mut Self) {
         let struct_type = WasmLoadEliminationReducerTest::setup_module(
             this as *mut WasmLoadEliminationReducerTest,
-            StrongAlias::<SharedFlagTag, bool>::from_move(true),
+            SharedFlag::new(true),
         );
         rt::object!(
             TestInstance,
@@ -6870,32 +6212,29 @@ impl WasmLoadEliminationReducerTestWasmStructGetInterveningAtomicStructSetTest {
                     struct_type
                 },
                 (*this).base.module.get(),
-                Signature::<ValueType>::build::<Zone>(
-                    WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::zone(
-                        this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>
-                    ),
-                    initializer_list::<ValueType> {
-                        __begin: &[WASM_I32.to_value_type(), WASM_I32.to_value_type()] as *const [ValueType; 2]
-                            as *const ValueType,
-                        __size: 2
-                    },
-                    initializer_list::<ValueType> {
-                        __begin: &[ValueType::ref_module_type_index(
-                            ModuleTypeIndex { base: TypeIndex { index: 0 } },
-                            StrongAlias::<SharedFlagTag, bool>::from_move(true),
-                            RefTypeKind::Struct
-                        )] as *const [ValueType; 1] as *const ValueType,
-                        __size: 1
-                    }
+                FunctionSig::build::<Zone>(
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                    initializer_list::of(&[WASM_I32.to_value_type(), WASM_I32.to_value_type()]),
+                    initializer_list::of(&[ValueType::ref_module_type_index(
+                        ModuleTypeIndex { base: TypeIndex { index: 0 } },
+                        SharedFlag::new(true),
+                        RefTypeKind::Struct
+                    )])
                 )
             )
         );
-        TestInstance::run_wasm_load_elimination_reducer(test);
-        let get1: *const StructGetOp = {
-            rt::temp!(t, basic_string<i8>);
-            <basic_string<i8>>::construct_with_s(t.p(), c"get1".as_ptr(), rt::zeroed!(allocator<i8>));
-            TestInstance::get_captured_as::<StructGetOp, { OperationT::<StructGetOp>::OPCODE as u8 }>(test, t.live())
-        };
+        TestInstance::run_2::<
+            AssemblerWasmLoadEliminationReducer,
+            WasmLoadEliminationReducer<
+                EmitProjectionReducer<AssemblerOpInterfaceWasmLoadEliminationReducerGraphVisitor>,
+            >,
+            AssemblerWasmLoadEliminationReducer,
+            List1GraphEmitter,
+        >(test);
+        let get1 = TestInstance::get_captured_as::<StructGetOp, { OperationT::<StructGetOp>::OPCODE as u8 }>(
+            test,
+            &rt::scoped(string::with_s(c"get1".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+        );
         // No load elimination for an intervening atomic struct_set.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -6934,60 +6273,7 @@ pub static WASM_LOAD_ELIMINATION_REDUCER_TEST_WASM_STRUCT_GET_INTERVENING_ATOMIC
 
 pub unsafe fn start_wasm_load_elimination_reducer_test_wasm_struct_get_intervening_atomic_struct_set_test_test_info() {
     *WASM_LOAD_ELIMINATION_REDUCER_TEST_WASM_STRUCT_GET_INTERVENING_ATOMIC_STRUCT_SET_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrWasmLoadEliminationReducerTestWasmStructGetInterveningAtomicStructSetTest);
-        <basic_string<i8>>::construct_with_s(
-            t.p(),
-            c"WasmLoadEliminationReducerTest".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
-        make_and_register_test_info(
-            t.live(),
-            c"WasmStructGetInterveningAtomicStructSet".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc"
-                                .as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    858,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_load_elimination_reducer_test(),
-            SuiteApiResolver::<WasmLoadEliminationReducerTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(),
-                858,
-            ),
-            SuiteApiResolver::<WasmLoadEliminationReducerTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(),
-                858,
-            ),
-            UniquePtrWasmLoadEliminationReducerTestWasmStructGetInterveningAtomicStructSetTest::release({
-                *t_4.p() =
-                    make_unique::<
-                        TestFactoryImplVtable<
-                            WasmLoadEliminationReducerTestWasmStructGetInterveningAtomicStructSetTest,
-                        >,
-                    >(
-                        TestFactoryImplVtable::<
-                            WasmLoadEliminationReducerTestWasmStructGetInterveningAtomicStructSetTest,
-                        >::new_wasm_load_elimination_reducer_test_wasm_struct_get_intervening_atomic_struct_set_test(
-                        ),
-                    );
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmLoadEliminationReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"WasmStructGetInterveningAtomicStructSet".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 858)).0, get_type_id_wasm_load_elimination_reducer_test(), SuiteApiResolver::<WasmLoadEliminationReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(), 858), SuiteApiResolver::<WasmLoadEliminationReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(), 858), UniquePtrWasmLoadEliminationReducerTestWasmStructGetInterveningAtomicStructSetTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmLoadEliminationReducerTestWasmStructGetInterveningAtomicStructSetTest>, UniquePtrWasmLoadEliminationReducerTestWasmStructGetInterveningAtomicStructSetTest>(TestFactoryImpl::<WasmLoadEliminationReducerTestWasmStructGetInterveningAtomicStructSetTest>::new_wasm_load_elimination_reducer_test_wasm_struct_get_intervening_atomic_struct_set_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -7001,24 +6287,19 @@ impl WasmLoadEliminationReducerTestWasmStructGetInterveningAtomicStructSetTestTe
     #[inline]
     pub unsafe fn call(this: *const Self, asm: *mut TestInstance) {
         let get0 = WasmLoadEliminationReducerTest::make_struct_get(asm, (*this).struct_type, optional::<u8>::new_2());
-        let fresh = AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::wasm_allocate_struct(
-            &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
+        let fresh = AssemblerOpInterfaceVariableReducer::wasm_allocate_struct(
+            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
             V::<Map>::cast::<Object>(TestInstance::get_parameter::<Object>(asm, 0)),
             (*this).struct_type,
             ModuleTypeIndex { base: TypeIndex { index: 0 } },
         );
-        AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::struct_set(
-            &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
-            V::<UnionWasmCustomMap>::from_v_wasm_struct(fresh),
-            V::<Any>::from_v_word32_word_with_bits(
-                AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::word32_constant_i32(
-                    &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                        as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
-                    1,
-                ),
-            ),
+        AssemblerOpInterfaceVariableReducer::struct_set(
+            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+            V::<Union3<WasmStruct, WasmCustomMap, WasmNull>>::from_v::<WasmStruct>(fresh),
+            V::<Any>::from_v::<Word32>(AssemblerOpInterfaceVariableReducer::word32_constant_i32(
+                rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                1,
+            )),
             (*this).struct_type,
             ModuleTypeIndex { base: TypeIndex { index: 0 } },
             0,
@@ -7028,29 +6309,23 @@ impl WasmLoadEliminationReducerTestWasmStructGetInterveningAtomicStructSetTestTe
             StructSetOpKind::Assign,
         );
         let get1: V<Any> = {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             rt::temp!(t_2, CaptureHelper);
             let a =
                 WasmLoadEliminationReducerTest::make_struct_get(asm, (*this).struct_type, optional::<u8>::new_2()).base;
             TestInstance::capture_helper_for_macro(t_2.p(), asm, {
-                <basic_string<i8>>::construct_with_s(t.p(), c"get1".as_ptr(), rt::zeroed!(allocator<i8>));
+                *t.p() = string::with_s(c"get1".as_ptr(), rt::zeroed!(allocator<i8>));
                 t.live()
             });
             V::<Any>::from_op_index(CaptureHelper::assign(t_2.live(), a))
         };
-        AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::return_word32(
-            &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
-            AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::word32_constant_i32(
-                &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                    as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
+        AssemblerOpInterfaceVariableReducer::return_word32(
+            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+            AssemblerOpInterfaceVariableReducer::word32_constant_i32(
+                rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
                 0,
             ),
-            vector_of_initializer_list::<V<Any>>(initializer_list::<V<Any>> {
-                __begin: &[get0, get1] as *const [V<Any>; 2] as *const V<Any>,
-                __size: 2,
-            })
-            .to_op_index_vector(),
+            vector_of_initializer_list::<V<Any>>(initializer_list::of(&[get0, get1])).to_op_index_vector(),
         );
     }
 }
@@ -7060,10 +6335,7 @@ impl WasmLoadEliminationReducerTestWasmStructGetInterveningAtomicStructSetTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmLoadEliminationReducerTest::construct(this as *mut WasmLoadEliminationReducerTest);
         *(this as *mut *const rt::Table) =
-            &raw const WASM_LOAD_ELIMINATION_REDUCER_TEST_WASM_STRUCT_GET_INTERVENING_ATOMIC_STRUCT_SET_TEST_VTABLE
-                .0
-                .0
-                .slots as *const rt::Table;
+            rt::table!(WASM_LOAD_ELIMINATION_REDUCER_TEST_WASM_STRUCT_GET_INTERVENING_ATOMIC_STRUCT_SET_TEST_VTABLE);
     }
 
     #[inline]
@@ -7103,14 +6375,7 @@ pub static WASM_LOAD_ELIMINATION_REDUCER_TEST_WASM_STRUCT_GET_INTERVENING_ATOMIC
     },
 },));
 
-impl call_runtime_unittest::Call
-    for WasmLoadEliminationReducerTestWasmStructGetInterveningAtomicStructSetTestTestBodyClosure
-{
-    #[inline(always)]
-    unsafe fn call(this: *const Self, asm: *mut TestInstance) {
-        WasmLoadEliminationReducerTestWasmStructGetInterveningAtomicStructSetTestTestBodyClosure::call(this, asm)
-    }
-}
+rt::forward!(WasmLoadEliminationReducerTestWasmStructGetInterveningAtomicStructSetTestTestBodyClosure as Call: call(this: *const Self, asm: *mut TestInstance) = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -7122,44 +6387,46 @@ impl WasmLoadEliminationReducerTestWasmStructGetOnNonSharedStructInterveningAtom
     pub unsafe fn test_body(this: *mut Self) {
         let struct_type = WasmLoadEliminationReducerTest::setup_module(
             this as *mut WasmLoadEliminationReducerTest,
-            StrongAlias::<SharedFlagTag, bool>::from_move(false),
+            SharedFlag::new(false),
         );
-        rt::object!(TestInstance, test = ReducerTest::create_from_graph_with_module::<WasmLoadEliminationReducerTestWasmStructGetOnNonSharedStructInterveningAtomicStructSetTestTestBodyClosure>(this as *mut ReducerTest, 1, &WasmLoadEliminationReducerTestWasmStructGetOnNonSharedStructInterveningAtomicStructSetTestTestBodyClosure { struct_type }, (*this).base.module.get(), Signature::<ValueType>::build::<Zone>(WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::zone(this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>), initializer_list::<ValueType> { __begin: &[WASM_I32.to_value_type(), WASM_I32.to_value_type()] as *const [ValueType; 2] as *const ValueType, __size: 2 }, initializer_list::<ValueType> { __begin: &[ValueType::ref_module_type_index(ModuleTypeIndex { base: TypeIndex { index: 0 } }, StrongAlias::<SharedFlagTag, bool>::from_move(false), RefTypeKind::Struct)] as *const [ValueType; 1] as *const ValueType, __size: 1 })));
-        TestInstance::run_wasm_load_elimination_reducer(test);
+        rt::object!(TestInstance, test = ReducerTest::create_from_graph_with_module::<WasmLoadEliminationReducerTestWasmStructGetOnNonSharedStructInterveningAtomicStructSetTestTestBodyClosure>(this as *mut ReducerTest, 1, &WasmLoadEliminationReducerTestWasmStructGetOnNonSharedStructInterveningAtomicStructSetTestTestBodyClosure { struct_type }, (*this).base.module.get(), FunctionSig::build::<Zone>(TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone), initializer_list::of(&[WASM_I32.to_value_type(), WASM_I32.to_value_type()]), initializer_list::of(&[ValueType::ref_module_type_index(ModuleTypeIndex { base: TypeIndex { index: 0 } }, SharedFlag::new(false), RefTypeKind::Struct)]))));
+        TestInstance::run_2::<
+            AssemblerWasmLoadEliminationReducer,
+            WasmLoadEliminationReducer<
+                EmitProjectionReducer<AssemblerOpInterfaceWasmLoadEliminationReducerGraphVisitor>,
+            >,
+            AssemblerWasmLoadEliminationReducer,
+            List1GraphEmitter,
+        >(test);
         // Load elimination for non-shared struct happens.
         {
             rt::scoped!(
                 AssertionResultExpectation,
-                gtest_are_ = {
-                    rt::temp!(t, basic_string<i8>);
-                    <basic_string<i8>>::construct_with_s(t.p(), c"get1".as_ptr(), rt::zeroed!(allocator<i8>));
-                    AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(CapturedOperation::is_empty(
-                            TestInstance::get_capture(test, t.live()),
-                        )),
-                        expected_result: true,
-                    }
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(CapturedOperation::is_empty(
+                        TestInstance::get_capture(
+                            test,
+                            &rt::scoped(string::with_s(c"get1".as_ptr(), rt::zeroed!(allocator<i8>))).0
+                        )
+                    )),
+                    expected_result: true
                 }
             );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data:
-                                c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc"
-                                    .as_ptr(),
-                            __size: 82,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(
+                            c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc",
+                        ),
                         919,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7183,21 +6450,7 @@ pub static WASM_LOAD_ELIMINATION_REDUCER_TEST_WASM_STRUCT_GET_ON_NON_SHARED_STRU
 pub unsafe fn start_wasm_load_elimination_reducer_test_wasm_struct_get_on_non_shared_struct_intervening_atomic_struct_set_test_test_info()
  {
     *WASM_LOAD_ELIMINATION_REDUCER_TEST_WASM_STRUCT_GET_ON_NON_SHARED_STRUCT_INTERVENING_ATOMIC_STRUCT_SET_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrWasmLoadEliminationReducerTestWasmStructGetOnNonSharedStructInterveningAtomicStructSetTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"WasmLoadEliminationReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(t.live(), c"WasmStructGetOnNonSharedStructInterveningAtomicStructSet".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::construct(t_2.p(), {
-                <basic_string<i8>>::construct_with_s(t_3.p(), c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 891);
-            t_2.live()
-        }, get_type_id_wasm_load_elimination_reducer_test(), SuiteApiResolver::<WasmLoadEliminationReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(), 891), SuiteApiResolver::<WasmLoadEliminationReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(), 891), UniquePtrWasmLoadEliminationReducerTestWasmStructGetOnNonSharedStructInterveningAtomicStructSetTest::release({
-            *t_4.p() = make_unique::<TestFactoryImplVtable<WasmLoadEliminationReducerTestWasmStructGetOnNonSharedStructInterveningAtomicStructSetTest>>(TestFactoryImplVtable::<WasmLoadEliminationReducerTestWasmStructGetOnNonSharedStructInterveningAtomicStructSetTest>::new_wasm_load_elimination_reducer_test_wasm_struct_get_on_non_shared_struct_intervening_atomic_struct_set_test());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmLoadEliminationReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"WasmStructGetOnNonSharedStructInterveningAtomicStructSet".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 891)).0, get_type_id_wasm_load_elimination_reducer_test(), SuiteApiResolver::<WasmLoadEliminationReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(), 891), SuiteApiResolver::<WasmLoadEliminationReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(), 891), UniquePtrWasmLoadEliminationReducerTestWasmStructGetOnNonSharedStructInterveningAtomicStructSetTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmLoadEliminationReducerTestWasmStructGetOnNonSharedStructInterveningAtomicStructSetTest>, UniquePtrWasmLoadEliminationReducerTestWasmStructGetOnNonSharedStructInterveningAtomicStructSetTest>(TestFactoryImpl::<WasmLoadEliminationReducerTestWasmStructGetOnNonSharedStructInterveningAtomicStructSetTest>::new_wasm_load_elimination_reducer_test_wasm_struct_get_on_non_shared_struct_intervening_atomic_struct_set_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -7211,24 +6464,19 @@ impl WasmLoadEliminationReducerTestWasmStructGetOnNonSharedStructInterveningAtom
     #[inline]
     pub unsafe fn call(this: *const Self, asm: *mut TestInstance) {
         let get0 = WasmLoadEliminationReducerTest::make_struct_get(asm, (*this).struct_type, optional::<u8>::new_2());
-        let fresh = AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::wasm_allocate_struct(
-            &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
+        let fresh = AssemblerOpInterfaceVariableReducer::wasm_allocate_struct(
+            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
             V::<Map>::cast::<Object>(TestInstance::get_parameter::<Object>(asm, 0)),
             (*this).struct_type,
             ModuleTypeIndex { base: TypeIndex { index: 0 } },
         );
-        AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::struct_set(
-            &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
-            V::<UnionWasmCustomMap>::from_v_wasm_struct(fresh),
-            V::<Any>::from_v_word32_word_with_bits(
-                AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::word32_constant_i32(
-                    &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                        as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
-                    1,
-                ),
-            ),
+        AssemblerOpInterfaceVariableReducer::struct_set(
+            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+            V::<Union3<WasmStruct, WasmCustomMap, WasmNull>>::from_v::<WasmStruct>(fresh),
+            V::<Any>::from_v::<Word32>(AssemblerOpInterfaceVariableReducer::word32_constant_i32(
+                rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                1,
+            )),
             (*this).struct_type,
             ModuleTypeIndex { base: TypeIndex { index: 0 } },
             1,
@@ -7238,29 +6486,23 @@ impl WasmLoadEliminationReducerTestWasmStructGetOnNonSharedStructInterveningAtom
             StructSetOpKind::Assign,
         );
         let get1: V<Any> = {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             rt::temp!(t_2, CaptureHelper);
             let a =
                 WasmLoadEliminationReducerTest::make_struct_get(asm, (*this).struct_type, optional::<u8>::new_2()).base;
             TestInstance::capture_helper_for_macro(t_2.p(), asm, {
-                <basic_string<i8>>::construct_with_s(t.p(), c"get1".as_ptr(), rt::zeroed!(allocator<i8>));
+                *t.p() = string::with_s(c"get1".as_ptr(), rt::zeroed!(allocator<i8>));
                 t.live()
             });
             V::<Any>::from_op_index(CaptureHelper::assign(t_2.live(), a))
         };
-        AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::return_word32(
-            &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
-            AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::word32_constant_i32(
-                &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                    as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
+        AssemblerOpInterfaceVariableReducer::return_word32(
+            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+            AssemblerOpInterfaceVariableReducer::word32_constant_i32(
+                rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
                 0,
             ),
-            vector_of_initializer_list::<V<Any>>(initializer_list::<V<Any>> {
-                __begin: &[get0, get1] as *const [V<Any>; 2] as *const V<Any>,
-                __size: 2,
-            })
-            .to_op_index_vector(),
+            vector_of_initializer_list::<V<Any>>(initializer_list::of(&[get0, get1])).to_op_index_vector(),
         );
     }
 }
@@ -7269,7 +6511,7 @@ impl WasmLoadEliminationReducerTestWasmStructGetOnNonSharedStructInterveningAtom
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         WasmLoadEliminationReducerTest::construct(this as *mut WasmLoadEliminationReducerTest);
-        *(this as *mut *const rt::Table) = &raw const WASM_LOAD_ELIMINATION_REDUCER_TEST_WASM_STRUCT_GET_ON_NON_SHARED_STRUCT_INTERVENING_ATOMIC_STRUCT_SET_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(WASM_LOAD_ELIMINATION_REDUCER_TEST_WASM_STRUCT_GET_ON_NON_SHARED_STRUCT_INTERVENING_ATOMIC_STRUCT_SET_TEST_VTABLE);
     }
 
     #[inline]
@@ -7303,16 +6545,7 @@ pub static WASM_LOAD_ELIMINATION_REDUCER_TEST_WASM_STRUCT_GET_ON_NON_SHARED_STRU
     }, set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) }, tear_down: |p0| unsafe { ReducerTest::tear_down(p0 as *mut ReducerTest) }, test_body: WasmLoadEliminationReducerTestWasmStructGetOnNonSharedStructInterveningAtomicStructSetTest::test_body, setup: |p0| unsafe { Test::setup(p0 as *mut Test) } } },
 ));
 
-impl call_runtime_unittest::Call
-    for WasmLoadEliminationReducerTestWasmStructGetOnNonSharedStructInterveningAtomicStructSetTestTestBodyClosure
-{
-    #[inline(always)]
-    unsafe fn call(this: *const Self, asm: *mut TestInstance) {
-        WasmLoadEliminationReducerTestWasmStructGetOnNonSharedStructInterveningAtomicStructSetTestTestBodyClosure::call(
-            this, asm,
-        )
-    }
-}
+rt::forward!(WasmLoadEliminationReducerTestWasmStructGetOnNonSharedStructInterveningAtomicStructSetTestTestBodyClosure as Call: call(this: *const Self, asm: *mut TestInstance) = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -7324,7 +6557,7 @@ impl WasmLoadEliminationReducerTestWasmStructGetInterveningStructSetOnFreshStruc
     pub unsafe fn test_body(this: *mut Self) {
         let struct_type = WasmLoadEliminationReducerTest::setup_module(
             this as *mut WasmLoadEliminationReducerTest,
-            StrongAlias::<SharedFlagTag, bool>::from_move(false),
+            SharedFlag::new(false),
         );
         rt::object!(
             TestInstance,
@@ -7337,61 +6570,54 @@ impl WasmLoadEliminationReducerTestWasmStructGetInterveningStructSetOnFreshStruc
                     struct_type
                 },
                 (*this).base.module.get(),
-                Signature::<ValueType>::build::<Zone>(
-                    WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::zone(
-                        this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>
-                    ),
-                    initializer_list::<ValueType> {
-                        __begin: &[WASM_I32.to_value_type(), WASM_I32.to_value_type()] as *const [ValueType; 2]
-                            as *const ValueType,
-                        __size: 2
-                    },
-                    initializer_list::<ValueType> {
-                        __begin: &[ValueType::ref_module_type_index(
-                            ModuleTypeIndex { base: TypeIndex { index: 0 } },
-                            StrongAlias::<SharedFlagTag, bool>::from_move(false),
-                            RefTypeKind::Struct
-                        )] as *const [ValueType; 1] as *const ValueType,
-                        __size: 1
-                    }
+                FunctionSig::build::<Zone>(
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                    initializer_list::of(&[WASM_I32.to_value_type(), WASM_I32.to_value_type()]),
+                    initializer_list::of(&[ValueType::ref_module_type_index(
+                        ModuleTypeIndex { base: TypeIndex { index: 0 } },
+                        SharedFlag::new(false),
+                        RefTypeKind::Struct
+                    )])
                 )
             )
         );
-        TestInstance::run_wasm_load_elimination_reducer(test);
+        TestInstance::run_2::<
+            AssemblerWasmLoadEliminationReducer,
+            WasmLoadEliminationReducer<
+                EmitProjectionReducer<AssemblerOpInterfaceWasmLoadEliminationReducerGraphVisitor>,
+            >,
+            AssemblerWasmLoadEliminationReducer,
+            List1GraphEmitter,
+        >(test);
         // Load elimination happens because `fresh` is non-aliasing.
         {
             rt::scoped!(
                 AssertionResultExpectation,
-                gtest_are_ = {
-                    rt::temp!(t, basic_string<i8>);
-                    <basic_string<i8>>::construct_with_s(t.p(), c"get1".as_ptr(), rt::zeroed!(allocator<i8>));
-                    AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(CapturedOperation::is_empty(
-                            TestInstance::get_capture(test, t.live()),
-                        )),
-                        expected_result: true,
-                    }
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(CapturedOperation::is_empty(
+                        TestInstance::get_capture(
+                            test,
+                            &rt::scoped(string::with_s(c"get1".as_ptr(), rt::zeroed!(allocator<i8>))).0
+                        )
+                    )),
+                    expected_result: true
                 }
             );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data:
-                                c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc"
-                                    .as_ptr(),
-                            __size: 82,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(
+                            c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc",
+                        ),
                         951,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7416,50 +6642,7 @@ pub static WASM_LOAD_ELIMINATION_REDUCER_TEST_WASM_STRUCT_GET_INTERVENING_STRUCT
 pub unsafe fn start_wasm_load_elimination_reducer_test_wasm_struct_get_intervening_struct_set_on_fresh_struct_test_test_info()
  {
     *WASM_LOAD_ELIMINATION_REDUCER_TEST_WASM_STRUCT_GET_INTERVENING_STRUCT_SET_ON_FRESH_STRUCT_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrWasmLoadEliminationReducerTestWasmStructGetInterveningStructSetOnFreshStructTest);
-        <basic_string<i8>>::construct_with_s(
-            t.p(),
-            c"WasmLoadEliminationReducerTest".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
-        make_and_register_test_info(
-            t.live(),
-            c"WasmStructGetInterveningStructSetOnFreshStruct".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc"
-                                .as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    923,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_load_elimination_reducer_test(),
-            SuiteApiResolver::<WasmLoadEliminationReducerTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(),
-                923,
-            ),
-            SuiteApiResolver::<WasmLoadEliminationReducerTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(),
-                923,
-            ),
-            UniquePtrWasmLoadEliminationReducerTestWasmStructGetInterveningStructSetOnFreshStructTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<WasmLoadEliminationReducerTestWasmStructGetInterveningStructSetOnFreshStructTest>>(TestFactoryImplVtable::<WasmLoadEliminationReducerTestWasmStructGetInterveningStructSetOnFreshStructTest>::new_wasm_load_elimination_reducer_test_wasm_struct_get_intervening_struct_set_on_fresh_struct_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmLoadEliminationReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"WasmStructGetInterveningStructSetOnFreshStruct".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 923)).0, get_type_id_wasm_load_elimination_reducer_test(), SuiteApiResolver::<WasmLoadEliminationReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(), 923), SuiteApiResolver::<WasmLoadEliminationReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(), 923), UniquePtrWasmLoadEliminationReducerTestWasmStructGetInterveningStructSetOnFreshStructTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmLoadEliminationReducerTestWasmStructGetInterveningStructSetOnFreshStructTest>, UniquePtrWasmLoadEliminationReducerTestWasmStructGetInterveningStructSetOnFreshStructTest>(TestFactoryImpl::<WasmLoadEliminationReducerTestWasmStructGetInterveningStructSetOnFreshStructTest>::new_wasm_load_elimination_reducer_test_wasm_struct_get_intervening_struct_set_on_fresh_struct_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -7473,24 +6656,19 @@ impl WasmLoadEliminationReducerTestWasmStructGetInterveningStructSetOnFreshStruc
     #[inline]
     pub unsafe fn call(this: *const Self, asm: *mut TestInstance) {
         let get0 = WasmLoadEliminationReducerTest::make_struct_get(asm, (*this).struct_type, optional::<u8>::new_2());
-        let fresh = AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::wasm_allocate_struct(
-            &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
+        let fresh = AssemblerOpInterfaceVariableReducer::wasm_allocate_struct(
+            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
             V::<Map>::cast::<Object>(TestInstance::get_parameter::<Object>(asm, 0)),
             (*this).struct_type,
             ModuleTypeIndex { base: TypeIndex { index: 0 } },
         );
-        AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::struct_set(
-            &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
-            V::<UnionWasmCustomMap>::from_v_wasm_struct(fresh),
-            V::<Any>::from_v_word32_word_with_bits(
-                AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::word32_constant_i32(
-                    &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                        as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
-                    1,
-                ),
-            ),
+        AssemblerOpInterfaceVariableReducer::struct_set(
+            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+            V::<Union3<WasmStruct, WasmCustomMap, WasmNull>>::from_v::<WasmStruct>(fresh),
+            V::<Any>::from_v::<Word32>(AssemblerOpInterfaceVariableReducer::word32_constant_i32(
+                rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                1,
+            )),
             (*this).struct_type,
             ModuleTypeIndex { base: TypeIndex { index: 0 } },
             0,
@@ -7500,29 +6678,23 @@ impl WasmLoadEliminationReducerTestWasmStructGetInterveningStructSetOnFreshStruc
             StructSetOpKind::Initialize,
         );
         let get1: V<Any> = {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             rt::temp!(t_2, CaptureHelper);
             let a =
                 WasmLoadEliminationReducerTest::make_struct_get(asm, (*this).struct_type, optional::<u8>::new_2()).base;
             TestInstance::capture_helper_for_macro(t_2.p(), asm, {
-                <basic_string<i8>>::construct_with_s(t.p(), c"get1".as_ptr(), rt::zeroed!(allocator<i8>));
+                *t.p() = string::with_s(c"get1".as_ptr(), rt::zeroed!(allocator<i8>));
                 t.live()
             });
             V::<Any>::from_op_index(CaptureHelper::assign(t_2.live(), a))
         };
-        AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::return_word32(
-            &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
-            AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::word32_constant_i32(
-                &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                    as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
+        AssemblerOpInterfaceVariableReducer::return_word32(
+            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+            AssemblerOpInterfaceVariableReducer::word32_constant_i32(
+                rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
                 0,
             ),
-            vector_of_initializer_list::<V<Any>>(initializer_list::<V<Any>> {
-                __begin: &[get0, get1] as *const [V<Any>; 2] as *const V<Any>,
-                __size: 2,
-            })
-            .to_op_index_vector(),
+            vector_of_initializer_list::<V<Any>>(initializer_list::of(&[get0, get1])).to_op_index_vector(),
         );
     }
 }
@@ -7531,7 +6703,9 @@ impl WasmLoadEliminationReducerTestWasmStructGetInterveningStructSetOnFreshStruc
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         WasmLoadEliminationReducerTest::construct(this as *mut WasmLoadEliminationReducerTest);
-        *(this as *mut *const rt::Table) = &raw const WASM_LOAD_ELIMINATION_REDUCER_TEST_WASM_STRUCT_GET_INTERVENING_STRUCT_SET_ON_FRESH_STRUCT_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(
+            WASM_LOAD_ELIMINATION_REDUCER_TEST_WASM_STRUCT_GET_INTERVENING_STRUCT_SET_ON_FRESH_STRUCT_TEST_VTABLE
+        );
     }
 
     #[inline]
@@ -7571,14 +6745,7 @@ pub static WASM_LOAD_ELIMINATION_REDUCER_TEST_WASM_STRUCT_GET_INTERVENING_STRUCT
         },
     },));
 
-impl call_runtime_unittest::Call
-    for WasmLoadEliminationReducerTestWasmStructGetInterveningStructSetOnFreshStructTestTestBodyClosure
-{
-    #[inline(always)]
-    unsafe fn call(this: *const Self, asm: *mut TestInstance) {
-        WasmLoadEliminationReducerTestWasmStructGetInterveningStructSetOnFreshStructTestTestBodyClosure::call(this, asm)
-    }
-}
+rt::forward!(WasmLoadEliminationReducerTestWasmStructGetInterveningStructSetOnFreshStructTestTestBodyClosure as Call: call(this: *const Self, asm: *mut TestInstance) = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -7590,42 +6757,43 @@ impl WasmLoadEliminationReducerTestWasmStructGetOnFreshStructAfterSupertypeStruc
     pub unsafe fn test_body(this: *mut Self) {
         let p = rt::operator_new(size_of::<WasmModule>()) as *mut WasmModule;
         WasmModule::construct(p);
-        UniquePtrWasmModule::reset::<()>(&raw mut (*this).base.module, p);
-        let mut super_builder = StructTypeBaseBuilderImplStructTypeZone::new(
-            WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::zone(
-                this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
-            ),
+        unique_ptr::<WasmModule, default_delete<WasmModule>>::reset::<()>(&raw mut (*this).base.module, p);
+        let mut super_builder = BuilderImpl::<StructType, ValueType, Zone>::new(
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             /* field_count */ 1,
             /* is_descriptor */ false,
-            StrongAlias::<SharedFlagTag, bool>::from_move(false),
+            SharedFlag::new(false),
         );
-        StructTypeBaseBuilderImplStructTypeZone::add_field(&raw mut super_builder, WASM_I32.to_value_type(), true, 0);
+        BuilderImpl::<StructType, ValueType, Zone>::add_field(
+            &raw mut super_builder,
+            WASM_I32.to_value_type(),
+            true,
+            0,
+        );
         let super_type =
-            StructTypeBaseBuilderImplStructTypeZone::build(&raw mut super_builder, ComputeOffsets::ComputeOffsets);
+            BuilderImpl::<StructType, ValueType, Zone>::build(&raw mut super_builder, ComputeOffsets::ComputeOffsets);
         WasmModule::add_struct_type_for_testing(
             (*this).base.module.arrow(),
             super_type,
             NO_SUPER_TYPE,
             false,
-            StrongAlias::<SharedFlagTag, bool>::from_move(false),
+            SharedFlag::new(false),
         );
-        let mut sub_builder = StructTypeBaseBuilderImplStructTypeZone::new(
-            WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::zone(
-                this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
-            ),
+        let mut sub_builder = BuilderImpl::<StructType, ValueType, Zone>::new(
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             /* field_count */ 1,
             /* is_descriptor */ false,
-            StrongAlias::<SharedFlagTag, bool>::from_move(false),
+            SharedFlag::new(false),
         );
-        StructTypeBaseBuilderImplStructTypeZone::add_field(&raw mut sub_builder, WASM_I32.to_value_type(), true, 0);
+        BuilderImpl::<StructType, ValueType, Zone>::add_field(&raw mut sub_builder, WASM_I32.to_value_type(), true, 0);
         let sub_type =
-            StructTypeBaseBuilderImplStructTypeZone::build(&raw mut sub_builder, ComputeOffsets::ComputeOffsets);
+            BuilderImpl::<StructType, ValueType, Zone>::build(&raw mut sub_builder, ComputeOffsets::ComputeOffsets);
         WasmModule::add_struct_type_for_testing(
             (*this).base.module.arrow(),
             sub_type,
             ModuleTypeIndex { base: TypeIndex { index: 0 } },
             true,
-            StrongAlias::<SharedFlagTag, bool>::from_move(false),
+            SharedFlag::new(false),
         );
         rt::object!(
             TestInstance,
@@ -7639,32 +6807,30 @@ impl WasmLoadEliminationReducerTestWasmStructGetOnFreshStructAfterSupertypeStruc
                     sub_type
                 },
                 (*this).base.module.get(),
-                Signature::<ValueType>::build::<Zone>(
-                    WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::zone(
-                        this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>
-                    ),
-                    initializer_list::<ValueType> {
-                        __begin: &[WASM_I32.to_value_type()] as *const [ValueType; 1] as *const ValueType,
-                        __size: 1
-                    },
-                    initializer_list::<ValueType> {
-                        __begin: &[ValueType::ref_module_type_index(
-                            ModuleTypeIndex { base: TypeIndex { index: 1 } },
-                            StrongAlias::<SharedFlagTag, bool>::from_move(false),
-                            RefTypeKind::Struct
-                        )] as *const [ValueType; 1] as *const ValueType,
-                        __size: 1
-                    }
+                FunctionSig::build::<Zone>(
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                    initializer_list::of(&[WASM_I32.to_value_type()]),
+                    initializer_list::of(&[ValueType::ref_module_type_index(
+                        ModuleTypeIndex { base: TypeIndex { index: 1 } },
+                        SharedFlag::new(false),
+                        RefTypeKind::Struct
+                    )])
                 )
             )
         );
-        TestInstance::run_wasm_load_elimination_reducer(test);
+        TestInstance::run_2::<
+            AssemblerWasmLoadEliminationReducer,
+            WasmLoadEliminationReducer<
+                EmitProjectionReducer<AssemblerOpInterfaceWasmLoadEliminationReducerGraphVisitor>,
+            >,
+            AssemblerWasmLoadEliminationReducer,
+            List1GraphEmitter,
+        >(test);
         // The supertype struct_set must invalidate the subtype entry on `fresh`.
-        let get: *const StructGetOp = {
-            rt::temp!(t, basic_string<i8>);
-            <basic_string<i8>>::construct_with_s(t.p(), c"get".as_ptr(), rt::zeroed!(allocator<i8>));
-            TestInstance::get_captured_as::<StructGetOp, { OperationT::<StructGetOp>::OPCODE as u8 }>(test, t.live())
-        };
+        let get = TestInstance::get_captured_as::<StructGetOp, { OperationT::<StructGetOp>::OPCODE as u8 }>(
+            test,
+            &rt::scoped(string::with_s(c"get".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+        );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             cmp_helper_ne_ptr_mutrtcvoid::<StructGetOp>(
@@ -7702,50 +6868,7 @@ pub unsafe fn start_wasm_load_elimination_reducer_test_wasm_struct_get_on_fresh_
  {
     *WASM_LOAD_ELIMINATION_REDUCER_TEST_WASM_STRUCT_GET_ON_FRESH_STRUCT_AFTER_SUPERTYPE_STRUCT_SET_TEST_TEST_INFO
         .start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrWasmLoadEliminationReducerTestWasmStructGetOnFreshStructAfterSupertypeStructSetTest);
-        <basic_string<i8>>::construct_with_s(
-            t.p(),
-            c"WasmLoadEliminationReducerTest".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
-        make_and_register_test_info(
-            t.live(),
-            c"WasmStructGetOnFreshStructAfterSupertypeStructSet".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc"
-                                .as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    955,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_load_elimination_reducer_test(),
-            SuiteApiResolver::<WasmLoadEliminationReducerTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(),
-                955,
-            ),
-            SuiteApiResolver::<WasmLoadEliminationReducerTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(),
-                955,
-            ),
-            UniquePtrWasmLoadEliminationReducerTestWasmStructGetOnFreshStructAfterSupertypeStructSetTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<WasmLoadEliminationReducerTestWasmStructGetOnFreshStructAfterSupertypeStructSetTest>>(TestFactoryImplVtable::<WasmLoadEliminationReducerTestWasmStructGetOnFreshStructAfterSupertypeStructSetTest>::new_wasm_load_elimination_reducer_test_wasm_struct_get_on_fresh_struct_after_supertype_struct_set_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmLoadEliminationReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"WasmStructGetOnFreshStructAfterSupertypeStructSet".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 955)).0, get_type_id_wasm_load_elimination_reducer_test(), SuiteApiResolver::<WasmLoadEliminationReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(), 955), SuiteApiResolver::<WasmLoadEliminationReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(), 955), UniquePtrWasmLoadEliminationReducerTestWasmStructGetOnFreshStructAfterSupertypeStructSetTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmLoadEliminationReducerTestWasmStructGetOnFreshStructAfterSupertypeStructSetTest>, UniquePtrWasmLoadEliminationReducerTestWasmStructGetOnFreshStructAfterSupertypeStructSetTest>(TestFactoryImpl::<WasmLoadEliminationReducerTestWasmStructGetOnFreshStructAfterSupertypeStructSetTest>::new_wasm_load_elimination_reducer_test_wasm_struct_get_on_fresh_struct_after_supertype_struct_set_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -7759,24 +6882,19 @@ pub struct WasmLoadEliminationReducerTestWasmStructGetOnFreshStructAfterSupertyp
 impl WasmLoadEliminationReducerTestWasmStructGetOnFreshStructAfterSupertypeStructSetTestTestBodyClosure {
     #[inline]
     pub unsafe fn call(this: *const Self, asm: *mut TestInstance) {
-        let fresh = AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::wasm_allocate_struct(
-            &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
+        let fresh = AssemblerOpInterfaceVariableReducer::wasm_allocate_struct(
+            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
             V::<Map>::cast::<Object>(TestInstance::get_parameter::<Object>(asm, 0)),
             (*this).sub_type,
             ModuleTypeIndex { base: TypeIndex { index: 1 } },
         );
-        AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::struct_set(
-            &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
-            V::<UnionWasmCustomMap>::from_v_wasm_struct(fresh),
-            V::<Any>::from_v_word32_word_with_bits(
-                AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::word32_constant_i32(
-                    &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                        as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
-                    10,
-                ),
-            ),
+        AssemblerOpInterfaceVariableReducer::struct_set(
+            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+            V::<Union3<WasmStruct, WasmCustomMap, WasmNull>>::from_v::<WasmStruct>(fresh),
+            V::<Any>::from_v::<Word32>(AssemblerOpInterfaceVariableReducer::word32_constant_i32(
+                rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                10,
+            )),
             (*this).sub_type,
             ModuleTypeIndex { base: TypeIndex { index: 1 } },
             0,
@@ -7785,17 +6903,13 @@ impl WasmLoadEliminationReducerTestWasmStructGetOnFreshStructAfterSupertypeStruc
             WriteBarrierKind::NoWriteBarrier,
             StructSetOpKind::Initialize,
         );
-        AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::struct_set(
-            &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
-            V::<UnionWasmCustomMap>::from_v_wasm_struct(fresh),
-            V::<Any>::from_v_word32_word_with_bits(
-                AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::word32_constant_i32(
-                    &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                        as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
-                    20,
-                ),
-            ),
+        AssemblerOpInterfaceVariableReducer::struct_set(
+            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+            V::<Union3<WasmStruct, WasmCustomMap, WasmNull>>::from_v::<WasmStruct>(fresh),
+            V::<Any>::from_v::<Word32>(AssemblerOpInterfaceVariableReducer::word32_constant_i32(
+                rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                20,
+            )),
             (*this).super_type,
             ModuleTypeIndex { base: TypeIndex { index: 0 } },
             0,
@@ -7805,12 +6919,11 @@ impl WasmLoadEliminationReducerTestWasmStructGetOnFreshStructAfterSupertypeStruc
             StructSetOpKind::Assign,
         );
         let get: V<Any> = {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             rt::temp!(t_2, CaptureHelper);
-            let a = AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::struct_get(
-                &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                    as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
-                V::<UnionWasmCustomMap>::from_v_wasm_struct(fresh),
+            let a = AssemblerOpInterfaceVariableReducer::struct_get(
+                rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                V::<Union3<WasmStruct, WasmCustomMap, WasmNull>>::from_v::<WasmStruct>(fresh),
                 (*this).sub_type,
                 ModuleTypeIndex { base: TypeIndex { index: 1 } },
                 0,
@@ -7820,24 +6933,18 @@ impl WasmLoadEliminationReducerTestWasmStructGetOnFreshStructAfterSupertypeStruc
             )
             .base;
             TestInstance::capture_helper_for_macro(t_2.p(), asm, {
-                <basic_string<i8>>::construct_with_s(t.p(), c"get".as_ptr(), rt::zeroed!(allocator<i8>));
+                *t.p() = string::with_s(c"get".as_ptr(), rt::zeroed!(allocator<i8>));
                 t.live()
             });
             V::<Any>::from_op_index(CaptureHelper::assign(t_2.live(), a))
         };
-        AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::return_word32(
-            &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
-            AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::word32_constant_i32(
-                &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                    as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
+        AssemblerOpInterfaceVariableReducer::return_word32(
+            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+            AssemblerOpInterfaceVariableReducer::word32_constant_i32(
+                rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
                 0,
             ),
-            vector_of_initializer_list::<V<Any>>(initializer_list::<V<Any>> {
-                __begin: &[get] as *const [V<Any>; 1] as *const V<Any>,
-                __size: 1,
-            })
-            .to_op_index_vector(),
+            vector_of_initializer_list::<V<Any>>(initializer_list::of(&[get])).to_op_index_vector(),
         );
     }
 }
@@ -7846,7 +6953,9 @@ impl WasmLoadEliminationReducerTestWasmStructGetOnFreshStructAfterSupertypeStruc
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         WasmLoadEliminationReducerTest::construct(this as *mut WasmLoadEliminationReducerTest);
-        *(this as *mut *const rt::Table) = &raw const WASM_LOAD_ELIMINATION_REDUCER_TEST_WASM_STRUCT_GET_ON_FRESH_STRUCT_AFTER_SUPERTYPE_STRUCT_SET_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(
+            WASM_LOAD_ELIMINATION_REDUCER_TEST_WASM_STRUCT_GET_ON_FRESH_STRUCT_AFTER_SUPERTYPE_STRUCT_SET_TEST_VTABLE
+        );
     }
 
     #[inline]
@@ -7886,16 +6995,7 @@ pub static WASM_LOAD_ELIMINATION_REDUCER_TEST_WASM_STRUCT_GET_ON_FRESH_STRUCT_AF
         },
     },));
 
-impl call_runtime_unittest::Call
-    for WasmLoadEliminationReducerTestWasmStructGetOnFreshStructAfterSupertypeStructSetTestTestBodyClosure
-{
-    #[inline(always)]
-    unsafe fn call(this: *const Self, asm: *mut TestInstance) {
-        WasmLoadEliminationReducerTestWasmStructGetOnFreshStructAfterSupertypeStructSetTestTestBodyClosure::call(
-            this, asm,
-        )
-    }
-}
+rt::forward!(WasmLoadEliminationReducerTestWasmStructGetOnFreshStructAfterSupertypeStructSetTestTestBodyClosure as Call: call(this: *const Self, asm: *mut TestInstance) = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -7907,16 +7007,22 @@ impl WasmLoadEliminationReducerTestWasmStructGetOnFreshNonSharedStructAfterAtomi
     pub unsafe fn test_body(this: *mut Self) {
         let struct_type = WasmLoadEliminationReducerTest::setup_module(
             this as *mut WasmLoadEliminationReducerTest,
-            StrongAlias::<SharedFlagTag, bool>::from_move(false),
+            SharedFlag::new(false),
         );
-        rt::object!(TestInstance, test = ReducerTest::create_from_graph_with_module::<WasmLoadEliminationReducerTestWasmStructGetOnFreshNonSharedStructAfterAtomicStructSetTestTestBodyClosure>(this as *mut ReducerTest, 1, &WasmLoadEliminationReducerTestWasmStructGetOnFreshNonSharedStructAfterAtomicStructSetTestTestBodyClosure { struct_type }, (*this).base.module.get(), Signature::<ValueType>::build::<Zone>(WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::zone(this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>), initializer_list::<ValueType> { __begin: &[WASM_I32.to_value_type()] as *const [ValueType; 1] as *const ValueType, __size: 1 }, initializer_list::<ValueType> { __begin: &[ValueType::ref_module_type_index(ModuleTypeIndex { base: TypeIndex { index: 0 } }, StrongAlias::<SharedFlagTag, bool>::from_move(false), RefTypeKind::Struct)] as *const [ValueType; 1] as *const ValueType, __size: 1 })));
-        TestInstance::run_wasm_load_elimination_reducer(test);
+        rt::object!(TestInstance, test = ReducerTest::create_from_graph_with_module::<WasmLoadEliminationReducerTestWasmStructGetOnFreshNonSharedStructAfterAtomicStructSetTestTestBodyClosure>(this as *mut ReducerTest, 1, &WasmLoadEliminationReducerTestWasmStructGetOnFreshNonSharedStructAfterAtomicStructSetTestTestBodyClosure { struct_type }, (*this).base.module.get(), FunctionSig::build::<Zone>(TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone), initializer_list::of(&[WASM_I32.to_value_type()]), initializer_list::of(&[ValueType::ref_module_type_index(ModuleTypeIndex { base: TypeIndex { index: 0 } }, SharedFlag::new(false), RefTypeKind::Struct)]))));
+        TestInstance::run_2::<
+            AssemblerWasmLoadEliminationReducer,
+            WasmLoadEliminationReducer<
+                EmitProjectionReducer<AssemblerOpInterfaceWasmLoadEliminationReducerGraphVisitor>,
+            >,
+            AssemblerWasmLoadEliminationReducer,
+            List1GraphEmitter,
+        >(test);
         // The atomic struct_set must invalidate the entry on `fresh`.
-        let get: *const StructGetOp = {
-            rt::temp!(t, basic_string<i8>);
-            <basic_string<i8>>::construct_with_s(t.p(), c"get".as_ptr(), rt::zeroed!(allocator<i8>));
-            TestInstance::get_captured_as::<StructGetOp, { OperationT::<StructGetOp>::OPCODE as u8 }>(test, t.live())
-        };
+        let get = TestInstance::get_captured_as::<StructGetOp, { OperationT::<StructGetOp>::OPCODE as u8 }>(
+            test,
+            &rt::scoped(string::with_s(c"get".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+        );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             cmp_helper_ne_ptr_mutrtcvoid::<StructGetOp>(
@@ -7953,21 +7059,7 @@ pub static WASM_LOAD_ELIMINATION_REDUCER_TEST_WASM_STRUCT_GET_ON_FRESH_NON_SHARE
 pub unsafe fn start_wasm_load_elimination_reducer_test_wasm_struct_get_on_fresh_non_shared_struct_after_atomic_struct_set_test_test_info()
  {
     *WASM_LOAD_ELIMINATION_REDUCER_TEST_WASM_STRUCT_GET_ON_FRESH_NON_SHARED_STRUCT_AFTER_ATOMIC_STRUCT_SET_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrWasmLoadEliminationReducerTestWasmStructGetOnFreshNonSharedStructAfterAtomicStructSetTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"WasmLoadEliminationReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(t.live(), c"WasmStructGetOnFreshNonSharedStructAfterAtomicStructSet".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::construct(t_2.p(), {
-                <basic_string<i8>>::construct_with_s(t_3.p(), c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 1008);
-            t_2.live()
-        }, get_type_id_wasm_load_elimination_reducer_test(), SuiteApiResolver::<WasmLoadEliminationReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(), 1008), SuiteApiResolver::<WasmLoadEliminationReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(), 1008), UniquePtrWasmLoadEliminationReducerTestWasmStructGetOnFreshNonSharedStructAfterAtomicStructSetTest::release({
-            *t_4.p() = make_unique::<TestFactoryImplVtable<WasmLoadEliminationReducerTestWasmStructGetOnFreshNonSharedStructAfterAtomicStructSetTest>>(TestFactoryImplVtable::<WasmLoadEliminationReducerTestWasmStructGetOnFreshNonSharedStructAfterAtomicStructSetTest>::new_wasm_load_elimination_reducer_test_wasm_struct_get_on_fresh_non_shared_struct_after_atomic_struct_set_test());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmLoadEliminationReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"WasmStructGetOnFreshNonSharedStructAfterAtomicStructSet".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1008)).0, get_type_id_wasm_load_elimination_reducer_test(), SuiteApiResolver::<WasmLoadEliminationReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(), 1008), SuiteApiResolver::<WasmLoadEliminationReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(), 1008), UniquePtrWasmLoadEliminationReducerTestWasmStructGetOnFreshNonSharedStructAfterAtomicStructSetTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmLoadEliminationReducerTestWasmStructGetOnFreshNonSharedStructAfterAtomicStructSetTest>, UniquePtrWasmLoadEliminationReducerTestWasmStructGetOnFreshNonSharedStructAfterAtomicStructSetTest>(TestFactoryImpl::<WasmLoadEliminationReducerTestWasmStructGetOnFreshNonSharedStructAfterAtomicStructSetTest>::new_wasm_load_elimination_reducer_test_wasm_struct_get_on_fresh_non_shared_struct_after_atomic_struct_set_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -7980,24 +7072,19 @@ pub struct WasmLoadEliminationReducerTestWasmStructGetOnFreshNonSharedStructAfte
 impl WasmLoadEliminationReducerTestWasmStructGetOnFreshNonSharedStructAfterAtomicStructSetTestTestBodyClosure {
     #[inline]
     pub unsafe fn call(this: *const Self, asm: *mut TestInstance) {
-        let fresh = AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::wasm_allocate_struct(
-            &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
+        let fresh = AssemblerOpInterfaceVariableReducer::wasm_allocate_struct(
+            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
             V::<Map>::cast::<Object>(TestInstance::get_parameter::<Object>(asm, 0)),
             (*this).struct_type,
             ModuleTypeIndex { base: TypeIndex { index: 0 } },
         );
-        AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::struct_set(
-            &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
-            V::<UnionWasmCustomMap>::from_v_wasm_struct(fresh),
-            V::<Any>::from_v_word32_word_with_bits(
-                AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::word32_constant_i32(
-                    &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                        as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
-                    10,
-                ),
-            ),
+        AssemblerOpInterfaceVariableReducer::struct_set(
+            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+            V::<Union3<WasmStruct, WasmCustomMap, WasmNull>>::from_v::<WasmStruct>(fresh),
+            V::<Any>::from_v::<Word32>(AssemblerOpInterfaceVariableReducer::word32_constant_i32(
+                rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                10,
+            )),
             (*this).struct_type,
             ModuleTypeIndex { base: TypeIndex { index: 0 } },
             0,
@@ -8006,17 +7093,13 @@ impl WasmLoadEliminationReducerTestWasmStructGetOnFreshNonSharedStructAfterAtomi
             WriteBarrierKind::NoWriteBarrier,
             StructSetOpKind::Initialize,
         );
-        AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::struct_set(
-            &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
-            V::<UnionWasmCustomMap>::from_v_wasm_struct(fresh),
-            V::<Any>::from_v_word32_word_with_bits(
-                AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::word32_constant_i32(
-                    &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                        as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
-                    20,
-                ),
-            ),
+        AssemblerOpInterfaceVariableReducer::struct_set(
+            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+            V::<Union3<WasmStruct, WasmCustomMap, WasmNull>>::from_v::<WasmStruct>(fresh),
+            V::<Any>::from_v::<Word32>(AssemblerOpInterfaceVariableReducer::word32_constant_i32(
+                rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                20,
+            )),
             (*this).struct_type,
             ModuleTypeIndex { base: TypeIndex { index: 0 } },
             0,
@@ -8026,12 +7109,11 @@ impl WasmLoadEliminationReducerTestWasmStructGetOnFreshNonSharedStructAfterAtomi
             StructSetOpKind::Assign,
         );
         let get: V<Any> = {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             rt::temp!(t_2, CaptureHelper);
-            let a = AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::struct_get(
-                &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                    as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
-                V::<UnionWasmCustomMap>::from_v_wasm_struct(fresh),
+            let a = AssemblerOpInterfaceVariableReducer::struct_get(
+                rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                V::<Union3<WasmStruct, WasmCustomMap, WasmNull>>::from_v::<WasmStruct>(fresh),
                 (*this).struct_type,
                 ModuleTypeIndex { base: TypeIndex { index: 0 } },
                 0,
@@ -8041,24 +7123,18 @@ impl WasmLoadEliminationReducerTestWasmStructGetOnFreshNonSharedStructAfterAtomi
             )
             .base;
             TestInstance::capture_helper_for_macro(t_2.p(), asm, {
-                <basic_string<i8>>::construct_with_s(t.p(), c"get".as_ptr(), rt::zeroed!(allocator<i8>));
+                *t.p() = string::with_s(c"get".as_ptr(), rt::zeroed!(allocator<i8>));
                 t.live()
             });
             V::<Any>::from_op_index(CaptureHelper::assign(t_2.live(), a))
         };
-        AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::return_word32(
-            &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
-            AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::word32_constant_i32(
-                &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                    as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
+        AssemblerOpInterfaceVariableReducer::return_word32(
+            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+            AssemblerOpInterfaceVariableReducer::word32_constant_i32(
+                rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
                 0,
             ),
-            vector_of_initializer_list::<V<Any>>(initializer_list::<V<Any>> {
-                __begin: &[get] as *const [V<Any>; 1] as *const V<Any>,
-                __size: 1,
-            })
-            .to_op_index_vector(),
+            vector_of_initializer_list::<V<Any>>(initializer_list::of(&[get])).to_op_index_vector(),
         );
     }
 }
@@ -8067,7 +7143,7 @@ impl WasmLoadEliminationReducerTestWasmStructGetOnFreshNonSharedStructAfterAtomi
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         WasmLoadEliminationReducerTest::construct(this as *mut WasmLoadEliminationReducerTest);
-        *(this as *mut *const rt::Table) = &raw const WASM_LOAD_ELIMINATION_REDUCER_TEST_WASM_STRUCT_GET_ON_FRESH_NON_SHARED_STRUCT_AFTER_ATOMIC_STRUCT_SET_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(WASM_LOAD_ELIMINATION_REDUCER_TEST_WASM_STRUCT_GET_ON_FRESH_NON_SHARED_STRUCT_AFTER_ATOMIC_STRUCT_SET_TEST_VTABLE);
     }
 
     #[inline]
@@ -8101,16 +7177,7 @@ pub static WASM_LOAD_ELIMINATION_REDUCER_TEST_WASM_STRUCT_GET_ON_FRESH_NON_SHARE
     }, set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) }, tear_down: |p0| unsafe { ReducerTest::tear_down(p0 as *mut ReducerTest) }, test_body: WasmLoadEliminationReducerTestWasmStructGetOnFreshNonSharedStructAfterAtomicStructSetTest::test_body, setup: |p0| unsafe { Test::setup(p0 as *mut Test) } } },
 ));
 
-impl call_runtime_unittest::Call
-    for WasmLoadEliminationReducerTestWasmStructGetOnFreshNonSharedStructAfterAtomicStructSetTestTestBodyClosure
-{
-    #[inline(always)]
-    unsafe fn call(this: *const Self, asm: *mut TestInstance) {
-        WasmLoadEliminationReducerTestWasmStructGetOnFreshNonSharedStructAfterAtomicStructSetTestTestBodyClosure::call(
-            this, asm,
-        )
-    }
-}
+rt::forward!(WasmLoadEliminationReducerTestWasmStructGetOnFreshNonSharedStructAfterAtomicStructSetTestTestBodyClosure as Call: call(this: *const Self, asm: *mut TestInstance) = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -8122,19 +7189,19 @@ impl WasmLoadEliminationReducerTestWasmStructGetOnFreshStructEscapedViaAssertNot
     pub unsafe fn test_body(this: *mut Self) {
         let struct_type = WasmLoadEliminationReducerTest::setup_module(
             this as *mut WasmLoadEliminationReducerTest,
-            StrongAlias::<SharedFlagTag, bool>::from_move(false),
+            SharedFlag::new(false),
         );
         let mut global: WasmGlobal = {
             let mut v = rt::room!(WasmGlobal);
             v.type_ = ValueType::ref_null_module_type_index(
                 ModuleTypeIndex { base: TypeIndex { index: 0 } },
-                StrongAlias::<SharedFlagTag, bool>::from_move(false),
+                SharedFlag::new(false),
                 RefTypeKind::Struct,
             );
             v.mutability = true;
             v.init = ConstantExpression::new();
             *v.index_in_buffer() = 0;
-            v.shared = StrongAlias::<SharedFlagTag, bool>::from_move(false);
+            v.shared = SharedFlag::new(false);
             v.imported = false;
             v.exported = false;
             v.initializer_ends_with_struct_new = false;
@@ -8152,34 +7219,32 @@ impl WasmLoadEliminationReducerTestWasmStructGetOnFreshStructEscapedViaAssertNot
                     global: &raw mut global
                 },
                 (*this).base.module.get(),
-                Signature::<ValueType>::build::<Zone>(
-                    WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::zone(
-                        this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>
-                    ),
-                    initializer_list::<ValueType> {
-                        __begin: &[WASM_I32.to_value_type()] as *const [ValueType; 1] as *const ValueType,
-                        __size: 1
-                    },
-                    initializer_list::<ValueType> {
-                        __begin: &[ValueType::ref_module_type_index(
-                            ModuleTypeIndex { base: TypeIndex { index: 0 } },
-                            StrongAlias::<SharedFlagTag, bool>::from_move(false),
-                            RefTypeKind::Struct
-                        )] as *const [ValueType; 1] as *const ValueType,
-                        __size: 1
-                    }
+                FunctionSig::build::<Zone>(
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                    initializer_list::of(&[WASM_I32.to_value_type()]),
+                    initializer_list::of(&[ValueType::ref_module_type_index(
+                        ModuleTypeIndex { base: TypeIndex { index: 0 } },
+                        SharedFlag::new(false),
+                        RefTypeKind::Struct
+                    )])
                 )
             )
         );
-        TestInstance::run_wasm_load_elimination_reducer(test);
+        TestInstance::run_2::<
+            AssemblerWasmLoadEliminationReducer,
+            WasmLoadEliminationReducer<
+                EmitProjectionReducer<AssemblerOpInterfaceWasmLoadEliminationReducerGraphVisitor>,
+            >,
+            AssemblerWasmLoadEliminationReducer,
+            List1GraphEmitter,
+        >(test);
         // `fresh` escaped via `assert_not_null`, `WasmTypeAnnotation`, and
         // `wasm_type_cast` into `global_set`, so the `struct_set` must invalidate its
         // field.
-        let get: *const StructGetOp = {
-            rt::temp!(t, basic_string<i8>);
-            <basic_string<i8>>::construct_with_s(t.p(), c"get".as_ptr(), rt::zeroed!(allocator<i8>));
-            TestInstance::get_captured_as::<StructGetOp, { OperationT::<StructGetOp>::OPCODE as u8 }>(test, t.live())
-        };
+        let get = TestInstance::get_captured_as::<StructGetOp, { OperationT::<StructGetOp>::OPCODE as u8 }>(
+            test,
+            &rt::scoped(string::with_s(c"get".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+        );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             cmp_helper_ne_ptr_mutrtcvoid::<StructGetOp>(
@@ -8217,50 +7282,7 @@ pub unsafe fn start_wasm_load_elimination_reducer_test_wasm_struct_get_on_fresh_
  {
     *WASM_LOAD_ELIMINATION_REDUCER_TEST_WASM_STRUCT_GET_ON_FRESH_STRUCT_ESCAPED_VIA_ASSERT_NOT_NULL_TEST_TEST_INFO
         .start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrWasmLoadEliminationReducerTestWasmStructGetOnFreshStructEscapedViaAssertNotNullTest);
-        <basic_string<i8>>::construct_with_s(
-            t.p(),
-            c"WasmLoadEliminationReducerTest".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
-        make_and_register_test_info(
-            t.live(),
-            c"WasmStructGetOnFreshStructEscapedViaAssertNotNull".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc"
-                                .as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1045,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_load_elimination_reducer_test(),
-            SuiteApiResolver::<WasmLoadEliminationReducerTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(),
-                1045,
-            ),
-            SuiteApiResolver::<WasmLoadEliminationReducerTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(),
-                1045,
-            ),
-            UniquePtrWasmLoadEliminationReducerTestWasmStructGetOnFreshStructEscapedViaAssertNotNullTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<WasmLoadEliminationReducerTestWasmStructGetOnFreshStructEscapedViaAssertNotNullTest>>(TestFactoryImplVtable::<WasmLoadEliminationReducerTestWasmStructGetOnFreshStructEscapedViaAssertNotNullTest>::new_wasm_load_elimination_reducer_test_wasm_struct_get_on_fresh_struct_escaped_via_assert_not_null_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmLoadEliminationReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"WasmStructGetOnFreshStructEscapedViaAssertNotNull".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1045)).0, get_type_id_wasm_load_elimination_reducer_test(), SuiteApiResolver::<WasmLoadEliminationReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(), 1045), SuiteApiResolver::<WasmLoadEliminationReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(), 1045), UniquePtrWasmLoadEliminationReducerTestWasmStructGetOnFreshStructEscapedViaAssertNotNullTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmLoadEliminationReducerTestWasmStructGetOnFreshStructEscapedViaAssertNotNullTest>, UniquePtrWasmLoadEliminationReducerTestWasmStructGetOnFreshStructEscapedViaAssertNotNullTest>(TestFactoryImpl::<WasmLoadEliminationReducerTestWasmStructGetOnFreshStructEscapedViaAssertNotNullTest>::new_wasm_load_elimination_reducer_test_wasm_struct_get_on_fresh_struct_escaped_via_assert_not_null_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -8274,24 +7296,19 @@ pub struct WasmLoadEliminationReducerTestWasmStructGetOnFreshStructEscapedViaAss
 impl WasmLoadEliminationReducerTestWasmStructGetOnFreshStructEscapedViaAssertNotNullTestTestBodyClosure {
     #[inline]
     pub unsafe fn call(this: *const Self, asm: *mut TestInstance) {
-        let fresh = AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::wasm_allocate_struct(
-            &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
+        let fresh = AssemblerOpInterfaceVariableReducer::wasm_allocate_struct(
+            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
             V::<Map>::cast::<Object>(TestInstance::get_parameter::<Object>(asm, 0)),
             (*this).struct_type,
             ModuleTypeIndex { base: TypeIndex { index: 0 } },
         );
-        AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::struct_set(
-            &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
-            V::<UnionWasmCustomMap>::from_v_wasm_struct(fresh),
-            V::<Any>::from_v_word32_word_with_bits(
-                AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::word32_constant_i32(
-                    &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                        as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
-                    10,
-                ),
-            ),
+        AssemblerOpInterfaceVariableReducer::struct_set(
+            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+            V::<Union3<WasmStruct, WasmCustomMap, WasmNull>>::from_v::<WasmStruct>(fresh),
+            V::<Any>::from_v::<Word32>(AssemblerOpInterfaceVariableReducer::word32_constant_i32(
+                rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                10,
+            )),
             (*this).struct_type,
             ModuleTypeIndex { base: TypeIndex { index: 0 } },
             0,
@@ -8302,30 +7319,27 @@ impl WasmLoadEliminationReducerTestWasmStructGetOnFreshStructEscapedViaAssertNot
         );
         let nullable_struct_ref = ValueType::ref_null_module_type_index(
             ModuleTypeIndex { base: TypeIndex { index: 0 } },
-            StrongAlias::<SharedFlagTag, bool>::from_move(false),
+            SharedFlag::new(false),
             RefTypeKind::Struct,
         );
         let struct_ref = ValueType::ref_module_type_index(
             ModuleTypeIndex { base: TypeIndex { index: 0 } },
-            StrongAlias::<SharedFlagTag, bool>::from_move(false),
+            SharedFlag::new(false),
             RefTypeKind::Struct,
         );
-        let non_null = AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::assert_not_null(
-            &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
-            V::<Object>::from_v_wasm_struct(fresh),
+        let non_null = AssemblerOpInterfaceVariableReducer::assert_not_null(
+            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+            V::<Object>::from_v::<WasmStruct>(fresh),
             nullable_struct_ref,
             trap_id::TRAP_NULL_DEREFERENCE,
         );
-        let annotated = AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::annotate_wasm_type::<Object>(
-            &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
+        let annotated = AssemblerOpInterfaceVariableReducer::annotate_wasm_type_2::<Object>(
+            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
             non_null,
             struct_ref,
         );
-        let casted = AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::wasm_type_cast(
-            &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
+        let casted = AssemblerOpInterfaceVariableReducer::wasm_type_cast(
+            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
             annotated,
             OptionalV::<Map>::from_v(V::<Map>::cast::<Object>(TestInstance::get_parameter::<Object>(asm, 0))),
             WasmTypeCheckConfig {
@@ -8334,25 +7348,22 @@ impl WasmLoadEliminationReducerTestWasmStructGetOnFreshStructEscapedViaAssertNot
                 exactness: SubtypeCheckExactness::MayBeSubtype,
             },
         );
-        AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::global_set(
-            &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
+        AssemblerOpInterfaceVariableReducer::global_set_assembler(
+            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
             V::<WasmTrustedInstanceData>::cast::<Object>(TestInstance::get_parameter::<Object>(asm, 0)),
-            V::<Any>::from_v_object(casted),
+            V::<Any>::from_v::<Object>(casted),
             (*this).global,
         );
         // A struct_set on an arbitrary struct can now alias `fresh`.
-        AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::struct_set(
-            &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
-            V::<UnionWasmCustomMap>::cast::<Object>(TestInstance::get_parameter::<Object>(asm, 0)),
-            V::<Any>::from_v_word32_word_with_bits(
-                AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::word32_constant_i32(
-                    &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                        as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
-                    20,
-                ),
-            ),
+        AssemblerOpInterfaceVariableReducer::struct_set(
+            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+            V::<Union3<WasmStruct, WasmCustomMap, WasmNull>>::cast::<Object>(TestInstance::get_parameter::<Object>(
+                asm, 0,
+            )),
+            V::<Any>::from_v::<Word32>(AssemblerOpInterfaceVariableReducer::word32_constant_i32(
+                rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                20,
+            )),
             (*this).struct_type,
             ModuleTypeIndex { base: TypeIndex { index: 0 } },
             0,
@@ -8362,12 +7373,11 @@ impl WasmLoadEliminationReducerTestWasmStructGetOnFreshStructEscapedViaAssertNot
             StructSetOpKind::Assign,
         );
         let get: V<Any> = {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             rt::temp!(t_2, CaptureHelper);
-            let a = AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::struct_get(
-                &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                    as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
-                V::<UnionWasmCustomMap>::from_v_wasm_struct(fresh),
+            let a = AssemblerOpInterfaceVariableReducer::struct_get(
+                rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                V::<Union3<WasmStruct, WasmCustomMap, WasmNull>>::from_v::<WasmStruct>(fresh),
                 (*this).struct_type,
                 ModuleTypeIndex { base: TypeIndex { index: 0 } },
                 0,
@@ -8377,24 +7387,18 @@ impl WasmLoadEliminationReducerTestWasmStructGetOnFreshStructEscapedViaAssertNot
             )
             .base;
             TestInstance::capture_helper_for_macro(t_2.p(), asm, {
-                <basic_string<i8>>::construct_with_s(t.p(), c"get".as_ptr(), rt::zeroed!(allocator<i8>));
+                *t.p() = string::with_s(c"get".as_ptr(), rt::zeroed!(allocator<i8>));
                 t.live()
             });
             V::<Any>::from_op_index(CaptureHelper::assign(t_2.live(), a))
         };
-        AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::return_word32(
-            &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
-            AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::word32_constant_i32(
-                &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                    as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
+        AssemblerOpInterfaceVariableReducer::return_word32(
+            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+            AssemblerOpInterfaceVariableReducer::word32_constant_i32(
+                rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
                 0,
             ),
-            vector_of_initializer_list::<V<Any>>(initializer_list::<V<Any>> {
-                __begin: &[get] as *const [V<Any>; 1] as *const V<Any>,
-                __size: 1,
-            })
-            .to_op_index_vector(),
+            vector_of_initializer_list::<V<Any>>(initializer_list::of(&[get])).to_op_index_vector(),
         );
     }
 }
@@ -8403,7 +7407,9 @@ impl WasmLoadEliminationReducerTestWasmStructGetOnFreshStructEscapedViaAssertNot
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         WasmLoadEliminationReducerTest::construct(this as *mut WasmLoadEliminationReducerTest);
-        *(this as *mut *const rt::Table) = &raw const WASM_LOAD_ELIMINATION_REDUCER_TEST_WASM_STRUCT_GET_ON_FRESH_STRUCT_ESCAPED_VIA_ASSERT_NOT_NULL_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(
+            WASM_LOAD_ELIMINATION_REDUCER_TEST_WASM_STRUCT_GET_ON_FRESH_STRUCT_ESCAPED_VIA_ASSERT_NOT_NULL_TEST_VTABLE
+        );
     }
 
     #[inline]
@@ -8432,16 +7438,7 @@ pub static WASM_LOAD_ELIMINATION_REDUCER_TEST_WASM_STRUCT_GET_ON_FRESH_STRUCT_ES
     }, set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) }, tear_down: |p0| unsafe { ReducerTest::tear_down(p0 as *mut ReducerTest) }, test_body: WasmLoadEliminationReducerTestWasmStructGetOnFreshStructEscapedViaAssertNotNullTest::test_body, setup: |p0| unsafe { Test::setup(p0 as *mut Test) } } },
 ));
 
-impl call_runtime_unittest::Call
-    for WasmLoadEliminationReducerTestWasmStructGetOnFreshStructEscapedViaAssertNotNullTestTestBodyClosure
-{
-    #[inline(always)]
-    unsafe fn call(this: *const Self, asm: *mut TestInstance) {
-        WasmLoadEliminationReducerTestWasmStructGetOnFreshStructEscapedViaAssertNotNullTestTestBodyClosure::call(
-            this, asm,
-        )
-    }
-}
+rt::forward!(WasmLoadEliminationReducerTestWasmStructGetOnFreshStructEscapedViaAssertNotNullTestTestBodyClosure as Call: call(this: *const Self, asm: *mut TestInstance) = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -8453,7 +7450,7 @@ impl WasmLoadEliminationReducerTestWasmStructGetOnFreshStructWithTypeCastAndAnno
     pub unsafe fn test_body(this: *mut Self) {
         let struct_type = WasmLoadEliminationReducerTest::setup_module(
             this as *mut WasmLoadEliminationReducerTest,
-            StrongAlias::<SharedFlagTag, bool>::from_move(false),
+            SharedFlag::new(false),
         );
         rt::object!(
             TestInstance,
@@ -8466,61 +7463,58 @@ impl WasmLoadEliminationReducerTestWasmStructGetOnFreshStructWithTypeCastAndAnno
                     struct_type
                 },
                 (*this).base.module.get(),
-                Signature::<ValueType>::build::<Zone>(
-                    WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::zone(
-                        this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>
-                    ),
-                    initializer_list::<ValueType> {
-                        __begin: &[WASM_I32.to_value_type(), WASM_I32.to_value_type(), WASM_I32.to_value_type()]
-                            as *const [ValueType; 3] as *const ValueType,
-                        __size: 3
-                    },
-                    initializer_list::<ValueType> {
-                        __begin: &[ValueType::ref_module_type_index(
-                            ModuleTypeIndex { base: TypeIndex { index: 0 } },
-                            StrongAlias::<SharedFlagTag, bool>::from_move(false),
-                            RefTypeKind::Struct
-                        )] as *const [ValueType; 1] as *const ValueType,
-                        __size: 1
-                    }
+                FunctionSig::build::<Zone>(
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                    initializer_list::of(&[
+                        WASM_I32.to_value_type(),
+                        WASM_I32.to_value_type(),
+                        WASM_I32.to_value_type()
+                    ]),
+                    initializer_list::of(&[ValueType::ref_module_type_index(
+                        ModuleTypeIndex { base: TypeIndex { index: 0 } },
+                        SharedFlag::new(false),
+                        RefTypeKind::Struct
+                    )])
                 )
             )
         );
-        TestInstance::run_wasm_load_elimination_reducer(test);
+        TestInstance::run_2::<
+            AssemblerWasmLoadEliminationReducer,
+            WasmLoadEliminationReducer<
+                EmitProjectionReducer<AssemblerOpInterfaceWasmLoadEliminationReducerGraphVisitor>,
+            >,
+            AssemblerWasmLoadEliminationReducer,
+            List1GraphEmitter,
+        >(test);
         // Load elimination happens because `fresh` remains non-aliasing.
         {
             rt::scoped!(
                 AssertionResultExpectation,
-                gtest_are_ = {
-                    rt::temp!(t, basic_string<i8>);
-                    <basic_string<i8>>::construct_with_s(t.p(), c"get".as_ptr(), rt::zeroed!(allocator<i8>));
-                    AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(CapturedOperation::is_empty(
-                            TestInstance::get_capture(test, t.live()),
-                        )),
-                        expected_result: true,
-                    }
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(CapturedOperation::is_empty(
+                        TestInstance::get_capture(
+                            test,
+                            &rt::scoped(string::with_s(c"get".as_ptr(), rt::zeroed!(allocator<i8>))).0
+                        )
+                    )),
+                    expected_result: true
                 }
             );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data:
-                                c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc"
-                                    .as_ptr(),
-                            __size: 82,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(
+                            c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc",
+                        ),
                         1155,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8545,50 +7539,7 @@ pub unsafe fn start_wasm_load_elimination_reducer_test_wasm_struct_get_on_fresh_
  {
     *WASM_LOAD_ELIMINATION_REDUCER_TEST_WASM_STRUCT_GET_ON_FRESH_STRUCT_WITH_TYPE_CAST_AND_ANNOTATION_TEST_TEST_INFO
         .start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrWasmLoadEliminationReducerTestWasmStructGetOnFreshStructWithTypeCastAndAnnotationTest);
-        <basic_string<i8>>::construct_with_s(
-            t.p(),
-            c"WasmLoadEliminationReducerTest".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
-        make_and_register_test_info(
-            t.live(),
-            c"WasmStructGetOnFreshStructWithTypeCastAndAnnotation".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc"
-                                .as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1104,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_load_elimination_reducer_test(),
-            SuiteApiResolver::<WasmLoadEliminationReducerTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(),
-                1104,
-            ),
-            SuiteApiResolver::<WasmLoadEliminationReducerTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(),
-                1104,
-            ),
-            UniquePtrWasmLoadEliminationReducerTestWasmStructGetOnFreshStructWithTypeCastAndAnnotationTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<WasmLoadEliminationReducerTestWasmStructGetOnFreshStructWithTypeCastAndAnnotationTest>>(TestFactoryImplVtable::<WasmLoadEliminationReducerTestWasmStructGetOnFreshStructWithTypeCastAndAnnotationTest>::new_wasm_load_elimination_reducer_test_wasm_struct_get_on_fresh_struct_with_type_cast_and_annotation_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmLoadEliminationReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"WasmStructGetOnFreshStructWithTypeCastAndAnnotation".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1104)).0, get_type_id_wasm_load_elimination_reducer_test(), SuiteApiResolver::<WasmLoadEliminationReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(), 1104), SuiteApiResolver::<WasmLoadEliminationReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(), 1104), UniquePtrWasmLoadEliminationReducerTestWasmStructGetOnFreshStructWithTypeCastAndAnnotationTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmLoadEliminationReducerTestWasmStructGetOnFreshStructWithTypeCastAndAnnotationTest>, UniquePtrWasmLoadEliminationReducerTestWasmStructGetOnFreshStructWithTypeCastAndAnnotationTest>(TestFactoryImpl::<WasmLoadEliminationReducerTestWasmStructGetOnFreshStructWithTypeCastAndAnnotationTest>::new_wasm_load_elimination_reducer_test_wasm_struct_get_on_fresh_struct_with_type_cast_and_annotation_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -8603,32 +7554,27 @@ impl WasmLoadEliminationReducerTestWasmStructGetOnFreshStructWithTypeCastAndAnno
     pub unsafe fn call(this: *const Self, asm: *mut TestInstance) {
         let nullable_struct_ref = ValueType::ref_null_module_type_index(
             ModuleTypeIndex { base: TypeIndex { index: 0 } },
-            StrongAlias::<SharedFlagTag, bool>::from_move(false),
+            SharedFlag::new(false),
             RefTypeKind::Struct,
         );
         let struct_ref = ValueType::ref_module_type_index(
             ModuleTypeIndex { base: TypeIndex { index: 0 } },
-            StrongAlias::<SharedFlagTag, bool>::from_move(false),
+            SharedFlag::new(false),
             RefTypeKind::Struct,
         );
-        let fresh = AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::wasm_allocate_struct(
-            &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
+        let fresh = AssemblerOpInterfaceVariableReducer::wasm_allocate_struct(
+            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
             V::<Map>::cast::<Object>(TestInstance::get_parameter::<Object>(asm, 0)),
             (*this).struct_type,
             ModuleTypeIndex { base: TypeIndex { index: 0 } },
         );
-        AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::struct_set(
-            &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
-            V::<UnionWasmCustomMap>::from_v_wasm_struct(fresh),
-            V::<Any>::from_v_word32_word_with_bits(
-                AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::word32_constant_i32(
-                    &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                        as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
-                    10,
-                ),
-            ),
+        AssemblerOpInterfaceVariableReducer::struct_set(
+            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+            V::<Union3<WasmStruct, WasmCustomMap, WasmNull>>::from_v::<WasmStruct>(fresh),
+            V::<Any>::from_v::<Word32>(AssemblerOpInterfaceVariableReducer::word32_constant_i32(
+                rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                10,
+            )),
             (*this).struct_type,
             ModuleTypeIndex { base: TypeIndex { index: 0 } },
             0,
@@ -8637,16 +7583,14 @@ impl WasmLoadEliminationReducerTestWasmStructGetOnFreshStructWithTypeCastAndAnno
             WriteBarrierKind::NoWriteBarrier,
             StructSetOpKind::Initialize,
         );
-        let is_null = AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::is_null(
-            &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
-            V::<Object>::from_v_wasm_struct(fresh),
+        let is_null = AssemblerOpInterfaceVariableReducer::is_null(
+            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+            V::<Object>::from_v::<WasmStruct>(fresh),
             nullable_struct_ref,
         );
-        let type_check = AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::wasm_type_check(
-            &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
-            V::<Object>::from_v_wasm_struct(fresh),
+        let type_check = AssemblerOpInterfaceVariableReducer::wasm_type_check(
+            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+            V::<Object>::from_v::<WasmStruct>(fresh),
             OptionalV::<Map>::from_v(V::<Map>::cast::<Object>(TestInstance::get_parameter::<Object>(asm, 0))),
             WasmTypeCheckConfig {
                 from: nullable_struct_ref,
@@ -8654,17 +7598,14 @@ impl WasmLoadEliminationReducerTestWasmStructGetOnFreshStructWithTypeCastAndAnno
                 exactness: SubtypeCheckExactness::MayBeSubtype,
             },
         );
-        let annotated = V::<Object>::from_v_wasm_struct(
-            AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::annotate_wasm_type::<WasmStruct>(
-                &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                    as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
+        let annotated =
+            V::<Object>::from_v::<WasmStruct>(AssemblerOpInterfaceVariableReducer::annotate_wasm_type_2::<WasmStruct>(
+                rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
                 fresh,
                 struct_ref,
-            ),
-        );
-        let casted = AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::wasm_type_cast(
-            &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
+            ));
+        let casted = AssemblerOpInterfaceVariableReducer::wasm_type_cast(
+            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
             annotated,
             OptionalV::<Map>::from_v(V::<Map>::cast::<Object>(TestInstance::get_parameter::<Object>(asm, 0))),
             WasmTypeCheckConfig {
@@ -8676,17 +7617,15 @@ impl WasmLoadEliminationReducerTestWasmStructGetOnFreshStructWithTypeCastAndAnno
         // A struct_set on another struct must not invalidate `fresh` because
         // `IsNull`, `wasm_type_check`, `WasmTypeAnnotation`, and `wasm_type_cast`
         // do not create escaping aliases.
-        AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::struct_set(
-            &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
-            V::<UnionWasmCustomMap>::cast::<Object>(TestInstance::get_parameter::<Object>(asm, 0)),
-            V::<Any>::from_v_word32_word_with_bits(
-                AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::word32_constant_i32(
-                    &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                        as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
-                    20,
-                ),
-            ),
+        AssemblerOpInterfaceVariableReducer::struct_set(
+            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+            V::<Union3<WasmStruct, WasmCustomMap, WasmNull>>::cast::<Object>(TestInstance::get_parameter::<Object>(
+                asm, 0,
+            )),
+            V::<Any>::from_v::<Word32>(AssemblerOpInterfaceVariableReducer::word32_constant_i32(
+                rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                20,
+            )),
             (*this).struct_type,
             ModuleTypeIndex { base: TypeIndex { index: 0 } },
             0,
@@ -8696,12 +7635,11 @@ impl WasmLoadEliminationReducerTestWasmStructGetOnFreshStructWithTypeCastAndAnno
             StructSetOpKind::Assign,
         );
         let get: V<Any> = {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             rt::temp!(t_2, CaptureHelper);
-            let a = AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::struct_get(
-                &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                    as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
-                V::<UnionWasmCustomMap>::cast::<Object>(casted),
+            let a = AssemblerOpInterfaceVariableReducer::struct_get(
+                rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                V::<Union3<WasmStruct, WasmCustomMap, WasmNull>>::cast::<Object>(casted),
                 (*this).struct_type,
                 ModuleTypeIndex { base: TypeIndex { index: 0 } },
                 0,
@@ -8711,27 +7649,22 @@ impl WasmLoadEliminationReducerTestWasmStructGetOnFreshStructWithTypeCastAndAnno
             )
             .base;
             TestInstance::capture_helper_for_macro(t_2.p(), asm, {
-                <basic_string<i8>>::construct_with_s(t.p(), c"get".as_ptr(), rt::zeroed!(allocator<i8>));
+                *t.p() = string::with_s(c"get".as_ptr(), rt::zeroed!(allocator<i8>));
                 t.live()
             });
             V::<Any>::from_op_index(CaptureHelper::assign(t_2.live(), a))
         };
-        AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::return_word32(
-            &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
-            AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::word32_constant_i32(
-                &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                    as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
+        AssemblerOpInterfaceVariableReducer::return_word32(
+            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+            AssemblerOpInterfaceVariableReducer::word32_constant_i32(
+                rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
                 0,
             ),
-            vector_of_initializer_list::<V<Any>>(initializer_list::<V<Any>> {
-                __begin: &[
-                    V::<Any>::from_v_word32_word_with_bits(is_null),
-                    V::<Any>::from_v_word32_word_with_bits(type_check),
-                    get,
-                ] as *const [V<Any>; 3] as *const V<Any>,
-                __size: 3,
-            })
+            vector_of_initializer_list::<V<Any>>(initializer_list::of(&[
+                V::<Any>::from_v::<Word32>(is_null),
+                V::<Any>::from_v::<Word32>(type_check),
+                get,
+            ]))
             .to_op_index_vector(),
         );
     }
@@ -8741,7 +7674,7 @@ impl WasmLoadEliminationReducerTestWasmStructGetOnFreshStructWithTypeCastAndAnno
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         WasmLoadEliminationReducerTest::construct(this as *mut WasmLoadEliminationReducerTest);
-        *(this as *mut *const rt::Table) = &raw const WASM_LOAD_ELIMINATION_REDUCER_TEST_WASM_STRUCT_GET_ON_FRESH_STRUCT_WITH_TYPE_CAST_AND_ANNOTATION_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(WASM_LOAD_ELIMINATION_REDUCER_TEST_WASM_STRUCT_GET_ON_FRESH_STRUCT_WITH_TYPE_CAST_AND_ANNOTATION_TEST_VTABLE);
     }
 
     #[inline]
@@ -8772,16 +7705,7 @@ pub static WASM_LOAD_ELIMINATION_REDUCER_TEST_WASM_STRUCT_GET_ON_FRESH_STRUCT_WI
     }, set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) }, tear_down: |p0| unsafe { ReducerTest::tear_down(p0 as *mut ReducerTest) }, test_body: WasmLoadEliminationReducerTestWasmStructGetOnFreshStructWithTypeCastAndAnnotationTest::test_body, setup: |p0| unsafe { Test::setup(p0 as *mut Test) } } },
 ));
 
-impl call_runtime_unittest::Call
-    for WasmLoadEliminationReducerTestWasmStructGetOnFreshStructWithTypeCastAndAnnotationTestTestBodyClosure
-{
-    #[inline(always)]
-    unsafe fn call(this: *const Self, asm: *mut TestInstance) {
-        WasmLoadEliminationReducerTestWasmStructGetOnFreshStructWithTypeCastAndAnnotationTestTestBodyClosure::call(
-            this, asm,
-        )
-    }
-}
+rt::forward!(WasmLoadEliminationReducerTestWasmStructGetOnFreshStructWithTypeCastAndAnnotationTestTestBodyClosure as Call: call(this: *const Self, asm: *mut TestInstance) = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -8793,46 +7717,41 @@ impl WasmLoadEliminationReducerTestWasmStructGetInterveningAtomicStoreTest {
     pub unsafe fn test_body(this: *mut Self) {
         let struct_type = WasmLoadEliminationReducerTest::setup_module(
             this as *mut WasmLoadEliminationReducerTest,
-            StrongAlias::<SharedFlagTag, bool>::from_move(true),
+            SharedFlag::new(true),
         );
         rt::object!(
             TestInstance,
-            test = ReducerTest::create_from_graph_register_representation_test_body_closure_2(
+            test = ReducerTest::create_from_graph_register_representation_test_body_closure(
                 this as *mut ReducerTest,
-                vector_of_initializer_list::<RegisterRepresentation>(initializer_list::<RegisterRepresentation> {
-                    __begin: &[RegisterRepresentation::tagged(), RegisterRepresentation::word_ptr()]
-                        as *const [RegisterRepresentation; 2]
-                        as *const RegisterRepresentation,
-                    __size: 2
-                }),
+                vector_of_initializer_list::<RegisterRepresentation>(initializer_list::of(&[
+                    RegisterRepresentation::tagged(),
+                    RegisterRepresentation::word_ptr()
+                ])),
                 &WasmLoadEliminationReducerTestWasmStructGetInterveningAtomicStoreTestTestBodyClosure { struct_type },
                 (*this).base.module.get(),
-                Signature::<ValueType>::build::<Zone>(
-                    WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::zone(
-                        this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>
-                    ),
-                    initializer_list::<ValueType> {
-                        __begin: &[WASM_I32.to_value_type(), WASM_I32.to_value_type()] as *const [ValueType; 2]
-                            as *const ValueType,
-                        __size: 2
-                    },
-                    initializer_list::<ValueType> {
-                        __begin: &[ValueType::ref_module_type_index(
-                            ModuleTypeIndex { base: TypeIndex { index: 0 } },
-                            StrongAlias::<SharedFlagTag, bool>::from_move(true),
-                            RefTypeKind::Struct
-                        )] as *const [ValueType; 1] as *const ValueType,
-                        __size: 1
-                    }
+                FunctionSig::build::<Zone>(
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                    initializer_list::of(&[WASM_I32.to_value_type(), WASM_I32.to_value_type()]),
+                    initializer_list::of(&[ValueType::ref_module_type_index(
+                        ModuleTypeIndex { base: TypeIndex { index: 0 } },
+                        SharedFlag::new(true),
+                        RefTypeKind::Struct
+                    )])
                 )
             )
         );
-        TestInstance::run_wasm_load_elimination_reducer(test);
-        let get1: *const StructGetOp = {
-            rt::temp!(t, basic_string<i8>);
-            <basic_string<i8>>::construct_with_s(t.p(), c"get1".as_ptr(), rt::zeroed!(allocator<i8>));
-            TestInstance::get_captured_as::<StructGetOp, { OperationT::<StructGetOp>::OPCODE as u8 }>(test, t.live())
-        };
+        TestInstance::run_2::<
+            AssemblerWasmLoadEliminationReducer,
+            WasmLoadEliminationReducer<
+                EmitProjectionReducer<AssemblerOpInterfaceWasmLoadEliminationReducerGraphVisitor>,
+            >,
+            AssemblerWasmLoadEliminationReducer,
+            List1GraphEmitter,
+        >(test);
+        let get1 = TestInstance::get_captured_as::<StructGetOp, { OperationT::<StructGetOp>::OPCODE as u8 }>(
+            test,
+            &rt::scoped(string::with_s(c"get1".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+        );
         // No load elimination for an intervening atomic Store.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -8871,50 +7790,7 @@ pub static WASM_LOAD_ELIMINATION_REDUCER_TEST_WASM_STRUCT_GET_INTERVENING_ATOMIC
 
 pub unsafe fn start_wasm_load_elimination_reducer_test_wasm_struct_get_intervening_atomic_store_test_test_info() {
     *WASM_LOAD_ELIMINATION_REDUCER_TEST_WASM_STRUCT_GET_INTERVENING_ATOMIC_STORE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrWasmLoadEliminationReducerTestWasmStructGetInterveningAtomicStoreTest);
-        <basic_string<i8>>::construct_with_s(
-            t.p(),
-            c"WasmLoadEliminationReducerTest".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
-        make_and_register_test_info(
-            t.live(),
-            c"WasmStructGetInterveningAtomicStore".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc"
-                                .as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1158,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_load_elimination_reducer_test(),
-            SuiteApiResolver::<WasmLoadEliminationReducerTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(),
-                1158,
-            ),
-            SuiteApiResolver::<WasmLoadEliminationReducerTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(),
-                1158,
-            ),
-            UniquePtrWasmLoadEliminationReducerTestWasmStructGetInterveningAtomicStoreTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<WasmLoadEliminationReducerTestWasmStructGetInterveningAtomicStoreTest>>(TestFactoryImplVtable::<WasmLoadEliminationReducerTestWasmStructGetInterveningAtomicStoreTest>::new_wasm_load_elimination_reducer_test_wasm_struct_get_intervening_atomic_store_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmLoadEliminationReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"WasmStructGetInterveningAtomicStore".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1158)).0, get_type_id_wasm_load_elimination_reducer_test(), SuiteApiResolver::<WasmLoadEliminationReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(), 1158), SuiteApiResolver::<WasmLoadEliminationReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft/late-load-elimination-reducer-unittest.cc".as_ptr(), 1158), UniquePtrWasmLoadEliminationReducerTestWasmStructGetInterveningAtomicStoreTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmLoadEliminationReducerTestWasmStructGetInterveningAtomicStoreTest>, UniquePtrWasmLoadEliminationReducerTestWasmStructGetInterveningAtomicStoreTest>(TestFactoryImpl::<WasmLoadEliminationReducerTestWasmStructGetInterveningAtomicStoreTest>::new_wasm_load_elimination_reducer_test_wasm_struct_get_intervening_atomic_store_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -8928,14 +7804,12 @@ impl WasmLoadEliminationReducerTestWasmStructGetInterveningAtomicStoreTestTestBo
     #[inline]
     pub unsafe fn call(this: *const Self, asm: *mut TestInstance) {
         let get0 = WasmLoadEliminationReducerTest::make_struct_get(asm, (*this).struct_type, optional::<u8>::new_2());
-        AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::store_optional_op_index_atomic_memory_order(
-            &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
-            TestInstance::get_parameter::<WordWithBits<64>>(asm, 1).base,
+        AssemblerOpInterfaceVariableReducer::store_optional_op_index_atomic_memory_order_write_barrier_kind(
+            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+            TestInstance::get_parameter::<Word64>(asm, 1).base,
             OptionalOpIndex::new(),
-            AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::word32_constant_i32(
-                &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                    as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
+            AssemblerOpInterfaceVariableReducer::word32_constant_i32(
+                rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
                 1,
             )
             .base,
@@ -8949,29 +7823,23 @@ impl WasmLoadEliminationReducerTestWasmStructGetInterveningAtomicStoreTestTestBo
             TRUSTED_POINTER_NULL_TAG,
         );
         let get1: V<Any> = {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             rt::temp!(t_2, CaptureHelper);
             let a =
                 WasmLoadEliminationReducerTest::make_struct_get(asm, (*this).struct_type, optional::<u8>::new_2()).base;
             TestInstance::capture_helper_for_macro(t_2.p(), asm, {
-                <basic_string<i8>>::construct_with_s(t.p(), c"get1".as_ptr(), rt::zeroed!(allocator<i8>));
+                *t.p() = string::with_s(c"get1".as_ptr(), rt::zeroed!(allocator<i8>));
                 t.live()
             });
             V::<Any>::from_op_index(CaptureHelper::assign(t_2.live(), a))
         };
-        AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::return_word32(
-            &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
-            AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::word32_constant_i32(
-                &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                    as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
+        AssemblerOpInterfaceVariableReducer::return_word32(
+            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+            AssemblerOpInterfaceVariableReducer::word32_constant_i32(
+                rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
                 0,
             ),
-            vector_of_initializer_list::<V<Any>>(initializer_list::<V<Any>> {
-                __begin: &[get0, get1] as *const [V<Any>; 2] as *const V<Any>,
-                __size: 2,
-            })
-            .to_op_index_vector(),
+            vector_of_initializer_list::<V<Any>>(initializer_list::of(&[get0, get1])).to_op_index_vector(),
         );
     }
 }
@@ -8981,8 +7849,7 @@ impl WasmLoadEliminationReducerTestWasmStructGetInterveningAtomicStoreTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmLoadEliminationReducerTest::construct(this as *mut WasmLoadEliminationReducerTest);
         *(this as *mut *const rt::Table) =
-            &raw const WASM_LOAD_ELIMINATION_REDUCER_TEST_WASM_STRUCT_GET_INTERVENING_ATOMIC_STORE_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(WASM_LOAD_ELIMINATION_REDUCER_TEST_WASM_STRUCT_GET_INTERVENING_ATOMIC_STORE_TEST_VTABLE);
     }
 
     #[inline]
@@ -9022,9 +7889,4 @@ pub static WASM_LOAD_ELIMINATION_REDUCER_TEST_WASM_STRUCT_GET_INTERVENING_ATOMIC
     },
 },));
 
-impl Call for WasmLoadEliminationReducerTestWasmStructGetInterveningAtomicStoreTestTestBodyClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, asm: *mut TestInstance) {
-        WasmLoadEliminationReducerTestWasmStructGetInterveningAtomicStoreTestTestBodyClosure::call(this, asm)
-    }
-}
+rt::forward!(WasmLoadEliminationReducerTestWasmStructGetInterveningAtomicStoreTestTestBodyClosure as Call_2: call(this: *const Self, asm: *mut TestInstance) = Self::call);

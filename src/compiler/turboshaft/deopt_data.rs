@@ -6,11 +6,11 @@
 
 use crate::src::base::small_vector::SmallVector;
 use crate::src::base::vector::{ConstVector, Vector, vector_of};
-use crate::src::codegen::external_reference::Eq;
 use crate::src::codegen::machine_type::MachineType;
 use crate::src::common::globals::CreateArgumentsType;
 use crate::src::compiler::frame_states::{FrameStateInfo, eq_frame_state_info};
-use crate::src::compiler::turboshaft::index::{OpIndex, VAnyFrameState};
+use crate::src::compiler::turboshaft::index::{AnyFrameState, OpIndex, V};
+use crate::src::copies::base::small_vector::{INLINE_SIZE_16, INLINE_SIZE_32};
 use crate::src::zone::zone::Zone;
 
 #[repr(C)]
@@ -59,7 +59,7 @@ pub struct FrameStateDataBuilder {
 
 impl FrameStateDataBuilder {
     #[inline]
-    pub unsafe fn add_parent_frame_state(this: *mut Self, parent: VAnyFrameState) {
+    pub unsafe fn add_parent_frame_state(this: *mut Self, parent: V<AnyFrameState>) {
         (*this).inlined = true;
         <SmallVector<OpIndex, 32>>::push_back(&raw mut (*this).inputs, parent.base);
     }
@@ -245,7 +245,7 @@ impl FrameStateDataIterator {
     #[inline]
     pub unsafe fn consume_arguments_elements(this: *mut Self, type_: *mut CreateArgumentsType) {
         ConstVector::<FrameStateDataInstr>::add_assign(&raw mut (*this).instructions, 1);
-        *type_ = CreateArgumentsType::create_arguments_type(*(*this).int_operands.index(0) as u8);
+        *type_ = CreateArgumentsType::from_raw(*(*this).int_operands.index(0) as u8);
         ConstVector::<u32>::add_assign(&raw mut (*this).int_operands, 1);
     }
 
@@ -263,10 +263,10 @@ impl FrameStateDataIterator {
 impl FrameStateDataBuilder {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        <SmallVector<FrameStateDataInstr, 32>>::construct_6(&raw mut (*this).instructions);
-        <SmallVector<MachineType, 32>>::construct_6(&raw mut (*this).machine_types);
-        <SmallVector<u32, 16>>::construct(&raw mut (*this).int_operands);
-        <SmallVector<OpIndex, 32>>::construct_6(&raw mut (*this).inputs);
+        <SmallVector<FrameStateDataInstr, 32>>::construct::<{ INLINE_SIZE_32 }>(&raw mut (*this).instructions);
+        <SmallVector<MachineType, 32>>::construct::<{ INLINE_SIZE_32 }>(&raw mut (*this).machine_types);
+        <SmallVector<u32, 16>>::construct::<{ INLINE_SIZE_16 }>(&raw mut (*this).int_operands);
+        <SmallVector<OpIndex, 32>>::construct::<{ INLINE_SIZE_32 }>(&raw mut (*this).inputs);
         (*this).inlined = false;
     }
 
@@ -297,9 +297,4 @@ pub unsafe fn eq(lhs: *const FrameStateData, rhs: *const FrameStateData) -> bool
         && (*lhs).instructions.eq((*rhs).instructions)
         && (*lhs).machine_types.eq_machine_type((*rhs).machine_types)
         && (*lhs).int_operands.eq((*rhs).int_operands)
-}
-
-impl Eq for *const FrameStateData {
-    #[inline(always)]
-    unsafe fn eq(lhs: Self, rhs: Self) -> bool { eq(lhs, rhs) }
 }

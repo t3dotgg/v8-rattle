@@ -9,24 +9,22 @@
 //
 // From third_party/libc++/src/include/__split_buffer
 
-use crate::lib::memory::UniquePtrWasmFunctionCompiler;
+use crate::lib::memory::{allocator, default_delete, unique_ptr};
 use crate::lib::split_buffer::{
-    SplitBufferConstructTransactionJSFunction, SplitBufferSizeLayoutJSFunctionDirectHandleUncheckedAllocator,
-    __split_buffer,
+    SplitBufferConstructTransactionJSFunction, SplitBufferSizeLayoutJSFunctionDirectHandleUnchecked, __split_buffer,
 };
-use crate::lib::vector::VectorI32Allocator;
+use crate::lib::vector::vector;
 use crate::src::handles::handles::{DirectHandleUnchecked, Handle};
 use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::name::Name;
 use crate::src::profiler::heap_snapshot_generator::HeapEntry;
 use crate::test_::common::collector::CollectorChunk;
+use crate::test_::common::wasm::wasm_run_utils::WasmFunctionCompiler;
 
 impl rt::Destroy for SplitBufferConstructTransactionJSFunction {
     #[inline(always)]
     unsafe fn destroy(this: *mut SplitBufferConstructTransactionJSFunction) {
-        SplitBufferConstructTransactionJSFunction::destroy::<
-            SplitBufferSizeLayoutJSFunctionDirectHandleUncheckedAllocator,
-        >(this)
+        SplitBufferConstructTransactionJSFunction::destroy::<SplitBufferSizeLayoutJSFunctionDirectHandleUnchecked>(this)
     }
 }
 
@@ -112,18 +110,19 @@ impl rt::Destroy for SplitBufferConstructTransactionJSFunction {
 ///      void __reset();
 ///      void __copy_without_alloc(__layout const&);
 ///    };
-///
-impl rt::Destroy for __split_buffer<UniquePtrWasmFunctionCompiler> {
+impl rt::Destroy for __split_buffer<unique_ptr<WasmFunctionCompiler, default_delete<WasmFunctionCompiler>>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<UniquePtrWasmFunctionCompiler>) {
-        __split_buffer::<UniquePtrWasmFunctionCompiler>::destroy_11(this)
+    unsafe fn destroy(
+        this: *mut __split_buffer<unique_ptr<WasmFunctionCompiler, default_delete<WasmFunctionCompiler>>>,
+    ) {
+        __split_buffer::<unique_ptr<WasmFunctionCompiler, default_delete<WasmFunctionCompiler>>>::destroy_5(this)
     }
 }
 
-impl rt::Destroy for __split_buffer<VectorI32Allocator> {
+impl rt::Destroy for __split_buffer<vector<i32, allocator<i32>>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<VectorI32Allocator>) {
-        __split_buffer::<VectorI32Allocator>::destroy_2::<()>(this)
+    unsafe fn destroy(this: *mut __split_buffer<vector<i32, allocator<i32>>>) {
+        __split_buffer::<vector<i32, allocator<i32>>>::destroy_2::<()>(this)
     }
 }
 

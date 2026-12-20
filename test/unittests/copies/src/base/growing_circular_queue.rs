@@ -4,32 +4,33 @@
 //
 // From src/base/growing-circular-queue.h
 
-use crate::lib::memory::{UniquePtrI32, allocator, construct_at, uninitialized_move, uninitialized_move_2};
+use crate::lib::memory::{allocator, construct_at, default_delete, uninitialized_move, uninitialized_move_2, unique_ptr};
 use crate::lib::utility::exchange;
-use crate::src::base::growing_circular_queue::{GrowingCircularQueue, GrowingCircularQueueAllocator, INITIAL_CAPACITY};
+use crate::src::base::growing_circular_queue::{GrowingCircularQueue, GrowingCircularQueueAllocator};
 use crate::src::base::logging::check_le;
+use crate::src::copies::base::growing_circular_queue::INITIAL_CAPACITY;
 use crate::test_::unittests::base::growing_circular_queue_unittest::CountingAllocator;
 use crate::test_::unittests::copies::lib::memory::{destroy, destroy_at_i32};
 
 pub static INITIAL_CAPACITY_STATIC: rt::Const<usize> = rt::Const::new(INITIAL_CAPACITY);
 
-impl GrowingCircularQueueAllocator<UniquePtrI32> {
+impl GrowingCircularQueueAllocator<unique_ptr<i32, default_delete<i32>>> {
     #[inline]
     pub unsafe fn new_move(other: *mut Self) -> Self {
         Self {
-            buffer: exchange::<*mut UniquePtrI32, *mut *mut rt::c_void, *mut rt::c_void>(
+            buffer: exchange::<*mut unique_ptr<i32, default_delete<i32>>, *mut *mut rt::c_void, *mut rt::c_void>(
                 &raw mut (*other).buffer,
                 &mut std::ptr::null_mut::<rt::c_void>(),
             ),
-            buffer_end: exchange::<*mut UniquePtrI32, *mut *mut rt::c_void, *mut rt::c_void>(
+            buffer_end: exchange::<*mut unique_ptr<i32, default_delete<i32>>, *mut *mut rt::c_void, *mut rt::c_void>(
                 &raw mut (*other).buffer_end,
                 &mut std::ptr::null_mut::<rt::c_void>(),
             ),
-            head: exchange::<*mut UniquePtrI32, *mut *mut rt::c_void, *mut rt::c_void>(
+            head: exchange::<*mut unique_ptr<i32, default_delete<i32>>, *mut *mut rt::c_void, *mut rt::c_void>(
                 &raw mut (*other).head,
                 &mut std::ptr::null_mut::<rt::c_void>(),
             ),
-            tail: exchange::<*mut UniquePtrI32, *mut *mut rt::c_void, *mut rt::c_void>(
+            tail: exchange::<*mut unique_ptr<i32, default_delete<i32>>, *mut *mut rt::c_void, *mut rt::c_void>(
                 &raw mut (*other).tail,
                 &mut std::ptr::null_mut::<rt::c_void>(),
             ),
@@ -37,18 +38,18 @@ impl GrowingCircularQueueAllocator<UniquePtrI32> {
     }
 
     #[inline]
-    pub unsafe fn enqueue(this: *mut Self, mut value: UniquePtrI32) {
+    pub unsafe fn enqueue(this: *mut Self, mut value: unique_ptr<i32, default_delete<i32>>) {
         let _value = rt::guard(&raw mut value);
         if (*this).head == (*this).tail {
-            Self::grow_and_enqueue(this, UniquePtrI32::new_move(&raw mut value));
+            Self::grow_and_enqueue(this, unique_ptr::<i32, default_delete<i32>>::new_move(&raw mut value));
             return;
         }
-        Self::enqueue_unchecked(this, UniquePtrI32::new_move(&raw mut value));
+        Self::enqueue_unchecked(this, unique_ptr::<i32, default_delete<i32>>::new_move(&raw mut value));
     }
 
     #[inline]
-    pub unsafe fn dequeue(this: *mut Self) -> UniquePtrI32 {
-        let mut result = UniquePtrI32::new_move((*this).head);
+    pub unsafe fn dequeue(this: *mut Self) -> unique_ptr<i32, default_delete<i32>> {
+        let mut result = unique_ptr::<i32, default_delete<i32>>::new_move((*this).head);
         let _result = rt::guard(&raw mut result);
         destroy_at_i32((*this).head);
         (*this).head = (*this).head.add(1);
@@ -56,7 +57,7 @@ impl GrowingCircularQueueAllocator<UniquePtrI32> {
             (*this).head = (*this).buffer;
         }
         if (*this).head == (*this).tail {
-            (*this).head = std::ptr::null_mut::<UniquePtrI32>();
+            (*this).head = std::ptr::null_mut::<unique_ptr<i32, default_delete<i32>>>();
         }
         core::mem::forget(_result);
         result
@@ -65,17 +66,20 @@ impl GrowingCircularQueueAllocator<UniquePtrI32> {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
         Self::destroy_elements(this);
-        (*this).head = std::ptr::null_mut::<UniquePtrI32>();
+        (*this).head = std::ptr::null_mut::<unique_ptr<i32, default_delete<i32>>>();
         (*this).tail = (*this).buffer;
     }
 
     #[inline(always)]
-    pub unsafe fn enqueue_unchecked(this: *mut Self, mut value: UniquePtrI32) {
+    pub unsafe fn enqueue_unchecked(this: *mut Self, mut value: unique_ptr<i32, default_delete<i32>>) {
         let _value = rt::guard(&raw mut value);
         if (*this).head.is_null() {
             (*this).head = (*this).tail;
         }
-        construct_at::<UniquePtrI32>((*this).tail, UniquePtrI32::new_move(&raw mut value));
+        construct_at::<unique_ptr<i32, default_delete<i32>>>(
+            (*this).tail,
+            unique_ptr::<i32, default_delete<i32>>::new_move(&raw mut value),
+        );
         (*this).tail = (*this).tail.add(1);
         if (*this).tail == (*this).buffer_end {
             (*this).tail = (*this).buffer;
@@ -83,17 +87,17 @@ impl GrowingCircularQueueAllocator<UniquePtrI32> {
     }
 
     #[inline(never)]
-    pub unsafe fn grow_and_enqueue(this: *mut Self, mut value: UniquePtrI32) {
+    pub unsafe fn grow_and_enqueue(this: *mut Self, mut value: unique_ptr<i32, default_delete<i32>>) {
         let _value = rt::guard(&raw mut value);
         Self::grow(this);
-        Self::enqueue_unchecked(this, UniquePtrI32::new_move(&raw mut value));
+        Self::enqueue_unchecked(this, unique_ptr::<i32, default_delete<i32>>::new_move(&raw mut value));
     }
 
     #[inline]
     pub unsafe fn grow(this: *mut Self) {
         if (*this).buffer.is_null() {
-            (*this).buffer = allocator::<UniquePtrI32>::allocate(
-                &raw mut (*this).buffer as *mut allocator<UniquePtrI32>,
+            (*this).buffer = allocator::<unique_ptr<i32, default_delete<i32>>>::allocate(
+                &raw mut (*this).buffer as *mut allocator<unique_ptr<i32, default_delete<i32>>>,
                 INITIAL_CAPACITY,
             );
             (*this).buffer_end = (*this).buffer.add(INITIAL_CAPACITY);
@@ -103,13 +107,16 @@ impl GrowingCircularQueueAllocator<UniquePtrI32> {
         let old_capacity = Self::capacity(this);
         check_le!(old_capacity, usize::MAX / 2, c"old_capacity <= std::numeric_limits<size_t>::max() / 2");
         let new_capacity: usize = 2usize.wrapping_mul(old_capacity);
-        let new_buffer =
-            allocator::<UniquePtrI32>::allocate(&raw mut (*this).buffer as *mut allocator<UniquePtrI32>, new_capacity);
-        let mid = uninitialized_move_2::<UniquePtrI32>((*this).head, (*this).buffer_end, new_buffer);
-        (*this).tail = uninitialized_move_2::<UniquePtrI32>((*this).buffer, (*this).head, mid);
+        let new_buffer = allocator::<unique_ptr<i32, default_delete<i32>>>::allocate(
+            &raw mut (*this).buffer as *mut allocator<unique_ptr<i32, default_delete<i32>>>,
+            new_capacity,
+        );
+        let mid =
+            uninitialized_move_2::<unique_ptr<i32, default_delete<i32>>>((*this).head, (*this).buffer_end, new_buffer);
+        (*this).tail = uninitialized_move_2::<unique_ptr<i32, default_delete<i32>>>((*this).buffer, (*this).head, mid);
         destroy((*this).buffer, (*this).buffer_end);
-        allocator::<UniquePtrI32>::deallocate(
-            &raw mut (*this).buffer as *mut allocator<UniquePtrI32>,
+        allocator::<unique_ptr<i32, default_delete<i32>>>::deallocate(
+            &raw mut (*this).buffer as *mut allocator<unique_ptr<i32, default_delete<i32>>>,
             (*this).buffer,
             old_capacity,
         );
@@ -133,8 +140,8 @@ impl GrowingCircularQueueAllocator<UniquePtrI32> {
     #[inline(never)]
     pub unsafe fn free_storage(this: *mut Self) {
         Self::destroy_elements(this);
-        allocator::<UniquePtrI32>::deallocate(
-            &raw mut (*this).buffer as *mut allocator<UniquePtrI32>,
+        allocator::<unique_ptr<i32, default_delete<i32>>>::deallocate(
+            &raw mut (*this).buffer as *mut allocator<unique_ptr<i32, default_delete<i32>>>,
             (*this).buffer,
             Self::capacity(this),
         );

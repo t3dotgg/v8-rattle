@@ -8,11 +8,10 @@ use crate::lib::memory::{
     UniquePtrWeakArrayListTestCastMaybeObjectToUnionTest, UniquePtrWeakArrayListTestCompactTest,
     UniquePtrWeakArrayListTestOutOfPlaceCompactTest, allocator, make_unique,
 };
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::basic_string_view;
-use crate::opaque::HeapObjectSizeTag;
-use crate::src::base::strong_alias::StrongAlias;
-use crate::src::common::globals::AllocationType;
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
+use crate::src::base::strong_alias::SafeHeapObjectSize;
+use crate::src::common::globals::{AllocationType, HeapObjectReferenceType};
 use crate::src::execution::isolate::Isolate;
 use crate::src::heap::factory::Factory;
 use crate::src::heap::factory_base::FactoryBase;
@@ -21,13 +20,11 @@ use crate::src::objects::fixed_array::{FixedArray, WeakArrayList};
 use crate::src::objects::maybe_object::CLEARED_WEAK_VALUE;
 use crate::src::objects::objects::WriteBarrierMode;
 use crate::src::objects::smi::Smi;
-use crate::src::objects::tagged::{TaggedMaybeObject, TaggedSmiUnionFixedArrayWeak, make_weak};
-use crate::src::objects::union::{UnionFixedArrayWeakSmi, UnionHeapObject};
+use crate::src::objects::tagged::{TaggedUnion, TaggedUnionFixedArrayWeakSmi, Weak, make_weak};
+use crate::src::objects::tagged_impl::TaggedImpl;
+use crate::src::objects::union::{MaybeObject, Union};
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_test_with_isolate_with_internal_isolate_mixin;
-use crate::test_::unittests::test_utils::{
-    WithInternalIsolateMixin, WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-    WithIsolateScopeMixinVtable,
-};
+use crate::test_::unittests::test_utils::InternalTestWithIsolate;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
@@ -37,7 +34,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolverTestWithIsolate, TestFactoryBase, TestFactoryImplVtable,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{
     get_bool_assertion_failure_message, make_and_register_test_info,
@@ -46,60 +43,55 @@ use crate::third_party::googletest::src::googletest::src::gtest::{
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WeakArrayListTestCastMaybeObjectToUnionTest {
-    pub base: WithInternalIsolateMixin<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: InternalTestWithIsolate,
 }
 
 impl WeakArrayListTestCastMaybeObjectToUnionTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let weak = TaggedMaybeObject::from_tagged_weak::<FixedArray>(make_weak::<FixedArray>(
-            FactoryBase::<Factory>::empty_fixed_array(Isolate::factory(WithInternalIsolateMixin::<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >::isolate(
-                this as *const WithInternalIsolateMixin<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >,
-            )) as *mut FactoryBase<Factory>)
-            .deref(),
-        ));
-        let smi = TaggedMaybeObject::from_tagged_smi(Smi::from_int(1));
-        let cleared = TaggedMaybeObject::from_tagged_cleared_weak_value(CLEARED_WEAK_VALUE);
+        let weak =
+            TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_weak::<
+                FixedArray,
+            >(make_weak::<FixedArray>(
+                FactoryBase::<Factory>::empty_fixed_array(Isolate::factory(InternalTestWithIsolate::isolate(
+                    this as *const InternalTestWithIsolate,
+                )) as *mut FactoryBase<Factory>)
+                .deref(),
+            ));
+        let smi =
+            TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_smi(
+                Smi::from_int(1),
+            );
+        let cleared = TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_cleared_weak_value(CLEARED_WEAK_VALUE);
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result:
-                        AssertionResult::from_bool(
-                            cast::<
-                                TaggedMaybeObject,
-                                TaggedSmiUnionFixedArrayWeak,
-                                UnionFixedArrayWeakSmi,
-                                UnionHeapObject,
-                            >(weak)
-                            .base
-                            .is_weak()
-                        ),
+                    assertion_result: AssertionResult::from_bool(
+                        cast::<
+                            TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
+                            TaggedUnionFixedArrayWeakSmi,
+                            Union<Smi, Weak<FixedArray>>,
+                            MaybeObject,
+                        >(weak)
+                        .base
+                        .is_weak_weak()
+                    ),
                     expected_result: true
                 }
             );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/objects/weakarraylist-unittest.cc".as_ptr(),
-                            __size: 54,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/objects/weakarraylist-unittest.cc"),
                         21,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -118,37 +110,32 @@ impl WeakArrayListTestCastMaybeObjectToUnionTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result:
-                        AssertionResult::from_bool(
-                            cast::<
-                                TaggedMaybeObject,
-                                TaggedSmiUnionFixedArrayWeak,
-                                UnionFixedArrayWeakSmi,
-                                UnionHeapObject,
-                            >(smi)
-                            .base
-                            .is_smi()
-                        ),
+                    assertion_result: AssertionResult::from_bool(
+                        cast::<
+                            TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
+                            TaggedUnionFixedArrayWeakSmi,
+                            Union<Smi, Weak<FixedArray>>,
+                            MaybeObject,
+                        >(smi)
+                        .base
+                        .is_smi()
+                    ),
                     expected_result: true
                 }
             );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/objects/weakarraylist-unittest.cc".as_ptr(),
-                            __size: 54,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/objects/weakarraylist-unittest.cc"),
                         22,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -167,37 +154,32 @@ impl WeakArrayListTestCastMaybeObjectToUnionTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result:
-                        AssertionResult::from_bool(
-                            cast::<
-                                TaggedMaybeObject,
-                                TaggedSmiUnionFixedArrayWeak,
-                                UnionFixedArrayWeakSmi,
-                                UnionHeapObject,
-                            >(cleared)
-                            .base
-                            .is_cleared()
-                        ),
+                    assertion_result: AssertionResult::from_bool(
+                        cast::<
+                            TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
+                            TaggedUnionFixedArrayWeakSmi,
+                            Union<Smi, Weak<FixedArray>>,
+                            MaybeObject,
+                        >(cleared)
+                        .base
+                        .is_cleared_weak()
+                    ),
                     expected_result: true
                 }
             );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/objects/weakarraylist-unittest.cc".as_ptr(),
-                            __size: 54,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/objects/weakarraylist-unittest.cc"),
                         23,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -219,70 +201,23 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrWeakArrayListTestCastMaybeObjectToUnionTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"WeakArrayListTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"CastMaybeObjectToUnion".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/objects/weakarraylist-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    14,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_isolate_with_internal_isolate_mixin(),
-            SuiteApiResolverTestWithIsolate::get_set_up_case_or_suite(
-                c"../../test/unittests/objects/weakarraylist-unittest.cc".as_ptr(),
-                14,
-            ),
-            SuiteApiResolverTestWithIsolate::get_tear_down_case_or_suite(
-                c"../../test/unittests/objects/weakarraylist-unittest.cc".as_ptr(),
-                14,
-            ),
-            UniquePtrWeakArrayListTestCastMaybeObjectToUnionTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<WeakArrayListTestCastMaybeObjectToUnionTest>>(TestFactoryImplVtable::<WeakArrayListTestCastMaybeObjectToUnionTest>::new_weak_array_list_test_cast_maybe_object_to_union_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WeakArrayListTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CastMaybeObjectToUnion".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/objects/weakarraylist-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 14)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/objects/weakarraylist-unittest.cc".as_ptr(), 14), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/objects/weakarraylist-unittest.cc".as_ptr(), 14), UniquePtrWeakArrayListTestCastMaybeObjectToUnionTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WeakArrayListTestCastMaybeObjectToUnionTest>, UniquePtrWeakArrayListTestCastMaybeObjectToUnionTest>(TestFactoryImpl::<WeakArrayListTestCastMaybeObjectToUnionTest>::new_weak_array_list_test_cast_maybe_object_to_union_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl WeakArrayListTestCastMaybeObjectToUnionTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::construct_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
-        *(this as *mut *const rt::Table) =
-            &raw const WEAK_ARRAY_LIST_TEST_CAST_MAYBE_OBJECT_TO_UNION_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(WEAK_ARRAY_LIST_TEST_CAST_MAYBE_OBJECT_TO_UNION_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::destroy_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
     }
 }
@@ -319,21 +254,13 @@ pub static WEAK_ARRAY_LIST_TEST_CAST_MAYBE_OBJECT_TO_UNION_TEST_VTABLE: rt::Cons
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WeakArrayListTestCompactTest {
-    pub base: WithInternalIsolateMixin<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: InternalTestWithIsolate,
 }
 
 impl WeakArrayListTestCompactTest {
     pub unsafe fn test_body(this: *mut Self) {
         let list = Factory::new_weak_array_list(
-            Isolate::factory(WithInternalIsolateMixin::<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >::isolate(
-                this as *const WithInternalIsolateMixin<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >,
-            )),
+            Isolate::factory(InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate)),
             10,
             AllocationType::Young,
         );
@@ -343,9 +270,7 @@ impl WeakArrayListTestCompactTest {
                 &raw mut gtest_ar,
                 c"list->length().value()".as_ptr(),
                 c"0u".as_ptr(),
-                StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut WeakArrayList::length(
-                    list.arrow().arrow().arrow(),
-                )),
+                SafeHeapObjectSize::value_move(&mut WeakArrayList::length(list.arrow().arrow().arrow())),
                 &0,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -372,9 +297,7 @@ impl WeakArrayListTestCompactTest {
                 &raw mut gtest_ar,
                 c"list->capacity().value()".as_ptr(),
                 c"10u".as_ptr(),
-                StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut WeakArrayList::capacity(
-                    list.arrow().arrow().arrow(),
-                )),
+                SafeHeapObjectSize::value_move(&mut WeakArrayList::capacity(list.arrow().arrow().arrow())),
                 &10,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -395,17 +318,19 @@ impl WeakArrayListTestCompactTest {
                 }
             }
         }
-        let some_object = FactoryBase::<Factory>::empty_fixed_array(Isolate::factory(WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::isolate(
-            this as *const WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        let some_object = FactoryBase::<Factory>::empty_fixed_array(Isolate::factory(InternalTestWithIsolate::isolate(
+            this as *const InternalTestWithIsolate,
         )) as *mut FactoryBase<Factory>)
         .deref();
-        let weak_ref = TaggedMaybeObject::from_tagged_weak::<FixedArray>(make_weak::<FixedArray>(some_object));
-        let smi = TaggedMaybeObject::from_tagged_smi(Smi::from_int(0));
-        let cleared_ref = TaggedMaybeObject::from_tagged_cleared_weak_value(CLEARED_WEAK_VALUE);
+        let weak_ref =
+            TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_weak::<
+                FixedArray,
+            >(make_weak::<FixedArray>(some_object));
+        let smi =
+            TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_smi(
+                Smi::from_int(0),
+            );
+        let cleared_ref = TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_cleared_weak_value(CLEARED_WEAK_VALUE);
         WeakArrayList::set_maybe_object(
             list.arrow().arrow().arrow(),
             0,
@@ -428,13 +353,7 @@ impl WeakArrayListTestCompactTest {
         WeakArrayList::set_length(list.arrow().arrow().arrow(), 5);
         WeakArrayList::compact(
             list.arrow().arrow().arrow(),
-            WithInternalIsolateMixin::<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >::isolate(
-                this as *const WithInternalIsolateMixin<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >,
-            ),
+            InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -442,9 +361,7 @@ impl WeakArrayListTestCompactTest {
                 &raw mut gtest_ar,
                 c"list->length().value()".as_ptr(),
                 c"3u".as_ptr(),
-                StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut WeakArrayList::length(
-                    list.arrow().arrow().arrow(),
-                )),
+                SafeHeapObjectSize::value_move(&mut WeakArrayList::length(list.arrow().arrow().arrow())),
                 &3,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -471,9 +388,7 @@ impl WeakArrayListTestCompactTest {
                 &raw mut gtest_ar,
                 c"list->capacity().value()".as_ptr(),
                 c"10u".as_ptr(),
-                StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut WeakArrayList::capacity(
-                    list.arrow().arrow().arrow(),
-                )),
+                SafeHeapObjectSize::value_move(&mut WeakArrayList::capacity(list.arrow().arrow().arrow())),
                 &10,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -501,46 +416,38 @@ pub static WEAK_ARRAY_LIST_TEST_COMPACT_TEST_TEST_INFO: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_weak_array_list_test_compact_test_test_info() {
     *WEAK_ARRAY_LIST_TEST_COMPACT_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrWeakArrayListTestCompactTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"WeakArrayListTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"WeakArrayListTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Compact".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/objects/weakarraylist-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    26,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/objects/weakarraylist-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                26,
+            ))
+            .0,
             get_type_id_test_with_isolate_with_internal_isolate_mixin(),
-            SuiteApiResolverTestWithIsolate::get_set_up_case_or_suite(
+            SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(
                 c"../../test/unittests/objects/weakarraylist-unittest.cc".as_ptr(),
                 26,
             ),
-            SuiteApiResolverTestWithIsolate::get_tear_down_case_or_suite(
+            SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(
                 c"../../test/unittests/objects/weakarraylist-unittest.cc".as_ptr(),
                 26,
             ),
-            UniquePtrWeakArrayListTestCompactTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<WeakArrayListTestCompactTest>>(
-                    TestFactoryImplVtable::<WeakArrayListTestCompactTest>::new_weak_array_list_test_compact_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrWeakArrayListTestCompactTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<WeakArrayListTestCompactTest>,
+                    UniquePtrWeakArrayListTestCompactTest,
+                >(
+                    TestFactoryImpl::<WeakArrayListTestCompactTest>::new_weak_array_list_test_compact_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -548,25 +455,16 @@ pub unsafe fn start_weak_array_list_test_compact_test_test_info() {
 impl WeakArrayListTestCompactTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::construct_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
-        *(this as *mut *const rt::Table) =
-            &raw const WEAK_ARRAY_LIST_TEST_COMPACT_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(WEAK_ARRAY_LIST_TEST_COMPACT_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::destroy_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
     }
 }
@@ -602,21 +500,13 @@ pub static WEAK_ARRAY_LIST_TEST_COMPACT_TEST_VTABLE: rt::Const<(rt::VTable<WeakA
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WeakArrayListTestOutOfPlaceCompactTest {
-    pub base: WithInternalIsolateMixin<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: InternalTestWithIsolate,
 }
 
 impl WeakArrayListTestOutOfPlaceCompactTest {
     pub unsafe fn test_body(this: *mut Self) {
         let list = Factory::new_weak_array_list(
-            Isolate::factory(WithInternalIsolateMixin::<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >::isolate(
-                this as *const WithInternalIsolateMixin<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >,
-            )),
+            Isolate::factory(InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate)),
             20,
             AllocationType::Young,
         );
@@ -626,9 +516,7 @@ impl WeakArrayListTestOutOfPlaceCompactTest {
                 &raw mut gtest_ar,
                 c"list->length().value()".as_ptr(),
                 c"0u".as_ptr(),
-                StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut WeakArrayList::length(
-                    list.arrow().arrow().arrow(),
-                )),
+                SafeHeapObjectSize::value_move(&mut WeakArrayList::length(list.arrow().arrow().arrow())),
                 &0,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -655,9 +543,7 @@ impl WeakArrayListTestOutOfPlaceCompactTest {
                 &raw mut gtest_ar,
                 c"list->capacity().value()".as_ptr(),
                 c"20u".as_ptr(),
-                StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut WeakArrayList::capacity(
-                    list.arrow().arrow().arrow(),
-                )),
+                SafeHeapObjectSize::value_move(&mut WeakArrayList::capacity(list.arrow().arrow().arrow())),
                 &20,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -678,17 +564,19 @@ impl WeakArrayListTestOutOfPlaceCompactTest {
                 }
             }
         }
-        let some_object = FactoryBase::<Factory>::empty_fixed_array(Isolate::factory(WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::isolate(
-            this as *const WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        let some_object = FactoryBase::<Factory>::empty_fixed_array(Isolate::factory(InternalTestWithIsolate::isolate(
+            this as *const InternalTestWithIsolate,
         )) as *mut FactoryBase<Factory>)
         .deref();
-        let weak_ref = TaggedMaybeObject::from_tagged_weak::<FixedArray>(make_weak::<FixedArray>(some_object));
-        let smi = TaggedMaybeObject::from_tagged_smi(Smi::from_int(0));
-        let cleared_ref = TaggedMaybeObject::from_tagged_cleared_weak_value(CLEARED_WEAK_VALUE);
+        let weak_ref =
+            TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_weak::<
+                FixedArray,
+            >(make_weak::<FixedArray>(some_object));
+        let smi =
+            TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_smi(
+                Smi::from_int(0),
+            );
+        let cleared_ref = TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_cleared_weak_value(CLEARED_WEAK_VALUE);
         WeakArrayList::set_maybe_object(
             list.arrow().arrow().arrow(),
             0,
@@ -711,13 +599,7 @@ impl WeakArrayListTestOutOfPlaceCompactTest {
         );
         WeakArrayList::set_length(list.arrow().arrow().arrow(), 6);
         let compacted = Factory::compact_weak_array_list(
-            Isolate::factory(WithInternalIsolateMixin::<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >::isolate(
-                this as *const WithInternalIsolateMixin<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >,
-            )),
+            Isolate::factory(InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate)),
             list,
             4,
             AllocationType::Young,
@@ -728,9 +610,7 @@ impl WeakArrayListTestOutOfPlaceCompactTest {
                 &raw mut gtest_ar,
                 c"list->length().value()".as_ptr(),
                 c"6u".as_ptr(),
-                StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut WeakArrayList::length(
-                    list.arrow().arrow().arrow(),
-                )),
+                SafeHeapObjectSize::value_move(&mut WeakArrayList::length(list.arrow().arrow().arrow())),
                 &6,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -757,9 +637,7 @@ impl WeakArrayListTestOutOfPlaceCompactTest {
                 &raw mut gtest_ar,
                 c"compacted->length().value()".as_ptr(),
                 c"4u".as_ptr(),
-                StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut WeakArrayList::length(
-                    compacted.arrow().arrow().arrow(),
-                )),
+                SafeHeapObjectSize::value_move(&mut WeakArrayList::length(compacted.arrow().arrow().arrow())),
                 &4,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -786,9 +664,7 @@ impl WeakArrayListTestOutOfPlaceCompactTest {
                 &raw mut gtest_ar,
                 c"compacted->capacity().value()".as_ptr(),
                 c"4u".as_ptr(),
-                StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut WeakArrayList::capacity(
-                    compacted.arrow().arrow().arrow(),
-                )),
+                SafeHeapObjectSize::value_move(&mut WeakArrayList::capacity(compacted.arrow().arrow().arrow())),
                 &4,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -816,70 +692,23 @@ pub static WEAK_ARRAY_LIST_TEST_OUT_OF_PLACE_COMPACT_TEST_TEST_INFO: rt::Late<*m
 
 pub unsafe fn start_weak_array_list_test_out_of_place_compact_test_test_info() {
     *WEAK_ARRAY_LIST_TEST_OUT_OF_PLACE_COMPACT_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrWeakArrayListTestOutOfPlaceCompactTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"WeakArrayListTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"OutOfPlaceCompact".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/objects/weakarraylist-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    46,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_isolate_with_internal_isolate_mixin(),
-            SuiteApiResolverTestWithIsolate::get_set_up_case_or_suite(
-                c"../../test/unittests/objects/weakarraylist-unittest.cc".as_ptr(),
-                46,
-            ),
-            SuiteApiResolverTestWithIsolate::get_tear_down_case_or_suite(
-                c"../../test/unittests/objects/weakarraylist-unittest.cc".as_ptr(),
-                46,
-            ),
-            UniquePtrWeakArrayListTestOutOfPlaceCompactTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<WeakArrayListTestOutOfPlaceCompactTest>>(TestFactoryImplVtable::<WeakArrayListTestOutOfPlaceCompactTest>::new_weak_array_list_test_out_of_place_compact_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WeakArrayListTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"OutOfPlaceCompact".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/objects/weakarraylist-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 46)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/objects/weakarraylist-unittest.cc".as_ptr(), 46), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/objects/weakarraylist-unittest.cc".as_ptr(), 46), UniquePtrWeakArrayListTestOutOfPlaceCompactTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WeakArrayListTestOutOfPlaceCompactTest>, UniquePtrWeakArrayListTestOutOfPlaceCompactTest>(TestFactoryImpl::<WeakArrayListTestOutOfPlaceCompactTest>::new_weak_array_list_test_out_of_place_compact_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl WeakArrayListTestOutOfPlaceCompactTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::construct_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
-        *(this as *mut *const rt::Table) =
-            &raw const WEAK_ARRAY_LIST_TEST_OUT_OF_PLACE_COMPACT_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(WEAK_ARRAY_LIST_TEST_OUT_OF_PLACE_COMPACT_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::destroy_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
     }
 }

@@ -17,104 +17,166 @@
 //
 // From third_party/libc++/src/include/__type_traits/invoke.h, third_party/libc++/src/include/__type_traits/is_same.h
 
-use crate::experimental::fuzztests::modules_fuzztest::{DefaultExportKind, ModuleGraphSpec};
-use crate::include::cppgc::member::BasicMemberGCedConstUntracedMemberTag;
+use crate::experimental::fuzztests::modules_fuzztest::{DefaultExportKind, ModuleGraphFuzzTest, ModuleGraphSpec};
+use crate::include::cppgc::internal::pointer_policies::NoWriteBarrierPolicy;
+use crate::include::cppgc::member::BasicMember;
 use crate::include::v8_array_buffer::SharedArrayBuffer;
 use crate::include::v8_isolate::Isolate;
 use crate::include::v8_local_handle::Local;
 use crate::include::v8_maybe::Maybe;
 use crate::lib::absl::base::fast_type_id::FastTypeIdType;
-use crate::lib::absl::functional::any_invocable::AnyInvocable;
-use crate::lib::absl::functional::internal::any_invocable::{CoreImplStringView, Impl_2};
+use crate::lib::absl::functional::any_invocable::AnyInvocable_2;
+use crate::lib::absl::functional::internal::any_invocable::{Impl_2, TypeErasedState};
 use crate::lib::absl::types::span::Span;
-use crate::lib::algorithm::{AllOfClosureGetValidCompiledModuleBytesClosure, FindGenericClosure, __equal_to};
+use crate::lib::algorithm::{FindGenericClosureGCed, __equal_to};
 use crate::lib::array::array;
 use crate::lib::functional::{__bind_front_t, __perfect_forward_impl, function_2, function_6, plus};
+use crate::lib::list::list;
+use crate::lib::memory::allocator;
 use crate::lib::optional::optional;
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::basic_string_view;
+use crate::lib::span::span;
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
 use crate::lib::tuple::{
-    TupleElementOfImplCorpusTypeCopyableAnyTupleCopyableAny,
     TupleElementOfImplCorpusTypeElementOfImplCorpusTypeCopyableAny,
-    TupleElementOfImplCorpusTypeElementOfImplCorpusTypeTupleU8,
-    TupleElementOfImplCorpusTypeTupleVariantTupleVariantTupleElementOfImplCorpusType, TupleElementOfImplCorpusTypeU8U8,
-    TupleWasmOpcodeWasmOpcodeSimd128, tuple, tuple_2,
+    TupleElementOfImplCorpusTypeElementOfImplCorpusTypeU8_2, TupleList, TupleMemberPtr, TupleU8ListU8,
+    TupleWasmOpcodeWasmOpcodeSimd128, tuple_13, tuple_1_3,
 };
-use crate::lib::type_traits::{__invoke_9, __invoke_void_return_wrapper};
-use crate::lib::utility::pair;
+use crate::lib::type_traits::{__invoke_8, __invoke_void_return_wrapper};
+use crate::lib::utility::{PairU8SpanTestObject, pair};
 use crate::lib::variant::{
-    AltElementOfImplCorpusTypeTupleVariantTupleListTuple, AltStringTupleListTuple,
-    AltTupleVariantTupleVariantTupleListTuple, CtorGenericConstructClosureCopyableAnyList,
-    CtorGenericConstructClosureCopyableAnyListTuple, CtorGenericConstructClosureTupleVariantTupleVariantTupleListTuple,
-    DestroyClosure, TraitsElementOfImplCorpusTypeTupleVariantTupleListTuple, __alt,
+    AltASTNode, AltRegexpDFAEdge, AltTuple, DestroyClosure, GenericAssignClosureFunctionType,
+    GenericAssignClosureMonostateMoveAssignment, GenericConstructClosureRegexpDFAEdge,
+    TraitsElementOfImplCorpusTypeVariant, __alt, monostate,
 };
-use crate::lib::vector::VectorASTNodeAllocator;
+use crate::lib::vector::vector;
+use crate::opaque::UntracedMemberTag;
 use crate::src::codegen::machine_type::MachineRepresentation;
 use crate::src::common::simd128::Simd128;
+use crate::src::compiler::backend::instruction::{AllocatedOperand, LocationOperand};
 use crate::src::compiler::graph_reducer::Reduction;
 use crate::src::compiler::node::Node;
+use crate::src::compiler::turboshaft::operations::Operation;
+use crate::src::heap::local_heap::{ExecuteMainThreadWhileParkedClosure, ExecuteWhileParkedClosure};
 use crate::src::objects::intl_objects::NumberFormatSpan;
 use crate::src::objects::tagged::TaggedObject;
 use crate::src::wasm::wasm_code_manager::WasmCode;
 use crate::src::wasm::wasm_opcodes::WasmOpcode;
 use crate::test_::unittests::base::logging_unittest::TestClass1;
-use crate::test_::unittests::compiler::code_generator_unittest::AddStackSlotsClosure;
-use crate::test_::unittests::copies::lib::variant::{
-    VariantElementOfImplCorpusTypeTupleTuple, VariantElementOfImplCorpusTypeVariantTuple,
+use crate::test_::unittests::compiler::simplified_lowering_unittest::SimplifiedLoweringFuzzTest;
+use crate::test_::unittests::copies::lib::tuple::{
+    TupleElementOfImplCorpusTypeTuple, TupleElementOfImplCorpusTypeVariant, TupleElementOfImplCorpusTypeVariantVariant,
+    TupleModuleGraphSpec,
+};
+use crate::test_::unittests::copies::third_party::fuzztest::src::fuzztest::internal::domains::aggregate_of_impl::{
+    AggregateOfImplInitClosureSimd128Array, AggregateOfImplInitClosureThenExportSpec,
+    AggregateOfImplInitClosureWasmOpcodeElementOfImpl, AggregateOfImplU8InRangeImplU8,
 };
 use crate::test_::unittests::copies::third_party::fuzztest::src::fuzztest::internal::domains::element_of_impl::ElementOfImplWasmOpcode;
+use crate::test_::unittests::copies::third_party::fuzztest::src::fuzztest::internal::domains::one_of_impl::{
+    OneOfImplConstructorOfClosure, OneOfImplI32,
+};
+use crate::test_::unittests::heap::concurrent_allocation_unittest::ConcurrentAllocationUninitializedTestConcurrentAllocationWhileMainThreadParksAndUnparksTestTestBodyClosure;
 use crate::test_::unittests::heap::cppgc::member_unittest::GCed;
-use crate::test_::unittests::heap::heap_unittest::TestWithHeapInternalsAllocateExternalBackingStoreTestTestBodyClosure;
+use crate::test_::unittests::heap::heap_unittest::{
+    TestWithHeapInternalsAllocateExternalBackingStoreTestTestBodyClosure,
+    TestWithHeapInternalsGarbageCollectionWithLocalHeapTestTestBodyClosure,
+};
 use crate::test_::unittests::libplatform::default_platform_unittest::DefaultPlatformTestPumpMessageLoopNestedTestTestBodyClosure;
 use crate::test_::unittests::wasm::run_wasm_unittest::{
     RunWasmI32ShrUOnDifferentRegistersClosure, RunWasmI64ShrUOnDifferentRegistersClosure,
 };
 use crate::test_::unittests::wasm::simd_cross_compiler_determinism_fuzztest::SimdCrossCompilerDeterminismTest;
+use crate::test_::unittests::wasm::type_canonicalization_fuzztest::{ArrayType, FieldType, StructType};
 use crate::third_party::abseil_cpp::absl::status::status::Status;
+use crate::third_party::fuzztest::src::fuzztest::domain_core::ConstructorOfClosureValType;
 use crate::third_party::fuzztest::src::fuzztest::fuzzing_bit_gen::FuzzingBitGenInvokeMockClosure;
 use crate::third_party::fuzztest::src::fuzztest::init_fuzztest::ListRegisteredTestsClosure;
-use crate::third_party::fuzztest::src::fuzztest::internal::any::CopyableAny;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::aggregate_of_impl::{
-    AggregateOfImplConstructorOfClosure, AggregateOfImplInitClosureConstructorOfClosure,
-    AggregateOfImplInitClosureU8InRangeImplSourceModuleSpec, AggregateOfImplInitClosureWasmOpcodeElementOfImplSimd128,
-    AggregateOfImplInitClosureWasmOpcodeElementOfImplWasmOpcode, AggregateOfImplInitClosureYes,
-    AggregateOfImplSimd128DomainSimd128, AggregateOfImplSimd128DomainSimd128Domain, AggregateOfImplThenSettleKind,
-    AggregateOfImplU8InRangeImpl,
+    AggregateOfImplConstructorOfClosure, AggregateOfImplInitClosure, AggregateOfImplInitClosure_2,
+    AggregateOfImplSimd128, AggregateOfImplSimd128DomainSimd128Domain, AggregateOfImplU8ArbitraryImpl,
+    RequireCustomCorpusType,
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::arbitrary_impl::ArbitraryImplBool;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::container_of_impl::{
-    SequenceContainerOfImplEdgeSpec, SequenceContainerOfImplStmtSpec,
+    SequenceContainerOfImplEdgeSpec, SequenceContainerOfImplFieldType, SequenceContainerOfImplStmtSpec,
 };
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::element_of_impl::ElementOfImpl;
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::in_grammar_impl::NodeCountClosure;
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::element_of_impl::{
+    ElementOfImpl, ElementOfImplCorpusType,
+};
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::in_grammar_impl::{ASTNode, NodeCountClosure};
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::in_range_impl::InRangeImpl;
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::map_impl::{
-    MapImplInitClosureNumTypeVariant, MapImplInitClosureWasmOpcode,
-};
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::one_of_impl::{
-    OneOfImplConstructorOfClosure, OneOfImplI32,
-};
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::map_impl::{MapImplInitClosure, MapImplInitClosureU8};
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::variant_of_impl::VariantOfImplNumType;
-use crate::third_party::fuzztest::src::fuzztest::internal::fixture_driver::{
-    FixtureDriverTestClosure, FixtureDriverTestClosureI32TupleDomain, FixtureDriverTestClosureModuleGraphSpec,
-};
+use crate::third_party::fuzztest::src::fuzztest::internal::fixture_driver::FixtureDriverTestClosure;
 use crate::third_party::fuzztest::src::fuzztest::internal::fuzzing_mock_stream::FuzzingMockStream;
 use crate::third_party::fuzztest::src::fuzztest::internal::runtime::{
     ForEachInputClosure, FuzzTest, FuzzTestFuzzerImpl, FuzzTestFuzzerImplInput, RuntimeWatchdog,
 };
-use crate::third_party::fuzztest::src::fuzztest::internal::serialization::{IRObject, IRObjectFromCorpusClosureU8};
+use crate::third_party::fuzztest::src::fuzztest::internal::serialization::{FromCorpusClosure, IRObject};
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_actions::{
-    OnceActionIgnoreIncomingArguments, OnceActionIgnoreIncomingArgumentsReduction, OnceActionStdFunctionAdaptor,
-    OnceActionStdFunctionAdaptorUsize, ReturnActionImpl, ReturnActionOnceImplU32,
+    OnceActionIgnoreIncomingArguments, OnceActionIgnoreIncomingArgumentsU32, OnceImpl, ReturnActionImpl,
+    StdFunctionAdaptor,
 };
-use crate::third_party::googletest::src::googlemock::include::gmock::gmock_spec_builders::TypedExpectationActionAdaptor;
+use crate::third_party::googletest::src::googlemock::include::gmock::gmock_spec_builders::ActionAdaptor;
+use crate::third_party::re2::src::re2::regexp::Regexp;
 
 #[inline]
-pub unsafe fn __invoke_machine_representation(
-    __args: *mut AddStackSlotsClosure,
+pub unsafe fn __invoke_execute_while_parked_closure(
+    __args: *mut ExecuteWhileParkedClosure<TestWithHeapInternalsGarbageCollectionWithLocalHeapTestTestBodyClosure>,
+) {
+    ExecuteWhileParkedClosure::<TestWithHeapInternalsGarbageCollectionWithLocalHeapTestTestBodyClosure>::call_test_body_closure(__args);
+}
+
+#[inline]
+pub unsafe fn __invoke_execute_main_thread_while_parked_closure(
+    __args: *mut ExecuteMainThreadWhileParkedClosure<
+        ConcurrentAllocationUninitializedTestConcurrentAllocationWhileMainThreadParksAndUnparksTestTestBodyClosure,
+    >,
+) {
+    ExecuteMainThreadWhileParkedClosure::<
+        ConcurrentAllocationUninitializedTestConcurrentAllocationWhileMainThreadParksAndUnparksTestTestBodyClosure,
+    >::call_test_body_closure(__args);
+}
+
+#[inline]
+pub unsafe fn __invoke_closure_location_operand(
+    __args: impl Fn(pair<LocationOperand, LocationOperand>) -> bool + Copy,
+    __args_2: pair<LocationOperand, LocationOperand>,
+) -> bool {
+    __args(__args_2)
+}
+
+#[inline]
+pub unsafe fn __invoke_closure_machine_representation(
+    __args: impl Fn(pair<MachineRepresentation, i32>) -> bool + Copy,
     __args_2: pair<MachineRepresentation, i32>,
 ) -> bool {
-    AddStackSlotsClosure::call(__args, pair::<MachineRepresentation, i32>::from_pair_2(__args_2))
+    __args(pair::<MachineRepresentation, i32>::from_pair_copy_2(__args_2))
+}
+
+#[inline]
+pub unsafe fn __invoke_closure_allocated_operand(
+    __args: impl Fn(*const AllocatedOperand) -> bool + Copy,
+    __args_2: *const AllocatedOperand,
+) -> bool {
+    __args(__args_2)
+}
+
+#[inline]
+pub unsafe fn __invoke_closure_operation(
+    __args: impl Fn(*const Operation) -> bool + Copy,
+    __args_2: *mut Operation,
+) -> bool {
+    __args(__args_2)
+}
+
+#[inline]
+pub unsafe fn __invoke_closure_wasm_code(
+    __args: impl Fn(*const WasmCode) -> bool + Copy,
+    __args_2: *mut WasmCode,
+) -> bool {
+    __args(__args_2)
 }
 
 #[inline]
@@ -132,87 +194,117 @@ pub unsafe fn __invoke_fuzz_test(__args: *mut ListRegisteredTestsClosure, __args
 }
 
 #[inline]
-pub unsafe fn __invoke_field_type(
-    __args: *mut AggregateOfImplInitClosureYes,
+pub unsafe fn __invoke_field_type_aggregate_of_impl(
+    __args: *mut AggregateOfImplInitClosure<
+        ArrayType,
+        { RequireCustomCorpusType::Yes as i32 },
+        AggregateOfImplConstructorOfClosure,
+    >,
     __args_2: *mut AggregateOfImplConstructorOfClosure,
-) -> TupleElementOfImplCorpusTypeTupleVariantTupleVariantTupleElementOfImplCorpusType {
-    AggregateOfImplInitClosureYes::call_field_type(__args, __args_2)
+) -> TupleElementOfImplCorpusTypeTuple {
+    AggregateOfImplInitClosure::<ArrayType, { RequireCustomCorpusType::Yes as i32 }, AggregateOfImplConstructorOfClosure>::call_field_type_aggregate_of_impl(__args, __args_2)
 }
 
 #[inline]
-pub unsafe fn __invoke_wasm_opcode_element_of_impl_ref_simd128(
-    ret: *mut TupleElementOfImplCorpusTypeCopyableAnyTupleCopyableAny,
-    __args: *mut AggregateOfImplInitClosureWasmOpcodeElementOfImplSimd128,
+pub unsafe fn __invoke_wasm_opcode_element_of_impl_simd128(
+    ret: *mut TupleElementOfImplCorpusTypeElementOfImplCorpusTypeU8_2,
+    __args: *mut AggregateOfImplInitClosureSimd128Array,
     __args_2: *mut ElementOfImplWasmOpcode,
     __args_3: *mut ElementOfImplWasmOpcode,
     __args_4: *mut ElementOfImplWasmOpcode,
     __args_5: *mut AggregateOfImplSimd128DomainSimd128Domain,
-    __args_6: *mut AggregateOfImplU8InRangeImpl,
-    __args_7: *mut AggregateOfImplU8InRangeImpl,
-    __args_8: *mut AggregateOfImplU8InRangeImpl,
-    __args_9: *mut AggregateOfImplU8InRangeImpl,
-    __args_10: *mut AggregateOfImplU8InRangeImpl,
-    __args_11: *mut AggregateOfImplU8InRangeImpl,
+    __args_6: *mut AggregateOfImplU8InRangeImplU8,
+    __args_7: *mut AggregateOfImplU8InRangeImplU8,
+    __args_8: *mut AggregateOfImplU8InRangeImplU8,
+    __args_9: *mut AggregateOfImplU8InRangeImplU8,
+    __args_10: *mut AggregateOfImplU8InRangeImplU8,
+    __args_11: *mut AggregateOfImplU8InRangeImplU8,
     __args_12: *mut InRangeImpl<i32>,
     __args_13: *mut ArbitraryImplBool,
 ) {
-    AggregateOfImplInitClosureWasmOpcodeElementOfImplSimd128::call(
+    AggregateOfImplInitClosureSimd128Array::call(
         ret, __args, __args_2, __args_3, __args_4, __args_5, __args_6, __args_7, __args_8, __args_9, __args_10,
         __args_11, __args_12, __args_13,
     );
 }
 
 #[inline]
-pub unsafe fn __invoke_wasm_opcode_element_of_impl_ref_wasm_opcode(
+pub unsafe fn __invoke_wasm_opcode_element_of_impl_wasm_opcode(
     ret: *mut TupleElementOfImplCorpusTypeElementOfImplCorpusTypeCopyableAny,
-    __args: *mut AggregateOfImplInitClosureWasmOpcodeElementOfImplWasmOpcode,
+    __args: *mut AggregateOfImplInitClosureWasmOpcodeElementOfImpl,
     __args_2: *mut ElementOfImplWasmOpcode,
     __args_3: *mut ElementOfImplWasmOpcode,
     __args_4: *mut ElementOfImplWasmOpcode,
     __args_5: *mut ElementOfImplWasmOpcode,
-    __args_6: *mut AggregateOfImplSimd128DomainSimd128,
+    __args_6: *mut AggregateOfImplSimd128,
     __args_7: *mut OneOfImplI32,
     __args_8: *mut InRangeImpl<u8>,
     __args_9: *mut InRangeImpl<i32>,
     __args_10: *mut ArbitraryImplBool,
 ) {
-    AggregateOfImplInitClosureWasmOpcodeElementOfImplWasmOpcode::call(
+    AggregateOfImplInitClosureWasmOpcodeElementOfImpl::call(
         ret, __args, __args_2, __args_3, __args_4, __args_5, __args_6, __args_7, __args_8, __args_9, __args_10,
     );
 }
 
 #[inline]
 pub unsafe fn __invoke_constructor_of_closure(
-    __args: *mut AggregateOfImplInitClosureConstructorOfClosure,
+    __args: *mut AggregateOfImplInitClosure_2<
+        FieldType,
+        { RequireCustomCorpusType::Yes as i32 },
+        OneOfImplConstructorOfClosure,
+        ArbitraryImplBool,
+    >,
     __args_2: *mut OneOfImplConstructorOfClosure,
     __args_3: *mut ArbitraryImplBool,
-) -> tuple_2<VariantElementOfImplCorpusTypeTupleTuple, bool> {
-    AggregateOfImplInitClosureConstructorOfClosure::call_constructor_of_closure(__args, __args_2, __args_3)
+) -> TupleElementOfImplCorpusTypeVariantVariant {
+    AggregateOfImplInitClosure_2::<
+        FieldType,
+        { RequireCustomCorpusType::Yes as i32 },
+        OneOfImplConstructorOfClosure,
+        ArbitraryImplBool,
+    >::call_constructor_of_closure(__args, __args_2, __args_3)
 }
 
 #[inline]
 pub unsafe fn __invoke_edge_spec(
-    ret: *mut TupleElementOfImplCorpusTypeElementOfImplCorpusTypeTupleU8,
-    __args: *mut AggregateOfImplInitClosureU8InRangeImplSourceModuleSpec,
+    ret: *mut TupleU8ListU8,
+    __args: *mut AggregateOfImplInitClosureThenExportSpec,
     __args_2: *mut SequenceContainerOfImplEdgeSpec,
     __args_3: *mut ElementOfImpl<DefaultExportKind>,
     __args_4: *mut InRangeImpl<u8>,
-    __args_5: *mut AggregateOfImplThenSettleKind,
+    __args_5: *mut AggregateOfImplU8ArbitraryImpl,
     __args_6: *mut SequenceContainerOfImplStmtSpec,
 ) {
-    AggregateOfImplInitClosureU8InRangeImplSourceModuleSpec::call(
-        ret, __args, __args_2, __args_3, __args_4, __args_5, __args_6,
-    );
+    AggregateOfImplInitClosureThenExportSpec::call(ret, __args, __args_2, __args_3, __args_4, __args_5, __args_6);
 }
 
 #[inline]
-pub unsafe fn __invoke_ast_node(__args: *mut NodeCountClosure, __args_2: *const VectorASTNodeAllocator) -> usize {
+pub unsafe fn __invoke_field_type_vector(
+    ret: *mut TupleList<
+        list<TupleElementOfImplCorpusTypeVariantVariant, allocator<TupleElementOfImplCorpusTypeVariantVariant>>,
+    >,
+    __args: *mut AggregateOfImplInitClosure<
+        StructType,
+        { RequireCustomCorpusType::Yes as i32 },
+        SequenceContainerOfImplFieldType,
+    >,
+    __args_2: *mut SequenceContainerOfImplFieldType,
+) {
+    AggregateOfImplInitClosure::<StructType, { RequireCustomCorpusType::Yes as i32 }, SequenceContainerOfImplFieldType>::call_field_type_vector(ret, __args, __args_2);
+}
+
+#[inline]
+pub unsafe fn __invoke_ast_node(
+    __args: *mut NodeCountClosure,
+    __args_2: *const vector<ASTNode, allocator<ASTNode>>,
+) -> usize {
     NodeCountClosure::call_ast_node(__args, __args_2)
 }
 
 #[inline]
-pub unsafe fn __invoke_wasm_opcode_element_of_impl_ref_u8(
-    __args: *mut MapImplInitClosureWasmOpcode,
+pub unsafe fn __invoke_wasm_opcode_element_of_impl_u8(
+    __args: *mut MapImplInitClosureU8,
     __args_2: *mut ElementOfImplWasmOpcode,
     __args_3: *mut ElementOfImplWasmOpcode,
     __args_4: *mut InRangeImpl<u8>,
@@ -226,8 +318,8 @@ pub unsafe fn __invoke_wasm_opcode_element_of_impl_ref_u8(
     __args_12: *mut ArbitraryImplBool,
     __args_13: *mut ElementOfImplWasmOpcode,
     __args_14: *mut ArbitraryImplBool,
-) -> TupleElementOfImplCorpusTypeU8U8 {
-    MapImplInitClosureWasmOpcode::call(
+) -> tuple_13<ElementOfImplCorpusType, u8, bool> {
+    MapImplInitClosureU8::call(
         __args, __args_2, __args_3, __args_4, __args_5, __args_6, __args_7, __args_8, __args_9, __args_10, __args_11,
         __args_12, __args_13, __args_14,
     )
@@ -235,23 +327,28 @@ pub unsafe fn __invoke_wasm_opcode_element_of_impl_ref_u8(
 
 #[inline]
 pub unsafe fn __invoke_num_type(
-    __args: *mut MapImplInitClosureNumTypeVariant,
+    __args: *mut MapImplInitClosure<ConstructorOfClosureValType<VariantOfImplNumType>, VariantOfImplNumType>,
     __args_2: *mut VariantOfImplNumType,
-) -> tuple<VariantElementOfImplCorpusTypeVariantTuple> {
-    MapImplInitClosureNumTypeVariant::call_num_type(__args, __args_2)
+) -> TupleElementOfImplCorpusTypeVariant {
+    MapImplInitClosure::<ConstructorOfClosureValType<VariantOfImplNumType>, VariantOfImplNumType>::call_num_type(
+        __args, __args_2,
+    )
 }
 
 #[inline]
-pub unsafe fn __invoke_i32(__args: *mut FixtureDriverTestClosureI32TupleDomain, __args_2: *mut i32) {
-    FixtureDriverTestClosureI32TupleDomain::call_simplified_lowering_fuzz_test(__args, __args_2);
+pub unsafe fn __invoke_i32(
+    __args: *mut FixtureDriverTestClosure<SimplifiedLoweringFuzzTest, tuple_1_3>,
+    __args_2: *mut i32,
+) {
+    FixtureDriverTestClosure::<SimplifiedLoweringFuzzTest, tuple_1_3>::call(__args, __args_2);
 }
 
 #[inline]
 pub unsafe fn __invoke_module_graph_spec(
-    __args: *mut FixtureDriverTestClosureModuleGraphSpec,
+    __args: *mut FixtureDriverTestClosure<ModuleGraphFuzzTest, TupleModuleGraphSpec>,
     __args_2: *mut ModuleGraphSpec,
 ) {
-    FixtureDriverTestClosureModuleGraphSpec::call_module_graph_fuzz_test(__args, __args_2);
+    FixtureDriverTestClosure::<ModuleGraphFuzzTest, TupleModuleGraphSpec>::call(__args, __args_2);
 }
 
 #[inline]
@@ -267,30 +364,26 @@ pub unsafe fn __invoke_wasm_opcode_ref(
     __args_9: *mut i32,
     __args_10: *mut bool,
 ) {
-    FixtureDriverTestClosure::<SimdCrossCompilerDeterminismTest, TupleWasmOpcodeWasmOpcodeSimd128>::call_wasm_opcode_ref(__args, __args_2, __args_3, __args_4, __args_5, __args_6, __args_7, __args_8, __args_9, __args_10);
+    FixtureDriverTestClosure::<SimdCrossCompilerDeterminismTest, TupleWasmOpcodeWasmOpcodeSimd128>::call(
+        __args, __args_2, __args_3, __args_4, __args_5, __args_6, __args_7, __args_8, __args_9, __args_10,
+    );
 }
 
 #[inline]
 pub unsafe fn __invoke_string_view_for_each_input_closure(
     ret: *mut Status,
     __args: *mut ForEachInputClosure,
-    __args_2: basic_string_view<i8, CharTraitsI8>,
+    __args_2: string_view,
     __args_3: optional<i32>,
-    __args_4: *mut basic_string<i8>,
+    __args_4: *mut string,
 ) {
-    {
-        rt::temp!(t, basic_string<i8>);
-        ForEachInputClosure::call(ret, __args, __args_2, __args_3, {
-            <basic_string<i8>>::construct_move(t.p(), __args_4);
-            t.live()
-        });
-    }
+    ForEachInputClosure::call(ret, __args, __args_2, __args_3, &mut rt::scoped(string::new_move(__args_4)).0);
 }
 
 #[inline]
 pub unsafe fn __invoke_u8(
     ret: *mut IRObject,
-    __args: *mut IRObjectFromCorpusClosureU8,
+    __args: *mut FromCorpusClosure<array<u8, 16>>,
     __args_2: *const u8,
     __args_3: *const u8,
     __args_4: *const u8,
@@ -308,94 +401,110 @@ pub unsafe fn __invoke_u8(
     __args_16: *const u8,
     __args_17: *const u8,
 ) {
-    IRObjectFromCorpusClosureU8::call(
+    FromCorpusClosure::<array<u8, 16>>::call(
         ret, __args, __args_2, __args_3, __args_4, __args_5, __args_6, __args_7, __args_8, __args_9, __args_10,
         __args_11, __args_12, __args_13, __args_14, __args_15, __args_16, __args_17,
     );
 }
 
 #[inline]
-pub unsafe fn __invoke_wasm_code(
-    __args: *mut AllOfClosureGetValidCompiledModuleBytesClosure,
+pub unsafe fn __invoke_u8_span(
+    __args: impl Fn(*const PairU8SpanTestObject, span<u8, *const u8>) -> bool + Copy,
+    __args_2: *const PairU8SpanTestObject,
+    __args_3: span<u8, *const u8>,
+) -> bool {
+    __args(__args_2, __args_3)
+}
+
+#[inline]
+pub unsafe fn __invoke_closure_regexp(__args: impl Fn(*mut Regexp) -> bool + Copy, __args_2: *mut Regexp) -> bool {
+    __args(__args_2)
+}
+
+#[inline]
+pub unsafe fn __invoke_closure_wasm_code_2(
+    __args: impl Fn(*mut WasmCode) -> bool + Copy,
     __args_2: *mut WasmCode,
 ) -> bool {
-    AllOfClosureGetValidCompiledModuleBytesClosure::call_wasm_code(__args, __args_2)
+    __args(__args_2)
 }
 
 #[inline]
 pub unsafe fn __invoke_g_ced(
-    __args: *mut FindGenericClosure<*const BasicMemberGCedConstUntracedMemberTag, *const GCed>,
-    __args_2: *const BasicMemberGCedConstUntracedMemberTag,
+    __args: *mut FindGenericClosureGCed,
+    __args_2: *const BasicMember<GCed, UntracedMemberTag, NoWriteBarrierPolicy>,
 ) -> bool {
-    FindGenericClosure::<*const BasicMemberGCedConstUntracedMemberTag, *const GCed>::call_g_ced(__args, __args_2)
+    FindGenericClosureGCed::call_g_ced(__args, __args_2)
 }
 
 #[inline]
-pub unsafe fn __invoke_alt_ref(
-    __args: *mut DestroyClosure<TraitsElementOfImplCorpusTypeTupleVariantTupleListTuple>,
-    __args_2: *mut AltElementOfImplCorpusTypeTupleVariantTupleListTuple,
+pub unsafe fn __invoke_alt_ref_destroy_closure(
+    __args: *mut DestroyClosure<TraitsElementOfImplCorpusTypeVariant>,
+    __args_2: *mut AltTuple,
 ) {
-    DestroyClosure::<TraitsElementOfImplCorpusTypeTupleVariantTupleListTuple>::call_element_of_impl_corpus_type(
-        __args, __args_2,
+    DestroyClosure::<TraitsElementOfImplCorpusTypeVariant>::call_element_of_impl_corpus_type(__args, __args_2);
+}
+
+#[inline]
+pub unsafe fn __invoke_alt(__args: *mut GenericConstructClosureRegexpDFAEdge, __args_2: *const AltRegexpDFAEdge) {
+    GenericConstructClosureRegexpDFAEdge::call_monostate_copy_constructor_regexp_dfa_edge(__args, __args_2);
+}
+
+#[inline]
+pub unsafe fn __invoke_alt_2(__args: *mut GenericConstructClosureRegexpDFAEdge, __args_2: *const AltASTNode) {
+    GenericConstructClosureRegexpDFAEdge::call_monostate_copy_constructor_regexp_dfa_edge_2(__args, __args_2);
+}
+
+#[inline]
+pub unsafe fn __invoke_alt_ref_generic_assign_closure(
+    __args: *mut GenericAssignClosureMonostateMoveAssignment,
+    __args_2: *mut __alt<0, monostate>,
+    __args_3: *mut __alt<0, monostate>,
+) {
+    GenericAssignClosureMonostateMoveAssignment::call_monostate(__args, __args_2, __args_3);
+}
+
+#[inline]
+pub unsafe fn __invoke_alt_ref_generic_assign_closure_2(
+    __args: *mut GenericAssignClosureMonostateMoveAssignment,
+    __args_2: *mut AltASTNode,
+    __args_3: *mut AltASTNode,
+) {
+    GenericAssignClosureMonostateMoveAssignment::call_monostate_2(__args, __args_2, __args_3);
+}
+
+#[inline]
+pub unsafe fn __invoke_alt_ref_generic_assign_closure_3(
+    __args: *mut GenericAssignClosureFunctionType,
+    __args_2: *mut __alt<2, ArrayType>,
+    __args_3: *mut __alt<2, ArrayType>,
+) {
+    GenericAssignClosureFunctionType::call_function_type(__args, __args_2, __args_3);
+}
+
+#[inline]
+pub unsafe fn __invoke_closure_i32(__args: impl Fn(pair<i32, i32>) -> bool + Copy, __args_2: pair<i32, i32>) -> bool {
+    __args(__args_2)
+}
+
+#[inline]
+pub unsafe fn __invoke_string_view_fn(__args: *const AnyInvocable_2, __args_2: string_view, __args_3: Span<string>) {
+    Impl_2::<unsafe fn(*mut TypeErasedState, *mut string_view, *mut Span<string>)>::call_string_view(
+        __args as *const Impl_2<unsafe fn(*mut TypeErasedState, *mut string_view, *mut Span<string>)>,
+        __args_2,
+        __args_3,
     );
-}
-
-#[inline]
-pub unsafe fn __invoke_alt_ref_2(
-    __args: *mut DestroyClosure<TraitsElementOfImplCorpusTypeTupleVariantTupleListTuple>,
-    __args_2: *mut AltTupleVariantTupleVariantTupleListTuple,
-) {
-    DestroyClosure::<TraitsElementOfImplCorpusTypeTupleVariantTupleListTuple>::call_element_of_impl_corpus_type_2(
-        __args, __args_2,
-    );
-}
-
-#[inline]
-pub unsafe fn __invoke_alt_alt(
-    __args: *mut CtorGenericConstructClosureCopyableAnyList,
-    __args_2: *const __alt<0, CopyableAny>,
-) {
-    CtorGenericConstructClosureCopyableAnyList::call_copyable_any_traits_copy_constructor_copyable_any_list_tuple(
-        __args, __args_2,
-    );
-}
-
-#[inline]
-pub unsafe fn __invoke_alt_alt_move(
-    __args: *mut CtorGenericConstructClosureTupleVariantTupleVariantTupleListTuple,
-    __args_2: *mut AltElementOfImplCorpusTypeTupleVariantTupleListTuple,
-) {
-    CtorGenericConstructClosureTupleVariantTupleVariantTupleListTuple::call_tuple(__args, __args_2);
-}
-
-#[inline]
-pub unsafe fn __invoke_alt_alt_move_2(
-    __args: *mut CtorGenericConstructClosureCopyableAnyListTuple,
-    __args_2: *mut AltStringTupleListTuple,
-) {
-    CtorGenericConstructClosureCopyableAnyListTuple::call_copyable_any_traits_move_constructor_copyable_any_list_tuple(
-        __args, __args_2,
-    );
-}
-
-#[inline]
-pub unsafe fn __invoke_string_view_fn(
-    __args: *const AnyInvocable<Impl_2<CoreImplStringView>>,
-    __args_2: basic_string_view<i8, CharTraitsI8>,
-    __args_3: Span<basic_string<i8>>,
-) {
-    Impl_2::<CoreImplStringView>::call_string_view(__args as *const Impl_2<CoreImplStringView>, __args_2, __args_3);
 }
 
 #[inline]
 pub unsafe fn __invoke_string_view_member(
-    __args: *mut __bind_front_t<*mut FuzzTestFuzzerImpl>,
-    __args_2: basic_string_view<i8, CharTraitsI8>,
+    __args: *mut __bind_front_t<*mut FuzzTestFuzzerImpl, TupleMemberPtr<*mut FuzzTestFuzzerImpl>>,
+    __args_2: string_view,
     __args_3: optional<i32>,
     __args_4: *mut FuzzTestFuzzerImplInput,
 ) {
-    __perfect_forward_impl::<*mut FuzzTestFuzzerImpl>::call_with_args(
-        __args as *mut __perfect_forward_impl<*mut FuzzTestFuzzerImpl>,
+    __perfect_forward_impl::<*mut FuzzTestFuzzerImpl, TupleMemberPtr<*mut FuzzTestFuzzerImpl>>::call_with_2_args(
+        __args as *mut __perfect_forward_impl<*mut FuzzTestFuzzerImpl, TupleMemberPtr<*mut FuzzTestFuzzerImpl>>,
         __args_2,
         __args_3,
         __args_4,
@@ -403,8 +512,10 @@ pub unsafe fn __invoke_string_view_member(
 }
 
 #[inline]
-pub unsafe fn __invoke_member(__args: *mut __bind_front_t<*mut RuntimeWatchdog>) {
-    __perfect_forward_impl::<*mut RuntimeWatchdog>::call(__args as *mut __perfect_forward_impl<*mut RuntimeWatchdog>);
+pub unsafe fn __invoke_member(__args: *mut __bind_front_t<*mut RuntimeWatchdog, TupleMemberPtr<*mut RuntimeWatchdog>>) {
+    __perfect_forward_impl::<*mut RuntimeWatchdog, TupleMemberPtr<*mut RuntimeWatchdog>>::call(
+        __args as *mut __perfect_forward_impl<*mut RuntimeWatchdog, TupleMemberPtr<*mut RuntimeWatchdog>>,
+    );
 }
 
 #[inline]
@@ -427,11 +538,7 @@ pub unsafe fn __invoke_object(__args: __equal_to, __args_2: TaggedObject, __args
 }
 
 #[inline]
-pub unsafe fn __invoke_string(
-    __args: __equal_to,
-    __args_2: *mut basic_string<i8>,
-    __args_3: *mut basic_string<i8>,
-) -> bool {
+pub unsafe fn __invoke_string(__args: __equal_to, __args_2: *mut string, __args_3: *mut string) -> bool {
     __args.call_string(__args_2, __args_3)
 }
 
@@ -442,13 +549,11 @@ pub unsafe fn __invoke_u32(__args: plus<u32>, __args_2: u32, __args_3: u32) -> u
 pub unsafe fn __invoke_u16(__args: plus<u16>, __args_2: u16, __args_3: u16) -> u16 { __args.call(__args_2, __args_3) }
 
 #[inline]
-pub unsafe fn __invoke_usize_once_impl_std_function_adaptor_ref(__args: OnceActionStdFunctionAdaptorUsize) -> usize {
-    __args.call_fn()
-}
+pub unsafe fn __invoke_usize_once_impl(__args: StdFunctionAdaptor<OnceImpl<i32, usize>>) -> usize { __args.call_fn() }
 
 #[inline]
 pub unsafe fn __invoke_isolate(
-    __args: OnceActionStdFunctionAdaptor<OnceActionIgnoreIncomingArguments<ReturnActionOnceImplU32>>,
+    __args: StdFunctionAdaptor<OnceActionIgnoreIncomingArgumentsU32>,
     __args_2: *mut *mut Isolate,
     __args_3: *mut Local<SharedArrayBuffer>,
 ) -> Maybe<u32> {
@@ -457,7 +562,7 @@ pub unsafe fn __invoke_isolate(
 
 #[inline]
 pub unsafe fn __invoke_node(
-    __args: OnceActionStdFunctionAdaptor<OnceActionIgnoreIncomingArgumentsReduction>,
+    __args: StdFunctionAdaptor<OnceActionIgnoreIncomingArguments<OnceImpl<Reduction, Reduction>>>,
     __args_2: *mut *mut Node,
 ) -> Reduction {
     __args.call_reduction(__args_2)
@@ -465,36 +570,35 @@ pub unsafe fn __invoke_node(
 
 #[inline]
 pub unsafe fn __invoke_test_body_closure(
-    __args: OnceActionStdFunctionAdaptor<DefaultPlatformTestPumpMessageLoopNestedTestTestBodyClosure>,
+    __args: StdFunctionAdaptor<DefaultPlatformTestPumpMessageLoopNestedTestTestBodyClosure>,
 ) {
     __args.call_fn();
 }
 
 #[inline]
-pub unsafe fn __invoke_usize_impl_ref(__args: ReturnActionImpl<i32, usize>) -> usize { __args.call() }
+pub unsafe fn __invoke_usize_impl(__args: ReturnActionImpl<i32, usize>) -> usize { __args.call() }
 
 #[inline]
-pub unsafe fn __invoke_action_adaptor(__args: TypedExpectationActionAdaptor<function_2<usize>>) -> usize {
-    __args.call_fn()
-}
+pub unsafe fn __invoke_action_adaptor(__args: ActionAdaptor<function_2<usize>>) -> usize { __args.call() }
 
 #[inline]
-pub unsafe fn __invoke_action_adaptor_2(__args: TypedExpectationActionAdaptor<function_6>) { __args.call_fn(); }
+pub unsafe fn __invoke_action_adaptor_2(__args: ActionAdaptor<function_6>) { __args.call(); }
 
 #[inline]
 pub unsafe fn __invoke_fuzz_test_fuzzer_impl(
     __args: *mut rt::MemberFn,
     __args_2: *mut FuzzTestFuzzerImpl,
-    __args_3: basic_string_view<i8, CharTraitsI8>,
+    __args_3: string_view,
     __args_4: optional<i32>,
     __args_5: *mut FuzzTestFuzzerImplInput,
 ) {
-    (*__args).get::<unsafe fn(
-        *mut FuzzTestFuzzerImpl,
-        basic_string_view<i8, CharTraitsI8>,
-        usize,
-        *const FuzzTestFuzzerImplInput,
-    ), _>(__args_2)((*__args).adjust(__args_2), __args_3, rt::same_bytes(__args_4), __args_5);
+    (*__args)
+        .get::<unsafe fn(*mut FuzzTestFuzzerImpl, string_view, usize, *const FuzzTestFuzzerImplInput), _>(__args_2)(
+        (*__args).adjust(__args_2),
+        __args_3,
+        rt::same_bytes(__args_4),
+        __args_5,
+    );
 }
 
 impl __invoke_void_return_wrapper<i32> {
@@ -505,7 +609,7 @@ impl __invoke_void_return_wrapper<i32> {
         __args_3: i32,
         __args_4: *mut bool,
     ) -> i32 {
-        __invoke_9::<RunWasmI32ShrUOnDifferentRegistersClosure, i32, i32, *mut bool, u32>(
+        __invoke_8::<RunWasmI32ShrUOnDifferentRegistersClosure, i32, i32, *mut bool, u32>(
             __args, __args_2, __args_3, __args_4,
         ) as i32
     }
@@ -519,7 +623,7 @@ impl __invoke_void_return_wrapper<isize> {
         __args_3: isize,
         __args_4: *mut bool,
     ) -> isize {
-        __invoke_9::<RunWasmI64ShrUOnDifferentRegistersClosure, isize, isize, *mut bool, usize>(
+        __invoke_8::<RunWasmI64ShrUOnDifferentRegistersClosure, isize, isize, *mut bool, usize>(
             __args, __args_2, __args_3, __args_4,
         ) as isize
     }

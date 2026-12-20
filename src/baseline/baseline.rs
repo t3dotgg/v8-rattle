@@ -22,11 +22,11 @@ use crate::src::objects::tagged_impl::print;
 
 pub unsafe fn can_compile_with_baseline(isolate: *mut Isolate, shared: Tagged<SharedFunctionInfo>) -> bool {
     // Check that baseline compiler is enabled.
-    if !(*V8_FLAGS.p()).sparkplug.to_bool() {
+    if !V8_FLAGS.sparkplug.to_bool() {
         return false;
     }
     // Check that short builtin calls are enabled if needed.
-    if (*V8_FLAGS.p()).sparkplug_needs_short_builtins.to_bool() && !Isolate::is_short_builtin_calls_enabled(isolate) {
+    if V8_FLAGS.sparkplug_needs_short_builtins.to_bool() && !Isolate::is_short_builtin_calls_enabled(isolate) {
         return false;
     }
     // Check if we actually have bytecode.
@@ -52,7 +52,7 @@ pub unsafe fn can_compile_with_baseline(isolate: *mut Isolate, shared: Tagged<Sh
         }
     }
     // Do not baseline compile if function doesn't pass sparkplug_filter.
-    if !SharedFunctionInfo::passes_filter(shared.arrow(), (*V8_FLAGS.p()).sparkplug_filter.to_str()) {
+    if !SharedFunctionInfo::passes_filter(shared.arrow(), V8_FLAGS.sparkplug_filter.to_str()) {
         return false;
     }
     true

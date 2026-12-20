@@ -4,18 +4,18 @@
 //
 // From src/heap/incremental-marking-job.cc, src/heap/incremental-marking-job.h
 
-use crate::experimental::fuzztests::modules_fuzztest::Destroy;
 use crate::include::cppgc::common::EmbedderStackState;
 use crate::include::v8_callbacks::GC_CALLBACK_SCHEDULE_IDLE_GARBAGE_COLLECTION;
-use crate::include::v8_platform::{TaskPriority, TaskRunner, TaskRunnerVtable, TaskVtable};
+use crate::include::v8_maybe::Destroy;
+use crate::include::v8_platform::{Task, TaskPriority, TaskRunner, TaskVtable};
 use crate::include::v8_source_location::SourceLocation;
 use crate::include::v8_unwinder::StateTag;
-use crate::lib::memory::{UniquePtrIncrementalMarkingJobTask, UniquePtrTask, shared_ptr};
+use crate::lib::memory::{Delete, default_delete, shared_ptr, unique_ptr};
 use crate::lib::optional::optional;
-use crate::lib::source_location::{SOURCE_LOCATION_IMPL_790_VALUE, SOURCE_LOCATION_IMPL_9_VALUE, source_location};
+use crate::lib::source_location::{SOURCE_LOCATION_IMPL_791_VALUE, SOURCE_LOCATION_IMPL_9_VALUE, source_location};
 use crate::lib::utility::pair;
 use crate::src::base::logging::check_3;
-use crate::src::base::platform::mutex::{LockGuard, Mutex};
+use crate::src::base::platform::mutex::{Mutex, MutexGuard};
 use crate::src::base::platform::time::{TimeDelta, TimeTicks};
 use crate::src::common::globals::{GarbageCollectionReason, GarbageCollector};
 use crate::src::copies::lib::memory::make_unique_incremental_marking_job_task;
@@ -23,13 +23,14 @@ use crate::src::execution::isolate::{Isolate, SetCurrentIsolateScope};
 use crate::src::execution::stack_guard::StackGuard;
 use crate::src::execution::vm_state::VMState;
 use crate::src::flags::flags::V8_FLAGS;
-use crate::src::heap::collection_barrier::Construct;
 use crate::src::heap::gc_tracer::GCTracer;
 use crate::src::heap::heap::{EmbedderStackStateOrigin, EmbedderStackStateScope, Heap, IncrementalMarkingLimit};
 use crate::src::heap::incremental_marking::IncrementalMarking;
 use crate::src::heap::local_heap::SetCurrentLocalHeapScope;
 use crate::src::tasks::cancelable_task::CancelableTask;
 use rt::offset_of;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::heap::concurrent_marking::Construct;
 
 /// The incremental marking job uses platform tasks to perform incremental
 /// marking actions (start, step, finalize). The job posts regular foreground
@@ -52,10 +53,7 @@ impl IncrementalMarkingJob {
     }
 }
 
-impl Destroy<(), (), (), 0, 0, 0> for IncrementalMarkingJob {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { IncrementalMarkingJob::destroy(this) }
-}
+rt::forward!(IncrementalMarkingJob as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -67,9 +65,16 @@ pub struct IncrementalMarkingJobTask {
 }
 
 impl IncrementalMarkingJobTask {
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const IncrementalMarkingJobTaskVtable)).delete)(this) }
+
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { CancelableTask::destroy(this as *mut CancelableTask); }
+}
 
+rt::forward!(IncrementalMarkingJobTask as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
+
+impl IncrementalMarkingJobTask {
     #[inline]
     pub unsafe fn construct(
         this: *mut Self,
@@ -78,9 +83,8 @@ impl IncrementalMarkingJobTask {
         stack_state: EmbedderStackState,
     ) {
         CancelableTask::construct(this as *mut CancelableTask, isolate);
-        (*this).base.base_cancelable.vptr =
-            &raw const INCREMENTAL_MARKING_JOB_TASK_VTABLE.0.0.slots as *const rt::Table;
-        (*this).base.base_task.vptr = &raw const INCREMENTAL_MARKING_JOB_TASK_VTABLE.0.1.slots as *const rt::Table;
+        (*this).base.base_cancelable.vptr = rt::table!(INCREMENTAL_MARKING_JOB_TASK_VTABLE);
+        (*this).base.base_task.vptr = rt::table!(INCREMENTAL_MARKING_JOB_TASK_VTABLE, 1);
         (*this).isolate = isolate;
         (*this).job = job;
         (*this).stack_state = stack_state;
@@ -99,6 +103,7 @@ pub struct IncrementalMarkingJobTaskVtable {
     pub run_internal: unsafe fn(*mut IncrementalMarkingJobTask),
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub static INCREMENTAL_MARKING_JOB_TASK_VTABLE: rt::Const<(
     rt::VTable<IncrementalMarkingJobTaskVtable>,
     rt::VTable<TaskVtable>,
@@ -149,53 +154,40 @@ impl IncrementalMarkingJob {
         Mutex::construct(&raw mut (*this).mutex);
         (*this).scheduled_time = TimeTicks::new();
         (*this).pending_task = false;
-        check_3!((*V8_FLAGS.p()).incremental_marking_task, c"v8_flags.incremental_marking_task");
+        check_3!(V8_FLAGS.incremental_marking_task, c"v8_flags.incremental_marking_task");
     }
 }
 
-impl Construct<Heap> for IncrementalMarkingJob {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self, heap: *mut Heap) { IncrementalMarkingJob::construct(this, heap) }
-}
+#[cfg(not(feature = "libv8.so"))]
+rt::forward!(IncrementalMarkingJob as Construct<Heap>: construct(this: *mut Self, heap: *mut Heap) = Self::construct);
 
+#[cfg(not(feature = "libv8.so"))]
 impl IncrementalMarkingJob {
     /// Schedules a task. Safe to be called from any thread.
     pub unsafe fn schedule_task(this: *mut Self) {
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
+        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
         if (*this).pending_task || Heap::is_tearing_down((*this).heap) {
             return;
         }
-        let object = (*this).user_visible_task_runner.arrow() as *const TaskRunner;
-        let non_nestable_tasks_enabled: bool =
-            ((**(object as *const *const TaskRunnerVtable)).non_nestable_tasks_enabled)(object);
-        rt::scoped!(
-            UniquePtrIncrementalMarkingJobTask,
-            task = make_unique_incremental_marking_job_task(
-                Heap::isolate((*this).heap),
-                this,
-                if non_nestable_tasks_enabled {
-                    EmbedderStackState::NoHeapPointers
-                } else {
-                    EmbedderStackState::MayContainHeapPointers
-                }
-            )
-        );
+        let non_nestable_tasks_enabled =
+            TaskRunner::dyn_non_nestable_tasks_enabled((*this).user_visible_task_runner.arrow());
+        rt::scoped!(unique_ptr<IncrementalMarkingJobTask, default_delete<IncrementalMarkingJobTask>>, task = make_unique_incremental_marking_job_task(Heap::isolate((*this).heap), this, if non_nestable_tasks_enabled { EmbedderStackState::NoHeapPointers } else { EmbedderStackState::MayContainHeapPointers }));
         if non_nestable_tasks_enabled {
             TaskRunner::post_non_nestable_task(
                 (*this).user_visible_task_runner.arrow(),
-                UniquePtrTask::from_unique_ptr_incremental_marking_job_task(&raw mut task),
+                unique_ptr::<Task, default_delete<Task>>::from_unique_ptr_incremental_marking_job_task(&raw mut task),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_9_VALUE.p() }),
             );
         } else {
             TaskRunner::post_task(
                 (*this).user_visible_task_runner.arrow(),
-                UniquePtrTask::from_unique_ptr_incremental_marking_job_task(&raw mut task),
-                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_790_VALUE.p() }),
+                unique_ptr::<Task, default_delete<Task>>::from_unique_ptr_incremental_marking_job_task(&raw mut task),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_791_VALUE.p() }),
             );
         }
         (*this).pending_task = true;
         (*this).scheduled_time = TimeTicks::now();
-        if (*V8_FLAGS.p()).trace_incremental_marking.to_bool() {
+        if V8_FLAGS.trace_incremental_marking.to_bool() {
             Isolate::print_with_timestamp(
                 Heap::isolate((*this).heap),
                 c"[IncrementalMarking] Job: Schedule\n".as_ptr(),
@@ -214,9 +206,9 @@ impl IncrementalMarkingJobTask {
         let _isolate_scope = rt::scoped(SetCurrentIsolateScope::new(Self::isolate(this)));
         let _thread_local_scope = rt::scoped(SetCurrentLocalHeapScope::new(Self::isolate(this)));
         StackGuard::clear_start_incremental_marking(Isolate::stack_guard(Self::isolate(this)));
-        let heap = Isolate::heap(Self::isolate(this));
+        let heap = Isolate::heap_mut(Self::isolate(this));
         {
-            let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*(*this).job).mutex));
+            let _guard = rt::scoped(MutexGuard::new(&raw mut (*(*this).job).mutex));
             GCTracer::record_time_to_incremental_marking_task(
                 Heap::tracer(heap),
                 TimeTicks::now().base.sub((*(*this).job).scheduled_time),
@@ -242,15 +234,15 @@ impl IncrementalMarkingJobTask {
                     GarbageCollector::MARK_COMPACTOR,
                     reason,
                 );
-            } else if (*V8_FLAGS.p()).minor_ms.to_bool() && (*V8_FLAGS.p()).concurrent_minor_ms_marking.to_bool() {
+            } else if V8_FLAGS.minor_ms.to_bool() && V8_FLAGS.concurrent_minor_ms_marking.to_bool() {
                 Heap::start_minor_ms_concurrent_marking_if_needed(heap);
             }
         }
         // Clear this flag after start_incremental_marking() call to avoid scheduling a
         // new task when starting incremental marking from a task.
         {
-            let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*(*this).job).mutex));
-            if (*V8_FLAGS.p()).trace_incremental_marking.to_bool() {
+            let _guard = rt::scoped(MutexGuard::new(&raw mut (*(*this).job).mutex));
+            if V8_FLAGS.trace_incremental_marking.to_bool() {
                 Isolate::print_with_timestamp(
                     Heap::isolate((*(*this).job).heap),
                     c"[IncrementalMarking] Job: Run\n".as_ptr(),
@@ -262,7 +254,7 @@ impl IncrementalMarkingJobTask {
         if IncrementalMarking::is_major_marking(incremental_marking) {
             IncrementalMarking::advance_and_finalize_if_complete(Heap::incremental_marking(heap));
             if IncrementalMarking::is_major_marking(incremental_marking) {
-                if (*V8_FLAGS.p()).trace_incremental_marking.to_bool() {
+                if V8_FLAGS.trace_incremental_marking.to_bool() {
                     Isolate::print_with_timestamp(
                         Self::isolate(this),
                         c"[IncrementalMarking] Using regular task based on flags\n".as_ptr(),
@@ -292,3 +284,9 @@ impl IncrementalMarkingJob {
         GCTracer::average_time_to_incremental_marking_task(Heap::tracer((*this).heap))
     }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../embed/src/heap/incremental_marking_job.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

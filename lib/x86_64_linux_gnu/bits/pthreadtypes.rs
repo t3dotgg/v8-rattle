@@ -21,6 +21,7 @@
 #[cfg(feature = "v8")]
 use crate::lib::x86_64_linux_gnu::bits::struct_mutex::__pthread_mutex_s;
 #[cfg(feature = "v8")]
+#[cfg(not(feature = "libv8.so"))]
 use crate::lib::x86_64_linux_gnu::bits::thread_shared_types::__pthread_cond_s;
 
 #[repr(C)]

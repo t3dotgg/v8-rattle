@@ -22,6 +22,10 @@ pub struct SizeTag<const N: usize> {
     pub _empty: u8,
 }
 
+pub type UnsignedTag = SizeTag<0>;
+
+pub type SignedTag = SizeTag<256>;
+
 #[inline(always)]
 pub unsafe fn bit_cast_scalar(val: *const u16) -> u16 { *val }
 

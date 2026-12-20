@@ -4,10 +4,10 @@
 //
 // From src/compiler/map-inference.cc, src/compiler/map-inference.h
 
-use crate::experimental::redline::commands::minimize_command::Call;
-use crate::lib::algorithm::{all_of_2, all_of_const_iterator};
+use crate::lib::algorithm::{all_of_all_of_instance_types_unsafe_closure, all_of_const_iterator};
 use crate::lib::functional::function_3;
-use crate::src::base::flags::Flags;
+use crate::lib::type_traits::CallWithSeed;
+use crate::src::base::flags::CheckMapsFlags;
 use crate::src::base::logging::check;
 use crate::src::compiler::compilation_dependencies::CompilationDependencies;
 use crate::src::compiler::feedback_source::FeedbackSource;
@@ -89,7 +89,6 @@ impl MapInference {
     pub unsafe fn have_maps(this: *const Self) -> bool { !(*this).maps.is_empty() }
 
     /// These queries don't require a guard.
-    ///
     pub unsafe fn all_of_instance_types_are_js_receiver(this: *const Self) -> bool {
         rt::temp!(t, function_3<InstanceType>);
         <function_3<InstanceType>>::construct(t.p(), Some(is_js_receiver));
@@ -121,12 +120,7 @@ impl MapInferenceAllOfInstanceTypesAreClosure {
     pub unsafe fn call(this: *const Self, other: InstanceType) -> bool { (*this).type_ == other }
 }
 
-impl Call<InstanceType, bool, 0, (), 0> for MapInferenceAllOfInstanceTypesAreClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, other: InstanceType) -> bool {
-        MapInferenceAllOfInstanceTypesAreClosure::call(this, other)
-    }
-}
+rt::forward!(MapInferenceAllOfInstanceTypesAreClosure as CallWithSeed<InstanceType, bool, 0, 0>: call(this: *const Self, other: InstanceType) -> bool = Self::call);
 
 impl MapInference {
     pub unsafe fn any_of_instance_types_are(this: *const Self, type_: InstanceType) -> bool {
@@ -153,10 +147,7 @@ impl AnyOfInstanceTypesAreClosure {
     pub unsafe fn call(this: *const Self, other: InstanceType) -> bool { (*this).type_ == other }
 }
 
-impl Call<InstanceType, bool, 0, (), 0> for AnyOfInstanceTypesAreClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, other: InstanceType) -> bool { AnyOfInstanceTypesAreClosure::call(this, other) }
-}
+rt::forward!(AnyOfInstanceTypesAreClosure as CallWithSeed<InstanceType, bool, 0, 0>: call(this: *const Self, other: InstanceType) -> bool = Self::call);
 
 impl MapInference {
     pub unsafe fn all_of_instance_types(this: *mut Self, f: *mut function_3<InstanceType>) -> bool {
@@ -170,7 +161,7 @@ impl MapInference {
             MapInferenceAllOfInstanceTypesUnsafeClosure,
             instance_type = MapInferenceAllOfInstanceTypesUnsafeClosure { f: <function_3<InstanceType>>::new_copy(f) }
         );
-        all_of_const_iterator::<MapInferenceAllOfInstanceTypesUnsafeClosure>(
+        all_of_all_of_instance_types_unsafe_closure::<MapInferenceAllOfInstanceTypesUnsafeClosure>(
             ZoneCompactSet::<MapRef>::begin(&raw const (*this).maps),
             ZoneCompactSet::<MapRef>::end(&raw const (*this).maps),
             &mut rt::scoped(MapInferenceAllOfInstanceTypesUnsafeClosure::new_copy(&raw const instance_type)).0,
@@ -186,8 +177,8 @@ pub struct MapInferenceAllOfInstanceTypesUnsafeClosure {
 
 impl MapInferenceAllOfInstanceTypesUnsafeClosure {
     #[inline]
-    pub unsafe fn new_copy(p1: *const Self) -> Self {
-        Self { f: <function_3<InstanceType>>::new_copy(&raw const (*p1).f) }
+    pub unsafe fn new_copy(other: *const Self) -> Self {
+        Self { f: <function_3<InstanceType>>::new_copy(&raw const (*other).f) }
     }
 
     #[inline]
@@ -206,12 +197,7 @@ impl rt::Destroy for MapInferenceAllOfInstanceTypesUnsafeClosure {
     }
 }
 
-impl Call<MapRef, bool, 0, (), 0> for MapInferenceAllOfInstanceTypesUnsafeClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, map: MapRef) -> bool {
-        MapInferenceAllOfInstanceTypesUnsafeClosure::call(this, map)
-    }
-}
+rt::forward!(MapInferenceAllOfInstanceTypesUnsafeClosure as CallWithSeed<MapRef, bool, 0, 0>: call(this: *const Self, map: MapRef) -> bool = Self::call);
 
 impl MapInference {
     pub unsafe fn any_of_instance_types_unsafe(this: *const Self, f: *mut function_3<InstanceType>) -> bool {
@@ -236,8 +222,8 @@ pub struct AnyOfInstanceTypesUnsafeClosure {
 
 impl AnyOfInstanceTypesUnsafeClosure {
     #[inline]
-    pub unsafe fn new_copy(p1: *const Self) -> Self {
-        Self { f: <function_3<InstanceType>>::new_copy(&raw const (*p1).f) }
+    pub unsafe fn new_copy(other: *const Self) -> Self {
+        Self { f: <function_3<InstanceType>>::new_copy(&raw const (*other).f) }
     }
 
     #[inline]
@@ -254,10 +240,7 @@ impl rt::Destroy for AnyOfInstanceTypesUnsafeClosure {
     unsafe fn destroy(this: *mut AnyOfInstanceTypesUnsafeClosure) { AnyOfInstanceTypesUnsafeClosure::destroy(this) }
 }
 
-impl Call<MapRef, bool, 0, (), 0> for AnyOfInstanceTypesUnsafeClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, map: MapRef) -> bool { AnyOfInstanceTypesUnsafeClosure::call(this, map) }
-}
+rt::forward!(AnyOfInstanceTypesUnsafeClosure as CallWithSeed<MapRef, bool, 0, 0>: call(this: *const Self, map: MapRef) -> bool = Self::call);
 
 impl MapInference {
     /// These queries require a guard. (Even instance types are generally not
@@ -293,7 +276,7 @@ impl MapInference {
                 MachineGraph::graph(jsgraph as *const MachineGraph),
                 SimplifiedOperatorBuilder::check_maps(
                     JSGraph::simplified(jsgraph),
-                    <Flags<CheckMapsFlag, u8>>::from_flag_check_maps_flag(CheckMapsFlag::None),
+                    CheckMapsFlags::from_flag_check_maps_flag(CheckMapsFlag::None),
                     (*this).maps,
                     feedback,
                 ),
@@ -364,9 +347,9 @@ impl MapInference {
         if Self::safe(this) {
             return true;
         }
-        let is_stable = RelyOnMapsHelperClosure { _empty: 0 };
+        let is_stable = |map: MapRef| MapRef::is_stable(&raw const map);
         if !dependencies.is_null()
-            && all_of_2::<ZoneCompactSetConstIterator, RelyOnMapsHelperClosure>(
+            && all_of_const_iterator(
                 ZoneCompactSet::<MapRef>::begin(&raw const (*this).maps),
                 ZoneCompactSet::<MapRef>::end(&raw const (*this).maps),
                 is_stable,
@@ -388,25 +371,7 @@ impl MapInference {
             false
         }
     }
-}
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RelyOnMapsHelperClosure {
-    pub _empty: u8,
-}
-
-impl RelyOnMapsHelperClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, map: MapRef) -> bool { MapRef::is_stable(&raw const map) }
-}
-
-impl Call<MapRef, bool, 0, (), 0> for RelyOnMapsHelperClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, map: MapRef) -> bool { RelyOnMapsHelperClosure::call(this, map) }
-}
-
-impl MapInference {
     /// Internally marks the maps as reliable (thus bypassing the safety check) and
     /// returns the no_change reduction. USE THIS ONLY WHEN RETURNING, e.g.:
     ///   if (foo) return inference.no_change();

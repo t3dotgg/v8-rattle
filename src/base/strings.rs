@@ -37,6 +37,7 @@ pub unsafe fn vsn_print_f(str_: span<i8>, format: *const i8, args: *mut __va_lis
     OS::vsn_print_f(str_.data(), str_.size(), format, args)
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub unsafe fn sn_print_f(str_: span<i8>, format: *const i8, va_: rt::Varargs) -> i32 {
     let mut args = rt::room!([__va_list_tag; 1]);
     rt::va_start(&raw mut args as *mut rt::VaList, va_);
@@ -47,3 +48,9 @@ pub unsafe fn sn_print_f(str_: span<i8>, format: *const i8, va_: rt::Varargs) ->
 pub unsafe fn str_n_cpy(dest: span<i8>, src: *const i8, n: u32) {
     OS::str_n_cpy(dest.data(), dest.size(), src, n as usize);
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../embed/src/base/strings.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

@@ -4,10 +4,11 @@
 //
 // From src/heap/cppgc-internal/heap-space.cc, src/heap/cppgc-internal/heap-space.h
 
-use crate::lib::algorithm::find_ptr___wrap_iter_2;
+use crate::lib::algorithm::find_wrap_iter;
 use crate::lib::iterator::__wrap_iter;
-use crate::lib::vector::VectorBasePage;
-use crate::src::base::platform::mutex::{LockGuard, Mutex};
+use crate::lib::memory::{Delete, allocator};
+use crate::lib::vector::vector;
+use crate::src::base::platform::mutex::{Mutex, MutexGuard};
 use crate::src::heap::cppgc_internal::free_list::FreeList;
 use crate::src::heap::cppgc_internal::heap_page::BasePage;
 use crate::src::heap::cppgc_internal::raw_heap::RawHeap;
@@ -18,7 +19,7 @@ use crate::src::heap::cppgc_internal::raw_heap::RawHeap;
 pub struct BaseSpace {
     pub vptr: *const rt::Table,
     pub heap: *mut RawHeap,
-    pub pages: VectorBasePage,
+    pub pages: vector<*mut BasePage, allocator<*mut BasePage>>,
     pub pages_mutex: Mutex,
     pub index: usize,
     pub type_: BaseSpacePageType,
@@ -33,28 +34,33 @@ pub enum BaseSpacePageType {
 }
 
 impl BaseSpace {
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const BaseSpaceVtable)).delete)(this) }
+
     #[inline]
-    pub unsafe fn begin(this: *mut Self) -> __wrap_iter<*mut *mut BasePage> {
-        VectorBasePage::begin(&raw mut (*this).pages)
+    pub unsafe fn begin_mut(this: *mut Self) -> __wrap_iter<*mut *mut BasePage> {
+        vector::<*mut BasePage, allocator<*mut BasePage>>::begin_mut(&raw mut (*this).pages)
     }
 
     #[inline]
-    pub unsafe fn begin_const(this: *const Self) -> __wrap_iter<*const *mut BasePage> {
-        VectorBasePage::begin_const(&raw const (*this).pages)
+    pub unsafe fn begin(this: *const Self) -> __wrap_iter<*const *mut BasePage> {
+        vector::<*mut BasePage, allocator<*mut BasePage>>::begin(&raw const (*this).pages)
     }
 
     #[inline]
-    pub unsafe fn end(this: *mut Self) -> __wrap_iter<*mut *mut BasePage> {
-        VectorBasePage::end(&raw mut (*this).pages)
+    pub unsafe fn end_mut(this: *mut Self) -> __wrap_iter<*mut *mut BasePage> {
+        vector::<*mut BasePage, allocator<*mut BasePage>>::end_mut(&raw mut (*this).pages)
     }
 
     #[inline]
-    pub unsafe fn end_const(this: *const Self) -> __wrap_iter<*const *mut BasePage> {
-        VectorBasePage::end_const(&raw const (*this).pages)
+    pub unsafe fn end(this: *const Self) -> __wrap_iter<*const *mut BasePage> {
+        vector::<*mut BasePage, allocator<*mut BasePage>>::end(&raw const (*this).pages)
     }
 
     #[inline]
-    pub unsafe fn size(this: *const Self) -> usize { VectorBasePage::size(&raw const (*this).pages) }
+    pub unsafe fn size(this: *const Self) -> usize {
+        vector::<*mut BasePage, allocator<*mut BasePage>>::size(&raw const (*this).pages)
+    }
 
     #[inline]
     pub unsafe fn is_large(this: *const Self) -> bool { matches!((*this).type_, BaseSpacePageType::Large) }
@@ -88,6 +94,8 @@ pub static BASE_SPACE_VTABLE: rt::Const<(rt::VTable<BaseSpaceVtable>,)> = rt::Co
     },
 },));
 
+rt::forward!(BaseSpace as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct NormalPageSpace {
@@ -97,9 +105,14 @@ pub struct NormalPageSpace {
 }
 
 impl NormalPageSpace {
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const NormalPageSpaceVtable)).delete)(this) }
+
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { BaseSpace::destroy(this as *mut BaseSpace); }
 }
+
+rt::forward!(NormalPageSpace as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -134,26 +147,26 @@ impl LinearAllocationBuffer {
 
 impl NormalPageSpace {
     #[inline]
-    pub unsafe fn from(space: *mut BaseSpace) -> *mut Self { space as *mut Self }
+    pub unsafe fn from_mut(space: *mut BaseSpace) -> *mut Self { space as *mut Self }
 
     #[inline]
-    pub unsafe fn from_base_space(space: *const BaseSpace) -> *const Self { Self::from(space as *mut BaseSpace) }
+    pub unsafe fn from(space: *const BaseSpace) -> *const Self { Self::from_mut(space as *mut BaseSpace) }
 
     #[inline]
-    pub unsafe fn linear_allocation_buffer(this: *mut Self) -> *mut LinearAllocationBuffer {
+    pub unsafe fn linear_allocation_buffer_mut(this: *mut Self) -> *mut LinearAllocationBuffer {
         &raw mut (*this).current_lab
     }
 
     #[inline]
-    pub unsafe fn linear_allocation_buffer_const(this: *const Self) -> *const LinearAllocationBuffer {
+    pub unsafe fn linear_allocation_buffer(this: *const Self) -> *const LinearAllocationBuffer {
         &raw const (*this).current_lab
     }
 
     #[inline]
-    pub unsafe fn free_list(this: *mut Self) -> *mut FreeList { &raw mut (*this).free_list }
+    pub unsafe fn free_list_mut(this: *mut Self) -> *mut FreeList { &raw mut (*this).free_list }
 
     #[inline]
-    pub unsafe fn free_list_const(this: *const Self) -> *const FreeList { &raw const (*this).free_list }
+    pub unsafe fn free_list(this: *const Self) -> *const FreeList { &raw const (*this).free_list }
 }
 
 #[repr(C)]
@@ -182,9 +195,16 @@ pub struct LargePageSpace {
 }
 
 impl LargePageSpace {
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const LargePageSpaceVtable)).delete)(this) }
+
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { BaseSpace::destroy(this as *mut BaseSpace); }
+}
 
+rt::forward!(LargePageSpace as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
+
+impl LargePageSpace {
     #[inline]
     pub unsafe fn from(space: *mut BaseSpace) -> *mut Self { space as *mut Self }
 }
@@ -216,9 +236,9 @@ impl BaseSpace {
         type_: BaseSpacePageType,
         is_compactable: bool,
     ) {
-        (*this).vptr = &raw const BASE_SPACE_VTABLE.0.0.slots as *const rt::Table;
+        (*this).vptr = rt::table!(BASE_SPACE_VTABLE);
         (*this).heap = heap;
-        (*this).pages = VectorBasePage::new();
+        (*this).pages = vector::<*mut BasePage, allocator<*mut BasePage>>::new();
         Mutex::construct(&raw mut (*this).pages_mutex);
         (*this).index = index;
         (*this).type_ = type_;
@@ -226,31 +246,31 @@ impl BaseSpace {
     }
 
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).vptr = &raw const BASE_SPACE_VTABLE.0.0.slots as *const rt::Table;
+        (*this).vptr = rt::table!(BASE_SPACE_VTABLE);
         Mutex::destroy(&raw mut (*this).pages_mutex);
-        VectorBasePage::destroy(&raw mut (*this).pages);
+        vector::<*mut BasePage, allocator<*mut BasePage>>::destroy(&raw mut (*this).pages);
     }
 
     /// Page manipulation functions.
     pub unsafe fn add_page(this: *mut Self, page: *mut BasePage) {
-        let _lock = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).pages_mutex));
-        VectorBasePage::push_back(&raw mut (*this).pages, page);
+        let _lock = rt::scoped(MutexGuard::new(&raw mut (*this).pages_mutex));
+        vector::<*mut BasePage, allocator<*mut BasePage>>::push_back_copy(&raw mut (*this).pages, page);
     }
 
     pub unsafe fn remove_page(this: *mut Self, page: *mut BasePage) {
-        let _lock = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).pages_mutex));
-        let it = find_ptr___wrap_iter_2::<*const *mut BasePage, *mut BasePage, *mut BasePage>(
-            VectorBasePage::cbegin(&raw const (*this).pages),
-            VectorBasePage::cend(&raw const (*this).pages),
+        let _lock = rt::scoped(MutexGuard::new(&raw mut (*this).pages_mutex));
+        let it = find_wrap_iter::<*const *mut BasePage, *mut BasePage>(
+            vector::<*mut BasePage, allocator<*mut BasePage>>::cbegin(&raw const (*this).pages),
+            vector::<*mut BasePage, allocator<*mut BasePage>>::cend(&raw const (*this).pages),
             &raw const page,
         );
-        VectorBasePage::erase_ptr___wrap_iter(&raw mut (*this).pages, it);
+        vector::<*mut BasePage, allocator<*mut BasePage>>::erase_ptr(&raw mut (*this).pages, it);
     }
 
-    pub unsafe fn remove_all_pages(ret: *mut VectorBasePage, this: *mut Self) {
-        *ret = VectorBasePage::new_move(&raw mut (*this).pages);
+    pub unsafe fn remove_all_pages(ret: *mut vector<*mut BasePage, allocator<*mut BasePage>>, this: *mut Self) {
+        *ret = vector::<*mut BasePage, allocator<*mut BasePage>>::new_move(&raw mut (*this).pages);
         let _pages = rt::guard(ret);
-        VectorBasePage::clear(&raw mut (*this).pages);
+        vector::<*mut BasePage, allocator<*mut BasePage>>::clear(&raw mut (*this).pages);
         core::mem::forget(_pages);
     }
 }
@@ -258,7 +278,7 @@ impl BaseSpace {
 impl NormalPageSpace {
     pub unsafe fn construct(this: *mut Self, heap: *mut RawHeap, index: usize, is_compactable: bool) {
         BaseSpace::construct(this as *mut BaseSpace, heap, index, BaseSpacePageType::Normal, is_compactable);
-        (*this).base.vptr = &raw const NORMAL_PAGE_SPACE_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(NORMAL_PAGE_SPACE_VTABLE);
         (*this).current_lab = LinearAllocationBuffer::new();
         FreeList::construct(&raw mut (*this).free_list);
     }
@@ -267,6 +287,6 @@ impl NormalPageSpace {
 impl LargePageSpace {
     pub unsafe fn construct(this: *mut Self, heap: *mut RawHeap, index: usize) {
         BaseSpace::construct(this as *mut BaseSpace, heap, index, BaseSpacePageType::Large, false);
-        (*this).base.vptr = &raw const LARGE_PAGE_SPACE_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(LARGE_PAGE_SPACE_VTABLE);
     }
 }

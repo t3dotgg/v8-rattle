@@ -9,11 +9,11 @@
 //
 // From third_party/libc++/src/include/istream
 
-use crate::copies::lib::istream::{basic_istream, basic_istream_sentry};
-use crate::lib::ios::{basic_ios, ios_base};
-use crate::lib::streambuf::basic_streambuf;
+use crate::copies::lib::istream::{basic_istream_sentry, istream};
+use crate::lib::ios::{ios, ios_base};
+use crate::lib::streambuf::streambuf;
 
-impl basic_istream {
+impl istream {
     pub unsafe fn read(this: *mut Self, __s: *mut i8, __n: isize) -> *mut Self {
         let mut state = ios_base::GOODBIT;
         (*this).__gc = 0;
@@ -22,11 +22,7 @@ impl basic_istream {
             'tried: {
                 'caught: {
                     rt::tried!();
-                    (*this).__gc = basic_streambuf::sgetn(
-                        basic_ios::rdbuf(rt::virtual_base::<Self, basic_ios>(this, -3)),
-                        __s,
-                        __n,
-                    );
+                    (*this).__gc = streambuf::sgetn(ios::rdbuf(rt::virtual_base::<Self, ios>(this, -3)), __s, __n);
                     if (*this).__gc != __n {
                         state |= ios_base::FAILBIT | ios_base::EOFBIT;
                     }
@@ -35,7 +31,7 @@ impl basic_istream {
                 if let Some(caught) = rt::caught_any() {
                     state |= ios_base::BADBIT;
                     ios_base::__setstate_nothrow(rt::virtual_base::<Self, ios_base>(this, -3), state);
-                    if (basic_ios::exceptions(rt::virtual_base::<Self, basic_ios>(this, -3)) & ios_base::BADBIT) != 0 {
+                    if (ios::exceptions(rt::virtual_base::<Self, ios>(this, -3)) & ios_base::BADBIT) != 0 {
                         rt::throw_again();
                         return rt::nothing();
                     }
@@ -44,7 +40,7 @@ impl basic_istream {
         } else {
             state |= ios_base::FAILBIT;
         }
-        basic_ios::setstate(rt::virtual_base::<Self, basic_ios>(this, -3), state);
+        ios::setstate(rt::virtual_base::<Self, ios>(this, -3), state);
         this
     }
 }

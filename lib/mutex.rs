@@ -8,10 +8,9 @@
 //
 // From third_party/libc++/src/include/__mutex/mutex.h, third_party/libc++/src/include/__mutex/once_flag.h
 
-use crate::experimental::redline::commands::roundtrip_command::Call;
-use crate::lib::tuple::{get_move_0_move_tuple_move, tuple};
-use crate::lib::type_traits::__invoke_2;
-use crate::lib::utility::IntegerSequence0_3;
+use crate::lib::tuple::{get_move_tuple, tuple_1_2};
+use crate::lib::type_traits::{Call_2, __invoke_3};
+use crate::lib::utility::__integer_sequence_0;
 #[cfg(feature = "v8")]
 use crate::lib::pthread::PTHREAD_MUTEX_TIMED_NP;
 #[cfg(feature = "v8")]
@@ -73,18 +72,18 @@ pub struct __call_once_param<_Fp> {
     pub __f: *mut _Fp,
 }
 
-impl<T: Copy> __call_once_param<tuple<*mut T>> {
+impl<T: Copy> __call_once_param<tuple_1_2<*mut T>> {
     #[inline]
-    pub unsafe fn new(__f: *mut tuple<*mut T>) -> Self { Self { __f } }
+    pub unsafe fn new(__f: *mut tuple_1_2<*mut T>) -> Self { Self { __f } }
 
     #[inline]
     pub unsafe fn call(this: *mut Self)
     where
-        T: Call,
+        T: Call_2,
     {
-        CallOnceParamCallClosure::<tuple<*mut T>>::call(
-            &CallOnceParamCallClosure::<tuple<*mut T>> { this_: this },
-            rt::zeroed!(IntegerSequence0_3),
+        CallOnceParamCallClosure::<tuple_1_2<*mut T>>::call(
+            &CallOnceParamCallClosure::<tuple_1_2<*mut T>> { this_: this },
+            rt::zeroed!(__integer_sequence_0),
         );
     }
 }
@@ -95,12 +94,18 @@ pub struct CallOnceParamCallClosure<_Fp> {
     pub this_: *mut __call_once_param<_Fp>,
 }
 
-impl<T: Copy> CallOnceParamCallClosure<tuple<*mut T>> {
+impl<T: Copy> CallOnceParamCallClosure<tuple_1_2<*mut T>> {
     #[inline]
-    pub unsafe fn call(this: *const Self, p1: IntegerSequence0_3)
+    pub unsafe fn call(this: *const Self, p1: __integer_sequence_0)
     where
-        T: Call,
+        T: Call_2,
     {
-        __invoke_2::<T>(get_move_0_move_tuple_move::<T>((*(*this).this_).__f));
+        __invoke_3::<T>(get_move_tuple::<T>((*(*this).this_).__f));
     }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../embed/lib/mutex.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

@@ -6,16 +6,11 @@
 
 use crate::builtin_definitions::builtin;
 use crate::include::v8_maybe::NULL_MAYBE;
-use crate::lib::optional::{OptionalMoveBaseDisallowJavascriptExecution, optional, optional_2};
+use crate::lib::optional::{OptionalDisallowJavascriptExecution, optional};
 use crate::src::base::logging::v8_fatal;
 use crate::src::base::memory::read_unaligned_value;
-use crate::src::base::numerics::safe_conversions::{StrictCast, StrictCast_2};
 use crate::src::base::vector::ConstVector;
 use crate::src::builtins::builtins::Builtins;
-use crate::src::builtins::builtins_math::{
-    BuiltinImplMathSumPreciseClosure, BuiltinImplMathSumPreciseClosure_2, BuiltinImplMathSumPreciseClosure_3, Call,
-    Call_2,
-};
 use crate::src::common::assert_scope::DisallowJavascriptExecution;
 use crate::src::common::globals::{AllocationType, IterationKind, MAX_UINT32, NewJSObjectType};
 use crate::src::common::message_template::MessageTemplate;
@@ -23,7 +18,7 @@ use crate::src::execution::execution::Execution;
 use crate::src::execution::isolate::{Isolate, assign_return_on_exception};
 use crate::src::execution::messages::MessageLocation;
 use crate::src::execution::protectors::Protectors;
-use crate::src::handles::handles::{DirectHandle, DirectHandleHeapNumber, Handle, HandleScope, handle};
+use crate::src::handles::handles::{DirectHandle, Handle, HandleScope, handle};
 use crate::src::handles::maybe_handles::{MaybeDirectHandle, NULL_MAYBE_HANDLE};
 use crate::src::heap::factory::Factory;
 use crate::src::heap::factory_base::FactoryBase;
@@ -59,11 +54,8 @@ use crate::src::objects::oddball_predicates::{
 use crate::src::objects::ordered_hash_table::{OrderedHashSet, OrderedHashTable};
 use crate::src::objects::smi::Smi;
 use crate::src::objects::tagged::{Tagged, TaggedObject};
-use crate::src::objects::union::UnionHeapNumberBigInt;
+use crate::src::objects::union::{JSAny, Number};
 use crate::src::roots::roots::{ReadOnlyRoots, RootIndex};
-use crate::src::runtime::runtime_debug::{
-    RuntimeIterableForEachImplClosure, RuntimeIterableForEachImplClosure_2, RuntimeIterableForEachImplClosure_3,
-};
 use crate::src::sandbox::isolate::IsolateForSandbox;
 use crate::third_party::fp16::src::include::fp16::fp16::fp16_ieee_to_fp32_value;
 
@@ -124,7 +116,7 @@ pub unsafe fn iterator_step(
         let mut done_handle = DirectHandle::<Object>::new();
         if !Object::get_property_isolate(
             isolate,
-            DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_receiver(result_obj),
+            DirectHandle::<JSAny>::from_direct_handle_js_receiver(result_obj),
             DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::done_string::<Isolate>(
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             )),
@@ -169,7 +161,7 @@ pub unsafe fn iterator_close(isolate: *mut Isolate, iterator: DirectHandle<JSRec
     let mut return_method = DirectHandle::<Object>::new();
     if Object::get_property_isolate(
         isolate,
-        DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_receiver(iterator),
+        DirectHandle::<JSAny>::from_direct_handle_js_receiver(iterator),
         DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::return_string::<Isolate>(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
         )),
@@ -231,7 +223,7 @@ pub unsafe fn close_fresh_array_iterator(
         Context::initial_array_iterator_map(Isolate::native_context(isolate).arrow().arrow() as *const Context),
         isolate,
     );
-    let next_index_obj = DirectHandleHeapNumber::from_handle(FactoryBase::<Factory>::new_number_young(
+    let next_index_obj = DirectHandle::<Number>::from_handle(FactoryBase::<Factory>::new_number_young(
         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
         next_index,
     ));
@@ -254,7 +246,7 @@ pub unsafe fn close_fresh_array_iterator(
     );
     JSArrayIterator::set_next_index(
         iterator.arrow().arrow().arrow(),
-        next_index_obj.deref_3(),
+        next_index_obj.deref_2(),
         WriteBarrierMode::UPDATE_WRITE_BARRIER,
     );
     JSArrayIterator::set_kind(iterator.arrow().arrow().arrow(), IterationKind::Values);
@@ -275,16 +267,25 @@ pub unsafe fn close_fresh_array_iterator(
 pub unsafe fn iterable_for_each_no_allow_js_execution(
     isolate: *mut Isolate,
     items: DirectHandle<Object>,
-    int_visitor: BuiltinImplMathSumPreciseClosure_2,
-    mut double_visitor: BuiltinImplMathSumPreciseClosure,
-    mut generic_visitor: BuiltinImplMathSumPreciseClosure_3,
+    int_visitor: impl Fn(i32) -> bool + Copy,
+    double_visitor: impl Fn(f64) -> bool + Copy,
+    generic_visitor: impl Fn(DirectHandle<Object>) -> bool + Copy,
     max_count_out: *mut usize,
     mut max_count: optional<usize>,
 ) -> MaybeDirectHandle<Object> {
-    let dispatch = IterableForEachClosureBuiltinImplMathSumPreciseClosure {
-        double_visitor: &raw mut double_visitor,
-        generic_visitor: &raw mut generic_visitor,
-        _of: std::marker::PhantomData,
+    let dispatch = move |obj: DirectHandle<Object>| {
+        if is_smi_object(obj.deref_object()) {
+            double_visitor(Smi::to_int(obj.deref_object()) as f64)
+        } else if is_heap_number(obj.deref_object()) {
+            double_visitor(Object::number_value_heap_number(casting::cast::<
+                TaggedObject,
+                Tagged<HeapNumber>,
+                HeapNumber,
+                Object,
+            >(obj.deref_object())))
+        } else {
+            generic_visitor(obj)
+        }
     };
     // TODO(olivf): Support a smaller limit. Needs additional counting in the case
     // of holey arrays and deleted set elements.
@@ -335,7 +336,7 @@ pub unsafe fn iterable_for_each_no_allow_js_execution(
                                 smi_elements.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
                                 i,
                             );
-                            if !BuiltinImplMathSumPreciseClosure_2::call(&raw const int_visitor, Smi::to_int(obj)) {
+                            if !int_visitor(Smi::to_int(obj)) {
                                 break;
                             }
                             i += 1;
@@ -353,19 +354,13 @@ pub unsafe fn iterable_for_each_no_allow_js_execution(
                                 i,
                             );
                             if is_the_hole_object(obj) {
-                                if !BuiltinImplMathSumPreciseClosure_3::call(
-                                    &raw const generic_visitor,
-                                    DirectHandle::<Object>::from_handle(Isolate::root_handle(
-                                        isolate,
-                                        RootIndex::UndefinedValue,
-                                    )),
-                                ) {
+                                if !generic_visitor(DirectHandle::<Object>::from_handle(Isolate::root_handle(
+                                    isolate,
+                                    RootIndex::UndefinedValue,
+                                ))) {
                                     break;
                                 }
-                            } else if !BuiltinImplMathSumPreciseClosure_2::call(
-                                &raw const int_visitor,
-                                Smi::to_int(obj),
-                            ) {
+                            } else if !int_visitor(Smi::to_int(obj)) {
                                 break;
                             }
                             i += 1;
@@ -378,10 +373,8 @@ pub unsafe fn iterable_for_each_no_allow_js_execution(
                             FixedArrayBase,
                         >(elements);
                         while i < len {
-                            if !BuiltinImplMathSumPreciseClosure::call(
-                                &raw const double_visitor,
-                                FixedDoubleArray::get_scalar(double_elements.arrow().arrow().arrow(), i),
-                            ) {
+                            if !double_visitor(FixedDoubleArray::get_scalar(double_elements.arrow().arrow().arrow(), i))
+                            {
                                 break;
                             }
                             i += 1;
@@ -398,19 +391,16 @@ pub unsafe fn iterable_for_each_no_allow_js_execution(
                             if FixedDoubleArray::is_the_hole(double_elements.arrow().arrow().arrow(), i)
                                 || FixedDoubleArray::is_undefined(double_elements.arrow().arrow().arrow(), i)
                             {
-                                if !BuiltinImplMathSumPreciseClosure_3::call(
-                                    &raw const generic_visitor,
-                                    DirectHandle::<Object>::from_handle(Isolate::root_handle(
-                                        isolate,
-                                        RootIndex::UndefinedValue,
-                                    )),
-                                ) {
+                                if !generic_visitor(DirectHandle::<Object>::from_handle(Isolate::root_handle(
+                                    isolate,
+                                    RootIndex::UndefinedValue,
+                                ))) {
                                     break;
                                 }
-                            } else if !BuiltinImplMathSumPreciseClosure::call(
-                                &raw const double_visitor,
-                                FixedDoubleArray::get_scalar(double_elements.arrow().arrow().arrow(), i),
-                            ) {
+                            } else if !double_visitor(FixedDoubleArray::get_scalar(
+                                double_elements.arrow().arrow().arrow(),
+                                i,
+                            )) {
                                 break;
                             }
                             i += 1;
@@ -432,21 +422,15 @@ pub unsafe fn iterable_for_each_no_allow_js_execution(
                                 i,
                             );
                             if is_the_hole_object(obj) {
-                                if !BuiltinImplMathSumPreciseClosure_3::call(
-                                    &raw const generic_visitor,
-                                    DirectHandle::<Object>::from_handle(Isolate::root_handle(
-                                        isolate,
-                                        RootIndex::UndefinedValue,
-                                    )),
-                                ) {
+                                if !generic_visitor(DirectHandle::<Object>::from_handle(Isolate::root_handle(
+                                    isolate,
+                                    RootIndex::UndefinedValue,
+                                ))) {
                                     break;
                                 }
                             } else {
                                 DirectHandle::<Object>::set_value::<TaggedObject>(&raw mut obj_handle, obj);
-                                if !IterableForEachClosureBuiltinImplMathSumPreciseClosure::call(
-                                    &raw const dispatch,
-                                    obj_handle,
-                                ) {
+                                if !dispatch(obj_handle) {
                                     break;
                                 }
                             }
@@ -552,14 +536,8 @@ pub unsafe fn iterable_for_each_no_allow_js_execution(
                             (JSTypedArray::data_ptr(typed_array.arrow().arrow().arrow()) as usize)
                                 .wrapping_add(i * size_of::<u8>()),
                         );
-                        let cast = IterableForEachClosureBuiltinImplMathSumPreciseClosure_2 {
-                            _empty: 0,
-                            _of: std::marker::PhantomData,
-                        };
-                        if !BuiltinImplMathSumPreciseClosure_2::call(
-                            &raw const int_visitor,
-                            IterableForEachClosureBuiltinImplMathSumPreciseClosure_2::call::<u8>(&raw const cast, val),
-                        ) {
+                        let cast = IterableForEachClosure::<false> { _empty: 0 };
+                        if !int_visitor(IterableForEachClosure::<false>::call::<u8>(&raw const cast, val)) {
                             close_fresh_array_iterator(
                                 isolate,
                                 DirectHandle::<JSReceiver>::from_direct_handle_js_typed_array(typed_array),
@@ -594,14 +572,8 @@ pub unsafe fn iterable_for_each_no_allow_js_execution(
                             (JSTypedArray::data_ptr(typed_array.arrow().arrow().arrow()) as usize)
                                 .wrapping_add(i * size_of::<i8>()),
                         );
-                        let cast = IterableForEachClosureBuiltinImplMathSumPreciseClosure_2 {
-                            _empty: 0,
-                            _of: std::marker::PhantomData,
-                        };
-                        if !BuiltinImplMathSumPreciseClosure_2::call(
-                            &raw const int_visitor,
-                            IterableForEachClosureBuiltinImplMathSumPreciseClosure_2::call::<i8>(&raw const cast, val),
-                        ) {
+                        let cast = IterableForEachClosure::<false> { _empty: 0 };
+                        if !int_visitor(IterableForEachClosure::<false>::call::<i8>(&raw const cast, val)) {
                             close_fresh_array_iterator(
                                 isolate,
                                 DirectHandle::<JSReceiver>::from_direct_handle_js_typed_array(typed_array),
@@ -636,14 +608,8 @@ pub unsafe fn iterable_for_each_no_allow_js_execution(
                             (JSTypedArray::data_ptr(typed_array.arrow().arrow().arrow()) as usize)
                                 .wrapping_add(i.wrapping_mul(size_of::<u16>())),
                         );
-                        let cast = IterableForEachClosureBuiltinImplMathSumPreciseClosure_2 {
-                            _empty: 0,
-                            _of: std::marker::PhantomData,
-                        };
-                        if !BuiltinImplMathSumPreciseClosure_2::call(
-                            &raw const int_visitor,
-                            IterableForEachClosureBuiltinImplMathSumPreciseClosure_2::call::<u16>(&raw const cast, val),
-                        ) {
+                        let cast = IterableForEachClosure::<false> { _empty: 0 };
+                        if !int_visitor(IterableForEachClosure::<false>::call::<u16>(&raw const cast, val)) {
                             close_fresh_array_iterator(
                                 isolate,
                                 DirectHandle::<JSReceiver>::from_direct_handle_js_typed_array(typed_array),
@@ -678,14 +644,8 @@ pub unsafe fn iterable_for_each_no_allow_js_execution(
                             (JSTypedArray::data_ptr(typed_array.arrow().arrow().arrow()) as usize)
                                 .wrapping_add(i.wrapping_mul(size_of::<i16>())),
                         );
-                        let cast = IterableForEachClosureBuiltinImplMathSumPreciseClosure_2 {
-                            _empty: 0,
-                            _of: std::marker::PhantomData,
-                        };
-                        if !BuiltinImplMathSumPreciseClosure_2::call(
-                            &raw const int_visitor,
-                            IterableForEachClosureBuiltinImplMathSumPreciseClosure_2::call::<i16>(&raw const cast, val),
-                        ) {
+                        let cast = IterableForEachClosure::<false> { _empty: 0 };
+                        if !int_visitor(IterableForEachClosure::<false>::call::<i16>(&raw const cast, val)) {
                             close_fresh_array_iterator(
                                 isolate,
                                 DirectHandle::<JSReceiver>::from_direct_handle_js_typed_array(typed_array),
@@ -720,14 +680,8 @@ pub unsafe fn iterable_for_each_no_allow_js_execution(
                             (JSTypedArray::data_ptr(typed_array.arrow().arrow().arrow()) as usize)
                                 .wrapping_add(i.wrapping_mul(size_of::<u32>())),
                         );
-                        let cast = IterableForEachClosureBuiltinImplMathSumPreciseClosure_3 {
-                            _empty: 0,
-                            _of: std::marker::PhantomData,
-                        };
-                        if !BuiltinImplMathSumPreciseClosure::call(
-                            &raw const double_visitor,
-                            IterableForEachClosureBuiltinImplMathSumPreciseClosure_3::call::<u32>(&raw const cast, val),
-                        ) {
+                        let cast = IterableForEachClosure_2::<false> { _empty: 0 };
+                        if !double_visitor(IterableForEachClosure_2::<false>::call::<u32>(&raw const cast, val)) {
                             close_fresh_array_iterator(
                                 isolate,
                                 DirectHandle::<JSReceiver>::from_direct_handle_js_typed_array(typed_array),
@@ -762,14 +716,8 @@ pub unsafe fn iterable_for_each_no_allow_js_execution(
                             (JSTypedArray::data_ptr(typed_array.arrow().arrow().arrow()) as usize)
                                 .wrapping_add(i.wrapping_mul(size_of::<i32>())),
                         );
-                        let cast = IterableForEachClosureBuiltinImplMathSumPreciseClosure_2 {
-                            _empty: 0,
-                            _of: std::marker::PhantomData,
-                        };
-                        if !BuiltinImplMathSumPreciseClosure_2::call(
-                            &raw const int_visitor,
-                            IterableForEachClosureBuiltinImplMathSumPreciseClosure_2::call_i32(&raw const cast, val),
-                        ) {
+                        let cast = IterableForEachClosure::<false> { _empty: 0 };
+                        if !int_visitor(IterableForEachClosure::<false>::call_i32(&raw const cast, val)) {
                             close_fresh_array_iterator(
                                 isolate,
                                 DirectHandle::<JSReceiver>::from_direct_handle_js_typed_array(typed_array),
@@ -806,14 +754,8 @@ pub unsafe fn iterable_for_each_no_allow_js_execution(
                             (JSTypedArray::data_ptr(typed_array.arrow().arrow().arrow()) as usize)
                                 .wrapping_add(i * size_of::<u8>()),
                         );
-                        let cast = IterableForEachClosureBuiltinImplMathSumPreciseClosure_2 {
-                            _empty: 0,
-                            _of: std::marker::PhantomData,
-                        };
-                        if !BuiltinImplMathSumPreciseClosure_2::call(
-                            &raw const int_visitor,
-                            IterableForEachClosureBuiltinImplMathSumPreciseClosure_2::call::<u8>(&raw const cast, val),
-                        ) {
+                        let cast = IterableForEachClosure::<false> { _empty: 0 };
+                        if !int_visitor(IterableForEachClosure::<false>::call::<u8>(&raw const cast, val)) {
                             close_fresh_array_iterator(
                                 isolate,
                                 DirectHandle::<JSReceiver>::from_direct_handle_js_typed_array(typed_array),
@@ -848,14 +790,8 @@ pub unsafe fn iterable_for_each_no_allow_js_execution(
                             (JSTypedArray::data_ptr(typed_array.arrow().arrow().arrow()) as usize)
                                 .wrapping_add(i.wrapping_mul(size_of::<f32>())),
                         );
-                        let cast = IterableForEachClosureBuiltinImplMathSumPreciseClosure_3 {
-                            _empty: 0,
-                            _of: std::marker::PhantomData,
-                        };
-                        if !BuiltinImplMathSumPreciseClosure::call(
-                            &raw const double_visitor,
-                            IterableForEachClosureBuiltinImplMathSumPreciseClosure_3::call::<f32>(&raw const cast, val),
-                        ) {
+                        let cast = IterableForEachClosure_2::<false> { _empty: 0 };
+                        if !double_visitor(IterableForEachClosure_2::<false>::call::<f32>(&raw const cast, val)) {
                             close_fresh_array_iterator(
                                 isolate,
                                 DirectHandle::<JSReceiver>::from_direct_handle_js_typed_array(typed_array),
@@ -890,14 +826,8 @@ pub unsafe fn iterable_for_each_no_allow_js_execution(
                             (JSTypedArray::data_ptr(typed_array.arrow().arrow().arrow()) as usize)
                                 .wrapping_add(i.wrapping_mul(size_of::<f64>())),
                         );
-                        let cast = IterableForEachClosureBuiltinImplMathSumPreciseClosure_3 {
-                            _empty: 0,
-                            _of: std::marker::PhantomData,
-                        };
-                        if !BuiltinImplMathSumPreciseClosure::call(
-                            &raw const double_visitor,
-                            IterableForEachClosureBuiltinImplMathSumPreciseClosure_3::call::<f64>(&raw const cast, val),
-                        ) {
+                        let cast = IterableForEachClosure_2::<false> { _empty: 0 };
+                        if !double_visitor(IterableForEachClosure_2::<false>::call::<f64>(&raw const cast, val)) {
                             close_fresh_array_iterator(
                                 isolate,
                                 DirectHandle::<JSReceiver>::from_direct_handle_js_typed_array(typed_array),
@@ -932,10 +862,7 @@ pub unsafe fn iterable_for_each_no_allow_js_execution(
                             (JSTypedArray::data_ptr(typed_array.arrow().arrow().arrow()) as usize)
                                 .wrapping_add(i.wrapping_mul(size_of::<u16>())),
                         );
-                        if !BuiltinImplMathSumPreciseClosure::call(
-                            &raw const double_visitor,
-                            fp16_ieee_to_fp32_value(val) as f64,
-                        ) {
+                        if !double_visitor(fp16_ieee_to_fp32_value(val) as f64) {
                             close_fresh_array_iterator(
                                 isolate,
                                 DirectHandle::<JSReceiver>::from_direct_handle_js_typed_array(typed_array),
@@ -1064,8 +991,11 @@ pub unsafe fn iterable_for_each_no_allow_js_execution(
                             isolate,
                         );
                         {
-                            rt::scoped!(optional_2<DisallowJavascriptExecution, OptionalMoveBaseDisallowJavascriptExecution>, no_js = optional_2::<DisallowJavascriptExecution, OptionalMoveBaseDisallowJavascriptExecution>::new());
-                            optional_2::<DisallowJavascriptExecution, OptionalMoveBaseDisallowJavascriptExecution>::emplace_0_3(&raw mut no_js);
+                            rt::scoped!(
+                                OptionalDisallowJavascriptExecution,
+                                no_js = OptionalDisallowJavascriptExecution::new()
+                            );
+                            OptionalDisallowJavascriptExecution::emplace_0_3(&raw mut no_js);
                             while current_index < len {
                                 // Synchronize the iterator from our state.
                                 if matches!(kind, ElementsKind::PACKED_SMI_ELEMENTS) {
@@ -1080,10 +1010,7 @@ pub unsafe fn iterable_for_each_no_allow_js_execution(
                                             as *const TaggedArrayBase<FixedArray, Object>,
                                         current_index,
                                     );
-                                    if !BuiltinImplMathSumPreciseClosure_2::call(
-                                        &raw const int_visitor,
-                                        Smi::to_int(obj),
-                                    ) {
+                                    if !int_visitor(Smi::to_int(obj)) {
                                         break;
                                     }
                                 } else if matches!(kind, ElementsKind::HOLEY_SMI_ELEMENTS) {
@@ -1099,19 +1026,13 @@ pub unsafe fn iterable_for_each_no_allow_js_execution(
                                         current_index,
                                     );
                                     if is_the_hole_object(obj) {
-                                        if !BuiltinImplMathSumPreciseClosure_3::call(
-                                            &raw const generic_visitor,
-                                            DirectHandle::<Object>::from_handle(Isolate::root_handle(
-                                                isolate,
-                                                RootIndex::UndefinedValue,
-                                            )),
-                                        ) {
+                                        if !generic_visitor(DirectHandle::<Object>::from_handle(Isolate::root_handle(
+                                            isolate,
+                                            RootIndex::UndefinedValue,
+                                        ))) {
                                             break;
                                         }
-                                    } else if !BuiltinImplMathSumPreciseClosure_2::call(
-                                        &raw const int_visitor,
-                                        Smi::to_int(obj),
-                                    ) {
+                                    } else if !int_visitor(Smi::to_int(obj)) {
                                         break;
                                     }
                                 } else if matches!(kind, ElementsKind::PACKED_DOUBLE_ELEMENTS) {
@@ -1121,13 +1042,10 @@ pub unsafe fn iterable_for_each_no_allow_js_execution(
                                         FixedDoubleArray,
                                         FixedArrayBase,
                                     >(elements);
-                                    if !BuiltinImplMathSumPreciseClosure::call(
-                                        &raw const double_visitor,
-                                        FixedDoubleArray::get_scalar(
-                                            double_elements.arrow().arrow().arrow(),
-                                            current_index,
-                                        ),
-                                    ) {
+                                    if !double_visitor(FixedDoubleArray::get_scalar(
+                                        double_elements.arrow().arrow().arrow(),
+                                        current_index,
+                                    )) {
                                         break;
                                     }
                                 } else if matches!(kind, ElementsKind::HOLEY_DOUBLE_ELEMENTS) {
@@ -1145,22 +1063,16 @@ pub unsafe fn iterable_for_each_no_allow_js_execution(
                                         double_elements.arrow().arrow().arrow(),
                                         current_index,
                                     ) {
-                                        if !BuiltinImplMathSumPreciseClosure_3::call(
-                                            &raw const generic_visitor,
-                                            DirectHandle::<Object>::from_handle(Isolate::root_handle(
-                                                isolate,
-                                                RootIndex::UndefinedValue,
-                                            )),
-                                        ) {
+                                        if !generic_visitor(DirectHandle::<Object>::from_handle(Isolate::root_handle(
+                                            isolate,
+                                            RootIndex::UndefinedValue,
+                                        ))) {
                                             break;
                                         }
-                                    } else if !BuiltinImplMathSumPreciseClosure::call(
-                                        &raw const double_visitor,
-                                        FixedDoubleArray::get_scalar(
-                                            double_elements.arrow().arrow().arrow(),
-                                            current_index,
-                                        ),
-                                    ) {
+                                    } else if !double_visitor(FixedDoubleArray::get_scalar(
+                                        double_elements.arrow().arrow().arrow(),
+                                        current_index,
+                                    )) {
                                         break;
                                     }
                                 } else {
@@ -1176,21 +1088,15 @@ pub unsafe fn iterable_for_each_no_allow_js_execution(
                                         current_index,
                                     );
                                     if is_the_hole_object(obj) {
-                                        if !BuiltinImplMathSumPreciseClosure_3::call(
-                                            &raw const generic_visitor,
-                                            DirectHandle::<Object>::from_handle(Isolate::root_handle(
-                                                isolate,
-                                                RootIndex::UndefinedValue,
-                                            )),
-                                        ) {
+                                        if !generic_visitor(DirectHandle::<Object>::from_handle(Isolate::root_handle(
+                                            isolate,
+                                            RootIndex::UndefinedValue,
+                                        ))) {
                                             break;
                                         }
                                     } else {
                                         DirectHandle::<Object>::set_value::<TaggedObject>(&raw mut obj_handle, obj);
-                                        if !IterableForEachClosureBuiltinImplMathSumPreciseClosure::call(
-                                            &raw const dispatch,
-                                            obj_handle,
-                                        ) {
+                                        if !dispatch(obj_handle) {
                                             break;
                                         }
                                     }
@@ -1209,7 +1115,7 @@ pub unsafe fn iterable_for_each_no_allow_js_execution(
                                 );
                                 JSArrayIterator::set_next_index(
                                     array_iterator.arrow().arrow().arrow(),
-                                    num.deref_3(),
+                                    num.deref_2(),
                                     WriteBarrierMode::UPDATE_WRITE_BARRIER,
                                 );
                                 iterator_close(isolate, iterator);
@@ -1226,7 +1132,7 @@ pub unsafe fn iterable_for_each_no_allow_js_execution(
                             );
                             JSArrayIterator::set_next_index(
                                 array_iterator.arrow().arrow().arrow(),
-                                num.deref_3(),
+                                num.deref_2(),
                                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
                             );
                             return MaybeDirectHandle::from_handle::<Object>(Isolate::root_handle(
@@ -1284,10 +1190,7 @@ pub unsafe fn iterable_for_each_no_allow_js_execution(
                         );
                         if !is_hash_table_hole_object(key) {
                             DirectHandle::<Object>::set_value::<TaggedObject>(&raw mut key_handle, key);
-                            if !IterableForEachClosureBuiltinImplMathSumPreciseClosure::call(
-                                &raw const dispatch,
-                                key_handle,
-                            ) {
+                            if !dispatch(key_handle) {
                                 break;
                             }
                         }
@@ -1322,7 +1225,7 @@ pub unsafe fn iterable_for_each_no_allow_js_execution(
         &raw mut next_method,
         Object::get_property_isolate(
             isolate,
-            DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_receiver(iterator),
+            DirectHandle::<JSAny>::from_direct_handle_js_receiver(iterator),
             DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::next_string::<Isolate>(
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>
             ))
@@ -1369,7 +1272,7 @@ pub unsafe fn iterable_for_each_no_allow_js_execution(
                 &raw mut value_handle,
                 Object::get_property_isolate(
                     isolate,
-                    DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_receiver(result_obj),
+                    DirectHandle::<JSAny>::from_direct_handle_js_receiver(result_obj),
                     DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::value_string(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>
                     ))
@@ -1398,7 +1301,7 @@ pub unsafe fn iterable_for_each_no_allow_js_execution(
                 return MaybeDirectHandle::new();
             }
         }
-        if !IterableForEachClosureBuiltinImplMathSumPreciseClosure::call(&raw const dispatch, next_value_handle) {
+        if !dispatch(next_value_handle) {
             // 7.4.13 IfAbruptCloseIterator (value, iteratorRecord)
             // The dispatch failed (visitor threw). We must close the iterator.
             iterator_close(isolate, iterator);
@@ -1414,16 +1317,25 @@ pub unsafe fn iterable_for_each_no_allow_js_execution(
 pub unsafe fn iterable_for_each_allow_js_execution(
     isolate: *mut Isolate,
     items: DirectHandle<Object>,
-    int_visitor: RuntimeIterableForEachImplClosure_3,
-    mut double_visitor: RuntimeIterableForEachImplClosure,
-    mut generic_visitor: RuntimeIterableForEachImplClosure_2,
+    int_visitor: impl Fn(i32) -> bool + Copy,
+    double_visitor: impl Fn(f64) -> bool + Copy,
+    generic_visitor: impl Fn(DirectHandle<Object>) -> bool + Copy,
     max_count_out: *mut usize,
     mut max_count: optional<usize>,
 ) -> MaybeDirectHandle<Object> {
-    let dispatch = IterableForEachClosureRuntimeIterableForEachImplClosure {
-        double_visitor: &raw mut double_visitor,
-        generic_visitor: &raw mut generic_visitor,
-        _of: std::marker::PhantomData,
+    let dispatch = move |obj: DirectHandle<Object>| {
+        if is_smi_object(obj.deref_object()) {
+            double_visitor(Smi::to_int(obj.deref_object()) as f64)
+        } else if is_heap_number(obj.deref_object()) {
+            double_visitor(Object::number_value_heap_number(casting::cast::<
+                TaggedObject,
+                Tagged<HeapNumber>,
+                HeapNumber,
+                Object,
+            >(obj.deref_object())))
+        } else {
+            generic_visitor(obj)
+        }
     };
     // TODO(olivf): Support a smaller limit. Needs additional counting in the case
     // of holey arrays and deleted set elements.
@@ -1517,14 +1429,8 @@ pub unsafe fn iterable_for_each_allow_js_execution(
                             (JSTypedArray::data_ptr(typed_array.arrow().arrow().arrow()) as usize)
                                 .wrapping_add(i * size_of::<u8>()),
                         );
-                        let cast = IterableForEachClosureRuntimeIterableForEachImplClosure_2 {
-                            _empty: 0,
-                            _of: std::marker::PhantomData,
-                        };
-                        if !RuntimeIterableForEachImplClosure_3::call(
-                            &raw const int_visitor,
-                            IterableForEachClosureRuntimeIterableForEachImplClosure_2::call::<u8>(&raw const cast, val),
-                        ) {
+                        let cast = IterableForEachClosure::<true> { _empty: 0 };
+                        if !int_visitor(IterableForEachClosure::<true>::call::<u8>(&raw const cast, val)) {
                             close_fresh_array_iterator(
                                 isolate,
                                 DirectHandle::<JSReceiver>::from_direct_handle_js_typed_array(typed_array),
@@ -1585,14 +1491,8 @@ pub unsafe fn iterable_for_each_allow_js_execution(
                             (JSTypedArray::data_ptr(typed_array.arrow().arrow().arrow()) as usize)
                                 .wrapping_add(i * size_of::<i8>()),
                         );
-                        let cast = IterableForEachClosureRuntimeIterableForEachImplClosure_2 {
-                            _empty: 0,
-                            _of: std::marker::PhantomData,
-                        };
-                        if !RuntimeIterableForEachImplClosure_3::call(
-                            &raw const int_visitor,
-                            IterableForEachClosureRuntimeIterableForEachImplClosure_2::call::<i8>(&raw const cast, val),
-                        ) {
+                        let cast = IterableForEachClosure::<true> { _empty: 0 };
+                        if !int_visitor(IterableForEachClosure::<true>::call::<i8>(&raw const cast, val)) {
                             close_fresh_array_iterator(
                                 isolate,
                                 DirectHandle::<JSReceiver>::from_direct_handle_js_typed_array(typed_array),
@@ -1653,17 +1553,8 @@ pub unsafe fn iterable_for_each_allow_js_execution(
                             (JSTypedArray::data_ptr(typed_array.arrow().arrow().arrow()) as usize)
                                 .wrapping_add(i.wrapping_mul(size_of::<u16>())),
                         );
-                        let cast = IterableForEachClosureRuntimeIterableForEachImplClosure_2 {
-                            _empty: 0,
-                            _of: std::marker::PhantomData,
-                        };
-                        if !RuntimeIterableForEachImplClosure_3::call(
-                            &raw const int_visitor,
-                            IterableForEachClosureRuntimeIterableForEachImplClosure_2::call::<u16>(
-                                &raw const cast,
-                                val,
-                            ),
-                        ) {
+                        let cast = IterableForEachClosure::<true> { _empty: 0 };
+                        if !int_visitor(IterableForEachClosure::<true>::call::<u16>(&raw const cast, val)) {
                             close_fresh_array_iterator(
                                 isolate,
                                 DirectHandle::<JSReceiver>::from_direct_handle_js_typed_array(typed_array),
@@ -1724,17 +1615,8 @@ pub unsafe fn iterable_for_each_allow_js_execution(
                             (JSTypedArray::data_ptr(typed_array.arrow().arrow().arrow()) as usize)
                                 .wrapping_add(i.wrapping_mul(size_of::<i16>())),
                         );
-                        let cast = IterableForEachClosureRuntimeIterableForEachImplClosure_2 {
-                            _empty: 0,
-                            _of: std::marker::PhantomData,
-                        };
-                        if !RuntimeIterableForEachImplClosure_3::call(
-                            &raw const int_visitor,
-                            IterableForEachClosureRuntimeIterableForEachImplClosure_2::call::<i16>(
-                                &raw const cast,
-                                val,
-                            ),
-                        ) {
+                        let cast = IterableForEachClosure::<true> { _empty: 0 };
+                        if !int_visitor(IterableForEachClosure::<true>::call::<i16>(&raw const cast, val)) {
                             close_fresh_array_iterator(
                                 isolate,
                                 DirectHandle::<JSReceiver>::from_direct_handle_js_typed_array(typed_array),
@@ -1795,17 +1677,8 @@ pub unsafe fn iterable_for_each_allow_js_execution(
                             (JSTypedArray::data_ptr(typed_array.arrow().arrow().arrow()) as usize)
                                 .wrapping_add(i.wrapping_mul(size_of::<u32>())),
                         );
-                        let cast = IterableForEachClosureRuntimeIterableForEachImplClosure_3 {
-                            _empty: 0,
-                            _of: std::marker::PhantomData,
-                        };
-                        if !RuntimeIterableForEachImplClosure::call(
-                            &raw const double_visitor,
-                            IterableForEachClosureRuntimeIterableForEachImplClosure_3::call::<u32>(
-                                &raw const cast,
-                                val,
-                            ),
-                        ) {
+                        let cast = IterableForEachClosure_2::<true> { _empty: 0 };
+                        if !double_visitor(IterableForEachClosure_2::<true>::call::<u32>(&raw const cast, val)) {
                             close_fresh_array_iterator(
                                 isolate,
                                 DirectHandle::<JSReceiver>::from_direct_handle_js_typed_array(typed_array),
@@ -1866,14 +1739,8 @@ pub unsafe fn iterable_for_each_allow_js_execution(
                             (JSTypedArray::data_ptr(typed_array.arrow().arrow().arrow()) as usize)
                                 .wrapping_add(i.wrapping_mul(size_of::<i32>())),
                         );
-                        let cast = IterableForEachClosureRuntimeIterableForEachImplClosure_2 {
-                            _empty: 0,
-                            _of: std::marker::PhantomData,
-                        };
-                        if !RuntimeIterableForEachImplClosure_3::call(
-                            &raw const int_visitor,
-                            IterableForEachClosureRuntimeIterableForEachImplClosure_2::call_i32(&raw const cast, val),
-                        ) {
+                        let cast = IterableForEachClosure::<true> { _empty: 0 };
+                        if !int_visitor(IterableForEachClosure::<true>::call_i32(&raw const cast, val)) {
                             close_fresh_array_iterator(
                                 isolate,
                                 DirectHandle::<JSReceiver>::from_direct_handle_js_typed_array(typed_array),
@@ -1936,14 +1803,8 @@ pub unsafe fn iterable_for_each_allow_js_execution(
                             (JSTypedArray::data_ptr(typed_array.arrow().arrow().arrow()) as usize)
                                 .wrapping_add(i * size_of::<u8>()),
                         );
-                        let cast = IterableForEachClosureRuntimeIterableForEachImplClosure_2 {
-                            _empty: 0,
-                            _of: std::marker::PhantomData,
-                        };
-                        if !RuntimeIterableForEachImplClosure_3::call(
-                            &raw const int_visitor,
-                            IterableForEachClosureRuntimeIterableForEachImplClosure_2::call::<u8>(&raw const cast, val),
-                        ) {
+                        let cast = IterableForEachClosure::<true> { _empty: 0 };
+                        if !int_visitor(IterableForEachClosure::<true>::call::<u8>(&raw const cast, val)) {
                             close_fresh_array_iterator(
                                 isolate,
                                 DirectHandle::<JSReceiver>::from_direct_handle_js_typed_array(typed_array),
@@ -2004,17 +1865,8 @@ pub unsafe fn iterable_for_each_allow_js_execution(
                             (JSTypedArray::data_ptr(typed_array.arrow().arrow().arrow()) as usize)
                                 .wrapping_add(i.wrapping_mul(size_of::<f32>())),
                         );
-                        let cast = IterableForEachClosureRuntimeIterableForEachImplClosure_3 {
-                            _empty: 0,
-                            _of: std::marker::PhantomData,
-                        };
-                        if !RuntimeIterableForEachImplClosure::call(
-                            &raw const double_visitor,
-                            IterableForEachClosureRuntimeIterableForEachImplClosure_3::call::<f32>(
-                                &raw const cast,
-                                val,
-                            ),
-                        ) {
+                        let cast = IterableForEachClosure_2::<true> { _empty: 0 };
+                        if !double_visitor(IterableForEachClosure_2::<true>::call::<f32>(&raw const cast, val)) {
                             close_fresh_array_iterator(
                                 isolate,
                                 DirectHandle::<JSReceiver>::from_direct_handle_js_typed_array(typed_array),
@@ -2075,17 +1927,8 @@ pub unsafe fn iterable_for_each_allow_js_execution(
                             (JSTypedArray::data_ptr(typed_array.arrow().arrow().arrow()) as usize)
                                 .wrapping_add(i.wrapping_mul(size_of::<f64>())),
                         );
-                        let cast = IterableForEachClosureRuntimeIterableForEachImplClosure_3 {
-                            _empty: 0,
-                            _of: std::marker::PhantomData,
-                        };
-                        if !RuntimeIterableForEachImplClosure::call(
-                            &raw const double_visitor,
-                            IterableForEachClosureRuntimeIterableForEachImplClosure_3::call::<f64>(
-                                &raw const cast,
-                                val,
-                            ),
-                        ) {
+                        let cast = IterableForEachClosure_2::<true> { _empty: 0 };
+                        if !double_visitor(IterableForEachClosure_2::<true>::call::<f64>(&raw const cast, val)) {
                             close_fresh_array_iterator(
                                 isolate,
                                 DirectHandle::<JSReceiver>::from_direct_handle_js_typed_array(typed_array),
@@ -2146,10 +1989,7 @@ pub unsafe fn iterable_for_each_allow_js_execution(
                             (JSTypedArray::data_ptr(typed_array.arrow().arrow().arrow()) as usize)
                                 .wrapping_add(i.wrapping_mul(size_of::<u16>())),
                         );
-                        if !RuntimeIterableForEachImplClosure::call(
-                            &raw const double_visitor,
-                            fp16_ieee_to_fp32_value(val) as f64,
-                        ) {
+                        if !double_visitor(fp16_ieee_to_fp32_value(val) as f64) {
                             close_fresh_array_iterator(
                                 isolate,
                                 DirectHandle::<JSReceiver>::from_direct_handle_js_typed_array(typed_array),
@@ -2304,7 +2144,10 @@ pub unsafe fn iterable_for_each_allow_js_execution(
                             isolate,
                         );
                         {
-                            rt::scoped!(optional_2<DisallowJavascriptExecution, OptionalMoveBaseDisallowJavascriptExecution>, no_js = optional_2::<DisallowJavascriptExecution, OptionalMoveBaseDisallowJavascriptExecution>::new());
+                            rt::scoped!(
+                                OptionalDisallowJavascriptExecution,
+                                no_js = OptionalDisallowJavascriptExecution::new()
+                            );
                             while current_index < len {
                                 // Synchronize the iterator from our state.
                                 let next_index = current_index.wrapping_add(1);
@@ -2316,7 +2159,7 @@ pub unsafe fn iterable_for_each_allow_js_execution(
                                 );
                                 JSArrayIterator::set_next_index(
                                     array_iterator.arrow().arrow().arrow(),
-                                    num.deref_3(),
+                                    num.deref_2(),
                                     WriteBarrierMode::UPDATE_WRITE_BARRIER,
                                 );
                                 if matches!(kind, ElementsKind::PACKED_SMI_ELEMENTS) {
@@ -2331,10 +2174,7 @@ pub unsafe fn iterable_for_each_allow_js_execution(
                                             as *const TaggedArrayBase<FixedArray, Object>,
                                         current_index,
                                     );
-                                    if !RuntimeIterableForEachImplClosure_3::call(
-                                        &raw const int_visitor,
-                                        Smi::to_int(obj),
-                                    ) {
+                                    if !int_visitor(Smi::to_int(obj)) {
                                         break;
                                     }
                                 } else if matches!(kind, ElementsKind::HOLEY_SMI_ELEMENTS) {
@@ -2350,19 +2190,13 @@ pub unsafe fn iterable_for_each_allow_js_execution(
                                         current_index,
                                     );
                                     if is_the_hole_object(obj) {
-                                        if !RuntimeIterableForEachImplClosure_2::call(
-                                            &raw const generic_visitor,
-                                            DirectHandle::<Object>::from_handle(Isolate::root_handle(
-                                                isolate,
-                                                RootIndex::UndefinedValue,
-                                            )),
-                                        ) {
+                                        if !generic_visitor(DirectHandle::<Object>::from_handle(Isolate::root_handle(
+                                            isolate,
+                                            RootIndex::UndefinedValue,
+                                        ))) {
                                             break;
                                         }
-                                    } else if !RuntimeIterableForEachImplClosure_3::call(
-                                        &raw const int_visitor,
-                                        Smi::to_int(obj),
-                                    ) {
+                                    } else if !int_visitor(Smi::to_int(obj)) {
                                         break;
                                     }
                                 } else if matches!(kind, ElementsKind::PACKED_DOUBLE_ELEMENTS) {
@@ -2372,13 +2206,10 @@ pub unsafe fn iterable_for_each_allow_js_execution(
                                         FixedDoubleArray,
                                         FixedArrayBase,
                                     >(elements);
-                                    if !RuntimeIterableForEachImplClosure::call(
-                                        &raw const double_visitor,
-                                        FixedDoubleArray::get_scalar(
-                                            double_elements.arrow().arrow().arrow(),
-                                            current_index,
-                                        ),
-                                    ) {
+                                    if !double_visitor(FixedDoubleArray::get_scalar(
+                                        double_elements.arrow().arrow().arrow(),
+                                        current_index,
+                                    )) {
                                         break;
                                     }
                                 } else if matches!(kind, ElementsKind::HOLEY_DOUBLE_ELEMENTS) {
@@ -2396,22 +2227,16 @@ pub unsafe fn iterable_for_each_allow_js_execution(
                                         double_elements.arrow().arrow().arrow(),
                                         current_index,
                                     ) {
-                                        if !RuntimeIterableForEachImplClosure_2::call(
-                                            &raw const generic_visitor,
-                                            DirectHandle::<Object>::from_handle(Isolate::root_handle(
-                                                isolate,
-                                                RootIndex::UndefinedValue,
-                                            )),
-                                        ) {
+                                        if !generic_visitor(DirectHandle::<Object>::from_handle(Isolate::root_handle(
+                                            isolate,
+                                            RootIndex::UndefinedValue,
+                                        ))) {
                                             break;
                                         }
-                                    } else if !RuntimeIterableForEachImplClosure::call(
-                                        &raw const double_visitor,
-                                        FixedDoubleArray::get_scalar(
-                                            double_elements.arrow().arrow().arrow(),
-                                            current_index,
-                                        ),
-                                    ) {
+                                    } else if !double_visitor(FixedDoubleArray::get_scalar(
+                                        double_elements.arrow().arrow().arrow(),
+                                        current_index,
+                                    )) {
                                         break;
                                     }
                                 } else {
@@ -2427,21 +2252,15 @@ pub unsafe fn iterable_for_each_allow_js_execution(
                                         current_index,
                                     );
                                     if is_the_hole_object(obj) {
-                                        if !RuntimeIterableForEachImplClosure_2::call(
-                                            &raw const generic_visitor,
-                                            DirectHandle::<Object>::from_handle(Isolate::root_handle(
-                                                isolate,
-                                                RootIndex::UndefinedValue,
-                                            )),
-                                        ) {
+                                        if !generic_visitor(DirectHandle::<Object>::from_handle(Isolate::root_handle(
+                                            isolate,
+                                            RootIndex::UndefinedValue,
+                                        ))) {
                                             break;
                                         }
                                     } else {
                                         DirectHandle::<Object>::set_value::<TaggedObject>(&raw mut obj_handle, obj);
-                                        if !IterableForEachClosureRuntimeIterableForEachImplClosure::call(
-                                            &raw const dispatch,
-                                            obj_handle,
-                                        ) {
+                                        if !dispatch(obj_handle) {
                                             break;
                                         }
                                     }
@@ -2508,7 +2327,7 @@ pub unsafe fn iterable_for_each_allow_js_execution(
                             );
                             JSArrayIterator::set_next_index(
                                 array_iterator.arrow().arrow().arrow(),
-                                num.deref_3(),
+                                num.deref_2(),
                                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
                             );
                             return MaybeDirectHandle::from_handle::<Object>(Isolate::root_handle(
@@ -2527,7 +2346,7 @@ pub unsafe fn iterable_for_each_allow_js_execution(
         &raw mut next_method,
         Object::get_property_isolate(
             isolate,
-            DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_receiver(iterator),
+            DirectHandle::<JSAny>::from_direct_handle_js_receiver(iterator),
             DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::next_string::<Isolate>(
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>
             ))
@@ -2574,7 +2393,7 @@ pub unsafe fn iterable_for_each_allow_js_execution(
                 &raw mut value_handle,
                 Object::get_property_isolate(
                     isolate,
-                    DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_receiver(result_obj),
+                    DirectHandle::<JSAny>::from_direct_handle_js_receiver(result_obj),
                     DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::value_string(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>
                     ))
@@ -2603,7 +2422,7 @@ pub unsafe fn iterable_for_each_allow_js_execution(
                 return MaybeDirectHandle::new();
             }
         }
-        if !IterableForEachClosureRuntimeIterableForEachImplClosure::call(&raw const dispatch, next_value_handle) {
+        if !dispatch(next_value_handle) {
             // 7.4.13 IfAbruptCloseIterator (value, iteratorRecord)
             // The dispatch failed (visitor threw). We must close the iterator.
             iterator_close(isolate, iterator);
@@ -2618,65 +2437,27 @@ pub unsafe fn iterable_for_each_allow_js_execution(
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct IterableForEachClosure_3<const ALLOW_JS_EXECUTION: bool, IntVisitor, DoubleVisitor, GenericVisitor> {
-    pub double_visitor: *mut DoubleVisitor,
-    pub generic_visitor: *mut GenericVisitor,
-    pub _of: std::marker::PhantomData<IntVisitor>,
-}
-
-impl<const ALLOW_JS_EXECUTION: bool, IntVisitor: Copy, DoubleVisitor: Copy, GenericVisitor: Copy>
-    IterableForEachClosure_3<ALLOW_JS_EXECUTION, IntVisitor, DoubleVisitor, GenericVisitor>
-{
-    #[inline]
-    pub unsafe fn call(this: *const Self, obj: DirectHandle<Object>) -> bool
-    where
-        DoubleVisitor: Call,
-        GenericVisitor: Call_2,
-    {
-        if is_smi_object(obj.deref_object()) {
-            <DoubleVisitor as Call>::call((*this).double_visitor, Smi::to_int(obj.deref_object()) as f64)
-        } else if is_heap_number(obj.deref_object()) {
-            <DoubleVisitor as Call>::call(
-                (*this).double_visitor,
-                Object::number_value_heap_number(cast::<TaggedObject, Tagged<HeapNumber>, HeapNumber, Object>(
-                    obj.deref_object(),
-                )),
-            )
-        } else {
-            <GenericVisitor as Call_2>::call((*this).generic_visitor, obj)
-        }
-    }
+pub struct IterableForEachClosure<const ALLOW_JS_EXECUTION: bool> {
+    pub _empty: u8,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct IterableForEachClosure<const ALLOW_JS_EXECUTION: bool, IntVisitor, DoubleVisitor, GenericVisitor> {
+pub struct IterableForEachClosure_2<const ALLOW_JS_EXECUTION: bool> {
     pub _empty: u8,
-    pub _of: std::marker::PhantomData<(IntVisitor, DoubleVisitor, GenericVisitor)>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IterableForEachClosure_2<const ALLOW_JS_EXECUTION: bool, IntVisitor, DoubleVisitor, GenericVisitor> {
-    pub _empty: u8,
-    pub _of: std::marker::PhantomData<(IntVisitor, DoubleVisitor, GenericVisitor)>,
-}
-
-impl<const ALLOW_JS_EXECUTION: bool, IntVisitor: Copy, DoubleVisitor: Copy, GenericVisitor: Copy>
-    IterableForEachClosure_2<ALLOW_JS_EXECUTION, IntVisitor, DoubleVisitor, GenericVisitor>
-{
+impl<const ALLOW_JS_EXECUTION: bool> IterableForEachClosure_2<ALLOW_JS_EXECUTION> {
     #[inline]
     pub unsafe fn call<v_auto: Copy>(this: *const Self, v: v_auto) -> f64
     where
-        v_auto: StrictCast_2,
+        v_auto: StrictCastF64,
     {
-        <v_auto as StrictCast_2>::strict_cast(v)
+        <v_auto as StrictCastF64>::strict_cast(v)
     }
 }
 
-impl<const ALLOW_JS_EXECUTION: bool, IntVisitor: Copy, DoubleVisitor: Copy, GenericVisitor: Copy>
-    IterableForEachClosure<ALLOW_JS_EXECUTION, IntVisitor, DoubleVisitor, GenericVisitor>
-{
+impl<const ALLOW_JS_EXECUTION: bool> IterableForEachClosure<ALLOW_JS_EXECUTION> {
     #[inline]
     pub unsafe fn call_i32(this: *const Self, v: i32) -> i32 { v }
 
@@ -2689,44 +2470,10 @@ impl<const ALLOW_JS_EXECUTION: bool, IntVisitor: Copy, DoubleVisitor: Copy, Gene
     }
 }
 
-pub type IterableForEachClosureBuiltinImplMathSumPreciseClosure = IterableForEachClosure_3<
-    false,
-    BuiltinImplMathSumPreciseClosure_2,
-    BuiltinImplMathSumPreciseClosure,
-    BuiltinImplMathSumPreciseClosure_3,
->;
+pub trait StrictCastF64: Sized {
+    unsafe fn strict_cast(value: Self) -> f64;
+}
 
-pub type IterableForEachClosureRuntimeIterableForEachImplClosure = IterableForEachClosure_3<
-    true,
-    RuntimeIterableForEachImplClosure_3,
-    RuntimeIterableForEachImplClosure,
-    RuntimeIterableForEachImplClosure_2,
->;
-
-pub type IterableForEachClosureRuntimeIterableForEachImplClosure_2 = IterableForEachClosure<
-    true,
-    RuntimeIterableForEachImplClosure_3,
-    RuntimeIterableForEachImplClosure,
-    RuntimeIterableForEachImplClosure_2,
->;
-
-pub type IterableForEachClosureBuiltinImplMathSumPreciseClosure_2 = IterableForEachClosure<
-    false,
-    BuiltinImplMathSumPreciseClosure_2,
-    BuiltinImplMathSumPreciseClosure,
-    BuiltinImplMathSumPreciseClosure_3,
->;
-
-pub type IterableForEachClosureBuiltinImplMathSumPreciseClosure_3 = IterableForEachClosure_2<
-    false,
-    BuiltinImplMathSumPreciseClosure_2,
-    BuiltinImplMathSumPreciseClosure,
-    BuiltinImplMathSumPreciseClosure_3,
->;
-
-pub type IterableForEachClosureRuntimeIterableForEachImplClosure_3 = IterableForEachClosure_2<
-    true,
-    RuntimeIterableForEachImplClosure_3,
-    RuntimeIterableForEachImplClosure,
-    RuntimeIterableForEachImplClosure_2,
->;
+pub trait StrictCast: Sized {
+    unsafe fn strict_cast(value: Self) -> i32;
+}

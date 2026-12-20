@@ -7,18 +7,15 @@
 use crate::imports;
 use crate::imports::{
     assign, assign_move_unlocalized_number_formatter, construct_copy, construct_from_f64,
-    construct_move_localized_number_formatter, construct_with_language, destroy_28, for_locale, format_double,
-    format_formattable_range, get_base_name, get_keywords, locale, rounding_mode_mut_2, select,
+    construct_move_localized_number_formatter, construct_with_language, dispose_27, for_locale, format_double,
+    format_formattable_range, get_base_name, get_keywords, locale, rounding_mode_move_2, select,
     select_formatted_number_range, strcmp, to_skeleton,
 };
 use crate::include::v8_internal::ManagedTypeId;
-use crate::include::v8_maybe::{Maybe, just_move};
+use crate::include::v8_maybe::{Maybe, just};
 use crate::lib::algorithm::for_each_ptr___wrap_iter;
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::memory::{
-    UniquePtrICU4CPluralRulesBackend, UniquePtrPluralRules, UniquePtrPluralRulesInternal, UniquePtrStringEnumeration,
-    default_delete, eq_unique_ptr,
-};
+use crate::lib::memory::{Delete, allocator, default_delete, eq_unique_ptr, unique_ptr};
 use crate::lib::third_party::icu::source::common::unicode::locid::Locale;
 use crate::lib::third_party::icu::source::common::unicode::strenum::{StringEnumeration, StringEnumerationVtable};
 use crate::lib::third_party::icu::source::common::unicode::unistr::UnicodeString;
@@ -34,9 +31,9 @@ use crate::lib::third_party::icu::source::i18n::unicode::numberrangeformatter::{
 use crate::lib::third_party::icu::source::i18n::unicode::plurrule::PluralRules;
 use crate::lib::third_party::icu::source::i18n::unicode::unumberoptions::UNUM_ROUND_HALFUP;
 use crate::lib::third_party::icu::source::i18n::unicode::upluralrules::{UPLURAL_TYPE_CARDINAL, UPLURAL_TYPE_ORDINAL};
-use crate::lib::vector::VectorStrAllocator;
+use crate::lib::type_traits::CallWithArgs;
+use crate::lib::vector::vector;
 use crate::src::base::logging::check;
-use crate::src::builtins::builtins_array_gen::Call;
 use crate::src::common::globals::{AllocationHint, AllocationType, ShouldThrow};
 use crate::src::copies::lib::memory::make_unique_icu4_c_plural_rules_backend;
 use crate::src::execution::isolate::Isolate;
@@ -72,7 +69,10 @@ impl PluralRulesInternal {
     pub const TYPE_ID: ManagedTypeId = ManagedTypeId::PluralRulesInternal;
 
     #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: &raw const PLURAL_RULES_INTERNAL_VTABLE.0.0.slots as *const rt::Table } }
+    pub unsafe fn new() -> Self { Self { vptr: rt::table!(PLURAL_RULES_INTERNAL_VTABLE) } }
+
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const PluralRulesInternalVtable)).delete)(this) }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {}
@@ -104,11 +104,13 @@ pub static PLURAL_RULES_INTERNAL_VTABLE: rt::Const<(rt::VTable<PluralRulesIntern
         },
     },));
 
+rt::forward!(PluralRulesInternal as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
+
 pub unsafe fn create_icu_plural_rules(
     isolate: *mut Isolate,
     icu_locale: *const Locale,
     type_: JSPluralRulesType,
-    pl: *mut UniquePtrPluralRules,
+    pl: *mut unique_ptr<PluralRules, default_delete<PluralRules>>,
 ) -> bool {
     // Make formatter from options. Numbering system is added
     // to the locale as Unicode extension (if it was specified at all).
@@ -117,14 +119,11 @@ pub unsafe fn create_icu_plural_rules(
     if matches!(type_, JSPluralRulesType::ORDINAL) {
         icu_type = UPLURAL_TYPE_ORDINAL;
     }
-    rt::scoped!(
-        UniquePtrPluralRules,
-        plural_rules = UniquePtrPluralRules::with_p(for_locale(icu_locale, icu_type, &raw mut status))
-    );
+    rt::scoped!(unique_ptr<PluralRules, default_delete<PluralRules>>, plural_rules = unique_ptr::<PluralRules, default_delete<PluralRules>>::with_p(for_locale(icu_locale, icu_type, &raw mut status)));
     if u_failure(status) != 0 {
         return false;
     }
-    UniquePtrPluralRules::assign_move::<(), ()>(pl, &raw mut plural_rules);
+    unique_ptr::<PluralRules, default_delete<PluralRules>>::assign_move_plural_rules(pl, &raw mut plural_rules);
     true
 }
 
@@ -140,7 +139,7 @@ pub unsafe fn create_icu_number_formatter(
         rt::temp!(t, UnlocalizedNumberFormatter);
         *t.p() = rt::zeroed!(UnlocalizedNumberFormatter);
         UnlocalizedNumberFormatter::construct(t.p());
-        rounding_mode_mut_2(
+        rounding_mode_move_2(
             settings,
             t.live() as *mut NumberFormatterSettings<UnlocalizedNumberFormatter>,
             UNUM_ROUND_HALFUP,
@@ -186,7 +185,7 @@ pub unsafe fn create_data_property_for_options(
         DirectHandle::<JSReceiver>::from_direct_handle_js_object(options),
         DirectHandle::<Name>::from_direct_handle(key_str),
         value,
-        just_move::<ShouldThrow>(ShouldThrow::DontThrow),
+        just::<ShouldThrow>(ShouldThrow::DontThrow),
     );
 }
 
@@ -208,10 +207,10 @@ pub unsafe fn populate_resolved_options_from_skeleton(
 ) {
     let factory = Isolate::factory(isolate);
     let notation = Intl::notation_from_skeleton(skeleton);
-    check!(Maybe::<bool>::from_just_mut(&mut JSReceiver::create_data_property(isolate, DirectHandle::<JSReceiver>::from_direct_handle_js_object(options), DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::notation_string::<Isolate>(factory as *mut FactoryBase<Factory>)), DirectHandle::<Object>::from_direct_handle(Intl::notation_as_string(isolate, notation)), just_move::<ShouldThrow>(ShouldThrow::DontThrow))), c"JSReceiver::CreateDataProperty( isolate, options, factory->notation_string(), Intl::NotationAsString(isolate, notation), Just(kDontThrow)) .FromJust()");
+    check!(Maybe::<bool>::from_just_move(&mut JSReceiver::create_data_property(isolate, DirectHandle::<JSReceiver>::from_direct_handle_js_object(options), DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::notation_string::<Isolate>(factory as *mut FactoryBase<Factory>)), DirectHandle::<Object>::from_direct_handle(Intl::notation_as_string(isolate, notation)), just::<ShouldThrow>(ShouldThrow::DontThrow))), c"JSReceiver::CreateDataProperty( isolate, options, factory->notation_string(), Intl::NotationAsString(isolate, notation), Just(kDontThrow)) .FromJust()");
     if matches!(notation, IntlNotation::COMPACT) {
         // https://github.com/tc39/ecma402/issues/1031
-        check!(Maybe::<bool>::from_just_mut(&mut JSReceiver::create_data_property(isolate, DirectHandle::<JSReceiver>::from_direct_handle_js_object(options), DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::compact_display_string::<Isolate>(factory as *mut FactoryBase<Factory>)), DirectHandle::<Object>::from_direct_handle(Intl::compact_display_string(isolate, skeleton)), just_move::<ShouldThrow>(ShouldThrow::DontThrow))), c"JSReceiver::CreateDataProperty( isolate, options, factory->compactDisplay_string(), Intl::CompactDisplayString(isolate, skeleton), Just(kDontThrow)) .FromJust()");
+        check!(Maybe::<bool>::from_just_move(&mut JSReceiver::create_data_property(isolate, DirectHandle::<JSReceiver>::from_direct_handle_js_object(options), DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::compact_display_string::<Isolate>(factory as *mut FactoryBase<Factory>)), DirectHandle::<Object>::from_direct_handle(Intl::compact_display_string(isolate, skeleton)), just::<ShouldThrow>(ShouldThrow::DontThrow))), c"JSReceiver::CreateDataProperty( isolate, options, factory->compactDisplay_string(), Intl::CompactDisplayString(isolate, skeleton), Just(kDontThrow)) .FromJust()");
     }
     create_data_property_for_options_i32(
         isolate,
@@ -243,38 +242,46 @@ pub unsafe fn populate_resolved_options_from_skeleton(
         DirectHandle::<Object>::from_direct_handle_js_array(plural_categories_value),
         c"pluralCategories".as_ptr(),
     );
-    check!(Maybe::<bool>::from_just_mut(&mut JSReceiver::create_data_property(isolate, DirectHandle::<JSReceiver>::from_direct_handle_js_object(options), DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::rounding_increment_string::<Isolate>(factory as *mut FactoryBase<Factory>)), JSNumberFormat::rounding_increment(isolate, skeleton), just_move::<ShouldThrow>(ShouldThrow::DontThrow))), c"JSReceiver::CreateDataProperty( isolate, options, factory->roundingIncrement_string(), JSNumberFormat::RoundingIncrement(isolate, skeleton), Just(kDontThrow)) .FromJust()");
-    check!(Maybe::<bool>::from_just_mut(&mut JSReceiver::create_data_property(isolate, DirectHandle::<JSReceiver>::from_direct_handle_js_object(options), DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::rounding_mode_string::<Isolate>(factory as *mut FactoryBase<Factory>)), DirectHandle::<Object>::from_direct_handle(JSNumberFormat::rounding_mode_string(isolate, skeleton)), just_move::<ShouldThrow>(ShouldThrow::DontThrow))), c"JSReceiver::CreateDataProperty( isolate, options, factory->roundingMode_string(), JSNumberFormat::RoundingModeString(isolate, skeleton), Just(kDontThrow)) .FromJust()");
-    check!(Maybe::<bool>::from_just_mut(&mut JSReceiver::create_data_property(isolate, DirectHandle::<JSReceiver>::from_direct_handle_js_object(options), DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::rounding_priority_string::<Isolate>(factory as *mut FactoryBase<Factory>)), DirectHandle::<Object>::from_direct_handle(JSNumberFormat::rounding_priority_string(isolate, skeleton)), just_move::<ShouldThrow>(ShouldThrow::DontThrow))), c"JSReceiver::CreateDataProperty( isolate, options, factory->roundingPriority_string(), JSNumberFormat::RoundingPriorityString(isolate, skeleton), Just(kDontThrow)) .FromJust()");
-    check!(Maybe::<bool>::from_just_mut(&mut JSReceiver::create_data_property(isolate, DirectHandle::<JSReceiver>::from_direct_handle_js_object(options), DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::trailing_zero_display_string::<Isolate>(factory as *mut FactoryBase<Factory>)), DirectHandle::<Object>::from_direct_handle(JSNumberFormat::trailing_zero_display_string(isolate, skeleton)), just_move::<ShouldThrow>(ShouldThrow::DontThrow))), c"JSReceiver::CreateDataProperty( isolate, options, factory->trailingZeroDisplay_string(), JSNumberFormat::TrailingZeroDisplayString(isolate, skeleton), Just(kDontThrow)) .FromJust()");
+    check!(Maybe::<bool>::from_just_move(&mut JSReceiver::create_data_property(isolate, DirectHandle::<JSReceiver>::from_direct_handle_js_object(options), DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::rounding_increment_string::<Isolate>(factory as *mut FactoryBase<Factory>)), JSNumberFormat::rounding_increment(isolate, skeleton), just::<ShouldThrow>(ShouldThrow::DontThrow))), c"JSReceiver::CreateDataProperty( isolate, options, factory->roundingIncrement_string(), JSNumberFormat::RoundingIncrement(isolate, skeleton), Just(kDontThrow)) .FromJust()");
+    check!(Maybe::<bool>::from_just_move(&mut JSReceiver::create_data_property(isolate, DirectHandle::<JSReceiver>::from_direct_handle_js_object(options), DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::rounding_mode_string::<Isolate>(factory as *mut FactoryBase<Factory>)), DirectHandle::<Object>::from_direct_handle(JSNumberFormat::rounding_mode_string(isolate, skeleton)), just::<ShouldThrow>(ShouldThrow::DontThrow))), c"JSReceiver::CreateDataProperty( isolate, options, factory->roundingMode_string(), JSNumberFormat::RoundingModeString(isolate, skeleton), Just(kDontThrow)) .FromJust()");
+    check!(Maybe::<bool>::from_just_move(&mut JSReceiver::create_data_property(isolate, DirectHandle::<JSReceiver>::from_direct_handle_js_object(options), DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::rounding_priority_string::<Isolate>(factory as *mut FactoryBase<Factory>)), DirectHandle::<Object>::from_direct_handle(JSNumberFormat::rounding_priority_string(isolate, skeleton)), just::<ShouldThrow>(ShouldThrow::DontThrow))), c"JSReceiver::CreateDataProperty( isolate, options, factory->roundingPriority_string(), JSNumberFormat::RoundingPriorityString(isolate, skeleton), Just(kDontThrow)) .FromJust()");
+    check!(Maybe::<bool>::from_just_move(&mut JSReceiver::create_data_property(isolate, DirectHandle::<JSReceiver>::from_direct_handle_js_object(options), DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::trailing_zero_display_string::<Isolate>(factory as *mut FactoryBase<Factory>)), DirectHandle::<Object>::from_direct_handle(JSNumberFormat::trailing_zero_display_string(isolate, skeleton)), just::<ShouldThrow>(ShouldThrow::DontThrow))), c"JSReceiver::CreateDataProperty( isolate, options, factory->trailingZeroDisplay_string(), JSNumberFormat::TrailingZeroDisplayString(isolate, skeleton), Just(kDontThrow)) .FromJust()");
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ICU4CPluralRulesBackend {
     pub base: PluralRulesInternal,
-    pub icu_plural_rules: UniquePtrPluralRules,
+    pub icu_plural_rules: unique_ptr<PluralRules, default_delete<PluralRules>>,
     pub icu_number_formatter: LocalizedNumberFormatter,
 }
 
 impl ICU4CPluralRulesBackend {
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const ICU4CPluralRulesBackendVtable)).delete)(this) }
+
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        destroy_28(&raw mut (*this).icu_number_formatter);
-        UniquePtrPluralRules::destroy::<(), (), ()>(&raw mut (*this).icu_plural_rules);
+        dispose_27(&raw mut (*this).icu_number_formatter);
+        unique_ptr::<PluralRules, default_delete<PluralRules>>::destroy_plural_rules(&raw mut (*this).icu_plural_rules);
         PluralRulesInternal::destroy(this as *mut PluralRulesInternal);
     }
+}
 
+rt::forward!(ICU4CPluralRulesBackend as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
+
+impl ICU4CPluralRulesBackend {
     #[inline]
     pub unsafe fn construct(
         this: *mut Self,
-        mut icu_plural_rules: UniquePtrPluralRules,
+        mut icu_plural_rules: unique_ptr<PluralRules, default_delete<PluralRules>>,
         icu_number_formatter: *mut LocalizedNumberFormatter,
     ) {
         let _icu_plural_rules = rt::guard(&raw mut icu_plural_rules);
         *(this as *mut PluralRulesInternal) = PluralRulesInternal::new();
-        (*this).base.vptr = &raw const ICU4_C_PLURAL_RULES_BACKEND_VTABLE.0.0.slots as *const rt::Table;
-        (*this).icu_plural_rules = UniquePtrPluralRules::new_move(&raw mut icu_plural_rules);
+        (*this).base.vptr = rt::table!(ICU4_C_PLURAL_RULES_BACKEND_VTABLE);
+        (*this).icu_plural_rules =
+            unique_ptr::<PluralRules, default_delete<PluralRules>>::new_move(&raw mut icu_plural_rules);
         construct_move_localized_number_formatter(&raw mut (*this).icu_number_formatter, icu_number_formatter);
     }
 
@@ -286,9 +293,9 @@ impl ICU4CPluralRulesBackend {
         notation: IntlNotation,
         compact_display: CompactDisplay,
         digit_options: *const NumberFormatDigitOptions,
-    ) -> UniquePtrICU4CPluralRulesBackend {
+    ) -> unique_ptr<Self, default_delete<Self>> {
         rt::object!(Locale, icu_locale = construct_copy(&raw const (*resolved_locale).icu_locale));
-        rt::scoped!(UniquePtrPluralRules, icu_plural_rules = UniquePtrPluralRules::new());
+        rt::scoped!(unique_ptr<PluralRules, default_delete<PluralRules>>, icu_plural_rules = unique_ptr::<PluralRules, default_delete<PluralRules>>::new());
         let mut success = create_icu_plural_rules(isolate, icu_locale, type_, &raw mut icu_plural_rules);
         if !success
             || eq_unique_ptr::<PluralRules, default_delete<PluralRules>>(
@@ -314,7 +321,7 @@ impl ICU4CPluralRulesBackend {
                     std::ptr::null_mut::<rt::c_void>(),
                 )
             {
-                return UniquePtrICU4CPluralRulesBackend::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
+                return unique_ptr::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
             }
         }
         rt::object!(
@@ -396,11 +403,7 @@ impl ICU4CPluralRulesBackend {
         // results of PluralRuleSelect for the selected locale pr.[[Locale]], sorted
         // according to the following order: "zero", "one", "two", "few", "many",
         // "other".
-        rt::scoped!(
-            UniquePtrStringEnumeration,
-            categories =
-                UniquePtrStringEnumeration::with_p(get_keywords((*this).icu_plural_rules.arrow(), &raw mut status))
-        );
+        rt::scoped!(unique_ptr<StringEnumeration, default_delete<StringEnumeration>>, categories = unique_ptr::<StringEnumeration, default_delete<StringEnumeration>>::with_p(get_keywords((*this).icu_plural_rules.arrow(), &raw mut status)));
         let object = categories.arrow() as *const StringEnumeration;
         let mut count: i32 = ((**(object as *const *const StringEnumerationVtable)).count)(object, &raw mut status);
         let mut factory = Isolate::factory(isolate);
@@ -410,23 +413,22 @@ impl ICU4CPluralRulesBackend {
             AllocationType::Young,
             AllocationHint::new(),
         ));
-        rt::object!(
-            categories_2 = VectorStrAllocator::construct_from_initializer_list(initializer_list::<*const i8> {
-                __begin: &[
+        rt::scoped!(
+            vector<*const i8, allocator<*const i8>>,
+            categories_2 =
+                vector::<*const i8, allocator<*const i8>>::from_initializer_list(initializer_list::<*const i8>::of(&[
                     c"zero".as_ptr(),
                     c"one".as_ptr(),
                     c"two".as_ptr(),
                     c"few".as_ptr(),
                     c"many".as_ptr(),
                     c"other".as_ptr()
-                ] as *const [*const i8; 6] as *const *const i8,
-                __size: 6
-            })
+                ]))
         );
         let mut index: i32 = 0;
         for_each_ptr___wrap_iter::<*const i8, PopulateResolvedOptionsClosure>(
-            VectorStrAllocator::cbegin(categories_2),
-            VectorStrAllocator::cend(categories_2),
+            vector::<*const i8, allocator<*const i8>>::cbegin(&raw const categories_2),
+            vector::<*const i8, allocator<*const i8>>::cend(&raw const categories_2),
             PopulateResolvedOptionsClosure {
                 categories: &raw mut categories,
                 status: &raw mut status,
@@ -443,7 +445,7 @@ impl ICU4CPluralRulesBackend {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PopulateResolvedOptionsClosure {
-    pub categories: *mut UniquePtrStringEnumeration,
+    pub categories: *mut unique_ptr<StringEnumeration, default_delete<StringEnumeration>>,
     pub status: *mut UErrorCode,
     pub count: *mut i32,
     pub factory: *mut *mut Factory,
@@ -520,10 +522,7 @@ pub static ICU4_C_PLURAL_RULES_BACKEND_VTABLE: rt::Const<(rt::VTable<ICU4CPlural
         },
     },));
 
-impl Call<*const i8, ()> for PopulateResolvedOptionsClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, val: *const i8) { PopulateResolvedOptionsClosure::call(this, val) }
-}
+rt::forward!(PopulateResolvedOptionsClosure as CallWithArgs<*const i8, ()>: call(this: *const Self, val: *const i8) = Self::call);
 
 impl PluralRulesInternal {
     pub unsafe fn create(
@@ -533,8 +532,11 @@ impl PluralRulesInternal {
         notation: IntlNotation,
         compact_display: CompactDisplay,
         digit_options: *const NumberFormatDigitOptions,
-    ) -> UniquePtrPluralRulesInternal {
-        UniquePtrPluralRulesInternal::from_unique_ptr::<UniquePtrICU4CPluralRulesBackend, ICU4CPluralRulesBackend>(
+    ) -> unique_ptr<Self, default_delete<Self>> {
+        unique_ptr::<Self, default_delete<Self>>::from_unique_ptr::<
+            unique_ptr<ICU4CPluralRulesBackend, default_delete<ICU4CPluralRulesBackend>>,
+            ICU4CPluralRulesBackend,
+        >(
             &mut rt::scoped(ICU4CPluralRulesBackend::create(
                 isolate,
                 resolved_locale,

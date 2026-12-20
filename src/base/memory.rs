@@ -4,8 +4,9 @@
 //
 // From src/base/memory.h
 
-use crate::experimental::redline::fast::scope::New;
+use crate::include::v8_maybe::New;
 use crate::lib::array::array;
+use crate::src::objects::tagged_field::ReadUnalignedValue;
 use crate::src::utils::boxed_float::Float64;
 use crate::src::wasm::wasm_code_manager::WasmCodeKind;
 use crate::src::wasm::wasm_tier::ExecutionTier;
@@ -29,14 +30,14 @@ pub unsafe fn read_unaligned_value_i8(p: usize) -> array<i8, 16> {
 }
 
 #[inline]
-pub unsafe fn read_unaligned_value_2<V: Copy>(p: usize) -> V {
+pub unsafe fn read_unaligned_value_3<V: Copy>(p: usize) -> V {
     let mut r = rt::room::<V>();
     rt::memcpy_inline(&raw mut r as *mut rt::c_void, p as *mut rt::c_void, size_of::<V>());
     r
 }
 
 #[inline]
-pub unsafe fn read_unaligned_value_3<V: Copy>(p: usize) -> V
+pub unsafe fn read_unaligned_value_2<V: Copy>(p: usize) -> V
 where
     V: New,
 {
@@ -59,33 +60,22 @@ pub unsafe fn read_unaligned_value_wasm_code_kind(p: usize) -> WasmCodeKind {
     r
 }
 
-pub trait ReadUnalignedValue<V>: Sized {
-    unsafe fn read_unaligned_value(p: *const i8) -> V;
-}
-
 #[inline]
 pub unsafe fn read_unaligned_value_str_usize(p: *const i8) -> usize { read_unaligned_value::<usize>(p as usize) }
 
 #[inline]
 pub unsafe fn read_unaligned_value_str_float64(p: *const i8) -> Float64 {
-    read_unaligned_value_3::<Float64>(p as usize)
+    read_unaligned_value_2::<Float64>(p as usize)
 }
 
-impl ReadUnalignedValue<usize> for *const i8 {
-    #[inline(always)]
-    unsafe fn read_unaligned_value(p: Self) -> usize { read_unaligned_value_str_usize(p) }
-}
-
-impl ReadUnalignedValue<Float64> for *const i8 {
-    #[inline(always)]
-    unsafe fn read_unaligned_value(p: Self) -> Float64 { read_unaligned_value_str_float64(p) }
-}
+rt::forward!(*const i8 as ReadUnalignedValue<usize>: read_unaligned_value(p: Self) -> usize = read_unaligned_value_str_usize);
+rt::forward!(*const i8 as ReadUnalignedValue<Float64>: read_unaligned_value(p: Self) -> Float64 = read_unaligned_value_str_float64);
 
 #[inline]
 pub unsafe fn read_unaligned_value_str<V: Copy>(p: *const u8) -> V { read_unaligned_value::<V>(p as usize) }
 
 #[inline]
-pub unsafe fn read_unaligned_value_str_2<V: Copy>(p: *const u8) -> V { read_unaligned_value_2::<V>(p as usize) }
+pub unsafe fn read_unaligned_value_str_2<V: Copy>(p: *const u8) -> V { read_unaligned_value_3::<V>(p as usize) }
 
 #[inline]
 pub unsafe fn write_unaligned_value<V: Copy>(p: usize, value: V) {

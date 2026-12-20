@@ -4,32 +4,23 @@
 //
 // From src/compiler/control-path-state.h
 
-use crate::lib::functional::LessNode;
-use crate::lib::map::__map_value_compare;
-use crate::lib::memory::{Construct, allocator_traits, unique_ptr_2};
-use crate::lib::tree::{CopyConstructTree, __tree_2, __tree_node, __tree_node_destructor};
 use crate::lib::utility::pair;
-use crate::opaque::__value_type;
-use crate::src::compiler::branch_elimination::{BranchCondition, Eq, IsSet, Ne, New};
+use crate::src::compiler::branch_elimination::BranchCondition;
 use crate::src::compiler::functional_list::{FunctionalList, FunctionalListIterator};
 use crate::src::compiler::graph_reducer::{AdvancedReducer, AdvancedReducerEditor, Reducer, Reduction};
 use crate::src::compiler::node::Node;
-use crate::src::compiler::node_aux_data::{NodeAuxData, NodeAuxDataBranchCondition, NodeAuxDataNodeWithType};
+use crate::src::compiler::node_aux_data::NodeAuxData;
 use crate::src::compiler::node_properties::NodeProperties;
-use crate::src::compiler::persistent_map::{
-    Call, PersistentMap, PersistentMapNodePtrPairHashBranchCondition, PersistentMapNodePtrPairHashNodeWithType,
-    PersistentMapSetClosure,
-};
+use crate::src::compiler::persistent_map::PersistentMap;
 use crate::src::compiler::turbofan_graph::TFGraph;
 use crate::src::compiler::wasm_gc_operator_reducer::NodeWithType;
 use crate::src::zone::zone::Zone;
-use crate::src::zone::zone_allocator::ZoneAllocator;
 
 impl NodeUniqueness {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn node_uniqueness(number: u32) -> Self {
-        if !matches!(number, 0..=1) {
+    pub const fn from_raw(number: u32) -> Self {
+        if number > Self::MultipleInstances as u32 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -96,14 +87,14 @@ impl<NodeState: Copy, const NODE_UNIQUENESS: u32> ControlPathState<NodeState, NO
         NodeState: IsSet + New,
     {
         if NODE_UNIQUENESS == NodeUniqueness::UniqueInstance as u32 {
-            return *PersistentMap::<pair<*mut Node, usize>, NodeState>::get_node(
+            return *PersistentMap::<pair<*mut Node, usize>, NodeState>::get(
                 &raw const (*this).states,
                 &pair::<*mut Node, usize>::with_u1_i32(node, 0),
             );
         }
         let mut depth = (*this).blocks.size();
         while depth > 0 {
-            let mut state = *PersistentMap::<pair<*mut Node, usize>, NodeState>::get_node(
+            let mut state = *PersistentMap::<pair<*mut Node, usize>, NodeState>::get(
                 &raw const (*this).states,
                 &pair::<*mut Node, usize>::with_u1(node, depth),
             );
@@ -119,59 +110,8 @@ impl<NodeState: Copy, const NODE_UNIQUENESS: u32> ControlPathState<NodeState, NO
     /// empty.
     pub unsafe fn add_state(this: *mut Self, zone: *mut Zone, node: *mut Node, state: NodeState, hint: Self)
     where
-        unique_ptr_2<
-            __tree_node<__value_type<pair<*mut Node, usize>, NodeState>, pair<pair<*mut Node, usize>, NodeState>>,
-            __tree_node_destructor<
-                ZoneAllocator<
-                    __tree_node<
-                        __value_type<pair<*mut Node, usize>, NodeState>,
-                        pair<pair<*mut Node, usize>, NodeState>,
-                    >,
-                >,
-            >,
-        >: rt::Destroy,
         NodeState: IsSet + New + Eq + Ne,
-        PersistentMapSetClosure<pair<*mut Node, usize>, NodeState>: Call<NodeState>,
-        __tree_2<
-            __value_type<pair<*mut Node, usize>, NodeState>,
-            __map_value_compare<pair<*mut Node, usize>, pair<pair<*mut Node, usize>, NodeState>, LessNode>,
-            ZoneAllocator<pair<pair<*mut Node, usize>, NodeState>>,
-            ZoneAllocator<
-                __tree_node<__value_type<pair<*mut Node, usize>, NodeState>, pair<pair<*mut Node, usize>, NodeState>>,
-            >,
-        >: CopyConstructTree<
-                __tree_node<__value_type<pair<*mut Node, usize>, NodeState>, pair<pair<*mut Node, usize>, NodeState>>,
-                (),
-            >,
-        allocator_traits<
-            ZoneAllocator<
-                __tree_node<__value_type<pair<*mut Node, usize>, NodeState>, pair<pair<*mut Node, usize>, NodeState>>,
-            >,
-        >: Construct<
-                *mut ZoneAllocator<
-                    __tree_node<
-                        __value_type<pair<*mut Node, usize>, NodeState>,
-                        pair<pair<*mut Node, usize>, NodeState>,
-                    >,
-                >,
-                pair<pair<*mut Node, usize>, NodeState>,
-                pair<*mut Node, usize>,
-                *const NodeState,
-                *const pair<*mut Node, usize>,
-                *const NodeState,
-            > + Construct<
-                *mut ZoneAllocator<
-                    __tree_node<
-                        __value_type<pair<*mut Node, usize>, NodeState>,
-                        pair<pair<*mut Node, usize>, NodeState>,
-                    >,
-                >,
-                pair<pair<*mut Node, usize>, NodeState>,
-                pair<*mut Node, usize>,
-                *mut NodeState,
-                *mut pair<*mut Node, usize>,
-                *mut NodeState,
-            >,
+        PersistentMap<pair<*mut Node, usize>, NodeState>: Set<NodeState>,
     {
         let mut previous_state = Self::lookup_state(this, node);
         if if NODE_UNIQUENESS == NodeUniqueness::UniqueInstance as u32 {
@@ -189,7 +129,7 @@ impl<NodeState: Copy, const NODE_UNIQUENESS: u32> ControlPathState<NodeState, NO
         }
         FunctionalList::<FunctionalList<NodeState>>::drop_front(&raw mut (*this).blocks);
         FunctionalList::<FunctionalList<NodeState>>::push_front(&raw mut (*this).blocks, prev_front, zone);
-        PersistentMap::<pair<*mut Node, usize>, NodeState>::set(
+        <PersistentMap<pair<*mut Node, usize>, NodeState> as Set<NodeState>>::set(
             &raw mut (*this).states,
             pair::<*mut Node, usize>::with_u1(node, Self::depth(this, (*this).blocks.size())),
             state,
@@ -199,59 +139,8 @@ impl<NodeState: Copy, const NODE_UNIQUENESS: u32> ControlPathState<NodeState, NO
     /// Adds a state in a new block.
     pub unsafe fn add_state_in_new_block(this: *mut Self, zone: *mut Zone, node: *mut Node, state: NodeState)
     where
-        unique_ptr_2<
-            __tree_node<__value_type<pair<*mut Node, usize>, NodeState>, pair<pair<*mut Node, usize>, NodeState>>,
-            __tree_node_destructor<
-                ZoneAllocator<
-                    __tree_node<
-                        __value_type<pair<*mut Node, usize>, NodeState>,
-                        pair<pair<*mut Node, usize>, NodeState>,
-                    >,
-                >,
-            >,
-        >: rt::Destroy,
         NodeState: IsSet + New + Ne,
-        PersistentMapSetClosure<pair<*mut Node, usize>, NodeState>: Call<NodeState>,
-        __tree_2<
-            __value_type<pair<*mut Node, usize>, NodeState>,
-            __map_value_compare<pair<*mut Node, usize>, pair<pair<*mut Node, usize>, NodeState>, LessNode>,
-            ZoneAllocator<pair<pair<*mut Node, usize>, NodeState>>,
-            ZoneAllocator<
-                __tree_node<__value_type<pair<*mut Node, usize>, NodeState>, pair<pair<*mut Node, usize>, NodeState>>,
-            >,
-        >: CopyConstructTree<
-                __tree_node<__value_type<pair<*mut Node, usize>, NodeState>, pair<pair<*mut Node, usize>, NodeState>>,
-                (),
-            >,
-        allocator_traits<
-            ZoneAllocator<
-                __tree_node<__value_type<pair<*mut Node, usize>, NodeState>, pair<pair<*mut Node, usize>, NodeState>>,
-            >,
-        >: Construct<
-                *mut ZoneAllocator<
-                    __tree_node<
-                        __value_type<pair<*mut Node, usize>, NodeState>,
-                        pair<pair<*mut Node, usize>, NodeState>,
-                    >,
-                >,
-                pair<pair<*mut Node, usize>, NodeState>,
-                pair<*mut Node, usize>,
-                *const NodeState,
-                *const pair<*mut Node, usize>,
-                *const NodeState,
-            > + Construct<
-                *mut ZoneAllocator<
-                    __tree_node<
-                        __value_type<pair<*mut Node, usize>, NodeState>,
-                        pair<pair<*mut Node, usize>, NodeState>,
-                    >,
-                >,
-                pair<pair<*mut Node, usize>, NodeState>,
-                pair<*mut Node, usize>,
-                *mut NodeState,
-                *mut pair<*mut Node, usize>,
-                *mut NodeState,
-            >,
+        PersistentMap<pair<*mut Node, usize>, NodeState>: Set<NodeState>,
     {
         let mut new_block = FunctionalList::<NodeState>::new();
         let mut previous_state = Self::lookup_state(this, node);
@@ -261,7 +150,7 @@ impl<NodeState: Copy, const NODE_UNIQUENESS: u32> ControlPathState<NodeState, NO
             <NodeState as Ne>::ne(&raw const previous_state, &raw const state)
         } {
             FunctionalList::<NodeState>::push_front(&raw mut new_block, state, zone);
-            PersistentMap::<pair<*mut Node, usize>, NodeState>::set(
+            <PersistentMap<pair<*mut Node, usize>, NodeState> as Set<NodeState>>::set(
                 &raw mut (*this).states,
                 pair::<*mut Node, usize>::with_u1(node, Self::depth(this, (*this).blocks.size().wrapping_add(1))),
                 state,
@@ -269,6 +158,10 @@ impl<NodeState: Copy, const NODE_UNIQUENESS: u32> ControlPathState<NodeState, NO
         }
         FunctionalList::<FunctionalList<NodeState>>::push_front(&raw mut (*this).blocks, new_block, zone);
     }
+}
+
+pub trait New: Sized {
+    unsafe fn new() -> Self;
 }
 
 #[repr(C)]
@@ -289,14 +182,8 @@ impl AdvancedReducerWithControlPathState<BranchCondition, { NodeUniqueness::Uniq
 
     #[inline]
     pub unsafe fn new(editor: *mut AdvancedReducerEditor, zone: *mut Zone, graph: *mut TFGraph) -> Self {
-        let mut this = Self {
-            base: AdvancedReducer::new(editor),
-            zone,
-            node_states: NodeAuxDataBranchCondition::with_initial_size_usize(TFGraph::node_count(graph), zone),
-            reduced: NodeAuxData::<bool>::with_initial_size_bool(TFGraph::node_count(graph), zone),
-        };
-        this.base.base.vptr =
-            &raw const ADVANCED_REDUCER_WITH_CONTROL_PATH_STATE_BRANCH_CONDITION_VTABLE.0.0.slots as *const rt::Table;
+        let mut this = Self { base: AdvancedReducer::new(editor), zone, node_states: NodeAuxData::<ControlPathState<BranchCondition, { NodeUniqueness::UniqueInstance as u32 }>>::with_initial_size_usize(TFGraph::node_count(graph), zone), reduced: NodeAuxData::<bool>::with_initial_size_bool(TFGraph::node_count(graph), zone) };
+        this.base.base.vptr = rt::table!(ADVANCED_REDUCER_WITH_CONTROL_PATH_STATE_BRANCH_CONDITION_VTABLE);
         this
     }
 }
@@ -307,14 +194,8 @@ impl AdvancedReducerWithControlPathState<NodeWithType, { NodeUniqueness::Multipl
 
     #[inline]
     pub unsafe fn new(editor: *mut AdvancedReducerEditor, zone: *mut Zone, graph: *mut TFGraph) -> Self {
-        let mut this = Self {
-            base: AdvancedReducer::new(editor),
-            zone,
-            node_states: NodeAuxDataNodeWithType::with_initial_size_usize(TFGraph::node_count(graph), zone),
-            reduced: NodeAuxData::<bool>::with_initial_size_bool(TFGraph::node_count(graph), zone),
-        };
-        this.base.base.vptr =
-            &raw const ADVANCED_REDUCER_WITH_CONTROL_PATH_STATE_NODE_WITH_TYPE_VTABLE.0.0.slots as *const rt::Table;
+        let mut this = Self { base: AdvancedReducer::new(editor), zone, node_states: NodeAuxData::<ControlPathState<NodeWithType, { NodeUniqueness::MultipleInstances as u32 }>>::with_initial_size_usize(TFGraph::node_count(graph), zone), reduced: NodeAuxData::<bool>::with_initial_size_bool(TFGraph::node_count(graph), zone) };
+        this.base.base.vptr = rt::table!(ADVANCED_REDUCER_WITH_CONTROL_PATH_STATE_NODE_WITH_TYPE_VTABLE);
         this
     }
 }
@@ -390,59 +271,8 @@ impl<NodeState: Copy, const NODE_UNIQUENESS: u32> AdvancedReducerWithControlPath
         in_new_block: bool,
     ) -> Reduction
     where
-        unique_ptr_2<
-            __tree_node<__value_type<pair<*mut Node, usize>, NodeState>, pair<pair<*mut Node, usize>, NodeState>>,
-            __tree_node_destructor<
-                ZoneAllocator<
-                    __tree_node<
-                        __value_type<pair<*mut Node, usize>, NodeState>,
-                        pair<pair<*mut Node, usize>, NodeState>,
-                    >,
-                >,
-            >,
-        >: rt::Destroy,
         NodeState: IsSet + New + Ne + Eq,
-        PersistentMapSetClosure<pair<*mut Node, usize>, NodeState>: Call<NodeState>,
-        __tree_2<
-            __value_type<pair<*mut Node, usize>, NodeState>,
-            __map_value_compare<pair<*mut Node, usize>, pair<pair<*mut Node, usize>, NodeState>, LessNode>,
-            ZoneAllocator<pair<pair<*mut Node, usize>, NodeState>>,
-            ZoneAllocator<
-                __tree_node<__value_type<pair<*mut Node, usize>, NodeState>, pair<pair<*mut Node, usize>, NodeState>>,
-            >,
-        >: CopyConstructTree<
-                __tree_node<__value_type<pair<*mut Node, usize>, NodeState>, pair<pair<*mut Node, usize>, NodeState>>,
-                (),
-            >,
-        allocator_traits<
-            ZoneAllocator<
-                __tree_node<__value_type<pair<*mut Node, usize>, NodeState>, pair<pair<*mut Node, usize>, NodeState>>,
-            >,
-        >: Construct<
-                *mut ZoneAllocator<
-                    __tree_node<
-                        __value_type<pair<*mut Node, usize>, NodeState>,
-                        pair<pair<*mut Node, usize>, NodeState>,
-                    >,
-                >,
-                pair<pair<*mut Node, usize>, NodeState>,
-                pair<*mut Node, usize>,
-                *const NodeState,
-                *const pair<*mut Node, usize>,
-                *const NodeState,
-            > + Construct<
-                *mut ZoneAllocator<
-                    __tree_node<
-                        __value_type<pair<*mut Node, usize>, NodeState>,
-                        pair<pair<*mut Node, usize>, NodeState>,
-                    >,
-                >,
-                pair<pair<*mut Node, usize>, NodeState>,
-                pair<*mut Node, usize>,
-                *mut NodeState,
-                *mut pair<*mut Node, usize>,
-                *mut NodeState,
-            >,
+        PersistentMap<pair<*mut Node, usize>, NodeState>: Set<NodeState>,
     {
         if in_new_block || ControlPathState::<NodeState, NODE_UNIQUENESS>::is_empty(&raw mut prev_states) {
             ControlPathState::<NodeState, NODE_UNIQUENESS>::add_state_in_new_block(
@@ -470,7 +300,7 @@ impl<NodeState: Copy, const NODE_UNIQUENESS: u32> AdvancedReducerWithControlPath
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct AdvancedReducerWithControlPathState_2<NodeState, const NODE_UNIQUENESS: u32> {
+pub struct AdvancedReducerWithControlPathStateVtable<NodeState, const NODE_UNIQUENESS: u32> {
     pub destroy: unsafe fn(*mut AdvancedReducerWithControlPathState<NodeState, NODE_UNIQUENESS>),
     pub delete: unsafe fn(*mut AdvancedReducerWithControlPathState<NodeState, NODE_UNIQUENESS>),
     pub reducer_name: unsafe fn(*const AdvancedReducerWithControlPathState<NodeState, NODE_UNIQUENESS>) -> *const i8,
@@ -479,11 +309,11 @@ pub struct AdvancedReducerWithControlPathState_2<NodeState, const NODE_UNIQUENES
 }
 
 pub static ADVANCED_REDUCER_WITH_CONTROL_PATH_STATE_BRANCH_CONDITION_VTABLE: rt::Const<(
-    rt::VTable<AdvancedReducerWithControlPathState_2<BranchCondition, { NodeUniqueness::UniqueInstance as u32 }>>,
+    rt::VTable<AdvancedReducerWithControlPathStateVtable<BranchCondition, { NodeUniqueness::UniqueInstance as u32 }>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: AdvancedReducerWithControlPathState_2::<BranchCondition, { NodeUniqueness::UniqueInstance as u32 }> {
+    slots: AdvancedReducerWithControlPathStateVtable::<BranchCondition, { NodeUniqueness::UniqueInstance as u32 }> {
         destroy:
             AdvancedReducerWithControlPathState::<BranchCondition, { NodeUniqueness::UniqueInstance as u32 }>::destroy,
         delete: |p0| unsafe {
@@ -499,11 +329,11 @@ pub static ADVANCED_REDUCER_WITH_CONTROL_PATH_STATE_BRANCH_CONDITION_VTABLE: rt:
 },));
 
 pub static ADVANCED_REDUCER_WITH_CONTROL_PATH_STATE_NODE_WITH_TYPE_VTABLE: rt::Const<(
-    rt::VTable<AdvancedReducerWithControlPathState_2<NodeWithType, { NodeUniqueness::MultipleInstances as u32 }>>,
+    rt::VTable<AdvancedReducerWithControlPathStateVtable<NodeWithType, { NodeUniqueness::MultipleInstances as u32 }>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: AdvancedReducerWithControlPathState_2::<NodeWithType, { NodeUniqueness::MultipleInstances as u32 }> {
+    slots: AdvancedReducerWithControlPathStateVtable::<NodeWithType, { NodeUniqueness::MultipleInstances as u32 }> {
         destroy:
             AdvancedReducerWithControlPathState::<NodeWithType, { NodeUniqueness::MultipleInstances as u32 }>::destroy,
         delete: |p0| unsafe {
@@ -518,6 +348,22 @@ pub static ADVANCED_REDUCER_WITH_CONTROL_PATH_STATE_NODE_WITH_TYPE_VTABLE: rt::C
     },
 },));
 
+pub trait IsSet: Sized {
+    unsafe fn is_set(this: *mut Self) -> bool;
+}
+
+pub trait Eq: Sized {
+    unsafe fn eq(this: *const Self, other: *const Self) -> bool;
+}
+
+pub trait Set<Value>: Sized {
+    unsafe fn set(this: *mut Self, key: pair<*mut Node, usize>, new_value: Value);
+}
+
+pub trait Ne: Sized {
+    unsafe fn ne(this: *const Self, other: *const Self) -> bool;
+}
+
 impl ControlPathState<BranchCondition, { NodeUniqueness::UniqueInstance as u32 }> {
     /// Reset this {ControlPathState} to its longest prefix that is common with
     /// {other}.
@@ -531,7 +377,7 @@ impl ControlPathState<BranchCondition, { NodeUniqueness::UniqueInstance as u32 }
             let end = (*range).end();
             while begin.ne(end) {
                 let state = *begin.deref();
-                PersistentMapNodePtrPairHashBranchCondition::set(
+                PersistentMap::<pair<*mut Node, usize>, BranchCondition>::set(
                     &raw mut (*this).states,
                     pair::<*mut Node, usize>::with_u1(state.node, Self::depth(this, (*this).blocks.size())),
                     BranchCondition::new(),
@@ -546,7 +392,7 @@ impl ControlPathState<BranchCondition, { NodeUniqueness::UniqueInstance as u32 }
             let end = (*range).end();
             while begin.ne(end) {
                 let state = *begin.deref();
-                PersistentMapNodePtrPairHashBranchCondition::set(
+                PersistentMap::<pair<*mut Node, usize>, BranchCondition>::set(
                     &raw mut (*this).states,
                     pair::<*mut Node, usize>::with_u1(state.node, Self::depth(this, (*this).blocks.size())),
                     BranchCondition::new(),
@@ -570,7 +416,7 @@ impl ControlPathState<NodeWithType, { NodeUniqueness::MultipleInstances as u32 }
             let end = (*range).end();
             while begin.ne(end) {
                 let state = *begin.deref();
-                PersistentMapNodePtrPairHashNodeWithType::set(
+                PersistentMap::<pair<*mut Node, usize>, NodeWithType>::set(
                     &raw mut (*this).states,
                     pair::<*mut Node, usize>::with_u1(state.node, Self::depth(this, (*this).blocks.size())),
                     NodeWithType::new(),
@@ -585,7 +431,7 @@ impl ControlPathState<NodeWithType, { NodeUniqueness::MultipleInstances as u32 }
             let end = (*range).end();
             while begin.ne(end) {
                 let state = *begin.deref();
-                PersistentMapNodePtrPairHashNodeWithType::set(
+                PersistentMap::<pair<*mut Node, usize>, NodeWithType>::set(
                     &raw mut (*this).states,
                     pair::<*mut Node, usize>::with_u1(state.node, Self::depth(this, (*this).blocks.size())),
                     NodeWithType::new(),

@@ -6,55 +6,54 @@
 //
 // From src/objects/string-table-inl.h, src/objects/string-table.cc, src/objects/string-table.h
 
-use crate::experimental::fuzztests::modules_fuzztest;
 use crate::imports::stdout;
-use crate::include::v8_array_buffer::OperatorDelete;
+use crate::include::v8_maybe;
 use crate::lib::atomic::{
-    AtomicBaseStringTableData, AtomicPtr, MEMORY_ORDER_ACQUIRE, MEMORY_ORDER_RELAXED, MEMORY_ORDER_RELEASE,
+    AtomicPtr, MEMORY_ORDER_ACQUIRE, MEMORY_ORDER_RELAXED, MEMORY_ORDER_RELEASE, __atomic_base, __cxx_atomic_base_impl,
 };
 use crate::lib::fwd::DYNAMIC_EXTENT;
-use crate::lib::memory::{UniquePtrArrayDefaultDelete, UniquePtrStringTableData, make_unique_with_n};
-use crate::lib::optional::{NULLOPT, optional};
-use crate::lib::ostream::{basic_ostream, print_str};
-use crate::lib::span::span;
-use crate::src::api::api::Destroy;
-use crate::src::base::bit_field::{
-    BIT_FIELD_MASK_2, BIT_FIELD_MASK_4, BIT_FIELD_SHIFT_2, BIT_FIELD_SHIFT_4, BitFieldBool2U32, BitFieldU32_2_30,
-    BitFieldU32_4,
+use crate::lib::memory::{
+    ConstructWithIsolate, Destroy, OperatorDelete_2, UniquePtrArray_2, default_delete, make_unique_with_n, unique_ptr,
 };
+use crate::lib::optional::{NULLOPT, optional};
+use crate::lib::ostream::{ostream, print_str};
+use crate::lib::span::span;
+use crate::src::ast::ast;
+use crate::src::base::bit_field::{BIT_FIELD_MASK_2, BIT_FIELD_MASK_4, BIT_FIELD_SHIFT_2, BIT_FIELD_SHIFT_4, BitField};
 use crate::src::base::logging::unreachable;
-use crate::src::base::platform::mutex::{LockGuard, Mutex};
+use crate::src::base::platform::mutex::{Mutex, MutexGuard};
 use crate::src::base::vector::{ConstVector, Vector};
-use crate::src::baseline::baseline_batch_compiler::Construct;
-use crate::src::common::assert_scope::PerThreadAssertScopeEmpty;
+use crate::src::common::assert_scope::DisallowGarbageCollection;
 use crate::src::common::globals::{
     ACQUIRE_LOAD, AllocationType, HeapObjectReferenceType, NOT_FOUND, PtrComprCageBase, RELEASE_STORE,
     StringTransitionStrategy, UNSUPPORTED,
 };
-use crate::src::common::ptr_compr::New;
 use crate::src::copies::lib::ostream::endl;
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::FlagValues;
-use crate::src::handles::handles::{DirectHandle, DirectHandle_2, direct_handle_tagged, indirect_handle_with_isolate};
+use crate::src::handles::handles::{DirectHandle, direct_handle_tagged, indirect_handle_with_isolate};
 use crate::src::handles::maybe_handles::MaybeDirectHandle;
-use crate::src::heap::factory::Factory;
-use crate::src::heap::factory_base::FactoryBase;
+use crate::src::heap::factory::{CopyChars, Factory};
+use crate::src::heap::factory_base::{FactoryBase, LookupKey};
+use crate::src::json::json_stringifier;
+use crate::src::json::json_parser::GetChars;
 use crate::src::numbers::hash_seed::HashSeed;
+use crate::src::objects::{off_heap_hash_table, string};
 use crate::src::objects::casting::{cast, is_2, try_cast_direct_handle};
 use crate::src::objects::heap_object::{
     CastTraitsInternalizedString, CastTraitsThinString, HeapObject, is_cons_string, is_internalized_string_heap_object,
     is_sliced_string_heap_object, is_thin_string_heap_object,
 };
 use crate::src::objects::internal_index::{InternalIndex, InternalIndexRange};
+use crate::src::objects::intl_objects::IsEqualTo;
 use crate::src::objects::map::Map;
 use crate::src::objects::name::Name;
 use crate::src::objects::objects::{Brief, Object, print_brief};
-use crate::src::objects::off_heap_hash_table::OffHeapHashTableBase;
+use crate::src::objects::off_heap_hash_table::{KeyIsMatch, OffHeapHashTableBase};
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::{
-    Call, ConsString, EqualityType, ExternalOneByteString, ExternalTwoByteString, FlatContent, GetChars, GetChars_2,
-    GetChars_3, InternalizedString, IsEqualTo, IsMatch, IsMatch_2, New_2, PrepareForInsertion, PrepareForInsertion_2,
-    SeqOneByteString, SeqSubStringKeyVtable, SeqTwoByteString, SequentialStringKeyVtable,
+    Call, CompareCharsEqual, ConsString, EqualityType, ExternalOneByteString, ExternalTwoByteString, FlatContent,
+    InternalizedString, SeqOneByteString, SeqSubStringKey, SeqTwoByteString, SequentialStringKey,
     SharedStringAccessGuardIfNeeded, SlicedString, String, StringShape, StringWriteToFlatClosure, ThinString,
 };
 use crate::src::objects::string_forwarding_table::StringForwardingTable;
@@ -64,9 +63,7 @@ use crate::src::snapshot::deserializer::StringTableInsertionKey;
 use crate::src::strings::string_hasher::{
     GetRapidHash, StringHasher, TryParseArrayIndex, TryParseIntegerIndex, is_only8_bit,
 };
-use crate::src::utils::memcopy::CopyChars;
 use crate::src::utils::ostreams::OFStream;
-use crate::src::utils::utils::CompareCharsEqual;
 
 // Has to be the last include (doesn't have include guards):
 
@@ -120,6 +117,7 @@ pub static STRING_TABLE_KEY_VTABLE: rt::Const<(rt::VTable<StringTableKeyVtable>,
     },
 },));
 
+#[cfg(not(feature = "libv8.so"))]
 /// StringTable, for internalizing strings. The Lookup methods are designed to be
 /// thread-safe, in combination with GC safepoints.
 ///
@@ -147,7 +145,7 @@ impl StringTableKey {
 
     #[inline]
     pub unsafe fn new(raw_hash_field: u32, length: u32) -> Self {
-        Self { vptr: &raw const STRING_TABLE_KEY_VTABLE.0.0.slots as *const rt::Table, raw_hash_field, length }
+        Self { vptr: rt::table!(STRING_TABLE_KEY_VTABLE), raw_hash_field, length }
     }
 
     #[inline]
@@ -155,7 +153,7 @@ impl StringTableKey {
 
     #[inline]
     pub unsafe fn hash(this: *const Self) -> u32 {
-        BitFieldU32_2_30::decode_u32_3::<{ BIT_FIELD_MASK_2 }, { BIT_FIELD_SHIFT_2 }>((*this).raw_hash_field)
+        BitField::<u32, 2, 30, u32>::decode::<{ BIT_FIELD_MASK_2 }, { BIT_FIELD_SHIFT_2 }>((*this).raw_hash_field)
     }
 }
 
@@ -189,7 +187,7 @@ impl OffHeapStringHashSet {
         obj: TaggedObject,
     ) -> bool
     where
-        StringTableKey: IsMatch_2<T>,
+        StringTableKey: IsMatchWithString<T>,
     {
         let string = cast::<TaggedObject, Tagged<String>, String, Object>(obj);
         if Name::hash(string.arrow() as *const Name) != self::StringTableKey::hash(key as *const self::StringTableKey) {
@@ -198,7 +196,7 @@ impl OffHeapStringHashSet {
         if String::length(string.arrow()) != self::StringTableKey::length(key as *const self::StringTableKey) {
             return false;
         }
-        <StringTableKey as IsMatch_2<T>>::is_match(key, isolate, string)
+        <StringTableKey as IsMatchWithString<T>>::is_match(key, isolate, string)
     }
 
     #[inline]
@@ -238,36 +236,35 @@ impl OffHeapStringHashSet {
     }
 }
 
-pub trait KeyIsMatch<IsolateT, StringTableKey, T>: Sized {
-    unsafe fn key_is_match(isolate: *mut IsolateT, key: *mut StringTableKey, obj: TaggedObject) -> bool;
+pub trait IsMatch<T>: Sized {
+    unsafe fn is_match(this: *mut Self, isolate: *mut T, s: Tagged<String>) -> bool;
 }
 
-impl KeyIsMatch<Isolate, InternalizedStringKey, ()> for OffHeapStringHashSet {
-    #[inline(always)]
-    unsafe fn key_is_match(isolate: *mut Isolate, key: *mut InternalizedStringKey, obj: TaggedObject) -> bool {
-        OffHeapStringHashSet::key_is_match_isolate::<InternalizedStringKey, ()>(isolate, key, obj)
-    }
+pub trait IsMatchWithString<T>: Sized {
+    unsafe fn is_match(this: *mut Self, isolate: *mut Isolate, string: Tagged<String>) -> bool;
 }
 
-impl<T: Copy, U: Copy> KeyIsMatch<Isolate, SeqSubStringKeyVtable<T>, U> for OffHeapStringHashSet
+rt::forward!(OffHeapStringHashSet as KeyIsMatch<Isolate, InternalizedStringKey, ()>: key_is_match(isolate: *mut Isolate, key: *mut InternalizedStringKey, obj: TaggedObject) -> bool = Self::key_is_match_isolate::<InternalizedStringKey, ()>);
+
+impl<T: Copy, U: Copy> KeyIsMatch<Isolate, SeqSubStringKey<T>, U> for OffHeapStringHashSet
 where
     *const u8: CompareCharsEqual<U>,
     *const u16: CompareCharsEqual<U>,
     T: GetChars<U>,
 {
     #[inline(always)]
-    unsafe fn key_is_match(isolate: *mut Isolate, key: *mut SeqSubStringKeyVtable<T>, obj: TaggedObject) -> bool {
-        OffHeapStringHashSet::key_is_match_isolate::<SeqSubStringKeyVtable<T>, U>(isolate, key, obj)
+    unsafe fn key_is_match(isolate: *mut Isolate, key: *mut SeqSubStringKey<T>, obj: TaggedObject) -> bool {
+        OffHeapStringHashSet::key_is_match_isolate::<SeqSubStringKey<T>, U>(isolate, key, obj)
     }
 }
 
-impl<T: Copy, U: Copy> KeyIsMatch<T, SequentialStringKeyVtable<U>, ()> for OffHeapStringHashSet
+impl<T: Copy, U: Copy> KeyIsMatch<T, SequentialStringKey<U>, ()> for OffHeapStringHashSet
 where
     String: IsEqualTo<U, T, { EqualityType::NoLengthCheck as i32 }>,
 {
     #[inline(always)]
-    unsafe fn key_is_match(isolate: *mut T, key: *mut SequentialStringKeyVtable<U>, obj: TaggedObject) -> bool {
-        OffHeapStringHashSet::key_is_match::<T, SequentialStringKeyVtable<U>>(isolate, key, obj)
+    unsafe fn key_is_match(isolate: *mut T, key: *mut SequentialStringKey<U>, obj: TaggedObject) -> bool {
+        OffHeapStringHashSet::key_is_match::<T, SequentialStringKey<U>>(isolate, key, obj)
     }
 }
 
@@ -294,21 +291,18 @@ where
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringTableData {
-    pub previous_data: UniquePtrStringTableData,
+    pub previous_data: unique_ptr<StringTableData, default_delete<StringTableData>>,
     pub table: OffHeapStringHashSet,
 }
 
 impl StringTableData {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        UniquePtrStringTableData::destroy_8::<Self>(&raw mut (*this).previous_data);
+        unique_ptr::<Self, default_delete<Self>>::destroy_6::<Self>(&raw mut (*this).previous_data);
     }
 }
 
-impl Destroy for StringTableData {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { StringTableData::destroy(this) }
-}
+rt::forward!(StringTableData as Destroy: destroy(this: *mut Self) = Self::destroy);
 
 impl StringTableData {
     #[inline]
@@ -332,12 +326,15 @@ impl StringTableData {
 
     #[inline]
     pub unsafe fn drop_previous_data(this: *mut Self) {
-        UniquePtrStringTableData::reset_ptr_6::<Self>(&raw mut (*this).previous_data, std::ptr::null_mut::<Self>());
+        unique_ptr::<Self, default_delete<Self>>::reset_ptr_3::<Self>(
+            &raw mut (*this).previous_data,
+            std::ptr::null_mut::<Self>(),
+        );
     }
 
     #[inline]
     pub unsafe fn construct(this: *mut Self, capacity: i32) {
-        (*this).previous_data = UniquePtrStringTableData::new();
+        (*this).previous_data = unique_ptr::<Self, default_delete<Self>>::new();
         OffHeapStringHashSet::construct(&raw mut (*this).table, capacity);
     }
 
@@ -349,10 +346,7 @@ impl StringTableData {
     pub unsafe fn operator_delete(table: *mut rt::c_void) { OffHeapHashTableBase::free(table); }
 }
 
-impl OperatorDelete for StringTableData {
-    #[inline(always)]
-    unsafe fn operator_delete(table: *mut rt::c_void) { StringTableData::operator_delete(table) }
-}
+rt::forward!(StringTableData as OperatorDelete_2: operator_delete(table: *mut rt::c_void) = Self::operator_delete);
 
 impl StringTableData {
     pub unsafe fn get_current_memory_usage(this: *const Self) -> usize {
@@ -363,28 +357,28 @@ impl StringTableData {
         usage
     }
 
-    pub unsafe fn make(capacity: i32) -> UniquePtrStringTableData {
+    pub unsafe fn make(capacity: i32) -> unique_ptr<Self, default_delete<Self>> {
         let p = Self::operator_new(size_of::<Self>(), capacity) as *mut Self;
         Self::construct(p, capacity);
-        UniquePtrStringTableData::with_p(p)
+        unique_ptr::with_p(p)
     }
 
     pub unsafe fn resize(
         cage_base: PtrComprCageBase,
-        mut data: UniquePtrStringTableData,
+        mut data: unique_ptr<Self, default_delete<Self>>,
         capacity: i32,
-    ) -> UniquePtrStringTableData {
+    ) -> unique_ptr<Self, default_delete<Self>> {
         let _data = rt::guard(&raw mut data);
         let p = Self::operator_new(size_of::<Self>(), capacity) as *mut Self;
         Self::construct(p, capacity);
-        let mut new_data = UniquePtrStringTableData::with_p(p);
+        let mut new_data = unique_ptr::<Self, default_delete<Self>>::with_p(p);
         let _new_data = rt::guard(&raw mut new_data);
         OffHeapHashTableBase::rehash_into(
             &raw mut (*data.arrow()).table.base,
             cage_base,
             &raw mut (*new_data.arrow()).table,
         );
-        UniquePtrStringTableData::assign_move_unique_ptr_move_4::<Self>(
+        unique_ptr::<Self, default_delete<Self>>::assign_move_unique_ptr_4::<Self>(
             &raw mut (*new_data.arrow()).previous_data,
             &raw mut data,
         );
@@ -394,16 +388,16 @@ impl StringTableData {
 
     pub unsafe fn print(this: *const Self, cage_base: PtrComprCageBase) {
         rt::object!(os = OFStream::construct(*stdout.p()));
-        basic_ostream::shl(print_str(os as *mut basic_ostream, c"StringTable {".as_ptr()), Some(endl));
+        ostream::shl(print_str(os as *mut ostream, c"StringTable {".as_ptr()), Some(endl));
         let mut range = InternalIndexRange::new((*this).table.base.capacity() as usize);
         let mut begin = InternalIndexRange::begin(&raw mut range);
         let end = InternalIndexRange::end(&raw mut range);
         while begin.ne(end) {
             let i = InternalIndex::deref(&raw mut begin);
-            basic_ostream::shl(
+            ostream::shl(
                 print_brief(
                     print_str(
-                        basic_ostream::shl_u32(print_str(os as *mut basic_ostream, c"  ".as_ptr()), i.as_uint32()),
+                        ostream::shl_u32(print_str(os as *mut ostream, c"  ".as_ptr()), i.as_uint32()),
                         c": ".as_ptr(),
                     ),
                     &Brief::new::<{ HeapObjectReferenceType::STRONG as i32 }>(
@@ -414,30 +408,30 @@ impl StringTableData {
             );
             InternalIndex::inc(&raw mut begin);
         }
-        basic_ostream::shl(print_str(os as *mut basic_ostream, c"}".as_ptr()), Some(endl));
+        ostream::shl(print_str(os as *mut ostream, c"}".as_ptr()), Some(endl));
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl StringTable {
     pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate) {
         (*this).data = {
-            AtomicPtr::<*mut StringTableData>::from_d(UniquePtrStringTableData::release(
-                &mut rt::scoped(StringTableData::make(OffHeapStringHashSet::MIN_CAPACITY)).0,
-            ))
+            AtomicPtr::<*mut StringTableData>::from_d(
+                unique_ptr::<StringTableData, default_delete<StringTableData>>::release(
+                    &mut rt::scoped(StringTableData::make(OffHeapStringHashSet::MIN_CAPACITY)).0,
+                ),
+            )
         };
         Mutex::construct(&raw mut (*this).write_mutex);
         (*this).isolate = isolate;
     }
 }
 
-impl Construct<Isolate> for StringTable {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self, isolate: *mut Isolate) { StringTable::construct(this, isolate) }
-}
+rt::forward!(StringTable as ConstructWithIsolate<Isolate>: construct(this: *mut Self, isolate: *mut Isolate) = Self::construct);
 
 impl StringTable {
     pub unsafe fn destroy(this: *mut Self) {
-        let p = AtomicBaseStringTableData::to_string_table_data_ptr(&raw const (*this).data.base);
+        let p = __atomic_base::<*mut StringTableData, __cxx_atomic_base_impl<*mut StringTableData>>::to_string_table_data_ptr(&raw const (*this).data.base);
         if !p.is_null() {
             StringTableData::destroy(p);
             StringTableData::operator_delete(p as *mut rt::c_void);
@@ -446,23 +440,30 @@ impl StringTable {
     }
 }
 
-impl modules_fuzztest::Destroy<(), (), (), 0, 0, 0> for StringTable {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { StringTable::destroy(this) }
-}
+rt::forward!(StringTable as v8_maybe::Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 impl StringTable {
     pub unsafe fn capacity(this: *const Self) -> i32 {
-        (*StringTableData::table(AtomicBaseStringTableData::load(&raw const (*this).data.base, MEMORY_ORDER_ACQUIRE)))
-            .base
-            .capacity()
+        (*StringTableData::table(
+            __atomic_base::<*mut StringTableData, __cxx_atomic_base_impl<*mut StringTableData>>::load(
+                &raw const (*this).data.base,
+                MEMORY_ORDER_ACQUIRE,
+            ),
+        ))
+        .base
+        .capacity()
     }
 
     pub unsafe fn number_of_elements(this: *const Self) -> i32 {
-        let _table_write_guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*(this as *mut Self)).write_mutex));
-        (*StringTableData::table(AtomicBaseStringTableData::load(&raw const (*this).data.base, MEMORY_ORDER_RELAXED)))
-            .base
-            .number_of_elements()
+        let _table_write_guard = rt::scoped(MutexGuard::new(&raw mut (*(this as *mut Self)).write_mutex));
+        (*StringTableData::table(
+            __atomic_base::<*mut StringTableData, __cxx_atomic_base_impl<*mut StringTableData>>::load(
+                &raw const (*this).data.base,
+                MEMORY_ORDER_RELAXED,
+            ),
+        ))
+        .base
+        .number_of_elements()
     }
 }
 
@@ -511,7 +512,7 @@ impl InternalizedStringKey {
             maybe_internalized_map: MaybeDirectHandle::<Map>::new(),
             encoding,
         };
-        this.base.vptr = &raw const INTERNALIZED_STRING_KEY_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(INTERNALIZED_STRING_KEY_VTABLE);
         // When sharing the string table, it's possible that another thread already
         // internalized the key, in which case StringTable::LookupKey will perform a
         // redundant lookup and return the already internalized copy.
@@ -665,7 +666,7 @@ impl InternalizedStringKey {
                     (*this).encoding = InternalizedStringKeyEncoding::OneByte;
                     return true;
                 }
-                let no_gc = PerThreadAssertScopeEmpty::<false>::new();
+                let no_gc = DisallowGarbageCollection::new();
                 rt::scoped!(
                     SharedStringAccessGuardIfNeeded,
                     access_guard = SharedStringAccessGuardIfNeeded::with_isolate(isolate)
@@ -717,12 +718,7 @@ pub static INTERNALIZED_STRING_KEY_VTABLE: rt::Const<(rt::VTable<InternalizedStr
         },
     },));
 
-impl IsMatch_2<()> for InternalizedStringKey {
-    #[inline(always)]
-    unsafe fn is_match(this: *mut Self, isolate: *mut Isolate, string: Tagged<String>) -> bool {
-        InternalizedStringKey::is_match(this, isolate, string)
-    }
-}
+rt::forward!(InternalizedStringKey as IsMatchWithString<()>: is_match(this: *mut Self, isolate: *mut Isolate, string: Tagged<String>) -> bool = Self::is_match);
 
 pub unsafe fn set_internalized_reference(
     isolate: *mut Isolate,
@@ -753,14 +749,16 @@ pub unsafe fn set_internalized_reference(
         // races should be rare.
         if Name::is_forwarding_index(field) {
             let forwarding_index =
-                BitFieldU32_4::decode_u32_3::<{ BIT_FIELD_MASK_4 }, { BIT_FIELD_SHIFT_4 }>(field) as i32;
+                BitField::<u32, 4, 28, u32>::decode::<{ BIT_FIELD_MASK_4 }, { BIT_FIELD_SHIFT_4 }>(field) as i32;
             StringForwardingTable::update_forward_string(
                 Isolate::string_forwarding_table(isolate),
                 forwarding_index,
                 internalized,
             );
             // Update the forwarding index type to include internalized.
-            field = BitFieldBool2U32::update::<{ BitFieldBool2U32::MASK_BOOL }, { BIT_FIELD_SHIFT_2 }, 0>(field, true);
+            field = <BitField<bool, 2, 1>>::update::<{ <BitField<bool, 2, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_2 }, 0>(
+                field, true,
+            );
             Name::set_raw_hash_field_with_release_store_tag(string.arrow() as *mut Name, field, RELEASE_STORE);
         } else {
             let forwarding_index = StringForwardingTable::add_forward_string(
@@ -835,7 +833,8 @@ impl StringTable {
             );
             if Name::is_internalized_forwarding_index(raw_hash_field) {
                 let index =
-                    BitFieldU32_4::decode_u32_3::<{ BIT_FIELD_MASK_4 }, { BIT_FIELD_SHIFT_4 }>(raw_hash_field) as i32;
+                    BitField::<u32, 4, 28, u32>::decode::<{ BIT_FIELD_MASK_4 }, { BIT_FIELD_SHIFT_4 }>(raw_hash_field)
+                        as i32;
                 result = direct_handle_tagged::<Tagged<InternalizedString>, InternalizedString>(
                     StringForwardingTable::get_forward_string(
                         Isolate::string_forwarding_table(isolate),
@@ -917,12 +916,15 @@ impl StringTable {
         key: *mut StringTableKey,
     ) -> optional<DirectHandle<InternalizedString>>
     where
-        PtrComprCageBase: New<IsolateT>,
+        PtrComprCageBase: off_heap_hash_table::New<IsolateT>,
         OffHeapStringHashSet: KeyIsMatch<IsolateT, StringTableKey, T>,
-        Tagged<InternalizedString>: DirectHandle_2<IsolateT, InternalizedString>,
+        Tagged<InternalizedString>: ast::DirectHandle<IsolateT, InternalizedString>,
     {
         // See LookupKey for the concurrency safety argument.
-        let current_data = AtomicBaseStringTableData::load(&raw const (*this).data.base, MEMORY_ORDER_ACQUIRE);
+        let current_data = __atomic_base::<*mut StringTableData, __cxx_atomic_base_impl<*mut StringTableData>>::load(
+            &raw const (*this).data.base,
+            MEMORY_ORDER_ACQUIRE,
+        );
         let current_table = StringTableData::table(current_data);
         let entry = OffHeapHashTableBase::find_entry::<IsolateT, StringTableKey, T>(
             current_table as *const OffHeapHashTableBase,
@@ -933,12 +935,18 @@ impl StringTable {
         if entry.is_not_found() {
             return optional::from_nullopt_t(NULLOPT);
         }
-        optional::from_v(<Tagged<InternalizedString> as DirectHandle_2<IsolateT, InternalizedString>>::direct_handle(
-            cast::<TaggedObject, Tagged<InternalizedString>, InternalizedString, Object>(
-                OffHeapStringHashSet::get_key(current_table, <PtrComprCageBase as New<IsolateT>>::new(isolate), entry),
+        optional::from_v(
+            <Tagged<InternalizedString> as ast::DirectHandle<IsolateT, InternalizedString>>::direct_handle(
+                cast::<TaggedObject, Tagged<InternalizedString>, InternalizedString, Object>(
+                    OffHeapStringHashSet::get_key(
+                        current_table,
+                        <PtrComprCageBase as off_heap_hash_table::New<IsolateT>>::new(isolate),
+                        entry,
+                    ),
+                ),
+                isolate,
             ),
-            isolate,
-        ))
+        )
     }
 
     /// Find string in the string table, using the given key. If the string is not
@@ -947,13 +955,13 @@ impl StringTable {
     pub unsafe fn lookup_key_seq_sub_string_key<T: Copy, U: Copy>(
         this: *mut Self,
         isolate: *mut Isolate,
-        key: *mut SeqSubStringKeyVtable<T>,
+        key: *mut SeqSubStringKey<T>,
     ) -> DirectHandle<InternalizedString>
     where
         *const u8: CompareCharsEqual<U>,
         *const u16: CompareCharsEqual<U>,
         T: GetChars<U>,
-        SeqSubStringKeyVtable<T>: PrepareForInsertion,
+        SeqSubStringKey<T>: PrepareForInsertion,
     {
         // String table lookups are allowed to be concurrent, assuming that:
         //
@@ -994,14 +1002,14 @@ impl StringTable {
         // because the new table won't delete it's corresponding entry until the
         // string is dead, in which case it will die in this table too and worst
         // case we'll have a false miss.
-        let mut result = Self::try_lookup_key::<Isolate, SeqSubStringKeyVtable<T>, U>(this, isolate, key);
+        let mut result = Self::try_lookup_key::<Isolate, SeqSubStringKey<T>, U>(this, isolate, key);
         if result.to_bool() {
             return *optional::<DirectHandle<InternalizedString>>::value_mut(&raw mut result);
         }
         // No entry found, so adding new string.
-        <SeqSubStringKeyVtable<T> as PrepareForInsertion>::prepare_for_insertion(key, isolate);
+        <SeqSubStringKey<T> as PrepareForInsertion>::prepare_for_insertion(key, isolate);
         {
-            let _table_write_guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).write_mutex));
+            let _table_write_guard = rt::scoped(MutexGuard::new(&raw mut (*this).write_mutex));
             let data = Self::ensure_capacity(this, PtrComprCageBase::from_isolate(isolate), 1);
             let table = StringTableData::table(data);
             // Don't allow allocations anymore until the string is internalized.
@@ -1017,7 +1025,7 @@ impl StringTable {
             }
             // Check one last time if the key is present in the table, in case it was
             // added after the check.
-            let entry = OffHeapHashTableBase::find_entry_or_insertion_entry::<Isolate, SeqSubStringKeyVtable<T>, U>(
+            let entry = OffHeapHashTableBase::find_entry_or_insertion_entry::<Isolate, SeqSubStringKey<T>, U>(
                 table as *const OffHeapHashTableBase,
                 isolate,
                 key,
@@ -1027,7 +1035,7 @@ impl StringTable {
             if element.base.eq(OffHeapHashTableBase::empty_element().base) {
                 // This entry is empty, so write it and register that we added an
                 // element.
-                let new_string = SeqSubStringKeyVtable::<T>::get_handle_for_insertion(key, (*this).isolate);
+                let new_string = SeqSubStringKey::<T>::get_handle_for_insertion(key, (*this).isolate);
                 OffHeapHashTableBase::add_at_internalized_string(
                     table as *mut OffHeapHashTableBase,
                     PtrComprCageBase::from_isolate(isolate),
@@ -1038,7 +1046,7 @@ impl StringTable {
             } else if element.base.eq(OffHeapHashTableBase::deleted_element().base) {
                 // This entry was deleted, so overwrite it and register that we
                 // overwrote a deleted element.
-                let new_string = SeqSubStringKeyVtable::<T>::get_handle_for_insertion(key, (*this).isolate);
+                let new_string = SeqSubStringKey::<T>::get_handle_for_insertion(key, (*this).isolate);
                 OffHeapHashTableBase::overwrite_deleted_at(
                     table as *mut OffHeapHashTableBase,
                     PtrComprCageBase::from_isolate(isolate),
@@ -1059,13 +1067,13 @@ impl StringTable {
     pub unsafe fn lookup_key<IsolateT: Copy, T: Copy, U: Copy>(
         this: *mut Self,
         isolate: *mut IsolateT,
-        key: *mut SequentialStringKeyVtable<T>,
+        key: *mut SequentialStringKey<T>,
     ) -> DirectHandle<InternalizedString>
     where
-        PtrComprCageBase: New<IsolateT>,
+        PtrComprCageBase: off_heap_hash_table::New<IsolateT>,
         String: IsEqualTo<T, IsolateT, { EqualityType::NoLengthCheck as i32 }>,
-        Tagged<InternalizedString>: DirectHandle_2<IsolateT, InternalizedString>,
-        SequentialStringKeyVtable<T>: PrepareForInsertion_2<IsolateT, U>,
+        Tagged<InternalizedString>: ast::DirectHandle<IsolateT, InternalizedString>,
+        SequentialStringKey<T>: PrepareForInsertion_2<IsolateT, U>,
     {
         // String table lookups are allowed to be concurrent, assuming that:
         //
@@ -1106,15 +1114,16 @@ impl StringTable {
         // because the new table won't delete it's corresponding entry until the
         // string is dead, in which case it will die in this table too and worst
         // case we'll have a false miss.
-        let mut result = Self::try_lookup_key::<IsolateT, SequentialStringKeyVtable<T>, ()>(this, isolate, key);
+        let mut result = Self::try_lookup_key::<IsolateT, SequentialStringKey<T>, ()>(this, isolate, key);
         if result.to_bool() {
             return *optional::<DirectHandle<InternalizedString>>::value_mut(&raw mut result);
         }
         // No entry found, so adding new string.
-        <SequentialStringKeyVtable<T> as PrepareForInsertion_2<IsolateT, U>>::prepare_for_insertion(key, isolate);
+        <SequentialStringKey<T> as PrepareForInsertion_2<IsolateT, U>>::prepare_for_insertion(key, isolate);
         {
-            let _table_write_guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).write_mutex));
-            let data = Self::ensure_capacity(this, <PtrComprCageBase as New<IsolateT>>::new(isolate), 1);
+            let _table_write_guard = rt::scoped(MutexGuard::new(&raw mut (*this).write_mutex));
+            let data =
+                Self::ensure_capacity(this, <PtrComprCageBase as off_heap_hash_table::New<IsolateT>>::new(isolate), 1);
             let table = StringTableData::table(data);
             // Don't allow allocations anymore until the string is internalized.
             // Allocations above could have turned key into a ThinString in case of
@@ -1122,28 +1131,31 @@ impl StringTable {
             // the internalized string. Otherwise it's not a ThinString and we can
             // continue inserting.
             if StringTableKey::is_thin_string(key as *mut StringTableKey) {
-                return <Tagged<InternalizedString> as DirectHandle_2<IsolateT, InternalizedString>>::direct_handle(
+                return <Tagged<InternalizedString> as ast::DirectHandle<IsolateT, InternalizedString>>::direct_handle(
                     StringTableKey::unwrap_thin_string(key as *mut StringTableKey),
                     isolate,
                 );
             }
             // Check one last time if the key is present in the table, in case it was
             // added after the check.
-            let entry = OffHeapHashTableBase::find_entry_or_insertion_entry::<IsolateT, SequentialStringKeyVtable<T>, ()>(
+            let entry = OffHeapHashTableBase::find_entry_or_insertion_entry::<IsolateT, SequentialStringKey<T>, ()>(
                 table as *const OffHeapHashTableBase,
                 isolate,
                 key,
                 StringTableKey::hash(key as *const StringTableKey),
             );
-            let element =
-                OffHeapStringHashSet::get_key(table, <PtrComprCageBase as New<IsolateT>>::new(isolate), entry);
+            let element = OffHeapStringHashSet::get_key(
+                table,
+                <PtrComprCageBase as off_heap_hash_table::New<IsolateT>>::new(isolate),
+                entry,
+            );
             if element.base.eq(OffHeapHashTableBase::empty_element().base) {
                 // This entry is empty, so write it and register that we added an
                 // element.
-                let new_string = SequentialStringKeyVtable::<T>::get_handle_for_insertion(key, (*this).isolate);
+                let new_string = SequentialStringKey::<T>::get_handle_for_insertion(key, (*this).isolate);
                 OffHeapHashTableBase::add_at_internalized_string(
                     table as *mut OffHeapHashTableBase,
-                    <PtrComprCageBase as New<IsolateT>>::new(isolate),
+                    <PtrComprCageBase as off_heap_hash_table::New<IsolateT>>::new(isolate),
                     entry,
                     new_string.deref(),
                 );
@@ -1151,17 +1163,17 @@ impl StringTable {
             } else if element.base.eq(OffHeapHashTableBase::deleted_element().base) {
                 // This entry was deleted, so overwrite it and register that we
                 // overwrote a deleted element.
-                let new_string = SequentialStringKeyVtable::<T>::get_handle_for_insertion(key, (*this).isolate);
+                let new_string = SequentialStringKey::<T>::get_handle_for_insertion(key, (*this).isolate);
                 OffHeapHashTableBase::overwrite_deleted_at(
                     table as *mut OffHeapHashTableBase,
-                    <PtrComprCageBase as New<IsolateT>>::new(isolate),
+                    <PtrComprCageBase as off_heap_hash_table::New<IsolateT>>::new(isolate),
                     entry,
                     new_string.deref(),
                 );
                 new_string
             } else {
                 // Return the existing string as a handle.
-                <Tagged<InternalizedString> as DirectHandle_2<IsolateT, InternalizedString>>::direct_handle(
+                <Tagged<InternalizedString> as ast::DirectHandle<IsolateT, InternalizedString>>::direct_handle(
                     cast::<TaggedObject, Tagged<InternalizedString>, InternalizedString, Object>(element),
                     isolate,
                 )
@@ -1175,9 +1187,9 @@ impl StringTable {
         key: *mut StringTableInsertionKey,
     ) -> DirectHandle<InternalizedString>
     where
-        PtrComprCageBase: New<IsolateT>,
+        PtrComprCageBase: off_heap_hash_table::New<IsolateT>,
         StringTableInsertionKey: IsMatch<IsolateT>,
-        Tagged<InternalizedString>: DirectHandle_2<IsolateT, InternalizedString>,
+        Tagged<InternalizedString>: ast::DirectHandle<IsolateT, InternalizedString>,
     {
         // String table lookups are allowed to be concurrent, assuming that:
         //
@@ -1224,8 +1236,9 @@ impl StringTable {
         }
         // No entry found, so adding new string.
         {
-            let _table_write_guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).write_mutex));
-            let data = Self::ensure_capacity(this, <PtrComprCageBase as New<IsolateT>>::new(isolate), 1);
+            let _table_write_guard = rt::scoped(MutexGuard::new(&raw mut (*this).write_mutex));
+            let data =
+                Self::ensure_capacity(this, <PtrComprCageBase as off_heap_hash_table::New<IsolateT>>::new(isolate), 1);
             let table = StringTableData::table(data);
             // Don't allow allocations anymore until the string is internalized.
             // Allocations above could have turned key into a ThinString in case of
@@ -1233,7 +1246,7 @@ impl StringTable {
             // the internalized string. Otherwise it's not a ThinString and we can
             // continue inserting.
             if StringTableKey::is_thin_string(key as *mut StringTableKey) {
-                return <Tagged<InternalizedString> as DirectHandle_2<IsolateT, InternalizedString>>::direct_handle(
+                return <Tagged<InternalizedString> as ast::DirectHandle<IsolateT, InternalizedString>>::direct_handle(
                     StringTableKey::unwrap_thin_string(key as *mut StringTableKey),
                     isolate,
                 );
@@ -1246,15 +1259,18 @@ impl StringTable {
                 key,
                 StringTableKey::hash(key as *const StringTableKey),
             );
-            let element =
-                OffHeapStringHashSet::get_key(table, <PtrComprCageBase as New<IsolateT>>::new(isolate), entry);
+            let element = OffHeapStringHashSet::get_key(
+                table,
+                <PtrComprCageBase as off_heap_hash_table::New<IsolateT>>::new(isolate),
+                entry,
+            );
             if element.base.eq(OffHeapHashTableBase::empty_element().base) {
                 // This entry is empty, so write it and register that we added an
                 // element.
                 let new_string = StringTableInsertionKey::get_handle_for_insertion(key, (*this).isolate);
                 OffHeapHashTableBase::add_at_internalized_string(
                     table as *mut OffHeapHashTableBase,
-                    <PtrComprCageBase as New<IsolateT>>::new(isolate),
+                    <PtrComprCageBase as off_heap_hash_table::New<IsolateT>>::new(isolate),
                     entry,
                     new_string.deref(),
                 );
@@ -1265,21 +1281,31 @@ impl StringTable {
                 let new_string = StringTableInsertionKey::get_handle_for_insertion(key, (*this).isolate);
                 OffHeapHashTableBase::overwrite_deleted_at(
                     table as *mut OffHeapHashTableBase,
-                    <PtrComprCageBase as New<IsolateT>>::new(isolate),
+                    <PtrComprCageBase as off_heap_hash_table::New<IsolateT>>::new(isolate),
                     entry,
                     new_string.deref(),
                 );
                 new_string
             } else {
                 // Return the existing string as a handle.
-                <Tagged<InternalizedString> as DirectHandle_2<IsolateT, InternalizedString>>::direct_handle(
+                <Tagged<InternalizedString> as ast::DirectHandle<IsolateT, InternalizedString>>::direct_handle(
                     cast::<TaggedObject, Tagged<InternalizedString>, InternalizedString, Object>(element),
                     isolate,
                 )
             }
         }
     }
+}
 
+pub trait PrepareForInsertion_2<IsolateT, T>: Sized {
+    unsafe fn prepare_for_insertion(this: *mut Self, isolate: *mut IsolateT);
+}
+
+pub trait PrepareForInsertion: Sized {
+    unsafe fn prepare_for_insertion(this: *mut Self, isolate: *mut Isolate);
+}
+
+impl StringTable {
     pub unsafe fn lookup_key_internalized_string_key(
         this: *mut Self,
         isolate: *mut Isolate,
@@ -1331,7 +1357,7 @@ impl StringTable {
         // No entry found, so adding new string.
         InternalizedStringKey::prepare_for_insertion(key, isolate);
         {
-            let _table_write_guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).write_mutex));
+            let _table_write_guard = rt::scoped(MutexGuard::new(&raw mut (*this).write_mutex));
             let data = Self::ensure_capacity(this, PtrComprCageBase::from_isolate(isolate), 1);
             let table = StringTableData::table(data);
             // Don't allow allocations anymore until the string is internalized.
@@ -1387,43 +1413,35 @@ impl StringTable {
     }
 }
 
-pub trait LookupKey<IsolateT, StringTableKey, T>: Sized {
-    unsafe fn lookup_key(
-        this: *mut StringTable,
-        isolate: *mut IsolateT,
-        key: *mut StringTableKey,
-    ) -> DirectHandle<InternalizedString>;
-}
-
-impl<T: Copy, U: Copy> LookupKey<Isolate, SeqSubStringKeyVtable<T>, U> for StringTable
+impl<T: Copy, U: Copy> LookupKey<Isolate, SeqSubStringKey<T>, U> for StringTable
 where
     *const u8: CompareCharsEqual<U>,
     *const u16: CompareCharsEqual<U>,
     T: GetChars<U>,
-    SeqSubStringKeyVtable<T>: PrepareForInsertion,
+    SeqSubStringKey<T>: PrepareForInsertion,
 {
     #[inline(always)]
     unsafe fn lookup_key(
         this: *mut Self,
         isolate: *mut Isolate,
-        key: *mut SeqSubStringKeyVtable<T>,
+        key: *mut SeqSubStringKey<T>,
     ) -> DirectHandle<InternalizedString> {
         StringTable::lookup_key_seq_sub_string_key::<T, U>(this, isolate, key)
     }
 }
 
-impl<IsolateT: Copy, T: Copy, U: Copy> LookupKey<IsolateT, SequentialStringKeyVtable<T>, U> for StringTable
+impl<IsolateT: Copy, T: Copy, U: Copy> LookupKey<IsolateT, SequentialStringKey<T>, U> for StringTable
 where
-    PtrComprCageBase: New<IsolateT>,
+    PtrComprCageBase: off_heap_hash_table::New<IsolateT>,
     String: IsEqualTo<T, IsolateT, { EqualityType::NoLengthCheck as i32 }>,
-    Tagged<InternalizedString>: DirectHandle_2<IsolateT, InternalizedString>,
-    SequentialStringKeyVtable<T>: PrepareForInsertion_2<IsolateT, U>,
+    Tagged<InternalizedString>: ast::DirectHandle<IsolateT, InternalizedString>,
+    SequentialStringKey<T>: PrepareForInsertion_2<IsolateT, U>,
 {
     #[inline(always)]
     unsafe fn lookup_key(
         this: *mut Self,
         isolate: *mut IsolateT,
-        key: *mut SequentialStringKeyVtable<T>,
+        key: *mut SequentialStringKey<T>,
     ) -> DirectHandle<InternalizedString> {
         StringTable::lookup_key::<IsolateT, T, U>(this, isolate, key)
     }
@@ -1438,23 +1456,27 @@ impl StringTable {
         // This call is only allowed while the write mutex is held.
         // This load can be relaxed as the table pointer can only be modified while
         // the lock is held.
-        let mut data = AtomicBaseStringTableData::load(&raw const (*this).data.base, MEMORY_ORDER_RELAXED);
+        let mut data = __atomic_base::<*mut StringTableData, __cxx_atomic_base_impl<*mut StringTableData>>::load(
+            &raw const (*this).data.base,
+            MEMORY_ORDER_RELAXED,
+        );
         let mut new_capacity: i32 = 0;
         if OffHeapHashTableBase::should_resize_to_add(
             StringTableData::table(data) as *mut OffHeapHashTableBase,
             additional_elements,
             &raw mut new_capacity,
         ) {
-            rt::scoped!(
-                UniquePtrStringTableData,
-                new_data = StringTableData::resize(cage_base, UniquePtrStringTableData::with_p(data), new_capacity)
-            );
+            rt::scoped!(unique_ptr<StringTableData, default_delete<StringTableData>>, new_data = StringTableData::resize(cage_base, unique_ptr::<StringTableData, default_delete<StringTableData>>::with_p(data), new_capacity));
             // `new_data` is the new owner of `data`.
             // Release-store the new data pointer as `data`, so that it can be
             // acquire-loaded by other threads. This string table becomes the owner of
             // the pointer.
-            data = UniquePtrStringTableData::release(&raw mut new_data);
-            AtomicBaseStringTableData::store(&raw mut (*this).data.base, data, MEMORY_ORDER_RELEASE);
+            data = unique_ptr::<StringTableData, default_delete<StringTableData>>::release(&raw mut new_data);
+            __atomic_base::<*mut StringTableData, __cxx_atomic_base_impl<*mut StringTableData>>::store(
+                &raw mut (*this).data.base,
+                data,
+                MEMORY_ORDER_RELEASE,
+            );
         }
         data
     }
@@ -1464,33 +1486,31 @@ impl StringTable {
 #[derive(Clone, Copy)]
 pub struct CharBuffer<Char> {
     pub inlined: [Char; INLINED_BUFFER_SIZE],
-    pub outofline: UniquePtrArrayDefaultDelete<[Char; 0], *mut Char>,
+    pub outofline: UniquePtrArray_2<[Char; 0], *mut Char>,
 }
 
 impl<Char: Copy> CharBuffer<Char> {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        (*this).outofline = UniquePtrArrayDefaultDelete::<[Char; 0], *mut Char>::new();
-    }
+    pub unsafe fn construct(this: *mut Self) { (*this).outofline = UniquePtrArray_2::<[Char; 0], *mut Char>::new(); }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        UniquePtrArrayDefaultDelete::<[Char; 0], *mut Char>::destroy(&raw mut (*this).outofline);
+        UniquePtrArray_2::<[Char; 0], *mut Char>::destroy(&raw mut (*this).outofline);
     }
 
     #[inline]
     pub unsafe fn reset(this: *mut Self, length: usize) -> span<Char>
     where
-        UniquePtrArrayDefaultDelete<[Char; 0], *mut Char>: rt::Destroy,
+        UniquePtrArray_2<[Char; 0], *mut Char>: rt::Destroy,
     {
         if length >= INLINED_BUFFER_SIZE {
-            UniquePtrArrayDefaultDelete::<[Char; 0], *mut Char>::assign_move(
+            UniquePtrArray_2::<[Char; 0], *mut Char>::assign_move(
                 &raw mut (*this).outofline,
                 &mut rt::scoped(make_unique_with_n::<Char>(length)).0,
             );
-            return <span<Char>>::with_first_ptr((*this).outofline.get(), length);
+            return <span<Char>>::with_first((*this).outofline.get(), length);
         }
-        <span<Char>>::with_first_ptr(&raw mut (*this).inlined as *mut Char, length)
+        <span<Char>>::with_first(&raw mut (*this).inlined as *mut Char, length)
     }
 }
 
@@ -1508,7 +1528,7 @@ pub unsafe fn copy_direct_string_chars<Char: Copy>(
     sink: span<Char>,
     str_: Tagged<String>,
     shape: StringShape,
-    no_gc: PerThreadAssertScopeEmpty<false>,
+    no_gc: DisallowGarbageCollection,
     access_guard: *const SharedStringAccessGuardIfNeeded,
 ) where
     *mut Char: CopyChars<u8> + CopyChars<u16>,
@@ -1546,7 +1566,7 @@ pub unsafe fn copy_direct_string_chars<Char: Copy>(
 pub unsafe fn try_copy_cons_string_direct<Char: Copy>(
     cons: Tagged<ConsString>,
     sink: span<Char>,
-    no_gc: *const PerThreadAssertScopeEmpty<false>,
+    no_gc: *const DisallowGarbageCollection,
     access_guard: *const SharedStringAccessGuardIfNeeded,
 ) -> bool
 where
@@ -1562,13 +1582,17 @@ where
     let first_length = String::length(first.arrow());
     copy_direct_string_chars::<Char>(sink.first(first_length as usize), first, first_shape, *no_gc, access_guard);
     copy_direct_string_chars::<Char>(
-        sink.subspan_2(first_length as usize, DYNAMIC_EXTENT),
+        sink.subspan(first_length as usize, DYNAMIC_EXTENT),
         second,
         second_shape,
         *no_gc,
         access_guard,
     );
     true
+}
+
+pub trait New<Char>: Sized {
+    unsafe fn new(raw_hash_field: i32, chars: ConstVector<Char>, convert: bool) -> Self;
 }
 
 impl StringTableData {
@@ -1580,13 +1604,13 @@ impl StringTableData {
         start: usize,
     ) -> usize
     where
-        UniquePtrArrayDefaultDelete<[Char; 0], *mut Char>: rt::Destroy,
+        UniquePtrArray_2<[Char; 0], *mut Char>: rt::Destroy,
         *mut Char: CopyChars<u8> + CopyChars<u16>,
         StringWriteToFlatClosure<Char>: Call,
-        T: GetChars_2<Char>,
-        U: GetChars_3<Char>,
+        T: json_stringifier::GetChars<Char>,
+        U: string::GetChars<Char>,
         *const Char: TryParseArrayIndex + TryParseIntegerIndex + GetRapidHash,
-        SequentialStringKeyVtable<Char>: New_2<Char>,
+        SequentialStringKey<Char>: New<Char>,
         *const u8: CompareCharsEqual<Char>,
         *const u16: CompareCharsEqual<Char>,
     {
@@ -1594,7 +1618,7 @@ impl StringTableData {
         // Ideally it would be a free function in an anonymous namespace, but that
         // causes issues around method and class visibility.
 
-        let no_gc = PerThreadAssertScopeEmpty::<false>::new();
+        let no_gc = DisallowGarbageCollection::new();
         let length = String::length(string.arrow());
         // The source hash is usable if it is not from a sliced string.
         // For sliced strings we need to recalculate the hash from the given offset
@@ -1605,7 +1629,8 @@ impl StringTableData {
             Name::raw_hash_field_with_acquire_load_tag(source.arrow() as *const Name, ACQUIRE_LOAD);
         if Name::is_internalized_forwarding_index(raw_hash_field) && is_source_hash_usable {
             let index =
-                BitFieldU32_4::decode_u32_3::<{ BIT_FIELD_MASK_4 }, { BIT_FIELD_SHIFT_4 }>(raw_hash_field) as i32;
+                BitField::<u32, 4, 28, u32>::decode::<{ BIT_FIELD_MASK_4 }, { BIT_FIELD_SHIFT_4 }>(raw_hash_field)
+                    as i32;
             let internalized =
                 <Tagged<String>>::from_tagged::<InternalizedString>(StringForwardingTable::get_forward_string(
                     Isolate::string_forwarding_table(isolate),
@@ -1656,7 +1681,7 @@ impl StringTableData {
         // which threads the hasher's is_only8_bit answer down to
         // new_internalized_string_impl so the new entry is allocated as a one-byte
         // internalized string when the content fits.
-        let mut key = <SequentialStringKeyVtable<Char> as New_2<Char>>::new(
+        let mut key = <SequentialStringKey<Char> as New<Char>>::new(
             raw_hash_field as i32,
             ConstVector::<Char>::with_data(chars, length as usize),
             false,
@@ -1673,11 +1698,11 @@ impl StringTableData {
             // It is an index, but it's not cached.
             return Smi::from_int(UNSUPPORTED).base.ptr();
         }
-        let string_table_data = AtomicBaseStringTableData::load(
+        let string_table_data = __atomic_base::<*mut Self, __cxx_atomic_base_impl<*mut Self>>::load(
             &raw const (*Isolate::string_table(isolate)).data.base,
             MEMORY_ORDER_ACQUIRE,
         );
-        let entry = OffHeapHashTableBase::find_entry::<Isolate, SequentialStringKeyVtable<Char>, ()>(
+        let entry = OffHeapHashTableBase::find_entry::<Isolate, SequentialStringKey<Char>, ()>(
             Self::table(string_table_data) as *const OffHeapHashTableBase,
             isolate,
             &raw mut key,
@@ -1757,7 +1782,7 @@ impl StringTable {
     ) {
         let length = (*strings).size() as i32;
         {
-            let _table_write_guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).write_mutex));
+            let _table_write_guard = rt::scoped(MutexGuard::new(&raw mut (*this).write_mutex));
             let data = Self::ensure_capacity(this, PtrComprCageBase::from_isolate(isolate), length);
             for s in rt::each((*strings).begin(), (*strings).end()) {
                 let entry = OffHeapHashTableBase::find_insertion_entry(
@@ -1778,7 +1803,7 @@ impl StringTable {
     /// Insert the single empty string. Only for use during heap bootstrapping.
     pub unsafe fn insert_empty_string_for_bootstrapping(this: *mut Self, isolate: *mut Isolate) {
         {
-            let _table_write_guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).write_mutex));
+            let _table_write_guard = rt::scoped(MutexGuard::new(&raw mut (*this).write_mutex));
             let data = Self::ensure_capacity(this, PtrComprCageBase::from_isolate(isolate), 1);
             let empty_string = DirectHandle::<String>::from_handle_internalized_string(
                 FactoryBase::<Factory>::empty_string(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
@@ -1800,13 +1825,19 @@ impl StringTable {
 
     pub unsafe fn print(this: *const Self, cage_base: PtrComprCageBase) {
         StringTableData::print(
-            AtomicBaseStringTableData::load(&raw const (*this).data.base, MEMORY_ORDER_ACQUIRE),
+            __atomic_base::<*mut StringTableData, __cxx_atomic_base_impl<*mut StringTableData>>::load(
+                &raw const (*this).data.base,
+                MEMORY_ORDER_ACQUIRE,
+            ),
             cage_base,
         );
     }
 
     pub unsafe fn get_current_memory_usage(this: *const Self) -> usize {
-        size_of::<Self>().wrapping_add(StringTableData::get_current_memory_usage(AtomicBaseStringTableData::load(
+        size_of::<Self>().wrapping_add(StringTableData::get_current_memory_usage(__atomic_base::<
+            *mut StringTableData,
+            __cxx_atomic_base_impl<*mut StringTableData>,
+        >::load(
             &raw const (*this).data.base,
             MEMORY_ORDER_ACQUIRE,
         )))
@@ -1818,7 +1849,10 @@ impl StringTable {
         // This should only happen during garbage collection when background threads
         // are paused, so the load can be relaxed.
         StringTableData::iterate_elements(
-            AtomicBaseStringTableData::load(&raw const (*this).data.base, MEMORY_ORDER_RELAXED),
+            __atomic_base::<*mut StringTableData, __cxx_atomic_base_impl<*mut StringTableData>>::load(
+                &raw const (*this).data.base,
+                MEMORY_ORDER_RELAXED,
+            ),
             visitor,
         );
     }
@@ -1827,7 +1861,10 @@ impl StringTable {
         // This should only happen during garbage collection when background threads
         // are paused, so the load can be relaxed.
         StringTableData::iterate_elements_range(
-            AtomicBaseStringTableData::load(&raw const (*this).data.base, MEMORY_ORDER_RELAXED),
+            __atomic_base::<*mut StringTableData, __cxx_atomic_base_impl<*mut StringTableData>>::load(
+                &raw const (*this).data.base,
+                MEMORY_ORDER_RELAXED,
+            ),
             visitor,
             start,
             end,
@@ -1837,19 +1874,29 @@ impl StringTable {
     pub unsafe fn drop_old_data(this: *mut Self) {
         // This should only happen during garbage collection when background threads
         // are paused, so the load can be relaxed.
-        StringTableData::drop_previous_data(AtomicBaseStringTableData::load(
-            &raw const (*this).data.base,
-            MEMORY_ORDER_RELAXED,
-        ));
+        StringTableData::drop_previous_data(__atomic_base::<
+            *mut StringTableData,
+            __cxx_atomic_base_impl<*mut StringTableData>,
+        >::load(&raw const (*this).data.base, MEMORY_ORDER_RELAXED));
     }
 
     pub unsafe fn notify_elements_removed(this: *mut Self, count: i32) {
         // This should only happen during garbage collection when background threads
         // are paused, so the load can be relaxed.
         OffHeapHashTableBase::elements_removed(
-            StringTableData::table(AtomicBaseStringTableData::load(&raw const (*this).data.base, MEMORY_ORDER_RELAXED))
-                as *mut OffHeapHashTableBase,
+            StringTableData::table(
+                __atomic_base::<*mut StringTableData, __cxx_atomic_base_impl<*mut StringTableData>>::load(
+                    &raw const (*this).data.base,
+                    MEMORY_ORDER_RELAXED,
+                ),
+            ) as *mut OffHeapHashTableBase,
             count,
         );
     }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../embed/src/objects/string_table.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

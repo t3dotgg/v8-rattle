@@ -18,8 +18,8 @@
 //
 // From third_party/abseil-cpp/absl/hash/internal/hash.h
 
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::basic_string_view;
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
 use crate::lib::utility::pair;
 use crate::src::compiler::turboshaft::index::{OpIndex, OptionalOpIndex};
 use crate::src::compiler::turboshaft::representations::MemoryRepresentationEnum;
@@ -107,8 +107,8 @@ use crate::src::maglev::maglev_ir::{
 };
 use crate::third_party::abseil_cpp::absl::container::internal::hash_function_defaults::{HashEqHash, StringHash};
 use crate::third_party::abseil_cpp::absl::hash::internal::hash::{
-    CombineRaw, Hash, HashImpl, HashSelectHashValueProbe, HashSelectHashValueProbeOpIndex, HashStateBase, HashWithSeed,
-    MixingHashState, UniquelyRepresentedProbe, combine_raw_impl,
+    CombineRaw, Hash, HashImpl, HashSelectHashValueProbe, HashStateBase, HashWithSeed, MixingHashState,
+    UniquelyRepresentedProbe, combine_raw_impl,
 };
 
 impl HashWithSeed {
@@ -4202,22 +4202,17 @@ impl HashWithSeed {
     #[inline]
     pub unsafe fn hash_str(self, hasher: StringHash, value: *const i8, seed: usize) -> usize {
         // NOLINTNEXTLINE(clang-diagnostic-sign-conversion)
-        hasher.hash_with_seed(basic_string_view::<i8, CharTraitsI8>::from_s(value), seed)
+        hasher.hash_with_seed(string_view::from_s(value), seed)
     }
 
     #[inline]
-    pub unsafe fn hash_string(self, hasher: StringHash, value: *const basic_string<i8>, seed: usize) -> usize {
+    pub unsafe fn hash_string(self, hasher: StringHash, value: *const string, seed: usize) -> usize {
         // NOLINTNEXTLINE(clang-diagnostic-sign-conversion)
-        hasher.hash_with_seed(<basic_string<i8>>::to_string_view(value), seed)
+        hasher.hash_with_seed(string::to_string_view(value), seed)
     }
 
     #[inline]
-    pub unsafe fn hash_string_view(
-        self,
-        hasher: StringHash,
-        value: basic_string_view<i8, CharTraitsI8>,
-        seed: usize,
-    ) -> usize {
+    pub unsafe fn hash_string_view(self, hasher: StringHash, value: string_view, seed: usize) -> usize {
         // NOLINTNEXTLINE(clang-diagnostic-sign-conversion)
         hasher.hash_with_seed(value, seed)
     }
@@ -4298,10 +4293,7 @@ pub unsafe fn absl_hash_value_op_index(hash_state: MixingHashState, p: *const pa
 /// necessary, but with some caution - this overload would misbehave in cases
 /// where the traits' `eq()` member isn't equivalent to `==` on the underlying
 /// character type.
-pub unsafe fn absl_hash_value_string_view(
-    hash_state: MixingHashState,
-    str_: basic_string_view<i8, CharTraitsI8>,
-) -> MixingHashState {
+pub unsafe fn absl_hash_value_string_view(hash_state: MixingHashState, str_: string_view) -> MixingHashState {
     HashStateBase::combine_contiguous_i8(hash_state, str_.data(), str_.size())
 }
 
@@ -4328,7 +4320,7 @@ impl UniquelyRepresentedProbe {
     }
 }
 
-impl HashSelectHashValueProbeOpIndex {
+impl HashSelectHashValueProbe<pair<OpIndex, i32>> {
     /// The std::conditional_t<false, H, T> test is to enable SFINAE by making T
     /// be a dependent type.
     #[inline]
@@ -4384,7 +4376,7 @@ impl HashImpl<usize> {
 
 impl Hash<OpIndex> {
     #[inline]
-    pub unsafe fn assign(this: *mut Self, p1: Self) -> *mut Self { this }
+    pub unsafe fn assign(this: *mut Self, other: Self) -> *mut Self { this }
 }
 
 impl HashStateBase {
@@ -4407,16 +4399,16 @@ impl HashStateBase {
         state: MixingHashState,
         value: *const i32,
         values: *const u8,
-        values_4: *const MemoryRepresentationEnum,
+        values_2: *const MemoryRepresentationEnum,
     ) -> MixingHashState {
-        Self::combine_with_value_u8(UniquelyRepresentedProbe::invoke::<i32>(state, value), values, values_4)
+        Self::combine_with_value_u8(UniquelyRepresentedProbe::invoke::<i32>(state, value), values, values_2)
     }
 
     pub unsafe fn combine_with_value_op_index_pair(
         state: MixingHashState,
         value: pair<OpIndex, i32>,
     ) -> MixingHashState {
-        Self::combine(HashSelectHashValueProbeOpIndex::invoke_op_index(state, value))
+        Self::combine(HashSelectHashValueProbe::<pair<OpIndex, i32>>::invoke_op_index(state, value))
     }
 
     pub unsafe fn combine_with_value_u8(
@@ -4446,16 +4438,16 @@ impl HashStateBase {
         state: MixingHashState,
         value: OpIndex,
         values: OptionalOpIndex,
-        values_4: *const i32,
-        values_5: *const u8,
-        values_6: *const MemoryRepresentationEnum,
+        values_2: *const i32,
+        values_3: *const u8,
+        values_4: *const MemoryRepresentationEnum,
     ) -> MixingHashState {
         Self::combine_with_value_optional_op_index(
             HashSelectHashValueProbe::<OpIndex>::invoke(state, value),
             values,
+            values_2,
+            values_3,
             values_4,
-            values_5,
-            values_6,
         )
     }
 
@@ -4463,14 +4455,14 @@ impl HashStateBase {
         state: MixingHashState,
         value: OptionalOpIndex,
         values: *const i32,
-        values_4: *const u8,
-        values_5: *const MemoryRepresentationEnum,
+        values_2: *const u8,
+        values_3: *const MemoryRepresentationEnum,
     ) -> MixingHashState {
         Self::combine_with_value_i32_u8(
             HashSelectHashValueProbe::<OptionalOpIndex>::invoke(state, value),
             values,
-            values_4,
-            values_5,
+            values_2,
+            values_3,
         )
     }
 
@@ -4480,10 +4472,9 @@ impl HashStateBase {
         values: *const i32,
     ) -> MixingHashState {
         Self::combine_with_value::<i32>(
-            HashSelectHashValueProbe::<*mut InlinedAllocation>::invoke_mixing_hash_state_2::<
-                MixingHashState,
-                *mut InlinedAllocation,
-            >(state, value),
+            HashSelectHashValueProbe::<*mut InlinedAllocation>::invoke_3::<MixingHashState, *mut InlinedAllocation>(
+                state, value,
+            ),
             values,
         )
     }

@@ -39,8 +39,9 @@
 //
 // From third_party/abseil-cpp/absl/algorithm/container.h
 
-use crate::lib::algorithm::copy_ptr;
-use crate::lib::iterator::{Begin, End, __wrap_iter};
+use crate::lib::algorithm::copy_3;
+use crate::lib::iterator::__wrap_iter;
+use crate::src::base::small_vector::{Begin, End};
 
 // container_algorithm_internal::c_begin and
 // container_algorithm_internal::c_end are abbreviations for proper ADL
@@ -82,5 +83,5 @@ pub unsafe fn c_copy<T: Copy, InputSequence: Copy>(input: T, output: *mut i8) ->
 where
     T: Begin<__wrap_iter<*const i8>, InputSequence> + End<__wrap_iter<*const i8>, InputSequence>,
 {
-    copy_ptr::<__wrap_iter<*const i8>, i8>(c_begin::<T, InputSequence>(input), c_end::<T, InputSequence>(input), output)
+    copy_3::<__wrap_iter<*const i8>, i8>(c_begin::<T, InputSequence>(input), c_end::<T, InputSequence>(input), output)
 }

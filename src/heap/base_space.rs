@@ -4,7 +4,7 @@
 //
 // From src/heap/base-space.h
 
-use crate::lib::atomic::{AtomicBaseTrue, AtomicBaseUsize, AtomicUsize};
+use crate::lib::atomic::{AtomicBaseTrue, __atomic_base, __cxx_atomic_base_impl, atomic};
 use crate::src::common::globals::AllocationSpace;
 use crate::src::heap::heap::Heap;
 use crate::src::utils::allocation::Malloced;
@@ -18,7 +18,7 @@ pub struct BaseSpace {
     pub heap: *mut Heap,
     pub id: AllocationSpace,
     /// Keeps track of committed memory in a space.
-    pub committed: AtomicUsize,
+    pub committed: atomic<usize, AtomicBaseTrue<usize>>,
 }
 
 impl BaseSpace {
@@ -28,20 +28,35 @@ impl BaseSpace {
     #[inline]
     pub unsafe fn identity(this: *const Self) -> AllocationSpace { (*this).id }
 
+    #[inline(always)]
+    pub unsafe fn dyn_committed_memory(this: *const Self) -> usize {
+        ((**(this as *const *const BaseSpaceVtable)).committed_memory)(this)
+    }
+
     /// Return the total amount committed memory for this space, i.e., allocatable
     /// memory and page headers.
     #[inline]
     pub unsafe fn committed_memory(this: *const Self) -> usize {
-        AtomicBaseUsize::to_usize(&raw const (*this).committed.base.base)
+        __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::to_usize(&raw const (*this).committed.base.base)
     }
+
+    /// Approximate amount of physical memory committed for this space.
+    #[inline(always)]
+    pub unsafe fn committed_physical_memory(this: *const Self) -> usize {
+        ((**(this as *const *const BaseSpaceVtable)).committed_physical_memory)(this)
+    }
+
+    /// Returns allocated size.
+    #[inline(always)]
+    pub unsafe fn size(this: *const Self) -> usize { ((**(this as *const *const BaseSpaceVtable)).size)(this) }
 
     #[inline]
     pub unsafe fn new(heap: *mut Heap, id: AllocationSpace) -> Self {
         Self {
-            vptr: &raw const BASE_SPACE_VTABLE.0.0.slots as *const rt::Table,
+            vptr: rt::table!(BASE_SPACE_VTABLE),
             heap,
             id,
-            committed: AtomicUsize::from_d(0),
+            committed: atomic::<usize, AtomicBaseTrue<usize>>::from_d(0),
         }
     }
 

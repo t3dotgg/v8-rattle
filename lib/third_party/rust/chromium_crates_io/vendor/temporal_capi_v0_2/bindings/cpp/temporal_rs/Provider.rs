@@ -2,14 +2,12 @@
 
 use crate::opaque;
 use crate::imports::{temporal_rs_provider_destroy, temporal_rs_provider_empty, temporal_rs_provider_new_zoneinfo64};
-use crate::lib::memory::UniquePtrProvider;
+use crate::lib::memory::{OperatorDelete, default_delete, unique_ptr};
 use crate::lib::span::span;
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::diplomat_runtime::{DiplomatU32View,
 Err, Ok, ResultProvider};
 use crate::lib::variant::monostate;
-use crate::src::objects::string_forwarding_table::OperatorDelete;
 
-/// *
 /// A time zone data provider
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -25,7 +23,6 @@ pub struct TemporalRsProviderNewZoneinfo64Result {
 }
 
 impl Provider {
-    /// *
     /// Construct a provider backed by a zoneinfo64.res file
     ///
     /// This failing to construct is not a Temporal error, so it just returns ()
@@ -35,23 +32,22 @@ impl Provider {
         *ret = {
             if result.is_ok {
                 ResultProvider::new(
-                    &mut rt::scoped(Ok::<UniquePtrProvider>::new(
-                        &mut rt::scoped(UniquePtrProvider::with_p(Self::from_ffi(result.ok))).0,
+                    &mut rt::scoped(Ok::<unique_ptr<Self, default_delete<Self>>>::new(
+                        &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_p(Self::from_ffi(result.ok))).0,
                     ))
                     .0,
                 )
             } else {
-                ResultProvider::from_err_provider(rt::zeroed!(Err<monostate>))
+                ResultProvider::from_err(rt::zeroed!(Err<monostate>))
             }
         };
     }
 
-    /// *
     /// Fallback type in case construction does not work.
     #[inline]
-    pub unsafe fn empty() -> UniquePtrProvider {
+    pub unsafe fn empty() -> unique_ptr<Self, default_delete<Self>> {
         let result = temporal_rs_provider_empty();
-        UniquePtrProvider::with_p(Self::from_ffi(result))
+        unique_ptr::with_p(Self::from_ffi(result))
     }
 
     #[inline]
@@ -64,7 +60,4 @@ impl Provider {
     pub unsafe fn operator_delete(ptr: *mut rt::c_void) { temporal_rs_provider_destroy(ptr as *mut opaque::Provider); }
 }
 
-impl OperatorDelete for Provider {
-    #[inline(always)]
-    unsafe fn operator_delete(ptr: *mut rt::c_void) { Provider::operator_delete(ptr) }
-}
+rt::forward!(Provider as OperatorDelete: operator_delete(ptr: *mut rt::c_void) = Self::operator_delete);

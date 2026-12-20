@@ -21,7 +21,7 @@ use crate::src::objects::casting::cast;
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::managed::{CppGCManaged, CppGCManagedBase, TypeIdForManaged};
 use crate::src::objects::tagged::{Tagged, TaggedUnion};
-use crate::src::objects::union::UnionCppHeapExternalObject;
+use crate::src::objects::union::UnionCppGCManagedBase;
 use crate::src::sandbox::cppheap_pointer_tag::CPP_GC_MANAGED_TAG;
 use crate::src::sandbox::isolate::IsolateForPointerCompression;
 use rt::offset_of;
@@ -104,7 +104,7 @@ impl CppGCManaged<ModuleEmbedderData> {
             CPP_GC_MANAGED_TAG,
         );
         WriteBarrier::for_cpp_heap_pointer(
-            <TaggedUnion<UnionCppHeapExternalObject>>::from_tagged::<CppGCManagedBase>(raw),
+            <TaggedUnion<UnionCppGCManagedBase>>::from_tagged::<CppGCManagedBase>(raw),
             HeapObject::raw_cpp_heap_pointer_field(
                 raw.arrow() as *const HeapObject,
                 offset_of!(CppGCManagedBase, cpp_gc_wrapper) as i32,
@@ -153,7 +153,7 @@ impl CppGCManaged<AsyncHooksWrap> {
             CPP_GC_MANAGED_TAG,
         );
         WriteBarrier::for_cpp_heap_pointer(
-            <TaggedUnion<UnionCppHeapExternalObject>>::from_tagged::<CppGCManagedBase>(raw),
+            <TaggedUnion<UnionCppGCManagedBase>>::from_tagged::<CppGCManagedBase>(raw),
             HeapObject::raw_cpp_heap_pointer_field(
                 raw.arrow() as *const HeapObject,
                 offset_of!(CppGCManagedBase, cpp_gc_wrapper) as i32,
@@ -202,7 +202,7 @@ impl CppGCManaged<Worker> {
             CPP_GC_MANAGED_TAG,
         );
         WriteBarrier::for_cpp_heap_pointer(
-            <TaggedUnion<UnionCppHeapExternalObject>>::from_tagged::<CppGCManagedBase>(raw),
+            <TaggedUnion<UnionCppGCManagedBase>>::from_tagged::<CppGCManagedBase>(raw),
             HeapObject::raw_cpp_heap_pointer_field(
                 raw.arrow() as *const HeapObject,
                 offset_of!(CppGCManagedBase, cpp_gc_wrapper) as i32,

@@ -4,17 +4,18 @@
 //
 // From src/base/lazy-instance.h
 
-use crate::lib::map::MapCcTest;
+use crate::lib::map::CcTestMapType;
 use crate::src::base::lazy_instance::{
-    DefaultConstructTrait, LazyInstanceImplString, StaticallyAllocatedInstanceTrait, ThreadSafeInitOnceTrait,
+    DefaultConstructTrait, LazyInstanceImpl, StaticallyAllocatedInstanceTrait, ThreadSafeInitOnceTrait,
 };
 
-impl LazyInstanceImplString {
+impl LazyInstanceImpl<CcTestMapType, DefaultConstructTrait<CcTestMapType>> {
     #[inline]
     pub unsafe fn init_instance(storage: *mut rt::c_void) {
-        StaticallyAllocatedInstanceTrait::<MapCcTest>::init_storage_using_trait::<24, DefaultConstructTrait<MapCcTest>>(
-            storage as *mut [i8; 24],
-        );
+        StaticallyAllocatedInstanceTrait::<CcTestMapType>::init_storage_using_trait::<
+            24,
+            DefaultConstructTrait<CcTestMapType>,
+        >(storage as *mut [i8; 24]);
     }
 
     #[inline]
@@ -27,9 +28,9 @@ impl LazyInstanceImplString {
     }
 
     #[inline]
-    pub unsafe fn get(this: *const Self) -> *const MapCcTest {
+    pub unsafe fn get(this: *const Self) -> *const CcTestMapType {
         Self::init(this);
-        StaticallyAllocatedInstanceTrait::<MapCcTest>::mutable_instance::<24>(
+        StaticallyAllocatedInstanceTrait::<CcTestMapType>::mutable_instance::<24>(
             &raw mut (*(this as *mut Self)).storage as *mut [i8; 24],
         )
     }

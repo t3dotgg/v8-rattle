@@ -4,9 +4,6 @@
 //
 // From src/extensions/gc-extension.cc, src/extensions/gc-extension.h
 
-use crate::experimental::fuzztests::modules_fuzztest::{AssignMove, Destroy};
-use crate::experimental::redline::base::json_parser;
-use crate::experimental::redline::base::json_parser::ConstructCopy;
 use crate::include::cppgc::common::EmbedderStackState;
 use crate::include::v8_callbacks::GC_CALLBACK_FLAG_FORCED;
 use crate::include::v8_context::Context;
@@ -17,29 +14,29 @@ use crate::include::v8_fast_api_calls::CFunction;
 use crate::include::v8_function_callback::{FunctionCallbackInfo, ReturnValue};
 use crate::include::v8_isolate::Isolate;
 use crate::include::v8_local_handle::{HandleScope, Local, MaybeLocal};
-use crate::include::v8_maybe::{Maybe, just_2, just_move_2, nothing_4};
+use crate::include::v8_maybe::{AssignMove, Destroy, Maybe, New, NewWithZone, just_5, just_copy_3, nothing_4};
 use crate::include::v8_microtask_queue::{MicrotasksScope, MicrotasksScopeType};
 use crate::include::v8_object::{Object, SideEffectType};
 use crate::include::v8_persistent_handle::{Persistent, PersistentBase};
-use crate::include::v8_platform::{Platform, TaskRunner, TaskRunnerVtable, TaskVtable};
+use crate::include::v8_platform::{Platform, Task, TaskRunner, TaskVtable};
 use crate::include::v8_primitive::{ExternalOneByteStringResource, NewStringType, String, WriteFlags, undefined};
 use crate::include::v8_promise::{Promise, PromiseResolver};
 use crate::include::v8_source_location::SourceLocation;
 use crate::include::v8_template::{ConstructorBehavior, FunctionTemplate, Signature};
 use crate::include::v8_value::Value;
-use crate::lib::memory::{UniquePtrI8Array, UniquePtrTask, allocator, shared_ptr};
-use crate::lib::source_location::{SOURCE_LOCATION_IMPL_638_VALUE, source_location};
+use crate::lib::memory::{
+    ConstructWithFunName, Delete, UniquePtrArray_2, allocator, default_delete, shared_ptr, unique_ptr,
+};
+use crate::lib::source_location::{SOURCE_LOCATION_IMPL_640_VALUE, source_location};
 use crate::lib::span::span;
-use crate::lib::string::basic_string;
-use crate::opaque::{PerformHeapLimitCheckTag, PerformIneffectiveMarkCompactCheckTag};
-use crate::src::base::flags::Flags;
-use crate::src::base::logging::{check, v8_fatal};
+use crate::lib::string::string;
+use crate::src::base::flags::GCFlags;
+use crate::src::base::logging::check;
 use crate::src::base::strings::sn_print_f;
-use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::strong_alias::{PerformHeapLimitCheck, PerformIneffectiveMarkCompactCheck};
 use crate::src::common::globals::{AllocationSpace, GarbageCollectionReason};
 use crate::src::copies::lib::memory::make_unique_async_gc;
 use crate::src::execution::isolate;
-use crate::src::extensions::cputracemark_extension::Construct;
 use crate::src::flags::flags::V8_FLAGS;
 use crate::src::heap::heap::{EmbedderStackStateOrigin, EmbedderStackStateScope, GCFlag, Heap};
 use crate::src::init::v8::V8;
@@ -94,30 +91,40 @@ pub struct GCExtension {
 }
 
 impl GCExtension {
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Extension::destroy(this as *mut Extension); }
+    #[cfg(not(feature = "libv8.so"))]
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const GCExtensionVtable)).delete)(this) }
 
     #[inline]
+    pub unsafe fn destroy(this: *mut Self) { Extension::destroy(this as *mut Extension); }
+}
+
+#[cfg(not(feature = "libv8.so"))]
+rt::forward!(GCExtension as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
+
+impl GCExtension {
+    #[inline]
     pub unsafe fn construct(this: *mut Self, fun_name: *const i8) {
-        (*this).vptr = &raw const GC_EXTENSION_VTABLE.0.0.slots as *const rt::Table;
+        (*this).vptr = rt::table!(GC_EXTENSION_VTABLE);
         Extension::construct(
             this as *mut Extension,
             c"v8/gc".as_ptr(),
-            Self::build_source(&raw mut (*this).buffer as *mut i8, size_of::<[i8; 50]>(), fun_name),
+            Self::build_source(&raw mut (*this).buffer as *mut i8, rt::len(&raw const (*this).buffer), fun_name),
             0,
             std::ptr::null_mut::<*const i8>(),
             -1,
         );
-        (*this).vptr = &raw const GC_EXTENSION_VTABLE.0.0.slots as *const rt::Table;
+        (*this).vptr = rt::table!(GC_EXTENSION_VTABLE);
     }
 
     #[inline]
     pub unsafe fn build_source(buf: *mut i8, size: usize, fun_name: *const i8) -> *const i8 {
-        sn_print_f(<span<i8>>::with_first_ptr(buf, size), c"native function %s();".as_ptr(), rt::va!(fun_name));
+        sn_print_f(<span<i8>>::with_first(buf, size), c"native function %s();".as_ptr(), rt::va!(fun_name));
         buf
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GCExtensionVtable {
@@ -126,6 +133,7 @@ pub struct GCExtensionVtable {
     pub get_native_function_template: unsafe fn(*mut GCExtension, *mut Isolate, usize) -> Local<FunctionTemplate>,
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub static GC_EXTENSION_VTABLE: rt::Const<(rt::VTable<GCExtensionVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
@@ -141,10 +149,7 @@ pub static GC_EXTENSION_VTABLE: rt::Const<(rt::VTable<GCExtensionVtable>,)> = rt
     },
 },));
 
-impl Construct for GCExtension {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self, fun_name: *const i8) { GCExtension::construct(this, fun_name) }
-}
+rt::forward!(GCExtension as ConstructWithFunName: construct(this: *mut Self, fun_name: *const i8) = Self::construct);
 
 pub static DEFAULT_HEAP_SNAPSHOT_FILE_NAME: rt::Const<[i8; 18]> = rt::Const::new(rt::chars(b"heap.heapsnapshot"));
 
@@ -176,104 +181,92 @@ pub struct GCOptions {
     pub type_: GCType,
     pub execution: ExecutionType,
     pub flavor: Flavor,
-    pub filename: basic_string<i8>,
+    pub filename: string,
 }
 
 impl GCOptions {
     #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, p1: *const Self) {
-        (*this).type_ = (*p1).type_;
-        (*this).execution = (*p1).execution;
-        (*this).flavor = (*p1).flavor;
-        <basic_string<i8>>::construct_copy(&raw mut (*this).filename, &raw const (*p1).filename);
+    pub unsafe fn new_copy(other: *const Self) -> Self {
+        Self {
+            type_: (*other).type_,
+            execution: (*other).execution,
+            flavor: (*other).flavor,
+            filename: string::new_copy(&raw const (*other).filename),
+        }
     }
 
     #[inline]
-    pub unsafe fn construct_move(this: *mut Self, p1: *mut Self) {
-        (*this).type_ = (*p1).type_;
-        (*this).execution = (*p1).execution;
-        (*this).flavor = (*p1).flavor;
-        <basic_string<i8>>::construct_move(&raw mut (*this).filename, &raw mut (*p1).filename);
+    pub unsafe fn new_move(other: *mut Self) -> Self {
+        Self {
+            type_: (*other).type_,
+            execution: (*other).execution,
+            flavor: (*other).flavor,
+            filename: string::new_move(&raw mut (*other).filename),
+        }
     }
 
     #[inline]
-    pub unsafe fn assign(this: *mut Self, p1: *const Self) -> *mut Self {
-        (*this).type_ = (*p1).type_;
-        (*this).execution = (*p1).execution;
-        (*this).flavor = (*p1).flavor;
-        <basic_string<i8>>::assign_str_str_2(&raw mut (*this).filename, &raw const (*p1).filename);
+    pub unsafe fn assign(this: *mut Self, other: *const Self) -> *mut Self {
+        (*this).type_ = (*other).type_;
+        (*this).execution = (*other).execution;
+        (*this).flavor = (*other).flavor;
+        string::assign_str_str_2(&raw mut (*this).filename, &raw const (*other).filename);
         this
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { <basic_string<i8>>::destroy(&raw mut (*this).filename); }
+    pub unsafe fn destroy(this: *mut Self) { string::destroy(&raw mut (*this).filename); }
 }
 
-impl ConstructCopy<*const GCOptions, 0, (), (), (), (), (), (), (), (), (), (), 0> for GCOptions {
-    #[inline(always)]
-    unsafe fn construct_copy(this: *mut Self, p1: *const Self) { GCOptions::construct_copy(this, p1) }
-}
-
-impl ConstructCopy<*mut GCOptions, 0, (), (), (), (), (), (), (), (), (), (), 0> for GCOptions {
-    #[inline(always)]
-    unsafe fn construct_copy(this: *mut Self, p1: *mut Self) { GCOptions::construct_move(this, p1) }
-}
-
-impl AssignMove<*const GCOptions, (), ()> for GCOptions {
-    #[inline(always)]
-    unsafe fn assign_move(this: *mut Self, p1: *const Self) -> *mut Self { GCOptions::assign(this, p1) }
-}
-
-impl Destroy<(), (), (), 0, 0, 0> for GCOptions {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { GCOptions::destroy(this) }
-}
+rt::forward!(GCOptions as NewWithZone<*const GCOptions, (), false, (), (), false>: new(other: *const Self) -> Self = Self::new_copy);
+rt::forward!(GCOptions as NewWithZone<*mut GCOptions, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
+rt::forward!(GCOptions as AssignMove<*const GCOptions, (), (), ()>: assign_move(this: *mut Self, other: *const Self) -> *mut Self = Self::assign);
+rt::forward!(GCOptions as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 impl GCOptions {
     #[inline]
     pub unsafe fn get_default(ret: *mut Self) {
-        let filename: *const i8 = if !(*V8_FLAGS.p()).heap_snapshot_path.to_str().is_null() {
-            (*V8_FLAGS.p()).heap_snapshot_path.to_str()
+        let filename: *const i8 = if !V8_FLAGS.heap_snapshot_path.to_str().is_null() {
+            V8_FLAGS.heap_snapshot_path.to_str()
         } else {
             DEFAULT_HEAP_SNAPSHOT_FILE_NAME.p() as *const i8
         };
-        {
-            rt::temp!(t, basic_string<i8>);
-            <basic_string<i8>>::construct_with_s(t.p(), filename, rt::zeroed!(allocator<i8>));
-            Self::construct_with_type(ret, GCType::Major, ExecutionType::Sync, Flavor::Regular, t.live());
-        }
+        *ret = {
+            Self::with_type(
+                GCType::Major,
+                ExecutionType::Sync,
+                Flavor::Regular,
+                &mut rt::scoped(string::with_s(filename, rt::zeroed!(allocator<i8>))).0,
+            )
+        };
     }
 
     #[inline]
     pub unsafe fn get_default_for_truthy_without_options_bag(ret: *mut Self) {
-        let filename: *const i8 = if !(*V8_FLAGS.p()).heap_snapshot_path.to_str().is_null() {
-            (*V8_FLAGS.p()).heap_snapshot_path.to_str()
+        let filename: *const i8 = if !V8_FLAGS.heap_snapshot_path.to_str().is_null() {
+            V8_FLAGS.heap_snapshot_path.to_str()
         } else {
             DEFAULT_HEAP_SNAPSHOT_FILE_NAME.p() as *const i8
         };
-        {
-            rt::temp!(t, basic_string<i8>);
-            <basic_string<i8>>::construct_with_s(t.p(), filename, rt::zeroed!(allocator<i8>));
-            Self::construct_with_type(ret, GCType::Minor, ExecutionType::Sync, Flavor::Regular, t.live());
-        }
+        *ret = {
+            Self::with_type(
+                GCType::Minor,
+                ExecutionType::Sync,
+                Flavor::Regular,
+                &mut rt::scoped(string::with_s(filename, rt::zeroed!(allocator<i8>))).0,
+            )
+        };
     }
 
     /// Used with Nothing<GCOptions>.
     #[inline]
-    pub unsafe fn construct(this: *mut Self) { <basic_string<i8>>::construct(&raw mut (*this).filename); }
+    pub unsafe fn new() -> Self {
+        Self { type_: GCType::Minor, execution: ExecutionType::Async, flavor: Flavor::Regular, filename: string::new() }
+    }
 
     #[inline]
-    pub unsafe fn construct_with_type(
-        this: *mut Self,
-        type_: GCType,
-        execution: ExecutionType,
-        flavor: Flavor,
-        filename: *mut basic_string<i8>,
-    ) {
-        (*this).type_ = type_;
-        (*this).execution = execution;
-        (*this).flavor = flavor;
-        <basic_string<i8>>::construct_copy(&raw mut (*this).filename, filename);
+    pub unsafe fn with_type(type_: GCType, execution: ExecutionType, flavor: Flavor, filename: *mut string) -> Self {
+        Self { type_, execution, flavor, filename: string::new_copy(filename) }
     }
 }
 
@@ -282,10 +275,7 @@ impl rt::Destroy for GCOptions {
     unsafe fn destroy(this: *mut GCOptions) { GCOptions::destroy(this) }
 }
 
-impl json_parser::Construct for GCOptions {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self) { GCOptions::construct(this) }
-}
+rt::forward!(GCOptions as New: new() -> Self = Self::new);
 
 pub unsafe fn read_property(
     isolate: *mut Isolate,
@@ -477,11 +467,7 @@ pub unsafe fn parse(ret: *mut Maybe<GCOptions>, isolate: *mut Isolate, info: *co
             if MaybeLocal::<String>::to_local(&raw const maybe_filename, &raw mut filename) {
                 let buffer_size =
                     String::utf8_length(Local::<String>::arrow(&raw const filename), isolate).wrapping_add(1);
-                rt::scoped!(
-                    UniquePtrI8Array,
-                    buffer =
-                        UniquePtrI8Array::with_ptr(rt::operator_new(rt::array_size::<i8>(buffer_size, 0)) as *mut i8)
-                );
+                rt::scoped!(UniquePtrArray_2<[i8; 0], *mut i8>, buffer = UniquePtrArray_2::<[i8; 0], *mut i8>::with_ptr(rt::operator_new_array(rt::array_size::<i8>(buffer_size, 0)) as *mut i8));
                 String::write_utf8(
                     Local::<String>::arrow(&raw const filename),
                     isolate,
@@ -490,11 +476,10 @@ pub unsafe fn parse(ret: *mut Maybe<GCOptions>, isolate: *mut Isolate, info: *co
                     WriteFlags::NULL_TERMINATE as i32,
                     std::ptr::null_mut::<usize>(),
                 );
-                {
-                    rt::temp!(t, basic_string<i8>);
-                    <basic_string<i8>>::construct_with_s(t.p(), buffer.get(), rt::zeroed!(allocator<i8>));
-                    <basic_string<i8>>::assign_move(&raw mut options.filename, t.live());
-                }
+                string::assign_move(
+                    &raw mut options.filename,
+                    &mut rt::scoped(string::with_s(buffer.get(), rt::zeroed!(allocator<i8>))).0,
+                );
                 // Not setting found_options_object as the option only makes sense with
                 // properly set type anyways.
                 check!(found_options_object, c"found_options_object");
@@ -507,15 +492,15 @@ pub unsafe fn parse(ret: *mut Maybe<GCOptions>, isolate: *mut Isolate, info: *co
         {
             rt::temp!(t, GCOptions);
             GCOptions::get_default_for_truthy_without_options_bag(t.p());
-            just_move_2::<GCOptions>(ret, t.live());
+            just_5::<GCOptions>(ret, t.live());
         }
         return;
     }
-    just_2::<GCOptions>(ret, &raw const options);
+    just_copy_3::<GCOptions>(ret, &raw const options);
 }
 
 pub unsafe fn invoke_gc(isolate: *mut Isolate, gc_options: *mut GCOptions) {
-    let heap = isolate::Isolate::heap(isolate as *mut isolate::Isolate);
+    let heap = isolate::Isolate::heap_mut(isolate as *mut isolate::Isolate);
     rt::object!(
         stack_scope = EmbedderStackStateScope::construct(
             heap,
@@ -538,15 +523,15 @@ pub unsafe fn invoke_gc(isolate: *mut Isolate, gc_options: *mut GCOptions) {
                 AllocationSpace::NEW_SPACE,
                 GarbageCollectionReason::Testing,
                 GC_CALLBACK_FLAG_FORCED,
-                StrongAlias::<PerformHeapLimitCheckTag, bool>::from_move(true),
-                StrongAlias::<PerformIneffectiveMarkCompactCheckTag, bool>::from_move(true),
+                PerformHeapLimitCheck::new(true),
+                PerformIneffectiveMarkCompactCheck::new(true),
             );
         }
         GCType::Major => match (*gc_options).flavor {
             Flavor::Regular => {
                 Heap::precise_collect_all_garbage(
                     heap,
-                    <Flags<GCFlag, u8>>::from_flag_gc_flag(GCFlag::NoFlags),
+                    GCFlags::from_flag_gc_flag(GCFlag::NoFlags),
                     GarbageCollectionReason::Testing,
                     GC_CALLBACK_FLAG_FORCED,
                 );
@@ -558,22 +543,16 @@ pub unsafe fn invoke_gc(isolate: *mut Isolate, gc_options: *mut GCOptions) {
         GCType::MajorWithSnapshot => {
             Heap::precise_collect_all_garbage(
                 heap,
-                <Flags<GCFlag, u8>>::from_flag_gc_flag(GCFlag::NoFlags),
+                GCFlags::from_flag_gc_flag(GCFlag::NoFlags),
                 GarbageCollectionReason::Testing,
                 GC_CALLBACK_FLAG_FORCED,
             );
             let heap_profiler = Heap::heap_profiler(heap);
-            {
-                rt::temp!(t, basic_string<i8>);
-                HeapProfiler::take_snapshot_to_file(
-                    heap_profiler,
-                    HeapProfiler::get_default_heap_snapshot_options_for_testing_usage(),
-                    {
-                        <basic_string<i8>>::construct_copy(t.p(), &raw const (*gc_options).filename);
-                        t.live()
-                    },
-                );
-            }
+            HeapProfiler::take_snapshot_to_file(
+                heap_profiler,
+                HeapProfiler::get_default_heap_snapshot_options_for_testing_usage(),
+                &mut rt::scoped(string::new_copy(&raw const (*gc_options).filename)).0,
+            );
         }
     }
 }
@@ -600,13 +579,16 @@ impl AsyncGC {
         options: *mut GCOptions,
     ) {
         CancelableTask::construct(this as *mut CancelableTask, isolate as *mut isolate::Isolate);
-        (*this).base.base_cancelable.vptr = &raw const ASYNC_GC_VTABLE.0.0.slots as *const rt::Table;
-        (*this).base.base_task.vptr = &raw const ASYNC_GC_VTABLE.0.1.slots as *const rt::Table;
+        (*this).base.base_cancelable.vptr = rt::table!(ASYNC_GC_VTABLE);
+        (*this).base.base_task.vptr = rt::table!(ASYNC_GC_VTABLE, 1);
         (*this).isolate = isolate;
         (*this).ctx = Persistent::<Context>::with_isolate(isolate, Isolate::get_current_context(isolate));
         (*this).resolver = Persistent::<PromiseResolver>::with_isolate(isolate, resolver);
-        GCOptions::construct_copy(&raw mut (*this).options, options);
+        (*this).options = GCOptions::new_copy(options);
     }
+
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const AsyncGCVtable)).delete)(this) }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
@@ -631,13 +613,7 @@ impl AsyncGC {
     #[inline]
     pub unsafe fn run_internal(this: *mut Self) {
         let _scope = rt::scoped(HandleScope::new((*this).isolate));
-        {
-            rt::temp!(t, GCOptions);
-            invoke_gc((*this).isolate, {
-                GCOptions::construct_copy(t.p(), &raw const (*this).options);
-                t.live()
-            });
-        }
+        invoke_gc((*this).isolate, &mut rt::scoped(GCOptions::new_copy(&raw const (*this).options)).0);
         let resolver =
             Local::<PromiseResolver>::make_persistent_base((*this).isolate, &raw const (*this).resolver.base);
         let ctx = Local::<Context>::make_persistent_base((*this).isolate, &raw const (*this).ctx.base);
@@ -659,6 +635,7 @@ pub struct AsyncGCVtable {
     pub run_internal: unsafe fn(*mut AsyncGC),
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub static ASYNC_GC_VTABLE: rt::Const<(rt::VTable<AsyncGCVtable>, rt::VTable<TaskVtable>)> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
@@ -691,6 +668,9 @@ pub static ASYNC_GC_VTABLE: rt::Const<(rt::VTable<AsyncGCVtable>, rt::VTable<Tas
     },
 ));
 
+rt::forward!(AsyncGC as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
+
+#[cfg(not(feature = "libv8.so"))]
 impl GCExtension {
     pub unsafe fn get_native_function_template(
         this: *mut Self,
@@ -723,20 +703,18 @@ impl GCExtension {
             }
             return;
         }
-        rt::object!(options = GCOptions::construct());
+        rt::scoped!(GCOptions, options = GCOptions::new());
         if {
             rt::temp!(t, Maybe<GCOptions>);
             parse(t.p(), isolate, info);
-            !Maybe::<GCOptions>::to_ptr(t.live(), options)
+            !Maybe::<GCOptions>::to_ptr_2(t.live(), &raw mut options)
         } {
             // Parsing ran into an exception. Just bail out without GC in this case.
             return;
         }
-        match (*options).execution {
+        match options.execution {
             ExecutionType::Sync => {
-                rt::temp!(t, GCOptions);
-                GCOptions::construct_copy(t.p(), options);
-                invoke_gc(isolate, t.live());
+                invoke_gc(isolate, &mut rt::scoped(GCOptions::new_copy(&raw const options)).0);
             }
             ExecutionType::Async => {
                 let _scope = rt::scoped(HandleScope::new(isolate));
@@ -751,20 +729,24 @@ impl GCExtension {
                     shared_ptr<TaskRunner>,
                     task_runner = Platform::get_foreground_task_runner(V8::get_current_platform(), isolate)
                 );
-                let object = task_runner.arrow() as *const TaskRunner;
-                rt::check!(
-                    ((**(object as *const *const TaskRunnerVtable)).non_nestable_tasks_enabled)(object),
-                    v8_fatal,
+                check!(
+                    TaskRunner::dyn_non_nestable_tasks_enabled(task_runner.arrow()),
                     c"task_runner->NonNestableTasksEnabled()"
                 );
                 TaskRunner::post_non_nestable_task(
                     task_runner.arrow(),
-                    UniquePtrTask::from_unique_ptr_async_gc(
-                        &mut rt::scoped(make_unique_async_gc(isolate, resolver, options)).0,
+                    unique_ptr::<Task, default_delete<Task>>::from_unique_ptr_async_gc(
+                        &mut rt::scoped(make_unique_async_gc(isolate, resolver, &raw mut options)).0,
                     ),
-                    SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_638_VALUE.p() }),
+                    SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_640_VALUE.p() }),
                 );
             }
         }
     }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../embed/src/extensions/gc_extension.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

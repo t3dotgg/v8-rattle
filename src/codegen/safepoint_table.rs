@@ -5,18 +5,15 @@
 // From src/codegen/safepoint-table.cc, src/codegen/safepoint-table.h
 
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::deque::{DequeIteratorCompressedEntry, DequeRecyclingZoneAllocator, eq};
+use crate::lib::deque::{DequeRecyclingZoneAllocator, __deque_iterator, eq};
 use crate::lib::iomanip::{print___iom_t6, setw};
 use crate::lib::ios::{dec, hex};
-use crate::lib::memory::UniquePtrU8ArrayU8;
-use crate::lib::ostream::{basic_ostream, print_str};
-use crate::lib::source_location::{SOURCE_LOCATION_IMPL_524_VALUE, source_location};
-use crate::lib::string::CharTraitsI8;
-use crate::lib::string_view::basic_string_view;
-use crate::lib::utility::swap_ref;
-use crate::src::base::bit_field::{
-    BIT_FIELD_SHIFT_0, BIT_FIELD_SHIFT_30, BIT_FIELD_SHIFT_31, BitFieldBool30, BitFieldBool31, BitFieldU32_0_30,
-};
+use crate::lib::memory::{NewWithIsolateAndState, UniquePtrArray_2};
+use crate::lib::ostream::{ostream, print_str};
+use crate::lib::source_location::{SOURCE_LOCATION_IMPL_525_VALUE, source_location};
+use crate::lib::string_view::string_view;
+use crate::lib::utility::swap_mut;
+use crate::src::base::bit_field::{BIT_FIELD_SHIFT_0, BIT_FIELD_SHIFT_30, BIT_FIELD_SHIFT_31, BitField};
 use crate::src::base::bits::{count_leading_zeros32, count_trailing_zeros};
 use crate::src::base::logging::{check, unreachable};
 use crate::src::base::memory::{memory, write_unaligned_value};
@@ -29,7 +26,7 @@ use crate::src::codegen::safepoint_table_base::{
 use crate::src::codegen::x64::assembler_x64::Assembler;
 use crate::src::common::globals::{BITS_PER_BYTE, INT_SIZE, MAX_UINT32, SYSTEM_POINTER_SIZE, UINT32_SIZE};
 use crate::src::copies::base::bits::count_leading_zeros_usize;
-use crate::src::copies::lib::algorithm::fill_u8_ptr;
+use crate::src::copies::lib::algorithm::fill_u8;
 use crate::src::execution::isolate::Isolate;
 use crate::src::objects::code::{Code, GcSafeCode};
 use crate::src::objects::instruction_stream::InstructionStream;
@@ -70,14 +67,16 @@ impl SafepointEntry {
     /// For clearing cache entries.
     #[inline]
     pub unsafe fn release_data(this: *mut Self) {
-        &mut rt::scoped(<UniqueArray<u8>>::release_data(&raw mut (*this).tagged_slots)).0 as *mut UniquePtrU8ArrayU8;
+        &mut rt::scoped(<UniqueArray<u8>>::release_data(&raw mut (*this).tagged_slots)).0
+            as *mut UniquePtrArray_2<[u8; 0], *mut u8>;
     }
 
     #[inline]
     pub unsafe fn copy_from(this: *mut Self, src: *const Self) {
         *(this as *mut SafepointEntryBase) = (*src).base;
         (*this).tagged_register_indexes = (*src).tagged_register_indexes;
-        &mut rt::scoped(<UniqueArray<u8>>::release_data(&raw mut (*this).tagged_slots)).0 as *mut UniquePtrU8ArrayU8;
+        &mut rt::scoped(<UniqueArray<u8>>::release_data(&raw mut (*this).tagged_slots)).0
+            as *mut UniquePtrArray_2<[u8; 0], *mut u8>;
         {
             rt::temp!(t, UniqueArray<u8>);
             unique_copy_of::<u8, ConstVector<u8>, ConstVector<u8>>(t.p(), Self::tagged_slots(src));
@@ -96,7 +95,7 @@ impl SafepointEntry {
                 <UniqueArray<u8>>::assign(&raw mut (*this).tagged_slots, t.live());
             }
         } else {
-            fill_u8_ptr(
+            fill_u8(
                 <UniqueArray<u8>>::begin(&raw const (*this).tagged_slots),
                 <UniqueArray<u8>>::end(&raw const (*this).tagged_slots),
                 &0,
@@ -392,16 +391,7 @@ impl rt::Destroy for SafepointTableBuilder {
     unsafe fn destroy(this: *mut SafepointTableBuilder) { SafepointTableBuilder::destroy(this) }
 }
 
-pub trait New<T, U, V, W>: Sized {
-    unsafe fn new(isolate: T, state: U, error_message: V, module_object: W) -> Self;
-}
-
-impl New<i32, u32, u32, *mut BitVector> for CompressedEntry {
-    #[inline(always)]
-    unsafe fn new(pc: i32, register_indexes: u32, common_bits: u32, stack_indexes_tail: *mut BitVector) -> Self {
-        CompressedEntry::new(pc, register_indexes, common_bits, stack_indexes_tail)
-    }
-}
+rt::forward!(CompressedEntry as NewWithIsolateAndState<i32, u32, u32, *mut BitVector>: new(pc: i32, register_indexes: u32, common_bits: u32, stack_indexes_tail: *mut BitVector) -> Self = Self::new);
 
 /// Chosen for convenience.
 /// PCs start at 1 to make deduplicated early entries count as initialized.
@@ -452,15 +442,17 @@ impl SafepointTable {
         (*this).instruction_start = instruction_start;
         (*this).safepoint_table_address = safepoint_table_address as *const u8;
         (*this).stack_slots = *memory::<u32>(safepoint_table_address + Self::STACK_SLOTS_OFFSET as usize);
-        (*this).byte_length = BitFieldU32_0_30::decode_u32_3::<{ BitFieldU32_0_30::MASK_U32 }, { BIT_FIELD_SHIFT_0 }>(
+        (*this).byte_length =
+            BitField::<u32, 0, 30, u32>::decode::<{ BitField::<u32, 0, 30, u32>::MASK_U32 }, { BIT_FIELD_SHIFT_0 }>(
+                *memory::<u32>(safepoint_table_address.wrapping_add(Self::CONFIG_OFFSET as usize)),
+            );
+        (*this).has_tagged_registers = <BitField<bool, 30, 1>>::decode::<{ <BitField<bool, 30, 1>>::MASK_BOOL }>(
             *memory::<u32>(safepoint_table_address.wrapping_add(Self::CONFIG_OFFSET as usize)),
         );
-        (*this).has_tagged_registers = BitFieldBool30::decode::<{ BitFieldBool30::MASK_BOOL }>(*memory::<u32>(
-            safepoint_table_address.wrapping_add(Self::CONFIG_OFFSET as usize),
-        ));
-        (*this).has_deopt_data = BitFieldBool31::decode::<{ BitFieldBool31::MASK_BOOL }>(*memory::<u32>(
-            safepoint_table_address.wrapping_add(Self::CONFIG_OFFSET as usize),
-        ));
+        (*this).has_deopt_data =
+            <BitField<bool, 31, 1>>::decode::<{ <BitField<bool, 31, 1>>::MASK_BOOL }>(*memory::<u32>(
+                safepoint_table_address.wrapping_add(Self::CONFIG_OFFSET as usize),
+            ));
         (*this).end = (*this).safepoint_table_address.offset((*this).byte_length as isize);
         (*this).entry = SafepointEntry::new();
         Self::reset_iteration(this);
@@ -516,7 +508,7 @@ pub unsafe fn encode_safepoint_entry(
         return;
     }
     // The extra -1 ensures that the highest index is mapped to 0.
-    let flip = EncodeSafepointEntryClosure { stack_slot_count };
+    let flip = move |index: i32| stack_slot_count.wrapping_sub(1).wrapping_sub(index);
     let tail_bits = (stack_slot_count as u32).wrapping_sub(common_prefix);
     let tail_bytes = tail_bits.wrapping_add(BITS_PER_BYTE as u32).wrapping_sub(1) / BITS_PER_BYTE as u32;
     let mut skipped_bits = tail_bits.wrapping_sub(BitVector::length(patch) as u32);
@@ -542,10 +534,7 @@ pub unsafe fn encode_safepoint_entry(
         let mut end_of_current = BITS_PER_BYTE;
         let mut current: u8 = 0;
         while !IteratorBase::eq(&raw const it.base, &raw const end.base) {
-            let bit = EncodeSafepointEntryClosure::call(
-                &raw const flip,
-                (common_prefix as i32).wrapping_add(IteratorBase::deref(&raw const it.base)),
-            );
+            let bit: i32 = flip((common_prefix as i32).wrapping_add(IteratorBase::deref(&raw const it.base)));
             while bit >= end_of_current {
                 Assembler::db(assembler, current);
                 current = 0;
@@ -569,10 +558,7 @@ pub unsafe fn encode_safepoint_entry(
     let mut start_of_current = skipped_bits.wrapping_sub(2) as i32;
     let mut end_of_current = start_of_current.wrapping_add(7);
     while !IteratorBase::eq(&raw const it.base, &raw const end.base) {
-        let bit = EncodeSafepointEntryClosure::call(
-            &raw const flip,
-            (common_prefix as i32).wrapping_add(IteratorBase::deref(&raw const it.base)),
-        );
+        let bit: i32 = flip((common_prefix as i32).wrapping_add(IteratorBase::deref(&raw const it.base)));
         while bit >= end_of_current {
             Assembler::db(assembler, 0x80 | current);
             current = 0;
@@ -583,23 +569,6 @@ pub unsafe fn encode_safepoint_entry(
         BitVectorReverseIterator::inc(&raw mut it);
     }
     Assembler::db(assembler, current);
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct EncodeSafepointEntryClosure {
-    pub stack_slot_count: i32,
-}
-
-impl EncodeSafepointEntryClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, index: i32) -> i32 {
-        (*this).stack_slot_count.wrapping_sub(1).wrapping_sub(index)
-    }
-}
-
-pub trait DecodeSafepointEntry<const UPDATE_TAGGED_SLOTS: bool>: Sized {
-    unsafe fn decode_safepoint_entry(ptr: *mut *const u8, tagged_slots: *mut UniqueArray<u8>);
 }
 
 /// Updates {ptr} as it consumes input.
@@ -705,19 +674,8 @@ pub unsafe fn decode_safepoint_entry_update_tagged_slots(ptr: *mut *const u8, ta
     }
 }
 
-impl DecodeSafepointEntry<false> for *mut *const u8 {
-    #[inline(always)]
-    unsafe fn decode_safepoint_entry(ptr: Self, tagged_slots: *mut UniqueArray<u8>) {
-        decode_safepoint_entry_no_update_tagged_slots(ptr, tagged_slots)
-    }
-}
-
-impl DecodeSafepointEntry<true> for *mut *const u8 {
-    #[inline(always)]
-    unsafe fn decode_safepoint_entry(ptr: Self, tagged_slots: *mut UniqueArray<u8>) {
-        decode_safepoint_entry_update_tagged_slots(ptr, tagged_slots)
-    }
-}
+rt::forward!(*mut *const u8 as DecodeSafepointEntry<false>: decode_safepoint_entry(ptr: Self, tagged_slots: *mut UniqueArray<u8>) = decode_safepoint_entry_no_update_tagged_slots);
+rt::forward!(*mut *const u8 as DecodeSafepointEntry<true>: decode_safepoint_entry(ptr: Self, tagged_slots: *mut UniqueArray<u8>) = decode_safepoint_entry_update_tagged_slots);
 
 impl SafepointTable {
     /// Iteration methods.
@@ -735,7 +693,13 @@ impl SafepointTable {
             MAX_UINT32
         } as i32;
     }
+}
 
+pub trait DecodeSafepointEntry<const UPDATE_TAGGED_SLOTS: bool>: Sized {
+    unsafe fn decode_safepoint_entry(ptr: *mut *const u8, tagged_slots: *mut UniqueArray<u8>);
+}
+
+impl SafepointTable {
     pub unsafe fn advance<const UPDATE_TAGGED_SLOTS: bool>(this: *mut Self)
     where
         *mut *const u8: DecodeSafepointEntry<UPDATE_TAGGED_SLOTS>,
@@ -867,11 +831,11 @@ impl SafepointTable {
         &raw mut (*this).entry
     }
 
-    pub unsafe fn print(this: *mut Self, os: *mut basic_ostream) {
+    pub unsafe fn print(this: *mut Self, os: *mut ostream) {
         print_str(
-            basic_ostream::shl_u32(
+            ostream::shl_u32(
                 print_str(
-                    basic_ostream::shl_u32(print_str(os, c"Safepoints (stack slots = ".as_ptr()), (*this).stack_slots),
+                    ostream::shl_u32(print_str(os, c"Safepoints (stack slots = ".as_ptr()), (*this).stack_slots),
                     c", byte size = ".as_ptr(),
                 ),
                 (*this).byte_length,
@@ -884,12 +848,12 @@ impl SafepointTable {
         }
         while Self::has_more(this) {
             Self::advance::<true>(this);
-            basic_ostream::shl_2(
-                basic_ostream::shl_i32(
-                    basic_ostream::shl_2(
+            ostream::shl_2(
+                ostream::shl_i32(
+                    ostream::shl_2(
                         print___iom_t6(
                             print_str(
-                                basic_ostream::shl_void(
+                                ostream::shl_void(
                                     os,
                                     (*this).instruction_start.wrapping_add((*this).entry.base.pc() as usize)
                                         as *const rt::c_void,
@@ -911,7 +875,7 @@ impl SafepointTable {
                 for bits in rt::values(range.begin(), range.end()) {
                     let mut bit: i32 = 0;
                     while bit < BITS_PER_BYTE && i < (*this).stack_slots {
-                        basic_ostream::shl_i32(os, (bits as i32).wrapping_shr(bit as u32) & 1);
+                        ostream::shl_i32(os, (bits as i32).wrapping_shr(bit as u32) & 1);
                         bit += 1;
                         i += 1;
                     }
@@ -920,7 +884,7 @@ impl SafepointTable {
                 // nearest byte) -- we might have some slots left over in the stack frame
                 // before the fp, so print zeros for those.
                 while i < (*this).stack_slots {
-                    basic_ostream::shl_i32(os, 0);
+                    ostream::shl_i32(os, 0);
                     i += 1;
                 }
             }
@@ -930,17 +894,17 @@ impl SafepointTable {
                 let bits = 32u32.wrapping_sub(count_leading_zeros32(register_bits)) as i32;
                 let mut j = bits.wrapping_sub(1);
                 while j >= 0 {
-                    basic_ostream::shl_u32(os, register_bits.wrapping_shr(j as u32) & 1);
+                    ostream::shl_u32(os, register_bits.wrapping_shr(j as u32) & 1);
                     j -= 1;
                 }
             }
             if (*this).entry.base.has_deoptimization_index() {
-                basic_ostream::shl_2(
-                    basic_ostream::shl_i32(
-                        basic_ostream::shl_2(
+                ostream::shl_2(
+                    ostream::shl_i32(
+                        ostream::shl_2(
                             print___iom_t6(
                                 print_str(
-                                    basic_ostream::shl_i32(
+                                    ostream::shl_i32(
                                         print___iom_t6(print_str(os, c"  deopt ".as_ptr()), setw(6)),
                                         (*this).entry.base.deoptimization_index(),
                                     ),
@@ -975,7 +939,7 @@ impl SafepointTableBuilder {
         } else {
             AssemblerBase::pc_offset_for_safepoint(assembler as *const AssemblerBase)
         };
-        swap_ref::<*mut SafepointTableBuilderEntryBuilder>(
+        swap_mut::<*mut SafepointTableBuilderEntryBuilder>(
             &raw mut (*this).current_entry,
             &raw mut (*this).previous_entry,
         );
@@ -992,7 +956,7 @@ impl SafepointTableBuilder {
             &raw mut common_bits,
         );
         // There's no differing suffix if all bits were identical.
-        DequeRecyclingZoneAllocator::<CompressedEntry>::emplace_back_i32(
+        DequeRecyclingZoneAllocator::<CompressedEntry>::emplace_back(
             &raw mut (*this).entries.base,
             &raw mut (*(*this).current_entry).pc,
             &raw mut (*(*this).current_entry).register_indexes,
@@ -1013,11 +977,13 @@ impl SafepointTableBuilder {
         deopt_index: i32,
     ) -> i32 {
         (*this).has_deopt_data = true;
-        let mut it = DequeRecyclingZoneAllocator::<CompressedEntry>::begin::<16>(&raw mut (*this).entries.base)
+        let mut it = DequeRecyclingZoneAllocator::<CompressedEntry>::begin_mut::<16>(&raw mut (*this).entries.base)
             .add::<16>(start as isize);
         let mut index = start;
         while (*it.arrow()).pc != pc {
-            DequeIteratorCompressedEntry::inc::<16>(&raw mut it);
+            __deque_iterator::<CompressedEntry, *mut CompressedEntry, *mut *mut CompressedEntry>::inc::<16>(
+                &raw mut it,
+            );
             index = index.wrapping_add(1);
         }
         (*it.arrow()).trampoline = trampoline;
@@ -1031,12 +997,8 @@ impl SafepointTableBuilder {
         Assembler::align(assembler, InstructionStream::METADATA_ALIGNMENT);
         AssemblerBase::record_comment(
             assembler as *mut AssemblerBase,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c";;; Safepoint table.".as_ptr(),
-                __size: 20,
-                _of: std::marker::PhantomData,
-            },
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_524_VALUE.p() }),
+            string_view::of(c";;; Safepoint table."),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_525_VALUE.p() }),
         );
         let start_offset = AssemblerBase::pc_offset(assembler as *const AssemblerBase);
         SafepointTableBuilderBase::set_safepoint_table_offset(this as *mut SafepointTableBuilderBase, start_offset);
@@ -1054,8 +1016,8 @@ impl SafepointTableBuilder {
         // they are optional fields. Here we store the last value that was present.
         let mut last_deopt_index = IMPLICIT_START_DEOPT_INDEX;
         let mut last_trampoline = IMPLICIT_START_TRAMPOLINE;
-        let mut begin = DequeRecyclingZoneAllocator::<CompressedEntry>::begin::<16>(&raw mut (*this).entries.base);
-        let end = DequeRecyclingZoneAllocator::<CompressedEntry>::end::<16>(&raw mut (*this).entries.base);
+        let mut begin = DequeRecyclingZoneAllocator::<CompressedEntry>::begin_mut::<16>(&raw mut (*this).entries.base);
+        let end = DequeRecyclingZoneAllocator::<CompressedEntry>::end_mut::<16>(&raw mut (*this).entries.base);
         while !eq::<CompressedEntry>(begin, end) {
             'next: {
                 let entry = begin.deref() as *const CompressedEntry;
@@ -1091,12 +1053,15 @@ impl SafepointTableBuilder {
                 encode_safepoint_entry(stack_slot_count, (*entry).common_bits, (*entry).stack_indexes_tail, assembler);
                 *previous = *entry;
             }
-            DequeIteratorCompressedEntry::inc::<16>(&raw mut begin);
+            __deque_iterator::<CompressedEntry, *mut CompressedEntry, *mut *mut CompressedEntry>::inc::<16>(
+                &raw mut begin,
+            );
         }
         let byte_length = AssemblerBase::pc_offset(assembler as *const AssemblerBase).wrapping_sub(start_offset) as u32;
-        let config = BitFieldU32_0_30::encode_u32::<{ BitFieldU32_0_30::MAX }, { BIT_FIELD_SHIFT_0 }>(byte_length)
-            | BitFieldBool30::encode_bool::<{ BIT_FIELD_SHIFT_30 }>((*this).has_tagged_registers)
-            | BitFieldBool31::encode_bool::<{ BIT_FIELD_SHIFT_31 }>((*this).has_deopt_data);
+        let config = BitField::<u32, 0, 30, u32>::encode::<{ BitField::<u32, 0, 30, u32>::MAX }, { BIT_FIELD_SHIFT_0 }>(
+            byte_length,
+        ) | <BitField<bool, 30, 1>>::encode::<{ BIT_FIELD_SHIFT_30 }>((*this).has_tagged_registers)
+            | <BitField<bool, 31, 1>>::encode::<{ BIT_FIELD_SHIFT_31 }>((*this).has_deopt_data);
         write_unaligned_value::<u32>(
             AssemblerBase::buffer_start(assembler as *const AssemblerBase).offset(config_offset as isize) as usize,
             config,

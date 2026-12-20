@@ -6,9 +6,10 @@
 //
 // From src/handles/local-handles-inl.h, src/handles/local-handles.cc, src/handles/local-handles.h
 
-use crate::experimental::fuzztests::modules_fuzztest::Destroy;
 use crate::include::v8_internal::HandleScopeData;
-use crate::lib::vector::VectorUsizePtrAllocator;
+use crate::include::v8_maybe::Destroy;
+use crate::lib::memory::allocator;
+use crate::lib::vector::vector;
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::local_isolate::LocalIsolate;
 use crate::src::handles::handle_scope_implementer::HANDLE_BLOCK_SIZE;
@@ -19,14 +20,14 @@ use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::literal_objects::ClassBoilerplate;
 use crate::src::objects::slots::FullObjectSlot;
 use crate::src::objects::tagged::TaggedHeapObject;
-use crate::src::objects::visitors::{Root, RootVisitor, RootVisitorVtable};
+use crate::src::objects::visitors::{Root, RootVisitor};
 use crate::src::utils::allocation::{delete_array, new_array};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LocalHandles {
     pub scope: HandleScopeData,
-    pub blocks: VectorUsizePtrAllocator,
+    pub blocks: vector<*mut usize, allocator<*mut usize>>,
 }
 
 #[repr(C)]
@@ -62,7 +63,7 @@ impl LocalHandleScope {
 
     #[inline]
     pub unsafe fn construct(this: *mut Self, local_isolate: *mut LocalIsolate) {
-        Self::construct_from_local_heap(this, LocalIsolate::heap(local_isolate));
+        Self::construct_from_local_heap(this, LocalIsolate::heap_mut(local_isolate));
     }
 
     #[inline]
@@ -177,64 +178,62 @@ impl LocalHandleScope {
 
 impl LocalHandles {
     pub unsafe fn construct(this: *mut Self) {
-        (*this).blocks = VectorUsizePtrAllocator::new();
+        (*this).blocks = vector::<*mut usize, allocator<*mut usize>>::new();
         HandleScopeData::initialize(&raw mut (*this).scope);
     }
 
     pub unsafe fn destroy(this: *mut Self) {
         (*this).scope.limit = std::ptr::null_mut::<usize>();
         Self::remove_unused_blocks(this);
-        VectorUsizePtrAllocator::destroy(&raw mut (*this).blocks);
+        vector::<*mut usize, allocator<*mut usize>>::destroy(&raw mut (*this).blocks);
     }
 }
 
-impl Destroy<(), (), (), 0, 0, 0> for LocalHandles {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { LocalHandles::destroy(this) }
-}
+rt::forward!(LocalHandles as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 impl LocalHandles {
     pub unsafe fn iterate(this: *mut Self, visitor: *mut RootVisitor) {
         let mut i: i32 = 0;
-        while i < (VectorUsizePtrAllocator::size(&raw const (*this).blocks) as i32).wrapping_sub(1) {
-            let block = *VectorUsizePtrAllocator::index(&raw mut (*this).blocks, i as usize);
-            ((**(visitor as *const *const RootVisitorVtable)).visit_root_pointers)(
+        while i < (vector::<*mut usize, allocator<*mut usize>>::size(&raw const (*this).blocks) as i32).wrapping_sub(1)
+        {
+            let block = *vector::<*mut usize, allocator<*mut usize>>::index_mut(&raw mut (*this).blocks, i as usize);
+            RootVisitor::visit_root_pointers(
                 visitor,
-                Root::HandleScope as i32,
+                Root::HandleScope,
                 std::ptr::null::<i8>(),
-                rt::same_bytes(FullObjectSlot::with_ptr_ptr(block)),
-                rt::same_bytes(FullObjectSlot::with_ptr_ptr(block.offset(HANDLE_BLOCK_SIZE as isize))),
+                FullObjectSlot::with_ptr_ptr(block),
+                FullObjectSlot::with_ptr_ptr(block.offset(HANDLE_BLOCK_SIZE as isize)),
             );
             i += 1;
         }
-        if !VectorUsizePtrAllocator::empty(&raw const (*this).blocks) {
-            let block = *VectorUsizePtrAllocator::back(&raw mut (*this).blocks);
-            ((**(visitor as *const *const RootVisitorVtable)).visit_root_pointers)(
+        if !vector::<*mut usize, allocator<*mut usize>>::empty(&raw const (*this).blocks) {
+            let block = *vector::<*mut usize, allocator<*mut usize>>::back_mut(&raw mut (*this).blocks);
+            RootVisitor::visit_root_pointers(
                 visitor,
-                Root::HandleScope as i32,
+                Root::HandleScope,
                 std::ptr::null::<i8>(),
-                rt::same_bytes(FullObjectSlot::with_ptr_ptr(block)),
-                rt::same_bytes(FullObjectSlot::with_ptr_ptr((*this).scope.next)),
+                FullObjectSlot::with_ptr_ptr(block),
+                FullObjectSlot::with_ptr_ptr((*this).scope.next),
             );
         }
     }
 
     pub unsafe fn add_block(this: *mut Self) -> *mut usize {
         let block = new_array::<usize>(HANDLE_BLOCK_SIZE as usize);
-        VectorUsizePtrAllocator::push_back(&raw mut (*this).blocks, block);
+        vector::<*mut usize, allocator<*mut usize>>::push_back_copy(&raw mut (*this).blocks, block);
         (*this).scope.next = block;
         (*this).scope.limit = block.offset(HANDLE_BLOCK_SIZE as isize);
         block
     }
 
     pub unsafe fn remove_unused_blocks(this: *mut Self) {
-        while !VectorUsizePtrAllocator::empty(&raw const (*this).blocks) {
-            let block_start = *VectorUsizePtrAllocator::back(&raw mut (*this).blocks);
+        while !vector::<*mut usize, allocator<*mut usize>>::empty(&raw const (*this).blocks) {
+            let block_start = *vector::<*mut usize, allocator<*mut usize>>::back_mut(&raw mut (*this).blocks);
             let block_limit = block_start.offset(HANDLE_BLOCK_SIZE as isize);
             if block_limit == (*this).scope.limit {
                 break;
             }
-            VectorUsizePtrAllocator::pop_back(&raw mut (*this).blocks);
+            vector::<*mut usize, allocator<*mut usize>>::pop_back(&raw mut (*this).blocks);
             delete_array::<usize>(block_start);
         }
     }

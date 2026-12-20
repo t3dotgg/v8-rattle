@@ -8,7 +8,7 @@ use crate::lib::memory::{
     UniquePtrStringBuilderDontLeakTest, UniquePtrStringBuilderSimpleTest, UniquePtrStringBuilderSuperLongStringsTest,
     allocator, make_unique,
 };
-use crate::lib::string::basic_string;
+use crate::lib::string::string;
 use crate::src::wasm::string_builder::{StringBuilder, shl, shl_i32};
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::cmp_helper_ne_str;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
@@ -18,7 +18,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{
     cmp_helper_streq, get_test_type_id, make_and_register_test_info,
@@ -36,24 +36,20 @@ impl StringBuilderSimpleTest {
         shl(shl_i32(shl(shl(sb, c"foo".as_ptr()), c"bar".as_ptr()), -42), c"\n".as_ptr());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            {
-                rt::temp!(t, basic_string<i8>);
-                cmp_helper_streq(
-                    &raw mut gtest_ar,
-                    c"std::string(sb.start(), sb.length()).c_str()".as_ptr(),
-                    c"\"foobar-42\\n\"".as_ptr(),
-                    <basic_string<i8>>::c_str({
-                        <basic_string<i8>>::construct_with_s_and_n(
-                            t.p(),
-                            StringBuilder::start(sb),
-                            StringBuilder::length(sb),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t.live()
-                    }),
-                    c"foobar-42\n".as_ptr(),
-                );
-            }
+            cmp_helper_streq(
+                &raw mut gtest_ar,
+                c"std::string(sb.start(), sb.length()).c_str()".as_ptr(),
+                c"\"foobar-42\\n\"".as_ptr(),
+                string::c_str(
+                    &rt::scoped(string::with_s_and_n(
+                        StringBuilder::start(sb),
+                        StringBuilder::length(sb),
+                        rt::zeroed!(allocator<i8>),
+                    ))
+                    .0,
+                ),
+                c"foobar-42\n".as_ptr(),
+            );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -79,31 +75,20 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrStringBuilderSimpleTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"StringBuilder".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"StringBuilder".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Simple".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/string-builder-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    12,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/wasm/string-builder-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                12,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/wasm/string-builder-unittest.cc".as_ptr(),
@@ -113,14 +98,15 @@ pub unsafe fn start_test_info() {
                 c"../../test/unittests/wasm/string-builder-unittest.cc".as_ptr(),
                 12,
             ),
-            UniquePtrStringBuilderSimpleTest::release({
-                *t_4.p() =
-                    make_unique::<TestFactoryImplVtable<StringBuilderSimpleTest>>(TestFactoryImplVtable::<
-                        StringBuilderSimpleTest,
-                    >::new_string_builder_simple_test(
-                    ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrStringBuilderSimpleTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<StringBuilderSimpleTest>,
+                    UniquePtrStringBuilderSimpleTest,
+                >(
+                    TestFactoryImpl::<StringBuilderSimpleTest>::new_string_builder_simple_test()
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -129,7 +115,7 @@ impl StringBuilderSimpleTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const STRING_BUILDER_SIMPLE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(STRING_BUILDER_SIMPLE_TEST_VTABLE);
     }
 
     #[inline]
@@ -215,57 +201,48 @@ impl StringBuilderDontLeakTest {
 pub static STRING_BUILDER_DONT_LEAK_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_string_builder_dont_leak_test_test_info() {
-    *STRING_BUILDER_DONT_LEAK_TEST_TEST_INFO.start() =
-        {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, UniquePtrStringBuilderDontLeakTest);
-            <basic_string<i8>>::construct_with_s(t.p(), c"StringBuilder".as_ptr(), rt::zeroed!(allocator<i8>));
-            make_and_register_test_info(
-                t.live(),
-                c"DontLeak".as_ptr(),
-                std::ptr::null::<i8>(),
-                std::ptr::null::<i8>(),
-                {
-                    CodeLocation::construct(
-                        t_2.p(),
-                        {
-                            <basic_string<i8>>::construct_with_s(
-                                t_3.p(),
-                                c"../../test/unittests/wasm/string-builder-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_3.live()
-                        },
-                        19,
-                    );
-                    t_2.live()
-                },
-                get_test_type_id(),
-                SuiteApiResolver::<Test>::get_set_up_case_or_suite(
+    *STRING_BUILDER_DONT_LEAK_TEST_TEST_INFO.start() = {
+        make_and_register_test_info(
+            &mut rt::scoped(string::with_s(c"StringBuilder".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            c"DontLeak".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
                     c"../../test/unittests/wasm/string-builder-unittest.cc".as_ptr(),
-                    19,
-                ),
-                SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                    c"../../test/unittests/wasm/string-builder-unittest.cc".as_ptr(),
-                    19,
-                ),
-                UniquePtrStringBuilderDontLeakTest::release({
-                    *t_4.p() = make_unique::<TestFactoryImplVtable<StringBuilderDontLeakTest>>(
-                        TestFactoryImplVtable::<StringBuilderDontLeakTest>::new_string_builder_dont_leak_test(),
-                    );
-                    t_4.live()
-                }) as *mut TestFactoryBase,
-            )
-        };
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                19,
+            ))
+            .0,
+            get_test_type_id(),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
+                c"../../test/unittests/wasm/string-builder-unittest.cc".as_ptr(),
+                19,
+            ),
+            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
+                c"../../test/unittests/wasm/string-builder-unittest.cc".as_ptr(),
+                19,
+            ),
+            UniquePtrStringBuilderDontLeakTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<StringBuilderDontLeakTest>,
+                    UniquePtrStringBuilderDontLeakTest,
+                >(
+                    TestFactoryImpl::<StringBuilderDontLeakTest>::new_string_builder_dont_leak_test()
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
+        )
+    };
 }
 
 impl StringBuilderDontLeakTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const STRING_BUILDER_DONT_LEAK_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(STRING_BUILDER_DONT_LEAK_TEST_VTABLE);
     }
 
     #[inline]
@@ -322,31 +299,20 @@ pub static STRING_BUILDER_SUPER_LONG_STRINGS_TEST_TEST_INFO: rt::Late<*mut TestI
 
 pub unsafe fn start_string_builder_super_long_strings_test_test_info() {
     *STRING_BUILDER_SUPER_LONG_STRINGS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrStringBuilderSuperLongStringsTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"StringBuilder".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"StringBuilder".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"SuperLongStrings".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/string-builder-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    32,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/wasm/string-builder-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                32,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/wasm/string-builder-unittest.cc".as_ptr(),
@@ -356,10 +322,15 @@ pub unsafe fn start_string_builder_super_long_strings_test_test_info() {
                 c"../../test/unittests/wasm/string-builder-unittest.cc".as_ptr(),
                 32,
             ),
-            UniquePtrStringBuilderSuperLongStringsTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<StringBuilderSuperLongStringsTest>>(TestFactoryImplVtable::<StringBuilderSuperLongStringsTest>::new_string_builder_super_long_strings_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrStringBuilderSuperLongStringsTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<StringBuilderSuperLongStringsTest>,
+                    UniquePtrStringBuilderSuperLongStringsTest,
+                >(
+                    TestFactoryImpl::<StringBuilderSuperLongStringsTest>::new_string_builder_super_long_strings_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -368,7 +339,7 @@ impl StringBuilderSuperLongStringsTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const STRING_BUILDER_SUPER_LONG_STRINGS_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(STRING_BUILDER_SUPER_LONG_STRINGS_TEST_VTABLE);
     }
 
     #[inline]

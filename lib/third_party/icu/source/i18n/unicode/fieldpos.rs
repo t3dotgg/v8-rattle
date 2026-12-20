@@ -19,10 +19,9 @@
 //
 // From third_party/icu/source/i18n/unicode/fieldpos.h
 
-use crate::imports::{destroy_18, field_position_vtable};
+use crate::imports::{dispose_17, field_position_vtable};
 use crate::lib::third_party::icu::source::common::unicode::uobject::UObject;
 
-/// *
 /// <code>FieldPosition</code> is a simple class used by <code>Format</code>
 /// and its subclasses to identify fields in formatted output. Fields are
 /// identified by constants, whose names typically end with <code>_FIELD</code>,
@@ -93,21 +92,17 @@ use crate::lib::third_party::icu::source::common::unicode::uobject::UObject;
 #[derive(Clone, Copy)]
 pub struct FieldPosition {
     pub base: UObject,
-    /// *
     /// Input: Desired field to determine start and end offsets for.
     /// The meaning depends on the subclass of Format.
     pub f_field: i32,
-    /// *
     /// Output: Start offset of field in text.
     /// If the field does not occur in the text, 0 is returned.
     pub f_begin_index: i32,
-    /// *
     /// Output: End offset of field in text.
     /// If the field does not occur in the text, 0 is returned.
     pub f_end_index: i32,
 }
 
-/// *
 /// DONT_CARE may be specified as the field to indicate that the
 /// caller doesn't need to specify a field.
 /// @stable ICU 2.0
@@ -115,7 +110,6 @@ pub type FieldPositionEnum = i32;
 impl FieldPosition {
     pub const DONT_CARE: FieldPositionEnum = -1;
 
-    /// *
     /// Creates a FieldPosition object with a non-specified field.
     /// @stable ICU 2.0
     #[inline]
@@ -125,21 +119,18 @@ impl FieldPosition {
         this
     }
 
-    /// *
     /// Retrieve the field identifier.
     /// @return    the field identifier.
     /// @stable ICU 2.0
     #[inline]
     pub unsafe fn get_field(this: *const Self) -> i32 { (*this).f_field }
 
-    /// *
     /// Retrieve the index of the first character in the requested field.
     /// @return    the index of the first character in the requested field.
     /// @stable ICU 2.0
     #[inline]
     pub unsafe fn get_begin_index(this: *const Self) -> i32 { (*this).f_begin_index }
 
-    /// *
     /// Retrieve the index of the character following the last character in the
     /// requested field.
     /// @return    the index of the character following the last character in the
@@ -151,5 +142,5 @@ impl FieldPosition {
 
 impl rt::Destroy for FieldPosition {
     #[inline(always)]
-    unsafe fn destroy(this: *mut FieldPosition) { destroy_18(this) }
+    unsafe fn destroy(this: *mut FieldPosition) { dispose_17(this) }
 }

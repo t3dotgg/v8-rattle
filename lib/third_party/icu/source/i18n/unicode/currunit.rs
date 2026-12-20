@@ -13,11 +13,10 @@
 //
 // From third_party/icu/source/i18n/unicode/currunit.h
 
-use crate::imports::destroy_15;
+use crate::imports::dispose_14;
 use crate::lib::third_party::icu::source::common::unicode::uobject::UObject;
 use crate::opaque::MeasureUnitImpl;
 
-/// *
 /// A unit of currency, such as USD (U.S. dollars) or JPY (Japanese
 /// yen).  This class is a thin wrapper over a char16_t string that
 /// subclasses MeasureUnit, for use with Measure and MeasureFormat.
@@ -37,12 +36,11 @@ pub struct CurrencyUnit {
     /// An index into a static string list in measunit.cpp. If set to -1, fImpl
     /// is in use instead of fTypeId and fSubTypeId.
     pub f_type_id: i8,
-    /// *
     /// The ISO 4217 code of this object.
     pub iso_code: [u16; 4],
 }
 
 impl rt::Destroy for CurrencyUnit {
     #[inline(always)]
-    unsafe fn destroy(this: *mut CurrencyUnit) { destroy_15(this) }
+    unsafe fn destroy(this: *mut CurrencyUnit) { dispose_14(this) }
 }

@@ -31,8 +31,8 @@
 // From src/builtins/builtins-math-xsum.cc, src/builtins/builtins-math-xsum.h
 
 use crate::lib::array::array;
-use crate::lib::tuple::tuple_2;
 use crate::src::base::macros::bit_cast;
+use crate::src::copies::lib::tuple::TupleXsumResult;
 use crate::src::numbers::conversions::is_minus_zero;
 
 #[repr(C)]
@@ -82,15 +82,15 @@ impl Xsum {
     }
 
     #[inline]
-    pub unsafe fn get_sum_precise(this: *mut Self) -> tuple_2<XsumResult, f64> {
+    pub unsafe fn get_sum_precise(this: *mut Self) -> TupleXsumResult {
         if (*this).minus_zero {
-            return tuple_2::<XsumResult, f64>::with_u_xsum_result(XsumResult::MinusZero, 0);
+            return TupleXsumResult::new_i32(XsumResult::MinusZero, 0);
         }
         if (*this).nan != 0 || (*this).inf_sign_change {
-            return tuple_2::<XsumResult, f64>::with_u_xsum_result(XsumResult::NaN, 0);
+            return TupleXsumResult::new_i32(XsumResult::NaN, 0);
         }
         if (*this).inf != 0 {
-            return tuple_2::<XsumResult, f64>::with_u_xsum_result(
+            return TupleXsumResult::new_i32(
                 if bit_cast::<isize, f64>(&raw const (*this).inf) > 0.0 {
                     XsumResult::PlusInfinity
                 } else {
@@ -99,7 +99,7 @@ impl Xsum {
                 0,
             );
         }
-        tuple_2::with_u(XsumResult::Finite, Self::round(this))
+        TupleXsumResult::new_f64(XsumResult::Finite, Self::round(this))
     }
 
     pub const MANTISSA_BITS: i32 = 52;
@@ -160,7 +160,7 @@ impl Xsum {
             // Normalized.
             mantissa |= 1 << Self::MANTISSA_BITS;
         }
-        let chunk_it = array::<isize, 67>::begin(&raw mut (*this).chunk).add(high_exp);
+        let chunk_it = array::<isize, 67>::begin_mut(&raw mut (*this).chunk).add(high_exp);
         let mut split_mantissa = rt::room!([isize; 2]);
         split_mantissa[0] = (mantissa as usize).wrapping_shl(low_exp as u32) as isize & Self::LOW_MANTISSA_MASK;
         split_mantissa[1] = mantissa.wrapping_shr((Self::LOW_MANTISSA_BITS as isize).wrapping_sub(low_exp) as u32);
@@ -236,6 +236,7 @@ impl Xsum {
         }
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn carry_propagate(this: *mut Self) -> i32 {
         let mut u = Self::SCHUNKS - 1;
         // Search for the uppermost non-zero chunk.
@@ -243,15 +244,15 @@ impl Xsum {
         // so that the loop can handle groups of 4 starting from 63.
         const { assert!(Self::SCHUNKS == 67, "Logic assumes kSchunks is 67") };
         'once: {
-            if *array::<isize, 67>::index(&raw mut (*this).chunk, u as usize) != 0 {
+            if *array::<isize, 67>::index_mut(&raw mut (*this).chunk, u as usize) != 0 {
                 break 'once;
             }
             u = u.wrapping_sub(1);
-            if *array::<isize, 67>::index(&raw mut (*this).chunk, u as usize) != 0 {
+            if *array::<isize, 67>::index_mut(&raw mut (*this).chunk, u as usize) != 0 {
                 break 'once;
             }
             u = u.wrapping_sub(1);
-            if *array::<isize, 67>::index(&raw mut (*this).chunk, u as usize) != 0 {
+            if *array::<isize, 67>::index_mut(&raw mut (*this).chunk, u as usize) != 0 {
                 break 'once;
             }
             u = u.wrapping_sub(1);
@@ -260,10 +261,10 @@ impl Xsum {
             // Search downwards in groups of 4.
             while u >= 0 {
                 // Here, u should be a multiple of 4 minus one, and at least 3.
-                if (*array::<isize, 67>::index(&raw mut (*this).chunk, u as usize)
-                    | *array::<isize, 67>::index(&raw mut (*this).chunk, (u - 1) as usize)
-                    | *array::<isize, 67>::index(&raw mut (*this).chunk, (u - 2) as usize)
-                    | *array::<isize, 67>::index(&raw mut (*this).chunk, (u - 3) as usize))
+                if (*array::<isize, 67>::index_mut(&raw mut (*this).chunk, u as usize)
+                    | *array::<isize, 67>::index_mut(&raw mut (*this).chunk, (u - 1) as usize)
+                    | *array::<isize, 67>::index_mut(&raw mut (*this).chunk, (u - 2) as usize)
+                    | *array::<isize, 67>::index_mut(&raw mut (*this).chunk, (u - 3) as usize))
                     != 0
                 {
                     break;
@@ -275,15 +276,15 @@ impl Xsum {
                 (*this).adds_until_propagate = Self::SMALL_CARRY_TERMS - 1;
                 return 0;
             }
-            if *array::<isize, 67>::index(&raw mut (*this).chunk, u as usize) != 0 {
+            if *array::<isize, 67>::index_mut(&raw mut (*this).chunk, u as usize) != 0 {
                 break 'once;
             }
             u -= 1;
-            if *array::<isize, 67>::index(&raw mut (*this).chunk, u as usize) != 0 {
+            if *array::<isize, 67>::index_mut(&raw mut (*this).chunk, u as usize) != 0 {
                 break 'once;
             }
             u = u.wrapping_sub(1);
-            if *array::<isize, 67>::index(&raw mut (*this).chunk, u as usize) != 0 {
+            if *array::<isize, 67>::index_mut(&raw mut (*this).chunk, u as usize) != 0 {
                 break 'once;
             }
             u = u.wrapping_sub(1);
@@ -294,10 +295,10 @@ impl Xsum {
         // Quickly skip over unused low-order chunks.
         let limit = u.wrapping_sub(3);
         while i <= limit {
-            if (*array::<isize, 67>::index(&raw mut (*this).chunk, i as usize)
-                | *array::<isize, 67>::index(&raw mut (*this).chunk, i.wrapping_add(1) as usize)
-                | *array::<isize, 67>::index(&raw mut (*this).chunk, i.wrapping_add(2) as usize)
-                | *array::<isize, 67>::index(&raw mut (*this).chunk, i.wrapping_add(3) as usize))
+            if (*array::<isize, 67>::index_mut(&raw mut (*this).chunk, i as usize)
+                | *array::<isize, 67>::index_mut(&raw mut (*this).chunk, i.wrapping_add(1) as usize)
+                | *array::<isize, 67>::index_mut(&raw mut (*this).chunk, i.wrapping_add(2) as usize)
+                | *array::<isize, 67>::index_mut(&raw mut (*this).chunk, i.wrapping_add(3) as usize))
                 != 0
             {
                 break;
@@ -307,18 +308,18 @@ impl Xsum {
         let mut uix: i32 = -1; // Index of uppermost non-zero chunk found so far.
         'outer: loop {
             'next: {
-                let mut c = *array::<isize, 67>::index(&raw mut (*this).chunk, i as usize);
+                let mut c = *array::<isize, 67>::index_mut(&raw mut (*this).chunk, i as usize);
                 if c == 0 {
                     i = i.wrapping_add(1);
                     // Find the next non-zero chunk.
                     // We know u is the upper bound, but it might have changed to 0.
-                    while i <= u && *array::<isize, 67>::index(&raw mut (*this).chunk, i as usize) == 0 {
+                    while i <= u && *array::<isize, 67>::index_mut(&raw mut (*this).chunk, i as usize) == 0 {
                         i = i.wrapping_add(1);
                     }
                     if i > u {
                         break 'outer;
                     }
-                    c = *array::<isize, 67>::index(&raw mut (*this).chunk, i as usize);
+                    c = *array::<isize, 67>::index_mut(&raw mut (*this).chunk, i as usize);
                 }
                 let chigh = c >> Self::LOW_MANTISSA_BITS;
                 if chigh == 0 {
@@ -338,12 +339,12 @@ impl Xsum {
                 if clow != 0 {
                     uix = i;
                 }
-                *array::<isize, 67>::index(&raw mut (*this).chunk, i as usize) = clow;
+                *array::<isize, 67>::index_mut(&raw mut (*this).chunk, i as usize) = clow;
                 if i.wrapping_add(1) >= Self::SCHUNKS {
                     Self::add_inf_nan(this, (Self::EXP_MASK << Self::MANTISSA_BITS) | Self::MANTISSA_MASK);
                     u = i;
                 } else {
-                    let p = array::<isize, 67>::index(&raw mut (*this).chunk, i.wrapping_add(1) as usize);
+                    let p = array::<isize, 67>::index_mut(&raw mut (*this).chunk, i.wrapping_add(1) as usize);
                     *p = (*p).wrapping_add(chigh);
                 }
                 i = i.wrapping_add(1);
@@ -358,10 +359,10 @@ impl Xsum {
         }
         // While the uppermost chunk is negative, with value -1, combine it with
         // the chunk below.
-        while *array::<isize, 67>::index(&raw mut (*this).chunk, uix as usize) == -1 && uix > 0 {
-            let p = array::<isize, 67>::index(&raw mut (*this).chunk, (uix - 1) as usize);
+        while *array::<isize, 67>::index_mut(&raw mut (*this).chunk, uix as usize) == -1 && uix > 0 {
+            let p = array::<isize, 67>::index_mut(&raw mut (*this).chunk, (uix - 1) as usize);
             *p = (*p).wrapping_add(-1 * (1 << Self::LOW_MANTISSA_BITS));
-            *array::<isize, 67>::index(&raw mut (*this).chunk, uix as usize) = 0;
+            *array::<isize, 67>::index_mut(&raw mut (*this).chunk, uix as usize) = 0;
             uix -= 1;
         }
         (*this).adds_until_propagate = Self::SMALL_CARRY_TERMS - 1;
@@ -376,7 +377,7 @@ impl Xsum {
             return bit_cast::<isize, f64>(&raw const (*this).inf);
         }
         let i = Self::carry_propagate(this);
-        let mut ivalue = *array::<isize, 67>::index(&raw mut (*this).chunk, i as usize);
+        let mut ivalue = *array::<isize, 67>::index_mut(&raw mut (*this).chunk, i as usize);
         // Handle a possible denormalized number, including zero.
         if i <= 1 {
             if ivalue == 0 {
@@ -393,7 +394,7 @@ impl Xsum {
             } else {
                 intv = ivalue
                     .wrapping_mul(1 << (Self::LOW_MANTISSA_BITS - 1))
-                    .wrapping_add(*array::<isize, 67>::index(&raw mut (*this).chunk, 0) >> 1);
+                    .wrapping_add(*array::<isize, 67>::index_mut(&raw mut (*this).chunk, 0) >> 1);
                 if intv < 0 {
                     if intv > -(1 << Self::MANTISSA_BITS) {
                         intv = intv.wrapping_neg() | Self::SIGN_MASK as isize;
@@ -410,12 +411,12 @@ impl Xsum {
         let mut more: i32 = (2 + Self::MANTISSA_BITS + Self::EXP_BIAS as i32).wrapping_sub(e);
         ivalue = ivalue.wrapping_mul(1isize.wrapping_shl(more as u32));
         let mut j = i.wrapping_sub(1);
-        let mut lower = *array::<isize, 67>::index(&raw mut (*this).chunk, j as usize);
+        let mut lower = *array::<isize, 67>::index_mut(&raw mut (*this).chunk, j as usize);
         if more >= Self::LOW_MANTISSA_BITS {
             more -= Self::LOW_MANTISSA_BITS;
             ivalue = ivalue.wrapping_add(lower.wrapping_shl(more as u32));
             j = j.wrapping_sub(1);
-            lower = if j < 0 { 0 } else { *array::<isize, 67>::index(&raw mut (*this).chunk, j as usize) };
+            lower = if j < 0 { 0 } else { *array::<isize, 67>::index_mut(&raw mut (*this).chunk, j as usize) };
         }
         ivalue = ivalue.wrapping_add(lower.wrapping_shr(Self::LOW_MANTISSA_BITS.wrapping_sub(more) as u32));
         lower &= 1isize.wrapping_shl(Self::LOW_MANTISSA_BITS.wrapping_sub(more) as u32).wrapping_sub(1);
@@ -431,7 +432,7 @@ impl Xsum {
                     if lower == 0 {
                         while j > 0 {
                             j -= 1;
-                            if *array::<isize, 67>::index(&raw mut (*this).chunk, j as usize) != 0 {
+                            if *array::<isize, 67>::index_mut(&raw mut (*this).chunk, j as usize) != 0 {
                                 lower = 1;
                                 break;
                             }
@@ -460,7 +461,7 @@ impl Xsum {
                 if lower == 0 {
                     while j > 0 {
                         j -= 1;
-                        if *array::<isize, 67>::index(&raw mut (*this).chunk, j as usize) != 0 {
+                        if *array::<isize, 67>::index_mut(&raw mut (*this).chunk, j as usize) != 0 {
                             lower = 1;
                             break;
                         }
@@ -491,3 +492,9 @@ impl Xsum {
         bit_cast::<isize, f64>(&raw const intv)
     }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../embed/src/builtins/builtins_math_xsum.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

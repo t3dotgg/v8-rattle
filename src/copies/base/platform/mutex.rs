@@ -5,7 +5,7 @@
 // From src/base/platform/mutex.h
 
 use crate::lib::optional::OptionalMutexGuard;
-use crate::src::base::platform::mutex::{LockGuard, Mutex};
+use crate::src::base::platform::mutex::{Mutex, MutexGuard};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -13,7 +13,7 @@ pub struct AdoptLock {
     pub _empty: u8,
 }
 
-impl LockGuard<Mutex> {
+impl MutexGuard {
     #[inline]
     pub unsafe fn from_mutex(mutex: *mut Mutex) -> Self {
         let this = Self { mutex };
@@ -28,7 +28,9 @@ impl LockGuard<Mutex> {
             *ret = OptionalMutexGuard::new();
             return;
         }
-        *ret = { OptionalMutexGuard::from_v(&mut rt::scoped(Self::new_mutex(mutex, AdoptLock { _empty: 0 })).0) };
+        *ret = {
+            OptionalMutexGuard::from_v_mutex_guard(&mut rt::scoped(Self::new_mutex(mutex, AdoptLock { _empty: 0 })).0)
+        };
     }
 
     #[inline]

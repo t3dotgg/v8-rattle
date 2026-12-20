@@ -4,66 +4,68 @@
 //
 // From src/compiler/turboshaft/branch-elimination-reducer.h
 
-use crate::lib::iterator::{ne_ptr, reverse_iterator};
-use crate::lib::optional::{NULLOPT, OptionalKnownCondition, OptionalKnownCondition_2, OptionalKnownCondition_3, optional};
-use crate::src::base::iterator::{iterate_without_last_t, iterator_range, reversed};
+use crate::lib::iterator::{ne, reverse_iterator};
+use crate::lib::optional::{NULLOPT, optional};
+use crate::src::base::iterator::{iterate_without_last, iterator_range, reversed};
 use crate::src::base::logging::unreachable;
 use crate::src::base::small_vector::SmallVector;
+use crate::src::base::template_meta_programming::list::{List1, List1GraphVisitor, List1_2};
 use crate::src::base::vector::Vector;
 use crate::src::common::globals::BranchHint;
 use crate::src::compiler::common_operator::{DeoptimizeParameters, TrapId};
-use crate::src::compiler::turboshaft::assembler;
+use crate::src::compiler::turboshaft::machine_optimization_reducer;
 use crate::src::compiler::turboshaft::assembler::{
     AssemblerData, AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer,
     AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer,
-    AssemblerMachineOptimizationReducerBranchEliminationReducer, AssemblerOpInterface, Construct, CurrentBlock,
-    Destroy, EmitProjectionReducer, GraphEmitter, GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer,
-    GraphEmitterLoopStackCheckElisionReducerLateLoadEliminationReducer,
-    GraphEmitterMachineOptimizationReducerBranchEliminationReducer, InputGraph, OutputGraph, PhaseZone, ReducerBase,
-    StackBottom,
+    AssemblerMachineOptimizationReducerBranchEliminationReducer, AssemblerOpInterface,
+    AssemblerOpInterfaceLateEscapeAnalysisReducerMemoryOptimizationReducer,
+    AssemblerOpInterfaceLoopStackCheckElisionReducerLateLoadEliminationReducer,
+    AssemblerOpInterfaceMachineOptimizationReducerBranchEliminationReducer, CurrentBlock, EmitProjectionReducer,
+    GraphEmitter, InputGraph, OutputGraph, ReduceSelect, ReduceTrapIf, ReducerBase, StackBottom,
 };
 use crate::src::compiler::turboshaft::copying_phase::{
-    GraphVisitor,
-    GraphVisitorEmitProjectionReducerWasmCodeCoverageReducerLateLoadEliminationReducerBranchEliminationReducerMemoryOptimizationReducerMachineOptimizationReducerLateEscapeAnalysisReducer,
+    GraphVisitor, GraphVisitorBranchEliminationReducer, ReduceBranch, ReduceDeoptimizeIf, ReduceSwitch,
 };
 use crate::src::compiler::turboshaft::graph::{Block, Graph, OperationIterator, RandomAccessStackDominatorNode};
 use crate::src::compiler::turboshaft::index::{
-    Any, ConstOrVWord32, EagerFrameState, None_, OpIndex, OptionalV, V, VAnyOrNone, WordWithBits,
+    Any, AnyOrNone, ConstOrV, EagerFrameState, None_, OpIndex, OptionalV, V, Word32,
 };
-use crate::src::compiler::turboshaft::late_load_elimination_reducer::{
-    LateLoadEliminationReducerGraphEmitter, LateLoadEliminationReducer_2,
-};
-use crate::src::compiler::turboshaft::layered_hash_map::{
-    LayeredHashMap, LayeredHashMap_2, LayeredHashMap_3, LayeredHashMap_4,
-};
-use crate::src::compiler::turboshaft::loop_unrolling_reducer::LoopStackCheckElisionReducer;
-use crate::src::compiler::turboshaft::machine_optimization_reducer::{
-    MachineOptimizationReducer, MachineOptimizationReducerBranchEliminationReducer,
-};
+use crate::src::compiler::turboshaft::late_escape_analysis_reducer::LateEscapeAnalysisReducerValueNumberingReducer;
+use crate::src::compiler::turboshaft::late_load_elimination_reducer::LateLoadEliminationReducer;
+use crate::src::compiler::turboshaft::layered_hash_map::LayeredHashMap;
+use crate::src::compiler::turboshaft::loop_unrolling_reducer::{Bind, LoopStackCheckElisionReducerReducerBase};
+use crate::src::compiler::turboshaft::machine_optimization_reducer::MachineOptimizationReducer;
 use crate::src::compiler::turboshaft::operations::{
-    BranchOp, DeoptimizeIfOp, GotoOp, OPERATION_T_OPCODE, OpEffects, Operation, OperationT, PhiOp, ReturnOp, SelectOp,
+    BranchOp, DeoptimizeIfOp, GotoOp, OPERATION_T_OPCODE, OpEffects, Operation, OperationT, PhiOp, ReturnOp,
     SelectOpImplementation, SwitchOp, SwitchOpCase,
 };
 use crate::src::compiler::turboshaft::phase::PipelineData;
 use crate::src::compiler::turboshaft::representations::RegisterRepresentation;
-use crate::src::compiler::turboshaft::uniform_reducer_adapter::UniformReducerAdapter;
+use crate::src::compiler::turboshaft::uniform_reducer_adapter::{ReduceGoto, UniformReducerAdapter};
 use crate::src::compiler::turboshaft::utils::should_skip_optimization_step;
-use crate::src::compiler::turboshaft::value_numbering_reducer::{
-    ValueNumberingReducer, ValueNumberingReducerLateEscapeAnalysisReducerMemoryOptimizationReducer,
-    ValueNumberingReducerLoopStackCheckElisionReducerLateLoadEliminationReducer,
-    ValueNumberingReducerMachineOptimizationReducerBranchEliminationReducer,
-};
-use crate::src::compiler::turboshaft::variable_reducer::{
-    VariableReducer,
-    VariableReducerEmitProjectionReducerWasmCodeCoverageReducerLateLoadEliminationReducerBranchEliminationReducerMemoryOptimizationReducerMachineOptimizationReducerLateEscapeAnalysisReducer,
-};
+use crate::src::compiler::turboshaft::value_numbering_reducer::ValueNumberingReducer;
+use crate::src::compiler::turboshaft::variable_reducer::{VariableReducer, VariableReducerBranchEliminationReducer};
 use crate::src::compiler::turboshaft::wasm_code_coverage_reducer::WasmCodeCoverageReducer;
+use crate::src::copies::base::small_vector::INLINE_SIZE_32;
+use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::ZoneVector;
 #[cfg(feature = "unittests")]
 use crate::src::compiler::turboshaft::assembler::{
-    EmitProjectionReducerBranchEliminationReducerGraphVisitor,
-    EmitProjectionReducerBranchEliminationReducerMachineOptimizationReducer,
+    AssemblerOpInterfaceBranchEliminationReducerGraphVisitor,
+    AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer,
 };
+
+pub trait Construct<T, U, V, W, X, Y, Z, T2, T2_2, T2_3>: Sized {
+    unsafe fn construct(this: *mut Self);
+}
+
+pub trait Destroy: Sized {
+    unsafe fn destroy(this: *mut Self);
+}
+
+pub trait PhaseZone: Sized {
+    unsafe fn phase_zone(this: *mut Self) -> *mut Zone;
+}
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -78,12 +80,12 @@ pub struct BranchEliminationReducer<Next> {
 
 impl<Next: Copy> BranchEliminationReducer<Next> {
     #[inline]
-    pub unsafe fn construct<T: Copy, U: Copy, V: Copy>(this: *mut Self)
+    pub unsafe fn construct<T: Copy, U: Copy, V: Copy, W: Copy>(this: *mut Self)
     where
-        Next: Construct<V, (), (), (), (), ()>,
+        Next: Construct<W, V, (), (), (), (), (), (), (), ()>,
         T: PhaseZone + InputGraph,
     {
-        <Next as Construct<V, (), (), (), (), ()>>::construct(this as *mut Next);
+        <Next as Construct<W, V, (), (), (), (), (), (), (), ()>>::construct(this as *mut Next);
         (*this).dominator_path = ZoneVector::<*mut Block>::new(<T as PhaseZone>::phase_zone(Self::asm::<T>(this)));
         LayeredHashMap::<KnownCondition<Next>>::construct(
             &raw mut (*this).known_conditions,
@@ -302,7 +304,7 @@ impl<Next: Copy> BranchEliminationReducer<Next> {
         if Block::is_branch_target(new_block) {
             // The current block is a branch target, so we add the branch condition
             // along with its value in {known_conditions}.
-            let op = Block::last_operation_ref(
+            let op = Block::last_operation_mut(
                 Block::last_predecessor(new_block),
                 <T as OutputGraph>::output_graph(Self::asm::<T>(this)),
             ) as *const Operation;
@@ -382,7 +384,7 @@ impl<Next: Copy> BranchEliminationReducer<Next> {
         if Block::is_branch_target(new_block) {
             // The current block is a branch target, so we add the branch condition
             // along with its value in {known_conditions}.
-            let op = Block::last_operation_ref(
+            let op = Block::last_operation_mut(
                 Block::last_predecessor(new_block),
                 <T as OutputGraph>::output_graph(Self::asm::<T>(this)),
             ) as *const Operation;
@@ -442,14 +444,15 @@ impl<Next: Copy> BranchEliminationReducer<Next> {
         let mut target = RandomAccessStackDominatorNode::get_dominator(block as *const RandomAccessStackDominatorNode);
         while !ZoneVector::<*mut Block>::empty(&raw const (*this).dominator_path)
             && !target.is_null()
-            && *ZoneVector::<*mut Block>::back(&raw mut (*this).dominator_path) != target
+            && *ZoneVector::<*mut Block>::back_mut(&raw mut (*this).dominator_path) != target
         {
-            if RandomAccessStackDominatorNode::depth(*ZoneVector::<*mut Block>::back(&raw mut (*this).dominator_path)
-                as *const RandomAccessStackDominatorNode)
+            if RandomAccessStackDominatorNode::depth(*ZoneVector::<*mut Block>::back_mut(
+                &raw mut (*this).dominator_path,
+            ) as *const RandomAccessStackDominatorNode)
                 > RandomAccessStackDominatorNode::depth(target as *const RandomAccessStackDominatorNode)
             {
                 Self::clear_current_entries(this);
-            } else if RandomAccessStackDominatorNode::depth(*ZoneVector::<*mut Block>::back(
+            } else if RandomAccessStackDominatorNode::depth(*ZoneVector::<*mut Block>::back_mut(
                 &raw mut (*this).dominator_path,
             ) as *const RandomAccessStackDominatorNode)
                 < RandomAccessStackDominatorNode::depth(target as *const RandomAccessStackDominatorNode)
@@ -474,7 +477,7 @@ impl<Next: Copy> BranchEliminationReducer<Next> {
     #[inline]
     pub unsafe fn start_layer(this: *mut Self, block: *mut Block) {
         LayeredHashMap::<KnownCondition<Next>>::start_layer(&raw mut (*this).known_conditions);
-        ZoneVector::<*mut Block>::push_back(&raw mut (*this).dominator_path, &raw const block);
+        ZoneVector::<*mut Block>::push_back_copy(&raw mut (*this).dominator_path, &raw const block);
     }
 
     /// replay_missing_predecessors adds to {known_conditions} and {dominator_path}
@@ -524,9 +527,12 @@ impl<Next: Copy> BranchEliminationReducer<Next> {
         T: OutputGraph,
     {
         // Collect blocks that need to be replayed.
-        rt::object!(SmallVector<*mut Block, 32>, missing_blocks = <SmallVector<*mut Block, 32>>::construct_6());
+        rt::object!(
+            SmallVector<*mut Block, 32>,
+            missing_blocks = <SmallVector<*mut Block, 32>>::construct::<{ INLINE_SIZE_32 }>()
+        );
         let mut dom = RandomAccessStackDominatorNode::get_dominator(new_block as *const RandomAccessStackDominatorNode);
-        while !dom.is_null() && dom != *ZoneVector::<*mut Block>::back(&raw mut (*this).dominator_path) {
+        while !dom.is_null() && dom != *ZoneVector::<*mut Block>::back_mut(&raw mut (*this).dominator_path) {
             <SmallVector<*mut Block, 32>>::push_back(missing_blocks, dom);
             dom = RandomAccessStackDominatorNode::get_dominator(dom as *const RandomAccessStackDominatorNode);
         }
@@ -540,12 +546,12 @@ impl<Next: Copy> BranchEliminationReducer<Next> {
         >(missing_blocks);
         let mut begin = range.begin();
         let end = range.end();
-        while ne_ptr::<*mut Block>(begin, end) {
+        while ne::<*mut Block>(begin, end) {
             'next: {
                 let block = *begin.deref();
                 Self::start_layer(this, block);
                 if Block::is_branch_target(block) {
-                    let op = Block::last_operation_ref(
+                    let op = Block::last_operation_mut(
                         Block::last_predecessor(block),
                         <T as OutputGraph>::output_graph(Self::asm::<T>(this)),
                     ) as *const Operation;
@@ -601,7 +607,7 @@ impl<Next: Copy> BranchEliminationReducer<Next> {
                     }
                 }
             }
-            reverse_iterator::<*mut *mut Block>::inc_3(&raw mut begin);
+            reverse_iterator::<*mut *mut Block>::inc(&raw mut begin);
         }
     }
 
@@ -652,7 +658,7 @@ impl<Next: Copy> BranchEliminationReducer<Next> {
             return true;
         } else if (*op).input_count == 0 {
             // Any operation that has no input but is not a ConstantOp probably won't
-            // be able to be constant-folded away (eg, load_root_register).
+            // be able to be constant-folded away (eg, LoadRootRegister).
             return false;
         } else if !OpEffects::can_be_constant_folded(&Operation::effects(op)) {
             // Operations with side-effects won't be able to be constant-folded.
@@ -677,7 +683,7 @@ impl<Next: Copy> BranchEliminationReducer<Next> {
     where
         T: InputGraph,
     {
-        let range = iterate_without_last_t::<OperationIterator<*const Graph>>(&Graph::operations_const(
+        let range = iterate_without_last::<OperationIterator<*const Graph>>(&Graph::operations(
             <T as InputGraph>::input_graph(Self::asm::<T>(this)),
             block,
         ));
@@ -697,7 +703,7 @@ impl<Next: Copy> BranchEliminationReducer<Next> {
     pub unsafe fn get_exact(this: *mut Self, index: OpIndex) -> optional<i32> {
         let mut cond_value = LayeredHashMap::<KnownCondition<Next>>::get(
             &raw mut (*this).known_conditions,
-            V::<WordWithBits<32>>::from_op_index(index),
+            V::<Word32>::from_op_index(index),
         );
         if cond_value.base.base.base.base.base.has_value()
             && (*optional::<KnownCondition<Next>>::arrow_mut_2(&raw mut cond_value)).is_exact()
@@ -708,13 +714,14 @@ impl<Next: Copy> BranchEliminationReducer<Next> {
     }
 }
 
-impl<Next: Copy, T: Copy, U: Copy, V: Copy> Construct<T, U, V, (), (), ()> for BranchEliminationReducer<Next>
+impl<Next: Copy, T: Copy, U: Copy, V: Copy, W: Copy> Construct<T, U, V, W, (), (), (), (), (), ()>
+    for BranchEliminationReducer<Next>
 where
-    Next: Construct<V, (), (), (), (), ()>,
+    Next: Construct<W, V, (), (), (), (), (), (), (), ()>,
     T: PhaseZone + InputGraph,
 {
     #[inline(always)]
-    unsafe fn construct(this: *mut Self) { BranchEliminationReducer::<Next>::construct::<T, U, V>(this) }
+    unsafe fn construct(this: *mut Self) { BranchEliminationReducer::<Next>::construct::<T, U, V, W>(this) }
 }
 
 impl<Next: Copy> Destroy for BranchEliminationReducer<Next>
@@ -788,13 +795,16 @@ impl<Next: Copy> KnownCondition<Next> {
 
 impl
     BranchEliminationReducer<
-        EmitProjectionReducer<ValueNumberingReducerLoopStackCheckElisionReducerLateLoadEliminationReducer>,
+        EmitProjectionReducer<
+            ValueNumberingReducer<AssemblerOpInterfaceLoopStackCheckElisionReducerLateLoadEliminationReducer>,
+        >,
     >
 {
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn reduce_switch(
         this: *mut Self,
-        input: V<WordWithBits<32>>,
+        input: V<Word32>,
         cases: Vector<SwitchOpCase>,
         default_case: *mut Block,
         default_hint: BranchHint,
@@ -809,16 +819,23 @@ impl
                 // just Goto to the right destination.
                 for cas in rt::each(cases.begin(), cases.end()) {
                     if (*cas).value == *optional::<i32>::deref_mut(&raw mut cond_value) {
-                        AssemblerOpInterface::<
-                            ReducerBase<GraphEmitterLoopStackCheckElisionReducerLateLoadEliminationReducer>,
-                        >::goto(
-                            &raw mut (*Self::asm::<AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer>(
-                                this,
-                            ))
-                            .base_reducer_stack
-                                as *mut AssemblerOpInterface<
-                                    ReducerBase<GraphEmitterLoopStackCheckElisionReducerLateLoadEliminationReducer>,
+                        AssemblerOpInterfaceLoopStackCheckElisionReducerLateLoadEliminationReducer::goto_3::<
+                            LoopStackCheckElisionReducerReducerBase,
+                            BranchEliminationReducer<
+                                EmitProjectionReducer<
+                                    ValueNumberingReducer<
+                                        AssemblerOpInterfaceLoopStackCheckElisionReducerLateLoadEliminationReducer,
+                                    >,
                                 >,
+                            >,
+                            (),
+                            (),
+                            (),
+                            (),
+                        >(
+                            rt::base_after::<AssemblerData, _, _>(Self::asm::<
+                                AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer,
+                            >(this)),
                             (*cas).destination,
                         );
                         return V::invalid();
@@ -826,20 +843,41 @@ impl
                 }
                 // No case matched the current value of the input, which means that we'll
                 // end up in the default case.
-                AssemblerOpInterface::<ReducerBase<GraphEmitterLoopStackCheckElisionReducerLateLoadEliminationReducer>>::goto(&raw mut (*Self::asm::<AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer>(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterLoopStackCheckElisionReducerLateLoadEliminationReducer>>, default_case);
+                AssemblerOpInterfaceLoopStackCheckElisionReducerLateLoadEliminationReducer::goto_3::<
+                    LoopStackCheckElisionReducerReducerBase,
+                    BranchEliminationReducer<
+                        EmitProjectionReducer<
+                            ValueNumberingReducer<
+                                AssemblerOpInterfaceLoopStackCheckElisionReducerLateLoadEliminationReducer,
+                            >,
+                        >,
+                    >,
+                    (),
+                    (),
+                    (),
+                    (),
+                >(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm::<
+                        AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer,
+                    >(this)),
+                    default_case,
+                );
                 return V::invalid();
             }
             // We can't optimize this branch.
         }
         V::from_op_index(UniformReducerAdapter::<
-            ValueNumberingReducerLoopStackCheckElisionReducerLateLoadEliminationReducer,
+            ValueNumberingReducer<AssemblerOpInterfaceLoopStackCheckElisionReducerLateLoadEliminationReducer>,
         >::reduce_switch::<
-            V<WordWithBits<32>>,
-            EmitProjectionReducer<ValueNumberingReducerLoopStackCheckElisionReducerLateLoadEliminationReducer>,
+            V<Word32>,
+            EmitProjectionReducer<
+                ValueNumberingReducer<AssemblerOpInterfaceLoopStackCheckElisionReducerLateLoadEliminationReducer>,
+            >,
+            GraphEmitter<StackBottom<AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer, List1_2>>,
             AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer,
         >(
             this as *mut UniformReducerAdapter<
-                ValueNumberingReducerLoopStackCheckElisionReducerLateLoadEliminationReducer,
+                ValueNumberingReducer<AssemblerOpInterfaceLoopStackCheckElisionReducerLateLoadEliminationReducer>,
             >,
             input,
             cases,
@@ -848,10 +886,11 @@ impl
         ))
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn reduce_branch(
         this: *mut Self,
-        cond: V<WordWithBits<32>>,
+        cond: V<Word32>,
         if_true: *mut Block,
         if_false: *mut Block,
         hint: BranchHint,
@@ -860,13 +899,17 @@ impl
             if should_skip_optimization_step() {
                 break 'no_change;
             }
-            let if_true_origin = GraphVisitor::<LoopStackCheckElisionReducer<LateLoadEliminationReducerGraphEmitter>>::origin_for_block_start(&raw const (*Self::asm::<AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer>(this)).base_reducer_stack, if_true);
+            let if_true_origin = GraphVisitor::<LoopStackCheckElisionReducerReducerBase>::origin_for_block_start(
+                (Self::asm::<AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer>(this) as *const u8)
+                    .add(size_of::<AssemblerData>())
+                    as *const GraphVisitor<LoopStackCheckElisionReducerReducerBase>,
+                if_true,
+            );
             if !if_true_origin.is_null() {
-                let if_false_origin = GraphVisitor::<
-                    LoopStackCheckElisionReducer<LateLoadEliminationReducerGraphEmitter>,
-                >::origin_for_block_start(
-                    &raw const (*Self::asm::<AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer>(this))
-                        .base_reducer_stack,
+                let if_false_origin = GraphVisitor::<LoopStackCheckElisionReducerReducerBase>::origin_for_block_start(
+                    (Self::asm::<AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer>(this) as *const u8)
+                        .add(size_of::<AssemblerData>())
+                        as *const GraphVisitor<LoopStackCheckElisionReducerReducerBase>,
                     if_false,
                 );
                 if !if_false_origin.is_null() {
@@ -906,31 +949,98 @@ impl
                             )),
                         ) {
                             // Using `ReduceInputGraphGoto()` here enables more optimizations.
-                            AssemblerOpInterface::<ReducerBase<GraphEmitterLoopStackCheckElisionReducerLateLoadEliminationReducer>>::goto(&raw mut (*Self::asm::<AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer>(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterLoopStackCheckElisionReducerLateLoadEliminationReducer>>, GraphVisitor::<LoopStackCheckElisionReducer<LateLoadEliminationReducerGraphEmitter>>::map_to_new_graph(&raw const (*Self::asm::<AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer>(this)).base_reducer_stack, merge_block));
+                            AssemblerOpInterfaceLoopStackCheckElisionReducerLateLoadEliminationReducer::goto_3::<
+                                LoopStackCheckElisionReducerReducerBase,
+                                BranchEliminationReducer<
+                                    EmitProjectionReducer<
+                                        ValueNumberingReducer<
+                                            AssemblerOpInterfaceLoopStackCheckElisionReducerLateLoadEliminationReducer,
+                                        >,
+                                    >,
+                                >,
+                                (),
+                                (),
+                                (),
+                                (),
+                            >(
+                                rt::base_after::<AssemblerData, _, _>(Self::asm::<
+                                    AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer,
+                                >(this)),
+                                GraphVisitor::<LoopStackCheckElisionReducerReducerBase>::map_to_new_graph(
+                                    (Self::asm::<AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer>(this)
+                                        as *const u8)
+                                        .add(size_of::<AssemblerData>())
+                                        as *const GraphVisitor<LoopStackCheckElisionReducerReducerBase>,
+                                    merge_block,
+                                ),
+                            );
                             return V::invalid();
                         }
                     }
                 }
             }
-            let mut cond_value = LayeredHashMap_2::get(&raw mut (*this).known_conditions, cond);
+            let mut cond_value = LayeredHashMap::<
+                KnownCondition<
+                    EmitProjectionReducer<
+                        ValueNumberingReducer<
+                            AssemblerOpInterfaceLoopStackCheckElisionReducerLateLoadEliminationReducer,
+                        >,
+                    >,
+                >,
+            >::get(&raw mut (*this).known_conditions, cond);
             if cond_value.to_bool() {
                 // We already know the value of {cond}. We thus remove the branch (this is
                 // the "first" optimization in the documentation at the top of this
                 // module).
-                AssemblerOpInterface::<ReducerBase<GraphEmitterLoopStackCheckElisionReducerLateLoadEliminationReducer>>::goto(&raw mut (*Self::asm::<AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer>(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterLoopStackCheckElisionReducerLateLoadEliminationReducer>>, if (*OptionalKnownCondition::arrow_mut_2(&raw mut cond_value)).is_zero() { if_false } else { if_true });
+                AssemblerOpInterfaceLoopStackCheckElisionReducerLateLoadEliminationReducer::goto_3::<
+                    LoopStackCheckElisionReducerReducerBase,
+                    BranchEliminationReducer<
+                        EmitProjectionReducer<
+                            ValueNumberingReducer<
+                                AssemblerOpInterfaceLoopStackCheckElisionReducerLateLoadEliminationReducer,
+                            >,
+                        >,
+                    >,
+                    (),
+                    (),
+                    (),
+                    (),
+                >(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm::<
+                        AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer,
+                    >(this)),
+                    if (*optional::<
+                        KnownCondition<
+                            EmitProjectionReducer<
+                                ValueNumberingReducer<
+                                    AssemblerOpInterfaceLoopStackCheckElisionReducerLateLoadEliminationReducer,
+                                >,
+                            >,
+                        >,
+                    >::arrow_mut_2(&raw mut cond_value))
+                    .is_zero()
+                    {
+                        if_false
+                    } else {
+                        if_true
+                    },
+                );
                 return V::invalid();
             }
             // We can't optimize this branch.
         }
         V::from_op_index(UniformReducerAdapter::<
-            ValueNumberingReducerLoopStackCheckElisionReducerLateLoadEliminationReducer,
+            ValueNumberingReducer<AssemblerOpInterfaceLoopStackCheckElisionReducerLateLoadEliminationReducer>,
         >::reduce_branch::<
-            V<WordWithBits<32>>,
-            EmitProjectionReducer<ValueNumberingReducerLoopStackCheckElisionReducerLateLoadEliminationReducer>,
+            V<Word32>,
+            EmitProjectionReducer<
+                ValueNumberingReducer<AssemblerOpInterfaceLoopStackCheckElisionReducerLateLoadEliminationReducer>,
+            >,
+            GraphEmitter<StackBottom<AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer, List1_2>>,
             AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer,
         >(
             this as *mut UniformReducerAdapter<
-                ValueNumberingReducerLoopStackCheckElisionReducerLateLoadEliminationReducer,
+                ValueNumberingReducer<AssemblerOpInterfaceLoopStackCheckElisionReducerLateLoadEliminationReducer>,
             >,
             cond,
             if_true,
@@ -942,7 +1052,7 @@ impl
     #[inline]
     pub unsafe fn reduce_select(
         this: *mut Self,
-        cond: V<WordWithBits<32>>,
+        cond: V<Word32>,
         vtrue: V<Any>,
         vfalse: V<Any>,
         rep: RegisterRepresentation,
@@ -953,9 +1063,27 @@ impl
             if should_skip_optimization_step() {
                 break 'no_change;
             }
-            let mut cond_value = LayeredHashMap_2::get(&raw mut (*this).known_conditions, cond);
+            let mut cond_value = LayeredHashMap::<
+                KnownCondition<
+                    EmitProjectionReducer<
+                        ValueNumberingReducer<
+                            AssemblerOpInterfaceLoopStackCheckElisionReducerLateLoadEliminationReducer,
+                        >,
+                    >,
+                >,
+            >::get(&raw mut (*this).known_conditions, cond);
             if cond_value.to_bool() {
-                if (*OptionalKnownCondition::arrow_mut_2(&raw mut cond_value)).is_zero() {
+                if (*optional::<
+                    KnownCondition<
+                        EmitProjectionReducer<
+                            ValueNumberingReducer<
+                                AssemblerOpInterfaceLoopStackCheckElisionReducerLateLoadEliminationReducer,
+                            >,
+                        >,
+                    >,
+                >::arrow_mut_2(&raw mut cond_value))
+                .is_zero()
+                {
                     return vfalse;
                 } else {
                     return vtrue;
@@ -963,22 +1091,29 @@ impl
             }
         }
         V::from_op_index(UniformReducerAdapter::<
-            ValueNumberingReducerLoopStackCheckElisionReducerLateLoadEliminationReducer,
+            ValueNumberingReducer<AssemblerOpInterfaceLoopStackCheckElisionReducerLateLoadEliminationReducer>,
         >::reduce_select::<
-            V<WordWithBits<32>>,
+            V<Word32>,
             V<Any>,
             V<Any>,
-            EmitProjectionReducer<ValueNumberingReducerLoopStackCheckElisionReducerLateLoadEliminationReducer>,
+            EmitProjectionReducer<
+                ValueNumberingReducer<AssemblerOpInterfaceLoopStackCheckElisionReducerLateLoadEliminationReducer>,
+            >,
             AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer,
-            GraphEmitterLoopStackCheckElisionReducerLateLoadEliminationReducer,
+            GraphEmitter<StackBottom<AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer, List1_2>>,
+            ReducerBase<
+                GraphEmitter<StackBottom<AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer, List1_2>>,
+            >,
+            GraphEmitter<StackBottom<AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer, List1_2>>,
             (),
+            GraphEmitter<StackBottom<AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer, List1_2>>,
+            ReducerBase<
+                GraphEmitter<StackBottom<AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer, List1_2>>,
+            >,
             (),
-            (),
-            { OperationT::<SelectOp>::OPCODE as u8 },
-            ReducerBase<GraphEmitterLoopStackCheckElisionReducerLateLoadEliminationReducer>,
         >(
             this as *mut UniformReducerAdapter<
-                ValueNumberingReducerLoopStackCheckElisionReducerLateLoadEliminationReducer,
+                ValueNumberingReducer<AssemblerOpInterfaceLoopStackCheckElisionReducerLateLoadEliminationReducer>,
             >,
             cond,
             vtrue,
@@ -995,7 +1130,12 @@ impl
             if should_skip_optimization_step() {
                 break 'no_change;
             }
-            let destination_origin = GraphVisitor::<LoopStackCheckElisionReducer<LateLoadEliminationReducerGraphEmitter>>::origin_for_block_start(&raw const (*Self::asm::<AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer>(this)).base_reducer_stack, destination);
+            let destination_origin = GraphVisitor::<LoopStackCheckElisionReducerReducerBase>::origin_for_block_start(
+                (Self::asm::<AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer>(this) as *const u8)
+                    .add(size_of::<AssemblerData>())
+                    as *const GraphVisitor<LoopStackCheckElisionReducerReducerBase>,
+                destination,
+            );
             if destination_origin.is_null() || !Block::is_merge(destination_origin) {
                 break 'no_change;
             }
@@ -1018,7 +1158,14 @@ impl
             if Block::op_count_upper_bound(destination_origin) > MAX_OP_COUNT_FOR_CLONING {
                 break 'no_change;
             }
-            if !VariableReducer::<LoopStackCheckElisionReducer<LateLoadEliminationReducerGraphEmitter>>::can_create_n_variables::<AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer>(&raw mut (*Self::asm::<AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer>(this)).base_reducer_stack as *mut VariableReducer<LoopStackCheckElisionReducer<LateLoadEliminationReducerGraphEmitter>>, Block::op_count_upper_bound(destination_origin) as usize) {
+            if !VariableReducer::<LoopStackCheckElisionReducerReducerBase>::can_create_n_variables::<
+                AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer,
+            >(
+                rt::base_after::<AssemblerData, _, _>(Self::asm::<
+                    AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer,
+                >(this)),
+                Block::op_count_upper_bound(destination_origin) as usize,
+            ) {
                 break 'no_change;
             }
             if PipelineData::is_wasm(AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer::data(
@@ -1028,7 +1175,7 @@ impl
                 // (TooManyDeoptimizationBailouts in the CodeGenerator). In Wasm,
                 // DeoptimizeIfOps are rare and cloning them is probably not worth the
                 // metadata overhead.
-                let range = Graph::operations_const(
+                let range = Graph::operations(
                     AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer::input_graph(Self::asm::<
                         AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer,
                     >(
@@ -1048,9 +1195,28 @@ impl
             }
             let branch = Operation::try_cast::<BranchOp, { OperationT::<BranchOp>::OPCODE as u8 }>(last_op);
             if !branch.is_null() {
-                let condition = GraphVisitor::<LoopStackCheckElisionReducer<LateLoadEliminationReducerGraphEmitter>>::map_to_new_graph_v_assembler_op_interface(&raw mut (*Self::asm::<AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer>(this)).base_reducer_stack, BranchOp::condition(branch), -1);
+                let condition = GraphVisitor::<LoopStackCheckElisionReducerReducerBase>::map_to_new_graph_v::<
+                    Word32,
+                    true,
+                    AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer,
+                >(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm::<
+                        AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer,
+                    >(this)),
+                    BranchOp::condition(branch),
+                    -1,
+                );
                 if condition.base.valid() {
-                    if !LayeredHashMap_2::contains(&raw mut (*this).known_conditions, condition) {
+                    if !LayeredHashMap::<
+                        KnownCondition<
+                            EmitProjectionReducer<
+                                ValueNumberingReducer<
+                                    AssemblerOpInterfaceLoopStackCheckElisionReducerLateLoadEliminationReducer,
+                                >,
+                            >,
+                        >,
+                    >::contains(&raw mut (*this).known_conditions, condition)
+                    {
                         // We've already visited the subsequent block's Branch condition, but
                         // we don't know its value right now.
                         break 'no_change;
@@ -1059,7 +1225,15 @@ impl
                     // condition is already known. As per the 2nd optimization, we'll
                     // process {new_dst} right away, and we'll end it with a Goto instead of
                     // its current Branch.
-                    GraphVisitor::<LoopStackCheckElisionReducer<LateLoadEliminationReducerGraphEmitter>>::clone_block_and_goto(&raw mut (*Self::asm::<AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer>(this)).base_reducer_stack, destination_origin);
+                    GraphVisitor::<LoopStackCheckElisionReducerReducerBase>::clone_block_and_goto::<
+                        AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer,
+                        List1_2,
+                    >(
+                        rt::base_after::<AssemblerData, _, _>(Self::asm::<
+                            AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer,
+                        >(this)),
+                        destination_origin,
+                    );
                     return V::new();
                 } else {
                     // Optimization 2bis:
@@ -1076,7 +1250,15 @@ impl
                             )),
                             BranchOp::condition(branch).base,
                         )) {
-                            GraphVisitor::<LoopStackCheckElisionReducer<LateLoadEliminationReducerGraphEmitter>>::clone_block_and_goto(&raw mut (*Self::asm::<AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer>(this)).base_reducer_stack, destination_origin);
+                            GraphVisitor::<LoopStackCheckElisionReducerReducerBase>::clone_block_and_goto::<
+                                AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer,
+                                List1_2,
+                            >(
+                                rt::base_after::<AssemblerData, _, _>(Self::asm::<
+                                    AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer,
+                                >(this)),
+                                destination_origin,
+                            );
                             return V::new();
                         } else if Self::can_be_constant_folded::<
                             AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer,
@@ -1086,7 +1268,15 @@ impl
                             // If the {cond} only uses constant Phis that come from the current
                             // block, it's probably worth it to clone the block in order to
                             // constant-fold away the Branch.
-                            GraphVisitor::<LoopStackCheckElisionReducer<LateLoadEliminationReducerGraphEmitter>>::clone_block_and_goto(&raw mut (*Self::asm::<AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer>(this)).base_reducer_stack, destination_origin);
+                            GraphVisitor::<LoopStackCheckElisionReducerReducerBase>::clone_block_and_goto::<
+                                AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer,
+                                List1_2,
+                            >(
+                                rt::base_after::<AssemblerData, _, _>(Self::asm::<
+                                    AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer,
+                                >(this)),
+                                destination_origin,
+                            );
                             return V::new();
                         } else {
                             break 'no_change;
@@ -1132,7 +1322,7 @@ impl
                                 Self::asm::<AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer>(this),
                             ),
                         ) as *const Block;
-                    if Operation::is::<{ OperationT::<SwitchOp>::OPCODE as u8 }>(Block::last_operation_ref(
+                    if Operation::is::<{ OperationT::<SwitchOp>::OPCODE as u8 }>(Block::last_operation_mut(
                         prev_block,
                         AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer::output_graph(Self::asm::<
                             AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer,
@@ -1146,7 +1336,16 @@ impl
                 // The destination block in the old graph ends with a Return
                 // and the old destination is a merge block, so we can directly
                 // inline the destination block in place of the Goto.
-                GraphVisitor::<LoopStackCheckElisionReducer<LateLoadEliminationReducerGraphEmitter>>::clone_and_inline_block::<AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer>(&raw mut (*Self::asm::<AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer>(this)).base_reducer_stack, destination_origin);
+                GraphVisitor::<LoopStackCheckElisionReducerReducerBase>::clone_and_inline_block::<
+                    AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer,
+                    AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer,
+                    List1_2,
+                >(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm::<
+                        AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer,
+                    >(this)),
+                    destination_origin,
+                );
                 return V::new();
             } else {
                 let goto_op = Operation::try_cast::<GotoOp, { OperationT::<GotoOp>::OPCODE as u8 }>(last_op);
@@ -1161,20 +1360,32 @@ impl
                         // merges Phis and immediately jumps to another merge block, so we can
                         // inline it into the current block and jump directly to the outer merge
                         // block.
-                        GraphVisitor::<LoopStackCheckElisionReducer<LateLoadEliminationReducerGraphEmitter>>::clone_and_inline_block::<AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer>(&raw mut (*Self::asm::<AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer>(this)).base_reducer_stack, destination_origin);
+                        GraphVisitor::<LoopStackCheckElisionReducerReducerBase>::clone_and_inline_block::<
+                            AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer,
+                            AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer,
+                            List1_2,
+                        >(
+                            rt::base_after::<AssemblerData, _, _>(Self::asm::<
+                                AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer,
+                            >(this)),
+                            destination_origin,
+                        );
                         return V::new();
                     }
                 }
             }
         }
         V::from_op_index(UniformReducerAdapter::<
-            ValueNumberingReducerLoopStackCheckElisionReducerLateLoadEliminationReducer,
+            ValueNumberingReducer<AssemblerOpInterfaceLoopStackCheckElisionReducerLateLoadEliminationReducer>,
         >::reduce_goto::<
-            EmitProjectionReducer<ValueNumberingReducerLoopStackCheckElisionReducerLateLoadEliminationReducer>,
+            EmitProjectionReducer<
+                ValueNumberingReducer<AssemblerOpInterfaceLoopStackCheckElisionReducerLateLoadEliminationReducer>,
+            >,
+            GraphEmitter<StackBottom<AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer, List1_2>>,
             AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer,
         >(
             this as *mut UniformReducerAdapter<
-                ValueNumberingReducerLoopStackCheckElisionReducerLateLoadEliminationReducer,
+                ValueNumberingReducer<AssemblerOpInterfaceLoopStackCheckElisionReducerLateLoadEliminationReducer>,
             >,
             destination,
             is_backedge,
@@ -1184,7 +1395,7 @@ impl
     #[inline]
     pub unsafe fn reduce_deoptimize_if(
         this: *mut Self,
-        condition: V<WordWithBits<32>>,
+        condition: V<Word32>,
         frame_state: V<EagerFrameState>,
         negated: bool,
         parameters: *const DeoptimizeParameters,
@@ -1193,44 +1404,90 @@ impl
             if should_skip_optimization_step() {
                 break 'no_change;
             }
-            let mut condition_value = LayeredHashMap_2::get(&raw mut (*this).known_conditions, condition);
+            let mut condition_value = LayeredHashMap::<
+                KnownCondition<
+                    EmitProjectionReducer<
+                        ValueNumberingReducer<
+                            AssemblerOpInterfaceLoopStackCheckElisionReducerLateLoadEliminationReducer,
+                        >,
+                    >,
+                >,
+            >::get(&raw mut (*this).known_conditions, condition);
             if !condition_value.base.base.base.base.base.has_value() {
-                LayeredHashMap_2::insert_new_key(
+                LayeredHashMap::<
+                    KnownCondition<
+                        EmitProjectionReducer<
+                            ValueNumberingReducer<
+                                AssemblerOpInterfaceLoopStackCheckElisionReducerLateLoadEliminationReducer,
+                            >,
+                        >,
+                    >,
+                >::insert_new_key(
                     &raw mut (*this).known_conditions,
                     condition,
                     if negated {
                         KnownCondition::<
                             EmitProjectionReducer<
-                                ValueNumberingReducerLoopStackCheckElisionReducerLateLoadEliminationReducer,
+                                ValueNumberingReducer<
+                                    AssemblerOpInterfaceLoopStackCheckElisionReducerLateLoadEliminationReducer,
+                                >,
                             >,
                         >::non_zero()
                     } else {
                         KnownCondition::<
                             EmitProjectionReducer<
-                                ValueNumberingReducerLoopStackCheckElisionReducerLateLoadEliminationReducer,
+                                ValueNumberingReducer<
+                                    AssemblerOpInterfaceLoopStackCheckElisionReducerLateLoadEliminationReducer,
+                                >,
                             >,
                         >::zero()
                     },
                 );
                 break 'no_change;
             }
-            if ((*OptionalKnownCondition::arrow_mut_2(&raw mut condition_value)).is_non_zero() && !negated)
-                || ((*OptionalKnownCondition::arrow_mut_2(&raw mut condition_value)).is_zero() && negated)
+            if ((*optional::<
+                KnownCondition<
+                    EmitProjectionReducer<
+                        ValueNumberingReducer<
+                            AssemblerOpInterfaceLoopStackCheckElisionReducerLateLoadEliminationReducer,
+                        >,
+                    >,
+                >,
+            >::arrow_mut_2(&raw mut condition_value))
+            .is_non_zero()
+                && !negated)
+                || ((*optional::<
+                    KnownCondition<
+                        EmitProjectionReducer<
+                            ValueNumberingReducer<
+                                AssemblerOpInterfaceLoopStackCheckElisionReducerLateLoadEliminationReducer,
+                            >,
+                        >,
+                    >,
+                >::arrow_mut_2(&raw mut condition_value))
+                .is_zero()
+                    && negated)
             {
                 // The condition is true, so we always deoptimize.
                 return V::from_op_index(UniformReducerAdapter::<
-                    ValueNumberingReducerLoopStackCheckElisionReducerLateLoadEliminationReducer,
+                    ValueNumberingReducer<AssemblerOpInterfaceLoopStackCheckElisionReducerLateLoadEliminationReducer>,
                 >::reduce_deoptimize::<
                     V<EagerFrameState>,
-                    EmitProjectionReducer<ValueNumberingReducerLoopStackCheckElisionReducerLateLoadEliminationReducer>,
+                    EmitProjectionReducer<
+                        ValueNumberingReducer<
+                            AssemblerOpInterfaceLoopStackCheckElisionReducerLateLoadEliminationReducer,
+                        >,
+                    >,
                     AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer,
-                    GraphEmitterLoopStackCheckElisionReducerLateLoadEliminationReducer,
-                    (),
+                    GraphEmitter<StackBottom<AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer, List1_2>>,
+                    GraphEmitter<StackBottom<AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer, List1_2>>,
                     (),
                     (),
                 >(
                     this as *mut UniformReducerAdapter<
-                        ValueNumberingReducerLoopStackCheckElisionReducerLateLoadEliminationReducer,
+                        ValueNumberingReducer<
+                            AssemblerOpInterfaceLoopStackCheckElisionReducerLateLoadEliminationReducer,
+                        >,
                     >,
                     frame_state,
                     parameters,
@@ -1241,21 +1498,27 @@ impl
             }
         }
         V::from_op_index(UniformReducerAdapter::<
-            ValueNumberingReducerLoopStackCheckElisionReducerLateLoadEliminationReducer,
+            ValueNumberingReducer<AssemblerOpInterfaceLoopStackCheckElisionReducerLateLoadEliminationReducer>,
         >::reduce_deoptimize_if::<
-            V<WordWithBits<32>>,
+            V<Word32>,
             V<EagerFrameState>,
-            EmitProjectionReducer<ValueNumberingReducerLoopStackCheckElisionReducerLateLoadEliminationReducer>,
+            EmitProjectionReducer<
+                ValueNumberingReducer<AssemblerOpInterfaceLoopStackCheckElisionReducerLateLoadEliminationReducer>,
+            >,
             AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer,
-            GraphEmitterLoopStackCheckElisionReducerLateLoadEliminationReducer,
-            ReducerBase<GraphEmitterLoopStackCheckElisionReducerLateLoadEliminationReducer>,
-            ReducerBase<GraphEmitterLoopStackCheckElisionReducerLateLoadEliminationReducer>,
-            (),
+            GraphEmitter<StackBottom<AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer, List1_2>>,
+            ReducerBase<
+                GraphEmitter<StackBottom<AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer, List1_2>>,
+            >,
+            ReducerBase<
+                GraphEmitter<StackBottom<AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer, List1_2>>,
+            >,
+            GraphEmitter<StackBottom<AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer, List1_2>>,
             (),
             (),
         >(
             this as *mut UniformReducerAdapter<
-                ValueNumberingReducerLoopStackCheckElisionReducerLateLoadEliminationReducer,
+                ValueNumberingReducer<AssemblerOpInterfaceLoopStackCheckElisionReducerLateLoadEliminationReducer>,
             >,
             condition,
             frame_state,
@@ -1267,7 +1530,7 @@ impl
     #[inline]
     pub unsafe fn reduce_trap_if(
         this: *mut Self,
-        condition: V<WordWithBits<32>>,
+        condition: V<Word32>,
         frame_state: OptionalV<EagerFrameState>,
         negated: bool,
         trap_id: TrapId,
@@ -1276,62 +1539,114 @@ impl
             if should_skip_optimization_step() {
                 break 'no_change;
             }
-            let mut condition_value = LayeredHashMap_2::get(&raw mut (*this).known_conditions, condition);
+            let mut condition_value = LayeredHashMap::<
+                KnownCondition<
+                    EmitProjectionReducer<
+                        ValueNumberingReducer<
+                            AssemblerOpInterfaceLoopStackCheckElisionReducerLateLoadEliminationReducer,
+                        >,
+                    >,
+                >,
+            >::get(&raw mut (*this).known_conditions, condition);
             if !condition_value.base.base.base.base.base.has_value() {
-                LayeredHashMap_2::insert_new_key(
+                LayeredHashMap::<
+                    KnownCondition<
+                        EmitProjectionReducer<
+                            ValueNumberingReducer<
+                                AssemblerOpInterfaceLoopStackCheckElisionReducerLateLoadEliminationReducer,
+                            >,
+                        >,
+                    >,
+                >::insert_new_key(
                     &raw mut (*this).known_conditions,
                     condition,
                     if negated {
                         KnownCondition::<
                             EmitProjectionReducer<
-                                ValueNumberingReducerLoopStackCheckElisionReducerLateLoadEliminationReducer,
+                                ValueNumberingReducer<
+                                    AssemblerOpInterfaceLoopStackCheckElisionReducerLateLoadEliminationReducer,
+                                >,
                             >,
                         >::non_zero()
                     } else {
                         KnownCondition::<
                             EmitProjectionReducer<
-                                ValueNumberingReducerLoopStackCheckElisionReducerLateLoadEliminationReducer,
+                                ValueNumberingReducer<
+                                    AssemblerOpInterfaceLoopStackCheckElisionReducerLateLoadEliminationReducer,
+                                >,
                             >,
                         >::zero()
                     },
                 );
                 break 'no_change;
             }
-            if (*AssemblerOpInterface::<ReducerBase<GraphEmitterLoopStackCheckElisionReducerLateLoadEliminationReducer>>::matcher(&raw mut (*Self::asm::<AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer>(this)).base_reducer_stack as *const AssemblerOpInterface<ReducerBase<GraphEmitterLoopStackCheckElisionReducerLateLoadEliminationReducer>>)).is::<{ OPERATION_T_OPCODE as u8 }>(VAnyOrNone::from_v_word32_word_with_bits(condition)) {
+            if (*AssemblerOpInterfaceLoopStackCheckElisionReducerLateLoadEliminationReducer::matcher(
+                (Self::asm::<AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer>(this) as *const u8)
+                    .add(size_of::<AssemblerData>())
+                    as *const AssemblerOpInterfaceLoopStackCheckElisionReducerLateLoadEliminationReducer,
+            ))
+            .is::<{ OPERATION_T_OPCODE as u8 }>(V::<AnyOrNone>::from_v::<Word32>(condition))
+            {
                 break 'no_change;
             }
-            let static_condition = AssemblerOpInterface::<
-                ReducerBase<GraphEmitterLoopStackCheckElisionReducerLateLoadEliminationReducer>,
-            >::word32_constant_i32(
-                &raw mut (*Self::asm::<AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer>(this))
-                    .base_reducer_stack
-                    as *mut AssemblerOpInterface<
-                        ReducerBase<GraphEmitterLoopStackCheckElisionReducerLateLoadEliminationReducer>,
-                    >,
-                if (*OptionalKnownCondition::arrow_mut_2(&raw mut condition_value)).is_zero() { 0 } else { 1 },
-            );
+            let static_condition =
+                AssemblerOpInterfaceLoopStackCheckElisionReducerLateLoadEliminationReducer::word32_constant_i32_3(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm::<
+                        AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer,
+                    >(this)),
+                    if (*optional::<
+                        KnownCondition<
+                            EmitProjectionReducer<
+                                ValueNumberingReducer<
+                                    AssemblerOpInterfaceLoopStackCheckElisionReducerLateLoadEliminationReducer,
+                                >,
+                            >,
+                        >,
+                    >::arrow_mut_2(&raw mut condition_value))
+                    .is_zero()
+                    {
+                        0
+                    } else {
+                        1
+                    },
+                );
             if negated {
-                AssemblerOpInterface::<ReducerBase<GraphEmitterLoopStackCheckElisionReducerLateLoadEliminationReducer>>::trap_if_not_eager_frame_state(&raw mut (*Self::asm::<AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer>(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterLoopStackCheckElisionReducerLateLoadEliminationReducer>>, ConstOrVWord32::from_v(static_condition), frame_state, trap_id);
+                AssemblerOpInterfaceLoopStackCheckElisionReducerLateLoadEliminationReducer::trap_if_not_eager_frame_state(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer>(this)), ConstOrV::<Word32, u32>::from_v(static_condition), frame_state, trap_id);
             } else {
-                AssemblerOpInterface::<ReducerBase<GraphEmitterLoopStackCheckElisionReducerLateLoadEliminationReducer>>::trap_if_eager_frame_state(&raw mut (*Self::asm::<AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer>(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterLoopStackCheckElisionReducerLateLoadEliminationReducer>>, ConstOrVWord32::from_v(static_condition), frame_state, trap_id);
+                AssemblerOpInterfaceLoopStackCheckElisionReducerLateLoadEliminationReducer::trap_if_eager_frame_state(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm::<
+                        AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer,
+                    >(this)),
+                    ConstOrV::<Word32, u32>::from_v(static_condition),
+                    frame_state,
+                    trap_id,
+                );
             }
             return V::invalid();
         }
         V::from_op_index(UniformReducerAdapter::<
-            ValueNumberingReducerLoopStackCheckElisionReducerLateLoadEliminationReducer,
+            ValueNumberingReducer<AssemblerOpInterfaceLoopStackCheckElisionReducerLateLoadEliminationReducer>,
         >::reduce_trap_if::<
-            V<WordWithBits<32>>,
+            V<Word32>,
             OptionalV<EagerFrameState>,
-            EmitProjectionReducer<ValueNumberingReducerLoopStackCheckElisionReducerLateLoadEliminationReducer>,
+            EmitProjectionReducer<
+                ValueNumberingReducer<AssemblerOpInterfaceLoopStackCheckElisionReducerLateLoadEliminationReducer>,
+            >,
             AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer,
-            GraphEmitterLoopStackCheckElisionReducerLateLoadEliminationReducer,
+            GraphEmitter<StackBottom<AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer, List1_2>>,
+            ReducerBase<
+                GraphEmitter<StackBottom<AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer, List1_2>>,
+            >,
+            GraphEmitter<StackBottom<AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer, List1_2>>,
             (),
+            GraphEmitter<StackBottom<AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer, List1_2>>,
+            ReducerBase<
+                GraphEmitter<StackBottom<AssemblerLoopStackCheckElisionReducerLateLoadEliminationReducer, List1_2>>,
+            >,
             (),
-            (),
-            ReducerBase<GraphEmitterLoopStackCheckElisionReducerLateLoadEliminationReducer>,
         >(
             this as *mut UniformReducerAdapter<
-                ValueNumberingReducerLoopStackCheckElisionReducerLateLoadEliminationReducer,
+                ValueNumberingReducer<AssemblerOpInterfaceLoopStackCheckElisionReducerLateLoadEliminationReducer>,
             >,
             condition,
             frame_state,
@@ -1343,13 +1658,16 @@ impl
 
 impl
     BranchEliminationReducer<
-        EmitProjectionReducer<ValueNumberingReducerMachineOptimizationReducerBranchEliminationReducer>,
+        EmitProjectionReducer<
+            ValueNumberingReducer<AssemblerOpInterfaceMachineOptimizationReducerBranchEliminationReducer>,
+        >,
     >
 {
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn reduce_switch(
         this: *mut Self,
-        input: V<WordWithBits<32>>,
+        input: V<Word32>,
         cases: Vector<SwitchOpCase>,
         default_case: *mut Block,
         default_hint: BranchHint,
@@ -1364,14 +1682,31 @@ impl
                 // just Goto to the right destination.
                 for cas in rt::each(cases.begin(), cases.end()) {
                     if (*cas).value == *optional::<i32>::deref_mut(&raw mut cond_value) {
-                        AssemblerOpInterface::<
-                            ReducerBase<GraphEmitterMachineOptimizationReducerBranchEliminationReducer>,
-                        >::goto(
-                            &raw mut (*Self::asm::<AssemblerMachineOptimizationReducerBranchEliminationReducer>(this))
-                                .base_reducer_stack
-                                as *mut AssemblerOpInterface<
-                                    ReducerBase<GraphEmitterMachineOptimizationReducerBranchEliminationReducer>,
+                        AssemblerOpInterfaceMachineOptimizationReducerBranchEliminationReducer::goto_3::<
+                            MachineOptimizationReducer<
+                                BranchEliminationReducer<
+                                    EmitProjectionReducer<
+                                        ValueNumberingReducer<
+                                            AssemblerOpInterfaceMachineOptimizationReducerBranchEliminationReducer,
+                                        >,
+                                    >,
                                 >,
+                            >,
+                            BranchEliminationReducer<
+                                EmitProjectionReducer<
+                                    ValueNumberingReducer<
+                                        AssemblerOpInterfaceMachineOptimizationReducerBranchEliminationReducer,
+                                    >,
+                                >,
+                            >,
+                            (),
+                            (),
+                            (),
+                            (),
+                        >(
+                            rt::base_after::<AssemblerData, _, _>(Self::asm::<
+                                AssemblerMachineOptimizationReducerBranchEliminationReducer,
+                            >(this)),
                             (*cas).destination,
                         );
                         return V::invalid();
@@ -1379,18 +1714,62 @@ impl
                 }
                 // No case matched the current value of the input, which means that we'll
                 // end up in the default case.
-                AssemblerOpInterface::<ReducerBase<GraphEmitterMachineOptimizationReducerBranchEliminationReducer>>::goto(&raw mut (*Self::asm::<AssemblerMachineOptimizationReducerBranchEliminationReducer>(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterMachineOptimizationReducerBranchEliminationReducer>>, default_case);
+                AssemblerOpInterfaceMachineOptimizationReducerBranchEliminationReducer::goto_3::<
+                    MachineOptimizationReducer<
+                        BranchEliminationReducer<
+                            EmitProjectionReducer<
+                                ValueNumberingReducer<
+                                    AssemblerOpInterfaceMachineOptimizationReducerBranchEliminationReducer,
+                                >,
+                            >,
+                        >,
+                    >,
+                    BranchEliminationReducer<
+                        EmitProjectionReducer<
+                            ValueNumberingReducer<
+                                AssemblerOpInterfaceMachineOptimizationReducerBranchEliminationReducer,
+                            >,
+                        >,
+                    >,
+                    (),
+                    (),
+                    (),
+                    (),
+                >(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm::<
+                        AssemblerMachineOptimizationReducerBranchEliminationReducer,
+                    >(this)),
+                    default_case,
+                );
                 return V::invalid();
             }
             // We can't optimize this branch.
         }
-        V::from_op_index(UniformReducerAdapter::<ValueNumberingReducerMachineOptimizationReducerBranchEliminationReducer>::reduce_switch::<V<WordWithBits<32>>, EmitProjectionReducer<ValueNumberingReducerMachineOptimizationReducerBranchEliminationReducer>, AssemblerMachineOptimizationReducerBranchEliminationReducer>(this as *mut UniformReducerAdapter<ValueNumberingReducerMachineOptimizationReducerBranchEliminationReducer>, input, cases, default_case, default_hint))
+        V::from_op_index(UniformReducerAdapter::<
+            ValueNumberingReducer<AssemblerOpInterfaceMachineOptimizationReducerBranchEliminationReducer>,
+        >::reduce_switch::<
+            V<Word32>,
+            EmitProjectionReducer<
+                ValueNumberingReducer<AssemblerOpInterfaceMachineOptimizationReducerBranchEliminationReducer>,
+            >,
+            GraphEmitter<StackBottom<AssemblerMachineOptimizationReducerBranchEliminationReducer, List1>>,
+            AssemblerMachineOptimizationReducerBranchEliminationReducer,
+        >(
+            this as *mut UniformReducerAdapter<
+                ValueNumberingReducer<AssemblerOpInterfaceMachineOptimizationReducerBranchEliminationReducer>,
+            >,
+            input,
+            cases,
+            default_case,
+            default_hint,
+        ))
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn reduce_branch(
         this: *mut Self,
-        cond: V<WordWithBits<32>>,
+        cond: V<Word32>,
         if_true: *mut Block,
         if_false: *mut Block,
         hint: BranchHint,
@@ -1399,19 +1778,18 @@ impl
             if should_skip_optimization_step() {
                 break 'no_change;
             }
-            let if_true_origin =
-                GraphVisitor::<MachineOptimizationReducerBranchEliminationReducer>::origin_for_block_start(
-                    &raw const (*Self::asm::<AssemblerMachineOptimizationReducerBranchEliminationReducer>(this))
-                        .base_reducer_stack,
-                    if_true,
-                );
+            let if_true_origin = GraphVisitorBranchEliminationReducer::origin_for_block_start(
+                (Self::asm::<AssemblerMachineOptimizationReducerBranchEliminationReducer>(this) as *const u8)
+                    .add(size_of::<AssemblerData>()) as *const GraphVisitorBranchEliminationReducer,
+                if_true,
+            );
             if !if_true_origin.is_null() {
-                let if_false_origin =
-                    GraphVisitor::<MachineOptimizationReducerBranchEliminationReducer>::origin_for_block_start(
-                        &raw const (*Self::asm::<AssemblerMachineOptimizationReducerBranchEliminationReducer>(this))
-                            .base_reducer_stack,
-                        if_false,
-                    );
+                let if_false_origin = GraphVisitorBranchEliminationReducer::origin_for_block_start(
+                    (Self::asm::<AssemblerMachineOptimizationReducerBranchEliminationReducer>(this) as *const u8)
+                        .add(size_of::<AssemblerData>())
+                        as *const GraphVisitorBranchEliminationReducer,
+                    if_false,
+                );
                 if !if_false_origin.is_null() {
                     let first_op_true = Block::first_operation(
                         if_true_origin,
@@ -1449,21 +1827,36 @@ impl
                             )),
                         ) {
                             // Using `ReduceInputGraphGoto()` here enables more optimizations.
-                            AssemblerOpInterface::<
-                                ReducerBase<GraphEmitterMachineOptimizationReducerBranchEliminationReducer>,
-                            >::goto(
-                                &raw mut (*Self::asm::<AssemblerMachineOptimizationReducerBranchEliminationReducer>(
-                                    this,
-                                ))
-                                .base_reducer_stack
-                                    as *mut AssemblerOpInterface<
-                                        ReducerBase<GraphEmitterMachineOptimizationReducerBranchEliminationReducer>,
+                            AssemblerOpInterfaceMachineOptimizationReducerBranchEliminationReducer::goto_3::<
+                                MachineOptimizationReducer<
+                                    BranchEliminationReducer<
+                                        EmitProjectionReducer<
+                                            ValueNumberingReducer<
+                                                AssemblerOpInterfaceMachineOptimizationReducerBranchEliminationReducer,
+                                            >,
+                                        >,
                                     >,
-                                GraphVisitor::<MachineOptimizationReducerBranchEliminationReducer>::map_to_new_graph(
-                                    &raw const (*Self::asm::<
-                                        AssemblerMachineOptimizationReducerBranchEliminationReducer,
-                                    >(this))
-                                    .base_reducer_stack,
+                                >,
+                                BranchEliminationReducer<
+                                    EmitProjectionReducer<
+                                        ValueNumberingReducer<
+                                            AssemblerOpInterfaceMachineOptimizationReducerBranchEliminationReducer,
+                                        >,
+                                    >,
+                                >,
+                                (),
+                                (),
+                                (),
+                                (),
+                            >(
+                                rt::base_after::<AssemblerData, _, _>(Self::asm::<
+                                    AssemblerMachineOptimizationReducerBranchEliminationReducer,
+                                >(this)),
+                                GraphVisitorBranchEliminationReducer::map_to_new_graph(
+                                    (Self::asm::<AssemblerMachineOptimizationReducerBranchEliminationReducer>(this)
+                                        as *const u8)
+                                        .add(size_of::<AssemblerData>())
+                                        as *const GraphVisitorBranchEliminationReducer,
                                     merge_block,
                                 ),
                             );
@@ -1472,23 +1865,86 @@ impl
                     }
                 }
             }
-            let mut cond_value = LayeredHashMap_3::get(&raw mut (*this).known_conditions, cond);
+            let mut cond_value = LayeredHashMap::<
+                KnownCondition<
+                    EmitProjectionReducer<
+                        ValueNumberingReducer<AssemblerOpInterfaceMachineOptimizationReducerBranchEliminationReducer>,
+                    >,
+                >,
+            >::get(&raw mut (*this).known_conditions, cond);
             if cond_value.to_bool() {
                 // We already know the value of {cond}. We thus remove the branch (this is
                 // the "first" optimization in the documentation at the top of this
                 // module).
-                AssemblerOpInterface::<ReducerBase<GraphEmitterMachineOptimizationReducerBranchEliminationReducer>>::goto(&raw mut (*Self::asm::<AssemblerMachineOptimizationReducerBranchEliminationReducer>(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterMachineOptimizationReducerBranchEliminationReducer>>, if (*OptionalKnownCondition_2::arrow_mut_2(&raw mut cond_value)).is_zero() { if_false } else { if_true });
+                AssemblerOpInterfaceMachineOptimizationReducerBranchEliminationReducer::goto_3::<
+                    MachineOptimizationReducer<
+                        BranchEliminationReducer<
+                            EmitProjectionReducer<
+                                ValueNumberingReducer<
+                                    AssemblerOpInterfaceMachineOptimizationReducerBranchEliminationReducer,
+                                >,
+                            >,
+                        >,
+                    >,
+                    BranchEliminationReducer<
+                        EmitProjectionReducer<
+                            ValueNumberingReducer<
+                                AssemblerOpInterfaceMachineOptimizationReducerBranchEliminationReducer,
+                            >,
+                        >,
+                    >,
+                    (),
+                    (),
+                    (),
+                    (),
+                >(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm::<
+                        AssemblerMachineOptimizationReducerBranchEliminationReducer,
+                    >(this)),
+                    if (*optional::<
+                        KnownCondition<
+                            EmitProjectionReducer<
+                                ValueNumberingReducer<
+                                    AssemblerOpInterfaceMachineOptimizationReducerBranchEliminationReducer,
+                                >,
+                            >,
+                        >,
+                    >::arrow_mut_2(&raw mut cond_value))
+                    .is_zero()
+                    {
+                        if_false
+                    } else {
+                        if_true
+                    },
+                );
                 return V::invalid();
             }
             // We can't optimize this branch.
         }
-        V::from_op_index(UniformReducerAdapter::<ValueNumberingReducerMachineOptimizationReducerBranchEliminationReducer>::reduce_branch::<V<WordWithBits<32>>, EmitProjectionReducer<ValueNumberingReducerMachineOptimizationReducerBranchEliminationReducer>, AssemblerMachineOptimizationReducerBranchEliminationReducer>(this as *mut UniformReducerAdapter<ValueNumberingReducerMachineOptimizationReducerBranchEliminationReducer>, cond, if_true, if_false, hint))
+        V::from_op_index(UniformReducerAdapter::<
+            ValueNumberingReducer<AssemblerOpInterfaceMachineOptimizationReducerBranchEliminationReducer>,
+        >::reduce_branch::<
+            V<Word32>,
+            EmitProjectionReducer<
+                ValueNumberingReducer<AssemblerOpInterfaceMachineOptimizationReducerBranchEliminationReducer>,
+            >,
+            GraphEmitter<StackBottom<AssemblerMachineOptimizationReducerBranchEliminationReducer, List1>>,
+            AssemblerMachineOptimizationReducerBranchEliminationReducer,
+        >(
+            this as *mut UniformReducerAdapter<
+                ValueNumberingReducer<AssemblerOpInterfaceMachineOptimizationReducerBranchEliminationReducer>,
+            >,
+            cond,
+            if_true,
+            if_false,
+            hint,
+        ))
     }
 
     #[inline]
     pub unsafe fn reduce_select(
         this: *mut Self,
-        cond: V<WordWithBits<32>>,
+        cond: V<Word32>,
         vtrue: V<Any>,
         vfalse: V<Any>,
         rep: RegisterRepresentation,
@@ -1499,16 +1955,59 @@ impl
             if should_skip_optimization_step() {
                 break 'no_change;
             }
-            let mut cond_value = LayeredHashMap_3::get(&raw mut (*this).known_conditions, cond);
+            let mut cond_value = LayeredHashMap::<
+                KnownCondition<
+                    EmitProjectionReducer<
+                        ValueNumberingReducer<AssemblerOpInterfaceMachineOptimizationReducerBranchEliminationReducer>,
+                    >,
+                >,
+            >::get(&raw mut (*this).known_conditions, cond);
             if cond_value.to_bool() {
-                if (*OptionalKnownCondition_2::arrow_mut_2(&raw mut cond_value)).is_zero() {
+                if (*optional::<
+                    KnownCondition<
+                        EmitProjectionReducer<
+                            ValueNumberingReducer<
+                                AssemblerOpInterfaceMachineOptimizationReducerBranchEliminationReducer,
+                            >,
+                        >,
+                    >,
+                >::arrow_mut_2(&raw mut cond_value))
+                .is_zero()
+                {
                     return vfalse;
                 } else {
                     return vtrue;
                 }
             }
         }
-        V::from_op_index(UniformReducerAdapter::<ValueNumberingReducerMachineOptimizationReducerBranchEliminationReducer>::reduce_select::<V<WordWithBits<32>>, V<Any>, V<Any>, EmitProjectionReducer<ValueNumberingReducerMachineOptimizationReducerBranchEliminationReducer>, AssemblerMachineOptimizationReducerBranchEliminationReducer, GraphEmitterMachineOptimizationReducerBranchEliminationReducer, (), (), (), { OperationT::<SelectOp>::OPCODE as u8 }, ReducerBase<GraphEmitterMachineOptimizationReducerBranchEliminationReducer>>(this as *mut UniformReducerAdapter<ValueNumberingReducerMachineOptimizationReducerBranchEliminationReducer>, cond, vtrue, vfalse, rep, hint, implem))
+        V::from_op_index(UniformReducerAdapter::<
+            ValueNumberingReducer<AssemblerOpInterfaceMachineOptimizationReducerBranchEliminationReducer>,
+        >::reduce_select::<
+            V<Word32>,
+            V<Any>,
+            V<Any>,
+            EmitProjectionReducer<
+                ValueNumberingReducer<AssemblerOpInterfaceMachineOptimizationReducerBranchEliminationReducer>,
+            >,
+            AssemblerMachineOptimizationReducerBranchEliminationReducer,
+            GraphEmitter<StackBottom<AssemblerMachineOptimizationReducerBranchEliminationReducer, List1>>,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerMachineOptimizationReducerBranchEliminationReducer, List1>>>,
+            GraphEmitter<StackBottom<AssemblerMachineOptimizationReducerBranchEliminationReducer, List1>>,
+            (),
+            GraphEmitter<StackBottom<AssemblerMachineOptimizationReducerBranchEliminationReducer, List1>>,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerMachineOptimizationReducerBranchEliminationReducer, List1>>>,
+            (),
+        >(
+            this as *mut UniformReducerAdapter<
+                ValueNumberingReducer<AssemblerOpInterfaceMachineOptimizationReducerBranchEliminationReducer>,
+            >,
+            cond,
+            vtrue,
+            vfalse,
+            rep,
+            hint,
+            implem,
+        ))
     }
 
     #[inline]
@@ -1517,12 +2016,11 @@ impl
             if should_skip_optimization_step() {
                 break 'no_change;
             }
-            let destination_origin =
-                GraphVisitor::<MachineOptimizationReducerBranchEliminationReducer>::origin_for_block_start(
-                    &raw const (*Self::asm::<AssemblerMachineOptimizationReducerBranchEliminationReducer>(this))
-                        .base_reducer_stack,
-                    destination,
-                );
+            let destination_origin = GraphVisitorBranchEliminationReducer::origin_for_block_start(
+                (Self::asm::<AssemblerMachineOptimizationReducerBranchEliminationReducer>(this) as *const u8)
+                    .add(size_of::<AssemblerData>()) as *const GraphVisitorBranchEliminationReducer,
+                destination,
+            );
             if destination_origin.is_null() || !Block::is_merge(destination_origin) {
                 break 'no_change;
             }
@@ -1545,12 +2043,12 @@ impl
             if Block::op_count_upper_bound(destination_origin) > MAX_OP_COUNT_FOR_CLONING {
                 break 'no_change;
             }
-            if !VariableReducer::<MachineOptimizationReducerBranchEliminationReducer>::can_create_n_variables::<
+            if !VariableReducerBranchEliminationReducer::can_create_n_variables::<
                 AssemblerMachineOptimizationReducerBranchEliminationReducer,
             >(
-                &raw mut (*Self::asm::<AssemblerMachineOptimizationReducerBranchEliminationReducer>(this))
-                    .base_reducer_stack
-                    as *mut VariableReducer<MachineOptimizationReducerBranchEliminationReducer>,
+                rt::base_after::<AssemblerData, _, _>(Self::asm::<
+                    AssemblerMachineOptimizationReducerBranchEliminationReducer,
+                >(this)),
                 Block::op_count_upper_bound(destination_origin) as usize,
             ) {
                 break 'no_change;
@@ -1564,7 +2062,7 @@ impl
                 // (TooManyDeoptimizationBailouts in the CodeGenerator). In Wasm,
                 // DeoptimizeIfOps are rare and cloning them is probably not worth the
                 // metadata overhead.
-                let range = Graph::operations_const(
+                let range = Graph::operations(
                     AssemblerMachineOptimizationReducerBranchEliminationReducer::input_graph(Self::asm::<
                         AssemblerMachineOptimizationReducerBranchEliminationReducer,
                     >(
@@ -1584,9 +2082,28 @@ impl
             }
             let branch = Operation::try_cast::<BranchOp, { OperationT::<BranchOp>::OPCODE as u8 }>(last_op);
             if !branch.is_null() {
-                let condition = GraphVisitor::<MachineOptimizationReducerBranchEliminationReducer>::map_to_new_graph_v_graph_emitter_reducer_base_assembler_op_interface_value_numbering_reducer_emit_projection_reducer_branch_elimination_reducer_machine_optimization_reducer(&raw mut (*Self::asm::<AssemblerMachineOptimizationReducerBranchEliminationReducer>(this)).base_reducer_stack, BranchOp::condition(branch), -1);
+                let condition = GraphVisitorBranchEliminationReducer::map_to_new_graph_v::<
+                    Word32,
+                    true,
+                    AssemblerMachineOptimizationReducerBranchEliminationReducer,
+                >(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm::<
+                        AssemblerMachineOptimizationReducerBranchEliminationReducer,
+                    >(this)),
+                    BranchOp::condition(branch),
+                    -1,
+                );
                 if condition.base.valid() {
-                    if !LayeredHashMap_3::contains(&raw mut (*this).known_conditions, condition) {
+                    if !LayeredHashMap::<
+                        KnownCondition<
+                            EmitProjectionReducer<
+                                ValueNumberingReducer<
+                                    AssemblerOpInterfaceMachineOptimizationReducerBranchEliminationReducer,
+                                >,
+                            >,
+                        >,
+                    >::contains(&raw mut (*this).known_conditions, condition)
+                    {
                         // We've already visited the subsequent block's Branch condition, but
                         // we don't know its value right now.
                         break 'no_change;
@@ -1595,9 +2112,13 @@ impl
                     // condition is already known. As per the 2nd optimization, we'll
                     // process {new_dst} right away, and we'll end it with a Goto instead of
                     // its current Branch.
-                    GraphVisitor::<MachineOptimizationReducerBranchEliminationReducer>::clone_block_and_goto(
-                        &raw mut (*Self::asm::<AssemblerMachineOptimizationReducerBranchEliminationReducer>(this))
-                            .base_reducer_stack,
+                    GraphVisitorBranchEliminationReducer::clone_block_and_goto::<
+                        AssemblerMachineOptimizationReducerBranchEliminationReducer,
+                        List1,
+                    >(
+                        rt::base_after::<AssemblerData, _, _>(Self::asm::<
+                            AssemblerMachineOptimizationReducerBranchEliminationReducer,
+                        >(this)),
                         destination_origin,
                     );
                     return V::new();
@@ -1616,11 +2137,13 @@ impl
                             )),
                             BranchOp::condition(branch).base,
                         )) {
-                            GraphVisitor::<MachineOptimizationReducerBranchEliminationReducer>::clone_block_and_goto(
-                                &raw mut (*Self::asm::<AssemblerMachineOptimizationReducerBranchEliminationReducer>(
-                                    this,
-                                ))
-                                .base_reducer_stack,
+                            GraphVisitorBranchEliminationReducer::clone_block_and_goto::<
+                                AssemblerMachineOptimizationReducerBranchEliminationReducer,
+                                List1,
+                            >(
+                                rt::base_after::<AssemblerData, _, _>(Self::asm::<
+                                    AssemblerMachineOptimizationReducerBranchEliminationReducer,
+                                >(this)),
                                 destination_origin,
                             );
                             return V::new();
@@ -1632,11 +2155,13 @@ impl
                             // If the {cond} only uses constant Phis that come from the current
                             // block, it's probably worth it to clone the block in order to
                             // constant-fold away the Branch.
-                            GraphVisitor::<MachineOptimizationReducerBranchEliminationReducer>::clone_block_and_goto(
-                                &raw mut (*Self::asm::<AssemblerMachineOptimizationReducerBranchEliminationReducer>(
-                                    this,
-                                ))
-                                .base_reducer_stack,
+                            GraphVisitorBranchEliminationReducer::clone_block_and_goto::<
+                                AssemblerMachineOptimizationReducerBranchEliminationReducer,
+                                List1,
+                            >(
+                                rt::base_after::<AssemblerData, _, _>(Self::asm::<
+                                    AssemblerMachineOptimizationReducerBranchEliminationReducer,
+                                >(this)),
                                 destination_origin,
                             );
                             return V::new();
@@ -1681,7 +2206,7 @@ impl
                             this
                         )),
                     ) as *const Block;
-                    if Operation::is::<{ OperationT::<SwitchOp>::OPCODE as u8 }>(Block::last_operation_ref(
+                    if Operation::is::<{ OperationT::<SwitchOp>::OPCODE as u8 }>(Block::last_operation_mut(
                         prev_block,
                         AssemblerMachineOptimizationReducerBranchEliminationReducer::output_graph(Self::asm::<
                             AssemblerMachineOptimizationReducerBranchEliminationReducer,
@@ -1695,11 +2220,14 @@ impl
                 // The destination block in the old graph ends with a Return
                 // and the old destination is a merge block, so we can directly
                 // inline the destination block in place of the Goto.
-                GraphVisitor::<MachineOptimizationReducerBranchEliminationReducer>::clone_and_inline_block::<
+                GraphVisitorBranchEliminationReducer::clone_and_inline_block::<
                     AssemblerMachineOptimizationReducerBranchEliminationReducer,
+                    (),
+                    List1,
                 >(
-                    &raw mut (*Self::asm::<AssemblerMachineOptimizationReducerBranchEliminationReducer>(this))
-                        .base_reducer_stack,
+                    rt::base_after::<AssemblerData, _, _>(Self::asm::<
+                        AssemblerMachineOptimizationReducerBranchEliminationReducer,
+                    >(this)),
                     destination_origin,
                 );
                 return V::new();
@@ -1716,11 +2244,14 @@ impl
                         // merges Phis and immediately jumps to another merge block, so we can
                         // inline it into the current block and jump directly to the outer merge
                         // block.
-                        GraphVisitor::<MachineOptimizationReducerBranchEliminationReducer>::clone_and_inline_block::<
+                        GraphVisitorBranchEliminationReducer::clone_and_inline_block::<
                             AssemblerMachineOptimizationReducerBranchEliminationReducer,
+                            (),
+                            List1,
                         >(
-                            &raw mut (*Self::asm::<AssemblerMachineOptimizationReducerBranchEliminationReducer>(this))
-                                .base_reducer_stack,
+                            rt::base_after::<AssemblerData, _, _>(Self::asm::<
+                                AssemblerMachineOptimizationReducerBranchEliminationReducer,
+                            >(this)),
                             destination_origin,
                         );
                         return V::new();
@@ -1728,13 +2259,27 @@ impl
                 }
             }
         }
-        V::from_op_index(UniformReducerAdapter::<ValueNumberingReducerMachineOptimizationReducerBranchEliminationReducer>::reduce_goto::<EmitProjectionReducer<ValueNumberingReducerMachineOptimizationReducerBranchEliminationReducer>, AssemblerMachineOptimizationReducerBranchEliminationReducer>(this as *mut UniformReducerAdapter<ValueNumberingReducerMachineOptimizationReducerBranchEliminationReducer>, destination, is_backedge))
+        V::from_op_index(UniformReducerAdapter::<
+            ValueNumberingReducer<AssemblerOpInterfaceMachineOptimizationReducerBranchEliminationReducer>,
+        >::reduce_goto::<
+            EmitProjectionReducer<
+                ValueNumberingReducer<AssemblerOpInterfaceMachineOptimizationReducerBranchEliminationReducer>,
+            >,
+            GraphEmitter<StackBottom<AssemblerMachineOptimizationReducerBranchEliminationReducer, List1>>,
+            AssemblerMachineOptimizationReducerBranchEliminationReducer,
+        >(
+            this as *mut UniformReducerAdapter<
+                ValueNumberingReducer<AssemblerOpInterfaceMachineOptimizationReducerBranchEliminationReducer>,
+            >,
+            destination,
+            is_backedge,
+        ))
     }
 
     #[inline]
     pub unsafe fn reduce_deoptimize_if(
         this: *mut Self,
-        condition: V<WordWithBits<32>>,
+        condition: V<Word32>,
         frame_state: V<EagerFrameState>,
         negated: bool,
         parameters: *const DeoptimizeParameters,
@@ -1743,44 +2288,82 @@ impl
             if should_skip_optimization_step() {
                 break 'no_change;
             }
-            let mut condition_value = LayeredHashMap_3::get(&raw mut (*this).known_conditions, condition);
+            let mut condition_value = LayeredHashMap::<
+                KnownCondition<
+                    EmitProjectionReducer<
+                        ValueNumberingReducer<AssemblerOpInterfaceMachineOptimizationReducerBranchEliminationReducer>,
+                    >,
+                >,
+            >::get(&raw mut (*this).known_conditions, condition);
             if !condition_value.base.base.base.base.base.has_value() {
-                LayeredHashMap_3::insert_new_key(
+                LayeredHashMap::<
+                    KnownCondition<
+                        EmitProjectionReducer<
+                            ValueNumberingReducer<
+                                AssemblerOpInterfaceMachineOptimizationReducerBranchEliminationReducer,
+                            >,
+                        >,
+                    >,
+                >::insert_new_key(
                     &raw mut (*this).known_conditions,
                     condition,
                     if negated {
                         KnownCondition::<
                             EmitProjectionReducer<
-                                ValueNumberingReducerMachineOptimizationReducerBranchEliminationReducer,
+                                ValueNumberingReducer<
+                                    AssemblerOpInterfaceMachineOptimizationReducerBranchEliminationReducer,
+                                >,
                             >,
                         >::non_zero()
                     } else {
                         KnownCondition::<
                             EmitProjectionReducer<
-                                ValueNumberingReducerMachineOptimizationReducerBranchEliminationReducer,
+                                ValueNumberingReducer<
+                                    AssemblerOpInterfaceMachineOptimizationReducerBranchEliminationReducer,
+                                >,
                             >,
                         >::zero()
                     },
                 );
                 break 'no_change;
             }
-            if ((*OptionalKnownCondition_2::arrow_mut_2(&raw mut condition_value)).is_non_zero() && !negated)
-                || ((*OptionalKnownCondition_2::arrow_mut_2(&raw mut condition_value)).is_zero() && negated)
+            if ((*optional::<
+                KnownCondition<
+                    EmitProjectionReducer<
+                        ValueNumberingReducer<AssemblerOpInterfaceMachineOptimizationReducerBranchEliminationReducer>,
+                    >,
+                >,
+            >::arrow_mut_2(&raw mut condition_value))
+            .is_non_zero()
+                && !negated)
+                || ((*optional::<
+                    KnownCondition<
+                        EmitProjectionReducer<
+                            ValueNumberingReducer<
+                                AssemblerOpInterfaceMachineOptimizationReducerBranchEliminationReducer,
+                            >,
+                        >,
+                    >,
+                >::arrow_mut_2(&raw mut condition_value))
+                .is_zero()
+                    && negated)
             {
                 // The condition is true, so we always deoptimize.
                 return V::from_op_index(UniformReducerAdapter::<
-                    ValueNumberingReducerMachineOptimizationReducerBranchEliminationReducer,
+                    ValueNumberingReducer<AssemblerOpInterfaceMachineOptimizationReducerBranchEliminationReducer>,
                 >::reduce_deoptimize::<
                     V<EagerFrameState>,
-                    EmitProjectionReducer<ValueNumberingReducerMachineOptimizationReducerBranchEliminationReducer>,
+                    EmitProjectionReducer<
+                        ValueNumberingReducer<AssemblerOpInterfaceMachineOptimizationReducerBranchEliminationReducer>,
+                    >,
                     AssemblerMachineOptimizationReducerBranchEliminationReducer,
-                    GraphEmitterMachineOptimizationReducerBranchEliminationReducer,
-                    (),
+                    GraphEmitter<StackBottom<AssemblerMachineOptimizationReducerBranchEliminationReducer, List1>>,
+                    GraphEmitter<StackBottom<AssemblerMachineOptimizationReducerBranchEliminationReducer, List1>>,
                     (),
                     (),
                 >(
                     this as *mut UniformReducerAdapter<
-                        ValueNumberingReducerMachineOptimizationReducerBranchEliminationReducer,
+                        ValueNumberingReducer<AssemblerOpInterfaceMachineOptimizationReducerBranchEliminationReducer>,
                     >,
                     frame_state,
                     parameters,
@@ -1790,13 +2373,36 @@ impl
                 return V::invalid();
             }
         }
-        V::from_op_index(UniformReducerAdapter::<ValueNumberingReducerMachineOptimizationReducerBranchEliminationReducer>::reduce_deoptimize_if::<V<WordWithBits<32>>, V<EagerFrameState>, EmitProjectionReducer<ValueNumberingReducerMachineOptimizationReducerBranchEliminationReducer>, AssemblerMachineOptimizationReducerBranchEliminationReducer, GraphEmitterMachineOptimizationReducerBranchEliminationReducer, ReducerBase<GraphEmitterMachineOptimizationReducerBranchEliminationReducer>, ReducerBase<GraphEmitterMachineOptimizationReducerBranchEliminationReducer>, (), (), ()>(this as *mut UniformReducerAdapter<ValueNumberingReducerMachineOptimizationReducerBranchEliminationReducer>, condition, frame_state, negated, parameters))
+        V::from_op_index(UniformReducerAdapter::<
+            ValueNumberingReducer<AssemblerOpInterfaceMachineOptimizationReducerBranchEliminationReducer>,
+        >::reduce_deoptimize_if::<
+            V<Word32>,
+            V<EagerFrameState>,
+            EmitProjectionReducer<
+                ValueNumberingReducer<AssemblerOpInterfaceMachineOptimizationReducerBranchEliminationReducer>,
+            >,
+            AssemblerMachineOptimizationReducerBranchEliminationReducer,
+            GraphEmitter<StackBottom<AssemblerMachineOptimizationReducerBranchEliminationReducer, List1>>,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerMachineOptimizationReducerBranchEliminationReducer, List1>>>,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerMachineOptimizationReducerBranchEliminationReducer, List1>>>,
+            GraphEmitter<StackBottom<AssemblerMachineOptimizationReducerBranchEliminationReducer, List1>>,
+            (),
+            (),
+        >(
+            this as *mut UniformReducerAdapter<
+                ValueNumberingReducer<AssemblerOpInterfaceMachineOptimizationReducerBranchEliminationReducer>,
+            >,
+            condition,
+            frame_state,
+            negated,
+            parameters,
+        ))
     }
 
     #[inline]
     pub unsafe fn reduce_trap_if(
         this: *mut Self,
-        condition: V<WordWithBits<32>>,
+        condition: V<Word32>,
         frame_state: OptionalV<EagerFrameState>,
         negated: bool,
         trap_id: TrapId,
@@ -1805,56 +2411,130 @@ impl
             if should_skip_optimization_step() {
                 break 'no_change;
             }
-            let mut condition_value = LayeredHashMap_3::get(&raw mut (*this).known_conditions, condition);
+            let mut condition_value = LayeredHashMap::<
+                KnownCondition<
+                    EmitProjectionReducer<
+                        ValueNumberingReducer<AssemblerOpInterfaceMachineOptimizationReducerBranchEliminationReducer>,
+                    >,
+                >,
+            >::get(&raw mut (*this).known_conditions, condition);
             if !condition_value.base.base.base.base.base.has_value() {
-                LayeredHashMap_3::insert_new_key(
+                LayeredHashMap::<
+                    KnownCondition<
+                        EmitProjectionReducer<
+                            ValueNumberingReducer<
+                                AssemblerOpInterfaceMachineOptimizationReducerBranchEliminationReducer,
+                            >,
+                        >,
+                    >,
+                >::insert_new_key(
                     &raw mut (*this).known_conditions,
                     condition,
                     if negated {
                         KnownCondition::<
                             EmitProjectionReducer<
-                                ValueNumberingReducerMachineOptimizationReducerBranchEliminationReducer,
+                                ValueNumberingReducer<
+                                    AssemblerOpInterfaceMachineOptimizationReducerBranchEliminationReducer,
+                                >,
                             >,
                         >::non_zero()
                     } else {
                         KnownCondition::<
                             EmitProjectionReducer<
-                                ValueNumberingReducerMachineOptimizationReducerBranchEliminationReducer,
+                                ValueNumberingReducer<
+                                    AssemblerOpInterfaceMachineOptimizationReducerBranchEliminationReducer,
+                                >,
                             >,
                         >::zero()
                     },
                 );
                 break 'no_change;
             }
-            if (*AssemblerOpInterface::<ReducerBase<GraphEmitterMachineOptimizationReducerBranchEliminationReducer>>::matcher(&raw mut (*Self::asm::<AssemblerMachineOptimizationReducerBranchEliminationReducer>(this)).base_reducer_stack as *const AssemblerOpInterface<ReducerBase<GraphEmitterMachineOptimizationReducerBranchEliminationReducer>>)).is::<{ OPERATION_T_OPCODE as u8 }>(VAnyOrNone::from_v_word32_word_with_bits(condition)) {
+            if (*AssemblerOpInterfaceMachineOptimizationReducerBranchEliminationReducer::matcher(
+                (Self::asm::<AssemblerMachineOptimizationReducerBranchEliminationReducer>(this) as *const u8)
+                    .add(size_of::<AssemblerData>())
+                    as *const AssemblerOpInterfaceMachineOptimizationReducerBranchEliminationReducer,
+            ))
+            .is::<{ OPERATION_T_OPCODE as u8 }>(V::<AnyOrNone>::from_v::<Word32>(condition))
+            {
                 break 'no_change;
             }
-            let static_condition = AssemblerOpInterface::<
-                ReducerBase<GraphEmitterMachineOptimizationReducerBranchEliminationReducer>,
-            >::word32_constant_i32(
-                &raw mut (*Self::asm::<AssemblerMachineOptimizationReducerBranchEliminationReducer>(this))
-                    .base_reducer_stack
-                    as *mut AssemblerOpInterface<
-                        ReducerBase<GraphEmitterMachineOptimizationReducerBranchEliminationReducer>,
-                    >,
-                if (*OptionalKnownCondition_2::arrow_mut_2(&raw mut condition_value)).is_zero() { 0 } else { 1 },
-            );
+            let static_condition =
+                AssemblerOpInterfaceMachineOptimizationReducerBranchEliminationReducer::word32_constant_i32_3(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm::<
+                        AssemblerMachineOptimizationReducerBranchEliminationReducer,
+                    >(this)),
+                    if (*optional::<
+                        KnownCondition<
+                            EmitProjectionReducer<
+                                ValueNumberingReducer<
+                                    AssemblerOpInterfaceMachineOptimizationReducerBranchEliminationReducer,
+                                >,
+                            >,
+                        >,
+                    >::arrow_mut_2(&raw mut condition_value))
+                    .is_zero()
+                    {
+                        0
+                    } else {
+                        1
+                    },
+                );
             if negated {
-                AssemblerOpInterface::<ReducerBase<GraphEmitterMachineOptimizationReducerBranchEliminationReducer>>::trap_if_not_eager_frame_state(&raw mut (*Self::asm::<AssemblerMachineOptimizationReducerBranchEliminationReducer>(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterMachineOptimizationReducerBranchEliminationReducer>>, ConstOrVWord32::from_v(static_condition), frame_state, trap_id);
+                AssemblerOpInterfaceMachineOptimizationReducerBranchEliminationReducer::trap_if_not_eager_frame_state(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm::<
+                        AssemblerMachineOptimizationReducerBranchEliminationReducer,
+                    >(this)),
+                    ConstOrV::<Word32, u32>::from_v(static_condition),
+                    frame_state,
+                    trap_id,
+                );
             } else {
-                AssemblerOpInterface::<ReducerBase<GraphEmitterMachineOptimizationReducerBranchEliminationReducer>>::trap_if_eager_frame_state(&raw mut (*Self::asm::<AssemblerMachineOptimizationReducerBranchEliminationReducer>(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterMachineOptimizationReducerBranchEliminationReducer>>, ConstOrVWord32::from_v(static_condition), frame_state, trap_id);
+                AssemblerOpInterfaceMachineOptimizationReducerBranchEliminationReducer::trap_if_eager_frame_state(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm::<
+                        AssemblerMachineOptimizationReducerBranchEliminationReducer,
+                    >(this)),
+                    ConstOrV::<Word32, u32>::from_v(static_condition),
+                    frame_state,
+                    trap_id,
+                );
             }
             return V::invalid();
         }
-        V::from_op_index(UniformReducerAdapter::<ValueNumberingReducerMachineOptimizationReducerBranchEliminationReducer>::reduce_trap_if::<V<WordWithBits<32>>, OptionalV<EagerFrameState>, EmitProjectionReducer<ValueNumberingReducerMachineOptimizationReducerBranchEliminationReducer>, AssemblerMachineOptimizationReducerBranchEliminationReducer, GraphEmitterMachineOptimizationReducerBranchEliminationReducer, (), (), (), ReducerBase<GraphEmitterMachineOptimizationReducerBranchEliminationReducer>>(this as *mut UniformReducerAdapter<ValueNumberingReducerMachineOptimizationReducerBranchEliminationReducer>, condition, frame_state, negated, trap_id))
+        V::from_op_index(UniformReducerAdapter::<
+            ValueNumberingReducer<AssemblerOpInterfaceMachineOptimizationReducerBranchEliminationReducer>,
+        >::reduce_trap_if::<
+            V<Word32>,
+            OptionalV<EagerFrameState>,
+            EmitProjectionReducer<
+                ValueNumberingReducer<AssemblerOpInterfaceMachineOptimizationReducerBranchEliminationReducer>,
+            >,
+            AssemblerMachineOptimizationReducerBranchEliminationReducer,
+            GraphEmitter<StackBottom<AssemblerMachineOptimizationReducerBranchEliminationReducer, List1>>,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerMachineOptimizationReducerBranchEliminationReducer, List1>>>,
+            GraphEmitter<StackBottom<AssemblerMachineOptimizationReducerBranchEliminationReducer, List1>>,
+            (),
+            GraphEmitter<StackBottom<AssemblerMachineOptimizationReducerBranchEliminationReducer, List1>>,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerMachineOptimizationReducerBranchEliminationReducer, List1>>>,
+            (),
+        >(
+            this as *mut UniformReducerAdapter<
+                ValueNumberingReducer<AssemblerOpInterfaceMachineOptimizationReducerBranchEliminationReducer>,
+            >,
+            condition,
+            frame_state,
+            negated,
+            trap_id,
+        ))
     }
 }
 
-impl BranchEliminationReducer<LateLoadEliminationReducer_2<WasmCodeCoverageReducer>> {
+impl BranchEliminationReducer<LateLoadEliminationReducer<WasmCodeCoverageReducer>> {
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn reduce_switch(
         this: *mut Self,
-        input: V<WordWithBits<32>>,
+        input: V<Word32>,
         cases: Vector<SwitchOpCase>,
         default_case: *mut Block,
         default_hint: BranchHint,
@@ -1869,14 +2549,17 @@ impl BranchEliminationReducer<LateLoadEliminationReducer_2<WasmCodeCoverageReduc
                 // just Goto to the right destination.
                 for cas in rt::each(cases.begin(), cases.end()) {
                     if (*cas).value == *optional::<i32>::deref_mut(&raw mut cond_value) {
-                        AssemblerOpInterface::<
-                            ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>,
-                        >::goto(
-                            &raw mut (*Self::asm::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(this))
-                                .base_reducer_stack
-                                as *mut AssemblerOpInterface<
-                                    ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>,
-                                >,
+                        AssemblerOpInterfaceLateEscapeAnalysisReducerMemoryOptimizationReducer::goto_3::<
+                            LateEscapeAnalysisReducerValueNumberingReducer,
+                            BranchEliminationReducer<LateLoadEliminationReducer<WasmCodeCoverageReducer>>,
+                            (),
+                            (),
+                            (),
+                            (),
+                        >(
+                            rt::base_after::<AssemblerData, _, _>(Self::asm::<
+                                AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer,
+                            >(this)),
                             (*cas).destination,
                         );
                         return V::invalid();
@@ -1884,18 +2567,48 @@ impl BranchEliminationReducer<LateLoadEliminationReducer_2<WasmCodeCoverageReduc
                 }
                 // No case matched the current value of the input, which means that we'll
                 // end up in the default case.
-                AssemblerOpInterface::<ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>::goto(&raw mut (*Self::asm::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>, default_case);
+                AssemblerOpInterfaceLateEscapeAnalysisReducerMemoryOptimizationReducer::goto_3::<
+                    LateEscapeAnalysisReducerValueNumberingReducer,
+                    BranchEliminationReducer<LateLoadEliminationReducer<WasmCodeCoverageReducer>>,
+                    (),
+                    (),
+                    (),
+                    (),
+                >(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm::<
+                        AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer,
+                    >(this)),
+                    default_case,
+                );
                 return V::invalid();
             }
             // We can't optimize this branch.
         }
-        V::from_op_index(UniformReducerAdapter::<ValueNumberingReducerLateEscapeAnalysisReducerMemoryOptimizationReducer>::reduce_switch::<V<WordWithBits<32>>, EmitProjectionReducer<ValueNumberingReducerLateEscapeAnalysisReducerMemoryOptimizationReducer>, AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(this as *mut UniformReducerAdapter<ValueNumberingReducerLateEscapeAnalysisReducerMemoryOptimizationReducer>, input, cases, default_case, default_hint))
+        V::from_op_index(UniformReducerAdapter::<
+            ValueNumberingReducer<AssemblerOpInterfaceLateEscapeAnalysisReducerMemoryOptimizationReducer>,
+        >::reduce_switch::<
+            V<Word32>,
+            EmitProjectionReducer<
+                ValueNumberingReducer<AssemblerOpInterfaceLateEscapeAnalysisReducerMemoryOptimizationReducer>,
+            >,
+            GraphEmitter<StackBottom<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer, List1GraphVisitor>>,
+            AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer,
+        >(
+            this as *mut UniformReducerAdapter<
+                ValueNumberingReducer<AssemblerOpInterfaceLateEscapeAnalysisReducerMemoryOptimizationReducer>,
+            >,
+            input,
+            cases,
+            default_case,
+            default_hint,
+        ))
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn reduce_branch(
         this: *mut Self,
-        cond: V<WordWithBits<32>>,
+        cond: V<Word32>,
         if_true: *mut Block,
         if_false: *mut Block,
         hint: BranchHint,
@@ -1904,9 +2617,20 @@ impl BranchEliminationReducer<LateLoadEliminationReducer_2<WasmCodeCoverageReduc
             if should_skip_optimization_step() {
                 break 'no_change;
             }
-            let if_true_origin = GraphVisitorEmitProjectionReducerWasmCodeCoverageReducerLateLoadEliminationReducerBranchEliminationReducerMemoryOptimizationReducerMachineOptimizationReducerLateEscapeAnalysisReducer::origin_for_block_start(&raw const (*Self::asm::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(this)).base_reducer_stack, if_true);
+            let if_true_origin = GraphVisitor::<LateEscapeAnalysisReducerValueNumberingReducer>::origin_for_block_start(
+                (Self::asm::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(this) as *const u8)
+                    .add(size_of::<AssemblerData>())
+                    as *const GraphVisitor<LateEscapeAnalysisReducerValueNumberingReducer>,
+                if_true,
+            );
             if !if_true_origin.is_null() {
-                let if_false_origin = GraphVisitorEmitProjectionReducerWasmCodeCoverageReducerLateLoadEliminationReducerBranchEliminationReducerMemoryOptimizationReducerMachineOptimizationReducerLateEscapeAnalysisReducer::origin_for_block_start(&raw const (*Self::asm::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(this)).base_reducer_stack, if_false);
+                let if_false_origin =
+                    GraphVisitor::<LateEscapeAnalysisReducerValueNumberingReducer>::origin_for_block_start(
+                        (Self::asm::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(this) as *const u8)
+                            .add(size_of::<AssemblerData>())
+                            as *const GraphVisitor<LateEscapeAnalysisReducerValueNumberingReducer>,
+                        if_false,
+                    );
                 if !if_false_origin.is_null() {
                     let first_op_true = Block::first_operation(
                         if_true_origin,
@@ -1944,29 +2668,88 @@ impl BranchEliminationReducer<LateLoadEliminationReducer_2<WasmCodeCoverageReduc
                             )),
                         ) {
                             // Using `ReduceInputGraphGoto()` here enables more optimizations.
-                            AssemblerOpInterface::<ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>::goto(&raw mut (*Self::asm::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>, GraphVisitorEmitProjectionReducerWasmCodeCoverageReducerLateLoadEliminationReducerBranchEliminationReducerMemoryOptimizationReducerMachineOptimizationReducerLateEscapeAnalysisReducer::map_to_new_graph(&raw const (*Self::asm::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(this)).base_reducer_stack, merge_block));
+                            AssemblerOpInterfaceLateEscapeAnalysisReducerMemoryOptimizationReducer::goto_3::<
+                                LateEscapeAnalysisReducerValueNumberingReducer,
+                                BranchEliminationReducer<LateLoadEliminationReducer<WasmCodeCoverageReducer>>,
+                                (),
+                                (),
+                                (),
+                                (),
+                            >(
+                                rt::base_after::<AssemblerData, _, _>(Self::asm::<
+                                    AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer,
+                                >(this)),
+                                GraphVisitor::<LateEscapeAnalysisReducerValueNumberingReducer>::map_to_new_graph(
+                                    (Self::asm::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(this)
+                                        as *const u8)
+                                        .add(size_of::<AssemblerData>())
+                                        as *const GraphVisitor<LateEscapeAnalysisReducerValueNumberingReducer>,
+                                    merge_block,
+                                ),
+                            );
                             return V::invalid();
                         }
                     }
                 }
             }
-            let mut cond_value = LayeredHashMap_4::get(&raw mut (*this).known_conditions, cond);
+            let mut cond_value =
+                LayeredHashMap::<KnownCondition<LateLoadEliminationReducer<WasmCodeCoverageReducer>>>::get(
+                    &raw mut (*this).known_conditions,
+                    cond,
+                );
             if cond_value.to_bool() {
                 // We already know the value of {cond}. We thus remove the branch (this is
                 // the "first" optimization in the documentation at the top of this
                 // module).
-                AssemblerOpInterface::<ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>::goto(&raw mut (*Self::asm::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>, if (*OptionalKnownCondition_3::arrow_mut_2(&raw mut cond_value)).is_zero() { if_false } else { if_true });
+                AssemblerOpInterfaceLateEscapeAnalysisReducerMemoryOptimizationReducer::goto_3::<
+                    LateEscapeAnalysisReducerValueNumberingReducer,
+                    BranchEliminationReducer<LateLoadEliminationReducer<WasmCodeCoverageReducer>>,
+                    (),
+                    (),
+                    (),
+                    (),
+                >(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm::<
+                        AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer,
+                    >(this)),
+                    if (*optional::<KnownCondition<LateLoadEliminationReducer<WasmCodeCoverageReducer>>>::arrow_mut_2(
+                        &raw mut cond_value,
+                    ))
+                    .is_zero()
+                    {
+                        if_false
+                    } else {
+                        if_true
+                    },
+                );
                 return V::invalid();
             }
             // We can't optimize this branch.
         }
-        V::from_op_index(UniformReducerAdapter::<ValueNumberingReducerLateEscapeAnalysisReducerMemoryOptimizationReducer>::reduce_branch::<V<WordWithBits<32>>, EmitProjectionReducer<ValueNumberingReducerLateEscapeAnalysisReducerMemoryOptimizationReducer>, AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(this as *mut UniformReducerAdapter<ValueNumberingReducerLateEscapeAnalysisReducerMemoryOptimizationReducer>, cond, if_true, if_false, hint))
+        V::from_op_index(UniformReducerAdapter::<
+            ValueNumberingReducer<AssemblerOpInterfaceLateEscapeAnalysisReducerMemoryOptimizationReducer>,
+        >::reduce_branch::<
+            V<Word32>,
+            EmitProjectionReducer<
+                ValueNumberingReducer<AssemblerOpInterfaceLateEscapeAnalysisReducerMemoryOptimizationReducer>,
+            >,
+            GraphEmitter<StackBottom<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer, List1GraphVisitor>>,
+            AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer,
+        >(
+            this as *mut UniformReducerAdapter<
+                ValueNumberingReducer<AssemblerOpInterfaceLateEscapeAnalysisReducerMemoryOptimizationReducer>,
+            >,
+            cond,
+            if_true,
+            if_false,
+            hint,
+        ))
     }
 
     #[inline]
     pub unsafe fn reduce_select(
         this: *mut Self,
-        cond: V<WordWithBits<32>>,
+        cond: V<Word32>,
         vtrue: V<Any>,
         vfalse: V<Any>,
         rep: RegisterRepresentation,
@@ -1977,16 +2760,59 @@ impl BranchEliminationReducer<LateLoadEliminationReducer_2<WasmCodeCoverageReduc
             if should_skip_optimization_step() {
                 break 'no_change;
             }
-            let mut cond_value = LayeredHashMap_4::get(&raw mut (*this).known_conditions, cond);
+            let mut cond_value =
+                LayeredHashMap::<KnownCondition<LateLoadEliminationReducer<WasmCodeCoverageReducer>>>::get(
+                    &raw mut (*this).known_conditions,
+                    cond,
+                );
             if cond_value.to_bool() {
-                if (*OptionalKnownCondition_3::arrow_mut_2(&raw mut cond_value)).is_zero() {
+                if (*optional::<KnownCondition<LateLoadEliminationReducer<WasmCodeCoverageReducer>>>::arrow_mut_2(
+                    &raw mut cond_value,
+                ))
+                .is_zero()
+                {
                     return vfalse;
                 } else {
                     return vtrue;
                 }
             }
         }
-        V::from_op_index(UniformReducerAdapter::<ValueNumberingReducerLateEscapeAnalysisReducerMemoryOptimizationReducer>::reduce_select::<V<WordWithBits<32>>, V<Any>, V<Any>, EmitProjectionReducer<ValueNumberingReducerLateEscapeAnalysisReducerMemoryOptimizationReducer>, AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer, GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer, (), (), (), { OperationT::<SelectOp>::OPCODE as u8 }, ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>(this as *mut UniformReducerAdapter<ValueNumberingReducerLateEscapeAnalysisReducerMemoryOptimizationReducer>, cond, vtrue, vfalse, rep, hint, implem))
+        V::from_op_index(UniformReducerAdapter::<
+            ValueNumberingReducer<AssemblerOpInterfaceLateEscapeAnalysisReducerMemoryOptimizationReducer>,
+        >::reduce_select::<
+            V<Word32>,
+            V<Any>,
+            V<Any>,
+            EmitProjectionReducer<
+                ValueNumberingReducer<AssemblerOpInterfaceLateEscapeAnalysisReducerMemoryOptimizationReducer>,
+            >,
+            AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer,
+            GraphEmitter<StackBottom<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer, List1GraphVisitor>>,
+            ReducerBase<
+                GraphEmitter<
+                    StackBottom<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer, List1GraphVisitor>,
+                >,
+            >,
+            GraphEmitter<StackBottom<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer, List1GraphVisitor>>,
+            (),
+            GraphEmitter<StackBottom<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer, List1GraphVisitor>>,
+            ReducerBase<
+                GraphEmitter<
+                    StackBottom<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer, List1GraphVisitor>,
+                >,
+            >,
+            (),
+        >(
+            this as *mut UniformReducerAdapter<
+                ValueNumberingReducer<AssemblerOpInterfaceLateEscapeAnalysisReducerMemoryOptimizationReducer>,
+            >,
+            cond,
+            vtrue,
+            vfalse,
+            rep,
+            hint,
+            implem,
+        ))
     }
 
     #[inline]
@@ -1995,7 +2821,13 @@ impl BranchEliminationReducer<LateLoadEliminationReducer_2<WasmCodeCoverageReduc
             if should_skip_optimization_step() {
                 break 'no_change;
             }
-            let destination_origin = GraphVisitorEmitProjectionReducerWasmCodeCoverageReducerLateLoadEliminationReducerBranchEliminationReducerMemoryOptimizationReducerMachineOptimizationReducerLateEscapeAnalysisReducer::origin_for_block_start(&raw const (*Self::asm::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(this)).base_reducer_stack, destination);
+            let destination_origin =
+                GraphVisitor::<LateEscapeAnalysisReducerValueNumberingReducer>::origin_for_block_start(
+                    (Self::asm::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(this) as *const u8)
+                        .add(size_of::<AssemblerData>())
+                        as *const GraphVisitor<LateEscapeAnalysisReducerValueNumberingReducer>,
+                    destination,
+                );
             if destination_origin.is_null() || !Block::is_merge(destination_origin) {
                 break 'no_change;
             }
@@ -2018,7 +2850,14 @@ impl BranchEliminationReducer<LateLoadEliminationReducer_2<WasmCodeCoverageReduc
             if Block::op_count_upper_bound(destination_origin) > MAX_OP_COUNT_FOR_CLONING {
                 break 'no_change;
             }
-            if !VariableReducerEmitProjectionReducerWasmCodeCoverageReducerLateLoadEliminationReducerBranchEliminationReducerMemoryOptimizationReducerMachineOptimizationReducerLateEscapeAnalysisReducer::can_create_n_variables::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(&raw mut (*Self::asm::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(this)).base_reducer_stack as *mut VariableReducerEmitProjectionReducerWasmCodeCoverageReducerLateLoadEliminationReducerBranchEliminationReducerMemoryOptimizationReducerMachineOptimizationReducerLateEscapeAnalysisReducer, Block::op_count_upper_bound(destination_origin) as usize) {
+            if !VariableReducer::<LateEscapeAnalysisReducerValueNumberingReducer>::can_create_n_variables::<
+                AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer,
+            >(
+                rt::base_after::<AssemblerData, _, _>(Self::asm::<
+                    AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer,
+                >(this)),
+                Block::op_count_upper_bound(destination_origin) as usize,
+            ) {
                 break 'no_change;
             }
             if PipelineData::is_wasm(AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer::data(Self::asm::<
@@ -2030,7 +2869,7 @@ impl BranchEliminationReducer<LateLoadEliminationReducer_2<WasmCodeCoverageReduc
                 // (TooManyDeoptimizationBailouts in the CodeGenerator). In Wasm,
                 // DeoptimizeIfOps are rare and cloning them is probably not worth the
                 // metadata overhead.
-                let range = Graph::operations_const(
+                let range = Graph::operations(
                     AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer::input_graph(Self::asm::<
                         AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer,
                     >(
@@ -2050,9 +2889,22 @@ impl BranchEliminationReducer<LateLoadEliminationReducer_2<WasmCodeCoverageReduc
             }
             let branch = Operation::try_cast::<BranchOp, { OperationT::<BranchOp>::OPCODE as u8 }>(last_op);
             if !branch.is_null() {
-                let condition = GraphVisitorEmitProjectionReducerWasmCodeCoverageReducerLateLoadEliminationReducerBranchEliminationReducerMemoryOptimizationReducerMachineOptimizationReducerLateEscapeAnalysisReducer::map_to_new_graph_v_emit_projection_reducer(&raw mut (*Self::asm::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(this)).base_reducer_stack, BranchOp::condition(branch), -1);
+                let condition = GraphVisitor::<LateEscapeAnalysisReducerValueNumberingReducer>::map_to_new_graph_v::<
+                    Word32,
+                    true,
+                    AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer,
+                >(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm::<
+                        AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer,
+                    >(this)),
+                    BranchOp::condition(branch),
+                    -1,
+                );
                 if condition.base.valid() {
-                    if !LayeredHashMap_4::contains(&raw mut (*this).known_conditions, condition) {
+                    if !LayeredHashMap::<KnownCondition<LateLoadEliminationReducer<WasmCodeCoverageReducer>>>::contains(
+                        &raw mut (*this).known_conditions,
+                        condition,
+                    ) {
                         // We've already visited the subsequent block's Branch condition, but
                         // we don't know its value right now.
                         break 'no_change;
@@ -2061,7 +2913,15 @@ impl BranchEliminationReducer<LateLoadEliminationReducer_2<WasmCodeCoverageReduc
                     // condition is already known. As per the 2nd optimization, we'll
                     // process {new_dst} right away, and we'll end it with a Goto instead of
                     // its current Branch.
-                    GraphVisitorEmitProjectionReducerWasmCodeCoverageReducerLateLoadEliminationReducerBranchEliminationReducerMemoryOptimizationReducerMachineOptimizationReducerLateEscapeAnalysisReducer::clone_block_and_goto(&raw mut (*Self::asm::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(this)).base_reducer_stack, destination_origin);
+                    GraphVisitor::<LateEscapeAnalysisReducerValueNumberingReducer>::clone_block_and_goto::<
+                        AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer,
+                        List1GraphVisitor,
+                    >(
+                        rt::base_after::<AssemblerData, _, _>(Self::asm::<
+                            AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer,
+                        >(this)),
+                        destination_origin,
+                    );
                     return V::new();
                 } else {
                     // Optimization 2bis:
@@ -2078,7 +2938,15 @@ impl BranchEliminationReducer<LateLoadEliminationReducer_2<WasmCodeCoverageReduc
                             )),
                             BranchOp::condition(branch).base,
                         )) {
-                            GraphVisitorEmitProjectionReducerWasmCodeCoverageReducerLateLoadEliminationReducerBranchEliminationReducerMemoryOptimizationReducerMachineOptimizationReducerLateEscapeAnalysisReducer::clone_block_and_goto(&raw mut (*Self::asm::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(this)).base_reducer_stack, destination_origin);
+                            GraphVisitor::<LateEscapeAnalysisReducerValueNumberingReducer>::clone_block_and_goto::<
+                                AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer,
+                                List1GraphVisitor,
+                            >(
+                                rt::base_after::<AssemblerData, _, _>(Self::asm::<
+                                    AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer,
+                                >(this)),
+                                destination_origin,
+                            );
                             return V::new();
                         } else if Self::can_be_constant_folded::<
                             AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer,
@@ -2088,7 +2956,15 @@ impl BranchEliminationReducer<LateLoadEliminationReducer_2<WasmCodeCoverageReduc
                             // If the {cond} only uses constant Phis that come from the current
                             // block, it's probably worth it to clone the block in order to
                             // constant-fold away the Branch.
-                            GraphVisitorEmitProjectionReducerWasmCodeCoverageReducerLateLoadEliminationReducerBranchEliminationReducerMemoryOptimizationReducerMachineOptimizationReducerLateEscapeAnalysisReducer::clone_block_and_goto(&raw mut (*Self::asm::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(this)).base_reducer_stack, destination_origin);
+                            GraphVisitor::<LateEscapeAnalysisReducerValueNumberingReducer>::clone_block_and_goto::<
+                                AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer,
+                                List1GraphVisitor,
+                            >(
+                                rt::base_after::<AssemblerData, _, _>(Self::asm::<
+                                    AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer,
+                                >(this)),
+                                destination_origin,
+                            );
                             return V::new();
                         } else {
                             break 'no_change;
@@ -2131,7 +3007,7 @@ impl BranchEliminationReducer<LateLoadEliminationReducer_2<WasmCodeCoverageReduc
                             this
                         )),
                     ) as *const Block;
-                    if Operation::is::<{ OperationT::<SwitchOp>::OPCODE as u8 }>(Block::last_operation_ref(
+                    if Operation::is::<{ OperationT::<SwitchOp>::OPCODE as u8 }>(Block::last_operation_mut(
                         prev_block,
                         AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer::output_graph(Self::asm::<
                             AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer,
@@ -2145,7 +3021,16 @@ impl BranchEliminationReducer<LateLoadEliminationReducer_2<WasmCodeCoverageReduc
                 // The destination block in the old graph ends with a Return
                 // and the old destination is a merge block, so we can directly
                 // inline the destination block in place of the Goto.
-                GraphVisitorEmitProjectionReducerWasmCodeCoverageReducerLateLoadEliminationReducerBranchEliminationReducerMemoryOptimizationReducerMachineOptimizationReducerLateEscapeAnalysisReducer::clone_and_inline_block::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(&raw mut (*Self::asm::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(this)).base_reducer_stack, destination_origin);
+                GraphVisitor::<LateEscapeAnalysisReducerValueNumberingReducer>::clone_and_inline_block::<
+                    AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer,
+                    AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer,
+                    List1GraphVisitor,
+                >(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm::<
+                        AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer,
+                    >(this)),
+                    destination_origin,
+                );
                 return V::new();
             } else {
                 let goto_op = Operation::try_cast::<GotoOp, { OperationT::<GotoOp>::OPCODE as u8 }>(last_op);
@@ -2160,19 +3045,42 @@ impl BranchEliminationReducer<LateLoadEliminationReducer_2<WasmCodeCoverageReduc
                         // merges Phis and immediately jumps to another merge block, so we can
                         // inline it into the current block and jump directly to the outer merge
                         // block.
-                        GraphVisitorEmitProjectionReducerWasmCodeCoverageReducerLateLoadEliminationReducerBranchEliminationReducerMemoryOptimizationReducerMachineOptimizationReducerLateEscapeAnalysisReducer::clone_and_inline_block::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(&raw mut (*Self::asm::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(this)).base_reducer_stack, destination_origin);
+                        GraphVisitor::<LateEscapeAnalysisReducerValueNumberingReducer>::clone_and_inline_block::<
+                            AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer,
+                            AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer,
+                            List1GraphVisitor,
+                        >(
+                            rt::base_after::<AssemblerData, _, _>(Self::asm::<
+                                AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer,
+                            >(this)),
+                            destination_origin,
+                        );
                         return V::new();
                     }
                 }
             }
         }
-        V::from_op_index(UniformReducerAdapter::<ValueNumberingReducerLateEscapeAnalysisReducerMemoryOptimizationReducer>::reduce_goto::<EmitProjectionReducer<ValueNumberingReducerLateEscapeAnalysisReducerMemoryOptimizationReducer>, AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(this as *mut UniformReducerAdapter<ValueNumberingReducerLateEscapeAnalysisReducerMemoryOptimizationReducer>, destination, is_backedge))
+        V::from_op_index(UniformReducerAdapter::<
+            ValueNumberingReducer<AssemblerOpInterfaceLateEscapeAnalysisReducerMemoryOptimizationReducer>,
+        >::reduce_goto::<
+            EmitProjectionReducer<
+                ValueNumberingReducer<AssemblerOpInterfaceLateEscapeAnalysisReducerMemoryOptimizationReducer>,
+            >,
+            GraphEmitter<StackBottom<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer, List1GraphVisitor>>,
+            AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer,
+        >(
+            this as *mut UniformReducerAdapter<
+                ValueNumberingReducer<AssemblerOpInterfaceLateEscapeAnalysisReducerMemoryOptimizationReducer>,
+            >,
+            destination,
+            is_backedge,
+        ))
     }
 
     #[inline]
     pub unsafe fn reduce_deoptimize_if(
         this: *mut Self,
-        condition: V<WordWithBits<32>>,
+        condition: V<Word32>,
         frame_state: V<EagerFrameState>,
         negated: bool,
         parameters: *const DeoptimizeParameters,
@@ -2181,36 +3089,52 @@ impl BranchEliminationReducer<LateLoadEliminationReducer_2<WasmCodeCoverageReduc
             if should_skip_optimization_step() {
                 break 'no_change;
             }
-            let mut condition_value = LayeredHashMap_4::get(&raw mut (*this).known_conditions, condition);
+            let mut condition_value = LayeredHashMap::<
+                KnownCondition<LateLoadEliminationReducer<WasmCodeCoverageReducer>>,
+            >::get(&raw mut (*this).known_conditions, condition);
             if !condition_value.base.base.base.base.base.has_value() {
-                LayeredHashMap_4::insert_new_key(
+                LayeredHashMap::<KnownCondition<LateLoadEliminationReducer<WasmCodeCoverageReducer>>>::insert_new_key(
                     &raw mut (*this).known_conditions,
                     condition,
                     if negated {
-                        KnownCondition::<LateLoadEliminationReducer_2<WasmCodeCoverageReducer>>::non_zero()
+                        KnownCondition::<LateLoadEliminationReducer<WasmCodeCoverageReducer>>::non_zero()
                     } else {
-                        KnownCondition::<LateLoadEliminationReducer_2<WasmCodeCoverageReducer>>::zero()
+                        KnownCondition::<LateLoadEliminationReducer<WasmCodeCoverageReducer>>::zero()
                     },
                 );
                 break 'no_change;
             }
-            if ((*OptionalKnownCondition_3::arrow_mut_2(&raw mut condition_value)).is_non_zero() && !negated)
-                || ((*OptionalKnownCondition_3::arrow_mut_2(&raw mut condition_value)).is_zero() && negated)
+            if ((*optional::<KnownCondition<LateLoadEliminationReducer<WasmCodeCoverageReducer>>>::arrow_mut_2(
+                &raw mut condition_value,
+            ))
+            .is_non_zero()
+                && !negated)
+                || ((*optional::<KnownCondition<LateLoadEliminationReducer<WasmCodeCoverageReducer>>>::arrow_mut_2(
+                    &raw mut condition_value,
+                ))
+                .is_zero()
+                    && negated)
             {
                 // The condition is true, so we always deoptimize.
                 return V::from_op_index(UniformReducerAdapter::<
-                    ValueNumberingReducerLateEscapeAnalysisReducerMemoryOptimizationReducer,
+                    ValueNumberingReducer<AssemblerOpInterfaceLateEscapeAnalysisReducerMemoryOptimizationReducer>,
                 >::reduce_deoptimize::<
                     V<EagerFrameState>,
-                    EmitProjectionReducer<ValueNumberingReducerLateEscapeAnalysisReducerMemoryOptimizationReducer>,
+                    EmitProjectionReducer<
+                        ValueNumberingReducer<AssemblerOpInterfaceLateEscapeAnalysisReducerMemoryOptimizationReducer>,
+                    >,
                     AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer,
-                    GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer,
-                    (),
+                    GraphEmitter<
+                        StackBottom<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer, List1GraphVisitor>,
+                    >,
+                    GraphEmitter<
+                        StackBottom<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer, List1GraphVisitor>,
+                    >,
                     (),
                     (),
                 >(
                     this as *mut UniformReducerAdapter<
-                        ValueNumberingReducerLateEscapeAnalysisReducerMemoryOptimizationReducer,
+                        ValueNumberingReducer<AssemblerOpInterfaceLateEscapeAnalysisReducerMemoryOptimizationReducer>,
                     >,
                     frame_state,
                     parameters,
@@ -2220,13 +3144,44 @@ impl BranchEliminationReducer<LateLoadEliminationReducer_2<WasmCodeCoverageReduc
                 return V::invalid();
             }
         }
-        V::from_op_index(UniformReducerAdapter::<ValueNumberingReducerLateEscapeAnalysisReducerMemoryOptimizationReducer>::reduce_deoptimize_if::<V<WordWithBits<32>>, V<EagerFrameState>, EmitProjectionReducer<ValueNumberingReducerLateEscapeAnalysisReducerMemoryOptimizationReducer>, AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer, GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer, ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>, ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>, (), (), ()>(this as *mut UniformReducerAdapter<ValueNumberingReducerLateEscapeAnalysisReducerMemoryOptimizationReducer>, condition, frame_state, negated, parameters))
+        V::from_op_index(UniformReducerAdapter::<
+            ValueNumberingReducer<AssemblerOpInterfaceLateEscapeAnalysisReducerMemoryOptimizationReducer>,
+        >::reduce_deoptimize_if::<
+            V<Word32>,
+            V<EagerFrameState>,
+            EmitProjectionReducer<
+                ValueNumberingReducer<AssemblerOpInterfaceLateEscapeAnalysisReducerMemoryOptimizationReducer>,
+            >,
+            AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer,
+            GraphEmitter<StackBottom<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer, List1GraphVisitor>>,
+            ReducerBase<
+                GraphEmitter<
+                    StackBottom<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer, List1GraphVisitor>,
+                >,
+            >,
+            ReducerBase<
+                GraphEmitter<
+                    StackBottom<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer, List1GraphVisitor>,
+                >,
+            >,
+            GraphEmitter<StackBottom<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer, List1GraphVisitor>>,
+            (),
+            (),
+        >(
+            this as *mut UniformReducerAdapter<
+                ValueNumberingReducer<AssemblerOpInterfaceLateEscapeAnalysisReducerMemoryOptimizationReducer>,
+            >,
+            condition,
+            frame_state,
+            negated,
+            parameters,
+        ))
     }
 
     #[inline]
     pub unsafe fn reduce_trap_if(
         this: *mut Self,
-        condition: V<WordWithBits<32>>,
+        condition: V<Word32>,
         frame_state: OptionalV<EagerFrameState>,
         negated: bool,
         trap_id: TrapId,
@@ -2235,40 +3190,99 @@ impl BranchEliminationReducer<LateLoadEliminationReducer_2<WasmCodeCoverageReduc
             if should_skip_optimization_step() {
                 break 'no_change;
             }
-            let mut condition_value = LayeredHashMap_4::get(&raw mut (*this).known_conditions, condition);
+            let mut condition_value = LayeredHashMap::<
+                KnownCondition<LateLoadEliminationReducer<WasmCodeCoverageReducer>>,
+            >::get(&raw mut (*this).known_conditions, condition);
             if !condition_value.base.base.base.base.base.has_value() {
-                LayeredHashMap_4::insert_new_key(
+                LayeredHashMap::<KnownCondition<LateLoadEliminationReducer<WasmCodeCoverageReducer>>>::insert_new_key(
                     &raw mut (*this).known_conditions,
                     condition,
                     if negated {
-                        KnownCondition::<LateLoadEliminationReducer_2<WasmCodeCoverageReducer>>::non_zero()
+                        KnownCondition::<LateLoadEliminationReducer<WasmCodeCoverageReducer>>::non_zero()
                     } else {
-                        KnownCondition::<LateLoadEliminationReducer_2<WasmCodeCoverageReducer>>::zero()
+                        KnownCondition::<LateLoadEliminationReducer<WasmCodeCoverageReducer>>::zero()
                     },
                 );
                 break 'no_change;
             }
-            if (*AssemblerOpInterface::<ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>::matcher(&raw mut (*Self::asm::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(this)).base_reducer_stack as *const AssemblerOpInterface<ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>)).is::<{ OPERATION_T_OPCODE as u8 }>(VAnyOrNone::from_v_word32_word_with_bits(condition)) {
+            if (*AssemblerOpInterfaceLateEscapeAnalysisReducerMemoryOptimizationReducer::matcher(
+                (Self::asm::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(this) as *const u8)
+                    .add(size_of::<AssemblerData>())
+                    as *const AssemblerOpInterfaceLateEscapeAnalysisReducerMemoryOptimizationReducer,
+            ))
+            .is::<{ OPERATION_T_OPCODE as u8 }>(V::<AnyOrNone>::from_v::<Word32>(condition))
+            {
                 break 'no_change;
             }
-            let static_condition = AssemblerOpInterface::<
-                ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>,
-            >::word32_constant_i32_late_escape_analysis_reducer(
-                &raw mut (*Self::asm::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(this))
-                    .base_reducer_stack
-                    as *mut AssemblerOpInterface<
-                        ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>,
-                    >,
-                if (*OptionalKnownCondition_3::arrow_mut_2(&raw mut condition_value)).is_zero() { 0 } else { 1 },
-            );
+            let static_condition =
+                AssemblerOpInterfaceLateEscapeAnalysisReducerMemoryOptimizationReducer::word32_constant_i32_3(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm::<
+                        AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer,
+                    >(this)),
+                    if (*optional::<KnownCondition<LateLoadEliminationReducer<WasmCodeCoverageReducer>>>::arrow_mut_2(
+                        &raw mut condition_value,
+                    ))
+                    .is_zero()
+                    {
+                        0
+                    } else {
+                        1
+                    },
+                );
             if negated {
-                AssemblerOpInterface::<ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>::trap_if_not_eager_frame_state_assembler(&raw mut (*Self::asm::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>, ConstOrVWord32::from_v(static_condition), frame_state, trap_id);
+                AssemblerOpInterfaceLateEscapeAnalysisReducerMemoryOptimizationReducer::trap_if_not_eager_frame_state(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm::<
+                        AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer,
+                    >(this)),
+                    ConstOrV::<Word32, u32>::from_v(static_condition),
+                    frame_state,
+                    trap_id,
+                );
             } else {
-                AssemblerOpInterface::<ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>::trap_if_eager_frame_state_assembler(&raw mut (*Self::asm::<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer>(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>, ConstOrVWord32::from_v(static_condition), frame_state, trap_id);
+                AssemblerOpInterfaceLateEscapeAnalysisReducerMemoryOptimizationReducer::trap_if_eager_frame_state(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm::<
+                        AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer,
+                    >(this)),
+                    ConstOrV::<Word32, u32>::from_v(static_condition),
+                    frame_state,
+                    trap_id,
+                );
             }
             return V::invalid();
         }
-        V::from_op_index(UniformReducerAdapter::<ValueNumberingReducerLateEscapeAnalysisReducerMemoryOptimizationReducer>::reduce_trap_if::<V<WordWithBits<32>>, OptionalV<EagerFrameState>, EmitProjectionReducer<ValueNumberingReducerLateEscapeAnalysisReducerMemoryOptimizationReducer>, AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer, GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer, (), (), (), ReducerBase<GraphEmitterLateEscapeAnalysisReducerMemoryOptimizationReducer>>(this as *mut UniformReducerAdapter<ValueNumberingReducerLateEscapeAnalysisReducerMemoryOptimizationReducer>, condition, frame_state, negated, trap_id))
+        V::from_op_index(UniformReducerAdapter::<
+            ValueNumberingReducer<AssemblerOpInterfaceLateEscapeAnalysisReducerMemoryOptimizationReducer>,
+        >::reduce_trap_if::<
+            V<Word32>,
+            OptionalV<EagerFrameState>,
+            EmitProjectionReducer<
+                ValueNumberingReducer<AssemblerOpInterfaceLateEscapeAnalysisReducerMemoryOptimizationReducer>,
+            >,
+            AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer,
+            GraphEmitter<StackBottom<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer, List1GraphVisitor>>,
+            ReducerBase<
+                GraphEmitter<
+                    StackBottom<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer, List1GraphVisitor>,
+                >,
+            >,
+            GraphEmitter<StackBottom<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer, List1GraphVisitor>>,
+            (),
+            GraphEmitter<StackBottom<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer, List1GraphVisitor>>,
+            ReducerBase<
+                GraphEmitter<
+                    StackBottom<AssemblerLateEscapeAnalysisReducerMemoryOptimizationReducer, List1GraphVisitor>,
+                >,
+            >,
+            (),
+        >(
+            this as *mut UniformReducerAdapter<
+                ValueNumberingReducer<AssemblerOpInterfaceLateEscapeAnalysisReducerMemoryOptimizationReducer>,
+            >,
+            condition,
+            frame_state,
+            negated,
+            trap_id,
+        ))
     }
 }
 
@@ -2288,11 +3302,8 @@ pub const MAX_OP_COUNT_FOR_CLONING: i32 = 13;
 /// potentially visiting a lot of nodes.
 pub const MAX_DEPTH: i32 = 4;
 
-pub trait Bind<T, U>: Sized {
-    unsafe fn bind(this: *mut Self, block: *mut Block);
-}
-
-impl<Next: Copy, T: Copy, U: Copy> Bind<T, U> for BranchEliminationReducer<Next>
+#[cfg(not(feature = "libv8.so"))]
+impl<Next: Copy, T: Copy, U: Copy> Bind<T, U, (), (), (), (), (), (), (), (), ()> for BranchEliminationReducer<Next>
 where
     T: OutputGraph,
 {
@@ -2302,142 +3313,50 @@ where
     }
 }
 
-pub trait ReduceSelect: Sized {
-    unsafe fn reduce_select(
-        this: *mut Self,
-        cond: V<WordWithBits<32>>,
-        vtrue: V<Any>,
-        vfalse: V<Any>,
-        rep: RegisterRepresentation,
-        hint: BranchHint,
-        implem: SelectOpImplementation,
-    ) -> V<Any>;
-}
-
-impl ReduceSelect
-    for BranchEliminationReducer<
-        EmitProjectionReducer<ValueNumberingReducerLoopStackCheckElisionReducerLateLoadEliminationReducer>,
-    >
-{
-    #[inline(always)]
-    unsafe fn reduce_select(
-        this: *mut Self,
-        cond: V<WordWithBits<32>>,
-        vtrue: V<Any>,
-        vfalse: V<Any>,
-        rep: RegisterRepresentation,
-        hint: BranchHint,
-        implem: SelectOpImplementation,
-    ) -> V<Any> {
-        BranchEliminationReducer::<
-            EmitProjectionReducer<ValueNumberingReducerLoopStackCheckElisionReducerLateLoadEliminationReducer>,
-        >::reduce_select(this, cond, vtrue, vfalse, rep, hint, implem)
-    }
-}
-
-impl ReduceSelect
-    for BranchEliminationReducer<
-        EmitProjectionReducer<ValueNumberingReducerMachineOptimizationReducerBranchEliminationReducer>,
-    >
-{
-    #[inline(always)]
-    unsafe fn reduce_select(
-        this: *mut Self,
-        cond: V<WordWithBits<32>>,
-        vtrue: V<Any>,
-        vfalse: V<Any>,
-        rep: RegisterRepresentation,
-        hint: BranchHint,
-        implem: SelectOpImplementation,
-    ) -> V<Any> {
-        BranchEliminationReducer::<
-            EmitProjectionReducer<ValueNumberingReducerMachineOptimizationReducerBranchEliminationReducer>,
-        >::reduce_select(this, cond, vtrue, vfalse, rep, hint, implem)
-    }
-}
-
-impl ReduceSelect for BranchEliminationReducer<LateLoadEliminationReducer_2<WasmCodeCoverageReducer>> {
-    #[inline(always)]
-    unsafe fn reduce_select(
-        this: *mut Self,
-        cond: V<WordWithBits<32>>,
-        vtrue: V<Any>,
-        vfalse: V<Any>,
-        rep: RegisterRepresentation,
-        hint: BranchHint,
-        implem: SelectOpImplementation,
-    ) -> V<Any> {
-        BranchEliminationReducer::<LateLoadEliminationReducer_2<WasmCodeCoverageReducer>>::reduce_select(
-            this, cond, vtrue, vfalse, rep, hint, implem,
-        )
-    }
-}
-
-pub trait ReduceGoto: Sized {
-    unsafe fn reduce_goto(this: *mut Self, destination: *mut Block, is_backedge: bool) -> V<None_>;
-}
-
 #[cfg(feature = "unittests")]
-impl ReduceGoto for BranchEliminationReducer<EmitProjectionReducerBranchEliminationReducerGraphVisitor> {
-    #[inline(always)]
-    unsafe fn reduce_goto(this: *mut Self, destination: *mut Block, is_backedge: bool) -> V<None_> {
-        BranchEliminationReducer::<EmitProjectionReducerBranchEliminationReducerGraphVisitor>::reduce_goto(
-            this,
-            destination,
-            is_backedge,
-        )
-    }
-}
-
-impl assembler::ReduceGoto<(), (), (), ()>
-    for BranchEliminationReducer<
-        EmitProjectionReducer<ValueNumberingReducerLoopStackCheckElisionReducerLateLoadEliminationReducer>,
-    >
-{
-    #[inline(always)]
-    unsafe fn reduce_goto(this: *mut Self, destination: *mut Block, is_backedge: bool) -> V<None_> {
-        BranchEliminationReducer::<
-            EmitProjectionReducer<ValueNumberingReducerLoopStackCheckElisionReducerLateLoadEliminationReducer>,
-        >::reduce_goto(this, destination, is_backedge)
-    }
-}
-
-impl assembler::ReduceGoto<(), (), (), ()>
-    for BranchEliminationReducer<
-        EmitProjectionReducer<ValueNumberingReducerMachineOptimizationReducerBranchEliminationReducer>,
-    >
-{
-    #[inline(always)]
-    unsafe fn reduce_goto(this: *mut Self, destination: *mut Block, is_backedge: bool) -> V<None_> {
-        BranchEliminationReducer::<
-            EmitProjectionReducer<ValueNumberingReducerMachineOptimizationReducerBranchEliminationReducer>,
-        >::reduce_goto(this, destination, is_backedge)
-    }
-}
-
-impl assembler::ReduceGoto<(), (), (), ()>
-    for BranchEliminationReducer<LateLoadEliminationReducer_2<WasmCodeCoverageReducer>>
-{
-    #[inline(always)]
-    unsafe fn reduce_goto(this: *mut Self, destination: *mut Block, is_backedge: bool) -> V<None_> {
-        BranchEliminationReducer::<LateLoadEliminationReducer_2<WasmCodeCoverageReducer>>::reduce_goto(
-            this,
-            destination,
-            is_backedge,
-        )
-    }
-}
-
+rt::forward!(BranchEliminationReducer<EmitProjectionReducer<AssemblerOpInterfaceBranchEliminationReducerGraphVisitor>> as ReduceSwitch<()>: reduce_switch(this: *mut Self, input: V<Word32>, cases: Vector<SwitchOpCase>, default_case: *mut Block, default_hint: BranchHint) -> V<None_> = BranchEliminationReducer::<EmitProjectionReducer<AssemblerOpInterfaceBranchEliminationReducerGraphVisitor>>::reduce_switch);
+rt::forward!(BranchEliminationReducer<EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceLoopStackCheckElisionReducerLateLoadEliminationReducer>>> as machine_optimization_reducer::ReduceSwitch: reduce_switch(this: *mut Self, input: V<Word32>, cases: Vector<SwitchOpCase>, default_case: *mut Block, default_hint: BranchHint) -> V<None_> = BranchEliminationReducer::<EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceLoopStackCheckElisionReducerLateLoadEliminationReducer>>>::reduce_switch);
+rt::forward!(BranchEliminationReducer<EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceMachineOptimizationReducerBranchEliminationReducer>>> as machine_optimization_reducer::ReduceSwitch: reduce_switch(this: *mut Self, input: V<Word32>, cases: Vector<SwitchOpCase>, default_case: *mut Block, default_hint: BranchHint) -> V<None_> = BranchEliminationReducer::<EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceMachineOptimizationReducerBranchEliminationReducer>>>::reduce_switch);
+rt::forward!(BranchEliminationReducer<LateLoadEliminationReducer<WasmCodeCoverageReducer>> as machine_optimization_reducer::ReduceSwitch: reduce_switch(this: *mut Self, input: V<Word32>, cases: Vector<SwitchOpCase>, default_case: *mut Block, default_hint: BranchHint) -> V<None_> = BranchEliminationReducer::<LateLoadEliminationReducer<WasmCodeCoverageReducer>>::reduce_switch);
 #[cfg(feature = "unittests")]
-impl ReduceGoto
-    for BranchEliminationReducer<
-        MachineOptimizationReducer<EmitProjectionReducerBranchEliminationReducerMachineOptimizationReducer>,
-    >
-{
-    #[inline(always)]
-    unsafe fn reduce_goto(this: *mut Self, destination: *mut Block, is_backedge: bool) -> V<None_> {
-        BranchEliminationReducer::<
-            MachineOptimizationReducer<EmitProjectionReducerBranchEliminationReducerMachineOptimizationReducer>,
-        >::reduce_goto(this, destination, is_backedge)
-    }
-}
+rt::forward!(BranchEliminationReducer<MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer>>> as ReduceSwitch<()>: reduce_switch(this: *mut Self, input: V<Word32>, cases: Vector<SwitchOpCase>, default_case: *mut Block, default_hint: BranchHint) -> V<None_> = BranchEliminationReducer::<MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer>>>::reduce_switch);
+#[cfg(feature = "unittests")]
+rt::forward!(BranchEliminationReducer<EmitProjectionReducer<AssemblerOpInterfaceBranchEliminationReducerGraphVisitor>> as ReduceBranch: reduce_branch(this: *mut Self, cond: V<Word32>, if_true: *mut Block, if_false: *mut Block, hint: BranchHint) -> V<None_> = BranchEliminationReducer::<EmitProjectionReducer<AssemblerOpInterfaceBranchEliminationReducerGraphVisitor>>::reduce_branch);
+rt::forward!(BranchEliminationReducer<EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceLoopStackCheckElisionReducerLateLoadEliminationReducer>>> as machine_optimization_reducer::ReduceBranch: reduce_branch(this: *mut Self, cond: V<Word32>, if_true: *mut Block, if_false: *mut Block, hint: BranchHint) -> V<None_> = BranchEliminationReducer::<EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceLoopStackCheckElisionReducerLateLoadEliminationReducer>>>::reduce_branch);
+rt::forward!(BranchEliminationReducer<EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceMachineOptimizationReducerBranchEliminationReducer>>> as machine_optimization_reducer::ReduceBranch: reduce_branch(this: *mut Self, cond: V<Word32>, if_true: *mut Block, if_false: *mut Block, hint: BranchHint) -> V<None_> = BranchEliminationReducer::<EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceMachineOptimizationReducerBranchEliminationReducer>>>::reduce_branch);
+rt::forward!(BranchEliminationReducer<LateLoadEliminationReducer<WasmCodeCoverageReducer>> as machine_optimization_reducer::ReduceBranch: reduce_branch(this: *mut Self, cond: V<Word32>, if_true: *mut Block, if_false: *mut Block, hint: BranchHint) -> V<None_> = BranchEliminationReducer::<LateLoadEliminationReducer<WasmCodeCoverageReducer>>::reduce_branch);
+#[cfg(feature = "unittests")]
+rt::forward!(BranchEliminationReducer<MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer>>> as ReduceBranch: reduce_branch(this: *mut Self, cond: V<Word32>, if_true: *mut Block, if_false: *mut Block, hint: BranchHint) -> V<None_> = BranchEliminationReducer::<MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer>>>::reduce_branch);
+#[cfg(feature = "unittests")]
+rt::forward!(BranchEliminationReducer<EmitProjectionReducer<AssemblerOpInterfaceBranchEliminationReducerGraphVisitor>> as ReduceSelect<(), (), (), (), ()>: reduce_select(this: *mut Self, cond: V<Word32>, vtrue: V<Any>, vfalse: V<Any>, rep: RegisterRepresentation, hint: BranchHint, implem: SelectOpImplementation) -> V<Any> = BranchEliminationReducer::<EmitProjectionReducer<AssemblerOpInterfaceBranchEliminationReducerGraphVisitor>>::reduce_select);
+rt::forward!(BranchEliminationReducer<EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceLoopStackCheckElisionReducerLateLoadEliminationReducer>>> as machine_optimization_reducer::ReduceSelect: reduce_select(this: *mut Self, cond: V<Word32>, vtrue: V<Any>, vfalse: V<Any>, rep: RegisterRepresentation, hint: BranchHint, implem: SelectOpImplementation) -> V<Any> = BranchEliminationReducer::<EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceLoopStackCheckElisionReducerLateLoadEliminationReducer>>>::reduce_select);
+rt::forward!(BranchEliminationReducer<EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceMachineOptimizationReducerBranchEliminationReducer>>> as machine_optimization_reducer::ReduceSelect: reduce_select(this: *mut Self, cond: V<Word32>, vtrue: V<Any>, vfalse: V<Any>, rep: RegisterRepresentation, hint: BranchHint, implem: SelectOpImplementation) -> V<Any> = BranchEliminationReducer::<EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceMachineOptimizationReducerBranchEliminationReducer>>>::reduce_select);
+rt::forward!(BranchEliminationReducer<LateLoadEliminationReducer<WasmCodeCoverageReducer>> as machine_optimization_reducer::ReduceSelect: reduce_select(this: *mut Self, cond: V<Word32>, vtrue: V<Any>, vfalse: V<Any>, rep: RegisterRepresentation, hint: BranchHint, implem: SelectOpImplementation) -> V<Any> = BranchEliminationReducer::<LateLoadEliminationReducer<WasmCodeCoverageReducer>>::reduce_select);
+#[cfg(feature = "unittests")]
+rt::forward!(BranchEliminationReducer<MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer>>> as ReduceSelect<(), (), (), (), ()>: reduce_select(this: *mut Self, cond: V<Word32>, vtrue: V<Any>, vfalse: V<Any>, rep: RegisterRepresentation, hint: BranchHint, implem: SelectOpImplementation) -> V<Any> = BranchEliminationReducer::<MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer>>>::reduce_select);
+#[cfg(not(feature = "libv8.so"))]
+rt::forward!(BranchEliminationReducer<EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceLoopStackCheckElisionReducerLateLoadEliminationReducer>>> as ReduceGoto<(), (), (), (), ()>: reduce_goto(this: *mut Self, destination: *mut Block, is_backedge: bool) -> V<None_> = BranchEliminationReducer::<EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceLoopStackCheckElisionReducerLateLoadEliminationReducer>>>::reduce_goto);
+#[cfg(not(feature = "libv8.so"))]
+rt::forward!(BranchEliminationReducer<EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceMachineOptimizationReducerBranchEliminationReducer>>> as ReduceGoto<(), (), (), (), ()>: reduce_goto(this: *mut Self, destination: *mut Block, is_backedge: bool) -> V<None_> = BranchEliminationReducer::<EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceMachineOptimizationReducerBranchEliminationReducer>>>::reduce_goto);
+#[cfg(not(feature = "libv8.so"))]
+rt::forward!(BranchEliminationReducer<LateLoadEliminationReducer<WasmCodeCoverageReducer>> as ReduceGoto<(), (), (), (), ()>: reduce_goto(this: *mut Self, destination: *mut Block, is_backedge: bool) -> V<None_> = BranchEliminationReducer::<LateLoadEliminationReducer<WasmCodeCoverageReducer>>::reduce_goto);
+#[cfg(feature = "unittests")]
+rt::forward!(BranchEliminationReducer<EmitProjectionReducer<AssemblerOpInterfaceBranchEliminationReducerGraphVisitor>> as ReduceDeoptimizeIf: reduce_deoptimize_if(this: *mut Self, condition: V<Word32>, frame_state: V<EagerFrameState>, negated: bool, parameters: *const DeoptimizeParameters) -> V<None_> = BranchEliminationReducer::<EmitProjectionReducer<AssemblerOpInterfaceBranchEliminationReducerGraphVisitor>>::reduce_deoptimize_if);
+rt::forward!(BranchEliminationReducer<EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceLoopStackCheckElisionReducerLateLoadEliminationReducer>>> as machine_optimization_reducer::ReduceDeoptimizeIf: reduce_deoptimize_if(this: *mut Self, condition: V<Word32>, frame_state: V<EagerFrameState>, negated: bool, parameters: *const DeoptimizeParameters) -> V<None_> = BranchEliminationReducer::<EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceLoopStackCheckElisionReducerLateLoadEliminationReducer>>>::reduce_deoptimize_if);
+rt::forward!(BranchEliminationReducer<EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceMachineOptimizationReducerBranchEliminationReducer>>> as machine_optimization_reducer::ReduceDeoptimizeIf: reduce_deoptimize_if(this: *mut Self, condition: V<Word32>, frame_state: V<EagerFrameState>, negated: bool, parameters: *const DeoptimizeParameters) -> V<None_> = BranchEliminationReducer::<EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceMachineOptimizationReducerBranchEliminationReducer>>>::reduce_deoptimize_if);
+rt::forward!(BranchEliminationReducer<LateLoadEliminationReducer<WasmCodeCoverageReducer>> as machine_optimization_reducer::ReduceDeoptimizeIf: reduce_deoptimize_if(this: *mut Self, condition: V<Word32>, frame_state: V<EagerFrameState>, negated: bool, parameters: *const DeoptimizeParameters) -> V<None_> = BranchEliminationReducer::<LateLoadEliminationReducer<WasmCodeCoverageReducer>>::reduce_deoptimize_if);
+#[cfg(feature = "unittests")]
+rt::forward!(BranchEliminationReducer<MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer>>> as ReduceDeoptimizeIf: reduce_deoptimize_if(this: *mut Self, condition: V<Word32>, frame_state: V<EagerFrameState>, negated: bool, parameters: *const DeoptimizeParameters) -> V<None_> = BranchEliminationReducer::<MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer>>>::reduce_deoptimize_if);
+#[cfg(feature = "unittests")]
+rt::forward!(BranchEliminationReducer<EmitProjectionReducer<AssemblerOpInterfaceBranchEliminationReducerGraphVisitor>> as ReduceTrapIf<(), (), (), (), (), ()>: reduce_trap_if(this: *mut Self, condition: V<Word32>, frame_state: OptionalV<EagerFrameState>, negated: bool, trap_id: TrapId) -> V<None_> = BranchEliminationReducer::<EmitProjectionReducer<AssemblerOpInterfaceBranchEliminationReducerGraphVisitor>>::reduce_trap_if);
+rt::forward!(BranchEliminationReducer<EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceLoopStackCheckElisionReducerLateLoadEliminationReducer>>> as machine_optimization_reducer::ReduceTrapIf: reduce_trap_if(this: *mut Self, condition: V<Word32>, frame_state: OptionalV<EagerFrameState>, negated: bool, trap_id: TrapId) -> V<None_> = BranchEliminationReducer::<EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceLoopStackCheckElisionReducerLateLoadEliminationReducer>>>::reduce_trap_if);
+rt::forward!(BranchEliminationReducer<EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceMachineOptimizationReducerBranchEliminationReducer>>> as machine_optimization_reducer::ReduceTrapIf: reduce_trap_if(this: *mut Self, condition: V<Word32>, frame_state: OptionalV<EagerFrameState>, negated: bool, trap_id: TrapId) -> V<None_> = BranchEliminationReducer::<EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceMachineOptimizationReducerBranchEliminationReducer>>>::reduce_trap_if);
+rt::forward!(BranchEliminationReducer<LateLoadEliminationReducer<WasmCodeCoverageReducer>> as machine_optimization_reducer::ReduceTrapIf: reduce_trap_if(this: *mut Self, condition: V<Word32>, frame_state: OptionalV<EagerFrameState>, negated: bool, trap_id: TrapId) -> V<None_> = BranchEliminationReducer::<LateLoadEliminationReducer<WasmCodeCoverageReducer>>::reduce_trap_if);
+#[cfg(feature = "unittests")]
+rt::forward!(BranchEliminationReducer<MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer>>> as ReduceTrapIf<(), (), (), (), (), ()>: reduce_trap_if(this: *mut Self, condition: V<Word32>, frame_state: OptionalV<EagerFrameState>, negated: bool, trap_id: TrapId) -> V<None_> = BranchEliminationReducer::<MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer>>>::reduce_trap_if);
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../../embed/src/compiler/turboshaft/branch_elimination_reducer.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

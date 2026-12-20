@@ -1,27 +1,27 @@
 // From gen/torque-generated/csa-types.h
 
-use crate::src::codegen::tnode::{
-    Float64T, Int32T, IntPtrT, RawPtrT, TNode, TNodeHeapObject, TNodeNumber, Uint64T, UintPtrT,
-};
+use crate::src::codegen::tnode::{Float64T, Int32T, IntPtrT, RawPtrT, TNode, Uint64T, UintPtrT};
 use crate::src::objects::contexts::Context;
 use crate::src::objects::fixed_array::FixedArray;
+use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::js_objects::JSReceiver;
 use crate::src::objects::ordered_hash_table::OrderedHashSet;
 use crate::src::objects::smi::Smi;
-use crate::src::objects::union::UnionHeapNumberBigInt;
+use crate::src::objects::tagged_index::TaggedIndex;
+use crate::src::objects::union::{JSAny, Number, Union};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TorqueStructKeyValuePair {
-    pub key: TNode<UnionHeapNumberBigInt>,
-    pub value: TNode<UnionHeapNumberBigInt>,
+    pub key: TNode<JSAny>,
+    pub value: TNode<JSAny>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TorqueStructKeyIndexPair {
-    pub key: TNode<UnionHeapNumberBigInt>,
+    pub key: TNode<JSAny>,
     pub index: TNode<IntPtrT>,
 }
 
@@ -35,8 +35,8 @@ pub struct TorqueStructOrderedHashSetIndexPair {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TorqueStructKeyValueIndexTuple {
-    pub key: TNode<UnionHeapNumberBigInt>,
-    pub value: TNode<UnionHeapNumberBigInt>,
+    pub key: TNode<JSAny>,
+    pub value: TNode<JSAny>,
     pub index: TNode<IntPtrT>,
 }
 
@@ -53,7 +53,7 @@ pub struct TorqueStructArguments {
 #[derive(Clone, Copy)]
 pub struct TorqueStructIteratorRecord {
     pub object: TNode<JSReceiver>,
-    pub next: TNode<UnionHeapNumberBigInt>,
+    pub next: TNode<JSAny>,
 }
 
 #[repr(C)]
@@ -96,7 +96,7 @@ pub struct TorqueStructPositionInfo0 {
 pub struct TorqueStructTestStructA0 {
     pub indexes: TNode<FixedArray>,
     pub i: TNode<Smi>,
-    pub k: TNodeNumber,
+    pub k: TNode<Number>,
 }
 
 #[repr(C)]
@@ -126,7 +126,7 @@ pub struct TorqueStructWasmToJSResult {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TorqueStructSliceChar8ConstReferenceChar8_0 {
-    pub object: TNodeHeapObject,
+    pub object: TNode<Union<HeapObject, TaggedIndex>>,
     pub offset: TNode<IntPtrT>,
     pub length: TNode<IntPtrT>,
     pub unsafe_marker: TorqueStructUnsafe0,
@@ -135,7 +135,7 @@ pub struct TorqueStructSliceChar8ConstReferenceChar8_0 {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TorqueStructSliceChar16ConstReferenceChar16_0 {
-    pub object: TNodeHeapObject,
+    pub object: TNode<Union<HeapObject, TaggedIndex>>,
     pub offset: TNode<IntPtrT>,
     pub length: TNode<IntPtrT>,
     pub unsafe_marker: TorqueStructUnsafe0,
@@ -165,7 +165,7 @@ pub struct TorqueStructTestTupleTestTupleIntptrSmiTestTupleSmiIntptr0 {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TorqueStructSliceObjectMutableReferenceObject0 {
-    pub object: TNodeHeapObject,
+    pub object: TNode<Union<HeapObject, TaggedIndex>>,
     pub offset: TNode<IntPtrT>,
     pub length: TNode<IntPtrT>,
     pub unsafe_marker: TorqueStructUnsafe0,
@@ -174,7 +174,7 @@ pub struct TorqueStructSliceObjectMutableReferenceObject0 {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TorqueStructSliceMaybeObjectMutableReferenceMaybeObject0 {
-    pub object: TNodeHeapObject,
+    pub object: TNode<Union<HeapObject, TaggedIndex>>,
     pub offset: TNode<IntPtrT>,
     pub length: TNode<IntPtrT>,
     pub unsafe_marker: TorqueStructUnsafe0,
@@ -183,7 +183,7 @@ pub struct TorqueStructSliceMaybeObjectMutableReferenceMaybeObject0 {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TorqueStructSliceSmiORTheHoleMutableReferenceSmiORTheHole0 {
-    pub object: TNodeHeapObject,
+    pub object: TNode<Union<HeapObject, TaggedIndex>>,
     pub offset: TNode<IntPtrT>,
     pub length: TNode<IntPtrT>,
     pub unsafe_marker: TorqueStructUnsafe0,
@@ -192,7 +192,7 @@ pub struct TorqueStructSliceSmiORTheHoleMutableReferenceSmiORTheHole0 {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TorqueStructSliceUint8MutableReferenceUint8_0 {
-    pub object: TNodeHeapObject,
+    pub object: TNode<Union<HeapObject, TaggedIndex>>,
     pub offset: TNode<IntPtrT>,
     pub length: TNode<IntPtrT>,
     pub unsafe_marker: TorqueStructUnsafe0,
@@ -201,7 +201,7 @@ pub struct TorqueStructSliceUint8MutableReferenceUint8_0 {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TorqueStructSliceContextMutableReferenceContext0 {
-    pub object: TNodeHeapObject,
+    pub object: TNode<Union<HeapObject, TaggedIndex>>,
     pub offset: TNode<IntPtrT>,
     pub length: TNode<IntPtrT>,
     pub unsafe_marker: TorqueStructUnsafe0,
@@ -210,7 +210,7 @@ pub struct TorqueStructSliceContextMutableReferenceContext0 {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TorqueStructSliceFloat64OrUndefinedOrHoleMutableReferenceFloat64OrUndefinedOrHole0 {
-    pub object: TNodeHeapObject,
+    pub object: TNode<Union<HeapObject, TaggedIndex>>,
     pub offset: TNode<IntPtrT>,
     pub length: TNode<IntPtrT>,
     pub unsafe_marker: TorqueStructUnsafe0,
@@ -219,7 +219,7 @@ pub struct TorqueStructSliceFloat64OrUndefinedOrHoleMutableReferenceFloat64OrUnd
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TorqueStructSliceSmiMutableReferenceSmi0 {
-    pub object: TNodeHeapObject,
+    pub object: TNode<Union<HeapObject, TaggedIndex>>,
     pub offset: TNode<IntPtrT>,
     pub length: TNode<IntPtrT>,
     pub unsafe_marker: TorqueStructUnsafe0,
@@ -228,7 +228,7 @@ pub struct TorqueStructSliceSmiMutableReferenceSmi0 {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TorqueStructSliceCoverageInfoSlotMutableReferenceCoverageInfoSlot0 {
-    pub object: TNodeHeapObject,
+    pub object: TNode<Union<HeapObject, TaggedIndex>>,
     pub offset: TNode<IntPtrT>,
     pub length: TNode<IntPtrT>,
     pub unsafe_marker: TorqueStructUnsafe0,
@@ -237,7 +237,7 @@ pub struct TorqueStructSliceCoverageInfoSlotMutableReferenceCoverageInfoSlot0 {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TorqueStructSliceDescriptorEntryMutableReferenceDescriptorEntry0 {
-    pub object: TNodeHeapObject,
+    pub object: TNode<Union<HeapObject, TaggedIndex>>,
     pub offset: TNode<IntPtrT>,
     pub length: TNode<IntPtrT>,
     pub unsafe_marker: TorqueStructUnsafe0,
@@ -246,7 +246,7 @@ pub struct TorqueStructSliceDescriptorEntryMutableReferenceDescriptorEntry0 {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TorqueStructSliceFeedbackCellMutableReferenceFeedbackCell0 {
-    pub object: TNodeHeapObject,
+    pub object: TNode<Union<HeapObject, TaggedIndex>>,
     pub offset: TNode<IntPtrT>,
     pub length: TNode<IntPtrT>,
     pub unsafe_marker: TorqueStructUnsafe0,
@@ -255,7 +255,7 @@ pub struct TorqueStructSliceFeedbackCellMutableReferenceFeedbackCell0 {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TorqueStructSliceProtectedPointerSmiORTrustedObjectMutableReferenceProtectedPointerSmiORTrustedObject0 {
-    pub object: TNodeHeapObject,
+    pub object: TNode<Union<HeapObject, TaggedIndex>>,
     pub offset: TNode<IntPtrT>,
     pub length: TNode<IntPtrT>,
     pub unsafe_marker: TorqueStructUnsafe0,
@@ -265,7 +265,7 @@ pub struct TorqueStructSliceProtectedPointerSmiORTrustedObjectMutableReferencePr
 #[derive(Clone, Copy)]
 pub struct TorqueStructSliceProtectedPointerSmiORTrustedObjectORWeakTrustedObjectMutableReferenceProtectedPointerSmiORTrustedObjectORWeakTrustedObject0
 {
-    pub object: TNodeHeapObject,
+    pub object: TNode<Union<HeapObject, TaggedIndex>>,
     pub offset: TNode<IntPtrT>,
     pub length: TNode<IntPtrT>,
     pub unsafe_marker: TorqueStructUnsafe0,
@@ -274,7 +274,7 @@ pub struct TorqueStructSliceProtectedPointerSmiORTrustedObjectORWeakTrustedObjec
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TorqueStructSliceUint32MutableReferenceUint32_0 {
-    pub object: TNodeHeapObject,
+    pub object: TNode<Union<HeapObject, TaggedIndex>>,
     pub offset: TNode<IntPtrT>,
     pub length: TNode<IntPtrT>,
     pub unsafe_marker: TorqueStructUnsafe0,
@@ -283,7 +283,7 @@ pub struct TorqueStructSliceUint32MutableReferenceUint32_0 {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TorqueStructSliceZeroORLoadHandlerMutableReferenceZeroORLoadHandler0 {
-    pub object: TNodeHeapObject,
+    pub object: TNode<Union<HeapObject, TaggedIndex>>,
     pub offset: TNode<IntPtrT>,
     pub length: TNode<IntPtrT>,
     pub unsafe_marker: TorqueStructUnsafe0,
@@ -292,7 +292,7 @@ pub struct TorqueStructSliceZeroORLoadHandlerMutableReferenceZeroORLoadHandler0 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TorqueStructSliceFloat64MutableReferenceFloat64_0 {
-    pub object: TNodeHeapObject,
+    pub object: TNode<Union<HeapObject, TaggedIndex>>,
     pub offset: TNode<IntPtrT>,
     pub length: TNode<IntPtrT>,
     pub unsafe_marker: TorqueStructUnsafe0,

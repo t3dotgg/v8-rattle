@@ -21,10 +21,9 @@ use crate::imports::__libcpp_verbose_abort;
 use crate::lib::iterator::{__wrap_iter, eq_wrap_iter, eq_wrap_iter_wrap_iter};
 use crate::lib::memory::{allocator, allocator_traits};
 use crate::lib::string::{
-    BASIC_STRING_NPOS, CharTraitsI8, InitWithSentinelClosure, basic_string, basic_string_annotation_guard,
-    basic_string_rep,
+    BASIC_STRING_NPOS, CharTraitsI8, InitWithSentinelClosure, __annotation_guard, basic_string_rep, string,
 };
-use crate::lib::utility::{ExceptionGuardNoexceptionsInitWithSentinelClosure_3, __make_exception_guard};
+use crate::lib::utility::{__exception_guard_noexceptions, __make_exception_guard};
 
 /// __str_find_last_of
 #[inline]
@@ -66,9 +65,9 @@ pub unsafe fn __str_find_last_not_of(__p: *const i8, __sz: usize, __c: i8, mut _
 
 pub static NPOS_STATIC: rt::Const<usize> = rt::Const::new(BASIC_STRING_NPOS);
 
-impl basic_string<i8> {
+impl string {
     #[inline]
-    pub unsafe fn front_const(this: *const Self) -> *const i8 {
+    pub unsafe fn front(this: *const Self) -> *const i8 {
         rt::check!(
             !Self::empty(this),
             __libcpp_verbose_abort(
@@ -108,7 +107,7 @@ impl basic_string<i8> {
         while !eq_wrap_iter::<u8>(__first, __last) {
             CharTraitsI8::assign_2(__dest, *__first.deref() as i8);
             __dest = __dest.add(1);
-            __wrap_iter::<*mut u8>::inc_2(&raw mut __first);
+            __wrap_iter::<*mut u8>::inc(&raw mut __first);
         }
         __dest
     }
@@ -120,9 +119,9 @@ impl basic_string<i8> {
         __last: __wrap_iter<*const i16>,
     ) {
         (*this).__rep = rt::zeroed!(basic_string_rep<i8>);
-        let mut guard = rt::room!(ExceptionGuardNoexceptionsInitWithSentinelClosure_3);
+        let mut guard = rt::room!(__exception_guard_noexceptions<InitWithSentinelClosure<__wrap_iter<*const i16>>>);
         __make_exception_guard::<
-            ExceptionGuardNoexceptionsInitWithSentinelClosure_3,
+            __exception_guard_noexceptions<InitWithSentinelClosure<__wrap_iter<*const i16>>>,
             InitWithSentinelClosure<__wrap_iter<*const i16>>,
         >(
             &raw mut guard,
@@ -132,7 +131,7 @@ impl basic_string<i8> {
             Self::push_back(this, *__first.deref() as i8);
             __wrap_iter::<*const i16>::inc(&raw mut __first);
         }
-        ExceptionGuardNoexceptionsInitWithSentinelClosure_3::__complete(&raw mut guard);
+        __exception_guard_noexceptions::<InitWithSentinelClosure<__wrap_iter<*const i16>>>::__complete(&raw mut guard);
     }
 
     #[inline]
@@ -153,7 +152,7 @@ impl basic_string<i8> {
             let sz = Self::size(this);
             Self::__grow_by_without_replace_i8(this, cap, __n.wrapping_sub(cap), sz, 0, sz, 0);
         }
-        let mut p = Self::__get_pointer(this);
+        let mut p = Self::__get_pointer_mut(this);
         while !eq_wrap_iter_wrap_iter::<i8>(__first, __last) {
             CharTraitsI8::assign_2(p, *__first.deref());
             p = p.add(1);
@@ -181,7 +180,7 @@ impl basic_string<i8> {
             let sz = Self::size(this);
             Self::__grow_by_without_replace_i8(this, cap, __n.wrapping_sub(cap), sz, 0, sz, 0);
         }
-        let mut p = Self::__get_pointer(this);
+        let mut p = Self::__get_pointer_mut(this);
         while !eq_wrap_iter_wrap_iter::<u8>(__first, __last) {
             CharTraitsI8::assign_2(p, *__first.deref() as i8);
             p = p.add(1);
@@ -196,21 +195,21 @@ impl basic_string<i8> {
         if !Self::__is_long_i8(this) {
             return;
         }
-        let ptr = Self::__get_long_pointer(this);
+        let ptr = Self::__get_long_pointer_mut(this);
         let size = Self::__get_long_size(this);
         let cap = Self::__get_long_cap(this);
         // We're a long string and we're shrinking into the small buffer.
         if Self::__fits_in_sso::<{ Self::MIN_CAP }>(size) {
-            rt::object!(basic_string_annotation_guard<i8>, g = <basic_string_annotation_guard<i8>>::construct(this));
+            let _g = rt::scoped(<__annotation_guard<i8>>::new(this));
             Self::__set_short_size_i8(this, size);
-            CharTraitsI8::copy_2(Self::__get_short_pointer_i8(this), ptr, size.wrapping_add(1));
+            CharTraitsI8::copy_2(Self::__get_short_pointer_mut_i8(this), ptr, size.wrapping_add(1));
             allocator_traits::<allocator<i8>>::deallocate::<i8>(&raw mut (*this).__rep as *mut allocator<i8>, ptr, cap);
             return;
         }
         if Self::__align_allocation_size::<16, { Self::MIN_CAP }>(size) == cap {
             return;
         }
-        rt::object!(basic_string_annotation_guard<i8>, g = <basic_string_annotation_guard<i8>>::construct(this));
+        let _g_2 = rt::scoped(<__annotation_guard<i8>>::new(this));
         let buffer = Self::__allocate_long_buffer_i8(&raw mut (*this).__rep as *mut allocator<i8>, size);
         // The Standard mandates shrink_to_fit() does not increase the capacity.
         // With equal capacity keep the existing buffer. This avoids extra work
@@ -223,7 +222,7 @@ impl basic_string<i8> {
             );
             return;
         }
-        CharTraitsI8::copy_2(buffer.__data, Self::__get_long_pointer(this), size.wrapping_add(1));
+        CharTraitsI8::copy_2(buffer.__data, Self::__get_long_pointer_mut(this), size.wrapping_add(1));
         Self::__reset_internal_buffer(this, <basic_string_rep<i8>>::from_basic_string___long(buffer));
     }
 }

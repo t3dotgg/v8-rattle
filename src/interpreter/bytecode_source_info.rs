@@ -4,7 +4,7 @@
 //
 // From src/interpreter/bytecode-source-info.cc, src/interpreter/bytecode-source-info.h
 
-use crate::lib::ostream::{basic_ostream, print_i8};
+use crate::lib::ostream::{ostream, print_i8};
 
 /// Source code position information.
 #[repr(C)]
@@ -116,15 +116,12 @@ impl BytecodeSourceInfo {
     }
 }
 
-pub unsafe fn print_bytecode_source_info(
-    os: *mut basic_ostream,
-    info: *const BytecodeSourceInfo,
-) -> *mut basic_ostream {
+pub unsafe fn print_bytecode_source_info(os: *mut ostream, info: *const BytecodeSourceInfo) -> *mut ostream {
     if BytecodeSourceInfo::is_valid(info) {
         let description: i8 = if BytecodeSourceInfo::is_statement(info) { b'S' as i8 } else { b'E' as i8 };
         print_i8(
             print_i8(
-                print_i8(basic_ostream::shl_i32(os, BytecodeSourceInfo::source_position(info)), b' ' as i8),
+                print_i8(ostream::shl_i32(os, BytecodeSourceInfo::source_position(info)), b' ' as i8),
                 description,
             ),
             b'>' as i8,

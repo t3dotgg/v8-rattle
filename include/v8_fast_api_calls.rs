@@ -9,9 +9,9 @@ use crate::include::v8_isolate::Isolate;
 use crate::include::v8_local_handle::Local;
 use crate::include::v8_object::Object;
 use crate::include::v8_value::Value;
-use crate::lib::utility::{IntegerSequence0_2, IntegerSequence0_2_2, integer_sequence_2, integer_sequence_3};
+use crate::lib::utility::{integer_sequence, integer_sequence_4, integer_sequence_5, integer_sequence_7};
 #[cfg(feature = "shell")]
-use crate::src::d8::copies::include::v8_fast_api_calls;
+use crate::src::d8::copies::include::v8_fast_api_calls::CFunctionBuilderWithFunctionObject;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -73,7 +73,7 @@ impl CTypeInfo {
 impl CTypeInfoFlags {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn flags(number: u8) -> Self {
+    pub const fn from_raw(number: u8) -> Self {
         if !matches!(number, 0..=2 | 4 | 8) {
             rt::no_enumerator();
         }
@@ -125,8 +125,8 @@ pub enum Int64Representation {
 impl Int64Representation {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn int64_representation(number: u8) -> Self {
-        if !matches!(number, 0..=1) {
+    pub const fn from_raw(number: u8) -> Self {
+        if number > Self::BigInt as u8 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -198,7 +198,7 @@ impl CFunction {
     }
 
     #[inline]
-    pub unsafe fn make_2<T: Copy, U: Copy, V: Copy, const N: bool>(
+    pub unsafe fn make_3<T: Copy, U: Copy, V: Copy, const N: bool>(
         func: Option<T>,
         int64_rep: Int64Representation,
     ) -> Self
@@ -212,13 +212,16 @@ impl CFunction {
     }
 
     #[inline]
-    pub unsafe fn make_3<T: Copy, U: Copy, V: Copy, const N: bool>(
+    pub unsafe fn make_2<T: Copy, U: Copy, V: Copy, const N: bool>(
         func: Option<T>,
         int64_rep: Int64Representation,
     ) -> Self
     where
-        CFunctionBuilderWithFunctionLocal<CTypeInfoBuilder<U>, CTypeInfoBuilder<Local<Object>>, CTypeInfoBuilder<V>>:
-            Build_7 + Build_6,
+        CFunctionBuilderWithFunctionFastApiCallbackOptionsCTypeInfoBuilder<
+            CTypeInfoBuilder<U>,
+            CTypeInfoBuilder<Local<Object>>,
+            CTypeInfoBuilder<V>,
+        >: Build_7 + Build_6,
         CFunctionBuilder: Fn<T, U, V, N>,
     {
         let result = CFunctionArgUnwrap::<Option<T>>::make_int64_representation_2::<U, V, N>(func, int64_rep);
@@ -231,7 +234,7 @@ impl CFunction {
         int64_rep: Int64Representation,
     ) -> Self
     where
-        CFunctionBuilderWithFunctionCTypeInfoBuilder<
+        CFunctionBuilderWithFunctionCTypeInfoBuilderI32<
             CTypeInfoBuilder<Y>,
             CTypeInfoBuilder<T>,
             CTypeInfoBuilder<U>,
@@ -254,7 +257,7 @@ impl CFunction {
         int64_rep: Int64Representation,
     ) -> Self
     where
-        CFunctionBuilderWithFunctionCTypeInfoBuilderFastApiCallbackOptions<
+        CFunctionBuilderWithFunctionCTypeInfoBuilderObject<
             CTypeInfoBuilder<Y>,
             CTypeInfoBuilder<T>,
             CTypeInfoBuilder<U>,
@@ -269,107 +272,30 @@ impl CFunction {
     }
 }
 
-pub type CFunctionArgUnwrap_2 = CFunctionArgUnwrap<Option<unsafe fn(usize, bool) -> bool>>;
-
-pub type CFunctionArgUnwrap_3 = CFunctionArgUnwrap<Option<unsafe fn(usize, bool, *mut FastApiCallbackOptions) -> bool>>;
-
-pub type CFunctionArgUnwrap_4 = CFunctionArgUnwrap<Option<unsafe fn(usize, *const FastOneByteString) -> bool>>;
-
-pub type CFunctionArgUnwrap_5 = CFunctionArgUnwrap<Option<unsafe fn(usize, u32, *mut FastApiCallbackOptions) -> bool>>;
-
-pub type CFunctionArgUnwrap_6 =
-    CFunctionArgUnwrap<Option<unsafe fn(usize, usize, *mut FastApiCallbackOptions) -> bool>>;
-
-pub type CFunctionArgUnwrap_7 =
+pub type CFunctionArgUnwrap_2 =
     CFunctionArgUnwrap<Option<unsafe fn(usize, *mut rt::c_void, *mut rt::c_void, *mut FastApiCallbackOptions) -> bool>>;
 
-pub type CFunctionArgUnwrap_8 = CFunctionArgUnwrap<Option<unsafe fn(usize, *const FastOneByteString) -> f64>>;
+pub type CFunctionArgUnwrap_3 = CFunctionArgUnwrap<Option<unsafe fn(usize, i32, u32, isize, usize, f32, f64) -> f64>>;
 
-pub type CFunctionArgUnwrap_9 = CFunctionArgUnwrap<Option<unsafe fn(usize, f64) -> f64>>;
-
-pub type CFunctionArgUnwrap_10 = CFunctionArgUnwrap<Option<unsafe fn(usize, f64, *mut FastApiCallbackOptions) -> f64>>;
-
-pub type CFunctionArgUnwrap_11 = CFunctionArgUnwrap<Option<unsafe fn(usize, i32, u32, isize, usize, f32, f64) -> f64>>;
-
-pub type CFunctionArgUnwrap_12 =
+pub type CFunctionArgUnwrap_4 =
     CFunctionArgUnwrap<Option<unsafe fn(usize, i32, u32, isize, usize, f32, f64, *mut FastApiCallbackOptions) -> f64>>;
 
-pub type CFunctionArgUnwrap_13 =
+pub type CFunctionArgUnwrap_5 =
     CFunctionArgUnwrap<Option<unsafe fn(usize, i32, u32, isize, usize, *mut FastApiCallbackOptions) -> f64>>;
 
-pub type CFunctionArgUnwrap_14 =
-    CFunctionArgUnwrap<Option<unsafe fn(usize, usize, *mut FastApiCallbackOptions) -> f64>>;
-
-pub type CFunctionArgUnwrap_15 = CFunctionArgUnwrap<Option<unsafe fn(usize, *const FastOneByteString) -> f32>>;
-
-pub type CFunctionArgUnwrap_16 = CFunctionArgUnwrap<Option<unsafe fn(usize, f32) -> f32>>;
-
-pub type CFunctionArgUnwrap_17 = CFunctionArgUnwrap<Option<unsafe fn(usize, f32, *mut FastApiCallbackOptions) -> f32>>;
-
-pub type CFunctionArgUnwrap_18 = CFunctionArgUnwrap<Option<unsafe fn(usize, *const FastOneByteString) -> i32>>;
-
-pub type CFunctionArgUnwrap_19 = CFunctionArgUnwrap<Option<unsafe fn(usize, i32) -> i32>>;
-
-pub type CFunctionArgUnwrap_20 = CFunctionArgUnwrap<
+pub type CFunctionArgUnwrap_6 = CFunctionArgUnwrap<
     Option<unsafe fn(usize, i32, i32, i32, u32, u32, u32, u32, u32, *mut FastApiCallbackOptions) -> i32>,
 >;
 
-pub type CFunctionArgUnwrap_21 =
+pub type CFunctionArgUnwrap_7 =
     CFunctionArgUnwrap<Option<unsafe fn(usize, i32, i32, i32, u32, u32, u32, *mut FastApiCallbackOptions) -> i32>>;
 
-pub type CFunctionArgUnwrap_22 =
+pub type CFunctionArgUnwrap_8 =
     CFunctionArgUnwrap<Option<unsafe fn(usize, i32, i32, i32, u32, u32, *mut FastApiCallbackOptions) -> i32>>;
 
-pub type CFunctionArgUnwrap_23 =
+pub type CFunctionArgUnwrap_9 =
     CFunctionArgUnwrap<Option<unsafe fn(usize, i32, u32, *mut FastApiCallbackOptions) -> i32>>;
 
-pub type CFunctionArgUnwrap_24 = CFunctionArgUnwrap<Option<unsafe fn(usize, i32, *mut FastApiCallbackOptions) -> i32>>;
-
-pub type CFunctionArgUnwrap_25 = CFunctionArgUnwrap<Option<unsafe fn(usize, *mut FastApiCallbackOptions) -> i32>>;
-
-pub type CFunctionArgUnwrap_26 = CFunctionArgUnwrap<Option<unsafe fn(usize, *const FastOneByteString) -> isize>>;
-
-pub type CFunctionArgUnwrap_27 = CFunctionArgUnwrap<Option<unsafe fn(usize, *const FastOneByteString) -> u32>>;
-
-pub type CFunctionArgUnwrap_28 = CFunctionArgUnwrap<Option<unsafe fn(usize, u32) -> u32>>;
-
-pub type CFunctionArgUnwrap_29 = CFunctionArgUnwrap<Option<unsafe fn(usize, u32, *mut FastApiCallbackOptions) -> u32>>;
-
-pub type CFunctionArgUnwrap_30 =
-    CFunctionArgUnwrap<Option<unsafe fn(usize, *const FastOneByteString, *mut FastApiCallbackOptions) -> u32>>;
-
-pub type CFunctionArgUnwrap_31 =
-    CFunctionArgUnwrap<Option<unsafe fn(usize, usize, *mut FastApiCallbackOptions) -> u32>>;
-
-pub type CFunctionArgUnwrap_32 = CFunctionArgUnwrap<Option<unsafe fn(usize, *const FastOneByteString) -> usize>>;
-
-pub type CFunctionArgUnwrap_33 = CFunctionArgUnwrap<Option<unsafe fn(usize, bool, *mut FastApiCallbackOptions)>>;
-
-pub type CFunctionArgUnwrap_34 =
-    CFunctionArgUnwrap<Option<unsafe fn(usize, *const FastOneByteString, usize, *mut FastApiCallbackOptions)>>;
-
-pub type CFunctionArgUnwrap_35 = CFunctionArgUnwrap<Option<unsafe fn(usize, f64, *mut FastApiCallbackOptions)>>;
-
-pub type CFunctionArgUnwrap_36 = CFunctionArgUnwrap<Option<unsafe fn(usize, f32, *mut FastApiCallbackOptions)>>;
-
-pub type CFunctionArgUnwrap_37 = CFunctionArgUnwrap<Option<unsafe fn(usize, i32, *mut FastApiCallbackOptions)>>;
-
-pub type CFunctionArgUnwrap_38 = CFunctionArgUnwrap<Option<unsafe fn(usize, isize, *mut FastApiCallbackOptions)>>;
-
-pub type CFunctionArgUnwrap_39 = CFunctionArgUnwrap<Option<unsafe fn(usize, u32, *mut FastApiCallbackOptions)>>;
-
-pub type CFunctionArgUnwrap_40 = CFunctionArgUnwrap<Option<unsafe fn(usize, usize, *mut FastApiCallbackOptions)>>;
-
-pub type CFunctionArgUnwrap_41 =
-    CFunctionArgUnwrap<Option<unsafe fn(usize, *const FastOneByteString) -> *mut rt::c_void>>;
-
-pub type CFunctionArgUnwrap_42 =
-    CFunctionArgUnwrap<Option<unsafe fn(usize, *mut FastApiCallbackOptions) -> *mut rt::c_void>>;
-
-pub type CFunctionArgUnwrap_43 =
-    CFunctionArgUnwrap<Option<unsafe fn(usize, *mut rt::c_void, *mut FastApiCallbackOptions) -> *mut rt::c_void>>;
-
-/// *
 /// A struct which may be passed to a fast call callback, like so:
 /// \code
 ///   void FastMethodWithOptions(int param, FastApiCallbackOptions& options);
@@ -378,7 +304,6 @@ pub type CFunctionArgUnwrap_43 =
 #[derive(Clone, Copy)]
 pub struct FastApiCallbackOptions {
     pub isolate: *mut Isolate,
-    /// *
     /// The `data` passed to the FunctionTemplate constructor, or `undefined`.
     pub data: Local<Data>,
 }
@@ -387,13 +312,11 @@ impl FastApiCallbackOptions {
     #[inline]
     pub unsafe fn new() -> Self { Self { isolate: std::ptr::null_mut::<Isolate>(), data: Local::<Data>::new() } }
 
-    /// *
     /// Creates a new instance of FastApiCallbackOptions for testing purpose.  The
     /// returned instance may be filled with mock data.
     #[inline]
     pub unsafe fn create_for_testing(isolate: *mut Isolate) -> Self { Self::new() }
 
-    /// *
     /// The `data` passed to the FunctionTemplate constructor as `v8::Data`.
     #[inline(always)]
     pub unsafe fn data_v2(self) -> Local<Data> { self.data }
@@ -401,13 +324,18 @@ impl FastApiCallbackOptions {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct CFunctionInfoImplLocal<const REPRESENTATION: u8, RetBuilder, ArgBuilders0, ArgBuilders1> {
+pub struct CFunctionInfoImplFastApiCallbackOptionsCTypeInfoBuilder<
+    const REPRESENTATION: u8,
+    RetBuilder,
+    ArgBuilders0,
+    ArgBuilders1,
+> {
     pub base: CFunctionInfo,
     pub arg_info_storage: [CTypeInfo; 3],
     pub _of: std::marker::PhantomData<(RetBuilder, ArgBuilders0, ArgBuilders1)>,
 }
 
-pub type CFunctionInfoImplObjectBoolBigInt = CFunctionInfoImplLocal<
+pub type CFunctionInfoImplFastApiCallbackOptionsBoolBigInt = CFunctionInfoImplFastApiCallbackOptionsCTypeInfoBuilder<
     { Int64Representation::BigInt as u8 },
     CTypeInfoBuilder<bool>,
     CTypeInfoBuilder<Local<Object>>,
@@ -422,28 +350,28 @@ pub struct CFunctionInfoImpl<const REPRESENTATION: u8, RetBuilder, ArgBuilders0,
     pub _of: std::marker::PhantomData<(RetBuilder, ArgBuilders0, ArgBuilders1)>,
 }
 
-pub type CFunctionInfoImplBoolBigInt = CFunctionInfoImpl<
+pub type CFunctionInfoImplBoolBigIntBool = CFunctionInfoImpl<
     { Int64Representation::BigInt as u8 },
     CTypeInfoBuilder<bool>,
     CTypeInfoBuilder<Local<Object>>,
     CTypeInfoBuilder<bool>,
 >;
 
-pub type CFunctionInfoImplFastOneByteStringBoolBigInt = CFunctionInfoImpl<
+pub type CFunctionInfoImplBoolBigIntFastOneByteString = CFunctionInfoImpl<
     { Int64Representation::BigInt as u8 },
     CTypeInfoBuilder<bool>,
     CTypeInfoBuilder<Local<Object>>,
     CTypeInfoBuilder<*const FastOneByteString>,
 >;
 
-pub type CFunctionInfoImplObjectU32Bool = CFunctionInfoImplLocal<
+pub type CFunctionInfoImplFastApiCallbackOptionsU32Bool = CFunctionInfoImplFastApiCallbackOptionsCTypeInfoBuilder<
     { Int64Representation::BigInt as u8 },
     CTypeInfoBuilder<bool>,
     CTypeInfoBuilder<Local<Object>>,
     CTypeInfoBuilder<u32>,
 >;
 
-pub type CFunctionInfoImplObjectValueBool = CFunctionInfoImplLocal<
+pub type CFunctionInfoImplFastApiCallbackOptionsValueBool = CFunctionInfoImplFastApiCallbackOptionsCTypeInfoBuilder<
     { Int64Representation::BigInt as u8 },
     CTypeInfoBuilder<bool>,
     CTypeInfoBuilder<Local<Object>>,
@@ -452,27 +380,27 @@ pub type CFunctionInfoImplObjectValueBool = CFunctionInfoImplLocal<
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct CFunctionInfoImplObject<const REPRESENTATION: u8, RetBuilder, ArgBuilders1, ArgBuilders2> {
+pub struct CFunctionInfoImplCTypeInfoBuilder<const REPRESENTATION: u8, RetBuilder, ArgBuilders1, ArgBuilders2> {
     pub base: CFunctionInfo,
     pub arg_info_storage: [CTypeInfo; 4],
     pub _of: std::marker::PhantomData<(RetBuilder, ArgBuilders1, ArgBuilders2)>,
 }
 
-pub type CFunctionInfoImplBoolVoidBigInt = CFunctionInfoImplObject<
+pub type CFunctionInfoImplVoidCTypeInfoBuilderBigInt = CFunctionInfoImplCTypeInfoBuilder<
     { Int64Representation::BigInt as u8 },
     CTypeInfoBuilder<bool>,
     CTypeInfoBuilder<*mut rt::c_void>,
     CTypeInfoBuilder<*mut rt::c_void>,
 >;
 
-pub type CFunctionInfoImplFastOneByteStringF64BigInt = CFunctionInfoImpl<
+pub type CFunctionInfoImplF64BigIntFastOneByteString = CFunctionInfoImpl<
     { Int64Representation::BigInt as u8 },
     CTypeInfoBuilder<f64>,
     CTypeInfoBuilder<Local<Object>>,
     CTypeInfoBuilder<*const FastOneByteString>,
 >;
 
-pub type CFunctionInfoImplObjectF64BigInt = CFunctionInfoImplLocal<
+pub type CFunctionInfoImplFastApiCallbackOptionsF64BigInt = CFunctionInfoImplFastApiCallbackOptionsCTypeInfoBuilder<
     { Int64Representation::BigInt as u8 },
     CTypeInfoBuilder<f64>,
     CTypeInfoBuilder<Local<Object>>,
@@ -488,7 +416,7 @@ pub type CFunctionInfoImplF64BigIntF64 = CFunctionInfoImpl<
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct CFunctionInfoImplCTypeInfoBuilderFastApiCallbackOptions<
+pub struct CFunctionInfoImplCTypeInfoBuilderObject<
     const REPRESENTATION: u8,
     RetBuilder,
     ArgBuilders2,
@@ -503,20 +431,19 @@ pub struct CFunctionInfoImplCTypeInfoBuilderFastApiCallbackOptions<
         std::marker::PhantomData<(RetBuilder, ArgBuilders2, ArgBuilders3, ArgBuilders4, ArgBuilders5, ArgBuilders6)>,
 }
 
-pub type CFunctionInfoImplF32CTypeInfoBuilderBigIntFastApiCallbackOptions =
-    CFunctionInfoImplCTypeInfoBuilderFastApiCallbackOptions<
-        { Int64Representation::BigInt as u8 },
-        CTypeInfoBuilder<f64>,
-        CTypeInfoBuilder<u32>,
-        CTypeInfoBuilder<isize>,
-        CTypeInfoBuilder<usize>,
-        CTypeInfoBuilder<f32>,
-        CTypeInfoBuilder<f64>,
-    >;
+pub type CFunctionInfoImplU32CTypeInfoBuilderF64BigInt = CFunctionInfoImplCTypeInfoBuilderObject<
+    { Int64Representation::BigInt as u8 },
+    CTypeInfoBuilder<f64>,
+    CTypeInfoBuilder<u32>,
+    CTypeInfoBuilder<isize>,
+    CTypeInfoBuilder<usize>,
+    CTypeInfoBuilder<f32>,
+    CTypeInfoBuilder<f64>,
+>;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct CFunctionInfoImplCTypeInfoBuilder<
+pub struct CFunctionInfoImplCTypeInfoBuilderI32<
     const REPRESENTATION: u8,
     RetBuilder,
     ArgBuilders2,
@@ -531,7 +458,7 @@ pub struct CFunctionInfoImplCTypeInfoBuilder<
         std::marker::PhantomData<(RetBuilder, ArgBuilders2, ArgBuilders3, ArgBuilders4, ArgBuilders5, ArgBuilders6)>,
 }
 
-pub type CFunctionInfoImplF32CTypeInfoBuilderBigInt = CFunctionInfoImplCTypeInfoBuilder<
+pub type CFunctionInfoImplU32CTypeInfoBuilderObjectBigInt = CFunctionInfoImplCTypeInfoBuilderI32<
     { Int64Representation::BigInt as u8 },
     CTypeInfoBuilder<f64>,
     CTypeInfoBuilder<u32>,
@@ -543,33 +470,33 @@ pub type CFunctionInfoImplF32CTypeInfoBuilderBigInt = CFunctionInfoImplCTypeInfo
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct CFunctionInfoImplFastApiCallbackOptionsRefCTypeInfoBuilder<const REPRESENTATION: u8> {
+pub struct CFunctionInfoImplU32CTypeInfoBuilderI32<const REPRESENTATION: u8> {
     pub base: CFunctionInfo,
     pub arg_info_storage: [CTypeInfo; 6],
 }
 
-pub type CFunctionInfoImplObjectObjectBigInt = CFunctionInfoImplLocal<
+pub type CFunctionInfoImplFastApiCallbackOptionsObjectBigInt = CFunctionInfoImplFastApiCallbackOptionsCTypeInfoBuilder<
     { Int64Representation::BigInt as u8 },
     CTypeInfoBuilder<f64>,
     CTypeInfoBuilder<Local<Object>>,
     CTypeInfoBuilder<Local<Object>>,
 >;
 
-pub type CFunctionInfoImplObjectValueF64 = CFunctionInfoImplLocal<
+pub type CFunctionInfoImplFastApiCallbackOptionsValueF64 = CFunctionInfoImplFastApiCallbackOptionsCTypeInfoBuilder<
     { Int64Representation::BigInt as u8 },
     CTypeInfoBuilder<f64>,
     CTypeInfoBuilder<Local<Object>>,
     CTypeInfoBuilder<Local<Value>>,
 >;
 
-pub type CFunctionInfoImplFastOneByteStringF32BigInt = CFunctionInfoImpl<
+pub type CFunctionInfoImplF32BigIntFastOneByteString = CFunctionInfoImpl<
     { Int64Representation::BigInt as u8 },
     CTypeInfoBuilder<f32>,
     CTypeInfoBuilder<Local<Object>>,
     CTypeInfoBuilder<*const FastOneByteString>,
 >;
 
-pub type CFunctionInfoImplObjectF32BigInt = CFunctionInfoImplLocal<
+pub type CFunctionInfoImplFastApiCallbackOptionsF32BigInt = CFunctionInfoImplFastApiCallbackOptionsCTypeInfoBuilder<
     { Int64Representation::BigInt as u8 },
     CTypeInfoBuilder<f32>,
     CTypeInfoBuilder<Local<Object>>,
@@ -583,7 +510,7 @@ pub type CFunctionInfoImplF32BigIntF32 = CFunctionInfoImpl<
     CTypeInfoBuilder<f32>,
 >;
 
-pub type CFunctionInfoImplFastOneByteStringI32BigInt = CFunctionInfoImpl<
+pub type CFunctionInfoImplI32FastOneByteStringBigInt = CFunctionInfoImpl<
     { Int64Representation::BigInt as u8 },
     CTypeInfoBuilder<i32>,
     CTypeInfoBuilder<Local<Object>>,
@@ -592,23 +519,22 @@ pub type CFunctionInfoImplFastOneByteStringI32BigInt = CFunctionInfoImpl<
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct CFunctionInfoImplU32CTypeInfoBuilderU32<const REPRESENTATION: u8> {
+pub struct CFunctionInfoImplI32CTypeInfoBuilderU32<const REPRESENTATION: u8> {
     pub base: CFunctionInfo,
     pub arg_info_storage: [CTypeInfo; 10],
 }
 
-pub type CFunctionInfoImplU32CTypeInfoBuilderFastApiCallbackOptionsBigInt =
-    CFunctionInfoImplCTypeInfoBuilderFastApiCallbackOptions<
-        { Int64Representation::BigInt as u8 },
-        CTypeInfoBuilder<i32>,
-        CTypeInfoBuilder<i32>,
-        CTypeInfoBuilder<i32>,
-        CTypeInfoBuilder<u32>,
-        CTypeInfoBuilder<u32>,
-        CTypeInfoBuilder<u32>,
-    >;
+pub type CFunctionInfoImplI32CTypeInfoBuilderI32BigInt = CFunctionInfoImplCTypeInfoBuilderObject<
+    { Int64Representation::BigInt as u8 },
+    CTypeInfoBuilder<i32>,
+    CTypeInfoBuilder<i32>,
+    CTypeInfoBuilder<i32>,
+    CTypeInfoBuilder<u32>,
+    CTypeInfoBuilder<u32>,
+    CTypeInfoBuilder<u32>,
+>;
 
-pub type CFunctionInfoImplU32CTypeInfoBuilderBigInt = CFunctionInfoImplCTypeInfoBuilder<
+pub type CFunctionInfoImplI32CTypeInfoBuilderObjectBigInt = CFunctionInfoImplCTypeInfoBuilderI32<
     { Int64Representation::BigInt as u8 },
     CTypeInfoBuilder<i32>,
     CTypeInfoBuilder<i32>,
@@ -618,14 +544,14 @@ pub type CFunctionInfoImplU32CTypeInfoBuilderBigInt = CFunctionInfoImplCTypeInfo
     CTypeInfoBuilder<*mut FastApiCallbackOptions>,
 >;
 
-pub type CFunctionInfoImplI32FastApiCallbackOptionsBigInt = CFunctionInfoImplObject<
+pub type CFunctionInfoImplU32CTypeInfoBuilderFastApiCallbackOptionsBigInt = CFunctionInfoImplCTypeInfoBuilder<
     { Int64Representation::BigInt as u8 },
     CTypeInfoBuilder<i32>,
     CTypeInfoBuilder<i32>,
     CTypeInfoBuilder<u32>,
 >;
 
-pub type CFunctionInfoImplObjectI32BigInt = CFunctionInfoImplLocal<
+pub type CFunctionInfoImplFastApiCallbackOptionsI32BigInt = CFunctionInfoImplFastApiCallbackOptionsCTypeInfoBuilder<
     { Int64Representation::BigInt as u8 },
     CTypeInfoBuilder<i32>,
     CTypeInfoBuilder<Local<Object>>,
@@ -639,7 +565,7 @@ pub type CFunctionInfoImplI32I32BigInt = CFunctionInfoImpl<
     CTypeInfoBuilder<i32>,
 >;
 
-pub type CFunctionInfoImplFastApiCallbackOptionsRefI32BigInt = CFunctionInfoImpl<
+pub type CFunctionInfoImplI32FastApiCallbackOptionsBigInt = CFunctionInfoImpl<
     { Int64Representation::BigInt as u8 },
     CTypeInfoBuilder<i32>,
     CTypeInfoBuilder<Local<Object>>,
@@ -648,33 +574,33 @@ pub type CFunctionInfoImplFastApiCallbackOptionsRefI32BigInt = CFunctionInfoImpl
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct CFunctionInfoImplObject_2<const REPRESENTATION: u8> {
+pub struct CFunctionInfoImplObject<const REPRESENTATION: u8> {
     pub base: CFunctionInfo,
     pub arg_info_storage: [CTypeInfo; 1],
 }
 
-pub type CFunctionInfoImplFastOneByteStringIsizeBigInt = CFunctionInfoImpl<
+pub type CFunctionInfoImplIsizeBigInt = CFunctionInfoImpl<
     { Int64Representation::BigInt as u8 },
     CTypeInfoBuilder<isize>,
     CTypeInfoBuilder<Local<Object>>,
     CTypeInfoBuilder<*const FastOneByteString>,
 >;
 
-pub type CFunctionInfoImplIsizeBigIntIsize = CFunctionInfoImplObject<
+pub type CFunctionInfoImplIsizeCTypeInfoBuilderBigInt = CFunctionInfoImplCTypeInfoBuilder<
     { Int64Representation::BigInt as u8 },
     CTypeInfoBuilder<isize>,
     CTypeInfoBuilder<isize>,
     CTypeInfoBuilder<isize>,
 >;
 
-pub type CFunctionInfoImplFastOneByteStringU32BigInt = CFunctionInfoImpl<
+pub type CFunctionInfoImplU32BigIntFastOneByteString = CFunctionInfoImpl<
     { Int64Representation::BigInt as u8 },
     CTypeInfoBuilder<u32>,
     CTypeInfoBuilder<Local<Object>>,
     CTypeInfoBuilder<*const FastOneByteString>,
 >;
 
-pub type CFunctionInfoImplObjectU32U32 = CFunctionInfoImplLocal<
+pub type CFunctionInfoImplFastApiCallbackOptionsU32U32 = CFunctionInfoImplFastApiCallbackOptionsCTypeInfoBuilder<
     { Int64Representation::BigInt as u8 },
     CTypeInfoBuilder<u32>,
     CTypeInfoBuilder<Local<Object>>,
@@ -688,266 +614,268 @@ pub type CFunctionInfoImplU32BigIntU32 = CFunctionInfoImpl<
     CTypeInfoBuilder<u32>,
 >;
 
-pub type CFunctionInfoImplValueFastOneByteStringBigInt = CFunctionInfoImplLocal<
+pub type CFunctionInfoImplFastApiCallbackOptionsFastOneByteStringBigInt =
+    CFunctionInfoImplFastApiCallbackOptionsCTypeInfoBuilder<
+        { Int64Representation::BigInt as u8 },
+        CTypeInfoBuilder<u32>,
+        CTypeInfoBuilder<Local<Value>>,
+        CTypeInfoBuilder<*const FastOneByteString>,
+    >;
+
+pub type CFunctionInfoImplFastApiCallbackOptionsValueU32 = CFunctionInfoImplFastApiCallbackOptionsCTypeInfoBuilder<
     { Int64Representation::BigInt as u8 },
     CTypeInfoBuilder<u32>,
     CTypeInfoBuilder<Local<Value>>,
-    CTypeInfoBuilder<*const FastOneByteString>,
->;
-
-pub type CFunctionInfoImplValueValueBigInt = CFunctionInfoImplLocal<
-    { Int64Representation::BigInt as u8 },
-    CTypeInfoBuilder<u32>,
-    CTypeInfoBuilder<Local<Value>>,
     CTypeInfoBuilder<Local<Value>>,
 >;
 
-pub type CFunctionInfoImplFastOneByteStringUsizeBigInt = CFunctionInfoImpl<
+pub type CFunctionInfoImplUsizeBigInt = CFunctionInfoImpl<
     { Int64Representation::BigInt as u8 },
     CTypeInfoBuilder<usize>,
     CTypeInfoBuilder<Local<Object>>,
     CTypeInfoBuilder<*const FastOneByteString>,
 >;
 
-pub type CFunctionInfoImplUsizeBigIntUsize = CFunctionInfoImplObject<
+pub type CFunctionInfoImplUsizeCTypeInfoBuilderBigInt = CFunctionInfoImplCTypeInfoBuilder<
     { Int64Representation::BigInt as u8 },
     CTypeInfoBuilder<usize>,
     CTypeInfoBuilder<usize>,
     CTypeInfoBuilder<usize>,
 >;
 
-pub type CFunctionInfoImplFastOneByteStringVoidPtrCTypeInfoBuilderBigInt = CFunctionInfoImpl<
+pub type CFunctionInfoImplVoidPtrBigIntFastOneByteString = CFunctionInfoImpl<
     { Int64Representation::BigInt as u8 },
     CTypeInfoBuilder<*mut rt::c_void>,
     CTypeInfoBuilder<Local<Object>>,
     CTypeInfoBuilder<*const FastOneByteString>,
 >;
 
-pub type CFunctionInfoImplFastApiCallbackOptionsRefVoidPtrCTypeInfoBuilderBigInt = CFunctionInfoImpl<
+pub type CFunctionInfoImplVoidPtrBigIntFastApiCallbackOptions = CFunctionInfoImpl<
     { Int64Representation::BigInt as u8 },
     CTypeInfoBuilder<*mut rt::c_void>,
     CTypeInfoBuilder<Local<Object>>,
     CTypeInfoBuilder<*mut FastApiCallbackOptions>,
 >;
 
-pub type CFunctionInfoImplObjectVoidBigInt = CFunctionInfoImplLocal<
+pub type CFunctionInfoImplFastApiCallbackOptionsVoidBigInt = CFunctionInfoImplFastApiCallbackOptionsCTypeInfoBuilder<
     { Int64Representation::BigInt as u8 },
     CTypeInfoBuilder<*mut rt::c_void>,
     CTypeInfoBuilder<Local<Object>>,
     CTypeInfoBuilder<*mut rt::c_void>,
 >;
 
-pub type CFunctionInfoImplObjectBoolBigInt_2 = CFunctionInfoImplLocal<
+pub type CFunctionInfoImplFastApiCallbackOptionsBoolBigInt_2 = CFunctionInfoImplFastApiCallbackOptionsCTypeInfoBuilder<
     { Int64Representation::BigInt as u8 },
     CTypeInfoBuilder<()>,
     CTypeInfoBuilder<Local<Object>>,
     CTypeInfoBuilder<bool>,
 >;
 
-pub type CFunctionInfoImplBoolBigInt_2 = CFunctionInfoImpl<
+pub type CFunctionInfoImplVoidBoolBigInt = CFunctionInfoImpl<
     { Int64Representation::BigInt as u8 },
     CTypeInfoBuilder<()>,
     CTypeInfoBuilder<Local<Object>>,
     CTypeInfoBuilder<bool>,
 >;
 
-pub type CFunctionInfoImplVoidBigInt = CFunctionInfoImplObject<
+pub type CFunctionInfoImplObjectCTypeInfoBuilderBigInt = CFunctionInfoImplCTypeInfoBuilder<
     { Int64Representation::BigInt as u8 },
     CTypeInfoBuilder<()>,
     CTypeInfoBuilder<*const FastOneByteString>,
     CTypeInfoBuilder<Local<Object>>,
 >;
 
-pub type CFunctionInfoImplFastOneByteStringVoidCTypeInfoBuilderBigInt = CFunctionInfoImpl<
+pub type CFunctionInfoImplVoidFastOneByteStringBigInt = CFunctionInfoImpl<
     { Int64Representation::BigInt as u8 },
     CTypeInfoBuilder<()>,
     CTypeInfoBuilder<Local<Object>>,
     CTypeInfoBuilder<*const FastOneByteString>,
 >;
 
-pub type CFunctionInfoImplObjectF64BigInt_2 = CFunctionInfoImplLocal<
+pub type CFunctionInfoImplFastApiCallbackOptionsF64BigInt_2 = CFunctionInfoImplFastApiCallbackOptionsCTypeInfoBuilder<
     { Int64Representation::BigInt as u8 },
     CTypeInfoBuilder<()>,
     CTypeInfoBuilder<Local<Object>>,
     CTypeInfoBuilder<f64>,
 >;
 
-pub type CFunctionInfoImplF64BigIntVoid = CFunctionInfoImpl<
+pub type CFunctionInfoImplVoidF64BigInt = CFunctionInfoImpl<
     { Int64Representation::BigInt as u8 },
     CTypeInfoBuilder<()>,
     CTypeInfoBuilder<Local<Object>>,
     CTypeInfoBuilder<f64>,
 >;
 
-pub type CFunctionInfoImplObjectF32BigInt_2 = CFunctionInfoImplLocal<
+pub type CFunctionInfoImplFastApiCallbackOptionsF32BigInt_2 = CFunctionInfoImplFastApiCallbackOptionsCTypeInfoBuilder<
     { Int64Representation::BigInt as u8 },
     CTypeInfoBuilder<()>,
     CTypeInfoBuilder<Local<Object>>,
     CTypeInfoBuilder<f32>,
 >;
 
-pub type CFunctionInfoImplF32BigIntVoid = CFunctionInfoImpl<
+pub type CFunctionInfoImplVoidF32BigInt = CFunctionInfoImpl<
     { Int64Representation::BigInt as u8 },
     CTypeInfoBuilder<()>,
     CTypeInfoBuilder<Local<Object>>,
     CTypeInfoBuilder<f32>,
 >;
 
-pub type CFunctionInfoImplObjectI32BigInt_2 = CFunctionInfoImplLocal<
+pub type CFunctionInfoImplFastApiCallbackOptionsI32BigInt_2 = CFunctionInfoImplFastApiCallbackOptionsCTypeInfoBuilder<
     { Int64Representation::BigInt as u8 },
     CTypeInfoBuilder<()>,
     CTypeInfoBuilder<Local<Object>>,
     CTypeInfoBuilder<i32>,
 >;
 
-pub type CFunctionInfoImplI32VoidBigInt = CFunctionInfoImpl<
+pub type CFunctionInfoImplVoidI32BigInt = CFunctionInfoImpl<
     { Int64Representation::BigInt as u8 },
     CTypeInfoBuilder<()>,
     CTypeInfoBuilder<Local<Object>>,
     CTypeInfoBuilder<i32>,
 >;
 
-pub type CFunctionInfoImplObjectIsizeBigInt = CFunctionInfoImplLocal<
+pub type CFunctionInfoImplFastApiCallbackOptionsIsizeBigInt = CFunctionInfoImplFastApiCallbackOptionsCTypeInfoBuilder<
     { Int64Representation::BigInt as u8 },
     CTypeInfoBuilder<()>,
     CTypeInfoBuilder<Local<Object>>,
     CTypeInfoBuilder<isize>,
 >;
 
-pub type CFunctionInfoImplIsizeBigIntVoid = CFunctionInfoImpl<
+pub type CFunctionInfoImplVoidIsizeBigInt = CFunctionInfoImpl<
     { Int64Representation::BigInt as u8 },
     CTypeInfoBuilder<()>,
     CTypeInfoBuilder<Local<Object>>,
     CTypeInfoBuilder<isize>,
 >;
 
-pub type CFunctionInfoImplObjectU32Void = CFunctionInfoImplLocal<
+pub type CFunctionInfoImplFastApiCallbackOptionsU32Void = CFunctionInfoImplFastApiCallbackOptionsCTypeInfoBuilder<
     { Int64Representation::BigInt as u8 },
     CTypeInfoBuilder<()>,
     CTypeInfoBuilder<Local<Object>>,
     CTypeInfoBuilder<u32>,
 >;
 
-pub type CFunctionInfoImplU32BigIntVoid = CFunctionInfoImpl<
+pub type CFunctionInfoImplVoidU32BigInt = CFunctionInfoImpl<
     { Int64Representation::BigInt as u8 },
     CTypeInfoBuilder<()>,
     CTypeInfoBuilder<Local<Object>>,
     CTypeInfoBuilder<u32>,
 >;
 
-pub type CFunctionInfoImplObjectUsizeBigInt = CFunctionInfoImplLocal<
+pub type CFunctionInfoImplFastApiCallbackOptionsUsizeBigInt = CFunctionInfoImplFastApiCallbackOptionsCTypeInfoBuilder<
     { Int64Representation::BigInt as u8 },
     CTypeInfoBuilder<()>,
     CTypeInfoBuilder<Local<Object>>,
     CTypeInfoBuilder<usize>,
 >;
 
-pub type CFunctionInfoImplUsizeBigIntVoid = CFunctionInfoImpl<
+pub type CFunctionInfoImplVoidUsizeBigInt = CFunctionInfoImpl<
     { Int64Representation::BigInt as u8 },
     CTypeInfoBuilder<()>,
     CTypeInfoBuilder<Local<Object>>,
     CTypeInfoBuilder<usize>,
 >;
 
-pub type CFunctionInfoImplFastApiCallbackOptionsRefVoidCTypeInfoBuilderBigInt = CFunctionInfoImpl<
+pub type CFunctionInfoImplVoidFastApiCallbackOptionsBigInt = CFunctionInfoImpl<
     { Int64Representation::BigInt as u8 },
     CTypeInfoBuilder<()>,
     CTypeInfoBuilder<Local<Object>>,
     CTypeInfoBuilder<*mut FastApiCallbackOptions>,
 >;
 
-pub type CFunctionInfoImplObjectObjectBigInt_2 = CFunctionInfoImplLocal<
-    { Int64Representation::BigInt as u8 },
-    CTypeInfoBuilder<()>,
-    CTypeInfoBuilder<Local<Object>>,
-    CTypeInfoBuilder<Local<Object>>,
->;
+pub type CFunctionInfoImplFastApiCallbackOptionsObjectBigInt_2 =
+    CFunctionInfoImplFastApiCallbackOptionsCTypeInfoBuilder<
+        { Int64Representation::BigInt as u8 },
+        CTypeInfoBuilder<()>,
+        CTypeInfoBuilder<Local<Object>>,
+        CTypeInfoBuilder<Local<Object>>,
+    >;
 
-pub type CFunctionInfoImplObjectValueVoid = CFunctionInfoImplLocal<
-    { Int64Representation::BigInt as u8 },
-    CTypeInfoBuilder<()>,
-    CTypeInfoBuilder<Local<Object>>,
-    CTypeInfoBuilder<Local<Value>>,
->;
-
-pub type CFunctionInfoImplValueObjectBigInt = CFunctionInfoImpl<
+pub type CFunctionInfoImplFastApiCallbackOptionsValueVoid = CFunctionInfoImplFastApiCallbackOptionsCTypeInfoBuilder<
     { Int64Representation::BigInt as u8 },
     CTypeInfoBuilder<()>,
     CTypeInfoBuilder<Local<Object>>,
     CTypeInfoBuilder<Local<Value>>,
 >;
 
-pub type CFunctionInfoImplFastApiCallbackOptionsRefVoidCTypeInfoBuilderBigInt_2 = CFunctionInfoImpl<
+pub type CFunctionInfoImplVoidValueBigInt = CFunctionInfoImpl<
+    { Int64Representation::BigInt as u8 },
+    CTypeInfoBuilder<()>,
+    CTypeInfoBuilder<Local<Object>>,
+    CTypeInfoBuilder<Local<Value>>,
+>;
+
+pub type CFunctionInfoImplVoidFastApiCallbackOptionsBigInt_2 = CFunctionInfoImpl<
     { Int64Representation::BigInt as u8 },
     CTypeInfoBuilder<()>,
     CTypeInfoBuilder<Local<Value>>,
     CTypeInfoBuilder<*mut FastApiCallbackOptions>,
 >;
 
-pub type CFunctionInfoImplObjectBoolNumber = CFunctionInfoImplLocal<
+pub type CFunctionInfoImplFastApiCallbackOptionsBoolNumber = CFunctionInfoImplFastApiCallbackOptionsCTypeInfoBuilder<
     { Int64Representation::Number as u8 },
     CTypeInfoBuilder<bool>,
     CTypeInfoBuilder<Local<Object>>,
     CTypeInfoBuilder<bool>,
 >;
 
-pub type CFunctionInfoImplBoolNumber = CFunctionInfoImpl<
+pub type CFunctionInfoImplBoolNumberBool = CFunctionInfoImpl<
     { Int64Representation::Number as u8 },
     CTypeInfoBuilder<bool>,
     CTypeInfoBuilder<Local<Object>>,
     CTypeInfoBuilder<bool>,
 >;
 
-pub type CFunctionInfoImplFastOneByteStringBoolNumber = CFunctionInfoImpl<
+pub type CFunctionInfoImplBoolNumberFastOneByteString = CFunctionInfoImpl<
     { Int64Representation::Number as u8 },
     CTypeInfoBuilder<bool>,
     CTypeInfoBuilder<Local<Object>>,
     CTypeInfoBuilder<*const FastOneByteString>,
 >;
 
-pub type CFunctionInfoImplBoolI32 = CFunctionInfoImplObject<
+pub type CFunctionInfoImplI32CTypeInfoBuilderNone = CFunctionInfoImplCTypeInfoBuilder<
     { Int64Representation::Number as u8 },
     CTypeInfoBuilder<bool>,
     CTypeInfoBuilder<f64>,
     CTypeInfoBuilderNone<i32, { CTypeInfoFlags::EnforceRangeBit as u8 }>,
 >;
 
-pub type CFunctionInfoImplBoolIsize = CFunctionInfoImplObject<
+pub type CFunctionInfoImplIsizeCTypeInfoBuilderNumberBool = CFunctionInfoImplCTypeInfoBuilder<
     { Int64Representation::Number as u8 },
     CTypeInfoBuilder<bool>,
     CTypeInfoBuilder<f64>,
     CTypeInfoBuilderNone<isize, { CTypeInfoFlags::EnforceRangeBit as u8 }>,
 >;
 
-pub type CFunctionInfoImplBoolU32 = CFunctionInfoImplObject<
+pub type CFunctionInfoImplU32CTypeInfoBuilderNone = CFunctionInfoImplCTypeInfoBuilder<
     { Int64Representation::Number as u8 },
     CTypeInfoBuilder<bool>,
     CTypeInfoBuilder<f64>,
     CTypeInfoBuilderNone<u32, { CTypeInfoFlags::EnforceRangeBit as u8 }>,
 >;
 
-pub type CFunctionInfoImplBoolUsize = CFunctionInfoImplObject<
+pub type CFunctionInfoImplUsizeCTypeInfoBuilderNumberBool = CFunctionInfoImplCTypeInfoBuilder<
     { Int64Representation::Number as u8 },
     CTypeInfoBuilder<bool>,
     CTypeInfoBuilder<f64>,
     CTypeInfoBuilderNone<usize, { CTypeInfoFlags::EnforceRangeBit as u8 }>,
 >;
 
-pub type CFunctionInfoImplObjectU32Bool_2 = CFunctionInfoImplLocal<
+pub type CFunctionInfoImplFastApiCallbackOptionsU32Bool_2 = CFunctionInfoImplFastApiCallbackOptionsCTypeInfoBuilder<
     { Int64Representation::Number as u8 },
     CTypeInfoBuilder<bool>,
     CTypeInfoBuilder<Local<Object>>,
     CTypeInfoBuilder<u32>,
 >;
 
-pub type CFunctionInfoImplObjectValueBool_2 = CFunctionInfoImplLocal<
+pub type CFunctionInfoImplFastApiCallbackOptionsValueBool_2 = CFunctionInfoImplFastApiCallbackOptionsCTypeInfoBuilder<
     { Int64Representation::Number as u8 },
     CTypeInfoBuilder<bool>,
     CTypeInfoBuilder<Local<Object>>,
     CTypeInfoBuilder<Local<Value>>,
 >;
 
-pub type CFunctionInfoImplBoolVoidNumber = CFunctionInfoImplObject<
+pub type CFunctionInfoImplVoidCTypeInfoBuilderNumber = CFunctionInfoImplCTypeInfoBuilder<
     { Int64Representation::Number as u8 },
     CTypeInfoBuilder<bool>,
     CTypeInfoBuilder<*mut rt::c_void>,
@@ -956,32 +884,20 @@ pub type CFunctionInfoImplBoolVoidNumber = CFunctionInfoImplObject<
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct CFunctionInfoImplCTypeInfoBuilder_2<ArgBuilders3> {
+pub struct CFunctionInfoImplF64CTypeInfoBuilder<ArgBuilders3> {
     pub base: CFunctionInfo,
     pub arg_info_storage: [CTypeInfo; 5],
     pub _of: std::marker::PhantomData<ArgBuilders3>,
 }
 
-pub type CFunctionInfoImplI32 =
-    CFunctionInfoImplCTypeInfoBuilder_2<CTypeInfoBuilderNone<i32, { CTypeInfoFlags::ClampBit as u8 }>>;
-
-pub type CFunctionInfoImplIsize =
-    CFunctionInfoImplCTypeInfoBuilder_2<CTypeInfoBuilderNone<isize, { CTypeInfoFlags::ClampBit as u8 }>>;
-
-pub type CFunctionInfoImplU32 =
-    CFunctionInfoImplCTypeInfoBuilder_2<CTypeInfoBuilderNone<u32, { CTypeInfoFlags::ClampBit as u8 }>>;
-
-pub type CFunctionInfoImplUsize =
-    CFunctionInfoImplCTypeInfoBuilder_2<CTypeInfoBuilderNone<usize, { CTypeInfoFlags::ClampBit as u8 }>>;
-
-pub type CFunctionInfoImplFastOneByteStringF64Number = CFunctionInfoImpl<
+pub type CFunctionInfoImplF64NumberFastOneByteString = CFunctionInfoImpl<
     { Int64Representation::Number as u8 },
     CTypeInfoBuilder<f64>,
     CTypeInfoBuilder<Local<Object>>,
     CTypeInfoBuilder<*const FastOneByteString>,
 >;
 
-pub type CFunctionInfoImplObjectF64Number = CFunctionInfoImplLocal<
+pub type CFunctionInfoImplFastApiCallbackOptionsF64Number = CFunctionInfoImplFastApiCallbackOptionsCTypeInfoBuilder<
     { Int64Representation::Number as u8 },
     CTypeInfoBuilder<f64>,
     CTypeInfoBuilder<Local<Object>>,
@@ -995,18 +911,7 @@ pub type CFunctionInfoImplF64NumberF64 = CFunctionInfoImpl<
     CTypeInfoBuilder<f64>,
 >;
 
-pub type CFunctionInfoImplF32CTypeInfoBuilderNumberFastApiCallbackOptions =
-    CFunctionInfoImplCTypeInfoBuilderFastApiCallbackOptions<
-        { Int64Representation::Number as u8 },
-        CTypeInfoBuilder<f64>,
-        CTypeInfoBuilder<u32>,
-        CTypeInfoBuilder<isize>,
-        CTypeInfoBuilder<usize>,
-        CTypeInfoBuilder<f32>,
-        CTypeInfoBuilder<f64>,
-    >;
-
-pub type CFunctionInfoImplF32CTypeInfoBuilderNumber = CFunctionInfoImplCTypeInfoBuilder<
+pub type CFunctionInfoImplU32CTypeInfoBuilderF64Number = CFunctionInfoImplCTypeInfoBuilderObject<
     { Int64Representation::Number as u8 },
     CTypeInfoBuilder<f64>,
     CTypeInfoBuilder<u32>,
@@ -1016,28 +921,38 @@ pub type CFunctionInfoImplF32CTypeInfoBuilderNumber = CFunctionInfoImplCTypeInfo
     CTypeInfoBuilder<f64>,
 >;
 
-pub type CFunctionInfoImplObjectObjectNumber = CFunctionInfoImplLocal<
+pub type CFunctionInfoImplU32CTypeInfoBuilderObjectNumber = CFunctionInfoImplCTypeInfoBuilderI32<
+    { Int64Representation::Number as u8 },
+    CTypeInfoBuilder<f64>,
+    CTypeInfoBuilder<u32>,
+    CTypeInfoBuilder<isize>,
+    CTypeInfoBuilder<usize>,
+    CTypeInfoBuilder<f32>,
+    CTypeInfoBuilder<f64>,
+>;
+
+pub type CFunctionInfoImplFastApiCallbackOptionsObjectNumber = CFunctionInfoImplFastApiCallbackOptionsCTypeInfoBuilder<
     { Int64Representation::Number as u8 },
     CTypeInfoBuilder<f64>,
     CTypeInfoBuilder<Local<Object>>,
     CTypeInfoBuilder<Local<Object>>,
 >;
 
-pub type CFunctionInfoImplObjectValueF64_2 = CFunctionInfoImplLocal<
+pub type CFunctionInfoImplFastApiCallbackOptionsValueF64_2 = CFunctionInfoImplFastApiCallbackOptionsCTypeInfoBuilder<
     { Int64Representation::Number as u8 },
     CTypeInfoBuilder<f64>,
     CTypeInfoBuilder<Local<Object>>,
     CTypeInfoBuilder<Local<Value>>,
 >;
 
-pub type CFunctionInfoImplFastOneByteStringF32Number = CFunctionInfoImpl<
+pub type CFunctionInfoImplF32NumberFastOneByteString = CFunctionInfoImpl<
     { Int64Representation::Number as u8 },
     CTypeInfoBuilder<f32>,
     CTypeInfoBuilder<Local<Object>>,
     CTypeInfoBuilder<*const FastOneByteString>,
 >;
 
-pub type CFunctionInfoImplObjectF32Number = CFunctionInfoImplLocal<
+pub type CFunctionInfoImplFastApiCallbackOptionsF32Number = CFunctionInfoImplFastApiCallbackOptionsCTypeInfoBuilder<
     { Int64Representation::Number as u8 },
     CTypeInfoBuilder<f32>,
     CTypeInfoBuilder<Local<Object>>,
@@ -1051,14 +966,14 @@ pub type CFunctionInfoImplF32NumberF32 = CFunctionInfoImpl<
     CTypeInfoBuilder<f32>,
 >;
 
-pub type CFunctionInfoImplFastOneByteStringI32Number = CFunctionInfoImpl<
+pub type CFunctionInfoImplI32FastOneByteStringNumber = CFunctionInfoImpl<
     { Int64Representation::Number as u8 },
     CTypeInfoBuilder<i32>,
     CTypeInfoBuilder<Local<Object>>,
     CTypeInfoBuilder<*const FastOneByteString>,
 >;
 
-pub type CFunctionInfoImplU32CTypeInfoBuilderNone = CFunctionInfoImplCTypeInfoBuilder<
+pub type CFunctionInfoImplI32CTypeInfoBuilderObjectNumber = CFunctionInfoImplCTypeInfoBuilderI32<
     { Int64Representation::Number as u8 },
     CTypeInfoBuilder<i32>,
     CTypeInfoBuilder<i32>,
@@ -1068,18 +983,17 @@ pub type CFunctionInfoImplU32CTypeInfoBuilderNone = CFunctionInfoImplCTypeInfoBu
     CTypeInfoBuilder<*mut FastApiCallbackOptions>,
 >;
 
-pub type CFunctionInfoImplU32CTypeInfoBuilderFastApiCallbackOptionsNumber =
-    CFunctionInfoImplCTypeInfoBuilderFastApiCallbackOptions<
-        { Int64Representation::Number as u8 },
-        CTypeInfoBuilder<i32>,
-        CTypeInfoBuilder<i32>,
-        CTypeInfoBuilder<i32>,
-        CTypeInfoBuilder<u32>,
-        CTypeInfoBuilder<u32>,
-        CTypeInfoBuilder<u32>,
-    >;
+pub type CFunctionInfoImplI32CTypeInfoBuilderI32Number = CFunctionInfoImplCTypeInfoBuilderObject<
+    { Int64Representation::Number as u8 },
+    CTypeInfoBuilder<i32>,
+    CTypeInfoBuilder<i32>,
+    CTypeInfoBuilder<i32>,
+    CTypeInfoBuilder<u32>,
+    CTypeInfoBuilder<u32>,
+    CTypeInfoBuilder<u32>,
+>;
 
-pub type CFunctionInfoImplU32CTypeInfoBuilderNumber = CFunctionInfoImplCTypeInfoBuilder<
+pub type CFunctionInfoImplI32CTypeInfoBuilderObjectNumber_2 = CFunctionInfoImplCTypeInfoBuilderI32<
     { Int64Representation::Number as u8 },
     CTypeInfoBuilder<i32>,
     CTypeInfoBuilder<i32>,
@@ -1089,14 +1003,14 @@ pub type CFunctionInfoImplU32CTypeInfoBuilderNumber = CFunctionInfoImplCTypeInfo
     CTypeInfoBuilder<*mut FastApiCallbackOptions>,
 >;
 
-pub type CFunctionInfoImplI32FastApiCallbackOptionsNumber = CFunctionInfoImplObject<
+pub type CFunctionInfoImplU32CTypeInfoBuilderFastApiCallbackOptionsNumber = CFunctionInfoImplCTypeInfoBuilder<
     { Int64Representation::Number as u8 },
     CTypeInfoBuilder<i32>,
     CTypeInfoBuilder<i32>,
     CTypeInfoBuilder<u32>,
 >;
 
-pub type CFunctionInfoImplObjectI32Number = CFunctionInfoImplLocal<
+pub type CFunctionInfoImplFastApiCallbackOptionsI32Number = CFunctionInfoImplFastApiCallbackOptionsCTypeInfoBuilder<
     { Int64Representation::Number as u8 },
     CTypeInfoBuilder<i32>,
     CTypeInfoBuilder<Local<Object>>,
@@ -1110,35 +1024,35 @@ pub type CFunctionInfoImplI32I32Number = CFunctionInfoImpl<
     CTypeInfoBuilder<i32>,
 >;
 
-pub type CFunctionInfoImplFastApiCallbackOptionsRefI32Number = CFunctionInfoImpl<
+pub type CFunctionInfoImplI32FastApiCallbackOptionsNumber = CFunctionInfoImpl<
     { Int64Representation::Number as u8 },
     CTypeInfoBuilder<i32>,
     CTypeInfoBuilder<Local<Object>>,
     CTypeInfoBuilder<*mut FastApiCallbackOptions>,
 >;
 
-pub type CFunctionInfoImplFastOneByteStringIsizeNumber = CFunctionInfoImpl<
+pub type CFunctionInfoImplIsizeNumber = CFunctionInfoImpl<
     { Int64Representation::Number as u8 },
     CTypeInfoBuilder<isize>,
     CTypeInfoBuilder<Local<Object>>,
     CTypeInfoBuilder<*const FastOneByteString>,
 >;
 
-pub type CFunctionInfoImplIsizeNumberIsize = CFunctionInfoImplObject<
+pub type CFunctionInfoImplIsizeCTypeInfoBuilderNumberIsize = CFunctionInfoImplCTypeInfoBuilder<
     { Int64Representation::Number as u8 },
     CTypeInfoBuilder<isize>,
     CTypeInfoBuilder<isize>,
     CTypeInfoBuilder<isize>,
 >;
 
-pub type CFunctionInfoImplFastOneByteStringU32Number = CFunctionInfoImpl<
+pub type CFunctionInfoImplU32NumberFastOneByteString = CFunctionInfoImpl<
     { Int64Representation::Number as u8 },
     CTypeInfoBuilder<u32>,
     CTypeInfoBuilder<Local<Object>>,
     CTypeInfoBuilder<*const FastOneByteString>,
 >;
 
-pub type CFunctionInfoImplObjectU32U32_2 = CFunctionInfoImplLocal<
+pub type CFunctionInfoImplFastApiCallbackOptionsU32U32_2 = CFunctionInfoImplFastApiCallbackOptionsCTypeInfoBuilder<
     { Int64Representation::Number as u8 },
     CTypeInfoBuilder<u32>,
     CTypeInfoBuilder<Local<Object>>,
@@ -1152,210 +1066,212 @@ pub type CFunctionInfoImplU32NumberU32 = CFunctionInfoImpl<
     CTypeInfoBuilder<u32>,
 >;
 
-pub type CFunctionInfoImplValueFastOneByteStringNumber = CFunctionInfoImplLocal<
+pub type CFunctionInfoImplFastApiCallbackOptionsFastOneByteStringNumber =
+    CFunctionInfoImplFastApiCallbackOptionsCTypeInfoBuilder<
+        { Int64Representation::Number as u8 },
+        CTypeInfoBuilder<u32>,
+        CTypeInfoBuilder<Local<Value>>,
+        CTypeInfoBuilder<*const FastOneByteString>,
+    >;
+
+pub type CFunctionInfoImplFastApiCallbackOptionsValueU32_2 = CFunctionInfoImplFastApiCallbackOptionsCTypeInfoBuilder<
     { Int64Representation::Number as u8 },
     CTypeInfoBuilder<u32>,
     CTypeInfoBuilder<Local<Value>>,
-    CTypeInfoBuilder<*const FastOneByteString>,
->;
-
-pub type CFunctionInfoImplValueValueNumber = CFunctionInfoImplLocal<
-    { Int64Representation::Number as u8 },
-    CTypeInfoBuilder<u32>,
-    CTypeInfoBuilder<Local<Value>>,
     CTypeInfoBuilder<Local<Value>>,
 >;
 
-pub type CFunctionInfoImplFastOneByteStringUsizeNumber = CFunctionInfoImpl<
+pub type CFunctionInfoImplUsizeNumber = CFunctionInfoImpl<
     { Int64Representation::Number as u8 },
     CTypeInfoBuilder<usize>,
     CTypeInfoBuilder<Local<Object>>,
     CTypeInfoBuilder<*const FastOneByteString>,
 >;
 
-pub type CFunctionInfoImplUsizeNumberUsize = CFunctionInfoImplObject<
+pub type CFunctionInfoImplUsizeCTypeInfoBuilderNumberUsize = CFunctionInfoImplCTypeInfoBuilder<
     { Int64Representation::Number as u8 },
     CTypeInfoBuilder<usize>,
     CTypeInfoBuilder<usize>,
     CTypeInfoBuilder<usize>,
 >;
 
-pub type CFunctionInfoImplFastOneByteStringVoidPtrCTypeInfoBuilderNumber = CFunctionInfoImpl<
+pub type CFunctionInfoImplVoidPtrNumberFastOneByteString = CFunctionInfoImpl<
     { Int64Representation::Number as u8 },
     CTypeInfoBuilder<*mut rt::c_void>,
     CTypeInfoBuilder<Local<Object>>,
     CTypeInfoBuilder<*const FastOneByteString>,
 >;
 
-pub type CFunctionInfoImplFastApiCallbackOptionsRefVoidPtrCTypeInfoBuilderNumber = CFunctionInfoImpl<
+pub type CFunctionInfoImplVoidPtrNumberFastApiCallbackOptions = CFunctionInfoImpl<
     { Int64Representation::Number as u8 },
     CTypeInfoBuilder<*mut rt::c_void>,
     CTypeInfoBuilder<Local<Object>>,
     CTypeInfoBuilder<*mut FastApiCallbackOptions>,
 >;
 
-pub type CFunctionInfoImplObjectVoidNumber = CFunctionInfoImplLocal<
+pub type CFunctionInfoImplFastApiCallbackOptionsVoidNumber = CFunctionInfoImplFastApiCallbackOptionsCTypeInfoBuilder<
     { Int64Representation::Number as u8 },
     CTypeInfoBuilder<*mut rt::c_void>,
     CTypeInfoBuilder<Local<Object>>,
     CTypeInfoBuilder<*mut rt::c_void>,
 >;
 
-pub type CFunctionInfoImplObjectBoolNumber_2 = CFunctionInfoImplLocal<
+pub type CFunctionInfoImplFastApiCallbackOptionsBoolNumber_2 = CFunctionInfoImplFastApiCallbackOptionsCTypeInfoBuilder<
     { Int64Representation::Number as u8 },
     CTypeInfoBuilder<()>,
     CTypeInfoBuilder<Local<Object>>,
     CTypeInfoBuilder<bool>,
 >;
 
-pub type CFunctionInfoImplBoolNumber_2 = CFunctionInfoImpl<
+pub type CFunctionInfoImplVoidBoolNumber = CFunctionInfoImpl<
     { Int64Representation::Number as u8 },
     CTypeInfoBuilder<()>,
     CTypeInfoBuilder<Local<Object>>,
     CTypeInfoBuilder<bool>,
 >;
 
-pub type CFunctionInfoImplVoidNumber = CFunctionInfoImplObject<
+pub type CFunctionInfoImplObjectCTypeInfoBuilderNumber = CFunctionInfoImplCTypeInfoBuilder<
     { Int64Representation::Number as u8 },
     CTypeInfoBuilder<()>,
     CTypeInfoBuilder<*const FastOneByteString>,
     CTypeInfoBuilder<Local<Object>>,
 >;
 
-pub type CFunctionInfoImplFastOneByteStringVoidCTypeInfoBuilderNumber = CFunctionInfoImpl<
+pub type CFunctionInfoImplVoidFastOneByteStringNumber = CFunctionInfoImpl<
     { Int64Representation::Number as u8 },
     CTypeInfoBuilder<()>,
     CTypeInfoBuilder<Local<Object>>,
     CTypeInfoBuilder<*const FastOneByteString>,
 >;
 
-pub type CFunctionInfoImplObjectF64Number_2 = CFunctionInfoImplLocal<
+pub type CFunctionInfoImplFastApiCallbackOptionsF64Number_2 = CFunctionInfoImplFastApiCallbackOptionsCTypeInfoBuilder<
     { Int64Representation::Number as u8 },
     CTypeInfoBuilder<()>,
     CTypeInfoBuilder<Local<Object>>,
     CTypeInfoBuilderNone<f64, { CTypeInfoFlags::IsRestrictedBit as u8 }>,
 >;
 
-pub type CFunctionInfoImplObjectF64Number_3 = CFunctionInfoImplLocal<
+pub type CFunctionInfoImplFastApiCallbackOptionsF64Number_3 = CFunctionInfoImplFastApiCallbackOptionsCTypeInfoBuilder<
     { Int64Representation::Number as u8 },
     CTypeInfoBuilder<()>,
     CTypeInfoBuilder<Local<Object>>,
     CTypeInfoBuilder<f64>,
 >;
 
-pub type CFunctionInfoImplF64NumberVoid = CFunctionInfoImpl<
+pub type CFunctionInfoImplVoidF64Number = CFunctionInfoImpl<
     { Int64Representation::Number as u8 },
     CTypeInfoBuilder<()>,
     CTypeInfoBuilder<Local<Object>>,
     CTypeInfoBuilder<f64>,
 >;
 
-pub type CFunctionInfoImplObjectF32Number_2 = CFunctionInfoImplLocal<
+pub type CFunctionInfoImplFastApiCallbackOptionsF32Number_2 = CFunctionInfoImplFastApiCallbackOptionsCTypeInfoBuilder<
     { Int64Representation::Number as u8 },
     CTypeInfoBuilder<()>,
     CTypeInfoBuilder<Local<Object>>,
     CTypeInfoBuilderNone<f32, { CTypeInfoFlags::IsRestrictedBit as u8 }>,
 >;
 
-pub type CFunctionInfoImplObjectF32Number_3 = CFunctionInfoImplLocal<
+pub type CFunctionInfoImplFastApiCallbackOptionsF32Number_3 = CFunctionInfoImplFastApiCallbackOptionsCTypeInfoBuilder<
     { Int64Representation::Number as u8 },
     CTypeInfoBuilder<()>,
     CTypeInfoBuilder<Local<Object>>,
     CTypeInfoBuilder<f32>,
 >;
 
-pub type CFunctionInfoImplF32NumberVoid = CFunctionInfoImpl<
+pub type CFunctionInfoImplVoidF32Number = CFunctionInfoImpl<
     { Int64Representation::Number as u8 },
     CTypeInfoBuilder<()>,
     CTypeInfoBuilder<Local<Object>>,
     CTypeInfoBuilder<f32>,
 >;
 
-pub type CFunctionInfoImplObjectI32Number_2 = CFunctionInfoImplLocal<
+pub type CFunctionInfoImplFastApiCallbackOptionsI32Number_2 = CFunctionInfoImplFastApiCallbackOptionsCTypeInfoBuilder<
     { Int64Representation::Number as u8 },
     CTypeInfoBuilder<()>,
     CTypeInfoBuilder<Local<Object>>,
     CTypeInfoBuilder<i32>,
 >;
 
-pub type CFunctionInfoImplI32VoidNumber = CFunctionInfoImpl<
+pub type CFunctionInfoImplVoidI32Number = CFunctionInfoImpl<
     { Int64Representation::Number as u8 },
     CTypeInfoBuilder<()>,
     CTypeInfoBuilder<Local<Object>>,
     CTypeInfoBuilder<i32>,
 >;
 
-pub type CFunctionInfoImplObjectIsizeNumber = CFunctionInfoImplLocal<
+pub type CFunctionInfoImplFastApiCallbackOptionsIsizeNumber = CFunctionInfoImplFastApiCallbackOptionsCTypeInfoBuilder<
     { Int64Representation::Number as u8 },
     CTypeInfoBuilder<()>,
     CTypeInfoBuilder<Local<Object>>,
     CTypeInfoBuilder<isize>,
 >;
 
-pub type CFunctionInfoImplIsizeNumberVoid = CFunctionInfoImpl<
+pub type CFunctionInfoImplVoidIsizeNumber = CFunctionInfoImpl<
     { Int64Representation::Number as u8 },
     CTypeInfoBuilder<()>,
     CTypeInfoBuilder<Local<Object>>,
     CTypeInfoBuilder<isize>,
 >;
 
-pub type CFunctionInfoImplObjectU32Void_2 = CFunctionInfoImplLocal<
+pub type CFunctionInfoImplFastApiCallbackOptionsU32Void_2 = CFunctionInfoImplFastApiCallbackOptionsCTypeInfoBuilder<
     { Int64Representation::Number as u8 },
     CTypeInfoBuilder<()>,
     CTypeInfoBuilder<Local<Object>>,
     CTypeInfoBuilder<u32>,
 >;
 
-pub type CFunctionInfoImplU32NumberVoid = CFunctionInfoImpl<
+pub type CFunctionInfoImplVoidU32Number = CFunctionInfoImpl<
     { Int64Representation::Number as u8 },
     CTypeInfoBuilder<()>,
     CTypeInfoBuilder<Local<Object>>,
     CTypeInfoBuilder<u32>,
 >;
 
-pub type CFunctionInfoImplObjectUsizeNumber = CFunctionInfoImplLocal<
+pub type CFunctionInfoImplFastApiCallbackOptionsUsizeNumber = CFunctionInfoImplFastApiCallbackOptionsCTypeInfoBuilder<
     { Int64Representation::Number as u8 },
     CTypeInfoBuilder<()>,
     CTypeInfoBuilder<Local<Object>>,
     CTypeInfoBuilder<usize>,
 >;
 
-pub type CFunctionInfoImplUsizeNumberVoid = CFunctionInfoImpl<
+pub type CFunctionInfoImplVoidUsizeNumber = CFunctionInfoImpl<
     { Int64Representation::Number as u8 },
     CTypeInfoBuilder<()>,
     CTypeInfoBuilder<Local<Object>>,
     CTypeInfoBuilder<usize>,
 >;
 
-pub type CFunctionInfoImplFastApiCallbackOptionsRefVoidCTypeInfoBuilderNumber = CFunctionInfoImpl<
+pub type CFunctionInfoImplVoidFastApiCallbackOptionsNumber = CFunctionInfoImpl<
     { Int64Representation::Number as u8 },
     CTypeInfoBuilder<()>,
     CTypeInfoBuilder<Local<Object>>,
     CTypeInfoBuilder<*mut FastApiCallbackOptions>,
 >;
 
-pub type CFunctionInfoImplObjectObjectNumber_2 = CFunctionInfoImplLocal<
-    { Int64Representation::Number as u8 },
-    CTypeInfoBuilder<()>,
-    CTypeInfoBuilder<Local<Object>>,
-    CTypeInfoBuilder<Local<Object>>,
->;
+pub type CFunctionInfoImplFastApiCallbackOptionsObjectNumber_2 =
+    CFunctionInfoImplFastApiCallbackOptionsCTypeInfoBuilder<
+        { Int64Representation::Number as u8 },
+        CTypeInfoBuilder<()>,
+        CTypeInfoBuilder<Local<Object>>,
+        CTypeInfoBuilder<Local<Object>>,
+    >;
 
-pub type CFunctionInfoImplObjectValueVoid_2 = CFunctionInfoImplLocal<
-    { Int64Representation::Number as u8 },
-    CTypeInfoBuilder<()>,
-    CTypeInfoBuilder<Local<Object>>,
-    CTypeInfoBuilder<Local<Value>>,
->;
-
-pub type CFunctionInfoImplValueObjectNumber = CFunctionInfoImpl<
+pub type CFunctionInfoImplFastApiCallbackOptionsValueVoid_2 = CFunctionInfoImplFastApiCallbackOptionsCTypeInfoBuilder<
     { Int64Representation::Number as u8 },
     CTypeInfoBuilder<()>,
     CTypeInfoBuilder<Local<Object>>,
     CTypeInfoBuilder<Local<Value>>,
 >;
 
-pub type CFunctionInfoImplFastApiCallbackOptionsRefVoidCTypeInfoBuilderNumber_2 = CFunctionInfoImpl<
+pub type CFunctionInfoImplVoidValueNumber = CFunctionInfoImpl<
+    { Int64Representation::Number as u8 },
+    CTypeInfoBuilder<()>,
+    CTypeInfoBuilder<Local<Object>>,
+    CTypeInfoBuilder<Local<Value>>,
+>;
+
+pub type CFunctionInfoImplVoidFastApiCallbackOptionsNumber_2 = CFunctionInfoImpl<
     { Int64Representation::Number as u8 },
     CTypeInfoBuilder<()>,
     CTypeInfoBuilder<Local<Value>>,
@@ -1363,7 +1279,12 @@ pub type CFunctionInfoImplFastApiCallbackOptionsRefVoidCTypeInfoBuilderNumber_2 
 >;
 
 impl<const REPRESENTATION: u8, T: Copy, U: Copy, ArgBuilders1: Copy>
-    CFunctionInfoImplLocal<REPRESENTATION, CTypeInfoBuilder<T>, CTypeInfoBuilder<Local<U>>, ArgBuilders1>
+    CFunctionInfoImplFastApiCallbackOptionsCTypeInfoBuilder<
+        REPRESENTATION,
+        CTypeInfoBuilder<T>,
+        CTypeInfoBuilder<Local<U>>,
+        ArgBuilders1,
+    >
 {
     #[inline]
     pub unsafe fn construct<V: Copy, W: Copy, X: Copy>(this: *mut Self)
@@ -1377,7 +1298,7 @@ impl<const REPRESENTATION: u8, T: Copy, U: Copy, ArgBuilders1: Copy>
             &CTypeInfoBuilder::<T>::build::<V>(),
             3,
             &raw const (*this).arg_info_storage as *const CTypeInfo,
-            Int64Representation::int64_representation(REPRESENTATION),
+            Int64Representation::from_raw(REPRESENTATION),
         );
         (*this).arg_info_storage = [
             CTypeInfoBuilder::<Local<U>>::build::<W>(),
@@ -1402,14 +1323,14 @@ impl<const REPRESENTATION: u8, T: Copy, U: Copy, V: Copy>
             &CTypeInfoBuilder::<T>::build::<W>(),
             2,
             &raw const (*this).arg_info_storage as *const CTypeInfo,
-            Int64Representation::int64_representation(REPRESENTATION),
+            Int64Representation::from_raw(REPRESENTATION),
         );
         (*this).arg_info_storage = [CTypeInfoBuilder::<Local<U>>::build::<X>(), CTypeInfoBuilder::<V>::build::<Y>()];
     }
 }
 
 impl<const REPRESENTATION: u8, T: Copy, U: Copy, ArgBuilders2: Copy>
-    CFunctionInfoImplObject<REPRESENTATION, CTypeInfoBuilder<T>, CTypeInfoBuilder<U>, ArgBuilders2>
+    CFunctionInfoImplCTypeInfoBuilder<REPRESENTATION, CTypeInfoBuilder<T>, CTypeInfoBuilder<U>, ArgBuilders2>
 {
     #[inline]
     pub unsafe fn construct<V: Copy, W: Copy, X: Copy>(this: *mut Self)
@@ -1423,7 +1344,7 @@ impl<const REPRESENTATION: u8, T: Copy, U: Copy, ArgBuilders2: Copy>
             &CTypeInfoBuilder::<T>::build::<V>(),
             4,
             &raw const (*this).arg_info_storage as *const CTypeInfo,
-            Int64Representation::int64_representation(REPRESENTATION),
+            Int64Representation::from_raw(REPRESENTATION),
         );
         (*this).arg_info_storage = [
             CTypeInfoBuilder::<Local<Object>>::build::<TypeInfoHelperObject>(),
@@ -1435,7 +1356,7 @@ impl<const REPRESENTATION: u8, T: Copy, U: Copy, ArgBuilders2: Copy>
 }
 
 impl<const REPRESENTATION: u8, T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy>
-    CFunctionInfoImplCTypeInfoBuilderFastApiCallbackOptions<
+    CFunctionInfoImplCTypeInfoBuilderObject<
         REPRESENTATION,
         CTypeInfoBuilder<T>,
         CTypeInfoBuilder<U>,
@@ -1460,7 +1381,7 @@ impl<const REPRESENTATION: u8, T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: C
             &CTypeInfoBuilder::<T>::build::<Z>(),
             8,
             &raw const (*this).arg_info_storage as *const CTypeInfo,
-            Int64Representation::int64_representation(REPRESENTATION),
+            Int64Representation::from_raw(REPRESENTATION),
         );
         (*this).arg_info_storage = [
             CTypeInfoBuilder::<Local<Object>>::build::<TypeInfoHelperObject>(),
@@ -1476,7 +1397,7 @@ impl<const REPRESENTATION: u8, T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: C
 }
 
 impl<const REPRESENTATION: u8, T: Copy, U: Copy, ArgBuilders3: Copy, V: Copy, ArgBuilders5: Copy, W: Copy>
-    CFunctionInfoImplCTypeInfoBuilder<
+    CFunctionInfoImplCTypeInfoBuilderI32<
         REPRESENTATION,
         CTypeInfoBuilder<T>,
         CTypeInfoBuilder<U>,
@@ -1501,7 +1422,7 @@ impl<const REPRESENTATION: u8, T: Copy, U: Copy, ArgBuilders3: Copy, V: Copy, Ar
             &CTypeInfoBuilder::<T>::build::<X>(),
             7,
             &raw const (*this).arg_info_storage as *const CTypeInfo,
-            Int64Representation::int64_representation(REPRESENTATION),
+            Int64Representation::from_raw(REPRESENTATION),
         );
         (*this).arg_info_storage = [
             CTypeInfoBuilder::<Local<Object>>::build::<TypeInfoHelperObject>(),
@@ -1515,7 +1436,7 @@ impl<const REPRESENTATION: u8, T: Copy, U: Copy, ArgBuilders3: Copy, V: Copy, Ar
     }
 }
 
-impl<const REPRESENTATION: u8> CFunctionInfoImplFastApiCallbackOptionsRefCTypeInfoBuilder<REPRESENTATION> {
+impl<const REPRESENTATION: u8> CFunctionInfoImplU32CTypeInfoBuilderI32<REPRESENTATION> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         CFunctionInfo::construct(
@@ -1523,7 +1444,7 @@ impl<const REPRESENTATION: u8> CFunctionInfoImplFastApiCallbackOptionsRefCTypeIn
             &CTypeInfoBuilder::<f64>::build::<TypeInfoHelperF64>(),
             6,
             &raw const (*this).arg_info_storage as *const CTypeInfo,
-            Int64Representation::int64_representation(REPRESENTATION),
+            Int64Representation::from_raw(REPRESENTATION),
         );
         (*this).arg_info_storage = [
             CTypeInfoBuilder::<Local<Object>>::build::<TypeInfoHelperObject>(),
@@ -1536,7 +1457,7 @@ impl<const REPRESENTATION: u8> CFunctionInfoImplFastApiCallbackOptionsRefCTypeIn
     }
 }
 
-impl<const REPRESENTATION: u8> CFunctionInfoImplU32CTypeInfoBuilderU32<REPRESENTATION> {
+impl<const REPRESENTATION: u8> CFunctionInfoImplI32CTypeInfoBuilderU32<REPRESENTATION> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         CFunctionInfo::construct(
@@ -1544,7 +1465,7 @@ impl<const REPRESENTATION: u8> CFunctionInfoImplU32CTypeInfoBuilderU32<REPRESENT
             &CTypeInfoBuilder::<i32>::build::<TypeInfoHelperI32>(),
             10,
             &raw const (*this).arg_info_storage as *const CTypeInfo,
-            Int64Representation::int64_representation(REPRESENTATION),
+            Int64Representation::from_raw(REPRESENTATION),
         );
         (*this).arg_info_storage = [
             CTypeInfoBuilder::<Local<Object>>::build::<TypeInfoHelperObject>(),
@@ -1561,7 +1482,7 @@ impl<const REPRESENTATION: u8> CFunctionInfoImplU32CTypeInfoBuilderU32<REPRESENT
     }
 }
 
-impl<const REPRESENTATION: u8> CFunctionInfoImplObject_2<REPRESENTATION> {
+impl<const REPRESENTATION: u8> CFunctionInfoImplObject<REPRESENTATION> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         CFunctionInfo::construct(
@@ -1569,13 +1490,13 @@ impl<const REPRESENTATION: u8> CFunctionInfoImplObject_2<REPRESENTATION> {
             &CTypeInfoBuilder::<i32>::build::<TypeInfoHelperI32>(),
             1,
             &raw const (*this).arg_info_storage as *const CTypeInfo,
-            Int64Representation::int64_representation(REPRESENTATION),
+            Int64Representation::from_raw(REPRESENTATION),
         );
         (*this).arg_info_storage = [CTypeInfoBuilder::<Local<Object>>::build::<TypeInfoHelperObject>()];
     }
 }
 
-impl<T: Copy> CFunctionInfoImplCTypeInfoBuilder_2<CTypeInfoBuilderNone<T, { CTypeInfoFlags::ClampBit as u8 }>> {
+impl<T: Copy> CFunctionInfoImplF64CTypeInfoBuilder<CTypeInfoBuilderNone<T, { CTypeInfoFlags::ClampBit as u8 }>> {
     #[inline]
     pub unsafe fn construct<U: Copy>(this: *mut Self)
     where
@@ -1598,14 +1519,14 @@ impl<T: Copy> CFunctionInfoImplCTypeInfoBuilder_2<CTypeInfoBuilderNone<T, { CTyp
     }
 }
 
+pub trait Build_3<T>: Sized {
+    unsafe fn build() -> CTypeInfo;
+}
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TypeInfoHelperBool {
     pub _empty: u8,
-}
-
-pub trait Type: Sized {
-    unsafe fn type_() -> CTypeInfoType;
 }
 
 #[repr(C)]
@@ -1668,60 +1589,17 @@ pub struct TypeInfoHelperVoid {
     pub _empty: u8,
 }
 
-impl Type for TypeInfoHelperBool {
-    #[inline(always)]
-    unsafe fn type_() -> CTypeInfoType { TypeInfoHelperBool::type_() }
-}
-
-impl Type for TypeInfoHelperF64 {
-    #[inline(always)]
-    unsafe fn type_() -> CTypeInfoType { TypeInfoHelperF64::type_() }
-}
-
-impl Type for TypeInfoHelperF32 {
-    #[inline(always)]
-    unsafe fn type_() -> CTypeInfoType { TypeInfoHelperF32::type_() }
-}
-
-impl Type for TypeInfoHelperI32 {
-    #[inline(always)]
-    unsafe fn type_() -> CTypeInfoType { TypeInfoHelperI32::type_() }
-}
-
-impl Type for TypeInfoHelperIsize {
-    #[inline(always)]
-    unsafe fn type_() -> CTypeInfoType { TypeInfoHelperIsize::type_() }
-}
-
-impl Type for TypeInfoHelperU32 {
-    #[inline(always)]
-    unsafe fn type_() -> CTypeInfoType { TypeInfoHelperU32::type_() }
-}
-
-impl Type for TypeInfoHelperUsize {
-    #[inline(always)]
-    unsafe fn type_() -> CTypeInfoType { TypeInfoHelperUsize::type_() }
-}
-
-impl Type for TypeInfoHelperObject {
-    #[inline(always)]
-    unsafe fn type_() -> CTypeInfoType { TypeInfoHelperObject::type_() }
-}
-
-impl Type for TypeInfoHelperValue {
-    #[inline(always)]
-    unsafe fn type_() -> CTypeInfoType { TypeInfoHelperValue::type_() }
-}
-
-impl Type for TypeInfoHelperVoidPtr {
-    #[inline(always)]
-    unsafe fn type_() -> CTypeInfoType { TypeInfoHelperVoidPtr::type_() }
-}
-
-impl Type for TypeInfoHelperVoid {
-    #[inline(always)]
-    unsafe fn type_() -> CTypeInfoType { TypeInfoHelperVoid::type_() }
-}
+rt::forward!(TypeInfoHelperBool as Type: type_() -> CTypeInfoType = Self::type_);
+rt::forward!(TypeInfoHelperF64 as Type: type_() -> CTypeInfoType = Self::type_);
+rt::forward!(TypeInfoHelperF32 as Type: type_() -> CTypeInfoType = Self::type_);
+rt::forward!(TypeInfoHelperI32 as Type: type_() -> CTypeInfoType = Self::type_);
+rt::forward!(TypeInfoHelperIsize as Type: type_() -> CTypeInfoType = Self::type_);
+rt::forward!(TypeInfoHelperU32 as Type: type_() -> CTypeInfoType = Self::type_);
+rt::forward!(TypeInfoHelperUsize as Type: type_() -> CTypeInfoType = Self::type_);
+rt::forward!(TypeInfoHelperObject as Type: type_() -> CTypeInfoType = Self::type_);
+rt::forward!(TypeInfoHelperValue as Type: type_() -> CTypeInfoType = Self::type_);
+rt::forward!(TypeInfoHelperVoidPtr as Type: type_() -> CTypeInfoType = Self::type_);
+rt::forward!(TypeInfoHelperVoid as Type: type_() -> CTypeInfoType = Self::type_);
 
 impl TypeInfoHelperBool {
     #[inline]
@@ -1789,10 +1667,7 @@ impl TypeInfoHelperFastApiCallbackOptions {
     pub unsafe fn type_() -> CTypeInfoType { CTypeInfo::CALLBACK_OPTIONS_TYPE }
 }
 
-impl Type for TypeInfoHelperFastApiCallbackOptions {
-    #[inline(always)]
-    unsafe fn type_() -> CTypeInfoType { TypeInfoHelperFastApiCallbackOptions::type_() }
-}
+rt::forward!(TypeInfoHelperFastApiCallbackOptions as Type: type_() -> CTypeInfoType = Self::type_);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1805,10 +1680,7 @@ impl TypeInfoHelperFastOneByteString {
     pub unsafe fn type_() -> CTypeInfoType { c_type_info_type::SEQ_ONE_BYTE_STRING }
 }
 
-impl Type for TypeInfoHelperFastOneByteString {
-    #[inline(always)]
-    unsafe fn type_() -> CTypeInfoType { TypeInfoHelperFastOneByteString::type_() }
-}
+rt::forward!(TypeInfoHelperFastOneByteString as Type: type_() -> CTypeInfoType = Self::type_);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1842,14 +1714,14 @@ impl<T: Copy, const FLAGS1: u8> CTypeInfoBuilderNone<T, FLAGS1> {
     where
         U: Type,
     {
-        let flags = CTypeInfoFlags::flags(FLAGS1);
+        let flags = CTypeInfoFlags::from_raw(FLAGS1);
         // Return the same type with the merged flags.
         CTypeInfo::new(<U as Type>::type_(), flags)
     }
 }
 
-pub trait Build_3<T>: Sized {
-    unsafe fn build() -> CTypeInfo;
+pub trait Type: Sized {
+    unsafe fn type_() -> CTypeInfoType;
 }
 
 impl<T: Copy, U: Copy> Build_3<U> for CTypeInfoBuilder<T>
@@ -1870,13 +1742,17 @@ where
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct CFunctionBuilderWithFunctionLocal<RetBuilder, ArgBuilders0, ArgBuilders1> {
+pub struct CFunctionBuilderWithFunctionFastApiCallbackOptionsCTypeInfoBuilder<RetBuilder, ArgBuilders0, ArgBuilders1> {
     pub fn_: *const rt::c_void,
     pub _of: std::marker::PhantomData<(RetBuilder, ArgBuilders0, ArgBuilders1)>,
 }
 
-pub type CFunctionBuilderWithFunctionObjectBoolBool =
-    CFunctionBuilderWithFunctionLocal<CTypeInfoBuilder<bool>, CTypeInfoBuilder<Local<Object>>, CTypeInfoBuilder<bool>>;
+pub type CFunctionBuilderWithFunctionFastApiCallbackOptionsBoolBool =
+    CFunctionBuilderWithFunctionFastApiCallbackOptionsCTypeInfoBuilder<
+        CTypeInfoBuilder<bool>,
+        CTypeInfoBuilder<Local<Object>>,
+        CTypeInfoBuilder<bool>,
+    >;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1888,7 +1764,7 @@ pub struct CFunctionBuilderWithFunction<RetBuilder, ArgBuilders0, ArgBuilders1> 
 pub type CFunctionBuilderWithFunctionBoolBool =
     CFunctionBuilderWithFunction<CTypeInfoBuilder<bool>, CTypeInfoBuilder<Local<Object>>, CTypeInfoBuilder<bool>>;
 
-pub type CFunctionBuilderWithFunctionFastOneByteStringBool = CFunctionBuilderWithFunction<
+pub type CFunctionBuilderWithFunctionBoolFastOneByteString = CFunctionBuilderWithFunction<
     CTypeInfoBuilder<bool>,
     CTypeInfoBuilder<Local<Object>>,
     CTypeInfoBuilder<*const FastOneByteString>,
@@ -1896,57 +1772,70 @@ pub type CFunctionBuilderWithFunctionFastOneByteStringBool = CFunctionBuilderWit
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct CFunctionBuilderWithFunctionObject<RetBuilder, ArgBuilders1, ArgBuilders2> {
+pub struct CFunctionBuilderWithFunctionCTypeInfoBuilder<RetBuilder, ArgBuilders1, ArgBuilders2> {
     pub fn_: *const rt::c_void,
     pub _of: std::marker::PhantomData<(RetBuilder, ArgBuilders1, ArgBuilders2)>,
 }
 
-pub type CFunctionBuilderWithFunctionBoolI32None = CFunctionBuilderWithFunctionObject<
+pub type CFunctionBuilderWithFunctionI32CTypeInfoBuilderNone = CFunctionBuilderWithFunctionCTypeInfoBuilder<
     CTypeInfoBuilder<bool>,
     CTypeInfoBuilder<f64>,
     CTypeInfoBuilderNone<i32, { CTypeInfoFlags::EnforceRangeBit as u8 }>,
 >;
 
-pub type CFunctionBuilderWithFunctionBoolI32FastApiCallbackOptions =
-    CFunctionBuilderWithFunctionObject<CTypeInfoBuilder<bool>, CTypeInfoBuilder<f64>, CTypeInfoBuilder<i32>>;
+pub type CFunctionBuilderWithFunctionI32CTypeInfoBuilderFastApiCallbackOptions =
+    CFunctionBuilderWithFunctionCTypeInfoBuilder<CTypeInfoBuilder<bool>, CTypeInfoBuilder<f64>, CTypeInfoBuilder<i32>>;
 
-pub type CFunctionBuilderWithFunctionBoolIsizeNone = CFunctionBuilderWithFunctionObject<
+pub type CFunctionBuilderWithFunctionIsizeCTypeInfoBuilderBoolNone = CFunctionBuilderWithFunctionCTypeInfoBuilder<
     CTypeInfoBuilder<bool>,
     CTypeInfoBuilder<f64>,
     CTypeInfoBuilderNone<isize, { CTypeInfoFlags::EnforceRangeBit as u8 }>,
 >;
 
-pub type CFunctionBuilderWithFunctionBoolIsizeFastApiCallbackOptions =
-    CFunctionBuilderWithFunctionObject<CTypeInfoBuilder<bool>, CTypeInfoBuilder<f64>, CTypeInfoBuilder<isize>>;
+pub type CFunctionBuilderWithFunctionIsizeCTypeInfoBuilderBoolFastApiCallbackOptions =
+    CFunctionBuilderWithFunctionCTypeInfoBuilder<
+        CTypeInfoBuilder<bool>,
+        CTypeInfoBuilder<f64>,
+        CTypeInfoBuilder<isize>,
+    >;
 
-pub type CFunctionBuilderWithFunctionBoolU32None = CFunctionBuilderWithFunctionObject<
+pub type CFunctionBuilderWithFunctionU32CTypeInfoBuilderNone = CFunctionBuilderWithFunctionCTypeInfoBuilder<
     CTypeInfoBuilder<bool>,
     CTypeInfoBuilder<f64>,
     CTypeInfoBuilderNone<u32, { CTypeInfoFlags::EnforceRangeBit as u8 }>,
 >;
 
-pub type CFunctionBuilderWithFunctionBoolU32FastApiCallbackOptions =
-    CFunctionBuilderWithFunctionObject<CTypeInfoBuilder<bool>, CTypeInfoBuilder<f64>, CTypeInfoBuilder<u32>>;
+pub type CFunctionBuilderWithFunctionU32CTypeInfoBuilderFastApiCallbackOptionsBool =
+    CFunctionBuilderWithFunctionCTypeInfoBuilder<CTypeInfoBuilder<bool>, CTypeInfoBuilder<f64>, CTypeInfoBuilder<u32>>;
 
-pub type CFunctionBuilderWithFunctionBoolUsizeNone = CFunctionBuilderWithFunctionObject<
+pub type CFunctionBuilderWithFunctionUsizeCTypeInfoBuilderBoolNone = CFunctionBuilderWithFunctionCTypeInfoBuilder<
     CTypeInfoBuilder<bool>,
     CTypeInfoBuilder<f64>,
     CTypeInfoBuilderNone<usize, { CTypeInfoFlags::EnforceRangeBit as u8 }>,
 >;
 
-pub type CFunctionBuilderWithFunctionBoolUsizeFastApiCallbackOptions =
-    CFunctionBuilderWithFunctionObject<CTypeInfoBuilder<bool>, CTypeInfoBuilder<f64>, CTypeInfoBuilder<usize>>;
+pub type CFunctionBuilderWithFunctionUsizeCTypeInfoBuilderBoolFastApiCallbackOptions =
+    CFunctionBuilderWithFunctionCTypeInfoBuilder<
+        CTypeInfoBuilder<bool>,
+        CTypeInfoBuilder<f64>,
+        CTypeInfoBuilder<usize>,
+    >;
 
-pub type CFunctionBuilderWithFunctionObjectU32Bool =
-    CFunctionBuilderWithFunctionLocal<CTypeInfoBuilder<bool>, CTypeInfoBuilder<Local<Object>>, CTypeInfoBuilder<u32>>;
+pub type CFunctionBuilderWithFunctionFastApiCallbackOptionsU32Bool =
+    CFunctionBuilderWithFunctionFastApiCallbackOptionsCTypeInfoBuilder<
+        CTypeInfoBuilder<bool>,
+        CTypeInfoBuilder<Local<Object>>,
+        CTypeInfoBuilder<u32>,
+    >;
 
-pub type CFunctionBuilderWithFunctionObjectValueBool = CFunctionBuilderWithFunctionLocal<
-    CTypeInfoBuilder<bool>,
-    CTypeInfoBuilder<Local<Object>>,
-    CTypeInfoBuilder<Local<Value>>,
->;
+pub type CFunctionBuilderWithFunctionFastApiCallbackOptionsValueBool =
+    CFunctionBuilderWithFunctionFastApiCallbackOptionsCTypeInfoBuilder<
+        CTypeInfoBuilder<bool>,
+        CTypeInfoBuilder<Local<Object>>,
+        CTypeInfoBuilder<Local<Value>>,
+    >;
 
-pub type CFunctionBuilderWithFunctionBoolVoid = CFunctionBuilderWithFunctionObject<
+pub type CFunctionBuilderWithFunctionVoidCTypeInfoBuilder = CFunctionBuilderWithFunctionCTypeInfoBuilder<
     CTypeInfoBuilder<bool>,
     CTypeInfoBuilder<*mut rt::c_void>,
     CTypeInfoBuilder<*mut rt::c_void>,
@@ -1954,38 +1843,30 @@ pub type CFunctionBuilderWithFunctionBoolVoid = CFunctionBuilderWithFunctionObje
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct CFunctionBuilderWithFunctionCTypeInfoBuilder_2<ArgBuilders3> {
+pub struct CFunctionBuilderWithFunctionF64CTypeInfoBuilder<ArgBuilders3> {
     pub fn_: *const rt::c_void,
     pub _of: std::marker::PhantomData<ArgBuilders3>,
 }
 
-pub type CFunctionBuilderWithFunctionI32 =
-    CFunctionBuilderWithFunctionCTypeInfoBuilder_2<CTypeInfoBuilderNone<i32, { CTypeInfoFlags::ClampBit as u8 }>>;
-
-pub type CFunctionBuilderWithFunctionIsize =
-    CFunctionBuilderWithFunctionCTypeInfoBuilder_2<CTypeInfoBuilderNone<isize, { CTypeInfoFlags::ClampBit as u8 }>>;
-
-pub type CFunctionBuilderWithFunctionU32 =
-    CFunctionBuilderWithFunctionCTypeInfoBuilder_2<CTypeInfoBuilderNone<u32, { CTypeInfoFlags::ClampBit as u8 }>>;
-
-pub type CFunctionBuilderWithFunctionUsize =
-    CFunctionBuilderWithFunctionCTypeInfoBuilder_2<CTypeInfoBuilderNone<usize, { CTypeInfoFlags::ClampBit as u8 }>>;
-
-pub type CFunctionBuilderWithFunctionFastOneByteStringF64 = CFunctionBuilderWithFunction<
+pub type CFunctionBuilderWithFunctionF64FastOneByteString = CFunctionBuilderWithFunction<
     CTypeInfoBuilder<f64>,
     CTypeInfoBuilder<Local<Object>>,
     CTypeInfoBuilder<*const FastOneByteString>,
 >;
 
-pub type CFunctionBuilderWithFunctionObjectF64F64 =
-    CFunctionBuilderWithFunctionLocal<CTypeInfoBuilder<f64>, CTypeInfoBuilder<Local<Object>>, CTypeInfoBuilder<f64>>;
+pub type CFunctionBuilderWithFunctionFastApiCallbackOptionsF64F64 =
+    CFunctionBuilderWithFunctionFastApiCallbackOptionsCTypeInfoBuilder<
+        CTypeInfoBuilder<f64>,
+        CTypeInfoBuilder<Local<Object>>,
+        CTypeInfoBuilder<f64>,
+    >;
 
 pub type CFunctionBuilderWithFunctionF64F64 =
     CFunctionBuilderWithFunction<CTypeInfoBuilder<f64>, CTypeInfoBuilder<Local<Object>>, CTypeInfoBuilder<f64>>;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct CFunctionBuilderWithFunctionCTypeInfoBuilderFastApiCallbackOptions<
+pub struct CFunctionBuilderWithFunctionCTypeInfoBuilderObject<
     RetBuilder,
     ArgBuilders2,
     ArgBuilders3,
@@ -1998,32 +1879,7 @@ pub struct CFunctionBuilderWithFunctionCTypeInfoBuilderFastApiCallbackOptions<
         std::marker::PhantomData<(RetBuilder, ArgBuilders2, ArgBuilders3, ArgBuilders4, ArgBuilders5, ArgBuilders6)>,
 }
 
-pub type CFunctionBuilderWithFunctionF32CTypeInfoBuilderFastApiCallbackOptions =
-    CFunctionBuilderWithFunctionCTypeInfoBuilderFastApiCallbackOptions<
-        CTypeInfoBuilder<f64>,
-        CTypeInfoBuilder<u32>,
-        CTypeInfoBuilder<isize>,
-        CTypeInfoBuilder<usize>,
-        CTypeInfoBuilder<f32>,
-        CTypeInfoBuilder<f64>,
-    >;
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CFunctionBuilderWithFunctionCTypeInfoBuilder<
-    RetBuilder,
-    ArgBuilders2,
-    ArgBuilders3,
-    ArgBuilders4,
-    ArgBuilders5,
-    ArgBuilders6,
-> {
-    pub fn_: *const rt::c_void,
-    pub _of:
-        std::marker::PhantomData<(RetBuilder, ArgBuilders2, ArgBuilders3, ArgBuilders4, ArgBuilders5, ArgBuilders6)>,
-}
-
-pub type CFunctionBuilderWithFunctionF32CTypeInfoBuilder = CFunctionBuilderWithFunctionCTypeInfoBuilder<
+pub type CFunctionBuilderWithFunctionU32CTypeInfoBuilderF64 = CFunctionBuilderWithFunctionCTypeInfoBuilderObject<
     CTypeInfoBuilder<f64>,
     CTypeInfoBuilder<u32>,
     CTypeInfoBuilder<isize>,
@@ -2032,37 +1888,67 @@ pub type CFunctionBuilderWithFunctionF32CTypeInfoBuilder = CFunctionBuilderWithF
     CTypeInfoBuilder<f64>,
 >;
 
-pub type CFunctionBuilderWithFunctionObjectObjectF64 = CFunctionBuilderWithFunctionLocal<
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct CFunctionBuilderWithFunctionCTypeInfoBuilderI32<
+    RetBuilder,
+    ArgBuilders2,
+    ArgBuilders3,
+    ArgBuilders4,
+    ArgBuilders5,
+    ArgBuilders6,
+> {
+    pub fn_: *const rt::c_void,
+    pub _of:
+        std::marker::PhantomData<(RetBuilder, ArgBuilders2, ArgBuilders3, ArgBuilders4, ArgBuilders5, ArgBuilders6)>,
+}
+
+pub type CFunctionBuilderWithFunctionU32CTypeInfoBuilderObject = CFunctionBuilderWithFunctionCTypeInfoBuilderI32<
     CTypeInfoBuilder<f64>,
-    CTypeInfoBuilder<Local<Object>>,
-    CTypeInfoBuilder<Local<Object>>,
+    CTypeInfoBuilder<u32>,
+    CTypeInfoBuilder<isize>,
+    CTypeInfoBuilder<usize>,
+    CTypeInfoBuilder<f32>,
+    CTypeInfoBuilder<f64>,
 >;
 
-pub type CFunctionBuilderWithFunctionObjectValueF64 = CFunctionBuilderWithFunctionLocal<
-    CTypeInfoBuilder<f64>,
-    CTypeInfoBuilder<Local<Object>>,
-    CTypeInfoBuilder<Local<Value>>,
->;
+pub type CFunctionBuilderWithFunctionFastApiCallbackOptionsObjectF64 =
+    CFunctionBuilderWithFunctionFastApiCallbackOptionsCTypeInfoBuilder<
+        CTypeInfoBuilder<f64>,
+        CTypeInfoBuilder<Local<Object>>,
+        CTypeInfoBuilder<Local<Object>>,
+    >;
 
-pub type CFunctionBuilderWithFunctionFastOneByteStringF32 = CFunctionBuilderWithFunction<
+pub type CFunctionBuilderWithFunctionFastApiCallbackOptionsValueF64 =
+    CFunctionBuilderWithFunctionFastApiCallbackOptionsCTypeInfoBuilder<
+        CTypeInfoBuilder<f64>,
+        CTypeInfoBuilder<Local<Object>>,
+        CTypeInfoBuilder<Local<Value>>,
+    >;
+
+pub type CFunctionBuilderWithFunctionF32FastOneByteString = CFunctionBuilderWithFunction<
     CTypeInfoBuilder<f32>,
     CTypeInfoBuilder<Local<Object>>,
     CTypeInfoBuilder<*const FastOneByteString>,
 >;
 
-pub type CFunctionBuilderWithFunctionObjectF32F32 =
-    CFunctionBuilderWithFunctionLocal<CTypeInfoBuilder<f32>, CTypeInfoBuilder<Local<Object>>, CTypeInfoBuilder<f32>>;
+pub type CFunctionBuilderWithFunctionFastApiCallbackOptionsF32F32 =
+    CFunctionBuilderWithFunctionFastApiCallbackOptionsCTypeInfoBuilder<
+        CTypeInfoBuilder<f32>,
+        CTypeInfoBuilder<Local<Object>>,
+        CTypeInfoBuilder<f32>,
+    >;
 
 pub type CFunctionBuilderWithFunctionF32F32 =
     CFunctionBuilderWithFunction<CTypeInfoBuilder<f32>, CTypeInfoBuilder<Local<Object>>, CTypeInfoBuilder<f32>>;
 
-pub type CFunctionBuilderWithFunctionFastOneByteStringI32 = CFunctionBuilderWithFunction<
+pub type CFunctionBuilderWithFunctionI32FastOneByteString = CFunctionBuilderWithFunction<
     CTypeInfoBuilder<i32>,
     CTypeInfoBuilder<Local<Object>>,
     CTypeInfoBuilder<*const FastOneByteString>,
 >;
 
-pub type CFunctionBuilderWithFunctionU32CTypeInfoBuilderNone = CFunctionBuilderWithFunctionCTypeInfoBuilder<
+pub type CFunctionBuilderWithFunctionI32CTypeInfoBuilderObjectNone = CFunctionBuilderWithFunctionCTypeInfoBuilderI32<
     CTypeInfoBuilder<i32>,
     CTypeInfoBuilder<i32>,
     CTypeInfoBuilderNone<i32, { CTypeInfoFlags::EnforceRangeBit as u8 }>,
@@ -2071,8 +1957,8 @@ pub type CFunctionBuilderWithFunctionU32CTypeInfoBuilderNone = CFunctionBuilderW
     CTypeInfoBuilder<*mut FastApiCallbackOptions>,
 >;
 
-pub type CFunctionBuilderWithFunctionU32CTypeInfoBuilderFastApiCallbackOptionsFastApiCallbackOptions =
-    CFunctionBuilderWithFunctionCTypeInfoBuilder<
+pub type CFunctionBuilderWithFunctionI32CTypeInfoBuilderObjectFastApiCallbackOptions =
+    CFunctionBuilderWithFunctionCTypeInfoBuilderI32<
         CTypeInfoBuilder<i32>,
         CTypeInfoBuilder<i32>,
         CTypeInfoBuilderNone<i32, { CTypeInfoFlags::EnforceRangeBit as u8 }>,
@@ -2081,17 +1967,16 @@ pub type CFunctionBuilderWithFunctionU32CTypeInfoBuilderFastApiCallbackOptionsFa
         CTypeInfoBuilder<*mut FastApiCallbackOptions>,
     >;
 
-pub type CFunctionBuilderWithFunctionU32CTypeInfoBuilderFastApiCallbackOptionsU32 =
-    CFunctionBuilderWithFunctionCTypeInfoBuilderFastApiCallbackOptions<
-        CTypeInfoBuilder<i32>,
-        CTypeInfoBuilder<i32>,
-        CTypeInfoBuilder<i32>,
-        CTypeInfoBuilder<u32>,
-        CTypeInfoBuilder<u32>,
-        CTypeInfoBuilder<u32>,
-    >;
+pub type CFunctionBuilderWithFunctionI32CTypeInfoBuilderI32 = CFunctionBuilderWithFunctionCTypeInfoBuilderObject<
+    CTypeInfoBuilder<i32>,
+    CTypeInfoBuilder<i32>,
+    CTypeInfoBuilder<i32>,
+    CTypeInfoBuilder<u32>,
+    CTypeInfoBuilder<u32>,
+    CTypeInfoBuilder<u32>,
+>;
 
-pub type CFunctionBuilderWithFunctionU32CTypeInfoBuilder = CFunctionBuilderWithFunctionCTypeInfoBuilder<
+pub type CFunctionBuilderWithFunctionI32CTypeInfoBuilderObject = CFunctionBuilderWithFunctionCTypeInfoBuilderI32<
     CTypeInfoBuilder<i32>,
     CTypeInfoBuilder<i32>,
     CTypeInfoBuilder<i32>,
@@ -2100,176 +1985,229 @@ pub type CFunctionBuilderWithFunctionU32CTypeInfoBuilder = CFunctionBuilderWithF
     CTypeInfoBuilder<*mut FastApiCallbackOptions>,
 >;
 
-pub type CFunctionBuilderWithFunctionI32FastApiCallbackOptions =
-    CFunctionBuilderWithFunctionObject<CTypeInfoBuilder<i32>, CTypeInfoBuilder<i32>, CTypeInfoBuilder<u32>>;
+pub type CFunctionBuilderWithFunctionU32CTypeInfoBuilderFastApiCallbackOptionsI32 =
+    CFunctionBuilderWithFunctionCTypeInfoBuilder<CTypeInfoBuilder<i32>, CTypeInfoBuilder<i32>, CTypeInfoBuilder<u32>>;
 
-pub type CFunctionBuilderWithFunctionObjectI32I32 =
-    CFunctionBuilderWithFunctionLocal<CTypeInfoBuilder<i32>, CTypeInfoBuilder<Local<Object>>, CTypeInfoBuilder<i32>>;
+pub type CFunctionBuilderWithFunctionFastApiCallbackOptionsI32I32 =
+    CFunctionBuilderWithFunctionFastApiCallbackOptionsCTypeInfoBuilder<
+        CTypeInfoBuilder<i32>,
+        CTypeInfoBuilder<Local<Object>>,
+        CTypeInfoBuilder<i32>,
+    >;
 
 pub type CFunctionBuilderWithFunctionI32I32 =
     CFunctionBuilderWithFunction<CTypeInfoBuilder<i32>, CTypeInfoBuilder<Local<Object>>, CTypeInfoBuilder<i32>>;
 
-pub type CFunctionBuilderWithFunctionFastApiCallbackOptionsRefI32 = CFunctionBuilderWithFunction<
+pub type CFunctionBuilderWithFunctionI32FastApiCallbackOptions = CFunctionBuilderWithFunction<
     CTypeInfoBuilder<i32>,
     CTypeInfoBuilder<Local<Object>>,
     CTypeInfoBuilder<*mut FastApiCallbackOptions>,
 >;
 
-pub type CFunctionBuilderWithFunctionFastOneByteStringIsize = CFunctionBuilderWithFunction<
+pub type CFunctionBuilderWithFunctionIsize = CFunctionBuilderWithFunction<
     CTypeInfoBuilder<isize>,
     CTypeInfoBuilder<Local<Object>>,
     CTypeInfoBuilder<*const FastOneByteString>,
 >;
 
-pub type CFunctionBuilderWithFunctionIsizeIsize =
-    CFunctionBuilderWithFunctionObject<CTypeInfoBuilder<isize>, CTypeInfoBuilder<isize>, CTypeInfoBuilder<isize>>;
+pub type CFunctionBuilderWithFunctionIsizeCTypeInfoBuilderIsize = CFunctionBuilderWithFunctionCTypeInfoBuilder<
+    CTypeInfoBuilder<isize>,
+    CTypeInfoBuilder<isize>,
+    CTypeInfoBuilder<isize>,
+>;
 
-pub type CFunctionBuilderWithFunctionFastOneByteStringU32 = CFunctionBuilderWithFunction<
+pub type CFunctionBuilderWithFunctionU32FastOneByteString = CFunctionBuilderWithFunction<
     CTypeInfoBuilder<u32>,
     CTypeInfoBuilder<Local<Object>>,
     CTypeInfoBuilder<*const FastOneByteString>,
 >;
 
-pub type CFunctionBuilderWithFunctionObjectU32U32 =
-    CFunctionBuilderWithFunctionLocal<CTypeInfoBuilder<u32>, CTypeInfoBuilder<Local<Object>>, CTypeInfoBuilder<u32>>;
+pub type CFunctionBuilderWithFunctionFastApiCallbackOptionsU32U32 =
+    CFunctionBuilderWithFunctionFastApiCallbackOptionsCTypeInfoBuilder<
+        CTypeInfoBuilder<u32>,
+        CTypeInfoBuilder<Local<Object>>,
+        CTypeInfoBuilder<u32>,
+    >;
 
 pub type CFunctionBuilderWithFunctionU32U32 =
     CFunctionBuilderWithFunction<CTypeInfoBuilder<u32>, CTypeInfoBuilder<Local<Object>>, CTypeInfoBuilder<u32>>;
 
-pub type CFunctionBuilderWithFunctionValueFastOneByteString = CFunctionBuilderWithFunctionLocal<
-    CTypeInfoBuilder<u32>,
-    CTypeInfoBuilder<Local<Value>>,
-    CTypeInfoBuilder<*const FastOneByteString>,
->;
+pub type CFunctionBuilderWithFunctionFastApiCallbackOptionsFastOneByteString =
+    CFunctionBuilderWithFunctionFastApiCallbackOptionsCTypeInfoBuilder<
+        CTypeInfoBuilder<u32>,
+        CTypeInfoBuilder<Local<Value>>,
+        CTypeInfoBuilder<*const FastOneByteString>,
+    >;
 
-pub type CFunctionBuilderWithFunctionValueValue = CFunctionBuilderWithFunctionLocal<
-    CTypeInfoBuilder<u32>,
-    CTypeInfoBuilder<Local<Value>>,
-    CTypeInfoBuilder<Local<Value>>,
->;
+pub type CFunctionBuilderWithFunctionFastApiCallbackOptionsValueU32 =
+    CFunctionBuilderWithFunctionFastApiCallbackOptionsCTypeInfoBuilder<
+        CTypeInfoBuilder<u32>,
+        CTypeInfoBuilder<Local<Value>>,
+        CTypeInfoBuilder<Local<Value>>,
+    >;
 
-pub type CFunctionBuilderWithFunctionFastOneByteStringUsize = CFunctionBuilderWithFunction<
+pub type CFunctionBuilderWithFunctionUsize = CFunctionBuilderWithFunction<
     CTypeInfoBuilder<usize>,
     CTypeInfoBuilder<Local<Object>>,
     CTypeInfoBuilder<*const FastOneByteString>,
 >;
 
-pub type CFunctionBuilderWithFunctionUsizeUsize =
-    CFunctionBuilderWithFunctionObject<CTypeInfoBuilder<usize>, CTypeInfoBuilder<usize>, CTypeInfoBuilder<usize>>;
+pub type CFunctionBuilderWithFunctionUsizeCTypeInfoBuilderUsize = CFunctionBuilderWithFunctionCTypeInfoBuilder<
+    CTypeInfoBuilder<usize>,
+    CTypeInfoBuilder<usize>,
+    CTypeInfoBuilder<usize>,
+>;
 
-pub type CFunctionBuilderWithFunctionFastOneByteStringVoidPtrCTypeInfoBuilder = CFunctionBuilderWithFunction<
+pub type CFunctionBuilderWithFunctionVoidPtrFastOneByteString = CFunctionBuilderWithFunction<
     CTypeInfoBuilder<*mut rt::c_void>,
     CTypeInfoBuilder<Local<Object>>,
     CTypeInfoBuilder<*const FastOneByteString>,
 >;
 
-pub type CFunctionBuilderWithFunctionFastApiCallbackOptionsRefVoidPtrCTypeInfoBuilder = CFunctionBuilderWithFunction<
+pub type CFunctionBuilderWithFunctionVoidPtrFastApiCallbackOptions = CFunctionBuilderWithFunction<
     CTypeInfoBuilder<*mut rt::c_void>,
     CTypeInfoBuilder<Local<Object>>,
     CTypeInfoBuilder<*mut FastApiCallbackOptions>,
 >;
 
-pub type CFunctionBuilderWithFunctionObjectVoid = CFunctionBuilderWithFunctionLocal<
-    CTypeInfoBuilder<*mut rt::c_void>,
-    CTypeInfoBuilder<Local<Object>>,
-    CTypeInfoBuilder<*mut rt::c_void>,
->;
+pub type CFunctionBuilderWithFunctionFastApiCallbackOptionsVoid =
+    CFunctionBuilderWithFunctionFastApiCallbackOptionsCTypeInfoBuilder<
+        CTypeInfoBuilder<*mut rt::c_void>,
+        CTypeInfoBuilder<Local<Object>>,
+        CTypeInfoBuilder<*mut rt::c_void>,
+    >;
 
-pub type CFunctionBuilderWithFunctionObjectBoolVoid =
-    CFunctionBuilderWithFunctionLocal<CTypeInfoBuilder<()>, CTypeInfoBuilder<Local<Object>>, CTypeInfoBuilder<bool>>;
+pub type CFunctionBuilderWithFunctionFastApiCallbackOptionsBoolVoid =
+    CFunctionBuilderWithFunctionFastApiCallbackOptionsCTypeInfoBuilder<
+        CTypeInfoBuilder<()>,
+        CTypeInfoBuilder<Local<Object>>,
+        CTypeInfoBuilder<bool>,
+    >;
 
-pub type CFunctionBuilderWithFunctionBoolVoid_2 =
+pub type CFunctionBuilderWithFunctionVoidBool =
     CFunctionBuilderWithFunction<CTypeInfoBuilder<()>, CTypeInfoBuilder<Local<Object>>, CTypeInfoBuilder<bool>>;
 
-pub type CFunctionBuilderWithFunctionVoid = CFunctionBuilderWithFunctionObject<
+pub type CFunctionBuilderWithFunctionObjectCTypeInfoBuilder = CFunctionBuilderWithFunctionCTypeInfoBuilder<
     CTypeInfoBuilder<()>,
     CTypeInfoBuilder<*const FastOneByteString>,
     CTypeInfoBuilder<Local<Object>>,
 >;
 
-pub type CFunctionBuilderWithFunctionFastOneByteStringVoidCTypeInfoBuilder = CFunctionBuilderWithFunction<
+pub type CFunctionBuilderWithFunctionVoidFastOneByteString = CFunctionBuilderWithFunction<
     CTypeInfoBuilder<()>,
     CTypeInfoBuilder<Local<Object>>,
     CTypeInfoBuilder<*const FastOneByteString>,
 >;
 
-pub type CFunctionBuilderWithFunctionObjectF64Void = CFunctionBuilderWithFunctionLocal<
-    CTypeInfoBuilder<()>,
-    CTypeInfoBuilder<Local<Object>>,
-    CTypeInfoBuilderNone<f64, { CTypeInfoFlags::IsRestrictedBit as u8 }>,
->;
+pub type CFunctionBuilderWithFunctionFastApiCallbackOptionsF64Void =
+    CFunctionBuilderWithFunctionFastApiCallbackOptionsCTypeInfoBuilder<
+        CTypeInfoBuilder<()>,
+        CTypeInfoBuilder<Local<Object>>,
+        CTypeInfoBuilderNone<f64, { CTypeInfoFlags::IsRestrictedBit as u8 }>,
+    >;
 
-pub type CFunctionBuilderWithFunctionObjectF64Void_2 =
-    CFunctionBuilderWithFunctionLocal<CTypeInfoBuilder<()>, CTypeInfoBuilder<Local<Object>>, CTypeInfoBuilder<f64>>;
+pub type CFunctionBuilderWithFunctionFastApiCallbackOptionsF64Void_2 =
+    CFunctionBuilderWithFunctionFastApiCallbackOptionsCTypeInfoBuilder<
+        CTypeInfoBuilder<()>,
+        CTypeInfoBuilder<Local<Object>>,
+        CTypeInfoBuilder<f64>,
+    >;
 
-pub type CFunctionBuilderWithFunctionF64Void =
+pub type CFunctionBuilderWithFunctionVoidF64 =
     CFunctionBuilderWithFunction<CTypeInfoBuilder<()>, CTypeInfoBuilder<Local<Object>>, CTypeInfoBuilder<f64>>;
 
-pub type CFunctionBuilderWithFunctionObjectF32Void = CFunctionBuilderWithFunctionLocal<
-    CTypeInfoBuilder<()>,
-    CTypeInfoBuilder<Local<Object>>,
-    CTypeInfoBuilderNone<f32, { CTypeInfoFlags::IsRestrictedBit as u8 }>,
->;
+pub type CFunctionBuilderWithFunctionFastApiCallbackOptionsF32Void =
+    CFunctionBuilderWithFunctionFastApiCallbackOptionsCTypeInfoBuilder<
+        CTypeInfoBuilder<()>,
+        CTypeInfoBuilder<Local<Object>>,
+        CTypeInfoBuilderNone<f32, { CTypeInfoFlags::IsRestrictedBit as u8 }>,
+    >;
 
-pub type CFunctionBuilderWithFunctionObjectF32Void_2 =
-    CFunctionBuilderWithFunctionLocal<CTypeInfoBuilder<()>, CTypeInfoBuilder<Local<Object>>, CTypeInfoBuilder<f32>>;
+pub type CFunctionBuilderWithFunctionFastApiCallbackOptionsF32Void_2 =
+    CFunctionBuilderWithFunctionFastApiCallbackOptionsCTypeInfoBuilder<
+        CTypeInfoBuilder<()>,
+        CTypeInfoBuilder<Local<Object>>,
+        CTypeInfoBuilder<f32>,
+    >;
 
-pub type CFunctionBuilderWithFunctionF32Void =
+pub type CFunctionBuilderWithFunctionVoidF32 =
     CFunctionBuilderWithFunction<CTypeInfoBuilder<()>, CTypeInfoBuilder<Local<Object>>, CTypeInfoBuilder<f32>>;
 
-pub type CFunctionBuilderWithFunctionObjectI32Void =
-    CFunctionBuilderWithFunctionLocal<CTypeInfoBuilder<()>, CTypeInfoBuilder<Local<Object>>, CTypeInfoBuilder<i32>>;
+pub type CFunctionBuilderWithFunctionFastApiCallbackOptionsI32Void =
+    CFunctionBuilderWithFunctionFastApiCallbackOptionsCTypeInfoBuilder<
+        CTypeInfoBuilder<()>,
+        CTypeInfoBuilder<Local<Object>>,
+        CTypeInfoBuilder<i32>,
+    >;
 
-pub type CFunctionBuilderWithFunctionI32Void =
+pub type CFunctionBuilderWithFunctionVoidI32 =
     CFunctionBuilderWithFunction<CTypeInfoBuilder<()>, CTypeInfoBuilder<Local<Object>>, CTypeInfoBuilder<i32>>;
 
-pub type CFunctionBuilderWithFunctionObjectIsize =
-    CFunctionBuilderWithFunctionLocal<CTypeInfoBuilder<()>, CTypeInfoBuilder<Local<Object>>, CTypeInfoBuilder<isize>>;
+pub type CFunctionBuilderWithFunctionFastApiCallbackOptionsIsize =
+    CFunctionBuilderWithFunctionFastApiCallbackOptionsCTypeInfoBuilder<
+        CTypeInfoBuilder<()>,
+        CTypeInfoBuilder<Local<Object>>,
+        CTypeInfoBuilder<isize>,
+    >;
 
-pub type CFunctionBuilderWithFunctionIsizeVoid =
+pub type CFunctionBuilderWithFunctionVoidIsize =
     CFunctionBuilderWithFunction<CTypeInfoBuilder<()>, CTypeInfoBuilder<Local<Object>>, CTypeInfoBuilder<isize>>;
 
-pub type CFunctionBuilderWithFunctionObjectU32Void =
-    CFunctionBuilderWithFunctionLocal<CTypeInfoBuilder<()>, CTypeInfoBuilder<Local<Object>>, CTypeInfoBuilder<u32>>;
+pub type CFunctionBuilderWithFunctionFastApiCallbackOptionsU32Void =
+    CFunctionBuilderWithFunctionFastApiCallbackOptionsCTypeInfoBuilder<
+        CTypeInfoBuilder<()>,
+        CTypeInfoBuilder<Local<Object>>,
+        CTypeInfoBuilder<u32>,
+    >;
 
-pub type CFunctionBuilderWithFunctionU32Void =
+pub type CFunctionBuilderWithFunctionVoidU32 =
     CFunctionBuilderWithFunction<CTypeInfoBuilder<()>, CTypeInfoBuilder<Local<Object>>, CTypeInfoBuilder<u32>>;
 
-pub type CFunctionBuilderWithFunctionObjectUsize =
-    CFunctionBuilderWithFunctionLocal<CTypeInfoBuilder<()>, CTypeInfoBuilder<Local<Object>>, CTypeInfoBuilder<usize>>;
+pub type CFunctionBuilderWithFunctionFastApiCallbackOptionsUsize =
+    CFunctionBuilderWithFunctionFastApiCallbackOptionsCTypeInfoBuilder<
+        CTypeInfoBuilder<()>,
+        CTypeInfoBuilder<Local<Object>>,
+        CTypeInfoBuilder<usize>,
+    >;
 
-pub type CFunctionBuilderWithFunctionUsizeVoid =
+pub type CFunctionBuilderWithFunctionVoidUsize =
     CFunctionBuilderWithFunction<CTypeInfoBuilder<()>, CTypeInfoBuilder<Local<Object>>, CTypeInfoBuilder<usize>>;
 
-pub type CFunctionBuilderWithFunctionFastApiCallbackOptionsRefVoidCTypeInfoBuilderObject = CFunctionBuilderWithFunction<
+pub type CFunctionBuilderWithFunctionVoidFastApiCallbackOptionsObject = CFunctionBuilderWithFunction<
     CTypeInfoBuilder<()>,
     CTypeInfoBuilder<Local<Object>>,
     CTypeInfoBuilder<*mut FastApiCallbackOptions>,
 >;
 
-pub type CFunctionBuilderWithFunctionObjectObjectVoid = CFunctionBuilderWithFunctionLocal<
-    CTypeInfoBuilder<()>,
-    CTypeInfoBuilder<Local<Object>>,
-    CTypeInfoBuilder<Local<Object>>,
->;
+pub type CFunctionBuilderWithFunctionFastApiCallbackOptionsObjectVoid =
+    CFunctionBuilderWithFunctionFastApiCallbackOptionsCTypeInfoBuilder<
+        CTypeInfoBuilder<()>,
+        CTypeInfoBuilder<Local<Object>>,
+        CTypeInfoBuilder<Local<Object>>,
+    >;
 
-pub type CFunctionBuilderWithFunctionObjectValueVoid = CFunctionBuilderWithFunctionLocal<
-    CTypeInfoBuilder<()>,
-    CTypeInfoBuilder<Local<Object>>,
-    CTypeInfoBuilder<Local<Value>>,
->;
+pub type CFunctionBuilderWithFunctionFastApiCallbackOptionsValueVoid =
+    CFunctionBuilderWithFunctionFastApiCallbackOptionsCTypeInfoBuilder<
+        CTypeInfoBuilder<()>,
+        CTypeInfoBuilder<Local<Object>>,
+        CTypeInfoBuilder<Local<Value>>,
+    >;
 
-pub type CFunctionBuilderWithFunctionValueObject =
+pub type CFunctionBuilderWithFunctionVoidValue =
     CFunctionBuilderWithFunction<CTypeInfoBuilder<()>, CTypeInfoBuilder<Local<Object>>, CTypeInfoBuilder<Local<Value>>>;
 
-pub type CFunctionBuilderWithFunctionFastApiCallbackOptionsRefVoidCTypeInfoBuilderValue = CFunctionBuilderWithFunction<
+pub type CFunctionBuilderWithFunctionVoidFastApiCallbackOptionsValue = CFunctionBuilderWithFunction<
     CTypeInfoBuilder<()>,
     CTypeInfoBuilder<Local<Value>>,
     CTypeInfoBuilder<*mut FastApiCallbackOptions>,
 >;
 
 impl<T: Copy, U: Copy, ArgBuilders1: Copy>
-    CFunctionBuilderWithFunctionLocal<CTypeInfoBuilder<T>, CTypeInfoBuilder<Local<U>>, ArgBuilders1>
+    CFunctionBuilderWithFunctionFastApiCallbackOptionsCTypeInfoBuilder<
+        CTypeInfoBuilder<T>,
+        CTypeInfoBuilder<Local<U>>,
+        ArgBuilders1,
+    >
 {
     #[inline]
     pub unsafe fn new(fn_: *const rt::c_void) -> Self { Self { fn_, _of: std::marker::PhantomData } }
@@ -2283,19 +2221,19 @@ impl<T: Copy, U: Copy, V: Copy>
 }
 
 impl<T: Copy, U: Copy, ArgBuilders2: Copy>
-    CFunctionBuilderWithFunctionObject<CTypeInfoBuilder<T>, CTypeInfoBuilder<U>, ArgBuilders2>
+    CFunctionBuilderWithFunctionCTypeInfoBuilder<CTypeInfoBuilder<T>, CTypeInfoBuilder<U>, ArgBuilders2>
 {
     #[inline]
     pub unsafe fn new(fn_: *const rt::c_void) -> Self { Self { fn_, _of: std::marker::PhantomData } }
 }
 
-impl<ArgBuilders3: Copy> CFunctionBuilderWithFunctionCTypeInfoBuilder_2<ArgBuilders3> {
+impl<ArgBuilders3: Copy> CFunctionBuilderWithFunctionF64CTypeInfoBuilder<ArgBuilders3> {
     #[inline]
     pub unsafe fn new(fn_: *const rt::c_void) -> Self { Self { fn_, _of: std::marker::PhantomData } }
 }
 
 impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy>
-    CFunctionBuilderWithFunctionCTypeInfoBuilderFastApiCallbackOptions<
+    CFunctionBuilderWithFunctionCTypeInfoBuilderObject<
         CTypeInfoBuilder<T>,
         CTypeInfoBuilder<U>,
         CTypeInfoBuilder<V>,
@@ -2309,7 +2247,7 @@ impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy>
 }
 
 impl<T: Copy, U: Copy, ArgBuilders3: Copy, V: Copy, ArgBuilders5: Copy, W: Copy>
-    CFunctionBuilderWithFunctionCTypeInfoBuilder<
+    CFunctionBuilderWithFunctionCTypeInfoBuilderI32<
         CTypeInfoBuilder<T>,
         CTypeInfoBuilder<U>,
         ArgBuilders3,
@@ -2322,18 +2260,20 @@ impl<T: Copy, U: Copy, ArgBuilders3: Copy, V: Copy, ArgBuilders5: Copy, W: Copy>
     pub unsafe fn new(fn_: *const rt::c_void) -> Self { Self { fn_, _of: std::marker::PhantomData } }
 }
 
-impl<T: Copy> CFunctionBuilderWithFunctionObject<CTypeInfoBuilder<bool>, CTypeInfoBuilder<f64>, CTypeInfoBuilder<T>> {
+impl<T: Copy>
+    CFunctionBuilderWithFunctionCTypeInfoBuilder<CTypeInfoBuilder<bool>, CTypeInfoBuilder<f64>, CTypeInfoBuilder<T>>
+{
     #[inline]
     pub unsafe fn arg(
         this: *mut Self,
-    ) -> CFunctionBuilderWithFunctionObject<
+    ) -> CFunctionBuilderWithFunctionCTypeInfoBuilder<
         CTypeInfoBuilder<bool>,
         CTypeInfoBuilder<f64>,
         CTypeInfoBuilderNone<T, { CTypeInfoFlags::EnforceRangeBit as u8 }>,
     > {
         // Return a copy of the builder with the Nth arg builder merged with
         // template parameter pack Flags.
-        Self::arg_impl(this, rt::zeroed!(IntegerSequence0_2<usize>))
+        Self::arg_impl(this, rt::zeroed!(integer_sequence_4<usize>))
     }
 
     /// Return a copy of the CFunctionBuilder, but merges the Flags on
@@ -2342,13 +2282,13 @@ impl<T: Copy> CFunctionBuilderWithFunctionObject<CTypeInfoBuilder<bool>, CTypeIn
     #[inline]
     pub unsafe fn arg_impl(
         this: *mut Self,
-        p1: IntegerSequence0_2<usize>,
-    ) -> CFunctionBuilderWithFunctionObject<
+        p1: integer_sequence_4<usize>,
+    ) -> CFunctionBuilderWithFunctionCTypeInfoBuilder<
         CTypeInfoBuilder<bool>,
         CTypeInfoBuilder<f64>,
         CTypeInfoBuilderNone<T, { CTypeInfoFlags::EnforceRangeBit as u8 }>,
     > {
-        CFunctionBuilderWithFunctionObject::<
+        CFunctionBuilderWithFunctionCTypeInfoBuilder::<
             CTypeInfoBuilder<bool>,
             CTypeInfoBuilder<f64>,
             CTypeInfoBuilderNone<T, { CTypeInfoFlags::EnforceRangeBit as u8 }>,
@@ -2356,29 +2296,29 @@ impl<T: Copy> CFunctionBuilderWithFunctionObject<CTypeInfoBuilder<bool>, CTypeIn
     }
 }
 
-impl<T: Copy> CFunctionBuilderWithFunctionCTypeInfoBuilder_2<CTypeInfoBuilder<T>> {
+impl<T: Copy> CFunctionBuilderWithFunctionF64CTypeInfoBuilder<CTypeInfoBuilder<T>> {
     #[inline]
     pub unsafe fn arg(
         this: *mut Self,
-    ) -> CFunctionBuilderWithFunctionCTypeInfoBuilder_2<CTypeInfoBuilderNone<T, { CTypeInfoFlags::ClampBit as u8 }>>
+    ) -> CFunctionBuilderWithFunctionF64CTypeInfoBuilder<CTypeInfoBuilderNone<T, { CTypeInfoFlags::ClampBit as u8 }>>
     {
         // Return a copy of the builder with the Nth arg builder merged with
         // template parameter pack Flags.
-        Self::arg_impl(this, rt::zeroed!(integer_sequence_3<usize>))
+        Self::arg_impl(this, rt::zeroed!(integer_sequence_5<usize>))
     }
 
     #[inline]
     pub unsafe fn arg_impl(
         this: *mut Self,
-        p1: integer_sequence_3<usize>,
-    ) -> CFunctionBuilderWithFunctionCTypeInfoBuilder_2<CTypeInfoBuilderNone<T, { CTypeInfoFlags::ClampBit as u8 }>>
+        p1: integer_sequence_5<usize>,
+    ) -> CFunctionBuilderWithFunctionF64CTypeInfoBuilder<CTypeInfoBuilderNone<T, { CTypeInfoFlags::ClampBit as u8 }>>
     {
-        CFunctionBuilderWithFunctionCTypeInfoBuilder_2::<CTypeInfoBuilderNone<T, { CTypeInfoFlags::ClampBit as u8 }>>::new((*this).fn_)
+        CFunctionBuilderWithFunctionF64CTypeInfoBuilder::<CTypeInfoBuilderNone<T, { CTypeInfoFlags::ClampBit as u8 }>>::new((*this).fn_)
     }
 }
 
 impl<ArgBuilders3: Copy>
-    CFunctionBuilderWithFunctionCTypeInfoBuilder<
+    CFunctionBuilderWithFunctionCTypeInfoBuilderI32<
         CTypeInfoBuilder<i32>,
         CTypeInfoBuilder<i32>,
         ArgBuilders3,
@@ -2390,7 +2330,7 @@ impl<ArgBuilders3: Copy>
     #[inline]
     pub unsafe fn arg<T: Copy>(
         this: *mut Self,
-    ) -> CFunctionBuilderWithFunctionCTypeInfoBuilder<
+    ) -> CFunctionBuilderWithFunctionCTypeInfoBuilderI32<
         CTypeInfoBuilder<i32>,
         CTypeInfoBuilder<i32>,
         CTypeInfoBuilderNone<i32, { CTypeInfoFlags::EnforceRangeBit as u8 }>,
@@ -2400,14 +2340,14 @@ impl<ArgBuilders3: Copy>
     > {
         // Return a copy of the builder with the Nth arg builder merged with
         // template parameter pack Flags.
-        Self::arg_impl::<T>(this, rt::zeroed!(IntegerSequence0_2_2<usize>))
+        Self::arg_impl::<T>(this, rt::zeroed!(integer_sequence_7<usize>))
     }
 
     #[inline]
     pub unsafe fn arg_impl<T: Copy>(
         this: *mut Self,
-        p1: IntegerSequence0_2_2<usize>,
-    ) -> CFunctionBuilderWithFunctionCTypeInfoBuilder<
+        p1: integer_sequence_7<usize>,
+    ) -> CFunctionBuilderWithFunctionCTypeInfoBuilderI32<
         CTypeInfoBuilder<i32>,
         CTypeInfoBuilder<i32>,
         CTypeInfoBuilderNone<i32, { CTypeInfoFlags::EnforceRangeBit as u8 }>,
@@ -2415,7 +2355,7 @@ impl<ArgBuilders3: Copy>
         T,
         CTypeInfoBuilder<*mut FastApiCallbackOptions>,
     > {
-        CFunctionBuilderWithFunctionCTypeInfoBuilder::<
+        CFunctionBuilderWithFunctionCTypeInfoBuilderI32::<
             CTypeInfoBuilder<i32>,
             CTypeInfoBuilder<i32>,
             CTypeInfoBuilderNone<i32, { CTypeInfoFlags::EnforceRangeBit as u8 }>,
@@ -2427,31 +2367,35 @@ impl<ArgBuilders3: Copy>
 }
 
 impl<T: Copy>
-    CFunctionBuilderWithFunctionLocal<CTypeInfoBuilder<()>, CTypeInfoBuilder<Local<Object>>, CTypeInfoBuilder<T>>
+    CFunctionBuilderWithFunctionFastApiCallbackOptionsCTypeInfoBuilder<
+        CTypeInfoBuilder<()>,
+        CTypeInfoBuilder<Local<Object>>,
+        CTypeInfoBuilder<T>,
+    >
 {
     #[inline]
     pub unsafe fn arg(
         this: *mut Self,
-    ) -> CFunctionBuilderWithFunctionLocal<
+    ) -> CFunctionBuilderWithFunctionFastApiCallbackOptionsCTypeInfoBuilder<
         CTypeInfoBuilder<()>,
         CTypeInfoBuilder<Local<Object>>,
         CTypeInfoBuilderNone<T, { CTypeInfoFlags::IsRestrictedBit as u8 }>,
     > {
         // Return a copy of the builder with the Nth arg builder merged with
         // template parameter pack Flags.
-        Self::arg_impl(this, rt::zeroed!(integer_sequence_2<usize>))
+        Self::arg_impl(this, rt::zeroed!(integer_sequence<usize>))
     }
 
     #[inline]
     pub unsafe fn arg_impl(
         this: *mut Self,
-        p1: integer_sequence_2<usize>,
-    ) -> CFunctionBuilderWithFunctionLocal<
+        p1: integer_sequence<usize>,
+    ) -> CFunctionBuilderWithFunctionFastApiCallbackOptionsCTypeInfoBuilder<
         CTypeInfoBuilder<()>,
         CTypeInfoBuilder<Local<Object>>,
         CTypeInfoBuilderNone<T, { CTypeInfoFlags::IsRestrictedBit as u8 }>,
     > {
-        CFunctionBuilderWithFunctionLocal::<
+        CFunctionBuilderWithFunctionFastApiCallbackOptionsCTypeInfoBuilder::<
             CTypeInfoBuilder<()>,
             CTypeInfoBuilder<Local<Object>>,
             CTypeInfoBuilderNone<T, { CTypeInfoFlags::IsRestrictedBit as u8 }>,
@@ -2459,13 +2403,15 @@ impl<T: Copy>
     }
 }
 
-impl CFunctionBuilderWithFunctionObjectI32Void {
+impl CFunctionBuilderWithFunctionFastApiCallbackOptionsI32Void {
     #[inline]
     pub unsafe fn build_i32_bigint(this: *mut Self) -> CFunction {
         if BUILD_INSTANCE_BIGINT_GUARD.begin() {
-            CFunctionInfoImplObjectI32BigInt_2::construct::<TypeInfoHelperVoid, TypeInfoHelperObject, TypeInfoHelperI32>(
-                BUILD_INSTANCE_BIGINT.p(),
-            );
+            CFunctionInfoImplFastApiCallbackOptionsI32BigInt_2::construct::<
+                TypeInfoHelperVoid,
+                TypeInfoHelperObject,
+                TypeInfoHelperI32,
+            >(BUILD_INSTANCE_BIGINT.p());
             BUILD_INSTANCE_BIGINT_GUARD.end();
         }
         {
@@ -2477,9 +2423,11 @@ impl CFunctionBuilderWithFunctionObjectI32Void {
     #[inline]
     pub unsafe fn build_i32_number(this: *mut Self) -> CFunction {
         if BUILD_INSTANCE_NUMBER_GUARD.begin() {
-            CFunctionInfoImplObjectI32Number_2::construct::<TypeInfoHelperVoid, TypeInfoHelperObject, TypeInfoHelperI32>(
-                BUILD_INSTANCE_NUMBER.p(),
-            );
+            CFunctionInfoImplFastApiCallbackOptionsI32Number_2::construct::<
+                TypeInfoHelperVoid,
+                TypeInfoHelperObject,
+                TypeInfoHelperI32,
+            >(BUILD_INSTANCE_NUMBER.p());
             BUILD_INSTANCE_NUMBER_GUARD.end();
         }
         {
@@ -2489,24 +2437,28 @@ impl CFunctionBuilderWithFunctionObjectI32Void {
     }
 }
 
-pub static BUILD_INSTANCE_BIGINT: rt::Global<CFunctionInfoImplObjectI32BigInt_2> = rt::Global::zeroed();
+pub static BUILD_INSTANCE_BIGINT: rt::Global<CFunctionInfoImplFastApiCallbackOptionsI32BigInt_2> = rt::Global::zeroed();
 
-pub static BUILD_INSTANCE_NUMBER: rt::Global<CFunctionInfoImplObjectI32Number_2> = rt::Global::zeroed();
+pub static BUILD_INSTANCE_NUMBER: rt::Global<CFunctionInfoImplFastApiCallbackOptionsI32Number_2> = rt::Global::zeroed();
 
 pub static BUILD_INSTANCE_NUMBER_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
 pub static BUILD_INSTANCE_BIGINT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-pub trait New: Sized {
-    unsafe fn new(fn_: *const rt::c_void) -> Self;
-}
-
 impl<T: Copy, U: Copy, ArgBuilders1: Copy> New
-    for CFunctionBuilderWithFunctionLocal<CTypeInfoBuilder<T>, CTypeInfoBuilder<Local<U>>, ArgBuilders1>
+    for CFunctionBuilderWithFunctionFastApiCallbackOptionsCTypeInfoBuilder<
+        CTypeInfoBuilder<T>,
+        CTypeInfoBuilder<Local<U>>,
+        ArgBuilders1,
+    >
 {
     #[inline(always)]
     unsafe fn new(fn_: *const rt::c_void) -> Self {
-        CFunctionBuilderWithFunctionLocal::<CTypeInfoBuilder<T>, CTypeInfoBuilder<Local<U>>, ArgBuilders1>::new(fn_)
+        CFunctionBuilderWithFunctionFastApiCallbackOptionsCTypeInfoBuilder::<
+            CTypeInfoBuilder<T>,
+            CTypeInfoBuilder<Local<U>>,
+            ArgBuilders1,
+        >::new(fn_)
     }
 }
 
@@ -2520,19 +2472,431 @@ impl<T: Copy, U: Copy, V: Copy> New
 }
 
 impl<T: Copy, U: Copy, ArgBuilders2: Copy> New
-    for CFunctionBuilderWithFunctionObject<CTypeInfoBuilder<T>, CTypeInfoBuilder<U>, ArgBuilders2>
+    for CFunctionBuilderWithFunctionCTypeInfoBuilder<CTypeInfoBuilder<T>, CTypeInfoBuilder<U>, ArgBuilders2>
 {
     #[inline(always)]
     unsafe fn new(fn_: *const rt::c_void) -> Self {
-        CFunctionBuilderWithFunctionObject::<CTypeInfoBuilder<T>, CTypeInfoBuilder<U>, ArgBuilders2>::new(fn_)
+        CFunctionBuilderWithFunctionCTypeInfoBuilder::<CTypeInfoBuilder<T>, CTypeInfoBuilder<U>, ArgBuilders2>::new(fn_)
     }
 }
 
 #[cfg(feature = "shell")]
-impl New for v8_fast_api_calls::CFunctionBuilderWithFunctionObject {
-    #[inline(always)]
-    unsafe fn new(fn_: *const rt::c_void) -> Self { v8_fast_api_calls::CFunctionBuilderWithFunctionObject::new(fn_) }
+rt::forward!(CFunctionBuilderWithFunctionObject as New: new(fn_: *const rt::c_void) -> Self = Self::new);
+#[cfg(feature = "cctest")]
+rt::forward!(CFunctionBuilderWithFunctionFastApiCallbackOptionsBoolBool as Build: build(this: *mut Self) -> CFunction = Self::build_bool_bigint);
+#[cfg(feature = "cctest")]
+rt::forward!(CFunctionBuilderWithFunctionFastApiCallbackOptionsBoolBool as Build_2: build(this: *mut Self) -> CFunction = Self::build_bool_number);
+#[cfg(feature = "cctest")]
+rt::forward!(CFunctionBuilderWithFunctionBoolBool as Build: build(this: *mut Self) -> CFunction = Self::build_bool_bigint);
+#[cfg(feature = "cctest")]
+rt::forward!(CFunctionBuilderWithFunctionBoolBool as Build_2: build(this: *mut Self) -> CFunction = Self::build_bool_number);
+#[cfg(feature = "cctest")]
+rt::forward!(CFunctionBuilderWithFunctionBoolFastOneByteString as Build: build(this: *mut Self) -> CFunction = Self::build_fast_one_byte_string_bool_bigint);
+#[cfg(feature = "cctest")]
+rt::forward!(CFunctionBuilderWithFunctionBoolFastOneByteString as Build_2: build(this: *mut Self) -> CFunction = Self::build_fast_one_byte_string_bool_number);
+#[cfg(feature = "shell")]
+rt::forward!(CFunctionBuilderWithFunctionFastApiCallbackOptionsU32Bool as Build: build(this: *mut Self) -> CFunction = Self::build_u32_bool_bigint);
+#[cfg(feature = "shell")]
+rt::forward!(CFunctionBuilderWithFunctionFastApiCallbackOptionsU32Bool as Build_2: build(this: *mut Self) -> CFunction = Self::build_u32_bool_number);
+#[cfg(feature = "shell")]
+rt::forward!(CFunctionBuilderWithFunctionFastApiCallbackOptionsValueBool as Build: build(this: *mut Self) -> CFunction = Self::build_value_bool_bigint);
+#[cfg(feature = "shell")]
+rt::forward!(CFunctionBuilderWithFunctionFastApiCallbackOptionsValueBool as Build_2: build(this: *mut Self) -> CFunction = Self::build_value_bool_number);
+#[cfg(feature = "shell")]
+rt::forward!(CFunctionBuilderWithFunctionVoidCTypeInfoBuilder as Build: build(this: *mut Self) -> CFunction = Self::build_void_bigint);
+#[cfg(feature = "shell")]
+rt::forward!(CFunctionBuilderWithFunctionVoidCTypeInfoBuilder as Build_2: build(this: *mut Self) -> CFunction = Self::build_void_number);
+#[cfg(feature = "cctest")]
+rt::forward!(CFunctionBuilderWithFunctionF64FastOneByteString as Build_4: build(this: *mut Self) -> CFunction = Self::build_fast_one_byte_string_f64_bigint);
+#[cfg(feature = "cctest")]
+rt::forward!(CFunctionBuilderWithFunctionF64FastOneByteString as Build_5: build(this: *mut Self) -> CFunction = Self::build_fast_one_byte_string_f64_number);
+#[cfg(feature = "cctest")]
+rt::forward!(CFunctionBuilderWithFunctionFastApiCallbackOptionsF64F64 as Build_6: build(this: *mut Self) -> CFunction = Self::build_f64_bigint);
+#[cfg(feature = "cctest")]
+rt::forward!(CFunctionBuilderWithFunctionFastApiCallbackOptionsF64F64 as Build_7: build(this: *mut Self) -> CFunction = Self::build_f64_number);
+#[cfg(feature = "cctest")]
+rt::forward!(CFunctionBuilderWithFunctionF64F64 as Build_4: build(this: *mut Self) -> CFunction = Self::build_f64_bigint);
+#[cfg(feature = "cctest")]
+rt::forward!(CFunctionBuilderWithFunctionF64F64 as Build_5: build(this: *mut Self) -> CFunction = Self::build_f64_number);
+#[cfg(feature = "shell")]
+rt::forward!(CFunctionBuilderWithFunctionU32CTypeInfoBuilderF64 as Build_8: build(this: *mut Self) -> CFunction = Self::build_bigint);
+#[cfg(feature = "shell")]
+rt::forward!(CFunctionBuilderWithFunctionU32CTypeInfoBuilderF64 as Build_9: build(this: *mut Self) -> CFunction = Self::build_number);
+#[cfg(feature = "shell")]
+rt::forward!(CFunctionBuilderWithFunctionU32CTypeInfoBuilderObject as Build_10: build(this: *mut Self) -> CFunction = Self::build_usize_bigint);
+#[cfg(feature = "shell")]
+rt::forward!(CFunctionBuilderWithFunctionU32CTypeInfoBuilderObject as Build_11: build(this: *mut Self) -> CFunction = Self::build_usize_number);
+#[cfg(feature = "shell")]
+rt::forward!(CFunctionBuilderWithFunctionFastApiCallbackOptionsObjectF64 as Build_6: build(this: *mut Self) -> CFunction = Self::build_object_bigint);
+#[cfg(feature = "shell")]
+rt::forward!(CFunctionBuilderWithFunctionFastApiCallbackOptionsObjectF64 as Build_7: build(this: *mut Self) -> CFunction = Self::build_object_number);
+#[cfg(feature = "shell")]
+rt::forward!(CFunctionBuilderWithFunctionFastApiCallbackOptionsValueF64 as Build_6: build(this: *mut Self) -> CFunction = Self::build_value_f64_bigint);
+#[cfg(feature = "shell")]
+rt::forward!(CFunctionBuilderWithFunctionFastApiCallbackOptionsValueF64 as Build_7: build(this: *mut Self) -> CFunction = Self::build_value_f64_number);
+#[cfg(feature = "cctest")]
+rt::forward!(CFunctionBuilderWithFunctionF32FastOneByteString as Build_4: build(this: *mut Self) -> CFunction = Self::build_fast_one_byte_string_f32_bigint);
+#[cfg(feature = "cctest")]
+rt::forward!(CFunctionBuilderWithFunctionF32FastOneByteString as Build_5: build(this: *mut Self) -> CFunction = Self::build_fast_one_byte_string_f32_number);
+#[cfg(feature = "cctest")]
+rt::forward!(CFunctionBuilderWithFunctionFastApiCallbackOptionsF32F32 as Build_6: build(this: *mut Self) -> CFunction = Self::build_f32_bigint);
+#[cfg(feature = "cctest")]
+rt::forward!(CFunctionBuilderWithFunctionFastApiCallbackOptionsF32F32 as Build_7: build(this: *mut Self) -> CFunction = Self::build_f32_number);
+#[cfg(feature = "cctest")]
+rt::forward!(CFunctionBuilderWithFunctionF32F32 as Build_4: build(this: *mut Self) -> CFunction = Self::build_f32_bigint);
+#[cfg(feature = "cctest")]
+rt::forward!(CFunctionBuilderWithFunctionF32F32 as Build_5: build(this: *mut Self) -> CFunction = Self::build_f32_number);
+#[cfg(feature = "cctest")]
+rt::forward!(CFunctionBuilderWithFunctionI32FastOneByteString as Build: build(this: *mut Self) -> CFunction = Self::build_fast_one_byte_string_i32_bigint);
+#[cfg(feature = "cctest")]
+rt::forward!(CFunctionBuilderWithFunctionI32FastOneByteString as Build_2: build(this: *mut Self) -> CFunction = Self::build_fast_one_byte_string_i32_number);
+#[cfg(feature = "shell")]
+rt::forward!(CFunctionBuilderWithFunctionI32CTypeInfoBuilderI32 as Build_8: build(this: *mut Self) -> CFunction = Self::build_bigint);
+#[cfg(feature = "shell")]
+rt::forward!(CFunctionBuilderWithFunctionI32CTypeInfoBuilderI32 as Build_9: build(this: *mut Self) -> CFunction = Self::build_number);
+#[cfg(feature = "shell")]
+rt::forward!(CFunctionBuilderWithFunctionI32CTypeInfoBuilderObject as Build_10: build(this: *mut Self) -> CFunction = Self::build_u32_bigint);
+#[cfg(feature = "shell")]
+rt::forward!(CFunctionBuilderWithFunctionI32CTypeInfoBuilderObject as Build_11: build(this: *mut Self) -> CFunction = Self::build_u32_number);
+#[cfg(feature = "shell")]
+rt::forward!(CFunctionBuilderWithFunctionU32CTypeInfoBuilderFastApiCallbackOptionsI32 as Build: build(this: *mut Self) -> CFunction = Self::build_i32_bigint);
+#[cfg(feature = "shell")]
+rt::forward!(CFunctionBuilderWithFunctionU32CTypeInfoBuilderFastApiCallbackOptionsI32 as Build_2: build(this: *mut Self) -> CFunction = Self::build_i32_number);
+#[cfg(feature = "cctest")]
+rt::forward!(CFunctionBuilderWithFunctionFastApiCallbackOptionsI32I32 as Build: build(this: *mut Self) -> CFunction = Self::build_i32_bigint);
+#[cfg(feature = "cctest")]
+rt::forward!(CFunctionBuilderWithFunctionFastApiCallbackOptionsI32I32 as Build_2: build(this: *mut Self) -> CFunction = Self::build_i32_number);
+#[cfg(feature = "cctest")]
+rt::forward!(CFunctionBuilderWithFunctionI32I32 as Build: build(this: *mut Self) -> CFunction = Self::build_i32_bigint);
+#[cfg(feature = "cctest")]
+rt::forward!(CFunctionBuilderWithFunctionI32I32 as Build_2: build(this: *mut Self) -> CFunction = Self::build_i32_number);
+#[cfg(feature = "shell")]
+rt::forward!(CFunctionBuilderWithFunctionI32FastApiCallbackOptions as Build: build(this: *mut Self) -> CFunction = Self::build_fast_api_callback_options_i32_bigint);
+#[cfg(feature = "shell")]
+rt::forward!(CFunctionBuilderWithFunctionI32FastApiCallbackOptions as Build_2: build(this: *mut Self) -> CFunction = Self::build_fast_api_callback_options_i32_number);
+#[cfg(feature = "shell")]
+rt::forward!(CFunctionBuilderWithFunctionObject as Build: build(this: *mut Self) -> CFunction = Self::build_bigint);
+#[cfg(feature = "shell")]
+rt::forward!(CFunctionBuilderWithFunctionObject as Build_2: build(this: *mut Self) -> CFunction = Self::build_number);
+#[cfg(feature = "cctest")]
+rt::forward!(CFunctionBuilderWithFunctionIsize as Build: build(this: *mut Self) -> CFunction = Self::build_fast_one_byte_string_isize_bigint);
+#[cfg(feature = "cctest")]
+rt::forward!(CFunctionBuilderWithFunctionIsize as Build_2: build(this: *mut Self) -> CFunction = Self::build_fast_one_byte_string_isize_number);
+#[cfg(feature = "cctest")]
+rt::forward!(CFunctionBuilderWithFunctionU32FastOneByteString as Build: build(this: *mut Self) -> CFunction = Self::build_fast_one_byte_string_u32_bigint);
+#[cfg(feature = "cctest")]
+rt::forward!(CFunctionBuilderWithFunctionU32FastOneByteString as Build_2: build(this: *mut Self) -> CFunction = Self::build_fast_one_byte_string_u32_number);
+#[cfg(feature = "cctest")]
+rt::forward!(CFunctionBuilderWithFunctionFastApiCallbackOptionsU32U32 as Build: build(this: *mut Self) -> CFunction = Self::build_u32_u32_bigint);
+#[cfg(feature = "cctest")]
+rt::forward!(CFunctionBuilderWithFunctionFastApiCallbackOptionsU32U32 as Build_2: build(this: *mut Self) -> CFunction = Self::build_u32_u32_number);
+#[cfg(feature = "cctest")]
+rt::forward!(CFunctionBuilderWithFunctionU32U32 as Build: build(this: *mut Self) -> CFunction = Self::build_u32_bigint);
+#[cfg(feature = "cctest")]
+rt::forward!(CFunctionBuilderWithFunctionU32U32 as Build_2: build(this: *mut Self) -> CFunction = Self::build_u32_number);
+#[cfg(feature = "benchmarks")]
+rt::forward!(CFunctionBuilderWithFunctionFastApiCallbackOptionsFastOneByteString as Build: build(this: *mut Self) -> CFunction = Self::build_fast_one_byte_string_bigint);
+#[cfg(feature = "benchmarks")]
+rt::forward!(CFunctionBuilderWithFunctionFastApiCallbackOptionsFastOneByteString as Build_2: build(this: *mut Self) -> CFunction = Self::build_fast_one_byte_string_number);
+#[cfg(feature = "benchmarks")]
+rt::forward!(CFunctionBuilderWithFunctionFastApiCallbackOptionsValueU32 as Build: build(this: *mut Self) -> CFunction = Self::build_value_u32_bigint);
+#[cfg(feature = "benchmarks")]
+rt::forward!(CFunctionBuilderWithFunctionFastApiCallbackOptionsValueU32 as Build_2: build(this: *mut Self) -> CFunction = Self::build_value_u32_number);
+#[cfg(feature = "cctest")]
+rt::forward!(CFunctionBuilderWithFunctionUsize as Build: build(this: *mut Self) -> CFunction = Self::build_fast_one_byte_string_usize_bigint);
+#[cfg(feature = "cctest")]
+rt::forward!(CFunctionBuilderWithFunctionUsize as Build_2: build(this: *mut Self) -> CFunction = Self::build_fast_one_byte_string_usize_number);
+#[cfg(feature = "cctest")]
+rt::forward!(CFunctionBuilderWithFunctionVoidPtrFastOneByteString as Build: build(this: *mut Self) -> CFunction = Self::build_fast_one_byte_string_void_ptr_bigint);
+#[cfg(feature = "cctest")]
+rt::forward!(CFunctionBuilderWithFunctionVoidPtrFastOneByteString as Build_2: build(this: *mut Self) -> CFunction = Self::build_fast_one_byte_string_void_ptr_number);
+#[cfg(feature = "shell")]
+rt::forward!(CFunctionBuilderWithFunctionVoidPtrFastApiCallbackOptions as Build: build(this: *mut Self) -> CFunction = Self::build_fast_api_callback_options_void_ptr_bigint);
+#[cfg(feature = "shell")]
+rt::forward!(CFunctionBuilderWithFunctionVoidPtrFastApiCallbackOptions as Build_2: build(this: *mut Self) -> CFunction = Self::build_fast_api_callback_options_void_ptr_number);
+#[cfg(feature = "shell")]
+rt::forward!(CFunctionBuilderWithFunctionFastApiCallbackOptionsVoid as Build: build(this: *mut Self) -> CFunction = Self::build_void_bigint);
+#[cfg(feature = "shell")]
+rt::forward!(CFunctionBuilderWithFunctionFastApiCallbackOptionsVoid as Build_2: build(this: *mut Self) -> CFunction = Self::build_void_number);
+#[cfg(feature = "cctest")]
+rt::forward!(CFunctionBuilderWithFunctionFastApiCallbackOptionsBoolVoid as Build: build(this: *mut Self) -> CFunction = Self::build_bool_bigint);
+#[cfg(feature = "cctest")]
+rt::forward!(CFunctionBuilderWithFunctionFastApiCallbackOptionsBoolVoid as Build_2: build(this: *mut Self) -> CFunction = Self::build_bool_number);
+#[cfg(feature = "cctest")]
+rt::forward!(CFunctionBuilderWithFunctionVoidBool as Build: build(this: *mut Self) -> CFunction = Self::build_bool_bigint);
+#[cfg(feature = "cctest")]
+rt::forward!(CFunctionBuilderWithFunctionVoidBool as Build_2: build(this: *mut Self) -> CFunction = Self::build_bool_number);
+#[cfg(feature = "shell")]
+rt::forward!(CFunctionBuilderWithFunctionObjectCTypeInfoBuilder as Build: build(this: *mut Self) -> CFunction = Self::build_fast_one_byte_string_bigint);
+#[cfg(feature = "shell")]
+rt::forward!(CFunctionBuilderWithFunctionObjectCTypeInfoBuilder as Build_2: build(this: *mut Self) -> CFunction = Self::build_fast_one_byte_string_number);
+#[cfg(feature = "cctest")]
+rt::forward!(CFunctionBuilderWithFunctionVoidFastOneByteString as Build: build(this: *mut Self) -> CFunction = Self::build_fast_one_byte_string_void_c_type_info_builder_bigint);
+#[cfg(feature = "cctest")]
+rt::forward!(CFunctionBuilderWithFunctionVoidFastOneByteString as Build_2: build(this: *mut Self) -> CFunction = Self::build_fast_one_byte_string_void_c_type_info_builder_number);
+#[cfg(feature = "cctest")]
+rt::forward!(CFunctionBuilderWithFunctionFastApiCallbackOptionsF64Void_2 as Build_6: build(this: *mut Self) -> CFunction = Self::build_f64_bigint);
+#[cfg(feature = "cctest")]
+rt::forward!(CFunctionBuilderWithFunctionFastApiCallbackOptionsF64Void_2 as Build_7: build(this: *mut Self) -> CFunction = Self::build_f64_number);
+#[cfg(feature = "cctest")]
+rt::forward!(CFunctionBuilderWithFunctionVoidF64 as Build_4: build(this: *mut Self) -> CFunction = Self::build_f64_bigint);
+#[cfg(feature = "cctest")]
+rt::forward!(CFunctionBuilderWithFunctionVoidF64 as Build_5: build(this: *mut Self) -> CFunction = Self::build_f64_number);
+#[cfg(feature = "cctest")]
+rt::forward!(CFunctionBuilderWithFunctionFastApiCallbackOptionsF32Void_2 as Build_6: build(this: *mut Self) -> CFunction = Self::build_f32_bigint);
+#[cfg(feature = "cctest")]
+rt::forward!(CFunctionBuilderWithFunctionFastApiCallbackOptionsF32Void_2 as Build_7: build(this: *mut Self) -> CFunction = Self::build_f32_number);
+#[cfg(feature = "cctest")]
+rt::forward!(CFunctionBuilderWithFunctionVoidF32 as Build_4: build(this: *mut Self) -> CFunction = Self::build_f32_bigint);
+#[cfg(feature = "cctest")]
+rt::forward!(CFunctionBuilderWithFunctionVoidF32 as Build_5: build(this: *mut Self) -> CFunction = Self::build_f32_number);
+rt::forward!(CFunctionBuilderWithFunctionFastApiCallbackOptionsI32Void as Build: build(this: *mut Self) -> CFunction = Self::build_i32_bigint);
+rt::forward!(CFunctionBuilderWithFunctionFastApiCallbackOptionsI32Void as Build_2: build(this: *mut Self) -> CFunction = Self::build_i32_number);
+#[cfg(feature = "cctest")]
+rt::forward!(CFunctionBuilderWithFunctionVoidI32 as Build: build(this: *mut Self) -> CFunction = Self::build_i32_bigint);
+#[cfg(feature = "cctest")]
+rt::forward!(CFunctionBuilderWithFunctionVoidI32 as Build_2: build(this: *mut Self) -> CFunction = Self::build_i32_number);
+#[cfg(feature = "cctest")]
+rt::forward!(CFunctionBuilderWithFunctionFastApiCallbackOptionsIsize as Build: build(this: *mut Self) -> CFunction = Self::build_isize_bigint);
+#[cfg(feature = "cctest")]
+rt::forward!(CFunctionBuilderWithFunctionFastApiCallbackOptionsIsize as Build_2: build(this: *mut Self) -> CFunction = Self::build_isize_number);
+#[cfg(feature = "cctest")]
+rt::forward!(CFunctionBuilderWithFunctionVoidIsize as Build: build(this: *mut Self) -> CFunction = Self::build_isize_bigint);
+#[cfg(feature = "cctest")]
+rt::forward!(CFunctionBuilderWithFunctionVoidIsize as Build_2: build(this: *mut Self) -> CFunction = Self::build_isize_number);
+#[cfg(feature = "cctest")]
+rt::forward!(CFunctionBuilderWithFunctionFastApiCallbackOptionsU32Void as Build: build(this: *mut Self) -> CFunction = Self::build_u32_void_bigint);
+#[cfg(feature = "cctest")]
+rt::forward!(CFunctionBuilderWithFunctionFastApiCallbackOptionsU32Void as Build_2: build(this: *mut Self) -> CFunction = Self::build_u32_void_number);
+#[cfg(feature = "cctest")]
+rt::forward!(CFunctionBuilderWithFunctionVoidU32 as Build: build(this: *mut Self) -> CFunction = Self::build_u32_bigint);
+#[cfg(feature = "cctest")]
+rt::forward!(CFunctionBuilderWithFunctionVoidU32 as Build_2: build(this: *mut Self) -> CFunction = Self::build_u32_number);
+#[cfg(feature = "cctest")]
+rt::forward!(CFunctionBuilderWithFunctionFastApiCallbackOptionsUsize as Build: build(this: *mut Self) -> CFunction = Self::build_usize_bigint);
+#[cfg(feature = "cctest")]
+rt::forward!(CFunctionBuilderWithFunctionFastApiCallbackOptionsUsize as Build_2: build(this: *mut Self) -> CFunction = Self::build_usize_number);
+#[cfg(feature = "cctest")]
+rt::forward!(CFunctionBuilderWithFunctionVoidUsize as Build: build(this: *mut Self) -> CFunction = Self::build_usize_bigint);
+#[cfg(feature = "cctest")]
+rt::forward!(CFunctionBuilderWithFunctionVoidUsize as Build_2: build(this: *mut Self) -> CFunction = Self::build_usize_number);
+#[cfg(feature = "cctest")]
+rt::forward!(CFunctionBuilderWithFunctionVoidFastApiCallbackOptionsObject as Build: build(this: *mut Self) -> CFunction = Self::build_fast_api_callback_options_void_c_type_info_builder_bigint);
+#[cfg(feature = "cctest")]
+rt::forward!(CFunctionBuilderWithFunctionVoidFastApiCallbackOptionsObject as Build_2: build(this: *mut Self) -> CFunction = Self::build_fast_api_callback_options_void_c_type_info_builder_number);
+#[cfg(feature = "shell")]
+rt::forward!(CFunctionBuilderWithFunctionFastApiCallbackOptionsObjectVoid as Build: build(this: *mut Self) -> CFunction = Self::build_object_bigint);
+#[cfg(feature = "shell")]
+rt::forward!(CFunctionBuilderWithFunctionFastApiCallbackOptionsObjectVoid as Build_2: build(this: *mut Self) -> CFunction = Self::build_object_number);
+#[cfg(feature = "cctest")]
+rt::forward!(CFunctionBuilderWithFunctionFastApiCallbackOptionsValueVoid as Build: build(this: *mut Self) -> CFunction = Self::build_value_void_bigint);
+#[cfg(feature = "cctest")]
+rt::forward!(CFunctionBuilderWithFunctionFastApiCallbackOptionsValueVoid as Build_2: build(this: *mut Self) -> CFunction = Self::build_value_void_number);
+#[cfg(feature = "cctest")]
+rt::forward!(CFunctionBuilderWithFunctionVoidValue as Build: build(this: *mut Self) -> CFunction = Self::build_value_bigint);
+#[cfg(feature = "cctest")]
+rt::forward!(CFunctionBuilderWithFunctionVoidValue as Build_2: build(this: *mut Self) -> CFunction = Self::build_value_number);
+#[cfg(feature = "benchmarks")]
+rt::forward!(CFunctionBuilderWithFunctionVoidFastApiCallbackOptionsValue as Build: build(this: *mut Self) -> CFunction = Self::build_fast_api_callback_options_void_c_type_info_builder_bigint);
+#[cfg(feature = "benchmarks")]
+rt::forward!(CFunctionBuilderWithFunctionVoidFastApiCallbackOptionsValue as Build_2: build(this: *mut Self) -> CFunction = Self::build_fast_api_callback_options_void_c_type_info_builder_number);
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct CFunctionBuilder {
+    pub _empty: u8,
 }
+
+impl CFunctionBuilder {
+    #[inline]
+    pub unsafe fn new() -> Self { Self { _empty: 0 } }
+
+    #[inline]
+    pub unsafe fn fn_<T: Copy, U: Copy>(this: *mut Self, fn_: Option<T>) -> U
+    where
+        U: New,
+    {
+        <U as New>::new(rt::fn_address(fn_) as *const rt::c_void)
+    }
+
+    #[inline]
+    pub unsafe fn fn_f64<Args2: Copy>(
+        this: *mut Self,
+        fn_: Option<unsafe fn(usize, f64, Args2, *mut FastApiCallbackOptions) -> bool>,
+    ) -> CFunctionBuilderWithFunctionCTypeInfoBuilder<
+        CTypeInfoBuilder<bool>,
+        CTypeInfoBuilder<f64>,
+        CTypeInfoBuilder<Args2>,
+    > {
+        CFunctionBuilderWithFunctionCTypeInfoBuilder::<
+            CTypeInfoBuilder<bool>,
+            CTypeInfoBuilder<f64>,
+            CTypeInfoBuilder<Args2>,
+        >::new(rt::fn_address_with(fn_, rt::Signature::new(4, 0b10, false)) as *const rt::c_void)
+    }
+
+    #[inline]
+    pub unsafe fn fn_bool<Args3: Copy>(
+        this: *mut Self,
+        fn_: Option<unsafe fn(usize, bool, f64, Args3, *mut FastApiCallbackOptions) -> f64>,
+    ) -> CFunctionBuilderWithFunctionF64CTypeInfoBuilder<CTypeInfoBuilder<Args3>> {
+        CFunctionBuilderWithFunctionF64CTypeInfoBuilder::<CTypeInfoBuilder<Args3>>::new(rt::fn_address_with(
+            fn_,
+            rt::Signature::new(5, 0b100, true),
+        ) as *const rt::c_void)
+    }
+
+    #[inline]
+    pub unsafe fn fn_fast_one_byte_string<R: Copy>(
+        this: *mut Self,
+        fn_: Option<unsafe fn(usize, *const FastOneByteString) -> R>,
+    ) -> CFunctionBuilderWithFunction<
+        CTypeInfoBuilder<R>,
+        CTypeInfoBuilder<Local<Object>>,
+        CTypeInfoBuilder<*const FastOneByteString>,
+    > {
+        CFunctionBuilderWithFunction::<
+            CTypeInfoBuilder<R>,
+            CTypeInfoBuilder<Local<Object>>,
+            CTypeInfoBuilder<*const FastOneByteString>,
+        >::new(rt::fn_address_with(fn_, rt::Signature::new(2, 0, true)) as *const rt::c_void)
+    }
+
+    #[inline]
+    pub unsafe fn fn_fast_api_callback_options<T: Copy, R: Copy, Args1: Copy, const N: bool>(
+        this: *mut Self,
+        fn_: Option<T>,
+    ) -> CFunctionBuilderWithFunctionFastApiCallbackOptionsCTypeInfoBuilder<
+        CTypeInfoBuilder<R>,
+        CTypeInfoBuilder<Local<Object>>,
+        CTypeInfoBuilder<Args1>,
+    > {
+        CFunctionBuilderWithFunctionFastApiCallbackOptionsCTypeInfoBuilder::<
+            CTypeInfoBuilder<R>,
+            CTypeInfoBuilder<Local<Object>>,
+            CTypeInfoBuilder<Args1>,
+        >::new(rt::fn_address_with(fn_, rt::Signature::new(3, 0b10, N)) as *const rt::c_void)
+    }
+
+    #[inline]
+    pub unsafe fn fn_fn<T: Copy, R: Copy, Args1: Copy, const N: bool>(
+        this: *mut Self,
+        fn_: Option<T>,
+    ) -> CFunctionBuilderWithFunction<CTypeInfoBuilder<R>, CTypeInfoBuilder<Local<Object>>, CTypeInfoBuilder<Args1>>
+    {
+        CFunctionBuilderWithFunction::<CTypeInfoBuilder<R>, CTypeInfoBuilder<Local<Object>>, CTypeInfoBuilder<Args1>>::new(rt::fn_address_with(fn_, rt::Signature::new(2, 0b10, N)) as *const rt::c_void)
+    }
+
+    #[inline]
+    pub unsafe fn fn_local<T: Copy>(
+        this: *mut Self,
+        fn_: Option<unsafe fn(usize, usize, *mut FastApiCallbackOptions) -> f64>,
+    ) -> CFunctionBuilderWithFunctionFastApiCallbackOptionsCTypeInfoBuilder<
+        CTypeInfoBuilder<f64>,
+        CTypeInfoBuilder<Local<Object>>,
+        CTypeInfoBuilder<Local<T>>,
+    > {
+        CFunctionBuilderWithFunctionFastApiCallbackOptionsCTypeInfoBuilder::<
+            CTypeInfoBuilder<f64>,
+            CTypeInfoBuilder<Local<Object>>,
+            CTypeInfoBuilder<Local<T>>,
+        >::new(rt::fn_address_with(fn_, rt::Signature::new(3, 0, true)) as *const rt::c_void)
+    }
+}
+
+pub trait New: Sized {
+    unsafe fn new(fn_: *const rt::c_void) -> Self;
+}
+
+impl<R: Copy> Fn_2<unsafe fn(usize, *const FastOneByteString) -> R, R, *const FastOneByteString, false>
+    for CFunctionBuilder
+{
+    #[inline(always)]
+    unsafe fn fn_(
+        this: *mut Self,
+        fn_: Option<unsafe fn(usize, *const FastOneByteString) -> R>,
+    ) -> CFunctionBuilderWithFunction<
+        CTypeInfoBuilder<R>,
+        CTypeInfoBuilder<Local<Object>>,
+        CTypeInfoBuilder<*const FastOneByteString>,
+    > {
+        CFunctionBuilder::fn_fast_one_byte_string::<R>(this, fn_)
+    }
+}
+
+impl<T: Copy, U: Copy, const N: bool> Fn<T, U, f64, N> for CFunctionBuilder {
+    #[inline(always)]
+    unsafe fn fn_(
+        this: *mut Self,
+        fn_: Option<T>,
+    ) -> CFunctionBuilderWithFunctionFastApiCallbackOptionsCTypeInfoBuilder<
+        CTypeInfoBuilder<U>,
+        CTypeInfoBuilder<Local<Object>>,
+        CTypeInfoBuilder<f64>,
+    > {
+        CFunctionBuilder::fn_fast_api_callback_options::<T, U, f64, N>(this, fn_)
+    }
+}
+
+impl<T: Copy, U: Copy, const N: bool> Fn<T, U, f32, N> for CFunctionBuilder {
+    #[inline(always)]
+    unsafe fn fn_(
+        this: *mut Self,
+        fn_: Option<T>,
+    ) -> CFunctionBuilderWithFunctionFastApiCallbackOptionsCTypeInfoBuilder<
+        CTypeInfoBuilder<U>,
+        CTypeInfoBuilder<Local<Object>>,
+        CTypeInfoBuilder<f32>,
+    > {
+        CFunctionBuilder::fn_fast_api_callback_options::<T, U, f32, N>(this, fn_)
+    }
+}
+
+impl<T: Copy, U: Copy, const N: bool> Fn_2<T, U, f64, N> for CFunctionBuilder {
+    #[inline(always)]
+    unsafe fn fn_(
+        this: *mut Self,
+        fn_: Option<T>,
+    ) -> CFunctionBuilderWithFunction<CTypeInfoBuilder<U>, CTypeInfoBuilder<Local<Object>>, CTypeInfoBuilder<f64>> {
+        CFunctionBuilder::fn_fn::<T, U, f64, N>(this, fn_)
+    }
+}
+
+impl<T: Copy, U: Copy, const N: bool> Fn_2<T, U, f32, N> for CFunctionBuilder {
+    #[inline(always)]
+    unsafe fn fn_(
+        this: *mut Self,
+        fn_: Option<T>,
+    ) -> CFunctionBuilderWithFunction<CTypeInfoBuilder<U>, CTypeInfoBuilder<Local<Object>>, CTypeInfoBuilder<f32>> {
+        CFunctionBuilder::fn_fn::<T, U, f32, N>(this, fn_)
+    }
+}
+
+#[cfg(feature = "shell")]
+rt::forward!(CFunctionBuilder as Fn_3<u32, isize, usize, f32, f64, f64>: fn_(this: *mut Self, fn_: Option<unsafe fn(usize, i32, u32, isize, usize, f32, f64, *mut FastApiCallbackOptions) -> f64>) -> CFunctionBuilderWithFunctionU32CTypeInfoBuilderF64 = Self::fn_i32_f64_fast_api_callback_options);
+#[cfg(feature = "shell")]
+rt::forward!(CFunctionBuilder as Fn_4<u32, isize, usize, f32, f64, f64>: fn_(this: *mut Self, fn_: Option<unsafe fn(usize, i32, u32, isize, usize, f32, f64) -> f64>) -> CFunctionBuilderWithFunctionU32CTypeInfoBuilderObject = Self::fn_i32_f64_fn);
+
+impl<T: Copy> Fn<unsafe fn(usize, usize, *mut FastApiCallbackOptions) -> f64, f64, Local<T>, false>
+    for CFunctionBuilder
+{
+    #[inline(always)]
+    unsafe fn fn_(
+        this: *mut Self,
+        fn_: Option<unsafe fn(usize, usize, *mut FastApiCallbackOptions) -> f64>,
+    ) -> CFunctionBuilderWithFunctionFastApiCallbackOptionsCTypeInfoBuilder<
+        CTypeInfoBuilder<f64>,
+        CTypeInfoBuilder<Local<Object>>,
+        CTypeInfoBuilder<Local<T>>,
+    > {
+        CFunctionBuilder::fn_local::<T>(this, fn_)
+    }
+}
+
+#[cfg(feature = "shell")]
+rt::forward!(CFunctionBuilder as Fn_3<i32, i32, u32, u32, u32, i32>: fn_(this: *mut Self, fn_: Option<unsafe fn(usize, i32, i32, i32, u32, u32, u32, *mut FastApiCallbackOptions) -> i32>) -> CFunctionBuilderWithFunctionI32CTypeInfoBuilderI32 = Self::fn_i32_u32_fast_api_callback_options);
+#[cfg(feature = "shell")]
+rt::forward!(CFunctionBuilder as Fn_4<i32, i32, u32, u32, *mut FastApiCallbackOptions, i32>: fn_(this: *mut Self, fn_: Option<unsafe fn(usize, i32, i32, i32, u32, u32, *mut FastApiCallbackOptions) -> i32>) -> CFunctionBuilderWithFunctionI32CTypeInfoBuilderObject = Self::fn_i32_fast_api_callback_options);
 
 pub trait Build: Sized {
     unsafe fn build(this: *mut Self) -> CFunction;
@@ -2574,889 +2938,6 @@ pub trait Build_11: Sized {
     unsafe fn build(this: *mut Self) -> CFunction;
 }
 
-#[cfg(feature = "cctest")]
-impl Build for CFunctionBuilderWithFunctionObjectBoolBool {
-    #[inline(always)]
-    unsafe fn build(this: *mut Self) -> CFunction {
-        CFunctionBuilderWithFunctionObjectBoolBool::build_bool_bigint(this)
-    }
-}
-
-#[cfg(feature = "cctest")]
-impl Build_2 for CFunctionBuilderWithFunctionObjectBoolBool {
-    #[inline(always)]
-    unsafe fn build(this: *mut Self) -> CFunction {
-        CFunctionBuilderWithFunctionObjectBoolBool::build_bool_number(this)
-    }
-}
-
-#[cfg(feature = "cctest")]
-impl Build for CFunctionBuilderWithFunctionBoolBool {
-    #[inline(always)]
-    unsafe fn build(this: *mut Self) -> CFunction { CFunctionBuilderWithFunctionBoolBool::build_bool_bigint(this) }
-}
-
-#[cfg(feature = "cctest")]
-impl Build_2 for CFunctionBuilderWithFunctionBoolBool {
-    #[inline(always)]
-    unsafe fn build(this: *mut Self) -> CFunction { CFunctionBuilderWithFunctionBoolBool::build_bool_number(this) }
-}
-
-#[cfg(feature = "cctest")]
-impl Build for CFunctionBuilderWithFunctionFastOneByteStringBool {
-    #[inline(always)]
-    unsafe fn build(this: *mut Self) -> CFunction {
-        CFunctionBuilderWithFunctionFastOneByteStringBool::build_fast_one_byte_string_bool_bigint(this)
-    }
-}
-
-#[cfg(feature = "cctest")]
-impl Build_2 for CFunctionBuilderWithFunctionFastOneByteStringBool {
-    #[inline(always)]
-    unsafe fn build(this: *mut Self) -> CFunction {
-        CFunctionBuilderWithFunctionFastOneByteStringBool::build_fast_one_byte_string_bool_number(this)
-    }
-}
-
-#[cfg(feature = "shell")]
-impl Build for CFunctionBuilderWithFunctionObjectU32Bool {
-    #[inline(always)]
-    unsafe fn build(this: *mut Self) -> CFunction {
-        CFunctionBuilderWithFunctionObjectU32Bool::build_u32_bool_bigint(this)
-    }
-}
-
-#[cfg(feature = "shell")]
-impl Build_2 for CFunctionBuilderWithFunctionObjectU32Bool {
-    #[inline(always)]
-    unsafe fn build(this: *mut Self) -> CFunction {
-        CFunctionBuilderWithFunctionObjectU32Bool::build_u32_bool_number(this)
-    }
-}
-
-#[cfg(feature = "shell")]
-impl Build for CFunctionBuilderWithFunctionObjectValueBool {
-    #[inline(always)]
-    unsafe fn build(this: *mut Self) -> CFunction {
-        CFunctionBuilderWithFunctionObjectValueBool::build_value_bool_bigint(this)
-    }
-}
-
-#[cfg(feature = "shell")]
-impl Build_2 for CFunctionBuilderWithFunctionObjectValueBool {
-    #[inline(always)]
-    unsafe fn build(this: *mut Self) -> CFunction {
-        CFunctionBuilderWithFunctionObjectValueBool::build_value_bool_number(this)
-    }
-}
-
-#[cfg(feature = "shell")]
-impl Build for CFunctionBuilderWithFunctionBoolVoid {
-    #[inline(always)]
-    unsafe fn build(this: *mut Self) -> CFunction { CFunctionBuilderWithFunctionBoolVoid::build_void_bigint(this) }
-}
-
-#[cfg(feature = "shell")]
-impl Build_2 for CFunctionBuilderWithFunctionBoolVoid {
-    #[inline(always)]
-    unsafe fn build(this: *mut Self) -> CFunction { CFunctionBuilderWithFunctionBoolVoid::build_void_number(this) }
-}
-
-#[cfg(feature = "cctest")]
-impl Build_4 for CFunctionBuilderWithFunctionFastOneByteStringF64 {
-    #[inline(always)]
-    unsafe fn build(this: *mut Self) -> CFunction {
-        CFunctionBuilderWithFunctionFastOneByteStringF64::build_fast_one_byte_string_f64_bigint(this)
-    }
-}
-
-#[cfg(feature = "cctest")]
-impl Build_5 for CFunctionBuilderWithFunctionFastOneByteStringF64 {
-    #[inline(always)]
-    unsafe fn build(this: *mut Self) -> CFunction {
-        CFunctionBuilderWithFunctionFastOneByteStringF64::build_fast_one_byte_string_f64_number(this)
-    }
-}
-
-#[cfg(feature = "cctest")]
-impl Build_6 for CFunctionBuilderWithFunctionObjectF64F64 {
-    #[inline(always)]
-    unsafe fn build(this: *mut Self) -> CFunction { CFunctionBuilderWithFunctionObjectF64F64::build_f64_bigint(this) }
-}
-
-#[cfg(feature = "cctest")]
-impl Build_7 for CFunctionBuilderWithFunctionObjectF64F64 {
-    #[inline(always)]
-    unsafe fn build(this: *mut Self) -> CFunction { CFunctionBuilderWithFunctionObjectF64F64::build_f64_number(this) }
-}
-
-#[cfg(feature = "cctest")]
-impl Build_4 for CFunctionBuilderWithFunctionF64F64 {
-    #[inline(always)]
-    unsafe fn build(this: *mut Self) -> CFunction { CFunctionBuilderWithFunctionF64F64::build_f64_bigint(this) }
-}
-
-#[cfg(feature = "cctest")]
-impl Build_5 for CFunctionBuilderWithFunctionF64F64 {
-    #[inline(always)]
-    unsafe fn build(this: *mut Self) -> CFunction { CFunctionBuilderWithFunctionF64F64::build_f64_number(this) }
-}
-
-#[cfg(feature = "shell")]
-impl Build_8 for CFunctionBuilderWithFunctionF32CTypeInfoBuilderFastApiCallbackOptions {
-    #[inline(always)]
-    unsafe fn build(this: *mut Self) -> CFunction {
-        CFunctionBuilderWithFunctionF32CTypeInfoBuilderFastApiCallbackOptions::build_bigint(this)
-    }
-}
-
-#[cfg(feature = "shell")]
-impl Build_9 for CFunctionBuilderWithFunctionF32CTypeInfoBuilderFastApiCallbackOptions {
-    #[inline(always)]
-    unsafe fn build(this: *mut Self) -> CFunction {
-        CFunctionBuilderWithFunctionF32CTypeInfoBuilderFastApiCallbackOptions::build_number(this)
-    }
-}
-
-#[cfg(feature = "shell")]
-impl Build_10 for CFunctionBuilderWithFunctionF32CTypeInfoBuilder {
-    #[inline(always)]
-    unsafe fn build(this: *mut Self) -> CFunction {
-        CFunctionBuilderWithFunctionF32CTypeInfoBuilder::build_usize_bigint(this)
-    }
-}
-
-#[cfg(feature = "shell")]
-impl Build_11 for CFunctionBuilderWithFunctionF32CTypeInfoBuilder {
-    #[inline(always)]
-    unsafe fn build(this: *mut Self) -> CFunction {
-        CFunctionBuilderWithFunctionF32CTypeInfoBuilder::build_usize_number(this)
-    }
-}
-
-#[cfg(feature = "shell")]
-impl Build_6 for CFunctionBuilderWithFunctionObjectObjectF64 {
-    #[inline(always)]
-    unsafe fn build(this: *mut Self) -> CFunction {
-        CFunctionBuilderWithFunctionObjectObjectF64::build_object_bigint(this)
-    }
-}
-
-#[cfg(feature = "shell")]
-impl Build_7 for CFunctionBuilderWithFunctionObjectObjectF64 {
-    #[inline(always)]
-    unsafe fn build(this: *mut Self) -> CFunction {
-        CFunctionBuilderWithFunctionObjectObjectF64::build_object_number(this)
-    }
-}
-
-#[cfg(feature = "shell")]
-impl Build_6 for CFunctionBuilderWithFunctionObjectValueF64 {
-    #[inline(always)]
-    unsafe fn build(this: *mut Self) -> CFunction {
-        CFunctionBuilderWithFunctionObjectValueF64::build_value_f64_bigint(this)
-    }
-}
-
-#[cfg(feature = "shell")]
-impl Build_7 for CFunctionBuilderWithFunctionObjectValueF64 {
-    #[inline(always)]
-    unsafe fn build(this: *mut Self) -> CFunction {
-        CFunctionBuilderWithFunctionObjectValueF64::build_value_f64_number(this)
-    }
-}
-
-#[cfg(feature = "cctest")]
-impl Build_4 for CFunctionBuilderWithFunctionFastOneByteStringF32 {
-    #[inline(always)]
-    unsafe fn build(this: *mut Self) -> CFunction {
-        CFunctionBuilderWithFunctionFastOneByteStringF32::build_fast_one_byte_string_f32_bigint(this)
-    }
-}
-
-#[cfg(feature = "cctest")]
-impl Build_5 for CFunctionBuilderWithFunctionFastOneByteStringF32 {
-    #[inline(always)]
-    unsafe fn build(this: *mut Self) -> CFunction {
-        CFunctionBuilderWithFunctionFastOneByteStringF32::build_fast_one_byte_string_f32_number(this)
-    }
-}
-
-#[cfg(feature = "cctest")]
-impl Build_6 for CFunctionBuilderWithFunctionObjectF32F32 {
-    #[inline(always)]
-    unsafe fn build(this: *mut Self) -> CFunction { CFunctionBuilderWithFunctionObjectF32F32::build_f32_bigint(this) }
-}
-
-#[cfg(feature = "cctest")]
-impl Build_7 for CFunctionBuilderWithFunctionObjectF32F32 {
-    #[inline(always)]
-    unsafe fn build(this: *mut Self) -> CFunction { CFunctionBuilderWithFunctionObjectF32F32::build_f32_number(this) }
-}
-
-#[cfg(feature = "cctest")]
-impl Build_4 for CFunctionBuilderWithFunctionF32F32 {
-    #[inline(always)]
-    unsafe fn build(this: *mut Self) -> CFunction { CFunctionBuilderWithFunctionF32F32::build_f32_bigint(this) }
-}
-
-#[cfg(feature = "cctest")]
-impl Build_5 for CFunctionBuilderWithFunctionF32F32 {
-    #[inline(always)]
-    unsafe fn build(this: *mut Self) -> CFunction { CFunctionBuilderWithFunctionF32F32::build_f32_number(this) }
-}
-
-#[cfg(feature = "cctest")]
-impl Build for CFunctionBuilderWithFunctionFastOneByteStringI32 {
-    #[inline(always)]
-    unsafe fn build(this: *mut Self) -> CFunction {
-        CFunctionBuilderWithFunctionFastOneByteStringI32::build_fast_one_byte_string_i32_bigint(this)
-    }
-}
-
-#[cfg(feature = "cctest")]
-impl Build_2 for CFunctionBuilderWithFunctionFastOneByteStringI32 {
-    #[inline(always)]
-    unsafe fn build(this: *mut Self) -> CFunction {
-        CFunctionBuilderWithFunctionFastOneByteStringI32::build_fast_one_byte_string_i32_number(this)
-    }
-}
-
-#[cfg(feature = "shell")]
-impl Build_8 for CFunctionBuilderWithFunctionU32CTypeInfoBuilderFastApiCallbackOptionsU32 {
-    #[inline(always)]
-    unsafe fn build(this: *mut Self) -> CFunction {
-        CFunctionBuilderWithFunctionU32CTypeInfoBuilderFastApiCallbackOptionsU32::build_bigint(this)
-    }
-}
-
-#[cfg(feature = "shell")]
-impl Build_9 for CFunctionBuilderWithFunctionU32CTypeInfoBuilderFastApiCallbackOptionsU32 {
-    #[inline(always)]
-    unsafe fn build(this: *mut Self) -> CFunction {
-        CFunctionBuilderWithFunctionU32CTypeInfoBuilderFastApiCallbackOptionsU32::build_number(this)
-    }
-}
-
-#[cfg(feature = "shell")]
-impl Build_10 for CFunctionBuilderWithFunctionU32CTypeInfoBuilder {
-    #[inline(always)]
-    unsafe fn build(this: *mut Self) -> CFunction {
-        CFunctionBuilderWithFunctionU32CTypeInfoBuilder::build_u32_bigint(this)
-    }
-}
-
-#[cfg(feature = "shell")]
-impl Build_11 for CFunctionBuilderWithFunctionU32CTypeInfoBuilder {
-    #[inline(always)]
-    unsafe fn build(this: *mut Self) -> CFunction {
-        CFunctionBuilderWithFunctionU32CTypeInfoBuilder::build_u32_number(this)
-    }
-}
-
-#[cfg(feature = "shell")]
-impl Build for CFunctionBuilderWithFunctionI32FastApiCallbackOptions {
-    #[inline(always)]
-    unsafe fn build(this: *mut Self) -> CFunction {
-        CFunctionBuilderWithFunctionI32FastApiCallbackOptions::build_i32_bigint(this)
-    }
-}
-
-#[cfg(feature = "shell")]
-impl Build_2 for CFunctionBuilderWithFunctionI32FastApiCallbackOptions {
-    #[inline(always)]
-    unsafe fn build(this: *mut Self) -> CFunction {
-        CFunctionBuilderWithFunctionI32FastApiCallbackOptions::build_i32_number(this)
-    }
-}
-
-#[cfg(feature = "cctest")]
-impl Build for CFunctionBuilderWithFunctionObjectI32I32 {
-    #[inline(always)]
-    unsafe fn build(this: *mut Self) -> CFunction { CFunctionBuilderWithFunctionObjectI32I32::build_i32_bigint(this) }
-}
-
-#[cfg(feature = "cctest")]
-impl Build_2 for CFunctionBuilderWithFunctionObjectI32I32 {
-    #[inline(always)]
-    unsafe fn build(this: *mut Self) -> CFunction { CFunctionBuilderWithFunctionObjectI32I32::build_i32_number(this) }
-}
-
-#[cfg(feature = "cctest")]
-impl Build for CFunctionBuilderWithFunctionI32I32 {
-    #[inline(always)]
-    unsafe fn build(this: *mut Self) -> CFunction { CFunctionBuilderWithFunctionI32I32::build_i32_bigint(this) }
-}
-
-#[cfg(feature = "cctest")]
-impl Build_2 for CFunctionBuilderWithFunctionI32I32 {
-    #[inline(always)]
-    unsafe fn build(this: *mut Self) -> CFunction { CFunctionBuilderWithFunctionI32I32::build_i32_number(this) }
-}
-
-#[cfg(feature = "shell")]
-impl Build for CFunctionBuilderWithFunctionFastApiCallbackOptionsRefI32 {
-    #[inline(always)]
-    unsafe fn build(this: *mut Self) -> CFunction {
-        CFunctionBuilderWithFunctionFastApiCallbackOptionsRefI32::build_fast_api_callback_options_i32_bigint(this)
-    }
-}
-
-#[cfg(feature = "shell")]
-impl Build_2 for CFunctionBuilderWithFunctionFastApiCallbackOptionsRefI32 {
-    #[inline(always)]
-    unsafe fn build(this: *mut Self) -> CFunction {
-        CFunctionBuilderWithFunctionFastApiCallbackOptionsRefI32::build_fast_api_callback_options_i32_number(this)
-    }
-}
-
-#[cfg(feature = "shell")]
-impl Build for v8_fast_api_calls::CFunctionBuilderWithFunctionObject {
-    #[inline(always)]
-    unsafe fn build(this: *mut Self) -> CFunction {
-        v8_fast_api_calls::CFunctionBuilderWithFunctionObject::build_bigint(this)
-    }
-}
-
-#[cfg(feature = "shell")]
-impl Build_2 for v8_fast_api_calls::CFunctionBuilderWithFunctionObject {
-    #[inline(always)]
-    unsafe fn build(this: *mut Self) -> CFunction {
-        v8_fast_api_calls::CFunctionBuilderWithFunctionObject::build_number(this)
-    }
-}
-
-#[cfg(feature = "cctest")]
-impl Build for CFunctionBuilderWithFunctionFastOneByteStringIsize {
-    #[inline(always)]
-    unsafe fn build(this: *mut Self) -> CFunction {
-        CFunctionBuilderWithFunctionFastOneByteStringIsize::build_fast_one_byte_string_isize_bigint(this)
-    }
-}
-
-#[cfg(feature = "cctest")]
-impl Build_2 for CFunctionBuilderWithFunctionFastOneByteStringIsize {
-    #[inline(always)]
-    unsafe fn build(this: *mut Self) -> CFunction {
-        CFunctionBuilderWithFunctionFastOneByteStringIsize::build_fast_one_byte_string_isize_number(this)
-    }
-}
-
-#[cfg(feature = "cctest")]
-impl Build for CFunctionBuilderWithFunctionFastOneByteStringU32 {
-    #[inline(always)]
-    unsafe fn build(this: *mut Self) -> CFunction {
-        CFunctionBuilderWithFunctionFastOneByteStringU32::build_fast_one_byte_string_u32_bigint(this)
-    }
-}
-
-#[cfg(feature = "cctest")]
-impl Build_2 for CFunctionBuilderWithFunctionFastOneByteStringU32 {
-    #[inline(always)]
-    unsafe fn build(this: *mut Self) -> CFunction {
-        CFunctionBuilderWithFunctionFastOneByteStringU32::build_fast_one_byte_string_u32_number(this)
-    }
-}
-
-#[cfg(feature = "cctest")]
-impl Build for CFunctionBuilderWithFunctionObjectU32U32 {
-    #[inline(always)]
-    unsafe fn build(this: *mut Self) -> CFunction {
-        CFunctionBuilderWithFunctionObjectU32U32::build_u32_u32_bigint(this)
-    }
-}
-
-#[cfg(feature = "cctest")]
-impl Build_2 for CFunctionBuilderWithFunctionObjectU32U32 {
-    #[inline(always)]
-    unsafe fn build(this: *mut Self) -> CFunction {
-        CFunctionBuilderWithFunctionObjectU32U32::build_u32_u32_number(this)
-    }
-}
-
-#[cfg(feature = "cctest")]
-impl Build for CFunctionBuilderWithFunctionU32U32 {
-    #[inline(always)]
-    unsafe fn build(this: *mut Self) -> CFunction { CFunctionBuilderWithFunctionU32U32::build_u32_bigint(this) }
-}
-
-#[cfg(feature = "cctest")]
-impl Build_2 for CFunctionBuilderWithFunctionU32U32 {
-    #[inline(always)]
-    unsafe fn build(this: *mut Self) -> CFunction { CFunctionBuilderWithFunctionU32U32::build_u32_number(this) }
-}
-
-#[cfg(feature = "benchmarks")]
-impl Build for CFunctionBuilderWithFunctionValueFastOneByteString {
-    #[inline(always)]
-    unsafe fn build(this: *mut Self) -> CFunction {
-        CFunctionBuilderWithFunctionValueFastOneByteString::build_fast_one_byte_string_bigint(this)
-    }
-}
-
-#[cfg(feature = "benchmarks")]
-impl Build_2 for CFunctionBuilderWithFunctionValueFastOneByteString {
-    #[inline(always)]
-    unsafe fn build(this: *mut Self) -> CFunction {
-        CFunctionBuilderWithFunctionValueFastOneByteString::build_fast_one_byte_string_number(this)
-    }
-}
-
-#[cfg(feature = "benchmarks")]
-impl Build for CFunctionBuilderWithFunctionValueValue {
-    #[inline(always)]
-    unsafe fn build(this: *mut Self) -> CFunction {
-        CFunctionBuilderWithFunctionValueValue::build_value_u32_bigint(this)
-    }
-}
-
-#[cfg(feature = "benchmarks")]
-impl Build_2 for CFunctionBuilderWithFunctionValueValue {
-    #[inline(always)]
-    unsafe fn build(this: *mut Self) -> CFunction {
-        CFunctionBuilderWithFunctionValueValue::build_value_u32_number(this)
-    }
-}
-
-#[cfg(feature = "cctest")]
-impl Build for CFunctionBuilderWithFunctionFastOneByteStringUsize {
-    #[inline(always)]
-    unsafe fn build(this: *mut Self) -> CFunction {
-        CFunctionBuilderWithFunctionFastOneByteStringUsize::build_fast_one_byte_string_usize_bigint(this)
-    }
-}
-
-#[cfg(feature = "cctest")]
-impl Build_2 for CFunctionBuilderWithFunctionFastOneByteStringUsize {
-    #[inline(always)]
-    unsafe fn build(this: *mut Self) -> CFunction {
-        CFunctionBuilderWithFunctionFastOneByteStringUsize::build_fast_one_byte_string_usize_number(this)
-    }
-}
-
-#[cfg(feature = "cctest")]
-impl Build for CFunctionBuilderWithFunctionFastOneByteStringVoidPtrCTypeInfoBuilder {
-    #[inline(always)]
-    unsafe fn build(this: *mut Self) -> CFunction {
-        CFunctionBuilderWithFunctionFastOneByteStringVoidPtrCTypeInfoBuilder::build_fast_one_byte_string_void_ptr_c_type_info_builder_bigint(this)
-    }
-}
-
-#[cfg(feature = "cctest")]
-impl Build_2 for CFunctionBuilderWithFunctionFastOneByteStringVoidPtrCTypeInfoBuilder {
-    #[inline(always)]
-    unsafe fn build(this: *mut Self) -> CFunction {
-        CFunctionBuilderWithFunctionFastOneByteStringVoidPtrCTypeInfoBuilder::build_fast_one_byte_string_void_ptr_c_type_info_builder_number(this)
-    }
-}
-
-#[cfg(feature = "shell")]
-impl Build for CFunctionBuilderWithFunctionFastApiCallbackOptionsRefVoidPtrCTypeInfoBuilder {
-    #[inline(always)]
-    unsafe fn build(this: *mut Self) -> CFunction {
-        CFunctionBuilderWithFunctionFastApiCallbackOptionsRefVoidPtrCTypeInfoBuilder::build_fast_api_callback_options_void_ptr_c_type_info_builder_bigint(this)
-    }
-}
-
-#[cfg(feature = "shell")]
-impl Build_2 for CFunctionBuilderWithFunctionFastApiCallbackOptionsRefVoidPtrCTypeInfoBuilder {
-    #[inline(always)]
-    unsafe fn build(this: *mut Self) -> CFunction {
-        CFunctionBuilderWithFunctionFastApiCallbackOptionsRefVoidPtrCTypeInfoBuilder::build_fast_api_callback_options_void_ptr_c_type_info_builder_number(this)
-    }
-}
-
-#[cfg(feature = "shell")]
-impl Build for CFunctionBuilderWithFunctionObjectVoid {
-    #[inline(always)]
-    unsafe fn build(this: *mut Self) -> CFunction { CFunctionBuilderWithFunctionObjectVoid::build_void_bigint(this) }
-}
-
-#[cfg(feature = "shell")]
-impl Build_2 for CFunctionBuilderWithFunctionObjectVoid {
-    #[inline(always)]
-    unsafe fn build(this: *mut Self) -> CFunction { CFunctionBuilderWithFunctionObjectVoid::build_void_number(this) }
-}
-
-#[cfg(feature = "cctest")]
-impl Build for CFunctionBuilderWithFunctionObjectBoolVoid {
-    #[inline(always)]
-    unsafe fn build(this: *mut Self) -> CFunction {
-        CFunctionBuilderWithFunctionObjectBoolVoid::build_bool_bigint(this)
-    }
-}
-
-#[cfg(feature = "cctest")]
-impl Build_2 for CFunctionBuilderWithFunctionObjectBoolVoid {
-    #[inline(always)]
-    unsafe fn build(this: *mut Self) -> CFunction {
-        CFunctionBuilderWithFunctionObjectBoolVoid::build_bool_number(this)
-    }
-}
-
-#[cfg(feature = "cctest")]
-impl Build for CFunctionBuilderWithFunctionBoolVoid_2 {
-    #[inline(always)]
-    unsafe fn build(this: *mut Self) -> CFunction { CFunctionBuilderWithFunctionBoolVoid_2::build_bool_bigint(this) }
-}
-
-#[cfg(feature = "cctest")]
-impl Build_2 for CFunctionBuilderWithFunctionBoolVoid_2 {
-    #[inline(always)]
-    unsafe fn build(this: *mut Self) -> CFunction { CFunctionBuilderWithFunctionBoolVoid_2::build_bool_number(this) }
-}
-
-#[cfg(feature = "shell")]
-impl Build for CFunctionBuilderWithFunctionVoid {
-    #[inline(always)]
-    unsafe fn build(this: *mut Self) -> CFunction {
-        CFunctionBuilderWithFunctionVoid::build_fast_one_byte_string_bigint(this)
-    }
-}
-
-#[cfg(feature = "shell")]
-impl Build_2 for CFunctionBuilderWithFunctionVoid {
-    #[inline(always)]
-    unsafe fn build(this: *mut Self) -> CFunction {
-        CFunctionBuilderWithFunctionVoid::build_fast_one_byte_string_number(this)
-    }
-}
-
-#[cfg(feature = "cctest")]
-impl Build for CFunctionBuilderWithFunctionFastOneByteStringVoidCTypeInfoBuilder {
-    #[inline(always)]
-    unsafe fn build(this: *mut Self) -> CFunction {
-        CFunctionBuilderWithFunctionFastOneByteStringVoidCTypeInfoBuilder::build_fast_one_byte_string_void_c_type_info_builder_bigint(this)
-    }
-}
-
-#[cfg(feature = "cctest")]
-impl Build_2 for CFunctionBuilderWithFunctionFastOneByteStringVoidCTypeInfoBuilder {
-    #[inline(always)]
-    unsafe fn build(this: *mut Self) -> CFunction {
-        CFunctionBuilderWithFunctionFastOneByteStringVoidCTypeInfoBuilder::build_fast_one_byte_string_void_c_type_info_builder_number(this)
-    }
-}
-
-#[cfg(feature = "cctest")]
-impl Build_6 for CFunctionBuilderWithFunctionObjectF64Void_2 {
-    #[inline(always)]
-    unsafe fn build(this: *mut Self) -> CFunction {
-        CFunctionBuilderWithFunctionObjectF64Void_2::build_f64_bigint(this)
-    }
-}
-
-#[cfg(feature = "cctest")]
-impl Build_7 for CFunctionBuilderWithFunctionObjectF64Void_2 {
-    #[inline(always)]
-    unsafe fn build(this: *mut Self) -> CFunction {
-        CFunctionBuilderWithFunctionObjectF64Void_2::build_f64_number(this)
-    }
-}
-
-#[cfg(feature = "cctest")]
-impl Build_4 for CFunctionBuilderWithFunctionF64Void {
-    #[inline(always)]
-    unsafe fn build(this: *mut Self) -> CFunction { CFunctionBuilderWithFunctionF64Void::build_f64_bigint(this) }
-}
-
-#[cfg(feature = "cctest")]
-impl Build_5 for CFunctionBuilderWithFunctionF64Void {
-    #[inline(always)]
-    unsafe fn build(this: *mut Self) -> CFunction { CFunctionBuilderWithFunctionF64Void::build_f64_number(this) }
-}
-
-#[cfg(feature = "cctest")]
-impl Build_6 for CFunctionBuilderWithFunctionObjectF32Void_2 {
-    #[inline(always)]
-    unsafe fn build(this: *mut Self) -> CFunction {
-        CFunctionBuilderWithFunctionObjectF32Void_2::build_f32_bigint(this)
-    }
-}
-
-#[cfg(feature = "cctest")]
-impl Build_7 for CFunctionBuilderWithFunctionObjectF32Void_2 {
-    #[inline(always)]
-    unsafe fn build(this: *mut Self) -> CFunction {
-        CFunctionBuilderWithFunctionObjectF32Void_2::build_f32_number(this)
-    }
-}
-
-#[cfg(feature = "cctest")]
-impl Build_4 for CFunctionBuilderWithFunctionF32Void {
-    #[inline(always)]
-    unsafe fn build(this: *mut Self) -> CFunction { CFunctionBuilderWithFunctionF32Void::build_f32_bigint(this) }
-}
-
-#[cfg(feature = "cctest")]
-impl Build_5 for CFunctionBuilderWithFunctionF32Void {
-    #[inline(always)]
-    unsafe fn build(this: *mut Self) -> CFunction { CFunctionBuilderWithFunctionF32Void::build_f32_number(this) }
-}
-
-impl Build for CFunctionBuilderWithFunctionObjectI32Void {
-    #[inline(always)]
-    unsafe fn build(this: *mut Self) -> CFunction { CFunctionBuilderWithFunctionObjectI32Void::build_i32_bigint(this) }
-}
-
-impl Build_2 for CFunctionBuilderWithFunctionObjectI32Void {
-    #[inline(always)]
-    unsafe fn build(this: *mut Self) -> CFunction { CFunctionBuilderWithFunctionObjectI32Void::build_i32_number(this) }
-}
-
-#[cfg(feature = "cctest")]
-impl Build for CFunctionBuilderWithFunctionI32Void {
-    #[inline(always)]
-    unsafe fn build(this: *mut Self) -> CFunction { CFunctionBuilderWithFunctionI32Void::build_i32_bigint(this) }
-}
-
-#[cfg(feature = "cctest")]
-impl Build_2 for CFunctionBuilderWithFunctionI32Void {
-    #[inline(always)]
-    unsafe fn build(this: *mut Self) -> CFunction { CFunctionBuilderWithFunctionI32Void::build_i32_number(this) }
-}
-
-#[cfg(feature = "cctest")]
-impl Build for CFunctionBuilderWithFunctionObjectIsize {
-    #[inline(always)]
-    unsafe fn build(this: *mut Self) -> CFunction { CFunctionBuilderWithFunctionObjectIsize::build_isize_bigint(this) }
-}
-
-#[cfg(feature = "cctest")]
-impl Build_2 for CFunctionBuilderWithFunctionObjectIsize {
-    #[inline(always)]
-    unsafe fn build(this: *mut Self) -> CFunction { CFunctionBuilderWithFunctionObjectIsize::build_isize_number(this) }
-}
-
-#[cfg(feature = "cctest")]
-impl Build for CFunctionBuilderWithFunctionIsizeVoid {
-    #[inline(always)]
-    unsafe fn build(this: *mut Self) -> CFunction { CFunctionBuilderWithFunctionIsizeVoid::build_isize_bigint(this) }
-}
-
-#[cfg(feature = "cctest")]
-impl Build_2 for CFunctionBuilderWithFunctionIsizeVoid {
-    #[inline(always)]
-    unsafe fn build(this: *mut Self) -> CFunction { CFunctionBuilderWithFunctionIsizeVoid::build_isize_number(this) }
-}
-
-#[cfg(feature = "cctest")]
-impl Build for CFunctionBuilderWithFunctionObjectU32Void {
-    #[inline(always)]
-    unsafe fn build(this: *mut Self) -> CFunction {
-        CFunctionBuilderWithFunctionObjectU32Void::build_u32_void_bigint(this)
-    }
-}
-
-#[cfg(feature = "cctest")]
-impl Build_2 for CFunctionBuilderWithFunctionObjectU32Void {
-    #[inline(always)]
-    unsafe fn build(this: *mut Self) -> CFunction {
-        CFunctionBuilderWithFunctionObjectU32Void::build_u32_void_number(this)
-    }
-}
-
-#[cfg(feature = "cctest")]
-impl Build for CFunctionBuilderWithFunctionU32Void {
-    #[inline(always)]
-    unsafe fn build(this: *mut Self) -> CFunction { CFunctionBuilderWithFunctionU32Void::build_u32_bigint(this) }
-}
-
-#[cfg(feature = "cctest")]
-impl Build_2 for CFunctionBuilderWithFunctionU32Void {
-    #[inline(always)]
-    unsafe fn build(this: *mut Self) -> CFunction { CFunctionBuilderWithFunctionU32Void::build_u32_number(this) }
-}
-
-#[cfg(feature = "cctest")]
-impl Build for CFunctionBuilderWithFunctionObjectUsize {
-    #[inline(always)]
-    unsafe fn build(this: *mut Self) -> CFunction { CFunctionBuilderWithFunctionObjectUsize::build_usize_bigint(this) }
-}
-
-#[cfg(feature = "cctest")]
-impl Build_2 for CFunctionBuilderWithFunctionObjectUsize {
-    #[inline(always)]
-    unsafe fn build(this: *mut Self) -> CFunction { CFunctionBuilderWithFunctionObjectUsize::build_usize_number(this) }
-}
-
-#[cfg(feature = "cctest")]
-impl Build for CFunctionBuilderWithFunctionUsizeVoid {
-    #[inline(always)]
-    unsafe fn build(this: *mut Self) -> CFunction { CFunctionBuilderWithFunctionUsizeVoid::build_usize_bigint(this) }
-}
-
-#[cfg(feature = "cctest")]
-impl Build_2 for CFunctionBuilderWithFunctionUsizeVoid {
-    #[inline(always)]
-    unsafe fn build(this: *mut Self) -> CFunction { CFunctionBuilderWithFunctionUsizeVoid::build_usize_number(this) }
-}
-
-#[cfg(feature = "cctest")]
-impl Build for CFunctionBuilderWithFunctionFastApiCallbackOptionsRefVoidCTypeInfoBuilderObject {
-    #[inline(always)]
-    unsafe fn build(this: *mut Self) -> CFunction {
-        CFunctionBuilderWithFunctionFastApiCallbackOptionsRefVoidCTypeInfoBuilderObject::build_fast_api_callback_options_void_c_type_info_builder_bigint(this)
-    }
-}
-
-#[cfg(feature = "cctest")]
-impl Build_2 for CFunctionBuilderWithFunctionFastApiCallbackOptionsRefVoidCTypeInfoBuilderObject {
-    #[inline(always)]
-    unsafe fn build(this: *mut Self) -> CFunction {
-        CFunctionBuilderWithFunctionFastApiCallbackOptionsRefVoidCTypeInfoBuilderObject::build_fast_api_callback_options_void_c_type_info_builder_number(this)
-    }
-}
-
-#[cfg(feature = "shell")]
-impl Build for CFunctionBuilderWithFunctionObjectObjectVoid {
-    #[inline(always)]
-    unsafe fn build(this: *mut Self) -> CFunction {
-        CFunctionBuilderWithFunctionObjectObjectVoid::build_object_bigint(this)
-    }
-}
-
-#[cfg(feature = "shell")]
-impl Build_2 for CFunctionBuilderWithFunctionObjectObjectVoid {
-    #[inline(always)]
-    unsafe fn build(this: *mut Self) -> CFunction {
-        CFunctionBuilderWithFunctionObjectObjectVoid::build_object_number(this)
-    }
-}
-
-#[cfg(feature = "cctest")]
-impl Build for CFunctionBuilderWithFunctionObjectValueVoid {
-    #[inline(always)]
-    unsafe fn build(this: *mut Self) -> CFunction {
-        CFunctionBuilderWithFunctionObjectValueVoid::build_value_void_bigint(this)
-    }
-}
-
-#[cfg(feature = "cctest")]
-impl Build_2 for CFunctionBuilderWithFunctionObjectValueVoid {
-    #[inline(always)]
-    unsafe fn build(this: *mut Self) -> CFunction {
-        CFunctionBuilderWithFunctionObjectValueVoid::build_value_void_number(this)
-    }
-}
-
-#[cfg(feature = "cctest")]
-impl Build for CFunctionBuilderWithFunctionValueObject {
-    #[inline(always)]
-    unsafe fn build(this: *mut Self) -> CFunction { CFunctionBuilderWithFunctionValueObject::build_value_bigint(this) }
-}
-
-#[cfg(feature = "cctest")]
-impl Build_2 for CFunctionBuilderWithFunctionValueObject {
-    #[inline(always)]
-    unsafe fn build(this: *mut Self) -> CFunction { CFunctionBuilderWithFunctionValueObject::build_value_number(this) }
-}
-
-#[cfg(feature = "benchmarks")]
-impl Build for CFunctionBuilderWithFunctionFastApiCallbackOptionsRefVoidCTypeInfoBuilderValue {
-    #[inline(always)]
-    unsafe fn build(this: *mut Self) -> CFunction {
-        CFunctionBuilderWithFunctionFastApiCallbackOptionsRefVoidCTypeInfoBuilderValue::build_fast_api_callback_options_void_c_type_info_builder_bigint(this)
-    }
-}
-
-#[cfg(feature = "benchmarks")]
-impl Build_2 for CFunctionBuilderWithFunctionFastApiCallbackOptionsRefVoidCTypeInfoBuilderValue {
-    #[inline(always)]
-    unsafe fn build(this: *mut Self) -> CFunction {
-        CFunctionBuilderWithFunctionFastApiCallbackOptionsRefVoidCTypeInfoBuilderValue::build_fast_api_callback_options_void_c_type_info_builder_number(this)
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CFunctionBuilder {
-    pub _empty: u8,
-}
-
-impl CFunctionBuilder {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { _empty: 0 } }
-
-    #[inline]
-    pub unsafe fn fn_<T: Copy, U: Copy>(this: *mut Self, fn_: Option<T>) -> U
-    where
-        U: New,
-    {
-        <U as New>::new(rt::fn_address(fn_) as *const rt::c_void)
-    }
-
-    #[inline]
-    pub unsafe fn fn_f64<Args2: Copy>(
-        this: *mut Self,
-        fn_: Option<unsafe fn(usize, f64, Args2, *mut FastApiCallbackOptions) -> bool>,
-    ) -> CFunctionBuilderWithFunctionObject<CTypeInfoBuilder<bool>, CTypeInfoBuilder<f64>, CTypeInfoBuilder<Args2>>
-    {
-        CFunctionBuilderWithFunctionObject::<CTypeInfoBuilder<bool>, CTypeInfoBuilder<f64>, CTypeInfoBuilder<Args2>>::new(rt::fn_address_with(fn_, rt::Signature::new(4, 0b10, false)) as *const rt::c_void)
-    }
-
-    #[inline]
-    pub unsafe fn fn_bool<Args3: Copy>(
-        this: *mut Self,
-        fn_: Option<unsafe fn(usize, bool, f64, Args3, *mut FastApiCallbackOptions) -> f64>,
-    ) -> CFunctionBuilderWithFunctionCTypeInfoBuilder_2<CTypeInfoBuilder<Args3>> {
-        CFunctionBuilderWithFunctionCTypeInfoBuilder_2::<CTypeInfoBuilder<Args3>>::new(rt::fn_address_with(
-            fn_,
-            rt::Signature::new(5, 0b100, true),
-        ) as *const rt::c_void)
-    }
-
-    #[inline]
-    pub unsafe fn fn_fast_one_byte_string<R: Copy>(
-        this: *mut Self,
-        fn_: Option<unsafe fn(usize, *const FastOneByteString) -> R>,
-    ) -> CFunctionBuilderWithFunction<
-        CTypeInfoBuilder<R>,
-        CTypeInfoBuilder<Local<Object>>,
-        CTypeInfoBuilder<*const FastOneByteString>,
-    > {
-        CFunctionBuilderWithFunction::<
-            CTypeInfoBuilder<R>,
-            CTypeInfoBuilder<Local<Object>>,
-            CTypeInfoBuilder<*const FastOneByteString>,
-        >::new(rt::fn_address_with(fn_, rt::Signature::new(2, 0, true)) as *const rt::c_void)
-    }
-
-    #[inline]
-    pub unsafe fn fn_fast_api_callback_options<T: Copy, R: Copy, Args1: Copy, const N: bool>(
-        this: *mut Self,
-        fn_: Option<T>,
-    ) -> CFunctionBuilderWithFunctionLocal<CTypeInfoBuilder<R>, CTypeInfoBuilder<Local<Object>>, CTypeInfoBuilder<Args1>>
-    {
-        CFunctionBuilderWithFunctionLocal::<CTypeInfoBuilder<R>, CTypeInfoBuilder<Local<Object>>, CTypeInfoBuilder<Args1>>::new(rt::fn_address_with(fn_, rt::Signature::new(3, 0b10, N)) as *const rt::c_void)
-    }
-
-    #[inline]
-    pub unsafe fn fn_fn<T: Copy, R: Copy, Args1: Copy, const N: bool>(
-        this: *mut Self,
-        fn_: Option<T>,
-    ) -> CFunctionBuilderWithFunction<CTypeInfoBuilder<R>, CTypeInfoBuilder<Local<Object>>, CTypeInfoBuilder<Args1>>
-    {
-        CFunctionBuilderWithFunction::<CTypeInfoBuilder<R>, CTypeInfoBuilder<Local<Object>>, CTypeInfoBuilder<Args1>>::new(rt::fn_address_with(fn_, rt::Signature::new(2, 0b10, N)) as *const rt::c_void)
-    }
-
-    #[inline]
-    pub unsafe fn fn_local<T: Copy>(
-        this: *mut Self,
-        fn_: Option<unsafe fn(usize, usize, *mut FastApiCallbackOptions) -> f64>,
-    ) -> CFunctionBuilderWithFunctionLocal<
-        CTypeInfoBuilder<f64>,
-        CTypeInfoBuilder<Local<Object>>,
-        CTypeInfoBuilder<Local<T>>,
-    > {
-        CFunctionBuilderWithFunctionLocal::<
-            CTypeInfoBuilder<f64>,
-            CTypeInfoBuilder<Local<Object>>,
-            CTypeInfoBuilder<Local<T>>,
-        >::new(rt::fn_address_with(fn_, rt::Signature::new(3, 0, true)) as *const rt::c_void)
-    }
-}
-
 pub trait Fn_2<T, R, Args1, const N: bool>: Sized {
     unsafe fn fn_(
         this: *mut CFunctionBuilder,
@@ -3468,14 +2949,18 @@ pub trait Fn<T, R, Args1, const N: bool>: Sized {
     unsafe fn fn_(
         this: *mut CFunctionBuilder,
         fn_: Option<T>,
-    ) -> CFunctionBuilderWithFunctionLocal<CTypeInfoBuilder<R>, CTypeInfoBuilder<Local<Object>>, CTypeInfoBuilder<Args1>>;
+    ) -> CFunctionBuilderWithFunctionFastApiCallbackOptionsCTypeInfoBuilder<
+        CTypeInfoBuilder<R>,
+        CTypeInfoBuilder<Local<Object>>,
+        CTypeInfoBuilder<Args1>,
+    >;
 }
 
 pub trait Fn_3<Args2, Args3, Args4, Args5, Args6, R>: Sized {
     unsafe fn fn_(
         this: *mut CFunctionBuilder,
         fn_: Option<unsafe fn(usize, i32, Args2, Args3, Args4, Args5, Args6, *mut FastApiCallbackOptions) -> R>,
-    ) -> CFunctionBuilderWithFunctionCTypeInfoBuilderFastApiCallbackOptions<
+    ) -> CFunctionBuilderWithFunctionCTypeInfoBuilderObject<
         CTypeInfoBuilder<R>,
         CTypeInfoBuilder<Args2>,
         CTypeInfoBuilder<Args3>,
@@ -3489,7 +2974,7 @@ pub trait Fn_4<Args2, Args3, Args4, Args5, Args6, R>: Sized {
     unsafe fn fn_(
         this: *mut CFunctionBuilder,
         fn_: Option<unsafe fn(usize, i32, Args2, Args3, Args4, Args5, Args6) -> R>,
-    ) -> CFunctionBuilderWithFunctionCTypeInfoBuilder<
+    ) -> CFunctionBuilderWithFunctionCTypeInfoBuilderI32<
         CTypeInfoBuilder<R>,
         CTypeInfoBuilder<Args2>,
         CTypeInfoBuilder<Args3>,
@@ -3497,124 +2982,6 @@ pub trait Fn_4<Args2, Args3, Args4, Args5, Args6, R>: Sized {
         CTypeInfoBuilder<Args5>,
         CTypeInfoBuilder<Args6>,
     >;
-}
-
-impl<R: Copy> Fn_2<unsafe fn(usize, *const FastOneByteString) -> R, R, *const FastOneByteString, false>
-    for CFunctionBuilder
-{
-    #[inline(always)]
-    unsafe fn fn_(
-        this: *mut Self,
-        fn_: Option<unsafe fn(usize, *const FastOneByteString) -> R>,
-    ) -> CFunctionBuilderWithFunction<
-        CTypeInfoBuilder<R>,
-        CTypeInfoBuilder<Local<Object>>,
-        CTypeInfoBuilder<*const FastOneByteString>,
-    > {
-        CFunctionBuilder::fn_fast_one_byte_string::<R>(this, fn_)
-    }
-}
-
-impl<T: Copy, U: Copy, const N: bool> Fn<T, U, f64, N> for CFunctionBuilder {
-    #[inline(always)]
-    unsafe fn fn_(
-        this: *mut Self,
-        fn_: Option<T>,
-    ) -> CFunctionBuilderWithFunctionLocal<CTypeInfoBuilder<U>, CTypeInfoBuilder<Local<Object>>, CTypeInfoBuilder<f64>>
-    {
-        CFunctionBuilder::fn_fast_api_callback_options::<T, U, f64, N>(this, fn_)
-    }
-}
-
-impl<T: Copy, U: Copy, const N: bool> Fn<T, U, f32, N> for CFunctionBuilder {
-    #[inline(always)]
-    unsafe fn fn_(
-        this: *mut Self,
-        fn_: Option<T>,
-    ) -> CFunctionBuilderWithFunctionLocal<CTypeInfoBuilder<U>, CTypeInfoBuilder<Local<Object>>, CTypeInfoBuilder<f32>>
-    {
-        CFunctionBuilder::fn_fast_api_callback_options::<T, U, f32, N>(this, fn_)
-    }
-}
-
-impl<T: Copy, U: Copy, const N: bool> Fn_2<T, U, f64, N> for CFunctionBuilder {
-    #[inline(always)]
-    unsafe fn fn_(
-        this: *mut Self,
-        fn_: Option<T>,
-    ) -> CFunctionBuilderWithFunction<CTypeInfoBuilder<U>, CTypeInfoBuilder<Local<Object>>, CTypeInfoBuilder<f64>> {
-        CFunctionBuilder::fn_fn::<T, U, f64, N>(this, fn_)
-    }
-}
-
-impl<T: Copy, U: Copy, const N: bool> Fn_2<T, U, f32, N> for CFunctionBuilder {
-    #[inline(always)]
-    unsafe fn fn_(
-        this: *mut Self,
-        fn_: Option<T>,
-    ) -> CFunctionBuilderWithFunction<CTypeInfoBuilder<U>, CTypeInfoBuilder<Local<Object>>, CTypeInfoBuilder<f32>> {
-        CFunctionBuilder::fn_fn::<T, U, f32, N>(this, fn_)
-    }
-}
-
-#[cfg(feature = "shell")]
-impl Fn_3<u32, isize, usize, f32, f64, f64> for CFunctionBuilder {
-    #[inline(always)]
-    unsafe fn fn_(
-        this: *mut Self,
-        fn_: Option<unsafe fn(usize, i32, u32, isize, usize, f32, f64, *mut FastApiCallbackOptions) -> f64>,
-    ) -> CFunctionBuilderWithFunctionF32CTypeInfoBuilderFastApiCallbackOptions {
-        CFunctionBuilder::fn_i32_f64_fast_api_callback_options(this, fn_)
-    }
-}
-
-#[cfg(feature = "shell")]
-impl Fn_4<u32, isize, usize, f32, f64, f64> for CFunctionBuilder {
-    #[inline(always)]
-    unsafe fn fn_(
-        this: *mut Self,
-        fn_: Option<unsafe fn(usize, i32, u32, isize, usize, f32, f64) -> f64>,
-    ) -> CFunctionBuilderWithFunctionF32CTypeInfoBuilder {
-        CFunctionBuilder::fn_i32_f64_fn(this, fn_)
-    }
-}
-
-impl<T: Copy> Fn<unsafe fn(usize, usize, *mut FastApiCallbackOptions) -> f64, f64, Local<T>, false>
-    for CFunctionBuilder
-{
-    #[inline(always)]
-    unsafe fn fn_(
-        this: *mut Self,
-        fn_: Option<unsafe fn(usize, usize, *mut FastApiCallbackOptions) -> f64>,
-    ) -> CFunctionBuilderWithFunctionLocal<
-        CTypeInfoBuilder<f64>,
-        CTypeInfoBuilder<Local<Object>>,
-        CTypeInfoBuilder<Local<T>>,
-    > {
-        CFunctionBuilder::fn_local::<T>(this, fn_)
-    }
-}
-
-#[cfg(feature = "shell")]
-impl Fn_3<i32, i32, u32, u32, u32, i32> for CFunctionBuilder {
-    #[inline(always)]
-    unsafe fn fn_(
-        this: *mut Self,
-        fn_: Option<unsafe fn(usize, i32, i32, i32, u32, u32, u32, *mut FastApiCallbackOptions) -> i32>,
-    ) -> CFunctionBuilderWithFunctionU32CTypeInfoBuilderFastApiCallbackOptionsU32 {
-        CFunctionBuilder::fn_i32_u32_fast_api_callback_options(this, fn_)
-    }
-}
-
-#[cfg(feature = "shell")]
-impl Fn_4<i32, i32, u32, u32, *mut FastApiCallbackOptions, i32> for CFunctionBuilder {
-    #[inline(always)]
-    unsafe fn fn_(
-        this: *mut Self,
-        fn_: Option<unsafe fn(usize, i32, i32, i32, u32, u32, *mut FastApiCallbackOptions) -> i32>,
-    ) -> CFunctionBuilderWithFunctionU32CTypeInfoBuilder {
-        CFunctionBuilder::fn_i32_fast_api_callback_options(this, fn_)
-    }
 }
 
 impl<T: Copy> CFunctionArgUnwrap<Option<T>> {
@@ -3655,12 +3022,15 @@ impl<T: Copy> CFunctionArgUnwrap<Option<T>> {
         int64_rep: Int64Representation,
     ) -> CFunction
     where
-        CFunctionBuilderWithFunctionLocal<CTypeInfoBuilder<U>, CTypeInfoBuilder<Local<Object>>, CTypeInfoBuilder<V>>:
-            Build_7 + Build_6,
+        CFunctionBuilderWithFunctionFastApiCallbackOptionsCTypeInfoBuilder<
+            CTypeInfoBuilder<U>,
+            CTypeInfoBuilder<Local<Object>>,
+            CTypeInfoBuilder<V>,
+        >: Build_7 + Build_6,
         CFunctionBuilder: Fn<T, U, V, N>,
     {
         if matches!(int64_rep, Int64Representation::Number) {
-            return <CFunctionBuilderWithFunctionLocal<
+            return <CFunctionBuilderWithFunctionFastApiCallbackOptionsCTypeInfoBuilder<
                 CTypeInfoBuilder<U>,
                 CTypeInfoBuilder<Local<Object>>,
                 CTypeInfoBuilder<V>,
@@ -3669,7 +3039,11 @@ impl<T: Copy> CFunctionArgUnwrap<Option<T>> {
                 func,
             ));
         }
-        <CFunctionBuilderWithFunctionLocal<CTypeInfoBuilder<U>, CTypeInfoBuilder<Local<Object>>, CTypeInfoBuilder<V>> as Build_6>::build(&mut <CFunctionBuilder as Fn<T, U, V, N>>::fn_(&mut CFunctionBuilder::new(), func))
+        <CFunctionBuilderWithFunctionFastApiCallbackOptionsCTypeInfoBuilder<
+            CTypeInfoBuilder<U>,
+            CTypeInfoBuilder<Local<Object>>,
+            CTypeInfoBuilder<V>,
+        > as Build_6>::build(&mut <CFunctionBuilder as Fn<T, U, V, N>>::fn_(&mut CFunctionBuilder::new(), func))
     }
 }
 
@@ -3681,7 +3055,7 @@ impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy>
         int64_rep: Int64Representation,
     ) -> CFunction
     where
-        CFunctionBuilderWithFunctionCTypeInfoBuilder<
+        CFunctionBuilderWithFunctionCTypeInfoBuilderI32<
             CTypeInfoBuilder<Y>,
             CTypeInfoBuilder<T>,
             CTypeInfoBuilder<U>,
@@ -3692,7 +3066,7 @@ impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy>
         CFunctionBuilder: Fn_4<T, U, V, W, X, Y>,
     {
         if matches!(int64_rep, Int64Representation::Number) {
-            return <CFunctionBuilderWithFunctionCTypeInfoBuilder<
+            return <CFunctionBuilderWithFunctionCTypeInfoBuilderI32<
                 CTypeInfoBuilder<Y>,
                 CTypeInfoBuilder<T>,
                 CTypeInfoBuilder<U>,
@@ -3704,7 +3078,7 @@ impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy>
                 func,
             ));
         }
-        <CFunctionBuilderWithFunctionCTypeInfoBuilder<
+        <CFunctionBuilderWithFunctionCTypeInfoBuilderI32<
             CTypeInfoBuilder<Y>,
             CTypeInfoBuilder<T>,
             CTypeInfoBuilder<U>,
@@ -3726,7 +3100,7 @@ impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy>
         int64_rep: Int64Representation,
     ) -> CFunction
     where
-        CFunctionBuilderWithFunctionCTypeInfoBuilderFastApiCallbackOptions<
+        CFunctionBuilderWithFunctionCTypeInfoBuilderObject<
             CTypeInfoBuilder<Y>,
             CTypeInfoBuilder<T>,
             CTypeInfoBuilder<U>,
@@ -3737,7 +3111,7 @@ impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy>
         CFunctionBuilder: Fn_3<T, U, V, W, X, Y>,
     {
         if matches!(int64_rep, Int64Representation::Number) {
-            return <CFunctionBuilderWithFunctionCTypeInfoBuilderFastApiCallbackOptions<
+            return <CFunctionBuilderWithFunctionCTypeInfoBuilderObject<
                 CTypeInfoBuilder<Y>,
                 CTypeInfoBuilder<T>,
                 CTypeInfoBuilder<U>,
@@ -3749,7 +3123,7 @@ impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy>
                 func,
             ));
         }
-        <CFunctionBuilderWithFunctionCTypeInfoBuilderFastApiCallbackOptions<
+        <CFunctionBuilderWithFunctionCTypeInfoBuilderObject<
             CTypeInfoBuilder<Y>,
             CTypeInfoBuilder<T>,
             CTypeInfoBuilder<U>,

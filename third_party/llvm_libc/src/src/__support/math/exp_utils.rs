@@ -13,7 +13,7 @@
 //
 // From third_party/llvm-libc/src/src/__support/math/exp_utils.h
 use crate::third_party::llvm_libc::src::src::__support::CPP::optional::{NULLOPT, optional};
-use crate::third_party::llvm_libc::src::src::__support::FPUtil::FPBits::{FPBitsF64, FPRepSemIEEE754Binary64};
+use crate::third_party::llvm_libc::src::src::__support::FPUtil::FPBits::{FPBits, FPRepSemIEEE754Binary64, FPType};
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::except_value_utils::{set_overflow, set_underflow};
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::fp_bitwise::scale_exp2;
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::multiply_add::multiply_add;
@@ -50,7 +50,7 @@ pub unsafe fn ziv_test_denorm(hi: i32, mid: f64, lo: f64, mut err: f64) -> optio
     let upper = extra_factor + (mid_hi + lo_u);
     let lower = extra_factor + (mid_hi + lo_l);
     if upper == lower {
-        return optional::from_f64_move(scale_exp2(upper, scale_down));
+        return optional::from_f64(scale_exp2(upper, scale_down));
     }
     optional::new(NULLOPT)
 }
@@ -69,7 +69,7 @@ pub const LOG_2: NumberPair = NumberPair { lo: 2.3190468138462996e-17, hi: 0.693
 /// calling this helper.
 #[inline(never)]
 pub unsafe fn set_exceptional(x: f64) -> f64 {
-    let xbits = FPBitsF64::new(x);
+    let xbits = FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::new(x);
     // |x| <= 0x1.0p-53 (caller has already checked the exact tiny bound):
     let tiny_bound: usize = 0x3ca0_0000_0000_0000;
     if xbits.base.abs().base.uintval() <= tiny_bound {
@@ -99,7 +99,7 @@ pub unsafe fn set_exceptional(x: f64) -> f64 {
     }
     // x is +inf or nan
     // Adding `inf` to silence signaling nan.
-    x + FPBitsF64::get_val(&FPRepSemIEEE754Binary64::inf(Sign::POS))
+    x + FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::get_val(&FPRepSemIEEE754Binary64::inf(Sign::POS))
 }
 
 /// Fast range-reduction rounding constants for exp, exp2, sinh, and cosh:
@@ -411,12 +411,18 @@ pub static EXP2_MID: rt::Const<[NumberPair; 128]> = rt::Const::new([
 pub unsafe fn exp_denorm(x: f64, hi: i32, r_hi: f64, lo_u: f64, err_d: f64, log2_base: *const ExpBase192) -> f64 {
     // Exact subnormal power of 2 when x is an integer in [-1074, -1022].
     if log2_base.is_null() && hi as f64 == x {
-        return FPBitsF64::get_val(&FPBitsF64::from_usize(1usize.wrapping_shl(hi.wrapping_add(1074) as u32)));
+        return FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::get_val(&FPBits::<
+            f64,
+            { FPType::IEEE754_Binary64 as i32 },
+            usize,
+        >::from_usize(
+            1usize.wrapping_shl(hi.wrapping_add(1074) as u32),
+        ));
     }
     let mut r_denorm = ziv_test_denorm(hi, r_hi, lo_u - err_d, err_d);
     if r_denorm.has_value() {
         let res = *optional::value(&raw mut r_denorm);
-        if FPBitsF64::new(res).base.base.is_normal() {
+        if FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::new(res).base.base.is_normal() {
             return res;
         }
         return res;

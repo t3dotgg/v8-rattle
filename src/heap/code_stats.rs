@@ -64,7 +64,7 @@ impl CodeStatistics {
     /// - by code kind (only in debug mode)
     pub unsafe fn collect_code_statistics(space: *mut PagedSpace, isolate: *mut Isolate) {
         rt::object!(
-            obj_it = PagedSpaceObjectIterator::construct(Isolate::heap(isolate), space as *const PagedSpaceBase)
+            obj_it = PagedSpaceObjectIterator::construct(Isolate::heap_mut(isolate), space as *const PagedSpaceBase)
         );
         let mut obj = PagedSpaceObjectIterator::next(obj_it);
         while !obj.is_null() {

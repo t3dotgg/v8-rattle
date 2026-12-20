@@ -9,23 +9,23 @@
 //
 // From third_party/libc++/src/include/list
 
-use crate::lib::list::{ListBlock, ListImpBlock, __list_node, __list_node_base};
-use crate::lib::memory::{
-    AllocationGuardBlock, AllocatorTraitsBlockListNode, __construct_at_ptr_ptr_2, __destroy_at, allocator,
-};
-use crate::lib::optional::OptionalTypePtrStack;
+use crate::lib::list::{__list_imp, __list_node, __list_node_base, list};
+use crate::lib::memory::{AllocationGuardBlock, __construct_at_ptr_ptr_4, __destroy_at, allocator, allocator_traits};
+use crate::lib::optional::{OptionalMoveBaseTypePtr, optional_2};
 use crate::src::torque::cfg::{Block, ControlFlowGraph};
+use crate::src::torque::types::Type;
+use crate::src::torque::utils::Stack;
 
-impl ListImpBlock {
+impl __list_imp<Block, allocator<Block>> {
     #[inline]
-    pub unsafe fn __create_node_block(
+    pub unsafe fn __create_node_bool(
         this: *mut Self,
         __prev: *mut __list_node_base<Block>,
         __next: *mut __list_node_base<Block>,
         __args: *mut *mut ControlFlowGraph,
-        __args_4: *mut usize,
-        __args_5: *mut OptionalTypePtrStack,
-        __args_6: *mut bool,
+        __args_2: *mut usize,
+        __args_3: *mut optional_2<Stack<*const Type>, OptionalMoveBaseTypePtr>,
+        __args_4: *mut bool,
     ) -> *mut __list_node<Block> {
         rt::local!(guard, AllocationGuardBlock);
         AllocationGuardBlock::construct_block(
@@ -40,7 +40,7 @@ impl ListImpBlock {
         // We don't use the allocator's construct() method to construct the node itself since the
         // Cpp17FooInsertable named requirements don't require the allocator's construct() method
         // to work on anything other than the value_type.
-        __construct_at_ptr_ptr_2::<
+        __construct_at_ptr_ptr_4::<
             __list_node<Block>,
             *mut __list_node_base<Block>,
             *mut __list_node_base<Block>,
@@ -48,23 +48,23 @@ impl ListImpBlock {
             *mut *mut __list_node_base<Block>,
         >(AllocationGuardBlock::__get(guard), __prev, __next);
         // Now construct the value_type using the allocator's construct() method.
-        AllocatorTraitsBlockListNode::construct_0_allocator_ref_move::<
+        allocator_traits::<allocator<__list_node<Block>>>::construct_0_allocator_move::<
             Block,
             ControlFlowGraph,
             usize,
-            OptionalTypePtrStack,
+            optional_2<Stack<*const Type>, OptionalMoveBaseTypePtr>,
             *mut bool,
             ControlFlowGraph,
             usize,
-            OptionalTypePtrStack,
+            optional_2<Stack<*const Type>, OptionalMoveBaseTypePtr>,
             *mut bool,
         >(
             allocator::<__list_node<Block>> { _empty: 0, _of: std::marker::PhantomData },
             __list_node::<Block>::__get_value(AllocationGuardBlock::__get(guard)),
             *__args,
-            *__args_4,
-            __args_5,
-            __args_6,
+            *__args_2,
+            __args_3,
+            __args_4,
         );
         AllocationGuardBlock::__release_ptr(guard)
     }
@@ -73,12 +73,12 @@ impl ListImpBlock {
     pub unsafe fn __delete_node_block(this: *mut Self, __node: *mut __list_node<Block>) {
         // For the same reason as above, we use the allocator's destroy() method for the value_type,
         // but not for the node itself.
-        AllocatorTraitsBlockListNode::destroy::<Block, (), (), 0>(
+        allocator_traits::<allocator<__list_node<Block>>>::destroy::<Block, (), (), 0>(
             allocator::<__list_node<Block>> { _empty: 0, _of: std::marker::PhantomData },
             __list_node::<Block>::__get_value(__node),
         );
         __destroy_at::<__list_node<Block>, (), (), 0>(__node);
-        AllocatorTraitsBlockListNode::deallocate_allocator_ref(
+        allocator_traits::<allocator<__list_node<Block>>>::deallocate_allocator(
             &raw mut (*this).__end as *mut allocator<__list_node<Block>>,
             __node,
             1,
@@ -102,27 +102,33 @@ impl ListImpBlock {
     }
 }
 
-impl rt::Destroy for ListImpBlock {
+impl rt::Destroy for __list_imp<Block, allocator<Block>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ListImpBlock) { ListImpBlock::destroy_block(this) }
+    unsafe fn destroy(this: *mut __list_imp<Block, allocator<Block>>) {
+        __list_imp::<Block, allocator<Block>>::destroy_block(this)
+    }
 }
 
-impl ListBlock {
+impl list<Block, allocator<Block>> {
     #[inline]
-    pub unsafe fn destroy_block(this: *mut Self) { ListImpBlock::destroy_block(this as *mut ListImpBlock); }
+    pub unsafe fn destroy_block(this: *mut Self) {
+        __list_imp::<Block, allocator<Block>>::destroy_block(this as *mut __list_imp<Block, allocator<Block>>);
+    }
 
     #[inline]
-    pub unsafe fn clear_block(this: *mut Self) { ListImpBlock::clear_block(this as *mut ListImpBlock); }
+    pub unsafe fn clear_block(this: *mut Self) {
+        __list_imp::<Block, allocator<Block>>::clear_block(this as *mut __list_imp<Block, allocator<Block>>);
+    }
 
     pub unsafe fn emplace_back_control_flow_graph(
         this: *mut Self,
         __args: *mut *mut ControlFlowGraph,
         __args_2: *mut usize,
-        __args_3: *mut OptionalTypePtrStack,
+        __args_3: *mut optional_2<Stack<*const Type>, OptionalMoveBaseTypePtr>,
         __args_4: *mut bool,
     ) -> *mut Block {
-        let node: *mut __list_node<Block> = ListImpBlock::__create_node_block(
-            this as *mut ListImpBlock,
+        let node: *mut __list_node<Block> = __list_imp::<Block, allocator<Block>>::__create_node_bool(
+            this as *mut __list_imp<Block, allocator<Block>>,
             /* prev = */ std::ptr::null_mut::<__list_node_base<Block>>(),
             /* next = */ std::ptr::null_mut::<__list_node_base<Block>>(),
             __args,
@@ -137,7 +143,7 @@ impl ListBlock {
     }
 }
 
-impl rt::Destroy for ListBlock {
+impl rt::Destroy for list<Block, allocator<Block>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ListBlock) { ListBlock::destroy_block(this) }
+    unsafe fn destroy(this: *mut list<Block, allocator<Block>>) { list::<Block, allocator<Block>>::destroy_block(this) }
 }

@@ -23,7 +23,7 @@ impl Vector<i32> {
 impl ConstVector<i32> {
     #[inline]
     pub unsafe fn from_i32(arr: *const array<i32, 3>) -> Self {
-        Self { span: span::<i32, *const i32>::from_array_arr::<3>(arr) }
+        Self { span: span::<i32, *const i32>::from_array::<3>(arr) }
     }
 
     #[inline]

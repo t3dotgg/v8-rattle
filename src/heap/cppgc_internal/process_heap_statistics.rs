@@ -4,8 +4,12 @@
 //
 // From src/heap/cppgc-internal/process-heap-statistics.cc, src/heap/cppgc-internal/process-heap-statistics.h
 
-use crate::lib::atomic::{AtomicBaseTrue, AtomicUsize, MEMORY_ORDER_RELAXED};
+use crate::lib::atomic::{AtomicBaseTrue, MEMORY_ORDER_RELAXED};
 use crate::src::heap::cppgc_internal::stats_collector::StatsCollectorAllocationObserver;
+#[cfg(not(feature = "libv8.so"))]
+use crate::lib::atomic::atomic;
+#[cfg(feature = "libv8.so")]
+use crate::imports::{TOTAL_ALLOCATED_OBJECT_SIZE, TOTAL_ALLOCATED_SPACE};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -70,7 +74,7 @@ impl AllocationObserverImpl {
     #[inline]
     pub unsafe fn new() -> Self {
         let mut this = Self { base: StatsCollectorAllocationObserver::new(), object_size_changes_since_last_reset: 0 };
-        this.base.vptr = &raw const ALLOCATION_OBSERVER_IMPL_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(ALLOCATION_OBSERVER_IMPL_VTABLE);
         this
     }
 }
@@ -127,6 +131,8 @@ impl ProcessHeapStatisticsUpdater {
     }
 }
 
-pub static TOTAL_ALLOCATED_SPACE: rt::Global<AtomicUsize> = rt::Global::zeroed();
+#[cfg(not(feature = "libv8.so"))]
+pub static TOTAL_ALLOCATED_SPACE: rt::Global<atomic<usize, AtomicBaseTrue<usize>>> = rt::Global::zeroed();
 
-pub static TOTAL_ALLOCATED_OBJECT_SIZE: rt::Global<AtomicUsize> = rt::Global::zeroed();
+#[cfg(not(feature = "libv8.so"))]
+pub static TOTAL_ALLOCATED_OBJECT_SIZE: rt::Global<atomic<usize, AtomicBaseTrue<usize>>> = rt::Global::zeroed();

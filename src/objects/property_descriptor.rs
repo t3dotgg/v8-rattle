@@ -6,8 +6,7 @@
 // From src/objects/property-descriptor.cc, src/objects/property-descriptor.h
 
 use crate::instance_types;
-use crate::experimental::redline::fast::scope::New;
-use crate::include::v8_maybe::{Maybe, just_move};
+use crate::include::v8_maybe::{Maybe, New, just};
 use crate::src::base::logging::{check, dcheck};
 use crate::src::common::globals::{AllocationType, NewJSObjectType, ShouldThrow};
 use crate::src::common::message_template::MessageTemplate;
@@ -41,7 +40,7 @@ use crate::src::objects::property_details::{
 use crate::src::objects::string::{InternalizedString, String};
 use crate::src::objects::tagged::{Tagged, TaggedObject, TaggedUnion};
 use crate::src::objects::union::{
-    UnionFunctionTemplateInfo, UnionHeapNumberBigInt, UnionHeapNumberFunctionTemplateInfo, UnionHeapNumberTheHole,
+    JSAny, UnionBigIntFunctionTemplateInfo, UnionStringFunctionTemplateInfo, UnionStringTheHole,
 };
 use crate::src::roots::roots::ReadOnlyRoots;
 
@@ -52,10 +51,10 @@ pub struct PropertyDescriptor {
     /// TODO(42203211): When this class is only stack-allocated, the following
     /// fields can change to DirectHandle. So far, there is one vector of property
     /// descriptors used in JSReceiver::define_properties.
-    pub value: Handle<UnionHeapNumberBigInt>,
-    pub get: Handle<UnionHeapNumberFunctionTemplateInfo>,
-    pub set: Handle<UnionHeapNumberFunctionTemplateInfo>,
-    pub name: Handle<UnionHeapNumberBigInt>,
+    pub value: Handle<JSAny>,
+    pub get: Handle<UnionStringFunctionTemplateInfo>,
+    pub set: Handle<UnionStringFunctionTemplateInfo>,
+    pub name: Handle<JSAny>,
 }
 
 impl PropertyDescriptor {
@@ -101,10 +100,10 @@ impl PropertyDescriptor {
     pub unsafe fn new() -> Self {
         Self {
             bits: 0,
-            value: Handle::<UnionHeapNumberBigInt>::new(),
-            get: Handle::<UnionHeapNumberFunctionTemplateInfo>::new(),
-            set: Handle::<UnionHeapNumberFunctionTemplateInfo>::new(),
-            name: Handle::<UnionHeapNumberBigInt>::new(),
+            value: Handle::<JSAny>::new(),
+            get: Handle::<UnionStringFunctionTemplateInfo>::new(),
+            set: Handle::<UnionStringFunctionTemplateInfo>::new(),
+            name: Handle::<JSAny>::new(),
         }
     }
 
@@ -177,11 +176,11 @@ impl PropertyDescriptor {
     pub unsafe fn has_configurable(this: *const Self) -> bool { (*this).has_configurable_bit() }
 
     #[inline]
-    pub unsafe fn value(this: *const Self) -> Handle<UnionHeapNumberBigInt> { (*this).value }
+    pub unsafe fn value(this: *const Self) -> Handle<JSAny> { (*this).value }
 
     #[inline]
-    pub unsafe fn set_value(this: *mut Self, value: DirectHandle<UnionHeapNumberBigInt>) {
-        (*this).value = indirect_handle::<UnionHeapNumberBigInt>(value);
+    pub unsafe fn set_value(this: *mut Self, value: DirectHandle<JSAny>) {
+        (*this).value = indirect_handle::<JSAny>(value);
     }
 
     #[inline]
@@ -200,35 +199,33 @@ impl PropertyDescriptor {
     pub unsafe fn has_writable(this: *const Self) -> bool { (*this).has_writable_bit() }
 
     #[inline]
-    pub unsafe fn get(this: *const Self) -> Handle<UnionHeapNumberFunctionTemplateInfo> { (*this).get }
+    pub unsafe fn get(this: *const Self) -> Handle<UnionStringFunctionTemplateInfo> { (*this).get }
 
     #[inline]
-    pub unsafe fn set_get(this: *mut Self, get: DirectHandle<UnionHeapNumberFunctionTemplateInfo>) {
-        (*this).get = indirect_handle::<UnionHeapNumberFunctionTemplateInfo>(get);
+    pub unsafe fn set_get(this: *mut Self, get: DirectHandle<UnionStringFunctionTemplateInfo>) {
+        (*this).get = indirect_handle::<UnionStringFunctionTemplateInfo>(get);
     }
 
     #[inline]
     pub unsafe fn has_get(this: *const Self) -> bool { !(*this).get.base.is_null() }
 
     #[inline]
-    pub unsafe fn set(this: *const Self) -> Handle<UnionHeapNumberFunctionTemplateInfo> { (*this).set }
+    pub unsafe fn set(this: *const Self) -> Handle<UnionStringFunctionTemplateInfo> { (*this).set }
 
     #[inline]
-    pub unsafe fn set_set(this: *mut Self, set: DirectHandle<UnionHeapNumberFunctionTemplateInfo>) {
-        (*this).set = indirect_handle::<UnionHeapNumberFunctionTemplateInfo>(set);
+    pub unsafe fn set_set(this: *mut Self, set: DirectHandle<UnionStringFunctionTemplateInfo>) {
+        (*this).set = indirect_handle::<UnionStringFunctionTemplateInfo>(set);
     }
 
     #[inline]
     pub unsafe fn has_set(this: *const Self) -> bool { !(*this).set.base.is_null() }
 
     #[inline]
-    pub unsafe fn name(this: *const Self) -> DirectHandle<UnionHeapNumberBigInt> {
-        DirectHandle::<UnionHeapNumberBigInt>::from_handle((*this).name)
-    }
+    pub unsafe fn name(this: *const Self) -> DirectHandle<JSAny> { DirectHandle::<JSAny>::from_handle((*this).name) }
 
     #[inline]
-    pub unsafe fn set_name(this: *mut Self, name: DirectHandle<UnionHeapNumberBigInt>) {
-        (*this).name = indirect_handle::<UnionHeapNumberBigInt>(name);
+    pub unsafe fn set_name(this: *mut Self, name: DirectHandle<JSAny>) {
+        (*this).name = indirect_handle::<JSAny>(name);
     }
 
     #[inline]
@@ -239,10 +236,7 @@ impl PropertyDescriptor {
     }
 }
 
-impl New for PropertyDescriptor {
-    #[inline(always)]
-    unsafe fn new() -> Self { PropertyDescriptor::new() }
-}
+rt::forward!(PropertyDescriptor as New: new() -> Self = Self::new);
 
 /// Helper function for ToPropertyDescriptor. Comments describe steps for
 /// "enumerable", other properties are handled the same way.
@@ -251,14 +245,14 @@ pub unsafe fn get_property_if_present(
     isolate: *mut Isolate,
     receiver: DirectHandle<JSReceiver>,
     name: DirectHandle<String>,
-    value: *mut Handle<UnionHeapNumberBigInt>,
+    value: *mut Handle<JSAny>,
 ) -> bool {
     rt::local!(
         it = LookupIterator::construct_with_lookup_start_object(
             isolate,
-            DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_receiver(receiver),
+            DirectHandle::<JSAny>::from_direct_handle_js_receiver(receiver),
             DirectHandle::<Name>::from_direct_handle(name),
-            DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_receiver(receiver),
+            DirectHandle::<JSAny>::from_direct_handle_js_receiver(receiver),
             LookupIteratorConfiguration::DEFAULT
         )
     );
@@ -272,10 +266,8 @@ pub unsafe fn get_property_if_present(
     if Maybe::<bool>::from_just(&raw const has_property) == true {
         // 6a. Let enum be ToBoolean(Get(Obj, "enumerable")).
         // 6b. ReturnIfAbrupt(enum).
-        if !cast::<MaybeHandle<Object>, MaybeHandle<UnionHeapNumberBigInt>, UnionHeapNumberBigInt, Object>(
-            Object::get_property(it, false),
-        )
-        .to_handle(value)
+        if !cast::<MaybeHandle<Object>, MaybeHandle<JSAny>, JSAny, Object>(Object::get_property(it, false))
+            .to_handle(value)
         {
             return false;
         }
@@ -424,7 +416,7 @@ pub unsafe fn create_data_property(
             *v
         },
         value,
-        just_move::<ShouldThrow>(ShouldThrow::DontThrow),
+        just::<ShouldThrow>(ShouldThrow::DontThrow),
     );
     check!(result.is_just() && Maybe::<bool>::from_just(&raw const result), c"result.IsJust() && result.FromJust()");
 }
@@ -446,13 +438,13 @@ impl PropertyDescriptor {
             JSObject::in_object_property_put_at_offset(
                 result.arrow().arrow().arrow(),
                 JSAccessorPropertyDescriptor::GET_OFFSET as i32,
-                Self::get(this).deref_3().base,
+                Self::get(this).deref_2().base,
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
             JSObject::in_object_property_put_at_offset(
                 result.arrow().arrow().arrow(),
                 JSAccessorPropertyDescriptor::SET_OFFSET as i32,
-                Self::set(this).deref_3().base,
+                Self::set(this).deref_2().base,
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
             JSObject::in_object_property_put_at_offset(
@@ -485,7 +477,7 @@ impl PropertyDescriptor {
             JSObject::in_object_property_put_at_offset(
                 result.arrow().arrow().arrow(),
                 JSDataPropertyDescriptor::VALUE_OFFSET as i32,
-                Self::value(this).deref_3().base,
+                Self::value(this).deref_2().base,
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
             JSObject::in_object_property_put_at_offset(
@@ -597,15 +589,10 @@ impl PropertyDescriptor {
     /// ES6 6.2.4.5
     /// ES6 6.2.4.5
     /// Returns false in case of exception.
-    /// static
-    pub unsafe fn to_property_descriptor(
-        isolate: *mut Isolate,
-        obj: Handle<UnionHeapNumberBigInt>,
-        desc: *mut Self,
-    ) -> bool {
+    pub unsafe fn to_property_descriptor(isolate: *mut Isolate, obj: Handle<JSAny>, desc: *mut Self) -> bool {
         // 1. ReturnIfAbrupt(Obj).
         // 2. If Type(Obj) is not Object, throw a TypeError exception.
-        if !is_js_receiver(obj.deref_3().base) {
+        if !is_js_receiver(obj.deref_2().base) {
             Isolate::throw(
                 isolate,
                 TaggedObject::from_tagged_impl(
@@ -624,17 +611,13 @@ impl PropertyDescriptor {
             return false;
         }
         // 3. Let desc be a new Property Descriptor that initially has no fields.
-        let receiver = DirectHandle::<JSReceiver>::from_handle(cast::<
-            Handle<UnionHeapNumberBigInt>,
-            Handle<JSReceiver>,
-            JSReceiver,
-            UnionHeapNumberBigInt,
-        >(obj));
+        let receiver =
+            DirectHandle::<JSReceiver>::from_handle(cast::<Handle<JSAny>, Handle<JSReceiver>, JSReceiver, JSAny>(obj));
         if to_property_descriptor_fast_path(isolate, receiver, desc) {
             return true;
         }
         // enumerable?
-        let mut enumerable = Handle::<UnionHeapNumberBigInt>::new();
+        let mut enumerable = Handle::<JSAny>::new();
         // 4 through 6b.
         if !get_property_if_present(
             isolate,
@@ -650,10 +633,10 @@ impl PropertyDescriptor {
         }
         // 6c. Set the [[Enumerable]] field of desc to enum.
         if !enumerable.base.is_null() {
-            Self::set_enumerable(desc, Object::boolean_value::<Isolate>(enumerable.deref_3().base, isolate));
+            Self::set_enumerable(desc, Object::boolean_value::<Isolate>(enumerable.deref_2().base, isolate));
         }
         // configurable?
-        let mut configurable = Handle::<UnionHeapNumberBigInt>::new();
+        let mut configurable = Handle::<JSAny>::new();
         // 7 through 9b.
         if !get_property_if_present(
             isolate,
@@ -669,10 +652,10 @@ impl PropertyDescriptor {
         }
         // 9c. Set the [[Configurable]] field of desc to conf.
         if !configurable.base.is_null() {
-            Self::set_configurable(desc, Object::boolean_value::<Isolate>(configurable.deref_3().base, isolate));
+            Self::set_configurable(desc, Object::boolean_value::<Isolate>(configurable.deref_2().base, isolate));
         }
         // value?
-        let mut value = Handle::<UnionHeapNumberBigInt>::new();
+        let mut value = Handle::<JSAny>::new();
         // 10 through 12b.
         if !get_property_if_present(
             isolate,
@@ -686,10 +669,10 @@ impl PropertyDescriptor {
         }
         // 12c. Set the [[Value]] field of desc to value.
         if !value.base.is_null() {
-            Self::set_value(desc, DirectHandle::<UnionHeapNumberBigInt>::from_handle(value));
+            Self::set_value(desc, DirectHandle::<JSAny>::from_handle(value));
         }
         // writable?
-        let mut writable = Handle::<UnionHeapNumberBigInt>::new();
+        let mut writable = Handle::<JSAny>::new();
         // 13 through 15b.
         if !get_property_if_present(
             isolate,
@@ -705,10 +688,10 @@ impl PropertyDescriptor {
         }
         // 15c. Set the [[Writable]] field of desc to writable.
         if !writable.base.is_null() {
-            Self::set_writable(desc, Object::boolean_value::<Isolate>(writable.deref_3().base, isolate));
+            Self::set_writable(desc, Object::boolean_value::<Isolate>(writable.deref_2().base, isolate));
         }
         // getter?
-        let mut getter = Handle::<UnionHeapNumberBigInt>::new();
+        let mut getter = Handle::<JSAny>::new();
         // 16 through 18b.
         if !get_property_if_present(
             isolate,
@@ -723,7 +706,7 @@ impl PropertyDescriptor {
         if !getter.base.is_null() {
             // 18c. If IsCallable(getter) is false and getter is not undefined,
             // throw a type_error exception.
-            if !is_callable(getter.deref_3().base) && !is_undefined_object(getter.deref_3().base) {
+            if !is_callable(getter.deref_2().base) && !is_undefined_object(getter.deref_2().base) {
                 Isolate::throw(
                     isolate,
                     TaggedObject::from_tagged_impl(
@@ -742,10 +725,10 @@ impl PropertyDescriptor {
                 return false;
             }
             // 18d. Set the [[Get]] field of desc to getter.
-            Self::set_get(desc, DirectHandle::<UnionHeapNumberFunctionTemplateInfo>::from_handle_js_any(getter));
+            Self::set_get(desc, DirectHandle::<UnionStringFunctionTemplateInfo>::from_handle_js_any(getter));
         }
         // setter?
-        let mut setter = Handle::<UnionHeapNumberBigInt>::new();
+        let mut setter = Handle::<JSAny>::new();
         // 19 through 21b.
         if !get_property_if_present(
             isolate,
@@ -760,7 +743,7 @@ impl PropertyDescriptor {
         if !setter.base.is_null() {
             // 21c. If IsCallable(setter) is false and setter is not undefined,
             // throw a type_error exception.
-            if !is_callable(setter.deref_3().base) && !is_undefined_object(setter.deref_3().base) {
+            if !is_callable(setter.deref_2().base) && !is_undefined_object(setter.deref_2().base) {
                 Isolate::throw(
                     isolate,
                     TaggedObject::from_tagged_impl(
@@ -779,7 +762,7 @@ impl PropertyDescriptor {
                 return false;
             }
             // 21d. Set the [[Set]] field of desc to setter.
-            Self::set_set(desc, DirectHandle::<UnionHeapNumberFunctionTemplateInfo>::from_handle_js_any(setter));
+            Self::set_set(desc, DirectHandle::<UnionStringFunctionTemplateInfo>::from_handle_js_any(setter));
         }
         // 22. If either desc.[[Get]] or desc.[[Set]] is present, then
         // 22a. If either desc.[[Value]] or desc.[[Writable]] is present,
@@ -807,8 +790,6 @@ impl PropertyDescriptor {
     }
 
     /// ES6 6.2.4.6
-    /// ES6 6.2.4.6
-    /// static
     pub unsafe fn complete_property_descriptor(isolate: *mut Isolate, desc: *mut Self) {
         // 1. ReturnIfAbrupt(Desc).
         // 2. Assert: Desc is a Property Descriptor.
@@ -824,9 +805,9 @@ impl PropertyDescriptor {
             if !Self::has_value(desc) {
                 Self::set_value(
                     desc,
-                    DirectHandle::<UnionHeapNumberBigInt>::from_handle_undefined(
-                        FactoryBase::<Factory>::undefined_value(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
-                    ),
+                    DirectHandle::<JSAny>::from_handle_undefined(FactoryBase::<Factory>::undefined_value(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                    )),
                 );
             }
             // 4b. If Desc does not have a [[Writable]] field, set Desc.[[Writable]]
@@ -841,7 +822,7 @@ impl PropertyDescriptor {
             if !Self::has_get(desc) {
                 Self::set_get(
                     desc,
-                    DirectHandle::<UnionHeapNumberFunctionTemplateInfo>::from_handle_undefined(
+                    DirectHandle::<UnionStringFunctionTemplateInfo>::from_handle_undefined(
                         FactoryBase::<Factory>::undefined_value(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
                     ),
                 );
@@ -851,7 +832,7 @@ impl PropertyDescriptor {
             if !Self::has_set(desc) {
                 Self::set_set(
                     desc,
-                    DirectHandle::<UnionHeapNumberFunctionTemplateInfo>::from_handle_undefined(
+                    DirectHandle::<UnionStringFunctionTemplateInfo>::from_handle_undefined(
                         FactoryBase::<Factory>::undefined_value(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
                     ),
                 );
@@ -889,27 +870,25 @@ impl PropertyDescriptor {
         if Self::has_value(this) {
             PropertyDescriptorObject::set_value(
                 obj.arrow().arrow().arrow(),
-                TaggedUnion::<UnionHeapNumberTheHole, TaggedObject>::from_tagged_union_2::<UnionHeapNumberBigInt>(
-                    (*this).value.deref_3(),
-                ),
+                TaggedUnion::<UnionStringTheHole, TaggedObject>::from_tagged_union::<JSAny>((*this).value.deref_2()),
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
         }
         if Self::has_get(this) {
             PropertyDescriptorObject::set_get(
                 obj.arrow().arrow().arrow(),
-                TaggedUnion::<UnionFunctionTemplateInfo, TaggedObject>::from_tagged_union_2::<
-                    UnionHeapNumberFunctionTemplateInfo,
-                >((*this).get.deref_3()),
+                TaggedUnion::<UnionBigIntFunctionTemplateInfo, TaggedObject>::from_tagged_union::<
+                    UnionStringFunctionTemplateInfo,
+                >((*this).get.deref_2()),
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
         }
         if Self::has_set(this) {
             PropertyDescriptorObject::set_set(
                 obj.arrow().arrow().arrow(),
-                TaggedUnion::<UnionFunctionTemplateInfo, TaggedObject>::from_tagged_union_2::<
-                    UnionHeapNumberFunctionTemplateInfo,
-                >((*this).set.deref_3()),
+                TaggedUnion::<UnionBigIntFunctionTemplateInfo, TaggedObject>::from_tagged_union::<
+                    UnionStringFunctionTemplateInfo,
+                >((*this).set.deref_2()),
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
         }

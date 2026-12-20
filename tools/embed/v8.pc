@@ -1,0 +1,8 @@
+prefix=${pcfiledir}/../..
+data=${prefix}/share/
+
+Name: v8
+Description: V8's API for programs in C++
+Version: 15.9.128.73
+Cflags: -std=c++20 -pthread -fno-rtti -nostdinc++ -isystem${prefix}/include/c++ -I${prefix}/include -I${prefix} -DV8_GN_HEADER -DUSING_V8_SHARED -DUSING_V8_PLATFORM_SHARED -D_LIBCPP_HARDENING_MODE=_LIBCPP_HARDENING_MODE_EXTENSIVE -D_LIBCPP_DISABLE_VISIBILITY_ANNOTATIONS -D_LIBCPP_INSTRUMENTED_WITH_ASAN=0 -DCR_LIBCXX_REVISION=def01bd012f56d2fd8f5e2dc75dc28a846ab9cdb
+Libs: -nostdlib++ -L${prefix}/lib -Wl,-rpath,${prefix}/lib -Wl,--as-needed -lv8 -lc++ -lc++abi -ldl -lpthread -lm

@@ -1,5 +1,7 @@
 // From third_party/utf8-decoder/generalized-utf8-decoder.h
 
+use crate::src::strings::unicode_decoder::Decode;
+
 // See http://bjoern.hoehrmann.de/utf-8/decoder/dfa/ and the sibling file
 // utf8-decoder.h for details.
 //
@@ -133,13 +135,4 @@ pub static DECODE_STATES: rt::Const<[u8; 88]> = rt::Const::new([
     0, 0, 0, 0, 0, 0, 0, 0, 33, 33, 0, 0, 0, 0, 0, 0, 0,
 ]);
 
-pub trait Decode: Sized {
-    unsafe fn decode(byte: u8, state: *mut u8, buffer: *mut u32);
-}
-
-impl Decode for GeneralizedUtf8DfaDecoder {
-    #[inline(always)]
-    unsafe fn decode(byte: u8, state: *mut GeneralizedUtf8DfaDecoderState, buffer: *mut u32) {
-        GeneralizedUtf8DfaDecoder::decode(byte, state, buffer)
-    }
-}
+rt::forward!(GeneralizedUtf8DfaDecoder as Decode: decode(byte: u8, state: *mut GeneralizedUtf8DfaDecoderState, buffer: *mut u32) = Self::decode);

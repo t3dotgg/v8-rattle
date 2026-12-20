@@ -7,51 +7,42 @@
 
 use crate::imports::stdout;
 use crate::include::v8_internal::{
-    ARRAY_BUFFER_EXTENSION_TAG, EXTERNAL_STRING_RESOURCE_DATA_TAG, ExternalPointerTag, NULL_CPP_HEAP_POINTER_STATIC,
-    NULL_EXTERNAL_POINTER_STATIC, TagRange,
+    ARRAY_BUFFER_EXTENSION_TAG, CppHeapPointerTagRange, EXTERNAL_STRING_RESOURCE_DATA_TAG, ExternalPointerTag,
+    NULL_CPP_HEAP_POINTER_STATIC, NULL_EXTERNAL_POINTER_STATIC,
 };
-use crate::include::v8_maybe::{Maybe, just_move, nothing_6};
-use crate::include::v8_primitive::{ExternalOneByteStringResourceVtable, ExternalStringResourceVtable};
+use crate::include::v8_maybe::{Maybe, just, nothing_2};
 use crate::lib::iterator::__wrap_iter;
-use crate::lib::memory::{UniquePtrCodeAddressMap, make_unique_isolate};
-use crate::lib::string::CharTraitsI8;
-use crate::lib::string_view::basic_string_view;
+use crate::lib::memory::{ConstructWithIsolate, Delete, allocator, default_delete, make_unique_isolate, unique_ptr};
+use crate::lib::string_view::string_view;
 use crate::lib::unordered_map::{UnorderedMapU32JSDispatchHandle, eq};
-use crate::lib::vector::{
-    VectorBackrefLocation, VectorI16Allocator, VectorI32Allocator, VectorReadOnlyPage, VectorU32Allocator,
-    VectorWasmType,
-};
-use crate::opaque::{JSDispatchHandleAliasTag, ResizableFlagTag};
-use crate::src::base::flags::{FlagsFooEnum, bitand_4};
+use crate::lib::vector::vector;
+use crate::opaque::JSDispatchHandleAliasTag;
+use crate::src::base::flags::{Flags, bitand_4};
 use crate::src::base::hashmap::{
-    DEFAULT_HASH_MAP_CAPACITY, DefaultAllocationPolicy, PointerTemplateHashMapImpl,
-    TemplateHashMapImplImplVoidPtrKeyEqualityMatcherDefaultAllocationPolicy,
-    TemplateHashMapImplVoidPtrKeyEqualityMatcherDefaultAllocationPolicy,
+    DEFAULT_HASH_MAP_CAPACITY, DefaultAllocationPolicy, HashMap,
+    TemplateHashMapImplVoidKeyEqualityMatcherDefaultAllocationPolicy,
 };
 use crate::src::base::hashmap_entry::TemplateHashMapEntry;
 use crate::src::base::logging::{
-    check, check_4, check_eq, check_le, check_le_2, cmp_eq_impl_i32, cmp_eq_impl_usize, cmp_gt_impl, unreachable,
-    v8_fatal,
+    check, check_4, check_eq, check_le, check_le_2, check_le_4, cmp_gt_impl, unreachable, v8_fatal,
 };
 use crate::src::base::numerics::safe_conversions::checked_cast_u8_usize;
 use crate::src::base::platform::platform::OS;
-use crate::src::base::strong_alias::{StrongAlias, eq_2};
-use crate::src::base::synchronization_point_support::SynchronizationPointSupport;
+use crate::src::base::strong_alias::{JSDispatchHandle, ResizableFlag, eq_2};
+use crate::src::base::synchronization_point_support::synchronization_point_test_only;
 use crate::src::base::unique_array::UniqueArray;
 use crate::src::base::vector::ConstVector;
-use crate::src::baseline::baseline_batch_compiler::Construct;
 use crate::src::codegen::external_reference_encoder::{ExternalReferenceEncoder, ExternalReferenceEncoderValue};
 use crate::src::codegen::external_reference_table::ExternalReferenceTable;
 use crate::src::codegen::reloc_info::RelocInfo;
-use crate::src::common::assert_scope::PerThreadAssertScopeEmpty;
+use crate::src::common::assert_scope::DisallowGarbageCollection;
 use crate::src::common::globals::{
     AllocationHint, AllocationSpace, AllocationType, CHAR_SIZE, CPP_HEAP_POINTER_SLOT_SIZE, DeoptimizeKind,
     EXTERNAL_POINTER_SLOT_SIZE, HeapObjectReferenceType, JS_DISPATCH_HANDLE_SIZE, NULL_JS_DISPATCH_HANDLE,
     OBJECT_ALIGNMENT_BITS, POINTER_ALIGNMENT, PtrComprCageBase, SHORT_SIZE, SYSTEM_POINTER_SIZE, TAGGED_SIZE,
     TAGGED_SIZE_LOG2, TRUSTED_POINTER_SIZE, TrustedPointerMode,
 };
-use crate::src::common::ptr_compr::{ExternalCodeCompressionScheme, TrustedCage, V8HeapCompressionSchemeImpl};
-use crate::src::copies::base::logging::{cmp_eq_impl_snapshot_space, cmp_ge_impl_i32, cmp_le_impl_usize};
+use crate::src::copies::base::logging::{cmp_eq_impl_snapshot_space, cmp_eq_impl_u32, cmp_ge_impl_i32};
 use crate::src::copies::base::macros::{is_aligned_i32_i32, is_aligned_usize_isize, round_up_x_i32};
 use crate::src::copies::lib::algorithm::partial_sort;
 use crate::src::execution::isolate::Isolate;
@@ -66,7 +57,7 @@ use crate::src::heap::heap::Heap;
 use crate::src::heap::heap_layout::HeapLayout;
 use crate::src::heap::mutable_page::MutablePage;
 use crate::src::heap::read_only_heap::ReadOnlyHeap;
-use crate::src::heap::read_only_spaces::ReadOnlySpace;
+use crate::src::heap::read_only_spaces::{ReadOnlyPage, ReadOnlySpace};
 use crate::src::heap::visit_object::visit_object_body_map;
 use crate::src::logging::code_events::{CodeTag, LogEventListener, Logger};
 use crate::src::logging::log::{CodeEventLogger, V8FileLogger};
@@ -76,10 +67,11 @@ use crate::src::objects::casting::{CastTraitsImpl, cast, is, trusted_cast, unche
 use crate::src::objects::code::Code;
 use crate::src::objects::code_kind::CodeKind;
 use crate::src::objects::compressed_slots::{
-    CompressedMaybeObjectSlot, CompressedObjectSlot, OffHeapCompressedMaybeObjectSlot, OffHeapCompressedObjectSlot,
+    CompressedMaybeObjectSlot, CompressedObjectSlot, InstructionStreamSlot, ProtectedMaybeObjectSlot,
+    ProtectedPointerSlot,
 };
 use crate::src::objects::contexts::Context;
-use crate::src::objects::fixed_array::{DEFAULT_MODE, FixedArray, TaggedArrayBase};
+use crate::src::objects::fixed_array::{ArrayList, DEFAULT_MODE, FixedArray, TaggedArrayBase};
 use crate::src::objects::heap_object::{
     HeapObject, is_code_heap_object, is_exposed_trusted_object, is_external_one_byte_string_heap_object,
     is_external_string_heap_object, is_internalized_string_heap_object, is_js_array_buffer_heap_object,
@@ -103,8 +95,8 @@ use crate::src::objects::scope_info::ScopeInfo;
 use crate::src::objects::script::Script;
 use crate::src::objects::shared_function_info::{InterpreterData, SharedFunctionInfo};
 use crate::src::objects::slots::{
-    CppHeapPointerSlot, ExternalPointerSlot, FullObjectSlot, SLOT_DATA_SIZE_U32, SLOT_DATA_SIZE_USIZE,
-    SlotBaseCompressedMaybeObjectSlot, SlotBaseFullObjectSlot, TrustedPointerSlot,
+    CppHeapPointerSlot, ExternalPointerSlot, FullObjectSlot, SLOT_DATA_SIZE_U32, SLOT_DATA_SIZE_USIZE, SlotBase,
+    TrustedPointerSlot,
 };
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::{
@@ -112,8 +104,7 @@ use crate::src::objects::string::{
     SeqString, SeqTwoByteString, String, ThinString,
 };
 use crate::src::objects::tagged::{
-    ReadOnly, Tagged, TaggedArrayListUnion, TaggedBytecodeArray, TaggedHeapObject, TaggedMapReadOnly, TaggedObject,
-    TaggedSmi, TaggedSmiUnionFixedArray,
+    ReadOnly, Tagged, TaggedHeapObject, TaggedObject, TaggedReadOnly, TaggedSmi, TaggedUnion,
 };
 use crate::src::objects::tagged_impl::{TaggedImpl, short_print};
 use crate::src::objects::trusted_object::TrustedObject;
@@ -130,63 +121,58 @@ use crate::src::snapshot::references::{
     NUMBER_OF_SNAPSHOT_SPACES, SerializerReference, SerializerReferenceMap, SnapshotSpace,
 };
 use crate::src::snapshot::serializer_deserializer::{
-    SerializerDeserializer, SerializerDeserializerBytecodeValueEncoderFixedBackref,
-    SerializerDeserializerBytecodeValueEncoderFixedRawData, SerializerDeserializerBytecodeValueEncoderFixedRepeatRoot,
-    SerializerDeserializerBytecodeValueEncoderNewObject, SerializerDeserializerBytecodeValueEncoderRootArrayConstants,
-    SerializerDeserializerSlotType, VariableRepeatRootCount,
+    BytecodeValueEncoder, SerializerDeserializer, SerializerDeserializerSlotType, VariableRepeatRootCount,
 };
 use crate::src::snapshot::snapshot::{SerializerFlag, Snapshot};
 use crate::src::snapshot::snapshot_source_sink::SnapshotByteSink;
 use crate::src::snapshot::trusted_section_serializer::TrustedSectionSerializer;
 use crate::src::utils::address_map::RootIndexMap;
 use crate::src::utils::allocation::{delete_array_const, new_array};
-use crate::src::utils::identity_map::{IdentityMap, IdentityMapIteratableScope, IdentityMapIterator};
+use crate::src::utils::identity_map::{
+    IdentityMap, IdentityMapDefaultAllocationPolicy, IdentityMapIterator, IteratableScope,
+};
 use crate::src::utils::memcopy::copy_chars_u16_u8;
 use crate::src::utils::utils::{compute_address_hash, print_f};
 use crate::src::wasm::wasm_code_manager::WasmCode;
 use rt::offset_of;
+#[cfg(not(feature = "libv8.so"))]
+use crate::include::v8_primitive::{ExternalOneByteStringResource, ExternalStringResource};
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::base::logging::cmp_eq_impl_i32;
+#[cfg(feature = "libv8.so")]
+use crate::src::copies::base::logging::cmp_eq_impl_i32;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CodeAddressMap {
     pub base: CodeEventLogger,
-    pub address_to_name_map: NameMap,
+    pub address_to_name_map: CodeAddressMapNameMap,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct NameMap {
-    pub impl_: PointerTemplateHashMapImpl<
-        DefaultAllocationPolicy,
-        TemplateHashMapImplImplVoidPtrKeyEqualityMatcherDefaultAllocationPolicy,
-    >,
+pub struct CodeAddressMapNameMap {
+    pub impl_: HashMap,
 }
 
-impl NameMap {
+impl CodeAddressMapNameMap {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        PointerTemplateHashMapImpl::<
-            DefaultAllocationPolicy,
-            TemplateHashMapImplImplVoidPtrKeyEqualityMatcherDefaultAllocationPolicy,
-        >::construct(&raw mut (*this).impl_, DEFAULT_HASH_MAP_CAPACITY, rt::zeroed!(DefaultAllocationPolicy));
+        HashMap::construct(&raw mut (*this).impl_, DEFAULT_HASH_MAP_CAPACITY, rt::zeroed!(DefaultAllocationPolicy));
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        let mut p = TemplateHashMapImplVoidPtrKeyEqualityMatcherDefaultAllocationPolicy::start_void(
-            &raw const (*this).impl_.base,
-        );
+        let mut p =
+            TemplateHashMapImplVoidKeyEqualityMatcherDefaultAllocationPolicy::start(&raw const (*this).impl_.base);
         while !p.is_null() {
             delete_array_const::<i8>((*p).value as *const i8);
-            p = TemplateHashMapImplVoidPtrKeyEqualityMatcherDefaultAllocationPolicy::next(
+            p = TemplateHashMapImplVoidKeyEqualityMatcherDefaultAllocationPolicy::next(
                 &raw const (*this).impl_.base,
                 p,
             );
         }
-        PointerTemplateHashMapImpl::<
-            DefaultAllocationPolicy,
-            TemplateHashMapImplImplVoidPtrKeyEqualityMatcherDefaultAllocationPolicy,
-        >::destroy(&raw mut (*this).impl_);
+        HashMap::destroy(&raw mut (*this).impl_);
     }
 
     #[inline]
@@ -234,7 +220,7 @@ impl NameMap {
         this: *mut Self,
         code_address: usize,
     ) -> *mut TemplateHashMapEntry<*mut rt::c_void, *mut rt::c_void> {
-        TemplateHashMapImplVoidPtrKeyEqualityMatcherDefaultAllocationPolicy::lookup_or_insert_void(
+        TemplateHashMapImplVoidKeyEqualityMatcherDefaultAllocationPolicy::lookup_or_insert_void(
             &raw mut (*this).impl_.base,
             &(code_address as *mut rt::c_void),
             compute_address_hash(code_address),
@@ -246,7 +232,7 @@ impl NameMap {
         this: *mut Self,
         code_address: usize,
     ) -> *mut TemplateHashMapEntry<*mut rt::c_void, *mut rt::c_void> {
-        TemplateHashMapImplVoidPtrKeyEqualityMatcherDefaultAllocationPolicy::lookup(
+        TemplateHashMapImplVoidKeyEqualityMatcherDefaultAllocationPolicy::lookup(
             &raw const (*this).impl_.base,
             &(code_address as *mut rt::c_void),
             compute_address_hash(code_address),
@@ -255,7 +241,7 @@ impl NameMap {
 
     #[inline]
     pub unsafe fn remove_entry(this: *mut Self, entry: *mut TemplateHashMapEntry<*mut rt::c_void, *mut rt::c_void>) {
-        TemplateHashMapImplVoidPtrKeyEqualityMatcherDefaultAllocationPolicy::remove_key(
+        TemplateHashMapImplVoidKeyEqualityMatcherDefaultAllocationPolicy::remove_key(
             &raw mut (*this).impl_.base,
             &raw const (*entry).key,
             TemplateHashMapEntry::<*mut rt::c_void, *mut rt::c_void>::hash(entry),
@@ -267,33 +253,36 @@ impl CodeAddressMap {
     #[inline]
     pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate) {
         CodeEventLogger::construct(this as *mut CodeEventLogger, isolate);
-        (*this).base.base.vptr = &raw const CODE_ADDRESS_MAP_VTABLE.0.0.slots as *const rt::Table;
-        NameMap::construct(&raw mut (*this).address_to_name_map);
+        (*this).base.base.vptr = rt::table!(CODE_ADDRESS_MAP_VTABLE);
+        CodeAddressMapNameMap::construct(&raw mut (*this).address_to_name_map);
         check!(
             Logger::add_listener(Isolate::logger(isolate), &raw mut (*this).base.base),
             c"isolate->logger()->AddListener(this)"
         );
     }
 
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const CodeAddressMapVtable)).delete)(this) }
+
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.base.vptr = &raw const CODE_ADDRESS_MAP_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(CODE_ADDRESS_MAP_VTABLE);
         check!(
             Logger::remove_listener(Isolate::logger((*this).base.isolate), &raw mut (*this).base.base),
             c"isolate_->logger()->RemoveListener(this)"
         );
-        NameMap::destroy(&raw mut (*this).address_to_name_map);
+        CodeAddressMapNameMap::destroy(&raw mut (*this).address_to_name_map);
         CodeEventLogger::destroy(this as *mut CodeEventLogger);
     }
 
     #[inline]
     pub unsafe fn code_move_event(this: *mut Self, from: Tagged<InstructionStream>, to: Tagged<InstructionStream>) {
-        NameMap::move_(&raw mut (*this).address_to_name_map, from.base.address(), to.base.address());
+        CodeAddressMapNameMap::move_(&raw mut (*this).address_to_name_map, from.base.address(), to.base.address());
     }
 
     #[inline]
     pub unsafe fn bytecode_move_event(this: *mut Self, from: Tagged<BytecodeArray>, to: Tagged<BytecodeArray>) {
-        NameMap::move_(&raw mut (*this).address_to_name_map, from.base.address(), to.base.address());
+        CodeAddressMapNameMap::move_(&raw mut (*this).address_to_name_map, from.base.address(), to.base.address());
     }
 
     #[inline]
@@ -306,7 +295,7 @@ impl CodeAddressMap {
 
     #[inline]
     pub unsafe fn lookup(this: *mut Self, address: usize) -> *const i8 {
-        NameMap::lookup(&raw mut (*this).address_to_name_map, address)
+        CodeAddressMapNameMap::lookup(&raw mut (*this).address_to_name_map, address)
     }
 
     #[inline]
@@ -317,7 +306,7 @@ impl CodeAddressMap {
         name: *const i8,
         length: usize,
     ) {
-        NameMap::insert(&raw mut (*this).address_to_name_map, code.base.address(), name, length);
+        CodeAddressMapNameMap::insert(&raw mut (*this).address_to_name_map, code.base.address(), name, length);
     }
 
     #[inline]
@@ -335,15 +324,8 @@ pub struct CodeAddressMapVtable {
     pub code_create_event_2: unsafe fn(*mut CodeAddressMap, u8, usize, usize),
     pub code_create_event_3: unsafe fn(*mut CodeAddressMap, u8, usize, usize, usize),
     pub code_create_event_4: unsafe fn(*mut CodeAddressMap, u8, usize, usize, usize, i32, i32),
-    pub code_create_event_5: unsafe fn(
-        *mut CodeAddressMap,
-        u8,
-        *const WasmCode,
-        ConstVector<i8>,
-        basic_string_view<i8, CharTraitsI8>,
-        i32,
-        i32,
-    ),
+    pub code_create_event_5:
+        unsafe fn(*mut CodeAddressMap, u8, *const WasmCode, ConstVector<i8>, string_view, i32, i32),
     pub callback_event: unsafe fn(*mut CodeAddressMap, usize, usize),
     pub getter_callback_event: unsafe fn(*mut CodeAddressMap, usize, usize),
     pub setter_callback_event: unsafe fn(*mut CodeAddressMap, usize, usize),
@@ -375,7 +357,7 @@ pub static CODE_ADDRESS_MAP_VTABLE: rt::Const<(rt::VTable<CodeAddressMapVtable>,
         code_create_event: |p0, p1, p2, p3| unsafe {
             CodeEventLogger::code_create_event(
                 p0 as *mut CodeEventLogger,
-                CodeTag::code_tag(p1),
+                CodeTag::from_raw(p1),
                 rt::same_bytes(p2),
                 p3,
             )
@@ -383,7 +365,7 @@ pub static CODE_ADDRESS_MAP_VTABLE: rt::Const<(rt::VTable<CodeAddressMapVtable>,
         code_create_event_2: |p0, p1, p2, p3| unsafe {
             CodeEventLogger::code_create_event_name(
                 p0 as *mut CodeEventLogger,
-                CodeTag::code_tag(p1),
+                CodeTag::from_raw(p1),
                 rt::same_bytes(p2),
                 rt::same_bytes(p3),
             )
@@ -391,7 +373,7 @@ pub static CODE_ADDRESS_MAP_VTABLE: rt::Const<(rt::VTable<CodeAddressMapVtable>,
         code_create_event_3: |p0, p1, p2, p3, p4| unsafe {
             CodeEventLogger::code_create_event_shared_function_info(
                 p0 as *mut CodeEventLogger,
-                CodeTag::code_tag(p1),
+                CodeTag::from_raw(p1),
                 rt::same_bytes(p2),
                 rt::same_bytes(p3),
                 rt::same_bytes(p4),
@@ -400,7 +382,7 @@ pub static CODE_ADDRESS_MAP_VTABLE: rt::Const<(rt::VTable<CodeAddressMapVtable>,
         code_create_event_4: |p0, p1, p2, p3, p4, p5, p6| unsafe {
             CodeEventLogger::code_create_event_shared_function_info_with_line(
                 p0 as *mut CodeEventLogger,
-                CodeTag::code_tag(p1),
+                CodeTag::from_raw(p1),
                 rt::same_bytes(p2),
                 rt::same_bytes(p3),
                 rt::same_bytes(p4),
@@ -411,7 +393,7 @@ pub static CODE_ADDRESS_MAP_VTABLE: rt::Const<(rt::VTable<CodeAddressMapVtable>,
         code_create_event_5: |p0, p1, p2, p3, p4, p5, p6| unsafe {
             CodeEventLogger::code_create_event_wasm_code(
                 p0 as *mut CodeEventLogger,
-                CodeTag::code_tag(p1),
+                CodeTag::from_raw(p1),
                 p2,
                 p3,
                 p4,
@@ -456,7 +438,7 @@ pub static CODE_ADDRESS_MAP_VTABLE: rt::Const<(rt::VTable<CodeAddressMapVtable>,
             CodeEventLogger::code_deopt_event(
                 p0 as *mut CodeEventLogger,
                 rt::same_bytes(p1),
-                DeoptimizeKind::deoptimize_kind(p2),
+                DeoptimizeKind::from_raw(p2),
                 p3,
                 p4,
             )
@@ -481,10 +463,8 @@ pub static CODE_ADDRESS_MAP_VTABLE: rt::Const<(rt::VTable<CodeAddressMapVtable>,
     },
 },));
 
-impl Construct<Isolate> for CodeAddressMap {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self, isolate: *mut Isolate) { CodeAddressMap::construct(this, isolate) }
-}
+rt::forward!(CodeAddressMap as ConstructWithIsolate<Isolate>: construct(this: *mut Self, isolate: *mut Isolate) = Self::construct);
+rt::forward!(CodeAddressMap as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -539,13 +519,13 @@ pub struct Serializer {
     pub reference_map: SerializerReferenceMap,
     pub external_reference_encoder: ExternalReferenceEncoder,
     pub root_index_map: RootIndexMap,
-    pub code_address_map: UniquePtrCodeAddressMap,
-    pub code_buffer: VectorWasmType,
+    pub code_address_map: unique_ptr<CodeAddressMap, default_delete<CodeAddressMap>>,
+    pub code_buffer: vector<u8, allocator<u8>>,
     /// To handle stack overflow.
     pub deferred_objects: GlobalHandleVector<HeapObject>,
     pub num_back_refs: i32,
-    pub backref_locations: VectorBackrefLocation,
-    pub backref_counts: VectorU32Allocator,
+    pub backref_locations: vector<BackrefLocation, allocator<BackrefLocation>>,
+    pub backref_counts: vector<u32, allocator<u32>>,
     /// Used to provide deterministic IDs to the serialized dispatch handles.
     pub dispatch_handle_map: UnorderedMapU32JSDispatchHandle,
     /// Objects which have started being serialized, but haven't yet been allocated
@@ -561,7 +541,7 @@ pub struct Serializer {
     /// forward refs remaining.
     pub next_forward_ref_id: i32,
     pub unresolved_forward_refs: i32,
-    pub forward_refs_per_pending_object: IdentityMap<*mut VectorI32Allocator, DefaultAllocationPolicy>,
+    pub forward_refs_per_pending_object: IdentityMapDefaultAllocationPolicy,
     /// Used to keep track of the off-heap backing stores used by TypedArrays/
     /// ArrayBuffers. Note that the index begins at 1 and not 0, because when a
     /// TypedArray has an on-heap backing store, the backing_store pointer in the
@@ -569,7 +549,7 @@ pub struct Serializer {
     /// from index 0.
     pub seen_backing_stores_index: u32,
     pub recursion_depth: i32,
-    pub flags: FlagsFooEnum,
+    pub flags: Flags<u32, u32, u32>,
     pub serializer_tracks_serialization_statistics: bool,
     pub allocation_size: [usize; NUMBER_OF_SNAPSHOT_SPACES as usize],
 }
@@ -622,23 +602,23 @@ pub struct BackrefLocation {
 impl Serializer {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.base.vptr = &raw const SERIALIZER_VTABLE.0.0.slots as *const rt::Table;
-        IdentityMap::<*mut VectorI32Allocator, DefaultAllocationPolicy>::destroy(
-            &raw mut (*this).forward_refs_per_pending_object,
-        );
+        (*this).base.base.vptr = rt::table!(SERIALIZER_VTABLE);
+        IdentityMapDefaultAllocationPolicy::destroy(&raw mut (*this).forward_refs_per_pending_object);
         UnorderedMapU32JSDispatchHandle::destroy(&raw mut (*this).dispatch_handle_map);
-        VectorU32Allocator::destroy(&raw mut (*this).backref_counts);
-        VectorBackrefLocation::destroy(&raw mut (*this).backref_locations);
+        vector::<u32, allocator<u32>>::destroy(&raw mut (*this).backref_counts);
+        vector::<BackrefLocation, allocator<BackrefLocation>>::destroy(&raw mut (*this).backref_locations);
         GlobalHandleVector::<HeapObject>::destroy(&raw mut (*this).deferred_objects);
-        VectorWasmType::destroy(&raw mut (*this).code_buffer);
-        UniquePtrCodeAddressMap::destroy::<(), (), ()>(&raw mut (*this).code_address_map);
+        vector::<u8, allocator<u8>>::destroy(&raw mut (*this).code_buffer);
+        unique_ptr::<CodeAddressMap, default_delete<CodeAddressMap>>::destroy::<(), (), ()>(
+            &raw mut (*this).code_address_map,
+        );
         SerializerReferenceMap::destroy(&raw mut (*this).reference_map);
         SnapshotByteSink::destroy(&raw mut (*this).sink);
         SerializerDeserializer::destroy(this as *mut SerializerDeserializer);
     }
 
     #[inline]
-    pub unsafe fn payload(this: *const Self) -> *const VectorWasmType {
+    pub unsafe fn payload(this: *const Self) -> *const vector<u8, allocator<u8>> {
         SnapshotByteSink::data(&raw const (*this).sink)
     }
 
@@ -650,6 +630,25 @@ impl Serializer {
     #[inline]
     pub unsafe fn isolate(this: *const Self) -> *mut Isolate { (*this).isolate }
 
+    #[inline(always)]
+    pub unsafe fn dyn_serialize_deferred_object(this: *mut Self, obj: Handle<HeapObject>) {
+        ((**(this as *const *const SerializerVtable)).serialize_deferred_object)(this, rt::same_bytes(obj))
+    }
+
+    #[inline(always)]
+    pub unsafe fn serialize_object_impl(
+        this: *mut Self,
+        o: Handle<HeapObject>,
+        slot_type: SerializerDeserializerSlotType,
+    ) {
+        ((**(this as *const *const SerializerVtable)).serialize_object_impl)(this, rt::same_bytes(o), slot_type as i32)
+    }
+
+    #[inline(always)]
+    pub unsafe fn dyn_serialize_sliced_strings_as_sequential_strings(this: *const Self) -> bool {
+        ((**(this as *const *const SerializerVtable)).serialize_sliced_strings_as_sequential_strings)(this)
+    }
+
     /// Whether sliced strings are serialized as sequential strings, so that the
     /// deserialized strings do not depend on their parents.
     #[inline]
@@ -660,14 +659,19 @@ impl Serializer {
         ExternalReferenceEncoder::try_encode(&raw const (*this).external_reference_encoder, addr)
     }
 
+    #[inline(always)]
+    pub unsafe fn dyn_trusted_serializer(this: *mut Self) -> *mut TrustedSectionSerializer {
+        ((**(this as *const *const SerializerVtable)).trusted_serializer)(this)
+    }
+
     #[inline]
-    pub unsafe fn trusted_serializer(this: *mut Self) -> *mut TrustedSectionSerializer {
+    pub unsafe fn trusted_serializer_mut(this: *mut Self) -> *mut TrustedSectionSerializer {
         std::ptr::null_mut::<TrustedSectionSerializer>()
     }
 
     #[inline]
-    pub unsafe fn trusted_serializer_const(this: *const Self) -> *const TrustedSectionSerializer {
-        ((**(this as *const *const SerializerVtable)).trusted_serializer)(this as *mut Self)
+    pub unsafe fn trusted_serializer(this: *const Self) -> *const TrustedSectionSerializer {
+        Self::dyn_trusted_serializer(this as *mut Self)
     }
 
     #[inline]
@@ -742,15 +746,15 @@ pub static SERIALIZER_VTABLE: rt::Const<(rt::VTable<SerializerVtable>,)> = rt::C
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         visit_root_pointers: |p0, p1, p2, p3, p4| unsafe {
-            Serializer::visit_root_pointers(p0, Root::root(p1), p2, rt::same_bytes(p3), rt::same_bytes(p4))
+            Serializer::visit_root_pointers(p0, Root::from_raw(p1), p2, rt::same_bytes(p3), rt::same_bytes(p4))
         },
         visit_root_pointer: |p0, p1, p2, p3| unsafe {
-            RootVisitor::visit_root_pointer(p0 as *mut RootVisitor, Root::root(p1), p2, rt::same_bytes(p3))
+            RootVisitor::visit_root_pointer(p0 as *mut RootVisitor, Root::from_raw(p1), p2, rt::same_bytes(p3))
         },
         visit_compressed_root_pointers: |p0, p1, p2, p3, p4| unsafe {
             RootVisitor::visit_compressed_root_pointers(
                 p0 as *mut RootVisitor,
-                Root::root(p1),
+                Root::from_raw(p1),
                 p2,
                 rt::same_bytes(p3),
                 rt::same_bytes(p4),
@@ -759,13 +763,13 @@ pub static SERIALIZER_VTABLE: rt::Const<(rt::VTable<SerializerVtable>,)> = rt::C
         visit_running_code: |p0, p1, p2| unsafe {
             RootVisitor::visit_running_code(p0 as *mut RootVisitor, rt::same_bytes(p1), rt::same_bytes(p2))
         },
-        synchronize: |p0, p1| unsafe { RootVisitor::synchronize(p0 as *mut RootVisitor, SyncTag::sync_tag(p1)) },
+        synchronize: |p0, p1| unsafe { RootVisitor::synchronize(p0 as *mut RootVisitor, SyncTag::from_raw(p1)) },
         collector: |p0| unsafe { RootVisitor::collector(p0 as *const RootVisitor) as i32 },
         serialize_deferred_object: |p0, p1| unsafe { Serializer::serialize_deferred_object(p0, rt::same_bytes(p1)) },
         serialize_object_impl: |p0, p1, p2| rt::pure_virtual(),
         must_be_deferred: |p0, p1| unsafe { Serializer::must_be_deferred(p0, rt::same_bytes(p1)) },
         serialize_sliced_strings_as_sequential_strings: Serializer::serialize_sliced_strings_as_sequential_strings,
-        trusted_serializer: Serializer::trusted_serializer,
+        trusted_serializer: Serializer::trusted_serializer_mut,
         serialize_trusted_external_reference: |p0, p1, p2| unsafe {
             Serializer::serialize_trusted_external_reference(p0, rt::same_bytes(p1), p2)
         },
@@ -794,7 +798,7 @@ impl SerializerObjectSerializer {
             sink,
             bytes_processed_so_far: 0,
         };
-        this.base.vptr = &raw const SERIALIZER_OBJECT_SERIALIZER_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(SERIALIZER_OBJECT_SERIALIZER_VTABLE);
         this
     }
 
@@ -928,7 +932,7 @@ pub static SERIALIZER_OBJECT_SERIALIZER_VTABLE: rt::Const<(rt::VTable<Serializer
                     p0,
                     rt::same_bytes(p1),
                     p2,
-                    TrustedPointerMode::trusted_pointer_mode(p3),
+                    TrustedPointerMode::from_raw(p3),
                 )
             },
             visit_protected_pointer: |p0, p1, p2| unsafe {
@@ -982,27 +986,25 @@ impl Serializer {
         obj.base.ptr() == not_mapped_symbol.base.ptr()
     }
 
-    pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate, flags: FlagsFooEnum) {
+    pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate, flags: Flags<u32, u32, u32>) {
         *(this as *mut SerializerDeserializer) = SerializerDeserializer::new();
-        (*this).base.base.vptr = &raw const SERIALIZER_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(SERIALIZER_VTABLE);
         (*this).sink = SnapshotByteSink::new();
         (*this).isolate = isolate;
         (*this).reference_map = SerializerReferenceMap::new(isolate);
         ExternalReferenceEncoder::construct(&raw mut (*this).external_reference_encoder, isolate);
         RootIndexMap::construct(&raw mut (*this).root_index_map, isolate);
-        (*this).code_address_map = UniquePtrCodeAddressMap::new();
-        (*this).code_buffer = VectorWasmType::new();
-        (*this).deferred_objects = GlobalHandleVector::<HeapObject>::new(Isolate::heap(isolate));
+        (*this).code_address_map = unique_ptr::<CodeAddressMap, default_delete<CodeAddressMap>>::new();
+        (*this).code_buffer = vector::<u8, allocator<u8>>::new();
+        (*this).deferred_objects = GlobalHandleVector::<HeapObject>::new(Isolate::heap_mut(isolate));
         (*this).num_back_refs = 0;
-        (*this).backref_locations = VectorBackrefLocation::new();
-        (*this).backref_counts = VectorU32Allocator::new();
+        (*this).backref_locations = vector::<BackrefLocation, allocator<BackrefLocation>>::new();
+        (*this).backref_counts = vector::<u32, allocator<u32>>::new();
         (*this).dispatch_handle_map = UnorderedMapU32JSDispatchHandle::new();
         (*this).next_forward_ref_id = 0;
         (*this).unresolved_forward_refs = 0;
-        (*this).forward_refs_per_pending_object = IdentityMap::<*mut VectorI32Allocator, DefaultAllocationPolicy>::new(
-            Isolate::heap(isolate),
-            rt::zeroed!(DefaultAllocationPolicy),
-        );
+        (*this).forward_refs_per_pending_object =
+            IdentityMapDefaultAllocationPolicy::new(Isolate::heap_mut(isolate), rt::zeroed!(DefaultAllocationPolicy));
         (*this).seen_backing_stores_index = 1;
         (*this).recursion_depth = 0;
         (*this).flags = flags;
@@ -1036,7 +1038,7 @@ pub unsafe fn to_string(space: SnapshotSpace) -> *const i8 {
 
 impl Serializer {
     pub unsafe fn output_statistics(this: *mut Self, name: *const i8) {
-        if !(*V8_FLAGS.p()).serialization_statistics.to_bool() {
+        if !V8_FLAGS.serialization_statistics.to_bool() {
             return;
         }
         print_f(c"%s:\n".as_ptr(), rt::va!(name));
@@ -1064,7 +1066,7 @@ pub static ALL_SNAPSHOT_SPACES: rt::Const<[SnapshotSpace; 3]> =
 
 impl Serializer {
     pub unsafe fn serialize_deferred_objects(this: *mut Self) {
-        if (*V8_FLAGS.p()).trace_serializer.to_bool() {
+        if V8_FLAGS.trace_serializer.to_bool() {
             print_f(c"Serializing deferred objects\n".as_ptr(), rt::va!());
         }
         let while_with_handle_isolate = Self::isolate(this);
@@ -1092,7 +1094,7 @@ impl Serializer {
                             DirectHandle::<HeapObject>::from_handle(obj),
                         );
                         if !back_reference.is_null() {
-                            if (*V8_FLAGS.p()).trace_serializer.to_bool() {
+                            if V8_FLAGS.trace_serializer.to_bool() {
                                 print_f(c" Deferred heap object ".as_ptr(), rt::va!());
                                 short_print::<{ HeapObjectReferenceType::STRONG as i32 }>(
                                     obj.deref_heap_object().base,
@@ -1102,13 +1104,10 @@ impl Serializer {
                             }
                             break 'next;
                         }
-                        if (*V8_FLAGS.p()).trace_serializer.to_bool() {
+                        if V8_FLAGS.trace_serializer.to_bool() {
                             print_f(c" Encoding deferred heap object\n".as_ptr(), rt::va!());
                         }
-                        ((**(this as *const *const SerializerVtable)).serialize_deferred_object)(
-                            this,
-                            rt::same_bytes(obj),
-                        );
+                        Self::dyn_serialize_deferred_object(this, obj);
                     }
                     while_with_handle_it = while_with_handle_it.wrapping_add(1);
                 }
@@ -1178,7 +1177,7 @@ impl Serializer {
                 // serialize it.
                 sbxcheck!(outside_sandbox(code.base.address()), c"OutsideSandbox(code.address())");
                 obj = Handle::<HeapObject>::from_handle::<Union<BytecodeArray, InterpreterData>>(handle::<
-                    TaggedBytecodeArray,
+                    TaggedUnion<Union<BytecodeArray, InterpreterData>>,
                     Union<BytecodeArray, InterpreterData>,
                 >(
                     Code::bytecode_or_interpreter_data(code.arrow()),
@@ -1188,11 +1187,7 @@ impl Serializer {
                 check!(Code::is_builtin(code.arrow()), c"code->is_builtin()");
             }
         }
-        ((**(this as *const *const SerializerVtable)).serialize_object_impl)(
-            this,
-            rt::same_bytes(obj),
-            slot_type as i32,
-        );
+        Self::serialize_object_impl(this, obj, slot_type);
     }
 
     pub unsafe fn must_be_deferred(this: *mut Self, object: TaggedHeapObject) -> bool { false }
@@ -1207,7 +1202,7 @@ impl Serializer {
         let mut current = start;
         while current.base.lt(end.base) {
             Self::serialize_root_object(this, current);
-            SlotBaseFullObjectSlot::inc_2(&raw mut current.base);
+            SlotBase::<FullObjectSlot, usize, 8>::inc(&raw mut current.base);
         }
     }
 
@@ -1247,7 +1242,7 @@ impl Serializer {
         // offset from the start of the deserialized objects or as an offset
         // backwards from the current allocation pointer.
         if (*reference).is_attached_reference() {
-            if (*V8_FLAGS.p()).trace_serializer.to_bool() {
+            if V8_FLAGS.trace_serializer.to_bool() {
                 print_f(
                     c" Encoding attached reference %d\n".as_ptr(),
                     rt::va!((*reference).attached_reference_index()),
@@ -1255,7 +1250,7 @@ impl Serializer {
             }
             Self::put_attached_reference(this, *reference);
         } else {
-            if (*V8_FLAGS.p()).trace_serializer.to_bool() {
+            if V8_FLAGS.trace_serializer.to_bool() {
                 print_f(c" Encoding back reference to: ".as_ptr(), rt::va!());
                 short_print::<{ HeapObjectReferenceType::STRONG as i32 }>(obj.base, *stdout.p());
                 print_f(c"\n".as_ptr(), rt::va!());
@@ -1267,7 +1262,7 @@ impl Serializer {
 
     /// Returns true if the object was successfully serialized as pending object.
     pub unsafe fn serialize_pending_object(this: *mut Self, obj: TaggedHeapObject) -> bool {
-        let refs_to_object = IdentityMap::<*mut VectorI32Allocator, DefaultAllocationPolicy>::find_tagged(
+        let refs_to_object = IdentityMapDefaultAllocationPolicy::find_tagged(
             &raw const (*this).forward_refs_per_pending_object,
             TaggedObject::from_tagged_impl(obj.base),
         );
@@ -1307,7 +1302,7 @@ impl Serializer {
         let root_index = root as i32;
         let object =
             cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(Isolate::root(Self::isolate(this), root));
-        if (*V8_FLAGS.p()).trace_serializer.to_bool() {
+        if V8_FLAGS.trace_serializer.to_bool() {
             print_f(c" Encoding root %d:".as_ptr(), rt::va!(root_index));
             short_print::<{ HeapObjectReferenceType::STRONG as i32 }>(object.base, *stdout.p());
             print_f(c"\n".as_ptr(), rt::va!());
@@ -1322,7 +1317,9 @@ impl Serializer {
         {
             SnapshotByteSink::put(
                 &raw mut (*this).sink,
-                SerializerDeserializerBytecodeValueEncoderRootArrayConstants::encode_root_array_constants(root),
+                BytecodeValueEncoder::<{ SerializerDeserializer::ROOT_ARRAY_CONSTANTS }, 0, 31, RootIndex>::encode(
+                    root,
+                ),
                 c"RootConstant".as_ptr(),
             );
         } else {
@@ -1341,7 +1338,7 @@ impl Serializer {
         // deserialization (endianness or smi sequences).
         SnapshotByteSink::put(
             &raw mut (*this).sink,
-            SerializerDeserializerBytecodeValueEncoderFixedRawData::encode::<96>(SIZE_IN_TAGGED),
+            <BytecodeValueEncoder<{ SerializerDeserializer::FIXED_RAW_DATA }, 1, 32>>::encode::<1>(SIZE_IN_TAGGED),
             c"Smi".as_ptr(),
         );
         let mut raw_value = cast::<TaggedObject, TaggedSmi, Smi, Object>(slot.deref()).base.ptr();
@@ -1366,14 +1363,18 @@ impl Serializer {
         SnapshotByteSink::put(&raw mut (*this).sink, SerializerDeserializer::BACKREF, c"Backref".as_ptr());
         SnapshotByteSink::put_uint30(&raw mut (*this).sink, index, c"BackRefIndex".as_ptr());
         let len = checked_cast_u8_usize(SnapshotByteSink::position(&raw const (*this).sink).wrapping_sub(pos));
-        VectorBackrefLocation::push_back_move_move(
+        vector::<BackrefLocation, allocator<BackrefLocation>>::push_back_move(
             &raw mut (*this).backref_locations,
             BackrefLocation { position: pos, index, length: len },
         );
-        if index as usize >= VectorU32Allocator::size(&raw const (*this).backref_counts) {
-            VectorU32Allocator::resize_with_x(&raw mut (*this).backref_counts, (*this).num_back_refs as usize, &0);
+        if index as usize >= vector::<u32, allocator<u32>>::size(&raw const (*this).backref_counts) {
+            vector::<u32, allocator<u32>>::resize_with_x(
+                &raw mut (*this).backref_counts,
+                (*this).num_back_refs as usize,
+                &0,
+            );
         }
-        let p = VectorU32Allocator::index(&raw mut (*this).backref_counts, index as usize);
+        let p = vector::<u32, allocator<u32>>::index_mut(&raw mut (*this).backref_counts, index as usize);
         *p = (*p).wrapping_add(1);
     }
 
@@ -1394,7 +1395,7 @@ impl Serializer {
         if repeat_count <= SerializerDeserializer::LAST_ENCODABLE_FIXED_REPEAT_ROOT_COUNT {
             SnapshotByteSink::put(
                 &raw mut (*this).sink,
-                SerializerDeserializerBytecodeValueEncoderFixedRepeatRoot::encode::<48>(repeat_count),
+                <BytecodeValueEncoder<{ SerializerDeserializer::FIXED_REPEAT_ROOT }, 2, 17>>::encode::<2>(repeat_count),
                 c"FixedRepeatRoot".as_ptr(),
             );
         } else {
@@ -1414,7 +1415,7 @@ impl Serializer {
 
     /// Emit a marker noting that this slot is a forward reference to the an
     /// object which has not yet been serialized.
-    pub unsafe fn put_pending_forward_reference(this: *mut Self, refs: *mut *mut VectorI32Allocator) {
+    pub unsafe fn put_pending_forward_reference(this: *mut Self, refs: *mut *mut vector<i32, allocator<i32>>) {
         SnapshotByteSink::put(
             &raw mut (*this).sink,
             SerializerDeserializer::REGISTER_PENDING_FORWARD_REF,
@@ -1430,11 +1431,11 @@ impl Serializer {
             // on values. So, we manually allocate a vector with new, and delete it when
             // resolving the pending object.
             *refs = rt::new_at(
-                rt::operator_new(size_of::<VectorI32Allocator>()) as *mut VectorI32Allocator,
-                VectorI32Allocator::new(),
+                rt::operator_new(size_of::<vector<i32, allocator<i32>>>()) as *mut vector<i32, allocator<i32>>,
+                vector::<i32, allocator<i32>>::new(),
             );
         }
-        VectorI32Allocator::push_back(*refs, forward_ref_id);
+        vector::<i32, allocator<i32>>::push_back_copy(*refs, forward_ref_id);
     }
 
     /// Resolve the given previously registered forward reference to the current
@@ -1465,6 +1466,19 @@ impl Serializer {
         Maybe::<ExternalReferenceEncoderValue>::from_just(&raw const result)
     }
 
+    #[inline(always)]
+    pub unsafe fn dyn_serialize_trusted_external_reference(
+        this: *mut Self,
+        reference: ExternalReferenceEncoderValue,
+        tag: ExternalPointerTag,
+    ) -> bool {
+        ((**(this as *const *const SerializerVtable)).serialize_trusted_external_reference)(
+            this,
+            rt::same_bytes(reference),
+            tag,
+        )
+    }
+
     /// Returns true if the sandboxed external reference was serialized as a
     /// reference into the trusted section.
     /// The untrusted section must not contain external pointers or their tags, so
@@ -1474,8 +1488,7 @@ impl Serializer {
         reference: ExternalReferenceEncoderValue,
         tag: ExternalPointerTag,
     ) -> bool {
-        let trusted: *mut TrustedSectionSerializer =
-            ((**(this as *const *const SerializerVtable)).trusted_serializer)(this);
+        let trusted = Self::dyn_trusted_serializer(this);
         if !true || trusted.is_null() {
             return false;
         }
@@ -1498,8 +1511,7 @@ impl Serializer {
         this: *mut Self,
         reference: ExternalReferenceEncoderValue,
     ) -> bool {
-        let trusted: *mut TrustedSectionSerializer =
-            ((**(this as *const *const SerializerVtable)).trusted_serializer)(this);
+        let trusted = Self::dyn_trusted_serializer(this);
         if !true || trusted.is_null() {
             return false;
         }
@@ -1522,12 +1534,11 @@ impl Serializer {
     /// all of them. Which trusted objects a code cache may contain is decided by
     /// SERIALIZABLE_TRUSTED_OBJECT_MAP_ROOT_LIST (see Serializer::put_root).
     pub unsafe fn serialize_trusted_export(this: *mut Self, obj: TaggedHeapObject) -> bool {
-        let trusted: *mut TrustedSectionSerializer =
-            ((**(this as *const *const SerializerVtable)).trusted_serializer)(this);
+        let trusted = Self::dyn_trusted_serializer(this);
         if !true || trusted.is_null() || !is_exposed_trusted_object(obj) {
             return false;
         }
-        if (*V8_FLAGS.p()).trace_serializer.to_bool() {
+        if V8_FLAGS.trace_serializer.to_bool() {
             print_f(c" Encoding trusted export reference to: ".as_ptr(), rt::va!());
             short_print::<{ HeapObjectReferenceType::STRONG as i32 }>(obj.base, *stdout.p());
             print_f(c"\n".as_ptr(), rt::va!());
@@ -1553,7 +1564,7 @@ impl Serializer {
             return;
         }
         // Add the given object to the pending objects -> forward refs map.
-        IdentityMap::<*mut VectorI32Allocator, DefaultAllocationPolicy>::find_or_insert_tagged(
+        IdentityMapDefaultAllocationPolicy::find_or_insert_tagged(
             &raw mut (*this).forward_refs_per_pending_object,
             TaggedObject::from_tagged_impl(obj.base),
         );
@@ -1568,9 +1579,9 @@ impl Serializer {
         if Self::is_not_mapped_symbol(this, obj) {
             return;
         }
-        let mut refs = std::ptr::null_mut::<VectorI32Allocator>();
+        let mut refs = std::ptr::null_mut::<vector<i32, allocator<i32>>>();
         check!(
-            IdentityMap::<*mut VectorI32Allocator, DefaultAllocationPolicy>::delete_tagged(
+            IdentityMapDefaultAllocationPolicy::delete_tagged(
                 &raw mut (*this).forward_refs_per_pending_object,
                 TaggedObject::from_tagged_impl(obj.base),
                 &raw mut refs
@@ -1578,68 +1589,81 @@ impl Serializer {
             c"forward_refs_per_pending_object_.Delete(obj, &refs)"
         );
         if !refs.is_null() {
-            for index in rt::values(VectorI32Allocator::begin(refs).__i, VectorI32Allocator::end(refs).__i) {
+            for index in rt::values(
+                vector::<i32, allocator<i32>>::begin_mut(refs).__i,
+                vector::<i32, allocator<i32>>::end_mut(refs).__i,
+            ) {
                 Self::resolve_pending_forward_reference(this, index);
             }
             // See put_pending_forward_reference -- we have to manually manage the memory
             // of non-trivial IdentityMap values.
             if !refs.is_null() {
-                VectorI32Allocator::destroy(refs);
+                vector::<i32, allocator<i32>>::destroy(refs);
                 rt::operator_delete(refs as *mut rt::c_void);
             }
         }
     }
 
     pub unsafe fn optimize_back_references(this: *mut Self) {
-        rt::scoped!(VectorU32Allocator, candidates = VectorU32Allocator::new());
+        rt::scoped!(vector<u32, allocator<u32>>, candidates = vector::<u32, allocator<u32>>::new());
         let mut i: u32 = 0;
-        while (i as usize) < VectorU32Allocator::size(&raw const (*this).backref_counts) {
-            if *VectorU32Allocator::index(&raw mut (*this).backref_counts, i as usize) >= 2 {
-                VectorU32Allocator::push_back(&raw mut candidates, i);
+        while (i as usize) < vector::<u32, allocator<u32>>::size(&raw const (*this).backref_counts) {
+            if *vector::<u32, allocator<u32>>::index_mut(&raw mut (*this).backref_counts, i as usize) >= 2 {
+                vector::<u32, allocator<u32>>::push_back_copy(&raw mut candidates, i);
             }
             i = i.wrapping_add(1);
         }
-        if VectorU32Allocator::empty(&raw const candidates) {
-            VectorBackrefLocation::clear(&raw mut (*this).backref_locations);
-            VectorU32Allocator::clear(&raw mut (*this).backref_counts);
+        if vector::<u32, allocator<u32>>::empty(&raw const candidates) {
+            vector::<BackrefLocation, allocator<BackrefLocation>>::clear(&raw mut (*this).backref_locations);
+            vector::<u32, allocator<u32>>::clear(&raw mut (*this).backref_counts);
             return;
         }
-        if VectorU32Allocator::size(&raw const candidates) > SerializerDeserializer::FIXED_BACKREF_COUNT as usize {
+        if vector::<u32, allocator<u32>>::size(&raw const candidates)
+            > SerializerDeserializer::FIXED_BACKREF_COUNT as usize
+        {
             partial_sort(
-                VectorU32Allocator::begin(&raw mut candidates),
-                VectorU32Allocator::begin(&raw mut candidates)
+                vector::<u32, allocator<u32>>::begin_mut(&raw mut candidates),
+                vector::<u32, allocator<u32>>::begin_mut(&raw mut candidates)
                     .add(SerializerDeserializer::FIXED_BACKREF_COUNT as isize),
-                VectorU32Allocator::end(&raw mut candidates),
-                OptimizeBackReferencesClosure { this_: this },
+                vector::<u32, allocator<u32>>::end_mut(&raw mut candidates),
+                move |a: u32, b: u32| -> bool {
+                    if *vector::<u32, allocator<u32>>::index_mut(&raw mut (*this).backref_counts, a as usize)
+                        != *vector::<u32, allocator<u32>>::index_mut(&raw mut (*this).backref_counts, b as usize)
+                    {
+                        return *vector::<u32, allocator<u32>>::index_mut(&raw mut (*this).backref_counts, a as usize)
+                            > *vector::<u32, allocator<u32>>::index_mut(&raw mut (*this).backref_counts, b as usize);
+                    }
+                    a > b
+                },
             );
-            VectorU32Allocator::resize(&raw mut candidates, SerializerDeserializer::FIXED_BACKREF_COUNT as usize);
+            vector::<u32, allocator<u32>>::resize(
+                &raw mut candidates,
+                SerializerDeserializer::FIXED_BACKREF_COUNT as usize,
+            );
         }
         // -1: not selected; -2: selected, awaiting 1st occurrence; >= 0: fixed slot.
-        rt::object!(
-            fixed_slot =
-                VectorI16Allocator::construct_with_x(VectorU32Allocator::size(&raw const (*this).backref_counts), &-1)
-        );
+        rt::scoped!(vector<i16, allocator<i16>>, fixed_slot = vector::<i16, allocator<i16>>::with_n_and_x(vector::<u32, allocator<u32>>::size(&raw const (*this).backref_counts), &-1));
         for index in rt::values(
-            VectorU32Allocator::begin(&raw mut candidates).__i,
-            VectorU32Allocator::end(&raw mut candidates).__i,
+            vector::<u32, allocator<u32>>::begin_mut(&raw mut candidates).__i,
+            vector::<u32, allocator<u32>>::end_mut(&raw mut candidates).__i,
         ) {
-            *VectorI16Allocator::index(fixed_slot, index as usize) = -2;
+            *vector::<i16, allocator<i16>>::index_mut(&raw mut fixed_slot, index as usize) = -2;
         }
         let data = SnapshotByteSink::mutable_data(&raw mut (*this).sink);
         let mut read_pos: usize = 0;
         let mut write_pos: usize = 0;
         let mut next_slot: i16 = 0;
         for loc in rt::each(
-            VectorBackrefLocation::begin(&raw mut (*this).backref_locations).__i,
-            VectorBackrefLocation::end(&raw mut (*this).backref_locations).__i,
+            vector::<BackrefLocation, allocator<BackrefLocation>>::begin_mut(&raw mut (*this).backref_locations).__i,
+            vector::<BackrefLocation, allocator<BackrefLocation>>::end_mut(&raw mut (*this).backref_locations).__i,
         ) {
-            let slot = *VectorI16Allocator::index(fixed_slot, (*loc).index as usize);
+            let slot = *vector::<i16, allocator<i16>>::index_mut(&raw mut fixed_slot, (*loc).index as usize);
             if slot == -1 {
                 continue;
             }
             if slot == -2 {
                 *data.add((*loc).position) = SerializerDeserializer::REGISTER_FIXED_BACKREF;
-                *VectorI16Allocator::index(fixed_slot, (*loc).index as usize) = next_slot;
+                *vector::<i16, allocator<i16>>::index_mut(&raw mut fixed_slot, (*loc).index as usize) = next_slot;
                 next_slot = next_slot.wrapping_add(1);
                 continue;
             }
@@ -1650,7 +1674,10 @@ impl Serializer {
             write_pos = write_pos.wrapping_add(span);
             let v = write_pos;
             write_pos = v.wrapping_add(1);
-            *data.add(v) = SerializerDeserializerBytecodeValueEncoderFixedBackref::encode_fixed_backref(slot as i32);
+            *data.add(v) =
+                <BytecodeValueEncoder<{ SerializerDeserializer::FIXED_BACKREF }, 0, 127>>::encode_fixed_backref(
+                    slot as i32,
+                );
             read_pos = (*loc).position.wrapping_add((*loc).length as usize);
         }
         if write_pos != read_pos {
@@ -1661,31 +1688,10 @@ impl Serializer {
             write_pos = write_pos.wrapping_add(tail);
             SnapshotByteSink::resize(&raw mut (*this).sink, write_pos);
         }
-        VectorBackrefLocation::clear(&raw mut (*this).backref_locations);
-        VectorU32Allocator::clear(&raw mut (*this).backref_counts);
+        vector::<BackrefLocation, allocator<BackrefLocation>>::clear(&raw mut (*this).backref_locations);
+        vector::<u32, allocator<u32>>::clear(&raw mut (*this).backref_counts);
     }
-}
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct OptimizeBackReferencesClosure {
-    pub this_: *mut Serializer,
-}
-
-impl OptimizeBackReferencesClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, a: u32, b: u32) -> bool {
-        if *VectorU32Allocator::index(&raw mut (*(*this).this_).backref_counts, a as usize)
-            != *VectorU32Allocator::index(&raw mut (*(*this).this_).backref_counts, b as usize)
-        {
-            return *VectorU32Allocator::index(&raw mut (*(*this).this_).backref_counts, a as usize)
-                > *VectorU32Allocator::index(&raw mut (*(*this).this_).backref_counts, b as usize);
-        }
-        a > b
-    }
-}
-
-impl Serializer {
     /// get_int reads 4 bytes at once, requiring padding at the end.
     /// Use padding_offset to specify the space you want to use after padding.
     pub unsafe fn pad(this: *mut Self, padding_offset: i32) {
@@ -1717,34 +1723,36 @@ impl Serializer {
     /// of the serializer.  Initialize it on demand.
     pub unsafe fn initialize_code_address_map(this: *mut Self) {
         Isolate::initialize_logging_and_counters((*this).isolate);
-        UniquePtrCodeAddressMap::assign_move::<(), ()>(
+        unique_ptr::<CodeAddressMap, default_delete<CodeAddressMap>>::assign_move::<(), (), ()>(
             &raw mut (*this).code_address_map,
             &mut rt::scoped(make_unique_isolate::<Isolate, CodeAddressMap>((*this).isolate)).0,
         );
     }
 
     pub unsafe fn copy_code(this: *mut Self, istream: Tagged<InstructionStream>) -> Tagged<InstructionStream> {
-        VectorWasmType::clear(&raw mut (*this).code_buffer); // Clear buffer without deleting backing store.
+        vector::<u8, allocator<u8>>::clear(&raw mut (*this).code_buffer); // Clear buffer without deleting backing store.
         // Add InstructionStream padding which is usually added by the allocator.
         // While this doesn't guarantee the exact same alignment, it's enough to
         // fulfill the alignment requirements of writes during relocation.
-        VectorWasmType::resize_usize_4(
+        vector::<u8, allocator<u8>>::resize_usize(
             &raw mut (*this).code_buffer,
             InstructionStream::CODE_ALIGNMENT_MINUS_CODE_HEADER as usize,
         );
         let size = InstructionStream::size(istream.arrow());
-        VectorWasmType::insert_with_last_u8_ptr(
+        vector::<u8, allocator<u8>>::insert_copy_with_last_u8_ptr(
             &raw mut (*this).code_buffer,
-            __wrap_iter::<*const u8>::from_ptr(VectorWasmType::end(&raw mut (*this).code_buffer)),
+            __wrap_iter::<*const u8>::from_ptr(vector::<u8, allocator<u8>>::end_mut(&raw mut (*this).code_buffer)),
             istream.base.address() as *mut u8,
             istream.base.address().wrapping_add(size as usize) as *mut u8,
         );
         // When pointer compression is enabled the checked cast will try to
         // decompress map field of off-heap InstructionStream object.
-        unchecked_cast_heap_object::<Tagged<InstructionStream>>(HeapObject::from_address(VectorWasmType::index(
-            &raw mut (*this).code_buffer,
-            InstructionStream::CODE_ALIGNMENT_MINUS_CODE_HEADER as usize,
-        ) as usize))
+        unchecked_cast_heap_object::<Tagged<InstructionStream>>(HeapObject::from_address(
+            vector::<u8, allocator<u8>>::index_mut(
+                &raw mut (*this).code_buffer,
+                InstructionStream::CODE_ALIGNMENT_MINUS_CODE_HEADER as usize,
+            ) as usize,
+        ))
     }
 }
 
@@ -1755,7 +1763,7 @@ impl SerializerObjectSerializer {
                 (*(*this).serializer).code_address_map.arrow(),
                 HeapObject::address((*this).object.arrow_heap_object().arrow()),
             );
-            if (*V8_FLAGS.p()).log.to_bool() {
+            if V8_FLAGS.log.to_bool() {
                 V8FileLogger::code_name_event(
                     Isolate::v8_file_logger((*(*this).serializer).isolate),
                     HeapObject::address((*this).object.arrow_heap_object().arrow()),
@@ -1800,7 +1808,7 @@ impl SerializerObjectSerializer {
                 // it has a contextful map and thus the respective meta map must be
                 // serialized first. So we don't have to search the native context
                 // among the back refs before adding it to the deferred queue.
-                if IdentityMap::<*mut VectorI32Allocator, DefaultAllocationPolicy>::find_tagged(
+                if IdentityMapDefaultAllocationPolicy::find_tagged(
                     &raw const (*(*this).serializer).forward_refs_per_pending_object,
                     TaggedObject::from_tagged_impl(native_context.base.base),
                 )
@@ -1813,7 +1821,7 @@ impl SerializerObjectSerializer {
         } else {
             SnapshotByteSink::put(
                 (*this).sink,
-                SerializerDeserializerBytecodeValueEncoderNewObject::encode_new_object(space),
+                BytecodeValueEncoder::<{ SerializerDeserializer::NEW_OBJECT }, 0, 3, SnapshotSpace>::encode(space),
                 c"NewObject".as_ptr(),
             );
             // Until the space for the object is allocated, it is considered "pending".
@@ -1877,7 +1885,7 @@ impl SerializerObjectSerializer {
             // it.
             Serializer::resolve_pending_object((*this).serializer, (*this).object.deref_heap_object());
         }
-        if (*V8_FLAGS.p()).serialization_statistics.to_bool() {
+        if V8_FLAGS.serialization_statistics.to_bool() {
             Serializer::count_allocation(
                 (*this).serializer,
                 HeapObject::map((*this).object.arrow_heap_object().arrow()),
@@ -1982,11 +1990,14 @@ impl SerializerObjectSerializer {
                 c"byte_length_size <= size_t{std::numeric_limits<uint32_t>::max()}"
             );
             let byte_length = byte_length_size as u32;
-            let mut max_byte_length = nothing_6();
-            if *StrongAlias::<ResizableFlagTag, bool>::to_bool(&JSArrayBuffer::is_resizable_by_js(buffer.arrow())) {
-                let _cmp = cmp_le_impl_usize(JSArrayBuffer::max_byte_length(buffer.arrow()), u32::MAX);
-                rt::check!(_cmp, v8_fatal, c"buffer->max_byte_length() <= std::numeric_limits<uint32_t>::max()");
-                max_byte_length = just_move::<u32>(JSArrayBuffer::max_byte_length(buffer.arrow()) as u32);
+            let mut max_byte_length = nothing_2();
+            if *ResizableFlag::to_bool(&JSArrayBuffer::is_resizable_by_js(buffer.arrow())) {
+                check_le_4!(
+                    JSArrayBuffer::max_byte_length(buffer.arrow()),
+                    u32::MAX,
+                    c"buffer->max_byte_length() <= std::numeric_limits<uint32_t>::max()"
+                );
+                max_byte_length = just::<u32>(JSArrayBuffer::max_byte_length(buffer.arrow()) as u32);
             }
             let byte_offset = JSArrayBufferView::byte_offset(typed_array.arrow() as *const JSArrayBufferView);
             // We need to calculate the backing store from the data pointer
@@ -2007,14 +2018,16 @@ impl SerializerObjectSerializer {
         // We cannot store byte_length or max_byte_length larger than uint32 range
         // in the snapshot.
         let byte_length_size = JSArrayBuffer::get_byte_length(buffer.arrow());
-        let _cmp = cmp_le_impl_usize(byte_length_size, u32::MAX);
-        rt::check!(_cmp, v8_fatal, c"byte_length_size <= std::numeric_limits<uint32_t>::max()");
+        check_le_4!(byte_length_size, u32::MAX, c"byte_length_size <= std::numeric_limits<uint32_t>::max()");
         let byte_length = byte_length_size as u32;
-        let mut max_byte_length = nothing_6();
-        if *StrongAlias::<ResizableFlagTag, bool>::to_bool(&JSArrayBuffer::is_resizable_by_js(buffer.arrow())) {
-            let _cmp = cmp_le_impl_usize(JSArrayBuffer::max_byte_length(buffer.arrow()), u32::MAX);
-            rt::check!(_cmp, v8_fatal, c"buffer->max_byte_length() <= std::numeric_limits<uint32_t>::max()");
-            max_byte_length = just_move::<u32>(JSArrayBuffer::max_byte_length(buffer.arrow()) as u32);
+        let mut max_byte_length = nothing_2();
+        if *ResizableFlag::to_bool(&JSArrayBuffer::is_resizable_by_js(buffer.arrow())) {
+            check_le_4!(
+                JSArrayBuffer::max_byte_length(buffer.arrow()),
+                u32::MAX,
+                c"buffer->max_byte_length() <= std::numeric_limits<uint32_t>::max()"
+            );
+            max_byte_length = just::<u32>(JSArrayBuffer::max_byte_length(buffer.arrow()) as u32);
         }
         // Only serialize non-empty backing stores.
         if !JSArrayBuffer::is_empty(buffer.arrow()) {
@@ -2069,6 +2082,7 @@ impl SerializerObjectSerializer {
         }
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn serialize_external_string_as_sequential_string(this: *mut Self) {
         // Instead of serializing this as an external string, we serialize
         // an imaginary sequential string with the same content.
@@ -2092,12 +2106,9 @@ impl SerializerObjectSerializer {
                 .arrow()
                 .arrow(),
             );
-            let _cmp = cmp_eq_impl_usize(
-                length,
-                ((**(ext_resource as *const *const ExternalOneByteStringResourceVtable)).length)(ext_resource),
-            );
+            let _cmp = cmp_eq_impl_u32(length, ExternalOneByteStringResource::length(ext_resource));
             rt::check!(_cmp, v8_fatal, c"length == ext_resource->length()");
-            ((**(ext_resource as *const *const ExternalOneByteStringResourceVtable)).data)(ext_resource) as *const u8
+            ExternalOneByteStringResource::data(ext_resource) as *const u8
         } else {
             let ext_resource = ExternalTwoByteString::resource(
                 cast::<
@@ -2110,12 +2121,9 @@ impl SerializerObjectSerializer {
                 .arrow()
                 .arrow(),
             );
-            let _cmp = cmp_eq_impl_usize(
-                length,
-                ((**(ext_resource as *const *const ExternalStringResourceVtable)).length)(ext_resource),
-            );
+            let _cmp = cmp_eq_impl_u32(length, ExternalStringResource::length(ext_resource));
             rt::check!(_cmp, v8_fatal, c"length == ext_resource->length()");
-            ((**(ext_resource as *const *const ExternalStringResourceVtable)).data)(ext_resource) as *const u8
+            ExternalStringResource::data(ext_resource) as *const u8
         };
         Self::serialize_string_as_sequential_string(this, one_byte, length, content);
     }
@@ -2124,7 +2132,7 @@ impl SerializerObjectSerializer {
         // Instead of serializing this as a sliced string, we serialize an imaginary
         // sequential string with the same content, so that it does not depend on its
         // parent.
-        let no_gc = PerThreadAssertScopeEmpty::<false>::new();
+        let no_gc = DisallowGarbageCollection::new();
         let mut flat = rt::room!(FlatContent);
         String::get_flat_content(
             &raw mut flat,
@@ -2177,14 +2185,14 @@ impl SerializerObjectSerializer {
         let content_size: i32;
         let allocation_size: i32;
         if one_byte {
-            <Tagged<Map>>::assign::<TaggedMapReadOnly, ReadOnly<Map>>(
+            <Tagged<Map>>::assign::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>, ReadOnly<Map>>(
                 &raw mut map,
                 if internalized { roots.internalized_one_byte_string_map() } else { roots.seq_one_byte_string_map() },
             );
             allocation_size = SeqOneByteString::size_for(length as i32);
             content_size = (length as i32).wrapping_mul(CHAR_SIZE);
         } else {
-            <Tagged<Map>>::assign::<TaggedMapReadOnly, ReadOnly<Map>>(
+            <Tagged<Map>>::assign::<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>, ReadOnly<Map>>(
                 &raw mut map,
                 if internalized { roots.internalized_two_byte_string_map() } else { roots.seq_two_byte_string_map() },
             );
@@ -2233,7 +2241,7 @@ impl SerializerObjectSerializer {
         let should_defer = RecursionScope::exceeds_maximum(&raw const recursion)
             || Serializer::must_be_deferred((*this).serializer, raw);
         if should_defer && SerializerDeserializer::can_be_deferred(raw, slot_type) {
-            if (*V8_FLAGS.p()).trace_serializer.to_bool() {
+            if V8_FLAGS.trace_serializer.to_bool() {
                 print_f(c" Deferring heap object: ".as_ptr(), rt::va!());
                 short_print::<{ HeapObjectReferenceType::STRONG as i32 }>(
                     (*this).object.deref_heap_object().base,
@@ -2245,14 +2253,14 @@ impl SerializerObjectSerializer {
             Serializer::register_object_is_pending((*this).serializer, raw);
             Serializer::put_pending_forward_reference(
                 (*this).serializer,
-                IdentityMap::<*mut VectorI32Allocator, DefaultAllocationPolicy>::find_tagged(
+                IdentityMapDefaultAllocationPolicy::find_tagged(
                     &raw const (*(*this).serializer).forward_refs_per_pending_object,
                     TaggedObject::from_tagged_impl(raw.base),
                 ),
             );
             Serializer::queue_deferred_object((*this).serializer, raw);
             return;
-        } else if (*V8_FLAGS.p()).trace_serializer.to_bool() && RecursionScope::exceeds_maximum(&raw const recursion) {
+        } else if V8_FLAGS.trace_serializer.to_bool() && RecursionScope::exceeds_maximum(&raw const recursion) {
             print_f(
                 c" Exceeding max recursion depth by %d for: ".as_ptr(),
                 rt::va!(RecursionScope::exceeds_maximum_by(&raw const recursion)),
@@ -2263,7 +2271,7 @@ impl SerializerObjectSerializer {
             );
             print_f(c"\n".as_ptr(), rt::va!());
         }
-        if (*V8_FLAGS.p()).trace_serializer.to_bool() {
+        if V8_FLAGS.trace_serializer.to_bool() {
             print_f(c" Encoding heap object: ".as_ptr(), rt::va!());
             short_print::<{ HeapObjectReferenceType::STRONG as i32 }>(
                 (*this).object.deref_heap_object().base,
@@ -2277,8 +2285,7 @@ impl SerializerObjectSerializer {
             return;
         }
         if is_sliced_string(instance_type)
-            && ((**((*this).serializer as *const *const SerializerVtable))
-                .serialize_sliced_strings_as_sequential_strings)((*this).serializer)
+            && Serializer::dyn_serialize_sliced_strings_as_sequential_strings((*this).serializer)
         {
             Self::serialize_sliced_string_as_sequential_string(this);
             return;
@@ -2299,12 +2306,12 @@ impl SerializerObjectSerializer {
             // Clear cached line ends & compiled lazy function positions.
             Script::set_line_ends(
                 cast::<Handle<HeapObject>, Handle<Script>, Script, HeapObject>((*this).object).arrow().arrow(),
-                TaggedSmiUnionFixedArray::from_tagged_smi(Smi::zero()),
+                TaggedUnion::<Union<Smi, FixedArray>, TaggedObject>::from_tagged_smi(Smi::zero()),
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
             Script::set_compiled_lazy_function_positions(
                 cast::<Handle<HeapObject>, Handle<Script>, Script, HeapObject>((*this).object).arrow().arrow(),
-                TaggedArrayListUnion::from_tagged_read_only::<Undefined>(
+                <TaggedUnion<Union<ArrayList, Undefined>>>::from_tagged_read_only::<Undefined>(
                     ReadOnlyRoots::from_isolate(Self::isolate(this)).undefined_value(),
                 ),
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
@@ -2393,25 +2400,25 @@ impl SerializerObjectSerializer {
         let mut current = start;
         while current.base.lt(end.base) {
             while current.base.lt(end.base) && current.load_with_cage_base(cage_base).base.is_smi() {
-                SlotBaseCompressedMaybeObjectSlot::inc(&raw mut current.base);
+                SlotBase::<CompressedMaybeObjectSlot, u32, 4>::inc(&raw mut current.base);
             }
             if current.base.lt(end.base) {
                 Self::output_raw_data(this, current.base.address());
             }
             // TODO(ishell): Revisit this change once we stick to 32-bit compressed
             // tagged values.
-            while current.base.lt(end.base) && current.load_with_cage_base(cage_base).base.is_cleared() {
+            while current.base.lt(end.base) && current.load_with_cage_base(cage_base).base.is_cleared_weak() {
                 SnapshotByteSink::put(
                     (*this).sink,
                     SerializerDeserializer::CLEARED_WEAK_REFERENCE,
                     c"ClearedWeakReference".as_ptr(),
                 );
                 (*this).bytes_processed_so_far = (*this).bytes_processed_so_far.wrapping_add(TAGGED_SIZE);
-                SlotBaseCompressedMaybeObjectSlot::inc(&raw mut current.base);
+                SlotBase::<CompressedMaybeObjectSlot, u32, 4>::inc(&raw mut current.base);
             }
             let mut current_contents = TaggedHeapObject::new();
             let mut reference_type = HeapObjectReferenceType::WEAK;
-            while current.base.lt(end.base) && TaggedImpl::<{ HeapObjectReferenceType::WEAK as i32 }, usize>::get_heap_object_with_result_and_reference_type(&current.load_with_cage_base(cage_base).base, &raw mut current_contents, &raw mut reference_type) {
+            while current.base.lt(end.base) && TaggedImpl::<{ HeapObjectReferenceType::WEAK as i32 }, usize>::get_heap_object_with_result_and_reference_type_weak(&current.load_with_cage_base(cage_base).base, &raw mut current_contents, &raw mut reference_type) {
                 // Write a weak prefix if we need it. This has to be done before the
                 // potential pending object serialization.
                 if matches!(reference_type, HeapObjectReferenceType::WEAK) {
@@ -2420,7 +2427,7 @@ impl SerializerObjectSerializer {
                 let obj = handle::<TaggedHeapObject, HeapObject>(current_contents, Self::isolate(this));
                 if Serializer::serialize_pending_object((*this).serializer, obj.deref_heap_object()) {
                     (*this).bytes_processed_so_far = (*this).bytes_processed_so_far.wrapping_add(TAGGED_SIZE);
-                    SlotBaseCompressedMaybeObjectSlot::inc(&raw mut current.base);
+                    SlotBase::<CompressedMaybeObjectSlot, u32, 4>::inc(&raw mut current.base);
                     continue;
                 }
                 let mut root_index = RootIndex::UndefinedValue;
@@ -2429,11 +2436,11 @@ impl SerializerObjectSerializer {
                 // immortal immovable root members. In practice we're most likely to only
                 // repeat smaller root indices, so we limit the root index to 256 to keep
                 // decoding simple.
-                const { assert!(255 <= RootIndex::LastImmortalImmovableRoot as i32) };
+                const { assert!(255 <= RootIndex::LAST_IMMORTAL_IMMOVABLE_ROOT as i32) };
                 let mut repeat_end = current.base.add(1);
                 if repeat_end.base.lt(end.base) && RootIndexMap::lookup(Serializer::root_index_map((*this).serializer), obj.deref_heap_object(), &raw mut root_index) && root_index as u32 <= 255 && current.load_with_cage_base(cage_base).base.eq(repeat_end.load_with_cage_base(cage_base).base) && matches!(reference_type, HeapObjectReferenceType::STRONG) {
                     while repeat_end.base.lt(end.base) && repeat_end.load_with_cage_base(cage_base).base.eq(current.load_with_cage_base(cage_base).base) {
-                        SlotBaseCompressedMaybeObjectSlot::post_inc::<{ SLOT_DATA_SIZE_U32 }>(&raw mut repeat_end.base, 0);
+                        SlotBase::<CompressedMaybeObjectSlot, u32, 4>::post_inc::<{ SLOT_DATA_SIZE_U32 }>(&raw mut repeat_end.base, 0);
                     }
                     let repeat_count = repeat_end.base.sub::<{ SLOT_DATA_SIZE_U32 }>(current.base) as i32;
                     current = repeat_end;
@@ -2441,19 +2448,14 @@ impl SerializerObjectSerializer {
                     Serializer::put_repeat_root((*this).serializer, repeat_count, root_index);
                 } else {
                     (*this).bytes_processed_so_far = (*this).bytes_processed_so_far.wrapping_add(TAGGED_SIZE);
-                    SlotBaseCompressedMaybeObjectSlot::inc(&raw mut current.base);
+                    SlotBase::<CompressedMaybeObjectSlot, u32, 4>::inc(&raw mut current.base);
                     Serializer::serialize_object((*this).serializer, obj, SerializerDeserializerSlotType::AnySlot);
                 }
             }
         }
     }
 
-    pub unsafe fn visit_instruction_stream_pointer(
-        this: *mut Self,
-        host: Tagged<Code>,
-        slot: OffHeapCompressedObjectSlot<ExternalCodeCompressionScheme>,
-    ) {
-    }
+    pub unsafe fn visit_instruction_stream_pointer(this: *mut Self, host: Tagged<Code>, slot: InstructionStreamSlot) {}
 
     /// All of these visitor functions are unreachable since we don't serialize
     /// InstructionStream objects anymore.
@@ -2530,7 +2532,9 @@ impl SerializerObjectSerializer {
                 let size_in_tagged = target_size >> TAGGED_SIZE_LOG2;
                 SnapshotByteSink::put(
                     (*this).sink,
-                    SerializerDeserializerBytecodeValueEncoderFixedRawData::encode::<96>(size_in_tagged),
+                    <BytecodeValueEncoder<{ SerializerDeserializer::FIXED_RAW_DATA }, 1, 32>>::encode::<1>(
+                        size_in_tagged,
+                    ),
                     c"FixedRawData".as_ptr(),
                 );
                 SnapshotByteSink::put_raw(
@@ -2541,11 +2545,7 @@ impl SerializerObjectSerializer {
                 );
             }
         } else if sandboxify
-            && ((**((*this).serializer as *const *const SerializerVtable)).serialize_trusted_external_reference)(
-                (*this).serializer,
-                rt::same_bytes(encoded_reference),
-                tag,
-            )
+            && Serializer::dyn_serialize_trusted_external_reference((*this).serializer, encoded_reference, tag)
         {
             return;
         } else if encoded_reference.is_from_api() {
@@ -2621,7 +2621,7 @@ impl SerializerObjectSerializer {
         const { assert!(CPP_HEAP_POINTER_SLOT_SIZE % TAGGED_SIZE == 0) };
         SnapshotByteSink::put(
             (*this).sink,
-            SerializerDeserializerBytecodeValueEncoderFixedRawData::encode::<96>(
+            <BytecodeValueEncoder<{ SerializerDeserializer::FIXED_RAW_DATA }, 1, 32>>::encode::<1>(
                 CPP_HEAP_POINTER_SLOT_SIZE >> TAGGED_SIZE_LOG2,
             ),
             c"FixedRawData".as_ptr(),
@@ -2657,8 +2657,8 @@ impl SerializerObjectSerializer {
             // use a generic tag (e.g. kAnyExternalPointerTag) if the concrete tag is
             // unknown by the visitor (for example the case for Foreigns).
             let tag = ExternalPointerTable::get_tag(table, handle);
-            if slot.tag_range().eq(TagRange::new(EXTERNAL_STRING_RESOURCE_DATA_TAG))
-                || slot.tag_range().eq(TagRange::new(ARRAY_BUFFER_EXTENSION_TAG))
+            if slot.tag_range().eq(CppHeapPointerTagRange::new(EXTERNAL_STRING_RESOURCE_DATA_TAG))
+                || slot.tag_range().eq(CppHeapPointerTagRange::new(ARRAY_BUFFER_EXTENSION_TAG))
             {
                 // resource_data is initialized in post_process_external_string, and
                 // extension in post_process_new_js_receiver. Serializing them as null also
@@ -2668,7 +2668,7 @@ impl SerializerObjectSerializer {
                 const { assert!(EXTERNAL_POINTER_SLOT_SIZE % TAGGED_SIZE == 0) };
                 SnapshotByteSink::put(
                     (*this).sink,
-                    SerializerDeserializerBytecodeValueEncoderFixedRawData::encode::<96>(
+                    <BytecodeValueEncoder<{ SerializerDeserializer::FIXED_RAW_DATA }, 1, 32>>::encode::<1>(
                         EXTERNAL_POINTER_SLOT_SIZE >> TAGGED_SIZE_LOG2,
                     ),
                     c"FixedRawData".as_ptr(),
@@ -2734,11 +2734,7 @@ impl SerializerObjectSerializer {
         (*this).bytes_processed_so_far = (*this).bytes_processed_so_far.wrapping_add(TRUSTED_POINTER_SIZE);
     }
 
-    pub unsafe fn visit_protected_pointer(
-        this: *mut Self,
-        host: Tagged<TrustedObject>,
-        slot: OffHeapCompressedObjectSlot<V8HeapCompressionSchemeImpl<TrustedCage>>,
-    ) {
+    pub unsafe fn visit_protected_pointer(this: *mut Self, host: Tagged<TrustedObject>, slot: ProtectedPointerSlot) {
         sbxcheck!(outside_sandbox(host.base.address()), c"OutsideSandbox(host.address())");
         let content = slot.base.load_with_cage_base(PtrComprCageBase::from_isolate(Self::isolate(this)));
         // Empty slots (Smi::zero()) and Smi slots can be skipped here.
@@ -2769,7 +2765,7 @@ impl SerializerObjectSerializer {
     pub unsafe fn visit_protected_pointer_protected_maybe_object_slot(
         this: *mut Self,
         host: Tagged<TrustedObject>,
-        slot: OffHeapCompressedMaybeObjectSlot,
+        slot: ProtectedMaybeObjectSlot,
     ) {
         sbxcheck!(outside_sandbox(host.base.address()), c"OutsideSandbox(host.address())");
         let maybe_content = slot.base.load();
@@ -2779,7 +2775,7 @@ impl SerializerObjectSerializer {
         }
         // If necessary, output any raw data preceding this slot.
         Self::output_raw_data(this, slot.base.base.address());
-        if maybe_content.base.is_cleared() {
+        if maybe_content.base.is_cleared_weak() {
             SnapshotByteSink::put(
                 (*this).sink,
                 SerializerDeserializer::CLEARED_WEAK_REFERENCE,
@@ -2790,35 +2786,20 @@ impl SerializerObjectSerializer {
         }
         let mut content = TaggedHeapObject::new();
         let mut reference_type = HeapObjectReferenceType::WEAK;
-        if TaggedImpl::<{ HeapObjectReferenceType::WEAK as i32 }, usize>::get_heap_object_with_result_and_reference_type(
-            &raw const maybe_content.base,
-            &raw mut content,
-            &raw mut reference_type,
-        ) {
+        if TaggedImpl::<{ HeapObjectReferenceType::WEAK as i32 }, usize>::get_heap_object_with_result_and_reference_type_weak(&raw const maybe_content.base, &raw mut content, &raw mut reference_type) {
             if matches!(reference_type, HeapObjectReferenceType::WEAK) {
                 SnapshotByteSink::put((*this).sink, SerializerDeserializer::WEAK_PREFIX, c"WeakReference".as_ptr());
             }
             let object = handle::<TaggedHeapObject, HeapObject>(content, Self::isolate(this));
             // Currently we cannot see pending objects here, but we may need to support
             // them in the future. They should already be supported by the deserializer.
-            check!(
-                !Serializer::serialize_pending_object((*this).serializer, object.deref_heap_object()),
-                c"!serializer_->SerializePendingObject(*object)"
-            );
-            SnapshotByteSink::put(
-                (*this).sink,
-                SerializerDeserializer::PROTECTED_POINTER_PREFIX,
-                c"ProtectedPointer".as_ptr(),
-            );
+            check!(!Serializer::serialize_pending_object((*this).serializer, object.deref_heap_object()), c"!serializer_->SerializePendingObject(*object)");
+            SnapshotByteSink::put((*this).sink, SerializerDeserializer::PROTECTED_POINTER_PREFIX, c"ProtectedPointer".as_ptr());
             Serializer::serialize_object((*this).serializer, object, SerializerDeserializerSlotType::AnySlot);
         }
     }
 
-    pub unsafe fn visit_js_dispatch_table_entry(
-        this: *mut Self,
-        host: TaggedHeapObject,
-        handle: StrongAlias<JSDispatchHandleAliasTag, u32>,
-    ) {
+    pub unsafe fn visit_js_dispatch_table_entry(this: *mut Self, host: TaggedHeapObject, handle: JSDispatchHandle) {
         let jdt = Isolate::js_dispatch_table(Self::isolate(this));
         // If the slot is empty, we will skip it here and then just serialize the
         // null handle as raw data.
@@ -2827,16 +2808,16 @@ impl SerializerObjectSerializer {
         }
         (*this).bytes_processed_so_far =
             (*this).bytes_processed_so_far.wrapping_add(round_up_x_i32(JS_DISPATCH_HANDLE_SIZE, TAGGED_SIZE as isize));
-        let it = UnorderedMapU32JSDispatchHandle::find(
+        let it = UnorderedMapU32JSDispatchHandle::find_mut(
             &raw mut (*(*this).serializer).dispatch_handle_map,
             &raw const handle,
         );
-        if eq::<StrongAlias<JSDispatchHandleAliasTag, u32>, u32>(
+        if eq::<JSDispatchHandle, u32>(
             it,
-            UnorderedMapU32JSDispatchHandle::end(&raw mut (*(*this).serializer).dispatch_handle_map),
+            UnorderedMapU32JSDispatchHandle::end_mut(&raw mut (*(*this).serializer).dispatch_handle_map),
         ) {
             let id = UnorderedMapU32JSDispatchHandle::size(&raw const (*(*this).serializer).dispatch_handle_map) as u32;
-            *UnorderedMapU32JSDispatchHandle::index(
+            *UnorderedMapU32JSDispatchHandle::index_copy_4(
                 &raw mut (*(*this).serializer).dispatch_handle_map,
                 &raw const handle,
             ) = id;
@@ -2927,7 +2908,9 @@ impl SerializerObjectSerializer {
             if tagged_to_output <= SerializerDeserializer::FIXED_RAW_DATA_COUNT {
                 SnapshotByteSink::put(
                     (*this).sink,
-                    SerializerDeserializerBytecodeValueEncoderFixedRawData::encode::<96>(tagged_to_output),
+                    <BytecodeValueEncoder<{ SerializerDeserializer::FIXED_RAW_DATA }, 1, 32>>::encode::<1>(
+                        tagged_to_output,
+                    ),
                     c"FixedRawData".as_ptr(),
                 );
             } else {
@@ -3054,14 +3037,7 @@ impl SerializerObjectSerializer {
                             > 0
                         && up_to_offset >= ScopeInfo::inferred_function_name_offset(scope_info.arrow())
                     {
-                        SynchronizationPointSupport::block_if_requested(
-                            SynchronizationPointSupport::get(),
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"SerializerOutputRawDataScopeInfo".as_ptr(),
-                                __size: 32,
-                                _of: std::marker::PhantomData,
-                            },
-                        );
+                        synchronization_point_test_only!(string_view::of(c"SerializerOutputRawDataScopeInfo"));
                     }
                 }
                 SnapshotByteSink::put_raw(
@@ -3113,9 +3089,9 @@ impl ObjectCacheIndexMap {
             AllocationHint::new(),
         ));
         let raw = externals.deref();
-        rt::scoped!(IdentityMapIteratableScope<i32, DefaultAllocationPolicy>, it_scope = <IdentityMapIteratableScope<i32, DefaultAllocationPolicy>>::new(&raw mut (*this).map));
-        let mut it = <IdentityMapIteratableScope<i32, DefaultAllocationPolicy>>::begin(&raw mut it_scope);
-        while it.ne(<IdentityMapIteratableScope<i32, DefaultAllocationPolicy>>::end(&raw mut it_scope)) {
+        rt::scoped!(IteratableScope<i32, DefaultAllocationPolicy>, it_scope = <IteratableScope<i32, DefaultAllocationPolicy>>::new(&raw mut (*this).map));
+        let mut it = <IteratableScope<i32, DefaultAllocationPolicy>>::begin(&raw mut it_scope);
+        while it.ne(<IteratableScope<i32, DefaultAllocationPolicy>>::end(&raw mut it_scope)) {
             <TaggedArrayBase<FixedArray, Object>>::set_value(
                 raw.arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 *it.entry() as u32,
@@ -3143,9 +3119,12 @@ impl Serializer {
         let address = obj.address();
         let chunk = BasePage::from_address_isolate(Self::isolate(this), address);
         let mut chunk_index: u32 = 0;
-        let read_only_space = Heap::read_only_space(Isolate::heap(Self::isolate(this)));
+        let read_only_space = Heap::read_only_space(Isolate::heap_mut(Self::isolate(this)));
         let range = ReadOnlySpace::pages(read_only_space);
-        for page in rt::values(VectorReadOnlyPage::begin_const(range).__i, VectorReadOnlyPage::end_const(range).__i) {
+        for page in rt::values(
+            vector::<*mut ReadOnlyPage, allocator<*mut ReadOnlyPage>>::begin(range).__i,
+            vector::<*mut ReadOnlyPage, allocator<*mut ReadOnlyPage>>::end(range).__i,
+        ) {
             if chunk == page as *mut BasePage {
                 break;
             }
@@ -3159,3 +3138,9 @@ impl Serializer {
         true
     }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../embed/src/snapshot/serializer.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

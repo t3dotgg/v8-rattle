@@ -4,7 +4,6 @@
 //
 // From src/extensions/externalize-string-extension.cc, src/extensions/externalize-string-extension.h
 
-use crate::experimental::redline::base::json_parser::Construct;
 use crate::imports::strcmp;
 use crate::include::v8_data::Data;
 use crate::include::v8_extension::Extension;
@@ -19,13 +18,13 @@ use crate::include::v8_primitive::{
 use crate::include::v8_template::{ConstructorBehavior, FunctionTemplate, Signature};
 use crate::include::v8_value::Value;
 use crate::lib::span::span;
-use crate::lib::string::CharTraitsI8;
-use crate::lib::string_view::basic_string_view;
+use crate::lib::string_view::string_view;
 use crate::src::api::api::Utils;
+use crate::src::base::lazy_instance::Construct;
 use crate::src::base::strings::sn_print_f;
 use crate::src::base::synchronization_point_support::synchronization_point;
 use crate::src::base::vector::{Vector, vector_of_with_size};
-use crate::src::common::assert_scope::PerThreadAssertScopeEmpty;
+use crate::src::common::assert_scope::DisallowGarbageCollection;
 use crate::src::common::globals::{ACQUIRE_LOAD, AllocationHint, AllocationType, EXTERNAL_POINTER_SLOT_SIZE, TAGGED_SIZE};
 use crate::src::execution::isolate;
 use crate::src::execution::messages::MessageLocation;
@@ -41,9 +40,10 @@ use crate::src::objects::name::Name;
 use crate::src::objects::string::{ConsString, SeqOneByteString, SeqTwoByteString, StringShape};
 use crate::src::objects::tagged::{Tagged, TaggedObject};
 use crate::src::strings::owning_external_string_resource::{
-    OwningExternalStringResourceImplI8, OwningExternalStringResourceImplU16, OwningExternalStringResourceImplVtableI8,
-    OwningExternalStringResourceImplVtableU16,
+    OwningExternalOneByteStringResource, OwningExternalStringResource,
 };
+#[cfg(not(feature = "libv8.so"))]
+use crate::lib::memory::Delete;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -58,24 +58,36 @@ pub struct ExternalizeStringExtension {
 }
 
 impl ExternalizeStringExtension {
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Extension::destroy(this as *mut Extension); }
+    #[cfg(not(feature = "libv8.so"))]
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) {
+        ((**(this as *const *const ExternalizeStringExtensionVtable)).delete)(this)
+    }
 
     #[inline]
+    pub unsafe fn destroy(this: *mut Self) { Extension::destroy(this as *mut Extension); }
+}
+
+#[cfg(not(feature = "libv8.so"))]
+rt::forward!(ExternalizeStringExtension as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
+
+impl ExternalizeStringExtension {
+    #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        (*this).vptr = &raw const EXTERNALIZE_STRING_EXTENSION_VTABLE.0.0.slots as *const rt::Table;
+        (*this).vptr = rt::table!(EXTERNALIZE_STRING_EXTENSION_VTABLE);
         Extension::construct(
             this as *mut Extension,
             c"v8/externalize".as_ptr(),
-            Self::build_source(&raw mut (*this).buffer as *mut i8, size_of::<[i8; 400]>()),
+            Self::build_source(&raw mut (*this).buffer as *mut i8, rt::len(&raw const (*this).buffer)),
             0,
             std::ptr::null_mut::<*const i8>(),
             -1,
         );
-        (*this).vptr = &raw const EXTERNALIZE_STRING_EXTENSION_VTABLE.0.0.slots as *const rt::Table;
+        (*this).vptr = rt::table!(EXTERNALIZE_STRING_EXTENSION_VTABLE);
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ExternalizeStringExtensionVtable {
@@ -85,6 +97,7 @@ pub struct ExternalizeStringExtensionVtable {
         unsafe fn(*mut ExternalizeStringExtension, *mut Isolate, usize) -> Local<FunctionTemplate>,
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub static EXTERNALIZE_STRING_EXTENSION_VTABLE: rt::Const<(rt::VTable<ExternalizeStringExtensionVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
@@ -101,10 +114,7 @@ pub static EXTERNALIZE_STRING_EXTENSION_VTABLE: rt::Const<(rt::VTable<Externaliz
         },
     },));
 
-impl Construct for ExternalizeStringExtension {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self) { ExternalizeStringExtension::construct(this) }
-}
+rt::forward!(ExternalizeStringExtension as Construct: construct(this: *mut Self) = Self::construct);
 
 pub const MIN_ONE_BYTE_LENGTH: i32 = EXTERNAL_POINTER_SLOT_SIZE - TAGGED_SIZE + 1;
 
@@ -122,6 +132,7 @@ impl ExternalizeStringExtension {
         buf
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn get_native_function_template(
         this: *mut Self,
         isolate: *mut Isolate,
@@ -130,7 +141,7 @@ impl ExternalizeStringExtension {
         if {
             rt::temp!(t, Utf8Value);
             Utf8Value::construct(t.p(), isolate, Local::<Value>::from_local(str_));
-            strcmp(Utf8Value::deref(t.live()), c"externalizeString".as_ptr()) == 0
+            strcmp(Utf8Value::deref_mut(t.live()), c"externalizeString".as_ptr()) == 0
         } {
             FunctionTemplate::make(
                 isolate,
@@ -148,7 +159,7 @@ impl ExternalizeStringExtension {
         } else if {
             rt::temp!(t, Utf8Value);
             Utf8Value::construct(t.p(), isolate, Local::<Value>::from_local(str_));
-            strcmp(Utf8Value::deref(t.live()), c"createExternalizableString".as_ptr()) == 0
+            strcmp(Utf8Value::deref_mut(t.live()), c"createExternalizableString".as_ptr()) == 0
         } {
             FunctionTemplate::make(
                 isolate,
@@ -166,7 +177,7 @@ impl ExternalizeStringExtension {
         } else if {
             rt::temp!(t, Utf8Value);
             Utf8Value::construct(t.p(), isolate, Local::<Value>::from_local(str_));
-            strcmp(Utf8Value::deref(t.live()), c"createExternalizableTwoByteString".as_ptr()) == 0
+            strcmp(Utf8Value::deref_mut(t.live()), c"createExternalizableTwoByteString".as_ptr()) == 0
         } {
             FunctionTemplate::make(
                 isolate,
@@ -208,6 +219,7 @@ pub unsafe fn has_external_forwarding_index(string: DirectHandle<string::String>
     Name::is_external_forwarding_index(raw_hash)
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl ExternalizeStringExtension {
     pub unsafe fn externalize(info: *const FunctionCallbackInfo<Value>) {
         if FunctionCallbackInfo::<Value>::length(info) < 1
@@ -243,15 +255,11 @@ impl ExternalizeStringExtension {
         let result: bool;
         if externalize_as_one_byte {
             let resource = rt::new_at(
-                rt::operator_new(size_of::<OwningExternalStringResourceImplI8>())
-                    as *mut OwningExternalStringResourceImplI8,
-                OwningExternalStringResourceImplI8::from_string(string.deref()),
+                rt::operator_new(size_of::<OwningExternalOneByteStringResource>())
+                    as *mut OwningExternalOneByteStringResource,
+                OwningExternalOneByteStringResource::from_string(string.deref()),
             );
-            synchronization_point!(basic_string_view::<i8, CharTraitsI8> {
-                __data: c"ExternalizeStringExtensionMakeExternalOneByte".as_ptr(),
-                __size: 45,
-                _of: std::marker::PhantomData
-            });
+            synchronization_point!(string_view::of(c"ExternalizeStringExtensionMakeExternalOneByte"));
             result = String::make_external_isolate_external_one_byte_string_resource(
                 Local::<String>::arrow(&Utils::to_local_string(string)),
                 FunctionCallbackInfo::<Value>::get_isolate(info),
@@ -259,20 +267,15 @@ impl ExternalizeStringExtension {
             );
             if !result {
                 if !resource.is_null() {
-                    ((**(resource as *const *const OwningExternalStringResourceImplVtableI8)).delete)(resource);
+                    OwningExternalOneByteStringResource::delete(resource);
                 }
             }
         } else {
             let resource = rt::new_at(
-                rt::operator_new(size_of::<OwningExternalStringResourceImplU16>())
-                    as *mut OwningExternalStringResourceImplU16,
-                OwningExternalStringResourceImplU16::from_string(string.deref()),
+                rt::operator_new(size_of::<OwningExternalStringResource>()) as *mut OwningExternalStringResource,
+                OwningExternalStringResource::from_string(string.deref()),
             );
-            synchronization_point!(basic_string_view::<i8, CharTraitsI8> {
-                __data: c"ExternalizeStringExtensionMakeExternalTwoByte".as_ptr(),
-                __size: 45,
-                _of: std::marker::PhantomData
-            });
+            synchronization_point!(string_view::of(c"ExternalizeStringExtensionMakeExternalTwoByte"));
             result = String::make_external_isolate(
                 Local::<String>::arrow(&Utils::to_local_string(string)),
                 FunctionCallbackInfo::<Value>::get_isolate(info),
@@ -280,7 +283,7 @@ impl ExternalizeStringExtension {
             );
             if !result {
                 if !resource.is_null() {
-                    ((**(resource as *const *const OwningExternalStringResourceImplVtableU16)).delete)(resource);
+                    OwningExternalStringResource::delete(resource);
                 }
             }
         }
@@ -388,7 +391,7 @@ pub unsafe fn create_externalizable_string(
             ));
         let mut result = DirectHandle::<SeqOneByteString>::new();
         if maybe_result.to_handle(&raw mut result) {
-            let no_gc = PerThreadAssertScopeEmpty::<false>::new();
+            let no_gc = DisallowGarbageCollection::new();
             string::String::write_to_flat::<u8>(
                 string.deref(),
                 SeqOneByteString::get_chars(result.arrow().arrow().arrow(), no_gc),
@@ -407,7 +410,7 @@ pub unsafe fn create_externalizable_string(
             ));
         let mut result = DirectHandle::<SeqTwoByteString>::new();
         if maybe_result.to_handle(&raw mut result) {
-            let no_gc = PerThreadAssertScopeEmpty::<false>::new();
+            let no_gc = DisallowGarbageCollection::new();
             string::String::write_to_flat::<u16>(
                 string.deref(),
                 SeqTwoByteString::get_chars(result.arrow().arrow().arrow(), no_gc),
@@ -496,3 +499,9 @@ impl ExternalizeStringExtension {
         ReturnValue::<Value>::set_bool(&mut FunctionCallbackInfo::<Value>::get_return_value(info), is_one_byte);
     }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../embed/src/extensions/externalize_string_extension.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

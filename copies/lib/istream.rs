@@ -10,29 +10,29 @@
 // From third_party/libc++/src/include/istream
 
 use crate::imports::getloc;
-use crate::lib::ios::{basic_ios, ios_base};
+use crate::lib::ios::{ios, ios_base};
 use crate::lib::iterator::{eq, istreambuf_iterator};
-use crate::lib::locale_dir::{ctype, ctype_base, locale, use_facet_i8_ctype};
-use crate::lib::ostream::basic_ostream;
-use crate::lib::streambuf::basic_streambuf;
-use crate::lib::string::{CharTraitsI8, basic_string};
+use crate::lib::locale_dir::{ctype, ctype_base, locale, use_facet_ctype};
+use crate::lib::ostream::ostream;
+use crate::lib::streambuf::streambuf;
+use crate::lib::string::{CharTraitsI8, string};
 use rt::offset_of;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct basic_istream {
+pub struct istream {
     pub vptr: *const rt::Table,
     pub __gc: isize,
-    pub base: basic_ios,
+    pub base: ios,
 }
 
-impl basic_istream {
+impl istream {
     #[inline]
-    pub unsafe fn construct_base(this: *mut Self, vtt: *const *const rt::Table, __sb: *mut basic_streambuf) {
+    pub unsafe fn construct_base(this: *mut Self, vtt: *const *const rt::Table, __sb: *mut streambuf) {
         (*this).vptr = *vtt;
         *(rt::virtual_base::<Self, u8>(this, -3) as *mut *const rt::Table) = *vtt.add(1);
         (*this).__gc = 0;
-        basic_ios::init(rt::virtual_base::<Self, basic_ios>(this, -3), __sb);
+        ios::init(rt::virtual_base::<Self, ios>(this, -3), __sb);
     }
 
     pub unsafe fn destroy_base(this: *mut Self, vtt: *const *const rt::Table) {}
@@ -50,20 +50,19 @@ impl basic_istream_sentry {
     #[inline]
     pub unsafe fn to_bool(this: *const Self) -> bool { (*this).__ok }
 
-    pub unsafe fn new(__is: *mut basic_istream, __noskipws: bool) -> Self {
+    pub unsafe fn new(__is: *mut istream, __noskipws: bool) -> Self {
         let mut this = Self { __ok: false };
-        if basic_ios::good(rt::virtual_base_const::<basic_istream, basic_ios>(__is, -3)) {
-            if !basic_ios::tie(rt::virtual_base_const::<basic_istream, basic_ios>(__is, -3)).is_null() {
-                basic_ostream::flush(basic_ios::tie(rt::virtual_base_const::<basic_istream, basic_ios>(__is, -3)));
+        if ios::good(rt::virtual_base_const::<istream, ios>(__is, -3)) {
+            if !ios::tie(rt::virtual_base_const::<istream, ios>(__is, -3)).is_null() {
+                ostream::flush(ios::tie(rt::virtual_base_const::<istream, ios>(__is, -3)));
             }
             if !__noskipws
-                && (ios_base::flags(rt::virtual_base_const::<basic_istream, ios_base>(__is, -3)) & ios_base::SKIPWS)
-                    != 0
+                && (ios_base::flags(rt::virtual_base_const::<istream, ios_base>(__is, -3)) & ios_base::SKIPWS) != 0
             {
                 let ct: *const ctype = {
                     rt::temp!(t, locale);
-                    use_facet_i8_ctype({
-                        getloc(t.p(), rt::virtual_base_const::<basic_istream, ios_base>(__is, -3));
+                    use_facet_ctype({
+                        getloc(t.p(), rt::virtual_base_const::<istream, ios_base>(__is, -3));
                         t.live()
                     })
                 };
@@ -76,15 +75,12 @@ impl basic_istream_sentry {
                     istreambuf_iterator::inc(&raw mut i);
                 }
                 if eq(&raw const i, &raw const eof) {
-                    basic_ios::setstate(
-                        rt::virtual_base::<basic_istream, basic_ios>(__is, -3),
-                        ios_base::FAILBIT | ios_base::EOFBIT,
-                    );
+                    ios::setstate(rt::virtual_base::<istream, ios>(__is, -3), ios_base::FAILBIT | ios_base::EOFBIT);
                 }
             }
-            this.__ok = basic_ios::good(rt::virtual_base_const::<basic_istream, basic_ios>(__is, -3));
+            this.__ok = ios::good(rt::virtual_base_const::<istream, ios>(__is, -3));
         } else {
-            basic_ios::setstate(rt::virtual_base::<basic_istream, basic_ios>(__is, -3), ios_base::FAILBIT);
+            ios::setstate(rt::virtual_base::<istream, ios>(__is, -3), ios_base::FAILBIT);
         }
         this
     }
@@ -92,38 +88,31 @@ impl basic_istream_sentry {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct basic_iostream {
+pub struct iostream {
     pub vptr: *const rt::Table,
     pub __gc: isize,
     pub vptr_16: *const rt::Table,
-    pub base: basic_ios,
+    pub base: ios,
 }
 
-impl basic_iostream {
+impl iostream {
     #[inline]
-    pub unsafe fn construct_base(this: *mut Self, vtt: *const *const rt::Table, __sb: *mut basic_streambuf) {
-        basic_istream::construct_base(this as *mut basic_istream, vtt.add(1), __sb);
+    pub unsafe fn construct_base(this: *mut Self, vtt: *const *const rt::Table, __sb: *mut streambuf) {
+        istream::construct_base(this as *mut istream, vtt.add(1), __sb);
 
-        basic_ostream::construct_base(
-            (this as *mut u8).add(offset_of!(Self, vptr_16)) as *mut basic_ostream,
-            vtt.add(3),
-        );
+        ostream::construct_base((this as *mut u8).add(offset_of!(Self, vptr_16)) as *mut ostream, vtt.add(3));
         (*this).vptr = *vtt;
         *(rt::virtual_base::<Self, u8>(this, -3) as *mut *const rt::Table) = *vtt.add(5);
         (*this).vptr_16 = *vtt.add(6);
     }
 
     pub unsafe fn destroy_base(this: *mut Self, vtt: *const *const rt::Table) {
-        basic_ostream::destroy_base((this as *mut u8).add(offset_of!(Self, vptr_16)) as *mut basic_ostream, vtt.add(3));
-        basic_istream::destroy_base(this as *mut basic_istream, vtt.add(1));
+        ostream::destroy_base((this as *mut u8).add(offset_of!(Self, vptr_16)) as *mut ostream, vtt.add(3));
+        istream::destroy_base(this as *mut istream, vtt.add(1));
     }
 }
 
-pub unsafe fn getline_with_dlm(
-    __is: *mut basic_istream,
-    __str: *mut basic_string<i8>,
-    __dlm: i8,
-) -> *mut basic_istream {
+pub unsafe fn getline_with_dlm(__is: *mut istream, __str: *mut string, __dlm: i8) -> *mut istream {
     let mut state = ios_base::GOODBIT;
     let sen: basic_istream_sentry = basic_istream_sentry::new(__is, true);
     if !basic_istream_sentry::to_bool(&raw const sen) {
@@ -132,13 +121,12 @@ pub unsafe fn getline_with_dlm(
     'tried: {
         'caught: {
             rt::tried!();
-            <basic_string<i8>>::clear(__str);
-            let buffer: *mut basic_streambuf =
-                basic_ios::rdbuf(rt::virtual_base_const::<basic_istream, basic_ios>(__is, -3));
-            let mut next: i32 = basic_streambuf::sgetc(buffer);
+            string::clear(__str);
+            let buffer: *mut streambuf = ios::rdbuf(rt::virtual_base_const::<istream, ios>(__is, -3));
+            let mut next: i32 = streambuf::sgetc(buffer);
             while !CharTraitsI8::eq_int_type(next, CharTraitsI8::eof()) {
-                let mut first = basic_streambuf::gptr(buffer) as *const i8;
-                let mut last = basic_streambuf::egptr(buffer) as *const i8;
+                let mut first = streambuf::gptr(buffer) as *const i8;
+                let mut last = streambuf::egptr(buffer) as *const i8;
                 let mut _1buf: i8 = 0;
                 if first == last {
                     _1buf = next as i8;
@@ -150,40 +138,37 @@ pub unsafe fn getline_with_dlm(
                 if !match_.is_null() {
                     last = match_;
                 }
-                let cap: usize = <basic_string<i8>>::max_size(__str).wrapping_sub(<basic_string<i8>>::size(__str));
+                let cap: usize = string::max_size(__str).wrapping_sub(string::size(__str));
                 if cap > rt::ptr_diff(last, first) as usize {
-                    rt::ok!(<basic_string<i8>>::append_with_last_str(__str, first, last), break 'caught);
+                    rt::ok!(string::append_with_last_str(__str, first, last), break 'caught);
                     GetlineClosure::call(&raw const bump_stream, rt::ptr_diff(last, first));
                     if !match_.is_null() {
                         GetlineClosure::call(&raw const bump_stream, 1); // Remove the matched character
                         break;
                     }
                 } else {
-                    rt::ok!(<basic_string<i8>>::append_with_n(__str, first, cap), break 'caught);
+                    rt::ok!(string::append_with_n(__str, first, cap), break 'caught);
                     GetlineClosure::call(&raw const bump_stream, cap as isize);
                     state |= ios_base::FAILBIT;
                     break;
                 }
-                next = basic_streambuf::sgetc(buffer);
+                next = streambuf::sgetc(buffer);
             }
             if CharTraitsI8::eq_int_type(next, CharTraitsI8::eof()) {
-                state |= ios_base::EOFBIT
-                    | if <basic_string<i8>>::empty(__str) { ios_base::FAILBIT } else { ios_base::GOODBIT };
+                state |= ios_base::EOFBIT | if string::empty(__str) { ios_base::FAILBIT } else { ios_base::GOODBIT };
             }
             break 'tried;
         }
         if let Some(caught) = rt::caught_any() {
             state |= ios_base::BADBIT;
-            ios_base::__setstate_nothrow(rt::virtual_base::<basic_istream, ios_base>(__is, -3), state);
-            if (basic_ios::exceptions(rt::virtual_base_const::<basic_istream, basic_ios>(__is, -3)) & ios_base::BADBIT)
-                != 0
-            {
+            ios_base::__setstate_nothrow(rt::virtual_base::<istream, ios_base>(__is, -3), state);
+            if (ios::exceptions(rt::virtual_base_const::<istream, ios>(__is, -3)) & ios_base::BADBIT) != 0 {
                 rt::throw_again();
                 return rt::nothing();
             }
         }
     }
-    basic_ios::setstate(rt::virtual_base::<basic_istream, basic_ios>(__is, -3), state);
+    ios::setstate(rt::virtual_base::<istream, ios>(__is, -3), state);
     __is
 }
 
@@ -192,7 +177,7 @@ pub unsafe fn getline_with_dlm(
 pub struct GetlineClosure {
     pub __first: *mut *const i8,
     pub __1buf: *mut i8,
-    pub __buffer: *mut basic_streambuf,
+    pub __buffer: *mut streambuf,
 }
 
 impl GetlineClosure {
@@ -200,19 +185,15 @@ impl GetlineClosure {
     pub unsafe fn call(this: *const Self, __diff: isize) {
         if *(*this).__first == (*this).__1buf as *const i8 {
             if __diff != 0 {
-                basic_streambuf::sbumpc((*this).__buffer);
+                streambuf::sbumpc((*this).__buffer);
             }
         } else {
-            basic_streambuf::__gbump_ptrdiff((*this).__buffer, __diff);
+            streambuf::__gbump_ptrdiff((*this).__buffer, __diff);
         }
     }
 }
 
 #[inline]
-pub unsafe fn getline(__is: *mut basic_istream, __str: *mut basic_string<i8>) -> *mut basic_istream {
-    getline_with_dlm(
-        __is,
-        __str,
-        basic_ios::widen(rt::virtual_base_const::<basic_istream, basic_ios>(__is, -3), b'\n' as i8),
-    )
+pub unsafe fn getline(__is: *mut istream, __str: *mut string) -> *mut istream {
+    getline_with_dlm(__is, __str, ios::widen(rt::virtual_base_const::<istream, ios>(__is, -3), b'\n' as i8))
 }

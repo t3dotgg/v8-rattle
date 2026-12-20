@@ -5,8 +5,7 @@
 // From include/cppgc/allocation.h
 
 use crate::include::cppgc::allocation::{
-    CanContainMixins, MakeGarbageCollectedTrait, MakeGarbageCollectedTraitBase,
-    MakeGarbageCollectedTraitInternalAllocationDispatcher,
+    AllocationDispatcher, CanContainMixins, MakeGarbageCollectedTrait, MakeGarbageCollectedTraitBase,
 };
 use crate::include::v8_inspector::V8InspectorChannel;
 use crate::lib::memory::shared_ptr;
@@ -18,15 +17,15 @@ impl MakeGarbageCollectedTrait<DevToolsSession> {
     pub unsafe fn call_i32_ref(
         handle: *mut AllocationHandle,
         args: *mut i32,
-        args_3: *mut i32,
-        args_4: *mut shared_ptr<V8InspectorChannel>,
+        args_2: *mut i32,
+        args_3: *mut shared_ptr<V8InspectorChannel>,
     ) -> *mut DevToolsSession {
         let memory = MakeGarbageCollectedTraitBase::<DevToolsSession>::allocate::<
-            MakeGarbageCollectedTraitInternalAllocationDispatcher<DevToolsSession, { CanContainMixins::No as i32 }>,
+            AllocationDispatcher<DevToolsSession, { CanContainMixins::No as i32 }>,
             0,
         >(handle, size_of::<DevToolsSession>());
         let object = memory as *mut DevToolsSession;
-        DevToolsSession::construct(object, *args, *args_3, <shared_ptr<V8InspectorChannel>>::new_move(args_4));
+        DevToolsSession::construct(object, *args, *args_2, <shared_ptr<V8InspectorChannel>>::new_move(args_3));
         MakeGarbageCollectedTraitBase::<DevToolsSession>::mark_object_as_fully_constructed(object as *const rt::c_void);
         object
     }

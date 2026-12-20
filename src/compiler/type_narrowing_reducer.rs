@@ -71,7 +71,7 @@ impl TypeNarrowingReducer {
         broker: *mut JSHeapBroker,
     ) {
         *(this as *mut AdvancedReducer) = AdvancedReducer::new(editor);
-        (*this).base.base.vptr = &raw const TYPE_NARROWING_REDUCER_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(TYPE_NARROWING_REDUCER_VTABLE);
         (*this).jsgraph = jsgraph;
         OperationTyper::construct(&raw mut (*this).op_typer, broker, Self::zone(this));
     }

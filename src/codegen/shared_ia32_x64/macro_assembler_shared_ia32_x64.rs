@@ -4,24 +4,16 @@
 //
 // From src/codegen/shared-ia32-x64/macro-assembler-shared-ia32-x64.cc, src/codegen/shared-ia32-x64/macro-assembler-shared-ia32-x64.h
 
-use crate::lib::memory::UniquePtrAssemblerBuffer;
+use crate::lib::memory::{default_delete, unique_ptr};
 use crate::lib::optional::{NULLOPT, optional};
-use crate::lib::utility::swap_ref;
-use crate::lib::variant::variant_2;
-use crate::opaque::CodeObjectRequiredTag;
-use crate::src::base::strong_alias::StrongAlias;
-use crate::src::codegen::assembler::{AssemblerBase, AssemblerOptions, CpuFeatureScope};
+use crate::lib::utility::swap_mut;
+use crate::lib::variant::{UnionZone, __traits_2, variant_2};
+use crate::src::base::strong_alias::CodeObjectRequired;
+use crate::src::codegen::assembler::{AssemblerBase, AssemblerBuffer, AssemblerOptions, CpuFeatureScope};
 use crate::src::codegen::cpu_features::{CpuFeature, CpuFeatures};
 use crate::src::codegen::external_reference::ExternalReference;
 use crate::src::codegen::macro_assembler_base::MacroAssemblerBase;
-use crate::src::codegen::x64::assembler_x64::{
-    Addsd, Addss, Andps, Assembler, Cvtps2pd, Immediate, Insertps, Movd, Movddup, Movsd, Movss, Movups, Operand,
-    Pblendw, Pextrb, Pextrw, Pmovsxbw, Pmovsxdq, Pmovsxwd, Pmovzxbw, Pmovzxdq, Pmovzxwd, Pshufhw, Pshuflw, Psllw,
-    Psraw, Psrlq, Psrlw, RoundingMode, Roundsd, Roundss, Sqrtsd, Ucomisd, Ucomiss, Vaddsd, Vaddss, Vandps, Vcvtps2pd,
-    Vinsertps, Vmovd, Vmovddup, Vmovdqu, Vmovsd, Vmovss, Vmovups, Vpblendw, Vpextrb, Vpextrw, Vpmovsxbw, Vpmovsxdq,
-    Vpmovsxwd, Vpmovzxbw, Vpmovzxdq, Vpmovzxwd, Vpshufhw, Vpshuflw, Vpsllw, Vpsraw, Vpsrlq, Vpsrlw, Vroundsd, Vroundss,
-    Vsqrtsd, Vucomisd, Vucomiss,
-};
+use crate::src::codegen::x64::assembler_x64::{Assembler, Immediate, Operand, RoundingMode};
 use crate::src::codegen::x64::macro_assembler_x64::MacroAssembler;
 use crate::src::codegen::x64::register_x64::{Register, XMMRegister};
 use crate::src::common::globals::DOUBLE_SIZE;
@@ -48,63 +40,53 @@ pub struct SharedMacroAssemblerBase {
     pub base: MacroAssemblerBase,
 }
 
-pub trait Construct<T, U>: Sized {
-    unsafe fn construct(
-        this: *mut SharedMacroAssemblerBase,
-        p1: T,
-        p2: U,
-        p3: StrongAlias<CodeObjectRequiredTag, bool>,
-        p4: UniquePtrAssemblerBuffer,
-    );
-}
-
 impl SharedMacroAssemblerBase {
     #[inline]
     pub unsafe fn construct_zone_zone(
         this: *mut Self,
-        p1: variant_2<*mut Zone, *mut AccountingAllocator>,
+        p1: variant_2<__traits_2<*mut Zone, *mut AccountingAllocator>, UnionZone>,
         p2: AssemblerOptions,
-        p3: StrongAlias<CodeObjectRequiredTag, bool>,
-        p4: UniquePtrAssemblerBuffer,
+        p3: CodeObjectRequired,
+        p4: unique_ptr<AssemblerBuffer, default_delete<AssemblerBuffer>>,
     ) {
         MacroAssemblerBase::construct_with_zone_and_zone(this as *mut MacroAssemblerBase, p1, p2, p3, p4);
-        *(this as *mut *const rt::Table) = &raw const SHARED_MACRO_ASSEMBLER_BASE_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(SHARED_MACRO_ASSEMBLER_BASE_VTABLE);
     }
 
     #[inline]
     pub unsafe fn construct(
         this: *mut Self,
         p1: *mut Isolate,
-        p2: StrongAlias<CodeObjectRequiredTag, bool>,
-        p3: UniquePtrAssemblerBuffer,
+        p2: CodeObjectRequired,
+        p3: unique_ptr<AssemblerBuffer, default_delete<AssemblerBuffer>>,
     ) {
         MacroAssemblerBase::construct(this as *mut MacroAssemblerBase, p1, p2, p3);
-        *(this as *mut *const rt::Table) = &raw const SHARED_MACRO_ASSEMBLER_BASE_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(SHARED_MACRO_ASSEMBLER_BASE_VTABLE);
     }
 
     #[inline]
     pub unsafe fn construct_zone(
         this: *mut Self,
         p1: *mut Isolate,
-        p2: variant_2<*mut Zone, *mut AccountingAllocator>,
-        p3: StrongAlias<CodeObjectRequiredTag, bool>,
-        p4: UniquePtrAssemblerBuffer,
+        p2: variant_2<__traits_2<*mut Zone, *mut AccountingAllocator>, UnionZone>,
+        p3: CodeObjectRequired,
+        p4: unique_ptr<AssemblerBuffer, default_delete<AssemblerBuffer>>,
     ) {
         MacroAssemblerBase::construct_with_zone(this as *mut MacroAssemblerBase, p1, p2, p3, p4);
-        *(this as *mut *const rt::Table) = &raw const SHARED_MACRO_ASSEMBLER_BASE_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(SHARED_MACRO_ASSEMBLER_BASE_VTABLE);
     }
 
     #[inline]
     pub unsafe fn construct_zone_assembler_options(
         this: *mut Self,
         p1: *mut Isolate,
-        p2: variant_2<*mut Zone, *mut AccountingAllocator>,
+        p2: variant_2<__traits_2<*mut Zone, *mut AccountingAllocator>, UnionZone>,
         p3: AssemblerOptions,
-        p4: StrongAlias<CodeObjectRequiredTag, bool>,
-        p5: UniquePtrAssemblerBuffer,
+        p4: CodeObjectRequired,
+        p5: unique_ptr<AssemblerBuffer, default_delete<AssemblerBuffer>>,
     ) {
         MacroAssemblerBase::construct_with_zone_and_options(this as *mut MacroAssemblerBase, p1, p2, p3, p4, p5);
-        *(this as *mut *const rt::Table) = &raw const SHARED_MACRO_ASSEMBLER_BASE_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(SHARED_MACRO_ASSEMBLER_BASE_VTABLE);
     }
 
     #[inline]
@@ -112,61 +94,26 @@ impl SharedMacroAssemblerBase {
         this: *mut Self,
         p1: *mut Isolate,
         p2: *const AssemblerOptions,
-        p3: StrongAlias<CodeObjectRequiredTag, bool>,
-        p4: UniquePtrAssemblerBuffer,
+        p3: CodeObjectRequired,
+        p4: unique_ptr<AssemblerBuffer, default_delete<AssemblerBuffer>>,
     ) {
         MacroAssemblerBase::construct_with_options(this as *mut MacroAssemblerBase, p1, p2, p3, p4);
-        *(this as *mut *const rt::Table) = &raw const SHARED_MACRO_ASSEMBLER_BASE_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(SHARED_MACRO_ASSEMBLER_BASE_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { MacroAssemblerBase::destroy(this as *mut MacroAssemblerBase); }
 }
 
-impl Construct<variant_2<*mut Zone, *mut AccountingAllocator>, AssemblerOptions> for SharedMacroAssemblerBase {
-    #[inline(always)]
-    unsafe fn construct(
-        this: *mut Self,
-        p1: variant_2<*mut Zone, *mut AccountingAllocator>,
-        p2: AssemblerOptions,
-        p3: StrongAlias<CodeObjectRequiredTag, bool>,
-        p4: UniquePtrAssemblerBuffer,
-    ) {
-        SharedMacroAssemblerBase::construct_zone_zone(this, p1, p2, p3, p4)
-    }
-}
-
-impl Construct<*mut Isolate, variant_2<*mut Zone, *mut AccountingAllocator>> for SharedMacroAssemblerBase {
-    #[inline(always)]
-    unsafe fn construct(
-        this: *mut Self,
-        p1: *mut Isolate,
-        p2: variant_2<*mut Zone, *mut AccountingAllocator>,
-        p3: StrongAlias<CodeObjectRequiredTag, bool>,
-        p4: UniquePtrAssemblerBuffer,
-    ) {
-        SharedMacroAssemblerBase::construct_zone(this, p1, p2, p3, p4)
-    }
-}
-
-impl Construct<*mut Isolate, *const AssemblerOptions> for SharedMacroAssemblerBase {
-    #[inline(always)]
-    unsafe fn construct(
-        this: *mut Self,
-        p1: *mut Isolate,
-        p2: *const AssemblerOptions,
-        p3: StrongAlias<CodeObjectRequiredTag, bool>,
-        p4: UniquePtrAssemblerBuffer,
-    ) {
-        SharedMacroAssemblerBase::construct_assembler_options(this, p1, p2, p3, p4)
-    }
-}
+rt::forward!(SharedMacroAssemblerBase as Construct<variant_2<__traits_2<*mut Zone, *mut AccountingAllocator>, UnionZone>, AssemblerOptions>: construct(this: *mut Self, p1: variant_2<__traits_2<*mut Zone, *mut AccountingAllocator>, UnionZone>, p2: AssemblerOptions, p3: CodeObjectRequired, p4: unique_ptr<AssemblerBuffer, default_delete<AssemblerBuffer>>) = Self::construct_zone_zone);
+rt::forward!(SharedMacroAssemblerBase as Construct<*mut Isolate, variant_2<__traits_2<*mut Zone, *mut AccountingAllocator>, UnionZone>>: construct(this: *mut Self, p1: *mut Isolate, p2: variant_2<__traits_2<*mut Zone, *mut AccountingAllocator>, UnionZone>, p3: CodeObjectRequired, p4: unique_ptr<AssemblerBuffer, default_delete<AssemblerBuffer>>) = Self::construct_zone);
+rt::forward!(SharedMacroAssemblerBase as Construct<*mut Isolate, *const AssemblerOptions>: construct(this: *mut Self, p1: *mut Isolate, p2: *const AssemblerOptions, p3: CodeObjectRequired, p4: unique_ptr<AssemblerBuffer, default_delete<AssemblerBuffer>>) = Self::construct_assembler_options);
 
 /// Helper struct to implement functions that check for AVX support and
 /// dispatch to the appropriate AVX/SSE instruction.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct SharedMacroAssemblerBaseAvxHelper_2<Dst, Arg, Args0> {
+pub struct AvxHelper1<Dst, Arg, Args0> {
     pub assm: *mut Assembler,
     pub feature: optional<CpuFeature>,
     pub _of: std::marker::PhantomData<(Dst, Arg, Args0)>,
@@ -174,13 +121,13 @@ pub struct SharedMacroAssemblerBaseAvxHelper_2<Dst, Arg, Args0> {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct SharedMacroAssemblerBaseAvxHelper<Dst, Arg> {
+pub struct AvxHelper<Dst, Arg> {
     pub assm: *mut Assembler,
     pub feature: optional<CpuFeature>,
     pub _of: std::marker::PhantomData<(Dst, Arg)>,
 }
 
-impl SharedMacroAssemblerBaseAvxHelper<XMMRegister, u8> {
+impl AvxHelper<XMMRegister, u8> {
     /// Call a method where the AVX version expects the dst argument to be
     /// duplicated.
     /// E.g. Andps(x, y) -> vandps(x, x, y)
@@ -261,7 +208,7 @@ impl SharedMacroAssemblerBaseAvxHelper<XMMRegister, u8> {
     }
 }
 
-impl<Arg: Copy> SharedMacroAssemblerBaseAvxHelper<XMMRegister, Arg> {
+impl<Arg: Copy> AvxHelper<XMMRegister, Arg> {
     #[inline]
     pub unsafe fn emit(this: *mut Self, dst: XMMRegister, arg: Arg)
     where
@@ -554,7 +501,7 @@ impl<Arg: Copy> SharedMacroAssemblerBaseAvxHelper<XMMRegister, Arg> {
     }
 }
 
-impl<Arg: Copy> SharedMacroAssemblerBaseAvxHelper_2<XMMRegister, Arg, u8> {
+impl<Arg: Copy> AvxHelper1<XMMRegister, Arg, u8> {
     #[inline]
     pub unsafe fn emit(this: *mut Self, dst: XMMRegister, arg: Arg, args: u8)
     where
@@ -628,9 +575,9 @@ impl<Arg: Copy> SharedMacroAssemblerBaseAvxHelper_2<XMMRegister, Arg, u8> {
     }
 }
 
-impl<Arg: Copy> SharedMacroAssemblerBaseAvxHelper_2<XMMRegister, Arg, RoundingMode> {
+impl<Arg: Copy> AvxHelper1<XMMRegister, Arg, RoundingMode> {
     #[inline]
-    pub unsafe fn emit_vroundsd(this: *mut Self, dst: XMMRegister, arg: Arg, args: RoundingMode)
+    pub unsafe fn emit(this: *mut Self, dst: XMMRegister, arg: Arg, args: RoundingMode)
     where
         Assembler: Vroundsd<Arg> + Roundsd<Arg>,
     {
@@ -666,7 +613,7 @@ impl<Arg: Copy> SharedMacroAssemblerBaseAvxHelper_2<XMMRegister, Arg, RoundingMo
     }
 }
 
-impl SharedMacroAssemblerBaseAvxHelper<XMMRegister, Operand> {
+impl AvxHelper<XMMRegister, Operand> {
     #[inline]
     pub unsafe fn emit_vsubpd(this: *mut Self, dst: XMMRegister, arg: Operand) {
         if CpuFeatures::is_supported(CpuFeature::AVX) {
@@ -683,7 +630,7 @@ impl SharedMacroAssemblerBaseAvxHelper<XMMRegister, Operand> {
     }
 }
 
-impl SharedMacroAssemblerBaseAvxHelperU8XMMRegisterXMMRegister {
+impl AvxHelper1<XMMRegister, XMMRegister, u8> {
     #[inline]
     pub unsafe fn emit_vpalignr(this: *mut Self, dst: XMMRegister, arg: XMMRegister, args: u8) {
         if CpuFeatures::is_supported(CpuFeature::AVX) {
@@ -719,7 +666,7 @@ impl SharedMacroAssemblerBaseAvxHelperU8XMMRegisterXMMRegister {
     }
 }
 
-impl SharedMacroAssemblerBaseAvxHelper<XMMRegister, XMMRegister> {
+impl AvxHelper<XMMRegister, XMMRegister> {
     #[inline]
     pub unsafe fn emit_vaddps(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
         if CpuFeatures::is_supported(CpuFeature::AVX) {
@@ -1711,7 +1658,7 @@ impl SharedMacroAssemblerBaseAvxHelper<XMMRegister, XMMRegister> {
     }
 }
 
-impl<Args0: Copy> SharedMacroAssemblerBaseAvxHelper_2<XMMRegister, XMMRegister, Args0> {
+impl<Args0: Copy> AvxHelper1<XMMRegister, XMMRegister, Args0> {
     #[inline]
     pub unsafe fn emit_xmm_register(this: *mut Self, dst: XMMRegister, arg: XMMRegister, args: Args0)
     where
@@ -1767,7 +1714,7 @@ impl<Args0: Copy> SharedMacroAssemblerBaseAvxHelper_2<XMMRegister, XMMRegister, 
     }
 }
 
-impl SharedMacroAssemblerBaseAvxHelperOperand {
+impl AvxHelper1<XMMRegister, XMMRegister, Operand> {
     #[inline]
     pub unsafe fn emit_xmm_register_vpmaddwd(this: *mut Self, dst: XMMRegister, arg: XMMRegister, args: Operand) {
         if CpuFeatures::is_supported(CpuFeature::AVX) {
@@ -1814,7 +1761,7 @@ impl SharedMacroAssemblerBaseAvxHelperOperand {
     }
 }
 
-impl SharedMacroAssemblerBaseAvxHelperXMMRegister {
+impl AvxHelper1<XMMRegister, XMMRegister, XMMRegister> {
     #[inline]
     pub unsafe fn emit_xmm_register_vandnps(this: *mut Self, dst: XMMRegister, arg: XMMRegister, args: XMMRegister) {
         if CpuFeatures::is_supported(CpuFeature::AVX) {
@@ -1986,7 +1933,7 @@ impl SharedMacroAssemblerBaseAvxHelperXMMRegister {
     }
 }
 
-impl SharedMacroAssemblerBaseAvxHelperU8Operand {
+impl AvxHelper1<Operand, XMMRegister, u8> {
     #[inline]
     pub unsafe fn emit_dst_vextractps(this: *mut Self, dst: Operand, arg: XMMRegister, args: u8) {
         if CpuFeatures::is_supported(CpuFeature::AVX) {
@@ -2003,7 +1950,7 @@ impl SharedMacroAssemblerBaseAvxHelperU8Operand {
     }
 }
 
-impl<Dst: Copy> SharedMacroAssemblerBaseAvxHelper_2<Dst, XMMRegister, u8> {
+impl<Dst: Copy> AvxHelper1<Dst, XMMRegister, u8> {
     #[inline]
     pub unsafe fn emit_dst(this: *mut Self, dst: Dst, arg: XMMRegister, args: u8)
     where
@@ -2041,7 +1988,7 @@ impl<Dst: Copy> SharedMacroAssemblerBaseAvxHelper_2<Dst, XMMRegister, u8> {
     }
 }
 
-impl<Dst: Copy, Arg: Copy> SharedMacroAssemblerBaseAvxHelper<Dst, Arg> {
+impl<Dst: Copy, Arg: Copy> AvxHelper<Dst, Arg> {
     #[inline]
     pub unsafe fn emit_dst(this: *mut Self, dst: Dst, arg: Arg)
     where
@@ -2133,7 +2080,7 @@ impl<Dst: Copy, Arg: Copy> SharedMacroAssemblerBaseAvxHelper<Dst, Arg> {
     }
 }
 
-impl SharedMacroAssemblerBaseAvxHelper<Operand, XMMRegister> {
+impl AvxHelper<Operand, XMMRegister> {
     #[inline]
     pub unsafe fn emit_dst_vmovhps(this: *mut Self, dst: Operand, arg: XMMRegister) {
         if CpuFeatures::is_supported(CpuFeature::AVX) {
@@ -2165,7 +2112,7 @@ impl SharedMacroAssemblerBaseAvxHelper<Operand, XMMRegister> {
     }
 }
 
-impl SharedMacroAssemblerBaseAvxHelper<Register, XMMRegister> {
+impl AvxHelper<Register, XMMRegister> {
     #[inline]
     pub unsafe fn emit_dst_vmovmskpd(this: *mut Self, dst: Register, arg: XMMRegister) {
         if CpuFeatures::is_supported(CpuFeature::AVX) {
@@ -2212,9 +2159,9 @@ impl SharedMacroAssemblerBaseAvxHelper<Register, XMMRegister> {
     }
 }
 
-impl SharedMacroAssemblerBaseAvxHelperRoundingModeXMMRegister {
+impl AvxHelper1<XMMRegister, XMMRegister, RoundingMode> {
     #[inline]
-    pub unsafe fn emit_dst_vroundpd(this: *mut Self, dst: XMMRegister, arg: XMMRegister, args: RoundingMode) {
+    pub unsafe fn emit_dst(this: *mut Self, dst: XMMRegister, arg: XMMRegister, args: RoundingMode) {
         if CpuFeatures::is_supported(CpuFeature::AVX) {
             Assembler::vroundpd((*this).assm, dst, arg, args);
         } else if (*this).feature.base.base.base.base.base.has_value() {
@@ -2358,8 +2305,8 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn addps(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBaseAvxHelper::<XMMRegister, XMMRegister>::emit_vaddps(
-            &mut SharedMacroAssemblerBaseAvxHelper::<XMMRegister, XMMRegister> {
+        AvxHelper::<XMMRegister, XMMRegister>::emit_vaddps(
+            &mut AvxHelper::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
                 feature: optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
                 _of: std::marker::PhantomData,
@@ -2374,8 +2321,8 @@ impl SharedMacroAssemblerBase {
     where
         Assembler: Vaddsd<Arg> + Addsd<Arg>,
     {
-        SharedMacroAssemblerBaseAvxHelper::<XMMRegister, Arg>::emit_vaddsd(
-            &mut SharedMacroAssemblerBaseAvxHelper::<XMMRegister, Arg> {
+        AvxHelper::<XMMRegister, Arg>::emit_vaddsd(
+            &mut AvxHelper::<XMMRegister, Arg> {
                 assm: this as *mut Assembler,
                 feature: optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
                 _of: std::marker::PhantomData,
@@ -2390,8 +2337,8 @@ impl SharedMacroAssemblerBase {
     where
         Assembler: Vaddss<Arg> + Addss<Arg>,
     {
-        SharedMacroAssemblerBaseAvxHelper::<XMMRegister, Arg>::emit_vaddss(
-            &mut SharedMacroAssemblerBaseAvxHelper::<XMMRegister, Arg> {
+        AvxHelper::<XMMRegister, Arg>::emit_vaddss(
+            &mut AvxHelper::<XMMRegister, Arg> {
                 assm: this as *mut Assembler,
                 feature: optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
                 _of: std::marker::PhantomData,
@@ -2406,8 +2353,8 @@ impl SharedMacroAssemblerBase {
     where
         Assembler: Vandps<Args0> + Andps<Args0>,
     {
-        SharedMacroAssemblerBaseAvxHelper_2::<XMMRegister, XMMRegister, Args0>::emit_xmm_register_vandps(
-            &mut SharedMacroAssemblerBaseAvxHelper_2::<XMMRegister, XMMRegister, Args0> {
+        AvxHelper1::<XMMRegister, XMMRegister, Args0>::emit_xmm_register_vandps(
+            &mut AvxHelper1::<XMMRegister, XMMRegister, Args0> {
                 assm: this as *mut Assembler,
                 feature: optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
                 _of: std::marker::PhantomData,
@@ -2423,8 +2370,8 @@ impl SharedMacroAssemblerBase {
     where
         Assembler: Vcvtps2pd<Arg> + Cvtps2pd<Arg>,
     {
-        SharedMacroAssemblerBaseAvxHelper::<XMMRegister, Arg>::emit_dst_vcvtps2pd(
-            &mut SharedMacroAssemblerBaseAvxHelper::<XMMRegister, Arg> {
+        AvxHelper::<XMMRegister, Arg>::emit_dst_vcvtps2pd(
+            &mut AvxHelper::<XMMRegister, Arg> {
                 assm: this as *mut Assembler,
                 feature: optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
                 _of: std::marker::PhantomData,
@@ -2439,8 +2386,8 @@ impl SharedMacroAssemblerBase {
     where
         Assembler: Vmovd<Dst, Arg> + Movd<Dst, Arg>,
     {
-        SharedMacroAssemblerBaseAvxHelper::<Dst, Arg>::emit_dst_vmovd(
-            &mut SharedMacroAssemblerBaseAvxHelper::<Dst, Arg> {
+        AvxHelper::<Dst, Arg>::emit_dst_vmovd(
+            &mut AvxHelper::<Dst, Arg> {
                 assm: this as *mut Assembler,
                 feature: optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
                 _of: std::marker::PhantomData,
@@ -2455,8 +2402,8 @@ impl SharedMacroAssemblerBase {
     where
         Assembler: Vmovsd<Dst, Arg> + Movsd<Dst, Arg>,
     {
-        SharedMacroAssemblerBaseAvxHelper::<Dst, Arg>::emit_dst_vmovsd(
-            &mut SharedMacroAssemblerBaseAvxHelper::<Dst, Arg> {
+        AvxHelper::<Dst, Arg>::emit_dst_vmovsd(
+            &mut AvxHelper::<Dst, Arg> {
                 assm: this as *mut Assembler,
                 feature: optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
                 _of: std::marker::PhantomData,
@@ -2471,8 +2418,8 @@ impl SharedMacroAssemblerBase {
     where
         Assembler: Vmovss<Dst, Arg> + Movss<Dst, Arg>,
     {
-        SharedMacroAssemblerBaseAvxHelper::<Dst, Arg>::emit_dst_vmovss(
-            &mut SharedMacroAssemblerBaseAvxHelper::<Dst, Arg> {
+        AvxHelper::<Dst, Arg>::emit_dst_vmovss(
+            &mut AvxHelper::<Dst, Arg> {
                 assm: this as *mut Assembler,
                 feature: optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
                 _of: std::marker::PhantomData,
@@ -2487,8 +2434,8 @@ impl SharedMacroAssemblerBase {
     where
         Assembler: Vmovups<Dst, Arg> + Movups<Dst, Arg>,
     {
-        SharedMacroAssemblerBaseAvxHelper::<Dst, Arg>::emit_dst_vmovups(
-            &mut SharedMacroAssemblerBaseAvxHelper::<Dst, Arg> {
+        AvxHelper::<Dst, Arg>::emit_dst_vmovups(
+            &mut AvxHelper::<Dst, Arg> {
                 assm: this as *mut Assembler,
                 feature: optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
                 _of: std::marker::PhantomData,
@@ -2503,8 +2450,8 @@ impl SharedMacroAssemblerBase {
     where
         Assembler: Vpshufhw<Arg> + Pshufhw<Arg>,
     {
-        SharedMacroAssemblerBaseAvxHelper_2::<XMMRegister, Arg, u8>::emit_dst_vpshufhw(
-            &mut SharedMacroAssemblerBaseAvxHelper_2::<XMMRegister, Arg, u8> {
+        AvxHelper1::<XMMRegister, Arg, u8>::emit_dst_vpshufhw(
+            &mut AvxHelper1::<XMMRegister, Arg, u8> {
                 assm: this as *mut Assembler,
                 feature: optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
                 _of: std::marker::PhantomData,
@@ -2520,8 +2467,8 @@ impl SharedMacroAssemblerBase {
     where
         Assembler: Vpshuflw<Arg> + Pshuflw<Arg>,
     {
-        SharedMacroAssemblerBaseAvxHelper_2::<XMMRegister, Arg, u8>::emit_dst_vpshuflw(
-            &mut SharedMacroAssemblerBaseAvxHelper_2::<XMMRegister, Arg, u8> {
+        AvxHelper1::<XMMRegister, Arg, u8>::emit_dst_vpshuflw(
+            &mut AvxHelper1::<XMMRegister, Arg, u8> {
                 assm: this as *mut Assembler,
                 feature: optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
                 _of: std::marker::PhantomData,
@@ -2537,8 +2484,8 @@ impl SharedMacroAssemblerBase {
     where
         Assembler: Vpsllw<Args0> + Psllw<Args0>,
     {
-        SharedMacroAssemblerBaseAvxHelper_2::<XMMRegister, XMMRegister, Args0>::emit_xmm_register(
-            &mut SharedMacroAssemblerBaseAvxHelper_2::<XMMRegister, XMMRegister, Args0> {
+        AvxHelper1::<XMMRegister, XMMRegister, Args0>::emit_xmm_register(
+            &mut AvxHelper1::<XMMRegister, XMMRegister, Args0> {
                 assm: this as *mut Assembler,
                 feature: optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
                 _of: std::marker::PhantomData,
@@ -2554,8 +2501,8 @@ impl SharedMacroAssemblerBase {
     where
         Assembler: Vpsraw<Arg> + Psraw<Arg>,
     {
-        SharedMacroAssemblerBaseAvxHelper::<XMMRegister, Arg>::emit(
-            &mut SharedMacroAssemblerBaseAvxHelper::<XMMRegister, Arg> {
+        AvxHelper::<XMMRegister, Arg>::emit(
+            &mut AvxHelper::<XMMRegister, Arg> {
                 assm: this as *mut Assembler,
                 feature: optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
                 _of: std::marker::PhantomData,
@@ -2570,8 +2517,8 @@ impl SharedMacroAssemblerBase {
     where
         Assembler: Vpsrlq<Arg> + Psrlq<Arg>,
     {
-        SharedMacroAssemblerBaseAvxHelper::<XMMRegister, Arg>::emit_vpsrlq(
-            &mut SharedMacroAssemblerBaseAvxHelper::<XMMRegister, Arg> {
+        AvxHelper::<XMMRegister, Arg>::emit_vpsrlq(
+            &mut AvxHelper::<XMMRegister, Arg> {
                 assm: this as *mut Assembler,
                 feature: optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
                 _of: std::marker::PhantomData,
@@ -2586,8 +2533,8 @@ impl SharedMacroAssemblerBase {
     where
         Assembler: Vpsrlw<Arg> + Psrlw<Arg>,
     {
-        SharedMacroAssemblerBaseAvxHelper::<XMMRegister, Arg>::emit_vpsrlw(
-            &mut SharedMacroAssemblerBaseAvxHelper::<XMMRegister, Arg> {
+        AvxHelper::<XMMRegister, Arg>::emit_vpsrlw(
+            &mut AvxHelper::<XMMRegister, Arg> {
                 assm: this as *mut Assembler,
                 feature: optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
                 _of: std::marker::PhantomData,
@@ -2602,8 +2549,8 @@ impl SharedMacroAssemblerBase {
     where
         Assembler: Vpsrlw<Args0> + Psrlw<Args0>,
     {
-        SharedMacroAssemblerBaseAvxHelper_2::<XMMRegister, XMMRegister, Args0>::emit_xmm_register_vpsrlw(
-            &mut SharedMacroAssemblerBaseAvxHelper_2::<XMMRegister, XMMRegister, Args0> {
+        AvxHelper1::<XMMRegister, XMMRegister, Args0>::emit_xmm_register_vpsrlw(
+            &mut AvxHelper1::<XMMRegister, XMMRegister, Args0> {
                 assm: this as *mut Assembler,
                 feature: optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
                 _of: std::marker::PhantomData,
@@ -2619,8 +2566,8 @@ impl SharedMacroAssemblerBase {
     where
         Assembler: Vsqrtsd<Arg> + Sqrtsd<Arg>,
     {
-        SharedMacroAssemblerBaseAvxHelper::<XMMRegister, Arg>::emit_vsqrtsd(
-            &mut SharedMacroAssemblerBaseAvxHelper::<XMMRegister, Arg> {
+        AvxHelper::<XMMRegister, Arg>::emit_vsqrtsd(
+            &mut AvxHelper::<XMMRegister, Arg> {
                 assm: this as *mut Assembler,
                 feature: optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
                 _of: std::marker::PhantomData,
@@ -2635,8 +2582,8 @@ impl SharedMacroAssemblerBase {
     where
         Assembler: Vucomisd<Arg> + Ucomisd<Arg>,
     {
-        SharedMacroAssemblerBaseAvxHelper::<XMMRegister, Arg>::emit_dst_vucomisd(
-            &mut SharedMacroAssemblerBaseAvxHelper::<XMMRegister, Arg> {
+        AvxHelper::<XMMRegister, Arg>::emit_dst_vucomisd(
+            &mut AvxHelper::<XMMRegister, Arg> {
                 assm: this as *mut Assembler,
                 feature: optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
                 _of: std::marker::PhantomData,
@@ -2651,8 +2598,8 @@ impl SharedMacroAssemblerBase {
     where
         Assembler: Vucomiss<Arg> + Ucomiss<Arg>,
     {
-        SharedMacroAssemblerBaseAvxHelper::<XMMRegister, Arg>::emit_dst_vucomiss(
-            &mut SharedMacroAssemblerBaseAvxHelper::<XMMRegister, Arg> {
+        AvxHelper::<XMMRegister, Arg>::emit_dst_vucomiss(
+            &mut AvxHelper::<XMMRegister, Arg> {
                 assm: this as *mut Assembler,
                 feature: optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
                 _of: std::marker::PhantomData,
@@ -2667,8 +2614,8 @@ impl SharedMacroAssemblerBase {
     where
         Assembler: Vmovdqu<Dst, Arg> + Movups<Dst, Arg>,
     {
-        SharedMacroAssemblerBaseAvxHelper::<Dst, Arg>::emit_dst(
-            &mut SharedMacroAssemblerBaseAvxHelper::<Dst, Arg> {
+        AvxHelper::<Dst, Arg>::emit_dst(
+            &mut AvxHelper::<Dst, Arg> {
                 assm: this as *mut Assembler,
                 feature: optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
                 _of: std::marker::PhantomData,
@@ -2683,8 +2630,8 @@ impl SharedMacroAssemblerBase {
     where
         Assembler: Vmovddup<Arg> + Movddup<Arg>,
     {
-        SharedMacroAssemblerBaseAvxHelper::<XMMRegister, Arg>::emit_dst_vmovddup(
-            &mut SharedMacroAssemblerBaseAvxHelper::<XMMRegister, Arg> {
+        AvxHelper::<XMMRegister, Arg>::emit_dst_vmovddup(
+            &mut AvxHelper::<XMMRegister, Arg> {
                 assm: this as *mut Assembler,
                 feature: optional::<CpuFeature>::from_v(CpuFeature::SSE3),
                 _of: std::marker::PhantomData,
@@ -2699,8 +2646,8 @@ impl SharedMacroAssemblerBase {
     where
         Assembler: Vinsertps<Arg> + Insertps<Arg>,
     {
-        SharedMacroAssemblerBaseAvxHelper_2::<XMMRegister, Arg, u8>::emit(
-            &mut SharedMacroAssemblerBaseAvxHelper_2::<XMMRegister, Arg, u8> {
+        AvxHelper1::<XMMRegister, Arg, u8>::emit(
+            &mut AvxHelper1::<XMMRegister, Arg, u8> {
                 assm: this as *mut Assembler,
                 feature: optional::<CpuFeature>::from_v(CpuFeature::SSE4_1),
                 _of: std::marker::PhantomData,
@@ -2716,8 +2663,8 @@ impl SharedMacroAssemblerBase {
     where
         Assembler: Vpblendw<Arg> + Pblendw<Arg>,
     {
-        SharedMacroAssemblerBaseAvxHelper_2::<XMMRegister, Arg, u8>::emit_vpblendw(
-            &mut SharedMacroAssemblerBaseAvxHelper_2::<XMMRegister, Arg, u8> {
+        AvxHelper1::<XMMRegister, Arg, u8>::emit_vpblendw(
+            &mut AvxHelper1::<XMMRegister, Arg, u8> {
                 assm: this as *mut Assembler,
                 feature: optional::<CpuFeature>::from_v(CpuFeature::SSE4_1),
                 _of: std::marker::PhantomData,
@@ -2733,8 +2680,8 @@ impl SharedMacroAssemblerBase {
     where
         Assembler: Vpextrb<Dst> + Pextrb<Dst>,
     {
-        SharedMacroAssemblerBaseAvxHelper_2::<Dst, XMMRegister, u8>::emit_dst(
-            &mut SharedMacroAssemblerBaseAvxHelper_2::<Dst, XMMRegister, u8> {
+        AvxHelper1::<Dst, XMMRegister, u8>::emit_dst(
+            &mut AvxHelper1::<Dst, XMMRegister, u8> {
                 assm: this as *mut Assembler,
                 feature: optional::<CpuFeature>::from_v(CpuFeature::SSE4_1),
                 _of: std::marker::PhantomData,
@@ -2750,8 +2697,8 @@ impl SharedMacroAssemblerBase {
     where
         Assembler: Vpextrw<Dst> + Pextrw<Dst>,
     {
-        SharedMacroAssemblerBaseAvxHelper_2::<Dst, XMMRegister, u8>::emit_dst_vpextrw(
-            &mut SharedMacroAssemblerBaseAvxHelper_2::<Dst, XMMRegister, u8> {
+        AvxHelper1::<Dst, XMMRegister, u8>::emit_dst_vpextrw(
+            &mut AvxHelper1::<Dst, XMMRegister, u8> {
                 assm: this as *mut Assembler,
                 feature: optional::<CpuFeature>::from_v(CpuFeature::SSE4_1),
                 _of: std::marker::PhantomData,
@@ -2767,8 +2714,8 @@ impl SharedMacroAssemblerBase {
     where
         Assembler: Vpmovsxbw<Arg> + Pmovsxbw<Arg>,
     {
-        SharedMacroAssemblerBaseAvxHelper::<XMMRegister, Arg>::emit_dst_vpmovsxbw(
-            &mut SharedMacroAssemblerBaseAvxHelper::<XMMRegister, Arg> {
+        AvxHelper::<XMMRegister, Arg>::emit_dst_vpmovsxbw(
+            &mut AvxHelper::<XMMRegister, Arg> {
                 assm: this as *mut Assembler,
                 feature: optional::<CpuFeature>::from_v(CpuFeature::SSE4_1),
                 _of: std::marker::PhantomData,
@@ -2783,8 +2730,8 @@ impl SharedMacroAssemblerBase {
     where
         Assembler: Vpmovsxdq<Arg> + Pmovsxdq<Arg>,
     {
-        SharedMacroAssemblerBaseAvxHelper::<XMMRegister, Arg>::emit_dst_vpmovsxdq(
-            &mut SharedMacroAssemblerBaseAvxHelper::<XMMRegister, Arg> {
+        AvxHelper::<XMMRegister, Arg>::emit_dst_vpmovsxdq(
+            &mut AvxHelper::<XMMRegister, Arg> {
                 assm: this as *mut Assembler,
                 feature: optional::<CpuFeature>::from_v(CpuFeature::SSE4_1),
                 _of: std::marker::PhantomData,
@@ -2799,8 +2746,8 @@ impl SharedMacroAssemblerBase {
     where
         Assembler: Vpmovsxwd<Arg> + Pmovsxwd<Arg>,
     {
-        SharedMacroAssemblerBaseAvxHelper::<XMMRegister, Arg>::emit_dst_vpmovsxwd(
-            &mut SharedMacroAssemblerBaseAvxHelper::<XMMRegister, Arg> {
+        AvxHelper::<XMMRegister, Arg>::emit_dst_vpmovsxwd(
+            &mut AvxHelper::<XMMRegister, Arg> {
                 assm: this as *mut Assembler,
                 feature: optional::<CpuFeature>::from_v(CpuFeature::SSE4_1),
                 _of: std::marker::PhantomData,
@@ -2815,8 +2762,8 @@ impl SharedMacroAssemblerBase {
     where
         Assembler: Vpmovzxbw<Arg> + Pmovzxbw<Arg>,
     {
-        SharedMacroAssemblerBaseAvxHelper::<XMMRegister, Arg>::emit_dst_vpmovzxbw(
-            &mut SharedMacroAssemblerBaseAvxHelper::<XMMRegister, Arg> {
+        AvxHelper::<XMMRegister, Arg>::emit_dst_vpmovzxbw(
+            &mut AvxHelper::<XMMRegister, Arg> {
                 assm: this as *mut Assembler,
                 feature: optional::<CpuFeature>::from_v(CpuFeature::SSE4_1),
                 _of: std::marker::PhantomData,
@@ -2831,8 +2778,8 @@ impl SharedMacroAssemblerBase {
     where
         Assembler: Vpmovzxdq<Arg> + Pmovzxdq<Arg>,
     {
-        SharedMacroAssemblerBaseAvxHelper::<XMMRegister, Arg>::emit_dst_vpmovzxdq(
-            &mut SharedMacroAssemblerBaseAvxHelper::<XMMRegister, Arg> {
+        AvxHelper::<XMMRegister, Arg>::emit_dst_vpmovzxdq(
+            &mut AvxHelper::<XMMRegister, Arg> {
                 assm: this as *mut Assembler,
                 feature: optional::<CpuFeature>::from_v(CpuFeature::SSE4_1),
                 _of: std::marker::PhantomData,
@@ -2847,8 +2794,8 @@ impl SharedMacroAssemblerBase {
     where
         Assembler: Vpmovzxwd<Arg> + Pmovzxwd<Arg>,
     {
-        SharedMacroAssemblerBaseAvxHelper::<XMMRegister, Arg>::emit_dst_vpmovzxwd(
-            &mut SharedMacroAssemblerBaseAvxHelper::<XMMRegister, Arg> {
+        AvxHelper::<XMMRegister, Arg>::emit_dst_vpmovzxwd(
+            &mut AvxHelper::<XMMRegister, Arg> {
                 assm: this as *mut Assembler,
                 feature: optional::<CpuFeature>::from_v(CpuFeature::SSE4_1),
                 _of: std::marker::PhantomData,
@@ -2863,8 +2810,8 @@ impl SharedMacroAssemblerBase {
     where
         Assembler: Vroundsd<Arg> + Roundsd<Arg>,
     {
-        SharedMacroAssemblerBaseAvxHelper_2::<XMMRegister, Arg, RoundingMode>::emit_vroundsd(
-            &mut SharedMacroAssemblerBaseAvxHelper_2::<XMMRegister, Arg, RoundingMode> {
+        AvxHelper1::<XMMRegister, Arg, RoundingMode>::emit(
+            &mut AvxHelper1::<XMMRegister, Arg, RoundingMode> {
                 assm: this as *mut Assembler,
                 feature: optional::<CpuFeature>::from_v(CpuFeature::SSE4_1),
                 _of: std::marker::PhantomData,
@@ -2880,8 +2827,8 @@ impl SharedMacroAssemblerBase {
     where
         Assembler: Vroundss<Arg> + Roundss<Arg>,
     {
-        SharedMacroAssemblerBaseAvxHelper_2::<XMMRegister, Arg, RoundingMode>::emit_vroundss(
-            &mut SharedMacroAssemblerBaseAvxHelper_2::<XMMRegister, Arg, RoundingMode> {
+        AvxHelper1::<XMMRegister, Arg, RoundingMode>::emit_vroundss(
+            &mut AvxHelper1::<XMMRegister, Arg, RoundingMode> {
                 assm: this as *mut Assembler,
                 feature: optional::<CpuFeature>::from_v(CpuFeature::SSE4_1),
                 _of: std::marker::PhantomData,
@@ -2912,8 +2859,8 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn andnps(this: *mut Self, dst: XMMRegister, arg: XMMRegister, args: XMMRegister) {
-        SharedMacroAssemblerBaseAvxHelperXMMRegister::emit_xmm_register_vandnps(
-            &mut SharedMacroAssemblerBaseAvxHelperXMMRegister {
+        AvxHelper1::<XMMRegister, XMMRegister, XMMRegister>::emit_xmm_register_vandnps(
+            &mut AvxHelper1::<XMMRegister, XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
                 feature: optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
                 _of: std::marker::PhantomData,
@@ -2926,8 +2873,8 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn andpd(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBaseAvxHelper::<XMMRegister, XMMRegister>::emit_vandpd(
-            &mut SharedMacroAssemblerBaseAvxHelper::<XMMRegister, XMMRegister> {
+        AvxHelper::<XMMRegister, XMMRegister>::emit_vandpd(
+            &mut AvxHelper::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
                 feature: optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
                 _of: std::marker::PhantomData,
@@ -2943,8 +2890,8 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn andps(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBaseAvxHelper::<XMMRegister, XMMRegister>::emit_vandps(
-            &mut SharedMacroAssemblerBaseAvxHelper::<XMMRegister, XMMRegister> {
+        AvxHelper::<XMMRegister, XMMRegister>::emit_vandps(
+            &mut AvxHelper::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
                 feature: optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
                 _of: std::marker::PhantomData,
@@ -2956,8 +2903,8 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn cmpleps(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBaseAvxHelper::<XMMRegister, XMMRegister>::emit_vcmpleps(
-            &mut SharedMacroAssemblerBaseAvxHelper::<XMMRegister, XMMRegister> {
+        AvxHelper::<XMMRegister, XMMRegister>::emit_vcmpleps(
+            &mut AvxHelper::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
                 feature: optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
                 _of: std::marker::PhantomData,
@@ -2969,8 +2916,8 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn cmpunordps(this: *mut Self, dst: XMMRegister, arg: XMMRegister, args: XMMRegister) {
-        SharedMacroAssemblerBaseAvxHelperXMMRegister::emit_xmm_register_vcmpunordps(
-            &mut SharedMacroAssemblerBaseAvxHelperXMMRegister {
+        AvxHelper1::<XMMRegister, XMMRegister, XMMRegister>::emit_xmm_register_vcmpunordps(
+            &mut AvxHelper1::<XMMRegister, XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
                 feature: optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
                 _of: std::marker::PhantomData,
@@ -2983,8 +2930,8 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn cvtdq2pd(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBaseAvxHelper::<XMMRegister, XMMRegister>::emit_dst_vcvtdq2pd(
-            &mut SharedMacroAssemblerBaseAvxHelper::<XMMRegister, XMMRegister> {
+        AvxHelper::<XMMRegister, XMMRegister>::emit_dst_vcvtdq2pd(
+            &mut AvxHelper::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
                 feature: optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
                 _of: std::marker::PhantomData,
@@ -2996,8 +2943,8 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn cvtdq2ps(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBaseAvxHelper::<XMMRegister, XMMRegister>::emit_dst_vcvtdq2ps(
-            &mut SharedMacroAssemblerBaseAvxHelper::<XMMRegister, XMMRegister> {
+        AvxHelper::<XMMRegister, XMMRegister>::emit_dst_vcvtdq2ps(
+            &mut AvxHelper::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
                 feature: optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
                 _of: std::marker::PhantomData,
@@ -3009,8 +2956,8 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn cvtpd2ps(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBaseAvxHelper::<XMMRegister, XMMRegister>::emit_dst_vcvtpd2ps(
-            &mut SharedMacroAssemblerBaseAvxHelper::<XMMRegister, XMMRegister> {
+        AvxHelper::<XMMRegister, XMMRegister>::emit_dst_vcvtpd2ps(
+            &mut AvxHelper::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
                 feature: optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
                 _of: std::marker::PhantomData,
@@ -3022,8 +2969,8 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn cvttpd2dq(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBaseAvxHelper::<XMMRegister, XMMRegister>::emit_dst_vcvttpd2dq(
-            &mut SharedMacroAssemblerBaseAvxHelper::<XMMRegister, XMMRegister> {
+        AvxHelper::<XMMRegister, XMMRegister>::emit_dst_vcvttpd2dq(
+            &mut AvxHelper::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
                 feature: optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
                 _of: std::marker::PhantomData,
@@ -3035,8 +2982,8 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn cvttps2dq(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBaseAvxHelper::<XMMRegister, XMMRegister>::emit_dst_vcvttps2dq(
-            &mut SharedMacroAssemblerBaseAvxHelper::<XMMRegister, XMMRegister> {
+        AvxHelper::<XMMRegister, XMMRegister>::emit_dst_vcvttps2dq(
+            &mut AvxHelper::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
                 feature: optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
                 _of: std::marker::PhantomData,
@@ -3048,8 +2995,8 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn divsd(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBaseAvxHelper::<XMMRegister, XMMRegister>::emit_vdivsd(
-            &mut SharedMacroAssemblerBaseAvxHelper::<XMMRegister, XMMRegister> {
+        AvxHelper::<XMMRegister, XMMRegister>::emit_vdivsd(
+            &mut AvxHelper::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
                 feature: optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
                 _of: std::marker::PhantomData,
@@ -3061,8 +3008,8 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn divss(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBaseAvxHelper::<XMMRegister, XMMRegister>::emit_vdivss(
-            &mut SharedMacroAssemblerBaseAvxHelper::<XMMRegister, XMMRegister> {
+        AvxHelper::<XMMRegister, XMMRegister>::emit_vdivss(
+            &mut AvxHelper::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
                 feature: optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
                 _of: std::marker::PhantomData,
@@ -3074,8 +3021,8 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn movaps(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBaseAvxHelper::<XMMRegister, XMMRegister>::emit_dst_vmovaps(
-            &mut SharedMacroAssemblerBaseAvxHelper::<XMMRegister, XMMRegister> {
+        AvxHelper::<XMMRegister, XMMRegister>::emit_dst_vmovaps(
+            &mut AvxHelper::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
                 feature: optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
                 _of: std::marker::PhantomData,
@@ -3087,8 +3034,8 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn movhlps(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBaseAvxHelper::<XMMRegister, XMMRegister>::emit_vmovhlps(
-            &mut SharedMacroAssemblerBaseAvxHelper::<XMMRegister, XMMRegister> {
+        AvxHelper::<XMMRegister, XMMRegister>::emit_vmovhlps(
+            &mut AvxHelper::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
                 feature: optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
                 _of: std::marker::PhantomData,
@@ -3100,8 +3047,8 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn movhps(this: *mut Self, dst: Operand, arg: XMMRegister) {
-        SharedMacroAssemblerBaseAvxHelper::<Operand, XMMRegister>::emit_dst_vmovhps(
-            &mut SharedMacroAssemblerBaseAvxHelper::<Operand, XMMRegister> {
+        AvxHelper::<Operand, XMMRegister>::emit_dst_vmovhps(
+            &mut AvxHelper::<Operand, XMMRegister> {
                 assm: this as *mut Assembler,
                 feature: optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
                 _of: std::marker::PhantomData,
@@ -3113,8 +3060,8 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn movlps(this: *mut Self, dst: Operand, arg: XMMRegister) {
-        SharedMacroAssemblerBaseAvxHelper::<Operand, XMMRegister>::emit_dst_vmovlps(
-            &mut SharedMacroAssemblerBaseAvxHelper::<Operand, XMMRegister> {
+        AvxHelper::<Operand, XMMRegister>::emit_dst_vmovlps(
+            &mut AvxHelper::<Operand, XMMRegister> {
                 assm: this as *mut Assembler,
                 feature: optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
                 _of: std::marker::PhantomData,
@@ -3126,8 +3073,8 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn movmskpd(this: *mut Self, dst: Register, arg: XMMRegister) {
-        SharedMacroAssemblerBaseAvxHelper::<Register, XMMRegister>::emit_dst_vmovmskpd(
-            &mut SharedMacroAssemblerBaseAvxHelper::<Register, XMMRegister> {
+        AvxHelper::<Register, XMMRegister>::emit_dst_vmovmskpd(
+            &mut AvxHelper::<Register, XMMRegister> {
                 assm: this as *mut Assembler,
                 feature: optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
                 _of: std::marker::PhantomData,
@@ -3139,8 +3086,8 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn movmskps(this: *mut Self, dst: Register, arg: XMMRegister) {
-        SharedMacroAssemblerBaseAvxHelper::<Register, XMMRegister>::emit_dst_vmovmskps(
-            &mut SharedMacroAssemblerBaseAvxHelper::<Register, XMMRegister> {
+        AvxHelper::<Register, XMMRegister>::emit_dst_vmovmskps(
+            &mut AvxHelper::<Register, XMMRegister> {
                 assm: this as *mut Assembler,
                 feature: optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
                 _of: std::marker::PhantomData,
@@ -3152,8 +3099,8 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn movsd_xmm_register(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBaseAvxHelper::<XMMRegister, XMMRegister>::emit_vmovsd(
-            &mut SharedMacroAssemblerBaseAvxHelper::<XMMRegister, XMMRegister> {
+        AvxHelper::<XMMRegister, XMMRegister>::emit_vmovsd(
+            &mut AvxHelper::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
                 feature: optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
                 _of: std::marker::PhantomData,
@@ -3165,8 +3112,8 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn movss_xmm_register(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBaseAvxHelper::<XMMRegister, XMMRegister>::emit_vmovss(
-            &mut SharedMacroAssemblerBaseAvxHelper::<XMMRegister, XMMRegister> {
+        AvxHelper::<XMMRegister, XMMRegister>::emit_vmovss(
+            &mut AvxHelper::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
                 feature: optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
                 _of: std::marker::PhantomData,
@@ -3178,8 +3125,8 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn mulsd(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBaseAvxHelper::<XMMRegister, XMMRegister>::emit_vmulsd(
-            &mut SharedMacroAssemblerBaseAvxHelper::<XMMRegister, XMMRegister> {
+        AvxHelper::<XMMRegister, XMMRegister>::emit_vmulsd(
+            &mut AvxHelper::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
                 feature: optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
                 _of: std::marker::PhantomData,
@@ -3191,8 +3138,8 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn orps_with_args(this: *mut Self, dst: XMMRegister, arg: XMMRegister, args: XMMRegister) {
-        SharedMacroAssemblerBaseAvxHelperXMMRegister::emit_xmm_register_vorps(
-            &mut SharedMacroAssemblerBaseAvxHelperXMMRegister {
+        AvxHelper1::<XMMRegister, XMMRegister, XMMRegister>::emit_xmm_register_vorps(
+            &mut AvxHelper1::<XMMRegister, XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
                 feature: optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
                 _of: std::marker::PhantomData,
@@ -3205,8 +3152,8 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn orps(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBaseAvxHelper::<XMMRegister, XMMRegister>::emit_vorps(
-            &mut SharedMacroAssemblerBaseAvxHelper::<XMMRegister, XMMRegister> {
+        AvxHelper::<XMMRegister, XMMRegister>::emit_vorps(
+            &mut AvxHelper::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
                 feature: optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
                 _of: std::marker::PhantomData,
@@ -3218,8 +3165,8 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn packsswb(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBaseAvxHelper::<XMMRegister, XMMRegister>::emit_vpacksswb(
-            &mut SharedMacroAssemblerBaseAvxHelper::<XMMRegister, XMMRegister> {
+        AvxHelper::<XMMRegister, XMMRegister>::emit_vpacksswb(
+            &mut AvxHelper::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
                 feature: optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
                 _of: std::marker::PhantomData,
@@ -3231,8 +3178,8 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn packuswb(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBaseAvxHelper::<XMMRegister, XMMRegister>::emit_vpackuswb(
-            &mut SharedMacroAssemblerBaseAvxHelper::<XMMRegister, XMMRegister> {
+        AvxHelper::<XMMRegister, XMMRegister>::emit_vpackuswb(
+            &mut AvxHelper::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
                 feature: optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
                 _of: std::marker::PhantomData,
@@ -3244,8 +3191,8 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn paddd(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBaseAvxHelper::<XMMRegister, XMMRegister>::emit_vpaddd(
-            &mut SharedMacroAssemblerBaseAvxHelper::<XMMRegister, XMMRegister> {
+        AvxHelper::<XMMRegister, XMMRegister>::emit_vpaddd(
+            &mut AvxHelper::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
                 feature: optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
                 _of: std::marker::PhantomData,
@@ -3257,8 +3204,8 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn pcmpgtb(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBaseAvxHelper::<XMMRegister, XMMRegister>::emit_vpcmpgtb(
-            &mut SharedMacroAssemblerBaseAvxHelper::<XMMRegister, XMMRegister> {
+        AvxHelper::<XMMRegister, XMMRegister>::emit_vpcmpgtb(
+            &mut AvxHelper::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
                 feature: optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
                 _of: std::marker::PhantomData,
@@ -3270,8 +3217,8 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn pcmpeqb_with_args(this: *mut Self, dst: XMMRegister, arg: XMMRegister, args: XMMRegister) {
-        SharedMacroAssemblerBaseAvxHelperXMMRegister::emit_xmm_register_vpcmpeqb(
-            &mut SharedMacroAssemblerBaseAvxHelperXMMRegister {
+        AvxHelper1::<XMMRegister, XMMRegister, XMMRegister>::emit_xmm_register_vpcmpeqb(
+            &mut AvxHelper1::<XMMRegister, XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
                 feature: optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
                 _of: std::marker::PhantomData,
@@ -3284,8 +3231,8 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn pcmpeqb(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBaseAvxHelper::<XMMRegister, XMMRegister>::emit_vpcmpeqb(
-            &mut SharedMacroAssemblerBaseAvxHelper::<XMMRegister, XMMRegister> {
+        AvxHelper::<XMMRegister, XMMRegister>::emit_vpcmpeqb(
+            &mut AvxHelper::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
                 feature: optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
                 _of: std::marker::PhantomData,
@@ -3297,8 +3244,8 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn pcmpeqd_with_args(this: *mut Self, dst: XMMRegister, arg: XMMRegister, args: XMMRegister) {
-        SharedMacroAssemblerBaseAvxHelperXMMRegister::emit_xmm_register_vpcmpeqd(
-            &mut SharedMacroAssemblerBaseAvxHelperXMMRegister {
+        AvxHelper1::<XMMRegister, XMMRegister, XMMRegister>::emit_xmm_register_vpcmpeqd(
+            &mut AvxHelper1::<XMMRegister, XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
                 feature: optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
                 _of: std::marker::PhantomData,
@@ -3311,8 +3258,8 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn pcmpeqd(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBaseAvxHelper::<XMMRegister, XMMRegister>::emit_vpcmpeqd(
-            &mut SharedMacroAssemblerBaseAvxHelper::<XMMRegister, XMMRegister> {
+        AvxHelper::<XMMRegister, XMMRegister>::emit_vpcmpeqd(
+            &mut AvxHelper::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
                 feature: optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
                 _of: std::marker::PhantomData,
@@ -3324,8 +3271,8 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn pcmpeqw_with_args(this: *mut Self, dst: XMMRegister, arg: XMMRegister, args: XMMRegister) {
-        SharedMacroAssemblerBaseAvxHelperXMMRegister::emit_xmm_register_vpcmpeqw(
-            &mut SharedMacroAssemblerBaseAvxHelperXMMRegister {
+        AvxHelper1::<XMMRegister, XMMRegister, XMMRegister>::emit_xmm_register_vpcmpeqw(
+            &mut AvxHelper1::<XMMRegister, XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
                 feature: optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
                 _of: std::marker::PhantomData,
@@ -3338,8 +3285,8 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn pcmpeqw(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBaseAvxHelper::<XMMRegister, XMMRegister>::emit_vpcmpeqw(
-            &mut SharedMacroAssemblerBaseAvxHelper::<XMMRegister, XMMRegister> {
+        AvxHelper::<XMMRegister, XMMRegister>::emit_vpcmpeqw(
+            &mut AvxHelper::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
                 feature: optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
                 _of: std::marker::PhantomData,
@@ -3351,8 +3298,8 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn pmaddwd_with_args(this: *mut Self, dst: XMMRegister, arg: XMMRegister, args: Operand) {
-        SharedMacroAssemblerBaseAvxHelperOperand::emit_xmm_register_vpmaddwd(
-            &mut SharedMacroAssemblerBaseAvxHelperOperand {
+        AvxHelper1::<XMMRegister, XMMRegister, Operand>::emit_xmm_register_vpmaddwd(
+            &mut AvxHelper1::<XMMRegister, XMMRegister, Operand> {
                 assm: this as *mut Assembler,
                 feature: optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
                 _of: std::marker::PhantomData,
@@ -3365,8 +3312,8 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn pmaddwd(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBaseAvxHelper::<XMMRegister, XMMRegister>::emit_vpmaddwd(
-            &mut SharedMacroAssemblerBaseAvxHelper::<XMMRegister, XMMRegister> {
+        AvxHelper::<XMMRegister, XMMRegister>::emit_vpmaddwd(
+            &mut AvxHelper::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
                 feature: optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
                 _of: std::marker::PhantomData,
@@ -3378,8 +3325,8 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn pmaxub(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBaseAvxHelper::<XMMRegister, XMMRegister>::emit_vpmaxub(
-            &mut SharedMacroAssemblerBaseAvxHelper::<XMMRegister, XMMRegister> {
+        AvxHelper::<XMMRegister, XMMRegister>::emit_vpmaxub(
+            &mut AvxHelper::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
                 feature: optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
                 _of: std::marker::PhantomData,
@@ -3391,8 +3338,8 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn pminsw(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBaseAvxHelper::<XMMRegister, XMMRegister>::emit_vpminsw(
-            &mut SharedMacroAssemblerBaseAvxHelper::<XMMRegister, XMMRegister> {
+        AvxHelper::<XMMRegister, XMMRegister>::emit_vpminsw(
+            &mut AvxHelper::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
                 feature: optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
                 _of: std::marker::PhantomData,
@@ -3404,8 +3351,8 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn pminub(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBaseAvxHelper::<XMMRegister, XMMRegister>::emit_vpminub(
-            &mut SharedMacroAssemblerBaseAvxHelper::<XMMRegister, XMMRegister> {
+        AvxHelper::<XMMRegister, XMMRegister>::emit_vpminub(
+            &mut AvxHelper::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
                 feature: optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
                 _of: std::marker::PhantomData,
@@ -3417,8 +3364,8 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn pmovmskb(this: *mut Self, dst: Register, arg: XMMRegister) {
-        SharedMacroAssemblerBaseAvxHelper::<Register, XMMRegister>::emit_dst_vpmovmskb(
-            &mut SharedMacroAssemblerBaseAvxHelper::<Register, XMMRegister> {
+        AvxHelper::<Register, XMMRegister>::emit_dst_vpmovmskb(
+            &mut AvxHelper::<Register, XMMRegister> {
                 assm: this as *mut Assembler,
                 feature: optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
                 _of: std::marker::PhantomData,
@@ -3430,8 +3377,8 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn pmullw(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBaseAvxHelper::<XMMRegister, XMMRegister>::emit_vpmullw(
-            &mut SharedMacroAssemblerBaseAvxHelper::<XMMRegister, XMMRegister> {
+        AvxHelper::<XMMRegister, XMMRegister>::emit_vpmullw(
+            &mut AvxHelper::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
                 feature: optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
                 _of: std::marker::PhantomData,
@@ -3443,8 +3390,8 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn pslld(this: *mut Self, dst: XMMRegister, arg: u8) {
-        SharedMacroAssemblerBaseAvxHelper::<XMMRegister, u8>::emit_vpslld(
-            &mut SharedMacroAssemblerBaseAvxHelper::<XMMRegister, u8> {
+        AvxHelper::<XMMRegister, u8>::emit_vpslld(
+            &mut AvxHelper::<XMMRegister, u8> {
                 assm: this as *mut Assembler,
                 feature: optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
                 _of: std::marker::PhantomData,
@@ -3456,8 +3403,8 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn psllq(this: *mut Self, dst: XMMRegister, arg: u8) {
-        SharedMacroAssemblerBaseAvxHelper::<XMMRegister, u8>::emit_vpsllq(
-            &mut SharedMacroAssemblerBaseAvxHelper::<XMMRegister, u8> {
+        AvxHelper::<XMMRegister, u8>::emit_vpsllq(
+            &mut AvxHelper::<XMMRegister, u8> {
                 assm: this as *mut Assembler,
                 feature: optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
                 _of: std::marker::PhantomData,
@@ -3469,8 +3416,8 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn psllw(this: *mut Self, dst: XMMRegister, arg: u8) {
-        SharedMacroAssemblerBaseAvxHelper::<XMMRegister, u8>::emit_vpsllw(
-            &mut SharedMacroAssemblerBaseAvxHelper::<XMMRegister, u8> {
+        AvxHelper::<XMMRegister, u8>::emit_vpsllw(
+            &mut AvxHelper::<XMMRegister, u8> {
                 assm: this as *mut Assembler,
                 feature: optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
                 _of: std::marker::PhantomData,
@@ -3482,8 +3429,8 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn psrad(this: *mut Self, dst: XMMRegister, arg: u8) {
-        SharedMacroAssemblerBaseAvxHelper::<XMMRegister, u8>::emit_vpsrad(
-            &mut SharedMacroAssemblerBaseAvxHelper::<XMMRegister, u8> {
+        AvxHelper::<XMMRegister, u8>::emit_vpsrad(
+            &mut AvxHelper::<XMMRegister, u8> {
                 assm: this as *mut Assembler,
                 feature: optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
                 _of: std::marker::PhantomData,
@@ -3495,8 +3442,8 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn psrld(this: *mut Self, dst: XMMRegister, arg: u8) {
-        SharedMacroAssemblerBaseAvxHelper::<XMMRegister, u8>::emit_vpsrld(
-            &mut SharedMacroAssemblerBaseAvxHelper::<XMMRegister, u8> {
+        AvxHelper::<XMMRegister, u8>::emit_vpsrld(
+            &mut AvxHelper::<XMMRegister, u8> {
                 assm: this as *mut Assembler,
                 feature: optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
                 _of: std::marker::PhantomData,
@@ -3508,8 +3455,8 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn psrld_xmm_register(this: *mut Self, dst: XMMRegister, arg: XMMRegister, args: u8) {
-        SharedMacroAssemblerBaseAvxHelperU8XMMRegisterXMMRegister::emit_xmm_register_vpsrld(
-            &mut SharedMacroAssemblerBaseAvxHelperU8XMMRegisterXMMRegister {
+        AvxHelper1::<XMMRegister, XMMRegister, u8>::emit_xmm_register_vpsrld(
+            &mut AvxHelper1::<XMMRegister, XMMRegister, u8> {
                 assm: this as *mut Assembler,
                 feature: optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
                 _of: std::marker::PhantomData,
@@ -3522,8 +3469,8 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn psubb(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBaseAvxHelper::<XMMRegister, XMMRegister>::emit_vpsubb(
-            &mut SharedMacroAssemblerBaseAvxHelper::<XMMRegister, XMMRegister> {
+        AvxHelper::<XMMRegister, XMMRegister>::emit_vpsubb(
+            &mut AvxHelper::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
                 feature: optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
                 _of: std::marker::PhantomData,
@@ -3535,8 +3482,8 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn psubd(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBaseAvxHelper::<XMMRegister, XMMRegister>::emit_vpsubd(
-            &mut SharedMacroAssemblerBaseAvxHelper::<XMMRegister, XMMRegister> {
+        AvxHelper::<XMMRegister, XMMRegister>::emit_vpsubd(
+            &mut AvxHelper::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
                 feature: optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
                 _of: std::marker::PhantomData,
@@ -3548,8 +3495,8 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn psubq(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBaseAvxHelper::<XMMRegister, XMMRegister>::emit_vpsubq(
-            &mut SharedMacroAssemblerBaseAvxHelper::<XMMRegister, XMMRegister> {
+        AvxHelper::<XMMRegister, XMMRegister>::emit_vpsubq(
+            &mut AvxHelper::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
                 feature: optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
                 _of: std::marker::PhantomData,
@@ -3561,8 +3508,8 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn psubw(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBaseAvxHelper::<XMMRegister, XMMRegister>::emit_vpsubw(
-            &mut SharedMacroAssemblerBaseAvxHelper::<XMMRegister, XMMRegister> {
+        AvxHelper::<XMMRegister, XMMRegister>::emit_vpsubw(
+            &mut AvxHelper::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
                 feature: optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
                 _of: std::marker::PhantomData,
@@ -3574,8 +3521,8 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn punpckhbw(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBaseAvxHelper::<XMMRegister, XMMRegister>::emit_vpunpckhbw(
-            &mut SharedMacroAssemblerBaseAvxHelper::<XMMRegister, XMMRegister> {
+        AvxHelper::<XMMRegister, XMMRegister>::emit_vpunpckhbw(
+            &mut AvxHelper::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
                 feature: optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
                 _of: std::marker::PhantomData,
@@ -3587,8 +3534,8 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn punpckhqdq(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBaseAvxHelper::<XMMRegister, XMMRegister>::emit_vpunpckhqdq(
-            &mut SharedMacroAssemblerBaseAvxHelper::<XMMRegister, XMMRegister> {
+        AvxHelper::<XMMRegister, XMMRegister>::emit_vpunpckhqdq(
+            &mut AvxHelper::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
                 feature: optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
                 _of: std::marker::PhantomData,
@@ -3600,8 +3547,8 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn punpcklbw(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBaseAvxHelper::<XMMRegister, XMMRegister>::emit_vpunpcklbw(
-            &mut SharedMacroAssemblerBaseAvxHelper::<XMMRegister, XMMRegister> {
+        AvxHelper::<XMMRegister, XMMRegister>::emit_vpunpcklbw(
+            &mut AvxHelper::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
                 feature: optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
                 _of: std::marker::PhantomData,
@@ -3613,8 +3560,8 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn punpcklqdq(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBaseAvxHelper::<XMMRegister, XMMRegister>::emit_vpunpcklqdq(
-            &mut SharedMacroAssemblerBaseAvxHelper::<XMMRegister, XMMRegister> {
+        AvxHelper::<XMMRegister, XMMRegister>::emit_vpunpcklqdq(
+            &mut AvxHelper::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
                 feature: optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
                 _of: std::marker::PhantomData,
@@ -3626,8 +3573,8 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn sqrtpd(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBaseAvxHelper::<XMMRegister, XMMRegister>::emit_dst_vsqrtpd(
-            &mut SharedMacroAssemblerBaseAvxHelper::<XMMRegister, XMMRegister> {
+        AvxHelper::<XMMRegister, XMMRegister>::emit_dst_vsqrtpd(
+            &mut AvxHelper::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
                 feature: optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
                 _of: std::marker::PhantomData,
@@ -3639,8 +3586,8 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn sqrtps(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBaseAvxHelper::<XMMRegister, XMMRegister>::emit_dst_vsqrtps(
-            &mut SharedMacroAssemblerBaseAvxHelper::<XMMRegister, XMMRegister> {
+        AvxHelper::<XMMRegister, XMMRegister>::emit_dst_vsqrtps(
+            &mut AvxHelper::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
                 feature: optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
                 _of: std::marker::PhantomData,
@@ -3652,8 +3599,8 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn sqrtss(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBaseAvxHelper::<XMMRegister, XMMRegister>::emit_vsqrtss(
-            &mut SharedMacroAssemblerBaseAvxHelper::<XMMRegister, XMMRegister> {
+        AvxHelper::<XMMRegister, XMMRegister>::emit_vsqrtss(
+            &mut AvxHelper::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
                 feature: optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
                 _of: std::marker::PhantomData,
@@ -3665,8 +3612,8 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn subpd(this: *mut Self, dst: XMMRegister, arg: Operand) {
-        SharedMacroAssemblerBaseAvxHelper::<XMMRegister, Operand>::emit_vsubpd(
-            &mut SharedMacroAssemblerBaseAvxHelper::<XMMRegister, Operand> {
+        AvxHelper::<XMMRegister, Operand>::emit_vsubpd(
+            &mut AvxHelper::<XMMRegister, Operand> {
                 assm: this as *mut Assembler,
                 feature: optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
                 _of: std::marker::PhantomData,
@@ -3678,8 +3625,8 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn subps(this: *mut Self, dst: XMMRegister, arg: XMMRegister, args: XMMRegister) {
-        SharedMacroAssemblerBaseAvxHelperXMMRegister::emit_xmm_register_vsubps(
-            &mut SharedMacroAssemblerBaseAvxHelperXMMRegister {
+        AvxHelper1::<XMMRegister, XMMRegister, XMMRegister>::emit_xmm_register_vsubps(
+            &mut AvxHelper1::<XMMRegister, XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
                 feature: optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
                 _of: std::marker::PhantomData,
@@ -3692,8 +3639,8 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn subsd_with_args(this: *mut Self, dst: XMMRegister, arg: XMMRegister, args: XMMRegister) {
-        SharedMacroAssemblerBaseAvxHelperXMMRegister::emit_xmm_register_vsubsd(
-            &mut SharedMacroAssemblerBaseAvxHelperXMMRegister {
+        AvxHelper1::<XMMRegister, XMMRegister, XMMRegister>::emit_xmm_register_vsubsd(
+            &mut AvxHelper1::<XMMRegister, XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
                 feature: optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
                 _of: std::marker::PhantomData,
@@ -3706,8 +3653,8 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn subsd(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBaseAvxHelper::<XMMRegister, XMMRegister>::emit_vsubsd(
-            &mut SharedMacroAssemblerBaseAvxHelper::<XMMRegister, XMMRegister> {
+        AvxHelper::<XMMRegister, XMMRegister>::emit_vsubsd(
+            &mut AvxHelper::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
                 feature: optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
                 _of: std::marker::PhantomData,
@@ -3719,8 +3666,8 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn unpcklps(this: *mut Self, dst: XMMRegister, arg: XMMRegister, args: Operand) {
-        SharedMacroAssemblerBaseAvxHelperOperand::emit_xmm_register_vunpcklps(
-            &mut SharedMacroAssemblerBaseAvxHelperOperand {
+        AvxHelper1::<XMMRegister, XMMRegister, Operand>::emit_xmm_register_vunpcklps(
+            &mut AvxHelper1::<XMMRegister, XMMRegister, Operand> {
                 assm: this as *mut Assembler,
                 feature: optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
                 _of: std::marker::PhantomData,
@@ -3733,8 +3680,8 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn xorpd(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBaseAvxHelper::<XMMRegister, XMMRegister>::emit_vxorpd(
-            &mut SharedMacroAssemblerBaseAvxHelper::<XMMRegister, XMMRegister> {
+        AvxHelper::<XMMRegister, XMMRegister>::emit_vxorpd(
+            &mut AvxHelper::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
                 feature: optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
                 _of: std::marker::PhantomData,
@@ -3746,8 +3693,8 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn xorps_with_args(this: *mut Self, dst: XMMRegister, arg: XMMRegister, args: Operand) {
-        SharedMacroAssemblerBaseAvxHelperOperand::emit_xmm_register_vxorps(
-            &mut SharedMacroAssemblerBaseAvxHelperOperand {
+        AvxHelper1::<XMMRegister, XMMRegister, Operand>::emit_xmm_register_vxorps(
+            &mut AvxHelper1::<XMMRegister, XMMRegister, Operand> {
                 assm: this as *mut Assembler,
                 feature: optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
                 _of: std::marker::PhantomData,
@@ -3764,8 +3711,8 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn xorps(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBaseAvxHelper::<XMMRegister, XMMRegister>::emit_vxorps(
-            &mut SharedMacroAssemblerBaseAvxHelper::<XMMRegister, XMMRegister> {
+        AvxHelper::<XMMRegister, XMMRegister>::emit_vxorps(
+            &mut AvxHelper::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
                 feature: optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
                 _of: std::marker::PhantomData,
@@ -3785,8 +3732,8 @@ impl SharedMacroAssemblerBase {
         // vmovaps if AVX is supported. On SSE, movaps is 1 byte shorter than movdqa,
         // and has the same behavior. Most SSE processors also don't have the same
         // delay moving between integer and floating-point domains.
-        SharedMacroAssemblerBaseAvxHelper::<XMMRegister, XMMRegister>::emit_dst_vmovapd(
-            &mut SharedMacroAssemblerBaseAvxHelper::<XMMRegister, XMMRegister> {
+        AvxHelper::<XMMRegister, XMMRegister>::emit_dst_vmovapd(
+            &mut AvxHelper::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
                 feature: optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
                 _of: std::marker::PhantomData,
@@ -3798,8 +3745,8 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn movdqa(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBaseAvxHelper::<XMMRegister, XMMRegister>::emit_dst_vmovdqa(
-            &mut SharedMacroAssemblerBaseAvxHelper::<XMMRegister, XMMRegister> {
+        AvxHelper::<XMMRegister, XMMRegister>::emit_dst_vmovdqa(
+            &mut AvxHelper::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
                 feature: optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
                 _of: std::marker::PhantomData,
@@ -3811,8 +3758,8 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn pand_with_args(this: *mut Self, dst: XMMRegister, arg: XMMRegister, args: XMMRegister) {
-        SharedMacroAssemblerBaseAvxHelperXMMRegister::emit_xmm_register_vpand(
-            &mut SharedMacroAssemblerBaseAvxHelperXMMRegister {
+        AvxHelper1::<XMMRegister, XMMRegister, XMMRegister>::emit_xmm_register_vpand(
+            &mut AvxHelper1::<XMMRegister, XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
                 feature: optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
                 _of: std::marker::PhantomData,
@@ -3825,8 +3772,8 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn pand(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBaseAvxHelper::<XMMRegister, XMMRegister>::emit_vpand(
-            &mut SharedMacroAssemblerBaseAvxHelper::<XMMRegister, XMMRegister> {
+        AvxHelper::<XMMRegister, XMMRegister>::emit_vpand(
+            &mut AvxHelper::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
                 feature: optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
                 _of: std::marker::PhantomData,
@@ -3838,8 +3785,8 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn por(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBaseAvxHelper::<XMMRegister, XMMRegister>::emit_vpor(
-            &mut SharedMacroAssemblerBaseAvxHelper::<XMMRegister, XMMRegister> {
+        AvxHelper::<XMMRegister, XMMRegister>::emit_vpor(
+            &mut AvxHelper::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
                 feature: optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
                 _of: std::marker::PhantomData,
@@ -3851,8 +3798,8 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn pxor_with_args(this: *mut Self, dst: XMMRegister, arg: XMMRegister, args: XMMRegister) {
-        SharedMacroAssemblerBaseAvxHelperXMMRegister::emit_xmm_register_vpxor(
-            &mut SharedMacroAssemblerBaseAvxHelperXMMRegister {
+        AvxHelper1::<XMMRegister, XMMRegister, XMMRegister>::emit_xmm_register_vpxor(
+            &mut AvxHelper1::<XMMRegister, XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
                 feature: optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
                 _of: std::marker::PhantomData,
@@ -3865,8 +3812,8 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn pxor(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBaseAvxHelper::<XMMRegister, XMMRegister>::emit_vpxor(
-            &mut SharedMacroAssemblerBaseAvxHelper::<XMMRegister, XMMRegister> {
+        AvxHelper::<XMMRegister, XMMRegister>::emit_vpxor(
+            &mut AvxHelper::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
                 feature: optional::<CpuFeature>::from_nullopt_t_cpu_feature(NULLOPT),
                 _of: std::marker::PhantomData,
@@ -3878,8 +3825,8 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn movshdup(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBaseAvxHelper::<XMMRegister, XMMRegister>::emit_dst_vmovshdup(
-            &mut SharedMacroAssemblerBaseAvxHelper::<XMMRegister, XMMRegister> {
+        AvxHelper::<XMMRegister, XMMRegister>::emit_dst_vmovshdup(
+            &mut AvxHelper::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
                 feature: optional::<CpuFeature>::from_v(CpuFeature::SSE3),
                 _of: std::marker::PhantomData,
@@ -3891,8 +3838,8 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn pabsb(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBaseAvxHelper::<XMMRegister, XMMRegister>::emit_dst_vpabsb(
-            &mut SharedMacroAssemblerBaseAvxHelper::<XMMRegister, XMMRegister> {
+        AvxHelper::<XMMRegister, XMMRegister>::emit_dst_vpabsb(
+            &mut AvxHelper::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
                 feature: optional::<CpuFeature>::from_v(CpuFeature::SSSE3),
                 _of: std::marker::PhantomData,
@@ -3904,8 +3851,8 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn pabsd(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBaseAvxHelper::<XMMRegister, XMMRegister>::emit_dst_vpabsd(
-            &mut SharedMacroAssemblerBaseAvxHelper::<XMMRegister, XMMRegister> {
+        AvxHelper::<XMMRegister, XMMRegister>::emit_dst_vpabsd(
+            &mut AvxHelper::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
                 feature: optional::<CpuFeature>::from_v(CpuFeature::SSSE3),
                 _of: std::marker::PhantomData,
@@ -3917,8 +3864,8 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn pabsw(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBaseAvxHelper::<XMMRegister, XMMRegister>::emit_dst_vpabsw(
-            &mut SharedMacroAssemblerBaseAvxHelper::<XMMRegister, XMMRegister> {
+        AvxHelper::<XMMRegister, XMMRegister>::emit_dst_vpabsw(
+            &mut AvxHelper::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
                 feature: optional::<CpuFeature>::from_v(CpuFeature::SSSE3),
                 _of: std::marker::PhantomData,
@@ -3930,8 +3877,8 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn palignr(this: *mut Self, dst: XMMRegister, arg: XMMRegister, args: u8) {
-        SharedMacroAssemblerBaseAvxHelperU8XMMRegisterXMMRegister::emit_vpalignr(
-            &mut SharedMacroAssemblerBaseAvxHelperU8XMMRegisterXMMRegister {
+        AvxHelper1::<XMMRegister, XMMRegister, u8>::emit_vpalignr(
+            &mut AvxHelper1::<XMMRegister, XMMRegister, u8> {
                 assm: this as *mut Assembler,
                 feature: optional::<CpuFeature>::from_v(CpuFeature::SSSE3),
                 _of: std::marker::PhantomData,
@@ -3944,8 +3891,8 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn pmulhrsw(this: *mut Self, dst: XMMRegister, arg: XMMRegister, args: XMMRegister) {
-        SharedMacroAssemblerBaseAvxHelperXMMRegister::emit_xmm_register_vpmulhrsw(
-            &mut SharedMacroAssemblerBaseAvxHelperXMMRegister {
+        AvxHelper1::<XMMRegister, XMMRegister, XMMRegister>::emit_xmm_register_vpmulhrsw(
+            &mut AvxHelper1::<XMMRegister, XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
                 feature: optional::<CpuFeature>::from_v(CpuFeature::SSSE3),
                 _of: std::marker::PhantomData,
@@ -3958,8 +3905,8 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn psignb(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBaseAvxHelper::<XMMRegister, XMMRegister>::emit_vpsignb(
-            &mut SharedMacroAssemblerBaseAvxHelper::<XMMRegister, XMMRegister> {
+        AvxHelper::<XMMRegister, XMMRegister>::emit_vpsignb(
+            &mut AvxHelper::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
                 feature: optional::<CpuFeature>::from_v(CpuFeature::SSSE3),
                 _of: std::marker::PhantomData,
@@ -3971,8 +3918,8 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn psignd(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBaseAvxHelper::<XMMRegister, XMMRegister>::emit_vpsignd(
-            &mut SharedMacroAssemblerBaseAvxHelper::<XMMRegister, XMMRegister> {
+        AvxHelper::<XMMRegister, XMMRegister>::emit_vpsignd(
+            &mut AvxHelper::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
                 feature: optional::<CpuFeature>::from_v(CpuFeature::SSSE3),
                 _of: std::marker::PhantomData,
@@ -3984,8 +3931,8 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn psignw(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBaseAvxHelper::<XMMRegister, XMMRegister>::emit_vpsignw(
-            &mut SharedMacroAssemblerBaseAvxHelper::<XMMRegister, XMMRegister> {
+        AvxHelper::<XMMRegister, XMMRegister>::emit_vpsignw(
+            &mut AvxHelper::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
                 feature: optional::<CpuFeature>::from_v(CpuFeature::SSSE3),
                 _of: std::marker::PhantomData,
@@ -3997,8 +3944,8 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn extractps(this: *mut Self, dst: Operand, arg: XMMRegister, args: u8) {
-        SharedMacroAssemblerBaseAvxHelperU8Operand::emit_dst_vextractps(
-            &mut SharedMacroAssemblerBaseAvxHelperU8Operand {
+        AvxHelper1::<Operand, XMMRegister, u8>::emit_dst_vextractps(
+            &mut AvxHelper1::<Operand, XMMRegister, u8> {
                 assm: this as *mut Assembler,
                 feature: optional::<CpuFeature>::from_v(CpuFeature::SSE4_1),
                 _of: std::marker::PhantomData,
@@ -4011,8 +3958,8 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn packusdw(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBaseAvxHelper::<XMMRegister, XMMRegister>::emit_vpackusdw(
-            &mut SharedMacroAssemblerBaseAvxHelper::<XMMRegister, XMMRegister> {
+        AvxHelper::<XMMRegister, XMMRegister>::emit_vpackusdw(
+            &mut AvxHelper::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
                 feature: optional::<CpuFeature>::from_v(CpuFeature::SSE4_1),
                 _of: std::marker::PhantomData,
@@ -4024,8 +3971,8 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn pcmpeqq(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBaseAvxHelper::<XMMRegister, XMMRegister>::emit_vpcmpeqq(
-            &mut SharedMacroAssemblerBaseAvxHelper::<XMMRegister, XMMRegister> {
+        AvxHelper::<XMMRegister, XMMRegister>::emit_vpcmpeqq(
+            &mut AvxHelper::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
                 feature: optional::<CpuFeature>::from_v(CpuFeature::SSE4_1),
                 _of: std::marker::PhantomData,
@@ -4037,8 +3984,8 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn pmaxsd(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBaseAvxHelper::<XMMRegister, XMMRegister>::emit_vpmaxsd(
-            &mut SharedMacroAssemblerBaseAvxHelper::<XMMRegister, XMMRegister> {
+        AvxHelper::<XMMRegister, XMMRegister>::emit_vpmaxsd(
+            &mut AvxHelper::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
                 feature: optional::<CpuFeature>::from_v(CpuFeature::SSE4_1),
                 _of: std::marker::PhantomData,
@@ -4050,8 +3997,8 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn pmaxud(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBaseAvxHelper::<XMMRegister, XMMRegister>::emit_vpmaxud(
-            &mut SharedMacroAssemblerBaseAvxHelper::<XMMRegister, XMMRegister> {
+        AvxHelper::<XMMRegister, XMMRegister>::emit_vpmaxud(
+            &mut AvxHelper::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
                 feature: optional::<CpuFeature>::from_v(CpuFeature::SSE4_1),
                 _of: std::marker::PhantomData,
@@ -4063,8 +4010,8 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn pmaxuw(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBaseAvxHelper::<XMMRegister, XMMRegister>::emit_vpmaxuw(
-            &mut SharedMacroAssemblerBaseAvxHelper::<XMMRegister, XMMRegister> {
+        AvxHelper::<XMMRegister, XMMRegister>::emit_vpmaxuw(
+            &mut AvxHelper::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
                 feature: optional::<CpuFeature>::from_v(CpuFeature::SSE4_1),
                 _of: std::marker::PhantomData,
@@ -4076,8 +4023,8 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn pminsb(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBaseAvxHelper::<XMMRegister, XMMRegister>::emit_vpminsb(
-            &mut SharedMacroAssemblerBaseAvxHelper::<XMMRegister, XMMRegister> {
+        AvxHelper::<XMMRegister, XMMRegister>::emit_vpminsb(
+            &mut AvxHelper::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
                 feature: optional::<CpuFeature>::from_v(CpuFeature::SSE4_1),
                 _of: std::marker::PhantomData,
@@ -4089,8 +4036,8 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn pminsd(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBaseAvxHelper::<XMMRegister, XMMRegister>::emit_vpminsd(
-            &mut SharedMacroAssemblerBaseAvxHelper::<XMMRegister, XMMRegister> {
+        AvxHelper::<XMMRegister, XMMRegister>::emit_vpminsd(
+            &mut AvxHelper::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
                 feature: optional::<CpuFeature>::from_v(CpuFeature::SSE4_1),
                 _of: std::marker::PhantomData,
@@ -4102,8 +4049,8 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn pminud(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBaseAvxHelper::<XMMRegister, XMMRegister>::emit_vpminud(
-            &mut SharedMacroAssemblerBaseAvxHelper::<XMMRegister, XMMRegister> {
+        AvxHelper::<XMMRegister, XMMRegister>::emit_vpminud(
+            &mut AvxHelper::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
                 feature: optional::<CpuFeature>::from_v(CpuFeature::SSE4_1),
                 _of: std::marker::PhantomData,
@@ -4115,8 +4062,8 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn pminuw(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBaseAvxHelper::<XMMRegister, XMMRegister>::emit_vpminuw(
-            &mut SharedMacroAssemblerBaseAvxHelper::<XMMRegister, XMMRegister> {
+        AvxHelper::<XMMRegister, XMMRegister>::emit_vpminuw(
+            &mut AvxHelper::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
                 feature: optional::<CpuFeature>::from_v(CpuFeature::SSE4_1),
                 _of: std::marker::PhantomData,
@@ -4128,8 +4075,8 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn pmovzxbd(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBaseAvxHelper::<XMMRegister, XMMRegister>::emit_dst_vpmovzxbd(
-            &mut SharedMacroAssemblerBaseAvxHelper::<XMMRegister, XMMRegister> {
+        AvxHelper::<XMMRegister, XMMRegister>::emit_dst_vpmovzxbd(
+            &mut AvxHelper::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
                 feature: optional::<CpuFeature>::from_v(CpuFeature::SSE4_1),
                 _of: std::marker::PhantomData,
@@ -4141,8 +4088,8 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn ptest(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBaseAvxHelper::<XMMRegister, XMMRegister>::emit_dst_vptest(
-            &mut SharedMacroAssemblerBaseAvxHelper::<XMMRegister, XMMRegister> {
+        AvxHelper::<XMMRegister, XMMRegister>::emit_dst_vptest(
+            &mut AvxHelper::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
                 feature: optional::<CpuFeature>::from_v(CpuFeature::SSE4_1),
                 _of: std::marker::PhantomData,
@@ -4154,8 +4101,8 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn roundpd(this: *mut Self, dst: XMMRegister, arg: XMMRegister, args: RoundingMode) {
-        SharedMacroAssemblerBaseAvxHelperRoundingModeXMMRegister::emit_dst_vroundpd(
-            &mut SharedMacroAssemblerBaseAvxHelperRoundingModeXMMRegister {
+        AvxHelper1::<XMMRegister, XMMRegister, RoundingMode>::emit_dst(
+            &mut AvxHelper1::<XMMRegister, XMMRegister, RoundingMode> {
                 assm: this as *mut Assembler,
                 feature: optional::<CpuFeature>::from_v(CpuFeature::SSE4_1),
                 _of: std::marker::PhantomData,
@@ -4168,8 +4115,8 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn roundps(this: *mut Self, dst: XMMRegister, arg: XMMRegister, args: RoundingMode) {
-        SharedMacroAssemblerBaseAvxHelperRoundingModeXMMRegister::emit_dst_vroundps(
-            &mut SharedMacroAssemblerBaseAvxHelperRoundingModeXMMRegister {
+        AvxHelper1::<XMMRegister, XMMRegister, RoundingMode>::emit_dst_vroundps(
+            &mut AvxHelper1::<XMMRegister, XMMRegister, RoundingMode> {
                 assm: this as *mut Assembler,
                 feature: optional::<CpuFeature>::from_v(CpuFeature::SSE4_1),
                 _of: std::marker::PhantomData,
@@ -4317,27 +4264,259 @@ pub static SHARED_MACRO_ASSEMBLER_BASE_VTABLE: rt::Const<(rt::VTable<SharedMacro
         },
     },));
 
-pub type SharedMacroAssemblerBaseAvxHelperU8Operand = SharedMacroAssemblerBaseAvxHelper_2<Operand, XMMRegister, u8>;
+pub trait Pblendw<T>: Sized {
+    unsafe fn pblendw(this: *mut Assembler, dst: XMMRegister, src: T, mask: u8);
+}
 
-pub type SharedMacroAssemblerBaseAvxHelperU8Register = SharedMacroAssemblerBaseAvxHelper_2<Register, XMMRegister, u8>;
+pub trait Insertps<T>: Sized {
+    unsafe fn insertps(this: *mut Assembler, dst: XMMRegister, src: T, imm8: u8);
+}
 
-pub type SharedMacroAssemblerBaseAvxHelperU8XMMRegisterOperand =
-    SharedMacroAssemblerBaseAvxHelper_2<XMMRegister, Operand, u8>;
+pub trait Roundss<T>: Sized {
+    unsafe fn roundss(this: *mut Assembler, dst: XMMRegister, src: T, mode: RoundingMode);
+}
 
-pub type SharedMacroAssemblerBaseAvxHelperRoundingModeOperand =
-    SharedMacroAssemblerBaseAvxHelper_2<XMMRegister, Operand, RoundingMode>;
+pub trait Roundsd<T>: Sized {
+    unsafe fn roundsd(this: *mut Assembler, dst: XMMRegister, src: T, mode: RoundingMode);
+}
 
-pub type SharedMacroAssemblerBaseAvxHelperU8XMMRegisterXMMRegister =
-    SharedMacroAssemblerBaseAvxHelper_2<XMMRegister, XMMRegister, u8>;
+pub trait Addss<T>: Sized {
+    unsafe fn addss(this: *mut Assembler, dst: XMMRegister, src: T);
+}
 
-pub type SharedMacroAssemblerBaseAvxHelperOperand =
-    SharedMacroAssemblerBaseAvxHelper_2<XMMRegister, XMMRegister, Operand>;
+pub trait Psraw<T>: Sized {
+    unsafe fn psraw(this: *mut Assembler, dst: XMMRegister, src: T);
+}
 
-pub type SharedMacroAssemblerBaseAvxHelperRoundingModeXMMRegister =
-    SharedMacroAssemblerBaseAvxHelper_2<XMMRegister, XMMRegister, RoundingMode>;
+pub trait Psrlq<T>: Sized {
+    unsafe fn psrlq(this: *mut Assembler, dst: XMMRegister, src: T);
+}
 
-pub type SharedMacroAssemblerBaseAvxHelperXMMRegister =
-    SharedMacroAssemblerBaseAvxHelper_2<XMMRegister, XMMRegister, XMMRegister>;
+pub trait Psrlw<T>: Sized {
+    unsafe fn psrlw(this: *mut Assembler, reg: XMMRegister, imm8: T);
+}
+
+pub trait Addsd<T>: Sized {
+    unsafe fn addsd(this: *mut Assembler, dst: XMMRegister, src: T);
+}
+
+pub trait Sqrtsd<T>: Sized {
+    unsafe fn sqrtsd(this: *mut Assembler, dst: XMMRegister, src: T);
+}
+
+pub trait Vpsraw<T>: Sized {
+    unsafe fn vpsraw(this: *mut Assembler, dst: XMMRegister, src: XMMRegister, imm8: T);
+}
+
+pub trait Vpsrlq<T>: Sized {
+    unsafe fn vpsrlq(this: *mut Assembler, dst: XMMRegister, src: XMMRegister, imm8: T);
+}
+
+pub trait Vpsrlw<T>: Sized {
+    unsafe fn vpsrlw(this: *mut Assembler, dst: XMMRegister, src1: XMMRegister, src2: T);
+}
+
+pub trait Vaddss<T>: Sized {
+    unsafe fn vaddss(this: *mut Assembler, dst: XMMRegister, src1: XMMRegister, src2: T);
+}
+
+pub trait Vaddsd<T>: Sized {
+    unsafe fn vaddsd(this: *mut Assembler, dst: XMMRegister, src1: XMMRegister, src2: T);
+}
+
+pub trait Vsqrtsd<T>: Sized {
+    unsafe fn vsqrtsd(this: *mut Assembler, dst: XMMRegister, src1: XMMRegister, src2: T);
+}
+
+pub trait Vroundss<T>: Sized {
+    unsafe fn vroundss(this: *mut Assembler, dst: XMMRegister, src1: XMMRegister, src2: T, mode: RoundingMode);
+}
+
+pub trait Vroundsd<T>: Sized {
+    unsafe fn vroundsd(this: *mut Assembler, dst: XMMRegister, src1: XMMRegister, src2: T, mode: RoundingMode);
+}
+
+pub trait Vinsertps<T>: Sized {
+    unsafe fn vinsertps(this: *mut Assembler, dst: XMMRegister, src1: XMMRegister, src2: T, imm8: u8);
+}
+
+pub trait Vpblendw<T>: Sized {
+    unsafe fn vpblendw(this: *mut Assembler, dst: XMMRegister, src1: XMMRegister, src2: T, mask: u8);
+}
+
+pub trait Andps<T>: Sized {
+    unsafe fn andps(this: *mut Assembler, dst: XMMRegister, src: T);
+}
+
+pub trait Psllw<T>: Sized {
+    unsafe fn psllw(this: *mut Assembler, dst: XMMRegister, src: T);
+}
+
+pub trait Vpsllw<T>: Sized {
+    unsafe fn vpsllw(this: *mut Assembler, dst: XMMRegister, src: XMMRegister, imm8: T);
+}
+
+pub trait Vandps<T>: Sized {
+    unsafe fn vandps(this: *mut Assembler, dst: XMMRegister, src1: XMMRegister, src2: T);
+}
+
+pub trait Movd<T, U>: Sized {
+    unsafe fn movd(this: *mut Assembler, dst: T, src: U);
+}
+
+pub trait Movsd<T, U>: Sized {
+    unsafe fn movsd(this: *mut Assembler, dst: T, src: U);
+}
+
+pub trait Ucomiss<T>: Sized {
+    unsafe fn ucomiss(this: *mut Assembler, dst: XMMRegister, src: T);
+}
+
+pub trait Movss<T, U>: Sized {
+    unsafe fn movss(this: *mut Assembler, dst: T, src: U);
+}
+
+pub trait Vmovddup<T>: Sized {
+    unsafe fn vmovddup(this: *mut Assembler, dst: XMMRegister, src: T);
+}
+
+pub trait Vmovd<T, U>: Sized {
+    unsafe fn vmovd(this: *mut Assembler, dst: T, src: U);
+}
+
+pub trait Vmovdqu<T, U>: Sized {
+    unsafe fn vmovdqu(this: *mut Assembler, dst: T, src: U);
+}
+
+pub trait Vucomiss<T>: Sized {
+    unsafe fn vucomiss(this: *mut Assembler, dst: XMMRegister, src: T);
+}
+
+pub trait Movups<T, U>: Sized {
+    unsafe fn movups(this: *mut Assembler, dst: T, src: U);
+}
+
+pub trait Movddup<T>: Sized {
+    unsafe fn movddup(this: *mut Assembler, dst: XMMRegister, src: T);
+}
+
+pub trait Pshufhw<T>: Sized {
+    unsafe fn pshufhw(this: *mut Assembler, dst: XMMRegister, src: T, shuffle: u8);
+}
+
+pub trait Pshuflw<T>: Sized {
+    unsafe fn pshuflw(this: *mut Assembler, dst: XMMRegister, src: T, shuffle: u8);
+}
+
+pub trait Cvtps2pd<T>: Sized {
+    unsafe fn cvtps2pd(this: *mut Assembler, dst: XMMRegister, src: T);
+}
+
+pub trait Ucomisd<T>: Sized {
+    unsafe fn ucomisd(this: *mut Assembler, dst: XMMRegister, src: T);
+}
+
+pub trait Vucomisd<T>: Sized {
+    unsafe fn vucomisd(this: *mut Assembler, dst: XMMRegister, src: T);
+}
+
+pub trait Pmovsxbw<T>: Sized {
+    unsafe fn pmovsxbw(this: *mut Assembler, dst: XMMRegister, src: T);
+}
+
+pub trait Pmovsxdq<T>: Sized {
+    unsafe fn pmovsxdq(this: *mut Assembler, dst: XMMRegister, src: T);
+}
+
+pub trait Pmovsxwd<T>: Sized {
+    unsafe fn pmovsxwd(this: *mut Assembler, dst: XMMRegister, src: T);
+}
+
+pub trait Pmovzxbw<T>: Sized {
+    unsafe fn pmovzxbw(this: *mut Assembler, dst: XMMRegister, src: T);
+}
+
+pub trait Pmovzxdq<T>: Sized {
+    unsafe fn pmovzxdq(this: *mut Assembler, dst: XMMRegister, src: T);
+}
+
+pub trait Pmovzxwd<T>: Sized {
+    unsafe fn pmovzxwd(this: *mut Assembler, dst: XMMRegister, src: T);
+}
+
+pub trait Pextrb<T>: Sized {
+    unsafe fn pextrb(this: *mut Assembler, dst: T, src: XMMRegister, imm8: u8);
+}
+
+pub trait Pextrw<T>: Sized {
+    unsafe fn pextrw(this: *mut Assembler, dst: T, src: XMMRegister, imm8: u8);
+}
+
+pub trait Vpmovsxbw<T>: Sized {
+    unsafe fn vpmovsxbw(this: *mut Assembler, dst: XMMRegister, src: T);
+}
+
+pub trait Vpmovsxdq<T>: Sized {
+    unsafe fn vpmovsxdq(this: *mut Assembler, dst: XMMRegister, src: T);
+}
+
+pub trait Vpmovsxwd<T>: Sized {
+    unsafe fn vpmovsxwd(this: *mut Assembler, dst: XMMRegister, src: T);
+}
+
+pub trait Vpmovzxbw<T>: Sized {
+    unsafe fn vpmovzxbw(this: *mut Assembler, dst: XMMRegister, src: T);
+}
+
+pub trait Vpmovzxdq<T>: Sized {
+    unsafe fn vpmovzxdq(this: *mut Assembler, dst: XMMRegister, src: T);
+}
+
+pub trait Vpmovzxwd<T>: Sized {
+    unsafe fn vpmovzxwd(this: *mut Assembler, dst: XMMRegister, src: T);
+}
+
+pub trait Vpextrb<T>: Sized {
+    unsafe fn vpextrb(this: *mut Assembler, dst: T, src: XMMRegister, imm8: u8);
+}
+
+pub trait Vpextrw<T>: Sized {
+    unsafe fn vpextrw(this: *mut Assembler, dst: T, src: XMMRegister, imm8: u8);
+}
+
+pub trait Vmovsd<T, U>: Sized {
+    unsafe fn vmovsd(this: *mut Assembler, dst: T, src: U);
+}
+
+pub trait Vcvtps2pd<T>: Sized {
+    unsafe fn vcvtps2pd(this: *mut Assembler, dst: XMMRegister, src2: T);
+}
+
+pub trait Vmovss<T, U>: Sized {
+    unsafe fn vmovss(this: *mut Assembler, dst: T, src: U);
+}
+
+pub trait Vmovups<T, U>: Sized {
+    unsafe fn vmovups(this: *mut Assembler, dst: T, src: U);
+}
+
+pub trait Vpshuflw<T>: Sized {
+    unsafe fn vpshuflw(this: *mut Assembler, dst: XMMRegister, src: T, imm8: u8);
+}
+
+pub trait Vpshufhw<T>: Sized {
+    unsafe fn vpshufhw(this: *mut Assembler, dst: XMMRegister, src: T, imm8: u8);
+}
+
+pub trait Construct<T, U>: Sized {
+    unsafe fn construct(
+        this: *mut SharedMacroAssemblerBase,
+        p1: T,
+        p2: U,
+        p3: CodeObjectRequired,
+        p4: unique_ptr<AssemblerBuffer, default_delete<AssemblerBuffer>>,
+    );
+}
 
 /// Common base class template shared by ia32 and x64 MacroAssembler. This uses
 /// the Curiously Recurring Template Pattern (CRTP), where Impl is the actual
@@ -4364,34 +4543,34 @@ impl SharedMacroAssembler {
         this: *mut Self,
         p1: T,
         p2: U,
-        p3: StrongAlias<CodeObjectRequiredTag, bool>,
-        p4: UniquePtrAssemblerBuffer,
+        p3: CodeObjectRequired,
+        p4: unique_ptr<AssemblerBuffer, default_delete<AssemblerBuffer>>,
     ) where
         SharedMacroAssemblerBase: Construct<T, U>,
     {
         <SharedMacroAssemblerBase as Construct<T, U>>::construct(this as *mut SharedMacroAssemblerBase, p1, p2, p3, p4);
-        *(this as *mut *const rt::Table) = &raw const SHARED_MACRO_ASSEMBLER_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(SHARED_MACRO_ASSEMBLER_VTABLE);
     }
 
     #[inline]
     pub unsafe fn construct(
         this: *mut Self,
         p1: *mut Isolate,
-        p2: StrongAlias<CodeObjectRequiredTag, bool>,
-        p3: UniquePtrAssemblerBuffer,
+        p2: CodeObjectRequired,
+        p3: unique_ptr<AssemblerBuffer, default_delete<AssemblerBuffer>>,
     ) {
         SharedMacroAssemblerBase::construct(this as *mut SharedMacroAssemblerBase, p1, p2, p3);
-        *(this as *mut *const rt::Table) = &raw const SHARED_MACRO_ASSEMBLER_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(SHARED_MACRO_ASSEMBLER_VTABLE);
     }
 
     #[inline]
     pub unsafe fn construct_zone(
         this: *mut Self,
         p1: *mut Isolate,
-        p2: variant_2<*mut Zone, *mut AccountingAllocator>,
+        p2: variant_2<__traits_2<*mut Zone, *mut AccountingAllocator>, UnionZone>,
         p3: AssemblerOptions,
-        p4: StrongAlias<CodeObjectRequiredTag, bool>,
-        p5: UniquePtrAssemblerBuffer,
+        p4: CodeObjectRequired,
+        p5: unique_ptr<AssemblerBuffer, default_delete<AssemblerBuffer>>,
     ) {
         SharedMacroAssemblerBase::construct_zone_assembler_options(
             this as *mut SharedMacroAssemblerBase,
@@ -4401,7 +4580,7 @@ impl SharedMacroAssembler {
             p4,
             p5,
         );
-        *(this as *mut *const rt::Table) = &raw const SHARED_MACRO_ASSEMBLER_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(SHARED_MACRO_ASSEMBLER_VTABLE);
     }
 
     #[inline]
@@ -5078,6 +5257,9 @@ pub static SHARED_MACRO_ASSEMBLER_VTABLE: rt::Const<(rt::VTable<SharedMacroAssem
         },
     },));
 
+rt::forward!(SharedMacroAssembler as Pinsrd<Operand>: pinsrd(this: *mut Self, dst: XMMRegister, src1: XMMRegister, src2: Operand, imm8: u8, load_pc_offset: *mut u32) = Self::pinsrd_xmm_register_operand);
+rt::forward!(SharedMacroAssembler as Pinsrd<Register>: pinsrd(this: *mut Self, dst: XMMRegister, src1: XMMRegister, src2: Register, imm8: u8, load_pc_offset: *mut u32) = Self::pinsrd_xmm_register_register);
+
 pub trait Pinsrd<Op>: Sized {
     unsafe fn pinsrd(
         this: *mut SharedMacroAssembler,
@@ -5087,34 +5269,6 @@ pub trait Pinsrd<Op>: Sized {
         imm8: u8,
         load_pc_offset: *mut u32,
     );
-}
-
-impl Pinsrd<Operand> for SharedMacroAssembler {
-    #[inline(always)]
-    unsafe fn pinsrd(
-        this: *mut Self,
-        dst: XMMRegister,
-        src1: XMMRegister,
-        src2: Operand,
-        imm8: u8,
-        load_pc_offset: *mut u32,
-    ) {
-        SharedMacroAssembler::pinsrd_xmm_register_operand(this, dst, src1, src2, imm8, load_pc_offset)
-    }
-}
-
-impl Pinsrd<Register> for SharedMacroAssembler {
-    #[inline(always)]
-    unsafe fn pinsrd(
-        this: *mut Self,
-        dst: XMMRegister,
-        src1: XMMRegister,
-        src2: Register,
-        imm8: u8,
-        load_pc_offset: *mut u32,
-    ) {
-        SharedMacroAssembler::pinsrd_xmm_register_register(this, dst, src1, src2, imm8, load_pc_offset)
-    }
 }
 
 impl SharedMacroAssemblerBase {
@@ -5662,7 +5816,7 @@ impl SharedMacroAssemblerBase {
             Assembler::vpmullw(this as *mut Assembler, dst, dst, scratch);
         } else {
             if dst.base.eq(src2.base) && src1.base.ne(src2.base) {
-                swap_ref::<XMMRegister>(&raw mut src1, &raw mut src2);
+                swap_mut::<XMMRegister>(&raw mut src1, &raw mut src2);
             } else if dst.base.ne(src1.base) {
                 Assembler::movaps(this as *mut Assembler, dst, src1);
             }
@@ -5692,7 +5846,7 @@ impl SharedMacroAssemblerBase {
             } else {
                 if dst.base.eq(src2.base) {
                     // We overwrite dst, then use src2, so swap src1 and src2.
-                    swap_ref::<XMMRegister>(&raw mut src1, &raw mut src2);
+                    swap_mut::<XMMRegister>(&raw mut src1, &raw mut src2);
                 }
                 Assembler::vpxor(this as *mut Assembler, scratch, scratch, scratch);
                 Assembler::vpunpckhbw(this as *mut Assembler, dst, src1, scratch);
@@ -5711,7 +5865,7 @@ impl SharedMacroAssemblerBase {
             // When dst == src2, swap src1 and src2, since we overwrite dst.
             // When dst is unique, copy src1 to dst first.
             if dst.base.eq(src2.base) {
-                swap_ref::<XMMRegister>(&raw mut src1, &raw mut src2);
+                swap_mut::<XMMRegister>(&raw mut src1, &raw mut src2);
                 // Now, dst == src1.
             } else if dst.base.ne(src1.base) {
                 // dst != src1 && dst != src2.
@@ -5779,7 +5933,7 @@ impl SharedMacroAssemblerBase {
         Self::psllw_xmm_register::<u8>(this, scratch, scratch, 15);
         if !CpuFeatures::is_supported(CpuFeature::AVX) && dst.base.ne(src1.base) {
             if dst.base.eq(src2.base) {
-                swap_ref::<XMMRegister>(&raw mut src1, &raw mut src2);
+                swap_mut::<XMMRegister>(&raw mut src1, &raw mut src2);
             } else {
                 Assembler::movaps(this as *mut Assembler, dst, src1);
                 src1 = dst;
@@ -5975,7 +6129,7 @@ impl SharedMacroAssemblerBase {
         } else {
             if dst.base.eq(src.base) {
                 Assembler::movaps(this as *mut Assembler, scratch, src);
-                swap_ref::<XMMRegister>(&raw mut src, &raw mut scratch);
+                swap_mut::<XMMRegister>(&raw mut src, &raw mut scratch);
             }
             Assembler::pxor(this as *mut Assembler, dst, dst);
             Assembler::psubq(this as *mut Assembler, dst, src);

@@ -16,9 +16,9 @@
 
 use crate::builtin::__va_list_tag;
 use crate::imports::{fileno, getenv, isatty, stdout, strcmp};
-use crate::lib::memory::{UniquePtrI8Array, allocator};
-use crate::lib::ostream::{basic_ostream, print_str, print_string};
-use crate::lib::string::basic_string;
+use crate::lib::memory::{UniquePtrArray_2, allocator};
+use crate::lib::ostream::{ostream, print_str, print_string};
+use crate::lib::string::string;
 use crate::lib::x86_64_linux_gnu::bits::stdio2::vsnprintf;
 use crate::third_party::google_benchmark_chrome::src::src::log::get_null_log_instance;
 
@@ -38,16 +38,16 @@ pub enum LogColor {
 impl LogColor {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn log_color(number: u32) -> Self {
-        if !matches!(number, 0..=7) {
+    pub const fn from_raw(number: u32) -> Self {
+        if number > Self::COLOR_WHITE as u32 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
     }
 }
 
-pub unsafe fn color_printf_plain(p0: *mut basic_ostream, p1: u32, p2: *const i8, p3: rt::Varargs) {
-    color_printf(p0, LogColor::log_color(p1), p2, p3)
+pub unsafe fn color_printf_plain(p0: *mut ostream, p1: u32, p2: *const i8, p3: rt::Varargs) {
+    color_printf(p0, LogColor::from_raw(p1), p2, p3)
 }
 
 pub unsafe fn get_platform_color_code(color: LogColor) -> *const i8 {
@@ -63,7 +63,7 @@ pub unsafe fn get_platform_color_code(color: LogColor) -> *const i8 {
     }
 }
 
-pub unsafe fn format_string_with_args(ret: *mut basic_string<i8>, msg: *const i8, args: *mut __va_list_tag) {
+pub unsafe fn format_string_with_args(ret: *mut string, msg: *const i8, args: *mut __va_list_tag) {
     // we might need a second shot at this, so pre-emptivly make a copy
     let mut args_cp = rt::room!([__va_list_tag; 1]);
     rt::va_copy(&raw mut args_cp as *mut rt::VaList, args as *mut rt::VaList);
@@ -74,27 +74,24 @@ pub unsafe fn format_string_with_args(ret: *mut basic_string<i8>, msg: *const i8
     get_null_log_instance();
     if ret_ == 0 {
         // handle empty expansion
-        <basic_string<i8>>::construct(ret);
+        *ret = string::new();
         return;
     }
     if (ret_ as usize) < size {
-        <basic_string<i8>>::construct_with_s(ret, local_buff as *const i8, rt::zeroed!(allocator<i8>));
+        *ret = string::with_s(local_buff as *const i8, rt::zeroed!(allocator<i8>));
         return;
     }
     // we did not provide a long enough buffer on our first attempt.
     size = (ret_ as usize).wrapping_add(1); // + 1 for the null byte
-    rt::scoped!(
-        UniquePtrI8Array,
-        buff = UniquePtrI8Array::with_ptr(rt::operator_new(rt::array_size::<i8>(size, 0)) as *mut i8)
-    );
+    rt::scoped!(UniquePtrArray_2<[i8; 0], *mut i8>, buff = UniquePtrArray_2::<[i8; 0], *mut i8>::with_ptr(rt::operator_new_array(rt::array_size::<i8>(size, 0)) as *mut i8));
     let mut args_cp2 = rt::room!([__va_list_tag; 1]);
     rt::va_copy(&raw mut args_cp2 as *mut rt::VaList, args as *mut rt::VaList);
     ret_ = vsnprintf(buff.get(), size, msg, &raw mut args_cp2 as *mut __va_list_tag);
     get_null_log_instance();
-    <basic_string<i8>>::construct_with_s(ret, buff.get(), rt::zeroed!(allocator<i8>));
+    *ret = string::with_s(buff.get(), rt::zeroed!(allocator<i8>));
 }
 
-pub unsafe fn format_string(ret: *mut basic_string<i8>, msg: *const i8, va_: rt::Varargs) {
+pub unsafe fn format_string(ret: *mut string, msg: *const i8, va_: rt::Varargs) {
     let mut args = rt::room!([__va_list_tag; 1]);
     rt::va_start(&raw mut args as *mut rt::VaList, va_);
     format_string_with_args(ret, msg, &raw mut args as *mut __va_list_tag);
@@ -102,28 +99,23 @@ pub unsafe fn format_string(ret: *mut basic_string<i8>, msg: *const i8, va_: rt:
     core::mem::forget(_tmp);
 }
 
-pub unsafe fn color_printf(out: *mut basic_ostream, color: LogColor, fmt: *const i8, va_: rt::Varargs) {
+pub unsafe fn color_printf(out: *mut ostream, color: LogColor, fmt: *const i8, va_: rt::Varargs) {
     let mut args = rt::room!([__va_list_tag; 1]);
     rt::va_start(&raw mut args as *mut rt::VaList, va_);
     color_printf_with_args(out, color, fmt, &raw mut args as *mut __va_list_tag);
 }
 
-pub unsafe fn color_printf_with_args(
-    out: *mut basic_ostream,
-    color: LogColor,
-    fmt: *const i8,
-    args: *mut __va_list_tag,
-) {
+pub unsafe fn color_printf_with_args(out: *mut ostream, color: LogColor, fmt: *const i8, args: *mut __va_list_tag) {
     let color_code = get_platform_color_code(color);
     if !color_code.is_null() {
         {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             format_string(t.p(), c"\x1b[0;3%sm".as_ptr(), rt::va!(color_code));
             print_string(out, t.live());
         }
     }
     {
-        rt::temp!(t, basic_string<i8>);
+        rt::temp!(t, string);
         format_string_with_args(t.p(), fmt, args);
         print_str(print_string(out, t.live()), c"\x1b[m".as_ptr());
     }

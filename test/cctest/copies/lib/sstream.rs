@@ -9,38 +9,29 @@
 //
 // From third_party/libc++/src/include/sstream
 
-use crate::copies::lib::istream::basic_istream;
+use crate::copies::lib::istream::istream;
 use crate::imports::basic_istringstream_vtt;
-use crate::lib::ios::{basic_ios, ios_base};
-use crate::lib::sstream::basic_stringbuf;
-use crate::lib::streambuf::basic_streambuf;
-use crate::lib::string::basic_string;
-use crate::src::copies::lib::sstream::basic_istringstream;
+use crate::lib::ios::{ios, ios_base};
+use crate::lib::sstream::stringbuf;
+use crate::lib::streambuf::streambuf;
+use crate::lib::string::string;
+use crate::src::copies::lib::sstream::istringstream;
 use rt::offset_of;
 
-impl basic_istringstream {
+impl istringstream {
     #[inline]
-    pub unsafe fn construct_move(this: *mut Self, __s: *mut basic_string<i8>, __wch: u32) {
-        basic_ios::construct((this as *mut u8).add(offset_of!(Self, base)) as *mut basic_ios);
-        Self::construct_base_move(this, basic_istringstream_vtt.p() as *const *const rt::Table, __s, __wch);
+    pub unsafe fn construct(this: *mut Self, __s: *mut string, __wch: u32) {
+        ios::construct((this as *mut u8).add(offset_of!(Self, base)) as *mut ios);
+        Self::construct_base(this, basic_istringstream_vtt.p() as *const *const rt::Table, __s, __wch);
     }
 
     #[inline]
-    pub unsafe fn construct_base_move(
-        this: *mut Self,
-        vtt: *const *const rt::Table,
-        __s: *mut basic_string<i8>,
-        __wch: u32,
-    ) {
+    pub unsafe fn construct_base(this: *mut Self, vtt: *const *const rt::Table, __s: *mut string, __wch: u32) {
         (*this).vptr = *vtt;
         *(rt::virtual_base::<Self, u8>(this, -3) as *mut *const rt::Table) = *vtt.add(3);
-        basic_istream::construct_base(
-            this as *mut basic_istream,
-            vtt.add(1),
-            &raw mut (*this).__sb as *mut basic_streambuf,
-        );
+        istream::construct_base(this as *mut istream, vtt.add(1), &raw mut (*this).__sb as *mut streambuf);
         (*this).vptr = *vtt;
         *(rt::virtual_base::<Self, u8>(this, -3) as *mut *const rt::Table) = *vtt.add(3);
-        basic_stringbuf::construct_with_s_move(&raw mut (*this).__sb, __s, __wch | ios_base::IN);
+        stringbuf::construct_with_s(&raw mut (*this).__sb, __s, __wch | ios_base::IN);
     }
 }

@@ -4,13 +4,12 @@
 //
 // From test/common/wasm/wasm-module-runner.cc
 
-use crate::lib::memory::UniquePtrI8ArrayConst;
-use crate::lib::string::CharTraitsI8;
-use crate::lib::string_view::basic_string_view;
+use crate::lib::memory::UniquePtrArray_2;
+use crate::lib::string_view::string_view;
 use crate::src::base::logging::unreachable;
 use crate::src::base::unique_array::{UniqueArray, unique_copy_of};
 use crate::src::base::vector::{ConstVector, vector_of_with_size};
-use crate::src::codegen::signature::Signature;
+use crate::src::codegen::signature::FunctionSig;
 use crate::src::common::globals::AllocationType;
 use crate::src::execution::execution::Execution;
 use crate::src::execution::isolate::Isolate;
@@ -31,8 +30,8 @@ use crate::src::objects::property_descriptor::PropertyDescriptor;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::String;
 use crate::src::objects::tagged::{Tagged, TaggedObject, TaggedSmi};
-use crate::src::objects::union::UnionHeapNumberBigInt;
-use crate::src::wasm::value_type::{ValueKind, ValueType};
+use crate::src::objects::union::JSAny;
+use crate::src::wasm::value_type::ValueKind;
 use crate::src::wasm::wasm_engine::{WasmEngine, get_wasm_engine};
 use crate::src::wasm::wasm_features::{CompileTimeImports, WasmEnabledFeatures};
 use crate::src::wasm::wasm_objects::{WasmExportedFunction, WasmInstanceObject, WasmModuleObject};
@@ -47,25 +46,25 @@ pub unsafe fn compile_for_testing(
     let enabled_features = WasmEnabledFeatures::from_isolate(isolate);
     let module: MaybeDirectHandle<WasmModuleObject> = {
         rt::temp!(t, CompileTimeImports);
-        rt::temp!(t_3, UniqueArray<u8>);
-        rt::temp!(t_2, UniqueArray<u8, *const u8>);
+        rt::temp!(t_2, UniqueArray<u8>);
+        rt::temp!(t_3, UniqueArray<u8, *const u8>);
         WasmEngine::sync_compile(
             get_wasm_engine(),
             isolate,
             enabled_features,
             {
-                CompileTimeImports::construct(t.p());
+                *t.p() = CompileTimeImports::new();
                 t.live()
             },
             thrower,
             {
-                UniqueArray::<u8, *const u8>::construct_2(t_2.p(), {
-                    unique_copy_of::<u8, ConstVector<u8>, ConstVector<u8>>(t_3.p(), bytes);
-                    t_3.live()
+                UniqueArray::<u8, *const u8>::construct_2(t_3.p(), {
+                    unique_copy_of::<u8, ConstVector<u8>, ConstVector<u8>>(t_2.p(), bytes);
+                    t_2.live()
                 });
-                t_2.live()
+                t_3.live()
             },
-            basic_string_view::<i8, CharTraitsI8>::new(),
+            string_view::new(),
             MaybeDirectHandle::<Map>::new(),
         )
     };
@@ -97,34 +96,32 @@ pub unsafe fn compile_and_instantiate_for_testing(
 pub unsafe fn make_default_arguments(
     ret: *mut DirectHandleVector<Object>,
     isolate: *mut Isolate,
-    sig: *const Signature<ValueType>,
+    sig: *const FunctionSig,
 ) {
-    let param_count = Signature::<ValueType>::parameter_count(sig);
-    DirectHandleVector::<Object>::construct(ret, isolate, param_count);
+    let param_count = FunctionSig::parameter_count(sig);
+    *ret = DirectHandleVector::<Object>::new_isolate(isolate, param_count);
     let _arguments = rt::guard(ret);
     for i in 0..param_count {
-        match Signature::<ValueType>::get_param(sig, i).base.kind() {
+        match FunctionSig::get_param(sig, i).base.kind() {
             ValueKind::I32 | ValueKind::F32 | ValueKind::F64 | ValueKind::S128 => {
                 // Argument here for S128 does not matter as we should error out before
                 // hitting this case.
-                *DirectHandleVector::<Object>::index(ret, i) = DirectHandle::<Object>::from_direct_handle_smi(
+                *DirectHandleVector::<Object>::index_mut(ret, i) = DirectHandle::<Object>::from_direct_handle_smi(
                     direct_handle_tagged::<TaggedSmi, Smi>(Smi::from_int(i as i32), isolate),
                 );
             }
             ValueKind::I64 => {
-                *DirectHandleVector::<Object>::index(ret, i) = DirectHandle::<Object>::from_handle_bigint(
+                *DirectHandleVector::<Object>::index_mut(ret, i) = DirectHandle::<Object>::from_handle_bigint(
                     BigInt::from_int64::<Isolate, Factory>(isolate, i as isize, AllocationType::Young),
                 );
             }
             ValueKind::RefNull => {
-                *DirectHandleVector::<Object>::index(ret, i) = DirectHandle::<Object>::from_handle_null(FactoryBase::<
-                    Factory,
-                >::null_value(
-                    Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                ));
+                *DirectHandleVector::<Object>::index_mut(ret, i) = DirectHandle::<Object>::from_handle_null(
+                    FactoryBase::<Factory>::null_value(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
+                );
             }
             ValueKind::Ref => {
-                *DirectHandleVector::<Object>::index(ret, i) = DirectHandle::<Object>::from_handle_undefined(
+                *DirectHandleVector::<Object>::index_mut(ret, i) = DirectHandle::<Object>::from_handle_undefined(
                     FactoryBase::<Factory>::undefined_value(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
                 );
             }
@@ -144,10 +141,10 @@ pub unsafe fn compile_and_run_wasm_module(
     module_end: *const u8,
 ) -> i32 {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    rt::object!(thrower = ErrorThrower::construct(isolate, c"CompileAndRunWasmModule".as_ptr()));
+    rt::scoped!(ErrorThrower, thrower = ErrorThrower::new(isolate, c"CompileAndRunWasmModule".as_ptr()));
     let instance = compile_and_instantiate_for_testing(
         isolate,
-        thrower,
+        &raw mut thrower,
         vector_of_with_size::<*const u8, ConstVector<u8>>(
             module_start,
             rt::ptr_diff(module_end, module_start) as usize,
@@ -161,7 +158,7 @@ pub unsafe fn compile_and_run_wasm_module(
         instance.to_handle_checked(),
         c"main".as_ptr(),
         ConstVector::<DirectHandle<Object>>::new(),
-        std::ptr::null_mut::<UniquePtrI8ArrayConst>(),
+        std::ptr::null_mut::<UniquePtrArray_2<[i8; 0], *const i8>>(),
     )
 }
 
@@ -174,7 +171,7 @@ pub unsafe fn get_exported_function(
 ) -> MaybeDirectHandle<WasmExportedFunction> {
     let exports = DirectHandle::<Name>::from_handle_string(Factory::internalize_utf8_string(
         Isolate::factory(isolate),
-        basic_string_view::<i8, CharTraitsI8> { __data: c"exports".as_ptr(), __size: 7, _of: std::marker::PhantomData },
+        string_view::of(c"exports"),
     ));
     let exports_object =
         DirectHandle::<JSObject>::from_handle(cast::<Handle<Object>, Handle<JSObject>, JSObject, Object>(
@@ -200,14 +197,14 @@ pub unsafe fn get_exported_function(
     if !property_found.from_maybe(&false) {
         return MaybeDirectHandle::new();
     }
-    if !is_js_function(PropertyDescriptor::value(&raw const desc).deref_3().base) {
+    if !is_js_function(PropertyDescriptor::value(&raw const desc).deref_2().base) {
         return MaybeDirectHandle::new();
     }
     MaybeDirectHandle::from_handle::<WasmExportedFunction>(cast::<
-        Handle<UnionHeapNumberBigInt>,
+        Handle<JSAny>,
         Handle<WasmExportedFunction>,
         WasmExportedFunction,
-        UnionHeapNumberBigInt,
+        JSAny,
     >(PropertyDescriptor::value(&raw const desc)))
 }
 
@@ -220,7 +217,7 @@ pub unsafe fn call_wasm_function_for_testing(
     instance: DirectHandle<WasmInstanceObject>,
     name: *const i8,
     args: ConstVector<DirectHandle<Object>>,
-    exception: *mut UniquePtrI8ArrayConst,
+    exception: *mut UniquePtrArray_2<[i8; 0], *const i8>,
 ) -> i32 {
     let maybe_export = get_exported_function(isolate, instance, name);
     let mut exported_function = DirectHandle::<WasmExportedFunction>::new();
@@ -244,7 +241,7 @@ pub unsafe fn call_wasm_function_for_testing(
                 isolate,
                 direct_handle_tagged::<TaggedObject, Object>(Isolate::exception(isolate), isolate),
             );
-            UniquePtrI8ArrayConst::assign(
+            UniquePtrArray_2::<[i8; 0], *const i8>::assign(
                 exception,
                 &mut rt::scoped(String::to_c_string(
                     exception_string.arrow().arrow().arrow(),

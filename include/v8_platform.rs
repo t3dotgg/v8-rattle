@@ -4,35 +4,31 @@
 //
 // From include/v8-platform.h
 
-use crate::experimental::redline::fast::scope::New;
 use crate::imports::abort;
-use crate::lib::memory::{
-    UniquePtrConvertableToTraceFormat, UniquePtrIdleTask, UniquePtrJobHandle, UniquePtrJobTask,
-    UniquePtrScopedBlockingCall, UniquePtrScopedBoostablePriority, UniquePtrSharedMemory, UniquePtrSharedMemoryMapping,
-    UniquePtrTask, UniquePtrVirtualAddressSpace, shared_ptr,
-};
-use crate::lib::optional::optional;
-use crate::lib::string::basic_string;
+use crate::include::v8_maybe::New;
+use crate::lib::memory::{default_delete, shared_ptr, unique_ptr};
+use crate::lib::string::string;
 #[cfg(feature = "v8")]
 use crate::include::v8_isolate::Isolate;
 #[cfg(feature = "v8")]
 use crate::include::v8_source_location::SourceLocation;
+#[cfg(not(feature = "libv8.so"))]
+use crate::lib::memory::Delete;
+#[cfg(not(feature = "libv8.so"))]
+use crate::lib::optional::{PlatformSharedMemoryHandle, optional};
 
 /// Valid priorities supported by the task scheduling infrastructure.
 #[repr(u8)]
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum TaskPriority {
-    /// *
     /// Best effort tasks are not critical for performance of the application. The
     /// platform implementation should preempt such tasks if higher priority tasks
     /// arrive.
     BestEffort,
-    /// *
     /// User visible tasks are long running background tasks that will
     /// improve performance and memory usage of the application upon completion.
     /// Example: background compilation and garbage collection.
     UserVisible,
-    /// *
     /// User blocking tasks are highest priority tasks that block the execution
     /// thread (e.g. major garbage collection). They must be finished as soon as
     /// possible.
@@ -40,21 +36,20 @@ pub enum TaskPriority {
 }
 
 impl TaskPriority {
-    pub const MaxPriority: Self = Self::UserBlocking;
+    pub const MAX_PRIORITY: Self = Self::UserBlocking;
 }
 
 impl TaskPriority {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn task_priority(number: u8) -> Self {
-        if !matches!(number, 0..=2) {
+    pub const fn from_raw(number: u8) -> Self {
+        if number > Self::UserBlocking as u8 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
     }
 }
 
-/// *
 /// A Task represents a unit of work.
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -64,12 +59,21 @@ pub struct Task {
 
 impl Task {
     #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: &raw const TASK_VTABLE.0.0.slots as *const rt::Table } }
+    pub unsafe fn new() -> Self { Self { vptr: rt::table!(TASK_VTABLE) } }
+
+    #[cfg(not(feature = "libv8.so"))]
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const TaskVtable)).delete)(this) }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {}
+
+    #[cfg(not(feature = "libv8.so"))]
+    #[inline(always)]
+    pub unsafe fn run(this: *mut Self) { ((**(this as *const *const TaskVtable)).run)(this) }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TaskVtable {
@@ -78,6 +82,7 @@ pub struct TaskVtable {
     pub run: unsafe fn(*mut Task),
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub static TASK_VTABLE: rt::Const<(rt::VTable<TaskVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
@@ -91,7 +96,9 @@ pub static TASK_VTABLE: rt::Const<(rt::VTable<TaskVtable>,)> = rt::Const::new((r
     },
 },));
 
-/// *
+#[cfg(not(feature = "libv8.so"))]
+rt::forward!(Task as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
+
 /// An IdleTask represents a unit of work to be performed in idle time.
 /// The Run method is invoked with an argument that specifies the deadline in
 /// seconds returned by monotonically_increasing_time().
@@ -104,12 +111,23 @@ pub struct IdleTask {
 
 impl IdleTask {
     #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: &raw const IDLE_TASK_VTABLE.0.0.slots as *const rt::Table } }
+    pub unsafe fn new() -> Self { Self { vptr: rt::table!(IDLE_TASK_VTABLE) } }
+
+    #[cfg(not(feature = "libv8.so"))]
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const IdleTaskVtable)).delete)(this) }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {}
+
+    #[cfg(not(feature = "libv8.so"))]
+    #[inline(always)]
+    pub unsafe fn run(this: *mut Self, deadline_in_seconds: f64) {
+        ((**(this as *const *const IdleTaskVtable)).run)(this, deadline_in_seconds)
+    }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct IdleTaskVtable {
@@ -118,6 +136,7 @@ pub struct IdleTaskVtable {
     pub run: unsafe fn(*mut IdleTask, f64),
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub static IDLE_TASK_VTABLE: rt::Const<(rt::VTable<IdleTaskVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
@@ -131,7 +150,9 @@ pub static IDLE_TASK_VTABLE: rt::Const<(rt::VTable<IdleTaskVtable>,)> = rt::Cons
     },
 },));
 
-/// *
+#[cfg(not(feature = "libv8.so"))]
+rt::forward!(IdleTask as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
+
 /// A TaskRunner allows scheduling of tasks. The TaskRunner may still be used to
 /// post tasks after the isolate gets destructed, but these tasks may not get
 /// executed anymore. All tasks posted to a given TaskRunner will be invoked in
@@ -143,23 +164,27 @@ pub struct TaskRunner {
 }
 
 impl TaskRunner {
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
     /// Schedules a task to be invoked by this TaskRunner. The TaskRunner
     /// implementation takes ownership of |task|.
     ///
     /// Embedders should override post_task_impl instead of this.
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn post_task(this: *mut Self, mut task: UniquePtrTask, location: SourceLocation) {
+    pub unsafe fn post_task(
+        this: *mut Self,
+        mut task: unique_ptr<Task, default_delete<Task>>,
+        location: SourceLocation,
+    ) {
         let _task = rt::guard(&raw mut task);
-        ((**(this as *const *const TaskRunnerVtable)).post_task_impl)(
+        Self::post_task_impl(
             this,
-            rt::same_bytes(UniquePtrTask::new_move(&raw mut task)),
+            unique_ptr::<Task, default_delete<Task>>::new_move(&raw mut task),
             &raw const location,
         );
     }
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
     /// Schedules a task to be invoked by this TaskRunner. The TaskRunner
     /// implementation takes ownership of |task|. The |task| cannot be nested
     /// within other task executions.
@@ -177,16 +202,20 @@ impl TaskRunner {
     /// Embedders should override post_non_nestable_task_impl instead of this.
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn post_non_nestable_task(this: *mut Self, mut task: UniquePtrTask, location: SourceLocation) {
+    pub unsafe fn post_non_nestable_task(
+        this: *mut Self,
+        mut task: unique_ptr<Task, default_delete<Task>>,
+        location: SourceLocation,
+    ) {
         let _task = rt::guard(&raw mut task);
-        ((**(this as *const *const TaskRunnerVtable)).post_non_nestable_task_impl)(
+        Self::dyn_post_non_nestable_task_impl(
             this,
-            rt::same_bytes(UniquePtrTask::new_move(&raw mut task)),
+            unique_ptr::<Task, default_delete<Task>>::new_move(&raw mut task),
             &raw const location,
         );
     }
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
     /// Schedules a task to be invoked by this TaskRunner. The task is scheduled
     /// after the given number of seconds |delay_in_seconds|. The TaskRunner
     /// implementation takes ownership of |task|.
@@ -196,20 +225,20 @@ impl TaskRunner {
     #[inline]
     pub unsafe fn post_delayed_task(
         this: *mut Self,
-        mut task: UniquePtrTask,
+        mut task: unique_ptr<Task, default_delete<Task>>,
         delay_in_seconds: f64,
         location: SourceLocation,
     ) {
         let _task = rt::guard(&raw mut task);
-        ((**(this as *const *const TaskRunnerVtable)).post_delayed_task_impl)(
+        Self::post_delayed_task_impl(
             this,
-            rt::same_bytes(UniquePtrTask::new_move(&raw mut task)),
+            unique_ptr::<Task, default_delete<Task>>::new_move(&raw mut task),
             delay_in_seconds,
             &raw const location,
         );
     }
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
     /// Schedules a task to be invoked by this TaskRunner. The task is scheduled
     /// after the given number of seconds |delay_in_seconds|. The TaskRunner
     /// implementation takes ownership of |task|. The |task| cannot be nested
@@ -230,20 +259,20 @@ impl TaskRunner {
     #[inline]
     pub unsafe fn post_non_nestable_delayed_task(
         this: *mut Self,
-        mut task: UniquePtrTask,
+        mut task: unique_ptr<Task, default_delete<Task>>,
         delay_in_seconds: f64,
         location: SourceLocation,
     ) {
         let _task = rt::guard(&raw mut task);
-        ((**(this as *const *const TaskRunnerVtable)).post_non_nestable_delayed_task_impl)(
+        Self::dyn_post_non_nestable_delayed_task_impl(
             this,
-            rt::same_bytes(UniquePtrTask::new_move(&raw mut task)),
+            unique_ptr::<Task, default_delete<Task>>::new_move(&raw mut task),
             delay_in_seconds,
             &raw const location,
         );
     }
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
     /// Schedules an idle task to be invoked by this TaskRunner. The task is
     /// scheduled when the embedder is idle. Requires that
     /// |TaskRunner::idle_tasks_enabled()| is true. Idle tasks may be reordered
@@ -254,37 +283,84 @@ impl TaskRunner {
     /// Embedders should override post_idle_task_impl instead of this.
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn post_idle_task(this: *mut Self, mut task: UniquePtrIdleTask, location: SourceLocation) {
+    pub unsafe fn post_idle_task(
+        this: *mut Self,
+        mut task: unique_ptr<IdleTask, default_delete<IdleTask>>,
+        location: SourceLocation,
+    ) {
         let _task = rt::guard(&raw mut task);
-        ((**(this as *const *const TaskRunnerVtable)).post_idle_task_impl)(
+        Self::dyn_post_idle_task_impl(
             this,
-            rt::same_bytes(UniquePtrIdleTask::new_move(&raw mut task)),
+            unique_ptr::<IdleTask, default_delete<IdleTask>>::new_move(&raw mut task),
             &raw const location,
         );
     }
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
+    /// Returns true if idle tasks are enabled for this TaskRunner.
+    #[cfg(feature = "v8")]
+    #[inline(always)]
+    pub unsafe fn idle_tasks_enabled(this: *mut Self) -> bool {
+        ((**(this as *const *const TaskRunnerVtable)).idle_tasks_enabled)(this)
+    }
+
+    #[cfg(not(feature = "libv8.so"))]
+    #[cfg(feature = "v8")]
+    #[inline(always)]
+    pub unsafe fn dyn_non_nestable_tasks_enabled(this: *const Self) -> bool {
+        ((**(this as *const *const TaskRunnerVtable)).non_nestable_tasks_enabled)(this)
+    }
+
     /// Returns true if non-nestable tasks are enabled for this TaskRunner.
     #[inline]
     pub unsafe fn non_nestable_tasks_enabled(this: *const Self) -> bool { false }
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
+    #[cfg(feature = "v8")]
+    #[inline(always)]
+    pub unsafe fn dyn_non_nestable_delayed_tasks_enabled(this: *const Self) -> bool {
+        ((**(this as *const *const TaskRunnerVtable)).non_nestable_delayed_tasks_enabled)(this)
+    }
+
     /// Returns true if non-nestable delayed tasks are enabled for this TaskRunner.
     #[inline]
     pub unsafe fn non_nestable_delayed_tasks_enabled(this: *const Self) -> bool { false }
 
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: &raw const TASK_RUNNER_VTABLE.0.0.slots as *const rt::Table } }
+    pub unsafe fn new() -> Self { Self { vptr: rt::table!(TASK_RUNNER_VTABLE) } }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {}
+
+    #[cfg(not(feature = "libv8.so"))]
+    /// Implementation of above methods with an additional `location` argument.
+    #[cfg(feature = "v8")]
+    #[inline(always)]
+    pub unsafe fn post_task_impl(
+        this: *mut Self,
+        task: unique_ptr<Task, default_delete<Task>>,
+        location: *const SourceLocation,
+    ) {
+        ((**(this as *const *const TaskRunnerVtable)).post_task_impl)(this, rt::same_bytes(task), location)
+    }
+
+    #[cfg(not(feature = "libv8.so"))]
+    #[cfg(feature = "v8")]
+    #[inline(always)]
+    pub unsafe fn dyn_post_non_nestable_task_impl(
+        this: *mut Self,
+        task: unique_ptr<Task, default_delete<Task>>,
+        location: *const SourceLocation,
+    ) {
+        ((**(this as *const *const TaskRunnerVtable)).post_non_nestable_task_impl)(this, rt::same_bytes(task), location)
+    }
 
     #[cfg(feature = "v8")]
     #[inline]
     pub unsafe fn post_non_nestable_task_impl(
         this: *mut Self,
-        mut task: UniquePtrTask,
+        mut task: unique_ptr<Task, default_delete<Task>>,
         location: *const SourceLocation,
     ) {
         let _task = rt::guard(&raw mut task);
@@ -292,11 +368,45 @@ impl TaskRunner {
         abort()
     }
 
+    #[cfg(not(feature = "libv8.so"))]
+    #[cfg(feature = "v8")]
+    #[inline(always)]
+    pub unsafe fn post_delayed_task_impl(
+        this: *mut Self,
+        task: unique_ptr<Task, default_delete<Task>>,
+        delay_in_seconds: f64,
+        location: *const SourceLocation,
+    ) {
+        ((**(this as *const *const TaskRunnerVtable)).post_delayed_task_impl)(
+            this,
+            rt::same_bytes(task),
+            delay_in_seconds,
+            location,
+        )
+    }
+
+    #[cfg(not(feature = "libv8.so"))]
+    #[cfg(feature = "v8")]
+    #[inline(always)]
+    pub unsafe fn dyn_post_non_nestable_delayed_task_impl(
+        this: *mut Self,
+        task: unique_ptr<Task, default_delete<Task>>,
+        delay_in_seconds: f64,
+        location: *const SourceLocation,
+    ) {
+        ((**(this as *const *const TaskRunnerVtable)).post_non_nestable_delayed_task_impl)(
+            this,
+            rt::same_bytes(task),
+            delay_in_seconds,
+            location,
+        )
+    }
+
     #[cfg(feature = "v8")]
     #[inline]
     pub unsafe fn post_non_nestable_delayed_task_impl(
         this: *mut Self,
-        mut task: UniquePtrTask,
+        mut task: unique_ptr<Task, default_delete<Task>>,
         delay_in_seconds: f64,
         location: *const SourceLocation,
     ) {
@@ -305,15 +415,31 @@ impl TaskRunner {
         abort()
     }
 
+    #[cfg(not(feature = "libv8.so"))]
+    #[cfg(feature = "v8")]
+    #[inline(always)]
+    pub unsafe fn dyn_post_idle_task_impl(
+        this: *mut Self,
+        task: unique_ptr<IdleTask, default_delete<IdleTask>>,
+        location: *const SourceLocation,
+    ) {
+        ((**(this as *const *const TaskRunnerVtable)).post_idle_task_impl)(this, rt::same_bytes(task), location)
+    }
+
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn post_idle_task_impl(this: *mut Self, mut task: UniquePtrIdleTask, location: *const SourceLocation) {
+    pub unsafe fn post_idle_task_impl(
+        this: *mut Self,
+        mut task: unique_ptr<IdleTask, default_delete<IdleTask>>,
+        location: *const SourceLocation,
+    ) {
         let _task = rt::guard(&raw mut task);
         // This must be overridden if `idle_tasks_enabled()`.
         abort()
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -330,6 +456,7 @@ pub struct TaskRunnerVtable {
     pub post_idle_task_impl: unsafe fn(*mut TaskRunner, usize, *const SourceLocation),
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub static TASK_RUNNER_VTABLE: rt::Const<(rt::VTable<TaskRunnerVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
@@ -355,7 +482,6 @@ pub static TASK_RUNNER_VTABLE: rt::Const<(rt::VTable<TaskRunnerVtable>,)> = rt::
     },
 },));
 
-/// *
 /// Delegate that's passed to Job's worker task, providing an entry point to
 /// communicate with the scheduler.
 #[repr(C)]
@@ -366,9 +492,46 @@ pub struct JobDelegate {
 
 impl JobDelegate {
     #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: &raw const JOB_DELEGATE_VTABLE.0.0.slots as *const rt::Table } }
+    pub unsafe fn new() -> Self { Self { vptr: rt::table!(JOB_DELEGATE_VTABLE) } }
+
+    #[cfg(not(feature = "libv8.so"))]
+    /// Returns true if this thread *must* return from the worker task on the
+    /// current thread ASAP. Workers should periodically invoke should_yield (or
+    /// YieldIfNeeded()) as often as is reasonable.
+    /// After this method returned true, should_yield must not be called again.
+    #[inline(always)]
+    pub unsafe fn should_yield(this: *mut Self) -> bool {
+        ((**(this as *const *const JobDelegateVtable)).should_yield)(this)
+    }
+
+    #[cfg(not(feature = "libv8.so"))]
+    /// Notifies the scheduler that max concurrency was increased, and the number
+    /// of worker should be adjusted accordingly. See Platform::post_job() for more
+    /// details.
+    #[inline(always)]
+    pub unsafe fn notify_concurrency_increase(this: *mut Self) {
+        ((**(this as *const *const JobDelegateVtable)).notify_concurrency_increase)(this)
+    }
+
+    #[cfg(not(feature = "libv8.so"))]
+    /// Returns a task_id unique among threads currently running this job, such
+    /// that get_task_id() < worker count. To achieve this, the same task_id may be
+    /// reused by a different thread after a worker_task returns.
+    #[inline(always)]
+    pub unsafe fn get_task_id(this: *mut Self) -> u8 {
+        ((**(this as *const *const JobDelegateVtable)).get_task_id)(this)
+    }
+
+    #[cfg(not(feature = "libv8.so"))]
+    /// Returns true if the current task is called from the thread currently
+    /// running JobHandle::join().
+    #[inline(always)]
+    pub unsafe fn is_joining_thread(this: *const Self) -> bool {
+        ((**(this as *const *const JobDelegateVtable)).is_joining_thread)(this)
+    }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JobDelegateVtable {
@@ -378,6 +541,7 @@ pub struct JobDelegateVtable {
     pub is_joining_thread: unsafe fn(*const JobDelegate) -> bool,
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub static JOB_DELEGATE_VTABLE: rt::Const<(rt::VTable<JobDelegateVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
@@ -389,7 +553,6 @@ pub static JOB_DELEGATE_VTABLE: rt::Const<(rt::VTable<JobDelegateVtable>,)> = rt
     },
 },));
 
-/// *
 /// Handle returned when posting a Job. Provides methods to control execution of
 /// the posted Job.
 #[repr(C)]
@@ -400,22 +563,82 @@ pub struct JobHandle {
 
 impl JobHandle {
     #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: &raw const JOB_HANDLE_VTABLE.0.0.slots as *const rt::Table } }
+    pub unsafe fn new() -> Self { Self { vptr: rt::table!(JOB_HANDLE_VTABLE) } }
+
+    #[cfg(not(feature = "libv8.so"))]
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const JobHandleVtable)).delete)(this) }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {}
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
+    /// Notifies the scheduler that max concurrency was increased, and the number
+    /// of worker should be adjusted accordingly. See Platform::post_job() for more
+    /// details.
+    #[inline(always)]
+    pub unsafe fn notify_concurrency_increase(this: *mut Self) {
+        ((**(this as *const *const JobHandleVtable)).notify_concurrency_increase)(this)
+    }
+
+    #[cfg(not(feature = "libv8.so"))]
+    /// Contributes to the job on this thread. Doesn't return until all tasks have
+    /// completed and max concurrency becomes 0. When join() is called and max
+    /// concurrency reaches 0, it should not increase again. This also promotes
+    /// this Job's priority to be at least as high as the calling thread's
+    /// priority.
+    #[inline(always)]
+    pub unsafe fn join(this: *mut Self) { ((**(this as *const *const JobHandleVtable)).join)(this) }
+
+    #[cfg(not(feature = "libv8.so"))]
+    /// Forces all existing workers to yield ASAP. Waits until they have all
+    /// returned from the Job's callback before returning.
+    #[inline(always)]
+    pub unsafe fn cancel(this: *mut Self) { ((**(this as *const *const JobHandleVtable)).cancel)(this) }
+
+    #[cfg(not(feature = "libv8.so"))]
+    /// Forces all existing workers to yield ASAP but doesn’t wait for them.
+    /// Warning, this is dangerous if the Job's callback is bound to or has access
+    /// to state which may be deleted after this call.
+    #[inline(always)]
+    pub unsafe fn cancel_and_detach(this: *mut Self) {
+        ((**(this as *const *const JobHandleVtable)).cancel_and_detach)(this)
+    }
+
+    #[cfg(not(feature = "libv8.so"))]
+    /// Returns true if there's any work pending or any worker running.
+    #[inline(always)]
+    pub unsafe fn is_active(this: *mut Self) -> bool { ((**(this as *const *const JobHandleVtable)).is_active)(this) }
+
+    #[cfg(not(feature = "libv8.so"))]
+    /// Returns true if associated with a Job and other methods may be called.
+    /// Returns false after join() or cancel() was called. This may return true
+    /// even if no workers are running and IsCompleted() returns true
+    #[inline(always)]
+    pub unsafe fn is_valid(this: *mut Self) -> bool { ((**(this as *const *const JobHandleVtable)).is_valid)(this) }
+
+    #[cfg(not(feature = "libv8.so"))]
+    #[inline(always)]
+    pub unsafe fn dyn_update_priority_enabled(this: *const Self) -> bool {
+        ((**(this as *const *const JobHandleVtable)).update_priority_enabled)(this)
+    }
+
     /// Returns true if job priority can be changed.
     #[inline]
     pub unsafe fn update_priority_enabled(this: *const Self) -> bool { false }
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
+    #[inline(always)]
+    pub unsafe fn dyn_update_priority(this: *mut Self, new_priority: TaskPriority) {
+        ((**(this as *const *const JobHandleVtable)).update_priority)(this, new_priority as u8)
+    }
+
     /// Update this Job's priority.
     #[inline]
     pub unsafe fn update_priority(this: *mut Self, new_priority: TaskPriority) {}
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JobHandleVtable {
@@ -431,6 +654,7 @@ pub struct JobHandleVtable {
     pub update_priority: unsafe fn(*mut JobHandle, u8),
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub static JOB_HANDLE_VTABLE: rt::Const<(rt::VTable<JobHandleVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
@@ -447,11 +671,13 @@ pub static JOB_HANDLE_VTABLE: rt::Const<(rt::VTable<JobHandleVtable>,)> = rt::Co
         is_active: |p0| rt::pure_virtual(),
         is_valid: |p0| rt::pure_virtual(),
         update_priority_enabled: JobHandle::update_priority_enabled,
-        update_priority: |p0, p1| unsafe { JobHandle::update_priority(p0, TaskPriority::task_priority(p1)) },
+        update_priority: |p0, p1| unsafe { JobHandle::update_priority(p0, TaskPriority::from_raw(p1)) },
     },
 },));
 
-/// *
+#[cfg(not(feature = "libv8.so"))]
+rt::forward!(JobHandle as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
+
 /// A JobTask represents work to run in parallel from Platform::post_job().
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -461,12 +687,38 @@ pub struct JobTask {
 
 impl JobTask {
     #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: &raw const JOB_TASK_VTABLE.0.0.slots as *const rt::Table } }
+    pub unsafe fn new() -> Self { Self { vptr: rt::table!(JOB_TASK_VTABLE) } }
+
+    #[cfg(not(feature = "libv8.so"))]
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const JobTaskVtable)).delete)(this) }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {}
+
+    #[cfg(not(feature = "libv8.so"))]
+    #[inline(always)]
+    pub unsafe fn run(this: *mut Self, delegate: *mut JobDelegate) {
+        ((**(this as *const *const JobTaskVtable)).run)(this, delegate)
+    }
+
+    #[cfg(not(feature = "libv8.so"))]
+    /// Controls the maximum number of threads calling Run() concurrently, given
+    /// the number of threads currently assigned to this job and executing Run().
+    /// Run() is only invoked if the number of threads previously running Run() was
+    /// less than the value returned. In general, this should return the latest
+    /// number of incomplete work items (smallest unit of work) left to process,
+    /// including items that are currently in progress. |worker_count| is the
+    /// number of threads currently assigned to this job which some callers may
+    /// need to determine their return value. Since get_max_concurrency() is a leaf
+    /// function, it must not call back any JobHandle methods.
+    #[inline(always)]
+    pub unsafe fn get_max_concurrency(this: *const Self, worker_count: usize) -> usize {
+        ((**(this as *const *const JobTaskVtable)).get_max_concurrency)(this, worker_count)
+    }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JobTaskVtable {
@@ -476,6 +728,7 @@ pub struct JobTaskVtable {
     pub get_max_concurrency: unsafe fn(*const JobTask, usize) -> usize,
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub static JOB_TASK_VTABLE: rt::Const<(rt::VTable<JobTaskVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
@@ -490,6 +743,9 @@ pub static JOB_TASK_VTABLE: rt::Const<(rt::VTable<JobTaskVtable>,)> = rt::Const:
     },
 },));
 
+#[cfg(not(feature = "libv8.so"))]
+rt::forward!(JobTask as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
+
 /// Allows a thread to temporarily boost another thread's priority to match its
 /// own priority. The priority is reset when the object is destroyed, which must
 /// happens on the boosted thread.
@@ -499,6 +755,28 @@ pub struct ScopedBoostablePriority {
     pub vptr: *const rt::Table,
 }
 
+#[cfg(not(feature = "libv8.so"))]
+impl ScopedBoostablePriority {
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const ScopedBoostablePriorityVtable)).delete)(this) }
+
+    /// Boosts the priority of the thread where this ScopedBoostablePriority was
+    /// created. Can be called from any thread, but requires proper external
+    /// synchronization with the constructor, destructor and any other call to
+    /// BoostPriority/Reset(). If called multiple times, only the first call takes
+    /// effect.
+    #[inline(always)]
+    pub unsafe fn boost_priority(this: *mut Self) -> bool {
+        ((**(this as *const *const ScopedBoostablePriorityVtable)).boost_priority)(this)
+    }
+
+    /// Resets the priority of the thread where this ScopedBoostablePriority was
+    /// created to its original priority.
+    #[inline(always)]
+    pub unsafe fn reset(this: *mut Self) { ((**(this as *const *const ScopedBoostablePriorityVtable)).reset)(this) }
+}
+
+#[cfg(not(feature = "libv8.so"))]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ScopedBoostablePriorityVtable {
@@ -508,14 +786,15 @@ pub struct ScopedBoostablePriorityVtable {
     pub reset: unsafe fn(*mut ScopedBoostablePriority),
 }
 
-// *
+#[cfg(not(feature = "libv8.so"))]
+rt::forward!(ScopedBoostablePriority as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
+
 // A "blocking call" refers to any call that causes the calling thread to wait
 // off-CPU. It includes but is not limited to calls that wait on synchronous
 // file I/O operations: read or write a file from disk, interact with a pipe or
 // a socket, rename or delete a file, enumerate files in a directory, etc.
 // Acquiring a low contention lock is not considered a blocking call.
 
-/// *
 /// BlockingType indicates the likelihood that a blocking call will actually
 /// block.
 #[repr(i32)]
@@ -531,15 +810,14 @@ pub enum BlockingType {
 impl BlockingType {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn blocking_type(number: i32) -> Self {
-        if !matches!(number, 0..=1) {
+    pub const fn from_raw(number: i32) -> Self {
+        if number < Self::MayBlock as i32 || number > Self::WillBlock as i32 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
     }
 }
 
-/// *
 /// This class is instantiated with create_blocking_scope() in every scope where a
 /// blocking call is made and serves as a precise annotation of the scope that
 /// may/will block. May be implemented by an embedder to adjust the thread count.
@@ -551,6 +829,13 @@ pub struct ScopedBlockingCall {
     pub vptr: *const rt::Table,
 }
 
+#[cfg(not(feature = "libv8.so"))]
+impl ScopedBlockingCall {
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const ScopedBlockingCallVtable)).delete)(this) }
+}
+
+#[cfg(not(feature = "libv8.so"))]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ScopedBlockingCallVtable {
@@ -558,7 +843,9 @@ pub struct ScopedBlockingCallVtable {
     pub delete: unsafe fn(*mut ScopedBlockingCall),
 }
 
-/// *
+#[cfg(not(feature = "libv8.so"))]
+rt::forward!(ScopedBlockingCall as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
+
 /// The interface represents complex arguments to trace events.
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -568,22 +855,36 @@ pub struct ConvertableToTraceFormat {
 
 impl ConvertableToTraceFormat {
     #[inline]
-    pub unsafe fn new() -> Self {
-        Self { vptr: &raw const CONVERTABLE_TO_TRACE_FORMAT_VTABLE.0.0.slots as *const rt::Table }
-    }
+    pub unsafe fn new() -> Self { Self { vptr: rt::table!(CONVERTABLE_TO_TRACE_FORMAT_VTABLE) } }
+
+    #[cfg(not(feature = "libv8.so"))]
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const ConvertableToTraceFormatVtable)).delete)(this) }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {}
+
+    #[cfg(not(feature = "libv8.so"))]
+    /// Append the class info to the provided |out| string. The appended
+    /// data must be a valid JSON object. Strings must be properly quoted, and
+    /// escaped. There is no processing applied to the content after it is
+    /// appended.
+    #[inline(always)]
+    pub unsafe fn append_as_trace_format(this: *const Self, out: *mut string) {
+        ((**(this as *const *const ConvertableToTraceFormatVtable)).append_as_trace_format)(this, out)
+    }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ConvertableToTraceFormatVtable {
     pub destroy: unsafe fn(*mut ConvertableToTraceFormat),
     pub delete: unsafe fn(*mut ConvertableToTraceFormat),
-    pub append_as_trace_format: unsafe fn(*const ConvertableToTraceFormat, *mut basic_string<i8>),
+    pub append_as_trace_format: unsafe fn(*const ConvertableToTraceFormat, *mut string),
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub static CONVERTABLE_TO_TRACE_FORMAT_VTABLE: rt::Const<(rt::VTable<ConvertableToTraceFormatVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
@@ -598,7 +899,9 @@ pub static CONVERTABLE_TO_TRACE_FORMAT_VTABLE: rt::Const<(rt::VTable<Convertable
         },
     },));
 
-/// *
+#[cfg(not(feature = "libv8.so"))]
+rt::forward!(ConvertableToTraceFormat as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
+
 /// V8 Tracing controller.
 ///
 /// Can be implemented by an embedder to record trace events from V8.
@@ -611,14 +914,13 @@ pub struct TracingController {
 }
 
 impl TracingController {
+    #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: &raw const TRACING_CONTROLLER_VTABLE.0.0.slots as *const rt::Table } }
+    pub unsafe fn new() -> Self { Self { vptr: rt::table!(TRACING_CONTROLLER_VTABLE) } }
 }
 
-impl New for TracingController {
-    #[inline(always)]
-    unsafe fn new() -> Self { TracingController::new() }
-}
+#[cfg(feature = "v8")]
+rt::forward!(TracingController as New: new() -> Self = Self::new);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -629,8 +931,21 @@ pub struct TraceStateObserver {
 impl TraceStateObserver {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {}
+
+    #[cfg(not(feature = "libv8.so"))]
+    #[inline(always)]
+    pub unsafe fn on_trace_enabled(this: *mut Self) {
+        ((**(this as *const *const TraceStateObserverVtable)).on_trace_enabled)(this)
+    }
+
+    #[cfg(not(feature = "libv8.so"))]
+    #[inline(always)]
+    pub unsafe fn on_trace_disabled(this: *mut Self) {
+        ((**(this as *const *const TraceStateObserverVtable)).on_trace_disabled)(this)
+    }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TraceStateObserverVtable {
@@ -641,14 +956,25 @@ pub struct TraceStateObserverVtable {
 }
 
 impl TracingController {
+    #[cfg(not(feature = "libv8.so"))]
+    #[cfg(feature = "v8")]
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const TracingControllerVtable)).delete)(this) }
+
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {}
+
+    #[cfg(not(feature = "libv8.so"))]
+    #[cfg(feature = "v8")]
+    #[inline(always)]
+    pub unsafe fn dyn_get_category_group_enabled(this: *mut Self, name: *const i8) -> *const u8 {
+        ((**(this as *const *const TracingControllerVtable)).get_category_group_enabled)(this, name)
+    }
 
     // In Perfetto mode, trace events are written using Perfetto's Track Event
     // API directly without going through the embedder. However, it is still
     // possible to observe tracing being enabled and disabled.
 
-    /// *
     /// Called by TRACE_EVENT* macros, don't call this directly.
     /// The name parameter is a category group for example:
     /// TRACE_EVENT0("v8,parse", "V8.Parse")
@@ -663,13 +989,48 @@ impl TracingController {
 pub static GET_CATEGORY_GROUP_ENABLED_NO: rt::Global<u8> = rt::Global::new(0);
 
 impl TracingController {
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
+    #[cfg(feature = "v8")]
+    #[inline(always)]
+    pub unsafe fn dyn_add_trace_event(
+        this: *mut Self,
+        phase: i8,
+        category_enabled_flag: *const u8,
+        name: *const i8,
+        scope: *const i8,
+        id: usize,
+        bind_id: usize,
+        num_args: i32,
+        arg_names: *mut *const i8,
+        arg_types: *const u8,
+        arg_values: *const usize,
+        arg_convertables: *mut unique_ptr<ConvertableToTraceFormat, default_delete<ConvertableToTraceFormat>>,
+        flags: u32,
+    ) -> usize {
+        ((**(this as *const *const TracingControllerVtable)).add_trace_event)(
+            this,
+            phase,
+            category_enabled_flag,
+            name,
+            scope,
+            id,
+            bind_id,
+            num_args,
+            arg_names,
+            arg_types,
+            arg_values,
+            arg_convertables,
+            flags,
+        )
+    }
+
     /// Adds a trace event to the platform tracing system. These function calls are
     /// usually the result of a TRACE_* macro from trace-event-no-perfetto.h when
     /// tracing and the category of the particular trace are enabled. It is not
     /// advisable to call these functions on their own; they are really only meant
     /// to be used by the trace macros. The returned handle can be used by
     /// update_trace_event_duration to update the duration of COMPLETE events.
+    #[cfg(feature = "v8")]
     #[inline]
     pub unsafe fn add_trace_event(
         this: *mut Self,
@@ -683,12 +1044,50 @@ impl TracingController {
         arg_names: *mut *const i8,
         arg_types: *const u8,
         arg_values: *const usize,
-        arg_convertables: *mut UniquePtrConvertableToTraceFormat,
+        arg_convertables: *mut unique_ptr<ConvertableToTraceFormat, default_delete<ConvertableToTraceFormat>>,
         flags: u32,
     ) -> usize {
         0
     }
 
+    #[cfg(not(feature = "libv8.so"))]
+    #[cfg(feature = "v8")]
+    #[inline(always)]
+    pub unsafe fn dyn_add_trace_event_with_timestamp(
+        this: *mut Self,
+        phase: i8,
+        category_enabled_flag: *const u8,
+        name: *const i8,
+        scope: *const i8,
+        id: usize,
+        bind_id: usize,
+        num_args: i32,
+        arg_names: *mut *const i8,
+        arg_types: *const u8,
+        arg_values: *const usize,
+        arg_convertables: *mut unique_ptr<ConvertableToTraceFormat, default_delete<ConvertableToTraceFormat>>,
+        flags: u32,
+        timestamp: isize,
+    ) -> usize {
+        ((**(this as *const *const TracingControllerVtable)).add_trace_event_with_timestamp)(
+            this,
+            phase,
+            category_enabled_flag,
+            name,
+            scope,
+            id,
+            bind_id,
+            num_args,
+            arg_names,
+            arg_types,
+            arg_values,
+            arg_convertables,
+            flags,
+            timestamp,
+        )
+    }
+
+    #[cfg(feature = "v8")]
     #[inline]
     pub unsafe fn add_trace_event_with_timestamp(
         this: *mut Self,
@@ -702,14 +1101,30 @@ impl TracingController {
         arg_names: *mut *const i8,
         arg_types: *const u8,
         arg_values: *const usize,
-        arg_convertables: *mut UniquePtrConvertableToTraceFormat,
+        arg_convertables: *mut unique_ptr<ConvertableToTraceFormat, default_delete<ConvertableToTraceFormat>>,
         flags: u32,
         timestamp: isize,
     ) -> usize {
         0
     }
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
+    #[cfg(feature = "v8")]
+    #[inline(always)]
+    pub unsafe fn dyn_update_trace_event_duration(
+        this: *mut Self,
+        category_enabled_flag: *const u8,
+        name: *const i8,
+        handle: usize,
+    ) {
+        ((**(this as *const *const TracingControllerVtable)).update_trace_event_duration)(
+            this,
+            category_enabled_flag,
+            name,
+            handle,
+        )
+    }
+
     /// Sets the duration field of a COMPLETE trace event. It must be called with
     /// the handle returned from add_trace_event().
     #[inline]
@@ -724,9 +1139,10 @@ impl TracingController {
 
 impl TraceStateObserver {
     #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: &raw const TRACE_STATE_OBSERVER_VTABLE.0.0.slots as *const rt::Table } }
+    pub unsafe fn new() -> Self { Self { vptr: rt::table!(TRACE_STATE_OBSERVER_VTABLE) } }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub static TRACE_STATE_OBSERVER_VTABLE: rt::Const<(rt::VTable<TraceStateObserverVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
@@ -743,19 +1159,33 @@ pub static TRACE_STATE_OBSERVER_VTABLE: rt::Const<(rt::VTable<TraceStateObserver
     },));
 
 impl TracingController {
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
+    #[cfg(feature = "v8")]
+    #[inline(always)]
+    pub unsafe fn dyn_add_trace_state_observer(this: *mut Self, p1: *mut TraceStateObserver) {
+        ((**(this as *const *const TracingControllerVtable)).add_trace_state_observer)(this, p1)
+    }
+
     /// Adds tracing state change observer.
     /// Does nothing in Perfetto SDK build (v8_use_perfetto = true).
     #[inline]
     pub unsafe fn add_trace_state_observer(this: *mut Self, p1: *mut TraceStateObserver) {}
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
+    #[cfg(feature = "v8")]
+    #[inline(always)]
+    pub unsafe fn dyn_remove_trace_state_observer(this: *mut Self, p1: *mut TraceStateObserver) {
+        ((**(this as *const *const TracingControllerVtable)).remove_trace_state_observer)(this, p1)
+    }
+
     /// Removes tracing state change observer.
     /// Does nothing in Perfetto SDK build (v8_use_perfetto = true).
     #[inline]
     pub unsafe fn remove_trace_state_observer(this: *mut Self, p1: *mut TraceStateObserver) {}
 }
 
+#[cfg(not(feature = "libv8.so"))]
+#[cfg(feature = "v8")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TracingControllerVtable {
@@ -774,7 +1204,7 @@ pub struct TracingControllerVtable {
         *mut *const i8,
         *const u8,
         *const usize,
-        *mut UniquePtrConvertableToTraceFormat,
+        *mut unique_ptr<ConvertableToTraceFormat, default_delete<ConvertableToTraceFormat>>,
         u32,
     ) -> usize,
     pub add_trace_event_with_timestamp: unsafe fn(
@@ -789,7 +1219,7 @@ pub struct TracingControllerVtable {
         *mut *const i8,
         *const u8,
         *const usize,
-        *mut UniquePtrConvertableToTraceFormat,
+        *mut unique_ptr<ConvertableToTraceFormat, default_delete<ConvertableToTraceFormat>>,
         u32,
         isize,
     ) -> usize,
@@ -798,6 +1228,8 @@ pub struct TracingControllerVtable {
     pub remove_trace_state_observer: unsafe fn(*mut TracingController, *mut TraceStateObserver),
 }
 
+#[cfg(not(feature = "libv8.so"))]
+#[cfg(feature = "v8")]
 pub static TRACING_CONTROLLER_VTABLE: rt::Const<(rt::VTable<TracingControllerVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
@@ -817,6 +1249,10 @@ pub static TRACING_CONTROLLER_VTABLE: rt::Const<(rt::VTable<TracingControllerVta
         },
     },));
 
+#[cfg(not(feature = "libv8.so"))]
+#[cfg(feature = "v8")]
+rt::forward!(TracingController as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
+
 /// Opaque type representing a handle to a shared memory region.
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -835,7 +1271,6 @@ impl SharedMemoryHandle {
     pub unsafe fn new(handle: i32) -> Self { Self { handle } }
 }
 
-/// *
 /// A V8 memory page allocator.
 ///
 /// Can be implemented by an embedder to manage large host OS allocations.
@@ -847,10 +1282,9 @@ pub struct PageAllocator {
 
 impl PageAllocator {
     #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: &raw const PAGE_ALLOCATOR_VTABLE.0.0.slots as *const rt::Table } }
+    pub unsafe fn new() -> Self { Self { vptr: rt::table!(PAGE_ALLOCATOR_VTABLE) } }
 }
 
-/// *
 /// Memory permissions.
 #[repr(u32)]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -870,7 +1304,6 @@ pub enum PageAllocatorPermission {
     NoAccessWillJitLater,
 }
 
-/// *
 /// Optional hints for allocate_pages().
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -899,7 +1332,6 @@ impl PageAllocatorAllocationHint {
     pub unsafe fn with_address_(address: *mut rt::c_void, may_grow: bool) -> Self { Self { address, may_grow } }
 }
 
-/// *
 /// INTERNAL ONLY: This interface has not been stabilised and may change
 /// without notice from one release to another without being deprecated first.
 #[repr(C)]
@@ -915,6 +1347,7 @@ impl PageAllocatorSharedMemoryMapping {
     pub unsafe fn destroy(this: *mut Self) {}
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PageAllocatorSharedMemoryMappingVtable {
@@ -923,7 +1356,6 @@ pub struct PageAllocatorSharedMemoryMappingVtable {
     pub get_memory: unsafe fn(*const PageAllocatorSharedMemoryMapping) -> *mut rt::c_void,
 }
 
-/// *
 /// INTERNAL ONLY: This interface has not been stabilised and may change
 /// without notice from one release to another without being deprecated first.
 #[repr(C)]
@@ -933,31 +1365,77 @@ pub struct PageAllocatorSharedMemory {
 }
 
 impl PageAllocatorSharedMemory {
+    #[cfg(not(feature = "libv8.so"))]
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const PageAllocatorSharedMemoryVtable)).delete)(this) }
+
     /// Implementations are expected to free the shared memory in the destructor.
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {}
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PageAllocatorSharedMemoryVtable {
     pub destroy: unsafe fn(*mut PageAllocatorSharedMemory),
     pub delete: unsafe fn(*mut PageAllocatorSharedMemory),
-    pub remap_to: unsafe fn(*const PageAllocatorSharedMemory, *mut rt::c_void) -> UniquePtrSharedMemoryMapping,
+    pub remap_to:
+        unsafe fn(
+            *const PageAllocatorSharedMemory,
+            *mut rt::c_void,
+        )
+            -> unique_ptr<PageAllocatorSharedMemoryMapping, default_delete<PageAllocatorSharedMemoryMapping>>,
     pub get_memory: unsafe fn(*const PageAllocatorSharedMemory) -> *mut rt::c_void,
     pub get_size: unsafe fn(*const PageAllocatorSharedMemory) -> usize,
 }
 
 impl PageAllocator {
+    #[cfg(not(feature = "libv8.so"))]
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const PageAllocatorVtable)).delete)(this) }
+
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {}
+
+    #[cfg(not(feature = "libv8.so"))]
+    /// Gets the page granularity for allocate_pages and free_pages. Addresses and
+    /// lengths for those calls should be multiples of allocate_page_size().
+    #[inline(always)]
+    pub unsafe fn allocate_page_size(this: *mut Self) -> usize {
+        ((**(this as *const *const PageAllocatorVtable)).allocate_page_size)(this)
+    }
+
+    #[cfg(not(feature = "libv8.so"))]
+    /// Gets the page granularity for set_permissions and release_pages. Addresses
+    /// and lengths for those calls should be multiples of commit_page_size().
+    #[inline(always)]
+    pub unsafe fn commit_page_size(this: *mut Self) -> usize {
+        ((**(this as *const *const PageAllocatorVtable)).commit_page_size)(this)
+    }
+
+    #[cfg(not(feature = "libv8.so"))]
+    /// Sets the random seed so that get_random_mmap_addr() will generate repeatable
+    /// sequences of random mmap addresses.
+    #[inline(always)]
+    pub unsafe fn set_random_mmap_seed(this: *mut Self, seed: isize) {
+        ((**(this as *const *const PageAllocatorVtable)).set_random_mmap_seed)(this, seed)
+    }
+
+    #[cfg(not(feature = "libv8.so"))]
+    /// Returns a randomized address, suitable for memory allocation under ASLR.
+    /// The address will be aligned to allocate_page_size.
+    #[inline(always)]
+    pub unsafe fn get_random_mmap_addr(this: *mut Self) -> *mut rt::c_void {
+        ((**(this as *const *const PageAllocatorVtable)).get_random_mmap_addr)(this)
+    }
 }
 
 impl PageAllocatorPermission {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn permission(number: u32) -> Self {
-        if !matches!(number, 0..=5) {
+    pub const fn from_raw(number: u32) -> Self {
+        if number > Self::NoAccessWillJitLater as u32 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -965,28 +1443,76 @@ impl PageAllocatorPermission {
 }
 
 impl PageAllocator {
-    /// *
-    /// Allocates memory in range with the given alignment and permission. In
-    /// addition to allocate_pages it allows to pass in allocation hints. The
-    /// underlying implementation may not make use of hints.
-    #[inline]
+    #[cfg(not(feature = "libv8.so"))]
+    /// Allocates memory in range with the given alignment and permission.
+    #[inline(always)]
     pub unsafe fn allocate_pages(
         this: *mut Self,
+        address: *mut rt::c_void,
         length: usize,
         alignment: usize,
         permissions: PageAllocatorPermission,
-        hint: PageAllocatorAllocationHint,
     ) -> *mut rt::c_void {
         ((**(this as *const *const PageAllocatorVtable)).allocate_pages)(
             this,
-            hint.address(),
+            address,
             length,
             alignment,
             permissions as u32,
         )
     }
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
+    #[inline(always)]
+    pub unsafe fn dyn_allocate_pages(
+        this: *mut Self,
+        length: usize,
+        alignment: usize,
+        permissions: PageAllocatorPermission,
+        hint: PageAllocatorAllocationHint,
+    ) -> *mut rt::c_void {
+        ((**(this as *const *const PageAllocatorVtable)).allocate_pages_2)(
+            this,
+            length,
+            alignment,
+            permissions as u32,
+            hint,
+        )
+    }
+
+    #[cfg(not(feature = "libv8.so"))]
+    /// Allocates memory in range with the given alignment and permission. In
+    /// addition to allocate_pages it allows to pass in allocation hints. The
+    /// underlying implementation may not make use of hints.
+    #[inline]
+    pub unsafe fn allocate_pages_usize(
+        this: *mut Self,
+        length: usize,
+        alignment: usize,
+        permissions: PageAllocatorPermission,
+        hint: PageAllocatorAllocationHint,
+    ) -> *mut rt::c_void {
+        Self::allocate_pages(this, hint.address(), length, alignment, permissions)
+    }
+
+    #[cfg(not(feature = "libv8.so"))]
+    #[inline(always)]
+    pub unsafe fn dyn_resize_allocation_at(
+        this: *mut Self,
+        address: *mut rt::c_void,
+        old_length: usize,
+        new_length: usize,
+        permissions: PageAllocatorPermission,
+    ) -> bool {
+        ((**(this as *const *const PageAllocatorVtable)).resize_allocation_at)(
+            this,
+            address,
+            old_length,
+            new_length,
+            permissions as u32,
+        )
+    }
+
     /// Resizes the previously allocated memory at the given address. Returns true
     /// if the allocation could be resized. Returns false if this operation is
     /// either not supported or the object could not be resized in-place.
@@ -1001,7 +1527,43 @@ impl PageAllocator {
         false
     }
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
+    /// Frees memory in a range that was allocated by a call to allocate_pages.
+    #[inline(always)]
+    pub unsafe fn free_pages(this: *mut Self, address: *mut rt::c_void, length: usize) -> bool {
+        ((**(this as *const *const PageAllocatorVtable)).free_pages)(this, address, length)
+    }
+
+    #[cfg(not(feature = "libv8.so"))]
+    /// Releases memory in a range that was allocated by a call to allocate_pages.
+    #[inline(always)]
+    pub unsafe fn release_pages(this: *mut Self, address: *mut rt::c_void, length: usize, new_length: usize) -> bool {
+        ((**(this as *const *const PageAllocatorVtable)).release_pages)(this, address, length, new_length)
+    }
+
+    #[cfg(not(feature = "libv8.so"))]
+    /// Sets permissions on pages in an allocated range.
+    #[inline(always)]
+    pub unsafe fn set_permissions(
+        this: *mut Self,
+        address: *mut rt::c_void,
+        length: usize,
+        permissions: PageAllocatorPermission,
+    ) -> bool {
+        ((**(this as *const *const PageAllocatorVtable)).set_permissions)(this, address, length, permissions as u32)
+    }
+
+    #[cfg(not(feature = "libv8.so"))]
+    #[inline(always)]
+    pub unsafe fn dyn_recommit_pages(
+        this: *mut Self,
+        address: *mut rt::c_void,
+        length: usize,
+        permissions: PageAllocatorPermission,
+    ) -> bool {
+        ((**(this as *const *const PageAllocatorVtable)).recommit_pages)(this, address, length, permissions as u32)
+    }
+
     /// Recommits discarded pages in the given range with given permissions.
     /// Discarded pages must be recommitted with their original permissions
     /// before they are used again.
@@ -1016,7 +1578,12 @@ impl PageAllocator {
         false
     }
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
+    #[inline(always)]
+    pub unsafe fn dyn_discard_system_pages(this: *mut Self, address: *mut rt::c_void, size: usize) -> bool {
+        ((**(this as *const *const PageAllocatorVtable)).discard_system_pages)(this, address, size)
+    }
+
     /// Frees memory in the given [address, address + size) range. address and size
     /// should be operating system page-aligned. The next write to this
     /// memory area brings the memory transparently back. This should be treated as
@@ -1025,7 +1592,24 @@ impl PageAllocator {
     #[inline]
     pub unsafe fn discard_system_pages(this: *mut Self, address: *mut rt::c_void, size: usize) -> bool { true }
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
+    /// Decommits any wired memory pages in the given range, allowing the OS to
+    /// reclaim them, and marks the region as inacessible (NoAccess). The address
+    /// range stays reserved and can be accessed again later by changing its
+    /// permissions. However, in that case the memory content is guaranteed to be
+    /// zero-initialized again. The memory must have been previously allocated by a
+    /// call to allocate_pages. Returns true on success, false otherwise.
+    #[inline(always)]
+    pub unsafe fn decommit_pages(this: *mut Self, address: *mut rt::c_void, size: usize) -> bool {
+        ((**(this as *const *const PageAllocatorVtable)).decommit_pages)(this, address, size)
+    }
+
+    #[cfg(not(feature = "libv8.so"))]
+    #[inline(always)]
+    pub unsafe fn dyn_seal_pages(this: *mut Self, address: *mut rt::c_void, length: usize) -> bool {
+        ((**(this as *const *const PageAllocatorVtable)).seal_pages)(this, address, length)
+    }
+
     /// Block any modifications to the given mapping such as changing permissions
     /// or unmapping the pages on supported platforms.
     /// The address space reservation will exist until the process ends, but it's
@@ -1041,11 +1625,10 @@ impl PageAllocator {
 
 impl PageAllocatorSharedMemoryMapping {
     #[inline]
-    pub unsafe fn new() -> Self {
-        Self { vptr: &raw const PAGE_ALLOCATOR_SHARED_MEMORY_MAPPING_VTABLE.0.0.slots as *const rt::Table }
-    }
+    pub unsafe fn new() -> Self { Self { vptr: rt::table!(PAGE_ALLOCATOR_SHARED_MEMORY_MAPPING_VTABLE) } }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub static PAGE_ALLOCATOR_SHARED_MEMORY_MAPPING_VTABLE: rt::Const<(
     rt::VTable<PageAllocatorSharedMemoryMappingVtable>,
 )> = rt::Const::new((rt::VTable {
@@ -1063,11 +1646,10 @@ pub static PAGE_ALLOCATOR_SHARED_MEMORY_MAPPING_VTABLE: rt::Const<(
 
 impl PageAllocatorSharedMemory {
     #[inline]
-    pub unsafe fn new() -> Self {
-        Self { vptr: &raw const PAGE_ALLOCATOR_SHARED_MEMORY_VTABLE.0.0.slots as *const rt::Table }
-    }
+    pub unsafe fn new() -> Self { Self { vptr: rt::table!(PAGE_ALLOCATOR_SHARED_MEMORY_VTABLE) } }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub static PAGE_ALLOCATOR_SHARED_MEMORY_VTABLE: rt::Const<(rt::VTable<PageAllocatorSharedMemoryVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
@@ -1085,7 +1667,6 @@ pub static PAGE_ALLOCATOR_SHARED_MEMORY_VTABLE: rt::Const<(rt::VTable<PageAlloca
     },));
 
 impl PageAllocator {
-    /// *
     /// INTERNAL ONLY: This interface has not been stabilised and may change
     /// without notice from one release to another without being deprecated first.
     ///
@@ -1098,7 +1679,16 @@ impl PageAllocator {
         false
     }
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
+    #[inline(always)]
+    pub unsafe fn dyn_allocate_shared_pages(
+        this: *mut Self,
+        length: usize,
+        original_address: *const rt::c_void,
+    ) -> unique_ptr<PageAllocatorSharedMemory, default_delete<PageAllocatorSharedMemory>> {
+        ((**(this as *const *const PageAllocatorVtable)).allocate_shared_pages)(this, length, original_address)
+    }
+
     /// INTERNAL ONLY: This interface has not been stabilised and may change
     /// without notice from one release to another without being deprecated first.
     ///
@@ -1111,11 +1701,16 @@ impl PageAllocator {
         this: *mut Self,
         length: usize,
         original_address: *const rt::c_void,
-    ) -> UniquePtrSharedMemory {
-        UniquePtrSharedMemory::new()
+    ) -> unique_ptr<PageAllocatorSharedMemory, default_delete<PageAllocatorSharedMemory>> {
+        unique_ptr::<PageAllocatorSharedMemory, default_delete<PageAllocatorSharedMemory>>::new()
     }
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
+    #[inline(always)]
+    pub unsafe fn dyn_can_allocate_shared_pages(this: *mut Self) -> bool {
+        ((**(this as *const *const PageAllocatorVtable)).can_allocate_shared_pages)(this)
+    }
+
     /// INTERNAL ONLY: This interface has not been stabilised and may change
     /// without notice from one release to another without being deprecated first.
     ///
@@ -1126,6 +1721,7 @@ impl PageAllocator {
     pub unsafe fn can_allocate_shared_pages(this: *mut Self) -> bool { false }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PageAllocatorVtable {
@@ -1147,10 +1743,16 @@ pub struct PageAllocatorVtable {
     pub decommit_pages: unsafe fn(*mut PageAllocator, *mut rt::c_void, usize) -> bool,
     pub seal_pages: unsafe fn(*mut PageAllocator, *mut rt::c_void, usize) -> bool,
     pub reserve_for_shared_memory_mapping: unsafe fn(*mut PageAllocator, *mut rt::c_void, usize) -> bool,
-    pub allocate_shared_pages: unsafe fn(*mut PageAllocator, usize, *const rt::c_void) -> UniquePtrSharedMemory,
+    pub allocate_shared_pages:
+        unsafe fn(
+            *mut PageAllocator,
+            usize,
+            *const rt::c_void,
+        ) -> unique_ptr<PageAllocatorSharedMemory, default_delete<PageAllocatorSharedMemory>>,
     pub can_allocate_shared_pages: unsafe fn(*mut PageAllocator) -> bool,
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub static PAGE_ALLOCATOR_VTABLE: rt::Const<(rt::VTable<PageAllocatorVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
@@ -1166,16 +1768,16 @@ pub static PAGE_ALLOCATOR_VTABLE: rt::Const<(rt::VTable<PageAllocatorVtable>,)> 
         get_random_mmap_addr: |p0| rt::pure_virtual(),
         allocate_pages: |p0, p1, p2, p3, p4| rt::pure_virtual(),
         allocate_pages_2: |p0, p1, p2, p3, p4| unsafe {
-            PageAllocator::allocate_pages(p0, p1, p2, PageAllocatorPermission::permission(p3), p4)
+            PageAllocator::allocate_pages_usize(p0, p1, p2, PageAllocatorPermission::from_raw(p3), p4)
         },
         resize_allocation_at: |p0, p1, p2, p3, p4| unsafe {
-            PageAllocator::resize_allocation_at(p0, p1, p2, p3, PageAllocatorPermission::permission(p4))
+            PageAllocator::resize_allocation_at(p0, p1, p2, p3, PageAllocatorPermission::from_raw(p4))
         },
         free_pages: |p0, p1, p2| rt::pure_virtual(),
         release_pages: |p0, p1, p2, p3| rt::pure_virtual(),
         set_permissions: |p0, p1, p2, p3| rt::pure_virtual(),
         recommit_pages: |p0, p1, p2, p3| unsafe {
-            PageAllocator::recommit_pages(p0, p1, p2, PageAllocatorPermission::permission(p3))
+            PageAllocator::recommit_pages(p0, p1, p2, PageAllocatorPermission::from_raw(p3))
         },
         discard_system_pages: PageAllocator::discard_system_pages,
         decommit_pages: |p0, p1, p2| rt::pure_virtual(),
@@ -1186,7 +1788,11 @@ pub static PAGE_ALLOCATOR_VTABLE: rt::Const<(rt::VTable<PageAllocatorVtable>,)> 
     },
 },));
 
-/// *
+#[cfg(not(feature = "libv8.so"))]
+rt::forward!(PageAllocator as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
+#[cfg(not(feature = "libv8.so"))]
+rt::forward!(PageAllocatorSharedMemory as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
+
 /// An allocator interface for managing memory explicitly.
 ///
 /// Implementations of this interface must be thread-safe as V8 will
@@ -1199,12 +1805,55 @@ pub struct Allocator {
 
 impl Allocator {
     #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: &raw const ALLOCATOR_VTABLE.0.0.slots as *const rt::Table } }
+    pub unsafe fn new() -> Self { Self { vptr: rt::table!(ALLOCATOR_VTABLE) } }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {}
+
+    #[cfg(not(feature = "libv8.so"))]
+    /// Allocates zero-initialized memory.
+    ///
+    /// \param size The number of bytes to allocate.
+    /// \returns Pointer to the allocated memory or nullptr on failure.
+    #[inline(always)]
+    pub unsafe fn allocate(this: *mut Self, size: usize) -> *mut rt::c_void {
+        ((**(this as *const *const AllocatorVtable)).allocate)(this, size)
+    }
+
+    #[cfg(not(feature = "libv8.so"))]
+    /// Allocates uninitialized memory.
+    ///
+    /// \param size The number of bytes to allocate.
+    /// \returns Pointer to the allocated memory or nullptr on failure.
+    #[inline(always)]
+    pub unsafe fn allocate_uninitialized(this: *mut Self, size: usize) -> *mut rt::c_void {
+        ((**(this as *const *const AllocatorVtable)).allocate_uninitialized)(this, size)
+    }
+
+    #[cfg(not(feature = "libv8.so"))]
+    /// Allocates uninitialized memory.
+    ///
+    /// \param size The number of bytes to allocate.
+    /// \returns Pointer to the allocated memory. Crashes on failure (e.g. OOM).
+    /// This is intended for critical allocations where failure means the process
+    /// cannot continue.
+    #[inline(always)]
+    pub unsafe fn allocate_uninitialized_or_crash(this: *mut Self, size: usize) -> *mut rt::c_void {
+        ((**(this as *const *const AllocatorVtable)).allocate_uninitialized_or_crash)(this, size)
+    }
+
+    #[cfg(not(feature = "libv8.so"))]
+    /// Frees memory that was acquired with one of the allocation methods.
+    ///
+    /// \param ptr Pointer to the memory to free. If ptr is nullptr, no operation
+    /// is performed.
+    #[inline(always)]
+    pub unsafe fn free(this: *mut Self, ptr: *mut rt::c_void) {
+        ((**(this as *const *const AllocatorVtable)).free)(this, ptr)
+    }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AllocatorVtable {
@@ -1216,6 +1865,7 @@ pub struct AllocatorVtable {
     pub free: unsafe fn(*mut Allocator, *mut rt::c_void),
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub static ALLOCATOR_VTABLE: rt::Const<(rt::VTable<AllocatorVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
@@ -1232,7 +1882,6 @@ pub static ALLOCATOR_VTABLE: rt::Const<(rt::VTable<AllocatorVtable>,)> = rt::Con
     },
 },));
 
-/// *
 /// An allocator that uses per-thread permissions to protect the memory.
 ///
 /// The implementation is platform/hardware specific, e.g. using pkeys on x64.
@@ -1247,9 +1896,7 @@ pub struct ThreadIsolatedAllocator {
 
 impl ThreadIsolatedAllocator {
     #[inline]
-    pub unsafe fn new() -> Self {
-        Self { vptr: &raw const THREAD_ISOLATED_ALLOCATOR_VTABLE.0.0.slots as *const rt::Table }
-    }
+    pub unsafe fn new() -> Self { Self { vptr: rt::table!(THREAD_ISOLATED_ALLOCATOR_VTABLE) } }
 }
 
 #[repr(i32)]
@@ -1262,12 +1909,18 @@ impl ThreadIsolatedAllocator {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {}
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
+    #[inline(always)]
+    pub unsafe fn dyn_pkey(this: *const Self) -> i32 {
+        ((**(this as *const *const ThreadIsolatedAllocatorVtable)).pkey)(this)
+    }
+
     /// Return the pkey used to implement the thread isolation if Type == Pkey.
     #[inline]
     pub unsafe fn pkey(this: *const Self) -> i32 { -1 }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ThreadIsolatedAllocatorVtable {
@@ -1279,6 +1932,7 @@ pub struct ThreadIsolatedAllocatorVtable {
     pub pkey: unsafe fn(*const ThreadIsolatedAllocator) -> i32,
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub static THREAD_ISOLATED_ALLOCATOR_VTABLE: rt::Const<(rt::VTable<ThreadIsolatedAllocatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
@@ -1296,7 +1950,6 @@ pub static THREAD_ISOLATED_ALLOCATOR_VTABLE: rt::Const<(rt::VTable<ThreadIsolate
         },
     },));
 
-/// *
 /// Possible permissions for memory pages.
 #[repr(i32)]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -1314,8 +1967,8 @@ pub enum PagePermissions {
 impl PagePermissions {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn page_permissions(number: i32) -> Self {
-        if !matches!(number, 0..=7) {
+    pub const fn from_raw(number: i32) -> Self {
+        if number < Self::NoAccess as i32 || number > Self::ReadWriteExecute as i32 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -1324,12 +1977,12 @@ impl PagePermissions {
 
 #[inline]
 pub unsafe fn bitor(lhs: PagePermissions, rhs: PagePermissions) -> PagePermissions {
-    PagePermissions::page_permissions(lhs as i32 | rhs as i32)
+    PagePermissions::from_raw(lhs as i32 | rhs as i32)
 }
 
 #[inline]
 pub unsafe fn bitand(lhs: PagePermissions, rhs: PagePermissions) -> PagePermissions {
-    PagePermissions::page_permissions(lhs as i32 & rhs as i32)
+    PagePermissions::from_raw(lhs as i32 & rhs as i32)
 }
 
 #[inline]
@@ -1338,13 +1991,11 @@ pub unsafe fn bitor_assign(lhs: *mut PagePermissions, rhs: PagePermissions) -> *
     lhs
 }
 
-/// *
 /// Helper routine to determine whether one set of page permissions (the lhs) is
 /// a subset of another one (the rhs).
 #[inline]
 pub unsafe fn is_subset(lhs: PagePermissions, rhs: PagePermissions) -> bool { bitand(lhs, rhs) == lhs }
 
-/// *
 /// Class to manage a virtual memory address space.
 ///
 /// This class represents a contiguous region of virtual address space in which
@@ -1374,7 +2025,7 @@ impl VirtualAddressSpace {
         max_page_permissions: PagePermissions,
     ) -> Self {
         Self {
-            vptr: &raw const VIRTUAL_ADDRESS_SPACE_VTABLE.0.0.slots as *const rt::Table,
+            vptr: rt::table!(VIRTUAL_ADDRESS_SPACE_VTABLE),
             page_size,
             allocation_granularity,
             base,
@@ -1383,10 +2034,13 @@ impl VirtualAddressSpace {
         }
     }
 
+    #[cfg(not(feature = "libv8.so"))]
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const VirtualAddressSpaceVtable)).delete)(this) }
+
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {}
 
-    /// *
     /// The page size used inside this space. Guaranteed to be a power of two.
     /// Used as granularity for all page-related operations except for allocation,
     /// which use the allocation_granularity(), see below.
@@ -1395,7 +2049,6 @@ impl VirtualAddressSpace {
     #[inline]
     pub unsafe fn page_size(this: *const Self) -> usize { (*this).page_size }
 
-    /// *
     /// The granularity of page allocations and, by extension, of subspace
     /// allocations. This is guaranteed to be a power of two and a multiple of the
     /// page_size(). In practice, this is equal to the page size on most OSes, but
@@ -1405,21 +2058,18 @@ impl VirtualAddressSpace {
     #[inline]
     pub unsafe fn allocation_granularity(this: *const Self) -> usize { (*this).allocation_granularity }
 
-    /// *
     /// The base address of the address space managed by this instance.
     ///
     /// \returns the base address of this address space.
     #[inline]
     pub unsafe fn base(this: *const Self) -> usize { (*this).base }
 
-    /// *
     /// The size of the address space managed by this instance.
     ///
     /// \returns the size of this address space in bytes.
     #[inline]
     pub unsafe fn size(this: *const Self) -> usize { (*this).size }
 
-    /// *
     /// The maximum page permissions that pages allocated inside this space can
     /// obtain.
     ///
@@ -1427,7 +2077,26 @@ impl VirtualAddressSpace {
     #[inline]
     pub unsafe fn max_page_permissions(this: *const Self) -> PagePermissions { (*this).max_page_permissions }
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
+    /// Sets the random seed so that GetRandomPageAddress() will generate
+    /// repeatable sequences of random addresses.
+    ///
+    /// \param The seed for the PRNG.
+    #[inline(always)]
+    pub unsafe fn set_random_seed(this: *mut Self, seed: isize) {
+        ((**(this as *const *const VirtualAddressSpaceVtable)).set_random_seed)(this, seed)
+    }
+
+    #[cfg(not(feature = "libv8.so"))]
+    /// Returns a random address inside this address space, suitable for page
+    /// allocations hints.
+    ///
+    /// \returns a random address aligned to allocation_granularity().
+    #[inline(always)]
+    pub unsafe fn random_page_address(this: *mut Self) -> usize {
+        ((**(this as *const *const VirtualAddressSpaceVtable)).random_page_address)(this)
+    }
+
     /// Allocates private memory pages with the given alignment and permissions.
     ///
     /// \param hint If nonzero, the allocation is attempted to be placed at the
@@ -1448,7 +2117,260 @@ impl VirtualAddressSpace {
     /// failure.
     pub const NO_HINT: usize = 0;
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
+    #[inline(always)]
+    pub unsafe fn allocate_pages(
+        this: *mut Self,
+        hint: usize,
+        size: usize,
+        alignment: usize,
+        permissions: PagePermissions,
+    ) -> usize {
+        ((**(this as *const *const VirtualAddressSpaceVtable)).allocate_pages)(
+            this,
+            hint,
+            size,
+            alignment,
+            permissions as i32,
+        )
+    }
+
+    #[cfg(not(feature = "libv8.so"))]
+    /// Frees previously allocated pages.
+    ///
+    /// This function will terminate the process on failure as this implies a bug
+    /// in the client. As such, there is no return value.
+    ///
+    /// \param address The start address of the pages to free. This address must
+    /// have been obtained through a call to allocate_pages.
+    ///
+    /// \param size The size in bytes of the region to free. This must match the
+    /// size passed to allocate_pages when the pages were allocated.
+    #[inline(always)]
+    pub unsafe fn free_pages(this: *mut Self, address: usize, size: usize) {
+        ((**(this as *const *const VirtualAddressSpaceVtable)).free_pages)(this, address, size)
+    }
+
+    #[cfg(not(feature = "libv8.so"))]
+    /// Sets permissions of all allocated pages in the given range.
+    ///
+    /// This operation can fail due to OOM, in which case false is returned. If
+    /// the operation fails for a reason other than OOM, this function will
+    /// terminate the process as this implies a bug in the client.
+    ///
+    /// \param address The start address of the range. Must be aligned to
+    /// page_size().
+    ///
+    /// \param size The size in bytes of the range. Must be a multiple
+    /// of page_size().
+    ///
+    /// \param permissions The new permissions for the range.
+    ///
+    /// \returns true on success, false on OOM.
+    #[inline(always)]
+    pub unsafe fn set_page_permissions(
+        this: *mut Self,
+        address: usize,
+        size: usize,
+        permissions: PagePermissions,
+    ) -> bool {
+        ((**(this as *const *const VirtualAddressSpaceVtable)).set_page_permissions)(
+            this,
+            address,
+            size,
+            permissions as i32,
+        )
+    }
+
+    #[cfg(not(feature = "libv8.so"))]
+    /// Creates a guard region at the specified address.
+    ///
+    /// Guard regions are guaranteed to cause a fault when accessed and generally
+    /// do not count towards any memory consumption limits. Further, allocating
+    /// guard regions can usually not fail in subspaces if the region does not
+    /// overlap with another region, subspace, or page allocation.
+    ///
+    /// \param address The start address of the guard region. Must be aligned to
+    /// the allocation_granularity().
+    ///
+    /// \param size The size of the guard region in bytes. Must be a multiple of
+    /// the allocation_granularity().
+    ///
+    /// \returns true on success, false otherwise.
+    #[inline(always)]
+    pub unsafe fn allocate_guard_region(this: *mut Self, address: usize, size: usize) -> bool {
+        ((**(this as *const *const VirtualAddressSpaceVtable)).allocate_guard_region)(this, address, size)
+    }
+
+    #[cfg(not(feature = "libv8.so"))]
+    /// Frees an existing guard region.
+    ///
+    /// This function will terminate the process on failure as this implies a bug
+    /// in the client. As such, there is no return value.
+    ///
+    /// \param address The start address of the guard region to free. This address
+    /// must have previously been used as address parameter in a successful
+    /// invocation of allocate_guard_region.
+    ///
+    /// \param size The size in bytes of the guard region to free. This must match
+    /// the size passed to allocate_guard_region when the region was created.
+    #[inline(always)]
+    pub unsafe fn free_guard_region(this: *mut Self, address: usize, size: usize) {
+        ((**(this as *const *const VirtualAddressSpaceVtable)).free_guard_region)(this, address, size)
+    }
+
+    #[cfg(not(feature = "libv8.so"))]
+    /// Allocates shared memory pages with the given permissions.
+    ///
+    /// \param hint Placement hint. See allocate_pages.
+    ///
+    /// \param size The size of the allocation in bytes. Must be a multiple of the
+    /// allocation_granularity().
+    ///
+    /// \param permissions The page permissions of the newly allocated pages.
+    ///
+    /// \param handle A platform-specific handle to a shared memory object. See
+    /// the SharedMemoryHandleFromX routines above for ways to obtain these.
+    ///
+    /// \param offset The offset in the shared memory object at which the mapping
+    /// should start. Must be a multiple of the allocation_granularity().
+    ///
+    /// \returns the start address of the allocated pages on success, zero on
+    /// failure.
+    #[inline(always)]
+    pub unsafe fn allocate_shared_pages(
+        this: *mut Self,
+        hint: usize,
+        size: usize,
+        permissions: PagePermissions,
+        handle: SharedMemoryHandle,
+        offset: usize,
+    ) -> usize {
+        ((**(this as *const *const VirtualAddressSpaceVtable)).allocate_shared_pages)(
+            this,
+            hint,
+            size,
+            permissions as i32,
+            rt::same_bytes(handle),
+            offset,
+        )
+    }
+
+    #[cfg(not(feature = "libv8.so"))]
+    /// Frees previously allocated shared pages.
+    ///
+    /// This function will terminate the process on failure as this implies a bug
+    /// in the client. As such, there is no return value.
+    ///
+    /// \param address The start address of the pages to free. This address must
+    /// have been obtained through a call to allocate_shared_pages.
+    ///
+    /// \param size The size in bytes of the region to free. This must match the
+    /// size passed to allocate_shared_pages when the pages were allocated.
+    #[inline(always)]
+    pub unsafe fn free_shared_pages(this: *mut Self, address: usize, size: usize) {
+        ((**(this as *const *const VirtualAddressSpaceVtable)).free_shared_pages)(this, address, size)
+    }
+
+    #[cfg(not(feature = "libv8.so"))]
+    /// The memory protection key used by this space, if any.
+    ///
+    /// If this space uses a memory protection key, then all memory pages in it
+    /// will have this key set. In that case, this API will return that key.
+    ///
+    /// \returns the memory protection key used by this space or std::nullopt.
+    #[inline(always)]
+    pub unsafe fn active_memory_protection_key(this: *mut Self) -> optional<i32> {
+        ((**(this as *const *const VirtualAddressSpaceVtable)).active_memory_protection_key)(this)
+    }
+
+    #[cfg(not(feature = "libv8.so"))]
+    /// Whether this instance can allocate subspaces or not.
+    ///
+    /// \returns true if subspaces can be allocated, false if not.
+    #[inline(always)]
+    pub unsafe fn can_allocate_subspaces(this: *mut Self) -> bool {
+        ((**(this as *const *const VirtualAddressSpaceVtable)).can_allocate_subspaces)(this)
+    }
+
+    #[cfg(not(feature = "libv8.so"))]
+    /// Allocate a subspace.
+    ///
+    /// The address space of a subspace stays reserved in the parent space for the
+    /// lifetime of the subspace. As such, it is guaranteed that page allocations
+    /// on the parent space cannot end up inside a subspace.
+    ///
+    /// \param hint Hints where the subspace should be allocated. See
+    /// allocate_pages() for more details.
+    ///
+    /// \param size The size in bytes of the subspace. Must be a multiple of the
+    /// allocation_granularity().
+    ///
+    /// \param alignment The alignment of the subspace in bytes. Must be a multiple
+    /// of the allocation_granularity() and should be a power of two.
+    ///
+    /// \param max_page_permissions The maximum permissions that pages allocated in
+    /// the subspace can obtain.
+    ///
+    /// \param key Optional memory protection key for the subspace. If used, the
+    /// returned subspace will use this key for all its memory pages.
+    ///
+    /// \param handle Optional file descriptor for the subspace. If used, the
+    /// returned subspace will use this file descriptor with 0 offset as the
+    /// space's underlying file.
+    ///
+    /// \returns a new subspace or nullptr on failure.
+    #[inline(always)]
+    pub unsafe fn allocate_subspace(
+        this: *mut Self,
+        hint: usize,
+        size: usize,
+        alignment: usize,
+        max_page_permissions: PagePermissions,
+        key: optional<i32>,
+        handle: PlatformSharedMemoryHandle,
+    ) -> unique_ptr<Self, default_delete<Self>> {
+        ((**(this as *const *const VirtualAddressSpaceVtable)).allocate_subspace)(
+            this,
+            hint,
+            size,
+            alignment,
+            max_page_permissions as i32,
+            rt::same_bytes(key),
+            rt::same_bytes(handle),
+        )
+    }
+
+    //
+    // TODO(v8) maybe refactor the methods below before stabilizing the API. For
+    // example by combining them into some form of page operation method that
+    // takes a command enum as parameter.
+
+    #[cfg(not(feature = "libv8.so"))]
+    /// Recommits discarded pages in the given range with given permissions.
+    /// Discarded pages must be recommitted with their original permissions
+    /// before they are used again.
+    ///
+    /// \param address The start address of the range. Must be aligned to
+    /// page_size().
+    ///
+    /// \param size The size in bytes of the range. Must be a multiple
+    /// of page_size().
+    ///
+    /// \param permissions The permissions for the range that the pages must have.
+    ///
+    /// \returns true on success, false otherwise.
+    #[inline(always)]
+    pub unsafe fn recommit_pages(this: *mut Self, address: usize, size: usize, permissions: PagePermissions) -> bool {
+        ((**(this as *const *const VirtualAddressSpaceVtable)).recommit_pages)(this, address, size, permissions as i32)
+    }
+
+    #[cfg(not(feature = "libv8.so"))]
+    #[inline(always)]
+    pub unsafe fn dyn_discard_system_pages(this: *mut Self, address: usize, size: usize) -> bool {
+        ((**(this as *const *const VirtualAddressSpaceVtable)).discard_system_pages)(this, address, size)
+    }
+
     /// Frees memory in the given [address, address + size) range. address and
     /// size should be aligned to the page_size(). The next write to this memory
     /// area brings the memory transparently back. This should be treated as a
@@ -1460,7 +2382,26 @@ impl VirtualAddressSpace {
     #[inline]
     pub unsafe fn discard_system_pages(this: *mut Self, address: usize, size: usize) -> bool { true }
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
+    /// Decommits any wired memory pages in the given range, allowing the OS to
+    /// reclaim them, and marks the region as inacessible (NoAccess). The address
+    /// range stays reserved and can be accessed again later by changing its
+    /// permissions. However, in that case the memory content is guaranteed to be
+    /// zero-initialized again. The memory must have been previously allocated by a
+    /// call to allocate_pages.
+    ///
+    /// \returns true on success, false otherwise.
+    #[inline(always)]
+    pub unsafe fn decommit_pages(this: *mut Self, address: usize, size: usize) -> bool {
+        ((**(this as *const *const VirtualAddressSpaceVtable)).decommit_pages)(this, address, size)
+    }
+
+    #[cfg(not(feature = "libv8.so"))]
+    #[inline(always)]
+    pub unsafe fn dyn_set_name(this: *mut Self, name: *const string) -> bool {
+        ((**(this as *const *const VirtualAddressSpaceVtable)).set_name)(this, name)
+    }
+
     /// Sets a name for the address space.
     ///
     /// This is mostly useful for debugging tools. If supported by the system, the
@@ -1474,9 +2415,10 @@ impl VirtualAddressSpace {
     ///
     /// \returns true on success, false otherwise.
     #[inline]
-    pub unsafe fn set_name(this: *mut Self, name: *const basic_string<i8>) -> bool { false }
+    pub unsafe fn set_name(this: *mut Self, name: *const string) -> bool { false }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct VirtualAddressSpaceVtable {
@@ -1493,14 +2435,22 @@ pub struct VirtualAddressSpaceVtable {
     pub free_shared_pages: unsafe fn(*mut VirtualAddressSpace, usize, usize),
     pub active_memory_protection_key: unsafe fn(*mut VirtualAddressSpace) -> optional<i32>,
     pub can_allocate_subspaces: unsafe fn(*mut VirtualAddressSpace) -> bool,
-    pub allocate_subspace:
-        unsafe fn(*mut VirtualAddressSpace, usize, usize, usize, i32, usize, usize) -> UniquePtrVirtualAddressSpace,
+    pub allocate_subspace: unsafe fn(
+        *mut VirtualAddressSpace,
+        usize,
+        usize,
+        usize,
+        i32,
+        usize,
+        usize,
+    ) -> unique_ptr<VirtualAddressSpace, default_delete<VirtualAddressSpace>>,
     pub recommit_pages: unsafe fn(*mut VirtualAddressSpace, usize, usize, i32) -> bool,
     pub discard_system_pages: unsafe fn(*mut VirtualAddressSpace, usize, usize) -> bool,
     pub decommit_pages: unsafe fn(*mut VirtualAddressSpace, usize, usize) -> bool,
-    pub set_name: unsafe fn(*mut VirtualAddressSpace, *const basic_string<i8>) -> bool,
+    pub set_name: unsafe fn(*mut VirtualAddressSpace, *const string) -> bool,
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub static VIRTUAL_ADDRESS_SPACE_VTABLE: rt::Const<(rt::VTable<VirtualAddressSpaceVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
@@ -1530,7 +2480,9 @@ pub static VIRTUAL_ADDRESS_SPACE_VTABLE: rt::Const<(rt::VTable<VirtualAddressSpa
         },
     },));
 
-/// *
+#[cfg(not(feature = "libv8.so"))]
+rt::forward!(VirtualAddressSpace as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
+
 /// Observer used by V8 to notify the embedder about entering/leaving sections
 /// with high throughput of malloc/free operations.
 #[repr(C)]
@@ -1547,6 +2499,7 @@ impl HighAllocationThroughputObserver {
     pub unsafe fn leave_section(this: *mut Self) {}
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct HighAllocationThroughputObserverVtable {
@@ -1554,6 +2507,7 @@ pub struct HighAllocationThroughputObserverVtable {
     pub leave_section: unsafe fn(*mut HighAllocationThroughputObserver),
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub static HIGH_ALLOCATION_THROUGHPUT_OBSERVER_VTABLE: rt::Const<
     (rt::VTable<HighAllocationThroughputObserverVtable>,),
 > = rt::Const::new((rt::VTable {
@@ -1565,7 +2519,6 @@ pub static HIGH_ALLOCATION_THROUGHPUT_OBSERVER_VTABLE: rt::Const<
     },
 },));
 
-/// *
 /// V8 Platform abstraction layer.
 ///
 /// The embedder has to provide an implementation of this interface before
@@ -1579,18 +2532,35 @@ pub struct Platform {
 impl Platform {
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: &raw const PLATFORM_VTABLE.0.0.slots as *const rt::Table } }
+    pub unsafe fn new() -> Self { Self { vptr: rt::table!(PLATFORM_VTABLE) } }
+
+    #[cfg(not(feature = "libv8.so"))]
+    #[cfg(feature = "v8")]
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const PlatformVtable)).delete)(this) }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {}
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
+    #[cfg(feature = "v8")]
+    #[inline(always)]
+    pub unsafe fn dyn_get_page_allocator(this: *mut Self) -> *mut PageAllocator {
+        ((**(this as *const *const PlatformVtable)).get_page_allocator)(this)
+    }
+
     /// Allows the embedder to manage memory page allocations.
     /// Returning nullptr will cause V8 to use the default page allocator.
     #[inline]
     pub unsafe fn get_page_allocator(this: *mut Self) -> *mut PageAllocator { std::ptr::null_mut::<PageAllocator>() }
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
+    #[cfg(feature = "v8")]
+    #[inline(always)]
+    pub unsafe fn dyn_get_thread_isolated_allocator(this: *mut Self) -> *mut ThreadIsolatedAllocator {
+        ((**(this as *const *const PlatformVtable)).get_thread_isolated_allocator)(this)
+    }
+
     /// Allows the embedder to provide an allocator that uses per-thread memory
     /// permissions to protect allocations.
     /// Returning nullptr will cause V8 to disable protections that rely on this
@@ -1600,7 +2570,13 @@ impl Platform {
         std::ptr::null_mut::<ThreadIsolatedAllocator>()
     }
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
+    #[cfg(feature = "v8")]
+    #[inline(always)]
+    pub unsafe fn dyn_get_zero_segment_size(this: *mut Self) -> usize {
+        ((**(this as *const *const PlatformVtable)).get_zero_segment_size)(this)
+    }
+
     /// Returns the size of the zero segment of the process. The segment starts at
     /// address 0x0 and extends up to the returned size. Permissions of the segment
     /// may only be read-only, or no access. The permissions must never change and
@@ -1610,7 +2586,13 @@ impl Platform {
     #[inline]
     pub unsafe fn get_zero_segment_size(this: *mut Self) -> usize { 0 }
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
+    #[cfg(feature = "v8")]
+    #[inline(always)]
+    pub unsafe fn dyn_on_critical_memory_pressure(this: *mut Self) {
+        ((**(this as *const *const PlatformVtable)).on_critical_memory_pressure)(this)
+    }
+
     /// Enables the embedder to respond in cases where V8 can't allocate large
     /// blocks of memory. V8 retries the failed allocation once after calling this
     /// method. On success, execution continues; otherwise V8 exits with a fatal
@@ -1619,21 +2601,44 @@ impl Platform {
     #[inline]
     pub unsafe fn on_critical_memory_pressure(this: *mut Self) {}
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
+    /// Gets the max number of worker threads that may be used to execute
+    /// concurrent work scheduled for any single TaskPriority by
+    /// Call(BlockingTask)OnWorkerThread() or post_job(). This can be used to
+    /// estimate the number of tasks a work package should be split into. A return
+    /// value of 0 means that there are no worker threads available. Note that a
+    /// value of 0 won't prohibit V8 from posting tasks using |call_on_worker_thread|.
+    #[cfg(feature = "v8")]
+    #[inline(always)]
+    pub unsafe fn number_of_worker_threads(this: *mut Self) -> i32 {
+        ((**(this as *const *const PlatformVtable)).number_of_worker_threads)(this)
+    }
+
+    #[cfg(not(feature = "libv8.so"))]
     /// Returns a TaskRunner which can be used to post a task on the foreground.
     /// The TaskRunner's non_nestable_tasks_enabled() must be true. This function
     /// should only be called from a foreground thread.
     #[cfg(feature = "v8")]
     #[inline]
     pub unsafe fn get_foreground_task_runner(this: *mut Self, isolate: *mut Isolate) -> shared_ptr<TaskRunner> {
-        ((**(this as *const *const PlatformVtable)).get_foreground_task_runner)(
-            this,
-            isolate,
-            TaskPriority::UserBlocking as u8,
-        )
+        Self::get_foreground_task_runner_with_priority(this, isolate, TaskPriority::UserBlocking)
     }
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
+    /// Returns a TaskRunner with a specific |priority| which can be used to post a
+    /// task on the foreground thread. The TaskRunner's non_nestable_tasks_enabled()
+    /// must be true. This function should only be called from a foreground thread.
+    #[cfg(feature = "v8")]
+    #[inline(always)]
+    pub unsafe fn get_foreground_task_runner_with_priority(
+        this: *mut Self,
+        isolate: *mut Isolate,
+        priority: TaskPriority,
+    ) -> shared_ptr<TaskRunner> {
+        ((**(this as *const *const PlatformVtable)).get_foreground_task_runner)(this, isolate, priority as u8)
+    }
+
+    #[cfg(not(feature = "libv8.so"))]
     /// Schedules a task to be invoked on a worker thread.
     /// Embedders should override post_task_on_worker_thread_impl() instead of
     /// post_task_on_worker_thread().
@@ -1642,19 +2647,19 @@ impl Platform {
     pub unsafe fn post_task_on_worker_thread(
         this: *mut Self,
         priority: TaskPriority,
-        mut task: UniquePtrTask,
+        mut task: unique_ptr<Task, default_delete<Task>>,
         location: SourceLocation,
     ) {
         let _task = rt::guard(&raw mut task);
-        ((**(this as *const *const PlatformVtable)).post_task_on_worker_thread_impl)(
+        Self::post_task_on_worker_thread_impl(
             this,
-            priority as u8,
-            rt::same_bytes(UniquePtrTask::new_move(&raw mut task)),
+            priority,
+            unique_ptr::<Task, default_delete<Task>>::new_move(&raw mut task),
             &raw const location,
         );
     }
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
     /// Schedules a task to be invoked on a worker thread after |delay_in_seconds|
     /// expires.
     /// Embedders should override post_delayed_task_on_worker_thread_impl() instead of
@@ -1664,27 +2669,33 @@ impl Platform {
     pub unsafe fn post_delayed_task_on_worker_thread(
         this: *mut Self,
         priority: TaskPriority,
-        mut task: UniquePtrTask,
+        mut task: unique_ptr<Task, default_delete<Task>>,
         delay_in_seconds: f64,
         location: SourceLocation,
     ) {
         let _task = rt::guard(&raw mut task);
-        ((**(this as *const *const PlatformVtable)).post_delayed_task_on_worker_thread_impl)(
+        Self::post_delayed_task_on_worker_thread_impl(
             this,
-            priority as u8,
-            rt::same_bytes(UniquePtrTask::new_move(&raw mut task)),
+            priority,
+            unique_ptr::<Task, default_delete<Task>>::new_move(&raw mut task),
             delay_in_seconds,
             &raw const location,
         );
     }
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
+    #[cfg(feature = "v8")]
+    #[inline(always)]
+    pub unsafe fn dyn_idle_tasks_enabled(this: *mut Self, isolate: *mut Isolate) -> bool {
+        ((**(this as *const *const PlatformVtable)).idle_tasks_enabled)(this, isolate)
+    }
+
     /// Returns true if idle tasks are enabled for the given |isolate|.
     #[cfg(feature = "v8")]
     #[inline]
     pub unsafe fn idle_tasks_enabled(this: *mut Self, isolate: *mut Isolate) -> bool { false }
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
     /// Posts |job_task| to run in parallel. Returns a JobHandle associated with
     /// the Job, which can be joined or canceled.
     /// This avoids degenerate cases:
@@ -1733,19 +2744,23 @@ impl Platform {
     pub unsafe fn post_job(
         this: *mut Self,
         priority: TaskPriority,
-        mut job_task: UniquePtrJobTask,
+        mut job_task: unique_ptr<JobTask, default_delete<JobTask>>,
         location: SourceLocation,
-    ) -> UniquePtrJobHandle {
+    ) -> unique_ptr<JobHandle, default_delete<JobHandle>> {
         let _job_task = rt::guard(&raw mut job_task);
-        let mut handle = Self::create_job(this, priority, UniquePtrJobTask::new_move(&raw mut job_task), location);
+        let mut handle = Self::create_job(
+            this,
+            priority,
+            unique_ptr::<JobTask, default_delete<JobTask>>::new_move(&raw mut job_task),
+            location,
+        );
         let _handle = rt::guard(&raw mut handle);
-        let object = handle.arrow();
-        ((**(object as *const *const JobHandleVtable)).notify_concurrency_increase)(object);
+        JobHandle::notify_concurrency_increase(handle.arrow());
         core::mem::forget(_handle);
         handle
     }
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
     /// Creates and returns a JobHandle associated with a Job. Unlike post_job(),
     /// this doesn't immediately schedules |worker_task| to run; the Job is then
     /// scheduled by calling either notify_concurrency_increase() or join().
@@ -1764,65 +2779,114 @@ impl Platform {
     pub unsafe fn create_job(
         this: *mut Self,
         priority: TaskPriority,
-        mut job_task: UniquePtrJobTask,
+        mut job_task: unique_ptr<JobTask, default_delete<JobTask>>,
         location: SourceLocation,
-    ) -> UniquePtrJobHandle {
+    ) -> unique_ptr<JobHandle, default_delete<JobHandle>> {
         let _job_task = rt::guard(&raw mut job_task);
-        ((**(this as *const *const PlatformVtable)).create_job_impl)(
+        Self::create_job_impl(
             this,
-            priority as u8,
-            rt::same_bytes(UniquePtrJobTask::new_move(&raw mut job_task)),
+            priority,
+            unique_ptr::<JobTask, default_delete<JobTask>>::new_move(&raw mut job_task),
             &raw const location,
         )
     }
 
-    /// *
     /// Instantiates a ScopedBoostablePriority to boost a thread's priority.
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn create_boostable_priority_scope(this: *mut Self) -> UniquePtrScopedBoostablePriority {
-        UniquePtrScopedBoostablePriority::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())
+    pub unsafe fn create_boostable_priority_scope(
+        this: *mut Self,
+    ) -> unique_ptr<ScopedBoostablePriority, default_delete<ScopedBoostablePriority>> {
+        unique_ptr::<ScopedBoostablePriority, default_delete<ScopedBoostablePriority>>::from_mutrtcvoid(
+            std::ptr::null_mut::<rt::c_void>(),
+        )
     }
 
-    /// *
     /// Instantiates a ScopedBlockingCall to annotate a scope that may/will block.
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn create_blocking_scope(this: *mut Self, blocking_type: BlockingType) -> UniquePtrScopedBlockingCall {
-        UniquePtrScopedBlockingCall::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())
+    pub unsafe fn create_blocking_scope(
+        this: *mut Self,
+        blocking_type: BlockingType,
+    ) -> unique_ptr<ScopedBlockingCall, default_delete<ScopedBlockingCall>> {
+        unique_ptr::<ScopedBlockingCall, default_delete<ScopedBlockingCall>>::from_mutrtcvoid(std::ptr::null_mut::<
+            rt::c_void,
+        >())
     }
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
+    /// Monotonically increasing time in seconds from an arbitrary fixed point in
+    /// the past. This function is expected to return at least
+    /// millisecond-precision values. For this reason,
+    /// it is recommended that the fixed point be no further in the past than
+    /// the epoch.
+    #[cfg(feature = "v8")]
+    #[inline(always)]
+    pub unsafe fn monotonically_increasing_time(this: *mut Self) -> f64 {
+        ((**(this as *const *const PlatformVtable)).monotonically_increasing_time)(this)
+    }
+
+    #[cfg(not(feature = "libv8.so"))]
     /// Current wall-clock time in milliseconds since epoch. Use
     /// CurrentClockTimeMillisHighResolution() when higher precision is
     /// required.
     #[cfg(feature = "v8")]
     #[inline]
     pub unsafe fn current_clock_time_milliseconds(this: *mut Self) -> isize {
-        rt::f64_to_isize(rt::math::floor(((**(this as *const *const PlatformVtable)).current_clock_time_millis)(this)))
+        rt::f64_to_isize(rt::math::floor(Self::current_clock_time_millis(this)))
     }
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
+    /// This function is deprecated and will be deleted. Use either
+    /// current_clock_time_milliseconds() or
+    /// current_clock_time_milliseconds_high_resolution().
+    #[cfg(feature = "v8")]
+    #[inline(always)]
+    pub unsafe fn current_clock_time_millis(this: *mut Self) -> f64 {
+        ((**(this as *const *const PlatformVtable)).current_clock_time_millis)(this)
+    }
+
+    #[cfg(not(feature = "libv8.so"))]
     /// Same as current_clock_time_milliseconds(), but with more precision.
     #[cfg(feature = "v8")]
     #[inline]
     pub unsafe fn current_clock_time_milliseconds_high_resolution(this: *mut Self) -> f64 {
-        ((**(this as *const *const PlatformVtable)).current_clock_time_millis)(this)
+        Self::current_clock_time_millis(this)
     }
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
+    #[cfg(feature = "v8")]
+    #[inline(always)]
+    pub unsafe fn dyn_get_stack_trace_printer(this: *mut Self) -> Option<unsafe fn()> {
+        ((**(this as *const *const PlatformVtable)).get_stack_trace_printer)(this)
+    }
+
+    #[cfg(not(feature = "libv8.so"))]
     /// Returns a function pointer that print a stack trace of the current stack
     /// on invocation. Disables printing of the stack trace if nullptr.
     #[inline]
     pub unsafe fn get_stack_trace_printer(this: *mut Self) -> Option<unsafe fn()> { None }
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
+    /// Returns an instance of a v8::TracingController. This must be non-nullptr.
+    #[cfg(feature = "v8")]
+    #[inline(always)]
+    pub unsafe fn get_tracing_controller(this: *mut Self) -> *mut TracingController {
+        ((**(this as *const *const PlatformVtable)).get_tracing_controller)(this)
+    }
+
+    #[cfg(not(feature = "libv8.so"))]
+    #[cfg(feature = "v8")]
+    #[inline(always)]
+    pub unsafe fn dyn_dump_without_crashing(this: *mut Self) {
+        ((**(this as *const *const PlatformVtable)).dump_without_crashing)(this)
+    }
+
     /// Tells the embedder to generate and upload a crashdump during an unexpected
     /// but non-critical scenario.
     #[inline]
     pub unsafe fn dump_without_crashing(this: *mut Self) {}
 
-    /// *
     /// Allows the embedder to observe sections with high throughput allocation
     /// operations.
     #[inline]
@@ -1832,10 +2896,66 @@ impl Platform {
 }
 
 pub static DEFAULT_OBSERVER: rt::Global<HighAllocationThroughputObserver> =
-    rt::Global::new(HighAllocationThroughputObserver {
-        vptr: &raw const HIGH_ALLOCATION_THROUGHPUT_OBSERVER_VTABLE.0.0.slots as *const rt::Table,
-    });
+    rt::Global::new(HighAllocationThroughputObserver { vptr: rt::table!(HIGH_ALLOCATION_THROUGHPUT_OBSERVER_VTABLE) });
 
+#[cfg(not(feature = "libv8.so"))]
+impl Platform {
+    /// Creates and returns a JobHandle associated with a Job.
+    #[cfg(feature = "v8")]
+    #[inline(always)]
+    pub unsafe fn create_job_impl(
+        this: *mut Self,
+        priority: TaskPriority,
+        job_task: unique_ptr<JobTask, default_delete<JobTask>>,
+        location: *const SourceLocation,
+    ) -> unique_ptr<JobHandle, default_delete<JobHandle>> {
+        ((**(this as *const *const PlatformVtable)).create_job_impl)(
+            this,
+            priority as u8,
+            rt::same_bytes(job_task),
+            location,
+        )
+    }
+
+    /// Schedules a task with |priority| to be invoked on a worker thread.
+    #[cfg(feature = "v8")]
+    #[inline(always)]
+    pub unsafe fn post_task_on_worker_thread_impl(
+        this: *mut Self,
+        priority: TaskPriority,
+        task: unique_ptr<Task, default_delete<Task>>,
+        location: *const SourceLocation,
+    ) {
+        ((**(this as *const *const PlatformVtable)).post_task_on_worker_thread_impl)(
+            this,
+            priority as u8,
+            rt::same_bytes(task),
+            location,
+        )
+    }
+
+    /// Schedules a task with |priority| to be invoked on a worker thread after
+    /// |delay_in_seconds| expires.
+    #[cfg(feature = "v8")]
+    #[inline(always)]
+    pub unsafe fn post_delayed_task_on_worker_thread_impl(
+        this: *mut Self,
+        priority: TaskPriority,
+        task: unique_ptr<Task, default_delete<Task>>,
+        delay_in_seconds: f64,
+        location: *const SourceLocation,
+    ) {
+        ((**(this as *const *const PlatformVtable)).post_delayed_task_on_worker_thread_impl)(
+            this,
+            priority as u8,
+            rt::same_bytes(task),
+            delay_in_seconds,
+            location,
+        )
+    }
+}
+
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1849,8 +2969,10 @@ pub struct PlatformVtable {
     pub number_of_worker_threads: unsafe fn(*mut Platform) -> i32,
     pub get_foreground_task_runner: unsafe fn(*mut Platform, *mut Isolate, u8) -> shared_ptr<TaskRunner>,
     pub idle_tasks_enabled: unsafe fn(*mut Platform, *mut Isolate) -> bool,
-    pub create_boostable_priority_scope: unsafe fn(*mut Platform) -> UniquePtrScopedBoostablePriority,
-    pub create_blocking_scope: unsafe fn(*mut Platform, i32) -> UniquePtrScopedBlockingCall,
+    pub create_boostable_priority_scope:
+        unsafe fn(*mut Platform) -> unique_ptr<ScopedBoostablePriority, default_delete<ScopedBoostablePriority>>,
+    pub create_blocking_scope:
+        unsafe fn(*mut Platform, i32) -> unique_ptr<ScopedBlockingCall, default_delete<ScopedBlockingCall>>,
     pub monotonically_increasing_time: unsafe fn(*mut Platform) -> f64,
     pub current_clock_time_milliseconds: unsafe fn(*mut Platform) -> isize,
     pub current_clock_time_millis: unsafe fn(*mut Platform) -> f64,
@@ -1859,11 +2981,13 @@ pub struct PlatformVtable {
     pub get_tracing_controller: unsafe fn(*mut Platform) -> *mut TracingController,
     pub dump_without_crashing: unsafe fn(*mut Platform),
     pub get_high_allocation_throughput_observer: unsafe fn(*mut Platform) -> *mut HighAllocationThroughputObserver,
-    pub create_job_impl: unsafe fn(*mut Platform, u8, usize, *const SourceLocation) -> UniquePtrJobHandle,
+    pub create_job_impl:
+        unsafe fn(*mut Platform, u8, usize, *const SourceLocation) -> unique_ptr<JobHandle, default_delete<JobHandle>>,
     pub post_task_on_worker_thread_impl: unsafe fn(*mut Platform, u8, usize, *const SourceLocation),
     pub post_delayed_task_on_worker_thread_impl: unsafe fn(*mut Platform, u8, usize, f64, *const SourceLocation),
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub static PLATFORM_VTABLE: rt::Const<(rt::VTable<PlatformVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
@@ -1882,7 +3006,7 @@ pub static PLATFORM_VTABLE: rt::Const<(rt::VTable<PlatformVtable>,)> = rt::Const
         get_foreground_task_runner: |p0, p1, p2| rt::pure_virtual(),
         idle_tasks_enabled: Platform::idle_tasks_enabled,
         create_boostable_priority_scope: Platform::create_boostable_priority_scope,
-        create_blocking_scope: |p0, p1| unsafe { Platform::create_blocking_scope(p0, BlockingType::blocking_type(p1)) },
+        create_blocking_scope: |p0, p1| unsafe { Platform::create_blocking_scope(p0, BlockingType::from_raw(p1)) },
         monotonically_increasing_time: |p0| rt::pure_virtual(),
         current_clock_time_milliseconds: Platform::current_clock_time_milliseconds,
         current_clock_time_millis: |p0| rt::pure_virtual(),
@@ -1896,3 +3020,13 @@ pub static PLATFORM_VTABLE: rt::Const<(rt::VTable<PlatformVtable>,)> = rt::Const
         post_delayed_task_on_worker_thread_impl: |p0, p1, p2, p3, p4| rt::pure_virtual(),
     },
 },));
+
+#[cfg(not(feature = "libv8.so"))]
+#[cfg(feature = "v8")]
+rt::forward!(Platform as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
+
+#[cfg(feature = "libv8.so")]
+#[path = "../embed/include/v8_platform.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

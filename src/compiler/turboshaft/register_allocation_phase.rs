@@ -5,9 +5,8 @@
 // From src/compiler/turboshaft/register-allocation-phase.h
 
 use crate::builtin_definitions::builtin;
-use crate::lib::string::CharTraitsI8;
-use crate::lib::string_view::basic_string_view;
-use crate::src::base::synchronization_point_support::SynchronizationPointSupport;
+use crate::lib::string_view::string_view;
+use crate::src::base::synchronization_point_support::synchronization_point_test_only;
 use crate::src::base::vector::vector_of;
 use crate::src::codegen::optimized_compilation_info::OptimizedCompilationInfo;
 use crate::src::compiler::backend::block_position::BlockPositionNumberer;
@@ -23,9 +22,10 @@ use crate::src::compiler::backend::register_allocator::{
 };
 use crate::src::compiler::js_heap_broker::JSHeapBroker;
 use crate::src::compiler::turboshaft::phase::PipelineData;
+use crate::src::compiler::turboshaft::pipelines::{PhaseName_2, Run_2, SynchronizationPointName_2};
 use crate::src::objects::code_kind::CodeKind;
 use crate::src::zone::zone::Zone;
-use crate::src::zone::zone_containers::ZoneVector;
+use crate::src::zone::zone_containers::{IntVector, ZoneVector};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -38,13 +38,7 @@ impl MeetRegisterConstraintsPhase {
     pub unsafe fn phase_name() -> *const i8 { c"V8.TFMeetRegisterConstraints".as_ptr() }
 
     #[inline]
-    pub unsafe fn synchronization_point_name() -> basic_string_view<i8, CharTraitsI8> {
-        basic_string_view::<i8, CharTraitsI8> {
-            __data: c"TurboshaftMeetRegisterConstraints".as_ptr(),
-            __size: 33,
-            _of: std::marker::PhantomData,
-        }
-    }
+    pub unsafe fn synchronization_point_name() -> string_view { string_view::of(c"TurboshaftMeetRegisterConstraints") }
 
     #[inline]
     pub unsafe fn run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) {
@@ -53,36 +47,9 @@ impl MeetRegisterConstraintsPhase {
     }
 }
 
-pub trait PhaseName: Sized {
-    unsafe fn phase_name() -> *const i8;
-}
-
-pub trait SynchronizationPointName: Sized {
-    unsafe fn synchronization_point_name() -> basic_string_view<i8, CharTraitsI8>;
-}
-
-impl PhaseName for MeetRegisterConstraintsPhase {
-    #[inline(always)]
-    unsafe fn phase_name() -> *const i8 { MeetRegisterConstraintsPhase::phase_name() }
-}
-
-impl SynchronizationPointName for MeetRegisterConstraintsPhase {
-    #[inline(always)]
-    unsafe fn synchronization_point_name() -> basic_string_view<i8, CharTraitsI8> {
-        MeetRegisterConstraintsPhase::synchronization_point_name()
-    }
-}
-
-pub trait Run: Sized {
-    unsafe fn run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone);
-}
-
-impl Run for MeetRegisterConstraintsPhase {
-    #[inline(always)]
-    unsafe fn run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) {
-        MeetRegisterConstraintsPhase::run(this, data, temp_zone)
-    }
-}
+rt::forward!(MeetRegisterConstraintsPhase as PhaseName_2: phase_name() -> *const i8 = Self::phase_name);
+rt::forward!(MeetRegisterConstraintsPhase as SynchronizationPointName_2: synchronization_point_name() -> string_view = Self::synchronization_point_name);
+rt::forward!(MeetRegisterConstraintsPhase as Run_2: run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) = Self::run);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -95,13 +62,7 @@ impl ResolvePhisPhase {
     pub unsafe fn phase_name() -> *const i8 { c"V8.TFResolvePhis".as_ptr() }
 
     #[inline]
-    pub unsafe fn synchronization_point_name() -> basic_string_view<i8, CharTraitsI8> {
-        basic_string_view::<i8, CharTraitsI8> {
-            __data: c"TurboshaftResolvePhis".as_ptr(),
-            __size: 21,
-            _of: std::marker::PhantomData,
-        }
-    }
+    pub unsafe fn synchronization_point_name() -> string_view { string_view::of(c"TurboshaftResolvePhis") }
 
     #[inline]
     pub unsafe fn run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) {
@@ -110,24 +71,9 @@ impl ResolvePhisPhase {
     }
 }
 
-impl PhaseName for ResolvePhisPhase {
-    #[inline(always)]
-    unsafe fn phase_name() -> *const i8 { ResolvePhisPhase::phase_name() }
-}
-
-impl SynchronizationPointName for ResolvePhisPhase {
-    #[inline(always)]
-    unsafe fn synchronization_point_name() -> basic_string_view<i8, CharTraitsI8> {
-        ResolvePhisPhase::synchronization_point_name()
-    }
-}
-
-impl Run for ResolvePhisPhase {
-    #[inline(always)]
-    unsafe fn run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) {
-        ResolvePhisPhase::run(this, data, temp_zone)
-    }
-}
+rt::forward!(ResolvePhisPhase as PhaseName_2: phase_name() -> *const i8 = Self::phase_name);
+rt::forward!(ResolvePhisPhase as SynchronizationPointName_2: synchronization_point_name() -> string_view = Self::synchronization_point_name);
+rt::forward!(ResolvePhisPhase as Run_2: run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) = Self::run);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -140,13 +86,7 @@ impl BuildLiveRangesPhase {
     pub unsafe fn phase_name() -> *const i8 { c"V8.TFBuildLiveRanges".as_ptr() }
 
     #[inline]
-    pub unsafe fn synchronization_point_name() -> basic_string_view<i8, CharTraitsI8> {
-        basic_string_view::<i8, CharTraitsI8> {
-            __data: c"TurboshaftBuildLiveRanges".as_ptr(),
-            __size: 25,
-            _of: std::marker::PhantomData,
-        }
-    }
+    pub unsafe fn synchronization_point_name() -> string_view { string_view::of(c"TurboshaftBuildLiveRanges") }
 
     #[inline]
     pub unsafe fn run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) {
@@ -155,24 +95,9 @@ impl BuildLiveRangesPhase {
     }
 }
 
-impl PhaseName for BuildLiveRangesPhase {
-    #[inline(always)]
-    unsafe fn phase_name() -> *const i8 { BuildLiveRangesPhase::phase_name() }
-}
-
-impl SynchronizationPointName for BuildLiveRangesPhase {
-    #[inline(always)]
-    unsafe fn synchronization_point_name() -> basic_string_view<i8, CharTraitsI8> {
-        BuildLiveRangesPhase::synchronization_point_name()
-    }
-}
-
-impl Run for BuildLiveRangesPhase {
-    #[inline(always)]
-    unsafe fn run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) {
-        BuildLiveRangesPhase::run(this, data, temp_zone)
-    }
-}
+rt::forward!(BuildLiveRangesPhase as PhaseName_2: phase_name() -> *const i8 = Self::phase_name);
+rt::forward!(BuildLiveRangesPhase as SynchronizationPointName_2: synchronization_point_name() -> string_view = Self::synchronization_point_name);
+rt::forward!(BuildLiveRangesPhase as Run_2: run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) = Self::run);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -185,13 +110,7 @@ impl BuildLiveRangeBundlesPhase {
     pub unsafe fn phase_name() -> *const i8 { c"V8.TFBuildLiveRangeBundles".as_ptr() }
 
     #[inline]
-    pub unsafe fn synchronization_point_name() -> basic_string_view<i8, CharTraitsI8> {
-        basic_string_view::<i8, CharTraitsI8> {
-            __data: c"TurboshaftBuildLiveRangeBundles".as_ptr(),
-            __size: 31,
-            _of: std::marker::PhantomData,
-        }
-    }
+    pub unsafe fn synchronization_point_name() -> string_view { string_view::of(c"TurboshaftBuildLiveRangeBundles") }
 
     #[inline]
     pub unsafe fn run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) {
@@ -200,24 +119,9 @@ impl BuildLiveRangeBundlesPhase {
     }
 }
 
-impl PhaseName for BuildLiveRangeBundlesPhase {
-    #[inline(always)]
-    unsafe fn phase_name() -> *const i8 { BuildLiveRangeBundlesPhase::phase_name() }
-}
-
-impl SynchronizationPointName for BuildLiveRangeBundlesPhase {
-    #[inline(always)]
-    unsafe fn synchronization_point_name() -> basic_string_view<i8, CharTraitsI8> {
-        BuildLiveRangeBundlesPhase::synchronization_point_name()
-    }
-}
-
-impl Run for BuildLiveRangeBundlesPhase {
-    #[inline(always)]
-    unsafe fn run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) {
-        BuildLiveRangeBundlesPhase::run(this, data, temp_zone)
-    }
-}
+rt::forward!(BuildLiveRangeBundlesPhase as PhaseName_2: phase_name() -> *const i8 = Self::phase_name);
+rt::forward!(BuildLiveRangeBundlesPhase as SynchronizationPointName_2: synchronization_point_name() -> string_view = Self::synchronization_point_name);
+rt::forward!(BuildLiveRangeBundlesPhase as Run_2: run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) = Self::run);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -230,13 +134,7 @@ impl AllocateGeneralRegistersPhase {
     pub unsafe fn phase_name() -> *const i8 { c"V8.TFAllocateGeneralRegisters".as_ptr() }
 
     #[inline]
-    pub unsafe fn synchronization_point_name() -> basic_string_view<i8, CharTraitsI8> {
-        basic_string_view::<i8, CharTraitsI8> {
-            __data: c"TurboshaftAllocateGeneralRegisters".as_ptr(),
-            __size: 34,
-            _of: std::marker::PhantomData,
-        }
-    }
+    pub unsafe fn synchronization_point_name() -> string_view { string_view::of(c"TurboshaftAllocateGeneralRegisters") }
 
     #[inline]
     pub unsafe fn run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) {
@@ -251,24 +149,9 @@ impl AllocateGeneralRegistersPhase {
     }
 }
 
-impl PhaseName for AllocateGeneralRegistersPhase {
-    #[inline(always)]
-    unsafe fn phase_name() -> *const i8 { AllocateGeneralRegistersPhase::phase_name() }
-}
-
-impl SynchronizationPointName for AllocateGeneralRegistersPhase {
-    #[inline(always)]
-    unsafe fn synchronization_point_name() -> basic_string_view<i8, CharTraitsI8> {
-        AllocateGeneralRegistersPhase::synchronization_point_name()
-    }
-}
-
-impl Run for AllocateGeneralRegistersPhase {
-    #[inline(always)]
-    unsafe fn run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) {
-        AllocateGeneralRegistersPhase::run(this, data, temp_zone)
-    }
-}
+rt::forward!(AllocateGeneralRegistersPhase as PhaseName_2: phase_name() -> *const i8 = Self::phase_name);
+rt::forward!(AllocateGeneralRegistersPhase as SynchronizationPointName_2: synchronization_point_name() -> string_view = Self::synchronization_point_name);
+rt::forward!(AllocateGeneralRegistersPhase as Run_2: run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) = Self::run);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -281,13 +164,7 @@ impl AllocateFPRegistersPhase {
     pub unsafe fn phase_name() -> *const i8 { c"V8.TFAllocateFPRegisters".as_ptr() }
 
     #[inline]
-    pub unsafe fn synchronization_point_name() -> basic_string_view<i8, CharTraitsI8> {
-        basic_string_view::<i8, CharTraitsI8> {
-            __data: c"TurboshaftAllocateFPRegisters".as_ptr(),
-            __size: 29,
-            _of: std::marker::PhantomData,
-        }
-    }
+    pub unsafe fn synchronization_point_name() -> string_view { string_view::of(c"TurboshaftAllocateFPRegisters") }
 
     #[inline]
     pub unsafe fn run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) {
@@ -302,24 +179,9 @@ impl AllocateFPRegistersPhase {
     }
 }
 
-impl PhaseName for AllocateFPRegistersPhase {
-    #[inline(always)]
-    unsafe fn phase_name() -> *const i8 { AllocateFPRegistersPhase::phase_name() }
-}
-
-impl SynchronizationPointName for AllocateFPRegistersPhase {
-    #[inline(always)]
-    unsafe fn synchronization_point_name() -> basic_string_view<i8, CharTraitsI8> {
-        AllocateFPRegistersPhase::synchronization_point_name()
-    }
-}
-
-impl Run for AllocateFPRegistersPhase {
-    #[inline(always)]
-    unsafe fn run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) {
-        AllocateFPRegistersPhase::run(this, data, temp_zone)
-    }
-}
+rt::forward!(AllocateFPRegistersPhase as PhaseName_2: phase_name() -> *const i8 = Self::phase_name);
+rt::forward!(AllocateFPRegistersPhase as SynchronizationPointName_2: synchronization_point_name() -> string_view = Self::synchronization_point_name);
+rt::forward!(AllocateFPRegistersPhase as Run_2: run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) = Self::run);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -332,13 +194,7 @@ impl AllocateSimd128RegistersPhase {
     pub unsafe fn phase_name() -> *const i8 { c"V8.TFAllocateSimd128Registers".as_ptr() }
 
     #[inline]
-    pub unsafe fn synchronization_point_name() -> basic_string_view<i8, CharTraitsI8> {
-        basic_string_view::<i8, CharTraitsI8> {
-            __data: c"TurboshaftAllocateSimd128Registers".as_ptr(),
-            __size: 34,
-            _of: std::marker::PhantomData,
-        }
-    }
+    pub unsafe fn synchronization_point_name() -> string_view { string_view::of(c"TurboshaftAllocateSimd128Registers") }
 
     #[inline]
     pub unsafe fn run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) {
@@ -353,24 +209,9 @@ impl AllocateSimd128RegistersPhase {
     }
 }
 
-impl PhaseName for AllocateSimd128RegistersPhase {
-    #[inline(always)]
-    unsafe fn phase_name() -> *const i8 { AllocateSimd128RegistersPhase::phase_name() }
-}
-
-impl SynchronizationPointName for AllocateSimd128RegistersPhase {
-    #[inline(always)]
-    unsafe fn synchronization_point_name() -> basic_string_view<i8, CharTraitsI8> {
-        AllocateSimd128RegistersPhase::synchronization_point_name()
-    }
-}
-
-impl Run for AllocateSimd128RegistersPhase {
-    #[inline(always)]
-    unsafe fn run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) {
-        AllocateSimd128RegistersPhase::run(this, data, temp_zone)
-    }
-}
+rt::forward!(AllocateSimd128RegistersPhase as PhaseName_2: phase_name() -> *const i8 = Self::phase_name);
+rt::forward!(AllocateSimd128RegistersPhase as SynchronizationPointName_2: synchronization_point_name() -> string_view = Self::synchronization_point_name);
+rt::forward!(AllocateSimd128RegistersPhase as Run_2: run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) = Self::run);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -383,13 +224,7 @@ impl AssignSpillSlotsPhase {
     pub unsafe fn phase_name() -> *const i8 { c"V8.TFAssignSpillSlots".as_ptr() }
 
     #[inline]
-    pub unsafe fn synchronization_point_name() -> basic_string_view<i8, CharTraitsI8> {
-        basic_string_view::<i8, CharTraitsI8> {
-            __data: c"TurboshaftAssignSpillSlots".as_ptr(),
-            __size: 26,
-            _of: std::marker::PhantomData,
-        }
-    }
+    pub unsafe fn synchronization_point_name() -> string_view { string_view::of(c"TurboshaftAssignSpillSlots") }
 
     #[inline]
     pub unsafe fn run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) {
@@ -398,24 +233,9 @@ impl AssignSpillSlotsPhase {
     }
 }
 
-impl PhaseName for AssignSpillSlotsPhase {
-    #[inline(always)]
-    unsafe fn phase_name() -> *const i8 { AssignSpillSlotsPhase::phase_name() }
-}
-
-impl SynchronizationPointName for AssignSpillSlotsPhase {
-    #[inline(always)]
-    unsafe fn synchronization_point_name() -> basic_string_view<i8, CharTraitsI8> {
-        AssignSpillSlotsPhase::synchronization_point_name()
-    }
-}
-
-impl Run for AssignSpillSlotsPhase {
-    #[inline(always)]
-    unsafe fn run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) {
-        AssignSpillSlotsPhase::run(this, data, temp_zone)
-    }
-}
+rt::forward!(AssignSpillSlotsPhase as PhaseName_2: phase_name() -> *const i8 = Self::phase_name);
+rt::forward!(AssignSpillSlotsPhase as SynchronizationPointName_2: synchronization_point_name() -> string_view = Self::synchronization_point_name);
+rt::forward!(AssignSpillSlotsPhase as Run_2: run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) = Self::run);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -428,13 +248,7 @@ impl CommitAssignmentPhase {
     pub unsafe fn phase_name() -> *const i8 { c"V8.TFCommitAssignment".as_ptr() }
 
     #[inline]
-    pub unsafe fn synchronization_point_name() -> basic_string_view<i8, CharTraitsI8> {
-        basic_string_view::<i8, CharTraitsI8> {
-            __data: c"TurboshaftCommitAssignment".as_ptr(),
-            __size: 26,
-            _of: std::marker::PhantomData,
-        }
-    }
+    pub unsafe fn synchronization_point_name() -> string_view { string_view::of(c"TurboshaftCommitAssignment") }
 
     #[inline]
     pub unsafe fn run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) {
@@ -443,24 +257,9 @@ impl CommitAssignmentPhase {
     }
 }
 
-impl PhaseName for CommitAssignmentPhase {
-    #[inline(always)]
-    unsafe fn phase_name() -> *const i8 { CommitAssignmentPhase::phase_name() }
-}
-
-impl SynchronizationPointName for CommitAssignmentPhase {
-    #[inline(always)]
-    unsafe fn synchronization_point_name() -> basic_string_view<i8, CharTraitsI8> {
-        CommitAssignmentPhase::synchronization_point_name()
-    }
-}
-
-impl Run for CommitAssignmentPhase {
-    #[inline(always)]
-    unsafe fn run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) {
-        CommitAssignmentPhase::run(this, data, temp_zone)
-    }
-}
+rt::forward!(CommitAssignmentPhase as PhaseName_2: phase_name() -> *const i8 = Self::phase_name);
+rt::forward!(CommitAssignmentPhase as SynchronizationPointName_2: synchronization_point_name() -> string_view = Self::synchronization_point_name);
+rt::forward!(CommitAssignmentPhase as Run_2: run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) = Self::run);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -473,13 +272,7 @@ impl PopulateReferenceMapsPhase {
     pub unsafe fn phase_name() -> *const i8 { c"V8.TFPopulateReferenceMaps".as_ptr() }
 
     #[inline]
-    pub unsafe fn synchronization_point_name() -> basic_string_view<i8, CharTraitsI8> {
-        basic_string_view::<i8, CharTraitsI8> {
-            __data: c"TurboshaftPopulateReferenceMaps".as_ptr(),
-            __size: 31,
-            _of: std::marker::PhantomData,
-        }
-    }
+    pub unsafe fn synchronization_point_name() -> string_view { string_view::of(c"TurboshaftPopulateReferenceMaps") }
 
     #[inline]
     pub unsafe fn run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) {
@@ -488,24 +281,9 @@ impl PopulateReferenceMapsPhase {
     }
 }
 
-impl PhaseName for PopulateReferenceMapsPhase {
-    #[inline(always)]
-    unsafe fn phase_name() -> *const i8 { PopulateReferenceMapsPhase::phase_name() }
-}
-
-impl SynchronizationPointName for PopulateReferenceMapsPhase {
-    #[inline(always)]
-    unsafe fn synchronization_point_name() -> basic_string_view<i8, CharTraitsI8> {
-        PopulateReferenceMapsPhase::synchronization_point_name()
-    }
-}
-
-impl Run for PopulateReferenceMapsPhase {
-    #[inline(always)]
-    unsafe fn run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) {
-        PopulateReferenceMapsPhase::run(this, data, temp_zone)
-    }
-}
+rt::forward!(PopulateReferenceMapsPhase as PhaseName_2: phase_name() -> *const i8 = Self::phase_name);
+rt::forward!(PopulateReferenceMapsPhase as SynchronizationPointName_2: synchronization_point_name() -> string_view = Self::synchronization_point_name);
+rt::forward!(PopulateReferenceMapsPhase as Run_2: run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) = Self::run);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -518,13 +296,7 @@ impl ConnectRangesPhase {
     pub unsafe fn phase_name() -> *const i8 { c"V8.TFConnectRanges".as_ptr() }
 
     #[inline]
-    pub unsafe fn synchronization_point_name() -> basic_string_view<i8, CharTraitsI8> {
-        basic_string_view::<i8, CharTraitsI8> {
-            __data: c"TurboshaftConnectRanges".as_ptr(),
-            __size: 23,
-            _of: std::marker::PhantomData,
-        }
-    }
+    pub unsafe fn synchronization_point_name() -> string_view { string_view::of(c"TurboshaftConnectRanges") }
 
     #[inline]
     pub unsafe fn run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) {
@@ -533,24 +305,9 @@ impl ConnectRangesPhase {
     }
 }
 
-impl PhaseName for ConnectRangesPhase {
-    #[inline(always)]
-    unsafe fn phase_name() -> *const i8 { ConnectRangesPhase::phase_name() }
-}
-
-impl SynchronizationPointName for ConnectRangesPhase {
-    #[inline(always)]
-    unsafe fn synchronization_point_name() -> basic_string_view<i8, CharTraitsI8> {
-        ConnectRangesPhase::synchronization_point_name()
-    }
-}
-
-impl Run for ConnectRangesPhase {
-    #[inline(always)]
-    unsafe fn run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) {
-        ConnectRangesPhase::run(this, data, temp_zone)
-    }
-}
+rt::forward!(ConnectRangesPhase as PhaseName_2: phase_name() -> *const i8 = Self::phase_name);
+rt::forward!(ConnectRangesPhase as SynchronizationPointName_2: synchronization_point_name() -> string_view = Self::synchronization_point_name);
+rt::forward!(ConnectRangesPhase as Run_2: run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) = Self::run);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -563,13 +320,7 @@ impl ResolveControlFlowPhase {
     pub unsafe fn phase_name() -> *const i8 { c"V8.TFResolveControlFlow".as_ptr() }
 
     #[inline]
-    pub unsafe fn synchronization_point_name() -> basic_string_view<i8, CharTraitsI8> {
-        basic_string_view::<i8, CharTraitsI8> {
-            __data: c"TurboshaftResolveControlFlow".as_ptr(),
-            __size: 28,
-            _of: std::marker::PhantomData,
-        }
-    }
+    pub unsafe fn synchronization_point_name() -> string_view { string_view::of(c"TurboshaftResolveControlFlow") }
 
     #[inline]
     pub unsafe fn run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) {
@@ -578,24 +329,9 @@ impl ResolveControlFlowPhase {
     }
 }
 
-impl PhaseName for ResolveControlFlowPhase {
-    #[inline(always)]
-    unsafe fn phase_name() -> *const i8 { ResolveControlFlowPhase::phase_name() }
-}
-
-impl SynchronizationPointName for ResolveControlFlowPhase {
-    #[inline(always)]
-    unsafe fn synchronization_point_name() -> basic_string_view<i8, CharTraitsI8> {
-        ResolveControlFlowPhase::synchronization_point_name()
-    }
-}
-
-impl Run for ResolveControlFlowPhase {
-    #[inline(always)]
-    unsafe fn run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) {
-        ResolveControlFlowPhase::run(this, data, temp_zone)
-    }
-}
+rt::forward!(ResolveControlFlowPhase as PhaseName_2: phase_name() -> *const i8 = Self::phase_name);
+rt::forward!(ResolveControlFlowPhase as SynchronizationPointName_2: synchronization_point_name() -> string_view = Self::synchronization_point_name);
+rt::forward!(ResolveControlFlowPhase as Run_2: run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) = Self::run);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -608,13 +344,7 @@ impl OptimizeMovesPhase {
     pub unsafe fn phase_name() -> *const i8 { c"V8.TFOptimizeMoves".as_ptr() }
 
     #[inline]
-    pub unsafe fn synchronization_point_name() -> basic_string_view<i8, CharTraitsI8> {
-        basic_string_view::<i8, CharTraitsI8> {
-            __data: c"TurboshaftOptimizeMoves".as_ptr(),
-            __size: 23,
-            _of: std::marker::PhantomData,
-        }
-    }
+    pub unsafe fn synchronization_point_name() -> string_view { string_view::of(c"TurboshaftOptimizeMoves") }
 
     #[inline]
     pub unsafe fn run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) {
@@ -623,24 +353,9 @@ impl OptimizeMovesPhase {
     }
 }
 
-impl PhaseName for OptimizeMovesPhase {
-    #[inline(always)]
-    unsafe fn phase_name() -> *const i8 { OptimizeMovesPhase::phase_name() }
-}
-
-impl SynchronizationPointName for OptimizeMovesPhase {
-    #[inline(always)]
-    unsafe fn synchronization_point_name() -> basic_string_view<i8, CharTraitsI8> {
-        OptimizeMovesPhase::synchronization_point_name()
-    }
-}
-
-impl Run for OptimizeMovesPhase {
-    #[inline(always)]
-    unsafe fn run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) {
-        OptimizeMovesPhase::run(this, data, temp_zone)
-    }
-}
+rt::forward!(OptimizeMovesPhase as PhaseName_2: phase_name() -> *const i8 = Self::phase_name);
+rt::forward!(OptimizeMovesPhase as SynchronizationPointName_2: synchronization_point_name() -> string_view = Self::synchronization_point_name);
+rt::forward!(OptimizeMovesPhase as Run_2: run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) = Self::run);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -653,45 +368,24 @@ impl BlockPositioningPhase {
     pub unsafe fn phase_name() -> *const i8 { c"V8.TFBlockPositioning".as_ptr() }
 
     #[inline]
-    pub unsafe fn synchronization_point_name() -> basic_string_view<i8, CharTraitsI8> {
-        basic_string_view::<i8, CharTraitsI8> {
-            __data: c"TurboshaftBlockPositioning".as_ptr(),
-            __size: 26,
-            _of: std::marker::PhantomData,
-        }
-    }
+    pub unsafe fn synchronization_point_name() -> string_view { string_view::of(c"TurboshaftBlockPositioning") }
 
     #[inline]
     pub unsafe fn run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) {
         let sequence = PipelineData::sequence(data);
         let mut block_position_numberer = BlockPositionNumberer::new(sequence, temp_zone);
         rt::local!(
-            ZoneVector<i32>,
+            IntVector,
             block_permutation =
                 BlockPositionNumberer::compute_profile_guided_block_position(&raw mut block_position_numberer)
         );
-        InstructionSequence::reorder_blocks(sequence, vector_of::<ZoneVector<i32>, i32>(block_permutation));
+        InstructionSequence::reorder_blocks(sequence, vector_of::<IntVector, i32>(block_permutation));
     }
 }
 
-impl PhaseName for BlockPositioningPhase {
-    #[inline(always)]
-    unsafe fn phase_name() -> *const i8 { BlockPositioningPhase::phase_name() }
-}
-
-impl SynchronizationPointName for BlockPositioningPhase {
-    #[inline(always)]
-    unsafe fn synchronization_point_name() -> basic_string_view<i8, CharTraitsI8> {
-        BlockPositioningPhase::synchronization_point_name()
-    }
-}
-
-impl Run for BlockPositioningPhase {
-    #[inline(always)]
-    unsafe fn run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) {
-        BlockPositioningPhase::run(this, data, temp_zone)
-    }
-}
+rt::forward!(BlockPositioningPhase as PhaseName_2: phase_name() -> *const i8 = Self::phase_name);
+rt::forward!(BlockPositioningPhase as SynchronizationPointName_2: synchronization_point_name() -> string_view = Self::synchronization_point_name);
+rt::forward!(BlockPositioningPhase as Run_2: run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) = Self::run);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -704,13 +398,7 @@ impl FrameElisionPhase {
     pub unsafe fn phase_name() -> *const i8 { c"V8.TFFrameElision".as_ptr() }
 
     #[inline]
-    pub unsafe fn synchronization_point_name() -> basic_string_view<i8, CharTraitsI8> {
-        basic_string_view::<i8, CharTraitsI8> {
-            __data: c"TurboshaftFrameElision".as_ptr(),
-            __size: 22,
-            _of: std::marker::PhantomData,
-        }
-    }
+    pub unsafe fn synchronization_point_name() -> string_view { string_view::of(c"TurboshaftFrameElision") }
 
     #[inline]
     pub unsafe fn run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) {
@@ -724,24 +412,9 @@ impl FrameElisionPhase {
     }
 }
 
-impl PhaseName for FrameElisionPhase {
-    #[inline(always)]
-    unsafe fn phase_name() -> *const i8 { FrameElisionPhase::phase_name() }
-}
-
-impl SynchronizationPointName for FrameElisionPhase {
-    #[inline(always)]
-    unsafe fn synchronization_point_name() -> basic_string_view<i8, CharTraitsI8> {
-        FrameElisionPhase::synchronization_point_name()
-    }
-}
-
-impl Run for FrameElisionPhase {
-    #[inline(always)]
-    unsafe fn run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) {
-        FrameElisionPhase::run(this, data, temp_zone)
-    }
-}
+rt::forward!(FrameElisionPhase as PhaseName_2: phase_name() -> *const i8 = Self::phase_name);
+rt::forward!(FrameElisionPhase as SynchronizationPointName_2: synchronization_point_name() -> string_view = Self::synchronization_point_name);
+rt::forward!(FrameElisionPhase as Run_2: run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) = Self::run);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -754,13 +427,7 @@ impl JumpThreadingPhase {
     pub unsafe fn phase_name() -> *const i8 { c"V8.TFJumpThreading".as_ptr() }
 
     #[inline]
-    pub unsafe fn synchronization_point_name() -> basic_string_view<i8, CharTraitsI8> {
-        basic_string_view::<i8, CharTraitsI8> {
-            __data: c"TurboshaftJumpThreading".as_ptr(),
-            __size: 23,
-            _of: std::marker::PhantomData,
-        }
-    }
+    pub unsafe fn synchronization_point_name() -> string_view { string_view::of(c"TurboshaftJumpThreading") }
 
     #[inline]
     pub unsafe fn run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) {
@@ -771,24 +438,9 @@ impl JumpThreadingPhase {
     }
 }
 
-impl PhaseName for JumpThreadingPhase {
-    #[inline(always)]
-    unsafe fn phase_name() -> *const i8 { JumpThreadingPhase::phase_name() }
-}
-
-impl SynchronizationPointName for JumpThreadingPhase {
-    #[inline(always)]
-    unsafe fn synchronization_point_name() -> basic_string_view<i8, CharTraitsI8> {
-        JumpThreadingPhase::synchronization_point_name()
-    }
-}
-
-impl Run for JumpThreadingPhase {
-    #[inline(always)]
-    unsafe fn run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) {
-        JumpThreadingPhase::run(this, data, temp_zone)
-    }
-}
+rt::forward!(JumpThreadingPhase as PhaseName_2: phase_name() -> *const i8 = Self::phase_name);
+rt::forward!(JumpThreadingPhase as SynchronizationPointName_2: synchronization_point_name() -> string_view = Self::synchronization_point_name);
+rt::forward!(JumpThreadingPhase as Run_2: run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) = Self::run);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -801,13 +453,7 @@ impl AssembleCodePhase {
     pub unsafe fn phase_name() -> *const i8 { c"V8.TFAssembleCode".as_ptr() }
 
     #[inline]
-    pub unsafe fn synchronization_point_name() -> basic_string_view<i8, CharTraitsI8> {
-        basic_string_view::<i8, CharTraitsI8> {
-            __data: c"TurboshaftAssembleCode".as_ptr(),
-            __size: 22,
-            _of: std::marker::PhantomData,
-        }
-    }
+    pub unsafe fn synchronization_point_name() -> string_view { string_view::of(c"TurboshaftAssembleCode") }
 
     #[inline]
     pub unsafe fn run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) {
@@ -819,35 +465,13 @@ impl AssembleCodePhase {
                 JSHeapBroker::local_isolate(PipelineData::broker(data)),
             );
         }
-        SynchronizationPointSupport::block_if_requested(
-            SynchronizationPointSupport::get(),
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"TurboshaftAfterAssembleCode".as_ptr(),
-                __size: 27,
-                _of: std::marker::PhantomData,
-            },
-        );
+        synchronization_point_test_only!(string_view::of(c"TurboshaftAfterAssembleCode"));
     }
 }
 
-impl PhaseName for AssembleCodePhase {
-    #[inline(always)]
-    unsafe fn phase_name() -> *const i8 { AssembleCodePhase::phase_name() }
-}
-
-impl SynchronizationPointName for AssembleCodePhase {
-    #[inline(always)]
-    unsafe fn synchronization_point_name() -> basic_string_view<i8, CharTraitsI8> {
-        AssembleCodePhase::synchronization_point_name()
-    }
-}
-
-impl Run for AssembleCodePhase {
-    #[inline(always)]
-    unsafe fn run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) {
-        AssembleCodePhase::run(this, data, temp_zone)
-    }
-}
+rt::forward!(AssembleCodePhase as PhaseName_2: phase_name() -> *const i8 = Self::phase_name);
+rt::forward!(AssembleCodePhase as SynchronizationPointName_2: synchronization_point_name() -> string_view = Self::synchronization_point_name);
+rt::forward!(AssembleCodePhase as Run_2: run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) = Self::run);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -860,13 +484,7 @@ impl FinalizeCodePhase {
     pub unsafe fn phase_name() -> *const i8 { c"V8.TFFinalizeCode".as_ptr() }
 
     #[inline]
-    pub unsafe fn synchronization_point_name() -> basic_string_view<i8, CharTraitsI8> {
-        basic_string_view::<i8, CharTraitsI8> {
-            __data: c"TurboshaftFinalizeCode".as_ptr(),
-            __size: 22,
-            _of: std::marker::PhantomData,
-        }
-    }
+    pub unsafe fn synchronization_point_name() -> string_view { string_view::of(c"TurboshaftFinalizeCode") }
 
     #[inline]
     pub unsafe fn run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) {
@@ -875,21 +493,6 @@ impl FinalizeCodePhase {
     }
 }
 
-impl PhaseName for FinalizeCodePhase {
-    #[inline(always)]
-    unsafe fn phase_name() -> *const i8 { FinalizeCodePhase::phase_name() }
-}
-
-impl SynchronizationPointName for FinalizeCodePhase {
-    #[inline(always)]
-    unsafe fn synchronization_point_name() -> basic_string_view<i8, CharTraitsI8> {
-        FinalizeCodePhase::synchronization_point_name()
-    }
-}
-
-impl Run for FinalizeCodePhase {
-    #[inline(always)]
-    unsafe fn run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) {
-        FinalizeCodePhase::run(this, data, temp_zone)
-    }
-}
+rt::forward!(FinalizeCodePhase as PhaseName_2: phase_name() -> *const i8 = Self::phase_name);
+rt::forward!(FinalizeCodePhase as SynchronizationPointName_2: synchronization_point_name() -> string_view = Self::synchronization_point_name);
+rt::forward!(FinalizeCodePhase as Run_2: run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) = Self::run);

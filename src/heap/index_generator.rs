@@ -6,7 +6,7 @@
 
 use crate::lib::optional::{NULLOPT, optional};
 use crate::lib::queue::QueueUsize;
-use crate::src::base::platform::mutex::{LockGuard, Mutex};
+use crate::src::base::platform::mutex::{Mutex, MutexGuard};
 
 /// A thread-safe data structure that generates heuristic starting points in a
 /// range to process items in parallel.
@@ -40,12 +40,12 @@ impl IndexGenerator {
         if size == 0 {
             return;
         }
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).lock));
+        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).lock));
         QueueUsize::emplace::<i32, i32>(&raw mut (*this).ranges_to_split, &mut 0, &raw mut size);
     }
 
     pub unsafe fn get_next(this: *mut Self) -> optional<usize> {
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).lock));
+        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).lock));
         if (*this).first_use {
             (*this).first_use = false;
             return optional::<usize>::from_v_i32(0);

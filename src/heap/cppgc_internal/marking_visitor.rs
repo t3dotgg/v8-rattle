@@ -10,10 +10,9 @@ use crate::include::cppgc::member::{SIZEOF_COMPRESSED_MEMBER, SIZE_OF_UNCOMPRESS
 use crate::include::cppgc::trace_trait::TraceDescriptor;
 use crate::include::cppgc::visitor::Visitor;
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::string::CharTraitsI8;
-use crate::lib::string_view::basic_string_view;
-use crate::src::base::synchronization_point_support::SynchronizationPointSupport;
-use crate::src::builtins::torque_runtime::Construct_2;
+use crate::lib::memory::ConstructWithIsolateGroup;
+use crate::lib::string_view::string_view;
+use crate::src::base::synchronization_point_support::synchronization_point_test_only;
 use crate::src::heap::base::stack::{StackVisitor, StackVisitorVtable};
 use crate::src::heap::base::worklist::WorklistLocal;
 use crate::src::heap::cppgc_internal::globals::AccessMode;
@@ -25,10 +24,10 @@ use crate::src::heap::cppgc_internal::marking_state::{
 };
 use crate::src::heap::cppgc_internal::marking_worklists::ConcurrentMarkingBailoutItem;
 use crate::src::heap::cppgc_internal::remembered_set::OldToNewRememberedSet;
-use crate::src::heap::cppgc_internal::visitor::{
-    ConservativeTracingVisitor, ConservativeTracingVisitorVtable, RootVisitorBase, VisitorBase,
-};
+use crate::src::heap::cppgc_internal::visitor::{ConservativeTracingVisitor, RootVisitorBase, VisitorBase};
 use rt::offset_of;
+#[cfg(not(feature = "libv8.so"))]
+use crate::lib::memory::Delete;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -42,6 +41,7 @@ impl MarkingVisitorBase {
     pub unsafe fn destroy(this: *mut Self) { VisitorBase::destroy(this as *mut VisitorBase); }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MarkingVisitorBaseVtable {
@@ -91,6 +91,7 @@ pub struct MarkingVisitorBaseVtable {
     ),
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub static MARKING_VISITOR_BASE_VTABLE: rt::Const<(rt::VTable<MarkingVisitorBaseVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
@@ -127,6 +128,7 @@ impl MutatorMarkingVisitor {
     pub unsafe fn destroy(this: *mut Self) { MarkingVisitorBase::destroy(this as *mut MarkingVisitorBase); }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MutatorMarkingVisitorVtable {
@@ -176,6 +178,7 @@ pub struct MutatorMarkingVisitorVtable {
     ),
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub static MUTATOR_MARKING_VISITOR_VTABLE: rt::Const<(rt::VTable<MutatorMarkingVisitorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
@@ -222,6 +225,10 @@ pub struct ConcurrentMarkingVisitor {
 }
 
 impl ConcurrentMarkingVisitor {
+    #[cfg(not(feature = "libv8.so"))]
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const ConcurrentMarkingVisitorVtable)).delete)(this) }
+
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { MarkingVisitorBase::destroy(this as *mut MarkingVisitorBase); }
 
@@ -229,6 +236,7 @@ impl ConcurrentMarkingVisitor {
     pub unsafe fn is_concurrent(this: *const Self) -> bool { true }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ConcurrentMarkingVisitorVtable {
@@ -279,6 +287,7 @@ pub struct ConcurrentMarkingVisitorVtable {
     ),
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub static CONCURRENT_MARKING_VISITOR_VTABLE: rt::Const<(rt::VTable<ConcurrentMarkingVisitorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
@@ -317,6 +326,9 @@ pub static CONCURRENT_MARKING_VISITOR_VTABLE: rt::Const<(rt::VTable<ConcurrentMa
         },
     },));
 
+#[cfg(not(feature = "libv8.so"))]
+rt::forward!(ConcurrentMarkingVisitor as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RootMarkingVisitor {
@@ -329,6 +341,7 @@ impl RootMarkingVisitor {
     pub unsafe fn destroy(this: *mut Self) { RootVisitorBase::destroy(this as *mut RootVisitorBase); }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RootMarkingVisitorVtable {
@@ -345,6 +358,7 @@ pub struct RootMarkingVisitorVtable {
     ),
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub static ROOT_MARKING_VISITOR_VTABLE: rt::Const<(rt::VTable<RootMarkingVisitorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
@@ -447,7 +461,7 @@ pub static CONSERVATIVE_MARKING_VISITOR_VTABLE: rt::Const<(
 impl MarkingVisitorBase {
     pub unsafe fn construct(this: *mut Self, heap: *mut HeapBase, marking_state: *mut BasicMarkingState) {
         *(this as *mut VisitorBase) = VisitorBase::new();
-        (*this).base.base.vptr = &raw const MARKING_VISITOR_BASE_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(MARKING_VISITOR_BASE_VTABLE);
         (*this).marking_state = marking_state;
     }
 
@@ -455,6 +469,7 @@ impl MarkingVisitorBase {
         MarkingStateBase::mark_and_push_void((*this).marking_state as *mut MarkingStateBase, object, desc);
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn visit_multiple_uncompressed_member(
         this: *mut Self,
         start: *const rt::c_void,
@@ -480,6 +495,7 @@ impl MarkingVisitorBase {
         }
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn visit_multiple_compressed_member(
         this: *mut Self,
         start: *const rt::c_void,
@@ -505,6 +521,7 @@ impl MarkingVisitorBase {
         }
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn visit_weak(
         this: *mut Self,
         object: *const rt::c_void,
@@ -530,6 +547,7 @@ impl MarkingVisitorBase {
         BasicMarkingState::process_ephemeron((*this).marking_state, key, value, value_desc, &raw mut (*this).base.base);
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn visit_weak_container(
         this: *mut Self,
         object: *const rt::c_void,
@@ -541,6 +559,7 @@ impl MarkingVisitorBase {
         BasicMarkingState::process_weak_container((*this).marking_state, object, weak_desc, callback, data);
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn register_weak_callback(
         this: *mut Self,
         callback: Option<unsafe fn(*const LivenessBroker, *const rt::c_void)>,
@@ -564,26 +583,20 @@ impl ConservativeMarkingVisitor {
         ConservativeTracingVisitor::construct(
             this as *mut ConservativeTracingVisitor,
             heap,
-            HeapBase::page_backend(heap),
+            HeapBase::page_backend_mut(heap),
             visitor,
         );
         (*this).base_stack_visitor = StackVisitor::new();
-        (*this).base_conservative_tracing_visitor.vptr =
-            &raw const CONSERVATIVE_MARKING_VISITOR_VTABLE.0.0.slots as *const rt::Table;
-        (*this).base_stack_visitor.vptr = &raw const CONSERVATIVE_MARKING_VISITOR_VTABLE.0.1.slots as *const rt::Table;
+        (*this).base_conservative_tracing_visitor.vptr = rt::table!(CONSERVATIVE_MARKING_VISITOR_VTABLE);
+        (*this).base_stack_visitor.vptr = rt::table!(CONSERVATIVE_MARKING_VISITOR_VTABLE, 1);
         (*this).marking_state = marking_state;
     }
 
     pub unsafe fn visit_fully_constructed_conservatively(this: *mut Self, header: *mut HeapObjectHeader) {
         if !HeapObjectHeader::is_marked::<{ AccessMode::Atomic as u8 }>(header) {
-            SynchronizationPointSupport::block_if_requested(
-                SynchronizationPointSupport::get(),
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"ConservativeMarkingVisitor::VisitFullyConstructedConservatively".as_ptr(),
-                    __size: 63,
-                    _of: std::marker::PhantomData,
-                },
-            );
+            synchronization_point_test_only!(string_view::of(
+                c"ConservativeMarkingVisitor::VisitFullyConstructedConservatively"
+            ));
             ConservativeTracingVisitor::visit_fully_constructed_conservatively(
                 this as *mut ConservativeTracingVisitor,
                 header,
@@ -627,14 +640,14 @@ impl ConservativeMarkingVisitor {
 impl MutatorMarkingVisitor {
     pub unsafe fn construct(this: *mut Self, heap: *mut HeapBase, marking_state: *mut MutatorMarkingState) {
         MarkingVisitorBase::construct(this as *mut MarkingVisitorBase, heap, marking_state as *mut BasicMarkingState);
-        *(this as *mut *const rt::Table) = &raw const MUTATOR_MARKING_VISITOR_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(MUTATOR_MARKING_VISITOR_VTABLE);
     }
 }
 
 impl RootMarkingVisitor {
     pub unsafe fn construct(this: *mut Self, marking_state: *mut MutatorMarkingState) {
         *(this as *mut RootVisitorBase) = RootVisitorBase::new();
-        (*this).base.base.vptr = &raw const ROOT_MARKING_VISITOR_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(ROOT_MARKING_VISITOR_VTABLE);
         (*this).mutator_marking_state = marking_state;
     }
 
@@ -642,6 +655,7 @@ impl RootMarkingVisitor {
         MarkingStateBase::mark_and_push_void((*this).mutator_marking_state as *mut MarkingStateBase, object, desc);
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn visit_weak_root(
         this: *mut Self,
         object: *const rt::c_void,
@@ -663,26 +677,22 @@ impl RootMarkingVisitor {
 impl ConcurrentMarkingVisitor {
     pub unsafe fn construct(this: *mut Self, heap: *mut HeapBase, marking_state: *mut ConcurrentMarkingState) {
         MarkingVisitorBase::construct(this as *mut MarkingVisitorBase, heap, marking_state as *mut BasicMarkingState);
-        *(this as *mut *const rt::Table) = &raw const CONCURRENT_MARKING_VISITOR_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(CONCURRENT_MARKING_VISITOR_VTABLE);
     }
 }
 
-impl Construct_2<HeapBase, *mut ConcurrentMarkingState> for ConcurrentMarkingVisitor {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self, heap: *mut HeapBase, marking_state: *mut ConcurrentMarkingState) {
-        ConcurrentMarkingVisitor::construct(this, heap, marking_state)
-    }
-}
+rt::forward!(ConcurrentMarkingVisitor as ConstructWithIsolateGroup<HeapBase, *mut ConcurrentMarkingState>: construct(this: *mut Self, heap: *mut HeapBase, marking_state: *mut ConcurrentMarkingState) = Self::construct);
 
 impl ConservativeMarkingVisitor {
     pub unsafe fn visit_pointer(this: *mut Self, address: *const rt::c_void) {
-        ((**(this as *const *const ConservativeTracingVisitorVtable)).trace_conservatively_if_needed)(
+        ConservativeTracingVisitor::dyn_trace_conservatively_if_needed(
             this as *mut ConservativeTracingVisitor,
             address,
         );
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl ConcurrentMarkingVisitor {
     pub unsafe fn defer_trace_to_mutator_thread_if_concurrent(
         this: *mut Self,
@@ -696,9 +706,15 @@ impl ConcurrentMarkingVisitor {
         );
         ConcurrentMarkingState::account_deferred_marked_bytes(
             (*this).base.marking_state as *mut ConcurrentMarkingState,
-            BasePage::from_payload(parameter as *mut rt::c_void),
+            BasePage::from_payload_mut(parameter as *mut rt::c_void),
             deferred_size,
         );
         true
     }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../../embed/src/heap/cppgc_internal/marking_visitor.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

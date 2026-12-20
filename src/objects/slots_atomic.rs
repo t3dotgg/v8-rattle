@@ -4,11 +4,10 @@
 //
 // From src/objects/slots-atomic-inl.h
 
-use crate::src::base::atomic_utils::{AsAtomicImpl, AsAtomicImplCastHelper};
+use crate::src::base::atomic_utils::{AsAtomic32, AsAtomicImplCastHelper};
 use crate::src::common::globals::TAGGED_SIZE;
-use crate::src::objects::compressed_slots;
 use crate::src::objects::compressed_slots::{CompressedMaybeObjectSlot, CompressedObjectSlot};
-use crate::src::objects::slots::SlotBaseAtomicSlot;
+use crate::src::objects::slots::{New, SlotBase};
 
 /// This class is intended to be used as a wrapper for elements of an array
 /// that is passed in to STL functions such as std::sort. It ensures that
@@ -27,7 +26,7 @@ use crate::src::objects::slots::SlotBaseAtomicSlot;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AtomicSlot {
-    pub base: SlotBaseAtomicSlot,
+    pub base: SlotBase<AtomicSlot, u32, 4>,
 }
 
 /// This class is a stand-in for "Address&" that uses custom atomic
@@ -44,47 +43,47 @@ impl AtomicSlotReference {
 
     #[inline]
     pub unsafe fn assign(this: *mut Self, other: Self) -> *mut Self {
-        AsAtomicImpl::<i32>::relaxed_store::<u32, AsAtomicImplCastHelper<i32, u32>>(
+        AsAtomic32::relaxed_store::<u32, AsAtomicImplCastHelper<i32, u32>>(
             (*this).address,
-            AsAtomicImpl::<i32>::relaxed_load_u32(other.address),
+            AsAtomic32::relaxed_load_u32(other.address),
         );
         this
     }
 
     #[inline]
     pub unsafe fn assign_u32(this: *mut Self, value: u32) -> *mut Self {
-        AsAtomicImpl::<i32>::relaxed_store::<u32, AsAtomicImplCastHelper<i32, u32>>((*this).address, value);
+        AsAtomic32::relaxed_store::<u32, AsAtomicImplCastHelper<i32, u32>>((*this).address, value);
         this
     }
 
     /// Values of type AtomicSlot::reference must be implicitly convertible
     /// to AtomicSlot::value_type.
     #[inline]
-    pub unsafe fn to_u32(self) -> u32 { AsAtomicImpl::<i32>::relaxed_load_u32(self.address) }
+    pub unsafe fn to_u32(self) -> u32 { AsAtomic32::relaxed_load_u32(self.address) }
 
     #[inline]
     pub unsafe fn swap(this: *mut Self, other: *mut Self) {
         let tmp = (*this).value();
-        AsAtomicImpl::<i32>::relaxed_store::<u32, AsAtomicImplCastHelper<i32, u32>>((*this).address, (*other).value());
-        AsAtomicImpl::<i32>::relaxed_store::<u32, AsAtomicImplCastHelper<i32, u32>>((*other).address, tmp);
+        AsAtomic32::relaxed_store::<u32, AsAtomicImplCastHelper<i32, u32>>((*this).address, (*other).value());
+        AsAtomic32::relaxed_store::<u32, AsAtomicImplCastHelper<i32, u32>>((*other).address, tmp);
     }
 
     #[inline]
-    pub unsafe fn value(self) -> u32 { AsAtomicImpl::<i32>::relaxed_load_u32(self.address) }
+    pub unsafe fn value(self) -> u32 { AsAtomic32::relaxed_load_u32(self.address) }
 }
 
 impl AtomicSlot {
     #[inline]
-    pub unsafe fn new(address: usize) -> Self { Self { base: SlotBaseAtomicSlot::new(address) } }
+    pub unsafe fn new(address: usize) -> Self { Self { base: SlotBase::<Self, u32, 4>::new(address) } }
 
     #[inline]
     pub unsafe fn from_compressed_object_slot(slot: CompressedObjectSlot) -> Self {
-        Self { base: SlotBaseAtomicSlot::new(slot.base.address()) }
+        Self { base: SlotBase::<Self, u32, 4>::new(slot.base.address()) }
     }
 
     #[inline]
     pub unsafe fn from_compressed_maybe_object_slot(slot: CompressedMaybeObjectSlot) -> Self {
-        Self { base: SlotBaseAtomicSlot::new(slot.base.address()) }
+        Self { base: SlotBase::<Self, u32, 4>::new(slot.base.address()) }
     }
 
     #[inline]
@@ -106,21 +105,4 @@ pub unsafe fn sub(a: AtomicSlot, b: AtomicSlot) -> i32 {
     a.base.address().wrapping_sub(b.base.address()) as i32 / TAGGED_SIZE
 }
 
-impl compressed_slots::New for AtomicSlot {
-    #[inline(always)]
-    unsafe fn new(address: usize) -> Self { AtomicSlot::new(address) }
-}
-
-pub trait New<T>: Sized {
-    unsafe fn new(slot: T) -> AtomicSlot;
-}
-
-impl New<CompressedObjectSlot> for AtomicSlot {
-    #[inline(always)]
-    unsafe fn new(slot: CompressedObjectSlot) -> Self { AtomicSlot::from_compressed_object_slot(slot) }
-}
-
-impl New<CompressedMaybeObjectSlot> for AtomicSlot {
-    #[inline(always)]
-    unsafe fn new(slot: CompressedMaybeObjectSlot) -> Self { AtomicSlot::from_compressed_maybe_object_slot(slot) }
-}
+rt::forward!(AtomicSlot as New: new(address: usize) -> Self = Self::new);

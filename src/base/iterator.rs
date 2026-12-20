@@ -5,52 +5,28 @@
 // From src/base/iterator.h
 
 use crate::lib::iterator;
+use crate::lib::algorithm::CallWithOps;
 use crate::lib::iterator::{
-    __wrap_iter, begin_ref_iterator_range, end_ref_iterator_range, make_reverse_iterator, rbegin, rbegin_ref_2, rend,
-    rend_ref_2, reverse_iterator,
+    __wrap_iter, begin_mut_iterator_range, end_mut_iterator_range, make_reverse_iterator, rbegin, rbegin_mut_2, rend,
+    rend_mut_2, reverse_iterator,
 };
-use crate::lib::map::__map_iterator;
-use crate::lib::tuple::{apply_2, tuple_2};
-use crate::lib::utility::IntegerSequence0;
-use crate::lib::vector::VectorI32Allocator;
-#[cfg(feature = "torque_base")]
-use crate::lib::tree::TreeIteratorSymbolString;
-#[cfg(feature = "torque_base")]
-use crate::src::torque::types::Type;
-#[cfg(feature = "unittests")]
-use crate::test_::unittests::heap::cppgc::free_list_unittest::Block;
-#[cfg(feature = "v8")]
-use crate::experimental::redline::mutators::explore;
-#[cfg(feature = "v8")]
-use crate::include::v8_script::FlexibleExternalSourceStreamChunk;
+use crate::lib::tree::{__tree_const_iterator, __tree_node};
+use crate::lib::tuple::{GetBlock, GetBlock_2, apply_2, tuple_2_2, tuple_2_3};
+use crate::lib::type_traits::CallWith2Ops_2;
+use crate::lib::utility::{integer_sequence_2, pair};
 #[cfg(feature = "v8")]
 use crate::lib::ranges::transform_view_iterator;
 #[cfg(feature = "v8")]
-use crate::lib::tree::TreeConstIteratorBlock;
+use crate::src::compiler::heap_refs::{MapRef, OptionalObjectRef};
 #[cfg(feature = "v8")]
-use crate::lib::tuple::TupleOptionalObjectRef;
+use crate::src::compiler::turboshaft::graph::Block;
 #[cfg(feature = "v8")]
-use crate::src::compiler::heap_refs::{MapRef, ObjectRef, OptionalRef};
-#[cfg(feature = "v8")]
-use crate::src::compiler::turboshaft::{graph, types};
-#[cfg(feature = "v8")]
-use crate::src::compiler::turboshaft::graph::{Graph, OperationIterator};
-#[cfg(feature = "v8")]
-use crate::src::compiler::turboshaft::late_load_elimination_reducer::MapMaskAndOr;
-#[cfg(feature = "v8")]
-use crate::src::compiler::turboshaft::snapshot_table::{SnapshotTableLogEntry, SnapshotTableSnapshotData};
-#[cfg(feature = "v8")]
-use crate::src::debug::debug_evaluate::ContextChainElement;
+use crate::src::copies::lib::tuple::TupleBlockTreeConstIterator;
 #[cfg(feature = "v8")]
 use crate::src::maglev::maglev_ir::{
-    CallWithSpreadArgsNoSpreadClosure, ConstructWithSpreadArgsNoSpreadClosure, StackArgsClosure, ValueNode,
+    ArgsFromToClosure, Call, CallForwardVarargs, CallKnownApiFunction, CallKnownBuiltin, CallKnownJSFunction, CallSelf,
+    Construct, ConstructForwardVarargs,
 };
-#[cfg(feature = "v8")]
-use crate::src::profiler::profile_generator::{CodeEntry, CodeEntryAndPosition};
-#[cfg(feature = "v8")]
-use crate::src::utils::allocation::VirtualMemory;
-#[cfg(feature = "v8")]
-use crate::src::wasm::value_type::ValueType;
 
 /// The intention of the base::iterator_range class is to encapsulate two
 /// iterators so that the range defined by the iterators can be used like
@@ -63,104 +39,39 @@ pub struct iterator_range<ForwardIterator> {
     pub end: ForwardIterator,
 }
 
-#[cfg(feature = "torque_base")]
-pub type IteratorRangeString = iterator_range<reverse_iterator<__map_iterator<TreeIteratorSymbolString>>>;
+pub type IteratorRangeStr = iterator_range<reverse_iterator<__wrap_iter<*const pair<*const i8, i32>>>>;
 
 #[cfg(feature = "v8")]
-pub type IteratorRangeCodeEntryAndPosition = iterator_range<reverse_iterator<__wrap_iter<*const CodeEntryAndPosition>>>;
+pub type IteratorRangeIterator_5 =
+    iterator_range<reverse_iterator<transform_view_iterator<ArgsFromToClosure<4, CallSelf>>>>;
 
 #[cfg(feature = "v8")]
-pub type IteratorRangeVirtualMemory = iterator_range<reverse_iterator<__wrap_iter<*const VirtualMemory>>>;
-
-#[cfg(feature = "torque_base")]
-pub type IteratorRangeType = iterator_range<reverse_iterator<__wrap_iter<*const *const Type>>>;
-
-#[cfg(feature = "unittests")]
-pub type IteratorRangeBlockPtrWrapIterReverseIterator = iterator_range<reverse_iterator<__wrap_iter<*mut Block>>>;
-
-pub type IteratorRangeI32 = iterator_range<reverse_iterator<__wrap_iter<*mut VectorI32Allocator>>>;
+pub type IteratorRangeIterator_7 =
+    iterator_range<reverse_iterator<transform_view_iterator<ArgsFromToClosure<4, CallKnownBuiltin>>>>;
 
 #[cfg(feature = "v8")]
-pub type IteratorRangeFlexibleExternalSourceStreamChunk =
-    iterator_range<reverse_iterator<__wrap_iter<*mut FlexibleExternalSourceStreamChunk>>>;
-
-#[cfg(feature = "v8")]
-pub type IteratorRangeCodeEntry = iterator_range<reverse_iterator<__wrap_iter<*const *mut CodeEntry>>>;
-
-#[cfg(feature = "v8")]
-pub type IteratorRangeContextChainElement = iterator_range<reverse_iterator<__wrap_iter<*mut ContextChainElement>>>;
-
-#[cfg(feature = "v8")]
-pub type IteratorRangeIterator = iterator_range<reverse_iterator<transform_view_iterator<StackArgsClosure>>>;
-
-#[cfg(feature = "v8")]
-pub type IteratorRangeIterator_2 =
-    iterator_range<reverse_iterator<transform_view_iterator<CallWithSpreadArgsNoSpreadClosure>>>;
+pub type IteratorRangeIterator_6 =
+    iterator_range<reverse_iterator<transform_view_iterator<ArgsFromToClosure<1, CallKnownApiFunction>>>>;
 
 #[cfg(feature = "v8")]
 pub type IteratorRangeIterator_3 =
-    iterator_range<reverse_iterator<transform_view_iterator<ConstructWithSpreadArgsNoSpreadClosure>>>;
+    iterator_range<reverse_iterator<transform_view_iterator<ArgsFromToClosure<3, ConstructForwardVarargs>>>>;
 
 #[cfg(feature = "v8")]
-pub type IteratorRangeBlockDerefPtrIteratorReverseIteratorBlockConst =
-    iterator_range<reverse_iterator<DerefPtrIterator<*const graph::Block>>>;
+pub type IteratorRangeIterator_4 =
+    iterator_range<reverse_iterator<transform_view_iterator<ArgsFromToClosure<4, CallKnownJSFunction>>>>;
 
 #[cfg(feature = "v8")]
-pub type IteratorRangeBlockDerefPtrIteratorReverseIteratorBlock =
-    iterator_range<reverse_iterator<DerefPtrIterator<*mut graph::Block>>>;
+pub type IteratorRangeIterator =
+    iterator_range<reverse_iterator<transform_view_iterator<ArgsFromToClosure<2, CallForwardVarargs>>>>;
 
 #[cfg(feature = "v8")]
-pub type IteratorRangeOperationOperationConst = iterator_range<reverse_iterator<OperationIterator<*const Graph>>>;
+pub type IteratorRangeIterator_8 =
+    iterator_range<reverse_iterator<transform_view_iterator<ArgsFromToClosure<3, Construct>>>>;
 
 #[cfg(feature = "v8")]
-pub type IteratorRangeOperationOperation = iterator_range<reverse_iterator<OperationIterator<*mut Graph>>>;
-
-#[cfg(feature = "v8")]
-pub type IteratorRangeLogEntry = iterator_range<reverse_iterator<*mut SnapshotTableLogEntry<bool>>>;
-
-#[cfg(feature = "v8")]
-pub type IteratorRangeSnapshotData = iterator_range<reverse_iterator<*mut *mut SnapshotTableSnapshotData<bool>>>;
-
-#[cfg(feature = "v8")]
-pub type IteratorRangeLogEntry_2 = iterator_range<reverse_iterator<*mut SnapshotTableLogEntry<*const ValueNode>>>;
-
-#[cfg(feature = "v8")]
-pub type IteratorRangeSnapshotData_2 =
-    iterator_range<reverse_iterator<*mut *mut SnapshotTableSnapshotData<*const ValueNode>>>;
-
-#[cfg(feature = "unittests")]
-pub type IteratorRangeSnapshotData_3 = iterator_range<reverse_iterator<*mut *mut SnapshotTableSnapshotData<i32>>>;
-
-#[cfg(feature = "v8")]
-pub type IteratorRangeLogEntry_3 = iterator_range<reverse_iterator<*mut SnapshotTableLogEntry<MapMaskAndOr>>>;
-
-#[cfg(feature = "v8")]
-pub type IteratorRangeSnapshotData_4 =
-    iterator_range<reverse_iterator<*mut *mut SnapshotTableSnapshotData<MapMaskAndOr>>>;
-
-#[cfg(feature = "v8")]
-pub type IteratorRangeLogEntry_4 = iterator_range<reverse_iterator<*mut SnapshotTableLogEntry<types::Type>>>;
-
-#[cfg(feature = "v8")]
-pub type IteratorRangeSnapshotData_5 =
-    iterator_range<reverse_iterator<*mut *mut SnapshotTableSnapshotData<types::Type>>>;
-
-#[cfg(feature = "v8")]
-pub type IteratorRangeLogEntry_5 = iterator_range<reverse_iterator<*mut SnapshotTableLogEntry<*mut ValueNode>>>;
-
-#[cfg(feature = "v8")]
-pub type IteratorRangeSnapshotData_6 =
-    iterator_range<reverse_iterator<*mut *mut SnapshotTableSnapshotData<*mut ValueNode>>>;
-
-#[cfg(feature = "v8")]
-pub type IteratorRangeLogEntry_6 = iterator_range<reverse_iterator<*mut SnapshotTableLogEntry<ValueType>>>;
-
-#[cfg(feature = "v8")]
-pub type IteratorRangeSnapshotData_7 = iterator_range<reverse_iterator<*mut *mut SnapshotTableSnapshotData<ValueType>>>;
-
-#[cfg(feature = "v8")]
-pub type IteratorRangeBlockPtrTreeConstIteratorTupleIterator =
-    iterator_range<TupleIterator<TreeConstIteratorBlock, *mut *mut graph::Block>>;
+pub type IteratorRangeIterator_2 =
+    iterator_range<reverse_iterator<transform_view_iterator<ArgsFromToClosure<2, Call>>>>;
 
 impl<ForwardIterator: Copy> iterator_range<ForwardIterator> {
     #[inline]
@@ -213,22 +124,14 @@ impl<T: Copy> iterator_range<*mut T> {
     pub unsafe fn size(self) -> isize { rt::ptr_diff(self.cend(), self.cbegin()) }
 }
 
-pub trait Rbegin<T>: Sized {
-    unsafe fn rbegin(this: *const Self) -> reverse_iterator<T>;
-}
-
-impl<ForwardIterator: Copy> Rbegin<ForwardIterator> for iterator_range<ForwardIterator> {
+impl<ForwardIterator: Copy> iterator::Rbegin<ForwardIterator> for iterator_range<ForwardIterator> {
     #[inline(always)]
     unsafe fn rbegin(this: *const Self) -> reverse_iterator<ForwardIterator> {
         iterator_range::<ForwardIterator>::rbegin(this)
     }
 }
 
-pub trait Rend<T>: Sized {
-    unsafe fn rend(this: *const Self) -> reverse_iterator<T>;
-}
-
-impl<ForwardIterator: Copy> Rend<ForwardIterator> for iterator_range<ForwardIterator> {
+impl<ForwardIterator: Copy> iterator::Rend<ForwardIterator> for iterator_range<ForwardIterator> {
     #[inline(always)]
     unsafe fn rend(this: *const Self) -> reverse_iterator<ForwardIterator> {
         iterator_range::<ForwardIterator>::rend_2(this)
@@ -271,10 +174,6 @@ impl<T: Copy> DerefPtrIterator<T> {
     pub unsafe fn eq(self, other: Self) -> bool { self.ptr == other.ptr }
 }
 
-pub trait Dec: Sized {
-    unsafe fn dec(this: *mut Self) -> *mut Self;
-}
-
 impl<T: Copy> Dec for DerefPtrIterator<T> {
     #[inline(always)]
     unsafe fn dec(this: *mut Self) -> *mut Self { DerefPtrIterator::<T>::dec(this) }
@@ -294,9 +193,9 @@ impl<T: Copy> Dec for DerefPtrIterator<T> {
 /// lifetime of a temporary would not extend to a range-based for loop using it.
 pub unsafe fn reversed<T: Copy, U: Copy, V: Copy>(t: T) -> iterator_range<U>
 where
-    T: iterator::Rbegin<U, V> + iterator::Rend<U, V>,
+    T: Rbegin<U, V> + Rend<U, V>,
 {
-    make_iterator_range::<U>(<T as iterator::Rbegin<U, V>>::rbegin(t), <T as iterator::Rend<U, V>>::rend(t))
+    make_iterator_range::<U>(<T as Rbegin<U, V>>::rbegin(t), <T as Rend<U, V>>::rend(t))
 }
 
 pub unsafe fn reversed_array<T: Copy>(t: *const [T; 6]) -> iterator_range<reverse_iterator<*const T>> {
@@ -305,9 +204,17 @@ pub unsafe fn reversed_array<T: Copy>(t: *const [T; 6]) -> iterator_range<revers
 
 pub unsafe fn reversed_ref<T: Copy, U: Copy>(t: *mut T) -> iterator_range<reverse_iterator<U>>
 where
-    T: Rbegin<U> + Rend<U>,
+    T: iterator::Rbegin<U> + iterator::Rend<U>,
 {
-    make_iterator_range::<reverse_iterator<U>>(rbegin_ref_2::<T, U>(t), rend_ref_2::<T, U>(t))
+    make_iterator_range::<reverse_iterator<U>>(rbegin_mut_2::<T, U>(t), rend_mut_2::<T, U>(t))
+}
+
+pub trait Rbegin<T, _Cp>: Sized {
+    unsafe fn rbegin(__c: Self) -> T;
+}
+
+pub trait Rend<T, _Cp>: Sized {
+    unsafe fn rend(__c: Self) -> T;
 }
 
 /// This overload of `reversed` is safe even when the argument is a temporary,
@@ -315,13 +222,16 @@ where
 /// object itself.
 pub unsafe fn reversed_iterator_range<T: Copy, T_2: Copy>(t: T) -> iterator_range<reverse_iterator<T_2>>
 where
-    T: iterator::Rbegin<reverse_iterator<T_2>, iterator_range<T_2>>
-        + iterator::Rend<reverse_iterator<T_2>, iterator_range<T_2>>,
+    T: Rbegin<reverse_iterator<T_2>, iterator_range<T_2>> + Rend<reverse_iterator<T_2>, iterator_range<T_2>>,
 {
     make_iterator_range::<reverse_iterator<T_2>>(
-        <T as iterator::Rbegin<reverse_iterator<T_2>, iterator_range<T_2>>>::rbegin(t),
-        <T as iterator::Rend<reverse_iterator<T_2>, iterator_range<T_2>>>::rend(t),
+        <T as Rbegin<reverse_iterator<T_2>, iterator_range<T_2>>>::rbegin(t),
+        <T as Rend<reverse_iterator<T_2>, iterator_range<T_2>>>::rend(t),
     )
+}
+
+pub trait Dec: Sized {
+    unsafe fn dec(this: *mut Self) -> *mut Self;
 }
 
 /// {iterate_without_last} returns a container adapter usable in a range-based
@@ -336,60 +246,78 @@ where
 ///   }
 ///
 /// The signature avoids binding to temporaries, see the remark in {Reversed}.
-pub unsafe fn iterate_without_last<T: Copy>(t: *mut iterator_range<T>) -> iterator_range<T>
+pub unsafe fn iterate_without_last_mut<T: Copy>(t: *mut iterator_range<T>) -> iterator_range<T>
 where
     T: Dec,
 {
-    let mut new_end = end_ref_iterator_range::<T>(t);
-    make_iterator_range::<T>(begin_ref_iterator_range::<T>(t), *<T as Dec>::dec(&raw mut new_end))
+    let mut new_end = end_mut_iterator_range::<T>(t);
+    make_iterator_range::<T>(begin_mut_iterator_range::<T>(t), *<T as Dec>::dec(&raw mut new_end))
 }
 
-pub unsafe fn iterate_without_last_t<T: Copy>(t: *const iterator_range<T>) -> iterator_range<T>
+pub unsafe fn iterate_without_last<T: Copy>(t: *const iterator_range<T>) -> iterator_range<T>
 where
     T: Dec,
 {
     let mut range_copy =
         iterator_range::<T>::with_begin(iterator_range::<T>::begin_2(t), iterator_range::<T>::end_2(t));
-    iterate_without_last::<T>(&raw mut range_copy)
+    iterate_without_last_mut::<T>(&raw mut range_copy)
 }
 
 /// TupleIterator is an iterator wrapping around multiple iterators. It is use by
 /// the `zip` function below to iterate over multiple containers at once.
+#[cfg(feature = "v8")]
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct TupleIterator<Iterators0, Iterators1> {
-    pub its: tuple_2<Iterators0, Iterators1>,
+pub struct TupleIterator<Iterators0, Iterators1, T = TupleBlockTreeConstIterator> {
+    pub its: T,
+    pub _of: std::marker::PhantomData<(Iterators0, Iterators1)>,
 }
 
 #[cfg(feature = "v8")]
-pub type TupleIteratorMapRef = TupleIterator<*const MapRef, *const OptionalRef<ObjectRef>>;
+pub type TupleIteratorMapRef =
+    TupleIterator<*const MapRef, *const OptionalObjectRef, tuple_2_2<*const MapRef, *const OptionalObjectRef>>;
 
-impl<Iterators0: Copy, Iterators1: Copy> TupleIterator<Iterators0, Iterators1> {
+#[cfg(feature = "v8")]
+pub type TupleIteratorBlock =
+    TupleIterator<__tree_const_iterator<*const Block, *mut __tree_node<*const Block, *const Block>>, *mut *mut Block>;
+
+#[cfg(feature = "v8")]
+impl<Iterators0: Copy, Iterators1: Copy, T: Copy> TupleIterator<Iterators0, Iterators1, T> {
     #[inline]
-    pub unsafe fn new(its: Iterators0, its_2: Iterators1) -> Self {
-        Self { its: tuple_2::<Iterators0, Iterators1>::with_u(its, its_2) }
+    pub unsafe fn new(its: Iterators0, its_2: Iterators1) -> Self
+    where
+        T: New<Iterators0, Iterators1, *mut Iterators0, *mut Iterators1>,
+    {
+        Self {
+            its: <T as New<Iterators0, Iterators1, *mut Iterators0, *mut Iterators1>>::new(its, its_2),
+            _of: std::marker::PhantomData,
+        }
     }
 
     #[inline]
     pub unsafe fn inc(this: *mut Self) -> *mut Self
     where
-        TupleIteratorIncClosure<Iterators0, Iterators1>:
-            Call<*mut Iterators0, *mut Iterators1, Iterators0, Iterators1, 0, 0, 0, 0>,
+        IncClosure<Iterators0, Iterators1>:
+            CallWith2Ops_2<*mut Iterators0, *mut Iterators1, Iterators0, Iterators1, 0, 0, 0, 0, 0, 0, ()>,
+        *mut T: GetBlock<Iterators0, Iterators1> + GetBlock_2<Iterators1, Iterators0>,
     {
         apply_2::<
-            *mut TupleIteratorIncClosure<Iterators0, Iterators1>,
-            *mut tuple_2<Iterators0, Iterators1>,
-            TupleIteratorIncClosure<Iterators0, Iterators1>,
-            *mut tuple_2<Iterators0, Iterators1>,
+            *mut IncClosure<Iterators0, Iterators1>,
+            *mut T,
+            IncClosure<Iterators0, Iterators1>,
+            *mut T,
+            0,
+            0,
             0,
             0,
             0,
             0,
             Iterators0,
             Iterators1,
+            Iterators0,
+            Iterators1,
         >(
-            &mut TupleIteratorIncClosure::<Iterators0, Iterators1> { _empty: 0, _of: std::marker::PhantomData },
-            &raw mut (*this).its,
+            &mut IncClosure::<Iterators0, Iterators1> { _empty: 0, _of: std::marker::PhantomData }, &raw mut (*this).its
         );
         this
     }
@@ -402,149 +330,51 @@ impl<Iterators0: Copy, Iterators1: Copy> TupleIterator<Iterators0, Iterators1> {
         <Self as NotEqualImpl>::not_equal_impl(
             this,
             other,
-            IntegerSequence0::<usize> { _empty: 0, _of: std::marker::PhantomData },
+            integer_sequence_2::<usize> { _empty: 0, _of: std::marker::PhantomData },
         )
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct TupleIteratorIncClosure<Iterators0, Iterators1> {
+pub struct IncClosure<Iterators0, Iterators1> {
     pub _empty: u8,
     pub _of: std::marker::PhantomData<(Iterators0, Iterators1)>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct TupleIteratorDerefClosure<Iterators0, Iterators1> {
+pub struct DerefClosure<Iterators0, Iterators1> {
     pub _empty: u8,
     pub _of: std::marker::PhantomData<(Iterators0, Iterators1)>,
 }
 
-#[cfg(feature = "v8")]
-pub type TupleIteratorIncClosureMapRef = TupleIteratorIncClosure<*const MapRef, *const OptionalRef<ObjectRef>>;
-
-pub trait Call<T, U, ops_auto0, ops_auto1, const N: i32, const M: i32, const K: i32, const L: i32>: Sized {
-    unsafe fn call(this: *const Self, ops: T, ops_2: U);
+pub trait New<T, U, _Up0, _Up1>: Sized {
+    unsafe fn new(__u: T, __u_2: U) -> Self;
 }
 
 #[cfg(feature = "v8")]
-impl
-    Call<
-        *mut *const MapRef,
-        *mut *const OptionalRef<ObjectRef>,
-        *const MapRef,
-        *const OptionalRef<ObjectRef>,
-        0,
-        0,
-        0,
-        0,
-    > for TupleIteratorIncClosureMapRef
-{
-    #[inline(always)]
-    unsafe fn call(this: *const Self, iterators: *mut *const MapRef, iterators_2: *mut *const OptionalRef<ObjectRef>) {
-        TupleIteratorIncClosureMapRef::call(this, iterators, iterators_2)
-    }
-}
+pub type IncClosureBlock =
+    IncClosure<__tree_const_iterator<*const Block, *mut __tree_node<*const Block, *const Block>>, *mut *mut Block>;
 
 #[cfg(feature = "v8")]
-impl
-    Call<
-        *mut TreeConstIteratorBlock,
-        *mut *mut *mut graph::Block,
-        TreeConstIteratorBlock,
-        *mut *mut graph::Block,
-        0,
-        0,
-        0,
-        0,
-    > for TupleIteratorIncClosure<TreeConstIteratorBlock, *mut *mut graph::Block>
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        iterators: *mut TreeConstIteratorBlock,
-        iterators_2: *mut *mut *mut graph::Block,
-    ) {
-        TupleIteratorIncClosure::<TreeConstIteratorBlock, *mut *mut graph::Block>::call(this, iterators, iterators_2)
-    }
-}
-
+rt::forward!(IncClosure<*const MapRef, *const OptionalObjectRef> as CallWith2Ops_2<*mut *const MapRef, *mut *const OptionalObjectRef, *const MapRef, *const OptionalObjectRef, 0, 0, 0, 0, 0, 0, ()>: call(this: *const Self, iterators: *mut *const MapRef, iterators_2: *mut *const OptionalObjectRef) = IncClosure::<*const MapRef, *const OptionalObjectRef>::call);
 #[cfg(feature = "v8")]
-pub type TupleIteratorDerefClosureMapRef = TupleIteratorDerefClosure<*const MapRef, *const OptionalRef<ObjectRef>>;
-
-#[cfg(feature = "v8")]
-impl
-    explore::Call<
-        *const MapRef,
-        *const OptionalRef<ObjectRef>,
-        TupleOptionalObjectRef,
-        *const MapRef,
-        *const OptionalRef<ObjectRef>,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-    > for TupleIteratorDerefClosureMapRef
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        this_iterators: *const MapRef,
-        this_iterators_2: *const OptionalRef<ObjectRef>,
-    ) -> TupleOptionalObjectRef {
-        TupleIteratorDerefClosureMapRef::call(this, this_iterators, this_iterators_2)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl
-    explore::Call<
-        *const TreeConstIteratorBlock,
-        *mut *mut graph::Block,
-        tuple_2<*const *const graph::Block, *mut *mut graph::Block>,
-        TreeConstIteratorBlock,
-        *mut *mut graph::Block,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-    > for TupleIteratorDerefClosure<TreeConstIteratorBlock, *mut *mut graph::Block>
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        this_iterators: *const TreeConstIteratorBlock,
-        this_iterators_2: *mut *mut graph::Block,
-    ) -> tuple_2<*const *const graph::Block, *mut *mut graph::Block> {
-        TupleIteratorDerefClosure::<TreeConstIteratorBlock, *mut *mut graph::Block>::call(
-            this,
-            this_iterators,
-            this_iterators_2,
-        )
-    }
-}
+rt::forward!(IncClosureBlock as CallWith2Ops_2<*mut __tree_const_iterator<*const Block, *mut __tree_node<*const Block, *const Block>>, *mut *mut *mut Block, __tree_const_iterator<*const Block, *mut __tree_node<*const Block, *const Block>>, *mut *mut Block, 0, 0, 0, 0, 0, 0, ()>: call(this: *const Self, iterators: *mut __tree_const_iterator<*const Block, *mut __tree_node<*const Block, *const Block>>, iterators_2: *mut *mut *mut Block) = Self::call);
 
 pub trait NotEqualImpl: Sized {
-    unsafe fn not_equal_impl(this: *const Self, other: *const Self, p2: IntegerSequence0<usize>) -> bool;
+    unsafe fn not_equal_impl(this: *const Self, other: *const Self, p2: integer_sequence_2<usize>) -> bool;
 }
 
 #[cfg(feature = "v8")]
-impl NotEqualImpl for TupleIteratorMapRef {
-    #[inline(always)]
-    unsafe fn not_equal_impl(this: *const Self, other: *const Self, p2: IntegerSequence0<usize>) -> bool {
-        TupleIteratorMapRef::not_equal_impl(this, other, p2)
-    }
-}
+pub type DerefClosureBlock =
+    DerefClosure<__tree_const_iterator<*const Block, *mut __tree_node<*const Block, *const Block>>, *mut *mut Block>;
 
 #[cfg(feature = "v8")]
-impl NotEqualImpl for TupleIterator<TreeConstIteratorBlock, *mut *mut graph::Block> {
-    #[inline(always)]
-    unsafe fn not_equal_impl(this: *const Self, other: *const Self, p2: IntegerSequence0<usize>) -> bool {
-        TupleIterator::<TreeConstIteratorBlock, *mut *mut graph::Block>::not_equal_impl(this, other, p2)
-    }
-}
+rt::forward!(DerefClosure<*const MapRef, *const OptionalObjectRef> as CallWithOps<*const MapRef, *const OptionalObjectRef, tuple_2_2<*const MapRef, *const OptionalObjectRef>, *const MapRef, *const OptionalObjectRef, (), 0, 0, 0, 0, 0, 0, ()>: call(this: *const Self, this_iterators: *const MapRef, this_iterators_2: *const OptionalObjectRef) -> tuple_2_2<*const MapRef, *const OptionalObjectRef> = DerefClosure::<*const MapRef, *const OptionalObjectRef>::call);
+#[cfg(feature = "v8")]
+rt::forward!(DerefClosureBlock as CallWithOps<*const __tree_const_iterator<*const Block, *mut __tree_node<*const Block, *const Block>>, *mut *mut Block, tuple_2_3<*const *const Block, *mut *mut Block>, __tree_const_iterator<*const Block, *mut __tree_node<*const Block, *const Block>>, *mut *mut Block, (), 0, 0, 0, 0, 0, 0, ()>: call(this: *const Self, this_iterators: *const __tree_const_iterator<*const Block, *mut __tree_node<*const Block, *const Block>>, this_iterators_2: *mut *mut Block) -> tuple_2_3<*const *const Block, *mut *mut Block> = Self::call);
+#[cfg(feature = "v8")]
+rt::forward!(TupleIteratorMapRef as NotEqualImpl: not_equal_impl(this: *const Self, other: *const Self, p2: integer_sequence_2<usize>) -> bool = Self::not_equal_impl);
+#[cfg(feature = "v8")]
+rt::forward!(TupleIteratorBlock as NotEqualImpl: not_equal_impl(this: *const Self, other: *const Self, p2: integer_sequence_2<usize>) -> bool = Self::not_equal_impl);

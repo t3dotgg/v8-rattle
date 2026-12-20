@@ -20,7 +20,6 @@
 //
 // From third_party/icu/source/common/unicode/uset.h
 
-/// *
 /// Bitmask values to be passed to uset_openPatternOptions() or
 /// uset_applyPattern() taking an option parameter.
 ///
@@ -31,11 +30,9 @@
 ///
 /// @stable ICU 2.4
 pub type Enum = u32;
-/// *
 /// Ignore white space within patterns unless quoted or escaped.
 /// @stable ICU 2.4
 pub const USET_IGNORE_SPACE: Enum = 1;
-/// *
 /// Enable case insensitive matching.  E.g., "[ab]" with this flag
 /// will match 'a', 'A', 'b', and 'B'.  "[^ab]" with this flag will
 /// match all except 'a', 'A', 'b', and 'B'. This performs a full
@@ -61,7 +58,6 @@ pub const USET_IGNORE_SPACE: Enum = 1;
 ///
 /// @stable ICU 2.4
 pub const USET_CASE_INSENSITIVE: Enum = 2;
-/// *
 /// Adds all case mappings for each element in the set.
 /// This adds the full lower-, title-, and uppercase mappings as well as the full case folding
 /// of each existing element in the set.
@@ -72,7 +68,6 @@ pub const USET_CASE_INSENSITIVE: Enum = 2;
 ///
 /// @stable ICU 3.2
 pub const USET_ADD_CASE_MAPPINGS: Enum = 4;
-/// *
 /// Enable case insensitive matching.
 /// Same as USET_CASE_INSENSITIVE but using only Simple_Case_Folding (scf) mappings,
 /// which map each code point to one code point,
@@ -80,7 +75,7 @@ pub const USET_ADD_CASE_MAPPINGS: Enum = 4;
 ///
 /// This is designed for case-insensitive matches, for example in certain
 /// regular expression implementations where only Simple_Case_Folding mappings are used,
-/// such as in ECMA_SCRIPT (JavaScript) regular expressions.
+/// such as in ECMAScript (JavaScript) regular expressions.
 ///
 /// @stable ICU 73
 pub const USET_SIMPLE_CASE_INSENSITIVE: Enum = 6;

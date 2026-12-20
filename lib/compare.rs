@@ -17,10 +17,12 @@
 //
 // From third_party/libc++/src/include/__compare/compare_three_way.h, third_party/libc++/src/include/__compare/ordering.h, third_party/libc++/src/include/__compare/synth_three_way.h
 
-#[cfg(feature = "v8")]
-use crate::include::v8_script::ScriptType;
-#[cfg(feature = "v8")]
+use crate::lib::utility::{CallWithT, Gt, Lt};
+#[cfg(feature = "shell")]
 use crate::src::d8::d8::ModuleType;
+#[cfg(feature = "v8")]
+#[cfg(not(feature = "libv8.so"))]
+use crate::include::v8_script::ScriptType;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -51,9 +53,9 @@ pub mod ord_result {
 
 pub type PartialOrdResult = i8;
 pub mod partial_ord_result {
-    pub const LESS: i8 = -1;
-    pub const EQUIV: i8 = 0;
-    pub const GREATER: i8 = 1;
+    pub const LESS: i8 = super::ord_result::LESS;
+    pub const EQUIV: i8 = super::ord_result::EQUIV;
+    pub const GREATER: i8 = super::ord_result::GREATER;
     pub const UNORDERED: i8 = -127;
 }
 
@@ -106,23 +108,8 @@ pub unsafe fn gt(__v: weak_ordering, p2: CmpUnspecifiedParam) -> bool { __v.__va
 #[inline]
 pub unsafe fn gt_2(__v: weak_ordering, p2: CmpUnspecifiedParam) -> bool { __v.__value > 0 }
 
-pub trait Lt: Sized {
-    unsafe fn lt(__v: Self, p2: CmpUnspecifiedParam) -> bool;
-}
-
-impl Lt for weak_ordering {
-    #[inline(always)]
-    unsafe fn lt(__v: Self, p2: CmpUnspecifiedParam) -> bool { lt_weak_ordering_2(__v, p2) }
-}
-
-pub trait Gt: Sized {
-    unsafe fn gt(__v: Self, p2: CmpUnspecifiedParam) -> bool;
-}
-
-impl Gt for weak_ordering {
-    #[inline(always)]
-    unsafe fn gt(__v: Self, p2: CmpUnspecifiedParam) -> bool { gt_2(__v, p2) }
-}
+rt::forward!(weak_ordering as Lt: lt(__v: Self, p2: CmpUnspecifiedParam) -> bool = lt_weak_ordering_2);
+rt::forward!(weak_ordering as Gt: gt(__v: Self, p2: CmpUnspecifiedParam) -> bool = gt_2);
 
 impl weak_ordering {
     pub const LESS: Self = Self { __value: ord_result::LESS };
@@ -229,15 +216,8 @@ pub unsafe fn cmp_2(p1: CmpUnspecifiedParam, __v: strong_ordering) -> strong_ord
     }
 }
 
-impl Lt for strong_ordering {
-    #[inline(always)]
-    unsafe fn lt(__v: Self, p2: CmpUnspecifiedParam) -> bool { lt_strong_ordering_2(__v, p2) }
-}
-
-impl Gt for strong_ordering {
-    #[inline(always)]
-    unsafe fn gt(__v: Self, p2: CmpUnspecifiedParam) -> bool { gt_strong_ordering_2(__v, p2) }
-}
+rt::forward!(strong_ordering as Lt: lt(__v: Self, p2: CmpUnspecifiedParam) -> bool = lt_strong_ordering_2);
+rt::forward!(strong_ordering as Gt: gt(__v: Self, p2: CmpUnspecifiedParam) -> bool = gt_strong_ordering_2);
 
 impl strong_ordering {
     pub const LESS: Self = Self { __value: ord_result::LESS };
@@ -251,10 +231,6 @@ impl strong_ordering {
 #[derive(Clone, Copy)]
 pub struct Closure {
     pub _empty: u8,
-}
-
-pub trait Call<_Tp>: Sized {
-    unsafe fn call(this: *const Closure, __t: _Tp, __u: _Tp) -> strong_ordering;
 }
 
 impl Closure {
@@ -277,24 +253,13 @@ pub const SYNTH_THREE_WAY: Closure = Closure { _empty: 0 };
 pub static SYNTH_THREE_WAY_STATIC: rt::Const<Closure> = rt::Const::new(SYNTH_THREE_WAY);
 
 #[cfg(feature = "v8")]
-impl Call<i32> for Closure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, __t: i32, __u: i32) -> strong_ordering { Closure::call_i32(this, __t, __u) }
-}
-
+rt::forward!(Closure as CallWithT<i32>: call(this: *const Self, __t: i32, __u: i32) -> strong_ordering = Self::call_i32);
 #[cfg(feature = "v8")]
-impl Call<isize> for Closure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, __t: isize, __u: isize) -> strong_ordering { Closure::call_isize(this, __t, __u) }
-}
-
+rt::forward!(Closure as CallWithT<isize>: call(this: *const Self, __t: isize, __u: isize) -> strong_ordering = Self::call_isize);
 #[cfg(feature = "v8")]
-impl Call<usize> for Closure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, __t: usize, __u: usize) -> strong_ordering { Closure::call_usize(this, __t, __u) }
-}
+rt::forward!(Closure as CallWithT<usize>: call(this: *const Self, __t: usize, __u: usize) -> strong_ordering = Self::call_usize);
 
-impl<T: Copy> Call<*mut T> for Closure {
+impl<T: Copy> CallWithT<*mut T> for Closure {
     #[inline(always)]
     unsafe fn call(this: *const Self, __t: *mut T, __u: *mut T) -> strong_ordering {
         Closure::call::<T>(this, __t, __u)
@@ -302,17 +267,6 @@ impl<T: Copy> Call<*mut T> for Closure {
 }
 
 #[cfg(feature = "shell")]
-impl Call<ModuleType> for Closure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, __t: ModuleType, __u: ModuleType) -> strong_ordering {
-        Closure::call_module_type(this, __t, __u)
-    }
-}
-
+rt::forward!(Closure as CallWithT<ModuleType>: call(this: *const Self, __t: ModuleType, __u: ModuleType) -> strong_ordering = Self::call_module_type);
 #[cfg(feature = "shell")]
-impl Call<ScriptType> for Closure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, __t: ScriptType, __u: ScriptType) -> strong_ordering {
-        Closure::call_script_type(this, __t, __u)
-    }
-}
+rt::forward!(Closure as CallWithT<ScriptType>: call(this: *const Self, __t: ScriptType, __u: ScriptType) -> strong_ordering = Self::call_script_type);

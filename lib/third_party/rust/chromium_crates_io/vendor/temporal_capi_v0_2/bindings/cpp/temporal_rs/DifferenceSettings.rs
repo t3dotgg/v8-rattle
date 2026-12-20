@@ -1,6 +1,6 @@
 // From third_party/rust/chromium_crates_io/vendor/temporal_capi-v0_2/bindings/cpp/temporal_rs/DifferenceSettings.d.hpp, third_party/rust/chromium_crates_io/vendor/temporal_capi-v0_2/bindings/cpp/temporal_rs/DifferenceSettings.hpp
 
-use crate::experimental::redline::fast::scope::New;
+use crate::include::v8_maybe::New;
 use crate::lib::optional::optional;
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::RoundingMode::{RoundingMode,
 RoundingModeOption};
@@ -39,10 +39,7 @@ impl DifferenceSettings {
     }
 }
 
-impl New for DifferenceSettings {
-    #[inline(always)]
-    unsafe fn new() -> Self { DifferenceSettings::new() }
-}
+rt::forward!(DifferenceSettings as New: new() -> Self = Self::new);
 
 impl DifferenceSettings {
     #[inline]

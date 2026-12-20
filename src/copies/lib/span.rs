@@ -13,24 +13,25 @@ use crate::include::v8_context::Context;
 use crate::include::v8_local_handle::{Local, LocalVector};
 use crate::include::v8_value::Value;
 use crate::lib::initializer_list::initializer_list;
+use crate::lib::memory::allocator;
 use crate::lib::ranges::{DATA, SIZE};
-use crate::lib::span::{SpanContext, SpanValue, span};
-use crate::lib::vector::VectorWasmType;
+use crate::lib::span::span;
+use crate::lib::vector::vector;
 use crate::src::base::unique_array::UniqueArray;
 use crate::src::objects::js_duration_format::FieldStyle;
 
 impl span<u8, *const u8> {
     #[inline]
-    pub unsafe fn from_r_u8_vector(__r: *const VectorWasmType) -> Self {
+    pub unsafe fn from_r_u8_vector(__r: *const vector<u8, allocator<u8>>) -> Self {
         Self {
-            __data: DATA.call::<*const VectorWasmType, *const u8, VectorWasmType>(__r),
+            __data: DATA.call::<*const vector<u8, allocator<u8>>, *const u8, vector<u8, allocator<u8>>>(__r),
             __size: SIZE.call_t_u8_vector(__r),
             _of: std::marker::PhantomData,
         }
     }
 
     #[inline]
-    pub unsafe fn from_r_u8_unique_array_ref(__r: *mut UniqueArray<u8, *const u8>) -> Self {
+    pub unsafe fn from_r_u8_unique_array(__r: *mut UniqueArray<u8, *const u8>) -> Self {
         Self {
             __data: DATA.call_ref::<UniqueArray<u8, *const u8>, *const u8>(__r),
             __size: SIZE.call_t_ref::<UniqueArray<u8, *const u8>>(__r),
@@ -42,7 +43,7 @@ impl span<u8, *const u8> {
     pub unsafe fn size_bytes_u8(self) -> usize { self.__size * size_of::<u8>() }
 }
 
-impl SpanContext {
+impl span<Local<Context>, *const Local<Context>> {
     #[inline]
     pub unsafe fn from_r_context(__r: *mut LocalVector<Context>) -> Self {
         Self {
@@ -53,7 +54,7 @@ impl SpanContext {
     }
 }
 
-impl SpanValue {
+impl span<Local<Value>, *const Local<Value>> {
     #[inline]
     pub unsafe fn from_r_value(__r: *mut LocalVector<Value>) -> Self {
         Self {

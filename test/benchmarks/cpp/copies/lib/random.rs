@@ -21,11 +21,11 @@ impl __lce_ta {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct linear_congruential_engine {
+pub struct minstd_rand {
     pub __x: usize,
 }
 
-impl linear_congruential_engine {
+impl minstd_rand {
     #[inline]
     pub unsafe fn new(__s: usize) -> Self {
         let mut this = Self { __x: 0 };

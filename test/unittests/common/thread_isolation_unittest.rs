@@ -6,15 +6,15 @@
 
 use crate::include::v8_platform::ThreadIsolatedAllocator;
 use crate::lib::memory::{
-    UniquePtrDeathTest, UniquePtrThreadIsolationCatchJitPageOverlapTest,
-    UniquePtrThreadIsolationCatchOOBJitAllocationTest, UniquePtrThreadIsolationFreeRangeTest,
-    UniquePtrThreadIsolationInvalidFreeRangeTest, UniquePtrThreadIsolationJitAllocationTest,
-    UniquePtrThreadIsolationMergeJitPagesTest, UniquePtrThreadIsolationReuseJitPageTest,
-    UniquePtrThreadIsolationTryLookupStartOfJitAllocationAtTest, allocator, make_unique,
+    UniquePtrThreadIsolationCatchJitPageOverlapTest, UniquePtrThreadIsolationCatchOOBJitAllocationTest,
+    UniquePtrThreadIsolationFreeRangeTest, UniquePtrThreadIsolationInvalidFreeRangeTest,
+    UniquePtrThreadIsolationJitAllocationTest, UniquePtrThreadIsolationMergeJitPagesTest,
+    UniquePtrThreadIsolationReuseJitPageTest, UniquePtrThreadIsolationTryLookupStartOfJitAllocationAtTest, allocator,
+    default_delete, make_unique, unique_ptr,
 };
 use crate::lib::optional::{NULLOPT_STATIC, nullopt_t, optional};
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::basic_string_view;
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
 use crate::src::common::code_memory_access::{JitAllocationType, ThreadIsolation, WritableFreeSpace, WritableJitPage};
 use crate::src::flags::flags::{FlagValue, V8_FLAGS};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
@@ -27,10 +27,10 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_match
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_death_test_internal::{
-    DeathTest, DeathTestAbortReason, DeathTestVtable, ReturnSentinel, TestRole, make_death_test_matcher,
+    DeathTest, DeathTestAbortReason, ReturnSentinel, TestRole, make_death_test_matcher,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{
     always_true, get_bool_assertion_failure_message, get_test_type_id, make_and_register_test_info,
@@ -73,31 +73,20 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrThreadIsolationReuseJitPageTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ThreadIsolation".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"ThreadIsolation".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"ReuseJitPage".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/common/thread-isolation-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    20,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/common/thread-isolation-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                20,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/common/thread-isolation-unittest.cc".as_ptr(),
@@ -107,13 +96,15 @@ pub unsafe fn start_test_info() {
                 c"../../test/unittests/common/thread-isolation-unittest.cc".as_ptr(),
                 20,
             ),
-            UniquePtrThreadIsolationReuseJitPageTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ThreadIsolationReuseJitPageTest>>(
-                    TestFactoryImplVtable::<ThreadIsolationReuseJitPageTest>::new_thread_isolation_reuse_jit_page_test(
-                    ),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrThreadIsolationReuseJitPageTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<ThreadIsolationReuseJitPageTest>,
+                    UniquePtrThreadIsolationReuseJitPageTest,
+                >(
+                    TestFactoryImpl::<ThreadIsolationReuseJitPageTest>::new_thread_isolation_reuse_jit_page_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -122,7 +113,7 @@ impl ThreadIsolationReuseJitPageTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const THREAD_ISOLATION_REUSE_JIT_PAGE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(THREAD_ISOLATION_REUSE_JIT_PAGE_TEST_VTABLE);
     }
 
     #[inline]
@@ -191,8 +182,9 @@ impl ThreadIsolationCatchJitPageOverlapTest {
                     continue;
                 }
                 if !gtest_dt.is_null() {
-                    let _gtest_dt_ptr = rt::scoped(UniquePtrDeathTest::with_p(gtest_dt));
-                    match TestRole::test_role(((**(gtest_dt as *const *const DeathTestVtable)).assume_role)(gtest_dt)) {
+                    let _gtest_dt_ptr =
+                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_p(gtest_dt));
+                    match DeathTest::assume_role(gtest_dt) {
                         TestRole::OVERSEE_TEST => {
                             if !DeathTestImpl::passed(
                                 gtest_dt as *mut DeathTestImpl,
@@ -241,45 +233,7 @@ pub static THREAD_ISOLATION_CATCH_JIT_PAGE_OVERLAP_TEST_TEST_INFO: rt::Late<*mut
 
 pub unsafe fn start_thread_isolation_catch_jit_page_overlap_test_test_info() {
     *THREAD_ISOLATION_CATCH_JIT_PAGE_OVERLAP_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrThreadIsolationCatchJitPageOverlapTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ThreadIsolation".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"CatchJitPageOverlap".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/common/thread-isolation-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    39,
-                );
-                t_2.live()
-            },
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/common/thread-isolation-unittest.cc".as_ptr(),
-                39,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/common/thread-isolation-unittest.cc".as_ptr(),
-                39,
-            ),
-            UniquePtrThreadIsolationCatchJitPageOverlapTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ThreadIsolationCatchJitPageOverlapTest>>(TestFactoryImplVtable::<ThreadIsolationCatchJitPageOverlapTest>::new_thread_isolation_catch_jit_page_overlap_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ThreadIsolation".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CatchJitPageOverlap".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/common/thread-isolation-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 39)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/common/thread-isolation-unittest.cc".as_ptr(), 39), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/common/thread-isolation-unittest.cc".as_ptr(), 39), UniquePtrThreadIsolationCatchJitPageOverlapTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ThreadIsolationCatchJitPageOverlapTest>, UniquePtrThreadIsolationCatchJitPageOverlapTest>(TestFactoryImpl::<ThreadIsolationCatchJitPageOverlapTest>::new_thread_isolation_catch_jit_page_overlap_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -287,8 +241,7 @@ impl ThreadIsolationCatchJitPageOverlapTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr =
-            &raw const THREAD_ISOLATION_CATCH_JIT_PAGE_OVERLAP_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(THREAD_ISOLATION_CATCH_JIT_PAGE_OVERLAP_TEST_VTABLE);
     }
 
     #[inline]
@@ -357,31 +310,20 @@ pub static THREAD_ISOLATION_JIT_ALLOCATION_TEST_TEST_INFO: rt::Late<*mut TestInf
 
 pub unsafe fn start_thread_isolation_jit_allocation_test_test_info() {
     *THREAD_ISOLATION_JIT_ALLOCATION_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrThreadIsolationJitAllocationTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ThreadIsolation".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"ThreadIsolation".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"JitAllocation".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/common/thread-isolation-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    50,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/common/thread-isolation-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                50,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/common/thread-isolation-unittest.cc".as_ptr(),
@@ -391,13 +333,15 @@ pub unsafe fn start_thread_isolation_jit_allocation_test_test_info() {
                 c"../../test/unittests/common/thread-isolation-unittest.cc".as_ptr(),
                 50,
             ),
-            UniquePtrThreadIsolationJitAllocationTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ThreadIsolationJitAllocationTest>>(
-                    TestFactoryImplVtable::<ThreadIsolationJitAllocationTest>::new_thread_isolation_jit_allocation_test(
-                    ),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrThreadIsolationJitAllocationTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<ThreadIsolationJitAllocationTest>,
+                    UniquePtrThreadIsolationJitAllocationTest,
+                >(
+                    TestFactoryImpl::<ThreadIsolationJitAllocationTest>::new_thread_isolation_jit_allocation_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -406,7 +350,7 @@ impl ThreadIsolationJitAllocationTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const THREAD_ISOLATION_JIT_ALLOCATION_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(THREAD_ISOLATION_JIT_ALLOCATION_TEST_VTABLE);
     }
 
     #[inline]
@@ -469,8 +413,9 @@ impl ThreadIsolationCatchOOBJitAllocationTest {
                     continue;
                 }
                 if !gtest_dt.is_null() {
-                    let _gtest_dt_ptr = rt::scoped(UniquePtrDeathTest::with_p(gtest_dt));
-                    match TestRole::test_role(((**(gtest_dt as *const *const DeathTestVtable)).assume_role)(gtest_dt)) {
+                    let _gtest_dt_ptr =
+                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_p(gtest_dt));
+                    match DeathTest::assume_role(gtest_dt) {
                         TestRole::OVERSEE_TEST => {
                             if !DeathTestImpl::passed(
                                 gtest_dt as *mut DeathTestImpl,
@@ -523,45 +468,7 @@ pub static THREAD_ISOLATION_CATCH_OOB_JIT_ALLOCATION_TEST_TEST_INFO: rt::Late<*m
 
 pub unsafe fn start_thread_isolation_catch_oob_jit_allocation_test_test_info() {
     *THREAD_ISOLATION_CATCH_OOB_JIT_ALLOCATION_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrThreadIsolationCatchOOBJitAllocationTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ThreadIsolation".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"CatchOOBJitAllocation".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/common/thread-isolation-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    75,
-                );
-                t_2.live()
-            },
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/common/thread-isolation-unittest.cc".as_ptr(),
-                75,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/common/thread-isolation-unittest.cc".as_ptr(),
-                75,
-            ),
-            UniquePtrThreadIsolationCatchOOBJitAllocationTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ThreadIsolationCatchOOBJitAllocationTest>>(TestFactoryImplVtable::<ThreadIsolationCatchOOBJitAllocationTest>::new_thread_isolation_catch_oob_jit_allocation_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ThreadIsolation".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CatchOOBJitAllocation".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/common/thread-isolation-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 75)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/common/thread-isolation-unittest.cc".as_ptr(), 75), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/common/thread-isolation-unittest.cc".as_ptr(), 75), UniquePtrThreadIsolationCatchOOBJitAllocationTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ThreadIsolationCatchOOBJitAllocationTest>, UniquePtrThreadIsolationCatchOOBJitAllocationTest>(TestFactoryImpl::<ThreadIsolationCatchOOBJitAllocationTest>::new_thread_isolation_catch_oob_jit_allocation_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -569,8 +476,7 @@ impl ThreadIsolationCatchOOBJitAllocationTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr =
-            &raw const THREAD_ISOLATION_CATCH_OOB_JIT_ALLOCATION_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(THREAD_ISOLATION_CATCH_OOB_JIT_ALLOCATION_TEST_VTABLE);
     }
 
     #[inline]
@@ -639,31 +545,20 @@ pub static THREAD_ISOLATION_MERGE_JIT_PAGES_TEST_TEST_INFO: rt::Late<*mut TestIn
 
 pub unsafe fn start_thread_isolation_merge_jit_pages_test_test_info() {
     *THREAD_ISOLATION_MERGE_JIT_PAGES_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrThreadIsolationMergeJitPagesTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ThreadIsolation".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"ThreadIsolation".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"MergeJitPages".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/common/thread-isolation-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    90,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/common/thread-isolation-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                90,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/common/thread-isolation-unittest.cc".as_ptr(),
@@ -673,10 +568,15 @@ pub unsafe fn start_thread_isolation_merge_jit_pages_test_test_info() {
                 c"../../test/unittests/common/thread-isolation-unittest.cc".as_ptr(),
                 90,
             ),
-            UniquePtrThreadIsolationMergeJitPagesTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ThreadIsolationMergeJitPagesTest>>(TestFactoryImplVtable::<ThreadIsolationMergeJitPagesTest>::new_thread_isolation_merge_jit_pages_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrThreadIsolationMergeJitPagesTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<ThreadIsolationMergeJitPagesTest>,
+                    UniquePtrThreadIsolationMergeJitPagesTest,
+                >(
+                    TestFactoryImpl::<ThreadIsolationMergeJitPagesTest>::new_thread_isolation_merge_jit_pages_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -685,7 +585,7 @@ impl ThreadIsolationMergeJitPagesTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const THREAD_ISOLATION_MERGE_JIT_PAGES_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(THREAD_ISOLATION_MERGE_JIT_PAGES_TEST_VTABLE);
     }
 
     #[inline]
@@ -759,20 +659,16 @@ impl ThreadIsolationFreeRangeTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/common/thread-isolation-unittest.cc".as_ptr(),
-                                __size: 56,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/common/thread-isolation-unittest.cc"),
                             143,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -802,20 +698,16 @@ impl ThreadIsolationFreeRangeTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/common/thread-isolation-unittest.cc".as_ptr(),
-                                __size: 56,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/common/thread-isolation-unittest.cc"),
                             145,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -845,20 +737,16 @@ impl ThreadIsolationFreeRangeTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/common/thread-isolation-unittest.cc".as_ptr(),
-                                __size: 56,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/common/thread-isolation-unittest.cc"),
                             147,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -892,20 +780,16 @@ impl ThreadIsolationFreeRangeTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/common/thread-isolation-unittest.cc".as_ptr(),
-                                __size: 56,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/common/thread-isolation-unittest.cc"),
                             153,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -935,20 +819,16 @@ impl ThreadIsolationFreeRangeTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/common/thread-isolation-unittest.cc".as_ptr(),
-                                __size: 56,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/common/thread-isolation-unittest.cc"),
                             155,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -977,20 +857,16 @@ impl ThreadIsolationFreeRangeTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/common/thread-isolation-unittest.cc".as_ptr(),
-                                __size: 56,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/common/thread-isolation-unittest.cc"),
                             159,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1020,20 +896,16 @@ impl ThreadIsolationFreeRangeTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/common/thread-isolation-unittest.cc".as_ptr(),
-                                __size: 56,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/common/thread-isolation-unittest.cc"),
                             161,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1059,31 +931,20 @@ pub static THREAD_ISOLATION_FREE_RANGE_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_thread_isolation_free_range_test_test_info() {
     *THREAD_ISOLATION_FREE_RANGE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrThreadIsolationFreeRangeTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ThreadIsolation".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"ThreadIsolation".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"FreeRange".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/common/thread-isolation-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    119,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/common/thread-isolation-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                119,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/common/thread-isolation-unittest.cc".as_ptr(),
@@ -1093,12 +954,15 @@ pub unsafe fn start_thread_isolation_free_range_test_test_info() {
                 c"../../test/unittests/common/thread-isolation-unittest.cc".as_ptr(),
                 119,
             ),
-            UniquePtrThreadIsolationFreeRangeTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ThreadIsolationFreeRangeTest>>(
-                    TestFactoryImplVtable::<ThreadIsolationFreeRangeTest>::new_thread_isolation_free_range_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrThreadIsolationFreeRangeTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<ThreadIsolationFreeRangeTest>,
+                    UniquePtrThreadIsolationFreeRangeTest,
+                >(
+                    TestFactoryImpl::<ThreadIsolationFreeRangeTest>::new_thread_isolation_free_range_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -1107,7 +971,7 @@ impl ThreadIsolationFreeRangeTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const THREAD_ISOLATION_FREE_RANGE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(THREAD_ISOLATION_FREE_RANGE_TEST_VTABLE);
     }
 
     #[inline]
@@ -1169,20 +1033,16 @@ impl ThreadIsolationInvalidFreeRangeTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/common/thread-isolation-unittest.cc".as_ptr(),
-                                __size: 56,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/common/thread-isolation-unittest.cc"),
                             181,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1218,10 +1078,9 @@ impl ThreadIsolationInvalidFreeRangeTest {
                         continue;
                     }
                     if !gtest_dt.is_null() {
-                        let _gtest_dt_ptr = rt::scoped(UniquePtrDeathTest::with_p(gtest_dt));
-                        match TestRole::test_role(((**(gtest_dt as *const *const DeathTestVtable)).assume_role)(
-                            gtest_dt,
-                        )) {
+                        let _gtest_dt_ptr =
+                            rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_p(gtest_dt));
+                        match DeathTest::assume_role(gtest_dt) {
                             TestRole::OVERSEE_TEST => {
                                 if !DeathTestImpl::passed(
                                     gtest_dt as *mut DeathTestImpl,
@@ -1278,45 +1137,7 @@ pub static THREAD_ISOLATION_INVALID_FREE_RANGE_TEST_TEST_INFO: rt::Late<*mut Tes
 
 pub unsafe fn start_thread_isolation_invalid_free_range_test_test_info() {
     *THREAD_ISOLATION_INVALID_FREE_RANGE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrThreadIsolationInvalidFreeRangeTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ThreadIsolation".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"InvalidFreeRange".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/common/thread-isolation-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    169,
-                );
-                t_2.live()
-            },
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/common/thread-isolation-unittest.cc".as_ptr(),
-                169,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/common/thread-isolation-unittest.cc".as_ptr(),
-                169,
-            ),
-            UniquePtrThreadIsolationInvalidFreeRangeTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ThreadIsolationInvalidFreeRangeTest>>(TestFactoryImplVtable::<ThreadIsolationInvalidFreeRangeTest>::new_thread_isolation_invalid_free_range_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ThreadIsolation".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"InvalidFreeRange".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/common/thread-isolation-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 169)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/common/thread-isolation-unittest.cc".as_ptr(), 169), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/common/thread-isolation-unittest.cc".as_ptr(), 169), UniquePtrThreadIsolationInvalidFreeRangeTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ThreadIsolationInvalidFreeRangeTest>, UniquePtrThreadIsolationInvalidFreeRangeTest>(TestFactoryImpl::<ThreadIsolationInvalidFreeRangeTest>::new_thread_isolation_invalid_free_range_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1324,7 +1145,7 @@ impl ThreadIsolationInvalidFreeRangeTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const THREAD_ISOLATION_INVALID_FREE_RANGE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(THREAD_ISOLATION_INVALID_FREE_RANGE_TEST_VTABLE);
     }
 
     #[inline]
@@ -1800,45 +1621,7 @@ pub static THREAD_ISOLATION_TRY_LOOKUP_START_OF_JIT_ALLOCATION_AT_TEST_TEST_INFO
 
 pub unsafe fn start_thread_isolation_try_lookup_start_of_jit_allocation_at_test_test_info() {
     *THREAD_ISOLATION_TRY_LOOKUP_START_OF_JIT_ALLOCATION_AT_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrThreadIsolationTryLookupStartOfJitAllocationAtTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ThreadIsolation".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"TryLookupStartOfJitAllocationAt".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/common/thread-isolation-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    190,
-                );
-                t_2.live()
-            },
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/common/thread-isolation-unittest.cc".as_ptr(),
-                190,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/common/thread-isolation-unittest.cc".as_ptr(),
-                190,
-            ),
-            UniquePtrThreadIsolationTryLookupStartOfJitAllocationAtTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ThreadIsolationTryLookupStartOfJitAllocationAtTest>>(TestFactoryImplVtable::<ThreadIsolationTryLookupStartOfJitAllocationAtTest>::new_thread_isolation_try_lookup_start_of_jit_allocation_at_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ThreadIsolation".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TryLookupStartOfJitAllocationAt".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/common/thread-isolation-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 190)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/common/thread-isolation-unittest.cc".as_ptr(), 190), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/common/thread-isolation-unittest.cc".as_ptr(), 190), UniquePtrThreadIsolationTryLookupStartOfJitAllocationAtTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ThreadIsolationTryLookupStartOfJitAllocationAtTest>, UniquePtrThreadIsolationTryLookupStartOfJitAllocationAtTest>(TestFactoryImpl::<ThreadIsolationTryLookupStartOfJitAllocationAtTest>::new_thread_isolation_try_lookup_start_of_jit_allocation_at_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1846,8 +1629,7 @@ impl ThreadIsolationTryLookupStartOfJitAllocationAtTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr =
-            &raw const THREAD_ISOLATION_TRY_LOOKUP_START_OF_JIT_ALLOCATION_AT_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(THREAD_ISOLATION_TRY_LOOKUP_START_OF_JIT_ALLOCATION_AT_TEST_VTABLE);
     }
 
     #[inline]

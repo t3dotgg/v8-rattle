@@ -5,14 +5,14 @@
 //
 // From src/common/assert-scope.cc, src/common/assert-scope.h
 
-use crate::experimental::fuzztests::modules_fuzztest::Destroy;
-use crate::experimental::redline::base::json_parser::Construct;
-use crate::experimental::redline::fast::scope::New;
-use crate::include::v8_locker;
+use crate::include::v8_internal::Internals;
+use crate::include::v8_maybe::{Destroy, New};
+use crate::lib::memory::ConstructWithIsolate_2;
 use crate::lib::optional::{OptionalDestructBaseTrue, optional};
 use crate::lib::utility::IN_PLACE;
-use crate::src::base::enum_set::EnumSet;
-use crate::src::base::platform::mutex::{LockGuard, Mutex};
+use crate::src::base::enum_set::PerThreadAsserts;
+use crate::src::base::lazy_instance::Construct;
+use crate::src::base::platform::mutex::{Mutex, MutexGuard};
 use crate::src::execution::isolate::Isolate;
 
 #[repr(u32)]
@@ -47,17 +47,70 @@ pub struct PerThreadAssertScopeEmpty_2<const ALLOW: bool, const TYPES0: u32> {
     pub _empty: u8,
 }
 
+pub type DisallowCodeAllocation =
+    PerThreadAssertScopeEmpty_2<false, { PerThreadAssertType::CODE_ALLOCATION_ASSERT as u32 }>;
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PerThreadAssertScopeEmptyCODEDEPENDENCYCHANGEASSERT<const ALLOW: bool> {
     pub _empty: u8,
 }
 
+pub type DisallowHeapAccess = PerThreadAssertScopeEmptyCODEDEPENDENCYCHANGEASSERT<false>;
+
+pub type DisallowCodeDependencyChange =
+    PerThreadAssertScopeEmpty_2<false, { PerThreadAssertType::CODE_DEPENDENCY_CHANGE_ASSERT as u32 }>;
+
+pub type DisableGCMole = PerThreadAssertScopeEmpty_2<false, { PerThreadAssertType::GC_MOLE as u32 }>;
+
+pub type DisallowHandleAllocation =
+    PerThreadAssertScopeEmpty_2<false, { PerThreadAssertType::HANDLE_ALLOCATION_ASSERT as u32 }>;
+
+pub type DisallowHandleDereference =
+    PerThreadAssertScopeEmpty_2<false, { PerThreadAssertType::HANDLE_DEREFERENCE_ASSERT as u32 }>;
+
+pub type DisallowHeapAllocation =
+    PerThreadAssertScopeEmpty_2<false, { PerThreadAssertType::HEAP_ALLOCATION_ASSERT as u32 }>;
+
+pub type DisallowPositionInfoSlow =
+    PerThreadAssertScopeEmpty_2<false, { PerThreadAssertType::POSITION_INFO_SLOW_ASSERT as u32 }>;
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PerThreadAssertScopeEmpty<const ALLOW: bool> {
     pub _empty: u8,
 }
+
+pub type DisallowGarbageCollection = PerThreadAssertScopeEmpty<false>;
+
+pub type DisallowSafepoints = PerThreadAssertScopeEmpty_2<false, { PerThreadAssertType::SAFEPOINTS_ASSERT as u32 }>;
+
+pub type AllowCodeAllocation =
+    PerThreadAssertScopeEmpty_2<true, { PerThreadAssertType::CODE_ALLOCATION_ASSERT as u32 }>;
+
+pub type AllowHeapAccess = PerThreadAssertScopeEmptyCODEDEPENDENCYCHANGEASSERT<true>;
+
+pub type AllowCodeDependencyChange =
+    PerThreadAssertScopeEmpty_2<true, { PerThreadAssertType::CODE_DEPENDENCY_CHANGE_ASSERT as u32 }>;
+
+pub type AllowHandleAllocation =
+    PerThreadAssertScopeEmpty_2<true, { PerThreadAssertType::HANDLE_ALLOCATION_ASSERT as u32 }>;
+
+pub type AllowHandleDereference =
+    PerThreadAssertScopeEmpty_2<true, { PerThreadAssertType::HANDLE_DEREFERENCE_ASSERT as u32 }>;
+
+pub type AllowHandleUsageOnAllThreads =
+    PerThreadAssertScopeEmpty_2<true, { PerThreadAssertType::HANDLE_USAGE_ON_ALL_THREADS_ASSERT as u32 }>;
+
+pub type AllowHeapAllocation =
+    PerThreadAssertScopeEmpty_2<true, { PerThreadAssertType::HEAP_ALLOCATION_ASSERT as u32 }>;
+
+pub type AllowPositionInfoSlow =
+    PerThreadAssertScopeEmpty_2<true, { PerThreadAssertType::POSITION_INFO_SLOW_ASSERT as u32 }>;
+
+pub type AllowGarbageCollection = PerThreadAssertScopeEmpty<true>;
+
+pub type AllowSafepoints = PerThreadAssertScopeEmpty_2<true, { PerThreadAssertType::SAFEPOINTS_ASSERT as u32 }>;
 
 impl<const ALLOW: bool, const TYPES0: u32> PerThreadAssertScopeEmpty_2<ALLOW, TYPES0> {
     /// Define a constructor to avoid unused variable warnings.
@@ -94,20 +147,27 @@ impl<const ALLOW: bool> New for PerThreadAssertScopeEmpty<ALLOW> {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PerThreadAssertScope_2<const ALLOW: bool, const TYPES0: u32> {
-    pub old_data: EnumSet<PerThreadAssertType, u32>,
+    pub old_data: PerThreadAsserts,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PerThreadAssertScopeCODEDEPENDENCYCHANGEASSERT<const ALLOW: bool> {
-    pub old_data: EnumSet<PerThreadAssertType, u32>,
+    pub old_data: PerThreadAsserts,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PerThreadAssertScope<const ALLOW: bool> {
-    pub old_data: EnumSet<PerThreadAssertType, u32>,
+    pub old_data: PerThreadAsserts,
 }
+
+pub type DisallowGarbageCollectionInRelease = PerThreadAssertScope<false>;
+
+pub type AllowHeapAllocationInRelease =
+    PerThreadAssertScope_2<true, { PerThreadAssertType::HEAP_ALLOCATION_ASSERT as u32 }>;
+
+pub type AllowGarbageCollectionInRelease = PerThreadAssertScope<true>;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -283,18 +343,17 @@ impl DisallowJavascriptExecutionDebugOnly {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DisallowHeapAccessIf {
-    pub maybe_disallow: optional<PerThreadAssertScopeEmptyCODEDEPENDENCYCHANGEASSERT<false>>,
+    pub maybe_disallow: optional<DisallowHeapAccess>,
 }
 
 impl DisallowHeapAccessIf {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, condition: bool) {
-        (*this).maybe_disallow = optional::<PerThreadAssertScopeEmptyCODEDEPENDENCYCHANGEASSERT<false>>::new();
+    pub unsafe fn new(condition: bool) -> Self {
+        let mut this = Self { maybe_disallow: optional::<DisallowHeapAccess>::new() };
         if condition {
-            optional::<PerThreadAssertScopeEmptyCODEDEPENDENCYCHANGEASSERT<false>>::emplace_0_3(
-                &raw mut (*this).maybe_disallow,
-            );
+            optional::<DisallowHeapAccess>::emplace_0_3(&raw mut this.maybe_disallow);
         }
+        this
     }
 }
 
@@ -303,28 +362,28 @@ impl DisallowHeapAccessIf {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct NoGarbageCollectionMutexGuard {
-    pub guard: LockGuard<Mutex>,
+    pub guard: MutexGuard,
     pub mutex: *mut Mutex,
-    pub no_gc: optional<PerThreadAssertScopeEmpty<false>>,
+    pub no_gc: optional<DisallowGarbageCollection>,
 }
 
 impl NoGarbageCollectionMutexGuard {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { LockGuard::<Mutex>::destroy(&raw mut (*this).guard); }
+    pub unsafe fn destroy(this: *mut Self) { MutexGuard::destroy(&raw mut (*this).guard); }
 
     #[inline]
     pub unsafe fn new(mutex: *mut Mutex) -> Self {
         Self {
-            guard: LockGuard::<Mutex>::new(mutex),
+            guard: MutexGuard::new(mutex),
             mutex,
-            no_gc: optional::<PerThreadAssertScopeEmpty<false>>::with_in_place_t(IN_PLACE),
+            no_gc: optional::<DisallowGarbageCollection>::with_in_place_t(IN_PLACE),
         }
     }
 
     #[inline]
     pub unsafe fn unlock(this: *mut Self) {
         Mutex::unlock((*this).mutex);
-        OptionalDestructBaseTrue::<PerThreadAssertScopeEmpty<false>>::reset(
+        OptionalDestructBaseTrue::<DisallowGarbageCollection>::reset(
             &raw mut (*this).no_gc.base.base.base.base.base.base,
         );
     }
@@ -332,7 +391,7 @@ impl NoGarbageCollectionMutexGuard {
     #[inline]
     pub unsafe fn lock(this: *mut Self) {
         Mutex::lock((*this).mutex);
-        optional::<PerThreadAssertScopeEmpty<false>>::emplace_0_3(&raw mut (*this).no_gc);
+        optional::<DisallowGarbageCollection>::emplace_0_3(&raw mut (*this).no_gc);
     }
 }
 
@@ -343,23 +402,21 @@ impl rt::Destroy for NoGarbageCollectionMutexGuard {
 
 /// All asserts are allowed by default except for one, and the cleared bit is not
 /// set.
-pub const INITIAL_VALUE: EnumSet<PerThreadAssertType, u32> =
-    EnumSet::<PerThreadAssertType, u32> { bits: 0xffffffdf, _of: std::marker::PhantomData };
+pub const INITIAL_VALUE: PerThreadAsserts = PerThreadAsserts { bits: 0xffffffdf, _of: std::marker::PhantomData };
 
 /// The cleared value is the only one where ASSERT_TYPE_IS_VALID_MARKER is not
 /// set.
-pub const CLEARED_VALUE: EnumSet<PerThreadAssertType, u32> =
-    EnumSet::<PerThreadAssertType, u32> { bits: 0, _of: std::marker::PhantomData };
+pub const CLEARED_VALUE: PerThreadAsserts = PerThreadAsserts { bits: 0, _of: std::marker::PhantomData };
 
 /// Thread-local storage for assert data. It has only what differs from
 /// kInitialValue, since a thread local of Rattle begins as zeros.
 rt::thread_local! { pub static CURRENT_PER_THREAD_ASSERT_DIFFERENCE: u32; }
 
-pub unsafe fn current_per_thread_asserts() -> EnumSet<PerThreadAssertType, u32> {
-    EnumSet::from_integral(*CURRENT_PER_THREAD_ASSERT_DIFFERENCE.p() ^ INITIAL_VALUE.to_integral())
+pub unsafe fn current_per_thread_asserts() -> PerThreadAsserts {
+    PerThreadAsserts::from_integral(*CURRENT_PER_THREAD_ASSERT_DIFFERENCE.p() ^ INITIAL_VALUE.to_integral())
 }
 
-pub unsafe fn set_current_per_thread_asserts(asserts: EnumSet<PerThreadAssertType, u32>) {
+pub unsafe fn set_current_per_thread_asserts(asserts: PerThreadAsserts) {
     *CURRENT_PER_THREAD_ASSERT_DIFFERENCE.p() = asserts.to_integral() ^ INITIAL_VALUE.to_integral();
 }
 
@@ -368,57 +425,57 @@ impl<const TYPES0: u32> PerThreadAssertScope_2<false, TYPES0> {
         _ = PerThreadAssertScopeEmpty_2::<false, TYPES0>::new();
         (*this).old_data = current_per_thread_asserts();
         set_current_per_thread_asserts(
-            (*this).old_data.sub(EnumSet::<PerThreadAssertType, u32> { bits: N, _of: std::marker::PhantomData }),
+            (*this).old_data.sub(PerThreadAsserts { bits: N, _of: std::marker::PhantomData }),
         );
     }
 }
 
 impl PerThreadAssertScopeCODEDEPENDENCYCHANGEASSERT<false> {
     pub unsafe fn construct(this: *mut Self) {
-        _ = PerThreadAssertScopeEmptyCODEDEPENDENCYCHANGEASSERT::<false>::new();
+        _ = DisallowHeapAccess::new();
         (*this).old_data = current_per_thread_asserts();
         set_current_per_thread_asserts(
-            (*this).old_data.sub(EnumSet::<PerThreadAssertType, u32> { bits: 92, _of: std::marker::PhantomData }),
+            (*this).old_data.sub(PerThreadAsserts { bits: 92, _of: std::marker::PhantomData }),
         );
     }
 }
 
-impl PerThreadAssertScope<false> {
+impl DisallowGarbageCollectionInRelease {
     pub unsafe fn construct(this: *mut Self) {
-        _ = PerThreadAssertScopeEmpty::<false>::new();
+        _ = DisallowGarbageCollection::new();
         (*this).old_data = current_per_thread_asserts();
         set_current_per_thread_asserts(
-            (*this).old_data.sub(EnumSet::<PerThreadAssertType, u32> { bits: 6, _of: std::marker::PhantomData }),
+            (*this).old_data.sub(PerThreadAsserts { bits: 6, _of: std::marker::PhantomData }),
         );
     }
 }
 
 impl<const TYPES0: u32> PerThreadAssertScope_2<true, TYPES0> {
-    pub unsafe fn construct_2<const N: u32>(this: *mut Self) {
+    pub unsafe fn construct<const N: u32>(this: *mut Self) {
         _ = PerThreadAssertScopeEmpty_2::<true, TYPES0>::new();
         (*this).old_data = current_per_thread_asserts();
         set_current_per_thread_asserts(
-            (*this).old_data.bitor(EnumSet::<PerThreadAssertType, u32> { bits: N, _of: std::marker::PhantomData }),
+            (*this).old_data.bitor(PerThreadAsserts { bits: N, _of: std::marker::PhantomData }),
         );
     }
 }
 
 impl PerThreadAssertScopeCODEDEPENDENCYCHANGEASSERT<true> {
     pub unsafe fn construct(this: *mut Self) {
-        _ = PerThreadAssertScopeEmptyCODEDEPENDENCYCHANGEASSERT::<true>::new();
+        _ = AllowHeapAccess::new();
         (*this).old_data = current_per_thread_asserts();
         set_current_per_thread_asserts(
-            (*this).old_data.bitor(EnumSet::<PerThreadAssertType, u32> { bits: 92, _of: std::marker::PhantomData }),
+            (*this).old_data.bitor(PerThreadAsserts { bits: 92, _of: std::marker::PhantomData }),
         );
     }
 }
 
-impl PerThreadAssertScope<true> {
+impl AllowGarbageCollectionInRelease {
     pub unsafe fn construct(this: *mut Self) {
-        _ = PerThreadAssertScopeEmpty::<true>::new();
+        _ = AllowGarbageCollection::new();
         (*this).old_data = current_per_thread_asserts();
         set_current_per_thread_asserts(
-            (*this).old_data.bitor(EnumSet::<PerThreadAssertType, u32> { bits: 6, _of: std::marker::PhantomData }),
+            (*this).old_data.bitor(PerThreadAsserts { bits: 6, _of: std::marker::PhantomData }),
         );
     }
 }
@@ -795,15 +852,8 @@ impl DisallowJavascriptExecution {
     }
 }
 
-impl Construct for DisallowJavascriptExecution {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self) { DisallowJavascriptExecution::construct(this) }
-}
-
-impl Destroy<(), (), (), 0, 0, 0> for DisallowJavascriptExecution {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { DisallowJavascriptExecution::destroy(this) }
-}
+rt::forward!(DisallowJavascriptExecution as Construct: construct(this: *mut Self) = Self::construct);
+rt::forward!(DisallowJavascriptExecution as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 impl DisallowSideEffectsInInterruptHandler {
     pub unsafe fn close(isolate: *mut Isolate, was_execution_allowed: bool) {
@@ -882,14 +932,8 @@ impl ThrowOnJavascriptExecution {
     }
 }
 
-impl v8_locker::Construct<Isolate> for DisallowSideEffectsInInterruptHandler {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self, isolate: *mut Isolate) {
-        DisallowSideEffectsInInterruptHandler::construct_with_isolate(this, isolate)
-    }
-}
+rt::forward!(DisallowSideEffectsInInterruptHandler as ConstructWithIsolate_2<Isolate>: construct(this: *mut Self, isolate: *mut Isolate) = Self::construct_with_isolate);
+rt::forward!(DisallowSideEffectsInInterruptHandler as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
-impl Destroy<(), (), (), 0, 0, 0> for DisallowSideEffectsInInterruptHandler {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { DisallowSideEffectsInInterruptHandler::destroy(this) }
-}
+const _: () =
+    assert!(Internals::DISALLOW_GARBAGE_COLLECTION_SIZE as usize == size_of::<DisallowGarbageCollectionInRelease>());

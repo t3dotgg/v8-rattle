@@ -7,7 +7,7 @@
 use crate::lib::memory::{
     UniquePtrStatusTestStatusTestSupportTest, UniquePtrStatusTestStatusToASCIIStringTest, allocator, make_unique,
 };
-use crate::lib::string::basic_string;
+use crate::lib::string::string;
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::{
     PredicateFormatterFromMatcher, make_predicate_formatter_from_matcher,
 };
@@ -19,7 +19,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_match
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{get_test_type_id, make_and_register_test_info};
 use crate::third_party::inspector_protocol::crdtp::status::{Error, Status};
@@ -41,8 +41,8 @@ impl StatusTestStatusToASCIIStringTest {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t, basic_string<i8>);
-                EqHelper::compare::<[i8; 3], basic_string<i8>>(
+                rt::temp!(t, string);
+                EqHelper::compare::<[i8; 3], string>(
                     &raw mut gtest_ar,
                     c"\"OK\"".as_ptr(),
                     c"ok_status.ToASCIIString()".as_ptr(),
@@ -75,8 +75,8 @@ impl StatusTestStatusToASCIIStringTest {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t, basic_string<i8>);
-                EqHelper::compare::<[i8; 36], basic_string<i8>>(
+                rt::temp!(t, string);
+                EqHelper::compare::<[i8; 36], string>(
                     &raw mut gtest_ar,
                     c"\"JSON: colon expected at position 42\"".as_ptr(),
                     c"json_error.ToASCIIString()".as_ptr(),
@@ -109,8 +109,8 @@ impl StatusTestStatusToASCIIStringTest {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t, basic_string<i8>);
-                EqHelper::compare::<[i8; 35], basic_string<i8>>(
+                rt::temp!(t, string);
+                EqHelper::compare::<[i8; 35], string>(
                     &raw mut gtest_ar,
                     c"\"CBOR: trailing junk at position 21\"".as_ptr(),
                     c"cbor_error.ToASCIIString()".as_ptr(),
@@ -146,31 +146,20 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrStatusTestStatusToASCIIStringTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"StatusTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"StatusTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"StatusToASCIIString".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../third_party/inspector_protocol/crdtp/status_test.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    14,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../third_party/inspector_protocol/crdtp/status_test.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                14,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../third_party/inspector_protocol/crdtp/status_test.cc".as_ptr(),
@@ -180,10 +169,15 @@ pub unsafe fn start_test_info() {
                 c"../../third_party/inspector_protocol/crdtp/status_test.cc".as_ptr(),
                 14,
             ),
-            UniquePtrStatusTestStatusToASCIIStringTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<StatusTestStatusToASCIIStringTest>>(TestFactoryImplVtable::<StatusTestStatusToASCIIStringTest>::new_status_test_status_to_ascii_string_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrStatusTestStatusToASCIIStringTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<StatusTestStatusToASCIIStringTest>,
+                    UniquePtrStatusTestStatusToASCIIStringTest,
+                >(
+                    TestFactoryImpl::<StatusTestStatusToASCIIStringTest>::new_status_test_status_to_ascii_string_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -192,7 +186,7 @@ impl StatusTestStatusToASCIIStringTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const STATUS_TEST_STATUS_TO_ASCII_STRING_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(STATUS_TEST_STATUS_TO_ASCII_STRING_TEST_VTABLE);
         // =============================================================================
         // Status and Error codes
         // =============================================================================
@@ -316,31 +310,20 @@ pub static STATUS_TEST_STATUS_TEST_SUPPORT_TEST_TEST_INFO: rt::Late<*mut TestInf
 
 pub unsafe fn start_status_test_status_test_support_test_test_info() {
     *STATUS_TEST_STATUS_TEST_SUPPORT_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrStatusTestStatusTestSupportTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"StatusTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"StatusTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"StatusTestSupport".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../third_party/inspector_protocol/crdtp/status_test.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    23,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../third_party/inspector_protocol/crdtp/status_test.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                23,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../third_party/inspector_protocol/crdtp/status_test.cc".as_ptr(),
@@ -350,13 +333,15 @@ pub unsafe fn start_status_test_status_test_support_test_test_info() {
                 c"../../third_party/inspector_protocol/crdtp/status_test.cc".as_ptr(),
                 23,
             ),
-            UniquePtrStatusTestStatusTestSupportTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<StatusTestStatusTestSupportTest>>(
-                    TestFactoryImplVtable::<StatusTestStatusTestSupportTest>::new_status_test_status_test_support_test(
-                    ),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrStatusTestStatusTestSupportTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<StatusTestStatusTestSupportTest>,
+                    UniquePtrStatusTestStatusTestSupportTest,
+                >(
+                    TestFactoryImpl::<StatusTestStatusTestSupportTest>::new_status_test_status_test_support_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -365,7 +350,7 @@ impl StatusTestStatusTestSupportTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const STATUS_TEST_STATUS_TEST_SUPPORT_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(STATUS_TEST_STATUS_TEST_SUPPORT_TEST_VTABLE);
     }
 
     #[inline]

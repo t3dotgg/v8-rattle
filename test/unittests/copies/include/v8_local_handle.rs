@@ -10,10 +10,9 @@ use crate::include::v8_object::Object;
 use crate::include::v8_primitive::{Number, Uint32};
 use crate::include::v8_value::Value;
 use crate::include::v8_wasm::WasmModuleObject;
-use crate::lib::vector::VectorValueLocalUncheckedAllocator;
+use crate::lib::vector::VectorValueLocalUnchecked;
 
 impl Local<Number> {
-    /// *
     /// Cast a handle to a subclass, e.g. Local<Value> to Local<Object>.
     /// This is only valid if the handle actually refers to a value of the
     /// target type or if the handle is empty.
@@ -29,7 +28,6 @@ impl Local<Object> {
         Self::with_other(LocalBase::<Object>::from_local_base::<Map>(that.base))
     }
 
-    /// *
     /// Calling this is equivalent to Local<S>::Cast().
     /// In particular, this is only valid if the handle actually refers to a value
     /// of the target type or if the handle is empty.
@@ -41,5 +39,5 @@ impl Local<Object> {
 
 impl LocalVector<Value> {
     #[inline]
-    pub unsafe fn clear(this: *mut Self) { VectorValueLocalUncheckedAllocator::clear(&raw mut (*this).backing); }
+    pub unsafe fn clear(this: *mut Self) { VectorValueLocalUnchecked::clear(&raw mut (*this).backing); }
 }

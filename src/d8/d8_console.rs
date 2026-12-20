@@ -5,7 +5,9 @@
 // From src/d8/d8-console.cc, src/d8/d8-console.h
 
 use crate::imports::{fflush, fwrite, stderr, stdout};
+use crate::include::cppgc::allocation::ConstructWithObject;
 use crate::include::cppgc::garbage_collected::GarbageCollected;
+use crate::include::cppgc::internal::finalizer_trait::DynDestroy;
 use crate::include::cppgc::liveness_broker::LivenessBroker;
 use crate::include::cppgc::prefinalizer::PrefinalizerRegistration;
 use crate::include::cppgc::visitor::Visitor;
@@ -16,30 +18,26 @@ use crate::include::v8_local_handle::{HandleScope, Local, MaybeLocal};
 use crate::include::v8_primitive::{String, Symbol, Utf8Value};
 use crate::include::v8_profiler::{
     CpuProfile, CpuProfileSerializationFormat, CpuProfileSource, CpuProfiler, CpuProfilingLoggingMode,
-    CpuProfilingMode, CpuProfilingNamingMode, CpuProfilingOptions, OutputStream,
+    CpuProfilingMode, CpuProfilingNamingMode, CpuProfilingOptions, DiscardedSamplesDelegate, OutputStream,
 };
 use crate::include::v8_value::Value;
-use crate::lib::map::{MapTimeTicks, __map_iterator, eq};
-use crate::lib::memory::{UniquePtrDiscardedSamplesDelegate, allocator};
-use crate::lib::optional::{NULLOPT, OptionalStorageBaseStringBasicString, OptionalStringBasicString};
-use crate::lib::string::basic_string;
-use crate::lib::tree::{TreeIteratorTimeTicks, __tree_node};
-use crate::lib::utility::PairStringBasicStringConstTimeTicks;
+use crate::lib::map::{MapIteratorTimeTicks, MapTimeTicks, eq};
+use crate::lib::memory::{allocator, default_delete, unique_ptr};
+use crate::lib::optional::{NULLOPT, OptionalStringBasicString, __optional_destruct_base, __optional_storage_base};
+use crate::lib::string::string;
+use crate::lib::tree::TreeNodeTimeTicks;
 use crate::lib::x86_64_linux_gnu::bits::types::struct_FILE::IOFILE;
-use crate::opaque::{AllowAllocationTag, ValueTypeTimeTicks};
 use crate::src::base::logging::check;
 use crate::src::base::macros::{Use, use_2};
 use crate::src::base::platform::platform::OS;
 use crate::src::base::platform::time::{TimeDelta, TimeTicks};
-use crate::src::base::strong_alias::StrongAlias;
-use crate::src::d8::d8::Shell;
+use crate::src::base::strong_alias::AllowAllocation;
+use crate::src::d8::d8::{SafeUtf8Value, Shell};
 use crate::src::debug::interface_types::{ConsoleCallArguments, ConsoleContext, ConsoleDelegate};
 use crate::src::execution::isolate;
 use crate::src::execution::isolate::PrintStackMode;
 use crate::src::flags::flags::V8_FLAGS;
 use crate::src::utils::output_stream::{FileOutputStream, StringOutputStream};
-#[cfg(feature = "shell")]
-use crate::src::d8::d8::SafeUtf8Value;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -58,7 +56,6 @@ pub struct D8Console {
 }
 
 impl D8Console {
-    #[cfg(feature = "shell")]
     #[inline]
     pub unsafe fn invoke_pre_finalizer(liveness_broker: *const LivenessBroker, object: *mut rt::c_void) -> bool {
         let self_ = object as *mut Self;
@@ -71,6 +68,9 @@ impl D8Console {
 
     #[inline]
     pub unsafe fn trace(this: *const Self, visitor: *mut Visitor) {}
+
+    #[inline(always)]
+    pub unsafe fn dyn_destroy(this: *mut Self) { ((**(this as *const *const D8ConsoleVtable)).destroy)(this) }
 
     #[inline]
     pub unsafe fn profiler(this: *const Self) -> *mut CpuProfiler { (*this).profiler }
@@ -106,7 +106,6 @@ pub struct D8ConsoleVtable {
     pub delete: unsafe fn(*mut D8Console),
 }
 
-#[cfg(feature = "shell")]
 pub static D8_CONSOLE_VTABLE: rt::Const<(rt::VTable<D8ConsoleVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
@@ -142,6 +141,8 @@ pub static D8_CONSOLE_VTABLE: rt::Const<(rt::VTable<D8ConsoleVtable>,)> = rt::Co
     },
 },));
 
+rt::forward!(D8Console as DynDestroy: dyn_destroy(this: *mut Self) = Self::dyn_destroy);
+
 pub unsafe fn write_to_file(
     prefix: *const i8,
     file: *mut IOFILE,
@@ -174,7 +175,8 @@ pub unsafe fn write_to_file(
                 return false;
             }
             rt::object!(str_ = Utf8Value::construct(isolate, Local::<Value>::from_local(str_obj)));
-            let n = fwrite(Utf8Value::deref(str_) as *const rt::c_void, size_of::<i8>(), Utf8Value::length(str_), file);
+            let n =
+                fwrite(Utf8Value::deref_mut(str_) as *const rt::c_void, size_of::<i8>(), Utf8Value::length(str_), file);
             if n != Utf8Value::length(str_) {
                 rt::printf(c"Error in fwrite\n".as_ptr(), rt::va!());
                 OS::exit_process(1);
@@ -191,10 +193,9 @@ pub unsafe fn write_to_file(
 
 pub static CPU_PROFILE_OUTPUT_FILENAME: rt::Const<*const i8> = rt::Const::new(c"v8.prof".as_ptr());
 
-#[cfg(feature = "shell")]
 pub unsafe fn get_timer_label(ret: *mut OptionalStringBasicString, args: *const ConsoleCallArguments) {
     if ConsoleCallArguments::length(args) == 0 {
-        OptionalStringBasicString::construct_from_v_i8_array::<8>(ret, rt::literal(b"default\0"));
+        *ret = OptionalStringBasicString::from_v_i8::<8>(rt::literal(b"default\0"));
         return;
     }
     rt::object!(
@@ -204,27 +205,22 @@ pub unsafe fn get_timer_label(ret: *mut OptionalStringBasicString, args: *const 
         *ret = OptionalStringBasicString::from_nullopt_t(NULLOPT);
         return;
     }
-    {
-        rt::temp!(t, basic_string<i8>);
-        <basic_string<i8>>::construct_with_s_and_n(
-            t.p(),
-            SafeUtf8Value::deref(label),
-            SafeUtf8Value::length(label),
-            rt::zeroed!(allocator<i8>),
-        );
-        OptionalStringBasicString::construct_from_v(ret, t.live());
-    }
-}
-
-pub trait Construct<T>: Sized {
-    unsafe fn construct(this: *mut Self, object: T);
+    *ret = {
+        OptionalStringBasicString::from_v(
+            &mut rt::scoped(string::with_s_and_n(
+                SafeUtf8Value::deref(label),
+                SafeUtf8Value::length(label),
+                rt::zeroed!(allocator<i8>),
+            ))
+            .0,
+        )
+    };
 }
 
 impl D8Console {
-    #[cfg(feature = "shell")]
     pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate) {
         *(this as *mut ConsoleDelegate) = ConsoleDelegate::new();
-        (*this).base.base.vptr = &raw const D8_CONSOLE_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(D8_CONSOLE_VTABLE);
         PrefinalizerRegistration::construct(
             &raw mut (*this).base as *mut PrefinalizerRegistration,
             this as *mut rt::c_void,
@@ -238,18 +234,13 @@ impl D8Console {
     }
 }
 
-#[cfg(feature = "shell")]
-impl Construct<*mut Isolate> for D8Console {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self, isolate: *mut Isolate) { D8Console::construct(this, isolate) }
-}
+rt::forward!(D8Console as ConstructWithObject<*mut Isolate>: construct(this: *mut Self, isolate: *mut Isolate) = Self::construct);
 
 impl D8Console {
-    #[cfg(feature = "shell")]
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.base.vptr = &raw const D8_CONSOLE_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(D8_CONSOLE_VTABLE);
         check!((*this).profiler.is_null(), c"!profiler_");
-        MapTimeTicks::destroy_7(&raw mut (*this).timers);
+        MapTimeTicks::destroy_3(&raw mut (*this).timers);
         ConsoleDelegate::destroy(this as *mut ConsoleDelegate);
     }
 
@@ -323,12 +314,13 @@ impl D8Console {
                     );
                     t.live()
                 },
-                UniquePtrDiscardedSamplesDelegate::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
+                unique_ptr::<DiscardedSamplesDelegate, default_delete<DiscardedSamplesDelegate>>::from_mutrtcvoid(
+                    std::ptr::null_mut::<rt::c_void>(),
+                ),
             );
         }
     }
 
-    #[cfg(feature = "shell")]
     pub unsafe fn profile_end(this: *mut Self, args: *const ConsoleCallArguments, p2: *const ConsoleContext) {
         if (*this).profiler.is_null() {
             return;
@@ -341,20 +333,14 @@ impl D8Console {
         if Shell::has_on_profile_end_listener((*this).isolate) {
             rt::object!(out = StringOutputStream::construct());
             CpuProfile::serialize(profile, out as *mut OutputStream, CpuProfileSerializationFormat::JSON);
-            rt::object!(basic_string<i8>, profile_str = StringOutputStream::str(out));
+            rt::object!(string, profile_str = StringOutputStream::str(out));
             // Triggering the listener may cause recursion into `profile_end`. To avoid
             // use-after-free of `profile`, we delete it before triggering the
             // listener. To avoid use-after-free of `profiler`, we also dispose it
             // before triggering the listener.
             CpuProfile::delete(profile);
             Self::dispose_profiler(this);
-            {
-                rt::temp!(t, basic_string<i8>);
-                Shell::trigger_on_profile_end_listener((*this).isolate, {
-                    <basic_string<i8>>::construct_move(t.p(), profile_str);
-                    t.live()
-                });
-            }
+            Shell::trigger_on_profile_end_listener((*this).isolate, &mut rt::scoped(string::new_move(profile_str)).0);
         } else {
             rt::object!(out = FileOutputStream::construct(*CPU_PROFILE_OUTPUT_FILENAME.p()));
             CpuProfile::serialize(profile, out as *mut OutputStream, CpuProfileSerializationFormat::JSON);
@@ -369,16 +355,17 @@ impl D8Console {
         }
     }
 
-    #[cfg(feature = "shell")]
     pub unsafe fn time(this: *mut Self, args: *const ConsoleCallArguments, p2: *const ConsoleContext) {
-        if (*V8_FLAGS.p()).correctness_fuzzer_suppressions.to_bool() {
+        if V8_FLAGS.correctness_fuzzer_suppressions.to_bool() {
             return;
         }
         rt::object!(OptionalStringBasicString, label = get_timer_label(args));
-        if !OptionalStorageBaseStringBasicString::has_value_2(&raw const (*label).base.base.base.base.base) {
+        if !__optional_storage_base::<string, __optional_destruct_base<string>>::has_value(
+            &raw const (*label).base.base.base.base.base,
+        ) {
             return;
         }
-        if !MapTimeTicks::try_emplace::<TimeTicks>(
+        if !MapTimeTicks::try_emplace_copy::<TimeTicks>(
             &raw mut (*this).timers,
             OptionalStringBasicString::value_mut(label),
             &mut TimeTicks::now(),
@@ -387,86 +374,83 @@ impl D8Console {
         {
             rt::printf(
                 c"console.time: Timer '%s' already exists\n".as_ptr(),
-                rt::va!(<basic_string<i8>>::c_str(OptionalStringBasicString::value_mut(label))),
+                rt::va!(string::c_str(OptionalStringBasicString::value_mut(label))),
             );
         }
     }
 
-    #[cfg(feature = "shell")]
     pub unsafe fn time_log(this: *mut Self, args: *const ConsoleCallArguments, p2: *const ConsoleContext) {
-        if (*V8_FLAGS.p()).correctness_fuzzer_suppressions.to_bool() {
+        if V8_FLAGS.correctness_fuzzer_suppressions.to_bool() {
             return;
         }
         rt::object!(OptionalStringBasicString, label = get_timer_label(args));
-        if !OptionalStorageBaseStringBasicString::has_value_2(&raw const (*label).base.base.base.base.base) {
+        if !__optional_storage_base::<string, __optional_destruct_base<string>>::has_value(
+            &raw const (*label).base.base.base.base.base,
+        ) {
             return;
         }
-        let it = MapTimeTicks::find(&raw mut (*this).timers, OptionalStringBasicString::value_mut(label));
-        if eq::<basic_string<i8>, TimeTicks, __tree_node<ValueTypeTimeTicks, PairStringBasicStringConstTimeTicks>>(
-            it,
-            MapTimeTicks::end(&raw mut (*this).timers),
-        ) {
+        let it = MapTimeTicks::find_mut_string(&raw mut (*this).timers, OptionalStringBasicString::value_mut(label));
+        if eq::<string, TimeTicks, TreeNodeTimeTicks>(it, MapTimeTicks::end_mut(&raw mut (*this).timers)) {
             rt::printf(
                 c"console.timeLog: Timer '%s' does not exist\n".as_ptr(),
-                rt::va!(<basic_string<i8>>::c_str(OptionalStringBasicString::value_mut(label))),
+                rt::va!(string::c_str(OptionalStringBasicString::value_mut(label))),
             );
             return;
         }
-        let delta = TimeTicks::now().base.sub((*__map_iterator::<TreeIteratorTimeTicks>::arrow(&raw const it)).second);
+        let delta = TimeTicks::now().base.sub((*MapIteratorTimeTicks::arrow(&raw const it)).second);
         rt::printf(
             c"console.timeLog: %s, %f\n".as_ptr(),
             rt::va!(
-                <basic_string<i8>>::c_str(OptionalStringBasicString::value_mut(label)),
+                string::c_str(OptionalStringBasicString::value_mut(label)),
                 TimeDelta::in_milliseconds_f(&raw const delta)
             ),
         );
     }
 
-    #[cfg(feature = "shell")]
     pub unsafe fn time_end(this: *mut Self, args: *const ConsoleCallArguments, p2: *const ConsoleContext) {
-        if (*V8_FLAGS.p()).correctness_fuzzer_suppressions.to_bool() {
+        if V8_FLAGS.correctness_fuzzer_suppressions.to_bool() {
             return;
         }
         rt::object!(OptionalStringBasicString, label = get_timer_label(args));
-        if !OptionalStorageBaseStringBasicString::has_value_2(&raw const (*label).base.base.base.base.base) {
+        if !__optional_storage_base::<string, __optional_destruct_base<string>>::has_value(
+            &raw const (*label).base.base.base.base.base,
+        ) {
             return;
         }
-        let it = MapTimeTicks::find(&raw mut (*this).timers, OptionalStringBasicString::value_mut(label));
-        if eq::<basic_string<i8>, TimeTicks, __tree_node<ValueTypeTimeTicks, PairStringBasicStringConstTimeTicks>>(
-            it,
-            MapTimeTicks::end(&raw mut (*this).timers),
-        ) {
+        let it = MapTimeTicks::find_mut_string(&raw mut (*this).timers, OptionalStringBasicString::value_mut(label));
+        if eq::<string, TimeTicks, TreeNodeTimeTicks>(it, MapTimeTicks::end_mut(&raw mut (*this).timers)) {
             rt::printf(
                 c"console.timeEnd: Timer '%s' does not exist\n".as_ptr(),
-                rt::va!(<basic_string<i8>>::c_str(OptionalStringBasicString::value_mut(label))),
+                rt::va!(string::c_str(OptionalStringBasicString::value_mut(label))),
             );
             return;
         }
-        let delta = TimeTicks::now().base.sub((*__map_iterator::<TreeIteratorTimeTicks>::arrow(&raw const it)).second);
+        let delta = TimeTicks::now().base.sub((*MapIteratorTimeTicks::arrow(&raw const it)).second);
         rt::printf(
             c"console.timeEnd: %s, %f\n".as_ptr(),
             rt::va!(
-                <basic_string<i8>>::c_str(OptionalStringBasicString::value_mut(label)),
+                string::c_str(OptionalStringBasicString::value_mut(label)),
                 TimeDelta::in_milliseconds_f(&raw const delta)
             ),
         );
         MapTimeTicks::erase_tree_iterator_value_type___tree_iterator___map_iterator_2(&raw mut (*this).timers, it);
     }
 
-    #[cfg(feature = "shell")]
     pub unsafe fn time_stamp(this: *mut Self, args: *const ConsoleCallArguments, p2: *const ConsoleContext) {
-        if (*V8_FLAGS.p()).correctness_fuzzer_suppressions.to_bool() {
+        if V8_FLAGS.correctness_fuzzer_suppressions.to_bool() {
             return;
         }
         rt::object!(OptionalStringBasicString, label = get_timer_label(args));
-        if !OptionalStorageBaseStringBasicString::has_value_2(&raw const (*label).base.base.base.base.base) {
+        if !__optional_storage_base::<string, __optional_destruct_base<string>>::has_value(
+            &raw const (*label).base.base.base.base.base,
+        ) {
             return;
         }
         let delta = TimeTicks::now().base.sub((*this).origin);
         rt::printf(
             c"console.timeStamp: %s, %f\n".as_ptr(),
             rt::va!(
-                <basic_string<i8>>::c_str(OptionalStringBasicString::value_mut(label)),
+                string::c_str(OptionalStringBasicString::value_mut(label)),
                 TimeDelta::in_milliseconds_f(&raw const delta)
             ),
         );
@@ -477,7 +461,7 @@ impl D8Console {
         args: *const ConsoleCallArguments,
         p2: *const ConsoleContext,
     ) {
-        if (*V8_FLAGS.p()).correctness_fuzzer_suppressions.to_bool() {
+        if V8_FLAGS.correctness_fuzzer_suppressions.to_bool() {
             return;
         }
         let i_isolate = (*this).isolate as *mut isolate::Isolate;
@@ -485,7 +469,7 @@ impl D8Console {
             i_isolate,
             *stderr.p(),
             PrintStackMode::PrintStackConcise,
-            StrongAlias::<AllowAllocationTag, bool>::from_move(true),
+            AllowAllocation::new(true),
         );
     }
 }

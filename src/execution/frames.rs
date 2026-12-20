@@ -5,35 +5,31 @@
 // From src/execution/frames-inl.h, src/execution/frames.cc, src/execution/frames.h
 
 use crate::builtin_definitions::builtin;
-use crate::experimental::fuzztests::modules_fuzztest::Destroy;
 use crate::include::v8_internal::{
     HEAP_OBJECT_TAG, HEAP_OBJECT_TAG_MASK, Internals, NULL_ADDRESS, SMI_TAG, SMI_TAG_MASK, SMI_TAG_SIZE,
 };
+use crate::include::v8_maybe::Destroy;
 use crate::lib::algorithm::reverse;
-use crate::lib::memory::UniquePtrI8Array;
+use crate::lib::memory::{UniquePtrArray_2, allocator};
 use crate::lib::optional::{NULLOPT, optional};
-use crate::lib::ostream::{basic_ostream, print_str};
-use crate::lib::sstream::basic_ostringstream;
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::basic_string_view;
-use crate::lib::tuple::{TupleI32, get_move_0_3, get_move_1_3, tuple_2};
-use crate::lib::utility::{PairCodeTagged, PairGcSafeCode};
-use crate::lib::vector::{
-    VectorSharedFunctionInfoHandleAllocator, VectorSharedFunctionInfoTaggedAllocator, VectorWasmFunction,
-};
+use crate::lib::ostream::{ostream, print_str};
+use crate::lib::sstream::ostringstream;
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
+use crate::lib::tuple::get_0;
+use crate::lib::utility::pair;
+use crate::lib::vector::{VectorSharedFunctionInfoHandle, VectorSharedFunctionInfoTagged, vector};
 use crate::lib::x86_64_linux_gnu::bits::types::struct_FILE::IOFILE;
-use crate::opaque::AllowAllocationTag;
+use crate::src::api::api_arguments::{FunctionCallbackArguments, PropertyCallbackArguments};
 use crate::src::api::api_natives::ApiNatives;
-use crate::src::base::bounds::is_in_range_2;
+use crate::src::base::bounds::is_in_range_3;
 use crate::src::base::flags::bitand_4;
 use crate::src::base::hashing::hash32;
-use crate::src::base::logging::{
-    check, check_le_2, check_not_null, cmp_eq_impl_tagged, cmp_ne_impl_usize_i32, fatal, unreachable, v8_fatal,
-};
+use crate::src::base::logging::{check, check_le_2, check_not_null, cmp_eq_impl_tagged, fatal, unreachable, v8_fatal};
 use crate::src::base::macros::bit_cast;
 use crate::src::base::memory::memory;
 use crate::src::base::small_vector::SmallVector;
-use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::strong_alias::AllowAllocation;
 use crate::src::base::vector::ConstVector;
 use crate::src::builtins::builtins::{Builtin, Builtins};
 use crate::src::codegen::handler_table::{CatchPrediction, HandlerTable};
@@ -43,23 +39,25 @@ use crate::src::codegen::maglev_safepoint_table::{MaglevSafepointEntry, MaglevSa
 use crate::src::codegen::register_configuration::RegisterConfiguration;
 use crate::src::codegen::safepoint_table::{SafepointEntry, SafepointTable};
 use crate::src::codegen::safepoint_table_base::SafepointEntryBase;
-use crate::src::codegen::signature::Signature;
+use crate::src::codegen::signature::{FunctionSig, Signature};
 use crate::src::codegen::source_position::SourcePosition;
 use crate::src::codegen::x64::register_x64::{Register, argument_padding_slots};
-use crate::src::common::assert_scope::{AllowSideEffectsInInterruptHandler, PerThreadAssertScopeEmpty};
+use crate::src::common::assert_scope::{AllowSideEffectsInInterruptHandler, DisallowGarbageCollection};
 use crate::src::common::code_memory_access::{JitAllocationType, ThreadIsolation};
 use crate::src::common::globals::{
     ACQUIRE_LOAD, AllocationSpace, AllocationType, BITS_PER_BYTE, DOUBLE_SIZE, DeoptimizeKind,
     FUNCTION_ENTRY_BYTECODE_OFFSET, HeapObjectReferenceType, NO_SOURCE_POSITION, PC_ON_STACK_SIZE, RELAXED_LOAD,
     SYSTEM_POINTER_SIZE, StackFrameId, has_smi_tag, kDontAdaptArgumentsSentinel, kJSArgcReceiverSlots,
 };
-use crate::src::common::ptr_compr::{MainCage, V8HeapCompressionSchemeImpl};
+use crate::src::common::ptr_compr::V8HeapCompressionScheme;
 use crate::src::copies::base::bits::{count_trailing_zeros_u32, count_trailing_zeros_u8};
 use crate::src::copies::base::logging::{
-    cmp_eq_impl_object, cmp_eq_impl_stack_state, cmp_eq_impl_the_hole, cmp_ne_impl_u16,
+    cmp_eq_impl_object_object, cmp_eq_impl_stack_state, cmp_eq_impl_the_hole, cmp_ne_impl_u16,
 };
 use crate::src::copies::base::macros::is_aligned_usize_i32;
 use crate::src::copies::base::small_vector::INLINE_SIZE_3;
+use crate::src::copies::lib::tuple;
+use crate::src::copies::lib::tuple::{TupleAbstractCode, TupleSourcePosition};
 use crate::src::debug::debug_wasm_objects::get_wasm_function_debug_name;
 use crate::src::deoptimizer::deoptimize_reason::LazyDeoptimizeReason;
 use crate::src::deoptimizer::deoptimizer::Deoptimizer;
@@ -86,7 +84,7 @@ use crate::src::execution::x64::frame_constants_x64::{
     EntryFrameConstants, PARAMETER_SPILLS_OFFSET, WasmDebugBreakFrameConstants, WasmLiftoffSetupFrameConstants,
 };
 use crate::src::flags::flags::V8_FLAGS;
-use crate::src::handles::handles::{DirectHandle, DirectHandleScript, Handle, direct_handle_tagged, handle};
+use crate::src::handles::handles::{DirectHandle, Handle, direct_handle_tagged, handle};
 use crate::src::handles::maybe_handles::MaybeDirectHandle;
 use crate::src::heap::factory::Factory;
 use crate::src::heap::factory_base::FactoryBase;
@@ -117,13 +115,14 @@ use crate::src::objects::oddball_predicates::is_undefined_object;
 use crate::src::objects::scope_info::{LocalNamesRange, LocalNamesRangeIterator, ScopeInfo, ne};
 use crate::src::objects::script::{OffsetFlag, Script, ScriptPositionInfo};
 use crate::src::objects::shared_function_info::{SharedFunctionInfo, SourceCodeOf, print_source_code_of};
-use crate::src::objects::slots::{FullObjectSlot, SLOT_DATA_SIZE_USIZE, SlotBaseFullObjectSlot};
+use crate::src::objects::slots::{FullObjectSlot, SLOT_DATA_SIZE_USIZE, SlotBase};
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::String;
 use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedObject, TaggedSmi};
 use crate::src::objects::tagged_impl::TaggedImpl;
 use crate::src::objects::templates::FunctionTemplateInfo;
-use crate::src::objects::visitors::{Root, RootVisitor, RootVisitorVtable};
+use crate::src::objects::union::Union;
+use crate::src::objects::visitors::{Root, RootVisitor};
 use crate::src::roots::roots::ReadOnlyRoots;
 use crate::src::sandbox::check::sbxcheck;
 use crate::src::sandbox::isolate::IsolateForSandbox;
@@ -131,19 +130,21 @@ use crate::src::snapshot::embedded::embedded_data::{EmbeddedData, OffHeapInstruc
 use crate::src::strings::string_stream::StringStream;
 use crate::src::utils::utils::{BytecodeOffset, print_f_io_file};
 use crate::src::wasm::stacks::{JumpBuffer, StackMemory, StackState, StackSwitchInfo};
-use crate::src::wasm::value_type::{CanonicalSig, CanonicalValueType, ValueType, WASM_I32, WASM_I64};
+use crate::src::wasm::value_type::{CanonicalSig, CanonicalValueType, WASM_I32, WASM_I64};
 use crate::src::wasm::wasm_code_manager::{NativeModule, WasmCode, WasmCodeKind, WasmCodeManager, WasmCodeRefScope};
 use crate::src::wasm::wasm_constants::ANONYMOUS_FUNC_INDEX;
 use crate::src::wasm::wasm_engine::{get_wasm_code_manager, get_wasm_stack_entry_wrapper_cache};
 use crate::src::wasm::wasm_linkage::{
     FP_PARAM_REGISTERS, GP_PARAM_REGISTERS, LinkageLocationAllocator, SIMD128_PARAM_REGISTERS,
 };
-use crate::src::wasm::wasm_module::get_source_position;
+use crate::src::wasm::wasm_module::{WasmFunction, get_source_position};
 use crate::src::wasm::wasm_objects::{
     WasmExportedFunctionData, WasmImportData, WasmInstanceObject, WasmModuleObject, WasmTrustedInstanceData,
 };
 use crate::src::wasm::wasm_stack_wrapper_cache::{StackEntryWrapperCacheKey, StackEntryWrapperCacheKeyHash};
 use crate::src::wasm::wasm_wrapper_cache::WasmWrapperCache;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::base::logging::cmp_ne_impl_usize_i32;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -307,106 +308,74 @@ impl StackFrame {
 
     /// Type testers.
     #[inline]
-    pub unsafe fn is_entry(this: *const Self) -> bool {
-        ((**(this as *const *const StackFrameVtable)).type_)(this) == Self::ENTRY
-    }
+    pub unsafe fn is_entry(this: *const Self) -> bool { Self::type_(this) == Self::ENTRY }
 
     #[inline]
-    pub unsafe fn is_construct_entry(this: *const Self) -> bool {
-        ((**(this as *const *const StackFrameVtable)).type_)(this) == Self::CONSTRUCT_ENTRY
-    }
+    pub unsafe fn is_construct_entry(this: *const Self) -> bool { Self::type_(this) == Self::CONSTRUCT_ENTRY }
 
     #[inline]
-    pub unsafe fn is_exit(this: *const Self) -> bool {
-        ((**(this as *const *const StackFrameVtable)).type_)(this) == Self::EXIT
-    }
+    pub unsafe fn is_exit(this: *const Self) -> bool { Self::type_(this) == Self::EXIT }
 
     #[inline]
     pub unsafe fn is_optimized_js(this: *const Self) -> bool {
         const { assert!(Self::TURBOFAN_JS as i32 == Self::MAGLEV as i32 + 1) };
-        is_in_range_2(((**(this as *const *const StackFrameVtable)).type_)(this), Self::MAGLEV, Self::TURBOFAN_JS)
+        is_in_range_3(Self::type_(this), Self::MAGLEV, Self::TURBOFAN_JS)
     }
 
     #[inline]
     pub unsafe fn is_unoptimized_js(this: *const Self) -> bool {
         const { assert!(Self::BASELINE as i32 == Self::INTERPRETED as i32 + 1) };
-        is_in_range_2(((**(this as *const *const StackFrameVtable)).type_)(this), Self::INTERPRETED, Self::BASELINE)
+        is_in_range_3(Self::type_(this), Self::INTERPRETED, Self::BASELINE)
     }
 
     #[inline]
-    pub unsafe fn is_interpreted(this: *const Self) -> bool {
-        ((**(this as *const *const StackFrameVtable)).type_)(this) == Self::INTERPRETED
-    }
+    pub unsafe fn is_interpreted(this: *const Self) -> bool { Self::type_(this) == Self::INTERPRETED }
 
     #[inline]
-    pub unsafe fn is_baseline(this: *const Self) -> bool {
-        ((**(this as *const *const StackFrameVtable)).type_)(this) == Self::BASELINE
-    }
+    pub unsafe fn is_baseline(this: *const Self) -> bool { Self::type_(this) == Self::BASELINE }
 
     #[inline]
-    pub unsafe fn is_maglev(this: *const Self) -> bool {
-        ((**(this as *const *const StackFrameVtable)).type_)(this) == Self::MAGLEV
-    }
+    pub unsafe fn is_maglev(this: *const Self) -> bool { Self::type_(this) == Self::MAGLEV }
 
     #[inline]
-    pub unsafe fn is_turbofan_js(this: *const Self) -> bool {
-        ((**(this as *const *const StackFrameVtable)).type_)(this) == Self::TURBOFAN_JS
-    }
+    pub unsafe fn is_turbofan_js(this: *const Self) -> bool { Self::type_(this) == Self::TURBOFAN_JS }
 
     #[inline]
-    pub unsafe fn is_wasm(this: *const Self) -> bool {
-        ((**(this as *const *const StackFrameVtable)).type_)(this) == Self::WASM
-    }
+    pub unsafe fn is_wasm(this: *const Self) -> bool { Self::type_(this) == Self::WASM }
 
     #[inline]
-    pub unsafe fn is_c_wasm_entry(this: *const Self) -> bool {
-        ((**(this as *const *const StackFrameVtable)).type_)(this) == Self::C_WASM_ENTRY
-    }
+    pub unsafe fn is_c_wasm_entry(this: *const Self) -> bool { Self::type_(this) == Self::C_WASM_ENTRY }
 
     #[inline]
-    pub unsafe fn is_wasm_debug_break(this: *const Self) -> bool {
-        ((**(this as *const *const StackFrameVtable)).type_)(this) == Self::WASM_DEBUG_BREAK
-    }
+    pub unsafe fn is_wasm_debug_break(this: *const Self) -> bool { Self::type_(this) == Self::WASM_DEBUG_BREAK }
 
     #[inline]
-    pub unsafe fn is_wasm_to_js(this: *const Self) -> bool {
-        ((**(this as *const *const StackFrameVtable)).type_)(this) == Self::WASM_TO_JS
-    }
+    pub unsafe fn is_wasm_to_js(this: *const Self) -> bool { Self::type_(this) == Self::WASM_TO_JS }
 
     #[inline]
-    pub unsafe fn is_js_to_wasm(this: *const Self) -> bool {
-        ((**(this as *const *const StackFrameVtable)).type_)(this) == Self::JS_TO_WASM
-    }
+    pub unsafe fn is_js_to_wasm(this: *const Self) -> bool { Self::type_(this) == Self::JS_TO_WASM }
 
     #[inline]
-    pub unsafe fn is_construct(this: *const Self) -> bool {
-        ((**(this as *const *const StackFrameVtable)).type_)(this) == Self::CONSTRUCT
-    }
+    pub unsafe fn is_construct(this: *const Self) -> bool { Self::type_(this) == Self::CONSTRUCT }
 
     #[inline]
-    pub unsafe fn is_fast_construct(this: *const Self) -> bool {
-        ((**(this as *const *const StackFrameVtable)).type_)(this) == Self::FAST_CONSTRUCT
-    }
+    pub unsafe fn is_fast_construct(this: *const Self) -> bool { Self::type_(this) == Self::FAST_CONSTRUCT }
 
     #[inline]
-    pub unsafe fn is_builtin_exit(this: *const Self) -> bool {
-        ((**(this as *const *const StackFrameVtable)).type_)(this) == Self::BUILTIN_EXIT
-    }
+    pub unsafe fn is_builtin_exit(this: *const Self) -> bool { Self::type_(this) == Self::BUILTIN_EXIT }
 
     #[inline]
     pub unsafe fn is_api_named_accessor_exit(this: *const Self) -> bool {
-        ((**(this as *const *const StackFrameVtable)).type_)(this) == Self::API_NAMED_ACCESSOR_EXIT
+        Self::type_(this) == Self::API_NAMED_ACCESSOR_EXIT
     }
 
     #[inline]
     pub unsafe fn is_api_indexed_accessor_exit(this: *const Self) -> bool {
-        ((**(this as *const *const StackFrameVtable)).type_)(this) == Self::API_INDEXED_ACCESSOR_EXIT
+        Self::type_(this) == Self::API_INDEXED_ACCESSOR_EXIT
     }
 
     #[inline]
-    pub unsafe fn is_api_callback_exit(this: *const Self) -> bool {
-        ((**(this as *const *const StackFrameVtable)).type_)(this) == Self::API_CALLBACK_EXIT
-    }
+    pub unsafe fn is_api_callback_exit(this: *const Self) -> bool { Self::type_(this) == Self::API_CALLBACK_EXIT }
 
     #[inline]
     pub unsafe fn is_java_script(t: StackFrameType) -> bool {
@@ -417,9 +386,7 @@ impl StackFrame {
     }
 
     #[inline]
-    pub unsafe fn is_javascript(this: *const Self) -> bool {
-        Self::is_java_script(((**(this as *const *const StackFrameVtable)).type_)(this))
-    }
+    pub unsafe fn is_javascript(this: *const Self) -> bool { Self::is_java_script(Self::type_(this)) }
 
     /// Accessors.
     #[inline]
@@ -435,9 +402,7 @@ impl StackFrame {
     pub unsafe fn callee_pc(this: *const Self) -> usize { (*this).state.callee_pc }
 
     #[inline]
-    pub unsafe fn caller_sp(this: *const Self) -> usize {
-        ((**(this as *const *const StackFrameVtable)).get_caller_stack_pointer)(this)
-    }
+    pub unsafe fn caller_sp(this: *const Self) -> usize { Self::get_caller_stack_pointer(this) }
 
     #[inline]
     pub unsafe fn iteration_depth(this: *const Self) -> u32 { (*this).state.iteration_depth }
@@ -462,12 +427,33 @@ impl StackFrame {
     /// Get the id of this stack frame.
     #[inline]
     pub unsafe fn id(this: *const Self) -> StackFrameId { Self::caller_sp(this) as StackFrameId }
+
+    /// Get the type of this frame.
+    #[inline(always)]
+    pub unsafe fn type_(this: *const Self) -> StackFrameType {
+        ((**(this as *const *const StackFrameVtable)).type_)(this)
+    }
+
+    /// Get the code associated with this frame. The result might be a Code object
+    /// or an empty value.
+    /// This method is used by Isolate::push_stack_trace_and_die() for collecting a
+    /// stack trace on fatal error and thus it might be called in the middle of GC
+    /// and should be as safe as possible.
+    #[inline(always)]
+    pub unsafe fn unchecked_code(this: *const Self) -> TaggedHeapObject {
+        ((**(this as *const *const StackFrameVtable)).unchecked_code)(this)
+    }
+
+    #[inline(always)]
+    pub unsafe fn iterate(this: *const Self, v: *mut RootVisitor) {
+        ((**(this as *const *const StackFrameVtable)).iterate)(this, v)
+    }
 }
 
 impl StackFramePrintMode {
     #[inline(always)]
-    pub const fn print_mode(number: u32) -> Self {
-        if !matches!(number, 0..=1) {
+    pub const fn from_raw(number: u32) -> Self {
+        if number > Self::DETAILS as u32 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -475,8 +461,42 @@ impl StackFramePrintMode {
 }
 
 impl StackFrame {
+    #[inline(always)]
+    pub unsafe fn dyn_print(
+        this: *const Self,
+        accumulator: *mut StringStream,
+        mode: StackFramePrintMode,
+        index: i32,
+        allow_allocation: AllowAllocation,
+    ) {
+        ((**(this as *const *const StackFrameVtable)).print)(
+            this,
+            accumulator,
+            mode as u32,
+            index,
+            rt::same_bytes(allow_allocation),
+        )
+    }
+
     #[inline]
     pub unsafe fn isolate(this: *const Self) -> *mut Isolate { (*this).isolate }
+
+    /// Compute the stack pointer for the calling frame.
+    #[inline(always)]
+    pub unsafe fn get_caller_stack_pointer(this: *const Self) -> usize {
+        ((**(this as *const *const StackFrameVtable)).get_caller_stack_pointer)(this)
+    }
+
+    /// Fill in the state of the calling frame.
+    #[inline(always)]
+    pub unsafe fn compute_caller_state(this: *const Self, state: *mut StackFrameState) {
+        ((**(this as *const *const StackFrameVtable)).compute_caller_state)(this, state)
+    }
+
+    #[inline(always)]
+    pub unsafe fn dyn_get_caller_state(this: *const Self, state: *mut StackFrameState) -> StackFrameType {
+        ((**(this as *const *const StackFrameVtable)).get_caller_state)(this, state)
+    }
 }
 
 #[repr(C)]
@@ -499,7 +519,7 @@ pub static STACK_FRAME_VTABLE: rt::Const<(rt::VTable<StackFrameVtable>,)> = rt::
         unchecked_code: |p0| rt::pure_virtual(),
         iterate: |p0, p1| rt::pure_virtual(),
         print: |p0, p1, p2, p3, p4| unsafe {
-            StackFrame::print(p0, p1, StackFramePrintMode::print_mode(p2), p3, rt::same_bytes(p4))
+            StackFrame::print(p0, p1, StackFramePrintMode::from_raw(p2), p3, rt::same_bytes(p4))
         },
         get_caller_stack_pointer: |p0| rt::pure_virtual(),
         compute_caller_state: |p0, p1| rt::pure_virtual(),
@@ -764,18 +784,15 @@ pub struct FrameSummaries {
 
 impl FrameSummaries {
     #[inline]
-    pub unsafe fn construct_move(this: *mut Self, p1: *mut Self) {
-        <SmallVector<FrameSummary, 3>>::construct_move::<{ INLINE_SIZE_3 }, 0>(
-            &raw mut (*this).frames,
-            &raw mut (*p1).frames,
-        );
-        (*this).top_frame_is_construct_call = (*p1).top_frame_is_construct_call;
+    pub unsafe fn construct_move(this: *mut Self, other: *mut Self) {
+        <SmallVector<FrameSummary, 3>>::construct_move_frame_summary(&raw mut (*this).frames, &raw mut (*other).frames);
+        (*this).top_frame_is_construct_call = (*other).top_frame_is_construct_call;
     }
 
     #[inline]
-    pub unsafe fn assign_move(this: *mut Self, p1: *mut Self) -> *mut Self {
-        <SmallVector<FrameSummary, 3>>::assign_move_frame_summary(&raw mut (*this).frames, &raw mut (*p1).frames);
-        (*this).top_frame_is_construct_call = (*p1).top_frame_is_construct_call;
+    pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
+        <SmallVector<FrameSummary, 3>>::assign_move_frame_summary(&raw mut (*this).frames, &raw mut (*other).frames);
+        (*this).top_frame_is_construct_call = (*other).top_frame_is_construct_call;
         this
     }
 
@@ -784,14 +801,14 @@ impl FrameSummaries {
 
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        <SmallVector<FrameSummary, 3>>::construct_11(&raw mut (*this).frames);
+        <SmallVector<FrameSummary, 3>>::construct::<{ INLINE_SIZE_3 }>(&raw mut (*this).frames);
         (*this).top_frame_is_construct_call = false;
     }
 
     #[inline]
     pub unsafe fn construct_with_summary(this: *mut Self, summary: *mut FrameSummary) {
         (*this).frames = rt::zeroed!(SmallVector<FrameSummary, 3>);
-        <SmallVector<FrameSummary, 3>>::construct_11(&raw mut (*this).frames);
+        <SmallVector<FrameSummary, 3>>::construct::<{ INLINE_SIZE_3 }>(&raw mut (*this).frames);
         (*this).top_frame_is_construct_call = false;
         <SmallVector<FrameSummary, 3>>::push_back_frame_summary(&raw mut (*this).frames, &mut rt::scoped(*summary).0);
     }
@@ -814,10 +831,30 @@ pub struct CommonFrame {
 }
 
 impl CommonFrame {
+    #[inline(always)]
+    pub unsafe fn dyn_context(this: *const Self) -> TaggedObject {
+        ((**(this as *const *const CommonFrameVtable)).context)(this)
+    }
+
+    #[inline(always)]
+    pub unsafe fn dyn_position(this: *const Self) -> i32 {
+        ((**(this as *const *const CommonFrameVtable)).position)(this)
+    }
+
+    #[inline(always)]
+    pub unsafe fn dyn_summarize(ret: *mut FrameSummaries, this: *const Self, allow_allocation: AllowAllocation) {
+        ((**(this as *const *const CommonFrameVtable)).summarize)(ret, this, rt::same_bytes(allow_allocation))
+    }
+
     #[inline]
     pub unsafe fn cast(frame: *mut StackFrame) -> *mut Self {
         // It is always safe to cast to common.
         frame as *mut Self
+    }
+
+    #[inline(always)]
+    pub unsafe fn dyn_get_expression_address(this: *const Self, n: i32) -> usize {
+        ((**(this as *const *const CommonFrameVtable)).get_expression_address)(this, n)
     }
 }
 
@@ -845,7 +882,7 @@ pub static COMMON_FRAME_VTABLE: rt::Const<(rt::VTable<CommonFrameVtable>,)> = rt
         unchecked_code: |p0| rt::pure_virtual(),
         iterate: |p0, p1| rt::pure_virtual(),
         print: |p0, p1, p2, p3, p4| unsafe {
-            StackFrame::print(p0 as *const StackFrame, p1, StackFramePrintMode::print_mode(p2), p3, rt::same_bytes(p4))
+            StackFrame::print(p0 as *const StackFrame, p1, StackFramePrintMode::from_raw(p2), p3, rt::same_bytes(p4))
         },
         get_caller_stack_pointer: CommonFrame::get_caller_stack_pointer,
         compute_caller_state: CommonFrame::compute_caller_state,
@@ -898,7 +935,7 @@ pub static TURBOFAN_STUB_WITH_CONTEXT_FRAME_VTABLE: rt::Const<(rt::VTable<Turbof
                 StackFrame::print(
                     p0 as *const StackFrame,
                     p1,
-                    StackFramePrintMode::print_mode(p2),
+                    StackFramePrintMode::from_raw(p2),
                     p3,
                     rt::same_bytes(p4),
                 )
@@ -950,7 +987,7 @@ pub static TYPED_FRAME_VTABLE: rt::Const<(rt::VTable<TypedFrameVtable>,)> = rt::
         unchecked_code: TypedFrame::unchecked_code,
         iterate: TypedFrame::iterate,
         print: |p0, p1, p2, p3, p4| unsafe {
-            StackFrame::print(p0 as *const StackFrame, p1, StackFramePrintMode::print_mode(p2), p3, rt::same_bytes(p4))
+            StackFrame::print(p0 as *const StackFrame, p1, StackFramePrintMode::from_raw(p2), p3, rt::same_bytes(p4))
         },
         get_caller_stack_pointer: |p0| unsafe { CommonFrame::get_caller_stack_pointer(p0 as *const CommonFrame) },
         compute_caller_state: TypedFrame::compute_caller_state,
@@ -966,6 +1003,39 @@ pub static TYPED_FRAME_VTABLE: rt::Const<(rt::VTable<TypedFrameVtable>,)> = rt::
 #[derive(Clone, Copy)]
 pub struct CommonFrameWithJSLinkage {
     pub base: CommonFrame,
+}
+
+impl CommonFrameWithJSLinkage {
+    /// Accessors.
+    #[inline(always)]
+    pub unsafe fn function(this: *const Self) -> Tagged<JSFunction> {
+        ((**(this as *const *const CommonFrameWithJSLinkageVtable)).function)(this)
+    }
+
+    #[inline(always)]
+    pub unsafe fn dyn_compute_parameters_count(this: *const Self) -> u32 {
+        ((**(this as *const *const CommonFrameWithJSLinkageVtable)).compute_parameters_count)(this)
+    }
+
+    #[inline(always)]
+    pub unsafe fn dyn_lookup_exception_handler_in_table(
+        this: *mut Self,
+        data: *mut i32,
+        prediction: *mut CatchPrediction,
+    ) -> i32 {
+        ((**(this as *const *const CommonFrameWithJSLinkageVtable)).lookup_exception_handler_in_table)(
+            this, data, prediction,
+        )
+    }
+
+    #[inline(always)]
+    pub unsafe fn dyn_summarize(ret: *mut FrameSummaries, this: *const Self, allow_allocation: AllowAllocation) {
+        ((**(this as *const *const CommonFrameWithJSLinkageVtable)).summarize)(
+            ret,
+            this,
+            rt::same_bytes(allow_allocation),
+        )
+    }
 }
 
 #[repr(C)]
@@ -1004,7 +1074,7 @@ pub static COMMON_FRAME_WITH_JS_LINKAGE_VTABLE: rt::Const<(rt::VTable<CommonFram
                 StackFrame::print(
                     p0 as *const StackFrame,
                     p1,
-                    StackFramePrintMode::print_mode(p2),
+                    StackFramePrintMode::from_raw(p2),
                     p3,
                     rt::same_bytes(p4),
                 )
@@ -1072,7 +1142,7 @@ pub static TYPED_FRAME_WITH_JS_LINKAGE_VTABLE: rt::Const<(rt::VTable<TypedFrameW
                 StackFrame::print(
                     p0 as *const StackFrame,
                     p1,
-                    StackFramePrintMode::print_mode(p2),
+                    StackFramePrintMode::from_raw(p2),
                     p3,
                     rt::same_bytes(p4),
                 )
@@ -1115,6 +1185,16 @@ pub struct JavaScriptFrame {
 }
 
 impl JavaScriptFrame {
+    #[inline(always)]
+    pub unsafe fn type_(this: *const Self) -> StackFrameType {
+        ((**(this as *const *const JavaScriptFrameVtable)).type_)(this)
+    }
+
+    #[inline(always)]
+    pub unsafe fn dyn_get_functions(this: *const Self, functions: *mut VectorSharedFunctionInfoTagged) {
+        ((**(this as *const *const JavaScriptFrameVtable)).get_functions)(this, functions)
+    }
+
     #[inline]
     pub unsafe fn is_unoptimized(this: *const Self) -> bool { StackFrame::is_unoptimized_js(this as *const StackFrame) }
 
@@ -1152,7 +1232,7 @@ pub struct JavaScriptFrameVtable {
     pub get_actual_argument_count: unsafe fn(*const JavaScriptFrame) -> u32,
     pub lookup_exception_handler_in_table: unsafe fn(*mut JavaScriptFrame, *mut i32, *mut CatchPrediction) -> i32,
     pub is_constructor: unsafe fn(*const JavaScriptFrame) -> bool,
-    pub get_functions: unsafe fn(*const JavaScriptFrame, *mut VectorSharedFunctionInfoTaggedAllocator),
+    pub get_functions: unsafe fn(*const JavaScriptFrame, *mut VectorSharedFunctionInfoTagged),
     pub print_frame_kind: unsafe fn(*const JavaScriptFrame, *mut StringStream),
 }
 
@@ -1164,7 +1244,7 @@ pub static JAVA_SCRIPT_FRAME_VTABLE: rt::Const<(rt::VTable<JavaScriptFrameVtable
         unchecked_code: |p0| unsafe { CommonFrameWithJSLinkage::unchecked_code(p0 as *const CommonFrameWithJSLinkage) },
         iterate: JavaScriptFrame::iterate,
         print: |p0, p1, p2, p3, p4| unsafe {
-            JavaScriptFrame::print(p0, p1, StackFramePrintMode::print_mode(p2), p3, rt::same_bytes(p4))
+            JavaScriptFrame::print(p0, p1, StackFramePrintMode::from_raw(p2), p3, rt::same_bytes(p4))
         },
         get_caller_stack_pointer: JavaScriptFrame::get_caller_stack_pointer,
         compute_caller_state: |p0, p1| unsafe { CommonFrame::compute_caller_state(p0 as *const CommonFrame, p1) },
@@ -1232,7 +1312,7 @@ pub static NATIVE_FRAME_VTABLE: rt::Const<(rt::VTable<NativeFrameVtable>,)> = rt
         unchecked_code: |p0| unsafe { TypedFrame::unchecked_code(p0 as *const TypedFrame) },
         iterate: NativeFrame::iterate,
         print: |p0, p1, p2, p3, p4| unsafe {
-            StackFrame::print(p0 as *const StackFrame, p1, StackFramePrintMode::print_mode(p2), p3, rt::same_bytes(p4))
+            StackFrame::print(p0 as *const StackFrame, p1, StackFramePrintMode::from_raw(p2), p3, rt::same_bytes(p4))
         },
         get_caller_stack_pointer: |p0| unsafe { CommonFrame::get_caller_stack_pointer(p0 as *const CommonFrame) },
         compute_caller_state: NativeFrame::compute_caller_state,
@@ -1286,7 +1366,7 @@ pub static ENTRY_FRAME_VTABLE: rt::Const<(rt::VTable<EntryFrameVtable>,)> = rt::
         unchecked_code: EntryFrame::unchecked_code,
         iterate: EntryFrame::iterate,
         print: |p0, p1, p2, p3, p4| unsafe {
-            StackFrame::print(p0 as *const StackFrame, p1, StackFramePrintMode::print_mode(p2), p3, rt::same_bytes(p4))
+            StackFrame::print(p0 as *const StackFrame, p1, StackFramePrintMode::from_raw(p2), p3, rt::same_bytes(p4))
         },
         get_caller_stack_pointer: EntryFrame::get_caller_stack_pointer,
         compute_caller_state: EntryFrame::compute_caller_state,
@@ -1337,7 +1417,7 @@ pub static CONSTRUCT_ENTRY_FRAME_VTABLE: rt::Const<(rt::VTable<ConstructEntryFra
                 StackFrame::print(
                     p0 as *const StackFrame,
                     p1,
-                    StackFramePrintMode::print_mode(p2),
+                    StackFramePrintMode::from_raw(p2),
                     p3,
                     rt::same_bytes(p4),
                 )
@@ -1391,7 +1471,7 @@ pub static EXIT_FRAME_VTABLE: rt::Const<(rt::VTable<ExitFrameVtable>,)> = rt::Co
         unchecked_code: |p0| unsafe { TypedFrame::unchecked_code(p0 as *const TypedFrame) },
         iterate: ExitFrame::iterate,
         print: |p0, p1, p2, p3, p4| unsafe {
-            StackFrame::print(p0 as *const StackFrame, p1, StackFramePrintMode::print_mode(p2), p3, rt::same_bytes(p4))
+            StackFrame::print(p0 as *const StackFrame, p1, StackFramePrintMode::from_raw(p2), p3, rt::same_bytes(p4))
         },
         get_caller_stack_pointer: |p0| unsafe { CommonFrame::get_caller_stack_pointer(p0 as *const CommonFrame) },
         compute_caller_state: ExitFrame::compute_caller_state,
@@ -1441,7 +1521,7 @@ pub static BUILTIN_EXIT_FRAME_VTABLE: rt::Const<(rt::VTable<BuiltinExitFrameVtab
         unchecked_code: |p0| unsafe { TypedFrame::unchecked_code(p0 as *const TypedFrame) },
         iterate: |p0, p1| unsafe { ExitFrame::iterate(p0 as *const ExitFrame, p1) },
         print: |p0, p1, p2, p3, p4| unsafe {
-            BuiltinExitFrame::print(p0, p1, StackFramePrintMode::print_mode(p2), p3, rt::same_bytes(p4))
+            BuiltinExitFrame::print(p0, p1, StackFramePrintMode::from_raw(p2), p3, rt::same_bytes(p4))
         },
         get_caller_stack_pointer: |p0| unsafe { CommonFrame::get_caller_stack_pointer(p0 as *const CommonFrame) },
         compute_caller_state: |p0, p1| unsafe { ExitFrame::compute_caller_state(p0 as *const ExitFrame, p1) },
@@ -1472,11 +1552,7 @@ impl ApiCallbackExitFrame {
 
     /// Summarize Frame
     #[inline]
-    pub unsafe fn summarize(
-        ret: *mut FrameSummaries,
-        this: *const Self,
-        allow_allocation: StrongAlias<AllowAllocationTag, bool>,
-    ) {
+    pub unsafe fn summarize(ret: *mut FrameSummaries, this: *const Self, allow_allocation: AllowAllocation) {
         Self::summarize_api_frame(ret, this, false, allow_allocation);
     }
 
@@ -1509,7 +1585,7 @@ pub static API_CALLBACK_EXIT_FRAME_VTABLE: rt::Const<(rt::VTable<ApiCallbackExit
             unchecked_code: |p0| unsafe { TypedFrame::unchecked_code(p0 as *const TypedFrame) },
             iterate: |p0, p1| unsafe { ExitFrame::iterate(p0 as *const ExitFrame, p1) },
             print: |p0, p1, p2, p3, p4| unsafe {
-                ApiCallbackExitFrame::print(p0, p1, StackFramePrintMode::print_mode(p2), p3, rt::same_bytes(p4))
+                ApiCallbackExitFrame::print(p0, p1, StackFramePrintMode::from_raw(p2), p3, rt::same_bytes(p4))
             },
             get_caller_stack_pointer: |p0| unsafe { CommonFrame::get_caller_stack_pointer(p0 as *const CommonFrame) },
             compute_caller_state: |p0, p1| unsafe { ExitFrame::compute_caller_state(p0 as *const ExitFrame, p1) },
@@ -1535,11 +1611,7 @@ impl ApiConstructExitFrame {
 
     /// Summarize Frame
     #[inline]
-    pub unsafe fn summarize(
-        ret: *mut FrameSummaries,
-        this: *const Self,
-        allow_allocation: StrongAlias<AllowAllocationTag, bool>,
-    ) {
+    pub unsafe fn summarize(ret: *mut FrameSummaries, this: *const Self, allow_allocation: AllowAllocation) {
         ApiCallbackExitFrame::summarize_api_frame(ret, this as *const ApiCallbackExitFrame, true, allow_allocation);
     }
 }
@@ -1569,7 +1641,7 @@ pub static API_CONSTRUCT_EXIT_FRAME_VTABLE: rt::Const<(rt::VTable<ApiConstructEx
             unchecked_code: |p0| unsafe { TypedFrame::unchecked_code(p0 as *const TypedFrame) },
             iterate: ApiConstructExitFrame::iterate,
             print: |p0, p1, p2, p3, p4| unsafe {
-                ApiConstructExitFrame::print(p0, p1, StackFramePrintMode::print_mode(p2), p3, rt::same_bytes(p4))
+                ApiConstructExitFrame::print(p0, p1, StackFramePrintMode::from_raw(p2), p3, rt::same_bytes(p4))
             },
             get_caller_stack_pointer: |p0| unsafe { CommonFrame::get_caller_stack_pointer(p0 as *const CommonFrame) },
             compute_caller_state: |p0, p1| unsafe { ExitFrame::compute_caller_state(p0 as *const ExitFrame, p1) },
@@ -1621,7 +1693,7 @@ pub static API_ACCESSOR_EXIT_FRAME_VTABLE: rt::Const<(rt::VTable<ApiAccessorExit
                 StackFrame::print(
                     p0 as *const StackFrame,
                     p1,
-                    StackFramePrintMode::print_mode(p2),
+                    StackFramePrintMode::from_raw(p2),
                     p3,
                     rt::same_bytes(p4),
                 )
@@ -1678,7 +1750,7 @@ pub static API_NAMED_ACCESSOR_EXIT_FRAME_VTABLE: rt::Const<(rt::VTable<ApiNamedA
             unchecked_code: |p0| unsafe { TypedFrame::unchecked_code(p0 as *const TypedFrame) },
             iterate: ApiNamedAccessorExitFrame::iterate,
             print: |p0, p1, p2, p3, p4| unsafe {
-                ApiNamedAccessorExitFrame::print(p0, p1, StackFramePrintMode::print_mode(p2), p3, rt::same_bytes(p4))
+                ApiNamedAccessorExitFrame::print(p0, p1, StackFramePrintMode::from_raw(p2), p3, rt::same_bytes(p4))
             },
             get_caller_stack_pointer: |p0| unsafe { CommonFrame::get_caller_stack_pointer(p0 as *const CommonFrame) },
             compute_caller_state: |p0, p1| unsafe { ExitFrame::compute_caller_state(p0 as *const ExitFrame, p1) },
@@ -1731,7 +1803,7 @@ pub static API_INDEXED_ACCESSOR_EXIT_FRAME_VTABLE: rt::Const<(rt::VTable<ApiInde
             unchecked_code: |p0| unsafe { TypedFrame::unchecked_code(p0 as *const TypedFrame) },
             iterate: |p0, p1| unsafe { ExitFrame::iterate(p0 as *const ExitFrame, p1) },
             print: |p0, p1, p2, p3, p4| unsafe {
-                ApiIndexedAccessorExitFrame::print(p0, p1, StackFramePrintMode::print_mode(p2), p3, rt::same_bytes(p4))
+                ApiIndexedAccessorExitFrame::print(p0, p1, StackFramePrintMode::from_raw(p2), p3, rt::same_bytes(p4))
             },
             get_caller_stack_pointer: |p0| unsafe { CommonFrame::get_caller_stack_pointer(p0 as *const CommonFrame) },
             compute_caller_state: |p0, p1| unsafe { ExitFrame::compute_caller_state(p0 as *const ExitFrame, p1) },
@@ -1782,7 +1854,7 @@ pub static STUB_FRAME_VTABLE: rt::Const<(rt::VTable<StubFrameVtable>,)> = rt::Co
         unchecked_code: StubFrame::unchecked_code,
         iterate: |p0, p1| unsafe { TypedFrame::iterate(p0 as *const TypedFrame, p1) },
         print: |p0, p1, p2, p3, p4| unsafe {
-            StackFrame::print(p0 as *const StackFrame, p1, StackFramePrintMode::print_mode(p2), p3, rt::same_bytes(p4))
+            StackFrame::print(p0 as *const StackFrame, p1, StackFramePrintMode::from_raw(p2), p3, rt::same_bytes(p4))
         },
         get_caller_stack_pointer: |p0| unsafe { CommonFrame::get_caller_stack_pointer(p0 as *const CommonFrame) },
         compute_caller_state: |p0, p1| unsafe { TypedFrame::compute_caller_state(p0 as *const TypedFrame, p1) },
@@ -1798,6 +1870,17 @@ pub static STUB_FRAME_VTABLE: rt::Const<(rt::VTable<StubFrameVtable>,)> = rt::Co
 #[derive(Clone, Copy)]
 pub struct OptimizedJSFrame {
     pub base: JavaScriptFrame,
+}
+
+impl OptimizedJSFrame {
+    #[inline(always)]
+    pub unsafe fn find_return_pc_for_trampoline(this: *const Self, code: Tagged<Code>, trampoline_pc: i32) -> i32 {
+        ((**(this as *const *const OptimizedJSFrameVtable)).find_return_pc_for_trampoline)(
+            this,
+            rt::same_bytes(code),
+            trampoline_pc,
+        )
+    }
 }
 
 #[repr(C)]
@@ -1821,7 +1904,7 @@ pub struct OptimizedJSFrameVtable {
     pub get_actual_argument_count: unsafe fn(*const OptimizedJSFrame) -> u32,
     pub lookup_exception_handler_in_table: unsafe fn(*mut OptimizedJSFrame, *mut i32, *mut CatchPrediction) -> i32,
     pub is_constructor: unsafe fn(*const OptimizedJSFrame) -> bool,
-    pub get_functions: unsafe fn(*const OptimizedJSFrame, *mut VectorSharedFunctionInfoTaggedAllocator),
+    pub get_functions: unsafe fn(*const OptimizedJSFrame, *mut VectorSharedFunctionInfoTagged),
     pub print_frame_kind: unsafe fn(*const OptimizedJSFrame, *mut StringStream),
     pub find_return_pc_for_trampoline: unsafe fn(*const OptimizedJSFrame, usize, i32) -> i32,
 }
@@ -1837,7 +1920,7 @@ pub static OPTIMIZED_JS_FRAME_VTABLE: rt::Const<(rt::VTable<OptimizedJSFrameVtab
             JavaScriptFrame::print(
                 p0 as *const JavaScriptFrame,
                 p1,
-                StackFramePrintMode::print_mode(p2),
+                StackFramePrintMode::from_raw(p2),
                 p3,
                 rt::same_bytes(p4),
             )
@@ -1880,11 +1963,17 @@ pub struct UnoptimizedJSFrame {
 }
 
 impl UnoptimizedJSFrame {
-    #[inline]
-    pub unsafe fn cast(frame: *mut StackFrame) -> *mut Self { frame as *mut Self }
+    /// Returns the current offset into the bytecode stream.
+    #[inline(always)]
+    pub unsafe fn get_bytecode_offset(this: *const Self) -> i32 {
+        ((**(this as *const *const UnoptimizedJSFrameVtable)).get_bytecode_offset)(this)
+    }
 
     #[inline]
-    pub unsafe fn cast_2(frame: *const StackFrame) -> *const Self { frame as *const Self }
+    pub unsafe fn cast_mut(frame: *mut StackFrame) -> *mut Self { frame as *mut Self }
+
+    #[inline]
+    pub unsafe fn cast(frame: *const StackFrame) -> *const Self { frame as *const Self }
 }
 
 #[repr(C)]
@@ -1908,7 +1997,7 @@ pub struct UnoptimizedJSFrameVtable {
     pub get_actual_argument_count: unsafe fn(*const UnoptimizedJSFrame) -> u32,
     pub lookup_exception_handler_in_table: unsafe fn(*mut UnoptimizedJSFrame, *mut i32, *mut CatchPrediction) -> i32,
     pub is_constructor: unsafe fn(*const UnoptimizedJSFrame) -> bool,
-    pub get_functions: unsafe fn(*const UnoptimizedJSFrame, *mut VectorSharedFunctionInfoTaggedAllocator),
+    pub get_functions: unsafe fn(*const UnoptimizedJSFrame, *mut VectorSharedFunctionInfoTagged),
     pub print_frame_kind: unsafe fn(*const UnoptimizedJSFrame, *mut StringStream),
     pub get_bytecode_offset: unsafe fn(*const UnoptimizedJSFrame) -> i32,
 }
@@ -1927,7 +2016,7 @@ pub static UNOPTIMIZED_JS_FRAME_VTABLE: rt::Const<(rt::VTable<UnoptimizedJSFrame
                 JavaScriptFrame::print(
                     p0 as *const JavaScriptFrame,
                     p1,
-                    StackFramePrintMode::print_mode(p2),
+                    StackFramePrintMode::from_raw(p2),
                     p3,
                     rt::same_bytes(p4),
                 )
@@ -1971,10 +2060,10 @@ impl InterpretedFrame {
     pub unsafe fn type_(this: *const Self) -> StackFrameType { StackFrame::INTERPRETED }
 
     #[inline]
-    pub unsafe fn cast(frame: *mut StackFrame) -> *mut Self { frame as *mut Self }
+    pub unsafe fn cast_mut(frame: *mut StackFrame) -> *mut Self { frame as *mut Self }
 
     #[inline]
-    pub unsafe fn cast_2(frame: *const StackFrame) -> *const Self { frame as *const Self }
+    pub unsafe fn cast(frame: *const StackFrame) -> *const Self { frame as *const Self }
 }
 
 #[repr(C)]
@@ -1998,7 +2087,7 @@ pub struct InterpretedFrameVtable {
     pub get_actual_argument_count: unsafe fn(*const InterpretedFrame) -> u32,
     pub lookup_exception_handler_in_table: unsafe fn(*mut InterpretedFrame, *mut i32, *mut CatchPrediction) -> i32,
     pub is_constructor: unsafe fn(*const InterpretedFrame) -> bool,
-    pub get_functions: unsafe fn(*const InterpretedFrame, *mut VectorSharedFunctionInfoTaggedAllocator),
+    pub get_functions: unsafe fn(*const InterpretedFrame, *mut VectorSharedFunctionInfoTagged),
     pub print_frame_kind: unsafe fn(*const InterpretedFrame, *mut StringStream),
     pub get_bytecode_offset: unsafe fn(*const InterpretedFrame) -> i32,
 }
@@ -2014,7 +2103,7 @@ pub static INTERPRETED_FRAME_VTABLE: rt::Const<(rt::VTable<InterpretedFrameVtabl
             JavaScriptFrame::print(
                 p0 as *const JavaScriptFrame,
                 p1,
-                StackFramePrintMode::print_mode(p2),
+                StackFramePrintMode::from_raw(p2),
                 p3,
                 rt::same_bytes(p4),
             )
@@ -2064,10 +2153,10 @@ impl BaselineFrame {
     pub unsafe fn type_(this: *const Self) -> StackFrameType { StackFrame::BASELINE }
 
     #[inline]
-    pub unsafe fn cast(frame: *mut StackFrame) -> *mut Self { frame as *mut Self }
+    pub unsafe fn cast_mut(frame: *mut StackFrame) -> *mut Self { frame as *mut Self }
 
     #[inline]
-    pub unsafe fn cast_2(frame: *const StackFrame) -> *const Self { frame as *const Self }
+    pub unsafe fn cast(frame: *const StackFrame) -> *const Self { frame as *const Self }
 }
 
 #[repr(C)]
@@ -2091,7 +2180,7 @@ pub struct BaselineFrameVtable {
     pub get_actual_argument_count: unsafe fn(*const BaselineFrame) -> u32,
     pub lookup_exception_handler_in_table: unsafe fn(*mut BaselineFrame, *mut i32, *mut CatchPrediction) -> i32,
     pub is_constructor: unsafe fn(*const BaselineFrame) -> bool,
-    pub get_functions: unsafe fn(*const BaselineFrame, *mut VectorSharedFunctionInfoTaggedAllocator),
+    pub get_functions: unsafe fn(*const BaselineFrame, *mut VectorSharedFunctionInfoTagged),
     pub print_frame_kind: unsafe fn(*const BaselineFrame, *mut StringStream),
     pub get_bytecode_offset: unsafe fn(*const BaselineFrame) -> i32,
 }
@@ -2107,7 +2196,7 @@ pub static BASELINE_FRAME_VTABLE: rt::Const<(rt::VTable<BaselineFrameVtable>,)> 
             JavaScriptFrame::print(
                 p0 as *const JavaScriptFrame,
                 p1,
-                StackFramePrintMode::print_mode(p2),
+                StackFramePrintMode::from_raw(p2),
                 p3,
                 rt::same_bytes(p4),
             )
@@ -2181,7 +2270,7 @@ pub struct MaglevFrameVtable {
     pub get_actual_argument_count: unsafe fn(*const MaglevFrame) -> u32,
     pub lookup_exception_handler_in_table: unsafe fn(*mut MaglevFrame, *mut i32, *mut CatchPrediction) -> i32,
     pub is_constructor: unsafe fn(*const MaglevFrame) -> bool,
-    pub get_functions: unsafe fn(*const MaglevFrame, *mut VectorSharedFunctionInfoTaggedAllocator),
+    pub get_functions: unsafe fn(*const MaglevFrame, *mut VectorSharedFunctionInfoTagged),
     pub print_frame_kind: unsafe fn(*const MaglevFrame, *mut StringStream),
     pub find_return_pc_for_trampoline: unsafe fn(*const MaglevFrame, usize, i32) -> i32,
 }
@@ -2197,7 +2286,7 @@ pub static MAGLEV_FRAME_VTABLE: rt::Const<(rt::VTable<MaglevFrameVtable>,)> = rt
             JavaScriptFrame::print(
                 p0 as *const JavaScriptFrame,
                 p1,
-                StackFramePrintMode::print_mode(p2),
+                StackFramePrintMode::from_raw(p2),
                 p3,
                 rt::same_bytes(p4),
             )
@@ -2268,7 +2357,7 @@ pub struct TurbofanJSFrameVtable {
     pub get_actual_argument_count: unsafe fn(*const TurbofanJSFrame) -> u32,
     pub lookup_exception_handler_in_table: unsafe fn(*mut TurbofanJSFrame, *mut i32, *mut CatchPrediction) -> i32,
     pub is_constructor: unsafe fn(*const TurbofanJSFrame) -> bool,
-    pub get_functions: unsafe fn(*const TurbofanJSFrame, *mut VectorSharedFunctionInfoTaggedAllocator),
+    pub get_functions: unsafe fn(*const TurbofanJSFrame, *mut VectorSharedFunctionInfoTagged),
     pub print_frame_kind: unsafe fn(*const TurbofanJSFrame, *mut StringStream),
     pub find_return_pc_for_trampoline: unsafe fn(*const TurbofanJSFrame, usize, i32) -> i32,
 }
@@ -2284,7 +2373,7 @@ pub static TURBOFAN_JS_FRAME_VTABLE: rt::Const<(rt::VTable<TurbofanJSFrameVtable
             JavaScriptFrame::print(
                 p0 as *const JavaScriptFrame,
                 p1,
-                StackFramePrintMode::print_mode(p2),
+                StackFramePrintMode::from_raw(p2),
                 p3,
                 rt::same_bytes(p4),
             )
@@ -2368,7 +2457,7 @@ pub static BUILTIN_FRAME_VTABLE: rt::Const<(rt::VTable<BuiltinFrameVtable>,)> = 
         unchecked_code: |p0| unsafe { CommonFrameWithJSLinkage::unchecked_code(p0 as *const CommonFrameWithJSLinkage) },
         iterate: |p0, p1| unsafe { TypedFrameWithJSLinkage::iterate(p0 as *const TypedFrameWithJSLinkage, p1) },
         print: |p0, p1, p2, p3, p4| unsafe {
-            StackFrame::print(p0 as *const StackFrame, p1, StackFramePrintMode::print_mode(p2), p3, rt::same_bytes(p4))
+            StackFrame::print(p0 as *const StackFrame, p1, StackFramePrintMode::from_raw(p2), p3, rt::same_bytes(p4))
         },
         get_caller_stack_pointer: |p0| unsafe { CommonFrame::get_caller_stack_pointer(p0 as *const CommonFrame) },
         compute_caller_state: |p0, p1| unsafe { CommonFrame::compute_caller_state(p0 as *const CommonFrame, p1) },
@@ -2405,6 +2494,21 @@ impl WasmFrame {
     #[inline]
     pub unsafe fn type_(this: *const Self) -> StackFrameType { StackFrame::WASM }
 
+    #[inline(always)]
+    pub unsafe fn dyn_wasm_instance(this: *const Self) -> Tagged<WasmInstanceObject> {
+        ((**(this as *const *const WasmFrameVtable)).wasm_instance)(this)
+    }
+
+    #[inline(always)]
+    pub unsafe fn dyn_trusted_instance_data(this: *const Self) -> Tagged<WasmTrustedInstanceData> {
+        ((**(this as *const *const WasmFrameVtable)).trusted_instance_data)(this)
+    }
+
+    #[inline(always)]
+    pub unsafe fn dyn_position(this: *const Self) -> i32 {
+        ((**(this as *const *const WasmFrameVtable)).position)(this)
+    }
+
     #[inline]
     pub unsafe fn cast(frame: *mut StackFrame) -> *mut Self { frame as *mut Self }
 }
@@ -2436,7 +2540,7 @@ pub static WASM_FRAME_VTABLE: rt::Const<(rt::VTable<WasmFrameVtable>,)> = rt::Co
         unchecked_code: |p0| unsafe { TypedFrame::unchecked_code(p0 as *const TypedFrame) },
         iterate: WasmFrame::iterate,
         print: |p0, p1, p2, p3, p4| unsafe {
-            WasmFrame::print(p0, p1, StackFramePrintMode::print_mode(p2), p3, rt::same_bytes(p4))
+            WasmFrame::print(p0, p1, StackFramePrintMode::from_raw(p2), p3, rt::same_bytes(p4))
         },
         get_caller_stack_pointer: |p0| unsafe { CommonFrame::get_caller_stack_pointer(p0 as *const CommonFrame) },
         compute_caller_state: |p0, p1| unsafe { TypedFrame::compute_caller_state(p0 as *const TypedFrame, p1) },
@@ -2490,7 +2594,7 @@ pub static WASM_EXIT_FRAME_VTABLE: rt::Const<(rt::VTable<WasmExitFrameVtable>,)>
         unchecked_code: |p0| unsafe { TypedFrame::unchecked_code(p0 as *const TypedFrame) },
         iterate: |p0, p1| unsafe { WasmFrame::iterate(p0 as *const WasmFrame, p1) },
         print: |p0, p1, p2, p3, p4| unsafe {
-            WasmFrame::print(p0 as *const WasmFrame, p1, StackFramePrintMode::print_mode(p2), p3, rt::same_bytes(p4))
+            WasmFrame::print(p0 as *const WasmFrame, p1, StackFramePrintMode::from_raw(p2), p3, rt::same_bytes(p4))
         },
         get_caller_stack_pointer: |p0| unsafe { CommonFrame::get_caller_stack_pointer(p0 as *const CommonFrame) },
         compute_caller_state: |p0, p1| unsafe { TypedFrame::compute_caller_state(p0 as *const TypedFrame, p1) },
@@ -2541,7 +2645,7 @@ pub static WASM_DEBUG_BREAK_FRAME_VTABLE: rt::Const<(rt::VTable<WasmDebugBreakFr
             unchecked_code: |p0| unsafe { TypedFrame::unchecked_code(p0 as *const TypedFrame) },
             iterate: WasmDebugBreakFrame::iterate,
             print: |p0, p1, p2, p3, p4| unsafe {
-                WasmDebugBreakFrame::print(p0, p1, StackFramePrintMode::print_mode(p2), p3, rt::same_bytes(p4))
+                WasmDebugBreakFrame::print(p0, p1, StackFramePrintMode::from_raw(p2), p3, rt::same_bytes(p4))
             },
             get_caller_stack_pointer: |p0| unsafe { CommonFrame::get_caller_stack_pointer(p0 as *const CommonFrame) },
             compute_caller_state: |p0, p1| unsafe { TypedFrame::compute_caller_state(p0 as *const TypedFrame, p1) },
@@ -2596,7 +2700,7 @@ pub static WASM_TO_JS_FRAME_VTABLE: rt::Const<(rt::VTable<WasmToJsFrameVtable>,)
         unchecked_code: |p0| unsafe { TypedFrame::unchecked_code(p0 as *const TypedFrame) },
         iterate: |p0, p1| unsafe { WasmFrame::iterate(p0 as *const WasmFrame, p1) },
         print: |p0, p1, p2, p3, p4| unsafe {
-            WasmFrame::print(p0 as *const WasmFrame, p1, StackFramePrintMode::print_mode(p2), p3, rt::same_bytes(p4))
+            WasmFrame::print(p0 as *const WasmFrame, p1, StackFramePrintMode::from_raw(p2), p3, rt::same_bytes(p4))
         },
         get_caller_stack_pointer: |p0| unsafe { CommonFrame::get_caller_stack_pointer(p0 as *const CommonFrame) },
         compute_caller_state: |p0, p1| unsafe { TypedFrame::compute_caller_state(p0 as *const TypedFrame, p1) },
@@ -2646,7 +2750,7 @@ pub static JS_TO_WASM_FRAME_VTABLE: rt::Const<(rt::VTable<JsToWasmFrameVtable>,)
         unchecked_code: |p0| unsafe { StubFrame::unchecked_code(p0 as *const StubFrame) },
         iterate: JsToWasmFrame::iterate,
         print: |p0, p1, p2, p3, p4| unsafe {
-            StackFrame::print(p0 as *const StackFrame, p1, StackFramePrintMode::print_mode(p2), p3, rt::same_bytes(p4))
+            StackFrame::print(p0 as *const StackFrame, p1, StackFramePrintMode::from_raw(p2), p3, rt::same_bytes(p4))
         },
         get_caller_stack_pointer: |p0| unsafe { CommonFrame::get_caller_stack_pointer(p0 as *const CommonFrame) },
         compute_caller_state: |p0, p1| unsafe { TypedFrame::compute_caller_state(p0 as *const TypedFrame, p1) },
@@ -2693,7 +2797,7 @@ pub static WASM_JSPI_FRAME_VTABLE: rt::Const<(rt::VTable<WasmJspiFrameVtable>,)>
         unchecked_code: |p0| unsafe { TypedFrame::unchecked_code(p0 as *const TypedFrame) },
         iterate: WasmJspiFrame::iterate,
         print: |p0, p1, p2, p3, p4| unsafe {
-            StackFrame::print(p0 as *const StackFrame, p1, StackFramePrintMode::print_mode(p2), p3, rt::same_bytes(p4))
+            StackFrame::print(p0 as *const StackFrame, p1, StackFramePrintMode::from_raw(p2), p3, rt::same_bytes(p4))
         },
         get_caller_stack_pointer: |p0| unsafe { CommonFrame::get_caller_stack_pointer(p0 as *const CommonFrame) },
         compute_caller_state: |p0, p1| unsafe { ExitFrame::compute_caller_state(p0 as *const ExitFrame, p1) },
@@ -2747,7 +2851,7 @@ pub static WASM_STACK_ENTRY_FRAME_VTABLE: rt::Const<(rt::VTable<WasmStackEntryFr
                 StackFrame::print(
                     p0 as *const StackFrame,
                     p1,
-                    StackFramePrintMode::print_mode(p2),
+                    StackFramePrintMode::from_raw(p2),
                     p3,
                     rt::same_bytes(p4),
                 )
@@ -2806,7 +2910,7 @@ pub static WASM_STACK_EXIT_FRAME_VTABLE: rt::Const<(rt::VTable<WasmStackExitFram
                 StackFrame::print(
                     p0 as *const StackFrame,
                     p1,
-                    StackFramePrintMode::print_mode(p2),
+                    StackFramePrintMode::from_raw(p2),
                     p3,
                     rt::same_bytes(p4),
                 )
@@ -2858,7 +2962,7 @@ pub static C_WASM_ENTRY_FRAME_VTABLE: rt::Const<(rt::VTable<CWasmEntryFrameVtabl
         unchecked_code: |p0| unsafe { StubFrame::unchecked_code(p0 as *const StubFrame) },
         iterate: |p0, p1| unsafe { TypedFrame::iterate(p0 as *const TypedFrame, p1) },
         print: |p0, p1, p2, p3, p4| unsafe {
-            StackFrame::print(p0 as *const StackFrame, p1, StackFramePrintMode::print_mode(p2), p3, rt::same_bytes(p4))
+            StackFrame::print(p0 as *const StackFrame, p1, StackFramePrintMode::from_raw(p2), p3, rt::same_bytes(p4))
         },
         get_caller_stack_pointer: |p0| unsafe { CommonFrame::get_caller_stack_pointer(p0 as *const CommonFrame) },
         compute_caller_state: |p0, p1| unsafe { TypedFrame::compute_caller_state(p0 as *const TypedFrame, p1) },
@@ -2909,7 +3013,7 @@ pub static WASM_LIFTOFF_SETUP_FRAME_VTABLE: rt::Const<(rt::VTable<WasmLiftoffSet
                 StackFrame::print(
                     p0 as *const StackFrame,
                     p1,
-                    StackFramePrintMode::print_mode(p2),
+                    StackFramePrintMode::from_raw(p2),
                     p3,
                     rt::same_bytes(p4),
                 )
@@ -2961,7 +3065,7 @@ pub static INTERNAL_FRAME_VTABLE: rt::Const<(rt::VTable<InternalFrameVtable>,)> 
         unchecked_code: |p0| unsafe { TypedFrame::unchecked_code(p0 as *const TypedFrame) },
         iterate: InternalFrame::iterate,
         print: |p0, p1, p2, p3, p4| unsafe {
-            StackFrame::print(p0 as *const StackFrame, p1, StackFramePrintMode::print_mode(p2), p3, rt::same_bytes(p4))
+            StackFrame::print(p0 as *const StackFrame, p1, StackFramePrintMode::from_raw(p2), p3, rt::same_bytes(p4))
         },
         get_caller_stack_pointer: |p0| unsafe { CommonFrame::get_caller_stack_pointer(p0 as *const CommonFrame) },
         compute_caller_state: |p0, p1| unsafe { TypedFrame::compute_caller_state(p0 as *const TypedFrame, p1) },
@@ -3010,7 +3114,7 @@ pub static CONSTRUCT_FRAME_VTABLE: rt::Const<(rt::VTable<ConstructFrameVtable>,)
         unchecked_code: |p0| unsafe { TypedFrame::unchecked_code(p0 as *const TypedFrame) },
         iterate: ConstructFrame::iterate,
         print: |p0, p1, p2, p3, p4| unsafe {
-            StackFrame::print(p0 as *const StackFrame, p1, StackFramePrintMode::print_mode(p2), p3, rt::same_bytes(p4))
+            StackFrame::print(p0 as *const StackFrame, p1, StackFramePrintMode::from_raw(p2), p3, rt::same_bytes(p4))
         },
         get_caller_stack_pointer: |p0| unsafe { CommonFrame::get_caller_stack_pointer(p0 as *const CommonFrame) },
         compute_caller_state: |p0, p1| unsafe { TypedFrame::compute_caller_state(p0 as *const TypedFrame, p1) },
@@ -3063,7 +3167,7 @@ pub static FAST_CONSTRUCT_FRAME_VTABLE: rt::Const<(rt::VTable<FastConstructFrame
                 StackFrame::print(
                     p0 as *const StackFrame,
                     p1,
-                    StackFramePrintMode::print_mode(p2),
+                    StackFramePrintMode::from_raw(p2),
                     p3,
                     rt::same_bytes(p4),
                 )
@@ -3119,7 +3223,7 @@ pub static BUILTIN_CONTINUATION_FRAME_VTABLE: rt::Const<(rt::VTable<BuiltinConti
                 StackFrame::print(
                     p0 as *const StackFrame,
                     p1,
-                    StackFramePrintMode::print_mode(p2),
+                    StackFramePrintMode::from_raw(p2),
                     p3,
                     rt::same_bytes(p4),
                 )
@@ -3181,7 +3285,7 @@ pub static JAVA_SCRIPT_BUILTIN_CONTINUATION_FRAME_VTABLE: rt::Const<(
         unchecked_code: |p0| unsafe { CommonFrameWithJSLinkage::unchecked_code(p0 as *const CommonFrameWithJSLinkage) },
         iterate: |p0, p1| unsafe { TypedFrameWithJSLinkage::iterate(p0 as *const TypedFrameWithJSLinkage, p1) },
         print: |p0, p1, p2, p3, p4| unsafe {
-            StackFrame::print(p0 as *const StackFrame, p1, StackFramePrintMode::print_mode(p2), p3, rt::same_bytes(p4))
+            StackFrame::print(p0 as *const StackFrame, p1, StackFramePrintMode::from_raw(p2), p3, rt::same_bytes(p4))
         },
         get_caller_stack_pointer: |p0| unsafe { CommonFrame::get_caller_stack_pointer(p0 as *const CommonFrame) },
         compute_caller_state: |p0, p1| unsafe { CommonFrame::compute_caller_state(p0 as *const CommonFrame, p1) },
@@ -3257,7 +3361,7 @@ pub static JAVA_SCRIPT_BUILTIN_CONTINUATION_WITH_CATCH_FRAME_VTABLE: rt::Const<(
         unchecked_code: |p0| unsafe { CommonFrameWithJSLinkage::unchecked_code(p0 as *const CommonFrameWithJSLinkage) },
         iterate: |p0, p1| unsafe { TypedFrameWithJSLinkage::iterate(p0 as *const TypedFrameWithJSLinkage, p1) },
         print: |p0, p1, p2, p3, p4| unsafe {
-            StackFrame::print(p0 as *const StackFrame, p1, StackFramePrintMode::print_mode(p2), p3, rt::same_bytes(p4))
+            StackFrame::print(p0 as *const StackFrame, p1, StackFramePrintMode::from_raw(p2), p3, rt::same_bytes(p4))
         },
         get_caller_stack_pointer: |p0| unsafe { CommonFrame::get_caller_stack_pointer(p0 as *const CommonFrame) },
         compute_caller_state: |p0, p1| unsafe { CommonFrame::compute_caller_state(p0 as *const CommonFrame, p1) },
@@ -3335,7 +3439,7 @@ pub static IRREGEXP_FRAME_VTABLE: rt::Const<(rt::VTable<IrregexpFrameVtable>,)> 
         unchecked_code: |p0| unsafe { TypedFrame::unchecked_code(p0 as *const TypedFrame) },
         iterate: IrregexpFrame::iterate,
         print: |p0, p1, p2, p3, p4| unsafe {
-            StackFrame::print(p0 as *const StackFrame, p1, StackFramePrintMode::print_mode(p2), p3, rt::same_bytes(p4))
+            StackFrame::print(p0 as *const StackFrame, p1, StackFramePrintMode::from_raw(p2), p3, rt::same_bytes(p4))
         },
         get_caller_stack_pointer: |p0| unsafe { CommonFrame::get_caller_stack_pointer(p0 as *const CommonFrame) },
         compute_caller_state: |p0, p1| unsafe { TypedFrame::compute_caller_state(p0 as *const TypedFrame, p1) },
@@ -3509,6 +3613,11 @@ impl StackFrameIteratorBase {
 
     #[inline]
     pub unsafe fn done(this: *const Self) -> bool { (*this).frame.is_null() }
+
+    #[inline(always)]
+    pub unsafe fn compute_stack_frame_type(this: *const Self, state: *mut StackFrameState) -> StackFrameType {
+        ((**(this as *const *const StackFrameIteratorBaseVtable)).compute_stack_frame_type)(this, state)
+    }
 
     #[inline]
     pub unsafe fn handler(this: *const Self) -> *mut StackHandler { (*this).handler }
@@ -4062,7 +4171,7 @@ impl StackFrame {
     #[inline]
     pub unsafe fn new(iterator: *mut StackFrameIteratorBase) -> Self {
         let mut this = Self {
-            vptr: &raw const STACK_FRAME_VTABLE.0.0.slots as *const rt::Table,
+            vptr: rt::table!(STACK_FRAME_VTABLE),
             iterator: iterator,
             isolate: std::ptr::null_mut::<Isolate>(),
             state: rt::room!(StackFrameState),
@@ -4129,7 +4238,7 @@ impl TypedFrame {
     #[inline]
     pub unsafe fn new(iterator: *mut StackFrameIteratorBase) -> Self {
         let mut this = Self { base: CommonFrame::new(iterator) };
-        this.base.base.vptr = &raw const TYPED_FRAME_VTABLE.0.0.slots as *const rt::Table;
+        this.base.base.vptr = rt::table!(TYPED_FRAME_VTABLE);
         this
     }
 }
@@ -4138,7 +4247,7 @@ impl CommonFrameWithJSLinkage {
     #[inline]
     pub unsafe fn new(iterator: *mut StackFrameIteratorBase) -> Self {
         let mut this = Self { base: CommonFrame::new(iterator) };
-        this.base.base.vptr = &raw const COMMON_FRAME_WITH_JS_LINKAGE_VTABLE.0.0.slots as *const rt::Table;
+        this.base.base.vptr = rt::table!(COMMON_FRAME_WITH_JS_LINKAGE_VTABLE);
         this
     }
 }
@@ -4147,8 +4256,7 @@ impl TypedFrameWithJSLinkage {
     #[inline]
     pub unsafe fn new(iterator: *mut StackFrameIteratorBase) -> Self {
         let mut this = Self { base: CommonFrameWithJSLinkage::new(iterator) };
-        *(&raw mut this as *mut *const rt::Table) =
-            &raw const TYPED_FRAME_WITH_JS_LINKAGE_VTABLE.0.0.slots as *const rt::Table;
+        *(&raw mut this as *mut *const rt::Table) = rt::table!(TYPED_FRAME_WITH_JS_LINKAGE_VTABLE);
         this
     }
 }
@@ -4157,7 +4265,7 @@ impl NativeFrame {
     #[inline]
     pub unsafe fn new(iterator: *mut StackFrameIteratorBase) -> Self {
         let mut this = Self { base: TypedFrame::new(iterator) };
-        *(&raw mut this as *mut *const rt::Table) = &raw const NATIVE_FRAME_VTABLE.0.0.slots as *const rt::Table;
+        *(&raw mut this as *mut *const rt::Table) = rt::table!(NATIVE_FRAME_VTABLE);
         this
     }
 }
@@ -4166,7 +4274,7 @@ impl EntryFrame {
     #[inline]
     pub unsafe fn new(iterator: *mut StackFrameIteratorBase) -> Self {
         let mut this = Self { base: TypedFrame::new(iterator) };
-        *(&raw mut this as *mut *const rt::Table) = &raw const ENTRY_FRAME_VTABLE.0.0.slots as *const rt::Table;
+        *(&raw mut this as *mut *const rt::Table) = rt::table!(ENTRY_FRAME_VTABLE);
         this
     }
 }
@@ -4175,8 +4283,7 @@ impl ConstructEntryFrame {
     #[inline]
     pub unsafe fn new(iterator: *mut StackFrameIteratorBase) -> Self {
         let mut this = Self { base: EntryFrame::new(iterator) };
-        *(&raw mut this as *mut *const rt::Table) =
-            &raw const CONSTRUCT_ENTRY_FRAME_VTABLE.0.0.slots as *const rt::Table;
+        *(&raw mut this as *mut *const rt::Table) = rt::table!(CONSTRUCT_ENTRY_FRAME_VTABLE);
         this
     }
 }
@@ -4185,7 +4292,7 @@ impl ExitFrame {
     #[inline]
     pub unsafe fn new(iterator: *mut StackFrameIteratorBase) -> Self {
         let mut this = Self { base: TypedFrame::new(iterator) };
-        *(&raw mut this as *mut *const rt::Table) = &raw const EXIT_FRAME_VTABLE.0.0.slots as *const rt::Table;
+        *(&raw mut this as *mut *const rt::Table) = rt::table!(EXIT_FRAME_VTABLE);
         this
     }
 }
@@ -4194,7 +4301,7 @@ impl BuiltinExitFrame {
     #[inline]
     pub unsafe fn new(iterator: *mut StackFrameIteratorBase) -> Self {
         let mut this = Self { base: ExitFrame::new(iterator) };
-        *(&raw mut this as *mut *const rt::Table) = &raw const BUILTIN_EXIT_FRAME_VTABLE.0.0.slots as *const rt::Table;
+        *(&raw mut this as *mut *const rt::Table) = rt::table!(BUILTIN_EXIT_FRAME_VTABLE);
         this
     }
 
@@ -4232,8 +4339,7 @@ impl ApiCallbackExitFrame {
     #[inline]
     pub unsafe fn new(iterator: *mut StackFrameIteratorBase) -> Self {
         let mut this = Self { base: ExitFrame::new(iterator) };
-        *(&raw mut this as *mut *const rt::Table) =
-            &raw const API_CALLBACK_EXIT_FRAME_VTABLE.0.0.slots as *const rt::Table;
+        *(&raw mut this as *mut *const rt::Table) = rt::table!(API_CALLBACK_EXIT_FRAME_VTABLE);
         this
     }
 
@@ -4295,8 +4401,7 @@ impl ApiConstructExitFrame {
     #[inline]
     pub unsafe fn new(iterator: *mut StackFrameIteratorBase) -> Self {
         let mut this = Self { base: ApiCallbackExitFrame::new(iterator) };
-        *(&raw mut this as *mut *const rt::Table) =
-            &raw const API_CONSTRUCT_EXIT_FRAME_VTABLE.0.0.slots as *const rt::Table;
+        *(&raw mut this as *mut *const rt::Table) = rt::table!(API_CONSTRUCT_EXIT_FRAME_VTABLE);
         this
     }
 
@@ -4313,8 +4418,7 @@ impl ApiAccessorExitFrame {
     #[inline]
     pub unsafe fn new(iterator: *mut StackFrameIteratorBase) -> Self {
         let mut this = Self { base: ExitFrame::new(iterator) };
-        *(&raw mut this as *mut *const rt::Table) =
-            &raw const API_ACCESSOR_EXIT_FRAME_VTABLE.0.0.slots as *const rt::Table;
+        *(&raw mut this as *mut *const rt::Table) = rt::table!(API_ACCESSOR_EXIT_FRAME_VTABLE);
         this
     }
 
@@ -4342,8 +4446,7 @@ impl ApiNamedAccessorExitFrame {
     #[inline]
     pub unsafe fn new(iterator: *mut StackFrameIteratorBase) -> Self {
         let mut this = Self { base: ApiAccessorExitFrame::new(iterator) };
-        *(&raw mut this as *mut *const rt::Table) =
-            &raw const API_NAMED_ACCESSOR_EXIT_FRAME_VTABLE.0.0.slots as *const rt::Table;
+        *(&raw mut this as *mut *const rt::Table) = rt::table!(API_NAMED_ACCESSOR_EXIT_FRAME_VTABLE);
         this
     }
 
@@ -4359,8 +4462,7 @@ impl ApiIndexedAccessorExitFrame {
     #[inline]
     pub unsafe fn new(iterator: *mut StackFrameIteratorBase) -> Self {
         let mut this = Self { base: ApiAccessorExitFrame::new(iterator) };
-        *(&raw mut this as *mut *const rt::Table) =
-            &raw const API_INDEXED_ACCESSOR_EXIT_FRAME_VTABLE.0.0.slots as *const rt::Table;
+        *(&raw mut this as *mut *const rt::Table) = rt::table!(API_INDEXED_ACCESSOR_EXIT_FRAME_VTABLE);
         this
     }
 }
@@ -4369,22 +4471,19 @@ impl CommonFrame {
     #[inline]
     pub unsafe fn new(iterator: *mut StackFrameIteratorBase) -> Self {
         let mut this = Self { base: StackFrame::new(iterator) };
-        this.base.vptr = &raw const COMMON_FRAME_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(COMMON_FRAME_VTABLE);
         this
     }
 
     /// Access the expressions in the stack frame including locals.
     #[inline]
     pub unsafe fn get_expression(this: *const Self, index: i32) -> TaggedObject {
-        TaggedObject::with_o(*memory::<usize>(((**(this as *const *const CommonFrameVtable)).get_expression_address)(
-            this, index,
-        )))
+        TaggedObject::with_o(*memory::<usize>(Self::dyn_get_expression_address(this, index)))
     }
 
     #[inline]
     pub unsafe fn set_expression(this: *mut Self, index: i32, value: TaggedObject) {
-        *memory::<usize>(((**(this as *const *const CommonFrameVtable)).get_expression_address)(this, index)) =
-            value.base.ptr();
+        *memory::<usize>(Self::dyn_get_expression_address(this, index)) = value.base.ptr();
     }
 
     /// Accessors.
@@ -4417,7 +4516,7 @@ impl JavaScriptFrame {
     #[inline]
     pub unsafe fn new(iterator: *mut StackFrameIteratorBase) -> Self {
         let mut this = Self { base: CommonFrameWithJSLinkage::new(iterator) };
-        *(&raw mut this as *mut *const rt::Table) = &raw const JAVA_SCRIPT_FRAME_VTABLE.0.0.slots as *const rt::Table;
+        *(&raw mut this as *mut *const rt::Table) = rt::table!(JAVA_SCRIPT_FRAME_VTABLE);
         this
     }
 }
@@ -4445,7 +4544,7 @@ impl TurbofanStubWithContextFrame {
     #[inline]
     pub unsafe fn new(iterator: *mut StackFrameIteratorBase) -> Self {
         let mut this = Self { base: CommonFrame::new(iterator) };
-        this.base.base.vptr = &raw const TURBOFAN_STUB_WITH_CONTEXT_FRAME_VTABLE.0.0.slots as *const rt::Table;
+        this.base.base.vptr = rt::table!(TURBOFAN_STUB_WITH_CONTEXT_FRAME_VTABLE);
         this
     }
 }
@@ -4454,7 +4553,7 @@ impl StubFrame {
     #[inline]
     pub unsafe fn new(iterator: *mut StackFrameIteratorBase) -> Self {
         let mut this = Self { base: TypedFrame::new(iterator) };
-        *(&raw mut this as *mut *const rt::Table) = &raw const STUB_FRAME_VTABLE.0.0.slots as *const rt::Table;
+        *(&raw mut this as *mut *const rt::Table) = rt::table!(STUB_FRAME_VTABLE);
         this
     }
 }
@@ -4463,7 +4562,7 @@ impl OptimizedJSFrame {
     #[inline]
     pub unsafe fn new(iterator: *mut StackFrameIteratorBase) -> Self {
         let mut this = Self { base: JavaScriptFrame::new(iterator) };
-        *(&raw mut this as *mut *const rt::Table) = &raw const OPTIMIZED_JS_FRAME_VTABLE.0.0.slots as *const rt::Table;
+        *(&raw mut this as *mut *const rt::Table) = rt::table!(OPTIMIZED_JS_FRAME_VTABLE);
         this
     }
 }
@@ -4472,8 +4571,7 @@ impl UnoptimizedJSFrame {
     #[inline]
     pub unsafe fn new(iterator: *mut StackFrameIteratorBase) -> Self {
         let mut this = Self { base: JavaScriptFrame::new(iterator) };
-        *(&raw mut this as *mut *const rt::Table) =
-            &raw const UNOPTIMIZED_JS_FRAME_VTABLE.0.0.slots as *const rt::Table;
+        *(&raw mut this as *mut *const rt::Table) = rt::table!(UNOPTIMIZED_JS_FRAME_VTABLE);
         this
     }
 }
@@ -4482,7 +4580,7 @@ impl InterpretedFrame {
     #[inline]
     pub unsafe fn new(iterator: *mut StackFrameIteratorBase) -> Self {
         let mut this = Self { base: UnoptimizedJSFrame::new(iterator) };
-        *(&raw mut this as *mut *const rt::Table) = &raw const INTERPRETED_FRAME_VTABLE.0.0.slots as *const rt::Table;
+        *(&raw mut this as *mut *const rt::Table) = rt::table!(INTERPRETED_FRAME_VTABLE);
         this
     }
 }
@@ -4491,7 +4589,7 @@ impl BaselineFrame {
     #[inline]
     pub unsafe fn new(iterator: *mut StackFrameIteratorBase) -> Self {
         let mut this = Self { base: UnoptimizedJSFrame::new(iterator) };
-        *(&raw mut this as *mut *const rt::Table) = &raw const BASELINE_FRAME_VTABLE.0.0.slots as *const rt::Table;
+        *(&raw mut this as *mut *const rt::Table) = rt::table!(BASELINE_FRAME_VTABLE);
         this
     }
 }
@@ -4500,7 +4598,7 @@ impl MaglevFrame {
     #[inline]
     pub unsafe fn new(iterator: *mut StackFrameIteratorBase) -> Self {
         let mut this = Self { base: OptimizedJSFrame::new(iterator) };
-        *(&raw mut this as *mut *const rt::Table) = &raw const MAGLEV_FRAME_VTABLE.0.0.slots as *const rt::Table;
+        *(&raw mut this as *mut *const rt::Table) = rt::table!(MAGLEV_FRAME_VTABLE);
         this
     }
 }
@@ -4509,7 +4607,7 @@ impl TurbofanJSFrame {
     #[inline]
     pub unsafe fn new(iterator: *mut StackFrameIteratorBase) -> Self {
         let mut this = Self { base: OptimizedJSFrame::new(iterator) };
-        *(&raw mut this as *mut *const rt::Table) = &raw const TURBOFAN_JS_FRAME_VTABLE.0.0.slots as *const rt::Table;
+        *(&raw mut this as *mut *const rt::Table) = rt::table!(TURBOFAN_JS_FRAME_VTABLE);
         this
     }
 }
@@ -4518,7 +4616,7 @@ impl BuiltinFrame {
     #[inline]
     pub unsafe fn new(iterator: *mut StackFrameIteratorBase) -> Self {
         let mut this = Self { base: TypedFrameWithJSLinkage::new(iterator) };
-        *(&raw mut this as *mut *const rt::Table) = &raw const BUILTIN_FRAME_VTABLE.0.0.slots as *const rt::Table;
+        *(&raw mut this as *mut *const rt::Table) = rt::table!(BUILTIN_FRAME_VTABLE);
         this
     }
 }
@@ -4527,7 +4625,7 @@ impl WasmFrame {
     #[inline]
     pub unsafe fn new(iterator: *mut StackFrameIteratorBase) -> Self {
         let mut this = Self { base: TypedFrame::new(iterator) };
-        *(&raw mut this as *mut *const rt::Table) = &raw const WASM_FRAME_VTABLE.0.0.slots as *const rt::Table;
+        *(&raw mut this as *mut *const rt::Table) = rt::table!(WASM_FRAME_VTABLE);
         this
     }
 }
@@ -4536,7 +4634,7 @@ impl WasmExitFrame {
     #[inline]
     pub unsafe fn new(iterator: *mut StackFrameIteratorBase) -> Self {
         let mut this = Self { base: WasmFrame::new(iterator) };
-        *(&raw mut this as *mut *const rt::Table) = &raw const WASM_EXIT_FRAME_VTABLE.0.0.slots as *const rt::Table;
+        *(&raw mut this as *mut *const rt::Table) = rt::table!(WASM_EXIT_FRAME_VTABLE);
         this
     }
 }
@@ -4545,8 +4643,7 @@ impl WasmDebugBreakFrame {
     #[inline]
     pub unsafe fn new(iterator: *mut StackFrameIteratorBase) -> Self {
         let mut this = Self { base: TypedFrame::new(iterator) };
-        *(&raw mut this as *mut *const rt::Table) =
-            &raw const WASM_DEBUG_BREAK_FRAME_VTABLE.0.0.slots as *const rt::Table;
+        *(&raw mut this as *mut *const rt::Table) = rt::table!(WASM_DEBUG_BREAK_FRAME_VTABLE);
         this
     }
 }
@@ -4555,7 +4652,7 @@ impl WasmToJsFrame {
     #[inline]
     pub unsafe fn new(iterator: *mut StackFrameIteratorBase) -> Self {
         let mut this = Self { base: WasmFrame::new(iterator) };
-        *(&raw mut this as *mut *const rt::Table) = &raw const WASM_TO_JS_FRAME_VTABLE.0.0.slots as *const rt::Table;
+        *(&raw mut this as *mut *const rt::Table) = rt::table!(WASM_TO_JS_FRAME_VTABLE);
         this
     }
 }
@@ -4564,7 +4661,7 @@ impl JsToWasmFrame {
     #[inline]
     pub unsafe fn new(iterator: *mut StackFrameIteratorBase) -> Self {
         let mut this = Self { base: StubFrame::new(iterator) };
-        *(&raw mut this as *mut *const rt::Table) = &raw const JS_TO_WASM_FRAME_VTABLE.0.0.slots as *const rt::Table;
+        *(&raw mut this as *mut *const rt::Table) = rt::table!(JS_TO_WASM_FRAME_VTABLE);
         this
     }
 }
@@ -4573,7 +4670,7 @@ impl WasmJspiFrame {
     #[inline]
     pub unsafe fn new(iterator: *mut StackFrameIteratorBase) -> Self {
         let mut this = Self { base: ExitFrame::new(iterator) };
-        *(&raw mut this as *mut *const rt::Table) = &raw const WASM_JSPI_FRAME_VTABLE.0.0.slots as *const rt::Table;
+        *(&raw mut this as *mut *const rt::Table) = rt::table!(WASM_JSPI_FRAME_VTABLE);
         this
     }
 }
@@ -4582,8 +4679,7 @@ impl WasmStackEntryFrame {
     #[inline]
     pub unsafe fn new(iterator: *mut StackFrameIteratorBase) -> Self {
         let mut this = Self { base: TypedFrame::new(iterator) };
-        *(&raw mut this as *mut *const rt::Table) =
-            &raw const WASM_STACK_ENTRY_FRAME_VTABLE.0.0.slots as *const rt::Table;
+        *(&raw mut this as *mut *const rt::Table) = rt::table!(WASM_STACK_ENTRY_FRAME_VTABLE);
         this
     }
 }
@@ -4592,8 +4688,7 @@ impl WasmStackExitFrame {
     #[inline]
     pub unsafe fn new(iterator: *mut StackFrameIteratorBase) -> Self {
         let mut this = Self { base: TypedFrame::new(iterator) };
-        *(&raw mut this as *mut *const rt::Table) =
-            &raw const WASM_STACK_EXIT_FRAME_VTABLE.0.0.slots as *const rt::Table;
+        *(&raw mut this as *mut *const rt::Table) = rt::table!(WASM_STACK_EXIT_FRAME_VTABLE);
         this
     }
 }
@@ -4602,7 +4697,7 @@ impl CWasmEntryFrame {
     #[inline]
     pub unsafe fn new(iterator: *mut StackFrameIteratorBase) -> Self {
         let mut this = Self { base: StubFrame::new(iterator) };
-        *(&raw mut this as *mut *const rt::Table) = &raw const C_WASM_ENTRY_FRAME_VTABLE.0.0.slots as *const rt::Table;
+        *(&raw mut this as *mut *const rt::Table) = rt::table!(C_WASM_ENTRY_FRAME_VTABLE);
         this
     }
 }
@@ -4611,8 +4706,7 @@ impl WasmLiftoffSetupFrame {
     #[inline]
     pub unsafe fn new(iterator: *mut StackFrameIteratorBase) -> Self {
         let mut this = Self { base: TypedFrame::new(iterator) };
-        *(&raw mut this as *mut *const rt::Table) =
-            &raw const WASM_LIFTOFF_SETUP_FRAME_VTABLE.0.0.slots as *const rt::Table;
+        *(&raw mut this as *mut *const rt::Table) = rt::table!(WASM_LIFTOFF_SETUP_FRAME_VTABLE);
         this
     }
 }
@@ -4621,7 +4715,7 @@ impl InternalFrame {
     #[inline]
     pub unsafe fn new(iterator: *mut StackFrameIteratorBase) -> Self {
         let mut this = Self { base: TypedFrame::new(iterator) };
-        *(&raw mut this as *mut *const rt::Table) = &raw const INTERNAL_FRAME_VTABLE.0.0.slots as *const rt::Table;
+        *(&raw mut this as *mut *const rt::Table) = rt::table!(INTERNAL_FRAME_VTABLE);
         this
     }
 }
@@ -4630,7 +4724,7 @@ impl ConstructFrame {
     #[inline]
     pub unsafe fn new(iterator: *mut StackFrameIteratorBase) -> Self {
         let mut this = Self { base: InternalFrame::new(iterator) };
-        *(&raw mut this as *mut *const rt::Table) = &raw const CONSTRUCT_FRAME_VTABLE.0.0.slots as *const rt::Table;
+        *(&raw mut this as *mut *const rt::Table) = rt::table!(CONSTRUCT_FRAME_VTABLE);
         this
     }
 }
@@ -4639,8 +4733,7 @@ impl FastConstructFrame {
     #[inline]
     pub unsafe fn new(iterator: *mut StackFrameIteratorBase) -> Self {
         let mut this = Self { base: InternalFrame::new(iterator) };
-        *(&raw mut this as *mut *const rt::Table) =
-            &raw const FAST_CONSTRUCT_FRAME_VTABLE.0.0.slots as *const rt::Table;
+        *(&raw mut this as *mut *const rt::Table) = rt::table!(FAST_CONSTRUCT_FRAME_VTABLE);
         this
     }
 }
@@ -4649,8 +4742,7 @@ impl BuiltinContinuationFrame {
     #[inline]
     pub unsafe fn new(iterator: *mut StackFrameIteratorBase) -> Self {
         let mut this = Self { base: InternalFrame::new(iterator) };
-        *(&raw mut this as *mut *const rt::Table) =
-            &raw const BUILTIN_CONTINUATION_FRAME_VTABLE.0.0.slots as *const rt::Table;
+        *(&raw mut this as *mut *const rt::Table) = rt::table!(BUILTIN_CONTINUATION_FRAME_VTABLE);
         this
     }
 }
@@ -4659,8 +4751,7 @@ impl JavaScriptBuiltinContinuationFrame {
     #[inline]
     pub unsafe fn new(iterator: *mut StackFrameIteratorBase) -> Self {
         let mut this = Self { base: TypedFrameWithJSLinkage::new(iterator) };
-        *(&raw mut this as *mut *const rt::Table) =
-            &raw const JAVA_SCRIPT_BUILTIN_CONTINUATION_FRAME_VTABLE.0.0.slots as *const rt::Table;
+        *(&raw mut this as *mut *const rt::Table) = rt::table!(JAVA_SCRIPT_BUILTIN_CONTINUATION_FRAME_VTABLE);
         this
     }
 }
@@ -4670,7 +4761,7 @@ impl JavaScriptBuiltinContinuationWithCatchFrame {
     pub unsafe fn new(iterator: *mut StackFrameIteratorBase) -> Self {
         let mut this = Self { base: JavaScriptBuiltinContinuationFrame::new(iterator) };
         *(&raw mut this as *mut *const rt::Table) =
-            &raw const JAVA_SCRIPT_BUILTIN_CONTINUATION_WITH_CATCH_FRAME_VTABLE.0.0.slots as *const rt::Table;
+            rt::table!(JAVA_SCRIPT_BUILTIN_CONTINUATION_WITH_CATCH_FRAME_VTABLE);
         this
     }
 }
@@ -4679,7 +4770,7 @@ impl IrregexpFrame {
     #[inline]
     pub unsafe fn new(iterator: *mut StackFrameIteratorBase) -> Self {
         let mut this = Self { base: TypedFrame::new(iterator) };
-        *(&raw mut this as *mut *const rt::Table) = &raw const IRREGEXP_FRAME_VTABLE.0.0.slots as *const rt::Table;
+        *(&raw mut this as *mut *const rt::Table) = rt::table!(IRREGEXP_FRAME_VTABLE);
         this
     }
 }
@@ -4736,6 +4827,7 @@ const _: () = assert!(Internals::FRAME_TYPE_API_CONSTRUCT_EXIT == StackFrame::AP
 
 const _: () = assert!(Internals::FRAME_TYPE_API_NAMED_ACCESSOR_EXIT == StackFrame::API_NAMED_ACCESSOR_EXIT as i32);
 
+#[cfg(not(feature = "libv8.so"))]
 pub static RETURN_ADDRESS_LOCATION_RESOLVER: rt::Global<Option<unsafe fn(usize) -> usize>> = rt::Global::new(None);
 
 pub unsafe fn address_of(handler: *const StackHandler) -> usize {
@@ -4796,7 +4888,7 @@ impl StackFrameIteratorBase {
 
     /// An iterator that iterates over a given thread's stack.
     pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate) {
-        (*this).vptr = &raw const STACK_FRAME_ITERATOR_BASE_VTABLE.0.0.slots as *const rt::Table;
+        (*this).vptr = rt::table!(STACK_FRAME_ITERATOR_BASE_VTABLE);
         (*this).isolate = isolate;
         (*this).frame = std::ptr::null_mut::<StackFrame>();
         (*this).handler = std::ptr::null_mut::<StackHandler>();
@@ -4807,12 +4899,12 @@ impl StackFrameIteratorBase {
 
 impl StackFrameIterator {
     pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate) {
-        Self::construct_with_t(this, isolate, Isolate::thread_local_top(isolate));
+        Self::construct_with_t(this, isolate, Isolate::thread_local_top_mut(isolate));
     }
 
     pub unsafe fn construct_with_t(this: *mut Self, isolate: *mut Isolate, t: *mut ThreadLocalTop) {
         StackFrameIteratorBase::construct(this as *mut StackFrameIteratorBase, isolate);
-        (*this).base.vptr = &raw const STACK_FRAME_ITERATOR_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(STACK_FRAME_ITERATOR_VTABLE);
         Self::reset(this, t);
     }
 
@@ -4823,16 +4915,16 @@ impl StackFrameIterator {
         p3: FirstStackOnly,
     ) {
         StackFrameIteratorBase::construct(this as *mut StackFrameIteratorBase, isolate);
-        (*this).base.vptr = &raw const STACK_FRAME_ITERATOR_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(STACK_FRAME_ITERATOR_VTABLE);
         (*this).base.first_stack_only = true;
         Self::reset(this, t);
     }
 
     pub unsafe fn construct_with_stack(this: *mut Self, isolate: *mut Isolate, stack: *mut StackMemory) {
         StackFrameIteratorBase::construct(this as *mut StackFrameIteratorBase, isolate);
-        (*this).base.vptr = &raw const STACK_FRAME_ITERATOR_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(STACK_FRAME_ITERATOR_VTABLE);
         (*this).base.first_stack_only = true;
-        Self::reset_with_stack(this, Isolate::thread_local_top(isolate), stack);
+        Self::reset_with_stack(this, Isolate::thread_local_top_mut(isolate), stack);
     }
 
     pub unsafe fn advance(this: *mut Self) {
@@ -4843,12 +4935,10 @@ impl StackFrameIterator {
         let mut state = StackFrameState::new();
         let mut type_: StackFrameType = 0;
         state.iteration_depth = StackFrame::iteration_depth((*this).base.frame).wrapping_add(1);
-        if ((((**((*this).base.frame as *const *const StackFrameVtable)).type_)((*this).base.frame)
-            == StackFrame::WASM_JSPI
+        if ((StackFrame::type_((*this).base.frame) == StackFrame::WASM_JSPI
             && *memory::<usize>(StackFrame::fp((*this).base.frame) + CommonFrameConstants::CALLER_FP_OFFSET as usize)
                 == NULL_ADDRESS)
-            || ((**((*this).base.frame as *const *const StackFrameVtable)).type_)((*this).base.frame)
-                == StackFrame::WASM_STACK_ENTRY)
+            || StackFrame::type_((*this).base.frame) == StackFrame::WASM_STACK_ENTRY)
             && !(*this).base.first_stack_only
         {
             // Handle stack switches here.
@@ -4875,19 +4965,14 @@ impl StackFrameIterator {
             );
             return;
         }
-        type_ = ((**((*this).base.frame as *const *const StackFrameVtable)).get_caller_state)(
-            (*this).base.frame,
-            &raw mut state,
-        );
+        type_ = StackFrame::dyn_get_caller_state((*this).base.frame, &raw mut state);
         // {StackHandlerIterator} assumes that frame pointers strictly go from lower
         // to higher addresses as we iterate the stack. This breaks with
         // stack-switching, so only unwind the stack handlers for frames that are
         // known to use them.
-        if ((**((*this).base.frame as *const *const StackFrameVtable)).type_)((*this).base.frame) == StackFrame::ENTRY
-            || ((**((*this).base.frame as *const *const StackFrameVtable)).type_)((*this).base.frame)
-                == StackFrame::CONSTRUCT_ENTRY
-            || ((**((*this).base.frame as *const *const StackFrameVtable)).type_)((*this).base.frame)
-                == StackFrame::C_WASM_ENTRY
+        if StackFrame::type_((*this).base.frame) == StackFrame::ENTRY
+            || StackFrame::type_((*this).base.frame) == StackFrame::CONSTRUCT_ENTRY
+            || StackFrame::type_((*this).base.frame) == StackFrame::C_WASM_ENTRY
         {
             let mut it = StackHandlerIterator::new((*this).base.frame, (*this).base.handler);
             while !StackHandlerIterator::done(&raw mut it) {
@@ -4904,7 +4989,7 @@ impl StackFrameIterator {
 
     pub unsafe fn reframe(this: *mut Self) -> *mut StackFrame {
         let mut state = (*(*this).base.frame).state;
-        let type_: StackFrameType = Self::compute_stack_frame_type(this, &raw mut state);
+        let type_ = Self::compute_stack_frame_type(this, &raw mut state);
         StackFrameIteratorBase::set_new_frame_with_state(this as *mut StackFrameIteratorBase, type_, &raw mut state);
         Self::frame(this)
     }
@@ -4927,7 +5012,7 @@ pub unsafe fn get_state_for_fast_c_call_caller_fp(
     (*state).pc_address = pc_address as *mut usize;
     (*state).callee_pc = NULL_ADDRESS;
     (*state).constant_pool_address = std::ptr::null_mut::<usize>();
-    ((**(frame_iter as *const *const StackFrameIteratorBaseVtable)).compute_stack_frame_type)(frame_iter, state)
+    StackFrameIteratorBase::compute_stack_frame_type(frame_iter, state)
 }
 
 impl StackFrameIterator {
@@ -5175,20 +5260,8 @@ impl ConstructFrame {
         let limit = FullObjectSlot::with_ptr_ptr(
             memory::<usize>(StackFrame::fp(this as *const StackFrame).wrapping_add(last_object_offset as usize)).add(1),
         );
-        ((**(v as *const *const RootVisitorVtable)).visit_root_pointers)(
-            v,
-            Root::StackRoots as i32,
-            std::ptr::null::<i8>(),
-            rt::same_bytes(base),
-            rt::same_bytes(argc),
-        );
-        ((**(v as *const *const RootVisitorVtable)).visit_root_pointers)(
-            v,
-            Root::StackRoots as i32,
-            std::ptr::null::<i8>(),
-            rt::same_bytes(argc.base.add_u32(1)),
-            rt::same_bytes(limit),
-        );
+        RootVisitor::visit_root_pointers(v, Root::StackRoots, std::ptr::null::<i8>(), base, argc);
+        RootVisitor::visit_root_pointers(v, Root::StackRoots, std::ptr::null::<i8>(), argc.base.add(1), limit);
         StackFrame::iterate_pc(
             this as *const StackFrame,
             v,
@@ -5244,11 +5317,12 @@ impl DebuggableStackFrameIterator {
         if !StackFrame::is_optimized_js(StackFrameIterator::frame(&raw const (*this).iterator)) {
             return 1;
         }
-        rt::scoped!(VectorSharedFunctionInfoTaggedAllocator, infos = VectorSharedFunctionInfoTaggedAllocator::new());
-        let object =
-            JavaScriptFrame::cast(StackFrameIterator::frame(&raw const (*this).iterator)) as *const JavaScriptFrame;
-        ((**(object as *const *const JavaScriptFrameVtable)).get_functions)(object, &raw mut infos);
-        VectorSharedFunctionInfoTaggedAllocator::size(&raw const infos) as i32
+        rt::scoped!(VectorSharedFunctionInfoTagged, infos = VectorSharedFunctionInfoTagged::new());
+        JavaScriptFrame::dyn_get_functions(
+            JavaScriptFrame::cast(StackFrameIterator::frame(&raw const (*this).iterator)),
+            &raw mut infos,
+        );
+        VectorSharedFunctionInfoTagged::size(&raw const infos) as i32
     }
 
     /// Use this instead of FrameSummary::get_innermost(javascript_frame) to keep
@@ -5258,17 +5332,12 @@ impl DebuggableStackFrameIterator {
         // Like FrameSummary::get_innermost, but additionally observes
         // DebuggableStackFrameIterator filtering semantics.
         rt::local!(summaries, FrameSummaries);
-        let object = Self::frame(this) as *const CommonFrame;
-        ((**(object as *const *const CommonFrameVtable)).summarize)(
-            summaries,
-            object,
-            rt::same_bytes(StrongAlias::<AllowAllocationTag, bool>::from_move(true)),
-        );
+        CommonFrame::dyn_summarize(summaries, Self::frame(this), AllowAllocation::new(true));
         let _summaries = rt::guard(summaries);
         if Self::is_javascript(this) {
             let mut i = FrameSummaries::size(summaries).wrapping_sub(1);
             while i >= 0 {
-                let summary = <SmallVector<FrameSummary, 3>>::index(&raw mut (*summaries).frames, i as usize)
+                let summary = <SmallVector<FrameSummary, 3>>::index_mut(&raw mut (*summaries).frames, i as usize)
                     as *const FrameSummary;
                 if FrameSummary::is_subject_to_debugging(summary) {
                     *ret = *summary;
@@ -5279,7 +5348,7 @@ impl DebuggableStackFrameIterator {
             unreachable!();
         }
         if Self::is_wasm(this) {
-            *ret = *<SmallVector<FrameSummary, 3>>::back(&raw mut (*summaries).frames);
+            *ret = *<SmallVector<FrameSummary, 3>>::back_mut(&raw mut (*summaries).frames);
             return;
         }
         unreachable!()
@@ -5287,7 +5356,7 @@ impl DebuggableStackFrameIterator {
 
     pub unsafe fn is_valid_frame(frame: *mut StackFrame) -> bool {
         if StackFrame::is_javascript(frame) {
-            let function: Tagged<JSFunction> = JavaScriptFrame::function(frame as *const JavaScriptFrame);
+            let function = JavaScriptFrame::function(frame as *const JavaScriptFrame);
             return SharedFunctionInfo::is_subject_to_debugging(JSFunction::shared(function.arrow()).arrow());
         }
         if StackFrame::is_wasm(frame) {
@@ -5317,7 +5386,7 @@ pub unsafe fn is_interpreter_frame_pc(isolate: *mut Isolate, pc: usize, state: *
         // an InterpretedFrame,  so we do these fast checks first
         if StackFrame::is_type_marker(marker as usize) || is_smi_object(maybe_function) {
             return optional::from_v(false);
-        } else if !Heap::in_space_slow(Isolate::heap(isolate), pc, AllocationSpace::CODE_SPACE) {
+        } else if !Heap::in_space_slow(Isolate::heap_mut(isolate), pc, AllocationSpace::CODE_SPACE) {
             return optional::from_v(false);
         }
         let mut istream_address =
@@ -5384,7 +5453,7 @@ impl StackFrameIteratorForProfiler {
         js_entry_sp: usize,
     ) {
         StackFrameIteratorBase::construct(this as *mut StackFrameIteratorBase, isolate);
-        (*this).base.vptr = &raw const STACK_FRAME_ITERATOR_FOR_PROFILER_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(STACK_FRAME_ITERATOR_FOR_PROFILER_VTABLE);
         (*this).low_bound = sp;
         (*this).high_bound = js_entry_sp;
         (*this).top_frame_type = StackFrame::NO_FRAME_TYPE;
@@ -5400,7 +5469,7 @@ impl StackFrameIteratorForProfiler {
         // TODO(jgruber): Clean this up.
         let mut state = StackFrameState::new();
         state.is_profiler_entry_frame = true;
-        let top = Isolate::thread_local_top(isolate);
+        let top = Isolate::thread_local_top_mut(isolate);
         let mut advance_frame = true;
         let fast_c_fp = IsolateData::fast_c_call_caller_fp(Isolate::isolate_data_mut(isolate));
         let type_: StackFrameType;
@@ -5533,12 +5602,12 @@ impl StackFrameIteratorForProfiler {
         // Advance to the previous frame, and perform pointer validity tests there
         // too.
         let mut state = StackFrameState::new();
-        ((**(last_frame as *const *const StackFrameVtable)).compute_caller_state)(last_frame, &raw mut state);
+        StackFrame::compute_caller_state(last_frame, &raw mut state);
         if !Self::is_valid_state(this, &raw const state) {
             (*this).base.frame = std::ptr::null_mut::<StackFrame>();
             return;
         }
-        let type_: StackFrameType = Self::compute_stack_frame_type(this, &raw mut state);
+        let type_ = Self::compute_stack_frame_type(this, &raw mut state);
         StackFrameIteratorBase::set_new_frame_with_state(this as *mut StackFrameIteratorBase, type_, &raw mut state);
         if (*this).base.frame.is_null() {
             return;
@@ -5669,8 +5738,7 @@ impl StackFrameIteratorForProfilerForTesting {
             lr,
             js_entry_sp,
         );
-        (*this).base.base.vptr =
-            &raw const STACK_FRAME_ITERATOR_FOR_PROFILER_FOR_TESTING_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(STACK_FRAME_ITERATOR_FOR_PROFILER_FOR_TESTING_VTABLE);
     }
 
     /// Redeclare methods needed by the test. Otherwise we'd have to
@@ -5691,7 +5759,7 @@ impl StackFrame {
         Self::gc_safe_lookup_code_and_offset(this).first
     }
 
-    pub unsafe fn gc_safe_lookup_code_and_offset(this: *const Self) -> PairGcSafeCode {
+    pub unsafe fn gc_safe_lookup_code_and_offset(this: *const Self) -> pair<Tagged<GcSafeCode>, i32> {
         let pc = Self::maybe_unauthenticated_pc(this);
         let mut result = get_containing_code(Self::isolate(this), pc);
         let p = optional::<Tagged<GcSafeCode>>::value_mut(&raw mut result);
@@ -5700,16 +5768,16 @@ impl StackFrame {
             Self::isolate(this),
             pc,
         );
-        PairGcSafeCode::with_u1(*p, a)
+        pair::with_u1(*p, a)
     }
 
     pub unsafe fn lookup_code(this: *const Self) -> Tagged<Code> {
         trusted_cast::<Tagged<GcSafeCode>, Tagged<Code>, Code, GcSafeCode>(Self::gc_safe_lookup_code(this))
     }
 
-    pub unsafe fn lookup_code_and_offset(this: *const Self) -> PairCodeTagged {
+    pub unsafe fn lookup_code_and_offset(this: *const Self) -> pair<Tagged<Code>, i32> {
         let gc_safe_pair = Self::gc_safe_lookup_code_and_offset(this);
-        PairCodeTagged::with_u1(
+        pair::with_u1(
             trusted_cast::<Tagged<GcSafeCode>, Tagged<Code>, Code, GcSafeCode>(gc_safe_pair.first),
             gc_safe_pair.second,
         )
@@ -5725,20 +5793,21 @@ impl StackFrame {
         let mut visited_holder = holder;
         let old_istream = GcSafeCode::raw_instruction_stream(holder.arrow());
         let mut visited_istream = old_istream;
-        ((**(v as *const *const RootVisitorVtable)).visit_running_code)(
+        RootVisitor::dyn_visit_running_code(
             v,
-            rt::same_bytes(FullObjectSlot::with_object(&raw mut visited_holder.base.base)),
-            rt::same_bytes(FullObjectSlot::with_object(
+            FullObjectSlot::with_object(&raw mut visited_holder.base.base),
+            FullObjectSlot::with_object(
                 &raw mut visited_istream as *mut TaggedImpl<{ HeapObjectReferenceType::STRONG as i32 }, usize>,
-            )),
+            ),
         );
         // Note this covers two important cases:
         // 1. the associated InstructionStream object did not move, and
         // 2. `holder` is an embedded builtin and has no InstructionStream.
-        let _cmp = cmp_eq_impl_object(visited_istream, old_istream);
+        let _cmp = cmp_eq_impl_object_object(visited_istream, old_istream);
         rt::check!(_cmp, v8_fatal, c"visited_istream == old_istream");
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     /// Sets a callback function for return-address rewriting profilers
     /// to resolve the location of a return address to the location of the
     /// profiler's stashed return address.
@@ -5940,11 +6009,8 @@ impl StackFrameIteratorForProfiler {
 impl StackFrame {
     /// Get the type and the state of the calling frame.
     pub unsafe fn get_caller_state(this: *const Self, state: *mut StackFrameState) -> StackFrameType {
-        ((**(this as *const *const StackFrameVtable)).compute_caller_state)(this, state);
-        ((**((*this).iterator as *const *const StackFrameIteratorBaseVtable)).compute_stack_frame_type)(
-            (*this).iterator,
-            state,
-        )
+        Self::compute_caller_state(this, state);
+        StackFrameIteratorBase::compute_stack_frame_type((*this).iterator, state)
     }
 }
 
@@ -6046,11 +6112,11 @@ impl ExitFrame {
 impl ApiNamedAccessorExitFrame {
     /// GC support.
     pub unsafe fn iterate(this: *const Self, v: *mut RootVisitor) {
-        ((**(v as *const *const RootVisitorVtable)).visit_root_pointer)(
+        RootVisitor::dyn_visit_root_pointer(
             v,
-            Root::StackRoots as i32,
+            Root::StackRoots,
             std::ptr::null::<i8>(),
-            rt::same_bytes(ApiAccessorExitFrame::property_key_slot(this as *const ApiAccessorExitFrame)),
+            ApiAccessorExitFrame::property_key_slot(this as *const ApiAccessorExitFrame),
         );
         ExitFrame::iterate(this as *const ExitFrame, v);
     }
@@ -6127,13 +6193,8 @@ impl ExitFrame {
 
 impl BuiltinExitFrame {
     /// Summarize Frame
-    pub unsafe fn summarize(
-        ret: *mut FrameSummaries,
-        this: *const Self,
-        allow_allocation: StrongAlias<AllowAllocationTag, bool>,
-    ) {
-        let PairCodeTagged { first: code, second: code_offset } =
-            StackFrame::lookup_code_and_offset(this as *const StackFrame);
+    pub unsafe fn summarize(ret: *mut FrameSummaries, this: *const Self, allow_allocation: AllowAllocation) {
+        let pair { first: code, second: code_offset } = StackFrame::lookup_code_and_offset(this as *const StackFrame);
         rt::local!(
             summary = JavaScriptFrameSummary::construct(
                 StackFrame::isolate(this as *const StackFrame),
@@ -6174,20 +6235,35 @@ impl BuiltinExitFrame {
     pub unsafe fn is_constructor(this: *const Self) -> bool { !is_undefined_object(Self::new_target_slot_object(this)) }
 }
 
+const _: () = assert!(
+    (FunctionCallbackArguments::ARGC_INDEX * SYSTEM_POINTER_SIZE) as u32
+        == (ApiCallbackExitFrameConstants::FCI_ARGC_OFFSET
+            - ApiCallbackExitFrameConstants::FUNCTION_CALLBACK_INFO_OFFSET) as u32
+);
+
+const _: () = assert!(
+    (FunctionCallbackArguments::TARGET_INDEX * SYSTEM_POINTER_SIZE) as u32
+        == (ApiCallbackExitFrameConstants::TARGET_OFFSET - ApiCallbackExitFrameConstants::FUNCTION_CALLBACK_INFO_OFFSET)
+            as u32
+);
+
+const _: () = assert!(
+    (FunctionCallbackArguments::FIRST_JS_ARGUMENT_INDEX * SYSTEM_POINTER_SIZE) as u32
+        == (ApiCallbackExitFrameConstants::FIRST_JS_ARGUMENT_OFFSET
+            - ApiCallbackExitFrameConstants::FUNCTION_CALLBACK_INFO_OFFSET) as u32
+);
+
 impl ApiCallbackExitFrame {
     /// In case function slot contains FunctionTemplateInfo, instantiate the
     /// function, stores it in the function slot and returns JSFunction handle.
     /// Returns an empty handle if instantiation would be required and either
     /// allow_allocation is false or interrupt-handler side effects are disallowed.
-    pub unsafe fn get_function(
-        this: *const Self,
-        allow_allocation: StrongAlias<AllowAllocationTag, bool>,
-    ) -> DirectHandle<JSFunction> {
+    pub unsafe fn get_function(this: *const Self, allow_allocation: AllowAllocation) -> DirectHandle<JSFunction> {
         let maybe_function = Self::target(this);
         if is_js_function_heap_object(maybe_function) {
             return DirectHandle::from_slot(Self::target_slot(this).base.location());
         }
-        if !*StrongAlias::<AllowAllocationTag, bool>::to_bool(&raw const allow_allocation)
+        if !*AllowAllocation::to_bool(&raw const allow_allocation)
             || !AllowSideEffectsInInterruptHandler::is_allowed(StackFrame::isolate(this as *const StackFrame))
         {
             // Instantiation would allocate and mutate JSObjects, return empty handle.
@@ -6238,7 +6314,7 @@ impl ApiCallbackExitFrame {
         ret: *mut FrameSummaries,
         this: *const Self,
         is_constructor: bool,
-        allow_allocation: StrongAlias<AllowAllocationTag, bool>,
+        allow_allocation: AllowAllocation,
     ) {
         let function = Self::get_function(this, allow_allocation);
         if function.is_null() {
@@ -6247,8 +6323,7 @@ impl ApiCallbackExitFrame {
             FrameSummaries::construct(ret);
             return;
         }
-        let PairCodeTagged { first: code, second: code_offset } =
-            StackFrame::lookup_code_and_offset(this as *const StackFrame);
+        let pair { first: code, second: code_offset } = StackFrame::lookup_code_and_offset(this as *const StackFrame);
         rt::local!(
             summary = JavaScriptFrameSummary::construct(
                 StackFrame::isolate(this as *const StackFrame),
@@ -6271,23 +6346,26 @@ impl ApiConstructExitFrame {
     pub unsafe fn iterate(this: *const Self, v: *mut RootVisitor) {
         // New.target slot is located in the frame, so it has to be visited
         // explicitly.
-        ((**(v as *const *const RootVisitorVtable)).visit_root_pointer)(
-            v,
-            Root::StackRoots as i32,
-            std::ptr::null::<i8>(),
-            rt::same_bytes(Self::new_target_slot(this)),
-        );
+        RootVisitor::dyn_visit_root_pointer(v, Root::StackRoots, std::ptr::null::<i8>(), Self::new_target_slot(this));
         ExitFrame::iterate(this as *const ExitFrame, v);
     }
 }
 
+const _: () = assert!(
+    (PropertyCallbackArguments::PROPERTY_KEY_INDEX * SYSTEM_POINTER_SIZE) as u32
+        == (ApiAccessorExitFrameConstants::PROPERTY_KEY_OFFSET
+            - ApiAccessorExitFrameConstants::PROPERTY_CALLBACK_INFO_OFFSET) as u32
+);
+
+const _: () = assert!(
+    (PropertyCallbackArguments::RETURN_VALUE_INDEX * SYSTEM_POINTER_SIZE) as u32
+        == (ApiAccessorExitFrameConstants::RETURN_VALUE_OFFSET
+            - ApiAccessorExitFrameConstants::PROPERTY_CALLBACK_INFO_OFFSET) as u32
+);
+
 impl ApiAccessorExitFrame {
     /// Summarize Frame
-    pub unsafe fn summarize(
-        ret: *mut FrameSummaries,
-        this: *const Self,
-        allow_allocation: StrongAlias<AllowAllocationTag, bool>,
-    ) {
+    pub unsafe fn summarize(ret: *mut FrameSummaries, this: *const Self, allow_allocation: AllowAllocation) {
         // Theses kinds of frames are not supposed to appear in exception stack
         // traces.
         *ret = rt::zeroed!(FrameSummaries);
@@ -6299,17 +6377,9 @@ pub unsafe fn print_index(accumulator: *mut StringStream, mode: StackFramePrintM
     StringStream::add_with_args::<i32>(
         accumulator,
         if matches!(mode, StackFramePrintMode::OVERVIEW) {
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"%5d: ".as_ptr(),
-                __size: 5,
-                _of: std::marker::PhantomData,
-            }
+            string_view::of(c"%5d: ")
         } else {
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"[%d]: ".as_ptr(),
-                __size: 6,
-                _of: std::marker::PhantomData,
-            }
+            string_view::of(c"[%d]: ")
         },
         index,
     );
@@ -6363,22 +6433,13 @@ impl StackFrame {
         accumulator: *mut StringStream,
         mode: StackFramePrintMode,
         index: i32,
-        allow_allocation: StrongAlias<AllowAllocationTag, bool>,
+        allow_allocation: AllowAllocation,
     ) {
         print_index(accumulator, mode, index);
-        StringStream::add(
-            accumulator,
-            basic_string_view::<i8, CharTraitsI8>::from_s(string_for_stack_frame_type(((**(this
-                as *const *const StackFrameVtable))
-                .type_)(this))),
-        );
+        StringStream::add(accumulator, string_view::from_s(string_for_stack_frame_type(Self::type_(this))));
         StringStream::add_with_args::<*mut rt::c_void>(
             accumulator,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c" [pc: %p]\n".as_ptr(),
-                __size: 10,
-                _of: std::marker::PhantomData,
-            },
+            string_view::of(c" [pc: %p]\n"),
             Self::maybe_unauthenticated_pc(this) as *mut rt::c_void,
         );
     }
@@ -6390,7 +6451,7 @@ impl BuiltinExitFrame {
         accumulator: *mut StringStream,
         mode: StackFramePrintMode,
         index: i32,
-        allow_allocation: StrongAlias<AllowAllocationTag, bool>,
+        allow_allocation: AllowAllocation,
     ) {
         let receiver = Self::receiver(this);
         let function = Self::function(this);
@@ -6401,45 +6462,23 @@ impl BuiltinExitFrame {
             function,
         );
         print_index(accumulator, mode, index);
-        StringStream::add(
-            accumulator,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"BuiltinExitFrame ".as_ptr(),
-                __size: 17,
-                _of: std::marker::PhantomData,
-            },
-        );
+        StringStream::add(accumulator, string_view::of(c"BuiltinExitFrame "));
         if SharedFunctionInfo::has_builtin_id(sfi.arrow()) {
             // API functions have builtin code but not builtin SFIs, so don't print the
             // builtins for those.
             StringStream::add_with_args::<*const i8>(
                 accumulator,
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"[builtin: %s] ".as_ptr(),
-                    __size: 14,
-                    _of: std::marker::PhantomData,
-                },
+                string_view::of(c"[builtin: %s] "),
                 Builtins::name(SharedFunctionInfo::builtin_id(sfi.arrow())),
             );
         }
         if Self::is_constructor(this) {
-            StringStream::add(
-                accumulator,
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"new ".as_ptr(),
-                    __size: 4,
-                    _of: std::marker::PhantomData,
-                },
-            );
+            StringStream::add(accumulator, string_view::of(c"new "));
         }
         StringStream::print_function(accumulator, StackFrame::isolate(this as *const StackFrame), function, receiver);
         StringStream::add_with_args_string_view_tagged::<TaggedObject, Object>(
             accumulator,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"(this=%o".as_ptr(),
-                __size: 8,
-                _of: std::marker::PhantomData,
-            },
+            string_view::of(c"(this=%o"),
             receiver,
         );
         // Print the parameters.
@@ -6447,18 +6486,11 @@ impl BuiltinExitFrame {
         for i in 0..parameters_count {
             StringStream::add_with_args_string_view_tagged::<TaggedObject, Object>(
                 accumulator,
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c",%o".as_ptr(),
-                    __size: 3,
-                    _of: std::marker::PhantomData,
-                },
+                string_view::of(c",%o"),
                 Self::get_parameter(this, i as i32),
             );
         }
-        StringStream::add(
-            accumulator,
-            basic_string_view::<i8, CharTraitsI8> { __data: c")\n".as_ptr(), __size: 2, _of: std::marker::PhantomData },
-        );
+        StringStream::add(accumulator, string_view::of(c")\n"));
     }
 }
 
@@ -6469,7 +6501,7 @@ impl ApiCallbackExitFrame {
         mode: StackFramePrintMode,
         index: i32,
         is_constructor: bool,
-        allow_allocation: StrongAlias<AllowAllocationTag, bool>,
+        allow_allocation: AllowAllocation,
     ) {
         let function = Self::get_function(this, allow_allocation);
         if !function.is_null() {
@@ -6480,58 +6512,26 @@ impl ApiCallbackExitFrame {
             );
         }
         print_index(accumulator, mode, index);
-        StringStream::add(
-            accumulator,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"ApiCallbackExitFrame ".as_ptr(),
-                __size: 21,
-                _of: std::marker::PhantomData,
-            },
-        );
+        StringStream::add(accumulator, string_view::of(c"ApiCallbackExitFrame "));
         if is_constructor {
-            StringStream::add(
-                accumulator,
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"new ".as_ptr(),
-                    __size: 4,
-                    _of: std::marker::PhantomData,
-                },
-            );
+            StringStream::add(accumulator, string_view::of(c"new "));
         }
         let receiver = Self::receiver(this);
         if function.is_null() {
             let ft_info = Self::get_function_template_info(this);
             StringStream::add_with_args::<*mut rt::c_void>(
                 accumulator,
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"<uninstantiated FunctionTemplateInfo: %p".as_ptr(),
-                    __size: 40,
-                    _of: std::marker::PhantomData,
-                },
+                string_view::of(c"<uninstantiated FunctionTemplateInfo: %p"),
                 HeapObject::ptr(ft_info.arrow().arrow().arrow() as *const HeapObject) as *mut rt::c_void,
             );
             let class_name = TaggedObject::from_tagged_impl(
                 FunctionTemplateInfo::class_name(ft_info.arrow().arrow().arrow()).base.base,
             );
             if is_string(class_name) {
-                StringStream::add(
-                    accumulator,
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c" class_name=".as_ptr(),
-                        __size: 12,
-                        _of: std::marker::PhantomData,
-                    },
-                );
+                StringStream::add(accumulator, string_view::of(c" class_name="));
                 StringStream::print_name(accumulator, class_name);
             }
-            StringStream::add(
-                accumulator,
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c">".as_ptr(),
-                    __size: 1,
-                    _of: std::marker::PhantomData,
-                },
-            );
+            StringStream::add(accumulator, string_view::of(c">"));
         } else {
             StringStream::print_function(
                 accumulator,
@@ -6542,11 +6542,7 @@ impl ApiCallbackExitFrame {
         }
         StringStream::add_with_args_string_view_tagged::<TaggedObject, Object>(
             accumulator,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"(this=%o".as_ptr(),
-                __size: 8,
-                _of: std::marker::PhantomData,
-            },
+            string_view::of(c"(this=%o"),
             receiver,
         );
         // Print the parameters.
@@ -6554,22 +6550,11 @@ impl ApiCallbackExitFrame {
         for i in 0..parameters_count {
             StringStream::add_with_args_string_view_tagged::<TaggedObject, Object>(
                 accumulator,
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c",%o".as_ptr(),
-                    __size: 3,
-                    _of: std::marker::PhantomData,
-                },
+                string_view::of(c",%o"),
                 Self::get_parameter(this, i as i32),
             );
         }
-        StringStream::add(
-            accumulator,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c")\n\n".as_ptr(),
-                __size: 3,
-                _of: std::marker::PhantomData,
-            },
-        );
+        StringStream::add(accumulator, string_view::of(c")\n\n"));
     }
 
     pub unsafe fn print(
@@ -6577,7 +6562,7 @@ impl ApiCallbackExitFrame {
         accumulator: *mut StringStream,
         mode: StackFramePrintMode,
         index: i32,
-        allow_allocation: StrongAlias<AllowAllocationTag, bool>,
+        allow_allocation: AllowAllocation,
     ) {
         Self::print_api_frame(this, accumulator, mode, index, false, allow_allocation);
     }
@@ -6589,7 +6574,7 @@ impl ApiConstructExitFrame {
         accumulator: *mut StringStream,
         mode: StackFramePrintMode,
         index: i32,
-        allow_allocation: StrongAlias<AllowAllocationTag, bool>,
+        allow_allocation: AllowAllocation,
     ) {
         ApiCallbackExitFrame::print_api_frame(
             this as *const ApiCallbackExitFrame,
@@ -6608,29 +6593,13 @@ impl ApiNamedAccessorExitFrame {
         accumulator: *mut StringStream,
         mode: StackFramePrintMode,
         index: i32,
-        allow_allocation: StrongAlias<AllowAllocationTag, bool>,
+        allow_allocation: AllowAllocation,
     ) {
         print_index(accumulator, mode, index);
-        StringStream::add(
-            accumulator,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"api accessor exit frame: ".as_ptr(),
-                __size: 25,
-                _of: std::marker::PhantomData,
-            },
-        );
+        StringStream::add(accumulator, string_view::of(c"api accessor exit frame: "));
         let name = Self::property_name(this);
         let holder = ApiAccessorExitFrame::holder(this as *const ApiAccessorExitFrame);
-        StringStream::add_with_args_name(
-            accumulator,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"(holder=%o, name=%o)\n".as_ptr(),
-                __size: 21,
-                _of: std::marker::PhantomData,
-            },
-            holder,
-            name,
-        );
+        StringStream::add_with_args_name(accumulator, string_view::of(c"(holder=%o, name=%o)\n"), holder, name);
     }
 }
 
@@ -6640,7 +6609,7 @@ impl ApiIndexedAccessorExitFrame {
         accumulator: *mut StringStream,
         mode: StackFramePrintMode,
         index: i32,
-        allow_allocation: StrongAlias<AllowAllocationTag, bool>,
+        allow_allocation: AllowAllocation,
     ) {
         // These frames are not created yet.
         unreachable!()
@@ -6680,13 +6649,12 @@ impl CommonFrame {
     }
 
     pub unsafe fn position(this: *const Self) -> i32 {
-        let PairCodeTagged { first: code, second: code_offset } =
-            StackFrame::lookup_code_and_offset(this as *const StackFrame);
+        let pair { first: code, second: code_offset } = StackFrame::lookup_code_and_offset(this as *const StackFrame);
         Code::source_position(code.arrow(), code_offset)
     }
 
     pub unsafe fn compute_expressions_count(this: *const Self) -> i32 {
-        let base: usize = ((**(this as *const *const CommonFrameVtable)).get_expression_address)(this, 0);
+        let base = Self::dyn_get_expression_address(this, 0);
         let limit = StackFrame::sp(this as *const StackFrame).wrapping_sub(SYSTEM_POINTER_SIZE as usize);
         // Include register-allocated locals in number of expressions.
         (base.wrapping_sub(limit) / SYSTEM_POINTER_SIZE as usize) as i32
@@ -6715,11 +6683,7 @@ impl CommonFrame {
     /// Build a list with summaries for this frame including all inlined frames.
     /// The functions are ordered bottom-to-top (i.e. summaries.last() is the
     /// top-most activation; caller comes before callee).
-    pub unsafe fn summarize(
-        ret: *mut FrameSummaries,
-        this: *const Self,
-        allow_allocation: StrongAlias<AllowAllocationTag, bool>,
-    ) {
+    pub unsafe fn summarize(ret: *mut FrameSummaries, this: *const Self, allow_allocation: AllowAllocation) {
         // This should only be called on frames which override this method.
         unreachable!()
     }
@@ -6749,25 +6713,15 @@ pub unsafe fn visit_spill_slot(isolate: *mut Isolate, v: *mut RootVisitor, spill
     let compressed_value = value as u32;
     let is_compressed = value <= 0xFFFF_FFFF;
     if !has_smi_tag!(compressed_value) && is_compressed {
-        let decompressed = V8HeapCompressionSchemeImpl::<MainCage>::decompress_tagged(compressed_value);
+        let decompressed = V8HeapCompressionScheme::decompress_tagged(compressed_value);
         let local_slot = FullObjectSlot::with_ptr_ptr(&raw const decompressed);
-        ((**(v as *const *const RootVisitorVtable)).visit_root_pointer)(
-            v,
-            Root::StackRoots as i32,
-            std::ptr::null::<i8>(),
-            rt::same_bytes(local_slot),
-        );
+        RootVisitor::dyn_visit_root_pointer(v, Root::StackRoots, std::ptr::null::<i8>(), local_slot);
         // Restore compression. Generated code should be able to trust that
         // compressed spill slots remain compressed.
-        *spill_slot.base.location() = V8HeapCompressionSchemeImpl::<MainCage>::compress_object(decompressed) as usize;
+        *spill_slot.base.location() = V8HeapCompressionScheme::compress_object(decompressed) as usize;
         return;
     }
-    ((**(v as *const *const RootVisitorVtable)).visit_root_pointer)(
-        v,
-        Root::StackRoots as i32,
-        std::ptr::null::<i8>(),
-        rt::same_bytes(spill_slot),
-    );
+    RootVisitor::dyn_visit_root_pointer(v, Root::StackRoots, std::ptr::null::<i8>(), spill_slot);
 }
 
 pub unsafe fn visit_spill_slots(
@@ -6781,10 +6735,13 @@ pub unsafe fn visit_spill_slots(
         while bits != 0 {
             let bit = count_trailing_zeros_u8(bits) as i32;
             bits &= !1i32.wrapping_shl(bit as u32) as u8;
-            let spill_slot = slot_offset.base.add_u32(bit as u32);
+            let spill_slot = slot_offset.base.add(bit as u32);
             visit_spill_slot(isolate, v, spill_slot);
         }
-        SlotBaseFullObjectSlot::add_assign::<{ SLOT_DATA_SIZE_USIZE }>(&raw mut slot_offset.base, BITS_PER_BYTE as u32);
+        SlotBase::<FullObjectSlot, usize, 8>::add_assign::<{ SLOT_DATA_SIZE_USIZE }>(
+            &raw mut slot_offset.base,
+            BITS_PER_BYTE as u32,
+        );
     }
 }
 
@@ -6799,14 +6756,9 @@ pub unsafe fn visit_wasm_parameter_slot(v: *mut RootVisitor, param_slot: FullObj
         *param_slot.base.location() = compressed_value as usize;
         return;
     }
-    let decompressed = V8HeapCompressionSchemeImpl::<MainCage>::decompress_tagged(compressed_value);
+    let decompressed = V8HeapCompressionScheme::decompress_tagged(compressed_value);
     let local_slot = FullObjectSlot::with_ptr_ptr(&raw const decompressed);
-    ((**(v as *const *const RootVisitorVtable)).visit_root_pointer)(
-        v,
-        Root::StackRoots as i32,
-        std::ptr::null::<i8>(),
-        rt::same_bytes(local_slot),
-    );
+    RootVisitor::dyn_visit_root_pointer(v, Root::StackRoots, std::ptr::null::<i8>(), local_slot);
     *param_slot.base.location() = decompressed;
 }
 
@@ -6814,7 +6766,7 @@ pub unsafe fn visit_wasm_parameter_slots(v: *mut RootVisitor, start: FullObjectS
     let mut slot = start;
     while slot.base.lt(end.base) {
         visit_wasm_parameter_slot(v, slot);
-        SlotBaseFullObjectSlot::inc_2(&raw mut slot.base);
+        SlotBase::<FullObjectSlot, usize, 8>::inc(&raw mut slot.base);
     }
 }
 
@@ -6964,12 +6916,12 @@ impl WasmFrame {
             if has_tagged_outgoing_params {
                 let parameters_base =
                     FullObjectSlot::with_ptr_ptr(memory::<usize>(StackFrame::sp(this as *const StackFrame)));
-                ((**(v as *const *const RootVisitorVtable)).visit_root_pointers)(
+                RootVisitor::visit_root_pointers(
                     v,
-                    Root::StackRoots as i32,
+                    Root::StackRoots,
                     std::ptr::null::<i8>(),
-                    rt::same_bytes(parameters_base),
-                    rt::same_bytes(parameters_limit),
+                    parameters_base,
+                    parameters_limit,
                 );
             } else if matches!(WasmCode::kind(wasm_code), WasmCodeKind::WasmFunction)
                 && StackFrame::callee_pc(this as *const StackFrame) != NULL_ADDRESS
@@ -6988,19 +6940,19 @@ impl WasmFrame {
                         descriptor.flags(),
                         CallInterfaceDescriptorDataFlag::NoStackScan,
                     )
-                    .not_3()
+                    .not()
                     {
                         let stack_params = descriptor.get_stack_parameter_count();
                         if stack_params > 0 {
                             let parameters_base = FullObjectSlot::with_ptr_ptr(memory::<usize>(StackFrame::sp(
                                 this as *const StackFrame,
                             )));
-                            ((**(v as *const *const RootVisitorVtable)).visit_root_pointers)(
+                            RootVisitor::visit_root_pointers(
                                 v,
-                                Root::StackRoots as i32,
+                                Root::StackRoots,
                                 std::ptr::null::<i8>(),
-                                rt::same_bytes(parameters_base),
-                                rt::same_bytes(parameters_base.base.add_u32(stack_params as u32)),
+                                parameters_base,
+                                parameters_base.base.add(stack_params as u32),
                             );
                         }
                     }
@@ -7023,21 +6975,21 @@ impl WasmFrame {
         if WasmCode::num_tagged_parameter_slots(wasm_code) > 0 {
             let mut tagged_parameter_base =
                 FullObjectSlot::with_ptr_ptr(memory::<usize>(StackFrame::caller_sp(this as *const StackFrame)));
-            SlotBaseFullObjectSlot::add_assign::<{ SLOT_DATA_SIZE_USIZE }>(
+            SlotBase::<FullObjectSlot, usize, 8>::add_assign::<{ SLOT_DATA_SIZE_USIZE }>(
                 &raw mut tagged_parameter_base.base,
                 WasmCode::first_tagged_parameter_slot(wasm_code) as u32,
             );
             let tagged_parameter_limit =
-                tagged_parameter_base.base.add_u32(WasmCode::num_tagged_parameter_slots(wasm_code) as u32);
+                tagged_parameter_base.base.add(WasmCode::num_tagged_parameter_slots(wasm_code) as u32);
             visit_wasm_parameter_slots(v, tagged_parameter_base, tagged_parameter_limit);
         }
         // Visit the instance object.
-        ((**(v as *const *const RootVisitorVtable)).visit_root_pointers)(
+        RootVisitor::visit_root_pointers(
             v,
-            Root::StackRoots as i32,
+            Root::StackRoots,
             std::ptr::null::<i8>(),
-            rt::same_bytes(frame_header_base),
-            rt::same_bytes(frame_header_limit),
+            frame_header_base,
+            frame_header_limit,
         );
     }
 }
@@ -7115,7 +7067,7 @@ impl TypedFrame {
                     StackFrame::fp(this as *const StackFrame)
                         .wrapping_add(param_start_offset * SYSTEM_POINTER_SIZE as usize),
                 );
-                let tagged_slot = param_start.base.add_u32(slot_offset as u32);
+                let tagged_slot = param_start.base.add(slot_offset as u32);
                 visit_wasm_parameter_slot(v, tagged_slot);
             } else {
                 // Caller frame slots have negative indices and start at -1. Flip it
@@ -7142,7 +7094,7 @@ impl TypedFrame {
                     StackFrame::fp(this as *const StackFrame)
                         .wrapping_add(param_start_offset.wrapping_mul(SYSTEM_POINTER_SIZE as usize)),
                 );
-                let tagged_slot = param_start.base.add_u32(slot_offset as u32);
+                let tagged_slot = param_start.base.add(slot_offset as u32);
                 visit_wasm_parameter_slot(v, tagged_slot);
             }
         }
@@ -7252,12 +7204,12 @@ impl TypedFrame {
             );
             let parameters_base =
                 FullObjectSlot::with_ptr_ptr(memory::<usize>(StackFrame::sp(this as *const StackFrame)));
-            ((**(v as *const *const RootVisitorVtable)).visit_root_pointers)(
+            RootVisitor::visit_root_pointers(
                 v,
-                Root::StackRoots as i32,
+                Root::StackRoots,
                 std::ptr::null::<i8>(),
-                rt::same_bytes(parameters_base),
-                rt::same_bytes(parameters_limit),
+                parameters_base,
+                parameters_limit,
             );
         }
         // Visit pointer spill slots and locals.
@@ -7268,12 +7220,12 @@ impl TypedFrame {
             SafepointEntry::tagged_slots(safepoint_entry),
         );
         // Visit fixed header region.
-        ((**(v as *const *const RootVisitorVtable)).visit_root_pointers)(
+        RootVisitor::visit_root_pointers(
             v,
-            Root::StackRoots as i32,
+            Root::StackRoots,
             std::ptr::null::<i8>(),
-            rt::same_bytes(frame_header_base),
-            rt::same_bytes(frame_header_limit),
+            frame_header_base,
+            frame_header_limit,
         );
         // Visit the return address in the callee and incoming arguments.
         StackFrame::iterate_pc(
@@ -7349,30 +7301,30 @@ impl MaglevFrame {
             GcSafeCode::stack_slots(code.arrow()).wrapping_sub(StandardFrameConstants::FIXED_SLOT_COUNT as u32);
         // Visit the outgoing parameters if they are tagged.
         let parameters_base = FullObjectSlot::with_ptr_ptr(memory::<usize>(StackFrame::sp(this as *const StackFrame)));
-        let parameters_limit = SlotBaseFullObjectSlot::sub_u32_mut::<{ SLOT_DATA_SIZE_USIZE }>(
-            &mut SlotBaseFullObjectSlot::sub_u32_mut::<{ SLOT_DATA_SIZE_USIZE }>(
+        let parameters_limit = SlotBase::<FullObjectSlot, usize, 8>::sub_u32_mut::<{ SLOT_DATA_SIZE_USIZE }>(
+            &mut SlotBase::<FullObjectSlot, usize, 8>::sub_u32_mut::<{ SLOT_DATA_SIZE_USIZE }>(
                 &raw mut frame_header_base.base,
                 spill_slot_count,
-            ) as *mut FullObjectSlot as *mut SlotBaseFullObjectSlot,
+            ) as *mut FullObjectSlot as *mut SlotBase<FullObjectSlot, usize, 8>,
             MaglevSafepointEntry::num_extra_spill_slots(&raw const maglev_safepoint_entry) as u32,
         );
-        ((**(v as *const *const RootVisitorVtable)).visit_root_pointers)(
+        RootVisitor::visit_root_pointers(
             v,
-            Root::StackRoots as i32,
+            Root::StackRoots,
             std::ptr::null::<i8>(),
-            rt::same_bytes(parameters_base),
-            rt::same_bytes(parameters_limit),
+            parameters_base,
+            parameters_limit,
         );
         // Maglev can also spill registers, tagged and untagged, just before making
         // a call. These are distinct from normal spill slots and live between the
         // normal spill slots and the pushed parameters. Some of these are tagged,
         // as indicated by the tagged register indexes, and should be visited too.
         if MaglevSafepointEntry::num_extra_spill_slots(&raw const maglev_safepoint_entry) > 0 {
-            let mut pushed_register_base = SlotBaseFullObjectSlot::sub_u32_mut::<{ SLOT_DATA_SIZE_USIZE }>(
-                &mut SlotBaseFullObjectSlot::sub_u32_mut::<{ SLOT_DATA_SIZE_USIZE }>(
+            let mut pushed_register_base = SlotBase::<FullObjectSlot, usize, 8>::sub_u32_mut::<{ SLOT_DATA_SIZE_USIZE }>(
+                &mut SlotBase::<FullObjectSlot, usize, 8>::sub_u32_mut::<{ SLOT_DATA_SIZE_USIZE }>(
                     &raw mut frame_header_base.base,
                     spill_slot_count,
-                ) as *mut FullObjectSlot as *mut SlotBaseFullObjectSlot,
+                ) as *mut FullObjectSlot as *mut SlotBase<FullObjectSlot, usize, 8>,
                 1,
             );
             let mut tagged_register_indexes =
@@ -7380,7 +7332,7 @@ impl MaglevFrame {
             while tagged_register_indexes != 0 {
                 let index = count_trailing_zeros_u32(tagged_register_indexes) as i32;
                 tagged_register_indexes &= !1i32.wrapping_shl(index as u32) as u32;
-                let spill_slot = SlotBaseFullObjectSlot::sub_u32_mut::<{ SLOT_DATA_SIZE_USIZE }>(
+                let spill_slot = SlotBase::<FullObjectSlot, usize, 8>::sub_u32_mut::<{ SLOT_DATA_SIZE_USIZE }>(
                     &raw mut pushed_register_base.base,
                     index as u32,
                 );
@@ -7389,21 +7341,23 @@ impl MaglevFrame {
         }
         // Visit tagged spill slots.
         for i in 0..tagged_slot_count {
-            let spill_slot = SlotBaseFullObjectSlot::sub_u32_mut::<{ SLOT_DATA_SIZE_USIZE }>(
-                &mut SlotBaseFullObjectSlot::sub_u32_mut::<{ SLOT_DATA_SIZE_USIZE }>(&raw mut frame_header_base.base, 1)
-                    as *mut FullObjectSlot as *mut SlotBaseFullObjectSlot,
+            let spill_slot = SlotBase::<FullObjectSlot, usize, 8>::sub_u32_mut::<{ SLOT_DATA_SIZE_USIZE }>(
+                &mut SlotBase::<FullObjectSlot, usize, 8>::sub_u32_mut::<{ SLOT_DATA_SIZE_USIZE }>(
+                    &raw mut frame_header_base.base,
+                    1,
+                ) as *mut FullObjectSlot as *mut SlotBase<FullObjectSlot, usize, 8>,
                 i,
             );
             visit_spill_slot(StackFrame::isolate(this as *const StackFrame), v, spill_slot);
         }
         // Visit fixed header region (the context and JSFunction), skipping the
         // argument count since it is stored untagged.
-        ((**(v as *const *const RootVisitorVtable)).visit_root_pointers)(
+        RootVisitor::visit_root_pointers(
             v,
-            Root::StackRoots as i32,
+            Root::StackRoots,
             std::ptr::null::<i8>(),
-            rt::same_bytes(frame_header_base.base.add_u32(1)),
-            rt::same_bytes(frame_header_limit),
+            frame_header_base.base.add(1),
+            frame_header_limit,
         );
         // Visit the return address in the callee and incoming arguments.
         StackFrame::iterate_pc(
@@ -7416,15 +7370,11 @@ impl MaglevFrame {
 
     pub unsafe fn get_innermost_function(this: *const Self) -> DirectHandle<JSFunction> {
         rt::temp!(t, FrameSummaries);
-        OptimizedJSFrame::summarize(
-            t.p(),
-            this as *const OptimizedJSFrame,
-            StrongAlias::<AllowAllocationTag, bool>::from_move(true),
-        );
+        OptimizedJSFrame::summarize(t.p(), this as *const OptimizedJSFrame, AllowAllocation::new(true));
         DirectHandle::from_handle(JavaScriptFrameSummary::function(FrameSummary::as_java_script(<SmallVector<
             FrameSummary,
             3,
-        >>::back(
+        >>::back_mut(
             &raw mut (*t.live()).frames,
         ))))
     }
@@ -7496,7 +7446,7 @@ impl CommonFrame {
 impl TurbofanStubWithContextFrame {
     pub unsafe fn unchecked_code(this: *const Self) -> TaggedHeapObject {
         let mut code_lookup = Heap::gc_safe_try_find_code_for_inner_pointer(
-            Isolate::heap(StackFrame::isolate(this as *const StackFrame)),
+            Isolate::heap_mut(StackFrame::isolate(this as *const StackFrame)),
             StackFrame::pc(this as *const StackFrame),
         );
         if !code_lookup.base.base.base.base.base.has_value() {
@@ -7552,7 +7502,7 @@ impl CommonFrame {
         let frame_header_limit = FullObjectSlot::with_ptr_ptr(memory::<usize>(
             StackFrame::fp(this as *const StackFrame) - CommonFrameConstants::CP_SLOT_SIZE as usize,
         ));
-        let parameters_limit = SlotBaseFullObjectSlot::sub_u32_mut::<{ SLOT_DATA_SIZE_USIZE }>(
+        let parameters_limit = SlotBase::<FullObjectSlot, usize, 8>::sub_u32_mut::<{ SLOT_DATA_SIZE_USIZE }>(
             &raw mut frame_header_base.base,
             spill_slot_count as u32,
         );
@@ -7562,12 +7512,12 @@ impl CommonFrame {
                 FullObjectSlot::with_ptr_ptr(memory::<usize>(StackFrame::sp(this as *const StackFrame)));
             // Visit the outgoing parameters if they are tagged.
             if Self::has_tagged_outgoing_params(this, code) {
-                ((**(v as *const *const RootVisitorVtable)).visit_root_pointers)(
+                RootVisitor::visit_root_pointers(
                     v,
-                    Root::StackRoots as i32,
+                    Root::StackRoots,
                     std::ptr::null::<i8>(),
-                    rt::same_bytes(parameters_base),
-                    rt::same_bytes(parameters_limit),
+                    parameters_base,
+                    parameters_limit,
                 );
             }
         } else {
@@ -7583,12 +7533,12 @@ impl CommonFrame {
         );
         // Visit fixed header region (the context and JSFunction), skipping the
         // argument count since it is stored untagged.
-        ((**(v as *const *const RootVisitorVtable)).visit_root_pointers)(
+        RootVisitor::visit_root_pointers(
             v,
-            Root::StackRoots as i32,
+            Root::StackRoots,
             std::ptr::null::<i8>(),
-            rt::same_bytes(frame_header_base.base.add_u32(1)),
-            rt::same_bytes(frame_header_limit),
+            frame_header_base.base.add(1),
+            frame_header_limit,
         );
         // Visit the return address in the callee and incoming arguments.
         StackFrame::iterate_pc(
@@ -7615,7 +7565,7 @@ impl TurbofanJSFrame {
 impl StubFrame {
     pub unsafe fn unchecked_code(this: *const Self) -> TaggedHeapObject {
         let mut code_lookup = Heap::gc_safe_try_find_code_for_inner_pointer(
-            Isolate::heap(StackFrame::isolate(this as *const StackFrame)),
+            Isolate::heap_mut(StackFrame::isolate(this as *const StackFrame)),
             StackFrame::pc(this as *const StackFrame),
         );
         if !code_lookup.base.base.base.base.base.has_value() {
@@ -7627,17 +7577,12 @@ impl StubFrame {
     /// Lookup exception handler for current {pc}, returns -1 if none found. Only
     /// TurboFan stub frames are supported.
     pub unsafe fn lookup_exception_handler_in_table(this: *mut Self) -> i32 {
-        let PairCodeTagged { first: code, second: pc_offset } =
-            StackFrame::lookup_code_and_offset(this as *const StackFrame);
+        let pair { first: code, second: pc_offset } = StackFrame::lookup_code_and_offset(this as *const StackFrame);
         rt::local!(table = HandlerTable::construct(code));
         HandlerTable::lookup_return(table, pc_offset)
     }
 
-    pub unsafe fn summarize(
-        ret: *mut FrameSummaries,
-        this: *const Self,
-        allow_allocation: StrongAlias<AllowAllocationTag, bool>,
-    ) {
+    pub unsafe fn summarize(ret: *mut FrameSummaries, this: *const Self, allow_allocation: AllowAllocation) {
         FrameSummaries::construct(ret);
         let _summaries = rt::guard(ret);
         let code = StackFrame::lookup_code(this as *const StackFrame);
@@ -7677,7 +7622,7 @@ impl JavaScriptFrame {
     /// Debugger access.
     pub unsafe fn set_parameter_value(this: *const Self, index: i32, value: TaggedObject) {
         check_le_2!(-1, index, c"-1 <= index");
-        check!(index == -1 || (index as u32) < Self::get_actual_argument_count(this).max(((**(this as *const *const CommonFrameWithJSLinkageVtable)).compute_parameters_count)(this as *const CommonFrameWithJSLinkage)), c"index == -1 || static_cast<uint32_t>(index) < std::max(GetActualArgumentCount(), ComputeParametersCount())");
+        check!(index == -1 || (index as u32) < Self::get_actual_argument_count(this).max(CommonFrameWithJSLinkage::dyn_compute_parameters_count(this as *const CommonFrameWithJSLinkage)), c"index == -1 || static_cast<uint32_t>(index) < std::max(GetActualArgumentCount(), ComputeParametersCount())");
         *memory::<usize>(CommonFrameWithJSLinkage::get_parameter_slot(
             this as *const CommonFrameWithJSLinkage,
             index,
@@ -7693,7 +7638,7 @@ impl JavaScriptFrame {
 impl CommonFrameWithJSLinkage {
     pub unsafe fn unchecked_code(this: *const Self) -> TaggedHeapObject {
         JSFunction::code(
-            ((**(this as *const *const CommonFrameWithJSLinkageVtable)).function)(this).arrow(),
+            Self::function(this).arrow(),
             IsolateForSandbox::new::<Isolate>(StackFrame::isolate(this as *const StackFrame)),
         )
         .base
@@ -7722,25 +7667,19 @@ impl JavaScriptFrame {
     }
 
     /// Return a list with {SharedFunctionInfo} objects of this frame.
-    pub unsafe fn get_functions(this: *const Self, functions: *mut VectorSharedFunctionInfoTaggedAllocator) {
-        VectorSharedFunctionInfoTaggedAllocator::push_back_move_move(
-            functions,
-            JSFunction::shared(Self::function(this).arrow()),
-        );
+    pub unsafe fn get_functions(this: *const Self, functions: *mut VectorSharedFunctionInfoTagged) {
+        VectorSharedFunctionInfoTagged::push_back_move(functions, JSFunction::shared(Self::function(this).arrow()));
     }
 
-    pub unsafe fn get_functions_handle(this: *const Self, functions: *mut VectorSharedFunctionInfoHandleAllocator) {
-        rt::scoped!(
-            VectorSharedFunctionInfoTaggedAllocator,
-            raw_functions = VectorSharedFunctionInfoTaggedAllocator::new()
-        );
-        ((**(this as *const *const JavaScriptFrameVtable)).get_functions)(this, &raw mut raw_functions);
+    pub unsafe fn get_functions_handle(this: *const Self, functions: *mut VectorSharedFunctionInfoHandle) {
+        rt::scoped!(VectorSharedFunctionInfoTagged, raw_functions = VectorSharedFunctionInfoTagged::new());
+        Self::dyn_get_functions(this, &raw mut raw_functions);
         let isolate = Isolate::Current();
         for raw_function in rt::each(
-            VectorSharedFunctionInfoTaggedAllocator::begin(&raw mut raw_functions).__i,
-            VectorSharedFunctionInfoTaggedAllocator::end(&raw mut raw_functions).__i,
+            VectorSharedFunctionInfoTagged::begin_mut(&raw mut raw_functions).__i,
+            VectorSharedFunctionInfoTagged::end_mut(&raw mut raw_functions).__i,
         ) {
-            VectorSharedFunctionInfoHandleAllocator::push_back_move_move(
+            VectorSharedFunctionInfoHandle::push_back_move(
                 functions,
                 Handle::<SharedFunctionInfo>::with_object(*raw_function, isolate),
             );
@@ -7748,43 +7687,43 @@ impl JavaScriptFrame {
     }
 
     /// Returns {AbstractCode, code offset} pair for this frame's PC value.
-    pub unsafe fn get_active_code_and_offset(this: *const Self) -> TupleI32 {
+    pub unsafe fn get_active_code_and_offset(this: *const Self) -> TupleAbstractCode {
         let mut code_offset: i32 = 0;
         let abstract_code: Tagged<AbstractCode> = if StackFrame::is_interpreted(this as *const StackFrame) {
-            let iframe = InterpretedFrame::cast_2(this as *const StackFrame);
+            let iframe = InterpretedFrame::cast(this as *const StackFrame);
             code_offset = InterpretedFrame::get_bytecode_offset(iframe);
             cast::<Tagged<BytecodeArray>, Tagged<AbstractCode>, AbstractCode, BytecodeArray>(
                 UnoptimizedJSFrame::get_bytecode_array(iframe as *const UnoptimizedJSFrame),
             )
         } else if StackFrame::is_baseline(this as *const StackFrame) {
             // TODO(pthier): AbstractCode should fully support Baseline code.
-            let baseline_frame = BaselineFrame::cast_2(this as *const StackFrame);
+            let baseline_frame = BaselineFrame::cast(this as *const StackFrame);
             code_offset = BaselineFrame::get_bytecode_offset(baseline_frame);
             cast::<Tagged<BytecodeArray>, Tagged<AbstractCode>, AbstractCode, BytecodeArray>(
                 UnoptimizedJSFrame::get_bytecode_array(baseline_frame as *const UnoptimizedJSFrame),
             )
         } else {
-            let PairCodeTagged { first: code, second: pc_offset } =
-                StackFrame::lookup_code_and_offset(this as *const StackFrame);
+            let pair { first: code, second: pc_offset } = StackFrame::lookup_code_and_offset(this as *const StackFrame);
             cast::<Tagged<Code>, Tagged<AbstractCode>, AbstractCode, Code>(code)
         };
-        TupleI32::with_u(abstract_code, code_offset)
+        TupleAbstractCode::new(abstract_code, code_offset)
     }
 }
 
 impl CommonFrameWithJSLinkage {
+    #[inline(always)]
+    pub unsafe fn dyn_is_constructor(this: *const Self) -> bool {
+        ((**(this as *const *const CommonFrameWithJSLinkageVtable)).is_constructor)(this)
+    }
+
     /// Check if this frame is a constructor frame invoked through 'new'.
     pub unsafe fn is_constructor(this: *const Self) -> bool {
         Self::is_construct_frame(CommonFrame::caller_fp(this as *const CommonFrame))
     }
 
     /// Summarize Frame
-    pub unsafe fn summarize(
-        ret: *mut FrameSummaries,
-        this: *const Self,
-        allow_allocation: StrongAlias<AllowAllocationTag, bool>,
-    ) {
-        let PairGcSafeCode { first: gcsafe_code, second: offset } =
+    pub unsafe fn summarize(ret: *mut FrameSummaries, this: *const Self, allow_allocation: AllowAllocation) {
+        let pair { first: gcsafe_code, second: offset } =
             StackFrame::gc_safe_lookup_code_and_offset(this as *const StackFrame);
         let code = DirectHandle::<Code>::with_object(
             trusted_cast::<Tagged<GcSafeCode>, Tagged<Code>, Code, GcSafeCode>(gcsafe_code),
@@ -7802,10 +7741,10 @@ impl CommonFrameWithJSLinkage {
             summary = JavaScriptFrameSummary::construct(
                 StackFrame::isolate(this as *const StackFrame),
                 Self::receiver(this),
-                ((**(this as *const *const CommonFrameWithJSLinkageVtable)).function)(this),
+                Self::function(this),
                 cast::<DirectHandle<Code>, DirectHandle<AbstractCode>, AbstractCode, Code>(code).deref(),
                 offset,
-                ((**(this as *const *const CommonFrameWithJSLinkageVtable)).is_constructor)(this)
+                Self::dyn_is_constructor(this)
             )
         );
         FrameSummaries::construct_with_summary(
@@ -7898,10 +7837,7 @@ impl JavaScriptFrame {
                 if is_string(script_name_raw) {
                     let script_name =
                         cast::<TaggedObject, Tagged<String>, String, Object>(Script::name(script.arrow()));
-                    rt::scoped!(
-                        UniquePtrI8Array,
-                        c_script_name = String::to_c_string(script_name.arrow(), std::ptr::null_mut::<usize>())
-                    );
+                    rt::scoped!(UniquePtrArray_2<[i8; 0], *mut i8>, c_script_name = String::to_c_string(script_name.arrow(), std::ptr::null_mut::<usize>()));
                     print_f_io_file(file, c" at %s:%d".as_ptr(), rt::va!(c_script_name.get(), line));
                 } else {
                     print_f_io_file(file, c" at <unknown>:%d".as_ptr(), rt::va!(line));
@@ -7921,7 +7857,7 @@ impl JavaScriptFrame {
                 if Self::is_constructor(frame) {
                     print_f_io_file(file, c"new ".as_ptr(), rt::va!());
                 }
-                let function: Tagged<JSFunction> = Self::function(frame);
+                let function = Self::function(frame);
                 let (code, code_offset) = Self::get_active_code_and_offset(frame).parts();
                 Self::print_function_and_offset(isolate, function, code, code_offset, file, print_line_number);
                 if print_args {
@@ -7930,9 +7866,8 @@ impl JavaScriptFrame {
                     // supplied parameters, not all parameters required)
                     print_f_io_file(file, c"(this=".as_ptr(), rt::va!());
                     short_print(CommonFrameWithJSLinkage::receiver(frame as *const CommonFrameWithJSLinkage), file);
-                    let length: u32 = ((**(frame as *const *const CommonFrameWithJSLinkageVtable))
-                        .compute_parameters_count)(
-                        frame as *const CommonFrameWithJSLinkage
+                    let length = CommonFrameWithJSLinkage::dyn_compute_parameters_count(
+                        frame as *const CommonFrameWithJSLinkage,
                     );
                     for i in 0..length {
                         print_f_io_file(file, c", ".as_ptr(), rt::va!());
@@ -7986,7 +7921,7 @@ impl CommonFrameWithJSLinkage {
         let parameter_count: u32;
         if StackFrame::is_unoptimized_js(this as *const StackFrame) {
             parameter_count = BytecodeArray::parameter_count_without_receiver(
-                UnoptimizedJSFrame::get_bytecode_array(UnoptimizedJSFrame::cast_2(this as *const StackFrame)).arrow(),
+                UnoptimizedJSFrame::get_bytecode_array(UnoptimizedJSFrame::cast(this as *const StackFrame)).arrow(),
             ) as u32;
         } else {
             let code = StackFrame::gc_safe_lookup_code(this as *const StackFrame);
@@ -8047,7 +7982,7 @@ impl JavaScriptBuiltinContinuationWithCatchFrame {
     /// Patch in the exception object at the appropriate location into the stack
     /// frame.
     pub unsafe fn set_exception(this: *mut Self, exception: TaggedObject) {
-        let argc: u32 = JavaScriptBuiltinContinuationFrame::compute_parameters_count(
+        let argc = JavaScriptBuiltinContinuationFrame::compute_parameters_count(
             this as *const JavaScriptBuiltinContinuationFrame,
         );
         let exception_argument_slot = StackFrame::fp(this as *const StackFrame)
@@ -8111,7 +8046,7 @@ impl JavaScriptFrameSummary {
     }
 
     pub unsafe fn are_source_positions_available(this: *const Self) -> bool {
-        if !(*V8_FLAGS.p()).enable_lazy_source_positions.to_bool() {
+        if !V8_FLAGS.enable_lazy_source_positions.to_bool() {
             return true;
         }
         let sfi = JSFunction::shared(Self::function(this).arrow().arrow());
@@ -8169,7 +8104,7 @@ impl JavaScriptFrameSummary {
         let mut function_name = JSFunction::get_debug_name(
             (*this).base.isolate(),
             DirectHandle::<JSFunction>::from_handle((*this).function),
-            StrongAlias::<AllowAllocationTag, bool>::from_move(true),
+            AllowAllocation::new(true),
         );
         if String::length(function_name.arrow().arrow().arrow()) == 0 && Script::is_eval(script.arrow().arrow().arrow())
         {
@@ -8194,7 +8129,7 @@ impl JavaScriptFrameSummary {
             );
             return Factory::new_stack_frame_info(
                 Isolate::factory((*this).base.isolate()),
-                DirectHandleScript::from_direct_handle_script(script),
+                DirectHandle::<Union<SharedFunctionInfo, Script>>::from_direct_handle_script(script),
                 source_position,
                 function_name,
                 Self::is_constructor(this),
@@ -8202,7 +8137,7 @@ impl JavaScriptFrameSummary {
         }
         Factory::new_stack_frame_info(
             Isolate::factory((*this).base.isolate()),
-            DirectHandleScript::from_direct_handle_shared_function_info(shared),
+            DirectHandle::<Union<SharedFunctionInfo, Script>>::from_direct_handle_shared_function_info(shared),
             bytecode_offset,
             function_name,
             Self::is_constructor(this),
@@ -8273,7 +8208,7 @@ impl WasmFrameSummary {
         );
         Factory::new_stack_frame_info(
             Isolate::factory((*this).base.isolate()),
-            DirectHandleScript::from_handle_script(Self::script(this)),
+            DirectHandle::<Union<SharedFunctionInfo, Script>>::from_handle_script(Self::script(this)),
             Self::source_position(this),
             function_name,
             false,
@@ -8342,7 +8277,7 @@ impl WasmInlinedFrameSummary {
         );
         Factory::new_stack_frame_info(
             Isolate::factory((*this).base.isolate()),
-            DirectHandleScript::from_handle_script(Self::script(this)),
+            DirectHandle::<Union<SharedFunctionInfo, Script>>::from_handle_script(Self::script(this)),
             Self::source_position(this),
             function_name,
             false,
@@ -8382,9 +8317,12 @@ impl BuiltinFrameSummary {
         ));
         Factory::new_stack_frame_info(
             Isolate::factory((*(this as *const FrameSummaryBase)).isolate()),
-            DirectHandleScript::from_handle_script(cast::<Handle<Object>, Handle<Script>, Script, Object>(
-                Self::script(this),
-            )),
+            DirectHandle::<Union<SharedFunctionInfo, Script>>::from_handle_script(cast::<
+                Handle<Object>,
+                Handle<Script>,
+                Script,
+                Object,
+            >(Self::script(this))),
             (*this).source_position(),
             name_str,
             false,
@@ -8403,32 +8341,21 @@ impl FrameSummary {
     }
 }
 
-impl Destroy<(), (), (), 0, 0, 0> for FrameSummary {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { FrameSummary::destroy(this) }
-}
+rt::forward!(FrameSummary as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 impl FrameSummary {
     pub unsafe fn get_innermost(ret: *mut Self, frame: *const CommonFrame) {
         rt::local!(summaries, FrameSummaries);
-        ((**(frame as *const *const CommonFrameVtable)).summarize)(
-            summaries,
-            frame,
-            rt::same_bytes(StrongAlias::<AllowAllocationTag, bool>::from_move(true)),
-        );
+        CommonFrame::dyn_summarize(summaries, frame, AllowAllocation::new(true));
         let _summaries = rt::guard(summaries);
-        *ret = *<SmallVector<Self, 3>>::back(&raw mut (*summaries).frames);
+        *ret = *<SmallVector<Self, 3>>::back_mut(&raw mut (*summaries).frames);
     }
 
     pub unsafe fn get(ret: *mut Self, frame: *const CommonFrame, index: i32) {
         rt::local!(summaries, FrameSummaries);
-        ((**(frame as *const *const CommonFrameVtable)).summarize)(
-            summaries,
-            frame,
-            rt::same_bytes(StrongAlias::<AllowAllocationTag, bool>::from_move(true)),
-        );
+        CommonFrame::dyn_summarize(summaries, frame, AllowAllocation::new(true));
         let _summaries = rt::guard(summaries);
-        *ret = *<SmallVector<Self, 3>>::index(&raw mut (*summaries).frames, index as usize);
+        *ret = *<SmallVector<Self, 3>>::index_mut(&raw mut (*summaries).frames, index as usize);
     }
 
     /// Dispatched accessors.
@@ -8531,11 +8458,7 @@ impl FrameSummary {
 }
 
 impl OptimizedJSFrame {
-    pub unsafe fn summarize(
-        ret: *mut FrameSummaries,
-        this: *const Self,
-        allow_allocation: StrongAlias<AllowAllocationTag, bool>,
-    ) {
+    pub unsafe fn summarize(ret: *mut FrameSummaries, this: *const Self, allow_allocation: AllowAllocation) {
         rt::object!(summaries = FrameSummaries::construct());
         // Delegate to JS frame in absence of deoptimization info.
         // TODO(turbofan): Revisit once we support deoptimization across the board.
@@ -8565,7 +8488,7 @@ impl OptimizedJSFrame {
             // DeoptimizationEntry in general. Instead of crashing we simply report here
             // just one frame.
             if Code::is_maglevved(code.arrow().arrow().arrow())
-                || !*StrongAlias::<AllowAllocationTag, bool>::to_bool(&raw const allow_allocation)
+                || !*AllowAllocation::to_bool(&raw const allow_allocation)
             {
                 let mut abstract_code = DirectHandle::<AbstractCode>::with_object(
                     cast::<Tagged<BytecodeArray>, Tagged<AbstractCode>, AbstractCode, BytecodeArray>(
@@ -8613,7 +8536,7 @@ impl OptimizedJSFrame {
                     DeoptimizationData::translation_index(data.arrow(), deopt_index).value()
                 )
             );
-            let mut is_constructor: bool = JavaScriptFrame::is_constructor(this as *const JavaScriptFrame);
+            let mut is_constructor = JavaScriptFrame::is_constructor(this as *const JavaScriptFrame);
             let mut remaining =
                 DeoptTranslationIterator::enter_begin_opcode(it as *mut DeoptTranslationIterator).total_frame_count;
             while remaining > 0 {
@@ -8732,7 +8655,7 @@ impl OptimizedJSFrame {
         this: *const Self,
         data: Tagged<DeoptimizationData>,
         deopt_index: i32,
-        allow_allocation: StrongAlias<AllowAllocationTag, bool>,
+        allow_allocation: AllowAllocation,
     ) {
         FrameSummaries::construct(ret);
         let _summaries = rt::guard(ret);
@@ -8742,7 +8665,7 @@ impl OptimizedJSFrame {
         TranslatedState::prepare(translated, StackFrame::fp(this as *const StackFrame));
         // We create the summary in reverse order because the frames
         // in the deoptimization translation are ordered bottom-to-top.
-        let mut is_constructor: bool = JavaScriptFrame::is_constructor(this as *const JavaScriptFrame);
+        let mut is_constructor = JavaScriptFrame::is_constructor(this as *const JavaScriptFrame);
         let mut it = TranslatedState::begin(translated);
         while it != TranslatedState::end(translated) {
             if TranslatedFrame::is_java_script_frame(TranslatedFrame::kind(it)) {
@@ -8752,13 +8675,13 @@ impl OptimizedJSFrame {
                 let mut translated_values = TranslatedFrame::begin(it);
                 // Get the correct function in the optimized frame.
                 check!(
-                    !TranslatedValue::is_materialized_object(TranslatedFrameIterator::arrow(
+                    !TranslatedValue::is_materialized_object(TranslatedFrameIterator::arrow_mut(
                         &raw mut translated_values
                     )),
                     c"!translated_values->IsMaterializedObject()"
                 );
                 let function_obj =
-                    TranslatedValue::get_raw_value(TranslatedFrameIterator::arrow(&raw mut translated_values));
+                    TranslatedValue::get_raw_value(TranslatedFrameIterator::arrow_mut(&raw mut translated_values));
                 check!(is_js_function(function_obj), c"IsJSFunction(function_obj)");
                 let function =
                     cast::<DirectHandle<Object>, DirectHandle<JSFunction>, JSFunction, Object>(direct_handle_tagged::<
@@ -8771,7 +8694,7 @@ impl OptimizedJSFrame {
                 TranslatedFrameIterator::post_inc(&raw mut translated_values, 0);
                 // Get the correct receiver in the optimized frame.
                 check!(
-                    !TranslatedValue::is_materialized_object(TranslatedFrameIterator::arrow(
+                    !TranslatedValue::is_materialized_object(TranslatedFrameIterator::arrow_mut(
                         &raw mut translated_values
                     )),
                     c"!translated_values->IsMaterializedObject()"
@@ -8779,14 +8702,14 @@ impl OptimizedJSFrame {
                 // Check get_raw_value() against arguments_marker() first to see whether
                 // calling GetValue() allocates.
                 let receiver_obj =
-                    TranslatedValue::get_raw_value(TranslatedFrameIterator::arrow(&raw mut translated_values));
+                    TranslatedValue::get_raw_value(TranslatedFrameIterator::arrow_mut(&raw mut translated_values));
                 let receiver: DirectHandle<Object> =
                     if receiver_obj.base.eq(ReadOnlyRoots::from_isolate(StackFrame::isolate(this as *const StackFrame))
                         .arguments_marker()
                         .base
                         .base
                         .base)
-                        && !*StrongAlias::<AllowAllocationTag, bool>::to_bool(&raw const allow_allocation)
+                        && !*AllowAllocation::to_bool(&raw const allow_allocation)
                     {
                         // Calling GetValue() would definitely trigger allocation but with
                         // `never_allocate` allocations are not allowed. Simply pick `undefined`
@@ -8798,9 +8721,9 @@ impl OptimizedJSFrame {
                                 as *mut FactoryBase<Factory>,
                         ))
                     } else {
-                        DirectHandle::<Object>::from_handle(TranslatedValue::get_value(TranslatedFrameIterator::arrow(
-                            &raw mut translated_values,
-                        )))
+                        DirectHandle::<Object>::from_handle(TranslatedValue::get_value(
+                            TranslatedFrameIterator::arrow_mut(&raw mut translated_values),
+                        ))
                     };
                 TranslatedFrameIterator::post_inc(&raw mut translated_values, 0);
                 // Determine the underlying code object and the position within it from
@@ -8892,8 +8815,7 @@ impl OptimizedJSFrame {
         // We cannot perform exception prediction on optimized code. Instead, we need
         // to use FrameSummary to find the corresponding code offset in unoptimized
         // code to perform prediction there.
-        let PairCodeTagged { first: code, second: mut pc_offset } =
-            StackFrame::lookup_code_and_offset(this as *const StackFrame);
+        let pair { first: code, second: mut pc_offset } = StackFrame::lookup_code_and_offset(this as *const StackFrame);
         rt::local!(table = HandlerTable::construct(code));
         if HandlerTable::number_of_return_entries(table) == 0 {
             return -1;
@@ -8916,11 +8838,7 @@ impl OptimizedJSFrame {
                     code,
                 );
             }
-            pc_offset = ((**(this as *const *const OptimizedJSFrameVtable)).find_return_pc_for_trampoline)(
-                this,
-                rt::same_bytes(code),
-                pc_offset,
-            );
+            pc_offset = Self::find_return_pc_for_trampoline(this, code, pc_offset);
         }
         HandlerTable::lookup_return(table, pc_offset)
     }
@@ -8992,7 +8910,7 @@ impl OptimizedJSFrame {
     /// Return a list with {SharedFunctionInfo} objects of this frame.
     /// The functions are ordered bottom-to-top (i.e. functions.last()
     /// is the top-most activation)
-    pub unsafe fn get_functions(this: *const Self, functions: *mut VectorSharedFunctionInfoTaggedAllocator) {
+    pub unsafe fn get_functions(this: *const Self, functions: *mut VectorSharedFunctionInfoTagged) {
         // Delegate to JS frame in absence of turbofan deoptimization.
         // TODO(turbofan): Revisit once we support deoptimization across the board.
         let code = StackFrame::lookup_code(this as *const StackFrame);
@@ -9022,7 +8940,7 @@ impl OptimizedJSFrame {
                 literal_array.arrow(),
                 DeoptTranslationIterator::next_operand(it as *mut DeoptTranslationIterator),
             );
-            VectorSharedFunctionInfoTaggedAllocator::push_back_move_move(
+            VectorSharedFunctionInfoTagged::push_back_move(
                 functions,
                 cast::<TaggedObject, Tagged<SharedFunctionInfo>, SharedFunctionInfo, Object>(shared),
             );
@@ -9044,7 +8962,7 @@ impl UnoptimizedJSFrame {
     /// Accessors.
     pub unsafe fn position(this: *const Self) -> i32 {
         let code = Self::get_bytecode_array(this);
-        let code_offset: i32 = ((**(this as *const *const UnoptimizedJSFrameVtable)).get_bytecode_offset)(this);
+        let code_offset = Self::get_bytecode_offset(this);
         BytecodeArray::source_position(code.arrow(), code_offset)
     }
 
@@ -9055,10 +8973,7 @@ impl UnoptimizedJSFrame {
         prediction: *mut CatchPrediction,
     ) -> i32 {
         rt::local!(table = HandlerTable::construct_from_bytecode_array(Self::get_bytecode_array(this)));
-        let handler_index = HandlerTable::lookup_handler_index_for_range(
-            table,
-            ((**(this as *const *const UnoptimizedJSFrameVtable)).get_bytecode_offset)(this),
-        );
+        let handler_index = HandlerTable::lookup_handler_index_for_range(table, Self::get_bytecode_offset(this));
         if handler_index != HandlerTable::NO_HANDLER_FOUND {
             let index = handler_index as u32;
             if !context_register.is_null() {
@@ -9123,11 +9038,7 @@ impl UnoptimizedJSFrame {
     }
 
     /// Build a list with summaries for this frame including all inlined frames.
-    pub unsafe fn summarize(
-        ret: *mut FrameSummaries,
-        this: *const Self,
-        allow_allocation: StrongAlias<AllowAllocationTag, bool>,
-    ) {
+    pub unsafe fn summarize(ret: *mut FrameSummaries, this: *const Self, allow_allocation: AllowAllocation) {
         let abstract_code = DirectHandle::<AbstractCode>::with_object(
             cast::<Tagged<BytecodeArray>, Tagged<AbstractCode>, AbstractCode, BytecodeArray>(Self::get_bytecode_array(
                 this,
@@ -9140,7 +9051,7 @@ impl UnoptimizedJSFrame {
                 CommonFrameWithJSLinkage::receiver(this as *const CommonFrameWithJSLinkage),
                 JavaScriptFrame::function(this as *const JavaScriptFrame),
                 abstract_code.deref(),
-                ((**(this as *const *const UnoptimizedJSFrameVtable)).get_bytecode_offset)(this),
+                Self::get_bytecode_offset(this),
                 JavaScriptFrame::is_constructor(this as *const JavaScriptFrame)
             )
         );
@@ -9248,8 +9159,9 @@ impl TypedFrame {
         Self::unwind_wasm_return_from_segment(this, state);
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn unwind_wasm_return_from_segment(this: *const Self, state: *mut StackFrameState) {
-        if (*V8_FLAGS.p()).wasm_growable_stacks.to_bool()
+        if V8_FLAGS.wasm_growable_stacks.to_bool()
             && !StackFrameIteratorBase::wasm_stack((*this).base.base.iterator).is_null()
             && (*state).fp != NULL_ADDRESS
             && *(*state).pc_address != NULL_ADDRESS
@@ -9285,17 +9197,13 @@ impl WasmFrame {
         accumulator: *mut StringStream,
         mode: StackFramePrintMode,
         index: i32,
-        allow_allocation: StrongAlias<AllowAllocationTag, bool>,
+        allow_allocation: AllowAllocation,
     ) {
         print_index(accumulator, mode, index);
         if WasmCode::index(Self::wasm_code(this)) == ANONYMOUS_FUNC_INDEX {
             StringStream::add_with_args::<*mut rt::c_void>(
                 accumulator,
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"Anonymous wasm wrapper [pc: %p]\n".as_ptr(),
-                    __size: 32,
-                    _of: std::marker::PhantomData,
-                },
+                string_view::of(c"Anonymous wasm wrapper [pc: %p]\n"),
                 StackFrame::maybe_unauthenticated_pc(this as *const StackFrame) as *mut rt::c_void,
             );
             return;
@@ -9304,17 +9212,9 @@ impl WasmFrame {
         StringStream::add(
             accumulator,
             if StackFrame::is_wasm_to_js(this as *const StackFrame) {
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"Wasm-to-JS [".as_ptr(),
-                    __size: 12,
-                    _of: std::marker::PhantomData,
-                }
+                string_view::of(c"Wasm-to-JS [")
             } else {
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"Wasm [".as_ptr(),
-                    __size: 6,
-                    _of: std::marker::PhantomData,
-                }
+                string_view::of(c"Wasm [")
             },
         );
         StringStream::print_name(accumulator, Script::name(Self::script(this).arrow()));
@@ -9331,19 +9231,16 @@ impl WasmFrame {
         rt::memcpy(func_name as *mut rt::c_void, raw_func_name.begin() as *const rt::c_void, func_name_len as usize);
         *(func_name as *mut i8).offset(func_name_len as isize) = 0;
         let pos = WasmFrameSummary::source_position(&raw const top_summary);
-        let module = WasmTrustedInstanceData::module(
-            ((**(this as *const *const WasmFrameVtable)).trusted_instance_data)(this).arrow(),
-        );
-        let func_code_offset = (*VectorWasmFunction::index_const(&raw const (*module).functions, func_index as usize))
-            .code
-            .offset() as i32;
+        let module = WasmTrustedInstanceData::module(Self::dyn_trusted_instance_data(this).arrow());
+        let func_code_offset = (*vector::<WasmFunction, allocator<WasmFunction>>::index(
+            &raw const (*module).functions,
+            func_index as usize,
+        ))
+        .code
+        .offset() as i32;
         StringStream::add_with_args_i8(
             accumulator,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"], function #%u ('%s'), pc=%p (+0x%x), pos=%d (+%d) instance=%p\n".as_ptr(),
-                __size: 64,
-                _of: std::marker::PhantomData,
-            },
+            string_view::of(c"], function #%u ('%s'), pc=%p (+0x%x), pos=%d (+%d) instance=%p\n"),
             func_index,
             func_name as *mut i8,
             StackFrame::maybe_unauthenticated_pc(this as *const StackFrame) as *mut rt::c_void,
@@ -9352,19 +9249,10 @@ impl WasmFrame {
                 as i32,
             pos,
             pos.wrapping_sub(func_code_offset),
-            HeapObject::ptr(
-                ((**(this as *const *const WasmFrameVtable)).trusted_instance_data)(this).arrow() as *const HeapObject
-            ) as *mut rt::c_void,
+            HeapObject::ptr(Self::dyn_trusted_instance_data(this).arrow() as *const HeapObject) as *mut rt::c_void,
         );
         if !matches!(mode, StackFramePrintMode::OVERVIEW) {
-            StringStream::add(
-                accumulator,
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"\n".as_ptr(),
-                    __size: 1,
-                    _of: std::marker::PhantomData,
-                },
-            );
+            StringStream::add(accumulator, string_view::of(c"\n"));
         }
     }
 
@@ -9380,14 +9268,10 @@ impl WasmFrame {
     pub unsafe fn wasm_instance(this: *const Self) -> Tagged<WasmInstanceObject> {
         // TODO(42204563): Avoid crashing if the instance object is not available.
         check!(
-            WasmTrustedInstanceData::has_instance_object(
-                ((**(this as *const *const WasmFrameVtable)).trusted_instance_data)(this).arrow()
-            ),
+            WasmTrustedInstanceData::has_instance_object(Self::dyn_trusted_instance_data(this).arrow()),
             c"trusted_instance_data()->has_instance_object()"
         );
-        WasmTrustedInstanceData::instance_object(
-            ((**(this as *const *const WasmFrameVtable)).trusted_instance_data)(this).arrow(),
-        )
+        WasmTrustedInstanceData::instance_object(Self::dyn_trusted_instance_data(this).arrow())
     }
 
     pub unsafe fn trusted_instance_data(this: *const Self) -> Tagged<WasmTrustedInstanceData> {
@@ -9399,34 +9283,28 @@ impl WasmFrame {
     }
 
     pub unsafe fn native_module(this: *const Self) -> *mut NativeModule {
-        WasmTrustedInstanceData::native_module(
-            ((**(this as *const *const WasmFrameVtable)).trusted_instance_data)(this).arrow(),
-        )
+        WasmTrustedInstanceData::native_module(Self::dyn_trusted_instance_data(this).arrow())
     }
 
     pub unsafe fn module_object(this: *const Self) -> Tagged<WasmModuleObject> {
-        WasmTrustedInstanceData::module_object(
-            ((**(this as *const *const WasmFrameVtable)).trusted_instance_data)(this).arrow(),
-        )
+        WasmTrustedInstanceData::module_object(Self::dyn_trusted_instance_data(this).arrow())
     }
 
     pub unsafe fn script(this: *const Self) -> Tagged<Script> {
         WasmModuleObject::script(Self::module_object(this).arrow())
     }
 
-    pub unsafe fn get_innermost_source_position_and_function_index(this: *const Self) -> tuple_2<SourcePosition, i32> {
-        let code: *mut WasmCode = Self::wasm_code(this);
+    pub unsafe fn get_innermost_source_position_and_function_index(this: *const Self) -> TupleSourcePosition {
+        let code = Self::wasm_code(this);
         let offset = StackFrame::maybe_unauthenticated_pc(this as *const StackFrame)
             .wrapping_sub(WasmCode::instruction_start(code)) as i32;
         let pos = WasmCode::get_source_position_before(code, offset);
         let mut func_index = WasmCode::index(code);
         if pos.is_inlined() {
-            func_index = *get_move_0_3::<i32, bool, SourcePosition>(&mut WasmCode::get_inlining_position(
-                code,
-                pos.inlining_id(),
-            ));
+            func_index =
+                *get_0::<i32, bool, SourcePosition>(&mut WasmCode::get_inlining_position(code, pos.inlining_id()));
         }
-        tuple_2::with_u(pos, func_index)
+        TupleSourcePosition::new(pos, func_index)
     }
 
     /// Returns the module-relative byte position in the module of the innermost
@@ -9435,9 +9313,7 @@ impl WasmFrame {
     pub unsafe fn position(this: *const Self) -> i32 {
         let (pos, func_index) = Self::get_innermost_source_position_and_function_index(this).parts();
         get_source_position(
-            WasmTrustedInstanceData::module(
-                ((**(this as *const *const WasmFrameVtable)).trusted_instance_data)(this).arrow(),
-            ),
+            WasmTrustedInstanceData::module(Self::dyn_trusted_instance_data(this).arrow()),
             func_index as u32,
             pos.script_offset() as u32,
         )
@@ -9447,39 +9323,31 @@ impl WasmFrame {
     /// This method is handle-free; use FrameSummary for more comprehensive
     /// information.
     pub unsafe fn get_innermost_function_index(this: *const Self) -> i32 {
-        let code: *mut WasmCode = Self::wasm_code(this);
+        let code = Self::wasm_code(this);
         if !code.is_null() && WasmCode::is_liftoff(code) {
             return WasmCode::index(code);
         }
-        *get_move_1_3::<SourcePosition, i32>(&mut Self::get_innermost_source_position_and_function_index(this))
+        *tuple::get_source_position(&mut Self::get_innermost_source_position_and_function_index(this))
     }
 
     pub unsafe fn is_inspectable(this: *const Self) -> bool { WasmCode::is_inspectable(Self::wasm_code(this)) }
 
     pub unsafe fn context(this: *const Self) -> TaggedObject {
         TaggedObject::from_tagged_impl(
-            WasmTrustedInstanceData::native_context(
-                ((**(this as *const *const WasmFrameVtable)).trusted_instance_data)(this).arrow(),
-            )
-            .base
-            .base,
+            WasmTrustedInstanceData::native_context(Self::dyn_trusted_instance_data(this).arrow()).base.base,
         )
     }
 
-    pub unsafe fn summarize(
-        ret: *mut FrameSummaries,
-        this: *const Self,
-        allow_allocation: StrongAlias<AllowAllocationTag, bool>,
-    ) {
+    pub unsafe fn summarize(ret: *mut FrameSummaries, this: *const Self, allow_allocation: AllowAllocation) {
         FrameSummaries::construct(ret);
         let _summaries = rt::guard(ret);
         // The {WasmCode*} escapes this scope via the {FrameSummary}, which is fine,
         // since this code object is part of our stack.
-        let code: *mut WasmCode = Self::wasm_code(this);
+        let code = Self::wasm_code(this);
         let offset = StackFrame::maybe_unauthenticated_pc(this as *const StackFrame)
             .wrapping_sub(WasmCode::instruction_start(code)) as i32;
         let instance_data = Handle::<WasmTrustedInstanceData>::with_object(
-            ((**(this as *const *const WasmFrameVtable)).trusted_instance_data)(this),
+            Self::dyn_trusted_instance_data(this),
             StackFrame::isolate(this as *const StackFrame),
         );
         // Push regular non-inlined summary.
@@ -9529,8 +9397,8 @@ impl WasmFrame {
         }
         // The caller has to be on top.
         reverse::<*mut FrameSummary, 0>(
-            <SmallVector<FrameSummary, 3>>::begin(&raw mut (*ret).frames),
-            <SmallVector<FrameSummary, 3>>::end(&raw mut (*ret).frames),
+            <SmallVector<FrameSummary, 3>>::begin_mut(&raw mut (*ret).frames),
+            <SmallVector<FrameSummary, 3>>::end_mut(&raw mut (*ret).frames),
         );
         core::mem::forget(_summaries);
     }
@@ -9577,12 +9445,7 @@ impl WasmDebugBreakFrame {
                 StackFrame::fp(this as *const StackFrame)
                     .wrapping_add(WasmDebugBreakFrameConstants::get_pushed_gp_register_offset(reg_code) as usize),
             ));
-            ((**(v as *const *const RootVisitorVtable)).visit_root_pointer)(
-                v,
-                Root::StackRoots as i32,
-                std::ptr::null::<i8>(),
-                rt::same_bytes(spill_slot),
-            );
+            RootVisitor::dyn_visit_root_pointer(v, Root::StackRoots, std::ptr::null::<i8>(), spill_slot);
         }
     }
 
@@ -9591,26 +9454,12 @@ impl WasmDebugBreakFrame {
         accumulator: *mut StringStream,
         mode: StackFramePrintMode,
         index: i32,
-        allow_allocation: StrongAlias<AllowAllocationTag, bool>,
+        allow_allocation: AllowAllocation,
     ) {
         print_index(accumulator, mode, index);
-        StringStream::add(
-            accumulator,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"WasmDebugBreak".as_ptr(),
-                __size: 14,
-                _of: std::marker::PhantomData,
-            },
-        );
+        StringStream::add(accumulator, string_view::of(c"WasmDebugBreak"));
         if !matches!(mode, StackFramePrintMode::OVERVIEW) {
-            StringStream::add(
-                accumulator,
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"\n".as_ptr(),
-                    __size: 1,
-                    _of: std::marker::PhantomData,
-                },
-            );
+            StringStream::add(accumulator, string_view::of(c"\n"));
         }
     }
 }
@@ -9663,34 +9512,24 @@ impl WasmJspiFrame {
             StackFrame::sp(this as *const StackFrame)
                 .wrapping_add(scan_count.wrapping_mul(SYSTEM_POINTER_SIZE as isize) as usize),
         ));
-        ((**(v as *const *const RootVisitorVtable)).visit_root_pointers)(
+        RootVisitor::visit_root_pointers(
             v,
-            Root::StackRoots as i32,
+            Root::StackRoots,
             std::ptr::null::<i8>(),
-            rt::same_bytes(spill_slot_base),
-            rt::same_bytes(spill_slot_limit),
+            spill_slot_base,
+            spill_slot_limit,
         );
         // Also visit fixed spill slots that contain references.
         let instance_slot = FullObjectSlot::with_ptr_ptr(memory::<usize>(
             StackFrame::fp(this as *const StackFrame)
                 .wrapping_add(WasmJspiFrameConstants::IMPLICIT_ARG_OFFSET as usize),
         ));
-        ((**(v as *const *const RootVisitorVtable)).visit_root_pointer)(
-            v,
-            Root::StackRoots as i32,
-            std::ptr::null::<i8>(),
-            rt::same_bytes(instance_slot),
-        );
+        RootVisitor::dyn_visit_root_pointer(v, Root::StackRoots, std::ptr::null::<i8>(), instance_slot);
         let result_array_slot = FullObjectSlot::with_ptr_ptr(memory::<usize>(
             StackFrame::fp(this as *const StackFrame)
                 .wrapping_add(WasmJspiFrameConstants::RESULT_ARRAY_OFFSET as usize),
         ));
-        ((**(v as *const *const RootVisitorVtable)).visit_root_pointer)(
-            v,
-            Root::StackRoots as i32,
-            std::ptr::null::<i8>(),
-            rt::same_bytes(result_array_slot),
-        );
+        RootVisitor::dyn_visit_root_pointer(v, Root::StackRoots, std::ptr::null::<i8>(), result_array_slot);
     }
 }
 
@@ -9760,17 +9599,17 @@ impl WasmLiftoffSetupFrame {
             StackFrame::fp(this as *const StackFrame)
                 .wrapping_add(WasmLiftoffSetupFrameConstants::INSTANCE_SPILL_OFFSET as usize),
         ));
-        ((**(v as *const *const RootVisitorVtable)).visit_root_pointer)(
+        RootVisitor::dyn_visit_root_pointer(
             v,
-            Root::StackRoots as i32,
+            Root::StackRoots,
             c"spilled wasm instance".as_ptr(),
-            rt::same_bytes(spilled_instance_slot),
+            spilled_instance_slot,
         );
-        ((**(v as *const *const RootVisitorVtable)).visit_root_pointer)(
+        RootVisitor::dyn_visit_root_pointer(
             v,
-            Root::StackRoots as i32,
+            Root::StackRoots,
             c"wasm instance data".as_ptr(),
-            rt::same_bytes(Self::wasm_instance_data_slot(this)),
+            Self::wasm_instance_data_slot(this),
         );
         let native_module = Self::get_native_module(this);
         let func_index = Self::get_declared_function_index(this)
@@ -9783,12 +9622,12 @@ impl WasmLiftoffSetupFrame {
         // parameters and the number of reference parameters.
         let mut num_int_params: i32 = 0;
         let mut num_ref_params: i32 = 0;
-        let sig = (*VectorWasmFunction::index_const(
+        let sig = (*vector::<WasmFunction, allocator<WasmFunction>>::index(
             &raw const (*NativeModule::module(native_module)).functions,
             func_index as usize,
         ))
         .sig;
-        let range = Signature::<ValueType>::parameters(sig);
+        let range = FunctionSig::parameters(sig);
         for param in rt::values(range.begin(), range.end()) {
             if WASM_I32.eq(param) {
                 num_int_params = num_int_params.wrapping_add(1);
@@ -9831,33 +9670,30 @@ impl WasmLiftoffSetupFrame {
         if num_tagged_stack_slots > 0 {
             let mut tagged_parameter_base =
                 FullObjectSlot::with_ptr_ptr(memory::<usize>(StackFrame::caller_sp(this as *const StackFrame)));
-            SlotBaseFullObjectSlot::add_assign::<{ SLOT_DATA_SIZE_USIZE }>(
+            SlotBase::<FullObjectSlot, usize, 8>::add_assign::<{ SLOT_DATA_SIZE_USIZE }>(
                 &raw mut tagged_parameter_base.base,
                 first_tagged_stack_slot,
             );
-            let tagged_parameter_limit = tagged_parameter_base.base.add_u32(num_tagged_stack_slots);
+            let tagged_parameter_limit = tagged_parameter_base.base.add(num_tagged_stack_slots);
             visit_wasm_parameter_slots(v, tagged_parameter_base, tagged_parameter_limit);
         }
     }
 }
 
 pub unsafe fn print_function_source(accumulator: *mut StringStream, shared: Tagged<SharedFunctionInfo>) {
-    if (*V8_FLAGS.p()).max_stack_trace_source_length.to_i32() != 0 {
-        rt::object!(os = basic_ostringstream::construct());
+    if V8_FLAGS.max_stack_trace_source_length.to_i32() != 0 {
+        rt::object!(os = ostringstream::construct());
         print_str(
             print_source_code_of(
-                print_str(os as *mut basic_ostream, c"--------- s o u r c e   c o d e ---------\n".as_ptr()),
-                &SourceCodeOf::new(shared, (*V8_FLAGS.p()).max_stack_trace_source_length.to_i32()),
+                print_str(os as *mut ostream, c"--------- s o u r c e   c o d e ---------\n".as_ptr()),
+                &SourceCodeOf::new(shared, V8_FLAGS.max_stack_trace_source_length.to_i32()),
             ),
             c"\n-----------------------------------------\n".as_ptr(),
         );
         {
-            rt::temp!(t, basic_string<i8>);
-            basic_ostringstream::str(t.p(), os);
-            StringStream::add(
-                accumulator,
-                basic_string_view::<i8, CharTraitsI8>::from_s(<basic_string<i8>>::c_str(t.live())),
-            );
+            rt::temp!(t, string);
+            ostringstream::str(t.p(), os);
+            StringStream::add(accumulator, string_view::from_s(string::c_str(t.live())));
         }
     }
 }
@@ -9869,21 +9705,21 @@ impl JavaScriptFrame {
         accumulator: *mut StringStream,
         mode: StackFramePrintMode,
         index: i32,
-        allow_allocation: StrongAlias<AllowAllocationTag, bool>,
+        allow_allocation: AllowAllocation,
     ) {
         let shared = DirectHandle::<SharedFunctionInfo>::with_object(
             JSFunction::shared(Self::function(this).arrow()),
             StackFrame::isolate(this as *const StackFrame),
         );
-        if *StrongAlias::<AllowAllocationTag, bool>::to_bool(&raw const allow_allocation) {
+        if *AllowAllocation::to_bool(&raw const allow_allocation) {
             SharedFunctionInfo::ensure_source_positions_available(
                 StackFrame::isolate(this as *const StackFrame),
                 shared,
             );
         }
-        let no_gc = PerThreadAssertScopeEmpty::<false>::new();
-        let receiver: TaggedObject = CommonFrameWithJSLinkage::receiver(this as *const CommonFrameWithJSLinkage);
-        let function: Tagged<JSFunction> = Self::function(this);
+        let no_gc = DisallowGarbageCollection::new();
+        let receiver = CommonFrameWithJSLinkage::receiver(this as *const CommonFrameWithJSLinkage);
+        let function = Self::function(this);
         StringStream::print_security_token_if_changed(
             accumulator,
             StackFrame::isolate(this as *const StackFrame),
@@ -9892,23 +9728,12 @@ impl JavaScriptFrame {
         print_index(accumulator, mode, index);
         Self::print_frame_kind(this, accumulator);
         if Self::is_constructor(this) {
-            StringStream::add(
-                accumulator,
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"new ".as_ptr(),
-                    __size: 4,
-                    _of: std::marker::PhantomData,
-                },
-            );
+            StringStream::add(accumulator, string_view::of(c"new "));
         }
         StringStream::print_function(accumulator, StackFrame::isolate(this as *const StackFrame), function, receiver);
         StringStream::add_with_args_string_view_tagged::<Tagged<JSFunction>, JSFunction>(
             accumulator,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c" [%p]".as_ptr(),
-                __size: 5,
-                _of: std::marker::PhantomData,
-            },
+            string_view::of(c" [%p]"),
             function,
         );
         // Get scope information for nicer output, if possible. If code is nullptr, or
@@ -9920,28 +9745,17 @@ impl JavaScriptFrame {
             TaggedObject::from_tagged_impl(SharedFunctionInfo::script(shared.arrow().arrow().arrow()).base);
         if is_script(script_obj) {
             let script = cast::<TaggedObject, Tagged<Script>, Script, Object>(script_obj);
-            StringStream::add(
-                accumulator,
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c" [".as_ptr(),
-                    __size: 2,
-                    _of: std::marker::PhantomData,
-                },
-            );
+            StringStream::add(accumulator, string_view::of(c" ["));
             StringStream::print_name(accumulator, Script::name(script.arrow()));
             if StackFrame::is_interpreted(this as *const StackFrame) {
-                let iframe = InterpretedFrame::cast_2(this as *const StackFrame);
+                let iframe = InterpretedFrame::cast(this as *const StackFrame);
                 let bytecodes = UnoptimizedJSFrame::get_bytecode_array(iframe as *const UnoptimizedJSFrame);
-                let offset: i32 = InterpretedFrame::get_bytecode_offset(iframe);
+                let offset = InterpretedFrame::get_bytecode_offset(iframe);
                 let source_pos = BytecodeArray::source_position(bytecodes.arrow(), offset);
                 let line = Script::get_line_number(script.arrow(), source_pos).wrapping_add(1);
                 StringStream::add_with_args_void_i32(
                     accumulator,
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c":%d] [bytecode=%p offset=%d]".as_ptr(),
-                        __size: 28,
-                        _of: std::marker::PhantomData,
-                    },
+                    string_view::of(c":%d] [bytecode=%p offset=%d]"),
                     line,
                     bytecodes.base.base.ptr() as *mut rt::c_void,
                     offset,
@@ -9951,11 +9765,7 @@ impl JavaScriptFrame {
                 let line = Script::get_line_number(script.arrow(), function_start_pos).wrapping_add(1);
                 StringStream::add_with_args_void_string_view(
                     accumulator,
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c":~%d] [pc=%p]".as_ptr(),
-                        __size: 13,
-                        _of: std::marker::PhantomData,
-                    },
+                    string_view::of(c":~%d] [pc=%p]"),
                     line,
                     StackFrame::maybe_unauthenticated_pc(this as *const StackFrame) as *mut rt::c_void,
                 );
@@ -9963,78 +9773,32 @@ impl JavaScriptFrame {
         }
         StringStream::add_with_args_string_view_tagged::<TaggedObject, Object>(
             accumulator,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"(this=%o".as_ptr(),
-                __size: 8,
-                _of: std::marker::PhantomData,
-            },
+            string_view::of(c"(this=%o"),
             receiver,
         );
         // Print the parameters.
-        let parameters_count: u32 = ((**(this as *const *const CommonFrameWithJSLinkageVtable))
-            .compute_parameters_count)(this as *const CommonFrameWithJSLinkage);
+        let parameters_count =
+            CommonFrameWithJSLinkage::dyn_compute_parameters_count(this as *const CommonFrameWithJSLinkage);
         for i in 0..parameters_count {
-            StringStream::add(
-                accumulator,
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c",".as_ptr(),
-                    __size: 1,
-                    _of: std::marker::PhantomData,
-                },
-            );
+            StringStream::add(accumulator, string_view::of(c","));
             StringStream::add_with_args_string_view_tagged::<TaggedObject, Object>(
                 accumulator,
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"%o".as_ptr(),
-                    __size: 2,
-                    _of: std::marker::PhantomData,
-                },
+                string_view::of(c"%o"),
                 CommonFrameWithJSLinkage::get_parameter(this as *const CommonFrameWithJSLinkage, i as i32),
             );
         }
-        StringStream::add(
-            accumulator,
-            basic_string_view::<i8, CharTraitsI8> { __data: c")".as_ptr(), __size: 1, _of: std::marker::PhantomData },
-        );
+        StringStream::add(accumulator, string_view::of(c")"));
         if matches!(mode, StackFramePrintMode::OVERVIEW) {
-            StringStream::add(
-                accumulator,
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"\n".as_ptr(),
-                    __size: 1,
-                    _of: std::marker::PhantomData,
-                },
-            );
+            StringStream::add(accumulator, string_view::of(c"\n"));
             return;
         }
         if Self::is_optimized(this) {
-            StringStream::add(
-                accumulator,
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c" {\n// optimized frame\n".as_ptr(),
-                    __size: 22,
-                    _of: std::marker::PhantomData,
-                },
-            );
+            StringStream::add(accumulator, string_view::of(c" {\n// optimized frame\n"));
             print_function_source(accumulator, shared.deref());
-            StringStream::add(
-                accumulator,
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"}\n".as_ptr(),
-                    __size: 2,
-                    _of: std::marker::PhantomData,
-                },
-            );
+            StringStream::add(accumulator, string_view::of(c"}\n"));
             return;
         }
-        StringStream::add(
-            accumulator,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c" {\n".as_ptr(),
-                __size: 3,
-                _of: std::marker::PhantomData,
-            },
-        );
+        StringStream::add(accumulator, string_view::of(c" {\n"));
         // Compute the number of locals and expression stack elements.
         let heap_locals_count = ScopeInfo::context_local_count(scope_info.arrow());
         let expressions_count = CommonFrame::compute_expressions_count(this as *const CommonFrame);
@@ -10048,117 +9812,56 @@ impl JavaScriptFrame {
         }
         // Print heap-allocated local variables.
         if heap_locals_count > 0 {
-            StringStream::add(
-                accumulator,
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"  // heap-allocated locals\n".as_ptr(),
-                    __size: 27,
-                    _of: std::marker::PhantomData,
-                },
-            );
+            StringStream::add(accumulator, string_view::of(c"  // heap-allocated locals\n"));
         }
         let range = ScopeInfo::iterate_local_names_tagged(scope_info, no_gc);
         let mut begin = LocalNamesRange::<Tagged<ScopeInfo>>::begin(&raw const range);
         let end = LocalNamesRange::<Tagged<ScopeInfo>>::end(&raw const range);
         while ne::<Tagged<ScopeInfo>>(begin, end) {
             let it = LocalNamesRangeIterator::<Tagged<ScopeInfo>>::deref(&raw const begin);
-            StringStream::add(
-                accumulator,
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"  var ".as_ptr(),
-                    __size: 6,
-                    _of: std::marker::PhantomData,
-                },
-            );
+            StringStream::add(accumulator, string_view::of(c"  var "));
             StringStream::print_name(
                 accumulator,
                 TaggedObject::from_tagged_impl(LocalNamesRangeIterator::<Tagged<ScopeInfo>>::name(it).base.base),
             );
-            StringStream::add(
-                accumulator,
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c" = ".as_ptr(),
-                    __size: 3,
-                    _of: std::marker::PhantomData,
-                },
-            );
+            StringStream::add(accumulator, string_view::of(c" = "));
             if !context.base.is_null() {
                 let slot_index = (ContextField::MIN_CONTEXT_SLOTS as i32)
                     .wrapping_add(LocalNamesRangeIterator::<Tagged<ScopeInfo>>::index(it));
                 if slot_index < Context::length(context.arrow()) {
                     StringStream::add_with_args_string_view_tagged::<TaggedObject, Object>(
                         accumulator,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"%o".as_ptr(),
-                            __size: 2,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"%o"),
                         Context::get(context.arrow(), slot_index, RELAXED_LOAD),
                     );
                 } else {
                     StringStream::add(
                         accumulator,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"// warning: missing context slot - inconsistent frame?".as_ptr(),
-                            __size: 54,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"// warning: missing context slot - inconsistent frame?"),
                     );
                 }
             } else {
-                StringStream::add(
-                    accumulator,
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"// warning: no context found - inconsistent frame?".as_ptr(),
-                        __size: 50,
-                        _of: std::marker::PhantomData,
-                    },
-                );
+                StringStream::add(accumulator, string_view::of(c"// warning: no context found - inconsistent frame?"));
             }
-            StringStream::add(
-                accumulator,
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"\n".as_ptr(),
-                    __size: 1,
-                    _of: std::marker::PhantomData,
-                },
-            );
+            StringStream::add(accumulator, string_view::of(c"\n"));
             LocalNamesRangeIterator::<Tagged<ScopeInfo>>::inc(&raw mut begin);
         }
         // Print the expression stack.
         if 0 < expressions_count {
-            StringStream::add(
-                accumulator,
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"  // expression stack (top to bottom)\n".as_ptr(),
-                    __size: 38,
-                    _of: std::marker::PhantomData,
-                },
-            );
+            StringStream::add(accumulator, string_view::of(c"  // expression stack (top to bottom)\n"));
         }
         let mut i = expressions_count.wrapping_sub(1);
         while i >= 0 {
             StringStream::add_with_args_tagged::<i32, TaggedObject, Object>(
                 accumulator,
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"  [%02d] : %o\n".as_ptr(),
-                    __size: 14,
-                    _of: std::marker::PhantomData,
-                },
+                string_view::of(c"  [%02d] : %o\n"),
                 i,
                 CommonFrame::get_expression(this as *const CommonFrame, i),
             );
             i -= 1;
         }
         print_function_source(accumulator, shared.deref());
-        StringStream::add(
-            accumulator,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"}\n\n".as_ptr(),
-                __size: 3,
-                _of: std::marker::PhantomData,
-            },
-        );
+        StringStream::add(accumulator, string_view::of(c"}\n\n"));
     }
 }
 
@@ -10188,13 +9891,7 @@ impl CommonFrame {
             memory::<usize>(StackFrame::fp(this as *const StackFrame).wrapping_add(last_object_offset as usize)).add(1),
         );
         check!(StackFrame::is_type_marker(marker as usize), c"StackFrame::IsTypeMarker(marker)");
-        ((**(v as *const *const RootVisitorVtable)).visit_root_pointers)(
-            v,
-            Root::StackRoots as i32,
-            std::ptr::null::<i8>(),
-            rt::same_bytes(base),
-            rt::same_bytes(limit),
-        );
+        RootVisitor::visit_root_pointers(v, Root::StackRoots, std::ptr::null::<i8>(), base, limit);
     }
 }
 
@@ -10211,20 +9908,8 @@ impl JavaScriptFrame {
         let limit = FullObjectSlot::with_ptr_ptr(
             memory::<usize>(StackFrame::fp(this as *const StackFrame).wrapping_add(last_object_offset as usize)).add(1),
         );
-        ((**(v as *const *const RootVisitorVtable)).visit_root_pointers)(
-            v,
-            Root::StackRoots as i32,
-            std::ptr::null::<i8>(),
-            rt::same_bytes(base),
-            rt::same_bytes(argc),
-        );
-        ((**(v as *const *const RootVisitorVtable)).visit_root_pointers)(
-            v,
-            Root::StackRoots as i32,
-            std::ptr::null::<i8>(),
-            rt::same_bytes(argc.base.add_u32(1)),
-            rt::same_bytes(limit),
-        );
+        RootVisitor::visit_root_pointers(v, Root::StackRoots, std::ptr::null::<i8>(), base, argc);
+        RootVisitor::visit_root_pointers(v, Root::StackRoots, std::ptr::null::<i8>(), argc.base.add(1), limit);
         StackFrame::iterate_pc(
             this as *const StackFrame,
             v,
@@ -10291,7 +9976,7 @@ impl InnerPointerToCodeCache {
             // the code has been computed.
             optional::<Tagged<GcSafeCode>>::assign_v(
                 &raw mut (*entry).code,
-                Heap::gc_safe_find_code_for_inner_pointer(Isolate::heap((*this).isolate), inner_pointer),
+                Heap::gc_safe_find_code_for_inner_pointer(Isolate::heap_mut((*this).isolate), inner_pointer),
             );
             InnerPointerToCodeCacheEntry::reset_safepoint(entry);
             (*entry).inner_pointer = inner_pointer;
@@ -10482,3 +10167,9 @@ impl BuiltinContinuationFrameInfo {
 pub const BUILTIN_CONTINUATION_FRAME_INFO_TOP_OF_STACK_PADDING: i32 = 0;
 
 pub const BUILTIN_CONTINUATION_FRAME_INFO_THE_RESULT: i32 = 1;
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../embed/src/execution/frames.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

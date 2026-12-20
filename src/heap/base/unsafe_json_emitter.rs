@@ -4,9 +4,10 @@
 //
 // From src/heap/base/unsafe-json-emitter.cc, src/heap/base/unsafe-json-emitter.h
 
-use crate::lib::ostream::{Shl, basic_ostream, print_str};
-use crate::lib::sstream::basic_stringstream;
-use crate::lib::string::basic_string;
+use crate::lib::ostream::{ostream, print_str};
+use crate::lib::sstream::stringstream;
+use crate::lib::string::string;
+use crate::src::base::logging::Shl;
 use rt::offset_of;
 
 /// This class allows to build a JSON object as a C++ string. Use only on trusted
@@ -14,17 +15,17 @@ use rt::offset_of;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UnsafeJsonEmitter {
-    pub out: basic_stringstream,
+    pub out: stringstream,
     pub first: bool,
 }
 
 impl UnsafeJsonEmitter {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { basic_stringstream::destroy(&raw mut (*this).out); }
+    pub unsafe fn destroy(this: *mut Self) { stringstream::destroy(&raw mut (*this).out); }
 
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        basic_stringstream::construct(&raw mut (*this).out);
+        stringstream::construct(&raw mut (*this).out);
         (*this).first = false;
     }
 
@@ -35,7 +36,7 @@ impl UnsafeJsonEmitter {
     {
         if !(*this).first {
             print_str(
-                (&raw mut (*this).out as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                (&raw mut (*this).out as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c",".as_ptr(),
             );
         }
@@ -48,11 +49,11 @@ impl UnsafeJsonEmitter {
     #[inline]
     pub unsafe fn p<T: Copy>(this: *mut Self, name: *const i8, value: T) -> *mut Self
     where
-        basic_ostream: Shl<T>,
+        ostream: Shl<T>,
     {
         if !(*this).first {
             print_str(
-                (&raw mut (*this).out as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                (&raw mut (*this).out as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c",".as_ptr(),
             );
         }
@@ -65,10 +66,10 @@ impl UnsafeJsonEmitter {
     #[inline]
     pub unsafe fn emit_value_value<T: Copy>(this: *mut Self, value: T)
     where
-        basic_ostream: Shl<T>,
+        ostream: Shl<T>,
     {
-        <basic_ostream as Shl<T>>::shl(
-            (&raw mut (*this).out as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+        <ostream as Shl<T>>::shl(
+            (&raw mut (*this).out as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
             value,
         );
     }
@@ -76,7 +77,7 @@ impl UnsafeJsonEmitter {
     #[inline]
     pub unsafe fn emit_value(this: *mut Self, b: bool) {
         print_str(
-            (&raw mut (*this).out as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+            (&raw mut (*this).out as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
             if b { c"true".as_ptr() } else { c"false".as_ptr() },
         );
     }
@@ -86,8 +87,7 @@ impl UnsafeJsonEmitter {
         print_str(
             print_str(
                 print_str(
-                    (&raw mut (*this).out as *mut u8).add(offset_of!(basic_stringstream, vptr_16))
-                        as *mut basic_ostream,
+                    (&raw mut (*this).out as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                     c"\"".as_ptr(),
                 ),
                 value,
@@ -106,20 +106,13 @@ pub trait EmitValue<T>: Sized {
     unsafe fn emit_value(this: *mut UnsafeJsonEmitter, value: T);
 }
 
-impl EmitValue<bool> for UnsafeJsonEmitter {
-    #[inline(always)]
-    unsafe fn emit_value(this: *mut Self, b: bool) { UnsafeJsonEmitter::emit_value(this, b) }
-}
-
-impl EmitValue<*const i8> for UnsafeJsonEmitter {
-    #[inline(always)]
-    unsafe fn emit_value(this: *mut Self, value: *const i8) { UnsafeJsonEmitter::emit_value_str(this, value) }
-}
+rt::forward!(UnsafeJsonEmitter as EmitValue<bool>: emit_value(this: *mut Self, b: bool) = Self::emit_value);
+rt::forward!(UnsafeJsonEmitter as EmitValue<*const i8>: emit_value(this: *mut Self, value: *const i8) = Self::emit_value_str);
 
 impl UnsafeJsonEmitter {
     pub unsafe fn object_start(this: *mut Self) -> *mut Self {
         print_str(
-            (&raw mut (*this).out as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+            (&raw mut (*this).out as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
             c"{".as_ptr(),
         );
         (*this).first = true;
@@ -128,22 +121,19 @@ impl UnsafeJsonEmitter {
 
     pub unsafe fn object_end(this: *mut Self) -> *mut Self {
         print_str(
-            (&raw mut (*this).out as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+            (&raw mut (*this).out as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
             c"}".as_ptr(),
         );
         this
     }
 
-    pub unsafe fn to_string(ret: *mut basic_string<i8>, this: *mut Self) {
-        basic_stringstream::str(ret, &raw const (*this).out);
-    }
+    pub unsafe fn to_string(ret: *mut string, this: *mut Self) { stringstream::str(ret, &raw const (*this).out); }
 
     pub unsafe fn emit_property_name(this: *mut Self, name: *const i8) {
         print_str(
             print_str(
                 print_str(
-                    (&raw mut (*this).out as *mut u8).add(offset_of!(basic_stringstream, vptr_16))
-                        as *mut basic_ostream,
+                    (&raw mut (*this).out as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                     c"\"".as_ptr(),
                 ),
                 name,

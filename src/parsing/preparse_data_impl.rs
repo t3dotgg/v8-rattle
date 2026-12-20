@@ -4,8 +4,8 @@
 //
 // From src/parsing/preparse-data-impl.h
 
-use crate::experimental::redline::fast::scope::New;
-use crate::lib::memory::{UniquePtrByteData, UniquePtrByteData_2, default_delete, unique_ptr};
+use crate::include::v8_maybe::New;
+use crate::lib::memory::{Delete, UniquePtrByteData, UniquePtrByteData_2, default_delete, unique_ptr};
 use crate::src::ast::ast_value_factory::AstValueFactory;
 use crate::src::ast::scopes::DeclarationScope;
 use crate::src::common::globals::LanguageMode;
@@ -14,7 +14,7 @@ use crate::src::handles::handles::Handle;
 use crate::src::objects::shared_function_info::PreparseData;
 use crate::src::objects::tagged::Tagged;
 use crate::src::parsing::preparse_data::{
-    ConsumedPreparseData, GetScopeData, PreparseDataBuilderByteData, ProducedPreparseData,
+    ConsumedPreparseData, PreparseDataBuilderByteData, ProducedPreparseData, ReadQuarter,
 };
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::ZoneVector;
@@ -47,7 +47,7 @@ impl ZoneVectorWrapperInner {
     pub unsafe fn data_length(self) -> i32 { ZoneVector::<u8>::size(self.data) as i32 }
 
     #[inline]
-    pub unsafe fn get(self, index: i32) -> u8 { *ZoneVector::<u8>::at(self.data, index as usize) }
+    pub unsafe fn get(self, index: i32) -> u8 { *ZoneVector::<u8>::at_mut(self.data, index as usize) }
 }
 
 impl ZoneVectorWrapper {
@@ -63,14 +63,11 @@ impl ZoneVectorWrapper {
     pub unsafe fn arrow(this: *const Self) -> *const ZoneVectorWrapperInner { &raw const (*this).inner }
 }
 
-impl New for ZoneVectorWrapper {
-    #[inline(always)]
-    unsafe fn new() -> Self { ZoneVectorWrapper::new() }
-}
+rt::forward!(ZoneVectorWrapper as New: new() -> Self = Self::new);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BaseConsumedPreparseDataVtable<Data> {
+pub struct BaseConsumedPreparseData<Data> {
     pub base: ConsumedPreparseData,
     pub scope_data:
         unique_ptr<BaseConsumedPreparseDataByteData<Data>, default_delete<BaseConsumedPreparseDataByteData<Data>>>,
@@ -79,10 +76,10 @@ pub struct BaseConsumedPreparseDataVtable<Data> {
     pub child_index: i32,
 }
 
-impl BaseConsumedPreparseDataVtable<Tagged<PreparseData>> {
+impl BaseConsumedPreparseData<Tagged<PreparseData>> {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.vptr = &raw const BASE_CONSUMED_PREPARSE_DATA_PREPARSE_DATA_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(BASE_CONSUMED_PREPARSE_DATA_PREPARSE_DATA_VTABLE);
         UniquePtrByteData::destroy_3(&raw mut (*this).scope_data);
         ConsumedPreparseData::destroy(this as *mut ConsumedPreparseData);
     }
@@ -98,16 +95,15 @@ impl BaseConsumedPreparseDataVtable<Tagged<PreparseData>> {
             )),
             child_index: 0,
         };
-        this.base.vptr = &raw const BASE_CONSUMED_PREPARSE_DATA_PREPARSE_DATA_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(BASE_CONSUMED_PREPARSE_DATA_PREPARSE_DATA_VTABLE);
         this
     }
 }
 
-impl BaseConsumedPreparseDataVtable<ZoneVectorWrapper> {
+impl BaseConsumedPreparseData<ZoneVectorWrapper> {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.vptr =
-            &raw const BASE_CONSUMED_PREPARSE_DATA_ZONE_VECTOR_WRAPPER_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(BASE_CONSUMED_PREPARSE_DATA_ZONE_VECTOR_WRAPPER_VTABLE);
         UniquePtrByteData_2::destroy_3(&raw mut (*this).scope_data);
         ConsumedPreparseData::destroy(this as *mut ConsumedPreparseData);
     }
@@ -123,8 +119,7 @@ impl BaseConsumedPreparseDataVtable<ZoneVectorWrapper> {
             )),
             child_index: 0,
         };
-        this.base.vptr =
-            &raw const BASE_CONSUMED_PREPARSE_DATA_ZONE_VECTOR_WRAPPER_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(BASE_CONSUMED_PREPARSE_DATA_ZONE_VECTOR_WRAPPER_VTABLE);
         this
     }
 }
@@ -156,7 +151,7 @@ impl<Data: Copy> ReadingScope<Data> {
     }
 
     #[inline]
-    pub unsafe fn new<T: Copy>(parent: *mut BaseConsumedPreparseDataVtable<Data>) -> Self
+    pub unsafe fn new<T: Copy>(parent: *mut BaseConsumedPreparseData<Data>) -> Self
     where
         T: GetScopeData<Data>,
     {
@@ -303,11 +298,11 @@ impl<Data: Copy> BaseConsumedPreparseDataByteData<Data> {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BaseConsumedPreparseDataVtable_2<Data> {
-    pub destroy: unsafe fn(*mut BaseConsumedPreparseDataVtable<Data>),
-    pub delete: unsafe fn(*mut BaseConsumedPreparseDataVtable<Data>),
+pub struct BaseConsumedPreparseDataVtable<Data> {
+    pub destroy: unsafe fn(*mut BaseConsumedPreparseData<Data>),
+    pub delete: unsafe fn(*mut BaseConsumedPreparseData<Data>),
     pub get_data_for_skippable_function: unsafe fn(
-        *mut BaseConsumedPreparseDataVtable<Data>,
+        *mut BaseConsumedPreparseData<Data>,
         *mut Zone,
         i32,
         *mut i32,
@@ -318,87 +313,79 @@ pub struct BaseConsumedPreparseDataVtable_2<Data> {
         *mut LanguageMode,
     ) -> *mut ProducedPreparseData,
     pub restore_scope_allocation_data:
-        unsafe fn(*mut BaseConsumedPreparseDataVtable<Data>, *mut DeclarationScope, *mut AstValueFactory, *mut Zone),
-    pub get_scope_data: unsafe fn(*mut BaseConsumedPreparseDataVtable<Data>) -> Data,
-    pub get_child_data:
-        unsafe fn(*mut BaseConsumedPreparseDataVtable<Data>, *mut Zone, i32) -> *mut ProducedPreparseData,
+        unsafe fn(*mut BaseConsumedPreparseData<Data>, *mut DeclarationScope, *mut AstValueFactory, *mut Zone),
+    pub get_scope_data: unsafe fn(*mut BaseConsumedPreparseData<Data>) -> Data,
+    pub get_child_data: unsafe fn(*mut BaseConsumedPreparseData<Data>, *mut Zone, i32) -> *mut ProducedPreparseData,
 }
 
 pub static BASE_CONSUMED_PREPARSE_DATA_PREPARSE_DATA_VTABLE: rt::Const<(
-    rt::VTable<BaseConsumedPreparseDataVtable_2<Tagged<PreparseData>>>,
+    rt::VTable<BaseConsumedPreparseDataVtable<Tagged<PreparseData>>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: BaseConsumedPreparseDataVtable_2::<Tagged<PreparseData>> {
-        destroy: BaseConsumedPreparseDataVtable::<Tagged<PreparseData>>::destroy,
+    slots: BaseConsumedPreparseDataVtable::<Tagged<PreparseData>> {
+        destroy: BaseConsumedPreparseData::<Tagged<PreparseData>>::destroy,
         delete: |p0| unsafe {
-            BaseConsumedPreparseDataVtable::<Tagged<PreparseData>>::destroy(p0);
+            BaseConsumedPreparseData::<Tagged<PreparseData>>::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         get_data_for_skippable_function:
-            BaseConsumedPreparseDataVtable::<Tagged<PreparseData>>::get_data_for_skippable_function,
-        restore_scope_allocation_data:
-            BaseConsumedPreparseDataVtable::<Tagged<PreparseData>>::restore_scope_allocation_data,
+            BaseConsumedPreparseData::<Tagged<PreparseData>>::get_data_for_skippable_function,
+        restore_scope_allocation_data: BaseConsumedPreparseData::<Tagged<PreparseData>>::restore_scope_allocation_data,
         get_scope_data: |p0| rt::pure_virtual(),
         get_child_data: |p0, p1, p2| rt::pure_virtual(),
     },
 },));
 
 pub static BASE_CONSUMED_PREPARSE_DATA_ZONE_VECTOR_WRAPPER_VTABLE: rt::Const<(
-    rt::VTable<BaseConsumedPreparseDataVtable_2<ZoneVectorWrapper>>,
+    rt::VTable<BaseConsumedPreparseDataVtable<ZoneVectorWrapper>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: BaseConsumedPreparseDataVtable_2::<ZoneVectorWrapper> {
-        destroy: BaseConsumedPreparseDataVtable::<ZoneVectorWrapper>::destroy,
+    slots: BaseConsumedPreparseDataVtable::<ZoneVectorWrapper> {
+        destroy: BaseConsumedPreparseData::<ZoneVectorWrapper>::destroy,
         delete: |p0| unsafe {
-            BaseConsumedPreparseDataVtable::<ZoneVectorWrapper>::destroy(p0);
+            BaseConsumedPreparseData::<ZoneVectorWrapper>::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        get_data_for_skippable_function:
-            BaseConsumedPreparseDataVtable::<ZoneVectorWrapper>::get_data_for_skippable_function,
-        restore_scope_allocation_data:
-            BaseConsumedPreparseDataVtable::<ZoneVectorWrapper>::restore_scope_allocation_data,
+        get_data_for_skippable_function: BaseConsumedPreparseData::<ZoneVectorWrapper>::get_data_for_skippable_function,
+        restore_scope_allocation_data: BaseConsumedPreparseData::<ZoneVectorWrapper>::restore_scope_allocation_data,
         get_scope_data: |p0| rt::pure_virtual(),
         get_child_data: |p0, p1, p2| rt::pure_virtual(),
     },
 },));
 
-pub trait ReadQuarter: Sized {
-    unsafe fn read_quarter(this: *mut Self) -> u8;
+pub trait GetScopeData<T>: Sized {
+    unsafe fn get_scope_data(this: *mut Self) -> T;
 }
 
-impl ReadQuarter for BaseConsumedPreparseDataByteData<Tagged<PreparseData>> {
-    #[inline(always)]
-    unsafe fn read_quarter(this: *mut Self) -> u8 {
-        BaseConsumedPreparseDataByteData::<Tagged<PreparseData>>::read_quarter(this)
-    }
-}
-
-impl ReadQuarter for BaseConsumedPreparseDataByteData<ZoneVectorWrapper> {
-    #[inline(always)]
-    unsafe fn read_quarter(this: *mut Self) -> u8 {
-        BaseConsumedPreparseDataByteData::<ZoneVectorWrapper>::read_quarter(this)
-    }
-}
+rt::forward!(BaseConsumedPreparseDataByteData<Tagged<PreparseData>> as ReadQuarter: read_quarter(this: *mut Self) -> u8 = BaseConsumedPreparseDataByteData::<Tagged<PreparseData>>::read_quarter);
+rt::forward!(BaseConsumedPreparseDataByteData<ZoneVectorWrapper> as ReadQuarter: read_quarter(this: *mut Self) -> u8 = BaseConsumedPreparseDataByteData::<ZoneVectorWrapper>::read_quarter);
 
 /// Implementation of ConsumedPreparseData for on-heap data.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OnHeapConsumedPreparseData {
-    pub base: BaseConsumedPreparseDataVtable<Tagged<PreparseData>>,
+    pub base: BaseConsumedPreparseData<Tagged<PreparseData>>,
     pub isolate: *mut LocalIsolate,
     pub data: Handle<PreparseData>,
 }
 
 impl OnHeapConsumedPreparseData {
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) {
+        ((**(this as *const *const OnHeapConsumedPreparseDataVtable)).delete)(this)
+    }
+
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        BaseConsumedPreparseDataVtable::<Tagged<PreparseData>>::destroy(
-            this as *mut BaseConsumedPreparseDataVtable<Tagged<PreparseData>>,
+        BaseConsumedPreparseData::<Tagged<PreparseData>>::destroy(
+            this as *mut BaseConsumedPreparseData<Tagged<PreparseData>>,
         );
     }
 }
+
+rt::forward!(OnHeapConsumedPreparseData as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -433,8 +420,8 @@ pub static ON_HEAP_CONSUMED_PREPARSE_DATA_VTABLE: rt::Const<(rt::VTable<OnHeapCo
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
             get_data_for_skippable_function: |p0, p1, p2, p3, p4, p5, p6, p7, p8| unsafe {
-                BaseConsumedPreparseDataVtable::<Tagged<PreparseData>>::get_data_for_skippable_function(
-                    p0 as *mut BaseConsumedPreparseDataVtable<Tagged<PreparseData>>,
+                BaseConsumedPreparseData::<Tagged<PreparseData>>::get_data_for_skippable_function(
+                    p0 as *mut BaseConsumedPreparseData<Tagged<PreparseData>>,
                     p1,
                     p2,
                     p3,
@@ -446,8 +433,8 @@ pub static ON_HEAP_CONSUMED_PREPARSE_DATA_VTABLE: rt::Const<(rt::VTable<OnHeapCo
                 )
             },
             restore_scope_allocation_data: |p0, p1, p2, p3| unsafe {
-                BaseConsumedPreparseDataVtable::<Tagged<PreparseData>>::restore_scope_allocation_data(
-                    p0 as *mut BaseConsumedPreparseDataVtable<Tagged<PreparseData>>,
+                BaseConsumedPreparseData::<Tagged<PreparseData>>::restore_scope_allocation_data(
+                    p0 as *mut BaseConsumedPreparseData<Tagged<PreparseData>>,
                     p1,
                     p2,
                     p3,
@@ -474,12 +461,12 @@ impl ZonePreparseData {
 
     #[inline]
     pub unsafe fn get_child(this: *mut Self, index: i32) -> *mut Self {
-        *ZoneVector::<*mut Self>::index(&raw mut (*this).children, index as usize)
+        *ZoneVector::<*mut Self>::index_mut(&raw mut (*this).children, index as usize)
     }
 
     #[inline]
     pub unsafe fn set_child(this: *mut Self, index: i32, child: *mut Self) {
-        *ZoneVector::<*mut Self>::index(&raw mut (*this).children, index as usize) = child;
+        *ZoneVector::<*mut Self>::index_mut(&raw mut (*this).children, index as usize) = child;
     }
 
     #[inline]
@@ -498,19 +485,24 @@ impl PreparseDataBuilderByteData {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ZoneConsumedPreparseData {
-    pub base: BaseConsumedPreparseDataVtable<ZoneVectorWrapper>,
+    pub base: BaseConsumedPreparseData<ZoneVectorWrapper>,
     pub data: *mut ZonePreparseData,
     pub scope_data_wrapper: ZoneVectorWrapper,
 }
 
 impl ZoneConsumedPreparseData {
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const ZoneConsumedPreparseDataVtable)).delete)(this) }
+
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        BaseConsumedPreparseDataVtable::<ZoneVectorWrapper>::destroy(
-            this as *mut BaseConsumedPreparseDataVtable<ZoneVectorWrapper>,
+        BaseConsumedPreparseData::<ZoneVectorWrapper>::destroy(
+            this as *mut BaseConsumedPreparseData<ZoneVectorWrapper>,
         );
     }
 }
+
+rt::forward!(ZoneConsumedPreparseData as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -545,8 +537,8 @@ pub static ZONE_CONSUMED_PREPARSE_DATA_VTABLE: rt::Const<(rt::VTable<ZoneConsume
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
             get_data_for_skippable_function: |p0, p1, p2, p3, p4, p5, p6, p7, p8| unsafe {
-                BaseConsumedPreparseDataVtable::<ZoneVectorWrapper>::get_data_for_skippable_function(
-                    p0 as *mut BaseConsumedPreparseDataVtable<ZoneVectorWrapper>,
+                BaseConsumedPreparseData::<ZoneVectorWrapper>::get_data_for_skippable_function(
+                    p0 as *mut BaseConsumedPreparseData<ZoneVectorWrapper>,
                     p1,
                     p2,
                     p3,
@@ -558,8 +550,8 @@ pub static ZONE_CONSUMED_PREPARSE_DATA_VTABLE: rt::Const<(rt::VTable<ZoneConsume
                 )
             },
             restore_scope_allocation_data: |p0, p1, p2, p3| unsafe {
-                BaseConsumedPreparseDataVtable::<ZoneVectorWrapper>::restore_scope_allocation_data(
-                    p0 as *mut BaseConsumedPreparseDataVtable<ZoneVectorWrapper>,
+                BaseConsumedPreparseData::<ZoneVectorWrapper>::restore_scope_allocation_data(
+                    p0 as *mut BaseConsumedPreparseData<ZoneVectorWrapper>,
                     p1,
                     p2,
                     p3,

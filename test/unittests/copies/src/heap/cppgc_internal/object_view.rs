@@ -13,7 +13,7 @@ impl ObjectView<{ AccessMode::NonAtomic as u8 }> {
     #[inline(always)]
     pub unsafe fn end(this: *const Self) -> *const u8 {
         if (*this).is_large_object {
-            LargePage::payload_end_const(LargePage::from_2((*this).base_page))
+            LargePage::payload_end(LargePage::from((*this).base_page))
         } else {
             HeapObjectHeader::object_end((*this).header)
         }

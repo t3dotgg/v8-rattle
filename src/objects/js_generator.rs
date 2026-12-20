@@ -10,11 +10,12 @@ use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::js_objects::JSObject;
 use crate::src::objects::js_promise::JSPromise;
 use crate::src::objects::objects::{Object, WriteBarrierMode};
+use crate::src::objects::oddball::Undefined;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::struct_::Struct;
-use crate::src::objects::tagged::{Tagged, TaggedAsyncGeneratorRequest, TaggedObject, TaggedUnion};
-use crate::src::objects::tagged_field::{TaggedMember, TaggedMemberAsyncGeneratorRequest, TaggedMemberJSFunctionUndefined};
-use crate::src::objects::union::UnionHeapNumberBigInt;
+use crate::src::objects::tagged::{Tagged, TaggedObject, TaggedUnion};
+use crate::src::objects::tagged_field::TaggedMember;
+use crate::src::objects::union::{JSAny, Union};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -22,7 +23,7 @@ pub struct JSGeneratorObject {
     pub base: JSObject,
     pub function: TaggedMember<JSFunction>,
     pub context: TaggedMember<Context>,
-    pub receiver: TaggedMember<UnionHeapNumberBigInt>,
+    pub receiver: TaggedMember<JSAny>,
     pub input_or_debug_pos: TaggedMember<Object>,
     pub resume_mode: TaggedMember<Smi>,
     pub continuation: TaggedMember<Smi>,
@@ -52,15 +53,15 @@ impl JSGeneratorObject {
 pub struct JSAsyncFunctionObject {
     pub base: JSGeneratorObject,
     pub promise: TaggedMember<JSPromise>,
-    pub await_resolve_closure: TaggedMemberJSFunctionUndefined,
-    pub await_reject_closure: TaggedMemberJSFunctionUndefined,
+    pub await_resolve_closure: TaggedMember<Union<JSFunction, Undefined>>,
+    pub await_reject_closure: TaggedMember<Union<JSFunction, Undefined>>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSAsyncGeneratorObject {
     pub base: JSGeneratorObject,
-    pub queue: TaggedMemberAsyncGeneratorRequest,
+    pub queue: TaggedMember<Union<AsyncGeneratorRequest, Undefined>>,
     pub is_awaiting: TaggedMember<Smi>,
 }
 
@@ -68,7 +69,7 @@ pub struct JSAsyncGeneratorObject {
 #[derive(Clone, Copy)]
 pub struct AsyncGeneratorRequest {
     pub base: Struct,
-    pub next: TaggedMemberAsyncGeneratorRequest,
+    pub next: TaggedMember<Union<AsyncGeneratorRequest, Undefined>>,
     pub resume_mode: TaggedMember<Smi>,
     pub value: TaggedMember<Object>,
     pub promise: TaggedMember<JSPromise>,
@@ -97,17 +98,11 @@ impl JSGeneratorObject {
     }
 
     #[inline]
-    pub unsafe fn receiver(this: *const Self) -> TaggedUnion<UnionHeapNumberBigInt, TaggedObject> {
-        (*this).receiver.load_3()
-    }
+    pub unsafe fn receiver(this: *const Self) -> TaggedUnion<JSAny, TaggedObject> { (*this).receiver.load_3() }
 
     #[inline]
-    pub unsafe fn set_receiver(
-        this: *mut Self,
-        value: TaggedUnion<UnionHeapNumberBigInt, TaggedObject>,
-        mode: WriteBarrierMode,
-    ) {
-        <TaggedMember<UnionHeapNumberBigInt>>::store_heap_object_ptr_2(
+    pub unsafe fn set_receiver(this: *mut Self, value: TaggedUnion<JSAny, TaggedObject>, mode: WriteBarrierMode) {
+        <TaggedMember<JSAny>>::store_heap_object_ptr_2(
             &raw mut (*this).receiver,
             &raw mut (*this).base.base.base,
             value,
@@ -169,7 +164,9 @@ impl JSAsyncFunctionObject {
 
 impl JSAsyncGeneratorObject {
     #[inline]
-    pub unsafe fn queue(this: *const Self) -> TaggedAsyncGeneratorRequest { (*this).queue.load_2() }
+    pub unsafe fn queue(this: *const Self) -> TaggedUnion<Union<AsyncGeneratorRequest, Undefined>> {
+        (*this).queue.load_2()
+    }
 
     #[inline]
     pub unsafe fn set_is_awaiting(this: *mut Self, value: i32) {

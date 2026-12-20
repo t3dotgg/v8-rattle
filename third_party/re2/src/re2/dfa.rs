@@ -5,42 +5,42 @@
 // From third_party/re2/src/re2/dfa.cc
 
 use crate::imports::{construct_with_file_and_severity, lock, lock_shared, stderr, unlock, unlock_shared};
-use crate::lib::absl::base::call_once::call_once_ptr;
 use crate::lib::absl::base::log_severity::LOG_DEBUG_FATAL;
 use crate::lib::absl::log::internal::log_message::LogMessage;
 use crate::lib::absl::log::internal::voidify::Voidify;
 use crate::lib::absl::strings::internal::str_format::bind::{
-    FormatSpecTemplate, FormatSpecTemplate524292_655355_655355, FormatSpecTemplate524292_655355_655355_2,
-    FormatSpecTemplate655355_655355_524292, FormatSpecTemplate_2,
+    FormatSpecTemplate, FormatSpecTemplate2, FormatSpecTemplate655355_524292_524292,
+    FormatSpecTemplate655355_524292_655355, FormatSpecTemplate655355_655355,
 };
 use crate::lib::absl::strings::str_format::{
-    f_print_f, f_print_f_2, f_print_f_format_spec_template, str_format, str_format_str,
+    f_print_f, f_print_f_2, f_print_f_format_spec_template, format_conversion_char_set, str_format, str_format_str,
 };
 use crate::lib::absl::synchronization::mutex::{Mutex, MutexLock};
 use crate::lib::absl::types::span::Span;
-use crate::lib::algorithm::sort_ptr;
-use crate::lib::atomic::{AtomicBaseDFAState, AtomicPtr, MEMORY_ORDER_ACQUIRE, MEMORY_ORDER_RELAXED, MEMORY_ORDER_RELEASE};
+use crate::lib::algorithm::sort_2;
+use crate::lib::atomic::{
+    AtomicPtr, MEMORY_ORDER_ACQUIRE, MEMORY_ORDER_RELAXED, MEMORY_ORDER_RELEASE, __atomic_base, __cxx_atomic_base_impl,
+};
 use crate::lib::deque::deque;
-use crate::lib::functional::function_70;
+use crate::lib::functional::{__policy_storage, function_5};
 use crate::lib::memory::allocator;
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::basic_string_view;
-use crate::lib::utility::swap_ref;
-use crate::lib::vector::VectorI32Allocator;
-use crate::src::builtins::builtins_array_gen::Call;
-use crate::src::common::globals::AbslHashValue;
-use crate::test_::unittests::copies::lib::absl::strings::internal::str_format::bind;
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
+use crate::lib::utility::swap_mut;
+use crate::lib::vector::vector;
+use crate::test_::unittests::copies::lib::absl::base::call_once::{call_once_prog, call_once_prog_2, call_once_prog_3};
+use crate::test_::unittests::copies::lib::absl::strings::internal::str_format::bind::FormatSpecTemplate0;
 use crate::test_::unittests::copies::lib::absl::strings::str_format::f_print_f_io_file;
 use crate::test_::unittests::copies::lib::absl::types::span;
 use crate::third_party::abseil_cpp::absl::container::flat_hash_map::{FlatHashMapI32DFAState, FlatHashMapPolicy};
 use crate::third_party::abseil_cpp::absl::container::flat_hash_set::{FlatHashSetDFAState, FlatHashSetPolicy};
 use crate::third_party::abseil_cpp::absl::container::internal::container_memory::map_slot_type;
 use crate::third_party::abseil_cpp::absl::container::internal::hash_function_defaults::HashEqHash;
-use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_map::RawHashMapI32DFAState;
+use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_map::raw_hash_map;
 use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
-    RawHashSetDFAState, RawHashSetI32DFAState, RawHashSetIteratorDFAStatePtrFlatHashSetPolicy, eq_4, ne_3,
+    RawHashSetIteratorDFAStateFlatHashSetPolicy, eq_2, ne_4, raw_hash_set_2, raw_hash_set_2_2,
 };
-use crate::third_party::abseil_cpp::absl::hash::internal::hash::{HashImpl, HashStateBase, MixingHashState};
+use crate::third_party::abseil_cpp::absl::hash::internal::hash::{AbslHashValue, HashImpl, HashStateBase, MixingHashState};
 use crate::third_party::re2::src::re2::pod_array::PODArray;
 use crate::third_party::re2::src::re2::prog::{
     EMPTY_BEGIN_LINE, EMPTY_BEGIN_TEXT, EMPTY_END_LINE, EMPTY_END_TEXT, EMPTY_NON_WORD_BOUNDARY, EMPTY_WORD_BOUNDARY,
@@ -49,7 +49,7 @@ use crate::third_party::re2::src::re2::prog::{
 use crate::third_party::re2::src::re2::re2::{
     DFASearchFailure, DFAStateCacheReset, get_dfa_search_failure_hook, get_dfa_state_cache_reset_hook,
 };
-use crate::third_party::re2::src::re2::sparse_set::SparseSetT;
+use crate::third_party::re2::src::re2::sparse_set::SparseSet;
 use crate::third_party::re2::src::util::strutil::prefix_successor;
 
 // A DFA (deterministic finite automaton)-based regular expression search.
@@ -219,8 +219,8 @@ impl DFA {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SearchParams {
-    pub text: basic_string_view<i8, CharTraitsI8>,
-    pub context: basic_string_view<i8, CharTraitsI8>,
+    pub text: string_view,
+    pub context: string_view,
     pub anchored: bool,
     pub can_prefix_accel: bool,
     pub want_earliest_match: bool,
@@ -231,16 +231,12 @@ pub struct SearchParams {
     pub failed: bool,
     /// "out" parameter: end pointer for match
     pub ep: *const i8,
-    pub matches: *mut SparseSetT,
+    pub matches: *mut SparseSet,
 }
 
 impl SearchParams {
     #[inline]
-    pub unsafe fn new(
-        text: basic_string_view<i8, CharTraitsI8>,
-        context: basic_string_view<i8, CharTraitsI8>,
-        cache_lock: *mut RWLocker,
-    ) -> Self {
+    pub unsafe fn new(text: string_view, context: string_view, cache_lock: *mut RWLocker) -> Self {
         Self {
             text,
             context,
@@ -252,7 +248,7 @@ impl SearchParams {
             cache_lock,
             failed: false,
             ep: std::ptr::null::<i8>(),
-            matches: std::ptr::null_mut::<SparseSetT>(),
+            matches: std::ptr::null_mut::<SparseSet>(),
         }
     }
 }
@@ -293,10 +289,7 @@ impl DFA {
     }
 }
 
-impl AbslHashValue<*const DFAState> for MixingHashState {
-    #[inline(always)]
-    unsafe fn absl_hash_value(h: Self, a: *const DFAState) -> Self { absl_hash_value(h, a) }
-}
+rt::forward!(MixingHashState as AbslHashValue<*const DFAState>: absl_hash_value(h: Self, a: *const DFAState) -> Self = absl_hash_value);
 
 /// Shorthand for casting to uint8_t*.
 #[inline]
@@ -318,7 +311,7 @@ pub unsafe fn byte_ptr(v: *const rt::c_void) -> *const u8 { v as *const u8 }
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DFAWorkq {
-    pub base: SparseSetT,
+    pub base: SparseSet,
     /// size excluding marks
     pub n: i32,
     /// maximum number of marks
@@ -331,12 +324,12 @@ pub struct DFAWorkq {
 
 impl DFAWorkq {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { SparseSetT::destroy(this as *mut SparseSetT); }
+    pub unsafe fn destroy(this: *mut Self) { SparseSet::destroy(this as *mut SparseSet); }
 
     /// Constructor: n is number of normal slots, maxmark number of mark slots.
     #[inline]
     pub unsafe fn new(n: i32, maxmark: i32) -> Self {
-        Self { base: SparseSetT::new(n.wrapping_add(maxmark)), n, maxmark, nextmark: n, last_was_mark: true }
+        Self { base: SparseSet::new(n.wrapping_add(maxmark)), n, maxmark, nextmark: n, last_was_mark: true }
     }
 
     #[inline]
@@ -347,7 +340,7 @@ impl DFAWorkq {
 
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        SparseSetT::clear(this as *mut SparseSetT);
+        SparseSet::clear(this as *mut SparseSet);
         (*this).nextmark = (*this).n;
     }
 
@@ -359,7 +352,7 @@ impl DFAWorkq {
         (*this).last_was_mark = false;
         let v = (*this).nextmark;
         (*this).nextmark = v.wrapping_add(1);
-        SparseSetT::insert_new(this as *mut SparseSetT, v);
+        SparseSet::insert_new(this as *mut SparseSet, v);
     }
 
     #[inline]
@@ -368,7 +361,7 @@ impl DFAWorkq {
     #[inline]
     pub unsafe fn insert_new(this: *mut Self, id: i32) {
         (*this).last_was_mark = false;
-        SparseSetT::insert_new(this as *mut SparseSetT, id);
+        SparseSet::insert_new(this as *mut SparseSet, id);
     }
 }
 
@@ -389,13 +382,13 @@ impl DFA {
         });
         if EXTRA_DEBUG {
             {
-                rt::temp!(t, basic_string<i8>);
+                rt::temp!(t, string);
                 let a = *stderr.p();
-                let t_2 = FormatSpecTemplate_2::<655355, 524292>::new(c"\nkind %d\n%s\n".as_ptr());
+                let t_2 = FormatSpecTemplate2::<655355, 524292>::new(c"\nkind %d\n%s\n".as_ptr());
                 let p = &raw const (*this).kind;
                 Prog::dump_unanchored(t.p(), (*this).prog);
-                let a_2 = t.live() as *const basic_string<i8>;
-                f_print_f_format_spec_template::<655355, 524292, ProgMatchKind, basic_string<i8>, ProgMatchKind>(
+                let a_2 = t.live() as *const string;
+                f_print_f_format_spec_template::<655355, 524292, ProgMatchKind, string, ProgMatchKind>(
                     a,
                     &raw const t_2,
                     *p,
@@ -462,7 +455,7 @@ impl DFA {
             rt::operator_delete((*this).q1 as *mut rt::c_void);
         }
         Self::clear_cache(this);
-        FlatHashSetDFAState::destroy_4::<0>(&raw mut (*this).state_cache);
+        FlatHashSetDFAState::destroy_2::<0>(&raw mut (*this).state_cache);
         PODArray::<i32>::destroy(&raw mut (*this).stack);
     }
 
@@ -478,29 +471,29 @@ impl DFA {
 
     /// For debugging, returns a text representation of a Workq.
     /// For debugging, returns a string representation of the work queue.
-    pub unsafe fn dump_workq(ret: *mut basic_string<i8>, q: *mut DFAWorkq) {
-        <basic_string<i8>>::construct(ret);
+    pub unsafe fn dump_workq(ret: *mut string, q: *mut DFAWorkq) {
+        *ret = string::new();
         let _s = rt::guard(ret);
         let mut sep: *const i8 = rt::EMPTY.as_ptr();
-        let mut it = SparseSetT::begin(q as *mut SparseSetT);
-        while it != SparseSetT::end(q as *mut SparseSetT) {
+        let mut it = SparseSet::begin(q as *mut SparseSet);
+        while it != SparseSet::end(q as *mut SparseSet) {
             if DFAWorkq::is_mark(q, *it) {
-                <basic_string<i8>>::add_assign_2(ret, c"|".as_ptr());
+                string::add_assign_2(ret, c"|".as_ptr());
                 sep = rt::EMPTY.as_ptr();
             } else {
                 {
-                    let mut t = rt::room!(FormatSpecTemplate_2<262148, 655355>);
-                    rt::temp!(t_2, basic_string<i8>);
+                    let mut t = rt::room!(FormatSpecTemplate2<262148, 655355>);
+                    rt::temp!(t_2, string);
                     str_format_str::<655355, i32>(
                         t_2.p(),
                         {
-                            t = FormatSpecTemplate_2::<262148, 655355>::new(c"%s%d".as_ptr());
+                            t = FormatSpecTemplate2::<262148, 655355>::new(c"%s%d".as_ptr());
                             &raw const t
                         },
                         sep,
                         it,
                     );
-                    <basic_string<i8>>::add_assign(ret, t_2.live());
+                    string::add_assign(ret, t_2.live());
                 }
                 sep = c",".as_ptr();
             }
@@ -511,57 +504,57 @@ impl DFA {
 
     /// For debugging, returns a text representation of State.
     /// For debugging, returns a string representation of the state.
-    pub unsafe fn dump_state(ret: *mut basic_string<i8>, state: *mut DFAState) {
+    pub unsafe fn dump_state(ret: *mut string, state: *mut DFAState) {
         if state.is_null() {
-            <basic_string<i8>>::construct_with_s(ret, c"_".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_s(c"_".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         if state == 1usize as *mut DFAState {
-            <basic_string<i8>>::construct_with_s(ret, c"X".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_s(c"X".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         if state == 2usize as *mut DFAState {
-            <basic_string<i8>>::construct_with_s(ret, c"*".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_s(c"*".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
-        <basic_string<i8>>::construct(ret);
+        *ret = string::new();
         let _s = rt::guard(ret);
         let mut sep: *const i8 = rt::EMPTY.as_ptr();
         {
-            let mut t = rt::room!(FormatSpecTemplate<262144>);
-            rt::temp!(t_2, basic_string<i8>);
-            str_format::<262144, *mut DFAState, *mut DFAState>(
+            let mut t = rt::room!(FormatSpecTemplate<{ format_conversion_char_set::P }>);
+            rt::temp!(t_2, string);
+            str_format::<{ format_conversion_char_set::P }, *mut DFAState, *mut DFAState>(
                 t_2.p(),
                 {
-                    t = FormatSpecTemplate::<262144>::new(c"(%p)".as_ptr());
+                    t = FormatSpecTemplate::<{ format_conversion_char_set::P }>::new(c"(%p)".as_ptr());
                     &raw const t
                 },
                 state,
             );
-            <basic_string<i8>>::add_assign(ret, t_2.live());
+            string::add_assign(ret, t_2.live());
         }
         let mut i: i32 = 0;
         while i < (*state).ninst {
             if *(*state).inst.offset(i as isize) == -1 {
-                <basic_string<i8>>::add_assign_2(ret, c"|".as_ptr());
+                string::add_assign_2(ret, c"|".as_ptr());
                 sep = rt::EMPTY.as_ptr();
             } else if *(*state).inst.offset(i as isize) == -2 {
-                <basic_string<i8>>::add_assign_2(ret, c"||".as_ptr());
+                string::add_assign_2(ret, c"||".as_ptr());
                 sep = rt::EMPTY.as_ptr();
             } else {
                 {
-                    let mut t = rt::room!(FormatSpecTemplate_2<262148, 655355>);
-                    rt::temp!(t_2, basic_string<i8>);
+                    let mut t = rt::room!(FormatSpecTemplate2<262148, 655355>);
+                    rt::temp!(t_2, string);
                     str_format_str::<655355, i32>(
                         t_2.p(),
                         {
-                            t = FormatSpecTemplate_2::<262148, 655355>::new(c"%s%d".as_ptr());
+                            t = FormatSpecTemplate2::<262148, 655355>::new(c"%s%d".as_ptr());
                             &raw const t
                         },
                         sep,
                         (*state).inst.offset(i as isize),
                     );
-                    <basic_string<i8>>::add_assign(ret, t_2.live());
+                    string::add_assign(ret, t_2.live());
                 }
                 sep = c",".as_ptr();
             }
@@ -569,7 +562,7 @@ impl DFA {
         }
         {
             let mut t = rt::room!(FormatSpecTemplate<655355>);
-            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_2, string);
             str_format::<655355, *const u32, u32>(
                 t_2.p(),
                 {
@@ -578,7 +571,7 @@ impl DFA {
                 },
                 &raw const (*state).flag,
             );
-            <basic_string<i8>>::add_assign(ret, t_2.live());
+            string::add_assign(ret, t_2.live());
         }
         core::mem::forget(_s);
     }
@@ -683,10 +676,10 @@ impl DFA {
         let mut sawmark = false; // whether queue contains a Mark
         if EXTRA_DEBUG {
             {
-                rt::temp!(t, basic_string<i8>);
-                f_print_f_format_spec_template::<524292, 655355, *const basic_string<i8>, u32, basic_string<i8>>(
+                rt::temp!(t, string);
+                f_print_f_format_spec_template::<524292, 655355, *const string, u32, string>(
                     *stderr.p(),
-                    &FormatSpecTemplate_2::<524292, 655355>::new(c"WorkqToCachedState %s [%#x]".as_ptr()),
+                    &FormatSpecTemplate2::<524292, 655355>::new(c"WorkqToCachedState %s [%#x]".as_ptr()),
                     {
                         Self::dump_workq(t.p(), q);
                         t.live()
@@ -695,8 +688,8 @@ impl DFA {
                 );
             }
         }
-        let mut it = SparseSetT::begin(q as *mut SparseSetT);
-        'outer: while it != SparseSetT::end(q as *mut SparseSetT) {
+        let mut it = SparseSet::begin(q as *mut SparseSet);
+        'outer: while it != SparseSet::end(q as *mut SparseSet) {
             'next: {
                 let id = *it;
                 if sawmatch && (matches!((*this).kind, ProgMatchKind::FirstMatch) || DFAWorkq::is_mark(q, id)) {
@@ -721,15 +714,12 @@ impl DFA {
                     // to indicate that it's all matches from here out.
                     if !matches!((*this).kind, ProgMatchKind::ManyMatch)
                         && (!matches!((*this).kind, ProgMatchKind::FirstMatch)
-                            || (it == SparseSetT::begin(q as *mut SparseSetT) && ProgInst::greedy(ip, (*this).prog)))
+                            || (it == SparseSet::begin(q as *mut SparseSet) && ProgInst::greedy(ip, (*this).prog)))
                         && (!matches!((*this).kind, ProgMatchKind::LongestMatch) || !sawmark)
                         && (flag & Self::FLAG_MATCH) != 0
                     {
                         if EXTRA_DEBUG {
-                            f_print_f_io_file(
-                                *stderr.p(),
-                                &bind::FormatSpecTemplate::new(c" -> FullMatchState\n".as_ptr()),
-                            );
+                            f_print_f_io_file(*stderr.p(), &FormatSpecTemplate0::new(c" -> FullMatchState\n".as_ptr()));
                         }
                         return 2usize as *mut DFAState;
                     }
@@ -781,7 +771,7 @@ impl DFA {
         // if the state is *not* a matching state.
         if n == 0 && flag == 0 {
             if EXTRA_DEBUG {
-                f_print_f_io_file(*stderr.p(), &bind::FormatSpecTemplate::new(c" -> DeadState\n".as_ptr()));
+                f_print_f_io_file(*stderr.p(), &FormatSpecTemplate0::new(c" -> DeadState\n".as_ptr()));
             }
             return 1usize as *mut DFAState;
         }
@@ -796,7 +786,7 @@ impl DFA {
                 while markp < ep && *markp != -1 {
                     markp = markp.add(1);
                 }
-                sort_ptr::<i32>(ip, markp);
+                sort_2::<i32>(ip, markp);
                 if markp < ep {
                     markp = markp.add(1);
                 }
@@ -809,7 +799,7 @@ impl DFA {
         if matches!((*this).kind, ProgMatchKind::ManyMatch) {
             let mut ip = inst.data();
             let ep = ip.offset(n as isize);
-            sort_ptr::<i32>(ip, ep);
+            sort_2::<i32>(ip, ep);
         }
         // Append MatchSep and the match IDs in mq if necessary.
         if !mq.is_null() {
@@ -818,8 +808,8 @@ impl DFA {
                 n = v.wrapping_add(1);
                 v
             }) = -2;
-            let mut i = SparseSetT::begin(mq as *mut SparseSetT);
-            while i != SparseSetT::end(mq as *mut SparseSetT) {
+            let mut i = SparseSet::begin(mq as *mut SparseSet);
+            while i != SparseSet::end(mq as *mut SparseSet) {
                 let id = *i;
                 let mut ip = Prog::inst((*this).prog, id);
                 if matches!(ProgInst::opcode(ip), InstOp::InstMatch) {
@@ -853,32 +843,32 @@ impl DFA {
         state.inst = inst;
         state.ninst = ninst;
         state.flag = flag;
-        let it =
-            RawHashSetDFAState::find::<*mut DFAState, *mut DFAState, *mut DFAState, FlatHashSetPolicy<*mut DFAState>>(
-                &raw mut (*this).state_cache.base,
-                &&raw mut state,
-            );
-        if ne_3::<FlatHashSetPolicy<*mut DFAState>, StateHash, StateEqual, *mut DFAState>(
+        let it = raw_hash_set_2_2::<FlatHashSetPolicy<*mut DFAState>, StateHash, StateEqual>::find::<
+            *mut DFAState,
+            *mut DFAState,
+            *mut DFAState,
+            FlatHashSetPolicy<*mut DFAState>,
+        >(&raw mut (*this).state_cache.base, &&raw mut state);
+        if ne_4::<FlatHashSetPolicy<*mut DFAState>, StateHash, StateEqual, *mut DFAState>(
             &raw const it,
-            &RawHashSetDFAState::end::<*mut DFAState>(&raw mut (*this).state_cache.base),
+            &raw_hash_set_2_2::<FlatHashSetPolicy<*mut DFAState>, StateHash, StateEqual>::end_mut::<*mut DFAState>(
+                &raw mut (*this).state_cache.base,
+            ),
         ) {
             if EXTRA_DEBUG {
                 {
-                    rt::temp!(t, basic_string<i8>);
-                    f_print_f::<524292, basic_string<i8>>(
+                    rt::temp!(t, string);
+                    f_print_f::<524292, string>(
                         *stderr.p(),
                         &FormatSpecTemplate::<524292>::new(c" -cached-> %s\n".as_ptr()),
                         {
-                            Self::dump_state(
-                                t.p(),
-                                *RawHashSetIteratorDFAStatePtrFlatHashSetPolicy::deref(&raw const it),
-                            );
+                            Self::dump_state(t.p(), *RawHashSetIteratorDFAStateFlatHashSetPolicy::deref(&raw const it));
                             t.live()
                         },
                     );
                 }
             }
-            return *RawHashSetIteratorDFAStatePtrFlatHashSetPolicy::deref(&raw const it);
+            return *RawHashSetIteratorDFAStateFlatHashSetPolicy::deref(&raw const it);
         }
         // Must have enough memory for new state.
         // In addition to what we're going to allocate,
@@ -921,19 +911,18 @@ impl DFA {
         (*s).flag = flag;
         if EXTRA_DEBUG {
             {
-                rt::temp!(t, basic_string<i8>);
-                f_print_f::<524292, basic_string<i8>>(
-                    *stderr.p(),
-                    &FormatSpecTemplate::<524292>::new(c" -> %s\n".as_ptr()),
-                    {
-                        Self::dump_state(t.p(), s);
-                        t.live()
-                    },
-                );
+                rt::temp!(t, string);
+                f_print_f::<524292, string>(*stderr.p(), &FormatSpecTemplate::<524292>::new(c" -> %s\n".as_ptr()), {
+                    Self::dump_state(t.p(), s);
+                    t.live()
+                });
             }
         }
         // Put state in cache and return it.
-        RawHashSetDFAState::insert_value(&raw mut (*this).state_cache.base, s);
+        raw_hash_set_2_2::<FlatHashSetPolicy<*mut DFAState>, StateHash, StateEqual>::insert_value(
+            &raw mut (*this).state_cache.base,
+            s,
+        );
         s
     }
 
@@ -941,19 +930,23 @@ impl DFA {
     /// Must hold cache_mutex.w or be in destructor.
     /// Clear the cache.  Must hold cache_mutex.w or be in destructor.
     pub unsafe fn clear_cache(this: *mut Self) {
-        let mut begin = RawHashSetDFAState::begin(&raw mut (*this).state_cache.base);
-        let end = RawHashSetDFAState::end::<*mut DFAState>(&raw mut (*this).state_cache.base);
-        while ne_3::<FlatHashSetPolicy<*mut DFAState>, StateHash, StateEqual, *mut DFAState>(
+        let mut begin = raw_hash_set_2_2::<FlatHashSetPolicy<*mut DFAState>, StateHash, StateEqual>::begin(
+            &raw mut (*this).state_cache.base,
+        );
+        let end = raw_hash_set_2_2::<FlatHashSetPolicy<*mut DFAState>, StateHash, StateEqual>::end_mut::<*mut DFAState>(
+            &raw mut (*this).state_cache.base,
+        );
+        while ne_4::<FlatHashSetPolicy<*mut DFAState>, StateHash, StateEqual, *mut DFAState>(
             &raw const begin,
             &raw const end,
         ) {
             let tmp = begin;
-            RawHashSetIteratorDFAStatePtrFlatHashSetPolicy::inc(&raw mut begin);
+            RawHashSetIteratorDFAStateFlatHashSetPolicy::inc(&raw mut begin);
             // Deallocate the instruction array, which is stored separately as above.
             allocator::<i32>::deallocate(
                 &mut rt::zeroed!(allocator<i32>),
-                (**RawHashSetIteratorDFAStatePtrFlatHashSetPolicy::deref(&raw const tmp)).inst,
-                (**RawHashSetIteratorDFAStatePtrFlatHashSetPolicy::deref(&raw const tmp)).ninst as usize,
+                (**RawHashSetIteratorDFAStateFlatHashSetPolicy::deref(&raw const tmp)).inst,
+                (**RawHashSetIteratorDFAStateFlatHashSetPolicy::deref(&raw const tmp)).ninst as usize,
             );
             // Deallocate the blob of memory that we allocated in DFA::cached_state().
             // We recompute mem in order to benefit from sized delete where possible.
@@ -963,11 +956,13 @@ impl DFA {
                 as i32;
             allocator::<i8>::deallocate(
                 &mut rt::zeroed!(allocator<i8>),
-                *RawHashSetIteratorDFAStatePtrFlatHashSetPolicy::deref(&raw const tmp) as *mut i8,
+                *RawHashSetIteratorDFAStateFlatHashSetPolicy::deref(&raw const tmp) as *mut i8,
                 mem as usize,
             );
         }
-        RawHashSetDFAState::clear::<true, 8>(&raw mut (*this).state_cache.base);
+        raw_hash_set_2_2::<FlatHashSetPolicy<*mut DFAState>, StateHash, StateEqual>::clear::<true, 8>(
+            &raw mut (*this).state_cache.base,
+        );
     }
 
     /// Converts a State into a Workq: the opposite of workq_to_cached_state.
@@ -1025,7 +1020,7 @@ impl DFA {
                 // ones that get added, but adding all of them here
                 // increases the likelihood of q->contains(id),
                 // reducing the amount of duplicated work.
-                if SparseSetT::contains(q as *const SparseSetT, id) {
+                if SparseSet::contains(q as *const SparseSet, id) {
                     continue 'outer;
                 }
                 DFAWorkq::insert_new(q, id);
@@ -1122,8 +1117,8 @@ impl DFA {
     /// exhibited by existing implementations).
     pub unsafe fn run_workq_on_empty_string(this: *mut Self, oldq: *mut DFAWorkq, newq: *mut DFAWorkq, flag: u32) {
         DFAWorkq::clear(newq);
-        let mut i = SparseSetT::begin(oldq as *mut SparseSetT);
-        while i != SparseSetT::end(oldq as *mut SparseSetT) {
+        let mut i = SparseSet::begin(oldq as *mut SparseSet);
+        while i != SparseSet::end(oldq as *mut SparseSet) {
             if DFAWorkq::is_mark(oldq, *i) {
                 Self::add_to_queue(this, newq, -1, flag);
             } else {
@@ -1152,8 +1147,8 @@ impl DFA {
         // mutex.assert_held();
 
         DFAWorkq::clear(newq);
-        let mut i = SparseSetT::begin(oldq as *mut SparseSetT);
-        while i != SparseSetT::end(oldq as *mut SparseSetT) {
+        let mut i = SparseSet::begin(oldq as *mut SparseSet);
+        while i != SparseSet::end(oldq as *mut SparseSet) {
             'next: {
                 if DFAWorkq::is_mark(oldq, *i) {
                     if *ismatch {
@@ -1230,11 +1225,11 @@ impl DFA {
         }
         if EXTRA_DEBUG {
             {
-                rt::temp!(t, basic_string<i8>);
-                rt::temp!(t_2, basic_string<i8>);
-                f_print_f_2::<524292, 655355, 524292, basic_string<i8>, i32, u32, basic_string<i8>, *const bool, bool>(
+                rt::temp!(t, string);
+                rt::temp!(t_2, string);
+                f_print_f_2::<524292, 655355, 524292, string, i32, u32, string, *const bool, bool>(
                     *stderr.p(),
-                    &FormatSpecTemplate524292_655355_655355::new(c"%s on %d[%#x] -> %s [%d]\n".as_ptr()),
+                    &FormatSpecTemplate655355_524292_524292::new(c"%s on %d[%#x] -> %s [%d]\n".as_ptr()),
                     {
                         Self::dump_workq(t.p(), oldq);
                         t.live()
@@ -1323,9 +1318,9 @@ impl DFA {
             return std::ptr::null_mut::<DFAState>();
         }
         // If someone else already computed this, return it.
-        let mut ns = AtomicBaseDFAState::load(
+        let mut ns = __atomic_base::<*mut DFAState, __cxx_atomic_base_impl<*mut DFAState>>::load(
             (&raw mut (*state).next as *mut AtomicPtr<*mut DFAState>).offset(Self::byte_map(this, c) as isize)
-                as *const AtomicBaseDFAState,
+                as *const __atomic_base<*mut DFAState, __cxx_atomic_base_impl<*mut DFAState>>,
             MEMORY_ORDER_RELAXED,
         );
         if !ns.is_null() {
@@ -1364,11 +1359,11 @@ impl DFA {
         // Only useful to rerun on empty string if there are new, useful flags.
         if (beforeflag & !oldbeforeflag & needflag) != 0 {
             Self::run_workq_on_empty_string(this, (*this).q0, (*this).q1, beforeflag);
-            swap_ref::<*mut DFAWorkq>(&raw mut (*this).q0, &raw mut (*this).q1);
+            swap_mut::<*mut DFAWorkq>(&raw mut (*this).q0, &raw mut (*this).q1);
         }
         let mut ismatch = false;
         Self::run_workq_on_byte(this, (*this).q0, (*this).q1, c, afterflag, &raw mut ismatch);
-        swap_ref::<*mut DFAWorkq>(&raw mut (*this).q0, &raw mut (*this).q1);
+        swap_mut::<*mut DFAWorkq>(&raw mut (*this).q0, &raw mut (*this).q1);
         // Save afterflag along with ismatch and isword in new state.
         let mut flag = afterflag;
         if ismatch {
@@ -1386,9 +1381,9 @@ impl DFA {
         // Write barrier before updating state->next so that the
         // main search loop can proceed without any locking, for speed.
         // (Otherwise it would need one mutex operation per input byte.)
-        AtomicBaseDFAState::store(
+        __atomic_base::<*mut DFAState, __cxx_atomic_base_impl<*mut DFAState>>::store(
             (&raw mut (*state).next as *mut AtomicPtr<*mut DFAState>).offset(Self::byte_map(this, c) as isize)
-                as *mut AtomicBaseDFAState,
+                as *mut __atomic_base<*mut DFAState, __cxx_atomic_base_impl<*mut DFAState>>,
             ns,
             MEMORY_ORDER_RELEASE,
         );
@@ -1479,11 +1474,13 @@ impl DFA {
         RWLocker::lock_for_writing(cache_lock);
         rt::known(get_dfa_state_cache_reset_hook())(&DFAStateCacheReset {
             state_budget: (*this).state_budget,
-            state_cache_size: RawHashSetDFAState::size(&raw const (*this).state_cache.base),
+            state_cache_size: raw_hash_set_2_2::<FlatHashSetPolicy<*mut DFAState>, StateHash, StateEqual>::size(
+                &raw const (*this).state_cache.base,
+            ),
         });
         // Clear the cache, reset the memory budget.
         for i in 0..Self::MAX_START as i32 {
-            AtomicBaseDFAState::store(
+            __atomic_base::<*mut DFAState, __cxx_atomic_base_impl<*mut DFAState>>::store(
                 &raw mut (*(&raw mut (*this).start as *mut StartInfo).offset(i as isize)).start.base,
                 std::ptr::null_mut::<DFAState>(),
                 MEMORY_ORDER_RELAXED,
@@ -1545,7 +1542,7 @@ impl StateSaver {
         (*this).special = std::ptr::null_mut::<DFAState>();
         (*this).flag = (*state).flag;
         (*this).ninst = (*state).ninst;
-        (*this).inst = rt::operator_new(rt::array_size::<i32>((*this).ninst as usize, 0)) as *mut i32;
+        (*this).inst = rt::operator_new_array(rt::array_size::<i32>((*this).ninst as usize, 0)) as *mut i32;
         rt::memmove(
             (*this).inst as *mut rt::c_void,
             (*state).inst as *const rt::c_void,
@@ -1556,7 +1553,7 @@ impl StateSaver {
     pub unsafe fn destroy(this: *mut Self) {
         if !(*this).is_special {
             if !(*this).inst.is_null() {
-                rt::operator_delete((*this).inst as *mut rt::c_void);
+                rt::operator_delete_array((*this).inst as *mut rt::c_void);
             }
         }
     }
@@ -1673,22 +1670,18 @@ impl DFA {
         let mut p = bp; // text scanning point
         let mut ep = byte_ptr((*params).text.data().add((*params).text.size()) as *const rt::c_void); // end of text
         let mut resetp: *const u8 = std::ptr::null::<u8>(); // p at last cache reset
-        swap_ref::<*const u8>(&raw mut p, &raw mut ep);
+        swap_mut::<*const u8>(&raw mut p, &raw mut ep);
         let bytemap = Prog::bytemap((*this).prog);
         let mut lastmatch: *const u8 = std::ptr::null::<u8>(); // most recent matching position in text
         let mut matched = false;
         let mut s = start;
         if EXTRA_DEBUG {
             {
-                rt::temp!(t, basic_string<i8>);
-                f_print_f::<524292, basic_string<i8>>(
-                    *stderr.p(),
-                    &FormatSpecTemplate::<524292>::new(c"@stx: %s\n".as_ptr()),
-                    {
-                        Self::dump_state(t.p(), s);
-                        t.live()
-                    },
-                );
+                rt::temp!(t, string);
+                f_print_f::<524292, string>(*stderr.p(), &FormatSpecTemplate::<524292>::new(c"@stx: %s\n".as_ptr()), {
+                    Self::dump_state(t.p(), s);
+                    t.live()
+                });
             }
         }
         if DFAState::is_match(s) {
@@ -1696,8 +1689,8 @@ impl DFA {
             lastmatch = p;
             if EXTRA_DEBUG {
                 {
-                    rt::temp!(t, basic_string<i8>);
-                    f_print_f::<524292, basic_string<i8>>(
+                    rt::temp!(t, string);
+                    f_print_f::<524292, string>(
                         *stderr.p(),
                         &FormatSpecTemplate::<524292>::new(c"match @stx! [%s]\n".as_ptr()),
                         {
@@ -1714,7 +1707,7 @@ impl DFA {
                     if id == -2 {
                         break;
                     }
-                    SparseSetT::insert((*params).matches, id);
+                    SparseSet::insert((*params).matches, id);
                     i -= 1;
                 }
             }
@@ -1722,10 +1715,10 @@ impl DFA {
         while p != ep {
             if EXTRA_DEBUG {
                 {
-                    rt::temp!(t, basic_string<i8>);
-                    f_print_f_format_spec_template::<655355, 524292, *const isize, basic_string<i8>, isize>(
+                    rt::temp!(t, string);
+                    f_print_f_format_spec_template::<655355, 524292, *const isize, string, isize>(
                         *stderr.p(),
-                        &FormatSpecTemplate_2::<655355, 524292>::new(c"@%d: %s\n".as_ptr()),
+                        &FormatSpecTemplate2::<655355, 524292>::new(c"@%d: %s\n".as_ptr()),
                         &rt::ptr_diff(p, bp),
                         {
                             Self::dump_state(t.p(), s);
@@ -1754,9 +1747,9 @@ impl DFA {
             // Okay to use bytemap[] not byte_map() here, because
             // c is known to be an actual byte and not BYTE_END_TEXT.
 
-            let mut ns = AtomicBaseDFAState::load(
+            let mut ns = __atomic_base::<*mut DFAState, __cxx_atomic_base_impl<*mut DFAState>>::load(
                 (&raw mut (*s).next as *mut AtomicPtr<*mut DFAState>).offset(*bytemap.offset(c as isize) as isize)
-                    as *const AtomicBaseDFAState,
+                    as *const __atomic_base<*mut DFAState, __cxx_atomic_base_impl<*mut DFAState>>,
                 MEMORY_ORDER_ACQUIRE,
             );
             if ns.is_null() {
@@ -1774,7 +1767,13 @@ impl DFA {
                     if *DFA_SHOULD_BAIL_WHEN_SLOW.p()
                         && !resetp.is_null()
                         && (rt::ptr_diff(p, resetp) as usize)
-                            < 10usize.wrapping_mul(RawHashSetDFAState::size(&raw const (*this).state_cache.base))
+                            < 10usize.wrapping_mul(raw_hash_set_2_2::<
+                                FlatHashSetPolicy<*mut DFAState>,
+                                StateHash,
+                                StateEqual,
+                            >::size(
+                                &raw const (*this).state_cache.base
+                            ))
                         && !matches!((*this).kind, ProgMatchKind::ManyMatch)
                     {
                         (*params).failed = true;
@@ -1836,10 +1835,10 @@ impl DFA {
                 lastmatch = p.add(1);
                 if EXTRA_DEBUG {
                     {
-                        rt::temp!(t, basic_string<i8>);
-                        f_print_f_format_spec_template::<655355, 524292, *const isize, basic_string<i8>, isize>(
+                        rt::temp!(t, string);
+                        f_print_f_format_spec_template::<655355, 524292, *const isize, string, isize>(
                             *stderr.p(),
-                            &FormatSpecTemplate_2::<655355, 524292>::new(c"match @%d! [%s]\n".as_ptr()),
+                            &FormatSpecTemplate2::<655355, 524292>::new(c"match @%d! [%s]\n".as_ptr()),
                             &rt::ptr_diff(lastmatch, bp),
                             {
                                 Self::dump_state(t.p(), s);
@@ -1855,7 +1854,7 @@ impl DFA {
                         if id == -2 {
                             break;
                         }
-                        SparseSetT::insert((*params).matches, id);
+                        SparseSet::insert((*params).matches, id);
                         i -= 1;
                     }
                 }
@@ -1865,15 +1864,11 @@ impl DFA {
         // (Remember, matches are delayed one byte.)
         if EXTRA_DEBUG {
             {
-                rt::temp!(t, basic_string<i8>);
-                f_print_f::<524292, basic_string<i8>>(
-                    *stderr.p(),
-                    &FormatSpecTemplate::<524292>::new(c"@etx: %s\n".as_ptr()),
-                    {
-                        Self::dump_state(t.p(), s);
-                        t.live()
-                    },
-                );
+                rt::temp!(t, string);
+                f_print_f::<524292, string>(*stderr.p(), &FormatSpecTemplate::<524292>::new(c"@etx: %s\n".as_ptr()), {
+                    Self::dump_state(t.p(), s);
+                    t.live()
+                });
             }
         }
         let lastbyte: i32 = if begin_ptr((*params).text) == begin_ptr((*params).context) {
@@ -1881,9 +1876,9 @@ impl DFA {
         } else {
             *begin_ptr((*params).text).offset(-1) as i32 & 0xFF
         };
-        let mut ns = AtomicBaseDFAState::load(
+        let mut ns = __atomic_base::<*mut DFAState, __cxx_atomic_base_impl<*mut DFAState>>::load(
             (&raw mut (*s).next as *mut AtomicPtr<*mut DFAState>).offset(Self::byte_map(this, lastbyte) as isize)
-                as *const AtomicBaseDFAState,
+                as *const __atomic_base<*mut DFAState, __cxx_atomic_base_impl<*mut DFAState>>,
             MEMORY_ORDER_ACQUIRE,
         );
         if ns.is_null() {
@@ -1931,8 +1926,8 @@ impl DFA {
             lastmatch = p;
             if EXTRA_DEBUG {
                 {
-                    rt::temp!(t, basic_string<i8>);
-                    f_print_f::<524292, basic_string<i8>>(
+                    rt::temp!(t, string);
+                    f_print_f::<524292, string>(
                         *stderr.p(),
                         &FormatSpecTemplate::<524292>::new(c"match @etx! [%s]\n".as_ptr()),
                         {
@@ -1949,7 +1944,7 @@ impl DFA {
                     if id == -2 {
                         break;
                     }
-                    SparseSetT::insert((*params).matches, id);
+                    SparseSet::insert((*params).matches, id);
                     i -= 1;
                 }
             }
@@ -1974,15 +1969,11 @@ impl DFA {
         let mut s = start;
         if EXTRA_DEBUG {
             {
-                rt::temp!(t, basic_string<i8>);
-                f_print_f::<524292, basic_string<i8>>(
-                    *stderr.p(),
-                    &FormatSpecTemplate::<524292>::new(c"@stx: %s\n".as_ptr()),
-                    {
-                        Self::dump_state(t.p(), s);
-                        t.live()
-                    },
-                );
+                rt::temp!(t, string);
+                f_print_f::<524292, string>(*stderr.p(), &FormatSpecTemplate::<524292>::new(c"@stx: %s\n".as_ptr()), {
+                    Self::dump_state(t.p(), s);
+                    t.live()
+                });
             }
         }
         if DFAState::is_match(s) {
@@ -1990,8 +1981,8 @@ impl DFA {
             lastmatch = p;
             if EXTRA_DEBUG {
                 {
-                    rt::temp!(t, basic_string<i8>);
-                    f_print_f::<524292, basic_string<i8>>(
+                    rt::temp!(t, string);
+                    f_print_f::<524292, string>(
                         *stderr.p(),
                         &FormatSpecTemplate::<524292>::new(c"match @stx! [%s]\n".as_ptr()),
                         {
@@ -2008,7 +1999,7 @@ impl DFA {
                     if id == -2 {
                         break;
                     }
-                    SparseSetT::insert((*params).matches, id);
+                    SparseSet::insert((*params).matches, id);
                     i -= 1;
                 }
             }
@@ -2016,10 +2007,10 @@ impl DFA {
         while p != ep {
             if EXTRA_DEBUG {
                 {
-                    rt::temp!(t, basic_string<i8>);
-                    f_print_f_format_spec_template::<655355, 524292, *const isize, basic_string<i8>, isize>(
+                    rt::temp!(t, string);
+                    f_print_f_format_spec_template::<655355, 524292, *const isize, string, isize>(
                         *stderr.p(),
-                        &FormatSpecTemplate_2::<655355, 524292>::new(c"@%d: %s\n".as_ptr()),
+                        &FormatSpecTemplate2::<655355, 524292>::new(c"@%d: %s\n".as_ptr()),
                         &rt::ptr_diff(p, bp),
                         {
                             Self::dump_state(t.p(), s);
@@ -2049,9 +2040,9 @@ impl DFA {
             // Okay to use bytemap[] not byte_map() here, because
             // c is known to be an actual byte and not BYTE_END_TEXT.
 
-            let mut ns = AtomicBaseDFAState::load(
+            let mut ns = __atomic_base::<*mut DFAState, __cxx_atomic_base_impl<*mut DFAState>>::load(
                 (&raw mut (*s).next as *mut AtomicPtr<*mut DFAState>).offset(*bytemap.offset(c as isize) as isize)
-                    as *const AtomicBaseDFAState,
+                    as *const __atomic_base<*mut DFAState, __cxx_atomic_base_impl<*mut DFAState>>,
                 MEMORY_ORDER_ACQUIRE,
             );
             if ns.is_null() {
@@ -2069,7 +2060,13 @@ impl DFA {
                     if *DFA_SHOULD_BAIL_WHEN_SLOW.p()
                         && !resetp.is_null()
                         && (rt::ptr_diff(p, resetp) as usize)
-                            < 10usize.wrapping_mul(RawHashSetDFAState::size(&raw const (*this).state_cache.base))
+                            < 10usize.wrapping_mul(raw_hash_set_2_2::<
+                                FlatHashSetPolicy<*mut DFAState>,
+                                StateHash,
+                                StateEqual,
+                            >::size(
+                                &raw const (*this).state_cache.base
+                            ))
                         && !matches!((*this).kind, ProgMatchKind::ManyMatch)
                     {
                         (*params).failed = true;
@@ -2131,10 +2128,10 @@ impl DFA {
                 lastmatch = p.sub(1);
                 if EXTRA_DEBUG {
                     {
-                        rt::temp!(t, basic_string<i8>);
-                        f_print_f_format_spec_template::<655355, 524292, *const isize, basic_string<i8>, isize>(
+                        rt::temp!(t, string);
+                        f_print_f_format_spec_template::<655355, 524292, *const isize, string, isize>(
                             *stderr.p(),
-                            &FormatSpecTemplate_2::<655355, 524292>::new(c"match @%d! [%s]\n".as_ptr()),
+                            &FormatSpecTemplate2::<655355, 524292>::new(c"match @%d! [%s]\n".as_ptr()),
                             &rt::ptr_diff(lastmatch, bp),
                             {
                                 Self::dump_state(t.p(), s);
@@ -2150,7 +2147,7 @@ impl DFA {
                         if id == -2 {
                             break;
                         }
-                        SparseSetT::insert((*params).matches, id);
+                        SparseSet::insert((*params).matches, id);
                         i -= 1;
                     }
                 }
@@ -2160,15 +2157,11 @@ impl DFA {
         // (Remember, matches are delayed one byte.)
         if EXTRA_DEBUG {
             {
-                rt::temp!(t, basic_string<i8>);
-                f_print_f::<524292, basic_string<i8>>(
-                    *stderr.p(),
-                    &FormatSpecTemplate::<524292>::new(c"@etx: %s\n".as_ptr()),
-                    {
-                        Self::dump_state(t.p(), s);
-                        t.live()
-                    },
-                );
+                rt::temp!(t, string);
+                f_print_f::<524292, string>(*stderr.p(), &FormatSpecTemplate::<524292>::new(c"@etx: %s\n".as_ptr()), {
+                    Self::dump_state(t.p(), s);
+                    t.live()
+                });
             }
         }
         let lastbyte: i32 = if end_ptr((*params).text) == end_ptr((*params).context) {
@@ -2176,9 +2169,9 @@ impl DFA {
         } else {
             *end_ptr((*params).text).add(0) as i32 & 0xFF
         };
-        let mut ns = AtomicBaseDFAState::load(
+        let mut ns = __atomic_base::<*mut DFAState, __cxx_atomic_base_impl<*mut DFAState>>::load(
             (&raw mut (*s).next as *mut AtomicPtr<*mut DFAState>).offset(Self::byte_map(this, lastbyte) as isize)
-                as *const AtomicBaseDFAState,
+                as *const __atomic_base<*mut DFAState, __cxx_atomic_base_impl<*mut DFAState>>,
             MEMORY_ORDER_ACQUIRE,
         );
         if ns.is_null() {
@@ -2226,8 +2219,8 @@ impl DFA {
             lastmatch = p;
             if EXTRA_DEBUG {
                 {
-                    rt::temp!(t, basic_string<i8>);
-                    f_print_f::<524292, basic_string<i8>>(
+                    rt::temp!(t, string);
+                    f_print_f::<524292, string>(
                         *stderr.p(),
                         &FormatSpecTemplate::<524292>::new(c"match @etx! [%s]\n".as_ptr()),
                         {
@@ -2244,7 +2237,7 @@ impl DFA {
                     if id == -2 {
                         break;
                     }
-                    SparseSetT::insert((*params).matches, id);
+                    SparseSet::insert((*params).matches, id);
                     i -= 1;
                 }
             }
@@ -2263,22 +2256,18 @@ impl DFA {
         let mut p = bp; // text scanning point
         let mut ep = byte_ptr((*params).text.data().add((*params).text.size()) as *const rt::c_void); // end of text
         let mut resetp: *const u8 = std::ptr::null::<u8>(); // p at last cache reset
-        swap_ref::<*const u8>(&raw mut p, &raw mut ep);
+        swap_mut::<*const u8>(&raw mut p, &raw mut ep);
         let bytemap = Prog::bytemap((*this).prog);
         let mut lastmatch: *const u8 = std::ptr::null::<u8>(); // most recent matching position in text
         let mut matched = false;
         let mut s = start;
         if EXTRA_DEBUG {
             {
-                rt::temp!(t, basic_string<i8>);
-                f_print_f::<524292, basic_string<i8>>(
-                    *stderr.p(),
-                    &FormatSpecTemplate::<524292>::new(c"@stx: %s\n".as_ptr()),
-                    {
-                        Self::dump_state(t.p(), s);
-                        t.live()
-                    },
-                );
+                rt::temp!(t, string);
+                f_print_f::<524292, string>(*stderr.p(), &FormatSpecTemplate::<524292>::new(c"@stx: %s\n".as_ptr()), {
+                    Self::dump_state(t.p(), s);
+                    t.live()
+                });
             }
         }
         if DFAState::is_match(s) {
@@ -2286,8 +2275,8 @@ impl DFA {
             lastmatch = p;
             if EXTRA_DEBUG {
                 {
-                    rt::temp!(t, basic_string<i8>);
-                    f_print_f::<524292, basic_string<i8>>(
+                    rt::temp!(t, string);
+                    f_print_f::<524292, string>(
                         *stderr.p(),
                         &FormatSpecTemplate::<524292>::new(c"match @stx! [%s]\n".as_ptr()),
                         {
@@ -2304,7 +2293,7 @@ impl DFA {
                     if id == -2 {
                         break;
                     }
-                    SparseSetT::insert((*params).matches, id);
+                    SparseSet::insert((*params).matches, id);
                     i -= 1;
                 }
             }
@@ -2314,10 +2303,10 @@ impl DFA {
         while p != ep {
             if EXTRA_DEBUG {
                 {
-                    rt::temp!(t, basic_string<i8>);
-                    f_print_f_format_spec_template::<655355, 524292, *const isize, basic_string<i8>, isize>(
+                    rt::temp!(t, string);
+                    f_print_f_format_spec_template::<655355, 524292, *const isize, string, isize>(
                         *stderr.p(),
-                        &FormatSpecTemplate_2::<655355, 524292>::new(c"@%d: %s\n".as_ptr()),
+                        &FormatSpecTemplate2::<655355, 524292>::new(c"@%d: %s\n".as_ptr()),
                         &rt::ptr_diff(p, bp),
                         {
                             Self::dump_state(t.p(), s);
@@ -2346,9 +2335,9 @@ impl DFA {
             // Okay to use bytemap[] not byte_map() here, because
             // c is known to be an actual byte and not BYTE_END_TEXT.
 
-            let mut ns = AtomicBaseDFAState::load(
+            let mut ns = __atomic_base::<*mut DFAState, __cxx_atomic_base_impl<*mut DFAState>>::load(
                 (&raw mut (*s).next as *mut AtomicPtr<*mut DFAState>).offset(*bytemap.offset(c as isize) as isize)
-                    as *const AtomicBaseDFAState,
+                    as *const __atomic_base<*mut DFAState, __cxx_atomic_base_impl<*mut DFAState>>,
                 MEMORY_ORDER_ACQUIRE,
             );
             if ns.is_null() {
@@ -2366,7 +2355,13 @@ impl DFA {
                     if *DFA_SHOULD_BAIL_WHEN_SLOW.p()
                         && !resetp.is_null()
                         && (rt::ptr_diff(p, resetp) as usize)
-                            < 10usize.wrapping_mul(RawHashSetDFAState::size(&raw const (*this).state_cache.base))
+                            < 10usize.wrapping_mul(raw_hash_set_2_2::<
+                                FlatHashSetPolicy<*mut DFAState>,
+                                StateHash,
+                                StateEqual,
+                            >::size(
+                                &raw const (*this).state_cache.base
+                            ))
                         && !matches!((*this).kind, ProgMatchKind::ManyMatch)
                     {
                         (*params).failed = true;
@@ -2428,10 +2423,10 @@ impl DFA {
                 lastmatch = p.add(1);
                 if EXTRA_DEBUG {
                     {
-                        rt::temp!(t, basic_string<i8>);
-                        f_print_f_format_spec_template::<655355, 524292, *const isize, basic_string<i8>, isize>(
+                        rt::temp!(t, string);
+                        f_print_f_format_spec_template::<655355, 524292, *const isize, string, isize>(
                             *stderr.p(),
-                            &FormatSpecTemplate_2::<655355, 524292>::new(c"match @%d! [%s]\n".as_ptr()),
+                            &FormatSpecTemplate2::<655355, 524292>::new(c"match @%d! [%s]\n".as_ptr()),
                             &rt::ptr_diff(lastmatch, bp),
                             {
                                 Self::dump_state(t.p(), s);
@@ -2447,7 +2442,7 @@ impl DFA {
                         if id == -2 {
                             break;
                         }
-                        SparseSetT::insert((*params).matches, id);
+                        SparseSet::insert((*params).matches, id);
                         i -= 1;
                     }
                 }
@@ -2459,15 +2454,11 @@ impl DFA {
         // (Remember, matches are delayed one byte.)
         if EXTRA_DEBUG {
             {
-                rt::temp!(t, basic_string<i8>);
-                f_print_f::<524292, basic_string<i8>>(
-                    *stderr.p(),
-                    &FormatSpecTemplate::<524292>::new(c"@etx: %s\n".as_ptr()),
-                    {
-                        Self::dump_state(t.p(), s);
-                        t.live()
-                    },
-                );
+                rt::temp!(t, string);
+                f_print_f::<524292, string>(*stderr.p(), &FormatSpecTemplate::<524292>::new(c"@etx: %s\n".as_ptr()), {
+                    Self::dump_state(t.p(), s);
+                    t.live()
+                });
             }
         }
         let lastbyte: i32 = if begin_ptr((*params).text) == begin_ptr((*params).context) {
@@ -2475,9 +2466,9 @@ impl DFA {
         } else {
             *begin_ptr((*params).text).offset(-1) as i32 & 0xFF
         };
-        let mut ns = AtomicBaseDFAState::load(
+        let mut ns = __atomic_base::<*mut DFAState, __cxx_atomic_base_impl<*mut DFAState>>::load(
             (&raw mut (*s).next as *mut AtomicPtr<*mut DFAState>).offset(Self::byte_map(this, lastbyte) as isize)
-                as *const AtomicBaseDFAState,
+                as *const __atomic_base<*mut DFAState, __cxx_atomic_base_impl<*mut DFAState>>,
             MEMORY_ORDER_ACQUIRE,
         );
         if ns.is_null() {
@@ -2525,8 +2516,8 @@ impl DFA {
             lastmatch = p;
             if EXTRA_DEBUG {
                 {
-                    rt::temp!(t, basic_string<i8>);
-                    f_print_f::<524292, basic_string<i8>>(
+                    rt::temp!(t, string);
+                    f_print_f::<524292, string>(
                         *stderr.p(),
                         &FormatSpecTemplate::<524292>::new(c"match @etx! [%s]\n".as_ptr()),
                         {
@@ -2543,7 +2534,7 @@ impl DFA {
                     if id == -2 {
                         break;
                     }
-                    SparseSetT::insert((*params).matches, id);
+                    SparseSet::insert((*params).matches, id);
                     i -= 1;
                 }
             }
@@ -2568,15 +2559,11 @@ impl DFA {
         let mut s = start;
         if EXTRA_DEBUG {
             {
-                rt::temp!(t, basic_string<i8>);
-                f_print_f::<524292, basic_string<i8>>(
-                    *stderr.p(),
-                    &FormatSpecTemplate::<524292>::new(c"@stx: %s\n".as_ptr()),
-                    {
-                        Self::dump_state(t.p(), s);
-                        t.live()
-                    },
-                );
+                rt::temp!(t, string);
+                f_print_f::<524292, string>(*stderr.p(), &FormatSpecTemplate::<524292>::new(c"@stx: %s\n".as_ptr()), {
+                    Self::dump_state(t.p(), s);
+                    t.live()
+                });
             }
         }
         if DFAState::is_match(s) {
@@ -2584,8 +2571,8 @@ impl DFA {
             lastmatch = p;
             if EXTRA_DEBUG {
                 {
-                    rt::temp!(t, basic_string<i8>);
-                    f_print_f::<524292, basic_string<i8>>(
+                    rt::temp!(t, string);
+                    f_print_f::<524292, string>(
                         *stderr.p(),
                         &FormatSpecTemplate::<524292>::new(c"match @stx! [%s]\n".as_ptr()),
                         {
@@ -2602,7 +2589,7 @@ impl DFA {
                     if id == -2 {
                         break;
                     }
-                    SparseSetT::insert((*params).matches, id);
+                    SparseSet::insert((*params).matches, id);
                     i -= 1;
                 }
             }
@@ -2612,10 +2599,10 @@ impl DFA {
         while p != ep {
             if EXTRA_DEBUG {
                 {
-                    rt::temp!(t, basic_string<i8>);
-                    f_print_f_format_spec_template::<655355, 524292, *const isize, basic_string<i8>, isize>(
+                    rt::temp!(t, string);
+                    f_print_f_format_spec_template::<655355, 524292, *const isize, string, isize>(
                         *stderr.p(),
-                        &FormatSpecTemplate_2::<655355, 524292>::new(c"@%d: %s\n".as_ptr()),
+                        &FormatSpecTemplate2::<655355, 524292>::new(c"@%d: %s\n".as_ptr()),
                         &rt::ptr_diff(p, bp),
                         {
                             Self::dump_state(t.p(), s);
@@ -2645,9 +2632,9 @@ impl DFA {
             // Okay to use bytemap[] not byte_map() here, because
             // c is known to be an actual byte and not BYTE_END_TEXT.
 
-            let mut ns = AtomicBaseDFAState::load(
+            let mut ns = __atomic_base::<*mut DFAState, __cxx_atomic_base_impl<*mut DFAState>>::load(
                 (&raw mut (*s).next as *mut AtomicPtr<*mut DFAState>).offset(*bytemap.offset(c as isize) as isize)
-                    as *const AtomicBaseDFAState,
+                    as *const __atomic_base<*mut DFAState, __cxx_atomic_base_impl<*mut DFAState>>,
                 MEMORY_ORDER_ACQUIRE,
             );
             if ns.is_null() {
@@ -2665,7 +2652,13 @@ impl DFA {
                     if *DFA_SHOULD_BAIL_WHEN_SLOW.p()
                         && !resetp.is_null()
                         && (rt::ptr_diff(p, resetp) as usize)
-                            < 10usize.wrapping_mul(RawHashSetDFAState::size(&raw const (*this).state_cache.base))
+                            < 10usize.wrapping_mul(raw_hash_set_2_2::<
+                                FlatHashSetPolicy<*mut DFAState>,
+                                StateHash,
+                                StateEqual,
+                            >::size(
+                                &raw const (*this).state_cache.base
+                            ))
                         && !matches!((*this).kind, ProgMatchKind::ManyMatch)
                     {
                         (*params).failed = true;
@@ -2727,10 +2720,10 @@ impl DFA {
                 lastmatch = p.sub(1);
                 if EXTRA_DEBUG {
                     {
-                        rt::temp!(t, basic_string<i8>);
-                        f_print_f_format_spec_template::<655355, 524292, *const isize, basic_string<i8>, isize>(
+                        rt::temp!(t, string);
+                        f_print_f_format_spec_template::<655355, 524292, *const isize, string, isize>(
                             *stderr.p(),
-                            &FormatSpecTemplate_2::<655355, 524292>::new(c"match @%d! [%s]\n".as_ptr()),
+                            &FormatSpecTemplate2::<655355, 524292>::new(c"match @%d! [%s]\n".as_ptr()),
                             &rt::ptr_diff(lastmatch, bp),
                             {
                                 Self::dump_state(t.p(), s);
@@ -2746,7 +2739,7 @@ impl DFA {
                         if id == -2 {
                             break;
                         }
-                        SparseSetT::insert((*params).matches, id);
+                        SparseSet::insert((*params).matches, id);
                         i -= 1;
                     }
                 }
@@ -2758,15 +2751,11 @@ impl DFA {
         // (Remember, matches are delayed one byte.)
         if EXTRA_DEBUG {
             {
-                rt::temp!(t, basic_string<i8>);
-                f_print_f::<524292, basic_string<i8>>(
-                    *stderr.p(),
-                    &FormatSpecTemplate::<524292>::new(c"@etx: %s\n".as_ptr()),
-                    {
-                        Self::dump_state(t.p(), s);
-                        t.live()
-                    },
-                );
+                rt::temp!(t, string);
+                f_print_f::<524292, string>(*stderr.p(), &FormatSpecTemplate::<524292>::new(c"@etx: %s\n".as_ptr()), {
+                    Self::dump_state(t.p(), s);
+                    t.live()
+                });
             }
         }
         let lastbyte: i32 = if end_ptr((*params).text) == end_ptr((*params).context) {
@@ -2774,9 +2763,9 @@ impl DFA {
         } else {
             *end_ptr((*params).text).add(0) as i32 & 0xFF
         };
-        let mut ns = AtomicBaseDFAState::load(
+        let mut ns = __atomic_base::<*mut DFAState, __cxx_atomic_base_impl<*mut DFAState>>::load(
             (&raw mut (*s).next as *mut AtomicPtr<*mut DFAState>).offset(Self::byte_map(this, lastbyte) as isize)
-                as *const AtomicBaseDFAState,
+                as *const __atomic_base<*mut DFAState, __cxx_atomic_base_impl<*mut DFAState>>,
             MEMORY_ORDER_ACQUIRE,
         );
         if ns.is_null() {
@@ -2824,8 +2813,8 @@ impl DFA {
             lastmatch = p;
             if EXTRA_DEBUG {
                 {
-                    rt::temp!(t, basic_string<i8>);
-                    f_print_f::<524292, basic_string<i8>>(
+                    rt::temp!(t, string);
+                    f_print_f::<524292, string>(
                         *stderr.p(),
                         &FormatSpecTemplate::<524292>::new(c"match @etx! [%s]\n".as_ptr()),
                         {
@@ -2842,7 +2831,7 @@ impl DFA {
                     if id == -2 {
                         break;
                     }
-                    SparseSetT::insert((*params).matches, id);
+                    SparseSet::insert((*params).matches, id);
                     i -= 1;
                 }
             }
@@ -2861,22 +2850,18 @@ impl DFA {
         let mut p = bp; // text scanning point
         let mut ep = byte_ptr((*params).text.data().add((*params).text.size()) as *const rt::c_void); // end of text
         let mut resetp: *const u8 = std::ptr::null::<u8>(); // p at last cache reset
-        swap_ref::<*const u8>(&raw mut p, &raw mut ep);
+        swap_mut::<*const u8>(&raw mut p, &raw mut ep);
         let bytemap = Prog::bytemap((*this).prog);
         let mut lastmatch: *const u8 = std::ptr::null::<u8>(); // most recent matching position in text
         let mut matched = false;
         let mut s = start;
         if EXTRA_DEBUG {
             {
-                rt::temp!(t, basic_string<i8>);
-                f_print_f::<524292, basic_string<i8>>(
-                    *stderr.p(),
-                    &FormatSpecTemplate::<524292>::new(c"@stx: %s\n".as_ptr()),
-                    {
-                        Self::dump_state(t.p(), s);
-                        t.live()
-                    },
-                );
+                rt::temp!(t, string);
+                f_print_f::<524292, string>(*stderr.p(), &FormatSpecTemplate::<524292>::new(c"@stx: %s\n".as_ptr()), {
+                    Self::dump_state(t.p(), s);
+                    t.live()
+                });
             }
         }
         if DFAState::is_match(s) {
@@ -2884,8 +2869,8 @@ impl DFA {
             lastmatch = p;
             if EXTRA_DEBUG {
                 {
-                    rt::temp!(t, basic_string<i8>);
-                    f_print_f::<524292, basic_string<i8>>(
+                    rt::temp!(t, string);
+                    f_print_f::<524292, string>(
                         *stderr.p(),
                         &FormatSpecTemplate::<524292>::new(c"match @stx! [%s]\n".as_ptr()),
                         {
@@ -2902,7 +2887,7 @@ impl DFA {
                     if id == -2 {
                         break;
                     }
-                    SparseSetT::insert((*params).matches, id);
+                    SparseSet::insert((*params).matches, id);
                     i -= 1;
                 }
             }
@@ -2910,10 +2895,10 @@ impl DFA {
         while p != ep {
             if EXTRA_DEBUG {
                 {
-                    rt::temp!(t, basic_string<i8>);
-                    f_print_f_format_spec_template::<655355, 524292, *const isize, basic_string<i8>, isize>(
+                    rt::temp!(t, string);
+                    f_print_f_format_spec_template::<655355, 524292, *const isize, string, isize>(
                         *stderr.p(),
-                        &FormatSpecTemplate_2::<655355, 524292>::new(c"@%d: %s\n".as_ptr()),
+                        &FormatSpecTemplate2::<655355, 524292>::new(c"@%d: %s\n".as_ptr()),
                         &rt::ptr_diff(p, bp),
                         {
                             Self::dump_state(t.p(), s);
@@ -2952,9 +2937,9 @@ impl DFA {
             // Okay to use bytemap[] not byte_map() here, because
             // c is known to be an actual byte and not BYTE_END_TEXT.
 
-            let mut ns = AtomicBaseDFAState::load(
+            let mut ns = __atomic_base::<*mut DFAState, __cxx_atomic_base_impl<*mut DFAState>>::load(
                 (&raw mut (*s).next as *mut AtomicPtr<*mut DFAState>).offset(*bytemap.offset(c as isize) as isize)
-                    as *const AtomicBaseDFAState,
+                    as *const __atomic_base<*mut DFAState, __cxx_atomic_base_impl<*mut DFAState>>,
                 MEMORY_ORDER_ACQUIRE,
             );
             if ns.is_null() {
@@ -2972,7 +2957,13 @@ impl DFA {
                     if *DFA_SHOULD_BAIL_WHEN_SLOW.p()
                         && !resetp.is_null()
                         && (rt::ptr_diff(p, resetp) as usize)
-                            < 10usize.wrapping_mul(RawHashSetDFAState::size(&raw const (*this).state_cache.base))
+                            < 10usize.wrapping_mul(raw_hash_set_2_2::<
+                                FlatHashSetPolicy<*mut DFAState>,
+                                StateHash,
+                                StateEqual,
+                            >::size(
+                                &raw const (*this).state_cache.base
+                            ))
                         && !matches!((*this).kind, ProgMatchKind::ManyMatch)
                     {
                         (*params).failed = true;
@@ -3034,10 +3025,10 @@ impl DFA {
                 lastmatch = p.add(1);
                 if EXTRA_DEBUG {
                     {
-                        rt::temp!(t, basic_string<i8>);
-                        f_print_f_format_spec_template::<655355, 524292, *const isize, basic_string<i8>, isize>(
+                        rt::temp!(t, string);
+                        f_print_f_format_spec_template::<655355, 524292, *const isize, string, isize>(
                             *stderr.p(),
-                            &FormatSpecTemplate_2::<655355, 524292>::new(c"match @%d! [%s]\n".as_ptr()),
+                            &FormatSpecTemplate2::<655355, 524292>::new(c"match @%d! [%s]\n".as_ptr()),
                             &rt::ptr_diff(lastmatch, bp),
                             {
                                 Self::dump_state(t.p(), s);
@@ -3053,7 +3044,7 @@ impl DFA {
                         if id == -2 {
                             break;
                         }
-                        SparseSetT::insert((*params).matches, id);
+                        SparseSet::insert((*params).matches, id);
                         i -= 1;
                     }
                 }
@@ -3063,15 +3054,11 @@ impl DFA {
         // (Remember, matches are delayed one byte.)
         if EXTRA_DEBUG {
             {
-                rt::temp!(t, basic_string<i8>);
-                f_print_f::<524292, basic_string<i8>>(
-                    *stderr.p(),
-                    &FormatSpecTemplate::<524292>::new(c"@etx: %s\n".as_ptr()),
-                    {
-                        Self::dump_state(t.p(), s);
-                        t.live()
-                    },
-                );
+                rt::temp!(t, string);
+                f_print_f::<524292, string>(*stderr.p(), &FormatSpecTemplate::<524292>::new(c"@etx: %s\n".as_ptr()), {
+                    Self::dump_state(t.p(), s);
+                    t.live()
+                });
             }
         }
         let lastbyte: i32 = if begin_ptr((*params).text) == begin_ptr((*params).context) {
@@ -3079,9 +3066,9 @@ impl DFA {
         } else {
             *begin_ptr((*params).text).offset(-1) as i32 & 0xFF
         };
-        let mut ns = AtomicBaseDFAState::load(
+        let mut ns = __atomic_base::<*mut DFAState, __cxx_atomic_base_impl<*mut DFAState>>::load(
             (&raw mut (*s).next as *mut AtomicPtr<*mut DFAState>).offset(Self::byte_map(this, lastbyte) as isize)
-                as *const AtomicBaseDFAState,
+                as *const __atomic_base<*mut DFAState, __cxx_atomic_base_impl<*mut DFAState>>,
             MEMORY_ORDER_ACQUIRE,
         );
         if ns.is_null() {
@@ -3129,8 +3116,8 @@ impl DFA {
             lastmatch = p;
             if EXTRA_DEBUG {
                 {
-                    rt::temp!(t, basic_string<i8>);
-                    f_print_f::<524292, basic_string<i8>>(
+                    rt::temp!(t, string);
+                    f_print_f::<524292, string>(
                         *stderr.p(),
                         &FormatSpecTemplate::<524292>::new(c"match @etx! [%s]\n".as_ptr()),
                         {
@@ -3147,7 +3134,7 @@ impl DFA {
                     if id == -2 {
                         break;
                     }
-                    SparseSetT::insert((*params).matches, id);
+                    SparseSet::insert((*params).matches, id);
                     i -= 1;
                 }
             }
@@ -3172,15 +3159,11 @@ impl DFA {
         let mut s = start;
         if EXTRA_DEBUG {
             {
-                rt::temp!(t, basic_string<i8>);
-                f_print_f::<524292, basic_string<i8>>(
-                    *stderr.p(),
-                    &FormatSpecTemplate::<524292>::new(c"@stx: %s\n".as_ptr()),
-                    {
-                        Self::dump_state(t.p(), s);
-                        t.live()
-                    },
-                );
+                rt::temp!(t, string);
+                f_print_f::<524292, string>(*stderr.p(), &FormatSpecTemplate::<524292>::new(c"@stx: %s\n".as_ptr()), {
+                    Self::dump_state(t.p(), s);
+                    t.live()
+                });
             }
         }
         if DFAState::is_match(s) {
@@ -3188,8 +3171,8 @@ impl DFA {
             lastmatch = p;
             if EXTRA_DEBUG {
                 {
-                    rt::temp!(t, basic_string<i8>);
-                    f_print_f::<524292, basic_string<i8>>(
+                    rt::temp!(t, string);
+                    f_print_f::<524292, string>(
                         *stderr.p(),
                         &FormatSpecTemplate::<524292>::new(c"match @stx! [%s]\n".as_ptr()),
                         {
@@ -3206,7 +3189,7 @@ impl DFA {
                     if id == -2 {
                         break;
                     }
-                    SparseSetT::insert((*params).matches, id);
+                    SparseSet::insert((*params).matches, id);
                     i -= 1;
                 }
             }
@@ -3214,10 +3197,10 @@ impl DFA {
         while p != ep {
             if EXTRA_DEBUG {
                 {
-                    rt::temp!(t, basic_string<i8>);
-                    f_print_f_format_spec_template::<655355, 524292, *const isize, basic_string<i8>, isize>(
+                    rt::temp!(t, string);
+                    f_print_f_format_spec_template::<655355, 524292, *const isize, string, isize>(
                         *stderr.p(),
-                        &FormatSpecTemplate_2::<655355, 524292>::new(c"@%d: %s\n".as_ptr()),
+                        &FormatSpecTemplate2::<655355, 524292>::new(c"@%d: %s\n".as_ptr()),
                         &rt::ptr_diff(p, bp),
                         {
                             Self::dump_state(t.p(), s);
@@ -3257,9 +3240,9 @@ impl DFA {
             // Okay to use bytemap[] not byte_map() here, because
             // c is known to be an actual byte and not BYTE_END_TEXT.
 
-            let mut ns = AtomicBaseDFAState::load(
+            let mut ns = __atomic_base::<*mut DFAState, __cxx_atomic_base_impl<*mut DFAState>>::load(
                 (&raw mut (*s).next as *mut AtomicPtr<*mut DFAState>).offset(*bytemap.offset(c as isize) as isize)
-                    as *const AtomicBaseDFAState,
+                    as *const __atomic_base<*mut DFAState, __cxx_atomic_base_impl<*mut DFAState>>,
                 MEMORY_ORDER_ACQUIRE,
             );
             if ns.is_null() {
@@ -3277,7 +3260,13 @@ impl DFA {
                     if *DFA_SHOULD_BAIL_WHEN_SLOW.p()
                         && !resetp.is_null()
                         && (rt::ptr_diff(p, resetp) as usize)
-                            < 10usize.wrapping_mul(RawHashSetDFAState::size(&raw const (*this).state_cache.base))
+                            < 10usize.wrapping_mul(raw_hash_set_2_2::<
+                                FlatHashSetPolicy<*mut DFAState>,
+                                StateHash,
+                                StateEqual,
+                            >::size(
+                                &raw const (*this).state_cache.base
+                            ))
                         && !matches!((*this).kind, ProgMatchKind::ManyMatch)
                     {
                         (*params).failed = true;
@@ -3339,10 +3328,10 @@ impl DFA {
                 lastmatch = p.sub(1);
                 if EXTRA_DEBUG {
                     {
-                        rt::temp!(t, basic_string<i8>);
-                        f_print_f_format_spec_template::<655355, 524292, *const isize, basic_string<i8>, isize>(
+                        rt::temp!(t, string);
+                        f_print_f_format_spec_template::<655355, 524292, *const isize, string, isize>(
                             *stderr.p(),
-                            &FormatSpecTemplate_2::<655355, 524292>::new(c"match @%d! [%s]\n".as_ptr()),
+                            &FormatSpecTemplate2::<655355, 524292>::new(c"match @%d! [%s]\n".as_ptr()),
                             &rt::ptr_diff(lastmatch, bp),
                             {
                                 Self::dump_state(t.p(), s);
@@ -3358,7 +3347,7 @@ impl DFA {
                         if id == -2 {
                             break;
                         }
-                        SparseSetT::insert((*params).matches, id);
+                        SparseSet::insert((*params).matches, id);
                         i -= 1;
                     }
                 }
@@ -3368,15 +3357,11 @@ impl DFA {
         // (Remember, matches are delayed one byte.)
         if EXTRA_DEBUG {
             {
-                rt::temp!(t, basic_string<i8>);
-                f_print_f::<524292, basic_string<i8>>(
-                    *stderr.p(),
-                    &FormatSpecTemplate::<524292>::new(c"@etx: %s\n".as_ptr()),
-                    {
-                        Self::dump_state(t.p(), s);
-                        t.live()
-                    },
-                );
+                rt::temp!(t, string);
+                f_print_f::<524292, string>(*stderr.p(), &FormatSpecTemplate::<524292>::new(c"@etx: %s\n".as_ptr()), {
+                    Self::dump_state(t.p(), s);
+                    t.live()
+                });
             }
         }
         let lastbyte: i32 = if end_ptr((*params).text) == end_ptr((*params).context) {
@@ -3384,9 +3369,9 @@ impl DFA {
         } else {
             *end_ptr((*params).text).add(0) as i32 & 0xFF
         };
-        let mut ns = AtomicBaseDFAState::load(
+        let mut ns = __atomic_base::<*mut DFAState, __cxx_atomic_base_impl<*mut DFAState>>::load(
             (&raw mut (*s).next as *mut AtomicPtr<*mut DFAState>).offset(Self::byte_map(this, lastbyte) as isize)
-                as *const AtomicBaseDFAState,
+                as *const __atomic_base<*mut DFAState, __cxx_atomic_base_impl<*mut DFAState>>,
             MEMORY_ORDER_ACQUIRE,
         );
         if ns.is_null() {
@@ -3434,8 +3419,8 @@ impl DFA {
             lastmatch = p;
             if EXTRA_DEBUG {
                 {
-                    rt::temp!(t, basic_string<i8>);
-                    f_print_f::<524292, basic_string<i8>>(
+                    rt::temp!(t, string);
+                    f_print_f::<524292, string>(
                         *stderr.p(),
                         &FormatSpecTemplate::<524292>::new(c"match @etx! [%s]\n".as_ptr()),
                         {
@@ -3452,7 +3437,7 @@ impl DFA {
                     if id == -2 {
                         break;
                     }
-                    SparseSetT::insert((*params).matches, id);
+                    SparseSet::insert((*params).matches, id);
                     i -= 1;
                 }
             }
@@ -3471,22 +3456,18 @@ impl DFA {
         let mut p = bp; // text scanning point
         let mut ep = byte_ptr((*params).text.data().add((*params).text.size()) as *const rt::c_void); // end of text
         let mut resetp: *const u8 = std::ptr::null::<u8>(); // p at last cache reset
-        swap_ref::<*const u8>(&raw mut p, &raw mut ep);
+        swap_mut::<*const u8>(&raw mut p, &raw mut ep);
         let bytemap = Prog::bytemap((*this).prog);
         let mut lastmatch: *const u8 = std::ptr::null::<u8>(); // most recent matching position in text
         let mut matched = false;
         let mut s = start;
         if EXTRA_DEBUG {
             {
-                rt::temp!(t, basic_string<i8>);
-                f_print_f::<524292, basic_string<i8>>(
-                    *stderr.p(),
-                    &FormatSpecTemplate::<524292>::new(c"@stx: %s\n".as_ptr()),
-                    {
-                        Self::dump_state(t.p(), s);
-                        t.live()
-                    },
-                );
+                rt::temp!(t, string);
+                f_print_f::<524292, string>(*stderr.p(), &FormatSpecTemplate::<524292>::new(c"@stx: %s\n".as_ptr()), {
+                    Self::dump_state(t.p(), s);
+                    t.live()
+                });
             }
         }
         if DFAState::is_match(s) {
@@ -3494,8 +3475,8 @@ impl DFA {
             lastmatch = p;
             if EXTRA_DEBUG {
                 {
-                    rt::temp!(t, basic_string<i8>);
-                    f_print_f::<524292, basic_string<i8>>(
+                    rt::temp!(t, string);
+                    f_print_f::<524292, string>(
                         *stderr.p(),
                         &FormatSpecTemplate::<524292>::new(c"match @stx! [%s]\n".as_ptr()),
                         {
@@ -3512,7 +3493,7 @@ impl DFA {
                     if id == -2 {
                         break;
                     }
-                    SparseSetT::insert((*params).matches, id);
+                    SparseSet::insert((*params).matches, id);
                     i -= 1;
                 }
             }
@@ -3522,10 +3503,10 @@ impl DFA {
         while p != ep {
             if EXTRA_DEBUG {
                 {
-                    rt::temp!(t, basic_string<i8>);
-                    f_print_f_format_spec_template::<655355, 524292, *const isize, basic_string<i8>, isize>(
+                    rt::temp!(t, string);
+                    f_print_f_format_spec_template::<655355, 524292, *const isize, string, isize>(
                         *stderr.p(),
-                        &FormatSpecTemplate_2::<655355, 524292>::new(c"@%d: %s\n".as_ptr()),
+                        &FormatSpecTemplate2::<655355, 524292>::new(c"@%d: %s\n".as_ptr()),
                         &rt::ptr_diff(p, bp),
                         {
                             Self::dump_state(t.p(), s);
@@ -3564,9 +3545,9 @@ impl DFA {
             // Okay to use bytemap[] not byte_map() here, because
             // c is known to be an actual byte and not BYTE_END_TEXT.
 
-            let mut ns = AtomicBaseDFAState::load(
+            let mut ns = __atomic_base::<*mut DFAState, __cxx_atomic_base_impl<*mut DFAState>>::load(
                 (&raw mut (*s).next as *mut AtomicPtr<*mut DFAState>).offset(*bytemap.offset(c as isize) as isize)
-                    as *const AtomicBaseDFAState,
+                    as *const __atomic_base<*mut DFAState, __cxx_atomic_base_impl<*mut DFAState>>,
                 MEMORY_ORDER_ACQUIRE,
             );
             if ns.is_null() {
@@ -3584,7 +3565,13 @@ impl DFA {
                     if *DFA_SHOULD_BAIL_WHEN_SLOW.p()
                         && !resetp.is_null()
                         && (rt::ptr_diff(p, resetp) as usize)
-                            < 10usize.wrapping_mul(RawHashSetDFAState::size(&raw const (*this).state_cache.base))
+                            < 10usize.wrapping_mul(raw_hash_set_2_2::<
+                                FlatHashSetPolicy<*mut DFAState>,
+                                StateHash,
+                                StateEqual,
+                            >::size(
+                                &raw const (*this).state_cache.base
+                            ))
                         && !matches!((*this).kind, ProgMatchKind::ManyMatch)
                     {
                         (*params).failed = true;
@@ -3646,10 +3633,10 @@ impl DFA {
                 lastmatch = p.add(1);
                 if EXTRA_DEBUG {
                     {
-                        rt::temp!(t, basic_string<i8>);
-                        f_print_f_format_spec_template::<655355, 524292, *const isize, basic_string<i8>, isize>(
+                        rt::temp!(t, string);
+                        f_print_f_format_spec_template::<655355, 524292, *const isize, string, isize>(
                             *stderr.p(),
-                            &FormatSpecTemplate_2::<655355, 524292>::new(c"match @%d! [%s]\n".as_ptr()),
+                            &FormatSpecTemplate2::<655355, 524292>::new(c"match @%d! [%s]\n".as_ptr()),
                             &rt::ptr_diff(lastmatch, bp),
                             {
                                 Self::dump_state(t.p(), s);
@@ -3665,7 +3652,7 @@ impl DFA {
                         if id == -2 {
                             break;
                         }
-                        SparseSetT::insert((*params).matches, id);
+                        SparseSet::insert((*params).matches, id);
                         i -= 1;
                     }
                 }
@@ -3677,15 +3664,11 @@ impl DFA {
         // (Remember, matches are delayed one byte.)
         if EXTRA_DEBUG {
             {
-                rt::temp!(t, basic_string<i8>);
-                f_print_f::<524292, basic_string<i8>>(
-                    *stderr.p(),
-                    &FormatSpecTemplate::<524292>::new(c"@etx: %s\n".as_ptr()),
-                    {
-                        Self::dump_state(t.p(), s);
-                        t.live()
-                    },
-                );
+                rt::temp!(t, string);
+                f_print_f::<524292, string>(*stderr.p(), &FormatSpecTemplate::<524292>::new(c"@etx: %s\n".as_ptr()), {
+                    Self::dump_state(t.p(), s);
+                    t.live()
+                });
             }
         }
         let lastbyte: i32 = if begin_ptr((*params).text) == begin_ptr((*params).context) {
@@ -3693,9 +3676,9 @@ impl DFA {
         } else {
             *begin_ptr((*params).text).offset(-1) as i32 & 0xFF
         };
-        let mut ns = AtomicBaseDFAState::load(
+        let mut ns = __atomic_base::<*mut DFAState, __cxx_atomic_base_impl<*mut DFAState>>::load(
             (&raw mut (*s).next as *mut AtomicPtr<*mut DFAState>).offset(Self::byte_map(this, lastbyte) as isize)
-                as *const AtomicBaseDFAState,
+                as *const __atomic_base<*mut DFAState, __cxx_atomic_base_impl<*mut DFAState>>,
             MEMORY_ORDER_ACQUIRE,
         );
         if ns.is_null() {
@@ -3743,8 +3726,8 @@ impl DFA {
             lastmatch = p;
             if EXTRA_DEBUG {
                 {
-                    rt::temp!(t, basic_string<i8>);
-                    f_print_f::<524292, basic_string<i8>>(
+                    rt::temp!(t, string);
+                    f_print_f::<524292, string>(
                         *stderr.p(),
                         &FormatSpecTemplate::<524292>::new(c"match @etx! [%s]\n".as_ptr()),
                         {
@@ -3761,7 +3744,7 @@ impl DFA {
                     if id == -2 {
                         break;
                     }
-                    SparseSetT::insert((*params).matches, id);
+                    SparseSet::insert((*params).matches, id);
                     i -= 1;
                 }
             }
@@ -3786,15 +3769,11 @@ impl DFA {
         let mut s = start;
         if EXTRA_DEBUG {
             {
-                rt::temp!(t, basic_string<i8>);
-                f_print_f::<524292, basic_string<i8>>(
-                    *stderr.p(),
-                    &FormatSpecTemplate::<524292>::new(c"@stx: %s\n".as_ptr()),
-                    {
-                        Self::dump_state(t.p(), s);
-                        t.live()
-                    },
-                );
+                rt::temp!(t, string);
+                f_print_f::<524292, string>(*stderr.p(), &FormatSpecTemplate::<524292>::new(c"@stx: %s\n".as_ptr()), {
+                    Self::dump_state(t.p(), s);
+                    t.live()
+                });
             }
         }
         if DFAState::is_match(s) {
@@ -3802,8 +3781,8 @@ impl DFA {
             lastmatch = p;
             if EXTRA_DEBUG {
                 {
-                    rt::temp!(t, basic_string<i8>);
-                    f_print_f::<524292, basic_string<i8>>(
+                    rt::temp!(t, string);
+                    f_print_f::<524292, string>(
                         *stderr.p(),
                         &FormatSpecTemplate::<524292>::new(c"match @stx! [%s]\n".as_ptr()),
                         {
@@ -3820,7 +3799,7 @@ impl DFA {
                     if id == -2 {
                         break;
                     }
-                    SparseSetT::insert((*params).matches, id);
+                    SparseSet::insert((*params).matches, id);
                     i -= 1;
                 }
             }
@@ -3830,10 +3809,10 @@ impl DFA {
         while p != ep {
             if EXTRA_DEBUG {
                 {
-                    rt::temp!(t, basic_string<i8>);
-                    f_print_f_format_spec_template::<655355, 524292, *const isize, basic_string<i8>, isize>(
+                    rt::temp!(t, string);
+                    f_print_f_format_spec_template::<655355, 524292, *const isize, string, isize>(
                         *stderr.p(),
-                        &FormatSpecTemplate_2::<655355, 524292>::new(c"@%d: %s\n".as_ptr()),
+                        &FormatSpecTemplate2::<655355, 524292>::new(c"@%d: %s\n".as_ptr()),
                         &rt::ptr_diff(p, bp),
                         {
                             Self::dump_state(t.p(), s);
@@ -3873,9 +3852,9 @@ impl DFA {
             // Okay to use bytemap[] not byte_map() here, because
             // c is known to be an actual byte and not BYTE_END_TEXT.
 
-            let mut ns = AtomicBaseDFAState::load(
+            let mut ns = __atomic_base::<*mut DFAState, __cxx_atomic_base_impl<*mut DFAState>>::load(
                 (&raw mut (*s).next as *mut AtomicPtr<*mut DFAState>).offset(*bytemap.offset(c as isize) as isize)
-                    as *const AtomicBaseDFAState,
+                    as *const __atomic_base<*mut DFAState, __cxx_atomic_base_impl<*mut DFAState>>,
                 MEMORY_ORDER_ACQUIRE,
             );
             if ns.is_null() {
@@ -3893,7 +3872,13 @@ impl DFA {
                     if *DFA_SHOULD_BAIL_WHEN_SLOW.p()
                         && !resetp.is_null()
                         && (rt::ptr_diff(p, resetp) as usize)
-                            < 10usize.wrapping_mul(RawHashSetDFAState::size(&raw const (*this).state_cache.base))
+                            < 10usize.wrapping_mul(raw_hash_set_2_2::<
+                                FlatHashSetPolicy<*mut DFAState>,
+                                StateHash,
+                                StateEqual,
+                            >::size(
+                                &raw const (*this).state_cache.base
+                            ))
                         && !matches!((*this).kind, ProgMatchKind::ManyMatch)
                     {
                         (*params).failed = true;
@@ -3955,10 +3940,10 @@ impl DFA {
                 lastmatch = p.sub(1);
                 if EXTRA_DEBUG {
                     {
-                        rt::temp!(t, basic_string<i8>);
-                        f_print_f_format_spec_template::<655355, 524292, *const isize, basic_string<i8>, isize>(
+                        rt::temp!(t, string);
+                        f_print_f_format_spec_template::<655355, 524292, *const isize, string, isize>(
                             *stderr.p(),
-                            &FormatSpecTemplate_2::<655355, 524292>::new(c"match @%d! [%s]\n".as_ptr()),
+                            &FormatSpecTemplate2::<655355, 524292>::new(c"match @%d! [%s]\n".as_ptr()),
                             &rt::ptr_diff(lastmatch, bp),
                             {
                                 Self::dump_state(t.p(), s);
@@ -3974,7 +3959,7 @@ impl DFA {
                         if id == -2 {
                             break;
                         }
-                        SparseSetT::insert((*params).matches, id);
+                        SparseSet::insert((*params).matches, id);
                         i -= 1;
                     }
                 }
@@ -3986,15 +3971,11 @@ impl DFA {
         // (Remember, matches are delayed one byte.)
         if EXTRA_DEBUG {
             {
-                rt::temp!(t, basic_string<i8>);
-                f_print_f::<524292, basic_string<i8>>(
-                    *stderr.p(),
-                    &FormatSpecTemplate::<524292>::new(c"@etx: %s\n".as_ptr()),
-                    {
-                        Self::dump_state(t.p(), s);
-                        t.live()
-                    },
-                );
+                rt::temp!(t, string);
+                f_print_f::<524292, string>(*stderr.p(), &FormatSpecTemplate::<524292>::new(c"@etx: %s\n".as_ptr()), {
+                    Self::dump_state(t.p(), s);
+                    t.live()
+                });
             }
         }
         let lastbyte: i32 = if end_ptr((*params).text) == end_ptr((*params).context) {
@@ -4002,9 +3983,9 @@ impl DFA {
         } else {
             *end_ptr((*params).text).add(0) as i32 & 0xFF
         };
-        let mut ns = AtomicBaseDFAState::load(
+        let mut ns = __atomic_base::<*mut DFAState, __cxx_atomic_base_impl<*mut DFAState>>::load(
             (&raw mut (*s).next as *mut AtomicPtr<*mut DFAState>).offset(Self::byte_map(this, lastbyte) as isize)
-                as *const AtomicBaseDFAState,
+                as *const __atomic_base<*mut DFAState, __cxx_atomic_base_impl<*mut DFAState>>,
             MEMORY_ORDER_ACQUIRE,
         );
         if ns.is_null() {
@@ -4052,8 +4033,8 @@ impl DFA {
             lastmatch = p;
             if EXTRA_DEBUG {
                 {
-                    rt::temp!(t, basic_string<i8>);
-                    f_print_f::<524292, basic_string<i8>>(
+                    rt::temp!(t, string);
+                    f_print_f::<524292, string>(
                         *stderr.p(),
                         &FormatSpecTemplate::<524292>::new(c"match @etx! [%s]\n".as_ptr()),
                         {
@@ -4070,7 +4051,7 @@ impl DFA {
                     if id == -2 {
                         break;
                     }
-                    SparseSetT::insert((*params).matches, id);
+                    SparseSet::insert((*params).matches, id);
                     i -= 1;
                 }
             }
@@ -4258,7 +4239,10 @@ impl DFA {
                 return false;
             }
         }
-        (*params).start = AtomicBaseDFAState::load(&raw const (*info).start.base, MEMORY_ORDER_ACQUIRE);
+        (*params).start = __atomic_base::<*mut DFAState, __cxx_atomic_base_impl<*mut DFAState>>::load(
+            &raw const (*info).start.base,
+            MEMORY_ORDER_ACQUIRE,
+        );
         // Even if we could prefix accel, we cannot do so when anchored and,
         // less obviously, we cannot do so when we are going to need flags.
         // This trick works only when there is a single byte that leads to a
@@ -4272,10 +4256,10 @@ impl DFA {
         }
         if EXTRA_DEBUG {
             {
-                rt::temp!(t, basic_string<i8>);
-                f_print_f_2::<655355, 655355, 524292, bool, bool, u32, basic_string<i8>, *const bool, bool>(
+                rt::temp!(t, string);
+                f_print_f_2::<655355, 655355, 524292, bool, bool, u32, string, *const bool, bool>(
                     *stderr.p(),
-                    &FormatSpecTemplate655355_655355_524292::new(
+                    &FormatSpecTemplate655355_655355::new(
                         c"anchored=%d fwd=%d flags=%#x state=%s can_prefix_accel=%d\n".as_ptr(),
                     ),
                     &raw const (*params).anchored,
@@ -4300,12 +4284,18 @@ impl DFA {
         flags: u32,
     ) -> bool {
         // Quick check.
-        let mut start = AtomicBaseDFAState::load(&raw const (*info).start.base, MEMORY_ORDER_ACQUIRE);
+        let mut start = __atomic_base::<*mut DFAState, __cxx_atomic_base_impl<*mut DFAState>>::load(
+            &raw const (*info).start.base,
+            MEMORY_ORDER_ACQUIRE,
+        );
         if !start.is_null() {
             return true;
         }
         rt::object!(l = MutexLock::construct(&raw mut (*this).mutex));
-        start = AtomicBaseDFAState::load(&raw const (*info).start.base, MEMORY_ORDER_RELAXED);
+        start = __atomic_base::<*mut DFAState, __cxx_atomic_base_impl<*mut DFAState>>::load(
+            &raw const (*info).start.base,
+            MEMORY_ORDER_RELAXED,
+        );
         if !start.is_null() {
             return true;
         }
@@ -4321,7 +4311,11 @@ impl DFA {
             return false;
         }
         // Synchronize with "quick check" above.
-        AtomicBaseDFAState::store(&raw mut (*info).start.base, start, MEMORY_ORDER_RELEASE);
+        __atomic_base::<*mut DFAState, __cxx_atomic_base_impl<*mut DFAState>>::store(
+            &raw mut (*info).start.base,
+            start,
+            MEMORY_ORDER_RELEASE,
+        );
         true
     }
 
@@ -4341,14 +4335,14 @@ impl DFA {
     /// The actual DFA search: calls analyze_search and then fast_search_loop.
     pub unsafe fn search(
         this: *mut Self,
-        text: basic_string_view<i8, CharTraitsI8>,
-        context: basic_string_view<i8, CharTraitsI8>,
+        text: string_view,
+        context: string_view,
         anchored: bool,
         want_earliest_match: bool,
         run_forward: bool,
         failed: *mut bool,
         epp: *mut *const i8,
-        matches: *mut SparseSetT,
+        matches: *mut SparseSet,
     ) -> bool {
         *epp = std::ptr::null::<i8>();
         if !Self::ok(this) {
@@ -4358,8 +4352,8 @@ impl DFA {
         *failed = false;
         if EXTRA_DEBUG {
             {
-                rt::temp!(t, basic_string<i8>);
-                f_print_f::<524292, basic_string<i8>>(
+                rt::temp!(t, string);
+                f_print_f::<524292, string>(
                     *stderr.p(),
                     &FormatSpecTemplate::<524292>::new(c"\nprogram:\n%s\n".as_ptr()),
                     {
@@ -4368,19 +4362,9 @@ impl DFA {
                     },
                 );
             }
-            f_print_f_2::<
-                524292,
-                655355,
-                655355,
-                basic_string_view<i8, CharTraitsI8>,
-                bool,
-                bool,
-                bool,
-                ProgMatchKind,
-                ProgMatchKind,
-            >(
+            f_print_f_2::<524292, 655355, 655355, string_view, bool, bool, bool, ProgMatchKind, ProgMatchKind>(
                 *stderr.p(),
-                &FormatSpecTemplate524292_655355_655355_2::new(
+                &FormatSpecTemplate655355_524292_655355::new(
                     c"text %s anchored=%d earliest=%d fwd=%d kind %d\n".as_ptr(),
                 ),
                 &raw const text,
@@ -4414,15 +4398,11 @@ impl DFA {
         }
         if EXTRA_DEBUG {
             {
-                rt::temp!(t, basic_string<i8>);
-                f_print_f::<524292, basic_string<i8>>(
-                    *stderr.p(),
-                    &FormatSpecTemplate::<524292>::new(c"start %s\n".as_ptr()),
-                    {
-                        Self::dump_state(t.p(), params.start);
-                        t.live()
-                    },
-                );
+                rt::temp!(t, string);
+                f_print_f::<524292, string>(*stderr.p(), &FormatSpecTemplate::<524292>::new(c"start %s\n".as_ptr()), {
+                    Self::dump_state(t.p(), params.start);
+                    t.live()
+                });
             }
         }
         let ret_ = Self::fast_search_loop(this, &raw mut params);
@@ -4445,97 +4425,47 @@ impl Prog {
         // "longest match" DFA, because RE2 never does reverse
         // "first match" searches.
         if matches!(kind, ProgMatchKind::FirstMatch) {
-            call_once_ptr::<ProgGetDFAClosure, *mut Self>(
+            call_once_prog(
                 &raw mut (*this).dfa_first_once,
-                &mut ProgGetDFAClosure { _empty: 0 },
+                |prog: *mut Self| {
+                    let p = rt::operator_new(size_of::<DFA>()) as *mut DFA;
+                    DFA::construct(p, prog, ProgMatchKind::FirstMatch, (*prog).dfa_mem / 2);
+                    (*prog).dfa_first = p;
+                },
                 &mut { this },
             );
             (*this).dfa_first
         } else if matches!(kind, ProgMatchKind::ManyMatch) {
-            call_once_ptr::<ProgGetDFAClosure_2, *mut Self>(
+            call_once_prog_2(
                 &raw mut (*this).dfa_first_once,
-                &mut ProgGetDFAClosure_2 { _empty: 0 },
+                |prog: *mut Self| {
+                    let p = rt::operator_new(size_of::<DFA>()) as *mut DFA;
+                    DFA::construct(p, prog, ProgMatchKind::ManyMatch, (*prog).dfa_mem);
+                    (*prog).dfa_first = p;
+                },
                 &mut { this },
             );
             (*this).dfa_first
         } else {
-            call_once_ptr::<ProgGetDFAClosure_3, *mut Self>(
+            call_once_prog_3(
                 &raw mut (*this).dfa_longest_once,
-                &mut ProgGetDFAClosure_3 { _empty: 0 },
+                |prog: *mut Self| {
+                    if !(*prog).reversed {
+                        let p = rt::operator_new(size_of::<DFA>()) as *mut DFA;
+                        DFA::construct(p, prog, ProgMatchKind::LongestMatch, (*prog).dfa_mem / 2);
+                        (*prog).dfa_longest = p;
+                    } else {
+                        let p = rt::operator_new(size_of::<DFA>()) as *mut DFA;
+                        DFA::construct(p, prog, ProgMatchKind::LongestMatch, (*prog).dfa_mem);
+                        (*prog).dfa_longest = p;
+                    }
+                },
                 &mut { this },
             );
             (*this).dfa_longest
         }
     }
-}
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProgGetDFAClosure {
-    pub _empty: u8,
-}
-
-impl ProgGetDFAClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, prog: *mut Prog) {
-        let p = rt::operator_new(size_of::<DFA>()) as *mut DFA;
-        DFA::construct(p, prog, ProgMatchKind::FirstMatch, (*prog).dfa_mem / 2);
-        (*prog).dfa_first = p;
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProgGetDFAClosure_2 {
-    pub _empty: u8,
-}
-
-impl ProgGetDFAClosure_2 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, prog: *mut Prog) {
-        let p = rt::operator_new(size_of::<DFA>()) as *mut DFA;
-        DFA::construct(p, prog, ProgMatchKind::ManyMatch, (*prog).dfa_mem);
-        (*prog).dfa_first = p;
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProgGetDFAClosure_3 {
-    pub _empty: u8,
-}
-
-impl ProgGetDFAClosure_3 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, prog: *mut Prog) {
-        if !(*prog).reversed {
-            let p = rt::operator_new(size_of::<DFA>()) as *mut DFA;
-            DFA::construct(p, prog, ProgMatchKind::LongestMatch, (*prog).dfa_mem / 2);
-            (*prog).dfa_longest = p;
-        } else {
-            let p = rt::operator_new(size_of::<DFA>()) as *mut DFA;
-            DFA::construct(p, prog, ProgMatchKind::LongestMatch, (*prog).dfa_mem);
-            (*prog).dfa_longest = p;
-        }
-    }
-}
-
-impl Call<*mut Prog, ()> for ProgGetDFAClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, prog: *mut Prog) { ProgGetDFAClosure::call(this, prog) }
-}
-
-impl Call<*mut Prog, ()> for ProgGetDFAClosure_2 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, prog: *mut Prog) { ProgGetDFAClosure_2::call(this, prog) }
-}
-
-impl Call<*mut Prog, ()> for ProgGetDFAClosure_3 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, prog: *mut Prog) { ProgGetDFAClosure_3::call(this, prog) }
-}
-
-impl Prog {
     pub unsafe fn delete_dfa(this: *mut Self, dfa: *mut DFA) {
         if !dfa.is_null() {
             DFA::destroy(dfa);
@@ -4558,16 +4488,15 @@ impl Prog {
     /// where the match actually began.
     ///
     /// This is the only external interface (class DFA only exists in this file).
-    ///
     pub unsafe fn search_dfa(
         this: *mut Self,
-        text: basic_string_view<i8, CharTraitsI8>,
-        mut context: basic_string_view<i8, CharTraitsI8>,
+        text: string_view,
+        mut context: string_view,
         anchor: ProgAnchor,
         mut kind: ProgMatchKind,
-        match0: *mut basic_string_view<i8, CharTraitsI8>,
+        match0: *mut string_view,
         failed: *mut bool,
-        matches: *mut SparseSetT,
+        matches: *mut SparseSet,
     ) -> bool {
         *failed = false;
         if context.data().is_null() {
@@ -4576,7 +4505,7 @@ impl Prog {
         let mut caret = Self::anchor_start(this);
         let mut dollar = Self::anchor_end(this);
         if (*this).reversed {
-            swap_ref::<bool>(&raw mut caret, &raw mut dollar);
+            swap_mut::<bool>(&raw mut caret, &raw mut dollar);
         }
         if caret && begin_ptr(context) != begin_ptr(text) {
             return false;
@@ -4638,13 +4567,9 @@ impl Prog {
         // as the beginning.
         if !match0.is_null() {
             if (*this).reversed {
-                *match0 = basic_string_view::<i8, CharTraitsI8>::with_s(
-                    ep,
-                    rt::ptr_diff(text.data().add(text.size()), ep) as usize,
-                );
+                *match0 = string_view::with_s(ep, rt::ptr_diff(text.data().add(text.size()), ep) as usize);
             } else {
-                *match0 =
-                    basic_string_view::<i8, CharTraitsI8>::with_s(text.data(), rt::ptr_diff(ep, text.data()) as usize);
+                *match0 = string_view::with_s(text.data(), rt::ptr_diff(ep, text.data()) as usize);
             }
         }
         true
@@ -4657,18 +4582,17 @@ impl DFA {
     /// Returns the number of states built.
     /// FOR TESTING OR EXPERIMENTAL PURPOSES ONLY.
     /// Build out all states in DFA.  Returns number of states.
-    pub unsafe fn build_all_states(this: *mut Self, cb: *const function_70) -> i32 {
+    pub unsafe fn build_all_states(
+        this: *mut Self,
+        cb: *const function_5<*const __policy_storage, *const i32, bool>,
+    ) -> i32 {
         if !Self::ok(this) {
             return 0;
         }
         // Pick out start state for unanchored search
         // at beginning of text.
         rt::object!(l = RWLocker::construct(&raw mut (*this).cache_mutex));
-        let mut params = SearchParams::new(
-            basic_string_view::<i8, CharTraitsI8>::new(),
-            basic_string_view::<i8, CharTraitsI8>::new(),
-            l,
-        );
+        let mut params = SearchParams::new(string_view::new(), string_view::new(), l);
         params.anchored = false;
         if !Self::analyze_search(this, &raw mut params)
             || params.start.is_null()
@@ -4681,66 +4605,88 @@ impl DFA {
         // so we can simply depend on pointer-as-a-number hashing and equality.
         rt::scoped!(FlatHashMapI32DFAState, m = FlatHashMapI32DFAState::new());
         rt::scoped!(deque<*mut DFAState>, q = deque::<*mut DFAState>::new());
-        RawHashSetI32DFAState::emplace::<*mut *mut DFAState, i32, *mut *mut DFAState, i32>(
+        raw_hash_set_2::<FlatHashMapPolicy<*mut DFAState, i32>>::emplace::<
+            *mut *mut DFAState,
+            i32,
+            *mut *mut DFAState,
+            i32,
+            (),
+        >(
             &raw mut m.base.base,
             &raw mut params.start,
-            &mut (RawHashSetI32DFAState::size(&raw const m.base.base) as i32),
+            &mut (raw_hash_set_2::<FlatHashMapPolicy<*mut DFAState, i32>>::size(&raw const m.base.base) as i32),
         );
-        deque::<*mut DFAState>::push_back::<64>(&raw mut q, &raw const params.start);
+        deque::<*mut DFAState>::push_back_copy::<64>(&raw mut q, &raw const params.start);
         // Compute the input bytes needed to cover all of the next pointers.
         let nnext = Prog::bytemap_range((*this).prog).wrapping_add(1); // + 1 for BYTE_END_TEXT slot
-        rt::object!(input = VectorI32Allocator::construct(nnext as usize));
+        rt::scoped!(vector<i32, allocator<i32>>, input = vector::<i32, allocator<i32>>::with_n(nnext as usize));
         let mut c: i32 = 0;
         while c < 256 {
             let b = *Prog::bytemap((*this).prog).offset(c as isize) as i32;
             while c < 256 - 1 && *Prog::bytemap((*this).prog).offset((c + 1) as isize) as i32 == b {
                 c += 1;
             }
-            *VectorI32Allocator::index(input, b as usize) = c;
+            *vector::<i32, allocator<i32>>::index_mut(&raw mut input, b as usize) = c;
             c = c.wrapping_add(1);
         }
-        *VectorI32Allocator::index(input, Prog::bytemap_range((*this).prog) as usize) = Self::BYTE_END_TEXT as i32;
+        *vector::<i32, allocator<i32>>::index_mut(&raw mut input, Prog::bytemap_range((*this).prog) as usize) =
+            Self::BYTE_END_TEXT as i32;
         // Scratch space for the output.
-        rt::object!(output = VectorI32Allocator::construct(nnext as usize));
+        rt::scoped!(vector<i32, allocator<i32>>, output = vector::<i32, allocator<i32>>::with_n(nnext as usize));
         // Flood to expand every state.
         let mut oom = false;
         while !deque::<*mut DFAState>::empty(&raw const q) {
             let s = *deque::<*mut DFAState>::front::<64>(&raw mut q);
             deque::<*mut DFAState>::pop_front::<64>(&raw mut q);
-            for c in rt::values(VectorI32Allocator::begin(input).__i, VectorI32Allocator::end(input).__i) {
+            for c in rt::values(
+                vector::<i32, allocator<i32>>::begin_mut(&raw mut input).__i,
+                vector::<i32, allocator<i32>>::end_mut(&raw mut input).__i,
+            ) {
                 let mut ns = Self::run_state_on_byte_unlocked(this, s, c);
                 if ns.is_null() {
                     oom = true;
                     break;
                 }
                 if ns == 1usize as *mut DFAState {
-                    *VectorI32Allocator::index(output, Self::byte_map(this, c) as usize) = -1;
+                    *vector::<i32, allocator<i32>>::index_mut(&raw mut output, Self::byte_map(this, c) as usize) = -1;
                     continue;
                 }
-                if eq_4::<FlatHashMapPolicy<*mut DFAState, i32>, map_slot_type<*mut DFAState, i32>>(
-                    &RawHashSetI32DFAState::find::<
+                if eq_2::<FlatHashMapPolicy<*mut DFAState, i32>, map_slot_type<*mut DFAState, i32>>(
+                    &raw_hash_set_2::<FlatHashMapPolicy<*mut DFAState, i32>>::find_mut::<
                         *mut DFAState,
                         map_slot_type<*mut DFAState, i32>,
                         (),
                         (),
                         HashEqHash<*mut DFAState>,
                     >(&raw mut m.base.base, &raw const ns),
-                    &RawHashSetI32DFAState::end::<map_slot_type<*mut DFAState, i32>>(&raw mut m.base.base),
+                    &raw_hash_set_2::<FlatHashMapPolicy<*mut DFAState, i32>>::end_mut::<
+                        map_slot_type<*mut DFAState, i32>,
+                    >(&raw mut m.base.base),
                 ) {
-                    RawHashSetI32DFAState::emplace::<*mut *mut DFAState, i32, *mut *mut DFAState, i32>(
+                    raw_hash_set_2::<FlatHashMapPolicy<*mut DFAState, i32>>::emplace::<
+                        *mut *mut DFAState,
+                        i32,
+                        *mut *mut DFAState,
+                        i32,
+                        (),
+                    >(
                         &raw mut m.base.base,
                         &raw mut ns,
-                        &mut (RawHashSetI32DFAState::size(&raw const m.base.base) as i32),
+                        &mut (raw_hash_set_2::<FlatHashMapPolicy<*mut DFAState, i32>>::size(&raw const m.base.base)
+                            as i32),
                     );
-                    deque::<*mut DFAState>::push_back::<64>(&raw mut q, &raw const ns);
+                    deque::<*mut DFAState>::push_back_copy::<64>(&raw mut q, &raw const ns);
                 }
-                *VectorI32Allocator::index(output, Self::byte_map(this, c) as usize) =
-                    *RawHashMapI32DFAState::index_key_3(&raw mut m.base, &raw const ns);
+                *vector::<i32, allocator<i32>>::index_mut(&raw mut output, Self::byte_map(this, c) as usize) = *raw_hash_map::<raw_hash_set_2<FlatHashMapPolicy<*mut DFAState, i32>>>::index_flat_hash_map_policy_2(&raw mut m.base, &raw const ns);
             }
-            if function_70::to_bool(cb) {
-                function_70::call_3(
+            if function_5::<*const __policy_storage, *const i32, bool>::to_bool(cb) {
+                function_5::<*const __policy_storage, *const i32, bool>::call_2(
                     cb,
-                    if oom { std::ptr::null_mut::<i32>() } else { VectorI32Allocator::data(output) },
+                    if oom {
+                        std::ptr::null_mut::<i32>()
+                    } else {
+                        vector::<i32, allocator<i32>>::data_mut(&raw mut output)
+                    },
                     s == 2usize as *mut DFAState || DFAState::is_match(s),
                 );
             }
@@ -4748,7 +4694,7 @@ impl DFA {
                 break;
             }
         }
-        RawHashSetI32DFAState::size(&raw const m.base.base) as i32
+        raw_hash_set_2::<FlatHashMapPolicy<*mut DFAState, i32>>::size(&raw const m.base.base) as i32
     }
 }
 
@@ -4760,7 +4706,11 @@ impl Prog {
     /// Returns the number of states built.
     /// FOR TESTING OR EXPERIMENTAL PURPOSES ONLY.
     /// Build out all states in DFA for kind.  Returns number of states.
-    pub unsafe fn build_entire_dfa(this: *mut Self, kind: ProgMatchKind, cb: *const function_70) -> i32 {
+    pub unsafe fn build_entire_dfa(
+        this: *mut Self,
+        kind: ProgMatchKind,
+        cb: *const function_5<*const __policy_storage, *const i32, bool>,
+    ) -> i32 {
         DFA::build_all_states(Self::get_dfa(this, kind), cb)
     }
 }
@@ -4770,12 +4720,7 @@ impl DFA {
     /// bigger than maxlen.
     /// Computes min and max for matching string.
     /// Won't return strings bigger than maxlen.
-    pub unsafe fn possible_match_range(
-        this: *mut Self,
-        min: *mut basic_string<i8>,
-        max: *mut basic_string<i8>,
-        maxlen: i32,
-    ) -> bool {
+    pub unsafe fn possible_match_range(this: *mut Self, min: *mut string, max: *mut string, maxlen: i32) -> bool {
         if !Self::ok(this) {
             return false;
         }
@@ -4793,19 +4738,15 @@ impl DFA {
         rt::scoped!(FlatHashMapI32DFAState, previously_visited_states = FlatHashMapI32DFAState::new());
         // Pick out start state for anchored search at beginning of text.
         rt::object!(l = RWLocker::construct(&raw mut (*this).cache_mutex));
-        let mut params = SearchParams::new(
-            basic_string_view::<i8, CharTraitsI8>::new(),
-            basic_string_view::<i8, CharTraitsI8>::new(),
-            l,
-        );
+        let mut params = SearchParams::new(string_view::new(), string_view::new(), l);
         params.anchored = true;
         if !Self::analyze_search(this, &raw mut params) {
             return false;
         }
         if params.start == 1usize as *mut DFAState {
             // No matching strings
-            <basic_string<i8>>::assign_str_2(min, rt::EMPTY.as_ptr());
-            <basic_string<i8>>::assign_str_2(max, rt::EMPTY.as_ptr());
+            string::assign_str_2(min, rt::EMPTY.as_ptr());
+            string::assign_str_2(max, rt::EMPTY.as_ptr());
             return true;
         }
         // Every string matches: no max
@@ -4839,15 +4780,20 @@ impl DFA {
 
         // Build minimum prefix.
         let mut s = params.start;
-        <basic_string<i8>>::clear(min);
+        string::clear(min);
         rt::object!(lock = MutexLock::construct(&raw mut (*this).mutex));
         for _ in 0..maxlen {
-            if *RawHashMapI32DFAState::index_key_3(&raw mut previously_visited_states.base, &raw const s)
-                > *MAX_ELT_REPETITIONS.p()
+            if *raw_hash_map::<raw_hash_set_2<FlatHashMapPolicy<*mut DFAState, i32>>>::index_flat_hash_map_policy_2(
+                &raw mut previously_visited_states.base,
+                &raw const s,
+            ) > *MAX_ELT_REPETITIONS.p()
             {
                 break;
             }
-            let p = RawHashMapI32DFAState::index_key_3(&raw mut previously_visited_states.base, &raw const s);
+            let p = raw_hash_map::<raw_hash_set_2<FlatHashMapPolicy<*mut DFAState, i32>>>::index_flat_hash_map_policy_2(
+                &raw mut previously_visited_states.base,
+                &raw const s,
+            );
             *p = (*p).wrapping_add(1);
             // Stop if min is a match.
             let mut ns = Self::run_state_on_byte(this, s, Self::BYTE_END_TEXT as i32);
@@ -4868,7 +4814,7 @@ impl DFA {
                 }
                 if ns == 2usize as *mut DFAState || (ns > 2usize as *mut DFAState && (*ns).ninst > 0) {
                     extended = true;
-                    <basic_string<i8>>::append_usize(min, 1, j as i8);
+                    string::append_usize(min, 1, j as i8);
                     s = ns;
                     break;
                 }
@@ -4878,16 +4824,23 @@ impl DFA {
             }
         }
         // Build maximum prefix.
-        RawHashSetI32DFAState::clear::<false, 16>(&raw mut previously_visited_states.base.base);
+        raw_hash_set_2::<FlatHashMapPolicy<*mut DFAState, i32>>::clear::<false, 16>(
+            &raw mut previously_visited_states.base.base,
+        );
         s = params.start;
-        <basic_string<i8>>::clear(max);
+        string::clear(max);
         for _ in 0..maxlen {
-            if *RawHashMapI32DFAState::index_key_3(&raw mut previously_visited_states.base, &raw const s)
-                > *MAX_ELT_REPETITIONS.p()
+            if *raw_hash_map::<raw_hash_set_2<FlatHashMapPolicy<*mut DFAState, i32>>>::index_flat_hash_map_policy_2(
+                &raw mut previously_visited_states.base,
+                &raw const s,
+            ) > *MAX_ELT_REPETITIONS.p()
             {
                 break;
             }
-            let p = RawHashMapI32DFAState::index_key_3(&raw mut previously_visited_states.base, &raw const s);
+            let p = raw_hash_map::<raw_hash_set_2<FlatHashMapPolicy<*mut DFAState, i32>>>::index_flat_hash_map_policy_2(
+                &raw mut previously_visited_states.base,
+                &raw const s,
+            );
             *p = (*p).wrapping_add(1);
             // Try to extend the string with high bytes.
             let mut extended = false;
@@ -4899,7 +4852,7 @@ impl DFA {
                 }
                 if ns == 2usize as *mut DFAState || (ns > 2usize as *mut DFAState && (*ns).ninst > 0) {
                     extended = true;
-                    <basic_string<i8>>::append_usize(max, 1, j as i8);
+                    string::append_usize(max, 1, j as i8);
                     s = ns;
                     break;
                 }
@@ -4918,7 +4871,7 @@ impl DFA {
         // overkill -- the most common no-max case is all possible strings, so not
         // telling the caller that the empty string is the minimum match isn't a
         // great loss.
-        if <basic_string<i8>>::empty(max) {
+        if string::empty(max) {
             return false;
         }
         true
@@ -4946,12 +4899,7 @@ impl Prog {
     ///
     /// Returns true on success, false on error.
     /// possible_match_range for a Prog.
-    pub unsafe fn possible_match_range(
-        this: *mut Self,
-        min: *mut basic_string<i8>,
-        max: *mut basic_string<i8>,
-        maxlen: i32,
-    ) -> bool {
+    pub unsafe fn possible_match_range(this: *mut Self, min: *mut string, max: *mut string, maxlen: i32) -> bool {
         // Have to use dfa_longest to get all strings for full matches.
         // For example, (a|aa) never matches aa in first-match mode.
         DFA::possible_match_range(Self::get_dfa(this, ProgMatchKind::LongestMatch), min, max, maxlen)

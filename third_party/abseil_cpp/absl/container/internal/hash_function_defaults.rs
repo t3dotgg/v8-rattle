@@ -44,8 +44,7 @@
 //
 // From third_party/abseil-cpp/absl/container/internal/hash_function_defaults.h
 
-use crate::lib::string::CharTraitsI8;
-use crate::lib::string_view::{basic_string_view, eq};
+use crate::lib::string_view::{eq, string_view};
 use crate::src::execution::isolate::Isolate;
 use crate::src::maglev::maglev_ir::{
     Abort, AllocateElementsArray, AllocationBlock, ArgumentsElements, ArgumentsLength, AssertEscapeAnalysisElided,
@@ -128,7 +127,7 @@ use crate::src::maglev::maglev_ir::{
     UnsafeSmiTagInt32, UnsafeSmiTagIntPtr, UnsafeSmiTagUint32, UnsafeSmiUntag, UnwrapStringWrapper,
     UpdateJSArrayLength, WeakMapPrototypeGet,
 };
-use crate::third_party::abseil_cpp::absl::hash::internal::hash::{Hash, HashStringView, HashWithSeed};
+use crate::third_party::abseil_cpp::absl::hash::internal::hash::{Hash, HashWithSeed};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -138,9 +137,9 @@ pub struct StringHash {
 
 impl StringHash {
     #[inline]
-    pub unsafe fn hash_with_seed(self, v: basic_string_view<i8, CharTraitsI8>, seed: usize) -> usize {
-        rt::zeroed!(HashWithSeed).hash_2::<basic_string_view<i8, CharTraitsI8>, basic_string_view<i8, CharTraitsI8>>(
-            HashStringView { _empty: 0, _of: std::marker::PhantomData },
+    pub unsafe fn hash_with_seed(self, v: string_view, seed: usize) -> usize {
+        rt::zeroed!(HashWithSeed).hash_2::<string_view, string_view>(
+            Hash::<string_view> { _empty: 0, _of: std::marker::PhantomData },
             v,
             seed,
         )
@@ -155,13 +154,7 @@ pub struct StringEq {
 
 impl StringEq {
     #[inline]
-    pub unsafe fn call(
-        self,
-        lhs: basic_string_view<i8, CharTraitsI8>,
-        rhs: basic_string_view<i8, CharTraitsI8>,
-    ) -> bool {
-        eq(lhs, rhs)
-    }
+    pub unsafe fn call(self, lhs: string_view, rhs: string_view) -> bool { eq(lhs, rhs) }
 }
 
 #[repr(C)]
@@ -4173,7 +4166,7 @@ impl HashEqHash<*mut NodeBase> {
 
 impl<T: Copy> HashEqHash<*mut T> {
     #[inline]
-    pub unsafe fn hash_with_seed_ptr_2<U: Copy>(self, ptr: *mut U, seed: usize) -> usize {
+    pub unsafe fn hash_with_seed_ptr<U: Copy>(self, ptr: *mut U, seed: usize) -> usize {
         rt::zeroed!(HashWithSeed).hash::<*const T, *const T>(
             Hash::<*const T> { _empty: 0, _of: std::marker::PhantomData },
             ptr as *const T,
@@ -4191,10 +4184,10 @@ pub struct HashEqEq<T> {
 
 impl<T: Copy> HashEqEq<*const T> {
     #[inline]
-    pub unsafe fn call_ptr(self, a: *const T, b: *const T) -> bool { a == b }
+    pub unsafe fn call(self, a: *const T, b: *const T) -> bool { a == b }
 
     #[inline]
-    pub unsafe fn call_ptr_2(self, a: *const T, b: *mut T) -> bool { a == b as *const T }
+    pub unsafe fn call_ptr(self, a: *const T, b: *mut T) -> bool { a == b as *const T }
 }
 
 impl<T: Copy> HashEqEq<*mut T> {

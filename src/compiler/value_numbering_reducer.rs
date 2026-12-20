@@ -67,7 +67,7 @@ pub static VALUE_NUMBERING_REDUCER_VTABLE: rt::Const<(rt::VTable<ValueNumberingR
 impl ValueNumberingReducer {
     pub unsafe fn construct(this: *mut Self, temp_zone: *mut Zone, graph_zone: *mut Zone) {
         *(this as *mut Reducer) = Reducer::new();
-        (*this).base.vptr = &raw const VALUE_NUMBERING_REDUCER_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(VALUE_NUMBERING_REDUCER_VTABLE);
         (*this).entries = std::ptr::null_mut::<*mut Node>();
         (*this).capacity = 0;
         (*this).size = 0;

@@ -4,28 +4,23 @@
 //
 // From third_party/re2/src/re2/prefilter_tree.cc, third_party/re2/src/re2/prefilter_tree.h
 
-use crate::experimental::fuzztests::modules_fuzztest;
-use crate::experimental::fuzztests::modules_fuzztest::Destroy;
-use crate::experimental::redline::fast::scope::New;
 use crate::imports::{construct_with_file_and_error_tag, construct_with_file_and_severity, shl};
+use crate::include::v8_maybe::{Destroy, New, NewWithZone};
 use crate::lib::absl::base::log_severity::LOG_DEBUG_FATAL;
 use crate::lib::absl::log::internal::log_message::LogMessage;
 use crate::lib::absl::log::internal::voidify::Voidify;
 use crate::lib::absl::strings::internal::str_format::bind::FormatSpecTemplate;
 use crate::lib::absl::strings::str_format::str_format;
-use crate::lib::algorithm::{find_ptr___wrap_iter_6, sort_ptr___wrap_iter};
+use crate::lib::algorithm::{find_wrap_iter_4, sort_wrap_iter};
 use crate::lib::iterator::{__wrap_iter, eq_wrap_iter};
 use crate::lib::memory::allocator;
-use crate::lib::string::basic_string;
-use crate::lib::vector::{
-    VectorI32Allocator, VectorPrefilter, VectorPrefilterTreeEntry, VectorStringAllocator, VectorUsizePairAllocatorI32,
-};
+use crate::lib::string::string;
+use crate::lib::vector::{VectorUsizePairI32, vector};
 use crate::test_::unittests::copies::lib::algorithm::stable_sort;
 use crate::test_::unittests::copies::lib::math::log;
-use crate::test_::unittests::copies::third_party::abseil_cpp::absl::container::internal::raw_hash_set::ne;
 use crate::third_party::abseil_cpp::absl::container::flat_hash_set::{FlatHashSetPolicy, FlatHashSetPrefilter};
 use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
-    RawHashSetConstIteratorPrefilter, RawHashSetPrefilter,
+    RawHashSetIteratorPrefilter, ne_const_iterator, raw_hash_set_2_2, raw_hash_set_const_iterator,
 };
 use crate::third_party::abseil_cpp::absl::hash::internal::hash::HashImpl;
 use crate::third_party::re2::src::re2::prefilter::{Prefilter, PrefilterOp, eq};
@@ -47,14 +42,14 @@ use crate::third_party::re2::src::re2::sparse_array::{IndexValue, SparseArray};
 pub struct PrefilterTree {
     /// These are all the nodes formed by Compile. Essentially, there is
     /// one node for each unique atom and each unique AND/OR node.
-    pub entries: VectorPrefilterTreeEntry,
+    pub entries: vector<PrefilterTreeEntry, allocator<PrefilterTreeEntry>>,
     /// indices of regexps that always pass through the filter (since we
     /// found no required literals in these regexps).
-    pub unfiltered: VectorI32Allocator,
+    pub unfiltered: vector<i32, allocator<i32>>,
     /// vector of Prefilter for all regexps.
-    pub prefilter_vec: VectorPrefilter,
+    pub prefilter_vec: vector<*mut Prefilter, allocator<*mut Prefilter>>,
     /// Atom index in returned strings to entry id mapping.
-    pub atom_index_to_id: VectorI32Allocator,
+    pub atom_index_to_id: vector<i32, allocator<i32>>,
     /// Has the prefilter tree been compiled.
     pub compiled: bool,
     /// Strings less than this length are not stored as atoms.
@@ -100,91 +95,81 @@ pub struct PrefilterTreeEntry {
     /// are two different nodes, but they share the atom 'def'. So when
     /// 'def' matches, it triggers two parents, corresponding to the two
     /// different OR nodes.
-    pub parents: VectorI32Allocator,
+    pub parents: vector<i32, allocator<i32>>,
     /// When this node is ready to trigger the parent, what are the
     /// regexps that are triggered.
-    pub regexps: VectorI32Allocator,
+    pub regexps: vector<i32, allocator<i32>>,
 }
 
 impl PrefilterTreeEntry {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self { propagate_up_at_count: 0, parents: VectorI32Allocator::new(), regexps: VectorI32Allocator::new() }
+        Self {
+            propagate_up_at_count: 0,
+            parents: vector::<i32, allocator<i32>>::new(),
+            regexps: vector::<i32, allocator<i32>>::new(),
+        }
     }
 
     #[inline]
-    pub unsafe fn new_move(p1: *mut Self) -> Self {
+    pub unsafe fn new_move(other: *mut Self) -> Self {
         Self {
-            propagate_up_at_count: (*p1).propagate_up_at_count,
-            parents: VectorI32Allocator::new_move(&raw mut (*p1).parents),
-            regexps: VectorI32Allocator::new_move(&raw mut (*p1).regexps),
+            propagate_up_at_count: (*other).propagate_up_at_count,
+            parents: vector::<i32, allocator<i32>>::new_move(&raw mut (*other).parents),
+            regexps: vector::<i32, allocator<i32>>::new_move(&raw mut (*other).regexps),
         }
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        VectorI32Allocator::destroy(&raw mut (*this).regexps);
-        VectorI32Allocator::destroy(&raw mut (*this).parents);
+        vector::<i32, allocator<i32>>::destroy(&raw mut (*this).regexps);
+        vector::<i32, allocator<i32>>::destroy(&raw mut (*this).parents);
     }
 }
 
-impl New for PrefilterTreeEntry {
-    #[inline(always)]
-    unsafe fn new() -> Self { PrefilterTreeEntry::new() }
-}
-
-impl modules_fuzztest::New<*mut PrefilterTreeEntry, false, (), (), (), false> for PrefilterTreeEntry {
-    #[inline(always)]
-    unsafe fn new(p1: *mut Self) -> Self { PrefilterTreeEntry::new_move(p1) }
-}
-
-impl Destroy<(), (), (), 0, 0, 0> for PrefilterTreeEntry {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { PrefilterTreeEntry::destroy(this) }
-}
+rt::forward!(PrefilterTreeEntry as New: new() -> Self = Self::new);
+rt::forward!(PrefilterTreeEntry as NewWithZone<*mut PrefilterTreeEntry, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
+rt::forward!(PrefilterTreeEntry as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 pub const EXTRA_DEBUG: bool = false;
 
 impl PrefilterTree {
     pub unsafe fn construct(this: *mut Self) {
-        (*this).entries = VectorPrefilterTreeEntry::new();
-        (*this).unfiltered = VectorI32Allocator::new();
-        (*this).prefilter_vec = VectorPrefilter::new();
-        (*this).atom_index_to_id = VectorI32Allocator::new();
+        (*this).entries = vector::<PrefilterTreeEntry, allocator<PrefilterTreeEntry>>::new();
+        (*this).unfiltered = vector::<i32, allocator<i32>>::new();
+        (*this).prefilter_vec = vector::<*mut Prefilter, allocator<*mut Prefilter>>::new();
+        (*this).atom_index_to_id = vector::<i32, allocator<i32>>::new();
         (*this).compiled = false;
         (*this).min_atom_len = 3;
     }
 
     pub unsafe fn construct_with_min_atom_len(this: *mut Self, min_atom_len: i32) {
-        (*this).entries = VectorPrefilterTreeEntry::new();
-        (*this).unfiltered = VectorI32Allocator::new();
-        (*this).prefilter_vec = VectorPrefilter::new();
-        (*this).atom_index_to_id = VectorI32Allocator::new();
+        (*this).entries = vector::<PrefilterTreeEntry, allocator<PrefilterTreeEntry>>::new();
+        (*this).unfiltered = vector::<i32, allocator<i32>>::new();
+        (*this).prefilter_vec = vector::<*mut Prefilter, allocator<*mut Prefilter>>::new();
+        (*this).atom_index_to_id = vector::<i32, allocator<i32>>::new();
         (*this).compiled = false;
         (*this).min_atom_len = min_atom_len;
     }
 
     pub unsafe fn destroy(this: *mut Self) {
         let mut i: usize = 0;
-        while i < VectorPrefilter::size(&raw const (*this).prefilter_vec) {
-            let p = *VectorPrefilter::index(&raw mut (*this).prefilter_vec, i);
+        while i < vector::<*mut Prefilter, allocator<*mut Prefilter>>::size(&raw const (*this).prefilter_vec) {
+            let p = *vector::<*mut Prefilter, allocator<*mut Prefilter>>::index_mut(&raw mut (*this).prefilter_vec, i);
             if !p.is_null() {
                 Prefilter::destroy(p);
                 rt::operator_delete(p as *mut rt::c_void);
             }
             i += 1;
         }
-        VectorI32Allocator::destroy(&raw mut (*this).atom_index_to_id);
-        VectorPrefilter::destroy(&raw mut (*this).prefilter_vec);
-        VectorI32Allocator::destroy(&raw mut (*this).unfiltered);
-        VectorPrefilterTreeEntry::destroy_2(&raw mut (*this).entries);
+        vector::<i32, allocator<i32>>::destroy(&raw mut (*this).atom_index_to_id);
+        vector::<*mut Prefilter, allocator<*mut Prefilter>>::destroy(&raw mut (*this).prefilter_vec);
+        vector::<i32, allocator<i32>>::destroy(&raw mut (*this).unfiltered);
+        vector::<PrefilterTreeEntry, allocator<PrefilterTreeEntry>>::destroy_2(&raw mut (*this).entries);
     }
 }
 
-impl Destroy<(), (), (), 0, 0, 0> for PrefilterTree {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { PrefilterTree::destroy(this) }
-}
+rt::forward!(PrefilterTree as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 impl PrefilterTree {
     /// Adds the prefilter for the next regexp. Note that we assume that
@@ -214,7 +199,7 @@ impl PrefilterTree {
             }
             prefilter = std::ptr::null_mut::<Prefilter>();
         }
-        VectorPrefilter::push_back(&raw mut (*this).prefilter_vec, prefilter);
+        vector::<*mut Prefilter, allocator<*mut Prefilter>>::push_back_copy(&raw mut (*this).prefilter_vec, prefilter);
     }
 
     /// The Compile returns a vector of string in atom_vec.
@@ -223,7 +208,7 @@ impl PrefilterTree {
     /// The caller should use the returned set of strings to do string matching.
     /// Each time a string matches, the corresponding index then has to be
     /// and passed to regexps_given_strings below.
-    pub unsafe fn compile(this: *mut Self, atom_vec: *mut VectorStringAllocator) {
+    pub unsafe fn compile(this: *mut Self, atom_vec: *mut vector<string, allocator<string>>) {
         if (*this).compiled {
             {
                 rt::temp!(t, LogMessage);
@@ -242,7 +227,7 @@ impl PrefilterTree {
         }
         // Some legacy users of PrefilterTree call Compile() before
         // adding any regexps and expect Compile() to have no effect.
-        if VectorPrefilter::empty(&raw const (*this).prefilter_vec) {
+        if vector::<*mut Prefilter, allocator<*mut Prefilter>>::empty(&raw const (*this).prefilter_vec) {
             return;
         }
         (*this).compiled = true;
@@ -261,19 +246,32 @@ impl PrefilterTree {
         nodes: *mut FlatHashSetPrefilter,
         node: *mut Prefilter,
     ) -> *mut Prefilter {
-        let iter = RawHashSetConstIteratorPrefilter::new(RawHashSetPrefilter::find::<
+        let iter = raw_hash_set_const_iterator::<RawHashSetIteratorPrefilter>::new(raw_hash_set_2_2::<
+            FlatHashSetPolicy<*mut Prefilter>,
+            PrefilterHash,
+            PrefilterEqual,
+        >::find::<
             *mut Prefilter,
             *mut Prefilter,
             *mut Prefilter,
             FlatHashSetPolicy<*mut Prefilter>,
-        >(nodes as *mut RawHashSetPrefilter, &raw const node));
-        if ne(
+        >(
+            nodes as *mut raw_hash_set_2_2<FlatHashSetPolicy<*mut Prefilter>, PrefilterHash, PrefilterEqual>,
+            &raw const node,
+        ));
+        if ne_const_iterator::<RawHashSetIteratorPrefilter>(
             &raw const iter,
-            &RawHashSetConstIteratorPrefilter::new(RawHashSetPrefilter::end::<*mut Prefilter>(
-                nodes as *mut RawHashSetPrefilter,
+            &raw_hash_set_const_iterator::<RawHashSetIteratorPrefilter>::new(raw_hash_set_2_2::<
+                FlatHashSetPolicy<*mut Prefilter>,
+                PrefilterHash,
+                PrefilterEqual,
+            >::end_mut::<*mut Prefilter>(
+                nodes as *mut raw_hash_set_2_2<FlatHashSetPolicy<*mut Prefilter>, PrefilterHash, PrefilterEqual>,
             )),
         ) {
-            return *RawHashSetConstIteratorPrefilter::deref(&raw const iter);
+            return *raw_hash_set_const_iterator::<RawHashSetIteratorPrefilter>::deref::<*mut Prefilter>(
+                &raw const iter,
+            );
         }
         std::ptr::null_mut::<Prefilter>()
     }
@@ -285,18 +283,19 @@ impl PrefilterTree {
         }
         match Prefilter::op(node) {
             PrefilterOp::ALL | PrefilterOp::NONE => false,
-            PrefilterOp::ATOM => <basic_string<i8>>::size(Prefilter::atom(node)) >= (*this).min_atom_len as usize,
+            PrefilterOp::ATOM => string::size(Prefilter::atom(node)) >= (*this).min_atom_len as usize,
             PrefilterOp::AND => {
                 let mut j: i32 = 0;
                 let subs = Prefilter::subs(node);
                 let mut i: usize = 0;
-                while i < VectorPrefilter::size(subs) {
-                    if Self::keep_node(this, *VectorPrefilter::index(subs, i)) {
+                while i < vector::<*mut Prefilter, allocator<*mut Prefilter>>::size(subs) {
+                    if Self::keep_node(this, *vector::<*mut Prefilter, allocator<*mut Prefilter>>::index_mut(subs, i)) {
                         let v = j;
                         j = v.wrapping_add(1);
-                        *VectorPrefilter::index(subs, v as usize) = *VectorPrefilter::index(subs, i);
+                        *vector::<*mut Prefilter, allocator<*mut Prefilter>>::index_mut(subs, v as usize) =
+                            *vector::<*mut Prefilter, allocator<*mut Prefilter>>::index_mut(subs, i);
                     } else {
-                        let p = *VectorPrefilter::index(subs, i);
+                        let p = *vector::<*mut Prefilter, allocator<*mut Prefilter>>::index_mut(subs, i);
                         if !p.is_null() {
                             Prefilter::destroy(p);
                             rt::operator_delete(p as *mut rt::c_void);
@@ -304,13 +303,16 @@ impl PrefilterTree {
                     }
                     i += 1;
                 }
-                VectorPrefilter::resize(subs, j as usize);
+                vector::<*mut Prefilter, allocator<*mut Prefilter>>::resize(subs, j as usize);
                 j > 0
             }
             PrefilterOp::OR => {
                 let mut i: usize = 0;
-                while i < VectorPrefilter::size(Prefilter::subs(node)) {
-                    if !Self::keep_node(this, *VectorPrefilter::index(Prefilter::subs(node), i)) {
+                while i < vector::<*mut Prefilter, allocator<*mut Prefilter>>::size(Prefilter::subs(node)) {
+                    if !Self::keep_node(
+                        this,
+                        *vector::<*mut Prefilter, allocator<*mut Prefilter>>::index_mut(Prefilter::subs(node), i),
+                    ) {
                         return false;
                     }
                     i += 1;
@@ -326,37 +328,43 @@ impl PrefilterTree {
     pub unsafe fn assign_unique_ids(
         this: *mut Self,
         nodes: *mut FlatHashSetPrefilter,
-        atom_vec: *mut VectorStringAllocator,
+        atom_vec: *mut vector<string, allocator<string>>,
     ) {
-        VectorStringAllocator::clear_2(atom_vec);
+        vector::<string, allocator<string>>::clear_2(atom_vec);
         // Build vector of all filter nodes, sorted topologically
         // from top to bottom in v.
-        rt::scoped!(VectorPrefilter, v = VectorPrefilter::new());
+        rt::scoped!(
+            vector<*mut Prefilter, allocator<*mut Prefilter>>,
+            v = vector::<*mut Prefilter, allocator<*mut Prefilter>>::new()
+        );
         // Add the top level nodes of each regexp prefilter.
         let mut i: usize = 0;
-        while i < VectorPrefilter::size(&raw const (*this).prefilter_vec) {
-            let f = *VectorPrefilter::index(&raw mut (*this).prefilter_vec, i);
+        while i < vector::<*mut Prefilter, allocator<*mut Prefilter>>::size(&raw const (*this).prefilter_vec) {
+            let f = *vector::<*mut Prefilter, allocator<*mut Prefilter>>::index_mut(&raw mut (*this).prefilter_vec, i);
             if f.is_null() {
-                VectorI32Allocator::push_back_move_move(&raw mut (*this).unfiltered, i as i32);
+                vector::<i32, allocator<i32>>::push_back_move(&raw mut (*this).unfiltered, i as i32);
             }
             // We push NULL also on to v, so that we maintain the
             // mapping of index==regexpid for level=0 prefilter nodes.
-            VectorPrefilter::push_back(&raw mut v, f);
+            vector::<*mut Prefilter, allocator<*mut Prefilter>>::push_back_copy(&raw mut v, f);
             i += 1;
         }
         // Now add all the descendant nodes.
         let mut i: usize = 0;
-        while i < VectorPrefilter::size(&raw const v) {
+        while i < vector::<*mut Prefilter, allocator<*mut Prefilter>>::size(&raw const v) {
             'next: {
-                let f = *VectorPrefilter::index(&raw mut v, i);
+                let f = *vector::<*mut Prefilter, allocator<*mut Prefilter>>::index_mut(&raw mut v, i);
                 if f.is_null() {
                     break 'next;
                 }
                 if matches!(Prefilter::op(f), PrefilterOp::AND) || matches!(Prefilter::op(f), PrefilterOp::OR) {
-                    let subs = Prefilter::subs(f) as *const VectorPrefilter;
+                    let subs = Prefilter::subs(f) as *const vector<*mut Prefilter, allocator<*mut Prefilter>>;
                     let mut j: usize = 0;
-                    while j < VectorPrefilter::size(subs) {
-                        VectorPrefilter::push_back(&raw mut v, *VectorPrefilter::index_const(subs, j));
+                    while j < vector::<*mut Prefilter, allocator<*mut Prefilter>>::size(subs) {
+                        vector::<*mut Prefilter, allocator<*mut Prefilter>>::push_back_copy(
+                            &raw mut v,
+                            *vector::<*mut Prefilter, allocator<*mut Prefilter>>::index(subs, j),
+                        );
                         j += 1;
                     }
                 }
@@ -365,10 +373,10 @@ impl PrefilterTree {
         }
         // Identify unique nodes.
         let mut unique_id: i32 = 0;
-        let mut i = (VectorPrefilter::size(&raw const v) as i32).wrapping_sub(1);
+        let mut i = (vector::<*mut Prefilter, allocator<*mut Prefilter>>::size(&raw const v) as i32).wrapping_sub(1);
         while i >= 0 {
             'next: {
-                let mut node = *VectorPrefilter::index(&raw mut v, i as usize);
+                let mut node = *vector::<*mut Prefilter, allocator<*mut Prefilter>>::index_mut(&raw mut v, i as usize);
                 if node.is_null() {
                     break 'next;
                 }
@@ -377,13 +385,19 @@ impl PrefilterTree {
                 if canonical.is_null() {
                     // Any further nodes that have the same atom/subs
                     // will find this node as the canonical node.
-                    RawHashSetPrefilter::emplace::<*mut *mut Prefilter>(
-                        nodes as *mut RawHashSetPrefilter,
+                    raw_hash_set_2_2::<FlatHashSetPolicy<*mut Prefilter>, PrefilterHash, PrefilterEqual>::emplace::<
+                        *mut *mut Prefilter,
+                    >(
+                        nodes
+                            as *mut raw_hash_set_2_2<FlatHashSetPolicy<*mut Prefilter>, PrefilterHash, PrefilterEqual>,
                         &raw mut node,
                     );
                     if matches!(Prefilter::op(node), PrefilterOp::ATOM) {
-                        VectorStringAllocator::push_back_string_basic_string_2(atom_vec, Prefilter::atom(node));
-                        VectorI32Allocator::push_back(&raw mut (*this).atom_index_to_id, unique_id);
+                        vector::<string, allocator<string>>::push_back_copy_string_basic_string_2(
+                            atom_vec,
+                            Prefilter::atom(node),
+                        );
+                        vector::<i32, allocator<i32>>::push_back_copy(&raw mut (*this).atom_index_to_id, unique_id);
                     }
                     Prefilter::set_unique_id(node, {
                         let v_2 = unique_id;
@@ -396,12 +410,15 @@ impl PrefilterTree {
             }
             i -= 1;
         }
-        VectorPrefilterTreeEntry::resize_usize_2(&raw mut (*this).entries, unique_id as usize);
+        vector::<PrefilterTreeEntry, allocator<PrefilterTreeEntry>>::resize_usize_3(
+            &raw mut (*this).entries,
+            unique_id as usize,
+        );
         // Fill the entries.
-        let mut i = (VectorPrefilter::size(&raw const v) as i32).wrapping_sub(1);
+        let mut i = (vector::<*mut Prefilter, allocator<*mut Prefilter>>::size(&raw const v) as i32).wrapping_sub(1);
         while i >= 0 {
             'next: {
-                let prefilter = *VectorPrefilter::index(&raw mut v, i as usize);
+                let prefilter = *vector::<*mut Prefilter, allocator<*mut Prefilter>>::index_mut(&raw mut v, i as usize);
                 if prefilter.is_null() {
                     break 'next;
                 }
@@ -411,8 +428,11 @@ impl PrefilterTree {
                 let id = Prefilter::unique_id(prefilter);
                 match Prefilter::op(prefilter) {
                     PrefilterOp::ATOM => {
-                        (*VectorPrefilterTreeEntry::index(&raw mut (*this).entries, id as usize))
-                            .propagate_up_at_count = 1;
+                        (*vector::<PrefilterTreeEntry, allocator<PrefilterTreeEntry>>::index_mut(
+                            &raw mut (*this).entries,
+                            id as usize,
+                        ))
+                        .propagate_up_at_count = 1;
                     }
                     PrefilterOp::OR | PrefilterOp::AND => {
                         // For each child, we append our id to the child's list of
@@ -421,21 +441,32 @@ impl PrefilterTree {
                         // which allows correct upward propagation from AND nodes.
                         let mut up_count: i32 = 0;
                         let mut j: usize = 0;
-                        while j < VectorPrefilter::size(Prefilter::subs(prefilter)) {
-                            let child_id = Prefilter::unique_id(*VectorPrefilter::index(Prefilter::subs(prefilter), j));
-                            let parents = &raw mut (*VectorPrefilterTreeEntry::index(
-                                &raw mut (*this).entries,
-                                child_id as usize,
-                            ))
-                            .parents;
-                            if VectorI32Allocator::empty(parents) || *VectorI32Allocator::back(parents) != id {
-                                VectorI32Allocator::push_back(parents, id);
+                        while j < vector::<*mut Prefilter, allocator<*mut Prefilter>>::size(Prefilter::subs(prefilter))
+                        {
+                            let child_id =
+                                Prefilter::unique_id(*vector::<*mut Prefilter, allocator<*mut Prefilter>>::index_mut(
+                                    Prefilter::subs(prefilter),
+                                    j,
+                                ));
+                            let parents =
+                                &raw mut (*vector::<PrefilterTreeEntry, allocator<PrefilterTreeEntry>>::index_mut(
+                                    &raw mut (*this).entries,
+                                    child_id as usize,
+                                ))
+                                .parents;
+                            if vector::<i32, allocator<i32>>::empty(parents)
+                                || *vector::<i32, allocator<i32>>::back_mut(parents) != id
+                            {
+                                vector::<i32, allocator<i32>>::push_back_copy(parents, id);
                                 up_count = up_count.wrapping_add(1);
                             }
                             j += 1;
                         }
-                        (*VectorPrefilterTreeEntry::index(&raw mut (*this).entries, id as usize))
-                            .propagate_up_at_count =
+                        (*vector::<PrefilterTreeEntry, allocator<PrefilterTreeEntry>>::index_mut(
+                            &raw mut (*this).entries,
+                            id as usize,
+                        ))
+                        .propagate_up_at_count =
                             if matches!(Prefilter::op(prefilter), PrefilterOp::AND) { up_count } else { 1 };
                     }
                     _ => {
@@ -463,32 +494,38 @@ impl PrefilterTree {
         }
         // For top level nodes, populate regexp id.
         let mut i: usize = 0;
-        while i < VectorPrefilter::size(&raw const (*this).prefilter_vec) {
+        while i < vector::<*mut Prefilter, allocator<*mut Prefilter>>::size(&raw const (*this).prefilter_vec) {
             'next: {
-                if (*VectorPrefilter::index(&raw mut (*this).prefilter_vec, i)).is_null() {
+                if (*vector::<*mut Prefilter, allocator<*mut Prefilter>>::index_mut(&raw mut (*this).prefilter_vec, i))
+                    .is_null()
+                {
                     break 'next;
                 }
                 let id = Prefilter::unique_id(Self::canonical_node(
                     this,
                     nodes,
-                    *VectorPrefilter::index(&raw mut (*this).prefilter_vec, i),
+                    *vector::<*mut Prefilter, allocator<*mut Prefilter>>::index_mut(&raw mut (*this).prefilter_vec, i),
                 ));
-                let entry = VectorPrefilterTreeEntry::index(&raw mut (*this).entries, id as usize);
-                VectorI32Allocator::push_back_move_move(&raw mut (*entry).regexps, i as i32);
+                let entry = vector::<PrefilterTreeEntry, allocator<PrefilterTreeEntry>>::index_mut(
+                    &raw mut (*this).entries,
+                    id as usize,
+                );
+                vector::<i32, allocator<i32>>::push_back_move(&raw mut (*entry).regexps, i as i32);
             }
             i += 1;
         }
         // Lastly, using probability-based heuristics, we identify nodes
         // that trigger too many parents and then we try to prune edges.
         // We use logarithms below to avoid the likelihood of underflow.
-        let log_num_regexps = log(VectorPrefilter::size(&raw const (*this).prefilter_vec)
-            .wrapping_sub(VectorI32Allocator::size(&raw const (*this).unfiltered)));
+        let log_num_regexps =
+            log(vector::<*mut Prefilter, allocator<*mut Prefilter>>::size(&raw const (*this).prefilter_vec)
+                .wrapping_sub(vector::<i32, allocator<i32>>::size(&raw const (*this).unfiltered)));
         // Hoisted this above the loop so that we don't thrash the heap.
-        rt::scoped!(VectorUsizePairAllocatorI32, entries_by_num_edges = VectorUsizePairAllocatorI32::new());
-        let mut i = (VectorPrefilter::size(&raw const v) as i32).wrapping_sub(1);
+        rt::scoped!(VectorUsizePairI32, entries_by_num_edges = VectorUsizePairI32::new());
+        let mut i = (vector::<*mut Prefilter, allocator<*mut Prefilter>>::size(&raw const v) as i32).wrapping_sub(1);
         while i >= 0 {
             'next: {
-                let prefilter = *VectorPrefilter::index(&raw mut v, i as usize);
+                let prefilter = *vector::<*mut Prefilter, allocator<*mut Prefilter>>::index_mut(&raw mut v, i as usize);
                 // Pruning applies only to AND nodes because it "just" reduces
                 // precision; applied to OR nodes, it would break correctness.
                 if prefilter.is_null() || !matches!(Prefilter::op(prefilter), PrefilterOp::AND) {
@@ -499,23 +536,27 @@ impl PrefilterTree {
                 }
                 let id = Prefilter::unique_id(prefilter);
                 // Sort the current node's children by the numbers of parents.
-                VectorUsizePairAllocatorI32::clear(&raw mut entries_by_num_edges);
+                VectorUsizePairI32::clear(&raw mut entries_by_num_edges);
                 let mut j: usize = 0;
-                while j < VectorPrefilter::size(Prefilter::subs(prefilter)) {
-                    let child_id = Prefilter::unique_id(*VectorPrefilter::index(Prefilter::subs(prefilter), j));
-                    let parents =
-                        &raw const (*VectorPrefilterTreeEntry::index(&raw mut (*this).entries, child_id as usize))
-                            .parents;
-                    VectorUsizePairAllocatorI32::emplace_back::<usize, i32, usize, *mut i32>(
+                while j < vector::<*mut Prefilter, allocator<*mut Prefilter>>::size(Prefilter::subs(prefilter)) {
+                    let child_id = Prefilter::unique_id(
+                        *vector::<*mut Prefilter, allocator<*mut Prefilter>>::index_mut(Prefilter::subs(prefilter), j),
+                    );
+                    let parents = &raw const (*vector::<PrefilterTreeEntry, allocator<PrefilterTreeEntry>>::index_mut(
+                        &raw mut (*this).entries,
+                        child_id as usize,
+                    ))
+                    .parents;
+                    VectorUsizePairI32::emplace_back::<usize, i32, usize, *mut i32>(
                         &raw mut entries_by_num_edges,
-                        VectorI32Allocator::size(parents),
+                        vector::<i32, allocator<i32>>::size(parents),
                         child_id,
                     );
                     j += 1;
                 }
                 stable_sort(
-                    VectorUsizePairAllocatorI32::begin(&raw mut entries_by_num_edges),
-                    VectorUsizePairAllocatorI32::end(&raw mut entries_by_num_edges),
+                    VectorUsizePairI32::begin_mut(&raw mut entries_by_num_edges),
+                    VectorUsizePairI32::end_mut(&raw mut entries_by_num_edges),
                 );
                 // A running estimate of how many regexps will be triggered by
                 // pruning the remaining children's edges to the current node.
@@ -523,26 +564,31 @@ impl PrefilterTree {
                 // pruning occurs iff the child has more than nine edges left.
                 let mut log_num_triggered = log_num_regexps;
                 for pair in rt::each(
-                    VectorUsizePairAllocatorI32::begin(&raw mut entries_by_num_edges).__i,
-                    VectorUsizePairAllocatorI32::end(&raw mut entries_by_num_edges).__i,
+                    VectorUsizePairI32::begin_mut(&raw mut entries_by_num_edges).__i,
+                    VectorUsizePairI32::end_mut(&raw mut entries_by_num_edges).__i,
                 ) {
                     let child_id = (*pair).second;
-                    let parents =
-                        &raw mut (*VectorPrefilterTreeEntry::index(&raw mut (*this).entries, child_id as usize))
-                            .parents;
+                    let parents = &raw mut (*vector::<PrefilterTreeEntry, allocator<PrefilterTreeEntry>>::index_mut(
+                        &raw mut (*this).entries,
+                        child_id as usize,
+                    ))
+                    .parents;
                     if log_num_triggered > 0.0 {
-                        log_num_triggered += log(VectorI32Allocator::size(parents));
+                        log_num_triggered += log(vector::<i32, allocator<i32>>::size(parents));
                         log_num_triggered -= log_num_regexps;
-                    } else if VectorI32Allocator::size(parents) > 9 {
-                        let it = find_ptr___wrap_iter_6::<i32>(
-                            VectorI32Allocator::begin(parents),
-                            VectorI32Allocator::end(parents),
+                    } else if vector::<i32, allocator<i32>>::size(parents) > 9 {
+                        let it = find_wrap_iter_4::<i32>(
+                            vector::<i32, allocator<i32>>::begin_mut(parents),
+                            vector::<i32, allocator<i32>>::end_mut(parents),
                             id,
                         );
-                        if !eq_wrap_iter::<i32>(it, VectorI32Allocator::end(parents)) {
-                            VectorI32Allocator::erase_ptr___wrap_iter(parents, __wrap_iter::<*const i32>::from_ptr(it));
-                            let p = &raw mut (*VectorPrefilterTreeEntry::index(&raw mut (*this).entries, id as usize))
-                                .propagate_up_at_count;
+                        if !eq_wrap_iter::<i32>(it, vector::<i32, allocator<i32>>::end_mut(parents)) {
+                            vector::<i32, allocator<i32>>::erase_ptr(parents, __wrap_iter::<*const i32>::from_ptr(it));
+                            let p = &raw mut (*vector::<PrefilterTreeEntry, allocator<PrefilterTreeEntry>>::index_mut(
+                                &raw mut (*this).entries,
+                                id as usize,
+                            ))
+                            .propagate_up_at_count;
                             *p = (*p).wrapping_sub(1);
                         }
                     }
@@ -560,15 +606,15 @@ impl PrefilterTree {
     /// Functions for triggering during search.
     pub unsafe fn regexps_given_strings(
         this: *const Self,
-        matched_atoms: *const VectorI32Allocator,
-        regexps: *mut VectorI32Allocator,
+        matched_atoms: *const vector<i32, allocator<i32>>,
+        regexps: *mut vector<i32, allocator<i32>>,
     ) {
-        VectorI32Allocator::clear(regexps);
+        vector::<i32, allocator<i32>>::clear(regexps);
         if !(*this).compiled {
             // Some legacy users of PrefilterTree call Compile() before
             // adding any regexps and expect Compile() to have no effect.
             // This kludge is a counterpart to that kludge.
-            if VectorPrefilter::empty(&raw const (*this).prefilter_vec) {
+            if vector::<*mut Prefilter, allocator<*mut Prefilter>>::empty(&raw const (*this).prefilter_vec) {
                 return;
             }
             {
@@ -584,24 +630,25 @@ impl PrefilterTree {
                 ));
             }
             let mut i: usize = 0;
-            while i < VectorPrefilter::size(&raw const (*this).prefilter_vec) {
-                VectorI32Allocator::push_back_move_move(regexps, i as i32);
+            while i < vector::<*mut Prefilter, allocator<*mut Prefilter>>::size(&raw const (*this).prefilter_vec) {
+                vector::<i32, allocator<i32>>::push_back_move(regexps, i as i32);
                 i += 1;
             }
         } else {
             rt::scoped!(
                 SparseArray<i32>,
-                regexps_map =
-                    SparseArray::<i32>::with_max_size(VectorPrefilter::size(&raw const (*this).prefilter_vec) as i32)
+                regexps_map = SparseArray::<i32>::with_max_size(
+                    vector::<*mut Prefilter, allocator<*mut Prefilter>>::size(&raw const (*this).prefilter_vec) as i32
+                )
             );
-            rt::scoped!(VectorI32Allocator, matched_atom_ids = VectorI32Allocator::new());
+            rt::scoped!(vector<i32, allocator<i32>>, matched_atom_ids = vector::<i32, allocator<i32>>::new());
             let mut j: usize = 0;
-            while j < VectorI32Allocator::size(matched_atoms) {
-                VectorI32Allocator::push_back(
+            while j < vector::<i32, allocator<i32>>::size(matched_atoms) {
+                vector::<i32, allocator<i32>>::push_back_copy(
                     &raw mut matched_atom_ids,
-                    *VectorI32Allocator::index_const(
+                    *vector::<i32, allocator<i32>>::index(
                         &raw const (*this).atom_index_to_id,
-                        *VectorI32Allocator::index_const(matched_atoms, j) as usize,
+                        *vector::<i32, allocator<i32>>::index(matched_atoms, j) as usize,
                     ),
                 );
                 j += 1;
@@ -609,55 +656,71 @@ impl PrefilterTree {
             Self::propagate_match(this, &raw const matched_atom_ids, &raw mut regexps_map);
             let mut it = SparseArray::<i32>::begin(&raw mut regexps_map) as *const IndexValue<i32>;
             while it != SparseArray::<i32>::end(&raw mut regexps_map) as *const IndexValue<i32> {
-                VectorI32Allocator::push_back_move_move(regexps, (*it).index());
+                vector::<i32, allocator<i32>>::push_back_move(regexps, (*it).index());
                 it = it.add(1);
             }
-            VectorI32Allocator::insert_with_last_ptr___wrap_iter_ptr___wrap_iter(
+            vector::<i32, allocator<i32>>::insert_copy_with_last_wrap_iter_ptr(
                 regexps,
-                __wrap_iter::<*const i32>::from_ptr(VectorI32Allocator::end(regexps)),
-                VectorI32Allocator::begin_const(&raw const (*this).unfiltered),
-                VectorI32Allocator::end_const(&raw const (*this).unfiltered),
+                __wrap_iter::<*const i32>::from_ptr(vector::<i32, allocator<i32>>::end_mut(regexps)),
+                vector::<i32, allocator<i32>>::begin(&raw const (*this).unfiltered),
+                vector::<i32, allocator<i32>>::end(&raw const (*this).unfiltered),
             );
         }
-        sort_ptr___wrap_iter::<i32>(VectorI32Allocator::begin(regexps), VectorI32Allocator::end(regexps));
+        sort_wrap_iter::<i32>(
+            vector::<i32, allocator<i32>>::begin_mut(regexps),
+            vector::<i32, allocator<i32>>::end_mut(regexps),
+        );
     }
 
     /// Given the matching atoms, find the regexps to be triggered.
     pub unsafe fn propagate_match(
         this: *const Self,
-        atom_ids: *const VectorI32Allocator,
+        atom_ids: *const vector<i32, allocator<i32>>,
         regexps: *mut SparseArray<i32>,
     ) {
         rt::scoped!(
             SparseArray<i32>,
-            count =
-                SparseArray::<i32>::with_max_size(VectorPrefilterTreeEntry::size(&raw const (*this).entries) as i32)
+            count = SparseArray::<i32>::with_max_size(
+                vector::<PrefilterTreeEntry, allocator<PrefilterTreeEntry>>::size(&raw const (*this).entries) as i32
+            )
         );
         rt::scoped!(
             SparseArray<i32>,
-            work = SparseArray::<i32>::with_max_size(VectorPrefilterTreeEntry::size(&raw const (*this).entries) as i32)
+            work = SparseArray::<i32>::with_max_size(
+                vector::<PrefilterTreeEntry, allocator<PrefilterTreeEntry>>::size(&raw const (*this).entries) as i32
+            )
         );
         let mut i: usize = 0;
-        while i < VectorI32Allocator::size(atom_ids) {
-            SparseArray::<i32>::set(&raw mut work, *VectorI32Allocator::index_const(atom_ids, i), &1);
+        while i < vector::<i32, allocator<i32>>::size(atom_ids) {
+            SparseArray::<i32>::set(&raw mut work, *vector::<i32, allocator<i32>>::index(atom_ids, i), &1);
             i += 1;
         }
         let mut it = SparseArray::<i32>::begin(&raw mut work) as *const IndexValue<i32>;
         while it != SparseArray::<i32>::end(&raw mut work) as *const IndexValue<i32> {
-            let entry = VectorPrefilterTreeEntry::index_const(&raw const (*this).entries, (*it).index() as usize);
+            let entry = vector::<PrefilterTreeEntry, allocator<PrefilterTreeEntry>>::index(
+                &raw const (*this).entries,
+                (*it).index() as usize,
+            );
             // Record regexps triggered.
             let mut i: usize = 0;
-            while i < VectorI32Allocator::size(&raw const (*entry).regexps) {
-                SparseArray::<i32>::set(regexps, *VectorI32Allocator::index_const(&raw const (*entry).regexps, i), &1);
+            while i < vector::<i32, allocator<i32>>::size(&raw const (*entry).regexps) {
+                SparseArray::<i32>::set(
+                    regexps,
+                    *vector::<i32, allocator<i32>>::index(&raw const (*entry).regexps, i),
+                    &1,
+                );
                 i += 1;
             }
             let mut c: i32 = 0;
             // Pass trigger up to parents.
             for j in rt::values(
-                VectorI32Allocator::begin_const(&raw const (*entry).parents).__i,
-                VectorI32Allocator::end_const(&raw const (*entry).parents).__i,
+                vector::<i32, allocator<i32>>::begin(&raw const (*entry).parents).__i,
+                vector::<i32, allocator<i32>>::end(&raw const (*entry).parents).__i,
             ) {
-                let parent = VectorPrefilterTreeEntry::index_const(&raw const (*this).entries, j as usize);
+                let parent = vector::<PrefilterTreeEntry, allocator<PrefilterTreeEntry>>::index(
+                    &raw const (*this).entries,
+                    j as usize,
+                );
                 // Delay until all the children have succeeded.
                 if (*parent).propagate_up_at_count > 1 {
                     if SparseArray::<i32>::has_index(&raw const count, j) {
@@ -684,13 +747,16 @@ impl PrefilterTree {
     pub unsafe fn print_prefilter(this: *mut Self, regexpid: i32) {
         {
             rt::temp!(t, LogMessage);
-            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_2, string);
             construct_with_file_and_error_tag(t.p(), c"../../third_party/re2/src/re2/prefilter_tree.cc".as_ptr(), 334);
             rt::zeroed!(Voidify).and(shl(LogMessage::internal_stream(t.live()), {
                 Self::debug_node_string(
                     t_2.p(),
                     this,
-                    *VectorPrefilter::index(&raw mut (*this).prefilter_vec, regexpid as usize),
+                    *vector::<*mut Prefilter, allocator<*mut Prefilter>>::index_mut(
+                        &raw mut (*this).prefilter_vec,
+                        regexpid as usize,
+                    ),
                 );
                 t_2.live()
             }));
@@ -704,7 +770,7 @@ impl PrefilterTree {
             construct_with_file_and_error_tag(t.p(), c"../../third_party/re2/src/re2/prefilter_tree.cc".as_ptr(), 338);
             rt::zeroed!(Voidify).and(LogMessage::shl_usize(
                 LogMessage::shl_i8::<16>(LogMessage::internal_stream(t.live()), rt::literal(b"#Unique Atoms: \0")),
-                VectorI32Allocator::size(&raw const (*this).atom_index_to_id),
+                vector::<i32, allocator<i32>>::size(&raw const (*this).atom_index_to_id),
             ));
         }
         {
@@ -712,13 +778,21 @@ impl PrefilterTree {
             construct_with_file_and_error_tag(t.p(), c"../../third_party/re2/src/re2/prefilter_tree.cc".as_ptr(), 339);
             rt::zeroed!(Voidify).and(LogMessage::shl_usize(
                 LogMessage::shl_i8::<16>(LogMessage::internal_stream(t.live()), rt::literal(b"#Unique Nodes: \0")),
-                VectorPrefilterTreeEntry::size(&raw const (*this).entries),
+                vector::<PrefilterTreeEntry, allocator<PrefilterTreeEntry>>::size(&raw const (*this).entries),
             ));
         }
         let mut i: usize = 0;
-        while i < VectorPrefilterTreeEntry::size(&raw const (*this).entries) {
-            let parents = &raw const (*VectorPrefilterTreeEntry::index(&raw mut (*this).entries, i)).parents;
-            let regexps = &raw const (*VectorPrefilterTreeEntry::index(&raw mut (*this).entries, i)).regexps;
+        while i < vector::<PrefilterTreeEntry, allocator<PrefilterTreeEntry>>::size(&raw const (*this).entries) {
+            let parents = &raw const (*vector::<PrefilterTreeEntry, allocator<PrefilterTreeEntry>>::index_mut(
+                &raw mut (*this).entries,
+                i,
+            ))
+            .parents;
+            let regexps = &raw const (*vector::<PrefilterTreeEntry, allocator<PrefilterTreeEntry>>::index_mut(
+                &raw mut (*this).entries,
+                i,
+            ))
+            .regexps;
             {
                 rt::temp!(t, LogMessage);
                 construct_with_file_and_error_tag(
@@ -739,16 +813,17 @@ impl PrefilterTree {
                                 ),
                                 rt::literal(b" N: \0"),
                             ),
-                            VectorI32Allocator::size(parents),
+                            vector::<i32, allocator<i32>>::size(parents),
                         ),
                         rt::literal(b" R: \0"),
                     ),
-                    VectorI32Allocator::size(regexps),
+                    vector::<i32, allocator<i32>>::size(regexps),
                 ));
             }
-            for parent in
-                rt::values(VectorI32Allocator::begin_const(parents).__i, VectorI32Allocator::end_const(parents).__i)
-            {
+            for parent in rt::values(
+                vector::<i32, allocator<i32>>::begin(parents).__i,
+                vector::<i32, allocator<i32>>::end(parents).__i,
+            ) {
                 {
                     rt::temp!(t, LogMessage);
                     construct_with_file_and_error_tag(
@@ -767,12 +842,21 @@ impl PrefilterTree {
             rt::zeroed!(Voidify)
                 .and(LogMessage::shl_i8::<5>(LogMessage::internal_stream(t.live()), rt::literal(b"Set:\0")));
         }
-        let mut iter =
-            RawHashSetConstIteratorPrefilter::new(RawHashSetPrefilter::begin(nodes as *mut RawHashSetPrefilter));
-        while ne(
+        let mut iter = raw_hash_set_const_iterator::<RawHashSetIteratorPrefilter>::new(raw_hash_set_2_2::<
+            FlatHashSetPolicy<*mut Prefilter>,
+            PrefilterHash,
+            PrefilterEqual,
+        >::begin(
+            nodes as *mut raw_hash_set_2_2<FlatHashSetPolicy<*mut Prefilter>, PrefilterHash, PrefilterEqual>,
+        ));
+        while ne_const_iterator::<RawHashSetIteratorPrefilter>(
             &raw const iter,
-            &RawHashSetConstIteratorPrefilter::new(RawHashSetPrefilter::end::<*mut Prefilter>(
-                nodes as *mut RawHashSetPrefilter,
+            &raw_hash_set_const_iterator::<RawHashSetIteratorPrefilter>::new(raw_hash_set_2_2::<
+                FlatHashSetPolicy<*mut Prefilter>,
+                PrefilterHash,
+                PrefilterEqual,
+            >::end_mut::<*mut Prefilter>(
+                nodes as *mut raw_hash_set_2_2<FlatHashSetPolicy<*mut Prefilter>, PrefilterHash, PrefilterEqual>,
             )),
         ) {
             {
@@ -784,35 +868,37 @@ impl PrefilterTree {
                 );
                 rt::zeroed!(Voidify).and(LogMessage::shl_i32(
                     LogMessage::shl_i8::<9>(LogMessage::internal_stream(t.live()), rt::literal(b"NodeId: \0")),
-                    Prefilter::unique_id(*RawHashSetConstIteratorPrefilter::deref(&raw const iter)),
+                    Prefilter::unique_id(*raw_hash_set_const_iterator::<RawHashSetIteratorPrefilter>::deref::<
+                        *mut Prefilter,
+                    >(&raw const iter)),
                 ));
             }
-            RawHashSetConstIteratorPrefilter::inc(&raw mut iter);
+            raw_hash_set_const_iterator::<RawHashSetIteratorPrefilter>::inc(&raw mut iter);
         }
     }
 
     /// Recursively constructs a readable prefilter string.
-    pub unsafe fn debug_node_string(ret: *mut basic_string<i8>, this: *const Self, node: *mut Prefilter) {
-        <basic_string<i8>>::construct_with_s(ret, rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+    pub unsafe fn debug_node_string(ret: *mut string, this: *const Self, node: *mut Prefilter) {
+        *ret = string::with_s(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
         let _node_string = rt::guard(ret);
         if matches!(Prefilter::op(node), PrefilterOp::ATOM) {
-            <basic_string<i8>>::add_assign(ret, Prefilter::atom(node));
+            string::add_assign(ret, Prefilter::atom(node));
         } else {
             // Adding the operation disambiguates AND and OR nodes.
-            <basic_string<i8>>::add_assign_2(
+            string::add_assign_2(
                 ret,
                 if matches!(Prefilter::op(node), PrefilterOp::AND) { c"AND".as_ptr() } else { c"OR".as_ptr() },
             );
-            <basic_string<i8>>::add_assign_2(ret, c"(".as_ptr());
+            string::add_assign_2(ret, c"(".as_ptr());
             let mut i: usize = 0;
-            while i < VectorPrefilter::size(Prefilter::subs(node)) {
+            while i < vector::<*mut Prefilter, allocator<*mut Prefilter>>::size(Prefilter::subs(node)) {
                 if i > 0 {
-                    <basic_string<i8>>::add_assign_i8(ret, b',' as i8);
+                    string::add_assign_i8(ret, b',' as i8);
                 }
                 {
                     let mut t = rt::room!(FormatSpecTemplate<655355>);
                     let mut t_2 = rt::room!(i32);
-                    rt::temp!(t_3, basic_string<i8>);
+                    rt::temp!(t_3, string);
                     str_format::<655355, *const i32, i32>(
                         t_3.p(),
                         {
@@ -820,21 +906,29 @@ impl PrefilterTree {
                             &raw const t
                         },
                         {
-                            t_2 = Prefilter::unique_id(*VectorPrefilter::index(Prefilter::subs(node), i));
+                            t_2 =
+                                Prefilter::unique_id(*vector::<*mut Prefilter, allocator<*mut Prefilter>>::index_mut(
+                                    Prefilter::subs(node),
+                                    i,
+                                ));
                             &raw const t_2
                         },
                     );
-                    <basic_string<i8>>::add_assign(ret, t_3.live());
+                    string::add_assign(ret, t_3.live());
                 }
-                <basic_string<i8>>::add_assign_2(ret, c":".as_ptr());
+                string::add_assign_2(ret, c":".as_ptr());
                 {
-                    rt::temp!(t, basic_string<i8>);
-                    Self::debug_node_string(t.p(), this, *VectorPrefilter::index(Prefilter::subs(node), i));
-                    <basic_string<i8>>::add_assign(ret, t.live());
+                    rt::temp!(t, string);
+                    Self::debug_node_string(
+                        t.p(),
+                        this,
+                        *vector::<*mut Prefilter, allocator<*mut Prefilter>>::index_mut(Prefilter::subs(node), i),
+                    );
+                    string::add_assign(ret, t.live());
                 }
                 i += 1;
             }
-            <basic_string<i8>>::add_assign_2(ret, c")".as_ptr());
+            string::add_assign_2(ret, c")".as_ptr());
         }
         core::mem::forget(_node_string);
     }

@@ -23,26 +23,26 @@ use crate::include::v8_template::{FunctionTemplate, ObjectTemplate, Template};
 use crate::include::v8_value::Value;
 use crate::lib::ios::hex;
 use crate::lib::memory::{
-    UniquePtrDebugHelperTestGetFrameStackTest, UniquePtrDebugHelperTestGetObjectPropertiesTest,
-    UniquePtrDebugHelperTestGetObjectPropertiesWithOnlyIsolateTest,
-    UniquePtrDebugHelperTestSmallOrderedHashSetGetObjectPropertiesTest, allocator, make_unique, unique_ptr,
+    ObjectPropertiesResultPtr, StackFrameResultPtr, UniquePtrDebugHelperTestGetFrameStackTest,
+    UniquePtrDebugHelperTestGetObjectPropertiesTest, UniquePtrDebugHelperTestGetObjectPropertiesWithOnlyIsolateTest,
+    UniquePtrDebugHelperTestSmallOrderedHashSetGetObjectPropertiesTest, allocator, make_unique,
 };
-use crate::lib::ostream::{basic_ostream, print_str};
-use crate::lib::sstream::basic_stringstream;
-use crate::lib::string::{add_move_str, add_str, add_str_move, add_str_string, basic_string, eq, eq_str};
-use crate::lib::vector::VectorReadOnlyPage;
+use crate::lib::ostream::{ostream, print_str};
+use crate::lib::sstream::stringstream;
+use crate::lib::string::{add_copy_copy_str, add_str, add_str_copy, add_str_string, eq, eq_str, string};
+use crate::lib::vector::vector;
 use crate::src::api::api::Utils;
 use crate::src::base::bit_field::{BIT_FIELD_SHIFT_6, BIT_FIELD_SHIFT_7, BIT_FIELD_SIZE_1, BIT_FIELD_SIZE_16};
 use crate::src::base::logging::{
-    check, check_eq, check_eq_2, check_eq_3, cmp_eq_impl_13, cmp_eq_impl_2, cmp_eq_impl_usize_2, cmp_ge_impl_i32_usize,
-    unreachable, v8_fatal,
+    check, check_eq, check_eq_2, check_eq_3, check_ge_4, cmp_eq_impl_i32_lhs, cmp_eq_impl_usize, unreachable, v8_fatal,
 };
 use crate::src::common::globals::{
     AllocationSpace, AllocationType, SMALL_ORDERED_HASH_SET_MIN_CAPACITY, TAGGED_SIZE, WEAK_HEAP_OBJECT_MASK,
 };
+use crate::src::copies::base::logging::cmp_eq_impl_u8_u8;
 use crate::src::execution::isolate;
 use crate::src::execution::frames::{
-    CommonFrameWithJSLinkage, JavaScriptFrame, StackFrame, StackFrameIterator, StackFrameIteratorBase, StackFrameVtable,
+    CommonFrameWithJSLinkage, JavaScriptFrame, StackFrame, StackFrameIterator, StackFrameIteratorBase,
 };
 use crate::src::flags::flags::FlagValues;
 use crate::src::handles::handles;
@@ -52,7 +52,7 @@ use crate::src::heap::factory::Factory;
 use crate::src::heap::heap::Heap;
 use crate::src::heap::memory_chunk::MemoryChunk;
 use crate::src::heap::paged_spaces::PagedSpaceBase;
-use crate::src::heap::read_only_spaces::ReadOnlySpace;
+use crate::src::heap::read_only_spaces::{ReadOnlyPage, ReadOnlySpace};
 use crate::src::objects::casting::cast;
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::js_function::JSFunction;
@@ -67,20 +67,17 @@ use crate::test_::shared::copies::src::base::logging::cmp_eq_impl_str;
 use crate::test_::unittests::api::api_test_utils::{LocalContext, compile_run_str, v8_str};
 use crate::test_::unittests::copies::src::base::logging::{cmp_eq_impl_type_check_result, cmp_ge_impl_u16};
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_test_with_isolate_with_isolate_scope_mixin;
-use crate::test_::unittests::test_utils::{
-    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters, WithIsolateScopeMixinVtable,
-};
+use crate::test_::unittests::test_utils::{CountersMode, TestWithIsolate, TestWithPlatform, WithIsolateMixin};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
 use crate::tools::debug_helper::debug_helper::{
-    DebugHelperObjectPropertiesResultDeleter, DebugHelperStackFrameResultDeleter, HeapAddresses, MemoryAccessResult,
-    ObjectPropertiesResult, ObjectProperty, PropertyBase, PropertyKind, StackFrameResult, StructProperty,
-    TypeCheckResult, get_object_properties, get_stack_frame,
+    HeapAddresses, MemoryAccessResult, ObjectPropertiesResult, ObjectProperty, PropertyBase, PropertyKind,
+    StructProperty, TypeCheckResult, get_object_properties, get_stack_frame,
 };
 use rt::offset_of;
 
@@ -132,17 +129,13 @@ pub unsafe fn read_memory_plain(p0: usize, p1: *mut rt::c_void, p2: usize) -> i3
 pub unsafe fn check_prop_base(property: *const PropertyBase, expected_type: *const i8, expected_name: *const i8) {
     rt::check!(
         !{
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_2, basic_string<i8>);
-            <basic_string<i8>>::construct_with_s(
-                t.p(),
-                c"v8::internal::TaggedValue".as_ptr(),
-                rt::zeroed!(allocator<i8>),
-            );
+            rt::temp!(t, string);
+            rt::temp!(t_2, string);
+            *t.p() = string::with_s(c"v8::internal::TaggedValue".as_ptr(), rt::zeroed!(allocator<i8>));
             !(eq_str(t.live(), (*property).type_)
                 || eq_str(
                     {
-                        <basic_string<i8>>::construct_with_s(t_2.p(), expected_type, rt::zeroed!(allocator<i8>));
+                        *t_2.p() = string::with_s(expected_type, rt::zeroed!(allocator<i8>));
                         t_2.live()
                     },
                     (*property).type_,
@@ -151,13 +144,8 @@ pub unsafe fn check_prop_base(property: *const PropertyBase, expected_type: *con
         v8_fatal,
         c"property.type == std::string(\"v8::internal::TaggedValue\") || property.type == std::string(expected_type)"
     );
-    rt::check!(
-        !{
-            rt::temp!(t, basic_string<i8>);
-            <basic_string<i8>>::construct_with_s(t.p(), expected_name, rt::zeroed!(allocator<i8>));
-            !eq_str(t.live(), (*property).name)
-        },
-        v8_fatal,
+    check!(
+        eq_str(&rt::scoped(string::with_s(expected_name, rt::zeroed!(allocator<i8>))).0, (*property).name),
         c"property.name == std::string(expected_name)"
     );
 }
@@ -213,14 +201,14 @@ pub unsafe fn check_prop_usize(
     );
 }
 
-pub unsafe fn starts_with(full_string: *const basic_string<i8>, prefix: *const basic_string<i8>) -> bool {
-    rt::temp!(t, basic_string<i8>);
-    <basic_string<i8>>::substr(t.p(), full_string, 0, <basic_string<i8>>::size(prefix));
+pub unsafe fn starts_with(full_string: *const string, prefix: *const string) -> bool {
+    rt::temp!(t, string);
+    string::substr(t.p(), full_string, 0, string::size(prefix));
     eq(t.live(), prefix)
 }
 
-pub unsafe fn contains(full_string: *const basic_string<i8>, substr: *const basic_string<i8>) -> bool {
-    <basic_string<i8>>::find(full_string, substr, 0) != usize::MAX
+pub unsafe fn contains(full_string: *const string, substr: *const string) -> bool {
+    string::find(full_string, substr, 0) != usize::MAX
 }
 
 pub unsafe fn check_struct_prop(
@@ -233,20 +221,19 @@ pub unsafe fn check_struct_prop(
 ) {
     check_prop_base(property as *const PropertyBase, expected_type, expected_name);
     check_eq_3!((*property).offset, expected_offset, c"property.offset == expected_offset");
-    let _cmp = cmp_eq_impl_2((*property).num_bits, expected_num_bits);
+    let _cmp = cmp_eq_impl_u8_u8((*property).num_bits, expected_num_bits);
     rt::check!(_cmp, v8_fatal, c"property.num_bits == expected_num_bits");
-    let _cmp = cmp_eq_impl_2((*property).shift_bits, expected_shift_bits);
+    let _cmp = cmp_eq_impl_u8_u8((*property).shift_bits, expected_shift_bits);
     rt::check!(_cmp, v8_fatal, c"property.shift_bits == expected_shift_bits");
 }
 
 pub unsafe fn find_struct_field(property: *const ObjectProperty, name: *const i8) -> *const StructProperty {
     let mut i: usize = 0;
     while i < (*property).num_struct_fields {
-        if {
-            rt::temp!(t, basic_string<i8>);
-            <basic_string<i8>>::construct_with_s(t.p(), name, rt::zeroed!(allocator<i8>));
-            eq_str(t.live(), (**(*property).struct_fields.add(i)).base.name)
-        } {
+        if eq_str(
+            &rt::scoped(string::with_s(name, rt::zeroed!(allocator<i8>))).0,
+            (**(*property).struct_fields.add(i)).base.name,
+        ) {
             return *(*property).struct_fields.add(i);
         }
         i += 1;
@@ -254,7 +241,7 @@ pub unsafe fn find_struct_field(property: *const ObjectProperty, name: *const i8
     unreachable!()
 }
 
-pub unsafe fn find_prop(props: *const ObjectPropertiesResult, name: *mut basic_string<i8>) -> *const ObjectProperty {
+pub unsafe fn find_prop(props: *const ObjectPropertiesResult, name: *mut string) -> *const ObjectProperty {
     for i in 0..(*props).num_properties {
         if eq_str(name, (**(*props).properties.add(i)).base.name) {
             return *(*props).properties.add(i);
@@ -262,15 +249,15 @@ pub unsafe fn find_prop(props: *const ObjectPropertiesResult, name: *mut basic_s
     }
     if !false {
         {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t, string);
+            rt::temp!(t_2, string);
             v8_fatal(
                 c"Check failed: %s.".as_ptr(),
-                rt::va!(<basic_string<i8>>::c_str({
-                    add_move_str(
+                rt::va!(string::c_str({
+                    add_str_string(
                         t_2.p(),
                         {
-                            add_str(t.p(), c"property '".as_ptr(), name);
+                            add_str_copy(t.p(), c"property '".as_ptr(), name);
                             t.live()
                         },
                         c"' not found".as_ptr(),
@@ -283,12 +270,8 @@ pub unsafe fn find_prop(props: *const ObjectPropertiesResult, name: *mut basic_s
     unreachable!()
 }
 
-pub unsafe fn read_prop(props: *const ObjectPropertiesResult, name: *mut basic_string<i8>) -> u32 {
-    let prop: *const ObjectProperty = {
-        rt::temp!(t, basic_string<i8>);
-        <basic_string<i8>>::construct_copy(t.p(), name);
-        find_prop(props, t.live())
-    };
+pub unsafe fn read_prop(props: *const ObjectPropertiesResult, name: *mut string) -> u32 {
+    let prop = find_prop(props, &mut rt::scoped(string::new_copy(name)).0);
     *((*prop).address as *mut u32)
 }
 
@@ -308,7 +291,7 @@ impl StringResource {
     #[inline]
     pub unsafe fn new(cacheable: bool) -> Self {
         let mut this = Self { base: ExternalStringResource::new(), cacheable };
-        this.base.base.vptr = &raw const STRING_RESOURCE_VTABLE.0.0.slots as *const rt::Table;
+        this.base.base.vptr = rt::table!(STRING_RESOURCE_VTABLE);
         this
     }
 
@@ -377,13 +360,13 @@ impl TestDebugHelper {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugHelperTestGetObjectPropertiesTest {
-    pub base: WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+    pub base: TestWithIsolate,
 }
 
 impl DebugHelperTestGetObjectPropertiesTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let isolate = WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-            this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+        let isolate = WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(
+            this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
         );
         let i_isolate = isolate as *mut isolate::Isolate;
         let _scope = rt::scoped(HandleScope::new(isolate));
@@ -406,52 +389,59 @@ impl DebugHelperTestGetObjectPropertiesTest {
         };
         let mut v = compile_run_str(c"42".as_ptr());
         let mut o = Utils::open_direct_handle_data(Local::<Value>::deref(&raw const v) as *const Data);
-        rt::scoped!(unique_ptr<ObjectPropertiesResult, DebugHelperObjectPropertiesResultDeleter>, props = get_object_properties(o.deref_object().base.ptr(), Some(read_memory_plain), &raw const heap_addresses, std::ptr::null::<i8>()));
+        rt::scoped!(
+            ObjectPropertiesResultPtr,
+            props = get_object_properties(
+                o.deref_object().base.ptr(),
+                Some(read_memory_plain),
+                &raw const heap_addresses,
+                std::ptr::null::<i8>()
+            )
+        );
         check!(
             matches!((*props.arrow()).type_check_result, TypeCheckResult::Smi),
             c"props->type_check_result == d::TypeCheckResult::kSmi"
         );
-        rt::check!(
-            !{
-                rt::temp!(t, basic_string<i8>);
-                <basic_string<i8>>::construct_with_s(t.p(), c"42 (0x2a)".as_ptr(), rt::zeroed!(allocator<i8>));
-                !eq_str(t.live(), (*props.arrow()).brief)
-            },
-            v8_fatal,
+        check!(
+            eq_str(
+                &rt::scoped(string::with_s(c"42 (0x2a)".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                (*props.arrow()).brief
+            ),
             c"props->brief == std::string(\"42 (0x2a)\")"
         );
-        rt::check!(
-            !{
-                rt::temp!(t, basic_string<i8>);
-                <basic_string<i8>>::construct_with_s(t.p(), c"v8::internal::Smi".as_ptr(), rt::zeroed!(allocator<i8>));
-                !eq_str(t.live(), (*props.arrow()).type_)
-            },
-            v8_fatal,
+        check!(
+            eq_str(
+                &rt::scoped(string::with_s(c"v8::internal::Smi".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                (*props.arrow()).type_
+            ),
             c"props->type == std::string(\"v8::internal::Smi\")"
         );
-        let _cmp = cmp_eq_impl_13::<usize, i32>((*props.arrow()).num_properties, 0);
+        let _cmp = cmp_eq_impl_i32_lhs::<usize>((*props.arrow()).num_properties, 0);
         rt::check!(_cmp, v8_fatal, c"props->num_properties == 0");
         v = compile_run_str(c"[\"a\", \"bc\"]".as_ptr());
         o = Utils::open_direct_handle_data(Local::<Value>::deref(&raw const v) as *const Data);
-        unique_ptr::<ObjectPropertiesResult, DebugHelperObjectPropertiesResultDeleter>::assign_move_object_properties_result(&raw mut props, &mut rt::scoped(get_object_properties(o.deref_object().base.ptr(), Some(read_memory_plain), &raw const heap_addresses, std::ptr::null::<i8>())).0);
+        ObjectPropertiesResultPtr::assign_move_object_properties_result(
+            &raw mut props,
+            &mut rt::scoped(get_object_properties(
+                o.deref_object().base.ptr(),
+                Some(read_memory_plain),
+                &raw const heap_addresses,
+                std::ptr::null::<i8>(),
+            ))
+            .0,
+        );
         check!(
             matches!((*props.arrow()).type_check_result, TypeCheckResult::UsedMap),
             c"props->type_check_result == d::TypeCheckResult::kUsedMap"
         );
-        rt::check!(
-            !{
-                rt::temp!(t, basic_string<i8>);
-                <basic_string<i8>>::construct_with_s(
-                    t.p(),
-                    c"v8::internal::JSArray".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                );
-                !eq_str(t.live(), (*props.arrow()).type_)
-            },
-            v8_fatal,
+        check!(
+            eq_str(
+                &rt::scoped(string::with_s(c"v8::internal::JSArray".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                (*props.arrow()).type_
+            ),
             c"props->type == std::string(\"v8::internal::JSArray\")"
         );
-        let _cmp = cmp_eq_impl_13::<usize, i32>((*props.arrow()).num_properties, 4);
+        let _cmp = cmp_eq_impl_i32_lhs::<usize>((*props.arrow()).num_properties, 4);
         rt::check!(_cmp, v8_fatal, c"props->num_properties == 4");
         check_prop_property_kind(
             *(*props.arrow()).properties.add(0),
@@ -490,25 +480,28 @@ impl DebugHelperTestGetObjectPropertiesTest {
         // any ability to read memory.
         {
             let _failure = rt::scoped(MemoryFailureRegion::new(0, usize::MAX));
-            unique_ptr::<ObjectPropertiesResult, DebugHelperObjectPropertiesResultDeleter>::assign_move_object_properties_result(&raw mut props, &mut rt::scoped(get_object_properties(properties_or_hash as usize, Some(read_memory_plain), &raw const heap_addresses, std::ptr::null::<i8>())).0);
+            ObjectPropertiesResultPtr::assign_move_object_properties_result(
+                &raw mut props,
+                &mut rt::scoped(get_object_properties(
+                    properties_or_hash as usize,
+                    Some(read_memory_plain),
+                    &raw const heap_addresses,
+                    std::ptr::null::<i8>(),
+                ))
+                .0,
+            );
             check!(
                 matches!((*props.arrow()).type_check_result, TypeCheckResult::ObjectPointerValidButInaccessible),
                 c"props->type_check_result == d::TypeCheckResult::kObjectPointerValidButInaccessible"
             );
-            rt::check!(
-                !{
-                    rt::temp!(t, basic_string<i8>);
-                    <basic_string<i8>>::construct_with_s(
-                        t.p(),
-                        c"v8::internal::HeapObject".as_ptr(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    !eq_str(t.live(), (*props.arrow()).type_)
-                },
-                v8_fatal,
+            check!(
+                eq_str(
+                    &rt::scoped(string::with_s(c"v8::internal::HeapObject".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                    (*props.arrow()).type_
+                ),
                 c"props->type == std::string(\"v8::internal::HeapObject\")"
             );
-            let _cmp = cmp_eq_impl_13::<usize, i32>((*props.arrow()).num_properties, 1);
+            let _cmp = cmp_eq_impl_i32_lhs::<usize>((*props.arrow()).num_properties, 1);
             rt::check!(_cmp, v8_fatal, c"props->num_properties == 1");
             check_prop_property_kind(
                 *(*props.arrow()).properties.add(0),
@@ -522,37 +515,32 @@ impl DebugHelperTestGetObjectPropertiesTest {
             // object is on the right page. This response can only happen in builds
             // without pointer compression, because otherwise heap addresses would be at
             // deterministic locations within the heap reservation.
-            rt::check!(!{
-                rt::temp!(t, basic_string<i8>);
-                rt::temp!(t_2, basic_string<i8>);
-                <basic_string<i8>>::construct_with_s(t.p(), (*props.arrow()).brief, rt::zeroed!(allocator<i8>));
-                !starts_with(t.live(), {
-                    <basic_string<i8>>::construct_with_s(t_2.p(), c"EmptyFixedArray".as_ptr(), rt::zeroed!(allocator<i8>));
-                    t_2.live()
-                })
-            }, v8_fatal, c"COMPRESS_POINTERS_BOOL ? StartsWith(props->brief, \"EmptyFixedArray\") : Contains(props->brief, \"maybe EmptyFixedArray\")");
+            check!(starts_with(&rt::scoped(string::with_s((*props.arrow()).brief, rt::zeroed!(allocator<i8>))).0, &rt::scoped(string::with_s(c"EmptyFixedArray".as_ptr(), rt::zeroed!(allocator<i8>))).0), c"COMPRESS_POINTERS_BOOL ? StartsWith(props->brief, \"EmptyFixedArray\") : Contains(props->brief, \"maybe EmptyFixedArray\")");
             // Provide a heap first page so the API can be more sure.
             heap_addresses.read_only_space_first_page =
-                ReadOnlySpace::first_page_address(Heap::read_only_space(isolate::Isolate::heap(i_isolate)));
-            unique_ptr::<ObjectPropertiesResult, DebugHelperObjectPropertiesResultDeleter>::assign_move_object_properties_result(&raw mut props, &mut rt::scoped(get_object_properties(properties_or_hash as usize, Some(read_memory_plain), &raw const heap_addresses, std::ptr::null::<i8>())).0);
+                ReadOnlySpace::first_page_address(Heap::read_only_space(isolate::Isolate::heap_mut(i_isolate)));
+            ObjectPropertiesResultPtr::assign_move_object_properties_result(
+                &raw mut props,
+                &mut rt::scoped(get_object_properties(
+                    properties_or_hash as usize,
+                    Some(read_memory_plain),
+                    &raw const heap_addresses,
+                    std::ptr::null::<i8>(),
+                ))
+                .0,
+            );
             check!(
                 matches!((*props.arrow()).type_check_result, TypeCheckResult::ObjectPointerValidButInaccessible),
                 c"props->type_check_result == d::TypeCheckResult::kObjectPointerValidButInaccessible"
             );
-            rt::check!(
-                !{
-                    rt::temp!(t, basic_string<i8>);
-                    <basic_string<i8>>::construct_with_s(
-                        t.p(),
-                        c"v8::internal::HeapObject".as_ptr(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    !eq_str(t.live(), (*props.arrow()).type_)
-                },
-                v8_fatal,
+            check!(
+                eq_str(
+                    &rt::scoped(string::with_s(c"v8::internal::HeapObject".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                    (*props.arrow()).type_
+                ),
                 c"props->type == std::string(\"v8::internal::HeapObject\")"
             );
-            let _cmp = cmp_eq_impl_13::<usize, i32>((*props.arrow()).num_properties, 1);
+            let _cmp = cmp_eq_impl_i32_lhs::<usize>((*props.arrow()).num_properties, 1);
             rt::check!(_cmp, v8_fatal, c"props->num_properties == 1");
             check_prop_property_kind(
                 *(*props.arrow()).properties.add(0),
@@ -561,43 +549,36 @@ impl DebugHelperTestGetObjectPropertiesTest {
                 PropertyKind::Single,
                 1,
             );
-            rt::check!(
-                !{
-                    rt::temp!(t, basic_string<i8>);
-                    rt::temp!(t_2, basic_string<i8>);
-                    <basic_string<i8>>::construct_with_s(t.p(), (*props.arrow()).brief, rt::zeroed!(allocator<i8>));
-                    !starts_with(t.live(), {
-                        <basic_string<i8>>::construct_with_s(
-                            t_2.p(),
-                            c"EmptyFixedArray".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_2.live()
-                    })
-                },
-                v8_fatal,
+            check!(
+                starts_with(
+                    &rt::scoped(string::with_s((*props.arrow()).brief, rt::zeroed!(allocator<i8>))).0,
+                    &rt::scoped(string::with_s(c"EmptyFixedArray".as_ptr(), rt::zeroed!(allocator<i8>))).0
+                ),
                 c"StartsWith(props->brief, \"EmptyFixedArray\")"
             );
         }
-        unique_ptr::<ObjectPropertiesResult, DebugHelperObjectPropertiesResultDeleter>::assign_move_object_properties_result(&raw mut props, &mut rt::scoped(get_object_properties(elements as usize, Some(read_memory_plain), &raw const heap_addresses, std::ptr::null::<i8>())).0);
+        ObjectPropertiesResultPtr::assign_move_object_properties_result(
+            &raw mut props,
+            &mut rt::scoped(get_object_properties(
+                elements as usize,
+                Some(read_memory_plain),
+                &raw const heap_addresses,
+                std::ptr::null::<i8>(),
+            ))
+            .0,
+        );
         check!(
             matches!((*props.arrow()).type_check_result, TypeCheckResult::UsedMap),
             c"props->type_check_result == d::TypeCheckResult::kUsedMap"
         );
-        rt::check!(
-            !{
-                rt::temp!(t, basic_string<i8>);
-                <basic_string<i8>>::construct_with_s(
-                    t.p(),
-                    c"v8::internal::FixedArray".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                );
-                !eq_str(t.live(), (*props.arrow()).type_)
-            },
-            v8_fatal,
+        check!(
+            eq_str(
+                &rt::scoped(string::with_s(c"v8::internal::FixedArray".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                (*props.arrow()).type_
+            ),
             c"props->type == std::string(\"v8::internal::FixedArray\")"
         );
-        let _cmp = cmp_eq_impl_13::<usize, i32>((*props.arrow()).num_properties, 3);
+        let _cmp = cmp_eq_impl_i32_lhs::<usize>((*props.arrow()).num_properties, 3);
         rt::check!(_cmp, v8_fatal, c"props->num_properties == 3");
         let map_property = *(*props.arrow()).properties.add(0);
         let length_property = *(*props.arrow()).properties.add(1);
@@ -619,25 +600,28 @@ impl DebugHelperTestGetObjectPropertiesTest {
         );
         // Get the second string value from the FixedArray.
         let second_string_address = *((*objects_property).address as *mut u32).add(1);
-        unique_ptr::<ObjectPropertiesResult, DebugHelperObjectPropertiesResultDeleter>::assign_move_object_properties_result(&raw mut props, &mut rt::scoped(get_object_properties(second_string_address as usize, Some(read_memory_plain), &raw const heap_addresses, std::ptr::null::<i8>())).0);
+        ObjectPropertiesResultPtr::assign_move_object_properties_result(
+            &raw mut props,
+            &mut rt::scoped(get_object_properties(
+                second_string_address as usize,
+                Some(read_memory_plain),
+                &raw const heap_addresses,
+                std::ptr::null::<i8>(),
+            ))
+            .0,
+        );
         check!(
             matches!((*props.arrow()).type_check_result, TypeCheckResult::UsedMap),
             c"props->type_check_result == d::TypeCheckResult::kUsedMap"
         );
-        rt::check!(
-            !{
-                rt::temp!(t, basic_string<i8>);
-                <basic_string<i8>>::construct_with_s(
-                    t.p(),
-                    c"v8::internal::SeqOneByteString".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                );
-                !eq_str(t.live(), (*props.arrow()).type_)
-            },
-            v8_fatal,
+        check!(
+            eq_str(
+                &rt::scoped(string::with_s(c"v8::internal::SeqOneByteString".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                (*props.arrow()).type_
+            ),
             c"props->type == std::string(\"v8::internal::SeqOneByteString\")"
         );
-        let _cmp = cmp_eq_impl_13::<usize, i32>((*props.arrow()).num_properties, 4);
+        let _cmp = cmp_eq_impl_i32_lhs::<usize>((*props.arrow()).num_properties, 4);
         rt::check!(_cmp, v8_fatal, c"props->num_properties == 4");
         check_prop_property_kind(
             *(*props.arrow()).properties.add(0),
@@ -668,7 +652,7 @@ impl DebugHelperTestGetObjectPropertiesTest {
         );
         // Read the second string again, using a type hint instead of the map. All of
         // its properties should match what we read last time.
-        rt::scoped!(unique_ptr<ObjectPropertiesResult, DebugHelperObjectPropertiesResultDeleter>, props2 = unique_ptr::<ObjectPropertiesResult, DebugHelperObjectPropertiesResultDeleter>::new());
+        rt::scoped!(ObjectPropertiesResultPtr, props2 = ObjectPropertiesResultPtr::new());
         {
             let mut heap_addresses_without_ro_space = heap_addresses;
             heap_addresses_without_ro_space.read_only_space_first_page = 0;
@@ -689,27 +673,31 @@ impl DebugHelperTestGetObjectPropertiesTest {
             };
             let _failure =
                 rt::scoped(MemoryFailureRegion::new(map_address, map_address.wrapping_add(Map::SIZE as usize)));
-            unique_ptr::<ObjectPropertiesResult, DebugHelperObjectPropertiesResultDeleter>::assign_move_object_properties_result(&raw mut props2, &mut rt::scoped(get_object_properties(second_string_address as usize, Some(read_memory_plain), &raw const heap_addresses_without_ro_space, c"v8::internal::String".as_ptr())).0);
+            ObjectPropertiesResultPtr::assign_move_object_properties_result(
+                &raw mut props2,
+                &mut rt::scoped(get_object_properties(
+                    second_string_address as usize,
+                    Some(read_memory_plain),
+                    &raw const heap_addresses_without_ro_space,
+                    c"v8::internal::String".as_ptr(),
+                ))
+                .0,
+            );
             // The first page of each heap space can be automatically detected when
             // pointer compression is active, so we expect to use known maps instead
             // of the type hint.
             let _cmp =
                 cmp_eq_impl_type_check_result((*props2.arrow()).type_check_result, TypeCheckResult::KnownMapPointer);
             rt::check!(_cmp, v8_fatal, c"props2->type_check_result == d::TypeCheckResult::kKnownMapPointer");
-            rt::check!(
-                !{
-                    rt::temp!(t, basic_string<i8>);
-                    <basic_string<i8>>::construct_with_s(
-                        t.p(),
-                        c"v8::internal::SeqOneByteString".as_ptr(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    !eq_str(t.live(), (*props2.arrow()).type_)
-                },
-                v8_fatal,
+            check!(
+                eq_str(
+                    &rt::scoped(string::with_s(c"v8::internal::SeqOneByteString".as_ptr(), rt::zeroed!(allocator<i8>)))
+                        .0,
+                    (*props2.arrow()).type_
+                ),
                 c"props2->type == std::string(\"v8::internal::SeqOneByteString\")"
             );
-            let _cmp = cmp_eq_impl_13::<usize, i32>((*props2.arrow()).num_properties, 4);
+            let _cmp = cmp_eq_impl_i32_lhs::<usize>((*props2.arrow()).num_properties, 4);
             rt::check!(_cmp, v8_fatal, c"props2->num_properties == 4");
             check_prop_property_kind(
                 *(*props2.arrow()).properties.add(3),
@@ -718,7 +706,7 @@ impl DebugHelperTestGetObjectPropertiesTest {
                 PropertyKind::ArrayOfKnownSize,
                 2,
             );
-            let _cmp = cmp_eq_impl_13::<usize, i32>((*props2.arrow()).num_guessed_types, 0);
+            let _cmp = cmp_eq_impl_i32_lhs::<usize>((*props2.arrow()).num_guessed_types, 0);
             rt::check!(_cmp, v8_fatal, c"props2->num_guessed_types == 0");
             check_prop_u32(
                 *(*props2.arrow()).properties.add(0),
@@ -735,16 +723,21 @@ impl DebugHelperTestGetObjectPropertiesTest {
             check_prop_i32(*(*props2.arrow()).properties.add(2), c"int32_t".as_ptr(), c"length".as_ptr(), 2);
         }
         // Try a weak reference.
-        unique_ptr::<ObjectPropertiesResult, DebugHelperObjectPropertiesResultDeleter>::assign_move_object_properties_result(&raw mut props2, &mut rt::scoped(get_object_properties(second_string_address as usize | WEAK_HEAP_OBJECT_MASK, Some(read_memory_plain), &raw const heap_addresses, std::ptr::null::<i8>())).0);
-        rt::object!(
-            basic_string<i8>,
-            weak_ref_prefix =
-                <basic_string<i8>>::construct_with_s(c"weak ref to ".as_ptr(), rt::zeroed!(allocator<i8>))
+        ObjectPropertiesResultPtr::assign_move_object_properties_result(
+            &raw mut props2,
+            &mut rt::scoped(get_object_properties(
+                second_string_address as usize | WEAK_HEAP_OBJECT_MASK,
+                Some(read_memory_plain),
+                &raw const heap_addresses,
+                std::ptr::null::<i8>(),
+            ))
+            .0,
         );
+        rt::scoped!(string, weak_ref_prefix = string::with_s(c"weak ref to ".as_ptr(), rt::zeroed!(allocator<i8>)));
         rt::check!(
             !{
-                rt::temp!(t, basic_string<i8>);
-                add_str_string(t.p(), weak_ref_prefix, (*props.arrow()).brief);
+                rt::temp!(t, string);
+                add_copy_copy_str(t.p(), &raw const weak_ref_prefix, (*props.arrow()).brief);
                 !eq_str(t.live(), (*props2.arrow()).brief)
             },
             v8_fatal,
@@ -754,20 +747,14 @@ impl DebugHelperTestGetObjectPropertiesTest {
             matches!((*props2.arrow()).type_check_result, TypeCheckResult::UsedMap),
             c"props2->type_check_result == d::TypeCheckResult::kUsedMap"
         );
-        rt::check!(
-            !{
-                rt::temp!(t, basic_string<i8>);
-                <basic_string<i8>>::construct_with_s(
-                    t.p(),
-                    c"v8::internal::SeqOneByteString".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                );
-                !eq_str(t.live(), (*props2.arrow()).type_)
-            },
-            v8_fatal,
+        check!(
+            eq_str(
+                &rt::scoped(string::with_s(c"v8::internal::SeqOneByteString".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                (*props2.arrow()).type_
+            ),
             c"props2->type == std::string(\"v8::internal::SeqOneByteString\")"
         );
-        let _cmp = cmp_eq_impl_13::<usize, i32>((*props2.arrow()).num_properties, 4);
+        let _cmp = cmp_eq_impl_i32_lhs::<usize>((*props2.arrow()).num_properties, 4);
         rt::check!(_cmp, v8_fatal, c"props2->num_properties == 4");
         check_prop_u32(
             *(*props2.arrow()).properties.add(0),
@@ -786,22 +773,25 @@ impl DebugHelperTestGetObjectPropertiesTest {
         // string printing.
         v = compile_run_str(c"\n    const alphabet = \"abcdefghijklmnopqrstuvwxyz\";\n    alphabet.substr(3,20) + alphabet.toUpperCase().substr(5,15) + \"7\"".as_ptr());
         o = Utils::open_direct_handle_data(Local::<Value>::deref(&raw const v) as *const Data);
-        unique_ptr::<ObjectPropertiesResult, DebugHelperObjectPropertiesResultDeleter>::assign_move_object_properties_result(&raw mut props, &mut rt::scoped(get_object_properties(o.deref_object().base.ptr(), Some(read_memory_plain), &raw const heap_addresses, std::ptr::null::<i8>())).0);
-        rt::check!(
-            !{
-                rt::temp!(t, basic_string<i8>);
-                rt::temp!(t_2, basic_string<i8>);
-                <basic_string<i8>>::construct_with_s(t.p(), (*props.arrow()).brief, rt::zeroed!(allocator<i8>));
-                !contains(t.live(), {
-                    <basic_string<i8>>::construct_with_s(
-                        t_2.p(),
-                        c"\"defghijklmnopqrstuvwFGHIJKLMNOPQRST7\"".as_ptr(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t_2.live()
-                })
-            },
-            v8_fatal,
+        ObjectPropertiesResultPtr::assign_move_object_properties_result(
+            &raw mut props,
+            &mut rt::scoped(get_object_properties(
+                o.deref_object().base.ptr(),
+                Some(read_memory_plain),
+                &raw const heap_addresses,
+                std::ptr::null::<i8>(),
+            ))
+            .0,
+        );
+        check!(
+            contains(
+                &rt::scoped(string::with_s((*props.arrow()).brief, rt::zeroed!(allocator<i8>))).0,
+                &rt::scoped(string::with_s(
+                    c"\"defghijklmnopqrstuvwFGHIJKLMNOPQRST7\"".as_ptr(),
+                    rt::zeroed!(allocator<i8>)
+                ))
+                .0
+            ),
             c"Contains(props->brief, \"\\\"defghijklmnopqrstuvwFGHIJKLMNOPQRST7\\\"\")"
         );
         // Cause a failure when reading the "second" pointer within the top-level
@@ -816,54 +806,61 @@ impl DebugHelperTestGetObjectPropertiesTest {
             );
             let second_address = (**(*props.arrow()).properties.add(4)).address;
             let _failure = rt::scoped(MemoryFailureRegion::new(second_address, second_address.wrapping_add(4)));
-            unique_ptr::<ObjectPropertiesResult, DebugHelperObjectPropertiesResultDeleter>::assign_move_object_properties_result(&raw mut props, &mut rt::scoped(get_object_properties(o.deref_object().base.ptr(), Some(read_memory_plain), &raw const heap_addresses, std::ptr::null::<i8>())).0);
-            rt::check!(
-                !{
-                    rt::temp!(t, basic_string<i8>);
-                    rt::temp!(t_2, basic_string<i8>);
-                    <basic_string<i8>>::construct_with_s(t.p(), (*props.arrow()).brief, rt::zeroed!(allocator<i8>));
-                    !contains(t.live(), {
-                        <basic_string<i8>>::construct_with_s(
-                            t_2.p(),
-                            c"\"defghijklmnopqrstuvwFGHIJKLMNOPQRST...\"".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_2.live()
-                    })
-                },
-                v8_fatal,
+            ObjectPropertiesResultPtr::assign_move_object_properties_result(
+                &raw mut props,
+                &mut rt::scoped(get_object_properties(
+                    o.deref_object().base.ptr(),
+                    Some(read_memory_plain),
+                    &raw const heap_addresses,
+                    std::ptr::null::<i8>(),
+                ))
+                .0,
+            );
+            check!(
+                contains(
+                    &rt::scoped(string::with_s((*props.arrow()).brief, rt::zeroed!(allocator<i8>))).0,
+                    &rt::scoped(string::with_s(
+                        c"\"defghijklmnopqrstuvwFGHIJKLMNOPQRST...\"".as_ptr(),
+                        rt::zeroed!(allocator<i8>)
+                    ))
+                    .0
+                ),
                 c"Contains(props->brief, \"\\\"defghijklmnopqrstuvwFGHIJKLMNOPQRST...\\\"\")"
             );
         }
         // Build a very long string.
         v = compile_run_str(c"'a'.repeat(1000)".as_ptr());
         o = Utils::open_direct_handle_data(Local::<Value>::deref(&raw const v) as *const Data);
-        unique_ptr::<ObjectPropertiesResult, DebugHelperObjectPropertiesResultDeleter>::assign_move_object_properties_result(&raw mut props, &mut rt::scoped(get_object_properties(o.deref_object().base.ptr(), Some(read_memory_plain), &raw const heap_addresses, std::ptr::null::<i8>())).0);
+        ObjectPropertiesResultPtr::assign_move_object_properties_result(
+            &raw mut props,
+            &mut rt::scoped(get_object_properties(
+                o.deref_object().base.ptr(),
+                Some(read_memory_plain),
+                &raw const heap_addresses,
+                std::ptr::null::<i8>(),
+            ))
+            .0,
+        );
         rt::check!(
             !{
-                rt::temp!(t, basic_string<i8>);
-                rt::temp!(t_2, basic_string<i8>);
-                rt::temp!(t_3, basic_string<i8>);
-                rt::temp!(t_4, basic_string<i8>);
-                <basic_string<i8>>::construct_with_s(t.p(), (*props.arrow()).brief, rt::zeroed!(allocator<i8>));
+                rt::temp!(t, string);
+                rt::temp!(t_4, string);
+                rt::temp!(t_3, string);
+                rt::temp!(t_2, string);
+                *t.p() = string::with_s((*props.arrow()).brief, rt::zeroed!(allocator<i8>));
                 !contains(t.live(), {
-                    add_move_str(
-                        t_4.p(),
+                    add_str_string(
+                        t_2.p(),
                         {
-                            add_str_move(t_3.p(), c"\"".as_ptr(), {
-                                <basic_string<i8>>::construct_with_n(
-                                    t_2.p(),
-                                    80,
-                                    b'a' as i8,
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                t_2.live()
+                            add_str(t_3.p(), c"\"".as_ptr(), {
+                                *t_4.p() = string::with_n(80, b'a' as i8, rt::zeroed!(allocator<i8>));
+                                t_4.live()
                             });
                             t_3.live()
                         },
                         c"...\"".as_ptr(),
                     );
-                    t_4.live()
+                    t_2.live()
                 })
             },
             v8_fatal,
@@ -878,18 +875,21 @@ impl DebugHelperTestGetObjectPropertiesTest {
         o = DirectHandle::<Object>::from_direct_handle(Utils::open_direct_handle_string(Local::<String>::deref(
             &MaybeLocal::<String>::to_local_checked(&raw mut cachable_external_string),
         )));
-        unique_ptr::<ObjectPropertiesResult, DebugHelperObjectPropertiesResultDeleter>::assign_move_object_properties_result(&raw mut props, &mut rt::scoped(get_object_properties(o.deref_object().base.ptr(), Some(read_memory_plain), &raw const heap_addresses, std::ptr::null::<i8>())).0);
-        rt::check!(
-            !{
-                rt::temp!(t, basic_string<i8>);
-                rt::temp!(t_2, basic_string<i8>);
-                <basic_string<i8>>::construct_with_s(t.p(), (*props.arrow()).brief, rt::zeroed!(allocator<i8>));
-                !contains(t.live(), {
-                    <basic_string<i8>>::construct_with_s(t_2.p(), c"\"abcde\"".as_ptr(), rt::zeroed!(allocator<i8>));
-                    t_2.live()
-                })
-            },
-            v8_fatal,
+        ObjectPropertiesResultPtr::assign_move_object_properties_result(
+            &raw mut props,
+            &mut rt::scoped(get_object_properties(
+                o.deref_object().base.ptr(),
+                Some(read_memory_plain),
+                &raw const heap_addresses,
+                std::ptr::null::<i8>(),
+            ))
+            .0,
+        );
+        check!(
+            contains(
+                &rt::scoped(string::with_s((*props.arrow()).brief, rt::zeroed!(allocator<i8>))).0,
+                &rt::scoped(string::with_s(c"\"abcde\"".as_ptr(), rt::zeroed!(allocator<i8>))).0
+            ),
             c"Contains(props->brief, \"\\\"abcde\\\"\")"
         );
         check_prop_property_kind(
@@ -913,30 +913,44 @@ impl DebugHelperTestGetObjectPropertiesTest {
         o = DirectHandle::<Object>::from_direct_handle(Utils::open_direct_handle_string(Local::<String>::deref(
             &MaybeLocal::<String>::to_local_checked(&raw mut external_string),
         )));
-        unique_ptr::<ObjectPropertiesResult, DebugHelperObjectPropertiesResultDeleter>::assign_move_object_properties_result(&raw mut props, &mut rt::scoped(get_object_properties(o.deref_object().base.ptr(), Some(read_memory_plain), &raw const heap_addresses, std::ptr::null::<i8>())).0);
-        let _cmp: bool = {
-            rt::temp!(t, basic_string<i8>);
-            <basic_string<i8>>::construct_with_s(t.p(), (*props.arrow()).brief, rt::zeroed!(allocator<i8>));
-            cmp_eq_impl_usize_2(<basic_string<i8>>::find_str(t.live(), c"\"".as_ptr(), 0), usize::MAX)
-        };
+        ObjectPropertiesResultPtr::assign_move_object_properties_result(
+            &raw mut props,
+            &mut rt::scoped(get_object_properties(
+                o.deref_object().base.ptr(),
+                Some(read_memory_plain),
+                &raw const heap_addresses,
+                std::ptr::null::<i8>(),
+            ))
+            .0,
+        );
+        let _cmp = cmp_eq_impl_usize(
+            string::find_str(
+                &rt::scoped(string::with_s((*props.arrow()).brief, rt::zeroed!(allocator<i8>))).0,
+                c"\"".as_ptr(),
+                0,
+            ),
+            usize::MAX,
+        );
         rt::check!(_cmp, v8_fatal, c"std::string(props->brief).find(\"\\\"\") == std::string::npos");
         // Build a basic JS object and get its properties.
         v = compile_run_str(c"({a: 1, b: 2})".as_ptr());
         o = Utils::open_direct_handle_data(Local::<Value>::deref(&raw const v) as *const Data);
-        unique_ptr::<ObjectPropertiesResult, DebugHelperObjectPropertiesResultDeleter>::assign_move_object_properties_result(&raw mut props, &mut rt::scoped(get_object_properties(o.deref_object().base.ptr(), Some(read_memory_plain), &raw const heap_addresses, std::ptr::null::<i8>())).0);
+        ObjectPropertiesResultPtr::assign_move_object_properties_result(
+            &raw mut props,
+            &mut rt::scoped(get_object_properties(
+                o.deref_object().base.ptr(),
+                Some(read_memory_plain),
+                &raw const heap_addresses,
+                std::ptr::null::<i8>(),
+            ))
+            .0,
+        );
         // Objects constructed from literals get their properties placed inline, so
         // the get_object_properties response should include an array.
-        let prop: *const ObjectProperty = {
-            rt::temp!(t, basic_string<i8>);
-            find_prop(props.deref(), {
-                <basic_string<i8>>::construct_with_s(
-                    t.p(),
-                    c"in-object properties".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                );
-                t.live()
-            })
-        };
+        let prop = find_prop(
+            props.deref(),
+            &mut rt::scoped(string::with_s(c"in-object properties".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+        );
         check_prop_property_kind(
             prop,
             c"v8::internal::TaggedMember<v8::internal::Object>".as_ptr(),
@@ -945,46 +959,53 @@ impl DebugHelperTestGetObjectPropertiesTest {
             2,
         );
         // The second item in that array is the SMI value 2 from the object literal.
-        unique_ptr::<ObjectPropertiesResult, DebugHelperObjectPropertiesResultDeleter>::assign_move_object_properties_result(&raw mut props2, &mut rt::scoped(get_object_properties(*((*prop).address as *mut u32).add(1) as usize, Some(read_memory_plain), &raw const heap_addresses, std::ptr::null::<i8>())).0);
-        rt::check!(
-            !{
-                rt::temp!(t, basic_string<i8>);
-                <basic_string<i8>>::construct_with_s(t.p(), c"2 (0x2)".as_ptr(), rt::zeroed!(allocator<i8>));
-                !eq_str(t.live(), (*props2.arrow()).brief)
-            },
-            v8_fatal,
+        ObjectPropertiesResultPtr::assign_move_object_properties_result(
+            &raw mut props2,
+            &mut rt::scoped(get_object_properties(
+                *((*prop).address as *mut u32).add(1) as usize,
+                Some(read_memory_plain),
+                &raw const heap_addresses,
+                std::ptr::null::<i8>(),
+            ))
+            .0,
+        );
+        check!(
+            eq_str(
+                &rt::scoped(string::with_s(c"2 (0x2)".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                (*props2.arrow()).brief
+            ),
             c"props2->brief == std::string(\"2 (0x2)\")"
         );
         // Verify the result for a heap object field which is itself a struct: the
         // "entries" field on a DescriptorArray.
         // Start by getting the object's map and the map's descriptor array.
-        let map_ptr: usize = {
-            rt::temp!(t, basic_string<i8>);
-            read_prop(props.deref(), {
-                <basic_string<i8>>::construct_with_s(t.p(), c"map".as_ptr(), rt::zeroed!(allocator<i8>));
-                t.live()
-            }) as usize
-        };
-        unique_ptr::<ObjectPropertiesResult, DebugHelperObjectPropertiesResultDeleter>::assign_move_object_properties_result(&raw mut props, &mut rt::scoped(get_object_properties(map_ptr, Some(read_memory_plain), &raw const heap_addresses, std::ptr::null::<i8>())).0);
-        {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_2, unique_ptr<ObjectPropertiesResult, DebugHelperObjectPropertiesResultDeleter>);
-            *t_2.p() = get_object_properties(
-                read_prop(props.deref(), {
-                    <basic_string<i8>>::construct_with_s(
-                        t.p(),
-                        c"instance_descriptors".as_ptr(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                }) as usize,
+        let map_ptr =
+            read_prop(props.deref(), &mut rt::scoped(string::with_s(c"map".as_ptr(), rt::zeroed!(allocator<i8>))).0)
+                as usize;
+        ObjectPropertiesResultPtr::assign_move_object_properties_result(
+            &raw mut props,
+            &mut rt::scoped(get_object_properties(
+                map_ptr,
                 Some(read_memory_plain),
                 &raw const heap_addresses,
                 std::ptr::null::<i8>(),
-            );
-            unique_ptr::<ObjectPropertiesResult, DebugHelperObjectPropertiesResultDeleter>::assign_move_object_properties_result(&raw mut props, t_2.live());
-        }
-        let _cmp = cmp_eq_impl_13::<usize, i32>((*props.arrow()).num_properties, 6);
+            ))
+            .0,
+        );
+        ObjectPropertiesResultPtr::assign_move_object_properties_result(
+            &raw mut props,
+            &mut rt::scoped(get_object_properties(
+                read_prop(
+                    props.deref(),
+                    &mut rt::scoped(string::with_s(c"instance_descriptors".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                ) as usize,
+                Some(read_memory_plain),
+                &raw const heap_addresses,
+                std::ptr::null::<i8>(),
+            ))
+            .0,
+        );
+        let _cmp = cmp_eq_impl_i32_lhs::<usize>((*props.arrow()).num_properties, 6);
         rt::check!(_cmp, v8_fatal, c"props->num_properties == false ? 7 : 6");
         // It should have at least two descriptors (possibly plus slack).
         check_prop_property_kind(
@@ -1010,9 +1031,9 @@ impl DebugHelperTestGetObjectPropertiesTest {
             PropertyKind::ArrayOfKnownSize,
             number_of_all_descriptors as usize,
         );
-        let _cmp = cmp_eq_impl_13::<usize, i32>((*descriptors).size, 3 * TAGGED_SIZE);
+        let _cmp = cmp_eq_impl_i32_lhs::<usize>((*descriptors).size, 3 * TAGGED_SIZE);
         rt::check!(_cmp, v8_fatal, c"descriptors.size == 3 * i::kTaggedSize");
-        let _cmp = cmp_eq_impl_13::<usize, i32>((*descriptors).num_struct_fields, 3);
+        let _cmp = cmp_eq_impl_i32_lhs::<usize>((*descriptors).num_struct_fields, 3);
         rt::check!(_cmp, v8_fatal, c"descriptors.num_struct_fields == 3");
         check_struct_prop(
             *(*descriptors).struct_fields.add(0),
@@ -1042,49 +1063,51 @@ impl DebugHelperTestGetObjectPropertiesTest {
         // exercise bitfield functionality.
         v = compile_run_str(c"(function () {})".as_ptr());
         o = Utils::open_direct_handle_data(Local::<Value>::deref(&raw const v) as *const Data);
-        unique_ptr::<ObjectPropertiesResult, DebugHelperObjectPropertiesResultDeleter>::assign_move_object_properties_result(&raw mut props, &mut rt::scoped(get_object_properties(o.deref_object().base.ptr(), Some(read_memory_plain), &raw const heap_addresses, std::ptr::null::<i8>())).0);
-        {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_2, unique_ptr<ObjectPropertiesResult, DebugHelperObjectPropertiesResultDeleter>);
-            *t_2.p() = get_object_properties(
-                read_prop(props.deref(), {
-                    <basic_string<i8>>::construct_with_s(
-                        t.p(),
-                        c"shared_function_info".as_ptr(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                }) as usize,
+        ObjectPropertiesResultPtr::assign_move_object_properties_result(
+            &raw mut props,
+            &mut rt::scoped(get_object_properties(
+                o.deref_object().base.ptr(),
                 Some(read_memory_plain),
                 &raw const heap_addresses,
                 std::ptr::null::<i8>(),
-            );
-            unique_ptr::<ObjectPropertiesResult, DebugHelperObjectPropertiesResultDeleter>::assign_move_object_properties_result(&raw mut props, t_2.live());
-        }
-        let flags: *const ObjectProperty = {
-            rt::temp!(t, basic_string<i8>);
-            find_prop(props.deref(), {
-                <basic_string<i8>>::construct_with_s(t.p(), c"flags".as_ptr(), rt::zeroed!(allocator<i8>));
-                t.live()
-            })
-        };
-        let _cmp = cmp_ge_impl_i32_usize((*flags).num_struct_fields, 3);
-        rt::check!(_cmp, v8_fatal, c"flags.num_struct_fields >= 3");
+            ))
+            .0,
+        );
+        ObjectPropertiesResultPtr::assign_move_object_properties_result(
+            &raw mut props,
+            &mut rt::scoped(get_object_properties(
+                read_prop(
+                    props.deref(),
+                    &mut rt::scoped(string::with_s(c"shared_function_info".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                ) as usize,
+                Some(read_memory_plain),
+                &raw const heap_addresses,
+                std::ptr::null::<i8>(),
+            ))
+            .0,
+        );
+        let flags =
+            find_prop(props.deref(), &mut rt::scoped(string::with_s(c"flags".as_ptr(), rt::zeroed!(allocator<i8>))).0);
+        check_ge_4!((*flags).num_struct_fields, 3, c"flags.num_struct_fields >= 3");
         check_struct_prop(*(*flags).struct_fields.add(0), c"FunctionKind".as_ptr(), c"function_kind".as_ptr(), 0, 5, 0);
         check_struct_prop(*(*flags).struct_fields.add(1), c"bool".as_ptr(), c"is_native".as_ptr(), 0, 1, 5);
         check_struct_prop(*(*flags).struct_fields.add(2), c"bool".as_ptr(), c"is_strict".as_ptr(), 0, 1, 6);
         // Get data about a different bitfield struct which is contained within a smi.
         v = compile_run_str(c"Promise.resolve(42)".as_ptr());
         o = Utils::open_direct_handle_data(Local::<Value>::deref(&raw const v) as *const Data);
-        unique_ptr::<ObjectPropertiesResult, DebugHelperObjectPropertiesResultDeleter>::assign_move_object_properties_result(&raw mut props, &mut rt::scoped(get_object_properties(o.deref_object().base.ptr(), Some(read_memory_plain), &raw const heap_addresses, std::ptr::null::<i8>())).0);
-        let promise_flags: *const ObjectProperty = {
-            rt::temp!(t, basic_string<i8>);
-            find_prop(props.deref(), {
-                <basic_string<i8>>::construct_with_s(t.p(), c"flags".as_ptr(), rt::zeroed!(allocator<i8>));
-                t.live()
-            })
-        };
-        let _cmp = cmp_eq_impl_13::<usize, i32>((*promise_flags).num_struct_fields, 5);
+        ObjectPropertiesResultPtr::assign_move_object_properties_result(
+            &raw mut props,
+            &mut rt::scoped(get_object_properties(
+                o.deref_object().base.ptr(),
+                Some(read_memory_plain),
+                &raw const heap_addresses,
+                std::ptr::null::<i8>(),
+            ))
+            .0,
+        );
+        let promise_flags =
+            find_prop(props.deref(), &mut rt::scoped(string::with_s(c"flags".as_ptr(), rt::zeroed!(allocator<i8>))).0);
+        let _cmp = cmp_eq_impl_i32_lhs::<usize>((*promise_flags).num_struct_fields, 5);
         rt::check!(_cmp, v8_fatal, c"promise_flags.num_struct_fields == 5");
         check_struct_prop(
             *(*promise_flags).struct_fields.add(0),
@@ -1136,69 +1159,20 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrDebugHelperTestGetObjectPropertiesTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"DebugHelperTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"GetObjectProperties".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/debug/debug-helper-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    151,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_isolate_with_isolate_scope_mixin(),
-            SuiteApiResolver::<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >::get_set_up_case_or_suite(
-                c"../../test/unittests/debug/debug-helper-unittest.cc".as_ptr(), 151
-            ),
-            SuiteApiResolver::<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >::get_tear_down_case_or_suite(
-                c"../../test/unittests/debug/debug-helper-unittest.cc".as_ptr(), 151
-            ),
-            UniquePtrDebugHelperTestGetObjectPropertiesTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<DebugHelperTestGetObjectPropertiesTest>>(TestFactoryImplVtable::<DebugHelperTestGetObjectPropertiesTest>::new_debug_helper_test_get_object_properties_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugHelperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"GetObjectProperties".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-helper-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 151)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-helper-unittest.cc".as_ptr(), 151), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-helper-unittest.cc".as_ptr(), 151), UniquePtrDebugHelperTestGetObjectPropertiesTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugHelperTestGetObjectPropertiesTest>, UniquePtrDebugHelperTestGetObjectPropertiesTest>(TestFactoryImpl::<DebugHelperTestGetObjectPropertiesTest>::new_debug_helper_test_get_object_properties_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl DebugHelperTestGetObjectPropertiesTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::construct(
-            this as *mut WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const DEBUG_HELPER_TEST_GET_OBJECT_PROPERTIES_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithIsolate::construct_test_with_platform_with_isolate_mixin_no_counters(this as *mut TestWithIsolate);
+        *(this as *mut *const rt::Table) = rt::table!(DEBUG_HELPER_TEST_GET_OBJECT_PROPERTIES_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::destroy(
-            this as *mut WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        );
+        TestWithIsolate::destroy_test_with_platform_with_isolate_mixin_no_counters(this as *mut TestWithIsolate);
     }
 }
 
@@ -1234,13 +1208,13 @@ pub static DEBUG_HELPER_TEST_GET_OBJECT_PROPERTIES_TEST_VTABLE: rt::Const<(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugHelperTestGetObjectPropertiesWithOnlyIsolateTest {
-    pub base: WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+    pub base: TestWithIsolate,
 }
 
 impl DebugHelperTestGetObjectPropertiesWithOnlyIsolateTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let isolate = WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-            this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+        let isolate = WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(
+            this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
         );
         let i_isolate = isolate as *mut isolate::Isolate;
         let _scope = rt::scoped(HandleScope::new(isolate));
@@ -1251,7 +1225,7 @@ impl DebugHelperTestGetObjectPropertiesWithOnlyIsolateTest {
                 Local::<Value>::new()
             )
         );
-        let heap = isolate::Isolate::heap(i_isolate);
+        let heap = isolate::Isolate::heap_mut(i_isolate);
         // The debug helper uses the undefined value (which is supposed to be in
         // read-only space) and the empty script (which is in old space)
         // as reference objects to locate the first pages of the spaces.
@@ -1264,15 +1238,18 @@ impl DebugHelperTestGetObjectPropertiesWithOnlyIsolateTest {
         let empty_script = Heap::empty_script(heap).base;
         check!(
             BasePage::contains(
-                *VectorReadOnlyPage::front_const(ReadOnlySpace::pages(Heap::read_only_space(heap))) as *const BasePage,
+                *vector::<*mut ReadOnlyPage, allocator<*mut ReadOnlyPage>>::front(ReadOnlySpace::pages(
+                    Heap::read_only_space(heap)
+                )) as *const BasePage,
                 undefined_value.address()
             ),
             c"heap->read_only_space()->pages().front()->Contains( undefined_value.address())"
         );
-        let object = Heap::old_space(heap) as *mut PagedSpaceBase;
-        rt::check!(
-            BasePage::contains(PagedSpaceBase::first_page(object) as *const BasePage, empty_script.address()),
-            v8_fatal,
+        check!(
+            BasePage::contains(
+                PagedSpaceBase::first_page_mut(Heap::old_space(heap) as *mut PagedSpaceBase) as *const BasePage,
+                empty_script.address()
+            ),
             c"heap->old_space()->first_page()->Contains(empty_script.address())"
         );
         // Check inspections of objects with only the isolate pointer work correctly.
@@ -1292,46 +1269,54 @@ impl DebugHelperTestGetObjectPropertiesWithOnlyIsolateTest {
         let null_value = cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(
             Utils::open_direct_handle_primitive(Local::<Primitive>::deref(&null(isolate))).deref_object(),
         );
-        rt::scoped!(unique_ptr<ObjectPropertiesResult, DebugHelperObjectPropertiesResultDeleter>, props = get_object_properties(true_value.base.ptr(), Some(read_memory_plain), &raw const heap_addresses, std::ptr::null::<i8>()));
-        rt::check!(
-            !{
-                rt::temp!(t, basic_string<i8>);
-                rt::temp!(t_2, basic_string<i8>);
-                <basic_string<i8>>::construct_with_s(t.p(), (*props.arrow()).brief, rt::zeroed!(allocator<i8>));
-                !starts_with(t.live(), {
-                    <basic_string<i8>>::construct_with_s(t_2.p(), c"TrueValue".as_ptr(), rt::zeroed!(allocator<i8>));
-                    t_2.live()
-                })
-            },
-            v8_fatal,
+        rt::scoped!(
+            ObjectPropertiesResultPtr,
+            props = get_object_properties(
+                true_value.base.ptr(),
+                Some(read_memory_plain),
+                &raw const heap_addresses,
+                std::ptr::null::<i8>()
+            )
+        );
+        check!(
+            starts_with(
+                &rt::scoped(string::with_s((*props.arrow()).brief, rt::zeroed!(allocator<i8>))).0,
+                &rt::scoped(string::with_s(c"TrueValue".as_ptr(), rt::zeroed!(allocator<i8>))).0
+            ),
             c"StartsWith(props->brief, \"TrueValue\")"
         );
-        unique_ptr::<ObjectPropertiesResult, DebugHelperObjectPropertiesResultDeleter>::assign_move_object_properties_result(&raw mut props, &mut rt::scoped(get_object_properties(null_value.base.ptr(), Some(read_memory_plain), &raw const heap_addresses, std::ptr::null::<i8>())).0);
-        rt::check!(
-            !{
-                rt::temp!(t, basic_string<i8>);
-                rt::temp!(t_2, basic_string<i8>);
-                <basic_string<i8>>::construct_with_s(t.p(), (*props.arrow()).brief, rt::zeroed!(allocator<i8>));
-                !starts_with(t.live(), {
-                    <basic_string<i8>>::construct_with_s(t_2.p(), c"NullValue".as_ptr(), rt::zeroed!(allocator<i8>));
-                    t_2.live()
-                })
-            },
-            v8_fatal,
+        ObjectPropertiesResultPtr::assign_move_object_properties_result(
+            &raw mut props,
+            &mut rt::scoped(get_object_properties(
+                null_value.base.ptr(),
+                Some(read_memory_plain),
+                &raw const heap_addresses,
+                std::ptr::null::<i8>(),
+            ))
+            .0,
+        );
+        check!(
+            starts_with(
+                &rt::scoped(string::with_s((*props.arrow()).brief, rt::zeroed!(allocator<i8>))).0,
+                &rt::scoped(string::with_s(c"NullValue".as_ptr(), rt::zeroed!(allocator<i8>))).0
+            ),
             c"StartsWith(props->brief, \"NullValue\")"
         );
-        unique_ptr::<ObjectPropertiesResult, DebugHelperObjectPropertiesResultDeleter>::assign_move_object_properties_result(&raw mut props, &mut rt::scoped(get_object_properties(empty_script.base.ptr(), Some(read_memory_plain), &raw const heap_addresses, std::ptr::null::<i8>())).0);
-        rt::check!(
-            !{
-                rt::temp!(t, basic_string<i8>);
-                rt::temp!(t_2, basic_string<i8>);
-                <basic_string<i8>>::construct_with_s(t.p(), (*props.arrow()).brief, rt::zeroed!(allocator<i8>));
-                !starts_with(t.live(), {
-                    <basic_string<i8>>::construct_with_s(t_2.p(), c"EmptyScript".as_ptr(), rt::zeroed!(allocator<i8>));
-                    t_2.live()
-                })
-            },
-            v8_fatal,
+        ObjectPropertiesResultPtr::assign_move_object_properties_result(
+            &raw mut props,
+            &mut rt::scoped(get_object_properties(
+                empty_script.base.ptr(),
+                Some(read_memory_plain),
+                &raw const heap_addresses,
+                std::ptr::null::<i8>(),
+            ))
+            .0,
+        );
+        check!(
+            starts_with(
+                &rt::scoped(string::with_s((*props.arrow()).brief, rt::zeroed!(allocator<i8>))).0,
+                &rt::scoped(string::with_s(c"EmptyScript".as_ptr(), rt::zeroed!(allocator<i8>))).0
+            ),
             c"StartsWith(props->brief, \"EmptyScript\")"
         );
         // A new string should live in neither read-only space nor old space, except
@@ -1349,13 +1334,22 @@ impl DebugHelperTestGetObjectPropertiesWithOnlyIsolateTest {
             FlagValues::SINGLE_GENERATION.to_bool() || !Heap::in_space(heap, string.base, AllocationSpace::OLD_SPACE),
             c"v8_flags.single_generation || !heap->InSpace(string, OLD_SPACE)"
         );
-        unique_ptr::<ObjectPropertiesResult, DebugHelperObjectPropertiesResultDeleter>::assign_move_object_properties_result(&raw mut props, &mut rt::scoped(get_object_properties(string.base.base.ptr(), Some(read_memory_plain), &raw const heap_addresses, std::ptr::null::<i8>())).0);
-        rt::object!(expected = basic_stringstream::construct());
+        ObjectPropertiesResultPtr::assign_move_object_properties_result(
+            &raw mut props,
+            &mut rt::scoped(get_object_properties(
+                string.base.base.ptr(),
+                Some(read_memory_plain),
+                &raw const heap_addresses,
+                std::ptr::null::<i8>(),
+            ))
+            .0,
+        );
+        rt::object!(expected = stringstream::construct());
         print_str(
-            basic_ostream::shl_usize(
-                basic_ostream::shl_2(
+            ostream::shl_usize(
+                ostream::shl_2(
                     print_str(
-                        (expected as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                        (expected as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                         c"\"test string\" (0x".as_ptr(),
                     ),
                     Some(hex),
@@ -1366,8 +1360,8 @@ impl DebugHelperTestGetObjectPropertiesWithOnlyIsolateTest {
         );
         rt::check!(
             !{
-                rt::temp!(t, basic_string<i8>);
-                basic_stringstream::str(t.p(), expected);
+                rt::temp!(t, string);
+                stringstream::str(t.p(), expected);
                 !eq_str(t.live(), (*props.arrow()).brief)
             },
             v8_fatal,
@@ -1381,46 +1375,39 @@ pub static DEBUG_HELPER_TEST_GET_OBJECT_PROPERTIES_WITH_ONLY_ISOLATE_TEST_TEST_I
 
 pub unsafe fn start_debug_helper_test_get_object_properties_with_only_isolate_test_test_info() {
     *DEBUG_HELPER_TEST_GET_OBJECT_PROPERTIES_WITH_ONLY_ISOLATE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrDebugHelperTestGetObjectPropertiesWithOnlyIsolateTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"DebugHelperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"DebugHelperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"GetObjectPropertiesWithOnlyIsolate".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/debug/debug-helper-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    503,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/debug/debug-helper-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                503,
+            ))
+            .0,
             get_type_id_test_with_isolate_with_isolate_scope_mixin(),
-            SuiteApiResolver::<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >::get_set_up_case_or_suite(
-                c"../../test/unittests/debug/debug-helper-unittest.cc".as_ptr(), 503
+            SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(
+                c"../../test/unittests/debug/debug-helper-unittest.cc".as_ptr(),
+                503,
             ),
-            SuiteApiResolver::<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >::get_tear_down_case_or_suite(
-                c"../../test/unittests/debug/debug-helper-unittest.cc".as_ptr(), 503
+            SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(
+                c"../../test/unittests/debug/debug-helper-unittest.cc".as_ptr(),
+                503,
             ),
-            UniquePtrDebugHelperTestGetObjectPropertiesWithOnlyIsolateTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<DebugHelperTestGetObjectPropertiesWithOnlyIsolateTest>>(TestFactoryImplVtable::<DebugHelperTestGetObjectPropertiesWithOnlyIsolateTest>::new_debug_helper_test_get_object_properties_with_only_isolate_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrDebugHelperTestGetObjectPropertiesWithOnlyIsolateTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<DebugHelperTestGetObjectPropertiesWithOnlyIsolateTest>,
+                    UniquePtrDebugHelperTestGetObjectPropertiesWithOnlyIsolateTest,
+                >(TestFactoryImpl::<
+                    DebugHelperTestGetObjectPropertiesWithOnlyIsolateTest,
+                >::new_debug_helper_test_get_object_properties_with_only_isolate_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -1428,23 +1415,14 @@ pub unsafe fn start_debug_helper_test_get_object_properties_with_only_isolate_te
 impl DebugHelperTestGetObjectPropertiesWithOnlyIsolateTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::construct(
-            this as *mut WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        );
+        TestWithIsolate::construct_test_with_platform_with_isolate_mixin_no_counters(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
-            &raw const DEBUG_HELPER_TEST_GET_OBJECT_PROPERTIES_WITH_ONLY_ISOLATE_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(DEBUG_HELPER_TEST_GET_OBJECT_PROPERTIES_WITH_ONLY_ISOLATE_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::destroy(
-            this as *mut WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        );
+        TestWithIsolate::destroy_test_with_platform_with_isolate_mixin_no_counters(this as *mut TestWithIsolate);
     }
 }
 
@@ -1487,15 +1465,15 @@ pub unsafe fn frame_iteration_check(name: Local<Name>, info: *const PropertyCall
         {
             let frame = StackFrameIterator::frame(iter);
             check!(
-                i != 0 || ((**(frame as *const *const StackFrameVtable)).type_)(frame) == StackFrame::EXIT,
+                i != 0 || StackFrame::type_(frame) == StackFrame::EXIT,
                 c"i != 0 || (frame->type() == i::StackFrame::EXIT)"
             );
-            rt::scoped!(unique_ptr<StackFrameResult, DebugHelperStackFrameResultDeleter>, props = get_stack_frame(StackFrame::fp(frame), Some(read_memory_plain)));
+            rt::scoped!(StackFrameResultPtr, props = get_stack_frame(StackFrame::fp(frame), Some(read_memory_plain)));
             if StackFrame::is_javascript(frame) {
                 let js_frame = JavaScriptFrame::cast(frame);
-                let _cmp = cmp_eq_impl_13::<usize, i32>((*props.arrow()).num_properties, 9);
+                let _cmp = cmp_eq_impl_i32_lhs::<usize>((*props.arrow()).num_properties, 9);
                 rt::check!(_cmp, v8_fatal, c"props->num_properties == 9");
-                let js_function: Tagged<JSFunction> = JavaScriptFrame::function(js_frame);
+                let js_function = JavaScriptFrame::function(js_frame);
                 // This one is Tagged, not TaggedMember, because it's from the stack.
                 check_prop_usize(
                     *(*props.arrow()).properties.add(0),
@@ -1534,7 +1512,7 @@ pub unsafe fn frame_iteration_check(name: Local<Name>, info: *const PropertyCall
                     1,
                 );
                 let function_character_offset = *(*props.arrow()).properties.add(6) as *const ObjectProperty;
-                let _cmp = cmp_eq_impl_13::<usize, i32>((*function_character_offset).num_struct_fields, 2);
+                let _cmp = cmp_eq_impl_i32_lhs::<usize>((*function_character_offset).num_struct_fields, 2);
                 rt::check!(_cmp, v8_fatal, c"function_character_offset.num_struct_fields == 2");
                 check_struct_prop(
                     *(*function_character_offset).struct_fields.add(0),
@@ -1603,7 +1581,7 @@ pub unsafe fn frame_iteration_check(name: Local<Name>, info: *const PropertyCall
                     CommonFrameWithJSLinkage::receiver(js_frame as *const CommonFrameWithJSLinkage).base.ptr(),
                 );
                 let arguments = *(*props.arrow()).properties.add(8) as *const ObjectProperty;
-                let argc: u32 = JavaScriptFrame::get_actual_argument_count(js_frame);
+                let argc = JavaScriptFrame::get_actual_argument_count(js_frame);
                 check_prop_property_kind(
                     arguments,
                     c"v8::internal::Tagged<v8::internal::Object>".as_ptr(),
@@ -1624,7 +1602,7 @@ pub unsafe fn frame_iteration_check(name: Local<Name>, info: *const PropertyCall
                     );
                 }
             } else {
-                let _cmp = cmp_eq_impl_13::<usize, i32>((*props.arrow()).num_properties, 0);
+                let _cmp = cmp_eq_impl_i32_lhs::<usize>((*props.arrow()).num_properties, 0);
                 rt::check!(_cmp, v8_fatal, c"props->num_properties == 0");
             }
             StackFrameIterator::advance(iter);
@@ -1640,7 +1618,7 @@ pub unsafe fn frame_iteration_check_plain(p0: usize, p1: *const PropertyCallback
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugHelperTestGetFrameStackTest {
-    pub base: WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+    pub base: TestWithIsolate,
 }
 
 impl DebugHelperTestGetFrameStackTest {
@@ -1665,7 +1643,7 @@ impl DebugHelperTestGetFrameStackTest {
             SideEffectType::HasSideEffect,
             SideEffectType::HasSideEffect,
         );
-        check!(Maybe::<bool>::from_just_mut(&mut v8_object::Object::set(Local::<v8_object::Object>::arrow(&Context::global(LocalContext::arrow(env))), LocalContext::local(env), Local::<Value>::from_local(v8_str(c"obj".as_ptr())), Local::<Value>::from_local_object(MaybeLocal::<v8_object::Object>::to_local_checked(&mut ObjectTemplate::new_instance(Local::<ObjectTemplate>::arrow(&raw const obj), LocalContext::local(env)))))), c"env->Global() ->Set(env.local(), v8_str(\"obj\"), obj->NewInstance(env.local()).ToLocalChecked()) .FromJust()");
+        check!(Maybe::<bool>::from_just_move(&mut v8_object::Object::set(Local::<v8_object::Object>::arrow(&Context::global(LocalContext::arrow(env))), LocalContext::local(env), Local::<Value>::from_local(v8_str(c"obj".as_ptr())), Local::<Value>::from_local_object(MaybeLocal::<v8_object::Object>::to_local_checked(&mut ObjectTemplate::new_instance(Local::<ObjectTemplate>::arrow(&raw const obj), LocalContext::local(env)))))), c"env->Global() ->Set(env.local(), v8_str(\"obj\"), obj->NewInstance(env.local()).ToLocalChecked()) .FromJust()");
         // Cover matched, under-applied, and over-applied argument counts.
         MaybeLocal::<Value>::to_local_checked(&mut v8_script::Script::run(Local::<v8_script::Script>::arrow(&MaybeLocal::<v8_script::Script>::to_local_checked(&mut v8_script::Script::compile(LocalContext::local(env), v8_str(c"function exact(a) {  return obj.xxx;}function underapplied(a, b, c) {  return exact(40);}function overapplied(x) {  return underapplied(41);}overapplied(42, 43);".as_ptr()), std::ptr::null_mut::<ScriptOrigin>()))), LocalContext::local(env)));
     }
@@ -1675,46 +1653,38 @@ pub static DEBUG_HELPER_TEST_GET_FRAME_STACK_TEST_TEST_INFO: rt::Late<*mut TestI
 
 pub unsafe fn start_debug_helper_test_get_frame_stack_test_test_info() {
     *DEBUG_HELPER_TEST_GET_FRAME_STACK_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrDebugHelperTestGetFrameStackTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"DebugHelperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"DebugHelperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"GetFrameStack".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/debug/debug-helper-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    642,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/debug/debug-helper-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                642,
+            ))
+            .0,
             get_type_id_test_with_isolate_with_isolate_scope_mixin(),
-            SuiteApiResolver::<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >::get_set_up_case_or_suite(
-                c"../../test/unittests/debug/debug-helper-unittest.cc".as_ptr(), 642
+            SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(
+                c"../../test/unittests/debug/debug-helper-unittest.cc".as_ptr(),
+                642,
             ),
-            SuiteApiResolver::<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >::get_tear_down_case_or_suite(
-                c"../../test/unittests/debug/debug-helper-unittest.cc".as_ptr(), 642
+            SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(
+                c"../../test/unittests/debug/debug-helper-unittest.cc".as_ptr(),
+                642,
             ),
-            UniquePtrDebugHelperTestGetFrameStackTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<DebugHelperTestGetFrameStackTest>>(TestFactoryImplVtable::<DebugHelperTestGetFrameStackTest>::new_debug_helper_test_get_frame_stack_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrDebugHelperTestGetFrameStackTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<DebugHelperTestGetFrameStackTest>,
+                    UniquePtrDebugHelperTestGetFrameStackTest,
+                >(
+                    TestFactoryImpl::<DebugHelperTestGetFrameStackTest>::new_debug_helper_test_get_frame_stack_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -1722,22 +1692,13 @@ pub unsafe fn start_debug_helper_test_get_frame_stack_test_test_info() {
 impl DebugHelperTestGetFrameStackTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::construct(
-            this as *mut WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const DEBUG_HELPER_TEST_GET_FRAME_STACK_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithIsolate::construct_test_with_platform_with_isolate_mixin_no_counters(this as *mut TestWithIsolate);
+        *(this as *mut *const rt::Table) = rt::table!(DEBUG_HELPER_TEST_GET_FRAME_STACK_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::destroy(
-            this as *mut WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        );
+        TestWithIsolate::destroy_test_with_platform_with_isolate_mixin_no_counters(this as *mut TestWithIsolate);
     }
 }
 
@@ -1773,7 +1734,7 @@ pub static DEBUG_HELPER_TEST_GET_FRAME_STACK_TEST_VTABLE: rt::Const<(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugHelperTestSmallOrderedHashSetGetObjectPropertiesTest {
-    pub base: WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+    pub base: TestWithIsolate,
 }
 
 impl DebugHelperTestSmallOrderedHashSetGetObjectPropertiesTest {
@@ -1794,7 +1755,7 @@ impl DebugHelperTestSmallOrderedHashSetGetObjectPropertiesTest {
             AllocationType::Young,
         ));
         let number_of_buckets: usize = 2;
-        let _cmp = cmp_eq_impl_13::<usize, i32>(
+        let _cmp = cmp_eq_impl_i32_lhs::<usize>(
             number_of_buckets,
             SmallOrderedHashTableImpl::<SmallOrderedHashSet>::number_of_buckets(
                 set.arrow().arrow().arrow() as *const SmallOrderedHashTableImpl<SmallOrderedHashSet>
@@ -1819,24 +1780,25 @@ impl DebugHelperTestSmallOrderedHashSetGetObjectPropertiesTest {
             isolate_heap_member_offset: 0,
             isolate: 0,
         };
-        rt::scoped!(unique_ptr<ObjectPropertiesResult, DebugHelperObjectPropertiesResultDeleter>, props = get_object_properties(HeapObject::ptr(set.arrow().arrow().arrow() as *const HeapObject), Some(read_memory_plain), &raw const heap_addresses, std::ptr::null::<i8>()));
+        rt::scoped!(
+            ObjectPropertiesResultPtr,
+            props = get_object_properties(
+                HeapObject::ptr(set.arrow().arrow().arrow() as *const HeapObject),
+                Some(read_memory_plain),
+                &raw const heap_addresses,
+                std::ptr::null::<i8>()
+            )
+        );
         let _cmp = cmp_eq_impl_type_check_result((*props.arrow()).type_check_result, TypeCheckResult::UsedMap);
         rt::check!(_cmp, v8_fatal, c"props->type_check_result == d::TypeCheckResult::kUsedMap");
-        let _cmp: bool = {
-            rt::temp!(t, basic_string<i8>);
-            cmp_eq_impl_str((*props.arrow()).type_, {
-                <basic_string<i8>>::construct_with_s(
-                    t.p(),
-                    c"v8::internal::SmallOrderedHashSet".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                );
-                t.live()
-            })
-        };
+        let _cmp = cmp_eq_impl_str(
+            (*props.arrow()).type_,
+            &rt::scoped(string::with_s(c"v8::internal::SmallOrderedHashSet".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+        );
         rt::check!(_cmp, v8_fatal, c"props->type == std::string(\"v8::internal::SmallOrderedHashSet\")");
         // The variable-length tail (data, hash and chain tables) is not visible to
         // Torque and thus not reported by the debug helper.
-        let _cmp = cmp_eq_impl_13::<usize, i32>((*props.arrow()).num_properties, 5);
+        let _cmp = cmp_eq_impl_i32_lhs::<usize>((*props.arrow()).num_properties, 5);
         rt::check!(_cmp, v8_fatal, c"props->num_properties == 5");
         check_prop_property_kind(
             *(*props.arrow()).properties.add(0),
@@ -1881,75 +1843,21 @@ pub static DEBUG_HELPER_TEST_SMALL_ORDERED_HASH_SET_GET_OBJECT_PROPERTIES_TEST_T
 
 pub unsafe fn start_debug_helper_test_small_ordered_hash_set_get_object_properties_test_test_info() {
     *DEBUG_HELPER_TEST_SMALL_ORDERED_HASH_SET_GET_OBJECT_PROPERTIES_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrDebugHelperTestSmallOrderedHashSetGetObjectPropertiesTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"DebugHelperTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"SmallOrderedHashSetGetObjectProperties".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/debug/debug-helper-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    670,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_isolate_with_isolate_scope_mixin(),
-            SuiteApiResolver::<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >::get_set_up_case_or_suite(
-                c"../../test/unittests/debug/debug-helper-unittest.cc".as_ptr(), 670
-            ),
-            SuiteApiResolver::<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >::get_tear_down_case_or_suite(
-                c"../../test/unittests/debug/debug-helper-unittest.cc".as_ptr(), 670
-            ),
-            UniquePtrDebugHelperTestSmallOrderedHashSetGetObjectPropertiesTest::release({
-                *t_4.p() = make_unique::<
-                    TestFactoryImplVtable<DebugHelperTestSmallOrderedHashSetGetObjectPropertiesTest>,
-                >(TestFactoryImplVtable::<
-                    DebugHelperTestSmallOrderedHashSetGetObjectPropertiesTest,
-                >::new_debug_helper_test_small_ordered_hash_set_get_object_properties_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DebugHelperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SmallOrderedHashSetGetObjectProperties".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/debug/debug-helper-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 670)).0, get_type_id_test_with_isolate_with_isolate_scope_mixin(), SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-helper-unittest.cc".as_ptr(), 670), SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-helper-unittest.cc".as_ptr(), 670), UniquePtrDebugHelperTestSmallOrderedHashSetGetObjectPropertiesTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DebugHelperTestSmallOrderedHashSetGetObjectPropertiesTest>, UniquePtrDebugHelperTestSmallOrderedHashSetGetObjectPropertiesTest>(TestFactoryImpl::<DebugHelperTestSmallOrderedHashSetGetObjectPropertiesTest>::new_debug_helper_test_small_ordered_hash_set_get_object_properties_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl DebugHelperTestSmallOrderedHashSetGetObjectPropertiesTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::construct(
-            this as *mut WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        );
+        TestWithIsolate::construct_test_with_platform_with_isolate_mixin_no_counters(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
-            &raw const DEBUG_HELPER_TEST_SMALL_ORDERED_HASH_SET_GET_OBJECT_PROPERTIES_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(DEBUG_HELPER_TEST_SMALL_ORDERED_HASH_SET_GET_OBJECT_PROPERTIES_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::destroy(
-            this as *mut WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        );
+        TestWithIsolate::destroy_test_with_platform_with_isolate_mixin_no_counters(this as *mut TestWithIsolate);
     }
 }
 

@@ -5,9 +5,8 @@
 // From src/compiler/js-intrinsic-lowering.cc, src/compiler/js-intrinsic-lowering.h
 
 use crate::builtin_definitions::builtin;
-use crate::opaque::SharedFlagTag;
 use crate::src::base::flags::Flags;
-use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::strong_alias::SharedFlag;
 use crate::src::builtins::builtins::Builtins;
 use crate::src::codegen::callable::Callable;
 use crate::src::codegen::machine_type::MachineRepresentation;
@@ -27,7 +26,7 @@ use crate::src::compiler::js_operator::{
 use crate::src::compiler::linkage::{CallDescriptorFlag, Linkage};
 use crate::src::compiler::machine_graph::MachineGraph;
 use crate::src::compiler::node::Node;
-use crate::src::compiler::node_matchers::{HeapObjectMatcherImpl, ValueMatcherHeapObject};
+use crate::src::compiler::node_matchers::{HeapObjectMatcher, ValueMatcher};
 use crate::src::compiler::node_properties::NodeProperties;
 use crate::src::compiler::opcodes::IrOpcodeValue;
 use crate::src::compiler::operator::Operator;
@@ -109,7 +108,7 @@ impl JSIntrinsicLowering {
         broker: *mut JSHeapBroker,
     ) {
         *(this as *mut AdvancedReducer) = AdvancedReducer::new(editor);
-        (*this).base.base.vptr = &raw const JS_INTRINSIC_LOWERING_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(JS_INTRINSIC_LOWERING_VTABLE);
         (*this).jsgraph = jsgraph;
         (*this).broker = broker;
     }
@@ -430,10 +429,7 @@ impl JSIntrinsicLowering {
             Self::graph(this),
             SimplifiedOperatorBuilder::load_field(
                 Self::simplified(this),
-                &AccessBuilder::for_map(
-                    WriteBarrierKind::MapWriteBarrier,
-                    StrongAlias::<SharedFlagTag, bool>::from_move(false),
-                ),
+                &AccessBuilder::for_map(WriteBarrierKind::MapWriteBarrier, SharedFlag::new(false)),
             ),
             value,
             efalse,
@@ -545,7 +541,7 @@ impl JSIntrinsicLowering {
 
     pub unsafe fn reduce_check_turboshaft_type_of(this: *mut Self, node: *mut Node) -> Reduction {
         let value = Node::input_at(node, 0);
-        if !(*V8_FLAGS.p()).turboshaft.to_bool() {
+        if !V8_FLAGS.turboshaft.to_bool() {
             AdvancedReducer::relax_effects_and_controls(this as *mut AdvancedReducer, node);
             AdvancedReducer::replace_with_value(
                 this as *mut AdvancedReducer,
@@ -604,9 +600,10 @@ impl JSIntrinsicLowering {
 
     pub unsafe fn reduce_to_string(this: *mut Self, node: *mut Node) -> Reduction {
         // ToString is unnecessary if the input is a string.
-        let m = HeapObjectMatcherImpl::new(NodeProperties::get_value_input(node, 0));
-        if ValueMatcherHeapObject::has_resolved_value(&raw const m.base)
-            && ObjectRef::is_string(&HeapObjectMatcherImpl::ref_(&raw const m, Self::broker(this)).base)
+        let m = HeapObjectMatcher::new(NodeProperties::get_value_input(node, 0));
+        if ValueMatcher::<Handle<HeapObject>, { IrOpcodeValue::HeapConstant as u32 }>::has_resolved_value(
+            &raw const m.base,
+        ) && ObjectRef::is_string(&HeapObjectMatcher::ref_(&raw const m, Self::broker(this)).base)
         {
             AdvancedReducer::replace_with_value(
                 this as *mut AdvancedReducer,

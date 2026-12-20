@@ -77,8 +77,6 @@ pub struct BitMask<T, const SIGNIFICANT_BITS: i32, const SHIFT: i32 = 0> {
     pub mask: T,
 }
 
-pub type BitMaskUsize = BitMask<usize, 8, 3>;
-
 impl<T: Copy, const SIGNIFICANT_BITS: i32, const SHIFT: i32> BitMask<T, SIGNIFICANT_BITS, SHIFT> {
     #[inline]
     pub unsafe fn new(mask: T) -> Self { Self { mask } }
@@ -264,7 +262,7 @@ impl GroupPortableImpl {
     /// Returns a bitmask representing the positions of slots that match |hash|.
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn match_(self, hash: u8) -> BitMaskUsize {
+    pub unsafe fn match_(self, hash: u8) -> BitMask<usize, 8, 3> {
         // For the technique, see:
         // http://graphics.stanford.edu/~seander/bithacks.html##ValueInWord
         // (Determine if a word has a byte equal to n).
@@ -279,11 +277,13 @@ impl GroupPortableImpl {
         //   hash = 0x12
         //   retval = (v - lsbs) & ~v & msbs = 0x0000000080800000
         let x = self.ctrl ^ (Self::LSBS * hash as usize);
-        BitMaskUsize::new(x.wrapping_sub(Self::LSBS) & !x & Self::MSBS)
+        BitMask::new(x.wrapping_sub(Self::LSBS) & !x & Self::MSBS)
     }
 
     /// Returns a bitmask representing the positions of empty slots.
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn match_empty(self) -> BitMaskUsize { BitMaskUsize::new(self.ctrl & (!self.ctrl << 6) & Self::MSBS) }
+    pub unsafe fn match_empty(self) -> BitMask<usize, 8, 3> {
+        BitMask::<usize, 8, 3>::new(self.ctrl & (!self.ctrl << 6) & Self::MSBS)
+    }
 }

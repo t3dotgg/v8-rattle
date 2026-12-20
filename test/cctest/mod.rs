@@ -6,6 +6,7 @@ pub mod cctest_utils;
 pub mod compiler;
 #[cfg(feature = "cctest")]
 pub mod copies;
+#[cfg(feature = "cctest")]
 pub mod heap;
 #[cfg(feature = "cctest")]
 pub mod jsonstream_helper;
@@ -17,9 +18,7 @@ pub mod profiler_extension;
 pub mod test_accessor_assembler;
 #[cfg(feature = "cctest")]
 pub mod test_accessors;
-#[cfg(feature = "cctest")]
 pub mod test_api;
-#[cfg(feature = "cctest")]
 pub mod test_api_array_buffer;
 #[cfg(feature = "cctest")]
 pub mod test_api_incumbent;
@@ -27,9 +26,7 @@ pub mod test_api_incumbent;
 pub mod test_api_interceptors;
 #[cfg(feature = "cctest")]
 pub mod test_api_stack_traces;
-#[cfg(feature = "cctest")]
 pub mod test_api_typed_array;
-#[cfg(feature = "cctest")]
 pub mod test_code_stub_assembler;
 #[cfg(feature = "cctest")]
 pub mod test_cpu_profiler;

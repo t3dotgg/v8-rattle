@@ -17,12 +17,11 @@
 //
 // From third_party/icu/source/i18n/unicode/fmtable.h
 
-use crate::imports::destroy_19;
+use crate::imports::dispose_18;
 use crate::lib::third_party::icu::source::common::unicode::unistr::UnicodeString;
 use crate::lib::third_party::icu::source::common::unicode::uobject::UObject;
 use crate::opaque::{DecimalQuantity, FixedString};
 
-/// *
 /// Formattable objects can be passed to the Format class or
 /// its subclasses for formatting.  Formattable is a thin wrapper
 /// class which interconverts between the primitive numeric types
@@ -53,44 +52,36 @@ pub struct Formattable {
     pub f_bogus: UnicodeString,
 }
 
-/// *
 /// Selector for flavor of data type contained within a
 /// Formattable object.  Formattable is a union of several
 /// different types, and at any time contains exactly one type.
 /// @stable ICU 2.4
 pub type FormattableType = u32;
 impl Formattable {
-    /// *
     /// Selector indicating a UDate value.  Use getDate to retrieve
     /// the value.
     /// @stable ICU 2.4
     pub const DATE: FormattableType = 0;
-    /// *
     /// Selector indicating a double value.  Use getDouble to
     /// retrieve the value.
     /// @stable ICU 2.4
     pub const DOUBLE: FormattableType = 1;
-    /// *
     /// Selector indicating a 32-bit integer value.  Use getLong to
     /// retrieve the value.
     /// @stable ICU 2.4
     pub const LONG: FormattableType = 2;
-    /// *
     /// Selector indicating a UnicodeString value.  Use getString
     /// to retrieve the value.
     /// @stable ICU 2.4
     pub const STRING: FormattableType = 3;
-    /// *
     /// Selector indicating an array of Formattables.  Use getArray
     /// to retrieve the value.
     /// @stable ICU 2.4
     pub const ARRAY: FormattableType = 4;
-    /// *
     /// Selector indicating a 64-bit integer value.  Use getInt64
     /// to retrieve the value.
     /// @stable ICU 2.8
     pub const INT64: FormattableType = 5;
-    /// *
     /// Selector indicating a UObject value.  Use getObject to
     /// retrieve the value.
     /// @stable ICU 3.0
@@ -131,5 +122,5 @@ pub struct FormattableUnionStruct {
 
 impl rt::Destroy for Formattable {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Formattable) { destroy_19(this) }
+    unsafe fn destroy(this: *mut Formattable) { dispose_18(this) }
 }

@@ -9,20 +9,25 @@
 // From third_party/libc++/src/include/__locale_dir/codecvt.h, third_party/libc++/src/include/__locale_dir/ctype.h, third_party/libc++/src/include/__locale_dir/ctype_base.h, third_party/libc++/src/include/__locale_dir/locale.h, third_party/libc++/src/include/__locale_dir/num.h, third_party/libc++/src/include/__locale_dir/pad_and_output.h
 
 use crate::imports;
-use crate::imports::{destroy_40, id, id_3, id_ostreambuf_iterator, use_facet};
+use crate::imports::{dispose_39, id, id_3, id_ostreambuf_iterator, use_facet};
 use crate::lib::algorithm::{__unwrap_iter_impl, copy, copy_2};
 use crate::lib::ctype::{I_SALPHA, I_SDIGIT, I_SSPACE};
 use crate::lib::ios::ios_base;
-use crate::lib::iterator::{SpecializedAlgorithmStr, istreambuf_iterator, ostreambuf_iterator};
+use crate::lib::iterator::{SpecializedAlgorithmStr, ostreambuf_iterator};
 use crate::lib::memory::{__shared_count, allocator};
 use crate::lib::mutex::once_flag;
-use crate::lib::streambuf::basic_streambuf;
-use crate::lib::string::basic_string;
+use crate::lib::ostream::{Put, PutI64};
+use crate::lib::streambuf::streambuf;
+use crate::lib::string::string;
 use crate::lib::utility::__private_constructor_tag;
 use crate::lib::x86_64_linux_gnu::bits::types::mbstate_t::__mbstate_t;
 use crate::opaque::locale_imp;
 #[cfg(feature = "testing")]
+use crate::lib::istream::Get;
+#[cfg(feature = "testing")]
 use crate::test_::common::copies::lib::locale_dir::num_get;
+#[cfg(not(feature = "libv8.so"))]
+use crate::lib::iterator::istreambuf_iterator;
 
 // codecvt_base
 
@@ -167,7 +172,7 @@ impl locale {
 
 impl rt::Destroy for locale {
     #[inline(always)]
-    unsafe fn destroy(this: *mut locale) { destroy_40(this) }
+    unsafe fn destroy(this: *mut locale) { dispose_39(this) }
 }
 
 #[repr(C)]
@@ -187,13 +192,13 @@ pub struct locale_id {
 pub unsafe fn has_facet(__l: *const locale) -> bool { imports::has_facet(__l, id.p()) }
 
 #[inline]
-pub unsafe fn use_facet_i8_codecvt(__l: *const locale) -> *const codecvt { use_facet(__l, id.p()) as *const codecvt }
+pub unsafe fn use_facet_codecvt(__l: *const locale) -> *const codecvt { use_facet(__l, id.p()) as *const codecvt }
 
 #[inline]
-pub unsafe fn use_facet_i8_ctype(__l: *const locale) -> *const ctype { use_facet(__l, id_3.p()) as *const ctype }
+pub unsafe fn use_facet_ctype(__l: *const locale) -> *const ctype { use_facet(__l, id_3.p()) as *const ctype }
 
 #[inline]
-pub unsafe fn use_facet_i8_num_put(__l: *const locale) -> *const num_put {
+pub unsafe fn use_facet_num_put(__l: *const locale) -> *const num_put {
     use_facet(__l, id_ostreambuf_iterator.p()) as *const num_put
 }
 
@@ -203,7 +208,7 @@ pub struct numpunct {
     pub base: locale_facet,
     pub __decimal_point: i8,
     pub __thousands_sep: i8,
-    pub __grouping: basic_string<i8>,
+    pub __grouping: string,
 }
 
 impl numpunct {
@@ -218,17 +223,17 @@ impl numpunct {
     }
 
     #[inline]
-    pub unsafe fn grouping(ret: *mut basic_string<i8>, this: *const Self) {
+    pub unsafe fn grouping(ret: *mut string, this: *const Self) {
         ((**(this as *const *const NumpunctVtable)).do_grouping)(ret, this);
     }
 
     #[inline]
-    pub unsafe fn truename(ret: *mut basic_string<i8>, this: *const Self) {
+    pub unsafe fn truename(ret: *mut string, this: *const Self) {
         ((**(this as *const *const NumpunctVtable)).do_truename)(ret, this);
     }
 
     #[inline]
-    pub unsafe fn falsename(ret: *mut basic_string<i8>, this: *const Self) {
+    pub unsafe fn falsename(ret: *mut string, this: *const Self) {
         ((**(this as *const *const NumpunctVtable)).do_falsename)(ret, this);
     }
 }
@@ -241,52 +246,15 @@ pub struct NumpunctVtable {
     pub __on_zero_shared: unsafe extern "C" fn(*mut numpunct),
     pub do_decimal_point: unsafe extern "C" fn(*const numpunct) -> i8,
     pub do_thousands_sep: unsafe extern "C" fn(*const numpunct) -> i8,
-    pub do_grouping: unsafe extern "C" fn(*mut basic_string<i8>, *const numpunct),
-    pub do_truename: unsafe extern "C" fn(*mut basic_string<i8>, *const numpunct),
-    pub do_falsename: unsafe extern "C" fn(*mut basic_string<i8>, *const numpunct),
-}
-
-#[cfg(feature = "testing")]
-pub trait Get<T>: Sized {
-    unsafe fn get(
-        this: *const num_get,
-        __b: istreambuf_iterator,
-        __e: istreambuf_iterator,
-        __iob: *mut ios_base,
-        __err: *mut u32,
-        __v: *mut T,
-    ) -> istreambuf_iterator;
+    pub do_grouping: unsafe extern "C" fn(*mut string, *const numpunct),
+    pub do_truename: unsafe extern "C" fn(*mut string, *const numpunct),
+    pub do_falsename: unsafe extern "C" fn(*mut string, *const numpunct),
 }
 
 #[cfg(feature = "benchmarks")]
-impl Get<isize> for num_get {
-    #[inline(always)]
-    unsafe fn get(
-        this: *const Self,
-        __b: istreambuf_iterator,
-        __e: istreambuf_iterator,
-        __iob: *mut ios_base,
-        __err: *mut u32,
-        __v: *mut isize,
-    ) -> istreambuf_iterator {
-        num_get::get(this, __b, __e, __iob, __err, __v)
-    }
-}
-
+rt::forward!(num_get as Get<isize>: get(this: *const Self, __b: istreambuf_iterator, __e: istreambuf_iterator, __iob: *mut ios_base, __err: *mut u32, __v: *mut isize) -> istreambuf_iterator = Self::get);
 #[cfg(feature = "testing")]
-impl Get<usize> for num_get {
-    #[inline(always)]
-    unsafe fn get(
-        this: *const Self,
-        __b: istreambuf_iterator,
-        __e: istreambuf_iterator,
-        __iob: *mut ios_base,
-        __err: *mut u32,
-        __v: *mut usize,
-    ) -> istreambuf_iterator {
-        num_get::get_usize(this, __b, __e, __iob, __err, __v)
-    }
-}
+rt::forward!(num_get as Get<usize>: get(this: *const Self, __b: istreambuf_iterator, __e: istreambuf_iterator, __iob: *mut ios_base, __err: *mut u32, __v: *mut usize) -> istreambuf_iterator = Self::get_usize);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -389,116 +357,13 @@ pub struct NumPutVtable {
     pub do_put_8: unsafe extern "C" fn(*const num_put, usize, *mut ios_base, i8, *const rt::c_void) -> usize,
 }
 
-pub trait Put<T>: Sized {
-    unsafe fn put(
-        this: *const num_put,
-        __s: ostreambuf_iterator,
-        __iob: *mut ios_base,
-        __fl: i8,
-        __v: T,
-    ) -> ostreambuf_iterator;
-}
-
-impl Put<bool> for num_put {
-    #[inline(always)]
-    unsafe fn put(
-        this: *const Self,
-        __s: ostreambuf_iterator,
-        __iob: *mut ios_base,
-        __fl: i8,
-        __v: bool,
-    ) -> ostreambuf_iterator {
-        num_put::put(this, __s, __iob, __fl, __v)
-    }
-}
-
-impl Put<isize> for num_put {
-    #[inline(always)]
-    unsafe fn put(
-        this: *const Self,
-        __s: ostreambuf_iterator,
-        __iob: *mut ios_base,
-        __fl: i8,
-        __v: isize,
-    ) -> ostreambuf_iterator {
-        num_put::put_isize(this, __s, __iob, __fl, __v)
-    }
-}
-
-pub trait Put_2<T>: Sized {
-    unsafe fn put(
-        this: *const num_put,
-        __s: ostreambuf_iterator,
-        __iob: *mut ios_base,
-        __fl: i8,
-        __v: T,
-    ) -> ostreambuf_iterator;
-}
-
-impl Put_2<i64> for num_put {
-    #[inline(always)]
-    unsafe fn put(
-        this: *const Self,
-        __s: ostreambuf_iterator,
-        __iob: *mut ios_base,
-        __fl: i8,
-        __v: i64,
-    ) -> ostreambuf_iterator {
-        num_put::put_i64(this, __s, __iob, __fl, __v)
-    }
-}
-
-impl Put<usize> for num_put {
-    #[inline(always)]
-    unsafe fn put(
-        this: *const Self,
-        __s: ostreambuf_iterator,
-        __iob: *mut ios_base,
-        __fl: i8,
-        __v: usize,
-    ) -> ostreambuf_iterator {
-        num_put::put_usize(this, __s, __iob, __fl, __v)
-    }
-}
-
-impl Put_2<u64> for num_put {
-    #[inline(always)]
-    unsafe fn put(
-        this: *const Self,
-        __s: ostreambuf_iterator,
-        __iob: *mut ios_base,
-        __fl: i8,
-        __v: u64,
-    ) -> ostreambuf_iterator {
-        num_put::put_u64(this, __s, __iob, __fl, __v)
-    }
-}
-
-impl Put<f64> for num_put {
-    #[inline(always)]
-    unsafe fn put(
-        this: *const Self,
-        __s: ostreambuf_iterator,
-        __iob: *mut ios_base,
-        __fl: i8,
-        __v: f64,
-    ) -> ostreambuf_iterator {
-        num_put::put_f64(this, __s, __iob, __fl, __v)
-    }
-}
-
-impl Put<*const rt::c_void> for num_put {
-    #[inline(always)]
-    unsafe fn put(
-        this: *const Self,
-        __s: ostreambuf_iterator,
-        __iob: *mut ios_base,
-        __fl: i8,
-        __v: *const rt::c_void,
-    ) -> ostreambuf_iterator {
-        num_put::put_void(this, __s, __iob, __fl, __v)
-    }
-}
+rt::forward!(num_put as Put<bool>: put(this: *const Self, __s: ostreambuf_iterator, __iob: *mut ios_base, __fl: i8, __v: bool) -> ostreambuf_iterator = Self::put);
+rt::forward!(num_put as Put<isize>: put(this: *const Self, __s: ostreambuf_iterator, __iob: *mut ios_base, __fl: i8, __v: isize) -> ostreambuf_iterator = Self::put_isize);
+rt::forward!(num_put as PutI64<i64>: put(this: *const Self, __s: ostreambuf_iterator, __iob: *mut ios_base, __fl: i8, __v: i64) -> ostreambuf_iterator = Self::put_i64);
+rt::forward!(num_put as Put<usize>: put(this: *const Self, __s: ostreambuf_iterator, __iob: *mut ios_base, __fl: i8, __v: usize) -> ostreambuf_iterator = Self::put_usize);
+rt::forward!(num_put as PutI64<u64>: put(this: *const Self, __s: ostreambuf_iterator, __iob: *mut ios_base, __fl: i8, __v: u64) -> ostreambuf_iterator = Self::put_u64);
+rt::forward!(num_put as Put<f64>: put(this: *const Self, __s: ostreambuf_iterator, __iob: *mut ios_base, __fl: i8, __v: f64) -> ostreambuf_iterator = Self::put_f64);
+rt::forward!(num_put as Put<*const rt::c_void>: put(this: *const Self, __s: ostreambuf_iterator, __iob: *mut ios_base, __fl: i8, __v: *const rt::c_void) -> ostreambuf_iterator = Self::put_void);
 
 pub unsafe fn __pad_and_output(
     mut __s: ostreambuf_iterator,
@@ -520,11 +385,9 @@ pub unsafe fn __pad_and_output(
     }
     __s = copy::<*const i8, ostreambuf_iterator, ()>(__ob, __op, __s);
     if ns > 0 {
-        rt::local!(sp, basic_string<i8>);
-        rt::ok!(<basic_string<i8>>::construct_with_n(sp, ns as usize, __fl, rt::zeroed!(allocator<i8>)));
-        let _sp = rt::guard(sp);
-        if basic_streambuf::sputn(__s.__sbuf, <basic_string<i8>>::data_mut(sp), ns) != ns {
-            __s.__sbuf = std::ptr::null_mut::<basic_streambuf>();
+        rt::scoped!(string, sp = rt::ok!(string::with_n(ns as usize, __fl, rt::zeroed!(allocator<i8>))));
+        if streambuf::sputn(__s.__sbuf, string::data_mut(&raw mut sp), ns) != ns {
+            __s.__sbuf = std::ptr::null_mut::<streambuf>();
             return __s;
         }
     }
@@ -555,12 +418,9 @@ pub unsafe fn __pad_and_output_2(
         __ob, __op, __s,
     );
     if ns > 0 {
-        rt::object!(
-            basic_string<i8>,
-            sp = <basic_string<i8>>::construct_with_n(ns as usize, __fl, rt::zeroed!(allocator<i8>))
-        );
-        if basic_streambuf::sputn(__s.__sbuf, <basic_string<i8>>::data_mut(sp), ns) != ns {
-            __s.__sbuf = std::ptr::null_mut::<basic_streambuf>();
+        rt::scoped!(string, sp = string::with_n(ns as usize, __fl, rt::zeroed!(allocator<i8>)));
+        if streambuf::sputn(__s.__sbuf, string::data_mut(&raw mut sp), ns) != ns {
+            __s.__sbuf = std::ptr::null_mut::<streambuf>();
             return __s;
         }
     }

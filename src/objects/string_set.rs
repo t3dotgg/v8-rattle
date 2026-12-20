@@ -6,10 +6,9 @@
 // From src/objects/string-set-inl.h, src/objects/string-set.h
 
 use crate::src::objects::casting::cast;
-use crate::src::objects::compilation_cache_table::{Hash, HashForObject, IsMatch};
-use crate::src::objects::hash_table::HashTable;
+use crate::src::objects::hash_table::{Hash, HashTable, IsMatch};
 use crate::src::objects::name::Name;
-use crate::src::objects::objects::Object;
+use crate::src::objects::objects::{HashForObject, Object};
 use crate::src::objects::string::String;
 use crate::src::objects::tagged::{Tagged, TaggedObject};
 use crate::src::roots::roots::ReadOnlyRoots;
@@ -51,20 +50,14 @@ impl StringSetShape {
     }
 }
 
-impl IsMatch<Tagged<String>> for StringSetShape {
-    #[inline(always)]
-    unsafe fn is_match(key: Tagged<String>, value: TaggedObject) -> bool { StringSetShape::is_match(key, value) }
-}
+rt::forward!(StringSetShape as IsMatch<Tagged<String>>: is_match(key: Tagged<String>, value: TaggedObject) -> bool = Self::is_match);
 
 impl StringSetShape {
     #[inline]
     pub unsafe fn hash(roots: ReadOnlyRoots, key: Tagged<String>) -> u32 { Name::ensure_hash(key.arrow() as *mut Name) }
 }
 
-impl Hash<Tagged<String>> for StringSetShape {
-    #[inline(always)]
-    unsafe fn hash(roots: ReadOnlyRoots, key: Tagged<String>) -> u32 { StringSetShape::hash(roots, key) }
-}
+rt::forward!(StringSetShape as Hash<Tagged<String>>: hash(roots: ReadOnlyRoots, key: Tagged<String>) -> u32 = Self::hash);
 
 impl StringSetShape {
     #[inline]
@@ -73,9 +66,4 @@ impl StringSetShape {
     }
 }
 
-impl HashForObject for StringSetShape {
-    #[inline(always)]
-    unsafe fn hash_for_object(roots: ReadOnlyRoots, object: TaggedObject) -> u32 {
-        StringSetShape::hash_for_object(roots, object)
-    }
-}
+rt::forward!(StringSetShape as HashForObject: hash_for_object(roots: ReadOnlyRoots, object: TaggedObject) -> u32 = Self::hash_for_object);

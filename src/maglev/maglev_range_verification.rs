@@ -4,14 +4,13 @@
 //
 // From src/maglev/maglev-range-verification.cc, src/maglev/maglev-range-verification.h
 
-use crate::experimental::fuzztests::modules_fuzztest::Destroy;
+use crate::include::v8_maybe::Destroy;
 use crate::lib::initializer_list::initializer_list;
 use crate::src::base::logging::check;
 use crate::src::maglev::maglev_basic_block::BasicBlock;
 use crate::src::maglev::maglev_compilation_unit::MaglevCompilationUnit;
 use crate::src::maglev::maglev_graph::Graph;
-use crate::src::maglev::maglev_graph_printer::Process;
-use crate::src::maglev::maglev_graph_processor::{BlockProcessResult, ProcessResult, ProcessingState};
+use crate::src::maglev::maglev_graph_processor::{BlockProcessResult, ProcessNodeBase, ProcessResult, ProcessingState};
 use crate::src::maglev::maglev_ir::{AssertRangeFloat64, AssertRangeInt32, NodeBase, ValueNode, is_constant_node};
 use crate::src::maglev::maglev_range_analysis::NodeRanges;
 use crate::src::maglev::maglev_reducer::{BasicBlockPosition, MaglevReducerMaglevRangeVerificationProcessor};
@@ -30,10 +29,7 @@ impl MaglevRangeVerificationProcessor {
     }
 }
 
-impl Destroy<(), (), (), 0, 0, 0> for MaglevRangeVerificationProcessor {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { MaglevRangeVerificationProcessor::destroy(this) }
-}
+rt::forward!(MaglevRangeVerificationProcessor as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 impl MaglevRangeVerificationProcessor {
     #[inline]
@@ -42,12 +38,7 @@ impl MaglevRangeVerificationProcessor {
     }
 }
 
-impl Process<NodeBase> for MaglevRangeVerificationProcessor {
-    #[inline(always)]
-    unsafe fn process(this: *mut Self, node: *mut NodeBase, state: *const ProcessingState) -> ProcessResult {
-        MaglevRangeVerificationProcessor::process(this, node, state)
-    }
-}
+rt::forward!(MaglevRangeVerificationProcessor as ProcessNodeBase<NodeBase>: process(this: *mut Self, node: *mut NodeBase, state: *const ProcessingState) -> ProcessResult = Self::process);
 
 impl MaglevRangeVerificationProcessor {
     pub unsafe fn construct(this: *mut Self, graph: *mut Graph, ranges: *mut NodeRanges) {
@@ -110,27 +101,13 @@ impl MaglevRangeVerificationProcessor {
             MaglevReducerMaglevRangeVerificationProcessor::add_new_node_no_input_conversion_range::<
                 AssertRangeInt32,
                 { NodeBase::OPCODE_OF_ASSERT_RANGE_INT32 as u16 },
-            >(
-                &raw mut (*this).reducer,
-                initializer_list::<*mut ValueNode> {
-                    __begin: &[node] as *const [*mut ValueNode; 1] as *const *mut ValueNode,
-                    __size: 1,
-                },
-                &raw mut range,
-            );
+            >(&raw mut (*this).reducer, initializer_list::of(&[node]), &raw mut range);
         }
         if ValueNode::is_float64(node) {
             MaglevReducerMaglevRangeVerificationProcessor::add_new_node_no_input_conversion_range::<
                 AssertRangeFloat64,
                 { NodeBase::OPCODE_OF_ASSERT_RANGE_FLOAT64 as u16 },
-            >(
-                &raw mut (*this).reducer,
-                initializer_list::<*mut ValueNode> {
-                    __begin: &[node] as *const [*mut ValueNode; 1] as *const *mut ValueNode,
-                    __size: 1,
-                },
-                &raw mut range,
-            );
+            >(&raw mut (*this).reducer, initializer_list::of(&[node]), &raw mut range);
         }
         // TODO(victorgomes): Add a range verification when a range is narrowed after
         // branches.
@@ -139,9 +116,4 @@ impl MaglevRangeVerificationProcessor {
     }
 }
 
-impl Process<ValueNode> for MaglevRangeVerificationProcessor {
-    #[inline(always)]
-    unsafe fn process(this: *mut Self, node: *mut ValueNode, state: *const ProcessingState) -> ProcessResult {
-        MaglevRangeVerificationProcessor::process_value_node(this, node, state)
-    }
-}
+rt::forward!(MaglevRangeVerificationProcessor as ProcessNodeBase<ValueNode>: process(this: *mut Self, node: *mut ValueNode, state: *const ProcessingState) -> ProcessResult = Self::process_value_node);

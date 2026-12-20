@@ -33,11 +33,10 @@
 //
 // From third_party/abseil-cpp/absl/base/no_destructor.h
 
-use crate::experimental::redline::base::json_parser::Construct;
-use crate::lib::absl::profiling::internal::sample_recorder::SampleRecorder;
+use crate::lib::absl::profiling::internal::sample_recorder::HashtablezSampler;
 use crate::lib::memory::allocator;
 use crate::lib::new::launder;
-use crate::lib::string::basic_string;
+use crate::lib::string::string;
 
 /// absl::NoDestructor<T>
 ///
@@ -102,7 +101,6 @@ use crate::lib::string::basic_string;
 ///
 /// Note that if your object already has a trivial destructor, you don't need to
 /// use NoDestructor<T>.
-///
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct NoDestructor<T> {
@@ -119,35 +117,36 @@ pub struct PlacementImpl<T> {
     pub space: rt::Room<T>,
 }
 
-impl<T: Copy> PlacementImpl<T> {
+impl PlacementImpl<HashtablezSampler> {
     #[inline]
-    pub unsafe fn construct(this: *mut Self)
-    where
-        T: Construct,
-    {
-        <T as Construct>::construct(&raw mut (*this).space as *mut T);
+    pub unsafe fn construct_hashtablez_sampler(this: *mut Self) {
+        HashtablezSampler::construct(&raw mut (*this).space as *mut HashtablezSampler);
     }
 
     #[inline]
-    pub unsafe fn get(this: *const Self) -> *const T { launder::<*const T>(&raw const (*this).space as *const T) }
+    pub unsafe fn get_mut(this: *mut Self) -> *mut HashtablezSampler {
+        launder::<*mut HashtablezSampler>(&raw mut (*this).space as *mut HashtablezSampler)
+    }
 }
 
-impl PlacementImpl<basic_string<i8>> {
+impl PlacementImpl<string> {
+    #[inline]
+    pub unsafe fn construct_string(this: *mut Self) {
+        rt::new_at(&raw mut (*this).space as *mut string, string::new());
+    }
+
     #[inline]
     pub unsafe fn construct_from_i8(this: *mut Self, args: *const [i8; 28]) {
-        <basic_string<i8>>::construct_with_s(
-            &raw mut (*this).space as *mut basic_string<i8>,
-            args as *const i8,
-            rt::zeroed!(allocator<i8>),
+        rt::new_at(
+            &raw mut (*this).space as *mut string,
+            string::with_s(args as *const i8, rt::zeroed!(allocator<i8>)),
         );
     }
 }
 
-impl PlacementImpl<SampleRecorder> {
+impl<T: Copy> PlacementImpl<T> {
     #[inline]
-    pub unsafe fn get_mut(this: *mut Self) -> *mut SampleRecorder {
-        launder::<*mut SampleRecorder>(&raw mut (*this).space as *mut SampleRecorder)
-    }
+    pub unsafe fn get(this: *const Self) -> *const T { launder::<*const T>(&raw const (*this).space as *const T) }
 }
 
 impl<T: Copy> NoDestructor<T> {
@@ -155,30 +154,37 @@ impl<T: Copy> NoDestructor<T> {
     #[inline]
     pub unsafe fn construct(this: *mut Self)
     where
-        T: Construct,
+        PlacementImpl<T>: Construct,
     {
-        PlacementImpl::<T>::construct(&raw mut (*this).impl_);
+        <PlacementImpl<T> as Construct>::construct(&raw mut (*this).impl_);
     }
 
     #[inline]
-    pub unsafe fn get_const(this: *const Self) -> *const T { PlacementImpl::<T>::get(&raw const (*this).impl_) }
+    pub unsafe fn get(this: *const Self) -> *const T { PlacementImpl::<T>::get(&raw const (*this).impl_) }
 }
 
-impl NoDestructor<basic_string<i8>> {
+impl NoDestructor<string> {
     #[inline]
     pub unsafe fn construct_from_i8(this: *mut Self, args: *const [i8; 28]) {
-        PlacementImpl::<basic_string<i8>>::construct_from_i8(&raw mut (*this).impl_, args);
+        PlacementImpl::<string>::construct_from_i8(&raw mut (*this).impl_, args);
     }
 }
 
-impl NoDestructor<SampleRecorder> {
+impl NoDestructor<HashtablezSampler> {
     /// Pretend to be a smart pointer to T with deep constness.
     /// Never returns a null pointer.
     #[inline]
-    pub unsafe fn deref(this: *mut Self) -> *mut SampleRecorder { Self::get(this) }
+    pub unsafe fn deref(this: *mut Self) -> *mut HashtablezSampler { Self::get_mut(this) }
 
     #[inline]
-    pub unsafe fn get(this: *mut Self) -> *mut SampleRecorder {
-        PlacementImpl::<SampleRecorder>::get_mut(&raw mut (*this).impl_)
+    pub unsafe fn get_mut(this: *mut Self) -> *mut HashtablezSampler {
+        PlacementImpl::<HashtablezSampler>::get_mut(&raw mut (*this).impl_)
     }
 }
+
+pub trait Construct: Sized {
+    unsafe fn construct(this: *mut Self);
+}
+
+rt::forward!(PlacementImpl<HashtablezSampler> as Construct: construct(this: *mut Self) = PlacementImpl::<HashtablezSampler>::construct_hashtablez_sampler);
+rt::forward!(PlacementImpl<string> as Construct: construct(this: *mut Self) = PlacementImpl::<string>::construct_string);

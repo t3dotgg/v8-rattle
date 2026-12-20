@@ -24,7 +24,7 @@ use crate::src::objects::oddball_predicates::is_null_or_undefined;
 use crate::src::objects::tagged::TaggedObject;
 use crate::src::roots::roots::ReadOnlyRoots;
 
-pub unsafe fn builtin_impl_math_sum_precise(args: BuiltinArguments, mut isolate: *mut Isolate) -> TaggedObject {
+pub unsafe fn builtin_impl_math_sum_precise(args: BuiltinArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let items = args.at_or_undefined(isolate, 1);
     // 1. Perform ? RequireObjectCoercible(items).
@@ -55,10 +55,54 @@ pub unsafe fn builtin_impl_math_sum_precise(args: BuiltinArguments, mut isolate:
     let mut int_sum: isize = 0;
     let max_iteration: u32 = u32::MAX;
     // Assume that MAX_ITERATIONS integer additions cannot not overflow.
-    let int_visitor = BuiltinImplMathSumPreciseClosure_2 { only_ints: &raw mut only_ints, int_sum: &raw mut int_sum };
-    let double_visitor = BuiltinImplMathSumPreciseClosure { xsum };
-    let generic_visitor =
-        BuiltinImplMathSumPreciseClosure_3 { isolate: &raw mut isolate, only_ints: &raw mut only_ints, xsum };
+    let int_visitor = {
+        let only_ints = &raw mut only_ints;
+        let int_sum = &raw mut int_sum;
+        move |val: i32| -> bool {
+            *only_ints = true;
+            *int_sum = (*int_sum).wrapping_add(val as isize);
+            true
+        }
+    };
+    let double_visitor = move |val: f64| -> bool {
+        Xsum::add_for_sum_precise(xsum, val);
+        true
+    };
+    let generic_visitor = {
+        let only_ints = &raw mut only_ints;
+        move |val: DirectHandle<Object>| -> bool {
+            if !is_number(val.deref_object()) {
+                let mut error_args: [DirectHandle<Object>; 2] = [
+                    DirectHandle::<Object>::from_handle_string(FactoryBase::<Factory>::new_string_from_ascii_checked(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                        c"Iterator value".as_ptr(),
+                        AllocationType::Young,
+                    )),
+                    DirectHandle::<Object>::from_handle_string(Object::type_of(isolate, val)),
+                ];
+                Isolate::throw(
+                    isolate,
+                    TaggedObject::from_tagged_impl(
+                        Factory::new_type_error_with_args_object_2(
+                            Isolate::factory(isolate),
+                            MessageTemplate::IsNotNumber,
+                            vector_of_array_ref::<DirectHandle<Object>, 2>(&raw mut error_args)
+                                .to_object_direct_handle_vector(),
+                        )
+                        .deref()
+                        .base
+                        .base,
+                    ),
+                    std::ptr::null_mut::<MessageLocation>(),
+                    false,
+                );
+                *only_ints = false;
+                return false;
+            }
+            Xsum::add_for_sum_precise(xsum, Object::number_value_object(val.deref_object()));
+            true
+        }
+    };
     let mut max_count: usize = 0;
     if iterable_for_each_no_allow_js_execution(
         isolate,
@@ -95,7 +139,7 @@ pub unsafe fn builtin_impl_math_sum_precise(args: BuiltinArguments, mut isolate:
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             int_sum as f64,
         )
-        .deref_3()
+        .deref_2()
         .base;
     }
     let mut res = Xsum::get_sum_precise(xsum);
@@ -108,7 +152,7 @@ pub unsafe fn builtin_impl_math_sum_precise(args: BuiltinArguments, mut isolate:
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                 f64::INFINITY,
             )
-            .deref_3()
+            .deref_2()
             .base
         }
         XsumResult::MinusInfinity => {
@@ -116,7 +160,7 @@ pub unsafe fn builtin_impl_math_sum_precise(args: BuiltinArguments, mut isolate:
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                 -f64::INFINITY,
             )
-            .deref_3()
+            .deref_2()
             .base
         }
         XsumResult::NaN => {
@@ -127,7 +171,7 @@ pub unsafe fn builtin_impl_math_sum_precise(args: BuiltinArguments, mut isolate:
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                 *get_xsum_result::<f64, 1>(&raw mut res),
             )
-            .deref_3()
+            .deref_2()
             .base
         }
     }
@@ -137,99 +181,5 @@ impl CppBuiltin {
     pub unsafe fn MathSumPrecise(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
         let args = BuiltinArguments::new(args_length, args_object);
         builtin_impl_math_sum_precise(args, isolate).base.ptr()
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BuiltinImplMathSumPreciseClosure_2 {
-    pub only_ints: *mut bool,
-    pub int_sum: *mut isize,
-}
-
-impl BuiltinImplMathSumPreciseClosure_2 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, val: i32) -> bool {
-        *(*this).only_ints = true;
-        *(*this).int_sum = (*(*this).int_sum).wrapping_add(val as isize);
-        true
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BuiltinImplMathSumPreciseClosure {
-    pub xsum: *mut Xsum,
-}
-
-impl BuiltinImplMathSumPreciseClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, val: f64) -> bool {
-        Xsum::add_for_sum_precise((*this).xsum, val);
-        true
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BuiltinImplMathSumPreciseClosure_3 {
-    pub isolate: *mut *mut Isolate,
-    pub only_ints: *mut bool,
-    pub xsum: *mut Xsum,
-}
-
-impl BuiltinImplMathSumPreciseClosure_3 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, val: DirectHandle<Object>) -> bool {
-        if !is_number(val.deref_object()) {
-            let mut error_args: [DirectHandle<Object>; 2] = [
-                DirectHandle::<Object>::from_handle_string(FactoryBase::<Factory>::new_string_from_ascii_checked(
-                    Isolate::factory(*(*this).isolate) as *mut FactoryBase<Factory>,
-                    c"Iterator value".as_ptr(),
-                    AllocationType::Young,
-                )),
-                DirectHandle::<Object>::from_handle_string(Object::type_of(*(*this).isolate, val)),
-            ];
-            Isolate::throw(
-                *(*this).isolate,
-                TaggedObject::from_tagged_impl(
-                    Factory::new_type_error_with_args_object_2(
-                        Isolate::factory(*(*this).isolate),
-                        MessageTemplate::IsNotNumber,
-                        vector_of_array_ref::<DirectHandle<Object>, 2>(&raw mut error_args)
-                            .to_object_direct_handle_vector(),
-                    )
-                    .deref()
-                    .base
-                    .base,
-                ),
-                std::ptr::null_mut::<MessageLocation>(),
-                false,
-            );
-            *(*this).only_ints = false;
-            return false;
-        }
-        Xsum::add_for_sum_precise((*this).xsum, Object::number_value_object(val.deref_object()));
-        true
-    }
-}
-
-pub trait Call: Sized {
-    unsafe fn call(this: *const Self, val: f64) -> bool;
-}
-
-impl Call for BuiltinImplMathSumPreciseClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, val: f64) -> bool { BuiltinImplMathSumPreciseClosure::call(this, val) }
-}
-
-pub trait Call_2: Sized {
-    unsafe fn call(this: *const Self, val: DirectHandle<Object>) -> bool;
-}
-
-impl Call_2 for BuiltinImplMathSumPreciseClosure_3 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, val: DirectHandle<Object>) -> bool {
-        BuiltinImplMathSumPreciseClosure_3::call(this, val)
     }
 }

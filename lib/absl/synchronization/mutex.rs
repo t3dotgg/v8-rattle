@@ -60,7 +60,7 @@
 use crate::imports::{construct_with_d, lock, unlock, wait_common};
 use crate::lib::absl::synchronization::internal::kernel_timeout::KernelTimeout;
 use crate::lib::absl::time::time::Duration;
-use crate::lib::atomic::AtomicIsize;
+use crate::lib::atomic::{AtomicBaseTrue, atomic};
 
 // -----------------------------------------------------------------------------
 // Mutex
@@ -132,7 +132,7 @@ use crate::lib::atomic::AtomicIsize;
 #[derive(Clone, Copy)]
 pub struct Mutex {
     /// The Mutex state.
-    pub mu: AtomicIsize,
+    pub mu: atomic<isize, AtomicBaseTrue<isize>>,
 }
 
 // -----------------------------------------------------------------------------
@@ -217,12 +217,11 @@ impl rt::Destroy for MutexLock {
 ///
 /// With this implementation it is efficient to use `signal()/SignalAll()` inside
 /// the locked region; this usage can make reasoning about your program easier.
-///
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CondVar {
     /// Condition variable state.
-    pub cv: AtomicIsize,
+    pub cv: atomic<isize, AtomicBaseTrue<isize>>,
 }
 
 impl CondVar {
@@ -272,14 +271,14 @@ impl Mutex {
     /// (e.g. a namespace-scoped or global variable), see
     /// `Mutex::Mutex(absl::kConstInit)` below instead.
     #[inline]
-    pub unsafe fn new() -> Self { Self { mu: AtomicIsize::from_d(0) } }
+    pub unsafe fn new() -> Self { Self { mu: atomic::<isize, AtomicBaseTrue<isize>>::from_d(0) } }
 }
 
 impl CondVar {
     /// A `CondVar` allocated on the heap or on the stack can use the this
     /// constructor.
     #[inline]
-    pub unsafe fn new() -> Self { Self { cv: AtomicIsize::from_d(0) } }
+    pub unsafe fn new() -> Self { Self { cv: atomic::<isize, AtomicBaseTrue<isize>>::from_d(0) } }
 }
 
 // When in debug mode, and when the feature has been enabled globally, the

@@ -19,13 +19,11 @@ use crate::lib::memory::{
     UniquePtrNodeTestUseIteratorTwoTest, UniquePtrNodeTestUsesTest, allocator, make_unique,
 };
 use crate::lib::set::multiset;
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::basic_string_view;
-use crate::lib::tuple::{
-    TupleNodePtrNodeNode, TupleNodePtrNodeNode_2, TupleNodePtrNodeNode_3, TupleNodePtrNodeNode_4, tuple,
-};
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
+use crate::lib::tuple::{TupleNodeNode, TupleNodeNodeNode, tuple, tuple_1_2, tuple_2};
 use crate::src::base::flags::Flags;
-use crate::src::base::logging::{check, check_eq, check_eq_3, cmp_eq_impl_ptr_2, v8_fatal};
+use crate::src::base::logging::{check, check_eq, check_eq_3, cmp_eq_impl_ptr, v8_fatal};
 use crate::src::base::macros::arraysize_2;
 use crate::src::compiler::node::{InputsConstIterator, Node, NodeInputs, NodeUses, UseEdgesIterator, UsesConstIterator};
 use crate::src::compiler::opcodes::IrOpcodeValue;
@@ -37,16 +35,15 @@ use crate::test_::unittests::copies::third_party::googletest::src::googlemock::i
     unordered_elements_are, unordered_elements_are_node,
 };
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_node_test;
-use crate::test_::unittests::test_utils::{WithDefaultPlatformMixinVtable, WithZoneMixin};
+use crate::test_::unittests::test_utils::TestWithZone;
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::{
     ElementsAreArrayMatcher, ElementsAreMatcher, ElementsAreMatcherNode, PredicateFormatterFromMatcher,
-    PredicateFormatterFromMatcherNodePtrTupleElementsAreMatcher,
-    PredicateFormatterFromMatcherNodePtrTupleUnorderedElementsAreMatcher, UnorderedElementsAreMatcher,
-    UnorderedElementsAreMatcherNode, elements_are, elements_are_2, elements_are_3, elements_are_array_ptr,
-    make_predicate_formatter_from_matcher_2, make_predicate_formatter_from_matcher_3,
+    PredicateFormatterFromMatcherNodeElementsAreMatcher, UnorderedElementsAreMatcher, elements_are, elements_are_2,
+    elements_are_3, elements_are_array_ptr, make_predicate_formatter_from_matcher,
+    make_predicate_formatter_from_matcher_2,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
+    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, expect_false_3, expect_true_2,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
     AssertionResult, AssertionResultExpectation,
@@ -54,7 +51,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{
     get_bool_assertion_failure_message, make_and_register_test_info,
@@ -63,23 +60,17 @@ use crate::third_party::googletest::src::googletest::src::gtest::{
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct NodeTest {
-    pub base: WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
+    pub base: TestWithZone,
 }
 
 impl NodeTest {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::destroy(
-            this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
-        );
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithZone::destroy(this as *mut TestWithZone); }
 
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::construct(
-            this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
-        );
-        *(this as *mut *const rt::Table) = &raw const NODE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithZone::construct(this as *mut TestWithZone);
+        *(this as *mut *const rt::Table) = rt::table!(NODE_TEST_VTABLE);
     }
 }
 
@@ -197,9 +188,7 @@ pub struct NodeTestNewTest {
 impl NodeTestNewTest {
     pub unsafe fn test_body(this: *mut Self) {
         let node = Node::make(
-            WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
-            ),
+            TestWithZone::zone(this as *mut TestWithZone),
             1,
             OP0.p(),
             0,
@@ -265,20 +254,16 @@ impl NodeTestNewTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
-                            __size: 46,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/compiler/node-unittest.cc"),
                         44,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -331,20 +316,16 @@ impl NodeTestNewTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
-                            __size: 46,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/compiler/node-unittest.cc"),
                         46,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -420,31 +401,20 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrNodeTestNewTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"New".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    40,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                40,
+            ))
+            .0,
             get_type_id_node_test(),
             SuiteApiResolver::<NodeTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
@@ -454,13 +424,12 @@ pub unsafe fn start_test_info() {
                 c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
                 40,
             ),
-            UniquePtrNodeTestNewTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<NodeTestNewTest>>(TestFactoryImplVtable::<
-                    NodeTestNewTest,
-                >::new_node_test_new_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrNodeTestNewTest::release(
+                &mut rt::scoped(make_unique::<TestFactoryImpl<NodeTestNewTest>, UniquePtrNodeTestNewTest>(
+                    TestFactoryImpl::<NodeTestNewTest>::new_node_test_new_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -469,7 +438,7 @@ impl NodeTestNewTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         NodeTest::construct(this as *mut NodeTest);
-        *(this as *mut *const rt::Table) = &raw const NODE_TEST_NEW_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(NODE_TEST_NEW_TEST_VTABLE);
     }
 
     #[inline]
@@ -512,9 +481,7 @@ pub struct NodeTestNewWithInputsTest {
 impl NodeTestNewWithInputsTest {
     pub unsafe fn test_body(this: *mut Self) {
         let n0 = Node::make(
-            WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
-            ),
+            TestWithZone::zone(this as *mut TestWithZone),
             0,
             OP0.p(),
             0,
@@ -575,16 +542,7 @@ impl NodeTestNewWithInputsTest {
                 }
             }
         }
-        let n1 = Node::make(
-            WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
-            ),
-            1,
-            OP1.p(),
-            1,
-            &raw const n0,
-            false,
-        );
+        let n1 = Node::make(TestWithZone::zone(this as *mut TestWithZone), 1, OP1.p(), 1, &raw const n0, false);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::compare::<i32, i32>(
@@ -614,14 +572,14 @@ impl NodeTestNewWithInputsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcherNodePtrTupleUnorderedElementsAreMatcher::call::<
+            PredicateFormatterFromMatcher::<UnorderedElementsAreMatcher<tuple_1_2<*mut Node>>>::call::<
                 NodeUses,
-                UnorderedElementsAreMatcher<tuple<*mut Node>>,
+                UnorderedElementsAreMatcher<tuple_1_2<*mut Node>>,
                 1,
                 (),
             >(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<UnorderedElementsAreMatcher<tuple<*mut Node>>>(
+                &make_predicate_formatter_from_matcher_2::<UnorderedElementsAreMatcher<tuple_1_2<*mut Node>>>(
                     unordered_elements_are(n1),
                 ),
                 c"n0->uses()".as_ptr(),
@@ -728,9 +686,7 @@ impl NodeTestNewWithInputsTest {
         }
         let mut n0_n1: [*mut Node; 2] = [n0, n1];
         let n2 = Node::make(
-            WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
-            ),
+            TestWithZone::zone(this as *mut TestWithZone),
             2,
             OP2.p(),
             2,
@@ -766,14 +722,14 @@ impl NodeTestNewWithInputsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher::<UnorderedElementsAreMatcherNode>::call::<
+            PredicateFormatterFromMatcher::<UnorderedElementsAreMatcher<tuple_2<*mut Node, *mut Node>>>::call::<
                 NodeUses,
-                UnorderedElementsAreMatcherNode,
+                UnorderedElementsAreMatcher<tuple_2<*mut Node, *mut Node>>,
                 2,
                 (),
             >(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<UnorderedElementsAreMatcherNode>(
+                &make_predicate_formatter_from_matcher_2::<UnorderedElementsAreMatcher<tuple_2<*mut Node, *mut Node>>>(
                     unordered_elements_are_node(n1, n2),
                 ),
                 c"n0->uses()".as_ptr(),
@@ -799,14 +755,14 @@ impl NodeTestNewWithInputsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcherNodePtrTupleUnorderedElementsAreMatcher::call::<
+            PredicateFormatterFromMatcher::<UnorderedElementsAreMatcher<tuple_1_2<*mut Node>>>::call::<
                 NodeUses,
-                UnorderedElementsAreMatcher<tuple<*mut Node>>,
+                UnorderedElementsAreMatcher<tuple_1_2<*mut Node>>,
                 1,
                 (),
             >(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<UnorderedElementsAreMatcher<tuple<*mut Node>>>(
+                &make_predicate_formatter_from_matcher_2::<UnorderedElementsAreMatcher<tuple_1_2<*mut Node>>>(
                     unordered_elements_are(n2),
                 ),
                 c"n1->uses()".as_ptr(),
@@ -917,58 +873,48 @@ impl NodeTestNewWithInputsTest {
 pub static NODE_TEST_NEW_WITH_INPUTS_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_node_test_new_with_inputs_test_test_info() {
-    *NODE_TEST_NEW_WITH_INPUTS_TEST_TEST_INFO.start() =
-        {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, UniquePtrNodeTestNewWithInputsTest);
-            <basic_string<i8>>::construct_with_s(t.p(), c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
-            make_and_register_test_info(
-                t.live(),
-                c"NewWithInputs".as_ptr(),
-                std::ptr::null::<i8>(),
-                std::ptr::null::<i8>(),
-                {
-                    CodeLocation::construct(
-                        t_2.p(),
-                        {
-                            <basic_string<i8>>::construct_with_s(
-                                t_3.p(),
-                                c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_3.live()
-                        },
-                        52,
-                    );
-                    t_2.live()
-                },
-                get_type_id_node_test(),
-                SuiteApiResolver::<NodeTest>::get_set_up_case_or_suite(
+    *NODE_TEST_NEW_WITH_INPUTS_TEST_TEST_INFO.start() = {
+        make_and_register_test_info(
+            &mut rt::scoped(string::with_s(c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            c"NewWithInputs".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
                     c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
-                    52,
-                ),
-                SuiteApiResolver::<NodeTest>::get_tear_down_case_or_suite(
-                    c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
-                    52,
-                ),
-                UniquePtrNodeTestNewWithInputsTest::release({
-                    *t_4.p() = make_unique::<TestFactoryImplVtable<NodeTestNewWithInputsTest>>(
-                        TestFactoryImplVtable::<NodeTestNewWithInputsTest>::new_node_test_new_with_inputs_test(),
-                    );
-                    t_4.live()
-                }) as *mut TestFactoryBase,
-            )
-        };
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                52,
+            ))
+            .0,
+            get_type_id_node_test(),
+            SuiteApiResolver::<NodeTest>::get_set_up_case_or_suite(
+                c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
+                52,
+            ),
+            SuiteApiResolver::<NodeTest>::get_tear_down_case_or_suite(
+                c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
+                52,
+            ),
+            UniquePtrNodeTestNewWithInputsTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<NodeTestNewWithInputsTest>,
+                    UniquePtrNodeTestNewWithInputsTest,
+                >(
+                    TestFactoryImpl::<NodeTestNewWithInputsTest>::new_node_test_new_with_inputs_test()
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
+        )
+    };
 }
 
 impl NodeTestNewWithInputsTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         NodeTest::construct(this as *mut NodeTest);
-        *(this as *mut *const rt::Table) =
-            &raw const NODE_TEST_NEW_WITH_INPUTS_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(NODE_TEST_NEW_WITH_INPUTS_TEST_VTABLE);
     }
 
     #[inline]
@@ -1012,9 +958,7 @@ pub struct NodeTestInputIteratorEmptyTest {
 impl NodeTestInputIteratorEmptyTest {
     pub unsafe fn test_body(this: *mut Self) {
         let node = Node::make(
-            WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
-            ),
+            TestWithZone::zone(this as *mut TestWithZone),
             0,
             OP0.p(),
             0,
@@ -1055,31 +999,20 @@ pub static NODE_TEST_INPUT_ITERATOR_EMPTY_TEST_TEST_INFO: rt::Late<*mut TestInfo
 
 pub unsafe fn start_node_test_input_iterator_empty_test_test_info() {
     *NODE_TEST_INPUT_ITERATOR_EMPTY_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrNodeTestInputIteratorEmptyTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"InputIteratorEmpty".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    73,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                73,
+            ))
+            .0,
             get_type_id_node_test(),
             SuiteApiResolver::<NodeTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
@@ -1089,12 +1022,15 @@ pub unsafe fn start_node_test_input_iterator_empty_test_test_info() {
                 c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
                 73,
             ),
-            UniquePtrNodeTestInputIteratorEmptyTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<NodeTestInputIteratorEmptyTest>>(
-                    TestFactoryImplVtable::<NodeTestInputIteratorEmptyTest>::new_node_test_input_iterator_empty_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrNodeTestInputIteratorEmptyTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<NodeTestInputIteratorEmptyTest>,
+                    UniquePtrNodeTestInputIteratorEmptyTest,
+                >(
+                    TestFactoryImpl::<NodeTestInputIteratorEmptyTest>::new_node_test_input_iterator_empty_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -1103,8 +1039,7 @@ impl NodeTestInputIteratorEmptyTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         NodeTest::construct(this as *mut NodeTest);
-        *(this as *mut *const rt::Table) =
-            &raw const NODE_TEST_INPUT_ITERATOR_EMPTY_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(NODE_TEST_INPUT_ITERATOR_EMPTY_TEST_VTABLE);
     }
 
     #[inline]
@@ -1148,37 +1083,29 @@ pub struct NodeTestInputIteratorOneTest {
 impl NodeTestInputIteratorOneTest {
     pub unsafe fn test_body(this: *mut Self) {
         let n0 = Node::make(
-            WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
-            ),
+            TestWithZone::zone(this as *mut TestWithZone),
             0,
             OP0.p(),
             0,
             std::ptr::null::<*mut Node>(),
             false,
         );
-        let n1 = Node::make(
-            WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
-            ),
-            1,
-            OP1.p(),
-            1,
-            &raw const n0,
-            false,
-        );
+        let n1 = Node::make(TestWithZone::zone(this as *mut TestWithZone), 1, OP1.p(), 1, &raw const n0, false);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcherNodePtrTupleElementsAreMatcher::call::<
+            PredicateFormatterFromMatcher::<ElementsAreMatcher<tuple_1_2<*mut Node>>>::call::<
                 NodeInputs,
-                ElementsAreMatcher<tuple<*mut Node>>,
-                0,
+                ElementsAreMatcher<tuple_1_2<*mut Node>>,
+                1,
                 (),
             >(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<tuple<*mut Node>>>(elements_are_3::<
+                &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<tuple_1_2<*mut Node>>>(elements_are_3::<
                     *mut Node,
-                >(n0)),
+                    tuple_1_2<*mut Node>,
+                >(
+                    n0
+                )),
                 c"n1->inputs()".as_ptr(),
                 &Node::inputs(n1),
             );
@@ -1207,31 +1134,20 @@ pub static NODE_TEST_INPUT_ITERATOR_ONE_TEST_TEST_INFO: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_node_test_input_iterator_one_test_test_info() {
     *NODE_TEST_INPUT_ITERATOR_ONE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrNodeTestInputIteratorOneTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"InputIteratorOne".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    79,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                79,
+            ))
+            .0,
             get_type_id_node_test(),
             SuiteApiResolver::<NodeTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
@@ -1241,12 +1157,15 @@ pub unsafe fn start_node_test_input_iterator_one_test_test_info() {
                 c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
                 79,
             ),
-            UniquePtrNodeTestInputIteratorOneTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<NodeTestInputIteratorOneTest>>(
-                    TestFactoryImplVtable::<NodeTestInputIteratorOneTest>::new_node_test_input_iterator_one_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrNodeTestInputIteratorOneTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<NodeTestInputIteratorOneTest>,
+                    UniquePtrNodeTestInputIteratorOneTest,
+                >(
+                    TestFactoryImpl::<NodeTestInputIteratorOneTest>::new_node_test_input_iterator_one_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -1255,8 +1174,7 @@ impl NodeTestInputIteratorOneTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         NodeTest::construct(this as *mut NodeTest);
-        *(this as *mut *const rt::Table) =
-            &raw const NODE_TEST_INPUT_ITERATOR_ONE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(NODE_TEST_INPUT_ITERATOR_ONE_TEST_VTABLE);
     }
 
     #[inline]
@@ -1300,30 +1218,17 @@ pub struct NodeTestInputIteratorTwoTest {
 impl NodeTestInputIteratorTwoTest {
     pub unsafe fn test_body(this: *mut Self) {
         let n0 = Node::make(
-            WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
-            ),
+            TestWithZone::zone(this as *mut TestWithZone),
             0,
             OP0.p(),
             0,
             std::ptr::null::<*mut Node>(),
             false,
         );
-        let n1 = Node::make(
-            WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
-            ),
-            1,
-            OP1.p(),
-            1,
-            &raw const n0,
-            false,
-        );
+        let n1 = Node::make(TestWithZone::zone(this as *mut TestWithZone), 1, OP1.p(), 1, &raw const n0, false);
         let mut n0_n1: [*mut Node; 2] = [n0, n1];
         let n2 = Node::make(
-            WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
-            ),
+            TestWithZone::zone(this as *mut TestWithZone),
             2,
             OP2.p(),
             2,
@@ -1332,9 +1237,16 @@ impl NodeTestInputIteratorTwoTest {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher::<ElementsAreMatcherNode>::call::<NodeInputs, ElementsAreMatcherNode, 0, ()>(
+            PredicateFormatterFromMatcher::<ElementsAreMatcher<tuple_2<*mut Node, *mut Node>>>::call::<
+                NodeInputs,
+                ElementsAreMatcher<tuple_2<*mut Node, *mut Node>>,
+                2,
+                (),
+            >(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<ElementsAreMatcherNode>(elements_are::<*mut Node>(n0, n1)),
+                &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<tuple_2<*mut Node, *mut Node>>>(
+                    elements_are::<*mut Node, tuple_2<*mut Node, *mut Node>>(n0, n1),
+                ),
                 c"n2->inputs()".as_ptr(),
                 &Node::inputs(n2),
             );
@@ -1363,31 +1275,20 @@ pub static NODE_TEST_INPUT_ITERATOR_TWO_TEST_TEST_INFO: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_node_test_input_iterator_two_test_test_info() {
     *NODE_TEST_INPUT_ITERATOR_TWO_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrNodeTestInputIteratorTwoTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"InputIteratorTwo".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    86,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                86,
+            ))
+            .0,
             get_type_id_node_test(),
             SuiteApiResolver::<NodeTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
@@ -1397,12 +1298,15 @@ pub unsafe fn start_node_test_input_iterator_two_test_test_info() {
                 c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
                 86,
             ),
-            UniquePtrNodeTestInputIteratorTwoTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<NodeTestInputIteratorTwoTest>>(
-                    TestFactoryImplVtable::<NodeTestInputIteratorTwoTest>::new_node_test_input_iterator_two_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrNodeTestInputIteratorTwoTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<NodeTestInputIteratorTwoTest>,
+                    UniquePtrNodeTestInputIteratorTwoTest,
+                >(
+                    TestFactoryImpl::<NodeTestInputIteratorTwoTest>::new_node_test_input_iterator_two_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -1411,8 +1315,7 @@ impl NodeTestInputIteratorTwoTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         NodeTest::construct(this as *mut NodeTest);
-        *(this as *mut *const rt::Table) =
-            &raw const NODE_TEST_INPUT_ITERATOR_TWO_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(NODE_TEST_INPUT_ITERATOR_TWO_TEST_VTABLE);
     }
 
     #[inline]
@@ -1456,9 +1359,7 @@ pub struct NodeTestUseIteratorEmptyTest {
 impl NodeTestUseIteratorEmptyTest {
     pub unsafe fn test_body(this: *mut Self) {
         let node = Node::make(
-            WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
-            ),
+            TestWithZone::zone(this as *mut TestWithZone),
             0,
             OP0.p(),
             0,
@@ -1499,31 +1400,20 @@ pub static NODE_TEST_USE_ITERATOR_EMPTY_TEST_TEST_INFO: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_node_test_use_iterator_empty_test_test_info() {
     *NODE_TEST_USE_ITERATOR_EMPTY_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrNodeTestUseIteratorEmptyTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"UseIteratorEmpty".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    95,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                95,
+            ))
+            .0,
             get_type_id_node_test(),
             SuiteApiResolver::<NodeTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
@@ -1533,12 +1423,15 @@ pub unsafe fn start_node_test_use_iterator_empty_test_test_info() {
                 c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
                 95,
             ),
-            UniquePtrNodeTestUseIteratorEmptyTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<NodeTestUseIteratorEmptyTest>>(
-                    TestFactoryImplVtable::<NodeTestUseIteratorEmptyTest>::new_node_test_use_iterator_empty_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrNodeTestUseIteratorEmptyTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<NodeTestUseIteratorEmptyTest>,
+                    UniquePtrNodeTestUseIteratorEmptyTest,
+                >(
+                    TestFactoryImpl::<NodeTestUseIteratorEmptyTest>::new_node_test_use_iterator_empty_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -1547,8 +1440,7 @@ impl NodeTestUseIteratorEmptyTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         NodeTest::construct(this as *mut NodeTest);
-        *(this as *mut *const rt::Table) =
-            &raw const NODE_TEST_USE_ITERATOR_EMPTY_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(NODE_TEST_USE_ITERATOR_EMPTY_TEST_VTABLE);
     }
 
     #[inline]
@@ -1592,37 +1484,29 @@ pub struct NodeTestUseIteratorOneTest {
 impl NodeTestUseIteratorOneTest {
     pub unsafe fn test_body(this: *mut Self) {
         let n0 = Node::make(
-            WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
-            ),
+            TestWithZone::zone(this as *mut TestWithZone),
             0,
             OP0.p(),
             0,
             std::ptr::null::<*mut Node>(),
             false,
         );
-        let n1 = Node::make(
-            WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
-            ),
-            1,
-            OP1.p(),
-            1,
-            &raw const n0,
-            false,
-        );
+        let n1 = Node::make(TestWithZone::zone(this as *mut TestWithZone), 1, OP1.p(), 1, &raw const n0, false);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcherNodePtrTupleElementsAreMatcher::call::<
+            PredicateFormatterFromMatcher::<ElementsAreMatcher<tuple_1_2<*mut Node>>>::call::<
                 NodeUses,
-                ElementsAreMatcher<tuple<*mut Node>>,
+                ElementsAreMatcher<tuple_1_2<*mut Node>>,
                 0,
                 (),
             >(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<tuple<*mut Node>>>(elements_are_3::<
+                &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<tuple_1_2<*mut Node>>>(elements_are_3::<
                     *mut Node,
-                >(n1)),
+                    tuple_1_2<*mut Node>,
+                >(
+                    n1
+                )),
                 c"n0->uses()".as_ptr(),
                 &Node::uses(n0),
             );
@@ -1651,31 +1535,20 @@ pub static NODE_TEST_USE_ITERATOR_ONE_TEST_TEST_INFO: rt::Late<*mut TestInfo> = 
 
 pub unsafe fn start_node_test_use_iterator_one_test_test_info() {
     *NODE_TEST_USE_ITERATOR_ONE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrNodeTestUseIteratorOneTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"UseIteratorOne".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    101,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                101,
+            ))
+            .0,
             get_type_id_node_test(),
             SuiteApiResolver::<NodeTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
@@ -1685,12 +1558,15 @@ pub unsafe fn start_node_test_use_iterator_one_test_test_info() {
                 c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
                 101,
             ),
-            UniquePtrNodeTestUseIteratorOneTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<NodeTestUseIteratorOneTest>>(
-                    TestFactoryImplVtable::<NodeTestUseIteratorOneTest>::new_node_test_use_iterator_one_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrNodeTestUseIteratorOneTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<NodeTestUseIteratorOneTest>,
+                    UniquePtrNodeTestUseIteratorOneTest,
+                >(
+                    TestFactoryImpl::<NodeTestUseIteratorOneTest>::new_node_test_use_iterator_one_test()
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -1699,8 +1575,7 @@ impl NodeTestUseIteratorOneTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         NodeTest::construct(this as *mut NodeTest);
-        *(this as *mut *const rt::Table) =
-            &raw const NODE_TEST_USE_ITERATOR_ONE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(NODE_TEST_USE_ITERATOR_ONE_TEST_VTABLE);
     }
 
     #[inline]
@@ -1744,30 +1619,17 @@ pub struct NodeTestUseIteratorTwoTest {
 impl NodeTestUseIteratorTwoTest {
     pub unsafe fn test_body(this: *mut Self) {
         let n0 = Node::make(
-            WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
-            ),
+            TestWithZone::zone(this as *mut TestWithZone),
             0,
             OP0.p(),
             0,
             std::ptr::null::<*mut Node>(),
             false,
         );
-        let n1 = Node::make(
-            WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
-            ),
-            1,
-            OP1.p(),
-            1,
-            &raw const n0,
-            false,
-        );
+        let n1 = Node::make(TestWithZone::zone(this as *mut TestWithZone), 1, OP1.p(), 1, &raw const n0, false);
         let mut n0_n1: [*mut Node; 2] = [n0, n1];
         let n2 = Node::make(
-            WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
-            ),
+            TestWithZone::zone(this as *mut TestWithZone),
             2,
             OP2.p(),
             2,
@@ -1776,14 +1638,14 @@ impl NodeTestUseIteratorTwoTest {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher::<UnorderedElementsAreMatcherNode>::call::<
+            PredicateFormatterFromMatcher::<UnorderedElementsAreMatcher<tuple_2<*mut Node, *mut Node>>>::call::<
                 NodeUses,
-                UnorderedElementsAreMatcherNode,
+                UnorderedElementsAreMatcher<tuple_2<*mut Node, *mut Node>>,
                 2,
                 (),
             >(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<UnorderedElementsAreMatcherNode>(
+                &make_predicate_formatter_from_matcher_2::<UnorderedElementsAreMatcher<tuple_2<*mut Node, *mut Node>>>(
                     unordered_elements_are_node(n1, n2),
                 ),
                 c"n0->uses()".as_ptr(),
@@ -1814,31 +1676,20 @@ pub static NODE_TEST_USE_ITERATOR_TWO_TEST_TEST_INFO: rt::Late<*mut TestInfo> = 
 
 pub unsafe fn start_node_test_use_iterator_two_test_test_info() {
     *NODE_TEST_USE_ITERATOR_TWO_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrNodeTestUseIteratorTwoTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"UseIteratorTwo".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    108,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                108,
+            ))
+            .0,
             get_type_id_node_test(),
             SuiteApiResolver::<NodeTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
@@ -1848,12 +1699,15 @@ pub unsafe fn start_node_test_use_iterator_two_test_test_info() {
                 c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
                 108,
             ),
-            UniquePtrNodeTestUseIteratorTwoTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<NodeTestUseIteratorTwoTest>>(
-                    TestFactoryImplVtable::<NodeTestUseIteratorTwoTest>::new_node_test_use_iterator_two_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrNodeTestUseIteratorTwoTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<NodeTestUseIteratorTwoTest>,
+                    UniquePtrNodeTestUseIteratorTwoTest,
+                >(
+                    TestFactoryImpl::<NodeTestUseIteratorTwoTest>::new_node_test_use_iterator_two_test()
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -1862,8 +1716,7 @@ impl NodeTestUseIteratorTwoTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         NodeTest::construct(this as *mut NodeTest);
-        *(this as *mut *const rt::Table) =
-            &raw const NODE_TEST_USE_ITERATOR_TWO_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(NODE_TEST_USE_ITERATOR_TWO_TEST_VTABLE);
     }
 
     #[inline]
@@ -1907,9 +1760,7 @@ pub struct NodeTestOwnedByTest {
 impl NodeTestOwnedByTest {
     pub unsafe fn test_body(this: *mut Self) {
         let n0 = Node::make(
-            WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
-            ),
+            TestWithZone::zone(this as *mut TestWithZone),
             0,
             OP0.p(),
             0,
@@ -1927,20 +1778,16 @@ impl NodeTestOwnedByTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
-                            __size: 46,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/compiler/node-unittest.cc"),
                         119,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1955,16 +1802,7 @@ impl NodeTestOwnedByTest {
                 }
             }
         }
-        let n1 = Node::make(
-            WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
-            ),
-            1,
-            OP1.p(),
-            1,
-            &raw const n0,
-            false,
-        );
+        let n1 = Node::make(TestWithZone::zone(this as *mut TestWithZone), 1, OP1.p(), 1, &raw const n0, false);
         {
             rt::scoped!(
                 AssertionResultExpectation,
@@ -1976,20 +1814,16 @@ impl NodeTestOwnedByTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
-                            __size: 46,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/compiler/node-unittest.cc"),
                         121,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2015,20 +1849,16 @@ impl NodeTestOwnedByTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
-                            __size: 46,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/compiler/node-unittest.cc"),
                         122,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2054,20 +1884,16 @@ impl NodeTestOwnedByTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
-                            __size: 46,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/compiler/node-unittest.cc"),
                         123,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2084,9 +1910,7 @@ impl NodeTestOwnedByTest {
         }
         let mut n0_n1: [*mut Node; 2] = [n0, n1];
         let n2 = Node::make(
-            WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
-            ),
+            TestWithZone::zone(this as *mut TestWithZone),
             2,
             OP2.p(),
             2,
@@ -2104,20 +1928,16 @@ impl NodeTestOwnedByTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
-                            __size: 46,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/compiler/node-unittest.cc"),
                         126,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2143,20 +1963,16 @@ impl NodeTestOwnedByTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
-                            __size: 46,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/compiler/node-unittest.cc"),
                         127,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2171,45 +1987,7 @@ impl NodeTestOwnedByTest {
                 }
             }
         }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Node::owned_by(n2, n2)),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
-                            __size: 46,
-                            _of: std::marker::PhantomData,
-                        },
-                        128,
-                        <basic_string<i8>>::to_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"n2->OwnedBy(n2)".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        expect_false_3!(Node::owned_by(n2, n2), c"../../test/unittests/compiler/node-unittest.cc", c"n2->OwnedBy(n2)");
         {
             rt::scoped!(
                 AssertionResultExpectation,
@@ -2221,20 +1999,16 @@ impl NodeTestOwnedByTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
-                            __size: 46,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/compiler/node-unittest.cc"),
                         129,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2260,20 +2034,16 @@ impl NodeTestOwnedByTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
-                            __size: 46,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/compiler/node-unittest.cc"),
                         130,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2299,20 +2069,16 @@ impl NodeTestOwnedByTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
-                            __size: 46,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/compiler/node-unittest.cc"),
                         131,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2338,20 +2104,16 @@ impl NodeTestOwnedByTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
-                            __size: 46,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/compiler/node-unittest.cc"),
                         132,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2378,20 +2140,16 @@ impl NodeTestOwnedByTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
-                            __size: 46,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/compiler/node-unittest.cc"),
                         134,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2406,45 +2164,7 @@ impl NodeTestOwnedByTest {
                 }
             }
         }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Node::owned_by(n1, n2)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
-                            __size: 46,
-                            _of: std::marker::PhantomData,
-                        },
-                        135,
-                        <basic_string<i8>>::to_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"n1->OwnedBy(n2)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        expect_true_2!(Node::owned_by(n1, n2), c"../../test/unittests/compiler/node-unittest.cc", c"n1->OwnedBy(n2)");
         Node::replace_input(n2, 1, n0);
         {
             rt::scoped!(
@@ -2457,20 +2177,16 @@ impl NodeTestOwnedByTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
-                            __size: 46,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/compiler/node-unittest.cc"),
                         137,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2496,20 +2212,16 @@ impl NodeTestOwnedByTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
-                            __size: 46,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/compiler/node-unittest.cc"),
                         138,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2531,31 +2243,20 @@ pub static NODE_TEST_OWNED_BY_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late
 
 pub unsafe fn start_node_test_owned_by_test_test_info() {
     *NODE_TEST_OWNED_BY_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrNodeTestOwnedByTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"OwnedBy".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    117,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                117,
+            ))
+            .0,
             get_type_id_node_test(),
             SuiteApiResolver::<NodeTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
@@ -2565,13 +2266,12 @@ pub unsafe fn start_node_test_owned_by_test_test_info() {
                 c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
                 117,
             ),
-            UniquePtrNodeTestOwnedByTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<NodeTestOwnedByTest>>(TestFactoryImplVtable::<
-                    NodeTestOwnedByTest,
-                >::new_node_test_owned_by_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrNodeTestOwnedByTest::release(
+                &mut rt::scoped(make_unique::<TestFactoryImpl<NodeTestOwnedByTest>, UniquePtrNodeTestOwnedByTest>(
+                    TestFactoryImpl::<NodeTestOwnedByTest>::new_node_test_owned_by_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -2580,7 +2280,7 @@ impl NodeTestOwnedByTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         NodeTest::construct(this as *mut NodeTest);
-        *(this as *mut *const rt::Table) = &raw const NODE_TEST_OWNED_BY_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(NODE_TEST_OWNED_BY_TEST_VTABLE);
     }
 
     #[inline]
@@ -2624,30 +2324,17 @@ pub struct NodeTestReplaceUsesNoneTest {
 impl NodeTestReplaceUsesNoneTest {
     pub unsafe fn test_body(this: *mut Self) {
         let n0 = Node::make(
-            WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
-            ),
+            TestWithZone::zone(this as *mut TestWithZone),
             0,
             OP0.p(),
             0,
             std::ptr::null::<*mut Node>(),
             false,
         );
-        let n1 = Node::make(
-            WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
-            ),
-            1,
-            OP1.p(),
-            1,
-            &raw const n0,
-            false,
-        );
+        let n1 = Node::make(TestWithZone::zone(this as *mut TestWithZone), 1, OP1.p(), 1, &raw const n0, false);
         let mut n0_n1: [*mut Node; 2] = [n0, n1];
         let n2 = Node::make(
-            WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
-            ),
+            TestWithZone::zone(this as *mut TestWithZone),
             2,
             OP2.p(),
             2,
@@ -2655,9 +2342,7 @@ impl NodeTestReplaceUsesNoneTest {
             false,
         );
         let node = Node::make(
-            WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
-            ),
+            TestWithZone::zone(this as *mut TestWithZone),
             42,
             OP0.p(),
             0,
@@ -2675,20 +2360,16 @@ impl NodeTestReplaceUsesNoneTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
-                            __size: 46,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/compiler/node-unittest.cc"),
                         148,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2715,20 +2396,16 @@ impl NodeTestReplaceUsesNoneTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
-                            __size: 46,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/compiler/node-unittest.cc"),
                         150,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2755,20 +2432,16 @@ impl NodeTestReplaceUsesNoneTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
-                            __size: 46,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/compiler/node-unittest.cc"),
                         152,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2795,20 +2468,16 @@ impl NodeTestReplaceUsesNoneTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
-                            __size: 46,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/compiler/node-unittest.cc"),
                         154,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2830,31 +2499,20 @@ pub static NODE_TEST_REPLACE_USES_NONE_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_node_test_replace_uses_none_test_test_info() {
     *NODE_TEST_REPLACE_USES_NONE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrNodeTestReplaceUsesNoneTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"ReplaceUsesNone".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    142,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                142,
+            ))
+            .0,
             get_type_id_node_test(),
             SuiteApiResolver::<NodeTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
@@ -2864,12 +2522,15 @@ pub unsafe fn start_node_test_replace_uses_none_test_test_info() {
                 c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
                 142,
             ),
-            UniquePtrNodeTestReplaceUsesNoneTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<NodeTestReplaceUsesNoneTest>>(
-                    TestFactoryImplVtable::<NodeTestReplaceUsesNoneTest>::new_node_test_replace_uses_none_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrNodeTestReplaceUsesNoneTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<NodeTestReplaceUsesNoneTest>,
+                    UniquePtrNodeTestReplaceUsesNoneTest,
+                >(
+                    TestFactoryImpl::<NodeTestReplaceUsesNoneTest>::new_node_test_replace_uses_none_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -2878,8 +2539,7 @@ impl NodeTestReplaceUsesNoneTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         NodeTest::construct(this as *mut NodeTest);
-        *(this as *mut *const rt::Table) =
-            &raw const NODE_TEST_REPLACE_USES_NONE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(NODE_TEST_REPLACE_USES_NONE_TEST_VTABLE);
     }
 
     #[inline]
@@ -2923,29 +2583,16 @@ pub struct NodeTestAppendInputTest {
 impl NodeTestAppendInputTest {
     pub unsafe fn test_body(this: *mut Self) {
         let n0 = Node::make(
-            WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
-            ),
+            TestWithZone::zone(this as *mut TestWithZone),
             0,
             OP0.p(),
             0,
             std::ptr::null::<*mut Node>(),
             false,
         );
-        let n1 = Node::make(
-            WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
-            ),
-            1,
-            OP1.p(),
-            1,
-            &raw const n0,
-            false,
-        );
+        let n1 = Node::make(TestWithZone::zone(this as *mut TestWithZone), 1, OP1.p(), 1, &raw const n0, false);
         let node = Node::make(
-            WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
-            ),
+            TestWithZone::zone(this as *mut TestWithZone),
             12345,
             OP0.p(),
             0,
@@ -2963,20 +2610,16 @@ impl NodeTestAppendInputTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
-                            __size: 46,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/compiler/node-unittest.cc"),
                         162,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2991,13 +2634,7 @@ impl NodeTestAppendInputTest {
                 }
             }
         }
-        Node::append_input(
-            node,
-            WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
-            ),
-            n0,
-        );
+        Node::append_input(node, TestWithZone::zone(this as *mut TestWithZone), n0);
         {
             rt::scoped!(
                 AssertionResultExpectation,
@@ -3009,20 +2646,16 @@ impl NodeTestAppendInputTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
-                            __size: 46,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/compiler/node-unittest.cc"),
                         164,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3039,16 +2672,19 @@ impl NodeTestAppendInputTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcherNodePtrTupleElementsAreMatcher::call::<
+            PredicateFormatterFromMatcher::<ElementsAreMatcher<tuple_1_2<*mut Node>>>::call::<
                 NodeInputs,
-                ElementsAreMatcher<tuple<*mut Node>>,
-                0,
+                ElementsAreMatcher<tuple_1_2<*mut Node>>,
+                1,
                 (),
             >(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<tuple<*mut Node>>>(elements_are_3::<
+                &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<tuple_1_2<*mut Node>>>(elements_are_3::<
                     *mut Node,
-                >(n0)),
+                    tuple_1_2<*mut Node>,
+                >(
+                    n0
+                )),
                 c"node->inputs()".as_ptr(),
                 &Node::inputs(node),
             );
@@ -3070,18 +2706,19 @@ impl NodeTestAppendInputTest {
                 }
             }
         }
-        Node::append_input(
-            node,
-            WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
-            ),
-            n1,
-        );
+        Node::append_input(node, TestWithZone::zone(this as *mut TestWithZone), n1);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher::<ElementsAreMatcherNode>::call::<NodeInputs, ElementsAreMatcherNode, 0, ()>(
+            PredicateFormatterFromMatcher::<ElementsAreMatcher<tuple_2<*mut Node, *mut Node>>>::call::<
+                NodeInputs,
+                ElementsAreMatcher<tuple_2<*mut Node, *mut Node>>,
+                2,
+                (),
+            >(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<ElementsAreMatcherNode>(elements_are::<*mut Node>(n0, n1)),
+                &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<tuple_2<*mut Node, *mut Node>>>(
+                    elements_are::<*mut Node, tuple_2<*mut Node, *mut Node>>(n0, n1),
+                ),
                 c"node->inputs()".as_ptr(),
                 &Node::inputs(node),
             );
@@ -3103,23 +2740,17 @@ impl NodeTestAppendInputTest {
                 }
             }
         }
-        Node::append_input(
-            node,
-            WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
-            ),
-            n0,
-        );
+        Node::append_input(node, TestWithZone::zone(this as *mut TestWithZone), n0);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher::<ElementsAreMatcher<TupleNodePtrNodeNode_4>>::call::<
+            PredicateFormatterFromMatcherNodeElementsAreMatcher::call::<
                 NodeInputs,
-                ElementsAreMatcher<TupleNodePtrNodeNode_4>,
-                0,
+                ElementsAreMatcher<tuple<*mut Node, *mut Node, *mut Node>>,
+                3,
                 (),
             >(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<TupleNodePtrNodeNode_4>>(
+                &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<tuple<*mut Node, *mut Node, *mut Node>>>(
                     elements_are_node(n0, n1, n0),
                 ),
                 c"node->inputs()".as_ptr(),
@@ -3143,25 +2774,14 @@ impl NodeTestAppendInputTest {
                 }
             }
         }
-        Node::append_input(
-            node,
-            WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
-            ),
-            n0,
-        );
+        Node::append_input(node, TestWithZone::zone(this as *mut TestWithZone), n0);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher::<ElementsAreMatcher<TupleNodePtrNodeNode_3>>::call::<
-                NodeInputs,
-                ElementsAreMatcher<TupleNodePtrNodeNode_3>,
-                0,
-                (),
-            >(
+            PredicateFormatterFromMatcher::<ElementsAreMatcherNode>::call::<NodeInputs, ElementsAreMatcherNode, 4, ()>(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<TupleNodePtrNodeNode_3>>(
-                    elements_are_node_node(n0, n1, n0, n0),
-                ),
+                &make_predicate_formatter_from_matcher_2::<ElementsAreMatcherNode>(elements_are_node_node(
+                    n0, n1, n0, n0,
+                )),
                 c"node->inputs()".as_ptr(),
                 &Node::inputs(node),
             );
@@ -3183,23 +2803,17 @@ impl NodeTestAppendInputTest {
                 }
             }
         }
-        Node::append_input(
-            node,
-            WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
-            ),
-            n1,
-        );
+        Node::append_input(node, TestWithZone::zone(this as *mut TestWithZone), n1);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher::<ElementsAreMatcher<TupleNodePtrNodeNode_2>>::call::<
+            PredicateFormatterFromMatcher::<ElementsAreMatcher<TupleNodeNode>>::call::<
                 NodeInputs,
-                ElementsAreMatcher<TupleNodePtrNodeNode_2>,
-                0,
+                ElementsAreMatcher<TupleNodeNode>,
+                5,
                 (),
             >(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<TupleNodePtrNodeNode_2>>(
+                &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<TupleNodeNode>>(
                     elements_are_node_node_node(n0, n1, n0, n0, n1),
                 ),
                 c"node->inputs()".as_ptr(),
@@ -3230,31 +2844,20 @@ pub static NODE_TEST_APPEND_INPUT_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::
 
 pub unsafe fn start_node_test_append_input_test_test_info() {
     *NODE_TEST_APPEND_INPUT_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrNodeTestAppendInputTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"AppendInput".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    158,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                158,
+            ))
+            .0,
             get_type_id_node_test(),
             SuiteApiResolver::<NodeTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
@@ -3264,14 +2867,15 @@ pub unsafe fn start_node_test_append_input_test_test_info() {
                 c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
                 158,
             ),
-            UniquePtrNodeTestAppendInputTest::release({
-                *t_4.p() =
-                    make_unique::<TestFactoryImplVtable<NodeTestAppendInputTest>>(TestFactoryImplVtable::<
-                        NodeTestAppendInputTest,
-                    >::new_node_test_append_input_test(
-                    ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrNodeTestAppendInputTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<NodeTestAppendInputTest>,
+                    UniquePtrNodeTestAppendInputTest,
+                >(
+                    TestFactoryImpl::<NodeTestAppendInputTest>::new_node_test_append_input_test()
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -3280,7 +2884,7 @@ impl NodeTestAppendInputTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         NodeTest::construct(this as *mut NodeTest);
-        *(this as *mut *const rt::Table) = &raw const NODE_TEST_APPEND_INPUT_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(NODE_TEST_APPEND_INPUT_TEST_VTABLE);
     }
 
     #[inline]
@@ -3324,9 +2928,7 @@ pub struct NodeTestTrimThenAppendTest {
 impl NodeTestTrimThenAppendTest {
     pub unsafe fn test_body(this: *mut Self) {
         let n0 = Node::make(
-            WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
-            ),
+            TestWithZone::zone(this as *mut TestWithZone),
             0,
             OP0.p(),
             0,
@@ -3334,9 +2936,7 @@ impl NodeTestTrimThenAppendTest {
             false,
         );
         let n1 = Node::make(
-            WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
-            ),
+            TestWithZone::zone(this as *mut TestWithZone),
             1,
             OP0.p(),
             0,
@@ -3344,9 +2944,7 @@ impl NodeTestTrimThenAppendTest {
             false,
         );
         let n2 = Node::make(
-            WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
-            ),
+            TestWithZone::zone(this as *mut TestWithZone),
             2,
             OP0.p(),
             0,
@@ -3354,9 +2952,7 @@ impl NodeTestTrimThenAppendTest {
             false,
         );
         let n3 = Node::make(
-            WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
-            ),
+            TestWithZone::zone(this as *mut TestWithZone),
             3,
             OP0.p(),
             0,
@@ -3364,9 +2960,7 @@ impl NodeTestTrimThenAppendTest {
             false,
         );
         let n4 = Node::make(
-            WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
-            ),
+            TestWithZone::zone(this as *mut TestWithZone),
             4,
             OP0.p(),
             0,
@@ -3374,9 +2968,7 @@ impl NodeTestTrimThenAppendTest {
             false,
         );
         let n5 = Node::make(
-            WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
-            ),
+            TestWithZone::zone(this as *mut TestWithZone),
             5,
             OP0.p(),
             0,
@@ -3384,9 +2976,7 @@ impl NodeTestTrimThenAppendTest {
             false,
         );
         let n6 = Node::make(
-            WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
-            ),
+            TestWithZone::zone(this as *mut TestWithZone),
             6,
             OP0.p(),
             0,
@@ -3394,9 +2984,7 @@ impl NodeTestTrimThenAppendTest {
             false,
         );
         let n7 = Node::make(
-            WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
-            ),
+            TestWithZone::zone(this as *mut TestWithZone),
             7,
             OP0.p(),
             0,
@@ -3404,9 +2992,7 @@ impl NodeTestTrimThenAppendTest {
             false,
         );
         let n8 = Node::make(
-            WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
-            ),
+            TestWithZone::zone(this as *mut TestWithZone),
             8,
             OP0.p(),
             0,
@@ -3414,9 +3000,7 @@ impl NodeTestTrimThenAppendTest {
             false,
         );
         let n9 = Node::make(
-            WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
-            ),
+            TestWithZone::zone(this as *mut TestWithZone),
             9,
             OP0.p(),
             0,
@@ -3424,9 +3008,7 @@ impl NodeTestTrimThenAppendTest {
             false,
         );
         let node = Node::make(
-            WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
-            ),
+            TestWithZone::zone(this as *mut TestWithZone),
             12345,
             OP0.p(),
             0,
@@ -3444,20 +3026,16 @@ impl NodeTestTrimThenAppendTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
-                            __size: 46,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/compiler/node-unittest.cc"),
                         190,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3472,13 +3050,7 @@ impl NodeTestTrimThenAppendTest {
                 }
             }
         }
-        Node::append_input(
-            node,
-            WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
-            ),
-            n0,
-        );
+        Node::append_input(node, TestWithZone::zone(this as *mut TestWithZone), n0);
         {
             rt::scoped!(
                 AssertionResultExpectation,
@@ -3490,20 +3062,16 @@ impl NodeTestTrimThenAppendTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
-                            __size: 46,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/compiler/node-unittest.cc"),
                         193,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3520,16 +3088,19 @@ impl NodeTestTrimThenAppendTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcherNodePtrTupleElementsAreMatcher::call::<
+            PredicateFormatterFromMatcher::<ElementsAreMatcher<tuple_1_2<*mut Node>>>::call::<
                 NodeInputs,
-                ElementsAreMatcher<tuple<*mut Node>>,
-                0,
+                ElementsAreMatcher<tuple_1_2<*mut Node>>,
+                1,
                 (),
             >(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<tuple<*mut Node>>>(elements_are_3::<
+                &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<tuple_1_2<*mut Node>>>(elements_are_3::<
                     *mut Node,
-                >(n0)),
+                    tuple_1_2<*mut Node>,
+                >(
+                    n0
+                )),
                 c"node->inputs()".as_ptr(),
                 &Node::inputs(node),
             );
@@ -3563,20 +3134,16 @@ impl NodeTestTrimThenAppendTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
-                            __size: 46,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/compiler/node-unittest.cc"),
                         197,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3591,13 +3158,7 @@ impl NodeTestTrimThenAppendTest {
                 }
             }
         }
-        Node::append_input(
-            node,
-            WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
-            ),
-            n1,
-        );
+        Node::append_input(node, TestWithZone::zone(this as *mut TestWithZone), n1);
         {
             rt::scoped!(
                 AssertionResultExpectation,
@@ -3609,20 +3170,16 @@ impl NodeTestTrimThenAppendTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
-                            __size: 46,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/compiler/node-unittest.cc"),
                         200,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3639,16 +3196,19 @@ impl NodeTestTrimThenAppendTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcherNodePtrTupleElementsAreMatcher::call::<
+            PredicateFormatterFromMatcher::<ElementsAreMatcher<tuple_1_2<*mut Node>>>::call::<
                 NodeInputs,
-                ElementsAreMatcher<tuple<*mut Node>>,
-                0,
+                ElementsAreMatcher<tuple_1_2<*mut Node>>,
+                1,
                 (),
             >(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<tuple<*mut Node>>>(elements_are_3::<
+                &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<tuple_1_2<*mut Node>>>(elements_are_3::<
                     *mut Node,
-                >(n1)),
+                    tuple_1_2<*mut Node>,
+                >(
+                    n1
+                )),
                 c"node->inputs()".as_ptr(),
                 &Node::inputs(node),
             );
@@ -3670,13 +3230,7 @@ impl NodeTestTrimThenAppendTest {
                 }
             }
         }
-        Node::append_input(
-            node,
-            WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
-            ),
-            n2,
-        );
+        Node::append_input(node, TestWithZone::zone(this as *mut TestWithZone), n2);
         {
             rt::scoped!(
                 AssertionResultExpectation,
@@ -3688,20 +3242,16 @@ impl NodeTestTrimThenAppendTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
-                            __size: 46,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/compiler/node-unittest.cc"),
                         204,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3718,9 +3268,16 @@ impl NodeTestTrimThenAppendTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher::<ElementsAreMatcherNode>::call::<NodeInputs, ElementsAreMatcherNode, 0, ()>(
+            PredicateFormatterFromMatcher::<ElementsAreMatcher<tuple_2<*mut Node, *mut Node>>>::call::<
+                NodeInputs,
+                ElementsAreMatcher<tuple_2<*mut Node, *mut Node>>,
+                2,
+                (),
+            >(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<ElementsAreMatcherNode>(elements_are::<*mut Node>(n1, n2)),
+                &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<tuple_2<*mut Node, *mut Node>>>(
+                    elements_are::<*mut Node, tuple_2<*mut Node, *mut Node>>(n1, n2),
+                ),
                 c"node->inputs()".as_ptr(),
                 &Node::inputs(node),
             );
@@ -3754,20 +3311,16 @@ impl NodeTestTrimThenAppendTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
-                            __size: 46,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/compiler/node-unittest.cc"),
                         208,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3784,16 +3337,19 @@ impl NodeTestTrimThenAppendTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcherNodePtrTupleElementsAreMatcher::call::<
+            PredicateFormatterFromMatcher::<ElementsAreMatcher<tuple_1_2<*mut Node>>>::call::<
                 NodeInputs,
-                ElementsAreMatcher<tuple<*mut Node>>,
-                0,
+                ElementsAreMatcher<tuple_1_2<*mut Node>>,
+                1,
                 (),
             >(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<tuple<*mut Node>>>(elements_are_3::<
+                &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<tuple_1_2<*mut Node>>>(elements_are_3::<
                     *mut Node,
-                >(n1)),
+                    tuple_1_2<*mut Node>,
+                >(
+                    n1
+                )),
                 c"node->inputs()".as_ptr(),
                 &Node::inputs(node),
             );
@@ -3815,13 +3371,7 @@ impl NodeTestTrimThenAppendTest {
                 }
             }
         }
-        Node::append_input(
-            node,
-            WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
-            ),
-            n3,
-        );
+        Node::append_input(node, TestWithZone::zone(this as *mut TestWithZone), n3);
         {
             rt::scoped!(
                 AssertionResultExpectation,
@@ -3833,20 +3383,16 @@ impl NodeTestTrimThenAppendTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
-                            __size: 46,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/compiler/node-unittest.cc"),
                         212,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3863,9 +3409,16 @@ impl NodeTestTrimThenAppendTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher::<ElementsAreMatcherNode>::call::<NodeInputs, ElementsAreMatcherNode, 0, ()>(
+            PredicateFormatterFromMatcher::<ElementsAreMatcher<tuple_2<*mut Node, *mut Node>>>::call::<
+                NodeInputs,
+                ElementsAreMatcher<tuple_2<*mut Node, *mut Node>>,
+                2,
+                (),
+            >(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<ElementsAreMatcherNode>(elements_are::<*mut Node>(n1, n3)),
+                &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<tuple_2<*mut Node, *mut Node>>>(
+                    elements_are::<*mut Node, tuple_2<*mut Node, *mut Node>>(n1, n3),
+                ),
                 c"node->inputs()".as_ptr(),
                 &Node::inputs(node),
             );
@@ -3887,13 +3440,7 @@ impl NodeTestTrimThenAppendTest {
                 }
             }
         }
-        Node::append_input(
-            node,
-            WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
-            ),
-            n4,
-        );
+        Node::append_input(node, TestWithZone::zone(this as *mut TestWithZone), n4);
         {
             rt::scoped!(
                 AssertionResultExpectation,
@@ -3905,20 +3452,16 @@ impl NodeTestTrimThenAppendTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
-                            __size: 46,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/compiler/node-unittest.cc"),
                         216,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3935,14 +3478,14 @@ impl NodeTestTrimThenAppendTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher::<ElementsAreMatcher<TupleNodePtrNodeNode_4>>::call::<
+            PredicateFormatterFromMatcherNodeElementsAreMatcher::call::<
                 NodeInputs,
-                ElementsAreMatcher<TupleNodePtrNodeNode_4>,
-                0,
+                ElementsAreMatcher<tuple<*mut Node, *mut Node, *mut Node>>,
+                3,
                 (),
             >(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<TupleNodePtrNodeNode_4>>(
+                &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<tuple<*mut Node, *mut Node, *mut Node>>>(
                     elements_are_node(n1, n3, n4),
                 ),
                 c"node->inputs()".as_ptr(),
@@ -3966,13 +3509,7 @@ impl NodeTestTrimThenAppendTest {
                 }
             }
         }
-        Node::append_input(
-            node,
-            WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
-            ),
-            n5,
-        );
+        Node::append_input(node, TestWithZone::zone(this as *mut TestWithZone), n5);
         {
             rt::scoped!(
                 AssertionResultExpectation,
@@ -3984,20 +3521,16 @@ impl NodeTestTrimThenAppendTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
-                            __size: 46,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/compiler/node-unittest.cc"),
                         220,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4014,16 +3547,11 @@ impl NodeTestTrimThenAppendTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher::<ElementsAreMatcher<TupleNodePtrNodeNode_3>>::call::<
-                NodeInputs,
-                ElementsAreMatcher<TupleNodePtrNodeNode_3>,
-                0,
-                (),
-            >(
+            PredicateFormatterFromMatcher::<ElementsAreMatcherNode>::call::<NodeInputs, ElementsAreMatcherNode, 4, ()>(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<TupleNodePtrNodeNode_3>>(
-                    elements_are_node_node(n1, n3, n4, n5),
-                ),
+                &make_predicate_formatter_from_matcher_2::<ElementsAreMatcherNode>(elements_are_node_node(
+                    n1, n3, n4, n5,
+                )),
                 c"node->inputs()".as_ptr(),
                 &Node::inputs(node),
             );
@@ -4045,13 +3573,7 @@ impl NodeTestTrimThenAppendTest {
                 }
             }
         }
-        Node::append_input(
-            node,
-            WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
-            ),
-            n6,
-        );
+        Node::append_input(node, TestWithZone::zone(this as *mut TestWithZone), n6);
         {
             rt::scoped!(
                 AssertionResultExpectation,
@@ -4063,20 +3585,16 @@ impl NodeTestTrimThenAppendTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
-                            __size: 46,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/compiler/node-unittest.cc"),
                         224,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4093,14 +3611,14 @@ impl NodeTestTrimThenAppendTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher::<ElementsAreMatcher<TupleNodePtrNodeNode_2>>::call::<
+            PredicateFormatterFromMatcher::<ElementsAreMatcher<TupleNodeNode>>::call::<
                 NodeInputs,
-                ElementsAreMatcher<TupleNodePtrNodeNode_2>,
-                0,
+                ElementsAreMatcher<TupleNodeNode>,
+                5,
                 (),
             >(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<TupleNodePtrNodeNode_2>>(
+                &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<TupleNodeNode>>(
                     elements_are_node_node_node(n1, n3, n4, n5, n6),
                 ),
                 c"node->inputs()".as_ptr(),
@@ -4124,13 +3642,7 @@ impl NodeTestTrimThenAppendTest {
                 }
             }
         }
-        Node::append_input(
-            node,
-            WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
-            ),
-            n7,
-        );
+        Node::append_input(node, TestWithZone::zone(this as *mut TestWithZone), n7);
         {
             rt::scoped!(
                 AssertionResultExpectation,
@@ -4142,20 +3654,16 @@ impl NodeTestTrimThenAppendTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
-                            __size: 46,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/compiler/node-unittest.cc"),
                         228,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4172,14 +3680,14 @@ impl NodeTestTrimThenAppendTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher::<ElementsAreMatcher<TupleNodePtrNodeNode>>::call::<
+            PredicateFormatterFromMatcher::<ElementsAreMatcher<TupleNodeNodeNode>>::call::<
                 NodeInputs,
-                ElementsAreMatcher<TupleNodePtrNodeNode>,
-                0,
+                ElementsAreMatcher<TupleNodeNodeNode>,
+                6,
                 (),
             >(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<TupleNodePtrNodeNode>>(elements_are_2::<
+                &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<TupleNodeNodeNode>>(elements_are_2::<
                     *mut Node,
                 >(
                     n1, n3, n4, n5, n6, n7,
@@ -4208,16 +3716,11 @@ impl NodeTestTrimThenAppendTest {
         Node::trim_input_count(node, 4);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher::<ElementsAreMatcher<TupleNodePtrNodeNode_3>>::call::<
-                NodeInputs,
-                ElementsAreMatcher<TupleNodePtrNodeNode_3>,
-                0,
-                (),
-            >(
+            PredicateFormatterFromMatcher::<ElementsAreMatcherNode>::call::<NodeInputs, ElementsAreMatcherNode, 4, ()>(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<TupleNodePtrNodeNode_3>>(
-                    elements_are_node_node(n1, n3, n4, n5),
-                ),
+                &make_predicate_formatter_from_matcher_2::<ElementsAreMatcherNode>(elements_are_node_node(
+                    n1, n3, n4, n5,
+                )),
                 c"node->inputs()".as_ptr(),
                 &Node::inputs(node),
             );
@@ -4239,13 +3742,7 @@ impl NodeTestTrimThenAppendTest {
                 }
             }
         }
-        Node::append_input(
-            node,
-            WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
-            ),
-            n8,
-        );
+        Node::append_input(node, TestWithZone::zone(this as *mut TestWithZone), n8);
         {
             rt::scoped!(
                 AssertionResultExpectation,
@@ -4257,20 +3754,16 @@ impl NodeTestTrimThenAppendTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
-                            __size: 46,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/compiler/node-unittest.cc"),
                         235,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4287,14 +3780,14 @@ impl NodeTestTrimThenAppendTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher::<ElementsAreMatcher<TupleNodePtrNodeNode_2>>::call::<
+            PredicateFormatterFromMatcher::<ElementsAreMatcher<TupleNodeNode>>::call::<
                 NodeInputs,
-                ElementsAreMatcher<TupleNodePtrNodeNode_2>,
-                0,
+                ElementsAreMatcher<TupleNodeNode>,
+                5,
                 (),
             >(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<TupleNodePtrNodeNode_2>>(
+                &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<TupleNodeNode>>(
                     elements_are_node_node_node(n1, n3, n4, n5, n8),
                 ),
                 c"node->inputs()".as_ptr(),
@@ -4318,13 +3811,7 @@ impl NodeTestTrimThenAppendTest {
                 }
             }
         }
-        Node::append_input(
-            node,
-            WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
-            ),
-            n9,
-        );
+        Node::append_input(node, TestWithZone::zone(this as *mut TestWithZone), n9);
         {
             rt::scoped!(
                 AssertionResultExpectation,
@@ -4336,20 +3823,16 @@ impl NodeTestTrimThenAppendTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
-                            __size: 46,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/compiler/node-unittest.cc"),
                         239,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4366,14 +3849,14 @@ impl NodeTestTrimThenAppendTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher::<ElementsAreMatcher<TupleNodePtrNodeNode>>::call::<
+            PredicateFormatterFromMatcher::<ElementsAreMatcher<TupleNodeNodeNode>>::call::<
                 NodeInputs,
-                ElementsAreMatcher<TupleNodePtrNodeNode>,
-                0,
+                ElementsAreMatcher<TupleNodeNodeNode>,
+                6,
                 (),
             >(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<TupleNodePtrNodeNode>>(elements_are_2::<
+                &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<TupleNodeNodeNode>>(elements_are_2::<
                     *mut Node,
                 >(
                     n1, n3, n4, n5, n8, n9,
@@ -4406,31 +3889,20 @@ pub static NODE_TEST_TRIM_THEN_APPEND_TEST_TEST_INFO: rt::Late<*mut TestInfo> = 
 
 pub unsafe fn start_node_test_trim_then_append_test_test_info() {
     *NODE_TEST_TRIM_THEN_APPEND_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrNodeTestTrimThenAppendTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"TrimThenAppend".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    177,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                177,
+            ))
+            .0,
             get_type_id_node_test(),
             SuiteApiResolver::<NodeTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
@@ -4440,12 +3912,15 @@ pub unsafe fn start_node_test_trim_then_append_test_test_info() {
                 c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
                 177,
             ),
-            UniquePtrNodeTestTrimThenAppendTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<NodeTestTrimThenAppendTest>>(
-                    TestFactoryImplVtable::<NodeTestTrimThenAppendTest>::new_node_test_trim_then_append_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrNodeTestTrimThenAppendTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<NodeTestTrimThenAppendTest>,
+                    UniquePtrNodeTestTrimThenAppendTest,
+                >(
+                    TestFactoryImpl::<NodeTestTrimThenAppendTest>::new_node_test_trim_then_append_test()
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -4454,8 +3929,7 @@ impl NodeTestTrimThenAppendTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         NodeTest::construct(this as *mut NodeTest);
-        *(this as *mut *const rt::Table) =
-            &raw const NODE_TEST_TRIM_THEN_APPEND_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(NODE_TEST_TRIM_THEN_APPEND_TEST_VTABLE);
     }
 
     #[inline]
@@ -4500,34 +3974,21 @@ impl NodeTestBigNodesTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::local!(inputs, [*mut Node; MAX_SIZE as usize]);
         let n0 = Node::make(
-            WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
-            ),
+            TestWithZone::zone(this as *mut TestWithZone),
             0,
             OP0.p(),
             0,
             std::ptr::null::<*mut Node>(),
             false,
         );
-        let n1 = Node::make(
-            WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
-            ),
-            1,
-            OP1.p(),
-            1,
-            &raw const n0,
-            false,
-        );
+        let n1 = Node::make(TestWithZone::zone(this as *mut TestWithZone), 1, OP1.p(), 1, &raw const n0, false);
         for i in 0..MAX_SIZE {
             *(inputs as *mut *mut Node).offset(i as isize) = if (i & 1) != 0 { n0 } else { n1 };
         }
         let mut size: i32 = 13;
         while size <= MAX_SIZE {
             let node = Node::make(
-                WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                    this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
-                ),
+                TestWithZone::zone(this as *mut TestWithZone),
                 12345,
                 OP0.p(),
                 size,
@@ -4647,7 +4108,7 @@ impl NodeTestBigNodesTest {
                 {
                     rt::temp!(t, ElementsAreArrayMatcher<*mut Node>);
                     rt::temp!(t_2, PredicateFormatterFromMatcher<ElementsAreArrayMatcher<*mut Node>>);
-                    make_predicate_formatter_from_matcher_3::<ElementsAreArrayMatcher<*mut Node>>(t_2.p(), {
+                    make_predicate_formatter_from_matcher::<ElementsAreArrayMatcher<*mut Node>>(t_2.p(), {
                         elements_are_array_ptr::<*mut Node>(t.p(), inputs as *const *mut Node, size as usize);
                         t.live()
                     });
@@ -4687,31 +4148,20 @@ pub static NODE_TEST_BIG_NODES_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Lat
 
 pub unsafe fn start_node_test_big_nodes_test_test_info() {
     *NODE_TEST_BIG_NODES_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrNodeTestBigNodesTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"BigNodes".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    244,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                244,
+            ))
+            .0,
             get_type_id_node_test(),
             SuiteApiResolver::<NodeTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
@@ -4721,13 +4171,12 @@ pub unsafe fn start_node_test_big_nodes_test_test_info() {
                 c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
                 244,
             ),
-            UniquePtrNodeTestBigNodesTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<NodeTestBigNodesTest>>(TestFactoryImplVtable::<
-                    NodeTestBigNodesTest,
-                >::new_node_test_big_nodes_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrNodeTestBigNodesTest::release(
+                &mut rt::scoped(make_unique::<TestFactoryImpl<NodeTestBigNodesTest>, UniquePtrNodeTestBigNodesTest>(
+                    TestFactoryImpl::<NodeTestBigNodesTest>::new_node_test_big_nodes_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -4738,7 +4187,7 @@ impl NodeTestBigNodesTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         NodeTest::construct(this as *mut NodeTest);
-        *(this as *mut *const rt::Table) = &raw const NODE_TEST_BIG_NODES_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(NODE_TEST_BIG_NODES_TEST_VTABLE);
     }
 
     #[inline]
@@ -4890,9 +4339,9 @@ pub unsafe fn check_use_chain(node: *mut Node, uses: *mut *mut Node, use_count: 
         let end = range.end();
         while begin.ne(end) {
             let edge = begin.deref();
-            let _cmp = cmp_eq_impl_ptr_2::<Node>(node, edge.to());
+            let _cmp = cmp_eq_impl_ptr::<Node>(node, edge.to());
             rt::check!(_cmp, v8_fatal, c"node == edge.to()");
-            let _cmp = cmp_eq_impl_ptr_2::<Node>(node, Node::input_at(edge.from(), edge.index()));
+            let _cmp = cmp_eq_impl_ptr::<Node>(node, Node::input_at(edge.from(), edge.index()));
             rt::check!(_cmp, v8_fatal, c"node == edge.from()->InputAt(edge.index())");
             <multiset<*mut Node>>::insert_node(use_set, edge.from());
             UseEdgesIterator::inc(&raw mut begin);
@@ -4929,7 +4378,7 @@ pub unsafe fn check_inputs_3(node: *mut Node, inputs: *mut *mut Node, input_coun
     check_eq!(input_count, Node::input_count(node), c"input_count == node->InputCount()");
     // Check input_at().
     for i in 0..input_count {
-        let _cmp = cmp_eq_impl_ptr_2::<Node>(*inputs.offset(i as isize), Node::input_at(node, i));
+        let _cmp = cmp_eq_impl_ptr::<Node>(*inputs.offset(i as isize), Node::input_at(node, i));
         rt::check!(_cmp, v8_fatal, c"inputs[i] == node->InputAt(i)");
     }
     // Check input iterator.
@@ -4939,7 +4388,7 @@ pub unsafe fn check_inputs_3(node: *mut Node, inputs: *mut *mut Node, input_coun
     let end = range.end();
     while begin.ne(end) {
         let input = begin.deref();
-        let _cmp = cmp_eq_impl_ptr_2::<Node>(*inputs.offset(index as isize), input);
+        let _cmp = cmp_eq_impl_ptr::<Node>(*inputs.offset(index as isize), input);
         rt::check!(_cmp, v8_fatal, c"inputs[index] == input");
         index = index.wrapping_add(1);
         InputsConstIterator::inc(&raw mut begin);
@@ -5062,11 +4511,7 @@ pub struct NodeTestNodeUseIteratorReplaceUsesTest {
 
 impl NodeTestNodeUseIteratorReplaceUsesTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(
-            graph = TFGraph::construct(WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>
-            ))
-        );
+        rt::local!(graph = TFGraph::construct(TestWithZone::zone(this as *mut TestWithZone)));
         let n0 = TFGraph::new_node_2(graph, OP0.p());
         let n1 = TFGraph::new_node_operator_node(graph, OP1.p(), n0);
         let n2 = TFGraph::new_node_operator_node(graph, OP1.p(), n0);
@@ -5090,45 +4535,7 @@ pub static NODE_TEST_NODE_USE_ITERATOR_REPLACE_USES_TEST_TEST_INFO: rt::Late<*mu
 
 pub unsafe fn start_node_test_node_use_iterator_replace_uses_test_test_info() {
     *NODE_TEST_NODE_USE_ITERATOR_REPLACE_USES_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrNodeTestNodeUseIteratorReplaceUsesTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"NodeUseIteratorReplaceUses".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    396,
-                );
-                t_2.live()
-            },
-            get_type_id_node_test(),
-            SuiteApiResolver::<NodeTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
-                396,
-            ),
-            SuiteApiResolver::<NodeTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
-                396,
-            ),
-            UniquePtrNodeTestNodeUseIteratorReplaceUsesTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<NodeTestNodeUseIteratorReplaceUsesTest>>(TestFactoryImplVtable::<NodeTestNodeUseIteratorReplaceUsesTest>::new_node_test_node_use_iterator_replace_uses_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NodeUseIteratorReplaceUses".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/node-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 396)).0, get_type_id_node_test(), SuiteApiResolver::<NodeTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/node-unittest.cc".as_ptr(), 396), SuiteApiResolver::<NodeTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/node-unittest.cc".as_ptr(), 396), UniquePtrNodeTestNodeUseIteratorReplaceUsesTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<NodeTestNodeUseIteratorReplaceUsesTest>, UniquePtrNodeTestNodeUseIteratorReplaceUsesTest>(TestFactoryImpl::<NodeTestNodeUseIteratorReplaceUsesTest>::new_node_test_node_use_iterator_replace_uses_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5136,8 +4543,7 @@ impl NodeTestNodeUseIteratorReplaceUsesTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         NodeTest::construct(this as *mut NodeTest);
-        *(this as *mut *const rt::Table) =
-            &raw const NODE_TEST_NODE_USE_ITERATOR_REPLACE_USES_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(NODE_TEST_NODE_USE_ITERATOR_REPLACE_USES_TEST_VTABLE);
     }
 
     #[inline]
@@ -5181,11 +4587,7 @@ pub struct NodeTestNodeUseIteratorReplaceUsesSelfTest {
 
 impl NodeTestNodeUseIteratorReplaceUsesSelfTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(
-            graph = TFGraph::construct(WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>
-            ))
-        );
+        rt::local!(graph = TFGraph::construct(TestWithZone::zone(this as *mut TestWithZone)));
         let n0 = TFGraph::new_node_2(graph, OP0.p());
         let n1 = TFGraph::new_node_operator_node(graph, OP1.p(), n0);
         check_uses!(n0, n1);
@@ -5205,45 +4607,7 @@ pub static NODE_TEST_NODE_USE_ITERATOR_REPLACE_USES_SELF_TEST_TEST_INFO: rt::Lat
 
 pub unsafe fn start_node_test_node_use_iterator_replace_uses_self_test_test_info() {
     *NODE_TEST_NODE_USE_ITERATOR_REPLACE_USES_SELF_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrNodeTestNodeUseIteratorReplaceUsesSelfTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"NodeUseIteratorReplaceUsesSelf".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    419,
-                );
-                t_2.live()
-            },
-            get_type_id_node_test(),
-            SuiteApiResolver::<NodeTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
-                419,
-            ),
-            SuiteApiResolver::<NodeTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
-                419,
-            ),
-            UniquePtrNodeTestNodeUseIteratorReplaceUsesSelfTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<NodeTestNodeUseIteratorReplaceUsesSelfTest>>(TestFactoryImplVtable::<NodeTestNodeUseIteratorReplaceUsesSelfTest>::new_node_test_node_use_iterator_replace_uses_self_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NodeUseIteratorReplaceUsesSelf".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/node-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 419)).0, get_type_id_node_test(), SuiteApiResolver::<NodeTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/node-unittest.cc".as_ptr(), 419), SuiteApiResolver::<NodeTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/node-unittest.cc".as_ptr(), 419), UniquePtrNodeTestNodeUseIteratorReplaceUsesSelfTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<NodeTestNodeUseIteratorReplaceUsesSelfTest>, UniquePtrNodeTestNodeUseIteratorReplaceUsesSelfTest>(TestFactoryImpl::<NodeTestNodeUseIteratorReplaceUsesSelfTest>::new_node_test_node_use_iterator_replace_uses_self_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5251,8 +4615,7 @@ impl NodeTestNodeUseIteratorReplaceUsesSelfTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         NodeTest::construct(this as *mut NodeTest);
-        *(this as *mut *const rt::Table) =
-            &raw const NODE_TEST_NODE_USE_ITERATOR_REPLACE_USES_SELF_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(NODE_TEST_NODE_USE_ITERATOR_REPLACE_USES_SELF_TEST_VTABLE);
     }
 
     #[inline]
@@ -5296,11 +4659,7 @@ pub struct NodeTestReplaceInputTest {
 
 impl NodeTestReplaceInputTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(
-            graph = TFGraph::construct(WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>
-            ))
-        );
+        rt::local!(graph = TFGraph::construct(TestWithZone::zone(this as *mut TestWithZone)));
         let n0 = TFGraph::new_node_2(graph, OP0.p());
         let n1 = TFGraph::new_node_2(graph, OP0.p());
         let n2 = TFGraph::new_node_2(graph, OP0.p());
@@ -5324,57 +4683,48 @@ impl NodeTestReplaceInputTest {
 pub static NODE_TEST_REPLACE_INPUT_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_node_test_replace_input_test_test_info() {
-    *NODE_TEST_REPLACE_INPUT_TEST_TEST_INFO.start() =
-        {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, UniquePtrNodeTestReplaceInputTest);
-            <basic_string<i8>>::construct_with_s(t.p(), c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
-            make_and_register_test_info(
-                t.live(),
-                c"ReplaceInput".as_ptr(),
-                std::ptr::null::<i8>(),
-                std::ptr::null::<i8>(),
-                {
-                    CodeLocation::construct(
-                        t_2.p(),
-                        {
-                            <basic_string<i8>>::construct_with_s(
-                                t_3.p(),
-                                c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_3.live()
-                        },
-                        441,
-                    );
-                    t_2.live()
-                },
-                get_type_id_node_test(),
-                SuiteApiResolver::<NodeTest>::get_set_up_case_or_suite(
+    *NODE_TEST_REPLACE_INPUT_TEST_TEST_INFO.start() = {
+        make_and_register_test_info(
+            &mut rt::scoped(string::with_s(c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            c"ReplaceInput".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
                     c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
-                    441,
-                ),
-                SuiteApiResolver::<NodeTest>::get_tear_down_case_or_suite(
-                    c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
-                    441,
-                ),
-                UniquePtrNodeTestReplaceInputTest::release({
-                    *t_4.p() = make_unique::<TestFactoryImplVtable<NodeTestReplaceInputTest>>(
-                        TestFactoryImplVtable::<NodeTestReplaceInputTest>::new_node_test_replace_input_test(),
-                    );
-                    t_4.live()
-                }) as *mut TestFactoryBase,
-            )
-        };
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                441,
+            ))
+            .0,
+            get_type_id_node_test(),
+            SuiteApiResolver::<NodeTest>::get_set_up_case_or_suite(
+                c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
+                441,
+            ),
+            SuiteApiResolver::<NodeTest>::get_tear_down_case_or_suite(
+                c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
+                441,
+            ),
+            UniquePtrNodeTestReplaceInputTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<NodeTestReplaceInputTest>,
+                    UniquePtrNodeTestReplaceInputTest,
+                >(
+                    TestFactoryImpl::<NodeTestReplaceInputTest>::new_node_test_replace_input_test()
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
+        )
+    };
 }
 
 impl NodeTestReplaceInputTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         NodeTest::construct(this as *mut NodeTest);
-        *(this as *mut *const rt::Table) = &raw const NODE_TEST_REPLACE_INPUT_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(NODE_TEST_REPLACE_INPUT_TEST_VTABLE);
     }
 
     #[inline]
@@ -5417,11 +4767,7 @@ pub struct NodeTestOwnedByGraphTest {
 
 impl NodeTestOwnedByGraphTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(
-            graph = TFGraph::construct(WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>
-            ))
-        );
+        rt::local!(graph = TFGraph::construct(TestWithZone::zone(this as *mut TestWithZone)));
         let n0 = TFGraph::new_node_2(graph, OP0.p());
         let n1 = TFGraph::new_node_2(graph, OP0.p());
         check!(!Node::owned_by(n0, n1), c"!n0->OwnedBy(n1)");
@@ -5461,58 +4807,48 @@ impl NodeTestOwnedByGraphTest {
 pub static NODE_TEST_OWNED_BY_GRAPH_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_node_test_owned_by_graph_test_test_info() {
-    *NODE_TEST_OWNED_BY_GRAPH_TEST_TEST_INFO.start() =
-        {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, UniquePtrNodeTestOwnedByGraphTest);
-            <basic_string<i8>>::construct_with_s(t.p(), c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
-            make_and_register_test_info(
-                t.live(),
-                c"OwnedByGraph".as_ptr(),
-                std::ptr::null::<i8>(),
-                std::ptr::null::<i8>(),
-                {
-                    CodeLocation::construct(
-                        t_2.p(),
-                        {
-                            <basic_string<i8>>::construct_with_s(
-                                t_3.p(),
-                                c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_3.live()
-                        },
-                        465,
-                    );
-                    t_2.live()
-                },
-                get_type_id_node_test(),
-                SuiteApiResolver::<NodeTest>::get_set_up_case_or_suite(
+    *NODE_TEST_OWNED_BY_GRAPH_TEST_TEST_INFO.start() = {
+        make_and_register_test_info(
+            &mut rt::scoped(string::with_s(c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            c"OwnedByGraph".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
                     c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
-                    465,
-                ),
-                SuiteApiResolver::<NodeTest>::get_tear_down_case_or_suite(
-                    c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
-                    465,
-                ),
-                UniquePtrNodeTestOwnedByGraphTest::release({
-                    *t_4.p() = make_unique::<TestFactoryImplVtable<NodeTestOwnedByGraphTest>>(
-                        TestFactoryImplVtable::<NodeTestOwnedByGraphTest>::new_node_test_owned_by_graph_test(),
-                    );
-                    t_4.live()
-                }) as *mut TestFactoryBase,
-            )
-        };
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                465,
+            ))
+            .0,
+            get_type_id_node_test(),
+            SuiteApiResolver::<NodeTest>::get_set_up_case_or_suite(
+                c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
+                465,
+            ),
+            SuiteApiResolver::<NodeTest>::get_tear_down_case_or_suite(
+                c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
+                465,
+            ),
+            UniquePtrNodeTestOwnedByGraphTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<NodeTestOwnedByGraphTest>,
+                    UniquePtrNodeTestOwnedByGraphTest,
+                >(
+                    TestFactoryImpl::<NodeTestOwnedByGraphTest>::new_node_test_owned_by_graph_test()
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
+        )
+    };
 }
 
 impl NodeTestOwnedByGraphTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         NodeTest::construct(this as *mut NodeTest);
-        *(this as *mut *const rt::Table) =
-            &raw const NODE_TEST_OWNED_BY_GRAPH_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(NODE_TEST_OWNED_BY_GRAPH_TEST_VTABLE);
     }
 
     #[inline]
@@ -5555,11 +4891,7 @@ pub struct NodeTestUsesTest {
 
 impl NodeTestUsesTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(
-            graph = TFGraph::construct(WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>
-            ))
-        );
+        rt::local!(graph = TFGraph::construct(TestWithZone::zone(this as *mut TestWithZone)));
         let n0 = TFGraph::new_node_2(graph, OP0.p());
         let n1 = TFGraph::new_node_operator_node(graph, OP1.p(), n0);
         check_uses!(n0, n1);
@@ -5581,31 +4913,20 @@ pub static NODE_TEST_USES_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::ze
 
 pub unsafe fn start_node_test_uses_test_test_info() {
     *NODE_TEST_USES_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrNodeTestUsesTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Uses".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    513,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                513,
+            ))
+            .0,
             get_type_id_node_test(),
             SuiteApiResolver::<NodeTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
@@ -5615,13 +4936,12 @@ pub unsafe fn start_node_test_uses_test_test_info() {
                 c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
                 513,
             ),
-            UniquePtrNodeTestUsesTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<NodeTestUsesTest>>(TestFactoryImplVtable::<
-                    NodeTestUsesTest,
-                >::new_node_test_uses_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrNodeTestUsesTest::release(
+                &mut rt::scoped(make_unique::<TestFactoryImpl<NodeTestUsesTest>, UniquePtrNodeTestUsesTest>(
+                    TestFactoryImpl::<NodeTestUsesTest>::new_node_test_uses_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -5630,7 +4950,7 @@ impl NodeTestUsesTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         NodeTest::construct(this as *mut NodeTest);
-        *(this as *mut *const rt::Table) = &raw const NODE_TEST_USES_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(NODE_TEST_USES_TEST_VTABLE);
     }
 
     #[inline]
@@ -5673,11 +4993,7 @@ pub struct NodeTestInputsTest {
 
 impl NodeTestInputsTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(
-            graph = TFGraph::construct(WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>
-            ))
-        );
+        rt::local!(graph = TFGraph::construct(TestWithZone::zone(this as *mut TestWithZone)));
         let n0 = TFGraph::new_node_2(graph, OP0.p());
         let n1 = TFGraph::new_node_operator_node(graph, OP1.p(), n0);
         let n2 = TFGraph::new_node_operator_node(graph, OP1.p(), n0);
@@ -5709,31 +5025,20 @@ pub static NODE_TEST_INPUTS_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::
 
 pub unsafe fn start_node_test_inputs_test_test_info() {
     *NODE_TEST_INPUTS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrNodeTestInputsTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Inputs".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    533,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                533,
+            ))
+            .0,
             get_type_id_node_test(),
             SuiteApiResolver::<NodeTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
@@ -5743,13 +5048,12 @@ pub unsafe fn start_node_test_inputs_test_test_info() {
                 c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
                 533,
             ),
-            UniquePtrNodeTestInputsTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<NodeTestInputsTest>>(TestFactoryImplVtable::<
-                    NodeTestInputsTest,
-                >::new_node_test_inputs_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrNodeTestInputsTest::release(
+                &mut rt::scoped(make_unique::<TestFactoryImpl<NodeTestInputsTest>, UniquePtrNodeTestInputsTest>(
+                    TestFactoryImpl::<NodeTestInputsTest>::new_node_test_inputs_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -5758,7 +5062,7 @@ impl NodeTestInputsTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         NodeTest::construct(this as *mut NodeTest);
-        *(this as *mut *const rt::Table) = &raw const NODE_TEST_INPUTS_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(NODE_TEST_INPUTS_TEST_VTABLE);
     }
 
     #[inline]
@@ -5801,11 +5105,7 @@ pub struct NodeTestInsertInputsTest {
 
 impl NodeTestInsertInputsTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(
-            graph = TFGraph::construct(WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>
-            ))
-        );
+        rt::local!(graph = TFGraph::construct(TestWithZone::zone(this as *mut TestWithZone)));
         let n0 = TFGraph::new_node_2(graph, OP0.p());
         let n1 = TFGraph::new_node_operator_node(graph, OP1.p(), n0);
         let n2 = TFGraph::new_node_operator_node(graph, OP1.p(), n0);
@@ -5887,57 +5187,48 @@ impl NodeTestInsertInputsTest {
 pub static NODE_TEST_INSERT_INPUTS_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_node_test_insert_inputs_test_test_info() {
-    *NODE_TEST_INSERT_INPUTS_TEST_TEST_INFO.start() =
-        {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, UniquePtrNodeTestInsertInputsTest);
-            <basic_string<i8>>::construct_with_s(t.p(), c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
-            make_and_register_test_info(
-                t.live(),
-                c"InsertInputs".as_ptr(),
-                std::ptr::null::<i8>(),
-                std::ptr::null::<i8>(),
-                {
-                    CodeLocation::construct(
-                        t_2.p(),
-                        {
-                            <basic_string<i8>>::construct_with_s(
-                                t_3.p(),
-                                c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_3.live()
-                        },
-                        559,
-                    );
-                    t_2.live()
-                },
-                get_type_id_node_test(),
-                SuiteApiResolver::<NodeTest>::get_set_up_case_or_suite(
+    *NODE_TEST_INSERT_INPUTS_TEST_TEST_INFO.start() = {
+        make_and_register_test_info(
+            &mut rt::scoped(string::with_s(c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            c"InsertInputs".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
                     c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
-                    559,
-                ),
-                SuiteApiResolver::<NodeTest>::get_tear_down_case_or_suite(
-                    c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
-                    559,
-                ),
-                UniquePtrNodeTestInsertInputsTest::release({
-                    *t_4.p() = make_unique::<TestFactoryImplVtable<NodeTestInsertInputsTest>>(
-                        TestFactoryImplVtable::<NodeTestInsertInputsTest>::new_node_test_insert_inputs_test(),
-                    );
-                    t_4.live()
-                }) as *mut TestFactoryBase,
-            )
-        };
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                559,
+            ))
+            .0,
+            get_type_id_node_test(),
+            SuiteApiResolver::<NodeTest>::get_set_up_case_or_suite(
+                c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
+                559,
+            ),
+            SuiteApiResolver::<NodeTest>::get_tear_down_case_or_suite(
+                c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
+                559,
+            ),
+            UniquePtrNodeTestInsertInputsTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<NodeTestInsertInputsTest>,
+                    UniquePtrNodeTestInsertInputsTest,
+                >(
+                    TestFactoryImpl::<NodeTestInsertInputsTest>::new_node_test_insert_inputs_test()
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
+        )
+    };
 }
 
 impl NodeTestInsertInputsTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         NodeTest::construct(this as *mut NodeTest);
-        *(this as *mut *const rt::Table) = &raw const NODE_TEST_INSERT_INPUTS_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(NODE_TEST_INSERT_INPUTS_TEST_VTABLE);
     }
 
     #[inline]
@@ -5980,11 +5271,7 @@ pub struct NodeTestRemoveInputTest {
 
 impl NodeTestRemoveInputTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(
-            graph = TFGraph::construct(WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>
-            ))
-        );
+        rt::local!(graph = TFGraph::construct(TestWithZone::zone(this as *mut TestWithZone)));
         let n0 = TFGraph::new_node_2(graph, OP0.p());
         let n1 = TFGraph::new_node_operator_node(graph, OP1.p(), n0);
         let n2 = TFGraph::new_node_node_operator_node(graph, OP2.p(), n0, n1);
@@ -6011,31 +5298,20 @@ pub static NODE_TEST_REMOVE_INPUT_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::
 
 pub unsafe fn start_node_test_remove_input_test_test_info() {
     *NODE_TEST_REMOVE_INPUT_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrNodeTestRemoveInputTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"RemoveInput".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    632,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                632,
+            ))
+            .0,
             get_type_id_node_test(),
             SuiteApiResolver::<NodeTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
@@ -6045,14 +5321,15 @@ pub unsafe fn start_node_test_remove_input_test_test_info() {
                 c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
                 632,
             ),
-            UniquePtrNodeTestRemoveInputTest::release({
-                *t_4.p() =
-                    make_unique::<TestFactoryImplVtable<NodeTestRemoveInputTest>>(TestFactoryImplVtable::<
-                        NodeTestRemoveInputTest,
-                    >::new_node_test_remove_input_test(
-                    ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrNodeTestRemoveInputTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<NodeTestRemoveInputTest>,
+                    UniquePtrNodeTestRemoveInputTest,
+                >(
+                    TestFactoryImpl::<NodeTestRemoveInputTest>::new_node_test_remove_input_test()
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -6061,7 +5338,7 @@ impl NodeTestRemoveInputTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         NodeTest::construct(this as *mut NodeTest);
-        *(this as *mut *const rt::Table) = &raw const NODE_TEST_REMOVE_INPUT_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(NODE_TEST_REMOVE_INPUT_TEST_VTABLE);
     }
 
     #[inline]
@@ -6104,11 +5381,7 @@ pub struct NodeTestAppendInputsAndIteratorTest {
 
 impl NodeTestAppendInputsAndIteratorTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(
-            graph = TFGraph::construct(WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>
-            ))
-        );
+        rt::local!(graph = TFGraph::construct(TestWithZone::zone(this as *mut TestWithZone)));
         let n0 = TFGraph::new_node_2(graph, OP0.p());
         let n1 = TFGraph::new_node_operator_node(graph, OP1.p(), n0);
         let n2 = TFGraph::new_node_node_operator_node(graph, OP2.p(), n0, n1);
@@ -6127,45 +5400,7 @@ pub static NODE_TEST_APPEND_INPUTS_AND_ITERATOR_TEST_TEST_INFO: rt::Late<*mut Te
 
 pub unsafe fn start_node_test_append_inputs_and_iterator_test_test_info() {
     *NODE_TEST_APPEND_INPUTS_AND_ITERATOR_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrNodeTestAppendInputsAndIteratorTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"AppendInputsAndIterator".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    660,
-                );
-                t_2.live()
-            },
-            get_type_id_node_test(),
-            SuiteApiResolver::<NodeTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
-                660,
-            ),
-            SuiteApiResolver::<NodeTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
-                660,
-            ),
-            UniquePtrNodeTestAppendInputsAndIteratorTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<NodeTestAppendInputsAndIteratorTest>>(TestFactoryImplVtable::<NodeTestAppendInputsAndIteratorTest>::new_node_test_append_inputs_and_iterator_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AppendInputsAndIterator".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/node-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 660)).0, get_type_id_node_test(), SuiteApiResolver::<NodeTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/node-unittest.cc".as_ptr(), 660), SuiteApiResolver::<NodeTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/node-unittest.cc".as_ptr(), 660), UniquePtrNodeTestAppendInputsAndIteratorTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<NodeTestAppendInputsAndIteratorTest>, UniquePtrNodeTestAppendInputsAndIteratorTest>(TestFactoryImpl::<NodeTestAppendInputsAndIteratorTest>::new_node_test_append_inputs_and_iterator_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -6173,8 +5408,7 @@ impl NodeTestAppendInputsAndIteratorTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         NodeTest::construct(this as *mut NodeTest);
-        *(this as *mut *const rt::Table) =
-            &raw const NODE_TEST_APPEND_INPUTS_AND_ITERATOR_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(NODE_TEST_APPEND_INPUTS_AND_ITERATOR_TEST_VTABLE);
     }
 
     #[inline]
@@ -6218,11 +5452,7 @@ pub struct NodeTestNullInputsSimpleTest {
 
 impl NodeTestNullInputsSimpleTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(
-            graph = TFGraph::construct(WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>
-            ))
-        );
+        rt::local!(graph = TFGraph::construct(TestWithZone::zone(this as *mut TestWithZone)));
         let n0 = TFGraph::new_node_2(graph, OP0.p());
         let n1 = TFGraph::new_node_operator_node(graph, OP1.p(), n0);
         let n2 = TFGraph::new_node_node_operator_node(graph, OP2.p(), n0, n1);
@@ -6243,31 +5473,20 @@ pub static NODE_TEST_NULL_INPUTS_SIMPLE_TEST_TEST_INFO: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_node_test_null_inputs_simple_test_test_info() {
     *NODE_TEST_NULL_INPUTS_SIMPLE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrNodeTestNullInputsSimpleTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"NullInputsSimple".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    680,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                680,
+            ))
+            .0,
             get_type_id_node_test(),
             SuiteApiResolver::<NodeTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
@@ -6277,12 +5496,15 @@ pub unsafe fn start_node_test_null_inputs_simple_test_test_info() {
                 c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
                 680,
             ),
-            UniquePtrNodeTestNullInputsSimpleTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<NodeTestNullInputsSimpleTest>>(
-                    TestFactoryImplVtable::<NodeTestNullInputsSimpleTest>::new_node_test_null_inputs_simple_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrNodeTestNullInputsSimpleTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<NodeTestNullInputsSimpleTest>,
+                    UniquePtrNodeTestNullInputsSimpleTest,
+                >(
+                    TestFactoryImpl::<NodeTestNullInputsSimpleTest>::new_node_test_null_inputs_simple_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -6291,8 +5513,7 @@ impl NodeTestNullInputsSimpleTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         NodeTest::construct(this as *mut NodeTest);
-        *(this as *mut *const rt::Table) =
-            &raw const NODE_TEST_NULL_INPUTS_SIMPLE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(NODE_TEST_NULL_INPUTS_SIMPLE_TEST_VTABLE);
     }
 
     #[inline]
@@ -6335,11 +5556,7 @@ pub struct NodeTestNullInputsAppendedTest {
 
 impl NodeTestNullInputsAppendedTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(
-            graph = TFGraph::construct(WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>
-            ))
-        );
+        rt::local!(graph = TFGraph::construct(TestWithZone::zone(this as *mut TestWithZone)));
         let n0 = TFGraph::new_node_2(graph, OP0.p());
         let n1 = TFGraph::new_node_operator_node(graph, OP1.p(), n0);
         let n2 = TFGraph::new_node_operator_node(graph, OP1.p(), n0);
@@ -6366,31 +5583,20 @@ pub static NODE_TEST_NULL_INPUTS_APPENDED_TEST_TEST_INFO: rt::Late<*mut TestInfo
 
 pub unsafe fn start_node_test_null_inputs_appended_test_test_info() {
     *NODE_TEST_NULL_INPUTS_APPENDED_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrNodeTestNullInputsAppendedTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"NullInputsAppended".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    705,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                705,
+            ))
+            .0,
             get_type_id_node_test(),
             SuiteApiResolver::<NodeTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
@@ -6400,12 +5606,15 @@ pub unsafe fn start_node_test_null_inputs_appended_test_test_info() {
                 c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
                 705,
             ),
-            UniquePtrNodeTestNullInputsAppendedTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<NodeTestNullInputsAppendedTest>>(
-                    TestFactoryImplVtable::<NodeTestNullInputsAppendedTest>::new_node_test_null_inputs_appended_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrNodeTestNullInputsAppendedTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<NodeTestNullInputsAppendedTest>,
+                    UniquePtrNodeTestNullInputsAppendedTest,
+                >(
+                    TestFactoryImpl::<NodeTestNullInputsAppendedTest>::new_node_test_null_inputs_appended_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -6414,8 +5623,7 @@ impl NodeTestNullInputsAppendedTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         NodeTest::construct(this as *mut NodeTest);
-        *(this as *mut *const rt::Table) =
-            &raw const NODE_TEST_NULL_INPUTS_APPENDED_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(NODE_TEST_NULL_INPUTS_APPENDED_TEST_VTABLE);
     }
 
     #[inline]
@@ -6458,11 +5666,7 @@ pub struct NodeTestReplaceUsesFromAppendedInputsTest {
 
 impl NodeTestReplaceUsesFromAppendedInputsTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(
-            graph = TFGraph::construct(WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>
-            ))
-        );
+        rt::local!(graph = TFGraph::construct(TestWithZone::zone(this as *mut TestWithZone)));
         let n0 = TFGraph::new_node_2(graph, OP0.p());
         let n1 = TFGraph::new_node_operator_node(graph, OP1.p(), n0);
         let n2 = TFGraph::new_node_operator_node(graph, OP1.p(), n0);
@@ -6500,45 +5704,7 @@ pub static NODE_TEST_REPLACE_USES_FROM_APPENDED_INPUTS_TEST_TEST_INFO: rt::Late<
 
 pub unsafe fn start_node_test_replace_uses_from_appended_inputs_test_test_info() {
     *NODE_TEST_REPLACE_USES_FROM_APPENDED_INPUTS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrNodeTestReplaceUsesFromAppendedInputsTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"ReplaceUsesFromAppendedInputs".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    726,
-                );
-                t_2.live()
-            },
-            get_type_id_node_test(),
-            SuiteApiResolver::<NodeTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
-                726,
-            ),
-            SuiteApiResolver::<NodeTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
-                726,
-            ),
-            UniquePtrNodeTestReplaceUsesFromAppendedInputsTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<NodeTestReplaceUsesFromAppendedInputsTest>>(TestFactoryImplVtable::<NodeTestReplaceUsesFromAppendedInputsTest>::new_node_test_replace_uses_from_appended_inputs_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ReplaceUsesFromAppendedInputs".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/node-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 726)).0, get_type_id_node_test(), SuiteApiResolver::<NodeTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/node-unittest.cc".as_ptr(), 726), SuiteApiResolver::<NodeTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/node-unittest.cc".as_ptr(), 726), UniquePtrNodeTestReplaceUsesFromAppendedInputsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<NodeTestReplaceUsesFromAppendedInputsTest>, UniquePtrNodeTestReplaceUsesFromAppendedInputsTest>(TestFactoryImpl::<NodeTestReplaceUsesFromAppendedInputsTest>::new_node_test_replace_uses_from_appended_inputs_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -6546,8 +5712,7 @@ impl NodeTestReplaceUsesFromAppendedInputsTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         NodeTest::construct(this as *mut NodeTest);
-        *(this as *mut *const rt::Table) =
-            &raw const NODE_TEST_REPLACE_USES_FROM_APPENDED_INPUTS_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(NODE_TEST_REPLACE_USES_FROM_APPENDED_INPUTS_TEST_VTABLE);
     }
 
     #[inline]
@@ -6591,11 +5756,7 @@ pub struct NodeTestReplaceInputMultipleUsesTest {
 
 impl NodeTestReplaceInputMultipleUsesTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(
-            graph = TFGraph::construct(WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>
-            ))
-        );
+        rt::local!(graph = TFGraph::construct(TestWithZone::zone(this as *mut TestWithZone)));
         let n0 = TFGraph::new_node_2(graph, OP0.p());
         let n1 = TFGraph::new_node_2(graph, OP0.p());
         let n2 = TFGraph::new_node_operator_node(graph, OP1.p(), n0);
@@ -6613,45 +5774,7 @@ pub static NODE_TEST_REPLACE_INPUT_MULTIPLE_USES_TEST_TEST_INFO: rt::Late<*mut T
 
 pub unsafe fn start_node_test_replace_input_multiple_uses_test_test_info() {
     *NODE_TEST_REPLACE_INPUT_MULTIPLE_USES_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrNodeTestReplaceInputMultipleUsesTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"ReplaceInputMultipleUses".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    752,
-                );
-                t_2.live()
-            },
-            get_type_id_node_test(),
-            SuiteApiResolver::<NodeTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
-                752,
-            ),
-            SuiteApiResolver::<NodeTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
-                752,
-            ),
-            UniquePtrNodeTestReplaceInputMultipleUsesTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<NodeTestReplaceInputMultipleUsesTest>>(TestFactoryImplVtable::<NodeTestReplaceInputMultipleUsesTest>::new_node_test_replace_input_multiple_uses_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ReplaceInputMultipleUses".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/node-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 752)).0, get_type_id_node_test(), SuiteApiResolver::<NodeTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/node-unittest.cc".as_ptr(), 752), SuiteApiResolver::<NodeTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/node-unittest.cc".as_ptr(), 752), UniquePtrNodeTestReplaceInputMultipleUsesTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<NodeTestReplaceInputMultipleUsesTest>, UniquePtrNodeTestReplaceInputMultipleUsesTest>(TestFactoryImpl::<NodeTestReplaceInputMultipleUsesTest>::new_node_test_replace_input_multiple_uses_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -6659,8 +5782,7 @@ impl NodeTestReplaceInputMultipleUsesTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         NodeTest::construct(this as *mut NodeTest);
-        *(this as *mut *const rt::Table) =
-            &raw const NODE_TEST_REPLACE_INPUT_MULTIPLE_USES_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(NODE_TEST_REPLACE_INPUT_MULTIPLE_USES_TEST_VTABLE);
     }
 
     #[inline]
@@ -6704,11 +5826,7 @@ pub struct NodeTestTrimInputCountInlineTest {
 
 impl NodeTestTrimInputCountInlineTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(
-            graph = TFGraph::construct(WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>
-            ))
-        );
+        rt::local!(graph = TFGraph::construct(TestWithZone::zone(this as *mut TestWithZone)));
         {
             let n0 = TFGraph::new_node_2(graph, OP0.p());
             let n1 = TFGraph::new_node_operator_node(graph, OP1.p(), n0);
@@ -6769,31 +5887,20 @@ pub static NODE_TEST_TRIM_INPUT_COUNT_INLINE_TEST_TEST_INFO: rt::Late<*mut TestI
 
 pub unsafe fn start_node_test_trim_input_count_inline_test_test_info() {
     *NODE_TEST_TRIM_INPUT_COUNT_INLINE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrNodeTestTrimInputCountInlineTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"TrimInputCountInline".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    768,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                768,
+            ))
+            .0,
             get_type_id_node_test(),
             SuiteApiResolver::<NodeTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
@@ -6803,10 +5910,15 @@ pub unsafe fn start_node_test_trim_input_count_inline_test_test_info() {
                 c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
                 768,
             ),
-            UniquePtrNodeTestTrimInputCountInlineTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<NodeTestTrimInputCountInlineTest>>(TestFactoryImplVtable::<NodeTestTrimInputCountInlineTest>::new_node_test_trim_input_count_inline_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrNodeTestTrimInputCountInlineTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<NodeTestTrimInputCountInlineTest>,
+                    UniquePtrNodeTestTrimInputCountInlineTest,
+                >(
+                    TestFactoryImpl::<NodeTestTrimInputCountInlineTest>::new_node_test_trim_input_count_inline_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -6815,8 +5927,7 @@ impl NodeTestTrimInputCountInlineTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         NodeTest::construct(this as *mut NodeTest);
-        *(this as *mut *const rt::Table) =
-            &raw const NODE_TEST_TRIM_INPUT_COUNT_INLINE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(NODE_TEST_TRIM_INPUT_COUNT_INLINE_TEST_VTABLE);
     }
 
     #[inline]
@@ -6860,11 +5971,7 @@ pub struct NodeTestTrimInputCountOutOfLine1Test {
 
 impl NodeTestTrimInputCountOutOfLine1Test {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(
-            graph = TFGraph::construct(WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>
-            ))
-        );
+        rt::local!(graph = TFGraph::construct(TestWithZone::zone(this as *mut TestWithZone)));
         {
             let n0 = TFGraph::new_node_2(graph, OP0.p());
             let n1 = TFGraph::new_node_2(graph, OP0.p());
@@ -6948,45 +6055,7 @@ pub static NODE_TEST_TRIM_INPUT_COUNT_OUT_OF_LINE1_TEST_TEST_INFO: rt::Late<*mut
 
 pub unsafe fn start_node_test_trim_input_count_out_of_line1_test_test_info() {
     *NODE_TEST_TRIM_INPUT_COUNT_OUT_OF_LINE1_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrNodeTestTrimInputCountOutOfLine1Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"TrimInputCountOutOfLine1".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    834,
-                );
-                t_2.live()
-            },
-            get_type_id_node_test(),
-            SuiteApiResolver::<NodeTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
-                834,
-            ),
-            SuiteApiResolver::<NodeTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
-                834,
-            ),
-            UniquePtrNodeTestTrimInputCountOutOfLine1Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<NodeTestTrimInputCountOutOfLine1Test>>(TestFactoryImplVtable::<NodeTestTrimInputCountOutOfLine1Test>::new_node_test_trim_input_count_out_of_line1_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TrimInputCountOutOfLine1".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/node-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 834)).0, get_type_id_node_test(), SuiteApiResolver::<NodeTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/node-unittest.cc".as_ptr(), 834), SuiteApiResolver::<NodeTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/node-unittest.cc".as_ptr(), 834), UniquePtrNodeTestTrimInputCountOutOfLine1Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<NodeTestTrimInputCountOutOfLine1Test>, UniquePtrNodeTestTrimInputCountOutOfLine1Test>(TestFactoryImpl::<NodeTestTrimInputCountOutOfLine1Test>::new_node_test_trim_input_count_out_of_line1_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -6994,8 +6063,7 @@ impl NodeTestTrimInputCountOutOfLine1Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         NodeTest::construct(this as *mut NodeTest);
-        *(this as *mut *const rt::Table) =
-            &raw const NODE_TEST_TRIM_INPUT_COUNT_OUT_OF_LINE1_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(NODE_TEST_TRIM_INPUT_COUNT_OUT_OF_LINE1_TEST_VTABLE);
     }
 
     #[inline]
@@ -7039,11 +6107,7 @@ pub struct NodeTestTrimInputCountOutOfLine2Test {
 
 impl NodeTestTrimInputCountOutOfLine2Test {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(
-            graph = TFGraph::construct(WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>
-            ))
-        );
+        rt::local!(graph = TFGraph::construct(TestWithZone::zone(this as *mut TestWithZone)));
         {
             let n0 = TFGraph::new_node_2(graph, OP0.p());
             let n1 = TFGraph::new_node_2(graph, OP0.p());
@@ -7107,45 +6171,7 @@ pub static NODE_TEST_TRIM_INPUT_COUNT_OUT_OF_LINE2_TEST_TEST_INFO: rt::Late<*mut
 
 pub unsafe fn start_node_test_trim_input_count_out_of_line2_test_test_info() {
     *NODE_TEST_TRIM_INPUT_COUNT_OUT_OF_LINE2_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrNodeTestTrimInputCountOutOfLine2Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"TrimInputCountOutOfLine2".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    926,
-                );
-                t_2.live()
-            },
-            get_type_id_node_test(),
-            SuiteApiResolver::<NodeTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
-                926,
-            ),
-            SuiteApiResolver::<NodeTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
-                926,
-            ),
-            UniquePtrNodeTestTrimInputCountOutOfLine2Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<NodeTestTrimInputCountOutOfLine2Test>>(TestFactoryImplVtable::<NodeTestTrimInputCountOutOfLine2Test>::new_node_test_trim_input_count_out_of_line2_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TrimInputCountOutOfLine2".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/node-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 926)).0, get_type_id_node_test(), SuiteApiResolver::<NodeTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/node-unittest.cc".as_ptr(), 926), SuiteApiResolver::<NodeTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/node-unittest.cc".as_ptr(), 926), UniquePtrNodeTestTrimInputCountOutOfLine2Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<NodeTestTrimInputCountOutOfLine2Test>, UniquePtrNodeTestTrimInputCountOutOfLine2Test>(TestFactoryImpl::<NodeTestTrimInputCountOutOfLine2Test>::new_node_test_trim_input_count_out_of_line2_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -7153,8 +6179,7 @@ impl NodeTestTrimInputCountOutOfLine2Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         NodeTest::construct(this as *mut NodeTest);
-        *(this as *mut *const rt::Table) =
-            &raw const NODE_TEST_TRIM_INPUT_COUNT_OUT_OF_LINE2_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(NODE_TEST_TRIM_INPUT_COUNT_OUT_OF_LINE2_TEST_VTABLE);
     }
 
     #[inline]
@@ -7198,11 +6223,7 @@ pub struct NodeTestNullAllInputsTest {
 
 impl NodeTestNullAllInputsTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(
-            graph = TFGraph::construct(WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>
-            ))
-        );
+        rt::local!(graph = TFGraph::construct(TestWithZone::zone(this as *mut TestWithZone)));
         for i in 0..2i32 {
             let n0 = TFGraph::new_node_2(graph, OP0.p());
             let n1 = TFGraph::new_node_operator_node(graph, OP1.p(), n0);
@@ -7250,58 +6271,48 @@ impl NodeTestNullAllInputsTest {
 pub static NODE_TEST_NULL_ALL_INPUTS_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_node_test_null_all_inputs_test_test_info() {
-    *NODE_TEST_NULL_ALL_INPUTS_TEST_TEST_INFO.start() =
-        {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, UniquePtrNodeTestNullAllInputsTest);
-            <basic_string<i8>>::construct_with_s(t.p(), c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
-            make_and_register_test_info(
-                t.live(),
-                c"NullAllInputs".as_ptr(),
-                std::ptr::null::<i8>(),
-                std::ptr::null::<i8>(),
-                {
-                    CodeLocation::construct(
-                        t_2.p(),
-                        {
-                            <basic_string<i8>>::construct_with_s(
-                                t_3.p(),
-                                c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_3.live()
-                        },
-                        993,
-                    );
-                    t_2.live()
-                },
-                get_type_id_node_test(),
-                SuiteApiResolver::<NodeTest>::get_set_up_case_or_suite(
+    *NODE_TEST_NULL_ALL_INPUTS_TEST_TEST_INFO.start() = {
+        make_and_register_test_info(
+            &mut rt::scoped(string::with_s(c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            c"NullAllInputs".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
                     c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
-                    993,
-                ),
-                SuiteApiResolver::<NodeTest>::get_tear_down_case_or_suite(
-                    c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
-                    993,
-                ),
-                UniquePtrNodeTestNullAllInputsTest::release({
-                    *t_4.p() = make_unique::<TestFactoryImplVtable<NodeTestNullAllInputsTest>>(
-                        TestFactoryImplVtable::<NodeTestNullAllInputsTest>::new_node_test_null_all_inputs_test(),
-                    );
-                    t_4.live()
-                }) as *mut TestFactoryBase,
-            )
-        };
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                993,
+            ))
+            .0,
+            get_type_id_node_test(),
+            SuiteApiResolver::<NodeTest>::get_set_up_case_or_suite(
+                c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
+                993,
+            ),
+            SuiteApiResolver::<NodeTest>::get_tear_down_case_or_suite(
+                c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
+                993,
+            ),
+            UniquePtrNodeTestNullAllInputsTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<NodeTestNullAllInputsTest>,
+                    UniquePtrNodeTestNullAllInputsTest,
+                >(
+                    TestFactoryImpl::<NodeTestNullAllInputsTest>::new_node_test_null_all_inputs_test()
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
+        )
+    };
 }
 
 impl NodeTestNullAllInputsTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         NodeTest::construct(this as *mut NodeTest);
-        *(this as *mut *const rt::Table) =
-            &raw const NODE_TEST_NULL_ALL_INPUTS_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(NODE_TEST_NULL_ALL_INPUTS_TEST_VTABLE);
     }
 
     #[inline]
@@ -7344,11 +6355,7 @@ pub struct NodeTestAppendAndTrimTest {
 
 impl NodeTestAppendAndTrimTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(
-            graph = TFGraph::construct(WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>
-            ))
-        );
+        rt::local!(graph = TFGraph::construct(TestWithZone::zone(this as *mut TestWithZone)));
         let mut nodes: [*mut Node; 5] = [
             TFGraph::new_node_2(graph, OP0.p()),
             TFGraph::new_node_2(graph, OP0.p()),
@@ -7394,58 +6401,48 @@ impl NodeTestAppendAndTrimTest {
 pub static NODE_TEST_APPEND_AND_TRIM_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_node_test_append_and_trim_test_test_info() {
-    *NODE_TEST_APPEND_AND_TRIM_TEST_TEST_INFO.start() =
-        {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, UniquePtrNodeTestAppendAndTrimTest);
-            <basic_string<i8>>::construct_with_s(t.p(), c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
-            make_and_register_test_info(
-                t.live(),
-                c"AppendAndTrim".as_ptr(),
-                std::ptr::null::<i8>(),
-                std::ptr::null::<i8>(),
-                {
-                    CodeLocation::construct(
-                        t_2.p(),
-                        {
-                            <basic_string<i8>>::construct_with_s(
-                                t_3.p(),
-                                c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_3.live()
-                        },
-                        1043,
-                    );
-                    t_2.live()
-                },
-                get_type_id_node_test(),
-                SuiteApiResolver::<NodeTest>::get_set_up_case_or_suite(
+    *NODE_TEST_APPEND_AND_TRIM_TEST_TEST_INFO.start() = {
+        make_and_register_test_info(
+            &mut rt::scoped(string::with_s(c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            c"AppendAndTrim".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
                     c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
-                    1043,
-                ),
-                SuiteApiResolver::<NodeTest>::get_tear_down_case_or_suite(
-                    c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
-                    1043,
-                ),
-                UniquePtrNodeTestAppendAndTrimTest::release({
-                    *t_4.p() = make_unique::<TestFactoryImplVtable<NodeTestAppendAndTrimTest>>(
-                        TestFactoryImplVtable::<NodeTestAppendAndTrimTest>::new_node_test_append_and_trim_test(),
-                    );
-                    t_4.live()
-                }) as *mut TestFactoryBase,
-            )
-        };
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                1043,
+            ))
+            .0,
+            get_type_id_node_test(),
+            SuiteApiResolver::<NodeTest>::get_set_up_case_or_suite(
+                c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
+                1043,
+            ),
+            SuiteApiResolver::<NodeTest>::get_tear_down_case_or_suite(
+                c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
+                1043,
+            ),
+            UniquePtrNodeTestAppendAndTrimTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<NodeTestAppendAndTrimTest>,
+                    UniquePtrNodeTestAppendAndTrimTest,
+                >(
+                    TestFactoryImpl::<NodeTestAppendAndTrimTest>::new_node_test_append_and_trim_test()
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
+        )
+    };
 }
 
 impl NodeTestAppendAndTrimTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         NodeTest::construct(this as *mut NodeTest);
-        *(this as *mut *const rt::Table) =
-            &raw const NODE_TEST_APPEND_AND_TRIM_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(NODE_TEST_APPEND_AND_TRIM_TEST_VTABLE);
     }
 
     #[inline]

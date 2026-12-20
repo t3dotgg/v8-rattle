@@ -10,7 +10,6 @@ use crate::include::v8_object::Object;
 use crate::include::v8_primitive::String;
 use crate::src::execution::isolate;
 
-/// *
 /// Create new error objects by calling the corresponding error object
 /// constructor with the message.
 #[repr(C)]
@@ -19,7 +18,6 @@ pub struct Exception {
     pub _empty: u8,
 }
 
-/// *
 /// This is a part of experimental Api and might be changed without further
 /// notice.
 /// Do not use it.
@@ -49,15 +47,14 @@ pub enum ExceptionContext {
 impl ExceptionContext {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn exception_context(number: u32) -> Self {
-        if !matches!(number, 0..=17) {
+    pub const fn from_raw(number: u32) -> Self {
+        if number > Self::NamedEnumerator as u32 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
     }
 }
 
-/// *
 /// This is a part of experimental Api and might be changed without further
 /// notice.
 /// Do not use it.
@@ -99,7 +96,6 @@ impl ExceptionPropagationMessage {
     pub unsafe fn get_exception_context(this: *const Self) -> ExceptionContext { (*this).exception_context }
 }
 
-/// *
 /// An external exception handler.
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -113,7 +109,6 @@ pub struct TryCatch {
 }
 
 impl TryCatch {
-    /// *
     /// There are cases when the raw address of C++ TryCatch object cannot be
     /// used for comparisons with addresses into the JS stack. The cases are:
     /// 1) ARM, ARM64 and MIPS simulators which have separate JS stack.

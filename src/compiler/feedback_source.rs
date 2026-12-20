@@ -4,13 +4,11 @@
 //
 // From src/compiler/feedback-source.cc, src/compiler/feedback-source.h
 
-use crate::lib::ostream::{basic_ostream, print_str};
-use crate::src::base::address_region::PrintOpcode;
-use crate::src::base::hashing::hash_combine_9;
+use crate::lib::ostream::{ostream, print_str};
+use crate::src::base::hashing::{HashValueWithP, hash_combine_7};
 use crate::src::base::logging::check;
-use crate::src::codegen::external_reference::Eq;
-use crate::src::compiler::common_operator::HashValue;
 use crate::src::compiler::heap_refs::FeedbackVectorRef;
+use crate::src::compiler::operator::PrintOpcode;
 use crate::src::handles::handles::Handle;
 use crate::src::objects::bytecode_array::BytecodeArray;
 use crate::src::objects::feedback_vector::FeedbackVector;
@@ -25,9 +23,9 @@ pub struct FeedbackSource {
 
 impl FeedbackSource {
     #[inline]
-    pub unsafe fn assign(this: *mut Self, p1: *const Self) -> *mut Self {
-        (*this).vector = (*p1).vector;
-        (*this).slot = (*p1).slot;
+    pub unsafe fn assign(this: *mut Self, other: *const Self) -> *mut Self {
+        (*this).vector = (*other).vector;
+        (*this).slot = (*other).slot;
         this
     }
 }
@@ -41,7 +39,7 @@ pub struct FeedbackSourceHash {
 impl FeedbackSourceHash {
     #[inline]
     pub unsafe fn call(self, source: *const FeedbackSource) -> usize {
-        hash_combine_9::<usize, FeedbackSlot>((*source).vector.base.address(), &raw const (*source).slot)
+        hash_combine_7::<usize, FeedbackSlot, usize>((*source).vector.base.address(), &raw const (*source).slot)
     }
 }
 
@@ -69,18 +67,10 @@ impl FeedbackSource {
 #[inline(always)]
 pub unsafe fn eq(lhs: FeedbackSource, rhs: FeedbackSource) -> bool { rt::zeroed!(FeedbackSourceEqual).call(lhs, rhs) }
 
-impl Eq for FeedbackSource {
-    #[inline(always)]
-    unsafe fn eq(lhs: Self, rhs: Self) -> bool { eq(lhs, rhs) }
-}
-
 #[inline]
 pub unsafe fn hash_value(value: *const FeedbackSource) -> usize { rt::zeroed!(FeedbackSourceHash).call(value) }
 
-impl HashValue for *const FeedbackSource {
-    #[inline(always)]
-    unsafe fn hash_value(value: Self) -> usize { hash_value(value) }
-}
+rt::forward!(*const FeedbackSource as HashValueWithP: hash_value(value: Self) -> usize = hash_value);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -112,17 +102,14 @@ impl FeedbackSource {
 
 pub unsafe fn ne(lhs: *const FeedbackSource, rhs: *const FeedbackSource) -> bool { !eq(*lhs, *rhs) }
 
-pub unsafe fn print_feedback_source(os: *mut basic_ostream, p: *const FeedbackSource) -> *mut basic_ostream {
+pub unsafe fn print_feedback_source(os: *mut ostream, p: *const FeedbackSource) -> *mut ostream {
     if (*p).is_valid() {
         return print_str(print_feedback_slot(print_str(os, c"FeedbackSource(".as_ptr()), (*p).slot), c")".as_ptr());
     }
     print_str(os, c"FeedbackSource(INVALID)".as_ptr())
 }
 
-impl PrintOpcode<*const FeedbackSource> for *mut basic_ostream {
-    #[inline(always)]
-    unsafe fn print_opcode(os: Self, p: *const FeedbackSource) -> Self { print_feedback_source(os, p) }
-}
+rt::forward!(*mut ostream as PrintOpcode<*const FeedbackSource>: print_opcode(os: Self, p: *const FeedbackSource) -> Self = print_feedback_source);
 
 impl EmbeddedFeedbackSource {
     pub unsafe fn construct(this: *mut Self, bytecode_array: Handle<BytecodeArray>, offset: i32) {
@@ -131,13 +118,10 @@ impl EmbeddedFeedbackSource {
     }
 }
 
-pub unsafe fn print_embedded_feedback_source(
-    os: *mut basic_ostream,
-    p: *const EmbeddedFeedbackSource,
-) -> *mut basic_ostream {
+pub unsafe fn print_embedded_feedback_source(os: *mut ostream, p: *const EmbeddedFeedbackSource) -> *mut ostream {
     if (*p).is_valid() {
         return print_str(
-            basic_ostream::shl_i32(print_str(os, c"EmbeddedFeedbackSource(".as_ptr()), (*p).offset),
+            ostream::shl_i32(print_str(os, c"EmbeddedFeedbackSource(".as_ptr()), (*p).offset),
             c")".as_ptr(),
         );
     }

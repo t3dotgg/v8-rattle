@@ -4,10 +4,9 @@
 //
 // From src/compiler/turboshaft/runtime-call-descriptors.h
 
-use crate::opaque::{CanThrowTag, LazyDeoptOnThrowTag};
 use crate::src::base::flags::{Flags, bitand_4};
 use crate::src::base::small_vector::SmallVector;
-use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::strong_alias::{CanThrow, LazyDeoptOnThrow};
 use crate::src::compiler::js_operator::JSWasmCallParameters;
 use crate::src::compiler::linkage::{CallDescriptorFlag, Linkage};
 use crate::src::compiler::operator::OperatorProperty;
@@ -27,7 +26,7 @@ impl RuntimeDescriptor<RuntimeBigIntUnaryOp> {
     pub unsafe fn create(
         actual_argument_count: usize,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         caller_can_deopt: bool,
     ) -> *const TSCallDescriptor {
         let descriptor = Linkage::get_runtime_call_descriptor(
@@ -42,15 +41,15 @@ impl RuntimeDescriptor<RuntimeBigIntUnaryOp> {
                     CallDescriptorFlag::NoFlags
                 },
             ),
-            StrongAlias::<LazyDeoptOnThrowTag, bool>::from_move(false),
+            LazyDeoptOnThrow::new(false),
         );
-        let can_throw: StrongAlias<CanThrowTag, bool> =
+        let can_throw: CanThrow =
             if bitand_4::<OperatorProperty, u8>(RuntimeBigIntUnaryOp::PROPERTIES, OperatorProperty::NoThrow).to_u8()
                 != 0
             {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
+                CanThrow::new(false)
             } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
+                CanThrow::new(true)
             };
         TSCallDescriptor::create(
             descriptor,
@@ -67,7 +66,7 @@ impl RuntimeDescriptor<ReThrow> {
     pub unsafe fn create(
         actual_argument_count: usize,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         caller_can_deopt: bool,
     ) -> *const TSCallDescriptor {
         let descriptor = Linkage::get_runtime_call_descriptor(
@@ -82,13 +81,13 @@ impl RuntimeDescriptor<ReThrow> {
                     CallDescriptorFlag::NoFlags
                 },
             ),
-            StrongAlias::<LazyDeoptOnThrowTag, bool>::from_move(false),
+            LazyDeoptOnThrow::new(false),
         );
-        let can_throw: StrongAlias<CanThrowTag, bool> =
+        let can_throw: CanThrow =
             if bitand_4::<OperatorProperty, u8>(ReThrow::PROPERTIES, OperatorProperty::NoThrow).to_u8() != 0 {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
+                CanThrow::new(false)
             } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
+                CanThrow::new(true)
             };
         TSCallDescriptor::create(
             descriptor,

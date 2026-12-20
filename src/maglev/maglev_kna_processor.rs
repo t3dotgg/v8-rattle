@@ -14,12 +14,15 @@ use crate::src::compiler::heap_refs::MapRef;
 use crate::src::compiler::js_heap_broker::JSHeapBroker;
 use crate::src::deoptimizer::deoptimize_reason::DeoptimizeReason;
 use crate::src::flags::flags::V8_FLAGS;
+use crate::src::maglev::{maglev_graph_optimizer, maglev_ir};
 use crate::src::maglev::maglev_basic_block::BasicBlock;
 use crate::src::maglev::maglev_compilation_info::MaglevCompilationInfo;
 use crate::src::maglev::maglev_compilation_unit::MaglevCompilationUnit;
 use crate::src::maglev::maglev_graph::Graph;
-use crate::src::maglev::maglev_graph_builder::GetDeoptFrameForEagerDeopt;
-use crate::src::maglev::maglev_graph_processor::{BlockProcessResult, ProcessResult, ProcessingState};
+use crate::src::maglev::maglev_graph_processor::{
+    BlockProcessResult, PostProcessBasicBlock_3, PreProcessBasicBlock_3, PreProcessGraph, ProcessBranchControlNode,
+    ProcessJumpLoop, ProcessResult, ProcessWithState_5, ProcessingState,
+};
 use crate::src::maglev::maglev_interpreter_frame_state::{
     LoopMergePointInterpreterFrameState, MergePointInterpreterFrameState,
 };
@@ -31,28 +34,28 @@ use crate::src::maglev::maglev_ir::{
     CheckedHoleyFloat64ToInt32, CheckedIntPtrToInt32, CheckedNumberOrOddballToFloat64, CheckedNumberToFloat64,
     CheckedNumberToInt32, CheckedSmiTagFloat64, CheckedSmiTagInt32, CheckedSmiTagIntPtr, CheckedSmiTagUint32,
     CheckedSmiUntag, CheckedUint32ToInt32, CheckpointedJump, DeoptFrame, DeoptInfo, EnsureWritableFastElements,
-    ExceptionHandlerInfo, IsStoreToContext, Jump, JumpLoop, LoadContextSlot, LoadContextSlotNoCells,
-    LoadDataViewByteLength, LoadDataViewDataPointer, LoadFixedArrayElement, LoadTaggedField, LoadTypedArrayLength,
-    MaybeAssigned, MaybeAssigned_2, MaybeGrowFastElements, MigrateMapIfNeeded, Node, NodeBase,
-    NodeTMixinChangeInt32ToFloat64, NodeTMixinChangeInt32ToHoleyFloat64, ObjectInput, Offset, Offset_2, Opcode, Phi,
-    PropertyKey, PropertyKeyType, PropertyKey_2, ReceiverInput, StoreContextSlotWithWriteBarrier,
+    ExceptionHandlerInfo, Input, Jump, JumpLoop, LoadContextSlot, LoadContextSlotNoCells, LoadDataViewByteLength,
+    LoadDataViewDataPointer, LoadFixedArrayElement, LoadTaggedField, LoadTypedArrayLength, MaybeGrowFastElements,
+    MigrateMapIfNeeded, Node, NodeBase, NodeTMixin, Opcode, Phi, PropertyKeyType, StoreContextSlotWithWriteBarrier,
     StoreFloat64ContextCell, StoreInt32ContextCell, StoreMap, StoreSmiContextCell, StoreTaggedFieldNoWriteBarrier,
     StoreTaggedFieldWithWriteBarrier, Switch, TerminalControlNode, Throw, ThrowReferenceErrorIfTdzHole,
-    TransitionSources, TruncateCheckedNumberOrOddballToInt32, TruncateUnsafeNumberOrOddballToInt32,
-    UnconditionalControlNode, UnsafeFloat64ToInt32, UnsafeHoleyFloat64ToFloat64, UnsafeHoleyFloat64ToInt32,
-    UnsafeNumberOrOddballToFloat64, UnsafeNumberToFloat64, UnsafeSmiTagFloat64, UnsafeSmiTagHoleyFloat64,
-    UnsafeSmiTagInt32, UnsafeSmiTagIntPtr, UnsafeSmiTagUint32, UnsafeSmiUntag, ValueInput_2, ValueNode,
+    TruncateCheckedNumberOrOddballToInt32, TruncateUnsafeNumberOrOddballToInt32, UnconditionalControlNode,
+    UnsafeFloat64ToInt32, UnsafeHoleyFloat64ToFloat64, UnsafeHoleyFloat64ToInt32, UnsafeNumberOrOddballToFloat64,
+    UnsafeNumberToFloat64, UnsafeSmiTagFloat64, UnsafeSmiTagHoleyFloat64, UnsafeSmiTagInt32, UnsafeSmiTagIntPtr,
+    UnsafeSmiTagUint32, UnsafeSmiUntag, ValueNode,
 };
-use crate::src::maglev::maglev_kna_map::KnaMapValueNodePtrValueNodePtr;
+use crate::src::maglev::maglev_kna_map::KnaMap;
 use crate::src::maglev::maglev_known_node_aspects::{
     AlternativeNodes, ContextStoreResult, EnsureTypeResult, KnownMapsMerger, KnownNodeAspects, KnownNodeAspectsDeleter,
-    NodeInfo,
+    NodeInfo, ReceiverInput, TransitionSources,
 };
 use crate::src::maglev::maglev_node_type::{
     NodeType, NodeTypeIsVariant, node_type, node_type_is, static_type_for_map, union_type,
 };
 use crate::src::maglev::maglev_post_hoc_optimizations_processors::ReachableExceptionHandlerTracker;
-use crate::src::maglev::maglev_reducer::{MaglevReducerRecomputeKnownNodeAspectsProcessor, ReduceResult};
+use crate::src::maglev::maglev_reducer::{
+    GetDeoptFrameForEagerDeopt, MaglevReducerRecomputeKnownNodeAspectsProcessor, ReduceResult,
+};
 use crate::src::maglev::maglev_tracer::{TraceLogger, TraceNewline, Tracer};
 use crate::src::objects::elements_kind::is_rab_gsab_typed_array_elements_kind;
 use crate::src::objects::objects::ObjectConversion;
@@ -99,7 +102,7 @@ impl RecomputeKnownNodeAspectsProcessor {
             std::ptr::null_mut::<rt::c_void>(),
         );
         (*this).tracker = tracker;
-        Tracer::construct(&raw mut (*this).tracer, Graph::compilation_info(graph));
+        (*this).tracer = Tracer::new(Graph::compilation_info(graph));
         MaglevReducerRecomputeKnownNodeAspectsProcessor::construct(
             &raw mut (*this).reducer,
             this,
@@ -111,12 +114,13 @@ impl RecomputeKnownNodeAspectsProcessor {
 
     #[inline]
     pub unsafe fn pre_process_graph(this: *mut Self, graph: *mut Graph) {
-        unique_ptr::<KnownNodeAspects, KnownNodeAspectsDeleter>::assign_move::<(), ()>(
+        unique_ptr::<KnownNodeAspects, KnownNodeAspectsDeleter>::assign_move::<(), (), ()>(
             &raw mut (*this).known_node_aspects,
             &mut rt::scoped(KnownNodeAspects::make(Graph::kna_pool(graph))).0,
         );
         let range = Graph::blocks(graph);
-        for block in rt::values(ZoneVector::<*mut BasicBlock>::begin(range), ZoneVector::<*mut BasicBlock>::end(range))
+        for block in
+            rt::values(ZoneVector::<*mut BasicBlock>::begin_mut(range), ZoneVector::<*mut BasicBlock>::end_mut(range))
         {
             if BasicBlock::has_state(block) {
                 MergePointInterpreterFrameState::clear_known_node_aspects(BasicBlock::state(block));
@@ -140,13 +144,13 @@ impl RecomputeKnownNodeAspectsProcessor {
     #[inline]
     pub unsafe fn get_deopt_frame_for_eager_deopt(this: *mut Self) -> *mut DeoptFrame {
         check!(Self::can_eager_deopt(this), c"CanEagerDeopt()");
-        DeoptInfo::top_frame(NodeBase::eager_deopt_info(Self::current_node(this)) as *mut DeoptInfo)
+        DeoptInfo::top_frame_mut(NodeBase::eager_deopt_info_mut(Self::current_node(this)) as *mut DeoptInfo)
     }
 
     #[inline]
     pub unsafe fn skip_edge_splits(mut block: *mut BasicBlock) -> *mut BasicBlock {
         while BasicBlock::is_edge_split_block(block) {
-            block = UnconditionalControlNode::target(NodeBase::cast::<Jump>(
+            block = UnconditionalControlNode::target(NodeBase::cast_mut::<Jump>(
                 BasicBlock::control_node(block) as *mut NodeBase
             ) as *const UnconditionalControlNode);
         }
@@ -163,12 +167,12 @@ impl RecomputeKnownNodeAspectsProcessor {
             // TODO(victorgomes): Ideally, we should use the loop backedge KNA cache
             // for all loops.
             MergePointInterpreterFrameState::clear_known_node_aspects(BasicBlock::state(block));
-            unique_ptr::<KnownNodeAspects, KnownNodeAspectsDeleter>::assign_move::<(), ()>(
+            unique_ptr::<KnownNodeAspects, KnownNodeAspectsDeleter>::assign_move::<(), (), ()>(
                 &raw mut (*this).known_node_aspects,
                 &mut rt::scoped(KnownNodeAspects::make(Graph::kna_pool((*this).graph))).0,
             );
         } else if BasicBlock::is_loop(block) {
-            unique_ptr::<KnownNodeAspects, KnownNodeAspectsDeleter>::assign_move::<(), ()>(
+            unique_ptr::<KnownNodeAspects, KnownNodeAspectsDeleter>::assign_move::<(), (), ()>(
                 &raw mut (*this).known_node_aspects,
                 &mut rt::scoped(MergePointInterpreterFrameState::take_known_node_aspects(BasicBlock::state(block))).0,
             );
@@ -180,11 +184,11 @@ impl RecomputeKnownNodeAspectsProcessor {
                 {
                     rt::temp!(t, TraceLogger);
                     TraceLogger::construct(t.p(), &raw const (*this).tracer);
-                    TraceLogger::shl_4::<*const KnownNodeAspects>(
+                    TraceLogger::shl_2::<*const KnownNodeAspects>(
                         TraceLogger::shl_trace_newline(
                             TraceLogger::shl_i8::<17>(
                                 TraceLogger::shl_trace_newline(
-                                    TraceLogger::shl_4::<*const KnownNodeAspects>(
+                                    TraceLogger::shl_2::<*const KnownNodeAspects>(
                                         TraceLogger::shl_trace_newline(
                                             TraceLogger::shl_i8::<16>(
                                                 TraceLogger::shl_trace_newline(
@@ -229,13 +233,13 @@ impl RecomputeKnownNodeAspectsProcessor {
                 )),
             );
         } else if BasicBlock::has_state(block) {
-            unique_ptr::<KnownNodeAspects, KnownNodeAspectsDeleter>::assign_move::<(), ()>(
+            unique_ptr::<KnownNodeAspects, KnownNodeAspectsDeleter>::assign_move::<(), (), ()>(
                 &raw mut (*this).known_node_aspects,
                 &mut rt::scoped(MergePointInterpreterFrameState::take_known_node_aspects(BasicBlock::state(block))).0,
             );
         } else if BasicBlock::is_edge_split_block(block) {
             // Clone the next available KNA.
-            unique_ptr::<KnownNodeAspects, KnownNodeAspectsDeleter>::assign_move::<(), ()>(
+            unique_ptr::<KnownNodeAspects, KnownNodeAspectsDeleter>::assign_move::<(), (), ()>(
                 &raw mut (*this).known_node_aspects,
                 &mut rt::scoped(MergePointInterpreterFrameState::clone_known_node_aspects(BasicBlock::state(
                     Self::skip_edge_splits(block),
@@ -257,7 +261,7 @@ impl RecomputeKnownNodeAspectsProcessor {
                 {
                     rt::temp!(t, TraceLogger);
                     TraceLogger::construct(t.p(), &raw const (*this).tracer);
-                    TraceLogger::shl_4::<*const KnownNodeAspects>(
+                    TraceLogger::shl_2::<*const KnownNodeAspects>(
                         TraceLogger::shl_trace_newline(
                             TraceLogger::shl_i8::<2>(
                                 TraceLogger::shl::<u32>(
@@ -293,14 +297,15 @@ impl RecomputeKnownNodeAspectsProcessor {
         loop {
             changed = false;
             let range = MergePointInterpreterFrameState::phis(BasicBlock::state(block));
-            let mut begin = <ThreadedListBase<Phi>>::begin(range);
-            let end = <ThreadedListBase<Phi>>::end(range);
+            let mut begin = <ThreadedListBase<Phi>>::begin_mut(range);
+            let end = <ThreadedListBase<Phi>>::end_mut(range);
             while !begin.eq(end) {
                 let phi = *<ThreadedListBaseIterator<Phi>>::deref(&raw mut begin);
                 let mut new_type = node_type::NONE;
                 let mut i: i32 = 0;
                 while i < NodeBase::input_count(&raw const (*phi).base.base) {
-                    let input = ValueNode::unwrap_identities(NodeBase::input_node(&raw mut (*phi).base.base, i));
+                    let input =
+                        ValueNode::unwrap_identities_mut(NodeBase::input_node_mut(&raw mut (*phi).base.base, i));
                     let input_type = KnownNodeAspects::get_type_unchecked(
                         (*this).known_node_aspects.arrow(),
                         Self::broker(this),
@@ -328,7 +333,7 @@ impl RecomputeKnownNodeAspectsProcessor {
 
     #[inline]
     pub unsafe fn process_throwing_node(this: *mut Self, node: *mut NodeBase, mark_handler_reachable: bool) {
-        let info = NodeBase::exception_handler_info(node);
+        let info = NodeBase::exception_handler_info_mut(node);
         if ExceptionHandlerInfo::has_exception_handler(info) && !ExceptionHandlerInfo::should_lazy_deopt(info) {
             let exception_handler = ExceptionHandlerInfo::catch_block(info);
             if mark_handler_reachable {
@@ -344,13 +349,13 @@ impl RecomputeKnownNodeAspectsProcessor {
             // e.g. by folding the hole check into the context load rather than
             // temporarily clearing the cached constant here.
             let mut cached_load: *mut LoadContextSlotNoCells = std::ptr::null_mut::<LoadContextSlotNoCells>();
-            let throw_if_hole = NodeBase::try_cast::<
+            let throw_if_hole = NodeBase::try_cast_mut::<
                 ThrowReferenceErrorIfTdzHole,
                 { NodeBase::OPCODE_OF_THROW_REFERENCE_ERROR_IF_TDZ_HOLE as u16 },
             >(node);
             if !throw_if_hole.is_null() {
                 let value = ThrowReferenceErrorIfTdzHole::value_input(throw_if_hole).node();
-                let load = NodeBase::try_cast::<
+                let load = NodeBase::try_cast_mut::<
                     LoadContextSlotNoCells,
                     { NodeBase::OPCODE_OF_LOAD_CONTEXT_SLOT_NO_CELLS as u16 },
                 >(&raw mut (*value).base.base);
@@ -359,7 +364,7 @@ impl RecomputeKnownNodeAspectsProcessor {
                 {
                     let slot = KnownNodeAspects::get_context_cached_value(
                         Self::known_node_aspects(this),
-                        NodeBase::input(&raw mut (*load).base.base, 0).node(),
+                        NodeBase::input_mut(&raw mut (*load).base.base, 0).node(),
                         LoadContextSlotNoCells::offset(load),
                         MaybeAssignedFlag::NotAssigned,
                     );
@@ -373,7 +378,7 @@ impl RecomputeKnownNodeAspectsProcessor {
             if !cached_load.is_null() {
                 *KnownNodeAspects::get_context_cached_value(
                     Self::known_node_aspects(this),
-                    NodeBase::input(&raw mut (*cached_load).base.base, 0).node(),
+                    NodeBase::input_mut(&raw mut (*cached_load).base.base, 0).node(),
                     LoadContextSlotNoCells::offset(cached_load),
                     MaybeAssignedFlag::NotAssigned,
                 ) = cached_load as *mut ValueNode;
@@ -419,7 +424,7 @@ impl RecomputeKnownNodeAspectsProcessor {
     }
 
     #[inline]
-    pub unsafe fn process_4<NodeT: Copy>(
+    pub unsafe fn process_5<NodeT: Copy>(
         this: *mut Self,
         node: *mut NodeT,
         state: *const ProcessingState,
@@ -431,18 +436,18 @@ impl RecomputeKnownNodeAspectsProcessor {
     }
 
     #[inline]
-    pub unsafe fn process_5<NodeT: Copy>(
+    pub unsafe fn process_9<NodeT: Copy>(
         this: *mut Self,
         node: *mut NodeT,
         state: *const ProcessingState,
     ) -> ProcessResult
     where
         NodeT: ReceiverInput,
-        Self: ProcessNode_3<NodeT>,
+        Self: ProcessNodeCheckMapsWithMigrationAndDeopt<NodeT>,
     {
         (*this).current_node = node as *mut NodeBase;
-        Self::mark_possible_side_effect_3::<NodeT>(this, node);
-        <Self as ProcessNode_3<NodeT>>::process_node(this, node)
+        Self::mark_possible_side_effect_4::<NodeT>(this, node);
+        <Self as ProcessNodeCheckMapsWithMigrationAndDeopt<NodeT>>::process_node(this, node)
     }
 
     #[inline]
@@ -463,26 +468,26 @@ impl RecomputeKnownNodeAspectsProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult
     where
-        Self: ProcessNode_2<NodeT>,
+        Self: ProcessNodeStoreInt32ContextCell<NodeT>,
     {
         (*this).current_node = node as *mut NodeBase;
-        Self::mark_possible_side_effect_4::<NodeT>(this, node);
-        <Self as ProcessNode_2<NodeT>>::process_node(this, node)
+        Self::mark_possible_side_effect_3::<NodeT>(this, node);
+        <Self as ProcessNodeStoreInt32ContextCell<NodeT>>::process_node(this, node)
     }
 
     #[inline]
-    pub unsafe fn process_8<NodeT: Copy>(
+    pub unsafe fn process_4<NodeT: Copy>(
         this: *mut Self,
         node: *mut NodeT,
         state: *const ProcessingState,
     ) -> ProcessResult {
         (*this).current_node = node as *mut NodeBase;
-        Self::mark_possible_side_effect_4::<NodeT>(this, node);
+        Self::mark_possible_side_effect_3::<NodeT>(this, node);
         Self::process_node_node(this, node as *mut Node)
     }
 
     #[inline]
-    pub unsafe fn process_9<NodeT: Copy>(
+    pub unsafe fn process_8<NodeT: Copy>(
         this: *mut Self,
         node: *mut NodeT,
         state: *const ProcessingState,
@@ -508,7 +513,7 @@ impl RecomputeKnownNodeAspectsProcessor {
 
     #[inline]
     pub unsafe fn mark_possible_side_effect<NodeT: Copy>(this: *mut Self, node: *mut NodeT) {
-        KnownNodeAspects::mark_possible_side_effect_2::<NodeT>(
+        KnownNodeAspects::mark_possible_side_effect_6::<NodeT>(
             Self::known_node_aspects(this),
             node,
             Self::broker(this),
@@ -527,7 +532,7 @@ impl RecomputeKnownNodeAspectsProcessor {
     }
 
     #[inline]
-    pub unsafe fn mark_possible_side_effect_3<NodeT: Copy>(this: *mut Self, node: *mut NodeT)
+    pub unsafe fn mark_possible_side_effect_4<NodeT: Copy>(this: *mut Self, node: *mut NodeT)
     where
         NodeT: ReceiverInput,
     {
@@ -540,8 +545,8 @@ impl RecomputeKnownNodeAspectsProcessor {
     }
 
     #[inline]
-    pub unsafe fn mark_possible_side_effect_4<NodeT: Copy>(this: *mut Self, node: *mut NodeT) {
-        KnownNodeAspects::mark_possible_side_effect_4::<NodeT>(
+    pub unsafe fn mark_possible_side_effect_3<NodeT: Copy>(this: *mut Self, node: *mut NodeT) {
+        KnownNodeAspects::mark_possible_side_effect_2::<NodeT>(
             Self::known_node_aspects(this),
             node,
             Self::broker(this),
@@ -551,7 +556,7 @@ impl RecomputeKnownNodeAspectsProcessor {
 
     #[inline]
     pub unsafe fn mark_possible_side_effect_5<NodeT: Copy>(this: *mut Self, node: *mut NodeT) {
-        KnownNodeAspects::mark_possible_side_effect_5::<NodeT>(
+        KnownNodeAspects::mark_possible_side_effect_4::<NodeT>(
             Self::known_node_aspects(this),
             node,
             Self::broker(this),
@@ -564,7 +569,7 @@ impl RecomputeKnownNodeAspectsProcessor {
     where
         NodeT: TransitionSources,
     {
-        KnownNodeAspects::mark_possible_side_effect_6::<NodeT>(
+        KnownNodeAspects::mark_possible_side_effect_5::<NodeT>(
             Self::known_node_aspects(this),
             node,
             Self::broker(this),
@@ -575,42 +580,42 @@ impl RecomputeKnownNodeAspectsProcessor {
     #[inline]
     pub unsafe fn process_store_tagged_field<NodeT: Copy>(this: *mut Self, node: *mut NodeT)
     where
-        NodeT: IsStoreToContext + ObjectInput + ValueInput_2 + Offset_2 + MaybeAssigned_2 + PropertyKey_2,
+        NodeT: IsStoreToContext + ObjectInput + ValueInput + Offset + MaybeAssigned + PropertyKey,
     {
         // If a store to a context, we use the specialized context slot cache.
         if <NodeT as IsStoreToContext>::is_store_to_context(node) {
             Self::process_store_context_slot(
                 this,
                 <NodeT as ObjectInput>::object_input(node).node(),
-                <NodeT as ValueInput_2>::value_input(node).node(),
-                <NodeT as Offset_2>::offset(node),
-                <NodeT as MaybeAssigned_2>::maybe_assigned(node),
+                <NodeT as ValueInput>::value_input(node).node(),
+                <NodeT as Offset>::offset(node),
+                <NodeT as MaybeAssigned>::maybe_assigned(node),
             );
             return;
         }
         // ... otherwise we try the properties cache.
-        if <NodeT as PropertyKey_2>::property_key(node).is_none() {
+        if <NodeT as PropertyKey>::property_key(node).is_none() {
             return;
         }
         // Transitioning stores only mark maps as stale without clearing
         // loaded_properties, so a store to a tagged field must also invalidate
         // any cached double-field HeapNumber box for the same property name (and
         // vice versa for transitioning double-field box stores).
-        if matches!(<NodeT as PropertyKey_2>::property_key(node).type_(), PropertyKeyType::Name) {
+        if matches!(<NodeT as PropertyKey>::property_key(node).type_(), PropertyKeyType::Name) {
             KnownNodeAspects::clear_loaded_properties_for_key(
                 Self::known_node_aspects(this),
-                PropertyKey::double_field(<NodeT as PropertyKey_2>::property_key(node).name()),
+                maglev_ir::PropertyKey::double_field(<NodeT as PropertyKey>::property_key(node).name()),
             );
-        } else if matches!(<NodeT as PropertyKey_2>::property_key(node).type_(), PropertyKeyType::DoubleField) {
+        } else if matches!(<NodeT as PropertyKey>::property_key(node).type_(), PropertyKeyType::DoubleField) {
             KnownNodeAspects::clear_loaded_properties_for_key(
                 Self::known_node_aspects(this),
-                PropertyKey::new(<NodeT as PropertyKey_2>::property_key(node).name()),
+                maglev_ir::PropertyKey::new(<NodeT as PropertyKey>::property_key(node).name()),
             );
         }
         let props_for_key = KnownNodeAspects::get_loaded_properties_for_key(
             Self::known_node_aspects(this),
             PropertyConstness::Mutable,
-            <NodeT as PropertyKey_2>::property_key(node),
+            <NodeT as PropertyKey>::property_key(node),
         );
         // We don't do any aliasing analysis, so stores clobber all other cached
         // loads of a property with that key. We only need to do this for
@@ -618,22 +623,24 @@ impl RecomputeKnownNodeAspectsProcessor {
         // change and therefore can't be clobbered.
         // TODO(leszeks): Do some light aliasing analysis here, e.g. checking
         // whether there's an intersection of known maps.
-        KnaMapValueNodePtrValueNodePtr::clear(props_for_key);
-        *KnaMapValueNodePtrValueNodePtr::index(props_for_key, &<NodeT as ObjectInput>::object_input(node).node()) =
-            <NodeT as ValueInput_2>::value_input(node).node();
+        KnaMap::<*mut ValueNode, *mut ValueNode, 8, 9>::clear(props_for_key);
+        *KnaMap::<*mut ValueNode, *mut ValueNode, 8, 9>::index(
+            props_for_key,
+            &<NodeT as ObjectInput>::object_input(node).node(),
+        ) = <NodeT as ValueInput>::value_input(node).node();
     }
 
     #[inline]
     pub unsafe fn process_load_context_slot<NodeT: Copy>(this: *mut Self, node: *mut NodeT)
     where
-        NodeT: MaybeAssigned + Offset,
+        NodeT: maglev_graph_optimizer::MaybeAssigned + maglev_graph_optimizer::Offset,
     {
-        let context = NodeBase::input_node(node as *mut NodeBase, 0);
-        let assigned = <NodeT as MaybeAssigned>::maybe_assigned(node);
+        let context = NodeBase::input_node_mut(node as *mut NodeBase, 0);
+        let assigned = <NodeT as maglev_graph_optimizer::MaybeAssigned>::maybe_assigned(node);
         let cached_value = KnownNodeAspects::get_context_cached_value(
             Self::known_node_aspects(this),
             context,
-            <NodeT as Offset>::offset(node),
+            <NodeT as maglev_graph_optimizer::Offset>::offset(node),
             assigned,
         );
         if (*cached_value).is_null() {
@@ -690,7 +697,7 @@ impl RecomputeKnownNodeAspectsProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         (*this).current_node = node as *mut NodeBase;
-        Self::mark_possible_side_effect_3::<MigrateMapIfNeeded>(this, node);
+        Self::mark_possible_side_effect_4::<MigrateMapIfNeeded>(this, node);
         Self::process_node_node(this, node as *mut Node)
     }
 
@@ -798,7 +805,7 @@ impl RecomputeKnownNodeAspectsProcessor {
         mut known_node_aspects: unique_ptr<KnownNodeAspects, KnownNodeAspectsDeleter>,
     ) {
         let _known_node_aspects = rt::guard(&raw mut known_node_aspects);
-        unique_ptr::<KnownNodeAspects, KnownNodeAspectsDeleter>::assign_move::<(), ()>(
+        unique_ptr::<KnownNodeAspects, KnownNodeAspectsDeleter>::assign_move::<(), (), ()>(
             &raw mut (*this).known_node_aspects,
             &raw mut known_node_aspects,
         );
@@ -806,7 +813,7 @@ impl RecomputeKnownNodeAspectsProcessor {
 
     #[inline]
     pub unsafe fn is_tracing(this: *const Self) -> bool {
-        (*V8_FLAGS.p()).trace_maglev_kna_processor.to_bool()
+        V8_FLAGS.trace_maglev_kna_processor.to_bool()
             && MaglevCompilationInfo::is_tracing_enabled(Graph::compilation_info((*this).graph))
     }
 
@@ -898,12 +905,16 @@ impl RecomputeKnownNodeAspectsProcessor {
 
     #[inline]
     pub unsafe fn process_node(this: *mut Self, node: *mut CheckSmi) -> ProcessResult {
-        Self::record_type(this, NodeBase::input_node(&raw mut (*node).base.base.base.base.base, 0), node_type::SMI)
+        Self::record_type(this, NodeBase::input_node_mut(&raw mut (*node).base.base.base.base.base, 0), node_type::SMI)
     }
 
     #[inline]
     pub unsafe fn process_node_check_string(this: *mut Self, node: *mut CheckString) -> ProcessResult {
-        Self::record_type(this, NodeBase::input_node(&raw mut (*node).base.base.base.base.base, 0), node_type::STRING)
+        Self::record_type(
+            this,
+            NodeBase::input_node_mut(&raw mut (*node).base.base.base.base.base, 0),
+            node_type::STRING,
+        )
     }
 
     #[inline]
@@ -913,7 +924,7 @@ impl RecomputeKnownNodeAspectsProcessor {
     ) -> ProcessResult {
         Self::record_type(
             this,
-            NodeBase::input_node(&raw mut (*node).base.base.base.base.base, 0),
+            NodeBase::input_node_mut(&raw mut (*node).base.base.base.base.base, 0),
             node_type::STRING_OR_STRING_WRAPPER,
         )
     }
@@ -925,14 +936,18 @@ impl RecomputeKnownNodeAspectsProcessor {
     ) -> ProcessResult {
         Self::record_type(
             this,
-            NodeBase::input_node(&raw mut (*node).base.base.base.base.base, 0),
+            NodeBase::input_node_mut(&raw mut (*node).base.base.base.base.base, 0),
             node_type::STRING_OR_ODDBALL,
         )
     }
 
     #[inline]
     pub unsafe fn process_node_check_symbol(this: *mut Self, node: *mut CheckSymbol) -> ProcessResult {
-        Self::record_type(this, NodeBase::input_node(&raw mut (*node).base.base.base.base.base, 0), node_type::SYMBOL)
+        Self::record_type(
+            this,
+            NodeBase::input_node_mut(&raw mut (*node).base.base.base.base.base, 0),
+            node_type::SYMBOL,
+        )
     }
 
     #[inline]
@@ -940,14 +955,14 @@ impl RecomputeKnownNodeAspectsProcessor {
         match CheckNumber::mode(node) {
             ObjectConversion::ToNumber => Self::record_type(
                 this,
-                NodeBase::input_node(&raw mut (*node).base.base.base.base.base, 0),
+                NodeBase::input_node_mut(&raw mut (*node).base.base.base.base.base, 0),
                 node_type::NUMBER,
             ),
             ObjectConversion::ToNumeric => {
                 // Smi, HeapNumber or BigInt.
                 Self::record_type(
                     this,
-                    NodeBase::input_node(&raw mut (*node).base.base.base.base.base, 0),
+                    NodeBase::input_node_mut(&raw mut (*node).base.base.base.base.base, 0),
                     node_type::NUMERIC,
                 )
             }
@@ -959,13 +974,19 @@ impl RecomputeKnownNodeAspectsProcessor {
         this: *mut Self,
         node: *mut CheckHoleyFloat64NotHoleOrUndefined,
     ) -> ProcessResult {
-        Self::record_type(this, NodeBase::input_node(&raw mut (*node).base.base.base.base.base, 0), node_type::NUMBER)
+        Self::record_type(
+            this,
+            NodeBase::input_node_mut(&raw mut (*node).base.base.base.base.base, 0),
+            node_type::NUMBER,
+        )
     }
 
     #[inline]
     pub unsafe fn process_node_unsafe_smi_untag(this: *mut Self, node: *mut UnsafeSmiUntag) -> ProcessResult {
-        let info =
-            Self::get_or_create_info_for(this, NodeBase::input_node(&raw mut (*node).base.base.base.base.base.base, 0));
+        let info = Self::get_or_create_info_for(
+            this,
+            NodeBase::input_node_mut(&raw mut (*node).base.base.base.base.base.base, 0),
+        );
         if AlternativeNodes::int32(NodeInfo::alternative_mut(info)).is_null() {
             AlternativeNodes::set_int32(NodeInfo::alternative_mut(info), &raw mut (*node).base.base.base.base);
         }
@@ -974,8 +995,10 @@ impl RecomputeKnownNodeAspectsProcessor {
 
     #[inline]
     pub unsafe fn process_node_unsafe_smi_tag_int32(this: *mut Self, node: *mut UnsafeSmiTagInt32) -> ProcessResult {
-        let info =
-            Self::get_or_create_info_for(this, NodeBase::input_node(&raw mut (*node).base.base.base.base.base.base, 0));
+        let info = Self::get_or_create_info_for(
+            this,
+            NodeBase::input_node_mut(&raw mut (*node).base.base.base.base.base.base, 0),
+        );
         if AlternativeNodes::tagged(NodeInfo::alternative_mut(info)).is_null() {
             AlternativeNodes::set_tagged(NodeInfo::alternative_mut(info), &raw mut (*node).base.base.base.base);
         }
@@ -984,8 +1007,10 @@ impl RecomputeKnownNodeAspectsProcessor {
 
     #[inline]
     pub unsafe fn process_node_unsafe_smi_tag_uint32(this: *mut Self, node: *mut UnsafeSmiTagUint32) -> ProcessResult {
-        let info =
-            Self::get_or_create_info_for(this, NodeBase::input_node(&raw mut (*node).base.base.base.base.base.base, 0));
+        let info = Self::get_or_create_info_for(
+            this,
+            NodeBase::input_node_mut(&raw mut (*node).base.base.base.base.base.base, 0),
+        );
         if AlternativeNodes::tagged(NodeInfo::alternative_mut(info)).is_null() {
             AlternativeNodes::set_tagged(NodeInfo::alternative_mut(info), &raw mut (*node).base.base.base.base);
         }
@@ -994,8 +1019,10 @@ impl RecomputeKnownNodeAspectsProcessor {
 
     #[inline]
     pub unsafe fn process_node_unsafe_smi_tag_int_ptr(this: *mut Self, node: *mut UnsafeSmiTagIntPtr) -> ProcessResult {
-        let info =
-            Self::get_or_create_info_for(this, NodeBase::input_node(&raw mut (*node).base.base.base.base.base.base, 0));
+        let info = Self::get_or_create_info_for(
+            this,
+            NodeBase::input_node_mut(&raw mut (*node).base.base.base.base.base.base, 0),
+        );
         if AlternativeNodes::tagged(NodeInfo::alternative_mut(info)).is_null() {
             AlternativeNodes::set_tagged(NodeInfo::alternative_mut(info), &raw mut (*node).base.base.base.base);
         }
@@ -1007,8 +1034,10 @@ impl RecomputeKnownNodeAspectsProcessor {
         this: *mut Self,
         node: *mut UnsafeSmiTagFloat64,
     ) -> ProcessResult {
-        let info =
-            Self::get_or_create_info_for(this, NodeBase::input_node(&raw mut (*node).base.base.base.base.base.base, 0));
+        let info = Self::get_or_create_info_for(
+            this,
+            NodeBase::input_node_mut(&raw mut (*node).base.base.base.base.base.base, 0),
+        );
         if AlternativeNodes::tagged(NodeInfo::alternative_mut(info)).is_null() {
             AlternativeNodes::set_tagged(NodeInfo::alternative_mut(info), &raw mut (*node).base.base.base.base);
         }
@@ -1020,8 +1049,10 @@ impl RecomputeKnownNodeAspectsProcessor {
         this: *mut Self,
         node: *mut UnsafeSmiTagHoleyFloat64,
     ) -> ProcessResult {
-        let info =
-            Self::get_or_create_info_for(this, NodeBase::input_node(&raw mut (*node).base.base.base.base.base.base, 0));
+        let info = Self::get_or_create_info_for(
+            this,
+            NodeBase::input_node_mut(&raw mut (*node).base.base.base.base.base.base, 0),
+        );
         if AlternativeNodes::tagged(NodeInfo::alternative_mut(info)).is_null() {
             AlternativeNodes::set_tagged(NodeInfo::alternative_mut(info), &raw mut (*node).base.base.base.base);
         }
@@ -1033,7 +1064,7 @@ impl RecomputeKnownNodeAspectsProcessor {
         this: *mut Self,
         node: *mut TruncateUnsafeNumberOrOddballToInt32,
     ) -> ProcessResult {
-        let info = Self::get_or_create_info_for(this, NodeBase::input_node(&raw mut (*node).base.base, 0));
+        let info = Self::get_or_create_info_for(this, NodeBase::input_node_mut(&raw mut (*node).base.base, 0));
         if AlternativeNodes::truncated_int32_to_number(NodeInfo::alternative_mut(info)).is_null() {
             AlternativeNodes::set_truncated_int32_to_number(NodeInfo::alternative_mut(info), node as *mut ValueNode);
         }
@@ -1045,8 +1076,10 @@ impl RecomputeKnownNodeAspectsProcessor {
         this: *mut Self,
         node: *mut UnsafeFloat64ToInt32,
     ) -> ProcessResult {
-        let info =
-            Self::get_or_create_info_for(this, NodeBase::input_node(&raw mut (*node).base.base.base.base.base.base, 0));
+        let info = Self::get_or_create_info_for(
+            this,
+            NodeBase::input_node_mut(&raw mut (*node).base.base.base.base.base.base, 0),
+        );
         if AlternativeNodes::int32(NodeInfo::alternative_mut(info)).is_null() {
             AlternativeNodes::set_int32(NodeInfo::alternative_mut(info), &raw mut (*node).base.base.base.base);
         }
@@ -1058,8 +1091,10 @@ impl RecomputeKnownNodeAspectsProcessor {
         this: *mut Self,
         node: *mut UnsafeHoleyFloat64ToInt32,
     ) -> ProcessResult {
-        let info =
-            Self::get_or_create_info_for(this, NodeBase::input_node(&raw mut (*node).base.base.base.base.base.base, 0));
+        let info = Self::get_or_create_info_for(
+            this,
+            NodeBase::input_node_mut(&raw mut (*node).base.base.base.base.base.base, 0),
+        );
         if AlternativeNodes::int32(NodeInfo::alternative_mut(info)).is_null() {
             AlternativeNodes::set_int32(NodeInfo::alternative_mut(info), &raw mut (*node).base.base.base.base);
         }
@@ -1071,8 +1106,10 @@ impl RecomputeKnownNodeAspectsProcessor {
         this: *mut Self,
         node: *mut ChangeIntPtrToFloat64,
     ) -> ProcessResult {
-        let info =
-            Self::get_or_create_info_for(this, NodeBase::input_node(&raw mut (*node).base.base.base.base.base.base, 0));
+        let info = Self::get_or_create_info_for(
+            this,
+            NodeBase::input_node_mut(&raw mut (*node).base.base.base.base.base.base, 0),
+        );
         if AlternativeNodes::float64(NodeInfo::alternative_mut(info)).is_null() {
             AlternativeNodes::set_float64(NodeInfo::alternative_mut(info), &raw mut (*node).base.base.base.base);
         }
@@ -1084,8 +1121,10 @@ impl RecomputeKnownNodeAspectsProcessor {
         this: *mut Self,
         node: *mut UnsafeNumberToFloat64,
     ) -> ProcessResult {
-        let info =
-            Self::get_or_create_info_for(this, NodeBase::input_node(&raw mut (*node).base.base.base.base.base.base, 0));
+        let info = Self::get_or_create_info_for(
+            this,
+            NodeBase::input_node_mut(&raw mut (*node).base.base.base.base.base.base, 0),
+        );
         if AlternativeNodes::float64(NodeInfo::alternative_mut(info)).is_null() {
             AlternativeNodes::set_float64(NodeInfo::alternative_mut(info), &raw mut (*node).base.base.base.base);
         }
@@ -1129,7 +1168,7 @@ impl RecomputeKnownNodeAspectsProcessor {
     #[inline]
     pub unsafe fn process_node_store_map(this: *mut Self, node: *mut StoreMap) -> ProcessResult {
         let map = StoreMap::map(node);
-        let object = StoreMap::value_input(node).node();
+        let object = StoreMap::value_input_mut(node).node();
         if !NodeInfo::set_possible_maps(
             Self::get_or_create_info_for(this, object),
             &ZoneCompactSet::<MapRef>::with_handle(map),
@@ -1175,8 +1214,10 @@ impl RecomputeKnownNodeAspectsProcessor {
                 LoadTaggedField::constness(node),
                 LoadTaggedField::property_key(node),
             );
-            *KnaMapValueNodePtrValueNodePtr::index(props_for_key, &LoadTaggedField::value_input(node).node()) =
-                node as *mut ValueNode;
+            *KnaMap::<*mut ValueNode, *mut ValueNode, 8, 9>::index(
+                props_for_key,
+                &LoadTaggedField::value_input(node).node(),
+            ) = node as *mut ValueNode;
         }
         ProcessResult::Continue
     }
@@ -1200,7 +1241,7 @@ impl RecomputeKnownNodeAspectsProcessor {
         this: *mut Self,
         node: *mut LoadDataViewByteLength,
     ) -> ProcessResult {
-        let constness: PropertyConstness = if (*V8_FLAGS.p()).track_array_buffer_views.to_bool() {
+        let constness: PropertyConstness = if V8_FLAGS.track_array_buffer_views.to_bool() {
             PropertyConstness::Mutable
         } else {
             PropertyConstness::Const
@@ -1208,10 +1249,12 @@ impl RecomputeKnownNodeAspectsProcessor {
         let props_for_key = KnownNodeAspects::get_loaded_properties_for_key(
             Self::known_node_aspects(this),
             constness,
-            PropertyKey::array_buffer_view_byte_length(),
+            maglev_ir::PropertyKey::array_buffer_view_byte_length(),
         );
-        *KnaMapValueNodePtrValueNodePtr::index(props_for_key, &LoadDataViewByteLength::value_input(node).node()) =
-            &raw mut (*node).base.base.base.base;
+        *KnaMap::<*mut ValueNode, *mut ValueNode, 8, 9>::index(
+            props_for_key,
+            &LoadDataViewByteLength::value_input(node).node(),
+        ) = &raw mut (*node).base.base.base.base;
         ProcessResult::Continue
     }
 
@@ -1220,7 +1263,7 @@ impl RecomputeKnownNodeAspectsProcessor {
         this: *mut Self,
         node: *mut LoadDataViewDataPointer,
     ) -> ProcessResult {
-        let constness: PropertyConstness = if (*V8_FLAGS.p()).track_array_buffer_views.to_bool() {
+        let constness: PropertyConstness = if V8_FLAGS.track_array_buffer_views.to_bool() {
             PropertyConstness::Mutable
         } else {
             PropertyConstness::Const
@@ -1228,10 +1271,12 @@ impl RecomputeKnownNodeAspectsProcessor {
         let props_for_key = KnownNodeAspects::get_loaded_properties_for_key(
             Self::known_node_aspects(this),
             constness,
-            PropertyKey::array_buffer_view_data_pointer(),
+            maglev_ir::PropertyKey::array_buffer_view_data_pointer(),
         );
-        *KnaMapValueNodePtrValueNodePtr::index(props_for_key, &LoadDataViewDataPointer::value_input(node).node()) =
-            &raw mut (*node).base.base.base.base;
+        *KnaMap::<*mut ValueNode, *mut ValueNode, 8, 9>::index(
+            props_for_key,
+            &LoadDataViewDataPointer::value_input(node).node(),
+        ) = &raw mut (*node).base.base.base.base;
         ProcessResult::Continue
     }
 
@@ -1241,7 +1286,7 @@ impl RecomputeKnownNodeAspectsProcessor {
         node: *mut LoadTypedArrayLength,
     ) -> ProcessResult {
         if !is_rab_gsab_typed_array_elements_kind(LoadTypedArrayLength::elements_kind(node)) {
-            let constness: PropertyConstness = if (*V8_FLAGS.p()).track_array_buffer_views.to_bool() {
+            let constness: PropertyConstness = if V8_FLAGS.track_array_buffer_views.to_bool() {
                 PropertyConstness::Mutable
             } else {
                 PropertyConstness::Const
@@ -1249,10 +1294,12 @@ impl RecomputeKnownNodeAspectsProcessor {
             let props_for_key = KnownNodeAspects::get_loaded_properties_for_key(
                 Self::known_node_aspects(this),
                 constness,
-                PropertyKey::typed_array_length(),
+                maglev_ir::PropertyKey::typed_array_length(),
             );
-            *KnaMapValueNodePtrValueNodePtr::index(props_for_key, &LoadTypedArrayLength::value_input(node).node()) =
-                node as *mut ValueNode;
+            *KnaMap::<*mut ValueNode, *mut ValueNode, 8, 9>::index(
+                props_for_key,
+                &LoadTypedArrayLength::value_input(node).node(),
+            ) = node as *mut ValueNode;
         }
         ProcessResult::Continue
     }
@@ -1377,14 +1424,14 @@ impl RecomputeKnownNodeAspectsProcessor {
     pub unsafe fn process_node_assume_type(this: *mut Self, node: *mut AssumeType) -> ProcessResult {
         Self::record_type(
             this,
-            NodeBase::input_node(&raw mut (*node).base.base.base, 0),
+            NodeBase::input_node_mut(&raw mut (*node).base.base.base, 0),
             AssumeType::asserted_type(node),
         )
     }
 
     #[inline]
     pub unsafe fn process_node_check_int32_is_smi(this: *mut Self, node: *mut CheckInt32IsSmi) -> ProcessResult {
-        Self::record_type(this, NodeBase::input_node(&raw mut (*node).base.base.base.base.base, 0), node_type::SMI)
+        Self::record_type(this, NodeBase::input_node_mut(&raw mut (*node).base.base.base.base.base, 0), node_type::SMI)
     }
 
     #[inline]
@@ -1398,377 +1445,98 @@ impl rt::Destroy for RecomputeKnownNodeAspectsProcessor {
     }
 }
 
-pub trait PreProcessGraph: Sized {
-    unsafe fn pre_process_graph(this: *mut Self, graph: *mut Graph);
+rt::forward!(RecomputeKnownNodeAspectsProcessor as PreProcessGraph: pre_process_graph(this: *mut Self, graph: *mut Graph) = Self::pre_process_graph);
+rt::forward!(RecomputeKnownNodeAspectsProcessor as PostProcessBasicBlock_3: post_process_basic_block(this: *mut Self, block: *mut BasicBlock) -> BlockProcessResult = Self::post_process_basic_block);
+rt::forward!(RecomputeKnownNodeAspectsProcessor as GetDeoptFrameForEagerDeopt: get_deopt_frame_for_eager_deopt(this: *mut Self) -> *mut DeoptFrame = Self::get_deopt_frame_for_eager_deopt);
+rt::forward!(RecomputeKnownNodeAspectsProcessor as PreProcessBasicBlock_3: pre_process_basic_block(this: *mut Self, block: *mut BasicBlock) -> BlockProcessResult = Self::pre_process_basic_block);
+
+pub trait ProcessNode<T>: Sized {
+    unsafe fn process_node(this: *mut RecomputeKnownNodeAspectsProcessor, node: *mut T) -> ProcessResult;
 }
 
-impl PreProcessGraph for RecomputeKnownNodeAspectsProcessor {
-    #[inline(always)]
-    unsafe fn pre_process_graph(this: *mut Self, graph: *mut Graph) {
-        RecomputeKnownNodeAspectsProcessor::pre_process_graph(this, graph)
-    }
+pub trait ProcessNodeCheckMapsWithMigrationAndDeopt<T>: Sized {
+    unsafe fn process_node(this: *mut RecomputeKnownNodeAspectsProcessor, node: *mut T) -> ProcessResult;
 }
 
-pub trait PostProcessBasicBlock: Sized {
-    unsafe fn post_process_basic_block(this: *mut Self, block: *mut BasicBlock) -> BlockProcessResult;
+pub trait ProcessNodeStoreInt32ContextCell<T>: Sized {
+    unsafe fn process_node(this: *mut RecomputeKnownNodeAspectsProcessor, node: *mut T) -> ProcessResult;
 }
 
-impl PostProcessBasicBlock for RecomputeKnownNodeAspectsProcessor {
-    #[inline(always)]
-    unsafe fn post_process_basic_block(this: *mut Self, block: *mut BasicBlock) -> BlockProcessResult {
-        RecomputeKnownNodeAspectsProcessor::post_process_basic_block(this, block)
-    }
-}
-
-impl GetDeoptFrameForEagerDeopt for RecomputeKnownNodeAspectsProcessor {
-    #[inline(always)]
-    unsafe fn get_deopt_frame_for_eager_deopt(this: *mut Self) -> *mut DeoptFrame {
-        RecomputeKnownNodeAspectsProcessor::get_deopt_frame_for_eager_deopt(this)
-    }
-}
-
-pub trait PreProcessBasicBlock: Sized {
-    unsafe fn pre_process_basic_block(this: *mut Self, block: *mut BasicBlock) -> BlockProcessResult;
-}
-
-impl PreProcessBasicBlock for RecomputeKnownNodeAspectsProcessor {
-    #[inline(always)]
-    unsafe fn pre_process_basic_block(this: *mut Self, block: *mut BasicBlock) -> BlockProcessResult {
-        RecomputeKnownNodeAspectsProcessor::pre_process_basic_block(this, block)
-    }
-}
-
-pub trait Process_3<NodeT, const N: usize, T, const M: usize>: Sized {
-    unsafe fn process(this: *mut Self, node: *mut NodeT, state: *const ProcessingState) -> ProcessResult;
-}
-
-impl<NodeT: Copy> Process_3<NodeT, 0, (), 0> for RecomputeKnownNodeAspectsProcessor {
+impl<NodeT: Copy> ProcessWithState_5<NodeT, 0, (), 0> for RecomputeKnownNodeAspectsProcessor {
     #[inline(always)]
     unsafe fn process(this: *mut Self, node: *mut NodeT, state: *const ProcessingState) -> ProcessResult {
         RecomputeKnownNodeAspectsProcessor::process::<NodeT>(this, node, state)
     }
 }
 
-pub trait Process<T>: Sized {
-    unsafe fn process(this: *mut Self, node: *mut T, state: *const ProcessingState) -> ProcessResult;
+rt::forward!(RecomputeKnownNodeAspectsProcessor as ProcessJumpLoop<Switch>: process(this: *mut Self, node: *mut Switch, state: *const ProcessingState) -> ProcessResult = Self::process_switch);
+rt::forward!(RecomputeKnownNodeAspectsProcessor as ProcessBranchControlNode<BranchControlNode>: process(this: *mut Self, node: *mut BranchControlNode, state: *const ProcessingState) -> ProcessResult = Self::process_branch_control_node);
+rt::forward!(RecomputeKnownNodeAspectsProcessor as ProcessJumpLoop<Jump>: process(this: *mut Self, node: *mut Jump, state: *const ProcessingState) -> ProcessResult = Self::process_jump);
+rt::forward!(RecomputeKnownNodeAspectsProcessor as ProcessJumpLoop<CheckpointedJump>: process(this: *mut Self, node: *mut CheckpointedJump, state: *const ProcessingState) -> ProcessResult = Self::process_checkpointed_jump);
+rt::forward!(RecomputeKnownNodeAspectsProcessor as ProcessJumpLoop<JumpLoop>: process(this: *mut Self, node: *mut JumpLoop, state: *const ProcessingState) -> ProcessResult = Self::process_jump_loop);
+rt::forward!(RecomputeKnownNodeAspectsProcessor as ProcessJumpLoop<Throw>: process(this: *mut Self, node: *mut Throw, state: *const ProcessingState) -> ProcessResult = Self::process_throw);
+rt::forward!(RecomputeKnownNodeAspectsProcessor as ProcessBranchControlNode<TerminalControlNode>: process(this: *mut Self, node: *mut TerminalControlNode, state: *const ProcessingState) -> ProcessResult = Self::process_terminal_control_node);
+rt::forward!(RecomputeKnownNodeAspectsProcessor as ProcessNode<CheckSmi>: process_node(this: *mut Self, node: *mut CheckSmi) -> ProcessResult = Self::process_node);
+rt::forward!(RecomputeKnownNodeAspectsProcessor as ProcessNode<CheckString>: process_node(this: *mut Self, node: *mut CheckString) -> ProcessResult = Self::process_node_check_string);
+rt::forward!(RecomputeKnownNodeAspectsProcessor as ProcessNode<CheckStringOrStringWrapper>: process_node(this: *mut Self, node: *mut CheckStringOrStringWrapper) -> ProcessResult = Self::process_node_check_string_or_string_wrapper);
+rt::forward!(RecomputeKnownNodeAspectsProcessor as ProcessNode<CheckStringOrOddball>: process_node(this: *mut Self, node: *mut CheckStringOrOddball) -> ProcessResult = Self::process_node_check_string_or_oddball);
+rt::forward!(RecomputeKnownNodeAspectsProcessor as ProcessNode<CheckSymbol>: process_node(this: *mut Self, node: *mut CheckSymbol) -> ProcessResult = Self::process_node_check_symbol);
+rt::forward!(RecomputeKnownNodeAspectsProcessor as ProcessNode<CheckNumber>: process_node(this: *mut Self, node: *mut CheckNumber) -> ProcessResult = Self::process_node_check_number);
+rt::forward!(RecomputeKnownNodeAspectsProcessor as ProcessNode<CheckHoleyFloat64NotHoleOrUndefined>: process_node(this: *mut Self, node: *mut CheckHoleyFloat64NotHoleOrUndefined) -> ProcessResult = Self::process_node_check_holey_float64_not_hole_or_undefined);
+rt::forward!(RecomputeKnownNodeAspectsProcessor as ProcessNode<UnsafeSmiUntag>: process_node(this: *mut Self, node: *mut UnsafeSmiUntag) -> ProcessResult = Self::process_node_unsafe_smi_untag);
+rt::forward!(RecomputeKnownNodeAspectsProcessor as ProcessNode<UnsafeSmiTagInt32>: process_node(this: *mut Self, node: *mut UnsafeSmiTagInt32) -> ProcessResult = Self::process_node_unsafe_smi_tag_int32);
+rt::forward!(RecomputeKnownNodeAspectsProcessor as ProcessNode<UnsafeSmiTagUint32>: process_node(this: *mut Self, node: *mut UnsafeSmiTagUint32) -> ProcessResult = Self::process_node_unsafe_smi_tag_uint32);
+rt::forward!(RecomputeKnownNodeAspectsProcessor as ProcessNode<UnsafeSmiTagIntPtr>: process_node(this: *mut Self, node: *mut UnsafeSmiTagIntPtr) -> ProcessResult = Self::process_node_unsafe_smi_tag_int_ptr);
+rt::forward!(RecomputeKnownNodeAspectsProcessor as ProcessNode<UnsafeSmiTagFloat64>: process_node(this: *mut Self, node: *mut UnsafeSmiTagFloat64) -> ProcessResult = Self::process_node_unsafe_smi_tag_float64);
+rt::forward!(RecomputeKnownNodeAspectsProcessor as ProcessNode<UnsafeSmiTagHoleyFloat64>: process_node(this: *mut Self, node: *mut UnsafeSmiTagHoleyFloat64) -> ProcessResult = Self::process_node_unsafe_smi_tag_holey_float64);
+rt::forward!(RecomputeKnownNodeAspectsProcessor as ProcessNode<TruncateUnsafeNumberOrOddballToInt32>: process_node(this: *mut Self, node: *mut TruncateUnsafeNumberOrOddballToInt32) -> ProcessResult = Self::process_node_truncate_unsafe_number_or_oddball_to_int32);
+rt::forward!(RecomputeKnownNodeAspectsProcessor as ProcessNode<UnsafeFloat64ToInt32>: process_node(this: *mut Self, node: *mut UnsafeFloat64ToInt32) -> ProcessResult = Self::process_node_unsafe_float64_to_int32);
+rt::forward!(RecomputeKnownNodeAspectsProcessor as ProcessNode<UnsafeHoleyFloat64ToInt32>: process_node(this: *mut Self, node: *mut UnsafeHoleyFloat64ToInt32) -> ProcessResult = Self::process_node_unsafe_holey_float64_to_int32);
+rt::forward!(RecomputeKnownNodeAspectsProcessor as ProcessNode<ChangeIntPtrToFloat64>: process_node(this: *mut Self, node: *mut ChangeIntPtrToFloat64) -> ProcessResult = Self::process_node_change_int_ptr_to_float64);
+rt::forward!(RecomputeKnownNodeAspectsProcessor as ProcessNode<UnsafeNumberToFloat64>: process_node(this: *mut Self, node: *mut UnsafeNumberToFloat64) -> ProcessResult = Self::process_node_unsafe_number_to_float64);
+rt::forward!(RecomputeKnownNodeAspectsProcessor as ProcessNode<CheckMaps>: process_node(this: *mut Self, node: *mut CheckMaps) -> ProcessResult = Self::process_node_check_maps);
+rt::forward!(RecomputeKnownNodeAspectsProcessor as ProcessNodeCheckMapsWithMigrationAndDeopt<CheckMapsWithMigration>: process_node(this: *mut Self, node: *mut CheckMapsWithMigration) -> ProcessResult = Self::process_node_check_maps_with_migration);
+rt::forward!(RecomputeKnownNodeAspectsProcessor as ProcessNodeCheckMapsWithMigrationAndDeopt<CheckMapsWithMigrationAndDeopt>: process_node(this: *mut Self, node: *mut CheckMapsWithMigrationAndDeopt) -> ProcessResult = Self::process_node_check_maps_with_migration_and_deopt);
+rt::forward!(RecomputeKnownNodeAspectsProcessor as ProcessNode<LoadTaggedField>: process_node(this: *mut Self, node: *mut LoadTaggedField) -> ProcessResult = Self::process_node_load_tagged_field);
+rt::forward!(RecomputeKnownNodeAspectsProcessor as ProcessNode<LoadFixedArrayElement>: process_node(this: *mut Self, node: *mut LoadFixedArrayElement) -> ProcessResult = Self::process_node_load_fixed_array_element);
+rt::forward!(RecomputeKnownNodeAspectsProcessor as ProcessNode<LoadDataViewByteLength>: process_node(this: *mut Self, node: *mut LoadDataViewByteLength) -> ProcessResult = Self::process_node_load_data_view_byte_length);
+rt::forward!(RecomputeKnownNodeAspectsProcessor as ProcessNode<LoadDataViewDataPointer>: process_node(this: *mut Self, node: *mut LoadDataViewDataPointer) -> ProcessResult = Self::process_node_load_data_view_data_pointer);
+rt::forward!(RecomputeKnownNodeAspectsProcessor as ProcessNode<LoadTypedArrayLength>: process_node(this: *mut Self, node: *mut LoadTypedArrayLength) -> ProcessResult = Self::process_node_load_typed_array_length);
+
+pub trait ObjectInput: Sized {
+    unsafe fn object_input(this: *mut Self) -> Input;
 }
 
-impl Process<Switch> for RecomputeKnownNodeAspectsProcessor {
-    #[inline(always)]
-    unsafe fn process(this: *mut Self, node: *mut Switch, state: *const ProcessingState) -> ProcessResult {
-        RecomputeKnownNodeAspectsProcessor::process_switch(this, node, state)
-    }
+pub trait ValueInput: Sized {
+    unsafe fn value_input(this: *mut Self) -> Input;
 }
 
-pub trait Process_2<T>: Sized {
-    unsafe fn process(
-        this: *mut RecomputeKnownNodeAspectsProcessor,
-        node: *mut T,
-        state: *const ProcessingState,
-    ) -> ProcessResult;
+pub trait Offset: Sized {
+    unsafe fn offset(this: *const Self) -> i32;
 }
 
-impl Process_2<BranchControlNode> for RecomputeKnownNodeAspectsProcessor {
-    #[inline(always)]
-    unsafe fn process(this: *mut Self, node: *mut BranchControlNode, state: *const ProcessingState) -> ProcessResult {
-        RecomputeKnownNodeAspectsProcessor::process_branch_control_node(this, node, state)
-    }
+pub trait IsStoreToContext: Sized {
+    unsafe fn is_store_to_context(this: *const Self) -> bool;
 }
 
-impl Process<Jump> for RecomputeKnownNodeAspectsProcessor {
-    #[inline(always)]
-    unsafe fn process(this: *mut Self, node: *mut Jump, state: *const ProcessingState) -> ProcessResult {
-        RecomputeKnownNodeAspectsProcessor::process_jump(this, node, state)
-    }
+pub trait MaybeAssigned: Sized {
+    unsafe fn maybe_assigned(this: *const Self) -> MaybeAssignedFlag;
 }
 
-impl Process<CheckpointedJump> for RecomputeKnownNodeAspectsProcessor {
-    #[inline(always)]
-    unsafe fn process(this: *mut Self, node: *mut CheckpointedJump, state: *const ProcessingState) -> ProcessResult {
-        RecomputeKnownNodeAspectsProcessor::process_checkpointed_jump(this, node, state)
-    }
+pub trait PropertyKey: Sized {
+    unsafe fn property_key(this: *const Self) -> maglev_ir::PropertyKey;
 }
 
-impl Process<JumpLoop> for RecomputeKnownNodeAspectsProcessor {
-    #[inline(always)]
-    unsafe fn process(this: *mut Self, node: *mut JumpLoop, state: *const ProcessingState) -> ProcessResult {
-        RecomputeKnownNodeAspectsProcessor::process_jump_loop(this, node, state)
-    }
-}
-
-impl Process<Throw> for RecomputeKnownNodeAspectsProcessor {
-    #[inline(always)]
-    unsafe fn process(this: *mut Self, node: *mut Throw, state: *const ProcessingState) -> ProcessResult {
-        RecomputeKnownNodeAspectsProcessor::process_throw(this, node, state)
-    }
-}
-
-impl Process_2<TerminalControlNode> for RecomputeKnownNodeAspectsProcessor {
-    #[inline(always)]
-    unsafe fn process(this: *mut Self, node: *mut TerminalControlNode, state: *const ProcessingState) -> ProcessResult {
-        RecomputeKnownNodeAspectsProcessor::process_terminal_control_node(this, node, state)
-    }
-}
-
-impl ProcessNode<CheckSmi> for RecomputeKnownNodeAspectsProcessor {
-    #[inline(always)]
-    unsafe fn process_node(this: *mut Self, node: *mut CheckSmi) -> ProcessResult {
-        RecomputeKnownNodeAspectsProcessor::process_node(this, node)
-    }
-}
-
-impl ProcessNode<CheckString> for RecomputeKnownNodeAspectsProcessor {
-    #[inline(always)]
-    unsafe fn process_node(this: *mut Self, node: *mut CheckString) -> ProcessResult {
-        RecomputeKnownNodeAspectsProcessor::process_node_check_string(this, node)
-    }
-}
-
-impl ProcessNode<CheckStringOrStringWrapper> for RecomputeKnownNodeAspectsProcessor {
-    #[inline(always)]
-    unsafe fn process_node(this: *mut Self, node: *mut CheckStringOrStringWrapper) -> ProcessResult {
-        RecomputeKnownNodeAspectsProcessor::process_node_check_string_or_string_wrapper(this, node)
-    }
-}
-
-impl ProcessNode<CheckStringOrOddball> for RecomputeKnownNodeAspectsProcessor {
-    #[inline(always)]
-    unsafe fn process_node(this: *mut Self, node: *mut CheckStringOrOddball) -> ProcessResult {
-        RecomputeKnownNodeAspectsProcessor::process_node_check_string_or_oddball(this, node)
-    }
-}
-
-impl ProcessNode<CheckSymbol> for RecomputeKnownNodeAspectsProcessor {
-    #[inline(always)]
-    unsafe fn process_node(this: *mut Self, node: *mut CheckSymbol) -> ProcessResult {
-        RecomputeKnownNodeAspectsProcessor::process_node_check_symbol(this, node)
-    }
-}
-
-impl ProcessNode<CheckNumber> for RecomputeKnownNodeAspectsProcessor {
-    #[inline(always)]
-    unsafe fn process_node(this: *mut Self, node: *mut CheckNumber) -> ProcessResult {
-        RecomputeKnownNodeAspectsProcessor::process_node_check_number(this, node)
-    }
-}
-
-impl ProcessNode<CheckHoleyFloat64NotHoleOrUndefined> for RecomputeKnownNodeAspectsProcessor {
-    #[inline(always)]
-    unsafe fn process_node(this: *mut Self, node: *mut CheckHoleyFloat64NotHoleOrUndefined) -> ProcessResult {
-        RecomputeKnownNodeAspectsProcessor::process_node_check_holey_float64_not_hole_or_undefined(this, node)
-    }
-}
-
-impl ProcessNode<UnsafeSmiUntag> for RecomputeKnownNodeAspectsProcessor {
-    #[inline(always)]
-    unsafe fn process_node(this: *mut Self, node: *mut UnsafeSmiUntag) -> ProcessResult {
-        RecomputeKnownNodeAspectsProcessor::process_node_unsafe_smi_untag(this, node)
-    }
-}
-
-impl ProcessNode<UnsafeSmiTagInt32> for RecomputeKnownNodeAspectsProcessor {
-    #[inline(always)]
-    unsafe fn process_node(this: *mut Self, node: *mut UnsafeSmiTagInt32) -> ProcessResult {
-        RecomputeKnownNodeAspectsProcessor::process_node_unsafe_smi_tag_int32(this, node)
-    }
-}
-
-impl ProcessNode<UnsafeSmiTagUint32> for RecomputeKnownNodeAspectsProcessor {
-    #[inline(always)]
-    unsafe fn process_node(this: *mut Self, node: *mut UnsafeSmiTagUint32) -> ProcessResult {
-        RecomputeKnownNodeAspectsProcessor::process_node_unsafe_smi_tag_uint32(this, node)
-    }
-}
-
-impl ProcessNode<UnsafeSmiTagIntPtr> for RecomputeKnownNodeAspectsProcessor {
-    #[inline(always)]
-    unsafe fn process_node(this: *mut Self, node: *mut UnsafeSmiTagIntPtr) -> ProcessResult {
-        RecomputeKnownNodeAspectsProcessor::process_node_unsafe_smi_tag_int_ptr(this, node)
-    }
-}
-
-impl ProcessNode<UnsafeSmiTagFloat64> for RecomputeKnownNodeAspectsProcessor {
-    #[inline(always)]
-    unsafe fn process_node(this: *mut Self, node: *mut UnsafeSmiTagFloat64) -> ProcessResult {
-        RecomputeKnownNodeAspectsProcessor::process_node_unsafe_smi_tag_float64(this, node)
-    }
-}
-
-impl ProcessNode<UnsafeSmiTagHoleyFloat64> for RecomputeKnownNodeAspectsProcessor {
-    #[inline(always)]
-    unsafe fn process_node(this: *mut Self, node: *mut UnsafeSmiTagHoleyFloat64) -> ProcessResult {
-        RecomputeKnownNodeAspectsProcessor::process_node_unsafe_smi_tag_holey_float64(this, node)
-    }
-}
-
-impl ProcessNode<TruncateUnsafeNumberOrOddballToInt32> for RecomputeKnownNodeAspectsProcessor {
-    #[inline(always)]
-    unsafe fn process_node(this: *mut Self, node: *mut TruncateUnsafeNumberOrOddballToInt32) -> ProcessResult {
-        RecomputeKnownNodeAspectsProcessor::process_node_truncate_unsafe_number_or_oddball_to_int32(this, node)
-    }
-}
-
-impl ProcessNode<UnsafeFloat64ToInt32> for RecomputeKnownNodeAspectsProcessor {
-    #[inline(always)]
-    unsafe fn process_node(this: *mut Self, node: *mut UnsafeFloat64ToInt32) -> ProcessResult {
-        RecomputeKnownNodeAspectsProcessor::process_node_unsafe_float64_to_int32(this, node)
-    }
-}
-
-impl ProcessNode<UnsafeHoleyFloat64ToInt32> for RecomputeKnownNodeAspectsProcessor {
-    #[inline(always)]
-    unsafe fn process_node(this: *mut Self, node: *mut UnsafeHoleyFloat64ToInt32) -> ProcessResult {
-        RecomputeKnownNodeAspectsProcessor::process_node_unsafe_holey_float64_to_int32(this, node)
-    }
-}
-
-impl ProcessNode<ChangeIntPtrToFloat64> for RecomputeKnownNodeAspectsProcessor {
-    #[inline(always)]
-    unsafe fn process_node(this: *mut Self, node: *mut ChangeIntPtrToFloat64) -> ProcessResult {
-        RecomputeKnownNodeAspectsProcessor::process_node_change_int_ptr_to_float64(this, node)
-    }
-}
-
-impl ProcessNode<UnsafeNumberToFloat64> for RecomputeKnownNodeAspectsProcessor {
-    #[inline(always)]
-    unsafe fn process_node(this: *mut Self, node: *mut UnsafeNumberToFloat64) -> ProcessResult {
-        RecomputeKnownNodeAspectsProcessor::process_node_unsafe_number_to_float64(this, node)
-    }
-}
-
-impl ProcessNode<CheckMaps> for RecomputeKnownNodeAspectsProcessor {
-    #[inline(always)]
-    unsafe fn process_node(this: *mut Self, node: *mut CheckMaps) -> ProcessResult {
-        RecomputeKnownNodeAspectsProcessor::process_node_check_maps(this, node)
-    }
-}
-
-pub trait ProcessNode_3<T>: Sized {
-    unsafe fn process_node(this: *mut RecomputeKnownNodeAspectsProcessor, node: *mut T) -> ProcessResult;
-}
-
-impl ProcessNode_3<CheckMapsWithMigration> for RecomputeKnownNodeAspectsProcessor {
-    #[inline(always)]
-    unsafe fn process_node(this: *mut Self, node: *mut CheckMapsWithMigration) -> ProcessResult {
-        RecomputeKnownNodeAspectsProcessor::process_node_check_maps_with_migration(this, node)
-    }
-}
-
-impl ProcessNode_3<CheckMapsWithMigrationAndDeopt> for RecomputeKnownNodeAspectsProcessor {
-    #[inline(always)]
-    unsafe fn process_node(this: *mut Self, node: *mut CheckMapsWithMigrationAndDeopt) -> ProcessResult {
-        RecomputeKnownNodeAspectsProcessor::process_node_check_maps_with_migration_and_deopt(this, node)
-    }
-}
-
-impl ProcessNode<LoadTaggedField> for RecomputeKnownNodeAspectsProcessor {
-    #[inline(always)]
-    unsafe fn process_node(this: *mut Self, node: *mut LoadTaggedField) -> ProcessResult {
-        RecomputeKnownNodeAspectsProcessor::process_node_load_tagged_field(this, node)
-    }
-}
-
-impl ProcessNode<LoadFixedArrayElement> for RecomputeKnownNodeAspectsProcessor {
-    #[inline(always)]
-    unsafe fn process_node(this: *mut Self, node: *mut LoadFixedArrayElement) -> ProcessResult {
-        RecomputeKnownNodeAspectsProcessor::process_node_load_fixed_array_element(this, node)
-    }
-}
-
-impl ProcessNode<LoadDataViewByteLength> for RecomputeKnownNodeAspectsProcessor {
-    #[inline(always)]
-    unsafe fn process_node(this: *mut Self, node: *mut LoadDataViewByteLength) -> ProcessResult {
-        RecomputeKnownNodeAspectsProcessor::process_node_load_data_view_byte_length(this, node)
-    }
-}
-
-impl ProcessNode<LoadDataViewDataPointer> for RecomputeKnownNodeAspectsProcessor {
-    #[inline(always)]
-    unsafe fn process_node(this: *mut Self, node: *mut LoadDataViewDataPointer) -> ProcessResult {
-        RecomputeKnownNodeAspectsProcessor::process_node_load_data_view_data_pointer(this, node)
-    }
-}
-
-impl ProcessNode<LoadTypedArrayLength> for RecomputeKnownNodeAspectsProcessor {
-    #[inline(always)]
-    unsafe fn process_node(this: *mut Self, node: *mut LoadTypedArrayLength) -> ProcessResult {
-        RecomputeKnownNodeAspectsProcessor::process_node_load_typed_array_length(this, node)
-    }
-}
-
-pub trait ProcessNode_2<T>: Sized {
-    unsafe fn process_node(this: *mut RecomputeKnownNodeAspectsProcessor, node: *mut T) -> ProcessResult;
-}
-
-impl ProcessNode_2<StoreTaggedFieldNoWriteBarrier> for RecomputeKnownNodeAspectsProcessor {
-    #[inline(always)]
-    unsafe fn process_node(this: *mut Self, node: *mut StoreTaggedFieldNoWriteBarrier) -> ProcessResult {
-        RecomputeKnownNodeAspectsProcessor::process_node_store_tagged_field_no_write_barrier(this, node)
-    }
-}
-
-impl ProcessNode_2<StoreTaggedFieldWithWriteBarrier> for RecomputeKnownNodeAspectsProcessor {
-    #[inline(always)]
-    unsafe fn process_node(this: *mut Self, node: *mut StoreTaggedFieldWithWriteBarrier) -> ProcessResult {
-        RecomputeKnownNodeAspectsProcessor::process_node_store_tagged_field_with_write_barrier(this, node)
-    }
-}
-
-impl ProcessNode<LoadContextSlot> for RecomputeKnownNodeAspectsProcessor {
-    #[inline(always)]
-    unsafe fn process_node(this: *mut Self, node: *mut LoadContextSlot) -> ProcessResult {
-        RecomputeKnownNodeAspectsProcessor::process_node_load_context_slot(this, node)
-    }
-}
-
-impl ProcessNode<LoadContextSlotNoCells> for RecomputeKnownNodeAspectsProcessor {
-    #[inline(always)]
-    unsafe fn process_node(this: *mut Self, node: *mut LoadContextSlotNoCells) -> ProcessResult {
-        RecomputeKnownNodeAspectsProcessor::process_node_load_context_slot_no_cells(this, node)
-    }
-}
-
-impl ProcessNode_2<StoreContextSlotWithWriteBarrier> for RecomputeKnownNodeAspectsProcessor {
-    #[inline(always)]
-    unsafe fn process_node(this: *mut Self, node: *mut StoreContextSlotWithWriteBarrier) -> ProcessResult {
-        RecomputeKnownNodeAspectsProcessor::process_node_store_context_slot_with_write_barrier(this, node)
-    }
-}
-
-impl ProcessNode_2<StoreSmiContextCell> for RecomputeKnownNodeAspectsProcessor {
-    #[inline(always)]
-    unsafe fn process_node(this: *mut Self, node: *mut StoreSmiContextCell) -> ProcessResult {
-        RecomputeKnownNodeAspectsProcessor::process_node_store_smi_context_cell(this, node)
-    }
-}
-
-impl ProcessNode_2<StoreInt32ContextCell> for RecomputeKnownNodeAspectsProcessor {
-    #[inline(always)]
-    unsafe fn process_node(this: *mut Self, node: *mut StoreInt32ContextCell) -> ProcessResult {
-        RecomputeKnownNodeAspectsProcessor::process_node_store_int32_context_cell(this, node)
-    }
-}
-
-impl ProcessNode_2<StoreFloat64ContextCell> for RecomputeKnownNodeAspectsProcessor {
-    #[inline(always)]
-    unsafe fn process_node(this: *mut Self, node: *mut StoreFloat64ContextCell) -> ProcessResult {
-        RecomputeKnownNodeAspectsProcessor::process_node_store_float64_context_cell(this, node)
-    }
-}
-
-impl ProcessNode<AssumeType> for RecomputeKnownNodeAspectsProcessor {
-    #[inline(always)]
-    unsafe fn process_node(this: *mut Self, node: *mut AssumeType) -> ProcessResult {
-        RecomputeKnownNodeAspectsProcessor::process_node_assume_type(this, node)
-    }
-}
-
-impl ProcessNode<CheckInt32IsSmi> for RecomputeKnownNodeAspectsProcessor {
-    #[inline(always)]
-    unsafe fn process_node(this: *mut Self, node: *mut CheckInt32IsSmi) -> ProcessResult {
-        RecomputeKnownNodeAspectsProcessor::process_node_check_int32_is_smi(this, node)
-    }
-}
+rt::forward!(RecomputeKnownNodeAspectsProcessor as ProcessNodeStoreInt32ContextCell<StoreTaggedFieldNoWriteBarrier>: process_node(this: *mut Self, node: *mut StoreTaggedFieldNoWriteBarrier) -> ProcessResult = Self::process_node_store_tagged_field_no_write_barrier);
+rt::forward!(RecomputeKnownNodeAspectsProcessor as ProcessNodeStoreInt32ContextCell<StoreTaggedFieldWithWriteBarrier>: process_node(this: *mut Self, node: *mut StoreTaggedFieldWithWriteBarrier) -> ProcessResult = Self::process_node_store_tagged_field_with_write_barrier);
+rt::forward!(RecomputeKnownNodeAspectsProcessor as ProcessNode<LoadContextSlot>: process_node(this: *mut Self, node: *mut LoadContextSlot) -> ProcessResult = Self::process_node_load_context_slot);
+rt::forward!(RecomputeKnownNodeAspectsProcessor as ProcessNode<LoadContextSlotNoCells>: process_node(this: *mut Self, node: *mut LoadContextSlotNoCells) -> ProcessResult = Self::process_node_load_context_slot_no_cells);
+rt::forward!(RecomputeKnownNodeAspectsProcessor as ProcessNodeStoreInt32ContextCell<StoreContextSlotWithWriteBarrier>: process_node(this: *mut Self, node: *mut StoreContextSlotWithWriteBarrier) -> ProcessResult = Self::process_node_store_context_slot_with_write_barrier);
+rt::forward!(RecomputeKnownNodeAspectsProcessor as ProcessNodeStoreInt32ContextCell<StoreSmiContextCell>: process_node(this: *mut Self, node: *mut StoreSmiContextCell) -> ProcessResult = Self::process_node_store_smi_context_cell);
+rt::forward!(RecomputeKnownNodeAspectsProcessor as ProcessNodeStoreInt32ContextCell<StoreInt32ContextCell>: process_node(this: *mut Self, node: *mut StoreInt32ContextCell) -> ProcessResult = Self::process_node_store_int32_context_cell);
+rt::forward!(RecomputeKnownNodeAspectsProcessor as ProcessNodeStoreInt32ContextCell<StoreFloat64ContextCell>: process_node(this: *mut Self, node: *mut StoreFloat64ContextCell) -> ProcessResult = Self::process_node_store_float64_context_cell);
+rt::forward!(RecomputeKnownNodeAspectsProcessor as ProcessNode<AssumeType>: process_node(this: *mut Self, node: *mut AssumeType) -> ProcessResult = Self::process_node_assume_type);
+rt::forward!(RecomputeKnownNodeAspectsProcessor as ProcessNode<CheckInt32IsSmi>: process_node(this: *mut Self, node: *mut CheckInt32IsSmi) -> ProcessResult = Self::process_node_check_int32_is_smi);
 
 impl RecomputeKnownNodeAspectsProcessor {
     pub unsafe fn on_contradiction(this: *mut Self) -> ProcessResult {
@@ -1819,7 +1587,7 @@ impl RecomputeKnownNodeAspectsProcessor {
         maps: *const ZoneCompactSet<MapRef>,
     ) -> ProcessResult {
         let mut merger = KnownMapsMerger::<ZoneCompactSet<MapRef>>::new(Self::broker(this), Self::zone(this), maps);
-        KnownMapsMerger::<ZoneCompactSet<MapRef>>::intersect_with_known_node_aspects_map_ref_zone_compact_set(
+        KnownMapsMerger::<ZoneCompactSet<MapRef>>::intersect_with_known_node_aspects_zone_compact_set(
             &raw mut merger,
             object,
             Self::known_node_aspects(this),
@@ -1836,24 +1604,13 @@ impl RecomputeKnownNodeAspectsProcessor {
         }
         ProcessResult::Continue
     }
-}
 
-pub trait ProcessNode<T>: Sized {
-    unsafe fn process_node(this: *mut RecomputeKnownNodeAspectsProcessor, node: *mut T) -> ProcessResult;
-}
-
-impl RecomputeKnownNodeAspectsProcessor {
     pub unsafe fn process_node_assume_map(this: *mut Self, node: *mut AssumeMap) -> ProcessResult {
         Self::record_maps(this, AssumeMap::object_input(node).node(), AssumeMap::maps(node))
     }
 }
 
-impl ProcessNode<AssumeMap> for RecomputeKnownNodeAspectsProcessor {
-    #[inline(always)]
-    unsafe fn process_node(this: *mut Self, node: *mut AssumeMap) -> ProcessResult {
-        RecomputeKnownNodeAspectsProcessor::process_node_assume_map(this, node)
-    }
-}
+rt::forward!(RecomputeKnownNodeAspectsProcessor as ProcessNode<AssumeMap>: process_node(this: *mut Self, node: *mut AssumeMap) -> ProcessResult = Self::process_node_assume_map);
 
 pub unsafe fn assumed_or_static_input_type<NodeT: Copy>(node: *mut NodeT, default_type: NodeType) -> NodeType {
     default_type
@@ -1868,8 +1625,10 @@ pub unsafe fn assumed_or_static_input_type_truncate_checked_number_or_oddball_to
 
 impl RecomputeKnownNodeAspectsProcessor {
     pub unsafe fn process_node_checked_smi_tag_int32(this: *mut Self, node: *mut CheckedSmiTagInt32) -> ProcessResult {
-        let info =
-            Self::get_or_create_info_for(this, NodeBase::input_node(&raw mut (*node).base.base.base.base.base.base, 0));
+        let info = Self::get_or_create_info_for(
+            this,
+            NodeBase::input_node_mut(&raw mut (*node).base.base.base.base.base.base, 0),
+        );
         if AlternativeNodes::tagged(NodeInfo::alternative_mut(info)).is_null() {
             AlternativeNodes::set_tagged(NodeInfo::alternative_mut(info), &raw mut (*node).base.base.base.base);
         }
@@ -1889,8 +1648,10 @@ impl RecomputeKnownNodeAspectsProcessor {
         this: *mut Self,
         node: *mut CheckedHoleyFloat64ToInt32,
     ) -> ProcessResult {
-        let info =
-            Self::get_or_create_info_for(this, NodeBase::input_node(&raw mut (*node).base.base.base.base.base.base, 0));
+        let info = Self::get_or_create_info_for(
+            this,
+            NodeBase::input_node_mut(&raw mut (*node).base.base.base.base.base.base, 0),
+        );
         if AlternativeNodes::int32(NodeInfo::alternative_mut(info)).is_null() {
             AlternativeNodes::set_int32(NodeInfo::alternative_mut(info), &raw mut (*node).base.base.base.base);
         }
@@ -1913,8 +1674,10 @@ impl RecomputeKnownNodeAspectsProcessor {
         this: *mut Self,
         node: *mut ChangeInt32ToHoleyFloat64,
     ) -> ProcessResult {
-        let info =
-            Self::get_or_create_info_for(this, NodeBase::input_node(&raw mut (*node).base.base.base.base.base.base, 0));
+        let info = Self::get_or_create_info_for(
+            this,
+            NodeBase::input_node_mut(&raw mut (*node).base.base.base.base.base.base, 0),
+        );
         if AlternativeNodes::holey_float64(NodeInfo::alternative_mut(info)).is_null() {
             AlternativeNodes::set_holey_float64(NodeInfo::alternative_mut(info), &raw mut (*node).base.base.base.base);
         }
@@ -1923,7 +1686,7 @@ impl RecomputeKnownNodeAspectsProcessor {
             assumed_or_static_input_type::<ChangeInt32ToHoleyFloat64>(node, node_type::NUMBER),
         );
         if NodeInfo::type_(info) == node_type::NONE {
-            rt::check!(matches!(NodeTMixinChangeInt32ToHoleyFloat64::opcode::<{ NodeBase::OPCODE_OF_CHANGE_INT32_TO_HOLEY_FLOAT64 as u16 }>(&raw const (*node).base.base), Opcode::ChangeInt32ToFloat64) || matches!(NodeTMixinChangeInt32ToHoleyFloat64::opcode::<{ NodeBase::OPCODE_OF_CHANGE_INT32_TO_HOLEY_FLOAT64 as u16 }>(&raw const (*node).base.base), Opcode::ChangeInt32ToHoleyFloat64), v8_fatal, c"node->opcode() == Opcode::kChangeInt32ToFloat64 || node->opcode() == Opcode::kChangeInt32ToHoleyFloat64");
+            rt::check!(matches!(NodeTMixin::<NodeTMixin<ValueNode, ChangeInt32ToHoleyFloat64>, ChangeInt32ToHoleyFloat64>::opcode::<{ NodeBase::OPCODE_OF_CHANGE_INT32_TO_HOLEY_FLOAT64 as u16 }>(&raw const (*node).base.base), Opcode::ChangeInt32ToFloat64) || matches!(NodeTMixin::<NodeTMixin<ValueNode, ChangeInt32ToHoleyFloat64>, ChangeInt32ToHoleyFloat64>::opcode::<{ NodeBase::OPCODE_OF_CHANGE_INT32_TO_HOLEY_FLOAT64 as u16 }>(&raw const (*node).base.base), Opcode::ChangeInt32ToHoleyFloat64), v8_fatal, c"node->opcode() == Opcode::kChangeInt32ToFloat64 || node->opcode() == Opcode::kChangeInt32ToHoleyFloat64");
             let result = MaglevReducerRecomputeKnownNodeAspectsProcessor::build_abort(
                 &raw mut (*this).reducer,
                 AbortReason::Unreachable,
@@ -1938,8 +1701,10 @@ impl RecomputeKnownNodeAspectsProcessor {
         this: *mut Self,
         node: *mut CheckedNumberToFloat64,
     ) -> ProcessResult {
-        let info =
-            Self::get_or_create_info_for(this, NodeBase::input_node(&raw mut (*node).base.base.base.base.base.base, 0));
+        let info = Self::get_or_create_info_for(
+            this,
+            NodeBase::input_node_mut(&raw mut (*node).base.base.base.base.base.base, 0),
+        );
         if AlternativeNodes::float64(NodeInfo::alternative_mut(info)).is_null() {
             AlternativeNodes::set_float64(NodeInfo::alternative_mut(info), &raw mut (*node).base.base.base.base);
         }
@@ -1959,8 +1724,10 @@ impl RecomputeKnownNodeAspectsProcessor {
         this: *mut Self,
         node: *mut CheckedSmiTagFloat64,
     ) -> ProcessResult {
-        let info =
-            Self::get_or_create_info_for(this, NodeBase::input_node(&raw mut (*node).base.base.base.base.base.base, 0));
+        let info = Self::get_or_create_info_for(
+            this,
+            NodeBase::input_node_mut(&raw mut (*node).base.base.base.base.base.base, 0),
+        );
         if AlternativeNodes::tagged(NodeInfo::alternative_mut(info)).is_null() {
             AlternativeNodes::set_tagged(NodeInfo::alternative_mut(info), &raw mut (*node).base.base.base.base);
         }
@@ -1980,8 +1747,10 @@ impl RecomputeKnownNodeAspectsProcessor {
         this: *mut Self,
         node: *mut CheckedUint32ToInt32,
     ) -> ProcessResult {
-        let info =
-            Self::get_or_create_info_for(this, NodeBase::input_node(&raw mut (*node).base.base.base.base.base.base, 0));
+        let info = Self::get_or_create_info_for(
+            this,
+            NodeBase::input_node_mut(&raw mut (*node).base.base.base.base.base.base, 0),
+        );
         if AlternativeNodes::int32(NodeInfo::alternative_mut(info)).is_null() {
             AlternativeNodes::set_int32(NodeInfo::alternative_mut(info), &raw mut (*node).base.base.base.base);
         }
@@ -2001,8 +1770,10 @@ impl RecomputeKnownNodeAspectsProcessor {
         this: *mut Self,
         node: *mut CheckedNumberToInt32,
     ) -> ProcessResult {
-        let info =
-            Self::get_or_create_info_for(this, NodeBase::input_node(&raw mut (*node).base.base.base.base.base.base, 0));
+        let info = Self::get_or_create_info_for(
+            this,
+            NodeBase::input_node_mut(&raw mut (*node).base.base.base.base.base.base, 0),
+        );
         if AlternativeNodes::int32(NodeInfo::alternative_mut(info)).is_null() {
             AlternativeNodes::set_int32(NodeInfo::alternative_mut(info), &raw mut (*node).base.base.base.base);
         }
@@ -2022,8 +1793,10 @@ impl RecomputeKnownNodeAspectsProcessor {
         this: *mut Self,
         node: *mut CheckedSmiTagIntPtr,
     ) -> ProcessResult {
-        let info =
-            Self::get_or_create_info_for(this, NodeBase::input_node(&raw mut (*node).base.base.base.base.base.base, 0));
+        let info = Self::get_or_create_info_for(
+            this,
+            NodeBase::input_node_mut(&raw mut (*node).base.base.base.base.base.base, 0),
+        );
         if AlternativeNodes::tagged(NodeInfo::alternative_mut(info)).is_null() {
             AlternativeNodes::set_tagged(NodeInfo::alternative_mut(info), &raw mut (*node).base.base.base.base);
         }
@@ -2043,8 +1816,10 @@ impl RecomputeKnownNodeAspectsProcessor {
         this: *mut Self,
         node: *mut CheckedIntPtrToInt32,
     ) -> ProcessResult {
-        let info =
-            Self::get_or_create_info_for(this, NodeBase::input_node(&raw mut (*node).base.base.base.base.base.base, 0));
+        let info = Self::get_or_create_info_for(
+            this,
+            NodeBase::input_node_mut(&raw mut (*node).base.base.base.base.base.base, 0),
+        );
         if AlternativeNodes::int32(NodeInfo::alternative_mut(info)).is_null() {
             AlternativeNodes::set_int32(NodeInfo::alternative_mut(info), &raw mut (*node).base.base.base.base);
         }
@@ -2064,8 +1839,10 @@ impl RecomputeKnownNodeAspectsProcessor {
         this: *mut Self,
         node: *mut CheckedFloat64ToInt32,
     ) -> ProcessResult {
-        let info =
-            Self::get_or_create_info_for(this, NodeBase::input_node(&raw mut (*node).base.base.base.base.base.base, 0));
+        let info = Self::get_or_create_info_for(
+            this,
+            NodeBase::input_node_mut(&raw mut (*node).base.base.base.base.base.base, 0),
+        );
         if AlternativeNodes::int32(NodeInfo::alternative_mut(info)).is_null() {
             AlternativeNodes::set_int32(NodeInfo::alternative_mut(info), &raw mut (*node).base.base.base.base);
         }
@@ -2085,8 +1862,10 @@ impl RecomputeKnownNodeAspectsProcessor {
         this: *mut Self,
         node: *mut CheckedSmiTagUint32,
     ) -> ProcessResult {
-        let info =
-            Self::get_or_create_info_for(this, NodeBase::input_node(&raw mut (*node).base.base.base.base.base.base, 0));
+        let info = Self::get_or_create_info_for(
+            this,
+            NodeBase::input_node_mut(&raw mut (*node).base.base.base.base.base.base, 0),
+        );
         if AlternativeNodes::tagged(NodeInfo::alternative_mut(info)).is_null() {
             AlternativeNodes::set_tagged(NodeInfo::alternative_mut(info), &raw mut (*node).base.base.base.base);
         }
@@ -2103,8 +1882,10 @@ impl RecomputeKnownNodeAspectsProcessor {
     }
 
     pub unsafe fn process_node_checked_smi_untag(this: *mut Self, node: *mut CheckedSmiUntag) -> ProcessResult {
-        let info =
-            Self::get_or_create_info_for(this, NodeBase::input_node(&raw mut (*node).base.base.base.base.base.base, 0));
+        let info = Self::get_or_create_info_for(
+            this,
+            NodeBase::input_node_mut(&raw mut (*node).base.base.base.base.base.base, 0),
+        );
         if AlternativeNodes::int32(NodeInfo::alternative_mut(info)).is_null() {
             AlternativeNodes::set_int32(NodeInfo::alternative_mut(info), &raw mut (*node).base.base.base.base);
         }
@@ -2124,7 +1905,7 @@ impl RecomputeKnownNodeAspectsProcessor {
         this: *mut Self,
         node: *mut TruncateCheckedNumberOrOddballToInt32,
     ) -> ProcessResult {
-        let info = Self::get_or_create_info_for(this, NodeBase::input_node(&raw mut (*node).base.base, 0));
+        let info = Self::get_or_create_info_for(this, NodeBase::input_node_mut(&raw mut (*node).base.base, 0));
         if AlternativeNodes::truncated_int32_to_number(NodeInfo::alternative_mut(info)).is_null() {
             AlternativeNodes::set_truncated_int32_to_number(NodeInfo::alternative_mut(info), node as *mut ValueNode);
         }
@@ -2150,8 +1931,10 @@ impl RecomputeKnownNodeAspectsProcessor {
         this: *mut Self,
         node: *mut CheckedHoleyFloat64ToFloat64,
     ) -> ProcessResult {
-        let info =
-            Self::get_or_create_info_for(this, NodeBase::input_node(&raw mut (*node).base.base.base.base.base.base, 0));
+        let info = Self::get_or_create_info_for(
+            this,
+            NodeBase::input_node_mut(&raw mut (*node).base.base.base.base.base.base, 0),
+        );
         if AlternativeNodes::float64(NodeInfo::alternative_mut(info)).is_null() {
             AlternativeNodes::set_float64(NodeInfo::alternative_mut(info), &raw mut (*node).base.base.base.base);
         }
@@ -2174,14 +1957,16 @@ impl RecomputeKnownNodeAspectsProcessor {
         this: *mut Self,
         node: *mut ChangeInt32ToFloat64,
     ) -> ProcessResult {
-        let info =
-            Self::get_or_create_info_for(this, NodeBase::input_node(&raw mut (*node).base.base.base.base.base.base, 0));
+        let info = Self::get_or_create_info_for(
+            this,
+            NodeBase::input_node_mut(&raw mut (*node).base.base.base.base.base.base, 0),
+        );
         if AlternativeNodes::float64(NodeInfo::alternative_mut(info)).is_null() {
             AlternativeNodes::set_float64(NodeInfo::alternative_mut(info), &raw mut (*node).base.base.base.base);
         }
         NodeInfo::intersect_type(info, assumed_or_static_input_type::<ChangeInt32ToFloat64>(node, node_type::NUMBER));
         if NodeInfo::type_(info) == node_type::NONE {
-            rt::check!(matches!(NodeTMixinChangeInt32ToFloat64::opcode::<{ NodeBase::OPCODE_OF_CHANGE_INT32_TO_FLOAT64 as u16 }>(&raw const (*node).base.base), Opcode::ChangeInt32ToFloat64) || matches!(NodeTMixinChangeInt32ToFloat64::opcode::<{ NodeBase::OPCODE_OF_CHANGE_INT32_TO_FLOAT64 as u16 }>(&raw const (*node).base.base), Opcode::ChangeInt32ToHoleyFloat64), v8_fatal, c"node->opcode() == Opcode::kChangeInt32ToFloat64 || node->opcode() == Opcode::kChangeInt32ToHoleyFloat64");
+            rt::check!(matches!(NodeTMixin::<NodeTMixin<ValueNode, ChangeInt32ToFloat64>, ChangeInt32ToFloat64>::opcode::<{ NodeBase::OPCODE_OF_CHANGE_INT32_TO_FLOAT64 as u16 }>(&raw const (*node).base.base), Opcode::ChangeInt32ToFloat64) || matches!(NodeTMixin::<NodeTMixin<ValueNode, ChangeInt32ToFloat64>, ChangeInt32ToFloat64>::opcode::<{ NodeBase::OPCODE_OF_CHANGE_INT32_TO_FLOAT64 as u16 }>(&raw const (*node).base.base), Opcode::ChangeInt32ToHoleyFloat64), v8_fatal, c"node->opcode() == Opcode::kChangeInt32ToFloat64 || node->opcode() == Opcode::kChangeInt32ToHoleyFloat64");
             let result = MaglevReducerRecomputeKnownNodeAspectsProcessor::build_abort(
                 &raw mut (*this).reducer,
                 AbortReason::Unreachable,
@@ -2193,117 +1978,28 @@ impl RecomputeKnownNodeAspectsProcessor {
     }
 }
 
-impl ProcessNode<CheckedSmiTagInt32> for RecomputeKnownNodeAspectsProcessor {
-    #[inline(always)]
-    unsafe fn process_node(this: *mut Self, node: *mut CheckedSmiTagInt32) -> ProcessResult {
-        RecomputeKnownNodeAspectsProcessor::process_node_checked_smi_tag_int32(this, node)
-    }
-}
-
-impl ProcessNode<CheckedHoleyFloat64ToInt32> for RecomputeKnownNodeAspectsProcessor {
-    #[inline(always)]
-    unsafe fn process_node(this: *mut Self, node: *mut CheckedHoleyFloat64ToInt32) -> ProcessResult {
-        RecomputeKnownNodeAspectsProcessor::process_node_checked_holey_float64_to_int32(this, node)
-    }
-}
-
-impl ProcessNode<ChangeInt32ToHoleyFloat64> for RecomputeKnownNodeAspectsProcessor {
-    #[inline(always)]
-    unsafe fn process_node(this: *mut Self, node: *mut ChangeInt32ToHoleyFloat64) -> ProcessResult {
-        RecomputeKnownNodeAspectsProcessor::process_node_change_int32_to_holey_float64(this, node)
-    }
-}
-
-impl ProcessNode<CheckedNumberToFloat64> for RecomputeKnownNodeAspectsProcessor {
-    #[inline(always)]
-    unsafe fn process_node(this: *mut Self, node: *mut CheckedNumberToFloat64) -> ProcessResult {
-        RecomputeKnownNodeAspectsProcessor::process_node_checked_number_to_float64(this, node)
-    }
-}
-
-impl ProcessNode<CheckedSmiTagFloat64> for RecomputeKnownNodeAspectsProcessor {
-    #[inline(always)]
-    unsafe fn process_node(this: *mut Self, node: *mut CheckedSmiTagFloat64) -> ProcessResult {
-        RecomputeKnownNodeAspectsProcessor::process_node_checked_smi_tag_float64(this, node)
-    }
-}
-
-impl ProcessNode<CheckedUint32ToInt32> for RecomputeKnownNodeAspectsProcessor {
-    #[inline(always)]
-    unsafe fn process_node(this: *mut Self, node: *mut CheckedUint32ToInt32) -> ProcessResult {
-        RecomputeKnownNodeAspectsProcessor::process_node_checked_uint32_to_int32(this, node)
-    }
-}
-
-impl ProcessNode<CheckedNumberToInt32> for RecomputeKnownNodeAspectsProcessor {
-    #[inline(always)]
-    unsafe fn process_node(this: *mut Self, node: *mut CheckedNumberToInt32) -> ProcessResult {
-        RecomputeKnownNodeAspectsProcessor::process_node_checked_number_to_int32(this, node)
-    }
-}
-
-impl ProcessNode<CheckedSmiTagIntPtr> for RecomputeKnownNodeAspectsProcessor {
-    #[inline(always)]
-    unsafe fn process_node(this: *mut Self, node: *mut CheckedSmiTagIntPtr) -> ProcessResult {
-        RecomputeKnownNodeAspectsProcessor::process_node_checked_smi_tag_int_ptr(this, node)
-    }
-}
-
-impl ProcessNode<CheckedIntPtrToInt32> for RecomputeKnownNodeAspectsProcessor {
-    #[inline(always)]
-    unsafe fn process_node(this: *mut Self, node: *mut CheckedIntPtrToInt32) -> ProcessResult {
-        RecomputeKnownNodeAspectsProcessor::process_node_checked_int_ptr_to_int32(this, node)
-    }
-}
-
-impl ProcessNode<CheckedFloat64ToInt32> for RecomputeKnownNodeAspectsProcessor {
-    #[inline(always)]
-    unsafe fn process_node(this: *mut Self, node: *mut CheckedFloat64ToInt32) -> ProcessResult {
-        RecomputeKnownNodeAspectsProcessor::process_node_checked_float64_to_int32(this, node)
-    }
-}
-
-impl ProcessNode<CheckedSmiTagUint32> for RecomputeKnownNodeAspectsProcessor {
-    #[inline(always)]
-    unsafe fn process_node(this: *mut Self, node: *mut CheckedSmiTagUint32) -> ProcessResult {
-        RecomputeKnownNodeAspectsProcessor::process_node_checked_smi_tag_uint32(this, node)
-    }
-}
-
-impl ProcessNode<CheckedSmiUntag> for RecomputeKnownNodeAspectsProcessor {
-    #[inline(always)]
-    unsafe fn process_node(this: *mut Self, node: *mut CheckedSmiUntag) -> ProcessResult {
-        RecomputeKnownNodeAspectsProcessor::process_node_checked_smi_untag(this, node)
-    }
-}
-
-impl ProcessNode<TruncateCheckedNumberOrOddballToInt32> for RecomputeKnownNodeAspectsProcessor {
-    #[inline(always)]
-    unsafe fn process_node(this: *mut Self, node: *mut TruncateCheckedNumberOrOddballToInt32) -> ProcessResult {
-        RecomputeKnownNodeAspectsProcessor::process_node_truncate_checked_number_or_oddball_to_int32(this, node)
-    }
-}
-
-impl ProcessNode<CheckedHoleyFloat64ToFloat64> for RecomputeKnownNodeAspectsProcessor {
-    #[inline(always)]
-    unsafe fn process_node(this: *mut Self, node: *mut CheckedHoleyFloat64ToFloat64) -> ProcessResult {
-        RecomputeKnownNodeAspectsProcessor::process_node_checked_holey_float64_to_float64(this, node)
-    }
-}
-
-impl ProcessNode<ChangeInt32ToFloat64> for RecomputeKnownNodeAspectsProcessor {
-    #[inline(always)]
-    unsafe fn process_node(this: *mut Self, node: *mut ChangeInt32ToFloat64) -> ProcessResult {
-        RecomputeKnownNodeAspectsProcessor::process_node_change_int32_to_float64(this, node)
-    }
-}
+rt::forward!(RecomputeKnownNodeAspectsProcessor as ProcessNode<CheckedSmiTagInt32>: process_node(this: *mut Self, node: *mut CheckedSmiTagInt32) -> ProcessResult = Self::process_node_checked_smi_tag_int32);
+rt::forward!(RecomputeKnownNodeAspectsProcessor as ProcessNode<CheckedHoleyFloat64ToInt32>: process_node(this: *mut Self, node: *mut CheckedHoleyFloat64ToInt32) -> ProcessResult = Self::process_node_checked_holey_float64_to_int32);
+rt::forward!(RecomputeKnownNodeAspectsProcessor as ProcessNode<ChangeInt32ToHoleyFloat64>: process_node(this: *mut Self, node: *mut ChangeInt32ToHoleyFloat64) -> ProcessResult = Self::process_node_change_int32_to_holey_float64);
+rt::forward!(RecomputeKnownNodeAspectsProcessor as ProcessNode<CheckedNumberToFloat64>: process_node(this: *mut Self, node: *mut CheckedNumberToFloat64) -> ProcessResult = Self::process_node_checked_number_to_float64);
+rt::forward!(RecomputeKnownNodeAspectsProcessor as ProcessNode<CheckedSmiTagFloat64>: process_node(this: *mut Self, node: *mut CheckedSmiTagFloat64) -> ProcessResult = Self::process_node_checked_smi_tag_float64);
+rt::forward!(RecomputeKnownNodeAspectsProcessor as ProcessNode<CheckedUint32ToInt32>: process_node(this: *mut Self, node: *mut CheckedUint32ToInt32) -> ProcessResult = Self::process_node_checked_uint32_to_int32);
+rt::forward!(RecomputeKnownNodeAspectsProcessor as ProcessNode<CheckedNumberToInt32>: process_node(this: *mut Self, node: *mut CheckedNumberToInt32) -> ProcessResult = Self::process_node_checked_number_to_int32);
+rt::forward!(RecomputeKnownNodeAspectsProcessor as ProcessNode<CheckedSmiTagIntPtr>: process_node(this: *mut Self, node: *mut CheckedSmiTagIntPtr) -> ProcessResult = Self::process_node_checked_smi_tag_int_ptr);
+rt::forward!(RecomputeKnownNodeAspectsProcessor as ProcessNode<CheckedIntPtrToInt32>: process_node(this: *mut Self, node: *mut CheckedIntPtrToInt32) -> ProcessResult = Self::process_node_checked_int_ptr_to_int32);
+rt::forward!(RecomputeKnownNodeAspectsProcessor as ProcessNode<CheckedFloat64ToInt32>: process_node(this: *mut Self, node: *mut CheckedFloat64ToInt32) -> ProcessResult = Self::process_node_checked_float64_to_int32);
+rt::forward!(RecomputeKnownNodeAspectsProcessor as ProcessNode<CheckedSmiTagUint32>: process_node(this: *mut Self, node: *mut CheckedSmiTagUint32) -> ProcessResult = Self::process_node_checked_smi_tag_uint32);
+rt::forward!(RecomputeKnownNodeAspectsProcessor as ProcessNode<CheckedSmiUntag>: process_node(this: *mut Self, node: *mut CheckedSmiUntag) -> ProcessResult = Self::process_node_checked_smi_untag);
+rt::forward!(RecomputeKnownNodeAspectsProcessor as ProcessNode<TruncateCheckedNumberOrOddballToInt32>: process_node(this: *mut Self, node: *mut TruncateCheckedNumberOrOddballToInt32) -> ProcessResult = Self::process_node_truncate_checked_number_or_oddball_to_int32);
+rt::forward!(RecomputeKnownNodeAspectsProcessor as ProcessNode<CheckedHoleyFloat64ToFloat64>: process_node(this: *mut Self, node: *mut CheckedHoleyFloat64ToFloat64) -> ProcessResult = Self::process_node_checked_holey_float64_to_float64);
+rt::forward!(RecomputeKnownNodeAspectsProcessor as ProcessNode<ChangeInt32ToFloat64>: process_node(this: *mut Self, node: *mut ChangeInt32ToFloat64) -> ProcessResult = Self::process_node_change_int32_to_float64);
 
 impl RecomputeKnownNodeAspectsProcessor {
     pub unsafe fn process_node_checked_number_or_oddball_to_float64(
         this: *mut Self,
         node: *mut CheckedNumberOrOddballToFloat64,
     ) -> ProcessResult {
-        let info = Self::get_or_create_info_for(this, NodeBase::input_node(&raw mut (*node).base.base, 0));
+        let info = Self::get_or_create_info_for(this, NodeBase::input_node_mut(&raw mut (*node).base.base, 0));
         NodeInfo::intersect_type(info, CheckedNumberOrOddballToFloat64::assumed_input_type(node));
         if AlternativeNodes::float64(NodeInfo::alternative_mut(info)).is_null()
             && node_type_is(NodeInfo::type_(info), node_type::NUMBER, NodeTypeIsVariant::AllowNone)
@@ -2322,19 +2018,14 @@ impl RecomputeKnownNodeAspectsProcessor {
     }
 }
 
-impl ProcessNode<CheckedNumberOrOddballToFloat64> for RecomputeKnownNodeAspectsProcessor {
-    #[inline(always)]
-    unsafe fn process_node(this: *mut Self, node: *mut CheckedNumberOrOddballToFloat64) -> ProcessResult {
-        RecomputeKnownNodeAspectsProcessor::process_node_checked_number_or_oddball_to_float64(this, node)
-    }
-}
+rt::forward!(RecomputeKnownNodeAspectsProcessor as ProcessNode<CheckedNumberOrOddballToFloat64>: process_node(this: *mut Self, node: *mut CheckedNumberOrOddballToFloat64) -> ProcessResult = Self::process_node_checked_number_or_oddball_to_float64);
 
 impl RecomputeKnownNodeAspectsProcessor {
     pub unsafe fn process_node_unsafe_number_or_oddball_to_float64(
         this: *mut Self,
         node: *mut UnsafeNumberOrOddballToFloat64,
     ) -> ProcessResult {
-        let info = Self::get_or_create_info_for(this, NodeBase::input_node(&raw mut (*node).base.base, 0));
+        let info = Self::get_or_create_info_for(this, NodeBase::input_node_mut(&raw mut (*node).base.base, 0));
         if AlternativeNodes::float64(NodeInfo::alternative_mut(info)).is_null()
             && node_type_is(NodeInfo::type_(info), node_type::NUMBER, NodeTypeIsVariant::AllowNone)
         {
@@ -2344,20 +2035,17 @@ impl RecomputeKnownNodeAspectsProcessor {
     }
 }
 
-impl ProcessNode<UnsafeNumberOrOddballToFloat64> for RecomputeKnownNodeAspectsProcessor {
-    #[inline(always)]
-    unsafe fn process_node(this: *mut Self, node: *mut UnsafeNumberOrOddballToFloat64) -> ProcessResult {
-        RecomputeKnownNodeAspectsProcessor::process_node_unsafe_number_or_oddball_to_float64(this, node)
-    }
-}
+rt::forward!(RecomputeKnownNodeAspectsProcessor as ProcessNode<UnsafeNumberOrOddballToFloat64>: process_node(this: *mut Self, node: *mut UnsafeNumberOrOddballToFloat64) -> ProcessResult = Self::process_node_unsafe_number_or_oddball_to_float64);
 
 impl RecomputeKnownNodeAspectsProcessor {
     pub unsafe fn process_node_unsafe_holey_float64_to_float64(
         this: *mut Self,
         node: *mut UnsafeHoleyFloat64ToFloat64,
     ) -> ProcessResult {
-        let info =
-            Self::get_or_create_info_for(this, NodeBase::input_node(&raw mut (*node).base.base.base.base.base.base, 0));
+        let info = Self::get_or_create_info_for(
+            this,
+            NodeBase::input_node_mut(&raw mut (*node).base.base.base.base.base.base, 0),
+        );
         if AlternativeNodes::float64(NodeInfo::alternative_mut(info)).is_null()
             && node_type_is(NodeInfo::type_(info), node_type::NUMBER, NodeTypeIsVariant::AllowNone)
         {
@@ -2367,9 +2055,4 @@ impl RecomputeKnownNodeAspectsProcessor {
     }
 }
 
-impl ProcessNode<UnsafeHoleyFloat64ToFloat64> for RecomputeKnownNodeAspectsProcessor {
-    #[inline(always)]
-    unsafe fn process_node(this: *mut Self, node: *mut UnsafeHoleyFloat64ToFloat64) -> ProcessResult {
-        RecomputeKnownNodeAspectsProcessor::process_node_unsafe_holey_float64_to_float64(this, node)
-    }
-}
+rt::forward!(RecomputeKnownNodeAspectsProcessor as ProcessNode<UnsafeHoleyFloat64ToFloat64>: process_node(this: *mut Self, node: *mut UnsafeHoleyFloat64ToFloat64) -> ProcessResult = Self::process_node_unsafe_holey_float64_to_float64);

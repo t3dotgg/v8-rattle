@@ -4,29 +4,27 @@
 //
 // From test/unittests/heap/cppgc/heap-registry-unittest.cc
 
-use crate::include::cppgc::allocation::{
-    CanContainMixins, MakeGarbageCollectedTraitInternalAllocationDispatcher, make_garbage_collected_allocation_handle_3,
-};
+use crate::include::cppgc::allocation::{AllocationDispatcher, CanContainMixins, make_garbage_collected_allocation_handle};
 use crate::include::cppgc::heap::{Heap, HeapOptions};
 use crate::include::cppgc::platform::Platform;
-use crate::lib::algorithm::find_ptr___wrap_iter_2;
+use crate::lib::algorithm::find_wrap_iter;
 use crate::lib::iterator::eq_wrap_iter_wrap_iter;
 use crate::lib::memory::{
-    UniquePtrHeap, UniquePtrHeapRegistryTestDoesNotFindNullptrTest, UniquePtrHeapRegistryTestDoesNotFindOffHeapTest,
+    UniquePtrHeapRegistryTestDoesNotFindNullptrTest, UniquePtrHeapRegistryTestDoesNotFindOffHeapTest,
     UniquePtrHeapRegistryTestDoesNotFindStackAddressTest, UniquePtrHeapRegistryTestEmptyTest,
     UniquePtrHeapRegistryTestFindsRightHeapForOnHeapAddressTest, UniquePtrHeapRegistryTestRegisterUnregisterHeapsTest,
-    UniquePtrI8, allocator, make_unique, shared_ptr,
+    allocator, default_delete, make_unique, shared_ptr, unique_ptr,
 };
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::basic_string_view;
-use crate::lib::vector::VectorHeapBase;
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
+use crate::lib::vector::vector;
 use crate::src::heap::cppgc_internal::heap;
 use crate::src::heap::cppgc_internal::heap_base::HeapBase;
 use crate::src::heap::cppgc_internal::process_heap::HeapRegistry;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_heap_registry_test;
 use crate::test_::unittests::heap::cppgc::tests::{TEST_WITH_PLATFORM_PLATFORM, TestWithPlatform};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, cmp_helper_ne_ptr,
+    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, cmp_helper_ne_4,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
     AssertionResult, AssertionResultExpectation,
@@ -34,7 +32,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{
     get_bool_assertion_failure_message, make_and_register_test_info,
@@ -50,7 +48,7 @@ impl HeapRegistryTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         TestWithPlatform::construct(this as *mut TestWithPlatform);
-        (*this).base.base.vptr = &raw const HEAP_REGISTRY_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(HEAP_REGISTRY_TEST_VTABLE);
     }
 
     #[inline]
@@ -99,7 +97,9 @@ impl HeapRegistryTestEmptyTest {
                 c"0u".as_ptr(),
                 c"HeapRegistry::GetRegisteredHeapsForTesting().size()".as_ptr(),
                 &0,
-                &VectorHeapBase::size(HeapRegistry::get_registered_heaps_for_testing()),
+                &vector::<*mut HeapBase, allocator<*mut HeapBase>>::size(
+                    HeapRegistry::get_registered_heaps_for_testing(),
+                ),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -125,58 +125,48 @@ impl HeapRegistryTestEmptyTest {
 pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
-    *TEST_INFO.start() =
-        {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, UniquePtrHeapRegistryTestEmptyTest);
-            <basic_string<i8>>::construct_with_s(t.p(), c"HeapRegistryTest".as_ptr(), rt::zeroed!(allocator<i8>));
-            make_and_register_test_info(
-                t.live(),
-                c"Empty".as_ptr(),
-                std::ptr::null::<i8>(),
-                std::ptr::null::<i8>(),
-                {
-                    CodeLocation::construct(
-                        t_2.p(),
-                        {
-                            <basic_string<i8>>::construct_with_s(
-                                t_3.p(),
-                                c"../../test/unittests/heap/cppgc/heap-registry-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_3.live()
-                        },
-                        19,
-                    );
-                    t_2.live()
-                },
-                get_type_id_heap_registry_test(),
-                SuiteApiResolver::<HeapRegistryTest>::get_set_up_case_or_suite_str(
+    *TEST_INFO.start() = {
+        make_and_register_test_info(
+            &mut rt::scoped(string::with_s(c"HeapRegistryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            c"Empty".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
                     c"../../test/unittests/heap/cppgc/heap-registry-unittest.cc".as_ptr(),
-                    19,
-                ),
-                SuiteApiResolver::<HeapRegistryTest>::get_tear_down_case_or_suite_str(
-                    c"../../test/unittests/heap/cppgc/heap-registry-unittest.cc".as_ptr(),
-                    19,
-                ),
-                UniquePtrHeapRegistryTestEmptyTest::release({
-                    *t_4.p() = make_unique::<TestFactoryImplVtable<HeapRegistryTestEmptyTest>>(
-                        TestFactoryImplVtable::<HeapRegistryTestEmptyTest>::new_heap_registry_test_empty_test(),
-                    );
-                    t_4.live()
-                }) as *mut TestFactoryBase,
-            )
-        };
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                19,
+            ))
+            .0,
+            get_type_id_heap_registry_test(),
+            SuiteApiResolver::<HeapRegistryTest>::get_set_up_case_or_suite_str(
+                c"../../test/unittests/heap/cppgc/heap-registry-unittest.cc".as_ptr(),
+                19,
+            ),
+            SuiteApiResolver::<HeapRegistryTest>::get_tear_down_case_or_suite_str(
+                c"../../test/unittests/heap/cppgc/heap-registry-unittest.cc".as_ptr(),
+                19,
+            ),
+            UniquePtrHeapRegistryTestEmptyTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<HeapRegistryTestEmptyTest>,
+                    UniquePtrHeapRegistryTestEmptyTest,
+                >(
+                    TestFactoryImpl::<HeapRegistryTestEmptyTest>::new_heap_registry_test_empty_test()
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
+        )
+    };
 }
 
 impl HeapRegistryTestEmptyTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         HeapRegistryTest::construct(this as *mut HeapRegistryTest);
-        *(this as *mut *const rt::Table) =
-            &raw const HEAP_REGISTRY_TEST_EMPTY_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(HEAP_REGISTRY_TEST_EMPTY_TEST_VTABLE);
     }
 
     #[inline]
@@ -211,13 +201,13 @@ pub static HEAP_REGISTRY_TEST_EMPTY_TEST_VTABLE: rt::Const<(rt::VTable<HeapRegis
         },
     },));
 
-pub unsafe fn contains(storage: *const VectorHeapBase, needle: *const Heap) -> bool {
+pub unsafe fn contains(storage: *const vector<*mut HeapBase, allocator<*mut HeapBase>>, needle: *const Heap) -> bool {
     !eq_wrap_iter_wrap_iter::<*mut HeapBase>(
-        VectorHeapBase::end_const(storage),
-        find_ptr___wrap_iter_2::<*const *mut HeapBase, *const HeapBase, *mut HeapBase>(
-            VectorHeapBase::begin_const(storage),
-            VectorHeapBase::end_const(storage),
-            &heap::Heap::as_base_const(heap::Heap::from_2(needle)),
+        vector::<*mut HeapBase, allocator<*mut HeapBase>>::end(storage),
+        find_wrap_iter::<*const *mut HeapBase, *const HeapBase>(
+            vector::<*mut HeapBase, allocator<*mut HeapBase>>::begin(storage),
+            vector::<*mut HeapBase, allocator<*mut HeapBase>>::end(storage),
+            &heap::Heap::as_base(heap::Heap::from(needle)),
         ),
     )
 }
@@ -238,7 +228,7 @@ impl HeapRegistryTestRegisterUnregisterHeapsTest {
                 c"0u".as_ptr(),
                 c"storage.size()".as_ptr(),
                 &0,
-                &VectorHeapBase::size(storage),
+                &vector::<*mut HeapBase, allocator<*mut HeapBase>>::size(storage),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -259,19 +249,13 @@ impl HeapRegistryTestRegisterUnregisterHeapsTest {
             }
         }
         {
-            rt::scoped!(
-                UniquePtrHeap,
-                heap1 = {
-                    rt::temp!(t, HeapOptions);
-                    Heap::create(
-                        <shared_ptr<Platform>>::from_shared_ptr_test_platform(*TEST_WITH_PLATFORM_PLATFORM.p()),
-                        {
-                            HeapOptions::default(t.p());
-                            t.live()
-                        },
-                    )
-                }
-            );
+            rt::scoped!(unique_ptr<Heap, default_delete<Heap>>, heap1 = {
+                rt::temp!(t, HeapOptions);
+                Heap::create(<shared_ptr<Platform>>::from_shared_ptr_copy_test_platform(*TEST_WITH_PLATFORM_PLATFORM.p()), {
+                    HeapOptions::default(t.p());
+                    t.live()
+                })
+            });
             {
                 rt::scoped!(
                     AssertionResultExpectation,
@@ -283,20 +267,16 @@ impl HeapRegistryTestRegisterUnregisterHeapsTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/heap/cppgc/heap-registry-unittest.cc".as_ptr(),
-                                __size: 57,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/heap/cppgc/heap-registry-unittest.cc"),
                             38,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -318,7 +298,7 @@ impl HeapRegistryTestRegisterUnregisterHeapsTest {
                     c"1u".as_ptr(),
                     c"storage.size()".as_ptr(),
                     &1,
-                    &VectorHeapBase::size(storage),
+                    &vector::<*mut HeapBase, allocator<*mut HeapBase>>::size(storage),
                 );
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -339,19 +319,13 @@ impl HeapRegistryTestRegisterUnregisterHeapsTest {
                 }
             }
             {
-                rt::scoped!(
-                    UniquePtrHeap,
-                    heap2 = {
-                        rt::temp!(t, HeapOptions);
-                        Heap::create(
-                            <shared_ptr<Platform>>::from_shared_ptr_test_platform(*TEST_WITH_PLATFORM_PLATFORM.p()),
-                            {
-                                HeapOptions::default(t.p());
-                                t.live()
-                            },
-                        )
-                    }
-                );
+                rt::scoped!(unique_ptr<Heap, default_delete<Heap>>, heap2 = {
+                    rt::temp!(t, HeapOptions);
+                    Heap::create(<shared_ptr<Platform>>::from_shared_ptr_copy_test_platform(*TEST_WITH_PLATFORM_PLATFORM.p()), {
+                        HeapOptions::default(t.p());
+                        t.live()
+                    })
+                });
                 {
                     rt::scoped!(
                         AssertionResultExpectation,
@@ -363,20 +337,16 @@ impl HeapRegistryTestRegisterUnregisterHeapsTest {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t, Message);
-                            rt::temp!(t_2, basic_string<i8>);
+                            rt::temp!(t_2, string);
                             rt::temp!(t_3, AssertHelper);
                             Message::construct(t.p());
                             let a = t.live() as *const Message;
                             AssertHelper::construct_string_view(
                                 t_3.p(),
                                 TestPartResultType::NonFatalFailure,
-                                basic_string_view::<i8, CharTraitsI8> {
-                                    __data: c"../../test/unittests/heap/cppgc/heap-registry-unittest.cc".as_ptr(),
-                                    __size: 57,
-                                    _of: std::marker::PhantomData,
-                                },
+                                string_view::of(c"../../test/unittests/heap/cppgc/heap-registry-unittest.cc"),
                                 42,
-                                <basic_string<i8>>::to_string_view({
+                                string::to_string_view({
                                     get_bool_assertion_failure_message(
                                         t_2.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -402,20 +372,16 @@ impl HeapRegistryTestRegisterUnregisterHeapsTest {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t, Message);
-                            rt::temp!(t_2, basic_string<i8>);
+                            rt::temp!(t_2, string);
                             rt::temp!(t_3, AssertHelper);
                             Message::construct(t.p());
                             let a = t.live() as *const Message;
                             AssertHelper::construct_string_view(
                                 t_3.p(),
                                 TestPartResultType::NonFatalFailure,
-                                basic_string_view::<i8, CharTraitsI8> {
-                                    __data: c"../../test/unittests/heap/cppgc/heap-registry-unittest.cc".as_ptr(),
-                                    __size: 57,
-                                    _of: std::marker::PhantomData,
-                                },
+                                string_view::of(c"../../test/unittests/heap/cppgc/heap-registry-unittest.cc"),
                                 43,
-                                <basic_string<i8>>::to_string_view({
+                                string::to_string_view({
                                     get_bool_assertion_failure_message(
                                         t_2.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -437,7 +403,7 @@ impl HeapRegistryTestRegisterUnregisterHeapsTest {
                         c"2u".as_ptr(),
                         c"storage.size()".as_ptr(),
                         &2,
-                        &VectorHeapBase::size(storage),
+                        &vector::<*mut HeapBase, allocator<*mut HeapBase>>::size(storage),
                     );
                     let _gtest_ar = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -469,20 +435,16 @@ impl HeapRegistryTestRegisterUnregisterHeapsTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/heap/cppgc/heap-registry-unittest.cc".as_ptr(),
-                                __size: 57,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/heap/cppgc/heap-registry-unittest.cc"),
                             46,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -504,7 +466,7 @@ impl HeapRegistryTestRegisterUnregisterHeapsTest {
                     c"1u".as_ptr(),
                     c"storage.size()".as_ptr(),
                     &1,
-                    &VectorHeapBase::size(storage),
+                    &vector::<*mut HeapBase, allocator<*mut HeapBase>>::size(storage),
                 );
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -532,7 +494,7 @@ impl HeapRegistryTestRegisterUnregisterHeapsTest {
                 c"0u".as_ptr(),
                 c"storage.size()".as_ptr(),
                 &0,
-                &VectorHeapBase::size(storage),
+                &vector::<*mut HeapBase, allocator<*mut HeapBase>>::size(storage),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -559,45 +521,7 @@ pub static HEAP_REGISTRY_TEST_REGISTER_UNREGISTER_HEAPS_TEST_TEST_INFO: rt::Late
 
 pub unsafe fn start_heap_registry_test_register_unregister_heaps_test_test_info() {
     *HEAP_REGISTRY_TEST_REGISTER_UNREGISTER_HEAPS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrHeapRegistryTestRegisterUnregisterHeapsTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"HeapRegistryTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RegisterUnregisterHeaps".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc/heap-registry-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    33,
-                );
-                t_2.live()
-            },
-            get_type_id_heap_registry_test(),
-            SuiteApiResolver::<HeapRegistryTest>::get_set_up_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/heap-registry-unittest.cc".as_ptr(),
-                33,
-            ),
-            SuiteApiResolver::<HeapRegistryTest>::get_tear_down_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/heap-registry-unittest.cc".as_ptr(),
-                33,
-            ),
-            UniquePtrHeapRegistryTestRegisterUnregisterHeapsTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<HeapRegistryTestRegisterUnregisterHeapsTest>>(TestFactoryImplVtable::<HeapRegistryTestRegisterUnregisterHeapsTest>::new_heap_registry_test_register_unregister_heaps_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"HeapRegistryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RegisterUnregisterHeaps".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/heap-registry-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 33)).0, get_type_id_heap_registry_test(), SuiteApiResolver::<HeapRegistryTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/heap-registry-unittest.cc".as_ptr(), 33), SuiteApiResolver::<HeapRegistryTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/heap-registry-unittest.cc".as_ptr(), 33), UniquePtrHeapRegistryTestRegisterUnregisterHeapsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<HeapRegistryTestRegisterUnregisterHeapsTest>, UniquePtrHeapRegistryTestRegisterUnregisterHeapsTest>(TestFactoryImpl::<HeapRegistryTestRegisterUnregisterHeapsTest>::new_heap_registry_test_register_unregister_heaps_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -605,8 +529,7 @@ impl HeapRegistryTestRegisterUnregisterHeapsTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         HeapRegistryTest::construct(this as *mut HeapRegistryTest);
-        *(this as *mut *const rt::Table) =
-            &raw const HEAP_REGISTRY_TEST_REGISTER_UNREGISTER_HEAPS_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(HEAP_REGISTRY_TEST_REGISTER_UNREGISTER_HEAPS_TEST_VTABLE);
     }
 
     #[inline]
@@ -652,10 +575,13 @@ impl HeapRegistryTestDoesNotFindNullptrTest {
     pub unsafe fn test_body(this: *mut Self) {
         let _heap = rt::scoped({
             rt::temp!(t, HeapOptions);
-            Heap::create(<shared_ptr<Platform>>::from_shared_ptr_test_platform(*TEST_WITH_PLATFORM_PLATFORM.p()), {
-                HeapOptions::default(t.p());
-                t.live()
-            })
+            Heap::create(
+                <shared_ptr<Platform>>::from_shared_ptr_copy_test_platform(*TEST_WITH_PLATFORM_PLATFORM.p()),
+                {
+                    HeapOptions::default(t.p());
+                    t.live()
+                },
+            )
         });
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -691,45 +617,7 @@ pub static HEAP_REGISTRY_TEST_DOES_NOT_FIND_NULLPTR_TEST_TEST_INFO: rt::Late<*mu
 
 pub unsafe fn start_heap_registry_test_does_not_find_nullptr_test_test_info() {
     *HEAP_REGISTRY_TEST_DOES_NOT_FIND_NULLPTR_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrHeapRegistryTestDoesNotFindNullptrTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"HeapRegistryTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"DoesNotFindNullptr".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc/heap-registry-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    52,
-                );
-                t_2.live()
-            },
-            get_type_id_heap_registry_test(),
-            SuiteApiResolver::<HeapRegistryTest>::get_set_up_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/heap-registry-unittest.cc".as_ptr(),
-                52,
-            ),
-            SuiteApiResolver::<HeapRegistryTest>::get_tear_down_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/heap-registry-unittest.cc".as_ptr(),
-                52,
-            ),
-            UniquePtrHeapRegistryTestDoesNotFindNullptrTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<HeapRegistryTestDoesNotFindNullptrTest>>(TestFactoryImplVtable::<HeapRegistryTestDoesNotFindNullptrTest>::new_heap_registry_test_does_not_find_nullptr_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"HeapRegistryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DoesNotFindNullptr".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/heap-registry-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 52)).0, get_type_id_heap_registry_test(), SuiteApiResolver::<HeapRegistryTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/heap-registry-unittest.cc".as_ptr(), 52), SuiteApiResolver::<HeapRegistryTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/heap-registry-unittest.cc".as_ptr(), 52), UniquePtrHeapRegistryTestDoesNotFindNullptrTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<HeapRegistryTestDoesNotFindNullptrTest>, UniquePtrHeapRegistryTestDoesNotFindNullptrTest>(TestFactoryImpl::<HeapRegistryTestDoesNotFindNullptrTest>::new_heap_registry_test_does_not_find_nullptr_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -737,8 +625,7 @@ impl HeapRegistryTestDoesNotFindNullptrTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         HeapRegistryTest::construct(this as *mut HeapRegistryTest);
-        *(this as *mut *const rt::Table) =
-            &raw const HEAP_REGISTRY_TEST_DOES_NOT_FIND_NULLPTR_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(HEAP_REGISTRY_TEST_DOES_NOT_FIND_NULLPTR_TEST_VTABLE);
     }
 
     #[inline]
@@ -782,16 +669,13 @@ pub struct HeapRegistryTestDoesNotFindStackAddressTest {
 
 impl HeapRegistryTestDoesNotFindStackAddressTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::scoped!(
-            UniquePtrHeap,
-            heap = {
-                rt::temp!(t, HeapOptions);
-                Heap::create(<shared_ptr<Platform>>::from_shared_ptr_test_platform(*TEST_WITH_PLATFORM_PLATFORM.p()), {
-                    HeapOptions::default(t.p());
-                    t.live()
-                })
-            }
-        );
+        rt::scoped!(unique_ptr<Heap, default_delete<Heap>>, heap = {
+            rt::temp!(t, HeapOptions);
+            Heap::create(<shared_ptr<Platform>>::from_shared_ptr_copy_test_platform(*TEST_WITH_PLATFORM_PLATFORM.p()), {
+                HeapOptions::default(t.p());
+                t.live()
+            })
+        });
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::compare_mutrtcvoid::<HeapBase>(
@@ -826,45 +710,7 @@ pub static HEAP_REGISTRY_TEST_DOES_NOT_FIND_STACK_ADDRESS_TEST_TEST_INFO: rt::La
 
 pub unsafe fn start_heap_registry_test_does_not_find_stack_address_test_test_info() {
     *HEAP_REGISTRY_TEST_DOES_NOT_FIND_STACK_ADDRESS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrHeapRegistryTestDoesNotFindStackAddressTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"HeapRegistryTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"DoesNotFindStackAddress".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc/heap-registry-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    57,
-                );
-                t_2.live()
-            },
-            get_type_id_heap_registry_test(),
-            SuiteApiResolver::<HeapRegistryTest>::get_set_up_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/heap-registry-unittest.cc".as_ptr(),
-                57,
-            ),
-            SuiteApiResolver::<HeapRegistryTest>::get_tear_down_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/heap-registry-unittest.cc".as_ptr(),
-                57,
-            ),
-            UniquePtrHeapRegistryTestDoesNotFindStackAddressTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<HeapRegistryTestDoesNotFindStackAddressTest>>(TestFactoryImplVtable::<HeapRegistryTestDoesNotFindStackAddressTest>::new_heap_registry_test_does_not_find_stack_address_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"HeapRegistryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DoesNotFindStackAddress".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/heap-registry-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 57)).0, get_type_id_heap_registry_test(), SuiteApiResolver::<HeapRegistryTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/heap-registry-unittest.cc".as_ptr(), 57), SuiteApiResolver::<HeapRegistryTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/heap-registry-unittest.cc".as_ptr(), 57), UniquePtrHeapRegistryTestDoesNotFindStackAddressTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<HeapRegistryTestDoesNotFindStackAddressTest>, UniquePtrHeapRegistryTestDoesNotFindStackAddressTest>(TestFactoryImpl::<HeapRegistryTestDoesNotFindStackAddressTest>::new_heap_registry_test_does_not_find_stack_address_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -872,8 +718,7 @@ impl HeapRegistryTestDoesNotFindStackAddressTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         HeapRegistryTest::construct(this as *mut HeapRegistryTest);
-        *(this as *mut *const rt::Table) =
-            &raw const HEAP_REGISTRY_TEST_DOES_NOT_FIND_STACK_ADDRESS_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(HEAP_REGISTRY_TEST_DOES_NOT_FIND_STACK_ADDRESS_TEST_VTABLE);
     }
 
     #[inline]
@@ -919,12 +764,15 @@ impl HeapRegistryTestDoesNotFindOffHeapTest {
     pub unsafe fn test_body(this: *mut Self) {
         let _heap = rt::scoped({
             rt::temp!(t, HeapOptions);
-            Heap::create(<shared_ptr<Platform>>::from_shared_ptr_test_platform(*TEST_WITH_PLATFORM_PLATFORM.p()), {
-                HeapOptions::default(t.p());
-                t.live()
-            })
+            Heap::create(
+                <shared_ptr<Platform>>::from_shared_ptr_copy_test_platform(*TEST_WITH_PLATFORM_PLATFORM.p()),
+                {
+                    HeapOptions::default(t.p());
+                    t.live()
+                },
+            )
         });
-        rt::scoped!(UniquePtrI8, dummy = make_unique::<i8>(0));
+        rt::scoped!(unique_ptr<i8, default_delete<i8>>, dummy = make_unique::<i8, unique_ptr<i8, default_delete<i8>>>(0));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::compare_mutrtcvoid::<HeapBase>(
@@ -959,45 +807,7 @@ pub static HEAP_REGISTRY_TEST_DOES_NOT_FIND_OFF_HEAP_TEST_TEST_INFO: rt::Late<*m
 
 pub unsafe fn start_heap_registry_test_does_not_find_off_heap_test_test_info() {
     *HEAP_REGISTRY_TEST_DOES_NOT_FIND_OFF_HEAP_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrHeapRegistryTestDoesNotFindOffHeapTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"HeapRegistryTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"DoesNotFindOffHeap".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc/heap-registry-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    62,
-                );
-                t_2.live()
-            },
-            get_type_id_heap_registry_test(),
-            SuiteApiResolver::<HeapRegistryTest>::get_set_up_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/heap-registry-unittest.cc".as_ptr(),
-                62,
-            ),
-            SuiteApiResolver::<HeapRegistryTest>::get_tear_down_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/heap-registry-unittest.cc".as_ptr(),
-                62,
-            ),
-            UniquePtrHeapRegistryTestDoesNotFindOffHeapTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<HeapRegistryTestDoesNotFindOffHeapTest>>(TestFactoryImplVtable::<HeapRegistryTestDoesNotFindOffHeapTest>::new_heap_registry_test_does_not_find_off_heap_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"HeapRegistryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DoesNotFindOffHeap".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/heap-registry-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 62)).0, get_type_id_heap_registry_test(), SuiteApiResolver::<HeapRegistryTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/heap-registry-unittest.cc".as_ptr(), 62), SuiteApiResolver::<HeapRegistryTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/heap-registry-unittest.cc".as_ptr(), 62), UniquePtrHeapRegistryTestDoesNotFindOffHeapTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<HeapRegistryTestDoesNotFindOffHeapTest>, UniquePtrHeapRegistryTestDoesNotFindOffHeapTest>(TestFactoryImpl::<HeapRegistryTestDoesNotFindOffHeapTest>::new_heap_registry_test_does_not_find_off_heap_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1005,8 +815,7 @@ impl HeapRegistryTestDoesNotFindOffHeapTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         HeapRegistryTest::construct(this as *mut HeapRegistryTest);
-        *(this as *mut *const rt::Table) =
-            &raw const HEAP_REGISTRY_TEST_DOES_NOT_FIND_OFF_HEAP_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(HEAP_REGISTRY_TEST_DOES_NOT_FIND_OFF_HEAP_TEST_VTABLE);
     }
 
     #[inline]
@@ -1056,29 +865,23 @@ pub struct HeapRegistryTestFindsRightHeapForOnHeapAddressTest {
 
 impl HeapRegistryTestFindsRightHeapForOnHeapAddressTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::scoped!(
-            UniquePtrHeap,
-            heap1 = {
-                rt::temp!(t, HeapOptions);
-                Heap::create(<shared_ptr<Platform>>::from_shared_ptr_test_platform(*TEST_WITH_PLATFORM_PLATFORM.p()), {
-                    HeapOptions::default(t.p());
-                    t.live()
-                })
-            }
-        );
-        rt::scoped!(
-            UniquePtrHeap,
-            heap2 = {
-                rt::temp!(t, HeapOptions);
-                Heap::create(<shared_ptr<Platform>>::from_shared_ptr_test_platform(*TEST_WITH_PLATFORM_PLATFORM.p()), {
-                    HeapOptions::default(t.p());
-                    t.live()
-                })
-            }
-        );
-        let o = make_garbage_collected_allocation_handle_3::<
+        rt::scoped!(unique_ptr<Heap, default_delete<Heap>>, heap1 = {
+            rt::temp!(t, HeapOptions);
+            Heap::create(<shared_ptr<Platform>>::from_shared_ptr_copy_test_platform(*TEST_WITH_PLATFORM_PLATFORM.p()), {
+                HeapOptions::default(t.p());
+                t.live()
+            })
+        });
+        rt::scoped!(unique_ptr<Heap, default_delete<Heap>>, heap2 = {
+            rt::temp!(t, HeapOptions);
+            Heap::create(<shared_ptr<Platform>>::from_shared_ptr_copy_test_platform(*TEST_WITH_PLATFORM_PLATFORM.p()), {
+                HeapOptions::default(t.p());
+                t.live()
+            })
+        });
+        let o = make_garbage_collected_allocation_handle::<
             GCed,
-            MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
+            AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
             0,
         >(Heap::get_allocation_handle(heap1.arrow()));
         {
@@ -1087,7 +890,7 @@ impl HeapRegistryTestFindsRightHeapForOnHeapAddressTest {
                 &raw mut gtest_ar,
                 c"&cppgc::internal::Heap::From(heap1.get())->AsBase()".as_ptr(),
                 c"HeapRegistry::TryFromManagedPointer(o)".as_ptr(),
-                &heap::Heap::as_base(heap::Heap::from(heap1.get())),
+                &heap::Heap::as_base_mut(heap::Heap::from_mut(heap1.get())),
                 &HeapRegistry::try_from_managed_pointer(o as *const rt::c_void),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1110,11 +913,11 @@ impl HeapRegistryTestFindsRightHeapForOnHeapAddressTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_ptr::<HeapBase>(
+            cmp_helper_ne_4::<HeapBase>(
                 &raw mut gtest_ar,
                 c"&cppgc::internal::Heap::From(heap2.get())->AsBase()".as_ptr(),
                 c"HeapRegistry::TryFromManagedPointer(o)".as_ptr(),
-                &heap::Heap::as_base(heap::Heap::from(heap2.get())),
+                &heap::Heap::as_base_mut(heap::Heap::from_mut(heap2.get())),
                 &HeapRegistry::try_from_managed_pointer(o as *const rt::c_void),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1143,45 +946,7 @@ pub static HEAP_REGISTRY_TEST_FINDS_RIGHT_HEAP_FOR_ON_HEAP_ADDRESS_TEST_TEST_INF
 
 pub unsafe fn start_heap_registry_test_finds_right_heap_for_on_heap_address_test_test_info() {
     *HEAP_REGISTRY_TEST_FINDS_RIGHT_HEAP_FOR_ON_HEAP_ADDRESS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrHeapRegistryTestFindsRightHeapForOnHeapAddressTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"HeapRegistryTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"FindsRightHeapForOnHeapAddress".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc/heap-registry-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    77,
-                );
-                t_2.live()
-            },
-            get_type_id_heap_registry_test(),
-            SuiteApiResolver::<HeapRegistryTest>::get_set_up_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/heap-registry-unittest.cc".as_ptr(),
-                77,
-            ),
-            SuiteApiResolver::<HeapRegistryTest>::get_tear_down_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/heap-registry-unittest.cc".as_ptr(),
-                77,
-            ),
-            UniquePtrHeapRegistryTestFindsRightHeapForOnHeapAddressTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<HeapRegistryTestFindsRightHeapForOnHeapAddressTest>>(TestFactoryImplVtable::<HeapRegistryTestFindsRightHeapForOnHeapAddressTest>::new_heap_registry_test_finds_right_heap_for_on_heap_address_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"HeapRegistryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FindsRightHeapForOnHeapAddress".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/heap-registry-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 77)).0, get_type_id_heap_registry_test(), SuiteApiResolver::<HeapRegistryTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/heap-registry-unittest.cc".as_ptr(), 77), SuiteApiResolver::<HeapRegistryTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/heap-registry-unittest.cc".as_ptr(), 77), UniquePtrHeapRegistryTestFindsRightHeapForOnHeapAddressTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<HeapRegistryTestFindsRightHeapForOnHeapAddressTest>, UniquePtrHeapRegistryTestFindsRightHeapForOnHeapAddressTest>(TestFactoryImpl::<HeapRegistryTestFindsRightHeapForOnHeapAddressTest>::new_heap_registry_test_finds_right_heap_for_on_heap_address_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1190,8 +955,7 @@ impl HeapRegistryTestFindsRightHeapForOnHeapAddressTest {
     pub unsafe fn construct(this: *mut Self) {
         HeapRegistryTest::construct(this as *mut HeapRegistryTest);
         *(this as *mut *const rt::Table) =
-            &raw const HEAP_REGISTRY_TEST_FINDS_RIGHT_HEAP_FOR_ON_HEAP_ADDRESS_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(HEAP_REGISTRY_TEST_FINDS_RIGHT_HEAP_FOR_ON_HEAP_ADDRESS_TEST_VTABLE);
     }
 
     #[inline]

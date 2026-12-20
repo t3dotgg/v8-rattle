@@ -4,31 +4,32 @@
 //
 // From test/unittests/compiler/turboshaft/loop-unrolling-analyzer-unittest.cc
 
-use crate::experimental::redline::commands::selftest_selection;
-use crate::lib::functional::function_69;
+use crate::lib::type_traits;
+use crate::lib::functional::function_2;
 use crate::lib::memory::allocator;
-use crate::lib::ostream::{basic_ostream, print_str};
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::basic_string_view;
-use crate::lib::tuple::{TupleLoopLabel, make_tuple_param_generator_move, tuple};
-use crate::lib::utility::swap_ref;
-use crate::src::base::address_region::PrintOpcode;
+use crate::lib::ostream::{ostream, print_str};
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
+use crate::lib::tuple::{TupleBoolLoopLabel, TupleImplUsize, TupleParamGenerator, make_tuple_move};
+use crate::lib::utility::swap_mut;
 use crate::src::base::iterator::DerefPtrIterator;
 use crate::src::base::logging::unreachable;
+use crate::src::base::template_meta_programming::list::List1_3;
+use crate::src::compiler::operator::PrintOpcode;
 use crate::src::compiler::turboshaft::assembler::{
-    AssemblerOpInterface, GraphEmitterVariableReducer, ReducerBase, ScopedVarWord32, VarWord32,
+    AssemblerData, AssemblerOpInterfaceVariableReducer, EmitProjectionReducer, ScopedVar, Var,
 };
 use crate::src::compiler::turboshaft::graph::{Block, Graph};
-use crate::src::compiler::turboshaft::index::{ConstOrVWord32, LazyFrameState, V, WordWithBits};
+use crate::src::compiler::turboshaft::index::{ConstOrV, LazyFrameState, V, Word32};
 use crate::src::compiler::turboshaft::loop_unrolling_reducer::{IterationCount, LoopUnrollingAnalyzer};
 use crate::src::compiler::turboshaft::operations::JSStackCheckOpKind;
 use crate::src::zone::zone_containers::ZoneAbslFlatHashSetU32;
-use crate::test_::unittests::compiler::turboshaft::call_runtime_unittest::Call;
-use crate::test_::unittests::compiler::turboshaft::reducer_test::{ReducerTest, TestInstance};
+use crate::test_::unittests::compiler::turboshaft::reducer_test::{Call, ReducerTest, TestInstance};
+use crate::test_::unittests::copies::src::compiler::turboshaft::assembler::AssemblerVariableReducer;
 use crate::third_party::abseil_cpp::absl::container::flat_hash_set::FlatHashSetPolicy;
-use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::RawHashSetU32ZoneAllocator;
+use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::RawHashSetU32U32FlatHashSetPolicy;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EqHelper, Test, TestSetupShouldBeSpelledSetUp, UnitTest, WithParamInterface, WithParamInterface_2,
+    AssertHelper, EqHelper, Test, TestSetupShouldBeSpelledSetUp, UnitTest, WithParamInterface, WithParamInterfaceVtable,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
     AssertionResult, AssertionResultExpectation,
@@ -40,9 +41,8 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
     CodeLocation, always_false,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_param_util::{
-    ParamGenerator, ParameterizedTestSuiteInfoLoopUnrollingAnalyzerPartialUnrollTest,
-    ParameterizedTestSuiteInfoLoopUnrollingAnalyzerSmallLoopTest, ParameterizedTestSuiteRegistry, TestMetaFactoryBase,
-    TestMetaFactoryVtable, TestParamInfo, default_param_name,
+    ParamGenerator, ParameterizedTestSuiteInfo, ParameterizedTestSuiteRegistry, TestMetaFactory, TestMetaFactoryBase,
+    TestParamInfo, default_param_name,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::get_bool_assertion_failure_message;
 use rt::offset_of;
@@ -57,7 +57,7 @@ impl LoopUnrollingAnalyzerTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         ReducerTest::construct(this as *mut ReducerTest);
-        *(this as *mut *const rt::Table) = &raw const LOOP_UNROLLING_ANALYZER_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(LOOP_UNROLLING_ANALYZER_TEST_VTABLE);
     }
 
     #[inline]
@@ -94,124 +94,78 @@ pub static LOOP_UNROLLING_ANALYZER_TEST_VTABLE: rt::Const<(rt::VTable<LoopUnroll
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct LoopUnrollingAnalyzerTestWithParamVtable<T> {
+pub struct LoopUnrollingAnalyzerTestWithParam<T> {
     pub base_loop_unrolling_analyzer_test: LoopUnrollingAnalyzerTest,
-    pub base_with_param_interface: WithParamInterface_2<T>,
+    pub base_with_param_interface: WithParamInterface<T>,
     pub _of: std::marker::PhantomData<T>,
 }
 
-impl LoopUnrollingAnalyzerTestWithParamVtable<BoundedLoop> {
+pub type LoopUnrollingAnalyzerSmallLoopTest = LoopUnrollingAnalyzerTestWithParam<BoundedLoop>;
+
+impl LoopUnrollingAnalyzerSmallLoopTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         LoopUnrollingAnalyzerTest::construct(this as *mut LoopUnrollingAnalyzerTest);
-        (*this).base_with_param_interface = WithParamInterface_2::<BoundedLoop>::new();
-        *(this as *mut *const rt::Table) =
-            &raw const LOOP_UNROLLING_ANALYZER_TEST_WITH_PARAM_BOUNDED_LOOP_VTABLE.0.0.slots as *const rt::Table;
+        *rt::base_after::<LoopUnrollingAnalyzerTest, _, WithParamInterface<BoundedLoop>>(this) =
+            WithParamInterface::<BoundedLoop>::new();
+        *(this as *mut *const rt::Table) = rt::table!(LOOP_UNROLLING_ANALYZER_TEST_WITH_PARAM_BOUNDED_LOOP_VTABLE);
         (*this).base_with_param_interface.vptr =
-            &raw const LOOP_UNROLLING_ANALYZER_TEST_WITH_PARAM_BOUNDED_LOOP_VTABLE.0.1.slots as *const rt::Table;
+            rt::table!(LOOP_UNROLLING_ANALYZER_TEST_WITH_PARAM_BOUNDED_LOOP_VTABLE, 1);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithParamInterface_2::<BoundedLoop>::destroy(&raw mut (*this).base_with_param_interface);
+        WithParamInterface::<BoundedLoop>::destroy(rt::base_after::<LoopUnrollingAnalyzerTest, _, _>(this));
         LoopUnrollingAnalyzerTest::destroy(this as *mut LoopUnrollingAnalyzerTest);
     }
 }
 
-impl LoopUnrollingAnalyzerTestWithParamVtable<BoundedPartialLoop> {
+pub type LoopUnrollingAnalyzerPartialUnrollTest = LoopUnrollingAnalyzerTestWithParam<BoundedPartialLoop>;
+
+impl LoopUnrollingAnalyzerPartialUnrollTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         LoopUnrollingAnalyzerTest::construct(this as *mut LoopUnrollingAnalyzerTest);
-        (*this).base_with_param_interface = WithParamInterface_2::<BoundedPartialLoop>::new();
+        *rt::base_after::<LoopUnrollingAnalyzerTest, _, WithParamInterface<BoundedPartialLoop>>(this) =
+            WithParamInterface::<BoundedPartialLoop>::new();
         *(this as *mut *const rt::Table) =
-            &raw const LOOP_UNROLLING_ANALYZER_TEST_WITH_PARAM_BOUNDED_PARTIAL_LOOP_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(LOOP_UNROLLING_ANALYZER_TEST_WITH_PARAM_BOUNDED_PARTIAL_LOOP_VTABLE);
         (*this).base_with_param_interface.vptr =
-            &raw const LOOP_UNROLLING_ANALYZER_TEST_WITH_PARAM_BOUNDED_PARTIAL_LOOP_VTABLE.0.1.slots
-                as *const rt::Table;
+            rt::table!(LOOP_UNROLLING_ANALYZER_TEST_WITH_PARAM_BOUNDED_PARTIAL_LOOP_VTABLE, 1);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithParamInterface_2::<BoundedPartialLoop>::destroy(&raw mut (*this).base_with_param_interface);
+        WithParamInterface::<BoundedPartialLoop>::destroy(rt::base_after::<LoopUnrollingAnalyzerTest, _, _>(this));
         LoopUnrollingAnalyzerTest::destroy(this as *mut LoopUnrollingAnalyzerTest);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct LoopUnrollingAnalyzerTestWithParamVtable_2<T> {
-    pub destroy: unsafe fn(*mut LoopUnrollingAnalyzerTestWithParamVtable<T>),
-    pub delete: unsafe fn(*mut LoopUnrollingAnalyzerTestWithParamVtable<T>),
-    pub set_up: unsafe fn(*mut LoopUnrollingAnalyzerTestWithParamVtable<T>),
-    pub tear_down: unsafe fn(*mut LoopUnrollingAnalyzerTestWithParamVtable<T>),
-    pub test_body: unsafe fn(*mut LoopUnrollingAnalyzerTestWithParamVtable<T>),
-    pub setup: unsafe fn(*mut LoopUnrollingAnalyzerTestWithParamVtable<T>) -> *mut TestSetupShouldBeSpelledSetUp,
+pub struct LoopUnrollingAnalyzerTestWithParamVtable<T> {
+    pub destroy: unsafe fn(*mut LoopUnrollingAnalyzerTestWithParam<T>),
+    pub delete: unsafe fn(*mut LoopUnrollingAnalyzerTestWithParam<T>),
+    pub set_up: unsafe fn(*mut LoopUnrollingAnalyzerTestWithParam<T>),
+    pub tear_down: unsafe fn(*mut LoopUnrollingAnalyzerTestWithParam<T>),
+    pub test_body: unsafe fn(*mut LoopUnrollingAnalyzerTestWithParam<T>),
+    pub setup: unsafe fn(*mut LoopUnrollingAnalyzerTestWithParam<T>) -> *mut TestSetupShouldBeSpelledSetUp,
     pub _of: std::marker::PhantomData<T>,
 }
 
-pub static LOOP_UNROLLING_ANALYZER_TEST_WITH_PARAM_BOUNDED_LOOP_VTABLE: rt::Const<(
-    rt::VTable<LoopUnrollingAnalyzerTestWithParamVtable_2<BoundedLoop>>,
-    rt::VTable<WithParamInterface<BoundedLoop>>,
-)> =
-    rt::Const::new((
-        rt::VTable {
-            offset_to_top: 0,
-            type_info: std::ptr::null(),
-            slots: LoopUnrollingAnalyzerTestWithParamVtable_2::<BoundedLoop> {
-                destroy: LoopUnrollingAnalyzerTestWithParamVtable::<BoundedLoop>::destroy,
-                delete: |p0| unsafe {
-                    LoopUnrollingAnalyzerTestWithParamVtable::<BoundedLoop>::destroy(p0);
-                    rt::operator_delete(p0 as *mut rt::c_void);
-                },
-                set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-                tear_down: |p0| unsafe { ReducerTest::tear_down(p0 as *mut ReducerTest) },
-                test_body: |p0| rt::pure_virtual(),
-                setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
-                _of: std::marker::PhantomData,
-            },
-        },
-        rt::VTable {
-            offset_to_top: -(offset_of!(
-                LoopUnrollingAnalyzerTestWithParamVtable<BoundedLoop>,
-                base_with_param_interface
-            ) as isize),
-            type_info: std::ptr::null(),
-            slots: WithParamInterface::<BoundedLoop> {
-                destroy: |p0| unsafe {
-                    LoopUnrollingAnalyzerTestWithParamVtable::<BoundedLoop>::destroy((p0 as *mut u8).sub(offset_of!(
-                        LoopUnrollingAnalyzerTestWithParamVtable<BoundedLoop>,
-                        base_with_param_interface
-                    ))
-                        as *mut LoopUnrollingAnalyzerTestWithParamVtable<BoundedLoop>)
-                },
-                delete: |p0| unsafe {
-                    LoopUnrollingAnalyzerTestWithParamVtable::<BoundedLoop>::destroy((p0 as *mut u8).sub(offset_of!(
-                        LoopUnrollingAnalyzerTestWithParamVtable<BoundedLoop>,
-                        base_with_param_interface
-                    ))
-                        as *mut LoopUnrollingAnalyzerTestWithParamVtable<BoundedLoop>);
-                    rt::operator_delete((p0 as *mut u8).sub(offset_of!(
-                        LoopUnrollingAnalyzerTestWithParamVtable<BoundedLoop>,
-                        base_with_param_interface
-                    )) as *mut rt::c_void);
-                },
-                _of: std::marker::PhantomData,
-            },
-        },
-    ));
+pub type LoopUnrollingAnalyzerSmallLoopTestVtable = LoopUnrollingAnalyzerTestWithParamVtable<BoundedLoop>;
 
-pub static LOOP_UNROLLING_ANALYZER_TEST_WITH_PARAM_BOUNDED_PARTIAL_LOOP_VTABLE: rt::Const<(
-    rt::VTable<LoopUnrollingAnalyzerTestWithParamVtable_2<BoundedPartialLoop>>,
-    rt::VTable<WithParamInterface<BoundedPartialLoop>>,
+pub static LOOP_UNROLLING_ANALYZER_TEST_WITH_PARAM_BOUNDED_LOOP_VTABLE: rt::Const<(
+    rt::VTable<LoopUnrollingAnalyzerSmallLoopTestVtable>,
+    rt::VTable<WithParamInterfaceVtable<BoundedLoop>>,
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: LoopUnrollingAnalyzerTestWithParamVtable_2::<BoundedPartialLoop> {
-            destroy: LoopUnrollingAnalyzerTestWithParamVtable::<BoundedPartialLoop>::destroy,
+        slots: LoopUnrollingAnalyzerSmallLoopTestVtable {
+            destroy: LoopUnrollingAnalyzerSmallLoopTest::destroy,
             delete: |p0| unsafe {
-                LoopUnrollingAnalyzerTestWithParamVtable::<BoundedPartialLoop>::destroy(p0);
+                LoopUnrollingAnalyzerSmallLoopTest::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
             set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
@@ -222,30 +176,71 @@ pub static LOOP_UNROLLING_ANALYZER_TEST_WITH_PARAM_BOUNDED_PARTIAL_LOOP_VTABLE: 
         },
     },
     rt::VTable {
-        offset_to_top: -(offset_of!(
-            LoopUnrollingAnalyzerTestWithParamVtable<BoundedPartialLoop>,
-            base_with_param_interface
-        ) as isize),
+        offset_to_top: -(offset_of!(LoopUnrollingAnalyzerSmallLoopTest, base_with_param_interface) as isize),
         type_info: std::ptr::null(),
-        slots: WithParamInterface::<BoundedPartialLoop> {
+        slots: WithParamInterfaceVtable::<BoundedLoop> {
             destroy: |p0| unsafe {
-                LoopUnrollingAnalyzerTestWithParamVtable::<BoundedPartialLoop>::destroy((p0 as *mut u8).sub(offset_of!(
-                    LoopUnrollingAnalyzerTestWithParamVtable<BoundedPartialLoop>,
-                    base_with_param_interface
-                ))
-                    as *mut LoopUnrollingAnalyzerTestWithParamVtable<BoundedPartialLoop>)
+                LoopUnrollingAnalyzerSmallLoopTest::destroy(
+                    (p0 as *mut u8).sub(offset_of!(LoopUnrollingAnalyzerSmallLoopTest, base_with_param_interface))
+                        as *mut LoopUnrollingAnalyzerSmallLoopTest,
+                )
             },
             delete: |p0| unsafe {
-                LoopUnrollingAnalyzerTestWithParamVtable::<BoundedPartialLoop>::destroy(
-                    (p0 as *mut u8).sub(offset_of!(
-                        LoopUnrollingAnalyzerTestWithParamVtable<BoundedPartialLoop>,
-                        base_with_param_interface
-                    )) as *mut LoopUnrollingAnalyzerTestWithParamVtable<BoundedPartialLoop>,
+                LoopUnrollingAnalyzerSmallLoopTest::destroy(
+                    (p0 as *mut u8).sub(offset_of!(LoopUnrollingAnalyzerSmallLoopTest, base_with_param_interface))
+                        as *mut LoopUnrollingAnalyzerSmallLoopTest,
                 );
-                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
-                    LoopUnrollingAnalyzerTestWithParamVtable<BoundedPartialLoop>,
-                    base_with_param_interface
-                )) as *mut rt::c_void);
+                rt::operator_delete(
+                    (p0 as *mut u8).sub(offset_of!(LoopUnrollingAnalyzerSmallLoopTest, base_with_param_interface))
+                        as *mut rt::c_void,
+                );
+            },
+            _of: std::marker::PhantomData,
+        },
+    },
+));
+
+pub type LoopUnrollingAnalyzerPartialUnrollTestVtable = LoopUnrollingAnalyzerTestWithParamVtable<BoundedPartialLoop>;
+
+pub static LOOP_UNROLLING_ANALYZER_TEST_WITH_PARAM_BOUNDED_PARTIAL_LOOP_VTABLE: rt::Const<(
+    rt::VTable<LoopUnrollingAnalyzerPartialUnrollTestVtable>,
+    rt::VTable<WithParamInterfaceVtable<BoundedPartialLoop>>,
+)> = rt::Const::new((
+    rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: LoopUnrollingAnalyzerPartialUnrollTestVtable {
+            destroy: LoopUnrollingAnalyzerPartialUnrollTest::destroy,
+            delete: |p0| unsafe {
+                LoopUnrollingAnalyzerPartialUnrollTest::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { ReducerTest::tear_down(p0 as *mut ReducerTest) },
+            test_body: |p0| rt::pure_virtual(),
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            _of: std::marker::PhantomData,
+        },
+    },
+    rt::VTable {
+        offset_to_top: -(offset_of!(LoopUnrollingAnalyzerPartialUnrollTest, base_with_param_interface) as isize),
+        type_info: std::ptr::null(),
+        slots: WithParamInterfaceVtable::<BoundedPartialLoop> {
+            destroy: |p0| unsafe {
+                LoopUnrollingAnalyzerPartialUnrollTest::destroy(
+                    (p0 as *mut u8).sub(offset_of!(LoopUnrollingAnalyzerPartialUnrollTest, base_with_param_interface))
+                        as *mut LoopUnrollingAnalyzerPartialUnrollTest,
+                )
+            },
+            delete: |p0| unsafe {
+                LoopUnrollingAnalyzerPartialUnrollTest::destroy(
+                    (p0 as *mut u8).sub(offset_of!(LoopUnrollingAnalyzerPartialUnrollTest, base_with_param_interface))
+                        as *mut LoopUnrollingAnalyzerPartialUnrollTest,
+                );
+                rt::operator_delete(
+                    (p0 as *mut u8).sub(offset_of!(LoopUnrollingAnalyzerPartialUnrollTest, base_with_param_interface))
+                        as *mut rt::c_void,
+                );
             },
             _of: std::marker::PhantomData,
         },
@@ -254,7 +249,7 @@ pub static LOOP_UNROLLING_ANALYZER_TEST_WITH_PARAM_BOUNDED_PARTIAL_LOOP_VTABLE: 
 
 pub unsafe fn count_loops(graph: *const Graph) -> usize {
     let mut count: usize = 0;
-    let range = Graph::blocks_const(graph);
+    let range = Graph::blocks(graph);
     let mut begin = range.begin();
     let end = range.end();
     while !begin.eq(end) {
@@ -268,7 +263,7 @@ pub unsafe fn count_loops(graph: *const Graph) -> usize {
 }
 
 pub unsafe fn get_first_loop(graph: *const Graph) -> *const Block {
-    let range = Graph::blocks_const(graph);
+    let range = Graph::blocks(graph);
     let mut begin = range.begin();
     let end = range.end();
     while !begin.eq(end) {
@@ -295,7 +290,7 @@ pub enum Cmp {
     Int32GreaterThanOrEqual,
 }
 
-pub unsafe fn print_cmp(os: *mut basic_ostream, cmp: *const Cmp) -> *mut basic_ostream {
+pub unsafe fn print_cmp(os: *mut ostream, cmp: *const Cmp) -> *mut ostream {
     match *cmp {
         Cmp::Uint32LessThan => print_str(os, c"<ᵘ".as_ptr()),
         Cmp::Uint32LessThanOrEqual => print_str(os, c"<=ᵘ".as_ptr()),
@@ -319,9 +314,13 @@ pub unsafe fn is_greater_than(cmp: Cmp) -> bool {
     }
 }
 
-pub unsafe fn greater_than_to_less_than(cmp: Cmp, left: *mut ConstOrVWord32, right: *mut ConstOrVWord32) -> Cmp {
+pub unsafe fn greater_than_to_less_than(
+    cmp: Cmp,
+    left: *mut ConstOrV<Word32, u32>,
+    right: *mut ConstOrV<Word32, u32>,
+) -> Cmp {
     if is_greater_than(cmp) {
-        swap_ref::<ConstOrVWord32>(left, right);
+        swap_mut::<ConstOrV<Word32, u32>>(left, right);
     }
     match cmp {
         Cmp::Uint32GreaterThan => Cmp::Uint32LessThan,
@@ -345,7 +344,7 @@ pub enum Binop {
     Int32MulCheckOverflow,
 }
 
-pub unsafe fn print_binop(os: *mut basic_ostream, binop: *const Binop) -> *mut basic_ostream {
+pub unsafe fn print_binop(os: *mut ostream, binop: *const Binop) -> *mut ostream {
     match *binop {
         Binop::Word32Add => print_str(os, c"+".as_ptr()),
         Binop::Word32Sub => print_str(os, c"-".as_ptr()),
@@ -361,42 +360,33 @@ pub unsafe fn print_binop(os: *mut basic_ostream, binop: *const Binop) -> *mut b
 pub unsafe fn emit_cmp(
     test_instance: *mut TestInstance,
     mut cmp: Cmp,
-    mut left: ConstOrVWord32,
-    mut right: ConstOrVWord32,
-) -> V<WordWithBits<32>> {
+    mut left: ConstOrV<Word32, u32>,
+    mut right: ConstOrV<Word32, u32>,
+) -> V<Word32> {
     cmp = greater_than_to_less_than(cmp, &raw mut left, &raw mut right);
     match cmp {
-        Cmp::Uint32LessThan => AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::uint32_less_than(
-            &raw mut (*TestInstance::asm(test_instance)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
+        Cmp::Uint32LessThan => AssemblerOpInterfaceVariableReducer::uint32_less_than(
+            rt::base_after::<AssemblerData, _, _>(TestInstance::asm(test_instance)),
             left,
             right,
         ),
-        Cmp::Uint32LessThanOrEqual => {
-            AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::uint32_less_than_or_equal(
-                &raw mut (*TestInstance::asm(test_instance)).base_reducer_stack
-                    as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
-                left,
-                right,
-            )
-        }
-        Cmp::Int32LessThan => AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::int32_less_than(
-            &raw mut (*TestInstance::asm(test_instance)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
+        Cmp::Uint32LessThanOrEqual => AssemblerOpInterfaceVariableReducer::uint32_less_than_or_equal(
+            rt::base_after::<AssemblerData, _, _>(TestInstance::asm(test_instance)),
             left,
             right,
         ),
-        Cmp::Int32LessThanOrEqual => {
-            AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::int32_less_than_or_equal(
-                &raw mut (*TestInstance::asm(test_instance)).base_reducer_stack
-                    as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
-                left,
-                right,
-            )
-        }
-        Cmp::Word32Equal => AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::word32_equal(
-            &raw mut (*TestInstance::asm(test_instance)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
+        Cmp::Int32LessThan => AssemblerOpInterfaceVariableReducer::int32_less_than(
+            rt::base_after::<AssemblerData, _, _>(TestInstance::asm(test_instance)),
+            left,
+            right,
+        ),
+        Cmp::Int32LessThanOrEqual => AssemblerOpInterfaceVariableReducer::int32_less_than_or_equal(
+            rt::base_after::<AssemblerData, _, _>(TestInstance::asm(test_instance)),
+            left,
+            right,
+        ),
+        Cmp::Word32Equal => AssemblerOpInterfaceVariableReducer::word32_equal(
+            rt::base_after::<AssemblerData, _, _>(TestInstance::asm(test_instance)),
             left,
             right,
         ),
@@ -407,76 +397,59 @@ pub unsafe fn emit_cmp(
 pub unsafe fn emit_binop(
     test_instance: *mut TestInstance,
     binop: Binop,
-    left: ConstOrVWord32,
-    right: ConstOrVWord32,
-) -> V<WordWithBits<32>> {
+    left: ConstOrV<Word32, u32>,
+    right: ConstOrV<Word32, u32>,
+) -> V<Word32> {
     match binop {
-        Binop::Word32Add => AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::word32_add(
-            &raw mut (*TestInstance::asm(test_instance)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
+        Binop::Word32Add => AssemblerOpInterfaceVariableReducer::word32_add(
+            rt::base_after::<AssemblerData, _, _>(TestInstance::asm(test_instance)),
             left,
             right,
         ),
-        Binop::Word32Sub => AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::word32_sub(
-            &raw mut (*TestInstance::asm(test_instance)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
+        Binop::Word32Sub => AssemblerOpInterfaceVariableReducer::word32_sub(
+            rt::base_after::<AssemblerData, _, _>(TestInstance::asm(test_instance)),
             left,
             right,
         ),
-        Binop::Word32Mul => AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::word32_mul(
-            &raw mut (*TestInstance::asm(test_instance)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
+        Binop::Word32Mul => AssemblerOpInterfaceVariableReducer::word32_mul(
+            rt::base_after::<AssemblerData, _, _>(TestInstance::asm(test_instance)),
             left,
             right,
         ),
-        Binop::Int32Div => AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::int32_div(
-            &raw mut (*TestInstance::asm(test_instance)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
+        Binop::Int32Div => AssemblerOpInterfaceVariableReducer::int32_div(
+            rt::base_after::<AssemblerData, _, _>(TestInstance::asm(test_instance)),
             left,
             right,
         ),
-        Binop::Uint32Div => AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::uint32_div(
-            &raw mut (*TestInstance::asm(test_instance)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
+        Binop::Uint32Div => AssemblerOpInterfaceVariableReducer::uint32_div(
+            rt::base_after::<AssemblerData, _, _>(TestInstance::asm(test_instance)),
             left,
             right,
         ),
-        Binop::Int32AddCheckOverflow => {
-            AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::projection_word32::<WordWithBits<32>, 0>(
-                &raw mut (*TestInstance::asm(test_instance)).base_reducer_stack
-                    as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
-                AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::int32_add_check_overflow(
-                    &raw mut (*TestInstance::asm(test_instance)).base_reducer_stack
-                        as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
-                    left,
-                    right,
-                ),
-            )
-        }
-        Binop::Int32SubCheckOverflow => {
-            AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::projection_word32::<WordWithBits<32>, 0>(
-                &raw mut (*TestInstance::asm(test_instance)).base_reducer_stack
-                    as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
-                AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::int32_sub_check_overflow(
-                    &raw mut (*TestInstance::asm(test_instance)).base_reducer_stack
-                        as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
-                    left,
-                    right,
-                ),
-            )
-        }
-        Binop::Int32MulCheckOverflow => {
-            AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::projection_word32::<WordWithBits<32>, 0>(
-                &raw mut (*TestInstance::asm(test_instance)).base_reducer_stack
-                    as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
-                AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::int32_mul_check_overflow(
-                    &raw mut (*TestInstance::asm(test_instance)).base_reducer_stack
-                        as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
-                    left,
-                    right,
-                ),
-            )
-        }
+        Binop::Int32AddCheckOverflow => AssemblerOpInterfaceVariableReducer::projection_word32::<Word32, 0>(
+            rt::base_after::<AssemblerData, _, _>(TestInstance::asm(test_instance)),
+            AssemblerOpInterfaceVariableReducer::int32_add_check_overflow(
+                rt::base_after::<AssemblerData, _, _>(TestInstance::asm(test_instance)),
+                left,
+                right,
+            ),
+        ),
+        Binop::Int32SubCheckOverflow => AssemblerOpInterfaceVariableReducer::projection_word32::<Word32, 0>(
+            rt::base_after::<AssemblerData, _, _>(TestInstance::asm(test_instance)),
+            AssemblerOpInterfaceVariableReducer::int32_sub_check_overflow(
+                rt::base_after::<AssemblerData, _, _>(TestInstance::asm(test_instance)),
+                left,
+                right,
+            ),
+        ),
+        Binop::Int32MulCheckOverflow => AssemblerOpInterfaceVariableReducer::projection_word32::<Word32, 0>(
+            rt::base_after::<AssemblerData, _, _>(TestInstance::asm(test_instance)),
+            AssemblerOpInterfaceVariableReducer::int32_mul_check_overflow(
+                rt::base_after::<AssemblerData, _, _>(TestInstance::asm(test_instance)),
+                left,
+                right,
+            ),
+        ),
     }
 }
 
@@ -493,14 +466,11 @@ pub struct BoundedLoop {
     pub expected_unroll_count: u32,
 }
 
-pub unsafe fn print_bounded_loop(os: *mut basic_ostream, loop_: *const BoundedLoop) -> *mut basic_ostream {
+pub unsafe fn print_bounded_loop(os: *mut ostream, loop_: *const BoundedLoop) -> *mut ostream {
     print_str(os, (*loop_).name)
 }
 
-impl PrintOpcode<*const BoundedLoop> for *mut basic_ostream {
-    #[inline(always)]
-    unsafe fn print_opcode(os: Self, loop_: *const BoundedLoop) -> Self { print_bounded_loop(os, loop_) }
-}
+rt::forward!(*mut ostream as PrintOpcode<*const BoundedLoop>: print_opcode(os: Self, loop_: *const BoundedLoop) -> Self = print_bounded_loop);
 
 pub static SMALL_BOUNDED_LOOPS: rt::Const<[BoundedLoop; 12]> = rt::Const::new([
     BoundedLoop {
@@ -796,12 +766,12 @@ pub static UNDER_OVERFLOW_BOUNDED_LOOPS: rt::Const<[BoundedLoop; 10]> = rt::Cons
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LoopUnrollingAnalyzerSmallLoopTestExactLoopIterCountTest {
-    pub base: LoopUnrollingAnalyzerTestWithParamVtable<BoundedLoop>,
+    pub base: LoopUnrollingAnalyzerSmallLoopTest,
 }
 
 impl LoopUnrollingAnalyzerSmallLoopTestExactLoopIterCountTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let mut params = *WithParamInterface_2::<BoundedLoop>::get_param();
+        let mut params = *WithParamInterface::<BoundedLoop>::get_param();
         rt::object!(
             TestInstance,
             test = ReducerTest::create_from_graph::<
@@ -817,7 +787,7 @@ impl LoopUnrollingAnalyzerSmallLoopTestExactLoopIterCountTest {
         );
         rt::object!(
             stack_checks_to_remove =
-                ZoneAbslFlatHashSetU32::construct_copy(Graph::stack_checks_to_remove(TestInstance::graph(test)))
+                ZoneAbslFlatHashSetU32::construct_copy(Graph::stack_checks_to_remove_mut(TestInstance::graph(test)))
         );
         let loop_ = get_first_loop(TestInstance::graph(test));
         {
@@ -827,7 +797,7 @@ impl LoopUnrollingAnalyzerSmallLoopTestExactLoopIterCountTest {
                 c"1u".as_ptr(),
                 c"stack_checks_to_remove.size()".as_ptr(),
                 &1,
-                &RawHashSetU32ZoneAllocator::size(&raw const (*stack_checks_to_remove).base.base),
+                &RawHashSetU32U32FlatHashSetPolicy::size(&raw const (*stack_checks_to_remove).base.base),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -852,7 +822,7 @@ impl LoopUnrollingAnalyzerSmallLoopTestExactLoopIterCountTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(RawHashSetU32ZoneAllocator::contains::<
+                    assertion_result: AssertionResult::from_bool(RawHashSetU32U32FlatHashSetPolicy::contains::<
                         u32,
                         u32,
                         FlatHashSetPolicy<u32>,
@@ -866,21 +836,18 @@ impl LoopUnrollingAnalyzerSmallLoopTestExactLoopIterCountTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/compiler/turboshaft/loop-unrolling-analyzer-unittest.cc"
-                                .as_ptr(),
-                            __size: 76,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(
+                            c"../../test/unittests/compiler/turboshaft/loop-unrolling-analyzer-unittest.cc",
+                        ),
                         323,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -907,21 +874,18 @@ impl LoopUnrollingAnalyzerSmallLoopTestExactLoopIterCountTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/compiler/turboshaft/loop-unrolling-analyzer-unittest.cc"
-                                .as_ptr(),
-                            __size: 76,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(
+                            c"../../test/unittests/compiler/turboshaft/loop-unrolling-analyzer-unittest.cc",
+                        ),
                         326,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -976,9 +940,7 @@ pub unsafe fn start_gtest_registering_dummy() {
 impl LoopUnrollingAnalyzerSmallLoopTestExactLoopIterCountTest {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        LoopUnrollingAnalyzerTestWithParamVtable::<BoundedLoop>::destroy(
-            this as *mut LoopUnrollingAnalyzerTestWithParamVtable<BoundedLoop>,
-        );
+        LoopUnrollingAnalyzerSmallLoopTest::destroy(this as *mut LoopUnrollingAnalyzerSmallLoopTest);
     }
 }
 
@@ -991,23 +953,16 @@ pub struct LoopUnrollingAnalyzerSmallLoopTestExactLoopIterCountTestTestBodyClosu
 impl LoopUnrollingAnalyzerSmallLoopTestExactLoopIterCountTestTestBodyClosure {
     #[inline]
     pub unsafe fn call(this: *const Self, asm: *mut TestInstance) {
-        rt::object!(
-            ScopedVarWord32,
-            index = ScopedVarWord32::construct::<TestInstance, ConstOrVWord32>(
-                asm,
-                ConstOrVWord32::new((*(*this).params).init as u32)
-            )
-        );
+        rt::object!(ScopedVar<Word32, AssemblerVariableReducer>, index = ScopedVar::<Word32, AssemblerVariableReducer>::construct::<TestInstance, ConstOrV<Word32, u32>, EmitProjectionReducer<AssemblerOpInterfaceVariableReducer>, List1_3>(asm, ConstOrV::<Word32, u32>::new((*(*this).params).init as u32)));
         {
-            rt::local!(parts, TupleLoopLabel);
+            rt::local!(parts, TupleBoolLoopLabel);
             {
-                rt::temp!(t, function_69);
-                AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::control_flow_helper_while(
+                rt::temp!(t, function_2<V<Word32>>);
+                AssemblerOpInterfaceVariableReducer::control_flow_helper_while(
                     parts,
-                    &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                        as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
+                    rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
                     {
-                        function_69::construct::<
+                        function_2::<V<Word32>>::construct::<
                             LoopUnrollingAnalyzerSmallLoopTestExactLoopIterCountTestTestBodyClosureTestInstance,
                         >(
                             t.p(),
@@ -1026,38 +981,42 @@ impl LoopUnrollingAnalyzerSmallLoopTestExactLoopIterCountTestTestBodyClosure {
             let loop_header_xx = &raw mut (*parts).__base.base___tuple_leaf_.__value;
             let loop_exit_xx = &raw mut (*parts).__base.base___tuple_leaf__.__value;
             while *run_loop_308 {
-                AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::js_loop_stack_check(
-                    &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                        as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
-                    AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::no_context_constant(
-                        &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                            as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
-                    ),
+                AssemblerOpInterfaceVariableReducer::js_loop_stack_check(
+                    rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                    AssemblerOpInterfaceVariableReducer::no_context_constant_2(rt::base_after::<AssemblerData, _, _>(
+                        TestInstance::call(asm),
+                    )),
                     V::<LazyFrameState>::from_op_index(TestInstance::build_frame_state(asm)),
                 );
                 // Advance the {index}.
-                VarWord32::assign::<ConstOrVWord32>(
-                    index as *mut VarWord32,
-                    ConstOrVWord32::from_v(emit_binop(
+                Var::<Word32, AssemblerVariableReducer>::assign::<
+                    ConstOrV<Word32, u32>,
+                    EmitProjectionReducer<AssemblerOpInterfaceVariableReducer>,
+                    List1_3,
+                >(
+                    index as *mut Var<Word32, AssemblerVariableReducer>,
+                    ConstOrV::<Word32, u32>::from_v(emit_binop(
                         asm,
                         (*(*this).params).binop,
-                        VarWord32::to_word32_const_or_v(index as *const VarWord32),
-                        ConstOrVWord32::new((*(*this).params).increment as u32),
+                        Var::<Word32, AssemblerVariableReducer>::to_word32_const_or_v::<
+                            EmitProjectionReducer<AssemblerOpInterfaceVariableReducer>,
+                        >(index as *const Var<Word32, AssemblerVariableReducer>),
+                        ConstOrV::<Word32, u32>::new((*(*this).params).increment as u32),
                     )),
                 );
-                AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::control_flow_helper_end_while_loop(
-                    &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                        as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
+                AssemblerOpInterfaceVariableReducer::control_flow_helper_end_while_loop(
+                    rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
                     loop_header_xx,
                     loop_exit_xx,
                 );
                 *run_loop_308 = false;
             }
         }
-        AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::return_(
-            &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
-            VarWord32::to_op_index(index as *const VarWord32),
+        AssemblerOpInterfaceVariableReducer::return_(
+            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+            Var::<Word32, AssemblerVariableReducer>::to_op_index::<List1_3>(
+                index as *const Var<Word32, AssemblerVariableReducer>,
+            ),
         );
     }
 }
@@ -1067,20 +1026,21 @@ impl LoopUnrollingAnalyzerSmallLoopTestExactLoopIterCountTestTestBodyClosure {
 pub struct LoopUnrollingAnalyzerSmallLoopTestExactLoopIterCountTestTestBodyClosureTestInstance {
     pub asm: *mut TestInstance,
     pub params: *mut BoundedLoop,
-    pub index: *mut ScopedVarWord32,
+    pub index: *mut ScopedVar<Word32, AssemblerVariableReducer>,
 }
 
 impl LoopUnrollingAnalyzerSmallLoopTestExactLoopIterCountTestTestBodyClosureTestInstance {
     #[inline]
-    pub unsafe fn call(this: *const Self) -> V<WordWithBits<32>> {
-        AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::resolve_word32(
-            &raw mut (*TestInstance::call((*this).asm)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
-            &ConstOrVWord32::from_v(emit_cmp(
+    pub unsafe fn call(this: *const Self) -> V<Word32> {
+        AssemblerOpInterfaceVariableReducer::resolve_word32_word32(
+            rt::base_after::<AssemblerData, _, _>(TestInstance::call((*this).asm)),
+            &ConstOrV::<Word32, u32>::from_v(emit_cmp(
                 (*this).asm,
                 (*(*this).params).cmp,
-                VarWord32::to_word32_const_or_v((*this).index as *const VarWord32),
-                ConstOrVWord32::new((*(*this).params).max as u32),
+                Var::<Word32, AssemblerVariableReducer>::to_word32_const_or_v::<
+                    EmitProjectionReducer<AssemblerOpInterfaceVariableReducer>,
+                >((*this).index as *const Var<Word32, AssemblerVariableReducer>),
+                ConstOrV::<Word32, u32>::new((*(*this).params).max as u32),
             )),
         )
     }
@@ -1091,79 +1051,51 @@ impl LoopUnrollingAnalyzerSmallLoopTestExactLoopIterCountTest {
     pub unsafe fn add_to_registry() -> i32 {
         // Checking that the LoopUnrollingAnalyzer correctly computes the number of
         // iterations of small loops.
-        {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, basic_string<i8>);
-            rt::temp!(t_5, CodeLocation);
-            ParameterizedTestSuiteInfoLoopUnrollingAnalyzerSmallLoopTest::add_test_pattern(
-                ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_loop_unrolling_analyzer_small_loop_test(
-                    UnitTest::parameterized_test_registry(UnitTest::get_instance()),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t.p(),
-                            c"LoopUnrollingAnalyzerSmallLoopTest".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t.live()
-                    },
-                    {
-                        CodeLocation::construct(
-                            t_2.p(),
-                            {
-                                <basic_string<i8>>::construct_with_s(
-                                    t_3.p(),
-                                    c"../../test/unittests/compiler/turboshaft/loop-unrolling-analyzer-unittest.cc"
-                                        .as_ptr(),
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                t_3.live()
-                            },
-                            300,
-                        );
-                        t_2.live()
-                    },
-                ),
-                c"LoopUnrollingAnalyzerSmallLoopTest".as_ptr(),
-                c"ExactLoopIterCount".as_ptr(),
-                rt::new_at(
-                    rt::operator_new(size_of::<TestMetaFactoryVtable<Self, BoundedLoop>>())
-                        as *mut TestMetaFactoryVtable<Self, BoundedLoop>,
-                    TestMetaFactoryVtable::<Self, BoundedLoop>::new(),
-                ) as *mut TestMetaFactoryBase<BoundedLoop>,
-                {
-                    CodeLocation::construct(
-                        t_5.p(),
-                        {
-                            <basic_string<i8>>::construct_with_s(
-                                t_4.p(),
-                                c"../../test/unittests/compiler/turboshaft/loop-unrolling-analyzer-unittest.cc"
-                                    .as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_4.live()
-                        },
-                        300,
-                    );
-                    t_5.live()
-                },
-            );
-        }
+        ParameterizedTestSuiteInfo::<LoopUnrollingAnalyzerSmallLoopTest, BoundedLoop>::add_test_pattern(
+            ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_loop_unrolling_analyzer_small_loop_test(
+                UnitTest::parameterized_test_registry(UnitTest::get_instance()),
+                &mut rt::scoped(string::with_s(
+                    c"LoopUnrollingAnalyzerSmallLoopTest".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                &mut rt::scoped(CodeLocation::new(
+                    &mut rt::scoped(string::with_s(
+                        c"../../test/unittests/compiler/turboshaft/loop-unrolling-analyzer-unittest.cc".as_ptr(),
+                        rt::zeroed!(allocator<i8>),
+                    ))
+                    .0,
+                    300,
+                ))
+                .0,
+            ),
+            c"LoopUnrollingAnalyzerSmallLoopTest".as_ptr(),
+            c"ExactLoopIterCount".as_ptr(),
+            rt::new_at(
+                rt::operator_new(size_of::<TestMetaFactory<Self, BoundedLoop>>())
+                    as *mut TestMetaFactory<Self, BoundedLoop>,
+                TestMetaFactory::<Self, BoundedLoop>::new(),
+            ) as *mut TestMetaFactoryBase<BoundedLoop>,
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/turboshaft/loop-unrolling-analyzer-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                300,
+            ))
+            .0,
+        );
         0
     }
 
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        LoopUnrollingAnalyzerTestWithParamVtable::<BoundedLoop>::construct(
-            this as *mut LoopUnrollingAnalyzerTestWithParamVtable<BoundedLoop>,
-        );
+        LoopUnrollingAnalyzerSmallLoopTest::construct(this as *mut LoopUnrollingAnalyzerSmallLoopTest);
         *(this as *mut *const rt::Table) =
-            &raw const LOOP_UNROLLING_ANALYZER_SMALL_LOOP_TEST_EXACT_LOOP_ITER_COUNT_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(LOOP_UNROLLING_ANALYZER_SMALL_LOOP_TEST_EXACT_LOOP_ITER_COUNT_TEST_VTABLE);
         (*this).base.base_with_param_interface.vptr =
-            &raw const LOOP_UNROLLING_ANALYZER_SMALL_LOOP_TEST_EXACT_LOOP_ITER_COUNT_TEST_VTABLE.0.1.slots
-                as *const rt::Table;
+            rt::table!(LOOP_UNROLLING_ANALYZER_SMALL_LOOP_TEST_EXACT_LOOP_ITER_COUNT_TEST_VTABLE, 1);
         // Checking that the LoopUnrollingAnalyzer correctly computes the number of
         // iterations of small loops.
     }
@@ -1183,7 +1115,7 @@ pub struct LoopUnrollingAnalyzerSmallLoopTestExactLoopIterCountTestVtable {
 
 pub static LOOP_UNROLLING_ANALYZER_SMALL_LOOP_TEST_EXACT_LOOP_ITER_COUNT_TEST_VTABLE: rt::Const<(
     rt::VTable<LoopUnrollingAnalyzerSmallLoopTestExactLoopIterCountTestVtable>,
-    rt::VTable<WithParamInterface<BoundedLoop>>,
+    rt::VTable<WithParamInterfaceVtable<BoundedLoop>>,
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
@@ -1206,7 +1138,7 @@ pub static LOOP_UNROLLING_ANALYZER_SMALL_LOOP_TEST_EXACT_LOOP_ITER_COUNT_TEST_VT
             base.base_with_param_interface
         ) as isize),
         type_info: std::ptr::null(),
-        slots: WithParamInterface::<BoundedLoop> {
+        slots: WithParamInterfaceVtable::<BoundedLoop> {
             destroy: |p0| unsafe {
                 LoopUnrollingAnalyzerSmallLoopTestExactLoopIterCountTest::destroy((p0 as *mut u8).sub(offset_of!(
                     LoopUnrollingAnalyzerSmallLoopTestExactLoopIterCountTest,
@@ -1230,32 +1162,22 @@ pub static LOOP_UNROLLING_ANALYZER_SMALL_LOOP_TEST_EXACT_LOOP_ITER_COUNT_TEST_VT
     },
 ));
 
-impl Call for LoopUnrollingAnalyzerSmallLoopTestExactLoopIterCountTestTestBodyClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, asm: *mut TestInstance) {
-        LoopUnrollingAnalyzerSmallLoopTestExactLoopIterCountTestTestBodyClosure::call(this, asm)
-    }
-}
-
-impl selftest_selection::Call<V<WordWithBits<32>>, 0>
-    for LoopUnrollingAnalyzerSmallLoopTestExactLoopIterCountTestTestBodyClosureTestInstance
-{
-    #[inline(always)]
-    unsafe fn call(this: *const Self) -> V<WordWithBits<32>> {
-        LoopUnrollingAnalyzerSmallLoopTestExactLoopIterCountTestTestBodyClosureTestInstance::call(this)
-    }
-}
+rt::forward!(LoopUnrollingAnalyzerSmallLoopTestExactLoopIterCountTestTestBodyClosure as Call: call(this: *const Self, asm: *mut TestInstance) = Self::call);
+rt::forward!(LoopUnrollingAnalyzerSmallLoopTestExactLoopIterCountTestTestBodyClosureTestInstance as type_traits::Call<V<Word32>, 0, (), ()>: call(this: *const Self) -> V<Word32> = Self::call);
 
 pub unsafe fn gtest_loop_unrolling_analyzer_test_loop_unrolling_analyzer_small_loop_test_eval_generate_name_(
-    ret: *mut basic_string<i8>,
+    ret: *mut string,
     info: *const TestParamInfo<BoundedLoop>,
 ) {
     if always_false() {
-        let mut t = rt::room!(tuple<ParamGenerator<BoundedLoop>>);
+        let mut t = rt::room!(TupleParamGenerator<TupleImplUsize<ParamGenerator<BoundedLoop>>>);
         {
             rt::temp!(t_2, ParamGenerator<BoundedLoop>);
             values_in::<BoundedLoop, 12>(t_2.p(), SMALL_BOUNDED_LOOPS.p());
-            make_tuple_param_generator_move::<BoundedLoop>(&raw mut t, t_2.live());
+            make_tuple_move::<
+                TupleParamGenerator<TupleImplUsize<ParamGenerator<BoundedLoop>>>,
+                ParamGenerator<BoundedLoop>,
+            >(&raw mut t, t_2.live());
         }
         let _t = rt::guard(&raw mut t);
     }
@@ -1273,46 +1195,25 @@ pub static GTEST_LOOP_UNROLLING_ANALYZER_TEST_LOOP_UNROLLING_ANALYZER_SMALL_LOOP
 
 pub unsafe fn start_gtest_loop_unrolling_analyzer_test_loop_unrolling_analyzer_small_loop_test_dummy() {
     *GTEST_LOOP_UNROLLING_ANALYZER_TEST_LOOP_UNROLLING_ANALYZER_SMALL_LOOP_TEST_DUMMY.p() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, basic_string<i8>);
-        ParameterizedTestSuiteInfoLoopUnrollingAnalyzerSmallLoopTest::add_test_suite_instantiation(
+        ParameterizedTestSuiteInfo::<LoopUnrollingAnalyzerSmallLoopTest, BoundedLoop>::add_test_suite_instantiation(
             ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_loop_unrolling_analyzer_small_loop_test(
                 UnitTest::parameterized_test_registry(UnitTest::get_instance()),
-                {
-                    <basic_string<i8>>::construct_with_s(
-                        t.p(),
-                        c"LoopUnrollingAnalyzerSmallLoopTest".as_ptr(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                },
-                {
-                    CodeLocation::construct(
-                        t_2.p(),
-                        {
-                            <basic_string<i8>>::construct_with_s(
-                                t_3.p(),
-                                c"../../test/unittests/compiler/turboshaft/loop-unrolling-analyzer-unittest.cc"
-                                    .as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_3.live()
-                        },
-                        332,
-                    );
-                    t_2.live()
-                },
-            ),
-            {
-                <basic_string<i8>>::construct_with_s(
-                    t_4.p(),
-                    c"LoopUnrollingAnalyzerTest".as_ptr(),
+                &mut rt::scoped(string::with_s(
+                    c"LoopUnrollingAnalyzerSmallLoopTest".as_ptr(),
                     rt::zeroed!(allocator<i8>),
-                );
-                t_4.live()
-            },
+                ))
+                .0,
+                &mut rt::scoped(CodeLocation::new(
+                    &mut rt::scoped(string::with_s(
+                        c"../../test/unittests/compiler/turboshaft/loop-unrolling-analyzer-unittest.cc".as_ptr(),
+                        rt::zeroed!(allocator<i8>),
+                    ))
+                    .0,
+                    332,
+                ))
+                .0,
+            ),
+            &mut rt::scoped(string::with_s(c"LoopUnrollingAnalyzerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             Some(gtest_loop_unrolling_analyzer_test_loop_unrolling_analyzer_small_loop_test_eval_generator_),
             Some(gtest_loop_unrolling_analyzer_test_loop_unrolling_analyzer_small_loop_test_eval_generate_name_),
             c"../../test/unittests/compiler/turboshaft/loop-unrolling-analyzer-unittest.cc".as_ptr(),
@@ -1326,12 +1227,12 @@ pub unsafe fn start_gtest_loop_unrolling_analyzer_test_loop_unrolling_analyzer_s
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LoopUnrollingAnalyzerLargeLoopTestLargeLoopIterCountTest {
-    pub base: LoopUnrollingAnalyzerTestWithParamVtable<BoundedLoop>,
+    pub base: LoopUnrollingAnalyzerSmallLoopTest,
 }
 
 impl LoopUnrollingAnalyzerLargeLoopTestLargeLoopIterCountTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let mut params = *WithParamInterface_2::<BoundedLoop>::get_param();
+        let mut params = *WithParamInterface::<BoundedLoop>::get_param();
         rt::object!(
             TestInstance,
             test = ReducerTest::create_from_graph::<
@@ -1347,7 +1248,7 @@ impl LoopUnrollingAnalyzerLargeLoopTestLargeLoopIterCountTest {
         );
         rt::object!(
             stack_checks_to_remove =
-                ZoneAbslFlatHashSetU32::construct_copy(Graph::stack_checks_to_remove(TestInstance::graph(test)))
+                ZoneAbslFlatHashSetU32::construct_copy(Graph::stack_checks_to_remove_mut(TestInstance::graph(test)))
         );
         let loop_ = get_first_loop(TestInstance::graph(test));
         if params.expected_iter_count as usize <= LoopUnrollingAnalyzer::MAX_ITER_FOR_STACK_CHECK_REMOVAL {
@@ -1358,7 +1259,7 @@ impl LoopUnrollingAnalyzerLargeLoopTestLargeLoopIterCountTest {
                     c"1u".as_ptr(),
                     c"stack_checks_to_remove.size()".as_ptr(),
                     &1,
-                    &RawHashSetU32ZoneAllocator::size(&raw const (*stack_checks_to_remove).base.base),
+                    &RawHashSetU32U32FlatHashSetPolicy::size(&raw const (*stack_checks_to_remove).base.base),
                 );
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1381,36 +1282,32 @@ impl LoopUnrollingAnalyzerLargeLoopTestLargeLoopIterCountTest {
             {
                 rt::scoped!(
                     AssertionResultExpectation,
-                    gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(RawHashSetU32ZoneAllocator::contains::<
-                            u32,
-                            u32,
-                            FlatHashSetPolicy<u32>,
-                        >(
-                            &raw const (*stack_checks_to_remove).base.base,
-                            &Block::index(loop_).id()
-                        )),
-                        expected_result: true
-                    }
+                    gtest_are_ =
+                        AssertionResultExpectation {
+                            assertion_result: AssertionResult::from_bool(
+                                RawHashSetU32U32FlatHashSetPolicy::contains::<u32, u32, FlatHashSetPolicy<u32>>(
+                                    &raw const (*stack_checks_to_remove).base.base,
+                                    &Block::index(loop_).id()
+                                )
+                            ),
+                            expected_result: true
+                        }
                 );
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/compiler/turboshaft/loop-unrolling-analyzer-unittest.cc"
-                                    .as_ptr(),
-                                __size: 76,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(
+                                c"../../test/unittests/compiler/turboshaft/loop-unrolling-analyzer-unittest.cc",
+                            ),
                             365,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1437,21 +1334,18 @@ impl LoopUnrollingAnalyzerLargeLoopTestLargeLoopIterCountTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::FatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/compiler/turboshaft/loop-unrolling-analyzer-unittest.cc"
-                                    .as_ptr(),
-                                __size: 76,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(
+                                c"../../test/unittests/compiler/turboshaft/loop-unrolling-analyzer-unittest.cc",
+                            ),
                             368,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1481,21 +1375,18 @@ impl LoopUnrollingAnalyzerLargeLoopTestLargeLoopIterCountTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/compiler/turboshaft/loop-unrolling-analyzer-unittest.cc"
-                                    .as_ptr(),
-                                __size: 76,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(
+                                c"../../test/unittests/compiler/turboshaft/loop-unrolling-analyzer-unittest.cc",
+                            ),
                             370,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1519,7 +1410,7 @@ impl LoopUnrollingAnalyzerLargeLoopTestLargeLoopIterCountTest {
                     c"0u".as_ptr(),
                     c"stack_checks_to_remove.size()".as_ptr(),
                     &0,
-                    &RawHashSetU32ZoneAllocator::size(&raw const (*stack_checks_to_remove).base.base),
+                    &RawHashSetU32U32FlatHashSetPolicy::size(&raw const (*stack_checks_to_remove).base.base),
                 );
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1542,36 +1433,32 @@ impl LoopUnrollingAnalyzerLargeLoopTestLargeLoopIterCountTest {
             {
                 rt::scoped!(
                     AssertionResultExpectation,
-                    gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(RawHashSetU32ZoneAllocator::contains::<
-                            u32,
-                            u32,
-                            FlatHashSetPolicy<u32>,
-                        >(
-                            &raw const (*stack_checks_to_remove).base.base,
-                            &Block::index(loop_).id()
-                        )),
-                        expected_result: false
-                    }
+                    gtest_are_ =
+                        AssertionResultExpectation {
+                            assertion_result: AssertionResult::from_bool(
+                                RawHashSetU32U32FlatHashSetPolicy::contains::<u32, u32, FlatHashSetPolicy<u32>>(
+                                    &raw const (*stack_checks_to_remove).base.base,
+                                    &Block::index(loop_).id()
+                                )
+                            ),
+                            expected_result: false
+                        }
                 );
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/compiler/turboshaft/loop-unrolling-analyzer-unittest.cc"
-                                    .as_ptr(),
-                                __size: 76,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(
+                                c"../../test/unittests/compiler/turboshaft/loop-unrolling-analyzer-unittest.cc",
+                            ),
                             373,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1598,21 +1485,18 @@ impl LoopUnrollingAnalyzerLargeLoopTestLargeLoopIterCountTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::FatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/compiler/turboshaft/loop-unrolling-analyzer-unittest.cc"
-                                    .as_ptr(),
-                                __size: 76,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(
+                                c"../../test/unittests/compiler/turboshaft/loop-unrolling-analyzer-unittest.cc",
+                            ),
                             376,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1642,21 +1526,18 @@ impl LoopUnrollingAnalyzerLargeLoopTestLargeLoopIterCountTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/compiler/turboshaft/loop-unrolling-analyzer-unittest.cc"
-                                    .as_ptr(),
-                                __size: 76,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(
+                                c"../../test/unittests/compiler/turboshaft/loop-unrolling-analyzer-unittest.cc",
+                            ),
                             378,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1687,9 +1568,7 @@ pub unsafe fn start_loop_unrolling_analyzer_large_loop_test_large_loop_iter_coun
 impl LoopUnrollingAnalyzerLargeLoopTestLargeLoopIterCountTest {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        LoopUnrollingAnalyzerTestWithParamVtable::<BoundedLoop>::destroy(
-            this as *mut LoopUnrollingAnalyzerTestWithParamVtable<BoundedLoop>,
-        );
+        LoopUnrollingAnalyzerSmallLoopTest::destroy(this as *mut LoopUnrollingAnalyzerSmallLoopTest);
     }
 }
 
@@ -1702,23 +1581,16 @@ pub struct LoopUnrollingAnalyzerLargeLoopTestLargeLoopIterCountTestTestBodyClosu
 impl LoopUnrollingAnalyzerLargeLoopTestLargeLoopIterCountTestTestBodyClosure {
     #[inline]
     pub unsafe fn call(this: *const Self, asm: *mut TestInstance) {
-        rt::object!(
-            ScopedVarWord32,
-            index = ScopedVarWord32::construct::<TestInstance, ConstOrVWord32>(
-                asm,
-                ConstOrVWord32::new((*(*this).params).init as u32)
-            )
-        );
+        rt::object!(ScopedVar<Word32, AssemblerVariableReducer>, index = ScopedVar::<Word32, AssemblerVariableReducer>::construct::<TestInstance, ConstOrV<Word32, u32>, EmitProjectionReducer<AssemblerOpInterfaceVariableReducer>, List1_3>(asm, ConstOrV::<Word32, u32>::new((*(*this).params).init as u32)));
         {
-            rt::local!(parts, TupleLoopLabel);
+            rt::local!(parts, TupleBoolLoopLabel);
             {
-                rt::temp!(t, function_69);
-                AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::control_flow_helper_while(
+                rt::temp!(t, function_2<V<Word32>>);
+                AssemblerOpInterfaceVariableReducer::control_flow_helper_while(
                     parts,
-                    &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                        as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
+                    rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
                     {
-                        function_69::construct::<
+                        function_2::<V<Word32>>::construct::<
                             LoopUnrollingAnalyzerLargeLoopTestLargeLoopIterCountTestTestBodyClosureTestInstance,
                         >(
                             t.p(),
@@ -1737,38 +1609,42 @@ impl LoopUnrollingAnalyzerLargeLoopTestLargeLoopIterCountTestTestBodyClosure {
             let loop_header_xx = &raw mut (*parts).__base.base___tuple_leaf_.__value;
             let loop_exit_xx = &raw mut (*parts).__base.base___tuple_leaf__.__value;
             while *run_loop_347 {
-                AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::js_loop_stack_check(
-                    &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                        as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
-                    AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::no_context_constant(
-                        &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                            as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
-                    ),
+                AssemblerOpInterfaceVariableReducer::js_loop_stack_check(
+                    rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                    AssemblerOpInterfaceVariableReducer::no_context_constant_2(rt::base_after::<AssemblerData, _, _>(
+                        TestInstance::call(asm),
+                    )),
                     V::<LazyFrameState>::from_op_index(TestInstance::build_frame_state(asm)),
                 );
                 // Advance the {index}.
-                VarWord32::assign::<ConstOrVWord32>(
-                    index as *mut VarWord32,
-                    ConstOrVWord32::from_v(emit_binop(
+                Var::<Word32, AssemblerVariableReducer>::assign::<
+                    ConstOrV<Word32, u32>,
+                    EmitProjectionReducer<AssemblerOpInterfaceVariableReducer>,
+                    List1_3,
+                >(
+                    index as *mut Var<Word32, AssemblerVariableReducer>,
+                    ConstOrV::<Word32, u32>::from_v(emit_binop(
                         asm,
                         (*(*this).params).binop,
-                        VarWord32::to_word32_const_or_v(index as *const VarWord32),
-                        ConstOrVWord32::new((*(*this).params).increment as u32),
+                        Var::<Word32, AssemblerVariableReducer>::to_word32_const_or_v::<
+                            EmitProjectionReducer<AssemblerOpInterfaceVariableReducer>,
+                        >(index as *const Var<Word32, AssemblerVariableReducer>),
+                        ConstOrV::<Word32, u32>::new((*(*this).params).increment as u32),
                     )),
                 );
-                AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::control_flow_helper_end_while_loop(
-                    &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                        as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
+                AssemblerOpInterfaceVariableReducer::control_flow_helper_end_while_loop(
+                    rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
                     loop_header_xx,
                     loop_exit_xx,
                 );
                 *run_loop_347 = false;
             }
         }
-        AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::return_(
-            &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
-            VarWord32::to_op_index(index as *const VarWord32),
+        AssemblerOpInterfaceVariableReducer::return_(
+            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+            Var::<Word32, AssemblerVariableReducer>::to_op_index::<List1_3>(
+                index as *const Var<Word32, AssemblerVariableReducer>,
+            ),
         );
     }
 }
@@ -1778,20 +1654,21 @@ impl LoopUnrollingAnalyzerLargeLoopTestLargeLoopIterCountTestTestBodyClosure {
 pub struct LoopUnrollingAnalyzerLargeLoopTestLargeLoopIterCountTestTestBodyClosureTestInstance {
     pub asm: *mut TestInstance,
     pub params: *mut BoundedLoop,
-    pub index: *mut ScopedVarWord32,
+    pub index: *mut ScopedVar<Word32, AssemblerVariableReducer>,
 }
 
 impl LoopUnrollingAnalyzerLargeLoopTestLargeLoopIterCountTestTestBodyClosureTestInstance {
     #[inline]
-    pub unsafe fn call(this: *const Self) -> V<WordWithBits<32>> {
-        AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::resolve_word32(
-            &raw mut (*TestInstance::call((*this).asm)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
-            &ConstOrVWord32::from_v(emit_cmp(
+    pub unsafe fn call(this: *const Self) -> V<Word32> {
+        AssemblerOpInterfaceVariableReducer::resolve_word32_word32(
+            rt::base_after::<AssemblerData, _, _>(TestInstance::call((*this).asm)),
+            &ConstOrV::<Word32, u32>::from_v(emit_cmp(
                 (*this).asm,
                 (*(*this).params).cmp,
-                VarWord32::to_word32_const_or_v((*this).index as *const VarWord32),
-                ConstOrVWord32::new((*(*this).params).max as u32),
+                Var::<Word32, AssemblerVariableReducer>::to_word32_const_or_v::<
+                    EmitProjectionReducer<AssemblerOpInterfaceVariableReducer>,
+                >((*this).index as *const Var<Word32, AssemblerVariableReducer>),
+                ConstOrV::<Word32, u32>::new((*(*this).params).max as u32),
             )),
         )
     }
@@ -1802,79 +1679,51 @@ impl LoopUnrollingAnalyzerLargeLoopTestLargeLoopIterCountTest {
     pub unsafe fn add_to_registry() -> i32 {
         // Checking that the LoopUnrollingAnalyzer correctly computes the number of
         // iterations of small loops.
-        {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, basic_string<i8>);
-            rt::temp!(t_5, CodeLocation);
-            ParameterizedTestSuiteInfoLoopUnrollingAnalyzerSmallLoopTest::add_test_pattern(
-                ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_loop_unrolling_analyzer_small_loop_test(
-                    UnitTest::parameterized_test_registry(UnitTest::get_instance()),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t.p(),
-                            c"LoopUnrollingAnalyzerLargeLoopTest".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t.live()
-                    },
-                    {
-                        CodeLocation::construct(
-                            t_2.p(),
-                            {
-                                <basic_string<i8>>::construct_with_s(
-                                    t_3.p(),
-                                    c"../../test/unittests/compiler/turboshaft/loop-unrolling-analyzer-unittest.cc"
-                                        .as_ptr(),
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                t_3.live()
-                            },
-                            339,
-                        );
-                        t_2.live()
-                    },
-                ),
-                c"LoopUnrollingAnalyzerLargeLoopTest".as_ptr(),
-                c"LargeLoopIterCount".as_ptr(),
-                rt::new_at(
-                    rt::operator_new(size_of::<TestMetaFactoryVtable<Self, BoundedLoop>>())
-                        as *mut TestMetaFactoryVtable<Self, BoundedLoop>,
-                    TestMetaFactoryVtable::<Self, BoundedLoop>::new(),
-                ) as *mut TestMetaFactoryBase<BoundedLoop>,
-                {
-                    CodeLocation::construct(
-                        t_5.p(),
-                        {
-                            <basic_string<i8>>::construct_with_s(
-                                t_4.p(),
-                                c"../../test/unittests/compiler/turboshaft/loop-unrolling-analyzer-unittest.cc"
-                                    .as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_4.live()
-                        },
-                        339,
-                    );
-                    t_5.live()
-                },
-            );
-        }
+        ParameterizedTestSuiteInfo::<LoopUnrollingAnalyzerSmallLoopTest, BoundedLoop>::add_test_pattern(
+            ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_loop_unrolling_analyzer_small_loop_test(
+                UnitTest::parameterized_test_registry(UnitTest::get_instance()),
+                &mut rt::scoped(string::with_s(
+                    c"LoopUnrollingAnalyzerLargeLoopTest".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                &mut rt::scoped(CodeLocation::new(
+                    &mut rt::scoped(string::with_s(
+                        c"../../test/unittests/compiler/turboshaft/loop-unrolling-analyzer-unittest.cc".as_ptr(),
+                        rt::zeroed!(allocator<i8>),
+                    ))
+                    .0,
+                    339,
+                ))
+                .0,
+            ),
+            c"LoopUnrollingAnalyzerLargeLoopTest".as_ptr(),
+            c"LargeLoopIterCount".as_ptr(),
+            rt::new_at(
+                rt::operator_new(size_of::<TestMetaFactory<Self, BoundedLoop>>())
+                    as *mut TestMetaFactory<Self, BoundedLoop>,
+                TestMetaFactory::<Self, BoundedLoop>::new(),
+            ) as *mut TestMetaFactoryBase<BoundedLoop>,
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/turboshaft/loop-unrolling-analyzer-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                339,
+            ))
+            .0,
+        );
         0
     }
 
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        LoopUnrollingAnalyzerTestWithParamVtable::<BoundedLoop>::construct(
-            this as *mut LoopUnrollingAnalyzerTestWithParamVtable<BoundedLoop>,
-        );
+        LoopUnrollingAnalyzerSmallLoopTest::construct(this as *mut LoopUnrollingAnalyzerSmallLoopTest);
         *(this as *mut *const rt::Table) =
-            &raw const LOOP_UNROLLING_ANALYZER_LARGE_LOOP_TEST_LARGE_LOOP_ITER_COUNT_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(LOOP_UNROLLING_ANALYZER_LARGE_LOOP_TEST_LARGE_LOOP_ITER_COUNT_TEST_VTABLE);
         (*this).base.base_with_param_interface.vptr =
-            &raw const LOOP_UNROLLING_ANALYZER_LARGE_LOOP_TEST_LARGE_LOOP_ITER_COUNT_TEST_VTABLE.0.1.slots
-                as *const rt::Table;
+            rt::table!(LOOP_UNROLLING_ANALYZER_LARGE_LOOP_TEST_LARGE_LOOP_ITER_COUNT_TEST_VTABLE, 1);
         // Checking that the LoopUnrollingAnalyzer correctly computes the number of
         // iterations of small loops.
     }
@@ -1894,7 +1743,7 @@ pub struct LoopUnrollingAnalyzerLargeLoopTestLargeLoopIterCountTestVtable {
 
 pub static LOOP_UNROLLING_ANALYZER_LARGE_LOOP_TEST_LARGE_LOOP_ITER_COUNT_TEST_VTABLE: rt::Const<(
     rt::VTable<LoopUnrollingAnalyzerLargeLoopTestLargeLoopIterCountTestVtable>,
-    rt::VTable<WithParamInterface<BoundedLoop>>,
+    rt::VTable<WithParamInterfaceVtable<BoundedLoop>>,
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
@@ -1917,7 +1766,7 @@ pub static LOOP_UNROLLING_ANALYZER_LARGE_LOOP_TEST_LARGE_LOOP_ITER_COUNT_TEST_VT
             base.base_with_param_interface
         ) as isize),
         type_info: std::ptr::null(),
-        slots: WithParamInterface::<BoundedLoop> {
+        slots: WithParamInterfaceVtable::<BoundedLoop> {
             destroy: |p0| unsafe {
                 LoopUnrollingAnalyzerLargeLoopTestLargeLoopIterCountTest::destroy((p0 as *mut u8).sub(offset_of!(
                     LoopUnrollingAnalyzerLargeLoopTestLargeLoopIterCountTest,
@@ -1941,32 +1790,22 @@ pub static LOOP_UNROLLING_ANALYZER_LARGE_LOOP_TEST_LARGE_LOOP_ITER_COUNT_TEST_VT
     },
 ));
 
-impl Call for LoopUnrollingAnalyzerLargeLoopTestLargeLoopIterCountTestTestBodyClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, asm: *mut TestInstance) {
-        LoopUnrollingAnalyzerLargeLoopTestLargeLoopIterCountTestTestBodyClosure::call(this, asm)
-    }
-}
-
-impl selftest_selection::Call<V<WordWithBits<32>>, 0>
-    for LoopUnrollingAnalyzerLargeLoopTestLargeLoopIterCountTestTestBodyClosureTestInstance
-{
-    #[inline(always)]
-    unsafe fn call(this: *const Self) -> V<WordWithBits<32>> {
-        LoopUnrollingAnalyzerLargeLoopTestLargeLoopIterCountTestTestBodyClosureTestInstance::call(this)
-    }
-}
+rt::forward!(LoopUnrollingAnalyzerLargeLoopTestLargeLoopIterCountTestTestBodyClosure as Call: call(this: *const Self, asm: *mut TestInstance) = Self::call);
+rt::forward!(LoopUnrollingAnalyzerLargeLoopTestLargeLoopIterCountTestTestBodyClosureTestInstance as type_traits::Call<V<Word32>, 0, (), ()>: call(this: *const Self) -> V<Word32> = Self::call);
 
 pub unsafe fn gtest_loop_unrolling_analyzer_test_loop_unrolling_analyzer_large_loop_test_eval_generate_name_(
-    ret: *mut basic_string<i8>,
+    ret: *mut string,
     info: *const TestParamInfo<BoundedLoop>,
 ) {
     if always_false() {
-        let mut t = rt::room!(tuple<ParamGenerator<BoundedLoop>>);
+        let mut t = rt::room!(TupleParamGenerator<TupleImplUsize<ParamGenerator<BoundedLoop>>>);
         {
             rt::temp!(t_2, ParamGenerator<BoundedLoop>);
             values_in::<BoundedLoop, 6>(t_2.p(), LARGE_BOUNDED_LOOPS.p());
-            make_tuple_param_generator_move::<BoundedLoop>(&raw mut t, t_2.live());
+            make_tuple_move::<
+                TupleParamGenerator<TupleImplUsize<ParamGenerator<BoundedLoop>>>,
+                ParamGenerator<BoundedLoop>,
+            >(&raw mut t, t_2.live());
         }
         let _t = rt::guard(&raw mut t);
     }
@@ -1984,46 +1823,25 @@ pub static GTEST_LOOP_UNROLLING_ANALYZER_TEST_LOOP_UNROLLING_ANALYZER_LARGE_LOOP
 
 pub unsafe fn start_gtest_loop_unrolling_analyzer_test_loop_unrolling_analyzer_large_loop_test_dummy() {
     *GTEST_LOOP_UNROLLING_ANALYZER_TEST_LOOP_UNROLLING_ANALYZER_LARGE_LOOP_TEST_DUMMY.p() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, basic_string<i8>);
-        ParameterizedTestSuiteInfoLoopUnrollingAnalyzerSmallLoopTest::add_test_suite_instantiation(
+        ParameterizedTestSuiteInfo::<LoopUnrollingAnalyzerSmallLoopTest, BoundedLoop>::add_test_suite_instantiation(
             ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_loop_unrolling_analyzer_small_loop_test(
                 UnitTest::parameterized_test_registry(UnitTest::get_instance()),
-                {
-                    <basic_string<i8>>::construct_with_s(
-                        t.p(),
-                        c"LoopUnrollingAnalyzerLargeLoopTest".as_ptr(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                },
-                {
-                    CodeLocation::construct(
-                        t_2.p(),
-                        {
-                            <basic_string<i8>>::construct_with_s(
-                                t_3.p(),
-                                c"../../test/unittests/compiler/turboshaft/loop-unrolling-analyzer-unittest.cc"
-                                    .as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_3.live()
-                        },
-                        384,
-                    );
-                    t_2.live()
-                },
-            ),
-            {
-                <basic_string<i8>>::construct_with_s(
-                    t_4.p(),
-                    c"LoopUnrollingAnalyzerTest".as_ptr(),
+                &mut rt::scoped(string::with_s(
+                    c"LoopUnrollingAnalyzerLargeLoopTest".as_ptr(),
                     rt::zeroed!(allocator<i8>),
-                );
-                t_4.live()
-            },
+                ))
+                .0,
+                &mut rt::scoped(CodeLocation::new(
+                    &mut rt::scoped(string::with_s(
+                        c"../../test/unittests/compiler/turboshaft/loop-unrolling-analyzer-unittest.cc".as_ptr(),
+                        rt::zeroed!(allocator<i8>),
+                    ))
+                    .0,
+                    384,
+                ))
+                .0,
+            ),
+            &mut rt::scoped(string::with_s(c"LoopUnrollingAnalyzerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             Some(gtest_loop_unrolling_analyzer_test_loop_unrolling_analyzer_large_loop_test_eval_generator_),
             Some(gtest_loop_unrolling_analyzer_test_loop_unrolling_analyzer_large_loop_test_eval_generate_name_),
             c"../../test/unittests/compiler/turboshaft/loop-unrolling-analyzer-unittest.cc".as_ptr(),
@@ -2037,12 +1855,12 @@ pub unsafe fn start_gtest_loop_unrolling_analyzer_test_loop_unrolling_analyzer_l
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LoopUnrollingAnalyzerOverflowTestLargeLoopIterCountTest {
-    pub base: LoopUnrollingAnalyzerTestWithParamVtable<BoundedLoop>,
+    pub base: LoopUnrollingAnalyzerSmallLoopTest,
 }
 
 impl LoopUnrollingAnalyzerOverflowTestLargeLoopIterCountTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let mut params = *WithParamInterface_2::<BoundedLoop>::get_param();
+        let mut params = *WithParamInterface::<BoundedLoop>::get_param();
         rt::object!(
             TestInstance,
             test = ReducerTest::create_from_graph::<
@@ -2058,7 +1876,7 @@ impl LoopUnrollingAnalyzerOverflowTestLargeLoopIterCountTest {
         );
         rt::object!(
             stack_checks_to_remove =
-                ZoneAbslFlatHashSetU32::construct_copy(Graph::stack_checks_to_remove(TestInstance::graph(test)))
+                ZoneAbslFlatHashSetU32::construct_copy(Graph::stack_checks_to_remove_mut(TestInstance::graph(test)))
         );
         let loop_ = get_first_loop(TestInstance::graph(test));
         {
@@ -2068,7 +1886,7 @@ impl LoopUnrollingAnalyzerOverflowTestLargeLoopIterCountTest {
                 c"0u".as_ptr(),
                 c"stack_checks_to_remove.size()".as_ptr(),
                 &0,
-                &RawHashSetU32ZoneAllocator::size(&raw const (*stack_checks_to_remove).base.base),
+                &RawHashSetU32U32FlatHashSetPolicy::size(&raw const (*stack_checks_to_remove).base.base),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2092,7 +1910,7 @@ impl LoopUnrollingAnalyzerOverflowTestLargeLoopIterCountTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(RawHashSetU32ZoneAllocator::contains::<
+                    assertion_result: AssertionResult::from_bool(RawHashSetU32U32FlatHashSetPolicy::contains::<
                         u32,
                         u32,
                         FlatHashSetPolicy<u32>,
@@ -2106,21 +1924,18 @@ impl LoopUnrollingAnalyzerOverflowTestLargeLoopIterCountTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/compiler/turboshaft/loop-unrolling-analyzer-unittest.cc"
-                                .as_ptr(),
-                            __size: 76,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(
+                            c"../../test/unittests/compiler/turboshaft/loop-unrolling-analyzer-unittest.cc",
+                        ),
                         414,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2147,21 +1962,18 @@ impl LoopUnrollingAnalyzerOverflowTestLargeLoopIterCountTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/compiler/turboshaft/loop-unrolling-analyzer-unittest.cc"
-                                .as_ptr(),
-                            __size: 76,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(
+                            c"../../test/unittests/compiler/turboshaft/loop-unrolling-analyzer-unittest.cc",
+                        ),
                         417,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2190,9 +2002,7 @@ pub unsafe fn start_loop_unrolling_analyzer_overflow_test_large_loop_iter_count_
 impl LoopUnrollingAnalyzerOverflowTestLargeLoopIterCountTest {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        LoopUnrollingAnalyzerTestWithParamVtable::<BoundedLoop>::destroy(
-            this as *mut LoopUnrollingAnalyzerTestWithParamVtable<BoundedLoop>,
-        );
+        LoopUnrollingAnalyzerSmallLoopTest::destroy(this as *mut LoopUnrollingAnalyzerSmallLoopTest);
     }
 }
 
@@ -2205,23 +2015,16 @@ pub struct LoopUnrollingAnalyzerOverflowTestLargeLoopIterCountTestTestBodyClosur
 impl LoopUnrollingAnalyzerOverflowTestLargeLoopIterCountTestTestBodyClosure {
     #[inline]
     pub unsafe fn call(this: *const Self, asm: *mut TestInstance) {
-        rt::object!(
-            ScopedVarWord32,
-            index = ScopedVarWord32::construct::<TestInstance, ConstOrVWord32>(
-                asm,
-                ConstOrVWord32::new((*(*this).params).init as u32)
-            )
-        );
+        rt::object!(ScopedVar<Word32, AssemblerVariableReducer>, index = ScopedVar::<Word32, AssemblerVariableReducer>::construct::<TestInstance, ConstOrV<Word32, u32>, EmitProjectionReducer<AssemblerOpInterfaceVariableReducer>, List1_3>(asm, ConstOrV::<Word32, u32>::new((*(*this).params).init as u32)));
         {
-            rt::local!(parts, TupleLoopLabel);
+            rt::local!(parts, TupleBoolLoopLabel);
             {
-                rt::temp!(t, function_69);
-                AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::control_flow_helper_while(
+                rt::temp!(t, function_2<V<Word32>>);
+                AssemblerOpInterfaceVariableReducer::control_flow_helper_while(
                     parts,
-                    &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                        as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
+                    rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
                     {
-                        function_69::construct::<
+                        function_2::<V<Word32>>::construct::<
                             LoopUnrollingAnalyzerOverflowTestLargeLoopIterCountTestTestBodyClosureTestInstance,
                         >(
                             t.p(),
@@ -2240,38 +2043,42 @@ impl LoopUnrollingAnalyzerOverflowTestLargeLoopIterCountTestTestBodyClosure {
             let loop_header_xx = &raw mut (*parts).__base.base___tuple_leaf_.__value;
             let loop_exit_xx = &raw mut (*parts).__base.base___tuple_leaf__.__value;
             while *run_loop_399 {
-                AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::js_loop_stack_check(
-                    &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                        as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
-                    AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::no_context_constant(
-                        &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                            as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
-                    ),
+                AssemblerOpInterfaceVariableReducer::js_loop_stack_check(
+                    rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                    AssemblerOpInterfaceVariableReducer::no_context_constant_2(rt::base_after::<AssemblerData, _, _>(
+                        TestInstance::call(asm),
+                    )),
                     V::<LazyFrameState>::from_op_index(TestInstance::build_frame_state(asm)),
                 );
                 // Advance the {index}.
-                VarWord32::assign::<ConstOrVWord32>(
-                    index as *mut VarWord32,
-                    ConstOrVWord32::from_v(emit_binop(
+                Var::<Word32, AssemblerVariableReducer>::assign::<
+                    ConstOrV<Word32, u32>,
+                    EmitProjectionReducer<AssemblerOpInterfaceVariableReducer>,
+                    List1_3,
+                >(
+                    index as *mut Var<Word32, AssemblerVariableReducer>,
+                    ConstOrV::<Word32, u32>::from_v(emit_binop(
                         asm,
                         (*(*this).params).binop,
-                        VarWord32::to_word32_const_or_v(index as *const VarWord32),
-                        ConstOrVWord32::new((*(*this).params).increment as u32),
+                        Var::<Word32, AssemblerVariableReducer>::to_word32_const_or_v::<
+                            EmitProjectionReducer<AssemblerOpInterfaceVariableReducer>,
+                        >(index as *const Var<Word32, AssemblerVariableReducer>),
+                        ConstOrV::<Word32, u32>::new((*(*this).params).increment as u32),
                     )),
                 );
-                AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::control_flow_helper_end_while_loop(
-                    &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                        as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
+                AssemblerOpInterfaceVariableReducer::control_flow_helper_end_while_loop(
+                    rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
                     loop_header_xx,
                     loop_exit_xx,
                 );
                 *run_loop_399 = false;
             }
         }
-        AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::return_(
-            &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
-            VarWord32::to_op_index(index as *const VarWord32),
+        AssemblerOpInterfaceVariableReducer::return_(
+            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+            Var::<Word32, AssemblerVariableReducer>::to_op_index::<List1_3>(
+                index as *const Var<Word32, AssemblerVariableReducer>,
+            ),
         );
     }
 }
@@ -2281,20 +2088,21 @@ impl LoopUnrollingAnalyzerOverflowTestLargeLoopIterCountTestTestBodyClosure {
 pub struct LoopUnrollingAnalyzerOverflowTestLargeLoopIterCountTestTestBodyClosureTestInstance {
     pub asm: *mut TestInstance,
     pub params: *mut BoundedLoop,
-    pub index: *mut ScopedVarWord32,
+    pub index: *mut ScopedVar<Word32, AssemblerVariableReducer>,
 }
 
 impl LoopUnrollingAnalyzerOverflowTestLargeLoopIterCountTestTestBodyClosureTestInstance {
     #[inline]
-    pub unsafe fn call(this: *const Self) -> V<WordWithBits<32>> {
-        AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::resolve_word32(
-            &raw mut (*TestInstance::call((*this).asm)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
-            &ConstOrVWord32::from_v(emit_cmp(
+    pub unsafe fn call(this: *const Self) -> V<Word32> {
+        AssemblerOpInterfaceVariableReducer::resolve_word32_word32(
+            rt::base_after::<AssemblerData, _, _>(TestInstance::call((*this).asm)),
+            &ConstOrV::<Word32, u32>::from_v(emit_cmp(
                 (*this).asm,
                 (*(*this).params).cmp,
-                VarWord32::to_word32_const_or_v((*this).index as *const VarWord32),
-                ConstOrVWord32::new((*(*this).params).max as u32),
+                Var::<Word32, AssemblerVariableReducer>::to_word32_const_or_v::<
+                    EmitProjectionReducer<AssemblerOpInterfaceVariableReducer>,
+                >((*this).index as *const Var<Word32, AssemblerVariableReducer>),
+                ConstOrV::<Word32, u32>::new((*(*this).params).max as u32),
             )),
         )
     }
@@ -2305,79 +2113,51 @@ impl LoopUnrollingAnalyzerOverflowTestLargeLoopIterCountTest {
     pub unsafe fn add_to_registry() -> i32 {
         // Checking that the LoopUnrollingAnalyzer correctly computes the number of
         // iterations of small loops.
-        {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, basic_string<i8>);
-            rt::temp!(t_5, CodeLocation);
-            ParameterizedTestSuiteInfoLoopUnrollingAnalyzerSmallLoopTest::add_test_pattern(
-                ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_loop_unrolling_analyzer_small_loop_test(
-                    UnitTest::parameterized_test_registry(UnitTest::get_instance()),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t.p(),
-                            c"LoopUnrollingAnalyzerOverflowTest".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t.live()
-                    },
-                    {
-                        CodeLocation::construct(
-                            t_2.p(),
-                            {
-                                <basic_string<i8>>::construct_with_s(
-                                    t_3.p(),
-                                    c"../../test/unittests/compiler/turboshaft/loop-unrolling-analyzer-unittest.cc"
-                                        .as_ptr(),
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                t_3.live()
-                            },
-                            391,
-                        );
-                        t_2.live()
-                    },
-                ),
-                c"LoopUnrollingAnalyzerOverflowTest".as_ptr(),
-                c"LargeLoopIterCount".as_ptr(),
-                rt::new_at(
-                    rt::operator_new(size_of::<TestMetaFactoryVtable<Self, BoundedLoop>>())
-                        as *mut TestMetaFactoryVtable<Self, BoundedLoop>,
-                    TestMetaFactoryVtable::<Self, BoundedLoop>::new(),
-                ) as *mut TestMetaFactoryBase<BoundedLoop>,
-                {
-                    CodeLocation::construct(
-                        t_5.p(),
-                        {
-                            <basic_string<i8>>::construct_with_s(
-                                t_4.p(),
-                                c"../../test/unittests/compiler/turboshaft/loop-unrolling-analyzer-unittest.cc"
-                                    .as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_4.live()
-                        },
-                        391,
-                    );
-                    t_5.live()
-                },
-            );
-        }
+        ParameterizedTestSuiteInfo::<LoopUnrollingAnalyzerSmallLoopTest, BoundedLoop>::add_test_pattern(
+            ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_loop_unrolling_analyzer_small_loop_test(
+                UnitTest::parameterized_test_registry(UnitTest::get_instance()),
+                &mut rt::scoped(string::with_s(
+                    c"LoopUnrollingAnalyzerOverflowTest".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                &mut rt::scoped(CodeLocation::new(
+                    &mut rt::scoped(string::with_s(
+                        c"../../test/unittests/compiler/turboshaft/loop-unrolling-analyzer-unittest.cc".as_ptr(),
+                        rt::zeroed!(allocator<i8>),
+                    ))
+                    .0,
+                    391,
+                ))
+                .0,
+            ),
+            c"LoopUnrollingAnalyzerOverflowTest".as_ptr(),
+            c"LargeLoopIterCount".as_ptr(),
+            rt::new_at(
+                rt::operator_new(size_of::<TestMetaFactory<Self, BoundedLoop>>())
+                    as *mut TestMetaFactory<Self, BoundedLoop>,
+                TestMetaFactory::<Self, BoundedLoop>::new(),
+            ) as *mut TestMetaFactoryBase<BoundedLoop>,
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/turboshaft/loop-unrolling-analyzer-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                391,
+            ))
+            .0,
+        );
         0
     }
 
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        LoopUnrollingAnalyzerTestWithParamVtable::<BoundedLoop>::construct(
-            this as *mut LoopUnrollingAnalyzerTestWithParamVtable<BoundedLoop>,
-        );
+        LoopUnrollingAnalyzerSmallLoopTest::construct(this as *mut LoopUnrollingAnalyzerSmallLoopTest);
         *(this as *mut *const rt::Table) =
-            &raw const LOOP_UNROLLING_ANALYZER_OVERFLOW_TEST_LARGE_LOOP_ITER_COUNT_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(LOOP_UNROLLING_ANALYZER_OVERFLOW_TEST_LARGE_LOOP_ITER_COUNT_TEST_VTABLE);
         (*this).base.base_with_param_interface.vptr =
-            &raw const LOOP_UNROLLING_ANALYZER_OVERFLOW_TEST_LARGE_LOOP_ITER_COUNT_TEST_VTABLE.0.1.slots
-                as *const rt::Table;
+            rt::table!(LOOP_UNROLLING_ANALYZER_OVERFLOW_TEST_LARGE_LOOP_ITER_COUNT_TEST_VTABLE, 1);
         // Checking that the LoopUnrollingAnalyzer correctly computes the number of
         // iterations of small loops.
     }
@@ -2397,7 +2177,7 @@ pub struct LoopUnrollingAnalyzerOverflowTestLargeLoopIterCountTestVtable {
 
 pub static LOOP_UNROLLING_ANALYZER_OVERFLOW_TEST_LARGE_LOOP_ITER_COUNT_TEST_VTABLE: rt::Const<(
     rt::VTable<LoopUnrollingAnalyzerOverflowTestLargeLoopIterCountTestVtable>,
-    rt::VTable<WithParamInterface<BoundedLoop>>,
+    rt::VTable<WithParamInterfaceVtable<BoundedLoop>>,
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
@@ -2420,7 +2200,7 @@ pub static LOOP_UNROLLING_ANALYZER_OVERFLOW_TEST_LARGE_LOOP_ITER_COUNT_TEST_VTAB
             base.base_with_param_interface
         ) as isize),
         type_info: std::ptr::null(),
-        slots: WithParamInterface::<BoundedLoop> {
+        slots: WithParamInterfaceVtable::<BoundedLoop> {
             destroy: |p0| unsafe {
                 LoopUnrollingAnalyzerOverflowTestLargeLoopIterCountTest::destroy((p0 as *mut u8).sub(offset_of!(
                     LoopUnrollingAnalyzerOverflowTestLargeLoopIterCountTest,
@@ -2444,32 +2224,22 @@ pub static LOOP_UNROLLING_ANALYZER_OVERFLOW_TEST_LARGE_LOOP_ITER_COUNT_TEST_VTAB
     },
 ));
 
-impl Call for LoopUnrollingAnalyzerOverflowTestLargeLoopIterCountTestTestBodyClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, asm: *mut TestInstance) {
-        LoopUnrollingAnalyzerOverflowTestLargeLoopIterCountTestTestBodyClosure::call(this, asm)
-    }
-}
-
-impl selftest_selection::Call<V<WordWithBits<32>>, 0>
-    for LoopUnrollingAnalyzerOverflowTestLargeLoopIterCountTestTestBodyClosureTestInstance
-{
-    #[inline(always)]
-    unsafe fn call(this: *const Self) -> V<WordWithBits<32>> {
-        LoopUnrollingAnalyzerOverflowTestLargeLoopIterCountTestTestBodyClosureTestInstance::call(this)
-    }
-}
+rt::forward!(LoopUnrollingAnalyzerOverflowTestLargeLoopIterCountTestTestBodyClosure as Call: call(this: *const Self, asm: *mut TestInstance) = Self::call);
+rt::forward!(LoopUnrollingAnalyzerOverflowTestLargeLoopIterCountTestTestBodyClosureTestInstance as type_traits::Call<V<Word32>, 0, (), ()>: call(this: *const Self) -> V<Word32> = Self::call);
 
 pub unsafe fn gtest_loop_unrolling_analyzer_test_loop_unrolling_analyzer_overflow_test_eval_generate_name_(
-    ret: *mut basic_string<i8>,
+    ret: *mut string,
     info: *const TestParamInfo<BoundedLoop>,
 ) {
     if always_false() {
-        let mut t = rt::room!(tuple<ParamGenerator<BoundedLoop>>);
+        let mut t = rt::room!(TupleParamGenerator<TupleImplUsize<ParamGenerator<BoundedLoop>>>);
         {
             rt::temp!(t_2, ParamGenerator<BoundedLoop>);
             values_in::<BoundedLoop, 10>(t_2.p(), UNDER_OVERFLOW_BOUNDED_LOOPS.p());
-            make_tuple_param_generator_move::<BoundedLoop>(&raw mut t, t_2.live());
+            make_tuple_move::<
+                TupleParamGenerator<TupleImplUsize<ParamGenerator<BoundedLoop>>>,
+                ParamGenerator<BoundedLoop>,
+            >(&raw mut t, t_2.live());
         }
         let _t = rt::guard(&raw mut t);
     }
@@ -2487,46 +2257,25 @@ pub static GTEST_LOOP_UNROLLING_ANALYZER_TEST_LOOP_UNROLLING_ANALYZER_OVERFLOW_T
 
 pub unsafe fn start_gtest_loop_unrolling_analyzer_test_loop_unrolling_analyzer_overflow_test_dummy() {
     *GTEST_LOOP_UNROLLING_ANALYZER_TEST_LOOP_UNROLLING_ANALYZER_OVERFLOW_TEST_DUMMY.p() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, basic_string<i8>);
-        ParameterizedTestSuiteInfoLoopUnrollingAnalyzerSmallLoopTest::add_test_suite_instantiation(
+        ParameterizedTestSuiteInfo::<LoopUnrollingAnalyzerSmallLoopTest, BoundedLoop>::add_test_suite_instantiation(
             ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_loop_unrolling_analyzer_small_loop_test(
                 UnitTest::parameterized_test_registry(UnitTest::get_instance()),
-                {
-                    <basic_string<i8>>::construct_with_s(
-                        t.p(),
-                        c"LoopUnrollingAnalyzerOverflowTest".as_ptr(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                },
-                {
-                    CodeLocation::construct(
-                        t_2.p(),
-                        {
-                            <basic_string<i8>>::construct_with_s(
-                                t_3.p(),
-                                c"../../test/unittests/compiler/turboshaft/loop-unrolling-analyzer-unittest.cc"
-                                    .as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_3.live()
-                        },
-                        422,
-                    );
-                    t_2.live()
-                },
-            ),
-            {
-                <basic_string<i8>>::construct_with_s(
-                    t_4.p(),
-                    c"LoopUnrollingAnalyzerTest".as_ptr(),
+                &mut rt::scoped(string::with_s(
+                    c"LoopUnrollingAnalyzerOverflowTest".as_ptr(),
                     rt::zeroed!(allocator<i8>),
-                );
-                t_4.live()
-            },
+                ))
+                .0,
+                &mut rt::scoped(CodeLocation::new(
+                    &mut rt::scoped(string::with_s(
+                        c"../../test/unittests/compiler/turboshaft/loop-unrolling-analyzer-unittest.cc".as_ptr(),
+                        rt::zeroed!(allocator<i8>),
+                    ))
+                    .0,
+                    422,
+                ))
+                .0,
+            ),
+            &mut rt::scoped(string::with_s(c"LoopUnrollingAnalyzerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             Some(gtest_loop_unrolling_analyzer_test_loop_unrolling_analyzer_overflow_test_eval_generator_),
             Some(gtest_loop_unrolling_analyzer_test_loop_unrolling_analyzer_overflow_test_eval_generate_name_),
             c"../../test/unittests/compiler/turboshaft/loop-unrolling-analyzer-unittest.cc".as_ptr(),
@@ -2547,17 +2296,11 @@ pub struct BoundedPartialLoop {
     pub name: *const i8,
 }
 
-pub unsafe fn print_bounded_partial_loop(
-    os: *mut basic_ostream,
-    loop_: *const BoundedPartialLoop,
-) -> *mut basic_ostream {
+pub unsafe fn print_bounded_partial_loop(os: *mut ostream, loop_: *const BoundedPartialLoop) -> *mut ostream {
     print_str(os, (*loop_).name)
 }
 
-impl PrintOpcode<*const BoundedPartialLoop> for *mut basic_ostream {
-    #[inline(always)]
-    unsafe fn print_opcode(os: Self, loop_: *const BoundedPartialLoop) -> Self { print_bounded_partial_loop(os, loop_) }
-}
+rt::forward!(*mut ostream as PrintOpcode<*const BoundedPartialLoop>: print_opcode(os: Self, loop_: *const BoundedPartialLoop) -> Self = print_bounded_partial_loop);
 
 pub static PARTIALLY_UNROLLED_LOOPS: rt::Const<[BoundedPartialLoop; 5]> = rt::Const::new([
     BoundedPartialLoop {
@@ -2612,12 +2355,12 @@ pub static PARTIALLY_UNROLLED_LOOPS: rt::Const<[BoundedPartialLoop; 5]> = rt::Co
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LoopUnrollingAnalyzerPartialUnrollTestPartialUnrollCountTest {
-    pub base: LoopUnrollingAnalyzerTestWithParamVtable<BoundedPartialLoop>,
+    pub base: LoopUnrollingAnalyzerPartialUnrollTest,
 }
 
 impl LoopUnrollingAnalyzerPartialUnrollTestPartialUnrollCountTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let mut params = *WithParamInterface_2::<BoundedPartialLoop>::get_param();
+        let mut params = *WithParamInterface::<BoundedPartialLoop>::get_param();
         rt::object!(
             TestInstance,
             test = ReducerTest::create_from_graph::<
@@ -2706,9 +2449,7 @@ pub unsafe fn start_loop_unrolling_analyzer_partial_unroll_test_partial_unroll_c
 impl LoopUnrollingAnalyzerPartialUnrollTestPartialUnrollCountTest {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        LoopUnrollingAnalyzerTestWithParamVtable::<BoundedPartialLoop>::destroy(
-            this as *mut LoopUnrollingAnalyzerTestWithParamVtable<BoundedPartialLoop>,
-        );
+        LoopUnrollingAnalyzerPartialUnrollTest::destroy(this as *mut LoopUnrollingAnalyzerPartialUnrollTest);
     }
 }
 
@@ -2721,23 +2462,16 @@ pub struct LoopUnrollingAnalyzerPartialUnrollTestPartialUnrollCountTestTestBodyC
 impl LoopUnrollingAnalyzerPartialUnrollTestPartialUnrollCountTestTestBodyClosure {
     #[inline]
     pub unsafe fn call(this: *const Self, asm: *mut TestInstance) {
-        rt::object!(
-            ScopedVarWord32,
-            index = ScopedVarWord32::construct::<TestInstance, ConstOrVWord32>(
-                asm,
-                ConstOrVWord32::new((*(*this).params).init as u32)
-            )
-        );
+        rt::object!(ScopedVar<Word32, AssemblerVariableReducer>, index = ScopedVar::<Word32, AssemblerVariableReducer>::construct::<TestInstance, ConstOrV<Word32, u32>, EmitProjectionReducer<AssemblerOpInterfaceVariableReducer>, List1_3>(asm, ConstOrV::<Word32, u32>::new((*(*this).params).init as u32)));
         {
-            rt::local!(parts, TupleLoopLabel);
+            rt::local!(parts, TupleBoolLoopLabel);
             {
-                rt::temp!(t, function_69);
-                AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::control_flow_helper_while(
+                rt::temp!(t, function_2<V<Word32>>);
+                AssemblerOpInterfaceVariableReducer::control_flow_helper_while(
                     parts,
-                    &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                        as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
+                    rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
                     {
-                        function_69::construct::<
+                        function_2::<V<Word32>>::construct::<
                             LoopUnrollingAnalyzerPartialUnrollTestPartialUnrollCountTestTestBodyClosureTestInstance,
                         >(
                             t.p(),
@@ -2756,38 +2490,43 @@ impl LoopUnrollingAnalyzerPartialUnrollTestPartialUnrollCountTestTestBodyClosure
             let loop_header_xx = &raw mut (*parts).__base.base___tuple_leaf_.__value;
             let loop_exit_xx = &raw mut (*parts).__base.base___tuple_leaf__.__value;
             while *run_loop_464 {
-                AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::wasm_stack_check(
-                    &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                        as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
+                AssemblerOpInterfaceVariableReducer::wasm_stack_check(
+                    rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
                     JSStackCheckOpKind::Loop,
                 );
                 // Advance the {index} a number of times.
                 let mut i: u32 = 0;
                 while i < (*(*this).params).loop_body_size {
-                    VarWord32::assign::<ConstOrVWord32>(
-                        index as *mut VarWord32,
-                        ConstOrVWord32::from_v(emit_binop(
+                    Var::<Word32, AssemblerVariableReducer>::assign::<
+                        ConstOrV<Word32, u32>,
+                        EmitProjectionReducer<AssemblerOpInterfaceVariableReducer>,
+                        List1_3,
+                    >(
+                        index as *mut Var<Word32, AssemblerVariableReducer>,
+                        ConstOrV::<Word32, u32>::from_v(emit_binop(
                             asm,
                             (*(*this).params).binop,
-                            VarWord32::to_word32_const_or_v(index as *const VarWord32),
-                            ConstOrVWord32::new(1),
+                            Var::<Word32, AssemblerVariableReducer>::to_word32_const_or_v::<
+                                EmitProjectionReducer<AssemblerOpInterfaceVariableReducer>,
+                            >(index as *const Var<Word32, AssemblerVariableReducer>),
+                            ConstOrV::<Word32, u32>::new(1),
                         )),
                     );
                     i += 1;
                 }
-                AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::control_flow_helper_end_while_loop(
-                    &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                        as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
+                AssemblerOpInterfaceVariableReducer::control_flow_helper_end_while_loop(
+                    rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
                     loop_header_xx,
                     loop_exit_xx,
                 );
                 *run_loop_464 = false;
             }
         }
-        AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::return_(
-            &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
-            VarWord32::to_op_index(index as *const VarWord32),
+        AssemblerOpInterfaceVariableReducer::return_(
+            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+            Var::<Word32, AssemblerVariableReducer>::to_op_index::<List1_3>(
+                index as *const Var<Word32, AssemblerVariableReducer>,
+            ),
         );
     }
 }
@@ -2797,20 +2536,21 @@ impl LoopUnrollingAnalyzerPartialUnrollTestPartialUnrollCountTestTestBodyClosure
 pub struct LoopUnrollingAnalyzerPartialUnrollTestPartialUnrollCountTestTestBodyClosureTestInstance {
     pub asm: *mut TestInstance,
     pub params: *mut BoundedPartialLoop,
-    pub index: *mut ScopedVarWord32,
+    pub index: *mut ScopedVar<Word32, AssemblerVariableReducer>,
 }
 
 impl LoopUnrollingAnalyzerPartialUnrollTestPartialUnrollCountTestTestBodyClosureTestInstance {
     #[inline]
-    pub unsafe fn call(this: *const Self) -> V<WordWithBits<32>> {
-        AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::resolve_word32(
-            &raw mut (*TestInstance::call((*this).asm)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
-            &ConstOrVWord32::from_v(emit_cmp(
+    pub unsafe fn call(this: *const Self) -> V<Word32> {
+        AssemblerOpInterfaceVariableReducer::resolve_word32_word32(
+            rt::base_after::<AssemblerData, _, _>(TestInstance::call((*this).asm)),
+            &ConstOrV::<Word32, u32>::from_v(emit_cmp(
                 (*this).asm,
                 (*(*this).params).cmp,
-                VarWord32::to_word32_const_or_v((*this).index as *const VarWord32),
-                ConstOrVWord32::new((*(*this).params).max as u32),
+                Var::<Word32, AssemblerVariableReducer>::to_word32_const_or_v::<
+                    EmitProjectionReducer<AssemblerOpInterfaceVariableReducer>,
+                >((*this).index as *const Var<Word32, AssemblerVariableReducer>),
+                ConstOrV::<Word32, u32>::new((*(*this).params).max as u32),
             )),
         )
     }
@@ -2821,43 +2561,51 @@ impl LoopUnrollingAnalyzerPartialUnrollTestPartialUnrollCountTest {
     pub unsafe fn add_to_registry() -> i32 {
         // Checking that the LoopUnrollingAnalyzer determines the partial unroll count
         // base upon the size of the loop.
-        {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, basic_string<i8>);
-            rt::temp!(t_5, CodeLocation);
-            ParameterizedTestSuiteInfoLoopUnrollingAnalyzerPartialUnrollTest::add_test_pattern(ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_loop_unrolling_analyzer_partial_unroll_test(UnitTest::parameterized_test_registry(UnitTest::get_instance()), {
-                <basic_string<i8>>::construct_with_s(t.p(), c"LoopUnrollingAnalyzerPartialUnrollTest".as_ptr(), rt::zeroed!(allocator<i8>));
-                t.live()
-            }, {
-                CodeLocation::construct(t_2.p(), {
-                    <basic_string<i8>>::construct_with_s(t_3.p(), c"../../test/unittests/compiler/turboshaft/loop-unrolling-analyzer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                    t_3.live()
-                }, 456);
-                t_2.live()
-            }), c"LoopUnrollingAnalyzerPartialUnrollTest".as_ptr(), c"PartialUnrollCount".as_ptr(), rt::new_at(rt::operator_new(size_of::<TestMetaFactoryVtable<Self, BoundedPartialLoop>>()) as *mut TestMetaFactoryVtable<Self, BoundedPartialLoop>, TestMetaFactoryVtable::<Self, BoundedPartialLoop>::new()) as *mut TestMetaFactoryBase<BoundedPartialLoop>, {
-                CodeLocation::construct(t_5.p(), {
-                    <basic_string<i8>>::construct_with_s(t_4.p(), c"../../test/unittests/compiler/turboshaft/loop-unrolling-analyzer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                    t_4.live()
-                }, 456);
-                t_5.live()
-            });
-        }
+        ParameterizedTestSuiteInfo::<LoopUnrollingAnalyzerPartialUnrollTest, BoundedPartialLoop>::add_test_pattern(
+            ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_loop_unrolling_analyzer_partial_unroll_test(
+                UnitTest::parameterized_test_registry(UnitTest::get_instance()),
+                &mut rt::scoped(string::with_s(
+                    c"LoopUnrollingAnalyzerPartialUnrollTest".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                &mut rt::scoped(CodeLocation::new(
+                    &mut rt::scoped(string::with_s(
+                        c"../../test/unittests/compiler/turboshaft/loop-unrolling-analyzer-unittest.cc".as_ptr(),
+                        rt::zeroed!(allocator<i8>),
+                    ))
+                    .0,
+                    456,
+                ))
+                .0,
+            ),
+            c"LoopUnrollingAnalyzerPartialUnrollTest".as_ptr(),
+            c"PartialUnrollCount".as_ptr(),
+            rt::new_at(
+                rt::operator_new(size_of::<TestMetaFactory<Self, BoundedPartialLoop>>())
+                    as *mut TestMetaFactory<Self, BoundedPartialLoop>,
+                TestMetaFactory::<Self, BoundedPartialLoop>::new(),
+            ) as *mut TestMetaFactoryBase<BoundedPartialLoop>,
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/turboshaft/loop-unrolling-analyzer-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                456,
+            ))
+            .0,
+        );
         0
     }
 
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        LoopUnrollingAnalyzerTestWithParamVtable::<BoundedPartialLoop>::construct(
-            this as *mut LoopUnrollingAnalyzerTestWithParamVtable<BoundedPartialLoop>,
-        );
+        LoopUnrollingAnalyzerPartialUnrollTest::construct(this as *mut LoopUnrollingAnalyzerPartialUnrollTest);
         *(this as *mut *const rt::Table) =
-            &raw const LOOP_UNROLLING_ANALYZER_PARTIAL_UNROLL_TEST_PARTIAL_UNROLL_COUNT_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(LOOP_UNROLLING_ANALYZER_PARTIAL_UNROLL_TEST_PARTIAL_UNROLL_COUNT_TEST_VTABLE);
         (*this).base.base_with_param_interface.vptr =
-            &raw const LOOP_UNROLLING_ANALYZER_PARTIAL_UNROLL_TEST_PARTIAL_UNROLL_COUNT_TEST_VTABLE.0.1.slots
-                as *const rt::Table;
+            rt::table!(LOOP_UNROLLING_ANALYZER_PARTIAL_UNROLL_TEST_PARTIAL_UNROLL_COUNT_TEST_VTABLE, 1);
         // Checking that the LoopUnrollingAnalyzer determines the partial unroll count
         // base upon the size of the loop.
     }
@@ -2878,7 +2626,7 @@ pub struct LoopUnrollingAnalyzerPartialUnrollTestPartialUnrollCountTestVtable {
 
 pub static LOOP_UNROLLING_ANALYZER_PARTIAL_UNROLL_TEST_PARTIAL_UNROLL_COUNT_TEST_VTABLE: rt::Const<(
     rt::VTable<LoopUnrollingAnalyzerPartialUnrollTestPartialUnrollCountTestVtable>,
-    rt::VTable<WithParamInterface<BoundedPartialLoop>>,
+    rt::VTable<WithParamInterfaceVtable<BoundedPartialLoop>>,
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
@@ -2901,7 +2649,7 @@ pub static LOOP_UNROLLING_ANALYZER_PARTIAL_UNROLL_TEST_PARTIAL_UNROLL_COUNT_TEST
             base.base_with_param_interface
         ) as isize),
         type_info: std::ptr::null(),
-        slots: WithParamInterface::<BoundedPartialLoop> {
+        slots: WithParamInterfaceVtable::<BoundedPartialLoop> {
             destroy: |p0| unsafe {
                 LoopUnrollingAnalyzerPartialUnrollTestPartialUnrollCountTest::destroy((p0 as *mut u8).sub(offset_of!(
                     LoopUnrollingAnalyzerPartialUnrollTestPartialUnrollCountTest,
@@ -2925,32 +2673,22 @@ pub static LOOP_UNROLLING_ANALYZER_PARTIAL_UNROLL_TEST_PARTIAL_UNROLL_COUNT_TEST
     },
 ));
 
-impl Call for LoopUnrollingAnalyzerPartialUnrollTestPartialUnrollCountTestTestBodyClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, asm: *mut TestInstance) {
-        LoopUnrollingAnalyzerPartialUnrollTestPartialUnrollCountTestTestBodyClosure::call(this, asm)
-    }
-}
-
-impl selftest_selection::Call<V<WordWithBits<32>>, 0>
-    for LoopUnrollingAnalyzerPartialUnrollTestPartialUnrollCountTestTestBodyClosureTestInstance
-{
-    #[inline(always)]
-    unsafe fn call(this: *const Self) -> V<WordWithBits<32>> {
-        LoopUnrollingAnalyzerPartialUnrollTestPartialUnrollCountTestTestBodyClosureTestInstance::call(this)
-    }
-}
+rt::forward!(LoopUnrollingAnalyzerPartialUnrollTestPartialUnrollCountTestTestBodyClosure as Call: call(this: *const Self, asm: *mut TestInstance) = Self::call);
+rt::forward!(LoopUnrollingAnalyzerPartialUnrollTestPartialUnrollCountTestTestBodyClosureTestInstance as type_traits::Call<V<Word32>, 0, (), ()>: call(this: *const Self) -> V<Word32> = Self::call);
 
 pub unsafe fn gtest_loop_unrolling_analyzer_test_loop_unrolling_analyzer_partial_unroll_test_eval_generate_name_(
-    ret: *mut basic_string<i8>,
+    ret: *mut string,
     info: *const TestParamInfo<BoundedPartialLoop>,
 ) {
     if always_false() {
-        let mut t = rt::room!(tuple<ParamGenerator<BoundedPartialLoop>>);
+        let mut t = rt::room!(TupleParamGenerator<TupleImplUsize<ParamGenerator<BoundedPartialLoop>>>);
         {
             rt::temp!(t_2, ParamGenerator<BoundedPartialLoop>);
             values_in::<BoundedPartialLoop, 5>(t_2.p(), PARTIALLY_UNROLLED_LOOPS.p());
-            make_tuple_param_generator_move::<BoundedPartialLoop>(&raw mut t, t_2.live());
+            make_tuple_move::<
+                TupleParamGenerator<TupleImplUsize<ParamGenerator<BoundedPartialLoop>>>,
+                ParamGenerator<BoundedPartialLoop>,
+            >(&raw mut t, t_2.live());
         }
         let _t = rt::guard(&raw mut t);
     }
@@ -2968,50 +2706,6 @@ pub static GTEST_LOOP_UNROLLING_ANALYZER_TEST_LOOP_UNROLLING_ANALYZER_PARTIAL_UN
 
 pub unsafe fn start_gtest_loop_unrolling_analyzer_test_loop_unrolling_analyzer_partial_unroll_test_dummy() {
     *GTEST_LOOP_UNROLLING_ANALYZER_TEST_LOOP_UNROLLING_ANALYZER_PARTIAL_UNROLL_TEST_DUMMY.p() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, basic_string<i8>);
-        ParameterizedTestSuiteInfoLoopUnrollingAnalyzerPartialUnrollTest::add_test_suite_instantiation(
-            ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_loop_unrolling_analyzer_partial_unroll_test(
-                UnitTest::parameterized_test_registry(UnitTest::get_instance()),
-                {
-                    <basic_string<i8>>::construct_with_s(
-                        t.p(),
-                        c"LoopUnrollingAnalyzerPartialUnrollTest".as_ptr(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                },
-                {
-                    CodeLocation::construct(
-                        t_2.p(),
-                        {
-                            <basic_string<i8>>::construct_with_s(
-                                t_3.p(),
-                                c"../../test/unittests/compiler/turboshaft/loop-unrolling-analyzer-unittest.cc"
-                                    .as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_3.live()
-                        },
-                        490,
-                    );
-                    t_2.live()
-                },
-            ),
-            {
-                <basic_string<i8>>::construct_with_s(
-                    t_4.p(),
-                    c"LoopUnrollingAnalyzerTest".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                );
-                t_4.live()
-            },
-            Some(gtest_loop_unrolling_analyzer_test_loop_unrolling_analyzer_partial_unroll_test_eval_generator_),
-            Some(gtest_loop_unrolling_analyzer_test_loop_unrolling_analyzer_partial_unroll_test_eval_generate_name_),
-            c"../../test/unittests/compiler/turboshaft/loop-unrolling-analyzer-unittest.cc".as_ptr(),
-            490,
-        )
+        ParameterizedTestSuiteInfo::<LoopUnrollingAnalyzerPartialUnrollTest, BoundedPartialLoop>::add_test_suite_instantiation(ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_loop_unrolling_analyzer_partial_unroll_test(UnitTest::parameterized_test_registry(UnitTest::get_instance()), &mut rt::scoped(string::with_s(c"LoopUnrollingAnalyzerPartialUnrollTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/turboshaft/loop-unrolling-analyzer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 490)).0), &mut rt::scoped(string::with_s(c"LoopUnrollingAnalyzerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, Some(gtest_loop_unrolling_analyzer_test_loop_unrolling_analyzer_partial_unroll_test_eval_generator_), Some(gtest_loop_unrolling_analyzer_test_loop_unrolling_analyzer_partial_unroll_test_eval_generate_name_), c"../../test/unittests/compiler/turboshaft/loop-unrolling-analyzer-unittest.cc".as_ptr(), 490)
     };
 }

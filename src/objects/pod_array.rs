@@ -4,13 +4,11 @@
 //
 // From src/objects/pod-array-inl.h, src/objects/pod-array.h
 
-use crate::experimental::redline::fast::scope::New;
-use crate::lib::utility::pair;
-use crate::opaque::HeapObjectSizeTag;
+use crate::include::v8_maybe::New;
 use crate::src::base::logging::check;
 use crate::src::base::numerics::checked_math::CheckedNumeric;
 use crate::src::base::numerics::safe_conversions_impl::IntegerRepresentation;
-use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::strong_alias::SafeHeapObjectSize;
 use crate::src::codegen::source_position::InliningPosition;
 use crate::src::common::globals::{AllocationAlignment, AllocationType};
 use crate::src::execution::isolate::Isolate;
@@ -21,8 +19,7 @@ use crate::src::heap::factory_base::FactoryBase;
 use crate::src::heap::local_factory::LocalFactory;
 use crate::src::numbers::math_random::MathRandomState;
 use crate::src::objects::casting::{cast, trusted_cast};
-use crate::src::objects::fixed_array_base::Length;
-use crate::src::objects::fixed_primitive_array::{ByteArray, TrustedByteArray, Values};
+use crate::src::objects::fixed_primitive_array::{ByteArray, Length, TrustedByteArray, Values};
 use crate::src::utils::memcopy::mem_copy;
 use crate::src::wasm::wasm_module::WireBytesRef;
 
@@ -32,8 +29,6 @@ pub struct PodArrayBase<T, Super> {
     pub base: Super,
     pub _of: std::marker::PhantomData<T>,
 }
-
-pub type PodArrayBaseI32 = PodArrayBase<pair<i32, i32>, ByteArray>;
 
 impl<T: Copy, Super: Copy> PodArrayBase<T, Super> {
     #[inline]
@@ -86,13 +81,13 @@ impl<T: Copy, Super: Copy> PodArrayBase<T, Super> {
     // Has to be the last include (doesn't have include guards):
 
     #[inline]
-    pub unsafe fn length<U: Copy>(this: *const Self) -> StrongAlias<HeapObjectSizeTag, u32>
+    pub unsafe fn length<U: Copy>(this: *const Self) -> SafeHeapObjectSize
     where
         U: Length,
     {
-        StrongAlias::<HeapObjectSizeTag, u32>::from_move(
-            (*StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut <U as Length>::length(this as *const U)) as usize
-                / size_of::<T>()) as u32,
+        SafeHeapObjectSize::new(
+            (*SafeHeapObjectSize::value_move(&mut <U as Length>::length(this as *const U)) as usize / size_of::<T>())
+                as u32,
         )
     }
 }
@@ -112,8 +107,6 @@ pub struct PodArray<T> {
     pub base: PodArrayBase<T, ByteArray>,
     pub _of: std::marker::PhantomData<T>,
 }
-
-pub type PodArrayI32 = PodArray<pair<i32, i32>>;
 
 #[repr(C)]
 #[derive(Clone, Copy)]

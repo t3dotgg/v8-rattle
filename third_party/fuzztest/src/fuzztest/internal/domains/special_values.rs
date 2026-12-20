@@ -51,25 +51,6 @@ impl SpecialValues<u16> {
     }
 }
 
-pub trait Get<T>: Sized {
-    unsafe fn get() -> array<T, 4>;
-}
-
-impl Get<i32> for SpecialValues<i32> {
-    #[inline(always)]
-    unsafe fn get() -> array<i32, 4> { SpecialValues::<i32>::get() }
-}
-
-impl Get<u32> for SpecialValues<u32> {
-    #[inline(always)]
-    unsafe fn get() -> array<u32, 4> { SpecialValues::<u32>::get() }
-}
-
-impl Get<u16> for SpecialValues<u16> {
-    #[inline(always)]
-    unsafe fn get() -> array<u16, 4> { SpecialValues::<u16>::get() }
-}
-
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SpecialValuesF64 {

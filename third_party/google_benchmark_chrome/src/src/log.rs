@@ -1,19 +1,20 @@
 // From third_party/google_benchmark_chrome/src/src/log.h
 
 use crate::imports::clog;
-use crate::lib::ostream::{Shl, basic_ostream, print_i8, print_str, print_string, print_string_view};
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::basic_string_view;
+use crate::lib::ostream::{ostream, print_i8, print_str, print_string, print_string_view};
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
+use crate::src::base::logging::Shl;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LogType {
-    pub out: *mut basic_ostream,
+    pub out: *mut ostream,
 }
 
 impl LogType {
     #[inline]
-    pub unsafe fn new(out: *mut basic_ostream) -> Self { Self { out } }
+    pub unsafe fn new(out: *mut ostream) -> Self { Self { out } }
 }
 
 /// FIXME: Add locking to output.
@@ -40,22 +41,22 @@ pub unsafe fn shl_i8_array<const N: usize>(log: *mut LogType, value: *const [i8;
 
 pub unsafe fn shl<Tp: Copy>(log: *mut LogType, value: *const Tp) -> *mut LogType
 where
-    basic_ostream: Shl<Tp>,
+    ostream: Shl<Tp>,
 {
     if !(*log).out.is_null() {
-        <basic_ostream as Shl<Tp>>::shl((*log).out, *value);
+        <ostream as Shl<Tp>>::shl((*log).out, *value);
     }
     log
 }
 
-pub unsafe fn shl_string(log: *mut LogType, value: *const basic_string<i8>) -> *mut LogType {
+pub unsafe fn shl_string(log: *mut LogType, value: *const string) -> *mut LogType {
     if !(*log).out.is_null() {
         print_string((*log).out, value);
     }
     log
 }
 
-pub unsafe fn shl_string_view(log: *mut LogType, value: *const basic_string_view<i8, CharTraitsI8>) -> *mut LogType {
+pub unsafe fn shl_string_view(log: *mut LogType, value: *const string_view) -> *mut LogType {
     if !(*log).out.is_null() {
         print_string_view((*log).out, *value);
     }
@@ -70,7 +71,7 @@ pub static LOG_LEVEL: rt::Global<i32> = rt::Global::new(0);
 #[inline]
 pub unsafe fn get_null_log_instance() -> *mut LogType {
     if NULL_LOG_GUARD.begin() {
-        *NULL_LOG.p() = LogType::new(std::ptr::null_mut::<basic_ostream>());
+        *NULL_LOG.p() = LogType::new(std::ptr::null_mut::<ostream>());
         NULL_LOG_GUARD.end();
     }
     NULL_LOG.p()

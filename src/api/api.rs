@@ -7,11 +7,8 @@
 
 use crate::instance_types;
 use crate::builtin_definitions::builtin;
-use crate::experimental::fuzztests::modules_fuzztest;
-use crate::experimental::redline::base::json_parser::ConstructCopy;
-use crate::experimental::redline::core_::tunable;
 use crate::include::{
-    v8_array_buffer, v8_data, v8_initialization, v8_isolate, v8_local_handle, v8_locker, v8_object, v8_primitive,
+    v8_array_buffer, v8_data, v8_initialization, v8_isolate, v8_local_handle, v8_maybe, v8_object, v8_primitive,
     v8_profiler, v8_script, v8_value_serializer, v8_wasm,
 };
 use crate::include::cppgc::common::EmbedderStackState;
@@ -24,9 +21,7 @@ use crate::include::v8_callbacks::{
     ModifyCodeGenerationFromStringsResult, ModuleImportPhase, OOMDetails,
 };
 use crate::include::v8_container::{Array, CallbackResult, Map, Set};
-use crate::include::v8_context::{
-    BackupIncumbentScope, Context, ContextScope, DeepFreezeDelegate, DeepFreezeDelegateVtable, ExtensionConfiguration,
-};
+use crate::include::v8_context::{BackupIncumbentScope, Context, ContextScope, DeepFreezeDelegate, ExtensionConfiguration};
 use crate::include::v8_cpp_heap_external::CppHeapExternal;
 use crate::include::v8_cppgc::{CppHeap, CppHeapCreateParams};
 use crate::include::v8_data::Data;
@@ -40,18 +35,17 @@ use crate::include::v8_external::External;
 use crate::include::v8_external_memory_accounter::ExternalMemoryAccounter;
 use crate::include::v8_fast_api_calls::{CFunction, CFunctionInfo, CTypeInfo, Int64Representation};
 use crate::include::v8_function::Function;
-use crate::include::v8_function_callback::{
-    DataV2, FunctionCallbackInfo, GetIsolate, GetReturnValue, Holder, Index, PropertyCallbackInfo, ShouldThrowOnError,
-    This,
-};
+use crate::include::v8_function_callback::{FunctionCallbackInfo, GetIsolate, PropertyCallbackInfo, ReturnValue};
 use crate::include::v8_handle_base::IndirectHandleBase;
 use crate::include::v8_initialization::{SandboxMode, WasmMemoryType};
 use crate::include::v8_internal::{
-    API_ACCESS_CHECK_CALLBACK_TAG, API_TEMPORAL_HOST_SYSTEM_UTC_EPOCH_NANOSECONDS_CALLBACK_TAG, BackingStoreBase,
-    ExternalPointerTag, FIRST_EMBEDDER_DATA_TAG, FIRST_EXTERNAL_TYPE_TAG, GB, Internals, LAST_EMBEDDER_DATA_TAG,
-    LAST_EXTERNAL_TYPE_TAG, MESSAGE_LISTENER_TAG, MICROTASK_CALLBACK_DATA_TAG, MICROTASK_CALLBACK_TAG, SMI_VALUE_SIZE,
-    TagRange, VALUE_HELPER_EMPTY, ValueHelper, WrappedIteratorAccessorPair, WrappedIteratorJSMessageObject,
-    WrappedIteratorJSReceiver, WrappedIteratorObjectLocalUncheckedPtrWrapIter, WrappedIteratorSourceTextModule,
+    API_ABORT_SCRIPT_EXECUTION_CALLBACK_TAG, API_ACCESS_CHECK_CALLBACK_TAG,
+    API_TEMPORAL_HOST_SYSTEM_UTC_EPOCH_NANOSECONDS_CALLBACK_TAG, BackingStoreBase, C_FUNCTION_TAG,
+    CppHeapPointerTagRange, ExternalPointerTag, FIRST_EMBEDDER_DATA_TAG, FIRST_EXTERNAL_TYPE_TAG, GB, Internals,
+    LAST_EMBEDDER_DATA_TAG, LAST_EXTERNAL_TYPE_TAG, MESSAGE_LISTENER_TAG, MICROTASK_CALLBACK_DATA_TAG,
+    MICROTASK_CALLBACK_TAG, SMI_VALUE_SIZE, VALUE_HELPER_EMPTY, ValueHelper, WrappedIteratorAccessorPair,
+    WrappedIteratorJSMessageObject, WrappedIteratorJSReceiver, WrappedIteratorObjectLocalUnchecked,
+    WrappedIteratorSourceTextModule,
 };
 use crate::include::v8_isolate::{
     AllowJavascriptExecutionScope, ContextDependants, CreateParams, DisallowJavascriptExecutionScope,
@@ -59,8 +53,8 @@ use crate::include::v8_isolate::{
     ResourceConstraints, SuppressMicrotaskExecutionScope,
 };
 use crate::include::v8_json::JSON;
-use crate::include::v8_local_handle::{EscapableHandleScopeBase, Local, LocalVector, MaybeLocal, New, SealHandleScope};
-use crate::include::v8_maybe::{Maybe, MaybeVoid, NULL_MAYBE, just, just_move, just_void, nothing_should_throw};
+use crate::include::v8_local_handle::{EscapableHandleScopeBase, Local, LocalVector, MaybeLocal, SealHandleScope};
+use crate::include::v8_maybe::{Maybe, MaybeVoid, NULL_MAYBE, just, just_copy, just_void};
 use crate::include::v8_message::{Message, ScriptOrigin, ScriptOriginOptions};
 use crate::include::v8_metrics::{LongTaskStats, Recorder, RecorderContextId};
 use crate::include::v8_microtask::MicrotasksPolicy;
@@ -71,25 +65,21 @@ use crate::include::v8_object::{
     SideEffectType,
 };
 use crate::include::v8_persistent_handle::{Global, PersistentBase};
-use crate::include::v8_platform::{
-    Allocator, AllocatorVtable, PageAllocator, Platform, PlatformVtable, TaskRunner, TaskRunnerVtable,
-    TracingControllerVtable, VirtualAddressSpace,
-};
+use crate::include::v8_platform::{Allocator, PageAllocator, Platform, TaskRunner, VirtualAddressSpace};
 use crate::include::v8_primitive::{
-    Boolean, ExternalOneByteStringResource, ExternalOneByteStringResourceVtable, ExternalStringResource,
-    ExternalStringResourceBase, ExternalStringResourceBaseVtable, ExternalStringResourceVtable, Int32, Integer,
-    NewStringType, Number, Numeric, Primitive, PrimitiveArray, SharedMemoryUsageRecorder, StringEncoding, StringValue,
-    Uint32, Utf8Value, ValueView, WriteFlags, undefined,
+    Boolean, ExternalOneByteStringResource, ExternalStringResource, ExternalStringResourceBase, Int32, Integer,
+    NewStringType, Numeric, Primitive, PrimitiveArray, SharedMemoryUsageRecorder, StringEncoding, StringValue, Uint32,
+    Utf8Value, ValueView, WriteFlags, undefined,
 };
 use crate::include::v8_primitive_object::{BigIntObject, BooleanObject, NumberObject, StringObject, SymbolObject};
 use crate::include::v8_profiler::{
-    ActivityControl, AllocationProfile, CODE_EVENT_HANDLER_VTABLE, CodeEvent, CodeEventHandler, CodeEventType,
-    CpuProfile, CpuProfileNode, CpuProfileNodeSourceType, CpuProfileSerializationFormat, CpuProfileSource,
-    CpuProfilingLoggingMode, CpuProfilingMode, CpuProfilingNamingMode, CpuProfilingOptions, CpuProfilingResult,
-    CpuProfilingStatus, EmbedderGraph, EmbedderGraphNode, HeapGraphEdge, HeapGraphEdgeType, HeapGraphNode,
-    HeapGraphNodeType, HeapProfiler, HeapProfilerContextNameResolver, HeapSnapshot, HeapSnapshotMode,
-    HeapSnapshotOptions, HeapSnapshotSerializationFormat, LineTick, NumericsMode, OutputStream, OutputStreamVtable,
-    QueryObjectPredicate, SamplingFlags,
+    ActivityControl, AllocationProfile, AllocationProfileSample, CODE_EVENT_HANDLER_VTABLE, CodeEvent,
+    CodeEventHandler, CodeEventType, CpuProfile, CpuProfileDeoptInfo, CpuProfileNode, CpuProfileNodeSourceType,
+    CpuProfileSerializationFormat, CpuProfileSource, CpuProfilingLoggingMode, CpuProfilingMode, CpuProfilingNamingMode,
+    CpuProfilingOptions, CpuProfilingResult, CpuProfilingStatus, DiscardedSamplesDelegate, EmbedderGraph,
+    EmbedderGraphNode, HeapGraphEdge, HeapGraphEdgeType, HeapGraphNode, HeapGraphNodeType, HeapProfiler,
+    HeapProfilerContextNameResolver, HeapSnapshot, HeapSnapshotMode, HeapSnapshotOptions,
+    HeapSnapshotSerializationFormat, LineTick, NumericsMode, OutputStream, QueryObjectPredicate, SamplingFlags,
 };
 use crate::include::v8_promise::{Promise, PromiseRejectEvent, PromiseRejectMessage, PromiseResolver, PromiseState};
 use crate::include::v8_proxy::Proxy;
@@ -97,9 +87,9 @@ use crate::include::v8_regexp::{RegExp, RegExpFlags};
 use crate::include::v8_sandbox::CppHeapPointerTag;
 use crate::include::v8_script::{
     BufferPolicy, CachedData, CompatibilityCheckResult, CompilationDetails, CompileHintsCollector,
-    ConsumeCodeCacheTask, ExternalSourceStream, FlexibleExternalSourceStream, Location, ModuleRequest, ModuleStatus,
-    NoCacheReason, ScriptCompiler, ScriptCompilerCompileOptions, ScriptCompilerSource, ScriptOrModule,
-    ScriptStreamingTask, StreamedSource, StreamedSourceEncoding, UnboundModuleScript, UnboundScript,
+    ConsumeCodeCacheTask, ExternalSourceStream, ExternalSourceStreamBase, FlexibleExternalSourceStream, Location,
+    ModuleRequest, ModuleStatus, NoCacheReason, ScriptCompiler, ScriptCompilerCompileOptions, ScriptCompilerSource,
+    ScriptOrModule, ScriptStreamingTask, StreamedSource, StreamedSourceEncoding, UnboundModuleScript, UnboundScript,
 };
 use crate::include::v8_snapshot::{
     DeserializeAPIWrapperCallback, DeserializeContextDataCallback, DeserializeInternalFieldsCallback,
@@ -130,46 +120,33 @@ use crate::include::v8_value_serializer::{
 use crate::include::v8_wasm::{
     CompileOptionsBuiltins, CompiledWasmModule, OwnedBuffer, WasmMemoryMapDescriptor, WasmModuleObjectCompileOptions,
 };
-use crate::include::v8_weak_callback_info::{INTERNAL_FIELDS_IN_WEAK_CALLBACK, WeakCallbackInfo, WeakCallbackType};
-use crate::lib::algorithm::{__unwrap_iter_impl, max, sort_with_comp};
-use crate::lib::array::ArrayBuiltin;
+use crate::include::v8_weak_callback_info::{INTERNAL_FIELDS_IN_WEAK_CALLBACK, WeakCallbackType};
+use crate::lib::memory;
+use crate::lib::algorithm::max;
+use crate::lib::array::array;
 use crate::lib::atomic::MEMORY_ORDER_RELAXED;
 use crate::lib::deque::deque;
-use crate::lib::functional::{function_118, function_119, function_2};
-use crate::lib::iterator::__wrap_iter;
+use crate::lib::functional::__policy_storage;
 use crate::lib::math::isnan_f64;
 use crate::lib::memory::{
-    UniquePtrAlignedCachedData, UniquePtrBackgroundCompileTask, UniquePtrBackgroundDeserializeTask,
-    UniquePtrBackingStore, UniquePtrBackingStoreBase, UniquePtrBackingStore_2, UniquePtrCachedData,
-    UniquePtrCalleeSavedRegisters, UniquePtrCppHeap, UniquePtrDiscardedSamplesDelegate, UniquePtrEmbedderState,
-    UniquePtrExtension, UniquePtrExternalSourceStream, UniquePtrExternalSourceStreamBase,
-    UniquePtrFlexibleExternalSourceStream, UniquePtrI8Array, UniquePtrMeasureMemoryDelegate,
-    UniquePtrScriptStreamingData, UniquePtrSharedObjectConveyorHandles, UniquePtrU8ArrayConst, allocator,
-    default_delete, eq_x, make_unique, make_unique_isolate, make_unique_with_args_unique_ptr_move, shared_ptr,
-    static_pointer_cast,
+    ConstructWithIsolate_2, UniquePtrArray_2, allocator, default_delete, eq_x, make_unique, make_unique_isolate,
+    make_unique_with_args_unique_ptr, shared_ptr, static_pointer_cast, unique_ptr,
 };
 use crate::lib::optional::{
-    OptionalMoveBaseEmbedderStackStateScope, OptionalMoveBaseScriptDetails, OptionalMoveBaseScriptOrigin,
-    OptionalStorageBaseErrorInfo, OptionalStorageBaseScriptOrigin, optional, optional_2,
+    OptionalDestructBaseTrue, OptionalEmbedderStackStateScope, OptionalScriptDetails, OptionalScriptOrigin,
+    __optional_storage_base, optional,
 };
-use crate::lib::ostream::{basic_ostream, shl_2, shl_3};
-use crate::lib::span::{SpanStringLocalConst, SpanStringViewBasicStringViewConst, span};
-use crate::lib::sstream::basic_ostringstream;
-use crate::lib::string::{CharTraitsI8, CharTraitsU16, basic_string, strchr};
-use crate::lib::string_view::basic_string_view;
+use crate::lib::ostream::{ostream, shl_2, shl_4};
+use crate::lib::span::span;
+use crate::lib::sstream::ostringstream;
+use crate::lib::string::{CharTraitsI8, CharTraitsU16, strchr, string};
+use crate::lib::string_view::string_view;
 use crate::lib::unordered_set::UnorderedSetObject;
-use crate::lib::utility::{PairModuleLocalVector, PairSourceTextModuleDirectHandleVector, pair, swap_ref_2};
+use crate::lib::utility::{pair, swap_mut_4};
 use crate::lib::vector::{
-    VectorAllocationProfileSample, VectorBackingStore, VectorBackingStore_2, VectorCpuProfileDeoptInfo,
-    VectorCustomSpaceBase, VectorFastIterateArrayEntry, VectorI32Allocator, VectorMemoryRange,
-    VectorObjectGlobalAllocator, VectorProfileNodePtrAllocator_2, VectorValueLocalAllocator,
+    VectorBackingStore, VectorBackingStore_2, VectorCustomSpaceBase, VectorObjectGlobal, VectorValueLocal, vector,
 };
 use crate::lib::x86_64_linux_gnu::bits::types::siginfo_t::siginfo_t;
-use crate::opaque::{
-    AllowAllocationTag, CreateSourcePositionsTag, HasGuardRegionsTag, HeapObjectSizeTag, ImmutableFlagTag,
-    InitializedFlagTag, PerformHeapLimitCheckTag, PerformIneffectiveMarkCompactCheckTag, ResizableFlagTag,
-    SharedFlagTag,
-};
 use crate::src::api::api_arguments::{FunctionCallbackArguments, PropertyCallbackArguments};
 use crate::src::api::api_natives::ApiNatives;
 use crate::src::base::atomicops::{
@@ -177,15 +154,15 @@ use crate::src::base::atomicops::{
 };
 use crate::src::base::bit_field::{
     BIT_FIELD_MASK_4, BIT_FIELD_SHIFT_0, BIT_FIELD_SHIFT_1, BIT_FIELD_SHIFT_2, BIT_FIELD_SHIFT_3, BIT_FIELD_SHIFT_4,
-    BitFieldBool0U8, BitFieldBool1U8, BitFieldBool2U8, BitFieldBool3U8, BitFieldBool4U8, BitFieldU32_4,
+    BitField,
 };
 use crate::src::base::bounds::is_in_range;
-use crate::src::base::flags::{Flags, FlagsPropertyHandlerFlags, bitand_4};
+use crate::src::base::flags::{Flags, GCFlags, bitand_4};
 use crate::src::base::functional::function_ref::FunctionRef;
-use crate::src::base::hashing::hash_combine_9;
+use crate::src::base::hashing::hash_combine_7;
 use crate::src::base::logging::{
     OOMType, check, check_3, check_4, check_eq_4, check_ge, check_implies, check_le, check_le_2, check_ne_4,
-    check_not_null, cmp_eq_impl_13, cmp_eq_impl_9, cmp_eq_impl_ptr_5, cmp_eq_impl_tagged, cmp_le_impl_usize,
+    check_not_null, cmp_eq_impl_9, cmp_eq_impl_i32_lhs, cmp_eq_impl_ptr_5, cmp_eq_impl_tagged, cmp_le_impl_usize,
     cmp_lt_impl_lhs, cmp_ne_impl_usize, fatal, fatal_oom, set_dcheck_function, set_fatal_function, unreachable,
     v8_fatal,
 };
@@ -198,7 +175,10 @@ use crate::src::base::platform::memory::{free, realloc};
 use crate::src::base::platform::platform::{OS, Stack};
 use crate::src::base::platform::time::TimeDelta;
 use crate::src::base::small_vector::SmallVector;
-use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::strong_alias::{
+    AllowAllocation, CreateSourcePositions, HasGuardRegions, ImmutableFlag, InitializedFlag, PerformHeapLimitCheck,
+    PerformIneffectiveMarkCompactCheck, ResizableFlag, SafeHeapObjectSize, SharedFlag,
+};
 use crate::src::base::thread_id::ThreadId;
 use crate::src::base::timezone_cache::TimezoneCacheTimeZoneDetection;
 use crate::src::base::unique_array::{UniqueArray, unique_copy_of};
@@ -213,9 +193,9 @@ use crate::src::codegen::compiler::{
 use crate::src::codegen::reloc_info::RelocInfo;
 use crate::src::codegen::script_details::ScriptDetails;
 use crate::src::common::assert_scope::{
-    AllowJavascriptExecution, DisallowExceptionsDebugOnly, DisallowJavascriptExecution,
-    DisallowJavascriptExecutionDebugOnly, DumpOnJavascriptExecution, NoDumpOnJavascriptExecution,
-    NoThrowOnJavascriptExecution, PerThreadAssertScope, PerThreadAssertScopeEmpty, ThrowOnJavascriptExecution,
+    AllowJavascriptExecution, DisallowExceptionsDebugOnly, DisallowGarbageCollection,
+    DisallowGarbageCollectionInRelease, DisallowJavascriptExecution, DisallowJavascriptExecutionDebugOnly,
+    DumpOnJavascriptExecution, NoDumpOnJavascriptExecution, NoThrowOnJavascriptExecution, ThrowOnJavascriptExecution,
 };
 use crate::src::common::globals::{
     ACQUIRE_LOAD, AllocationHint, AllocationSpace, AllocationType, BlockingBehavior, CallApiCallbackMode,
@@ -228,10 +208,11 @@ use crate::src::common::globals::{
     is_immutable_lexical_variable_mode, to_string,
 };
 use crate::src::common::message_template::MessageTemplate;
-use crate::src::common::ptr_compr::ExternalCodeCompressionScheme;
 use crate::src::copies::base::logging::{
     cmp_eq_impl_string_encoding, cmp_le_impl_isize, cmp_lt_impl_lhs_isize, cmp_ne_impl_streamed_source_encoding,
 };
+use crate::src::copies::include::v8_maybe::nothing_should_throw;
+use crate::src::copies::lib::algorithm::sort_with_comp_fast_iterate_array_entry;
 use crate::src::copies::lib::memory::{make_unique_aligned_cached_data, make_unique_background_compile_task};
 use crate::src::date::date::{DateCache, ToDateStringMode, parse_date_time_string, to_date_string};
 use crate::src::debug::debug_interface;
@@ -252,22 +233,21 @@ use crate::src::flags::flags::{ExitBehavior, FlagList, HelpOptions, V8_FLAGS};
 use crate::src::handles::global_handles::{EternalHandles, GlobalHandles};
 use crate::src::handles::handle_scope_implementer::HandleScopeImplementer;
 use crate::src::handles::handles::{
-    DirectHandle, DirectHandleAccessCheckInfo, DirectHandleForeign, DirectHandleFunctionTemplateInfo,
-    DirectHandleHeapNumber, DirectHandleInterceptorInfo, DirectHandleNullJSPrototype, DirectHandleObjectTemplateInfo,
-    DirectHandleVector, Handle, HandleHeapNumber, HandleScope, direct_handle_tagged, handle, indirect_handle,
+    DirectHandle, DirectHandleVector, Handle, HandleScope, direct_handle_tagged, handle, indirect_handle,
 };
-use crate::src::handles::maybe_handles::{MaybeDirectHandle, MaybeDirectHandleNumber, MaybeHandle};
+use crate::src::handles::maybe_handles::{MaybeDirectHandle, MaybeHandle};
 use crate::src::handles::shared_object_conveyor_handles::SharedObjectConveyorHandles;
 use crate::src::handles::traced_handles::TracedHandles;
-use crate::src::heap::base_space::{BaseSpace, BaseSpaceVtable};
+use crate::src::heap::base_space::BaseSpace;
 use crate::src::heap::cppgc_internal::platform::{initialize_process, is_initialized};
 use crate::src::heap::factory::{Factory, JSFunctionBuilder};
 use crate::src::heap::factory_base::FactoryBase;
-use crate::src::heap::heap::{EmbedderStackStateOrigin, EmbedderStackStateScope, GCFlag, Heap, HeapStats};
+use crate::src::heap::heap::{EmbedderStackStateOrigin, GCFlag, Heap, HeapStats};
 use crate::src::heap::heap_allocator::HeapAllocator;
 use crate::src::heap::heap_layout::HeapLayout;
+use crate::src::heap::memory_pool::ConstructMove;
 use crate::src::heap::read_only_heap::ReadOnlyHeap;
-use crate::src::heap::spaces::SpaceVtable;
+use crate::src::heap::spaces::Space;
 use crate::src::heap::visit_object::visit_object;
 use crate::src::heap::zapping::should_zap_garbage;
 use crate::src::init::bootstrapper::Bootstrapper;
@@ -282,9 +262,7 @@ use crate::src::json::json_stringifier::json_stringify;
 use crate::src::logging::{log, metrics};
 use crate::src::logging::counters::{AggregatingHistogramTimerScope, Counters};
 use crate::src::logging::counters_scopes::NestedTimedHistogramScope;
-use crate::src::logging::log::{
-    ExternalLogEventListener, ExternalLogEventListenerVtable, TimerEventExecute, TimerEventScope, V8FileLogger,
-};
+use crate::src::logging::log::{ExternalLogEventListener, TimerEventExecute, TimerEventScope, V8FileLogger};
 use crate::src::logging::runtime_call_stats::RuntimeCallCounterId;
 use crate::src::logging::tracing_flags::TracingFlags;
 use crate::src::numbers::conversions::{
@@ -296,14 +274,14 @@ use crate::src::objects::{
     contexts, instance_type, keys, map, module, property_descriptor, property_details, source_text_module, struct_,
 };
 use crate::src::objects::api_callbacks::{AccessCheckInfo, AccessorInfo, InterceptorInfo};
-use crate::src::objects::backing_store::{BackingStore, WasmMemoryFlag};
+use crate::src::objects::backing_store::{BackingStore, Call, WasmMemoryFlag};
 use crate::src::objects::bigint::BigInt;
 use crate::src::objects::bytecode_array::BytecodeArray;
 use crate::src::objects::casting::{
     CastTraitsImpl, cast, try_cast_direct_handle, try_cast_object_direct_handle, try_cast_object_handle,
 };
 use crate::src::objects::code::Code;
-use crate::src::objects::compressed_slots::{CompressedMaybeObjectSlot, CompressedObjectSlot, OffHeapCompressedObjectSlot};
+use crate::src::objects::compressed_slots::{CompressedMaybeObjectSlot, CompressedObjectSlot, InstructionStreamSlot};
 use crate::src::objects::contexts::NativeContext;
 use crate::src::objects::cpp_heap_external_object::CppHeapExternalObject;
 use crate::src::objects::cpp_heap_object_wrapper::CppHeapObjectWrapper;
@@ -312,11 +290,11 @@ use crate::src::objects::dictionary::{
     BaseDictionaryShape, BaseNameDictionary, BaseNameDictionaryShape, Dictionary, NameDictionary, NameDictionaryShape,
     NumberDictionary, NumberDictionaryShape,
 };
-use crate::src::objects::elements::ElementsAccessorVtable;
+use crate::src::objects::elements::ElementsAccessor;
 use crate::src::objects::elements_kind::ElementsKind;
 use crate::src::objects::embedder_data_array::{EMBEDDER_DATA_ARRAY_MAX_LENGTH, EmbedderDataArray};
 use crate::src::objects::embedder_data_slot::EmbedderDataSlot;
-use crate::src::objects::fixed_array::{ArrayList, DEFAULT_MODE, FixedArray, TaggedArrayBase, TaggedArrayBaseArrayList};
+use crate::src::objects::fixed_array::{ArrayList, DEFAULT_MODE, FixedArray, TaggedArrayBase};
 use crate::src::objects::fixed_array_base::FixedArrayBase;
 use crate::src::objects::fixed_primitive_array::FixedDoubleArray;
 use crate::src::objects::foreign::Foreign;
@@ -390,9 +368,7 @@ use crate::src::objects::prototype::{PrototypeIterator, WhereToEnd};
 use crate::src::objects::scope_info::{LocalNamesRange, LocalNamesRangeIterator, ScopeInfo, ne};
 use crate::src::objects::script::{OffsetFlag, Script, ScriptPositionInfo, ScriptType};
 use crate::src::objects::shared_function_info::{IsCompiledScope, SharedFunctionInfo};
-use crate::src::objects::slots::{
-    ExternalPointerSlot, SlotBaseCompressedMaybeObjectSlot, SlotBaseCompressedObjectSlot, TrustedPointerSlot,
-};
+use crate::src::objects::slots::{ExternalPointerSlot, SlotBase, TrustedPointerSlot};
 use crate::src::objects::smi::Smi;
 use crate::src::objects::source_text_module::{SourceTextModule, SourceTextModuleInfo};
 use crate::src::objects::string::{
@@ -403,23 +379,18 @@ use crate::src::objects::string_forwarding_table::StringForwardingTable;
 use crate::src::objects::string_table::StringTable;
 use crate::src::objects::synthetic_module::SyntheticModule;
 use crate::src::objects::tagged::{
-    Tagged, TaggedFunctionTemplateInfoUndefined, TaggedHeapObject, TaggedJSPrototype, TaggedNumber, TaggedObject,
-    TaggedSmi, TaggedStringUnion, TaggedUndefinedUnionAccessCheckInfo, TaggedUndefinedUnionObjectTemplateInfo,
-    TaggedUnion,
+    Tagged, TaggedHeapObject, TaggedObject, TaggedSmi, TaggedUnion, TaggedUnionForeign, TaggedUnionInterceptorInfo,
 };
 use crate::src::objects::tagged_impl::TaggedImpl;
 use crate::src::objects::templates::{
     DictionaryTemplateInfo, FunctionTemplateInfo, ObjectTemplateInfo, TemplateInfo, TemplateInfoWithProperties,
 };
-use crate::src::objects::union::{
-    Union, UnionForeign, UnionHeapNumberBigInt, UnionHeapNumberFunctionTemplateInfo, UnionInterceptorInfo,
-    UnionJSFunctionJSBoundFunction,
-};
+use crate::src::objects::union::{JSAny, JSCallable, JSPrototype, Number, Union, UnionStringFunctionTemplateInfo};
 use crate::src::objects::value_serializer::{ValueDeserializer, ValueSerializer};
 use crate::src::objects::visitors::ObjectVisitor;
 use crate::src::profiler::{heap_profiler, heap_snapshot_generator, profile_generator};
 use crate::src::profiler::cpu_profiler::CpuProfiler;
-use crate::src::profiler::heap_snapshot_generator::{EmbedderGraphImpl, HeapEntry, HeapSnapshotJSONSerializer};
+use crate::src::profiler::heap_snapshot_generator::{HeapEntry, HeapSnapshotJSONSerializer};
 use crate::src::profiler::profile_generator::{CodeEntry, CpuProfileJSONSerializer, ProfileNode, ProfileTree};
 use crate::src::profiler::tick_sample::{RecordCEntryFrame, TickSample};
 use crate::src::regexp::regexp_utils;
@@ -453,6 +424,21 @@ use crate::src::wasm::wasm_serialization::WasmSerializer;
 use crate::src::zone::accounting_allocator::AccountingAllocator;
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::ZoneVector;
+use crate::test_::cctest::{test_api_array_buffer, test_api_typed_array};
+use crate::test_::cctest::test_api::{GetSourceMappingUrl, GetSourceUrl};
+use crate::test_::cctest::test_api_array_buffer::Make_2;
+use crate::test_::cctest::test_api_typed_array::Make;
+use crate::test_::unittests::api::deserialize_unittest;
+#[cfg(not(feature = "libv8.so"))]
+use crate::include::v8_platform::TracingController;
+#[cfg(not(feature = "libv8.so"))]
+use crate::include::v8_weak_callback_info::WeakCallbackInfo;
+#[cfg(not(feature = "libv8.so"))]
+use crate::lib::functional::{function_2, function_4, function_5};
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::objects::string::UpdateDataCache;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::profiler::heap_snapshot_generator::EmbedderGraphImpl;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -471,13 +457,16 @@ impl ApiFunction {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RegisteredExtension {
-    pub extension: UniquePtrExtension,
+    pub extension: unique_ptr<Extension, default_delete<Extension>>,
     pub next: *mut RegisteredExtension,
 }
 
 impl RegisteredExtension {
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { UniquePtrExtension::destroy::<(), (), ()>(&raw mut (*this).extension); }
+    pub unsafe fn destroy(this: *mut Self) {
+        unique_ptr::<Extension, default_delete<Extension>>::destroy::<(), (), ()>(&raw mut (*this).extension);
+    }
 
     #[inline]
     pub unsafe fn extension(self) -> *mut Extension { self.extension.get() }
@@ -575,9 +564,9 @@ impl Utils {
     #[inline]
     pub unsafe fn open_direct_handle<From: Copy, To: Copy>(handle: Local<From>) -> DirectHandle<To>
     where
-        Self: OpenDirectHandle_3<From, To>,
+        Self: OpenDirectHandle<From, To>,
     {
-        <Self as OpenDirectHandle_3<From, To>>::open_direct_handle(Local::<From>::deref(&raw const handle))
+        <Self as OpenDirectHandle<From, To>>::open_direct_handle(Local::<From>::deref(&raw const handle))
     }
 
     #[inline]
@@ -588,9 +577,9 @@ impl Utils {
     }
 
     #[inline]
-    pub unsafe fn to_maybe_local_number(maybe_obj_in: MaybeDirectHandleNumber) -> MaybeLocal<Value> {
+    pub unsafe fn to_maybe_local_number(maybe_obj_in: MaybeDirectHandle<Number>) -> MaybeLocal<Value> {
         let maybe_obj = maybe_obj_in;
-        let mut obj = DirectHandleHeapNumber::new();
+        let mut obj = DirectHandle::<Number>::new();
         if !maybe_obj.to_handle(&raw mut obj) {
             return MaybeLocal::new();
         }
@@ -598,8 +587,12 @@ impl Utils {
     }
 }
 
-pub trait ToMaybeLocal<T, U>: Sized {
-    unsafe fn to_maybe_local(maybe_obj_in: T) -> MaybeLocal<U>;
+pub trait New<T, S>: Sized {
+    unsafe fn new(handle: T) -> Self;
+}
+
+pub trait ToLocal<T, U>: Sized {
+    unsafe fn to_local(obj: DirectHandle<T>) -> Local<U>;
 }
 
 impl<From: Copy, T: Copy> ToMaybeLocal<MaybeDirectHandle<From>, T> for Utils
@@ -622,20 +615,27 @@ where
     }
 }
 
+pub trait OpenDirectHandle<T, U>: Sized {
+    unsafe fn open_direct_handle(that: *const T) -> DirectHandle<U>;
+}
+
 /// Convert DirectHandle to Local w/o type inference or type checks.
 /// To get type inference (translating from internal to API types), use
 /// Utils::ToLocal.
 #[inline]
 pub unsafe fn to_api_handle<T: Copy>(obj: DirectHandle<Object>) -> Local<T> { Utils::convert::<Object, T>(obj) }
 
+#[cfg(not(feature = "libv8.so"))]
 pub unsafe fn invoke_accessor_getter_callback_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) {
     invoke_accessor_getter_callback(rt::same_bytes(p0), p1)
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub unsafe fn invoke_named_interceptor_getter_callback_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) -> u32 {
     invoke_named_interceptor_getter_callback(rt::same_bytes(p0), p1) as u32
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub unsafe fn invoke_named_interceptor_setter_callback_plain(
     p0: usize,
     p1: usize,
@@ -646,6 +646,7 @@ pub unsafe fn invoke_named_interceptor_setter_callback_plain(
 
 // Include the non-inl header before the rest of the headers.
 
+#[cfg(not(feature = "libv8.so"))]
 #[inline]
 pub unsafe fn to_c_data_api_access_check_callback_tag(
     isolate: *mut Isolate,
@@ -660,6 +661,7 @@ pub unsafe fn to_c_data_api_access_check_callback_tag(
     ))
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[inline]
 pub unsafe fn to_c_data_api_temporal_host_system_utc_epoch_nanoseconds_callback_tag(
     isolate: *mut Isolate,
@@ -676,20 +678,22 @@ pub unsafe fn to_c_data_api_temporal_host_system_utc_epoch_nanoseconds_callback_
     ))
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[inline]
-pub unsafe fn to_c_data<T: Copy, const N: u16>(
+pub unsafe fn to_c_data<T: Copy, const TAG: u16>(
     isolate: *mut Isolate,
     obj: TaggedObject,
 ) -> Option<unsafe fn(T, usize)> {
     if obj.base.eq(Smi::zero().base) {
         return None;
     }
-    rt::fn_from_address(Foreign::foreign_address_with_isolate::<N>(
+    rt::fn_from_address(Foreign::foreign_address_with_isolate::<TAG>(
         cast::<TaggedObject, Tagged<Foreign>, Foreign, Object>(obj).arrow(),
         IsolateForSandbox::new::<Isolate>(isolate),
     ))
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[inline]
 pub unsafe fn to_c_data_microtask_callback_tag<T: Copy>(
     isolate: *mut Isolate,
@@ -715,58 +719,50 @@ pub unsafe fn to_c_data_microtask_callback_data_tag(isolate: *mut Isolate, obj: 
     ) as *mut rt::c_void
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[inline]
 pub unsafe fn from_c_data<T: Copy, const TAG: u16>(
     isolate: *mut Isolate,
     obj: Option<unsafe fn(T, usize)>,
-) -> DirectHandleForeign {
+) -> DirectHandle<Union<Smi, Foreign>> {
     if obj.is_none() {
-        return DirectHandleForeign::from_direct_handle_smi(direct_handle_tagged::<TaggedSmi, Smi>(
-            Smi::zero(),
-            isolate,
-        ));
+        return DirectHandle::from_direct_handle_smi(direct_handle_tagged::<TaggedSmi, Smi>(Smi::zero(), isolate));
     }
-    DirectHandleForeign::from_handle_foreign(Factory::new_foreign::<TAG>(
+    DirectHandle::from_handle_foreign(Factory::new_foreign::<TAG>(
         Isolate::factory(isolate),
         rt::fn_address(obj),
         AllocationType::Young,
     ))
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[inline]
 pub unsafe fn from_c_data_api_access_check_callback_tag(
     isolate: *mut Isolate,
     obj: Option<unsafe fn(usize, usize, usize) -> bool>,
-) -> DirectHandleForeign {
+) -> DirectHandle<Union<Smi, Foreign>> {
     if obj.is_none() {
-        return DirectHandleForeign::from_direct_handle_smi(direct_handle_tagged::<TaggedSmi, Smi>(
-            Smi::zero(),
-            isolate,
-        ));
+        return DirectHandle::from_direct_handle_smi(direct_handle_tagged::<TaggedSmi, Smi>(Smi::zero(), isolate));
     }
-    DirectHandleForeign::from_handle_foreign(Factory::new_foreign::<78>(
+    DirectHandle::from_handle_foreign(Factory::new_foreign::<{ API_ACCESS_CHECK_CALLBACK_TAG }>(
         Isolate::factory(isolate),
         rt::fn_address(obj),
         AllocationType::Young,
     ))
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[inline]
 pub unsafe fn from_c_data_api_temporal_host_system_utc_epoch_nanoseconds_callback_tag(
     isolate: *mut Isolate,
     obj: Option<unsafe fn(usize) -> isize>,
-) -> DirectHandleForeign {
+) -> DirectHandle<Union<Smi, Foreign>> {
     if obj.is_none() {
-        return DirectHandleForeign::from_direct_handle_smi(direct_handle_tagged::<TaggedSmi, Smi>(
-            Smi::zero(),
-            isolate,
-        ));
+        return DirectHandle::from_direct_handle_smi(direct_handle_tagged::<TaggedSmi, Smi>(Smi::zero(), isolate));
     }
-    DirectHandleForeign::from_handle_foreign(Factory::new_foreign::<80>(
-        Isolate::factory(isolate),
-        rt::fn_address(obj),
-        AllocationType::Young,
-    ))
+    DirectHandle::from_handle_foreign(Factory::new_foreign::<
+        { API_TEMPORAL_HOST_SYSTEM_UTC_EPOCH_NANOSECONDS_CALLBACK_TAG },
+    >(Isolate::factory(isolate), rt::fn_address(obj), AllocationType::Young))
 }
 
 impl Utils {
@@ -801,7 +797,9 @@ impl Utils {
     }
 
     #[inline]
-    pub unsafe fn number_to_local(obj: DirectHandle<Object>) -> Local<Number> { Self::convert::<Object, Number>(obj) }
+    pub unsafe fn number_to_local(obj: DirectHandle<Object>) -> Local<v8_primitive::Number> {
+        Self::convert::<Object, v8_primitive::Number>(obj)
+    }
 
     #[inline]
     pub unsafe fn stack_frame_to_local(obj: DirectHandle<StackFrameInfo>) -> Local<StackFrame> {
@@ -812,13 +810,7 @@ impl Utils {
     pub unsafe fn stack_trace_to_local_direct_handle(obj: DirectHandle<StackTraceInfo>) -> Local<StackTrace> {
         Self::convert::<StackTraceInfo, StackTrace>(obj)
     }
-}
 
-pub trait ToLocal<T, U>: Sized {
-    unsafe fn to_local(obj: DirectHandle<T>) -> Local<U>;
-}
-
-impl Utils {
     #[inline]
     pub unsafe fn to_local_js_promise(obj: DirectHandle<JSPromise>) -> Local<Promise> {
         Self::convert::<JSPromise, Promise>(obj)
@@ -950,104 +942,25 @@ impl Utils {
     pub unsafe fn uint32_to_local(obj: DirectHandle<Object>) -> Local<Uint32> { Self::convert::<Object, Uint32>(obj) }
 }
 
-impl ToLocal<JSPromise, Promise> for Utils {
-    #[inline(always)]
-    unsafe fn to_local(obj: DirectHandle<JSPromise>) -> Local<Promise> { Utils::to_local_js_promise(obj) }
-}
-
-impl ToLocal<JSReceiver, v8_object::Object> for Utils {
-    #[inline(always)]
-    unsafe fn to_local(obj: DirectHandle<JSReceiver>) -> Local<v8_object::Object> { Utils::to_local_js_receiver(obj) }
-}
-
-impl ToLocal<JSProxy, Proxy> for Utils {
-    #[inline(always)]
-    unsafe fn to_local(obj: DirectHandle<JSProxy>) -> Local<Proxy> { Utils::to_local_js_proxy(obj) }
-}
-
-impl ToLocal<NativeContext, Context> for Utils {
-    #[inline(always)]
-    unsafe fn to_local(obj: DirectHandle<NativeContext>) -> Local<Context> { Utils::to_local_native_context(obj) }
-}
-
-impl ToLocal<JSArrayBuffer, ArrayBufferBase> for Utils {
-    #[inline(always)]
-    unsafe fn to_local(obj: DirectHandle<JSArrayBuffer>) -> Local<ArrayBufferBase> {
-        Utils::to_local_js_array_buffer(obj)
-    }
-}
-
-impl ToLocal<String, v8_primitive::String> for Utils {
-    #[inline(always)]
-    unsafe fn to_local(obj: DirectHandle<String>) -> Local<v8_primitive::String> { Utils::to_local_string(obj) }
-}
-
-impl ToLocal<JSRegExp, RegExp> for Utils {
-    #[inline(always)]
-    unsafe fn to_local(obj: DirectHandle<JSRegExp>) -> Local<RegExp> { Utils::to_local_js_regexp(obj) }
-}
-
-impl ToLocal<JSMap, Map> for Utils {
-    #[inline(always)]
-    unsafe fn to_local(obj: DirectHandle<JSMap>) -> Local<Map> { Utils::to_local_js_map(obj) }
-}
-
-impl ToLocal<JSDate, v8_object::Object> for Utils {
-    #[inline(always)]
-    unsafe fn to_local(obj: DirectHandle<JSDate>) -> Local<v8_object::Object> { Utils::to_local_js_date(obj) }
-}
-
-impl ToLocal<JSFunction, Function> for Utils {
-    #[inline(always)]
-    unsafe fn to_local(obj: DirectHandle<JSFunction>) -> Local<Function> { Utils::to_local_js_function(obj) }
-}
-
-impl ToLocal<BigInt, v8_primitive::BigInt> for Utils {
-    #[inline(always)]
-    unsafe fn to_local(obj: DirectHandle<BigInt>) -> Local<v8_primitive::BigInt> { Utils::to_local_bigint(obj) }
-}
-
-impl ToLocal<InternalizedString, v8_primitive::String> for Utils {
-    #[inline(always)]
-    unsafe fn to_local(obj: DirectHandle<InternalizedString>) -> Local<v8_primitive::String> {
-        Utils::to_local_internalized_string(obj)
-    }
-}
-
-impl ToLocal<JSArray, Array> for Utils {
-    #[inline(always)]
-    unsafe fn to_local(obj: DirectHandle<JSArray>) -> Local<Array> { Utils::to_local_js_array(obj) }
-}
-
-impl ToLocal<Symbol, v8_primitive::Symbol> for Utils {
-    #[inline(always)]
-    unsafe fn to_local(obj: DirectHandle<Symbol>) -> Local<v8_primitive::Symbol> { Utils::to_local_symbol(obj) }
-}
-
-impl ToLocal<JSObject, v8_object::Object> for Utils {
-    #[inline(always)]
-    unsafe fn to_local(obj: DirectHandle<JSObject>) -> Local<v8_object::Object> { Utils::to_local_js_object(obj) }
-}
-
-impl ToLocal<Module, v8_script::Module> for Utils {
-    #[inline(always)]
-    unsafe fn to_local(obj: DirectHandle<Module>) -> Local<v8_script::Module> { Utils::to_local_module(obj) }
-}
-
-impl ToLocal<Object, Value> for Utils {
-    #[inline(always)]
-    unsafe fn to_local(obj: DirectHandle<Object>) -> Local<Value> { Utils::to_local_object(obj) }
-}
-
-impl ToLocal<JSDataView, DataView> for Utils {
-    #[inline(always)]
-    unsafe fn to_local(obj: DirectHandle<JSDataView>) -> Local<DataView> { Utils::to_local_js_data_view(obj) }
-}
-
-impl ToLocal<JSSet, Set> for Utils {
-    #[inline(always)]
-    unsafe fn to_local(obj: DirectHandle<JSSet>) -> Local<Set> { Utils::to_local_js_set(obj) }
-}
+rt::forward!(Utils as ToLocal<JSPromise, Promise>: to_local(obj: DirectHandle<JSPromise>) -> Local<Promise> = Self::to_local_js_promise);
+rt::forward!(Utils as ToLocal<JSReceiver, v8_object::Object>: to_local(obj: DirectHandle<JSReceiver>) -> Local<v8_object::Object> = Self::to_local_js_receiver);
+rt::forward!(Utils as ToLocal<JSProxy, Proxy>: to_local(obj: DirectHandle<JSProxy>) -> Local<Proxy> = Self::to_local_js_proxy);
+rt::forward!(Utils as ToLocal<NativeContext, Context>: to_local(obj: DirectHandle<NativeContext>) -> Local<Context> = Self::to_local_native_context);
+rt::forward!(Utils as ToLocal<JSArrayBuffer, ArrayBufferBase>: to_local(obj: DirectHandle<JSArrayBuffer>) -> Local<ArrayBufferBase> = Self::to_local_js_array_buffer);
+rt::forward!(Utils as ToLocal<String, v8_primitive::String>: to_local(obj: DirectHandle<String>) -> Local<v8_primitive::String> = Self::to_local_string);
+rt::forward!(Utils as ToLocal<JSRegExp, RegExp>: to_local(obj: DirectHandle<JSRegExp>) -> Local<RegExp> = Self::to_local_js_regexp);
+rt::forward!(Utils as ToLocal<JSMap, Map>: to_local(obj: DirectHandle<JSMap>) -> Local<Map> = Self::to_local_js_map);
+rt::forward!(Utils as ToLocal<JSDate, v8_object::Object>: to_local(obj: DirectHandle<JSDate>) -> Local<v8_object::Object> = Self::to_local_js_date);
+rt::forward!(Utils as ToLocal<JSFunction, Function>: to_local(obj: DirectHandle<JSFunction>) -> Local<Function> = Self::to_local_js_function);
+rt::forward!(Utils as ToLocal<BigInt, v8_primitive::BigInt>: to_local(obj: DirectHandle<BigInt>) -> Local<v8_primitive::BigInt> = Self::to_local_bigint);
+rt::forward!(Utils as ToLocal<InternalizedString, v8_primitive::String>: to_local(obj: DirectHandle<InternalizedString>) -> Local<v8_primitive::String> = Self::to_local_internalized_string);
+rt::forward!(Utils as ToLocal<JSArray, Array>: to_local(obj: DirectHandle<JSArray>) -> Local<Array> = Self::to_local_js_array);
+rt::forward!(Utils as ToLocal<Symbol, v8_primitive::Symbol>: to_local(obj: DirectHandle<Symbol>) -> Local<v8_primitive::Symbol> = Self::to_local_symbol);
+rt::forward!(Utils as ToLocal<JSObject, v8_object::Object>: to_local(obj: DirectHandle<JSObject>) -> Local<v8_object::Object> = Self::to_local_js_object);
+rt::forward!(Utils as ToLocal<Module, v8_script::Module>: to_local(obj: DirectHandle<Module>) -> Local<v8_script::Module> = Self::to_local_module);
+rt::forward!(Utils as ToLocal<Object, Value>: to_local(obj: DirectHandle<Object>) -> Local<Value> = Self::to_local_object);
+rt::forward!(Utils as ToLocal<JSDataView, DataView>: to_local(obj: DirectHandle<JSDataView>) -> Local<DataView> = Self::to_local_js_data_view);
+rt::forward!(Utils as ToLocal<JSSet, Set>: to_local(obj: DirectHandle<JSSet>) -> Local<Set> = Self::to_local_js_set);
 
 impl Utils {
     #[inline]
@@ -1126,8 +1039,8 @@ impl Utils {
     }
 
     #[inline]
-    pub unsafe fn open_direct_handle_number(that: *const Number) -> DirectHandleHeapNumber {
-        DirectHandleHeapNumber::from_handle(Self::open_handle_number(that))
+    pub unsafe fn open_direct_handle_number(that: *const v8_primitive::Number) -> DirectHandle<Number> {
+        DirectHandle::<Number>::from_handle(Self::open_handle_number(that))
     }
 
     #[inline]
@@ -1158,13 +1071,7 @@ impl Utils {
     pub unsafe fn open_direct_handle_proxy(that: *const Proxy) -> DirectHandle<JSProxy> {
         DirectHandle::<JSProxy>::from_handle(Self::open_handle_proxy(that))
     }
-}
 
-pub trait OpenDirectHandle_2<T>: Sized {
-    unsafe fn open_direct_handle(that: *const T) -> DirectHandle<JSTypedArray>;
-}
-
-impl Utils {
     #[inline]
     pub unsafe fn open_direct_handle_uint8_array(that: *const Uint8Array) -> DirectHandle<JSTypedArray> {
         DirectHandle::<JSTypedArray>::from_handle(Self::open_handle_uint8_array(that))
@@ -1216,13 +1123,7 @@ impl Utils {
     pub unsafe fn open_direct_handle_array_buffer_base(that: *const ArrayBufferBase) -> DirectHandle<JSArrayBuffer> {
         DirectHandle::<JSArrayBuffer>::from_handle(Self::open_handle_array_buffer_base(that))
     }
-}
 
-pub trait OpenDirectHandle_3<T, U>: Sized {
-    unsafe fn open_direct_handle(that: *const T) -> DirectHandle<U>;
-}
-
-impl Utils {
     #[inline]
     pub unsafe fn open_direct_handle_object(that: *const v8_object::Object) -> DirectHandle<JSReceiver> {
         DirectHandle::<JSReceiver>::from_handle(Self::open_handle_object(that))
@@ -1269,13 +1170,7 @@ impl Utils {
     pub unsafe fn open_direct_handle_uint8_clamped_array(that: *const Uint8ClampedArray) -> DirectHandle<JSTypedArray> {
         DirectHandle::<JSTypedArray>::from_handle(Self::open_handle_uint8_clamped_array(that))
     }
-}
 
-pub trait OpenDirectHandle<T, U>: Sized {
-    unsafe fn open_direct_handle(that: *const T) -> DirectHandle<U>;
-}
-
-impl Utils {
     #[inline]
     pub unsafe fn open_direct_handle_function(that: *const Function) -> DirectHandle<JSReceiver> {
         DirectHandle::<JSReceiver>::from_handle(Self::open_handle_function(that))
@@ -1444,8 +1339,8 @@ impl Utils {
     }
 
     #[inline]
-    pub unsafe fn open_handle_number(that: *const Number) -> HandleHeapNumber {
-        HandleHeapNumber::with_location(that as *mut usize)
+    pub unsafe fn open_handle_number(that: *const v8_primitive::Number) -> Handle<Number> {
+        Handle::<Number>::with_location(that as *mut usize)
     }
 
     #[inline]
@@ -1737,45 +1632,12 @@ impl Utils {
     }
 }
 
-impl OpenDirectHandle_2<Uint8Array> for Utils {
-    #[inline(always)]
-    unsafe fn open_direct_handle(that: *const Uint8Array) -> DirectHandle<JSTypedArray> {
-        Utils::open_direct_handle_uint8_array(that)
-    }
-}
-
-impl OpenDirectHandle_3<v8_object::Object, JSReceiver> for Utils {
-    #[inline(always)]
-    unsafe fn open_direct_handle(that: *const v8_object::Object) -> DirectHandle<JSReceiver> {
-        Utils::open_direct_handle_object(that)
-    }
-}
-
-impl OpenDirectHandle_2<Uint8ClampedArray> for Utils {
-    #[inline(always)]
-    unsafe fn open_direct_handle(that: *const Uint8ClampedArray) -> DirectHandle<JSTypedArray> {
-        Utils::open_direct_handle_uint8_clamped_array(that)
-    }
-}
-
-impl OpenDirectHandle<Function, JSReceiver> for Utils {
-    #[inline(always)]
-    unsafe fn open_direct_handle(that: *const Function) -> DirectHandle<JSReceiver> {
-        Utils::open_direct_handle_function(that)
-    }
-}
-
-impl OpenDirectHandle_3<Data, Object> for Utils {
-    #[inline(always)]
-    unsafe fn open_direct_handle(that: *const Data) -> DirectHandle<Object> { Utils::open_direct_handle_data(that) }
-}
-
-impl OpenDirectHandle<v8_script::Script, JSFunction> for Utils {
-    #[inline(always)]
-    unsafe fn open_direct_handle(that: *const v8_script::Script) -> DirectHandle<JSFunction> {
-        Utils::open_direct_handle_script(that)
-    }
-}
+rt::forward!(Utils as test_api_typed_array::OpenDirectHandle<Uint8Array>: open_direct_handle(that: *const Uint8Array) -> DirectHandle<JSTypedArray> = Self::open_direct_handle_uint8_array);
+rt::forward!(Utils as OpenDirectHandle<v8_object::Object, JSReceiver>: open_direct_handle(that: *const v8_object::Object) -> DirectHandle<JSReceiver> = Self::open_direct_handle_object);
+rt::forward!(Utils as test_api_typed_array::OpenDirectHandle<Uint8ClampedArray>: open_direct_handle(that: *const Uint8ClampedArray) -> DirectHandle<JSTypedArray> = Self::open_direct_handle_uint8_clamped_array);
+rt::forward!(Utils as deserialize_unittest::OpenDirectHandle<Function, JSReceiver>: open_direct_handle(that: *const Function) -> DirectHandle<JSReceiver> = Self::open_direct_handle_function);
+rt::forward!(Utils as OpenDirectHandle<Data, Object>: open_direct_handle(that: *const Data) -> DirectHandle<Object> = Self::open_direct_handle_data);
+rt::forward!(Utils as deserialize_unittest::OpenDirectHandle<v8_script::Script, JSFunction>: open_direct_handle(that: *const v8_script::Script) -> DirectHandle<JSFunction> = Self::open_direct_handle_script);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1791,7 +1653,7 @@ impl CallDepthScope<false> {
         (*this).isolate = isolate;
         (*this).saved_context = Handle::<contexts::Context>::with_object(Isolate::context(isolate), (*this).isolate);
         ThreadLocalTop::increment_call_depth_call_depth_scope_no_clear_exception(
-            Isolate::thread_local_top((*this).isolate),
+            Isolate::thread_local_top_mut((*this).isolate),
             this,
         );
         let env = Utils::open_direct_handle_context(Local::<Context>::deref(&raw const context)).deref();
@@ -1803,20 +1665,20 @@ impl CallDepthScope<false> {
         (*this).isolate = isolate;
         (*this).saved_context = Handle::<contexts::Context>::new();
         ThreadLocalTop::increment_call_depth_call_depth_scope_no_clear_exception(
-            Isolate::thread_local_top((*this).isolate),
+            Isolate::thread_local_top_mut((*this).isolate),
             this,
         );
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        ThreadLocalTop::decrement_call_depth::<false>(Isolate::thread_local_top((*this).isolate), this);
+        ThreadLocalTop::decrement_call_depth::<false>(Isolate::thread_local_top_mut((*this).isolate), this);
         // Clear the exception when exiting V8 to avoid memory leaks.
         // Also clear termination exceptions iff there's no TryCatch handler.
         // TODO(verwaest): Drop this once we propagate exceptions to external
         // TryCatch on Throw. This should be debug-only.
-        if ThreadLocalTop::call_depth_is_zero(Isolate::thread_local_top((*this).isolate))
-            && ((*Isolate::thread_local_top((*this).isolate)).try_catch_handler.is_null()
+        if ThreadLocalTop::call_depth_is_zero(Isolate::thread_local_top_mut((*this).isolate))
+            && ((*Isolate::thread_local_top_mut((*this).isolate)).try_catch_handler.is_null()
                 || !Isolate::is_execution_terminating((*this).isolate))
         {
             Isolate::clear_internal_exception((*this).isolate);
@@ -1833,7 +1695,7 @@ impl CallDepthScope<true> {
         (*this).isolate = isolate;
         (*this).saved_context = Handle::<contexts::Context>::with_object(Isolate::context(isolate), (*this).isolate);
         ThreadLocalTop::increment_call_depth_call_depth_scope_clear_exception(
-            Isolate::thread_local_top((*this).isolate),
+            Isolate::thread_local_top_mut((*this).isolate),
             this,
         );
         let env = Utils::open_direct_handle_context(Local::<Context>::deref(&raw const context)).deref();
@@ -1843,13 +1705,13 @@ impl CallDepthScope<true> {
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        ThreadLocalTop::decrement_call_depth::<true>(Isolate::thread_local_top((*this).isolate), this);
+        ThreadLocalTop::decrement_call_depth::<true>(Isolate::thread_local_top_mut((*this).isolate), this);
         // Clear the exception when exiting V8 to avoid memory leaks.
         // Also clear termination exceptions iff there's no TryCatch handler.
         // TODO(verwaest): Drop this once we propagate exceptions to external
         // TryCatch on Throw. This should be debug-only.
-        if ThreadLocalTop::call_depth_is_zero(Isolate::thread_local_top((*this).isolate))
-            && ((*Isolate::thread_local_top((*this).isolate)).try_catch_handler.is_null()
+        if ThreadLocalTop::call_depth_is_zero(Isolate::thread_local_top_mut((*this).isolate))
+            && ((*Isolate::thread_local_top_mut((*this).isolate)).try_catch_handler.is_null()
                 || !Isolate::is_execution_terminating((*this).isolate))
         {
             Isolate::clear_internal_exception((*this).isolate);
@@ -1875,37 +1737,10 @@ impl rt::Destroy for CallDepthScope<true> {
     unsafe fn destroy(this: *mut CallDepthScope<true>) { CallDepthScope::<true>::destroy(this) }
 }
 
-pub trait Construct: Sized {
-    unsafe fn construct(this: *mut Self, isolate: *mut Isolate, context: Local<Context>);
-}
-
-impl Construct for CallDepthScope<false> {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self, isolate: *mut Isolate, context: Local<Context>) {
-        CallDepthScope::<false>::construct_with_context(this, isolate, context)
-    }
-}
-
-impl Construct for CallDepthScope<true> {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self, isolate: *mut Isolate, context: Local<Context>) {
-        CallDepthScope::<true>::construct_with_context(this, isolate, context)
-    }
-}
-
-pub trait Destroy_2: Sized {
-    unsafe fn destroy(this: *mut Self);
-}
-
-impl Destroy_2 for CallDepthScope<false> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { CallDepthScope::<false>::destroy(this) }
-}
-
-impl Destroy_2 for CallDepthScope<true> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { CallDepthScope::<true>::destroy(this) }
-}
+rt::forward!(CallDepthScope<false> as Construct: construct(this: *mut Self, isolate: *mut Isolate, context: Local<Context>) = CallDepthScope::<false>::construct_with_context);
+rt::forward!(CallDepthScope<true> as Construct: construct(this: *mut Self, isolate: *mut Isolate, context: Local<Context>) = CallDepthScope::<true>::construct_with_context);
+rt::forward!(CallDepthScope<false> as Destroy: destroy(this: *mut Self) = CallDepthScope::<false>::destroy);
+rt::forward!(CallDepthScope<true> as Destroy: destroy(this: *mut Self) = CallDepthScope::<true>::destroy);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1918,10 +1753,7 @@ impl InternalEscapableScope {
     pub unsafe fn destroy(this: *mut Self) { EscapableHandleScopeBase::destroy(this as *mut EscapableHandleScopeBase); }
 }
 
-impl modules_fuzztest::Destroy<(), (), (), 0, 0, 0> for InternalEscapableScope {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { InternalEscapableScope::destroy(this) }
-}
+rt::forward!(InternalEscapableScope as v8_maybe::Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 impl InternalEscapableScope {
     #[inline]
@@ -1929,7 +1761,6 @@ impl InternalEscapableScope {
         EscapableHandleScopeBase::construct(this as *mut EscapableHandleScopeBase, isolate as *mut v8_isolate::Isolate);
     }
 
-    /// *
     /// Pushes the value into the previous scope and returns a handle to it.
     /// Cannot be called twice.
     #[inline(always)]
@@ -1955,6 +1786,10 @@ impl rt::Destroy for InternalEscapableScope {
     unsafe fn destroy(this: *mut InternalEscapableScope) { InternalEscapableScope::destroy(this) }
 }
 
+pub trait Destroy: Sized {
+    unsafe fn destroy(this: *mut Self);
+}
+
 /// Most API methods should use one of the following three classes:
 /// EnterV8Scope, EnterV8ScopeNoScriptScope, EnterV8NoScriptNoExceptionScope
 ///
@@ -1973,12 +1808,12 @@ impl<HandleScopeClass: Copy, const DO_CALLBACK: bool> EnterV8InternalScope<Handl
     #[inline]
     pub unsafe fn destroy(this: *mut Self)
     where
-        CallDepthScope<DO_CALLBACK>: Destroy_2,
-        HandleScopeClass: modules_fuzztest::Destroy<(), (), (), 0, 0, 0>,
+        CallDepthScope<DO_CALLBACK>: Destroy,
+        HandleScopeClass: v8_maybe::Destroy<(), (), (), 0, 0, 0>,
     {
         VMState::<{ StateTag::OTHER as u16 }>::destroy(&raw mut (*this).vm_state);
-        <CallDepthScope<DO_CALLBACK> as Destroy_2>::destroy(&raw mut (*this).call_depth_scope);
-        <HandleScopeClass as modules_fuzztest::Destroy<(), (), (), 0, 0, 0>>::destroy(&raw mut (*this).handle_scope);
+        <CallDepthScope<DO_CALLBACK> as Destroy>::destroy(&raw mut (*this).call_depth_scope);
+        <HandleScopeClass as v8_maybe::Destroy<(), (), (), 0, 0, 0>>::destroy(&raw mut (*this).handle_scope);
     }
 }
 
@@ -2023,7 +1858,7 @@ impl<const DO_CALLBACK: bool> EnterV8InternalScope<InternalEscapableScope, DO_CA
 
 impl<const DO_CALLBACK: bool> EnterV8InternalScope<HandleScope, DO_CALLBACK> {
     #[inline]
-    pub unsafe fn construct_with_context_2(
+    pub unsafe fn construct_with_context(
         this: *mut Self,
         i_isolate: *mut Isolate,
         context: Local<Context>,
@@ -2046,16 +1881,11 @@ impl EnterV8InternalScope<HandleScope, false> {
     }
 }
 
-pub trait Construct_2: Sized {
-    unsafe fn construct(
-        this: *mut Self,
-        i_isolate: *mut Isolate,
-        context: Local<Context>,
-        rcc_id: RuntimeCallCounterId,
-    );
+pub trait Construct: Sized {
+    unsafe fn construct(this: *mut Self, isolate: *mut Isolate, context: Local<Context>);
 }
 
-impl<const DO_CALLBACK: bool> Construct_2 for EnterV8InternalScope<InternalEscapableScope, DO_CALLBACK>
+impl<const DO_CALLBACK: bool> ConstructWithIIsolate for EnterV8InternalScope<InternalEscapableScope, DO_CALLBACK>
 where
     CallDepthScope<DO_CALLBACK>: Construct,
 {
@@ -2072,7 +1902,7 @@ where
     }
 }
 
-impl<const DO_CALLBACK: bool> Construct_2 for EnterV8InternalScope<HandleScope, DO_CALLBACK>
+impl<const DO_CALLBACK: bool> ConstructWithIIsolate for EnterV8InternalScope<HandleScope, DO_CALLBACK>
 where
     CallDepthScope<DO_CALLBACK>: Construct,
 {
@@ -2083,8 +1913,12 @@ where
         context: Local<Context>,
         rcc_id: RuntimeCallCounterId,
     ) {
-        EnterV8InternalScope::<HandleScope, DO_CALLBACK>::construct_with_context_2(this, i_isolate, context, rcc_id)
+        EnterV8InternalScope::<HandleScope, DO_CALLBACK>::construct_with_context(this, i_isolate, context, rcc_id)
     }
+}
+
+pub trait ToMaybeLocal<T, U>: Sized {
+    unsafe fn to_maybe_local(maybe_obj_in: T) -> MaybeLocal<U>;
 }
 
 #[repr(C)]
@@ -2097,7 +1931,7 @@ impl<HandleScopeClass: Copy> EnterV8Scope<HandleScopeClass> {
     #[inline]
     pub unsafe fn destroy(this: *mut Self)
     where
-        HandleScopeClass: modules_fuzztest::Destroy<(), (), (), 0, 0, 0>,
+        HandleScopeClass: v8_maybe::Destroy<(), (), (), 0, 0, 0>,
     {
         EnterV8InternalScope::<HandleScopeClass, true>::destroy(
             this as *mut EnterV8InternalScope<HandleScopeClass, true>,
@@ -2107,9 +1941,9 @@ impl<HandleScopeClass: Copy> EnterV8Scope<HandleScopeClass> {
     #[inline]
     pub unsafe fn construct(this: *mut Self, args: *mut Isolate, args_2: Local<Context>, args_3: RuntimeCallCounterId)
     where
-        EnterV8InternalScope<HandleScopeClass, true>: Construct_2,
+        EnterV8InternalScope<HandleScopeClass, true>: ConstructWithIIsolate,
     {
-        <EnterV8InternalScope<HandleScopeClass, true> as Construct_2>::construct(
+        <EnterV8InternalScope<HandleScopeClass, true> as ConstructWithIIsolate>::construct(
             this as *mut EnterV8InternalScope<HandleScopeClass, true>,
             args,
             args_2,
@@ -2120,10 +1954,19 @@ impl<HandleScopeClass: Copy> EnterV8Scope<HandleScopeClass> {
 
 impl<HandleScopeClass: Copy> rt::Destroy for EnterV8Scope<HandleScopeClass>
 where
-    HandleScopeClass: modules_fuzztest::Destroy<(), (), (), 0, 0, 0>,
+    HandleScopeClass: v8_maybe::Destroy<(), (), (), 0, 0, 0>,
 {
     #[inline(always)]
     unsafe fn destroy(this: *mut EnterV8Scope<HandleScopeClass>) { EnterV8Scope::<HandleScopeClass>::destroy(this) }
+}
+
+pub trait ConstructWithIIsolate: Sized {
+    unsafe fn construct(
+        this: *mut Self,
+        i_isolate: *mut Isolate,
+        context: Local<Context>,
+        rcc_id: RuntimeCallCounterId,
+    );
 }
 
 #[repr(C)]
@@ -2136,7 +1979,7 @@ impl<HandleScopeClass: Copy> EnterV8NoScriptScope<HandleScopeClass> {
     #[inline]
     pub unsafe fn destroy(this: *mut Self)
     where
-        HandleScopeClass: modules_fuzztest::Destroy<(), (), (), 0, 0, 0>,
+        HandleScopeClass: v8_maybe::Destroy<(), (), (), 0, 0, 0>,
     {
         EnterV8InternalScope::<HandleScopeClass, false>::destroy(
             this as *mut EnterV8InternalScope<HandleScopeClass, false>,
@@ -2148,15 +1991,15 @@ impl<HandleScopeClass: Copy> EnterV8NoScriptScope<HandleScopeClass> {
         this: *mut Self,
         i_isolate: *mut Isolate,
         args: Local<Context>,
-        args_3: RuntimeCallCounterId,
+        args_2: RuntimeCallCounterId,
     ) where
-        EnterV8InternalScope<HandleScopeClass, false>: Construct_2,
+        EnterV8InternalScope<HandleScopeClass, false>: ConstructWithIIsolate,
     {
-        <EnterV8InternalScope<HandleScopeClass, false> as Construct_2>::construct(
+        <EnterV8InternalScope<HandleScopeClass, false> as ConstructWithIIsolate>::construct(
             this as *mut EnterV8InternalScope<HandleScopeClass, false>,
             i_isolate,
             args,
-            args_3,
+            args_2,
         );
         _ = DisallowJavascriptExecutionDebugOnly::new(i_isolate);
     }
@@ -2180,7 +2023,7 @@ impl EnterV8NoScriptScope<HandleScope> {
 
 impl<HandleScopeClass: Copy> rt::Destroy for EnterV8NoScriptScope<HandleScopeClass>
 where
-    HandleScopeClass: modules_fuzztest::Destroy<(), (), (), 0, 0, 0>,
+    HandleScopeClass: v8_maybe::Destroy<(), (), (), 0, 0, 0>,
 {
     #[inline(always)]
     unsafe fn destroy(this: *mut EnterV8NoScriptScope<HandleScopeClass>) {
@@ -2349,6 +2192,10 @@ where
     }
 }
 
+pub trait ConvertDouble<T>: Sized {
+    unsafe fn convert_double(d: f64) -> T;
+}
+
 pub unsafe fn copy_double_elements_to_typed_buffer<T: Copy>(
     dst: *mut T,
     length: u32,
@@ -2414,6 +2261,7 @@ pub unsafe fn to_external_pointer_tag(api_tag: u16) -> ExternalPointerTag {
     tag_value
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub static G_OOM_ERROR_CALLBACK: rt::Global<Option<unsafe fn(*const i8, *const OOMDetails)>> = rt::Global::new(None);
 
 pub unsafe fn get_script_origin_for_script(i_isolate: *mut Isolate, script: DirectHandle<Script>) -> ScriptOrigin {
@@ -2483,13 +2331,13 @@ impl V8 {
             0i32,
             (Heap::TRACE_RING_BUFFER_SIZE + 1) as usize,
         );
-        if Heap::has_been_set_up(Isolate::heap(i_isolate)) {
-            Heap::record_stats(Isolate::heap(i_isolate), heap_stats);
-            Heap::report_stats_as_crash_keys(Isolate::heap(i_isolate), heap_stats);
+        if Heap::has_been_set_up(Isolate::heap_mut(i_isolate)) {
+            Heap::record_stats(Isolate::heap_mut(i_isolate), heap_stats);
+            Heap::report_stats_as_crash_keys(Isolate::heap_mut(i_isolate), heap_stats);
             if Isolate::thread_id(i_isolate).eq(ThreadId::current()) {
                 Isolate::report_stack_as_crash_key(i_isolate);
             }
-            if !(*V8_FLAGS.p()).correctness_fuzzer_suppressions.to_bool() {
+            if !V8_FLAGS.correctness_fuzzer_suppressions.to_bool() {
                 let mut first_newline = strchr(&raw mut (*heap_stats).last_few_messages as *mut i8, b'\n' as i32);
                 if first_newline.is_null() || *first_newline.add(1) == 0 {
                     first_newline = &raw mut (*heap_stats).last_few_messages as *mut i8;
@@ -2507,6 +2355,7 @@ impl V8 {
 }
 
 impl Utils {
+    #[cfg(not(feature = "libv8.so"))]
     #[inline(never)]
     pub unsafe fn report_api_failure(location: *const i8, message: *const i8) {
         let i_isolate = Isolate::try_get_current();
@@ -2550,7 +2399,6 @@ impl Utils {
 }
 
 impl v8_initialization::V8 {
-    /// *
     /// Hand startup data to V8, in case the embedder has chosen to build
     /// V8 with external startup data.
     ///
@@ -2590,29 +2438,33 @@ impl ArrayBufferAllocator {
             sandbox: IsolateGroup::sandbox(group),
             allocator: IsolateGroup::get_in_sandbox_allocator(group),
         };
-        this.base.vptr = &raw const ARRAY_BUFFER_ALLOCATOR_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(ARRAY_BUFFER_ALLOCATOR_VTABLE);
         this
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn allocate(this: *mut Self, length: usize) -> *mut rt::c_void {
-        ((**((*this).allocator as *const *const AllocatorVtable)).allocate)((*this).allocator, length)
+        Allocator::allocate((*this).allocator, length)
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn allocate_uninitialized(this: *mut Self, length: usize) -> *mut rt::c_void {
         Self::allocate(this, length)
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn free(this: *mut Self, data: *mut rt::c_void, length: usize) {
-        ((**((*this).allocator as *const *const AllocatorVtable)).free)((*this).allocator, data);
+        Allocator::free((*this).allocator, data);
     }
 
     #[inline]
     pub unsafe fn get_page_allocator(this: *mut Self) -> *mut PageAllocator { Sandbox::page_allocator((*this).sandbox) }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ArrayBufferAllocatorVtable {
@@ -2625,6 +2477,7 @@ pub struct ArrayBufferAllocatorVtable {
     pub get_page_allocator: unsafe fn(*mut ArrayBufferAllocator) -> *mut PageAllocator,
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub static ARRAY_BUFFER_ALLOCATOR_VTABLE: rt::Const<(rt::VTable<ArrayBufferAllocatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
@@ -2648,7 +2501,6 @@ pub static ARRAY_BUFFER_ALLOCATOR_VTABLE: rt::Const<(rt::VTable<ArrayBufferAlloc
     },));
 
 impl SnapshotCreator {
-    /// *
     /// Initialize and enter an isolate, and set it up for serialization.
     /// The isolate is either created from scratch or from an existing snapshot.
     /// The caller keeps ownership of the argument snapshot.
@@ -2675,7 +2527,6 @@ impl SnapshotCreator {
         (*this).impl_ = p;
     }
 
-    /// *
     /// Create and enter an isolate, and set it up for serialization.
     /// The isolate is either created from scratch or from an existing snapshot.
     /// The caller keeps ownership of the argument snapshot.
@@ -2696,7 +2547,6 @@ impl SnapshotCreator {
         );
     }
 
-    /// *
     /// Creates an Isolate for serialization and enters it. The creator fully owns
     /// the Isolate and will invoke `v8::Isolate::Dispose()` during destruction.
     ///
@@ -2711,7 +2561,6 @@ impl SnapshotCreator {
         (*this).impl_ = p;
     }
 
-    /// *
     /// Initializes an Isolate for serialization and enters it. The creator does
     /// not own the Isolate but merely initialize it properly.
     ///
@@ -2731,7 +2580,6 @@ impl SnapshotCreator {
         (*this).impl_ = p;
     }
 
-    /// *
     /// Destroy the snapshot creator, and exit and dispose of the Isolate
     /// associated with it.
     pub unsafe fn destroy(this: *mut Self) {
@@ -2741,13 +2589,11 @@ impl SnapshotCreator {
         }
     }
 
-    /// *
     /// \returns the isolate prepared by the snapshot creator.
     pub unsafe fn get_isolate(this: *mut Self) -> *mut v8_isolate::Isolate {
         SnapshotCreatorImpl::isolate((*this).impl_) as *mut v8_isolate::Isolate
     }
 
-    /// *
     /// Set the default context to be included in the snapshot blob.
     /// The snapshot will not contain the global proxy, and we expect one or a
     /// global object template to create one, to be provided upon deserialization.
@@ -2761,7 +2607,7 @@ impl SnapshotCreator {
     /// v8::Context::set_aligned_pointer_in_embedder_data().
     ///
     /// \param api_wrapper_serializer An optional callback used to serialize API
-    /// wrapper references set via `v8::Object::wrap()`.
+    /// wrapper references set via `v8::Object::Wrap()`.
     pub unsafe fn set_default_context(
         this: *mut Self,
         context: Local<Context>,
@@ -2780,7 +2626,6 @@ impl SnapshotCreator {
         );
     }
 
-    /// *
     /// Add additional context to be included in the snapshot blob.
     /// The snapshot will include the global proxy.
     ///
@@ -2822,7 +2667,6 @@ impl SnapshotCreator {
         )
     }
 
-    /// *
     /// Created a snapshot data blob.
     /// This must not be called from within a handle scope.
     /// \param function_code_handling whether to include compiled function code
@@ -2835,32 +2679,32 @@ impl SnapshotCreator {
 }
 
 impl StartupData {
-    /// *
     /// Whether the data created can be rehashed and and the hash seed can be
     /// recomputed when deserialized.
     /// Only valid for StartupData returned by SnapshotCreator::create_blob().
     pub unsafe fn can_be_rehashed(this: *const Self) -> bool { Snapshot::extract_rehashability(this) }
 
-    /// *
     /// Allows embedders to verify whether the data is valid for the current
     /// V8 instance.
     pub unsafe fn is_valid(this: *const Self) -> bool { Snapshot::version_is_valid(this) }
 }
 
 impl v8_initialization::V8 {
-    /// * Set the callback to invoke in case of Dcheck failures.
+    #[cfg(not(feature = "libv8.so"))]
+    /// Set the callback to invoke in case of Dcheck failures.
     pub unsafe fn set_dcheck_error_handler(that: Option<unsafe fn(*const i8, i32, *const i8)>) {
         set_dcheck_function(that);
     }
 
-    /// * Set the callback to invoke in the case of CHECK failures or fatal
+    #[cfg(not(feature = "libv8.so"))]
+    /// Set the callback to invoke in the case of CHECK failures or fatal
     /// errors. This is distinct from Isolate::set_fatal_error_handler, which
     /// is invoked in response to API usage failures.
     pub unsafe fn set_fatal_error_handler(that: Option<unsafe fn(*const i8, i32, *const i8)>) {
         set_fatal_function(that);
     }
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
     /// Enables the host application to provide a process-wide mechanism for
     /// allocating crash keys and setting/updating string values for them.
     /// Should be called before initializing any Isolate so that isolate and heap
@@ -2874,12 +2718,11 @@ impl v8_initialization::V8 {
     /// both callbacks must be non-null, or both must be nullptr to unregister.
     pub unsafe fn set_crash_key_callbacks(
         allocate: Option<unsafe fn(*const i8, i32) -> *mut rt::c_void>,
-        set: Option<unsafe fn(*mut rt::c_void, basic_string_view<i8, CharTraitsI8>)>,
+        set: Option<unsafe fn(*mut rt::c_void, string_view)>,
     ) {
         V8::set_crash_key_callbacks(allocate, set);
     }
 
-    /// *
     /// Sets V8 flags from a string.
     pub unsafe fn set_flags_from_string(str_: *const i8) {
         Self::set_flags_from_string_with_length(str_, rt::strlen(str_));
@@ -2889,7 +2732,6 @@ impl v8_initialization::V8 {
         FlagList::set_flags_from_string(str_, length);
     }
 
-    /// *
     /// Sets V8 flags from the command line.
     pub unsafe fn set_flags_from_command_line(argc: *mut i32, argv: *mut *mut i8, remove_flags: bool) {
         FlagList::set_flags_from_command_line(
@@ -2905,16 +2747,19 @@ pub static FIRST_EXTENSION: rt::Global<*mut RegisteredExtension> =
     rt::Global::new(std::ptr::null_mut::<RegisteredExtension>());
 
 impl RegisteredExtension {
-    pub unsafe fn construct(this: *mut Self, mut extension: UniquePtrExtension) {
+    pub unsafe fn construct(this: *mut Self, mut extension: unique_ptr<Extension, default_delete<Extension>>) {
         let _extension = rt::guard(&raw mut extension);
-        (*this).extension = UniquePtrExtension::new_move(&raw mut extension);
+        (*this).extension = unique_ptr::<Extension, default_delete<Extension>>::new_move(&raw mut extension);
         (*this).next = std::ptr::null_mut::<Self>();
     }
 
-    pub unsafe fn register(mut extension: UniquePtrExtension) {
+    pub unsafe fn register(mut extension: unique_ptr<Extension, default_delete<Extension>>) {
         let _extension = rt::guard(&raw mut extension);
         let new_extension = rt::operator_new(size_of::<Self>()) as *mut Self;
-        Self::construct(new_extension, UniquePtrExtension::new_move(&raw mut extension));
+        Self::construct(
+            new_extension,
+            unique_ptr::<Extension, default_delete<Extension>>::new_move(&raw mut extension),
+        );
         (*new_extension).next = *FIRST_EXTENSION.p();
         *FIRST_EXTENSION.p() = new_extension;
     }
@@ -2938,7 +2783,7 @@ impl RegisteredExtension {
 #[derive(Clone, Copy)]
 pub struct ExtensionResource {
     pub base: ExternalOneByteStringResource,
-    pub string: basic_string_view<i8, CharTraitsI8>,
+    pub string: string_view,
 }
 
 impl ExtensionResource {
@@ -2948,9 +2793,9 @@ impl ExtensionResource {
     }
 
     #[inline]
-    pub unsafe fn new(string: basic_string_view<i8, CharTraitsI8>) -> Self {
+    pub unsafe fn new(string: string_view) -> Self {
         let mut this = Self { base: ExternalOneByteStringResource::new(), string };
-        this.base.base.vptr = &raw const EXTENSION_RESOURCE_VTABLE.0.0.slots as *const rt::Table;
+        this.base.base.vptr = rt::table!(EXTENSION_RESOURCE_VTABLE);
         this
     }
 
@@ -2964,6 +2809,7 @@ impl ExtensionResource {
     pub unsafe fn dispose(this: *mut Self) {}
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ExtensionResourceVtable {
@@ -2980,6 +2826,7 @@ pub struct ExtensionResourceVtable {
     pub length: unsafe fn(*const ExtensionResource) -> usize,
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub static EXTENSION_RESOURCE_VTABLE: rt::Const<(rt::VTable<ExtensionResourceVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
@@ -3010,9 +2857,9 @@ pub static EXTENSION_RESOURCE_VTABLE: rt::Const<(rt::VTable<ExtensionResourceVta
         },
     },));
 
-pub unsafe fn register_extension(mut extension: UniquePtrExtension) {
+pub unsafe fn register_extension(mut extension: unique_ptr<Extension, default_delete<Extension>>) {
     let _extension = rt::guard(&raw mut extension);
-    RegisteredExtension::register(UniquePtrExtension::new_move(&raw mut extension));
+    RegisteredExtension::register(unique_ptr::<Extension, default_delete<Extension>>::new_move(&raw mut extension));
 }
 
 impl Extension {
@@ -3026,18 +2873,18 @@ impl Extension {
         deps: *mut *const i8,
         source_length: i32,
     ) {
-        (*this).vptr = &raw const EXTENSION_VTABLE.0.0.slots as *const rt::Table;
+        (*this).vptr = rt::table!(EXTENSION_VTABLE);
         (*this).name = name;
         (*this).dep_count = dep_count;
         (*this).deps = deps;
         (*this).auto_enable = false;
         check_implies!(source.is_null(), source_length <= 0, c"source == nullptr implies source_length <= 0");
-        let mut source_view = basic_string_view::<i8, CharTraitsI8>::new();
+        let mut source_view = string_view::new();
         if !source.is_null() {
             source_view = if source_length >= 0 {
-                basic_string_view::<i8, CharTraitsI8>::with_s(source, source_length as usize)
+                string_view::with_s(source, source_length as usize)
             } else {
-                basic_string_view::<i8, CharTraitsI8>::from_s(source)
+                string_view::from_s(source)
             };
         }
         (*this).source = rt::new_at(
@@ -3048,7 +2895,6 @@ impl Extension {
 }
 
 impl ResourceConstraints {
-    /// *
     /// Configures the constraints with reasonable default values based on the
     /// provided heap size limit. The heap size includes both the young and
     /// the old generation.
@@ -3110,7 +2956,6 @@ impl ResourceConstraints {
         }
     }
 
-    /// *
     /// Configures the constraints with reasonable default values based on the
     /// capabilities of the current device the VM is running on.
     ///
@@ -3130,6 +2975,7 @@ impl ResourceConstraints {
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl Internals {
     pub unsafe fn get_current_isolate() -> *mut v8_isolate::Isolate { v8_isolate::Isolate::get_current() }
 }
@@ -3182,6 +3028,7 @@ pub unsafe fn move_global_reference(from: *mut *mut usize, to: *mut *mut usize) 
     GlobalHandles::move_global(from, to);
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub unsafe fn make_weak_usize(
     location: *mut usize,
     parameter: *mut rt::c_void,
@@ -3209,10 +3056,12 @@ pub unsafe fn eternalize(v8_isolate: *mut v8_isolate::Isolate, value: *mut Value
     EternalHandles::get(Isolate::eternal_handles(i_isolate), index).base.location()
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub unsafe fn from_just_is_nothing() {
     Utils::api_check(false, c"v8::FromJust".as_ptr(), c"Maybe value is Nothing".as_ptr());
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub unsafe fn to_local_empty() {
     Utils::api_check(false, c"v8::ToLocalChecked".as_ptr(), c"Empty MaybeLocal".as_ptr());
 }
@@ -3236,7 +3085,6 @@ impl v8_local_handle::HandleScope {
 
     pub unsafe fn operator_delete_array(p1: *mut rt::c_void, p2: usize) { OS::abort() }
 
-    /// *
     /// Counts the number of allocated handles.
     pub unsafe fn number_of_handles(v8_isolate: *mut v8_isolate::Isolate) -> i32 {
         HandleScope::number_of_handles(v8_isolate as *mut Isolate)
@@ -3268,7 +3116,6 @@ impl EscapableHandleScopeBase {
         v8_local_handle::HandleScope::initialize(this as *mut v8_local_handle::HandleScope, v8_isolate);
     }
 
-    /// *
     /// Pushes the value into the previous scope and returns a handle to it.
     /// Cannot be called twice.
     pub unsafe fn escape_slot(this: *mut Self, escape_value: *mut usize) -> *mut usize {
@@ -3295,25 +3142,21 @@ impl SealHandleScope {
 }
 
 impl Data {
-    /// *
     /// Returns true if this data is a |v8::Module|.
     pub unsafe fn is_module(this: *const Self) -> bool {
         is_module(Utils::open_direct_handle_data(this).deref_object())
     }
 
-    /// *
     /// Returns true if this data is a |v8::ModuleRequest|.
     pub unsafe fn is_module_request(this: *const Self) -> bool {
         is_module_request(Utils::open_direct_handle_data(this).deref_object())
     }
 
-    /// *
     /// Returns tru if this data is a |v8::FixedArray|
     pub unsafe fn is_fixed_array(this: *const Self) -> bool {
         is_fixed_array(Utils::open_direct_handle_data(this).deref_object())
     }
 
-    /// *
     /// Returns true if this data is a |v8::Value|.
     pub unsafe fn is_value(this: *const Self) -> bool {
         let self_ = Utils::open_direct_handle_data(this).deref_object();
@@ -3329,37 +3172,31 @@ impl Data {
         is_primitive_heap_object(heap_object) || is_js_receiver_heap_object(heap_object)
     }
 
-    /// *
     /// Returns true if this data is a |v8::Private|.
     pub unsafe fn is_private(this: *const Self) -> bool {
         is_private_symbol(Utils::open_direct_handle_data(this).deref_object())
     }
 
-    /// *
     /// Returns true if this data is a |v8::ObjectTemplate|.
     pub unsafe fn is_object_template(this: *const Self) -> bool {
         is_object_template_info(Utils::open_direct_handle_data(this).deref_object())
     }
 
-    /// *
     /// Returns true if this data is a |v8::FunctionTemplate|.
     pub unsafe fn is_function_template(this: *const Self) -> bool {
         is_function_template_info(Utils::open_direct_handle_data(this).deref_object())
     }
 
-    /// *
     /// Returns true if this data is a |v8::DictionaryTemplate|.
     pub unsafe fn is_dictionary_template(this: *const Self) -> bool {
         is_dictionary_template_info(Utils::open_direct_handle_data(this).deref_object())
     }
 
-    /// *
     /// Returns true if this data is a |v8::Context|.
     pub unsafe fn is_context(this: *const Self) -> bool {
         is_context(Utils::open_direct_handle_data(this).deref_object())
     }
 
-    /// *
     /// Returns true if this value is a `CppHeapExternal` object.
     pub unsafe fn is_cpp_heap_external(this: *const Self) -> bool {
         is_cpp_heap_external_object(Utils::open_direct_handle_data(this).deref_object())
@@ -3367,7 +3204,6 @@ impl Data {
 }
 
 impl Context {
-    /// *
     /// Enter this context.  After entering a context, all code compiled
     /// and run is compiled and run in this context.  If another context
     /// is already entered, this old context is saved so it can be
@@ -3382,7 +3218,6 @@ impl Context {
         Isolate::set_context(i_isolate, <Tagged<contexts::Context>>::from_tagged::<NativeContext>(env));
     }
 
-    /// *
     /// Exit this context.  Exiting the current context restores the
     /// context that was in place when entering the current context.
     pub unsafe fn exit(this: *mut Self) {
@@ -3403,7 +3238,6 @@ impl Context {
 }
 
 impl BackupIncumbentScope {
-    /// *
     /// |backup_incumbent_context| is pushed onto the backup incumbent settings
     /// object stack.
     pub unsafe fn construct(this: *mut Self, backup_incumbent_context: Local<Context>) {
@@ -3425,10 +3259,7 @@ impl BackupIncumbentScope {
     }
 }
 
-impl modules_fuzztest::Destroy<(), (), (), 0, 0, 0> for BackupIncumbentScope {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { BackupIncumbentScope::destroy(this) }
-}
+rt::forward!(BackupIncumbentScope as v8_maybe::Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 const _: () = assert!(Internals::EMBEDDER_DATA_SLOT_SIZE == EMBEDDER_DATA_SLOT_SIZE);
 
@@ -3468,7 +3299,6 @@ pub unsafe fn embedder_data_for(
 }
 
 impl Context {
-    /// *
     /// Return the number of fields allocated for embedder data.
     pub unsafe fn get_number_of_embedder_data_fields(this: *mut Self) -> u32 {
         let context = Utils::open_direct_handle_context(this);
@@ -3499,7 +3329,6 @@ impl Context {
         ))
     }
 
-    /// *
     /// Sets the embedder data with the given index, growing the data as
     /// needed. Note that index 0 currently has a special meaning for Chrome's
     /// debugger.
@@ -3526,7 +3355,6 @@ impl Context {
         )))
     }
 
-    /// *
     /// Sets the embedder data with the given index, growing the data as
     /// needed. Note that index 0 currently has a special meaning for Chrome's
     /// debugger.
@@ -3540,7 +3368,6 @@ impl Context {
         EmbedderDataSlot::store_tagged(data.deref(), index, val.deref_object());
     }
 
-    /// *
     /// Sets the embedder data with the given index. The index must be in the
     /// range of [0, V8_EMBEDDER_DATA_ARRAY_SIZE).
     pub unsafe fn set_embedder_data_v3(this: *mut Self, index: i32, value: Local<Data>) {
@@ -3566,7 +3393,7 @@ impl Context {
             EmbedderDataSlot::new(data.deref(), index).to_aligned_pointer_external_pointer_tag_range(
                 IsolateForPointerCompression::new(i_isolate),
                 &raw mut result,
-                TagRange::new(to_external_pointer_tag(tag)),
+                CppHeapPointerTagRange::new(to_external_pointer_tag(tag)),
             ),
             location,
             c"Pointer is not aligned".as_ptr(),
@@ -3591,7 +3418,7 @@ impl Context {
             EmbedderDataSlot::new(data.deref(), index).to_aligned_pointer(
                 IsolateForPointerCompression::new(i_isolate),
                 &raw mut result,
-                TagRange::new(tag),
+                CppHeapPointerTagRange::new(tag),
             ),
             location,
             c"Pointer is not aligned".as_ptr(),
@@ -3685,7 +3512,6 @@ impl Context {
 impl Template {
     // --- T e m p l a t e ---
 
-    /// *
     /// Adds a property to each instance created by this template.
     ///
     /// The property must be defined either as a primitive value, or a template.
@@ -3724,7 +3550,6 @@ impl Template {
         Self::set(this, Local::<v8_primitive::Name>::cast_private(name), value, attribute);
     }
 
-    /// *
     /// Sets an "accessor property" on the object template, see
     /// https://tc39.es/ecma262/#sec-object-type.
     ///
@@ -3780,7 +3605,6 @@ impl Template {
 impl FunctionTemplate {
     // --- F u n c t i o n   T e m p l a t e ---
 
-    /// *
     /// A prototype_template is the template used to create the prototype object
     /// of the function created by this template.
     pub unsafe fn prototype_template(this: *mut Self) -> Local<ObjectTemplate> {
@@ -3802,14 +3626,15 @@ impl FunctionTemplate {
             FunctionTemplateInfo::set_prototype_template(
                 i_isolate,
                 self_,
-                DirectHandleObjectTemplateInfo::from_direct_handle_object_template_info(proto_template),
+                DirectHandle::<Union<Undefined, ObjectTemplateInfo>>::from_direct_handle_object_template_info(
+                    proto_template,
+                ),
             );
             return Utils::to_local_object_template_info(proto_template);
         }
         to_api_handle::<ObjectTemplate>(DirectHandle::<Object>::from_direct_handle_heap_object(heap_obj))
     }
 
-    /// *
     /// A PrototypeProviderTemplate is another function template whose prototype
     /// property is used for this template. This is mutually exclusive with setting
     /// a prototype template indirectly by calling prototype_template() or using
@@ -3832,7 +3657,7 @@ impl FunctionTemplate {
         FunctionTemplateInfo::set_prototype_provider_template(
             i_isolate,
             self_,
-            DirectHandleFunctionTemplateInfo::from_direct_handle_function_template_info(result),
+            DirectHandle::<Union<Undefined, FunctionTemplateInfo>>::from_direct_handle_function_template_info(result),
         );
     }
 }
@@ -3845,6 +3670,7 @@ pub unsafe fn ensure_not_published(info: DirectHandle<FunctionTemplateInfo>, fun
     );
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub unsafe fn function_template_new(
     i_isolate: *mut Isolate,
     callback: Option<unsafe fn(*const FunctionCallbackInfo<Value>)>,
@@ -3863,7 +3689,7 @@ pub unsafe fn function_template_new(
     if !signature.base.base.is_empty() {
         FunctionTemplateInfo::set_signature(
             raw.arrow(),
-            TaggedFunctionTemplateInfoUndefined::from_tagged::<FunctionTemplateInfo>(
+            <TaggedUnion<Union<FunctionTemplateInfo, Undefined>>>::from_tagged::<FunctionTemplateInfo>(
                 Utils::open_direct_handle_signature(Local::<Signature>::deref(&raw const signature)).deref(),
             ),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
@@ -3880,7 +3706,7 @@ pub unsafe fn function_template_new(
     if matches!(behavior, ConstructorBehavior::Throw) {
         FunctionTemplateInfo::set_remove_prototype(raw.arrow(), true);
     }
-    if !callback.is_none() {
+    if callback.is_some() {
         FunctionTemplate::set_call_handler(
             Local::<FunctionTemplate>::arrow(&Utils::to_local_function_template_info(obj)),
             callback,
@@ -3893,7 +3719,6 @@ pub unsafe fn function_template_new(
 }
 
 impl FunctionTemplate {
-    /// *
     /// Causes the function template to inherit from a parent function template.
     /// This means the function's prototype.__proto__ is set to the parent
     /// function's prototype.
@@ -3910,13 +3735,14 @@ impl FunctionTemplate {
         FunctionTemplateInfo::set_parent_template(
             i_isolate,
             info,
-            DirectHandleFunctionTemplateInfo::from_direct_handle_function_template_info(
+            DirectHandle::<Union<Undefined, FunctionTemplateInfo>>::from_direct_handle_function_template_info(
                 Utils::open_direct_handle_function_template(Local::<Self>::deref(&raw const value)),
             ),
         );
     }
 
-    /// * Creates a function template.
+    #[cfg(not(feature = "libv8.so"))]
+    /// Creates a function template.
     pub unsafe fn make(
         v8_isolate: *mut v8_isolate::Isolate,
         callback: Option<unsafe fn(*const FunctionCallbackInfo<Value>)>,
@@ -3990,7 +3816,8 @@ impl FunctionTemplate {
         Utils::to_local_function_template_info(templ)
     }
 
-    /// * Creates a function template for multiple overloaded fast API calls.
+    #[cfg(not(feature = "libv8.so"))]
+    /// Creates a function template for multiple overloaded fast API calls.
     pub unsafe fn new_with_c_function_overloads(
         v8_isolate: *mut v8_isolate::Isolate,
         callback: Option<unsafe fn(*const FunctionCallbackInfo<Value>)>,
@@ -4037,7 +3864,7 @@ impl FunctionTemplate {
         Utils::to_local_function_template_info(templ)
     }
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
     /// Creates a function template backed/cached by a private property.
     pub unsafe fn new_with_cache(
         v8_isolate: *mut v8_isolate::Isolate,
@@ -4072,8 +3899,8 @@ impl Signature {
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl FunctionTemplate {
-    /// *
     /// Set the call-handler callback for a FunctionTemplate.  This
     /// callback is called whenever the function created from this
     /// FunctionTemplate is called. The 'c_function' represents a fast
@@ -4119,7 +3946,7 @@ impl FunctionTemplate {
             ));
             for i in 0..function_count {
                 let c_function = (*c_function_overloads).data().offset(i as isize);
-                let overload = DirectHandle::<Foreign>::from_handle(Factory::new_foreign::<81>(
+                let overload = DirectHandle::<Foreign>::from_handle(Factory::new_foreign::<{ C_FUNCTION_TAG }>(
                     Isolate::factory(i_isolate),
                     c_function as usize,
                     AllocationType::Young,
@@ -4136,6 +3963,7 @@ impl FunctionTemplate {
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub unsafe fn make_accessor_info(
     i_isolate: *mut Isolate,
     name: Local<v8_primitive::Name>,
@@ -4186,7 +4014,7 @@ pub unsafe fn make_accessor_info(
 }
 
 impl FunctionTemplate {
-    /// * Get the instance_template.
+    /// Get the instance_template.
     pub unsafe fn instance_template(this: *mut Self) -> Local<ObjectTemplate> {
         let constructor = Utils::open_direct_handle_function_template(this);
         if !Utils::api_check(
@@ -4205,7 +4033,7 @@ impl FunctionTemplate {
                 ObjectTemplateInfo,
             >(
                 cast::<
-                    TaggedUndefinedUnionObjectTemplateInfo,
+                    TaggedUnion<Union<Undefined, ObjectTemplateInfo>>,
                     Tagged<ObjectTemplateInfo>,
                     ObjectTemplateInfo,
                     Union<Undefined, ObjectTemplateInfo>,
@@ -4218,12 +4046,12 @@ impl FunctionTemplate {
         FunctionTemplateInfo::set_instance_template(
             i_isolate,
             constructor,
-            DirectHandleObjectTemplateInfo::from_direct_handle_object_template_info(templ),
+            DirectHandle::<Union<Undefined, ObjectTemplateInfo>>::from_direct_handle_object_template_info(templ),
         );
         Utils::to_local_object_template_info(templ)
     }
 
-    /// * Set the predefined length property for the FunctionTemplate.
+    /// Set the predefined length property for the FunctionTemplate.
     pub unsafe fn set_length(this: *mut Self, length: i32) {
         let info = Utils::open_direct_handle_function_template(this);
         ensure_not_published(info, c"v8::FunctionTemplate::SetLength".as_ptr());
@@ -4232,7 +4060,6 @@ impl FunctionTemplate {
         FunctionTemplateInfo::set_length(info.arrow().arrow().arrow(), length as i16);
     }
 
-    /// *
     /// Set the class name of the FunctionTemplate.  This is used for
     /// printing objects created with the function created from the
     /// FunctionTemplate as its constructor.
@@ -4243,14 +4070,13 @@ impl FunctionTemplate {
         let _api_scope = rt::scoped(EnterV8NoScriptNoExceptionScope::new(i_isolate));
         FunctionTemplateInfo::set_class_name(
             info.arrow().arrow().arrow(),
-            TaggedStringUnion::from_tagged::<String>(
+            <TaggedUnion<Union<String, Undefined>>>::from_tagged::<String>(
                 Utils::open_direct_handle_string(Local::<v8_primitive::String>::deref(&raw const name)).deref(),
             ),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
     }
 
-    /// *
     /// Set the interface name of the FunctionTemplate. This is provided as
     /// contextual information in an ExceptionPropagationMessage to the embedder.
     pub unsafe fn set_interface_name(this: *mut Self, name: Local<v8_primitive::String>) {
@@ -4260,14 +4086,13 @@ impl FunctionTemplate {
         let _api_scope = rt::scoped(EnterV8NoScriptNoExceptionScope::new(i_isolate));
         FunctionTemplateInfo::set_interface_name(
             info.arrow().arrow().arrow(),
-            TaggedStringUnion::from_tagged::<String>(
+            <TaggedUnion<Union<String, Undefined>>>::from_tagged::<String>(
                 Utils::open_direct_handle_string(Local::<v8_primitive::String>::deref(&raw const name)).deref(),
             ),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
     }
 
-    /// *
     /// Provides information on the type of FunctionTemplate for embedder
     /// exception handling.
     pub unsafe fn set_exception_context(this: *mut Self, context: ExceptionContext) {
@@ -4278,7 +4103,6 @@ impl FunctionTemplate {
         FunctionTemplateInfo::set_exception_context(info.arrow().arrow().arrow(), context as u32);
     }
 
-    /// *
     /// When set to true, no access check will be performed on the receiver of a
     /// function call.  Currently defaults to true, but this is subject to change.
     pub unsafe fn set_accept_any_receiver(this: *mut Self, value: bool) {
@@ -4289,7 +4113,6 @@ impl FunctionTemplate {
         FunctionTemplateInfo::set_accept_any_receiver(info.arrow().arrow().arrow(), value);
     }
 
-    /// *
     /// Sets the ReadOnly flag in the attributes of the 'prototype' property
     /// of functions created from this FunctionTemplate to true.
     pub unsafe fn read_only_prototype(this: *mut Self) {
@@ -4300,7 +4123,6 @@ impl FunctionTemplate {
         FunctionTemplateInfo::set_read_only_prototype(info.arrow().arrow().arrow(), true);
     }
 
-    /// *
     /// Removes the prototype property from functions created from this
     /// FunctionTemplate.
     pub unsafe fn remove_prototype(this: *mut Self) {
@@ -4315,7 +4137,7 @@ impl FunctionTemplate {
 impl ObjectTemplate {
     // --- O b j e c t T e m p l a t e ---
 
-    /// * Creates an ObjectTemplate.
+    /// Creates an ObjectTemplate.
     pub unsafe fn make(v8_isolate: *mut v8_isolate::Isolate, constructor: Local<FunctionTemplate>) -> Local<Self> {
         let i_isolate = v8_isolate as *mut Isolate;
         let _api_scope = rt::scoped(EnterV8NoScriptNoExceptionScope::new(i_isolate));
@@ -4363,18 +4185,19 @@ pub unsafe fn ensure_constructor(
     FunctionTemplateInfo::set_instance_template(
         i_isolate,
         constructor,
-        DirectHandleObjectTemplateInfo::from_direct_handle_object_template_info(
+        DirectHandle::<Union<Undefined, ObjectTemplateInfo>>::from_direct_handle_object_template_info(
             Utils::open_direct_handle_object_template(object_template),
         ),
     );
     ObjectTemplateInfo::set_constructor(
         Utils::open_direct_handle_object_template(object_template).arrow().arrow().arrow(),
-        TaggedFunctionTemplateInfoUndefined::from_tagged::<FunctionTemplateInfo>(constructor.deref()),
+        <TaggedUnion<Union<FunctionTemplateInfo, Undefined>>>::from_tagged::<FunctionTemplateInfo>(constructor.deref()),
         WriteBarrierMode::UPDATE_WRITE_BARRIER,
     );
     constructor
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub unsafe fn template_set_accessor(
     template_obj: *mut Template,
     name: Local<v8_primitive::Name>,
@@ -4399,7 +4222,7 @@ pub unsafe fn template_set_accessor(
 }
 
 impl Template {
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
     /// Sets a "data property" on the object template, see
     /// https://tc39.es/ecma262/#sec-object-type.
     ///
@@ -4441,7 +4264,7 @@ impl Template {
         );
     }
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
     /// Like set_native_data_property, but V8 will replace the native data property
     /// with a real data property on first access.
     pub unsafe fn set_lazy_data_property(
@@ -4466,7 +4289,6 @@ impl Template {
         );
     }
 
-    /// *
     /// During template instantiation, sets the value with the intrinsic property
     /// from the correct context.
     pub unsafe fn set_intrinsic_data_property(
@@ -4489,6 +4311,7 @@ impl Template {
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub unsafe fn create_interceptor_info_indexed(
     i_isolate: *mut Isolate,
     getter: Option<unsafe fn(u32, *const PropertyCallbackInfo<Value>) -> u32>,
@@ -4499,56 +4322,56 @@ pub unsafe fn create_interceptor_info_indexed(
     enumerator: Option<unsafe fn(*const PropertyCallbackInfo<Array>)>,
     definer: Option<unsafe fn(u32, *const PropertyDescriptor, *const PropertyCallbackInfo<Boolean>) -> u32>,
     mut data: Local<Data>,
-    flags: FlagsPropertyHandlerFlags,
+    flags: Flags<i32, i32, i32>,
 ) -> DirectHandle<InterceptorInfo> {
     // TODO(saelo): instead of an in-sandbox struct with a lot of external
     // pointers (with different tags), consider creating an object in trusted
     // space instead. That way, only a single reference going out of the sandbox
     // would be required.
     let obj = Factory::new_interceptor_info(Isolate::factory(i_isolate), InterceptorKind::Indexed, AllocationType::Old);
-    if !getter.is_none() {
+    if getter.is_some() {
         InterceptorInfo::set_indexed_getter(
             obj.arrow().arrow().arrow(),
             IsolateForSandbox::new::<Isolate>(i_isolate),
             rt::fn_address(getter),
         );
     }
-    if !setter.is_none() {
+    if setter.is_some() {
         InterceptorInfo::set_indexed_setter(
             obj.arrow().arrow().arrow(),
             IsolateForSandbox::new::<Isolate>(i_isolate),
             rt::fn_address(setter),
         );
     }
-    if !query.is_none() {
+    if query.is_some() {
         InterceptorInfo::set_indexed_query(
             obj.arrow().arrow().arrow(),
             IsolateForSandbox::new::<Isolate>(i_isolate),
             rt::fn_address(query),
         );
     }
-    if !descriptor.is_none() {
+    if descriptor.is_some() {
         InterceptorInfo::set_indexed_descriptor(
             obj.arrow().arrow().arrow(),
             IsolateForSandbox::new::<Isolate>(i_isolate),
             rt::fn_address(descriptor),
         );
     }
-    if !deleter.is_none() {
+    if deleter.is_some() {
         InterceptorInfo::set_indexed_deleter(
             obj.arrow().arrow().arrow(),
             IsolateForSandbox::new::<Isolate>(i_isolate),
             rt::fn_address(deleter),
         );
     }
-    if !enumerator.is_none() {
+    if enumerator.is_some() {
         InterceptorInfo::set_indexed_enumerator(
             obj.arrow().arrow().arrow(),
             IsolateForSandbox::new::<Isolate>(i_isolate),
             rt::fn_address(enumerator),
         );
     }
-    if !definer.is_none() {
+    if definer.is_some() {
         InterceptorInfo::set_indexed_definer(
             obj.arrow().arrow().arrow(),
             IsolateForSandbox::new::<Isolate>(i_isolate),
@@ -4557,7 +4380,7 @@ pub unsafe fn create_interceptor_info_indexed(
     }
     InterceptorInfo::set_can_intercept_symbols(
         obj.arrow().arrow().arrow(),
-        bitand_4::<PropertyHandlerFlags, i32>(flags, property_handler_flags::ONLY_INTERCEPT_STRINGS).not_2(),
+        bitand_4::<PropertyHandlerFlags, i32>(flags, property_handler_flags::ONLY_INTERCEPT_STRINGS).not(),
     );
     InterceptorInfo::set_non_masking(
         obj.arrow().arrow().arrow(),
@@ -4582,6 +4405,7 @@ pub unsafe fn create_interceptor_info_indexed(
     obj
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub unsafe fn create_interceptor_info_named(
     i_isolate: *mut Isolate,
     getter: Option<unsafe fn(usize, *const PropertyCallbackInfo<Value>) -> u32>,
@@ -4592,56 +4416,56 @@ pub unsafe fn create_interceptor_info_named(
     enumerator: Option<unsafe fn(*const PropertyCallbackInfo<Array>)>,
     definer: Option<unsafe fn(usize, *const PropertyDescriptor, *const PropertyCallbackInfo<Boolean>) -> u32>,
     mut data: Local<Data>,
-    flags: FlagsPropertyHandlerFlags,
+    flags: Flags<i32, i32, i32>,
 ) -> DirectHandle<InterceptorInfo> {
     // TODO(saelo): instead of an in-sandbox struct with a lot of external
     // pointers (with different tags), consider creating an object in trusted
     // space instead. That way, only a single reference going out of the sandbox
     // would be required.
     let obj = Factory::new_interceptor_info(Isolate::factory(i_isolate), InterceptorKind::Named, AllocationType::Old);
-    if !getter.is_none() {
+    if getter.is_some() {
         InterceptorInfo::set_named_getter(
             obj.arrow().arrow().arrow(),
             IsolateForSandbox::new::<Isolate>(i_isolate),
             rt::fn_address(getter),
         );
     }
-    if !setter.is_none() {
+    if setter.is_some() {
         InterceptorInfo::set_named_setter(
             obj.arrow().arrow().arrow(),
             IsolateForSandbox::new::<Isolate>(i_isolate),
             rt::fn_address(setter),
         );
     }
-    if !query.is_none() {
+    if query.is_some() {
         InterceptorInfo::set_named_query(
             obj.arrow().arrow().arrow(),
             IsolateForSandbox::new::<Isolate>(i_isolate),
             rt::fn_address(query),
         );
     }
-    if !descriptor.is_none() {
+    if descriptor.is_some() {
         InterceptorInfo::set_named_descriptor(
             obj.arrow().arrow().arrow(),
             IsolateForSandbox::new::<Isolate>(i_isolate),
             rt::fn_address(descriptor),
         );
     }
-    if !deleter.is_none() {
+    if deleter.is_some() {
         InterceptorInfo::set_named_deleter(
             obj.arrow().arrow().arrow(),
             IsolateForSandbox::new::<Isolate>(i_isolate),
             rt::fn_address(deleter),
         );
     }
-    if !enumerator.is_none() {
+    if enumerator.is_some() {
         InterceptorInfo::set_named_enumerator(
             obj.arrow().arrow().arrow(),
             IsolateForSandbox::new::<Isolate>(i_isolate),
             rt::fn_address(enumerator),
         );
     }
-    if !definer.is_none() {
+    if definer.is_some() {
         InterceptorInfo::set_named_definer(
             obj.arrow().arrow().arrow(),
             IsolateForSandbox::new::<Isolate>(i_isolate),
@@ -4650,7 +4474,7 @@ pub unsafe fn create_interceptor_info_named(
     }
     InterceptorInfo::set_can_intercept_symbols(
         obj.arrow().arrow().arrow(),
-        bitand_4::<PropertyHandlerFlags, i32>(flags, property_handler_flags::ONLY_INTERCEPT_STRINGS).not_2(),
+        bitand_4::<PropertyHandlerFlags, i32>(flags, property_handler_flags::ONLY_INTERCEPT_STRINGS).not(),
     );
     InterceptorInfo::set_non_masking(
         obj.arrow().arrow().arrow(),
@@ -4675,6 +4499,7 @@ pub unsafe fn create_interceptor_info_named(
     obj
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub unsafe fn create_named_interceptor_info(
     i_isolate: *mut Isolate,
     getter: Option<unsafe fn(usize, *const PropertyCallbackInfo<Value>) -> u32>,
@@ -4685,7 +4510,7 @@ pub unsafe fn create_named_interceptor_info(
     enumerator: Option<unsafe fn(*const PropertyCallbackInfo<Array>)>,
     definer: Option<unsafe fn(usize, *const PropertyDescriptor, *const PropertyCallbackInfo<Boolean>) -> u32>,
     data: Local<Data>,
-    flags: FlagsPropertyHandlerFlags,
+    flags: Flags<i32, i32, i32>,
 ) -> DirectHandle<InterceptorInfo> {
     let interceptor = create_interceptor_info_named(
         i_isolate, getter, setter, query, descriptor, remover, enumerator, definer, data, flags,
@@ -4693,6 +4518,7 @@ pub unsafe fn create_named_interceptor_info(
     interceptor
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub unsafe fn create_indexed_interceptor_info(
     i_isolate: *mut Isolate,
     getter: Option<unsafe fn(u32, *const PropertyCallbackInfo<Value>) -> u32>,
@@ -4703,7 +4529,7 @@ pub unsafe fn create_indexed_interceptor_info(
     enumerator: Option<unsafe fn(*const PropertyCallbackInfo<Array>)>,
     definer: Option<unsafe fn(u32, *const PropertyDescriptor, *const PropertyCallbackInfo<Boolean>) -> u32>,
     data: Local<Data>,
-    flags: FlagsPropertyHandlerFlags,
+    flags: Flags<i32, i32, i32>,
 ) -> DirectHandle<InterceptorInfo> {
     let interceptor = create_interceptor_info_indexed(
         i_isolate, getter, setter, query, descriptor, remover, enumerator, definer, data, flags,
@@ -4711,6 +4537,7 @@ pub unsafe fn create_indexed_interceptor_info(
     interceptor
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub unsafe fn object_template_set_named_property_handler(
     templ: *mut ObjectTemplate,
     getter: Option<unsafe fn(usize, *const PropertyCallbackInfo<Value>) -> u32>,
@@ -4738,17 +4565,16 @@ pub unsafe fn object_template_set_named_property_handler(
         enumerator,
         definer,
         data,
-        FlagsPropertyHandlerFlags::from_flag(flags),
+        Flags::<i32, i32, i32>::from_flag(flags),
     );
     FunctionTemplateInfo::set_named_property_handler(
         i_isolate,
         cons,
-        DirectHandleInterceptorInfo::from_direct_handle_interceptor_info(obj),
+        DirectHandle::<Union<Undefined, InterceptorInfo>>::from_direct_handle_interceptor_info(obj),
     );
 }
 
 impl ObjectTemplate {
-    /// *
     /// Sets a named property handler on the object template.
     ///
     /// Whenever a property whose name is a string or a symbol is accessed on
@@ -4773,7 +4599,6 @@ impl ObjectTemplate {
         );
     }
 
-    /// *
     /// Mark object instances of the template as undetectable.
     ///
     /// In many ways, undetectable objects behave as though they are not
@@ -4789,7 +4614,7 @@ impl ObjectTemplate {
         FunctionTemplateInfo::set_undetectable(cons.arrow().arrow().arrow(), true);
     }
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
     /// Sets access check callback on the object template and enables access
     /// checks.
     ///
@@ -4810,7 +4635,7 @@ impl ObjectTemplate {
         let foreign = from_c_data_api_access_check_callback_tag(i_isolate, callback);
         AccessCheckInfo::set_callback(
             info.arrow().arrow().arrow(),
-            TaggedUnion::<UnionForeign, TaggedObject>::from_tagged_union_2::<Union<Smi, Foreign>>(foreign.deref_3()),
+            TaggedUnionForeign::from_tagged_union::<Union<Smi, Foreign>>(foreign.deref_2()),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
         if data.base.base.is_empty() {
@@ -4824,12 +4649,12 @@ impl ObjectTemplate {
         FunctionTemplateInfo::set_access_check_info(
             i_isolate,
             cons,
-            DirectHandleAccessCheckInfo::from_direct_handle_access_check_info(info),
+            DirectHandle::<Union<Undefined, AccessCheckInfo>>::from_direct_handle_access_check_info(info),
         );
         FunctionTemplateInfo::set_needs_access_check(cons.arrow().arrow().arrow(), true);
     }
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
     /// Like set_access_check_callback but invokes an interceptor on failed access
     /// checks instead of looking up all-can-read properties. You can only use
     /// either this method or set_access_check_callback, but not both at the same
@@ -4850,7 +4675,7 @@ impl ObjectTemplate {
         let foreign = from_c_data_api_access_check_callback_tag(i_isolate, callback);
         AccessCheckInfo::set_callback(
             info.arrow().arrow().arrow(),
-            TaggedUnion::<UnionForeign, TaggedObject>::from_tagged_union_2::<Union<Smi, Foreign>>(foreign.deref_3()),
+            TaggedUnionForeign::from_tagged_union::<Union<Smi, Foreign>>(foreign.deref_2()),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
         let named_interceptor = create_named_interceptor_info(
@@ -4863,13 +4688,11 @@ impl ObjectTemplate {
             (*named_handler).enumerator,
             (*named_handler).definer,
             (*named_handler).data,
-            FlagsPropertyHandlerFlags::from_flag((*named_handler).flags),
+            Flags::<i32, i32, i32>::from_flag((*named_handler).flags),
         );
         AccessCheckInfo::set_named_interceptor(
             info.arrow().arrow().arrow(),
-            TaggedUnion::<UnionInterceptorInfo, TaggedObject>::from_tagged::<InterceptorInfo>(
-                named_interceptor.deref(),
-            ),
+            TaggedUnionInterceptorInfo::from_tagged::<InterceptorInfo>(named_interceptor.deref()),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
         let indexed_interceptor = create_indexed_interceptor_info(
@@ -4882,7 +4705,7 @@ impl ObjectTemplate {
             (*indexed_handler).enumerator,
             (*indexed_handler).definer,
             (*indexed_handler).data,
-            FlagsPropertyHandlerFlags::from_flag((*indexed_handler).flags),
+            Flags::<i32, i32, i32>::from_flag((*indexed_handler).flags),
         );
         if (*indexed_handler).index_of.is_some() {
             InterceptorInfo::set_indexed_index_of(
@@ -4900,9 +4723,7 @@ impl ObjectTemplate {
         }
         AccessCheckInfo::set_indexed_interceptor(
             info.arrow().arrow().arrow(),
-            TaggedUnion::<UnionInterceptorInfo, TaggedObject>::from_tagged::<InterceptorInfo>(
-                indexed_interceptor.deref(),
-            ),
+            TaggedUnionInterceptorInfo::from_tagged::<InterceptorInfo>(indexed_interceptor.deref()),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
         if data.base.base.is_empty() {
@@ -4916,12 +4737,11 @@ impl ObjectTemplate {
         FunctionTemplateInfo::set_access_check_info(
             i_isolate,
             cons,
-            DirectHandleAccessCheckInfo::from_direct_handle_access_check_info(info),
+            DirectHandle::<Union<Undefined, AccessCheckInfo>>::from_direct_handle_access_check_info(info),
         );
         FunctionTemplateInfo::set_needs_access_check(cons.arrow().arrow().arrow(), true);
     }
 
-    /// *
     /// Sets an indexed property handler on the object template.
     ///
     /// Whenever an indexed property is accessed on objects created from
@@ -4949,7 +4769,7 @@ impl ObjectTemplate {
             (*config).enumerator,
             (*config).definer,
             (*config).data,
-            FlagsPropertyHandlerFlags::from_flag((*config).flags),
+            Flags::<i32, i32, i32>::from_flag((*config).flags),
         );
         if (*config).index_of.is_some() {
             InterceptorInfo::set_indexed_index_of(
@@ -4968,11 +4788,11 @@ impl ObjectTemplate {
         FunctionTemplateInfo::set_indexed_property_handler(
             i_isolate,
             cons,
-            DirectHandleInterceptorInfo::from_direct_handle_interceptor_info(obj),
+            DirectHandle::<Union<Undefined, InterceptorInfo>>::from_direct_handle_interceptor_info(obj),
         );
     }
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
     /// Sets the callback to be used when calling instances created from
     /// this template as a function.  If no callback is set, instances
     /// behave like normal JavaScript objects that cannot be called as a
@@ -5003,11 +4823,10 @@ impl ObjectTemplate {
         FunctionTemplateInfo::set_instance_call_handler(
             i_isolate,
             cons,
-            DirectHandleFunctionTemplateInfo::from_direct_handle_function_template_info(templ),
+            DirectHandle::<Union<Undefined, FunctionTemplateInfo>>::from_direct_handle_function_template_info(templ),
         );
     }
 
-    /// *
     /// Gets the number of internal fields for objects generated from
     /// this template.
     pub unsafe fn internal_field_count(this: *const Self) -> i32 {
@@ -5016,7 +4835,6 @@ impl ObjectTemplate {
         )
     }
 
-    /// *
     /// Sets the number of internal fields for objects generated from
     /// this template.
     pub unsafe fn set_internal_field_count(this: *mut Self, value: i32) {
@@ -5041,13 +4859,11 @@ impl ObjectTemplate {
         );
     }
 
-    /// *
     /// Returns true if the object will be an immutable prototype exotic object.
     pub unsafe fn is_immutable_proto(this: *const Self) -> bool {
         ObjectTemplateInfo::immutable_proto(Utils::open_direct_handle_object_template(this).arrow().arrow().arrow())
     }
 
-    /// *
     /// Makes the ObjectTemplate for an immutable prototype exotic object, with an
     /// immutable __proto__.
     pub unsafe fn set_immutable_proto(this: *mut Self) {
@@ -5061,7 +4877,6 @@ impl ObjectTemplate {
         ObjectTemplateInfo::code_like(Utils::open_direct_handle_object_template(this).arrow().arrow().arrow())
     }
 
-    /// *
     /// Support for TC39 "dynamic code brand checks" proposal.
     ///
     /// This API allows to mark (& query) objects as "code like", which causes
@@ -5078,19 +4893,18 @@ impl ObjectTemplate {
 }
 
 impl DictionaryTemplate {
-    /// * Creates a new template. Also declares data properties that can be passed
+    /// Creates a new template. Also declares data properties that can be passed
     /// on instantiation of the template. Properties can only be declared on
     /// construction and are then immutable. The values are passed on creating the
     /// object via `new_instance()`.
     ///
     /// \param names the keys that can be passed on instantiation.
-    pub unsafe fn make(isolate: *mut v8_isolate::Isolate, names: SpanStringViewBasicStringViewConst) -> Local<Self> {
+    pub unsafe fn make(isolate: *mut v8_isolate::Isolate, names: span<string_view, *const string_view>) -> Local<Self> {
         let i_isolate = isolate as *mut Isolate;
         let _api_scope = rt::scoped(EnterV8NoScriptNoExceptionScope::new(i_isolate));
         Utils::to_local_dictionary_template_info(DictionaryTemplateInfo::create(i_isolate, &raw const names))
     }
 
-    /// *
     /// Creates a new instance of this template.
     ///
     /// \param context The context used to create the dictionary object.
@@ -5136,16 +4950,13 @@ impl CachedData {
     pub unsafe fn destroy(this: *mut Self) {
         if matches!((*this).buffer_policy, BufferPolicy::BufferOwned) {
             if !((*this).data as *mut u8).is_null() {
-                rt::operator_delete((*this).data as *mut rt::c_void);
+                rt::operator_delete_array((*this).data as *mut rt::c_void);
             }
         }
     }
 }
 
-impl modules_fuzztest::Destroy<(), (), (), 0, 0, 0> for CachedData {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { CachedData::destroy(this) }
-}
+rt::forward!(CachedData as v8_maybe::Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 impl CachedData {
     /// Check if the CachedData can be loaded in the given isolate.
@@ -5167,44 +4978,49 @@ impl CachedData {
 impl StreamedSource {
     pub unsafe fn construct_external_source_stream(
         this: *mut Self,
-        mut stream: UniquePtrExternalSourceStream,
+        mut stream: unique_ptr<ExternalSourceStream, default_delete<ExternalSourceStream>>,
         encoding: StreamedSourceEncoding,
     ) {
         let _stream = rt::guard(&raw mut stream);
         let p = rt::operator_new(size_of::<ScriptStreamingData>()) as *mut ScriptStreamingData;
         ScriptStreamingData::construct(
             p,
-            UniquePtrExternalSourceStreamBase::from_unique_ptr::<UniquePtrExternalSourceStream, ExternalSourceStream>(
-                &raw mut stream,
-            ),
+            unique_ptr::<ExternalSourceStreamBase, default_delete<ExternalSourceStreamBase>>::from_unique_ptr::<
+                unique_ptr<ExternalSourceStream, default_delete<ExternalSourceStream>>,
+                ExternalSourceStream,
+            >(&raw mut stream),
             encoding,
         );
-        (*this).impl_ = UniquePtrScriptStreamingData::with_p(p);
+        (*this).impl_ = unique_ptr::<ScriptStreamingData, default_delete<ScriptStreamingData>>::with_p(p);
         (*this).compilation_details = CompilationDetails::new();
         let _cmp = cmp_ne_impl_streamed_source_encoding(encoding, StreamedSourceEncoding::FLEXIBLE_UTF16);
         rt::check!(_cmp, v8_fatal, c"encoding != FLEXIBLE_UTF16");
     }
 
-    pub unsafe fn construct(this: *mut Self, mut stream: UniquePtrFlexibleExternalSourceStream) {
+    pub unsafe fn construct(
+        this: *mut Self,
+        mut stream: unique_ptr<FlexibleExternalSourceStream, default_delete<FlexibleExternalSourceStream>>,
+    ) {
         let _stream = rt::guard(&raw mut stream);
         let p = rt::operator_new(size_of::<ScriptStreamingData>()) as *mut ScriptStreamingData;
         ScriptStreamingData::construct(
             p,
-            UniquePtrExternalSourceStreamBase::from_unique_ptr::<
-                UniquePtrFlexibleExternalSourceStream,
+            unique_ptr::<ExternalSourceStreamBase, default_delete<ExternalSourceStreamBase>>::from_unique_ptr::<
+                unique_ptr<FlexibleExternalSourceStream, default_delete<FlexibleExternalSourceStream>>,
                 FlexibleExternalSourceStream,
             >(&raw mut stream),
             StreamedSourceEncoding::FLEXIBLE_UTF16,
         );
-        (*this).impl_ = UniquePtrScriptStreamingData::with_p(p);
+        (*this).impl_ = unique_ptr::<ScriptStreamingData, default_delete<ScriptStreamingData>>::with_p(p);
         (*this).compilation_details = CompilationDetails::new();
     }
 
-    pub unsafe fn destroy(this: *mut Self) { UniquePtrScriptStreamingData::destroy_2::<()>(&raw mut (*this).impl_); }
+    pub unsafe fn destroy(this: *mut Self) {
+        unique_ptr::<ScriptStreamingData, default_delete<ScriptStreamingData>>::destroy_2::<()>(&raw mut (*this).impl_);
+    }
 }
 
 impl UnboundScript {
-    /// *
     /// Binds the script to the currently entered context.
     pub unsafe fn bind_to_current_context(this: *mut Self) -> Local<v8_script::Script> {
         let function_info = Utils::open_direct_handle_unbound_script(this);
@@ -5236,7 +5052,6 @@ impl UnboundScript {
         )
     }
 
-    /// *
     /// Returns zero based line number of the code_pos location in the script.
     /// -1 will be returned if no information available.
     pub unsafe fn get_line_number(this: *mut Self, code_pos: i32) -> i32 {
@@ -5255,7 +5070,6 @@ impl UnboundScript {
         Script::get_line_number_script(script, code_pos)
     }
 
-    /// *
     /// Returns zero based column number of the code_pos location in the script.
     /// -1 will be returned if no information available.
     pub unsafe fn get_column_number(this: *mut Self, code_pos: i32) -> i32 {
@@ -5289,14 +5103,7 @@ impl UnboundScript {
         );
         Utils::to_local_object(direct_handle_tagged::<TaggedObject, Object>(name, i_isolate))
     }
-}
 
-pub trait GetSourceUrl: Sized {
-    unsafe fn get_source_url(this: *mut Self) -> Local<Value>;
-}
-
-impl UnboundScript {
-    /// *
     /// Data read from magic sourceURL comments.
     pub unsafe fn get_source_url(this: *mut Self) -> Local<Value> {
         let obj = Utils::open_direct_handle_unbound_script(this);
@@ -5319,17 +5126,9 @@ impl UnboundScript {
     }
 }
 
-impl GetSourceUrl for UnboundScript {
-    #[inline(always)]
-    unsafe fn get_source_url(this: *mut Self) -> Local<Value> { UnboundScript::get_source_url(this) }
-}
-
-pub trait GetSourceMappingUrl: Sized {
-    unsafe fn get_source_mapping_url(this: *mut Self) -> Local<Value>;
-}
+rt::forward!(UnboundScript as GetSourceUrl: get_source_url(this: *mut Self) -> Local<Value> = Self::get_source_url);
 
 impl UnboundScript {
-    /// *
     /// Data read from magic sourceMappingURL comments.
     pub unsafe fn get_source_mapping_url(this: *mut Self) -> Local<Value> {
         let obj = Utils::open_direct_handle_unbound_script(this);
@@ -5348,13 +5147,9 @@ impl UnboundScript {
     }
 }
 
-impl GetSourceMappingUrl for UnboundScript {
-    #[inline(always)]
-    unsafe fn get_source_mapping_url(this: *mut Self) -> Local<Value> { UnboundScript::get_source_mapping_url(this) }
-}
+rt::forward!(UnboundScript as GetSourceMappingUrl: get_source_mapping_url(this: *mut Self) -> Local<Value> = Self::get_source_mapping_url);
 
 impl UnboundModuleScript {
-    /// *
     /// Data read from magic sourceURL comments.
     pub unsafe fn get_source_url(this: *mut Self) -> Local<Value> {
         let obj = Utils::open_direct_handle_unbound_module_script(this);
@@ -5377,10 +5172,7 @@ impl UnboundModuleScript {
     }
 }
 
-impl GetSourceUrl for UnboundModuleScript {
-    #[inline(always)]
-    unsafe fn get_source_url(this: *mut Self) -> Local<Value> { UnboundModuleScript::get_source_url(this) }
-}
+rt::forward!(UnboundModuleScript as GetSourceUrl: get_source_url(this: *mut Self) -> Local<Value> = Self::get_source_url);
 
 impl UnboundModuleScript {
     /// A unique id.
@@ -5397,7 +5189,6 @@ impl UnboundModuleScript {
         )
     }
 
-    /// *
     /// Data read from magic sourceMappingURL comments.
     pub unsafe fn get_source_mapping_url(this: *mut Self) -> Local<Value> {
         let obj = Utils::open_direct_handle_unbound_module_script(this);
@@ -5416,15 +5207,9 @@ impl UnboundModuleScript {
     }
 }
 
-impl GetSourceMappingUrl for UnboundModuleScript {
-    #[inline(always)]
-    unsafe fn get_source_mapping_url(this: *mut Self) -> Local<Value> {
-        UnboundModuleScript::get_source_mapping_url(this)
-    }
-}
+rt::forward!(UnboundModuleScript as GetSourceMappingUrl: get_source_mapping_url(this: *mut Self) -> Local<Value> = Self::get_source_mapping_url);
 
 impl v8_script::Script {
-    /// *
     /// Runs the script returning the resulting value. It will be run in the
     /// context in which it was created (ScriptCompiler::CompileBound or
     /// UnboundScript::bind_to_current_context()).
@@ -5478,7 +5263,6 @@ impl v8_script::Script {
 }
 
 impl ScriptOrModule {
-    /// *
     /// The name that was passed by the embedder as resource_name to the
     /// ScriptOrigin. This can be either a v8::String or v8::Undefined.
     pub unsafe fn get_resource_name(this: *mut Self) -> Local<Value> {
@@ -5491,7 +5275,6 @@ impl ScriptOrModule {
         ))
     }
 
-    /// *
     /// The options that were passed by the embedder as host_defined_options to
     /// the ScriptOrigin.
     pub unsafe fn host_defined_options(this: *mut Self) -> Local<Data> {
@@ -5509,7 +5292,6 @@ impl ScriptOrModule {
 }
 
 impl v8_script::Script {
-    /// *
     /// Returns the corresponding context-unbound script.
     pub unsafe fn get_unbound_script(this: *mut Self) -> Local<UnboundScript> {
         let obj = Utils::open_direct_handle_script(this);
@@ -5520,7 +5302,6 @@ impl v8_script::Script {
         to_api_handle::<UnboundScript>(DirectHandle::<Object>::from_direct_handle_shared_function_info(sfi))
     }
 
-    /// *
     /// Returns the id of the corresponding context-unbound script.
     pub unsafe fn script_id(this: *const Self) -> i32 {
         let obj = Utils::open_direct_handle_script(this);
@@ -5530,7 +5311,6 @@ impl v8_script::Script {
         Script::id(cast::<TaggedHeapObject, Tagged<Script>, Script, HeapObject>(script).arrow())
     }
 
-    /// *
     /// The name that was passed by the embedder as resource_name to the
     /// ScriptOrigin. This can be either a v8::String or v8::Undefined.
     pub unsafe fn get_resource_name(this: *mut Self) -> Local<Value> {
@@ -5547,10 +5327,9 @@ impl v8_script::Script {
         ))
     }
 
-    /// *
     /// If the script was compiled, returns the positions of lazy functions which
     /// were eventually compiled and executed.
-    pub unsafe fn get_produced_compile_hints(ret: *mut VectorI32Allocator, this: *const Self) {
+    pub unsafe fn get_produced_compile_hints(ret: *mut vector<i32, allocator<i32>>, this: *const Self) {
         let func = Utils::open_direct_handle_script(this);
         let sfi = JSFunction::shared(func.arrow().arrow().arrow());
         check!(is_script_heap_object(SharedFunctionInfo::script(sfi.arrow())), c"IsScript(sfi->script())");
@@ -5558,24 +5337,25 @@ impl v8_script::Script {
             cast::<TaggedHeapObject, Tagged<Script>, Script, HeapObject>(SharedFunctionInfo::script(sfi.arrow()));
         let maybe_array_list =
             TaggedObject::from_tagged_impl(Script::compiled_lazy_function_positions(script.arrow()).base.base);
-        *ret = VectorI32Allocator::new();
+        *ret = vector::<i32, allocator<i32>>::new();
         let _result = rt::guard(ret);
         if !is_undefined_object(maybe_array_list) {
             let array_list = cast::<TaggedObject, Tagged<ArrayList>, ArrayList, Object>(maybe_array_list);
-            VectorI32Allocator::reserve(ret, ArrayList::length(array_list.arrow()) as usize);
+            vector::<i32, allocator<i32>>::reserve(ret, ArrayList::length(array_list.arrow()) as usize);
             let mut i: i32 = 0;
             while i < ArrayList::length(array_list.arrow()) {
-                let item =
-                    TaggedArrayBaseArrayList::get(array_list.arrow() as *const TaggedArrayBaseArrayList, i as u32);
+                let item = TaggedArrayBase::<ArrayList, Object, HeapObject>::get(
+                    array_list.arrow() as *const TaggedArrayBase<ArrayList, Object, HeapObject>,
+                    i as u32,
+                );
                 check!(is_smi_object(item), c"IsSmi(item)");
-                VectorI32Allocator::push_back_move_move(ret, Smi::to_int(item));
+                vector::<i32, allocator<i32>>::push_back_move(ret, Smi::to_int(item));
                 i += 1;
             }
         }
         core::mem::forget(_result);
     }
 
-    /// *
     /// Get a compile hints collector object which we can use later for retrieving
     /// compile hints (= positions of lazy functions which were compiled and
     /// executed).
@@ -5593,10 +5373,9 @@ impl v8_script::Script {
 }
 
 impl CompileHintsCollector {
-    /// *
     /// Returns the positions of lazy functions which were compiled and executed.
     pub unsafe fn get_compile_hints(
-        ret: *mut VectorI32Allocator,
+        ret: *mut vector<i32, allocator<i32>>,
         this: *const Self,
         v8_isolate: *mut v8_isolate::Isolate,
     ) {
@@ -5604,17 +5383,19 @@ impl CompileHintsCollector {
         let maybe_array_list = TaggedObject::from_tagged_impl(
             Script::compiled_lazy_function_positions(script.arrow().arrow().arrow()).base.base,
         );
-        *ret = VectorI32Allocator::new();
+        *ret = vector::<i32, allocator<i32>>::new();
         let _result = rt::guard(ret);
         if !is_undefined_object(maybe_array_list) {
             let array_list = cast::<TaggedObject, Tagged<ArrayList>, ArrayList, Object>(maybe_array_list);
-            VectorI32Allocator::reserve(ret, ArrayList::length(array_list.arrow()) as usize);
+            vector::<i32, allocator<i32>>::reserve(ret, ArrayList::length(array_list.arrow()) as usize);
             let mut i: i32 = 0;
             while i < ArrayList::length(array_list.arrow()) {
-                let item =
-                    TaggedArrayBaseArrayList::get(array_list.arrow() as *const TaggedArrayBaseArrayList, i as u32);
+                let item = TaggedArrayBase::<ArrayList, Object, HeapObject>::get(
+                    array_list.arrow() as *const TaggedArrayBase<ArrayList, Object, HeapObject>,
+                    i as u32,
+                );
                 check!(is_smi_object(item), c"IsSmi(item)");
-                VectorI32Allocator::push_back_move_move(ret, Smi::to_int(item));
+                vector::<i32, allocator<i32>>::push_back_move(ret, Smi::to_int(item));
                 i += 1;
             }
         }
@@ -5641,7 +5422,7 @@ impl PrimitiveArray {
     }
 
     pub unsafe fn length(this: *const Self) -> i32 {
-        let len = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
+        let len = *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
             Utils::open_direct_handle_primitive_array(this).arrow().arrow().arrow() as *const FixedArrayBase,
         ));
         len as i32
@@ -5654,8 +5435,8 @@ impl PrimitiveArray {
         Utils::api_check(
             index >= 0
                 && (index as u32)
-                    < *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
-                        array.arrow().arrow().arrow() as *const FixedArrayBase,
+                    < *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
+                        array.arrow().arrow().arrow() as *const FixedArrayBase
                     )),
             c"v8::PrimitiveArray::Set".as_ptr(),
             c"index must be greater than or equal to 0 and less than the array length".as_ptr(),
@@ -5675,8 +5456,8 @@ impl PrimitiveArray {
         Utils::api_check(
             index >= 0
                 && (index as u32)
-                    < *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
-                        array.arrow().arrow().arrow() as *const FixedArrayBase,
+                    < *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
+                        array.arrow().arrow().arrow() as *const FixedArrayBase
                     )),
             c"v8::PrimitiveArray::Get".as_ptr(),
             c"index must be greater than or equal to 0 and less than the array length".as_ptr(),
@@ -5698,7 +5479,7 @@ impl PrimitiveArray {
 
 impl v8_data::FixedArray {
     pub unsafe fn length(this: *const Self) -> i32 {
-        let len = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
+        let len = *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
             Utils::open_direct_handle_fixed_array(this).arrow().arrow().arrow() as *const FixedArrayBase,
         ));
         len as i32
@@ -5718,7 +5499,6 @@ impl v8_data::FixedArray {
 }
 
 impl ModuleRequest {
-    /// *
     /// Returns the module specifier for this ModuleRequest.
     pub unsafe fn get_specifier(this: *const Self) -> Local<v8_primitive::String> {
         let self_ = Utils::open_direct_handle_module_request(this);
@@ -5732,14 +5512,12 @@ impl ModuleRequest {
         )))
     }
 
-    /// *
     /// Returns the module import phase for this ModuleRequest.
     pub unsafe fn get_phase(this: *const Self) -> ModuleImportPhase {
         let self_ = Utils::open_direct_handle_module_request(this);
         source_text_module::ModuleRequest::phase(self_.arrow().arrow().arrow())
     }
 
-    /// *
     /// Returns the source code offset of this module request.
     /// Use Module::source_offset_to_location to convert this to line/column numbers.
     pub unsafe fn get_source_offset(this: *const Self) -> i32 {
@@ -5748,7 +5526,6 @@ impl ModuleRequest {
         ) as i32
     }
 
-    /// *
     /// Contains the import attributes for this request in the form:
     /// [key1, value1, source_offset1, key2, value2, source_offset2, ...].
     /// The keys and values are of type v8::String, and the source offsets are of
@@ -5773,7 +5550,6 @@ impl ModuleRequest {
 }
 
 impl v8_script::Module {
-    /// *
     /// If the module is a Source Text Module, returns the name that was passed
     /// by the embedder as resource_name to the ScriptOrigin. If it's a Synthetic
     /// Module, returns the module_name passed to create_synthetic_module().
@@ -5817,7 +5593,6 @@ impl v8_script::Module {
         ))
     }
 
-    /// *
     /// Returns the module's current status.
     pub unsafe fn get_status(this: *const Self) -> ModuleStatus {
         let self_ = Utils::open_direct_handle_module(this);
@@ -5832,7 +5607,6 @@ impl v8_script::Module {
         }
     }
 
-    /// *
     /// For a module in Errored status, this returns the corresponding exception.
     pub unsafe fn get_exception(this: *const Self) -> Local<Value> {
         Utils::api_check(
@@ -5849,7 +5623,6 @@ impl v8_script::Module {
         ))
     }
 
-    /// *
     /// Returns the ModuleRequests for this module.
     pub unsafe fn get_module_requests(this: *const Self) -> Local<v8_data::FixedArray> {
         let self_ = Utils::open_direct_handle_module(this);
@@ -5880,7 +5653,6 @@ impl v8_script::Module {
         }
     }
 
-    /// *
     /// For the given source text offset in this module, returns the corresponding
     /// Location with line and column numbers.
     pub unsafe fn source_offset_to_location(this: *const Self, offset: i32) -> Location {
@@ -5907,7 +5679,6 @@ impl v8_script::Module {
         Location::new(info.line, info.column)
     }
 
-    /// *
     /// Returns the namespace object of this module.
     ///
     /// The module's status must be at least Instantiated.
@@ -5923,7 +5694,6 @@ impl v8_script::Module {
         to_api_handle::<Value>(DirectHandle::<Object>::from_direct_handle_js_module_namespace(module_namespace))
     }
 
-    /// *
     /// Returns the corresponding context-unbound module script.
     ///
     /// The module must be unevaluated, i.e. its status must not be Evaluating,
@@ -5949,7 +5719,6 @@ impl v8_script::Module {
         ))
     }
 
-    /// *
     /// Returns the underlying script's id.
     ///
     /// The module must be a SourceTextModule and must not have a Errored status.
@@ -5968,7 +5737,6 @@ impl v8_script::Module {
         )
     }
 
-    /// *
     /// Returns whether this module is individually asynchronous (for example,
     /// if it's a Source Text Module Record containing a top-level await).
     /// See [[HasTLA]] in https://tc39.es/ecma262/#sec-cyclic-module-records
@@ -5982,7 +5750,6 @@ impl v8_script::Module {
         )
     }
 
-    /// *
     /// Returns whether this module or any of its requested modules is async,
     /// i.e. contains top-level await.
     ///
@@ -5998,28 +5765,25 @@ impl v8_script::Module {
         Module::is_graph_async(self_.arrow(), i_isolate)
     }
 
-    /// *
     /// Returns whether the module is a SourceTextModule.
     pub unsafe fn is_source_text_module(this: *const Self) -> bool {
         let self_ = Utils::open_direct_handle_module(this);
         is_source_text_module_heap_object(self_.deref().base)
     }
 
-    /// *
     /// Returns whether the module is a SyntheticModule.
     pub unsafe fn is_synthetic_module(this: *const Self) -> bool {
         let self_ = Utils::open_direct_handle_module(this);
         is_synthetic_module(self_.deref().base)
     }
 
-    /// *
     /// Returns the identity hash for this object.
     pub unsafe fn get_identity_hash(this: *const Self) -> i32 {
         let self_ = Utils::open_direct_handle_module(this);
         Module::hash(self_.arrow().arrow().arrow())
     }
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
     /// Similar to the variant that takes resolve_module_callback and
     /// ResolveSourceCallback, but uses the index into the array that is returned
     /// by get_module_requests() instead of the specifier and import attributes to
@@ -6042,12 +5806,12 @@ impl v8_script::Module {
         callbacks.module_callback_by_index().write_unaligned(module_callback);
         callbacks.source_callback_by_index().write_unaligned(source_callback);
         if !Module::instantiate(i_isolate, Utils::open_handle_module(this), context, &raw const callbacks) {
-            return Maybe::<bool>::new_bool();
+            return Maybe::<bool>::new();
         }
-        just_move::<bool>(true)
+        just::<bool>(true)
     }
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
     /// Instantiates the module and its dependencies.
     ///
     /// Returns an empty Maybe<bool> if an exception occurred during
@@ -6071,12 +5835,11 @@ impl v8_script::Module {
         callbacks.module_callback().write_unaligned(module_callback);
         callbacks.source_callback().write_unaligned(source_callback);
         if !Module::instantiate(i_isolate, Utils::open_handle_module(this), context, &raw const callbacks) {
-            return Maybe::<bool>::new_bool();
+            return Maybe::<bool>::new();
         }
-        just_move::<bool>(true)
+        just::<bool>(true)
     }
 
-    /// *
     /// Evaluates the module and its dependencies.
     ///
     /// If status is Instantiated, run the module's code and return a Promise
@@ -6113,7 +5876,6 @@ impl v8_script::Module {
         )
     }
 
-    /// *
     /// Evaluates async dependencies of a module and defer its evaluation
     ///
     /// It implements 13.3.10.4.1 ContinueDynamicImport, Step 6.e.
@@ -6162,7 +5924,7 @@ impl v8_script::Module {
         let mut i: usize = 0;
         while i < ZoneVector::<Handle<SourceTextModule>>::size(&raw const evaluation_list) {
             let dep_module = Handle::<Module>::from_handle::<SourceTextModule>(
-                *ZoneVector::<Handle<SourceTextModule>>::index(&raw mut evaluation_list, i),
+                *ZoneVector::<Handle<SourceTextModule>>::index_mut(&raw mut evaluation_list, i),
             );
             let v8_dep_module = Utils::to_local::<Module, Self>(dep_module);
             let mut maybe_eval_result = MaybeLocal::<Value>::from_maybe_local::<Promise>(Self::evaluate(
@@ -6197,7 +5959,7 @@ impl v8_script::Module {
         ))
     }
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
     /// Creates a new SyntheticModule with the specified export names, where
     /// evaluation_steps will be executed upon module evaluation.
     /// export_names must not contain duplicates.
@@ -6206,7 +5968,7 @@ impl v8_script::Module {
     pub unsafe fn create_synthetic_module(
         v8_isolate: *mut v8_isolate::Isolate,
         module_name: Local<v8_primitive::String>,
-        export_names: *const SpanStringLocalConst,
+        export_names: *const span<Local<v8_primitive::String>, *const Local<v8_primitive::String>>,
         evaluation_steps: Option<unsafe fn(usize, usize) -> MaybeLocal<Promise>>,
         host_defined_options: Local<Data>,
     ) -> Local<Self> {
@@ -6220,7 +5982,7 @@ impl v8_script::Module {
             AllocationType::Young,
             AllocationHint::new(),
         ));
-        let i_export_names_len = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
+        let i_export_names_len = *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
             i_export_names.arrow().arrow().arrow() as *const FixedArrayBase,
         ));
         for i in 0..i_export_names_len {
@@ -6254,12 +6016,13 @@ impl v8_script::Module {
         )))
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     /// TODO(https://crbug.com/545375591): Advance to V8_DEPRECATED and then remove
     /// this overload once all embedders have been migrated to the one above.
     pub unsafe fn create_synthetic_module_2(
         v8_isolate: *mut v8_isolate::Isolate,
         module_name: Local<v8_primitive::String>,
-        export_names: *const SpanStringLocalConst,
+        export_names: *const span<Local<v8_primitive::String>, *const Local<v8_primitive::String>>,
         evaluation_steps: Option<unsafe fn(usize, usize) -> MaybeLocal<Value>>,
         host_defined_options: Local<Data>,
     ) -> Local<Self> {
@@ -6283,7 +6046,6 @@ impl v8_script::Module {
         )
     }
 
-    /// *
     /// Returns the host defined options set during create_synthetic_module().
     /// Must only be called on SyntheticModules.
     pub unsafe fn get_synthetic_module_host_defined_options(this: *const Self) -> Local<Data> {
@@ -6305,7 +6067,6 @@ impl v8_script::Module {
         ))
     }
 
-    /// *
     /// Set this module's exported value for the name export_name to the specified
     /// export_value. This method must be called only on Modules created via
     /// create_synthetic_module.  An error will be thrown if export_name is not one
@@ -6343,19 +6104,18 @@ impl v8_script::Module {
         )
         .is_nothing()
         {
-            return Maybe::<bool>::new_bool();
+            return Maybe::<bool>::new();
         }
-        just_move::<bool>(true)
+        just::<bool>(true)
     }
 
-    /// *
     /// Search the modules requested directly or indirectly by the module for
     /// any top-level await that has not yet resolved. If there is any, the
     /// returned pair of vectors (of equal size) contain the unresolved module
     /// and corresponding message with the pending top-level await.
     /// An embedder may call this before exiting to improve error messages.
     pub unsafe fn get_stalled_top_level_await_messages(
-        ret: *mut PairModuleLocalVector,
+        ret: *mut pair<LocalVector<Self>, LocalVector<Message>>,
         this: *mut Self,
         isolate: *mut v8_isolate::Isolate,
     ) {
@@ -6367,7 +6127,7 @@ impl v8_script::Module {
             c"v8::Module::GetStalledTopLevelAwaitMessages must only be called on a SourceTextModule".as_ptr(),
         );
         rt::object!(
-            PairSourceTextModuleDirectHandleVector,
+            pair<DirectHandleVector<SourceTextModule>, DirectHandleVector<JSMessageObject>>,
             stalled_awaits = SourceTextModule::get_stalled_top_level_await_messages(
                 cast::<DirectHandle<Module>, DirectHandle<SourceTextModule>, SourceTextModule, Module>(self_)
                     .arrow()
@@ -6406,7 +6166,7 @@ impl v8_script::Module {
                 WrappedIteratorJSMessageObject::inc(&raw mut begin);
             }
         }
-        PairModuleLocalVector::construct_with_u1_ref_3(ret, &raw mut modules, &raw mut messages);
+        *ret = pair::<LocalVector<Self>, LocalVector<Message>>::with_u1_ref_ref(&raw mut modules, &raw mut messages);
     }
 }
 
@@ -6443,6 +6203,7 @@ pub unsafe fn get_script_details(
     script_details
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl ScriptCompiler {
     pub unsafe fn compile_unbound_internal(
         v8_isolate: *mut v8_isolate::Isolate,
@@ -6463,10 +6224,9 @@ impl ScriptCompiler {
         let mut trace_event_unique_category_group_enabled =
             acquire_load_isize(TRACE_EVENT_UNIQUE_ATOMIC2712.p()) as usize as *const u8;
         if trace_event_unique_category_group_enabled.is_null() {
-            let object = TraceEventHelper::get_tracing_controller();
-            trace_event_unique_category_group_enabled = ((**(object as *const *const TracingControllerVtable))
-                .get_category_group_enabled)(
-                object, c"disabled-by-default-v8.compile".as_ptr()
+            trace_event_unique_category_group_enabled = TracingController::dyn_get_category_group_enabled(
+                TraceEventHelper::get_tracing_controller(),
+                c"disabled-by-default-v8.compile".as_ptr(),
             );
             release_store_isize(
                 TRACE_EVENT_UNIQUE_ATOMIC2712.p(),
@@ -6509,12 +6269,7 @@ impl ScriptCompiler {
             if (*source).consume_cache_task.to_bool() {
                 // Take ownership of the internal deserialization task and clear it off
                 // the consume task on the source.
-                rt::scoped!(
-                    UniquePtrBackgroundDeserializeTask,
-                    deserialize_task = UniquePtrBackgroundDeserializeTask::new_move(
-                        &raw mut (*(*source).consume_cache_task.arrow()).impl_
-                    )
-                );
+                rt::scoped!(unique_ptr<BackgroundDeserializeTask, default_delete<BackgroundDeserializeTask>>, deserialize_task = unique_ptr::<BackgroundDeserializeTask, default_delete<BackgroundDeserializeTask>>::new_move(&raw mut (*(*source).consume_cache_task.arrow()).impl_));
                 maybe_function_info = Compiler::get_shared_function_info_for_script_with_deserialize_task(
                     i_isolate,
                     str_,
@@ -6529,13 +6284,7 @@ impl ScriptCompiler {
                     BackgroundDeserializeTask::rejected(deserialize_task.arrow());
             } else {
                 // AlignedCachedData takes care of pointer-aligning the data.
-                rt::scoped!(
-                    UniquePtrAlignedCachedData,
-                    cached_data = make_unique_aligned_cached_data(
-                        (*(*source).cached_data.arrow()).data,
-                        (*(*source).cached_data.arrow()).length
-                    )
-                );
+                rt::scoped!(unique_ptr<AlignedCachedData, default_delete<AlignedCachedData>>, cached_data = make_unique_aligned_cached_data((*(*source).cached_data.arrow()).data, (*(*source).cached_data.arrow()).length));
                 maybe_function_info = Compiler::get_shared_function_info_for_script_with_cached_data(
                     i_isolate,
                     str_,
@@ -6585,7 +6334,6 @@ impl ScriptCompiler {
 pub static TRACE_EVENT_UNIQUE_ATOMIC2712: rt::Global<isize> = rt::Global::new(0);
 
 impl ScriptCompiler {
-    /// *
     /// Compiles the specified script (context-independent).
     /// Cached data as part of the source object can be optionally produced to be
     /// consumed later to speed up compilation of identical source scripts.
@@ -6612,7 +6360,6 @@ impl ScriptCompiler {
         Self::compile_unbound_internal(v8_isolate, source, options, no_cache_reason)
     }
 
-    /// *
     /// Compiles the specified script (bound to current context).
     ///
     /// \param source Script source code.
@@ -6643,12 +6390,11 @@ impl ScriptCompiler {
         MaybeLocal::from_local(UnboundScript::bind_to_current_context(Local::<UnboundScript>::arrow(&raw const result)))
     }
 
-    /// *
     /// Compile an ES module, returning a Module that encapsulates
     /// the compiled code.
     ///
     /// Corresponds to the ParseModule abstract operation in the
-    /// ECMA_SCRIPT specification.
+    /// ECMAScript specification.
     pub unsafe fn compile_module(
         v8_isolate: *mut v8_isolate::Isolate,
         source: *mut ScriptCompilerSource,
@@ -6680,7 +6426,6 @@ impl ScriptCompiler {
         ))
     }
 
-    /// *
     /// Compile a function for a given context. This is equivalent to running
     ///
     /// with (obj) {
@@ -6763,7 +6508,7 @@ impl ScriptCompiler {
             (*source).resource_options,
         );
         script_details.wrapped_arguments = MaybeHandle::<FixedArray>::from_handle::<FixedArray>(arguments_list);
-        rt::scoped!(UniquePtrAlignedCachedData, cached_data = UniquePtrAlignedCachedData::new());
+        rt::scoped!(unique_ptr<AlignedCachedData, default_delete<AlignedCachedData>>, cached_data = unique_ptr::<AlignedCachedData, default_delete<AlignedCachedData>>::new());
         if (options & Self::CONSUME_CODE_CACHE) as i32 != 0 {
             // ScriptData takes care of pointer-aligning the data.
             let p = rt::operator_new(size_of::<AlignedCachedData>()) as *mut AlignedCachedData;
@@ -6772,7 +6517,7 @@ impl ScriptCompiler {
                 (*(*source).cached_data.arrow()).data,
                 (*(*source).cached_data.arrow()).length,
             );
-            UniquePtrAlignedCachedData::reset::<()>(&raw mut cached_data, p);
+            unique_ptr::<AlignedCachedData, default_delete<AlignedCachedData>>::reset::<()>(&raw mut cached_data, p);
         }
         let mut result = DirectHandle::<JSFunction>::new();
         let has_exception = !Compiler::get_wrapped_function(
@@ -6802,8 +6547,8 @@ impl ScriptStreamingTask {
     pub unsafe fn run(this: *mut Self) { BackgroundCompileTask::run((*(*this).data).task.arrow()); }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl ScriptCompiler {
-    /// *
     /// Returns a task which streams script data into V8, or NULL if the script
     /// cannot be streamed. The user is responsible for running the task on a
     /// background thread and deleting it. When ran, the task starts parsing the
@@ -6826,24 +6571,16 @@ impl ScriptCompiler {
             c"v8::ScriptCompiler::StartStreaming".as_ptr(),
             c"Invalid CompileOptions".as_ptr(),
         );
-        if !(*V8_FLAGS.p()).script_streaming.to_bool() {
+        if !V8_FLAGS.script_streaming.to_bool() {
             return std::ptr::null_mut::<ScriptStreamingTask>();
         }
         let i_isolate = v8_isolate as *mut Isolate;
         let data = StreamedSource::impl_(source);
-        rt::scoped!(
-            UniquePtrBackgroundCompileTask,
-            task = make_unique_background_compile_task(
-                data,
-                i_isolate,
-                type_,
-                options,
-                StreamedSource::compilation_details(source),
-                compile_hint_callback,
-                compile_hint_callback_data
-            )
+        rt::scoped!(unique_ptr<BackgroundCompileTask, default_delete<BackgroundCompileTask>>, task = make_unique_background_compile_task(data, i_isolate, type_, options, StreamedSource::compilation_details(source), compile_hint_callback, compile_hint_callback_data));
+        unique_ptr::<BackgroundCompileTask, default_delete<BackgroundCompileTask>>::assign_move_unique_ptr(
+            &raw mut (*data).task,
+            &raw mut task,
         );
-        UniquePtrBackgroundCompileTask::assign_move_unique_ptr_move(&raw mut (*data).task, &raw mut task);
         rt::new_at(
             rt::operator_new(size_of::<ScriptStreamingTask>()) as *mut ScriptStreamingTask,
             ScriptStreamingTask::new(data),
@@ -6852,25 +6589,28 @@ impl ScriptCompiler {
 }
 
 impl ConsumeCodeCacheTask {
-    pub unsafe fn construct(this: *mut Self, mut impl_: UniquePtrBackgroundDeserializeTask) {
+    pub unsafe fn construct(
+        this: *mut Self,
+        mut impl_: unique_ptr<BackgroundDeserializeTask, default_delete<BackgroundDeserializeTask>>,
+    ) {
         let _impl = rt::guard(&raw mut impl_);
-        (*this).impl_ = UniquePtrBackgroundDeserializeTask::new_move(&raw mut impl_);
+        (*this).impl_ = unique_ptr::<BackgroundDeserializeTask, default_delete<BackgroundDeserializeTask>>::new_move(
+            &raw mut impl_,
+        );
     }
 
     pub unsafe fn destroy(this: *mut Self) {
-        UniquePtrBackgroundDeserializeTask::destroy_2::<()>(&raw mut (*this).impl_);
+        unique_ptr::<BackgroundDeserializeTask, default_delete<BackgroundDeserializeTask>>::destroy_2::<()>(
+            &raw mut (*this).impl_,
+        );
     }
 }
 
-impl modules_fuzztest::Destroy<(), (), (), 0, 0, 0> for ConsumeCodeCacheTask {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { ConsumeCodeCacheTask::destroy(this) }
-}
+rt::forward!(ConsumeCodeCacheTask as v8_maybe::Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 impl ConsumeCodeCacheTask {
     pub unsafe fn run(this: *mut Self) { BackgroundDeserializeTask::run((*this).impl_.arrow()); }
 
-    /// *
     /// Provides the source text string and origin information to the consumption
     /// task. May be called before, during, or after Run(). This step checks
     /// whether the script matches an existing script in the Isolate's
@@ -6907,18 +6647,16 @@ impl ConsumeCodeCacheTask {
         );
     }
 
-    /// *
     /// Returns whether the embedder should call merge_with_existing_script. This
     /// function may be called from any thread, any number of times, but its
     /// return value is only meaningful after source_text_available has completed.
     pub unsafe fn should_merge_with_existing_script(this: *const Self) -> bool {
-        if !(*V8_FLAGS.p()).merge_background_deserialized_script_with_compilation_cache.to_bool() {
+        if !V8_FLAGS.merge_background_deserialized_script_with_compilation_cache.to_bool() {
             return false;
         }
         BackgroundDeserializeTask::should_merge_with_existing_script((*this).impl_.arrow())
     }
 
-    /// *
     /// Merges newly deserialized data into an existing script which was found
     /// during source_text_available. May be called only after Run() has completed.
     /// Can execute on any thread, like Run().
@@ -6930,10 +6668,10 @@ impl ConsumeCodeCacheTask {
 impl ScriptCompiler {
     pub unsafe fn start_consuming_code_cache(
         v8_isolate: *mut v8_isolate::Isolate,
-        mut cached_data: UniquePtrCachedData,
+        mut cached_data: unique_ptr<CachedData, default_delete<CachedData>>,
     ) -> *mut ConsumeCodeCacheTask {
         let _cached_data = rt::guard(&raw mut cached_data);
-        if !(*V8_FLAGS.p()).concurrent_cache_deserialization.to_bool() {
+        if !V8_FLAGS.concurrent_cache_deserialization.to_bool() {
             return std::ptr::null_mut::<ConsumeCodeCacheTask>();
         }
         let i_isolate = v8_isolate as *mut Isolate;
@@ -6943,7 +6681,7 @@ impl ScriptCompiler {
         let p = rt::operator_new(size_of::<ConsumeCodeCacheTask>()) as *mut ConsumeCodeCacheTask;
         ConsumeCodeCacheTask::construct(
             p,
-            make_unique_with_args_unique_ptr_move::<Isolate, CachedData, BackgroundDeserializeTask>(
+            make_unique_with_args_unique_ptr::<Isolate, CachedData, BackgroundDeserializeTask>(
                 i_isolate,
                 &raw mut cached_data,
             ),
@@ -6953,10 +6691,10 @@ impl ScriptCompiler {
 
     pub unsafe fn start_consuming_code_cache_on_background(
         v8_isolate: *mut v8_isolate::Isolate,
-        mut cached_data: UniquePtrCachedData,
+        mut cached_data: unique_ptr<CachedData, default_delete<CachedData>>,
     ) -> *mut ConsumeCodeCacheTask {
         let _cached_data = rt::guard(&raw mut cached_data);
-        if !(*V8_FLAGS.p()).concurrent_cache_deserialization.to_bool() {
+        if !V8_FLAGS.concurrent_cache_deserialization.to_bool() {
             return std::ptr::null_mut::<ConsumeCodeCacheTask>();
         }
         let i_isolate = v8_isolate as *mut Isolate;
@@ -6966,7 +6704,7 @@ impl ScriptCompiler {
         let p = rt::operator_new(size_of::<ConsumeCodeCacheTask>()) as *mut ConsumeCodeCacheTask;
         ConsumeCodeCacheTask::construct(
             p,
-            make_unique_with_args_unique_ptr_move::<Isolate, CachedData, BackgroundDeserializeTask>(
+            make_unique_with_args_unique_ptr::<Isolate, CachedData, BackgroundDeserializeTask>(
                 i_isolate,
                 &raw mut cached_data,
             ),
@@ -7003,8 +6741,8 @@ pub unsafe fn compile_streamed_source(
     )
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl ScriptCompiler {
-    /// *
     /// Compiles a streamed script (bound to current context).
     ///
     /// This can only be called after the streaming has finished
@@ -7023,10 +6761,9 @@ impl ScriptCompiler {
         let mut trace_event_unique_category_group_enabled =
             acquire_load_isize(TRACE_EVENT_UNIQUE_ATOMIC2981.p()) as usize as *const u8;
         if trace_event_unique_category_group_enabled.is_null() {
-            let object = TraceEventHelper::get_tracing_controller();
-            trace_event_unique_category_group_enabled = ((**(object as *const *const TracingControllerVtable))
-                .get_category_group_enabled)(
-                object, c"disabled-by-default-v8.compile".as_ptr()
+            trace_event_unique_category_group_enabled = TracingController::dyn_get_category_group_enabled(
+                TraceEventHelper::get_tracing_controller(),
+                c"disabled-by-default-v8.compile".as_ptr(),
             );
             release_store_isize(
                 TRACE_EVENT_UNIQUE_ATOMIC2981.p(),
@@ -7074,8 +6811,8 @@ impl ScriptCompiler {
 
 pub static TRACE_EVENT_UNIQUE_ATOMIC2981: rt::Global<isize> = rt::Global::new(0);
 
+#[cfg(not(feature = "libv8.so"))]
 impl ScriptCompiler {
-    /// *
     /// Compiles a streamed module script.
     ///
     /// This can only be called after the streaming has finished
@@ -7094,10 +6831,9 @@ impl ScriptCompiler {
         let mut trace_event_unique_category_group_enabled =
             acquire_load_isize(TRACE_EVENT_UNIQUE_ATOMIC3001.p()) as usize as *const u8;
         if trace_event_unique_category_group_enabled.is_null() {
-            let object = TraceEventHelper::get_tracing_controller();
-            trace_event_unique_category_group_enabled = ((**(object as *const *const TracingControllerVtable))
-                .get_category_group_enabled)(
-                object, c"disabled-by-default-v8.compile".as_ptr()
+            trace_event_unique_category_group_enabled = TracingController::dyn_get_category_group_enabled(
+                TraceEventHelper::get_tracing_controller(),
+                c"disabled-by-default-v8.compile".as_ptr(),
             );
             release_store_isize(
                 TRACE_EVENT_UNIQUE_ATOMIC3001.p(),
@@ -7143,7 +6879,6 @@ impl ScriptCompiler {
 pub static TRACE_EVENT_UNIQUE_ATOMIC3001: rt::Global<isize> = rt::Global::new(0);
 
 impl ScriptCompiler {
-    /// *
     /// Return a version tag for CachedData for the current V8 version, embedder
     /// version string, and flags.
     ///
@@ -7162,10 +6897,9 @@ impl ScriptCompiler {
     ///  Alternatively, this tag can be stored alongside the cached data and
     ///  compared when it is being used.
     pub unsafe fn cached_data_version_tag() -> u32 {
-        hash_combine_9::<u32, u32>(Version::hash(), &FlagList::hash()) as u32
+        hash_combine_7::<u32, u32, u32>(Version::hash(), &FlagList::hash()) as u32
     }
 
-    /// *
     /// Creates and returns code cache for the specified unbound_script.
     /// This will return nullptr if the script cannot be serialized. The
     /// CachedData returned by this function should be owned by the caller.
@@ -7180,7 +6914,6 @@ impl ScriptCompiler {
         CodeSerializer::serialize(i_isolate, shared)
     }
 
-    /// *
     /// Creates and returns code cache for the specified unbound_module_script.
     /// This will return nullptr if the script cannot be serialized. The
     /// CachedData returned by this function should be owned by the caller.
@@ -7199,7 +6932,6 @@ impl ScriptCompiler {
         CodeSerializer::serialize(i_isolate, shared)
     }
 
-    /// *
     /// Creates and returns code cache for the specified function that was
     /// previously produced by compile_function.
     /// This will return nullptr if the script cannot be serialized. The
@@ -7227,8 +6959,8 @@ impl ScriptCompiler {
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl v8_script::Script {
-    /// *
     /// A shorthand for ScriptCompiler::Compile().
     pub unsafe fn compile(
         context: Local<Context>,
@@ -7270,18 +7002,17 @@ impl v8_script::Script {
 }
 
 impl TryCatch {
-    /// *
     /// Creates a new try/catch block and registers it with v8.  Note that
     /// all TryCatch blocks should be stack allocated because the memory
     /// location itself is compared against JavaScript try/catch blocks.
     pub unsafe fn construct(this: *mut Self, v8_isolate: *mut v8_isolate::Isolate) {
         (*this).i_isolate = v8_isolate as *mut Isolate;
         (*this).next = Isolate::try_catch_handler((*this).i_isolate);
-        (*this).flags = BitFieldBool0U8::encode::<{ BIT_FIELD_SHIFT_0 }>(false)
-            | BitFieldBool1U8::encode::<{ BIT_FIELD_SHIFT_1 }>(true)
-            | BitFieldBool2U8::encode::<{ BIT_FIELD_SHIFT_2 }>(true)
-            | BitFieldBool3U8::encode::<{ BIT_FIELD_SHIFT_3 }>(false)
-            | BitFieldBool4U8::encode::<{ BIT_FIELD_SHIFT_4 }>(false);
+        (*this).flags = BitField::<bool, 0, 1, u8>::encode::<{ BIT_FIELD_SHIFT_0 }>(false)
+            | BitField::<bool, 1, 1, u8>::encode::<{ BIT_FIELD_SHIFT_1 }>(true)
+            | BitField::<bool, 2, 1, u8>::encode::<{ BIT_FIELD_SHIFT_2 }>(true)
+            | BitField::<bool, 3, 1, u8>::encode::<{ BIT_FIELD_SHIFT_3 }>(false)
+            | BitField::<bool, 4, 1, u8>::encode::<{ BIT_FIELD_SHIFT_4 }>(false);
         Self::reset_internal(this);
         // Special handling for simulators which have a separate JS stack.
         (*this).js_stack_comparable_address = SimulatorStack::register_js_stack_comparable_address((*this).i_isolate);
@@ -7289,10 +7020,7 @@ impl TryCatch {
     }
 }
 
-impl v8_locker::Construct<v8_isolate::Isolate> for TryCatch {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self, v8_isolate: *mut v8_isolate::Isolate) { TryCatch::construct(this, v8_isolate) }
-}
+rt::forward!(TryCatch as ConstructWithIsolate_2<v8_isolate::Isolate>: construct(this: *mut Self, v8_isolate: *mut v8_isolate::Isolate) = Self::construct);
 
 pub unsafe fn to_object(object: *mut rt::c_void) -> TaggedObject { TaggedObject::with_o(object as usize) }
 
@@ -7305,12 +7033,11 @@ pub unsafe fn to_object(object: *mut rt::c_void) -> TaggedObject { TaggedObject:
 /// side-effect termination exception must remain pending until
 /// Debug::stop_side_effect_check_mode() converts it into an EvalError.
 pub unsafe fn must_propagate_termination_exception(isolate: *mut Isolate) -> bool {
-    !ThreadLocalTop::call_depth_is_zero(Isolate::thread_local_top(isolate))
+    !ThreadLocalTop::call_depth_is_zero(Isolate::thread_local_top_mut(isolate))
         || Isolate::should_check_side_effects(isolate)
 }
 
 impl TryCatch {
-    /// *
     /// Unregisters and deletes this try/catch block.
     pub unsafe fn destroy(this: *mut Self) {
         if Self::has_caught(this) {
@@ -7323,7 +7050,7 @@ impl TryCatch {
                     // message, script, and location need to be restored to Isolate TLS
                     // for reuse.  capture_message needs to be disabled so that Throw()
                     // does not create a new message.
-                    (*Isolate::thread_local_top((*this).i_isolate)).rethrowing_message = true as u8;
+                    (*Isolate::thread_local_top_mut((*this).i_isolate)).rethrowing_message = true as u8;
                     Isolate::set_pending_message((*this).i_isolate, to_object((*this).message_obj));
                 }
                 Isolate::unregister_try_catch_handler((*this).i_isolate, this);
@@ -7342,10 +7069,7 @@ impl TryCatch {
     }
 }
 
-impl modules_fuzztest::Destroy<(), (), (), 0, 0, 0> for TryCatch {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { TryCatch::destroy(this) }
-}
+rt::forward!(TryCatch as v8_maybe::Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 impl TryCatch {
     /// Declaring operator new and delete as deleted is not spec compliant.
@@ -7358,11 +7082,9 @@ impl TryCatch {
 
     pub unsafe fn operator_delete_array(p1: *mut rt::c_void, p2: usize) { OS::abort() }
 
-    /// *
     /// Returns true if an exception has been caught by this try/catch block.
     pub unsafe fn has_caught(this: *const Self) -> bool { !is_the_hole_object(to_object((*this).exception)) }
 
-    /// *
     /// Returns true if an exception has been caught due to script execution
     /// being terminated.
     ///
@@ -7381,7 +7103,6 @@ impl TryCatch {
             .base)
     }
 
-    /// *
     /// Throws the exception caught by this TryCatch in a way that avoids
     /// it being caught again by this same TryCatch.  As with throw_exception
     /// it is illegal to execute any JavaScript operations after calling
@@ -7395,7 +7116,6 @@ impl TryCatch {
         Local::from_local_primitive(undefined((*this).i_isolate as *mut v8_isolate::Isolate))
     }
 
-    /// *
     /// Returns the exception caught by this try/catch block.  If no exception has
     /// been caught an empty handle is returned.
     pub unsafe fn exception(this: *const Self) -> Local<Value> {
@@ -7413,7 +7133,6 @@ impl TryCatch {
         ))
     }
 
-    /// *
     /// Returns the .stack property of an object.  If no .stack
     /// property is present an empty handle is returned.
     pub unsafe fn stack_trace_with_exception(context: Local<Context>, exception: Local<Value>) -> MaybeLocal<Value> {
@@ -7435,7 +7154,7 @@ impl TryCatch {
             DirectHandle::<JSReceiver>::from_direct_handle_js_object(obj),
             DirectHandle::<Name>::from_direct_handle(name),
         );
-        if Maybe::<bool>::ne(&raw const maybe, &just_move::<bool>(true)) {
+        if Maybe::<bool>::ne(&raw const maybe, &just::<bool>(true)) {
             return MaybeLocal::new();
         }
         EnterV8InternalScope::<InternalEscapableScope, false>::escape_maybe_value::<MaybeHandle<Object>, Value>(
@@ -7448,7 +7167,6 @@ impl TryCatch {
         )
     }
 
-    /// *
     /// Returns the .stack property of the thrown object.  If no .stack property is
     /// present or if this try/catch block has not caught an exception, an empty
     /// handle is returned.
@@ -7459,7 +7177,6 @@ impl TryCatch {
         Self::stack_trace_with_exception(context, Self::exception(this))
     }
 
-    /// *
     /// Returns the message associated with this exception.  If there is
     /// no message associated an empty handle is returned.
     pub unsafe fn message(this: *const Self) -> Local<Message> {
@@ -7471,7 +7188,6 @@ impl TryCatch {
         }
     }
 
-    /// *
     /// Clears any exceptions that may have been caught by this try/catch block.
     /// After this method has been called, has_caught() will return false. Cancels
     /// the scheduled exception if it is caught and ReThrow() is not called before.
@@ -7502,7 +7218,6 @@ impl TryCatch {
         (*this).message_obj = the_hole.base.ptr() as *mut rt::c_void;
     }
 
-    /// *
     /// For certain types of exceptions, it makes no sense to continue execution.
     ///
     /// If can_continue returns false, the correct action is to perform any C++
@@ -7510,10 +7225,9 @@ impl TryCatch {
     /// has_terminated returns true, it is possible to call
     /// cancel_terminate_execution in order to continue calling into the engine.
     pub unsafe fn can_continue(this: *const Self) -> bool {
-        BitFieldBool1U8::decode_u8::<{ BitFieldBool1U8::MASK_BOOL }>((*this).flags)
+        BitField::<bool, 1, 1, u8>::decode::<{ BitField::<bool, 1, 1, u8>::MASK_BOOL }>((*this).flags)
     }
 
-    /// *
     /// Set verbosity of the external exception handler.
     ///
     /// By default, exceptions that are caught by an external exception
@@ -7521,65 +7235,67 @@ impl TryCatch {
     /// external exception handler to have exceptions caught by the
     /// handler reported as if they were not caught.
     pub unsafe fn set_verbose(this: *mut Self, value: bool) {
-        (*this).flags = BitFieldBool0U8::update_u8::<{ BitFieldBool0U8::MASK_BOOL }, { BIT_FIELD_SHIFT_0 }, 0>(
-            (*this).flags,
-            value,
-        );
+        (*this).flags = BitField::<bool, 0, 1, u8>::update::<
+            { BitField::<bool, 0, 1, u8>::MASK_BOOL },
+            { BIT_FIELD_SHIFT_0 },
+            0,
+        >((*this).flags, value);
     }
 
-    /// *
     /// Returns true if verbosity is enabled.
     pub unsafe fn is_verbose(this: *const Self) -> bool {
-        BitFieldBool0U8::decode_u8::<{ BitFieldBool0U8::MASK_BOOL }>((*this).flags)
+        BitField::<bool, 0, 1, u8>::decode::<{ BitField::<bool, 0, 1, u8>::MASK_BOOL }>((*this).flags)
     }
 
-    /// *
     /// Set whether or not this TryCatch should capture a Message object
     /// which holds source information about where the exception
     /// occurred.  True by default.
     pub unsafe fn set_capture_message(this: *mut Self, value: bool) {
-        (*this).flags = BitFieldBool2U8::update_u8::<{ BitFieldBool2U8::MASK_BOOL }, { BIT_FIELD_SHIFT_2 }, 0>(
-            (*this).flags,
-            value,
-        );
+        (*this).flags = BitField::<bool, 2, 1, u8>::update::<
+            { BitField::<bool, 2, 1, u8>::MASK_BOOL },
+            { BIT_FIELD_SHIFT_2 },
+            0,
+        >((*this).flags, value);
     }
 
     /// Helper methods for internal::Isolate.
     pub unsafe fn capture_message(this: *const Self) -> bool {
-        BitFieldBool2U8::decode_u8::<{ BitFieldBool2U8::MASK_BOOL }>((*this).flags)
+        BitField::<bool, 2, 1, u8>::decode::<{ BitField::<bool, 2, 1, u8>::MASK_BOOL }>((*this).flags)
     }
 
     pub unsafe fn set_can_continue(this: *mut Self, value: bool) {
-        (*this).flags = BitFieldBool1U8::update_u8::<{ BitFieldBool1U8::MASK_BOOL }, { BIT_FIELD_SHIFT_1 }, 0>(
-            (*this).flags,
-            value,
-        );
+        (*this).flags = BitField::<bool, 1, 1, u8>::update::<
+            { BitField::<bool, 1, 1, u8>::MASK_BOOL },
+            { BIT_FIELD_SHIFT_1 },
+            0,
+        >((*this).flags, value);
     }
 
     pub unsafe fn rethrow(this: *const Self) -> bool {
-        BitFieldBool3U8::decode_u8::<{ BitFieldBool3U8::MASK_BOOL }>((*this).flags)
+        BitField::<bool, 3, 1, u8>::decode::<{ BitField::<bool, 3, 1, u8>::MASK_BOOL }>((*this).flags)
     }
 
     pub unsafe fn set_rethrow(this: *mut Self, value: bool) {
-        (*this).flags = BitFieldBool3U8::update_u8::<{ BitFieldBool3U8::MASK_BOOL }, { BIT_FIELD_SHIFT_3 }, 0>(
-            (*this).flags,
-            value,
-        );
+        (*this).flags = BitField::<bool, 3, 1, u8>::update::<
+            { BitField::<bool, 3, 1, u8>::MASK_BOOL },
+            { BIT_FIELD_SHIFT_3 },
+            0,
+        >((*this).flags, value);
     }
 
     pub unsafe fn is_internal(this: *const Self) -> bool {
-        BitFieldBool4U8::decode_u8::<{ BitFieldBool4U8::MASK_BOOL }>((*this).flags)
+        BitField::<bool, 4, 1, u8>::decode::<{ BitField::<bool, 4, 1, u8>::MASK_BOOL }>((*this).flags)
     }
 
-    /// *
     /// Set whether or not this TryCatch is internal.
     /// Internal TryCatch blocks are not treated as external handlers for the
     /// purposes of the debugger.
     pub unsafe fn set_is_internal(this: *mut Self, value: bool) {
-        (*this).flags = BitFieldBool4U8::update_u8::<{ BitFieldBool4U8::MASK_BOOL }, { BIT_FIELD_SHIFT_4 }, 0>(
-            (*this).flags,
-            value,
-        );
+        (*this).flags = BitField::<bool, 4, 1, u8>::update::<
+            { BitField::<bool, 4, 1, u8>::MASK_BOOL },
+            { BIT_FIELD_SHIFT_4 },
+            0,
+        >((*this).flags, value);
     }
 }
 
@@ -7598,7 +7314,6 @@ impl Message {
         InternalEscapableScope::escape::<v8_primitive::String>(scope, result)
     }
 
-    /// *
     /// Returns the origin for the script from where the function causing the
     /// error originates.
     pub unsafe fn get_script_origin(this: *const Self) -> ScriptOrigin {
@@ -7626,7 +7341,7 @@ impl ScriptOrigin {
         let options = Utils::open_direct_handle_fixed_array(Local::<v8_data::FixedArray>::deref(
             &(*this).host_defined_options.as_fixed_array(),
         ));
-        let options_len = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
+        let options_len = *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
             options.arrow().arrow().arrow() as *const FixedArrayBase,
         ));
         for i in 0..options_len {
@@ -7643,14 +7358,12 @@ impl ScriptOrigin {
 }
 
 impl Message {
-    /// *
     /// Returns the resource name for the script from where the function causing
     /// the error originates.
     pub unsafe fn get_script_resource_name(this: *const Self) -> Local<Value> {
         ScriptOrigin::resource_name(&Self::get_script_origin(this))
     }
 
-    /// *
     /// Exception stack trace. By default stack traces are not captured for
     /// uncaught exceptions. set_capture_stack_trace_for_uncaught_exceptions allows
     /// to change this option.
@@ -7677,7 +7390,6 @@ impl Message {
         )
     }
 
-    /// *
     /// Returns the number, 1-based, of the line where the error occurred.
     pub unsafe fn get_line_number(this: *const Self, context: Local<Context>) -> Maybe<i32> {
         let self_ = Utils::open_direct_handle_message(this);
@@ -7685,10 +7397,9 @@ impl Message {
         let _api_scope = rt::scoped(EnterV8NoScriptNoExceptionScope::new(i_isolate));
         let _handle_scope = rt::scoped(v8_local_handle::HandleScope::new(i_isolate as *mut v8_isolate::Isolate));
         JSMessageObject::ensure_source_positions_available(i_isolate, self_);
-        just_move::<i32>(JSMessageObject::get_line_number(self_.arrow().arrow().arrow()))
+        just::<i32>(JSMessageObject::get_line_number(self_.arrow().arrow().arrow()))
     }
 
-    /// *
     /// Returns the index within the script of the first character where
     /// the error occurred. This is best effort and not guaranteed. It may be -1 or
     /// even > end_position in some cases.
@@ -7701,7 +7412,6 @@ impl Message {
         JSMessageObject::get_start_position(self_.arrow().arrow().arrow())
     }
 
-    /// *
     /// Returns the index within the script of the last character where
     /// the error occurred. This is best effort and not guaranteed. It may be -1 or
     /// even < start_position in some cases.
@@ -7714,14 +7424,12 @@ impl Message {
         JSMessageObject::get_end_position(self_.arrow().arrow().arrow())
     }
 
-    /// *
     /// Returns the error level of the message.
     pub unsafe fn error_level(this: *const Self) -> i32 {
         let self_ = Utils::open_direct_handle_message(this);
         JSMessageObject::error_level(self_.arrow().arrow().arrow())
     }
 
-    /// *
     /// Returns the index within the line of the first character where
     /// the error occurred.
     pub unsafe fn get_start_column(this: *const Self) -> i32 {
@@ -7733,7 +7441,6 @@ impl Message {
         JSMessageObject::get_column_number(self_.arrow().arrow().arrow())
     }
 
-    /// *
     /// Returns the Wasm function index where the error occurred. Returns -1 if
     /// message is not from a Wasm script.
     pub unsafe fn get_wasm_function_index(this: *const Self) -> i32 {
@@ -7760,10 +7467,9 @@ impl Message {
     }
 
     pub unsafe fn get_start_column_with_context(this: *const Self, context: Local<Context>) -> Maybe<i32> {
-        just_move::<i32>(Self::get_start_column(this))
+        just::<i32>(Self::get_start_column(this))
     }
 
-    /// *
     /// Returns the index within the line of the last character where
     /// the error occurred.
     pub unsafe fn get_end_column(this: *const Self) -> i32 {
@@ -7782,10 +7488,9 @@ impl Message {
     }
 
     pub unsafe fn get_end_column_with_context(this: *const Self, context: Local<Context>) -> Maybe<i32> {
-        just_move::<i32>(Self::get_end_column(this))
+        just::<i32>(Self::get_end_column(this))
     }
 
-    /// *
     /// Passes on the value set by the embedder when it fed the script from which
     /// this Message was generated to V8.
     pub unsafe fn is_shared_cross_origin(this: *const Self) -> bool {
@@ -7828,12 +7533,12 @@ impl Message {
         ))
     }
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
     /// If provided, the callback can be used to selectively include
     /// or redact frames based on their script names. (true to include a frame)
     pub unsafe fn print_current_stack_trace(
         v8_isolate: *mut v8_isolate::Isolate,
-        out: *mut basic_ostream,
+        out: *mut ostream,
         should_include_frame_callback: Option<unsafe fn(*mut v8_isolate::Isolate, usize) -> bool>,
     ) {
         let i_isolate = v8_isolate as *mut Isolate;
@@ -7845,14 +7550,12 @@ impl Message {
 impl StackTrace {
     // --- S t a c k T r a c e ---
 
-    /// *
     /// Returns the (unique) ID of this stack trace.
     pub unsafe fn get_id(this: *const Self) -> i32 {
         let self_ = Utils::open_direct_handle_stack_trace(this);
         StackTraceInfo::id(self_.arrow().arrow().arrow())
     }
 
-    /// *
     /// Returns a StackFrame at a particular index.
     pub unsafe fn get_frame(this: *const Self, v8_isolate: *mut v8_isolate::Isolate, index: u32) -> Local<StackFrame> {
         let self_ = Utils::open_direct_handle_stack_trace(this);
@@ -7863,14 +7566,12 @@ impl StackTrace {
         ))
     }
 
-    /// *
     /// Returns the number of StackFrames.
     pub unsafe fn get_frame_count(this: *const Self) -> i32 {
         let self_ = Utils::open_direct_handle_stack_trace(this);
         StackTraceInfo::length(self_.arrow().arrow().arrow())
     }
 
-    /// *
     /// Grab a snapshot of the current JavaScript execution stack.
     ///
     /// \param frame_limit The maximum number of stack frames we want to capture.
@@ -7887,7 +7588,6 @@ impl StackTrace {
         Utils::stack_trace_to_local_direct_handle(stack_trace)
     }
 
-    /// *
     /// Returns the first valid script name or source URL starting at the top of
     /// the JS stack. The returned string is either an empty handle if no script
     /// name/url was found or a non-zero-length string.
@@ -7905,7 +7605,6 @@ impl StackTrace {
         Utils::to_local_string(name_or_source_url)
     }
 
-    /// *
     /// Returns the first valid script id at the top of the JS stack. The returned
     /// value is Message::NO_SCRIPT_ID_INFO if no id was found.
     ///
@@ -7918,7 +7617,6 @@ impl StackTrace {
         Isolate::current_script_id(i_isolate)
     }
 
-    /// *
     /// Writes up to the first `frame_data.size()` valid script ids and function
     /// contexts at the top of the JS stack into the given span. Returns a span
     /// sized to the number of frames worth of data written. It's similar to the
@@ -7926,7 +7624,6 @@ impl StackTrace {
     /// skips frames that don't have valid script ids or function contexts. The
     /// final difference is that the script id written for evals or regexp is that
     /// of the script that ran eval() or regexp, not the current context.
-    ///
     pub unsafe fn current_script_ids_and_contexts(
         v8_isolate: *mut v8_isolate::Isolate,
         frame_data: span<ScriptIdAndContext>,
@@ -7934,10 +7631,9 @@ impl StackTrace {
         let i_isolate = v8_isolate as *mut Isolate;
         let _api_scope = rt::scoped(EnterV8NoScriptNoExceptionScope::new(i_isolate));
         let written = Isolate::current_script_ids_and_contexts(i_isolate, frame_data);
-        <span<ScriptIdAndContext>>::with_first_ptr(frame_data.data(), written)
+        <span<ScriptIdAndContext>>::with_first(frame_data.data(), written)
     }
 
-    /// *
     /// Writes up to the first `frame_data.size()` valid script ids, functions, and
     /// contexts at the top of the JS stack into the given span. Returns a span
     /// sized to the number of frames worth of data written. It's similar to the
@@ -7956,14 +7652,13 @@ impl StackTrace {
         let i_isolate = v8_isolate as *mut Isolate;
         let _api_scope = rt::scoped(EnterV8NoScriptNoExceptionScope::new(i_isolate));
         let written = Isolate::current_script_data(i_isolate, frame_data);
-        <span<StackTraceScriptData>>::with_first_ptr(frame_data.data(), written)
+        <span<StackTraceScriptData>>::with_first(frame_data.data(), written)
     }
 }
 
 impl StackFrame {
     // --- S t a c k F r a m e ---
 
-    /// *
     /// Returns the source location, 0-based, for the associated function call.
     pub unsafe fn get_location(this: *const Self) -> Location {
         let self_ = Utils::open_direct_handle_stack_frame(this);
@@ -7989,7 +7684,6 @@ impl StackFrame {
         Location::new(info.line, info.column)
     }
 
-    /// *
     /// Returns zero based source position (character offset) for the associated
     /// function.
     pub unsafe fn get_source_position(this: *const Self) -> i32 {
@@ -7997,7 +7691,6 @@ impl StackFrame {
         StackFrameInfo::get_source_position(DirectHandle::<StackFrameInfo>::from_handle(self_))
     }
 
-    /// *
     /// Returns the id of the script for the function for this StackFrame.
     /// This method will return Message::NO_SCRIPT_ID_INFO if it is unable to
     /// retrieve the script id, or if SCRIPT_ID was not passed as an option when
@@ -8006,7 +7699,6 @@ impl StackFrame {
         Script::id(StackFrameInfo::script(Utils::open_direct_handle_stack_frame(this).arrow().arrow().arrow()).arrow())
     }
 
-    /// *
     /// Returns the name of the resource that contains the script for the
     /// function for this StackFrame.
     pub unsafe fn get_script_name(this: *const Self) -> Local<v8_primitive::String> {
@@ -8022,7 +7714,6 @@ impl StackFrame {
         Utils::to_local_string(cast::<DirectHandle<Object>, DirectHandle<String>, String, Object>(name))
     }
 
-    /// *
     /// Returns the name of the resource that contains the script for the
     /// function for this StackFrame or sourceURL value if the script name
     /// is undefined and its source ends with //# sourceURL=... string or
@@ -8040,7 +7731,6 @@ impl StackFrame {
         Utils::to_local_string(cast::<DirectHandle<Object>, DirectHandle<String>, String, Object>(name_or_source_url))
     }
 
-    /// *
     /// Returns the source of the script for the function for this StackFrame.
     pub unsafe fn get_script_source(this: *const Self) -> Local<v8_primitive::String> {
         let self_ = Utils::open_direct_handle_stack_frame(this);
@@ -8065,7 +7755,6 @@ impl StackFrame {
         >(source))
     }
 
-    /// *
     /// Returns the source mapping URL (if one is present) of the script for
     /// the function for this StackFrame.
     pub unsafe fn get_script_source_mapping_url(this: *const Self) -> Local<v8_primitive::String> {
@@ -8081,7 +7770,6 @@ impl StackFrame {
         Utils::to_local_string(cast::<DirectHandle<Object>, DirectHandle<String>, String, Object>(source_mapping_url))
     }
 
-    /// *
     /// Returns the name of the function associated with this stack frame.
     pub unsafe fn get_function_name(this: *const Self) -> Local<v8_primitive::String> {
         let self_ = Utils::open_direct_handle_stack_frame(this);
@@ -8096,7 +7784,6 @@ impl StackFrame {
         Utils::to_local_string(name)
     }
 
-    /// *
     /// Returns whether or not the associated function is compiled via a call to
     /// eval().
     pub unsafe fn is_eval(this: *const Self) -> bool {
@@ -8104,18 +7791,15 @@ impl StackFrame {
         Script::has_eval_origin(StackFrameInfo::script(self_.arrow().arrow().arrow()).arrow())
     }
 
-    /// *
     /// Returns whether or not the associated function is called as a
     /// constructor via "new".
     pub unsafe fn is_constructor(this: *const Self) -> bool {
         StackFrameInfo::is_constructor(Utils::open_direct_handle_stack_frame(this).arrow().arrow().arrow())
     }
 
-    /// *
     /// Returns whether or not the associated functions is defined in wasm.
     pub unsafe fn is_wasm(this: *const Self) -> bool { !Self::is_user_java_script(this) }
 
-    /// *
     /// Returns whether or not the associated function is defined by the user.
     pub unsafe fn is_user_java_script(this: *const Self) -> bool {
         Script::is_user_java_script(
@@ -8123,7 +7807,6 @@ impl StackFrame {
         )
     }
 
-    /// *
     /// Returns whether the script was compiled with resource_is_opaque set in its
     /// ScriptOrigin.
     pub unsafe fn is_script_opaque(this: *const Self) -> bool {
@@ -8137,7 +7820,6 @@ impl StackFrame {
 impl JSON {
     // --- J S O N ---
 
-    /// *
     /// Tries to parse the string |json_string| and returns it as value if
     /// successful.
     ///
@@ -8150,7 +7832,7 @@ impl JSON {
     pub unsafe fn parse(
         context: Local<Context>,
         json_string: Local<v8_primitive::String>,
-        mut origin: optional_2<ScriptOrigin, OptionalMoveBaseScriptOrigin>,
+        mut origin: OptionalScriptOrigin,
     ) -> MaybeLocal<Value> {
         rt::object!(api_scope = PrepareForExecutionScope::construct(context, RuntimeCallCounterId::API_JSON_Parse));
         let i_isolate = PrepareForExecutionScope::i_isolate(api_scope);
@@ -8159,11 +7841,12 @@ impl JSON {
         let undefined = Handle::<Object>::from_handle::<Undefined>(FactoryBase::<Factory>::undefined_value(
             Isolate::factory(i_isolate) as *mut FactoryBase<Factory>,
         ));
-        let mut script_details = optional_2::<ScriptDetails, OptionalMoveBaseScriptDetails>::new();
-        if OptionalStorageBaseScriptOrigin::has_value_3(&raw const origin.base.base.base.base.base) {
-            let script_origin = optional_2::<ScriptOrigin, OptionalMoveBaseScriptOrigin>::value_mut_4(&raw mut origin)
-                as *const ScriptOrigin;
-            optional_2::<ScriptDetails, OptionalMoveBaseScriptDetails>::emplace_move_3(
+        let mut script_details = OptionalScriptDetails::new();
+        if __optional_storage_base::<ScriptOrigin, OptionalDestructBaseTrue<ScriptOrigin>>::has_value_2(
+            &raw const origin.base.base.base.base.base,
+        ) {
+            let script_origin = OptionalScriptOrigin::value_mut(&raw mut origin) as *const ScriptOrigin;
+            OptionalScriptDetails::emplace(
                 &raw mut script_details,
                 &mut get_script_details(
                     i_isolate,
@@ -8187,7 +7870,6 @@ impl JSON {
         )
     }
 
-    /// *
     /// Tries to stringify the JSON-serializable object |json_object| and returns
     /// it as string if successful.
     ///
@@ -8200,9 +7882,9 @@ impl JSON {
     ) -> MaybeLocal<v8_primitive::String> {
         rt::object!(api_scope = PrepareForExecutionScope::construct(context, RuntimeCallCounterId::API_JSON_Stringify));
         let i_isolate = PrepareForExecutionScope::i_isolate(api_scope);
-        let mut object = Handle::<UnionHeapNumberBigInt>::new();
+        let mut object = Handle::<JSAny>::new();
         if !Utils::api_check(
-            try_cast_object_handle::<UnionHeapNumberBigInt>(
+            try_cast_object_handle::<JSAny>(
                 Utils::open_handle_data(Local::<Value>::deref(&raw const json_object) as *const Data),
                 &raw mut object,
             ),
@@ -8225,7 +7907,7 @@ impl JSON {
         if !json_stringify(
             i_isolate,
             object,
-            Handle::<UnionHeapNumberBigInt>::from_handle::<Undefined>(replacer),
+            Handle::<JSAny>::from_handle::<Undefined>(replacer),
             Handle::<Object>::from_handle::<String>(gap_string),
         )
         .to_handle(&raw mut maybe)
@@ -8246,29 +7928,28 @@ impl SharedValueConveyor {
     // --- V a l u e   S e r i a l i z a t i o n ---
 
     pub unsafe fn construct_move(this: *mut Self, other: *mut Self) {
-        (*this).private = UniquePtrSharedObjectConveyorHandles::new_move(&raw mut (*other).private);
+        (*this).private =
+            unique_ptr::<SharedObjectConveyorHandles, default_delete<SharedObjectConveyorHandles>>::new_move(
+                &raw mut (*other).private,
+            );
     }
 }
 
-impl ConstructCopy<*mut SharedValueConveyor, 0, (), (), (), (), (), (), (), (), (), (), 0> for SharedValueConveyor {
-    #[inline(always)]
-    unsafe fn construct_copy(this: *mut Self, other: *mut Self) { SharedValueConveyor::construct_move(this, other) }
-}
+rt::forward!(SharedValueConveyor as ConstructMove<*mut SharedValueConveyor, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *mut Self) = Self::construct_move);
 
 impl SharedValueConveyor {
     pub unsafe fn destroy(this: *mut Self) {
-        UniquePtrSharedObjectConveyorHandles::destroy_2::<()>(&raw mut (*this).private);
+        unique_ptr::<SharedObjectConveyorHandles, default_delete<SharedObjectConveyorHandles>>::destroy_2::<()>(
+            &raw mut (*this).private,
+        );
     }
 }
 
-impl modules_fuzztest::Destroy<(), (), (), 0, 0, 0> for SharedValueConveyor {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { SharedValueConveyor::destroy(this) }
-}
+rt::forward!(SharedValueConveyor as v8_maybe::Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 impl SharedValueConveyor {
     pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
-        UniquePtrSharedObjectConveyorHandles::assign_move_unique_ptr_move(
+        unique_ptr::<SharedObjectConveyorHandles, default_delete<SharedObjectConveyorHandles>>::assign_move_unique_ptr(
             &raw mut (*this).private,
             &raw mut (*other).private,
         );
@@ -8281,7 +7962,6 @@ impl SharedValueConveyor {
 }
 
 impl ValueSerializerDelegate {
-    /// *
     /// The embedder overrides this method to write some kind of host object, if
     /// possible. If not, a suitable exception should be thrown and
     /// Nothing<bool>() returned.
@@ -8310,14 +7990,12 @@ impl ValueSerializerDelegate {
         return Maybe::<bool>::from_null_maybe_type_bool(NULL_MAYBE);
     }
 
-    /// *
     /// The embedder overrides this method to enable custom host object filter
     /// with Delegate::is_host_object.
     ///
     /// This method is called at most once per serializer.
     pub unsafe fn has_custom_host_object(this: *mut Self, v8_isolate: *mut v8_isolate::Isolate) -> bool { false }
 
-    /// *
     /// The embedder overrides this method to determine if an JS object is a
     /// host object and needs to be serialized by the host.
     pub unsafe fn is_host_object(
@@ -8328,14 +8006,13 @@ impl ValueSerializerDelegate {
         let js_object = cast::<DirectHandle<JSReceiver>, DirectHandle<JSObject>, JSObject, JSReceiver>(
             Utils::open_direct_handle_object(Local::<v8_object::Object>::deref(&raw const object)),
         );
-        just_move::<bool>(
+        just::<bool>(
             JSObject::get_embedder_field_count_with_map(HeapObject::map(
                 js_object.arrow().arrow().arrow() as *const HeapObject
             )) != 0,
         )
     }
 
-    /// *
     /// Called when the ValueSerializer is going to serialize a
     /// SharedArrayBuffer object. The embedder must return an ID for the
     /// object, using the same ID if this SharedArrayBuffer has already been
@@ -8379,7 +8056,6 @@ impl ValueSerializerDelegate {
         Maybe::<u32>::new()
     }
 
-    /// *
     /// Called when the first shared value is serialized. All subsequent shared
     /// values will use the same conveyor.
     ///
@@ -8420,7 +8096,6 @@ impl ValueSerializerDelegate {
         false
     }
 
-    /// *
     /// Allocates memory for the buffer of at least the size provided. The actual
     /// size (which may be greater or equal) is written to |actual_size|. If no
     /// buffer has been allocated yet, nullptr will be provided.
@@ -8440,7 +8115,6 @@ impl ValueSerializerDelegate {
         realloc(old_buffer, size)
     }
 
-    /// *
     /// Frees a buffer allocated with |reallocate_buffer_memory|.
     ///
     /// The default implementation uses the stdlib's `free()` function.
@@ -8507,13 +8181,11 @@ impl v8_value_serializer::ValueSerializer {
         }
     }
 
-    /// *
     /// Writes out a header, which includes the format version.
     pub unsafe fn write_header(this: *mut Self) {
         ValueSerializer::write_header(&raw mut (*(*this).private).serializer);
     }
 
-    /// *
     /// Indicate whether to treat ArrayBufferView objects as host objects,
     /// i.e. pass them to Delegate::write_host_object. This should not be
     /// called when no Delegate was passed.
@@ -8523,7 +8195,6 @@ impl v8_value_serializer::ValueSerializer {
         ValueSerializer::set_treat_array_buffer_views_as_host_objects(&raw mut (*(*this).private).serializer, mode);
     }
 
-    /// *
     /// Returns the backing stores of all immutable JSArrayBuffers that were
     /// serialized without copying.
     ///
@@ -8542,14 +8213,14 @@ impl v8_value_serializer::ValueSerializer {
         let _result = rt::guard(ret);
         VectorBackingStore::reserve(ret, VectorBackingStore_2::size(&raw const i_stores));
         for bs in rt::each(
-            VectorBackingStore_2::begin(&raw mut i_stores).__i,
-            VectorBackingStore_2::end(&raw mut i_stores).__i,
+            VectorBackingStore_2::begin_mut(&raw mut i_stores).__i,
+            VectorBackingStore_2::end_mut(&raw mut i_stores).__i,
         ) {
             rt::scoped!(
                 shared_ptr<BackingStoreBase>,
-                bs_base = <shared_ptr<BackingStoreBase>>::from_shared_ptr::<BackingStore>(*bs)
+                bs_base = <shared_ptr<BackingStoreBase>>::from_shared_ptr_copy::<BackingStore>(*bs)
             );
-            VectorBackingStore::push_back_move(
+            VectorBackingStore::push_back(
                 ret,
                 &mut rt::scoped(static_pointer_cast::<v8_array_buffer::BackingStore>(bs_base)).0,
             );
@@ -8557,7 +8228,6 @@ impl v8_value_serializer::ValueSerializer {
         core::mem::forget(_result);
     }
 
-    /// *
     /// Serializes a JavaScript value into the buffer.
     pub unsafe fn write_value(this: *mut Self, context: Local<Context>, value: Local<Value>) -> Maybe<bool> {
         let i_isolate = Isolate::Current();
@@ -8575,7 +8245,6 @@ impl v8_value_serializer::ValueSerializer {
         )
     }
 
-    /// *
     /// Returns the stored data (allocated using the delegate's
     /// reallocate_buffer_memory) and its size. This serializer should not be used
     /// once the buffer is released. The contents are undefined if a previous write
@@ -8584,7 +8253,6 @@ impl v8_value_serializer::ValueSerializer {
         ValueSerializer::release(&raw mut (*(*this).private).serializer)
     }
 
-    /// *
     /// Marks an ArrayBuffer as havings its contents transferred out of band.
     /// Pass the corresponding ArrayBuffer in the deserializing context to
     /// ValueDeserializer::transfer_array_buffer.
@@ -8596,7 +8264,6 @@ impl v8_value_serializer::ValueSerializer {
         );
     }
 
-    /// *
     /// Write raw data in various common formats to the buffer.
     /// Note that integer types are written in base-128 varint format, not with a
     /// binary copy. For use during an override of Delegate::write_host_object.
@@ -8618,7 +8285,6 @@ impl v8_value_serializer::ValueSerializer {
 }
 
 impl ValueDeserializerDelegate {
-    /// *
     /// The embedder overrides this method to read some kind of host object, if
     /// possible. If not, a suitable exception should be thrown and
     /// MaybeLocal<Object>() returned.
@@ -8645,7 +8311,6 @@ impl ValueDeserializerDelegate {
         MaybeLocal::new()
     }
 
-    /// *
     /// Get a WasmModuleObject given a transfer_id previously provided
     /// by ValueSerializer::Delegate::get_wasm_module_transfer_id
     pub unsafe fn get_wasm_module_from_id(
@@ -8672,7 +8337,6 @@ impl ValueDeserializerDelegate {
         MaybeLocal::new()
     }
 
-    /// *
     /// Get a SharedArrayBuffer given a clone_id previously provided
     /// by ValueSerializer::Delegate::get_shared_array_buffer_id
     pub unsafe fn get_shared_array_buffer_from_id(
@@ -8699,7 +8363,6 @@ impl ValueDeserializerDelegate {
         MaybeLocal::new()
     }
 
-    /// *
     /// Get the SharedValueConveyor previously provided by
     /// ValueSerializer::Delegate::adopt_shared_value_conveyor.
     pub unsafe fn get_shared_value_conveyor(
@@ -8780,7 +8443,6 @@ impl v8_value_serializer::ValueDeserializer {
         }
     }
 
-    /// *
     /// Reads and validates a header (including the format version).
     /// May, for example, reject an invalid or unsupported wire format.
     pub unsafe fn read_header(this: *mut Self, context: Local<Context>) -> Maybe<bool> {
@@ -8797,7 +8459,7 @@ impl v8_value_serializer::ValueDeserializer {
             &ValueDeserializer::read_header(&raw mut (*(*this).private).deserializer),
             &raw mut read_header,
         ) {
-            return Maybe::<bool>::new_bool();
+            return Maybe::<bool>::new();
         }
         if Self::get_wire_format_version(this) < MINIMUM_NON_LEGACY_VERSION
             && !(*(*this).private).supports_legacy_wire_format
@@ -8816,16 +8478,15 @@ impl v8_value_serializer::ValueDeserializer {
                 std::ptr::null_mut::<MessageLocation>(),
                 false,
             );
-            return Maybe::<bool>::new_bool();
+            return Maybe::<bool>::new();
         }
-        just_move::<bool>(true)
+        just::<bool>(true)
     }
 }
 
 pub const MINIMUM_NON_LEGACY_VERSION: u32 = 13;
 
 impl v8_value_serializer::ValueDeserializer {
-    /// *
     /// Must be called before read_header to enable support for reading the legacy
     /// wire format (i.e., which predates this being shipped).
     ///
@@ -8835,7 +8496,6 @@ impl v8_value_serializer::ValueDeserializer {
         (*(*this).private).supports_legacy_wire_format = supports_legacy_wire_format;
     }
 
-    /// *
     /// Reads the underlying wire format version. Likely mostly to be useful to
     /// legacy code reading old wire format versions. Must be called after
     /// read_header.
@@ -8843,7 +8503,6 @@ impl v8_value_serializer::ValueDeserializer {
         ValueDeserializer::get_wire_format_version(&raw const (*(*this).private).deserializer)
     }
 
-    /// *
     /// Deserializes a JavaScript value from the buffer.
     pub unsafe fn read_value(this: *mut Self, context: Local<Context>) -> MaybeLocal<Value> {
         rt::object!(
@@ -8863,7 +8522,6 @@ impl v8_value_serializer::ValueDeserializer {
         )
     }
 
-    /// *
     /// Accepts the array buffer corresponding to the one passed previously to
     /// ValueSerializer::transfer_array_buffer.
     pub unsafe fn transfer_array_buffer(this: *mut Self, transfer_id: u32, array_buffer: Local<ArrayBuffer>) {
@@ -8874,7 +8532,6 @@ impl v8_value_serializer::ValueDeserializer {
         );
     }
 
-    /// *
     /// Similar to transfer_array_buffer, but for SharedArrayBuffer.
     /// The id is not necessarily in the same namespace as unshared ArrayBuffer
     /// objects.
@@ -8892,17 +8549,18 @@ impl v8_value_serializer::ValueDeserializer {
         );
     }
 
-    /// *
     /// Accepts shared immutable backing stores from ValueSerializer.
     pub unsafe fn set_shared_immutable_backing_stores(this: *mut Self, backing_stores: *mut VectorBackingStore) {
         rt::scoped!(VectorBackingStore_2, i_stores = VectorBackingStore_2::new());
         VectorBackingStore_2::reserve(&raw mut i_stores, VectorBackingStore::size(backing_stores));
-        for bs in rt::each(VectorBackingStore::begin(backing_stores).__i, VectorBackingStore::end(backing_stores).__i) {
+        for bs in
+            rt::each(VectorBackingStore::begin_mut(backing_stores).__i, VectorBackingStore::end_mut(backing_stores).__i)
+        {
             rt::scoped!(
                 shared_ptr<BackingStoreBase>,
-                bs_base = <shared_ptr<BackingStoreBase>>::from_shared_ptr::<v8_array_buffer::BackingStore>(*bs)
+                bs_base = <shared_ptr<BackingStoreBase>>::from_shared_ptr_copy::<v8_array_buffer::BackingStore>(*bs)
             );
-            VectorBackingStore_2::push_back_move(
+            VectorBackingStore_2::push_back(
                 &raw mut i_stores,
                 &mut rt::scoped(static_pointer_cast::<BackingStore>(bs_base)).0,
             );
@@ -8913,7 +8571,6 @@ impl v8_value_serializer::ValueDeserializer {
         );
     }
 
-    /// *
     /// Reads raw data in various common formats to the buffer.
     /// Note that integer types are read in base-128 varint format, not with a
     /// binary copy. For use during an override of Delegate::read_host_object.
@@ -8963,14 +8620,12 @@ impl Value {
         is_false_object(object)
     }
 
-    /// *
     /// Returns true if the value is a primitive.
     pub unsafe fn is_primitive(this: *const Self) -> bool {
         let object = Utils::open_direct_handle_data(this as *const Data);
         is_primitive(object.deref_object()) && !is_private_symbol(object.deref_object())
     }
 
-    /// *
     /// Returns true if this value is a function.
     ///
     /// This is equivalent to `typeof value === 'function'` in JS.
@@ -8978,7 +8633,6 @@ impl Value {
         is_callable(Utils::open_direct_handle_data(this as *const Data).deref_object())
     }
 
-    /// *
     /// Returns true if this value is a symbol or a string.
     ///
     /// This is equivalent to
@@ -8992,7 +8646,6 @@ impl Value {
         result
     }
 
-    /// *
     /// Returns true if this value is a symbol.
     ///
     /// This is equivalent to `typeof value === 'symbol'` in JS.
@@ -9000,44 +8653,38 @@ impl Value {
         is_public_symbol(Utils::open_direct_handle_data(this as *const Data).deref_object())
     }
 
-    /// *
     /// Returns true if this value is an array. Note that it will return false for
     /// an Proxy for an array.
     pub unsafe fn is_array(this: *const Self) -> bool {
         is_js_array(Utils::open_direct_handle_data(this as *const Data).deref_object())
     }
 
-    /// *
     /// Returns true if this value is an ArrayBuffer or SharedArrayBuffer.
     pub unsafe fn is_array_buffer_base(this: *const Self) -> bool {
         is_js_array_buffer(Utils::open_direct_handle_data(this as *const Data).deref_object())
     }
 
-    /// *
     /// Returns true if this value is an ArrayBuffer.
     pub unsafe fn is_array_buffer(this: *const Self) -> bool {
         let obj = Utils::open_direct_handle_data(this as *const Data).deref_object();
         if !is_js_array_buffer(obj) {
             return false;
         }
-        !*StrongAlias::<SharedFlagTag, bool>::to_bool(&JSArrayBuffer::is_shared(
+        !*SharedFlag::to_bool(&JSArrayBuffer::is_shared(
             cast::<TaggedObject, Tagged<JSArrayBuffer>, JSArrayBuffer, Object>(obj).arrow(),
         ))
     }
 
-    /// *
     /// Returns true if this value is an ArrayBufferView.
     pub unsafe fn is_array_buffer_view(this: *const Self) -> bool {
         is_js_array_buffer_view(Utils::open_direct_handle_data(this as *const Data).deref_object())
     }
 
-    /// *
     /// Returns true if this value is one of TypedArrays.
     pub unsafe fn is_typed_array(this: *const Self) -> bool {
         is_js_typed_array(Utils::open_direct_handle_data(this as *const Data).deref_object())
     }
 
-    /// *
     /// Returns true if this value is a BigInt64Array.
     pub unsafe fn is_bigint64_array(this: *const Self) -> bool {
         let obj = Utils::open_direct_handle_data(this as *const Data).deref_object();
@@ -9123,32 +8770,28 @@ impl Value {
                 == EXTERNAL_UINT8_CLAMPED_ARRAY
     }
 
-    /// *
     /// Returns true if this value is a DataView.
     pub unsafe fn is_data_view(this: *const Self) -> bool {
         let obj = Utils::open_direct_handle_data(this as *const Data).deref_object();
         is_js_data_view(obj) || is_js_rab_gsab_data_view(obj)
     }
 
-    /// *
     /// Returns true if this value is a SharedArrayBuffer.
     pub unsafe fn is_shared_array_buffer(this: *const Self) -> bool {
         let obj = Utils::open_direct_handle_data(this as *const Data).deref_object();
         if !is_js_array_buffer(obj) {
             return false;
         }
-        *StrongAlias::<SharedFlagTag, bool>::value_2(&mut JSArrayBuffer::is_shared(
+        *SharedFlag::value_move(&mut JSArrayBuffer::is_shared(
             cast::<TaggedObject, Tagged<JSArrayBuffer>, JSArrayBuffer, Object>(obj).arrow(),
         ))
     }
 
-    /// *
     /// Returns true if this value is an object.
     pub unsafe fn is_object(this: *const Self) -> bool {
         is_js_receiver(Utils::open_direct_handle_data(this as *const Data).deref_object())
     }
 
-    /// *
     /// Returns true if this value is a number.
     ///
     /// This is equivalent to `typeof value === 'number'` in JS.
@@ -9156,7 +8799,6 @@ impl Value {
         is_number(Utils::open_direct_handle_data(this as *const Data).deref_object())
     }
 
-    /// *
     /// Returns true if this value is a bigint.
     ///
     /// This is equivalent to `typeof value === 'bigint'` in JS.
@@ -9164,103 +8806,86 @@ impl Value {
         is_bigint(Utils::open_direct_handle_data(this as *const Data).deref_object())
     }
 
-    /// *
     /// Returns true if this value is a JavaScript Proxy.
     pub unsafe fn is_proxy(this: *const Self) -> bool {
         is_js_proxy(Utils::open_direct_handle_data(this as *const Data).deref_object())
     }
 
-    /// *
     /// Returns true if this value is an Arguments object.
     pub unsafe fn is_arguments_object(this: *const Self) -> bool {
         is_js_arguments_object(Utils::open_direct_handle_data(this as *const Data).deref_object())
     }
 
-    /// *
     /// Returns true if this value is a BigInt object.
     pub unsafe fn is_bigint_object(this: *const Self) -> bool {
         is_bigint_wrapper(Utils::open_direct_handle_data(this as *const Data).deref_object())
     }
 
-    /// *
     /// Returns true if this value is a Boolean object.
     pub unsafe fn is_boolean_object(this: *const Self) -> bool {
         is_boolean_wrapper(Utils::open_direct_handle_data(this as *const Data).deref_object())
     }
 
-    /// *
     /// Returns true if this value is a Number object.
     pub unsafe fn is_number_object(this: *const Self) -> bool {
         is_number_wrapper(Utils::open_direct_handle_data(this as *const Data).deref_object())
     }
 
-    /// *
     /// Returns true if this value is a String object.
     pub unsafe fn is_string_object(this: *const Self) -> bool {
         is_string_wrapper(Utils::open_direct_handle_data(this as *const Data).deref_object())
     }
 
-    /// *
     /// Returns true if this value is a Symbol object.
     pub unsafe fn is_symbol_object(this: *const Self) -> bool {
         is_symbol_wrapper(Utils::open_direct_handle_data(this as *const Data).deref_object())
     }
 
-    /// *
     /// Returns true if this value is a Date.
     pub unsafe fn is_date(this: *const Self) -> bool {
         is_js_date(Utils::open_direct_handle_data(this as *const Data).deref_object())
     }
 
-    /// *
     /// Returns true if this value is a Map.
     pub unsafe fn is_map(this: *const Self) -> bool {
         is_js_map(Utils::open_direct_handle_data(this as *const Data).deref_object())
     }
 
-    /// *
     /// Returns true if this value is a Set.
     pub unsafe fn is_set(this: *const Self) -> bool {
         is_js_set(Utils::open_direct_handle_data(this as *const Data).deref_object())
     }
 
-    /// *
     /// Returns true if this value is a WasmMemoryObject.
     pub unsafe fn is_wasm_memory_object(this: *const Self) -> bool {
         is_wasm_memory_object(Utils::open_direct_handle_data(this as *const Data).deref_object())
     }
 
-    /// *
     /// Returns true if this value is a WasmModuleObject.
     pub unsafe fn is_wasm_module_object(this: *const Self) -> bool {
         is_wasm_module_object(Utils::open_direct_handle_data(this as *const Data).deref_object())
     }
 
-    /// *
     /// Returns true if this value is the WasmNull object.
     pub unsafe fn is_wasm_null(this: *const Self) -> bool {
         is_wasm_null(Utils::open_direct_handle_data(this as *const Data).deref_object())
     }
 
-    /// *
     /// Returns true if this value is a WeakMap.
     pub unsafe fn is_weak_map(this: *const Self) -> bool {
         is_js_weak_map(Utils::open_direct_handle_data(this as *const Data).deref_object())
     }
 
-    /// *
     /// Returns true if this value is a WeakSet.
     pub unsafe fn is_weak_set(this: *const Self) -> bool {
         is_js_weak_set(Utils::open_direct_handle_data(this as *const Data).deref_object())
     }
 
-    /// *
     /// Returns true if this value is a WeakRef.
     pub unsafe fn is_weak_ref(this: *const Self) -> bool {
         is_js_weak_ref(Utils::open_direct_handle_data(this as *const Data).deref_object())
     }
 
-    /// *
     /// Returns true if this value is boolean.
     ///
     /// This is equivalent to `typeof value === 'boolean'` in JS.
@@ -9268,14 +8893,12 @@ impl Value {
         is_boolean(Utils::open_direct_handle_data(this as *const Data).deref_object())
     }
 
-    /// *
     /// Returns true if this value is an `External` object.
     pub unsafe fn is_external(this: *const Self) -> bool {
         let obj = Utils::open_direct_handle_data(this as *const Data).deref_object();
         is_js_external_object(obj)
     }
 
-    /// *
     /// Returns true if this value is a 32-bit signed integer.
     pub unsafe fn is_int32(this: *const Self) -> bool {
         let obj = Utils::open_direct_handle_data(this as *const Data).deref_object();
@@ -9285,15 +8908,14 @@ impl Value {
         if is_number(obj) {
             return is_int32_double(Object::number_value(cast::<
                 TaggedObject,
-                TaggedNumber,
-                Union<Smi, HeapNumber>,
+                TaggedUnion<Number, TaggedObject>,
+                Number,
                 Object,
             >(obj)));
         }
         false
     }
 
-    /// *
     /// Returns true if this value is a 32-bit unsigned integer.
     pub unsafe fn is_uint32(this: *const Self) -> bool {
         let obj = Utils::open_direct_handle_data(this as *const Data).deref_object();
@@ -9301,7 +8923,8 @@ impl Value {
             return Smi::to_int(obj) >= 0;
         }
         if is_number(obj) {
-            let value = Object::number_value(cast::<TaggedObject, TaggedNumber, Union<Smi, HeapNumber>, Object>(obj));
+            let value =
+                Object::number_value(cast::<TaggedObject, TaggedUnion<Number, TaggedObject>, Number, Object>(obj));
             return !is_minus_zero(value)
                 && value >= 0.0
                 && value <= MAX_UINT32 as f64
@@ -9310,19 +8933,16 @@ impl Value {
         false
     }
 
-    /// *
     /// Returns true if this value is a NativeError.
     pub unsafe fn is_native_error(this: *const Self) -> bool {
         is_js_error(Utils::open_direct_handle_data(this as *const Data).deref_object())
     }
 
-    /// *
     /// Returns true if this value is a RegExp.
     pub unsafe fn is_regexp(this: *const Self) -> bool {
         is_js_regexp(Utils::open_direct_handle_data(this as *const Data).deref_object())
     }
 
-    /// *
     /// Returns true if this value is an async function.
     pub unsafe fn is_async_function(this: *const Self) -> bool {
         let obj = Utils::open_direct_handle_data(this as *const Data).deref_object();
@@ -9333,7 +8953,6 @@ impl Value {
         is_async_function(SharedFunctionInfo::kind(JSFunction::shared(func.arrow()).arrow()))
     }
 
-    /// *
     /// Returns true if this value is a Generator function.
     pub unsafe fn is_generator_function(this: *const Self) -> bool {
         let obj = Utils::open_direct_handle_data(this as *const Data).deref_object();
@@ -9344,37 +8963,31 @@ impl Value {
         is_generator_function(SharedFunctionInfo::kind(JSFunction::shared(func.arrow()).arrow()))
     }
 
-    /// *
     /// Returns true if this value is a Generator object (iterator).
     pub unsafe fn is_generator_object(this: *const Self) -> bool {
         is_js_generator_object(Utils::open_direct_handle_data(this as *const Data).deref_object())
     }
 
-    /// *
     /// Returns true if this value is a Map Iterator.
     pub unsafe fn is_map_iterator(this: *const Self) -> bool {
         is_js_map_iterator(Utils::open_direct_handle_data(this as *const Data).deref_object())
     }
 
-    /// *
     /// Returns true if this value is a Set Iterator.
     pub unsafe fn is_set_iterator(this: *const Self) -> bool {
         is_js_set_iterator(Utils::open_direct_handle_data(this as *const Data).deref_object())
     }
 
-    /// *
     /// Returns true if this value is a Promise.
     pub unsafe fn is_promise(this: *const Self) -> bool {
         is_js_promise(Utils::open_direct_handle_data(this as *const Data).deref_object())
     }
 
-    /// *
     /// Returns true if the value is a Module Namespace Object.
     pub unsafe fn is_module_namespace_object(this: *const Self) -> bool {
         is_js_module_namespace(Utils::open_direct_handle_data(this as *const Data).deref_object())
     }
 
-    /// *
     /// Returns true if the value is a Deferred Module Namespace Object, i.e. the
     /// namespace object created by `import defer * as ns from ...`. Note that
     /// is_module_namespace_object() is also true for such values.
@@ -9382,7 +8995,6 @@ impl Value {
         is_js_deferred_module_namespace(Utils::open_direct_handle_data(this as *const Data).deref_object())
     }
 
-    /// *
     /// Perform the equivalent of `String(value)` in JS.
     pub unsafe fn to_string(this: *const Self, context: Local<Context>) -> MaybeLocal<v8_primitive::String> {
         let obj = Utils::open_direct_handle_data(this as *const Data);
@@ -9402,7 +9014,6 @@ impl Value {
         )
     }
 
-    /// *
     /// Provide a string representation of this value usable for debugging.
     /// This operation has no observable side effects and will succeed
     /// unless e.g. execution is being terminated.
@@ -9416,7 +9027,6 @@ impl Value {
         MaybeLocal::from_local(Utils::to_local_string(Object::no_side_effects_to_string(i_isolate, obj)))
     }
 
-    /// *
     /// Perform the equivalent of `Tagged<Object>(value)` in JS.
     pub unsafe fn to_object(this: *const Self, context: Local<Context>) -> MaybeLocal<v8_object::Object> {
         let obj = Utils::open_direct_handle_data(this as *const Data);
@@ -9436,7 +9046,6 @@ impl Value {
         )
     }
 
-    /// *
     /// Perform the equivalent of `BigInt(value)` in JS.
     pub unsafe fn to_bigint(this: *const Self, context: Local<Context>) -> MaybeLocal<v8_primitive::BigInt> {
         let obj = Utils::open_direct_handle_data(this as *const Data);
@@ -9456,7 +9065,7 @@ impl Value {
         )
     }
 
-    /// * Returns the equivalent of `ToBoolean()->Value()`.
+    /// Returns the equivalent of `ToBoolean()->Value()`.
     pub unsafe fn boolean_value(this: *const Self, v8_isolate: *mut v8_isolate::Isolate) -> bool {
         Object::boolean_value::<Isolate>(
             Utils::open_direct_handle_data(this as *const Data).deref_object(),
@@ -9464,7 +9073,6 @@ impl Value {
         )
     }
 
-    /// *
     /// Perform `to_primitive(value)` as specified in:
     /// https://tc39.es/ecma262/#sec-toprimitive.
     pub unsafe fn to_primitive(this: *const Self, context: Local<Context>) -> MaybeLocal<Primitive> {
@@ -9487,7 +9095,6 @@ impl Value {
         )
     }
 
-    /// *
     /// Perform `ToNumeric(value)` as specified in:
     /// https://tc39.es/ecma262/#sec-tonumeric.
     pub unsafe fn to_numeric(this: *const Self, context: Local<Context>) -> MaybeLocal<Numeric> {
@@ -9506,7 +9113,6 @@ impl Value {
         )
     }
 
-    /// *
     /// Perform the equivalent of `Boolean(value)` in JS. This can never fail.
     pub unsafe fn to_boolean(this: *const Self, v8_isolate: *mut v8_isolate::Isolate) -> Local<Boolean> {
         let i_isolate = v8_isolate as *mut Isolate;
@@ -9516,24 +9122,23 @@ impl Value {
         )))
     }
 
-    /// *
     /// Perform the equivalent of `Number(value)` in JS.
-    pub unsafe fn to_number(this: *const Self, context: Local<Context>) -> MaybeLocal<Number> {
+    pub unsafe fn to_number(this: *const Self, context: Local<Context>) -> MaybeLocal<v8_primitive::Number> {
         let obj = Utils::open_direct_handle_data(this as *const Data);
         if is_number(obj.deref_object()) {
-            return MaybeLocal::from_local(to_api_handle::<Number>(obj));
+            return MaybeLocal::from_local(to_api_handle::<v8_primitive::Number>(obj));
         }
         rt::object!(
             api_scope = PrepareForExecutionScope::construct(context, RuntimeCallCounterId::API_Object_ToNumber)
         );
         let i_isolate = PrepareForExecutionScope::i_isolate(api_scope);
-        EnterV8InternalScope::<InternalEscapableScope, false>::escape_maybe::<Number>(
+        EnterV8InternalScope::<InternalEscapableScope, false>::escape_maybe::<v8_primitive::Number>(
             api_scope as *mut EnterV8InternalScope<InternalEscapableScope, false>,
-            Utils::to_maybe_local_number(Object::to_number_object_direct_handle(i_isolate, obj)).as_::<Number>(),
+            Utils::to_maybe_local_number(Object::to_number_object_direct_handle(i_isolate, obj))
+                .as_::<v8_primitive::Number>(),
         )
     }
 
-    /// *
     /// Perform the equivalent of `Number(value)` in JS and convert the result
     /// to an integer. Negative values are rounded up, positive values are rounded
     /// down. NaN is converted to 0. Infinite values yield undefined results.
@@ -9552,7 +9157,6 @@ impl Value {
         )
     }
 
-    /// *
     /// Perform the equivalent of `Number(value)` in JS and convert the result
     /// to a signed 32-bit integer by performing the steps in
     /// https://tc39.es/ecma262/#sec-toint32.
@@ -9569,7 +9173,6 @@ impl Value {
         )
     }
 
-    /// *
     /// Perform the equivalent of `Number(value)` in JS and convert the result
     /// to an unsigned 32-bit integer by performing the steps in
     /// https://tc39.es/ecma262/#sec-touint32.
@@ -9592,6 +9195,7 @@ impl Value {
 /// Note: This method is deprecated.
 pub unsafe fn isolate_from_never_read_only_space_object(obj: usize) -> *mut Isolate { Isolate::Current() }
 
+#[cfg(not(feature = "libv8.so"))]
 pub unsafe fn should_throw_on_error(i_isolate: *mut Isolate) -> bool {
     matches!(get_should_throw(i_isolate, nothing_should_throw()), ShouldThrow::ThrowOnError)
 }
@@ -9743,7 +9347,7 @@ impl Numeric {
     }
 }
 
-impl Number {
+impl v8_primitive::Number {
     pub unsafe fn check_cast(that: *mut Data) {
         let obj = Utils::open_direct_handle_data(that);
         Utils::api_check(
@@ -9883,10 +9487,6 @@ impl CppHeapExternal {
     }
 }
 
-pub trait Destroy: Sized {
-    unsafe fn destroy(this: *mut Self);
-}
-
 impl v8_array_buffer::BackingStore {
     pub unsafe fn destroy(this: *mut Self) {
         let i_this = this as *const BackingStore;
@@ -9894,31 +9494,24 @@ impl v8_array_buffer::BackingStore {
     }
 }
 
-impl Destroy for v8_array_buffer::BackingStore {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { v8_array_buffer::BackingStore::destroy(this) }
-}
+rt::forward!(v8_array_buffer::BackingStore as memory::Destroy: destroy(this: *mut Self) = Self::destroy);
 
 impl v8_array_buffer::BackingStore {
-    /// *
     /// Return a pointer to the beginning of the memory block for this backing
     /// store. The pointer is only valid as long as this backing store object
     /// lives.
     pub unsafe fn data(this: *const Self) -> *mut rt::c_void { BackingStore::buffer_start(this as *const BackingStore) }
 
-    /// *
     /// The length (in bytes) of this backing store.
     pub unsafe fn byte_length(this: *const Self) -> usize {
         BackingStore::byte_length(this as *const BackingStore, MEMORY_ORDER_RELAXED)
     }
 
-    /// *
     /// Returns the contents of this backing store as a span of bytes.
     pub unsafe fn byte_span(this: *const Self) -> span<u8> {
-        <span<u8>>::with_first_ptr(Self::data(this) as *mut u8, Self::byte_length(this))
+        <span<u8>>::with_first(Self::data(this) as *mut u8, Self::byte_length(this))
     }
 
-    /// *
     /// The maximum length (in bytes) that this backing store may grow to.
     ///
     /// If this backing store was created for a resizable ArrayBuffer or a growable
@@ -9928,30 +9521,24 @@ impl v8_array_buffer::BackingStore {
         BackingStore::max_byte_length(this as *const BackingStore)
     }
 
-    /// *
     /// Indicates whether the backing store was created for an ArrayBuffer or
     /// a SharedArrayBuffer.
     pub unsafe fn is_shared(this: *const Self) -> bool {
-        *StrongAlias::<SharedFlagTag, bool>::value_2(&mut BackingStore::is_shared(this as *const BackingStore))
+        *SharedFlag::value_move(&mut BackingStore::is_shared(this as *const BackingStore))
     }
 
-    /// *
     /// Indicates whether the backing store is immutable.
     pub unsafe fn is_immutable(this: *const Self) -> bool {
-        *StrongAlias::<ImmutableFlagTag, bool>::value_2(&mut BackingStore::is_immutable(this as *const BackingStore))
+        *ImmutableFlag::value_move(&mut BackingStore::is_immutable(this as *const BackingStore))
     }
 
-    /// *
     /// Indicates whether the backing store was created for a resizable ArrayBuffer
     /// or a growable SharedArrayBuffer, and thus may be resized by user JavaScript
     /// code.
     pub unsafe fn is_resizable_by_user_java_script(this: *const Self) -> bool {
-        *StrongAlias::<ResizableFlagTag, bool>::value_2(&mut BackingStore::is_resizable_by_js(
-            this as *const BackingStore,
-        ))
+        *ResizableFlag::value_move(&mut BackingStore::is_resizable_by_js(this as *const BackingStore))
     }
 
-    /// *
     /// If the memory block of a BackingStore is static or is managed manually,
     /// then this empty deleter along with nullptr deleter_data can be passed to
     /// ArrayBuffer::new_backing_store to indicate that.
@@ -9963,7 +9550,6 @@ impl v8_array_buffer::BackingStore {
 }
 
 impl ArrayBufferBase {
-    /// *
     /// Get a shared pointer to the backing store of this array buffer. This
     /// pointer coordinates the lifetime management of the internal storage
     /// with any live ArrayBuffers on the heap, even across isolates. The embedder
@@ -9978,7 +9564,10 @@ impl ArrayBufferBase {
             backing_store = JSArrayBuffer::get_backing_store(self_.arrow().arrow().arrow())
         );
         if !backing_store.to_bool() {
-            <shared_ptr<BackingStore>>::assign_unique_ptr::<UniquePtrBackingStore_2, default_delete<BackingStore>>(
+            <shared_ptr<BackingStore>>::assign_unique_ptr::<
+                unique_ptr<BackingStore, default_delete<BackingStore>>,
+                default_delete<BackingStore>,
+            >(
                 &raw mut backing_store,
                 &mut rt::scoped(BackingStore::empty_backing_store(JSArrayBuffer::is_shared(
                     self_.arrow().arrow().arrow(),
@@ -9988,23 +9577,21 @@ impl ArrayBufferBase {
         }
         rt::scoped!(
             shared_ptr<BackingStoreBase>,
-            bs_base = <shared_ptr<BackingStoreBase>>::from_shared_ptr::<BackingStore>(backing_store)
+            bs_base = <shared_ptr<BackingStoreBase>>::from_shared_ptr_copy::<BackingStore>(backing_store)
         );
         static_pointer_cast::<v8_array_buffer::BackingStore>(bs_base)
     }
 
-    /// *
     /// More efficient shortcut for get_backing_store()->Data(). The returned pointer
     /// is valid as long as the ArrayBuffer is alive.
     pub unsafe fn data(this: *const Self) -> *mut rt::c_void {
         JSArrayBuffer::backing_store(Utils::open_direct_handle_array_buffer_base(this).arrow().arrow().arrow())
     }
 
-    /// *
     /// More efficient shortcut for
     /// get_backing_store()->is_resizable_by_user_java_script().
     pub unsafe fn is_resizable_by_user_java_script(this: *const Self) -> bool {
-        *StrongAlias::<ResizableFlagTag, bool>::value_2(&mut JSArrayBuffer::is_resizable_by_js(
+        *ResizableFlag::value_move(&mut JSArrayBuffer::is_resizable_by_js(
             Utils::open_direct_handle_array_buffer_base(this).arrow().arrow().arrow(),
         ))
     }
@@ -10071,7 +9658,7 @@ impl ArrayBuffer {
         let obj = Utils::open_direct_handle_data(that as *const Data).deref_object();
         Utils::api_check(
             is_js_array_buffer(obj)
-                && !*StrongAlias::<SharedFlagTag, bool>::to_bool(&JSArrayBuffer::is_shared(
+                && !*SharedFlag::to_bool(&JSArrayBuffer::is_shared(
                     cast::<TaggedObject, Tagged<JSArrayBuffer>, JSArrayBuffer, Object>(obj).arrow(),
                 )),
             c"v8::ArrayBuffer::Cast()".as_ptr(),
@@ -10274,7 +9861,7 @@ impl SharedArrayBuffer {
         let obj = Utils::open_direct_handle_data(that as *const Data).deref_object();
         Utils::api_check(
             is_js_array_buffer(obj)
-                && *StrongAlias::<SharedFlagTag, bool>::to_bool(&JSArrayBuffer::is_shared(
+                && *SharedFlag::to_bool(&JSArrayBuffer::is_shared(
                     cast::<TaggedObject, Tagged<JSArrayBuffer>, JSArrayBuffer, Object>(obj).arrow(),
                 )),
             c"v8::SharedArrayBuffer::Cast()".as_ptr(),
@@ -10353,14 +9940,14 @@ impl RegExp {
 }
 
 impl Value {
-    /// * Returns the equivalent of `to_number()->Value()`.
+    /// Returns the equivalent of `to_number()->Value()`.
     pub unsafe fn number_value(this: *const Self, context: Local<Context>) -> Maybe<f64> {
         let obj = Utils::open_direct_handle_data(this as *const Data);
         if is_number(obj.deref_object()) {
-            return just_move::<f64>(Object::number_value(cast::<
+            return just::<f64>(Object::number_value(cast::<
                 TaggedObject,
-                TaggedNumber,
-                Union<Smi, HeapNumber>,
+                TaggedUnion<Number, TaggedObject>,
+                Number,
                 Object,
             >(obj.deref_object())));
         }
@@ -10369,18 +9956,18 @@ impl Value {
             api_scope =
                 EnterV8Scope::<HandleScope>::construct(i_isolate, context, RuntimeCallCounterId::API_Value_NumberValue)
         );
-        let mut num = DirectHandleHeapNumber::new();
+        let mut num = DirectHandle::<Number>::new();
         if !Object::to_number_object_direct_handle(i_isolate, obj).to_handle(&raw mut num) {
-            return Maybe::<f64>::new_f64();
+            return Maybe::<f64>::new();
         }
-        just_move::<f64>(Object::number_value(num.deref_3()))
+        just::<f64>(Object::number_value(num.deref_2()))
     }
 
-    /// * Returns the equivalent of `to_integer()->Value()`.
+    /// Returns the equivalent of `to_integer()->Value()`.
     pub unsafe fn integer_value(this: *const Self, context: Local<Context>) -> Maybe<isize> {
         let obj = Utils::open_direct_handle_data(this as *const Data);
         if is_number(obj.deref_object()) {
-            return just_move::<isize>(number_to_int64(obj.deref_object()));
+            return just::<isize>(number_to_int64(obj.deref_object()));
         }
         let i_isolate = Isolate::Current();
         rt::object!(
@@ -10392,16 +9979,16 @@ impl Value {
         );
         let mut num = DirectHandle::<Object>::new();
         if !Object::to_integer_direct_handle(i_isolate, obj).to_handle_2::<Object>(&raw mut num) {
-            return Maybe::<isize>::new_isize();
+            return Maybe::<isize>::new();
         }
-        just_move::<isize>(number_to_int64(num.deref_object()))
+        just::<isize>(number_to_int64(num.deref_object()))
     }
 
-    /// * Returns the equivalent of `to_int32()->Value()`.
+    /// Returns the equivalent of `to_int32()->Value()`.
     pub unsafe fn int32_value(this: *const Self, context: Local<Context>) -> Maybe<i32> {
         let obj = Utils::open_direct_handle_data(this as *const Data);
         if is_number(obj.deref_object()) {
-            return just_move::<i32>(number_to_int32(obj.deref_object()));
+            return just::<i32>(number_to_int32(obj.deref_object()));
         }
         let i_isolate = Isolate::Current();
         rt::object!(
@@ -10410,9 +9997,9 @@ impl Value {
         );
         let mut num = DirectHandle::<Object>::new();
         if !Object::to_int32_direct_handle(i_isolate, obj).to_handle_2::<Object>(&raw mut num) {
-            return Maybe::<i32>::new_i32();
+            return Maybe::<i32>::new();
         }
-        just_move::<i32>(if is_smi_object(num.deref_object()) {
+        just::<i32>(if is_smi_object(num.deref_object()) {
             Smi::to_int(num.deref_object())
         } else {
             rt::f64_to_i32(HeapNumber::value(
@@ -10421,11 +10008,11 @@ impl Value {
         })
     }
 
-    /// * Returns the equivalent of `to_uint32()->Value()`.
+    /// Returns the equivalent of `to_uint32()->Value()`.
     pub unsafe fn uint32_value(this: *const Self, context: Local<Context>) -> Maybe<u32> {
         let obj = Utils::open_direct_handle_data(this as *const Data);
         if is_number(obj.deref_object()) {
-            return just_move::<u32>(number_to_uint32(obj.deref_object()));
+            return just::<u32>(number_to_uint32(obj.deref_object()));
         }
         let i_isolate = Isolate::Current();
         rt::object!(
@@ -10436,7 +10023,7 @@ impl Value {
         if !Object::to_uint32_isolate(i_isolate, obj).to_handle_2::<Object>(&raw mut num) {
             return Maybe::<u32>::new();
         }
-        just_move::<u32>(if is_smi_object(num.deref_object()) {
+        just::<u32>(if is_smi_object(num.deref_object()) {
             Smi::to_int(num.deref_object()) as u32
         } else {
             rt::f64_to_u32(HeapNumber::value(
@@ -10445,7 +10032,6 @@ impl Value {
         })
     }
 
-    /// *
     /// Attempts to convert a string to an array index.
     /// Returns an empty handle if the conversion fails.
     pub unsafe fn to_array_index(this: *const Self, context: Local<Context>) -> MaybeLocal<Uint32> {
@@ -10469,13 +10055,13 @@ impl Value {
         if !String::as_array_index(str_.arrow().arrow().arrow(), &raw mut index) {
             return MaybeLocal::new();
         }
-        let value: DirectHandleHeapNumber = if index <= Smi::MAX_VALUE as u32 {
-            direct_handle_tagged::<TaggedNumber, Union<Smi, HeapNumber>>(
-                TaggedNumber::from_tagged_smi(Smi::from_int(index as i32)),
+        let value: DirectHandle<Number> = if index <= Smi::MAX_VALUE as u32 {
+            direct_handle_tagged::<TaggedUnion<Number, TaggedObject>, Number>(
+                TaggedUnion::<Number, TaggedObject>::from_tagged_smi(Smi::from_int(index as i32)),
                 i_isolate,
             )
         } else {
-            DirectHandleHeapNumber::from_handle(FactoryBase::<Factory>::new_number_young(
+            DirectHandle::<Number>::from_handle(FactoryBase::<Factory>::new_number_young(
                 Isolate::factory(i_isolate) as *mut FactoryBase<Factory>,
                 index as f64,
             ))
@@ -10486,7 +10072,7 @@ impl Value {
         ))
     }
 
-    /// * JS ==
+    /// JS ==
     pub unsafe fn equals(this: *const Self, context: Local<Context>, that: Local<Self>) -> Maybe<bool> {
         let i_isolate = Isolate::Current();
         rt::object!(
@@ -10529,32 +10115,27 @@ impl Value {
             api_scope =
                 EnterV8Scope::<HandleScope>::construct(i_isolate, context, RuntimeCallCounterId::API_Value_InstanceOf)
         );
-        let mut left = DirectHandle::<UnionHeapNumberBigInt>::new();
+        let mut left = DirectHandle::<JSAny>::new();
         if !Utils::api_check(
-            try_cast_object_direct_handle::<UnionHeapNumberBigInt, (), (), (), ()>(
+            try_cast_object_direct_handle::<JSAny, (), (), (), ()>(
                 Utils::open_direct_handle_data(this as *const Data),
                 &raw mut left,
             ),
             c"Value::InstanceOf".as_ptr(),
             c"Invalid type, must be a JS primitive or object.".as_ptr(),
         ) {
-            return Maybe::<bool>::new_bool();
+            return Maybe::<bool>::new();
         }
         let right = Utils::open_direct_handle_object(Local::<v8_object::Object>::deref(&raw const object));
         let mut result = DirectHandle::<Object>::new();
-        if !Object::instance_of(
-            i_isolate,
-            left,
-            DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_receiver(right),
-        )
-        .to_handle_direct_handle(&raw mut result)
+        if !Object::instance_of(i_isolate, left, DirectHandle::<JSAny>::from_direct_handle_js_receiver(right))
+            .to_handle_direct_handle(&raw mut result)
         {
-            return Maybe::<bool>::new_bool();
+            return Maybe::<bool>::new();
         }
-        just_move::<bool>(is_true_object(result.deref_object()))
+        just::<bool>(is_true_object(result.deref_object()))
     }
 
-    /// *
     /// Get the hash of this value. The hash is not guaranteed to be
     /// unique. For |Object| and |Name| instances the result is equal to
     /// |get_identity_hash|. Hashes are not guaranteed to be stable across
@@ -10572,7 +10153,6 @@ impl Value {
 }
 
 impl v8_object::Object {
-    /// *
     /// Set only return just(true) or Empty(), so if it should never fail, use
     /// result.Check().
     pub unsafe fn set(this: *mut Self, context: Local<Context>, key: Local<Value>, value: Local<Value>) -> Maybe<bool> {
@@ -10586,17 +10166,17 @@ impl v8_object::Object {
         let value_obj = Utils::open_direct_handle_data(Local::<Value>::deref(&raw const value) as *const Data);
         if Runtime::set_object_property(
             i_isolate,
-            DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_receiver(self_),
+            DirectHandle::<JSAny>::from_direct_handle_js_receiver(self_),
             key_obj,
             value_obj,
             StoreOrigin::MaybeKeyed,
-            just_move::<ShouldThrow>(ShouldThrow::DontThrow),
+            just::<ShouldThrow>(ShouldThrow::DontThrow),
         )
         .is_null()
         {
-            return Maybe::<bool>::new_bool();
+            return Maybe::<bool>::new();
         }
-        just_move::<bool>(true)
+        just::<bool>(true)
     }
 
     pub unsafe fn set_with_receiver(
@@ -10622,18 +10202,18 @@ impl v8_object::Object {
         }
         if Runtime::set_object_property_js_any(
             i_isolate,
-            DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_receiver(self_),
+            DirectHandle::<JSAny>::from_direct_handle_js_receiver(self_),
             key_obj,
             value_obj,
-            MaybeDirectHandle::<UnionHeapNumberBigInt>::from_maybe_direct_handle::<JSReceiver>(receiver_obj),
+            MaybeDirectHandle::<JSAny>::from_maybe_direct_handle::<JSReceiver>(receiver_obj),
             StoreOrigin::MaybeKeyed,
-            just_move::<ShouldThrow>(ShouldThrow::DontThrow),
+            just::<ShouldThrow>(ShouldThrow::DontThrow),
         )
         .is_null()
         {
-            return Maybe::<bool>::new_bool();
+            return Maybe::<bool>::new();
         }
-        just_move::<bool>(true)
+        just::<bool>(true)
     }
 
     pub unsafe fn set_u32(this: *mut Self, context: Local<Context>, index: u32, value: Local<Value>) -> Maybe<bool> {
@@ -10646,19 +10226,18 @@ impl v8_object::Object {
         let value_obj = Utils::open_handle_data(Local::<Value>::deref(&raw const value) as *const Data);
         if Object::set_element(
             i_isolate,
-            DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_receiver(self_),
+            DirectHandle::<JSAny>::from_direct_handle_js_receiver(self_),
             index,
             DirectHandle::<Object>::from_handle(value_obj),
             ShouldThrow::DontThrow,
         )
         .is_null()
         {
-            return Maybe::<bool>::new_bool();
+            return Maybe::<bool>::new();
         }
-        just_move::<bool>(true)
+        just::<bool>(true)
     }
 
-    /// *
     /// Implements create_data_property(O, P, V), see
     /// https://tc39.es/ecma262/#sec-createdataproperty.
     ///
@@ -10691,7 +10270,7 @@ impl v8_object::Object {
                 cast::<DirectHandle<JSReceiver>, DirectHandle<JSObject>, JSObject, JSReceiver>(self_),
                 *lookup_key,
                 value_obj,
-                just_move::<ShouldThrow>(ShouldThrow::DontThrow),
+                just::<ShouldThrow>(ShouldThrow::DontThrow),
             );
         }
         // JSProxy or WasmObject or other non-JSObject.
@@ -10707,7 +10286,7 @@ impl v8_object::Object {
             self_,
             *lookup_key,
             value_obj,
-            just_move::<ShouldThrow>(ShouldThrow::DontThrow),
+            just::<ShouldThrow>(ShouldThrow::DontThrow),
         )
     }
 
@@ -10734,7 +10313,7 @@ impl v8_object::Object {
                 cast::<DirectHandle<JSReceiver>, DirectHandle<JSObject>, JSObject, JSReceiver>(self_),
                 lookup_key,
                 value_obj,
-                just_move::<ShouldThrow>(ShouldThrow::DontThrow),
+                just::<ShouldThrow>(ShouldThrow::DontThrow),
             );
         }
         // JSProxy or WasmObject or other non-JSObject.
@@ -10750,7 +10329,7 @@ impl v8_object::Object {
             self_,
             lookup_key,
             value_obj,
-            just_move::<ShouldThrow>(ShouldThrow::DontThrow),
+            just::<ShouldThrow>(ShouldThrow::DontThrow),
         )
     }
 }
@@ -10783,9 +10362,9 @@ impl PropertyDescriptor {
         );
         property_descriptor::PropertyDescriptor::set_value(
             &raw mut (*(*this).private).desc,
-            cast::<DirectHandle<Object>, DirectHandle<UnionHeapNumberBigInt>, UnionHeapNumberBigInt, Object>(
-                Utils::open_direct_handle_data(Local::<Value>::deref(&raw const value) as *const Data),
-            ),
+            cast::<DirectHandle<Object>, DirectHandle<JSAny>, JSAny, Object>(Utils::open_direct_handle_data(
+                Local::<Value>::deref(&raw const value) as *const Data,
+            )),
         );
     }
 
@@ -10798,9 +10377,9 @@ impl PropertyDescriptor {
         );
         property_descriptor::PropertyDescriptor::set_value(
             &raw mut (*(*this).private).desc,
-            cast::<DirectHandle<Object>, DirectHandle<UnionHeapNumberBigInt>, UnionHeapNumberBigInt, Object>(
-                Utils::open_direct_handle_data(Local::<Value>::deref(&raw const value) as *const Data),
-            ),
+            cast::<DirectHandle<Object>, DirectHandle<JSAny>, JSAny, Object>(Utils::open_direct_handle_data(
+                Local::<Value>::deref(&raw const value) as *const Data,
+            )),
         );
         property_descriptor::PropertyDescriptor::set_writable(&raw mut (*(*this).private).desc, writable);
     }
@@ -10813,10 +10392,10 @@ impl PropertyDescriptor {
         );
         property_descriptor::PropertyDescriptor::set_get(
             &raw mut (*(*this).private).desc,
-            DirectHandle::<UnionHeapNumberFunctionTemplateInfo>::from_direct_handle_js_any(cast::<
+            DirectHandle::<UnionStringFunctionTemplateInfo>::from_direct_handle_js_any(cast::<
                 DirectHandle<Object>,
-                DirectHandle<UnionHeapNumberBigInt>,
-                UnionHeapNumberBigInt,
+                DirectHandle<JSAny>,
+                JSAny,
                 Object,
             >(
                 Utils::open_direct_handle_data(Local::<Value>::deref(&raw const get) as *const Data),
@@ -10824,10 +10403,10 @@ impl PropertyDescriptor {
         );
         property_descriptor::PropertyDescriptor::set_set(
             &raw mut (*(*this).private).desc,
-            DirectHandle::<UnionHeapNumberFunctionTemplateInfo>::from_direct_handle_js_any(cast::<
+            DirectHandle::<UnionStringFunctionTemplateInfo>::from_direct_handle_js_any(cast::<
                 DirectHandle<Object>,
-                DirectHandle<UnionHeapNumberBigInt>,
-                UnionHeapNumberBigInt,
+                DirectHandle<JSAny>,
+                JSAny,
                 Object,
             >(
                 Utils::open_direct_handle_data(Local::<Value>::deref(&raw const set) as *const Data),
@@ -10842,26 +10421,21 @@ impl PropertyDescriptor {
     }
 }
 
-impl modules_fuzztest::Destroy<(), (), (), 0, 0, 0> for PropertyDescriptor {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { PropertyDescriptor::destroy(this) }
-}
+rt::forward!(PropertyDescriptor as v8_maybe::Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 impl PropertyDescriptor {
     pub unsafe fn value(this: *const Self) -> Local<Value> {
-        Utils::to_local_2::<UnionHeapNumberBigInt>(property_descriptor::PropertyDescriptor::value(
-            &raw const (*(*this).private).desc,
-        ))
+        Utils::to_local_2::<JSAny>(property_descriptor::PropertyDescriptor::value(&raw const (*(*this).private).desc))
     }
 
     pub unsafe fn get(this: *const Self) -> Local<Value> {
-        Utils::to_local_2::<UnionHeapNumberFunctionTemplateInfo>(property_descriptor::PropertyDescriptor::get(
+        Utils::to_local_2::<UnionStringFunctionTemplateInfo>(property_descriptor::PropertyDescriptor::get(
             &raw const (*(*this).private).desc,
         ))
     }
 
     pub unsafe fn set(this: *const Self) -> Local<Value> {
-        Utils::to_local_2::<UnionHeapNumberFunctionTemplateInfo>(property_descriptor::PropertyDescriptor::set(
+        Utils::to_local_2::<UnionStringFunctionTemplateInfo>(property_descriptor::PropertyDescriptor::set(
             &raw const (*(*this).private).desc,
         ))
     }
@@ -10912,7 +10486,6 @@ impl PropertyDescriptor {
 }
 
 impl v8_object::Object {
-    /// *
     /// Implements [[define_own_property]] for data property case, see
     /// https://tc39.es/ecma262/#table-essential-internal-methods.
     ///
@@ -10940,7 +10513,7 @@ impl v8_object::Object {
         );
         property_descriptor::PropertyDescriptor::set_value(
             &raw mut desc,
-            cast::<DirectHandle<Object>, DirectHandle<UnionHeapNumberBigInt>, UnionHeapNumberBigInt, Object>(value_obj),
+            cast::<DirectHandle<Object>, DirectHandle<JSAny>, JSAny, Object>(value_obj),
         );
         if is_js_object_heap_object(self_.deref().base) {
             // If it's not a JSProxy, i::JSReceiver::define_own_property should never run
@@ -10957,7 +10530,7 @@ impl v8_object::Object {
                 self_,
                 DirectHandle::<Object>::from_direct_handle_name(key_obj),
                 &raw mut desc,
-                just_move::<ShouldThrow>(ShouldThrow::DontThrow),
+                just::<ShouldThrow>(ShouldThrow::DontThrow),
             );
         }
         // JSProxy or WasmObject or other non-JSObject.
@@ -10974,11 +10547,10 @@ impl v8_object::Object {
             self_,
             DirectHandle::<Object>::from_direct_handle_name(key_obj),
             &raw mut desc,
-            just_move::<ShouldThrow>(ShouldThrow::DontThrow),
+            just::<ShouldThrow>(ShouldThrow::DontThrow),
         )
     }
 
-    /// *
     /// Implements Object.defineProperty(O, P, Attributes), see
     /// https://tc39.es/ecma262/#sec-object.defineproperty.
     ///
@@ -11014,7 +10586,7 @@ impl v8_object::Object {
             self_,
             DirectHandle::<Object>::from_direct_handle_name(key_obj),
             &raw mut (*PropertyDescriptor::get_private(descriptor)).desc,
-            just_move::<ShouldThrow>(ShouldThrow::DontThrow),
+            just::<ShouldThrow>(ShouldThrow::DontThrow),
         )
     }
 
@@ -11041,9 +10613,9 @@ impl v8_object::Object {
             rt::local!(
                 it = LookupIterator::construct_with_lookup_start_object(
                     i_isolate,
-                    DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_object(js_object),
+                    DirectHandle::<JSAny>::from_direct_handle_js_object(js_object),
                     key_obj,
-                    DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_object(js_object),
+                    DirectHandle::<JSAny>::from_direct_handle_js_object(js_object),
                     LookupIteratorConfiguration::DEFAULT
                 )
             );
@@ -11056,9 +10628,9 @@ impl v8_object::Object {
             )
             .is_null()
             {
-                return Maybe::<bool>::new_bool();
+                return Maybe::<bool>::new();
             }
-            return just_move::<bool>(true);
+            return just::<bool>(true);
         }
         if is_js_proxy_heap_object(self_.deref().base) {
             let mut desc = property_descriptor::PropertyDescriptor::new();
@@ -11067,20 +10639,18 @@ impl v8_object::Object {
             property_descriptor::PropertyDescriptor::set_configurable(&raw mut desc, true);
             property_descriptor::PropertyDescriptor::set_value(
                 &raw mut desc,
-                cast::<DirectHandle<Object>, DirectHandle<UnionHeapNumberBigInt>, UnionHeapNumberBigInt, Object>(
-                    value_obj,
-                ),
+                cast::<DirectHandle<Object>, DirectHandle<JSAny>, JSAny, Object>(value_obj),
             );
             return JSProxy::set_private_symbol(
                 i_isolate,
                 cast::<DirectHandle<JSReceiver>, DirectHandle<JSProxy>, JSProxy, JSReceiver>(self_),
                 cast::<DirectHandle<Name>, DirectHandle<Symbol>, Symbol, Name>(key_obj),
                 &raw mut desc,
-                just_move::<ShouldThrow>(ShouldThrow::DontThrow),
+                just::<ShouldThrow>(ShouldThrow::DontThrow),
             );
         }
         // Wasm object, or other kind of special object not supported here.
-        just_move::<bool>(false)
+        just::<bool>(false)
     }
 
     pub unsafe fn get(this: *mut Self, context: Local<Context>, key: Local<Value>) -> MaybeLocal<Value> {
@@ -11092,9 +10662,9 @@ impl v8_object::Object {
             api_scope as *mut EnterV8InternalScope<InternalEscapableScope, false>,
             Runtime::get_object_property(
                 i_isolate,
-                DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_receiver(self_),
+                DirectHandle::<JSAny>::from_direct_handle_js_receiver(self_),
                 key_obj,
-                DirectHandle::<UnionHeapNumberBigInt>::new(),
+                DirectHandle::<JSAny>::new(),
                 std::ptr::null_mut::<bool>(),
             ),
         )
@@ -11120,9 +10690,9 @@ impl v8_object::Object {
             api_scope as *mut EnterV8InternalScope<InternalEscapableScope, false>,
             Runtime::get_object_property(
                 i_isolate,
-                DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_receiver(self_),
+                DirectHandle::<JSAny>::from_direct_handle_js_receiver(self_),
                 key_obj,
-                DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_receiver(receiver_obj),
+                DirectHandle::<JSAny>::from_direct_handle_js_receiver(receiver_obj),
                 std::ptr::null_mut::<bool>(),
             ),
         )
@@ -11138,7 +10708,6 @@ impl v8_object::Object {
         )
     }
 
-    /// *
     /// Like Get(), but only succeeds if the property can be read without side
     /// effects, i.e. without running JavaScript or any embedder callback that may
     /// have side effects.
@@ -11170,9 +10739,9 @@ impl v8_object::Object {
         rt::local!(
             it = LookupIterator::construct_with_key_and_lookup_start_object(
                 i_isolate,
-                DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_receiver(self_),
+                DirectHandle::<JSAny>::from_direct_handle_js_receiver(self_),
                 *lookup_key,
-                DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_receiver(self_),
+                DirectHandle::<JSAny>::from_direct_handle_js_receiver(self_),
                 LookupIteratorConfiguration::DEFAULT
             )
         );
@@ -11186,9 +10755,8 @@ impl v8_object::Object {
         Self::get(this, context, Local::<Private>::unsafe_as::<Value>(&raw const key))
     }
 
-    /// *
     /// Gets the property attributes of a property which can be None or
-    /// any combination of ReadOnly, DONT_ENUM and DONT_DELETE. Returns
+    /// any combination of ReadOnly, DontEnum and DontDelete. Returns
     /// None when the property doesn't exist.
     ///
     /// This method will be deprecated soon, since it doesn't provide a way
@@ -11201,12 +10769,11 @@ impl v8_object::Object {
             return Maybe::<u32>::new();
         }
         // This will confusingly return None when the property doesn't exist.
-        just::<PropertyAttribute>(attributes)
+        just_copy::<PropertyAttribute>(attributes)
     }
 
-    /// *
     /// Gets the property attributes of a property which can be None or
-    /// any combination of ReadOnly, DONT_ENUM and DONT_DELETE.
+    /// any combination of ReadOnly, DontEnum and DontDelete.
     ///
     /// Returns true and sets *out_attributes if the property exists, false if
     /// not or empty Maybe if an exception is thrown. In the latter two cases,
@@ -11229,22 +10796,21 @@ impl v8_object::Object {
         let mut key_obj = Utils::open_direct_handle_data(Local::<Value>::deref(&raw const key) as *const Data);
         if !is_name(key_obj.deref_object()) {
             if !Object::to_string_object_direct_handle(i_isolate, key_obj).to_handle_2::<Object>(&raw mut key_obj) {
-                return Maybe::<bool>::new_bool();
+                return Maybe::<bool>::new();
             }
         }
         let key_name = cast::<DirectHandle<Object>, DirectHandle<Name>, Name, Object>(key_obj);
         let result = JSReceiver::get_property_attributes_isolate(i_isolate, self_, key_name);
         if result.is_nothing() {
-            return Maybe::<bool>::new_bool();
+            return Maybe::<bool>::new();
         }
         if Maybe::<u32>::from_just(&raw const result) == ABSENT {
-            return just_move::<bool>(false);
+            return just::<bool>(false);
         }
         *out_attributes = Maybe::<u32>::from_just(&raw const result);
-        just_move::<bool>(true)
+        just::<bool>(true)
     }
 
-    /// *
     /// Implements Object.getOwnPropertyDescriptor(O, P), see
     /// https://tc39.es/ecma262/#sec-object.getownpropertydescriptor.
     pub unsafe fn get_own_property_descriptor(
@@ -11280,7 +10846,6 @@ impl v8_object::Object {
         )
     }
 
-    /// *
     /// Get the prototype object (same as calling Object.getPrototypeOf(..)).
     /// This does not consult the security handler.
     pub unsafe fn get_prototype(this: *mut Self) -> Local<Value> {
@@ -11295,7 +10860,7 @@ impl v8_object::Object {
             PrototypeIterator::advance(iter);
         }
         Utils::to_local_object(DirectHandle::<Object>::from_direct_handle_js_prototype(
-            PrototypeIterator::get_current_with_iterator::<Union<JSReceiver, Null>>(iter),
+            PrototypeIterator::get_current_with_iterator::<JSPrototype>(iter),
         ))
     }
 }
@@ -11334,7 +10899,7 @@ pub unsafe fn set_prototype_impl(
         );
         // Convert just(false) to Nothing.
         if !Maybe::<bool>::from_just(&raw const result) {
-            return Maybe::<bool>::new_bool();
+            return Maybe::<bool>::new();
         }
         return result;
     }
@@ -11350,27 +10915,26 @@ pub unsafe fn set_prototype_impl(
         // to propagate outside.
         rt::object!(try_catch = TryCatch::construct(i_isolate as *mut v8_isolate::Isolate));
         if !is_js_receiver(value_obj.deref_object()) && !is_null_object(value_obj.deref_object()) {
-            return Maybe::<bool>::new_bool();
+            return Maybe::<bool>::new();
         }
         let result = JSProxy::set_prototype(
             i_isolate,
             cast::<DirectHandle<JSReceiver>, DirectHandle<JSProxy>, JSProxy, JSReceiver>(self_),
-            cast::<DirectHandle<Object>, DirectHandleNullJSPrototype, Union<JSReceiver, Null>, Object>(value_obj),
+            cast::<DirectHandle<Object>, DirectHandle<JSPrototype>, JSPrototype, Object>(value_obj),
             from_javascript,
             ShouldThrow::ThrowOnError,
         );
         if result.is_nothing() {
-            return Maybe::<bool>::new_bool();
+            return Maybe::<bool>::new();
         }
         // Convert just(false) to just(true).
-        return just_move::<bool>(true);
+        return just::<bool>(true);
     }
     // Wasm object or other kind of special object not supported here.
-    Maybe::<bool>::new_bool()
+    Maybe::<bool>::new()
 }
 
 impl v8_object::Object {
-    /// *
     /// Set the prototype object (same as calling Object.setPrototypeOf(..)).
     /// This does not consult the security handler.
     pub unsafe fn set_prototype(this: *mut Self, context: Local<Context>, value: Local<Value>) -> Maybe<bool> {
@@ -11381,7 +10945,6 @@ impl v8_object::Object {
 pub const FROM_JAVASCRIPT: bool = true;
 
 impl v8_object::Object {
-    /// *
     /// Finds an instance of the given function template in the prototype
     /// chain.
     pub unsafe fn find_instance_in_prototype_chain(this: *mut Self, tmpl: Local<FunctionTemplate>) -> Local<Self> {
@@ -11400,7 +10963,7 @@ impl v8_object::Object {
             );
             while !PrototypeIterator::is_at_end(iter) {
                 if is_js_object_heap_object(
-                    PrototypeIterator::get_current::<TaggedJSPrototype, Union<JSReceiver, Null>>(iter).base,
+                    PrototypeIterator::get_current::<TaggedUnion<JSPrototype>, JSPrototype>(iter).base,
                 ) && FunctionTemplateInfo::is_template_for(
                     tmpl_info.arrow(),
                     PrototypeIterator::get_current::<Tagged<JSObject>, JSObject>(iter),
@@ -11416,7 +10979,6 @@ impl v8_object::Object {
         Local::new()
     }
 
-    /// *
     /// Returns an array containing the names of the enumerable properties
     /// of this object, including properties from prototype objects.  The
     /// array returned by this method contains the same values as would
@@ -11446,14 +11008,14 @@ impl v8_object::Object {
         let i_isolate = PrepareForExecutionScope::i_isolate(api_scope);
         let self_ = Utils::open_direct_handle_object(this);
         let mut accumulator =
-            KeyAccumulator::new(i_isolate, keys::KeyCollectionMode::key_collection_mode(mode as i32), property_filter);
+            KeyAccumulator::new(i_isolate, keys::KeyCollectionMode::from_raw(mode as i32), property_filter);
         KeyAccumulator::set_skip_indices(&raw mut accumulator, matches!(index_filter, IndexFilter::SkipIndices));
         if KeyAccumulator::collect_keys(&raw mut accumulator, self_, self_).is_nothing() {
             return MaybeLocal::new();
         }
         let value = DirectHandle::<FixedArray>::from_handle(KeyAccumulator::get_keys(
             &raw mut accumulator,
-            GetKeysConversion::get_keys_conversion(key_conversion as i32),
+            GetKeysConversion::from_raw(key_conversion as i32),
         ));
         let result = Factory::new_js_array_with_elements(
             Isolate::factory(i_isolate),
@@ -11467,7 +11029,6 @@ impl v8_object::Object {
         ))
     }
 
-    /// *
     /// This function has the same functionality as get_property_names but
     /// the returned array doesn't contain the names of properties from
     /// prototype objects.
@@ -11480,7 +11041,6 @@ impl v8_object::Object {
         )
     }
 
-    /// *
     /// Returns an array containing the names of the filtered properties
     /// of this object, including properties from prototype objects.  The
     /// array returned by this method contains the same values as would
@@ -11501,7 +11061,6 @@ impl v8_object::Object {
         )
     }
 
-    /// *
     /// Call builtin Object.prototype.toString on this object.
     /// This is different from Value::ToString() that may call
     /// user-defined toString function. This one does not.
@@ -11526,7 +11085,6 @@ impl v8_object::Object {
         )
     }
 
-    /// *
     /// Returns the name of the function invoked as a constructor for this object.
     pub unsafe fn get_constructor_name(this: *mut Self) -> Local<v8_primitive::String> {
         // TODO(v8:12547): Consider adding get_constructor_name(Local<Context>).
@@ -11540,7 +11098,6 @@ impl v8_object::Object {
         Utils::to_local_string(name)
     }
 
-    /// *
     /// Sets the integrity level of the object.
     pub unsafe fn set_integrity_level(this: *mut Self, context: Local<Context>, level_: IntegrityLevel) -> Maybe<bool> {
         let i_isolate = Isolate::Current();
@@ -11596,7 +11153,6 @@ impl v8_object::Object {
         Runtime::delete_object_property(i_isolate, self_, key_obj, LanguageMode::Sloppy)
     }
 
-    /// *
     /// Object::has() calls the abstract operation has_property(O, P), see
     /// https://tc39.es/ecma262/#sec-hasproperty. Has() returns
     /// true, if the object has the property, either own or on the prototype chain.
@@ -11628,10 +11184,9 @@ impl v8_object::Object {
         if Object::to_name_direct_handle(i_isolate, key_obj).to_handle(&raw mut name) {
             return JSReceiver::has_property_isolate(i_isolate, self_, name);
         }
-        Maybe::<bool>::new_bool()
+        Maybe::<bool>::new()
     }
 
-    /// *
     /// Functionality for private properties.
     /// This is an experimental feature, use at your own risk.
     /// Note: Private properties are not inherited. Do not rely on this, since it
@@ -11661,6 +11216,7 @@ impl v8_object::Object {
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub unsafe fn object_set_accessor(
     context: Local<Context>,
     self_: *mut v8_object::Object,
@@ -11682,14 +11238,14 @@ pub unsafe fn object_set_accessor(
         )
     );
     if !is_js_object_heap_object(Utils::open_direct_handle_object(self_).deref().base) {
-        return just_move::<bool>(false);
+        return just::<bool>(false);
     }
     let obj = cast::<Handle<JSReceiver>, Handle<JSObject>, JSObject, JSReceiver>(Utils::open_handle_object(self_));
     let info = make_accessor_info(i_isolate, name, getter, setter, data, replace_on_access);
     AccessorInfo::set_getter_side_effect_type(info.arrow().arrow().arrow(), getter_side_effect_type);
     AccessorInfo::set_setter_side_effect_type(info.arrow().arrow().arrow(), setter_side_effect_type);
     if info.is_null() {
-        return Maybe::<bool>::new_bool();
+        return Maybe::<bool>::new();
     }
     let fast = JSReceiver::has_fast_properties(obj.arrow().arrow() as *const JSReceiver);
     let mut result = DirectHandle::<Object>::new();
@@ -11698,19 +11254,18 @@ pub unsafe fn object_set_accessor(
     if !JSObject::set_accessor(DirectHandle::<JSObject>::from_handle(obj), accessor_name, info, attrs)
         .to_handle(&raw mut result)
     {
-        return Maybe::<bool>::new_bool();
+        return Maybe::<bool>::new();
     }
     if is_undefined_object(result.deref_object()) {
-        return just_move::<bool>(false);
+        return just::<bool>(false);
     }
     if fast {
         JSObject::migrate_slow_to_fast(DirectHandle::<JSObject>::from_handle(obj), 0, c"APISetAccessor".as_ptr());
     }
-    just_move::<bool>(true)
+    just::<bool>(true)
 }
 
 impl v8_object::Object {
-    /// *
     /// Sets an accessor property like Template::set_accessor_property, but
     /// this method sets on this object directly.
     pub unsafe fn set_accessor_property(
@@ -11728,13 +11283,14 @@ impl v8_object::Object {
             return;
         }
         let getter_i = Utils::open_direct_handle_function(Local::<Function>::deref(&raw const getter));
-        let mut setter_i = DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_receiver(
-            Utils::open_direct_handle_function(Local::<Function>::deref(&raw const setter)),
-        );
+        let mut setter_i = DirectHandle::<JSAny>::from_direct_handle_js_receiver(Utils::open_direct_handle_function(
+            Local::<Function>::deref(&raw const setter),
+        ));
         if setter_i.is_null() {
-            setter_i = DirectHandle::<UnionHeapNumberBigInt>::from_handle_null(FactoryBase::<Factory>::null_value(
-                Isolate::factory(i_isolate) as *mut FactoryBase<Factory>,
-            ));
+            setter_i = DirectHandle::<JSAny>::from_handle_null(FactoryBase::<Factory>::null_value(Isolate::factory(
+                i_isolate,
+            )
+                as *mut FactoryBase<Factory>));
         }
         let mut desc = property_descriptor::PropertyDescriptor::new();
         property_descriptor::PropertyDescriptor::set_enumerable(&raw mut desc, (attributes & DONT_ENUM) as i32 == 0);
@@ -11744,11 +11300,11 @@ impl v8_object::Object {
         );
         property_descriptor::PropertyDescriptor::set_get(
             &raw mut desc,
-            DirectHandle::<UnionHeapNumberFunctionTemplateInfo>::from_direct_handle_js_receiver(getter_i),
+            DirectHandle::<UnionStringFunctionTemplateInfo>::from_direct_handle_js_receiver(getter_i),
         );
         property_descriptor::PropertyDescriptor::set_set(
             &raw mut desc,
-            DirectHandle::<UnionHeapNumberFunctionTemplateInfo>::from_direct_handle_js_any(setter_i),
+            DirectHandle::<UnionStringFunctionTemplateInfo>::from_direct_handle_js_any(setter_i),
         );
         let name_i = Utils::open_direct_handle_name(Local::<v8_primitive::Name>::deref(&raw const name));
         // define_own_property might still throw if the receiver is a JSProxy and it
@@ -11759,11 +11315,11 @@ impl v8_object::Object {
             self_,
             DirectHandle::<Object>::from_direct_handle_name(name_i),
             &raw mut desc,
-            just_move::<ShouldThrow>(ShouldThrow::DontThrow),
+            just::<ShouldThrow>(ShouldThrow::DontThrow),
         );
     }
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
     /// Sets a native data property like Template::set_native_data_property, but
     /// this method sets on this object directly.
     pub unsafe fn set_native_data_property(
@@ -11791,7 +11347,7 @@ impl v8_object::Object {
         )
     }
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
     /// Attempts to create a property with the given name which behaves like a data
     /// property, except that the provided getter is invoked (and provided with the
     /// data value) to supply its value the first time it is read. After the
@@ -11822,7 +11378,6 @@ impl v8_object::Object {
         )
     }
 
-    /// *
     /// has_own_property() is like JavaScript's
     /// Object.prototype.hasOwnProperty().
     ///
@@ -11858,7 +11413,6 @@ impl v8_object::Object {
         JSReceiver::has_own_property(i_isolate, self_, index as usize)
     }
 
-    /// *
     /// Use has_real_named_property() if you want to check if an object has an own
     /// property without causing side effects, i.e., without calling interceptors.
     ///
@@ -11885,7 +11439,7 @@ impl v8_object::Object {
         );
         let self_ = Utils::open_direct_handle_object(this);
         if !is_js_object_heap_object(self_.deref().base) {
-            return just_move::<bool>(false);
+            return just::<bool>(false);
         }
         let key_val = Utils::open_direct_handle_name(Local::<v8_primitive::Name>::deref(&raw const key));
         JSObject::has_real_named_property(
@@ -11906,7 +11460,7 @@ impl v8_object::Object {
         );
         let self_ = Utils::open_direct_handle_object(this);
         if !is_js_object_heap_object(self_.deref().base) {
-            return just_move::<bool>(false);
+            return just::<bool>(false);
         }
         JSObject::has_real_element_property(
             i_isolate,
@@ -11930,7 +11484,7 @@ impl v8_object::Object {
         );
         let self_ = Utils::open_direct_handle_object(this);
         if !is_js_object_heap_object(self_.deref().base) {
-            return just_move::<bool>(false);
+            return just::<bool>(false);
         }
         let key_val = Utils::open_direct_handle_name(Local::<v8_primitive::Name>::deref(&raw const key));
         JSObject::has_real_named_callback_property(
@@ -11940,7 +11494,7 @@ impl v8_object::Object {
         )
     }
 
-    /// * Tests for a named lookup interceptor.
+    /// Tests for a named lookup interceptor.
     pub unsafe fn has_named_lookup_interceptor(this: *const Self) -> bool {
         let self_ = Utils::open_direct_handle_object(this).deref();
         if !is_js_object_heap_object(self_.base) {
@@ -11951,7 +11505,7 @@ impl v8_object::Object {
         )
     }
 
-    /// * Tests for an index lookup interceptor.
+    /// Tests for an index lookup interceptor.
     pub unsafe fn has_indexed_lookup_interceptor(this: *const Self) -> bool {
         let self_ = Utils::open_direct_handle_object(this).deref();
         if !is_js_object_heap_object(self_.base) {
@@ -11962,7 +11516,6 @@ impl v8_object::Object {
         )
     }
 
-    /// *
     /// If result.IsEmpty() no real property was located in the prototype chain.
     /// This means interceptors in the prototype chain are not called.
     pub unsafe fn get_real_named_property_in_prototype_chain(
@@ -11994,9 +11547,9 @@ impl v8_object::Object {
         rt::local!(
             it = LookupIterator::construct_with_key_and_lookup_start_object(
                 i_isolate,
-                DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_receiver(self_),
+                DirectHandle::<JSAny>::from_direct_handle_js_receiver(self_),
                 *lookup_key,
-                DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_receiver(proto),
+                DirectHandle::<JSAny>::from_direct_handle_js_receiver(proto),
                 LookupIteratorConfiguration::PROTOTYPE_CHAIN_SKIP_INTERCEPTOR
             )
         );
@@ -12010,9 +11563,8 @@ impl v8_object::Object {
         )
     }
 
-    /// *
     /// Gets the property attributes of a real property in the prototype chain,
-    /// which can be None or any combination of ReadOnly, DONT_ENUM and DONT_DELETE.
+    /// which can be None or any combination of ReadOnly, DontEnum and DontDelete.
     /// Interceptors in the prototype chain are not called.
     pub unsafe fn get_real_named_property_attributes_in_prototype_chain(
         this: *mut Self,
@@ -12044,9 +11596,9 @@ impl v8_object::Object {
         rt::local!(
             it = LookupIterator::construct_with_key_and_lookup_start_object(
                 i_isolate,
-                DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_receiver(self_),
+                DirectHandle::<JSAny>::from_direct_handle_js_receiver(self_),
                 *lookup_key,
-                DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_receiver(proto),
+                DirectHandle::<JSAny>::from_direct_handle_js_receiver(proto),
                 LookupIteratorConfiguration::PROTOTYPE_CHAIN_SKIP_INTERCEPTOR
             )
         );
@@ -12058,12 +11610,11 @@ impl v8_object::Object {
             return Maybe::<u32>::new();
         }
         if Maybe::<u32>::from_just(&raw const result) == ABSENT {
-            return just_move::<PropertyAttribute>(v8_object::NONE);
+            return just::<PropertyAttribute>(v8_object::NONE);
         }
-        just_move::<PropertyAttribute>(Maybe::<u32>::from_just(&raw const result))
+        just::<PropertyAttribute>(Maybe::<u32>::from_just(&raw const result))
     }
 
-    /// *
     /// If result.IsEmpty() no real property was located on the object or
     /// in the prototype chain.
     /// This means interceptors in the prototype chain are not called.
@@ -12083,9 +11634,9 @@ impl v8_object::Object {
         rt::local!(
             it = LookupIterator::construct_with_key_and_lookup_start_object(
                 i_isolate,
-                DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_receiver(self_),
+                DirectHandle::<JSAny>::from_direct_handle_js_receiver(self_),
                 *lookup_key,
-                DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_receiver(self_),
+                DirectHandle::<JSAny>::from_direct_handle_js_receiver(self_),
                 LookupIteratorConfiguration::PROTOTYPE_CHAIN_SKIP_INTERCEPTOR
             )
         );
@@ -12099,9 +11650,8 @@ impl v8_object::Object {
         )
     }
 
-    /// *
     /// Gets the property attributes of a real property which can be
-    /// None or any combination of ReadOnly, DONT_ENUM and DONT_DELETE.
+    /// None or any combination of ReadOnly, DontEnum and DontDelete.
     /// Interceptors in the prototype chain are not called.
     pub unsafe fn get_real_named_property_attributes(
         this: *mut Self,
@@ -12122,9 +11672,9 @@ impl v8_object::Object {
         rt::local!(
             it = LookupIterator::construct_with_key_and_lookup_start_object(
                 i_isolate,
-                DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_receiver(self_),
+                DirectHandle::<JSAny>::from_direct_handle_js_receiver(self_),
                 *lookup_key,
-                DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_receiver(self_),
+                DirectHandle::<JSAny>::from_direct_handle_js_receiver(self_),
                 LookupIteratorConfiguration::PROTOTYPE_CHAIN_SKIP_INTERCEPTOR
             )
         );
@@ -12136,12 +11686,11 @@ impl v8_object::Object {
             return Maybe::<u32>::new();
         }
         if Maybe::<u32>::from_just(&raw const result) == ABSENT {
-            return just_move::<PropertyAttribute>(NONE);
+            return just::<PropertyAttribute>(NONE);
         }
-        just_move::<PropertyAttribute>(Maybe::<u32>::from_just(&raw const result))
+        just::<PropertyAttribute>(Maybe::<u32>::from_just(&raw const result))
     }
 
-    /// *
     /// Clone this object with a fast but shallow copy. Values will point to the
     /// same values as the original object.
     ///
@@ -12176,7 +11725,6 @@ pub unsafe fn get_creation_context_impl(
 }
 
 impl v8_object::Object {
-    /// *
     /// Returns the context in which the object was created.
     ///
     /// Prefer using version with Isolate parameter.
@@ -12211,7 +11759,6 @@ pub unsafe fn get_creation_context_checked_impl(
 }
 
 impl v8_object::Object {
-    /// *
     /// Shortcut for get_creation_context(...).to_local_checked().
     ///
     /// Prefer using version with Isolate parameter.
@@ -12270,7 +11817,7 @@ pub unsafe fn get_aligned_pointer_from_embedder_data_in_creation_context_impl_cp
             EmbedderDataSlot::new(data, index).to_aligned_pointer(
                 IsolateForPointerCompression::new(i_isolate),
                 &raw mut result,
-                TagRange::new(tag),
+                CppHeapPointerTagRange::new(tag),
             ),
             location,
             c"Pointer is not aligned".as_ptr(),
@@ -12323,7 +11870,7 @@ pub unsafe fn get_aligned_pointer_from_embedder_data_in_creation_context_impl_ex
             EmbedderDataSlot::new(data, index).to_aligned_pointer_external_pointer_tag_range(
                 IsolateForPointerCompression::new(i_isolate),
                 &raw mut result,
-                TagRange::new(tag),
+                CppHeapPointerTagRange::new(tag),
             ),
             location,
             c"Pointer is not aligned".as_ptr(),
@@ -12337,7 +11884,6 @@ pub unsafe fn get_aligned_pointer_from_embedder_data_in_creation_context_impl_ex
 }
 
 impl v8_object::Object {
-    /// *
     /// Gets the context in which the object was created (see get_creation_context())
     /// and if it's available reads respective embedder field value.
     /// If the context can't be obtained nullptr is returned.
@@ -12398,7 +11944,6 @@ impl v8_object::Object {
         )
     }
 
-    /// *
     /// Returns the identity hash for this object. The current implementation
     /// uses a hidden property on the object to store the identity hash.
     ///
@@ -12410,7 +11955,6 @@ impl v8_object::Object {
         JSReceiver::get_or_create_identity_hash(self_.arrow().arrow().arrow(), i_isolate).value()
     }
 
-    /// *
     /// Checks whether a callback is set by the
     /// ObjectTemplate::set_call_as_function_handler method.
     /// When an Object is callable this method returns true.
@@ -12418,16 +11962,14 @@ impl v8_object::Object {
         is_callable_heap_object(Utils::open_direct_handle_object(this).deref().base)
     }
 
-    /// *
     /// True if this object is a constructor.
     pub unsafe fn is_constructor(this: *const Self) -> bool {
         is_constructor_heap_object(Utils::open_direct_handle_object(this).deref().base)
     }
 
-    /// *
     /// Returns true if this object can be generally used to wrap object objects.
     /// This means that the object either follows the convention of using embedder
-    /// fields to denote type/instance pointers or is using the wrap()/Unwrap()
+    /// fields to denote type/instance pointers or is using the Wrap()/Unwrap()
     /// APIs for the same purpose. Returns false otherwise.
     ///
     /// Note that there may be other objects that use embedder fields but are not
@@ -12438,11 +11980,10 @@ impl v8_object::Object {
         let self_ = Utils::open_direct_handle_object(this);
         // This checks whether an object of a given instance type can serve as API
         // object. It does not check whether the JS object is wrapped via embedder
-        // fields or wrap()/Unwrap() API.
+        // fields or Wrap()/Unwrap() API.
         is_js_api_wrapper_object(self_.deref().base)
     }
 
-    /// *
     /// True if this object was created from an object template which was marked
     /// as undetectable. See v8::ObjectTemplate::mark_as_undetectable for more
     /// information.
@@ -12457,7 +11998,6 @@ pub unsafe fn prepare_arguments(argc: i32, argv: *mut Local<Value>) -> Vector<Di
 }
 
 impl v8_object::Object {
-    /// *
     /// Call an Object as a function if a callback is set by the
     /// ObjectTemplate::set_call_as_function_handler method.
     pub unsafe fn call_as_function(
@@ -12494,7 +12034,6 @@ impl v8_object::Object {
         )
     }
 
-    /// *
     /// Call an Object as a constructor if a callback is set by the
     /// ObjectTemplate::set_call_as_function_handler method.
     /// Note: This method behaves like the Function::new_instance method.
@@ -12535,7 +12074,7 @@ impl v8_object::Object {
 }
 
 impl Function {
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
     /// Create a function in the current execution context
     /// for a given FunctionCallback.
     pub unsafe fn make(
@@ -12575,7 +12114,6 @@ impl Function {
         Self::new_instance_with_side_effect_type(this, context, argc, argv, SideEffectType::HasSideEffect)
     }
 
-    /// *
     /// When side effect checks are enabled, passing HasNoSideEffect allows the
     /// constructor to be invoked without throwing. Calls made within the
     /// constructor are still checked.
@@ -12732,7 +12270,6 @@ impl Function {
         )))
     }
 
-    /// *
     /// Name inferred from variable or property assignment of this function.
     /// Used to facilitate debugging and profiling of JavaScript code written
     /// in an OO style, where many functions are anonymous but are assigned
@@ -12754,7 +12291,6 @@ impl Function {
         )))
     }
 
-    /// *
     /// displayName if it is set, otherwise name if it is configured, otherwise
     /// function name, otherwise inferred name.
     pub unsafe fn get_debug_name(this: *const Self) -> Local<Value> {
@@ -12768,8 +12304,7 @@ impl Function {
             ));
         }
         let func = cast::<DirectHandle<JSReceiver>, DirectHandle<JSFunction>, JSFunction, JSReceiver>(self_);
-        let name =
-            JSFunction::get_debug_name(i_isolate, func, StrongAlias::<AllowAllocationTag, bool>::from_move(true));
+        let name = JSFunction::get_debug_name(i_isolate, func, AllowAllocation::new(true));
         Local::from_local(Utils::to_local_string(direct_handle_tagged::<Tagged<String>, String>(
             name.deref(),
             i_isolate,
@@ -12828,10 +12363,11 @@ impl Function {
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub static LINE_OFFSET_NOT_FOUND: rt::Const<i32> = rt::Const::new(-1);
 
 impl Function {
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
     /// Returns zero based line number of function body and
     /// LINE_OFFSET_NOT_FOUND if no information available.
     pub unsafe fn get_script_line_number(this: *const Self) -> i32 {
@@ -12853,7 +12389,7 @@ impl Function {
         *LINE_OFFSET_NOT_FOUND.p()
     }
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
     /// Returns zero based column number of function body and
     /// LINE_OFFSET_NOT_FOUND if no information available.
     pub unsafe fn get_script_column_number(this: *const Self) -> i32 {
@@ -12875,7 +12411,6 @@ impl Function {
         *LINE_OFFSET_NOT_FOUND.p()
     }
 
-    /// *
     /// Returns zero based line and column number of function body, else returns
     /// {-1, -1}.
     pub unsafe fn get_script_location(this: *const Self) -> Location {
@@ -12900,7 +12435,7 @@ impl Function {
         Location::new(-1, -1)
     }
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
     /// Returns zero based start position (character offset) of function body and
     /// LINE_OFFSET_NOT_FOUND if no information available.
     pub unsafe fn get_script_start_position(this: *const Self) -> i32 {
@@ -12916,7 +12451,6 @@ impl Function {
         *LINE_OFFSET_NOT_FOUND.p()
     }
 
-    /// *
     /// Returns scriptId.
     pub unsafe fn script_id(this: *const Self) -> i32 {
         let self_ = Utils::open_direct_handle_function(this).deref();
@@ -12931,7 +12465,6 @@ impl Function {
         Script::id(cast::<TaggedHeapObject, Tagged<Script>, Script, HeapObject>(script).arrow())
     }
 
-    /// *
     /// Returns the original function if this function is bound, else returns
     /// v8::Undefined.
     pub unsafe fn get_bound_function(this: *const Self) -> Local<Value> {
@@ -12939,11 +12472,10 @@ impl Function {
         if is_js_bound_function_heap_object(self_.deref().base) {
             let bound_function =
                 cast::<DirectHandle<JSReceiver>, DirectHandle<JSBoundFunction>, JSBoundFunction, JSReceiver>(self_);
-            let bound_target_function =
-                direct_handle_tagged::<TaggedUnion<UnionJSFunctionJSBoundFunction>, UnionJSFunctionJSBoundFunction>(
-                    JSBoundFunction::bound_target_function(bound_function.arrow().arrow().arrow()),
-                    Isolate::Current(),
-                );
+            let bound_target_function = direct_handle_tagged::<TaggedUnion<JSCallable>, JSCallable>(
+                JSBoundFunction::bound_target_function(bound_function.arrow().arrow().arrow()),
+                Isolate::Current(),
+            );
             return Local::from_local_function(Utils::callable_to_local(
                 DirectHandle::<JSReceiver>::from_direct_handle_js_callable(bound_target_function),
             ));
@@ -12951,7 +12483,6 @@ impl Function {
         Local::from_local_primitive(undefined(Isolate::Current() as *mut v8_isolate::Isolate))
     }
 
-    /// *
     /// Returns true if the function does nothing.
     /// The function returns false on error.
     /// Note that this function is experimental. Embedders should not rely on
@@ -12972,7 +12503,7 @@ impl Function {
                 handle::<Tagged<SharedFunctionInfo>, SharedFunctionInfo>(sfi, i_isolate),
                 ClearExceptionFlag::CLEAR_EXCEPTION,
                 &raw mut is_compiled_scope,
-                StrongAlias::<CreateSourcePositionsTag, bool>::from_move(false),
+                CreateSourcePositions::new(false),
             )
         {
             return false;
@@ -13000,7 +12531,6 @@ impl Function {
         true
     }
 
-    /// *
     /// Calls builtin Function.prototype.toString on this function.
     /// This is different from Value::ToString() that may call a user-defined
     /// toString() function, and different than Object::object_proto_to_string() which
@@ -13031,7 +12561,6 @@ impl Function {
 }
 
 impl v8_primitive::Name {
-    /// *
     /// Returns the identity hash for this object. The current implementation
     /// uses an inline property on the object to store the identity hash.
     ///
@@ -13043,13 +12572,11 @@ impl v8_primitive::Name {
 }
 
 impl v8_primitive::String {
-    /// *
     /// Returns the number of characters (UTF-16 code units) in this string.
     pub unsafe fn length(this: *const Self) -> i32 {
         String::length(Utils::open_direct_handle_string(this).arrow().arrow().arrow()) as i32
     }
 
-    /// *
     /// Returns whether this string is known to contain only one byte data,
     /// i.e. ISO-8859-1 code points.
     /// Does not read the string.
@@ -13136,7 +12663,6 @@ impl ContainsOnlyOneByteHelper {
 }
 
 impl v8_primitive::String {
-    /// *
     /// Returns whether this string contain only one byte data,
     /// i.e. ISO-8859-1 code points.
     /// Will read the entire string in some cases.
@@ -13149,7 +12675,6 @@ impl v8_primitive::String {
         ContainsOnlyOneByteHelper::check(&raw mut helper, str_.deref())
     }
 
-    /// *
     /// Returns the number of bytes needed for the Utf8 encoding of this string.
     pub unsafe fn utf8_length(this: *const Self, v8_isolate: *mut v8_isolate::Isolate) -> usize {
         let str_ = Utils::open_direct_handle_string(this);
@@ -13192,7 +12717,6 @@ pub unsafe fn write_helper_v2_u16(
 }
 
 impl v8_primitive::String {
-    /// *
     /// Write the contents of the string to an external buffer.
     ///
     /// Copies length characters into the output buffer starting at offset. The
@@ -13225,7 +12749,6 @@ impl v8_primitive::String {
         write_helper_v2_u8(v8_isolate as *mut Isolate, this, buffer, offset, length, flags);
     }
 
-    /// *
     /// Encode the contents of the string as Utf8 into an external buffer.
     ///
     /// Encodes the characters of this string as Utf8 and writes them into the
@@ -13254,7 +12777,7 @@ impl v8_primitive::String {
         let str_ = Utils::open_direct_handle_string(this);
         let i_isolate = v8_isolate as *mut Isolate;
         let _api_scope = rt::scoped(EnterV8NoScriptNoExceptionScope::new(i_isolate));
-        let mut i_flags = <Flags<Utf8EncodingFlag, i32>>::new_2();
+        let mut i_flags = <Flags<Utf8EncodingFlag, i32>>::new();
         if (flags & WriteFlags::NULL_TERMINATE as i32) != 0 {
             <Flags<Utf8EncodingFlag, i32>>::bitor_assign(&raw mut i_flags, Utf8EncodingFlag::NullTerminate);
         }
@@ -13275,7 +12798,7 @@ pub unsafe fn get_external_resource_from_forwarding_table(
     raw_hash: u32,
     is_one_byte: *mut bool,
 ) -> *mut ExternalStringResourceBase {
-    let index = BitFieldU32_4::decode_u32_3::<{ BIT_FIELD_MASK_4 }, { BIT_FIELD_SHIFT_4 }>(raw_hash) as i32;
+    let index = BitField::<u32, 4, 28, u32>::decode::<{ BIT_FIELD_MASK_4 }, { BIT_FIELD_SHIFT_4 }>(raw_hash) as i32;
     // Note that with a shared heap the main and worker isolates all share the
     // same forwarding table.
     let resource = StringForwardingTable::get_external_resource(
@@ -13287,13 +12810,11 @@ pub unsafe fn get_external_resource_from_forwarding_table(
 }
 
 impl v8_primitive::String {
-    /// *
     /// Returns true if the string is external.
     pub unsafe fn is_external(this: *const Self) -> bool {
         has_external_string_resource(Utils::open_direct_handle_string(this).deref())
     }
 
-    /// *
     /// Returns true if the string is both external and two-byte.
     pub unsafe fn is_external_two_byte(this: *const Self) -> bool {
         let str_ = Utils::open_direct_handle_string(this);
@@ -13310,7 +12831,6 @@ impl v8_primitive::String {
         false
     }
 
-    /// *
     /// Returns true if the string is both external and one-byte.
     pub unsafe fn is_external_one_byte(this: *const Self) -> bool {
         let str_ = Utils::open_direct_handle_string(this);
@@ -13327,7 +12847,6 @@ impl v8_primitive::String {
         false
     }
 
-    /// *
     /// Returns the internalized string. See `NewStringType::Internalized` for
     /// details on internalized strings.
     pub unsafe fn internalize_string(this: *mut Self, v8_isolate: *mut v8_isolate::Isolate) -> Local<Self> {
@@ -13336,7 +12855,6 @@ impl v8_primitive::String {
         Utils::to_local_string(Factory::internalize_string_direct_handle_string(Isolate::factory(isolate), str_))
     }
 
-    /// *
     /// Returns true if the string is already in the string table of the isolate.
     pub unsafe fn is_in_string_table(this: *const Self, v8_isolate: *mut v8_isolate::Isolate) -> bool {
         let isolate = v8_isolate as *mut Isolate;
@@ -13393,25 +12911,31 @@ impl v8_primitive::String {
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl ExternalStringResource {
-    /// *
     /// Update {cached_data} with the data from the underlying buffer. This can
     /// be called only for cacheable resources.
-    pub unsafe fn update_data_cache(this: *mut Self) {
-        (*this).cached_data = ((**(this as *const *const ExternalStringResourceVtable)).data)(this);
-    }
+    pub unsafe fn update_data_cache(this: *mut Self) { (*this).cached_data = Self::data(this); }
+}
 
+#[cfg(not(feature = "libv8.so"))]
+rt::forward!(ExternalStringResource as UpdateDataCache: update_data_cache(this: *mut Self) = Self::update_data_cache);
+
+impl ExternalStringResource {
     pub unsafe fn check_cached_data_invariants(this: *const Self) {}
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl ExternalOneByteStringResource {
-    /// *
     /// Update {cached_data} with the data from the underlying buffer. This can
     /// be called only for cacheable resources.
-    pub unsafe fn update_data_cache(this: *mut Self) {
-        (*this).cached_data = ((**(this as *const *const ExternalOneByteStringResourceVtable)).data)(this);
-    }
+    pub unsafe fn update_data_cache(this: *mut Self) { (*this).cached_data = Self::data(this); }
+}
 
+#[cfg(not(feature = "libv8.so"))]
+rt::forward!(ExternalOneByteStringResource as UpdateDataCache: update_data_cache(this: *mut Self) = Self::update_data_cache);
+
+impl ExternalOneByteStringResource {
     pub unsafe fn check_cached_data_invariants(this: *const Self) {}
 }
 
@@ -13430,7 +12954,7 @@ impl v8_primitive::String {
         }
         let string = str_.base.base.ptr();
         let type_ = Internals::get_instance_type(string) & Internals::STRING_REPRESENTATION_AND_ENCODING_MASK;
-        *encoding_out = StringEncoding::encoding((type_ & Internals::STRING_ENCODING_MASK) as u32);
+        *encoding_out = StringEncoding::from_raw((type_ & Internals::STRING_ENCODING_MASK) as u32);
         if StringShape::new(str_).is_external_one_byte() || StringShape::new(str_).is_external_two_byte() {
             resource = ExternalString::resource(
                 cast::<Tagged<String>, Tagged<ExternalString>, ExternalString, String>(str_).arrow(),
@@ -13472,13 +12996,12 @@ impl v8_primitive::String {
 }
 
 impl v8_primitive::Symbol {
-    /// *
     /// Returns the description string of the symbol, or undefined if none.
     pub unsafe fn description(this: *const Self, v8_isolate: *mut v8_isolate::Isolate) -> Local<Value> {
         let sym = Utils::open_direct_handle_symbol(this);
         let isolate = v8_isolate as *mut Isolate;
         Utils::to_local_object(DirectHandle::<Object>::from_direct_handle_string(direct_handle_tagged::<
-            TaggedStringUnion,
+            TaggedUnion<Union<String, Undefined>>,
             Union<String, Undefined>,
         >(
             Symbol::description(sym.arrow().arrow().arrow()),
@@ -13488,7 +13011,6 @@ impl v8_primitive::Symbol {
 }
 
 impl Private {
-    /// *
     /// Returns the print name string of the private symbol, or undefined if none.
     pub unsafe fn name(this: *const Self) -> Local<Value> {
         let sym = this as *const v8_primitive::Symbol;
@@ -13499,9 +13021,9 @@ impl Private {
     }
 }
 
-impl Number {
+impl v8_primitive::Number {
     pub unsafe fn value(this: *const Self) -> f64 {
-        Object::number_value(Utils::open_direct_handle_number(this).deref_3())
+        Object::number_value(Utils::open_direct_handle_number(this).deref_2())
     }
 }
 
@@ -13513,7 +13035,7 @@ impl Boolean {
 
 impl Integer {
     pub unsafe fn value(this: *const Self) -> isize {
-        let obj = Utils::open_direct_handle_number(this as *const Number).deref_3();
+        let obj = Utils::open_direct_handle_number(this as *const v8_primitive::Number).deref_2();
         if is_smi_object(obj.base) {
             Smi::to_int(obj.base) as isize
         } else {
@@ -13524,20 +13046,20 @@ impl Integer {
 
 impl Int32 {
     pub unsafe fn value(this: *const Self) -> i32 {
-        let obj = Utils::open_direct_handle_number(this as *const Number).deref_3();
+        let obj = Utils::open_direct_handle_number(this as *const v8_primitive::Number).deref_2();
         if is_smi_object(obj.base) { Smi::to_int(obj.base) } else { rt::f64_to_i32(Object::number_value(obj)) }
     }
 }
 
 impl Uint32 {
     pub unsafe fn value(this: *const Self) -> u32 {
-        let obj = Utils::open_direct_handle_number(this as *const Number).deref_3();
+        let obj = Utils::open_direct_handle_number(this as *const v8_primitive::Number).deref_2();
         if is_smi_object(obj.base) { Smi::to_int(obj.base) as u32 } else { rt::f64_to_u32(Object::number_value(obj)) }
     }
 }
 
 impl v8_object::Object {
-    /// * Gets the number of internal fields for this Object.
+    /// Gets the number of internal fields for this Object.
     pub unsafe fn internal_field_count(this: *const Self) -> i32 {
         let self_ = Utils::open_direct_handle_object(this).deref();
         if !is_js_object_heap_object(self_.base) {
@@ -13579,7 +13101,7 @@ impl v8_object::Object {
         ))
     }
 
-    /// * Sets the data in an internal field.
+    /// Sets the data in an internal field.
     pub unsafe fn set_internal_field(this: *mut Self, index: i32, value: Local<Data>) {
         let obj = Utils::open_direct_handle_object(this);
         let location: *const i8 = c"v8::Object::SetInternalField()".as_ptr();
@@ -13614,7 +13136,7 @@ impl v8_object::Object {
             .to_aligned_pointer_external_pointer_tag_range(
                 IsolateForPointerCompression::new(isolate as *mut Isolate),
                 &raw mut result,
-                TagRange::new(to_external_pointer_tag(tag)),
+                CppHeapPointerTagRange::new(to_external_pointer_tag(tag)),
             ),
             location,
             c"Unaligned pointer".as_ptr(),
@@ -13641,7 +13163,7 @@ impl v8_object::Object {
             .to_aligned_pointer_external_pointer_tag_range(
                 IsolateForPointerCompression::new(Isolate::Current()),
                 &raw mut result,
-                TagRange::new(to_external_pointer_tag(tag)),
+                CppHeapPointerTagRange::new(to_external_pointer_tag(tag)),
             ),
             location,
             c"Unaligned pointer".as_ptr(),
@@ -13669,7 +13191,7 @@ impl v8_object::Object {
             .to_aligned_pointer(
                 IsolateForPointerCompression::new(isolate as *mut Isolate),
                 &raw mut result,
-                TagRange::new(tag),
+                CppHeapPointerTagRange::new(tag),
             ),
             location,
             c"Unaligned pointer".as_ptr(),
@@ -13677,7 +13199,6 @@ impl v8_object::Object {
         result
     }
 
-    /// *
     /// Sets a 2-byte-aligned native pointer in an internal field. To retrieve such
     /// a field, get_aligned_pointer_from_internal_field must be used, everything else
     /// leads to undefined behavior.
@@ -13728,7 +13249,7 @@ impl v8_object::Object {
     pub unsafe fn unwrap_usize(
         isolate: *mut v8_isolate::Isolate,
         wrapper_obj: usize,
-        tag_range: TagRange,
+        tag_range: CppHeapPointerTagRange,
     ) -> *mut rt::c_void {
         CppHeapObjectWrapper::from_js_object(cast::<TaggedObject, Tagged<JSObject>, JSObject, Object>(
             TaggedObject::with_o(wrapper_obj),
@@ -13755,10 +13276,10 @@ impl v8_object::Object {
 
 /// Checks that given prototype is a valid hidden prototype of JSGlobalProxy.
 /// It must be either JSGlobalObject or remote object.
-pub unsafe fn check_prototype_is_global_object_or_remote_object(prototype: TaggedJSPrototype) {
+pub unsafe fn check_prototype_is_global_object_or_remote_object(prototype: TaggedUnion<JSPrototype>) {
     check!(is_js_special_object(prototype.base), c"i::IsJSSpecialObject(prototype)");
     let prototype_obj =
-        cast::<TaggedJSPrototype, Tagged<JSSpecialObject>, JSSpecialObject, Union<JSReceiver, Null>>(prototype);
+        cast::<TaggedUnion<JSPrototype>, Tagged<JSSpecialObject>, JSSpecialObject, JSPrototype>(prototype);
     check!(
         is_js_global_object_heap_object(prototype_obj.base)
             || is_null_object(map::Map::native_context_or_null(
@@ -13772,7 +13293,7 @@ pub unsafe fn check_prototype_is_global_object_or_remote_object(prototype: Tagge
 }
 
 impl v8_object::Object {
-    /// Version of wrap() function for v8::Context::Global() objects.
+    /// Version of Wrap() function for v8::Context::Global() objects.
     /// Unlike the functions above it wraps both JSGlobalProxy and its hidden
     /// prototype (JSGlobalObject or remote object).
     pub unsafe fn wrap_global(
@@ -13795,10 +13316,10 @@ impl v8_object::Object {
         );
         CppHeapObjectWrapper::set_cpp_heap_wrappable(
             &mut CppHeapObjectWrapper::from_js_object(cast::<
-                TaggedJSPrototype,
+                TaggedUnion<JSPrototype>,
                 Tagged<JSObject>,
                 JSObject,
-                Union<JSReceiver, Null>,
+                JSPrototype,
             >(prototype)),
             IsolateForPointerCompression::new(isolate as *mut Isolate),
             wrappable as *mut rt::c_void,
@@ -13811,7 +13332,7 @@ impl v8_object::Object {
     pub unsafe fn check_global_wrappable(
         isolate: *mut v8_isolate::Isolate,
         wrapper: *const Local<Self>,
-        tag_range: TagRange,
+        tag_range: CppHeapPointerTagRange,
     ) -> bool {
         let global_proxy = cast::<TaggedObject, Tagged<JSObject>, JSObject, Object>(TaggedObject::with_o(
             ValueHelper::value_as_address::<Self>(Local::<Self>::deref(wrapper)),
@@ -13826,10 +13347,10 @@ impl v8_object::Object {
         let global_proxy_wrappable = CppHeapObjectWrapper::from_js_object(global_proxy)
             .get_cpp_heap_wrappable(IsolateForPointerCompression::new(isolate as *mut Isolate), tag_range);
         let hidden_prototype_wrappable = CppHeapObjectWrapper::from_js_object(cast::<
-            TaggedJSPrototype,
+            TaggedUnion<JSPrototype>,
             Tagged<JSObject>,
             JSObject,
-            Union<JSReceiver, Null>,
+            JSPrototype,
         >(prototype))
         .get_cpp_heap_wrappable(IsolateForPointerCompression::new(isolate as *mut Isolate), tag_range);
         Utils::api_check(
@@ -13844,41 +13365,39 @@ impl v8_object::Object {
 impl v8_initialization::V8 {
     // --- E n v i r o n m e n t ---
 
-    /// *
     /// Sets the v8::Platform to use. This should be invoked before V8 is
     /// initialized.
     pub unsafe fn initialize_platform(platform: *mut Platform) { V8::initialize_platform(platform); }
 
-    /// *
     /// Clears all references to the v8::Platform. This should be invoked after
     /// V8 was disposed.
     pub unsafe fn dispose_platform() { V8::dispose_platform(); }
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
     /// Checks that the embedder build configuration is compatible with
     /// the V8 binary and if so initializes V8.
     pub unsafe fn initialize_with_build_config(build_config: i32) -> bool {
         let embedder_pointer_compression = (build_config & Self::POINTER_COMPRESSION as i32) != 0;
         if embedder_pointer_compression != true {
-            fatal!(c"Embedder-vs-V8 build configuration mismatch. On embedder side pointer compression is %s while on V8 side it's %s.".as_ptr(), if embedder_pointer_compression { c"ENABLED".as_ptr() } else { c"DISABLED".as_ptr() }, c"ENABLED".as_ptr());
+            v8_fatal(c"Embedder-vs-V8 build configuration mismatch. On embedder side pointer compression is %s while on V8 side it's %s.".as_ptr(), rt::va!(if embedder_pointer_compression { c"ENABLED".as_ptr() } else { c"DISABLED".as_ptr() }, c"ENABLED".as_ptr()));
         }
         let embedder_smi_value_size: i32 = if (build_config & Self::_31_BIT_SMIS as i32) != 0 { 31 } else { 32 };
         if embedder_smi_value_size != SMI_VALUE_SIZE {
-            fatal!(c"Embedder-vs-V8 build configuration mismatch. On embedder side Smi value size is %d while on V8 side it's %d.".as_ptr(), embedder_smi_value_size, SMI_VALUE_SIZE);
+            v8_fatal(c"Embedder-vs-V8 build configuration mismatch. On embedder side Smi value size is %d while on V8 side it's %d.".as_ptr(), rt::va!(embedder_smi_value_size, SMI_VALUE_SIZE));
         }
         let embedder_sandbox = (build_config & Self::SANDBOX as i32) != 0;
         if embedder_sandbox != true {
-            fatal!(c"Embedder-vs-V8 build configuration mismatch. On embedder side sandbox is %s while on V8 side it's %s.".as_ptr(), if embedder_sandbox { c"ENABLED".as_ptr() } else { c"DISABLED".as_ptr() }, c"ENABLED".as_ptr());
+            v8_fatal(c"Embedder-vs-V8 build configuration mismatch. On embedder side sandbox is %s while on V8 side it's %s.".as_ptr(), rt::va!(if embedder_sandbox { c"ENABLED".as_ptr() } else { c"DISABLED".as_ptr() }, c"ENABLED".as_ptr()));
         }
         let embedder_target_os_is_android = (build_config & Self::TARGET_OS_IS_ANDROID as i32) != 0;
         let v8_target_os_is_android = false;
         if embedder_target_os_is_android != v8_target_os_is_android {
-            fatal!(c"Embedder-vs-V8 build configuration mismatch. On embedder side target OS is %s while on V8 side it's %s.".as_ptr(), if embedder_target_os_is_android { c"Android".as_ptr() } else { c"not Android".as_ptr() }, if v8_target_os_is_android { c"Android".as_ptr() } else { c"not Android".as_ptr() });
+            v8_fatal(c"Embedder-vs-V8 build configuration mismatch. On embedder side target OS is %s while on V8 side it's %s.".as_ptr(), rt::va!(if embedder_target_os_is_android { c"Android".as_ptr() } else { c"not Android".as_ptr() }, if v8_target_os_is_android { c"Android".as_ptr() } else { c"not Android".as_ptr() }));
         }
         let embedder_enable_checks = (build_config & Self::ENABLE_CHECKS as i32) != 0;
         let v8_enable_checks = false;
         if embedder_enable_checks != v8_enable_checks {
-            fatal!(c"Embedder-vs-V8 build configuration mismatch. On embedder side V8_ENABLE_CHECKS is %s while on V8 side it's %s.".as_ptr(), if embedder_enable_checks { c"ENABLED".as_ptr() } else { c"DISABLED".as_ptr() }, if v8_enable_checks { c"ENABLED".as_ptr() } else { c"DISABLED".as_ptr() });
+            v8_fatal(c"Embedder-vs-V8 build configuration mismatch. On embedder side V8_ENABLE_CHECKS is %s while on V8 side it's %s.".as_ptr(), rt::va!(if embedder_enable_checks { c"ENABLED".as_ptr() } else { c"DISABLED".as_ptr() }, if v8_enable_checks { c"ENABLED".as_ptr() } else { c"DISABLED".as_ptr() }));
         }
         // TODO(ishell, 455600234): check that
         // V8_TARGET_ARCH_ARM64/PPC64/MIPS64/LOONG64 on embedder side matches the ones
@@ -13889,13 +13408,13 @@ impl v8_initialization::V8 {
             // cppgc::initialize_process() has to becalled after V8::Initialize().
             // V8::Initialize() triggers OS::Platform initialization code that is needed
             // by the default page allocator on Fuchsia to allocate memory correctly.
-            let object = V8::get_current_platform();
-            initialize_process(((**(object as *const *const PlatformVtable)).get_page_allocator)(object), 0);
+            initialize_process(Platform::dyn_get_page_allocator(V8::get_current_platform()), 0);
         }
         true
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub unsafe fn try_handle_web_assembly_trap_posix(
     sig_code: i32,
     info: *mut siginfo_t,
@@ -13905,7 +13424,6 @@ pub unsafe fn try_handle_web_assembly_trap_posix(
 }
 
 impl v8_initialization::V8 {
-    /// *
     /// Returns the virtual address space reservation size (in bytes) needed
     /// for one WebAssembly memory instance of the given capacity.
     ///
@@ -13931,9 +13449,9 @@ impl v8_initialization::V8 {
         if byte_capacity > max_byte_capacity {
             byte_capacity = max_byte_capacity;
         }
-        if !is_memory64 || (*V8_FLAGS.p()).wasm_memory64_trap_handling.to_bool() {
+        if !is_memory64 || V8_FLAGS.wasm_memory64_trap_handling.to_bool() {
             return BackingStore::get_wasm_reservation_size(
-                StrongAlias::<HasGuardRegionsTag, bool>::from_move(true),
+                HasGuardRegions::new(true),
                 byte_capacity,
                 if is_memory64 { WasmMemoryFlag::WasmMemory64 } else { WasmMemoryFlag::WasmMemory32 },
             );
@@ -13941,7 +13459,6 @@ impl v8_initialization::V8 {
         byte_capacity
     }
 
-    /// *
     /// Activate trap-based bounds checking for WebAssembly.
     ///
     /// \param use_v8_signal_handler Whether V8 should install its own signal
@@ -13950,7 +13467,7 @@ impl v8_initialization::V8 {
         enable_trap_handler(use_v8_signal_handler)
     }
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
     /// Allows the host application to provide a callback that will be called when
     /// v8 has encountered a fatal failure to allocate memory and is about to
     /// terminate.
@@ -13958,21 +13475,20 @@ impl v8_initialization::V8 {
         *G_OOM_ERROR_CALLBACK.p() = oom_error_callback;
     }
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
     /// Allows the host application to provide a callback which can be used
     /// as a source of entropy for random number generators.
     pub unsafe fn set_entropy_source(entropy_source: Option<unsafe fn(*mut u8, usize) -> bool>) {
         RandomNumberGenerator::set_entropy_source(entropy_source);
     }
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
     /// Allows the host application to provide a callback that allows v8 to
     /// cooperate with a profiler that rewrites return addresses on stack.
     pub unsafe fn set_return_address_location_resolver(return_address_resolver: Option<unsafe fn(usize) -> usize>) {
         frames::StackFrame::set_return_address_location_resolver(return_address_resolver);
     }
 
-    /// *
     /// Releases any resources used by v8 and stops any utility threads
     /// that may be running.  Note that disposing v8 is permanent, it
     /// cannot be reinitialized.
@@ -14041,7 +13557,6 @@ impl HeapCodeStatistics {
 }
 
 impl v8_initialization::V8 {
-    /// *
     /// Initialize the ICU library bundled with V8. The embedder should only
     /// invoke this method when using the bundled ICU. Returns true on success.
     ///
@@ -14049,7 +13564,6 @@ impl v8_initialization::V8 {
     /// of the data file has to be provided.
     pub unsafe fn initialize_icu(icu_data_file: *const i8) -> bool { initialize_icu(icu_data_file) }
 
-    /// *
     /// Initialize the ICU library bundled with V8. The embedder should only
     /// invoke this method when using the bundled ICU. If V8 was compiled with
     /// the ICU data in an external file and when the default location of that
@@ -14064,7 +13578,6 @@ impl v8_initialization::V8 {
         initialize_icu_default_location(exec_path, icu_data_file)
     }
 
-    /// *
     /// Initialize the external startup data. The embedder only needs to
     /// invoke this method when external startup data was enabled in a build.
     ///
@@ -14086,10 +13599,9 @@ impl v8_initialization::V8 {
         initialize_external_startup_data_from_file(snapshot_blob);
     }
 
-    /// * Get the version string.
+    /// Get the version string.
     pub unsafe fn get_version() -> *const i8 { Version::get_version() }
 
-    /// *
     /// Provides access to the virtual address subspace backing the sandbox.
     ///
     /// This can be used to allocate pages inside the sandbox, for example to
@@ -14109,7 +13621,6 @@ impl v8_initialization::V8 {
         Sandbox::address_space(Sandbox::current())
     }
 
-    /// *
     /// Returns the size of the sandbox in bytes.
     ///
     /// This represents the size of the address space that V8 can directly address
@@ -14123,7 +13634,6 @@ impl v8_initialization::V8 {
         Sandbox::size(Sandbox::current())
     }
 
-    /// *
     /// Returns the size of the address space reservation backing the sandbox.
     ///
     /// This may be larger than the sandbox (i.e. |get_sandbox_size_in_bytes()|) due
@@ -14141,7 +13651,6 @@ impl v8_initialization::V8 {
         Sandbox::reservation_size(Sandbox::current())
     }
 
-    /// *
     /// Sets an allocator that is used for allocating memory inside the sandbox.
     ///
     /// This is useful to provide a fast memory allocator based on sandbox
@@ -14156,7 +13665,6 @@ impl v8_initialization::V8 {
         Sandbox::set_in_sandbox_allocator(Sandbox::current(), <shared_ptr<Allocator>>::new_move(&raw mut allocator));
     }
 
-    /// *
     /// Returns the current state of the sandbox.
     pub unsafe fn get_sandbox_mode() -> SandboxMode {
         let sandbox = Sandbox::current() as *const Sandbox;
@@ -14182,7 +13690,6 @@ impl v8_initialization::V8 {
         SandboxMode::Insecure
     }
 
-    /// *
     /// Returns true if the sandbox is configured securely.
     ///
     /// If V8 cannot create a regular sandbox during initialization, for example
@@ -14203,7 +13710,6 @@ impl v8_initialization::V8 {
         !Sandbox::is_partially_reserved(Sandbox::current())
     }
 
-    /// *
     /// Get statistics about the shared memory usage.
     pub unsafe fn get_shared_memory_statistics(statistics: *mut SharedMemoryStatistics) {
         ReadOnlyHeap::populate_read_only_space_statistics(statistics);
@@ -14240,43 +13746,7 @@ impl InvokeBootstrapperNativeContext {
     }
 }
 
-pub trait Invoke<T>: Sized {
-    unsafe fn invoke(
-        this: *mut Self,
-        i_isolate: *mut Isolate,
-        maybe_global_proxy: MaybeDirectHandle<JSGlobalProxy>,
-        global_proxy_template: Local<ObjectTemplate>,
-        extensions: *mut ExtensionConfiguration,
-        context_snapshot_index: usize,
-        embedder_fields_deserializer: DeserializeEmbedderFieldsCallback,
-        microtask_queue: *mut MicrotaskQueue,
-    ) -> DirectHandle<T>;
-}
-
-impl Invoke<NativeContext> for InvokeBootstrapperNativeContext {
-    #[inline(always)]
-    unsafe fn invoke(
-        this: *mut Self,
-        i_isolate: *mut Isolate,
-        maybe_global_proxy: MaybeDirectHandle<JSGlobalProxy>,
-        global_proxy_template: Local<ObjectTemplate>,
-        extensions: *mut ExtensionConfiguration,
-        context_snapshot_index: usize,
-        embedder_fields_deserializer: DeserializeEmbedderFieldsCallback,
-        microtask_queue: *mut MicrotaskQueue,
-    ) -> DirectHandle<NativeContext> {
-        InvokeBootstrapperNativeContext::invoke(
-            this,
-            i_isolate,
-            maybe_global_proxy,
-            global_proxy_template,
-            extensions,
-            context_snapshot_index,
-            embedder_fields_deserializer,
-            microtask_queue,
-        )
-    }
-}
+rt::forward!(InvokeBootstrapperNativeContext as Invoke<NativeContext>: invoke(this: *mut Self, i_isolate: *mut Isolate, maybe_global_proxy: MaybeDirectHandle<JSGlobalProxy>, global_proxy_template: Local<ObjectTemplate>, extensions: *mut ExtensionConfiguration, context_snapshot_index: usize, embedder_fields_deserializer: DeserializeEmbedderFieldsCallback, microtask_queue: *mut MicrotaskQueue) -> DirectHandle<NativeContext> = Self::invoke);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -14300,8 +13770,9 @@ impl InvokeBootstrapperJSGlobalProxy {
     }
 }
 
-impl Invoke<JSGlobalProxy> for InvokeBootstrapperJSGlobalProxy {
-    #[inline(always)]
+rt::forward!(InvokeBootstrapperJSGlobalProxy as Invoke<JSGlobalProxy>: invoke(this: *mut Self, i_isolate: *mut Isolate, maybe_global_proxy: MaybeDirectHandle<JSGlobalProxy>, global_proxy_template: Local<ObjectTemplate>, extensions: *mut ExtensionConfiguration, context_snapshot_index: usize, embedder_fields_deserializer: DeserializeEmbedderFieldsCallback, microtask_queue: *mut MicrotaskQueue) -> DirectHandle<JSGlobalProxy> = Self::invoke);
+
+pub trait Invoke<T>: Sized {
     unsafe fn invoke(
         this: *mut Self,
         i_isolate: *mut Isolate,
@@ -14311,18 +13782,7 @@ impl Invoke<JSGlobalProxy> for InvokeBootstrapperJSGlobalProxy {
         context_snapshot_index: usize,
         embedder_fields_deserializer: DeserializeEmbedderFieldsCallback,
         microtask_queue: *mut MicrotaskQueue,
-    ) -> DirectHandle<JSGlobalProxy> {
-        InvokeBootstrapperJSGlobalProxy::invoke(
-            this,
-            i_isolate,
-            maybe_global_proxy,
-            global_proxy_template,
-            extensions,
-            context_snapshot_index,
-            embedder_fields_deserializer,
-            microtask_queue,
-        )
-    }
+    ) -> DirectHandle<T>;
 }
 
 pub unsafe fn create_environment<ObjectType: Copy, T: Copy>(
@@ -14359,7 +13819,7 @@ where
             FunctionTemplateInfo::set_prototype_template(
                 i_isolate,
                 proxy_constructor,
-                DirectHandleObjectTemplateInfo::from_direct_handle_object_template_info(
+                DirectHandle::<Union<Undefined, ObjectTemplateInfo>>::from_direct_handle_object_template_info(
                     Utils::open_direct_handle_object_template(Local::<ObjectTemplate>::deref(
                         &raw const global_template,
                     )),
@@ -14378,7 +13838,10 @@ where
                 FunctionTemplateInfo::set_access_check_info(
                     i_isolate,
                     proxy_constructor,
-                    direct_handle_tagged::<TaggedUndefinedUnionAccessCheckInfo, Union<Undefined, AccessCheckInfo>>(
+                    direct_handle_tagged::<
+                        TaggedUnion<Union<Undefined, AccessCheckInfo>>,
+                        Union<Undefined, AccessCheckInfo>,
+                    >(
                         FunctionTemplateInfo::get_access_check_info(global_constructor.arrow().arrow().arrow()),
                         i_isolate,
                     ),
@@ -14391,9 +13854,11 @@ where
                 FunctionTemplateInfo::set_access_check_info(
                     i_isolate,
                     global_constructor,
-                    DirectHandleAccessCheckInfo::from_handle_undefined(FactoryBase::<Factory>::undefined_value(
-                        Isolate::factory(i_isolate) as *mut FactoryBase<Factory>,
-                    )),
+                    DirectHandle::<Union<Undefined, AccessCheckInfo>>::from_handle_undefined(
+                        FactoryBase::<Factory>::undefined_value(
+                            Isolate::factory(i_isolate) as *mut FactoryBase<Factory>
+                        ),
+                    ),
                 );
             }
             // We don't need to silence named/indexed interceptors since we skip
@@ -14430,7 +13895,7 @@ where
             FunctionTemplateInfo::set_access_check_info(
                 i_isolate,
                 global_constructor,
-                direct_handle_tagged::<TaggedUndefinedUnionAccessCheckInfo, Union<Undefined, AccessCheckInfo>>(
+                direct_handle_tagged::<TaggedUnion<Union<Undefined, AccessCheckInfo>>, Union<Undefined, AccessCheckInfo>>(
                     FunctionTemplateInfo::get_access_check_info(proxy_constructor.arrow().arrow().arrow()),
                     i_isolate,
                 ),
@@ -14484,7 +13949,6 @@ pub unsafe fn new_context(
 }
 
 impl Context {
-    /// *
     /// Creates a new context and returns a handle to the newly allocated
     /// context.
     ///
@@ -14526,7 +13990,7 @@ impl Context {
     /// v8::CreateParams used to create the isolate.
     ///
     /// \param api_wrapper_deserializer An optional callback used to deserialize
-    /// API wrapper objects that was initially set with v8::Object::wrap() and then
+    /// API wrapper objects that was initially set with v8::Object::Wrap() and then
     /// serialized using SerializeAPIWrapperCallback.
     pub unsafe fn make(
         external_isolate: *mut v8_isolate::Isolate,
@@ -14553,7 +14017,6 @@ impl Context {
         )
     }
 
-    /// *
     /// Create a new context from a (non-default) context snapshot. There
     /// is no way to provide a global object template since we do not create
     /// a new global object from template, but we can reuse a global object.
@@ -14617,7 +14080,6 @@ impl Context {
         ))
     }
 
-    /// *
     /// Returns an global object that isn't backed by an actual context.
     ///
     /// The global template needs to have access checks with handlers installed.
@@ -14649,7 +14111,7 @@ impl Context {
         );
         let access_check_info = DirectHandle::<AccessCheckInfo>::with_object(
             cast::<
-                TaggedUndefinedUnionAccessCheckInfo,
+                TaggedUnion<Union<Undefined, AccessCheckInfo>>,
                 Tagged<AccessCheckInfo>,
                 AccessCheckInfo,
                 Union<Undefined, AccessCheckInfo>,
@@ -14692,7 +14154,6 @@ impl Context {
         )))
     }
 
-    /// *
     /// Sets the security token for the context.  To access an object in
     /// another context, the security tokens must match.
     pub unsafe fn set_security_token(this: *mut Self, token: Local<Value>) {
@@ -14704,7 +14165,7 @@ impl Context {
         );
     }
 
-    /// * Restores the security token to the default value.
+    /// Restores the security token to the default value.
     pub unsafe fn use_default_security_token(this: *mut Self) {
         let env = Utils::open_direct_handle_context(this);
         contexts::Context::set_security_token(
@@ -14713,7 +14174,7 @@ impl Context {
         );
     }
 
-    /// * Returns the security token of this context.
+    /// Returns the security token of this context.
     pub unsafe fn get_security_token(this: *mut Self) -> Local<Value> {
         let env = Utils::open_direct_handle_context(this);
         let i_isolate = Isolate::Current();
@@ -14819,7 +14280,7 @@ pub struct ObjectVisitorDeepFreezer {
 impl ObjectVisitorDeepFreezer {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.vptr = &raw const OBJECT_VISITOR_DEEP_FREEZER_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(OBJECT_VISITOR_DEEP_FREEZER_VTABLE);
         DirectHandleVector::<struct_::AccessorPair>::destroy(&raw mut (*this).lazy_accessor_pairs_to_freeze);
         DirectHandleVector::<JSReceiver>::destroy(&raw mut (*this).objects_to_freeze);
         UnorderedSetObject::destroy(&raw mut (*this).done_list);
@@ -14838,7 +14299,7 @@ impl ObjectVisitorDeepFreezer {
     #[inline]
     pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate, delegate: *mut DeepFreezeDelegate) {
         *(this as *mut ObjectVisitor) = ObjectVisitor::new();
-        (*this).base.vptr = &raw const OBJECT_VISITOR_DEEP_FREEZER_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(OBJECT_VISITOR_DEEP_FREEZER_VTABLE);
         (*this).isolate = isolate;
         (*this).delegate = delegate;
         (*this).done_list = UnorderedSetObject::new();
@@ -14913,12 +14374,7 @@ impl ObjectVisitorDeepFreezer {
     }
 
     #[inline]
-    pub unsafe fn visit_instruction_stream_pointer(
-        this: *mut Self,
-        host: Tagged<Code>,
-        slot: OffHeapCompressedObjectSlot<ExternalCodeCompressionScheme>,
-    ) {
-    }
+    pub unsafe fn visit_instruction_stream_pointer(this: *mut Self, host: Tagged<Code>, slot: InstructionStreamSlot) {}
 
     #[inline]
     pub unsafe fn visit_custom_weak_pointers(
@@ -14939,12 +14395,14 @@ impl ObjectVisitorDeepFreezer {
         while current.base.lt(end.base) {
             let object = current.load_with_cage_base(PtrComprCageBase::from_isolate((*this).isolate));
             let mut heap_object = TaggedHeapObject::new();
-            if object.base.get_heap_object_if_strong::<{ TaggedImpl::<{ HeapObjectReferenceType::WEAK as i32 }, usize>::CAN_BE_WEAK }>(&raw mut heap_object) {
+            if object.base.get_heap_object_if_strong::<{ TaggedImpl::<{ HeapObjectReferenceType::WEAK as i32 }, usize>::CAN_BE_WEAK_WEAK }>(&raw mut heap_object) {
                 if !Self::visit_object(this, heap_object) {
                     return;
                 }
             }
-            SlotBaseCompressedMaybeObjectSlot::inc(&raw mut current as *mut SlotBaseCompressedMaybeObjectSlot);
+            SlotBase::<CompressedMaybeObjectSlot, u32, 4>::inc(
+                &raw mut current as *mut SlotBase<CompressedMaybeObjectSlot, u32, 4>,
+            );
         }
     }
 
@@ -14958,47 +14416,54 @@ impl ObjectVisitorDeepFreezer {
         while current.base.lt(end.base) {
             let object = current.load_with_cage_base(PtrComprCageBase::from_isolate((*this).isolate));
             let mut heap_object = TaggedHeapObject::new();
-            if object.base.get_heap_object_if_strong::<{ TaggedImpl::<{ HeapObjectReferenceType::STRONG as i32 }, usize>::CAN_BE_WEAK }>(&raw mut heap_object) {
+            if object.base.get_heap_object_if_strong::<{ TaggedImpl::<{ HeapObjectReferenceType::STRONG as i32 }, usize>::CAN_BE_WEAK_STRONG }>(&raw mut heap_object) {
                 if !Self::visit_object(this, heap_object) {
                     return;
                 }
             }
-            SlotBaseCompressedObjectSlot::inc(&raw mut current as *mut SlotBaseCompressedObjectSlot);
+            SlotBase::<CompressedObjectSlot, u32, 4>::inc(
+                &raw mut current as *mut SlotBase<CompressedObjectSlot, u32, 4>,
+            );
         }
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn freeze_embedder_object_and_visit_children(this: *mut Self, obj: DirectHandle<JSObject>) -> bool {
         rt::scoped!(
             LocalVector<v8_object::Object>,
             children = LocalVector::<v8_object::Object>::new((*this).isolate as *mut v8_isolate::Isolate)
         );
-        if !((**((*this).delegate as *const *const DeepFreezeDelegateVtable)).freeze_embedder_object_and_get_children)(
+        if !DeepFreezeDelegate::freeze_embedder_object_and_get_children(
             (*this).delegate,
-            rt::same_bytes(Utils::to_local_js_object(obj)),
+            Utils::to_local_js_object(obj),
             &raw mut children,
         ) {
             return false;
         }
         let mut begin = LocalVector::<v8_object::Object>::begin(&raw mut children);
         let end = LocalVector::<v8_object::Object>::end(&raw mut children);
-        while !WrappedIteratorObjectLocalUncheckedPtrWrapIter::eq(&raw const begin, &raw const end) {
+        while !WrappedIteratorObjectLocalUnchecked::eq(&raw const begin, &raw const end) {
             let child = *begin.deref();
             if !Self::visit_object(this, Utils::open_direct_handle::<v8_object::Object, JSReceiver>(child).deref().base)
             {
                 return false;
             }
-            WrappedIteratorObjectLocalUncheckedPtrWrapIter::inc(&raw mut begin);
+            WrappedIteratorObjectLocalUnchecked::inc(&raw mut begin);
         }
         true
     }
 
     #[inline]
     pub unsafe fn visit_object(this: *mut Self, obj: TaggedHeapObject) -> bool {
-        if OptionalStorageBaseErrorInfo::has_value_3(&raw const (*this).error.base.base.base.base.base) {
+        if __optional_storage_base::<
+            ObjectVisitorDeepFreezerErrorInfo,
+            OptionalDestructBaseTrue<ObjectVisitorDeepFreezerErrorInfo>,
+        >::has_value_2(&raw const (*this).error.base.base.base.base.base)
+        {
             return false;
         }
-        let no_gc = PerThreadAssertScopeEmpty::<false>::new();
+        let no_gc = DisallowGarbageCollection::new();
         if is_inaccessible(obj) {
             return true;
         }
@@ -15045,7 +14510,7 @@ impl ObjectVisitorDeepFreezer {
                     scope_info.arrow(),
                     LocalNamesRangeIterator::<Tagged<ScopeInfo>>::index(it),
                 )) {
-                    optional::<ObjectVisitorDeepFreezerErrorInfo>::assign_v_3(
+                    optional::<ObjectVisitorDeepFreezerErrorInfo>::assign_v_2(
                         &raw mut (*this).error,
                         ObjectVisitorDeepFreezerErrorInfo {
                             msg_id: MessageTemplate::CannotDeepFreezeValue,
@@ -15072,7 +14537,7 @@ impl ObjectVisitorDeepFreezer {
                     || JSObject::get_embedder_field_count(js_obj.arrow().arrow().arrow()) > 0
                 {
                     if (*this).delegate.is_null() {
-                        optional::<ObjectVisitorDeepFreezerErrorInfo>::assign_v_3(
+                        optional::<ObjectVisitorDeepFreezerErrorInfo>::assign_v_2(
                             &raw mut (*this).error,
                             ObjectVisitorDeepFreezerErrorInfo {
                                 msg_id: MessageTemplate::CannotDeepFreezeObject,
@@ -15091,7 +14556,7 @@ impl ObjectVisitorDeepFreezer {
                     }
                 }
             } else if !is_js_receiver_safe_to_freeze(obj_type) {
-                optional::<ObjectVisitorDeepFreezerErrorInfo>::assign_v_3(
+                optional::<ObjectVisitorDeepFreezerErrorInfo>::assign_v_2(
                     &raw mut (*this).error,
                     ObjectVisitorDeepFreezerErrorInfo {
                         msg_id: MessageTemplate::CannotDeepFreezeObject,
@@ -15110,7 +14575,10 @@ impl ObjectVisitorDeepFreezer {
         }
         visit_object((*this).isolate, obj, this as *mut ObjectVisitor);
         // Iterate sets error on failure. We should propagate errors.
-        !OptionalStorageBaseErrorInfo::has_value_3(&raw const (*this).error.base.base.base.base.base)
+        !__optional_storage_base::<
+            ObjectVisitorDeepFreezerErrorInfo,
+            OptionalDestructBaseTrue<ObjectVisitorDeepFreezerErrorInfo>,
+        >::has_value_2(&raw const (*this).error.base.base.base.base.base)
     }
 
     #[inline]
@@ -15120,7 +14588,7 @@ impl ObjectVisitorDeepFreezer {
             DirectHandleVector<struct_::AccessorPair>,
             lazy_accessor_pairs_to_freeze = DirectHandleVector::<struct_::AccessorPair>::new((*this).isolate)
         );
-        swap_ref_2::<DirectHandleVector<struct_::AccessorPair>, false, (), (), ()>(
+        swap_mut_4::<DirectHandleVector<struct_::AccessorPair>, (), false, (), ()>(
             &raw mut lazy_accessor_pairs_to_freeze,
             &raw mut (*this).lazy_accessor_pairs_to_freeze,
         );
@@ -15144,7 +14612,7 @@ impl ObjectVisitorDeepFreezer {
             WrappedIteratorAccessorPair::inc(&raw mut begin);
         }
         // Ensure no new lazy accessor pairs were discovered.
-        let _cmp = cmp_eq_impl_13::<usize, i32>(
+        let _cmp = cmp_eq_impl_i32_lhs::<usize>(
             DirectHandleVector::<struct_::AccessorPair>::size(&raw const (*this).lazy_accessor_pairs_to_freeze),
             0,
         );
@@ -15271,7 +14739,7 @@ pub static OBJECT_VISITOR_DEEP_FREEZER_VTABLE: rt::Const<(rt::VTable<ObjectVisit
                     p0 as *mut ObjectVisitor,
                     rt::same_bytes(p1),
                     p2,
-                    TrustedPointerMode::trusted_pointer_mode(p3),
+                    TrustedPointerMode::from_raw(p3),
                 )
             },
             visit_protected_pointer: |p0, p1, p2| unsafe {
@@ -15306,7 +14774,6 @@ pub static OBJECT_VISITOR_DEEP_FREEZER_VTABLE: rt::Const<(rt::VTable<ObjectVisit
     },));
 
 impl Context {
-    /// *
     /// Attempts to recursively freeze all objects reachable from this context.
     /// Some objects (generators, iterators, non-const closures) can not be frozen
     /// and will cause this method to throw an error. An optional delegate can be
@@ -15345,7 +14812,7 @@ impl Context {
         just_void()
     }
 
-    /// * Returns the microtask queue associated with a current context.
+    /// Returns the microtask queue associated with a current context.
     pub unsafe fn get_microtask_queue(this: *mut Self) -> *mut MicrotaskQueue {
         let env = Utils::open_direct_handle_context(this);
         Utils::api_check(
@@ -15356,7 +14823,7 @@ impl Context {
         NativeContext::microtask_queue(env.arrow().arrow().arrow()) as *mut MicrotaskQueue
     }
 
-    /// * Sets the microtask queue associated with the current context.
+    /// Sets the microtask queue associated with the current context.
     pub unsafe fn set_microtask_queue(this: *mut Self, queue: *mut MicrotaskQueue) {
         let context = Utils::open_direct_handle_context(this);
         let i_isolate = Isolate::Current();
@@ -15397,7 +14864,6 @@ impl Context {
         }
     }
 
-    /// *
     /// Returns the global proxy object.
     ///
     /// Global proxy object is a thin wrapper whose prototype points to actual
@@ -15420,7 +14886,6 @@ impl Context {
         Utils::to_local_js_object(global)
     }
 
-    /// *
     /// Detaches the global object from its context before
     /// the global object can be reused to create a new context.
     pub unsafe fn detach_global(this: *mut Self) {
@@ -15430,7 +14895,6 @@ impl Context {
         Isolate::detach_global(i_isolate, context);
     }
 
-    /// *
     /// Gets the binding object used by V8 extras. Extra natives get a reference
     /// to this object and can use it to "export" functionality by adding
     /// properties. Extra natives can also "import" functionality by accessing
@@ -15444,7 +14908,6 @@ impl Context {
         ))
     }
 
-    /// *
     /// Control whether code generation from strings is allowed. Calling
     /// this method with false will disable 'eval' and the 'Function'
     /// constructor for code running in this context. If 'eval' or the
@@ -15466,7 +14929,6 @@ impl Context {
         );
     }
 
-    /// *
     /// Returns true if code generation from strings is allowed for the context.
     /// For more details see allow_code_generation_from_strings(bool) documentation.
     pub unsafe fn is_code_generation_from_strings_allowed(this: *const Self) -> bool {
@@ -15476,7 +14938,6 @@ impl Context {
         ))
     }
 
-    /// *
     /// Sets the error description for the exception that is thrown when
     /// code generation from strings is not allowed and 'eval' or the 'Function'
     /// constructor are called.
@@ -15492,7 +14953,6 @@ impl Context {
         );
     }
 
-    /// *
     /// Sets the error description for the exception that is thrown when
     /// wasm code generation is not allowed.
     pub unsafe fn set_error_message_for_wasm_code_generation(this: *mut Self, error: Local<v8_primitive::String>) {
@@ -15504,6 +14964,7 @@ impl Context {
         );
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn set_abort_script_execution(
         this: *mut Self,
         callback: Option<unsafe fn(*mut v8_isolate::Isolate, usize)>,
@@ -15516,14 +14977,17 @@ impl Context {
                 TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(i_isolate).undefined_value().base.base.base),
             );
         } else {
-            let foreign = from_c_data::<*mut v8_isolate::Isolate, 79>(i_isolate, callback);
+            let foreign = from_c_data::<*mut v8_isolate::Isolate, { API_ABORT_SCRIPT_EXECUTION_CALLBACK_TAG }>(
+                i_isolate, callback,
+            );
             contexts::Context::set_script_execution_callback(
                 context.arrow().arrow().arrow() as *mut contexts::Context,
-                foreign.deref_3().base,
+                foreign.deref_2().base,
             );
         }
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn set_temporal_host_system_utc_epoch_nanoseconds_callback(
         this: *mut Self,
         callback: Option<unsafe fn(usize) -> isize>,
@@ -15539,12 +15003,11 @@ impl Context {
             let foreign = from_c_data_api_temporal_host_system_utc_epoch_nanoseconds_callback_tag(i_isolate, callback);
             contexts::Context::set_temporal_get_epoch_nanoseconds_callback(
                 context.arrow().arrow().arrow() as *mut contexts::Context,
-                foreign.deref_3().base,
+                foreign.deref_2().base,
             );
         }
     }
 
-    /// *
     /// Set or clear hooks to be invoked for promise lifecycle operations.
     /// To clear a hook, set it to an empty v8::Function. Each function will
     /// receive the observed promise as the first argument. If a chaining
@@ -15603,7 +15066,6 @@ impl Recorder {
 }
 
 impl LongTaskStats {
-    /// *
     /// Returns durations of V8 work that happened since the last Reset().
     pub unsafe fn get(v8_isolate: *mut v8_isolate::Isolate) -> Self {
         let i_isolate = v8_isolate as *mut Isolate;
@@ -15616,9 +15078,7 @@ pub unsafe fn get_serialized_data_from_fixed_array(
     list: Tagged<FixedArray>,
     index: usize,
 ) -> *mut usize {
-    let list_len = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
-        list.arrow() as *const FixedArrayBase
-    ));
+    let list_len = *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(list.arrow() as *const FixedArrayBase));
     if index < list_len as usize {
         let uint_index = index as u32;
         let object = <TaggedArrayBase<FixedArray, Object>>::get(
@@ -15644,7 +15104,7 @@ pub unsafe fn get_serialized_data_from_fixed_array(
 }
 
 impl Context {
-    pub unsafe fn get_data_from_snapshot_once_2(this: *mut Self, index: usize) -> *mut usize {
+    pub unsafe fn get_data_from_snapshot_once(this: *mut Self, index: usize) -> *mut usize {
         let context = Utils::open_direct_handle_context(this);
         let i_isolate = Isolate::Current();
         let list = cast::<TaggedHeapObject, Tagged<FixedArray>, FixedArray, HeapObject>(
@@ -15655,7 +15115,6 @@ impl Context {
 }
 
 impl ObjectTemplate {
-    /// *
     /// Creates a new instance of this template.
     ///
     /// \param context The context in which the instance is created.
@@ -15719,7 +15178,7 @@ impl Signature {
 }
 
 impl FunctionTemplate {
-    /// * Returns the unique function instance in the current execution context.
+    /// Returns the unique function instance in the current execution context.
     pub unsafe fn get_function(this: *mut Self, context: Local<Context>) -> MaybeLocal<Function> {
         rt::object!(
             api_scope =
@@ -15738,7 +15197,6 @@ impl FunctionTemplate {
         )
     }
 
-    /// *
     /// Similar to Context::new_remote_context, this creates an instance that
     /// isn't backed by an actual object.
     ///
@@ -15755,7 +15213,7 @@ impl FunctionTemplate {
         );
         let access_check_info = DirectHandle::<AccessCheckInfo>::with_object(
             cast::<
-                TaggedUndefinedUnionAccessCheckInfo,
+                TaggedUnion<Union<Undefined, AccessCheckInfo>>,
                 Tagged<AccessCheckInfo>,
                 AccessCheckInfo,
                 Union<Undefined, AccessCheckInfo>,
@@ -15784,7 +15242,6 @@ impl FunctionTemplate {
         )))
     }
 
-    /// *
     /// Returns true if the given object is an instance of this function
     /// template.
     pub unsafe fn has_instance(this: *mut Self, value: Local<Value>) -> bool {
@@ -15819,7 +15276,6 @@ impl FunctionTemplate {
         false
     }
 
-    /// *
     /// Returns true if the given value is an API object that was constructed by an
     /// instance of this function template (without checking for inheriting
     /// function templates).
@@ -15834,7 +15290,6 @@ impl FunctionTemplate {
 }
 
 impl ObjectTemplate {
-    /// *
     /// Seal the object and mark it for promotion to read only space during
     /// context snapshot creation.
     ///
@@ -15847,7 +15302,6 @@ impl ObjectTemplate {
 }
 
 impl FunctionTemplate {
-    /// *
     /// Seal the object and mark it for promotion to read only space during
     /// context snapshot creation.
     ///
@@ -15860,7 +15314,6 @@ impl FunctionTemplate {
 }
 
 impl External {
-    /// *
     /// Creates a new External object.
     ///
     /// \param isolate The isolate for the external object.
@@ -15891,7 +15344,6 @@ impl External {
         Utils::external_to_local(external)
     }
 
-    /// *
     /// Returns the value of the external pointer.
     ///
     /// \param tag The type tag of the external pointer. If type tags are not used
@@ -15912,7 +15364,7 @@ impl External {
             )
             .arrow(),
             isolate,
-            TagRange::new(tag_value),
+            CppHeapPointerTagRange::new(tag_value),
         )
     }
 }
@@ -15941,7 +15393,7 @@ impl CppHeapExternal {
     pub unsafe fn value_impl(
         this: *const Self,
         isolate: *mut v8_isolate::Isolate,
-        tag_range: TagRange,
+        tag_range: CppHeapPointerTagRange,
     ) -> *mut rt::c_void {
         let self_ = Utils::open_direct_handle_cpp_heap_external(this);
         CppHeapObjectWrapper::new(self_.deref())
@@ -15961,11 +15413,7 @@ pub unsafe fn string_length_2(string: *const u8) -> usize { string_length(string
 pub unsafe fn string_length_u16(string: *const u16) -> usize { CharTraitsU16::length(string) }
 
 #[inline]
-pub unsafe fn new_string(
-    factory: *mut Factory,
-    type_: NewStringType,
-    string: basic_string_view<i8, CharTraitsI8>,
-) -> MaybeHandle<String> {
+pub unsafe fn new_string(factory: *mut Factory, type_: NewStringType, string: string_view) -> MaybeHandle<String> {
     if matches!(type_, NewStringType::Internalized) {
         return MaybeHandle::from_handle::<String>(Factory::internalize_utf8_string(factory, string));
     }
@@ -16016,18 +15464,14 @@ impl v8_primitive::String {
         let i_isolate = v8_isolate as *mut Isolate;
         let _api_scope = rt::scoped(EnterV8NoScriptNoExceptionScope::new(i_isolate));
         let handle_result = DirectHandle::<String>::from_handle(
-            new_string(
-                Isolate::factory(i_isolate),
-                type_,
-                basic_string_view::<i8, CharTraitsI8>::with_s(literal, length as usize),
-            )
-            .to_handle_checked(),
+            new_string(Isolate::factory(i_isolate), type_, string_view::with_s(literal, length as usize))
+                .to_handle_checked(),
         );
         Utils::to_local_string(handle_result)
     }
 
-    /// * Allocates a new string from UTF-8 data. Only returns an empty value when
-    /// length > MAX_LENGTH. *
+    /// Allocates a new string from UTF-8 data. Only returns an empty value when
+    /// length > MAX_LENGTH.
     pub unsafe fn new_from_utf8(
         v8_isolate: *mut v8_isolate::Isolate,
         data: *const i8,
@@ -16043,20 +15487,16 @@ impl v8_primitive::String {
             let i_isolate = v8_isolate as *mut Isolate;
             let _api_scope = rt::scoped(EnterV8NoScriptNoExceptionScope::new(i_isolate));
             let handle_result = DirectHandle::<String>::from_handle(
-                new_string(
-                    Isolate::factory(i_isolate),
-                    type_,
-                    basic_string_view::<i8, CharTraitsI8>::with_s(data, unsigned_length),
-                )
-                .to_handle_checked(),
+                new_string(Isolate::factory(i_isolate), type_, string_view::with_s(data, unsigned_length))
+                    .to_handle_checked(),
             );
             MaybeLocal::<Self>::from_local(Utils::to_local_string(handle_result))
         };
         result
     }
 
-    /// * Allocates a new string from Latin-1 data.  Only returns an empty value
-    /// when length > MAX_LENGTH. *
+    /// Allocates a new string from Latin-1 data.  Only returns an empty value
+    /// when length > MAX_LENGTH.
     pub unsafe fn new_from_one_byte(
         v8_isolate: *mut v8_isolate::Isolate,
         data: *const u8,
@@ -16080,8 +15520,8 @@ impl v8_primitive::String {
         result
     }
 
-    /// * Allocates a new string from UTF-16 data. Only returns an empty value when
-    /// length > MAX_LENGTH. *
+    /// Allocates a new string from UTF-16 data. Only returns an empty value when
+    /// length > MAX_LENGTH.
     pub unsafe fn new_from_two_byte(
         v8_isolate: *mut v8_isolate::Isolate,
         data: *const u16,
@@ -16109,7 +15549,6 @@ impl v8_primitive::String {
         result
     }
 
-    /// *
     /// Creates a new string by concatenating the left and the right strings
     /// passed in as parameters.
     pub unsafe fn concat(v8_isolate: *mut v8_isolate::Isolate, left: Local<Self>, right: Local<Self>) -> Local<Self> {
@@ -16136,7 +15575,7 @@ impl v8_primitive::String {
         Utils::to_local_string(result)
     }
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
     /// Creates a new external string using the data defined in the given
     /// resource. When the external string is no longer live on V8's heap the
     /// resource will be disposed by calling its Dispose method. The caller of
@@ -16148,18 +15587,16 @@ impl v8_primitive::String {
         resource: *mut ExternalStringResource,
     ) -> MaybeLocal<Self> {
         check!(
-            !resource.is_null()
-                && !((**(resource as *const *const ExternalStringResourceVtable)).data)(resource).is_null(),
+            !resource.is_null() && !ExternalStringResource::data(resource).is_null(),
             c"resource && resource->data()"
         );
         // TODO(dcarney): throw a context free exception.
-        if ((**(resource as *const *const ExternalStringResourceVtable)).length)(resource) > String::MAX_LENGTH as usize
-        {
+        if ExternalStringResource::length(resource) > String::MAX_LENGTH as usize {
             return MaybeLocal::new();
         }
         let i_isolate = v8_isolate as *mut Isolate;
         let _api_scope = rt::scoped(EnterV8NoScriptNoExceptionScope::new(i_isolate));
-        if ((**(resource as *const *const ExternalStringResourceVtable)).length)(resource) > 0 {
+        if ExternalStringResource::length(resource) > 0 {
             let string = DirectHandle::<String>::from_handle(
                 Factory::new_external_string_from_two_byte(Isolate::factory(i_isolate), resource).to_handle_checked(),
             );
@@ -16167,16 +15604,14 @@ impl v8_primitive::String {
         } else {
             // The resource isn't going to be used, free it immediately.
             ExternalStringResourceBase::unaccount(resource as *mut ExternalStringResourceBase, v8_isolate);
-            ((**(resource as *const *const ExternalStringResourceBaseVtable)).dispose)(
-                resource as *mut ExternalStringResourceBase,
-            );
+            ExternalStringResourceBase::dyn_dispose(resource as *mut ExternalStringResourceBase);
             MaybeLocal::<Self>::from_local(Utils::to_local::<InternalizedString, Self>(
                 FactoryBase::<Factory>::empty_string(Isolate::factory(i_isolate) as *mut FactoryBase<Factory>),
             ))
         }
     }
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
     /// Creates a new external string using the one-byte data defined in the given
     /// resource. When the external string is no longer live on V8's heap the
     /// resource will be disposed by calling its Dispose method. The caller of
@@ -16189,34 +15624,26 @@ impl v8_primitive::String {
     ) -> MaybeLocal<Self> {
         check_not_null!(resource, c"(resource) != nullptr");
         // TODO(dcarney): throw a context free exception.
-        if ((**(resource as *const *const ExternalOneByteStringResourceVtable)).length)(resource)
-            > String::MAX_LENGTH as usize
-        {
+        if ExternalOneByteStringResource::length(resource) > String::MAX_LENGTH as usize {
             return MaybeLocal::new();
         }
         let i_isolate = v8_isolate as *mut Isolate;
         let _api_scope = rt::scoped(EnterV8NoScriptNoExceptionScope::new(i_isolate));
-        if ((**(resource as *const *const ExternalOneByteStringResourceVtable)).length)(resource) == 0 {
+        if ExternalOneByteStringResource::length(resource) == 0 {
             // The resource isn't going to be used, free it immediately.
             ExternalStringResourceBase::unaccount(resource as *mut ExternalStringResourceBase, v8_isolate);
-            ((**(resource as *const *const ExternalStringResourceBaseVtable)).dispose)(
-                resource as *mut ExternalStringResourceBase,
-            );
+            ExternalStringResourceBase::dyn_dispose(resource as *mut ExternalStringResourceBase);
             return MaybeLocal::from_local(Utils::to_local::<InternalizedString, Self>(
                 FactoryBase::<Factory>::empty_string(Isolate::factory(i_isolate) as *mut FactoryBase<Factory>),
             ));
         }
-        check_not_null!(
-            ((**(resource as *const *const ExternalOneByteStringResourceVtable)).data)(resource),
-            c"(resource->data()) != nullptr"
-        );
+        check_not_null!(ExternalOneByteStringResource::data(resource), c"(resource->data()) != nullptr");
         let string = DirectHandle::<String>::from_handle(
             Factory::new_external_string_from_one_byte(Isolate::factory(i_isolate), resource).to_handle_checked(),
         );
         MaybeLocal::from_local(Utils::to_local_string(string))
     }
 
-    /// *
     /// Associate an external string resource with this string by transforming it
     /// in place so that existing references to this string in the JavaScript heap
     /// will use the external string resource. The external string resource's
@@ -16229,7 +15656,7 @@ impl v8_primitive::String {
         Self::make_external_isolate(this, isolate, resource)
     }
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
     /// Associate an external string resource with this string by transforming it
     /// in place so that existing references to this string in the JavaScript heap
     /// will use the external string resource. The external string resource's
@@ -16258,15 +15685,13 @@ impl v8_primitive::String {
         }
         let _api_scope = rt::scoped(EnterV8NoScriptNoExceptionScope::new(i_isolate));
         check!(
-            !resource.is_null()
-                && !((**(resource as *const *const ExternalStringResourceVtable)).data)(resource).is_null(),
+            !resource.is_null() && !ExternalStringResource::data(resource).is_null(),
             c"resource && resource->data()"
         );
         let result = String::make_external(i_isolate, obj, resource);
         result
     }
 
-    /// *
     /// Associate an external string resource with this string by transforming it
     /// in place so that existing references to this string in the JavaScript heap
     /// will use the external string resource. The external string resource's
@@ -16282,7 +15707,7 @@ impl v8_primitive::String {
         Self::make_external_isolate_external_one_byte_string_resource(this, isolate, resource)
     }
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
     /// Associate an external string resource with this string by transforming it
     /// in place so that existing references to this string in the JavaScript heap
     /// will use the external string resource. The external string resource's
@@ -16311,15 +15736,13 @@ impl v8_primitive::String {
         }
         let _api_scope = rt::scoped(EnterV8NoScriptNoExceptionScope::new(i_isolate));
         check!(
-            !resource.is_null()
-                && !((**(resource as *const *const ExternalOneByteStringResourceVtable)).data)(resource).is_null(),
+            !resource.is_null() && !ExternalOneByteStringResource::data(resource).is_null(),
             c"resource && resource->data()"
         );
         let result = String::make_external_external_one_byte_string_resource(i_isolate, obj, resource);
         result
     }
 
-    /// *
     /// Returns true if this string can be made external, given the encoding for
     /// the external string resource.
     pub unsafe fn can_make_external(this: *const Self, encoding: StringEncoding) -> bool {
@@ -16327,7 +15750,6 @@ impl v8_primitive::String {
         String::supports_externalization(obj.arrow(), encoding)
     }
 
-    /// *
     /// Returns true if the strings values are equal. Same as JS ==/===.
     pub unsafe fn string_equals(this: *const Self, that: Local<Self>) -> bool {
         let self_ = Utils::open_direct_handle_string(this);
@@ -16393,7 +15815,7 @@ pub unsafe fn add_properties_and_elements_to_object(
                     index,
                     value,
                     DirectHandle::<JSObject>::null(),
-                    PropertyDetails::empty(PropertyCellType::NoCell),
+                    PropertyDetails::empty(PropertyCellType::NO_CELL),
                 ),
             );
         } else {
@@ -16423,7 +15845,7 @@ pub unsafe fn add_properties_and_elements_to_object(
                     *properties,
                     name,
                     value,
-                    PropertyDetails::empty(PropertyCellType::NoCell),
+                    PropertyDetails::empty(PropertyCellType::NO_CELL),
                     std::ptr::null_mut::<InternalIndex>(),
                 ));
             } else {
@@ -16440,7 +15862,6 @@ pub unsafe fn add_properties_and_elements_to_object(
 }
 
 impl v8_object::Object {
-    /// *
     /// Creates a JavaScript object with the given properties, and
     /// a the given prototype_or_null (which can be any JavaScript
     /// value, and if it's null, the newly created object won't have
@@ -16455,10 +15876,10 @@ impl v8_object::Object {
         length: usize,
     ) -> Local<Self> {
         let i_isolate = v8_isolate as *mut Isolate;
-        let mut proto = DirectHandleNullJSPrototype::new();
+        let mut proto = DirectHandle::<JSPrototype>::new();
         if !Utils::api_check(
             try_cast_object_direct_handle::<
-                Union<JSReceiver, Null>,
+                JSPrototype,
                 CastTraitsImpl<JSReceiver>,
                 CastTraitsJSReceiver,
                 CastTraitsImpl<Null>,
@@ -16515,12 +15936,11 @@ impl NumberObject {
         let obj = Utils::open_direct_handle_object(this as *const v8_object::Object);
         let js_primitive_wrapper =
             cast::<DirectHandle<JSReceiver>, DirectHandle<JSPrimitiveWrapper>, JSPrimitiveWrapper, JSReceiver>(obj);
-        Object::number_value(cast::<
-            TaggedUnion<UnionHeapNumberBigInt, TaggedObject>,
-            TaggedNumber,
-            Union<Smi, HeapNumber>,
-            UnionHeapNumberBigInt,
-        >(JSPrimitiveWrapper::value(js_primitive_wrapper.arrow().arrow().arrow())))
+        Object::number_value(
+            cast::<TaggedUnion<JSAny, TaggedObject>, TaggedUnion<Number, TaggedObject>, Number, JSAny>(
+                JSPrimitiveWrapper::value(js_primitive_wrapper.arrow().arrow().arrow()),
+            ),
+        )
     }
 }
 
@@ -16545,9 +15965,9 @@ impl BigIntObject {
             cast::<DirectHandle<JSReceiver>, DirectHandle<JSPrimitiveWrapper>, JSPrimitiveWrapper, JSReceiver>(obj);
         let i_isolate = Isolate::Current();
         Utils::to_local_bigint(direct_handle_tagged::<Tagged<BigInt>, BigInt>(
-            cast::<TaggedUnion<UnionHeapNumberBigInt, TaggedObject>, Tagged<BigInt>, BigInt, UnionHeapNumberBigInt>(
-                JSPrimitiveWrapper::value(js_primitive_wrapper.arrow().arrow().arrow()),
-            ),
+            cast::<TaggedUnion<JSAny, TaggedObject>, Tagged<BigInt>, BigInt, JSAny>(JSPrimitiveWrapper::value(
+                js_primitive_wrapper.arrow().arrow().arrow(),
+            )),
             i_isolate,
         ))
     }
@@ -16593,9 +16013,9 @@ impl StringObject {
             cast::<DirectHandle<JSReceiver>, DirectHandle<JSPrimitiveWrapper>, JSPrimitiveWrapper, JSReceiver>(obj);
         let i_isolate = Isolate::Current();
         Utils::to_local_string(direct_handle_tagged::<Tagged<String>, String>(
-            cast::<TaggedUnion<UnionHeapNumberBigInt, TaggedObject>, Tagged<String>, String, UnionHeapNumberBigInt>(
-                JSPrimitiveWrapper::value(js_primitive_wrapper.arrow().arrow().arrow()),
-            ),
+            cast::<TaggedUnion<JSAny, TaggedObject>, Tagged<String>, String, JSAny>(JSPrimitiveWrapper::value(
+                js_primitive_wrapper.arrow().arrow().arrow(),
+            )),
             i_isolate,
         ))
     }
@@ -16622,9 +16042,9 @@ impl SymbolObject {
             cast::<DirectHandle<JSReceiver>, DirectHandle<JSPrimitiveWrapper>, JSPrimitiveWrapper, JSReceiver>(obj);
         let i_isolate = Isolate::Current();
         Utils::to_local_symbol(direct_handle_tagged::<Tagged<Symbol>, Symbol>(
-            cast::<TaggedUnion<UnionHeapNumberBigInt, TaggedObject>, Tagged<Symbol>, Symbol, UnionHeapNumberBigInt>(
-                JSPrimitiveWrapper::value(js_primitive_wrapper.arrow().arrow().arrow()),
-            ),
+            cast::<TaggedUnion<JSAny, TaggedObject>, Tagged<Symbol>, Symbol, JSAny>(JSPrimitiveWrapper::value(
+                js_primitive_wrapper.arrow().arrow().arrow(),
+            )),
             i_isolate,
         ))
     }
@@ -16669,7 +16089,6 @@ impl Date {
         )
     }
 
-    /// *
     /// A specialization of Value::number_value that is more efficient
     /// because we know the structure of this object.
     pub unsafe fn value_of(this: *const Self) -> f64 {
@@ -16678,7 +16097,6 @@ impl Date {
         JSDate::value(jsdate.arrow().arrow().arrow())
     }
 
-    /// *
     /// Generates ISO string representation.
     pub unsafe fn to_iso_string(this: *const Self) -> Local<v8_primitive::String> {
         let obj = Utils::open_direct_handle_object(this as *const v8_object::Object);
@@ -16688,10 +16106,7 @@ impl Date {
         let str_ = DirectHandle::<String>::from_handle(
             Factory::new_string_from_utf8(
                 Isolate::factory(i_isolate),
-                basic_string_view::<i8, CharTraitsI8>::with_s(
-                    <SmallVector<i8, 128>>::data(buffer),
-                    <SmallVector<i8, 128>>::size(buffer),
-                ),
+                string_view::with_s(<SmallVector<i8, 128>>::data_mut(buffer), <SmallVector<i8, 128>>::size(buffer)),
                 AllocationType::Young,
             )
             .to_handle_checked(),
@@ -16699,7 +16114,6 @@ impl Date {
         Utils::to_local_string(str_)
     }
 
-    /// *
     /// Generates UTC string representation.
     pub unsafe fn to_utc_string(this: *const Self) -> Local<v8_primitive::String> {
         let obj = Utils::open_direct_handle_object(this as *const v8_object::Object);
@@ -16709,10 +16123,7 @@ impl Date {
         let str_ = DirectHandle::<String>::from_handle(
             Factory::new_string_from_utf8(
                 Isolate::factory(i_isolate),
-                basic_string_view::<i8, CharTraitsI8>::with_s(
-                    <SmallVector<i8, 128>>::data(buffer),
-                    <SmallVector<i8, 128>>::size(buffer),
-                ),
+                string_view::with_s(<SmallVector<i8, 128>>::data_mut(buffer), <SmallVector<i8, 128>>::size(buffer)),
                 AllocationType::Young,
             )
             .to_handle_checked(),
@@ -16726,7 +16137,6 @@ const _: () = assert!(IsolateTimeZoneDetection::Skip as i32 == TimezoneCacheTime
 const _: () = assert!(IsolateTimeZoneDetection::Redetect as i32 == TimezoneCacheTimeZoneDetection::Redetect as i32);
 
 impl RegExp {
-    /// *
     /// Creates a regular expression from the given pattern string and
     /// the flags bit field. May throw a JavaScript exception as
     /// described in ECMA-262, 15.10.4.1.
@@ -16753,7 +16163,6 @@ impl RegExp {
         )
     }
 
-    /// *
     /// Like New, but additionally specifies a backtrack limit. If the number of
     /// backtracks done in one Exec call hits the limit, a match failure is
     /// immediately returned.
@@ -16786,7 +16195,6 @@ impl RegExp {
         )
     }
 
-    /// *
     /// Returns the value of the source property: a string representing
     /// the regular expression.
     pub unsafe fn get_source(this: *const Self) -> Local<v8_primitive::String> {
@@ -16818,14 +16226,12 @@ const _: () = assert!(RegExp::LINEAR as i32 == JSRegExpFlag::Linear as i32);
 const _: () = assert!(RegExp::UNICODE_SETS as i32 == JSRegExpFlag::UnicodeSets as i32);
 
 impl RegExp {
-    /// *
     /// Returns the flags bit field.
     pub unsafe fn get_flags(this: *const Self) -> RegExpFlags {
         let obj = Utils::open_direct_handle_regexp(this);
         JSRegExp::flags(obj.arrow().arrow().arrow()).to_u32()
     }
 
-    /// *
     /// Executes the current RegExp instance on the given subject string.
     /// Equivalent to RegExp.prototype.exec as described in
     ///
@@ -16860,7 +16266,7 @@ impl RegExp {
         // mind. It fetches the 'exec' property and then calls it through JSEntry.
         // Unfortunately, this is currently the only full implementation of
         // RegExp.prototype.exec available in C++.
-        let mut result = DirectHandle::<UnionHeapNumberBigInt>::new();
+        let mut result = DirectHandle::<JSAny>::new();
         if !regexp_utils::Utils::regexp_exec(
             i_isolate,
             DirectHandle::<JSReceiver>::from_handle_js_regexp(regexp),
@@ -16882,7 +16288,6 @@ impl RegExp {
 }
 
 impl Array {
-    /// *
     /// Creates a JavaScript array with the given length. If the length
     /// is negative the returned array will have length 0.
     pub unsafe fn make(v8_isolate: *mut v8_isolate::Isolate, length: i32) -> Local<Self> {
@@ -16895,19 +16300,18 @@ impl Array {
             ElementsKind::TERMINAL_FAST_ELEMENTS_KIND,
             AllocationType::Young,
         ));
-        let length_obj = DirectHandleHeapNumber::from_handle(FactoryBase::<Factory>::new_number_from_int(
+        let length_obj = DirectHandle::<Number>::from_handle(FactoryBase::<Factory>::new_number_from_int(
             Isolate::factory(i_isolate) as *mut FactoryBase<Factory>,
             real_length,
         ));
         JSArray::set_length_number(
             obj.arrow().arrow().arrow(),
-            length_obj.deref_3(),
+            length_obj.deref_2(),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
         Utils::to_local_js_array(obj)
     }
 
-    /// *
     /// Creates a JavaScript array out of a Local<Value> array in C++
     /// with a known length.
     pub unsafe fn make_value(
@@ -16944,7 +16348,7 @@ impl Array {
         ))
     }
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
     /// Creates a JavaScript array from a provided callback.
     ///
     /// \param context The v8::Context to create the array in.
@@ -17015,10 +16419,9 @@ pub unsafe fn can_use_fast_iteration(isolate: *mut Isolate, array: DirectHandle<
     if is_custom_elements_receiver_map(HeapObject::map(array.arrow().arrow().arrow() as *const HeapObject)) {
         return false;
     }
-    let object = JSObject::get_elements_accessor(array.arrow().arrow().arrow() as *const JSObject);
-    if ((**(object as *const *const ElementsAccessorVtable)).has_accessors)(
-        object,
-        rt::same_bytes(<Tagged<JSObject>>::from_tagged::<JSArray>(array.deref())),
+    if ElementsAccessor::has_accessors(
+        JSObject::get_elements_accessor(array.arrow().arrow().arrow() as *const JSObject),
+        <Tagged<JSObject>>::from_tagged::<JSArray>(array.deref()),
     ) {
         return false;
     }
@@ -17031,8 +16434,8 @@ pub unsafe fn can_use_fast_iteration(isolate: *mut Isolate, array: DirectHandle<
 #[repr(i32)]
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum FastIterateResult {
-    Exception = 0,
-    Break = 1,
+    Exception,
+    Break,
     SlowPath,
     Finished,
 }
@@ -17040,14 +16443,15 @@ pub enum FastIterateResult {
 impl FastIterateResult {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn fast_iterate_result(number: i32) -> Self {
-        if !matches!(number, 0..=3) {
+    pub const fn from_raw(number: i32) -> Self {
+        if number < Self::Exception as i32 || number > Self::Finished as i32 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub unsafe fn fast_iterate_array(
     array: DirectHandle<JSArray>,
     isolate: *mut Isolate,
@@ -17098,13 +16502,13 @@ pub unsafe fn fast_iterate_array(
                             ),
                             isolate,
                         );
-                        let result = CallbackResult::callback_result(rt::known(callback)(
+                        let result = CallbackResult::from_raw(rt::known(callback)(
                             i,
                             rt::same_bytes(Utils::to_local_object(element)),
                             callback_data,
                         ));
                         if !matches!(result, CallbackResult::Continue) {
-                            return FastIterateResult::fast_iterate_result(result as i32);
+                            return FastIterateResult::from_raw(result as i32);
                         }
                         i += 1;
                     }
@@ -17153,13 +16557,13 @@ pub unsafe fn fast_iterate_array(
                         } else {
                             element
                         };
-                        let result = CallbackResult::callback_result(rt::known(callback)(
+                        let result = CallbackResult::from_raw(rt::known(callback)(
                             i,
                             rt::same_bytes(Utils::to_local_object(value)),
                             callback_data,
                         ));
                         if !matches!(result, CallbackResult::Continue) {
-                            return FastIterateResult::fast_iterate_result(result as i32);
+                            return FastIterateResult::from_raw(result as i32);
                         }
                         i += 1;
                     }
@@ -17205,13 +16609,13 @@ pub unsafe fn fast_iterate_array(
                                     FixedDoubleArray::get_scalar(elements.arrow().arrow().arrow(), i),
                                 ))
                             };
-                        let result = CallbackResult::callback_result(rt::known(callback)(
+                        let result = CallbackResult::from_raw(rt::known(callback)(
                             i,
                             rt::same_bytes(Utils::to_local_object(value)),
                             callback_data,
                         ));
                         if !matches!(result, CallbackResult::Continue) {
-                            return FastIterateResult::fast_iterate_result(result as i32);
+                            return FastIterateResult::from_raw(result as i32);
                         }
                         i += 1;
                     }
@@ -17221,13 +16625,13 @@ pub unsafe fn fast_iterate_array(
             FastIterateResult::Finished
         }
         ElementsKind::DICTIONARY_ELEMENTS => {
-            rt::scoped!(VectorFastIterateArrayEntry, sorted = VectorFastIterateArrayEntry::new());
+            rt::scoped!(vector<FastIterateArrayEntry, allocator<FastIterateArrayEntry>>, sorted = vector::<FastIterateArrayEntry, allocator<FastIterateArrayEntry>>::new());
             let dict = DirectHandle::<NumberDictionary>::with_object(
                 JSObject::element_dictionary(array.arrow().arrow().arrow() as *const JSObject),
                 isolate,
             );
             let roots = ReadOnlyRoots::from_isolate(isolate);
-            VectorFastIterateArrayEntry::reserve(
+            vector::<FastIterateArrayEntry, allocator<FastIterateArrayEntry>>::reserve(
                 &raw mut sorted,
                 HashTableBase::number_of_elements(dict.arrow().arrow().arrow() as *const HashTableBase) as usize,
             );
@@ -17246,30 +16650,25 @@ pub unsafe fn fast_iterate_array(
                     }
                     let index: u32 = rt::f64_to_u32(Object::number_value(cast::<
                         TaggedObject,
-                        TaggedNumber,
-                        Union<Smi, HeapNumber>,
+                        TaggedUnion<Number, TaggedObject>,
+                        Number,
                         Object,
                     >(key)));
-                    VectorFastIterateArrayEntry::push_back_move_move(
+                    vector::<FastIterateArrayEntry, allocator<FastIterateArrayEntry>>::push_back_move(
                         &raw mut sorted,
                         FastIterateArrayEntry { index, entry: i },
                     );
                 }
                 InternalIndex::inc(&raw mut begin);
             }
-            sort_with_comp::<
-                __wrap_iter<*mut FastIterateArrayEntry>,
-                FastIterateArrayClosure,
-                *mut FastIterateArrayEntry,
-                (),
-                __unwrap_iter_impl<__wrap_iter<*mut FastIterateArrayEntry>>,
-            >(
-                VectorFastIterateArrayEntry::begin(&raw mut sorted),
-                VectorFastIterateArrayEntry::end(&raw mut sorted),
-                FastIterateArrayClosure { _empty: 0 },
+            sort_with_comp_fast_iterate_array_entry(
+                vector::<FastIterateArrayEntry, allocator<FastIterateArrayEntry>>::begin_mut(&raw mut sorted),
+                vector::<FastIterateArrayEntry, allocator<FastIterateArrayEntry>>::end_mut(&raw mut sorted),
+                |a: FastIterateArrayEntry, b: FastIterateArrayEntry| a.index < b.index,
             );
             let mut i: usize = 0;
-            let mut should_exit = !(i < VectorFastIterateArrayEntry::size(&raw const sorted));
+            let mut should_exit =
+                !(i < vector::<FastIterateArrayEntry, allocator<FastIterateArrayEntry>>::size(&raw const sorted));
             let mut for_with_handle_limit = i.wrapping_add(1024);
             while !should_exit && {
                 should_exit = true;
@@ -17277,14 +16676,16 @@ pub unsafe fn fast_iterate_array(
             } {
                 {
                     let _loop_scope = rt::scoped(HandleScope::new(isolate));
-                    while i < VectorFastIterateArrayEntry::size(&raw const sorted)
+                    while i < vector::<FastIterateArrayEntry, allocator<FastIterateArrayEntry>>::size(&raw const sorted)
                         && (i < for_with_handle_limit || {
                             should_exit = false;
                             false
                         })
                     {
-                        let entry =
-                            VectorFastIterateArrayEntry::index(&raw mut sorted, i) as *const FastIterateArrayEntry;
+                        let entry = vector::<FastIterateArrayEntry, allocator<FastIterateArrayEntry>>::index_mut(
+                            &raw mut sorted,
+                            i,
+                        ) as *const FastIterateArrayEntry;
                         let value = DirectHandle::<Object>::with_object_object(
                             Dictionary::<NumberDictionary, NumberDictionaryShape>::value_at::<
                                 { NumberDictionary::ENTRY_VALUE_INDEX },
@@ -17295,13 +16696,13 @@ pub unsafe fn fast_iterate_array(
                             ),
                             isolate,
                         );
-                        let result = CallbackResult::callback_result(rt::known(callback)(
+                        let result = CallbackResult::from_raw(rt::known(callback)(
                             (*entry).index,
                             rt::same_bytes(Utils::to_local_object(value)),
                             callback_data,
                         ));
                         if !matches!(result, CallbackResult::Continue) {
-                            return FastIterateResult::fast_iterate_result(result as i32);
+                            return FastIterateResult::from_raw(result as i32);
                         }
                         i += 1;
                     }
@@ -17355,28 +16756,8 @@ pub struct FastIterateArrayEntry {
     pub entry: InternalIndex,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct FastIterateArrayClosure {
-    pub _empty: u8,
-}
-
-impl FastIterateArrayClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, a: FastIterateArrayEntry, b: FastIterateArrayEntry) -> bool {
-        a.index < b.index
-    }
-}
-
-impl tunable::Call<FastIterateArrayEntry, FastIterateArrayEntry, bool> for FastIterateArrayClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, a: FastIterateArrayEntry, b: FastIterateArrayEntry) -> bool {
-        FastIterateArrayClosure::call(this, a, b)
-    }
-}
-
+#[cfg(not(feature = "libv8.so"))]
 impl Array {
-    /// *
     /// Calls {callback} for every element of this array, passing {callback_data}
     /// as its {data} parameter.
     /// This function will typically be faster than calling {Get()} repeatedly.
@@ -17419,7 +16800,7 @@ impl Array {
             {
                 return MaybeVoid::new();
             }
-            let result = CallbackResult::callback_result(rt::known(callback)(
+            let result = CallbackResult::from_raw(rt::known(callback)(
                 i,
                 rt::same_bytes(Utils::to_local_object(element)),
                 callback_data,
@@ -17438,10 +16819,9 @@ impl Array {
 
 impl TypecheckWitness {
     pub unsafe fn construct(this: *mut Self, isolate: *mut v8_isolate::Isolate) {
-        (*this).cached_map = Local::<Data>::from_local_number(Number::make_i32(isolate, 1));
+        (*this).cached_map = Local::<Data>::from_local_number(v8_primitive::Number::make_i32(isolate, 1));
     }
 
-    /// *
     /// Remembers a new baseline for future {Matches} queries.
     pub unsafe fn update(this: *mut Self, baseline: Local<Value>) {
         let obj =
@@ -17468,7 +16848,6 @@ impl TypecheckWitness {
 }
 
 impl Map {
-    /// *
     /// Creates a new empty Map.
     pub unsafe fn make(v8_isolate: *mut v8_isolate::Isolate) -> Local<Self> {
         let i_isolate = v8_isolate as *mut Isolate;
@@ -17552,9 +16931,9 @@ impl Map {
         )
         .to_handle_direct_handle(&raw mut result)
         {
-            return Maybe::<bool>::new_bool();
+            return Maybe::<bool>::new();
         }
-        just_move::<bool>(is_true_object(result.deref_object()))
+        just::<bool>(is_true_object(result.deref_object()))
     }
 
     pub unsafe fn delete(this: *mut Self, context: Local<Context>, key: Local<Value>) -> Maybe<bool> {
@@ -17575,23 +16954,23 @@ impl Map {
         )
         .to_handle_direct_handle(&raw mut result)
         {
-            return Maybe::<bool>::new_bool();
+            return Maybe::<bool>::new();
         }
-        just_move::<bool>(is_true_object(result.deref_object()))
+        just::<bool>(is_true_object(result.deref_object()))
     }
 }
 
 pub type MapAsArrayKind = i32;
 pub mod map_as_array_kind {
-    pub const ENTRIES: i32 = 2103;
-    pub const KEYS: i32 = 2102;
-    pub const VALUES: i32 = 2104;
+    pub const ENTRIES: i32 = super::instance_types::JS_MAP_KEY_VALUE_ITERATOR_TYPE as i32;
+    pub const KEYS: i32 = super::instance_types::JS_MAP_KEY_ITERATOR_TYPE as i32;
+    pub const VALUES: i32 = super::instance_types::JS_MAP_VALUE_ITERATOR_TYPE as i32;
 }
 
 pub type SetAsArrayKind = i32;
 pub mod set_as_array_kind {
-    pub const ENTRIES: i32 = 2105;
-    pub const VALUES: i32 = 2106;
+    pub const ENTRIES: i32 = super::instance_types::JS_SET_KEY_VALUE_ITERATOR_TYPE as i32;
+    pub const VALUES: i32 = super::instance_types::JS_SET_VALUE_ITERATOR_TYPE as i32;
 }
 
 pub unsafe fn map_as_array(
@@ -17667,7 +17046,6 @@ pub unsafe fn map_as_array(
 }
 
 impl Map {
-    /// *
     /// Looks up `key` without calling into JavaScript. Needs no context and does
     /// not allocate on the V8 heap, so it can be used where JavaScript must not
     /// run (for example a sampling heap profiler SampleContextExtractor). Returns
@@ -17699,7 +17077,6 @@ impl Map {
         ))
     }
 
-    /// *
     /// Returns an array of length Size() * 2, where index N is the Nth key and
     /// index N + 1 is the Nth value.
     pub unsafe fn as_array(this: *const Self) -> Local<Array> {
@@ -17716,7 +17093,6 @@ impl Map {
 }
 
 impl Set {
-    /// *
     /// Creates a new empty Set.
     pub unsafe fn make(v8_isolate: *mut v8_isolate::Isolate) -> Local<Self> {
         let i_isolate = v8_isolate as *mut Isolate;
@@ -17776,9 +17152,9 @@ impl Set {
         )
         .to_handle_direct_handle(&raw mut result)
         {
-            return Maybe::<bool>::new_bool();
+            return Maybe::<bool>::new();
         }
-        just_move::<bool>(is_true_object(result.deref_object()))
+        just::<bool>(is_true_object(result.deref_object()))
     }
 
     pub unsafe fn delete(this: *mut Self, context: Local<Context>, key: Local<Value>) -> Maybe<bool> {
@@ -17799,9 +17175,9 @@ impl Set {
         )
         .to_handle_direct_handle(&raw mut result)
         {
-            return Maybe::<bool>::new_bool();
+            return Maybe::<bool>::new();
         }
-        just_move::<bool>(is_true_object(result.deref_object()))
+        just::<bool>(is_true_object(result.deref_object()))
     }
 }
 
@@ -17884,7 +17260,6 @@ pub unsafe fn set_as_array(
 }
 
 impl Set {
-    /// *
     /// Returns an array of the keys in this Set.
     pub unsafe fn as_array(this: *const Self) -> Local<Array> {
         let obj = Utils::open_direct_handle_set(this);
@@ -17900,7 +17275,6 @@ impl Set {
 }
 
 impl PromiseResolver {
-    /// *
     /// Create a new resolver, along with an associated promise in pending state.
     pub unsafe fn make(context: Local<Context>) -> MaybeLocal<Self> {
         rt::object!(
@@ -17929,14 +17303,12 @@ impl PromiseResolver {
         ))
     }
 
-    /// *
     /// Extract the associated promise.
     pub unsafe fn get_promise(this: *mut Self) -> Local<Promise> {
         let promise = Utils::open_direct_handle_object(this as *const v8_object::Object);
         Local::cast_object(Utils::to_local_js_receiver(promise))
     }
 
-    /// *
     /// Resolve/reject the associated promise with a given value.
     /// Ignored if the promise is no longer pending.
     pub unsafe fn resolve(this: *mut Self, context: Local<Context>, value: Local<Value>) -> Maybe<bool> {
@@ -17957,7 +17329,7 @@ impl PromiseResolver {
         // dance because Api is limited and does not allow providing custom
         // executor for native promises.
         if JSPromise::is_native_resolver_invoked(promise.arrow().arrow().arrow()) {
-            return just_move::<bool>(true);
+            return just::<bool>(true);
         }
         JSPromise::set_is_native_resolver_invoked(promise.arrow().arrow().arrow(), true);
         // TODO(434637746): Drop this CHECK when the bug is fixed.
@@ -17969,9 +17341,9 @@ impl PromiseResolver {
         .base
         .is_null()
         {
-            return Maybe::<bool>::new_bool();
+            return Maybe::<bool>::new();
         }
-        just_move::<bool>(true)
+        just::<bool>(true)
     }
 
     pub unsafe fn reject(this: *mut Self, context: Local<Context>, value: Local<Value>) -> Maybe<bool> {
@@ -17992,7 +17364,7 @@ impl PromiseResolver {
         // dance because Api is limited and does not allow providing custom
         // executor for native promises.
         if JSPromise::is_native_resolver_invoked(promise.arrow().arrow().arrow()) {
-            return just_move::<bool>(true);
+            return just::<bool>(true);
         }
         JSPromise::set_is_native_resolver_invoked(promise.arrow().arrow().arrow(), true);
         if JSPromise::reject(
@@ -18003,14 +17375,13 @@ impl PromiseResolver {
         .base
         .is_null()
         {
-            return Maybe::<bool>::new_bool();
+            return Maybe::<bool>::new();
         }
-        just_move::<bool>(true)
+        just::<bool>(true)
     }
 }
 
 impl Promise {
-    /// *
     /// Register a resolution/rejection handler with a promise. The handler is
     /// given the respective resolution/rejection value as an argument. If the
     /// promise is already resolved/rejected, the handler is invoked at the end of
@@ -18138,7 +17509,6 @@ impl Promise {
         ))
     }
 
-    /// *
     /// Returns true if the promise has at least one derived promise, and
     /// therefore resolve/reject handlers (including default handler).
     pub unsafe fn has_handler(this: *const Self) -> bool {
@@ -18151,7 +17521,6 @@ impl Promise {
         JSPromise::has_handler(cast::<Tagged<JSReceiver>, Tagged<JSPromise>, JSPromise, JSReceiver>(promise).arrow())
     }
 
-    /// *
     /// Returns the content of the [[PromiseResult]] field. The Promise must not
     /// be pending.
     pub unsafe fn result(this: *mut Self) -> Local<Value> {
@@ -18169,7 +17538,6 @@ impl Promise {
         ))
     }
 
-    /// *
     /// Returns the value of the [[PromiseState]] field.
     pub unsafe fn state(this: *mut Self) -> PromiseState {
         let promise = Utils::open_direct_handle_promise(this);
@@ -18177,7 +17545,6 @@ impl Promise {
         JSPromise::status(js_promise.arrow().arrow().arrow())
     }
 
-    /// *
     /// Marks this promise as handled to avoid reporting unhandled rejections.
     pub unsafe fn mark_as_handled(this: *mut Self) {
         let promise = Utils::open_direct_handle_promise(this);
@@ -18195,7 +17562,6 @@ impl Promise {
         JSPromise::set_has_handler(promise.arrow().arrow().arrow(), true);
     }
 
-    /// *
     /// Marks this promise as silent to prevent pausing the debugger when the
     /// promise is rejected.
     pub unsafe fn mark_as_silent(this: *mut Self) {
@@ -18208,8 +17574,8 @@ impl Proxy {
         let self_ = Utils::open_direct_handle_proxy(this);
         let i_isolate = Isolate::Current();
         Utils::to_local_object(DirectHandle::<Object>::from_direct_handle_js_prototype(direct_handle_tagged::<
-            TaggedJSPrototype,
-            Union<JSReceiver, Null>,
+            TaggedUnion<JSPrototype>,
+            JSPrototype,
         >(
             JSProxy::target(self_.arrow().arrow().arrow()),
             i_isolate,
@@ -18220,8 +17586,8 @@ impl Proxy {
         let self_ = Utils::open_direct_handle_proxy(this);
         let i_isolate = Isolate::Current();
         Utils::to_local_object(DirectHandle::<Object>::from_direct_handle_js_prototype(direct_handle_tagged::<
-            TaggedJSPrototype,
-            Union<JSReceiver, Null>,
+            TaggedUnion<JSPrototype>,
+            JSPrototype,
         >(
             JSProxy::handler(self_.arrow().arrow().arrow()),
             i_isolate,
@@ -18237,7 +17603,6 @@ impl Proxy {
         JSProxy::revoke(self_);
     }
 
-    /// *
     /// Creates a new Proxy for the target object.
     pub unsafe fn make(
         context: Local<Context>,
@@ -18264,14 +17629,10 @@ impl Proxy {
 }
 
 impl CompiledWasmModule {
-    pub unsafe fn construct(
-        this: *mut Self,
-        mut native_module: shared_ptr<NativeModule>,
-        source_url: *mut basic_string<i8>,
-    ) {
+    pub unsafe fn construct(this: *mut Self, mut native_module: shared_ptr<NativeModule>, source_url: *mut string) {
         let _native_module = rt::guard(&raw mut native_module);
         (*this).native_module = <shared_ptr<NativeModule>>::new_move(&raw mut native_module);
-        <basic_string<i8>>::construct_move(&raw mut (*this).source_url, source_url);
+        (*this).source_url = string::new_move(source_url);
         rt::check!(
             !eq_x::<NativeModule>((*this).native_module, std::ptr::null_mut::<rt::c_void>()),
             v8_fatal,
@@ -18279,17 +17640,16 @@ impl CompiledWasmModule {
         );
     }
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
     /// Serialize the compiled module. The serialized data does not include the
     /// wire bytes.
     pub unsafe fn serialize(ret: *mut OwnedBuffer, this: *mut Self) {
         let mut trace_event_unique_category_group_enabled =
             acquire_load_isize(TRACE_EVENT_UNIQUE_ATOMIC9075.p()) as usize as *const u8;
         if trace_event_unique_category_group_enabled.is_null() {
-            let object = TraceEventHelper::get_tracing_controller();
-            trace_event_unique_category_group_enabled = ((**(object as *const *const TracingControllerVtable))
-                .get_category_group_enabled)(
-                object, c"v8.wasm".as_ptr()
+            trace_event_unique_category_group_enabled = TracingController::dyn_get_category_group_enabled(
+                TraceEventHelper::get_tracing_controller(),
+                c"v8.wasm".as_ptr(),
             );
             release_store_isize(
                 TRACE_EVENT_UNIQUE_ATOMIC9075.p(),
@@ -18332,7 +17692,9 @@ impl CompiledWasmModule {
         }
         *ret = {
             OwnedBuffer::with_buffer(
-                UniquePtrU8ArrayConst::from_u8(&mut rt::scoped(<UniqueArray<u8>>::release_data(&raw mut buffer)).0),
+                UniquePtrArray_2::<[u8; 0], *const u8>::from_u8(
+                    &mut rt::scoped(<UniqueArray<u8>>::release_data(&raw mut buffer)).0,
+                ),
                 buffer_size,
             )
         };
@@ -18342,22 +17704,19 @@ impl CompiledWasmModule {
 pub static TRACE_EVENT_UNIQUE_ATOMIC9075: rt::Global<isize> = rt::Global::new(0);
 
 impl CompiledWasmModule {
-    /// *
     /// Get the (wasm-encoded) wire bytes that were used to compile this module.
     pub unsafe fn get_wire_bytes_ref(this: *mut Self) -> span<u8, *const u8> {
         let bytes_vec = NativeModule::wire_bytes((*this).native_module.arrow());
-        span::with_first(bytes_vec.begin(), bytes_vec.size())
+        span::<u8, *const u8>::with_first(bytes_vec.begin(), bytes_vec.size())
     }
 }
 
 impl v8_wasm::WasmMemoryObject {
-    /// *
     /// Returns underlying ArrayBuffer.
     pub unsafe fn buffer(this: *mut Self) -> Local<ArrayBuffer> {
         Local::<ArrayBufferBase>::unsafe_as::<ArrayBuffer>(&Self::get_buffer(this))
     }
 
-    /// *
     /// Returns underlying ArrayBuffer or SharedArrayBuffer.
     pub unsafe fn get_buffer(this: *mut Self) -> Local<ArrayBufferBase> {
         let obj = Utils::open_direct_handle_wasm_memory_object(this);
@@ -18367,7 +17726,6 @@ impl v8_wasm::WasmMemoryObject {
 }
 
 impl v8_wasm::WasmModuleObject {
-    /// *
     /// Get the compiled module for this module object. The compiled module can be
     /// shared by several module objects.
     pub unsafe fn get_compiled_module(ret: *mut CompiledWasmModule, this: *mut Self) {
@@ -18381,19 +17739,16 @@ impl v8_wasm::WasmModuleObject {
             Isolate::Current(),
         );
         let mut length: usize = 0;
-        rt::scoped!(UniquePtrI8Array, cstring = String::to_c_string(url.arrow().arrow().arrow(), &raw mut length));
-        {
-            rt::temp!(t, CppGCManagedPtr<NativeModule>);
-            rt::temp!(t_2, basic_string<i8>);
-            *t.p() = WasmModuleObject::native_module(obj.arrow().arrow().arrow());
-            CompiledWasmModule::construct(ret, CppGCManagedPtr::<NativeModule>::as_shared_ptr_2(t.live()), {
-                <basic_string<i8>>::construct_with_s_and_n(t_2.p(), cstring.get(), length, rt::zeroed!(allocator<i8>));
-                t_2.live()
-            });
-        }
+        rt::scoped!(UniquePtrArray_2<[i8; 0], *mut i8>, cstring = String::to_c_string(url.arrow().arrow().arrow(), &raw mut length));
+        CompiledWasmModule::construct(
+            ret,
+            CppGCManagedPtr::<NativeModule>::as_shared_ptr_move(
+                &mut rt::scoped(WasmModuleObject::native_module(obj.arrow().arrow().arrow())).0,
+            ),
+            &mut rt::scoped(string::with_s_and_n(cstring.get(), length, rt::zeroed!(allocator<i8>))).0,
+        );
     }
 
-    /// *
     /// Efficiently re-create a WasmModuleObject, without recompiling, from
     /// a CompiledWasmModule.
     pub unsafe fn from_compiled_module(
@@ -18405,12 +17760,11 @@ impl v8_wasm::WasmModuleObject {
             get_wasm_engine(),
             i_isolate,
             <shared_ptr<NativeModule>>::new_copy((*compiled_module).native_module),
-            <basic_string<i8>>::to_string_view(CompiledWasmModule::source_url(compiled_module)),
+            string::to_string_view(CompiledWasmModule::source_url(compiled_module)),
         );
         MaybeLocal::from_local(Utils::to_local_wasm_module_object(module_object))
     }
 
-    /// *
     /// Compile a Wasm module from the provided uncompiled bytes.
     pub unsafe fn compile(v8_isolate: *mut v8_isolate::Isolate, wire_bytes: span<u8, *const u8>) -> MaybeLocal<Self> {
         Self::compile_with_options(
@@ -18419,12 +17773,11 @@ impl v8_wasm::WasmModuleObject {
             &WasmModuleObjectCompileOptions {
                 builtins: CompileOptionsBuiltins::NONE as i32,
                 imported_string_constants_module: std::ptr::null::<i8>(),
-                source_url: basic_string_view::<i8, CharTraitsI8>::new(),
+                source_url: string_view::new(),
             },
         )
     }
 
-    /// *
     /// Compile a Wasm module from the provided uncompiled bytes, applying the
     /// given compile options.
     pub unsafe fn compile_with_options(
@@ -18445,7 +17798,7 @@ impl v8_wasm::WasmModuleObject {
         // used for ESM integration, which in terms of security is equivalent to
         // <script> tags rather than to {eval}.
         let maybe_compiled: MaybeDirectHandle<WasmModuleObject> = {
-            rt::object!(thrower = ErrorThrower::construct(i_isolate, c"WasmModuleObject::Compile()".as_ptr()));
+            rt::scoped!(ErrorThrower, thrower = ErrorThrower::new(i_isolate, c"WasmModuleObject::Compile()".as_ptr()));
             let enabled_features = WasmEnabledFeatures::from_isolate(i_isolate);
             {
                 rt::temp!(t, CompileTimeImports);
@@ -18458,7 +17811,7 @@ impl v8_wasm::WasmModuleObject {
                         CompileTimeImports::construct_move(t.p(), compile_imports);
                         t.live()
                     },
-                    thrower,
+                    &raw mut thrower,
                     {
                         UniqueArray::<u8, *const u8>::construct(t_2.p(), bytes);
                         t_2.live()
@@ -18482,7 +17835,7 @@ impl v8_wasm::WasmModuleObject {
 
 impl WasmMemoryMapDescriptor {
     pub unsafe fn make(v8_isolate: *mut v8_isolate::Isolate, fd: i32) -> Local<Self> {
-        check_3!((*V8_FLAGS.p()).wasm_memory_control, c"i::v8_flags.wasm_memory_control");
+        check_3!(V8_FLAGS.wasm_memory_control, c"i::v8_flags.wasm_memory_control");
         let wrapper = wasm_memory_map_descriptor::WasmMemoryMapDescriptor::new_from_file_descriptor(
             v8_isolate,
             fd,
@@ -18499,8 +17852,8 @@ impl WasmMemoryMapDescriptor {
         memory: Local<v8_wasm::WasmMemoryObject>,
         offset: usize,
     ) -> usize {
-        check_3!((*V8_FLAGS.p()).wasm_memory_control, c"i::v8_flags.wasm_memory_control");
-        let descriptor = v8_object::Object::unwrap::<wasm_memory_map_descriptor::WasmMemoryMapDescriptor, 28418>(
+        check_3!(V8_FLAGS.wasm_memory_control, c"i::v8_flags.wasm_memory_control");
+        let descriptor = v8_object::Object::unwrap_2::<wasm_memory_map_descriptor::WasmMemoryMapDescriptor, 28418>(
             v8_isolate,
             &raw const wasm_memory_map_descriptor,
         );
@@ -18519,8 +17872,8 @@ impl WasmMemoryMapDescriptor {
         v8_isolate: *mut v8_isolate::Isolate,
         wasm_memory_map_descriptor: Local<v8_object::Object>,
     ) -> bool {
-        check_3!((*V8_FLAGS.p()).wasm_memory_control, c"i::v8_flags.wasm_memory_control");
-        let descriptor = v8_object::Object::unwrap::<wasm_memory_map_descriptor::WasmMemoryMapDescriptor, 28418>(
+        check_3!(V8_FLAGS.wasm_memory_control, c"i::v8_flags.wasm_memory_control");
+        let descriptor = v8_object::Object::unwrap_2::<wasm_memory_map_descriptor::WasmMemoryMapDescriptor, 28418>(
             v8_isolate,
             &raw const wasm_memory_map_descriptor,
         );
@@ -18536,7 +17889,6 @@ impl WasmMemoryMapDescriptor {
 }
 
 impl v8_array_buffer::ArrayBufferAllocator {
-    /// *
     /// Convenience allocator.
     ///
     /// When the sandbox is enabled, this allocator will allocate its backing
@@ -18554,36 +17906,31 @@ impl v8_array_buffer::ArrayBufferAllocator {
 }
 
 impl ArrayBufferBase {
-    /// *
     /// Returns true if this is a SharedArrayBuffer, false if it is an ArrayBuffer.
     pub unsafe fn is_shared(this: *const Self) -> bool {
-        *StrongAlias::<SharedFlagTag, bool>::value_2(&mut JSArrayBuffer::is_shared(
+        *SharedFlag::value_move(&mut JSArrayBuffer::is_shared(
             Utils::open_direct_handle_array_buffer_base(this).arrow().arrow().arrow(),
         ))
     }
 
-    /// *
     /// Returns true if this ArrayBuffer may be detached. Always false for
     /// SharedArrayBuffer.
     pub unsafe fn is_detachable(this: *const Self) -> bool {
         JSArrayBuffer::is_detachable(Utils::open_direct_handle_array_buffer_base(this).arrow().arrow().arrow())
     }
 
-    /// *
     /// Returns true if this ArrayBuffer has been detached. Always false for
     /// SharedArrayBuffer.
     pub unsafe fn was_detached(this: *const Self) -> bool {
         JSArrayBuffer::was_detached(Utils::open_direct_handle_array_buffer_base(this).arrow().arrow().arrow())
     }
 
-    /// *
     /// Returns true if this ArrayBuffer is immutable. Always false for
     /// SharedArrayBuffer.
     pub unsafe fn is_immutable(this: *const Self) -> bool {
         JSArrayBuffer::is_immutable(Utils::open_direct_handle_array_buffer_base(this).arrow().arrow().arrow())
     }
 
-    /// *
     /// Copy up to |bytes_to_copy| bytes from this ArrayBufferBase starting at
     /// position |source_start| to the target ArrayBufferBase starting at position
     /// |target_start|. Nothing is copied if the source or target ArrayBuffer is
@@ -18606,8 +17953,8 @@ impl ArrayBufferBase {
         {
             return 0;
         }
-        if *StrongAlias::<SharedFlagTag, bool>::to_bool(&JSArrayBuffer::is_shared(self_.arrow().arrow().arrow()))
-            || *StrongAlias::<SharedFlagTag, bool>::to_bool(&JSArrayBuffer::is_shared(that.arrow().arrow().arrow()))
+        if *SharedFlag::to_bool(&JSArrayBuffer::is_shared(self_.arrow().arrow().arrow()))
+            || *SharedFlag::to_bool(&JSArrayBuffer::is_shared(that.arrow().arrow().arrow()))
         {
             return copy_array_buffer_bytes_impl_is_shared(
                 JSArrayBuffer::backing_store(self_.arrow().arrow().arrow()),
@@ -18637,7 +17984,6 @@ pub unsafe fn to_internal(mut backing_store: shared_ptr<BackingStoreBase>) -> sh
 }
 
 impl ArrayBuffer {
-    /// *
     /// Detaches this ArrayBuffer and all its views (typed arrays).
     /// Detaching sets the byte length of the buffer and all typed arrays to zero,
     /// preventing JavaScript from ever accessing underlying backing store.
@@ -18664,7 +18010,7 @@ impl ArrayBuffer {
                 let force_for_wasm_memory = false;
                 JSArrayBuffer::detach(obj, force_for_wasm_memory, i_key).check();
             }
-            return just_move::<bool>(true);
+            return just::<bool>(true);
         }
         rt::object!(
             api_scope = EnterV8NoScriptScope::<HandleScope>::construct(
@@ -18681,14 +18027,12 @@ impl ArrayBuffer {
         JSArrayBuffer::detach(obj, force_for_wasm_memory, i_key)
     }
 
-    /// *
     /// Detaches this ArrayBuffer and all its views (typed arrays).
     /// Detaching sets the byte length of the buffer and all typed arrays to zero,
     /// preventing JavaScript from ever accessing underlying backing store.
     /// ArrayBuffer should have been externalized and must be detachable.
     pub unsafe fn detach(this: *mut Self) { Self::detach_with_key(this, Local::<Value>::new()).check(); }
 
-    /// *
     /// Sets the ArrayBufferDetachKey.
     pub unsafe fn set_detach_key(this: *mut Self, key: Local<Value>) {
         let i_isolate = Isolate::Current();
@@ -18700,30 +18044,26 @@ impl ArrayBuffer {
 }
 
 impl ArrayBufferBase {
-    /// *
     /// Data length in bytes.
     pub unsafe fn byte_length(this: *const Self) -> usize {
         JSArrayBuffer::get_byte_length(Utils::open_direct_handle_array_buffer_base(this).arrow().arrow().arrow())
     }
 
-    /// *
     /// Maximum length in bytes.
     pub unsafe fn max_byte_length(this: *const Self) -> usize {
         JSArrayBuffer::max_byte_length(Utils::open_direct_handle_array_buffer_base(this).arrow().arrow().arrow())
     }
 }
 
-pub unsafe fn get_initialized_flag(
-    initialization_mode: BackingStoreInitializationMode,
-) -> StrongAlias<InitializedFlagTag, bool> {
+pub unsafe fn get_initialized_flag(initialization_mode: BackingStoreInitializationMode) -> InitializedFlag {
     match initialization_mode {
-        BackingStoreInitializationMode::Uninitialized => StrongAlias::<InitializedFlagTag, bool>::from_move(false),
-        BackingStoreInitializationMode::ZeroInitialized => StrongAlias::<InitializedFlagTag, bool>::from_move(true),
+        BackingStoreInitializationMode::Uninitialized => InitializedFlag::new(false),
+        BackingStoreInitializationMode::ZeroInitialized => InitializedFlag::new(true),
     }
 }
 
 impl ArrayBuffer {
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
     /// Attempt to create a new ArrayBuffer. Allocate |byte_length| bytes.
     /// Allocated memory will be owned by a created ArrayBuffer and
     /// will be deallocated when it is garbage-collected,
@@ -18735,9 +18075,8 @@ impl ArrayBuffer {
         initialization_mode: BackingStoreInitializationMode,
     ) -> MaybeLocal<Self> {
         let i_isolate = isolate as *mut Isolate;
-        let object = Isolate::array_buffer_allocator(i_isolate) as *const v8_array_buffer::ArrayBufferAllocator;
-        let max: usize =
-            ((**(object as *const *const v8_array_buffer::ArrayBufferAllocatorVtable)).max_allocation_size)(object);
+        let max =
+            v8_array_buffer::ArrayBufferAllocator::dyn_max_allocation_size(Isolate::array_buffer_allocator(i_isolate));
         if byte_length > max {
             return MaybeLocal::new();
         }
@@ -18755,18 +18094,7 @@ impl ArrayBuffer {
         }
         MaybeLocal::from_local(Utils::to_local_unshared(array_buffer))
     }
-}
 
-pub trait Make: Sized {
-    unsafe fn make(
-        v8_isolate: *mut v8_isolate::Isolate,
-        byte_length: usize,
-        initialization_mode: BackingStoreInitializationMode,
-    ) -> Local<Self>;
-}
-
-impl ArrayBuffer {
-    /// *
     /// Create a new ArrayBuffer. Allocate |byte_length| bytes, which are either
     /// zero-initialized or uninitialized. Allocated memory will be owned by a
     /// created ArrayBuffer and will be deallocated when it is garbage-collected,
@@ -18793,19 +18121,9 @@ impl ArrayBuffer {
     }
 }
 
-impl Make for ArrayBuffer {
-    #[inline(always)]
-    unsafe fn make(
-        v8_isolate: *mut v8_isolate::Isolate,
-        byte_length: usize,
-        initialization_mode: BackingStoreInitializationMode,
-    ) -> Local<ArrayBuffer> {
-        ArrayBuffer::make_usize(v8_isolate, byte_length, initialization_mode)
-    }
-}
+rt::forward!(ArrayBuffer as Make: make(v8_isolate: *mut v8_isolate::Isolate, byte_length: usize, initialization_mode: BackingStoreInitializationMode) -> Local<ArrayBuffer> = Self::make_usize);
 
 impl ArrayBuffer {
-    /// *
     /// Create a new ArrayBuffer with an existing backing store.
     /// The created array keeps a reference to the backing store until the array
     /// is garbage collected. Note that the is_external bit does not affect this
@@ -18830,12 +18148,12 @@ impl ArrayBuffer {
         let _api_scope = rt::scoped(EnterV8NoScriptNoExceptionScope::new(i_isolate));
         rt::scoped!(
             shared_ptr<BackingStore>,
-            i_backing_store = to_internal(<shared_ptr<BackingStoreBase>>::from_shared_ptr_move_2::<
+            i_backing_store = to_internal(<shared_ptr<BackingStoreBase>>::from_shared_ptr::<
                 v8_array_buffer::BackingStore,
             >(&raw mut backing_store))
         );
         Utils::api_check(
-            !*StrongAlias::<SharedFlagTag, bool>::to_bool(&BackingStore::is_shared(i_backing_store.arrow())),
+            !*SharedFlag::to_bool(&BackingStore::is_shared(i_backing_store.arrow())),
             c"v8_ArrayBuffer_New".as_ptr(),
             c"Cannot construct ArrayBuffer with a BackingStore of SharedArrayBuffer".as_ptr(),
         );
@@ -18845,7 +18163,7 @@ impl ArrayBuffer {
             AllocationType::Young,
         ));
         if !JSArrayBuffer::backing_store(obj.arrow().arrow().arrow()).is_null()
-            && *StrongAlias::<ImmutableFlagTag, bool>::to_bool(&BackingStore::is_immutable(
+            && *ImmutableFlag::to_bool(&BackingStore::is_immutable(
                 rt::scoped(JSArrayBuffer::get_backing_store(obj.arrow().arrow().arrow())).0.get(),
             ))
         {
@@ -18854,7 +18172,6 @@ impl ArrayBuffer {
         Utils::to_local_unshared(obj)
     }
 
-    /// *
     /// Returns a new standalone BackingStore that is allocated using the array
     /// buffer allocator of the isolate. The allocation can either be zero
     /// initialized, or uninitialized. The result can be later passed to
@@ -18873,27 +18190,16 @@ impl ArrayBuffer {
         byte_length: usize,
         initialization_mode: BackingStoreInitializationMode,
         on_failure: BackingStoreOnFailureMode,
-    ) -> UniquePtrBackingStore {
+    ) -> unique_ptr<v8_array_buffer::BackingStore, default_delete<v8_array_buffer::BackingStore>> {
         let i_isolate = v8_isolate as *mut Isolate;
         if matches!(on_failure, BackingStoreOnFailureMode::OutOfMemory) {
             let _cmp = cmp_le_impl_usize(byte_length, JSArrayBuffer::MAX_BYTE_LENGTH);
             rt::check!(_cmp, v8_fatal, c"byte_length <= i::JSArrayBuffer::kMaxByteLength");
         } else if byte_length > JSArrayBuffer::MAX_BYTE_LENGTH {
-            return UniquePtrBackingStore::new();
+            return unique_ptr::new();
         }
         let _api_scope = rt::scoped(EnterV8NoScriptNoExceptionScope::new(i_isolate));
-        rt::scoped!(
-            UniquePtrBackingStoreBase,
-            backing_store = UniquePtrBackingStoreBase::from_unique_ptr::<UniquePtrBackingStore_2, BackingStore>(
-                &mut rt::scoped(BackingStore::allocate(
-                    i_isolate,
-                    byte_length,
-                    StrongAlias::<SharedFlagTag, bool>::from_move(false),
-                    get_initialized_flag(initialization_mode)
-                ))
-                .0
-            )
-        );
+        rt::scoped!(unique_ptr<BackingStoreBase, default_delete<BackingStoreBase>>, backing_store = unique_ptr::<BackingStoreBase, default_delete<BackingStoreBase>>::from_unique_ptr::<unique_ptr<BackingStore, default_delete<BackingStore>>, BackingStore>(&mut rt::scoped(BackingStore::allocate(i_isolate, byte_length, SharedFlag::new(false), get_initialized_flag(initialization_mode))).0));
         if !backing_store.to_bool() {
             if matches!(on_failure, BackingStoreOnFailureMode::OutOfMemory) {
                 V8::fatal_process_out_of_memory(
@@ -18902,17 +18208,16 @@ impl ArrayBuffer {
                     NO_OOM_DETAILS.p(),
                 );
             } else {
-                return UniquePtrBackingStore::new();
+                return unique_ptr::new();
             }
         }
-        UniquePtrBackingStore::with_p(
-            UniquePtrBackingStoreBase::release(&raw mut backing_store) as *mut v8_array_buffer::BackingStore
-        )
+        unique_ptr::with_p(unique_ptr::<BackingStoreBase, default_delete<BackingStoreBase>>::release(
+            &raw mut backing_store,
+        ) as *mut v8_array_buffer::BackingStore)
     }
 }
 
 impl v8_isolate::IsolateGroup {
-    /// *
     /// Whether the sandbox of the isolate group contains a given pointer.
     /// Will always return true if the sandbox is not enabled.
     pub unsafe fn sandbox_contains(this: *const Self, pointer: *mut rt::c_void) -> bool {
@@ -18929,7 +18234,6 @@ impl v8_isolate::IsolateGroup {
         Sandbox::address_space(sandbox)
     }
 
-    /// *
     /// Sets the allocator used for allocations inside this group's sandbox.
     /// This must be called before the first Isolate is created in the group.
     pub unsafe fn set_in_sandbox_allocator(this: *mut Self, mut allocator: shared_ptr<Allocator>) {
@@ -18947,7 +18251,7 @@ impl v8_isolate::IsolateGroup {
 }
 
 impl ArrayBuffer {
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
     /// Returns a new standalone BackingStore that takes over the ownership of
     /// the given buffer. The destructor of the BackingStore invokes the given
     /// deleter callback.
@@ -18959,29 +18263,16 @@ impl ArrayBuffer {
         byte_length: usize,
         deleter: Option<unsafe fn(*mut rt::c_void, usize, *mut rt::c_void)>,
         deleter_data: *mut rt::c_void,
-    ) -> UniquePtrBackingStore {
+    ) -> unique_ptr<v8_array_buffer::BackingStore, default_delete<v8_array_buffer::BackingStore>> {
         let _cmp = cmp_le_impl_usize(byte_length, JSArrayBuffer::MAX_BYTE_LENGTH);
         rt::check!(_cmp, v8_fatal, c"byte_length <= i::JSArrayBuffer::kMaxByteLength");
         Utils::api_check(data.is_null() || Sandbox::contains_void(Sandbox::current(), data), c"v8_ArrayBuffer_NewBackingStore".as_ptr(), c"When the V8 Sandbox is enabled, ArrayBuffer backing stores must be allocated inside the sandbox address space. Please use an appropriate ArrayBuffer::Allocator to allocate these buffers, or disable the sandbox.".as_ptr());
-        rt::scoped!(
-            UniquePtrBackingStoreBase,
-            backing_store = UniquePtrBackingStoreBase::from_unique_ptr::<UniquePtrBackingStore_2, BackingStore>(
-                &mut rt::scoped(BackingStore::wrap_allocation(
-                    data,
-                    byte_length,
-                    deleter,
-                    deleter_data,
-                    StrongAlias::<SharedFlagTag, bool>::from_move(false)
-                ))
-                .0
-            )
-        );
-        UniquePtrBackingStore::with_p(
-            UniquePtrBackingStoreBase::release(&raw mut backing_store) as *mut v8_array_buffer::BackingStore
-        )
+        rt::scoped!(unique_ptr<BackingStoreBase, default_delete<BackingStoreBase>>, backing_store = unique_ptr::<BackingStoreBase, default_delete<BackingStoreBase>>::from_unique_ptr::<unique_ptr<BackingStore, default_delete<BackingStore>>, BackingStore>(&mut rt::scoped(BackingStore::wrap_allocation(data, byte_length, deleter, deleter_data, SharedFlag::new(false))).0));
+        unique_ptr::with_p(unique_ptr::<BackingStoreBase, default_delete<BackingStoreBase>>::release(
+            &raw mut backing_store,
+        ) as *mut v8_array_buffer::BackingStore)
     }
 
-    /// *
     /// Returns a new resizable standalone BackingStore that is allocated using the
     /// array buffer allocator of the isolate. The result can be later passed to
     /// ArrayBuffer::New.
@@ -18992,7 +18283,10 @@ impl ArrayBuffer {
     /// with an isolate, GCs cannot be triggered, and there are no
     /// retries. Allocation failure will cause the function to crash with an
     /// out-of-memory error.
-    pub unsafe fn new_resizable_backing_store(byte_length: usize, max_byte_length: usize) -> UniquePtrBackingStore {
+    pub unsafe fn new_resizable_backing_store(
+        byte_length: usize,
+        max_byte_length: usize,
+    ) -> unique_ptr<v8_array_buffer::BackingStore, default_delete<v8_array_buffer::BackingStore>> {
         Utils::api_check(
             byte_length <= max_byte_length,
             c"v8::ArrayBuffer::NewResizableBackingStore".as_ptr(),
@@ -19023,23 +18317,7 @@ impl ArrayBuffer {
                 NO_OOM_DETAILS.p(),
             );
         }
-        rt::scoped!(
-            UniquePtrBackingStoreBase,
-            backing_store = UniquePtrBackingStoreBase::from_unique_ptr::<UniquePtrBackingStore_2, BackingStore>(
-                &mut rt::scoped(BackingStore::try_allocate_and_partially_commit_memory(
-                    std::ptr::null_mut::<Isolate>(),
-                    byte_length,
-                    max_byte_length,
-                    page_size,
-                    initial_pages,
-                    max_pages,
-                    WasmMemoryFlag::NotWasm,
-                    StrongAlias::<SharedFlagTag, bool>::from_move(false),
-                    StrongAlias::<HasGuardRegionsTag, bool>::from_move(false)
-                ))
-                .0
-            )
-        );
+        rt::scoped!(unique_ptr<BackingStoreBase, default_delete<BackingStoreBase>>, backing_store = unique_ptr::<BackingStoreBase, default_delete<BackingStoreBase>>::from_unique_ptr::<unique_ptr<BackingStore, default_delete<BackingStore>>, BackingStore>(&mut rt::scoped(BackingStore::try_allocate_and_partially_commit_memory(std::ptr::null_mut::<Isolate>(), byte_length, max_byte_length, page_size, initial_pages, max_pages, WasmMemoryFlag::NotWasm, SharedFlag::new(false), HasGuardRegions::new(false))).0));
         if !backing_store.to_bool() {
             V8::fatal_process_out_of_memory(
                 std::ptr::null_mut::<Isolate>(),
@@ -19047,20 +18325,18 @@ impl ArrayBuffer {
                 NO_OOM_DETAILS.p(),
             );
         }
-        UniquePtrBackingStore::with_p(
-            UniquePtrBackingStoreBase::release(&raw mut backing_store) as *mut v8_array_buffer::BackingStore
-        )
+        unique_ptr::with_p(unique_ptr::<BackingStoreBase, default_delete<BackingStoreBase>>::release(
+            &raw mut backing_store,
+        ) as *mut v8_array_buffer::BackingStore)
     }
 }
 
 impl ArrayBufferView {
-    /// *
     /// Returns underlying ArrayBuffer.
     pub unsafe fn buffer(this: *mut Self) -> Local<ArrayBuffer> {
         Local::<ArrayBufferBase>::unsafe_as::<ArrayBuffer>(&Self::get_buffer(this))
     }
 
-    /// *
     /// Returns underlying ArrayBuffer or SharedArrayBuffer.
     pub unsafe fn get_buffer(this: *mut Self) -> Local<ArrayBufferBase> {
         let obj = Utils::open_direct_handle_array_buffer_view(this);
@@ -19098,7 +18374,6 @@ impl ArrayBufferView {
         }
     }
 
-    /// *
     /// Copy the contents of the ArrayBufferView's buffer to an embedder defined
     /// memory without additional overhead that calling ArrayBufferView::Buffer
     /// might incur.
@@ -19116,7 +18391,7 @@ impl ArrayBufferView {
                 let array = cast::<Tagged<JSArrayBufferView>, Tagged<JSTypedArray>, JSTypedArray, JSArrayBufferView>(
                     self_.deref(),
                 );
-                is_shared = *StrongAlias::<SharedFlagTag, bool>::value_2(&mut JSArrayBuffer::is_shared(
+                is_shared = *SharedFlag::value_move(&mut JSArrayBuffer::is_shared(
                     JSArrayBufferView::buffer(array.arrow() as *const JSArrayBufferView).arrow(),
                 ));
                 source = JSTypedArray::data_ptr(array.arrow()) as *const i8;
@@ -19127,7 +18402,7 @@ impl ArrayBufferView {
                     JSDataViewOrRabGsabDataView,
                     JSArrayBufferView,
                 >(self_.deref());
-                is_shared = *StrongAlias::<SharedFlagTag, bool>::value_2(&mut JSArrayBuffer::is_shared(
+                is_shared = *SharedFlag::value_move(&mut JSArrayBuffer::is_shared(
                     JSArrayBufferView::buffer(data_view.arrow() as *const JSArrayBufferView).arrow(),
                 ));
                 source = JSDataViewOrRabGsabDataView::data_pointer(data_view.arrow()) as *const i8;
@@ -19141,7 +18416,6 @@ impl ArrayBufferView {
         bytes_to_copy
     }
 
-    /// *
     /// Returns the contents of the ArrayBufferView's buffer as a std::span. If
     /// the contents are on the V8 heap, they get copied into `storage`. Otherwise
     /// a view into the off-heap backing store is returned. The provided storage
@@ -19151,7 +18425,7 @@ impl ArrayBufferView {
     pub unsafe fn get_contents(this: *mut Self, storage: span<u8>) -> span<u8> {
         let self_ = Utils::open_direct_handle_array_buffer_view(this);
         if JSArrayBufferView::is_detached_or_out_of_bounds(self_.arrow().arrow().arrow()) {
-            return <span<u8>>::new_2();
+            return <span<u8>>::new();
         }
         if is_js_typed_array_heap_object(self_.deref().base) {
             let typed_array =
@@ -19163,10 +18437,10 @@ impl ArrayBufferView {
                 check_le!(bytes_to_copy, storage.size(), c"bytes_to_copy <= storage.size()");
                 let source = JSTypedArray::data_ptr(typed_array.arrow()) as *const u8;
                 rt::memcpy(storage.data() as *mut rt::c_void, source as *const rt::c_void, bytes_to_copy);
-                return <span<u8>>::with_first_ptr(storage.data(), bytes_to_copy);
+                return <span<u8>>::with_first(storage.data(), bytes_to_copy);
             }
             // The TypedArray already has off-heap storage, just return a view on it.
-            return <span<u8>>::with_first_ptr(
+            return <span<u8>>::with_first(
                 JSTypedArray::data_ptr(typed_array.arrow()) as *mut u8,
                 JSTypedArray::get_byte_length(typed_array.arrow()),
             );
@@ -19174,7 +18448,7 @@ impl ArrayBufferView {
         if is_js_data_view_heap_object(self_.deref().base) {
             let data_view =
                 cast::<Tagged<JSArrayBufferView>, Tagged<JSDataView>, JSDataView, JSArrayBufferView>(self_.deref());
-            return <span<u8>>::with_first_ptr(
+            return <span<u8>>::with_first(
                 JSDataViewOrRabGsabDataView::data_pointer(data_view.arrow() as *const JSDataViewOrRabGsabDataView)
                     as *mut u8,
                 JSArrayBufferView::byte_length(data_view.arrow() as *const JSArrayBufferView),
@@ -19185,14 +18459,13 @@ impl ArrayBufferView {
             cast::<Tagged<JSArrayBufferView>, Tagged<JSRabGsabDataView>, JSRabGsabDataView, JSArrayBufferView>(
                 self_.deref(),
             );
-        <span<u8>>::with_first_ptr(
+        <span<u8>>::with_first(
             JSDataViewOrRabGsabDataView::data_pointer(data_view.arrow() as *const JSDataViewOrRabGsabDataView)
                 as *mut u8,
             JSRabGsabDataView::get_byte_length(data_view.arrow()),
         )
     }
 
-    /// *
     /// Returns true if ArrayBufferView's backing ArrayBuffer has already been
     /// allocated.
     pub unsafe fn has_buffer(this: *const Self) -> bool {
@@ -19205,7 +18478,6 @@ impl ArrayBufferView {
         !JSTypedArray::is_on_heap(typed_array.arrow().arrow().arrow())
     }
 
-    /// *
     /// Byte offset in |Buffer|.
     pub unsafe fn byte_offset(this: *mut Self) -> usize {
         let obj = Utils::open_direct_handle_array_buffer_view(this);
@@ -19216,7 +18488,6 @@ impl ArrayBufferView {
         }
     }
 
-    /// *
     /// Size of a view in bytes.
     pub unsafe fn byte_length(this: *mut Self) -> usize {
         let obj = Utils::open_direct_handle_array_buffer_view(this).deref();
@@ -19242,7 +18513,6 @@ impl ArrayBufferView {
 }
 
 impl TypedArray {
-    /// *
     /// Number of elements in this typed array
     /// (e.g. for Int16Array, |byte_length|/2).
     pub unsafe fn length(this: *mut Self) -> usize {
@@ -19333,10 +18603,6 @@ impl Float16Array {
         ));
         Utils::to_local_float16_array(obj)
     }
-}
-
-pub trait Make_2: Sized {
-    unsafe fn make(array_buffer: Local<ArrayBufferBase>, byte_offset: usize, length: usize) -> Local<Self>;
 }
 
 impl Float32Array {
@@ -19437,10 +18703,6 @@ impl Int32Array {
         ));
         Utils::to_local_int32_array(obj)
     }
-}
-
-pub trait Make_3: Sized {
-    unsafe fn make(array_buffer: Local<ArrayBufferBase>, byte_offset: usize, length: usize) -> Local<Self>;
 }
 
 impl Int8Array {
@@ -19568,72 +18830,15 @@ impl Uint8ClampedArray {
     }
 }
 
-impl Make_2 for Float32Array {
-    #[inline(always)]
-    unsafe fn make(array_buffer: Local<ArrayBufferBase>, byte_offset: usize, length: usize) -> Local<Float32Array> {
-        Float32Array::make(array_buffer, byte_offset, length)
-    }
-}
-
-impl Make_2 for Float64Array {
-    #[inline(always)]
-    unsafe fn make(array_buffer: Local<ArrayBufferBase>, byte_offset: usize, length: usize) -> Local<Float64Array> {
-        Float64Array::make(array_buffer, byte_offset, length)
-    }
-}
-
-impl Make_2 for Int16Array {
-    #[inline(always)]
-    unsafe fn make(array_buffer: Local<ArrayBufferBase>, byte_offset: usize, length: usize) -> Local<Int16Array> {
-        Int16Array::make(array_buffer, byte_offset, length)
-    }
-}
-
-impl Make_2 for Int32Array {
-    #[inline(always)]
-    unsafe fn make(array_buffer: Local<ArrayBufferBase>, byte_offset: usize, length: usize) -> Local<Int32Array> {
-        Int32Array::make(array_buffer, byte_offset, length)
-    }
-}
-
-impl Make_3 for Int8Array {
-    #[inline(always)]
-    unsafe fn make(array_buffer: Local<ArrayBufferBase>, byte_offset: usize, length: usize) -> Local<Int8Array> {
-        Int8Array::make(array_buffer, byte_offset, length)
-    }
-}
-
-impl Make_2 for Uint16Array {
-    #[inline(always)]
-    unsafe fn make(array_buffer: Local<ArrayBufferBase>, byte_offset: usize, length: usize) -> Local<Uint16Array> {
-        Uint16Array::make(array_buffer, byte_offset, length)
-    }
-}
-
-impl Make_2 for Uint32Array {
-    #[inline(always)]
-    unsafe fn make(array_buffer: Local<ArrayBufferBase>, byte_offset: usize, length: usize) -> Local<Uint32Array> {
-        Uint32Array::make(array_buffer, byte_offset, length)
-    }
-}
-
-impl Make_3 for Uint8Array {
-    #[inline(always)]
-    unsafe fn make(array_buffer: Local<ArrayBufferBase>, byte_offset: usize, length: usize) -> Local<Uint8Array> {
-        Uint8Array::make(array_buffer, byte_offset, length)
-    }
-}
-
-impl Make_3 for Uint8ClampedArray {
-    #[inline(always)]
-    unsafe fn make(
-        array_buffer: Local<ArrayBufferBase>,
-        byte_offset: usize,
-        length: usize,
-    ) -> Local<Uint8ClampedArray> {
-        Uint8ClampedArray::make(array_buffer, byte_offset, length)
-    }
-}
+rt::forward!(Float32Array as test_api_array_buffer::Make: make(array_buffer: Local<ArrayBufferBase>, byte_offset: usize, length: usize) -> Local<Float32Array> = Self::make);
+rt::forward!(Float64Array as test_api_array_buffer::Make: make(array_buffer: Local<ArrayBufferBase>, byte_offset: usize, length: usize) -> Local<Float64Array> = Self::make);
+rt::forward!(Int16Array as test_api_array_buffer::Make: make(array_buffer: Local<ArrayBufferBase>, byte_offset: usize, length: usize) -> Local<Int16Array> = Self::make);
+rt::forward!(Int32Array as test_api_array_buffer::Make: make(array_buffer: Local<ArrayBufferBase>, byte_offset: usize, length: usize) -> Local<Int32Array> = Self::make);
+rt::forward!(Int8Array as Make_2: make(array_buffer: Local<ArrayBufferBase>, byte_offset: usize, length: usize) -> Local<Int8Array> = Self::make);
+rt::forward!(Uint16Array as test_api_array_buffer::Make: make(array_buffer: Local<ArrayBufferBase>, byte_offset: usize, length: usize) -> Local<Uint16Array> = Self::make);
+rt::forward!(Uint32Array as test_api_array_buffer::Make: make(array_buffer: Local<ArrayBufferBase>, byte_offset: usize, length: usize) -> Local<Uint32Array> = Self::make);
+rt::forward!(Uint8Array as Make_2: make(array_buffer: Local<ArrayBufferBase>, byte_offset: usize, length: usize) -> Local<Uint8Array> = Self::make);
+rt::forward!(Uint8ClampedArray as Make_2: make(array_buffer: Local<ArrayBufferBase>, byte_offset: usize, length: usize) -> Local<Uint8ClampedArray> = Self::make);
 
 impl DataView {
     /// TODO(v8:11111): Support creating length tracking DataViews via the API.
@@ -19657,7 +18862,6 @@ impl DataView {
 }
 
 impl SharedArrayBuffer {
-    /// *
     /// Create a new SharedArrayBuffer. Allocate |byte_length| bytes, which are
     /// either zero-initialized or uninitialized. Allocated memory will be owned by
     /// a created SharedArrayBuffer and will be deallocated when it is
@@ -19669,15 +18873,7 @@ impl SharedArrayBuffer {
     ) -> Local<Self> {
         let i_isolate = v8_isolate as *mut Isolate;
         let _api_scope = rt::scoped(EnterV8NoScriptNoExceptionScope::new(i_isolate));
-        rt::scoped!(
-            UniquePtrBackingStore_2,
-            backing_store = BackingStore::allocate(
-                i_isolate,
-                byte_length,
-                StrongAlias::<SharedFlagTag, bool>::from_move(true),
-                get_initialized_flag(initialization_mode)
-            )
-        );
+        rt::scoped!(unique_ptr<BackingStore, default_delete<BackingStore>>, backing_store = BackingStore::allocate(i_isolate, byte_length, SharedFlag::new(true), get_initialized_flag(initialization_mode)));
         if !backing_store.to_bool() {
             V8::fatal_process_out_of_memory(i_isolate, c"v8::SharedArrayBuffer::New".as_ptr(), NO_OOM_DETAILS.p());
         }
@@ -19689,19 +18885,9 @@ impl SharedArrayBuffer {
     }
 }
 
-impl Make for SharedArrayBuffer {
-    #[inline(always)]
-    unsafe fn make(
-        v8_isolate: *mut v8_isolate::Isolate,
-        byte_length: usize,
-        initialization_mode: BackingStoreInitializationMode,
-    ) -> Local<SharedArrayBuffer> {
-        SharedArrayBuffer::make_usize(v8_isolate, byte_length, initialization_mode)
-    }
-}
+rt::forward!(SharedArrayBuffer as Make: make(v8_isolate: *mut v8_isolate::Isolate, byte_length: usize, initialization_mode: BackingStoreInitializationMode) -> Local<SharedArrayBuffer> = Self::make_usize);
 
 impl SharedArrayBuffer {
-    /// *
     /// Create a new SharedArrayBuffer. Allocate |byte_length| bytes, which are
     /// either zero-initialized or uninitialized. Allocated memory will be owned by
     /// a created SharedArrayBuffer and will be deallocated when it is
@@ -19714,15 +18900,7 @@ impl SharedArrayBuffer {
     ) -> MaybeLocal<Self> {
         let i_isolate = v8_isolate as *mut Isolate;
         let _api_scope = rt::scoped(EnterV8NoScriptNoExceptionScope::new(i_isolate));
-        rt::scoped!(
-            UniquePtrBackingStore_2,
-            backing_store = BackingStore::allocate(
-                i_isolate,
-                byte_length,
-                StrongAlias::<SharedFlagTag, bool>::from_move(true),
-                get_initialized_flag(initialization_mode)
-            )
-        );
+        rt::scoped!(unique_ptr<BackingStore, default_delete<BackingStore>>, backing_store = BackingStore::allocate(i_isolate, byte_length, SharedFlag::new(true), get_initialized_flag(initialization_mode)));
         if !backing_store.to_bool() {
             return MaybeLocal::new();
         }
@@ -19733,7 +18911,6 @@ impl SharedArrayBuffer {
         MaybeLocal::from_local(Utils::to_local_shared(obj))
     }
 
-    /// *
     /// Create a new SharedArrayBuffer with an existing backing store.
     /// The created array keeps a reference to the backing store until the array
     /// is garbage collected. Note that the is_external bit does not affect this
@@ -19758,12 +18935,12 @@ impl SharedArrayBuffer {
         let _api_scope = rt::scoped(EnterV8NoScriptNoExceptionScope::new(i_isolate));
         rt::scoped!(
             shared_ptr<BackingStore>,
-            i_backing_store = to_internal(<shared_ptr<BackingStoreBase>>::from_shared_ptr::<
+            i_backing_store = to_internal(<shared_ptr<BackingStoreBase>>::from_shared_ptr_copy::<
                 v8_array_buffer::BackingStore,
             >(backing_store))
         );
         Utils::api_check(
-            *StrongAlias::<SharedFlagTag, bool>::value_2(&mut BackingStore::is_shared(i_backing_store.arrow())),
+            *SharedFlag::value_move(&mut BackingStore::is_shared(i_backing_store.arrow())),
             c"v8::SharedArrayBuffer::New".as_ptr(),
             c"Cannot construct SharedArrayBuffer with BackingStore of ArrayBuffer".as_ptr(),
         );
@@ -19774,7 +18951,6 @@ impl SharedArrayBuffer {
         Utils::to_local_shared(obj)
     }
 
-    /// *
     /// Returns a new standalone BackingStore that is allocated using the array
     /// buffer allocator of the isolate. The allocation can either be zero
     /// initialized, or uninitialized. The result can be later passed to
@@ -19794,7 +18970,7 @@ impl SharedArrayBuffer {
         byte_length: usize,
         initialization_mode: BackingStoreInitializationMode,
         on_failure: BackingStoreOnFailureMode,
-    ) -> UniquePtrBackingStore {
+    ) -> unique_ptr<v8_array_buffer::BackingStore, default_delete<v8_array_buffer::BackingStore>> {
         let i_isolate = v8_isolate as *mut Isolate;
         if matches!(on_failure, BackingStoreOnFailureMode::OutOfMemory) {
             Utils::api_check(
@@ -19803,21 +18979,10 @@ impl SharedArrayBuffer {
                 c"Cannot construct SharedArrayBuffer, requested length is too big".as_ptr(),
             );
         } else if byte_length > JSArrayBuffer::MAX_BYTE_LENGTH {
-            return UniquePtrBackingStore::new();
+            return unique_ptr::new();
         }
         let _api_scope = rt::scoped(EnterV8NoScriptNoExceptionScope::new(i_isolate));
-        rt::scoped!(
-            UniquePtrBackingStoreBase,
-            backing_store = UniquePtrBackingStoreBase::from_unique_ptr::<UniquePtrBackingStore_2, BackingStore>(
-                &mut rt::scoped(BackingStore::allocate(
-                    i_isolate,
-                    byte_length,
-                    StrongAlias::<SharedFlagTag, bool>::from_move(true),
-                    get_initialized_flag(initialization_mode)
-                ))
-                .0
-            )
-        );
+        rt::scoped!(unique_ptr<BackingStoreBase, default_delete<BackingStoreBase>>, backing_store = unique_ptr::<BackingStoreBase, default_delete<BackingStoreBase>>::from_unique_ptr::<unique_ptr<BackingStore, default_delete<BackingStore>>, BackingStore>(&mut rt::scoped(BackingStore::allocate(i_isolate, byte_length, SharedFlag::new(true), get_initialized_flag(initialization_mode))).0));
         if !backing_store.to_bool() {
             if matches!(on_failure, BackingStoreOnFailureMode::OutOfMemory) {
                 V8::fatal_process_out_of_memory(
@@ -19826,15 +18991,15 @@ impl SharedArrayBuffer {
                     NO_OOM_DETAILS.p(),
                 );
             } else {
-                return UniquePtrBackingStore::new();
+                return unique_ptr::new();
             }
         }
-        UniquePtrBackingStore::with_p(
-            UniquePtrBackingStoreBase::release(&raw mut backing_store) as *mut v8_array_buffer::BackingStore
-        )
+        unique_ptr::with_p(unique_ptr::<BackingStoreBase, default_delete<BackingStoreBase>>::release(
+            &raw mut backing_store,
+        ) as *mut v8_array_buffer::BackingStore)
     }
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
     /// Returns a new standalone BackingStore that takes over the ownership of
     /// the given buffer. The destructor of the BackingStore invokes the given
     /// deleter callback.
@@ -19846,30 +19011,17 @@ impl SharedArrayBuffer {
         byte_length: usize,
         deleter: Option<unsafe fn(*mut rt::c_void, usize, *mut rt::c_void)>,
         deleter_data: *mut rt::c_void,
-    ) -> UniquePtrBackingStore {
+    ) -> unique_ptr<v8_array_buffer::BackingStore, default_delete<v8_array_buffer::BackingStore>> {
         let _cmp = cmp_le_impl_usize(byte_length, JSArrayBuffer::MAX_BYTE_LENGTH);
         rt::check!(_cmp, v8_fatal, c"byte_length <= i::JSArrayBuffer::kMaxByteLength");
-        rt::scoped!(
-            UniquePtrBackingStoreBase,
-            backing_store = UniquePtrBackingStoreBase::from_unique_ptr::<UniquePtrBackingStore_2, BackingStore>(
-                &mut rt::scoped(BackingStore::wrap_allocation(
-                    data,
-                    byte_length,
-                    deleter,
-                    deleter_data,
-                    StrongAlias::<SharedFlagTag, bool>::from_move(true)
-                ))
-                .0
-            )
-        );
-        UniquePtrBackingStore::with_p(
-            UniquePtrBackingStoreBase::release(&raw mut backing_store) as *mut v8_array_buffer::BackingStore
-        )
+        rt::scoped!(unique_ptr<BackingStoreBase, default_delete<BackingStoreBase>>, backing_store = unique_ptr::<BackingStoreBase, default_delete<BackingStoreBase>>::from_unique_ptr::<unique_ptr<BackingStore, default_delete<BackingStore>>, BackingStore>(&mut rt::scoped(BackingStore::wrap_allocation(data, byte_length, deleter, deleter_data, SharedFlag::new(true))).0));
+        unique_ptr::with_p(unique_ptr::<BackingStoreBase, default_delete<BackingStoreBase>>::release(
+            &raw mut backing_store,
+        ) as *mut v8_array_buffer::BackingStore)
     }
 }
 
 impl v8_primitive::Symbol {
-    /// *
     /// Create a symbol. If description is not empty, it will be used as the
     /// description.
     pub unsafe fn make(v8_isolate: *mut v8_isolate::Isolate, name: Local<v8_primitive::String>) -> Local<Self> {
@@ -19880,7 +19032,7 @@ impl v8_primitive::Symbol {
         if !name.base.base.is_empty() {
             Symbol::set_description(
                 result.arrow().arrow().arrow(),
-                TaggedStringUnion::from_tagged::<String>(
+                <TaggedUnion<Union<String, Undefined>>>::from_tagged::<String>(
                     Utils::open_direct_handle_string(Local::<v8_primitive::String>::deref(&raw const name)).deref(),
                 ),
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
@@ -19889,7 +19041,6 @@ impl v8_primitive::Symbol {
         Utils::to_local_symbol(result)
     }
 
-    /// *
     /// Access global symbol registry.
     /// Note that symbols created this way are never collected, so
     /// they should only be used for statically fixed properties.
@@ -19903,7 +19054,6 @@ impl v8_primitive::Symbol {
         Utils::to_local_symbol(Isolate::symbol_for(i_isolate, RootIndex::PublicSymbolTable, i_name, false))
     }
 
-    /// *
     /// Retrieve a global symbol. Similar to |for|, but using a separate
     /// registry that is not accessible by (and cannot clash with) JavaScript code.
     pub unsafe fn for_api(v8_isolate: *mut v8_isolate::Isolate, name: Local<v8_primitive::String>) -> Local<Self> {
@@ -20012,7 +19162,6 @@ impl v8_primitive::Symbol {
 }
 
 impl Private {
-    /// *
     /// Create a private symbol. If name is not empty, it will be the description.
     pub unsafe fn make(v8_isolate: *mut v8_isolate::Isolate, name: Local<v8_primitive::String>) -> Local<Self> {
         let i_isolate = v8_isolate as *mut Isolate;
@@ -20024,7 +19173,7 @@ impl Private {
         if !name.base.base.is_empty() {
             Symbol::set_description(
                 symbol.arrow().arrow().arrow(),
-                TaggedStringUnion::from_tagged::<String>(
+                <TaggedUnion<Union<String, Undefined>>>::from_tagged::<String>(
                     Utils::open_direct_handle_string(Local::<v8_primitive::String>::deref(&raw const name)).deref(),
                 ),
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
@@ -20034,7 +19183,6 @@ impl Private {
         Local::<v8_primitive::Symbol>::unsafe_as::<Self>(&raw const result)
     }
 
-    /// *
     /// Retrieve a global private symbol. If a symbol with this name has not
     /// been retrieved in the same isolate before, it is created.
     /// Note that private symbols created this way are never collected, so
@@ -20051,7 +19199,7 @@ impl Private {
     }
 }
 
-impl Number {
+impl v8_primitive::Number {
     pub unsafe fn new_from_int32(v8_isolate: *mut v8_isolate::Isolate, value: i32) -> Local<Self> {
         let i_isolate = v8_isolate as *mut Isolate;
         let result = DirectHandle::<Object>::from_handle_number(FactoryBase::<Factory>::new_number_from_int(
@@ -20142,7 +19290,6 @@ impl v8_primitive::BigInt {
         Utils::to_local_bigint(result)
     }
 
-    /// *
     /// Creates a new BigInt object using a specified sign bit and a
     /// specified list of digits/words.
     /// The resulting number is calculated as:
@@ -20168,7 +19315,6 @@ impl v8_primitive::BigInt {
         )
     }
 
-    /// *
     /// Returns the value of this BigInt as an unsigned 64-bit integer.
     /// If `lossless` is provided, it will reflect whether the return value was
     /// truncated or wrapped around. In particular, it is set to `false` if this
@@ -20177,7 +19323,6 @@ impl v8_primitive::BigInt {
         BigInt::as_uint64(Utils::open_direct_handle_bigint(this).arrow().arrow().arrow(), lossless)
     }
 
-    /// *
     /// Returns the value of this BigInt as a signed 64-bit integer.
     /// If `lossless` is provided, it will reflect whether this BigInt was
     /// truncated or not.
@@ -20185,14 +19330,12 @@ impl v8_primitive::BigInt {
         BigInt::as_int64(Utils::open_direct_handle_bigint(this).arrow().arrow().arrow(), lossless)
     }
 
-    /// *
     /// Returns the number of 64-bit words needed to store the result of
     /// to_words_array().
     pub unsafe fn word_count(this: *const Self) -> i32 {
         BigInt::words64_count(Utils::open_direct_handle_bigint(this).arrow().arrow().arrow()) as i32
     }
 
-    /// *
     /// Writes the contents of this BigInt to a specified memory location.
     /// `sign_bit` must be provided and will be set to 1 if this BigInt is
     /// negative.
@@ -20216,9 +19359,8 @@ impl v8_primitive::BigInt {
 impl v8_isolate::Isolate {
     pub unsafe fn adjust_amount_of_external_allocated_memory_impl(this: *mut Self, change_in_bytes: isize) -> isize {
         // Try to check for unreasonably large or small values from the embedder;
-        if (*V8_FLAGS.p()).external_memory_max_reasonable_size.to_i32() > 0 {
-            let max_reasonable_bytes =
-                (*V8_FLAGS.p()).external_memory_max_reasonable_size.to_i32() as isize * GB as isize;
+        if V8_FLAGS.external_memory_max_reasonable_size.to_i32() > 0 {
+            let max_reasonable_bytes = V8_FLAGS.external_memory_max_reasonable_size.to_i32() as isize * GB as isize;
             let min_reasonable_bytes = -max_reasonable_bytes;
             let _cmp = cmp_le_impl_isize(min_reasonable_bytes, change_in_bytes);
             rt::check!(_cmp, v8_fatal, c"kMinReasonableBytes <= change_in_bytes");
@@ -20226,14 +19368,14 @@ impl v8_isolate::Isolate {
             rt::check!(_cmp, v8_fatal, c"change_in_bytes < kMaxReasonableBytes");
         }
         let i_isolate = this as *mut Isolate;
-        Heap::update_external_memory(Isolate::heap(i_isolate), change_in_bytes) as isize
+        Heap::update_external_memory(Isolate::heap_mut(i_isolate), change_in_bytes) as isize
     }
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
     /// This triggers garbage collections until either `allocate` succeeds, or
     /// until v8 gives up and triggers an OOM error.
     pub unsafe fn retry_custom_allocate(this: *mut Self, allocate: *mut function_2<bool>) -> bool {
-        let heap = Isolate::heap(this as *mut Isolate);
+        let heap = Isolate::heap_mut(this as *mut Isolate);
         HeapAllocator::retry_custom_allocate(
             Heap::allocator(heap),
             FunctionRef::<unsafe fn(usize) -> bool>::new::<RetryCustomAllocateClosure>(&RetryCustomAllocateClosure {
@@ -20245,25 +19387,20 @@ impl v8_isolate::Isolate {
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RetryCustomAllocateClosure {
     pub allocate: *mut function_2<bool>,
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl RetryCustomAllocateClosure {
     #[inline]
     pub unsafe fn call(this: *const Self) -> bool { function_2::<bool>::call((*this).allocate) }
 }
 
-pub trait Call<T, U>: Sized {
-    unsafe fn call(this: T) -> U;
-}
-
-impl Call<*const RetryCustomAllocateClosure, bool> for RetryCustomAllocateClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) -> bool { RetryCustomAllocateClosure::call(this) }
-}
+rt::forward!(RetryCustomAllocateClosure as Call<*const RetryCustomAllocateClosure, bool>: call(this: *const Self) -> bool = Self::call);
 
 impl v8_isolate::IsolateGroup {
     /// The isolate_group pointer should be already acquired.
@@ -20297,19 +19434,16 @@ impl v8_isolate::IsolateGroup {
         }
     }
 
-    /// *
     /// Get the default isolate group. If this V8's build configuration only
     /// supports a single group, this is a reference to that single group.
     /// Otherwise this is a group like any other, distinguished only
     /// in that it is the first group.
     pub unsafe fn get_default(ret: *mut Self) { Self::construct(ret, &mut IsolateGroup::acquire_default()); }
 
-    /// *
     /// Return true if new isolate groups can be created at run-time, or false if
     /// all isolates must be in the same group.
     pub unsafe fn can_create_new_groups() -> bool { IsolateGroup::can_create_new_groups() }
 
-    /// *
     /// Create a new isolate group. If this V8's build configuration only supports
     /// a single group, abort.
     pub unsafe fn create(ret: *mut Self) { Self::construct(ret, &mut IsolateGroup::make()); }
@@ -20333,34 +19467,31 @@ impl v8_isolate::IsolateGroup {
 }
 
 impl v8_isolate::Isolate {
-    /// *
     /// Returns heap profiler for this isolate. Will return NULL until the isolate
     /// is initialized.
     pub unsafe fn get_heap_profiler(this: *mut Self) -> *mut HeapProfiler {
-        let heap_profiler = Heap::heap_profiler(Isolate::heap(this as *mut Isolate));
+        let heap_profiler = Heap::heap_profiler(Isolate::heap_mut(this as *mut Isolate));
         heap_profiler as *mut HeapProfiler
     }
 
-    /// *
     /// Tells the VM whether the embedder is idle or not.
     pub unsafe fn set_idle(this: *mut Self, is_idle: bool) {
         let i_isolate = this as *mut Isolate;
         Isolate::set_idle(i_isolate, is_idle);
     }
 
-    /// * Returns the ArrayBuffer::Allocator used in this isolate.
+    /// Returns the ArrayBuffer::Allocator used in this isolate.
     pub unsafe fn get_array_buffer_allocator(this: *mut Self) -> *mut v8_array_buffer::ArrayBufferAllocator {
         let i_isolate = this as *mut Isolate;
         Isolate::array_buffer_allocator(i_isolate)
     }
 
-    /// * Returns true if this isolate has a current context.
+    /// Returns true if this isolate has a current context.
     pub unsafe fn in_context(this: *mut Self) -> bool {
         let i_isolate = this as *mut Isolate;
         !Isolate::context(i_isolate).base.is_null()
     }
 
-    /// *
     /// Clears the set of objects held strongly by the heap. This set of
     /// objects are originally built when a WeakRef is created or
     /// successfully dereferenced.
@@ -20371,13 +19502,12 @@ impl v8_isolate::Isolate {
     /// This needs to be manually invoked only if the embedder is manually running
     /// microtasks via a custom MicrotaskQueue class's perform_checkpoint. In that
     /// case, it is the embedder's responsibility to make this call at a time which
-    /// does not interrupt synchronous ECMA_SCRIPT code execution.
+    /// does not interrupt synchronous ECMAScript code execution.
     pub unsafe fn clear_kept_objects(this: *mut Self) {
         let i_isolate = this as *mut Isolate;
         Isolate::clear_kept_objects(i_isolate);
     }
 
-    /// *
     /// Returns the context of the currently running JavaScript, or the context
     /// on the top of the stack if no JavaScript is running.
     pub unsafe fn get_current_context(this: *mut Self) -> Local<Context> {
@@ -20393,7 +19523,6 @@ impl v8_isolate::Isolate {
         ))
     }
 
-    /// *
     /// Returns either the last context entered through V8's C++ API, or the
     /// context of the currently running microtask while processing microtasks.
     /// If a context is entered while executing a microtask, that context is
@@ -20408,7 +19537,6 @@ impl v8_isolate::Isolate {
         Utils::to_local_native_context(last)
     }
 
-    /// *
     /// Returns the Context that corresponds to the Incumbent realm in HTML spec.
     /// https://html.spec.whatwg.org/multipage/webappapis.html#incumbent
     pub unsafe fn get_incumbent_context(this: *mut Self) -> Local<Context> {
@@ -20417,7 +19545,6 @@ impl v8_isolate::Isolate {
         Utils::to_local_native_context(context)
     }
 
-    /// *
     /// Returns the host defined options set for currently running script or
     /// module, if available.
     pub unsafe fn get_current_host_defined_options(this: *mut Self) -> MaybeLocal<Data> {
@@ -20438,7 +19565,6 @@ impl v8_isolate::Isolate {
         Self::throw_exception(this, Exception::error(message, Local::<Value>::new()))
     }
 
-    /// *
     /// Schedules an exception to be thrown when returning to JavaScript.  When an
     /// exception has been scheduled it is illegal to invoke any JavaScript
     /// operation; the caller must return immediately and only after the exception
@@ -20467,7 +19593,6 @@ impl v8_isolate::Isolate {
         Local::from_local_primitive(undefined(i_isolate as *mut Self))
     }
 
-    /// *
     /// Returns true if an exception was thrown but not processed yet by an
     /// exception handler on JavaScript side or by v8::TryCatch handler.
     ///
@@ -20477,11 +19602,11 @@ impl v8_isolate::Isolate {
         if Isolate::has_exception(i_isolate) {
             return true;
         }
-        let try_catch_handler = (*Isolate::thread_local_top(i_isolate)).try_catch_handler;
+        let try_catch_handler = (*Isolate::thread_local_top_mut(i_isolate)).try_catch_handler;
         !try_catch_handler.is_null() && TryCatch::has_caught(try_catch_handler)
     }
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
     /// \copydoc add_gc_prologue_callback(GCCallback, GCType)
     ///
     /// \param data Additional data that should be passed to the callback.
@@ -20492,10 +19617,10 @@ impl v8_isolate::Isolate {
         gc_type: GCType,
     ) {
         let i_isolate = this as *mut Isolate;
-        Heap::add_gc_prologue_callback(Isolate::heap(i_isolate), callback, gc_type, data);
+        Heap::add_gc_prologue_callback(Isolate::heap_mut(i_isolate), callback, gc_type, data);
     }
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
     /// \copydoc add_gc_prologue_callback(GCCallback)
     ///
     /// \param data Additional data that was used to install the callback.
@@ -20505,10 +19630,10 @@ impl v8_isolate::Isolate {
         data: *mut rt::c_void,
     ) {
         let i_isolate = this as *mut Isolate;
-        Heap::remove_gc_prologue_callback(Isolate::heap(i_isolate), callback, data);
+        Heap::remove_gc_prologue_callback(Isolate::heap_mut(i_isolate), callback, data);
     }
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
     /// \copydoc add_gc_epilogue_callback(GCCallback, GCType)
     ///
     /// \param data Additional data that should be passed to the callback.
@@ -20519,10 +19644,10 @@ impl v8_isolate::Isolate {
         gc_type: GCType,
     ) {
         let i_isolate = this as *mut Isolate;
-        Heap::add_gc_epilogue_callback(Isolate::heap(i_isolate), callback, gc_type, data);
+        Heap::add_gc_epilogue_callback(Isolate::heap_mut(i_isolate), callback, gc_type, data);
     }
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
     /// \copydoc remove_gc_epilogue_callback(GCCallback)
     ///
     /// \param data Additional data that was used to install the callback.
@@ -20532,10 +19657,11 @@ impl v8_isolate::Isolate {
         data: *mut rt::c_void,
     ) {
         let i_isolate = this as *mut Isolate;
-        Heap::remove_gc_epilogue_callback(Isolate::heap(i_isolate), callback, data);
+        Heap::remove_gc_epilogue_callback(Isolate::heap_mut(i_isolate), callback, data);
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub unsafe fn call_gc_callback_without_data(
     v8_isolate: *mut v8_isolate::Isolate,
     type_: GCType,
@@ -20548,7 +19674,7 @@ pub unsafe fn call_gc_callback_without_data(
 }
 
 impl v8_isolate::Isolate {
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
     /// Enables the host application to receive a notification before a
     /// garbage collection.
     ///
@@ -20566,7 +19692,7 @@ impl v8_isolate::Isolate {
         Self::add_gc_prologue_callback_void(this, Some(call_gc_callback_without_data), data, gc_type);
     }
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
     /// This function removes a callback which was added by
     /// `add_gc_prologue_callback`.
     ///
@@ -20579,7 +19705,7 @@ impl v8_isolate::Isolate {
         Self::remove_gc_prologue_callback_with_data(this, Some(call_gc_callback_without_data), data);
     }
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
     /// Enables the host application to receive a notification after a
     /// garbage collection.
     ///
@@ -20593,7 +19719,7 @@ impl v8_isolate::Isolate {
         Self::add_gc_epilogue_callback_void(this, Some(call_gc_callback_without_data), data, gc_type);
     }
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
     /// This function removes a callback which was added by
     /// `add_gc_epilogue_callback`.
     ///
@@ -20606,7 +19732,6 @@ impl v8_isolate::Isolate {
         Self::remove_gc_epilogue_callback_with_data(this, Some(call_gc_callback_without_data), data);
     }
 
-    /// *
     /// Sets an embedder roots handle that V8 should consider when performing
     /// non-unified heap garbage collections. The intended use case is for setting
     /// a custom handler after invoking `attach_cpp_heap()`.
@@ -20614,17 +19739,16 @@ impl v8_isolate::Isolate {
     /// V8 does not take ownership of the handler.
     pub unsafe fn set_embedder_roots_handler(this: *mut Self, handler: *mut EmbedderRootsHandler) {
         let i_isolate = this as *mut Isolate;
-        Heap::set_embedder_roots_handler(Isolate::heap(i_isolate), handler);
+        Heap::set_embedder_roots_handler(Isolate::heap_mut(i_isolate), handler);
     }
 
-    /// *
     /// \returns the C++ heap managed by V8.
     pub unsafe fn get_cpp_heap(this: *const Self) -> *mut CppHeap {
         let i_isolate = this as *const Isolate;
-        Heap::cpp_heap(Isolate::heap_const(i_isolate))
+        Heap::cpp_heap(Isolate::heap(i_isolate))
     }
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
     /// Sets a callback on the isolate that gets called when the CppHeap gets
     /// detached. The callback can then either take ownership of the CppHeap, or
     /// the CppHeap gets deallocated.
@@ -20633,7 +19757,7 @@ impl v8_isolate::Isolate {
         Isolate::set_release_cpp_heap_callback(i_isolate, callback);
     }
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
     /// Set the callback that tells V8 how much memory is currently allocated
     /// externally of the V8 heap. Ideally this memory is somehow connected to V8
     /// objects and may get freed-up when the corresponding V8 objects get
@@ -20643,10 +19767,9 @@ impl v8_isolate::Isolate {
         callback: Option<unsafe fn() -> usize>,
     ) {
         let i_isolate = this as *mut Isolate;
-        Heap::set_get_externally_allocated_memory_in_bytes_callback(Isolate::heap(i_isolate), callback);
+        Heap::set_get_externally_allocated_memory_in_bytes_callback(Isolate::heap_mut(i_isolate), callback);
     }
 
-    /// *
     /// Forcefully terminate the current thread of JavaScript execution
     /// in the given isolate.
     ///
@@ -20657,7 +19780,6 @@ impl v8_isolate::Isolate {
         StackGuard::request_terminate_execution(Isolate::stack_guard(i_isolate));
     }
 
-    /// *
     /// Is V8 terminating JavaScript execution.
     ///
     /// Returns true if JavaScript execution is currently terminating
@@ -20669,7 +19791,6 @@ impl v8_isolate::Isolate {
         Isolate::is_execution_terminating(i_isolate)
     }
 
-    /// *
     /// Resume execution capability in the given isolate, whose execution
     /// was previously forcefully terminated using terminate_execution().
     ///
@@ -20688,7 +19809,7 @@ impl v8_isolate::Isolate {
         Isolate::cancel_terminate_execution(i_isolate);
     }
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
     /// Request V8 to interrupt long running JavaScript code and invoke
     /// the given |callback| passing the given |data| to it. After |callback|
     /// returns control will be returned to the JavaScript code.
@@ -20704,7 +19825,6 @@ impl v8_isolate::Isolate {
         Isolate::request_interrupt(i_isolate, callback, data);
     }
 
-    /// *
     /// Returns true if there is ongoing background work within V8 that will
     /// eventually post a foreground task, like asynchronous WebAssembly
     /// compilation.
@@ -20713,7 +19833,6 @@ impl v8_isolate::Isolate {
         WasmEngine::has_running_compile_job(get_wasm_engine(), i_isolate)
     }
 
-    /// *
     /// Request garbage collection in this Isolate. It is only valid to call this
     /// function if --expose_gc was specified.
     ///
@@ -20723,7 +19842,7 @@ impl v8_isolate::Isolate {
     /// influence the garbage collection schedule.
     pub unsafe fn request_garbage_collection_for_testing(this: *mut Self, type_: GarbageCollectionType) {
         Utils::api_check(
-            (*V8_FLAGS.p()).expose_gc.to_bool(),
+            V8_FLAGS.expose_gc.to_bool(),
             c"v8::Isolate::RequestGarbageCollectionForTesting".as_ptr(),
             c"Must use --expose-gc".as_ptr(),
         );
@@ -20731,24 +19850,23 @@ impl v8_isolate::Isolate {
         // the GC can get the "current" isolate from TLS.
         if matches!(type_, GarbageCollectionType::MinorGarbageCollection) {
             Heap::collect_garbage(
-                Isolate::heap(this as *mut Isolate),
+                Isolate::heap_mut(this as *mut Isolate),
                 AllocationSpace::NEW_SPACE,
                 GarbageCollectionReason::Testing,
                 GC_CALLBACK_FLAG_FORCED,
-                StrongAlias::<PerformHeapLimitCheckTag, bool>::from_move(true),
-                StrongAlias::<PerformIneffectiveMarkCompactCheckTag, bool>::from_move(true),
+                PerformHeapLimitCheck::new(true),
+                PerformIneffectiveMarkCompactCheck::new(true),
             );
         } else {
             Heap::precise_collect_all_garbage(
-                Isolate::heap(this as *mut Isolate),
-                <Flags<GCFlag, u8>>::from_flag_gc_flag(GCFlag::NoFlags),
+                Isolate::heap_mut(this as *mut Isolate),
+                GCFlags::from_flag_gc_flag(GCFlag::NoFlags),
                 GarbageCollectionReason::Testing,
                 GC_CALLBACK_FLAG_FORCED,
             );
         }
     }
 
-    /// *
     /// Request garbage collection with a specific embedderstack state in this
     /// Isolate. It is only valid to call this function if --expose_gc was
     /// specified.
@@ -20762,9 +19880,9 @@ impl v8_isolate::Isolate {
         type_: GarbageCollectionType,
         mut stack_state: EmbedderStackState,
     ) {
-        rt::scoped!(optional_2<EmbedderStackStateScope, OptionalMoveBaseEmbedderStackStateScope>, stack_scope = optional_2::<EmbedderStackStateScope, OptionalMoveBaseEmbedderStackStateScope>::new());
+        rt::scoped!(OptionalEmbedderStackStateScope, stack_scope = OptionalEmbedderStackStateScope::new());
         if matches!(type_, GarbageCollectionType::FullGarbageCollection) {
-            optional_2::<EmbedderStackStateScope, OptionalMoveBaseEmbedderStackStateScope>::emplace_2::<
+            OptionalEmbedderStackStateScope::emplace_2::<
                 Heap,
                 EmbedderStackStateOrigin,
                 EmbedderStackState,
@@ -20773,7 +19891,7 @@ impl v8_isolate::Isolate {
                 *mut EmbedderStackState,
             >(
                 &raw mut stack_scope,
-                &mut Isolate::heap(this as *mut Isolate),
+                &mut Isolate::heap_mut(this as *mut Isolate),
                 &mut EmbedderStackStateOrigin::ExplicitInvocation,
                 &raw mut stack_state,
             );
@@ -20781,7 +19899,6 @@ impl v8_isolate::Isolate {
         Self::request_garbage_collection_for_testing(this, type_);
     }
 
-    /// *
     /// Returns the entered isolate for the current thread or NULL in
     /// case there is no current isolate.
     ///
@@ -20791,7 +19908,6 @@ impl v8_isolate::Isolate {
         i_isolate as *mut Self
     }
 
-    /// *
     /// Returns the entered isolate for the current thread or NULL in
     /// case there is no current isolate.
     ///
@@ -20801,11 +19917,9 @@ impl v8_isolate::Isolate {
         i_isolate as *mut Self
     }
 
-    /// *
     /// Return true if this isolate is currently active.
     pub unsafe fn is_current(this: *const Self) -> bool { Isolate::is_current(this as *const Isolate) }
 
-    /// *
     /// Allocates a new isolate but does not initialize it. Does not change the
     /// currently entered isolate.
     ///
@@ -20829,7 +19943,6 @@ impl v8_isolate::Isolate {
         Isolate::make_with_group(isolate_group) as *mut Self
     }
 
-    /// *
     /// Return the group for this isolate.
     pub unsafe fn get_group(ret: *mut v8_isolate::IsolateGroup, this: *const Self) {
         let i_isolate = this as *const Isolate;
@@ -20860,9 +19973,8 @@ impl CreateParams {
 }
 
 impl v8_isolate::Isolate {
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
     /// Initialize an Isolate previously allocated by Isolate::Allocate().
-    /// static
     /// This is separate so that tests can provide a different |isolate|.
     pub unsafe fn initialize(v8_isolate: *mut Self, params: *const CreateParams) {
         let i_isolate = v8_isolate as *mut Isolate;
@@ -20912,7 +20024,7 @@ impl v8_isolate::Isolate {
         Isolate::set_allow_atomics_wait(i_isolate, (*params).allow_atomics_wait);
         let mut cpp_heap = (*params).cpp_heap;
         if cpp_heap.is_null() {
-            cpp_heap = UniquePtrCppHeap::release(
+            cpp_heap = unique_ptr::<CppHeap, default_delete<CppHeap>>::release(
                 &mut rt::scoped(CppHeap::create(
                     V8::get_current_platform(),
                     &rt::scoped(CppHeapCreateParams::new(&mut rt::scoped(VectorCustomSpaceBase::new()).0)).0,
@@ -20920,7 +20032,7 @@ impl v8_isolate::Isolate {
                 .0,
             );
         }
-        Heap::configure_heap(Isolate::heap(i_isolate), &raw const (*params).constraints, cpp_heap);
+        Heap::configure_heap(Isolate::heap_mut(i_isolate), &raw const (*params).constraints, cpp_heap);
         if !ResourceConstraints::stack_limit(&raw const (*params).constraints).is_null() {
             let limit = ResourceConstraints::stack_limit(&raw const (*params).constraints) as usize;
             StackGuard::set_stack_limit(Isolate::stack_guard(i_isolate), limit);
@@ -20946,17 +20058,13 @@ impl v8_isolate::Isolate {
                 code_event_handler,
             );
         }
-        if {
-            rt::temp!(t, shared_ptr<TaskRunner>);
-            *t.p() = Platform::get_foreground_task_runner(V8::get_current_platform(), v8_isolate);
-            let object = (*t.live()).arrow() as *const TaskRunner;
-            !((**(object as *const *const TaskRunnerVtable)).non_nestable_tasks_enabled)(object)
-        } {
+        if !TaskRunner::dyn_non_nestable_tasks_enabled(
+            rt::scoped(Platform::get_foreground_task_runner(V8::get_current_platform(), v8_isolate)).0.arrow(),
+        ) {
             fatal!(c"The current platform's foreground task runner does not have non-nestable tasks enabled. The embedder must provide one.");
         }
     }
 
-    /// *
     /// Creates a new isolate.  Does not change the currently entered
     /// isolate.
     ///
@@ -20976,7 +20084,6 @@ impl v8_isolate::Isolate {
         v8_isolate
     }
 
-    /// *
     /// Deinitializes and frees the isolate. The isolate must not be entered by any
     /// thread to be disposable.
     pub unsafe fn dispose(this: *mut Self) {
@@ -20991,7 +20098,6 @@ impl v8_isolate::Isolate {
         Isolate::delete(i_isolate);
     }
 
-    /// *
     /// Deinitializes the isolate, but does not free the address. The isolate must
     /// not be entered by any thread to be deinitializable. Embedders must call
     /// Isolate::Free() to free the isolate afterwards.
@@ -21007,7 +20113,6 @@ impl v8_isolate::Isolate {
         Isolate::deinitialize(i_isolate);
     }
 
-    /// *
     /// Frees the memory allocated for the isolate. Can only be called after the
     /// Isolate has already been deinitialized with Isolate::deinitialize(). After
     /// the isolate is freed, the next call to Isolate::New() or
@@ -21017,7 +20122,6 @@ impl v8_isolate::Isolate {
         Isolate::free(i_isolate);
     }
 
-    /// *
     /// Dumps activated low-level V8 internal stats. This can be used instead
     /// of performing a full isolate disposal.
     pub unsafe fn dump_and_reset_stats(this: *mut Self) {
@@ -21025,7 +20129,6 @@ impl v8_isolate::Isolate {
         Isolate::dump_and_reset_stats(i_isolate);
     }
 
-    /// *
     /// Discards all V8 thread-specific data for the Isolate. Should be used
     /// if a thread is terminating and it has used an Isolate that will outlive
     /// the thread -- all thread-specific data for an Isolate is discarded when
@@ -21036,11 +20139,9 @@ impl v8_isolate::Isolate {
         Isolate::discard_per_thread_data_for_this_thread(i_isolate);
     }
 
-    // *
     // Methods below this point require holding a lock (using Locker) in
     // a multi-threaded environment.
 
-    /// *
     /// Sets this isolate as the entered one for the current thread.
     /// Saves the previously entered one (if any), so that it can be
     /// restored when exiting.  Re-entering an isolate is allowed.
@@ -21049,7 +20150,6 @@ impl v8_isolate::Isolate {
         Isolate::enter(i_isolate);
     }
 
-    /// *
     /// Exits this isolate by restoring the previously entered one in the
     /// current thread.  The isolate may still stay the same, if it was
     /// entered more than once.
@@ -21060,6 +20160,7 @@ impl v8_isolate::Isolate {
         Isolate::exit(i_isolate);
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn set_abort_on_uncaught_exception_callback(
         this: *mut Self,
         callback: Option<unsafe fn(*mut Self) -> bool>,
@@ -21068,7 +20169,7 @@ impl v8_isolate::Isolate {
         Isolate::set_abort_on_uncaught_exception_callback(i_isolate, callback);
     }
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
     /// This specifies the callback called by the upcoming dynamic
     /// import() language feature to load modules.
     pub unsafe fn set_host_import_module_dynamically_callback(
@@ -21079,7 +20180,7 @@ impl v8_isolate::Isolate {
         Isolate::set_host_import_module_dynamically_callback(i_isolate, callback);
     }
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
     /// This specifies the callback called by the upcoming dynamic
     /// import() and import.source() language feature to load modules.
     ///
@@ -21095,7 +20196,7 @@ impl v8_isolate::Isolate {
         Isolate::set_host_import_module_with_phase_dynamically_callback(i_isolate, callback);
     }
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
     /// This specifies the callback called by the upcoming import.meta
     /// language feature to retrieve host-defined meta data for a module.
     pub unsafe fn set_host_initialize_import_meta_object_callback(
@@ -21106,7 +20207,7 @@ impl v8_isolate::Isolate {
         Isolate::set_host_initialize_import_meta_object_callback(i_isolate, callback);
     }
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
     /// This specifies the callback called by the upcoming ShadowRealm
     /// construction language feature to retrieve host created globals.
     pub unsafe fn set_host_create_shadow_realm_context_callback(
@@ -21117,7 +20218,7 @@ impl v8_isolate::Isolate {
         Isolate::set_host_create_shadow_realm_context_callback(i_isolate, callback);
     }
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
     /// This specifies the callback called when the stack property of Error
     /// is accessed.
     pub unsafe fn set_prepare_stack_trace_callback(
@@ -21128,13 +20229,12 @@ impl v8_isolate::Isolate {
         Isolate::set_prepare_stack_trace_callback(i_isolate, callback);
     }
 
-    /// *
     /// Get the stackTraceLimit property of Error.
     pub unsafe fn get_stack_trace_limit(this: *mut Self) -> i32 {
         let i_isolate = this as *mut Isolate;
         let mut stack_trace_limit: i32 = 0;
         if !Isolate::get_stack_trace_limit(i_isolate, i_isolate, &raw mut stack_trace_limit) {
-            return (*V8_FLAGS.p()).stack_trace_limit.to_i32();
+            return V8_FLAGS.stack_trace_limit.to_i32();
         }
         stack_trace_limit
     }
@@ -21204,7 +20304,7 @@ impl SuppressMicrotaskExecutionScope {
             Isolate::default_microtask_queue((*this).i_isolate)
         };
         ThreadLocalTop::increment_call_depth_suppress_microtask_execution_scope(
-            Isolate::thread_local_top((*this).i_isolate),
+            Isolate::thread_local_top_mut((*this).i_isolate),
             this,
         );
         microtask_queue::MicrotaskQueue::increment_microtasks_suppressions((*this).microtask_queue);
@@ -21213,22 +20313,21 @@ impl SuppressMicrotaskExecutionScope {
     pub unsafe fn destroy(this: *mut Self) {
         microtask_queue::MicrotaskQueue::decrement_microtasks_suppressions((*this).microtask_queue);
         ThreadLocalTop::decrement_call_depth_suppress_microtask_execution_scope(
-            Isolate::thread_local_top((*this).i_isolate),
+            Isolate::thread_local_top_mut((*this).i_isolate),
             this,
         );
     }
 }
 
 impl v8_isolate::Isolate {
-    pub unsafe fn get_data_from_snapshot_once_2(this: *mut Self, index: usize) -> *mut usize {
+    pub unsafe fn get_data_from_snapshot_once(this: *mut Self, index: usize) -> *mut usize {
         let i_isolate = this as *mut Isolate;
         let list = cast::<TaggedHeapObject, Tagged<FixedArray>, FixedArray, HeapObject>(Heap::serialized_objects(
-            Isolate::heap(i_isolate),
+            Isolate::heap_mut(i_isolate),
         ));
         get_serialized_data_from_fixed_array(i_isolate, list, index)
     }
 
-    /// *
     /// Returns the value set by `set_continuation_preserved_embedder_data_v2()` or
     /// restored during microtask execution for the currently running continuation,
     /// if any. Returns undefiend if no continuation preserved embedder data was
@@ -21237,7 +20336,6 @@ impl v8_isolate::Isolate {
         Self::get_continuation_preserved_embedder_data(this)
     }
 
-    /// *
     /// Sets a value that will be stored on continuations and restored while the
     /// continuation runs. If `data` is empty, the continuation preserved embedder
     /// data is set to undefined.
@@ -21245,7 +20343,6 @@ impl v8_isolate::Isolate {
         Self::set_continuation_preserved_embedder_data(this, data);
     }
 
-    /// *
     /// Returns the value set by `set_continuation_preserved_embedder_data()` or
     /// restored during microtask execution for the currently running continuation,
     /// if any. Returns undefiend if no continuation preserved embedder data was
@@ -21258,7 +20355,6 @@ impl v8_isolate::Isolate {
         ))
     }
 
-    /// *
     /// Sets a value that will be stored on continuations and restored while the
     /// continuation runs. If `data` is empty, the continuation preserved embedder
     /// data is set to undefined.
@@ -21273,11 +20369,10 @@ impl v8_isolate::Isolate {
         );
     }
 
-    /// *
     /// Get statistics about the heap memory usage.
     pub unsafe fn get_heap_statistics(this: *mut Self, heap_statistics: *mut HeapStatistics) {
         let i_isolate = this as *mut Isolate;
-        let heap = Isolate::heap(i_isolate);
+        let heap = Isolate::heap_mut(i_isolate);
         // Embedder may call get_heap_statistics() from any thread. Make sure to set the
         // TLS variable to *this.
         let _set_current_isolate = rt::scoped(SetCurrentIsolateScope::new(i_isolate));
@@ -21310,7 +20405,7 @@ impl v8_isolate::Isolate {
             { SATURATE_FAST_OP_IS_SUPPORTED_2 },
             SaturateFastOp<usize, usize>,
             DstRangeRelationToSrcRangeImpl_2<usize, { IntegerRepresentation::Unsigned as i32 }>,
-        >(Heap::backing_store_bytes(Isolate::heap(i_isolate)));
+        >(Heap::backing_store_bytes(Isolate::heap_mut(i_isolate)));
         (*heap_statistics).peak_malloced_memory =
             AccountingAllocator::get_max_memory_usage(Isolate::allocator(i_isolate));
         (*heap_statistics).number_of_native_contexts = Heap::number_of_native_contexts(heap);
@@ -21323,13 +20418,11 @@ impl v8_isolate::Isolate {
         (*heap_statistics).peak_malloced_memory = (*heap_statistics).peak_malloced_memory.wrapping_add(v_2);
     }
 
-    /// *
     /// Returns the number of spaces in the heap.
     pub unsafe fn number_of_heap_spaces(this: *mut Self) -> usize {
         (AllocationSpace::LAST_SPACE as i32 - AllocationSpace::FIRST_SPACE as i32 + 1) as usize
     }
 
-    /// *
     /// Get the memory usage of a space in the heap.
     ///
     /// \param space_statistics The HeapSpaceStatistics object to fill in
@@ -21354,7 +20447,7 @@ impl v8_isolate::Isolate {
             return false;
         }
         let allocation_space = *optional::<AllocationSpace>::value(&raw const maybe_space);
-        let heap = Isolate::heap(i_isolate);
+        let heap = Isolate::heap_mut(i_isolate);
         Heap::free_main_thread_linear_allocation_areas(heap);
         (*space_statistics).space_name = to_string(allocation_space);
         if matches!(allocation_space, AllocationSpace::RO_SPACE) {
@@ -21366,33 +20459,23 @@ impl v8_isolate::Isolate {
             (*space_statistics).physical_space_size = 0;
         } else {
             let space = Heap::space_allocation_space(heap, allocation_space);
-            (*space_statistics).space_size = if !space.is_null() {
-                ((**(space as *const *const BaseSpaceVtable)).committed_memory)(space as *const BaseSpace)
-            } else {
-                0
-            };
-            (*space_statistics).space_used_size =
-                if !space.is_null() { ((**(space as *const *const SpaceVtable)).size_of_objects)(space) } else { 0 };
-            (*space_statistics).space_available_size =
-                if !space.is_null() { ((**(space as *const *const SpaceVtable)).available)(space) } else { 0 };
-            (*space_statistics).physical_space_size = if !space.is_null() {
-                ((**(space as *const *const BaseSpaceVtable)).committed_physical_memory)(space as *const BaseSpace)
-            } else {
-                0
-            };
+            (*space_statistics).space_size =
+                if !space.is_null() { BaseSpace::dyn_committed_memory(space as *const BaseSpace) } else { 0 };
+            (*space_statistics).space_used_size = if !space.is_null() { Space::dyn_size_of_objects(space) } else { 0 };
+            (*space_statistics).space_available_size = if !space.is_null() { Space::available(space) } else { 0 };
+            (*space_statistics).physical_space_size =
+                if !space.is_null() { BaseSpace::committed_physical_memory(space as *const BaseSpace) } else { 0 };
         }
         true
     }
 
-    /// *
     /// Returns the number of types of objects tracked in the heap at GC.
     pub unsafe fn number_of_tracked_heap_object_types(this: *mut Self) -> usize {
         let i_isolate = this as *mut Isolate;
-        let heap = Isolate::heap(i_isolate);
+        let heap = Isolate::heap_mut(i_isolate);
         Heap::number_of_tracked_heap_object_types(heap)
     }
 
-    /// *
     /// Get statistics about objects in the heap.
     ///
     /// \param object_statistics The HeapObjectStatistics object to fill in
@@ -21415,7 +20498,7 @@ impl v8_isolate::Isolate {
         // Embedder may call get_heap_object_statistics_at_last_gc() from any thread. Make
         // sure to set the TLS variable to *this.
         let _set_current_isolate = rt::scoped(SetCurrentIsolateScope::new(i_isolate));
-        let heap = Isolate::heap(i_isolate);
+        let heap = Isolate::heap_mut(i_isolate);
         if type_index >= Heap::number_of_tracked_heap_object_types(heap) {
             return false;
         }
@@ -21434,7 +20517,6 @@ impl v8_isolate::Isolate {
         true
     }
 
-    /// *
     /// Get statistics about code and its metadata in the heap.
     ///
     /// \param object_statistics The HeapCodeStatistics object to fill in
@@ -21448,7 +20530,7 @@ impl v8_isolate::Isolate {
             return false;
         }
         let i_isolate = this as *mut Isolate;
-        Heap::collect_code_statistics(Isolate::heap(i_isolate));
+        Heap::collect_code_statistics(Isolate::heap_mut(i_isolate));
         (*code_statistics).code_and_metadata_size = Isolate::code_and_metadata_size(i_isolate) as usize;
         (*code_statistics).bytecode_and_metadata_size = Isolate::bytecode_and_metadata_size(i_isolate) as usize;
         (*code_statistics).external_script_source_size = Isolate::external_script_source_size(i_isolate) as usize;
@@ -21456,7 +20538,6 @@ impl v8_isolate::Isolate {
         true
     }
 
-    /// *
     /// This API is experimental and may change significantly.
     ///
     /// Enqueues a memory measurement request and invokes the delegate with the
@@ -21469,21 +20550,20 @@ impl v8_isolate::Isolate {
     ///  The Eager value is expected to be used only in tests.
     pub unsafe fn measure_memory(
         this: *mut Self,
-        mut delegate: UniquePtrMeasureMemoryDelegate,
+        mut delegate: unique_ptr<MeasureMemoryDelegate, default_delete<MeasureMemoryDelegate>>,
         execution: MeasureMemoryExecution,
     ) -> bool {
         let _delegate = rt::guard(&raw mut delegate);
         let i_isolate = this as *mut Isolate;
         Heap::measure_memory(
-            Isolate::heap(i_isolate),
-            UniquePtrMeasureMemoryDelegate::new_move(&raw mut delegate),
+            Isolate::heap_mut(i_isolate),
+            unique_ptr::<MeasureMemoryDelegate, default_delete<MeasureMemoryDelegate>>::new_move(&raw mut delegate),
             execution,
         )
     }
 }
 
 impl MeasureMemoryDelegate {
-    /// *
     /// Returns a default delegate that resolves the given promise when
     /// the memory measurement completes.
     ///
@@ -21497,14 +20577,13 @@ impl MeasureMemoryDelegate {
         context: Local<Context>,
         promise_resolver: Local<PromiseResolver>,
         mode: MeasureMemoryMode,
-    ) -> UniquePtrMeasureMemoryDelegate {
+    ) -> unique_ptr<Self, default_delete<Self>> {
         let i_isolate = v8_isolate as *mut Isolate;
-        Heap::create_default_measure_memory_delegate(Isolate::heap(i_isolate), context, promise_resolver, mode)
+        Heap::create_default_measure_memory_delegate(Isolate::heap_mut(i_isolate), context, promise_resolver, mode)
     }
 }
 
 impl v8_isolate::Isolate {
-    /// *
     /// Get a call stack sample from the isolate.
     /// \param state Execution state.
     /// \param frames Caller allocated buffer to store stack frames.
@@ -21541,7 +20620,6 @@ impl v8_isolate::Isolate {
         (*sample_info).external_callback_entry = std::ptr::null_mut::<rt::c_void>();
     }
 
-    /// *
     /// Adjusts the amount of registered external memory.
     ///
     /// \param change_in_bytes the change in externally allocated memory that is
@@ -21551,14 +20629,14 @@ impl v8_isolate::Isolate {
         Self::adjust_amount_of_external_allocated_memory_impl(this, change_in_bytes)
     }
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
     /// Set the callback to invoke for logging event.
     pub unsafe fn set_event_logger(this: *mut Self, that: Option<unsafe fn(*const i8, i32)>) {
         let i_isolate = this as *mut Isolate;
         Isolate::set_event_logger(i_isolate, that);
     }
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
     /// Adds a callback to notify the host application right before a script
     /// is about to run. If a script re-enters the runtime during executing, the
     /// BeforeCallEnteredCallback is invoked for each re-entrance.
@@ -21571,14 +20649,14 @@ impl v8_isolate::Isolate {
         Isolate::add_before_call_entered_callback(i_isolate, callback);
     }
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
     /// Removes callback that was installed by add_before_call_entered_callback.
     pub unsafe fn remove_before_call_entered_callback(this: *mut Self, callback: Option<unsafe fn(*mut Self)>) {
         let i_isolate = this as *mut Isolate;
         Isolate::remove_before_call_entered_callback(i_isolate, callback);
     }
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
     /// Adds a callback to notify the host application when a script finished
     /// running.  If a script re-enters the runtime during executing, the
     /// CallCompletedCallback is only invoked when the outer-most script
@@ -21592,14 +20670,14 @@ impl v8_isolate::Isolate {
         Isolate::add_call_completed_callback(i_isolate, callback);
     }
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
     /// Removes callback that was installed by add_call_completed_callback.
     pub unsafe fn remove_call_completed_callback(this: *mut Self, callback: Option<unsafe fn(*mut Self)>) {
         let i_isolate = this as *mut Isolate;
         Isolate::remove_call_completed_callback(i_isolate, callback);
     }
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
     /// Set the PromiseHook callback for various promise lifecycle
     /// events.
     pub unsafe fn set_promise_hook(this: *mut Self, hook: Option<unsafe fn(i32, usize, usize)>) {
@@ -21607,7 +20685,7 @@ impl v8_isolate::Isolate {
         Isolate::set_promise_hook(i_isolate, hook);
     }
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
     /// Set callback to notify about promise reject with no handler, or
     /// revocation of such a previous notification once the handler is added.
     pub unsafe fn set_promise_reject_callback(this: *mut Self, callback: Option<unsafe fn(PromiseRejectMessage)>) {
@@ -21618,7 +20696,7 @@ impl v8_isolate::Isolate {
         Isolate::set_promise_reject_callback(i_isolate, callback);
     }
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
     /// This is a part of experimental Api and might be changed without further
     /// notice.
     /// Do not use it.
@@ -21635,7 +20713,6 @@ impl v8_isolate::Isolate {
         Isolate::set_exception_propagation_callback(i_isolate, callback);
     }
 
-    /// *
     /// Runs the default MicrotaskQueue until it gets empty and perform other
     /// microtask checkpoint steps, such as calling clear_kept_objects. Asserts that
     /// the MicrotasksPolicy is not Scoped. Any exceptions thrown by microtask
@@ -21645,7 +20722,7 @@ impl v8_isolate::Isolate {
         microtask_queue::MicrotaskQueue::perform_checkpoint(Isolate::default_microtask_queue(i_isolate), this);
     }
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
     /// Enqueues the callback to the default MicrotaskQueue
     pub unsafe fn enqueue_microtask(this: *mut Self, v8_function: Local<Function>) {
         let i_isolate = this as *mut Isolate;
@@ -21665,7 +20742,7 @@ impl v8_isolate::Isolate {
         }
     }
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
     /// Enqueues the callback to the default MicrotaskQueue.
     pub unsafe fn enqueue_microtask_fn(
         this: *mut Self,
@@ -21681,21 +20758,19 @@ impl v8_isolate::Isolate {
         );
     }
 
-    /// *
     /// Controls how Microtasks are invoked. See MicrotasksPolicy for details.
     pub unsafe fn set_microtasks_policy(this: *mut Self, policy: MicrotasksPolicy) {
         let i_isolate = this as *mut Isolate;
         microtask_queue::MicrotaskQueue::set_microtasks_policy(Isolate::default_microtask_queue(i_isolate), policy);
     }
 
-    /// *
     /// Returns the policy controlling how Microtasks are invoked.
     pub unsafe fn get_microtasks_policy(this: *const Self) -> MicrotasksPolicy {
         let i_isolate = this as *mut Isolate;
         microtask_queue::MicrotaskQueue::microtasks_policy(Isolate::default_microtask_queue(i_isolate))
     }
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
     /// Adds a callback to notify the host application after
     /// microtasks were run on the default MicrotaskQueue. The callback is
     /// triggered by explicit run_microtasks call or automatic microtasks execution
@@ -21720,7 +20795,7 @@ impl v8_isolate::Isolate {
         );
     }
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
     /// Removes callback that was installed by add_microtasks_completed_callback.
     pub unsafe fn remove_microtasks_completed_callback(
         this: *mut Self,
@@ -21735,13 +20810,13 @@ impl v8_isolate::Isolate {
         );
     }
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
     /// Sets a callback for counting the number of times a feature of V8 is used.
     pub unsafe fn set_use_counter_callback(this: *mut Self, callback: Option<unsafe fn(*mut Self, u32)>) {
         Isolate::set_use_counter_callback(this as *mut Isolate, callback);
     }
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
     /// Enables the host application to provide a mechanism for recording
     /// statistics counters.
     pub unsafe fn set_counter_function(this: *mut Self, callback: Option<unsafe fn(*const i8) -> *mut i32>) {
@@ -21749,7 +20824,7 @@ impl v8_isolate::Isolate {
         Counters::reset_counter_function(Isolate::counters(i_isolate), callback);
     }
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
     /// Enables the host application to provide a mechanism for recording
     /// histograms. The create_histogram function returns a
     /// histogram which will later be passed to the add_histogram_sample
@@ -21762,6 +20837,7 @@ impl v8_isolate::Isolate {
         Counters::reset_create_histogram_function(Isolate::counters(i_isolate), callback);
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn set_add_histogram_sample_function(
         this: *mut Self,
         callback: Option<unsafe fn(*mut rt::c_void, i32)>,
@@ -21769,7 +20845,6 @@ impl v8_isolate::Isolate {
         Counters::set_add_histogram_sample_function(Isolate::counters(this as *mut Isolate), callback);
     }
 
-    /// *
     /// Enables the host application to provide a mechanism for recording
     /// event based metrics. In order to use this interface
     ///  include/v8-metrics.h
@@ -21786,27 +20861,31 @@ impl v8_isolate::Isolate {
         );
     }
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
     /// Enables the host application to provide a mechanism for recording a
     /// predefined set of data as crash keys to be used in postmortem debugging in
     /// case of a crash.
-    pub unsafe fn set_add_crash_key_callback(this: *mut Self, p1: Option<unsafe fn(i32, *const basic_string<i8>)>) {
+    pub unsafe fn set_add_crash_key_callback(this: *mut Self, p1: Option<unsafe fn(i32, *const string)>) {
         // Deprecated no-op.
     }
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
     /// Enables the host application to provide a mechanism for allocating a new
     /// crash key and setting/updating values for them.
-    pub unsafe fn set_crash_key_string_callbacks(this: *mut Self, alloc_: *mut function_119, set: *mut function_118) {
+    pub unsafe fn set_crash_key_string_callbacks(
+        this: *mut Self,
+        alloc_: *mut function_4<*const i8, i32, *mut rt::c_void>,
+        set: *mut function_5<*const __policy_storage, *mut rt::c_void, *mut string_view>,
+    ) {
         let i_isolate = this as *mut Isolate;
         Isolate::set_crash_key_string_callbacks(
             i_isolate,
-            &mut rt::scoped(function_119::new_copy(alloc_)).0,
-            &mut rt::scoped(function_118::new_copy(set)).0,
+            &mut rt::scoped(function_4::<*const i8, i32, *mut rt::c_void>::new_copy(alloc_)).0,
+            &mut rt::scoped(function_5::<*const __policy_storage, *mut rt::c_void, *mut string_view>::new_copy(set)).0,
         );
     }
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
     /// Optional notification that the system is running low on memory.
     /// V8 uses these notifications to attempt to free memory.
     pub unsafe fn low_memory_notification(this: *mut Self) {
@@ -21821,10 +20900,9 @@ impl v8_isolate::Isolate {
             let mut trace_event_unique_category_group_enabled =
                 acquire_load_isize(TRACE_EVENT_UNIQUE_ATOMIC10920.p()) as usize as *const u8;
             if trace_event_unique_category_group_enabled.is_null() {
-                let object = TraceEventHelper::get_tracing_controller();
-                trace_event_unique_category_group_enabled = ((**(object as *const *const TracingControllerVtable))
-                    .get_category_group_enabled)(
-                    object, c"v8".as_ptr()
+                trace_event_unique_category_group_enabled = TracingController::dyn_get_category_group_enabled(
+                    TraceEventHelper::get_tracing_controller(),
+                    c"v8".as_ptr(),
                 );
                 release_store_isize(
                     TRACE_EVENT_UNIQUE_ATOMIC10920.p(),
@@ -21854,7 +20932,7 @@ impl v8_isolate::Isolate {
                 );
             }
             Heap::collect_all_available_garbage(
-                Isolate::heap(i_isolate),
+                Isolate::heap_mut(i_isolate),
                 GarbageCollectionReason::LowMemoryNotification,
             );
         }
@@ -21864,7 +20942,6 @@ impl v8_isolate::Isolate {
 pub static TRACE_EVENT_UNIQUE_ATOMIC10920: rt::Global<isize> = rt::Global::new(0);
 
 impl v8_isolate::Isolate {
-    /// *
     /// Optional notification that a context has been disposed. V8 uses these
     /// notifications to guide the GC heuristic and cancel FinalizationRegistry
     /// cleanup tasks. Returns the number of context disposals - including this one
@@ -21874,7 +20951,7 @@ impl v8_isolate::Isolate {
     /// context was depending on state from other contexts or not.
     pub unsafe fn context_disposed_notification(this: *mut Self, dependant_context: bool) -> i32 {
         let i_isolate = this as *mut Isolate;
-        if (*V8_FLAGS.p()).trace_context_disposal.to_bool() {
+        if V8_FLAGS.trace_context_disposal.to_bool() {
             Isolate::print_with_timestamp(
                 i_isolate,
                 c"[context-disposal] Disposing %s context\n".as_ptr(),
@@ -21894,10 +20971,9 @@ impl v8_isolate::Isolate {
             }
         }
         Isolate::abort_concurrent_optimization(i_isolate, BlockingBehavior::DontBlock);
-        Heap::notify_context_disposed(Isolate::heap(i_isolate), dependant_context)
+        Heap::notify_context_disposed(Isolate::heap_mut(i_isolate), dependant_context)
     }
 
-    /// *
     /// Optional notification that a context has been disposed. V8 uses these
     /// notifications to guide heuristics on e.g. GC or compilers.
     ///
@@ -21907,7 +20983,6 @@ impl v8_isolate::Isolate {
         Self::context_disposed_notification(this, matches!(dependants, ContextDependants::SomeDependants));
     }
 
-    /// *
     /// Optional notification that the isolate switched to the foreground.
     /// V8 uses these notifications to guide heuristics.
     pub unsafe fn isolate_in_foreground_notification(this: *mut Self) {
@@ -21915,7 +20990,6 @@ impl v8_isolate::Isolate {
         Isolate::set_priority(i_isolate, IsolatePriority::UserBlocking);
     }
 
-    /// *
     /// Optional notification that the isolate switched to the background.
     /// V8 uses these notifications to guide heuristics.
     pub unsafe fn isolate_in_background_notification(this: *mut Self) {
@@ -21923,7 +20997,6 @@ impl v8_isolate::Isolate {
         Isolate::set_priority(i_isolate, IsolatePriority::BestEffort);
     }
 
-    /// *
     /// Optional notification that the isolate changed `priority`.
     /// V8 uses the priority value to guide heuristics.
     pub unsafe fn set_priority(this: *mut Self, priority: IsolatePriority) {
@@ -21931,7 +21004,6 @@ impl v8_isolate::Isolate {
         Isolate::set_priority(i_isolate, priority);
     }
 
-    /// *
     /// Optional notification that the system is running low on memory.
     /// V8 uses these notifications to guide heuristics.
     /// It is allowed to call this function from another thread while
@@ -21943,10 +21015,9 @@ impl v8_isolate::Isolate {
         } else {
             ThreadId::current().eq(Isolate::thread_id(i_isolate))
         };
-        Heap::memory_pressure_notification(Isolate::heap(i_isolate), level_, on_isolate_thread);
+        Heap::memory_pressure_notification(Isolate::heap_mut(i_isolate), level_, on_isolate_thread);
     }
 
-    /// *
     /// Optional request from the embedder to tune v8 towards energy efficiency
     /// rather than speed if `battery_saver_mode_enabled` is true, because the
     /// embedder is in battery saver mode. If false, the correct tuning is left
@@ -21956,7 +21027,6 @@ impl v8_isolate::Isolate {
         Isolate::set_battery_saver_mode_enabled(i_isolate, battery_saver_mode_enabled);
     }
 
-    /// *
     /// Optional request from the embedder to tune v8 towards memory efficiency
     /// rather than speed if `memory_saver_mode_enabled` is true, because the
     /// embedder is in memory saver mode. If false, the correct tuning is left
@@ -21966,7 +21036,6 @@ impl v8_isolate::Isolate {
         Isolate::set_memory_saver_mode_enabled(i_isolate, memory_saver_mode_enabled);
     }
 
-    /// *
     /// Drop non-essential caches. Should only be called from testing code.
     /// The method can potentially block for a long time and does not necessarily
     /// trigger GC.
@@ -21977,7 +21046,6 @@ impl v8_isolate::Isolate {
         CompilationCache::clear(Isolate::compilation_cache(i_isolate));
     }
 
-    /// *
     /// Optional notification to tell V8 whether the embedder is currently loading
     /// resources. If the embedder uses this notification, it should call
     /// set_is_loading(true) when loading starts and set_is_loading(false) when it
@@ -21993,7 +21061,6 @@ impl v8_isolate::Isolate {
         Isolate::set_is_loading(i_isolate, is_loading);
     }
 
-    /// *
     /// Optional notification to tell V8 whether the embedder is currently
     /// handling user input. If the embedder uses this notification, it should
     /// call set_is_input_handling(true) when input handling starts, and
@@ -22008,7 +21075,6 @@ impl v8_isolate::Isolate {
         Isolate::set_is_input_handling(i_isolate, is_input_handling);
     }
 
-    /// *
     /// Optional notification to tell V8 whether the embedder is currently frozen.
     /// V8 uses these notifications to guide heuristics.
     /// This is an unfinished experimental feature. Semantics and implementation
@@ -22018,25 +21084,22 @@ impl v8_isolate::Isolate {
         Isolate::freeze(i_isolate, is_frozen);
     }
 
-    /// *
     /// Optional notification to tell V8 the current isolate is used for debugging
     /// and requires higher heap limit.
     pub unsafe fn increase_heap_limit_for_debugging(this: *mut Self) {
         // No-op.
     }
 
-    /// *
     /// Restores the original heap limit after increase_heap_limit_for_debugging().
     pub unsafe fn restore_original_heap_limit(this: *mut Self) {
         // No-op.
     }
 
-    /// *
     /// Returns true if the heap limit was increased for debugging and the
     /// original heap limit was not restored yet.
     pub unsafe fn is_heap_limit_increased_for_debugging(this: *mut Self) -> bool { false }
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
     /// Allows the host application to provide the address of a function that is
     /// notified each time code is added, moved or removed.
     ///
@@ -22068,7 +21131,6 @@ impl v8_isolate::Isolate {
         V8FileLogger::set_code_event_handler(Isolate::v8_file_logger(i_isolate), options as u32, event_handler);
     }
 
-    /// *
     /// Modifies the stack limit for this Isolate.
     ///
     /// \param stack_limit An address beyond which the Vm's stack may not grow.
@@ -22083,7 +21145,6 @@ impl v8_isolate::Isolate {
         Isolate::set_stack_size(i_isolate, Stack::get_stack_start().to_usize().wrapping_sub(stack_limit));
     }
 
-    /// *
     /// Returns a memory range that can potentially contain jitted code. Code for
     /// V8's 'builtins' will not be in this range if embedded builtins is enabled.
     ///
@@ -22099,12 +21160,11 @@ impl v8_isolate::Isolate {
     /// https://code.google.com/p/v8/issues/detail?id=3598
     pub unsafe fn get_code_range(this: *mut Self, start: *mut *mut rt::c_void, length_in_bytes: *mut usize) {
         let i_isolate = this as *mut Isolate;
-        let code_region = Heap::code_region(Isolate::heap(i_isolate));
+        let code_region = Heap::code_region(Isolate::heap_mut(i_isolate));
         *start = (*code_region).begin() as *mut rt::c_void;
         *length_in_bytes = (*code_region).size();
     }
 
-    /// *
     /// As get_code_range, but for embedded builtins (these live in a distinct
     /// memory region from other V8 Code objects).
     pub unsafe fn get_embedded_code_range(this: *mut Self, start: *mut *const rt::c_void, length_in_bytes: *mut usize) {
@@ -22114,12 +21174,11 @@ impl v8_isolate::Isolate {
         *length_in_bytes = EmbeddedData::code_size(&raw const d) as usize;
     }
 
-    /// *
     /// Returns the JSEntryStubs necessary for use with the Unwinder API.
     pub unsafe fn get_js_entry_stubs(this: *mut Self) -> JSEntryStubs {
         let mut entry_stubs = JSEntryStubs::new();
         let i_isolate = this as *mut Isolate;
-        let mut stubs = ArrayBuiltin {
+        let mut stubs = array::<pair<Builtin, *mut JSEntryStub>, 3> {
             __elems: [
                 pair::<Builtin, *mut JSEntryStub>::with_u1(builtin::JSEntry, &raw mut entry_stubs.js_entry_stub),
                 pair::<Builtin, *mut JSEntryStub>::with_u1(
@@ -22132,7 +21191,10 @@ impl v8_isolate::Isolate {
                 ),
             ],
         };
-        for pair in rt::each(ArrayBuiltin::begin(&raw mut stubs).__i, ArrayBuiltin::end(&raw mut stubs).__i) {
+        for pair in rt::each(
+            array::<pair<Builtin, *mut JSEntryStub>, 3>::begin_mut(&raw mut stubs).__i,
+            array::<pair<Builtin, *mut JSEntryStub>, 3>::end_mut(&raw mut stubs).__i,
+        ) {
             let js_entry = Builtins::code(Isolate::builtins(i_isolate), (*pair).first);
             (*(*pair).second).code.start = Code::instruction_start(js_entry.arrow()) as *const rt::c_void;
             (*(*pair).second).code.length_in_bytes = Code::instruction_size(js_entry.arrow()) as usize;
@@ -22140,7 +21202,6 @@ impl v8_isolate::Isolate {
         entry_stubs
     }
 
-    /// *
     /// Copies the code heap pages currently in use by V8 into |code_pages_out|.
     /// |code_pages_out| must have at least MIN_CODE_PAGES_BUFFER_SIZE capacity and
     /// must be empty.
@@ -22159,20 +21220,21 @@ impl v8_isolate::Isolate {
         // caller-provided buffer is not big enough, we fill it, and the caller can
         // provide a bigger one next time. We do it this way because allocation is not
         // allowed in signal handlers.
-        let limit = capacity.min(VectorMemoryRange::size(code_pages));
+        let limit = capacity.min(vector::<MemoryRange, allocator<MemoryRange>>::size(code_pages));
         for i in 0..limit {
-            *code_pages_out.add(i) = *VectorMemoryRange::at(code_pages, i);
+            *code_pages_out.add(i) = *vector::<MemoryRange, allocator<MemoryRange>>::at_mut(code_pages, i);
         }
-        VectorMemoryRange::size(code_pages)
+        vector::<MemoryRange, allocator<MemoryRange>>::size(code_pages)
     }
 
-    /// * Set the callback to invoke in case of fatal errors.
+    #[cfg(not(feature = "libv8.so"))]
+    /// Set the callback to invoke in case of fatal errors.
     pub unsafe fn set_fatal_error_handler(this: *mut Self, callback: Option<unsafe fn(*const i8, *const i8)>) {
         let i_isolate = this as *mut Isolate;
         Isolate::set_exception_behavior(i_isolate, callback);
     }
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
     /// Set the callback to invoke to check if code generation from
     /// strings should be allowed.
     pub unsafe fn set_modify_code_generation_from_strings_callback(
@@ -22183,7 +21245,7 @@ impl v8_isolate::Isolate {
         Isolate::set_modify_code_gen_callback(i_isolate, callback);
     }
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
     /// Set the callback to invoke when a dynamic script (e.g. eval or Function) is
     /// compiled from the embedder without a calling user JavaScript script on the
     /// stack.
@@ -22195,7 +21257,7 @@ impl v8_isolate::Isolate {
         Isolate::set_dynamic_script_callback(i_isolate, callback);
     }
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
     /// Set the callback to invoke to check if wasm code generation should
     /// be allowed.
     pub unsafe fn set_allow_wasm_code_generation_callback(
@@ -22206,7 +21268,7 @@ impl v8_isolate::Isolate {
         Isolate::set_allow_wasm_code_gen_callback(i_isolate, callback);
     }
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
     /// Embedder over{ride|load} injection points for wasm APIs. The expectation
     /// is that the embedder sets them at most once.
     pub unsafe fn set_wasm_module_callback(this: *mut Self, callback: Option<unsafe fn(*mut Self, usize) -> bool>) {
@@ -22214,6 +21276,7 @@ impl v8_isolate::Isolate {
         Isolate::set_wasm_module_callback(i_isolate, callback);
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn set_wasm_module_callback_2(
         this: *mut Self,
         callback: Option<unsafe fn(*const FunctionCallbackInfo<Value>) -> bool>,
@@ -22222,11 +21285,13 @@ impl v8_isolate::Isolate {
         Isolate::set_deprecated_wasm_module_callback(i_isolate, callback);
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn set_wasm_instance_callback(this: *mut Self, callback: Option<unsafe fn(*mut Self, usize) -> bool>) {
         let i_isolate = this as *mut Isolate;
         Isolate::set_wasm_instance_callback(i_isolate, callback);
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn set_wasm_instance_callback_2(
         this: *mut Self,
         callback: Option<unsafe fn(*const FunctionCallbackInfo<Value>) -> bool>,
@@ -22235,6 +21300,7 @@ impl v8_isolate::Isolate {
         Isolate::set_deprecated_wasm_instance_callback(i_isolate, callback);
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn set_wasm_streaming_callback(
         this: *mut Self,
         callback: Option<unsafe fn(*const FunctionCallbackInfo<Value>)>,
@@ -22243,6 +21309,7 @@ impl v8_isolate::Isolate {
         Isolate::set_wasm_streaming_callback(i_isolate, callback);
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn set_wasm_async_resolve_promise_callback(
         this: *mut Self,
         callback: Option<unsafe fn(*mut Self, usize, usize, usize, i32)>,
@@ -22251,6 +21318,7 @@ impl v8_isolate::Isolate {
         Isolate::set_wasm_async_resolve_promise_callback(i_isolate, callback);
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn set_wasm_load_source_map_callback(
         this: *mut Self,
         callback: Option<unsafe fn(*mut Self, *const i8) -> Local<v8_primitive::String>>,
@@ -22259,6 +21327,7 @@ impl v8_isolate::Isolate {
         Isolate::set_wasm_load_source_map_callback(i_isolate, callback);
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn set_wasm_custom_descriptors_enabled_callback(
         this: *mut Self,
         callback: Option<unsafe fn(usize) -> bool>,
@@ -22267,6 +21336,7 @@ impl v8_isolate::Isolate {
         Isolate::set_wasm_custom_descriptors_enabled_callback(i_isolate, callback);
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn set_shared_array_buffer_constructor_enabled_callback(
         this: *mut Self,
         callback: Option<unsafe fn(usize) -> bool>,
@@ -22275,7 +21345,7 @@ impl v8_isolate::Isolate {
         Isolate::set_sharedarraybuffer_constructor_enabled_callback(i_isolate, callback);
     }
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
     /// Set the callback that checks whether a Error.isError should return true for
     /// a JSApiWrapper object, i.e. whether it represents a native JS error. For
     /// example, in an HTML embedder, DOMExceptions are considered native errors.
@@ -22287,7 +21357,7 @@ impl v8_isolate::Isolate {
         Isolate::set_is_js_api_wrapper_native_error_callback(i_isolate, callback);
     }
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
     /// Set the callback invoked when an ArrayBuffer wrapping an embedder object
     /// is detached.
     pub unsafe fn set_array_buffer_detach_callback(this: *mut Self, callback: Option<unsafe fn(*mut Self, usize)>) {
@@ -22295,7 +21365,6 @@ impl v8_isolate::Isolate {
         Isolate::set_array_buffer_detach_callback(i_isolate, callback);
     }
 
-    /// *
     /// This function can be called by the embedder to signal V8 that the dynamic
     /// enabling of features has finished. V8 can now set up dynamically added
     /// features.
@@ -22319,44 +21388,22 @@ impl v8_isolate::Isolate {
         );
     }
 
-    /// * Set the callback to invoke in case of OOM errors.
+    #[cfg(not(feature = "libv8.so"))]
+    /// Set the callback to invoke in case of OOM errors.
     pub unsafe fn set_oom_error_handler(this: *mut Self, callback: Option<unsafe fn(*const i8, *const OOMDetails)>) {
         let data = rt::fn_address(callback) as *mut rt::c_void;
         Self::set_oom_error_handler_with_data(
             this,
-            SetOOMErrorHandlerClosure::to_fn(&SetOOMErrorHandlerClosure { _empty: 0 }),
+            Some(|location: *const i8, details: *const OOMDetails, data: *mut rt::c_void| {
+                rt::known(rt::fn_from_address::<Option<unsafe fn(*const i8, *const OOMDetails)>>(data as usize))(
+                    location, details,
+                );
+            }),
             data,
         );
     }
-}
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SetOOMErrorHandlerClosure {
-    pub _empty: u8,
-}
-
-impl SetOOMErrorHandlerClosure {
-    #[inline]
-    pub unsafe fn __invoke(location: *const i8, details: *const OOMDetails, data: *mut rt::c_void) {
-        Self::call(std::ptr::null::<Self>(), location, details, data);
-    }
-
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*const i8, *const OOMDetails, *mut rt::c_void)> {
-        Some(Self::__invoke)
-    }
-
-    #[inline]
-    pub unsafe fn call(this: *const Self, location: *const i8, details: *const OOMDetails, data: *mut rt::c_void) {
-        rt::known(rt::fn_from_address::<Option<unsafe fn(*const i8, *const OOMDetails)>>(data as usize))(
-            location, details,
-        );
-    }
-}
-
-impl v8_isolate::Isolate {
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
     /// \copydoc set_oom_error_handler(OOMErrorCallback)
     ///
     /// \param data Additional data that should be passed to the callback.
@@ -22370,7 +21417,7 @@ impl v8_isolate::Isolate {
         Isolate::set_oom_callback_data(i_isolate, data);
     }
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
     /// Add a callback to invoke in case the heap size is close to the heap limit.
     /// If multiple callbacks are added, only the most recently added callback is
     /// invoked.
@@ -22380,10 +21427,10 @@ impl v8_isolate::Isolate {
         data: *mut rt::c_void,
     ) {
         let i_isolate = this as *mut Isolate;
-        Heap::add_near_heap_limit_callback(Isolate::heap(i_isolate), callback, data);
+        Heap::add_near_heap_limit_callback(Isolate::heap_mut(i_isolate), callback, data);
     }
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
     /// Remove the given callback and restore the heap limit to the
     /// given limit. If the given limit is zero, then it is ignored.
     /// If the current heap size is greater than the given limit,
@@ -22395,20 +21442,18 @@ impl v8_isolate::Isolate {
         heap_limit: usize,
     ) {
         let i_isolate = this as *mut Isolate;
-        Heap::remove_near_heap_limit_callback(Isolate::heap(i_isolate), callback, heap_limit);
+        Heap::remove_near_heap_limit_callback(Isolate::heap_mut(i_isolate), callback, heap_limit);
     }
 
-    /// *
     /// If the heap limit was changed by the near_heap_limit_callback, then the
     /// initial heap limit will be restored once the heap size falls below the
     /// given threshold percentage of the initial heap limit.
     /// The threshold percentage is a number in (0.0, 1.0) range.
     pub unsafe fn automatically_restore_initial_heap_limit(this: *mut Self, threshold_percent: f64) {
         let i_isolate = this as *mut Isolate;
-        Heap::automatically_restore_initial_heap_limit(Isolate::heap(i_isolate), threshold_percent);
+        Heap::automatically_restore_initial_heap_limit(Isolate::heap_mut(i_isolate), threshold_percent);
     }
 
-    /// *
     /// Check if V8 is dead and therefore unusable.  This is the case after
     /// fatal errors such as out-of-memory situations.
     pub unsafe fn is_dead(this: *mut Self) -> bool {
@@ -22416,7 +21461,7 @@ impl v8_isolate::Isolate {
         Isolate::is_dead(i_isolate)
     }
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
     /// Adds a message listener (errors only).
     ///
     /// The same message listener can be added more than once and in that
@@ -22432,7 +21477,7 @@ impl v8_isolate::Isolate {
         Self::add_message_listener_with_error_level(this, callback, Self::MESSAGE_ERROR as i32, data)
     }
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
     /// Adds a message listener.
     ///
     /// The same message listener can be added more than once and in that
@@ -22458,8 +21503,10 @@ impl v8_isolate::Isolate {
             AllocationType::Young,
             AllocationHint::new(),
         ));
-        let callback_obj =
-            DirectHandle::<Object>::from_direct_handle_smi_union(from_c_data::<usize, 85>(i_isolate, callback));
+        let callback_obj = DirectHandle::<Object>::from_direct_handle_smi_union(from_c_data::<
+            usize,
+            { MESSAGE_LISTENER_TAG },
+        >(i_isolate, callback));
         <TaggedArrayBase<FixedArray, Object>>::set_value(
             listener.arrow().arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
             0,
@@ -22487,31 +21534,36 @@ impl v8_isolate::Isolate {
             DirectHandle::<Object>::from_direct_handle_fixed_array(listener),
             AllocationType::Young,
         );
-        Heap::set_message_listeners_2(Isolate::heap(i_isolate), list.deref());
+        Heap::set_message_listeners_2(Isolate::heap_mut(i_isolate), list.deref());
         true
     }
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
     /// Remove all message listeners from the specified callback function.
     pub unsafe fn remove_message_listeners(this: *mut Self, callback: Option<unsafe fn(usize, usize)>) {
         let i_isolate = this as *mut Isolate;
         let _api_scope = rt::scoped(EnterV8NoScriptNoExceptionScope::new(i_isolate));
         let _scope = rt::scoped(HandleScope::new(i_isolate));
-        let listeners = Heap::message_listeners(Isolate::heap(i_isolate));
+        let listeners = Heap::message_listeners(Isolate::heap_mut(i_isolate));
         let roots = ReadOnlyRoots::from_isolate(i_isolate);
         let mut i: i32 = 0;
         while i < ArrayList::length(listeners.arrow()) {
             'next: {
-                if is_undefined_object(TaggedArrayBaseArrayList::get(
-                    listeners.arrow() as *const TaggedArrayBaseArrayList,
+                if is_undefined_object(TaggedArrayBase::<ArrayList, Object, HeapObject>::get(
+                    listeners.arrow() as *const TaggedArrayBase<ArrayList, Object, HeapObject>,
                     i as u32,
                 )) {
                     // skip deleted ones
                     break 'next;
                 }
-                let listener = cast::<TaggedObject, Tagged<FixedArray>, FixedArray, Object>(
-                    TaggedArrayBaseArrayList::get(listeners.arrow() as *const TaggedArrayBaseArrayList, i as u32),
-                );
+                let listener = cast::<TaggedObject, Tagged<FixedArray>, FixedArray, Object>(TaggedArrayBase::<
+                    ArrayList,
+                    Object,
+                    HeapObject,
+                >::get(
+                    listeners.arrow() as *const TaggedArrayBase<ArrayList, Object, HeapObject>,
+                    i as u32,
+                ));
                 let cur_callback = to_c_data::<usize, { MESSAGE_LISTENER_TAG }>(
                     i_isolate,
                     <TaggedArrayBase<FixedArray, Object>>::get(
@@ -22520,8 +21572,8 @@ impl v8_isolate::Isolate {
                     ),
                 );
                 if rt::fn_address(cur_callback) == rt::fn_address(callback) {
-                    TaggedArrayBaseArrayList::set_value(
-                        listeners.arrow() as *mut TaggedArrayBaseArrayList,
+                    TaggedArrayBase::<ArrayList, Object, HeapObject>::set_value(
+                        listeners.arrow() as *mut TaggedArrayBase<ArrayList, Object, HeapObject>,
                         i as u32,
                         TaggedObject::from_tagged_impl(roots.undefined_value().base.base.base),
                         DEFAULT_MODE,
@@ -22532,7 +21584,8 @@ impl v8_isolate::Isolate {
         }
     }
 
-    /// * Callback function for reporting failed access checks.
+    #[cfg(not(feature = "libv8.so"))]
+    /// Callback function for reporting failed access checks.
     pub unsafe fn set_failed_access_check_callback_function(
         this: *mut Self,
         callback: Option<unsafe fn(usize, u32, usize)>,
@@ -22541,7 +21594,6 @@ impl v8_isolate::Isolate {
         Isolate::set_failed_access_check_callback(i_isolate, callback);
     }
 
-    /// *
     /// Tells V8 to capture current stack trace when uncaught exception occurs
     /// and report it to the message listeners. The option is off by default.
     pub unsafe fn set_capture_stack_trace_for_uncaught_exceptions(
@@ -22554,7 +21606,6 @@ impl v8_isolate::Isolate {
         Isolate::set_capture_stack_trace_for_uncaught_exceptions(i_isolate, capture, frame_limit, options);
     }
 
-    /// *
     /// Check if this isolate is in use.
     /// True if at least one thread Enter'ed this isolate.
     pub unsafe fn is_in_use(this: *mut Self) -> bool {
@@ -22562,7 +21613,6 @@ impl v8_isolate::Isolate {
         Isolate::is_in_use(i_isolate)
     }
 
-    /// *
     /// Set whether calling Atomics.wait (a function that may block) is allowed in
     /// this isolate. This can also be configured via
     /// CreateParams::allow_atomics_wait.
@@ -22571,7 +21621,6 @@ impl v8_isolate::Isolate {
         Isolate::set_allow_atomics_wait(i_isolate, allow);
     }
 
-    /// *
     /// Notification that the embedder has changed the time zone, daylight savings
     /// time or other date / time configuration parameters. V8 keeps a cache of
     /// various values used for date / time computation. This notification will
@@ -22588,7 +21637,7 @@ impl v8_isolate::Isolate {
         let _api_scope = rt::scoped(EnterV8NoScriptNoExceptionScope::new(i_isolate));
         DateCache::reset_date_cache(
             Isolate::date_cache(i_isolate),
-            TimezoneCacheTimeZoneDetection::time_zone_detection(time_zone_detection as i32),
+            TimezoneCacheTimeZoneDetection::from_raw(time_zone_detection as i32),
         );
         Isolate::increase_date_cache_stamp_and_invalidate_protector(i_isolate);
         Isolate::clear_cached_icu_object(i_isolate, ICUObjectCacheType::DefaultSimpleDateFormat);
@@ -22596,7 +21645,6 @@ impl v8_isolate::Isolate {
         Isolate::clear_cached_icu_object(i_isolate, ICUObjectCacheType::DefaultSimpleDateFormatForDate);
     }
 
-    /// *
     /// Notification that the embedder has changed the locale. V8 keeps a cache of
     /// various values used for locale computation. This notification will reset
     /// those cached values for the current context so that locale configuration
@@ -22610,16 +21658,14 @@ impl v8_isolate::Isolate {
         Isolate::reset_default_locale(i_isolate);
     }
 
-    /// *
     /// Returns the default locale in a string if Intl support is enabled.
     /// Otherwise returns an empty string.
-    pub unsafe fn get_default_locale(ret: *mut basic_string<i8>, this: *mut Self) {
+    pub unsafe fn get_default_locale(ret: *mut string, this: *mut Self) {
         let i_isolate = this as *mut Isolate;
         let _api_scope = rt::scoped(EnterV8NoScriptNoExceptionScope::new(i_isolate));
-        <basic_string<i8>>::construct_copy(ret, Isolate::default_locale(i_isolate));
+        *ret = string::new_copy(Isolate::default_locale(i_isolate));
     }
 
-    /// *
     /// Returns a canonical and case-regularized form of locale if Intl support is
     /// enabled. If the locale is not syntactically well-formed, throws a
     /// range_error.
@@ -22631,9 +21677,9 @@ impl v8_isolate::Isolate {
     /// https://tc39.es/ecma402/#sec-isstructurallyvalidlanguagetag
     /// https://tc39.es/ecma402/#sec-canonicalizeunicodelocaleid
     pub unsafe fn validate_and_canonicalize_unicode_locale_id(
-        ret: *mut Maybe<basic_string<i8>>,
+        ret: *mut Maybe<string>,
         this: *mut Self,
-        tag: basic_string_view<i8, CharTraitsI8>,
+        tag: string_view,
     ) {
         let i_isolate = this as *mut Isolate;
         rt::object!(
@@ -22645,7 +21691,6 @@ impl v8_isolate::Isolate {
         Intl::validate_and_canonicalize_unicode_locale_id(ret, i_isolate, tag);
     }
 
-    /// *
     /// Returns the hash seed for that isolate, for testing purposes.
     pub unsafe fn get_hash_seed(this: *mut Self) -> usize {
         let i_isolate = this as *mut Isolate;
@@ -22654,7 +21699,6 @@ impl v8_isolate::Isolate {
 }
 
 impl v8_object::Object {
-    /// *
     /// Support for TC39 "dynamic code brand checks" proposal.
     ///
     /// This API allows to query whether an object was constructed from a
@@ -22670,7 +21714,6 @@ impl v8_object::Object {
 }
 
 impl MicrotaskQueue {
-    /// *
     /// Creates an empty MicrotaskQueue instance.
     pub unsafe fn make(v8_isolate: *mut v8_isolate::Isolate, policy: MicrotasksPolicy) -> *mut Self {
         let microtask_queue = microtask_queue::MicrotaskQueue::make(v8_isolate as *mut Isolate);
@@ -22724,13 +21767,9 @@ impl MicrotasksScope {
     }
 }
 
-impl modules_fuzztest::Destroy<(), (), (), 0, 0, 0> for MicrotasksScope {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { MicrotasksScope::destroy(this) }
-}
+rt::forward!(MicrotasksScope as v8_maybe::Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 impl MicrotasksScope {
-    /// *
     /// Runs microtasks if no RunMicrotasks scope is currently active.
     pub unsafe fn perform_checkpoint(v8_isolate: *mut v8_isolate::Isolate) {
         let i_isolate = v8_isolate as *mut Isolate;
@@ -22738,7 +21777,6 @@ impl MicrotasksScope {
         microtask_queue::MicrotaskQueue::perform_checkpoint(microtask_queue, v8_isolate);
     }
 
-    /// *
     /// Returns current depth of nested RunMicrotasks scopes.
     pub unsafe fn get_current_depth(v8_isolate: *mut v8_isolate::Isolate) -> i32 {
         let i_isolate = v8_isolate as *mut Isolate;
@@ -22746,7 +21784,6 @@ impl MicrotasksScope {
         microtask_queue::MicrotaskQueue::get_microtasks_scope_depth(microtask_queue)
     }
 
-    /// *
     /// Returns true while microtasks are being executed.
     pub unsafe fn is_running_microtasks(v8_isolate: *mut v8_isolate::Isolate) -> bool {
         let i_isolate = v8_isolate as *mut Isolate;
@@ -22791,10 +21828,7 @@ impl Utf8Value {
     pub unsafe fn destroy(this: *mut Self) { delete_array::<i8>((*this).str_); }
 }
 
-impl modules_fuzztest::Destroy<(), (), (), 0, 0, 0> for Utf8Value {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { Utf8Value::destroy(this) }
-}
+rt::forward!(Utf8Value as v8_maybe::Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 impl StringValue {
     pub unsafe fn construct(this: *mut Self, v8_isolate: *mut v8_isolate::Isolate, obj: Local<Value>) {
@@ -22840,13 +21874,13 @@ impl ValueView {
         // If the underlying string is flat, we can access its content directly.
         // Otherwise, we need to create a handle scope to flatten the string.
         if String::is_flat(i_str.arrow().arrow().arrow()) {
-            let no_gc = &raw mut (*this).no_gc_debug_scope as *mut PerThreadAssertScope<false>;
-            PerThreadAssertScope::<false>::construct(no_gc);
+            let no_gc = &raw mut (*this).no_gc_debug_scope as *mut DisallowGarbageCollectionInRelease;
+            DisallowGarbageCollectionInRelease::construct(no_gc);
             let mut flat_content = rt::room!(FlatContent);
             String::get_flat_content(
                 &raw mut flat_content,
                 i_str.arrow().arrow().arrow(),
-                no_gc as *const PerThreadAssertScopeEmpty<false>,
+                no_gc as *const DisallowGarbageCollection,
             );
             (*this).flat_str = str_;
             (*this).is_one_byte = FlatContent::is_one_byte(&raw const flat_content);
@@ -22860,13 +21894,13 @@ impl ValueView {
             let _scope = rt::scoped(HandleScope::new(i_isolate));
             let i_flat_str = String::flatten_isolate_string_direct_handle(i_isolate, i_str, AllocationType::Young);
             (*this).flat_str = Utils::to_local_string(i_flat_str);
-            let no_gc = &raw mut (*this).no_gc_debug_scope as *mut PerThreadAssertScope<false>;
-            PerThreadAssertScope::<false>::construct(no_gc);
+            let no_gc = &raw mut (*this).no_gc_debug_scope as *mut DisallowGarbageCollectionInRelease;
+            DisallowGarbageCollectionInRelease::construct(no_gc);
             let mut flat_content = rt::room!(FlatContent);
             String::get_flat_content(
                 &raw mut flat_content,
                 i_flat_str.arrow().arrow().arrow(),
-                no_gc as *const PerThreadAssertScopeEmpty<false>,
+                no_gc as *const DisallowGarbageCollection,
             );
             (*this).is_one_byte = FlatContent::is_one_byte(&raw const flat_content);
             (*this).length = FlatContent::length(&raw const flat_content);
@@ -22879,8 +21913,8 @@ impl ValueView {
     }
 
     pub unsafe fn destroy(this: *mut Self) {
-        let no_gc = &raw mut (*this).no_gc_debug_scope as *mut PerThreadAssertScope<false>;
-        PerThreadAssertScope::<false>::destroy(no_gc);
+        let no_gc = &raw mut (*this).no_gc_debug_scope as *mut DisallowGarbageCollectionInRelease;
+        DisallowGarbageCollectionInRelease::destroy(no_gc);
     }
 
     pub unsafe fn check_one_byte(this: *const Self, is_one_byte: bool) {
@@ -23126,7 +22160,6 @@ impl Exception {
         Utils::to_local_object(direct_handle_tagged::<TaggedObject, Object>(error, i_isolate))
     }
 
-    /// *
     /// Creates an error message for the given exception.
     /// Will try to reconstruct the original stack trace from the exception value,
     /// or capture the current stack trace if not available.
@@ -23145,7 +22178,6 @@ impl Exception {
         ))
     }
 
-    /// *
     /// Returns the original stack trace that was captured at the creation time
     /// of a given exception, or an empty handle if not available.
     pub unsafe fn get_stack_trace(exception: Local<Value>) -> Local<StackTrace> {
@@ -23163,7 +22195,6 @@ impl Exception {
         Utils::stack_trace_to_local(stack_trace)
     }
 
-    /// *
     /// Captures the current stack trace and attaches it to the given object in the
     /// form of `stack` property.
     pub unsafe fn capture_stack_trace(context: Local<Context>, object: Local<v8_object::Object>) -> Maybe<bool> {
@@ -23177,7 +22208,7 @@ impl Exception {
         );
         let obj = Utils::open_handle_object(Local::<v8_object::Object>::deref(&raw const object));
         if !is_js_object_heap_object(obj.deref().base) {
-            return just_move::<bool>(false);
+            return just::<bool>(false);
         }
         let js_obj = cast::<Handle<JSReceiver>, Handle<JSObject>, JSObject, JSReceiver>(obj);
         let mode = FrameSkipMode::SKIP_FIRST;
@@ -23189,14 +22220,13 @@ impl Exception {
         );
         let mut handle = DirectHandle::<Object>::new();
         if !result.to_handle_direct_handle(&raw mut handle) {
-            return Maybe::<bool>::new_bool();
+            return Maybe::<bool>::new();
         }
-        just_move::<bool>(true)
+        just::<bool>(true)
     }
 }
 
 impl v8_object::Object {
-    /// *
     /// If this object is a Set, Map, WeakSet or WeakMap, this returns a
     /// representation of the elements of this object as an array.
     /// If this object is a SetIterator or MapIterator, this returns all
@@ -23272,19 +22302,18 @@ impl v8_object::Object {
 }
 
 impl CpuProfileNode {
-    /// * Returns function name (empty string for anonymous functions.)
+    /// Returns function name (empty string for anonymous functions.)
     pub unsafe fn get_function_name(this: *const Self) -> Local<v8_primitive::String> {
         let node = this as *const ProfileNode;
         let i_isolate = ProfileNode::isolate(node);
         let entry = ProfileNode::entry(node) as *const CodeEntry;
         let name = DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(
             Isolate::factory(i_isolate),
-            basic_string_view::<i8, CharTraitsI8>::from_s(CodeEntry::name(entry)),
+            string_view::from_s(CodeEntry::name(entry)),
         ));
         to_api_handle::<v8_primitive::String>(DirectHandle::<Object>::from_direct_handle(name))
     }
 
-    /// *
     /// Returns function name (empty string for anonymous functions.)
     /// The string ownership is *not* passed to the caller. It stays valid until
     /// profile is deleted. The function is thread safe.
@@ -23293,26 +22322,25 @@ impl CpuProfileNode {
         CodeEntry::name(ProfileNode::entry(node))
     }
 
-    /// * Returns id of the script where function is located.
+    /// Returns id of the script where function is located.
     pub unsafe fn get_script_id(this: *const Self) -> i32 {
         let node = this as *const ProfileNode;
         let entry = ProfileNode::entry(node) as *const CodeEntry;
         CodeEntry::script_id(entry)
     }
 
-    /// * Returns resource name for script from where the function originates.
+    /// Returns resource name for script from where the function originates.
     pub unsafe fn get_script_resource_name(this: *const Self) -> Local<v8_primitive::String> {
         let node = this as *const ProfileNode;
         let i_isolate = ProfileNode::isolate(node);
         to_api_handle::<v8_primitive::String>(DirectHandle::<Object>::from_handle_string(
             Factory::internalize_utf8_string(
                 Isolate::factory(i_isolate),
-                basic_string_view::<i8, CharTraitsI8>::from_s(CodeEntry::resource_name(ProfileNode::entry(node))),
+                string_view::from_s(CodeEntry::resource_name(ProfileNode::entry(node))),
             ),
         ))
     }
 
-    /// *
     /// Returns resource name for script from where the function originates.
     /// The string ownership is *not* passed to the caller. It stays valid until
     /// profile is deleted. The function is thread safe.
@@ -23321,7 +22349,6 @@ impl CpuProfileNode {
         CodeEntry::resource_name(ProfileNode::entry(node))
     }
 
-    /// *
     /// Return true if the script from where the function originates is flagged as
     /// being shared cross-origin.
     pub unsafe fn is_script_shared_cross_origin(this: *const Self) -> bool {
@@ -23329,28 +22356,25 @@ impl CpuProfileNode {
         CodeEntry::is_shared_cross_origin(ProfileNode::entry(node))
     }
 
-    /// *
     /// Returns the number, 1-based, of the line where the function originates.
     /// NO_LINE_NUMBER_INFO if no line number information is available.
     pub unsafe fn get_line_number(this: *const Self) -> i32 {
         ProfileNode::line_and_column(this as *const ProfileNode).line
     }
 
-    /// *
     /// Returns 1-based number of the column where the function originates.
     /// NO_COLUMN_NUMBER_INFO if no column number information is available.
     pub unsafe fn get_column_number(this: *const Self) -> i32 {
         ProfileNode::line_and_column(this as *const ProfileNode).column
     }
 
-    /// *
     /// Returns the number of the function's source lines that collect the samples.
     pub unsafe fn get_hit_line_count(this: *const Self) -> u32 {
         let node = this as *const ProfileNode;
         ProfileNode::get_hit_line_count(node)
     }
 
-    /// * Returns the set of source lines that collect the samples.
+    /// Returns the set of source lines that collect the samples.
     /// The caller allocates buffer and responsible for releasing it.
     /// True if all available entries are copied, otherwise false.
     /// The function copies nothing if buffer is not large enough.
@@ -23359,55 +22383,55 @@ impl CpuProfileNode {
         ProfileNode::get_line_ticks(node, entries, length)
     }
 
-    /// * Returns bailout reason for the function
+    /// Returns bailout reason for the function
     /// if the optimization was disabled for it.
     pub unsafe fn get_bailout_reason(this: *const Self) -> *const i8 {
         let node = this as *const ProfileNode;
         CodeEntry::bailout_reason(ProfileNode::entry(node))
     }
 
-    /// *
     /// Returns the count of samples where the function was currently executing.
     pub unsafe fn get_hit_count(this: *const Self) -> u32 { ProfileNode::self_ticks(this as *const ProfileNode) }
 
-    /// * Returns id of the node. The id is unique within the tree
+    /// Returns id of the node. The id is unique within the tree
     pub unsafe fn get_node_id(this: *const Self) -> u32 { ProfileNode::id(this as *const ProfileNode) }
 
-    /// *
     /// Gets the type of the source which the node was captured from.
     pub unsafe fn get_source_type(this: *const Self) -> CpuProfileNodeSourceType {
         ProfileNode::source_type(this as *const ProfileNode)
     }
 
-    /// * Returns child nodes count of the node.
+    /// Returns child nodes count of the node.
     pub unsafe fn get_children_count(this: *const Self) -> i32 {
-        VectorProfileNodePtrAllocator_2::size(ProfileNode::children(this as *const ProfileNode)) as i32
+        vector::<*mut ProfileNode, allocator<*mut ProfileNode>>::size(ProfileNode::children(this as *const ProfileNode))
+            as i32
     }
 
-    /// * Retrieves a child node by index.
+    /// Retrieves a child node by index.
     pub unsafe fn get_child(this: *const Self, index: i32) -> *const Self {
-        let child = *VectorProfileNodePtrAllocator_2::at_const(
+        let child = *vector::<*mut ProfileNode, allocator<*mut ProfileNode>>::at(
             ProfileNode::children(this as *const ProfileNode),
             index as usize,
         ) as *const ProfileNode;
         child as *const Self
     }
 
-    /// * Retrieves the ancestor node, or null if the root.
+    /// Retrieves the ancestor node, or null if the root.
     pub unsafe fn get_parent(this: *const Self) -> *const Self {
         let parent = ProfileNode::parent(this as *const ProfileNode) as *const ProfileNode;
         parent as *const Self
     }
 
-    /// * Retrieves deopt infos for the node.
-    pub unsafe fn get_deopt_infos(this: *const Self) -> *const VectorCpuProfileDeoptInfo {
+    /// Retrieves deopt infos for the node.
+    pub unsafe fn get_deopt_infos(
+        this: *const Self,
+    ) -> *const vector<CpuProfileDeoptInfo, allocator<CpuProfileDeoptInfo>> {
         let node = this as *const ProfileNode;
         ProfileNode::deopt_infos(node)
     }
 }
 
 impl CpuProfile {
-    /// *
     /// Deletes the profile and removes it from CpuProfiler's list.
     /// All pointers to nodes previously returned become invalid.
     pub unsafe fn delete(this: *mut Self) {
@@ -23416,25 +22440,24 @@ impl CpuProfile {
         CpuProfiler::delete_profile(profiler, profile);
     }
 
-    /// * Returns CPU profile title.
+    /// Returns CPU profile title.
     pub unsafe fn get_title(this: *const Self) -> Local<v8_primitive::String> {
         let profile = this as *const profile_generator::CpuProfile;
         let i_isolate = ProfileTree::isolate(profile_generator::CpuProfile::top_down(profile));
         to_api_handle::<v8_primitive::String>(DirectHandle::<Object>::from_handle_string(
             Factory::internalize_utf8_string(
                 Isolate::factory(i_isolate),
-                basic_string_view::<i8, CharTraitsI8>::from_s(profile_generator::CpuProfile::title(profile)),
+                string_view::from_s(profile_generator::CpuProfile::title(profile)),
             ),
         ))
     }
 
-    /// * Returns the root node of the top down call tree.
+    /// Returns the root node of the top down call tree.
     pub unsafe fn get_top_down_root(this: *const Self) -> *const CpuProfileNode {
         let profile = this as *const profile_generator::CpuProfile;
         ProfileTree::root(profile_generator::CpuProfile::top_down(profile)) as *const CpuProfileNode
     }
 
-    /// *
     /// Returns profile node corresponding to the top frame the sample at
     /// the given index.
     pub unsafe fn get_sample(this: *const Self, index: i32) -> *const CpuProfileNode {
@@ -23442,7 +22465,6 @@ impl CpuProfile {
         (*profile_generator::CpuProfile::sample(profile, index)).node as *const CpuProfileNode
     }
 
-    /// *
     /// Returns the timestamp of the sample. The timestamp is the number of
     /// microseconds since some unspecified starting point.
     /// The point is equal to the starting point used by get_start_time.
@@ -23453,21 +22475,18 @@ impl CpuProfile {
         )
     }
 
-    /// *
     /// Returns state of the vm when sample was captured.
     pub unsafe fn get_sample_state(this: *const Self, index: i32) -> StateTag {
         let profile = this as *const profile_generator::CpuProfile;
         (*profile_generator::CpuProfile::sample(profile, index)).state_tag
     }
 
-    /// *
     /// Returns state of the embedder when sample was captured.
     pub unsafe fn get_sample_embedder_state(this: *const Self, index: i32) -> EmbedderStateTag {
         let profile = this as *const profile_generator::CpuProfile;
         (*profile_generator::CpuProfile::sample(profile, index)).embedder_state_tag
     }
 
-    /// *
     /// Returns the embedder-supplied sample context for the sample at the given
     /// index. The pointer was produced by the SampleContextExtractor installed
     /// on the CpuProfiler that recorded this profile. If no extractor was
@@ -23478,7 +22497,6 @@ impl CpuProfile {
         (*profile_generator::CpuProfile::sample(profile, index)).sample_context
     }
 
-    /// *
     /// Returns time when the profile recording was started (in microseconds)
     /// since some unspecified starting point.
     pub unsafe fn get_start_time(this: *const Self) -> isize {
@@ -23486,7 +22504,6 @@ impl CpuProfile {
         TimeDelta::in_microseconds(&profile_generator::CpuProfile::start_time(profile).base.since_origin())
     }
 
-    /// *
     /// Returns time when the profile recording was stopped (in microseconds)
     /// since some unspecified starting point.
     /// The point is equal to the starting point used by get_start_time.
@@ -23501,7 +22518,7 @@ pub unsafe fn to_internal_cpu_profile(profile: *const CpuProfile) -> *mut profil
 }
 
 impl CpuProfile {
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
     /// Prepare a serialized representation of the profile. The result
     /// is written into the stream provided in chunks of specified size.
     ///
@@ -23515,7 +22532,6 @@ impl CpuProfile {
     ///   samples: [strings array]
     ///   timeDeltas: [numbers array]
     /// }
-    ///
     pub unsafe fn serialize(this: *const Self, stream: *mut OutputStream, format: CpuProfileSerializationFormat) {
         Utils::api_check(
             matches!(format, CpuProfileSerializationFormat::JSON),
@@ -23523,7 +22539,7 @@ impl CpuProfile {
             c"Unknown serialization format".as_ptr(),
         );
         Utils::api_check(
-            ((**(stream as *const *const OutputStreamVtable)).get_chunk_size)(stream) > 0,
+            OutputStream::dyn_get_chunk_size(stream) > 0,
             c"v8::CpuProfile::Serialize".as_ptr(),
             c"Invalid stream chunk size".as_ptr(),
         );
@@ -23531,7 +22547,6 @@ impl CpuProfile {
         CpuProfileJSONSerializer::serialize(&raw mut serializer, stream);
     }
 
-    /// *
     /// Returns number of samples recorded. The samples are not recorded unless
     /// |record_samples| parameter of CpuProfiler::StartCpuProfiling is true.
     pub unsafe fn get_samples_count(this: *const Self) -> i32 {
@@ -23540,7 +22555,6 @@ impl CpuProfile {
 }
 
 impl v8_profiler::CpuProfiler {
-    /// *
     /// Creates a new CPU profiler for the |isolate|. The isolate must be
     /// initialized. The profiler object must be disposed after use by calling
     /// |Dispose| method.
@@ -23556,7 +22570,6 @@ impl v8_profiler::CpuProfiler {
 }
 
 impl CpuProfilingOptions {
-    /// *
     /// \param mode Type of computation of stack frame line numbers.
     /// \param max_samples The maximum number of samples that should be recorded by
     ///                   the profiler. Samples obtained after this limit will be
@@ -23608,7 +22621,6 @@ impl CpuProfilingOptions {
 }
 
 impl v8_profiler::CpuProfiler {
-    /// *
     /// Disposes the CPU profiler object.
     pub unsafe fn dispose(this: *mut Self) {
         if !(this as *mut CpuProfiler).is_null() {
@@ -23617,20 +22629,17 @@ impl v8_profiler::CpuProfiler {
         }
     }
 
-    /// *
     /// Synchronously collect current stack sample in all profilers attached to
     /// the |isolate|. The call does not affect number of ticks recorded for
     /// the current top node.
     /// |trace_id| is an optional identifier set to the collected sample.
     /// this is useful to associate the sample with a trace event.
-    /// static
     /// |trace_id| is an optional identifier stored in the sample record used
     /// to associate the sample with a trace event.
     pub unsafe fn collect_sample(v8_isolate: *mut v8_isolate::Isolate, trace_id: optional<usize>) {
         CpuProfiler::collect_sample_isolate(v8_isolate as *mut Isolate, trace_id);
     }
 
-    /// *
     /// Changes default CPU profiler sampling interval to the specified number
     /// of microseconds. Default interval is 1000us. This method must be called
     /// when there are no profiles being recorded.
@@ -23638,7 +22647,6 @@ impl v8_profiler::CpuProfiler {
         CpuProfiler::set_sampling_interval(this as *mut CpuProfiler, TimeDelta::from_microseconds(us as isize));
     }
 
-    /// *
     /// Sets whether or not the profiler should prioritize consistency of sample
     /// periodicity on Windows. Disabling this can greatly reduce CPU usage, but
     /// may result in greater variance in sample timings from the platform's
@@ -23648,7 +22656,7 @@ impl v8_profiler::CpuProfiler {
         CpuProfiler::set_use_precise_sampling(this as *mut CpuProfiler, use_precise_sampling);
     }
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
     /// Installs an embedder callback invoked as each sample is captured while
     /// this profiler is recording profiles. The pointer it returns is stored on
     /// the sample, and retrievable via CpuProfile::get_sample_context from every
@@ -23663,13 +22671,12 @@ impl v8_profiler::CpuProfiler {
         CpuProfiler::set_sample_context_extractor(this as *mut CpuProfiler, extractor);
     }
 
-    /// *
     /// Starts collecting a CPU profile. Several profiles may be collected at once.
     /// Generates an anonymous profiler, without a String identifier.
     pub unsafe fn start(
         this: *mut Self,
         options: *mut CpuProfilingOptions,
-        mut delegate: UniquePtrDiscardedSamplesDelegate,
+        mut delegate: unique_ptr<DiscardedSamplesDelegate, default_delete<DiscardedSamplesDelegate>>,
     ) -> CpuProfilingResult {
         let _delegate = rt::guard(&raw mut delegate);
         {
@@ -23678,12 +22685,13 @@ impl v8_profiler::CpuProfiler {
             CpuProfiler::start_profiling(
                 this as *mut CpuProfiler,
                 t.live(),
-                UniquePtrDiscardedSamplesDelegate::new_move(&raw mut delegate),
+                unique_ptr::<DiscardedSamplesDelegate, default_delete<DiscardedSamplesDelegate>>::new_move(
+                    &raw mut delegate,
+                ),
             )
         }
     }
 
-    /// *
     /// Starts collecting a CPU profile. Title may be an empty string. Several
     /// profiles may be collected at once. Attempts to start collecting several
     /// profiles with the same title are silently ignored.
@@ -23691,7 +22699,7 @@ impl v8_profiler::CpuProfiler {
         this: *mut Self,
         title: Local<v8_primitive::String>,
         options: *mut CpuProfilingOptions,
-        mut delegate: UniquePtrDiscardedSamplesDelegate,
+        mut delegate: unique_ptr<DiscardedSamplesDelegate, default_delete<DiscardedSamplesDelegate>>,
     ) -> CpuProfilingResult {
         let _delegate = rt::guard(&raw mut delegate);
         {
@@ -23703,12 +22711,13 @@ impl v8_profiler::CpuProfiler {
                     CpuProfilingOptions::construct_move(t.p(), options);
                     t.live()
                 },
-                UniquePtrDiscardedSamplesDelegate::new_move(&raw mut delegate),
+                unique_ptr::<DiscardedSamplesDelegate, default_delete<DiscardedSamplesDelegate>>::new_move(
+                    &raw mut delegate,
+                ),
             )
         }
     }
 
-    /// *
     /// The same as start_profiling above, but the CpuProfilingMode defaults to
     /// LeafNodeLineNumbers mode, which was the previous default behavior of the
     /// profiler.
@@ -23735,12 +22744,13 @@ impl v8_profiler::CpuProfiler {
                     CpuProfilingOptions::construct_move(t.p(), options);
                     t.live()
                 },
-                UniquePtrDiscardedSamplesDelegate::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
+                unique_ptr::<DiscardedSamplesDelegate, default_delete<DiscardedSamplesDelegate>>::from_mutrtcvoid(
+                    std::ptr::null_mut::<rt::c_void>(),
+                ),
             )
         }
     }
 
-    /// *
     /// Starts profiling with the same semantics as above, except with expanded
     /// parameters.
     ///
@@ -23775,12 +22785,13 @@ impl v8_profiler::CpuProfiler {
                     CpuProfilingOptions::construct_move(t.p(), options);
                     t.live()
                 },
-                UniquePtrDiscardedSamplesDelegate::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
+                unique_ptr::<DiscardedSamplesDelegate, default_delete<DiscardedSamplesDelegate>>::from_mutrtcvoid(
+                    std::ptr::null_mut::<rt::c_void>(),
+                ),
             )
         }
     }
 
-    /// *
     /// Starts collecting a CPU profile. Title may be an empty string. Several
     /// profiles may be collected at once. Attempts to start collecting several
     /// profiles with the same title are silently ignored.
@@ -23788,7 +22799,7 @@ impl v8_profiler::CpuProfiler {
         this: *mut Self,
         title: Local<v8_primitive::String>,
         options: *mut CpuProfilingOptions,
-        mut delegate: UniquePtrDiscardedSamplesDelegate,
+        mut delegate: unique_ptr<DiscardedSamplesDelegate, default_delete<DiscardedSamplesDelegate>>,
     ) -> CpuProfilingStatus {
         let _delegate = rt::guard(&raw mut delegate);
         {
@@ -23798,13 +22809,14 @@ impl v8_profiler::CpuProfiler {
                 this,
                 title,
                 t.live(),
-                UniquePtrDiscardedSamplesDelegate::new_move(&raw mut delegate),
+                unique_ptr::<DiscardedSamplesDelegate, default_delete<DiscardedSamplesDelegate>>::new_move(
+                    &raw mut delegate,
+                ),
             )
             .status
         }
     }
 
-    /// *
     /// The same as start_profiling above, but the CpuProfilingMode defaults to
     /// LeafNodeLineNumbers mode, which was the previous default behavior of the
     /// profiler.
@@ -23816,7 +22828,6 @@ impl v8_profiler::CpuProfiler {
         Self::start_string(this, title, record_samples).status
     }
 
-    /// *
     /// Starts profiling with the same semantics as above, except with expanded
     /// parameters.
     ///
@@ -23836,7 +22847,6 @@ impl v8_profiler::CpuProfiler {
         Self::start_string_cpu_profiling_mode(this, title, mode, record_samples, max_samples).status
     }
 
-    /// *
     /// Stops collecting CPU profile with a given title and returns it.
     /// If the title given is empty, finishes the last profile started.
     pub unsafe fn stop_profiling(this: *mut Self, title: Local<v8_primitive::String>) -> *mut CpuProfile {
@@ -23846,13 +22856,11 @@ impl v8_profiler::CpuProfiler {
         ) as *mut CpuProfile
     }
 
-    /// *
     /// Stops collecting CPU profile with a given id and returns it.
     pub unsafe fn stop(this: *mut Self, id: u32) -> *mut CpuProfile {
         CpuProfiler::stop_profiling_u32(this as *mut CpuProfiler, id) as *mut CpuProfile
     }
 
-    /// *
     /// Generate more detailed source positions to code objects. This results in
     /// better results when mapping profiling samples to script source.
     pub unsafe fn use_detailed_source_positions_for_profiling(v8_isolate: *mut v8_isolate::Isolate) {
@@ -23883,7 +22891,6 @@ impl CodeEvent {
 
     pub unsafe fn get_script_column(this: *mut Self) -> i32 { (*(this as *mut log::CodeEvent)).script_column }
 
-    /// *
     /// NOTE (mmarchini): We can't allocate objects in the heap when we collect
     /// existing code, and both the code type and the comment are not stored in the
     /// heap, so we return those as const char*.
@@ -23915,34 +22922,29 @@ impl CodeEvent {
 }
 
 impl CodeEventHandler {
-    /// *
     /// Creates a new listener for the |isolate|. The isolate must be initialized.
     /// The listener object must be disposed after use by calling |Dispose| method.
     /// Multiple listeners can be created for the same isolate.
     pub unsafe fn construct(this: *mut Self, v8_isolate: *mut v8_isolate::Isolate) {
-        (*this).vptr = &raw const CODE_EVENT_HANDLER_VTABLE.0.0.slots as *const rt::Table;
+        (*this).vptr = rt::table!(CODE_EVENT_HANDLER_VTABLE);
         let p = rt::operator_new(size_of::<ExternalLogEventListener>()) as *mut ExternalLogEventListener;
         ExternalLogEventListener::construct(p, v8_isolate as *mut Isolate);
         (*this).internal_listener = p as *mut rt::c_void;
     }
 
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).vptr = &raw const CODE_EVENT_HANDLER_VTABLE.0.0.slots as *const rt::Table;
+        (*this).vptr = rt::table!(CODE_EVENT_HANDLER_VTABLE);
         if !((*this).internal_listener as *mut ExternalLogEventListener).is_null() {
-            ((**((*this).internal_listener as *const *const ExternalLogEventListenerVtable)).delete)(
-                (*this).internal_listener as *mut ExternalLogEventListener,
-            );
+            ExternalLogEventListener::delete((*this).internal_listener as *mut ExternalLogEventListener);
         }
     }
 
-    /// *
     /// Call `enable()` to starts listening to code creation and code relocation
     /// events. These events will be handled by `Handle()`.
     pub unsafe fn enable(this: *mut Self) {
         ExternalLogEventListener::start_listening((*this).internal_listener as *mut ExternalLogEventListener, this);
     }
 
-    /// *
     /// Call `disable()` to stop listening to code creation and code relocation
     /// events.
     pub unsafe fn disable(this: *mut Self) {
@@ -23955,12 +22957,13 @@ pub unsafe fn to_internal_heap_graph_edge(edge: *const HeapGraphEdge) -> *mut he
 }
 
 impl HeapGraphEdge {
-    /// * Returns edge type (see HeapGraphEdge::Type).
+    /// Returns edge type (see HeapGraphEdge::Type).
     pub unsafe fn get_type(this: *const Self) -> HeapGraphEdgeType {
-        HeapGraphEdgeType::type_(heap_snapshot_generator::HeapGraphEdge::type_(to_internal_heap_graph_edge(this)) as u32)
+        HeapGraphEdgeType::from_raw(
+            heap_snapshot_generator::HeapGraphEdge::type_(to_internal_heap_graph_edge(this)) as u32
+        )
     }
 
-    /// *
     /// Returns edge name. This can be a variable name, an element index, or
     /// a property name.
     pub unsafe fn get_name(this: *const Self) -> Local<Value> {
@@ -23971,33 +22974,33 @@ impl HeapGraphEdge {
             | heap_snapshot_generator::HeapGraphEdgeType::Internal
             | heap_snapshot_generator::HeapGraphEdgeType::Property
             | heap_snapshot_generator::HeapGraphEdgeType::Shortcut
-            | heap_snapshot_generator::HeapGraphEdgeType::Weak => Local::<Value>::from_local(to_api_handle::<
-                v8_primitive::String,
-            >(
-                DirectHandle::<Object>::from_handle_string(Factory::internalize_utf8_string(
-                    Isolate::factory(i_isolate),
-                    basic_string_view::<i8, CharTraitsI8>::from_s(heap_snapshot_generator::HeapGraphEdge::name(edge)),
-                )),
-            )),
+            | heap_snapshot_generator::HeapGraphEdgeType::Weak => {
+                Local::<Value>::from_local(to_api_handle::<v8_primitive::String>(
+                    DirectHandle::<Object>::from_handle_string(Factory::internalize_utf8_string(
+                        Isolate::factory(i_isolate),
+                        string_view::from_s(heap_snapshot_generator::HeapGraphEdge::name(edge)),
+                    )),
+                ))
+            }
             heap_snapshot_generator::HeapGraphEdgeType::Element
             | heap_snapshot_generator::HeapGraphEdgeType::Hidden => {
-                Local::<Value>::from_local_number(to_api_handle::<Number>(DirectHandle::<Object>::from_handle_number(
-                    FactoryBase::<Factory>::new_number_from_int(
+                Local::<Value>::from_local_number(to_api_handle::<v8_primitive::Number>(
+                    DirectHandle::<Object>::from_handle_number(FactoryBase::<Factory>::new_number_from_int(
                         Isolate::factory(i_isolate) as *mut FactoryBase<Factory>,
                         heap_snapshot_generator::HeapGraphEdge::index(edge),
-                    ),
-                )))
+                    )),
+                ))
             }
         }
     }
 
-    /// * Returns origin node.
+    /// Returns origin node.
     pub unsafe fn get_from_node(this: *const Self) -> *const HeapGraphNode {
         let from = heap_snapshot_generator::HeapGraphEdge::from(to_internal_heap_graph_edge(this)) as *const HeapEntry;
         from as *const HeapGraphNode
     }
 
-    /// * Returns destination node.
+    /// Returns destination node.
     pub unsafe fn get_to_node(this: *const Self) -> *const HeapGraphNode {
         let to = heap_snapshot_generator::HeapGraphEdge::to(to_internal_heap_graph_edge(this)) as *const HeapEntry;
         to as *const HeapGraphNode
@@ -24007,12 +23010,11 @@ impl HeapGraphEdge {
 pub unsafe fn to_internal_heap_graph_node(entry: *const HeapGraphNode) -> *mut HeapEntry { entry as *mut HeapEntry }
 
 impl HeapGraphNode {
-    /// * Returns node type (see HeapGraphNode::Type).
+    /// Returns node type (see HeapGraphNode::Type).
     pub unsafe fn get_type(this: *const Self) -> HeapGraphNodeType {
-        HeapGraphNodeType::type_(HeapEntry::type_(to_internal_heap_graph_node(this)) as u32)
+        HeapGraphNodeType::from_raw(HeapEntry::type_(to_internal_heap_graph_node(this)) as u32)
     }
 
-    /// *
     /// Returns node name. Depending on node's type this can be the name
     /// of the constructor (for objects), the name of the function (for
     /// closures), string value, or an empty string (for compiled code).
@@ -24021,29 +23023,28 @@ impl HeapGraphNode {
         to_api_handle::<v8_primitive::String>(DirectHandle::<Object>::from_handle_string(
             Factory::internalize_utf8_string(
                 Isolate::factory(i_isolate),
-                basic_string_view::<i8, CharTraitsI8>::from_s(HeapEntry::name(to_internal_heap_graph_node(this))),
+                string_view::from_s(HeapEntry::name(to_internal_heap_graph_node(this))),
             ),
         ))
     }
 
-    /// *
     /// Returns node id. For the same heap object, the id remains the same
     /// across all snapshots.
     pub unsafe fn get_id(this: *const Self) -> u32 { HeapEntry::id(to_internal_heap_graph_node(this)) }
 
-    /// * Returns node's own size, in bytes.
+    /// Returns node's own size, in bytes.
     pub unsafe fn get_shallow_size(this: *const Self) -> usize {
         HeapEntry::self_size(to_internal_heap_graph_node(this))
     }
 
-    /// * Returns child nodes count of the node.
+    /// Returns child nodes count of the node.
     pub unsafe fn get_children_count(this: *const Self) -> i32 {
         HeapEntry::children_count(to_internal_heap_graph_node(this))
     }
 
-    /// * Retrieves a child by index.
+    /// Retrieves a child by index.
     pub unsafe fn get_child(this: *const Self, index: i32) -> *const HeapGraphEdge {
-        HeapEntry::child(to_internal_heap_graph_node(this), index) as *const HeapGraphEdge
+        HeapEntry::child_mut(to_internal_heap_graph_node(this), index) as *const HeapGraphEdge
     }
 }
 
@@ -24052,7 +23053,6 @@ pub unsafe fn to_internal_heap_snapshot(snapshot: *const HeapSnapshot) -> *mut h
 }
 
 impl HeapSnapshot {
-    /// *
     /// Deletes the snapshot and removes it from HeapProfiler's list.
     /// All pointers to nodes, edges and paths previously returned become
     /// invalid.
@@ -24060,46 +23060,47 @@ impl HeapSnapshot {
         let i_isolate = heap_profiler::HeapProfiler::isolate(heap_snapshot_generator::HeapSnapshot::profiler(
             to_internal_heap_snapshot(this),
         ));
-        if heap_profiler::HeapProfiler::get_snapshots_count(Heap::heap_profiler(Isolate::heap(i_isolate))) > 1
-            || heap_profiler::HeapProfiler::is_taking_snapshot(Heap::heap_profiler(Isolate::heap(i_isolate)))
+        if heap_profiler::HeapProfiler::get_snapshots_count(Heap::heap_profiler(Isolate::heap_mut(i_isolate))) > 1
+            || heap_profiler::HeapProfiler::is_taking_snapshot(Heap::heap_profiler(Isolate::heap_mut(i_isolate)))
         {
             heap_snapshot_generator::HeapSnapshot::delete(to_internal_heap_snapshot(this));
         } else {
             // If this is the last snapshot, clean up all accessory data as well.
-            heap_profiler::HeapProfiler::delete_all_snapshots(Heap::heap_profiler(Isolate::heap(i_isolate)));
+            heap_profiler::HeapProfiler::delete_all_snapshots(Heap::heap_profiler(Isolate::heap_mut(i_isolate)));
         }
     }
 
-    /// * Returns the root node of the heap graph.
+    /// Returns the root node of the heap graph.
     pub unsafe fn get_root(this: *const Self) -> *const HeapGraphNode {
         heap_snapshot_generator::HeapSnapshot::root(to_internal_heap_snapshot(this)) as *const HeapGraphNode
     }
 
-    /// * Returns a node by its id.
+    /// Returns a node by its id.
     pub unsafe fn get_node_by_id(this: *const Self, id: u32) -> *const HeapGraphNode {
         heap_snapshot_generator::HeapSnapshot::get_entry_by_id_mut(to_internal_heap_snapshot(this), id)
             as *const HeapGraphNode
     }
 
-    /// * Returns total nodes count in the snapshot.
+    /// Returns total nodes count in the snapshot.
     pub unsafe fn get_nodes_count(this: *const Self) -> i32 {
-        deque::<HeapEntry>::size(heap_snapshot_generator::HeapSnapshot::entries(to_internal_heap_snapshot(this))) as i32
+        deque::<HeapEntry>::size(heap_snapshot_generator::HeapSnapshot::entries_mut(to_internal_heap_snapshot(this)))
+            as i32
     }
 
-    /// * Returns a node by index.
+    /// Returns a node by index.
     pub unsafe fn get_node(this: *const Self, index: i32) -> *const HeapGraphNode {
         deque::<HeapEntry>::at(
-            heap_snapshot_generator::HeapSnapshot::entries(to_internal_heap_snapshot(this)),
+            heap_snapshot_generator::HeapSnapshot::entries_mut(to_internal_heap_snapshot(this)),
             index as usize,
         ) as *const HeapGraphNode
     }
 
-    /// * Returns a max seen JS object Id.
+    /// Returns a max seen JS object Id.
     pub unsafe fn get_max_snapshot_js_object_id(this: *const Self) -> u32 {
         heap_snapshot_generator::HeapSnapshot::max_snapshot_js_object_id(to_internal_heap_snapshot(this))
     }
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
     /// Prepare a serialized representation of the snapshot. The result
     /// is written into the stream provided in chunks of specified size.
     /// The total length of the serialized snapshot is unknown in
@@ -24131,7 +23132,7 @@ impl HeapSnapshot {
             c"Unknown serialization format".as_ptr(),
         );
         Utils::api_check(
-            ((**(stream as *const *const OutputStreamVtable)).get_chunk_size)(stream) > 0,
+            OutputStream::dyn_get_chunk_size(stream) > 0,
             c"v8::HeapSnapshot::Serialize".as_ptr(),
             c"Invalid stream chunk size".as_ptr(),
         );
@@ -24141,7 +23142,7 @@ impl HeapSnapshot {
 }
 
 impl HeapProfiler {
-    /// * Returns the number of snapshots taken.
+    /// Returns the number of snapshots taken.
     pub unsafe fn get_snapshot_count(this: *mut Self) -> i32 {
         heap_profiler::HeapProfiler::get_snapshots_count(this as *const heap_profiler::HeapProfiler)
     }
@@ -24150,7 +23151,7 @@ impl HeapProfiler {
         this: *mut Self,
         v8_context: Local<Context>,
         predicate: *mut QueryObjectPredicate,
-        objects: *mut VectorObjectGlobalAllocator,
+        objects: *mut VectorObjectGlobal,
     ) {
         let isolate = Isolate::Current();
         let profiler = this as *mut heap_profiler::HeapProfiler;
@@ -24165,13 +23166,12 @@ impl HeapProfiler {
         );
     }
 
-    /// * Returns a snapshot by index.
+    /// Returns a snapshot by index.
     pub unsafe fn get_heap_snapshot(this: *mut Self, index: i32) -> *const HeapSnapshot {
         heap_profiler::HeapProfiler::get_snapshot(this as *mut heap_profiler::HeapProfiler, index)
             as *const HeapSnapshot
     }
 
-    /// *
     /// Returns SnapshotObjectId for a heap object referenced by |value| if
     /// it has been seen by the heap profiler, UNKNOWN_OBJECT_ID otherwise.
     pub unsafe fn get_object_id(this: *mut Self, value: Local<Value>) -> u32 {
@@ -24179,14 +23179,12 @@ impl HeapProfiler {
         heap_profiler::HeapProfiler::get_snapshot_object_id(this as *mut heap_profiler::HeapProfiler, obj)
     }
 
-    /// *
     /// Returns SnapshotObjectId for a native object referenced by |value| if it
     /// has been seen by the heap profiler, UNKNOWN_OBJECT_ID otherwise.
     pub unsafe fn get_object_id_void(this: *mut Self, value: *mut rt::c_void) -> u32 {
         heap_profiler::HeapProfiler::get_snapshot_object_id_void(this as *mut heap_profiler::HeapProfiler, value)
     }
 
-    /// *
     /// Returns heap object with given SnapshotObjectId if the object is alive,
     /// otherwise empty handle is returned.
     pub unsafe fn find_object_by_id(this: *mut Self, id: u32) -> Local<Value> {
@@ -24199,7 +23197,6 @@ impl HeapProfiler {
         Utils::to_local_object(obj)
     }
 
-    /// *
     /// Clears internal map from SnapshotObjectId to heap object. The new objects
     /// will not be added into it unless a heap snapshot is taken or heap object
     /// tracking is kicked off.
@@ -24207,7 +23204,6 @@ impl HeapProfiler {
         heap_profiler::HeapProfiler::clear_heap_object_map(this as *mut heap_profiler::HeapProfiler);
     }
 
-    /// *
     /// Takes a heap snapshot.
     ///
     /// \returns the snapshot.
@@ -24216,7 +23212,6 @@ impl HeapProfiler {
             as *const HeapSnapshot
     }
 
-    /// *
     /// Takes a heap snapshot. See `HeapSnapshotOptions` for details on the
     /// parameters.
     ///
@@ -24238,14 +23233,12 @@ impl HeapProfiler {
         Self::take_heap_snapshot(this, &raw const options)
     }
 
-    /// *
     /// Obtains list of Detached JS Wrapper Objects. This functon calls garbage
     /// collection, then iterates over traced handles in the isolate
-    pub unsafe fn get_detached_js_wrapper_objects(ret: *mut VectorValueLocalAllocator, this: *mut Self) {
+    pub unsafe fn get_detached_js_wrapper_objects(ret: *mut VectorValueLocal, this: *mut Self) {
         heap_profiler::HeapProfiler::get_detached_js_wrapper_objects(ret, this as *mut heap_profiler::HeapProfiler);
     }
 
-    /// *
     /// Starts tracking of heap objects population statistics. After calling
     /// this method, all heap objects relocations done by the garbage collector
     /// are being registered.
@@ -24260,7 +23253,6 @@ impl HeapProfiler {
         );
     }
 
-    /// *
     /// Stops tracking of heap objects population statistics, cleans up all
     /// collected data. start_heap_objects_tracking must be called again prior to
     /// calling get_heap_stats next time.
@@ -24268,7 +23260,6 @@ impl HeapProfiler {
         heap_profiler::HeapProfiler::stop_heap_objects_tracking(this as *mut heap_profiler::HeapProfiler);
     }
 
-    /// *
     /// Adds a new time interval entry to the aggregated statistics array. The
     /// time interval entry contains information on the current heap objects
     /// population size. The method also updates aggregated statistics and
@@ -24285,7 +23276,7 @@ impl HeapProfiler {
         heap_profiler::HeapProfiler::push_heap_objects_stats(heap_profiler, stream, timestamp_us)
     }
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
     /// Starts gathering a sampling heap profile. A sampling heap profile is
     /// similar to tcmalloc's heap profiler and Go's mprof. It samples object
     /// allocations and builds an online 'sampling' heap profile. At any point in
@@ -24332,13 +23323,11 @@ impl HeapProfiler {
         )
     }
 
-    /// *
     /// Stops the sampling heap profile and discards the current profile.
     pub unsafe fn stop_sampling_heap_profiler(this: *mut Self) {
         heap_profiler::HeapProfiler::stop_sampling_heap_profiler(this as *mut heap_profiler::HeapProfiler);
     }
 
-    /// *
     /// Updates the sampling interval for a currently running sampling heap
     /// profiler. The new interval is used for future sample scheduling.
     ///
@@ -24350,16 +23339,17 @@ impl HeapProfiler {
         );
     }
 
-    /// *
     /// Returns the currently retained allocation samples without materializing
     /// the full allocation profile tree.
     ///
     /// Returns an empty vector if the sampling heap profiler is not running.
-    pub unsafe fn get_sampling_heap_profiler_samples(ret: *mut VectorAllocationProfileSample, this: *mut Self) {
+    pub unsafe fn get_sampling_heap_profiler_samples(
+        ret: *mut vector<AllocationProfileSample, allocator<AllocationProfileSample>>,
+        this: *mut Self,
+    ) {
         heap_profiler::HeapProfiler::get_sampling_heap_profiler_samples(ret, this as *mut heap_profiler::HeapProfiler);
     }
 
-    /// *
     /// Returns the sampled profile of allocations allocated (and still live) since
     /// start_sampling_heap_profiler was called. The ownership of the pointer is
     /// transferred to the caller. Returns nullptr if sampling heap profiler is not
@@ -24368,7 +23358,6 @@ impl HeapProfiler {
         heap_profiler::HeapProfiler::get_allocation_profile(this as *mut heap_profiler::HeapProfiler)
     }
 
-    /// *
     /// Deletes all snapshots taken. All previously returned pointers to
     /// snapshots and their contents become invalid after this call.
     pub unsafe fn delete_all_heap_snapshots(this: *mut Self) {
@@ -24376,8 +23365,8 @@ impl HeapProfiler {
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl EmbedderGraph {
-    /// *
     /// Returns a node corresponding to the given V8 value. Ownership is not
     /// transferred. The result pointer is valid while the graph is alive.
     ///
@@ -24394,6 +23383,7 @@ impl EmbedderGraph {
 }
 
 impl HeapProfiler {
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn add_build_embedder_graph_callback(
         this: *mut Self,
         callback: Option<unsafe fn(*mut v8_isolate::Isolate, *mut EmbedderGraph, *mut rt::c_void)>,
@@ -24406,6 +23396,7 @@ impl HeapProfiler {
         );
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn remove_build_embedder_graph_callback(
         this: *mut Self,
         callback: Option<unsafe fn(*mut v8_isolate::Isolate, *mut EmbedderGraph, *mut rt::c_void)>,
@@ -24418,6 +23409,7 @@ impl HeapProfiler {
         );
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn set_get_detachedness_callback(
         this: *mut Self,
         callback: Option<unsafe fn(*mut v8_isolate::Isolate, *const Local<Value>, u16, *mut rt::c_void) -> u8>,
@@ -24430,13 +23422,11 @@ impl HeapProfiler {
         );
     }
 
-    /// *
     /// Returns whether the heap profiler is currently taking a snapshot.
     pub unsafe fn is_taking_snapshot(this: *mut Self) -> bool {
         heap_profiler::HeapProfiler::is_taking_snapshot(this as *const heap_profiler::HeapProfiler)
     }
 
-    /// *
     /// Allocates a copy of the provided string within the heap snapshot generator
     /// and returns a pointer to the copy. May only be called during heap snapshot
     /// generation.
@@ -24454,13 +23444,15 @@ impl EmbedderStateScope {
     ) {
         let p = rt::operator_new(size_of::<EmbedderState>()) as *mut EmbedderState;
         EmbedderState::construct(p, v8_isolate, context, tag);
-        (*this).embedder_state = UniquePtrEmbedderState::with_p(p);
+        (*this).embedder_state = unique_ptr::<EmbedderState, default_delete<EmbedderState>>::with_p(p);
     }
 
     /// std::unique_ptr's destructor is not compatible with Forward declared
     /// EmbedderState class.
     /// Default destructor must be defined in implementation file.
-    pub unsafe fn destroy(this: *mut Self) { UniquePtrEmbedderState::destroy_2::<()>(&raw mut (*this).embedder_state); }
+    pub unsafe fn destroy(this: *mut Self) {
+        unique_ptr::<EmbedderState, default_delete<EmbedderState>>::destroy_2::<()>(&raw mut (*this).embedder_state);
+    }
 }
 
 impl TracedReferenceBase {
@@ -24551,13 +23543,17 @@ impl RegisterState {
         (*this).sp = std::ptr::null_mut::<rt::c_void>();
         (*this).fp = std::ptr::null_mut::<rt::c_void>();
         (*this).lr = std::ptr::null_mut::<rt::c_void>();
-        (*this).callee_saved = UniquePtrCalleeSavedRegisters::new();
+        (*this).callee_saved = unique_ptr::<CalleeSavedRegisters, default_delete<CalleeSavedRegisters>>::new();
     }
 
-    pub unsafe fn destroy(this: *mut Self) { UniquePtrCalleeSavedRegisters::destroy_3(&raw mut (*this).callee_saved); }
+    pub unsafe fn destroy(this: *mut Self) {
+        unique_ptr::<CalleeSavedRegisters, default_delete<CalleeSavedRegisters>>::destroy_3(
+            &raw mut (*this).callee_saved,
+        );
+    }
 
     pub unsafe fn construct_copy(this: *mut Self, other: *const Self) {
-        (*this).callee_saved = UniquePtrCalleeSavedRegisters::new();
+        (*this).callee_saved = unique_ptr::<CalleeSavedRegisters, default_delete<CalleeSavedRegisters>>::new();
         Self::assign(this, other);
     }
 
@@ -24569,13 +23565,17 @@ impl RegisterState {
             (*this).lr = (*other).lr;
             if (*other).callee_saved.to_bool() {
                 // Make a deep copy if {other.callee_saved} is non-null.
-                UniquePtrCalleeSavedRegisters::assign_move_unique_ptr_move_2(
+                unique_ptr::<CalleeSavedRegisters, default_delete<CalleeSavedRegisters>>::assign_move_unique_ptr_2(
                     &raw mut (*this).callee_saved,
-                    &mut rt::scoped(make_unique::<CalleeSavedRegisters>(*(*other).callee_saved.deref())).0,
+                    &mut rt::scoped(make_unique::<
+                        CalleeSavedRegisters,
+                        unique_ptr<CalleeSavedRegisters, default_delete<CalleeSavedRegisters>>,
+                    >(*(*other).callee_saved.deref()))
+                    .0,
                 );
             } else {
                 // Otherwise, set {callee_saved} to null to match {other}.
-                UniquePtrCalleeSavedRegisters::reset_ptr(
+                unique_ptr::<CalleeSavedRegisters, default_delete<CalleeSavedRegisters>>::reset_ptr_2(
                     &raw mut (*this).callee_saved,
                     std::ptr::null_mut::<CalleeSavedRegisters>(),
                 );
@@ -24585,6 +23585,7 @@ impl RegisterState {
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 /// This is a wrapper function called from CallApiGetter builtin when profiling
 /// or side-effect checking is enabled. It's supposed to set up the runtime
 /// call stats scope and check if the getter has side-effects in case debugger
@@ -24621,6 +23622,7 @@ pub unsafe fn invoke_accessor_getter_callback(
     rt::known(getter)(rt::same_bytes(property), info);
 }
 
+#[cfg(not(feature = "libv8.so"))]
 /// This is a wrapper function called from CallNamedInterceptorGetter builtin
 /// when profiling or side-effect checking is enabled. It's supposed to set up
 /// the runtime call stats scope and check if the getter has side-effects
@@ -24650,10 +23652,11 @@ pub unsafe fn invoke_named_interceptor_getter_callback(
             info as *const rt::c_void
         )
     );
-    let intercepted = Intercepted::intercepted(rt::known(getter)(rt::same_bytes(property), info));
+    let intercepted = Intercepted::from_raw(rt::known(getter)(rt::same_bytes(property), info));
     intercepted
 }
 
+#[cfg(not(feature = "libv8.so"))]
 /// This is a wrapper function called from CallNamedInterceptorSetter builtin
 /// when profiling or side-effect checking is enabled. It's supposed to set up
 /// the runtime call stats scope and check if the setter has side-effects
@@ -24684,8 +23687,7 @@ pub unsafe fn invoke_named_interceptor_setter_callback(
             info as *const rt::c_void
         )
     );
-    let intercepted =
-        Intercepted::intercepted(rt::known(setter)(rt::same_bytes(property), rt::same_bytes(value), info));
+    let intercepted = Intercepted::from_raw(rt::known(setter)(rt::same_bytes(property), rt::same_bytes(value), info));
     intercepted
 }
 
@@ -24698,6 +23700,7 @@ pub unsafe fn get_target_function_template_info(
     cast::<TaggedObject, Tagged<FunctionTemplateInfo>, FunctionTemplateInfo, Object>(target)
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[inline]
 pub unsafe fn invoke_function_callback(info: *const FunctionCallbackInfo<Value>, mode: CallApiCallbackMode) {
     let i_isolate = FunctionCallbackInfo::<Value>::get_isolate(info) as *mut Isolate;
@@ -24773,37 +23776,21 @@ pub unsafe fn invoke_finalization_registry_cleanup_from_task(
     JSFinalizationRegistry::cleanup_with_isolate(i_isolate, finalization_registry);
 }
 
-pub trait ConvertDouble<T>: Sized {
-    unsafe fn convert_double(d: f64) -> T;
-}
-
 pub unsafe fn convert_double(d: f64) -> i32 { double_to_int32(d) }
 
-impl ConvertDouble<i32> for f64 {
-    #[inline(always)]
-    unsafe fn convert_double(d: Self) -> i32 { convert_double(d) }
-}
+rt::forward!(f64 as ConvertDouble<i32>: convert_double(d: Self) -> i32 = convert_double);
 
 pub unsafe fn convert_double_u32(d: f64) -> u32 { double_to_uint32(d) }
 
-impl ConvertDouble<u32> for f64 {
-    #[inline(always)]
-    unsafe fn convert_double(d: Self) -> u32 { convert_double_u32(d) }
-}
+rt::forward!(f64 as ConvertDouble<u32>: convert_double(d: Self) -> u32 = convert_double_u32);
 
 pub unsafe fn convert_double_f32(d: f64) -> f32 { double_to_float32(d) }
 
-impl ConvertDouble<f32> for f64 {
-    #[inline(always)]
-    unsafe fn convert_double(d: Self) -> f32 { convert_double_f32(d) }
-}
+rt::forward!(f64 as ConvertDouble<f32>: convert_double(d: Self) -> f32 = convert_double_f32);
 
 pub unsafe fn convert_double_f64(d: f64) -> f64 { d }
 
-impl ConvertDouble<f64> for f64 {
-    #[inline(always)]
-    unsafe fn convert_double(d: Self) -> Self { convert_double_f64(d) }
-}
+rt::forward!(f64 as ConvertDouble<f64>: convert_double(d: Self) -> Self = convert_double_f64);
 
 pub unsafe fn convert_double_isize(d: f64) -> isize { double_to_web_idl_int64(d) }
 
@@ -24814,17 +23801,37 @@ pub unsafe fn convert_double_bool(d: f64) -> bool {
     !isnan_f64(d) && d != 0.0
 }
 
+pub trait Index: Sized {
+    unsafe fn index(this: *const Self, i: i32) -> Local<Value>;
+}
+
+pub trait This: Sized {
+    unsafe fn this__(this: *const Self) -> Local<v8_object::Object>;
+}
+
+pub trait DataV2<const N: u32>: Sized {
+    unsafe fn data_v2(this: *const Self) -> Local<Data>;
+}
+
+pub trait GetReturnValue<T>: Sized {
+    unsafe fn get_return_value(this: *const Self) -> ReturnValue<T>;
+}
+
+pub trait Length: Sized {
+    unsafe fn length(this: *const Self) -> i32;
+}
+
 // Undefine macros for jumbo build.
 
 pub unsafe fn validate_function_callback_info<T: Copy>(info: *const FunctionCallbackInfo<T>) -> bool
 where
-    FunctionCallbackInfo<T>: Index + GetIsolate + This + DataV2<0> + GetReturnValue<T>,
+    FunctionCallbackInfo<T>: Length + Index + GetIsolate + This + DataV2<0> + GetReturnValue<T>,
 {
-    check_ge!(FunctionCallbackInfo::<T>::length(info), 0, c"info.Length() >= 0");
+    check_ge!(<FunctionCallbackInfo<T> as Length>::length(info), 0, c"info.Length() >= 0");
     // Theortically args-length is unlimited, practically we run out of stack
     // space. This should guard against accidentally used raw pointers.
-    check_le_2!(FunctionCallbackInfo::<T>::length(info), 0xFFFFF, c"info.Length() <= 0xFFFFF");
-    if FunctionCallbackInfo::<T>::length(info) > 0 {
+    check_le_2!(<FunctionCallbackInfo<T> as Length>::length(info), 0xFFFFF, c"info.Length() <= 0xFFFFF");
+    if <FunctionCallbackInfo<T> as Length>::length(info) > 0 {
         check!(
             Data::is_value(Local::<Value>::arrow(&<FunctionCallbackInfo<T> as Index>::index(info, 0)) as *const Data),
             c"info[0]->IsValue()"
@@ -24832,7 +23839,7 @@ where
         check!(
             Data::is_value(Local::<Value>::arrow(&<FunctionCallbackInfo<T> as Index>::index(
                 info,
-                FunctionCallbackInfo::<T>::length(info).wrapping_sub(1)
+                <FunctionCallbackInfo<T> as Length>::length(info).wrapping_sub(1)
             )) as *const Data),
             c"info[info.Length() - 1]->IsValue()"
         );
@@ -24855,6 +23862,14 @@ where
         c"info.GetReturnValue().Get()->IsValue()"
     );
     true
+}
+
+pub trait Holder: Sized {
+    unsafe fn holder(this: *const Self) -> Local<v8_object::Object>;
+}
+
+pub trait ShouldThrowOnError: Sized {
+    unsafe fn should_throw_on_error(this: *const Self) -> bool;
 }
 
 pub unsafe fn validate_property_callback_info<T: Copy, const N: u32, const M: u32>(
@@ -24987,19 +24002,16 @@ impl ExternalMemoryAccounter {
 
     pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self { this }
 
-    /// *
     /// Reports an increase of `size` bytes of external memory.
     pub unsafe fn increase(this: *mut Self, isolate: *mut v8_isolate::Isolate, size: usize) {
         v8_isolate::Isolate::adjust_amount_of_external_allocated_memory_impl(isolate, size as isize);
     }
 
-    /// *
     /// Reports an update of `delta` bytes of external memory.
     pub unsafe fn update(this: *mut Self, isolate: *mut v8_isolate::Isolate, delta: isize) {
         v8_isolate::Isolate::adjust_amount_of_external_allocated_memory_impl(isolate, delta);
     }
 
-    /// *
     /// Reports an decrease of `size` bytes of external memory.
     pub unsafe fn decrease(this: *mut Self, isolate: *mut v8_isolate::Isolate, size: usize) {
         if size == 0 {
@@ -25009,16 +24021,15 @@ impl ExternalMemoryAccounter {
             return;
         }
         let i_isolate = isolate as *mut Isolate;
-        Heap::update_external_memory(Isolate::heap(i_isolate), (size as isize).wrapping_neg());
+        Heap::update_external_memory(Isolate::heap_mut(i_isolate), (size as isize).wrapping_neg());
     }
 
-    /// *
     /// Returns the amount of external memory registered for `isolate`.
     pub unsafe fn get_total_amount_of_external_allocated_memory_for_testing(
         isolate: *const v8_isolate::Isolate,
     ) -> isize {
         let i_isolate = isolate as *const Isolate;
-        Heap::external_memory(Isolate::heap_const(i_isolate)) as isize
+        Heap::external_memory(Isolate::heap(i_isolate)) as isize
     }
 }
 
@@ -25051,28 +24062,24 @@ pub unsafe fn try_to_copy_and_convert_array_to_cpp_buffer_f64(
 }
 
 impl SourceLocation {
-    /// *
     /// Returns a human-readable string representing this object.
     ///
     /// \returns a human-readable string representing source location information.
-    pub unsafe fn to_string(ret: *mut basic_string<i8>, this: *const Self) {
+    pub unsafe fn to_string(ret: *mut string, this: *const Self) {
         if !(*this).to_bool() {
-            <basic_string<i8>>::construct(ret);
+            *ret = string::new();
             return;
         }
         {
-            rt::temp!(t, basic_ostringstream);
-            basic_ostringstream::construct(t.p());
-            basic_ostringstream::str_mut(
+            rt::temp!(t, ostringstream);
+            ostringstream::construct(t.p());
+            ostringstream::str_move(
                 ret,
-                shl_3::<basic_ostringstream, u32>(
-                    shl_2::<basic_ostringstream, i8, CharTraitsI8>(
-                        shl_2::<basic_ostringstream, *const i8, CharTraitsI8>(
-                            shl_2::<basic_ostringstream, i8, CharTraitsI8>(
-                                shl_2::<basic_ostringstream, *const i8, CharTraitsI8>(
-                                    t.live(),
-                                    (*this).loc.function_name(),
-                                ),
+                shl_2::<ostringstream, u32>(
+                    shl_4::<ostringstream, i8, CharTraitsI8>(
+                        shl_4::<ostringstream, *const i8, CharTraitsI8>(
+                            shl_4::<ostringstream, i8, CharTraitsI8>(
+                                shl_4::<ostringstream, *const i8, CharTraitsI8>(t.live(), (*this).loc.function_name()),
                                 b'@' as i8,
                             ),
                             (*this).loc.file_name(),
@@ -25085,3 +24092,9 @@ impl SourceLocation {
         }
     }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../embed/src/api/api.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

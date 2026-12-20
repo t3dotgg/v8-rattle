@@ -5,36 +5,31 @@
 // From src/snapshot/code-serializer.cc, src/snapshot/code-serializer.h
 
 use crate::instance_types;
-use crate::experimental::fuzztests::modules_fuzztest::Destroy;
 use crate::imports::{sha256_final, sha256_init, sha256_update, stdout};
 use crate::include::v8_internal::{ExternalPointerTag, MB, NULL_ADDRESS};
-use crate::include::v8_maybe::Eq;
+use crate::include::v8_maybe::Destroy;
 use crate::include::v8_message::ScriptOriginOptions;
-use crate::include::v8_platform::{
-    PageAllocatorAllocationHint, PageAllocatorPermission, PageAllocatorVtable, TracingControllerVtable,
-};
+use crate::include::v8_platform::{PageAllocatorAllocationHint, PageAllocatorPermission};
 use crate::include::v8_script::{BufferPolicy, CachedData, CompatibilityCheckResult};
 use crate::include::v8_source_location::SourceLocation;
 use crate::lib::algorithm::fill_n;
 use crate::lib::array::{array, eq};
 use crate::lib::iterator::__wrap_iter;
-use crate::lib::memory::UniquePtrPersistentHandles;
+use crate::lib::memory::{allocator, default_delete, unique_ptr};
 use crate::lib::openssl::sha2::sha256_state_st;
 use crate::lib::optional::optional;
-use crate::lib::vector::{VectorScriptHandleAllocator, VectorWasmType};
-use crate::opaque::HeapObjectSizeTag;
+use crate::lib::vector::{VectorScriptHandle, vector};
 use crate::src::base::atomicops::{acquire_load_isize, relaxed_load_i8, release_store_isize};
-use crate::src::base::bit_field::{
-    BIT_FIELD_SHIFT_0, BIT_FIELD_SHIFT_29, BIT_FIELD_SHIFT_30, BitFieldBool29, BitFieldBool30, BitFieldU32_0_29,
-};
-use crate::src::base::logging::{check, check_implies, v8_fatal};
+use crate::src::base::bit_field::{BIT_FIELD_SHIFT_0, BIT_FIELD_SHIFT_29, BIT_FIELD_SHIFT_30, BitField};
+use crate::src::base::container_utils::contains_external_pointer_tag;
+use crate::src::base::logging::{Eq, Ne, check, check_implies, cmp_le_impl_i32_lhs, v8_fatal};
 use crate::src::base::macros::round_up_usize;
 use crate::src::base::memory::write_little_endian_value;
 use crate::src::base::numerics::safe_conversions::{checked_cast_i32_usize, checked_cast_u32_usize, checked_cast_usize};
 use crate::src::base::platform::elapsed_timer::ElapsedTimer;
 use crate::src::base::platform::platform::{PreventNonDefaultParameters, Stack, Thread, ThreadOptions};
 use crate::src::base::platform::time::TimeDelta;
-use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::strong_alias::SafeHeapObjectSize;
 use crate::src::base::vector::{ConstVector, Vector, vector_of_with_size};
 use crate::src::baseline::baseline::can_compile_with_baseline;
 use crate::src::baseline::baseline_batch_compiler::BaselineBatchCompiler;
@@ -43,16 +38,14 @@ use crate::src::codegen::background_merge_task::BackgroundMergeTask;
 use crate::src::codegen::compiler::set_script_fields_from_details;
 use crate::src::codegen::external_reference_encoder::ExternalReferenceEncoderValue;
 use crate::src::codegen::script_details::ScriptDetails;
-use crate::src::common::assert_scope::PerThreadAssertScopeEmpty;
+use crate::src::common::assert_scope::DisallowGarbageCollection;
 use crate::src::common::globals::{
     ACQUIRE_LOAD, AllocationType, CachedTieringDecision, MAX_INT, POINTER_ALIGNMENT, POINTER_ALIGNMENT_MASK,
     ThreadKind, UINT32_SIZE,
 };
-use crate::src::copies::base::container_utils::contains_external_pointer_tag;
-use crate::src::copies::base::logging::cmp_le_impl_u32_2;
 use crate::src::copies::base::macros::{is_aligned_i32_isize, is_aligned_isize_isize, is_aligned_usize_isize};
 use crate::src::copies::lib::algorithm::copy_n_str_i32;
-use crate::src::copies::lib::array::ArrayExternalPointerTag;
+use crate::src::copies::lib::array::Array0ExternalPointerTag;
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::local_isolate::LocalIsolate;
 use crate::src::flags::flags::{FlagList, V8_FLAGS};
@@ -61,12 +54,12 @@ use crate::src::handles::handles::{
 };
 use crate::src::handles::local_handles::LocalHandleScope;
 use crate::src::handles::maybe_handles::{MaybeDirectHandle, MaybeHandle, MaybeObjectDirectHandle};
+use crate::src::handles::persistent_handles::PersistentHandles;
 use crate::src::heap::factory::Factory;
 use crate::src::heap::heap::Heap;
 use crate::src::heap::heap_layout::HeapLayout;
 use crate::src::heap::local_heap::LocalHeap;
 use crate::src::heap::parked_scope::{ParkingThread, UnparkedScope};
-use crate::src::interpreter::bytecode_node::Ne;
 use crate::src::logging::code_events::{CodeTag, Logger};
 use crate::src::logging::counters::{Counters, Histogram};
 use crate::src::logging::counters_scopes::NestedTimedHistogramScope;
@@ -95,7 +88,7 @@ use crate::src::objects::shared_function_info::{
 };
 use crate::src::objects::slots::FullObjectSlot;
 use crate::src::objects::string::{FlatContent, SharedStringAccessGuardIfNeeded, String};
-use crate::src::objects::tagged::{Tagged, TaggedBytecodeArray, TaggedHeapObject, TaggedObject, TaggedStringUnion};
+use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedObject, TaggedUnion};
 use crate::src::objects::union::Union;
 use crate::src::objects::visitors::{Root, RootVisitor, SyncTag};
 use crate::src::roots::roots::ReadOnlyRoots;
@@ -120,6 +113,8 @@ use crate::src::utils::sha_256::SIZE_OF_SHA256_DIGEST;
 use crate::src::utils::utils::print_f;
 use crate::src::utils::version::Version;
 use rt::offset_of;
+#[cfg(not(feature = "libv8.so"))]
+use crate::include::v8_platform::{PageAllocator, TracingController};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -178,10 +173,7 @@ impl rt::Destroy for AlignedCachedData {
     unsafe fn destroy(this: *mut AlignedCachedData) { AlignedCachedData::destroy(this) }
 }
 
-impl Destroy<(), (), (), 0, 0, 0> for AlignedCachedData {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { AlignedCachedData::destroy(this) }
-}
+rt::forward!(AlignedCachedData as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 /// For code cache fuzzing. A copy of a code cache that ends right before an
 /// inaccessible page, which the sandbox crash filter treats as safe to read.
@@ -211,14 +203,14 @@ impl rt::Destroy for GuardedCodeCacheForTesting {
 
 // If this fails, update the static_assert AND the code_cache_reject_reason
 // histogram definition.
-const _: () = assert!(CompatibilityCheckResult::Last as i32 == 9);
+const _: () = assert!(CompatibilityCheckResult::LAST as i32 == 9);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OffThreadDeserializeData {
     pub maybe_result: MaybeHandle<SharedFunctionInfo>,
-    pub scripts: VectorScriptHandleAllocator,
-    pub persistent_handles: UniquePtrPersistentHandles,
+    pub scripts: VectorScriptHandle,
+    pub persistent_handles: unique_ptr<PersistentHandles, default_delete<PersistentHandles>>,
     pub sanity_check_result: CompatibilityCheckResult,
     pub source_sanity_check_result: optional<CompatibilityCheckResult>,
 }
@@ -228,8 +220,8 @@ impl OffThreadDeserializeData {
     pub unsafe fn new() -> Self {
         Self {
             maybe_result: MaybeHandle::<SharedFunctionInfo>::new(),
-            scripts: VectorScriptHandleAllocator::new(),
-            persistent_handles: UniquePtrPersistentHandles::new(),
+            scripts: VectorScriptHandle::new(),
+            persistent_handles: unique_ptr::<PersistentHandles, default_delete<PersistentHandles>>::new(),
             sanity_check_result: CompatibilityCheckResult::Success,
             source_sanity_check_result: optional::<CompatibilityCheckResult>::new_compatibility_check_result(),
         }
@@ -237,8 +229,10 @@ impl OffThreadDeserializeData {
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        UniquePtrPersistentHandles::destroy_2::<()>(&raw mut (*this).persistent_handles);
-        VectorScriptHandleAllocator::destroy(&raw mut (*this).scripts);
+        unique_ptr::<PersistentHandles, default_delete<PersistentHandles>>::destroy_2::<()>(
+            &raw mut (*this).persistent_handles,
+        );
+        VectorScriptHandle::destroy(&raw mut (*this).scripts);
     }
 
     #[inline]
@@ -254,9 +248,9 @@ pub struct SerializedCodeData {
 
 impl SerializedCodeData {
     #[inline]
-    pub unsafe fn new_move(p1: *mut Self) -> Self {
-        let mut this = Self { base: SerializedData::new_move(p1 as *mut SerializedData) };
-        this.base.vptr = &raw const SERIALIZED_CODE_DATA_VTABLE.0.0.slots as *const rt::Table;
+    pub unsafe fn new_move(other: *mut Self) -> Self {
+        let mut this = Self { base: SerializedData::new_move(other as *mut SerializedData) };
+        this.base.vptr = rt::table!(SERIALIZED_CODE_DATA_VTABLE);
         this
     }
 
@@ -274,7 +268,7 @@ impl SourceHash {
     pub const SIZE: u32 = SIZE_OF_SHA256_DIGEST as u32;
 
     #[inline]
-    pub unsafe fn data(this: *const Self) -> *const u8 { array::<u8, 32>::data_const(&raw const (*this).data) }
+    pub unsafe fn data(this: *const Self) -> *const u8 { array::<u8, 32>::data(&raw const (*this).data) }
 
     #[inline]
     pub unsafe fn eq(this: *const Self, other: *const Self) -> bool {
@@ -286,7 +280,7 @@ impl SourceHash {
 
     #[inline]
     pub unsafe fn construct(this: *mut Self, bytes: *const u8) {
-        rt::memmove_inline(array::<u8, 32>::data(&raw mut (*this).data), bytes, 32usize);
+        rt::memmove_inline(array::<u8, 32>::data_mut(&raw mut (*this).data), bytes, 32usize);
     }
 }
 
@@ -316,7 +310,7 @@ impl SerializedCodeData {
     #[inline]
     pub unsafe fn new(data: *const u8, size: i32) -> Self {
         let mut this = Self { base: SerializedData::with_data(data as *mut u8, size) };
-        this.base.vptr = &raw const SERIALIZED_CODE_DATA_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(SERIALIZED_CODE_DATA_VTABLE);
         this
     }
 
@@ -354,15 +348,8 @@ pub static SERIALIZED_CODE_DATA_VTABLE: rt::Const<(rt::VTable<SerializedCodeData
         },
     },));
 
-impl Eq<*const SourceHash> for SourceHash {
-    #[inline(always)]
-    unsafe fn eq(this: *const Self, other: *const Self) -> bool { SourceHash::eq(this, other) }
-}
-
-impl Ne for SourceHash {
-    #[inline(always)]
-    unsafe fn ne(this: *const Self, other: *const Self) -> bool { SourceHash::ne(this, other) }
-}
+rt::forward!(SourceHash as Eq<*const SourceHash>: eq(this: *const Self, other: *const Self) -> bool = Self::eq);
+rt::forward!(SourceHash as Ne: ne(this: *const Self, other: *const Self) -> bool = Self::ne);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -373,7 +360,7 @@ pub struct CodeSerializer {
 }
 
 /// The external pointer tags that a code cache may contain.
-pub static SERIALIZABLE_EXTERNAL_POINTER_TAGS: rt::Const<ArrayExternalPointerTag> = rt::Const::new(rt::zeroed());
+pub static SERIALIZABLE_EXTERNAL_POINTER_TAGS: rt::Const<Array0ExternalPointerTag> = rt::Const::new(rt::zeroed());
 
 impl CodeSerializer {
     #[inline]
@@ -381,7 +368,7 @@ impl CodeSerializer {
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        *(this as *mut *const rt::Table) = &raw const CODE_SERIALIZER_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(CODE_SERIALIZER_VTABLE);
         Serializer::output_statistics(this as *mut Serializer, c"CodeSerializer".as_ptr());
         TrustedSectionSerializer::destroy(&raw mut (*this).trusted_serializer);
         Serializer::destroy(this as *mut Serializer);
@@ -435,19 +422,19 @@ pub static CODE_SERIALIZER_VTABLE: rt::Const<(rt::VTable<CodeSerializerVtable>,)
         visit_root_pointers: |p0, p1, p2, p3, p4| unsafe {
             Serializer::visit_root_pointers(
                 p0 as *mut Serializer,
-                Root::root(p1),
+                Root::from_raw(p1),
                 p2,
                 rt::same_bytes(p3),
                 rt::same_bytes(p4),
             )
         },
         visit_root_pointer: |p0, p1, p2, p3| unsafe {
-            RootVisitor::visit_root_pointer(p0 as *mut RootVisitor, Root::root(p1), p2, rt::same_bytes(p3))
+            RootVisitor::visit_root_pointer(p0 as *mut RootVisitor, Root::from_raw(p1), p2, rt::same_bytes(p3))
         },
         visit_compressed_root_pointers: |p0, p1, p2, p3, p4| unsafe {
             RootVisitor::visit_compressed_root_pointers(
                 p0 as *mut RootVisitor,
-                Root::root(p1),
+                Root::from_raw(p1),
                 p2,
                 rt::same_bytes(p3),
                 rt::same_bytes(p4),
@@ -456,13 +443,13 @@ pub static CODE_SERIALIZER_VTABLE: rt::Const<(rt::VTable<CodeSerializerVtable>,)
         visit_running_code: |p0, p1, p2| unsafe {
             RootVisitor::visit_running_code(p0 as *mut RootVisitor, rt::same_bytes(p1), rt::same_bytes(p2))
         },
-        synchronize: |p0, p1| unsafe { RootVisitor::synchronize(p0 as *mut RootVisitor, SyncTag::sync_tag(p1)) },
+        synchronize: |p0, p1| unsafe { RootVisitor::synchronize(p0 as *mut RootVisitor, SyncTag::from_raw(p1)) },
         collector: |p0| unsafe { RootVisitor::collector(p0 as *const RootVisitor) as i32 },
         serialize_deferred_object: |p0, p1| unsafe {
             CodeSerializer::serialize_deferred_object(p0, rt::same_bytes(p1))
         },
         serialize_object_impl: |p0, p1, p2| unsafe {
-            CodeSerializer::serialize_object_impl(p0, rt::same_bytes(p1), SerializerDeserializerSlotType::slot_type(p2))
+            CodeSerializer::serialize_object_impl(p0, rt::same_bytes(p1), SerializerDeserializerSlotType::from_raw(p2))
         },
         must_be_deferred: |p0, p1| unsafe { Serializer::must_be_deferred(p0 as *mut Serializer, rt::same_bytes(p1)) },
         serialize_sliced_strings_as_sequential_strings: CodeSerializer::serialize_sliced_strings_as_sequential_strings,
@@ -492,13 +479,13 @@ impl AlignedCachedData {
 }
 
 impl GuardedCodeCacheForTesting {
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn construct(this: *mut Self, data: *const u8, length: i32) {
         VirtualMemory::construct(&raw mut (*this).memory);
         (*this).guard_page = NULL_ADDRESS;
         (*this).data = ConstVector::<u8>::new();
         let page_allocator = get_platform_page_allocator();
-        let page_size: usize =
-            ((**(page_allocator as *const *const PageAllocatorVtable)).allocate_page_size)(page_allocator);
+        let page_size = PageAllocator::allocate_page_size(page_allocator);
         let data_size = round_up_usize(checked_cast_usize(length), page_size as isize);
         {
             rt::temp!(t, VirtualMemory);
@@ -537,11 +524,12 @@ impl GuardedCodeCacheForTesting {
 impl CodeSerializer {
     pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate, source_hash: SourceHash) {
         Serializer::construct(this as *mut Serializer, isolate, Snapshot::DEFAULT_SERIALIZER_FLAGS);
-        *(this as *mut *const rt::Table) = &raw const CODE_SERIALIZER_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(CODE_SERIALIZER_VTABLE);
         (*this).source_hash = source_hash;
         TrustedSectionSerializer::construct(&raw mut (*this).trusted_serializer, isolate, this as *mut Serializer);
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn serialize(isolate: *mut Isolate, info: Handle<SharedFunctionInfo>) -> *mut CachedData {
         rt::object!(
             histogram_timer = NestedTimedHistogramScope::construct(
@@ -552,10 +540,9 @@ impl CodeSerializer {
         let mut trace_event_unique_category_group_enabled =
             acquire_load_isize(TRACE_EVENT_UNIQUE_ATOMIC101.p()) as usize as *const u8;
         if trace_event_unique_category_group_enabled.is_null() {
-            let object = TraceEventHelper::get_tracing_controller();
-            trace_event_unique_category_group_enabled = ((**(object as *const *const TracingControllerVtable))
-                .get_category_group_enabled)(
-                object, c"disabled-by-default-v8.compile".as_ptr()
+            trace_event_unique_category_group_enabled = TracingController::dyn_get_category_group_enabled(
+                TraceEventHelper::get_tracing_controller(),
+                c"disabled-by-default-v8.compile".as_ptr(),
             );
             release_store_isize(
                 TRACE_EVENT_UNIQUE_ATOMIC101.p(),
@@ -585,7 +572,7 @@ impl CodeSerializer {
             );
         }
         let mut timer = ElapsedTimer::new();
-        if (*V8_FLAGS.p()).profile_deserialization.to_bool() {
+        if V8_FLAGS.profile_deserialization.to_bool() {
             ElapsedTimer::start(&raw mut timer);
         }
         let script = DirectHandle::<Script>::with_object(
@@ -594,16 +581,16 @@ impl CodeSerializer {
             )),
             isolate,
         );
-        if (*V8_FLAGS.p()).trace_serializer.to_bool() {
+        if V8_FLAGS.trace_serializer.to_bool() {
             print_f(c"[Serializing from".as_ptr(), rt::va!());
             short_print(Script::name(script.arrow().arrow().arrow()), *stdout.p());
             print_f(c"]\n".as_ptr(), rt::va!());
         }
         // Serialize code object.
         let source = DirectHandle::<String>::with_object(
-            cast::<TaggedStringUnion, Tagged<String>, String, Union<String, Undefined>>(Script::source(
-                script.arrow().arrow().arrow(),
-            )),
+            cast::<TaggedUnion<Union<String, Undefined>>, Tagged<String>, String, Union<String, Undefined>>(
+                Script::source(script.arrow().arrow().arrow()),
+            ),
             isolate,
         );
         let mut wrapped_arguments = DirectHandle::<FixedArray>::new();
@@ -632,7 +619,7 @@ impl CodeSerializer {
             source.deref().base,
         );
         let cached_data = Self::serialize_shared_function_info(cs, info);
-        if (*V8_FLAGS.p()).profile_deserialization.to_bool() {
+        if V8_FLAGS.profile_deserialization.to_bool() {
             let ms = TimeDelta::in_milliseconds_f(&ElapsedTimer::elapsed(&raw const timer));
             let length = AlignedCachedData::length(cached_data);
             print_f(c"[Serializing to %d bytes took %0.3f ms]\n".as_ptr(), rt::va!(length, ms));
@@ -829,7 +816,7 @@ impl CodeSerializer {
                     );
                 }
             }
-            if (*V8_FLAGS.p()).profile_guided_optimization.to_bool() {
+            if V8_FLAGS.profile_guided_optimization.to_bool() {
                 cached_tiering_decision = SharedFunctionInfo::cached_tiering_decision(sfi.arrow());
                 if cached_tiering_decision as i32 > CachedTieringDecision::EarlySparkplug as i32 {
                     SharedFunctionInfo::set_cached_tiering_decision(sfi.arrow(), CachedTieringDecision::EarlySparkplug);
@@ -856,7 +843,7 @@ impl CodeSerializer {
                     IsolateForSandbox::new::<Isolate>(Serializer::isolate(this as *const Serializer)),
                 );
             }
-            if (*V8_FLAGS.p()).profile_guided_optimization.to_bool()
+            if V8_FLAGS.profile_guided_optimization.to_bool()
                 && cached_tiering_decision as i32 > CachedTieringDecision::EarlySparkplug as i32
             {
                 SharedFunctionInfo::set_cached_tiering_decision(sfi.arrow(), cached_tiering_decision);
@@ -962,7 +949,9 @@ pub unsafe fn create_interpreter_data_for_deserialized_code(
             if SharedFunctionInfo::has_baseline_code(sfi.arrow().arrow().arrow()) {
                 Code::set_bytecode_or_interpreter_data(
                     SharedFunctionInfo::baseline_code(sfi.arrow().arrow().arrow(), ACQUIRE_LOAD).arrow(),
-                    TaggedBytecodeArray::from_tagged::<InterpreterData>(interpreter_data.deref()),
+                    <TaggedUnion<Union<BytecodeArray, InterpreterData>>>::from_tagged::<InterpreterData>(
+                        interpreter_data.deref(),
+                    ),
                     WriteBarrierMode::UPDATE_WRITE_BARRIER,
                 );
             } else {
@@ -1022,8 +1011,7 @@ impl StressOffThreadDeserializeThread {
             this as *mut ParkingThread,
             &ThreadOptions::with_name(c"StressOffThreadDeserializeThread".as_ptr(), 2 * MB),
         );
-        *(this as *mut *const rt::Table) =
-            &raw const STRESS_OFF_THREAD_DESERIALIZE_THREAD_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(STRESS_OFF_THREAD_DESERIALIZE_THREAD_VTABLE);
         (*this).isolate = isolate;
         (*this).cached_data = cached_data;
         (*this).off_thread_data = OffThreadDeserializeData::new();
@@ -1097,6 +1085,7 @@ pub static STRESS_OFF_THREAD_DESERIALIZE_THREAD_VTABLE: rt::Const<(
     },
 },));
 
+#[cfg(not(feature = "libv8.so"))]
 pub unsafe fn finalize_deserialization(
     isolate: *mut Isolate,
     result: DirectHandle<SharedFunctionInfo>,
@@ -1108,10 +1097,9 @@ pub unsafe fn finalize_deserialization(
     let mut trace_event_unique_category_group_enabled =
         acquire_load_isize(TRACE_EVENT_UNIQUE_ATOMIC413.p()) as usize as *const u8;
     if trace_event_unique_category_group_enabled.is_null() {
-        let object = TraceEventHelper::get_tracing_controller();
-        trace_event_unique_category_group_enabled = ((**(object as *const *const TracingControllerVtable))
-            .get_category_group_enabled)(
-            object, c"disabled-by-default-v8.compile".as_ptr()
+        trace_event_unique_category_group_enabled = TracingController::dyn_get_category_group_enabled(
+            TraceEventHelper::get_tracing_controller(),
+            c"disabled-by-default-v8.compile".as_ptr(),
         );
         release_store_isize(
             TRACE_EVENT_UNIQUE_ATOMIC413.p(),
@@ -1151,7 +1139,7 @@ pub unsafe fn finalize_deserialization(
         isolate,
     );
     // Reset the script details, including host-defined options.
-    let mut no_gc = PerThreadAssertScopeEmpty::<false>::new();
+    let mut no_gc = DisallowGarbageCollection::new();
     set_script_fields_from_details(isolate, script.deref(), script_details, &raw mut no_gc);
     let needs_source_positions = Isolate::needs_source_positions(isolate);
     if !log_code_creation && !needs_source_positions {
@@ -1168,8 +1156,8 @@ pub unsafe fn finalize_deserialization(
         },
         isolate,
     );
-    if (*V8_FLAGS.p()).log_function_events.to_bool() {
-        if (*V8_FLAGS.p()).log.to_bool() {
+    if V8_FLAGS.log_function_events.to_bool() {
+        if V8_FLAGS.log.to_bool() {
             V8FileLogger::function_event(
                 Isolate::v8_file_logger(isolate),
                 c"deserialize".as_ptr(),
@@ -1230,7 +1218,7 @@ pub unsafe fn baseline_batch_compile_if_sparkplug_compiled(isolate: *mut Isolate
     // Here is main thread, we trigger early baseline compilation only in
     // concurrent sparkplug and baseline batch compilation mode which consumes
     // little main thread execution time.
-    if (*V8_FLAGS.p()).concurrent_sparkplug.to_bool() && (*V8_FLAGS.p()).baseline_batch_compilation.to_bool() {
+    if V8_FLAGS.concurrent_sparkplug.to_bool() && V8_FLAGS.baseline_batch_compilation.to_bool() {
         rt::local!(iter = SharedFunctionInfoScriptIterator::construct_with_isolate(isolate, script));
         let mut info = SharedFunctionInfoScriptIterator::next(iter);
         while !info.base.is_null() {
@@ -1266,7 +1254,7 @@ impl CodeSerializer {
         script_details: *const ScriptDetails,
         maybe_cached_script: MaybeDirectHandle<Script>,
     ) -> MaybeDirectHandle<SharedFunctionInfo> {
-        if (*V8_FLAGS.p()).stress_background_compile.to_bool() {
+        if V8_FLAGS.stress_background_compile.to_bool() {
             rt::object!(thread = StressOffThreadDeserializeThread::construct(isolate, cached_data));
             check!(Thread::start(thread as *mut Thread), c"thread.Start()");
             ParkingThread::parked_join_local_isolate(
@@ -1276,7 +1264,7 @@ impl CodeSerializer {
             return StressOffThreadDeserializeThread::finalize(thread, isolate, source, script_details);
         }
         let mut timer = ElapsedTimer::new();
-        if (*V8_FLAGS.p()).profile_deserialization.to_bool() || (*V8_FLAGS.p()).log_function_events.to_bool() {
+        if V8_FLAGS.profile_deserialization.to_bool() || V8_FLAGS.log_function_events.to_bool() {
             ElapsedTimer::start(&raw mut timer);
         }
         rt::scoped!(HandleScope, scope = HandleScope::new(isolate));
@@ -1305,7 +1293,7 @@ impl CodeSerializer {
             )
         );
         if !matches!(sanity_check_result, CompatibilityCheckResult::Success) {
-            if (*V8_FLAGS.p()).profile_deserialization.to_bool() {
+            if V8_FLAGS.profile_deserialization.to_bool() {
                 print_f(c"[Cached code failed check: %s]\n".as_ptr(), rt::va!(to_string(sanity_check_result)));
             }
             Histogram::add_sample(
@@ -1322,7 +1310,7 @@ impl CodeSerializer {
         let mut result = DirectHandle::<SharedFunctionInfo>::new();
         if !maybe_result.to_handle(&raw mut result) {
             // Deserializing may fail if the reservations cannot be fulfilled.
-            if (*V8_FLAGS.p()).profile_deserialization.to_bool() {
+            if V8_FLAGS.profile_deserialization.to_bool() {
                 print_f(c"[Deserializing failed]\n".as_ptr(), rt::va!());
             }
             return MaybeDirectHandle::new();
@@ -1353,7 +1341,7 @@ impl CodeSerializer {
         ));
         Script::set_deserialized(script.arrow(), true);
         baseline_batch_compile_if_sparkplug_compiled(isolate, script);
-        if (*V8_FLAGS.p()).profile_deserialization.to_bool() {
+        if V8_FLAGS.profile_deserialization.to_bool() {
             let ms = TimeDelta::in_milliseconds_f(&ElapsedTimer::elapsed(&raw const timer));
             let length = AlignedCachedData::length(cached_data);
             print_f(c"[Deserializing from %d bytes took %0.3f ms]\n".as_ptr(), rt::va!(length, ms));
@@ -1368,27 +1356,28 @@ impl CodeSerializer {
 
 impl OffThreadDeserializeData {
     pub unsafe fn get_only_script(this: *mut Self, heap: *mut LocalHeap) -> DirectHandle<Script> {
-        rt::scoped!(
-            UniquePtrPersistentHandles,
-            previous_persistent_handles = LocalHeap::detach_persistent_handles(heap)
-        );
+        rt::scoped!(unique_ptr<PersistentHandles, default_delete<PersistentHandles>>, previous_persistent_handles = LocalHeap::detach_persistent_handles(heap));
         LocalHeap::attach_persistent_handles(
             heap,
-            UniquePtrPersistentHandles::new_move(&raw mut (*this).persistent_handles),
+            unique_ptr::<PersistentHandles, default_delete<PersistentHandles>>::new_move(
+                &raw mut (*this).persistent_handles,
+            ),
         );
         // Make a non-persistent handle to return.
         let script = direct_handle_tagged_local_heap::<Script>(
-            (*VectorScriptHandleAllocator::index(&raw mut (*this).scripts, 0)).deref(),
+            (*VectorScriptHandle::index_mut(&raw mut (*this).scripts, 0)).deref(),
             heap,
         );
-        UniquePtrPersistentHandles::assign_move_unique_ptr_move(
+        unique_ptr::<PersistentHandles, default_delete<PersistentHandles>>::assign_move_unique_ptr(
             &raw mut (*this).persistent_handles,
             &mut rt::scoped(LocalHeap::detach_persistent_handles(heap)).0,
         );
         if previous_persistent_handles.to_bool() {
             LocalHeap::attach_persistent_handles(
                 heap,
-                UniquePtrPersistentHandles::new_move(&raw mut previous_persistent_handles),
+                unique_ptr::<PersistentHandles, default_delete<PersistentHandles>>::new_move(
+                    &raw mut previous_persistent_handles,
+                ),
             );
         }
         script
@@ -1419,12 +1408,12 @@ impl CodeSerializer {
         let local_maybe_result =
             OffThreadObjectDeserializer::deserialize_shared_function_info(local_isolate, scd, &raw mut (*data).scripts);
         (*data).maybe_result = LocalHeap::new_persistent_maybe_handle_shared_function_info(
-            LocalIsolate::heap(local_isolate),
+            LocalIsolate::heap_mut(local_isolate),
             local_maybe_result,
         );
-        UniquePtrPersistentHandles::assign_move_unique_ptr_move(
+        unique_ptr::<PersistentHandles, default_delete<PersistentHandles>>::assign_move_unique_ptr(
             &raw mut (*data).persistent_handles,
-            &mut rt::scoped(LocalHeap::detach_persistent_handles(LocalIsolate::heap(local_isolate))).0,
+            &mut rt::scoped(LocalHeap::detach_persistent_handles(LocalIsolate::heap_mut(local_isolate))).0,
         );
     }
 
@@ -1458,7 +1447,7 @@ impl CodeSerializer {
         background_merge_task: *mut BackgroundMergeTask,
     ) -> MaybeDirectHandle<SharedFunctionInfo> {
         let mut timer = ElapsedTimer::new();
-        if (*V8_FLAGS.p()).profile_deserialization.to_bool() || (*V8_FLAGS.p()).log_function_events.to_bool() {
+        if V8_FLAGS.profile_deserialization.to_bool() || V8_FLAGS.log_function_events.to_bool() {
             ElapsedTimer::start(&raw mut timer);
         }
         rt::scoped!(HandleScope, scope = HandleScope::new(isolate));
@@ -1482,7 +1471,7 @@ impl CodeSerializer {
             // off-thread.
             // The only kind of sanity check we can't test for off-thread is a source
             // mismatch.
-            if (*V8_FLAGS.p()).profile_deserialization.to_bool() {
+            if V8_FLAGS.profile_deserialization.to_bool() {
                 print_f(c"[Cached code failed check: %s]\n".as_ptr(), rt::va!(to_string(sanity_check_result)));
             }
             Histogram::add_sample(
@@ -1494,7 +1483,7 @@ impl CodeSerializer {
         let mut result = Handle::<SharedFunctionInfo>::new();
         if !(*data).maybe_result.to_handle(&raw mut result) {
             // Deserializing may fail if the reservations cannot be fulfilled.
-            if (*V8_FLAGS.p()).profile_deserialization.to_bool() {
+            if V8_FLAGS.profile_deserialization.to_bool() {
                 print_f(c"[Off-thread deserializing failed]\n".as_ptr(), rt::va!());
             }
             return MaybeDirectHandle::new();
@@ -1503,7 +1492,7 @@ impl CodeSerializer {
         result = handle::<Tagged<SharedFunctionInfo>, SharedFunctionInfo>(result.deref(), isolate);
         if !background_merge_task.is_null() && BackgroundMergeTask::has_pending_foreground_work(background_merge_task) {
             let new_script =
-                DirectHandle::<Script>::from_handle(*VectorScriptHandleAllocator::index(&raw mut (*data).scripts, 0));
+                DirectHandle::<Script>::from_handle(*VectorScriptHandle::index_mut(&raw mut (*data).scripts, 0));
             result = BackgroundMergeTask::complete_merge_in_foreground(background_merge_task, isolate, new_script);
         } else {
             let result_script = DirectHandle::<Script>::with_object(
@@ -1526,8 +1515,8 @@ impl CodeSerializer {
             // Fix up the script list to include the newly deserialized script.
             let mut list = Factory::script_list(Isolate::factory(isolate));
             for script in rt::values(
-                VectorScriptHandleAllocator::begin(&raw mut (*data).scripts).__i,
-                VectorScriptHandleAllocator::end(&raw mut (*data).scripts).__i,
+                VectorScriptHandle::begin_mut(&raw mut (*data).scripts).__i,
+                VectorScriptHandle::end_mut(&raw mut (*data).scripts).__i,
             ) {
                 Script::set_deserialized(script.arrow().arrow(), true);
                 baseline_batch_compile_if_sparkplug_compiled(isolate, script.deref());
@@ -1537,9 +1526,12 @@ impl CodeSerializer {
                     MaybeObjectDirectHandle::weak(DirectHandle::<Object>::from_handle_script(script)),
                 );
             }
-            Heap::set_root_script_list(Isolate::heap(isolate), TaggedObject::from_tagged_impl(list.deref().base.base));
+            Heap::set_root_script_list(
+                Isolate::heap_mut(isolate),
+                TaggedObject::from_tagged_impl(list.deref().base.base),
+            );
         }
-        if (*V8_FLAGS.p()).profile_deserialization.to_bool() {
+        if V8_FLAGS.profile_deserialization.to_bool() {
             let ms = TimeDelta::in_milliseconds_f(&ElapsedTimer::elapsed(&raw const timer));
             let length = AlignedCachedData::length(cached_data);
             print_f(c"[Finishing off-thread deserialize from %d bytes took %0.3f ms]\n".as_ptr(), rt::va!(length, ms));
@@ -1562,9 +1554,9 @@ impl SerializedCodeData {
     /// references.
     pub unsafe fn construct_with_untrusted_payload(
         this: *mut Self,
-        untrusted_payload: *const VectorWasmType,
-        external_references_payload: *const VectorWasmType,
-        trusted_payload: *const VectorWasmType,
+        untrusted_payload: *const vector<u8, allocator<u8>>,
+        external_references_payload: *const vector<u8, allocator<u8>>,
+        trusted_payload: *const vector<u8, allocator<u8>>,
         cs: *const CodeSerializer,
     ) {
         let made = SerializedData::new();
@@ -1573,7 +1565,7 @@ impl SerializedCodeData {
             &raw const made as *const u8,
             offset_of!(SerializedData, owns_data) + size_of::<bool>(),
         );
-        (*this).base.vptr = &raw const SERIALIZED_CODE_DATA_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(SERIALIZED_CODE_DATA_VTABLE);
         // Allocate backing store and create result data.
         SerializedData::allocate_with_payload(
             this as *mut SerializedData,
@@ -1582,7 +1574,7 @@ impl SerializedCodeData {
             external_references_payload,
             trusted_payload,
         );
-        let _cmp = cmp_le_impl_u32_2((*this).base.size, MAX_INT);
+        let _cmp = cmp_le_impl_i32_lhs::<u32>((*this).base.size, MAX_INT);
         rt::check!(_cmp, v8_fatal, c"size_ <= kMaxInt");
         // Set header values.
         SerializedData::set_header_value(this as *mut SerializedData, Self::VERSION_HASH_OFFSET, Version::hash());
@@ -1602,7 +1594,7 @@ impl SerializedCodeData {
             Self::HEADER_SIZE - Self::UNALIGNED_HEADER_SIZE,
             &0,
         );
-        let checksum: u32 = if (*V8_FLAGS.p()).verify_snapshot_checksum.to_bool() {
+        let checksum: u32 = if V8_FLAGS.verify_snapshot_checksum.to_bool() {
             snapshot_utils::checksum(Self::checksummed_content(this))
         } else {
             0
@@ -1697,7 +1689,7 @@ impl SerializedCodeData {
         {
             return CompatibilityCheckResult::LengthMismatch;
         }
-        if (*V8_FLAGS.p()).verify_snapshot_checksum.to_bool() {
+        if V8_FLAGS.verify_snapshot_checksum.to_bool() {
             let checksum = SerializedData::get_header_value(this as *const SerializedData, Self::CHECKSUM_OFFSET);
             if snapshot_utils::checksum(Self::checksummed_content(this)) != checksum {
                 return CompatibilityCheckResult::ChecksumMismatch;
@@ -1722,7 +1714,7 @@ impl SerializedCodeData {
 
 pub unsafe fn hash_string(ctx: *mut sha256_state_st, isolate: *mut Isolate, mut string: DirectHandle<String>) {
     string = String::flatten_isolate_string_direct_handle(isolate, string, AllocationType::Young);
-    let no_gc = PerThreadAssertScopeEmpty::<false>::new();
+    let no_gc = DisallowGarbageCollection::new();
     let mut length = String::length(string.arrow().arrow().arrow());
     sha256_update(ctx, &raw mut length as *const rt::c_void, size_of::<u32>());
     rt::scoped!(SharedStringAccessGuardIfNeeded, access_guard = SharedStringAccessGuardIfNeeded::with_isolate(isolate));
@@ -1754,7 +1746,7 @@ impl SourceHash {
         origin_options: ScriptOriginOptions,
         isolate: *mut Isolate,
     ) {
-        if (*V8_FLAGS.p()).code_cache_source_hash_sha256.to_bool() {
+        if V8_FLAGS.code_cache_source_hash_sha256.to_bool() {
             rt::local!(sha256_state_st, ctx = sha256_init());
             // Hash compilation-affecting metadata bits into the SHA-256 context.
             // Only is_module() in ScriptOriginOptions affects how JS source text is
@@ -1772,7 +1764,7 @@ impl SourceHash {
             // length-prefixed parameter string so parameter changes invalidate the
             // cache.
             if !wrapped_arguments.is_null() {
-                let mut argc = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
+                let mut argc = *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
                     wrapped_arguments.arrow().arrow().arrow() as *const FixedArrayBase,
                 ));
                 sha256_update(ctx, &raw mut argc as *const rt::c_void, size_of::<u32>());
@@ -1792,25 +1784,30 @@ impl SourceHash {
                 }
             }
             hash_string(ctx, isolate, source);
-            sha256_final(array::<u8, 32>::data(&raw mut (*this).data), ctx);
+            sha256_final(array::<u8, 32>::data_mut(&raw mut (*this).data), ctx);
         } else {
             array::<u8, 32>::fill(&raw mut (*this).data, &0);
-            const { assert!(String::MAX_LENGTH <= BitFieldU32_0_29::MAX, "String length must fit into a LengthField") };
+            const {
+                assert!(
+                    String::MAX_LENGTH <= BitField::<u32, 0, 29, u32>::MAX,
+                    "String length must fit into a LengthField"
+                )
+            };
             let mut hash: u32 = 0;
-            hash = BitFieldU32_0_29::update_u32_u32::<
-                { BitFieldU32_0_29::MASK_U32 },
-                { BitFieldU32_0_29::MAX },
+            hash = BitField::<u32, 0, 29, u32>::update_u32::<
+                { BitField::<u32, 0, 29, u32>::MASK_U32 },
+                { BitField::<u32, 0, 29, u32>::MAX },
                 { BIT_FIELD_SHIFT_0 },
             >(hash, String::length(source.arrow().arrow().arrow()));
-            hash = BitFieldBool29::update::<{ BitFieldBool29::MASK_BOOL }, { BIT_FIELD_SHIFT_29 }, 0>(
+            hash = <BitField<bool, 29, 1>>::update::<{ <BitField<bool, 29, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_29 }, 0>(
                 hash,
                 !wrapped_arguments.is_null(),
             );
-            hash = BitFieldBool30::update::<{ BitFieldBool30::MASK_BOOL }, { BIT_FIELD_SHIFT_30 }, 0>(
+            hash = <BitField<bool, 30, 1>>::update::<{ <BitField<bool, 30, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_30 }, 0>(
                 hash,
                 origin_options.is_module(),
             );
-            write_little_endian_value::<u32>(array::<u8, 32>::data(&raw mut (*this).data) as usize, hash);
+            write_little_endian_value::<u32>(array::<u8, 32>::data_mut(&raw mut (*this).data) as usize, hash);
         }
     }
 }
@@ -1860,41 +1857,45 @@ impl CodeSerializer {
     /// Returns `header_and_trusted_section`, followed by `untrusted` and padding,
     /// with the payload length updated.
     pub unsafe fn with_untrusted_payload_for_testing(
-        ret: *mut VectorWasmType,
+        ret: *mut vector<u8, allocator<u8>>,
         header_and_trusted_section: ConstVector<u8>,
         untrusted: ConstVector<u8>,
     ) {
-        VectorWasmType::construct_with_first_first_5::<*const u8>(
-            ret,
+        *ret = vector::<u8, allocator<u8>>::with_first_first_2::<*const u8>(
             header_and_trusted_section.begin(),
             header_and_trusted_section.end(),
         );
         let _result = rt::guard(ret);
-        VectorWasmType::insert_with_last_str_u8_2(
+        vector::<u8, allocator<u8>>::insert_copy_with_last_str_u8_2(
             ret,
-            __wrap_iter::<*const u8>::from_ptr(VectorWasmType::end(ret)),
+            __wrap_iter::<*const u8>::from_ptr(vector::<u8, allocator<u8>>::end_mut(ret)),
             untrusted.begin(),
             untrusted.end(),
         );
         // Pad like Serializer::pad: get_uint30 always reads 4 bytes, so a stream
         // needs 3 bytes after its last operand even if it is already aligned.
-        VectorWasmType::insert_str_usize(
+        vector::<u8, allocator<u8>>::insert_str_usize(
             ret,
-            __wrap_iter::<*const u8>::from_ptr(VectorWasmType::end(ret)),
+            __wrap_iter::<*const u8>::from_ptr(vector::<u8, allocator<u8>>::end_mut(ret)),
             size_of::<i32>() - 1,
             &SerializerDeserializer::NOP,
         );
-        while !is_aligned_usize_isize(VectorWasmType::size(ret), POINTER_ALIGNMENT) {
-            VectorWasmType::push_back_move_move_4(ret, SerializerDeserializer::NOP);
+        while !is_aligned_usize_isize(vector::<u8, allocator<u8>>::size(ret), POINTER_ALIGNMENT) {
+            vector::<u8, allocator<u8>>::push_back_move_3(ret, SerializerDeserializer::NOP);
         }
         rt::scoped!(
             SerializedCodeData,
-            scd = SerializedCodeData::new(VectorWasmType::data(ret), checked_cast_i32_usize(VectorWasmType::size(ret)))
+            scd = SerializedCodeData::new(
+                vector::<u8, allocator<u8>>::data_mut(ret),
+                checked_cast_i32_usize(vector::<u8, allocator<u8>>::size(ret))
+            )
         );
         SerializedData::set_header_value(
             &raw mut scd.base,
             SerializedData::PAYLOAD_LENGTH_OFFSET,
-            checked_cast_u32_usize(VectorWasmType::size(ret).wrapping_sub(SerializedCodeData::HEADER_SIZE as usize)),
+            checked_cast_u32_usize(
+                vector::<u8, allocator<u8>>::size(ret).wrapping_sub(SerializedCodeData::HEADER_SIZE as usize),
+            ),
         );
         core::mem::forget(_result);
     }
@@ -1908,7 +1909,7 @@ impl SerializedCodeData {
             &raw const made as *const u8,
             offset_of!(SerializedData, owns_data) + size_of::<bool>(),
         );
-        (*this).base.vptr = &raw const SERIALIZED_CODE_DATA_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(SERIALIZED_CODE_DATA_VTABLE);
     }
 
     /// Used when consuming.
@@ -1994,3 +1995,9 @@ impl SerializedCodeData {
         *ret = Self::new_move(scd);
     }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../embed/src/snapshot/code_serializer.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

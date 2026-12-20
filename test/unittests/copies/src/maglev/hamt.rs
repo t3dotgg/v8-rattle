@@ -4,16 +4,17 @@
 //
 // From src/maglev/hamt.h
 
+use crate::lib::bit::countr_zero;
 use crate::lib::vector::VectorStackEntry;
 use crate::src::base::hashing::hash;
 use crate::src::maglev::hamt::{
-    HAMT, HAMTBranch, HAMTIterator, HAMTLeaf, HAMTNode, HAMTNodeType, HAMT_BITS, IteratorStackEntry,
+    HAMT, HAMTBranch, HAMTIterator, HAMTLeaf, HAMTNode, HAMTNodeType, HAMT_BITS, IteratorStackEntry, MergeMode,
 };
 use crate::src::zone::zone::Zone;
 
 impl HAMTNode<i32, i32> {
     #[inline]
-    pub unsafe fn type_(self) -> HAMTNodeType { self.payload.get_payload_node_type() }
+    pub unsafe fn type_(self) -> HAMTNodeType { self.payload.get_payload() }
 }
 
 impl HAMTIterator<i32, i32> {
@@ -25,7 +26,7 @@ impl HAMTIterator<i32, i32> {
                 return;
             }
             let branch = node.as_branch();
-            VectorStackEntry::push_back_move_move(
+            VectorStackEntry::push_back_move(
                 &raw mut (*this).stack,
                 IteratorStackEntry::<i32, i32> { node: branch, idx: 0, _of: std::marker::PhantomData },
             );
@@ -37,8 +38,8 @@ impl HAMTIterator<i32, i32> {
 impl HAMTNodeType {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn node_type_i32(number: u8) -> Self {
-        if !matches!(number, 0..=1) {
+    pub const fn from_raw_i32(number: u8) -> Self {
+        if number > Self::Branch as u8 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -56,6 +57,47 @@ impl HAMT<i32, i32> {
     pub unsafe fn find(this: *const Self, key: *const i32) -> *const i32 {
         let hash = rt::zeroed!(hash<i32>).call_i32(*key);
         (*this).find_helper((*this).root, key, hash, 0)
+    }
+
+    /// WARNING: This is not symmetrical.
+    /// Merges 'other' into 'this'. If a key exists in both, 'f' is called to
+    /// resolve the conflict: f(this_value, other_value).
+    #[inline]
+    pub unsafe fn merge_into_fn(
+        this: *const Self,
+        zone: *mut Zone,
+        other: Self,
+        f: Option<unsafe fn(i32, i32) -> i32>,
+    ) -> Self {
+        if (*this).root.eq(other.root) {
+            return *this;
+        }
+        if (*this).root.is_null() {
+            return *this;
+        }
+        if other.root.is_null() {
+            return *this;
+        }
+        Self::with_root(Self::merge_into_rec_fn_left_join(this, zone, (*this).root, other.root, 0, f))
+    }
+
+    /// Intersects 'this' and 'other'. Only keys present in both trees are kept,
+    /// with their values combined via f(this_value, other_value). Shared subtrees
+    /// are reused without calling 'f', so f(v, v) must be v.
+    #[inline]
+    pub unsafe fn intersect_fn(
+        this: *const Self,
+        zone: *mut Zone,
+        other: Self,
+        f: Option<unsafe fn(i32, i32) -> i32>,
+    ) -> Self {
+        if (*this).root.eq(other.root) {
+            return *this;
+        }
+        if (*this).root.is_null() || other.root.is_null() {
+            return Self::new();
+        }
+        Self::with_root(Self::merge_into_rec_fn_intersect(this, zone, (*this).root, other.root, 0, f))
     }
 
     pub const WIDTH: i32 = 1 << HAMT_BITS;
@@ -246,5 +288,230 @@ impl HAMT<i32, i32> {
             cur = (*cur).next;
         }
         std::ptr::null_mut::<i32>()
+    }
+
+    #[inline]
+    pub unsafe fn merge_into_branch_fn_intersect(
+        this: *const Self,
+        zone: *mut Zone,
+        branch: *mut HAMTBranch<i32, i32>,
+        leaf: *mut HAMTLeaf<i32, i32>,
+        shift: i32,
+        f: Option<unsafe fn(i32, i32) -> i32>,
+    ) -> HAMTNode<i32, i32> {
+        let bit = (*leaf).hash.wrapping_shr(shift as u32) as i32 & Self::MASK;
+        if !HAMTBranch::<i32, i32>::has_child_in_bit(branch, bit) {
+            return if MergeMode::Intersect == MergeMode::LeftJoin {
+                HAMTNode::<i32, i32>::with_branch(branch)
+            } else {
+                HAMTNode::<i32, i32>::new()
+            };
+        }
+        let idx = HAMTBranch::<i32, i32>::get_index(branch, bit);
+        let merged = Self::merge_into_rec_fn_intersect(
+            this,
+            zone,
+            HAMTBranch::<i32, i32>::get_child_mut(branch, idx),
+            HAMTNode::<i32, i32>::with_leaf(leaf),
+            shift.wrapping_add(HAMT_BITS),
+            f,
+        );
+        merged
+    }
+
+    #[inline]
+    pub unsafe fn merge_into_branch_fn_left_join(
+        this: *const Self,
+        zone: *mut Zone,
+        branch: *mut HAMTBranch<i32, i32>,
+        leaf: *mut HAMTLeaf<i32, i32>,
+        shift: i32,
+        f: Option<unsafe fn(i32, i32) -> i32>,
+    ) -> HAMTNode<i32, i32> {
+        let bit = (*leaf).hash.wrapping_shr(shift as u32) as i32 & Self::MASK;
+        if !HAMTBranch::<i32, i32>::has_child_in_bit(branch, bit) {
+            return if MergeMode::LeftJoin == MergeMode::LeftJoin {
+                HAMTNode::<i32, i32>::with_branch(branch)
+            } else {
+                HAMTNode::<i32, i32>::new()
+            };
+        }
+        let idx = HAMTBranch::<i32, i32>::get_index(branch, bit);
+        let merged = Self::merge_into_rec_fn_left_join(
+            this,
+            zone,
+            HAMTBranch::<i32, i32>::get_child_mut(branch, idx),
+            HAMTNode::<i32, i32>::with_leaf(leaf),
+            shift.wrapping_add(HAMT_BITS),
+            f,
+        );
+        if HAMTBranch::<i32, i32>::get_child_mut(branch, idx).eq(merged) {
+            return HAMTNode::with_branch(branch);
+        }
+        let new_branch = (*this).clone_branch(zone, branch);
+        HAMTBranch::<i32, i32>::set_child(new_branch, idx, merged);
+        HAMTNode::with_branch(new_branch)
+    }
+
+    #[inline]
+    pub unsafe fn merge_into_rec_fn_intersect(
+        this: *const Self,
+        zone: *mut Zone,
+        a: HAMTNode<i32, i32>,
+        b: HAMTNode<i32, i32>,
+        shift: i32,
+        f: Option<unsafe fn(i32, i32) -> i32>,
+    ) -> HAMTNode<i32, i32> {
+        if a.eq(b) {
+            // Always return the left side!
+            return a;
+        }
+        if a.is_null() || b.is_null() {
+            return if MergeMode::Intersect == MergeMode::LeftJoin { a } else { HAMTNode::<i32, i32>::new() };
+        }
+        if matches!(a.type_(), HAMTNodeType::Leaf) && matches!(b.type_(), HAMTNodeType::Leaf) {
+            return HAMTNode::with_leaf(Self::merge_collision_lists_fn::<{ MergeMode::Intersect as i32 }>(
+                this,
+                zone,
+                a.as_leaf(),
+                b.as_leaf(),
+                f,
+            ));
+        }
+        if matches!(a.type_(), HAMTNodeType::Leaf) {
+            return HAMTNode::with_leaf(Self::merge_into_leaf_fn::<{ MergeMode::Intersect as i32 }>(
+                this,
+                zone,
+                a.as_leaf(),
+                b.as_branch(),
+                shift,
+                f,
+            ));
+        }
+        if matches!(b.type_(), HAMTNodeType::Leaf) {
+            return Self::merge_into_branch_fn_intersect(this, zone, a.as_branch(), b.as_leaf(), shift, f);
+        }
+        // Both are Branches.
+        let br_a = a.as_branch();
+        let br_b = b.as_branch();
+        let shared_bits = (*br_a).bitmap & (*br_b).bitmap;
+        {
+            rt::local!(new_children, [HAMTNode<i32, i32>; Self::WIDTH as usize]);
+            rt::construct_array(new_children as *mut HAMTNode<i32, i32>, rt::len(new_children), |e_1| {
+                *e_1 = HAMTNode::<i32, i32>::new()
+            });
+            let mut new_bitmap: u32 = 0;
+            let mut new_count: i32 = 0;
+            let mut same_as_a = shared_bits == (*br_a).bitmap;
+            let mut same_as_b = shared_bits == (*br_b).bitmap;
+            let mut bits = shared_bits;
+            while bits != 0 {
+                let bit = countr_zero::<u32>(bits);
+                let child_a = HAMTBranch::<i32, i32>::get_child_mut(br_a, HAMTBranch::<i32, i32>::get_index(br_a, bit));
+                let child_b = HAMTBranch::<i32, i32>::get_child_mut(br_b, HAMTBranch::<i32, i32>::get_index(br_b, bit));
+                let child =
+                    Self::merge_into_rec_fn_intersect(this, zone, child_a, child_b, shift.wrapping_add(HAMT_BITS), f);
+                same_as_a &= child.eq(child_a);
+                same_as_b &= child.eq(child_b);
+                if !child.is_null() {
+                    new_bitmap |= 1u32.wrapping_shl(bit as u32);
+                    *(new_children as *mut HAMTNode<i32, i32>).offset(new_count as isize) = child;
+                    new_count = new_count.wrapping_add(1);
+                }
+                bits &= bits.wrapping_sub(1);
+            }
+            if new_count == 0 {
+                return HAMTNode::new();
+            }
+            if same_as_a {
+                return a;
+            }
+            if same_as_b {
+                return b;
+            }
+            if new_count == 1
+                && matches!((*new_children)[0].type_(), HAMTNodeType::Leaf)
+                && Self::has_single_hash((*new_children)[0].as_leaf())
+            {
+                return (*new_children)[0];
+            }
+            let res = (*this).new_branch(zone, new_bitmap, new_count);
+            rt::memcpy(
+                &raw mut (*res).children as *mut rt::c_void,
+                new_children as *const rt::c_void,
+                (new_count as usize).wrapping_mul(size_of::<HAMTNode<i32, i32>>()),
+            );
+            HAMTNode::<i32, i32>::with_branch(res)
+        }
+    }
+
+    #[inline]
+    pub unsafe fn merge_into_rec_fn_left_join(
+        this: *const Self,
+        zone: *mut Zone,
+        a: HAMTNode<i32, i32>,
+        b: HAMTNode<i32, i32>,
+        shift: i32,
+        f: Option<unsafe fn(i32, i32) -> i32>,
+    ) -> HAMTNode<i32, i32> {
+        if a.eq(b) {
+            // Always return the left side!
+            return a;
+        }
+        if a.is_null() || b.is_null() {
+            return if MergeMode::LeftJoin == MergeMode::LeftJoin { a } else { HAMTNode::<i32, i32>::new() };
+        }
+        if matches!(a.type_(), HAMTNodeType::Leaf) && matches!(b.type_(), HAMTNodeType::Leaf) {
+            return HAMTNode::with_leaf(Self::merge_collision_lists_fn::<{ MergeMode::LeftJoin as i32 }>(
+                this,
+                zone,
+                a.as_leaf(),
+                b.as_leaf(),
+                f,
+            ));
+        }
+        if matches!(a.type_(), HAMTNodeType::Leaf) {
+            return HAMTNode::with_leaf(Self::merge_into_leaf_fn::<{ MergeMode::LeftJoin as i32 }>(
+                this,
+                zone,
+                a.as_leaf(),
+                b.as_branch(),
+                shift,
+                f,
+            ));
+        }
+        if matches!(b.type_(), HAMTNodeType::Leaf) {
+            return Self::merge_into_branch_fn_left_join(this, zone, a.as_branch(), b.as_leaf(), shift, f);
+        }
+        // Both are Branches.
+        let br_a = a.as_branch();
+        let br_b = b.as_branch();
+        let shared_bits = (*br_a).bitmap & (*br_b).bitmap;
+        let mut res: *mut HAMTBranch<i32, i32> = std::ptr::null_mut::<HAMTBranch<i32, i32>>();
+        let mut bits = shared_bits;
+        while bits != 0 {
+            'next: {
+                let bit = countr_zero::<u32>(bits);
+                let idx = HAMTBranch::<i32, i32>::get_index(br_a, bit);
+                let old_child = HAMTBranch::<i32, i32>::get_child_mut(br_a, idx);
+                let child = Self::merge_into_rec_fn_left_join(
+                    this,
+                    zone,
+                    old_child,
+                    HAMTBranch::<i32, i32>::get_child_mut(br_b, HAMTBranch::<i32, i32>::get_index(br_b, bit)),
+                    shift.wrapping_add(HAMT_BITS),
+                    f,
+                );
+                if child.eq(old_child) {
+                    break 'next;
+                }
+                if res.is_null() {
+                    res = (*this).clone_branch(zone, br_a);
+                }
+                HAMTBranch::<i32, i32>::set_child(res, idx, child);
+            }
+            bits &= bits.wrapping_sub(1);
+        }
+        if res.is_null() { a } else { HAMTNode::<i32, i32>::with_branch(res) }
     }
 }

@@ -4,11 +4,12 @@
 //
 // From src/codegen/background-merge-task.h
 
-use crate::lib::memory::UniquePtrPersistentHandles;
+use crate::lib::memory::{allocator, default_delete, unique_ptr};
 use crate::lib::unordered_set::UnorderedSetI32EqualTo;
-use crate::lib::vector::{VectorNewCompiledDataForCachedSfi, VectorScopeInfo, VectorSharedFunctionInfoHandleAllocator};
+use crate::lib::vector::{VectorScopeInfo, VectorSharedFunctionInfoHandle, vector};
 use crate::src::handles::handles::Handle;
 use crate::src::handles::maybe_handles::MaybeHandle;
+use crate::src::handles::persistent_handles::PersistentHandles;
 use crate::src::objects::script::Script;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 
@@ -18,7 +19,7 @@ use crate::src::objects::shared_function_info::SharedFunctionInfo;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BackgroundMergeTask {
-    pub persistent_handles: UniquePtrPersistentHandles,
+    pub persistent_handles: unique_ptr<PersistentHandles, default_delete<PersistentHandles>>,
     // Data from main thread:
     pub cached_script: MaybeHandle<Script>,
     // Data from background thread:
@@ -30,9 +31,9 @@ pub struct BackgroundMergeTask {
     /// 1. Check whether the cached script gained corresponding SharedFunctionInfos
     ///    for any of these, and if so, redo the merge.
     /// 2. Update the cached script's infos list to refer to these.
-    pub used_new_sfis: VectorSharedFunctionInfoHandleAllocator,
+    pub used_new_sfis: VectorSharedFunctionInfoHandle,
     pub used_new_scope_infos: VectorScopeInfo,
-    pub new_compiled_data_for_cached_sfis: VectorNewCompiledDataForCachedSfi,
+    pub new_compiled_data_for_cached_sfis: vector<NewCompiledDataForCachedSfi, allocator<NewCompiledDataForCachedSfi>>,
     pub sfis_without_scope_info: UnorderedSetI32EqualTo,
     pub state: BackgroundMergeTaskState,
 }
@@ -40,12 +41,13 @@ pub struct BackgroundMergeTask {
 impl BackgroundMergeTask {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        (*this).persistent_handles = UniquePtrPersistentHandles::new();
+        (*this).persistent_handles = unique_ptr::<PersistentHandles, default_delete<PersistentHandles>>::new();
         (*this).cached_script = MaybeHandle::<Script>::new();
         (*this).toplevel_sfi_from_cached_script = MaybeHandle::<SharedFunctionInfo>::new();
-        (*this).used_new_sfis = VectorSharedFunctionInfoHandleAllocator::new();
+        (*this).used_new_sfis = VectorSharedFunctionInfoHandle::new();
         (*this).used_new_scope_infos = VectorScopeInfo::new();
-        (*this).new_compiled_data_for_cached_sfis = VectorNewCompiledDataForCachedSfi::new();
+        (*this).new_compiled_data_for_cached_sfis =
+            vector::<NewCompiledDataForCachedSfi, allocator<NewCompiledDataForCachedSfi>>::new();
         (*this).sfis_without_scope_info = UnorderedSetI32EqualTo::new();
         (*this).state = BackgroundMergeTaskState::NotStarted;
     }
@@ -53,10 +55,14 @@ impl BackgroundMergeTask {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         UnorderedSetI32EqualTo::destroy(&raw mut (*this).sfis_without_scope_info);
-        VectorNewCompiledDataForCachedSfi::destroy(&raw mut (*this).new_compiled_data_for_cached_sfis);
+        vector::<NewCompiledDataForCachedSfi, allocator<NewCompiledDataForCachedSfi>>::destroy(
+            &raw mut (*this).new_compiled_data_for_cached_sfis,
+        );
         VectorScopeInfo::destroy(&raw mut (*this).used_new_scope_infos);
-        VectorSharedFunctionInfoHandleAllocator::destroy(&raw mut (*this).used_new_sfis);
-        UniquePtrPersistentHandles::destroy_2::<()>(&raw mut (*this).persistent_handles);
+        VectorSharedFunctionInfoHandle::destroy(&raw mut (*this).used_new_sfis);
+        unique_ptr::<PersistentHandles, default_delete<PersistentHandles>>::destroy_2::<()>(
+            &raw mut (*this).persistent_handles,
+        );
     }
 }
 

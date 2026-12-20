@@ -4,7 +4,7 @@
 //
 // From src/execution/interrupts-scope.cc, src/execution/interrupts-scope.h
 
-use crate::experimental::fuzztests::modules_fuzztest::Destroy;
+use crate::include::v8_maybe::Destroy;
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::stack_guard::{InterruptFlag, StackGuard};
 
@@ -64,10 +64,7 @@ impl PostponeInterruptsScope {
     pub unsafe fn destroy(this: *mut Self) { InterruptsScope::destroy(this as *mut InterruptsScope); }
 }
 
-impl Destroy<(), (), (), 0, 0, 0> for PostponeInterruptsScope {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { PostponeInterruptsScope::destroy(this) }
-}
+rt::forward!(PostponeInterruptsScope as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 impl PostponeInterruptsScope {
     #[inline]

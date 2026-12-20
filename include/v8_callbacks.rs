@@ -8,8 +8,8 @@ use crate::include::v8_isolate::Isolate;
 use crate::include::v8_local_handle::{Local, MaybeLocal};
 use crate::include::v8_primitive::String;
 use crate::include::v8_script::UnboundScript;
+use crate::test_::cctest::test_api::New;
 
-/// *
 /// A JIT code event is issued each time code is added, moved or removed.
 ///
 /// \note removal events are not currently issued.
@@ -46,10 +46,6 @@ impl JitCodeEvent {
     pub unsafe fn new_code_start(&self) -> *mut *mut rt::c_void { &raw const self.line_info as *mut *mut rt::c_void }
 }
 
-pub trait New: Sized {
-    unsafe fn new() -> Self;
-}
-
 impl JitCodeEvent {
     #[inline]
     pub unsafe fn new() -> Self {
@@ -67,10 +63,7 @@ impl JitCodeEvent {
     }
 }
 
-impl New for JitCodeEvent {
-    #[inline(always)]
-    unsafe fn new() -> Self { JitCodeEvent::new() }
-}
+rt::forward!(JitCodeEvent as New: new() -> Self = Self::new);
 
 #[repr(u32)]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -144,7 +137,6 @@ pub struct wasm_source_info_t {
     pub line_number_table_size: usize,
 }
 
-/// *
 /// Option flags passed to the set_jit_code_event_handler function.
 #[repr(u32)]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -155,12 +147,11 @@ pub enum JitCodeEventOptions {
 }
 
 impl JitCodeEventOptions {
-    pub const LastJitCodeEventOption: Self = Self::JitCodeEventEnumExisting;
+    pub const LAST_JIT_CODE_EVENT_OPTION: Self = Self::JitCodeEventEnumExisting;
 }
 
 // --- Garbage Collection Callbacks ---
 
-/// *
 /// Applications can register callback functions which will be called before and
 /// after certain garbage collection operations.  Allocations are not allowed in
 /// the callback functions, you therefore cannot manipulate objects (set or
@@ -179,7 +170,6 @@ pub const GC_TYPE_ALL: GCType = GC_TYPE_SCAVENGE
     | GC_TYPE_INCREMENTAL_MARKING
     | GC_TYPE_PROCESS_WEAK_CALLBACKS;
 
-/// *
 /// GCCallbackFlags is used to notify additional information about the GC
 /// callback.
 ///  - GC_CALLBACK_FLAG_CONSTRUCT_RETAINED_OBJECT_INFOS: The GC callback is for
@@ -214,16 +204,13 @@ impl OOMDetails {
     pub unsafe fn new() -> Self { Self { is_heap_oom: false, detail: std::ptr::null::<i8>() } }
 }
 
-impl New for OOMDetails {
-    #[inline(always)]
-    unsafe fn new() -> Self { OOMDetails::new() }
-}
+rt::forward!(OOMDetails as New: new() -> Self = Self::new);
 
 impl LogEventStatus {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn log_event_status(number: i32) -> Self {
-        if !matches!(number, 0..=2) {
+    pub const fn from_raw(number: i32) -> Self {
+        if number < Self::Start as i32 || number > Self::Log as i32 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -257,8 +244,8 @@ pub enum CrashKeyId {
 impl CrashKeyId {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn crash_key_id(number: i32) -> Self {
-        if !matches!(number, 0..=8) {
+    pub const fn from_raw(number: i32) -> Self {
+        if number < Self::IsolateAddress as i32 || number > Self::SnapshotChecksumExpected as i32 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -268,8 +255,8 @@ impl CrashKeyId {
 impl CrashKeySize {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn crash_key_size(number: i32) -> Self {
-        if !matches!(number, 0..=3) {
+    pub const fn from_raw(number: i32) -> Self {
+        if number < Self::Size32 as i32 || number > Self::Size1024 as i32 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -299,7 +286,6 @@ pub struct ModifyCodeGenerationFromStringsResult {
 
 // --- Failed Access Check Callback ---
 
-/// *
 /// Access type specification.
 #[repr(u32)]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -314,8 +300,8 @@ pub enum AccessType {
 impl AccessType {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn access_type(number: u32) -> Self {
-        if !matches!(number, 0..=4) {
+    pub const fn from_raw(number: u32) -> Self {
+        if number > Self::ACCESS_KEYS as u32 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -325,8 +311,8 @@ impl AccessType {
 impl WasmAsyncSuccess {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn wasm_async_success(number: i32) -> Self {
-        if !matches!(number, 0..=1) {
+    pub const fn from_raw(number: i32) -> Self {
+        if number < Self::Success as i32 || number > Self::Fail as i32 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -340,7 +326,6 @@ pub enum WasmAsyncSuccess {
     Fail,
 }
 
-/// *
 /// Import phases in import requests.
 #[repr(i32)]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -353,10 +338,16 @@ pub enum ModuleImportPhase {
 impl ModuleImportPhase {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn module_import_phase(number: i32) -> Self {
-        if !matches!(number, 0..=2) {
+    pub const fn from_raw(number: i32) -> Self {
+        if number < Self::Source as i32 || number > Self::Evaluation as i32 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
     }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../embed/include/v8_callbacks.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

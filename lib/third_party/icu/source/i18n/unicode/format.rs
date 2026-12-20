@@ -22,7 +22,6 @@
 use crate::lib::third_party::icu::source::common::unicode::locid::Locale;
 use crate::lib::third_party::icu::source::common::unicode::uobject::UObject;
 
-/// *
 /// Base class for all formats.  This is an abstract base class which
 /// specifies the protocol for classes which convert other objects or
 /// values, such as numeric values and dates, and their string

@@ -7,20 +7,19 @@
 use crate::builtin_definitions::builtin;
 use crate::include::v8_fast_api_calls::{CFunctionInfo, Int64Representation, c_type_info_type};
 use crate::lib::map;
-use crate::lib::iomanip::{__iom_t5, setprecision_2};
-use crate::lib::map::{MapInductionVariable, __map_const_iterator};
-use crate::lib::ostream::{basic_ostream, shl, shl_2, shl_3, shl_stdout_stream};
+use crate::lib::iomanip::{IomT5, setprecision_2};
+use crate::lib::map::{MapConstIteratorInductionVariable, MapInductionVariable};
+use crate::lib::memory::allocator;
+use crate::lib::ostream::{ostream, shl, shl_2, shl_4, shl_stdout_stream};
 use crate::lib::set::SetU32ZoneAllocator;
-use crate::lib::sstream::basic_ostringstream;
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::tree::{
-    TreeConstIteratorI32ValueTypeInductionVariable, TreeNodeInductionVariable, __tree_node_2, ne_tree_const_iterator,
-};
-use crate::lib::vector::VectorWasmFunction;
-use crate::src::base::bit_field::BitFieldI32_0_10;
-use crate::src::base::flags::{Flags, FlagsFooEnum, bitand_4, bitor_2};
-use crate::src::base::logging::{check, fatal_2, unreachable};
-use crate::src::codegen::signature::Signature;
+use crate::lib::sstream::ostringstream;
+use crate::lib::string::{CharTraitsI8, string};
+use crate::lib::tree::{TreeNodeInductionVariable, __tree_node_2, ne_tree_const_iterator};
+use crate::lib::vector::vector;
+use crate::src::base::bit_field::BitField;
+use crate::src::base::flags::{Flags, bitand_4, bitor_2};
+use crate::src::base::logging::{check, fatal, unreachable};
+use crate::src::codegen::signature::FunctionSig;
 use crate::src::codegen::tick_counter::TickCounter;
 use crate::src::common::globals::{
     CreateArgumentsType, EXTERNAL_BIGINT64_ARRAY, EXTERNAL_BIG_UINT64_ARRAY, EXTERNAL_FLOAT16_ARRAY,
@@ -68,10 +67,10 @@ use crate::src::objects::objects::Object;
 use crate::src::objects::string::String;
 use crate::src::runtime::runtime::FunctionId;
 use crate::src::utils::ostreams::StdoutStream;
-use crate::src::wasm::value_type::ValueType;
 use crate::src::wasm::wasm_code_manager::NativeModule;
+use crate::src::wasm::wasm_module::WasmFunction;
 use crate::src::zone::zone::{Zone, ZoneObject};
-use crate::src::zone::zone_containers::{ZoneSetU32, ZoneVector};
+use crate::src::zone::zone_containers::{NodeVector, ZoneSetU32, ZoneVector};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -133,7 +132,7 @@ impl TyperDecorator {
     #[inline]
     pub unsafe fn new(typer: *mut Typer) -> Self {
         let mut this = Self { base: GraphDecorator::new(), typer };
-        this.base.vptr = &raw const TYPER_DECORATOR_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(TYPER_DECORATOR_VTABLE);
         this
     }
 }
@@ -199,8 +198,8 @@ pub struct TyperVisitor {
 impl TyperVisitor {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.vptr = &raw const TYPER_VISITOR_VTABLE.0.0.slots as *const rt::Table;
-        ZoneSetU32::destroy_2(&raw mut (*this).weakened_nodes);
+        (*this).base.vptr = rt::table!(TYPER_VISITOR_VTABLE);
+        ZoneSetU32::destroy(&raw mut (*this).weakened_nodes);
         Reducer::destroy(this as *mut Reducer);
     }
 }
@@ -214,7 +213,7 @@ impl TyperVisitor {
     #[inline]
     pub unsafe fn construct(this: *mut Self, typer: *mut Typer, induction_vars: *mut LoopVariableOptimizer) {
         *(this as *mut Reducer) = Reducer::new();
-        (*this).base.vptr = &raw const TYPER_VISITOR_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(TYPER_VISITOR_VTABLE);
         (*this).typer = typer;
         (*this).induction_vars = induction_vars;
         ZoneSetU32::construct(&raw mut (*this).weakened_nodes, Typer::zone(typer));
@@ -1551,20 +1550,14 @@ impl TyperVisitor {
 
     #[inline]
     pub unsafe fn set_weakened(this: *mut Self, node_id: u32) {
-        SetU32ZoneAllocator::insert::<__tree_node_2<u32>, (), (), ()>(
-            &raw mut (*this).weakened_nodes.base,
-            &raw const node_id,
-        );
+        SetU32ZoneAllocator::insert_copy_2(&raw mut (*this).weakened_nodes.base, &raw const node_id);
     }
 
     #[inline]
     pub unsafe fn is_weakened(this: *mut Self, node_id: u32) -> bool {
         ne_tree_const_iterator::<u32, __tree_node_2<u32>>(
-            SetU32ZoneAllocator::find::<__tree_node_2<u32>, (), ()>(
-                &raw mut (*this).weakened_nodes.base,
-                &raw const node_id,
-            ),
-            SetU32ZoneAllocator::end_2(&raw mut (*this).weakened_nodes.base),
+            SetU32ZoneAllocator::find_mut_u32(&raw mut (*this).weakened_nodes.base, &raw const node_id),
+            SetU32ZoneAllocator::end_mut_2(&raw mut (*this).weakened_nodes.base),
         )
     }
 
@@ -3333,13 +3326,13 @@ impl TyperVisitor {
                 current = Self::weaken(this, node, current, previous);
             }
             if !Type::is(&raw const previous, current) {
-                rt::object!(ostream = basic_ostringstream::construct());
-                Node::print_with_os(node, ostream as *mut basic_ostream, 1);
-                fatal_2!(
+                rt::object!(ostream = ostringstream::construct());
+                Node::print_with_os(node, ostream as *mut ostream, 1);
+                fatal!(
                     t,
                     c"UpdateType error for node %s".as_ptr(),
-                    <basic_string<i8>>::c_str({
-                        basic_ostringstream::str(t.p(), ostream);
+                    string::c_str({
+                        ostringstream::str(t.p(), ostream);
                         t.live()
                     })
                 );
@@ -3390,18 +3383,14 @@ pub static TYPER_VISITOR_VTABLE: rt::Const<(rt::VTable<TyperVisitorVtable>,)> = 
 
 impl Typer {
     pub unsafe fn run(this: *mut Self) {
-        Self::run_with_roots(
-            this,
-            &ZoneVector::<*mut Node>::new(Self::zone(this)),
-            std::ptr::null_mut::<LoopVariableOptimizer>(),
-        );
+        Self::run_with_roots(this, &NodeVector::new(Self::zone(this)), std::ptr::null_mut::<LoopVariableOptimizer>());
     }
 
     /// TODO(bmeurer,jarin): Remove this once we have a notion of "roots" on
     /// TFGraph.
     pub unsafe fn run_with_roots(
         this: *mut Self,
-        roots: *const ZoneVector<*mut Node>,
+        roots: *const NodeVector,
         induction_vars: *mut LoopVariableOptimizer,
     ) {
         if !induction_vars.is_null() {
@@ -3419,18 +3408,17 @@ impl Typer {
             )
         );
         GraphReducer::add_reducer(graph_reducer, visitor as *mut Reducer);
-        for root in rt::values(ZoneVector::<*mut Node>::begin_const(roots), ZoneVector::<*mut Node>::end_const(roots)) {
+        for root in rt::values(NodeVector::begin(roots), NodeVector::end(roots)) {
             GraphReducer::reduce_node(graph_reducer, root);
         }
         GraphReducer::reduce_graph(graph_reducer);
         if !induction_vars.is_null() {
             // Validate the types computed by type_induction_variable_phi.
             let range = LoopVariableOptimizer::induction_variables(induction_vars);
-            let mut begin = MapInductionVariable::begin_const(range as *const MapInductionVariable);
-            let end = MapInductionVariable::end_const(range as *const MapInductionVariable);
+            let mut begin = MapInductionVariable::begin(range as *const MapInductionVariable);
+            let end = MapInductionVariable::end(range as *const MapInductionVariable);
             while map::ne_tree_const_iterator::<i32, *mut InductionVariable, TreeNodeInductionVariable>(begin, end) {
-                let entry =
-                    *__map_const_iterator::<TreeConstIteratorI32ValueTypeInductionVariable>::deref(&raw const begin);
+                let entry = *MapConstIteratorInductionVariable::deref(&raw const begin);
                 let induction_var = entry.second;
                 if matches!(Node::opcode(InductionVariable::phi(induction_var)), IrOpcodeValue::InductionVariablePhi) {
                     check!(
@@ -3438,7 +3426,7 @@ impl Typer {
                         c"visitor.InductionVariablePhiTypeIsPrefixedPoint(induction_var)"
                     );
                 }
-                __map_const_iterator::<TreeConstIteratorI32ValueTypeInductionVariable>::inc(&raw mut begin);
+                MapConstIteratorInductionVariable::inc(&raw mut begin);
             }
             LoopVariableOptimizer::change_to_phis_and_insert_guards(induction_vars);
         }
@@ -3543,21 +3531,21 @@ impl TyperVisitor {
         Type::numeric()
     }
 
-    pub unsafe fn invert(outcome: FlagsFooEnum, t: *mut Typer) -> FlagsFooEnum {
-        let mut result = FlagsFooEnum::with_mask(0);
+    pub unsafe fn invert(outcome: Flags<u32, u32, u32>, t: *mut Typer) -> Flags<u32, u32, u32> {
+        let mut result = Flags::<u32, u32, u32>::with_mask(0);
         if bitand_4::<VisitorComparisonOutcomeFlags, u32>(outcome, Self::COMPARISON_UNDEFINED).to_u32() != 0 {
-            FlagsFooEnum::bitor_assign(&raw mut result, Self::COMPARISON_UNDEFINED);
+            Flags::<u32, u32, u32>::bitor_assign(&raw mut result, Self::COMPARISON_UNDEFINED);
         }
         if bitand_4::<VisitorComparisonOutcomeFlags, u32>(outcome, Self::COMPARISON_TRUE).to_u32() != 0 {
-            FlagsFooEnum::bitor_assign(&raw mut result, Self::COMPARISON_FALSE);
+            Flags::<u32, u32, u32>::bitor_assign(&raw mut result, Self::COMPARISON_FALSE);
         }
         if bitand_4::<VisitorComparisonOutcomeFlags, u32>(outcome, Self::COMPARISON_FALSE).to_u32() != 0 {
-            FlagsFooEnum::bitor_assign(&raw mut result, Self::COMPARISON_TRUE);
+            Flags::<u32, u32, u32>::bitor_assign(&raw mut result, Self::COMPARISON_TRUE);
         }
         result
     }
 
-    pub unsafe fn falsify_undefined(outcome: FlagsFooEnum, t: *mut Typer) -> Type {
+    pub unsafe fn falsify_undefined(outcome: Flags<u32, u32, u32>, t: *mut Typer) -> Type {
         if outcome.to_u32() == 0 {
             return Type::none();
         }
@@ -4146,12 +4134,11 @@ impl TyperVisitor {
             }
             return type_;
         }
-        let res = MapInductionVariable::find_const::<(), ()>(
+        let res = MapInductionVariable::find::<(), ()>(
             LoopVariableOptimizer::induction_variables((*this).induction_vars) as *const MapInductionVariable,
             &(Node::id(node) as i32),
         );
-        let induction_var =
-            (*__map_const_iterator::<TreeConstIteratorI32ValueTypeInductionVariable>::arrow(&raw const res)).second;
+        let induction_var = (*MapConstIteratorInductionVariable::arrow(&raw const res)).second;
         let arithmetic_type = InductionVariable::type_(induction_var);
         let mut min: f64 = -f64::INFINITY;
         let mut max: f64 = f64::INFINITY;
@@ -4169,8 +4156,8 @@ impl TyperVisitor {
             min = Type::min(&raw const initial_type);
             let range = InductionVariable::upper_bounds(induction_var);
             for bound in rt::values(
-                ZoneVector::<InductionVariableBound>::begin_const(range),
-                ZoneVector::<InductionVariableBound>::end_const(range),
+                ZoneVector::<InductionVariableBound>::begin(range),
+                ZoneVector::<InductionVariableBound>::end(range),
             ) {
                 let bound_type = Self::type_or_none(this, bound.bound);
                 // If the type is not an integer, just skip the bound.
@@ -4195,8 +4182,8 @@ impl TyperVisitor {
             max = Type::max(&raw const initial_type);
             let range = InductionVariable::lower_bounds(induction_var);
             for bound in rt::values(
-                ZoneVector::<InductionVariableBound>::begin_const(range),
-                ZoneVector::<InductionVariableBound>::end_const(range),
+                ZoneVector::<InductionVariableBound>::begin(range),
+                ZoneVector::<InductionVariableBound>::end(range),
             ) {
                 let bound_type = Self::type_or_none(this, bound.bound);
                 // If the type is not an integer, just skip the bound.
@@ -4228,17 +4215,17 @@ impl TyperVisitor {
                 rt::temp!(t, StdoutStream);
                 StdoutStream::construct(t.p());
                 shl::<StdoutStream, 3>(
-                    shl_3::<StdoutStream, f64>(
+                    shl_2::<StdoutStream, f64>(
                         shl::<StdoutStream, 3>(
-                            shl_3::<StdoutStream, f64>(
+                            shl_2::<StdoutStream, f64>(
                                 shl::<StdoutStream, 4>(
-                                    shl_3::<StdoutStream, u32>(
+                                    shl_2::<StdoutStream, u32>(
                                         shl::<StdoutStream, 10>(
-                                            shl_2::<StdoutStream, *const i8, CharTraitsI8>(
+                                            shl_4::<StdoutStream, *const i8, CharTraitsI8>(
                                                 shl::<StdoutStream, 22>(
-                                                    shl_3::<StdoutStream, u32>(
+                                                    shl_2::<StdoutStream, u32>(
                                                         shl::<StdoutStream, 7>(
-                                                            shl_stdout_stream::<__iom_t5, i8, CharTraitsI8>(
+                                                            shl_stdout_stream::<IomT5, i8, CharTraitsI8>(
                                                                 t.live(),
                                                                 setprecision_2(10),
                                                             ),
@@ -4286,8 +4273,8 @@ impl TyperVisitor {
         // Intersect {type} with useful bounds.
         let range = InductionVariable::upper_bounds(induction_var);
         for bound in rt::values(
-            ZoneVector::<InductionVariableBound>::begin_const(range),
-            ZoneVector::<InductionVariableBound>::end_const(range),
+            ZoneVector::<InductionVariableBound>::begin(range),
+            ZoneVector::<InductionVariableBound>::end(range),
         ) {
             let mut bound_type = Self::type_or_none(this, bound.bound);
             if !Type::is(&raw const bound_type, (*(*(*this).typer).cache).integer) {
@@ -4304,8 +4291,8 @@ impl TyperVisitor {
         }
         let range_2 = InductionVariable::lower_bounds(induction_var);
         for bound in rt::values(
-            ZoneVector::<InductionVariableBound>::begin_const(range_2),
-            ZoneVector::<InductionVariableBound>::end_const(range_2),
+            ZoneVector::<InductionVariableBound>::begin(range_2),
+            ZoneVector::<InductionVariableBound>::end(range_2),
         ) {
             let mut bound_type = Self::type_or_none(this, bound.bound);
             if !Type::is(&raw const bound_type, (*(*(*this).typer).cache).integer) {
@@ -4502,14 +4489,14 @@ impl TyperVisitor {
     pub unsafe fn type_js_wasm_call(this: *mut Self, node: *mut Node) -> Type {
         let op_params = js_wasm_call_parameters_of(Node::op(node));
         let module = NativeModule::module(JSWasmCallParameters::native_module(op_params));
-        let func = VectorWasmFunction::index_const(
+        let func = vector::<WasmFunction, allocator<WasmFunction>>::index(
             &raw const (*module).functions,
             JSWasmCallParameters::function_index(op_params) as usize,
         );
-        if Signature::<ValueType>::return_count((*func).sig) == 0 {
+        if FunctionSig::return_count((*func).sig) == 0 {
             return Type::any();
         }
-        let return_type = Signature::<ValueType>::get_return((*func).sig, 0);
+        let return_type = FunctionSig::get_return((*func).sig, 0);
         JSWasmCallNode::type_for_wasm_return_kind(return_type.base.kind())
     }
 
@@ -4590,17 +4577,17 @@ impl TyperVisitor {
         OperationTyper::strict_equal(Typer::operation_typer(t), lhs, rhs)
     }
 
-    /// The ECMA_SCRIPT specification defines the four relational comparison operators
+    /// The ECMAScript specification defines the four relational comparison operators
     /// (<, <=, >=, >) with the help of a single abstract one.  It behaves like <
     /// but returns undefined when the inputs cannot be compared.
     /// We implement the typing analogously.
-    pub unsafe fn js_compare_typer(mut lhs: Type, mut rhs: Type, t: *mut Typer) -> FlagsFooEnum {
+    pub unsafe fn js_compare_typer(mut lhs: Type, mut rhs: Type, t: *mut Typer) -> Flags<u32, u32, u32> {
         lhs = Self::to_primitive(lhs, t);
         rhs = Self::to_primitive(rhs, t);
         if Type::maybe(&raw const lhs, Type::string()) && Type::maybe(&raw const rhs, Type::string()) {
             return bitor_2::<VisitorComparisonOutcomeFlags>(
-                FlagsFooEnum::from_flag(Self::COMPARISON_TRUE),
-                FlagsFooEnum::from_flag(Self::COMPARISON_FALSE),
+                Flags::<u32, u32, u32>::from_flag(Self::COMPARISON_TRUE),
+                Flags::<u32, u32, u32>::from_flag(Self::COMPARISON_FALSE),
             );
         }
         lhs = Self::to_numeric(lhs, t);
@@ -4610,40 +4597,40 @@ impl TyperVisitor {
         }
         bitor_2::<VisitorComparisonOutcomeFlags>(
             bitor_2::<VisitorComparisonOutcomeFlags>(
-                FlagsFooEnum::from_flag(Self::COMPARISON_TRUE),
-                FlagsFooEnum::from_flag(Self::COMPARISON_FALSE),
+                Flags::<u32, u32, u32>::from_flag(Self::COMPARISON_TRUE),
+                Flags::<u32, u32, u32>::from_flag(Self::COMPARISON_FALSE),
             ),
-            FlagsFooEnum::from_flag(Self::COMPARISON_UNDEFINED),
+            Flags::<u32, u32, u32>::from_flag(Self::COMPARISON_UNDEFINED),
         )
     }
 
-    pub unsafe fn number_compare_typer(lhs: Type, rhs: Type, t: *mut Typer) -> FlagsFooEnum {
+    pub unsafe fn number_compare_typer(lhs: Type, rhs: Type, t: *mut Typer) -> Flags<u32, u32, u32> {
         if lhs.is_none() || rhs.is_none() {
-            return FlagsFooEnum::new();
+            return Flags::<u32, u32, u32>::new();
         }
         // Shortcut for NaNs.
         if Type::is(&raw const lhs, Type::nan()) || Type::is(&raw const rhs, Type::nan()) {
-            return FlagsFooEnum::from_flag(Self::COMPARISON_UNDEFINED);
+            return Flags::from_flag(Self::COMPARISON_UNDEFINED);
         }
-        let mut result: FlagsFooEnum = if lhs.is_heap_constant() && Type::is(&raw const rhs, lhs) {
+        let mut result: Flags<u32, u32, u32> = if lhs.is_heap_constant() && Type::is(&raw const rhs, lhs) {
             // Types are equal and are inhabited only by a single semantic value.
-            FlagsFooEnum::from_flag(Self::COMPARISON_FALSE)
+            Flags::<u32, u32, u32>::from_flag(Self::COMPARISON_FALSE)
         } else if Type::min(&raw const lhs) >= Type::max(&raw const rhs) {
-            FlagsFooEnum::from_flag(Self::COMPARISON_FALSE)
+            Flags::<u32, u32, u32>::from_flag(Self::COMPARISON_FALSE)
         } else if Type::max(&raw const lhs) < Type::min(&raw const rhs) {
-            FlagsFooEnum::from_flag(Self::COMPARISON_TRUE)
+            Flags::<u32, u32, u32>::from_flag(Self::COMPARISON_TRUE)
         } else {
             return bitor_2::<VisitorComparisonOutcomeFlags>(
                 bitor_2::<VisitorComparisonOutcomeFlags>(
-                    FlagsFooEnum::from_flag(Self::COMPARISON_TRUE),
-                    FlagsFooEnum::from_flag(Self::COMPARISON_FALSE),
+                    Flags::<u32, u32, u32>::from_flag(Self::COMPARISON_TRUE),
+                    Flags::<u32, u32, u32>::from_flag(Self::COMPARISON_FALSE),
                 ),
-                FlagsFooEnum::from_flag(Self::COMPARISON_UNDEFINED),
+                Flags::<u32, u32, u32>::from_flag(Self::COMPARISON_UNDEFINED),
             );
         };
         // Add the undefined if we could see NaN.
         if Type::maybe(&raw const lhs, Type::nan()) || Type::maybe(&raw const rhs, Type::nan()) {
-            FlagsFooEnum::bitor_assign(&raw mut result, Self::COMPARISON_UNDEFINED);
+            Flags::<u32, u32, u32>::bitor_assign(&raw mut result, Self::COMPARISON_UNDEFINED);
         }
         result
     }
@@ -5375,7 +5362,7 @@ impl TyperVisitor {
 
     #[inline]
     pub unsafe fn type_js_for_in_prepare(this: *mut Self, node: *mut Node) -> Type {
-        const { assert!(BitFieldI32_0_10::MAX <= FixedArray::MAX_LENGTH) };
+        const { assert!(<BitField<i32, 0, 10>>::MAX <= FixedArray::MAX_LENGTH) };
         let cache_type = Type::union_(Type::signed_small(), Type::other_internal(), Self::zone(this));
         let cache_array = Type::other_internal();
         let cache_length = (*(*(*this).typer).cache).fixed_array_length_type;

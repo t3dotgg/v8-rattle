@@ -14,22 +14,18 @@
 //
 // From third_party/abseil-cpp/absl/container/internal/hash_policy_traits.h
 
-use crate::lib::string::basic_string;
-use crate::lib::utility::pair;
-use crate::lib::vector::VectorWasmType;
-use crate::third_party::abseil_cpp::absl::container::flat_hash_set::FlatHashSetPolicy;
-use crate::third_party::abseil_cpp::absl::container::internal::container_memory::{
-    EqualElementU8VectorDictionaryEntry, HashElementU16Hash, HashElementU8Hash, HashElementU8VectorDictionaryEntryHash,
-};
-use crate::third_party::abseil_cpp::absl::container::internal::hash_policy_traits::{
-    HashPolicyTraitsI8, HashPolicyTraitsU8, hash_policy_traits,
-};
-use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
-    RawHashSetEmplaceDecomposableString, RawHashSetIteratorStringFlatHashSetPolicy,
-};
+use crate::lib::memory::allocator;
+use crate::lib::string::string;
+use crate::lib::utility::PairRawHashSetIteratorBool_10;
+use crate::lib::vector::vector;
+use crate::third_party::abseil_cpp::absl::container::flat_hash_set::{FlatHashSetPolicy, FlatHashSetPolicyU8};
+use crate::third_party::abseil_cpp::absl::container::internal::container_memory::{EqualElementU8, HashElement};
+use crate::third_party::abseil_cpp::absl::container::internal::hash_policy_traits::hash_policy_traits;
+use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{EmplaceDecomposable, raw_hash_set_2};
+use crate::third_party::abseil_cpp::absl::hash::internal::hash::{Hash, HashU8};
 use crate::third_party::fuzztest::src::fuzztest::internal::table_of_recent_compares::DictionaryEntry;
 
-impl HashPolicyTraitsU8 {
+impl hash_policy_traits<FlatHashSetPolicyU8> {
     /// Provides generalized access to the key for elements, both for elements in
     /// the table and for elements that have not yet been inserted (or even
     /// constructed).  We would like an API that allows us to say: `key(args...)`
@@ -60,42 +56,42 @@ impl HashPolicyTraitsU8 {
     /// If `Ts...` is `[cv] value_type[&]` or `[cv] init_type[&]`,
     /// `Policy::apply()` must work. A compile error is not allowed, SFINAE or not.
     #[inline]
-    pub unsafe fn apply_u8_vector_dictionary_entry_flat_hash_set_policy_u8_vector_dictionary_entry_equal_element(
-        f: *mut EqualElementU8VectorDictionaryEntry,
-        ts: *mut DictionaryEntry<VectorWasmType>,
+    pub unsafe fn apply_u8_vector_equal_element(
+        f: *mut EqualElementU8,
+        ts: *mut DictionaryEntry<vector<u8, allocator<u8>>>,
     ) -> bool {
-        FlatHashSetPolicy::<DictionaryEntry<VectorWasmType>>::apply_u8_vector_dictionary_entry_equal_element(f, ts)
+        FlatHashSetPolicyU8::apply_u8_vector_equal_element(f, ts)
     }
 
     #[inline]
-    pub unsafe fn apply_u8_vector_dictionary_entry_flat_hash_set_policy_u8_vector_dictionary_entry_hash_hash_element(
-        f: *mut HashElementU8VectorDictionaryEntryHash,
-        ts: *mut DictionaryEntry<VectorWasmType>,
+    pub unsafe fn apply_u8_vector_hash(
+        f: *mut HashElement<HashU8, true, 0>,
+        ts: *mut DictionaryEntry<vector<u8, allocator<u8>>>,
     ) -> usize {
-        FlatHashSetPolicy::<DictionaryEntry<VectorWasmType>>::apply_u8_vector_dictionary_entry_hash_hash_element(f, ts)
+        FlatHashSetPolicyU8::apply_u8_vector_hash(f, ts)
     }
 }
 
-impl HashPolicyTraitsI8 {
+impl hash_policy_traits<FlatHashSetPolicy<string>> {
     #[inline]
     pub unsafe fn apply_string(
-        f: *mut RawHashSetEmplaceDecomposableString,
-        ts: *mut basic_string<i8>,
-    ) -> pair<RawHashSetIteratorStringFlatHashSetPolicy, bool> {
-        FlatHashSetPolicy::<basic_string<i8>>::apply_emplace_decomposable_string(f, ts)
+        f: *mut EmplaceDecomposable<raw_hash_set_2<FlatHashSetPolicy<string>>>,
+        ts: *mut string,
+    ) -> PairRawHashSetIteratorBool_10 {
+        FlatHashSetPolicy::<string>::apply_i8(f, ts)
     }
 }
 
 impl hash_policy_traits<FlatHashSetPolicy<u8>> {
     #[inline]
-    pub unsafe fn apply_u8_flat_hash_set_policy(f: *mut HashElementU8Hash, ts: *mut u8) -> usize {
-        FlatHashSetPolicy::<u8>::apply_u8_hash_hash_element(f, ts)
+    pub unsafe fn apply_u8_flat_hash_set_policy(f: *mut HashElement<Hash<u8>, true, 0>, ts: *mut u8) -> usize {
+        FlatHashSetPolicy::<u8>::apply_u8_hash(f, ts)
     }
 }
 
 impl hash_policy_traits<FlatHashSetPolicy<u16>> {
     #[inline]
-    pub unsafe fn apply_u16(f: *mut HashElementU16Hash, ts: *mut u16) -> usize {
+    pub unsafe fn apply_u16(f: *mut HashElement<Hash<u16>, true, 0>, ts: *mut u16) -> usize {
         FlatHashSetPolicy::<u16>::apply_u16(f, ts)
     }
 }

@@ -56,8 +56,9 @@
 //
 // From third_party/abseil-cpp/absl/container/btree_map.h
 
+use crate::src::base::small_vector::SmallVector;
 use crate::third_party::abseil_cpp::absl::container::internal::btree_container::btree_map_container;
-use crate::third_party::abseil_cpp::absl::container::internal::container_memory::{MapSlotPolicyU8, MapSlotTypeU8};
+use crate::third_party::abseil_cpp::absl::container::internal::container_memory::{map_slot_policy, map_slot_type};
 
 /// absl::btree_map<>
 ///
@@ -73,7 +74,6 @@ use crate::third_party::abseil_cpp::absl::container::internal::container_memory:
 /// nodes, and construct and destruct values within those nodes. You may
 /// instead specify a custom allocator `A` (which in turn requires specifying a
 /// custom comparator `C`) as in `absl::btree_map<K, V, C, A>`.
-///
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct btree_map {
@@ -136,5 +136,7 @@ pub struct map_params_impl {
 
 impl map_params_impl {
     #[inline]
-    pub unsafe fn key(s: *const MapSlotTypeU8) -> *const u32 { MapSlotPolicyU8::key(s) }
+    pub unsafe fn key(s: *const map_slot_type<u32, SmallVector<u8, 8>>) -> *const u32 {
+        map_slot_policy::<u32, SmallVector<u8, 8>>::key(s)
+    }
 }

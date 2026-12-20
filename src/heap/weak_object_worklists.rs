@@ -4,19 +4,17 @@
 //
 // From src/heap/weak-object-worklists.cc, src/heap/weak-object-worklists.h
 
-use crate::experimental::fuzztests::modules_fuzztest::Destroy;
-use crate::opaque::JSDispatchHandleAliasTag;
-use crate::src::base::strong_alias::StrongAlias;
-use crate::src::heap::base::worklist::{
-    Worklist, WorklistEphemeronHashTable64, WorklistHeapObjectAndSlot, WorklistJSFunction, WorklistJSWeakRef,
-    WorklistLocal, WorklistLocalEphemeronHashTable64, WorklistLocalHeapObjectAndSlot, WorklistLocalJSFunction,
-    WorklistLocalJSWeakRef, WorklistLocalSharedFunctionInfo, WorklistLocalTransitionArray,
-    WorklistLocalTrustedObjectAndSlot, WorklistLocalWeakCell, WorklistSharedFunctionInfo, WorklistTransitionArray,
-    WorklistTrustedObjectAndSlot, WorklistWeakCell,
-};
+use crate::include::v8_maybe::Destroy;
+use crate::src::base::strong_alias::JSDispatchHandle;
+use crate::src::heap::base::worklist::{Worklist, WorklistLocal};
 use crate::src::objects::code::Code;
-use crate::src::objects::compressed_slots::New_3;
+use crate::src::objects::compressed_slots::{CompressedHeapObjectSlot, ProtectedMaybeObjectSlot};
+use crate::src::objects::hash_table::EphemeronHashTable;
+use crate::src::objects::js_function::JSFunction;
+use crate::src::objects::js_weak_refs::{JSWeakRef, WeakCell};
+use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::tagged::{Tagged, TaggedHeapObject};
+use crate::src::objects::transitions::TransitionArray;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -40,14 +38,22 @@ pub struct HeapObjectAndSlotPOD<TSlotType> {
     pub slot: TSlotType,
 }
 
+pub type HeapObjectAndSlot = HeapObjectAndSlotPOD<CompressedHeapObjectSlot>;
+
 impl<TSlotType: Copy> HeapObjectAndSlotPOD<TSlotType> {
     #[inline]
     pub unsafe fn new() -> Self
     where
-        TSlotType: New_3,
+        TSlotType: New,
     {
-        Self { heap_object: TaggedHeapObject::new(), slot: <TSlotType as New_3>::new() }
+        Self { heap_object: TaggedHeapObject::new(), slot: <TSlotType as New>::new() }
     }
+}
+
+pub type TrustedObjectAndSlot = HeapObjectAndSlotPOD<ProtectedMaybeObjectSlot>;
+
+pub trait New: Sized {
+    unsafe fn new() -> Self;
 }
 
 #[repr(C)]
@@ -65,91 +71,89 @@ impl HeapObjectAndCode {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DispatchHandleAndCode {
-    pub dispatch_handle: StrongAlias<JSDispatchHandleAliasTag, u32>,
+    pub dispatch_handle: JSDispatchHandle,
     pub code: Tagged<Code>,
 }
 
 impl DispatchHandleAndCode {
     #[inline]
-    pub unsafe fn new() -> Self {
-        Self { dispatch_handle: rt::zeroed!(StrongAlias<JSDispatchHandleAliasTag, u32>), code: <Tagged<Code>>::new() }
-    }
+    pub unsafe fn new() -> Self { Self { dispatch_handle: rt::zeroed!(JSDispatchHandle), code: <Tagged<Code>>::new() } }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WeakObjects {
-    pub transition_arrays: WorklistTransitionArray,
-    pub ephemeron_hash_tables: WorklistEphemeronHashTable64,
+    pub transition_arrays: Worklist<Tagged<TransitionArray>, 64>,
+    pub ephemeron_hash_tables: Worklist<Tagged<EphemeronHashTable>, 64>,
     pub current_ephemerons: Worklist<Ephemeron, 64>,
     pub next_ephemerons: Worklist<Ephemeron, 64>,
-    pub weak_references_trivial: WorklistHeapObjectAndSlot,
-    pub weak_references_non_trivial: WorklistHeapObjectAndSlot,
-    pub weak_references_non_trivial_unmarked: WorklistHeapObjectAndSlot,
-    pub weak_references_trusted: WorklistTrustedObjectAndSlot,
+    pub weak_references_trivial: Worklist<HeapObjectAndSlot, 64>,
+    pub weak_references_non_trivial: Worklist<HeapObjectAndSlot, 64>,
+    pub weak_references_non_trivial_unmarked: Worklist<HeapObjectAndSlot, 64>,
+    pub weak_references_trusted: Worklist<TrustedObjectAndSlot, 64>,
     pub weak_objects_in_code: Worklist<HeapObjectAndCode, 64>,
     pub weak_dispatch_handles_in_code: Worklist<DispatchHandleAndCode, 64>,
-    pub js_weak_refs: WorklistJSWeakRef,
-    pub weak_cells: WorklistWeakCell,
-    pub code_flushing_candidates: WorklistSharedFunctionInfo,
-    pub flushed_js_functions: WorklistJSFunction,
+    pub js_weak_refs: Worklist<Tagged<JSWeakRef>, 64>,
+    pub weak_cells: Worklist<Tagged<WeakCell>, 64>,
+    pub code_flushing_candidates: Worklist<Tagged<SharedFunctionInfo>, 64>,
+    pub flushed_js_functions: Worklist<Tagged<JSFunction>, 64>,
 }
 
 impl WeakObjects {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WorklistTransitionArray::construct(&raw mut (*this).transition_arrays);
-        WorklistEphemeronHashTable64::construct(&raw mut (*this).ephemeron_hash_tables);
+        Worklist::<Tagged<TransitionArray>, 64>::construct(&raw mut (*this).transition_arrays);
+        Worklist::<Tagged<EphemeronHashTable>, 64>::construct(&raw mut (*this).ephemeron_hash_tables);
         Worklist::<Ephemeron, 64>::construct(&raw mut (*this).current_ephemerons);
         Worklist::<Ephemeron, 64>::construct(&raw mut (*this).next_ephemerons);
-        WorklistHeapObjectAndSlot::construct(&raw mut (*this).weak_references_trivial);
-        WorklistHeapObjectAndSlot::construct(&raw mut (*this).weak_references_non_trivial);
-        WorklistHeapObjectAndSlot::construct(&raw mut (*this).weak_references_non_trivial_unmarked);
-        WorklistTrustedObjectAndSlot::construct(&raw mut (*this).weak_references_trusted);
+        Worklist::<HeapObjectAndSlot, 64>::construct(&raw mut (*this).weak_references_trivial);
+        Worklist::<HeapObjectAndSlot, 64>::construct(&raw mut (*this).weak_references_non_trivial);
+        Worklist::<HeapObjectAndSlot, 64>::construct(&raw mut (*this).weak_references_non_trivial_unmarked);
+        Worklist::<TrustedObjectAndSlot, 64>::construct(&raw mut (*this).weak_references_trusted);
         Worklist::<HeapObjectAndCode, 64>::construct(&raw mut (*this).weak_objects_in_code);
         Worklist::<DispatchHandleAndCode, 64>::construct(&raw mut (*this).weak_dispatch_handles_in_code);
-        WorklistJSWeakRef::construct(&raw mut (*this).js_weak_refs);
-        WorklistWeakCell::construct(&raw mut (*this).weak_cells);
-        WorklistSharedFunctionInfo::construct(&raw mut (*this).code_flushing_candidates);
-        WorklistJSFunction::construct(&raw mut (*this).flushed_js_functions);
+        Worklist::<Tagged<JSWeakRef>, 64>::construct(&raw mut (*this).js_weak_refs);
+        Worklist::<Tagged<WeakCell>, 64>::construct(&raw mut (*this).weak_cells);
+        Worklist::<Tagged<SharedFunctionInfo>, 64>::construct(&raw mut (*this).code_flushing_candidates);
+        Worklist::<Tagged<JSFunction>, 64>::construct(&raw mut (*this).flushed_js_functions);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WorklistJSFunction::destroy(&raw mut (*this).flushed_js_functions);
-        WorklistSharedFunctionInfo::destroy(&raw mut (*this).code_flushing_candidates);
-        WorklistWeakCell::destroy(&raw mut (*this).weak_cells);
-        WorklistJSWeakRef::destroy(&raw mut (*this).js_weak_refs);
+        Worklist::<Tagged<JSFunction>, 64>::destroy(&raw mut (*this).flushed_js_functions);
+        Worklist::<Tagged<SharedFunctionInfo>, 64>::destroy(&raw mut (*this).code_flushing_candidates);
+        Worklist::<Tagged<WeakCell>, 64>::destroy(&raw mut (*this).weak_cells);
+        Worklist::<Tagged<JSWeakRef>, 64>::destroy(&raw mut (*this).js_weak_refs);
         Worklist::<DispatchHandleAndCode, 64>::destroy(&raw mut (*this).weak_dispatch_handles_in_code);
         Worklist::<HeapObjectAndCode, 64>::destroy(&raw mut (*this).weak_objects_in_code);
-        WorklistTrustedObjectAndSlot::destroy(&raw mut (*this).weak_references_trusted);
-        WorklistHeapObjectAndSlot::destroy(&raw mut (*this).weak_references_non_trivial_unmarked);
-        WorklistHeapObjectAndSlot::destroy(&raw mut (*this).weak_references_non_trivial);
-        WorklistHeapObjectAndSlot::destroy(&raw mut (*this).weak_references_trivial);
+        Worklist::<TrustedObjectAndSlot, 64>::destroy(&raw mut (*this).weak_references_trusted);
+        Worklist::<HeapObjectAndSlot, 64>::destroy(&raw mut (*this).weak_references_non_trivial_unmarked);
+        Worklist::<HeapObjectAndSlot, 64>::destroy(&raw mut (*this).weak_references_non_trivial);
+        Worklist::<HeapObjectAndSlot, 64>::destroy(&raw mut (*this).weak_references_trivial);
         Worklist::<Ephemeron, 64>::destroy(&raw mut (*this).next_ephemerons);
         Worklist::<Ephemeron, 64>::destroy(&raw mut (*this).current_ephemerons);
-        WorklistEphemeronHashTable64::destroy(&raw mut (*this).ephemeron_hash_tables);
-        WorklistTransitionArray::destroy(&raw mut (*this).transition_arrays);
+        Worklist::<Tagged<EphemeronHashTable>, 64>::destroy(&raw mut (*this).ephemeron_hash_tables);
+        Worklist::<Tagged<TransitionArray>, 64>::destroy(&raw mut (*this).transition_arrays);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WeakObjectsLocal {
-    pub transition_arrays_local: WorklistLocalTransitionArray,
-    pub ephemeron_hash_tables_local: WorklistLocalEphemeronHashTable64,
+    pub transition_arrays_local: WorklistLocal<Tagged<TransitionArray>, 64>,
+    pub ephemeron_hash_tables_local: WorklistLocal<Tagged<EphemeronHashTable>, 64>,
     pub current_ephemerons_local: WorklistLocal<Ephemeron, 64>,
     pub next_ephemerons_local: WorklistLocal<Ephemeron, 64>,
-    pub weak_references_trivial_local: WorklistLocalHeapObjectAndSlot,
-    pub weak_references_non_trivial_local: WorklistLocalHeapObjectAndSlot,
-    pub weak_references_non_trivial_unmarked_local: WorklistLocalHeapObjectAndSlot,
-    pub weak_references_trusted_local: WorklistLocalTrustedObjectAndSlot,
+    pub weak_references_trivial_local: WorklistLocal<HeapObjectAndSlot, 64>,
+    pub weak_references_non_trivial_local: WorklistLocal<HeapObjectAndSlot, 64>,
+    pub weak_references_non_trivial_unmarked_local: WorklistLocal<HeapObjectAndSlot, 64>,
+    pub weak_references_trusted_local: WorklistLocal<TrustedObjectAndSlot, 64>,
     pub weak_objects_in_code_local: WorklistLocal<HeapObjectAndCode, 64>,
     pub weak_dispatch_handles_in_code_local: WorklistLocal<DispatchHandleAndCode, 64>,
-    pub js_weak_refs_local: WorklistLocalJSWeakRef,
-    pub weak_cells_local: WorklistLocalWeakCell,
-    pub code_flushing_candidates_local: WorklistLocalSharedFunctionInfo,
-    pub flushed_js_functions_local: WorklistLocalJSFunction,
+    pub js_weak_refs_local: WorklistLocal<Tagged<JSWeakRef>, 64>,
+    pub weak_cells_local: WorklistLocal<Tagged<WeakCell>, 64>,
+    pub code_flushing_candidates_local: WorklistLocal<Tagged<SharedFunctionInfo>, 64>,
+    pub flushed_js_functions_local: WorklistLocal<Tagged<JSFunction>, 64>,
 }
 
 impl rt::Destroy for WeakObjectsLocal {
@@ -160,89 +164,87 @@ impl rt::Destroy for WeakObjectsLocal {
 impl WeakObjectsLocal {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WorklistLocalJSFunction::destroy(&raw mut (*this).flushed_js_functions_local);
-        WorklistLocalSharedFunctionInfo::destroy(&raw mut (*this).code_flushing_candidates_local);
-        WorklistLocalWeakCell::destroy(&raw mut (*this).weak_cells_local);
-        WorklistLocalJSWeakRef::destroy(&raw mut (*this).js_weak_refs_local);
+        WorklistLocal::<Tagged<JSFunction>, 64>::destroy(&raw mut (*this).flushed_js_functions_local);
+        WorklistLocal::<Tagged<SharedFunctionInfo>, 64>::destroy(&raw mut (*this).code_flushing_candidates_local);
+        WorklistLocal::<Tagged<WeakCell>, 64>::destroy(&raw mut (*this).weak_cells_local);
+        WorklistLocal::<Tagged<JSWeakRef>, 64>::destroy(&raw mut (*this).js_weak_refs_local);
         WorklistLocal::<DispatchHandleAndCode, 64>::destroy(&raw mut (*this).weak_dispatch_handles_in_code_local);
         WorklistLocal::<HeapObjectAndCode, 64>::destroy(&raw mut (*this).weak_objects_in_code_local);
-        WorklistLocalTrustedObjectAndSlot::destroy(&raw mut (*this).weak_references_trusted_local);
-        WorklistLocalHeapObjectAndSlot::destroy(&raw mut (*this).weak_references_non_trivial_unmarked_local);
-        WorklistLocalHeapObjectAndSlot::destroy(&raw mut (*this).weak_references_non_trivial_local);
-        WorklistLocalHeapObjectAndSlot::destroy(&raw mut (*this).weak_references_trivial_local);
+        WorklistLocal::<TrustedObjectAndSlot, 64>::destroy(&raw mut (*this).weak_references_trusted_local);
+        WorklistLocal::<HeapObjectAndSlot, 64>::destroy(&raw mut (*this).weak_references_non_trivial_unmarked_local);
+        WorklistLocal::<HeapObjectAndSlot, 64>::destroy(&raw mut (*this).weak_references_non_trivial_local);
+        WorklistLocal::<HeapObjectAndSlot, 64>::destroy(&raw mut (*this).weak_references_trivial_local);
         WorklistLocal::<Ephemeron, 64>::destroy(&raw mut (*this).next_ephemerons_local);
         WorklistLocal::<Ephemeron, 64>::destroy(&raw mut (*this).current_ephemerons_local);
-        WorklistLocalEphemeronHashTable64::destroy(&raw mut (*this).ephemeron_hash_tables_local);
-        WorklistLocalTransitionArray::destroy(&raw mut (*this).transition_arrays_local);
+        WorklistLocal::<Tagged<EphemeronHashTable>, 64>::destroy(&raw mut (*this).ephemeron_hash_tables_local);
+        WorklistLocal::<Tagged<TransitionArray>, 64>::destroy(&raw mut (*this).transition_arrays_local);
     }
 }
 
-impl Destroy<(), (), (), 0, 0, 0> for WeakObjectsLocal {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { WeakObjectsLocal::destroy(this) }
-}
+rt::forward!(WeakObjectsLocal as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 impl WeakObjectsLocal {
     pub unsafe fn construct(this: *mut Self, weak_objects: *mut WeakObjects) {
-        (*this).transition_arrays_local = WorklistLocalTransitionArray::new(&raw mut (*weak_objects).transition_arrays);
+        (*this).transition_arrays_local =
+            WorklistLocal::<Tagged<TransitionArray>, 64>::new(&raw mut (*weak_objects).transition_arrays);
         (*this).ephemeron_hash_tables_local =
-            WorklistLocalEphemeronHashTable64::new(&raw mut (*weak_objects).ephemeron_hash_tables);
+            WorklistLocal::<Tagged<EphemeronHashTable>, 64>::new(&raw mut (*weak_objects).ephemeron_hash_tables);
         (*this).current_ephemerons_local =
             WorklistLocal::<Ephemeron, 64>::new(&raw mut (*weak_objects).current_ephemerons);
         (*this).next_ephemerons_local = WorklistLocal::<Ephemeron, 64>::new(&raw mut (*weak_objects).next_ephemerons);
         (*this).weak_references_trivial_local =
-            WorklistLocalHeapObjectAndSlot::new(&raw mut (*weak_objects).weak_references_trivial);
+            WorklistLocal::<HeapObjectAndSlot, 64>::new(&raw mut (*weak_objects).weak_references_trivial);
         (*this).weak_references_non_trivial_local =
-            WorklistLocalHeapObjectAndSlot::new(&raw mut (*weak_objects).weak_references_non_trivial);
+            WorklistLocal::<HeapObjectAndSlot, 64>::new(&raw mut (*weak_objects).weak_references_non_trivial);
         (*this).weak_references_non_trivial_unmarked_local =
-            WorklistLocalHeapObjectAndSlot::new(&raw mut (*weak_objects).weak_references_non_trivial_unmarked);
+            WorklistLocal::<HeapObjectAndSlot, 64>::new(&raw mut (*weak_objects).weak_references_non_trivial_unmarked);
         (*this).weak_references_trusted_local =
-            WorklistLocalTrustedObjectAndSlot::new(&raw mut (*weak_objects).weak_references_trusted);
+            WorklistLocal::<TrustedObjectAndSlot, 64>::new(&raw mut (*weak_objects).weak_references_trusted);
         (*this).weak_objects_in_code_local =
             WorklistLocal::<HeapObjectAndCode, 64>::new(&raw mut (*weak_objects).weak_objects_in_code);
         (*this).weak_dispatch_handles_in_code_local =
             WorklistLocal::<DispatchHandleAndCode, 64>::new(&raw mut (*weak_objects).weak_dispatch_handles_in_code);
-        (*this).js_weak_refs_local = WorklistLocalJSWeakRef::new(&raw mut (*weak_objects).js_weak_refs);
-        (*this).weak_cells_local = WorklistLocalWeakCell::new(&raw mut (*weak_objects).weak_cells);
+        (*this).js_weak_refs_local = WorklistLocal::<Tagged<JSWeakRef>, 64>::new(&raw mut (*weak_objects).js_weak_refs);
+        (*this).weak_cells_local = WorklistLocal::<Tagged<WeakCell>, 64>::new(&raw mut (*weak_objects).weak_cells);
         (*this).code_flushing_candidates_local =
-            WorklistLocalSharedFunctionInfo::new(&raw mut (*weak_objects).code_flushing_candidates);
+            WorklistLocal::<Tagged<SharedFunctionInfo>, 64>::new(&raw mut (*weak_objects).code_flushing_candidates);
         (*this).flushed_js_functions_local =
-            WorklistLocalJSFunction::new(&raw mut (*weak_objects).flushed_js_functions);
+            WorklistLocal::<Tagged<JSFunction>, 64>::new(&raw mut (*weak_objects).flushed_js_functions);
     }
 
     pub unsafe fn publish(this: *mut Self) {
-        WorklistLocalTransitionArray::publish(&raw mut (*this).transition_arrays_local);
-        WorklistLocalEphemeronHashTable64::publish(&raw mut (*this).ephemeron_hash_tables_local);
+        WorklistLocal::<Tagged<TransitionArray>, 64>::publish(&raw mut (*this).transition_arrays_local);
+        WorklistLocal::<Tagged<EphemeronHashTable>, 64>::publish(&raw mut (*this).ephemeron_hash_tables_local);
         WorklistLocal::<Ephemeron, 64>::publish(&raw mut (*this).current_ephemerons_local);
         WorklistLocal::<Ephemeron, 64>::publish(&raw mut (*this).next_ephemerons_local);
-        WorklistLocalHeapObjectAndSlot::publish(&raw mut (*this).weak_references_trivial_local);
-        WorklistLocalHeapObjectAndSlot::publish(&raw mut (*this).weak_references_non_trivial_local);
-        WorklistLocalHeapObjectAndSlot::publish(&raw mut (*this).weak_references_non_trivial_unmarked_local);
-        WorklistLocalTrustedObjectAndSlot::publish(&raw mut (*this).weak_references_trusted_local);
+        WorklistLocal::<HeapObjectAndSlot, 64>::publish(&raw mut (*this).weak_references_trivial_local);
+        WorklistLocal::<HeapObjectAndSlot, 64>::publish(&raw mut (*this).weak_references_non_trivial_local);
+        WorklistLocal::<HeapObjectAndSlot, 64>::publish(&raw mut (*this).weak_references_non_trivial_unmarked_local);
+        WorklistLocal::<TrustedObjectAndSlot, 64>::publish(&raw mut (*this).weak_references_trusted_local);
         WorklistLocal::<HeapObjectAndCode, 64>::publish(&raw mut (*this).weak_objects_in_code_local);
         WorklistLocal::<DispatchHandleAndCode, 64>::publish(&raw mut (*this).weak_dispatch_handles_in_code_local);
-        WorklistLocalJSWeakRef::publish(&raw mut (*this).js_weak_refs_local);
-        WorklistLocalWeakCell::publish(&raw mut (*this).weak_cells_local);
-        WorklistLocalSharedFunctionInfo::publish(&raw mut (*this).code_flushing_candidates_local);
-        WorklistLocalJSFunction::publish(&raw mut (*this).flushed_js_functions_local);
+        WorklistLocal::<Tagged<JSWeakRef>, 64>::publish(&raw mut (*this).js_weak_refs_local);
+        WorklistLocal::<Tagged<WeakCell>, 64>::publish(&raw mut (*this).weak_cells_local);
+        WorklistLocal::<Tagged<SharedFunctionInfo>, 64>::publish(&raw mut (*this).code_flushing_candidates_local);
+        WorklistLocal::<Tagged<JSFunction>, 64>::publish(&raw mut (*this).flushed_js_functions_local);
     }
 }
 
 impl WeakObjects {
     pub unsafe fn clear(this: *mut Self) {
-        WorklistTransitionArray::clear(&raw mut (*this).transition_arrays);
-        WorklistEphemeronHashTable64::clear(&raw mut (*this).ephemeron_hash_tables);
+        Worklist::<Tagged<TransitionArray>, 64>::clear(&raw mut (*this).transition_arrays);
+        Worklist::<Tagged<EphemeronHashTable>, 64>::clear(&raw mut (*this).ephemeron_hash_tables);
         Worklist::<Ephemeron, 64>::clear(&raw mut (*this).current_ephemerons);
         Worklist::<Ephemeron, 64>::clear(&raw mut (*this).next_ephemerons);
-        WorklistHeapObjectAndSlot::clear(&raw mut (*this).weak_references_trivial);
-        WorklistHeapObjectAndSlot::clear(&raw mut (*this).weak_references_non_trivial);
-        WorklistHeapObjectAndSlot::clear(&raw mut (*this).weak_references_non_trivial_unmarked);
-        WorklistTrustedObjectAndSlot::clear(&raw mut (*this).weak_references_trusted);
+        Worklist::<HeapObjectAndSlot, 64>::clear(&raw mut (*this).weak_references_trivial);
+        Worklist::<HeapObjectAndSlot, 64>::clear(&raw mut (*this).weak_references_non_trivial);
+        Worklist::<HeapObjectAndSlot, 64>::clear(&raw mut (*this).weak_references_non_trivial_unmarked);
+        Worklist::<TrustedObjectAndSlot, 64>::clear(&raw mut (*this).weak_references_trusted);
         Worklist::<HeapObjectAndCode, 64>::clear(&raw mut (*this).weak_objects_in_code);
         Worklist::<DispatchHandleAndCode, 64>::clear(&raw mut (*this).weak_dispatch_handles_in_code);
-        WorklistJSWeakRef::clear(&raw mut (*this).js_weak_refs);
-        WorklistWeakCell::clear(&raw mut (*this).weak_cells);
-        WorklistSharedFunctionInfo::clear(&raw mut (*this).code_flushing_candidates);
-        WorklistJSFunction::clear(&raw mut (*this).flushed_js_functions);
+        Worklist::<Tagged<JSWeakRef>, 64>::clear(&raw mut (*this).js_weak_refs);
+        Worklist::<Tagged<WeakCell>, 64>::clear(&raw mut (*this).weak_cells);
+        Worklist::<Tagged<SharedFunctionInfo>, 64>::clear(&raw mut (*this).code_flushing_candidates);
+        Worklist::<Tagged<JSFunction>, 64>::clear(&raw mut (*this).flushed_js_functions);
     }
 }

@@ -7,6 +7,7 @@ pub mod bit_reference;
 pub mod chrono;
 pub mod deque;
 pub mod filesystem;
+pub mod format;
 pub mod fstream;
 pub mod functional;
 pub mod hash_table;

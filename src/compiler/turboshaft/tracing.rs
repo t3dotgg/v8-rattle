@@ -4,13 +4,15 @@
 //
 // From src/compiler/turboshaft/tracing.h
 
-use crate::lib::fstream::basic_ofstream;
-use crate::lib::functional::function_13;
+use crate::lib::fstream::ofstream;
+use crate::lib::functional::function_8;
 use crate::lib::ios::ios_base;
+use crate::lib::ostream::ostream;
 use crate::src::codegen::optimized_compilation_info::OptimizedCompilationInfo;
 use crate::src::compiler::turbofan_graph_visualizer::TurboJsonFile;
 use crate::src::compiler::turboshaft::graph::Graph;
 use crate::src::compiler::turboshaft::graph_visualizer::print_turboshaft_custom_data_per_operation;
+use crate::src::compiler::turboshaft::index::OpIndex;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -30,17 +32,17 @@ impl Tracing {
         this: *mut Self,
         data_name: *const i8,
         graph: *const Graph,
-        printer: *mut function_13,
+        printer: *mut function_8<*mut ostream, *const Graph, *mut OpIndex>,
     ) {
         if !(*this).is_enabled() {
             return;
         }
         rt::object!(json_of = TurboJsonFile::construct((*this).info, ios_base::APP));
         print_turboshaft_custom_data_per_operation(
-            json_of as *mut basic_ofstream,
+            json_of as *mut ofstream,
             data_name,
             graph,
-            &mut rt::scoped(function_13::new_copy(printer)).0,
+            &mut rt::scoped(<function_8<*mut ostream, *const Graph, *mut OpIndex>>::new_copy(printer)).0,
         );
     }
 }

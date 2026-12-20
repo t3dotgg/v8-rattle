@@ -6,12 +6,14 @@
 
 use crate::include::v8_internal::HEAP_OBJECT_TAG;
 use crate::lib::algorithm::max;
-use crate::lib::ostream::{basic_ostream, print_str};
-use crate::src::base::address_region::PrintOpcode;
+use crate::lib::ostream::{ostream, print_str};
 use crate::src::base::bounds::is_in_range_elements_kind;
 use crate::src::base::logging::{unreachable, v8_fatal};
 use crate::src::common::globals::TAGGED_SIZE_LOG2;
+use crate::src::compiler::operator::PrintOpcode;
 use crate::src::objects::fixed_array::FixedArray;
+use crate::src::objects::fixed_primitive_array::FixedDoubleArray;
+use rt::offset_of;
 
 #[repr(u8)]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -113,8 +115,8 @@ impl ElementsKind {
 impl ElementsKind {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn elements_kind(number: u8) -> Self {
-        if !matches!(number, 0..=42) {
+    pub const fn from_raw(number: u8) -> Self {
+        if number > Self::NO_ELEMENTS as u8 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -423,7 +425,7 @@ pub unsafe fn get_holey_elements_kind(packed_kind: ElementsKind) -> ElementsKind
 
 #[inline]
 pub unsafe fn get_corresponding_rab_gsab_elements_kind(typed_array_kind: ElementsKind) -> ElementsKind {
-    ElementsKind::elements_kind(
+    ElementsKind::from_raw(
         (typed_array_kind as i32 - ElementsKind::FIRST_FIXED_TYPED_ARRAY_ELEMENTS_KIND as i32
             + ElementsKind::FIRST_RAB_GSAB_FIXED_TYPED_ARRAY_ELEMENTS_KIND as i32) as u8,
     )
@@ -431,7 +433,7 @@ pub unsafe fn get_corresponding_rab_gsab_elements_kind(typed_array_kind: Element
 
 #[inline]
 pub unsafe fn get_corresponding_non_rab_gsab_elements_kind(typed_array_kind: ElementsKind) -> ElementsKind {
-    ElementsKind::elements_kind(
+    ElementsKind::from_raw(
         (typed_array_kind as i32 - ElementsKind::FIRST_RAB_GSAB_FIXED_TYPED_ARRAY_ELEMENTS_KIND as i32
             + ElementsKind::FIRST_FIXED_TYPED_ARRAY_ELEMENTS_KIND as i32) as u8,
     )
@@ -544,6 +546,12 @@ pub unsafe fn typed_array_and_rab_gsab_typed_array_elements_kind_sizes() -> *con
 }
 
 pub unsafe fn get_default_header_size_for_elements_kind(elements_kind: ElementsKind) -> i32 {
+    const {
+        assert!(
+            offset_of!(FixedArray, flexible_array_member_data) as i32
+                == offset_of!(FixedDoubleArray, flexible_array_member_data) as i32
+        )
+    };
     if is_typed_array_or_rab_gsab_typed_array_elements_kind(elements_kind) {
         0
     } else {
@@ -748,11 +756,8 @@ pub unsafe fn union_elements_kind_upto_size(a_out: *mut ElementsKind, b: Element
     false
 }
 
-pub unsafe fn print_elements_kind(os: *mut basic_ostream, kind: ElementsKind) -> *mut basic_ostream {
+pub unsafe fn print_elements_kind(os: *mut ostream, kind: ElementsKind) -> *mut ostream {
     print_str(os, elements_kind_to_string(kind))
 }
 
-impl PrintOpcode<ElementsKind> for *mut basic_ostream {
-    #[inline(always)]
-    unsafe fn print_opcode(os: Self, kind: ElementsKind) -> Self { print_elements_kind(os, kind) }
-}
+rt::forward!(*mut ostream as PrintOpcode<ElementsKind>: print_opcode(os: Self, kind: ElementsKind) -> Self = print_elements_kind);

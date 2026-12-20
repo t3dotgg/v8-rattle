@@ -4,7 +4,7 @@
 //
 // From src/objects/js-interceptor-map-inl.h, src/objects/js-interceptor-map.h
 
-use crate::src::base::bit_field::{BIT_FIELD_SHIFT_0, BitFieldBool0U8};
+use crate::src::base::bit_field::{BIT_FIELD_SHIFT_0, BitField};
 use crate::src::common::globals::TAGGED_SIZE;
 use crate::src::objects::api_callbacks::InterceptorInfo;
 use crate::src::objects::casting::cast;
@@ -77,15 +77,16 @@ impl JSInterceptorMap {
 
     #[inline]
     pub unsafe fn supports_fast_iterable_to_list(this: *const Self) -> bool {
-        BitFieldBool0U8::decode_u8::<{ BitFieldBool0U8::MASK_BOOL }>((*this).flags)
+        BitField::<bool, 0, 1, u8>::decode::<{ BitField::<bool, 0, 1, u8>::MASK_BOOL }>((*this).flags)
     }
 
     #[inline]
     pub unsafe fn set_supports_fast_iterable_to_list(this: *mut Self, value: bool) {
-        (*this).flags = BitFieldBool0U8::update_u8::<{ BitFieldBool0U8::MASK_BOOL }, { BIT_FIELD_SHIFT_0 }, 0>(
-            (*this).flags,
-            value,
-        );
+        (*this).flags = BitField::<bool, 0, 1, u8>::update::<
+            { BitField::<bool, 0, 1, u8>::MASK_BOOL },
+            { BIT_FIELD_SHIFT_0 },
+            0,
+        >((*this).flags, value);
     }
 
     #[inline]

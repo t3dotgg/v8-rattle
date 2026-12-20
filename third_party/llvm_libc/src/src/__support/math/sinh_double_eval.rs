@@ -12,7 +12,7 @@
 //===----------------------------------------------------------------------===//
 //
 // From third_party/llvm-libc/src/src/__support/math/sinh_double_eval.h
-use crate::third_party::llvm_libc::src::src::__support::FPUtil::FPBits::FPBitsF64;
+use crate::third_party::llvm_libc::src::src::__support::FPUtil::FPBits::{FPBits, FPType};
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::except_value_utils::set_overflow;
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::fp_bitwise::fp_and;
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::multiply_add::multiply_add;
@@ -136,7 +136,7 @@ pub unsafe fn sinh_small_eval(x: f64, x_abs: usize) -> f64 {
 /// Handle overflow, inf, and nan for sinh(x) when |x| >= 0x1.633ce8fb9f87ep+9:
 #[inline(never)]
 pub unsafe fn sinh_exceptional(x: f64) -> f64 {
-    let xbits = FPBitsF64::new(x);
+    let xbits = FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::new(x);
     if xbits.base.base.is_nan() {
         return x + 1.0;
     }
@@ -148,7 +148,7 @@ pub unsafe fn sinh_exceptional(x: f64) -> f64 {
 
 #[inline(always)]
 pub unsafe fn sinh(x: f64) -> f64 {
-    let xbits = FPBitsF64::new(x);
+    let xbits = FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::new(x);
     let x_abs = xbits.base.abs().base.uintval();
     // - Small bound: 2^-2 = 0x1.0p-2
     let small_bound: usize = 0x3fd0_0000_0000_0000;

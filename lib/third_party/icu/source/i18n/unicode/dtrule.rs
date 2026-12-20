@@ -11,7 +11,6 @@
 
 use crate::lib::third_party::icu::source::common::unicode::uobject::UObject;
 
-/// *
 /// <code>DateTimeRule</code> is a class representing a time in a year by
 /// a rule specified by month, day of month, day of week and
 /// time in the day.
@@ -30,34 +29,32 @@ pub struct DateTimeRule {
     pub f_time_rule_type: TimeRuleType,
 }
 
-/// *
 /// Date rule type constants.
 /// @stable ICU 3.8
 pub type DateRuleType = u32;
 impl DateTimeRule {
-    /// *< The exact day of month,
+    /// < The exact day of month,
     /// for example, March 11.
     pub const DOM: DateRuleType = 0;
-    /// *< The Nth occurrence of the day of week,
+    /// < The Nth occurrence of the day of week,
     /// for example, 2nd Sunday in March.
     pub const DOW: DateRuleType = 1;
-    /// *< The first occurrence of the day of week on or after the day of monnth,
+    /// < The first occurrence of the day of week on or after the day of monnth,
     /// for example, first Sunday on or after March 8.
     pub const DOW_GEQ_DOM: DateRuleType = 2;
-    /// *< The last occurrence of the day of week on or before the day of month,
+    /// < The last occurrence of the day of week on or before the day of month,
     /// for example, first Sunday on or before March 14.
     pub const DOW_LEQ_DOM: DateRuleType = 3;
 }
 
-/// *
 /// Time rule type constants.
 /// @stable ICU 3.8
 pub type TimeRuleType = u32;
 impl DateTimeRule {
-    /// *< The local wall clock time
+    /// < The local wall clock time
     pub const WALL_TIME: TimeRuleType = 0;
-    /// *< The local standard time
+    /// < The local standard time
     pub const STANDARD_TIME: TimeRuleType = 1;
-    /// *< The UTC time
+    /// < The UTC time
     pub const UTC_TIME: TimeRuleType = 2;
 }

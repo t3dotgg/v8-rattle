@@ -39,7 +39,7 @@ use crate::src::objects::oddball_predicates::{
     is_any_hole, is_false_object, is_null_object, is_true_object, is_undefined_object,
 };
 use crate::src::objects::string::String;
-use crate::src::objects::tagged::TaggedStringUnion;
+use crate::src::objects::tagged::TaggedUnion;
 use crate::src::objects::union::Union;
 use crate::src::parsing::token::{Token, TokenValue};
 use crate::src::strings::string_builder::IncrementalStringBuilder;
@@ -606,7 +606,9 @@ impl CallPrinter {
     pub unsafe fn visit_switch_statement(this: *mut Self, node: *mut SwitchStatement) {
         Self::find(this, SwitchStatement::tag(node) as *mut AstNode, false);
         let range = SwitchStatement::cases(node);
-        for clause in rt::values(ZoneList::<*mut CaseClause>::begin(range), ZoneList::<*mut CaseClause>::end(range)) {
+        for clause in
+            rt::values(ZoneList::<*mut CaseClause>::begin_mut(range), ZoneList::<*mut CaseClause>::end_mut(range))
+        {
             if !CaseClause::is_default(clause) {
                 Self::find(this, CaseClause::label(clause) as *mut AstNode, false);
             }
@@ -861,7 +863,7 @@ impl CallPrinter {
     pub unsafe fn visit_assignment(this: *mut Self, node: *mut Assignment) {
         let mut was_found = false;
         if (*Assignment::target(node)).base.is_object_literal() {
-            let target = AstNode::as_object_literal(Assignment::target(node) as *mut AstNode);
+            let target = AstNode::as_object_literal_mut(Assignment::target(node) as *mut AstNode);
             if (*target).base.base.base.base.position() == (*this).position {
                 was_found = !(*this).found;
                 (*this).found = true;
@@ -869,8 +871,8 @@ impl CallPrinter {
             } else {
                 let range = ObjectLiteral::properties(target);
                 for prop in rt::values(
-                    ZoneList::<*mut ObjectLiteralProperty>::begin(range),
-                    ZoneList::<*mut ObjectLiteralProperty>::end(range),
+                    ZoneList::<*mut ObjectLiteralProperty>::begin_mut(range),
+                    ZoneList::<*mut ObjectLiteralProperty>::end_mut(range),
                 ) {
                     if (*(*prop).base.value()).base.position() == (*this).position {
                         was_found = !(*this).found;
@@ -943,7 +945,7 @@ impl CallPrinter {
 
     pub unsafe fn visit_property(this: *mut Self, node: *mut Property) {
         let key = Property::key(node);
-        let literal = AstNode::as_literal(key as *mut AstNode);
+        let literal = AstNode::as_literal_mut(key as *mut AstNode);
         if !literal.is_null()
             && is_internalized_string(Literal::build_value::<Isolate, Factory>(literal, (*this).isolate).deref_object())
         {
@@ -1132,7 +1134,7 @@ impl CallPrinter {
     pub unsafe fn visit_template_literal(this: *mut Self, node: *mut TemplateLiteral) {
         let range = TemplateLiteral::substitutions(node);
         for substitution in
-            rt::values(ZoneList::<*mut Expression>::begin_const(range), ZoneList::<*mut Expression>::end_const(range))
+            rt::values(ZoneList::<*mut Expression>::begin(range), ZoneList::<*mut Expression>::end(range))
         {
             Self::find(this, substitution as *mut AstNode, true);
         }
@@ -1227,7 +1229,7 @@ impl CallPrinter {
             Self::print_literal(
                 this,
                 DirectHandle::<Object>::from_direct_handle_string(direct_handle_tagged::<
-                    TaggedStringUnion,
+                    TaggedUnion<Union<String, Undefined>>,
                     Union<String, Undefined>,
                 >(
                     Symbol::description(

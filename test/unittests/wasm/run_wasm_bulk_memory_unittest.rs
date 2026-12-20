@@ -74,13 +74,13 @@ use crate::lib::memory::{
     UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanTableCopyOobWritesFrom6To6Test, allocator, make_unique,
 };
 use crate::lib::optional::optional;
-use crate::lib::string::basic_string;
-use crate::lib::vector::VectorWasmType;
-use crate::opaque::SharedFlagTag;
+use crate::lib::string::string;
+use crate::lib::vector::vector;
 use crate::src::base::logging;
-use crate::src::base::logging::{check, check_eq_2, check_le, cmp_eq_impl_2, v8_fatal};
-use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::logging::{check, check_eq_2, check_le, v8_fatal};
+use crate::src::base::strong_alias::SharedFlag;
 use crate::src::base::vector::{array_vector_const, vector_of_array_ref};
+use crate::src::copies::base::logging::cmp_eq_impl_u8_u8;
 use crate::src::execution::isolate::Isolate;
 use crate::src::handles::handles::{DirectHandle, HandleScope, handle};
 use crate::src::heap::factory::Factory;
@@ -100,28 +100,37 @@ use crate::src::wasm::wasm_opcodes::{
 use crate::test_::common::wasm::test_signatures::TestSignatures;
 use crate::test_::common::wasm::wasm_macro_gen::to_byte_module_type_index;
 use crate::test_::common::wasm::wasm_run_utils::{
-    CommonWasmRunnerU32U32U32, CommonWasmRunner_3, TestExecutionTier, TestingModuleBuilder, WasmFunctionCompiler,
+    CommonWasmRunner0, CommonWasmRunner3, TestExecutionTier, TestingModuleBuilder, WasmFunctionCompiler,
     WasmRunnerBase, test_execution_tier,
 };
 use crate::test_::shared::copies::src::base::logging::cmp_eq_impl_i32_2;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_wasm_execution_test_base;
-use crate::test_::unittests::wasm::wasm_runner::{WasmExecutionTestBase, WasmRunnerU32U32U32, WasmRunner_2};
+use crate::test_::unittests::wasm::wasm_runner::{WasmExecutionTestBase, WasmRunner0, WasmRunner3};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
 
-pub unsafe fn check_memory_equals(builder: *mut TestingModuleBuilder, index: usize, expected: *const VectorWasmType) {
+pub unsafe fn check_memory_equals(
+    builder: *mut TestingModuleBuilder,
+    index: usize,
+    expected: *const vector<u8, allocator<u8>>,
+) {
     let mem_start = TestingModuleBuilder::raw_mem_start_u8(builder) as *const u8;
     let mem_end = TestingModuleBuilder::raw_mem_end(builder) as *const u8;
     let mem_size = rt::ptr_diff(mem_end, mem_start) as usize;
     check_le!(index, mem_size, c"index <= mem_size");
-    check_le!(index.wrapping_add(VectorWasmType::size(expected)), mem_size, c"index + expected.size() <= mem_size");
-    for i in 0..VectorWasmType::size(expected) {
-        let _cmp = cmp_eq_impl_2(*VectorWasmType::index_const(expected, i), *mem_start.add(index.wrapping_add(i)));
+    check_le!(
+        index.wrapping_add(vector::<u8, allocator<u8>>::size(expected)),
+        mem_size,
+        c"index + expected.size() <= mem_size"
+    );
+    for i in 0..vector::<u8, allocator<u8>>::size(expected) {
+        let _cmp =
+            cmp_eq_impl_u8_u8(*vector::<u8, allocator<u8>>::index(expected, i), *mem_start.add(index.wrapping_add(i)));
         rt::check!(_cmp, v8_fatal, c"expected[i] == mem_start[index + i]");
     }
 }
@@ -140,13 +149,13 @@ pub unsafe fn check_memory_equals_zero(builder: *mut TestingModuleBuilder, index
 
 pub unsafe fn check_memory_equals_followed_by_zeroes(
     builder: *mut TestingModuleBuilder,
-    expected: *const VectorWasmType,
+    expected: *const vector<u8, allocator<u8>>,
 ) {
     check_memory_equals(builder, 0, expected);
     check_memory_equals_zero(
         builder,
-        VectorWasmType::size(expected),
-        (TestingModuleBuilder::mem_size(builder) as usize).wrapping_sub(VectorWasmType::size(expected)),
+        vector::<u8, allocator<u8>>::size(expected),
+        (TestingModuleBuilder::mem_size(builder) as usize).wrapping_sub(vector::<u8, allocator<u8>>::size(expected)),
     );
 }
 
@@ -164,45 +173,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmBulkMemoryTestRunWasmLiftoffMemoryInitTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_MemoryInit".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    51,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                51,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                51,
-            ),
-            UniquePtrRunWasmBulkMemoryTestRunWasmLiftoffMemoryInitTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmBulkMemoryTestRunWasmLiftoffMemoryInitTest>>(TestFactoryImplVtable::<RunWasmBulkMemoryTestRunWasmLiftoffMemoryInitTest>::new_run_wasm_bulk_memory_test_run_wasm_liftoff_memory_init_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_MemoryInit".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 51)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), 51), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), 51), UniquePtrRunWasmBulkMemoryTestRunWasmLiftoffMemoryInitTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmBulkMemoryTestRunWasmLiftoffMemoryInitTest>, UniquePtrRunWasmBulkMemoryTestRunWasmLiftoffMemoryInitTest>(TestFactoryImpl::<RunWasmBulkMemoryTestRunWasmLiftoffMemoryInitTest>::new_run_wasm_bulk_memory_test_run_wasm_liftoff_memory_init_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -221,54 +192,16 @@ pub static RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_MEMORY_INIT_TEST_TEST_INF
 
 pub unsafe fn start_run_wasm_bulk_memory_test_run_wasm_turbofan_memory_init_test_test_info() {
     *RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_MEMORY_INIT_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanMemoryInitTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_MemoryInit".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    51,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                51,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                51,
-            ),
-            UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanMemoryInitTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmBulkMemoryTestRunWasmTurbofanMemoryInitTest>>(TestFactoryImplVtable::<RunWasmBulkMemoryTestRunWasmTurbofanMemoryInitTest>::new_run_wasm_bulk_memory_test_run_wasm_turbofan_memory_init_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_MemoryInit".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 51)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), 51), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), 51), UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanMemoryInitTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmBulkMemoryTestRunWasmTurbofanMemoryInitTest>, UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanMemoryInitTest>(TestFactoryImpl::<RunWasmBulkMemoryTestRunWasmTurbofanMemoryInitTest>::new_run_wasm_bulk_memory_test_run_wasm_turbofan_memory_init_test())).0) as *mut TestFactoryBase)
     };
 }
 
 pub unsafe fn run_wasm_memory_init(execution_tier: TestExecutionTier) {
-    rt::object!(r = WasmRunnerU32U32U32::construct(execution_tier));
+    rt::object!(r = WasmRunner3::<u32, u32, u32>::construct(execution_tier));
     TestingModuleBuilder::add_memory(
         WasmRunnerBase::builder(r as *mut WasmRunnerBase),
         WASM_PAGE_SIZE as u32,
-        StrongAlias::<SharedFlagTag, bool>::from_move(false),
+        SharedFlag::new(false),
         AddressType::I32,
         optional::<usize>::new_2(),
     );
@@ -278,104 +211,81 @@ pub unsafe fn run_wasm_memory_init(execution_tier: TestExecutionTier) {
     );
     WasmRunnerBase::build(
         r as *mut WasmRunnerBase,
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_LOCAL_GET as u8,
-                0,
-                EXPR_LOCAL_GET as u8,
-                1,
-                EXPR_LOCAL_GET as u8,
-                2,
-                NUMERIC_PREFIX as u8,
-                EXPR_MEMORY_INIT as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                0,
-                EXPR_I32_CONST as u8,
-                0,
-            ] as *const [u8; 12] as *const u8,
-            __size: 12,
-        },
+        initializer_list::of(&[
+            EXPR_LOCAL_GET as u8,
+            0,
+            EXPR_LOCAL_GET as u8,
+            1,
+            EXPR_LOCAL_GET as u8,
+            2,
+            NUMERIC_PREFIX as u8,
+            EXPR_MEMORY_INIT as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
+            0,
+            EXPR_I32_CONST as u8,
+            0,
+        ]),
     );
     // All zeroes.
     check_memory_equals_zero(WasmRunnerBase::builder(r as *mut WasmRunnerBase), 0, WASM_PAGE_SIZE);
     // Copy all bytes from data segment 0, to memory at [10, 20).
     let _cmp = logging::cmp_eq_impl_i32_2(
         0,
-        CommonWasmRunnerU32U32U32::call_u32(r as *mut CommonWasmRunnerU32U32U32, 10, 0, 10),
+        CommonWasmRunner3::<u32, u32, u32>::call(r as *mut CommonWasmRunner3<u32, u32, u32>, 10, 0, 10),
     );
     rt::check!(_cmp, v8_fatal, c"0 == r.Call(10, 0, 10)");
-    {
-        let mut t = rt::room!([u8; 20]);
-        rt::temp!(t_2, VectorWasmType);
-        check_memory_equals_followed_by_zeroes(WasmRunnerBase::builder(r as *mut WasmRunnerBase), {
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                t_2.p(),
-                initializer_list::<u8> {
-                    __begin: {
-                        t = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
-                        &raw const t
-                    } as *const u8,
-                    __size: 20,
-                },
-            );
-            t_2.live()
-        });
-    }
+    check_memory_equals_followed_by_zeroes(
+        WasmRunnerBase::builder(r as *mut WasmRunnerBase),
+        &rt::scoped(vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+            &[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
+        )))
+        .0,
+    );
     // Copy bytes in range [5, 10) from data segment 0, to memory at [0, 5).
     let _cmp = logging::cmp_eq_impl_i32_2(
         0,
-        CommonWasmRunnerU32U32U32::call_u32(r as *mut CommonWasmRunnerU32U32U32, 0, 5, 5),
+        CommonWasmRunner3::<u32, u32, u32>::call(r as *mut CommonWasmRunner3<u32, u32, u32>, 0, 5, 5),
     );
     rt::check!(_cmp, v8_fatal, c"0 == r.Call(0, 5, 5)");
-    {
-        let mut t = rt::room!([u8; 20]);
-        rt::temp!(t_2, VectorWasmType);
-        check_memory_equals_followed_by_zeroes(WasmRunnerBase::builder(r as *mut WasmRunnerBase), {
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                t_2.p(),
-                initializer_list::<u8> {
-                    __begin: {
-                        t = [5, 6, 7, 8, 9, 0, 0, 0, 0, 0, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
-                        &raw const t
-                    } as *const u8,
-                    __size: 20,
-                },
-            );
-            t_2.live()
-        });
-    }
+    check_memory_equals_followed_by_zeroes(
+        WasmRunnerBase::builder(r as *mut WasmRunnerBase),
+        &rt::scoped(vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+            &[5, 6, 7, 8, 9, 0, 0, 0, 0, 0, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
+        )))
+        .0,
+    );
     // Copy 0 bytes does nothing.
     let _cmp = logging::cmp_eq_impl_i32_2(
         0,
-        CommonWasmRunnerU32U32U32::call_u32(r as *mut CommonWasmRunnerU32U32U32, 10, 1, 0),
+        CommonWasmRunner3::<u32, u32, u32>::call(r as *mut CommonWasmRunner3<u32, u32, u32>, 10, 1, 0),
     );
     rt::check!(_cmp, v8_fatal, c"0 == r.Call(10, 1, 0)");
-    {
-        let mut t = rt::room!([u8; 20]);
-        rt::temp!(t_2, VectorWasmType);
-        check_memory_equals_followed_by_zeroes(WasmRunnerBase::builder(r as *mut WasmRunnerBase), {
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                t_2.p(),
-                initializer_list::<u8> {
-                    __begin: {
-                        t = [5, 6, 7, 8, 9, 0, 0, 0, 0, 0, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
-                        &raw const t
-                    } as *const u8,
-                    __size: 20,
-                },
-            );
-            t_2.live()
-        });
-    }
+    check_memory_equals_followed_by_zeroes(
+        WasmRunnerBase::builder(r as *mut WasmRunnerBase),
+        &rt::scoped(vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+            &[5, 6, 7, 8, 9, 0, 0, 0, 0, 0, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
+        )))
+        .0,
+    );
     // Copy 0 at end of memory region or data segment is OK.
     let _cmp = logging::cmp_eq_impl_i32_2(
         0,
-        CommonWasmRunnerU32U32U32::call_u32(r as *mut CommonWasmRunnerU32U32U32, WASM_PAGE_SIZE as u32, 0, 0),
+        CommonWasmRunner3::<u32, u32, u32>::call(
+            r as *mut CommonWasmRunner3<u32, u32, u32>,
+            WASM_PAGE_SIZE as u32,
+            0,
+            0,
+        ),
     );
     rt::check!(_cmp, v8_fatal, c"0 == r.Call(kWasmPageSize, 0, 0)");
     let _cmp = logging::cmp_eq_impl_i32_2(
         0,
-        CommonWasmRunnerU32U32U32::call_u32(r as *mut CommonWasmRunnerU32U32U32, 0, size_of::<[u8; 10]>() as u32, 0),
+        CommonWasmRunner3::<u32, u32, u32>::call(
+            r as *mut CommonWasmRunner3<u32, u32, u32>,
+            0,
+            rt::len(RUN_WASM_MEMORY_INIT_DATA.p()) as u32,
+            0,
+        ),
     );
     rt::check!(_cmp, v8_fatal, c"0 == r.Call(0, sizeof(data), 0)");
 }
@@ -387,7 +297,7 @@ impl RunWasmBulkMemoryTestRunWasmLiftoffMemoryInitTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_LIFTOFF_MEMORY_INIT_TEST_VTABLE.0.0.slots as *const rt::Table;
+            rt::table!(RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_LIFTOFF_MEMORY_INIT_TEST_VTABLE);
     }
 
     #[inline]
@@ -399,8 +309,7 @@ impl RunWasmBulkMemoryTestRunWasmTurbofanMemoryInitTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_MEMORY_INIT_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_MEMORY_INIT_TEST_VTABLE);
     }
 
     #[inline]
@@ -481,45 +390,7 @@ pub static RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_LIFTOFF_MEMORY_INIT_OUT_OF_BOUNDS_
 
 pub unsafe fn start_run_wasm_bulk_memory_test_run_wasm_liftoff_memory_init_out_of_bounds_data_test_test_info() {
     *RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_LIFTOFF_MEMORY_INIT_OUT_OF_BOUNDS_DATA_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmBulkMemoryTestRunWasmLiftoffMemoryInitOutOfBoundsDataTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_MemoryInitOutOfBoundsData".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    86,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                86,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                86,
-            ),
-            UniquePtrRunWasmBulkMemoryTestRunWasmLiftoffMemoryInitOutOfBoundsDataTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmBulkMemoryTestRunWasmLiftoffMemoryInitOutOfBoundsDataTest>>(TestFactoryImplVtable::<RunWasmBulkMemoryTestRunWasmLiftoffMemoryInitOutOfBoundsDataTest>::new_run_wasm_bulk_memory_test_run_wasm_liftoff_memory_init_out_of_bounds_data_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_MemoryInitOutOfBoundsData".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 86)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), 86), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), 86), UniquePtrRunWasmBulkMemoryTestRunWasmLiftoffMemoryInitOutOfBoundsDataTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmBulkMemoryTestRunWasmLiftoffMemoryInitOutOfBoundsDataTest>, UniquePtrRunWasmBulkMemoryTestRunWasmLiftoffMemoryInitOutOfBoundsDataTest>(TestFactoryImpl::<RunWasmBulkMemoryTestRunWasmLiftoffMemoryInitOutOfBoundsDataTest>::new_run_wasm_bulk_memory_test_run_wasm_liftoff_memory_init_out_of_bounds_data_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -539,54 +410,16 @@ pub static RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_MEMORY_INIT_OUT_OF_BOUNDS
 
 pub unsafe fn start_run_wasm_bulk_memory_test_run_wasm_turbofan_memory_init_out_of_bounds_data_test_test_info() {
     *RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_MEMORY_INIT_OUT_OF_BOUNDS_DATA_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanMemoryInitOutOfBoundsDataTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_MemoryInitOutOfBoundsData".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    86,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                86,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                86,
-            ),
-            UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanMemoryInitOutOfBoundsDataTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmBulkMemoryTestRunWasmTurbofanMemoryInitOutOfBoundsDataTest>>(TestFactoryImplVtable::<RunWasmBulkMemoryTestRunWasmTurbofanMemoryInitOutOfBoundsDataTest>::new_run_wasm_bulk_memory_test_run_wasm_turbofan_memory_init_out_of_bounds_data_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_MemoryInitOutOfBoundsData".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 86)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), 86), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), 86), UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanMemoryInitOutOfBoundsDataTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmBulkMemoryTestRunWasmTurbofanMemoryInitOutOfBoundsDataTest>, UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanMemoryInitOutOfBoundsDataTest>(TestFactoryImpl::<RunWasmBulkMemoryTestRunWasmTurbofanMemoryInitOutOfBoundsDataTest>::new_run_wasm_bulk_memory_test_run_wasm_turbofan_memory_init_out_of_bounds_data_test())).0) as *mut TestFactoryBase)
     };
 }
 
 pub unsafe fn run_wasm_memory_init_out_of_bounds_data(execution_tier: TestExecutionTier) {
-    rt::object!(r = WasmRunnerU32U32U32::construct(execution_tier));
+    rt::object!(r = WasmRunner3::<u32, u32, u32>::construct(execution_tier));
     TestingModuleBuilder::add_memory(
         WasmRunnerBase::builder(r as *mut WasmRunnerBase),
         WASM_PAGE_SIZE as u32,
-        StrongAlias::<SharedFlagTag, bool>::from_move(false),
+        SharedFlag::new(false),
         AddressType::I32,
         optional::<usize>::new_2(),
     );
@@ -596,71 +429,55 @@ pub unsafe fn run_wasm_memory_init_out_of_bounds_data(execution_tier: TestExecut
     );
     WasmRunnerBase::build(
         r as *mut WasmRunnerBase,
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_LOCAL_GET as u8,
-                0,
-                EXPR_LOCAL_GET as u8,
-                1,
-                EXPR_LOCAL_GET as u8,
-                2,
-                NUMERIC_PREFIX as u8,
-                EXPR_MEMORY_INIT as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                0,
-                EXPR_I32_CONST as u8,
-                0,
-            ] as *const [u8; 12] as *const u8,
-            __size: 12,
-        },
+        initializer_list::of(&[
+            EXPR_LOCAL_GET as u8,
+            0,
+            EXPR_LOCAL_GET as u8,
+            1,
+            EXPR_LOCAL_GET as u8,
+            2,
+            NUMERIC_PREFIX as u8,
+            EXPR_MEMORY_INIT as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
+            0,
+            EXPR_I32_CONST as u8,
+            0,
+        ]),
     );
     let last_5_bytes = (WASM_PAGE_SIZE - 5) as u32;
     // Failing memory.init should not have any effect.
     check_eq_2!(
         0xDEADBEEF,
-        CommonWasmRunnerU32U32U32::call_u32(r as *mut CommonWasmRunnerU32U32U32, (WASM_PAGE_SIZE - 5) as u32, 0, 6),
+        CommonWasmRunner3::<u32, u32, u32>::call(
+            r as *mut CommonWasmRunner3<u32, u32, u32>,
+            (WASM_PAGE_SIZE - 5) as u32,
+            0,
+            6
+        ),
         c"0xDEADBEEF == r.Call(kWasmPageSize - 5, 0, 6)"
     );
-    {
-        let mut t = rt::room!([u8; 5]);
-        rt::temp!(t_2, VectorWasmType);
-        check_memory_equals(WasmRunnerBase::builder(r as *mut WasmRunnerBase), last_5_bytes as usize, {
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                t_2.p(),
-                initializer_list::<u8> {
-                    __begin: {
-                        t = [0, 0, 0, 0, 0];
-                        &raw const t
-                    } as *const u8,
-                    __size: 5,
-                },
-            );
-            t_2.live()
-        });
-    }
+    check_memory_equals(
+        WasmRunnerBase::builder(r as *mut WasmRunnerBase),
+        last_5_bytes as usize,
+        &rt::scoped(vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+            &[0, 0, 0, 0, 0],
+        )))
+        .0,
+    );
     TestingModuleBuilder::blank_memory(WasmRunnerBase::builder(r as *mut WasmRunnerBase));
     check_eq_2!(
         0xDEADBEEF,
-        CommonWasmRunnerU32U32U32::call_u32(r as *mut CommonWasmRunnerU32U32U32, 0, 5, 6),
+        CommonWasmRunner3::<u32, u32, u32>::call(r as *mut CommonWasmRunner3<u32, u32, u32>, 0, 5, 6),
         c"0xDEADBEEF == r.Call(0, 5, 6)"
     );
-    {
-        let mut t = rt::room!([u8; 5]);
-        rt::temp!(t_2, VectorWasmType);
-        check_memory_equals(WasmRunnerBase::builder(r as *mut WasmRunnerBase), last_5_bytes as usize, {
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                t_2.p(),
-                initializer_list::<u8> {
-                    __begin: {
-                        t = [0, 0, 0, 0, 0];
-                        &raw const t
-                    } as *const u8,
-                    __size: 5,
-                },
-            );
-            t_2.live()
-        });
-    }
+    check_memory_equals(
+        WasmRunnerBase::builder(r as *mut WasmRunnerBase),
+        last_5_bytes as usize,
+        &rt::scoped(vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+            &[0, 0, 0, 0, 0],
+        )))
+        .0,
+    );
 }
 
 pub static RUN_WASM_MEMORY_INIT_OUT_OF_BOUNDS_DATA_DATA: rt::Const<[u8; 10]> =
@@ -671,8 +488,7 @@ impl RunWasmBulkMemoryTestRunWasmLiftoffMemoryInitOutOfBoundsDataTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_LIFTOFF_MEMORY_INIT_OUT_OF_BOUNDS_DATA_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_LIFTOFF_MEMORY_INIT_OUT_OF_BOUNDS_DATA_TEST_VTABLE);
     }
 
     #[inline]
@@ -684,8 +500,7 @@ impl RunWasmBulkMemoryTestRunWasmTurbofanMemoryInitOutOfBoundsDataTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_MEMORY_INIT_OUT_OF_BOUNDS_DATA_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_MEMORY_INIT_OUT_OF_BOUNDS_DATA_TEST_VTABLE);
     }
 
     #[inline]
@@ -770,45 +585,7 @@ pub static RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_LIFTOFF_MEMORY_INIT_OUT_OF_BOUNDS_
 
 pub unsafe fn start_run_wasm_bulk_memory_test_run_wasm_liftoff_memory_init_out_of_bounds_test_test_info() {
     *RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_LIFTOFF_MEMORY_INIT_OUT_OF_BOUNDS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmBulkMemoryTestRunWasmLiftoffMemoryInitOutOfBoundsTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_MemoryInitOutOfBounds".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    106,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                106,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                106,
-            ),
-            UniquePtrRunWasmBulkMemoryTestRunWasmLiftoffMemoryInitOutOfBoundsTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmBulkMemoryTestRunWasmLiftoffMemoryInitOutOfBoundsTest>>(TestFactoryImplVtable::<RunWasmBulkMemoryTestRunWasmLiftoffMemoryInitOutOfBoundsTest>::new_run_wasm_bulk_memory_test_run_wasm_liftoff_memory_init_out_of_bounds_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_MemoryInitOutOfBounds".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 106)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), 106), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), 106), UniquePtrRunWasmBulkMemoryTestRunWasmLiftoffMemoryInitOutOfBoundsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmBulkMemoryTestRunWasmLiftoffMemoryInitOutOfBoundsTest>, UniquePtrRunWasmBulkMemoryTestRunWasmLiftoffMemoryInitOutOfBoundsTest>(TestFactoryImpl::<RunWasmBulkMemoryTestRunWasmLiftoffMemoryInitOutOfBoundsTest>::new_run_wasm_bulk_memory_test_run_wasm_liftoff_memory_init_out_of_bounds_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -828,54 +605,16 @@ pub static RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_MEMORY_INIT_OUT_OF_BOUNDS
 
 pub unsafe fn start_run_wasm_bulk_memory_test_run_wasm_turbofan_memory_init_out_of_bounds_test_test_info() {
     *RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_MEMORY_INIT_OUT_OF_BOUNDS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanMemoryInitOutOfBoundsTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_MemoryInitOutOfBounds".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    106,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                106,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                106,
-            ),
-            UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanMemoryInitOutOfBoundsTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmBulkMemoryTestRunWasmTurbofanMemoryInitOutOfBoundsTest>>(TestFactoryImplVtable::<RunWasmBulkMemoryTestRunWasmTurbofanMemoryInitOutOfBoundsTest>::new_run_wasm_bulk_memory_test_run_wasm_turbofan_memory_init_out_of_bounds_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_MemoryInitOutOfBounds".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 106)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), 106), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), 106), UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanMemoryInitOutOfBoundsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmBulkMemoryTestRunWasmTurbofanMemoryInitOutOfBoundsTest>, UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanMemoryInitOutOfBoundsTest>(TestFactoryImpl::<RunWasmBulkMemoryTestRunWasmTurbofanMemoryInitOutOfBoundsTest>::new_run_wasm_bulk_memory_test_run_wasm_turbofan_memory_init_out_of_bounds_test())).0) as *mut TestFactoryBase)
     };
 }
 
 pub unsafe fn run_wasm_memory_init_out_of_bounds(execution_tier: TestExecutionTier) {
-    rt::object!(r = WasmRunnerU32U32U32::construct(execution_tier));
+    rt::object!(r = WasmRunner3::<u32, u32, u32>::construct(execution_tier));
     TestingModuleBuilder::add_memory(
         WasmRunnerBase::builder(r as *mut WasmRunnerBase),
         WASM_PAGE_SIZE as u32,
-        StrongAlias::<SharedFlagTag, bool>::from_move(false),
+        SharedFlag::new(false),
         AddressType::I32,
         optional::<usize>::new_2(),
     );
@@ -885,73 +624,110 @@ pub unsafe fn run_wasm_memory_init_out_of_bounds(execution_tier: TestExecutionTi
     );
     WasmRunnerBase::build(
         r as *mut WasmRunnerBase,
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_LOCAL_GET as u8,
-                0,
-                EXPR_LOCAL_GET as u8,
-                1,
-                EXPR_LOCAL_GET as u8,
-                2,
-                NUMERIC_PREFIX as u8,
-                EXPR_MEMORY_INIT as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                0,
-                EXPR_I32_CONST as u8,
-                0,
-            ] as *const [u8; 12] as *const u8,
-            __size: 12,
-        },
+        initializer_list::of(&[
+            EXPR_LOCAL_GET as u8,
+            0,
+            EXPR_LOCAL_GET as u8,
+            1,
+            EXPR_LOCAL_GET as u8,
+            2,
+            NUMERIC_PREFIX as u8,
+            EXPR_MEMORY_INIT as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
+            0,
+            EXPR_I32_CONST as u8,
+            0,
+        ]),
     );
     // OK, copy the full data segment to memory.
-    CommonWasmRunnerU32U32U32::call_u32(r as *mut CommonWasmRunnerU32U32U32, 0, 0, WASM_PAGE_SIZE as u32);
+    CommonWasmRunner3::<u32, u32, u32>::call(r as *mut CommonWasmRunner3<u32, u32, u32>, 0, 0, WASM_PAGE_SIZE as u32);
     // Source range must not be out of bounds.
     check_eq_2!(
         0xDEADBEEF,
-        CommonWasmRunnerU32U32U32::call_u32(r as *mut CommonWasmRunnerU32U32U32, 0, 1, WASM_PAGE_SIZE as u32),
+        CommonWasmRunner3::<u32, u32, u32>::call(
+            r as *mut CommonWasmRunner3<u32, u32, u32>,
+            0,
+            1,
+            WASM_PAGE_SIZE as u32
+        ),
         c"0xDEADBEEF == r.Call(0, 1, kWasmPageSize)"
     );
     check_eq_2!(
         0xDEADBEEF,
-        CommonWasmRunnerU32U32U32::call_u32(r as *mut CommonWasmRunnerU32U32U32, 0, 1000, WASM_PAGE_SIZE as u32),
+        CommonWasmRunner3::<u32, u32, u32>::call(
+            r as *mut CommonWasmRunner3<u32, u32, u32>,
+            0,
+            1000,
+            WASM_PAGE_SIZE as u32
+        ),
         c"0xDEADBEEF == r.Call(0, 1000, kWasmPageSize)"
     );
     check_eq_2!(
         0xDEADBEEF,
-        CommonWasmRunnerU32U32U32::call_u32(r as *mut CommonWasmRunnerU32U32U32, 0, WASM_PAGE_SIZE as u32, 1),
+        CommonWasmRunner3::<u32, u32, u32>::call(
+            r as *mut CommonWasmRunner3<u32, u32, u32>,
+            0,
+            WASM_PAGE_SIZE as u32,
+            1
+        ),
         c"0xDEADBEEF == r.Call(0, kWasmPageSize, 1)"
     );
     // Destination range must not be out of bounds.
     check_eq_2!(
         0xDEADBEEF,
-        CommonWasmRunnerU32U32U32::call_u32(r as *mut CommonWasmRunnerU32U32U32, 1, 0, WASM_PAGE_SIZE as u32),
+        CommonWasmRunner3::<u32, u32, u32>::call(
+            r as *mut CommonWasmRunner3<u32, u32, u32>,
+            1,
+            0,
+            WASM_PAGE_SIZE as u32
+        ),
         c"0xDEADBEEF == r.Call(1, 0, kWasmPageSize)"
     );
     check_eq_2!(
         0xDEADBEEF,
-        CommonWasmRunnerU32U32U32::call_u32(r as *mut CommonWasmRunnerU32U32U32, 1000, 0, WASM_PAGE_SIZE as u32),
+        CommonWasmRunner3::<u32, u32, u32>::call(
+            r as *mut CommonWasmRunner3<u32, u32, u32>,
+            1000,
+            0,
+            WASM_PAGE_SIZE as u32
+        ),
         c"0xDEADBEEF == r.Call(1000, 0, kWasmPageSize)"
     );
     check_eq_2!(
         0xDEADBEEF,
-        CommonWasmRunnerU32U32U32::call_u32(r as *mut CommonWasmRunnerU32U32U32, WASM_PAGE_SIZE as u32, 0, 1),
+        CommonWasmRunner3::<u32, u32, u32>::call(
+            r as *mut CommonWasmRunner3<u32, u32, u32>,
+            WASM_PAGE_SIZE as u32,
+            0,
+            1
+        ),
         c"0xDEADBEEF == r.Call(kWasmPageSize, 0, 1)"
     );
     // Copy 0 out-of-bounds fails if target is invalid.
     check_eq_2!(
         0xDEADBEEF,
-        CommonWasmRunnerU32U32U32::call_u32(r as *mut CommonWasmRunnerU32U32U32, (WASM_PAGE_SIZE + 1) as u32, 0, 0),
+        CommonWasmRunner3::<u32, u32, u32>::call(
+            r as *mut CommonWasmRunner3<u32, u32, u32>,
+            (WASM_PAGE_SIZE + 1) as u32,
+            0,
+            0
+        ),
         c"0xDEADBEEF == r.Call(kWasmPageSize + 1, 0, 0)"
     );
     check_eq_2!(
         0xDEADBEEF,
-        CommonWasmRunnerU32U32U32::call_u32(r as *mut CommonWasmRunnerU32U32U32, 0, (WASM_PAGE_SIZE + 1) as u32, 0),
+        CommonWasmRunner3::<u32, u32, u32>::call(
+            r as *mut CommonWasmRunner3<u32, u32, u32>,
+            0,
+            (WASM_PAGE_SIZE + 1) as u32,
+            0
+        ),
         c"0xDEADBEEF == r.Call(0, kWasmPageSize + 1, 0)"
     );
     // Make sure bounds aren't checked with 32-bit wrapping.
     check_eq_2!(
         0xDEADBEEF,
-        CommonWasmRunnerU32U32U32::call_u32(r as *mut CommonWasmRunnerU32U32U32, 1, 1, 0xFFFFFFFF),
+        CommonWasmRunner3::<u32, u32, u32>::call(r as *mut CommonWasmRunner3<u32, u32, u32>, 1, 1, 0xFFFFFFFF),
         c"0xDEADBEEF == r.Call(1, 1, 0xFFFFFFFF)"
     );
 }
@@ -963,8 +739,7 @@ impl RunWasmBulkMemoryTestRunWasmLiftoffMemoryInitOutOfBoundsTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_LIFTOFF_MEMORY_INIT_OUT_OF_BOUNDS_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_LIFTOFF_MEMORY_INIT_OUT_OF_BOUNDS_TEST_VTABLE);
     }
 
     #[inline]
@@ -976,8 +751,7 @@ impl RunWasmBulkMemoryTestRunWasmTurbofanMemoryInitOutOfBoundsTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_MEMORY_INIT_OUT_OF_BOUNDS_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_MEMORY_INIT_OUT_OF_BOUNDS_TEST_VTABLE);
     }
 
     #[inline]
@@ -1061,45 +835,7 @@ pub static RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_LIFTOFF_MEMORY_COPY_TEST_TEST_INFO
 
 pub unsafe fn start_run_wasm_bulk_memory_test_run_wasm_liftoff_memory_copy_test_test_info() {
     *RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_LIFTOFF_MEMORY_COPY_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmBulkMemoryTestRunWasmLiftoffMemoryCopyTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_MemoryCopy".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    136,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                136,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                136,
-            ),
-            UniquePtrRunWasmBulkMemoryTestRunWasmLiftoffMemoryCopyTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmBulkMemoryTestRunWasmLiftoffMemoryCopyTest>>(TestFactoryImplVtable::<RunWasmBulkMemoryTestRunWasmLiftoffMemoryCopyTest>::new_run_wasm_bulk_memory_test_run_wasm_liftoff_memory_copy_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_MemoryCopy".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 136)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), 136), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), 136), UniquePtrRunWasmBulkMemoryTestRunWasmLiftoffMemoryCopyTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmBulkMemoryTestRunWasmLiftoffMemoryCopyTest>, UniquePtrRunWasmBulkMemoryTestRunWasmLiftoffMemoryCopyTest>(TestFactoryImpl::<RunWasmBulkMemoryTestRunWasmLiftoffMemoryCopyTest>::new_run_wasm_bulk_memory_test_run_wasm_liftoff_memory_copy_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1118,137 +854,86 @@ pub static RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_MEMORY_COPY_TEST_TEST_INF
 
 pub unsafe fn start_run_wasm_bulk_memory_test_run_wasm_turbofan_memory_copy_test_test_info() {
     *RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_MEMORY_COPY_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanMemoryCopyTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_MemoryCopy".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    136,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                136,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                136,
-            ),
-            UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanMemoryCopyTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmBulkMemoryTestRunWasmTurbofanMemoryCopyTest>>(TestFactoryImplVtable::<RunWasmBulkMemoryTestRunWasmTurbofanMemoryCopyTest>::new_run_wasm_bulk_memory_test_run_wasm_turbofan_memory_copy_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_MemoryCopy".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 136)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), 136), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), 136), UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanMemoryCopyTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmBulkMemoryTestRunWasmTurbofanMemoryCopyTest>, UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanMemoryCopyTest>(TestFactoryImpl::<RunWasmBulkMemoryTestRunWasmTurbofanMemoryCopyTest>::new_run_wasm_bulk_memory_test_run_wasm_turbofan_memory_copy_test())).0) as *mut TestFactoryBase)
     };
 }
 
 pub unsafe fn run_wasm_memory_copy(execution_tier: TestExecutionTier) {
-    rt::object!(r = WasmRunnerU32U32U32::construct(execution_tier));
+    rt::object!(r = WasmRunner3::<u32, u32, u32>::construct(execution_tier));
     let mem = TestingModuleBuilder::add_memory(
         WasmRunnerBase::builder(r as *mut WasmRunnerBase),
         WASM_PAGE_SIZE as u32,
-        StrongAlias::<SharedFlagTag, bool>::from_move(false),
+        SharedFlag::new(false),
         AddressType::I32,
         optional::<usize>::new_2(),
     );
     WasmRunnerBase::build(
         r as *mut WasmRunnerBase,
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_LOCAL_GET as u8,
-                0,
-                EXPR_LOCAL_GET as u8,
-                1,
-                EXPR_LOCAL_GET as u8,
-                2,
-                NUMERIC_PREFIX as u8,
-                EXPR_MEMORY_COPY as u8,
-                0,
-                0,
-                EXPR_I32_CONST as u8,
-                0,
-            ] as *const [u8; 12] as *const u8,
-            __size: 12,
-        },
+        initializer_list::of(&[
+            EXPR_LOCAL_GET as u8,
+            0,
+            EXPR_LOCAL_GET as u8,
+            1,
+            EXPR_LOCAL_GET as u8,
+            2,
+            NUMERIC_PREFIX as u8,
+            EXPR_MEMORY_COPY as u8,
+            0,
+            0,
+            EXPR_I32_CONST as u8,
+            0,
+        ]),
     );
     rt::memcpy_inline(
         mem as *mut rt::c_void,
         RUN_WASM_MEMORY_COPY_INITIAL.p() as *const rt::c_void,
-        size_of::<[u8; 8]>(),
+        rt::len(RUN_WASM_MEMORY_COPY_INITIAL.p()),
     );
     // Copy from [1, 8] to [10, 16].
     let _cmp = logging::cmp_eq_impl_i32_2(
         0,
-        CommonWasmRunnerU32U32U32::call_u32(r as *mut CommonWasmRunnerU32U32U32, 10, 1, 8),
+        CommonWasmRunner3::<u32, u32, u32>::call(r as *mut CommonWasmRunner3<u32, u32, u32>, 10, 1, 8),
     );
     rt::check!(_cmp, v8_fatal, c"0 == r.Call(10, 1, 8)");
-    {
-        let mut t = rt::room!([u8; 17]);
-        rt::temp!(t_2, VectorWasmType);
-        check_memory_equals_followed_by_zeroes(WasmRunnerBase::builder(r as *mut WasmRunnerBase), {
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                t_2.p(),
-                initializer_list::<u8> {
-                    __begin: {
-                        t = [0, 11, 22, 33, 44, 55, 66, 77, 0, 0, 11, 22, 33, 44, 55, 66, 77];
-                        &raw const t
-                    } as *const u8,
-                    __size: 17,
-                },
-            );
-            t_2.live()
-        });
-    }
+    check_memory_equals_followed_by_zeroes(
+        WasmRunnerBase::builder(r as *mut WasmRunnerBase),
+        &rt::scoped(vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+            &[0, 11, 22, 33, 44, 55, 66, 77, 0, 0, 11, 22, 33, 44, 55, 66, 77],
+        )))
+        .0,
+    );
     // Copy 0 bytes does nothing.
     let _cmp = logging::cmp_eq_impl_i32_2(
         0,
-        CommonWasmRunnerU32U32U32::call_u32(r as *mut CommonWasmRunnerU32U32U32, 10, 2, 0),
+        CommonWasmRunner3::<u32, u32, u32>::call(r as *mut CommonWasmRunner3<u32, u32, u32>, 10, 2, 0),
     );
     rt::check!(_cmp, v8_fatal, c"0 == r.Call(10, 2, 0)");
-    {
-        let mut t = rt::room!([u8; 17]);
-        rt::temp!(t_2, VectorWasmType);
-        check_memory_equals_followed_by_zeroes(WasmRunnerBase::builder(r as *mut WasmRunnerBase), {
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                t_2.p(),
-                initializer_list::<u8> {
-                    __begin: {
-                        t = [0, 11, 22, 33, 44, 55, 66, 77, 0, 0, 11, 22, 33, 44, 55, 66, 77];
-                        &raw const t
-                    } as *const u8,
-                    __size: 17,
-                },
-            );
-            t_2.live()
-        });
-    }
+    check_memory_equals_followed_by_zeroes(
+        WasmRunnerBase::builder(r as *mut WasmRunnerBase),
+        &rt::scoped(vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+            &[0, 11, 22, 33, 44, 55, 66, 77, 0, 0, 11, 22, 33, 44, 55, 66, 77],
+        )))
+        .0,
+    );
     // Copy 0 at end of memory region is OK.
     let _cmp = logging::cmp_eq_impl_i32_2(
         0,
-        CommonWasmRunnerU32U32U32::call_u32(r as *mut CommonWasmRunnerU32U32U32, WASM_PAGE_SIZE as u32, 0, 0),
+        CommonWasmRunner3::<u32, u32, u32>::call(
+            r as *mut CommonWasmRunner3<u32, u32, u32>,
+            WASM_PAGE_SIZE as u32,
+            0,
+            0,
+        ),
     );
     rt::check!(_cmp, v8_fatal, c"0 == r.Call(kWasmPageSize, 0, 0)");
     let _cmp = logging::cmp_eq_impl_i32_2(
         0,
-        CommonWasmRunnerU32U32U32::call_u32(r as *mut CommonWasmRunnerU32U32U32, 0, WASM_PAGE_SIZE as u32, 0),
+        CommonWasmRunner3::<u32, u32, u32>::call(
+            r as *mut CommonWasmRunner3<u32, u32, u32>,
+            0,
+            WASM_PAGE_SIZE as u32,
+            0,
+        ),
     );
     rt::check!(_cmp, v8_fatal, c"0 == r.Call(0, kWasmPageSize, 0)");
 }
@@ -1260,7 +945,7 @@ impl RunWasmBulkMemoryTestRunWasmLiftoffMemoryCopyTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_LIFTOFF_MEMORY_COPY_TEST_VTABLE.0.0.slots as *const rt::Table;
+            rt::table!(RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_LIFTOFF_MEMORY_COPY_TEST_VTABLE);
     }
 
     #[inline]
@@ -1272,8 +957,7 @@ impl RunWasmBulkMemoryTestRunWasmTurbofanMemoryCopyTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_MEMORY_COPY_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_MEMORY_COPY_TEST_VTABLE);
     }
 
     #[inline]
@@ -1353,31 +1037,20 @@ pub static RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_LIFTOFF_MEMORY_COPY_OVERLAPPING_TE
 
 pub unsafe fn start_run_wasm_bulk_memory_test_run_wasm_liftoff_memory_copy_overlapping_test_test_info() {
     *RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_LIFTOFF_MEMORY_COPY_OVERLAPPING_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmBulkMemoryTestRunWasmLiftoffMemoryCopyOverlappingTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"RunWasmLiftoff_MemoryCopyOverlapping".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    163,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                163,
+            ))
+            .0,
             get_type_id_wasm_execution_test_base(),
             SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
                 c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
@@ -1387,10 +1060,18 @@ pub unsafe fn start_run_wasm_bulk_memory_test_run_wasm_liftoff_memory_copy_overl
                 c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
                 163,
             ),
-            UniquePtrRunWasmBulkMemoryTestRunWasmLiftoffMemoryCopyOverlappingTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmBulkMemoryTestRunWasmLiftoffMemoryCopyOverlappingTest>>(TestFactoryImplVtable::<RunWasmBulkMemoryTestRunWasmLiftoffMemoryCopyOverlappingTest>::new_run_wasm_bulk_memory_test_run_wasm_liftoff_memory_copy_overlapping_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrRunWasmBulkMemoryTestRunWasmLiftoffMemoryCopyOverlappingTest::release(
+                &mut rt::scoped(
+                    make_unique::<
+                        TestFactoryImpl<RunWasmBulkMemoryTestRunWasmLiftoffMemoryCopyOverlappingTest>,
+                        UniquePtrRunWasmBulkMemoryTestRunWasmLiftoffMemoryCopyOverlappingTest,
+                    >(TestFactoryImpl::<
+                        RunWasmBulkMemoryTestRunWasmLiftoffMemoryCopyOverlappingTest,
+                    >::new_run_wasm_bulk_memory_test_run_wasm_liftoff_memory_copy_overlapping_test(
+                    )),
+                )
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -1410,31 +1091,20 @@ pub static RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_MEMORY_COPY_OVERLAPPING_T
 
 pub unsafe fn start_run_wasm_bulk_memory_test_run_wasm_turbofan_memory_copy_overlapping_test_test_info() {
     *RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_MEMORY_COPY_OVERLAPPING_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanMemoryCopyOverlappingTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"RunWasmTurbofan_MemoryCopyOverlapping".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    163,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                163,
+            ))
+            .0,
             get_type_id_wasm_execution_test_base(),
             SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
                 c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
@@ -1444,96 +1114,81 @@ pub unsafe fn start_run_wasm_bulk_memory_test_run_wasm_turbofan_memory_copy_over
                 c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
                 163,
             ),
-            UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanMemoryCopyOverlappingTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmBulkMemoryTestRunWasmTurbofanMemoryCopyOverlappingTest>>(TestFactoryImplVtable::<RunWasmBulkMemoryTestRunWasmTurbofanMemoryCopyOverlappingTest>::new_run_wasm_bulk_memory_test_run_wasm_turbofan_memory_copy_overlapping_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanMemoryCopyOverlappingTest::release(
+                &mut rt::scoped(
+                    make_unique::<
+                        TestFactoryImpl<RunWasmBulkMemoryTestRunWasmTurbofanMemoryCopyOverlappingTest>,
+                        UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanMemoryCopyOverlappingTest,
+                    >(TestFactoryImpl::<
+                        RunWasmBulkMemoryTestRunWasmTurbofanMemoryCopyOverlappingTest,
+                    >::new_run_wasm_bulk_memory_test_run_wasm_turbofan_memory_copy_overlapping_test(
+                    )),
+                )
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
 
 pub unsafe fn run_wasm_memory_copy_overlapping(execution_tier: TestExecutionTier) {
-    rt::object!(r = WasmRunnerU32U32U32::construct(execution_tier));
+    rt::object!(r = WasmRunner3::<u32, u32, u32>::construct(execution_tier));
     let mem = TestingModuleBuilder::add_memory(
         WasmRunnerBase::builder(r as *mut WasmRunnerBase),
         WASM_PAGE_SIZE as u32,
-        StrongAlias::<SharedFlagTag, bool>::from_move(false),
+        SharedFlag::new(false),
         AddressType::I32,
         optional::<usize>::new_2(),
     );
     WasmRunnerBase::build(
         r as *mut WasmRunnerBase,
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_LOCAL_GET as u8,
-                0,
-                EXPR_LOCAL_GET as u8,
-                1,
-                EXPR_LOCAL_GET as u8,
-                2,
-                NUMERIC_PREFIX as u8,
-                EXPR_MEMORY_COPY as u8,
-                0,
-                0,
-                EXPR_I32_CONST as u8,
-                0,
-            ] as *const [u8; 12] as *const u8,
-            __size: 12,
-        },
+        initializer_list::of(&[
+            EXPR_LOCAL_GET as u8,
+            0,
+            EXPR_LOCAL_GET as u8,
+            1,
+            EXPR_LOCAL_GET as u8,
+            2,
+            NUMERIC_PREFIX as u8,
+            EXPR_MEMORY_COPY as u8,
+            0,
+            0,
+            EXPR_I32_CONST as u8,
+            0,
+        ]),
     );
     rt::memcpy_inline(
         mem as *mut rt::c_void,
         RUN_WASM_MEMORY_COPY_OVERLAPPING_INITIAL.p() as *const rt::c_void,
-        size_of::<[u8; 3]>(),
+        rt::len(RUN_WASM_MEMORY_COPY_OVERLAPPING_INITIAL.p()),
     );
     // Copy from [0, 3] -> [2, 5]. The copy must not overwrite 30 before copying
     // it (i.e. cannot copy forward in this case).
     let _cmp = logging::cmp_eq_impl_i32_2(
         0,
-        CommonWasmRunnerU32U32U32::call_u32(r as *mut CommonWasmRunnerU32U32U32, 2, 0, 3),
+        CommonWasmRunner3::<u32, u32, u32>::call(r as *mut CommonWasmRunner3<u32, u32, u32>, 2, 0, 3),
     );
     rt::check!(_cmp, v8_fatal, c"0 == r.Call(2, 0, 3)");
-    {
-        let mut t = rt::room!([u8; 5]);
-        rt::temp!(t_2, VectorWasmType);
-        check_memory_equals_followed_by_zeroes(WasmRunnerBase::builder(r as *mut WasmRunnerBase), {
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                t_2.p(),
-                initializer_list::<u8> {
-                    __begin: {
-                        t = [10, 20, 10, 20, 30];
-                        &raw const t
-                    } as *const u8,
-                    __size: 5,
-                },
-            );
-            t_2.live()
-        });
-    }
+    check_memory_equals_followed_by_zeroes(
+        WasmRunnerBase::builder(r as *mut WasmRunnerBase),
+        &rt::scoped(vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+            &[10, 20, 10, 20, 30],
+        )))
+        .0,
+    );
     // Copy from [2, 5] -> [0, 3]. The copy must not write the first 10 (i.e.
     // cannot copy backward in this case).
     let _cmp = logging::cmp_eq_impl_i32_2(
         0,
-        CommonWasmRunnerU32U32U32::call_u32(r as *mut CommonWasmRunnerU32U32U32, 0, 2, 3),
+        CommonWasmRunner3::<u32, u32, u32>::call(r as *mut CommonWasmRunner3<u32, u32, u32>, 0, 2, 3),
     );
     rt::check!(_cmp, v8_fatal, c"0 == r.Call(0, 2, 3)");
-    {
-        let mut t = rt::room!([u8; 5]);
-        rt::temp!(t_2, VectorWasmType);
-        check_memory_equals_followed_by_zeroes(WasmRunnerBase::builder(r as *mut WasmRunnerBase), {
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                t_2.p(),
-                initializer_list::<u8> {
-                    __begin: {
-                        t = [10, 20, 30, 20, 30];
-                        &raw const t
-                    } as *const u8,
-                    __size: 5,
-                },
-            );
-            t_2.live()
-        });
-    }
+    check_memory_equals_followed_by_zeroes(
+        WasmRunnerBase::builder(r as *mut WasmRunnerBase),
+        &rt::scoped(vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+            &[10, 20, 30, 20, 30],
+        )))
+        .0,
+    );
 }
 
 pub static RUN_WASM_MEMORY_COPY_OVERLAPPING_INITIAL: rt::Const<[u8; 3]> = rt::Const::new([10, 20, 30]);
@@ -1543,8 +1198,7 @@ impl RunWasmBulkMemoryTestRunWasmLiftoffMemoryCopyOverlappingTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_LIFTOFF_MEMORY_COPY_OVERLAPPING_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_LIFTOFF_MEMORY_COPY_OVERLAPPING_TEST_VTABLE);
     }
 
     #[inline]
@@ -1556,8 +1210,7 @@ impl RunWasmBulkMemoryTestRunWasmTurbofanMemoryCopyOverlappingTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_MEMORY_COPY_OVERLAPPING_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_MEMORY_COPY_OVERLAPPING_TEST_VTABLE);
     }
 
     #[inline]
@@ -1642,45 +1295,7 @@ pub static RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_LIFTOFF_MEMORY_COPY_OUT_OF_BOUNDS_
 
 pub unsafe fn start_run_wasm_bulk_memory_test_run_wasm_liftoff_memory_copy_out_of_bounds_data_test_test_info() {
     *RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_LIFTOFF_MEMORY_COPY_OUT_OF_BOUNDS_DATA_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmBulkMemoryTestRunWasmLiftoffMemoryCopyOutOfBoundsDataTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_MemoryCopyOutOfBoundsData".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    184,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                184,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                184,
-            ),
-            UniquePtrRunWasmBulkMemoryTestRunWasmLiftoffMemoryCopyOutOfBoundsDataTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmBulkMemoryTestRunWasmLiftoffMemoryCopyOutOfBoundsDataTest>>(TestFactoryImplVtable::<RunWasmBulkMemoryTestRunWasmLiftoffMemoryCopyOutOfBoundsDataTest>::new_run_wasm_bulk_memory_test_run_wasm_liftoff_memory_copy_out_of_bounds_data_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_MemoryCopyOutOfBoundsData".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 184)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), 184), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), 184), UniquePtrRunWasmBulkMemoryTestRunWasmLiftoffMemoryCopyOutOfBoundsDataTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmBulkMemoryTestRunWasmLiftoffMemoryCopyOutOfBoundsDataTest>, UniquePtrRunWasmBulkMemoryTestRunWasmLiftoffMemoryCopyOutOfBoundsDataTest>(TestFactoryImpl::<RunWasmBulkMemoryTestRunWasmLiftoffMemoryCopyOutOfBoundsDataTest>::new_run_wasm_bulk_memory_test_run_wasm_liftoff_memory_copy_out_of_bounds_data_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1700,122 +1315,63 @@ pub static RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_MEMORY_COPY_OUT_OF_BOUNDS
 
 pub unsafe fn start_run_wasm_bulk_memory_test_run_wasm_turbofan_memory_copy_out_of_bounds_data_test_test_info() {
     *RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_MEMORY_COPY_OUT_OF_BOUNDS_DATA_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanMemoryCopyOutOfBoundsDataTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_MemoryCopyOutOfBoundsData".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    184,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                184,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                184,
-            ),
-            UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanMemoryCopyOutOfBoundsDataTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmBulkMemoryTestRunWasmTurbofanMemoryCopyOutOfBoundsDataTest>>(TestFactoryImplVtable::<RunWasmBulkMemoryTestRunWasmTurbofanMemoryCopyOutOfBoundsDataTest>::new_run_wasm_bulk_memory_test_run_wasm_turbofan_memory_copy_out_of_bounds_data_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_MemoryCopyOutOfBoundsData".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 184)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), 184), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), 184), UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanMemoryCopyOutOfBoundsDataTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmBulkMemoryTestRunWasmTurbofanMemoryCopyOutOfBoundsDataTest>, UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanMemoryCopyOutOfBoundsDataTest>(TestFactoryImpl::<RunWasmBulkMemoryTestRunWasmTurbofanMemoryCopyOutOfBoundsDataTest>::new_run_wasm_bulk_memory_test_run_wasm_turbofan_memory_copy_out_of_bounds_data_test())).0) as *mut TestFactoryBase)
     };
 }
 
 pub unsafe fn run_wasm_memory_copy_out_of_bounds_data(execution_tier: TestExecutionTier) {
-    rt::object!(r = WasmRunnerU32U32U32::construct(execution_tier));
+    rt::object!(r = WasmRunner3::<u32, u32, u32>::construct(execution_tier));
     let mem = TestingModuleBuilder::add_memory(
         WasmRunnerBase::builder(r as *mut WasmRunnerBase),
         WASM_PAGE_SIZE as u32,
-        StrongAlias::<SharedFlagTag, bool>::from_move(false),
+        SharedFlag::new(false),
         AddressType::I32,
         optional::<usize>::new_2(),
     );
     WasmRunnerBase::build(
         r as *mut WasmRunnerBase,
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_LOCAL_GET as u8,
-                0,
-                EXPR_LOCAL_GET as u8,
-                1,
-                EXPR_LOCAL_GET as u8,
-                2,
-                NUMERIC_PREFIX as u8,
-                EXPR_MEMORY_COPY as u8,
-                0,
-                0,
-                EXPR_I32_CONST as u8,
-                0,
-            ] as *const [u8; 12] as *const u8,
-            __size: 12,
-        },
+        initializer_list::of(&[
+            EXPR_LOCAL_GET as u8,
+            0,
+            EXPR_LOCAL_GET as u8,
+            1,
+            EXPR_LOCAL_GET as u8,
+            2,
+            NUMERIC_PREFIX as u8,
+            EXPR_MEMORY_COPY as u8,
+            0,
+            0,
+            EXPR_I32_CONST as u8,
+            0,
+        ]),
     );
     rt::memcpy_inline(
         mem as *mut rt::c_void,
         RUN_WASM_MEMORY_COPY_OUT_OF_BOUNDS_DATA_DATA.p() as *const rt::c_void,
-        size_of::<[u8; 8]>(),
+        rt::len(RUN_WASM_MEMORY_COPY_OUT_OF_BOUNDS_DATA_DATA.p()),
     );
     let last_5_bytes = (WASM_PAGE_SIZE - 5) as u32;
-    {
-        let mut t = rt::room!([u8; 5]);
-        rt::temp!(t_2, VectorWasmType);
-        check_memory_equals(WasmRunnerBase::builder(r as *mut WasmRunnerBase), last_5_bytes as usize, {
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                t_2.p(),
-                initializer_list::<u8> {
-                    __begin: {
-                        t = [0, 0, 0, 0, 0];
-                        &raw const t
-                    } as *const u8,
-                    __size: 5,
-                },
-            );
-            t_2.live()
-        });
-    }
+    check_memory_equals(
+        WasmRunnerBase::builder(r as *mut WasmRunnerBase),
+        last_5_bytes as usize,
+        &rt::scoped(vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+            &[0, 0, 0, 0, 0],
+        )))
+        .0,
+    );
     check_eq_2!(
         0xDEADBEEF,
-        CommonWasmRunnerU32U32U32::call_u32(r as *mut CommonWasmRunnerU32U32U32, last_5_bytes, 0, 6),
+        CommonWasmRunner3::<u32, u32, u32>::call(r as *mut CommonWasmRunner3<u32, u32, u32>, last_5_bytes, 0, 6),
         c"0xDEADBEEF == r.Call(last_5_bytes, 0, 6)"
     );
-    {
-        let mut t = rt::room!([u8; 5]);
-        rt::temp!(t_2, VectorWasmType);
-        check_memory_equals(WasmRunnerBase::builder(r as *mut WasmRunnerBase), last_5_bytes as usize, {
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                t_2.p(),
-                initializer_list::<u8> {
-                    __begin: {
-                        t = [0, 0, 0, 0, 0];
-                        &raw const t
-                    } as *const u8,
-                    __size: 5,
-                },
-            );
-            t_2.live()
-        });
-    }
+    check_memory_equals(
+        WasmRunnerBase::builder(r as *mut WasmRunnerBase),
+        last_5_bytes as usize,
+        &rt::scoped(vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+            &[0, 0, 0, 0, 0],
+        )))
+        .0,
+    );
     TestingModuleBuilder::blank_memory(WasmRunnerBase::builder(r as *mut WasmRunnerBase));
     rt::memcpy_inline(
         mem.offset(last_5_bytes as isize) as *mut rt::c_void,
@@ -1824,31 +1380,22 @@ pub unsafe fn run_wasm_memory_copy_out_of_bounds_data(execution_tier: TestExecut
     );
     check_eq_2!(
         0xDEADBEEF,
-        CommonWasmRunnerU32U32U32::call_u32(
-            r as *mut CommonWasmRunnerU32U32U32,
+        CommonWasmRunner3::<u32, u32, u32>::call(
+            r as *mut CommonWasmRunner3<u32, u32, u32>,
             0,
             last_5_bytes,
             WASM_PAGE_SIZE as u32
         ),
         c"0xDEADBEEF == r.Call(0, last_5_bytes, kWasmPageSize)"
     );
-    {
-        let mut t = rt::room!([u8; 5]);
-        rt::temp!(t_2, VectorWasmType);
-        check_memory_equals(WasmRunnerBase::builder(r as *mut WasmRunnerBase), last_5_bytes as usize, {
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                t_2.p(),
-                initializer_list::<u8> {
-                    __begin: {
-                        t = [11, 22, 33, 44, 55];
-                        &raw const t
-                    } as *const u8,
-                    __size: 5,
-                },
-            );
-            t_2.live()
-        });
-    }
+    check_memory_equals(
+        WasmRunnerBase::builder(r as *mut WasmRunnerBase),
+        last_5_bytes as usize,
+        &rt::scoped(vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+            &[11, 22, 33, 44, 55],
+        )))
+        .0,
+    );
     TestingModuleBuilder::blank_memory(WasmRunnerBase::builder(r as *mut WasmRunnerBase));
     rt::memcpy_inline(
         mem.offset(last_5_bytes as isize) as *mut rt::c_void,
@@ -1857,31 +1404,22 @@ pub unsafe fn run_wasm_memory_copy_out_of_bounds_data(execution_tier: TestExecut
     );
     check_eq_2!(
         0xDEADBEEF,
-        CommonWasmRunnerU32U32U32::call_u32(
-            r as *mut CommonWasmRunnerU32U32U32,
+        CommonWasmRunner3::<u32, u32, u32>::call(
+            r as *mut CommonWasmRunner3<u32, u32, u32>,
             last_5_bytes,
             0,
             WASM_PAGE_SIZE as u32
         ),
         c"0xDEADBEEF == r.Call(last_5_bytes, 0, kWasmPageSize)"
     );
-    {
-        let mut t = rt::room!([u8; 5]);
-        rt::temp!(t_2, VectorWasmType);
-        check_memory_equals(WasmRunnerBase::builder(r as *mut WasmRunnerBase), last_5_bytes as usize, {
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                t_2.p(),
-                initializer_list::<u8> {
-                    __begin: {
-                        t = [11, 22, 33, 44, 55];
-                        &raw const t
-                    } as *const u8,
-                    __size: 5,
-                },
-            );
-            t_2.live()
-        });
-    }
+    check_memory_equals(
+        WasmRunnerBase::builder(r as *mut WasmRunnerBase),
+        last_5_bytes as usize,
+        &rt::scoped(vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+            &[11, 22, 33, 44, 55],
+        )))
+        .0,
+    );
 }
 
 pub static RUN_WASM_MEMORY_COPY_OUT_OF_BOUNDS_DATA_DATA: rt::Const<[u8; 8]> =
@@ -1892,8 +1430,7 @@ impl RunWasmBulkMemoryTestRunWasmLiftoffMemoryCopyOutOfBoundsDataTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_LIFTOFF_MEMORY_COPY_OUT_OF_BOUNDS_DATA_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_LIFTOFF_MEMORY_COPY_OUT_OF_BOUNDS_DATA_TEST_VTABLE);
     }
 
     #[inline]
@@ -1905,8 +1442,7 @@ impl RunWasmBulkMemoryTestRunWasmTurbofanMemoryCopyOutOfBoundsDataTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_MEMORY_COPY_OUT_OF_BOUNDS_DATA_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_MEMORY_COPY_OUT_OF_BOUNDS_DATA_TEST_VTABLE);
     }
 
     #[inline]
@@ -1991,45 +1527,7 @@ pub static RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_LIFTOFF_MEMORY_COPY_OUT_OF_BOUNDS_
 
 pub unsafe fn start_run_wasm_bulk_memory_test_run_wasm_liftoff_memory_copy_out_of_bounds_test_test_info() {
     *RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_LIFTOFF_MEMORY_COPY_OUT_OF_BOUNDS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmBulkMemoryTestRunWasmLiftoffMemoryCopyOutOfBoundsTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_MemoryCopyOutOfBounds".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    211,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                211,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                211,
-            ),
-            UniquePtrRunWasmBulkMemoryTestRunWasmLiftoffMemoryCopyOutOfBoundsTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmBulkMemoryTestRunWasmLiftoffMemoryCopyOutOfBoundsTest>>(TestFactoryImplVtable::<RunWasmBulkMemoryTestRunWasmLiftoffMemoryCopyOutOfBoundsTest>::new_run_wasm_bulk_memory_test_run_wasm_liftoff_memory_copy_out_of_bounds_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_MemoryCopyOutOfBounds".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 211)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), 211), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), 211), UniquePtrRunWasmBulkMemoryTestRunWasmLiftoffMemoryCopyOutOfBoundsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmBulkMemoryTestRunWasmLiftoffMemoryCopyOutOfBoundsTest>, UniquePtrRunWasmBulkMemoryTestRunWasmLiftoffMemoryCopyOutOfBoundsTest>(TestFactoryImpl::<RunWasmBulkMemoryTestRunWasmLiftoffMemoryCopyOutOfBoundsTest>::new_run_wasm_bulk_memory_test_run_wasm_liftoff_memory_copy_out_of_bounds_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2049,130 +1547,134 @@ pub static RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_MEMORY_COPY_OUT_OF_BOUNDS
 
 pub unsafe fn start_run_wasm_bulk_memory_test_run_wasm_turbofan_memory_copy_out_of_bounds_test_test_info() {
     *RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_MEMORY_COPY_OUT_OF_BOUNDS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanMemoryCopyOutOfBoundsTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_MemoryCopyOutOfBounds".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    211,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                211,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                211,
-            ),
-            UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanMemoryCopyOutOfBoundsTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmBulkMemoryTestRunWasmTurbofanMemoryCopyOutOfBoundsTest>>(TestFactoryImplVtable::<RunWasmBulkMemoryTestRunWasmTurbofanMemoryCopyOutOfBoundsTest>::new_run_wasm_bulk_memory_test_run_wasm_turbofan_memory_copy_out_of_bounds_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_MemoryCopyOutOfBounds".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 211)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), 211), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), 211), UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanMemoryCopyOutOfBoundsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmBulkMemoryTestRunWasmTurbofanMemoryCopyOutOfBoundsTest>, UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanMemoryCopyOutOfBoundsTest>(TestFactoryImpl::<RunWasmBulkMemoryTestRunWasmTurbofanMemoryCopyOutOfBoundsTest>::new_run_wasm_bulk_memory_test_run_wasm_turbofan_memory_copy_out_of_bounds_test())).0) as *mut TestFactoryBase)
     };
 }
 
 pub unsafe fn run_wasm_memory_copy_out_of_bounds(execution_tier: TestExecutionTier) {
-    rt::object!(r = WasmRunnerU32U32U32::construct(execution_tier));
+    rt::object!(r = WasmRunner3::<u32, u32, u32>::construct(execution_tier));
     TestingModuleBuilder::add_memory(
         WasmRunnerBase::builder(r as *mut WasmRunnerBase),
         WASM_PAGE_SIZE as u32,
-        StrongAlias::<SharedFlagTag, bool>::from_move(false),
+        SharedFlag::new(false),
         AddressType::I32,
         optional::<usize>::new_2(),
     );
     WasmRunnerBase::build(
         r as *mut WasmRunnerBase,
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_LOCAL_GET as u8,
-                0,
-                EXPR_LOCAL_GET as u8,
-                1,
-                EXPR_LOCAL_GET as u8,
-                2,
-                NUMERIC_PREFIX as u8,
-                EXPR_MEMORY_COPY as u8,
-                0,
-                0,
-                EXPR_I32_CONST as u8,
-                0,
-            ] as *const [u8; 12] as *const u8,
-            __size: 12,
-        },
+        initializer_list::of(&[
+            EXPR_LOCAL_GET as u8,
+            0,
+            EXPR_LOCAL_GET as u8,
+            1,
+            EXPR_LOCAL_GET as u8,
+            2,
+            NUMERIC_PREFIX as u8,
+            EXPR_MEMORY_COPY as u8,
+            0,
+            0,
+            EXPR_I32_CONST as u8,
+            0,
+        ]),
     );
     // Copy full range is OK.
     let _cmp = logging::cmp_eq_impl_i32_2(
         0,
-        CommonWasmRunnerU32U32U32::call_u32(r as *mut CommonWasmRunnerU32U32U32, 0, 0, WASM_PAGE_SIZE as u32),
+        CommonWasmRunner3::<u32, u32, u32>::call(
+            r as *mut CommonWasmRunner3<u32, u32, u32>,
+            0,
+            0,
+            WASM_PAGE_SIZE as u32,
+        ),
     );
     rt::check!(_cmp, v8_fatal, c"0 == r.Call(0, 0, kWasmPageSize)");
     // Source range must not be out of bounds.
     check_eq_2!(
         0xDEADBEEF,
-        CommonWasmRunnerU32U32U32::call_u32(r as *mut CommonWasmRunnerU32U32U32, 0, 1, WASM_PAGE_SIZE as u32),
+        CommonWasmRunner3::<u32, u32, u32>::call(
+            r as *mut CommonWasmRunner3<u32, u32, u32>,
+            0,
+            1,
+            WASM_PAGE_SIZE as u32
+        ),
         c"0xDEADBEEF == r.Call(0, 1, kWasmPageSize)"
     );
     check_eq_2!(
         0xDEADBEEF,
-        CommonWasmRunnerU32U32U32::call_u32(r as *mut CommonWasmRunnerU32U32U32, 0, 1000, WASM_PAGE_SIZE as u32),
+        CommonWasmRunner3::<u32, u32, u32>::call(
+            r as *mut CommonWasmRunner3<u32, u32, u32>,
+            0,
+            1000,
+            WASM_PAGE_SIZE as u32
+        ),
         c"0xDEADBEEF == r.Call(0, 1000, kWasmPageSize)"
     );
     check_eq_2!(
         0xDEADBEEF,
-        CommonWasmRunnerU32U32U32::call_u32(r as *mut CommonWasmRunnerU32U32U32, 0, WASM_PAGE_SIZE as u32, 1),
+        CommonWasmRunner3::<u32, u32, u32>::call(
+            r as *mut CommonWasmRunner3<u32, u32, u32>,
+            0,
+            WASM_PAGE_SIZE as u32,
+            1
+        ),
         c"0xDEADBEEF == r.Call(0, kWasmPageSize, 1)"
     );
     // Destination range must not be out of bounds.
     check_eq_2!(
         0xDEADBEEF,
-        CommonWasmRunnerU32U32U32::call_u32(r as *mut CommonWasmRunnerU32U32U32, 1, 0, WASM_PAGE_SIZE as u32),
+        CommonWasmRunner3::<u32, u32, u32>::call(
+            r as *mut CommonWasmRunner3<u32, u32, u32>,
+            1,
+            0,
+            WASM_PAGE_SIZE as u32
+        ),
         c"0xDEADBEEF == r.Call(1, 0, kWasmPageSize)"
     );
     check_eq_2!(
         0xDEADBEEF,
-        CommonWasmRunnerU32U32U32::call_u32(r as *mut CommonWasmRunnerU32U32U32, 1000, 0, WASM_PAGE_SIZE as u32),
+        CommonWasmRunner3::<u32, u32, u32>::call(
+            r as *mut CommonWasmRunner3<u32, u32, u32>,
+            1000,
+            0,
+            WASM_PAGE_SIZE as u32
+        ),
         c"0xDEADBEEF == r.Call(1000, 0, kWasmPageSize)"
     );
     check_eq_2!(
         0xDEADBEEF,
-        CommonWasmRunnerU32U32U32::call_u32(r as *mut CommonWasmRunnerU32U32U32, WASM_PAGE_SIZE as u32, 0, 1),
+        CommonWasmRunner3::<u32, u32, u32>::call(
+            r as *mut CommonWasmRunner3<u32, u32, u32>,
+            WASM_PAGE_SIZE as u32,
+            0,
+            1
+        ),
         c"0xDEADBEEF == r.Call(kWasmPageSize, 0, 1)"
     );
     // Copy 0 out-of-bounds fails if target is invalid.
     check_eq_2!(
         0xDEADBEEF,
-        CommonWasmRunnerU32U32U32::call_u32(r as *mut CommonWasmRunnerU32U32U32, (WASM_PAGE_SIZE + 1) as u32, 0, 0),
+        CommonWasmRunner3::<u32, u32, u32>::call(
+            r as *mut CommonWasmRunner3<u32, u32, u32>,
+            (WASM_PAGE_SIZE + 1) as u32,
+            0,
+            0
+        ),
         c"0xDEADBEEF == r.Call(kWasmPageSize + 1, 0, 0)"
     );
     check_eq_2!(
         0xDEADBEEF,
-        CommonWasmRunnerU32U32U32::call_u32(r as *mut CommonWasmRunnerU32U32U32, 0, (WASM_PAGE_SIZE + 1) as u32, 0),
+        CommonWasmRunner3::<u32, u32, u32>::call(
+            r as *mut CommonWasmRunner3<u32, u32, u32>,
+            0,
+            (WASM_PAGE_SIZE + 1) as u32,
+            0
+        ),
         c"0xDEADBEEF == r.Call(0, kWasmPageSize + 1, 0)"
     );
     // Make sure bounds aren't checked with 32-bit wrapping.
     check_eq_2!(
         0xDEADBEEF,
-        CommonWasmRunnerU32U32U32::call_u32(r as *mut CommonWasmRunnerU32U32U32, 1, 1, 0xFFFFFFFF),
+        CommonWasmRunner3::<u32, u32, u32>::call(r as *mut CommonWasmRunner3<u32, u32, u32>, 1, 1, 0xFFFFFFFF),
         c"0xDEADBEEF == r.Call(1, 1, 0xFFFFFFFF)"
     );
 }
@@ -2182,8 +1684,7 @@ impl RunWasmBulkMemoryTestRunWasmLiftoffMemoryCopyOutOfBoundsTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_LIFTOFF_MEMORY_COPY_OUT_OF_BOUNDS_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_LIFTOFF_MEMORY_COPY_OUT_OF_BOUNDS_TEST_VTABLE);
     }
 
     #[inline]
@@ -2195,8 +1696,7 @@ impl RunWasmBulkMemoryTestRunWasmTurbofanMemoryCopyOutOfBoundsTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_MEMORY_COPY_OUT_OF_BOUNDS_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_MEMORY_COPY_OUT_OF_BOUNDS_TEST_VTABLE);
     }
 
     #[inline]
@@ -2280,45 +1780,7 @@ pub static RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_LIFTOFF_MEMORY_FILL_TEST_TEST_INFO
 
 pub unsafe fn start_run_wasm_bulk_memory_test_run_wasm_liftoff_memory_fill_test_test_info() {
     *RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_LIFTOFF_MEMORY_FILL_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmBulkMemoryTestRunWasmLiftoffMemoryFillTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_MemoryFill".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    239,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                239,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                239,
-            ),
-            UniquePtrRunWasmBulkMemoryTestRunWasmLiftoffMemoryFillTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmBulkMemoryTestRunWasmLiftoffMemoryFillTest>>(TestFactoryImplVtable::<RunWasmBulkMemoryTestRunWasmLiftoffMemoryFillTest>::new_run_wasm_bulk_memory_test_run_wasm_liftoff_memory_fill_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_MemoryFill".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 239)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), 239), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), 239), UniquePtrRunWasmBulkMemoryTestRunWasmLiftoffMemoryFillTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmBulkMemoryTestRunWasmLiftoffMemoryFillTest>, UniquePtrRunWasmBulkMemoryTestRunWasmLiftoffMemoryFillTest>(TestFactoryImpl::<RunWasmBulkMemoryTestRunWasmLiftoffMemoryFillTest>::new_run_wasm_bulk_memory_test_run_wasm_liftoff_memory_fill_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2337,147 +1799,81 @@ pub static RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_MEMORY_FILL_TEST_TEST_INF
 
 pub unsafe fn start_run_wasm_bulk_memory_test_run_wasm_turbofan_memory_fill_test_test_info() {
     *RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_MEMORY_FILL_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanMemoryFillTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_MemoryFill".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    239,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                239,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                239,
-            ),
-            UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanMemoryFillTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmBulkMemoryTestRunWasmTurbofanMemoryFillTest>>(TestFactoryImplVtable::<RunWasmBulkMemoryTestRunWasmTurbofanMemoryFillTest>::new_run_wasm_bulk_memory_test_run_wasm_turbofan_memory_fill_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_MemoryFill".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 239)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), 239), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), 239), UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanMemoryFillTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmBulkMemoryTestRunWasmTurbofanMemoryFillTest>, UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanMemoryFillTest>(TestFactoryImpl::<RunWasmBulkMemoryTestRunWasmTurbofanMemoryFillTest>::new_run_wasm_bulk_memory_test_run_wasm_turbofan_memory_fill_test())).0) as *mut TestFactoryBase)
     };
 }
 
 pub unsafe fn run_wasm_memory_fill(execution_tier: TestExecutionTier) {
-    rt::object!(r = WasmRunnerU32U32U32::construct(execution_tier));
+    rt::object!(r = WasmRunner3::<u32, u32, u32>::construct(execution_tier));
     TestingModuleBuilder::add_memory(
         WasmRunnerBase::builder(r as *mut WasmRunnerBase),
         WASM_PAGE_SIZE as u32,
-        StrongAlias::<SharedFlagTag, bool>::from_move(false),
+        SharedFlag::new(false),
         AddressType::I32,
         optional::<usize>::new_2(),
     );
     WasmRunnerBase::build(
         r as *mut WasmRunnerBase,
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_LOCAL_GET as u8,
-                0,
-                EXPR_LOCAL_GET as u8,
-                1,
-                EXPR_LOCAL_GET as u8,
-                2,
-                NUMERIC_PREFIX as u8,
-                EXPR_MEMORY_FILL as u8,
-                0,
-                EXPR_I32_CONST as u8,
-                0,
-            ] as *const [u8; 11] as *const u8,
-            __size: 11,
-        },
+        initializer_list::of(&[
+            EXPR_LOCAL_GET as u8,
+            0,
+            EXPR_LOCAL_GET as u8,
+            1,
+            EXPR_LOCAL_GET as u8,
+            2,
+            NUMERIC_PREFIX as u8,
+            EXPR_MEMORY_FILL as u8,
+            0,
+            EXPR_I32_CONST as u8,
+            0,
+        ]),
     );
     let _cmp = logging::cmp_eq_impl_i32_2(
         0,
-        CommonWasmRunnerU32U32U32::call_u32(r as *mut CommonWasmRunnerU32U32U32, 1, 33, 5),
+        CommonWasmRunner3::<u32, u32, u32>::call(r as *mut CommonWasmRunner3<u32, u32, u32>, 1, 33, 5),
     );
     rt::check!(_cmp, v8_fatal, c"0 == r.Call(1, 33, 5)");
-    {
-        let mut t = rt::room!([u8; 6]);
-        rt::temp!(t_2, VectorWasmType);
-        check_memory_equals_followed_by_zeroes(WasmRunnerBase::builder(r as *mut WasmRunnerBase), {
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                t_2.p(),
-                initializer_list::<u8> {
-                    __begin: {
-                        t = [0, 33, 33, 33, 33, 33];
-                        &raw const t
-                    } as *const u8,
-                    __size: 6,
-                },
-            );
-            t_2.live()
-        });
-    }
+    check_memory_equals_followed_by_zeroes(
+        WasmRunnerBase::builder(r as *mut WasmRunnerBase),
+        &rt::scoped(vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+            &[0, 33, 33, 33, 33, 33],
+        )))
+        .0,
+    );
     let _cmp = logging::cmp_eq_impl_i32_2(
         0,
-        CommonWasmRunnerU32U32U32::call_u32(r as *mut CommonWasmRunnerU32U32U32, 4, 66, 4),
+        CommonWasmRunner3::<u32, u32, u32>::call(r as *mut CommonWasmRunner3<u32, u32, u32>, 4, 66, 4),
     );
     rt::check!(_cmp, v8_fatal, c"0 == r.Call(4, 66, 4)");
-    {
-        let mut t = rt::room!([u8; 8]);
-        rt::temp!(t_2, VectorWasmType);
-        check_memory_equals_followed_by_zeroes(WasmRunnerBase::builder(r as *mut WasmRunnerBase), {
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                t_2.p(),
-                initializer_list::<u8> {
-                    __begin: {
-                        t = [0, 33, 33, 33, 66, 66, 66, 66];
-                        &raw const t
-                    } as *const u8,
-                    __size: 8,
-                },
-            );
-            t_2.live()
-        });
-    }
+    check_memory_equals_followed_by_zeroes(
+        WasmRunnerBase::builder(r as *mut WasmRunnerBase),
+        &rt::scoped(vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+            &[0, 33, 33, 33, 66, 66, 66, 66],
+        )))
+        .0,
+    );
     // Fill 0 bytes does nothing.
     let _cmp = logging::cmp_eq_impl_i32_2(
         0,
-        CommonWasmRunnerU32U32U32::call_u32(r as *mut CommonWasmRunnerU32U32U32, 4, 66, 0),
+        CommonWasmRunner3::<u32, u32, u32>::call(r as *mut CommonWasmRunner3<u32, u32, u32>, 4, 66, 0),
     );
     rt::check!(_cmp, v8_fatal, c"0 == r.Call(4, 66, 0)");
-    {
-        let mut t = rt::room!([u8; 8]);
-        rt::temp!(t_2, VectorWasmType);
-        check_memory_equals_followed_by_zeroes(WasmRunnerBase::builder(r as *mut WasmRunnerBase), {
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                t_2.p(),
-                initializer_list::<u8> {
-                    __begin: {
-                        t = [0, 33, 33, 33, 66, 66, 66, 66];
-                        &raw const t
-                    } as *const u8,
-                    __size: 8,
-                },
-            );
-            t_2.live()
-        });
-    }
+    check_memory_equals_followed_by_zeroes(
+        WasmRunnerBase::builder(r as *mut WasmRunnerBase),
+        &rt::scoped(vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+            &[0, 33, 33, 33, 66, 66, 66, 66],
+        )))
+        .0,
+    );
     // Fill 0 at end of memory region is OK.
     let _cmp = logging::cmp_eq_impl_i32_2(
         0,
-        CommonWasmRunnerU32U32U32::call_u32(r as *mut CommonWasmRunnerU32U32U32, WASM_PAGE_SIZE as u32, 66, 0),
+        CommonWasmRunner3::<u32, u32, u32>::call(
+            r as *mut CommonWasmRunner3<u32, u32, u32>,
+            WASM_PAGE_SIZE as u32,
+            66,
+            0,
+        ),
     );
     rt::check!(_cmp, v8_fatal, c"0 == r.Call(kWasmPageSize, 66, 0)");
 }
@@ -2487,7 +1883,7 @@ impl RunWasmBulkMemoryTestRunWasmLiftoffMemoryFillTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_LIFTOFF_MEMORY_FILL_TEST_VTABLE.0.0.slots as *const rt::Table;
+            rt::table!(RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_LIFTOFF_MEMORY_FILL_TEST_VTABLE);
     }
 
     #[inline]
@@ -2499,8 +1895,7 @@ impl RunWasmBulkMemoryTestRunWasmTurbofanMemoryFillTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_MEMORY_FILL_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_MEMORY_FILL_TEST_VTABLE);
     }
 
     #[inline]
@@ -2581,45 +1976,7 @@ pub static RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_LIFTOFF_MEMORY_FILL_VALUE_WRAPS_TO
 
 pub unsafe fn start_run_wasm_bulk_memory_test_run_wasm_liftoff_memory_fill_value_wraps_to_byte_test_test_info() {
     *RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_LIFTOFF_MEMORY_FILL_VALUE_WRAPS_TO_BYTE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmBulkMemoryTestRunWasmLiftoffMemoryFillValueWrapsToByteTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_MemoryFillValueWrapsToByte".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    261,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                261,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                261,
-            ),
-            UniquePtrRunWasmBulkMemoryTestRunWasmLiftoffMemoryFillValueWrapsToByteTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmBulkMemoryTestRunWasmLiftoffMemoryFillValueWrapsToByteTest>>(TestFactoryImplVtable::<RunWasmBulkMemoryTestRunWasmLiftoffMemoryFillValueWrapsToByteTest>::new_run_wasm_bulk_memory_test_run_wasm_liftoff_memory_fill_value_wraps_to_byte_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_MemoryFillValueWrapsToByte".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 261)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), 261), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), 261), UniquePtrRunWasmBulkMemoryTestRunWasmLiftoffMemoryFillValueWrapsToByteTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmBulkMemoryTestRunWasmLiftoffMemoryFillValueWrapsToByteTest>, UniquePtrRunWasmBulkMemoryTestRunWasmLiftoffMemoryFillValueWrapsToByteTest>(TestFactoryImpl::<RunWasmBulkMemoryTestRunWasmLiftoffMemoryFillValueWrapsToByteTest>::new_run_wasm_bulk_memory_test_run_wasm_liftoff_memory_fill_value_wraps_to_byte_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2641,99 +1998,48 @@ pub static RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_MEMORY_FILL_VALUE_WRAPS_T
 
 pub unsafe fn start_run_wasm_bulk_memory_test_run_wasm_turbofan_memory_fill_value_wraps_to_byte_test_test_info() {
     *RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_MEMORY_FILL_VALUE_WRAPS_TO_BYTE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanMemoryFillValueWrapsToByteTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_MemoryFillValueWrapsToByte".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    261,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                261,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                261,
-            ),
-            UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanMemoryFillValueWrapsToByteTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmBulkMemoryTestRunWasmTurbofanMemoryFillValueWrapsToByteTest>>(TestFactoryImplVtable::<RunWasmBulkMemoryTestRunWasmTurbofanMemoryFillValueWrapsToByteTest>::new_run_wasm_bulk_memory_test_run_wasm_turbofan_memory_fill_value_wraps_to_byte_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_MemoryFillValueWrapsToByte".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 261)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), 261), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), 261), UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanMemoryFillValueWrapsToByteTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmBulkMemoryTestRunWasmTurbofanMemoryFillValueWrapsToByteTest>, UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanMemoryFillValueWrapsToByteTest>(TestFactoryImpl::<RunWasmBulkMemoryTestRunWasmTurbofanMemoryFillValueWrapsToByteTest>::new_run_wasm_bulk_memory_test_run_wasm_turbofan_memory_fill_value_wraps_to_byte_test())).0) as *mut TestFactoryBase)
     };
 }
 
 pub unsafe fn run_wasm_memory_fill_value_wraps_to_byte(execution_tier: TestExecutionTier) {
-    rt::object!(r = WasmRunnerU32U32U32::construct(execution_tier));
+    rt::object!(r = WasmRunner3::<u32, u32, u32>::construct(execution_tier));
     TestingModuleBuilder::add_memory(
         WasmRunnerBase::builder(r as *mut WasmRunnerBase),
         WASM_PAGE_SIZE as u32,
-        StrongAlias::<SharedFlagTag, bool>::from_move(false),
+        SharedFlag::new(false),
         AddressType::I32,
         optional::<usize>::new_2(),
     );
     WasmRunnerBase::build(
         r as *mut WasmRunnerBase,
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_LOCAL_GET as u8,
-                0,
-                EXPR_LOCAL_GET as u8,
-                1,
-                EXPR_LOCAL_GET as u8,
-                2,
-                NUMERIC_PREFIX as u8,
-                EXPR_MEMORY_FILL as u8,
-                0,
-                EXPR_I32_CONST as u8,
-                0,
-            ] as *const [u8; 11] as *const u8,
-            __size: 11,
-        },
+        initializer_list::of(&[
+            EXPR_LOCAL_GET as u8,
+            0,
+            EXPR_LOCAL_GET as u8,
+            1,
+            EXPR_LOCAL_GET as u8,
+            2,
+            NUMERIC_PREFIX as u8,
+            EXPR_MEMORY_FILL as u8,
+            0,
+            EXPR_I32_CONST as u8,
+            0,
+        ]),
     );
     let _cmp = logging::cmp_eq_impl_i32_2(
         0,
-        CommonWasmRunnerU32U32U32::call_u32(r as *mut CommonWasmRunnerU32U32U32, 0, 1000, 3),
+        CommonWasmRunner3::<u32, u32, u32>::call(r as *mut CommonWasmRunner3<u32, u32, u32>, 0, 1000, 3),
     );
     rt::check!(_cmp, v8_fatal, c"0 == r.Call(0, 1000, 3)");
     let expected: u8 = 232 & 255;
-    {
-        let mut t = rt::room!([u8; 3]);
-        rt::temp!(t_2, VectorWasmType);
-        check_memory_equals_followed_by_zeroes(WasmRunnerBase::builder(r as *mut WasmRunnerBase), {
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                t_2.p(),
-                initializer_list::<u8> {
-                    __begin: {
-                        t = [expected, expected, expected];
-                        &raw const t
-                    } as *const u8,
-                    __size: 3,
-                },
-            );
-            t_2.live()
-        });
-    }
+    check_memory_equals_followed_by_zeroes(
+        WasmRunnerBase::builder(r as *mut WasmRunnerBase),
+        &rt::scoped(vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::of(&[
+            expected, expected, expected,
+        ])))
+        .0,
+    );
 }
 
 impl RunWasmBulkMemoryTestRunWasmLiftoffMemoryFillValueWrapsToByteTest {
@@ -2741,8 +2047,7 @@ impl RunWasmBulkMemoryTestRunWasmLiftoffMemoryFillValueWrapsToByteTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_LIFTOFF_MEMORY_FILL_VALUE_WRAPS_TO_BYTE_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_LIFTOFF_MEMORY_FILL_VALUE_WRAPS_TO_BYTE_TEST_VTABLE);
     }
 
     #[inline]
@@ -2754,8 +2059,7 @@ impl RunWasmBulkMemoryTestRunWasmTurbofanMemoryFillValueWrapsToByteTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_MEMORY_FILL_VALUE_WRAPS_TO_BYTE_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_MEMORY_FILL_VALUE_WRAPS_TO_BYTE_TEST_VTABLE);
     }
 
     #[inline]
@@ -2840,45 +2144,7 @@ pub static RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_LIFTOFF_MEMORY_FILL_OUT_OF_BOUNDS_
 
 pub unsafe fn start_run_wasm_bulk_memory_test_run_wasm_liftoff_memory_fill_out_of_bounds_data_test_test_info() {
     *RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_LIFTOFF_MEMORY_FILL_OUT_OF_BOUNDS_DATA_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmBulkMemoryTestRunWasmLiftoffMemoryFillOutOfBoundsDataTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_MemoryFillOutOfBoundsData".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    273,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                273,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                273,
-            ),
-            UniquePtrRunWasmBulkMemoryTestRunWasmLiftoffMemoryFillOutOfBoundsDataTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmBulkMemoryTestRunWasmLiftoffMemoryFillOutOfBoundsDataTest>>(TestFactoryImplVtable::<RunWasmBulkMemoryTestRunWasmLiftoffMemoryFillOutOfBoundsDataTest>::new_run_wasm_bulk_memory_test_run_wasm_liftoff_memory_fill_out_of_bounds_data_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_MemoryFillOutOfBoundsData".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 273)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), 273), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), 273), UniquePtrRunWasmBulkMemoryTestRunWasmLiftoffMemoryFillOutOfBoundsDataTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmBulkMemoryTestRunWasmLiftoffMemoryFillOutOfBoundsDataTest>, UniquePtrRunWasmBulkMemoryTestRunWasmLiftoffMemoryFillOutOfBoundsDataTest>(TestFactoryImpl::<RunWasmBulkMemoryTestRunWasmLiftoffMemoryFillOutOfBoundsDataTest>::new_run_wasm_bulk_memory_test_run_wasm_liftoff_memory_fill_out_of_bounds_data_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2898,104 +2164,54 @@ pub static RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_MEMORY_FILL_OUT_OF_BOUNDS
 
 pub unsafe fn start_run_wasm_bulk_memory_test_run_wasm_turbofan_memory_fill_out_of_bounds_data_test_test_info() {
     *RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_MEMORY_FILL_OUT_OF_BOUNDS_DATA_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanMemoryFillOutOfBoundsDataTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_MemoryFillOutOfBoundsData".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    273,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                273,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                273,
-            ),
-            UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanMemoryFillOutOfBoundsDataTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmBulkMemoryTestRunWasmTurbofanMemoryFillOutOfBoundsDataTest>>(TestFactoryImplVtable::<RunWasmBulkMemoryTestRunWasmTurbofanMemoryFillOutOfBoundsDataTest>::new_run_wasm_bulk_memory_test_run_wasm_turbofan_memory_fill_out_of_bounds_data_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_MemoryFillOutOfBoundsData".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 273)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), 273), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), 273), UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanMemoryFillOutOfBoundsDataTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmBulkMemoryTestRunWasmTurbofanMemoryFillOutOfBoundsDataTest>, UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanMemoryFillOutOfBoundsDataTest>(TestFactoryImpl::<RunWasmBulkMemoryTestRunWasmTurbofanMemoryFillOutOfBoundsDataTest>::new_run_wasm_bulk_memory_test_run_wasm_turbofan_memory_fill_out_of_bounds_data_test())).0) as *mut TestFactoryBase)
     };
 }
 
 pub unsafe fn run_wasm_memory_fill_out_of_bounds_data(execution_tier: TestExecutionTier) {
-    rt::object!(r = WasmRunnerU32U32U32::construct(execution_tier));
+    rt::object!(r = WasmRunner3::<u32, u32, u32>::construct(execution_tier));
     TestingModuleBuilder::add_memory(
         WasmRunnerBase::builder(r as *mut WasmRunnerBase),
         WASM_PAGE_SIZE as u32,
-        StrongAlias::<SharedFlagTag, bool>::from_move(false),
+        SharedFlag::new(false),
         AddressType::I32,
         optional::<usize>::new_2(),
     );
     WasmRunnerBase::build(
         r as *mut WasmRunnerBase,
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_LOCAL_GET as u8,
-                0,
-                EXPR_LOCAL_GET as u8,
-                1,
-                EXPR_LOCAL_GET as u8,
-                2,
-                NUMERIC_PREFIX as u8,
-                EXPR_MEMORY_FILL as u8,
-                0,
-                EXPR_I32_CONST as u8,
-                0,
-            ] as *const [u8; 11] as *const u8,
-            __size: 11,
-        },
+        initializer_list::of(&[
+            EXPR_LOCAL_GET as u8,
+            0,
+            EXPR_LOCAL_GET as u8,
+            1,
+            EXPR_LOCAL_GET as u8,
+            2,
+            NUMERIC_PREFIX as u8,
+            EXPR_MEMORY_FILL as u8,
+            0,
+            EXPR_I32_CONST as u8,
+            0,
+        ]),
     );
     let v: u8 = 123;
     check_eq_2!(
         0xDEADBEEF,
-        CommonWasmRunnerU32U32U32::call_u32(
-            r as *mut CommonWasmRunnerU32U32U32,
+        CommonWasmRunner3::<u32, u32, u32>::call(
+            r as *mut CommonWasmRunner3<u32, u32, u32>,
             (WASM_PAGE_SIZE - 5) as u32,
             v as u32,
             999
         ),
         c"0xDEADBEEF == r.Call(kWasmPageSize - 5, v, 999)"
     );
-    {
-        let mut t = rt::room!([u8; 6]);
-        rt::temp!(t_2, VectorWasmType);
-        check_memory_equals(WasmRunnerBase::builder(r as *mut WasmRunnerBase), WASM_PAGE_SIZE - 6, {
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                t_2.p(),
-                initializer_list::<u8> {
-                    __begin: {
-                        t = [0, 0, 0, 0, 0, 0];
-                        &raw const t
-                    } as *const u8,
-                    __size: 6,
-                },
-            );
-            t_2.live()
-        });
-    }
+    check_memory_equals(
+        WasmRunnerBase::builder(r as *mut WasmRunnerBase),
+        WASM_PAGE_SIZE - 6,
+        &rt::scoped(vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(
+            &[0, 0, 0, 0, 0, 0],
+        )))
+        .0,
+    );
 }
 
 impl RunWasmBulkMemoryTestRunWasmLiftoffMemoryFillOutOfBoundsDataTest {
@@ -3003,8 +2219,7 @@ impl RunWasmBulkMemoryTestRunWasmLiftoffMemoryFillOutOfBoundsDataTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_LIFTOFF_MEMORY_FILL_OUT_OF_BOUNDS_DATA_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_LIFTOFF_MEMORY_FILL_OUT_OF_BOUNDS_DATA_TEST_VTABLE);
     }
 
     #[inline]
@@ -3016,8 +2231,7 @@ impl RunWasmBulkMemoryTestRunWasmTurbofanMemoryFillOutOfBoundsDataTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_MEMORY_FILL_OUT_OF_BOUNDS_DATA_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_MEMORY_FILL_OUT_OF_BOUNDS_DATA_TEST_VTABLE);
     }
 
     #[inline]
@@ -3102,45 +2316,7 @@ pub static RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_LIFTOFF_MEMORY_FILL_OUT_OF_BOUNDS_
 
 pub unsafe fn start_run_wasm_bulk_memory_test_run_wasm_liftoff_memory_fill_out_of_bounds_test_test_info() {
     *RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_LIFTOFF_MEMORY_FILL_OUT_OF_BOUNDS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmBulkMemoryTestRunWasmLiftoffMemoryFillOutOfBoundsTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_MemoryFillOutOfBounds".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    284,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                284,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                284,
-            ),
-            UniquePtrRunWasmBulkMemoryTestRunWasmLiftoffMemoryFillOutOfBoundsTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmBulkMemoryTestRunWasmLiftoffMemoryFillOutOfBoundsTest>>(TestFactoryImplVtable::<RunWasmBulkMemoryTestRunWasmLiftoffMemoryFillOutOfBoundsTest>::new_run_wasm_bulk_memory_test_run_wasm_liftoff_memory_fill_out_of_bounds_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_MemoryFillOutOfBounds".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 284)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), 284), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), 284), UniquePtrRunWasmBulkMemoryTestRunWasmLiftoffMemoryFillOutOfBoundsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmBulkMemoryTestRunWasmLiftoffMemoryFillOutOfBoundsTest>, UniquePtrRunWasmBulkMemoryTestRunWasmLiftoffMemoryFillOutOfBoundsTest>(TestFactoryImpl::<RunWasmBulkMemoryTestRunWasmLiftoffMemoryFillOutOfBoundsTest>::new_run_wasm_bulk_memory_test_run_wasm_liftoff_memory_fill_out_of_bounds_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3160,98 +2336,72 @@ pub static RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_MEMORY_FILL_OUT_OF_BOUNDS
 
 pub unsafe fn start_run_wasm_bulk_memory_test_run_wasm_turbofan_memory_fill_out_of_bounds_test_test_info() {
     *RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_MEMORY_FILL_OUT_OF_BOUNDS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanMemoryFillOutOfBoundsTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_MemoryFillOutOfBounds".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    284,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                284,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                284,
-            ),
-            UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanMemoryFillOutOfBoundsTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmBulkMemoryTestRunWasmTurbofanMemoryFillOutOfBoundsTest>>(TestFactoryImplVtable::<RunWasmBulkMemoryTestRunWasmTurbofanMemoryFillOutOfBoundsTest>::new_run_wasm_bulk_memory_test_run_wasm_turbofan_memory_fill_out_of_bounds_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_MemoryFillOutOfBounds".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 284)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), 284), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), 284), UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanMemoryFillOutOfBoundsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmBulkMemoryTestRunWasmTurbofanMemoryFillOutOfBoundsTest>, UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanMemoryFillOutOfBoundsTest>(TestFactoryImpl::<RunWasmBulkMemoryTestRunWasmTurbofanMemoryFillOutOfBoundsTest>::new_run_wasm_bulk_memory_test_run_wasm_turbofan_memory_fill_out_of_bounds_test())).0) as *mut TestFactoryBase)
     };
 }
 
 pub unsafe fn run_wasm_memory_fill_out_of_bounds(execution_tier: TestExecutionTier) {
-    rt::object!(r = WasmRunnerU32U32U32::construct(execution_tier));
+    rt::object!(r = WasmRunner3::<u32, u32, u32>::construct(execution_tier));
     TestingModuleBuilder::add_memory(
         WasmRunnerBase::builder(r as *mut WasmRunnerBase),
         WASM_PAGE_SIZE as u32,
-        StrongAlias::<SharedFlagTag, bool>::from_move(false),
+        SharedFlag::new(false),
         AddressType::I32,
         optional::<usize>::new_2(),
     );
     WasmRunnerBase::build(
         r as *mut WasmRunnerBase,
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_LOCAL_GET as u8,
-                0,
-                EXPR_LOCAL_GET as u8,
-                1,
-                EXPR_LOCAL_GET as u8,
-                2,
-                NUMERIC_PREFIX as u8,
-                EXPR_MEMORY_FILL as u8,
-                0,
-                EXPR_I32_CONST as u8,
-                0,
-            ] as *const [u8; 11] as *const u8,
-            __size: 11,
-        },
+        initializer_list::of(&[
+            EXPR_LOCAL_GET as u8,
+            0,
+            EXPR_LOCAL_GET as u8,
+            1,
+            EXPR_LOCAL_GET as u8,
+            2,
+            NUMERIC_PREFIX as u8,
+            EXPR_MEMORY_FILL as u8,
+            0,
+            EXPR_I32_CONST as u8,
+            0,
+        ]),
     );
     let v: u8 = 123;
     // Destination range must not be out of bounds.
     check_eq_2!(
         0xDEADBEEF,
-        CommonWasmRunnerU32U32U32::call_u32(r as *mut CommonWasmRunnerU32U32U32, 1, v as u32, WASM_PAGE_SIZE as u32),
+        CommonWasmRunner3::<u32, u32, u32>::call(
+            r as *mut CommonWasmRunner3<u32, u32, u32>,
+            1,
+            v as u32,
+            WASM_PAGE_SIZE as u32
+        ),
         c"0xDEADBEEF == r.Call(1, v, kWasmPageSize)"
     );
     check_eq_2!(
         0xDEADBEEF,
-        CommonWasmRunnerU32U32U32::call_u32(r as *mut CommonWasmRunnerU32U32U32, 1000, v as u32, WASM_PAGE_SIZE as u32),
+        CommonWasmRunner3::<u32, u32, u32>::call(
+            r as *mut CommonWasmRunner3<u32, u32, u32>,
+            1000,
+            v as u32,
+            WASM_PAGE_SIZE as u32
+        ),
         c"0xDEADBEEF == r.Call(1000, v, kWasmPageSize)"
     );
     check_eq_2!(
         0xDEADBEEF,
-        CommonWasmRunnerU32U32U32::call_u32(r as *mut CommonWasmRunnerU32U32U32, WASM_PAGE_SIZE as u32, v as u32, 1),
+        CommonWasmRunner3::<u32, u32, u32>::call(
+            r as *mut CommonWasmRunner3<u32, u32, u32>,
+            WASM_PAGE_SIZE as u32,
+            v as u32,
+            1
+        ),
         c"0xDEADBEEF == r.Call(kWasmPageSize, v, 1)"
     );
     // Fill 0 out-of-bounds still fails.
     check_eq_2!(
         0xDEADBEEF,
-        CommonWasmRunnerU32U32U32::call_u32(
-            r as *mut CommonWasmRunnerU32U32U32,
+        CommonWasmRunner3::<u32, u32, u32>::call(
+            r as *mut CommonWasmRunner3<u32, u32, u32>,
             (WASM_PAGE_SIZE + 1) as u32,
             v as u32,
             0
@@ -3261,7 +2411,7 @@ pub unsafe fn run_wasm_memory_fill_out_of_bounds(execution_tier: TestExecutionTi
     // Make sure bounds aren't checked with 32-bit wrapping.
     check_eq_2!(
         0xDEADBEEF,
-        CommonWasmRunnerU32U32U32::call_u32(r as *mut CommonWasmRunnerU32U32U32, 1, v as u32, 0xFFFFFFFF),
+        CommonWasmRunner3::<u32, u32, u32>::call(r as *mut CommonWasmRunner3<u32, u32, u32>, 1, v as u32, 0xFFFFFFFF),
         c"0xDEADBEEF == r.Call(1, v, 0xFFFFFFFF)"
     );
 }
@@ -3271,8 +2421,7 @@ impl RunWasmBulkMemoryTestRunWasmLiftoffMemoryFillOutOfBoundsTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_LIFTOFF_MEMORY_FILL_OUT_OF_BOUNDS_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_LIFTOFF_MEMORY_FILL_OUT_OF_BOUNDS_TEST_VTABLE);
     }
 
     #[inline]
@@ -3284,8 +2433,7 @@ impl RunWasmBulkMemoryTestRunWasmTurbofanMemoryFillOutOfBoundsTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_MEMORY_FILL_OUT_OF_BOUNDS_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_MEMORY_FILL_OUT_OF_BOUNDS_TEST_VTABLE);
     }
 
     #[inline]
@@ -3369,31 +2517,20 @@ pub static RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_LIFTOFF_DATA_DROP_TWICE_TEST_TEST_
 
 pub unsafe fn start_run_wasm_bulk_memory_test_run_wasm_liftoff_data_drop_twice_test_test_info() {
     *RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_LIFTOFF_DATA_DROP_TWICE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmBulkMemoryTestRunWasmLiftoffDataDropTwiceTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"RunWasmLiftoff_DataDropTwice".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    305,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                305,
+            ))
+            .0,
             get_type_id_wasm_execution_test_base(),
             SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
                 c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
@@ -3403,10 +2540,16 @@ pub unsafe fn start_run_wasm_bulk_memory_test_run_wasm_liftoff_data_drop_twice_t
                 c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
                 305,
             ),
-            UniquePtrRunWasmBulkMemoryTestRunWasmLiftoffDataDropTwiceTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmBulkMemoryTestRunWasmLiftoffDataDropTwiceTest>>(TestFactoryImplVtable::<RunWasmBulkMemoryTestRunWasmLiftoffDataDropTwiceTest>::new_run_wasm_bulk_memory_test_run_wasm_liftoff_data_drop_twice_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrRunWasmBulkMemoryTestRunWasmLiftoffDataDropTwiceTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<RunWasmBulkMemoryTestRunWasmLiftoffDataDropTwiceTest>,
+                    UniquePtrRunWasmBulkMemoryTestRunWasmLiftoffDataDropTwiceTest,
+                >(TestFactoryImpl::<
+                    RunWasmBulkMemoryTestRunWasmLiftoffDataDropTwiceTest,
+                >::new_run_wasm_bulk_memory_test_run_wasm_liftoff_data_drop_twice_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -3426,54 +2569,16 @@ pub static RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_DATA_DROP_TWICE_TEST_TEST
 
 pub unsafe fn start_run_wasm_bulk_memory_test_run_wasm_turbofan_data_drop_twice_test_test_info() {
     *RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_DATA_DROP_TWICE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanDataDropTwiceTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_DataDropTwice".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    305,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                305,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                305,
-            ),
-            UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanDataDropTwiceTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmBulkMemoryTestRunWasmTurbofanDataDropTwiceTest>>(TestFactoryImplVtable::<RunWasmBulkMemoryTestRunWasmTurbofanDataDropTwiceTest>::new_run_wasm_bulk_memory_test_run_wasm_turbofan_data_drop_twice_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_DataDropTwice".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 305)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), 305), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), 305), UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanDataDropTwiceTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmBulkMemoryTestRunWasmTurbofanDataDropTwiceTest>, UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanDataDropTwiceTest>(TestFactoryImpl::<RunWasmBulkMemoryTestRunWasmTurbofanDataDropTwiceTest>::new_run_wasm_bulk_memory_test_run_wasm_turbofan_data_drop_twice_test())).0) as *mut TestFactoryBase)
     };
 }
 
 pub unsafe fn run_wasm_data_drop_twice(execution_tier: TestExecutionTier) {
-    rt::object!(r = WasmRunner_2::<u32>::construct(execution_tier));
+    rt::object!(r = WasmRunner0::<u32>::construct(execution_tier));
     TestingModuleBuilder::add_memory(
         WasmRunnerBase::builder(r as *mut WasmRunnerBase),
         WASM_PAGE_SIZE as u32,
-        StrongAlias::<SharedFlagTag, bool>::from_move(false),
+        SharedFlag::new(false),
         AddressType::I32,
         optional::<usize>::new_2(),
     );
@@ -3483,20 +2588,17 @@ pub unsafe fn run_wasm_data_drop_twice(execution_tier: TestExecutionTier) {
     );
     WasmRunnerBase::build(
         r as *mut WasmRunnerBase,
-        initializer_list::<u8> {
-            __begin: &[
-                NUMERIC_PREFIX as u8,
-                EXPR_DATA_DROP as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I32_CONST as u8,
-                0,
-            ] as *const [u8; 5] as *const u8,
-            __size: 5,
-        },
+        initializer_list::of(&[
+            NUMERIC_PREFIX as u8,
+            EXPR_DATA_DROP as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
+            EXPR_I32_CONST as u8,
+            0,
+        ]),
     );
-    let _cmp = logging::cmp_eq_impl_i32_2(0, CommonWasmRunner_3::<u32>::call(r as *mut CommonWasmRunner_3<u32>));
+    let _cmp = logging::cmp_eq_impl_i32_2(0, CommonWasmRunner0::<u32>::call(r as *mut CommonWasmRunner0<u32>));
     rt::check!(_cmp, v8_fatal, c"0 == r.Call()");
-    let _cmp = logging::cmp_eq_impl_i32_2(0, CommonWasmRunner_3::<u32>::call(r as *mut CommonWasmRunner_3<u32>));
+    let _cmp = logging::cmp_eq_impl_i32_2(0, CommonWasmRunner0::<u32>::call(r as *mut CommonWasmRunner0<u32>));
     rt::check!(_cmp, v8_fatal, c"0 == r.Call()");
 }
 
@@ -3507,8 +2609,7 @@ impl RunWasmBulkMemoryTestRunWasmLiftoffDataDropTwiceTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_LIFTOFF_DATA_DROP_TWICE_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_LIFTOFF_DATA_DROP_TWICE_TEST_VTABLE);
     }
 
     #[inline]
@@ -3520,8 +2621,7 @@ impl RunWasmBulkMemoryTestRunWasmTurbofanDataDropTwiceTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_DATA_DROP_TWICE_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_DATA_DROP_TWICE_TEST_VTABLE);
     }
 
     #[inline]
@@ -3604,45 +2704,7 @@ pub static RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_LIFTOFF_DATA_DROP_THEN_MEMORY_INIT
 
 pub unsafe fn start_run_wasm_bulk_memory_test_run_wasm_liftoff_data_drop_then_memory_init_test_test_info() {
     *RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_LIFTOFF_DATA_DROP_THEN_MEMORY_INIT_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmBulkMemoryTestRunWasmLiftoffDataDropThenMemoryInitTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_DataDropThenMemoryInit".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    316,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                316,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                316,
-            ),
-            UniquePtrRunWasmBulkMemoryTestRunWasmLiftoffDataDropThenMemoryInitTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmBulkMemoryTestRunWasmLiftoffDataDropThenMemoryInitTest>>(TestFactoryImplVtable::<RunWasmBulkMemoryTestRunWasmLiftoffDataDropThenMemoryInitTest>::new_run_wasm_bulk_memory_test_run_wasm_liftoff_data_drop_then_memory_init_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_DataDropThenMemoryInit".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 316)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), 316), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), 316), UniquePtrRunWasmBulkMemoryTestRunWasmLiftoffDataDropThenMemoryInitTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmBulkMemoryTestRunWasmLiftoffDataDropThenMemoryInitTest>, UniquePtrRunWasmBulkMemoryTestRunWasmLiftoffDataDropThenMemoryInitTest>(TestFactoryImpl::<RunWasmBulkMemoryTestRunWasmLiftoffDataDropThenMemoryInitTest>::new_run_wasm_bulk_memory_test_run_wasm_liftoff_data_drop_then_memory_init_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3662,54 +2724,16 @@ pub static RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_DATA_DROP_THEN_MEMORY_INI
 
 pub unsafe fn start_run_wasm_bulk_memory_test_run_wasm_turbofan_data_drop_then_memory_init_test_test_info() {
     *RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_DATA_DROP_THEN_MEMORY_INIT_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanDataDropThenMemoryInitTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_DataDropThenMemoryInit".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    316,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                316,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                316,
-            ),
-            UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanDataDropThenMemoryInitTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmBulkMemoryTestRunWasmTurbofanDataDropThenMemoryInitTest>>(TestFactoryImplVtable::<RunWasmBulkMemoryTestRunWasmTurbofanDataDropThenMemoryInitTest>::new_run_wasm_bulk_memory_test_run_wasm_turbofan_data_drop_then_memory_init_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_DataDropThenMemoryInit".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 316)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), 316), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), 316), UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanDataDropThenMemoryInitTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmBulkMemoryTestRunWasmTurbofanDataDropThenMemoryInitTest>, UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanDataDropThenMemoryInitTest>(TestFactoryImpl::<RunWasmBulkMemoryTestRunWasmTurbofanDataDropThenMemoryInitTest>::new_run_wasm_bulk_memory_test_run_wasm_turbofan_data_drop_then_memory_init_test())).0) as *mut TestFactoryBase)
     };
 }
 
 pub unsafe fn run_wasm_data_drop_then_memory_init(execution_tier: TestExecutionTier) {
-    rt::object!(r = WasmRunner_2::<u32>::construct(execution_tier));
+    rt::object!(r = WasmRunner0::<u32>::construct(execution_tier));
     TestingModuleBuilder::add_memory(
         WasmRunnerBase::builder(r as *mut WasmRunnerBase),
         WASM_PAGE_SIZE as u32,
-        StrongAlias::<SharedFlagTag, bool>::from_move(false),
+        SharedFlag::new(false),
         AddressType::I32,
         optional::<usize>::new_2(),
     );
@@ -3719,30 +2743,27 @@ pub unsafe fn run_wasm_data_drop_then_memory_init(execution_tier: TestExecutionT
     );
     WasmRunnerBase::build(
         r as *mut WasmRunnerBase,
-        initializer_list::<u8> {
-            __begin: &[
-                NUMERIC_PREFIX as u8,
-                EXPR_DATA_DROP as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I32_CONST as u8,
-                1 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I32_CONST as u8,
-                2 & (1u8 << 7).wrapping_sub(1),
-                NUMERIC_PREFIX as u8,
-                EXPR_MEMORY_INIT as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                0,
-                EXPR_I32_CONST as u8,
-                0,
-            ] as *const [u8; 15] as *const u8,
-            __size: 15,
-        },
+        initializer_list::of(&[
+            NUMERIC_PREFIX as u8,
+            EXPR_DATA_DROP as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
+            EXPR_I32_CONST as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
+            EXPR_I32_CONST as u8,
+            1 & (1u8 << 7).wrapping_sub(1),
+            EXPR_I32_CONST as u8,
+            2 & (1u8 << 7).wrapping_sub(1),
+            NUMERIC_PREFIX as u8,
+            EXPR_MEMORY_INIT as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
+            0,
+            EXPR_I32_CONST as u8,
+            0,
+        ]),
     );
     check_eq_2!(
         0xDEADBEEF,
-        CommonWasmRunner_3::<u32>::call(r as *mut CommonWasmRunner_3<u32>),
+        CommonWasmRunner0::<u32>::call(r as *mut CommonWasmRunner0<u32>),
         c"0xDEADBEEF == r.Call()"
     );
 }
@@ -3755,8 +2776,7 @@ impl RunWasmBulkMemoryTestRunWasmLiftoffDataDropThenMemoryInitTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_LIFTOFF_DATA_DROP_THEN_MEMORY_INIT_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_LIFTOFF_DATA_DROP_THEN_MEMORY_INIT_TEST_VTABLE);
     }
 
     #[inline]
@@ -3768,8 +2788,7 @@ impl RunWasmBulkMemoryTestRunWasmTurbofanDataDropThenMemoryInitTest {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_DATA_DROP_THEN_MEMORY_INIT_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_DATA_DROP_THEN_MEMORY_INIT_TEST_VTABLE);
     }
 
     #[inline]
@@ -3839,7 +2858,7 @@ pub static RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_DATA_DROP_THEN_MEMORY_INI
 },));
 
 pub unsafe fn test_table_copy_inbounds(execution_tier: TestExecutionTier, table_dst: i32, table_src: i32) {
-    rt::object!(r = WasmRunnerU32U32U32::construct(execution_tier));
+    rt::object!(r = WasmRunner3::<u32, u32, u32>::construct(execution_tier));
     let table_size: u32 = 5;
     // Add 10 function tables, even though we only test one table.
     for _ in 0..10i32 {
@@ -3852,29 +2871,38 @@ pub unsafe fn test_table_copy_inbounds(execution_tier: TestExecutionTier, table_
     }
     WasmRunnerBase::build(
         r as *mut WasmRunnerBase,
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_LOCAL_GET as u8,
-                0,
-                EXPR_LOCAL_GET as u8,
-                1,
-                EXPR_LOCAL_GET as u8,
-                2,
-                NUMERIC_PREFIX as u8,
-                EXPR_TABLE_COPY as u8,
-                table_dst as u8,
-                table_src as u8,
-                EXPR_I32_CONST as u8,
-                0,
-            ] as *const [u8; 12] as *const u8,
-            __size: 12,
-        },
+        initializer_list::of(&[
+            EXPR_LOCAL_GET as u8,
+            0,
+            EXPR_LOCAL_GET as u8,
+            1,
+            EXPR_LOCAL_GET as u8,
+            2,
+            NUMERIC_PREFIX as u8,
+            EXPR_TABLE_COPY as u8,
+            table_dst as u8,
+            table_src as u8,
+            EXPR_I32_CONST as u8,
+            0,
+        ]),
     );
     let mut i: u32 = 0;
     while i <= table_size {
-        CommonWasmRunnerU32U32U32::check_call_via_js(r as *mut CommonWasmRunnerU32U32U32, 0.0, 0, 0, i); // nop
-        CommonWasmRunnerU32U32U32::check_call_via_js(r as *mut CommonWasmRunnerU32U32U32, 0.0, 0, i, table_size - i);
-        CommonWasmRunnerU32U32U32::check_call_via_js(r as *mut CommonWasmRunnerU32U32U32, 0.0, i, 0, table_size - i);
+        CommonWasmRunner3::<u32, u32, u32>::check_call_via_js(r as *mut CommonWasmRunner3<u32, u32, u32>, 0.0, 0, 0, i); // nop
+        CommonWasmRunner3::<u32, u32, u32>::check_call_via_js(
+            r as *mut CommonWasmRunner3<u32, u32, u32>,
+            0.0,
+            0,
+            i,
+            table_size - i,
+        );
+        CommonWasmRunner3::<u32, u32, u32>::check_call_via_js(
+            r as *mut CommonWasmRunner3<u32, u32, u32>,
+            0.0,
+            i,
+            0,
+            table_size - i,
+        );
         i += 1;
     }
 }
@@ -3895,45 +2923,7 @@ pub static RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_LIFTOFF_TABLE_COPY_INBOUNDS_FROM0_
 
 pub unsafe fn start_run_wasm_bulk_memory_test_run_wasm_liftoff_table_copy_inbounds_from0_to0_test_test_info() {
     *RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_LIFTOFF_TABLE_COPY_INBOUNDS_FROM0_TO0_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmBulkMemoryTestRunWasmLiftoffTableCopyInboundsFrom0To0Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_TableCopyInboundsFrom0To0".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    347,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                347,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                347,
-            ),
-            UniquePtrRunWasmBulkMemoryTestRunWasmLiftoffTableCopyInboundsFrom0To0Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmBulkMemoryTestRunWasmLiftoffTableCopyInboundsFrom0To0Test>>(TestFactoryImplVtable::<RunWasmBulkMemoryTestRunWasmLiftoffTableCopyInboundsFrom0To0Test>::new_run_wasm_bulk_memory_test_run_wasm_liftoff_table_copy_inbounds_from0_to0_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_TableCopyInboundsFrom0To0".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 347)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), 347), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), 347), UniquePtrRunWasmBulkMemoryTestRunWasmLiftoffTableCopyInboundsFrom0To0Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmBulkMemoryTestRunWasmLiftoffTableCopyInboundsFrom0To0Test>, UniquePtrRunWasmBulkMemoryTestRunWasmLiftoffTableCopyInboundsFrom0To0Test>(TestFactoryImpl::<RunWasmBulkMemoryTestRunWasmLiftoffTableCopyInboundsFrom0To0Test>::new_run_wasm_bulk_memory_test_run_wasm_liftoff_table_copy_inbounds_from0_to0_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3953,45 +2943,7 @@ pub static RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_TABLE_COPY_INBOUNDS_FROM0
 
 pub unsafe fn start_run_wasm_bulk_memory_test_run_wasm_turbofan_table_copy_inbounds_from0_to0_test_test_info() {
     *RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_TABLE_COPY_INBOUNDS_FROM0_TO0_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanTableCopyInboundsFrom0To0Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_TableCopyInboundsFrom0To0".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    347,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                347,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                347,
-            ),
-            UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanTableCopyInboundsFrom0To0Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmBulkMemoryTestRunWasmTurbofanTableCopyInboundsFrom0To0Test>>(TestFactoryImplVtable::<RunWasmBulkMemoryTestRunWasmTurbofanTableCopyInboundsFrom0To0Test>::new_run_wasm_bulk_memory_test_run_wasm_turbofan_table_copy_inbounds_from0_to0_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_TableCopyInboundsFrom0To0".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 347)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), 347), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), 347), UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanTableCopyInboundsFrom0To0Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmBulkMemoryTestRunWasmTurbofanTableCopyInboundsFrom0To0Test>, UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanTableCopyInboundsFrom0To0Test>(TestFactoryImpl::<RunWasmBulkMemoryTestRunWasmTurbofanTableCopyInboundsFrom0To0Test>::new_run_wasm_bulk_memory_test_run_wasm_turbofan_table_copy_inbounds_from0_to0_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4004,8 +2956,7 @@ impl RunWasmBulkMemoryTestRunWasmLiftoffTableCopyInboundsFrom0To0Test {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_LIFTOFF_TABLE_COPY_INBOUNDS_FROM0_TO0_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_LIFTOFF_TABLE_COPY_INBOUNDS_FROM0_TO0_TEST_VTABLE);
     }
 
     #[inline]
@@ -4017,8 +2968,7 @@ impl RunWasmBulkMemoryTestRunWasmTurbofanTableCopyInboundsFrom0To0Test {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_TABLE_COPY_INBOUNDS_FROM0_TO0_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_TABLE_COPY_INBOUNDS_FROM0_TO0_TEST_VTABLE);
     }
 
     #[inline]
@@ -4103,45 +3053,7 @@ pub static RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_LIFTOFF_TABLE_COPY_INBOUNDS_FROM3_
 
 pub unsafe fn start_run_wasm_bulk_memory_test_run_wasm_liftoff_table_copy_inbounds_from3_to0_test_test_info() {
     *RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_LIFTOFF_TABLE_COPY_INBOUNDS_FROM3_TO0_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmBulkMemoryTestRunWasmLiftoffTableCopyInboundsFrom3To0Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_TableCopyInboundsFrom3To0".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    351,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                351,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                351,
-            ),
-            UniquePtrRunWasmBulkMemoryTestRunWasmLiftoffTableCopyInboundsFrom3To0Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmBulkMemoryTestRunWasmLiftoffTableCopyInboundsFrom3To0Test>>(TestFactoryImplVtable::<RunWasmBulkMemoryTestRunWasmLiftoffTableCopyInboundsFrom3To0Test>::new_run_wasm_bulk_memory_test_run_wasm_liftoff_table_copy_inbounds_from3_to0_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_TableCopyInboundsFrom3To0".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 351)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), 351), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), 351), UniquePtrRunWasmBulkMemoryTestRunWasmLiftoffTableCopyInboundsFrom3To0Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmBulkMemoryTestRunWasmLiftoffTableCopyInboundsFrom3To0Test>, UniquePtrRunWasmBulkMemoryTestRunWasmLiftoffTableCopyInboundsFrom3To0Test>(TestFactoryImpl::<RunWasmBulkMemoryTestRunWasmLiftoffTableCopyInboundsFrom3To0Test>::new_run_wasm_bulk_memory_test_run_wasm_liftoff_table_copy_inbounds_from3_to0_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4161,45 +3073,7 @@ pub static RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_TABLE_COPY_INBOUNDS_FROM3
 
 pub unsafe fn start_run_wasm_bulk_memory_test_run_wasm_turbofan_table_copy_inbounds_from3_to0_test_test_info() {
     *RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_TABLE_COPY_INBOUNDS_FROM3_TO0_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanTableCopyInboundsFrom3To0Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_TableCopyInboundsFrom3To0".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    351,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                351,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                351,
-            ),
-            UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanTableCopyInboundsFrom3To0Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmBulkMemoryTestRunWasmTurbofanTableCopyInboundsFrom3To0Test>>(TestFactoryImplVtable::<RunWasmBulkMemoryTestRunWasmTurbofanTableCopyInboundsFrom3To0Test>::new_run_wasm_bulk_memory_test_run_wasm_turbofan_table_copy_inbounds_from3_to0_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_TableCopyInboundsFrom3To0".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 351)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), 351), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), 351), UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanTableCopyInboundsFrom3To0Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmBulkMemoryTestRunWasmTurbofanTableCopyInboundsFrom3To0Test>, UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanTableCopyInboundsFrom3To0Test>(TestFactoryImpl::<RunWasmBulkMemoryTestRunWasmTurbofanTableCopyInboundsFrom3To0Test>::new_run_wasm_bulk_memory_test_run_wasm_turbofan_table_copy_inbounds_from3_to0_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4212,8 +3086,7 @@ impl RunWasmBulkMemoryTestRunWasmLiftoffTableCopyInboundsFrom3To0Test {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_LIFTOFF_TABLE_COPY_INBOUNDS_FROM3_TO0_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_LIFTOFF_TABLE_COPY_INBOUNDS_FROM3_TO0_TEST_VTABLE);
     }
 
     #[inline]
@@ -4225,8 +3098,7 @@ impl RunWasmBulkMemoryTestRunWasmTurbofanTableCopyInboundsFrom3To0Test {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_TABLE_COPY_INBOUNDS_FROM3_TO0_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_TABLE_COPY_INBOUNDS_FROM3_TO0_TEST_VTABLE);
     }
 
     #[inline]
@@ -4311,45 +3183,7 @@ pub static RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_LIFTOFF_TABLE_COPY_INBOUNDS_FROM5_
 
 pub unsafe fn start_run_wasm_bulk_memory_test_run_wasm_liftoff_table_copy_inbounds_from5_to9_test_test_info() {
     *RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_LIFTOFF_TABLE_COPY_INBOUNDS_FROM5_TO9_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmBulkMemoryTestRunWasmLiftoffTableCopyInboundsFrom5To9Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_TableCopyInboundsFrom5To9".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    355,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                355,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                355,
-            ),
-            UniquePtrRunWasmBulkMemoryTestRunWasmLiftoffTableCopyInboundsFrom5To9Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmBulkMemoryTestRunWasmLiftoffTableCopyInboundsFrom5To9Test>>(TestFactoryImplVtable::<RunWasmBulkMemoryTestRunWasmLiftoffTableCopyInboundsFrom5To9Test>::new_run_wasm_bulk_memory_test_run_wasm_liftoff_table_copy_inbounds_from5_to9_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_TableCopyInboundsFrom5To9".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 355)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), 355), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), 355), UniquePtrRunWasmBulkMemoryTestRunWasmLiftoffTableCopyInboundsFrom5To9Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmBulkMemoryTestRunWasmLiftoffTableCopyInboundsFrom5To9Test>, UniquePtrRunWasmBulkMemoryTestRunWasmLiftoffTableCopyInboundsFrom5To9Test>(TestFactoryImpl::<RunWasmBulkMemoryTestRunWasmLiftoffTableCopyInboundsFrom5To9Test>::new_run_wasm_bulk_memory_test_run_wasm_liftoff_table_copy_inbounds_from5_to9_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4369,45 +3203,7 @@ pub static RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_TABLE_COPY_INBOUNDS_FROM5
 
 pub unsafe fn start_run_wasm_bulk_memory_test_run_wasm_turbofan_table_copy_inbounds_from5_to9_test_test_info() {
     *RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_TABLE_COPY_INBOUNDS_FROM5_TO9_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanTableCopyInboundsFrom5To9Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_TableCopyInboundsFrom5To9".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    355,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                355,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                355,
-            ),
-            UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanTableCopyInboundsFrom5To9Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmBulkMemoryTestRunWasmTurbofanTableCopyInboundsFrom5To9Test>>(TestFactoryImplVtable::<RunWasmBulkMemoryTestRunWasmTurbofanTableCopyInboundsFrom5To9Test>::new_run_wasm_bulk_memory_test_run_wasm_turbofan_table_copy_inbounds_from5_to9_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_TableCopyInboundsFrom5To9".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 355)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), 355), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), 355), UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanTableCopyInboundsFrom5To9Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmBulkMemoryTestRunWasmTurbofanTableCopyInboundsFrom5To9Test>, UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanTableCopyInboundsFrom5To9Test>(TestFactoryImpl::<RunWasmBulkMemoryTestRunWasmTurbofanTableCopyInboundsFrom5To9Test>::new_run_wasm_bulk_memory_test_run_wasm_turbofan_table_copy_inbounds_from5_to9_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4420,8 +3216,7 @@ impl RunWasmBulkMemoryTestRunWasmLiftoffTableCopyInboundsFrom5To9Test {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_LIFTOFF_TABLE_COPY_INBOUNDS_FROM5_TO9_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_LIFTOFF_TABLE_COPY_INBOUNDS_FROM5_TO9_TEST_VTABLE);
     }
 
     #[inline]
@@ -4433,8 +3228,7 @@ impl RunWasmBulkMemoryTestRunWasmTurbofanTableCopyInboundsFrom5To9Test {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_TABLE_COPY_INBOUNDS_FROM5_TO9_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_TABLE_COPY_INBOUNDS_FROM5_TO9_TEST_VTABLE);
     }
 
     #[inline]
@@ -4519,45 +3313,7 @@ pub static RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_LIFTOFF_TABLE_COPY_INBOUNDS_FROM6_
 
 pub unsafe fn start_run_wasm_bulk_memory_test_run_wasm_liftoff_table_copy_inbounds_from6_to6_test_test_info() {
     *RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_LIFTOFF_TABLE_COPY_INBOUNDS_FROM6_TO6_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmBulkMemoryTestRunWasmLiftoffTableCopyInboundsFrom6To6Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_TableCopyInboundsFrom6To6".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    359,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                359,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                359,
-            ),
-            UniquePtrRunWasmBulkMemoryTestRunWasmLiftoffTableCopyInboundsFrom6To6Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmBulkMemoryTestRunWasmLiftoffTableCopyInboundsFrom6To6Test>>(TestFactoryImplVtable::<RunWasmBulkMemoryTestRunWasmLiftoffTableCopyInboundsFrom6To6Test>::new_run_wasm_bulk_memory_test_run_wasm_liftoff_table_copy_inbounds_from6_to6_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_TableCopyInboundsFrom6To6".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 359)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), 359), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), 359), UniquePtrRunWasmBulkMemoryTestRunWasmLiftoffTableCopyInboundsFrom6To6Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmBulkMemoryTestRunWasmLiftoffTableCopyInboundsFrom6To6Test>, UniquePtrRunWasmBulkMemoryTestRunWasmLiftoffTableCopyInboundsFrom6To6Test>(TestFactoryImpl::<RunWasmBulkMemoryTestRunWasmLiftoffTableCopyInboundsFrom6To6Test>::new_run_wasm_bulk_memory_test_run_wasm_liftoff_table_copy_inbounds_from6_to6_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4577,45 +3333,7 @@ pub static RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_TABLE_COPY_INBOUNDS_FROM6
 
 pub unsafe fn start_run_wasm_bulk_memory_test_run_wasm_turbofan_table_copy_inbounds_from6_to6_test_test_info() {
     *RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_TABLE_COPY_INBOUNDS_FROM6_TO6_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanTableCopyInboundsFrom6To6Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_TableCopyInboundsFrom6To6".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    359,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                359,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                359,
-            ),
-            UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanTableCopyInboundsFrom6To6Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmBulkMemoryTestRunWasmTurbofanTableCopyInboundsFrom6To6Test>>(TestFactoryImplVtable::<RunWasmBulkMemoryTestRunWasmTurbofanTableCopyInboundsFrom6To6Test>::new_run_wasm_bulk_memory_test_run_wasm_turbofan_table_copy_inbounds_from6_to6_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_TableCopyInboundsFrom6To6".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 359)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), 359), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), 359), UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanTableCopyInboundsFrom6To6Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmBulkMemoryTestRunWasmTurbofanTableCopyInboundsFrom6To6Test>, UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanTableCopyInboundsFrom6To6Test>(TestFactoryImpl::<RunWasmBulkMemoryTestRunWasmTurbofanTableCopyInboundsFrom6To6Test>::new_run_wasm_bulk_memory_test_run_wasm_turbofan_table_copy_inbounds_from6_to6_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4628,8 +3346,7 @@ impl RunWasmBulkMemoryTestRunWasmLiftoffTableCopyInboundsFrom6To6Test {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_LIFTOFF_TABLE_COPY_INBOUNDS_FROM6_TO6_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_LIFTOFF_TABLE_COPY_INBOUNDS_FROM6_TO6_TEST_VTABLE);
     }
 
     #[inline]
@@ -4641,8 +3358,7 @@ impl RunWasmBulkMemoryTestRunWasmTurbofanTableCopyInboundsFrom6To6Test {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_TABLE_COPY_INBOUNDS_FROM6_TO6_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_TABLE_COPY_INBOUNDS_FROM6_TO6_TEST_VTABLE);
     }
 
     #[inline]
@@ -4715,15 +3431,15 @@ pub unsafe fn check_table(
     isolate: *mut Isolate,
     table: DirectHandle<WasmTableObject>,
     args: DirectHandle<Object>,
+    args_2: DirectHandle<Object>,
+    args_3: DirectHandle<Object>,
     args_4: DirectHandle<Object>,
     args_5: DirectHandle<Object>,
-    args_6: DirectHandle<Object>,
-    args_7: DirectHandle<Object>,
 ) {
     let args_length: u32 = 5;
     let _cmp = logging::cmp_eq_impl_i32_2(WasmTableObject::current_length(table.arrow().arrow().arrow()), args_length);
     rt::check!(_cmp, v8_fatal, c"table->current_length() == args_length");
-    let mut handles: [DirectHandle<Object>; 5] = [args, args_4, args_5, args_6, args_7];
+    let mut handles: [DirectHandle<Object>; 5] = [args, args_2, args_3, args_4, args_5];
     for i in 0..args_length {
         check!(
             WasmTableObject::get(isolate, table, i).is_identical_to_direct_handle::<Object>(
@@ -4737,18 +3453,18 @@ pub unsafe fn check_table(
 pub unsafe fn check_table_call(
     isolate: *mut Isolate,
     table: DirectHandle<WasmTableObject>,
-    r: *mut WasmRunnerU32U32U32,
+    r: *mut WasmRunner3<u32, u32, u32>,
     function_index: u32,
     args: f64,
-    args_6: f64,
-    args_7: f64,
-    args_8: f64,
-    args_9: f64,
+    args_2: f64,
+    args_3: f64,
+    args_4: f64,
+    args_5: f64,
 ) {
     let args_length: u32 = 5;
     let _cmp = logging::cmp_eq_impl_i32_2(WasmTableObject::current_length(table.arrow().arrow().arrow()), args_length);
     rt::check!(_cmp, v8_fatal, c"table->current_length() == args_length");
-    let mut expected: [f64; 5] = [args, args_6, args_7, args_8, args_9];
+    let mut expected: [f64; 5] = [args, args_2, args_3, args_4, args_5];
     for i in 0..args_length {
         let mut buffer: [DirectHandle<Object>; 1] = [DirectHandle::<Object>::from_handle_number(
             FactoryBase::<Factory>::new_number_young(Isolate::factory(isolate) as *mut FactoryBase<Factory>, i as f64),
@@ -4766,7 +3482,7 @@ pub unsafe fn test_table_copy_elems(execution_tier: TestExecutionTier, table_dst
     let isolate = WasmExecutionTestBase::init_isolate_once();
     let _scope = rt::scoped(HandleScope::new(isolate));
     let sigs = rt::room!(TestSignatures);
-    rt::object!(r = WasmRunnerU32U32U32::construct(execution_tier));
+    rt::object!(r = WasmRunner3::<u32, u32, u32>::construct(execution_tier));
     let table_size: u32 = 5;
     rt::local!(function_indexes, [u16; 5]);
     let sig_index =
@@ -4776,11 +3492,7 @@ pub unsafe fn test_table_copy_elems(execution_tier: TestExecutionTier, table_dst
             WasmRunnerBase::new_function_function_sig(r as *mut WasmRunnerBase, TestSignatures::i_v(), c"f".as_ptr());
         WasmFunctionCompiler::build(
             fn_,
-            initializer_list::<u8> {
-                __begin: &[EXPR_I32_CONST as u8, (i & (1u32 << 7).wrapping_sub(1)) as u8] as *const [u8; 2]
-                    as *const u8,
-                __size: 2,
-            },
+            initializer_list::of(&[EXPR_I32_CONST as u8, (i & (1u32 << 7).wrapping_sub(1)) as u8]),
         );
         WasmFunctionCompiler::set_sig_index(fn_, sig_index);
         *(function_indexes as *mut u16).offset(i as isize) = WasmFunctionCompiler::function_index(fn_) as u16;
@@ -4795,23 +3507,20 @@ pub unsafe fn test_table_copy_elems(execution_tier: TestExecutionTier, table_dst
     }
     WasmRunnerBase::build(
         r as *mut WasmRunnerBase,
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_LOCAL_GET as u8,
-                0,
-                EXPR_LOCAL_GET as u8,
-                1,
-                EXPR_LOCAL_GET as u8,
-                2,
-                NUMERIC_PREFIX as u8,
-                EXPR_TABLE_COPY as u8,
-                table_dst as u8,
-                table_src as u8,
-                EXPR_I32_CONST as u8,
-                0,
-            ] as *const [u8; 12] as *const u8,
-            __size: 12,
-        },
+        initializer_list::of(&[
+            EXPR_LOCAL_GET as u8,
+            0,
+            EXPR_LOCAL_GET as u8,
+            1,
+            EXPR_LOCAL_GET as u8,
+            2,
+            NUMERIC_PREFIX as u8,
+            EXPR_TABLE_COPY as u8,
+            table_dst as u8,
+            table_src as u8,
+            EXPR_I32_CONST as u8,
+            0,
+        ]),
     );
     TestingModuleBuilder::initialize_wrapper_cache(WasmRunnerBase::builder(r as *mut WasmRunnerBase));
     let table = handle::<Tagged<WasmTableObject>, WasmTableObject>(
@@ -4829,7 +3538,13 @@ pub unsafe fn test_table_copy_elems(execution_tier: TestExecutionTier, table_dst
         ),
         isolate,
     );
-    CommonWasmRunnerU32U32U32::check_call_via_js(r as *mut CommonWasmRunnerU32U32U32, 0.0, 0, 0, table_size);
+    CommonWasmRunner3::<u32, u32, u32>::check_call_via_js(
+        r as *mut CommonWasmRunner3<u32, u32, u32>,
+        0.0,
+        0,
+        0,
+        table_size,
+    );
     let f0 = WasmTableObject::get(isolate, DirectHandle::<WasmTableObject>::from_handle(table), 0);
     let f1 = WasmTableObject::get(isolate, DirectHandle::<WasmTableObject>::from_handle(table), 1);
     let f2 = WasmTableObject::get(isolate, DirectHandle::<WasmTableObject>::from_handle(table), 2);
@@ -4837,23 +3552,23 @@ pub unsafe fn test_table_copy_elems(execution_tier: TestExecutionTier, table_dst
     let f4 = WasmTableObject::get(isolate, DirectHandle::<WasmTableObject>::from_handle(table), 4);
     if table_dst == table_src {
         check_table(isolate, DirectHandle::<WasmTableObject>::from_handle(table), f0, f1, f2, f3, f4);
-        CommonWasmRunnerU32U32U32::check_call_via_js(r as *mut CommonWasmRunnerU32U32U32, 0.0, 0, 1, 1);
+        CommonWasmRunner3::<u32, u32, u32>::check_call_via_js(r as *mut CommonWasmRunner3<u32, u32, u32>, 0.0, 0, 1, 1);
         check_table(isolate, DirectHandle::<WasmTableObject>::from_handle(table), f1, f1, f2, f3, f4);
-        CommonWasmRunnerU32U32U32::check_call_via_js(r as *mut CommonWasmRunnerU32U32U32, 0.0, 0, 1, 2);
+        CommonWasmRunner3::<u32, u32, u32>::check_call_via_js(r as *mut CommonWasmRunner3<u32, u32, u32>, 0.0, 0, 1, 2);
         check_table(isolate, DirectHandle::<WasmTableObject>::from_handle(table), f1, f2, f2, f3, f4);
-        CommonWasmRunnerU32U32U32::check_call_via_js(r as *mut CommonWasmRunnerU32U32U32, 0.0, 3, 0, 2);
+        CommonWasmRunner3::<u32, u32, u32>::check_call_via_js(r as *mut CommonWasmRunner3<u32, u32, u32>, 0.0, 3, 0, 2);
         check_table(isolate, DirectHandle::<WasmTableObject>::from_handle(table), f1, f2, f2, f1, f2);
-        CommonWasmRunnerU32U32U32::check_call_via_js(r as *mut CommonWasmRunnerU32U32U32, 0.0, 1, 0, 2);
+        CommonWasmRunner3::<u32, u32, u32>::check_call_via_js(r as *mut CommonWasmRunner3<u32, u32, u32>, 0.0, 1, 0, 2);
         check_table(isolate, DirectHandle::<WasmTableObject>::from_handle(table), f1, f1, f2, f1, f2);
     } else {
         check_table(isolate, DirectHandle::<WasmTableObject>::from_handle(table), f0, f1, f2, f3, f4);
-        CommonWasmRunnerU32U32U32::check_call_via_js(r as *mut CommonWasmRunnerU32U32U32, 0.0, 0, 1, 1);
+        CommonWasmRunner3::<u32, u32, u32>::check_call_via_js(r as *mut CommonWasmRunner3<u32, u32, u32>, 0.0, 0, 1, 1);
         check_table(isolate, DirectHandle::<WasmTableObject>::from_handle(table), f1, f1, f2, f3, f4);
-        CommonWasmRunnerU32U32U32::check_call_via_js(r as *mut CommonWasmRunnerU32U32U32, 0.0, 0, 1, 2);
+        CommonWasmRunner3::<u32, u32, u32>::check_call_via_js(r as *mut CommonWasmRunner3<u32, u32, u32>, 0.0, 0, 1, 2);
         check_table(isolate, DirectHandle::<WasmTableObject>::from_handle(table), f1, f2, f2, f3, f4);
-        CommonWasmRunnerU32U32U32::check_call_via_js(r as *mut CommonWasmRunnerU32U32U32, 0.0, 3, 0, 2);
+        CommonWasmRunner3::<u32, u32, u32>::check_call_via_js(r as *mut CommonWasmRunner3<u32, u32, u32>, 0.0, 3, 0, 2);
         check_table(isolate, DirectHandle::<WasmTableObject>::from_handle(table), f1, f2, f2, f0, f1);
-        CommonWasmRunnerU32U32U32::check_call_via_js(r as *mut CommonWasmRunnerU32U32U32, 0.0, 1, 0, 2);
+        CommonWasmRunner3::<u32, u32, u32>::check_call_via_js(r as *mut CommonWasmRunner3<u32, u32, u32>, 0.0, 1, 0, 2);
         check_table(isolate, DirectHandle::<WasmTableObject>::from_handle(table), f1, f0, f1, f0, f1);
     }
 }
@@ -4874,45 +3589,7 @@ pub static RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_LIFTOFF_TABLE_COPY_ELEMS_FROM0_TO0
 
 pub unsafe fn start_run_wasm_bulk_memory_test_run_wasm_liftoff_table_copy_elems_from0_to0_test_test_info() {
     *RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_LIFTOFF_TABLE_COPY_ELEMS_FROM0_TO0_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmBulkMemoryTestRunWasmLiftoffTableCopyElemsFrom0To0Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_TableCopyElemsFrom0To0".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    449,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                449,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                449,
-            ),
-            UniquePtrRunWasmBulkMemoryTestRunWasmLiftoffTableCopyElemsFrom0To0Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmBulkMemoryTestRunWasmLiftoffTableCopyElemsFrom0To0Test>>(TestFactoryImplVtable::<RunWasmBulkMemoryTestRunWasmLiftoffTableCopyElemsFrom0To0Test>::new_run_wasm_bulk_memory_test_run_wasm_liftoff_table_copy_elems_from0_to0_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_TableCopyElemsFrom0To0".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 449)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), 449), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), 449), UniquePtrRunWasmBulkMemoryTestRunWasmLiftoffTableCopyElemsFrom0To0Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmBulkMemoryTestRunWasmLiftoffTableCopyElemsFrom0To0Test>, UniquePtrRunWasmBulkMemoryTestRunWasmLiftoffTableCopyElemsFrom0To0Test>(TestFactoryImpl::<RunWasmBulkMemoryTestRunWasmLiftoffTableCopyElemsFrom0To0Test>::new_run_wasm_bulk_memory_test_run_wasm_liftoff_table_copy_elems_from0_to0_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4932,45 +3609,7 @@ pub static RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_TABLE_COPY_ELEMS_FROM0_TO
 
 pub unsafe fn start_run_wasm_bulk_memory_test_run_wasm_turbofan_table_copy_elems_from0_to0_test_test_info() {
     *RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_TABLE_COPY_ELEMS_FROM0_TO0_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanTableCopyElemsFrom0To0Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_TableCopyElemsFrom0To0".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    449,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                449,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                449,
-            ),
-            UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanTableCopyElemsFrom0To0Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmBulkMemoryTestRunWasmTurbofanTableCopyElemsFrom0To0Test>>(TestFactoryImplVtable::<RunWasmBulkMemoryTestRunWasmTurbofanTableCopyElemsFrom0To0Test>::new_run_wasm_bulk_memory_test_run_wasm_turbofan_table_copy_elems_from0_to0_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_TableCopyElemsFrom0To0".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 449)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), 449), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), 449), UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanTableCopyElemsFrom0To0Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmBulkMemoryTestRunWasmTurbofanTableCopyElemsFrom0To0Test>, UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanTableCopyElemsFrom0To0Test>(TestFactoryImpl::<RunWasmBulkMemoryTestRunWasmTurbofanTableCopyElemsFrom0To0Test>::new_run_wasm_bulk_memory_test_run_wasm_turbofan_table_copy_elems_from0_to0_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4983,8 +3622,7 @@ impl RunWasmBulkMemoryTestRunWasmLiftoffTableCopyElemsFrom0To0Test {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_LIFTOFF_TABLE_COPY_ELEMS_FROM0_TO0_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_LIFTOFF_TABLE_COPY_ELEMS_FROM0_TO0_TEST_VTABLE);
     }
 
     #[inline]
@@ -4996,8 +3634,7 @@ impl RunWasmBulkMemoryTestRunWasmTurbofanTableCopyElemsFrom0To0Test {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_TABLE_COPY_ELEMS_FROM0_TO0_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_TABLE_COPY_ELEMS_FROM0_TO0_TEST_VTABLE);
     }
 
     #[inline]
@@ -5082,45 +3719,7 @@ pub static RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_LIFTOFF_TABLE_COPY_ELEMS_FROM3_TO0
 
 pub unsafe fn start_run_wasm_bulk_memory_test_run_wasm_liftoff_table_copy_elems_from3_to0_test_test_info() {
     *RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_LIFTOFF_TABLE_COPY_ELEMS_FROM3_TO0_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmBulkMemoryTestRunWasmLiftoffTableCopyElemsFrom3To0Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_TableCopyElemsFrom3To0".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    453,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                453,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                453,
-            ),
-            UniquePtrRunWasmBulkMemoryTestRunWasmLiftoffTableCopyElemsFrom3To0Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmBulkMemoryTestRunWasmLiftoffTableCopyElemsFrom3To0Test>>(TestFactoryImplVtable::<RunWasmBulkMemoryTestRunWasmLiftoffTableCopyElemsFrom3To0Test>::new_run_wasm_bulk_memory_test_run_wasm_liftoff_table_copy_elems_from3_to0_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_TableCopyElemsFrom3To0".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 453)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), 453), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), 453), UniquePtrRunWasmBulkMemoryTestRunWasmLiftoffTableCopyElemsFrom3To0Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmBulkMemoryTestRunWasmLiftoffTableCopyElemsFrom3To0Test>, UniquePtrRunWasmBulkMemoryTestRunWasmLiftoffTableCopyElemsFrom3To0Test>(TestFactoryImpl::<RunWasmBulkMemoryTestRunWasmLiftoffTableCopyElemsFrom3To0Test>::new_run_wasm_bulk_memory_test_run_wasm_liftoff_table_copy_elems_from3_to0_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5140,45 +3739,7 @@ pub static RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_TABLE_COPY_ELEMS_FROM3_TO
 
 pub unsafe fn start_run_wasm_bulk_memory_test_run_wasm_turbofan_table_copy_elems_from3_to0_test_test_info() {
     *RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_TABLE_COPY_ELEMS_FROM3_TO0_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanTableCopyElemsFrom3To0Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_TableCopyElemsFrom3To0".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    453,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                453,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                453,
-            ),
-            UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanTableCopyElemsFrom3To0Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmBulkMemoryTestRunWasmTurbofanTableCopyElemsFrom3To0Test>>(TestFactoryImplVtable::<RunWasmBulkMemoryTestRunWasmTurbofanTableCopyElemsFrom3To0Test>::new_run_wasm_bulk_memory_test_run_wasm_turbofan_table_copy_elems_from3_to0_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_TableCopyElemsFrom3To0".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 453)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), 453), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), 453), UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanTableCopyElemsFrom3To0Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmBulkMemoryTestRunWasmTurbofanTableCopyElemsFrom3To0Test>, UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanTableCopyElemsFrom3To0Test>(TestFactoryImpl::<RunWasmBulkMemoryTestRunWasmTurbofanTableCopyElemsFrom3To0Test>::new_run_wasm_bulk_memory_test_run_wasm_turbofan_table_copy_elems_from3_to0_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5191,8 +3752,7 @@ impl RunWasmBulkMemoryTestRunWasmLiftoffTableCopyElemsFrom3To0Test {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_LIFTOFF_TABLE_COPY_ELEMS_FROM3_TO0_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_LIFTOFF_TABLE_COPY_ELEMS_FROM3_TO0_TEST_VTABLE);
     }
 
     #[inline]
@@ -5204,8 +3764,7 @@ impl RunWasmBulkMemoryTestRunWasmTurbofanTableCopyElemsFrom3To0Test {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_TABLE_COPY_ELEMS_FROM3_TO0_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_TABLE_COPY_ELEMS_FROM3_TO0_TEST_VTABLE);
     }
 
     #[inline]
@@ -5290,45 +3849,7 @@ pub static RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_LIFTOFF_TABLE_COPY_ELEMS_FROM5_TO9
 
 pub unsafe fn start_run_wasm_bulk_memory_test_run_wasm_liftoff_table_copy_elems_from5_to9_test_test_info() {
     *RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_LIFTOFF_TABLE_COPY_ELEMS_FROM5_TO9_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmBulkMemoryTestRunWasmLiftoffTableCopyElemsFrom5To9Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_TableCopyElemsFrom5To9".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    457,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                457,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                457,
-            ),
-            UniquePtrRunWasmBulkMemoryTestRunWasmLiftoffTableCopyElemsFrom5To9Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmBulkMemoryTestRunWasmLiftoffTableCopyElemsFrom5To9Test>>(TestFactoryImplVtable::<RunWasmBulkMemoryTestRunWasmLiftoffTableCopyElemsFrom5To9Test>::new_run_wasm_bulk_memory_test_run_wasm_liftoff_table_copy_elems_from5_to9_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_TableCopyElemsFrom5To9".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 457)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), 457), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), 457), UniquePtrRunWasmBulkMemoryTestRunWasmLiftoffTableCopyElemsFrom5To9Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmBulkMemoryTestRunWasmLiftoffTableCopyElemsFrom5To9Test>, UniquePtrRunWasmBulkMemoryTestRunWasmLiftoffTableCopyElemsFrom5To9Test>(TestFactoryImpl::<RunWasmBulkMemoryTestRunWasmLiftoffTableCopyElemsFrom5To9Test>::new_run_wasm_bulk_memory_test_run_wasm_liftoff_table_copy_elems_from5_to9_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5348,45 +3869,7 @@ pub static RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_TABLE_COPY_ELEMS_FROM5_TO
 
 pub unsafe fn start_run_wasm_bulk_memory_test_run_wasm_turbofan_table_copy_elems_from5_to9_test_test_info() {
     *RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_TABLE_COPY_ELEMS_FROM5_TO9_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanTableCopyElemsFrom5To9Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_TableCopyElemsFrom5To9".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    457,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                457,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                457,
-            ),
-            UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanTableCopyElemsFrom5To9Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmBulkMemoryTestRunWasmTurbofanTableCopyElemsFrom5To9Test>>(TestFactoryImplVtable::<RunWasmBulkMemoryTestRunWasmTurbofanTableCopyElemsFrom5To9Test>::new_run_wasm_bulk_memory_test_run_wasm_turbofan_table_copy_elems_from5_to9_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_TableCopyElemsFrom5To9".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 457)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), 457), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), 457), UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanTableCopyElemsFrom5To9Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmBulkMemoryTestRunWasmTurbofanTableCopyElemsFrom5To9Test>, UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanTableCopyElemsFrom5To9Test>(TestFactoryImpl::<RunWasmBulkMemoryTestRunWasmTurbofanTableCopyElemsFrom5To9Test>::new_run_wasm_bulk_memory_test_run_wasm_turbofan_table_copy_elems_from5_to9_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5399,8 +3882,7 @@ impl RunWasmBulkMemoryTestRunWasmLiftoffTableCopyElemsFrom5To9Test {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_LIFTOFF_TABLE_COPY_ELEMS_FROM5_TO9_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_LIFTOFF_TABLE_COPY_ELEMS_FROM5_TO9_TEST_VTABLE);
     }
 
     #[inline]
@@ -5412,8 +3894,7 @@ impl RunWasmBulkMemoryTestRunWasmTurbofanTableCopyElemsFrom5To9Test {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_TABLE_COPY_ELEMS_FROM5_TO9_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_TABLE_COPY_ELEMS_FROM5_TO9_TEST_VTABLE);
     }
 
     #[inline]
@@ -5498,45 +3979,7 @@ pub static RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_LIFTOFF_TABLE_COPY_ELEMS_FROM6_TO6
 
 pub unsafe fn start_run_wasm_bulk_memory_test_run_wasm_liftoff_table_copy_elems_from6_to6_test_test_info() {
     *RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_LIFTOFF_TABLE_COPY_ELEMS_FROM6_TO6_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmBulkMemoryTestRunWasmLiftoffTableCopyElemsFrom6To6Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_TableCopyElemsFrom6To6".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    461,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                461,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                461,
-            ),
-            UniquePtrRunWasmBulkMemoryTestRunWasmLiftoffTableCopyElemsFrom6To6Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmBulkMemoryTestRunWasmLiftoffTableCopyElemsFrom6To6Test>>(TestFactoryImplVtable::<RunWasmBulkMemoryTestRunWasmLiftoffTableCopyElemsFrom6To6Test>::new_run_wasm_bulk_memory_test_run_wasm_liftoff_table_copy_elems_from6_to6_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_TableCopyElemsFrom6To6".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 461)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), 461), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), 461), UniquePtrRunWasmBulkMemoryTestRunWasmLiftoffTableCopyElemsFrom6To6Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmBulkMemoryTestRunWasmLiftoffTableCopyElemsFrom6To6Test>, UniquePtrRunWasmBulkMemoryTestRunWasmLiftoffTableCopyElemsFrom6To6Test>(TestFactoryImpl::<RunWasmBulkMemoryTestRunWasmLiftoffTableCopyElemsFrom6To6Test>::new_run_wasm_bulk_memory_test_run_wasm_liftoff_table_copy_elems_from6_to6_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5556,45 +3999,7 @@ pub static RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_TABLE_COPY_ELEMS_FROM6_TO
 
 pub unsafe fn start_run_wasm_bulk_memory_test_run_wasm_turbofan_table_copy_elems_from6_to6_test_test_info() {
     *RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_TABLE_COPY_ELEMS_FROM6_TO6_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanTableCopyElemsFrom6To6Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_TableCopyElemsFrom6To6".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    461,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                461,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                461,
-            ),
-            UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanTableCopyElemsFrom6To6Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmBulkMemoryTestRunWasmTurbofanTableCopyElemsFrom6To6Test>>(TestFactoryImplVtable::<RunWasmBulkMemoryTestRunWasmTurbofanTableCopyElemsFrom6To6Test>::new_run_wasm_bulk_memory_test_run_wasm_turbofan_table_copy_elems_from6_to6_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_TableCopyElemsFrom6To6".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 461)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), 461), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), 461), UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanTableCopyElemsFrom6To6Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmBulkMemoryTestRunWasmTurbofanTableCopyElemsFrom6To6Test>, UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanTableCopyElemsFrom6To6Test>(TestFactoryImpl::<RunWasmBulkMemoryTestRunWasmTurbofanTableCopyElemsFrom6To6Test>::new_run_wasm_bulk_memory_test_run_wasm_turbofan_table_copy_elems_from6_to6_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5607,8 +4012,7 @@ impl RunWasmBulkMemoryTestRunWasmLiftoffTableCopyElemsFrom6To6Test {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_LIFTOFF_TABLE_COPY_ELEMS_FROM6_TO6_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_LIFTOFF_TABLE_COPY_ELEMS_FROM6_TO6_TEST_VTABLE);
     }
 
     #[inline]
@@ -5620,8 +4024,7 @@ impl RunWasmBulkMemoryTestRunWasmTurbofanTableCopyElemsFrom6To6Test {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_TABLE_COPY_ELEMS_FROM6_TO6_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_TABLE_COPY_ELEMS_FROM6_TO6_TEST_VTABLE);
     }
 
     #[inline]
@@ -5694,7 +4097,7 @@ pub unsafe fn test_table_copy_calls(execution_tier: TestExecutionTier, table_dst
     let isolate = WasmExecutionTestBase::init_isolate_once();
     let _scope = rt::scoped(HandleScope::new(isolate));
     let sigs = rt::room!(TestSignatures);
-    rt::object!(r = WasmRunnerU32U32U32::construct(execution_tier));
+    rt::object!(r = WasmRunner3::<u32, u32, u32>::construct(execution_tier));
     let table_size: u32 = 5;
     rt::local!(function_indexes, [u16; 5]);
     let sig_index =
@@ -5704,11 +4107,7 @@ pub unsafe fn test_table_copy_calls(execution_tier: TestExecutionTier, table_dst
             WasmRunnerBase::new_function_function_sig(r as *mut WasmRunnerBase, TestSignatures::i_v(), c"f".as_ptr());
         WasmFunctionCompiler::build(
             fn_,
-            initializer_list::<u8> {
-                __begin: &[EXPR_I32_CONST as u8, (i & (1u32 << 7).wrapping_sub(1)) as u8] as *const [u8; 2]
-                    as *const u8,
-                __size: 2,
-            },
+            initializer_list::of(&[EXPR_I32_CONST as u8, (i & (1u32 << 7).wrapping_sub(1)) as u8]),
         );
         WasmFunctionCompiler::set_sig_index(fn_, sig_index);
         *(function_indexes as *mut u16).offset(i as isize) = WasmFunctionCompiler::function_index(fn_) as u16;
@@ -5725,37 +4124,31 @@ pub unsafe fn test_table_copy_calls(execution_tier: TestExecutionTier, table_dst
         WasmRunnerBase::new_function_function_sig(r as *mut WasmRunnerBase, TestSignatures::i_i(), c"call".as_ptr());
     WasmFunctionCompiler::build(
         call,
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_LOCAL_GET as u8,
-                0,
-                EXPR_CALL_INDIRECT as u8,
-                to_byte_module_type_index(sig_index),
-                table_dst as u8,
-            ] as *const [u8; 5] as *const u8,
-            __size: 5,
-        },
+        initializer_list::of(&[
+            EXPR_LOCAL_GET as u8,
+            0,
+            EXPR_CALL_INDIRECT as u8,
+            to_byte_module_type_index(sig_index),
+            table_dst as u8,
+        ]),
     );
     let call_index = WasmFunctionCompiler::function_index(call);
     WasmRunnerBase::build(
         r as *mut WasmRunnerBase,
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_LOCAL_GET as u8,
-                0,
-                EXPR_LOCAL_GET as u8,
-                1,
-                EXPR_LOCAL_GET as u8,
-                2,
-                NUMERIC_PREFIX as u8,
-                EXPR_TABLE_COPY as u8,
-                table_dst as u8,
-                table_src as u8,
-                EXPR_I32_CONST as u8,
-                0,
-            ] as *const [u8; 12] as *const u8,
-            __size: 12,
-        },
+        initializer_list::of(&[
+            EXPR_LOCAL_GET as u8,
+            0,
+            EXPR_LOCAL_GET as u8,
+            1,
+            EXPR_LOCAL_GET as u8,
+            2,
+            NUMERIC_PREFIX as u8,
+            EXPR_TABLE_COPY as u8,
+            table_dst as u8,
+            table_src as u8,
+            EXPR_I32_CONST as u8,
+            0,
+        ]),
     );
     let table = handle::<Tagged<WasmTableObject>, WasmTableObject>(
         cast::<TaggedObject, Tagged<WasmTableObject>, WasmTableObject, Object>(
@@ -5784,7 +4177,7 @@ pub unsafe fn test_table_copy_calls(execution_tier: TestExecutionTier, table_dst
             3.0,
             4.0,
         );
-        CommonWasmRunnerU32U32U32::check_call_via_js(r as *mut CommonWasmRunnerU32U32U32, 0.0, 0, 1, 1);
+        CommonWasmRunner3::<u32, u32, u32>::check_call_via_js(r as *mut CommonWasmRunner3<u32, u32, u32>, 0.0, 0, 1, 1);
         check_table_call(
             isolate,
             DirectHandle::<WasmTableObject>::from_handle(table),
@@ -5796,7 +4189,7 @@ pub unsafe fn test_table_copy_calls(execution_tier: TestExecutionTier, table_dst
             3.0,
             4.0,
         );
-        CommonWasmRunnerU32U32U32::check_call_via_js(r as *mut CommonWasmRunnerU32U32U32, 0.0, 0, 1, 2);
+        CommonWasmRunner3::<u32, u32, u32>::check_call_via_js(r as *mut CommonWasmRunner3<u32, u32, u32>, 0.0, 0, 1, 2);
         check_table_call(
             isolate,
             DirectHandle::<WasmTableObject>::from_handle(table),
@@ -5808,7 +4201,7 @@ pub unsafe fn test_table_copy_calls(execution_tier: TestExecutionTier, table_dst
             3.0,
             4.0,
         );
-        CommonWasmRunnerU32U32U32::check_call_via_js(r as *mut CommonWasmRunnerU32U32U32, 0.0, 3, 0, 2);
+        CommonWasmRunner3::<u32, u32, u32>::check_call_via_js(r as *mut CommonWasmRunner3<u32, u32, u32>, 0.0, 3, 0, 2);
         check_table_call(
             isolate,
             DirectHandle::<WasmTableObject>::from_handle(table),
@@ -5832,7 +4225,7 @@ pub unsafe fn test_table_copy_calls(execution_tier: TestExecutionTier, table_dst
             3.0,
             4.0,
         );
-        CommonWasmRunnerU32U32U32::check_call_via_js(r as *mut CommonWasmRunnerU32U32U32, 0.0, 0, 1, 1);
+        CommonWasmRunner3::<u32, u32, u32>::check_call_via_js(r as *mut CommonWasmRunner3<u32, u32, u32>, 0.0, 0, 1, 1);
         check_table_call(
             isolate,
             DirectHandle::<WasmTableObject>::from_handle(table),
@@ -5844,7 +4237,7 @@ pub unsafe fn test_table_copy_calls(execution_tier: TestExecutionTier, table_dst
             3.0,
             4.0,
         );
-        CommonWasmRunnerU32U32U32::check_call_via_js(r as *mut CommonWasmRunnerU32U32U32, 0.0, 0, 1, 2);
+        CommonWasmRunner3::<u32, u32, u32>::check_call_via_js(r as *mut CommonWasmRunner3<u32, u32, u32>, 0.0, 0, 1, 2);
         check_table_call(
             isolate,
             DirectHandle::<WasmTableObject>::from_handle(table),
@@ -5856,7 +4249,7 @@ pub unsafe fn test_table_copy_calls(execution_tier: TestExecutionTier, table_dst
             3.0,
             4.0,
         );
-        CommonWasmRunnerU32U32U32::check_call_via_js(r as *mut CommonWasmRunnerU32U32U32, 0.0, 3, 0, 2);
+        CommonWasmRunner3::<u32, u32, u32>::check_call_via_js(r as *mut CommonWasmRunner3<u32, u32, u32>, 0.0, 3, 0, 2);
         check_table_call(
             isolate,
             DirectHandle::<WasmTableObject>::from_handle(table),
@@ -5887,45 +4280,7 @@ pub static RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_LIFTOFF_TABLE_COPY_CALLS_TO0_FROM0
 
 pub unsafe fn start_run_wasm_bulk_memory_test_run_wasm_liftoff_table_copy_calls_to0_from0_test_test_info() {
     *RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_LIFTOFF_TABLE_COPY_CALLS_TO0_FROM0_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmBulkMemoryTestRunWasmLiftoffTableCopyCallsTo0From0Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_TableCopyCallsTo0From0".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    519,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                519,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                519,
-            ),
-            UniquePtrRunWasmBulkMemoryTestRunWasmLiftoffTableCopyCallsTo0From0Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmBulkMemoryTestRunWasmLiftoffTableCopyCallsTo0From0Test>>(TestFactoryImplVtable::<RunWasmBulkMemoryTestRunWasmLiftoffTableCopyCallsTo0From0Test>::new_run_wasm_bulk_memory_test_run_wasm_liftoff_table_copy_calls_to0_from0_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_TableCopyCallsTo0From0".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 519)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), 519), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), 519), UniquePtrRunWasmBulkMemoryTestRunWasmLiftoffTableCopyCallsTo0From0Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmBulkMemoryTestRunWasmLiftoffTableCopyCallsTo0From0Test>, UniquePtrRunWasmBulkMemoryTestRunWasmLiftoffTableCopyCallsTo0From0Test>(TestFactoryImpl::<RunWasmBulkMemoryTestRunWasmLiftoffTableCopyCallsTo0From0Test>::new_run_wasm_bulk_memory_test_run_wasm_liftoff_table_copy_calls_to0_from0_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5945,45 +4300,7 @@ pub static RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_TABLE_COPY_CALLS_TO0_FROM
 
 pub unsafe fn start_run_wasm_bulk_memory_test_run_wasm_turbofan_table_copy_calls_to0_from0_test_test_info() {
     *RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_TABLE_COPY_CALLS_TO0_FROM0_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanTableCopyCallsTo0From0Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_TableCopyCallsTo0From0".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    519,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                519,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                519,
-            ),
-            UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanTableCopyCallsTo0From0Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmBulkMemoryTestRunWasmTurbofanTableCopyCallsTo0From0Test>>(TestFactoryImplVtable::<RunWasmBulkMemoryTestRunWasmTurbofanTableCopyCallsTo0From0Test>::new_run_wasm_bulk_memory_test_run_wasm_turbofan_table_copy_calls_to0_from0_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_TableCopyCallsTo0From0".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 519)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), 519), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), 519), UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanTableCopyCallsTo0From0Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmBulkMemoryTestRunWasmTurbofanTableCopyCallsTo0From0Test>, UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanTableCopyCallsTo0From0Test>(TestFactoryImpl::<RunWasmBulkMemoryTestRunWasmTurbofanTableCopyCallsTo0From0Test>::new_run_wasm_bulk_memory_test_run_wasm_turbofan_table_copy_calls_to0_from0_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5996,8 +4313,7 @@ impl RunWasmBulkMemoryTestRunWasmLiftoffTableCopyCallsTo0From0Test {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_LIFTOFF_TABLE_COPY_CALLS_TO0_FROM0_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_LIFTOFF_TABLE_COPY_CALLS_TO0_FROM0_TEST_VTABLE);
     }
 
     #[inline]
@@ -6009,8 +4325,7 @@ impl RunWasmBulkMemoryTestRunWasmTurbofanTableCopyCallsTo0From0Test {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_TABLE_COPY_CALLS_TO0_FROM0_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_TABLE_COPY_CALLS_TO0_FROM0_TEST_VTABLE);
     }
 
     #[inline]
@@ -6095,45 +4410,7 @@ pub static RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_LIFTOFF_TABLE_COPY_CALLS_TO3_FROM0
 
 pub unsafe fn start_run_wasm_bulk_memory_test_run_wasm_liftoff_table_copy_calls_to3_from0_test_test_info() {
     *RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_LIFTOFF_TABLE_COPY_CALLS_TO3_FROM0_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmBulkMemoryTestRunWasmLiftoffTableCopyCallsTo3From0Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_TableCopyCallsTo3From0".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    523,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                523,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                523,
-            ),
-            UniquePtrRunWasmBulkMemoryTestRunWasmLiftoffTableCopyCallsTo3From0Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmBulkMemoryTestRunWasmLiftoffTableCopyCallsTo3From0Test>>(TestFactoryImplVtable::<RunWasmBulkMemoryTestRunWasmLiftoffTableCopyCallsTo3From0Test>::new_run_wasm_bulk_memory_test_run_wasm_liftoff_table_copy_calls_to3_from0_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_TableCopyCallsTo3From0".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 523)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), 523), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), 523), UniquePtrRunWasmBulkMemoryTestRunWasmLiftoffTableCopyCallsTo3From0Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmBulkMemoryTestRunWasmLiftoffTableCopyCallsTo3From0Test>, UniquePtrRunWasmBulkMemoryTestRunWasmLiftoffTableCopyCallsTo3From0Test>(TestFactoryImpl::<RunWasmBulkMemoryTestRunWasmLiftoffTableCopyCallsTo3From0Test>::new_run_wasm_bulk_memory_test_run_wasm_liftoff_table_copy_calls_to3_from0_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -6153,45 +4430,7 @@ pub static RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_TABLE_COPY_CALLS_TO3_FROM
 
 pub unsafe fn start_run_wasm_bulk_memory_test_run_wasm_turbofan_table_copy_calls_to3_from0_test_test_info() {
     *RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_TABLE_COPY_CALLS_TO3_FROM0_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanTableCopyCallsTo3From0Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_TableCopyCallsTo3From0".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    523,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                523,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                523,
-            ),
-            UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanTableCopyCallsTo3From0Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmBulkMemoryTestRunWasmTurbofanTableCopyCallsTo3From0Test>>(TestFactoryImplVtable::<RunWasmBulkMemoryTestRunWasmTurbofanTableCopyCallsTo3From0Test>::new_run_wasm_bulk_memory_test_run_wasm_turbofan_table_copy_calls_to3_from0_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_TableCopyCallsTo3From0".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 523)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), 523), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), 523), UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanTableCopyCallsTo3From0Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmBulkMemoryTestRunWasmTurbofanTableCopyCallsTo3From0Test>, UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanTableCopyCallsTo3From0Test>(TestFactoryImpl::<RunWasmBulkMemoryTestRunWasmTurbofanTableCopyCallsTo3From0Test>::new_run_wasm_bulk_memory_test_run_wasm_turbofan_table_copy_calls_to3_from0_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -6204,8 +4443,7 @@ impl RunWasmBulkMemoryTestRunWasmLiftoffTableCopyCallsTo3From0Test {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_LIFTOFF_TABLE_COPY_CALLS_TO3_FROM0_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_LIFTOFF_TABLE_COPY_CALLS_TO3_FROM0_TEST_VTABLE);
     }
 
     #[inline]
@@ -6217,8 +4455,7 @@ impl RunWasmBulkMemoryTestRunWasmTurbofanTableCopyCallsTo3From0Test {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_TABLE_COPY_CALLS_TO3_FROM0_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_TABLE_COPY_CALLS_TO3_FROM0_TEST_VTABLE);
     }
 
     #[inline]
@@ -6303,45 +4540,7 @@ pub static RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_LIFTOFF_TABLE_COPY_CALLS_TO5_FROM9
 
 pub unsafe fn start_run_wasm_bulk_memory_test_run_wasm_liftoff_table_copy_calls_to5_from9_test_test_info() {
     *RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_LIFTOFF_TABLE_COPY_CALLS_TO5_FROM9_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmBulkMemoryTestRunWasmLiftoffTableCopyCallsTo5From9Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_TableCopyCallsTo5From9".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    527,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                527,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                527,
-            ),
-            UniquePtrRunWasmBulkMemoryTestRunWasmLiftoffTableCopyCallsTo5From9Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmBulkMemoryTestRunWasmLiftoffTableCopyCallsTo5From9Test>>(TestFactoryImplVtable::<RunWasmBulkMemoryTestRunWasmLiftoffTableCopyCallsTo5From9Test>::new_run_wasm_bulk_memory_test_run_wasm_liftoff_table_copy_calls_to5_from9_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_TableCopyCallsTo5From9".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 527)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), 527), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), 527), UniquePtrRunWasmBulkMemoryTestRunWasmLiftoffTableCopyCallsTo5From9Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmBulkMemoryTestRunWasmLiftoffTableCopyCallsTo5From9Test>, UniquePtrRunWasmBulkMemoryTestRunWasmLiftoffTableCopyCallsTo5From9Test>(TestFactoryImpl::<RunWasmBulkMemoryTestRunWasmLiftoffTableCopyCallsTo5From9Test>::new_run_wasm_bulk_memory_test_run_wasm_liftoff_table_copy_calls_to5_from9_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -6361,45 +4560,7 @@ pub static RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_TABLE_COPY_CALLS_TO5_FROM
 
 pub unsafe fn start_run_wasm_bulk_memory_test_run_wasm_turbofan_table_copy_calls_to5_from9_test_test_info() {
     *RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_TABLE_COPY_CALLS_TO5_FROM9_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanTableCopyCallsTo5From9Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_TableCopyCallsTo5From9".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    527,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                527,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                527,
-            ),
-            UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanTableCopyCallsTo5From9Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmBulkMemoryTestRunWasmTurbofanTableCopyCallsTo5From9Test>>(TestFactoryImplVtable::<RunWasmBulkMemoryTestRunWasmTurbofanTableCopyCallsTo5From9Test>::new_run_wasm_bulk_memory_test_run_wasm_turbofan_table_copy_calls_to5_from9_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_TableCopyCallsTo5From9".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 527)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), 527), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), 527), UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanTableCopyCallsTo5From9Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmBulkMemoryTestRunWasmTurbofanTableCopyCallsTo5From9Test>, UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanTableCopyCallsTo5From9Test>(TestFactoryImpl::<RunWasmBulkMemoryTestRunWasmTurbofanTableCopyCallsTo5From9Test>::new_run_wasm_bulk_memory_test_run_wasm_turbofan_table_copy_calls_to5_from9_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -6412,8 +4573,7 @@ impl RunWasmBulkMemoryTestRunWasmLiftoffTableCopyCallsTo5From9Test {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_LIFTOFF_TABLE_COPY_CALLS_TO5_FROM9_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_LIFTOFF_TABLE_COPY_CALLS_TO5_FROM9_TEST_VTABLE);
     }
 
     #[inline]
@@ -6425,8 +4585,7 @@ impl RunWasmBulkMemoryTestRunWasmTurbofanTableCopyCallsTo5From9Test {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_TABLE_COPY_CALLS_TO5_FROM9_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_TABLE_COPY_CALLS_TO5_FROM9_TEST_VTABLE);
     }
 
     #[inline]
@@ -6511,45 +4670,7 @@ pub static RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_LIFTOFF_TABLE_COPY_CALLS_TO6_FROM6
 
 pub unsafe fn start_run_wasm_bulk_memory_test_run_wasm_liftoff_table_copy_calls_to6_from6_test_test_info() {
     *RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_LIFTOFF_TABLE_COPY_CALLS_TO6_FROM6_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmBulkMemoryTestRunWasmLiftoffTableCopyCallsTo6From6Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_TableCopyCallsTo6From6".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    531,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                531,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                531,
-            ),
-            UniquePtrRunWasmBulkMemoryTestRunWasmLiftoffTableCopyCallsTo6From6Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmBulkMemoryTestRunWasmLiftoffTableCopyCallsTo6From6Test>>(TestFactoryImplVtable::<RunWasmBulkMemoryTestRunWasmLiftoffTableCopyCallsTo6From6Test>::new_run_wasm_bulk_memory_test_run_wasm_liftoff_table_copy_calls_to6_from6_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_TableCopyCallsTo6From6".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 531)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), 531), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), 531), UniquePtrRunWasmBulkMemoryTestRunWasmLiftoffTableCopyCallsTo6From6Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmBulkMemoryTestRunWasmLiftoffTableCopyCallsTo6From6Test>, UniquePtrRunWasmBulkMemoryTestRunWasmLiftoffTableCopyCallsTo6From6Test>(TestFactoryImpl::<RunWasmBulkMemoryTestRunWasmLiftoffTableCopyCallsTo6From6Test>::new_run_wasm_bulk_memory_test_run_wasm_liftoff_table_copy_calls_to6_from6_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -6569,45 +4690,7 @@ pub static RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_TABLE_COPY_CALLS_TO6_FROM
 
 pub unsafe fn start_run_wasm_bulk_memory_test_run_wasm_turbofan_table_copy_calls_to6_from6_test_test_info() {
     *RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_TABLE_COPY_CALLS_TO6_FROM6_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanTableCopyCallsTo6From6Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_TableCopyCallsTo6From6".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    531,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                531,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                531,
-            ),
-            UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanTableCopyCallsTo6From6Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmBulkMemoryTestRunWasmTurbofanTableCopyCallsTo6From6Test>>(TestFactoryImplVtable::<RunWasmBulkMemoryTestRunWasmTurbofanTableCopyCallsTo6From6Test>::new_run_wasm_bulk_memory_test_run_wasm_turbofan_table_copy_calls_to6_from6_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_TableCopyCallsTo6From6".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 531)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), 531), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), 531), UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanTableCopyCallsTo6From6Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmBulkMemoryTestRunWasmTurbofanTableCopyCallsTo6From6Test>, UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanTableCopyCallsTo6From6Test>(TestFactoryImpl::<RunWasmBulkMemoryTestRunWasmTurbofanTableCopyCallsTo6From6Test>::new_run_wasm_bulk_memory_test_run_wasm_turbofan_table_copy_calls_to6_from6_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -6620,8 +4703,7 @@ impl RunWasmBulkMemoryTestRunWasmLiftoffTableCopyCallsTo6From6Test {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_LIFTOFF_TABLE_COPY_CALLS_TO6_FROM6_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_LIFTOFF_TABLE_COPY_CALLS_TO6_FROM6_TEST_VTABLE);
     }
 
     #[inline]
@@ -6633,8 +4715,7 @@ impl RunWasmBulkMemoryTestRunWasmTurbofanTableCopyCallsTo6From6Test {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_TABLE_COPY_CALLS_TO6_FROM6_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_TABLE_COPY_CALLS_TO6_FROM6_TEST_VTABLE);
     }
 
     #[inline]
@@ -6707,7 +4788,7 @@ pub unsafe fn test_table_copy_oob_writes(execution_tier: TestExecutionTier, tabl
     let isolate = WasmExecutionTestBase::init_isolate_once();
     let _scope = rt::scoped(HandleScope::new(isolate));
     let sigs = rt::room!(TestSignatures);
-    rt::object!(r = WasmRunnerU32U32U32::construct(execution_tier));
+    rt::object!(r = WasmRunner3::<u32, u32, u32>::construct(execution_tier));
     let table_size: u32 = 5;
     rt::local!(function_indexes, [u16; 5]);
     let sig_index =
@@ -6717,11 +4798,7 @@ pub unsafe fn test_table_copy_oob_writes(execution_tier: TestExecutionTier, tabl
             WasmRunnerBase::new_function_function_sig(r as *mut WasmRunnerBase, TestSignatures::i_v(), c"f".as_ptr());
         WasmFunctionCompiler::build(
             fn_,
-            initializer_list::<u8> {
-                __begin: &[EXPR_I32_CONST as u8, (i & (1u32 << 7).wrapping_sub(1)) as u8] as *const [u8; 2]
-                    as *const u8,
-                __size: 2,
-            },
+            initializer_list::of(&[EXPR_I32_CONST as u8, (i & (1u32 << 7).wrapping_sub(1)) as u8]),
         );
         WasmFunctionCompiler::set_sig_index(fn_, sig_index);
         *(function_indexes as *mut u16).offset(i as isize) = WasmFunctionCompiler::function_index(fn_) as u16;
@@ -6736,23 +4813,20 @@ pub unsafe fn test_table_copy_oob_writes(execution_tier: TestExecutionTier, tabl
     }
     WasmRunnerBase::build(
         r as *mut WasmRunnerBase,
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_LOCAL_GET as u8,
-                0,
-                EXPR_LOCAL_GET as u8,
-                1,
-                EXPR_LOCAL_GET as u8,
-                2,
-                NUMERIC_PREFIX as u8,
-                EXPR_TABLE_COPY as u8,
-                table_dst as u8,
-                table_src as u8,
-                EXPR_I32_CONST as u8,
-                0,
-            ] as *const [u8; 12] as *const u8,
-            __size: 12,
-        },
+        initializer_list::of(&[
+            EXPR_LOCAL_GET as u8,
+            0,
+            EXPR_LOCAL_GET as u8,
+            1,
+            EXPR_LOCAL_GET as u8,
+            2,
+            NUMERIC_PREFIX as u8,
+            EXPR_TABLE_COPY as u8,
+            table_dst as u8,
+            table_src as u8,
+            EXPR_I32_CONST as u8,
+            0,
+        ]),
     );
     TestingModuleBuilder::initialize_wrapper_cache(WasmRunnerBase::builder(r as *mut WasmRunnerBase));
     let table = handle::<Tagged<WasmTableObject>, WasmTableObject>(
@@ -6771,7 +4845,13 @@ pub unsafe fn test_table_copy_oob_writes(execution_tier: TestExecutionTier, tabl
         isolate,
     );
     // Fill the dst table with values from the src table, to make checks easier.
-    CommonWasmRunnerU32U32U32::check_call_via_js(r as *mut CommonWasmRunnerU32U32U32, 0.0, 0, 0, table_size);
+    CommonWasmRunner3::<u32, u32, u32>::check_call_via_js(
+        r as *mut CommonWasmRunner3<u32, u32, u32>,
+        0.0,
+        0,
+        0,
+        table_size,
+    );
     let f0 = WasmTableObject::get(isolate, DirectHandle::<WasmTableObject>::from_handle(table), 0);
     let f1 = WasmTableObject::get(isolate, DirectHandle::<WasmTableObject>::from_handle(table), 1);
     let f2 = WasmTableObject::get(isolate, DirectHandle::<WasmTableObject>::from_handle(table), 2);
@@ -6779,13 +4859,37 @@ pub unsafe fn test_table_copy_oob_writes(execution_tier: TestExecutionTier, tabl
     let f4 = WasmTableObject::get(isolate, DirectHandle::<WasmTableObject>::from_handle(table), 4);
     check_table(isolate, DirectHandle::<WasmTableObject>::from_handle(table), f0, f1, f2, f3, f4);
     // Failing table.copy should not have any effect.
-    CommonWasmRunnerU32U32U32::check_call_via_js(r as *mut CommonWasmRunnerU32U32U32, 3735928559.0, 3, 0, 3);
+    CommonWasmRunner3::<u32, u32, u32>::check_call_via_js(
+        r as *mut CommonWasmRunner3<u32, u32, u32>,
+        3735928559.0,
+        3,
+        0,
+        3,
+    );
     check_table(isolate, DirectHandle::<WasmTableObject>::from_handle(table), f0, f1, f2, f3, f4);
-    CommonWasmRunnerU32U32U32::check_call_via_js(r as *mut CommonWasmRunnerU32U32U32, 3735928559.0, 0, 4, 2);
+    CommonWasmRunner3::<u32, u32, u32>::check_call_via_js(
+        r as *mut CommonWasmRunner3<u32, u32, u32>,
+        3735928559.0,
+        0,
+        4,
+        2,
+    );
     check_table(isolate, DirectHandle::<WasmTableObject>::from_handle(table), f0, f1, f2, f3, f4);
-    CommonWasmRunnerU32U32U32::check_call_via_js(r as *mut CommonWasmRunnerU32U32U32, 3735928559.0, 3, 0, 99);
+    CommonWasmRunner3::<u32, u32, u32>::check_call_via_js(
+        r as *mut CommonWasmRunner3<u32, u32, u32>,
+        3735928559.0,
+        3,
+        0,
+        99,
+    );
     check_table(isolate, DirectHandle::<WasmTableObject>::from_handle(table), f0, f1, f2, f3, f4);
-    CommonWasmRunnerU32U32U32::check_call_via_js(r as *mut CommonWasmRunnerU32U32U32, 3735928559.0, 0, 1, 99);
+    CommonWasmRunner3::<u32, u32, u32>::check_call_via_js(
+        r as *mut CommonWasmRunner3<u32, u32, u32>,
+        3735928559.0,
+        0,
+        1,
+        99,
+    );
     check_table(isolate, DirectHandle::<WasmTableObject>::from_handle(table), f0, f1, f2, f3, f4);
 }
 
@@ -6805,45 +4909,7 @@ pub static RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_LIFTOFF_TABLE_COPY_OOB_WRITES_FROM
 
 pub unsafe fn start_run_wasm_bulk_memory_test_run_wasm_liftoff_table_copy_oob_writes_from0_to0_test_test_info() {
     *RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_LIFTOFF_TABLE_COPY_OOB_WRITES_FROM0_TO0_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmBulkMemoryTestRunWasmLiftoffTableCopyOobWritesFrom0To0Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_TableCopyOobWritesFrom0To0".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    590,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                590,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                590,
-            ),
-            UniquePtrRunWasmBulkMemoryTestRunWasmLiftoffTableCopyOobWritesFrom0To0Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmBulkMemoryTestRunWasmLiftoffTableCopyOobWritesFrom0To0Test>>(TestFactoryImplVtable::<RunWasmBulkMemoryTestRunWasmLiftoffTableCopyOobWritesFrom0To0Test>::new_run_wasm_bulk_memory_test_run_wasm_liftoff_table_copy_oob_writes_from0_to0_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_TableCopyOobWritesFrom0To0".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 590)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), 590), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), 590), UniquePtrRunWasmBulkMemoryTestRunWasmLiftoffTableCopyOobWritesFrom0To0Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmBulkMemoryTestRunWasmLiftoffTableCopyOobWritesFrom0To0Test>, UniquePtrRunWasmBulkMemoryTestRunWasmLiftoffTableCopyOobWritesFrom0To0Test>(TestFactoryImpl::<RunWasmBulkMemoryTestRunWasmLiftoffTableCopyOobWritesFrom0To0Test>::new_run_wasm_bulk_memory_test_run_wasm_liftoff_table_copy_oob_writes_from0_to0_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -6865,45 +4931,7 @@ pub static RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_TABLE_COPY_OOB_WRITES_FRO
 
 pub unsafe fn start_run_wasm_bulk_memory_test_run_wasm_turbofan_table_copy_oob_writes_from0_to0_test_test_info() {
     *RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_TABLE_COPY_OOB_WRITES_FROM0_TO0_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanTableCopyOobWritesFrom0To0Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_TableCopyOobWritesFrom0To0".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    590,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                590,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                590,
-            ),
-            UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanTableCopyOobWritesFrom0To0Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmBulkMemoryTestRunWasmTurbofanTableCopyOobWritesFrom0To0Test>>(TestFactoryImplVtable::<RunWasmBulkMemoryTestRunWasmTurbofanTableCopyOobWritesFrom0To0Test>::new_run_wasm_bulk_memory_test_run_wasm_turbofan_table_copy_oob_writes_from0_to0_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_TableCopyOobWritesFrom0To0".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 590)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), 590), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), 590), UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanTableCopyOobWritesFrom0To0Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmBulkMemoryTestRunWasmTurbofanTableCopyOobWritesFrom0To0Test>, UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanTableCopyOobWritesFrom0To0Test>(TestFactoryImpl::<RunWasmBulkMemoryTestRunWasmTurbofanTableCopyOobWritesFrom0To0Test>::new_run_wasm_bulk_memory_test_run_wasm_turbofan_table_copy_oob_writes_from0_to0_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -6916,8 +4944,7 @@ impl RunWasmBulkMemoryTestRunWasmLiftoffTableCopyOobWritesFrom0To0Test {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_LIFTOFF_TABLE_COPY_OOB_WRITES_FROM0_TO0_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_LIFTOFF_TABLE_COPY_OOB_WRITES_FROM0_TO0_TEST_VTABLE);
     }
 
     #[inline]
@@ -6929,8 +4956,7 @@ impl RunWasmBulkMemoryTestRunWasmTurbofanTableCopyOobWritesFrom0To0Test {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_TABLE_COPY_OOB_WRITES_FROM0_TO0_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_TABLE_COPY_OOB_WRITES_FROM0_TO0_TEST_VTABLE);
     }
 
     #[inline]
@@ -7015,45 +5041,7 @@ pub static RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_LIFTOFF_TABLE_COPY_OOB_WRITES_FROM
 
 pub unsafe fn start_run_wasm_bulk_memory_test_run_wasm_liftoff_table_copy_oob_writes_from3_to0_test_test_info() {
     *RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_LIFTOFF_TABLE_COPY_OOB_WRITES_FROM3_TO0_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmBulkMemoryTestRunWasmLiftoffTableCopyOobWritesFrom3To0Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_TableCopyOobWritesFrom3To0".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    594,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                594,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                594,
-            ),
-            UniquePtrRunWasmBulkMemoryTestRunWasmLiftoffTableCopyOobWritesFrom3To0Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmBulkMemoryTestRunWasmLiftoffTableCopyOobWritesFrom3To0Test>>(TestFactoryImplVtable::<RunWasmBulkMemoryTestRunWasmLiftoffTableCopyOobWritesFrom3To0Test>::new_run_wasm_bulk_memory_test_run_wasm_liftoff_table_copy_oob_writes_from3_to0_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_TableCopyOobWritesFrom3To0".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 594)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), 594), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), 594), UniquePtrRunWasmBulkMemoryTestRunWasmLiftoffTableCopyOobWritesFrom3To0Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmBulkMemoryTestRunWasmLiftoffTableCopyOobWritesFrom3To0Test>, UniquePtrRunWasmBulkMemoryTestRunWasmLiftoffTableCopyOobWritesFrom3To0Test>(TestFactoryImpl::<RunWasmBulkMemoryTestRunWasmLiftoffTableCopyOobWritesFrom3To0Test>::new_run_wasm_bulk_memory_test_run_wasm_liftoff_table_copy_oob_writes_from3_to0_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -7075,45 +5063,7 @@ pub static RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_TABLE_COPY_OOB_WRITES_FRO
 
 pub unsafe fn start_run_wasm_bulk_memory_test_run_wasm_turbofan_table_copy_oob_writes_from3_to0_test_test_info() {
     *RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_TABLE_COPY_OOB_WRITES_FROM3_TO0_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanTableCopyOobWritesFrom3To0Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_TableCopyOobWritesFrom3To0".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    594,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                594,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                594,
-            ),
-            UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanTableCopyOobWritesFrom3To0Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmBulkMemoryTestRunWasmTurbofanTableCopyOobWritesFrom3To0Test>>(TestFactoryImplVtable::<RunWasmBulkMemoryTestRunWasmTurbofanTableCopyOobWritesFrom3To0Test>::new_run_wasm_bulk_memory_test_run_wasm_turbofan_table_copy_oob_writes_from3_to0_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_TableCopyOobWritesFrom3To0".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 594)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), 594), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), 594), UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanTableCopyOobWritesFrom3To0Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmBulkMemoryTestRunWasmTurbofanTableCopyOobWritesFrom3To0Test>, UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanTableCopyOobWritesFrom3To0Test>(TestFactoryImpl::<RunWasmBulkMemoryTestRunWasmTurbofanTableCopyOobWritesFrom3To0Test>::new_run_wasm_bulk_memory_test_run_wasm_turbofan_table_copy_oob_writes_from3_to0_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -7126,8 +5076,7 @@ impl RunWasmBulkMemoryTestRunWasmLiftoffTableCopyOobWritesFrom3To0Test {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_LIFTOFF_TABLE_COPY_OOB_WRITES_FROM3_TO0_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_LIFTOFF_TABLE_COPY_OOB_WRITES_FROM3_TO0_TEST_VTABLE);
     }
 
     #[inline]
@@ -7139,8 +5088,7 @@ impl RunWasmBulkMemoryTestRunWasmTurbofanTableCopyOobWritesFrom3To0Test {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_TABLE_COPY_OOB_WRITES_FROM3_TO0_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_TABLE_COPY_OOB_WRITES_FROM3_TO0_TEST_VTABLE);
     }
 
     #[inline]
@@ -7225,45 +5173,7 @@ pub static RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_LIFTOFF_TABLE_COPY_OOB_WRITES_FROM
 
 pub unsafe fn start_run_wasm_bulk_memory_test_run_wasm_liftoff_table_copy_oob_writes_from5_to9_test_test_info() {
     *RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_LIFTOFF_TABLE_COPY_OOB_WRITES_FROM5_TO9_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmBulkMemoryTestRunWasmLiftoffTableCopyOobWritesFrom5To9Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_TableCopyOobWritesFrom5To9".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    598,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                598,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                598,
-            ),
-            UniquePtrRunWasmBulkMemoryTestRunWasmLiftoffTableCopyOobWritesFrom5To9Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmBulkMemoryTestRunWasmLiftoffTableCopyOobWritesFrom5To9Test>>(TestFactoryImplVtable::<RunWasmBulkMemoryTestRunWasmLiftoffTableCopyOobWritesFrom5To9Test>::new_run_wasm_bulk_memory_test_run_wasm_liftoff_table_copy_oob_writes_from5_to9_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_TableCopyOobWritesFrom5To9".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 598)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), 598), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), 598), UniquePtrRunWasmBulkMemoryTestRunWasmLiftoffTableCopyOobWritesFrom5To9Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmBulkMemoryTestRunWasmLiftoffTableCopyOobWritesFrom5To9Test>, UniquePtrRunWasmBulkMemoryTestRunWasmLiftoffTableCopyOobWritesFrom5To9Test>(TestFactoryImpl::<RunWasmBulkMemoryTestRunWasmLiftoffTableCopyOobWritesFrom5To9Test>::new_run_wasm_bulk_memory_test_run_wasm_liftoff_table_copy_oob_writes_from5_to9_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -7285,45 +5195,7 @@ pub static RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_TABLE_COPY_OOB_WRITES_FRO
 
 pub unsafe fn start_run_wasm_bulk_memory_test_run_wasm_turbofan_table_copy_oob_writes_from5_to9_test_test_info() {
     *RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_TABLE_COPY_OOB_WRITES_FROM5_TO9_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanTableCopyOobWritesFrom5To9Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_TableCopyOobWritesFrom5To9".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    598,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                598,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                598,
-            ),
-            UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanTableCopyOobWritesFrom5To9Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmBulkMemoryTestRunWasmTurbofanTableCopyOobWritesFrom5To9Test>>(TestFactoryImplVtable::<RunWasmBulkMemoryTestRunWasmTurbofanTableCopyOobWritesFrom5To9Test>::new_run_wasm_bulk_memory_test_run_wasm_turbofan_table_copy_oob_writes_from5_to9_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_TableCopyOobWritesFrom5To9".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 598)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), 598), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), 598), UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanTableCopyOobWritesFrom5To9Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmBulkMemoryTestRunWasmTurbofanTableCopyOobWritesFrom5To9Test>, UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanTableCopyOobWritesFrom5To9Test>(TestFactoryImpl::<RunWasmBulkMemoryTestRunWasmTurbofanTableCopyOobWritesFrom5To9Test>::new_run_wasm_bulk_memory_test_run_wasm_turbofan_table_copy_oob_writes_from5_to9_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -7336,8 +5208,7 @@ impl RunWasmBulkMemoryTestRunWasmLiftoffTableCopyOobWritesFrom5To9Test {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_LIFTOFF_TABLE_COPY_OOB_WRITES_FROM5_TO9_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_LIFTOFF_TABLE_COPY_OOB_WRITES_FROM5_TO9_TEST_VTABLE);
     }
 
     #[inline]
@@ -7349,8 +5220,7 @@ impl RunWasmBulkMemoryTestRunWasmTurbofanTableCopyOobWritesFrom5To9Test {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_TABLE_COPY_OOB_WRITES_FROM5_TO9_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_TABLE_COPY_OOB_WRITES_FROM5_TO9_TEST_VTABLE);
     }
 
     #[inline]
@@ -7435,45 +5305,7 @@ pub static RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_LIFTOFF_TABLE_COPY_OOB_WRITES_FROM
 
 pub unsafe fn start_run_wasm_bulk_memory_test_run_wasm_liftoff_table_copy_oob_writes_from6_to6_test_test_info() {
     *RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_LIFTOFF_TABLE_COPY_OOB_WRITES_FROM6_TO6_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmBulkMemoryTestRunWasmLiftoffTableCopyOobWritesFrom6To6Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_TableCopyOobWritesFrom6To6".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    602,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                602,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                602,
-            ),
-            UniquePtrRunWasmBulkMemoryTestRunWasmLiftoffTableCopyOobWritesFrom6To6Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmBulkMemoryTestRunWasmLiftoffTableCopyOobWritesFrom6To6Test>>(TestFactoryImplVtable::<RunWasmBulkMemoryTestRunWasmLiftoffTableCopyOobWritesFrom6To6Test>::new_run_wasm_bulk_memory_test_run_wasm_liftoff_table_copy_oob_writes_from6_to6_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_TableCopyOobWritesFrom6To6".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 602)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), 602), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), 602), UniquePtrRunWasmBulkMemoryTestRunWasmLiftoffTableCopyOobWritesFrom6To6Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmBulkMemoryTestRunWasmLiftoffTableCopyOobWritesFrom6To6Test>, UniquePtrRunWasmBulkMemoryTestRunWasmLiftoffTableCopyOobWritesFrom6To6Test>(TestFactoryImpl::<RunWasmBulkMemoryTestRunWasmLiftoffTableCopyOobWritesFrom6To6Test>::new_run_wasm_bulk_memory_test_run_wasm_liftoff_table_copy_oob_writes_from6_to6_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -7495,45 +5327,7 @@ pub static RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_TABLE_COPY_OOB_WRITES_FRO
 
 pub unsafe fn start_run_wasm_bulk_memory_test_run_wasm_turbofan_table_copy_oob_writes_from6_to6_test_test_info() {
     *RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_TABLE_COPY_OOB_WRITES_FROM6_TO6_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanTableCopyOobWritesFrom6To6Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_TableCopyOobWritesFrom6To6".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    602,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                602,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                602,
-            ),
-            UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanTableCopyOobWritesFrom6To6Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmBulkMemoryTestRunWasmTurbofanTableCopyOobWritesFrom6To6Test>>(TestFactoryImplVtable::<RunWasmBulkMemoryTestRunWasmTurbofanTableCopyOobWritesFrom6To6Test>::new_run_wasm_bulk_memory_test_run_wasm_turbofan_table_copy_oob_writes_from6_to6_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_TableCopyOobWritesFrom6To6".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 602)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), 602), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), 602), UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanTableCopyOobWritesFrom6To6Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmBulkMemoryTestRunWasmTurbofanTableCopyOobWritesFrom6To6Test>, UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanTableCopyOobWritesFrom6To6Test>(TestFactoryImpl::<RunWasmBulkMemoryTestRunWasmTurbofanTableCopyOobWritesFrom6To6Test>::new_run_wasm_bulk_memory_test_run_wasm_turbofan_table_copy_oob_writes_from6_to6_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -7546,8 +5340,7 @@ impl RunWasmBulkMemoryTestRunWasmLiftoffTableCopyOobWritesFrom6To6Test {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_LIFTOFF_TABLE_COPY_OOB_WRITES_FROM6_TO6_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_LIFTOFF_TABLE_COPY_OOB_WRITES_FROM6_TO6_TEST_VTABLE);
     }
 
     #[inline]
@@ -7559,8 +5352,7 @@ impl RunWasmBulkMemoryTestRunWasmTurbofanTableCopyOobWritesFrom6To6Test {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_TABLE_COPY_OOB_WRITES_FROM6_TO6_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_TABLE_COPY_OOB_WRITES_FROM6_TO6_TEST_VTABLE);
     }
 
     #[inline]
@@ -7630,7 +5422,7 @@ pub static RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_TABLE_COPY_OOB_WRITES_FRO
 },));
 
 pub unsafe fn test_table_copy_oob1(execution_tier: TestExecutionTier, table_dst: i32, table_src: i32) {
-    rt::object!(r = WasmRunnerU32U32U32::construct(execution_tier));
+    rt::object!(r = WasmRunner3::<u32, u32, u32>::construct(execution_tier));
     let table_size: u32 = 5;
     for _ in 0..10i32 {
         TestingModuleBuilder::add_indirect_function_table(
@@ -7642,50 +5434,113 @@ pub unsafe fn test_table_copy_oob1(execution_tier: TestExecutionTier, table_dst:
     }
     WasmRunnerBase::build(
         r as *mut WasmRunnerBase,
-        initializer_list::<u8> {
-            __begin: &[
-                EXPR_LOCAL_GET as u8,
-                0,
-                EXPR_LOCAL_GET as u8,
-                1,
-                EXPR_LOCAL_GET as u8,
-                2,
-                NUMERIC_PREFIX as u8,
-                EXPR_TABLE_COPY as u8,
-                table_dst as u8,
-                table_src as u8,
-                EXPR_I32_CONST as u8,
-                0,
-            ] as *const [u8; 12] as *const u8,
-            __size: 12,
-        },
+        initializer_list::of(&[
+            EXPR_LOCAL_GET as u8,
+            0,
+            EXPR_LOCAL_GET as u8,
+            1,
+            EXPR_LOCAL_GET as u8,
+            2,
+            NUMERIC_PREFIX as u8,
+            EXPR_TABLE_COPY as u8,
+            table_dst as u8,
+            table_src as u8,
+            EXPR_I32_CONST as u8,
+            0,
+        ]),
     );
-    CommonWasmRunnerU32U32U32::check_call_via_js(r as *mut CommonWasmRunnerU32U32U32, 0.0, 0, 0, 1); // nop
-    CommonWasmRunnerU32U32U32::check_call_via_js(r as *mut CommonWasmRunnerU32U32U32, 0.0, 0, 0, table_size); // nop
-    CommonWasmRunnerU32U32U32::check_call_via_js(
-        r as *mut CommonWasmRunnerU32U32U32,
+    CommonWasmRunner3::<u32, u32, u32>::check_call_via_js(r as *mut CommonWasmRunner3<u32, u32, u32>, 0.0, 0, 0, 1); // nop
+    CommonWasmRunner3::<u32, u32, u32>::check_call_via_js(
+        r as *mut CommonWasmRunner3<u32, u32, u32>,
+        0.0,
+        0,
+        0,
+        table_size,
+    ); // nop
+    CommonWasmRunner3::<u32, u32, u32>::check_call_via_js(
+        r as *mut CommonWasmRunner3<u32, u32, u32>,
         3735928559.0,
         0,
         0,
         table_size + 1,
     );
-    CommonWasmRunnerU32U32U32::check_call_via_js(r as *mut CommonWasmRunnerU32U32U32, 3735928559.0, 1, 0, table_size);
-    CommonWasmRunnerU32U32U32::check_call_via_js(r as *mut CommonWasmRunnerU32U32U32, 3735928559.0, 0, 1, table_size);
+    CommonWasmRunner3::<u32, u32, u32>::check_call_via_js(
+        r as *mut CommonWasmRunner3<u32, u32, u32>,
+        3735928559.0,
+        1,
+        0,
+        table_size,
+    );
+    CommonWasmRunner3::<u32, u32, u32>::check_call_via_js(
+        r as *mut CommonWasmRunner3<u32, u32, u32>,
+        3735928559.0,
+        0,
+        1,
+        table_size,
+    );
     let mut big: u32 = 1000000;
-    CommonWasmRunnerU32U32U32::check_call_via_js(r as *mut CommonWasmRunnerU32U32U32, 3735928559.0, big, 0, 0);
-    CommonWasmRunnerU32U32U32::check_call_via_js(r as *mut CommonWasmRunnerU32U32U32, 3735928559.0, 0, big, 0);
+    CommonWasmRunner3::<u32, u32, u32>::check_call_via_js(
+        r as *mut CommonWasmRunner3<u32, u32, u32>,
+        3735928559.0,
+        big,
+        0,
+        0,
+    );
+    CommonWasmRunner3::<u32, u32, u32>::check_call_via_js(
+        r as *mut CommonWasmRunner3<u32, u32, u32>,
+        3735928559.0,
+        0,
+        big,
+        0,
+    );
     let mut big: u32 = u32::MAX;
     while big > 1000 {
-        CommonWasmRunnerU32U32U32::check_call_via_js(r as *mut CommonWasmRunnerU32U32U32, 3735928559.0, big, 0, 1);
-        CommonWasmRunnerU32U32U32::check_call_via_js(r as *mut CommonWasmRunnerU32U32U32, 3735928559.0, 0, big, 1);
-        CommonWasmRunnerU32U32U32::check_call_via_js(r as *mut CommonWasmRunnerU32U32U32, 3735928559.0, 0, 0, big);
+        CommonWasmRunner3::<u32, u32, u32>::check_call_via_js(
+            r as *mut CommonWasmRunner3<u32, u32, u32>,
+            3735928559.0,
+            big,
+            0,
+            1,
+        );
+        CommonWasmRunner3::<u32, u32, u32>::check_call_via_js(
+            r as *mut CommonWasmRunner3<u32, u32, u32>,
+            3735928559.0,
+            0,
+            big,
+            1,
+        );
+        CommonWasmRunner3::<u32, u32, u32>::check_call_via_js(
+            r as *mut CommonWasmRunner3<u32, u32, u32>,
+            3735928559.0,
+            0,
+            0,
+            big,
+        );
         big >>= 1;
     }
     let mut big: u32 = 0xfffffc18;
     while big != 0 {
-        CommonWasmRunnerU32U32U32::check_call_via_js(r as *mut CommonWasmRunnerU32U32U32, 3735928559.0, big, 0, 1);
-        CommonWasmRunnerU32U32U32::check_call_via_js(r as *mut CommonWasmRunnerU32U32U32, 3735928559.0, 0, big, 1);
-        CommonWasmRunnerU32U32U32::check_call_via_js(r as *mut CommonWasmRunnerU32U32U32, 3735928559.0, 0, 0, big);
+        CommonWasmRunner3::<u32, u32, u32>::check_call_via_js(
+            r as *mut CommonWasmRunner3<u32, u32, u32>,
+            3735928559.0,
+            big,
+            0,
+            1,
+        );
+        CommonWasmRunner3::<u32, u32, u32>::check_call_via_js(
+            r as *mut CommonWasmRunner3<u32, u32, u32>,
+            3735928559.0,
+            0,
+            big,
+            1,
+        );
+        CommonWasmRunner3::<u32, u32, u32>::check_call_via_js(
+            r as *mut CommonWasmRunner3<u32, u32, u32>,
+            3735928559.0,
+            0,
+            0,
+            big,
+        );
         big <<= 1;
     }
 }
@@ -7706,45 +5561,7 @@ pub static RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_LIFTOFF_TABLE_COPY_OOB1_FROM0_TO0_
 
 pub unsafe fn start_run_wasm_bulk_memory_test_run_wasm_liftoff_table_copy_oob1_from0_to0_test_test_info() {
     *RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_LIFTOFF_TABLE_COPY_OOB1_FROM0_TO0_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmBulkMemoryTestRunWasmLiftoffTableCopyOob1From0To0Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_TableCopyOob1From0To0".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    644,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                644,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                644,
-            ),
-            UniquePtrRunWasmBulkMemoryTestRunWasmLiftoffTableCopyOob1From0To0Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmBulkMemoryTestRunWasmLiftoffTableCopyOob1From0To0Test>>(TestFactoryImplVtable::<RunWasmBulkMemoryTestRunWasmLiftoffTableCopyOob1From0To0Test>::new_run_wasm_bulk_memory_test_run_wasm_liftoff_table_copy_oob1_from0_to0_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_TableCopyOob1From0To0".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 644)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), 644), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), 644), UniquePtrRunWasmBulkMemoryTestRunWasmLiftoffTableCopyOob1From0To0Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmBulkMemoryTestRunWasmLiftoffTableCopyOob1From0To0Test>, UniquePtrRunWasmBulkMemoryTestRunWasmLiftoffTableCopyOob1From0To0Test>(TestFactoryImpl::<RunWasmBulkMemoryTestRunWasmLiftoffTableCopyOob1From0To0Test>::new_run_wasm_bulk_memory_test_run_wasm_liftoff_table_copy_oob1_from0_to0_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -7764,45 +5581,7 @@ pub static RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_TABLE_COPY_OOB1_FROM0_TO0
 
 pub unsafe fn start_run_wasm_bulk_memory_test_run_wasm_turbofan_table_copy_oob1_from0_to0_test_test_info() {
     *RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_TABLE_COPY_OOB1_FROM0_TO0_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanTableCopyOob1From0To0Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_TableCopyOob1From0To0".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    644,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                644,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                644,
-            ),
-            UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanTableCopyOob1From0To0Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmBulkMemoryTestRunWasmTurbofanTableCopyOob1From0To0Test>>(TestFactoryImplVtable::<RunWasmBulkMemoryTestRunWasmTurbofanTableCopyOob1From0To0Test>::new_run_wasm_bulk_memory_test_run_wasm_turbofan_table_copy_oob1_from0_to0_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_TableCopyOob1From0To0".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 644)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), 644), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), 644), UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanTableCopyOob1From0To0Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmBulkMemoryTestRunWasmTurbofanTableCopyOob1From0To0Test>, UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanTableCopyOob1From0To0Test>(TestFactoryImpl::<RunWasmBulkMemoryTestRunWasmTurbofanTableCopyOob1From0To0Test>::new_run_wasm_bulk_memory_test_run_wasm_turbofan_table_copy_oob1_from0_to0_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -7815,8 +5594,7 @@ impl RunWasmBulkMemoryTestRunWasmLiftoffTableCopyOob1From0To0Test {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_LIFTOFF_TABLE_COPY_OOB1_FROM0_TO0_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_LIFTOFF_TABLE_COPY_OOB1_FROM0_TO0_TEST_VTABLE);
     }
 
     #[inline]
@@ -7828,8 +5606,7 @@ impl RunWasmBulkMemoryTestRunWasmTurbofanTableCopyOob1From0To0Test {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_TABLE_COPY_OOB1_FROM0_TO0_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_TABLE_COPY_OOB1_FROM0_TO0_TEST_VTABLE);
     }
 
     #[inline]
@@ -7914,45 +5691,7 @@ pub static RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_LIFTOFF_TABLE_COPY_OOB1_FROM3_TO0_
 
 pub unsafe fn start_run_wasm_bulk_memory_test_run_wasm_liftoff_table_copy_oob1_from3_to0_test_test_info() {
     *RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_LIFTOFF_TABLE_COPY_OOB1_FROM3_TO0_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmBulkMemoryTestRunWasmLiftoffTableCopyOob1From3To0Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_TableCopyOob1From3To0".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    648,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                648,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                648,
-            ),
-            UniquePtrRunWasmBulkMemoryTestRunWasmLiftoffTableCopyOob1From3To0Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmBulkMemoryTestRunWasmLiftoffTableCopyOob1From3To0Test>>(TestFactoryImplVtable::<RunWasmBulkMemoryTestRunWasmLiftoffTableCopyOob1From3To0Test>::new_run_wasm_bulk_memory_test_run_wasm_liftoff_table_copy_oob1_from3_to0_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_TableCopyOob1From3To0".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 648)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), 648), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), 648), UniquePtrRunWasmBulkMemoryTestRunWasmLiftoffTableCopyOob1From3To0Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmBulkMemoryTestRunWasmLiftoffTableCopyOob1From3To0Test>, UniquePtrRunWasmBulkMemoryTestRunWasmLiftoffTableCopyOob1From3To0Test>(TestFactoryImpl::<RunWasmBulkMemoryTestRunWasmLiftoffTableCopyOob1From3To0Test>::new_run_wasm_bulk_memory_test_run_wasm_liftoff_table_copy_oob1_from3_to0_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -7972,45 +5711,7 @@ pub static RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_TABLE_COPY_OOB1_FROM3_TO0
 
 pub unsafe fn start_run_wasm_bulk_memory_test_run_wasm_turbofan_table_copy_oob1_from3_to0_test_test_info() {
     *RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_TABLE_COPY_OOB1_FROM3_TO0_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanTableCopyOob1From3To0Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_TableCopyOob1From3To0".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    648,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                648,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                648,
-            ),
-            UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanTableCopyOob1From3To0Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmBulkMemoryTestRunWasmTurbofanTableCopyOob1From3To0Test>>(TestFactoryImplVtable::<RunWasmBulkMemoryTestRunWasmTurbofanTableCopyOob1From3To0Test>::new_run_wasm_bulk_memory_test_run_wasm_turbofan_table_copy_oob1_from3_to0_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_TableCopyOob1From3To0".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 648)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), 648), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), 648), UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanTableCopyOob1From3To0Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmBulkMemoryTestRunWasmTurbofanTableCopyOob1From3To0Test>, UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanTableCopyOob1From3To0Test>(TestFactoryImpl::<RunWasmBulkMemoryTestRunWasmTurbofanTableCopyOob1From3To0Test>::new_run_wasm_bulk_memory_test_run_wasm_turbofan_table_copy_oob1_from3_to0_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -8023,8 +5724,7 @@ impl RunWasmBulkMemoryTestRunWasmLiftoffTableCopyOob1From3To0Test {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_LIFTOFF_TABLE_COPY_OOB1_FROM3_TO0_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_LIFTOFF_TABLE_COPY_OOB1_FROM3_TO0_TEST_VTABLE);
     }
 
     #[inline]
@@ -8036,8 +5736,7 @@ impl RunWasmBulkMemoryTestRunWasmTurbofanTableCopyOob1From3To0Test {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_TABLE_COPY_OOB1_FROM3_TO0_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_TABLE_COPY_OOB1_FROM3_TO0_TEST_VTABLE);
     }
 
     #[inline]
@@ -8122,45 +5821,7 @@ pub static RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_LIFTOFF_TABLE_COPY_OOB1_FROM5_TO9_
 
 pub unsafe fn start_run_wasm_bulk_memory_test_run_wasm_liftoff_table_copy_oob1_from5_to9_test_test_info() {
     *RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_LIFTOFF_TABLE_COPY_OOB1_FROM5_TO9_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmBulkMemoryTestRunWasmLiftoffTableCopyOob1From5To9Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_TableCopyOob1From5To9".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    652,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                652,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                652,
-            ),
-            UniquePtrRunWasmBulkMemoryTestRunWasmLiftoffTableCopyOob1From5To9Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmBulkMemoryTestRunWasmLiftoffTableCopyOob1From5To9Test>>(TestFactoryImplVtable::<RunWasmBulkMemoryTestRunWasmLiftoffTableCopyOob1From5To9Test>::new_run_wasm_bulk_memory_test_run_wasm_liftoff_table_copy_oob1_from5_to9_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_TableCopyOob1From5To9".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 652)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), 652), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), 652), UniquePtrRunWasmBulkMemoryTestRunWasmLiftoffTableCopyOob1From5To9Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmBulkMemoryTestRunWasmLiftoffTableCopyOob1From5To9Test>, UniquePtrRunWasmBulkMemoryTestRunWasmLiftoffTableCopyOob1From5To9Test>(TestFactoryImpl::<RunWasmBulkMemoryTestRunWasmLiftoffTableCopyOob1From5To9Test>::new_run_wasm_bulk_memory_test_run_wasm_liftoff_table_copy_oob1_from5_to9_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -8180,45 +5841,7 @@ pub static RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_TABLE_COPY_OOB1_FROM5_TO9
 
 pub unsafe fn start_run_wasm_bulk_memory_test_run_wasm_turbofan_table_copy_oob1_from5_to9_test_test_info() {
     *RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_TABLE_COPY_OOB1_FROM5_TO9_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanTableCopyOob1From5To9Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_TableCopyOob1From5To9".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    652,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                652,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                652,
-            ),
-            UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanTableCopyOob1From5To9Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmBulkMemoryTestRunWasmTurbofanTableCopyOob1From5To9Test>>(TestFactoryImplVtable::<RunWasmBulkMemoryTestRunWasmTurbofanTableCopyOob1From5To9Test>::new_run_wasm_bulk_memory_test_run_wasm_turbofan_table_copy_oob1_from5_to9_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_TableCopyOob1From5To9".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 652)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), 652), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), 652), UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanTableCopyOob1From5To9Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmBulkMemoryTestRunWasmTurbofanTableCopyOob1From5To9Test>, UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanTableCopyOob1From5To9Test>(TestFactoryImpl::<RunWasmBulkMemoryTestRunWasmTurbofanTableCopyOob1From5To9Test>::new_run_wasm_bulk_memory_test_run_wasm_turbofan_table_copy_oob1_from5_to9_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -8231,8 +5854,7 @@ impl RunWasmBulkMemoryTestRunWasmLiftoffTableCopyOob1From5To9Test {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_LIFTOFF_TABLE_COPY_OOB1_FROM5_TO9_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_LIFTOFF_TABLE_COPY_OOB1_FROM5_TO9_TEST_VTABLE);
     }
 
     #[inline]
@@ -8244,8 +5866,7 @@ impl RunWasmBulkMemoryTestRunWasmTurbofanTableCopyOob1From5To9Test {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_TABLE_COPY_OOB1_FROM5_TO9_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_TABLE_COPY_OOB1_FROM5_TO9_TEST_VTABLE);
     }
 
     #[inline]
@@ -8330,45 +5951,7 @@ pub static RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_LIFTOFF_TABLE_COPY_OOB1_FROM6_TO6_
 
 pub unsafe fn start_run_wasm_bulk_memory_test_run_wasm_liftoff_table_copy_oob1_from6_to6_test_test_info() {
     *RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_LIFTOFF_TABLE_COPY_OOB1_FROM6_TO6_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmBulkMemoryTestRunWasmLiftoffTableCopyOob1From6To6Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmLiftoff_TableCopyOob1From6To6".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    656,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                656,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                656,
-            ),
-            UniquePtrRunWasmBulkMemoryTestRunWasmLiftoffTableCopyOob1From6To6Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmBulkMemoryTestRunWasmLiftoffTableCopyOob1From6To6Test>>(TestFactoryImplVtable::<RunWasmBulkMemoryTestRunWasmLiftoffTableCopyOob1From6To6Test>::new_run_wasm_bulk_memory_test_run_wasm_liftoff_table_copy_oob1_from6_to6_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_TableCopyOob1From6To6".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 656)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), 656), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), 656), UniquePtrRunWasmBulkMemoryTestRunWasmLiftoffTableCopyOob1From6To6Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmBulkMemoryTestRunWasmLiftoffTableCopyOob1From6To6Test>, UniquePtrRunWasmBulkMemoryTestRunWasmLiftoffTableCopyOob1From6To6Test>(TestFactoryImpl::<RunWasmBulkMemoryTestRunWasmLiftoffTableCopyOob1From6To6Test>::new_run_wasm_bulk_memory_test_run_wasm_liftoff_table_copy_oob1_from6_to6_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -8388,45 +5971,7 @@ pub static RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_TABLE_COPY_OOB1_FROM6_TO6
 
 pub unsafe fn start_run_wasm_bulk_memory_test_run_wasm_turbofan_table_copy_oob1_from6_to6_test_test_info() {
     *RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_TABLE_COPY_OOB1_FROM6_TO6_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanTableCopyOob1From6To6Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunWasmTurbofan_TableCopyOob1From6To6".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    656,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_execution_test_base(),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                656,
-            ),
-            SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
-                656,
-            ),
-            UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanTableCopyOob1From6To6Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunWasmBulkMemoryTestRunWasmTurbofanTableCopyOob1From6To6Test>>(TestFactoryImplVtable::<RunWasmBulkMemoryTestRunWasmTurbofanTableCopyOob1From6To6Test>::new_run_wasm_bulk_memory_test_run_wasm_turbofan_table_copy_oob1_from6_to6_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_TableCopyOob1From6To6".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 656)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), 656), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(), 656), UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanTableCopyOob1From6To6Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunWasmBulkMemoryTestRunWasmTurbofanTableCopyOob1From6To6Test>, UniquePtrRunWasmBulkMemoryTestRunWasmTurbofanTableCopyOob1From6To6Test>(TestFactoryImpl::<RunWasmBulkMemoryTestRunWasmTurbofanTableCopyOob1From6To6Test>::new_run_wasm_bulk_memory_test_run_wasm_turbofan_table_copy_oob1_from6_to6_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -8439,8 +5984,7 @@ impl RunWasmBulkMemoryTestRunWasmLiftoffTableCopyOob1From6To6Test {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_LIFTOFF_TABLE_COPY_OOB1_FROM6_TO6_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_LIFTOFF_TABLE_COPY_OOB1_FROM6_TO6_TEST_VTABLE);
     }
 
     #[inline]
@@ -8452,8 +5996,7 @@ impl RunWasmBulkMemoryTestRunWasmTurbofanTableCopyOob1From6To6Test {
     pub unsafe fn construct(this: *mut Self) {
         WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_TABLE_COPY_OOB1_FROM6_TO6_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_WASM_BULK_MEMORY_TEST_RUN_WASM_TURBOFAN_TABLE_COPY_OOB1_FROM6_TO6_TEST_VTABLE);
     }
 
     #[inline]

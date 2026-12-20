@@ -11,9 +11,9 @@
 
 use crate::imports::__libcpp_verbose_abort;
 use crate::lib::string::{CharTraitsI8, __do_string_hash, __str_find_first_not_of};
-use crate::lib::string_view::basic_string_view;
+use crate::lib::string_view::string_view;
 
-impl basic_string_view<i8, CharTraitsI8> {
+impl string_view {
     #[inline]
     pub unsafe fn front(self) -> *const i8 {
         rt::check!(
@@ -43,7 +43,7 @@ pub struct __string_view_hash {
 
 impl __string_view_hash {
     #[inline]
-    pub unsafe fn call(self, __val: basic_string_view<i8, CharTraitsI8>) -> usize {
+    pub unsafe fn call(self, __val: string_view) -> usize {
         __do_string_hash(__val.data(), __val.data().add(__val.size()))
     }
 }

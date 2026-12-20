@@ -5,32 +5,29 @@
 // From src/sandbox/trusted-pointer-table-inl.h, src/sandbox/trusted-pointer-table.cc, src/sandbox/trusted-pointer-table.h
 
 use crate::include::v8_internal::{
-    NULL_ADDRESS, NULL_TRUSTED_POINTER_HANDLE, TRUSTED_POINTER_HANDLE_SHIFT, TRUSTED_POINTER_TABLE_ENTRY_SIZE, TagRange,
+    CppHeapPointerTagRange, NULL_ADDRESS, NULL_TRUSTED_POINTER_HANDLE, TRUSTED_POINTER_HANDLE_SHIFT,
+    TRUSTED_POINTER_TABLE_ENTRY_SIZE,
 };
 use crate::lib::atomic::{
-    AtomicBaseTrustedPointerTaggingScheme, AtomicTrustedPointerTaggingScheme, MEMORY_ORDER_ACQUIRE,
-    MEMORY_ORDER_RELAXED, MEMORY_ORDER_RELEASE,
+    AtomicBaseTrustedPointerTaggingScheme, MEMORY_ORDER_ACQUIRE, MEMORY_ORDER_RELAXED, MEMORY_ORDER_RELEASE, atomic,
 };
+use crate::lib::memory::allocator;
 use crate::lib::optional::optional;
-use crate::lib::vector::VectorTrustedPointerRegistryEntry;
-use crate::opaque::SharedFlagTag;
-use crate::src::base::logging::{check, check_eq_2, v8_fatal};
-use crate::src::base::strong_alias::StrongAlias;
-use crate::src::copies::base::logging::cmp_eq_impl_trusted_pointer_tag;
+use crate::lib::vector::vector;
+use crate::src::base::logging::{check, check_eq_2, cmp_eq_impl_7, v8_fatal};
+use crate::src::base::strong_alias::SharedFlag;
 use crate::src::execution::isolate::Isolate;
-use crate::src::heap::mark_compact::MarkCompactCollectorUpdatePointersInPointerTablesClosure_2;
 use crate::src::heap::read_only_heap::ReadOnlyHeap;
-use crate::src::heap::read_only_spaces::ReadOnlyArtifacts;
+use crate::src::heap::read_only_spaces::{ReadOnlyArtifacts, TrustedPointerRegistryEntry};
 use crate::src::logging::counters::{Counters, Histogram};
 use crate::src::objects::casting::{CastTraitsHeapObject, CastTraitsImpl, cast, is};
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::map::Map;
 use crate::src::objects::objects::Object;
 use crate::src::objects::tagged::{TaggedHeapObject, TaggedObject};
-use crate::src::sandbox::cppheap_pointer_table::{Call, GetNextFreelistEntryIndex, MakeFreelistEntry};
-use crate::src::sandbox::external_entity_table::{ExternalEntityTable, ExternalEntityTableSpace};
+use crate::src::sandbox::external_entity_table::{ExternalEntityTable, ExternalEntityTableSpace, GetNextFreelistEntryIndex};
 use crate::src::sandbox::sandbox::outside_sandbox;
-use crate::src::sandbox::segmented_table::{SegmentedTable, UnsealReadOnlySegmentScope};
+use crate::src::sandbox::segmented_table::{MakeFreelistEntry, SegmentedTable, UnsealReadOnlySegmentScope};
 use crate::src::sandbox::tagged_payload::TaggedPayload;
 use crate::src::sandbox::trusted_pointer_scope::TrustedPointerPublishingScope;
 use crate::src::sandbox::trusted_pointer_tag::{
@@ -42,14 +39,13 @@ use crate::src::sandbox::trusted_pointer_tag::{
     is_trusted_space_migration_in_progress_for_objects_with_tag, trusted_pointer_tag_from_instance_type,
 };
 
-/// *
 /// The entries of a TrustedPointerTable.
 ///
 /// Each entry contains an (absolute) pointer to a TrustedObject.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TrustedPointerTableEntry {
-    pub payload: AtomicTrustedPointerTaggingScheme,
+    pub payload: atomic<TaggedPayload<TrustedPointerTaggingScheme>, AtomicBaseTrustedPointerTaggingScheme>,
 }
 
 /// TrustedPointerTable entries consist of a single pointer-sized word
@@ -84,7 +80,6 @@ impl TrustedPointerTableEntry {
 
 const _: () = assert!(size_of::<TrustedPointerTableEntry>() == TRUSTED_POINTER_TABLE_ENTRY_SIZE as usize);
 
-/// *
 /// A table containing (full) pointers to TrustedObjects.
 ///
 /// When the sandbox is enabled, a trusted pointer table (TPT) is used to safely
@@ -144,12 +139,7 @@ impl TrustedPointerTableEntry {
     }
 }
 
-impl MakeFreelistEntry for TrustedPointerTableEntry {
-    #[inline(always)]
-    unsafe fn make_freelist_entry(this: *mut Self, next_entry_index: u32) {
-        TrustedPointerTableEntry::make_freelist_entry(this, next_entry_index)
-    }
-}
+rt::forward!(TrustedPointerTableEntry as MakeFreelistEntry: make_freelist_entry(this: *mut Self, next_entry_index: u32) = Self::make_freelist_entry);
 
 impl TrustedPointerTableEntry {
     /// Make this entry a zapped entry. Zapped entries contain invalid pointers.
@@ -166,7 +156,7 @@ impl TrustedPointerTableEntry {
     /// the given tag, otherwise an inaccessible pointer will be returned.
     /// This entry must not be a freelist entry.
     #[inline]
-    pub unsafe fn get_pointer(this: *const Self, tag_range: TagRange) -> usize {
+    pub unsafe fn get_pointer(this: *const Self, tag_range: CppHeapPointerTagRange) -> usize {
         AtomicBaseTrustedPointerTaggingScheme::load(&raw const (*this).payload.base, MEMORY_ORDER_ACQUIRE)
             .untag(tag_range)
     }
@@ -187,7 +177,7 @@ impl TrustedPointerTableEntry {
 
     /// Returns true if this entry contains a pointer with the given tag.
     #[inline]
-    pub unsafe fn has_pointer(this: *const Self, tag_range: TagRange) -> bool {
+    pub unsafe fn has_pointer(this: *const Self, tag_range: CppHeapPointerTagRange) -> bool {
         let payload =
             AtomicBaseTrustedPointerTaggingScheme::load(&raw const (*this).payload.base, MEMORY_ORDER_ACQUIRE);
         if !payload.contains_pointer() {
@@ -199,10 +189,10 @@ impl TrustedPointerTableEntry {
     /// Returns the payload if the tag matches either {tag_range} or
     /// {UNPUBLISHED_TRUSTED_POINTER_TAG}.
     #[inline]
-    pub unsafe fn get_maybe_unpublished(this: *const Self, tag_range: TagRange) -> usize {
+    pub unsafe fn get_maybe_unpublished(this: *const Self, tag_range: CppHeapPointerTagRange) -> usize {
         let payload =
             AtomicBaseTrustedPointerTaggingScheme::load(&raw const (*this).payload.base, MEMORY_ORDER_ACQUIRE);
-        if payload.is_tagged_with_tag_in::<{ TaggedPayload::<TrustedPointerTaggingScheme>::TAG_MASK }, { TaggedPayload::<TrustedPointerTaggingScheme>::TAG_SHIFT }>(TagRange::new(UNPUBLISHED_TRUSTED_POINTER_TAG)) {
+        if payload.is_tagged_with_tag_in::<{ TaggedPayload::<TrustedPointerTaggingScheme>::TAG_MASK }, { TaggedPayload::<TrustedPointerTaggingScheme>::TAG_SHIFT }>(CppHeapPointerTagRange::new(UNPUBLISHED_TRUSTED_POINTER_TAG)) {
             return payload.untag_2(UNPUBLISHED_TRUSTED_POINTER_TAG);
         }
         payload.untag(tag_range)
@@ -211,10 +201,10 @@ impl TrustedPointerTableEntry {
     /// Returns NULL_ADDRESS if this entry is unpublished, otherwise checks that
     /// the payload matches {tag_range} and returns it.
     #[inline]
-    pub unsafe fn get_if_published(this: *const Self, tag_range: TagRange) -> usize {
+    pub unsafe fn get_if_published(this: *const Self, tag_range: CppHeapPointerTagRange) -> usize {
         let payload =
             AtomicBaseTrustedPointerTaggingScheme::load(&raw const (*this).payload.base, MEMORY_ORDER_ACQUIRE);
-        if payload.is_tagged_with_tag_in::<{ TaggedPayload::<TrustedPointerTaggingScheme>::TAG_MASK }, { TaggedPayload::<TrustedPointerTaggingScheme>::TAG_SHIFT }>(TagRange::new(UNPUBLISHED_TRUSTED_POINTER_TAG)) {
+        if payload.is_tagged_with_tag_in::<{ TaggedPayload::<TrustedPointerTaggingScheme>::TAG_MASK }, { TaggedPayload::<TrustedPointerTaggingScheme>::TAG_SHIFT }>(CppHeapPointerTagRange::new(UNPUBLISHED_TRUSTED_POINTER_TAG)) {
             return NULL_ADDRESS;
         }
         payload.untag(tag_range)
@@ -292,12 +282,7 @@ impl TrustedPointerTableEntry {
     }
 }
 
-impl GetNextFreelistEntryIndex for TrustedPointerTableEntry {
-    #[inline(always)]
-    unsafe fn get_next_freelist_entry_index(this: *const Self) -> optional<u32> {
-        TrustedPointerTableEntry::get_next_freelist_entry_index(this)
-    }
-}
+rt::forward!(TrustedPointerTableEntry as GetNextFreelistEntryIndex: get_next_freelist_entry_index(this: *const Self) -> optional<u32> = Self::get_next_freelist_entry_index);
 
 impl TrustedPointerTableEntry {
     /// Mark this entry as alive during garbage collection.
@@ -345,27 +330,27 @@ impl TrustedPointerTable {
     ///
     /// This method is atomic and can be called from background threads.
     #[inline]
-    pub unsafe fn get(this: *const Self, handle: u32, tag_range: TagRange) -> usize {
+    pub unsafe fn get(this: *const Self, handle: u32, tag_range: CppHeapPointerTagRange) -> usize {
         let index = Self::handle_to_index(this, handle);
         TrustedPointerTableEntry::get_pointer(
-            SegmentedTable::<TrustedPointerTableEntry, 67108864>::at_const(&raw const (*this).base.base, index),
+            SegmentedTable::<TrustedPointerTableEntry, 67108864>::at(&raw const (*this).base.base, index),
             tag_range,
         )
     }
 
     /// Allows UNPUBLISHED_TRUSTED_POINTER_TAG in addition to the specified {tag}.
     #[inline]
-    pub unsafe fn get_maybe_unpublished(this: *const Self, handle: u32, tag_range: TagRange) -> usize {
+    pub unsafe fn get_maybe_unpublished(this: *const Self, handle: u32, tag_range: CppHeapPointerTagRange) -> usize {
         let index = Self::handle_to_index(this, handle);
-        let entry = SegmentedTable::<TrustedPointerTableEntry, 67108864>::at_const(&raw const (*this).base.base, index);
+        let entry = SegmentedTable::<TrustedPointerTableEntry, 67108864>::at(&raw const (*this).base.base, index);
         TrustedPointerTableEntry::get_maybe_unpublished(entry, tag_range)
     }
 
     /// Returns NULL_ADDRESS if the entry is unpublished.
     #[inline]
-    pub unsafe fn get_if_published(this: *const Self, handle: u32, tag_range: TagRange) -> usize {
+    pub unsafe fn get_if_published(this: *const Self, handle: u32, tag_range: CppHeapPointerTagRange) -> usize {
         TrustedPointerTableEntry::get_if_published(
-            SegmentedTable::<TrustedPointerTableEntry, 67108864>::at_const(
+            SegmentedTable::<TrustedPointerTableEntry, 67108864>::at(
                 &raw const (*this).base.base,
                 Self::handle_to_index(this, handle),
             ),
@@ -380,13 +365,13 @@ impl TrustedPointerTable {
     #[inline]
     pub unsafe fn update(this: *mut Self, handle: u32, pointer: usize) {
         let index = Self::handle_to_index(this, handle);
-        let tag = TrustedPointerTableEntry::get_tag(SegmentedTable::<TrustedPointerTableEntry, 67108864>::at(
+        let tag = TrustedPointerTableEntry::get_tag(SegmentedTable::<TrustedPointerTableEntry, 67108864>::at_mut(
             &raw mut (*this).base.base,
             index,
         ));
         Self::validate(this, pointer, tag);
         TrustedPointerTableEntry::set_pointer(
-            SegmentedTable::<TrustedPointerTableEntry, 67108864>::at(&raw mut (*this).base.base, index),
+            SegmentedTable::<TrustedPointerTableEntry, 67108864>::at_mut(&raw mut (*this).base.base, index),
             pointer,
             tag,
         );
@@ -409,7 +394,7 @@ impl TrustedPointerTable {
             { ExternalEntityTable::<TrustedPointerTableEntry, 67108864>::END_OF_READ_ONLY_INDEX },
         >(this as *mut ExternalEntityTable<TrustedPointerTableEntry, 67108864>, space);
         TrustedPointerTableEntry::make_trusted_pointer_entry(
-            SegmentedTable::<TrustedPointerTableEntry, 67108864>::at(&raw mut (*this).base.base, index),
+            SegmentedTable::<TrustedPointerTableEntry, 67108864>::at_mut(&raw mut (*this).base.base, index),
             pointer,
             tag,
             ExternalEntityTableSpace::<TrustedPointerTableEntry, 67108864>::allocate_black(space),
@@ -417,7 +402,7 @@ impl TrustedPointerTable {
         if !scope.is_null() {
             TrustedPointerPublishingScope::track_pointer(
                 scope,
-                SegmentedTable::<TrustedPointerTableEntry, 67108864>::at(&raw mut (*this).base.base, index),
+                SegmentedTable::<TrustedPointerTableEntry, 67108864>::at_mut(&raw mut (*this).base.base, index),
             );
         }
         Self::index_to_handle(this, index)
@@ -437,7 +422,7 @@ impl TrustedPointerTable {
             return;
         }
         let index = Self::handle_to_index(this, handle);
-        TrustedPointerTableEntry::mark(SegmentedTable::<TrustedPointerTableEntry, 67108864>::at(
+        TrustedPointerTableEntry::mark(SegmentedTable::<TrustedPointerTableEntry, 67108864>::at_mut(
             &raw mut (*this).base.base,
             index,
         ));
@@ -449,7 +434,7 @@ impl TrustedPointerTable {
     #[inline]
     pub unsafe fn zap(this: *mut Self, handle: u32) {
         let index = Self::handle_to_index(this, handle);
-        TrustedPointerTableEntry::make_zapped_entry(SegmentedTable::<TrustedPointerTableEntry, 67108864>::at(
+        TrustedPointerTableEntry::make_zapped_entry(SegmentedTable::<TrustedPointerTableEntry, 67108864>::at_mut(
             &raw mut (*this).base.base,
             index,
         ));
@@ -464,7 +449,7 @@ impl TrustedPointerTable {
     pub unsafe fn publish(this: *mut Self, handle: u32, tag: TrustedPointerTag) {
         let index = Self::handle_to_index(this, handle);
         TrustedPointerTableEntry::publish(
-            SegmentedTable::<TrustedPointerTableEntry, 67108864>::at(&raw mut (*this).base.base, index),
+            SegmentedTable::<TrustedPointerTableEntry, 67108864>::at_mut(&raw mut (*this).base.base, index),
             tag,
         );
     }
@@ -473,7 +458,7 @@ impl TrustedPointerTable {
     #[inline]
     pub unsafe fn unpublish(this: *mut Self, handle: u32) {
         let index = Self::handle_to_index(this, handle);
-        TrustedPointerTableEntry::unpublish(SegmentedTable::<TrustedPointerTableEntry, 67108864>::at(
+        TrustedPointerTableEntry::unpublish(SegmentedTable::<TrustedPointerTableEntry, 67108864>::at_mut(
             &raw mut (*this).base.base,
             index,
         ));
@@ -484,8 +469,8 @@ impl TrustedPointerTable {
     pub unsafe fn is_unpublished(this: *const Self, handle: u32) -> bool {
         let index = Self::handle_to_index(this, handle);
         TrustedPointerTableEntry::has_pointer(
-            SegmentedTable::<TrustedPointerTableEntry, 67108864>::at_const(&raw const (*this).base.base, index),
-            TagRange::new(UNPUBLISHED_TRUSTED_POINTER_TAG),
+            SegmentedTable::<TrustedPointerTableEntry, 67108864>::at(&raw const (*this).base.base, index),
+            CppHeapPointerTagRange::new(UNPUBLISHED_TRUSTED_POINTER_TAG),
         )
     }
 
@@ -497,55 +482,24 @@ impl TrustedPointerTable {
     pub unsafe fn iterate_active_entries_in(
         this: *mut Self,
         space: *mut ExternalEntityTableSpace<TrustedPointerTableEntry, 67108864>,
-        mut callback: MarkCompactCollectorUpdatePointersInPointerTablesClosure_2,
+        callback: impl Fn(u32, usize) + Copy,
     ) {
         ExternalEntityTable::<TrustedPointerTableEntry, 67108864>::iterate_entries_in::<
-            TrustedPointerTableIterateActiveEntriesInClosure,
             { SegmentedTable::<TrustedPointerTableEntry, 67108864>::ENTRIES_PER_SEGMENT },
-        >(
-            this as *mut ExternalEntityTable<TrustedPointerTableEntry, 67108864>,
-            space,
-            TrustedPointerTableIterateActiveEntriesInClosure { this_: this, callback: &raw mut callback },
-        );
+        >(this as *mut ExternalEntityTable<TrustedPointerTableEntry, 67108864>, space, move |index: u32| {
+            if !TrustedPointerTableEntry::is_freelist_entry(
+                SegmentedTable::<TrustedPointerTableEntry, 67108864>::at_mut(&raw mut (*this).base.base, index),
+            ) {
+                // We might see unpublished entries here and also need to handle them.
+                let pointer = TrustedPointerTableEntry::get_pointer(
+                    SegmentedTable::<TrustedPointerTableEntry, 67108864>::at_mut(&raw mut (*this).base.base, index),
+                    ALL_TRUSTED_POINTER_TAGS_INCLUDING_UNPUBLISHED,
+                );
+                callback(Self::index_to_handle(this, index), pointer);
+            }
+        });
     }
-}
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TrustedPointerTableIterateActiveEntriesInClosure {
-    pub this_: *mut TrustedPointerTable,
-    pub callback: *mut MarkCompactCollectorUpdatePointersInPointerTablesClosure_2,
-}
-
-impl TrustedPointerTableIterateActiveEntriesInClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, index: u32) {
-        if !TrustedPointerTableEntry::is_freelist_entry(SegmentedTable::<TrustedPointerTableEntry, 67108864>::at(
-            &raw mut (*(*this).this_).base.base,
-            index,
-        )) {
-            // We might see unpublished entries here and also need to handle them.
-            let pointer = TrustedPointerTableEntry::get_pointer(
-                SegmentedTable::<TrustedPointerTableEntry, 67108864>::at(&raw mut (*(*this).this_).base.base, index),
-                ALL_TRUSTED_POINTER_TAGS_INCLUDING_UNPUBLISHED,
-            );
-            MarkCompactCollectorUpdatePointersInPointerTablesClosure_2::call(
-                (*this).callback,
-                TrustedPointerTable::index_to_handle((*this).this_, index),
-                pointer,
-            );
-        }
-    }
-}
-
-impl Call for TrustedPointerTableIterateActiveEntriesInClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, index: u32) {
-        TrustedPointerTableIterateActiveEntriesInClosure::call(this, index)
-    }
-}
-
-impl TrustedPointerTable {
     #[inline]
     pub unsafe fn handle_to_index(this: *const Self, handle: u32) -> u32 {
         let index = handle >> TRUSTED_POINTER_HANDLE_SHIFT;
@@ -590,8 +544,8 @@ impl TrustedPointerTable {
         let _unseal_scope = rt::scoped(UnsealReadOnlySegmentScope::new(&raw mut (*this).base.base.base));
         let range = ReadOnlyArtifacts::trusted_pointer_registry(artifacts);
         for registry_entry in rt::each(
-            VectorTrustedPointerRegistryEntry::begin_const(range).__i,
-            VectorTrustedPointerRegistryEntry::end_const(range).__i,
+            vector::<TrustedPointerRegistryEntry, allocator<TrustedPointerRegistryEntry>>::begin(range).__i,
+            vector::<TrustedPointerRegistryEntry, allocator<TrustedPointerRegistryEntry>>::end(range).__i,
         ) {
             let handle = Self::allocate_and_initialize_entry(
                 this,
@@ -631,88 +585,65 @@ impl TrustedPointerTable {
     /// whenever we can execute JS or Wasm code.
     pub unsafe fn verify(
         this: *mut Self,
-        mut isolate: *mut Isolate,
+        isolate: *mut Isolate,
         space: *mut ExternalEntityTableSpace<TrustedPointerTableEntry, 67108864>,
     ) {
         ExternalEntityTable::<TrustedPointerTableEntry, 67108864>::iterate_entries_in::<
-            TrustedPointerTableVerifyClosure,
             { SegmentedTable::<TrustedPointerTableEntry, 67108864>::ENTRIES_PER_SEGMENT },
-        >(
-            this as *mut ExternalEntityTable<TrustedPointerTableEntry, 67108864>,
-            space,
-            TrustedPointerTableVerifyClosure { this_: this, isolate: &raw mut isolate },
-        );
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TrustedPointerTableVerifyClosure {
-    pub this_: *mut TrustedPointerTable,
-    pub isolate: *mut *mut Isolate,
-}
-
-impl TrustedPointerTableVerifyClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, index: u32) {
-        let entry =
-            SegmentedTable::<TrustedPointerTableEntry, 67108864>::at(&raw mut (*(*this).this_).base.base, index);
-        let tag = TrustedPointerTableEntry::get_tag(entry);
-        if tag == TRUSTED_POINTER_NULL_TAG
-            || tag == TRUSTED_POINTER_FREE_ENTRY_TAG
-            || tag == TRUSTED_POINTER_ZAPPED_ENTRY_TAG
-            || tag == UNPUBLISHED_TRUSTED_POINTER_TAG
-        {
-            return;
-        }
-        let pointer = TrustedPointerTableEntry::get_pointer(entry, TagRange::new(tag));
-        // 1. The pointer must point outside of the sandbox or be write-protected in
-        // Read-Only space.
-        if ReadOnlyHeap::contains(pointer) {
+        >(this as *mut ExternalEntityTable<TrustedPointerTableEntry, 67108864>, space, move |index: u32| {
+            let entry = SegmentedTable::<TrustedPointerTableEntry, 67108864>::at_mut(&raw mut (*this).base.base, index);
+            let tag = TrustedPointerTableEntry::get_tag(entry);
+            if tag == TRUSTED_POINTER_NULL_TAG
+                || tag == TRUSTED_POINTER_FREE_ENTRY_TAG
+                || tag == TRUSTED_POINTER_ZAPPED_ENTRY_TAG
+                || tag == UNPUBLISHED_TRUSTED_POINTER_TAG
+            {
+                return;
+            }
+            let pointer = TrustedPointerTableEntry::get_pointer(entry, CppHeapPointerTagRange::new(tag));
+            // 1. The pointer must point outside of the sandbox or be write-protected in
+            // Read-Only space.
+            if ReadOnlyHeap::contains(pointer) {
+                check!(
+                    tag == CODE_TRUSTED_POINTER_TAG || tag == UNCOMPILED_DATA_TRUSTED_POINTER_TAG,
+                    c"tag == kCodeTrustedPointerTag || tag == kUncompiledDataTrustedPointerTag"
+                );
+            } else {
+                check!(
+                    outside_sandbox(pointer) || is_trusted_space_migration_in_progress_for_objects_with_tag(tag),
+                    c"OutsideSandbox(pointer) || IsTrustedSpaceMigrationInProgressForObjectsWithTag(tag)"
+                );
+            }
+            // 2. The object must be a valid HeapObject.
+            let obj_ptr = TaggedObject::with_o(pointer);
             check!(
-                tag == CODE_TRUSTED_POINTER_TAG || tag == UNCOMPILED_DATA_TRUSTED_POINTER_TAG,
-                c"tag == kCodeTrustedPointerTag || tag == kUncompiledDataTrustedPointerTag"
+                is::<
+                    TaggedObject,
+                    CastTraitsImpl<HeapObject>,
+                    Object,
+                    CastTraitsHeapObject,
+                    (),
+                    false,
+                    (),
+                    CastTraitsHeapObject,
+                    (),
+                    false,
+                    (),
+                    (),
+                    (),
+                    (),
+                >(obj_ptr),
+                c"Is<HeapObject>(obj_ptr)"
             );
-        } else {
-            check!(
-                outside_sandbox(pointer) || is_trusted_space_migration_in_progress_for_objects_with_tag(tag),
-                c"OutsideSandbox(pointer) || IsTrustedSpaceMigrationInProgressForObjectsWithTag(tag)"
+            let obj = cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(obj_ptr);
+            // 3. The tag must match the object's instance type.
+            let is_shared = SharedFlag::new(this == Isolate::shared_trusted_pointer_table(isolate));
+            let expected_tag = trusted_pointer_tag_from_instance_type(
+                Map::instance_type(HeapObject::map(obj.arrow()).arrow()),
+                is_shared,
             );
-        }
-        // 2. The object must be a valid HeapObject.
-        let obj_ptr = TaggedObject::with_o(pointer);
-        check!(
-            is::<
-                TaggedObject,
-                CastTraitsImpl<HeapObject>,
-                Object,
-                CastTraitsHeapObject,
-                (),
-                false,
-                (),
-                CastTraitsHeapObject,
-                (),
-                false,
-                (),
-                (),
-                (),
-                (),
-            >(obj_ptr),
-            c"Is<HeapObject>(obj_ptr)"
-        );
-        let obj = cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(obj_ptr);
-        // 3. The tag must match the object's instance type.
-        let is_shared = StrongAlias::<SharedFlagTag, bool>::from_move(
-            (*this).this_ == Isolate::shared_trusted_pointer_table(*(*this).isolate),
-        );
-        let expected_tag =
-            trusted_pointer_tag_from_instance_type(Map::instance_type(HeapObject::map(obj.arrow()).arrow()), is_shared);
-        let _cmp = cmp_eq_impl_trusted_pointer_tag(tag, expected_tag);
-        rt::check!(_cmp, v8_fatal, c"tag == expected_tag");
+            let _cmp = cmp_eq_impl_7(tag, expected_tag);
+            rt::check!(_cmp, v8_fatal, c"tag == expected_tag");
+        });
     }
-}
-
-impl Call for TrustedPointerTableVerifyClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, index: u32) { TrustedPointerTableVerifyClosure::call(this, index) }
 }

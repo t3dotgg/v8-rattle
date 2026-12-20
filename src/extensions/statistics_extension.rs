@@ -5,7 +5,6 @@
 //
 // From src/extensions/statistics-extension.cc, src/extensions/statistics-extension.h
 
-use crate::experimental::redline::base::json_parser::Construct;
 use crate::include::v8_callbacks::NO_GC_CALLBACK_FLAGS;
 use crate::include::v8_data::Data;
 use crate::include::v8_extension::Extension;
@@ -18,32 +17,34 @@ use crate::include::v8_object::{Object, SideEffectType};
 use crate::include::v8_primitive::{Name, NewStringType, Number, String};
 use crate::include::v8_template::{ConstructorBehavior, FunctionTemplate, Signature};
 use crate::include::v8_value::Value;
-use crate::lib::atomic::AtomicBaseI32;
+use crate::lib::atomic::{__atomic_base, __cxx_atomic_base_impl};
 use crate::lib::tuple::{IGNORE_STATIC, __ignore_type};
-use crate::opaque::{HeapObjectSizeTag, PerformHeapLimitCheckTag};
-use crate::src::base::flags::Flags;
+use crate::src::base::flags::GCFlags;
+use crate::src::base::lazy_instance::Construct;
 use crate::src::base::macros::arraysize;
-use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::strong_alias::{PerformHeapLimitCheck, SafeHeapObjectSize};
 use crate::src::common::globals::{ACQUIRE_LOAD, GarbageCollectionReason};
 use crate::src::execution::isolate;
-use crate::src::heap::base_space::{BaseSpace, BaseSpaceVtable};
+use crate::src::heap::base_space::BaseSpace;
 use crate::src::heap::heap::{GCFlag, Heap, HeapObjectIterator, HeapObjectsFiltering};
 use crate::src::heap::heap_layout::TrustedHeapLayout;
 use crate::src::heap::large_spaces::LargeObjectSpace;
 use crate::src::heap::memory_allocator::MemoryAllocator;
 use crate::src::heap::paged_spaces::PagedSpaceBase;
-use crate::src::heap::spaces::{Space, SpaceVtable};
+use crate::src::heap::spaces::Space;
 use crate::src::logging::counters::{Counters, StatsCounter};
 use crate::src::objects::objects;
 use crate::src::objects::bytecode_array::BytecodeArray;
 use crate::src::objects::casting::{CastTraitsImpl, is, trusted_cast};
 use crate::src::objects::code::Code;
 use crate::src::objects::fixed_array_base::TrustedFixedArrayBase;
-use crate::src::objects::fixed_primitive_array::{PrimitiveArrayBaseTrustedByteArray, TrustedByteArray};
+use crate::src::objects::fixed_primitive_array::{PrimitiveArrayBase, TrustedByteArray};
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::objects::{CastTraitsBytecodeArray, CastTraitsCode, CastTraitsTrustedByteArray};
 use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedObject};
 use crate::src::sandbox::check::sbxcheck;
+#[cfg(not(feature = "libv8.so"))]
+use crate::lib::memory::Delete;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -52,9 +53,18 @@ pub struct StatisticsExtension {
 }
 
 impl StatisticsExtension {
+    #[cfg(not(feature = "libv8.so"))]
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const StatisticsExtensionVtable)).delete)(this) }
+
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { Extension::destroy(this as *mut Extension); }
+}
 
+#[cfg(not(feature = "libv8.so"))]
+rt::forward!(StatisticsExtension as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
+
+impl StatisticsExtension {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Extension::construct(
@@ -65,10 +75,11 @@ impl StatisticsExtension {
             std::ptr::null_mut::<*const i8>(),
             -1,
         );
-        (*this).base.vptr = &raw const STATISTICS_EXTENSION_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(STATISTICS_EXTENSION_VTABLE);
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StatisticsExtensionVtable {
@@ -78,6 +89,7 @@ pub struct StatisticsExtensionVtable {
         unsafe fn(*mut StatisticsExtension, *mut Isolate, usize) -> Local<FunctionTemplate>,
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub static STATISTICS_EXTENSION_VTABLE: rt::Const<(rt::VTable<StatisticsExtensionVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
@@ -94,14 +106,12 @@ pub static STATISTICS_EXTENSION_VTABLE: rt::Const<(rt::VTable<StatisticsExtensio
         },
     },));
 
-impl Construct for StatisticsExtension {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self) { StatisticsExtension::construct(this) }
-}
+rt::forward!(StatisticsExtension as Construct: construct(this: *mut Self) = Self::construct);
 
 pub static STATISTICS_EXTENSION_SOURCE: rt::Const<*const i8> =
     rt::Const::new(c"native function getV8Statistics();".as_ptr());
 
+#[cfg(not(feature = "libv8.so"))]
 impl StatisticsExtension {
     pub unsafe fn get_native_function_template(
         this: *mut Self,
@@ -135,7 +145,9 @@ pub unsafe fn add_counter(isolate: *mut Isolate, object: Local<Object>, counter:
         ));
         let value = Number::make_f64(
             isolate,
-            AtomicBaseI32::to_i32(&raw const (*StatsCounter::get_internal_pointer(counter)).base.base) as f64,
+            __atomic_base::<i32, __cxx_atomic_base_impl<i32>>::to_i32(
+                &raw const (*StatsCounter::get_internal_pointer(counter)).base.base,
+            ) as f64,
         );
         // Ignore failure due to throwing setters.
         __ignore_type::assign::<Maybe<bool>>(
@@ -187,7 +199,7 @@ pub unsafe fn add_number64(isolate: *mut Isolate, object: Local<Object>, value: 
 impl StatisticsExtension {
     pub unsafe fn get_counters(info: *const FunctionCallbackInfo<Value>) {
         let isolate = FunctionCallbackInfo::<Value>::get_isolate(info) as *mut isolate::Isolate;
-        let heap = isolate::Isolate::heap(isolate);
+        let heap = isolate::Isolate::heap_mut(isolate);
         if FunctionCallbackInfo::<Value>::length(info) > 0 {
             // GC if first argument evaluates to true.
             if Value::is_boolean(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 0)))
@@ -198,10 +210,10 @@ impl StatisticsExtension {
             {
                 Heap::collect_all_garbage(
                     heap,
-                    <Flags<GCFlag, u8>>::from_flag_gc_flag(GCFlag::NoFlags),
+                    GCFlags::from_flag_gc_flag(GCFlag::NoFlags),
                     GarbageCollectionReason::CountersExtension,
                     NO_GC_CALLBACK_FLAGS,
-                    StrongAlias::<PerformHeapLimitCheckTag, bool>::from_move(true),
+                    PerformHeapLimitCheck::new(true),
                 );
             }
         }
@@ -384,40 +396,28 @@ impl StatisticsExtension {
         let mut new_space_available: usize = 0;
         let mut new_space_committed_memory: usize = 0;
         if !Heap::new_space(heap).is_null() {
-            let object = Heap::new_space(heap) as *const BaseSpace;
-            new_space_size = ((**(object as *const *const BaseSpaceVtable)).size)(object);
-            let object_2 = Heap::new_space(heap) as *const Space;
-            new_space_available = ((**(object_2 as *const *const SpaceVtable)).available)(object_2);
-            let object_3 = Heap::new_space(heap) as *const BaseSpace;
-            new_space_committed_memory = ((**(object_3 as *const *const BaseSpaceVtable)).committed_memory)(object_3);
+            new_space_size = BaseSpace::size(Heap::new_space(heap) as *const BaseSpace);
+            new_space_available = Space::available(Heap::new_space(heap) as *const Space);
+            new_space_committed_memory = BaseSpace::dyn_committed_memory(Heap::new_space(heap) as *const BaseSpace);
         }
         let numbers: [StatisticNumber; 22] = [
             StatisticNumber {
-                number: MemoryAllocator::size(Heap::memory_allocator(heap)),
+                number: MemoryAllocator::size(Heap::memory_allocator_mut(heap)),
                 name: c"total_committed_bytes".as_ptr(),
             },
             StatisticNumber { number: new_space_size, name: c"new_space_live_bytes".as_ptr() },
             StatisticNumber { number: new_space_available, name: c"new_space_available_bytes".as_ptr() },
             StatisticNumber { number: new_space_committed_memory, name: c"new_space_commited_bytes".as_ptr() },
             StatisticNumber {
-                number: {
-                    let object = Heap::old_space(heap) as *const PagedSpaceBase;
-                    PagedSpaceBase::size(object)
-                },
+                number: PagedSpaceBase::size(Heap::old_space(heap) as *const PagedSpaceBase),
                 name: c"old_space_live_bytes".as_ptr(),
             },
             StatisticNumber {
-                number: {
-                    let object = Heap::old_space(heap) as *const PagedSpaceBase;
-                    PagedSpaceBase::available(object)
-                },
+                number: PagedSpaceBase::available(Heap::old_space(heap) as *const PagedSpaceBase),
                 name: c"old_space_available_bytes".as_ptr(),
             },
             StatisticNumber {
-                number: {
-                    let object = Heap::old_space(heap) as *const BaseSpace;
-                    BaseSpace::committed_memory(object)
-                },
+                number: BaseSpace::committed_memory(Heap::old_space(heap) as *const BaseSpace),
                 name: c"old_space_commited_bytes".as_ptr(),
             },
             StatisticNumber {
@@ -433,45 +433,27 @@ impl StatisticsExtension {
                 name: c"code_space_commited_bytes".as_ptr(),
             },
             StatisticNumber {
-                number: {
-                    let object = Heap::lo_space(heap) as *const LargeObjectSpace;
-                    LargeObjectSpace::size(object)
-                },
+                number: LargeObjectSpace::size(Heap::lo_space(heap) as *const LargeObjectSpace),
                 name: c"lo_space_live_bytes".as_ptr(),
             },
             StatisticNumber {
-                number: {
-                    let object = Heap::lo_space(heap) as *const LargeObjectSpace;
-                    LargeObjectSpace::available(object)
-                },
+                number: LargeObjectSpace::available(Heap::lo_space(heap) as *const LargeObjectSpace),
                 name: c"lo_space_available_bytes".as_ptr(),
             },
             StatisticNumber {
-                number: {
-                    let object = Heap::lo_space(heap) as *const BaseSpace;
-                    BaseSpace::committed_memory(object)
-                },
+                number: BaseSpace::committed_memory(Heap::lo_space(heap) as *const BaseSpace),
                 name: c"lo_space_commited_bytes".as_ptr(),
             },
             StatisticNumber {
-                number: {
-                    let object = Heap::code_lo_space(heap) as *const LargeObjectSpace;
-                    LargeObjectSpace::size(object)
-                },
+                number: LargeObjectSpace::size(Heap::code_lo_space(heap) as *const LargeObjectSpace),
                 name: c"code_lo_space_live_bytes".as_ptr(),
             },
             StatisticNumber {
-                number: {
-                    let object = Heap::code_lo_space(heap) as *const LargeObjectSpace;
-                    LargeObjectSpace::available(object)
-                },
+                number: LargeObjectSpace::available(Heap::code_lo_space(heap) as *const LargeObjectSpace),
                 name: c"code_lo_space_available_bytes".as_ptr(),
             },
             StatisticNumber {
-                number: {
-                    let object = Heap::code_lo_space(heap) as *const BaseSpace;
-                    BaseSpace::committed_memory(object)
-                },
+                number: BaseSpace::committed_memory(Heap::code_lo_space(heap) as *const BaseSpace),
                 name: c"code_lo_space_commited_bytes".as_ptr(),
             },
             StatisticNumber {
@@ -487,24 +469,15 @@ impl StatisticsExtension {
                 name: c"trusted_space_commited_bytes".as_ptr(),
             },
             StatisticNumber {
-                number: {
-                    let object = Heap::trusted_lo_space(heap) as *const LargeObjectSpace;
-                    LargeObjectSpace::size(object)
-                },
+                number: LargeObjectSpace::size(Heap::trusted_lo_space(heap) as *const LargeObjectSpace),
                 name: c"trusted_lo_space_live_bytes".as_ptr(),
             },
             StatisticNumber {
-                number: {
-                    let object = Heap::trusted_lo_space(heap) as *const LargeObjectSpace;
-                    LargeObjectSpace::available(object)
-                },
+                number: LargeObjectSpace::available(Heap::trusted_lo_space(heap) as *const LargeObjectSpace),
                 name: c"trusted_lo_space_available_bytes".as_ptr(),
             },
             StatisticNumber {
-                number: {
-                    let object = Heap::trusted_lo_space(heap) as *const BaseSpace;
-                    BaseSpace::committed_memory(object)
-                },
+                number: BaseSpace::committed_memory(Heap::trusted_lo_space(heap) as *const BaseSpace),
                 name: c"trusted_lo_space_commited_bytes".as_ptr(),
             },
         ];
@@ -529,7 +502,9 @@ impl StatisticsExtension {
         {
             rt::object!(
                 iterator = HeapObjectIterator::construct(
-                    isolate::Isolate::heap(FunctionCallbackInfo::<Value>::get_isolate(info) as *mut isolate::Isolate),
+                    isolate::Isolate::heap_mut(
+                        FunctionCallbackInfo::<Value>::get_isolate(info) as *mut isolate::Isolate
+                    ),
                     HeapObjectsFiltering::NoFiltering
                 )
             );
@@ -612,15 +587,20 @@ impl StatisticsExtension {
                         trusted_cast::<TaggedObject, Tagged<TrustedByteArray>, TrustedByteArray, objects::Object>(
                             maybe_source_positions,
                         );
-                    if *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut TrustedFixedArrayBase::ulength(
-                        source_positions.arrow() as *const TrustedFixedArrayBase,
+                    if *SafeHeapObjectSize::value_move(&mut TrustedFixedArrayBase::ulength(
+                        source_positions.arrow() as *const TrustedFixedArrayBase
                     )) == 0
                     {
                         break 'next;
                     }
                     source_position_table_total =
-                        source_position_table_total.wrapping_add(PrimitiveArrayBaseTrustedByteArray::allocated_size(
-                            source_positions.arrow() as *const PrimitiveArrayBaseTrustedByteArray,
+                        source_position_table_total.wrapping_add(PrimitiveArrayBase::<
+                            TrustedByteArray,
+                            u8,
+                            TrustedFixedArrayBase,
+                        >::allocated_size(
+                            source_positions.arrow()
+                                as *const PrimitiveArrayBase<TrustedByteArray, u8, TrustedFixedArrayBase>,
                         ));
                 }
                 obj = HeapObjectIterator::next(iterator);
@@ -655,3 +635,9 @@ pub struct StatisticNumber {
     pub number: usize,
     pub name: *const i8,
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../embed/src/extensions/statistics_extension.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

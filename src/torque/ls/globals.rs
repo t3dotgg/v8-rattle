@@ -4,12 +4,12 @@
 //
 // From src/torque/ls/globals.h
 
-use crate::experimental::fuzztests::modules_fuzztest::Destroy;
-use crate::lib::fstream::basic_ofstream;
+use crate::include::v8_maybe::Destroy;
+use crate::lib::fstream::ofstream;
 use crate::lib::ios::ios_base;
-use crate::lib::ostream::{basic_ostream, print_str, print_string};
-use crate::lib::string::basic_string;
-use crate::src::base::contextual::ContextualVariable;
+use crate::lib::ostream::{ostream, print_str, print_string};
+use crate::lib::string::string;
+use crate::src::base::contextual::{Construct_2, ContextualVariable};
 use crate::src::base::logging::check;
 use crate::src::base::macros::{Use, use_};
 
@@ -21,38 +21,38 @@ use crate::src::base::macros::{Use, use_};
 #[derive(Clone, Copy)]
 pub struct Logger {
     pub enabled: bool,
-    pub logfile: basic_ofstream,
+    pub logfile: ofstream,
 }
 
 impl Logger {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         (*this).enabled = false;
-        basic_ofstream::construct(&raw mut (*this).logfile);
+        ofstream::construct(&raw mut (*this).logfile);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         if (*this).enabled {
-            basic_ofstream::close(&raw mut (*this).logfile);
+            ofstream::close(&raw mut (*this).logfile);
         }
-        basic_ofstream::destroy(&raw mut (*this).logfile);
+        ofstream::destroy(&raw mut (*this).logfile);
     }
 
     #[inline]
-    pub unsafe fn enable(path: *mut basic_string<i8>) {
+    pub unsafe fn enable(path: *mut string) {
         (*ContextualVariable::<Self, Self>::get()).enabled = true;
-        basic_ofstream::open_string(&raw mut (*ContextualVariable::<Self, Self>::get()).logfile, path, ios_base::OUT);
+        ofstream::open_string(&raw mut (*ContextualVariable::<Self, Self>::get()).logfile, path, ios_base::OUT);
     }
 
     #[inline]
-    pub unsafe fn log_string_ref(args: *const [i8; 12], args_2: *mut basic_string<i8>, args_3: *const [i8; 3]) {
+    pub unsafe fn log_string_ref(args: *const [i8; 12], args_2: *mut string, args_3: *const [i8; 3]) {
         if Self::enabled() {
             {
                 let unused_tmp_array_for_use_macro: [Use; 3] = [
-                    Use::new::<basic_ostream>(print_str(Self::stream() as *mut basic_ostream, args as *const i8)),
-                    Use::new::<basic_ostream>(print_string(Self::stream() as *mut basic_ostream, args_2)),
-                    Use::new::<basic_ostream>(print_str(Self::stream() as *mut basic_ostream, args_3 as *const i8)),
+                    Use::new::<ostream>(print_str(Self::stream() as *mut ostream, args as *const i8)),
+                    Use::new::<ostream>(print_string(Self::stream() as *mut ostream, args_2)),
+                    Use::new::<ostream>(print_str(Self::stream() as *mut ostream, args_3 as *const i8)),
                 ];
             }
             Self::flush();
@@ -62,15 +62,15 @@ impl Logger {
     #[inline]
     pub unsafe fn log_string<const N: usize, const M: usize>(
         args: *const [i8; N],
-        args_2: *const basic_string<i8>,
+        args_2: *const string,
         args_3: *const [i8; M],
     ) {
         if Self::enabled() {
             {
                 let unused_tmp_array_for_use_macro: [Use; 3] = [
-                    Use::new::<basic_ostream>(print_str(Self::stream() as *mut basic_ostream, args as *const i8)),
-                    Use::new::<basic_ostream>(print_string(Self::stream() as *mut basic_ostream, args_2)),
-                    Use::new::<basic_ostream>(print_str(Self::stream() as *mut basic_ostream, args_3 as *const i8)),
+                    Use::new::<ostream>(print_str(Self::stream() as *mut ostream, args as *const i8)),
+                    Use::new::<ostream>(print_string(Self::stream() as *mut ostream, args_2)),
+                    Use::new::<ostream>(print_str(Self::stream() as *mut ostream, args_3 as *const i8)),
                 ];
             }
             Self::flush();
@@ -80,7 +80,7 @@ impl Logger {
     #[inline]
     pub unsafe fn log<const N: usize>(args: *const [i8; N]) {
         if Self::enabled() {
-            use_!(Use::new::<basic_ostream>(print_str(Self::stream() as *mut basic_ostream, args as *const i8)));
+            use_!(Use::new::<ostream>(print_str(Self::stream() as *mut ostream, args as *const i8)));
             Self::flush();
         }
     }
@@ -90,9 +90,9 @@ impl Logger {
         if Self::enabled() {
             {
                 let unused_tmp_array_for_use_macro: [Use; 3] = [
-                    Use::new::<basic_ostream>(print_str(Self::stream() as *mut basic_ostream, args as *const i8)),
-                    Use::new::<basic_ostream>(basic_ostream::shl_i32(Self::stream() as *mut basic_ostream, *args_2)),
-                    Use::new::<basic_ostream>(print_str(Self::stream() as *mut basic_ostream, args_3 as *const i8)),
+                    Use::new::<ostream>(print_str(Self::stream() as *mut ostream, args as *const i8)),
+                    Use::new::<ostream>(ostream::shl_i32(Self::stream() as *mut ostream, *args_2)),
+                    Use::new::<ostream>(print_str(Self::stream() as *mut ostream, args_3 as *const i8)),
                 ];
             }
             Self::flush();
@@ -103,14 +103,14 @@ impl Logger {
     pub unsafe fn enabled() -> bool { (*ContextualVariable::<Self, Self>::get()).enabled }
 
     #[inline]
-    pub unsafe fn stream() -> *mut basic_ofstream {
+    pub unsafe fn stream() -> *mut ofstream {
         check!((*ContextualVariable::<Self, Self>::get()).enabled, c"Get().enabled_");
         &raw mut (*ContextualVariable::<Self, Self>::get()).logfile
     }
 
     #[inline]
     pub unsafe fn flush() {
-        basic_ostream::flush(&raw mut (*ContextualVariable::<Self, Self>::get()).logfile as *mut basic_ostream);
+        ostream::flush(&raw mut (*ContextualVariable::<Self, Self>::get()).logfile as *mut ostream);
     }
 }
 
@@ -119,19 +119,8 @@ impl rt::Destroy for Logger {
     unsafe fn destroy(this: *mut Logger) { Logger::destroy(this) }
 }
 
-pub trait Construct: Sized {
-    unsafe fn construct(this: *mut Self);
-}
-
-impl Construct for Logger {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self) { Logger::construct(this) }
-}
-
-impl Destroy<(), (), (), 0, 0, 0> for Logger {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { Logger::destroy(this) }
-}
+rt::forward!(Logger as Construct_2: construct(this: *mut Self) = Self::construct);
+rt::forward!(Logger as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 #[repr(C)]
 #[derive(Clone, Copy)]

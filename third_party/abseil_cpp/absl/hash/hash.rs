@@ -79,7 +79,7 @@
 //
 // From third_party/abseil-cpp/absl/hash/hash.h
 
-use crate::lib::tuple::{tie_2, tuple};
+use crate::lib::tuple::{tie_2, tuple_1};
 use crate::third_party::abseil_cpp::absl::hash::internal::hash::HashImpl;
 
 /// HashOf
@@ -97,6 +97,6 @@ use crate::third_party::abseil_cpp::absl::hash::internal::hash::HashImpl;
 /// It means that `a == b` does not necessarily imply `HashOf(a) == HashOf(b)` if
 /// `a` and `b` have different types. For example, `HashOf(2) != HashOf(2.0)`.
 pub unsafe fn hash_of(values: *const usize) -> usize {
-    let tuple = tie_2::<*const usize>(values);
-    HashImpl::<tuple<*const usize>> { _empty: 0, _of: std::marker::PhantomData }.call_usize(tuple)
+    let tuple = tie_2::<*const usize, tuple_1<*const usize>>(values);
+    HashImpl::<tuple_1<*const usize>> { _empty: 0, _of: std::marker::PhantomData }.call_usize(tuple)
 }

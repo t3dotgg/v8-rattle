@@ -19,32 +19,32 @@ impl String {
         ret: *mut TypedObject,
         instance_type: InstanceType,
         args: *mut usize,
-        args_3: *mut TypeCheckResult,
+        args_2: *mut TypeCheckResult,
     ) {
         match instance_type as u32 & STRING_REPRESENTATION_AND_ENCODING_MASK {
             8 => {
-                StringGetDispatcher::handle_seq_one_byte_string(ret, *args, *args_3);
+                StringGetDispatcher::handle_seq_one_byte_string(ret, *args, *args_2);
             }
             0 => {
-                StringGetDispatcher::handle_seq_two_byte_string(ret, *args, *args_3);
+                StringGetDispatcher::handle_seq_two_byte_string(ret, *args, *args_2);
             }
             9 | 1 => {
-                StringGetDispatcher::handle_cons_string(ret, *args, *args_3);
+                StringGetDispatcher::handle_cons_string(ret, *args, *args_2);
             }
             10 => {
-                StringGetDispatcher::handle_external_one_byte_string(ret, *args, *args_3);
+                StringGetDispatcher::handle_external_one_byte_string(ret, *args, *args_2);
             }
             2 => {
-                StringGetDispatcher::handle_external_two_byte_string(ret, *args, *args_3);
+                StringGetDispatcher::handle_external_two_byte_string(ret, *args, *args_2);
             }
             11 | 3 => {
-                StringGetDispatcher::handle_sliced_string(ret, *args, *args_3);
+                StringGetDispatcher::handle_sliced_string(ret, *args, *args_2);
             }
             13 | 5 => {
-                StringGetDispatcher::handle_thin_string(ret, *args, *args_3);
+                StringGetDispatcher::handle_thin_string(ret, *args, *args_2);
             }
             _ => {
-                StringGetDispatcher::handle_invalid_string(ret, *args, *args_3);
+                StringGetDispatcher::handle_invalid_string(ret, *args, *args_2);
             }
         }
     }

@@ -11,8 +11,8 @@ use crate::include::v8_isolate::Isolate;
 use crate::include::v8_local_handle::{Local, MaybeLocal};
 use crate::include::v8_primitive::{Int32, Integer, String};
 use crate::include::v8_value::Value;
-use crate::lib::memory::UniquePtrDictionaryValue;
-use crate::lib::vector::VectorDictionaryValue;
+use crate::lib::memory::{allocator, default_delete, unique_ptr};
+use crate::lib::vector::vector;
 use crate::src::inspector::string_16::String16;
 
 #[repr(C)]
@@ -64,12 +64,14 @@ pub struct V8SerializationDuplicateTracker {
     pub m_v8_object_to_serialized_dictionary: Local<Map>,
     /// Serialized values registered during this serialization. The values are
     /// owned by the resulting protocol tree, which outlives this tracker.
-    pub m_serialized_values: VectorDictionaryValue,
+    pub m_serialized_values: vector<*mut DictionaryValue, allocator<*mut DictionaryValue>>,
 }
 
 impl V8SerializationDuplicateTracker {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { VectorDictionaryValue::destroy(&raw mut (*this).m_serialized_values); }
+    pub unsafe fn destroy(this: *mut Self) {
+        vector::<*mut DictionaryValue, allocator<*mut DictionaryValue>>::destroy(&raw mut (*this).m_serialized_values);
+    }
 
     #[inline]
     pub unsafe fn take_characters(this: *mut Self, string: Local<String>) -> bool {
@@ -91,29 +93,30 @@ impl rt::Destroy for V8SerializationDuplicateTracker {
 }
 
 impl V8SerializationDuplicateTracker {
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn link_existing_or_create(
         this: *mut Self,
         v8_value: Local<Value>,
         is_known: *mut bool,
-    ) -> UniquePtrDictionaryValue {
+    ) -> unique_ptr<DictionaryValue, default_delete<DictionaryValue>> {
         // Look up whether this V8 value was already serialized.
         let mut maybe_known_serialized_value: *mut DictionaryValue = std::ptr::null_mut::<DictionaryValue>();
         // Bail out if the V8 Map lookup failed (e.g. on stack overflow).
         if !Self::find_known_serialized_value(this, v8_value, &raw mut maybe_known_serialized_value) {
-            return UniquePtrDictionaryValue::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
+            return unique_ptr::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
         }
-        rt::scoped!(UniquePtrDictionaryValue, result = DictionaryValue::create());
+        rt::scoped!(unique_ptr<DictionaryValue, default_delete<DictionaryValue>>, result = DictionaryValue::create());
         if maybe_known_serialized_value.is_null() {
             *is_known = false;
             // Keep reference to the serialized value, so that
             // `weakLocalObjectReference` can be set later.
             if !Self::set_known_serialized_value(this, v8_value, result.get()) {
                 // Bail out if storing into the V8 Map failed (e.g. on stack overflow).
-                return UniquePtrDictionaryValue::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
+                return unique_ptr::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
             }
         } else {
             *is_known = true;
-            rt::object!(type_ = String16::construct());
+            rt::scoped!(String16, type_ = String16::new());
             {
                 rt::temp!(t, String16);
                 DictionaryValue::get_string(
@@ -122,7 +125,7 @@ impl V8SerializationDuplicateTracker {
                         String16::construct_from_str(t.p(), c"type".as_ptr());
                         t.live()
                     },
-                    type_,
+                    &raw mut type_,
                 );
             }
             {
@@ -133,7 +136,7 @@ impl V8SerializationDuplicateTracker {
                         String16::construct_from_str(t.p(), c"type".as_ptr());
                         t.live()
                     },
-                    type_,
+                    &raw const type_,
                 );
             }
             let mut weak_local_object_reference: i32 = 0;
@@ -177,9 +180,10 @@ impl V8SerializationDuplicateTracker {
                 );
             }
         }
-        UniquePtrDictionaryValue::new_move(&raw mut result)
+        unique_ptr::new_move(&raw mut result)
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn set_known_serialized_value(
         this: *mut Self,
         v8_value: Local<Value>,
@@ -187,7 +191,9 @@ impl V8SerializationDuplicateTracker {
     ) -> bool {
         // Don't store the raw `serializedValue` pointer in the (in-sandbox) map,
         // but only its index into `m_serializedValues`.
-        let index = VectorDictionaryValue::size(&raw const (*this).m_serialized_values) as i32;
+        let index = vector::<*mut DictionaryValue, allocator<*mut DictionaryValue>>::size(
+            &raw const (*this).m_serialized_values,
+        ) as i32;
         if Map::set(
             Local::<Map>::arrow(&raw const (*this).m_v8_object_to_serialized_dictionary),
             (*this).m_context,
@@ -200,10 +206,14 @@ impl V8SerializationDuplicateTracker {
             return false;
         }
         // Record the serialized dictionary on success.
-        VectorDictionaryValue::push_back(&raw mut (*this).m_serialized_values, serialized_value);
+        vector::<*mut DictionaryValue, allocator<*mut DictionaryValue>>::push_back_copy(
+            &raw mut (*this).m_serialized_values,
+            serialized_value,
+        );
         true
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn find_known_serialized_value(
         this: *mut Self,
         v8_value: Local<Value>,
@@ -229,11 +239,19 @@ impl V8SerializationDuplicateTracker {
         // The map lives in the sandbox and might have been corrupted, so the index
         // must be treated as untrusted and bounds-checked.
         let index = Int32::value(Local::<Int32>::arrow(&known_value.as_int32()));
-        if index < 0 || index as usize >= VectorDictionaryValue::size(&raw const (*this).m_serialized_values) {
+        if index < 0
+            || index as usize
+                >= vector::<*mut DictionaryValue, allocator<*mut DictionaryValue>>::size(
+                    &raw const (*this).m_serialized_values,
+                )
+        {
             *result = std::ptr::null_mut::<DictionaryValue>();
             return true;
         }
-        *result = *VectorDictionaryValue::index(&raw mut (*this).m_serialized_values, index as usize);
+        *result = *vector::<*mut DictionaryValue, allocator<*mut DictionaryValue>>::index_mut(
+            &raw mut (*this).m_serialized_values,
+            index as usize,
+        );
         true
     }
 
@@ -242,6 +260,12 @@ impl V8SerializationDuplicateTracker {
         (*this).m_context = context;
         (*this).m_counter = 1;
         (*this).m_v8_object_to_serialized_dictionary = Map::make(Isolate::get_current());
-        (*this).m_serialized_values = VectorDictionaryValue::new();
+        (*this).m_serialized_values = vector::<*mut DictionaryValue, allocator<*mut DictionaryValue>>::new();
     }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../embed/src/inspector/v8_serialization_duplicate_tracker.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

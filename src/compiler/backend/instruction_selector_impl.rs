@@ -4,12 +4,12 @@
 //
 // From src/compiler/backend/instruction-selector-impl.h
 
-use crate::experimental::redline::core_::tunable::Call;
-use crate::lib::algorithm::stable_sort;
+use crate::lib::algorithm::{CallWithContext, stable_sort};
 use crate::lib::array::array;
 use crate::lib::iterator::__wrap_iter;
-use crate::lib::utility::swap_ref;
-use crate::lib::vector::VectorCaseInfo;
+use crate::lib::memory::allocator;
+use crate::lib::utility::swap_mut;
+use crate::lib::vector::vector;
 use crate::src::base::logging::unreachable;
 use crate::src::base::macros::bit_cast;
 use crate::src::base::numerics::safe_conversions::{checked_cast_i32_usize, checked_cast_isize};
@@ -26,7 +26,7 @@ use crate::src::compiler::backend::instruction_codes::{ArchOpcode, FlagsConditio
 use crate::src::compiler::backend::instruction_selector::{ConditionalCompare, InstructionSelector};
 use crate::src::compiler::common_operator::RelocatablePtrConstantInfo;
 use crate::src::compiler::turboshaft::graph::{Block, Graph};
-use crate::src::compiler::turboshaft::index::{OpIndex, VAnyOrNone};
+use crate::src::compiler::turboshaft::index::{AnyOrNone, OpIndex, V};
 use crate::src::compiler::turboshaft::operation_matcher::OperationMatcher;
 use crate::src::compiler::turboshaft::operations::{ConstantOp, ConstantOpKind, OPERATION_T_OPCODE};
 use crate::src::objects::tagged_index::TaggedIndex;
@@ -79,16 +79,15 @@ impl SwitchInfo {
     }
 
     #[inline]
-    pub unsafe fn cases_sorted_by_value(ret: *mut VectorCaseInfo, this: *const Self) {
-        VectorCaseInfo::construct_with_first_first::<*const CaseInfo, *const CaseInfo>(
-            ret,
-            ZoneVector::<CaseInfo>::begin_const((*this).cases),
-            ZoneVector::<CaseInfo>::end_const((*this).cases),
+    pub unsafe fn cases_sorted_by_value(ret: *mut vector<CaseInfo, allocator<CaseInfo>>, this: *const Self) {
+        *ret = vector::<CaseInfo, allocator<CaseInfo>>::with_first_first::<*const CaseInfo, *const CaseInfo>(
+            ZoneVector::<CaseInfo>::begin((*this).cases),
+            ZoneVector::<CaseInfo>::end((*this).cases),
         );
         let _result = rt::guard(ret);
         stable_sort::<__wrap_iter<*mut CaseInfo>, CasesSortedByValueClosure, 128>(
-            VectorCaseInfo::begin(ret),
-            VectorCaseInfo::end(ret),
+            vector::<CaseInfo, allocator<CaseInfo>>::begin_mut(ret),
+            vector::<CaseInfo, allocator<CaseInfo>>::end_mut(ret),
             CasesSortedByValueClosure { _empty: 0 },
         );
         core::mem::forget(_result);
@@ -123,10 +122,7 @@ impl SwitchInfo {
     pub unsafe fn default_branch(this: *const Self) -> *mut Block { (*this).default_branch }
 }
 
-impl Call<CaseInfo, CaseInfo, bool> for CasesSortedByValueClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, a: CaseInfo, b: CaseInfo) -> bool { CasesSortedByValueClosure::call(this, a, b) }
-}
+rt::forward!(CasesSortedByValueClosure as CallWithContext<CaseInfo, CaseInfo, bool>: call(this: *const Self, a: CaseInfo, b: CaseInfo) -> bool = Self::call);
 
 /// A helper class for the instruction selector that simplifies construction of
 /// Operands. This class implements a base for architecture-specific helpers.
@@ -531,7 +527,7 @@ impl OperandGenerator {
     pub unsafe fn to_constant(this: *mut Self, node: OpIndex) -> Constant {
         let constant = (*(*this).selector)
             .base
-            .try_cast::<ConstantOp, { OPERATION_T_OPCODE as u8 }>(VAnyOrNone::from_op_index(node));
+            .try_cast::<ConstantOp, { OPERATION_T_OPCODE as u8 }>(V::<AnyOrNone>::from_op_index(node));
         if !constant.is_null() {
             match (*constant).kind {
                 ConstantOpKind::Word32 => {
@@ -745,7 +741,7 @@ impl CompareChainNode {
         (*this).rhs = r;
         // Canonicalise the chain with cmps on the right.
         if Self::is_flag_setting((*this).lhs) && !Self::is_flag_setting((*this).rhs) {
-            swap_ref::<*mut Self>(&raw mut (*this).lhs, &raw mut (*this).rhs);
+            swap_mut::<*mut Self>(&raw mut (*this).lhs, &raw mut (*this).rhs);
         }
     }
 
@@ -831,7 +827,7 @@ impl CompareSequence {
         ccmp_lhs: OpIndex,
         ccmp_rhs: OpIndex,
     ) {
-        *array::<ConditionalCompare, 4>::at(&raw mut (*this).ccmps, (*this).num_ccmps as usize) =
+        *array::<ConditionalCompare, 4>::at_mut(&raw mut (*this).ccmps, (*this).num_ccmps as usize) =
             ConditionalCompare { code, compare_condition: ccmp_condition, default_flags, lhs: ccmp_lhs, rhs: ccmp_rhs };
         (*this).num_ccmps = (*this).num_ccmps.wrapping_add(1);
     }

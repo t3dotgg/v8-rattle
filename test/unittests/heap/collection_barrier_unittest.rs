@@ -10,12 +10,12 @@ use crate::lib::memory::{
     make_unique,
 };
 use crate::lib::optional::{NULLOPT_STATIC, nullopt_t, optional};
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::basic_string_view;
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
 use crate::src::common::globals::{RequestedGCKind, requested_gc_kind};
 use crate::src::heap::collection_barrier::CollectionRequest;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, expect_true_3,
+    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, expect_false, expect_true_4,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
     AssertionResult, AssertionResultExpectation,
@@ -23,7 +23,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{
     get_bool_assertion_failure_message, get_test_type_id, make_and_register_test_info,
@@ -52,20 +52,16 @@ impl CollectionBarrierTestSetMajorTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/collection-barrier-unittest.cc".as_ptr(),
-                            __size: 56,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/collection-barrier-unittest.cc"),
                         16,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -80,11 +76,44 @@ impl CollectionBarrierTestSetMajorTest {
                 }
             }
         }
-        expect_true_3!(
-            CollectionRequest::has(&raw const request, requested_gc_kind::MAJOR),
-            c"../../test/unittests/heap/collection-barrier-unittest.cc",
-            c"request.Has(RequestedGCKind::kMajor)"
-        );
+        {
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(CollectionRequest::has(
+                        &raw const request,
+                        requested_gc_kind::MAJOR
+                    )),
+                    expected_result: true
+                }
+            );
+            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
+                {
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, string);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        string_view::of(c"../../test/unittests/heap/collection-barrier-unittest.cc"),
+                        17,
+                        string::to_string_view({
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
+                                &raw const gtest_are_.assertion_result,
+                                c"request.Has(RequestedGCKind::kMajor)".as_ptr(),
+                                c"false".as_ptr(),
+                                c"true".as_ptr(),
+                            );
+                            t_2.live()
+                        }),
+                    );
+                    AssertHelper::assign(t_3.live(), a);
+                }
+            }
+        }
         {
             rt::scoped!(
                 AssertionResultExpectation,
@@ -99,20 +128,16 @@ impl CollectionBarrierTestSetMajorTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/collection-barrier-unittest.cc".as_ptr(),
-                            __size: 56,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/collection-barrier-unittest.cc"),
                         18,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -141,20 +166,16 @@ impl CollectionBarrierTestSetMajorTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/collection-barrier-unittest.cc".as_ptr(),
-                            __size: 56,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/collection-barrier-unittest.cc"),
                         20,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -176,31 +197,20 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrCollectionBarrierTestSetMajorTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"CollectionBarrierTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"CollectionBarrierTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"SetMajor".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/collection-barrier-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    14,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/heap/collection-barrier-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                14,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/heap/collection-barrier-unittest.cc".as_ptr(),
@@ -210,10 +220,15 @@ pub unsafe fn start_test_info() {
                 c"../../test/unittests/heap/collection-barrier-unittest.cc".as_ptr(),
                 14,
             ),
-            UniquePtrCollectionBarrierTestSetMajorTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<CollectionBarrierTestSetMajorTest>>(TestFactoryImplVtable::<CollectionBarrierTestSetMajorTest>::new_collection_barrier_test_set_major_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrCollectionBarrierTestSetMajorTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<CollectionBarrierTestSetMajorTest>,
+                    UniquePtrCollectionBarrierTestSetMajorTest,
+                >(
+                    TestFactoryImpl::<CollectionBarrierTestSetMajorTest>::new_collection_barrier_test_set_major_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -222,7 +237,7 @@ impl CollectionBarrierTestSetMajorTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const COLLECTION_BARRIER_TEST_SET_MAJOR_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(COLLECTION_BARRIER_TEST_SET_MAJOR_TEST_VTABLE);
     }
 
     #[inline]
@@ -267,48 +282,11 @@ pub struct CollectionBarrierTestSetLastResortTest {
 impl CollectionBarrierTestSetLastResortTest {
     pub unsafe fn test_body(this: *mut Self) {
         let mut request = CollectionRequest::new();
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(CollectionRequest::set(
-                        &raw mut request,
-                        requested_gc_kind::LAST_RESORT
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/collection-barrier-unittest.cc".as_ptr(),
-                            __size: 56,
-                            _of: std::marker::PhantomData,
-                        },
-                        25,
-                        <basic_string<i8>>::to_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"request.Set(RequestedGCKind::kLastResort)".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        expect_false!(
+            CollectionRequest::set(&raw mut request, requested_gc_kind::LAST_RESORT),
+            c"../../test/unittests/heap/collection-barrier-unittest.cc",
+            c"request.Set(RequestedGCKind::kLastResort)"
+        );
         {
             rt::scoped!(
                 AssertionResultExpectation,
@@ -323,20 +301,16 @@ impl CollectionBarrierTestSetLastResortTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/collection-barrier-unittest.cc".as_ptr(),
-                            __size: 56,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/collection-barrier-unittest.cc"),
                         26,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -365,20 +339,16 @@ impl CollectionBarrierTestSetLastResortTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/collection-barrier-unittest.cc".as_ptr(),
-                            __size: 56,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/collection-barrier-unittest.cc"),
                         27,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -407,20 +377,16 @@ impl CollectionBarrierTestSetLastResortTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/collection-barrier-unittest.cc".as_ptr(),
-                            __size: 56,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/collection-barrier-unittest.cc"),
                         28,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -449,20 +415,16 @@ impl CollectionBarrierTestSetLastResortTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/collection-barrier-unittest.cc".as_ptr(),
-                            __size: 56,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/collection-barrier-unittest.cc"),
                         30,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -484,45 +446,7 @@ pub static COLLECTION_BARRIER_TEST_SET_LAST_RESORT_TEST_TEST_INFO: rt::Late<*mut
 
 pub unsafe fn start_collection_barrier_test_set_last_resort_test_test_info() {
     *COLLECTION_BARRIER_TEST_SET_LAST_RESORT_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrCollectionBarrierTestSetLastResortTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"CollectionBarrierTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"SetLastResort".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/collection-barrier-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    23,
-                );
-                t_2.live()
-            },
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/heap/collection-barrier-unittest.cc".as_ptr(),
-                23,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/heap/collection-barrier-unittest.cc".as_ptr(),
-                23,
-            ),
-            UniquePtrCollectionBarrierTestSetLastResortTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<CollectionBarrierTestSetLastResortTest>>(TestFactoryImplVtable::<CollectionBarrierTestSetLastResortTest>::new_collection_barrier_test_set_last_resort_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"CollectionBarrierTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SetLastResort".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/collection-barrier-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 23)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/heap/collection-barrier-unittest.cc".as_ptr(), 23), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/heap/collection-barrier-unittest.cc".as_ptr(), 23), UniquePtrCollectionBarrierTestSetLastResortTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<CollectionBarrierTestSetLastResortTest>, UniquePtrCollectionBarrierTestSetLastResortTest>(TestFactoryImpl::<CollectionBarrierTestSetLastResortTest>::new_collection_barrier_test_set_last_resort_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -530,8 +454,7 @@ impl CollectionBarrierTestSetLastResortTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr =
-            &raw const COLLECTION_BARRIER_TEST_SET_LAST_RESORT_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(COLLECTION_BARRIER_TEST_SET_LAST_RESORT_TEST_VTABLE);
     }
 
     #[inline]
@@ -617,20 +540,16 @@ impl CollectionBarrierTestGetTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/collection-barrier-unittest.cc".as_ptr(),
-                            __size: 56,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/collection-barrier-unittest.cc"),
                         37,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -686,20 +605,16 @@ impl CollectionBarrierTestGetTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/collection-barrier-unittest.cc".as_ptr(),
-                            __size: 56,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/collection-barrier-unittest.cc"),
                         40,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -748,31 +663,20 @@ pub static COLLECTION_BARRIER_TEST_GET_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_collection_barrier_test_get_test_test_info() {
     *COLLECTION_BARRIER_TEST_GET_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrCollectionBarrierTestGetTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"CollectionBarrierTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"CollectionBarrierTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Get".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/collection-barrier-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    33,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/heap/collection-barrier-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                33,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/heap/collection-barrier-unittest.cc".as_ptr(),
@@ -782,12 +686,15 @@ pub unsafe fn start_collection_barrier_test_get_test_test_info() {
                 c"../../test/unittests/heap/collection-barrier-unittest.cc".as_ptr(),
                 33,
             ),
-            UniquePtrCollectionBarrierTestGetTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<CollectionBarrierTestGetTest>>(
-                    TestFactoryImplVtable::<CollectionBarrierTestGetTest>::new_collection_barrier_test_get_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrCollectionBarrierTestGetTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<CollectionBarrierTestGetTest>,
+                    UniquePtrCollectionBarrierTestGetTest,
+                >(
+                    TestFactoryImpl::<CollectionBarrierTestGetTest>::new_collection_barrier_test_get_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -796,7 +703,7 @@ impl CollectionBarrierTestGetTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const COLLECTION_BARRIER_TEST_GET_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(COLLECTION_BARRIER_TEST_GET_TEST_VTABLE);
     }
 
     #[inline]
@@ -854,20 +761,16 @@ impl CollectionBarrierTestClearTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/collection-barrier-unittest.cc".as_ptr(),
-                            __size: 56,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/collection-barrier-unittest.cc"),
                         46,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -896,20 +799,16 @@ impl CollectionBarrierTestClearTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/collection-barrier-unittest.cc".as_ptr(),
-                            __size: 56,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/collection-barrier-unittest.cc"),
                         47,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -935,20 +834,16 @@ impl CollectionBarrierTestClearTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/collection-barrier-unittest.cc".as_ptr(),
-                            __size: 56,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/collection-barrier-unittest.cc"),
                         48,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -977,20 +872,16 @@ impl CollectionBarrierTestClearTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/collection-barrier-unittest.cc".as_ptr(),
-                            __size: 56,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/collection-barrier-unittest.cc"),
                         50,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1019,20 +910,16 @@ impl CollectionBarrierTestClearTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/collection-barrier-unittest.cc".as_ptr(),
-                            __size: 56,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/collection-barrier-unittest.cc"),
                         51,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1047,48 +934,11 @@ impl CollectionBarrierTestClearTest {
                 }
             }
         }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(CollectionRequest::clear(
-                        &raw mut request,
-                        requested_gc_kind::LAST_RESORT
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/collection-barrier-unittest.cc".as_ptr(),
-                            __size: 56,
-                            _of: std::marker::PhantomData,
-                        },
-                        52,
-                        <basic_string<i8>>::to_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"request.Clear(RequestedGCKind::kLastResort)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        expect_true_4!(
+            CollectionRequest::clear(&raw mut request, requested_gc_kind::LAST_RESORT),
+            c"../../test/unittests/heap/collection-barrier-unittest.cc",
+            c"request.Clear(RequestedGCKind::kLastResort)"
+        );
         {
             rt::scoped!(
                 AssertionResultExpectation,
@@ -1100,20 +950,16 @@ impl CollectionBarrierTestClearTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/collection-barrier-unittest.cc".as_ptr(),
-                            __size: 56,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/collection-barrier-unittest.cc"),
                         53,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1142,20 +988,16 @@ impl CollectionBarrierTestClearTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/collection-barrier-unittest.cc".as_ptr(),
-                            __size: 56,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/collection-barrier-unittest.cc"),
                         55,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1184,20 +1026,16 @@ impl CollectionBarrierTestClearTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/collection-barrier-unittest.cc".as_ptr(),
-                            __size: 56,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/collection-barrier-unittest.cc"),
                         56,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1223,20 +1061,16 @@ impl CollectionBarrierTestClearTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/collection-barrier-unittest.cc".as_ptr(),
-                            __size: 56,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/collection-barrier-unittest.cc"),
                         57,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1258,31 +1092,20 @@ pub static COLLECTION_BARRIER_TEST_CLEAR_TEST_TEST_INFO: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_collection_barrier_test_clear_test_test_info() {
     *COLLECTION_BARRIER_TEST_CLEAR_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrCollectionBarrierTestClearTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"CollectionBarrierTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"CollectionBarrierTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Clear".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/collection-barrier-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    44,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/heap/collection-barrier-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                44,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/heap/collection-barrier-unittest.cc".as_ptr(),
@@ -1292,12 +1115,15 @@ pub unsafe fn start_collection_barrier_test_clear_test_test_info() {
                 c"../../test/unittests/heap/collection-barrier-unittest.cc".as_ptr(),
                 44,
             ),
-            UniquePtrCollectionBarrierTestClearTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<CollectionBarrierTestClearTest>>(
-                    TestFactoryImplVtable::<CollectionBarrierTestClearTest>::new_collection_barrier_test_clear_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrCollectionBarrierTestClearTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<CollectionBarrierTestClearTest>,
+                    UniquePtrCollectionBarrierTestClearTest,
+                >(
+                    TestFactoryImpl::<CollectionBarrierTestClearTest>::new_collection_barrier_test_clear_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -1306,7 +1132,7 @@ impl CollectionBarrierTestClearTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const COLLECTION_BARRIER_TEST_CLEAR_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(COLLECTION_BARRIER_TEST_CLEAR_TEST_VTABLE);
     }
 
     #[inline]

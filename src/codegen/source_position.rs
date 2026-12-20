@@ -4,13 +4,11 @@
 //
 // From src/codegen/source-position.cc, src/codegen/source-position.h
 
-use crate::experimental::redline::fast::scope::New;
-use crate::lib::ostream::{basic_ostream, print_str};
-use crate::lib::vector::{VectorInlinedFunctionHolder, VectorSourcePositionInfo};
-use crate::src::base::bit_field::{
-    BIT_FIELD_SHIFT_0, BIT_FIELD_SHIFT_1, BIT_FIELD_SHIFT_21, BIT_FIELD_SHIFT_31, BitFieldBool0Usize, BitFieldI32_1_20,
-    BitFieldI32_1_30, BitFieldI32_21, BitFieldI32_31_16,
-};
+use crate::include::v8_maybe::New;
+use crate::lib::memory::allocator;
+use crate::lib::ostream::{ostream, print_str};
+use crate::lib::vector::vector;
+use crate::src::base::bit_field::{BIT_FIELD_SHIFT_0, BIT_FIELD_SHIFT_1, BIT_FIELD_SHIFT_21, BIT_FIELD_SHIFT_31, BitField};
 use crate::src::codegen::optimized_compilation_info::{InlinedFunctionHolder, OptimizedCompilationInfo};
 use crate::src::common::globals::NO_SOURCE_POSITION;
 use crate::src::execution::isolate::Isolate;
@@ -87,7 +85,7 @@ impl SourcePosition {
 
     #[inline]
     pub unsafe fn is_external(self) -> bool {
-        BitFieldBool0Usize::decode_usize::<{ BitFieldBool0Usize::MASK_BOOL }>(self.value)
+        BitField::<bool, 0, 1, usize>::decode::<{ BitField::<bool, 0, 1, usize>::MASK_BOOL }>(self.value)
     }
 
     #[inline]
@@ -95,72 +93,81 @@ impl SourcePosition {
 
     #[inline]
     pub unsafe fn external_line(self) -> i32 {
-        BitFieldI32_1_20::decode_usize_2::<{ BitFieldI32_1_20::MASK_I32 }, { BIT_FIELD_SHIFT_1 }>(self.value)
+        BitField::<i32, 1, 20, usize>::decode::<{ BitField::<i32, 1, 20, usize>::MASK_I32 }, { BIT_FIELD_SHIFT_1 }>(
+            self.value,
+        )
     }
 
     #[inline]
     pub unsafe fn external_file_id(self) -> i32 {
-        BitFieldI32_21::decode_usize_2::<{ BitFieldI32_21::MASK_I32 }, { BIT_FIELD_SHIFT_21 }>(self.value)
+        BitField::<i32, 21, 10, usize>::decode::<{ BitField::<i32, 21, 10, usize>::MASK_I32 }, { BIT_FIELD_SHIFT_21 }>(
+            self.value,
+        )
     }
 
     #[inline]
     pub unsafe fn script_offset(self) -> i32 {
-        BitFieldI32_1_30::decode_usize_2::<{ BitFieldI32_1_30::MASK_I32 }, { BIT_FIELD_SHIFT_1 }>(self.value)
-            .wrapping_sub(1)
+        BitField::<i32, 1, 30, usize>::decode::<{ BitField::<i32, 1, 30, usize>::MASK_I32 }, { BIT_FIELD_SHIFT_1 }>(
+            self.value,
+        )
+        .wrapping_sub(1)
     }
 
     #[inline]
     pub unsafe fn inlining_id(self) -> i32 {
-        BitFieldI32_31_16::decode_usize_2::<{ BitFieldI32_31_16::MASK_I32 }, { BIT_FIELD_SHIFT_31 }>(self.value)
-            .wrapping_sub(1)
+        BitField::<i32, 31, 16, usize>::decode::<{ BitField::<i32, 31, 16, usize>::MASK_I32 }, { BIT_FIELD_SHIFT_31 }>(
+            self.value,
+        )
+        .wrapping_sub(1)
     }
 
     #[inline]
     pub unsafe fn set_is_external(this: *mut Self, external: bool) {
-        (*this).value = BitFieldBool0Usize::update_usize::<{ BitFieldBool0Usize::MASK_BOOL }, 0, { BIT_FIELD_SHIFT_0 }>(
-            (*this).value,
-            external,
-        );
+        (*this).value = BitField::<bool, 0, 1, usize>::update::<
+            { BitField::<bool, 0, 1, usize>::MASK_BOOL },
+            0,
+            { BIT_FIELD_SHIFT_0 },
+        >((*this).value, external);
     }
 
     #[inline]
     pub unsafe fn set_external_line(this: *mut Self, line: i32) {
-        (*this).value = BitFieldI32_1_20::update_usize::<
-            { BitFieldI32_1_20::MASK_I32 },
-            { BitFieldI32_1_20::MAX },
+        (*this).value = BitField::<i32, 1, 20, usize>::update::<
+            { BitField::<i32, 1, 20, usize>::MASK_I32 },
+            { BitField::<i32, 1, 20, usize>::MAX },
             { BIT_FIELD_SHIFT_1 },
         >((*this).value, line);
     }
 
     #[inline]
     pub unsafe fn set_external_file_id(this: *mut Self, file_id: i32) {
-        (*this).value = BitFieldI32_21::update_usize::<
-            { BitFieldI32_21::MASK_I32 },
-            { BitFieldI32_21::MAX },
+        (*this).value = BitField::<i32, 21, 10, usize>::update::<
+            { BitField::<i32, 21, 10, usize>::MASK_I32 },
+            { BitField::<i32, 21, 10, usize>::MAX },
             { BIT_FIELD_SHIFT_21 },
         >((*this).value, file_id);
     }
 
     #[inline]
     pub unsafe fn set_script_offset(this: *mut Self, script_offset: i32) {
-        (*this).value = BitFieldI32_1_30::update_usize::<
-            { BitFieldI32_1_30::MASK_I32 },
-            { BitFieldI32_1_30::MAX },
+        (*this).value = BitField::<i32, 1, 30, usize>::update::<
+            { BitField::<i32, 1, 30, usize>::MASK_I32 },
+            { BitField::<i32, 1, 30, usize>::MAX },
             { BIT_FIELD_SHIFT_1 },
         >((*this).value, script_offset.wrapping_add(1));
     }
 
     #[inline]
     pub unsafe fn set_inlining_id(this: *mut Self, inlining_id: i32) {
-        (*this).value = BitFieldI32_31_16::update_usize::<
-            { BitFieldI32_31_16::MASK_I32 },
-            { BitFieldI32_31_16::MAX },
+        (*this).value = BitField::<i32, 31, 16, usize>::update::<
+            { BitField::<i32, 31, 16, usize>::MASK_I32 },
+            { BitField::<i32, 31, 16, usize>::MAX },
             { BIT_FIELD_SHIFT_31 },
         >((*this).value, inlining_id.wrapping_add(1));
     }
 
     #[inline]
-    pub unsafe fn max_inlining_id() -> i32 { BitFieldI32_31_16::MAX as i32 }
+    pub unsafe fn max_inlining_id() -> i32 { BitField::<i32, 31, 16, usize>::MAX as i32 }
 
     pub const NOT_INLINED: i32 = -1;
 }
@@ -210,10 +217,7 @@ impl InliningPosition {
     pub unsafe fn new() -> Self { Self { position: SourcePosition::unknown(), inlined_function_id: 0 } }
 }
 
-impl New for InliningPosition {
-    #[inline(always)]
-    unsafe fn new() -> Self { InliningPosition::new() }
-}
+rt::forward!(InliningPosition as New: new() -> Self = Self::new);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -236,10 +240,7 @@ pub struct SourcePositionInfo {
     pub column: i32,
 }
 
-pub unsafe fn print_source_position_info(
-    out: *mut basic_ostream,
-    pos: *const SourcePositionInfo,
-) -> *mut basic_ostream {
+pub unsafe fn print_source_position_info(out: *mut ostream, pos: *const SourcePositionInfo) -> *mut ostream {
     print_str(out, c"<".as_ptr());
     if !(*pos).script.base.is_null() && is_string(Script::name((*pos).script.arrow().arrow())) {
         print_str(
@@ -256,11 +257,8 @@ pub unsafe fn print_source_position_info(
         print_str(out, c"unknown".as_ptr());
     }
     print_str(
-        basic_ostream::shl_i32(
-            print_str(
-                basic_ostream::shl_i32(print_str(out, c":".as_ptr()), (*pos).line.wrapping_add(1)),
-                c":".as_ptr(),
-            ),
+        ostream::shl_i32(
+            print_str(ostream::shl_i32(print_str(out, c":".as_ptr()), (*pos).line.wrapping_add(1)), c":".as_ptr()),
             (*pos).column.wrapping_add(1),
         ),
         c">".as_ptr(),
@@ -269,13 +267,14 @@ pub unsafe fn print_source_position_info(
 }
 
 pub unsafe fn print_source_position_info_vector(
-    out: *mut basic_ostream,
-    stack: *const VectorSourcePositionInfo,
-) -> *mut basic_ostream {
+    out: *mut ostream,
+    stack: *const vector<SourcePositionInfo, allocator<SourcePositionInfo>>,
+) -> *mut ostream {
     let mut first = true;
-    for pos in
-        rt::each(VectorSourcePositionInfo::begin_const(stack).__i, VectorSourcePositionInfo::end_const(stack).__i)
-    {
+    for pos in rt::each(
+        vector::<SourcePositionInfo, allocator<SourcePositionInfo>>::begin(stack).__i,
+        vector::<SourcePositionInfo, allocator<SourcePositionInfo>>::end(stack).__i,
+    ) {
         if !first {
             print_str(out, c" inlined at ".as_ptr());
         }
@@ -285,38 +284,38 @@ pub unsafe fn print_source_position_info_vector(
     out
 }
 
-pub unsafe fn print_source_position(out: *mut basic_ostream, pos: *const SourcePosition) -> *mut basic_ostream {
+pub unsafe fn print_source_position(out: *mut ostream, pos: *const SourcePosition) -> *mut ostream {
     if (*pos).is_inlined() {
-        print_str(basic_ostream::shl_i32(print_str(out, c"<inlined(".as_ptr()), (*pos).inlining_id()), c"):".as_ptr());
+        print_str(ostream::shl_i32(print_str(out, c"<inlined(".as_ptr()), (*pos).inlining_id()), c"):".as_ptr());
     } else {
         print_str(out, c"<not inlined:".as_ptr());
     }
     if (*pos).is_external() {
         print_str(
-            basic_ostream::shl_i32(
-                print_str(basic_ostream::shl_i32(out, (*pos).external_line()), c", ".as_ptr()),
+            ostream::shl_i32(
+                print_str(ostream::shl_i32(out, (*pos).external_line()), c", ".as_ptr()),
                 (*pos).external_file_id(),
             ),
             c">".as_ptr(),
         );
     } else {
-        print_str(basic_ostream::shl_i32(out, (*pos).script_offset()), c">".as_ptr());
+        print_str(ostream::shl_i32(out, (*pos).script_offset()), c">".as_ptr());
     }
     out
 }
 
 impl SourcePosition {
     pub unsafe fn inlining_stack(
-        ret: *mut VectorSourcePositionInfo,
+        ret: *mut vector<SourcePositionInfo, allocator<SourcePositionInfo>>,
         this: *const Self,
         isolate: *mut Isolate,
         cinfo: *mut OptimizedCompilationInfo,
     ) {
         let mut pos = *this;
-        *ret = VectorSourcePositionInfo::new();
+        *ret = vector::<SourcePositionInfo, allocator<SourcePositionInfo>>::new();
         let _stack = rt::guard(ret);
         while pos.is_inlined() {
-            let inl = VectorInlinedFunctionHolder::index(
+            let inl = vector::<InlinedFunctionHolder, allocator<InlinedFunctionHolder>>::index_mut(
                 OptimizedCompilationInfo::inlined_functions(cinfo),
                 pos.inlining_id() as usize,
             ) as *const InlinedFunctionHolder;
@@ -328,7 +327,7 @@ impl SourcePosition {
                         DirectHandle::<SharedFunctionInfo>::from_handle((*inl).shared_info)
                     )
                 );
-                VectorSourcePositionInfo::push_back_move_move_2(ret, t);
+                vector::<SourcePositionInfo, allocator<SourcePositionInfo>>::push_back_move_4(ret, t);
             }
             pos = (*inl).position.position;
         }
@@ -340,21 +339,21 @@ impl SourcePosition {
                     DirectHandle::<SharedFunctionInfo>::from_handle(OptimizedCompilationInfo::shared_info(cinfo))
                 )
             );
-            VectorSourcePositionInfo::push_back_move_move_2(ret, t);
+            vector::<SourcePositionInfo, allocator<SourcePositionInfo>>::push_back_move_4(ret, t);
         }
         core::mem::forget(_stack);
     }
 
     /// Assumes that the code object is optimized.
     pub unsafe fn inlining_stack_code(
-        ret: *mut VectorSourcePositionInfo,
+        ret: *mut vector<SourcePositionInfo, allocator<SourcePositionInfo>>,
         this: *const Self,
         isolate: *mut Isolate,
         code: Tagged<Code>,
     ) {
         let deopt_data = Handle::<DeoptimizationData>::with_object(Code::deoptimization_data(code.arrow()), isolate);
         let mut pos = *this;
-        *ret = VectorSourcePositionInfo::new();
+        *ret = vector::<SourcePositionInfo, allocator<SourcePositionInfo>>::new();
         let _stack = rt::guard(ret);
         while pos.is_inlined() {
             let inl = PodArrayBase::<InliningPosition, TrustedByteArray>::get(
@@ -368,7 +367,7 @@ impl SourcePosition {
             );
             {
                 rt::local!(t = SourcePositionInfo::construct(isolate, pos, function));
-                VectorSourcePositionInfo::push_back_move_move_2(ret, t);
+                vector::<SourcePositionInfo, allocator<SourcePositionInfo>>::push_back_move_4(ret, t);
             }
             pos = inl.position;
         }
@@ -378,7 +377,7 @@ impl SourcePosition {
         );
         {
             rt::local!(t = SourcePositionInfo::construct(isolate, pos, function));
-            VectorSourcePositionInfo::push_back_move_move_2(ret, t);
+            vector::<SourcePositionInfo, allocator<SourcePositionInfo>>::push_back_move_4(ret, t);
         }
         core::mem::forget(_stack);
     }
@@ -411,7 +410,7 @@ impl SourcePosition {
         }
     }
 
-    pub unsafe fn print(this: *const Self, out: *mut basic_ostream, function: Tagged<SharedFunctionInfo>) {
+    pub unsafe fn print(this: *const Self, out: *mut ostream, function: Tagged<SharedFunctionInfo>) {
         let mut pos = ScriptPositionInfo::new();
         let mut source_name = TaggedObject::new();
         if is_script_heap_object(SharedFunctionInfo::script(function.arrow())) {
@@ -436,27 +435,24 @@ impl SourcePosition {
             print_str(out, c"unknown".as_ptr());
         }
         print_str(
-            basic_ostream::shl_i32(
-                print_str(
-                    basic_ostream::shl_i32(print_str(out, c":".as_ptr()), pos.line.wrapping_add(1)),
-                    c":".as_ptr(),
-                ),
+            ostream::shl_i32(
+                print_str(ostream::shl_i32(print_str(out, c":".as_ptr()), pos.line.wrapping_add(1)), c":".as_ptr()),
                 pos.column.wrapping_add(1),
             ),
             c">".as_ptr(),
         );
     }
 
-    pub unsafe fn print_json(this: *const Self, out: *mut basic_ostream) {
+    pub unsafe fn print_json(this: *const Self, out: *mut ostream) {
         if (*this).is_external() {
             print_str(
-                basic_ostream::shl_i32(
+                ostream::shl_i32(
                     print_str(
                         print_str(
-                            basic_ostream::shl_i32(
+                            ostream::shl_i32(
                                 print_str(
                                     print_str(
-                                        basic_ostream::shl_i32(
+                                        ostream::shl_i32(
                                             print_str(out, c"{ \"line\" : ".as_ptr()),
                                             (*this).external_line(),
                                         ),
@@ -476,10 +472,10 @@ impl SourcePosition {
             );
         } else {
             print_str(
-                basic_ostream::shl_i32(
+                ostream::shl_i32(
                     print_str(
                         print_str(
-                            basic_ostream::shl_i32(
+                            ostream::shl_i32(
                                 print_str(out, c"{ \"scriptOffset\" : ".as_ptr()),
                                 (*this).script_offset(),
                             ),
@@ -494,7 +490,7 @@ impl SourcePosition {
         }
     }
 
-    pub unsafe fn print_code(this: *const Self, out: *mut basic_ostream, code: Tagged<Code>) {
+    pub unsafe fn print_code(this: *const Self, out: *mut ostream, code: Tagged<Code>) {
         let deopt_data = Code::deoptimization_data(code.arrow());
         if !(*this).is_inlined() {
             let function = DeoptimizationData::get_shared_function_info(deopt_data.arrow());

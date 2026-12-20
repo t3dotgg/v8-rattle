@@ -14,19 +14,19 @@
 //
 // From third_party/fuzztest/src/fuzztest/fuzzing_bit_gen.cc, third_party/fuzztest/src/fuzztest/fuzzing_bit_gen.h
 
-use crate::experimental::redline::fast::scope::Call;
 use crate::lib::absl::base::fast_type_id::FastTypeIdType;
 use crate::lib::absl::base::no_destructor::NoDestructor;
-use crate::lib::absl::functional::function_ref::{FunctionRef_12, FunctionRef_21};
-use crate::lib::absl::numeric::int128::{add, make_uint128, mul, uint128, uint128_high64, uint128_low64};
+use crate::lib::absl::functional::function_ref::{FunctionRef, FunctionRef_5};
+use crate::lib::absl::numeric::int128::{Uint128, add, make_uint128, mul, uint128_high64, uint128_low64};
 use crate::lib::absl::types::span::Span;
 use crate::lib::bit::rotr_usize;
 use crate::lib::initializer_list::initializer_list;
-use crate::third_party::abseil_cpp::absl::container::flat_hash_map::{FlatHashMapFn, FlatHashMapPolicyFn};
-use crate::third_party::abseil_cpp::absl::container::internal::container_memory::MapSlotTypeFn;
-use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_map::RawHashMapFlatHashMapPolicy;
+use crate::src::baseline::baseline_compiler::Call;
+use crate::third_party::abseil_cpp::absl::container::flat_hash_map::{FlatHashMapFn, FlatHashMapPolicy};
+use crate::third_party::abseil_cpp::absl::container::internal::container_memory::map_slot_type;
+use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_map::raw_hash_map;
 use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
-    eq_const_iterator_2, raw_hash_set, raw_hash_set_const_iterator,
+    RawHashSetFastTypeIdType, RawHashSetIteratorFastTypeIdType, eq_const_iterator_2, raw_hash_set_const_iterator,
 };
 use crate::third_party::abseil_cpp::absl::hash::internal::hash::Hash;
 use crate::third_party::fuzztest::src::fuzztest::internal::fuzzing_mock_stream::{
@@ -61,23 +61,23 @@ use crate::third_party::fuzztest::src::fuzztest::internal::register_absl_fuzzing
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FuzzingBitGen {
-    pub urbg_state: uint128,
+    pub urbg_state: Uint128,
     pub control_stream: Span<u8>,
     pub data_stream: Span<u8>,
 }
 
 /// Minimal implementation of a PCG64 engine equivalent to xsl_rr_128_64.
 #[inline]
-pub unsafe fn multiplier() -> uint128 { make_uint128(0x2360ed051fc65da4, 0x4385df649fccf645) }
+pub unsafe fn multiplier() -> Uint128 { make_uint128(0x2360ed051fc65da4, 0x4385df649fccf645) }
 
 #[inline]
-pub unsafe fn increment() -> uint128 { make_uint128(0x5851f42d4c957f2d, 0x14057b7ef767814f) }
+pub unsafe fn increment() -> Uint128 { make_uint128(0x5851f42d4c957f2d, 0x14057b7ef767814f) }
 
 #[inline]
-pub unsafe fn lcg(s: uint128) -> uint128 { add(mul(s, multiplier()), increment()) }
+pub unsafe fn lcg(s: Uint128) -> Uint128 { add(mul(s, multiplier()), increment()) }
 
 #[inline]
-pub unsafe fn mix(state: uint128) -> usize {
+pub unsafe fn mix(state: Uint128) -> usize {
     let h = uint128_high64(state);
     let rotate = h >> 58;
     let s = uint128_low64(state) ^ h;
@@ -98,7 +98,7 @@ pub unsafe fn get_seed_from_data_stream(data_stream: *mut Span<u8>) -> usize {
 
 impl FuzzingBitGen {
     pub unsafe fn construct(this: *mut Self, data_stream: Span<u8>) {
-        (*this).urbg_state = uint128::new(0);
+        (*this).urbg_state = Uint128::new(0);
         (*this).control_stream = <Span<u8>>::from_initializer_list(initializer_list::<u8>::new());
         (*this).data_stream = data_stream;
         Self::seed(this, get_seed_from_data_stream(&raw mut (*this).data_stream));
@@ -113,7 +113,7 @@ impl FuzzingBitGen {
         control_stream: Span<u8>,
         seed_value: usize,
     ) {
-        (*this).urbg_state = uint128::new(0);
+        (*this).urbg_state = Uint128::new(0);
         (*this).control_stream = control_stream;
         (*this).data_stream = data_stream;
         Self::seed(this, seed_value);
@@ -171,7 +171,7 @@ impl FuzzingBitGen {
     }
 
     pub unsafe fn seed(this: *mut Self, seed_value: usize) {
-        let tmp = uint128::from_usize(seed_value);
+        let tmp = Uint128::from_usize(seed_value);
         (*this).urbg_state = lcg(add(tmp, increment()));
     }
 
@@ -186,44 +186,58 @@ impl FuzzingBitGen {
     ) -> bool {
         if FUZZING_MAP_GUARD.begin() {
             {
-                let mut t = rt::room!(FuzzingBitGenInvokeMockClosure_3);
-                rt::temp!(t_2, FlatHashMapFn);
+                rt::temp!(t, FlatHashMapFn);
                 NoDestructor::<FlatHashMapFn>::construct_with_x(FUZZING_MAP.start(), {
-                    FuzzingBitGenInvokeMockClosure_3::call(t_2.p(), {
-                        t = FuzzingBitGenInvokeMockClosure_3 { _empty: 0 };
-                        &raw const t
-                    });
-                    t_2.live()
+                    (|ret: *mut FlatHashMapFn| {
+                        *ret = FlatHashMapFn::new();
+                        let _map = rt::guard(ret);
+                        let mut register_fn = FuzzingBitGenInvokeMockClosure { map: ret };
+                        register_absl_random_fuzzing_mocks(FunctionRef_5::new::<
+                            *mut FuzzingBitGenInvokeMockClosure,
+                            *mut FuzzingBitGenInvokeMockClosure,
+                        >(&raw mut register_fn));
+                        core::mem::forget(_map);
+                    })(t.p());
+                    t.live()
                 });
             }
             FUZZING_MAP_GUARD.end();
         }
-        let it = raw_hash_set::<FlatHashMapPolicyFn>::find_const::<
+        let it = RawHashSetFastTypeIdType::find::<
             FastTypeIdType,
-            MapSlotTypeFn,
+            map_slot_type<FastTypeIdType, Option<unsafe fn(FuzzingMockStream, *mut rt::c_void, *mut rt::c_void)>>,
             (),
             (),
             Hash<FastTypeIdType>,
         >(
-            NoDestructor::<FlatHashMapFn>::arrow(FUZZING_MAP.p()) as *const raw_hash_set<FlatHashMapPolicyFn>,
+            NoDestructor::<FlatHashMapFn>::arrow(FUZZING_MAP.p()) as *const RawHashSetFastTypeIdType,
             &raw const key_id,
         );
-        if eq_const_iterator_2::<FlatHashMapPolicyFn, MapSlotTypeFn>(
+        if eq_const_iterator_2::<
+            FlatHashMapPolicy<FastTypeIdType, Option<unsafe fn(FuzzingMockStream, *mut rt::c_void, *mut rt::c_void)>>,
+            map_slot_type<FastTypeIdType, Option<unsafe fn(FuzzingMockStream, *mut rt::c_void, *mut rt::c_void)>>,
+        >(
             &raw const it,
-            &raw_hash_set::<FlatHashMapPolicyFn>::end_const::<MapSlotTypeFn>(NoDestructor::<FlatHashMapFn>::arrow(
-                FUZZING_MAP.p(),
-            )
-                as *const raw_hash_set<FlatHashMapPolicyFn>),
+            &RawHashSetFastTypeIdType::end::<
+                map_slot_type<FastTypeIdType, Option<unsafe fn(FuzzingMockStream, *mut rt::c_void, *mut rt::c_void)>>,
+            >(NoDestructor::<FlatHashMapFn>::arrow(FUZZING_MAP.p()) as *const RawHashSetFastTypeIdType),
         ) {
             return false;
         }
         let instruction = FuzzingMockStream::get_next_instruction(&raw mut (*this).control_stream);
         let use_lcg = matches!(instruction, FuzzingMockStreamInstruction::LCGVariate);
-        rt::known((*raw_hash_set_const_iterator::<FlatHashMapPolicyFn, MapSlotTypeFn>::arrow(&raw const it)).second)(
+        rt::known(
+            (*raw_hash_set_const_iterator::<RawHashSetIteratorFastTypeIdType>::arrow::<
+                FastTypeIdType,
+                Option<unsafe fn(FuzzingMockStream, *mut rt::c_void, *mut rt::c_void)>,
+            >(&raw const it))
+            .second,
+        )(
             FuzzingMockStream::new(
-                FunctionRef_21::new::<*mut FuzzingBitGenInvokeMockClosure_2, FuzzingBitGenInvokeMockClosure_2>(
-                    &mut FuzzingBitGenInvokeMockClosure_2 { this_: this, use_lcg },
-                ),
+                FunctionRef::<unsafe fn(usize, *mut rt::c_void, usize)>::new::<
+                    *mut FuzzingBitGenInvokeMockClosure_2,
+                    FuzzingBitGenInvokeMockClosure_2,
+                >(&mut FuzzingBitGenInvokeMockClosure_2 { this_: this, use_lcg }),
                 instruction,
             ),
             args_tuple,
@@ -233,29 +247,9 @@ impl FuzzingBitGen {
     }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct FuzzingBitGenInvokeMockClosure_3 {
-    pub _empty: u8,
-}
-
 pub static FUZZING_MAP: rt::Late<NoDestructor<FlatHashMapFn>> = rt::Late::zeroed();
 
 pub static FUZZING_MAP_GUARD: rt::StaticGuard = rt::StaticGuard::new();
-
-impl FuzzingBitGenInvokeMockClosure_3 {
-    #[inline]
-    pub unsafe fn call(ret: *mut FlatHashMapFn, this: *const Self) {
-        *ret = FlatHashMapFn::new();
-        let _map = rt::guard(ret);
-        let mut register_fn = FuzzingBitGenInvokeMockClosure { map: ret };
-        register_absl_random_fuzzing_mocks(FunctionRef_12::new::<
-            *mut FuzzingBitGenInvokeMockClosure,
-            *mut FuzzingBitGenInvokeMockClosure,
-        >(&raw mut register_fn));
-        core::mem::forget(_map);
-    }
-}
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -270,8 +264,8 @@ impl FuzzingBitGenInvokeMockClosure {
         key: FastTypeIdType,
         fn_: Option<unsafe fn(FuzzingMockStream, *mut rt::c_void, *mut rt::c_void)>,
     ) {
-        *RawHashMapFlatHashMapPolicy::<FlatHashMapPolicyFn>::index_key_fast_type_id_type(
-            (*this).map as *mut RawHashMapFlatHashMapPolicy<FlatHashMapPolicyFn>,
+        *raw_hash_map::<RawHashSetFastTypeIdType>::index_flat_hash_map_policy_fast_type_id_type(
+            (*this).map as *mut raw_hash_map<RawHashSetFastTypeIdType>,
             &raw const key,
         ) = fn_;
     }
@@ -291,9 +285,4 @@ impl FuzzingBitGenInvokeMockClosure_2 {
     }
 }
 
-impl Call<*mut rt::c_void, usize> for FuzzingBitGenInvokeMockClosure_2 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, result: *mut rt::c_void, n: usize) {
-        FuzzingBitGenInvokeMockClosure_2::call(this, result, n)
-    }
-}
+rt::forward!(FuzzingBitGenInvokeMockClosure_2 as Call<*mut rt::c_void, usize>: call(this: *const Self, result: *mut rt::c_void, n: usize) = Self::call);

@@ -15,15 +15,13 @@
 // From third_party/abseil-cpp/absl/container/internal/btree_container.h
 
 use crate::lib::functional::less;
-use crate::lib::memory::allocator;
-use crate::lib::tuple::{forward_as_tuple, forward_as_tuple_10, forward_as_tuple_2};
-use crate::lib::utility::{
-    PIECEWISE_CONSTRUCT_STATIC, PairU32ConstU8, PairU32MapParamsImplBtreeNodeBtreeIteratorU32MapParamsImpl,
-    PairU32MapParamsImplBtreeNodeBtreeIteratorU32MapParamsImplBtreeNode,
-    PairU32MapParamsImplBtreeNodeBtreeIteratorU32MapParamsImplBtreeNodeConst,
-};
+use crate::lib::memory::AllocatorU32;
+use crate::lib::tuple::{forward_as_tuple, forward_as_tuple_9, forward_as_tuple_move, tuple_1, tuple_1_2};
+use crate::lib::utility::{PIECEWISE_CONSTRUCT_STATIC, pair};
 use crate::src::base::small_vector::SmallVector;
-use crate::third_party::abseil_cpp::absl::container::internal::btree::{btree, btree_iterator, checked_compare};
+use crate::third_party::abseil_cpp::absl::container::internal::btree::{
+    ConstBtreeIterator, btree, btree_iterator_2, checked_compare,
+};
 
 /// A common base class for btree_set, btree_map, btree_multiset, and
 /// btree_multimap.
@@ -40,45 +38,35 @@ impl btree_container {
     /// Constructors/assignments.
     #[inline]
     pub unsafe fn new() -> Self {
-        Self { tree: btree::new(checked_compare::new(rt::zeroed!(less<u32>)), rt::zeroed!(allocator<PairU32ConstU8>)) }
+        Self { tree: btree::new(checked_compare::new(rt::zeroed!(less<u32>)), rt::zeroed!(AllocatorU32)) }
     }
 
     #[inline]
-    pub unsafe fn begin(this: *const Self) -> btree_iterator<*const PairU32ConstU8> {
-        btree::begin(&raw const (*this).tree)
-    }
+    pub unsafe fn begin(this: *const Self) -> ConstBtreeIterator { btree::begin(&raw const (*this).tree) }
 
     #[inline]
-    pub unsafe fn end(this: *const Self) -> btree_iterator<*const PairU32ConstU8> {
-        btree::end_const(&raw const (*this).tree)
-    }
+    pub unsafe fn end(this: *const Self) -> ConstBtreeIterator { btree::end(&raw const (*this).tree) }
 
     /// Lookup routines.
     #[inline]
     pub unsafe fn count(this: *const Self, key: *const u32) -> usize {
-        let equal_range = Self::equal_range_const(this, key);
+        let equal_range = Self::equal_range(this, key);
         equal_range.second.sub(equal_range.first) as usize
     }
 
     #[inline]
-    pub unsafe fn equal_range(
-        this: *mut Self,
-        key: *const u32,
-    ) -> PairU32MapParamsImplBtreeNodeBtreeIteratorU32MapParamsImplBtreeNode {
+    pub unsafe fn equal_range_mut(this: *mut Self, key: *const u32) -> pair<btree_iterator_2, btree_iterator_2> {
         btree::equal_range_mut(&raw mut (*this).tree, key)
     }
 
     #[inline]
-    pub unsafe fn equal_range_const(
-        this: *const Self,
-        key: *const u32,
-    ) -> PairU32MapParamsImplBtreeNodeBtreeIteratorU32MapParamsImplBtreeNodeConst {
+    pub unsafe fn equal_range(this: *const Self, key: *const u32) -> pair<ConstBtreeIterator, ConstBtreeIterator> {
         btree::equal_range(&raw const (*this).tree, key)
     }
 
     #[inline]
     pub unsafe fn erase(this: *mut Self, key: *const u32) -> usize {
-        let equal_range = Self::equal_range(this, key);
+        let equal_range = Self::equal_range_mut(this, key);
         btree::erase_range(&raw mut (*this).tree, equal_range.first, equal_range.second).first
     }
 
@@ -117,58 +105,46 @@ impl btree_map_container {
     pub unsafe fn new() -> Self { Self { base: btree_set_container::new() } }
 
     #[inline]
-    pub unsafe fn try_emplace(
-        this: *mut Self,
-        k: *const u32,
-    ) -> PairU32MapParamsImplBtreeNodeBtreeIteratorU32MapParamsImpl {
-        Self::try_emplace_impl_u32(this, k)
+    pub unsafe fn try_emplace_copy(this: *mut Self, k: *const u32) -> pair<btree_iterator_2, bool> {
+        Self::try_emplace_impl(this, k)
     }
 
     #[inline]
-    pub unsafe fn try_emplace_move(
-        this: *mut Self,
-        k: *mut u32,
-    ) -> PairU32MapParamsImplBtreeNodeBtreeIteratorU32MapParamsImpl {
-        Self::try_emplace_impl_u32_move(this, k)
+    pub unsafe fn try_emplace(this: *mut Self, k: *mut u32) -> pair<btree_iterator_2, bool> {
+        Self::try_emplace_impl_move(this, k)
     }
 
     #[inline]
-    pub unsafe fn index(this: *mut Self, k: *const u32) -> *mut SmallVector<u8, 8> {
+    pub unsafe fn index_copy(this: *mut Self, k: *const u32) -> *mut SmallVector<u8, 8> {
+        &raw mut (*Self::try_emplace_copy(this, k).first.arrow()).second
+    }
+
+    #[inline]
+    pub unsafe fn index(this: *mut Self, k: *mut u32) -> *mut SmallVector<u8, 8> {
         &raw mut (*Self::try_emplace(this, k).first.arrow()).second
     }
 
     #[inline]
-    pub unsafe fn index_move(this: *mut Self, k: *mut u32) -> *mut SmallVector<u8, 8> {
-        &raw mut (*Self::try_emplace_move(this, k).first.arrow()).second
-    }
-
-    #[inline]
-    pub unsafe fn try_emplace_impl_u32(
-        this: *mut Self,
-        k: *const u32,
-    ) -> PairU32MapParamsImplBtreeNodeBtreeIteratorU32MapParamsImpl {
+    pub unsafe fn try_emplace_impl(this: *mut Self, k: *const u32) -> pair<btree_iterator_2, bool> {
         // NOLINTNEXTLINE(bugprone-use-after-move)
-        btree::insert_unique::<*const u32>(
+        btree::insert_unique::<tuple_1<*const u32>>(
             &raw mut (*this).base.base.tree,
             k,
             PIECEWISE_CONSTRUCT_STATIC.p(),
-            &mut forward_as_tuple_10::<*const u32>(k),
-            &mut forward_as_tuple_2(),
+            &mut forward_as_tuple_9::<*const u32, tuple_1<*const u32>>(k),
+            &mut forward_as_tuple(),
         )
     }
 
     #[inline]
-    pub unsafe fn try_emplace_impl_u32_move(
-        this: *mut Self,
-        k: *mut u32,
-    ) -> PairU32MapParamsImplBtreeNodeBtreeIteratorU32MapParamsImpl {
+    pub unsafe fn try_emplace_impl_move(this: *mut Self, k: *mut u32) -> pair<btree_iterator_2, bool> {
         // NOLINTNEXTLINE(bugprone-use-after-move)
-        btree::insert_unique::<*mut u32>(
+        btree::insert_unique::<tuple_1_2<*mut u32>>(
             &raw mut (*this).base.base.tree,
             k,
             PIECEWISE_CONSTRUCT_STATIC.p(),
-            &mut forward_as_tuple::<*mut u32>(k),
-            &mut forward_as_tuple_2(),
+            &mut forward_as_tuple_move::<*mut u32, tuple_1_2<*mut u32>, u32>(k),
+            &mut forward_as_tuple(),
         )
     }
 }

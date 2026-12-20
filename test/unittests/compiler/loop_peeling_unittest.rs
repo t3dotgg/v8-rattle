@@ -12,9 +12,9 @@ use crate::lib::memory::{
     UniquePtrLoopPeelingTestTwoBackedgeLoopWithCounterTest, UniquePtrLoopPeelingTestTwoBackedgeLoopWithPhiTest,
     UniquePtrLoopPeelingTestTwoExitLoopTest, allocator, make_unique,
 };
-use crate::lib::ostream::shl_4;
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::basic_string_view;
+use crate::lib::ostream::shl_3;
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
 use crate::src::codegen::machine_type::{MachineRepresentation, MachineType};
 use crate::src::common::globals::BranchHint;
 use crate::src::compiler::common_operator::{BranchSemantics, CommonOperatorBuilder};
@@ -37,10 +37,10 @@ use crate::test_::unittests::compiler::node_test_utils::{
 };
 use crate::test_::unittests::copies::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::all_of;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_loop_peeling_test;
-use crate::test_::unittests::test_utils::{WithInternalIsolateMixinTestWithContext, WithZoneMixin};
+use crate::test_::unittests::test_utils::{TestWithNativeContext, TestWithNativeContextAndZone};
 use crate::testing::gmock_support::{Capture, capture_eq};
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::{
-    MatcherCastImplNodePtrMatcherNode, PredicateFormatterFromMatcher, VariadicMatcher,
+    MatcherCastImplMatcher, PredicateFormatterFromMatcher, VariadicMatcherAllOfMatcherImpl,
     make_predicate_formatter_from_matcher,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
@@ -54,7 +54,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_match
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{
     get_bool_assertion_failure_message, make_and_register_test_info,
@@ -101,12 +101,10 @@ impl LoopPeelingTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         GraphTest::construct(this as *mut GraphTest, 1);
-        *(this as *mut *const rt::Table) = &raw const LOOP_PEELING_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(LOOP_PEELING_TEST_VTABLE);
         MachineOperatorBuilder::construct(
             &raw mut (*this).machine,
-            WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::zone(
-                this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
-            ),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             MachineType::PointerRepresentation(),
             MachineOperatorBuilder::NO_FLAGS,
             AlignmentRequirements::full_unaligned_access_support(),
@@ -121,18 +119,16 @@ impl LoopPeelingTest {
 
     #[inline]
     pub unsafe fn get_loop_tree(this: *mut Self) -> *mut LoopTree {
-        if (*V8_FLAGS.p()).trace_turbo_graph.to_bool() {
+        if V8_FLAGS.trace_turbo_graph.to_bool() {
             {
                 rt::temp!(t, StdoutStream);
                 StdoutStream::construct(t.p());
-                shl_4::<StdoutStream, *const AsRPO>(t.live(), &AsRPO::new(GraphTest::graph(this as *mut GraphTest)));
+                shl_3::<StdoutStream, *const AsRPO>(t.live(), &AsRPO::new(GraphTest::graph(this as *mut GraphTest)));
             }
         }
         rt::object!(
             zone = Zone::construct(
-                Isolate::allocator(WithInternalIsolateMixinTestWithContext::isolate(
-                    this as *const WithInternalIsolateMixinTestWithContext
-                )),
+                Isolate::allocator(TestWithNativeContext::isolate(this as *const TestWithNativeContext)),
                 c"GetLoopTree".as_ptr()
             )
         );
@@ -146,14 +142,12 @@ impl LoopPeelingTest {
     #[inline]
     pub unsafe fn peel_one(this: *mut Self) -> *mut PeeledIteration {
         let loop_tree = Self::get_loop_tree(this);
-        let loop_ = *ZoneVector::<*mut LoopTreeLoop>::index_const(LoopTree::outer_loops(loop_tree), 0);
+        let loop_ = *ZoneVector::<*mut LoopTreeLoop>::index(LoopTree::outer_loops(loop_tree), 0);
         let mut peeler = LoopPeeler::new(
             GraphTest::graph(this as *mut GraphTest),
             GraphTest::common(this as *mut GraphTest),
             loop_tree,
-            WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::zone(
-                this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
-            ),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             GraphTest::source_positions(this as *mut GraphTest),
             GraphTest::node_origins(this as *mut GraphTest),
         );
@@ -168,20 +162,16 @@ impl LoopPeelingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
-                            __size: 54,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/compiler/loop-peeling-unittest.cc"),
                         75,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -212,20 +202,16 @@ impl LoopPeelingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
-                            __size: 54,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/compiler/loop-peeling-unittest.cc"),
                         80,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -241,11 +227,11 @@ impl LoopPeelingTest {
             }
         }
         let peeled = LoopPeeler::peel(&raw mut peeler, loop_);
-        if (*V8_FLAGS.p()).trace_turbo_graph.to_bool() {
+        if V8_FLAGS.trace_turbo_graph.to_bool() {
             {
                 rt::temp!(t, StdoutStream);
                 StdoutStream::construct(t.p());
-                shl_4::<StdoutStream, *const AsRPO>(t.live(), &AsRPO::new(GraphTest::graph(this as *mut GraphTest)));
+                shl_3::<StdoutStream, *const AsRPO>(t.live(), &AsRPO::new(GraphTest::graph(this as *mut GraphTest)));
             }
         }
         peeled
@@ -528,7 +514,7 @@ impl LoopPeelingTestSimpleLoopTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(&raw mut gtest_ar, t_4.live(), c"br1".as_ptr(), &raw const br1);
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -566,7 +552,7 @@ impl LoopPeelingTestSimpleLoopTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(&raw mut gtest_ar, t_3.live(), c"if_true1".as_ptr(), &raw const if_true1);
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -604,7 +590,7 @@ impl LoopPeelingTestSimpleLoopTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(&raw mut gtest_ar, t_3.live(), c"if_false1".as_ptr(), &raw const if_false1);
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -650,7 +636,7 @@ impl LoopPeelingTestSimpleLoopTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(&raw mut gtest_ar, t_4.live(), c"w.loop".as_ptr(), &raw const w.loop_);
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -716,7 +702,7 @@ impl LoopPeelingTestSimpleLoopTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(&raw mut gtest_ar, t_7.live(), c"r".as_ptr(), &raw const r);
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -744,31 +730,20 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrLoopPeelingTestSimpleLoopTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"LoopPeelingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"LoopPeelingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"SimpleLoop".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    152,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                152,
+            ))
+            .0,
             get_type_id_loop_peeling_test(),
             SuiteApiResolver::<LoopPeelingTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
@@ -778,12 +753,15 @@ pub unsafe fn start_test_info() {
                 c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
                 152,
             ),
-            UniquePtrLoopPeelingTestSimpleLoopTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<LoopPeelingTestSimpleLoopTest>>(
-                    TestFactoryImplVtable::<LoopPeelingTestSimpleLoopTest>::new_loop_peeling_test_simple_loop_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrLoopPeelingTestSimpleLoopTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<LoopPeelingTestSimpleLoopTest>,
+                    UniquePtrLoopPeelingTestSimpleLoopTest,
+                >(
+                    TestFactoryImpl::<LoopPeelingTestSimpleLoopTest>::new_loop_peeling_test_simple_loop_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -792,8 +770,7 @@ impl LoopPeelingTestSimpleLoopTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         LoopPeelingTest::construct(this as *mut LoopPeelingTest);
-        *(this as *mut *const rt::Table) =
-            &raw const LOOP_PEELING_TEST_SIMPLE_LOOP_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(LOOP_PEELING_TEST_SIMPLE_LOOP_TEST_VTABLE);
     }
 
     #[inline]
@@ -877,7 +854,7 @@ impl LoopPeelingTestSimpleLoopWithCounterTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(&raw mut gtest_ar, t_4.live(), c"br1".as_ptr(), &raw const br1);
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -915,7 +892,7 @@ impl LoopPeelingTestSimpleLoopWithCounterTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(&raw mut gtest_ar, t_3.live(), c"if_true1".as_ptr(), &raw const if_true1);
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -953,7 +930,7 @@ impl LoopPeelingTestSimpleLoopWithCounterTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(&raw mut gtest_ar, t_3.live(), c"if_false1".as_ptr(), &raw const if_false1);
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -999,7 +976,7 @@ impl LoopPeelingTestSimpleLoopWithCounterTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(&raw mut gtest_ar, t_4.live(), c"w.loop".as_ptr(), &raw const w.loop_);
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1045,7 +1022,7 @@ impl LoopPeelingTestSimpleLoopWithCounterTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(
                     &raw mut gtest_ar, t_4.live(), c"peeled->map(c.add)".as_ptr(), &PeeledIteration::map(peeled, c.add)
                 );
@@ -1093,7 +1070,7 @@ impl LoopPeelingTestSimpleLoopWithCounterTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(&raw mut gtest_ar, t_4.live(), c"w.exit".as_ptr(), &raw const w.exit);
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1172,7 +1149,7 @@ impl LoopPeelingTestSimpleLoopWithCounterTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(&raw mut gtest_ar, t_9.live(), c"r".as_ptr(), &raw const r);
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1200,45 +1177,7 @@ pub static LOOP_PEELING_TEST_SIMPLE_LOOP_WITH_COUNTER_TEST_TEST_INFO: rt::Late<*
 
 pub unsafe fn start_loop_peeling_test_simple_loop_with_counter_test_test_info() {
     *LOOP_PEELING_TEST_SIMPLE_LOOP_WITH_COUNTER_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrLoopPeelingTestSimpleLoopWithCounterTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"LoopPeelingTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"SimpleLoopWithCounter".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    172,
-                );
-                t_2.live()
-            },
-            get_type_id_loop_peeling_test(),
-            SuiteApiResolver::<LoopPeelingTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
-                172,
-            ),
-            SuiteApiResolver::<LoopPeelingTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
-                172,
-            ),
-            UniquePtrLoopPeelingTestSimpleLoopWithCounterTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<LoopPeelingTestSimpleLoopWithCounterTest>>(TestFactoryImplVtable::<LoopPeelingTestSimpleLoopWithCounterTest>::new_loop_peeling_test_simple_loop_with_counter_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"LoopPeelingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SimpleLoopWithCounter".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 172)).0, get_type_id_loop_peeling_test(), SuiteApiResolver::<LoopPeelingTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(), 172), SuiteApiResolver::<LoopPeelingTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(), 172), UniquePtrLoopPeelingTestSimpleLoopWithCounterTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<LoopPeelingTestSimpleLoopWithCounterTest>, UniquePtrLoopPeelingTestSimpleLoopWithCounterTest>(TestFactoryImpl::<LoopPeelingTestSimpleLoopWithCounterTest>::new_loop_peeling_test_simple_loop_with_counter_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1246,8 +1185,7 @@ impl LoopPeelingTestSimpleLoopWithCounterTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         LoopPeelingTest::construct(this as *mut LoopPeelingTest);
-        *(this as *mut *const rt::Table) =
-            &raw const LOOP_PEELING_TEST_SIMPLE_LOOP_WITH_COUNTER_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(LOOP_PEELING_TEST_SIMPLE_LOOP_WITH_COUNTER_TEST_VTABLE);
     }
 
     #[inline]
@@ -1334,7 +1272,7 @@ impl LoopPeelingTestSimpleNestedLoopWithCounterPeelOuterTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(&raw mut gtest_ar, t_4.live(), c"bro".as_ptr(), &raw const bro);
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1372,7 +1310,7 @@ impl LoopPeelingTestSimpleNestedLoopWithCounterPeelOuterTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(&raw mut gtest_ar, t_3.live(), c"if_trueo".as_ptr(), &raw const if_trueo);
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1410,7 +1348,7 @@ impl LoopPeelingTestSimpleNestedLoopWithCounterPeelOuterTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(&raw mut gtest_ar, t_3.live(), c"if_falseo".as_ptr(), &raw const if_falseo);
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1463,7 +1401,7 @@ impl LoopPeelingTestSimpleNestedLoopWithCounterPeelOuterTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(&raw mut gtest_ar, t_4.live(), c"bri".as_ptr(), &raw const bri);
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1501,7 +1439,7 @@ impl LoopPeelingTestSimpleNestedLoopWithCounterPeelOuterTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(&raw mut gtest_ar, t_3.live(), c"if_truei".as_ptr(), &raw const if_truei);
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1539,7 +1477,7 @@ impl LoopPeelingTestSimpleNestedLoopWithCounterPeelOuterTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(&raw mut gtest_ar, t_3.live(), c"if_falsei".as_ptr(), &raw const if_falsei);
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1585,7 +1523,7 @@ impl LoopPeelingTestSimpleNestedLoopWithCounterPeelOuterTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(&raw mut gtest_ar, t_4.live(), c"outer.loop".as_ptr(), &raw const outer.loop_);
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1631,7 +1569,7 @@ impl LoopPeelingTestSimpleNestedLoopWithCounterPeelOuterTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(
                     &raw mut gtest_ar, t_4.live(), c"peeled->map(c.add)".as_ptr(), &PeeledIteration::map(peeled, c.add)
                 );
@@ -1679,7 +1617,7 @@ impl LoopPeelingTestSimpleNestedLoopWithCounterPeelOuterTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(&raw mut gtest_ar, t_4.live(), c"outer.exit".as_ptr(), &raw const outer.exit);
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1758,7 +1696,7 @@ impl LoopPeelingTestSimpleNestedLoopWithCounterPeelOuterTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(&raw mut gtest_ar, t_9.live(), c"r".as_ptr(), &raw const r);
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1787,45 +1725,7 @@ pub static LOOP_PEELING_TEST_SIMPLE_NESTED_LOOP_WITH_COUNTER_PEEL_OUTER_TEST_TES
 
 pub unsafe fn start_loop_peeling_test_simple_nested_loop_with_counter_peel_outer_test_test_info() {
     *LOOP_PEELING_TEST_SIMPLE_NESTED_LOOP_WITH_COUNTER_PEEL_OUTER_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrLoopPeelingTestSimpleNestedLoopWithCounterPeelOuterTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"LoopPeelingTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"SimpleNestedLoopWithCounter_peel_outer".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    198,
-                );
-                t_2.live()
-            },
-            get_type_id_loop_peeling_test(),
-            SuiteApiResolver::<LoopPeelingTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
-                198,
-            ),
-            SuiteApiResolver::<LoopPeelingTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
-                198,
-            ),
-            UniquePtrLoopPeelingTestSimpleNestedLoopWithCounterPeelOuterTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<LoopPeelingTestSimpleNestedLoopWithCounterPeelOuterTest>>(TestFactoryImplVtable::<LoopPeelingTestSimpleNestedLoopWithCounterPeelOuterTest>::new_loop_peeling_test_simple_nested_loop_with_counter_peel_outer_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"LoopPeelingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SimpleNestedLoopWithCounter_peel_outer".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 198)).0, get_type_id_loop_peeling_test(), SuiteApiResolver::<LoopPeelingTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(), 198), SuiteApiResolver::<LoopPeelingTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(), 198), UniquePtrLoopPeelingTestSimpleNestedLoopWithCounterPeelOuterTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<LoopPeelingTestSimpleNestedLoopWithCounterPeelOuterTest>, UniquePtrLoopPeelingTestSimpleNestedLoopWithCounterPeelOuterTest>(TestFactoryImpl::<LoopPeelingTestSimpleNestedLoopWithCounterPeelOuterTest>::new_loop_peeling_test_simple_nested_loop_with_counter_peel_outer_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1834,8 +1734,7 @@ impl LoopPeelingTestSimpleNestedLoopWithCounterPeelOuterTest {
     pub unsafe fn construct(this: *mut Self) {
         LoopPeelingTest::construct(this as *mut LoopPeelingTest);
         *(this as *mut *const rt::Table) =
-            &raw const LOOP_PEELING_TEST_SIMPLE_NESTED_LOOP_WITH_COUNTER_PEEL_OUTER_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(LOOP_PEELING_TEST_SIMPLE_NESTED_LOOP_WITH_COUNTER_PEEL_OUTER_TEST_VTABLE);
     }
 
     #[inline]
@@ -1951,9 +1850,7 @@ impl LoopPeelingTestSimpleNestedLoopWithCounterPeelInnerTest {
             GraphTest::graph(this as *mut GraphTest),
             GraphTest::common(this as *mut GraphTest),
             loop_tree,
-            WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::zone(
-                this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
-            ),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             GraphTest::source_positions(this as *mut GraphTest),
             GraphTest::node_origins(this as *mut GraphTest),
         );
@@ -1994,7 +1891,7 @@ impl LoopPeelingTestSimpleNestedLoopWithCounterPeelInnerTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(&raw mut gtest_ar, t_4.live(), c"bri".as_ptr(), &raw const bri);
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -2032,7 +1929,7 @@ impl LoopPeelingTestSimpleNestedLoopWithCounterPeelInnerTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(&raw mut gtest_ar, t_3.live(), c"if_truei".as_ptr(), &raw const if_truei);
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -2070,7 +1967,7 @@ impl LoopPeelingTestSimpleNestedLoopWithCounterPeelInnerTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(&raw mut gtest_ar, t_3.live(), c"if_falsei".as_ptr(), &raw const if_falsei);
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -2116,7 +2013,7 @@ impl LoopPeelingTestSimpleNestedLoopWithCounterPeelInnerTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(&raw mut gtest_ar, t_4.live(), c"inner.exit".as_ptr(), &raw const inner.exit);
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -2162,7 +2059,7 @@ impl LoopPeelingTestSimpleNestedLoopWithCounterPeelInnerTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(&raw mut gtest_ar, t_4.live(), c"outer.loop".as_ptr(), &raw const outer.loop_);
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -2217,7 +2114,7 @@ impl LoopPeelingTestSimpleNestedLoopWithCounterPeelInnerTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(&raw mut gtest_ar, t_5.live(), c"r".as_ptr(), &raw const r);
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -2246,45 +2143,7 @@ pub static LOOP_PEELING_TEST_SIMPLE_NESTED_LOOP_WITH_COUNTER_PEEL_INNER_TEST_TES
 
 pub unsafe fn start_loop_peeling_test_simple_nested_loop_with_counter_peel_inner_test_test_info() {
     *LOOP_PEELING_TEST_SIMPLE_NESTED_LOOP_WITH_COUNTER_PEEL_INNER_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrLoopPeelingTestSimpleNestedLoopWithCounterPeelInnerTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"LoopPeelingTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"SimpleNestedLoopWithCounter_peel_inner".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    237,
-                );
-                t_2.live()
-            },
-            get_type_id_loop_peeling_test(),
-            SuiteApiResolver::<LoopPeelingTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
-                237,
-            ),
-            SuiteApiResolver::<LoopPeelingTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
-                237,
-            ),
-            UniquePtrLoopPeelingTestSimpleNestedLoopWithCounterPeelInnerTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<LoopPeelingTestSimpleNestedLoopWithCounterPeelInnerTest>>(TestFactoryImplVtable::<LoopPeelingTestSimpleNestedLoopWithCounterPeelInnerTest>::new_loop_peeling_test_simple_nested_loop_with_counter_peel_inner_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"LoopPeelingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SimpleNestedLoopWithCounter_peel_inner".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 237)).0, get_type_id_loop_peeling_test(), SuiteApiResolver::<LoopPeelingTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(), 237), SuiteApiResolver::<LoopPeelingTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(), 237), UniquePtrLoopPeelingTestSimpleNestedLoopWithCounterPeelInnerTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<LoopPeelingTestSimpleNestedLoopWithCounterPeelInnerTest>, UniquePtrLoopPeelingTestSimpleNestedLoopWithCounterPeelInnerTest>(TestFactoryImpl::<LoopPeelingTestSimpleNestedLoopWithCounterPeelInnerTest>::new_loop_peeling_test_simple_nested_loop_with_counter_peel_inner_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2293,8 +2152,7 @@ impl LoopPeelingTestSimpleNestedLoopWithCounterPeelInnerTest {
     pub unsafe fn construct(this: *mut Self) {
         LoopPeelingTest::construct(this as *mut LoopPeelingTest);
         *(this as *mut *const rt::Table) =
-            &raw const LOOP_PEELING_TEST_SIMPLE_NESTED_LOOP_WITH_COUNTER_PEEL_INNER_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(LOOP_PEELING_TEST_SIMPLE_NESTED_LOOP_WITH_COUNTER_PEEL_INNER_TEST_VTABLE);
     }
 
     #[inline]
@@ -2416,9 +2274,7 @@ impl LoopPeelingTestSimpleInnerCounterPeelInnerTest {
             GraphTest::graph(this as *mut GraphTest),
             GraphTest::common(this as *mut GraphTest),
             loop_tree,
-            WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::zone(
-                this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
-            ),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             GraphTest::source_positions(this as *mut GraphTest),
             GraphTest::node_origins(this as *mut GraphTest),
         );
@@ -2459,7 +2315,7 @@ impl LoopPeelingTestSimpleInnerCounterPeelInnerTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(&raw mut gtest_ar, t_4.live(), c"bri".as_ptr(), &raw const bri);
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -2497,7 +2353,7 @@ impl LoopPeelingTestSimpleInnerCounterPeelInnerTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(&raw mut gtest_ar, t_3.live(), c"if_truei".as_ptr(), &raw const if_truei);
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -2535,7 +2391,7 @@ impl LoopPeelingTestSimpleInnerCounterPeelInnerTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(&raw mut gtest_ar, t_3.live(), c"if_falsei".as_ptr(), &raw const if_falsei);
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -2581,7 +2437,7 @@ impl LoopPeelingTestSimpleInnerCounterPeelInnerTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(&raw mut gtest_ar, t_4.live(), c"inner.exit".as_ptr(), &raw const inner.exit);
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -2627,7 +2483,7 @@ impl LoopPeelingTestSimpleInnerCounterPeelInnerTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(&raw mut gtest_ar, t_4.live(), c"outer.loop".as_ptr(), &raw const outer.loop_);
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -2673,7 +2529,7 @@ impl LoopPeelingTestSimpleInnerCounterPeelInnerTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(
                     &raw mut gtest_ar, t_4.live(), c"peeled->map(c.add)".as_ptr(), &PeeledIteration::map(peeled, c.add)
                 );
@@ -2734,7 +2590,7 @@ impl LoopPeelingTestSimpleInnerCounterPeelInnerTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(&raw mut gtest_ar, t_6.live(), c"c.exit_marker".as_ptr(), &raw const c.exit_marker);
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -2797,7 +2653,7 @@ impl LoopPeelingTestSimpleInnerCounterPeelInnerTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(&raw mut gtest_ar, t_7.live(), c"phi".as_ptr(), &raw const phi);
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -2851,7 +2707,7 @@ impl LoopPeelingTestSimpleInnerCounterPeelInnerTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(&raw mut gtest_ar, t_5.live(), c"r".as_ptr(), &raw const r);
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -2880,45 +2736,7 @@ pub static LOOP_PEELING_TEST_SIMPLE_INNER_COUNTER_PEEL_INNER_TEST_TEST_INFO: rt:
 
 pub unsafe fn start_loop_peeling_test_simple_inner_counter_peel_inner_test_test_info() {
     *LOOP_PEELING_TEST_SIMPLE_INNER_COUNTER_PEEL_INNER_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrLoopPeelingTestSimpleInnerCounterPeelInnerTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"LoopPeelingTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"SimpleInnerCounter_peel_inner".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    277,
-                );
-                t_2.live()
-            },
-            get_type_id_loop_peeling_test(),
-            SuiteApiResolver::<LoopPeelingTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
-                277,
-            ),
-            SuiteApiResolver::<LoopPeelingTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
-                277,
-            ),
-            UniquePtrLoopPeelingTestSimpleInnerCounterPeelInnerTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<LoopPeelingTestSimpleInnerCounterPeelInnerTest>>(TestFactoryImplVtable::<LoopPeelingTestSimpleInnerCounterPeelInnerTest>::new_loop_peeling_test_simple_inner_counter_peel_inner_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"LoopPeelingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SimpleInnerCounter_peel_inner".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 277)).0, get_type_id_loop_peeling_test(), SuiteApiResolver::<LoopPeelingTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(), 277), SuiteApiResolver::<LoopPeelingTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(), 277), UniquePtrLoopPeelingTestSimpleInnerCounterPeelInnerTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<LoopPeelingTestSimpleInnerCounterPeelInnerTest>, UniquePtrLoopPeelingTestSimpleInnerCounterPeelInnerTest>(TestFactoryImpl::<LoopPeelingTestSimpleInnerCounterPeelInnerTest>::new_loop_peeling_test_simple_inner_counter_peel_inner_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2926,8 +2744,7 @@ impl LoopPeelingTestSimpleInnerCounterPeelInnerTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         LoopPeelingTest::construct(this as *mut LoopPeelingTest);
-        *(this as *mut *const rt::Table) =
-            &raw const LOOP_PEELING_TEST_SIMPLE_INNER_COUNTER_PEEL_INNER_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(LOOP_PEELING_TEST_SIMPLE_INNER_COUNTER_PEEL_INNER_TEST_VTABLE);
     }
 
     #[inline]
@@ -3027,7 +2844,7 @@ impl LoopPeelingTestTwoBackedgeLoopTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(&raw mut gtest_ar, t_4.live(), c"b1b".as_ptr(), &raw const b1b);
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -3065,7 +2882,7 @@ impl LoopPeelingTestTwoBackedgeLoopTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(
                     &raw mut gtest_ar,
                     t_3.live(),
@@ -3108,7 +2925,7 @@ impl LoopPeelingTestTwoBackedgeLoopTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(&raw mut gtest_ar, t_3.live(), c"b1f".as_ptr(), &raw const b1f);
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -3157,7 +2974,7 @@ impl LoopPeelingTestTwoBackedgeLoopTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(&raw mut gtest_ar, t_4.live(), c"b2b".as_ptr(), &raw const b2b);
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -3195,7 +3012,7 @@ impl LoopPeelingTestTwoBackedgeLoopTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(&raw mut gtest_ar, t_3.live(), c"b2t".as_ptr(), &raw const b2t);
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -3233,7 +3050,7 @@ impl LoopPeelingTestTwoBackedgeLoopTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(&raw mut gtest_ar, t_3.live(), c"b2f".as_ptr(), &raw const b2f);
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -3296,7 +3113,7 @@ impl LoopPeelingTestTwoBackedgeLoopTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(&raw mut gtest_ar, t_7.live(), c"loop".as_ptr(), &raw const loop_);
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -3342,7 +3159,7 @@ impl LoopPeelingTestTwoBackedgeLoopTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(&raw mut gtest_ar, t_4.live(), c"exit".as_ptr(), &raw const exit);
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -3396,7 +3213,7 @@ impl LoopPeelingTestTwoBackedgeLoopTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(&raw mut gtest_ar, t_5.live(), c"r".as_ptr(), &raw const r);
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -3424,31 +3241,20 @@ pub static LOOP_PEELING_TEST_TWO_BACKEDGE_LOOP_TEST_TEST_INFO: rt::Late<*mut Tes
 
 pub unsafe fn start_loop_peeling_test_two_backedge_loop_test_test_info() {
     *LOOP_PEELING_TEST_TWO_BACKEDGE_LOOP_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrLoopPeelingTestTwoBackedgeLoopTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"LoopPeelingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"LoopPeelingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"TwoBackedgeLoop".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    324,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                324,
+            ))
+            .0,
             get_type_id_loop_peeling_test(),
             SuiteApiResolver::<LoopPeelingTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
@@ -3458,10 +3264,16 @@ pub unsafe fn start_loop_peeling_test_two_backedge_loop_test_test_info() {
                 c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
                 324,
             ),
-            UniquePtrLoopPeelingTestTwoBackedgeLoopTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<LoopPeelingTestTwoBackedgeLoopTest>>(TestFactoryImplVtable::<LoopPeelingTestTwoBackedgeLoopTest>::new_loop_peeling_test_two_backedge_loop_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrLoopPeelingTestTwoBackedgeLoopTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<LoopPeelingTestTwoBackedgeLoopTest>,
+                    UniquePtrLoopPeelingTestTwoBackedgeLoopTest,
+                >(
+                    TestFactoryImpl::<LoopPeelingTestTwoBackedgeLoopTest>::new_loop_peeling_test_two_backedge_loop_test(
+                    ),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -3470,8 +3282,7 @@ impl LoopPeelingTestTwoBackedgeLoopTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         LoopPeelingTest::construct(this as *mut LoopPeelingTest);
-        *(this as *mut *const rt::Table) =
-            &raw const LOOP_PEELING_TEST_TWO_BACKEDGE_LOOP_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(LOOP_PEELING_TEST_TWO_BACKEDGE_LOOP_TEST_VTABLE);
     }
 
     #[inline]
@@ -3588,7 +3399,7 @@ impl LoopPeelingTestTwoBackedgeLoopWithPhiTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(&raw mut gtest_ar, t_4.live(), c"b1b".as_ptr(), &raw const b1b);
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -3626,7 +3437,7 @@ impl LoopPeelingTestTwoBackedgeLoopWithPhiTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(
                     &raw mut gtest_ar,
                     t_3.live(),
@@ -3669,7 +3480,7 @@ impl LoopPeelingTestTwoBackedgeLoopWithPhiTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(&raw mut gtest_ar, t_3.live(), c"b1f".as_ptr(), &raw const b1f);
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -3718,7 +3529,7 @@ impl LoopPeelingTestTwoBackedgeLoopWithPhiTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(&raw mut gtest_ar, t_4.live(), c"b2b".as_ptr(), &raw const b2b);
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -3756,7 +3567,7 @@ impl LoopPeelingTestTwoBackedgeLoopWithPhiTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(&raw mut gtest_ar, t_3.live(), c"b2t".as_ptr(), &raw const b2t);
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -3794,7 +3605,7 @@ impl LoopPeelingTestTwoBackedgeLoopWithPhiTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(&raw mut gtest_ar, t_3.live(), c"b2f".as_ptr(), &raw const b2f);
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -3857,7 +3668,7 @@ impl LoopPeelingTestTwoBackedgeLoopWithPhiTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(&raw mut gtest_ar, t_7.live(), c"loop".as_ptr(), &raw const loop_);
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -3974,7 +3785,7 @@ impl LoopPeelingTestTwoBackedgeLoopWithPhiTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(&raw mut gtest_ar, t_17.live(), c"phi".as_ptr(), &raw const phi);
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -4020,7 +3831,7 @@ impl LoopPeelingTestTwoBackedgeLoopWithPhiTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(&raw mut gtest_ar, t_4.live(), c"exit".as_ptr(), &raw const exit);
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -4083,7 +3894,7 @@ impl LoopPeelingTestTwoBackedgeLoopWithPhiTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(&raw mut gtest_ar, t_7.live(), c"exit_marker".as_ptr(), &raw const exit_marker);
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -4137,7 +3948,7 @@ impl LoopPeelingTestTwoBackedgeLoopWithPhiTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(&raw mut gtest_ar, t_5.live(), c"r".as_ptr(), &raw const r);
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -4165,45 +3976,7 @@ pub static LOOP_PEELING_TEST_TWO_BACKEDGE_LOOP_WITH_PHI_TEST_TEST_INFO: rt::Late
 
 pub unsafe fn start_loop_peeling_test_two_backedge_loop_with_phi_test_test_info() {
     *LOOP_PEELING_TEST_TWO_BACKEDGE_LOOP_WITH_PHI_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrLoopPeelingTestTwoBackedgeLoopWithPhiTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"LoopPeelingTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"TwoBackedgeLoopWithPhi".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    361,
-                );
-                t_2.live()
-            },
-            get_type_id_loop_peeling_test(),
-            SuiteApiResolver::<LoopPeelingTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
-                361,
-            ),
-            SuiteApiResolver::<LoopPeelingTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
-                361,
-            ),
-            UniquePtrLoopPeelingTestTwoBackedgeLoopWithPhiTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<LoopPeelingTestTwoBackedgeLoopWithPhiTest>>(TestFactoryImplVtable::<LoopPeelingTestTwoBackedgeLoopWithPhiTest>::new_loop_peeling_test_two_backedge_loop_with_phi_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"LoopPeelingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TwoBackedgeLoopWithPhi".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 361)).0, get_type_id_loop_peeling_test(), SuiteApiResolver::<LoopPeelingTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(), 361), SuiteApiResolver::<LoopPeelingTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(), 361), UniquePtrLoopPeelingTestTwoBackedgeLoopWithPhiTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<LoopPeelingTestTwoBackedgeLoopWithPhiTest>, UniquePtrLoopPeelingTestTwoBackedgeLoopWithPhiTest>(TestFactoryImpl::<LoopPeelingTestTwoBackedgeLoopWithPhiTest>::new_loop_peeling_test_two_backedge_loop_with_phi_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4211,8 +3984,7 @@ impl LoopPeelingTestTwoBackedgeLoopWithPhiTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         LoopPeelingTest::construct(this as *mut LoopPeelingTest);
-        *(this as *mut *const rt::Table) =
-            &raw const LOOP_PEELING_TEST_TWO_BACKEDGE_LOOP_WITH_PHI_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(LOOP_PEELING_TEST_TWO_BACKEDGE_LOOP_WITH_PHI_TEST_VTABLE);
     }
 
     #[inline]
@@ -4349,7 +4121,7 @@ impl LoopPeelingTestTwoBackedgeLoopWithCounterTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(&raw mut gtest_ar, t_4.live(), c"b1b".as_ptr(), &raw const b1b);
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -4387,7 +4159,7 @@ impl LoopPeelingTestTwoBackedgeLoopWithCounterTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(
                     &raw mut gtest_ar,
                     t_3.live(),
@@ -4430,7 +4202,7 @@ impl LoopPeelingTestTwoBackedgeLoopWithCounterTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(&raw mut gtest_ar, t_3.live(), c"b1f".as_ptr(), &raw const b1f);
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -4479,7 +4251,7 @@ impl LoopPeelingTestTwoBackedgeLoopWithCounterTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(&raw mut gtest_ar, t_4.live(), c"b2b".as_ptr(), &raw const b2b);
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -4517,7 +4289,7 @@ impl LoopPeelingTestTwoBackedgeLoopWithCounterTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(&raw mut gtest_ar, t_3.live(), c"b2t".as_ptr(), &raw const b2t);
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -4555,7 +4327,7 @@ impl LoopPeelingTestTwoBackedgeLoopWithCounterTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(&raw mut gtest_ar, t_3.live(), c"b2f".as_ptr(), &raw const b2f);
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -4584,7 +4356,7 @@ impl LoopPeelingTestTwoBackedgeLoopWithCounterTest {
                 rt::temp!(t_2, Matcher<*mut Node>);
                 rt::temp!(t_3, Matcher<*mut Node>);
                 rt::temp!(t_4, Matcher<*mut Node>);
-                rt::temp!(t_5, VariadicMatcher<Matcher<*mut Node>>);
+                rt::temp!(t_5, VariadicMatcherAllOfMatcherImpl);
                 rt::temp!(t_6, Matcher<*mut Node>);
                 rt::temp!(t_7, Matcher<*mut Node>);
                 rt::temp!(t_8, Matcher<*mut Node>);
@@ -4594,7 +4366,7 @@ impl LoopPeelingTestTwoBackedgeLoopWithCounterTest {
                     is_loop_with_control2_matcher(
                         t_9.p(),
                         {
-                            VariadicMatcher::<Matcher<*mut Node>>::to_node_ptr_matcher(t_6.p(), {
+                            VariadicMatcherAllOfMatcherImpl::to_node_ptr_matcher(t_6.p(), {
                                 all_of(
                                     t_5.p(),
                                     {
@@ -4635,7 +4407,7 @@ impl LoopPeelingTestTwoBackedgeLoopWithCounterTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(&raw mut gtest_ar, t_10.live(), c"loop".as_ptr(), &raw const loop_);
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -4735,7 +4507,7 @@ impl LoopPeelingTestTwoBackedgeLoopWithCounterTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(&raw mut gtest_ar, t_14.live(), c"eval".as_ptr(), &raw const eval);
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -4831,7 +4603,7 @@ impl LoopPeelingTestTwoBackedgeLoopWithCounterTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(&raw mut gtest_ar, t_13.live(), c"phi".as_ptr(), &raw const phi);
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -4877,7 +4649,7 @@ impl LoopPeelingTestTwoBackedgeLoopWithCounterTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(&raw mut gtest_ar, t_4.live(), c"exit".as_ptr(), &raw const exit);
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -4940,7 +4712,7 @@ impl LoopPeelingTestTwoBackedgeLoopWithCounterTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(&raw mut gtest_ar, t_7.live(), c"exit_marker".as_ptr(), &raw const exit_marker);
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -4994,7 +4766,7 @@ impl LoopPeelingTestTwoBackedgeLoopWithCounterTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(&raw mut gtest_ar, t_5.live(), c"r".as_ptr(), &raw const r);
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -5023,45 +4795,7 @@ pub static LOOP_PEELING_TEST_TWO_BACKEDGE_LOOP_WITH_COUNTER_TEST_TEST_INFO: rt::
 
 pub unsafe fn start_loop_peeling_test_two_backedge_loop_with_counter_test_test_info() {
     *LOOP_PEELING_TEST_TWO_BACKEDGE_LOOP_WITH_COUNTER_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrLoopPeelingTestTwoBackedgeLoopWithCounterTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"LoopPeelingTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"TwoBackedgeLoopWithCounter".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    411,
-                );
-                t_2.live()
-            },
-            get_type_id_loop_peeling_test(),
-            SuiteApiResolver::<LoopPeelingTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
-                411,
-            ),
-            SuiteApiResolver::<LoopPeelingTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
-                411,
-            ),
-            UniquePtrLoopPeelingTestTwoBackedgeLoopWithCounterTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<LoopPeelingTestTwoBackedgeLoopWithCounterTest>>(TestFactoryImplVtable::<LoopPeelingTestTwoBackedgeLoopWithCounterTest>::new_loop_peeling_test_two_backedge_loop_with_counter_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"LoopPeelingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TwoBackedgeLoopWithCounter".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 411)).0, get_type_id_loop_peeling_test(), SuiteApiResolver::<LoopPeelingTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(), 411), SuiteApiResolver::<LoopPeelingTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(), 411), UniquePtrLoopPeelingTestTwoBackedgeLoopWithCounterTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<LoopPeelingTestTwoBackedgeLoopWithCounterTest>, UniquePtrLoopPeelingTestTwoBackedgeLoopWithCounterTest>(TestFactoryImpl::<LoopPeelingTestTwoBackedgeLoopWithCounterTest>::new_loop_peeling_test_two_backedge_loop_with_counter_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5069,8 +4803,7 @@ impl LoopPeelingTestTwoBackedgeLoopWithCounterTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         LoopPeelingTest::construct(this as *mut LoopPeelingTest);
-        *(this as *mut *const rt::Table) =
-            &raw const LOOP_PEELING_TEST_TWO_BACKEDGE_LOOP_WITH_COUNTER_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(LOOP_PEELING_TEST_TWO_BACKEDGE_LOOP_WITH_COUNTER_TEST_VTABLE);
     }
 
     #[inline]
@@ -5183,7 +4916,7 @@ impl LoopPeelingTestTwoExitLoopTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(&raw mut gtest_ar, t_4.live(), c"b1p".as_ptr(), &raw const b1p);
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -5221,7 +4954,7 @@ impl LoopPeelingTestTwoExitLoopTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(&raw mut gtest_ar, t_3.live(), c"if_true1p".as_ptr(), &raw const if_true1p);
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -5259,7 +4992,7 @@ impl LoopPeelingTestTwoExitLoopTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(&raw mut gtest_ar, t_3.live(), c"if_false1p".as_ptr(), &raw const if_false1p);
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -5305,7 +5038,7 @@ impl LoopPeelingTestTwoExitLoopTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(&raw mut gtest_ar, t_4.live(), c"b2p".as_ptr(), &raw const b2p);
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -5343,7 +5076,7 @@ impl LoopPeelingTestTwoExitLoopTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(&raw mut gtest_ar, t_3.live(), c"if_true2p".as_ptr(), &raw const if_true2p);
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -5381,7 +5114,7 @@ impl LoopPeelingTestTwoExitLoopTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(&raw mut gtest_ar, t_3.live(), c"if_false2p".as_ptr(), &raw const if_false2p);
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -5427,7 +5160,7 @@ impl LoopPeelingTestTwoExitLoopTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(&raw mut gtest_ar, t_4.live(), c"exit1".as_ptr(), &raw const exit1);
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -5473,7 +5206,7 @@ impl LoopPeelingTestTwoExitLoopTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(&raw mut gtest_ar, t_4.live(), c"exit2".as_ptr(), &raw const exit2);
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -5519,7 +5252,7 @@ impl LoopPeelingTestTwoExitLoopTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(&raw mut gtest_ar, t_4.live(), c"loop".as_ptr(), &raw const loop_);
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -5565,7 +5298,7 @@ impl LoopPeelingTestTwoExitLoopTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(&raw mut gtest_ar, t_4.live(), c"merge".as_ptr(), &raw const merge);
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -5619,7 +5352,7 @@ impl LoopPeelingTestTwoExitLoopTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(&raw mut gtest_ar, t_5.live(), c"r".as_ptr(), &raw const r);
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -5647,31 +5380,20 @@ pub static LOOP_PEELING_TEST_TWO_EXIT_LOOP_TEST_TEST_INFO: rt::Late<*mut TestInf
 
 pub unsafe fn start_loop_peeling_test_two_exit_loop_test_test_info() {
     *LOOP_PEELING_TEST_TWO_EXIT_LOOP_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrLoopPeelingTestTwoExitLoopTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"LoopPeelingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"LoopPeelingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"TwoExitLoop".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    472,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                472,
+            ))
+            .0,
             get_type_id_loop_peeling_test(),
             SuiteApiResolver::<LoopPeelingTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
@@ -5681,12 +5403,15 @@ pub unsafe fn start_loop_peeling_test_two_exit_loop_test_test_info() {
                 c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
                 472,
             ),
-            UniquePtrLoopPeelingTestTwoExitLoopTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<LoopPeelingTestTwoExitLoopTest>>(
-                    TestFactoryImplVtable::<LoopPeelingTestTwoExitLoopTest>::new_loop_peeling_test_two_exit_loop_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrLoopPeelingTestTwoExitLoopTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<LoopPeelingTestTwoExitLoopTest>,
+                    UniquePtrLoopPeelingTestTwoExitLoopTest,
+                >(
+                    TestFactoryImpl::<LoopPeelingTestTwoExitLoopTest>::new_loop_peeling_test_two_exit_loop_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -5695,8 +5420,7 @@ impl LoopPeelingTestTwoExitLoopTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         LoopPeelingTest::construct(this as *mut LoopPeelingTest);
-        *(this as *mut *const rt::Table) =
-            &raw const LOOP_PEELING_TEST_TWO_EXIT_LOOP_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(LOOP_PEELING_TEST_TWO_EXIT_LOOP_TEST_VTABLE);
     }
 
     #[inline]
@@ -5755,14 +5479,12 @@ impl LoopPeelingTestSimpleLoopWithUnmarkedExitTest {
             b.if_false,
         );
         let loop_tree = LoopPeelingTest::get_loop_tree(this as *mut LoopPeelingTest);
-        let outer_loop = *ZoneVector::<*mut LoopTreeLoop>::index_const(LoopTree::outer_loops(loop_tree), 0);
+        let outer_loop = *ZoneVector::<*mut LoopTreeLoop>::index(LoopTree::outer_loops(loop_tree), 0);
         let mut peeler = LoopPeeler::new(
             GraphTest::graph(this as *mut GraphTest),
             GraphTest::common(this as *mut GraphTest),
             loop_tree,
-            WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::zone(
-                this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
-            ),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             GraphTest::source_positions(this as *mut GraphTest),
             GraphTest::node_origins(this as *mut GraphTest),
         );
@@ -5777,20 +5499,16 @@ impl LoopPeelingTestSimpleLoopWithUnmarkedExitTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
-                            __size: 54,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/compiler/loop-peeling-unittest.cc"),
                         526,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5813,45 +5531,7 @@ pub static LOOP_PEELING_TEST_SIMPLE_LOOP_WITH_UNMARKED_EXIT_TEST_TEST_INFO: rt::
 
 pub unsafe fn start_loop_peeling_test_simple_loop_with_unmarked_exit_test_test_info() {
     *LOOP_PEELING_TEST_SIMPLE_LOOP_WITH_UNMARKED_EXIT_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrLoopPeelingTestSimpleLoopWithUnmarkedExitTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"LoopPeelingTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"SimpleLoopWithUnmarkedExit".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    513,
-                );
-                t_2.live()
-            },
-            get_type_id_loop_peeling_test(),
-            SuiteApiResolver::<LoopPeelingTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
-                513,
-            ),
-            SuiteApiResolver::<LoopPeelingTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
-                513,
-            ),
-            UniquePtrLoopPeelingTestSimpleLoopWithUnmarkedExitTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<LoopPeelingTestSimpleLoopWithUnmarkedExitTest>>(TestFactoryImplVtable::<LoopPeelingTestSimpleLoopWithUnmarkedExitTest>::new_loop_peeling_test_simple_loop_with_unmarked_exit_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"LoopPeelingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SimpleLoopWithUnmarkedExit".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 513)).0, get_type_id_loop_peeling_test(), SuiteApiResolver::<LoopPeelingTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(), 513), SuiteApiResolver::<LoopPeelingTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(), 513), UniquePtrLoopPeelingTestSimpleLoopWithUnmarkedExitTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<LoopPeelingTestSimpleLoopWithUnmarkedExitTest>, UniquePtrLoopPeelingTestSimpleLoopWithUnmarkedExitTest>(TestFactoryImpl::<LoopPeelingTestSimpleLoopWithUnmarkedExitTest>::new_loop_peeling_test_simple_loop_with_unmarked_exit_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5859,8 +5539,7 @@ impl LoopPeelingTestSimpleLoopWithUnmarkedExitTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         LoopPeelingTest::construct(this as *mut LoopPeelingTest);
-        *(this as *mut *const rt::Table) =
-            &raw const LOOP_PEELING_TEST_SIMPLE_LOOP_WITH_UNMARKED_EXIT_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(LOOP_PEELING_TEST_SIMPLE_LOOP_WITH_UNMARKED_EXIT_TEST_VTABLE);
     }
 
     #[inline]

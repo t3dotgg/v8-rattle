@@ -53,7 +53,7 @@ impl DiscriminatedUnionExternalReferenceKind {
     }
 
     #[inline]
-    pub unsafe fn tag(self) -> ExternalReferenceKind { ExternalReferenceKind::external_reference_kind(self.tag) }
+    pub unsafe fn tag(self) -> ExternalReferenceKind { ExternalReferenceKind::from_raw(self.tag) }
 
     /// Get union member by tag.
     #[inline]
@@ -69,7 +69,7 @@ impl DiscriminatedUnionFrameType {
     }
 
     #[inline]
-    pub unsafe fn tag(this: *const Self) -> FrameType { FrameType::frame_type((*this).tag as i32) }
+    pub unsafe fn tag(this: *const Self) -> FrameType { FrameType::from_raw((*this).tag as i32) }
 
     /// Get union member by type.
     #[inline]

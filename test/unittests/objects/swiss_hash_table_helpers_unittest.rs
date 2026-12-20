@@ -5,12 +5,13 @@
 // From test/unittests/objects/swiss-hash-table-helpers-unittest.cc
 
 use crate::lib::memory::allocator;
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::basic_string_view;
-use crate::lib::tuple::{TupleI32I32I32_3, TupleI32I32I32_5, tuple, tuple_5};
-use crate::lib::vector::VectorStringAllocator;
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
+use crate::lib::tuple::{TupleI32I32I32, tuple, tuple_0, tuple_1_3};
+use crate::lib::vector::vector;
+use crate::src::copies::lib::tuple::TupleI32I32;
 use crate::src::objects::swiss_hash_table_helpers::{
-    BitMask, BitMaskUsize, DELETED, EMPTY, GroupPortableImpl, GroupSse2Impl, GroupSse2Polyfill, SENTINEL,
+    BitMask, DELETED, EMPTY, GroupPortableImpl, GroupSse2Impl, GroupSse2Polyfill, SENTINEL,
 };
 use crate::test_::unittests::copies::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::{
     elements_are, elements_are_i32,
@@ -18,8 +19,8 @@ use crate::test_::unittests::copies::third_party::googletest::src::googlemock::i
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::generate_names;
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_matchers;
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::{
-    ElementsAreMatcher, ElementsAreMatcherI32, PredicateFormatterFromMatcher, PredicateFormatterFromMatcherI32,
-    elements_are_2, elements_are_3, make_predicate_formatter_from_matcher_2,
+    ElementsAreMatcher, PredicateFormatterFromMatcher, PredicateFormatterFromMatcherI32, elements_are_2,
+    elements_are_3, make_predicate_formatter_from_matcher_2,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, Test, TestSetupShouldBeSpelledSetUp,
@@ -32,7 +33,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
     CodeLocation, TypeParameterizedTest,
 };
-use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_type_util::TypesGroupSse2Polyfill;
+use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_type_util::Types2;
 use crate::third_party::googletest::src::googletest::src::gtest::get_bool_assertion_failure_message;
 
 #[repr(C)]
@@ -46,7 +47,7 @@ impl SwissTableGroupTest<GroupPortableImpl> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const SWISS_TABLE_GROUP_TEST_GROUP_PORTABLE_IMPL_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(SWISS_TABLE_GROUP_TEST_GROUP_PORTABLE_IMPL_VTABLE);
     }
 
     #[inline]
@@ -57,7 +58,7 @@ impl SwissTableGroupTest<GroupSse2Impl> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const SWISS_TABLE_GROUP_TEST_GROUP_SSE2_IMPL_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(SWISS_TABLE_GROUP_TEST_GROUP_SSE2_IMPL_VTABLE);
     }
 
     #[inline]
@@ -68,7 +69,7 @@ impl SwissTableGroupTest<GroupSse2Polyfill> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const SWISS_TABLE_GROUP_TEST_GROUP_SSE2_POLYFILL_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(SWISS_TABLE_GROUP_TEST_GROUP_SSE2_POLYFILL_VTABLE);
     }
 
     #[inline]
@@ -77,7 +78,7 @@ impl SwissTableGroupTest<GroupSse2Polyfill> {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct SwissTableGroupTest_2<T> {
+pub struct SwissTableGroupTestVtable<T> {
     pub destroy: unsafe fn(*mut SwissTableGroupTest<T>),
     pub delete: unsafe fn(*mut SwissTableGroupTest<T>),
     pub set_up: unsafe fn(*mut SwissTableGroupTest<T>),
@@ -88,11 +89,11 @@ pub struct SwissTableGroupTest_2<T> {
 }
 
 pub static SWISS_TABLE_GROUP_TEST_GROUP_PORTABLE_IMPL_VTABLE: rt::Const<(
-    rt::VTable<SwissTableGroupTest_2<GroupPortableImpl>>,
+    rt::VTable<SwissTableGroupTestVtable<GroupPortableImpl>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: SwissTableGroupTest_2::<GroupPortableImpl> {
+    slots: SwissTableGroupTestVtable::<GroupPortableImpl> {
         destroy: SwissTableGroupTest::<GroupPortableImpl>::destroy,
         delete: |p0| unsafe {
             SwissTableGroupTest::<GroupPortableImpl>::destroy(p0);
@@ -107,11 +108,11 @@ pub static SWISS_TABLE_GROUP_TEST_GROUP_PORTABLE_IMPL_VTABLE: rt::Const<(
 },));
 
 pub static SWISS_TABLE_GROUP_TEST_GROUP_SSE2_IMPL_VTABLE: rt::Const<(
-    rt::VTable<SwissTableGroupTest_2<GroupSse2Impl>>,
+    rt::VTable<SwissTableGroupTestVtable<GroupSse2Impl>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: SwissTableGroupTest_2::<GroupSse2Impl> {
+    slots: SwissTableGroupTestVtable::<GroupSse2Impl> {
         destroy: SwissTableGroupTest::<GroupSse2Impl>::destroy,
         delete: |p0| unsafe {
             SwissTableGroupTest::<GroupSse2Impl>::destroy(p0);
@@ -126,11 +127,11 @@ pub static SWISS_TABLE_GROUP_TEST_GROUP_SSE2_IMPL_VTABLE: rt::Const<(
 },));
 
 pub static SWISS_TABLE_GROUP_TEST_GROUP_SSE2_POLYFILL_VTABLE: rt::Const<(
-    rt::VTable<SwissTableGroupTest_2<GroupSse2Polyfill>>,
+    rt::VTable<SwissTableGroupTestVtable<GroupSse2Polyfill>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: SwissTableGroupTest_2::<GroupSse2Polyfill> {
+    slots: SwissTableGroupTestVtable::<GroupSse2Polyfill> {
         destroy: SwissTableGroupTest::<GroupSse2Polyfill>::destroy,
         delete: |p0| unsafe {
             SwissTableGroupTest::<GroupSse2Polyfill>::destroy(p0);
@@ -158,8 +159,7 @@ impl SwissTableGroupTestEmptyGroupTest<GroupPortableImpl> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         SwissTableGroupTest::<GroupPortableImpl>::construct(this as *mut SwissTableGroupTest<GroupPortableImpl>);
-        (*this).base.base.vptr =
-            &raw const SWISS_TABLE_GROUP_TEST_EMPTY_GROUP_TEST_GROUP_PORTABLE_IMPL_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(SWISS_TABLE_GROUP_TEST_EMPTY_GROUP_TEST_GROUP_PORTABLE_IMPL_VTABLE);
         // Tests imported from Abseil's raw_hash_set_test.cc, modified to be
         // parameterized.
     }
@@ -180,20 +180,16 @@ impl SwissTableGroupTestEmptyGroupTest<GroupPortableImpl> {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/objects/swiss-hash-table-helpers-unittest.cc".as_ptr(),
-                                __size: 65,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/objects/swiss-hash-table-helpers-unittest.cc"),
                             36,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -222,8 +218,7 @@ impl SwissTableGroupTestEmptyGroupTest<GroupSse2Impl> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         SwissTableGroupTest::<GroupSse2Impl>::construct(this as *mut SwissTableGroupTest<GroupSse2Impl>);
-        (*this).base.base.vptr =
-            &raw const SWISS_TABLE_GROUP_TEST_EMPTY_GROUP_TEST_GROUP_SSE2_IMPL_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(SWISS_TABLE_GROUP_TEST_EMPTY_GROUP_TEST_GROUP_SSE2_IMPL_VTABLE);
         // Tests imported from Abseil's raw_hash_set_test.cc, modified to be
         // parameterized.
     }
@@ -244,20 +239,16 @@ impl SwissTableGroupTestEmptyGroupTest<GroupSse2Impl> {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/objects/swiss-hash-table-helpers-unittest.cc".as_ptr(),
-                                __size: 65,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/objects/swiss-hash-table-helpers-unittest.cc"),
                             36,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -286,8 +277,7 @@ impl SwissTableGroupTestEmptyGroupTest<GroupSse2Polyfill> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         SwissTableGroupTest::<GroupSse2Polyfill>::construct(this as *mut SwissTableGroupTest<GroupSse2Polyfill>);
-        (*this).base.base.vptr =
-            &raw const SWISS_TABLE_GROUP_TEST_EMPTY_GROUP_TEST_GROUP_SSE2_POLYFILL_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(SWISS_TABLE_GROUP_TEST_EMPTY_GROUP_TEST_GROUP_SSE2_POLYFILL_VTABLE);
         // Tests imported from Abseil's raw_hash_set_test.cc, modified to be
         // parameterized.
     }
@@ -308,20 +298,16 @@ impl SwissTableGroupTestEmptyGroupTest<GroupSse2Polyfill> {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/objects/swiss-hash-table-helpers-unittest.cc".as_ptr(),
-                                __size: 65,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/objects/swiss-hash-table-helpers-unittest.cc"),
                             36,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -350,28 +336,21 @@ pub static GTEST_SWISS_TABLE_GROUP_TEST_EMPTY_GROUP_REGISTERED: rt::Global<bool>
 
 pub unsafe fn start_gtest_swiss_table_group_test_empty_group_registered() {
     *GTEST_SWISS_TABLE_GROUP_TEST_EMPTY_GROUP_REGISTERED.p() = {
-        rt::temp!(t, basic_string<i8>);
+        rt::temp!(t, string);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_3, VectorStringAllocator);
-        TypeParameterizedTest::<TypesGroupSse2Polyfill>::register_str::<
+        rt::temp!(t_3, vector<string, allocator<string>>);
+        TypeParameterizedTest::<Types2<GroupSse2Impl, GroupSse2Polyfill, GroupPortableImpl>>::register_str::<
             SwissTableGroupTestEmptyGroupTest<GroupSse2Impl>,
             SwissTableGroupTestEmptyGroupTest<GroupSse2Polyfill>,
             SwissTableGroupTestEmptyGroupTest<GroupPortableImpl>,
         >(
             rt::EMPTY.as_ptr(),
             {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t.p(),
-                            c"../../test/unittests/objects/swiss-hash-table-helpers-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t.live()
-                    },
-                    31,
+                *t.p() = string::with_s(
+                    c"../../test/unittests/objects/swiss-hash-table-helpers-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
                 );
+                *t_2.p() = CodeLocation::new(t.live(), 31);
                 t_2.live()
             },
             c"SwissTableGroupTest".as_ptr(),
@@ -391,7 +370,7 @@ pub static EMPTY_GROUP: rt::Const<[i8; 16]> = rt::Const::new([
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct SwissTableGroupTestEmptyGroupTest_2<gtest_TypeParam_> {
+pub struct SwissTableGroupTestEmptyGroupTestVtable<gtest_TypeParam_> {
     pub destroy: unsafe fn(*mut SwissTableGroupTestEmptyGroupTest<gtest_TypeParam_>),
     pub delete: unsafe fn(*mut SwissTableGroupTestEmptyGroupTest<gtest_TypeParam_>),
     pub set_up: unsafe fn(*mut SwissTableGroupTestEmptyGroupTest<gtest_TypeParam_>),
@@ -403,11 +382,11 @@ pub struct SwissTableGroupTestEmptyGroupTest_2<gtest_TypeParam_> {
 }
 
 pub static SWISS_TABLE_GROUP_TEST_EMPTY_GROUP_TEST_GROUP_PORTABLE_IMPL_VTABLE: rt::Const<(
-    rt::VTable<SwissTableGroupTestEmptyGroupTest_2<GroupPortableImpl>>,
+    rt::VTable<SwissTableGroupTestEmptyGroupTestVtable<GroupPortableImpl>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: SwissTableGroupTestEmptyGroupTest_2::<GroupPortableImpl> {
+    slots: SwissTableGroupTestEmptyGroupTestVtable::<GroupPortableImpl> {
         destroy: SwissTableGroupTestEmptyGroupTest::<GroupPortableImpl>::destroy,
         delete: |p0| unsafe {
             SwissTableGroupTestEmptyGroupTest::<GroupPortableImpl>::destroy(p0);
@@ -422,11 +401,11 @@ pub static SWISS_TABLE_GROUP_TEST_EMPTY_GROUP_TEST_GROUP_PORTABLE_IMPL_VTABLE: r
 },));
 
 pub static SWISS_TABLE_GROUP_TEST_EMPTY_GROUP_TEST_GROUP_SSE2_IMPL_VTABLE: rt::Const<(
-    rt::VTable<SwissTableGroupTestEmptyGroupTest_2<GroupSse2Impl>>,
+    rt::VTable<SwissTableGroupTestEmptyGroupTestVtable<GroupSse2Impl>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: SwissTableGroupTestEmptyGroupTest_2::<GroupSse2Impl> {
+    slots: SwissTableGroupTestEmptyGroupTestVtable::<GroupSse2Impl> {
         destroy: SwissTableGroupTestEmptyGroupTest::<GroupSse2Impl>::destroy,
         delete: |p0| unsafe {
             SwissTableGroupTestEmptyGroupTest::<GroupSse2Impl>::destroy(p0);
@@ -441,11 +420,11 @@ pub static SWISS_TABLE_GROUP_TEST_EMPTY_GROUP_TEST_GROUP_SSE2_IMPL_VTABLE: rt::C
 },));
 
 pub static SWISS_TABLE_GROUP_TEST_EMPTY_GROUP_TEST_GROUP_SSE2_POLYFILL_VTABLE: rt::Const<(
-    rt::VTable<SwissTableGroupTestEmptyGroupTest_2<GroupSse2Polyfill>>,
+    rt::VTable<SwissTableGroupTestEmptyGroupTestVtable<GroupSse2Polyfill>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: SwissTableGroupTestEmptyGroupTest_2::<GroupSse2Polyfill> {
+    slots: SwissTableGroupTestEmptyGroupTestVtable::<GroupSse2Polyfill> {
         destroy: SwissTableGroupTestEmptyGroupTest::<GroupSse2Polyfill>::destroy,
         delete: |p0| unsafe {
             SwissTableGroupTestEmptyGroupTest::<GroupSse2Polyfill>::destroy(p0);
@@ -470,8 +449,7 @@ impl SwissTableGroupTestMatchTest<GroupPortableImpl> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         SwissTableGroupTest::<GroupPortableImpl>::construct(this as *mut SwissTableGroupTest<GroupPortableImpl>);
-        (*this).base.base.vptr =
-            &raw const SWISS_TABLE_GROUP_TEST_MATCH_TEST_GROUP_PORTABLE_IMPL_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(SWISS_TABLE_GROUP_TEST_MATCH_TEST_GROUP_PORTABLE_IMPL_VTABLE);
     }
 
     pub unsafe fn test_body(this: *mut Self) {
@@ -479,14 +457,14 @@ impl SwissTableGroupTestMatchTest<GroupPortableImpl> {
             let mut group: [i8; 16] = [EMPTY, 1, DELETED, 3, EMPTY, 5, SENTINEL, 7, 7, 5, 3, 1, 1, 1, 1, 1];
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                PredicateFormatterFromMatcher::<ElementsAreMatcher<tuple_5>>::call::<
-                    BitMaskUsize,
-                    ElementsAreMatcher<tuple_5>,
+                PredicateFormatterFromMatcher::<ElementsAreMatcher<tuple_0>>::call::<
+                    BitMask<usize, 8, 3>,
+                    ElementsAreMatcher<tuple_0>,
                     0,
                     (),
                 >(
                     &raw mut gtest_ar,
-                    &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<tuple_5>>(elements_are()),
+                    &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<tuple_0>>(elements_are()),
                     c"TypeParam{group}.Match(0)".as_ptr(),
                     &GroupPortableImpl::new(&raw mut group as *const i8).match_(0),
                 );
@@ -510,18 +488,16 @@ impl SwissTableGroupTestMatchTest<GroupPortableImpl> {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                PredicateFormatterFromMatcher::<ElementsAreMatcher<TupleI32I32I32_3>>::call::<
-                    BitMaskUsize,
-                    ElementsAreMatcher<TupleI32I32I32_3>,
+                PredicateFormatterFromMatcher::<ElementsAreMatcher<TupleI32I32I32>>::call::<
+                    BitMask<usize, 8, 3>,
+                    ElementsAreMatcher<TupleI32I32I32>,
                     0,
                     (),
                 >(
                     &raw mut gtest_ar,
-                    &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<TupleI32I32I32_3>>(elements_are_2::<
-                        i32,
-                    >(
-                        1, 11, 12, 13, 14, 15,
-                    )),
+                    &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<TupleI32I32I32>>(
+                        elements_are_2::<i32>(1, 11, 12, 13, 14, 15),
+                    ),
                     c"TypeParam{group}.Match(1)".as_ptr(),
                     &GroupPortableImpl::new(&raw mut group as *const i8).match_(1),
                 );
@@ -545,16 +521,16 @@ impl SwissTableGroupTestMatchTest<GroupPortableImpl> {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                PredicateFormatterFromMatcher::<ElementsAreMatcherI32>::call::<
-                    BitMaskUsize,
-                    ElementsAreMatcherI32,
+                PredicateFormatterFromMatcher::<ElementsAreMatcher<TupleI32I32>>::call::<
+                    BitMask<usize, 8, 3>,
+                    ElementsAreMatcher<TupleI32I32>,
                     0,
                     (),
                 >(
                     &raw mut gtest_ar,
-                    &make_predicate_formatter_from_matcher_2::<ElementsAreMatcherI32>(gmock_matchers::elements_are::<
-                        i32,
-                    >(3, 10)),
+                    &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<TupleI32I32>>(
+                        gmock_matchers::elements_are::<i32, TupleI32I32>(3, 10),
+                    ),
                     c"TypeParam{group}.Match(3)".as_ptr(),
                     &GroupPortableImpl::new(&raw mut group as *const i8).match_(3),
                 );
@@ -578,16 +554,16 @@ impl SwissTableGroupTestMatchTest<GroupPortableImpl> {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                PredicateFormatterFromMatcher::<ElementsAreMatcherI32>::call::<
-                    BitMaskUsize,
-                    ElementsAreMatcherI32,
+                PredicateFormatterFromMatcher::<ElementsAreMatcher<TupleI32I32>>::call::<
+                    BitMask<usize, 8, 3>,
+                    ElementsAreMatcher<TupleI32I32>,
                     0,
                     (),
                 >(
                     &raw mut gtest_ar,
-                    &make_predicate_formatter_from_matcher_2::<ElementsAreMatcherI32>(gmock_matchers::elements_are::<
-                        i32,
-                    >(5, 9)),
+                    &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<TupleI32I32>>(
+                        gmock_matchers::elements_are::<i32, TupleI32I32>(5, 9),
+                    ),
                     c"TypeParam{group}.Match(5)".as_ptr(),
                     &GroupPortableImpl::new(&raw mut group as *const i8).match_(5),
                 );
@@ -611,16 +587,16 @@ impl SwissTableGroupTestMatchTest<GroupPortableImpl> {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                PredicateFormatterFromMatcher::<ElementsAreMatcherI32>::call::<
-                    BitMaskUsize,
-                    ElementsAreMatcherI32,
+                PredicateFormatterFromMatcher::<ElementsAreMatcher<TupleI32I32>>::call::<
+                    BitMask<usize, 8, 3>,
+                    ElementsAreMatcher<TupleI32I32>,
                     0,
                     (),
                 >(
                     &raw mut gtest_ar,
-                    &make_predicate_formatter_from_matcher_2::<ElementsAreMatcherI32>(gmock_matchers::elements_are::<
-                        i32,
-                    >(7, 8)),
+                    &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<TupleI32I32>>(
+                        gmock_matchers::elements_are::<i32, TupleI32I32>(7, 8),
+                    ),
                     c"TypeParam{group}.Match(7)".as_ptr(),
                     &GroupPortableImpl::new(&raw mut group as *const i8).match_(7),
                 );
@@ -646,14 +622,14 @@ impl SwissTableGroupTestMatchTest<GroupPortableImpl> {
             let mut group: [i8; 8] = [EMPTY, 1, 2, DELETED, 2, 1, SENTINEL, 1];
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                PredicateFormatterFromMatcher::<ElementsAreMatcher<tuple_5>>::call::<
-                    BitMaskUsize,
-                    ElementsAreMatcher<tuple_5>,
+                PredicateFormatterFromMatcher::<ElementsAreMatcher<tuple_0>>::call::<
+                    BitMask<usize, 8, 3>,
+                    ElementsAreMatcher<tuple_0>,
                     0,
                     (),
                 >(
                     &raw mut gtest_ar,
-                    &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<tuple_5>>(elements_are()),
+                    &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<tuple_0>>(elements_are()),
                     c"TypeParam{group}.Match(0)".as_ptr(),
                     &GroupPortableImpl::new(&raw mut group as *const i8).match_(0),
                 );
@@ -677,16 +653,16 @@ impl SwissTableGroupTestMatchTest<GroupPortableImpl> {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                PredicateFormatterFromMatcher::<ElementsAreMatcher<TupleI32I32I32_5>>::call::<
-                    BitMaskUsize,
-                    ElementsAreMatcher<TupleI32I32I32_5>,
+                PredicateFormatterFromMatcherI32::call::<
+                    BitMask<usize, 8, 3>,
+                    ElementsAreMatcher<tuple<i32, i32, i32>>,
                     0,
                     (),
                 >(
                     &raw mut gtest_ar,
-                    &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<TupleI32I32I32_5>>(elements_are_i32(
-                        1, 5, 7,
-                    )),
+                    &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<tuple<i32, i32, i32>>>(
+                        elements_are_i32(1, 5, 7),
+                    ),
                     c"TypeParam{group}.Match(1)".as_ptr(),
                     &GroupPortableImpl::new(&raw mut group as *const i8).match_(1),
                 );
@@ -710,16 +686,16 @@ impl SwissTableGroupTestMatchTest<GroupPortableImpl> {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                PredicateFormatterFromMatcher::<ElementsAreMatcherI32>::call::<
-                    BitMaskUsize,
-                    ElementsAreMatcherI32,
+                PredicateFormatterFromMatcher::<ElementsAreMatcher<TupleI32I32>>::call::<
+                    BitMask<usize, 8, 3>,
+                    ElementsAreMatcher<TupleI32I32>,
                     0,
                     (),
                 >(
                     &raw mut gtest_ar,
-                    &make_predicate_formatter_from_matcher_2::<ElementsAreMatcherI32>(gmock_matchers::elements_are::<
-                        i32,
-                    >(2, 4)),
+                    &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<TupleI32I32>>(
+                        gmock_matchers::elements_are::<i32, TupleI32I32>(2, 4),
+                    ),
                     c"TypeParam{group}.Match(2)".as_ptr(),
                     &GroupPortableImpl::new(&raw mut group as *const i8).match_(2),
                 );
@@ -773,8 +749,7 @@ impl SwissTableGroupTestMatchTest<GroupSse2Impl> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         SwissTableGroupTest::<GroupSse2Impl>::construct(this as *mut SwissTableGroupTest<GroupSse2Impl>);
-        (*this).base.base.vptr =
-            &raw const SWISS_TABLE_GROUP_TEST_MATCH_TEST_GROUP_SSE2_IMPL_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(SWISS_TABLE_GROUP_TEST_MATCH_TEST_GROUP_SSE2_IMPL_VTABLE);
     }
 
     pub unsafe fn test_body(this: *mut Self) {
@@ -782,14 +757,14 @@ impl SwissTableGroupTestMatchTest<GroupSse2Impl> {
             let mut group: [i8; 16] = [EMPTY, 1, DELETED, 3, EMPTY, 5, SENTINEL, 7, 7, 5, 3, 1, 1, 1, 1, 1];
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                PredicateFormatterFromMatcher::<ElementsAreMatcher<tuple_5>>::call::<
+                PredicateFormatterFromMatcher::<ElementsAreMatcher<tuple_0>>::call::<
                     BitMask<u32, 16>,
-                    ElementsAreMatcher<tuple_5>,
+                    ElementsAreMatcher<tuple_0>,
                     0,
                     (),
                 >(
                     &raw mut gtest_ar,
-                    &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<tuple_5>>(elements_are()),
+                    &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<tuple_0>>(elements_are()),
                     c"TypeParam{group}.Match(0)".as_ptr(),
                     &GroupSse2Impl::new(&raw mut group as *const i8).match_(0),
                 );
@@ -813,18 +788,16 @@ impl SwissTableGroupTestMatchTest<GroupSse2Impl> {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                PredicateFormatterFromMatcher::<ElementsAreMatcher<TupleI32I32I32_3>>::call::<
+                PredicateFormatterFromMatcher::<ElementsAreMatcher<TupleI32I32I32>>::call::<
                     BitMask<u32, 16>,
-                    ElementsAreMatcher<TupleI32I32I32_3>,
+                    ElementsAreMatcher<TupleI32I32I32>,
                     0,
                     (),
                 >(
                     &raw mut gtest_ar,
-                    &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<TupleI32I32I32_3>>(elements_are_2::<
-                        i32,
-                    >(
-                        1, 11, 12, 13, 14, 15,
-                    )),
+                    &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<TupleI32I32I32>>(
+                        elements_are_2::<i32>(1, 11, 12, 13, 14, 15),
+                    ),
                     c"TypeParam{group}.Match(1)".as_ptr(),
                     &GroupSse2Impl::new(&raw mut group as *const i8).match_(1),
                 );
@@ -848,16 +821,16 @@ impl SwissTableGroupTestMatchTest<GroupSse2Impl> {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                PredicateFormatterFromMatcher::<ElementsAreMatcherI32>::call::<
+                PredicateFormatterFromMatcher::<ElementsAreMatcher<TupleI32I32>>::call::<
                     BitMask<u32, 16>,
-                    ElementsAreMatcherI32,
+                    ElementsAreMatcher<TupleI32I32>,
                     0,
                     (),
                 >(
                     &raw mut gtest_ar,
-                    &make_predicate_formatter_from_matcher_2::<ElementsAreMatcherI32>(gmock_matchers::elements_are::<
-                        i32,
-                    >(3, 10)),
+                    &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<TupleI32I32>>(
+                        gmock_matchers::elements_are::<i32, TupleI32I32>(3, 10),
+                    ),
                     c"TypeParam{group}.Match(3)".as_ptr(),
                     &GroupSse2Impl::new(&raw mut group as *const i8).match_(3),
                 );
@@ -881,16 +854,16 @@ impl SwissTableGroupTestMatchTest<GroupSse2Impl> {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                PredicateFormatterFromMatcher::<ElementsAreMatcherI32>::call::<
+                PredicateFormatterFromMatcher::<ElementsAreMatcher<TupleI32I32>>::call::<
                     BitMask<u32, 16>,
-                    ElementsAreMatcherI32,
+                    ElementsAreMatcher<TupleI32I32>,
                     0,
                     (),
                 >(
                     &raw mut gtest_ar,
-                    &make_predicate_formatter_from_matcher_2::<ElementsAreMatcherI32>(gmock_matchers::elements_are::<
-                        i32,
-                    >(5, 9)),
+                    &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<TupleI32I32>>(
+                        gmock_matchers::elements_are::<i32, TupleI32I32>(5, 9),
+                    ),
                     c"TypeParam{group}.Match(5)".as_ptr(),
                     &GroupSse2Impl::new(&raw mut group as *const i8).match_(5),
                 );
@@ -914,16 +887,16 @@ impl SwissTableGroupTestMatchTest<GroupSse2Impl> {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                PredicateFormatterFromMatcher::<ElementsAreMatcherI32>::call::<
+                PredicateFormatterFromMatcher::<ElementsAreMatcher<TupleI32I32>>::call::<
                     BitMask<u32, 16>,
-                    ElementsAreMatcherI32,
+                    ElementsAreMatcher<TupleI32I32>,
                     0,
                     (),
                 >(
                     &raw mut gtest_ar,
-                    &make_predicate_formatter_from_matcher_2::<ElementsAreMatcherI32>(gmock_matchers::elements_are::<
-                        i32,
-                    >(7, 8)),
+                    &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<TupleI32I32>>(
+                        gmock_matchers::elements_are::<i32, TupleI32I32>(7, 8),
+                    ),
                     c"TypeParam{group}.Match(7)".as_ptr(),
                     &GroupSse2Impl::new(&raw mut group as *const i8).match_(7),
                 );
@@ -949,14 +922,14 @@ impl SwissTableGroupTestMatchTest<GroupSse2Impl> {
             let mut group: [i8; 8] = [EMPTY, 1, 2, DELETED, 2, 1, SENTINEL, 1];
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                PredicateFormatterFromMatcher::<ElementsAreMatcher<tuple_5>>::call::<
+                PredicateFormatterFromMatcher::<ElementsAreMatcher<tuple_0>>::call::<
                     BitMask<u32, 16>,
-                    ElementsAreMatcher<tuple_5>,
+                    ElementsAreMatcher<tuple_0>,
                     0,
                     (),
                 >(
                     &raw mut gtest_ar,
-                    &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<tuple_5>>(elements_are()),
+                    &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<tuple_0>>(elements_are()),
                     c"TypeParam{group}.Match(0)".as_ptr(),
                     &GroupSse2Impl::new(&raw mut group as *const i8).match_(0),
                 );
@@ -980,16 +953,16 @@ impl SwissTableGroupTestMatchTest<GroupSse2Impl> {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                PredicateFormatterFromMatcher::<ElementsAreMatcher<TupleI32I32I32_5>>::call::<
+                PredicateFormatterFromMatcherI32::call::<
                     BitMask<u32, 16>,
-                    ElementsAreMatcher<TupleI32I32I32_5>,
+                    ElementsAreMatcher<tuple<i32, i32, i32>>,
                     0,
                     (),
                 >(
                     &raw mut gtest_ar,
-                    &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<TupleI32I32I32_5>>(elements_are_i32(
-                        1, 5, 7,
-                    )),
+                    &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<tuple<i32, i32, i32>>>(
+                        elements_are_i32(1, 5, 7),
+                    ),
                     c"TypeParam{group}.Match(1)".as_ptr(),
                     &GroupSse2Impl::new(&raw mut group as *const i8).match_(1),
                 );
@@ -1013,16 +986,16 @@ impl SwissTableGroupTestMatchTest<GroupSse2Impl> {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                PredicateFormatterFromMatcher::<ElementsAreMatcherI32>::call::<
+                PredicateFormatterFromMatcher::<ElementsAreMatcher<TupleI32I32>>::call::<
                     BitMask<u32, 16>,
-                    ElementsAreMatcherI32,
+                    ElementsAreMatcher<TupleI32I32>,
                     0,
                     (),
                 >(
                     &raw mut gtest_ar,
-                    &make_predicate_formatter_from_matcher_2::<ElementsAreMatcherI32>(gmock_matchers::elements_are::<
-                        i32,
-                    >(2, 4)),
+                    &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<TupleI32I32>>(
+                        gmock_matchers::elements_are::<i32, TupleI32I32>(2, 4),
+                    ),
                     c"TypeParam{group}.Match(2)".as_ptr(),
                     &GroupSse2Impl::new(&raw mut group as *const i8).match_(2),
                 );
@@ -1076,8 +1049,7 @@ impl SwissTableGroupTestMatchTest<GroupSse2Polyfill> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         SwissTableGroupTest::<GroupSse2Polyfill>::construct(this as *mut SwissTableGroupTest<GroupSse2Polyfill>);
-        (*this).base.base.vptr =
-            &raw const SWISS_TABLE_GROUP_TEST_MATCH_TEST_GROUP_SSE2_POLYFILL_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(SWISS_TABLE_GROUP_TEST_MATCH_TEST_GROUP_SSE2_POLYFILL_VTABLE);
     }
 
     pub unsafe fn test_body(this: *mut Self) {
@@ -1085,14 +1057,14 @@ impl SwissTableGroupTestMatchTest<GroupSse2Polyfill> {
             let mut group: [i8; 16] = [EMPTY, 1, DELETED, 3, EMPTY, 5, SENTINEL, 7, 7, 5, 3, 1, 1, 1, 1, 1];
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                PredicateFormatterFromMatcher::<ElementsAreMatcher<tuple_5>>::call::<
+                PredicateFormatterFromMatcher::<ElementsAreMatcher<tuple_0>>::call::<
                     BitMask<u32, 16>,
-                    ElementsAreMatcher<tuple_5>,
+                    ElementsAreMatcher<tuple_0>,
                     0,
                     (),
                 >(
                     &raw mut gtest_ar,
-                    &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<tuple_5>>(elements_are()),
+                    &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<tuple_0>>(elements_are()),
                     c"TypeParam{group}.Match(0)".as_ptr(),
                     &GroupSse2Polyfill::new(&raw mut group as *const i8).match_(0),
                 );
@@ -1116,18 +1088,16 @@ impl SwissTableGroupTestMatchTest<GroupSse2Polyfill> {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                PredicateFormatterFromMatcher::<ElementsAreMatcher<TupleI32I32I32_3>>::call::<
+                PredicateFormatterFromMatcher::<ElementsAreMatcher<TupleI32I32I32>>::call::<
                     BitMask<u32, 16>,
-                    ElementsAreMatcher<TupleI32I32I32_3>,
+                    ElementsAreMatcher<TupleI32I32I32>,
                     0,
                     (),
                 >(
                     &raw mut gtest_ar,
-                    &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<TupleI32I32I32_3>>(elements_are_2::<
-                        i32,
-                    >(
-                        1, 11, 12, 13, 14, 15,
-                    )),
+                    &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<TupleI32I32I32>>(
+                        elements_are_2::<i32>(1, 11, 12, 13, 14, 15),
+                    ),
                     c"TypeParam{group}.Match(1)".as_ptr(),
                     &GroupSse2Polyfill::new(&raw mut group as *const i8).match_(1),
                 );
@@ -1151,16 +1121,16 @@ impl SwissTableGroupTestMatchTest<GroupSse2Polyfill> {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                PredicateFormatterFromMatcher::<ElementsAreMatcherI32>::call::<
+                PredicateFormatterFromMatcher::<ElementsAreMatcher<TupleI32I32>>::call::<
                     BitMask<u32, 16>,
-                    ElementsAreMatcherI32,
+                    ElementsAreMatcher<TupleI32I32>,
                     0,
                     (),
                 >(
                     &raw mut gtest_ar,
-                    &make_predicate_formatter_from_matcher_2::<ElementsAreMatcherI32>(gmock_matchers::elements_are::<
-                        i32,
-                    >(3, 10)),
+                    &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<TupleI32I32>>(
+                        gmock_matchers::elements_are::<i32, TupleI32I32>(3, 10),
+                    ),
                     c"TypeParam{group}.Match(3)".as_ptr(),
                     &GroupSse2Polyfill::new(&raw mut group as *const i8).match_(3),
                 );
@@ -1184,16 +1154,16 @@ impl SwissTableGroupTestMatchTest<GroupSse2Polyfill> {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                PredicateFormatterFromMatcher::<ElementsAreMatcherI32>::call::<
+                PredicateFormatterFromMatcher::<ElementsAreMatcher<TupleI32I32>>::call::<
                     BitMask<u32, 16>,
-                    ElementsAreMatcherI32,
+                    ElementsAreMatcher<TupleI32I32>,
                     0,
                     (),
                 >(
                     &raw mut gtest_ar,
-                    &make_predicate_formatter_from_matcher_2::<ElementsAreMatcherI32>(gmock_matchers::elements_are::<
-                        i32,
-                    >(5, 9)),
+                    &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<TupleI32I32>>(
+                        gmock_matchers::elements_are::<i32, TupleI32I32>(5, 9),
+                    ),
                     c"TypeParam{group}.Match(5)".as_ptr(),
                     &GroupSse2Polyfill::new(&raw mut group as *const i8).match_(5),
                 );
@@ -1217,16 +1187,16 @@ impl SwissTableGroupTestMatchTest<GroupSse2Polyfill> {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                PredicateFormatterFromMatcher::<ElementsAreMatcherI32>::call::<
+                PredicateFormatterFromMatcher::<ElementsAreMatcher<TupleI32I32>>::call::<
                     BitMask<u32, 16>,
-                    ElementsAreMatcherI32,
+                    ElementsAreMatcher<TupleI32I32>,
                     0,
                     (),
                 >(
                     &raw mut gtest_ar,
-                    &make_predicate_formatter_from_matcher_2::<ElementsAreMatcherI32>(gmock_matchers::elements_are::<
-                        i32,
-                    >(7, 8)),
+                    &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<TupleI32I32>>(
+                        gmock_matchers::elements_are::<i32, TupleI32I32>(7, 8),
+                    ),
                     c"TypeParam{group}.Match(7)".as_ptr(),
                     &GroupSse2Polyfill::new(&raw mut group as *const i8).match_(7),
                 );
@@ -1252,14 +1222,14 @@ impl SwissTableGroupTestMatchTest<GroupSse2Polyfill> {
             let mut group: [i8; 8] = [EMPTY, 1, 2, DELETED, 2, 1, SENTINEL, 1];
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                PredicateFormatterFromMatcher::<ElementsAreMatcher<tuple_5>>::call::<
+                PredicateFormatterFromMatcher::<ElementsAreMatcher<tuple_0>>::call::<
                     BitMask<u32, 16>,
-                    ElementsAreMatcher<tuple_5>,
+                    ElementsAreMatcher<tuple_0>,
                     0,
                     (),
                 >(
                     &raw mut gtest_ar,
-                    &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<tuple_5>>(elements_are()),
+                    &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<tuple_0>>(elements_are()),
                     c"TypeParam{group}.Match(0)".as_ptr(),
                     &GroupSse2Polyfill::new(&raw mut group as *const i8).match_(0),
                 );
@@ -1283,16 +1253,16 @@ impl SwissTableGroupTestMatchTest<GroupSse2Polyfill> {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                PredicateFormatterFromMatcher::<ElementsAreMatcher<TupleI32I32I32_5>>::call::<
+                PredicateFormatterFromMatcherI32::call::<
                     BitMask<u32, 16>,
-                    ElementsAreMatcher<TupleI32I32I32_5>,
+                    ElementsAreMatcher<tuple<i32, i32, i32>>,
                     0,
                     (),
                 >(
                     &raw mut gtest_ar,
-                    &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<TupleI32I32I32_5>>(elements_are_i32(
-                        1, 5, 7,
-                    )),
+                    &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<tuple<i32, i32, i32>>>(
+                        elements_are_i32(1, 5, 7),
+                    ),
                     c"TypeParam{group}.Match(1)".as_ptr(),
                     &GroupSse2Polyfill::new(&raw mut group as *const i8).match_(1),
                 );
@@ -1316,16 +1286,16 @@ impl SwissTableGroupTestMatchTest<GroupSse2Polyfill> {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                PredicateFormatterFromMatcher::<ElementsAreMatcherI32>::call::<
+                PredicateFormatterFromMatcher::<ElementsAreMatcher<TupleI32I32>>::call::<
                     BitMask<u32, 16>,
-                    ElementsAreMatcherI32,
+                    ElementsAreMatcher<TupleI32I32>,
                     0,
                     (),
                 >(
                     &raw mut gtest_ar,
-                    &make_predicate_formatter_from_matcher_2::<ElementsAreMatcherI32>(gmock_matchers::elements_are::<
-                        i32,
-                    >(2, 4)),
+                    &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<TupleI32I32>>(
+                        gmock_matchers::elements_are::<i32, TupleI32I32>(2, 4),
+                    ),
                     c"TypeParam{group}.Match(2)".as_ptr(),
                     &GroupSse2Polyfill::new(&raw mut group as *const i8).match_(2),
                 );
@@ -1379,28 +1349,21 @@ pub static GTEST_SWISS_TABLE_GROUP_TEST_MATCH_REGISTERED: rt::Global<bool> = rt:
 
 pub unsafe fn start_gtest_swiss_table_group_test_match_registered() {
     *GTEST_SWISS_TABLE_GROUP_TEST_MATCH_REGISTERED.p() = {
-        rt::temp!(t, basic_string<i8>);
+        rt::temp!(t, string);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_3, VectorStringAllocator);
-        TypeParameterizedTest::<TypesGroupSse2Polyfill>::register_str::<
+        rt::temp!(t_3, vector<string, allocator<string>>);
+        TypeParameterizedTest::<Types2<GroupSse2Impl, GroupSse2Polyfill, GroupPortableImpl>>::register_str::<
             SwissTableGroupTestMatchTest<GroupSse2Impl>,
             SwissTableGroupTestMatchTest<GroupSse2Polyfill>,
             SwissTableGroupTestMatchTest<GroupPortableImpl>,
         >(
             rt::EMPTY.as_ptr(),
             {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t.p(),
-                            c"../../test/unittests/objects/swiss-hash-table-helpers-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t.live()
-                    },
-                    39,
+                *t.p() = string::with_s(
+                    c"../../test/unittests/objects/swiss-hash-table-helpers-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
                 );
+                *t_2.p() = CodeLocation::new(t.live(), 39);
                 t_2.live()
             },
             c"SwissTableGroupTest".as_ptr(),
@@ -1416,7 +1379,7 @@ pub unsafe fn start_gtest_swiss_table_group_test_match_registered() {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct SwissTableGroupTestMatchTest_2<gtest_TypeParam_> {
+pub struct SwissTableGroupTestMatchTestVtable<gtest_TypeParam_> {
     pub destroy: unsafe fn(*mut SwissTableGroupTestMatchTest<gtest_TypeParam_>),
     pub delete: unsafe fn(*mut SwissTableGroupTestMatchTest<gtest_TypeParam_>),
     pub set_up: unsafe fn(*mut SwissTableGroupTestMatchTest<gtest_TypeParam_>),
@@ -1427,11 +1390,11 @@ pub struct SwissTableGroupTestMatchTest_2<gtest_TypeParam_> {
 }
 
 pub static SWISS_TABLE_GROUP_TEST_MATCH_TEST_GROUP_PORTABLE_IMPL_VTABLE: rt::Const<(
-    rt::VTable<SwissTableGroupTestMatchTest_2<GroupPortableImpl>>,
+    rt::VTable<SwissTableGroupTestMatchTestVtable<GroupPortableImpl>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: SwissTableGroupTestMatchTest_2::<GroupPortableImpl> {
+    slots: SwissTableGroupTestMatchTestVtable::<GroupPortableImpl> {
         destroy: SwissTableGroupTestMatchTest::<GroupPortableImpl>::destroy,
         delete: |p0| unsafe {
             SwissTableGroupTestMatchTest::<GroupPortableImpl>::destroy(p0);
@@ -1446,11 +1409,11 @@ pub static SWISS_TABLE_GROUP_TEST_MATCH_TEST_GROUP_PORTABLE_IMPL_VTABLE: rt::Con
 },));
 
 pub static SWISS_TABLE_GROUP_TEST_MATCH_TEST_GROUP_SSE2_IMPL_VTABLE: rt::Const<(
-    rt::VTable<SwissTableGroupTestMatchTest_2<GroupSse2Impl>>,
+    rt::VTable<SwissTableGroupTestMatchTestVtable<GroupSse2Impl>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: SwissTableGroupTestMatchTest_2::<GroupSse2Impl> {
+    slots: SwissTableGroupTestMatchTestVtable::<GroupSse2Impl> {
         destroy: SwissTableGroupTestMatchTest::<GroupSse2Impl>::destroy,
         delete: |p0| unsafe {
             SwissTableGroupTestMatchTest::<GroupSse2Impl>::destroy(p0);
@@ -1465,11 +1428,11 @@ pub static SWISS_TABLE_GROUP_TEST_MATCH_TEST_GROUP_SSE2_IMPL_VTABLE: rt::Const<(
 },));
 
 pub static SWISS_TABLE_GROUP_TEST_MATCH_TEST_GROUP_SSE2_POLYFILL_VTABLE: rt::Const<(
-    rt::VTable<SwissTableGroupTestMatchTest_2<GroupSse2Polyfill>>,
+    rt::VTable<SwissTableGroupTestMatchTestVtable<GroupSse2Polyfill>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: SwissTableGroupTestMatchTest_2::<GroupSse2Polyfill> {
+    slots: SwissTableGroupTestMatchTestVtable::<GroupSse2Polyfill> {
         destroy: SwissTableGroupTestMatchTest::<GroupSse2Polyfill>::destroy,
         delete: |p0| unsafe {
             SwissTableGroupTestMatchTest::<GroupSse2Polyfill>::destroy(p0);
@@ -1485,17 +1448,16 @@ pub static SWISS_TABLE_GROUP_TEST_MATCH_TEST_GROUP_SSE2_POLYFILL_VTABLE: rt::Con
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct SwissTableGroupTestMatchEmptyTestVtable<gtest_TypeParam_> {
+pub struct SwissTableGroupTestMatchEmptyTest<gtest_TypeParam_> {
     pub base: SwissTableGroupTest<gtest_TypeParam_>,
     pub _of: std::marker::PhantomData<gtest_TypeParam_>,
 }
 
-impl SwissTableGroupTestMatchEmptyTestVtable<GroupPortableImpl> {
+impl SwissTableGroupTestMatchEmptyTest<GroupPortableImpl> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         SwissTableGroupTest::<GroupPortableImpl>::construct(this as *mut SwissTableGroupTest<GroupPortableImpl>);
-        (*this).base.base.vptr =
-            &raw const SWISS_TABLE_GROUP_TEST_MATCH_EMPTY_TEST_GROUP_PORTABLE_IMPL_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(SWISS_TABLE_GROUP_TEST_MATCH_EMPTY_TEST_GROUP_PORTABLE_IMPL_VTABLE);
     }
 
     pub unsafe fn test_body(this: *mut Self) {
@@ -1503,16 +1465,16 @@ impl SwissTableGroupTestMatchEmptyTestVtable<GroupPortableImpl> {
             let mut group: [i8; 16] = [EMPTY, 1, DELETED, 3, EMPTY, 5, SENTINEL, 7, 7, 5, 3, 1, 1, 1, 1, 1];
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                PredicateFormatterFromMatcher::<ElementsAreMatcherI32>::call::<
-                    BitMaskUsize,
-                    ElementsAreMatcherI32,
+                PredicateFormatterFromMatcher::<ElementsAreMatcher<TupleI32I32>>::call::<
+                    BitMask<usize, 8, 3>,
+                    ElementsAreMatcher<TupleI32I32>,
                     0,
                     (),
                 >(
                     &raw mut gtest_ar,
-                    &make_predicate_formatter_from_matcher_2::<ElementsAreMatcherI32>(gmock_matchers::elements_are::<
-                        i32,
-                    >(0, 4)),
+                    &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<TupleI32I32>>(
+                        gmock_matchers::elements_are::<i32, TupleI32I32>(0, 4),
+                    ),
                     c"TypeParam{group}.MatchEmpty()".as_ptr(),
                     &GroupPortableImpl::new(&raw mut group as *const i8).match_empty(),
                 );
@@ -1538,11 +1500,17 @@ impl SwissTableGroupTestMatchEmptyTestVtable<GroupPortableImpl> {
             let mut group: [i8; 8] = [EMPTY, 1, 2, DELETED, 2, 1, SENTINEL, 1];
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                PredicateFormatterFromMatcherI32::call::<BitMaskUsize, ElementsAreMatcher<tuple<i32>>, 0, ()>(
+                PredicateFormatterFromMatcher::<ElementsAreMatcher<tuple_1_3>>::call::<
+                    BitMask<usize, 8, 3>,
+                    ElementsAreMatcher<tuple_1_3>,
+                    0,
+                    (),
+                >(
                     &raw mut gtest_ar,
-                    &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<tuple<i32>>>(elements_are_3::<i32>(
-                        0,
-                    )),
+                    &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<tuple_1_3>>(elements_are_3::<
+                        i32,
+                        tuple_1_3,
+                    >(0)),
                     c"TypeParam{group}.MatchEmpty()".as_ptr(),
                     &GroupPortableImpl::new(&raw mut group as *const i8).match_empty(),
                 );
@@ -1592,12 +1560,11 @@ impl SwissTableGroupTestMatchEmptyTestVtable<GroupPortableImpl> {
     }
 }
 
-impl SwissTableGroupTestMatchEmptyTestVtable<GroupSse2Impl> {
+impl SwissTableGroupTestMatchEmptyTest<GroupSse2Impl> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         SwissTableGroupTest::<GroupSse2Impl>::construct(this as *mut SwissTableGroupTest<GroupSse2Impl>);
-        (*this).base.base.vptr =
-            &raw const SWISS_TABLE_GROUP_TEST_MATCH_EMPTY_TEST_GROUP_SSE2_IMPL_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(SWISS_TABLE_GROUP_TEST_MATCH_EMPTY_TEST_GROUP_SSE2_IMPL_VTABLE);
     }
 
     pub unsafe fn test_body(this: *mut Self) {
@@ -1605,16 +1572,16 @@ impl SwissTableGroupTestMatchEmptyTestVtable<GroupSse2Impl> {
             let mut group: [i8; 16] = [EMPTY, 1, DELETED, 3, EMPTY, 5, SENTINEL, 7, 7, 5, 3, 1, 1, 1, 1, 1];
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                PredicateFormatterFromMatcher::<ElementsAreMatcherI32>::call::<
+                PredicateFormatterFromMatcher::<ElementsAreMatcher<TupleI32I32>>::call::<
                     BitMask<u32, 16>,
-                    ElementsAreMatcherI32,
+                    ElementsAreMatcher<TupleI32I32>,
                     0,
                     (),
                 >(
                     &raw mut gtest_ar,
-                    &make_predicate_formatter_from_matcher_2::<ElementsAreMatcherI32>(gmock_matchers::elements_are::<
-                        i32,
-                    >(0, 4)),
+                    &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<TupleI32I32>>(
+                        gmock_matchers::elements_are::<i32, TupleI32I32>(0, 4),
+                    ),
                     c"TypeParam{group}.MatchEmpty()".as_ptr(),
                     &GroupSse2Impl::new(&raw mut group as *const i8).match_empty(),
                 );
@@ -1640,11 +1607,17 @@ impl SwissTableGroupTestMatchEmptyTestVtable<GroupSse2Impl> {
             let mut group: [i8; 8] = [EMPTY, 1, 2, DELETED, 2, 1, SENTINEL, 1];
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                PredicateFormatterFromMatcherI32::call::<BitMask<u32, 16>, ElementsAreMatcher<tuple<i32>>, 0, ()>(
+                PredicateFormatterFromMatcher::<ElementsAreMatcher<tuple_1_3>>::call::<
+                    BitMask<u32, 16>,
+                    ElementsAreMatcher<tuple_1_3>,
+                    0,
+                    (),
+                >(
                     &raw mut gtest_ar,
-                    &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<tuple<i32>>>(elements_are_3::<i32>(
-                        0,
-                    )),
+                    &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<tuple_1_3>>(elements_are_3::<
+                        i32,
+                        tuple_1_3,
+                    >(0)),
                     c"TypeParam{group}.MatchEmpty()".as_ptr(),
                     &GroupSse2Impl::new(&raw mut group as *const i8).match_empty(),
                 );
@@ -1694,12 +1667,11 @@ impl SwissTableGroupTestMatchEmptyTestVtable<GroupSse2Impl> {
     }
 }
 
-impl SwissTableGroupTestMatchEmptyTestVtable<GroupSse2Polyfill> {
+impl SwissTableGroupTestMatchEmptyTest<GroupSse2Polyfill> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         SwissTableGroupTest::<GroupSse2Polyfill>::construct(this as *mut SwissTableGroupTest<GroupSse2Polyfill>);
-        (*this).base.base.vptr =
-            &raw const SWISS_TABLE_GROUP_TEST_MATCH_EMPTY_TEST_GROUP_SSE2_POLYFILL_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(SWISS_TABLE_GROUP_TEST_MATCH_EMPTY_TEST_GROUP_SSE2_POLYFILL_VTABLE);
     }
 
     pub unsafe fn test_body(this: *mut Self) {
@@ -1707,16 +1679,16 @@ impl SwissTableGroupTestMatchEmptyTestVtable<GroupSse2Polyfill> {
             let mut group: [i8; 16] = [EMPTY, 1, DELETED, 3, EMPTY, 5, SENTINEL, 7, 7, 5, 3, 1, 1, 1, 1, 1];
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                PredicateFormatterFromMatcher::<ElementsAreMatcherI32>::call::<
+                PredicateFormatterFromMatcher::<ElementsAreMatcher<TupleI32I32>>::call::<
                     BitMask<u32, 16>,
-                    ElementsAreMatcherI32,
+                    ElementsAreMatcher<TupleI32I32>,
                     0,
                     (),
                 >(
                     &raw mut gtest_ar,
-                    &make_predicate_formatter_from_matcher_2::<ElementsAreMatcherI32>(gmock_matchers::elements_are::<
-                        i32,
-                    >(0, 4)),
+                    &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<TupleI32I32>>(
+                        gmock_matchers::elements_are::<i32, TupleI32I32>(0, 4),
+                    ),
                     c"TypeParam{group}.MatchEmpty()".as_ptr(),
                     &GroupSse2Polyfill::new(&raw mut group as *const i8).match_empty(),
                 );
@@ -1742,11 +1714,17 @@ impl SwissTableGroupTestMatchEmptyTestVtable<GroupSse2Polyfill> {
             let mut group: [i8; 8] = [EMPTY, 1, 2, DELETED, 2, 1, SENTINEL, 1];
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                PredicateFormatterFromMatcherI32::call::<BitMask<u32, 16>, ElementsAreMatcher<tuple<i32>>, 0, ()>(
+                PredicateFormatterFromMatcher::<ElementsAreMatcher<tuple_1_3>>::call::<
+                    BitMask<u32, 16>,
+                    ElementsAreMatcher<tuple_1_3>,
+                    0,
+                    (),
+                >(
                     &raw mut gtest_ar,
-                    &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<tuple<i32>>>(elements_are_3::<i32>(
-                        0,
-                    )),
+                    &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<tuple_1_3>>(elements_are_3::<
+                        i32,
+                        tuple_1_3,
+                    >(0)),
                     c"TypeParam{group}.MatchEmpty()".as_ptr(),
                     &GroupSse2Polyfill::new(&raw mut group as *const i8).match_empty(),
                 );
@@ -1800,28 +1778,21 @@ pub static GTEST_SWISS_TABLE_GROUP_TEST_MATCH_EMPTY_REGISTERED: rt::Global<bool>
 
 pub unsafe fn start_gtest_swiss_table_group_test_match_empty_registered() {
     *GTEST_SWISS_TABLE_GROUP_TEST_MATCH_EMPTY_REGISTERED.p() = {
-        rt::temp!(t, basic_string<i8>);
+        rt::temp!(t, string);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_3, VectorStringAllocator);
-        TypeParameterizedTest::<TypesGroupSse2Polyfill>::register_str::<
-            SwissTableGroupTestMatchEmptyTestVtable<GroupSse2Impl>,
-            SwissTableGroupTestMatchEmptyTestVtable<GroupSse2Polyfill>,
-            SwissTableGroupTestMatchEmptyTestVtable<GroupPortableImpl>,
+        rt::temp!(t_3, vector<string, allocator<string>>);
+        TypeParameterizedTest::<Types2<GroupSse2Impl, GroupSse2Polyfill, GroupPortableImpl>>::register_str::<
+            SwissTableGroupTestMatchEmptyTest<GroupSse2Impl>,
+            SwissTableGroupTestMatchEmptyTest<GroupSse2Polyfill>,
+            SwissTableGroupTestMatchEmptyTest<GroupPortableImpl>,
         >(
             rt::EMPTY.as_ptr(),
             {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t.p(),
-                            c"../../test/unittests/objects/swiss-hash-table-helpers-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t.live()
-                    },
-                    58,
+                *t.p() = string::with_s(
+                    c"../../test/unittests/objects/swiss-hash-table-helpers-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
                 );
+                *t_2.p() = CodeLocation::new(t.live(), 58);
                 t_2.live()
             },
             c"SwissTableGroupTest".as_ptr(),
@@ -1837,69 +1808,69 @@ pub unsafe fn start_gtest_swiss_table_group_test_match_empty_registered() {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct SwissTableGroupTestMatchEmptyTestVtable_2<gtest_TypeParam_> {
-    pub destroy: unsafe fn(*mut SwissTableGroupTestMatchEmptyTestVtable<gtest_TypeParam_>),
-    pub delete: unsafe fn(*mut SwissTableGroupTestMatchEmptyTestVtable<gtest_TypeParam_>),
-    pub set_up: unsafe fn(*mut SwissTableGroupTestMatchEmptyTestVtable<gtest_TypeParam_>),
-    pub tear_down: unsafe fn(*mut SwissTableGroupTestMatchEmptyTestVtable<gtest_TypeParam_>),
-    pub test_body: unsafe fn(*mut SwissTableGroupTestMatchEmptyTestVtable<gtest_TypeParam_>),
+pub struct SwissTableGroupTestMatchEmptyTestVtable<gtest_TypeParam_> {
+    pub destroy: unsafe fn(*mut SwissTableGroupTestMatchEmptyTest<gtest_TypeParam_>),
+    pub delete: unsafe fn(*mut SwissTableGroupTestMatchEmptyTest<gtest_TypeParam_>),
+    pub set_up: unsafe fn(*mut SwissTableGroupTestMatchEmptyTest<gtest_TypeParam_>),
+    pub tear_down: unsafe fn(*mut SwissTableGroupTestMatchEmptyTest<gtest_TypeParam_>),
+    pub test_body: unsafe fn(*mut SwissTableGroupTestMatchEmptyTest<gtest_TypeParam_>),
     pub setup:
-        unsafe fn(*mut SwissTableGroupTestMatchEmptyTestVtable<gtest_TypeParam_>) -> *mut TestSetupShouldBeSpelledSetUp,
+        unsafe fn(*mut SwissTableGroupTestMatchEmptyTest<gtest_TypeParam_>) -> *mut TestSetupShouldBeSpelledSetUp,
     pub _of: std::marker::PhantomData<gtest_TypeParam_>,
 }
 
 pub static SWISS_TABLE_GROUP_TEST_MATCH_EMPTY_TEST_GROUP_PORTABLE_IMPL_VTABLE: rt::Const<(
-    rt::VTable<SwissTableGroupTestMatchEmptyTestVtable_2<GroupPortableImpl>>,
+    rt::VTable<SwissTableGroupTestMatchEmptyTestVtable<GroupPortableImpl>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: SwissTableGroupTestMatchEmptyTestVtable_2::<GroupPortableImpl> {
-        destroy: SwissTableGroupTestMatchEmptyTestVtable::<GroupPortableImpl>::destroy,
+    slots: SwissTableGroupTestMatchEmptyTestVtable::<GroupPortableImpl> {
+        destroy: SwissTableGroupTestMatchEmptyTest::<GroupPortableImpl>::destroy,
         delete: |p0| unsafe {
-            SwissTableGroupTestMatchEmptyTestVtable::<GroupPortableImpl>::destroy(p0);
+            SwissTableGroupTestMatchEmptyTest::<GroupPortableImpl>::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
         tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: SwissTableGroupTestMatchEmptyTestVtable::<GroupPortableImpl>::test_body,
+        test_body: SwissTableGroupTestMatchEmptyTest::<GroupPortableImpl>::test_body,
         setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
         _of: std::marker::PhantomData,
     },
 },));
 
 pub static SWISS_TABLE_GROUP_TEST_MATCH_EMPTY_TEST_GROUP_SSE2_IMPL_VTABLE: rt::Const<(
-    rt::VTable<SwissTableGroupTestMatchEmptyTestVtable_2<GroupSse2Impl>>,
+    rt::VTable<SwissTableGroupTestMatchEmptyTestVtable<GroupSse2Impl>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: SwissTableGroupTestMatchEmptyTestVtable_2::<GroupSse2Impl> {
-        destroy: SwissTableGroupTestMatchEmptyTestVtable::<GroupSse2Impl>::destroy,
+    slots: SwissTableGroupTestMatchEmptyTestVtable::<GroupSse2Impl> {
+        destroy: SwissTableGroupTestMatchEmptyTest::<GroupSse2Impl>::destroy,
         delete: |p0| unsafe {
-            SwissTableGroupTestMatchEmptyTestVtable::<GroupSse2Impl>::destroy(p0);
+            SwissTableGroupTestMatchEmptyTest::<GroupSse2Impl>::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
         tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: SwissTableGroupTestMatchEmptyTestVtable::<GroupSse2Impl>::test_body,
+        test_body: SwissTableGroupTestMatchEmptyTest::<GroupSse2Impl>::test_body,
         setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
         _of: std::marker::PhantomData,
     },
 },));
 
 pub static SWISS_TABLE_GROUP_TEST_MATCH_EMPTY_TEST_GROUP_SSE2_POLYFILL_VTABLE: rt::Const<(
-    rt::VTable<SwissTableGroupTestMatchEmptyTestVtable_2<GroupSse2Polyfill>>,
+    rt::VTable<SwissTableGroupTestMatchEmptyTestVtable<GroupSse2Polyfill>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: SwissTableGroupTestMatchEmptyTestVtable_2::<GroupSse2Polyfill> {
-        destroy: SwissTableGroupTestMatchEmptyTestVtable::<GroupSse2Polyfill>::destroy,
+    slots: SwissTableGroupTestMatchEmptyTestVtable::<GroupSse2Polyfill> {
+        destroy: SwissTableGroupTestMatchEmptyTest::<GroupSse2Polyfill>::destroy,
         delete: |p0| unsafe {
-            SwissTableGroupTestMatchEmptyTestVtable::<GroupSse2Polyfill>::destroy(p0);
+            SwissTableGroupTestMatchEmptyTest::<GroupSse2Polyfill>::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
         tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: SwissTableGroupTestMatchEmptyTestVtable::<GroupSse2Polyfill>::test_body,
+        test_body: SwissTableGroupTestMatchEmptyTest::<GroupSse2Polyfill>::test_body,
         setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
         _of: std::marker::PhantomData,
     },

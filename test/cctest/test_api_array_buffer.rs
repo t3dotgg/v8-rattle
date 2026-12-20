@@ -4,68 +4,113 @@
 //
 // From test/cctest/test-api-array-buffer.cc
 
-use crate::experimental::fuzztests::modules_fuzztest::Destroy;
-use crate::experimental::redline::fast::scope::New;
-use crate::include::v8_typed_array;
-use crate::include::cppgc::allocation::{
-    CanContainMixins, MakeGarbageCollectedTraitInternalAllocationDispatcher, make_garbage_collected,
-};
+use crate::include::v8_maybe;
 use crate::include::cppgc::garbage_collected::GarbageCollected;
 use crate::include::cppgc::visitor::Visitor;
 use crate::include::v8_array_buffer::{
-    ArrayBuffer, ArrayBufferAllocator, ArrayBufferAllocatorVtable, ArrayBufferBase, ArrayBufferView, BackingStore,
-    BackingStoreInitializationMode, BackingStoreOnFailureMode, DataView, SharedArrayBuffer,
+    ArrayBuffer, ArrayBufferAllocator, ArrayBufferBase, ArrayBufferView, BackingStore, DataView, SharedArrayBuffer,
 };
-use crate::include::v8_context::{Context, ContextScope, ExtensionConfiguration};
-use crate::include::v8_cppgc::CppHeap;
-use crate::include::v8_exception::TryCatch;
-use crate::include::v8_external_memory_accounter::ExternalMemoryAccounter;
-use crate::include::v8_internal::{HEAP_OBJECT_TAG, ValueHelper};
-use crate::include::v8_isolate::{CreateParams, Isolate};
-use crate::include::v8_local_handle::{HandleScope, Local, MaybeLocal, New_3, New_4};
-use crate::include::v8_maybe::Maybe;
-use crate::include::v8_microtask_queue::MicrotaskQueue;
-use crate::include::v8_object::{EMBEDDER_DATA_TYPE_TAG_DEFAULT, Object, ObjectWrappable, ObjectWrapperTypeInfo};
+use crate::include::v8_isolate::Isolate;
+use crate::include::v8_local_handle::Local;
+use crate::include::v8_maybe::Destroy;
+use crate::include::v8_object::{Object, ObjectWrappable, ObjectWrapperTypeInfo};
 use crate::include::v8_platform::PageAllocator;
-use crate::include::v8_primitive::{Primitive, undefined};
-use crate::include::v8_snapshot::{
-    DeserializeAPIWrapperCallback, DeserializeContextDataCallback, DeserializeInternalFieldsCallback,
-};
-use crate::include::v8_template::ObjectTemplate;
-use crate::include::v8_typed_array::{
-    Float32Array, Float64Array, Int16Array, Int32Array, Int8Array, TypedArray, Uint16Array, Uint32Array, Uint8Array,
-    Uint8ClampedArray,
-};
-use crate::include::v8_value::Value;
+use crate::include::v8_sandbox::cpp_heap_pointer_tag;
+use crate::include::v8_typed_array::TypedArray;
 use crate::lib::array::array;
-use crate::lib::atomic::{AtomicBaseUsize, AtomicUsize, MEMORY_ORDER_SEQ_CST};
-use crate::lib::memory::{UniquePtrArrayBufferAllocator, UniquePtrBackingStore, make_shared_2, shared_ptr, weak_ptr};
-use crate::lib::span::span;
-use crate::lib::vector::VectorArrayBuffer;
-use crate::opaque::ImmutableFlagTag;
-use crate::src::api::api::{Make_2, Make_3, Utils};
+use crate::lib::atomic::{AtomicBaseTrue, MEMORY_ORDER_SEQ_CST, __atomic_base, __cxx_atomic_base_impl, atomic};
+use crate::lib::memory::{default_delete, shared_ptr, unique_ptr};
 use crate::src::base::logging::{
-    check, check_eq, check_eq_3, check_ge_2, check_not_null, check_null, cmp_eq_impl_13, cmp_eq_impl_i32_usize,
-    cmp_eq_impl_ptr_mutrtcvoid, cmp_eq_impl_ptr_ptr, cmp_eq_impl_usize, cmp_eq_impl_void, v8_fatal,
+    check, check_eq, check_not_null, cmp_eq_impl_i32_lhs, cmp_eq_impl_ptr_mutrtcvoid, v8_fatal,
 };
-use crate::src::base::macros::{Use, use_};
-use crate::src::base::strings::sn_print_f;
-use crate::src::base::strong_alias::StrongAlias;
-use crate::src::builtins::copies::src::base::logging::cmp_eq_impl;
-use crate::src::copies::base::logging::{cmp_eq_impl_isize_isize, cmp_eq_impl_u8};
 use crate::src::execution::isolate;
-use crate::src::heap::heap::{DisableConservativeStackScanningScopeForTesting, Heap};
-use crate::src::objects::{backing_store, string};
-use crate::src::objects::js_array_buffer::{JSArrayBuffer, JSTypedArray};
-use crate::src::sandbox::sandbox::empty_backing_store_buffer;
+use crate::src::objects::backing_store;
+#[cfg(feature = "builtins")]
+use crate::src::builtins::copies::src::base::logging::cmp_eq_impl;
+#[cfg(feature = "cctest")]
 use crate::test_::cctest::cctest::{
     CcTest, LocalContext, RegisterThreadedTest, compile_run_checked, compile_run_str, v8_compile_str,
     v8_run_int32value, v8_str,
 };
+#[cfg(feature = "cctest")]
 use crate::test_::cctest::copies::src::base::logging::cmp_lt_impl;
+#[cfg(feature = "cctest")]
 use crate::test_::cctest::heap::heap_utils::{empty_new_space_using_gc, invoke_major_gc, invoke_minor_gc};
+#[cfg(feature = "cctest")]
 use crate::test_::cctest::test_api::check_internal_fields_are_zero;
+#[cfg(feature = "tests")]
 use crate::test_::shared::copies::src::base::logging::cmp_eq_impl_i32_2;
+#[cfg(not(feature = "libv8.so"))]
+use crate::include::v8_typed_array;
+#[cfg(not(feature = "libv8.so"))]
+use crate::include::cppgc::allocation;
+#[cfg(not(feature = "libv8.so"))]
+use crate::include::cppgc::allocation::{AllocationDispatcher, CanContainMixins, make_garbage_collected};
+#[cfg(not(feature = "libv8.so"))]
+use crate::include::cppgc::internal::finalizer_trait::DynDestroy;
+#[cfg(not(feature = "libv8.so"))]
+use crate::include::v8_array_buffer::{BackingStoreInitializationMode, BackingStoreOnFailureMode};
+#[cfg(not(feature = "libv8.so"))]
+use crate::include::v8_context::{Context, ContextScope, ExtensionConfiguration};
+#[cfg(not(feature = "libv8.so"))]
+use crate::include::v8_cppgc::CppHeap;
+#[cfg(not(feature = "libv8.so"))]
+use crate::include::v8_exception::TryCatch;
+#[cfg(not(feature = "libv8.so"))]
+use crate::include::v8_external_memory_accounter::ExternalMemoryAccounter;
+#[cfg(not(feature = "libv8.so"))]
+use crate::include::v8_internal::{HEAP_OBJECT_TAG, ValueHelper};
+#[cfg(not(feature = "libv8.so"))]
+use crate::include::v8_isolate::CreateParams;
+#[cfg(not(feature = "libv8.so"))]
+use crate::include::v8_local_handle::{HandleScope, MaybeLocal};
+#[cfg(not(feature = "libv8.so"))]
+use crate::include::v8_maybe::Maybe;
+#[cfg(not(feature = "libv8.so"))]
+use crate::include::v8_microtask_queue::MicrotaskQueue;
+#[cfg(not(feature = "libv8.so"))]
+use crate::include::v8_object::EMBEDDER_DATA_TYPE_TAG_DEFAULT;
+#[cfg(not(feature = "libv8.so"))]
+use crate::include::v8_primitive::{Primitive, undefined};
+#[cfg(not(feature = "libv8.so"))]
+use crate::include::v8_snapshot::{
+    DeserializeAPIWrapperCallback, DeserializeContextDataCallback, DeserializeInternalFieldsCallback,
+};
+#[cfg(not(feature = "libv8.so"))]
+use crate::include::v8_template::ObjectTemplate;
+#[cfg(not(feature = "libv8.so"))]
+use crate::include::v8_typed_array::{
+    Float32Array, Float64Array, Int16Array, Int32Array, Int8Array, Uint16Array, Uint32Array, Uint8Array,
+    Uint8ClampedArray,
+};
+#[cfg(not(feature = "libv8.so"))]
+use crate::include::v8_value::Value;
+#[cfg(not(feature = "libv8.so"))]
+use crate::lib::memory::{make_shared_2, weak_ptr};
+#[cfg(not(feature = "libv8.so"))]
+use crate::lib::span::span;
+#[cfg(not(feature = "libv8.so"))]
+use crate::lib::vector::VectorArrayBuffer;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::api::api::Utils;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::base::logging::{
+    check_eq_3, check_ge_2, check_null, cmp_eq_impl_i32_usize, cmp_eq_impl_ptr_7, cmp_eq_impl_ptr_ptr, cmp_eq_impl_void,
+};
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::base::macros::{Use, use_};
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::base::strings::sn_print_f;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::base::strong_alias::ImmutableFlag;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::copies::base::logging::{cmp_eq_impl_isize, cmp_eq_impl_u32};
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::heap::heap::{DisableConservativeStackScanningScopeForTesting, Heap};
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::objects::js_array_buffer::{JSArrayBuffer, JSTypedArray};
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::sandbox::sandbox::empty_backing_store_buffer;
 
 // Too large ArrayBuffer.
 
@@ -102,40 +147,58 @@ pub unsafe fn check_is_detached(ta: Local<TypedArray>) {
     );
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn check_is_typed_array_var_detached(name: *const i8) {
     rt::local!(source, array<i8, 1024>);
     sn_print_f(
-        <span<i8>>::from_array::<array<i8, 1024>, 1024>(source),
+        <span<i8>>::from_array_mut::<array<i8, 1024>, 1024>(source),
         c"%s.byteLength == 0 && %s.byteOffset == 0 && %s.length == 0".as_ptr(),
         rt::va!(name, name, name),
     );
     check!(
-        Value::is_true(Local::<Value>::arrow(&compile_run_str(array::<i8, 1024>::data(source)))),
+        Value::is_true(Local::<Value>::arrow(&compile_run_str(array::<i8, 1024>::data_mut(source)))),
         c"CompileRun(source.data())->IsTrue()"
     );
     let ta = compile_run_str(name).as_typed_array();
     check_is_detached(ta);
 }
 
+pub trait NewFloat64Array<S>: Sized {
+    unsafe fn new(that: Local<S>) -> Self;
+}
+
+pub trait New<S>: Sized {
+    unsafe fn new(that: Local<S>) -> Self;
+}
+
+pub trait Make: Sized {
+    unsafe fn make(array_buffer: Local<ArrayBufferBase>, byte_offset: usize, length: usize) -> Local<Self>;
+}
+
+pub trait Make_2: Sized {
+    unsafe fn make(array_buffer: Local<ArrayBufferBase>, byte_offset: usize, length: usize) -> Local<Self>;
+}
+
+#[cfg(feature = "cctest")]
 pub unsafe fn create_and_check<TypedArray: Copy, const ELEMENT_SIZE: i32>(
     ab: Local<ArrayBuffer>,
     byte_offset: i32,
     length: i32,
 ) -> Local<TypedArray>
 where
-    TypedArray: Make_2,
-    Local<ArrayBufferView>: New_4<TypedArray>,
+    TypedArray: Make,
+    Local<ArrayBufferView>: NewFloat64Array<TypedArray>,
 {
-    let ta = <TypedArray as Make_2>::make(
+    let ta = <TypedArray as Make>::make(
         Local::<ArrayBufferBase>::from_local_array_buffer(ab),
         byte_offset as usize,
         length as usize,
     );
     check_internal_fields_are_zero::<ArrayBufferView, { ArrayBufferView::INTERNAL_FIELD_COUNT }>(<Local<
         ArrayBufferView,
-    > as New_4<TypedArray>>::new(
-        ta
-    ));
+    > as NewFloat64Array<
+        TypedArray,
+    >>::new(ta));
     check_eq!(
         byte_offset,
         ArrayBufferView::byte_offset(Local::<TypedArray>::arrow(&raw const ta) as *mut ArrayBufferView) as i32,
@@ -155,23 +218,24 @@ where
     ta
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn create_and_check_1<TypedArray: Copy>(
     ab: Local<ArrayBuffer>,
     byte_offset: i32,
     length: i32,
 ) -> Local<TypedArray>
 where
-    TypedArray: Make_3,
-    Local<ArrayBufferView>: New_3<TypedArray>,
+    TypedArray: Make_2,
+    Local<ArrayBufferView>: New<TypedArray>,
 {
-    let ta = <TypedArray as Make_3>::make(
+    let ta = <TypedArray as Make_2>::make(
         Local::<ArrayBufferBase>::from_local_array_buffer(ab),
         byte_offset as usize,
         length as usize,
     );
     check_internal_fields_are_zero::<ArrayBufferView, { ArrayBufferView::INTERNAL_FIELD_COUNT }>(<Local<
         ArrayBufferView,
-    > as New_3<TypedArray>>::new(
+    > as New<TypedArray>>::new(
         ta
     ));
     check_eq!(
@@ -209,6 +273,7 @@ pub unsafe fn externalize_shared_array_buffer(ab: Local<SharedArrayBuffer>) -> s
     backing_store
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_array_buffer_api_internal_to_external() {
     rt::object!(
         env = LocalContext::construct(
@@ -233,7 +298,7 @@ pub unsafe fn test_array_buffer_api_internal_to_external() {
     let data = BackingStore::data(backing_store.arrow()) as *mut u8;
     check_not_null!(data, c"(data) != nullptr");
     check!(
-        Maybe::<bool>::from_just_mut(&mut Object::set(
+        Maybe::<bool>::from_just_move(&mut Object::set(
             Local::<Object>::arrow(&Context::global(LocalContext::arrow(env))),
             LocalContext::local(env),
             Local::<Value>::from_local(v8_str(c"ab".as_ptr())),
@@ -244,7 +309,7 @@ pub unsafe fn test_array_buffer_api_internal_to_external() {
     let mut result = compile_run_str(c"ab.byteLength".as_ptr());
     check_eq!(
         1024,
-        Maybe::<i32>::from_just_mut(&mut Value::int32_value(
+        Maybe::<i32>::from_just_move(&mut Value::int32_value(
             Local::<Value>::arrow(&raw const result),
             LocalContext::local(env)
         )),
@@ -253,7 +318,7 @@ pub unsafe fn test_array_buffer_api_internal_to_external() {
     result = compile_run_str(c"var u8 = new Uint8Array(ab);u8[0] = 0xFF;u8[1] = 0xAA;u8.length".as_ptr());
     check_eq!(
         1024,
-        Maybe::<i32>::from_just_mut(&mut Value::int32_value(
+        Maybe::<i32>::from_just_move(&mut Value::int32_value(
             Local::<Value>::arrow(&raw const result),
             LocalContext::local(env)
         )),
@@ -268,7 +333,7 @@ pub unsafe fn test_array_buffer_api_internal_to_external() {
     result = compile_run_str(c"u8[0] + u8[1]".as_ptr());
     check_eq!(
         0xDD,
-        Maybe::<i32>::from_just_mut(&mut Value::int32_value(
+        Maybe::<i32>::from_just_move(&mut Value::int32_value(
             Local::<Value>::arrow(&raw const result),
             LocalContext::local(env)
         )),
@@ -276,8 +341,10 @@ pub unsafe fn test_array_buffer_api_internal_to_external() {
     );
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_ARRAY_BUFFER_API_INTERNAL_TO_EXTERNAL: rt::Global<RegisterThreadedTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_array_buffer_api_internal_to_external() {
     RegisterThreadedTest::construct(
         REGISTER_ARRAY_BUFFER_API_INTERNAL_TO_EXTERNAL.p(),
@@ -286,8 +353,10 @@ pub unsafe fn start_register_array_buffer_api_internal_to_external() {
     );
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_ARRAY_BUFFER_API_INTERNAL_TO_EXTERNAL: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_array_buffer_api_internal_to_external() {
     CcTest::construct(
         REGISTER_TEST_ARRAY_BUFFER_API_INTERNAL_TO_EXTERNAL.p(),
@@ -302,6 +371,7 @@ pub unsafe fn start_register_test_array_buffer_api_internal_to_external() {
     rt::at_exit!(REGISTER_TEST_ARRAY_BUFFER_API_INTERNAL_TO_EXTERNAL.p());
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_array_buffer_api_maybe_new() {
     rt::object!(
         env = LocalContext::construct(
@@ -329,7 +399,7 @@ pub unsafe fn test_array_buffer_api_maybe_new() {
     let data = BackingStore::data(backing_store.arrow()) as *mut u8;
     check_not_null!(data, c"(data) != nullptr");
     check!(
-        Maybe::<bool>::from_just_mut(&mut Object::set(
+        Maybe::<bool>::from_just_move(&mut Object::set(
             Local::<Object>::arrow(&Context::global(LocalContext::arrow(env))),
             LocalContext::local(env),
             Local::<Value>::from_local(v8_str(c"ab".as_ptr())),
@@ -340,7 +410,7 @@ pub unsafe fn test_array_buffer_api_maybe_new() {
     let result = compile_run_str(c"ab.byteLength".as_ptr());
     check_eq!(
         1024,
-        Maybe::<i32>::from_just_mut(&mut Value::int32_value(
+        Maybe::<i32>::from_just_move(&mut Value::int32_value(
             Local::<Value>::arrow(&raw const result),
             LocalContext::local(env)
         )),
@@ -351,8 +421,10 @@ pub unsafe fn test_array_buffer_api_maybe_new() {
     check!(maybe_ab_2.is_empty(), c"maybe_ab_2.IsEmpty()");
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_ARRAY_BUFFER_API_MAYBE_NEW: rt::Global<RegisterThreadedTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_array_buffer_api_maybe_new() {
     RegisterThreadedTest::construct(
         REGISTER_ARRAY_BUFFER_API_MAYBE_NEW.p(),
@@ -361,8 +433,10 @@ pub unsafe fn start_register_array_buffer_api_maybe_new() {
     );
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_ARRAY_BUFFER_API_MAYBE_NEW: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_array_buffer_api_maybe_new() {
     CcTest::construct(
         REGISTER_TEST_ARRAY_BUFFER_API_MAYBE_NEW.p(),
@@ -395,49 +469,42 @@ impl RestrictedAllocator {
             limit,
             underlying_allocator: ArrayBufferAllocator::new_default_allocator(),
         };
-        this.base.vptr = &raw const RESTRICTED_ALLOCATOR_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(RESTRICTED_ALLOCATOR_VTABLE);
         this
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         if !(*this).underlying_allocator.is_null() {
-            ((**((*this).underlying_allocator as *const *const ArrayBufferAllocatorVtable)).delete)(
-                (*this).underlying_allocator,
-            );
+            ArrayBufferAllocator::delete((*this).underlying_allocator);
         }
         ArrayBufferAllocator::destroy(this as *mut ArrayBufferAllocator);
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn allocate(this: *mut Self, length: usize) -> *mut rt::c_void {
-        ((**((*this).underlying_allocator as *const *const ArrayBufferAllocatorVtable)).allocate)(
-            (*this).underlying_allocator,
-            length,
-        )
+        ArrayBufferAllocator::allocate((*this).underlying_allocator, length)
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn allocate_uninitialized(this: *mut Self, length: usize) -> *mut rt::c_void {
-        ((**((*this).underlying_allocator as *const *const ArrayBufferAllocatorVtable)).allocate_uninitialized)(
-            (*this).underlying_allocator,
-            length,
-        )
+        ArrayBufferAllocator::allocate_uninitialized((*this).underlying_allocator, length)
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn free(this: *mut Self, data: *mut rt::c_void, length: usize) {
-        ((**((*this).underlying_allocator as *const *const ArrayBufferAllocatorVtable)).free)(
-            (*this).underlying_allocator,
-            data,
-            length,
-        );
+        ArrayBufferAllocator::free((*this).underlying_allocator, data, length);
     }
 
     #[inline]
     pub unsafe fn max_allocation_size(this: *const Self) -> usize { (*this).limit }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RestrictedAllocatorVtable {
@@ -455,6 +522,7 @@ impl rt::Destroy for RestrictedAllocator {
     unsafe fn destroy(this: *mut RestrictedAllocator) { RestrictedAllocator::destroy(this) }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub static RESTRICTED_ALLOCATOR_VTABLE: rt::Const<(rt::VTable<RestrictedAllocatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
@@ -475,6 +543,7 @@ pub static RESTRICTED_ALLOCATOR_VTABLE: rt::Const<(rt::VTable<RestrictedAllocato
         },
     },));
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_array_buffer_max_size() {
     rt::scoped!(RestrictedAllocator, allocator = RestrictedAllocator::new(32768));
     rt::object!(create_params = CreateParams::construct());
@@ -482,7 +551,7 @@ pub unsafe fn test_array_buffer_max_size() {
     let isolate = Isolate::make(create_params);
     Isolate::enter(isolate);
     {
-        let heap = isolate::Isolate::heap(isolate as *mut isolate::Isolate);
+        let heap = isolate::Isolate::heap_mut(isolate as *mut isolate::Isolate);
         let gc_count = Heap::gc_count(heap);
         let _scope = rt::scoped(HandleScope::new(isolate));
         rt::object!(
@@ -510,8 +579,10 @@ pub unsafe fn test_array_buffer_max_size() {
     Isolate::dispose(isolate);
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_ARRAY_BUFFER_MAX_SIZE: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_array_buffer_max_size() {
     CcTest::construct(
         REGISTER_TEST_ARRAY_BUFFER_MAX_SIZE.p(),
@@ -532,7 +603,7 @@ pub unsafe fn start_register_test_array_buffer_max_size() {
 pub struct TotalAllocator {
     pub base: ArrayBufferAllocator,
     pub limit: usize,
-    pub remaining: AtomicUsize,
+    pub remaining: atomic<usize, AtomicBaseTrue<usize>>,
     pub underlying_allocator: *mut ArrayBufferAllocator,
 }
 
@@ -542,57 +613,66 @@ impl TotalAllocator {
         let mut this = Self {
             base: ArrayBufferAllocator::new(),
             limit,
-            remaining: AtomicUsize::from_d(limit),
+            remaining: atomic::<usize, AtomicBaseTrue<usize>>::from_d(limit),
             underlying_allocator: ArrayBufferAllocator::new_default_allocator(),
         };
-        this.base.vptr = &raw const TOTAL_ALLOCATOR_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(TOTAL_ALLOCATOR_VTABLE);
         this
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         check!(
-            AtomicBaseUsize::load(&raw const (*this).remaining.base.base, MEMORY_ORDER_SEQ_CST) == (*this).limit,
+            __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+                &raw const (*this).remaining.base.base,
+                MEMORY_ORDER_SEQ_CST
+            ) == (*this).limit,
             c"remaining_.load() == limit_"
         );
         if !(*this).underlying_allocator.is_null() {
-            ((**((*this).underlying_allocator as *const *const ArrayBufferAllocatorVtable)).delete)(
-                (*this).underlying_allocator,
-            );
+            ArrayBufferAllocator::delete((*this).underlying_allocator);
         }
         ArrayBufferAllocator::destroy(this as *mut ArrayBufferAllocator);
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn allocate(this: *mut Self, length: usize) -> *mut rt::c_void {
-        if length > AtomicBaseUsize::load(&raw const (*this).remaining.base.base, MEMORY_ORDER_SEQ_CST) {
+        if length
+            > __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+                &raw const (*this).remaining.base.base,
+                MEMORY_ORDER_SEQ_CST,
+            )
+        {
             return std::ptr::null_mut::<rt::c_void>();
         }
-        let result: *mut rt::c_void = ((**((*this).underlying_allocator as *const *const ArrayBufferAllocatorVtable))
-            .allocate)((*this).underlying_allocator, length);
+        let result = ArrayBufferAllocator::allocate((*this).underlying_allocator, length);
         Self::update(this, 0usize.wrapping_sub(length) as isize);
         result
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn allocate_uninitialized(this: *mut Self, length: usize) -> *mut rt::c_void {
-        if length > AtomicBaseUsize::load(&raw const (*this).remaining.base.base, MEMORY_ORDER_SEQ_CST) {
+        if length
+            > __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+                &raw const (*this).remaining.base.base,
+                MEMORY_ORDER_SEQ_CST,
+            )
+        {
             return std::ptr::null_mut::<rt::c_void>();
         }
-        let result: *mut rt::c_void = ((**((*this).underlying_allocator as *const *const ArrayBufferAllocatorVtable))
-            .allocate_uninitialized)((*this).underlying_allocator, length);
+        let result = ArrayBufferAllocator::allocate_uninitialized((*this).underlying_allocator, length);
         Self::update(this, 0usize.wrapping_sub(length) as isize);
         result
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn free(this: *mut Self, data: *mut rt::c_void, length: usize) {
         Self::update(this, length as isize);
-        ((**((*this).underlying_allocator as *const *const ArrayBufferAllocatorVtable)).free)(
-            (*this).underlying_allocator,
-            data,
-            length,
-        );
+        ArrayBufferAllocator::free((*this).underlying_allocator, data, length);
     }
 
     #[inline]
@@ -601,9 +681,12 @@ impl TotalAllocator {
     #[inline]
     pub unsafe fn update(this: *mut Self, difference: isize) {
         loop {
-            let mut previous = AtomicBaseUsize::load(&raw const (*this).remaining.base.base, MEMORY_ORDER_SEQ_CST);
+            let mut previous = __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+                &raw const (*this).remaining.base.base,
+                MEMORY_ORDER_SEQ_CST,
+            );
             let next = previous.wrapping_add(difference as usize);
-            let success = AtomicBaseUsize::compare_exchange_weak(
+            let success = __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::compare_exchange_weak(
                 &raw mut (*this).remaining.base.base,
                 &raw mut previous,
                 next,
@@ -616,6 +699,7 @@ impl TotalAllocator {
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TotalAllocatorVtable {
@@ -633,6 +717,7 @@ impl rt::Destroy for TotalAllocator {
     unsafe fn destroy(this: *mut TotalAllocator) { TotalAllocator::destroy(this) }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub static TOTAL_ALLOCATOR_VTABLE: rt::Const<(rt::VTable<TotalAllocatorVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
@@ -650,6 +735,7 @@ pub static TOTAL_ALLOCATOR_VTABLE: rt::Const<(rt::VTable<TotalAllocatorVtable>,)
     },
 },));
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_array_buffer_total_size() {
     rt::scoped!(TotalAllocator, allocator = TotalAllocator::new(32768));
     rt::object!(create_params = CreateParams::construct());
@@ -657,7 +743,7 @@ pub unsafe fn test_array_buffer_total_size() {
     let mut isolate = Isolate::make(create_params);
     Isolate::enter(isolate);
     {
-        let heap = isolate::Isolate::heap(isolate as *mut isolate::Isolate);
+        let heap = isolate::Isolate::heap_mut(isolate as *mut isolate::Isolate);
         let gc_count = Heap::gc_count(heap);
         let _scope = rt::scoped(HandleScope::new(isolate));
         rt::object!(
@@ -681,31 +767,15 @@ pub unsafe fn test_array_buffer_total_size() {
         let maybe_sab = SharedArrayBuffer::maybe_new(isolate, 32769, BackingStoreInitializationMode::ZeroInitialized);
         check!(maybe_sab.is_empty(), c"maybe_sab.IsEmpty()");
         // Too big backing store.
-        rt::scoped!(
-            UniquePtrBackingStore,
-            backing_store = ArrayBuffer::new_backing_store(
-                isolate,
-                32769,
-                BackingStoreInitializationMode::ZeroInitialized,
-                BackingStoreOnFailureMode::ReturnNull
-            )
-        );
+        rt::scoped!(unique_ptr<BackingStore, default_delete<BackingStore>>, backing_store = ArrayBuffer::new_backing_store(isolate, 32769, BackingStoreInitializationMode::ZeroInitialized, BackingStoreOnFailureMode::ReturnNull));
         check!(!backing_store.to_bool(), c"!backing_store");
         // Too big shared backing store.
-        rt::scoped!(
-            UniquePtrBackingStore,
-            shared_backing_store = SharedArrayBuffer::new_backing_store(
-                isolate,
-                32769,
-                BackingStoreInitializationMode::ZeroInitialized,
-                BackingStoreOnFailureMode::ReturnNull
-            )
-        );
+        rt::scoped!(unique_ptr<BackingStore, default_delete<BackingStore>>, shared_backing_store = SharedArrayBuffer::new_backing_store(isolate, 32769, BackingStoreInitializationMode::ZeroInitialized, BackingStoreOnFailureMode::ReturnNull));
         check!(!shared_backing_store.to_bool(), c"!shared_backing_store");
         // Take half size.
         let mut maybe_ab2 = ArrayBuffer::maybe_new(isolate, 16384, BackingStoreInitializationMode::ZeroInitialized);
         check!(!maybe_ab2.is_empty(), c"!maybe_ab2.IsEmpty()");
-        VectorArrayBuffer::emplace_back_23::<*mut Isolate, Local<ArrayBuffer>, *mut Isolate, Local<ArrayBuffer>>(
+        VectorArrayBuffer::emplace_back_7::<*mut Isolate, Local<ArrayBuffer>, *mut Isolate, Local<ArrayBuffer>>(
             &raw mut globals,
             &raw mut isolate,
             &mut MaybeLocal::<ArrayBuffer>::to_local_checked(&raw mut maybe_ab2),
@@ -726,7 +796,7 @@ pub unsafe fn test_array_buffer_total_size() {
         // Take second half size again.
         let mut maybe_ab5 = ArrayBuffer::maybe_new(isolate, 16384, BackingStoreInitializationMode::ZeroInitialized);
         check!(!maybe_ab5.is_empty(), c"!maybe_ab5.IsEmpty()");
-        VectorArrayBuffer::emplace_back_23::<*mut Isolate, Local<ArrayBuffer>, *mut Isolate, Local<ArrayBuffer>>(
+        VectorArrayBuffer::emplace_back_7::<*mut Isolate, Local<ArrayBuffer>, *mut Isolate, Local<ArrayBuffer>>(
             &raw mut globals,
             &raw mut isolate,
             &mut MaybeLocal::<ArrayBuffer>::to_local_checked(&raw mut maybe_ab5),
@@ -742,8 +812,10 @@ pub unsafe fn test_array_buffer_total_size() {
     Isolate::dispose(isolate);
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_ARRAY_BUFFER_TOTAL_SIZE: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_array_buffer_total_size() {
     CcTest::construct(
         REGISTER_TEST_ARRAY_BUFFER_TOTAL_SIZE.p(),
@@ -758,6 +830,7 @@ pub unsafe fn start_register_test_array_buffer_total_size() {
     rt::at_exit!(REGISTER_TEST_ARRAY_BUFFER_TOTAL_SIZE.p());
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_array_buffer_js_internal_to_external() {
     rt::object!(
         env = LocalContext::construct(
@@ -783,7 +856,7 @@ pub unsafe fn test_array_buffer_js_internal_to_external() {
     result = compile_run_str(c"ab1.byteLength".as_ptr());
     check_eq!(
         2,
-        Maybe::<i32>::from_just_mut(&mut Value::int32_value(
+        Maybe::<i32>::from_just_move(&mut Value::int32_value(
             Local::<Value>::arrow(&raw const result),
             LocalContext::local(env)
         )),
@@ -792,7 +865,7 @@ pub unsafe fn test_array_buffer_js_internal_to_external() {
     result = compile_run_str(c"u8_a[0]".as_ptr());
     check_eq!(
         0xAA,
-        Maybe::<i32>::from_just_mut(&mut Value::int32_value(
+        Maybe::<i32>::from_just_move(&mut Value::int32_value(
             Local::<Value>::arrow(&raw const result),
             LocalContext::local(env)
         )),
@@ -801,7 +874,7 @@ pub unsafe fn test_array_buffer_js_internal_to_external() {
     result = compile_run_str(c"u8_a[1]".as_ptr());
     check_eq!(
         0xFF,
-        Maybe::<i32>::from_just_mut(&mut Value::int32_value(
+        Maybe::<i32>::from_just_move(&mut Value::int32_value(
             Local::<Value>::arrow(&raw const result),
             LocalContext::local(env)
         )),
@@ -810,7 +883,7 @@ pub unsafe fn test_array_buffer_js_internal_to_external() {
     result = compile_run_str(c"var u8_b = new Uint8Array(ab1);u8_b[0] = 0xBB;u8_a[0]".as_ptr());
     check_eq!(
         0xBB,
-        Maybe::<i32>::from_just_mut(&mut Value::int32_value(
+        Maybe::<i32>::from_just_move(&mut Value::int32_value(
             Local::<Value>::arrow(&raw const result),
             LocalContext::local(env)
         )),
@@ -819,7 +892,7 @@ pub unsafe fn test_array_buffer_js_internal_to_external() {
     result = compile_run_str(c"u8_b[1]".as_ptr());
     check_eq!(
         0xFF,
-        Maybe::<i32>::from_just_mut(&mut Value::int32_value(
+        Maybe::<i32>::from_just_move(&mut Value::int32_value(
             Local::<Value>::arrow(&raw const result),
             LocalContext::local(env)
         )),
@@ -837,7 +910,7 @@ pub unsafe fn test_array_buffer_js_internal_to_external() {
     result = compile_run_str(c"u8_a[0] + u8_a[1]".as_ptr());
     check_eq!(
         0xDD,
-        Maybe::<i32>::from_just_mut(&mut Value::int32_value(
+        Maybe::<i32>::from_just_move(&mut Value::int32_value(
             Local::<Value>::arrow(&raw const result),
             LocalContext::local(env)
         )),
@@ -845,8 +918,10 @@ pub unsafe fn test_array_buffer_js_internal_to_external() {
     );
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_ARRAY_BUFFER_JS_INTERNAL_TO_EXTERNAL: rt::Global<RegisterThreadedTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_array_buffer_js_internal_to_external() {
     RegisterThreadedTest::construct(
         REGISTER_ARRAY_BUFFER_JS_INTERNAL_TO_EXTERNAL.p(),
@@ -855,8 +930,10 @@ pub unsafe fn start_register_array_buffer_js_internal_to_external() {
     );
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_ARRAY_BUFFER_JS_INTERNAL_TO_EXTERNAL: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_array_buffer_js_internal_to_external() {
     CcTest::construct(
         REGISTER_TEST_ARRAY_BUFFER_JS_INTERNAL_TO_EXTERNAL.p(),
@@ -871,6 +948,7 @@ pub unsafe fn start_register_test_array_buffer_js_internal_to_external() {
     rt::at_exit!(REGISTER_TEST_ARRAY_BUFFER_JS_INTERNAL_TO_EXTERNAL.p());
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_array_buffer_disable_detach() {
     rt::object!(
         env = LocalContext::construct(
@@ -894,8 +972,10 @@ pub unsafe fn test_array_buffer_disable_detach() {
     );
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_ARRAY_BUFFER_DISABLE_DETACH: rt::Global<RegisterThreadedTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_array_buffer_disable_detach() {
     RegisterThreadedTest::construct(
         REGISTER_ARRAY_BUFFER_DISABLE_DETACH.p(),
@@ -904,8 +984,10 @@ pub unsafe fn start_register_array_buffer_disable_detach() {
     );
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_ARRAY_BUFFER_DISABLE_DETACH: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_array_buffer_disable_detach() {
     CcTest::construct(
         REGISTER_TEST_ARRAY_BUFFER_DISABLE_DETACH.p(),
@@ -920,6 +1002,7 @@ pub unsafe fn start_register_test_array_buffer_disable_detach() {
     rt::at_exit!(REGISTER_TEST_ARRAY_BUFFER_DISABLE_DETACH.p());
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_array_buffer_detaching_api() {
     rt::object!(
         env = LocalContext::construct(
@@ -975,8 +1058,10 @@ pub unsafe fn test_array_buffer_detaching_api() {
     check_data_view_is_detached(dv);
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_ARRAY_BUFFER_DETACHING_API: rt::Global<RegisterThreadedTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_array_buffer_detaching_api() {
     RegisterThreadedTest::construct(
         REGISTER_ARRAY_BUFFER_DETACHING_API.p(),
@@ -985,8 +1070,10 @@ pub unsafe fn start_register_array_buffer_detaching_api() {
     );
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_ARRAY_BUFFER_DETACHING_API: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_array_buffer_detaching_api() {
     CcTest::construct(
         REGISTER_TEST_ARRAY_BUFFER_DETACHING_API.p(),
@@ -1001,6 +1088,7 @@ pub unsafe fn start_register_test_array_buffer_detaching_api() {
     rt::at_exit!(REGISTER_TEST_ARRAY_BUFFER_DETACHING_API.p());
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_array_buffer_detaching_script() {
     rt::object!(
         env = LocalContext::construct(
@@ -1048,8 +1136,10 @@ pub unsafe fn test_array_buffer_detaching_script() {
     check_data_view_is_detached(dv);
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_ARRAY_BUFFER_DETACHING_SCRIPT: rt::Global<RegisterThreadedTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_array_buffer_detaching_script() {
     RegisterThreadedTest::construct(
         REGISTER_ARRAY_BUFFER_DETACHING_SCRIPT.p(),
@@ -1058,8 +1148,10 @@ pub unsafe fn start_register_array_buffer_detaching_script() {
     );
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_ARRAY_BUFFER_DETACHING_SCRIPT: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_array_buffer_detaching_script() {
     CcTest::construct(
         REGISTER_TEST_ARRAY_BUFFER_DETACHING_SCRIPT.p(),
@@ -1074,6 +1166,7 @@ pub unsafe fn start_register_test_array_buffer_detaching_script() {
     rt::at_exit!(REGISTER_TEST_ARRAY_BUFFER_DETACHING_SCRIPT.p());
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_array_buffer_was_detached() {
     rt::object!(
         env = LocalContext::construct(
@@ -1096,8 +1189,10 @@ pub unsafe fn test_array_buffer_was_detached() {
     );
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_ARRAY_BUFFER_WAS_DETACHED: rt::Global<RegisterThreadedTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_array_buffer_was_detached() {
     RegisterThreadedTest::construct(
         REGISTER_ARRAY_BUFFER_WAS_DETACHED.p(),
@@ -1106,8 +1201,10 @@ pub unsafe fn start_register_array_buffer_was_detached() {
     );
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_ARRAY_BUFFER_WAS_DETACHED: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_array_buffer_was_detached() {
     CcTest::construct(
         REGISTER_TEST_ARRAY_BUFFER_WAS_DETACHED.p(),
@@ -1122,6 +1219,7 @@ pub unsafe fn start_register_test_array_buffer_was_detached() {
     rt::at_exit!(REGISTER_TEST_ARRAY_BUFFER_WAS_DETACHED.p());
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_array_buffer_non_detachable_was_detached() {
     rt::object!(
         env = LocalContext::construct(
@@ -1157,8 +1255,10 @@ pub unsafe fn test_array_buffer_non_detachable_was_detached() {
     );
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_ARRAY_BUFFER_NON_DETACHABLE_WAS_DETACHED: rt::Global<RegisterThreadedTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_array_buffer_non_detachable_was_detached() {
     RegisterThreadedTest::construct(
         REGISTER_ARRAY_BUFFER_NON_DETACHABLE_WAS_DETACHED.p(),
@@ -1167,8 +1267,10 @@ pub unsafe fn start_register_array_buffer_non_detachable_was_detached() {
     );
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_ARRAY_BUFFER_NON_DETACHABLE_WAS_DETACHED: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_array_buffer_non_detachable_was_detached() {
     CcTest::construct(
         REGISTER_TEST_ARRAY_BUFFER_NON_DETACHABLE_WAS_DETACHED.p(),
@@ -1183,6 +1285,7 @@ pub unsafe fn start_register_test_array_buffer_non_detachable_was_detached() {
     rt::at_exit!(REGISTER_TEST_ARRAY_BUFFER_NON_DETACHABLE_WAS_DETACHED.p());
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_array_buffer_externalize_empty() {
     rt::object!(
         env = LocalContext::construct(
@@ -1213,8 +1316,10 @@ pub unsafe fn test_array_buffer_externalize_empty() {
     rt::check!(_cmp, v8_fatal, c"2 == backing_store->ByteLength()");
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_ARRAY_BUFFER_EXTERNALIZE_EMPTY: rt::Global<RegisterThreadedTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_array_buffer_externalize_empty() {
     RegisterThreadedTest::construct(
         REGISTER_ARRAY_BUFFER_EXTERNALIZE_EMPTY.p(),
@@ -1223,8 +1328,10 @@ pub unsafe fn start_register_array_buffer_externalize_empty() {
     );
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_ARRAY_BUFFER_EXTERNALIZE_EMPTY: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_array_buffer_externalize_empty() {
     CcTest::construct(
         REGISTER_TEST_ARRAY_BUFFER_EXTERNALIZE_EMPTY.p(),
@@ -1239,6 +1346,7 @@ pub unsafe fn start_register_test_array_buffer_externalize_empty() {
     rt::at_exit!(REGISTER_TEST_ARRAY_BUFFER_EXTERNALIZE_EMPTY.p());
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_shared_array_buffer_api_internal_to_external() {
     rt::object!(
         env = LocalContext::construct(
@@ -1263,7 +1371,7 @@ pub unsafe fn test_shared_array_buffer_api_internal_to_external() {
     let data = BackingStore::data(backing_store.arrow()) as *mut u8;
     check_not_null!(data, c"(data) != nullptr");
     check!(
-        Maybe::<bool>::from_just_mut(&mut Object::set(
+        Maybe::<bool>::from_just_move(&mut Object::set(
             Local::<Object>::arrow(&Context::global(LocalContext::arrow(env))),
             LocalContext::local(env),
             Local::<Value>::from_local(v8_str(c"ab".as_ptr())),
@@ -1274,7 +1382,7 @@ pub unsafe fn test_shared_array_buffer_api_internal_to_external() {
     let mut result = compile_run_str(c"ab.byteLength".as_ptr());
     check_eq!(
         1024,
-        Maybe::<i32>::from_just_mut(&mut Value::int32_value(
+        Maybe::<i32>::from_just_move(&mut Value::int32_value(
             Local::<Value>::arrow(&raw const result),
             LocalContext::local(env)
         )),
@@ -1283,7 +1391,7 @@ pub unsafe fn test_shared_array_buffer_api_internal_to_external() {
     result = compile_run_str(c"var u8 = new Uint8Array(ab);u8[0] = 0xFF;u8[1] = 0xAA;u8.length".as_ptr());
     check_eq!(
         1024,
-        Maybe::<i32>::from_just_mut(&mut Value::int32_value(
+        Maybe::<i32>::from_just_move(&mut Value::int32_value(
             Local::<Value>::arrow(&raw const result),
             LocalContext::local(env)
         )),
@@ -1298,7 +1406,7 @@ pub unsafe fn test_shared_array_buffer_api_internal_to_external() {
     result = compile_run_str(c"u8[0] + u8[1]".as_ptr());
     check_eq!(
         0xDD,
-        Maybe::<i32>::from_just_mut(&mut Value::int32_value(
+        Maybe::<i32>::from_just_move(&mut Value::int32_value(
             Local::<Value>::arrow(&raw const result),
             LocalContext::local(env)
         )),
@@ -1306,9 +1414,11 @@ pub unsafe fn test_shared_array_buffer_api_internal_to_external() {
     );
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_SHARED_ARRAY_BUFFER_API_INTERNAL_TO_EXTERNAL: rt::Global<RegisterThreadedTest> =
     rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_shared_array_buffer_api_internal_to_external() {
     RegisterThreadedTest::construct(
         REGISTER_SHARED_ARRAY_BUFFER_API_INTERNAL_TO_EXTERNAL.p(),
@@ -1317,8 +1427,10 @@ pub unsafe fn start_register_shared_array_buffer_api_internal_to_external() {
     );
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_SHARED_ARRAY_BUFFER_API_INTERNAL_TO_EXTERNAL: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_shared_array_buffer_api_internal_to_external() {
     CcTest::construct(
         REGISTER_TEST_SHARED_ARRAY_BUFFER_API_INTERNAL_TO_EXTERNAL.p(),
@@ -1333,6 +1445,7 @@ pub unsafe fn start_register_test_shared_array_buffer_api_internal_to_external()
     rt::at_exit!(REGISTER_TEST_SHARED_ARRAY_BUFFER_API_INTERNAL_TO_EXTERNAL.p());
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_shared_array_buffer_js_internal_to_external() {
     rt::object!(
         env = LocalContext::construct(
@@ -1362,7 +1475,7 @@ pub unsafe fn test_shared_array_buffer_js_internal_to_external() {
     result = compile_run_str(c"ab1.byteLength".as_ptr());
     check_eq!(
         2,
-        Maybe::<i32>::from_just_mut(&mut Value::int32_value(
+        Maybe::<i32>::from_just_move(&mut Value::int32_value(
             Local::<Value>::arrow(&raw const result),
             LocalContext::local(env)
         )),
@@ -1371,7 +1484,7 @@ pub unsafe fn test_shared_array_buffer_js_internal_to_external() {
     result = compile_run_str(c"u8_a[0]".as_ptr());
     check_eq!(
         0xAA,
-        Maybe::<i32>::from_just_mut(&mut Value::int32_value(
+        Maybe::<i32>::from_just_move(&mut Value::int32_value(
             Local::<Value>::arrow(&raw const result),
             LocalContext::local(env)
         )),
@@ -1380,7 +1493,7 @@ pub unsafe fn test_shared_array_buffer_js_internal_to_external() {
     result = compile_run_str(c"u8_a[1]".as_ptr());
     check_eq!(
         0xFF,
-        Maybe::<i32>::from_just_mut(&mut Value::int32_value(
+        Maybe::<i32>::from_just_move(&mut Value::int32_value(
             Local::<Value>::arrow(&raw const result),
             LocalContext::local(env)
         )),
@@ -1389,7 +1502,7 @@ pub unsafe fn test_shared_array_buffer_js_internal_to_external() {
     result = compile_run_str(c"var u8_b = new Uint8Array(ab1);u8_b[0] = 0xBB;u8_a[0]".as_ptr());
     check_eq!(
         0xBB,
-        Maybe::<i32>::from_just_mut(&mut Value::int32_value(
+        Maybe::<i32>::from_just_move(&mut Value::int32_value(
             Local::<Value>::arrow(&raw const result),
             LocalContext::local(env)
         )),
@@ -1398,7 +1511,7 @@ pub unsafe fn test_shared_array_buffer_js_internal_to_external() {
     result = compile_run_str(c"u8_b[1]".as_ptr());
     check_eq!(
         0xFF,
-        Maybe::<i32>::from_just_mut(&mut Value::int32_value(
+        Maybe::<i32>::from_just_move(&mut Value::int32_value(
             Local::<Value>::arrow(&raw const result),
             LocalContext::local(env)
         )),
@@ -1416,7 +1529,7 @@ pub unsafe fn test_shared_array_buffer_js_internal_to_external() {
     result = compile_run_str(c"u8_a[0] + u8_a[1]".as_ptr());
     check_eq!(
         0xDD,
-        Maybe::<i32>::from_just_mut(&mut Value::int32_value(
+        Maybe::<i32>::from_just_move(&mut Value::int32_value(
             Local::<Value>::arrow(&raw const result),
             LocalContext::local(env)
         )),
@@ -1424,9 +1537,11 @@ pub unsafe fn test_shared_array_buffer_js_internal_to_external() {
     );
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_SHARED_ARRAY_BUFFER_JS_INTERNAL_TO_EXTERNAL: rt::Global<RegisterThreadedTest> =
     rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_shared_array_buffer_js_internal_to_external() {
     RegisterThreadedTest::construct(
         REGISTER_SHARED_ARRAY_BUFFER_JS_INTERNAL_TO_EXTERNAL.p(),
@@ -1435,8 +1550,10 @@ pub unsafe fn start_register_shared_array_buffer_js_internal_to_external() {
     );
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_SHARED_ARRAY_BUFFER_JS_INTERNAL_TO_EXTERNAL: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_shared_array_buffer_js_internal_to_external() {
     CcTest::construct(
         REGISTER_TEST_SHARED_ARRAY_BUFFER_JS_INTERNAL_TO_EXTERNAL.p(),
@@ -1451,6 +1568,7 @@ pub unsafe fn start_register_test_shared_array_buffer_js_internal_to_external() 
     rt::at_exit!(REGISTER_TEST_SHARED_ARRAY_BUFFER_JS_INTERNAL_TO_EXTERNAL.p());
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_skip_array_buffer_backing_store_during_gc() {
     rt::object!(
         env = LocalContext::construct(
@@ -1461,22 +1579,11 @@ pub unsafe fn test_skip_array_buffer_backing_store_during_gc() {
     );
     let isolate = LocalContext::isolate(env);
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
-    let object = CcTest::array_buffer_allocator();
-    let buffer: *mut rt::c_void = ((**(object as *const *const ArrayBufferAllocatorVtable)).allocate)(object, 100);
+    let buffer = ArrayBufferAllocator::allocate(CcTest::array_buffer_allocator(), 100);
     // Make sure the pointer looks like a heap object
     let address = buffer as usize | HEAP_OBJECT_TAG as usize;
     let store_ptr = address as *mut rt::c_void;
-    rt::scoped!(
-        UniquePtrBackingStore,
-        backing_store = ArrayBuffer::new_backing_store_void(
-            store_ptr,
-            8,
-            TestSkipArrayBufferBackingStoreDuringGCClosure::to_fn(&TestSkipArrayBufferBackingStoreDuringGCClosure {
-                _empty: 0
-            }),
-            std::ptr::null_mut::<rt::c_void>()
-        )
-    );
+    rt::scoped!(unique_ptr<BackingStore, default_delete<BackingStore>>, backing_store = ArrayBuffer::new_backing_store_void(store_ptr, 8, Some(|_: *mut rt::c_void, _: usize, _: *mut rt::c_void| {}), std::ptr::null_mut::<rt::c_void>()));
     // Create ArrayBuffer with pointer-that-cannot-be-visited in the backing store
     let ab = ArrayBuffer::make(isolate, <shared_ptr<BackingStore>>::from_unique_ptr(&raw mut backing_store));
     // Should not crash
@@ -1500,12 +1607,13 @@ pub unsafe fn test_skip_array_buffer_backing_store_during_gc() {
         store_ptr,
     );
     rt::check!(_cmp, v8_fatal, c"ab->Data() == store_ptr");
-    let object_2 = CcTest::array_buffer_allocator();
-    ((**(object_2 as *const *const ArrayBufferAllocatorVtable)).free)(object_2, buffer, 100);
+    ArrayBufferAllocator::free(CcTest::array_buffer_allocator(), buffer, 100);
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_SKIP_ARRAY_BUFFER_BACKING_STORE_DURING_GC: rt::Global<RegisterThreadedTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_skip_array_buffer_backing_store_during_gc() {
     RegisterThreadedTest::construct(
         REGISTER_SKIP_ARRAY_BUFFER_BACKING_STORE_DURING_GC.p(),
@@ -1514,8 +1622,10 @@ pub unsafe fn start_register_skip_array_buffer_backing_store_during_gc() {
     );
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_SKIP_ARRAY_BUFFER_BACKING_STORE_DURING_GC: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_skip_array_buffer_backing_store_during_gc() {
     CcTest::construct(
         REGISTER_TEST_SKIP_ARRAY_BUFFER_BACKING_STORE_DURING_GC.p(),
@@ -1530,27 +1640,7 @@ pub unsafe fn start_register_test_skip_array_buffer_backing_store_during_gc() {
     rt::at_exit!(REGISTER_TEST_SKIP_ARRAY_BUFFER_BACKING_STORE_DURING_GC.p());
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TestSkipArrayBufferBackingStoreDuringGCClosure {
-    pub _empty: u8,
-}
-
-impl TestSkipArrayBufferBackingStoreDuringGCClosure {
-    #[inline]
-    pub unsafe fn __invoke(p1: *mut rt::c_void, p2: usize, p3: *mut rt::c_void) {
-        Self::call(std::ptr::null::<Self>(), p1, p2, p3);
-    }
-
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut rt::c_void, usize, *mut rt::c_void)> {
-        Some(Self::__invoke)
-    }
-
-    #[inline]
-    pub unsafe fn call(this: *const Self, p1: *mut rt::c_void, p2: usize, p3: *mut rt::c_void) {}
-}
-
+#[cfg(feature = "cctest")]
 pub unsafe fn test_skip_array_buffer_during_scavenge() {
     rt::object!(
         env = LocalContext::construct(
@@ -1564,22 +1654,14 @@ pub unsafe fn test_skip_array_buffer_during_scavenge() {
     // Make sure the pointer looks like a heap object
     let tmp = Object::make(isolate);
     let store_ptr = ValueHelper::value_as_address::<Object>(Local::<Object>::deref(&raw const tmp)) as *mut u8;
-    rt::scoped!(
-        UniquePtrBackingStore,
-        backing_store = ArrayBuffer::new_backing_store_void(
-            store_ptr as *mut rt::c_void,
-            8,
-            TestSkipArrayBufferDuringScavengeClosure::to_fn(&TestSkipArrayBufferDuringScavengeClosure { _empty: 0 }),
-            std::ptr::null_mut::<rt::c_void>()
-        )
-    );
+    rt::scoped!(unique_ptr<BackingStore, default_delete<BackingStore>>, backing_store = ArrayBuffer::new_backing_store_void(store_ptr as *mut rt::c_void, 8, Some(|_: *mut rt::c_void, _: usize, _: *mut rt::c_void| {}), std::ptr::null_mut::<rt::c_void>()));
     invoke_minor_gc(CcTest::heap());
     // Create ArrayBuffer with pointer-that-cannot-be-visited in the backing store
     let ab = ArrayBuffer::make(isolate, <shared_ptr<BackingStore>>::from_unique_ptr(&raw mut backing_store));
     // Should not crash,
     // i.e. backing store pointer should not be treated as a heap object pointer
     empty_new_space_using_gc(CcTest::heap());
-    let _cmp = cmp_eq_impl_u8(
+    let _cmp = cmp_eq_impl_ptr_7::<rt::c_void, u8>(
         BackingStore::data(
             rt::scoped(ArrayBufferBase::get_backing_store(
                 Local::<ArrayBuffer>::arrow(&raw const ab) as *mut ArrayBufferBase
@@ -1590,15 +1672,17 @@ pub unsafe fn test_skip_array_buffer_during_scavenge() {
         store_ptr,
     );
     rt::check!(_cmp, v8_fatal, c"ab->GetBackingStore()->Data() == store_ptr");
-    let _cmp = cmp_eq_impl_u8(
+    let _cmp = cmp_eq_impl_ptr_7::<rt::c_void, u8>(
         ArrayBufferBase::data(Local::<ArrayBuffer>::arrow(&raw const ab) as *const ArrayBufferBase),
         store_ptr,
     );
     rt::check!(_cmp, v8_fatal, c"ab->Data() == store_ptr");
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_SKIP_ARRAY_BUFFER_DURING_SCAVENGE: rt::Global<RegisterThreadedTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_skip_array_buffer_during_scavenge() {
     RegisterThreadedTest::construct(
         REGISTER_SKIP_ARRAY_BUFFER_DURING_SCAVENGE.p(),
@@ -1607,8 +1691,10 @@ pub unsafe fn start_register_skip_array_buffer_during_scavenge() {
     );
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_SKIP_ARRAY_BUFFER_DURING_SCAVENGE: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_skip_array_buffer_during_scavenge() {
     CcTest::construct(
         REGISTER_TEST_SKIP_ARRAY_BUFFER_DURING_SCAVENGE.p(),
@@ -1623,27 +1709,7 @@ pub unsafe fn start_register_test_skip_array_buffer_during_scavenge() {
     rt::at_exit!(REGISTER_TEST_SKIP_ARRAY_BUFFER_DURING_SCAVENGE.p());
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TestSkipArrayBufferDuringScavengeClosure {
-    pub _empty: u8,
-}
-
-impl TestSkipArrayBufferDuringScavengeClosure {
-    #[inline]
-    pub unsafe fn __invoke(p1: *mut rt::c_void, p2: usize, p3: *mut rt::c_void) {
-        Self::call(std::ptr::null::<Self>(), p1, p2, p3);
-    }
-
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut rt::c_void, usize, *mut rt::c_void)> {
-        Some(Self::__invoke)
-    }
-
-    #[inline]
-    pub unsafe fn call(this: *const Self, p1: *mut rt::c_void, p2: usize, p3: *mut rt::c_void) {}
-}
-
+#[cfg(feature = "cctest")]
 pub unsafe fn test_regress1006600() {
     rt::object!(
         env = LocalContext::construct(
@@ -1660,14 +1726,18 @@ pub unsafe fn test_regress1006600() {
     }
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_REGRESS1006600: rt::Global<RegisterThreadedTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_regress1006600() {
     RegisterThreadedTest::construct(REGISTER_REGRESS1006600.p(), Some(test_regress1006600), c"Regress1006600".as_ptr());
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_REGRESS1006600: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_regress1006600() {
     CcTest::construct(
         REGISTER_TEST_REGRESS1006600.p(),
@@ -1682,6 +1752,7 @@ pub unsafe fn start_register_test_regress1006600() {
     rt::at_exit!(REGISTER_TEST_REGRESS1006600.p());
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_array_buffer_new_backing_store() {
     rt::object!(
         env = LocalContext::construct(
@@ -1726,8 +1797,10 @@ pub unsafe fn test_array_buffer_new_backing_store() {
     rt::check!(_cmp, v8_fatal, c"backing_store->Data() == ab->Data()");
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_ARRAY_BUFFER_NEW_BACKING_STORE: rt::Global<RegisterThreadedTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_array_buffer_new_backing_store() {
     RegisterThreadedTest::construct(
         REGISTER_ARRAY_BUFFER_NEW_BACKING_STORE.p(),
@@ -1736,8 +1809,10 @@ pub unsafe fn start_register_array_buffer_new_backing_store() {
     );
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_ARRAY_BUFFER_NEW_BACKING_STORE: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_array_buffer_new_backing_store() {
     CcTest::construct(
         REGISTER_TEST_ARRAY_BUFFER_NEW_BACKING_STORE.p(),
@@ -1752,6 +1827,7 @@ pub unsafe fn start_register_test_array_buffer_new_backing_store() {
     rt::at_exit!(REGISTER_TEST_ARRAY_BUFFER_NEW_BACKING_STORE.p());
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_array_buffer_new_resizable_backing_store() {
     rt::object!(
         env = LocalContext::construct(
@@ -1797,8 +1873,10 @@ pub unsafe fn test_array_buffer_new_resizable_backing_store() {
     );
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_ARRAY_BUFFER_NEW_RESIZABLE_BACKING_STORE: rt::Global<RegisterThreadedTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_array_buffer_new_resizable_backing_store() {
     RegisterThreadedTest::construct(
         REGISTER_ARRAY_BUFFER_NEW_RESIZABLE_BACKING_STORE.p(),
@@ -1807,8 +1885,10 @@ pub unsafe fn start_register_array_buffer_new_resizable_backing_store() {
     );
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_ARRAY_BUFFER_NEW_RESIZABLE_BACKING_STORE: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_array_buffer_new_resizable_backing_store() {
     CcTest::construct(
         REGISTER_TEST_ARRAY_BUFFER_NEW_RESIZABLE_BACKING_STORE.p(),
@@ -1823,6 +1903,7 @@ pub unsafe fn start_register_test_array_buffer_new_resizable_backing_store() {
     rt::at_exit!(REGISTER_TEST_ARRAY_BUFFER_NEW_RESIZABLE_BACKING_STORE.p());
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_shared_array_buffer_new_backing_store() {
     rt::object!(
         env = LocalContext::construct(
@@ -1867,8 +1948,10 @@ pub unsafe fn test_shared_array_buffer_new_backing_store() {
     rt::check!(_cmp, v8_fatal, c"backing_store->Data() == ab->Data()");
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_SHARED_ARRAY_BUFFER_NEW_BACKING_STORE: rt::Global<RegisterThreadedTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_shared_array_buffer_new_backing_store() {
     RegisterThreadedTest::construct(
         REGISTER_SHARED_ARRAY_BUFFER_NEW_BACKING_STORE.p(),
@@ -1877,8 +1960,10 @@ pub unsafe fn start_register_shared_array_buffer_new_backing_store() {
     );
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_SHARED_ARRAY_BUFFER_NEW_BACKING_STORE: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_shared_array_buffer_new_backing_store() {
     CcTest::construct(
         REGISTER_TEST_SHARED_ARRAY_BUFFER_NEW_BACKING_STORE.p(),
@@ -1893,6 +1978,7 @@ pub unsafe fn start_register_test_shared_array_buffer_new_backing_store() {
     rt::at_exit!(REGISTER_TEST_SHARED_ARRAY_BUFFER_NEW_BACKING_STORE.p());
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_shared_array_buffer_new_backing_store_unreasonable() {
     rt::object!(
         env = LocalContext::construct(
@@ -1903,21 +1989,15 @@ pub unsafe fn test_shared_array_buffer_new_backing_store_unreasonable() {
     );
     let isolate = LocalContext::isolate(env);
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
-    rt::scoped!(
-        UniquePtrBackingStore,
-        backing_store = SharedArrayBuffer::new_backing_store(
-            isolate,
-            *UNREASONABLE_SIZE.p(),
-            BackingStoreInitializationMode::ZeroInitialized,
-            BackingStoreOnFailureMode::ReturnNull
-        )
-    );
+    rt::scoped!(unique_ptr<BackingStore, default_delete<BackingStore>>, backing_store = SharedArrayBuffer::new_backing_store(isolate, *UNREASONABLE_SIZE.p(), BackingStoreInitializationMode::ZeroInitialized, BackingStoreOnFailureMode::ReturnNull));
     check!(!backing_store.to_bool(), c"!backing_store");
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_SHARED_ARRAY_BUFFER_NEW_BACKING_STORE_UNREASONABLE: rt::Global<RegisterThreadedTest> =
     rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_shared_array_buffer_new_backing_store_unreasonable() {
     RegisterThreadedTest::construct(
         REGISTER_SHARED_ARRAY_BUFFER_NEW_BACKING_STORE_UNREASONABLE.p(),
@@ -1926,8 +2006,10 @@ pub unsafe fn start_register_shared_array_buffer_new_backing_store_unreasonable(
     );
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_SHARED_ARRAY_BUFFER_NEW_BACKING_STORE_UNREASONABLE: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_shared_array_buffer_new_backing_store_unreasonable() {
     CcTest::construct(
         REGISTER_TEST_SHARED_ARRAY_BUFFER_NEW_BACKING_STORE_UNREASONABLE.p(),
@@ -1942,6 +2024,7 @@ pub unsafe fn start_register_test_shared_array_buffer_new_backing_store_unreason
     rt::at_exit!(REGISTER_TEST_SHARED_ARRAY_BUFFER_NEW_BACKING_STORE_UNREASONABLE.p());
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_array_buffer_new_backing_store_unreasonable() {
     rt::object!(
         env = LocalContext::construct(
@@ -1952,21 +2035,15 @@ pub unsafe fn test_array_buffer_new_backing_store_unreasonable() {
     );
     let isolate = LocalContext::isolate(env);
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
-    rt::scoped!(
-        UniquePtrBackingStore,
-        backing_store = ArrayBuffer::new_backing_store(
-            isolate,
-            *UNREASONABLE_SIZE.p(),
-            BackingStoreInitializationMode::ZeroInitialized,
-            BackingStoreOnFailureMode::ReturnNull
-        )
-    );
+    rt::scoped!(unique_ptr<BackingStore, default_delete<BackingStore>>, backing_store = ArrayBuffer::new_backing_store(isolate, *UNREASONABLE_SIZE.p(), BackingStoreInitializationMode::ZeroInitialized, BackingStoreOnFailureMode::ReturnNull));
     check!(!backing_store.to_bool(), c"!backing_store");
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_ARRAY_BUFFER_NEW_BACKING_STORE_UNREASONABLE: rt::Global<RegisterThreadedTest> =
     rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_array_buffer_new_backing_store_unreasonable() {
     RegisterThreadedTest::construct(
         REGISTER_ARRAY_BUFFER_NEW_BACKING_STORE_UNREASONABLE.p(),
@@ -1975,8 +2052,10 @@ pub unsafe fn start_register_array_buffer_new_backing_store_unreasonable() {
     );
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_ARRAY_BUFFER_NEW_BACKING_STORE_UNREASONABLE: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_array_buffer_new_backing_store_unreasonable() {
     CcTest::construct(
         REGISTER_TEST_ARRAY_BUFFER_NEW_BACKING_STORE_UNREASONABLE.p(),
@@ -1999,23 +2078,23 @@ pub static BACKING_STORE_CUSTOM_CALLED: rt::Global<bool> = rt::Global::new(false
 
 pub const BACKING_STORE_CUSTOM_DELETER_DATA: isize = 1234567;
 
+#[cfg(feature = "cctest")]
 pub unsafe fn backing_store_custom_deleter(data: *mut rt::c_void, length: usize, deleter_data: *mut rt::c_void) {
     check!(!*BACKING_STORE_CUSTOM_CALLED.p(), c"!backing_store_custom_called");
     let _cmp = cmp_eq_impl_void(*BACKING_STORE_CUSTOM_DATA.p(), data);
     rt::check!(_cmp, v8_fatal, c"backing_store_custom_data == data");
     check_eq_3!(*BACKING_STORE_CUSTOM_LENGTH.p(), length, c"backing_store_custom_length == length");
-    let _cmp = cmp_eq_impl_isize_isize(BACKING_STORE_CUSTOM_DELETER_DATA, deleter_data as usize as isize);
+    let _cmp = cmp_eq_impl_isize(BACKING_STORE_CUSTOM_DELETER_DATA, deleter_data as usize as isize);
     rt::check!(_cmp, v8_fatal, c"backing_store_custom_deleter_data == reinterpret_cast<intptr_t>(deleter_data)");
-    let object = CcTest::array_buffer_allocator();
-    ((**(object as *const *const ArrayBufferAllocatorVtable)).free)(object, data, length);
+    ArrayBufferAllocator::free(CcTest::array_buffer_allocator(), data, length);
     *BACKING_STORE_CUSTOM_CALLED.p() = true;
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_array_buffer_new_backing_store_custom_deleter() {
     // Create and destroy a backing store.
     *BACKING_STORE_CUSTOM_CALLED.p() = false;
-    let object = CcTest::array_buffer_allocator();
-    *BACKING_STORE_CUSTOM_DATA.p() = ((**(object as *const *const ArrayBufferAllocatorVtable)).allocate)(object, 100);
+    *BACKING_STORE_CUSTOM_DATA.p() = ArrayBufferAllocator::allocate(CcTest::array_buffer_allocator(), 100);
     *BACKING_STORE_CUSTOM_LENGTH.p() = 100;
     &mut rt::scoped(ArrayBuffer::new_backing_store_void(
         *BACKING_STORE_CUSTOM_DATA.p(),
@@ -2023,12 +2102,14 @@ pub unsafe fn test_array_buffer_new_backing_store_custom_deleter() {
         Some(backing_store_custom_deleter),
         BACKING_STORE_CUSTOM_DELETER_DATA as usize as *mut rt::c_void,
     ))
-    .0 as *mut UniquePtrBackingStore;
+    .0 as *mut unique_ptr<BackingStore, default_delete<BackingStore>>;
     check!(*BACKING_STORE_CUSTOM_CALLED.p(), c"backing_store_custom_called");
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_ARRAY_BUFFER_NEW_BACKING_STORE_CUSTOM_DELETER: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_array_buffer_new_backing_store_custom_deleter() {
     CcTest::construct(
         REGISTER_TEST_ARRAY_BUFFER_NEW_BACKING_STORE_CUSTOM_DELETER.p(),
@@ -2043,11 +2124,11 @@ pub unsafe fn start_register_test_array_buffer_new_backing_store_custom_deleter(
     rt::at_exit!(REGISTER_TEST_ARRAY_BUFFER_NEW_BACKING_STORE_CUSTOM_DELETER.p());
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_shared_array_buffer_new_backing_store_custom_deleter() {
     // Create and destroy a backing store.
     *BACKING_STORE_CUSTOM_CALLED.p() = false;
-    let object = CcTest::array_buffer_allocator();
-    *BACKING_STORE_CUSTOM_DATA.p() = ((**(object as *const *const ArrayBufferAllocatorVtable)).allocate)(object, 100);
+    *BACKING_STORE_CUSTOM_DATA.p() = ArrayBufferAllocator::allocate(CcTest::array_buffer_allocator(), 100);
     *BACKING_STORE_CUSTOM_LENGTH.p() = 100;
     &mut rt::scoped(SharedArrayBuffer::new_backing_store_void(
         *BACKING_STORE_CUSTOM_DATA.p(),
@@ -2055,13 +2136,15 @@ pub unsafe fn test_shared_array_buffer_new_backing_store_custom_deleter() {
         Some(backing_store_custom_deleter),
         BACKING_STORE_CUSTOM_DELETER_DATA as usize as *mut rt::c_void,
     ))
-    .0 as *mut UniquePtrBackingStore;
+    .0 as *mut unique_ptr<BackingStore, default_delete<BackingStore>>;
     check!(*BACKING_STORE_CUSTOM_CALLED.p(), c"backing_store_custom_called");
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_SHARED_ARRAY_BUFFER_NEW_BACKING_STORE_CUSTOM_DELETER: rt::Global<CcTest> =
     rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_shared_array_buffer_new_backing_store_custom_deleter() {
     CcTest::construct(
         REGISTER_TEST_SHARED_ARRAY_BUFFER_NEW_BACKING_STORE_CUSTOM_DELETER.p(),
@@ -2076,6 +2159,7 @@ pub unsafe fn start_register_test_shared_array_buffer_new_backing_store_custom_d
     rt::at_exit!(REGISTER_TEST_SHARED_ARRAY_BUFFER_NEW_BACKING_STORE_CUSTOM_DELETER.p());
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_array_buffer_new_backing_store_empty_deleter() {
     rt::object!(
         env = LocalContext::construct(
@@ -2087,17 +2171,8 @@ pub unsafe fn test_array_buffer_new_backing_store_empty_deleter() {
     let isolate = LocalContext::isolate(env);
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     let size: usize = 100;
-    let object = CcTest::array_buffer_allocator();
-    let buffer: *mut rt::c_void = ((**(object as *const *const ArrayBufferAllocatorVtable)).allocate)(object, size);
-    rt::scoped!(
-        UniquePtrBackingStore,
-        backing_store = ArrayBuffer::new_backing_store_void(
-            buffer,
-            size,
-            Some(BackingStore::empty_deleter),
-            std::ptr::null_mut::<rt::c_void>()
-        )
-    );
+    let buffer = ArrayBufferAllocator::allocate(CcTest::array_buffer_allocator(), size);
+    rt::scoped!(unique_ptr<BackingStore, default_delete<BackingStore>>, backing_store = ArrayBuffer::new_backing_store_void(buffer, size, Some(BackingStore::empty_deleter), std::ptr::null_mut::<rt::c_void>()));
     let external_memory_before =
         ExternalMemoryAccounter::get_total_amount_of_external_allocated_memory_for_testing(isolate) as usize;
     ArrayBuffer::make(isolate, <shared_ptr<BackingStore>>::from_unique_ptr(&raw mut backing_store));
@@ -2106,12 +2181,13 @@ pub unsafe fn test_array_buffer_new_backing_store_empty_deleter() {
     // The ArrayBuffer constructor does not increase the external memory counter.
     // The counter may decrease however if the allocation triggers GC.
     check_ge_2!(external_memory_before, external_memory_after, c"external_memory_before >= external_memory_after");
-    let object_2 = CcTest::array_buffer_allocator();
-    ((**(object_2 as *const *const ArrayBufferAllocatorVtable)).free)(object_2, buffer, size);
+    ArrayBufferAllocator::free(CcTest::array_buffer_allocator(), buffer, size);
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_ARRAY_BUFFER_NEW_BACKING_STORE_EMPTY_DELETER: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_array_buffer_new_backing_store_empty_deleter() {
     CcTest::construct(
         REGISTER_TEST_ARRAY_BUFFER_NEW_BACKING_STORE_EMPTY_DELETER.p(),
@@ -2126,6 +2202,7 @@ pub unsafe fn start_register_test_array_buffer_new_backing_store_empty_deleter()
     rt::at_exit!(REGISTER_TEST_ARRAY_BUFFER_NEW_BACKING_STORE_EMPTY_DELETER.p());
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_shared_array_buffer_new_backing_store_empty_deleter() {
     rt::object!(
         env = LocalContext::construct(
@@ -2137,17 +2214,8 @@ pub unsafe fn test_shared_array_buffer_new_backing_store_empty_deleter() {
     let isolate = LocalContext::isolate(env);
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     let size: usize = 100;
-    let object = CcTest::array_buffer_allocator();
-    let buffer: *mut rt::c_void = ((**(object as *const *const ArrayBufferAllocatorVtable)).allocate)(object, size);
-    rt::scoped!(
-        UniquePtrBackingStore,
-        backing_store = SharedArrayBuffer::new_backing_store_void(
-            buffer,
-            size,
-            Some(BackingStore::empty_deleter),
-            std::ptr::null_mut::<rt::c_void>()
-        )
-    );
+    let buffer = ArrayBufferAllocator::allocate(CcTest::array_buffer_allocator(), size);
+    rt::scoped!(unique_ptr<BackingStore, default_delete<BackingStore>>, backing_store = SharedArrayBuffer::new_backing_store_void(buffer, size, Some(BackingStore::empty_deleter), std::ptr::null_mut::<rt::c_void>()));
     let external_memory_before =
         ExternalMemoryAccounter::get_total_amount_of_external_allocated_memory_for_testing(isolate) as usize;
     SharedArrayBuffer::make(isolate, <shared_ptr<BackingStore>>::from_unique_ptr(&raw mut backing_store));
@@ -2156,12 +2224,13 @@ pub unsafe fn test_shared_array_buffer_new_backing_store_empty_deleter() {
     // The SharedArrayBuffer constructor does not increase the external memory
     // counter. The counter may decrease however if the allocation triggers GC.
     check_ge_2!(external_memory_before, external_memory_after, c"external_memory_before >= external_memory_after");
-    let object_2 = CcTest::array_buffer_allocator();
-    ((**(object_2 as *const *const ArrayBufferAllocatorVtable)).free)(object_2, buffer, size);
+    ArrayBufferAllocator::free(CcTest::array_buffer_allocator(), buffer, size);
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_SHARED_ARRAY_BUFFER_NEW_BACKING_STORE_EMPTY_DELETER: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_shared_array_buffer_new_backing_store_empty_deleter() {
     CcTest::construct(
         REGISTER_TEST_SHARED_ARRAY_BUFFER_NEW_BACKING_STORE_EMPTY_DELETER.p(),
@@ -2176,6 +2245,7 @@ pub unsafe fn start_register_test_shared_array_buffer_new_backing_store_empty_de
     rt::at_exit!(REGISTER_TEST_SHARED_ARRAY_BUFFER_NEW_BACKING_STORE_EMPTY_DELETER.p());
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_backing_store_not_shared() {
     rt::object!(
         env = LocalContext::construct(
@@ -2211,14 +2281,15 @@ pub unsafe fn test_backing_store_not_shared() {
         c"!v8::ArrayBuffer::NewBackingStore(isolate, 8)->IsShared()"
     );
     *BACKING_STORE_CUSTOM_CALLED.p() = false;
-    let object = CcTest::array_buffer_allocator();
-    *BACKING_STORE_CUSTOM_DATA.p() = ((**(object as *const *const ArrayBufferAllocatorVtable)).allocate)(object, 100);
+    *BACKING_STORE_CUSTOM_DATA.p() = ArrayBufferAllocator::allocate(CcTest::array_buffer_allocator(), 100);
     *BACKING_STORE_CUSTOM_LENGTH.p() = 100;
     check!(!BackingStore::is_shared(rt::scoped(ArrayBuffer::new_backing_store_void(*BACKING_STORE_CUSTOM_DATA.p(), *BACKING_STORE_CUSTOM_LENGTH.p(), Some(backing_store_custom_deleter), BACKING_STORE_CUSTOM_DELETER_DATA as usize as *mut rt::c_void)).0.arrow()), c"!v8::ArrayBuffer::NewBackingStore( backing_store_custom_data, backing_store_custom_length, BackingStoreCustomDeleter, reinterpret_cast<void*>(backing_store_custom_deleter_data)) ->IsShared()");
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_BACKING_STORE_NOT_SHARED: rt::Global<RegisterThreadedTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_backing_store_not_shared() {
     RegisterThreadedTest::construct(
         REGISTER_BACKING_STORE_NOT_SHARED.p(),
@@ -2227,8 +2298,10 @@ pub unsafe fn start_register_backing_store_not_shared() {
     );
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_BACKING_STORE_NOT_SHARED: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_backing_store_not_shared() {
     CcTest::construct(
         REGISTER_TEST_BACKING_STORE_NOT_SHARED.p(),
@@ -2243,6 +2316,7 @@ pub unsafe fn start_register_test_backing_store_not_shared() {
     rt::at_exit!(REGISTER_TEST_BACKING_STORE_NOT_SHARED.p());
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_backing_store_shared() {
     rt::object!(
         env = LocalContext::construct(
@@ -2278,14 +2352,15 @@ pub unsafe fn test_backing_store_shared() {
         c"v8::SharedArrayBuffer::NewBackingStore(isolate, 8)->IsShared()"
     );
     *BACKING_STORE_CUSTOM_CALLED.p() = false;
-    let object = CcTest::array_buffer_allocator();
-    *BACKING_STORE_CUSTOM_DATA.p() = ((**(object as *const *const ArrayBufferAllocatorVtable)).allocate)(object, 100);
+    *BACKING_STORE_CUSTOM_DATA.p() = ArrayBufferAllocator::allocate(CcTest::array_buffer_allocator(), 100);
     *BACKING_STORE_CUSTOM_LENGTH.p() = 100;
     check!(BackingStore::is_shared(rt::scoped(SharedArrayBuffer::new_backing_store_void(*BACKING_STORE_CUSTOM_DATA.p(), *BACKING_STORE_CUSTOM_LENGTH.p(), Some(backing_store_custom_deleter), BACKING_STORE_CUSTOM_DELETER_DATA as usize as *mut rt::c_void)).0.arrow()), c"v8::SharedArrayBuffer::NewBackingStore( backing_store_custom_data, backing_store_custom_length, BackingStoreCustomDeleter, reinterpret_cast<void*>(backing_store_custom_deleter_data)) ->IsShared()");
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_BACKING_STORE_SHARED: rt::Global<RegisterThreadedTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_backing_store_shared() {
     RegisterThreadedTest::construct(
         REGISTER_BACKING_STORE_SHARED.p(),
@@ -2294,8 +2369,10 @@ pub unsafe fn start_register_backing_store_shared() {
     );
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_BACKING_STORE_SHARED: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_backing_store_shared() {
     CcTest::construct(
         REGISTER_TEST_BACKING_STORE_SHARED.p(),
@@ -2310,6 +2387,7 @@ pub unsafe fn start_register_test_backing_store_shared() {
     rt::at_exit!(REGISTER_TEST_BACKING_STORE_SHARED.p());
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_array_buffer_new_backing_store_null_data() {
     // This test creates a BackingStore with nullptr as data. The test then
     // creates an ArrayBuffer and a TypedArray from this BackingStore. Writing
@@ -2324,18 +2402,10 @@ pub unsafe fn test_array_buffer_new_backing_store_null_data() {
     );
     let isolate = LocalContext::isolate(env);
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
-    rt::scoped!(
-        UniquePtrBackingStore,
-        backing_store = ArrayBuffer::new_backing_store_void(
-            std::ptr::null_mut::<rt::c_void>(),
-            0,
-            Some(BackingStore::empty_deleter),
-            std::ptr::null_mut::<rt::c_void>()
-        )
-    );
+    rt::scoped!(unique_ptr<BackingStore, default_delete<BackingStore>>, backing_store = ArrayBuffer::new_backing_store_void(std::ptr::null_mut::<rt::c_void>(), 0, Some(BackingStore::empty_deleter), std::ptr::null_mut::<rt::c_void>()));
     let buffer = ArrayBuffer::make(isolate, <shared_ptr<BackingStore>>::from_unique_ptr(&raw mut backing_store));
     check!(
-        Maybe::<bool>::from_just_mut(&mut Object::set(
+        Maybe::<bool>::from_just_move(&mut Object::set(
             Local::<Object>::arrow(&Context::global(LocalContext::arrow(env))),
             LocalContext::local(env),
             Local::<Value>::from_local(v8_str(c"buffer".as_ptr())),
@@ -2346,7 +2416,7 @@ pub unsafe fn test_array_buffer_new_backing_store_null_data() {
     let result = compile_run_checked(isolate, c"const view = new Int32Array(buffer);view[0] = 14;view[0];".as_ptr());
     check_eq!(
         0,
-        Maybe::<i32>::from_just_mut(&mut Value::int32_value(
+        Maybe::<i32>::from_just_move(&mut Value::int32_value(
             Local::<Value>::arrow(&raw const result),
             LocalContext::local(env)
         )),
@@ -2354,8 +2424,10 @@ pub unsafe fn test_array_buffer_new_backing_store_null_data() {
     );
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_ARRAY_BUFFER_NEW_BACKING_STORE_NULL_DATA: rt::Global<RegisterThreadedTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_array_buffer_new_backing_store_null_data() {
     RegisterThreadedTest::construct(
         REGISTER_ARRAY_BUFFER_NEW_BACKING_STORE_NULL_DATA.p(),
@@ -2364,8 +2436,10 @@ pub unsafe fn start_register_array_buffer_new_backing_store_null_data() {
     );
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_ARRAY_BUFFER_NEW_BACKING_STORE_NULL_DATA: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_array_buffer_new_backing_store_null_data() {
     CcTest::construct(
         REGISTER_TEST_ARRAY_BUFFER_NEW_BACKING_STORE_NULL_DATA.p(),
@@ -2384,55 +2458,62 @@ pub unsafe fn start_register_test_array_buffer_new_backing_store_null_data() {
 #[derive(Clone, Copy)]
 pub struct DummyAllocator {
     pub base: ArrayBufferAllocator,
-    pub allocator: UniquePtrArrayBufferAllocator,
+    pub allocator: unique_ptr<ArrayBufferAllocator, default_delete<ArrayBufferAllocator>>,
     pub allocation_count: usize,
 }
 
 impl DummyAllocator {
+    #[cfg(feature = "cctest")]
     #[inline]
     pub unsafe fn new() -> Self {
         let mut this = Self {
             base: ArrayBufferAllocator::new(),
-            allocator: UniquePtrArrayBufferAllocator::with_p(ArrayBufferAllocator::new_default_allocator()),
+            allocator: unique_ptr::<ArrayBufferAllocator, default_delete<ArrayBufferAllocator>>::with_p(
+                ArrayBufferAllocator::new_default_allocator(),
+            ),
             allocation_count: 0,
         };
-        this.base.vptr = &raw const DUMMY_ALLOCATOR_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(DUMMY_ALLOCATOR_VTABLE);
         this
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        let _cmp = cmp_eq_impl_13::<usize, i32>(Self::allocation_count(this), 0);
+        let _cmp = cmp_eq_impl_i32_lhs::<usize>(Self::allocation_count(this), 0);
         rt::check!(_cmp, v8_fatal, c"allocation_count() == 0");
-        UniquePtrArrayBufferAllocator::destroy::<(), (), ()>(&raw mut (*this).allocator);
+        unique_ptr::<ArrayBufferAllocator, default_delete<ArrayBufferAllocator>>::destroy::<(), (), ()>(
+            &raw mut (*this).allocator,
+        );
         ArrayBufferAllocator::destroy(this as *mut ArrayBufferAllocator);
     }
 
+    #[cfg(feature = "cctest")]
     #[inline]
     pub unsafe fn allocate(this: *mut Self, length: usize) -> *mut rt::c_void {
         (*this).allocation_count = (*this).allocation_count.wrapping_add(1);
-        let object = (*this).allocator.arrow();
-        ((**(object as *const *const ArrayBufferAllocatorVtable)).allocate)(object, length)
+        ArrayBufferAllocator::allocate((*this).allocator.arrow(), length)
     }
 
+    #[cfg(feature = "cctest")]
     #[inline]
     pub unsafe fn allocate_uninitialized(this: *mut Self, length: usize) -> *mut rt::c_void {
         (*this).allocation_count = (*this).allocation_count.wrapping_add(1);
-        let object = (*this).allocator.arrow();
-        ((**(object as *const *const ArrayBufferAllocatorVtable)).allocate_uninitialized)(object, length)
+        ArrayBufferAllocator::allocate_uninitialized((*this).allocator.arrow(), length)
     }
 
+    #[cfg(feature = "cctest")]
     #[inline]
     pub unsafe fn free(this: *mut Self, data: *mut rt::c_void, length: usize) {
         (*this).allocation_count = (*this).allocation_count.wrapping_sub(1);
-        let object = (*this).allocator.arrow();
-        ((**(object as *const *const ArrayBufferAllocatorVtable)).free)(object, data, length);
+        ArrayBufferAllocator::free((*this).allocator.arrow(), data, length);
     }
 
     #[inline]
     pub unsafe fn allocation_count(this: *const Self) -> usize { (*this).allocation_count }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DummyAllocatorVtable {
@@ -2445,6 +2526,7 @@ pub struct DummyAllocatorVtable {
     pub get_page_allocator: unsafe fn(*mut DummyAllocator) -> *mut PageAllocator,
 }
 
+#[cfg(feature = "cctest")]
 pub static DUMMY_ALLOCATOR_VTABLE: rt::Const<(rt::VTable<DummyAllocatorVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
@@ -2464,21 +2546,16 @@ pub static DUMMY_ALLOCATOR_VTABLE: rt::Const<(rt::VTable<DummyAllocatorVtable>,)
     },
 },));
 
-impl New for DummyAllocator {
-    #[inline(always)]
-    unsafe fn new() -> Self { DummyAllocator::new() }
-}
+#[cfg(feature = "cctest")]
+rt::forward!(DummyAllocator as v8_maybe::New: new() -> Self = Self::new);
+rt::forward!(DummyAllocator as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
-impl Destroy<(), (), (), 0, 0, 0> for DummyAllocator {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { DummyAllocator::destroy(this) }
-}
-
+#[cfg(feature = "cctest")]
 pub unsafe fn test_backing_store_hold_allocator_alive_until_isolate_shutdown() {
     rt::scoped!(shared_ptr<DummyAllocator>, allocator = make_shared_2::<DummyAllocator>());
     rt::scoped!(weak_ptr<DummyAllocator>, allocator_weak = weak_ptr::<DummyAllocator>::from_shared_ptr(allocator));
     rt::object!(create_params = CreateParams::construct());
-    <shared_ptr<ArrayBufferAllocator>>::assign_shared_ptr::<DummyAllocator>(
+    <shared_ptr<ArrayBufferAllocator>>::assign_shared_ptr_copy::<DummyAllocator>(
         &raw mut (*create_params).array_buffer_allocator_shared,
         allocator,
     );
@@ -2487,7 +2564,7 @@ pub unsafe fn test_backing_store_hold_allocator_alive_until_isolate_shutdown() {
     <shared_ptr<DummyAllocator>>::reset(&raw mut allocator);
     <shared_ptr<ArrayBufferAllocator>>::reset(&raw mut (*create_params).array_buffer_allocator_shared);
     check!(!allocator_weak.expired(), c"!allocator_weak.expired()");
-    let _cmp = cmp_eq_impl_13::<usize, i32>(
+    let _cmp = cmp_eq_impl_i32_lhs::<usize>(
         DummyAllocator::allocation_count(
             rt::scoped(weak_ptr::<DummyAllocator>::lock(&raw const allocator_weak)).0.arrow(),
         ),
@@ -2514,7 +2591,7 @@ pub unsafe fn test_backing_store_hold_allocator_alive_until_isolate_shutdown() {
         // This should be inside the HandleScope, so that we can be sure that
         // the allocation is not garbage collected yet.
         check!(!allocator_weak.expired(), c"!allocator_weak.expired()");
-        let _cmp = cmp_eq_impl_13::<usize, i32>(
+        let _cmp = cmp_eq_impl_i32_lhs::<usize>(
             DummyAllocator::allocation_count(
                 rt::scoped(weak_ptr::<DummyAllocator>::lock(&raw const allocator_weak)).0.arrow(),
             ),
@@ -2527,9 +2604,11 @@ pub unsafe fn test_backing_store_hold_allocator_alive_until_isolate_shutdown() {
     check!(allocator_weak.expired(), c"allocator_weak.expired()");
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_BACKING_STORE_HOLD_ALLOCATOR_ALIVE_UNTIL_ISOLATE_SHUTDOWN: rt::Global<CcTest> =
     rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_backing_store_hold_allocator_alive_until_isolate_shutdown() {
     CcTest::construct(
         REGISTER_TEST_BACKING_STORE_HOLD_ALLOCATOR_ALIVE_UNTIL_ISOLATE_SHUTDOWN.p(),
@@ -2544,11 +2623,12 @@ pub unsafe fn start_register_test_backing_store_hold_allocator_alive_until_isola
     rt::at_exit!(REGISTER_TEST_BACKING_STORE_HOLD_ALLOCATOR_ALIVE_UNTIL_ISOLATE_SHUTDOWN.p());
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_backing_store_hold_allocator_alive_after_isolate_shutdown() {
     rt::scoped!(shared_ptr<DummyAllocator>, allocator = make_shared_2::<DummyAllocator>());
     rt::scoped!(weak_ptr<DummyAllocator>, allocator_weak = weak_ptr::<DummyAllocator>::from_shared_ptr(allocator));
     rt::object!(create_params = CreateParams::construct());
-    <shared_ptr<ArrayBufferAllocator>>::assign_shared_ptr::<DummyAllocator>(
+    <shared_ptr<ArrayBufferAllocator>>::assign_shared_ptr_copy::<DummyAllocator>(
         &raw mut (*create_params).array_buffer_allocator_shared,
         allocator,
     );
@@ -2557,7 +2637,7 @@ pub unsafe fn test_backing_store_hold_allocator_alive_after_isolate_shutdown() {
     <shared_ptr<DummyAllocator>>::reset(&raw mut allocator);
     <shared_ptr<ArrayBufferAllocator>>::reset(&raw mut (*create_params).array_buffer_allocator_shared);
     check!(!allocator_weak.expired(), c"!allocator_weak.expired()");
-    let _cmp = cmp_eq_impl_13::<usize, i32>(
+    let _cmp = cmp_eq_impl_i32_lhs::<usize>(
         DummyAllocator::allocation_count(
             rt::scoped(weak_ptr::<DummyAllocator>::lock(&raw const allocator_weak)).0.arrow(),
         ),
@@ -2593,7 +2673,7 @@ pub unsafe fn test_backing_store_hold_allocator_alive_after_isolate_shutdown() {
     Isolate::exit(isolate);
     Isolate::dispose(isolate);
     check!(!allocator_weak.expired(), c"!allocator_weak.expired()");
-    let _cmp = cmp_eq_impl_13::<usize, i32>(
+    let _cmp = cmp_eq_impl_i32_lhs::<usize>(
         DummyAllocator::allocation_count(
             rt::scoped(weak_ptr::<DummyAllocator>::lock(&raw const allocator_weak)).0.arrow(),
         ),
@@ -2604,9 +2684,11 @@ pub unsafe fn test_backing_store_hold_allocator_alive_after_isolate_shutdown() {
     check!(allocator_weak.expired(), c"allocator_weak.expired()");
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_BACKING_STORE_HOLD_ALLOCATOR_ALIVE_AFTER_ISOLATE_SHUTDOWN: rt::Global<CcTest> =
     rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_backing_store_hold_allocator_alive_after_isolate_shutdown() {
     CcTest::construct(
         REGISTER_TEST_BACKING_STORE_HOLD_ALLOCATOR_ALIVE_AFTER_ISOLATE_SHUTDOWN.p(),
@@ -2631,7 +2713,7 @@ impl NullptrAllocator {
     #[inline]
     pub unsafe fn new() -> Self {
         let mut this = Self { base: ArrayBufferAllocator::new() };
-        this.base.vptr = &raw const NULLPTR_ALLOCATOR_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(NULLPTR_ALLOCATOR_VTABLE);
         this
     }
 
@@ -2639,22 +2721,19 @@ impl NullptrAllocator {
     pub unsafe fn destroy(this: *mut Self) { ArrayBufferAllocator::destroy(this as *mut ArrayBufferAllocator); }
 }
 
-impl New for NullptrAllocator {
-    #[inline(always)]
-    unsafe fn new() -> Self { NullptrAllocator::new() }
-}
+rt::forward!(NullptrAllocator as v8_maybe::New: new() -> Self = Self::new);
 
 impl NullptrAllocator {
     #[inline]
     pub unsafe fn allocate(this: *mut Self, length: usize) -> *mut rt::c_void {
-        let _cmp = cmp_eq_impl_13::<usize, i32>(length, 0);
+        let _cmp = cmp_eq_impl_i32_lhs::<usize>(length, 0);
         rt::check!(_cmp, v8_fatal, c"length == 0");
         std::ptr::null_mut::<rt::c_void>()
     }
 
     #[inline]
     pub unsafe fn allocate_uninitialized(this: *mut Self, length: usize) -> *mut rt::c_void {
-        let _cmp = cmp_eq_impl_13::<usize, i32>(length, 0);
+        let _cmp = cmp_eq_impl_i32_lhs::<usize>(length, 0);
         rt::check!(_cmp, v8_fatal, c"length == 0");
         std::ptr::null_mut::<rt::c_void>()
     }
@@ -2666,6 +2745,7 @@ impl NullptrAllocator {
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct NullptrAllocatorVtable {
@@ -2678,6 +2758,7 @@ pub struct NullptrAllocatorVtable {
     pub get_page_allocator: unsafe fn(*mut NullptrAllocator) -> *mut PageAllocator,
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub static NULLPTR_ALLOCATOR_VTABLE: rt::Const<(rt::VTable<NullptrAllocatorVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
@@ -2697,11 +2778,12 @@ pub static NULLPTR_ALLOCATOR_VTABLE: rt::Const<(rt::VTable<NullptrAllocatorVtabl
     },
 },));
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_backing_store_release_allocator_nullptr_backing_store() {
     rt::scoped!(shared_ptr<NullptrAllocator>, allocator = make_shared_2::<NullptrAllocator>());
     rt::scoped!(weak_ptr<NullptrAllocator>, allocator_weak = weak_ptr::<NullptrAllocator>::from_shared_ptr(allocator));
     rt::object!(create_params = CreateParams::construct());
-    <shared_ptr<ArrayBufferAllocator>>::assign_shared_ptr::<NullptrAllocator>(
+    <shared_ptr<ArrayBufferAllocator>>::assign_shared_ptr_copy::<NullptrAllocator>(
         &raw mut (*create_params).array_buffer_allocator_shared,
         allocator,
     );
@@ -2732,9 +2814,11 @@ pub unsafe fn test_backing_store_release_allocator_nullptr_backing_store() {
     check!(allocator_weak.expired(), c"allocator_weak.expired()");
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_BACKING_STORE_RELEASE_ALLOCATOR_NULLPTR_BACKING_STORE: rt::Global<CcTest> =
     rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_backing_store_release_allocator_nullptr_backing_store() {
     CcTest::construct(
         REGISTER_TEST_BACKING_STORE_RELEASE_ALLOCATOR_NULLPTR_BACKING_STORE.p(),
@@ -2749,6 +2833,7 @@ pub unsafe fn start_register_test_backing_store_release_allocator_nullptr_backin
     rt::at_exit!(REGISTER_TEST_BACKING_STORE_RELEASE_ALLOCATOR_NULLPTR_BACKING_STORE.p());
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_array_buffer_resizable() {
     rt::object!(
         env = LocalContext::construct(
@@ -2814,8 +2899,10 @@ pub unsafe fn test_array_buffer_resizable() {
     );
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_ARRAY_BUFFER_RESIZABLE: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_array_buffer_resizable() {
     CcTest::construct(
         REGISTER_TEST_ARRAY_BUFFER_RESIZABLE.p(),
@@ -2836,6 +2923,7 @@ pub static RAB_SOURCE: rt::Const<[i8; 46]> =
 pub static GSAB_SOURCE: rt::Const<[i8; 52]> =
     rt::Const::new(rt::chars(b"new SharedArrayBuffer(32, { maxByteLength: 1024 });"));
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_array_buffer_fixed_length() {
     rt::object!(
         env = LocalContext::construct(
@@ -2913,8 +3001,10 @@ pub unsafe fn test_array_buffer_fixed_length() {
     );
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_ARRAY_BUFFER_FIXED_LENGTH: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_array_buffer_fixed_length() {
     CcTest::construct(
         REGISTER_TEST_ARRAY_BUFFER_FIXED_LENGTH.p(),
@@ -2929,6 +3019,7 @@ pub unsafe fn start_register_test_array_buffer_fixed_length() {
     rt::at_exit!(REGISTER_TEST_ARRAY_BUFFER_FIXED_LENGTH.p());
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_array_buffer_data_api_with_empty_external() {
     rt::object!(
         env = LocalContext::construct(
@@ -2974,17 +3065,8 @@ pub unsafe fn test_array_buffer_data_api_with_empty_external() {
         ArrayBufferBase::byte_length(Local::<ArrayBuffer>::arrow(&raw const ab) as *const ArrayBufferBase),
     );
     rt::check!(_cmp, v8_fatal, c"0 == ab->ByteLength()");
-    let object = CcTest::array_buffer_allocator();
-    let buffer: *mut rt::c_void = ((**(object as *const *const ArrayBufferAllocatorVtable)).allocate)(object, 1);
-    rt::scoped!(
-        UniquePtrBackingStore,
-        backing_store = ArrayBuffer::new_backing_store_void(
-            buffer,
-            0,
-            Some(BackingStore::empty_deleter),
-            std::ptr::null_mut::<rt::c_void>()
-        )
-    );
+    let buffer = ArrayBufferAllocator::allocate(CcTest::array_buffer_allocator(), 1);
+    rt::scoped!(unique_ptr<BackingStore, default_delete<BackingStore>>, backing_store = ArrayBuffer::new_backing_store_void(buffer, 0, Some(BackingStore::empty_deleter), std::ptr::null_mut::<rt::c_void>()));
     let ab2 = ArrayBuffer::make(isolate, <shared_ptr<BackingStore>>::from_unique_ptr(&raw mut backing_store));
     let _cmp = cmp_eq_impl_void(
         buffer,
@@ -2998,8 +3080,10 @@ pub unsafe fn test_array_buffer_data_api_with_empty_external() {
     rt::check!(_cmp, v8_fatal, c"0 == ab->ByteLength()");
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_ARRAY_BUFFER_DATA_API_WITH_EMPTY_EXTERNAL: rt::Global<RegisterThreadedTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_array_buffer_data_api_with_empty_external() {
     RegisterThreadedTest::construct(
         REGISTER_ARRAY_BUFFER_DATA_API_WITH_EMPTY_EXTERNAL.p(),
@@ -3008,8 +3092,10 @@ pub unsafe fn start_register_array_buffer_data_api_with_empty_external() {
     );
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_ARRAY_BUFFER_DATA_API_WITH_EMPTY_EXTERNAL: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_array_buffer_data_api_with_empty_external() {
     CcTest::construct(
         REGISTER_TEST_ARRAY_BUFFER_DATA_API_WITH_EMPTY_EXTERNAL.p(),
@@ -3024,6 +3110,7 @@ pub unsafe fn start_register_test_array_buffer_data_api_with_empty_external() {
     rt::at_exit!(REGISTER_TEST_ARRAY_BUFFER_DATA_API_WITH_EMPTY_EXTERNAL.p());
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_array_buffer_view_get_content(source: *const i8, expected: *mut rt::c_void) {
     rt::object!(
         env = LocalContext::construct(
@@ -3036,7 +3123,7 @@ pub unsafe fn test_array_buffer_view_get_content(source: *const i8, expected: *m
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     let view = Local::<ArrayBufferView>::cast(compile_run_str(source));
     rt::local!(buffer, [u8; JSTypedArray::MAX_SIZE_IN_HEAP]);
-    let mut storage = <span<u8>>::from_arr_array_ref::<64>(buffer);
+    let mut storage = <span<u8>>::from_arr::<64>(buffer);
     storage = ArrayBufferView::get_contents(Local::<ArrayBufferView>::arrow(&raw const view), storage);
     check_eq_3!(
         ArrayBufferView::byte_length(Local::<ArrayBufferView>::arrow(&raw const view)),
@@ -3059,14 +3146,17 @@ pub unsafe fn test_array_buffer_view_get_content(source: *const i8, expected: *m
     }
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_array_buffer_view_get_contents_small_uint8() {
     let source: *const i8 = c"new Uint8Array([1, 2, 3, 4, 5, 6, 7, 8, 9])".as_ptr();
     let mut expected: [u8; 9] = [1, 2, 3, 4, 5, 6, 7, 8, 9];
     test_array_buffer_view_get_content(source, &raw mut expected as *mut rt::c_void);
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_ARRAY_BUFFER_VIEW_GET_CONTENTS_SMALL_UINT8: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_array_buffer_view_get_contents_small_uint8() {
     CcTest::construct(
         REGISTER_TEST_ARRAY_BUFFER_VIEW_GET_CONTENTS_SMALL_UINT8.p(),
@@ -3081,6 +3171,7 @@ pub unsafe fn start_register_test_array_buffer_view_get_contents_small_uint8() {
     rt::at_exit!(REGISTER_TEST_ARRAY_BUFFER_VIEW_GET_CONTENTS_SMALL_UINT8.p());
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_array_buffer_view_get_contents_large_uint8() {
     let source: *const i8 =
         c"let array = new Uint8Array(100);for (let i = 0; i < 100; ++i) {  array[i] = i;}array".as_ptr();
@@ -3091,8 +3182,10 @@ pub unsafe fn test_array_buffer_view_get_contents_large_uint8() {
     test_array_buffer_view_get_content(source, expected as *mut rt::c_void);
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_ARRAY_BUFFER_VIEW_GET_CONTENTS_LARGE_UINT8: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_array_buffer_view_get_contents_large_uint8() {
     CcTest::construct(
         REGISTER_TEST_ARRAY_BUFFER_VIEW_GET_CONTENTS_LARGE_UINT8.p(),
@@ -3107,14 +3200,17 @@ pub unsafe fn start_register_test_array_buffer_view_get_contents_large_uint8() {
     rt::at_exit!(REGISTER_TEST_ARRAY_BUFFER_VIEW_GET_CONTENTS_LARGE_UINT8.p());
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_array_buffer_view_get_contents_uint8_view() {
     let source: *const i8 = c"let array = new Uint8Array(100);for (let i = 0; i < 100; ++i) {  array[i] = i;}new Uint8Array(array.buffer, 70, 9)".as_ptr();
     let mut expected: [u8; 10] = [70, 71, 72, 73, 74, 75, 76, 77, 78, 79];
     test_array_buffer_view_get_content(source, &raw mut expected as *mut rt::c_void);
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_ARRAY_BUFFER_VIEW_GET_CONTENTS_UINT8_VIEW: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_array_buffer_view_get_contents_uint8_view() {
     CcTest::construct(
         REGISTER_TEST_ARRAY_BUFFER_VIEW_GET_CONTENTS_UINT8_VIEW.p(),
@@ -3129,14 +3225,17 @@ pub unsafe fn start_register_test_array_buffer_view_get_contents_uint8_view() {
     rt::at_exit!(REGISTER_TEST_ARRAY_BUFFER_VIEW_GET_CONTENTS_UINT8_VIEW.p());
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_array_buffer_view_get_contents_small_uint32() {
     let source: *const i8 = c"new Uint16Array([1, 2, 3, 4, 5, 6, 7, 8, 9])".as_ptr();
     let mut expected: [u16; 9] = [1, 2, 3, 4, 5, 6, 7, 8, 9];
     test_array_buffer_view_get_content(source, &raw mut expected as *mut rt::c_void);
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_ARRAY_BUFFER_VIEW_GET_CONTENTS_SMALL_UINT32: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_array_buffer_view_get_contents_small_uint32() {
     CcTest::construct(
         REGISTER_TEST_ARRAY_BUFFER_VIEW_GET_CONTENTS_SMALL_UINT32.p(),
@@ -3151,6 +3250,7 @@ pub unsafe fn start_register_test_array_buffer_view_get_contents_small_uint32() 
     rt::at_exit!(REGISTER_TEST_ARRAY_BUFFER_VIEW_GET_CONTENTS_SMALL_UINT32.p());
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_array_buffer_view_get_contents_large_uint16() {
     let source: *const i8 =
         c"let array = new Uint16Array(100);for (let i = 0; i < 100; ++i) {  array[i] = i;}array".as_ptr();
@@ -3161,8 +3261,10 @@ pub unsafe fn test_array_buffer_view_get_contents_large_uint16() {
     test_array_buffer_view_get_content(source, expected as *mut rt::c_void);
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_ARRAY_BUFFER_VIEW_GET_CONTENTS_LARGE_UINT16: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_array_buffer_view_get_contents_large_uint16() {
     CcTest::construct(
         REGISTER_TEST_ARRAY_BUFFER_VIEW_GET_CONTENTS_LARGE_UINT16.p(),
@@ -3177,14 +3279,17 @@ pub unsafe fn start_register_test_array_buffer_view_get_contents_large_uint16() 
     rt::at_exit!(REGISTER_TEST_ARRAY_BUFFER_VIEW_GET_CONTENTS_LARGE_UINT16.p());
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_array_buffer_view_get_contents_uint16_view() {
     let source: *const i8 = c"let array = new Uint16Array(100);for (let i = 0; i < 100; ++i) {  array[i] = i;}new Uint16Array(array.buffer, 140, 9)".as_ptr();
     let mut expected: [u16; 10] = [70, 71, 72, 73, 74, 75, 76, 77, 78, 79];
     test_array_buffer_view_get_content(source, &raw mut expected as *mut rt::c_void);
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_ARRAY_BUFFER_VIEW_GET_CONTENTS_UINT16_VIEW: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_array_buffer_view_get_contents_uint16_view() {
     CcTest::construct(
         REGISTER_TEST_ARRAY_BUFFER_VIEW_GET_CONTENTS_UINT16_VIEW.p(),
@@ -3199,6 +3304,7 @@ pub unsafe fn start_register_test_array_buffer_view_get_contents_uint16_view() {
     rt::at_exit!(REGISTER_TEST_ARRAY_BUFFER_VIEW_GET_CONTENTS_UINT16_VIEW.p());
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_array_buffer_view_get_contents_small_data_view() {
     let source: *const i8 =
         c"let array = new Uint8Array([1, 2, 3, 4, 5, 6, 7, 8, 9]);new DataView(array.buffer)".as_ptr();
@@ -3206,8 +3312,10 @@ pub unsafe fn test_array_buffer_view_get_contents_small_data_view() {
     test_array_buffer_view_get_content(source, &raw mut expected as *mut rt::c_void);
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_ARRAY_BUFFER_VIEW_GET_CONTENTS_SMALL_DATA_VIEW: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_array_buffer_view_get_contents_small_data_view() {
     CcTest::construct(
         REGISTER_TEST_ARRAY_BUFFER_VIEW_GET_CONTENTS_SMALL_DATA_VIEW.p(),
@@ -3222,6 +3330,7 @@ pub unsafe fn start_register_test_array_buffer_view_get_contents_small_data_view
     rt::at_exit!(REGISTER_TEST_ARRAY_BUFFER_VIEW_GET_CONTENTS_SMALL_DATA_VIEW.p());
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_array_buffer_view_get_contents_large_data_view() {
     let source: *const i8 =
         c"let array = new Uint8Array(100);for (let i = 0; i < 100; ++i) {  array[i] = i;}new DataView(array.buffer)"
@@ -3233,8 +3342,10 @@ pub unsafe fn test_array_buffer_view_get_contents_large_data_view() {
     test_array_buffer_view_get_content(source, expected as *mut rt::c_void);
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_ARRAY_BUFFER_VIEW_GET_CONTENTS_LARGE_DATA_VIEW: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_array_buffer_view_get_contents_large_data_view() {
     CcTest::construct(
         REGISTER_TEST_ARRAY_BUFFER_VIEW_GET_CONTENTS_LARGE_DATA_VIEW.p(),
@@ -3249,15 +3360,18 @@ pub unsafe fn start_register_test_array_buffer_view_get_contents_large_data_view
     rt::at_exit!(REGISTER_TEST_ARRAY_BUFFER_VIEW_GET_CONTENTS_LARGE_DATA_VIEW.p());
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_array_buffer_view_get_contents_data_view_with_offset() {
     let source: *const i8 = c"let array = new Uint8Array(100);for (let i = 0; i < 100; ++i) {  array[i] = i;}new DataView(array.buffer, 70, 9)".as_ptr();
     let mut expected: [u8; 10] = [70, 71, 72, 73, 74, 75, 76, 77, 78, 79];
     test_array_buffer_view_get_content(source, &raw mut expected as *mut rt::c_void);
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_ARRAY_BUFFER_VIEW_GET_CONTENTS_DATA_VIEW_WITH_OFFSET: rt::Global<CcTest> =
     rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_array_buffer_view_get_contents_data_view_with_offset() {
     CcTest::construct(
         REGISTER_TEST_ARRAY_BUFFER_VIEW_GET_CONTENTS_DATA_VIEW_WITH_OFFSET.p(),
@@ -3272,15 +3386,18 @@ pub unsafe fn start_register_test_array_buffer_view_get_contents_data_view_with_
     rt::at_exit!(REGISTER_TEST_ARRAY_BUFFER_VIEW_GET_CONTENTS_DATA_VIEW_WITH_OFFSET.p());
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_array_buffer_view_get_contents_small_resizable_data_view() {
     let source: *const i8 = c"let rsab = new ArrayBuffer(10, {maxByteLength: 20});let array = new Uint8Array(rsab);for (let i = 0; i < 10; ++i) {  array[i] = i;}new DataView(rsab)".as_ptr();
     let mut expected: [u8; 10] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
     test_array_buffer_view_get_content(source, &raw mut expected as *mut rt::c_void);
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_ARRAY_BUFFER_VIEW_GET_CONTENTS_SMALL_RESIZABLE_DATA_VIEW: rt::Global<CcTest> =
     rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_array_buffer_view_get_contents_small_resizable_data_view() {
     CcTest::construct(
         REGISTER_TEST_ARRAY_BUFFER_VIEW_GET_CONTENTS_SMALL_RESIZABLE_DATA_VIEW.p(),
@@ -3295,15 +3412,18 @@ pub unsafe fn start_register_test_array_buffer_view_get_contents_small_resizable
     rt::at_exit!(REGISTER_TEST_ARRAY_BUFFER_VIEW_GET_CONTENTS_SMALL_RESIZABLE_DATA_VIEW.p());
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_array_buffer_view_get_contents_resizable_typed_array() {
     let source: *const i8 = c"let rsab = new ArrayBuffer(8, {maxByteLength: 8});let array = new Uint8Array(rsab);for (let i = 0; i < 8; ++i) {  array[i] = i;};array".as_ptr();
     let mut expected: [u8; 8] = [0, 1, 2, 3, 4, 5, 6, 7];
     test_array_buffer_view_get_content(source, &raw mut expected as *mut rt::c_void);
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_ARRAY_BUFFER_VIEW_GET_CONTENTS_RESIZABLE_TYPED_ARRAY: rt::Global<CcTest> =
     rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_array_buffer_view_get_contents_resizable_typed_array() {
     CcTest::construct(
         REGISTER_TEST_ARRAY_BUFFER_VIEW_GET_CONTENTS_RESIZABLE_TYPED_ARRAY.p(),
@@ -3318,6 +3438,7 @@ pub unsafe fn start_register_test_array_buffer_view_get_contents_resizable_typed
     rt::at_exit!(REGISTER_TEST_ARRAY_BUFFER_VIEW_GET_CONTENTS_RESIZABLE_TYPED_ARRAY.p());
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_array_buffer_view_get_contents_large_resizable_data_view() {
     let source: *const i8 = c"let rsab = new ArrayBuffer(100, {maxByteLength: 200});let array = new Uint8Array(rsab);for (let i = 0; i < 100; ++i) {  array[i] = i;}new DataView(rsab)".as_ptr();
     rt::local!(expected, [u8; 100]);
@@ -3327,9 +3448,11 @@ pub unsafe fn test_array_buffer_view_get_contents_large_resizable_data_view() {
     test_array_buffer_view_get_content(source, expected as *mut rt::c_void);
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_ARRAY_BUFFER_VIEW_GET_CONTENTS_LARGE_RESIZABLE_DATA_VIEW: rt::Global<CcTest> =
     rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_array_buffer_view_get_contents_large_resizable_data_view() {
     CcTest::construct(
         REGISTER_TEST_ARRAY_BUFFER_VIEW_GET_CONTENTS_LARGE_RESIZABLE_DATA_VIEW.p(),
@@ -3344,15 +3467,18 @@ pub unsafe fn start_register_test_array_buffer_view_get_contents_large_resizable
     rt::at_exit!(REGISTER_TEST_ARRAY_BUFFER_VIEW_GET_CONTENTS_LARGE_RESIZABLE_DATA_VIEW.p());
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_array_buffer_view_get_contents_resizable_data_view_with_offset() {
     let source: *const i8 = c"let rsab = new ArrayBuffer(100, {maxByteLength: 200});let array = new Uint8Array(rsab);for (let i = 0; i < 100; ++i) {  array[i] = i;}new DataView(rsab, 70, 9)".as_ptr();
     let mut expected: [u8; 10] = [70, 71, 72, 73, 74, 75, 76, 77, 78, 79];
     test_array_buffer_view_get_content(source, &raw mut expected as *mut rt::c_void);
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_ARRAY_BUFFER_VIEW_GET_CONTENTS_RESIZABLE_DATA_VIEW_WITH_OFFSET: rt::Global<CcTest> =
     rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_array_buffer_view_get_contents_resizable_data_view_with_offset() {
     CcTest::construct(
         REGISTER_TEST_ARRAY_BUFFER_VIEW_GET_CONTENTS_RESIZABLE_DATA_VIEW_WITH_OFFSET.p(),
@@ -3367,13 +3493,16 @@ pub unsafe fn start_register_test_array_buffer_view_get_contents_resizable_data_
     rt::at_exit!(REGISTER_TEST_ARRAY_BUFFER_VIEW_GET_CONTENTS_RESIZABLE_DATA_VIEW_WITH_OFFSET.p());
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_array_buffer_view_get_contents_detached() {
     let source: *const i8 = c"let array = new Uint8Array(100);for (let i = 0; i < 100; ++i) {  array[i] = i;}const data_view = new DataView(array.buffer);let buffer = array.buffer.transfer();data_view".as_ptr();
     test_array_buffer_view_get_content(source, std::ptr::null_mut::<rt::c_void>());
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_ARRAY_BUFFER_VIEW_GET_CONTENTS_DETACHED: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_array_buffer_view_get_contents_detached() {
     CcTest::construct(
         REGISTER_TEST_ARRAY_BUFFER_VIEW_GET_CONTENTS_DETACHED.p(),
@@ -3388,6 +3517,7 @@ pub unsafe fn start_register_test_array_buffer_view_get_contents_detached() {
     rt::at_exit!(REGISTER_TEST_ARRAY_BUFFER_VIEW_GET_CONTENTS_DETACHED.p());
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_array_buffer_view_get_contents_out_of_bounds() {
     let source: *const i8 =
         c"let ab = new ArrayBuffer(100, {maxByteLength: 200}); let ta = new Uint8Array(ab, 2); ab.resize(1); ta"
@@ -3395,8 +3525,10 @@ pub unsafe fn test_array_buffer_view_get_contents_out_of_bounds() {
     test_array_buffer_view_get_content(source, std::ptr::null_mut::<rt::c_void>());
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_ARRAY_BUFFER_VIEW_GET_CONTENTS_OUT_OF_BOUNDS: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_array_buffer_view_get_contents_out_of_bounds() {
     CcTest::construct(
         REGISTER_TEST_ARRAY_BUFFER_VIEW_GET_CONTENTS_OUT_OF_BOUNDS.p(),
@@ -3411,6 +3543,7 @@ pub unsafe fn start_register_test_array_buffer_view_get_contents_out_of_bounds()
     rt::at_exit!(REGISTER_TEST_ARRAY_BUFFER_VIEW_GET_CONTENTS_OUT_OF_BOUNDS.p());
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_array_buffer_immutable_backing_store() {
     rt::object!(
         env = LocalContext::construct(
@@ -3421,20 +3554,12 @@ pub unsafe fn test_array_buffer_immutable_backing_store() {
     );
     let isolate = LocalContext::isolate(env);
     let _scope = rt::scoped(HandleScope::new(isolate));
-    rt::scoped!(
-        UniquePtrBackingStore,
-        backing_store = ArrayBuffer::new_backing_store(
-            isolate,
-            100,
-            BackingStoreInitializationMode::ZeroInitialized,
-            BackingStoreOnFailureMode::OutOfMemory
-        )
-    );
+    rt::scoped!(unique_ptr<BackingStore, default_delete<BackingStore>>, backing_store = ArrayBuffer::new_backing_store(isolate, 100, BackingStoreInitializationMode::ZeroInitialized, BackingStoreOnFailureMode::OutOfMemory));
     rt::check!(backing_store.to_bool(), v8_fatal, c"backing_store");
     let i_backing_store = backing_store.get() as *mut backing_store::BackingStore;
     backing_store::BackingStore::set_is_immutable(i_backing_store, true);
     rt::check!(
-        *StrongAlias::<ImmutableFlagTag, bool>::to_bool(&backing_store::BackingStore::is_immutable(i_backing_store)),
+        *ImmutableFlag::to_bool(&backing_store::BackingStore::is_immutable(i_backing_store)),
         v8_fatal,
         c"i_backing_store->is_immutable()"
     );
@@ -3449,8 +3574,10 @@ pub unsafe fn test_array_buffer_immutable_backing_store() {
     );
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_ARRAY_BUFFER_IMMUTABLE_BACKING_STORE: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_array_buffer_immutable_backing_store() {
     CcTest::construct(
         REGISTER_TEST_ARRAY_BUFFER_IMMUTABLE_BACKING_STORE.p(),
@@ -3465,6 +3592,7 @@ pub unsafe fn start_register_test_array_buffer_immutable_backing_store() {
     rt::at_exit!(REGISTER_TEST_ARRAY_BUFFER_IMMUTABLE_BACKING_STORE.p());
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_array_buffer_copy_array_buffer_bytes() {
     rt::object!(
         env = LocalContext::construct(
@@ -3581,20 +3709,12 @@ pub unsafe fn test_array_buffer_copy_array_buffer_bytes() {
         ),
     );
     rt::check!(_cmp, v8_fatal, c"0 == ab1->CopyArrayBufferBytes(0, 6, ab2, 0)");
-    rt::scoped!(
-        UniquePtrBackingStore,
-        backing_store = ArrayBuffer::new_backing_store(
-            isolate,
-            6,
-            BackingStoreInitializationMode::ZeroInitialized,
-            BackingStoreOnFailureMode::OutOfMemory
-        )
-    );
+    rt::scoped!(unique_ptr<BackingStore, default_delete<BackingStore>>, backing_store = ArrayBuffer::new_backing_store(isolate, 6, BackingStoreInitializationMode::ZeroInitialized, BackingStoreOnFailureMode::OutOfMemory));
     rt::check!(backing_store.to_bool(), v8_fatal, c"backing_store");
     let i_backing_store = backing_store.get() as *mut backing_store::BackingStore;
     backing_store::BackingStore::set_is_immutable(i_backing_store, true);
     rt::check!(
-        *StrongAlias::<ImmutableFlagTag, bool>::to_bool(&backing_store::BackingStore::is_immutable(i_backing_store)),
+        *ImmutableFlag::to_bool(&backing_store::BackingStore::is_immutable(i_backing_store)),
         v8_fatal,
         c"i_backing_store->is_immutable()"
     );
@@ -3620,8 +3740,10 @@ pub unsafe fn test_array_buffer_copy_array_buffer_bytes() {
     rt::check!(_cmp, v8_fatal, c"0 == ab1->CopyArrayBufferBytes(0, 6, ab3, 0)");
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_ARRAY_BUFFER_COPY_ARRAY_BUFFER_BYTES: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_array_buffer_copy_array_buffer_bytes() {
     CcTest::construct(
         REGISTER_TEST_ARRAY_BUFFER_COPY_ARRAY_BUFFER_BYTES.p(),
@@ -3636,6 +3758,7 @@ pub unsafe fn start_register_test_array_buffer_copy_array_buffer_bytes() {
     rt::at_exit!(REGISTER_TEST_ARRAY_BUFFER_COPY_ARRAY_BUFFER_BYTES.p());
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_shared_array_buffer_copy_array_buffer_bytes() {
     rt::object!(
         env = LocalContext::construct(
@@ -3742,8 +3865,10 @@ pub unsafe fn test_shared_array_buffer_copy_array_buffer_bytes() {
     );
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_SHARED_ARRAY_BUFFER_COPY_ARRAY_BUFFER_BYTES: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_shared_array_buffer_copy_array_buffer_bytes() {
     CcTest::construct(
         REGISTER_TEST_SHARED_ARRAY_BUFFER_COPY_ARRAY_BUFFER_BYTES.p(),
@@ -3758,6 +3883,7 @@ pub unsafe fn start_register_test_shared_array_buffer_copy_array_buffer_bytes() 
     rt::at_exit!(REGISTER_TEST_SHARED_ARRAY_BUFFER_COPY_ARRAY_BUFFER_BYTES.p());
 }
 
+#[cfg(feature = "cctest")]
 pub unsafe fn test_array_buffer_detach_callback_non_wrapped() {
     rt::object!(
         env = LocalContext::construct(
@@ -3771,8 +3897,8 @@ pub unsafe fn test_array_buffer_detach_callback_non_wrapped() {
     // Detaching an unwrapped ArrayBuffer should not trigger the callback.
     Isolate::set_array_buffer_detach_callback(
         isolate,
-        TestArrayBufferDetachCallbackNonWrappedClosure::to_fn(&TestArrayBufferDetachCallbackNonWrappedClosure {
-            _empty: 0,
+        Some(|_: *mut Isolate, _: usize| {
+            check!(false, c"false");
         }),
     );
     let unwrapped_ab = ArrayBuffer::make_usize(isolate, 16, BackingStoreInitializationMode::ZeroInitialized);
@@ -3780,8 +3906,10 @@ pub unsafe fn test_array_buffer_detach_callback_non_wrapped() {
     Isolate::set_array_buffer_detach_callback(isolate, None);
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_ARRAY_BUFFER_DETACH_CALLBACK_NON_WRAPPED: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_array_buffer_detach_callback_non_wrapped() {
     CcTest::construct(
         REGISTER_TEST_ARRAY_BUFFER_DETACH_CALLBACK_NON_WRAPPED.p(),
@@ -3796,27 +3924,7 @@ pub unsafe fn start_register_test_array_buffer_detach_callback_non_wrapped() {
     rt::at_exit!(REGISTER_TEST_ARRAY_BUFFER_DETACH_CALLBACK_NON_WRAPPED.p());
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TestArrayBufferDetachCallbackNonWrappedClosure {
-    pub _empty: u8,
-}
-
-impl TestArrayBufferDetachCallbackNonWrappedClosure {
-    #[inline]
-    pub unsafe fn __invoke(p1: *mut Isolate, p2: Local<ArrayBuffer>) { Self::call(std::ptr::null::<Self>(), p1, p2); }
-
-    pub unsafe fn __invoke_plain(p0: *mut Isolate, p1: usize) { Self::__invoke(p0, rt::same_bytes(p1)) }
-
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut Isolate, usize)> { Some(Self::__invoke_plain) }
-
-    #[inline]
-    pub unsafe fn call(this: *const Self, p1: *mut Isolate, p2: Local<ArrayBuffer>) {
-        check!(false, c"false");
-    }
-}
-
+#[cfg(feature = "cctest")]
 pub unsafe fn test_array_buffer_detach_callback_wrapped() {
     rt::object!(
         env = LocalContext::construct(
@@ -3829,19 +3937,24 @@ pub unsafe fn test_array_buffer_detach_callback_wrapped() {
     let _scope = rt::scoped(HandleScope::new(isolate));
     Isolate::set_array_buffer_detach_callback(
         isolate,
-        TestArrayBufferDetachCallbackWrappedClosure::to_fn(&TestArrayBufferDetachCallbackWrappedClosure { _empty: 0 }),
+        Some(|isolate: *mut Isolate, buffer: usize| {
+            let buffer: Local<ArrayBuffer> = rt::same_bytes(buffer);
+            let wrapper = Object::unwrap::<
+                TestArrayBufferDetachCallbackWrappedWrapper,
+                { cpp_heap_pointer_tag::FIRST_V8_INTERNAL_WRAPPABLE_TAG },
+            >(isolate, &Local::<Object>::from_local_array_buffer(buffer));
+            check_not_null!(wrapper, c"(wrapper) != nullptr");
+            (*wrapper).detach_count = (*wrapper).detach_count.wrapping_add(1);
+        }),
     );
     // Detaching a wrapped ArrayBuffer should trigger the callback once.
     let wrapped_ab = ArrayBuffer::make_usize(isolate, 16, BackingStoreInitializationMode::ZeroInitialized);
     let wrapper = make_garbage_collected::<
         TestArrayBufferDetachCallbackWrappedWrapper,
-        MakeGarbageCollectedTraitInternalAllocationDispatcher<
-            TestArrayBufferDetachCallbackWrappedWrapper,
-            { CanContainMixins::No as i32 },
-        >,
+        AllocationDispatcher<TestArrayBufferDetachCallbackWrappedWrapper, { CanContainMixins::No as i32 }>,
         0,
     >(CppHeap::get_allocation_handle(Isolate::get_cpp_heap(isolate)));
-    Object::wrap::<28416>(
+    Object::wrap_first_v8_internal_wrappable_tag(
         isolate,
         &Local::<Object>::from_local_array_buffer(wrapped_ab),
         wrapper as *mut ObjectWrappable,
@@ -3855,8 +3968,10 @@ pub unsafe fn test_array_buffer_detach_callback_wrapped() {
     Isolate::set_array_buffer_detach_callback(isolate, None);
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_ARRAY_BUFFER_DETACH_CALLBACK_WRAPPED: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_array_buffer_detach_callback_wrapped() {
     CcTest::construct(
         REGISTER_TEST_ARRAY_BUFFER_DETACH_CALLBACK_WRAPPED.p(),
@@ -3875,9 +3990,14 @@ impl TestArrayBufferDetachCallbackWrappedWrapper {
     #[inline]
     pub unsafe fn new() -> Self {
         let mut this = Self { base: ObjectWrappable::new(), detach_count: 0 };
-        this.base.base.vptr =
-            &raw const TEST_ARRAY_BUFFER_DETACH_CALLBACK_WRAPPED_WRAPPER_VTABLE.0.0.slots as *const rt::Table;
+        this.base.base.vptr = rt::table!(TEST_ARRAY_BUFFER_DETACH_CALLBACK_WRAPPED_WRAPPER_VTABLE);
         this
+    }
+
+    #[cfg(not(feature = "libv8.so"))]
+    #[inline(always)]
+    pub unsafe fn dyn_destroy(this: *mut Self) {
+        ((**(this as *const *const TestArrayBufferDetachCallbackWrappedWrapperVtable)).destroy)(this)
     }
 
     #[inline]
@@ -3896,6 +4016,7 @@ impl TestArrayBufferDetachCallbackWrappedWrapper {
     pub unsafe fn trace(this: *const Self, visitor: *mut Visitor) {}
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TestArrayBufferDetachCallbackWrappedWrapperVtable {
@@ -3907,6 +4028,7 @@ pub struct TestArrayBufferDetachCallbackWrappedWrapperVtable {
     pub trace: unsafe fn(*const TestArrayBufferDetachCallbackWrappedWrapper, *mut Visitor),
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub static TEST_ARRAY_BUFFER_DETACH_CALLBACK_WRAPPED_WRAPPER_VTABLE: rt::Const<(
     rt::VTable<TestArrayBufferDetachCallbackWrappedWrapperVtable>,
 )> = rt::Const::new((rt::VTable {
@@ -3924,39 +4046,12 @@ pub static TEST_ARRAY_BUFFER_DETACH_CALLBACK_WRAPPED_WRAPPER_VTABLE: rt::Const<(
     },
 },));
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TestArrayBufferDetachCallbackWrappedClosure {
-    pub _empty: u8,
-}
+#[cfg(not(feature = "libv8.so"))]
+rt::forward!(TestArrayBufferDetachCallbackWrappedWrapper as allocation::New: new() -> Self = Self::new);
+#[cfg(not(feature = "libv8.so"))]
+rt::forward!(TestArrayBufferDetachCallbackWrappedWrapper as DynDestroy: dyn_destroy(this: *mut Self) = Self::dyn_destroy);
 
-impl TestArrayBufferDetachCallbackWrappedClosure {
-    #[inline]
-    pub unsafe fn __invoke(isolate: *mut Isolate, buffer: Local<ArrayBuffer>) {
-        Self::call(std::ptr::null::<Self>(), isolate, buffer);
-    }
-
-    pub unsafe fn __invoke_plain(p0: *mut Isolate, p1: usize) { Self::__invoke(p0, rt::same_bytes(p1)) }
-
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut Isolate, usize)> { Some(Self::__invoke_plain) }
-
-    #[inline]
-    pub unsafe fn call(this: *const Self, isolate: *mut Isolate, buffer: Local<ArrayBuffer>) {
-        let wrapper = Object::unwrap::<TestArrayBufferDetachCallbackWrappedWrapper, 28416>(
-            isolate,
-            &Local::<Object>::from_local_array_buffer(buffer),
-        );
-        check_not_null!(wrapper, c"(wrapper) != nullptr");
-        (*wrapper).detach_count = (*wrapper).detach_count.wrapping_add(1);
-    }
-}
-
-impl string::New for TestArrayBufferDetachCallbackWrappedWrapper {
-    #[inline(always)]
-    unsafe fn new() -> Self { TestArrayBufferDetachCallbackWrappedWrapper::new() }
-}
-
+#[cfg(feature = "cctest")]
 pub unsafe fn test_array_buffer_base_methods() {
     rt::object!(
         env = LocalContext::construct(
@@ -3997,9 +4092,9 @@ pub unsafe fn test_array_buffer_base_methods() {
         !ArrayBufferBase::is_resizable_by_user_java_script(Local::<ArrayBufferBase>::arrow(&raw const ab)),
         c"!ab->IsResizableByUserJavaScript()"
     );
-    let _cmp = cmp_eq_impl_usize(8, ArrayBufferBase::byte_length(Local::<ArrayBufferBase>::arrow(&raw const ab)));
+    let _cmp = cmp_eq_impl_u32(8, ArrayBufferBase::byte_length(Local::<ArrayBufferBase>::arrow(&raw const ab)));
     rt::check!(_cmp, v8_fatal, c"8u == ab->ByteLength()");
-    let _cmp = cmp_eq_impl_usize(8, ArrayBufferBase::max_byte_length(Local::<ArrayBufferBase>::arrow(&raw const ab)));
+    let _cmp = cmp_eq_impl_u32(8, ArrayBufferBase::max_byte_length(Local::<ArrayBufferBase>::arrow(&raw const ab)));
     rt::check!(_cmp, v8_fatal, c"8u == ab->MaxByteLength()");
     check!(
         Value::is_array_buffer_base(Local::<ArrayBufferBase>::arrow(&raw const sab) as *const Value),
@@ -4021,9 +4116,9 @@ pub unsafe fn test_array_buffer_base_methods() {
         !ArrayBufferBase::is_resizable_by_user_java_script(Local::<ArrayBufferBase>::arrow(&raw const sab)),
         c"!sab->IsResizableByUserJavaScript()"
     );
-    let _cmp = cmp_eq_impl_usize(8, ArrayBufferBase::byte_length(Local::<ArrayBufferBase>::arrow(&raw const sab)));
+    let _cmp = cmp_eq_impl_u32(8, ArrayBufferBase::byte_length(Local::<ArrayBufferBase>::arrow(&raw const sab)));
     rt::check!(_cmp, v8_fatal, c"8u == sab->ByteLength()");
-    let _cmp = cmp_eq_impl_usize(8, ArrayBufferBase::max_byte_length(Local::<ArrayBufferBase>::arrow(&raw const sab)));
+    let _cmp = cmp_eq_impl_u32(8, ArrayBufferBase::max_byte_length(Local::<ArrayBufferBase>::arrow(&raw const sab)));
     rt::check!(_cmp, v8_fatal, c"8u == sab->MaxByteLength()");
     check!(
         !Value::is_array_buffer_base(Local::<Primitive>::arrow(&undefined(isolate)) as *const Value),
@@ -4046,7 +4141,7 @@ pub unsafe fn test_array_buffer_base_methods() {
         c"12345678".as_ptr() as *const rt::c_void,
         8usize,
     );
-    let _cmp = cmp_eq_impl_usize(
+    let _cmp = cmp_eq_impl_u32(
         8,
         ArrayBufferBase::copy_array_buffer_bytes(Local::<ArrayBufferBase>::arrow(&raw const ab), 0, 8, sab, 0),
     );
@@ -4065,7 +4160,7 @@ pub unsafe fn test_array_buffer_base_methods() {
         c"abcdefgh".as_ptr() as *const rt::c_void,
         8usize,
     );
-    let _cmp = cmp_eq_impl_usize(
+    let _cmp = cmp_eq_impl_u32(
         8,
         ArrayBufferBase::copy_array_buffer_bytes(Local::<ArrayBufferBase>::arrow(&raw const sab), 0, 8, ab, 0),
     );
@@ -4081,20 +4176,22 @@ pub unsafe fn test_array_buffer_base_methods() {
     );
     ArrayBuffer::detach_with_key(Local::<ArrayBuffer>::arrow(&ab.as_array_buffer()), Local::<Value>::new()).check();
     check!(ArrayBufferBase::was_detached(Local::<ArrayBufferBase>::arrow(&raw const ab)), c"ab->WasDetached()");
-    let _cmp = cmp_eq_impl_usize(
+    let _cmp = cmp_eq_impl_u32(
         0,
         ArrayBufferBase::copy_array_buffer_bytes(Local::<ArrayBufferBase>::arrow(&raw const sab), 0, 8, ab, 0),
     );
     rt::check!(_cmp, v8_fatal, c"0u == sab->CopyArrayBufferBytes(0, 8, ab, 0)");
-    let _cmp = cmp_eq_impl_usize(
+    let _cmp = cmp_eq_impl_u32(
         0,
         ArrayBufferBase::copy_array_buffer_bytes(Local::<ArrayBufferBase>::arrow(&raw const ab), 0, 8, sab, 0),
     );
     rt::check!(_cmp, v8_fatal, c"0u == ab->CopyArrayBufferBytes(0, 8, sab, 0)");
 }
 
+#[cfg(feature = "cctest")]
 pub static REGISTER_TEST_ARRAY_BUFFER_BASE_METHODS: rt::Global<CcTest> = rt::Global::zeroed();
 
+#[cfg(feature = "cctest")]
 pub unsafe fn start_register_test_array_buffer_base_methods() {
     CcTest::construct(
         REGISTER_TEST_ARRAY_BUFFER_BASE_METHODS.p(),
@@ -4108,3 +4205,9 @@ pub unsafe fn start_register_test_array_buffer_base_methods() {
     );
     rt::at_exit!(REGISTER_TEST_ARRAY_BUFFER_BASE_METHODS.p());
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../embed/test/cctest/test_api_array_buffer.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

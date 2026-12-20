@@ -4,33 +4,27 @@
 //
 // From src/heap/safepoint.cc, src/heap/safepoint.h
 
-use crate::experimental::fuzztests::modules_fuzztest::Destroy;
-use crate::experimental::redline::base::json_parser::ConstructCopy;
-use crate::include::v8_locker;
-use crate::include::v8_platform::{BlockingType, Platform, TaskPriority, TaskRunner, TaskVtable};
+use crate::include::v8_maybe::Destroy;
+use crate::include::v8_platform::{BlockingType, Task, TaskPriority, TaskRunner, TaskVtable};
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::memory::{UniquePtrTask, make_unique_4};
-use crate::lib::optional::{
-    NULLOPT, OptionalMoveBaseGlobalSafepointScope, OptionalMoveBaseIsolateSafepointScope, optional_2,
-};
-use crate::lib::source_location::{SOURCE_LOCATION_IMPL_375_VALUE, source_location};
-use crate::lib::vector::VectorPerClientSafepointData;
-use crate::src::base::logging::{check, check_implies, cmp_eq_impl_i32, v8_fatal};
+use crate::lib::memory::{ConstructWithIsolate_2, Delete, allocator, default_delete, make_unique_5, unique_ptr};
+use crate::lib::optional::{NULLOPT, OptionalGlobalSafepointScope, OptionalIsolateSafepointScope};
+use crate::lib::source_location::{SOURCE_LOCATION_IMPL_377_VALUE, source_location};
+use crate::lib::vector::vector;
+use crate::src::base::logging::{check, check_implies, v8_fatal};
 use crate::src::base::platform::condition_variable::ConditionVariable;
-use crate::src::base::platform::mutex::{LockGuard, Mutex, RecursiveMutex};
+use crate::src::base::platform::mutex::{Mutex, MutexGuard, RecursiveMutex, RecursiveMutexGuard};
 use crate::src::base::small_vector::SmallVector;
 use crate::src::common::globals::ThreadKind;
-use crate::src::compiler_dispatcher::optimizing_compile_dispatcher;
 use crate::src::copies::base::small_vector::INLINE_SIZE_4;
 use crate::src::execution::isolate::{Isolate, SetCurrentIsolateScope};
+use crate::src::execution::local_isolate::Call;
 use crate::src::execution::stack_guard::StackGuard;
 use crate::src::flags::flags::V8_FLAGS;
-use crate::src::heap::collection_barrier::Construct;
 use crate::src::heap::gc_tracer::{GCTracerScope, ScopeId};
-use crate::src::heap::heap::{Call, Call_2, Heap, IgnoreLocalGCRequests, PerformHeapVerificationClosure};
-use crate::src::heap::local_heap::{
-    AtomicThreadState, LocalHeap, LocalHeapClosure, LocalHeapClosure_2, SetCurrentLocalHeapScope,
-};
+use crate::src::heap::heap::{Heap, IgnoreLocalGCRequests};
+use crate::src::heap::local_heap::{AtomicThreadState, LocalHeap, SetCurrentLocalHeapScope};
+use crate::src::heap::memory_pool::ConstructMove;
 use crate::src::init::isolate_group::IsolateGroup;
 use crate::src::init::v8::V8;
 use crate::src::logging::counters::Counters;
@@ -38,6 +32,14 @@ use crate::src::logging::counters_scopes::TimedHistogramScope;
 use crate::src::objects::visitors::RootVisitor;
 use crate::src::tasks::cancelable_task::CancelableTask;
 use rt::offset_of;
+#[cfg(not(feature = "libv8.so"))]
+use crate::include::v8_platform::Platform;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::base::logging::cmp_eq_impl_i32;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::heap::concurrent_marking::Construct;
+#[cfg(feature = "libv8.so")]
+use crate::src::copies::base::logging::cmp_eq_impl_i32;
 
 /// Used to bring all threads with heap access in an isolate to a safepoint such
 /// that e.g. a garbage collection can be performed.
@@ -61,10 +63,7 @@ impl IsolateSafepoint {
     }
 }
 
-impl Destroy<(), (), (), 0, 0, 0> for IsolateSafepoint {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { IsolateSafepoint::destroy(this) }
-}
+rt::forward!(IsolateSafepoint as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -100,13 +99,10 @@ pub enum IncludeMainThread {
 impl IsolateSafepoint {
     /// Iterate local heaps
     #[inline]
-    pub unsafe fn iterate_local_heaps<Callback: Copy>(this: *mut Self, callback: Callback)
-    where
-        Callback: Call_2,
-    {
+    pub unsafe fn iterate_local_heaps(this: *mut Self, callback: impl Fn(*mut LocalHeap) + Copy) {
         let mut current = (*this).local_heaps_head;
         while !current.is_null() {
-            <Callback as Call_2>::call(&raw const callback, current);
+            callback(current);
             current = (*current).next;
         }
     }
@@ -123,12 +119,12 @@ impl IsolateSafepointBarrier {
 
 impl IsolateSafepoint {
     #[inline]
-    pub unsafe fn add_local_heap(this: *mut Self, local_heap: *mut LocalHeap, callback: LocalHeapClosure) {
+    pub unsafe fn add_local_heap(this: *mut Self, local_heap: *mut LocalHeap, callback: impl Fn() + Copy) {
         // Safepoint holds this lock in order to stop threads from starting or
         // stopping.
-        let _guard = rt::scoped(LockGuard::<RecursiveMutex>::new(&raw mut (*this).local_heaps_mutex));
+        let _guard = rt::scoped(RecursiveMutexGuard::new(&raw mut (*this).local_heaps_mutex));
         // Additional code protected from safepoint
-        LocalHeapClosure::call(&raw const callback);
+        callback();
         // Add list to doubly-linked list
         if !(*this).local_heaps_head.is_null() {
             (*(*this).local_heaps_head).prev = local_heap;
@@ -139,10 +135,10 @@ impl IsolateSafepoint {
     }
 
     #[inline]
-    pub unsafe fn remove_local_heap(this: *mut Self, local_heap: *mut LocalHeap, callback: LocalHeapClosure_2) {
-        let _guard = rt::scoped(LockGuard::<RecursiveMutex>::new(&raw mut (*this).local_heaps_mutex));
+    pub unsafe fn remove_local_heap(this: *mut Self, local_heap: *mut LocalHeap, callback: impl Fn() + Copy) {
+        let _guard = rt::scoped(RecursiveMutexGuard::new(&raw mut (*this).local_heaps_mutex));
         // Additional code protected from safepoint
-        LocalHeapClosure_2::call(&raw const callback);
+        callback();
         // Remove list from doubly-linked list
         if !(*local_heap).next.is_null() {
             (*(*local_heap).next).prev = (*local_heap).prev;
@@ -184,42 +180,30 @@ impl GlobalSafepoint {
     pub unsafe fn destroy(this: *mut Self) { RecursiveMutex::destroy(&raw mut (*this).clients_mutex); }
 }
 
-impl Destroy<(), (), (), 0, 0, 0> for GlobalSafepoint {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { GlobalSafepoint::destroy(this) }
-}
+rt::forward!(GlobalSafepoint as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 impl GlobalSafepoint {
     #[inline]
-    pub unsafe fn iterate_client_isolates<Callback: Copy>(this: *mut Self, callback: Callback)
-    where
-        Callback: Call,
-    {
+    pub unsafe fn iterate_client_isolates(this: *mut Self, callback: impl Fn(*mut Isolate) + Copy) {
         let mut current = (*this).clients_head;
         while !current.is_null() {
             {
                 let _current_isolate_scope = rt::scoped(SetCurrentIsolateScope::new(current));
-                <Callback as Call>::call(&raw const callback, current);
+                callback(current);
             }
             current = (*current).global_safepoint_next_client_isolate;
         }
     }
 
     #[inline]
-    pub unsafe fn iterate_shared_space_and_client_isolates<Callback: Copy>(this: *mut Self, callback: Callback)
-    where
-        Callback: Call,
-    {
+    pub unsafe fn iterate_shared_space_and_client_isolates(this: *mut Self, callback: impl Fn(*mut Isolate) + Copy) {
         let shared_isolate = Self::shared_space_isolate(this);
-        <Callback as Call>::call(&raw const callback, shared_isolate);
-        Self::iterate_client_isolates::<Callback>(this, callback);
+        callback(shared_isolate);
+        Self::iterate_client_isolates(this, callback);
     }
 
     #[inline]
-    pub unsafe fn iterate_client_isolates_perform_heap_verification_closure(
-        this: *mut Self,
-        callback: PerformHeapVerificationClosure,
-    ) {
+    pub unsafe fn iterate_client_isolates_2(this: *mut Self, callback: impl Fn(*mut Isolate) + Copy) {
         let mut current = (*this).clients_head;
         while !current.is_null() {
             {
@@ -266,26 +250,19 @@ pub static GLOBAL_SAFEPOINT_FOR_SHARED_SPACE_ISOLATE_STATIC: rt::Const<GlobalSaf
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SafepointScope {
-    pub isolate_safepoint: optional_2<IsolateSafepointScope, OptionalMoveBaseIsolateSafepointScope>,
-    pub global_safepoint: optional_2<GlobalSafepointScope, OptionalMoveBaseGlobalSafepointScope>,
+    pub isolate_safepoint: OptionalIsolateSafepointScope,
+    pub global_safepoint: OptionalGlobalSafepointScope,
 }
 
 impl SafepointScope {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        optional_2::<GlobalSafepointScope, OptionalMoveBaseGlobalSafepointScope>::destroy(
-            &raw mut (*this).global_safepoint,
-        );
-        optional_2::<IsolateSafepointScope, OptionalMoveBaseIsolateSafepointScope>::destroy(
-            &raw mut (*this).isolate_safepoint,
-        );
+        OptionalGlobalSafepointScope::destroy(&raw mut (*this).global_safepoint);
+        OptionalIsolateSafepointScope::destroy(&raw mut (*this).isolate_safepoint);
     }
 }
 
-impl Destroy<(), (), (), 0, 0, 0> for SafepointScope {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { SafepointScope::destroy(this) }
-}
+rt::forward!(SafepointScope as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 impl rt::Destroy for SafepointScope {
     #[inline(always)]
@@ -302,10 +279,8 @@ impl IsolateSafepoint {
     }
 }
 
-impl Construct<Heap> for IsolateSafepoint {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self, heap: *mut Heap) { IsolateSafepoint::construct(this, heap) }
-}
+#[cfg(not(feature = "libv8.so"))]
+rt::forward!(IsolateSafepoint as Construct<Heap>: construct(this: *mut Self, heap: *mut Heap) = Self::construct);
 
 impl IsolateSafepoint {
     /// Methods for entering/leaving local safepoint scopes.
@@ -330,7 +305,7 @@ impl IsolateSafepoint {
         IsolateSafepointBarrier::arm(&raw mut (*this).barrier);
         rt::object!(
             SmallVector<*mut LocalHeap, 4>,
-            running_local_heaps = <SmallVector<*mut LocalHeap, 4>>::construct_5()
+            running_local_heaps = <SmallVector<*mut LocalHeap, 4>>::construct::<{ INLINE_SIZE_4 }>()
         );
         Self::set_safepoint_requested_flags(this, IncludeMainThread::No, running_local_heaps);
         IsolateSafepointBarrier::wait_until_running_threads_in_safepoint(&raw mut (*this).barrier, running_local_heaps);
@@ -346,11 +321,11 @@ pub struct PerClientSafepointData {
 
 impl PerClientSafepointData {
     #[inline]
-    pub unsafe fn construct_move(this: *mut Self, p1: *mut Self) {
-        (*this).isolate = (*p1).isolate;
+    pub unsafe fn construct_move(this: *mut Self, other: *mut Self) {
+        (*this).isolate = (*other).isolate;
         <SmallVector<*mut LocalHeap, 4>>::construct_move::<{ INLINE_SIZE_4 }, 32>(
             &raw mut (*this).running,
-            &raw mut (*p1).running,
+            &raw mut (*other).running,
         );
     }
 
@@ -358,44 +333,30 @@ impl PerClientSafepointData {
     pub unsafe fn destroy(this: *mut Self) { <SmallVector<*mut LocalHeap, 4>>::destroy(&raw mut (*this).running); }
 }
 
-impl ConstructCopy<*mut PerClientSafepointData, 0, (), (), (), (), (), (), (), (), (), (), 0>
-    for PerClientSafepointData
-{
-    #[inline(always)]
-    unsafe fn construct_copy(this: *mut Self, p1: *mut Self) { PerClientSafepointData::construct_move(this, p1) }
-}
-
-impl Destroy<(), (), (), 0, 0, 0> for PerClientSafepointData {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { PerClientSafepointData::destroy(this) }
-}
+rt::forward!(PerClientSafepointData as ConstructMove<*mut PerClientSafepointData, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *mut Self) = Self::construct_move);
+rt::forward!(PerClientSafepointData as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 impl PerClientSafepointData {
     #[inline]
     pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate) {
         (*this).isolate = isolate;
-        <SmallVector<*mut LocalHeap, 4>>::construct_5(&raw mut (*this).running);
+        <SmallVector<*mut LocalHeap, 4>>::construct::<{ INLINE_SIZE_4 }>(&raw mut (*this).running);
     }
 
     #[inline]
     pub unsafe fn safepoint(this: *const Self) -> *mut IsolateSafepoint { Heap::safepoint(Self::heap(this)) }
 
     #[inline]
-    pub unsafe fn heap(this: *const Self) -> *mut Heap { Isolate::heap((*this).isolate) }
+    pub unsafe fn heap(this: *const Self) -> *mut Heap { Isolate::heap_mut((*this).isolate) }
 
     #[inline]
-    pub unsafe fn running(this: *mut Self) -> *mut SmallVector<*mut LocalHeap, 4> { &raw mut (*this).running }
+    pub unsafe fn running_mut(this: *mut Self) -> *mut SmallVector<*mut LocalHeap, 4> { &raw mut (*this).running }
 
     #[inline]
-    pub unsafe fn running_const(this: *const Self) -> *const SmallVector<*mut LocalHeap, 4> {
-        &raw const (*this).running
-    }
+    pub unsafe fn running(this: *const Self) -> *const SmallVector<*mut LocalHeap, 4> { &raw const (*this).running }
 }
 
-impl v8_locker::Construct<Isolate> for PerClientSafepointData {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self, isolate: *mut Isolate) { PerClientSafepointData::construct(this, isolate) }
-}
+rt::forward!(PerClientSafepointData as ConstructWithIsolate_2<Isolate>: construct(this: *mut Self, isolate: *mut Isolate) = Self::construct);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -408,10 +369,14 @@ impl GlobalSafepointInterruptTask {
     #[inline]
     pub unsafe fn construct(this: *mut Self, heap: *mut Heap) {
         CancelableTask::construct(this as *mut CancelableTask, Heap::isolate(heap));
-        (*this).base.base_cancelable.vptr =
-            &raw const GLOBAL_SAFEPOINT_INTERRUPT_TASK_VTABLE.0.0.slots as *const rt::Table;
-        (*this).base.base_task.vptr = &raw const GLOBAL_SAFEPOINT_INTERRUPT_TASK_VTABLE.0.1.slots as *const rt::Table;
+        (*this).base.base_cancelable.vptr = rt::table!(GLOBAL_SAFEPOINT_INTERRUPT_TASK_VTABLE);
+        (*this).base.base_task.vptr = rt::table!(GLOBAL_SAFEPOINT_INTERRUPT_TASK_VTABLE, 1);
         (*this).heap = heap;
+    }
+
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) {
+        ((**(this as *const *const GlobalSafepointInterruptTaskVtable)).delete)(this)
     }
 
     #[inline]
@@ -435,6 +400,7 @@ pub struct GlobalSafepointInterruptTaskVtable {
     pub run_internal: unsafe fn(*mut GlobalSafepointInterruptTask),
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub static GLOBAL_SAFEPOINT_INTERRUPT_TASK_VTABLE: rt::Const<(
     rt::VTable<GlobalSafepointInterruptTaskVtable>,
     rt::VTable<TaskVtable>,
@@ -478,10 +444,9 @@ pub static GLOBAL_SAFEPOINT_INTERRUPT_TASK_VTABLE: rt::Const<(
     },
 ));
 
-impl Construct<Heap> for GlobalSafepointInterruptTask {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self, heap: *mut Heap) { GlobalSafepointInterruptTask::construct(this, heap) }
-}
+#[cfg(not(feature = "libv8.so"))]
+rt::forward!(GlobalSafepointInterruptTask as Construct<Heap>: construct(this: *mut Self, heap: *mut Heap) = Self::construct);
+rt::forward!(GlobalSafepointInterruptTask as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
 
 impl IsolateSafepoint {
     /// Methods for entering/leaving global safepoint scopes.
@@ -499,22 +464,22 @@ impl IsolateSafepoint {
         Self::set_safepoint_requested_flags(
             this,
             Self::should_include_main_thread(this, initiator),
-            PerClientSafepointData::running(client_data),
+            PerClientSafepointData::running_mut(client_data),
         );
         if Self::isolate(this) != initiator {
             // An isolate might be waiting in the event loop. Post a task in order to
             // wake it up.
             TaskRunner::post_task(
                 rt::scoped(Heap::get_foreground_task_runner(
-                    Isolate::heap(Self::isolate(this)),
+                    Isolate::heap_mut(Self::isolate(this)),
                     TaskPriority::UserBlocking,
                 ))
                 .0
                 .arrow(),
-                UniquePtrTask::from_unique_ptr_global_safepoint_interrupt_task(
-                    &mut rt::scoped(make_unique_4::<Heap, GlobalSafepointInterruptTask>((*this).heap)).0,
+                unique_ptr::<Task, default_delete<Task>>::from_unique_ptr_global_safepoint_interrupt_task(
+                    &mut rt::scoped(make_unique_5::<Heap, GlobalSafepointInterruptTask>((*this).heap)).0,
                 ),
-                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_375_VALUE.p() }),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_377_VALUE.p() }),
             );
             // Request an interrupt in case of long-running code.
             StackGuard::request_global_safepoint(Isolate::stack_guard(Self::isolate(this)));
@@ -540,7 +505,7 @@ impl IsolateSafepoint {
                 }
                 let old_state = AtomicThreadState::set_safepoint_requested(&raw mut (*local_heap).state);
                 if old_state.is_running() {
-                    if (*V8_FLAGS.p()).safepoint_bump_qos_class.to_bool() {
+                    if V8_FLAGS.safepoint_bump_qos_class.to_bool() {
                         LocalHeap::boost_priority(local_heap);
                     }
                     <SmallVector<*mut LocalHeap, 4>>::emplace_back(running_local_heaps, &raw mut local_heap);
@@ -577,10 +542,7 @@ impl LockMutexClosure {
     pub unsafe fn call(this: *const Self) { RecursiveMutex::lock(&raw mut (*(*this).this_).local_heaps_mutex); }
 }
 
-impl optimizing_compile_dispatcher::Call_2 for LockMutexClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) { LockMutexClosure::call(this) }
-}
+rt::forward!(LockMutexClosure as Call: call(this: *const Self) = Self::call);
 
 impl IsolateSafepoint {
     pub unsafe fn leave_global_safepoint_scope(this: *mut Self, initiator: *mut Isolate) {
@@ -636,20 +598,20 @@ impl IsolateSafepoint {
     pub unsafe fn wait_until_running_threads_in_safepoint(this: *mut Self, client_data: *const PerClientSafepointData) {
         IsolateSafepointBarrier::wait_until_running_threads_in_safepoint(
             &raw mut (*this).barrier,
-            PerClientSafepointData::running_const(client_data),
+            PerClientSafepointData::running(client_data),
         );
     }
 }
 
 impl IsolateSafepointBarrier {
     pub unsafe fn arm(this: *mut Self) {
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
+        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
         (*this).armed = true;
         (*this).stopped = 0;
     }
 
     pub unsafe fn disarm(this: *mut Self) {
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
+        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
         (*this).armed = false;
         (*this).stopped = 0;
         ConditionVariable::notify_all(&raw mut (*this).cv_resume);
@@ -659,15 +621,15 @@ impl IsolateSafepointBarrier {
         this: *mut Self,
         running_local_heaps: *const SmallVector<*mut LocalHeap, 4>,
     ) {
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
+        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
         let running_count = <SmallVector<*mut LocalHeap, 4>>::size(running_local_heaps);
         while (*this).stopped < running_count {
             ConditionVariable::wait(&raw mut (*this).cv_stopped, &raw mut (*this).mutex);
         }
-        if (*V8_FLAGS.p()).safepoint_bump_qos_class.to_bool() {
+        if V8_FLAGS.safepoint_bump_qos_class.to_bool() {
             for running_local_heap in rt::values(
-                <SmallVector<*mut LocalHeap, 4>>::begin_const(running_local_heaps),
-                <SmallVector<*mut LocalHeap, 4>>::end_const(running_local_heaps),
+                <SmallVector<*mut LocalHeap, 4>>::begin(running_local_heaps),
+                <SmallVector<*mut LocalHeap, 4>>::end(running_local_heaps),
             ) {
                 LocalHeap::reset_priority(running_local_heap);
             }
@@ -675,16 +637,17 @@ impl IsolateSafepointBarrier {
     }
 
     pub unsafe fn notify_park(this: *mut Self) {
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
+        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
         check!(Self::is_armed(this), c"IsArmed()");
         (*this).stopped = (*this).stopped.wrapping_add(1);
         ConditionVariable::notify_one(&raw mut (*this).cv_stopped);
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn wait_in_safepoint(this: *mut Self) {
-        let object = V8::get_current_platform();
-        let _scoped_blocking_call = rt::scoped(Platform::create_blocking_scope(object, BlockingType::WillBlock));
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
+        let _scoped_blocking_call =
+            rt::scoped(Platform::create_blocking_scope(V8::get_current_platform(), BlockingType::WillBlock));
+        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
         check!(Self::is_armed(this), c"IsArmed()");
         (*this).stopped = (*this).stopped.wrapping_add(1);
         ConditionVariable::notify_one(&raw mut (*this).cv_stopped);
@@ -693,10 +656,11 @@ impl IsolateSafepointBarrier {
         }
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn wait_in_unpark(this: *mut Self) {
-        let object = V8::get_current_platform();
-        let _scoped_blocking_call = rt::scoped(Platform::create_blocking_scope(object, BlockingType::WillBlock));
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
+        let _scoped_blocking_call =
+            rt::scoped(Platform::create_blocking_scope(V8::get_current_platform(), BlockingType::WillBlock));
+        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
         while Self::is_armed(this) {
             ConditionVariable::wait(&raw mut (*this).cv_resume, &raw mut (*this).mutex);
         }
@@ -720,32 +684,22 @@ impl IsolateSafepoint {
     /// This method ensures a safepoint for this Isolate but only if it can avoid a
     /// GC. This will always succeed without a shared heap but it might fail when a
     /// shared GC already locked this local_heaps_mutex.
-    pub unsafe fn reach_safepoint_without_triggering_gc(
-        ret: *mut optional_2<IsolateSafepointScope, OptionalMoveBaseIsolateSafepointScope>,
-        this: *mut Self,
-    ) {
+    pub unsafe fn reach_safepoint_without_triggering_gc(ret: *mut OptionalIsolateSafepointScope, this: *mut Self) {
         if Isolate::has_shared_space(Self::isolate(this)) {
             if RecursiveMutex::try_lock(&raw mut (*this).local_heaps_mutex) {
                 // We only need this because enter_local_safepoint_scope() requires this. We
                 // already hold the lock so no GC will happen.
                 rt::object!(safepoint_scope = IsolateSafepointScope::construct((*this).heap));
                 RecursiveMutex::unlock(&raw mut (*this).local_heaps_mutex);
-                optional_2::<IsolateSafepointScope, OptionalMoveBaseIsolateSafepointScope>::construct_from_v(
-                    ret,
-                    safepoint_scope,
-                );
+                OptionalIsolateSafepointScope::construct_from_v(ret, safepoint_scope);
             } else {
-                *ret =
-                    optional_2::<IsolateSafepointScope, OptionalMoveBaseIsolateSafepointScope>::from_nullopt_t(NULLOPT);
+                *ret = OptionalIsolateSafepointScope::from_nullopt_t(NULLOPT);
             }
         } else {
             // We only need this because enter_local_safepoint_scope() requires this.
             // Without a shared heap enter_local_safepoint_scope() will not trigger a GC.
             rt::object!(safepoint_scope = IsolateSafepointScope::construct((*this).heap));
-            optional_2::<IsolateSafepointScope, OptionalMoveBaseIsolateSafepointScope>::construct_from_v(
-                ret,
-                safepoint_scope,
-            );
+            OptionalIsolateSafepointScope::construct_from_v(ret, safepoint_scope);
         }
     }
 }
@@ -762,10 +716,7 @@ impl IsolateSafepointScope {
     }
 }
 
-impl ConstructCopy<*mut IsolateSafepointScope, 0, (), (), (), (), (), (), (), (), (), (), 0> for IsolateSafepointScope {
-    #[inline(always)]
-    unsafe fn construct_copy(this: *mut Self, other: *mut Self) { IsolateSafepointScope::construct_move(this, other) }
-}
+rt::forward!(IsolateSafepointScope as ConstructMove<*mut IsolateSafepointScope, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *mut Self) = Self::construct_move);
 
 impl IsolateSafepointScope {
     pub unsafe fn destroy(this: *mut Self) {
@@ -775,10 +726,7 @@ impl IsolateSafepointScope {
     }
 }
 
-impl Destroy<(), (), (), 0, 0, 0> for IsolateSafepointScope {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { IsolateSafepointScope::destroy(this) }
-}
+rt::forward!(IsolateSafepointScope as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 impl GlobalSafepoint {
     pub unsafe fn construct(this: *mut Self, group: *mut IsolateGroup) {
@@ -819,10 +767,10 @@ impl GlobalSafepoint {
     pub unsafe fn enter_global_safepoint_scope(this: *mut Self, initiator: *mut Isolate) {
         // Safepoints need to be initiated on some main thread.
         if !RecursiveMutex::try_lock(&raw mut (*this).clients_mutex) {
-            let _ignore_gc_requests = rt::scoped(IgnoreLocalGCRequests::new(Isolate::heap(initiator)));
-            LocalHeap::execute_while_parked::<GlobalSafepointEnterGlobalSafepointScopeClosure>(
+            let _ignore_gc_requests = rt::scoped(IgnoreLocalGCRequests::new(Isolate::heap_mut(initiator)));
+            LocalHeap::execute_while_parked::<EnterGlobalSafepointScopeClosure>(
                 Isolate::main_thread_local_heap(initiator),
-                GlobalSafepointEnterGlobalSafepointScopeClosure { this_: this },
+                EnterGlobalSafepointScopeClosure { this_: this },
             );
         }
         (*this).active_safepoint_scopes = (*this).active_safepoint_scopes.wrapping_add(1);
@@ -835,22 +783,31 @@ impl GlobalSafepoint {
             std::ptr::null_mut::<isize>(),
         ));
         let _gc_tracer_scope = rt::scoped(GCTracerScope::with_thread_kind(
-            Heap::tracer(Isolate::heap(initiator)),
+            Heap::tracer(Isolate::heap_mut(initiator)),
             ScopeId::TIME_TO_GLOBAL_SAFEPOINT,
             ThreadKind::Main,
         ));
-        rt::scoped!(VectorPerClientSafepointData, clients = VectorPerClientSafepointData::new());
+        rt::scoped!(vector<PerClientSafepointData, allocator<PerClientSafepointData>>, clients = vector::<PerClientSafepointData, allocator<PerClientSafepointData>>::new());
         // Iterate all clients again to initiate the safepoint for all of them - even
         // if that means blocking.
-        Self::iterate_shared_space_and_client_isolates::<GlobalSafepointEnterGlobalSafepointScopeClosure_2>(
-            this,
-            GlobalSafepointEnterGlobalSafepointScopeClosure_2 { clients: &raw mut clients, initiator },
-        );
+        Self::iterate_shared_space_and_client_isolates(this, {
+            let clients = &raw mut clients;
+            move |client: *mut Isolate| {
+                vector::<PerClientSafepointData, allocator<PerClientSafepointData>>::emplace_back_isolate_ref(
+                    clients, client,
+                );
+                IsolateSafepoint::initiate_global_safepoint_scope(
+                    Heap::safepoint(Isolate::heap_mut(client)),
+                    initiator,
+                    vector::<PerClientSafepointData, allocator<PerClientSafepointData>>::back_mut(clients),
+                );
+            }
+        });
         // Now that safepoints were initiated for all clients, wait until all threads
         // of all clients reached a safepoint.
         for client in rt::each(
-            VectorPerClientSafepointData::begin(&raw mut clients).__i,
-            VectorPerClientSafepointData::end(&raw mut clients).__i,
+            vector::<PerClientSafepointData, allocator<PerClientSafepointData>>::begin_mut(&raw mut clients).__i,
+            vector::<PerClientSafepointData, allocator<PerClientSafepointData>>::end_mut(&raw mut clients).__i,
         ) {
             IsolateSafepoint::wait_until_running_threads_in_safepoint(
                 PerClientSafepointData::safepoint(client),
@@ -862,79 +819,29 @@ impl GlobalSafepoint {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct GlobalSafepointEnterGlobalSafepointScopeClosure {
+pub struct EnterGlobalSafepointScopeClosure {
     pub this_: *mut GlobalSafepoint,
 }
 
-impl GlobalSafepointEnterGlobalSafepointScopeClosure {
+impl EnterGlobalSafepointScopeClosure {
     #[inline]
     pub unsafe fn call(this: *const Self) { RecursiveMutex::lock(&raw mut (*(*this).this_).clients_mutex); }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct GlobalSafepointEnterGlobalSafepointScopeClosure_2 {
-    pub clients: *mut VectorPerClientSafepointData,
-    pub initiator: *mut Isolate,
-}
-
-impl GlobalSafepointEnterGlobalSafepointScopeClosure_2 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, client: *mut Isolate) {
-        VectorPerClientSafepointData::emplace_back_isolate_ptr_ref((*this).clients, client);
-        IsolateSafepoint::initiate_global_safepoint_scope(
-            Heap::safepoint(Isolate::heap(client)),
-            (*this).initiator,
-            VectorPerClientSafepointData::back((*this).clients),
-        );
-    }
-}
-
-impl optimizing_compile_dispatcher::Call_2 for GlobalSafepointEnterGlobalSafepointScopeClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) { GlobalSafepointEnterGlobalSafepointScopeClosure::call(this) }
-}
-
-impl Call for GlobalSafepointEnterGlobalSafepointScopeClosure_2 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, client: *mut Isolate) {
-        GlobalSafepointEnterGlobalSafepointScopeClosure_2::call(this, client)
-    }
-}
+rt::forward!(EnterGlobalSafepointScopeClosure as Call: call(this: *const Self) = Self::call);
 
 impl GlobalSafepoint {
     pub unsafe fn leave_global_safepoint_scope(this: *mut Self, initiator: *mut Isolate) {
         (*this).active_safepoint_scopes = (*this).active_safepoint_scopes.wrapping_sub(1);
         if (*this).active_safepoint_scopes == 0 {
-            Self::iterate_shared_space_and_client_isolates::<LeaveGlobalSafepointScopeClosure>(
-                this,
-                LeaveGlobalSafepointScopeClosure { initiator },
-            );
+            Self::iterate_shared_space_and_client_isolates(this, move |client: *mut Isolate| {
+                let client_heap = Isolate::heap_mut(client);
+                IsolateSafepoint::leave_global_safepoint_scope(Heap::safepoint(client_heap), initiator);
+            });
         }
         RecursiveMutex::unlock(&raw mut (*this).clients_mutex);
     }
-}
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct LeaveGlobalSafepointScopeClosure {
-    pub initiator: *mut Isolate,
-}
-
-impl LeaveGlobalSafepointScopeClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, client: *mut Isolate) {
-        let client_heap = Isolate::heap(client);
-        IsolateSafepoint::leave_global_safepoint_scope(Heap::safepoint(client_heap), (*this).initiator);
-    }
-}
-
-impl Call for LeaveGlobalSafepointScopeClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, client: *mut Isolate) { LeaveGlobalSafepointScopeClosure::call(this, client) }
-}
-
-impl GlobalSafepoint {
     pub unsafe fn is_requested_for_testing(this: *mut Self) -> bool {
         if !RecursiveMutex::try_lock(&raw mut (*this).clients_mutex) {
             return true;
@@ -955,22 +862,19 @@ impl GlobalSafepointScope {
     }
 }
 
-impl Destroy<(), (), (), 0, 0, 0> for GlobalSafepointScope {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { GlobalSafepointScope::destroy(this) }
-}
+rt::forward!(GlobalSafepointScope as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 impl SafepointScope {
     pub unsafe fn construct(this: *mut Self, mut initiator: *mut Isolate, kind: SafepointKind) {
-        (*this).isolate_safepoint = optional_2::<IsolateSafepointScope, OptionalMoveBaseIsolateSafepointScope>::new();
-        (*this).global_safepoint = optional_2::<GlobalSafepointScope, OptionalMoveBaseGlobalSafepointScope>::new();
+        (*this).isolate_safepoint = OptionalIsolateSafepointScope::new();
+        (*this).global_safepoint = OptionalGlobalSafepointScope::new();
         if matches!(kind, SafepointKind::Isolate) {
-            optional_2::<IsolateSafepointScope, OptionalMoveBaseIsolateSafepointScope>::emplace_heap_ptr(
+            OptionalIsolateSafepointScope::emplace_heap(
                 &raw mut (*this).isolate_safepoint,
-                &mut Isolate::heap(initiator),
+                &mut Isolate::heap_mut(initiator),
             );
         } else {
-            optional_2::<GlobalSafepointScope, OptionalMoveBaseGlobalSafepointScope>::emplace_isolate_ptr_ref(
+            OptionalGlobalSafepointScope::emplace_isolate_ptr_ref(
                 &raw mut (*this).global_safepoint,
                 &raw mut initiator,
             );
@@ -982,18 +886,24 @@ impl SafepointScope {
         mut initiator: *mut Isolate,
         p2: GlobalSafepointForSharedSpaceIsolateTag,
     ) {
-        (*this).isolate_safepoint = optional_2::<IsolateSafepointScope, OptionalMoveBaseIsolateSafepointScope>::new();
-        (*this).global_safepoint = optional_2::<GlobalSafepointScope, OptionalMoveBaseGlobalSafepointScope>::new();
+        (*this).isolate_safepoint = OptionalIsolateSafepointScope::new();
+        (*this).global_safepoint = OptionalGlobalSafepointScope::new();
         if Isolate::is_shared_space_isolate(initiator) {
-            optional_2::<GlobalSafepointScope, OptionalMoveBaseGlobalSafepointScope>::emplace_isolate_ptr_ref(
+            OptionalGlobalSafepointScope::emplace_isolate_ptr_ref(
                 &raw mut (*this).global_safepoint,
                 &raw mut initiator,
             );
         } else {
-            optional_2::<IsolateSafepointScope, OptionalMoveBaseIsolateSafepointScope>::emplace_heap_ptr(
+            OptionalIsolateSafepointScope::emplace_heap(
                 &raw mut (*this).isolate_safepoint,
-                &mut Isolate::heap(initiator),
+                &mut Isolate::heap_mut(initiator),
             );
         }
     }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../embed/src/heap/safepoint.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

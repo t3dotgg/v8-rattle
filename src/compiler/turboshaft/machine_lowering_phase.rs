@@ -4,11 +4,10 @@
 //
 // From src/compiler/turboshaft/machine-lowering-phase.cc, src/compiler/turboshaft/machine-lowering-phase.h
 
-use crate::lib::string::CharTraitsI8;
-use crate::lib::string_view::basic_string_view;
-use crate::src::compiler::turboshaft::block_instrumentation_phase::{PhaseName, Run, SynchronizationPointName};
-use crate::src::compiler::turboshaft::copying_phase::CopyingPhaseWasmLoweringReducer;
+use crate::lib::string_view::string_view;
+use crate::src::compiler::turboshaft::copying_phase::CopyingPhaseDataViewLoweringReducer;
 use crate::src::compiler::turboshaft::phase::PipelineData;
+use crate::src::compiler::turboshaft::pipelines::{PhaseName, Run, SynchronizationPointName};
 use crate::src::zone::zone::Zone;
 
 #[repr(C)]
@@ -22,26 +21,11 @@ impl MachineLoweringPhase {
     pub unsafe fn phase_name() -> *const i8 { c"V8.TFTurboshaftMachineLowering".as_ptr() }
 
     #[inline]
-    pub unsafe fn synchronization_point_name() -> basic_string_view<i8, CharTraitsI8> {
-        basic_string_view::<i8, CharTraitsI8> {
-            __data: c"TurboshaftMachineLowering".as_ptr(),
-            __size: 25,
-            _of: std::marker::PhantomData,
-        }
-    }
+    pub unsafe fn synchronization_point_name() -> string_view { string_view::of(c"TurboshaftMachineLowering") }
 }
 
-impl PhaseName for MachineLoweringPhase {
-    #[inline(always)]
-    unsafe fn phase_name() -> *const i8 { MachineLoweringPhase::phase_name() }
-}
-
-impl SynchronizationPointName for MachineLoweringPhase {
-    #[inline(always)]
-    unsafe fn synchronization_point_name() -> basic_string_view<i8, CharTraitsI8> {
-        MachineLoweringPhase::synchronization_point_name()
-    }
-}
+rt::forward!(MachineLoweringPhase as PhaseName: phase_name() -> *const i8 = Self::phase_name);
+rt::forward!(MachineLoweringPhase as SynchronizationPointName: synchronization_point_name() -> string_view = Self::synchronization_point_name);
 
 impl MachineLoweringPhase {
     pub unsafe fn run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) {
@@ -52,13 +36,8 @@ impl MachineLoweringPhase {
         // JSGenericLoweringReducer without requiring a whole phase just for that.
         // We need the `WasmLoweringReducer` for lowering, e.g., `global.get` etc.
         // if we ended up inlining any Wasm calls.
-        CopyingPhaseWasmLoweringReducer::run(data, temp_zone);
+        CopyingPhaseDataViewLoweringReducer::run(data, temp_zone);
     }
 }
 
-impl Run for MachineLoweringPhase {
-    #[inline(always)]
-    unsafe fn run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) {
-        MachineLoweringPhase::run(this, data, temp_zone)
-    }
-}
+rt::forward!(MachineLoweringPhase as Run: run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) = Self::run);

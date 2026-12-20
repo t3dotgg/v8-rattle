@@ -9,7 +9,6 @@ use crate::include::v8_isolate::UseCounterFeature;
 use crate::include::v8_local_handle::Local;
 use crate::include::v8_maybe::NULL_MAYBE;
 use crate::include::v8_object::SideEffectType;
-use crate::include::v8_platform::PlatformVtable;
 use crate::include::v8_template::{FunctionTemplate, ObjectTemplate};
 use crate::src::api::api::{Utils, to_api_handle};
 use crate::src::api::api_arguments::FunctionCallbackArguments;
@@ -23,9 +22,7 @@ use crate::src::common::globals::{AllocationType, NewJSObjectType};
 use crate::src::common::message_template::MessageTemplate;
 use crate::src::execution::isolate::{Isolate, return_exception_if_exception, return_failure_if_exception};
 use crate::src::execution::messages::MessageLocation;
-use crate::src::handles::handles::{
-    DirectHandle, DirectHandleObjectTemplateInfo, Handle, HandleScope, handle, indirect_handle_with_isolate,
-};
+use crate::src::handles::handles::{DirectHandle, Handle, HandleScope, handle, indirect_handle_with_isolate};
 use crate::src::handles::maybe_handles::MaybeHandle;
 use crate::src::heap::factory::Factory;
 use crate::src::heap::factory_base::FactoryBase;
@@ -42,12 +39,12 @@ use crate::src::objects::objects::{Object, is_access_check_needed_heap_object};
 use crate::src::objects::oddball::Undefined;
 use crate::src::objects::oddball_predicates::{is_null, is_undefined};
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
-use crate::src::objects::tagged::{
-    Tagged, TaggedHeapObject, TaggedObject, TaggedUndefinedUnionObjectTemplateInfo, TaggedUnion,
-};
+use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedObject, TaggedUnion};
 use crate::src::objects::templates::{FunctionTemplateInfo, ObjectTemplateInfo};
-use crate::src::objects::union::{Union, UnionHeapNumberBigInt};
+use crate::src::objects::union::{JSAny, Union};
 use crate::src::roots::roots::ReadOnlyRoots;
+#[cfg(not(feature = "libv8.so"))]
+use crate::include::v8_platform::Platform;
 
 /// Returns true if the function can legally be called with this receiver,
 /// otherwise false.
@@ -135,7 +132,7 @@ pub unsafe fn handle_api_call_helper_no_is_construct(
         return MaybeHandle::from_null_maybe_type(NULL_MAYBE);
     }
     if FunctionTemplateInfo::has_callback::<Isolate>(fun_data.arrow().arrow().arrow(), isolate) {
-        let raw_result: TaggedUnion<UnionHeapNumberBigInt, TaggedObject> = {
+        let raw_result: TaggedUnion<JSAny, TaggedObject> = {
             rt::object!(
                 FunctionCallbackArguments,
                 custom = FunctionCallbackArguments::construct::<DirectHandle<Object>>(
@@ -148,10 +145,9 @@ pub unsafe fn handle_api_call_helper_no_is_construct(
             FunctionCallbackArguments::call_or_construct(custom, isolate, fun_data.deref(), false)
         };
         return_exception_if_exception!(isolate);
-        return MaybeHandle::from_handle::<UnionHeapNumberBigInt>(handle::<
-            TaggedUnion<UnionHeapNumberBigInt, TaggedObject>,
-            UnionHeapNumberBigInt,
-        >(raw_result, isolate));
+        return MaybeHandle::from_handle::<JSAny>(handle::<TaggedUnion<JSAny, TaggedObject>, JSAny>(
+            raw_result, isolate,
+        ));
     }
     MaybeHandle::from_handle::<JSReceiver>(js_receiver)
 }
@@ -175,14 +171,14 @@ pub unsafe fn handle_api_call_helper_is_construct_usize(
         FunctionTemplateInfo::set_instance_template(
             isolate,
             fun_data,
-            DirectHandleObjectTemplateInfo::from_direct_handle_object_template_info(
+            DirectHandle::<Union<Undefined, ObjectTemplateInfo>>::from_direct_handle_object_template_info(
                 Utils::open_direct_handle_object_template(Local::<ObjectTemplate>::deref(&raw const templ)),
             ),
         );
     }
     let instance_template = DirectHandle::<ObjectTemplateInfo>::with_object(
         cast::<
-            TaggedUndefinedUnionObjectTemplateInfo,
+            TaggedUnion<Union<Undefined, ObjectTemplateInfo>>,
             Tagged<ObjectTemplateInfo>,
             ObjectTemplateInfo,
             Union<Undefined, ObjectTemplateInfo>,
@@ -203,7 +199,7 @@ pub unsafe fn handle_api_call_helper_is_construct_usize(
     // observe the actual value of the receiver.
     *receiver_location_on_stack = HeapObject::ptr(js_receiver.arrow().arrow() as *const HeapObject);
     if FunctionTemplateInfo::has_callback::<Isolate>(fun_data.arrow().arrow().arrow(), isolate) {
-        let raw_result: TaggedUnion<UnionHeapNumberBigInt, TaggedObject> = {
+        let raw_result: TaggedUnion<JSAny, TaggedObject> = {
             rt::object!(
                 FunctionCallbackArguments,
                 custom = FunctionCallbackArguments::construct_with_new_target::<usize>(
@@ -218,10 +214,9 @@ pub unsafe fn handle_api_call_helper_is_construct_usize(
         };
         return_exception_if_exception!(isolate);
         if is_js_receiver(raw_result.base) {
-            return MaybeHandle::from_handle::<UnionHeapNumberBigInt>(handle::<
-                TaggedUnion<UnionHeapNumberBigInt, TaggedObject>,
-                UnionHeapNumberBigInt,
-            >(raw_result, isolate));
+            return MaybeHandle::from_handle::<JSAny>(handle::<TaggedUnion<JSAny, TaggedObject>, JSAny>(
+                raw_result, isolate,
+            ));
         }
     }
     MaybeHandle::from_handle::<JSReceiver>(js_receiver)
@@ -245,14 +240,14 @@ pub unsafe fn handle_api_call_helper_is_construct_object(
         FunctionTemplateInfo::set_instance_template(
             isolate,
             fun_data,
-            DirectHandleObjectTemplateInfo::from_direct_handle_object_template_info(
+            DirectHandle::<Union<Undefined, ObjectTemplateInfo>>::from_direct_handle_object_template_info(
                 Utils::open_direct_handle_object_template(Local::<ObjectTemplate>::deref(&raw const templ)),
             ),
         );
     }
     let instance_template = DirectHandle::<ObjectTemplateInfo>::with_object(
         cast::<
-            TaggedUndefinedUnionObjectTemplateInfo,
+            TaggedUnion<Union<Undefined, ObjectTemplateInfo>>,
             Tagged<ObjectTemplateInfo>,
             ObjectTemplateInfo,
             Union<Undefined, ObjectTemplateInfo>,
@@ -269,7 +264,7 @@ pub unsafe fn handle_api_call_helper_is_construct_object(
         return MaybeHandle::from_null_maybe_type(NULL_MAYBE);
     }
     if FunctionTemplateInfo::has_callback::<Isolate>(fun_data.arrow().arrow().arrow(), isolate) {
-        let raw_result: TaggedUnion<UnionHeapNumberBigInt, TaggedObject> = {
+        let raw_result: TaggedUnion<JSAny, TaggedObject> = {
             rt::object!(
                 FunctionCallbackArguments,
                 custom = FunctionCallbackArguments::construct_with_new_target::<DirectHandle<Object>>(
@@ -284,10 +279,9 @@ pub unsafe fn handle_api_call_helper_is_construct_object(
         };
         return_exception_if_exception!(isolate);
         if is_js_receiver(raw_result.base) {
-            return MaybeHandle::from_handle::<UnionHeapNumberBigInt>(handle::<
-                TaggedUnion<UnionHeapNumberBigInt, TaggedObject>,
-                UnionHeapNumberBigInt,
-            >(raw_result, isolate));
+            return MaybeHandle::from_handle::<JSAny>(handle::<TaggedUnion<JSAny, TaggedObject>, JSAny>(
+                raw_result, isolate,
+            ));
         }
     }
     MaybeHandle::from_handle::<JSReceiver>(js_receiver)
@@ -331,6 +325,7 @@ pub unsafe fn builtin_impl_handle_api_construct(args: BuiltinArguments, isolate:
     return result.deref_object();
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl Builtins {
     pub unsafe fn invoke_api_function(
         isolate: *mut Isolate,
@@ -354,8 +349,7 @@ impl Builtins {
                 return MaybeHandle::new();
             }
             if !DumpOnJavascriptExecution::is_allowed(isolate) {
-                let object = V8::get_current_platform();
-                ((**(object as *const *const PlatformVtable)).dump_without_crashing)(object);
+                Platform::dyn_dump_without_crashing(V8::get_current_platform());
                 if is_construct {
                     // TODO(crbug.com/576333024): Fix callers to handle empty return values
                     // without a pending exception when DumpOnJavascriptExecution disallows
@@ -399,13 +393,11 @@ impl Builtins {
 pub unsafe fn handle_api_call_as_function_or_constructor_delegate(
     isolate: *mut Isolate,
     is_construct_call: bool,
-    receiver: DirectHandle<UnionHeapNumberBigInt>,
+    receiver: DirectHandle<JSAny>,
     args: ConstVector<usize>,
 ) -> TaggedObject {
     // Get the object called.
-    let obj = cast::<TaggedUnion<UnionHeapNumberBigInt, TaggedObject>, Tagged<JSObject>, JSObject, UnionHeapNumberBigInt>(
-        receiver.deref_3(),
-    );
+    let obj = cast::<TaggedUnion<JSAny, TaggedObject>, Tagged<JSObject>, JSObject, JSAny>(receiver.deref_2());
     // Set the new target.
     let new_target: TaggedHeapObject = if is_construct_call {
         // TODO(adamk): This should be passed through in args instead of
@@ -430,7 +422,7 @@ pub unsafe fn handle_api_call_as_function_or_constructor_delegate(
     );
     let templ = cast::<TaggedObject, Tagged<FunctionTemplateInfo>, FunctionTemplateInfo, Object>(handler);
     // Get the data for the call and perform the callback.
-    let result: TaggedUnion<UnionHeapNumberBigInt, TaggedObject>;
+    let result: TaggedUnion<JSAny, TaggedObject>;
     {
         let _scope = rt::scoped(HandleScope::new(isolate));
         if is_construct_call {
@@ -440,7 +432,7 @@ pub unsafe fn handle_api_call_as_function_or_constructor_delegate(
                     isolate,
                     templ,
                     new_target,
-                    receiver.deref_3().base,
+                    receiver.deref_2().base,
                     args
                 )
             );
@@ -448,7 +440,7 @@ pub unsafe fn handle_api_call_as_function_or_constructor_delegate(
         } else {
             rt::object!(
                 FunctionCallbackArguments,
-                custom = FunctionCallbackArguments::construct::<usize>(isolate, templ, receiver.deref_3().base, args)
+                custom = FunctionCallbackArguments::construct::<usize>(isolate, templ, receiver.deref_2().base, args)
             );
             result = FunctionCallbackArguments::call_or_construct(custom, isolate, templ, is_construct_call);
         }
@@ -481,7 +473,7 @@ pub unsafe fn builtin_impl_handle_api_call_as_function_delegate(
     handle_api_call_as_function_or_constructor_delegate(
         isolate,
         false,
-        DirectHandle::<UnionHeapNumberBigInt>::from_handle(args.receiver()),
+        DirectHandle::<JSAny>::from_handle(args.receiver()),
         vector_of_with_size::<*mut usize, Vector<usize>>(
             args.address_of_first_argument(),
             args.argc_without_receiver() as usize,
@@ -513,7 +505,7 @@ pub unsafe fn builtin_impl_handle_api_call_as_constructor_delegate(
     handle_api_call_as_function_or_constructor_delegate(
         isolate,
         true,
-        DirectHandle::<UnionHeapNumberBigInt>::from_handle(args.receiver()),
+        DirectHandle::<JSAny>::from_handle(args.receiver()),
         vector_of_with_size::<*mut usize, Vector<usize>>(
             args.address_of_first_argument(),
             args.argc_without_receiver() as usize,
@@ -521,3 +513,9 @@ pub unsafe fn builtin_impl_handle_api_call_as_constructor_delegate(
         .to_usize_vector(),
     )
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../embed/src/builtins/builtins_api.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

@@ -8,8 +8,7 @@ use crate::imports::construct_with_file_and_severity;
 use crate::lib::absl::base::log_severity::LOG_DEBUG_FATAL;
 use crate::lib::absl::log::internal::log_message::LogMessage;
 use crate::lib::absl::log::internal::voidify::Voidify;
-use crate::lib::string::CharTraitsI8;
-use crate::lib::string_view::basic_string_view;
+use crate::lib::string_view::string_view;
 use crate::third_party::re2::src::re2::pod_array::PODArray;
 use crate::third_party::re2::src::re2::prog::{InstOp, Prog, ProgAnchor, ProgInst, ProgMatchKind, begin_ptr, end_ptr};
 
@@ -44,9 +43,9 @@ pub struct BitState {
     /// program being run
     pub prog: *mut Prog,
     /// text being searched
-    pub text: basic_string_view<i8, CharTraitsI8>,
+    pub text: string_view,
     /// greater context of text being searched
-    pub context: basic_string_view<i8, CharTraitsI8>,
+    pub context: string_view,
     /// whether search is anchored at text.begin()
     pub anchored: bool,
     /// whether search wants leftmost-longest match
@@ -54,7 +53,7 @@ pub struct BitState {
     /// whether match must end at text.end()
     pub endmatch: bool,
     /// submatches to fill in
-    pub submatch: *mut basic_string_view<i8, CharTraitsI8>,
+    pub submatch: *mut string_view,
     ///   # of submatches to fill in
     pub nsubmatch: i32,
     /// bitmap: (list ID, char*) pairs visited
@@ -87,12 +86,12 @@ impl rt::Destroy for BitState {
 impl BitState {
     pub unsafe fn construct(this: *mut Self, prog: *mut Prog) {
         (*this).prog = prog;
-        (*this).text = basic_string_view::<i8, CharTraitsI8>::new();
-        (*this).context = basic_string_view::<i8, CharTraitsI8>::new();
+        (*this).text = string_view::new();
+        (*this).context = string_view::new();
         (*this).anchored = false;
         (*this).longest = false;
         (*this).endmatch = false;
-        (*this).submatch = std::ptr::null_mut::<basic_string_view<i8, CharTraitsI8>>();
+        (*this).submatch = std::ptr::null_mut::<string_view>();
         (*this).nsubmatch = 0;
         (*this).visited = PODArray::<usize>::new();
         (*this).cap = PODArray::<*const i8>::new();
@@ -108,12 +107,7 @@ impl BitState {
     /// caller can do those loads once instead of this code dereferencing
     /// them multiple times.
     #[inline]
-    pub unsafe fn should_visit(
-        text: basic_string_view<i8, CharTraitsI8>,
-        visited: *mut usize,
-        list_id: u16,
-        p: *const i8,
-    ) -> bool {
+    pub unsafe fn should_visit(text: string_view, visited: *mut usize, list_id: u16, p: *const i8) -> bool {
         let n = (list_id as i32)
             .wrapping_mul(text.size().wrapping_add(1) as i32)
             .wrapping_add(rt::ptr_diff(p, text.data()) as i32);
@@ -389,7 +383,7 @@ impl BitState {
                         {
                             let mut i: i32 = 0;
                             while i < (*this).nsubmatch {
-                                *(*this).submatch.offset(i as isize) = basic_string_view::<i8, CharTraitsI8>::with_s(
+                                *(*this).submatch.offset(i as isize) = string_view::with_s(
                                     *(*this).cap.index(2i32.wrapping_mul(i)),
                                     rt::ptr_diff(
                                         *(*this).cap.index(2i32.wrapping_mul(i).wrapping_add(1)),
@@ -427,11 +421,11 @@ impl BitState {
     /// Search text (within context) for prog.
     pub unsafe fn search(
         this: *mut Self,
-        text: basic_string_view<i8, CharTraitsI8>,
-        context: basic_string_view<i8, CharTraitsI8>,
+        text: string_view,
+        context: string_view,
         anchored: bool,
         longest: bool,
-        submatch: *mut basic_string_view<i8, CharTraitsI8>,
+        submatch: *mut string_view,
         nsubmatch: i32,
     ) -> bool {
         // Search parameters.
@@ -453,7 +447,7 @@ impl BitState {
         (*this).nsubmatch = nsubmatch;
         let mut i: i32 = 0;
         while i < (*this).nsubmatch {
-            *(*this).submatch.offset(i as isize) = basic_string_view::<i8, CharTraitsI8>::new();
+            *(*this).submatch.offset(i as isize) = string_view::new();
             i += 1;
         }
         // Allocate scratch space.
@@ -521,17 +515,17 @@ impl Prog {
     /// Bit-state search.
     pub unsafe fn search_bit_state(
         this: *mut Self,
-        text: basic_string_view<i8, CharTraitsI8>,
-        context: basic_string_view<i8, CharTraitsI8>,
+        text: string_view,
+        context: string_view,
         mut anchor: ProgAnchor,
         kind: ProgMatchKind,
-        mut match_: *mut basic_string_view<i8, CharTraitsI8>,
+        mut match_: *mut string_view,
         mut nmatch: i32,
     ) -> bool {
         // If full match, we ask for an anchored longest match
         // and then check that match[0] == text.
         // So make sure match[0] exists.
-        let mut sp0 = basic_string_view::<i8, CharTraitsI8>::new();
+        let mut sp0 = string_view::new();
         if matches!(kind, ProgMatchKind::FullMatch) {
             anchor = ProgAnchor::Anchored;
             if nmatch < 1 {

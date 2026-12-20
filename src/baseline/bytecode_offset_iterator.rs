@@ -4,12 +4,11 @@
 //
 // From src/baseline/bytecode-offset-iterator.cc, src/baseline/bytecode-offset-iterator.h
 
-use crate::experimental::fuzztests::modules_fuzztest::Destroy;
+use crate::include::v8_maybe::Destroy;
 use crate::lib::optional::optional;
-use crate::opaque::HeapObjectSizeTag;
-use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::strong_alias::SafeHeapObjectSize;
 use crate::src::base::vlq::vlq_decode_unsigned_str;
-use crate::src::common::assert_scope::PerThreadAssertScopeEmpty;
+use crate::src::common::assert_scope::DisallowGarbageCollection;
 use crate::src::common::globals::FUNCTION_ENTRY_BYTECODE_OFFSET;
 use crate::src::handles::handles::Handle;
 use crate::src::heap::gc_callbacks::GCCallbacksInSafepoint;
@@ -17,7 +16,7 @@ use crate::src::heap::local_heap::LocalHeap;
 use crate::src::interpreter::bytecode_array_iterator::BytecodeArrayIterator;
 use crate::src::objects::bytecode_array::BytecodeArray;
 use crate::src::objects::fixed_array_base::TrustedFixedArrayBase;
-use crate::src::objects::fixed_primitive_array::{PrimitiveArrayBaseTrustedByteArray, TrustedByteArray};
+use crate::src::objects::fixed_primitive_array::{PrimitiveArrayBase, TrustedByteArray};
 use crate::src::objects::tagged::Tagged;
 
 #[repr(C)]
@@ -33,7 +32,7 @@ pub struct BytecodeOffsetIterator {
     pub bytecode_handle_storage: Tagged<BytecodeArray>,
     pub bytecode_iterator: BytecodeArrayIterator,
     pub local_heap: *mut LocalHeap,
-    pub no_gc: optional<PerThreadAssertScopeEmpty<false>>,
+    pub no_gc: optional<DisallowGarbageCollection>,
 }
 
 impl BytecodeOffsetIterator {
@@ -94,23 +93,25 @@ impl rt::Destroy for BytecodeOffsetIterator {
 }
 
 impl BytecodeOffsetIterator {
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn construct(
         this: *mut Self,
         mapping_table: Handle<TrustedByteArray>,
         bytecodes: Handle<BytecodeArray>,
     ) {
         (*this).mapping_table = mapping_table;
-        (*this).data_start_address = PrimitiveArrayBaseTrustedByteArray::begin(
-            (*this).mapping_table.arrow().arrow() as *mut PrimitiveArrayBaseTrustedByteArray
+        (*this).data_start_address = PrimitiveArrayBase::<TrustedByteArray, u8, TrustedFixedArrayBase>::begin(
+            (*this).mapping_table.arrow().arrow()
+                as *mut PrimitiveArrayBase<TrustedByteArray, u8, TrustedFixedArrayBase>,
         );
-        (*this).data_length = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut TrustedFixedArrayBase::ulength(
+        (*this).data_length = *SafeHeapObjectSize::value_move(&mut TrustedFixedArrayBase::ulength(
             (*this).mapping_table.arrow().arrow() as *const TrustedFixedArrayBase,
         ));
         (*this).current_index = 0;
         (*this).bytecode_handle_storage = <Tagged<BytecodeArray>>::new();
         BytecodeArrayIterator::construct(&raw mut (*this).bytecode_iterator, bytecodes, 0);
         (*this).local_heap = LocalHeap::current();
-        (*this).no_gc = optional::<PerThreadAssertScopeEmpty<false>>::new();
+        (*this).no_gc = optional::<DisallowGarbageCollection>::new();
         LocalHeap::add_gc_epilogue_callback(
             (*this).local_heap,
             Some(Self::update_pointers_callback),
@@ -127,9 +128,10 @@ impl BytecodeOffsetIterator {
         bytecodes: Tagged<BytecodeArray>,
     ) {
         (*this).mapping_table = Handle::<TrustedByteArray>::new();
-        (*this).data_start_address =
-            PrimitiveArrayBaseTrustedByteArray::begin(mapping_table.arrow() as *mut PrimitiveArrayBaseTrustedByteArray);
-        (*this).data_length = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut TrustedFixedArrayBase::ulength(
+        (*this).data_start_address = PrimitiveArrayBase::<TrustedByteArray, u8, TrustedFixedArrayBase>::begin(
+            mapping_table.arrow() as *mut PrimitiveArrayBase<TrustedByteArray, u8, TrustedFixedArrayBase>,
+        );
+        (*this).data_length = *SafeHeapObjectSize::value_move(&mut TrustedFixedArrayBase::ulength(
             mapping_table.arrow() as *const TrustedFixedArrayBase,
         ));
         (*this).current_index = 0;
@@ -140,11 +142,12 @@ impl BytecodeOffsetIterator {
             0,
         );
         (*this).local_heap = std::ptr::null_mut::<LocalHeap>();
-        (*this).no_gc = optional::<PerThreadAssertScopeEmpty<false>>::new();
-        optional::<PerThreadAssertScopeEmpty<false>>::emplace_0_3(&raw mut (*this).no_gc);
+        (*this).no_gc = optional::<DisallowGarbageCollection>::new();
+        optional::<DisallowGarbageCollection>::emplace_0_3(&raw mut (*this).no_gc);
         Self::initialize(this);
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn destroy(this: *mut Self) {
         if !(*this).local_heap.is_null() {
             LocalHeap::remove_gc_epilogue_callback(
@@ -157,10 +160,7 @@ impl BytecodeOffsetIterator {
     }
 }
 
-impl Destroy<(), (), (), 0, 0, 0> for BytecodeOffsetIterator {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { BytecodeOffsetIterator::destroy(this) }
-}
+rt::forward!(BytecodeOffsetIterator as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 impl BytecodeOffsetIterator {
     pub unsafe fn initialize(this: *mut Self) {
@@ -172,8 +172,15 @@ impl BytecodeOffsetIterator {
     }
 
     pub unsafe fn update_pointers(this: *mut Self) {
-        (*this).data_start_address = PrimitiveArrayBaseTrustedByteArray::begin(
-            (*this).mapping_table.arrow().arrow() as *mut PrimitiveArrayBaseTrustedByteArray
+        (*this).data_start_address = PrimitiveArrayBase::<TrustedByteArray, u8, TrustedFixedArrayBase>::begin(
+            (*this).mapping_table.arrow().arrow()
+                as *mut PrimitiveArrayBase<TrustedByteArray, u8, TrustedFixedArrayBase>,
         );
     }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../embed/src/baseline/bytecode_offset_iterator.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

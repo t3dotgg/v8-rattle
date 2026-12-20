@@ -39,15 +39,15 @@ impl Frac128 {
     /// Convert Frac128 number to Frac64 with truncation.
     #[inline]
     pub unsafe fn to_frac64(this: *const Self) -> Frac64 {
-        rt::local!(v = Frac64::construct(*array::<2>::index_const(&raw const (*this).base.val, 1)));
+        rt::local!(v = Frac64::construct(*array::<2>::index(&raw const (*this).base.val, 1)));
         *v
     }
 
     #[inline]
     pub unsafe fn bitnot(this: *const Self) -> Self {
         let mut r: Self = rt::zeroed!(Self);
-        *array::<2>::index(&raw mut r.base.val, 0) = !*array::<2>::index_const(&raw const (*this).base.val, 0);
-        *array::<2>::index(&raw mut r.base.val, 1) = !*array::<2>::index_const(&raw const (*this).base.val, 1);
+        *array::<2>::index_mut(&raw mut r.base.val, 0) = !*array::<2>::index(&raw const (*this).base.val, 0);
+        *array::<2>::index_mut(&raw mut r.base.val, 1) = !*array::<2>::index(&raw const (*this).base.val, 1);
         r
     }
 
@@ -59,7 +59,7 @@ impl Frac128 {
 
     #[inline]
     pub unsafe fn sub(self, other: Self) -> Self {
-        let r = self.base.sub_move(&mut { other.base });
+        let r = self.base.sub(&mut { other.base });
         Self::new(r.val)
     }
 

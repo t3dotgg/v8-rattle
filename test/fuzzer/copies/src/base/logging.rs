@@ -4,8 +4,8 @@
 //
 // From src/base/logging.h
 
-use crate::lib::variant::VariantString;
+use crate::lib::variant::VariantI8I32;
 use crate::test_::fuzzer::copies::lib::variant::eq;
 
 #[inline(always)]
-pub unsafe fn cmp_eq_impl(lhs: *const VariantString, rhs: *const VariantString) -> bool { eq(lhs, rhs) }
+pub unsafe fn cmp_eq_impl(lhs: *const VariantI8I32, rhs: *const VariantI8I32) -> bool { eq(lhs, rhs) }

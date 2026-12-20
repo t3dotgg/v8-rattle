@@ -4,12 +4,13 @@
 //
 // From src/sandbox/sandbox-malloc.h
 
-use crate::include::v8_platform::AllocatorVtable;
 use crate::src::base::numerics::checked_math::check_mul;
 use crate::src::base::numerics::safe_conversions_impl::IntegerRepresentation;
 use crate::src::execution::isolate::Isolate;
 use crate::src::init::isolate_group::IsolateGroup;
 use crate::src::init::v8::{NO_OOM_DETAILS, V8};
+#[cfg(not(feature = "libv8.so"))]
+use crate::include::v8_platform::Allocator;
 
 // General-purpose memory allocator for in-sandbox memory.
 //
@@ -23,6 +24,7 @@ use crate::src::init::v8::{NO_OOM_DETAILS, V8};
 // can corrupt the contents of the returned buffers arbitrarily. As such, it is
 // for example generally unsafe to store any pointers in the returned memory.
 
+#[cfg(not(feature = "libv8.so"))]
 pub unsafe fn sandbox_alloc_array(num_elements: usize) -> *mut u8 {
     // It is generally unsafe to allocate non-trivial objects inside the sandbox,
     // in particular anything containing pointers. The static_assert is a
@@ -33,8 +35,7 @@ pub unsafe fn sandbox_alloc_array(num_elements: usize) -> *mut u8 {
         .value_or_die::<{ IntegerRepresentation::Unsigned as i32 }>()
         .to_usize();
     let allocator = IsolateGroup::get_in_sandbox_allocator(IsolateGroup::current());
-    let raw_memory: *mut rt::c_void =
-        ((**(allocator as *const *const AllocatorVtable)).allocate_uninitialized)(allocator, size);
+    let raw_memory = Allocator::allocate_uninitialized(allocator, size);
     if raw_memory.is_null() {
         V8::fatal_process_out_of_memory(
             std::ptr::null_mut::<Isolate>(),
@@ -46,10 +47,11 @@ pub unsafe fn sandbox_alloc_array(num_elements: usize) -> *mut u8 {
     raw_memory as *mut u8
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[inline]
 pub unsafe fn sandbox_free(ptr: *mut rt::c_void) {
     let allocator = IsolateGroup::get_in_sandbox_allocator(IsolateGroup::current());
-    ((**(allocator as *const *const AllocatorVtable)).free)(allocator, ptr);
+    Allocator::free(allocator, ptr);
 }
 
 /// Deleter struct for use with std::unique_ptr:
@@ -66,3 +68,9 @@ impl SandboxFreeDeleter {
     #[inline]
     pub unsafe fn call(self, p: *mut rt::c_void) { sandbox_free(p); }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../embed/src/sandbox/sandbox_malloc.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

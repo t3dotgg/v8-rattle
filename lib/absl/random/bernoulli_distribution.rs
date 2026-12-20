@@ -14,8 +14,8 @@
 //
 // From third_party/abseil-cpp/absl/random/bernoulli_distribution.h
 
-use crate::lib::absl::random::internal::fast_uniform_bits::FastUniformBits;
-use crate::third_party::fuzztest::src::fuzztest::internal::fuzzing_mock_stream::Call;
+use crate::lib::absl::random::internal::fast_uniform_bits::{Call, FastUniformBits};
+use crate::lib::tuple::NewWithMean;
 
 /// absl::bernoulli_distribution is a drop in replacement for
 /// std::bernoulli_distribution. It guarantees that (given a perfect
@@ -48,16 +48,16 @@ impl bernoulli_distribution {
     pub unsafe fn new(p: f64) -> Self { Self { param: bernoulli_distribution_param_type::new(p) } }
 
     #[inline]
-    pub unsafe fn call<URBG: Copy>(this: *mut Self, g: *mut URBG) -> bool
+    pub unsafe fn call<URBG: Copy, const N: usize>(this: *mut Self, g: *mut URBG) -> bool
     where
         URBG: Call,
     {
         // NOLINT(runtime/references)
-        Self::generate::<URBG>((*this).param.p(), g)
+        Self::generate::<URBG, N>((*this).param.p(), g)
     }
 
     /// NOLINT(runtime/references)
-    pub unsafe fn generate<URBG: Copy>(mut p: f64, g: *mut URBG) -> bool
+    pub unsafe fn generate<URBG: Copy, const N: usize>(mut p: f64, g: *mut URBG) -> bool
     where
         URBG: Call,
     {
@@ -80,7 +80,7 @@ impl bernoulli_distribution {
             // implementation converts first to the signed type and then convert to
             // unsigned (which is a no-op).
             let c = rt::f64_to_isize(p * Self::P32 as f64) as usize;
-            let v = FastUniformBits::<u32>::call::<URBG, 0, 0>(&raw mut fast_u32, g);
+            let v = FastUniformBits::<u32>::call::<URBG, N, 0, 0>(&raw mut fast_u32, g);
             // FAST PATH: this path fails with probability 1/2^32.  Note that simply
             // returning v <= c would approximate P very well (up to an absolute error
             // of 1/2^32); the slow path (taken in that range of possible error, in the
@@ -129,11 +129,4 @@ impl bernoulli_distribution {
     pub const P32: usize = 1 << 32;
 }
 
-pub trait New: Sized {
-    unsafe fn new(mean: f64) -> Self;
-}
-
-impl New for bernoulli_distribution {
-    #[inline(always)]
-    unsafe fn new(p: f64) -> Self { bernoulli_distribution::new(p) }
-}
+rt::forward!(bernoulli_distribution as NewWithMean: new(p: f64) -> Self = Self::new);

@@ -18,7 +18,7 @@ use crate::src::interpreter::bytecode_label::{BytecodeLabel, BytecodeLabels, Byt
 use crate::src::interpreter::bytecode_register::Register;
 use crate::src::objects::feedback_vector::{FeedbackVector, FeedbackVectorSpec};
 use crate::src::zone::zone::{Zone, ZoneObject};
-use crate::src::zone::zone_containers::ZoneVector;
+use crate::src::zone::zone_containers::{IntVector, ZoneVector};
 use crate::src::zone::zone_list::ZoneList;
 
 #[repr(C)]
@@ -31,7 +31,7 @@ pub struct ControlFlowBuilder {
 impl ControlFlowBuilder {
     #[inline]
     pub unsafe fn new(builder: *mut BytecodeArrayBuilder) -> Self {
-        Self { vptr: &raw const CONTROL_FLOW_BUILDER_VTABLE.0.0.slots as *const rt::Table, builder }
+        Self { vptr: rt::table!(CONTROL_FLOW_BUILDER_VTABLE), builder }
     }
 
     #[inline]
@@ -82,7 +82,7 @@ impl BreakableControlFlowBuilder {
         node: *mut AstNode,
     ) {
         *(this as *mut ControlFlowBuilder) = ControlFlowBuilder::new(builder);
-        (*this).base.vptr = &raw const BREAKABLE_CONTROL_FLOW_BUILDER_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(BREAKABLE_CONTROL_FLOW_BUILDER_VTABLE);
         BytecodeLabels::construct(&raw mut (*this).break_labels, BytecodeArrayBuilder::zone(builder));
         (*this).node = node;
         (*this).block_coverage_builder = block_coverage_builder;
@@ -154,7 +154,7 @@ impl BlockBuilder {
             block_coverage_builder,
             &raw mut (*statement).base.base,
         );
-        (*this).base.base.vptr = &raw const BLOCK_BUILDER_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(BLOCK_BUILDER_VTABLE);
     }
 }
 
@@ -217,7 +217,7 @@ impl LoopBuilder {
             block_coverage_builder,
             node,
         );
-        (*this).base.base.vptr = &raw const LOOP_BUILDER_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(LOOP_BUILDER_VTABLE);
         (*this).loop_header = BytecodeLoopHeader::new();
         BytecodeLabels::construct(&raw mut (*this).continue_labels, BytecodeArrayBuilder::zone(builder));
         BytecodeLabels::construct(&raw mut (*this).end_labels, BytecodeArrayBuilder::zone(builder));
@@ -312,12 +312,12 @@ impl SwitchBuilder {
             block_coverage_builder,
             &raw mut (*statement).base.base.base,
         );
-        (*this).base.base.vptr = &raw const SWITCH_BUILDER_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(SWITCH_BUILDER_VTABLE);
         (*this).case_sites = ZoneVector::<BytecodeLabel>::new(BytecodeArrayBuilder::zone(builder));
         BytecodeLabels::construct(&raw mut (*this).default, BytecodeArrayBuilder::zone(builder));
         BytecodeLabels::construct(&raw mut (*this).fall_through, BytecodeArrayBuilder::zone(builder));
         (*this).jump_table = jump_table;
-        ZoneVector::<BytecodeLabel>::resize_usize_3(&raw mut (*this).case_sites, number_of_cases as usize);
+        ZoneVector::<BytecodeLabel>::resize_2(&raw mut (*this).case_sites, number_of_cases as usize);
     }
 
     #[inline]
@@ -384,7 +384,7 @@ impl TryCatchBuilder {
             block_coverage_builder,
             statement,
         };
-        this.base.vptr = &raw const TRY_CATCH_BUILDER_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(TRY_CATCH_BUILDER_VTABLE);
         this
     }
 }
@@ -437,7 +437,7 @@ impl TryFinallyBuilder {
         catch_prediction: CatchPrediction,
     ) {
         *(this as *mut ControlFlowBuilder) = ControlFlowBuilder::new(builder);
-        (*this).base.vptr = &raw const TRY_FINALLY_BUILDER_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(TRY_FINALLY_BUILDER_VTABLE);
         (*this).handler_id = BytecodeArrayBuilder::new_handler_entry(builder);
         (*this).catch_prediction = catch_prediction;
         (*this).handler = BytecodeLabel::new();
@@ -480,8 +480,8 @@ pub struct ConditionalChainControlFlowBuilder {
     pub then_count: usize,
     pub then_labels_list: ZoneList<*mut BytecodeLabels>,
     pub else_labels_list: ZoneList<*mut BytecodeLabels>,
-    pub block_coverage_then_slots: ZoneVector<i32>,
-    pub block_coverage_else_slots: ZoneVector<i32>,
+    pub block_coverage_then_slots: IntVector,
+    pub block_coverage_else_slots: IntVector,
     pub block_coverage_builder: *mut BlockCoverageBuilder,
 }
 
@@ -495,7 +495,7 @@ impl ConditionalChainControlFlowBuilder {
         then_count: usize,
     ) {
         *(this as *mut ControlFlowBuilder) = ControlFlowBuilder::new(builder);
-        (*this).base.vptr = &raw const CONDITIONAL_CHAIN_CONTROL_FLOW_BUILDER_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(CONDITIONAL_CHAIN_CONTROL_FLOW_BUILDER_VTABLE);
         BytecodeLabels::construct(&raw mut (*this).end_labels, BytecodeArrayBuilder::zone(builder));
         (*this).then_count = then_count;
         (*this).then_labels_list =
@@ -503,9 +503,9 @@ impl ConditionalChainControlFlowBuilder {
         (*this).else_labels_list =
             ZoneList::<*mut BytecodeLabels>::new((*this).then_count as i32, BytecodeArrayBuilder::zone(builder));
         (*this).block_coverage_then_slots =
-            ZoneVector::<i32>::with_size_i32((*this).then_count, BytecodeArrayBuilder::zone(builder));
+            IntVector::with_size_i32((*this).then_count, BytecodeArrayBuilder::zone(builder));
         (*this).block_coverage_else_slots =
-            ZoneVector::<i32>::with_size_i32((*this).then_count, BytecodeArrayBuilder::zone(builder));
+            IntVector::with_size_i32((*this).then_count, BytecodeArrayBuilder::zone(builder));
         (*this).block_coverage_builder = block_coverage_builder;
         let zone = BytecodeArrayBuilder::zone(builder);
         let mut i: usize = 0;
@@ -524,18 +524,18 @@ impl ConditionalChainControlFlowBuilder {
         }
         if !block_coverage_builder.is_null() {
             let conditional_chain = AstNode::as_conditional_chain(node);
-            ZoneVector::<i32>::resize_i32(&raw mut (*this).block_coverage_then_slots, (*this).then_count);
-            ZoneVector::<i32>::resize_i32(&raw mut (*this).block_coverage_else_slots, (*this).then_count);
+            IntVector::resize(&raw mut (*this).block_coverage_then_slots, (*this).then_count);
+            IntVector::resize(&raw mut (*this).block_coverage_else_slots, (*this).then_count);
             let mut i: usize = 0;
             while i < (*this).then_count {
-                *ZoneVector::<i32>::index(&raw mut (*this).block_coverage_then_slots, i) =
+                *IntVector::index_mut(&raw mut (*this).block_coverage_then_slots, i) =
                     BlockCoverageBuilder::allocate_conditional_chain_block_coverage_slot(
                         block_coverage_builder,
                         conditional_chain,
                         SourceRangeKind::Then,
                         i,
                     );
-                *ZoneVector::<i32>::index(&raw mut (*this).block_coverage_else_slots, i) =
+                *IntVector::index_mut(&raw mut (*this).block_coverage_else_slots, i) =
                     BlockCoverageBuilder::allocate_conditional_chain_block_coverage_slot(
                         block_coverage_builder,
                         conditional_chain,
@@ -559,12 +559,12 @@ impl ConditionalChainControlFlowBuilder {
 
     #[inline]
     pub unsafe fn block_coverage_then_slot_at(this: *const Self, index: usize) -> i32 {
-        *ZoneVector::<i32>::index_const(&raw const (*this).block_coverage_then_slots, index)
+        *IntVector::index(&raw const (*this).block_coverage_then_slots, index)
     }
 
     #[inline]
     pub unsafe fn block_coverage_else_slot_at(this: *const Self, index: usize) -> i32 {
-        *ZoneVector::<i32>::index_const(&raw const (*this).block_coverage_else_slots, index)
+        *IntVector::index(&raw const (*this).block_coverage_else_slots, index)
     }
 }
 
@@ -618,7 +618,7 @@ impl ConditionalControlFlowBuilder {
         node: *mut AstNode,
     ) {
         *(this as *mut ControlFlowBuilder) = ControlFlowBuilder::new(builder);
-        (*this).base.vptr = &raw const CONDITIONAL_CONTROL_FLOW_BUILDER_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(CONDITIONAL_CONTROL_FLOW_BUILDER_VTABLE);
         BytecodeLabels::construct(&raw mut (*this).end_labels, BytecodeArrayBuilder::zone(builder));
         BytecodeLabels::construct(&raw mut (*this).then_labels, BytecodeArrayBuilder::zone(builder));
         BytecodeLabels::construct(&raw mut (*this).else_labels, BytecodeArrayBuilder::zone(builder));
@@ -672,7 +672,7 @@ pub static CONDITIONAL_CONTROL_FLOW_BUILDER_VTABLE: rt::Const<(rt::VTable<Condit
 
 impl BreakableControlFlowBuilder {
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.vptr = &raw const BREAKABLE_CONTROL_FLOW_BUILDER_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(BREAKABLE_CONTROL_FLOW_BUILDER_VTABLE);
         Self::bind_break_target(this);
         if !(*this).block_coverage_builder.is_null() {
             BlockCoverageBuilder::increment_block_counter_zone_object(
@@ -826,7 +826,7 @@ impl SwitchBuilder {
     pub unsafe fn bind_case_target_for_compare_jump(this: *mut Self, index: i32, clause: *mut CaseClause) {
         BytecodeArrayBuilder::bind(
             ControlFlowBuilder::builder(this as *const ControlFlowBuilder),
-            ZoneVector::<BytecodeLabel>::at(&raw mut (*this).case_sites, index as usize),
+            ZoneVector::<BytecodeLabel>::at_mut(&raw mut (*this).case_sites, index as usize),
         );
         Self::build_block_coverage(this, clause);
     }
@@ -838,7 +838,7 @@ impl SwitchBuilder {
         BytecodeArrayBuilder::jump_if_true(
             ControlFlowBuilder::builder(this as *const ControlFlowBuilder),
             mode,
-            ZoneVector::<BytecodeLabel>::at(&raw mut (*this).case_sites, index as usize),
+            ZoneVector::<BytecodeLabel>::at_mut(&raw mut (*this).case_sites, index as usize),
         );
     }
 

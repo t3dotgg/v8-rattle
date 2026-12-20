@@ -76,6 +76,8 @@
    "base",
    "v8",
    "testing",
+   "wasm_api",
+   "wasm_api_tests",
    "wasm_api_tests"
   ],
   "bigint_shell": [
@@ -290,6 +292,13 @@
    "debug_helper",
    "libv8_debug_helper.so"
   ],
+  "libv8.so": [
+   "base",
+   "v8",
+   "library",
+   "wasm_api",
+   "libv8.so"
+  ],
   "metagen": [
    "base",
    "v8",
@@ -369,7 +378,7 @@
   "v8_shell",
   "cppgc_hello_world",
   "redline",
-  "libv8_debug_helper.so"
+  "libv8.so"
  ],
  "not folded": [
   "mksnapshot"

@@ -11,7 +11,7 @@ use crate::include::v8_callbacks::NO_GC_CALLBACK_FLAGS;
 use crate::include::v8_context::ExtensionConfiguration;
 use crate::include::v8_isolate::{CreateParams, IsolateScope};
 use crate::include::v8_local_handle::{HandleScope, Local, MaybeLocal};
-use crate::include::v8_maybe::{Maybe, just_move, nothing_should_throw};
+use crate::include::v8_maybe::{Maybe, just};
 use crate::include::v8_microtask_queue::MicrotaskQueue;
 use crate::include::v8_persistent_handle::Global;
 use crate::include::v8_snapshot::{
@@ -21,28 +21,29 @@ use crate::include::v8_template::ObjectTemplate;
 use crate::include::v8_value::Value;
 use crate::lib::iterator::{__wrap_iter, eq_wrap_iter, eq_wrap_iter_wrap_iter};
 use crate::lib::memory::{
-    UniquePtrArrayBufferAllocator, UniquePtrMarkCompactPlatformTestConcurrentMarkingStoppedOnTeardownTest,
+    UniquePtrMarkCompactPlatformTestConcurrentMarkingStoppedOnTeardownTest,
     UniquePtrMarkCompactTestCompactionFullAbortedPageTest,
     UniquePtrMarkCompactTestCompactionPartiallyAbortedPageIntraAbortedPointersTest,
     UniquePtrMarkCompactTestCompactionPartiallyAbortedPageTest,
     UniquePtrMarkCompactTestCompactionPartiallyAbortedPageWithRememberedSetEntriesTest,
     UniquePtrMarkCompactTestConcurrentMarkingMarkedBytesTest, UniquePtrMarkCompactTestDoNotEvacuatePinnedPagesTest,
     UniquePtrMarkCompactTestIncrementalMarkingUsingTasksTest, UniquePtrMarkCompactTestMarkCompactCollectorTest,
-    UniquePtrMarkCompactTestPromotionTest, UniquePtrMarkCompactTestRegress5829Test, allocator, make_unique,
+    UniquePtrMarkCompactTestPromotionTest, UniquePtrMarkCompactTestRegress5829Test, allocator, default_delete,
+    make_unique, unique_ptr,
 };
 use crate::lib::optional::optional;
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::basic_string_view;
-use crate::lib::vector::VectorFixedArrayHandleAllocator;
-use crate::opaque::{ClearFreedMemoryModeTag, HeapObjectSizeTag};
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
+use crate::lib::vector::VectorFixedArrayHandle;
 use crate::src::api::api::Utils;
-use crate::src::base::flags::Flags;
-use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::flags::GCFlags;
+use crate::src::base::strong_alias::{ClearFreedMemoryMode, SafeHeapObjectSize};
 use crate::src::base::vector::ConstVector;
 use crate::src::common::globals::{
     AllocationHint, AllocationSpace, AllocationType, ConcurrencyMode, GarbageCollectionReason, GarbageCollector,
     MAX_REGULAR_HEAP_OBJECT_SIZE, NewJSObjectType, StoreOrigin, TAGGED_SIZE,
 };
+use crate::src::copies::include::v8_maybe::nothing_should_throw;
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::{FlagValues, V8_FLAGS};
 use crate::src::handles::handles;
@@ -83,7 +84,7 @@ use crate::src::objects::objects::Object;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::String;
 use crate::src::objects::tagged::{Tagged, TaggedObject, TaggedSmi};
-use crate::src::objects::union::UnionHeapNumberBigInt;
+use crate::src::objects::union::JSAny;
 use crate::src::roots::roots::ReadOnlyRoots;
 use crate::test_::common::flag_utils::FlagScope;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::{
@@ -93,15 +94,15 @@ use crate::test_::unittests::copies::third_party::googletest::src::googletest::i
     get_type_id_test_with_heap_internals_and_context, get_type_id_test_with_platform_and_heap_internals,
 };
 use crate::test_::unittests::heap::heap_utils::{
-    HeapInternalsBase, ManualEvacuationCandidatesSelectionScope, ManualGCScope, TestWithPlatformAndHeapInternals,
-    WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
-    fixed_array_len_from_size,
+    HeapInternalsBase, ManualEvacuationCandidatesSelectionScope, ManualGCScope, TestWithHeapInternals,
+    TestWithPlatformAndHeapInternals, WithCppHeap, fixed_array_len_from_size,
 };
 use crate::test_::unittests::test_utils::{
-    WithContextMixinVtable, WithIsolateMixinTestWithPlatformWithCppHeap, WithIsolateScopeMixinVtable,
+    CountersMode, TestWithHeapInternalsAndContext, TestWithPlatform, WithIsolateMixin, WithIsolateScopeMixin,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, cmp_helper_ne_ptr_ptr,
+    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, assert_true, cmp_helper_ne_ptr_ptr,
+    expect_true_4,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
     AssertionResult, AssertionResultExpectation,
@@ -109,7 +110,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{
     get_bool_assertion_failure_message, make_and_register_test_info,
@@ -118,9 +119,7 @@ use crate::third_party::googletest::src::googletest::src::gtest::{
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MarkCompactTestPromotionTest {
-    pub base: WithContextMixinVtable<
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
-    >,
+    pub base: TestWithHeapInternalsAndContext,
 }
 
 impl MarkCompactTestPromotionTest {
@@ -128,15 +127,22 @@ impl MarkCompactTestPromotionTest {
         if FlagValues::SINGLE_GENERATION.to_bool() {
             return;
         }
-        let isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithCppHeap>::i_isolate(
-            this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
+        let isolate = WithIsolateScopeMixin::<
+            WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+        >::i_isolate(
+            this as *const WithIsolateScopeMixin<
+                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+            >,
         );
         rt::object!(manual_gc_scope = ManualGCScope::construct(isolate));
-        let _sc = rt::scoped(HandleScope::new(WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-            this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+        let _sc = rt::scoped(HandleScope::new(WithIsolateMixin::<
+            WithCppHeap<TestWithPlatform>,
+            { CountersMode::NoCounters as u32 },
+        >::v8_isolate(
+            this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
         )));
-        let heap = Isolate::heap(isolate);
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::seal_current_objects(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
+        let heap = Isolate::heap_mut(isolate);
+        TestWithHeapInternals::seal_current_objects(this as *mut TestWithHeapInternals);
         let array_length = fixed_array_len_from_size(MAX_REGULAR_HEAP_OBJECT_SIZE);
         let array = DirectHandle::<FixedArray>::from_handle(FactoryBase::<Factory>::new_fixed_array(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -160,20 +166,16 @@ impl MarkCompactTestPromotionTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/mark-compact-unittest.cc".as_ptr(),
-                            __size: 50,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/mark-compact-unittest.cc"),
                         49,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -188,51 +190,13 @@ impl MarkCompactTestPromotionTest {
                 }
             }
         }
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::invoke_major_gc(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::invoke_major_gc(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Heap::in_space(
-                        heap,
-                        array.deref().base,
-                        AllocationSpace::OLD_SPACE
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/mark-compact-unittest.cc".as_ptr(),
-                            __size: 50,
-                            _of: std::marker::PhantomData,
-                        },
-                        52,
-                        <basic_string<i8>>::to_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"heap->InSpace(*array, OLD_SPACE)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        TestWithHeapInternals::invoke_major_gc(this as *mut TestWithHeapInternals);
+        TestWithHeapInternals::invoke_major_gc(this as *mut TestWithHeapInternals);
+        expect_true_4!(
+            Heap::in_space(heap, array.deref().base, AllocationSpace::OLD_SPACE),
+            c"../../test/unittests/heap/mark-compact-unittest.cc",
+            c"heap->InSpace(*array, OLD_SPACE)"
+        );
     }
 }
 
@@ -240,35 +204,54 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrMarkCompactTestPromotionTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"MarkCompactTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(t.live(), c"Promotion".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::construct(t_2.p(), {
-                <basic_string<i8>>::construct_with_s(t_3.p(), c"../../test/unittests/heap/mark-compact-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 35);
-            t_2.live()
-        }, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_set_up_case_or_suite(c"../../test/unittests/heap/mark-compact-unittest.cc".as_ptr(), 35), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_tear_down_case_or_suite(c"../../test/unittests/heap/mark-compact-unittest.cc".as_ptr(), 35), UniquePtrMarkCompactTestPromotionTest::release({
-            *t_4.p() = make_unique::<TestFactoryImplVtable<MarkCompactTestPromotionTest>>(TestFactoryImplVtable::<MarkCompactTestPromotionTest>::new_mark_compact_test_promotion_test());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        make_and_register_test_info(
+            &mut rt::scoped(string::with_s(c"MarkCompactTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            c"Promotion".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/heap/mark-compact-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                35,
+            ))
+            .0,
+            get_type_id_test_with_heap_internals_and_context(),
+            SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(
+                c"../../test/unittests/heap/mark-compact-unittest.cc".as_ptr(),
+                35,
+            ),
+            SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(
+                c"../../test/unittests/heap/mark-compact-unittest.cc".as_ptr(),
+                35,
+            ),
+            UniquePtrMarkCompactTestPromotionTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<MarkCompactTestPromotionTest>,
+                    UniquePtrMarkCompactTestPromotionTest,
+                >(
+                    TestFactoryImpl::<MarkCompactTestPromotionTest>::new_mark_compact_test_promotion_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl MarkCompactTestPromotionTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::construct(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
-        *(this as *mut *const rt::Table) =
-            &raw const MARK_COMPACT_TEST_PROMOTION_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithHeapInternalsAndContext::construct_test_with_heap_internals(
+            this as *mut TestWithHeapInternalsAndContext,
+        );
+        *(this as *mut *const rt::Table) = rt::table!(MARK_COMPACT_TEST_PROMOTION_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::destroy(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
+        TestWithHeapInternalsAndContext::destroy_test_with_heap_internals(this as *mut TestWithHeapInternalsAndContext);
     }
 }
 
@@ -303,76 +286,90 @@ pub static MARK_COMPACT_TEST_PROMOTION_TEST_VTABLE: rt::Const<(rt::VTable<MarkCo
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MarkCompactTestMarkCompactCollectorTest {
-    pub base: WithContextMixinVtable<
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
-    >,
+    pub base: TestWithHeapInternalsAndContext,
 }
 
 impl MarkCompactTestMarkCompactCollectorTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(
-            manual_gc_scope = ManualGCScope::construct(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithCppHeap,
+            manual_gc_scope = ManualGCScope::construct(WithIsolateScopeMixin::<
+                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             >::i_isolate(
-                this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>
+                this as *const WithIsolateScopeMixin<
+                    WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+                >
             ))
         );
         rt::object!(
             no_incremental_marking = FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).incremental_marking, false)
         );
         rt::object!(no_retain_maps = FlagScope::<i32>::construct(&raw mut (*V8_FLAGS.p()).retain_maps_for_n_gc, 0));
-        let isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithCppHeap>::i_isolate(
-            this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
+        let isolate = WithIsolateScopeMixin::<
+            WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+        >::i_isolate(
+            this as *const WithIsolateScopeMixin<
+                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+            >,
         );
-        let heap = Isolate::heap(isolate);
+        let heap = Isolate::heap_mut(isolate);
         let factory = Isolate::factory(isolate);
-        let _sc = rt::scoped(HandleScope::new(WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-            this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+        let _sc = rt::scoped(HandleScope::new(WithIsolateMixin::<
+            WithCppHeap<TestWithPlatform>,
+            { CountersMode::NoCounters as u32 },
+        >::v8_isolate(
+            this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
         )));
         let global = DirectHandle::<JSGlobalObject>::with_object(
             Context::global_object(Isolate::context(isolate).arrow()),
             isolate,
         );
         // call mark-compact when heap is empty
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::invoke_major_gc(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
+        TestWithHeapInternals::invoke_major_gc(this as *mut TestWithHeapInternals);
         let mut allocation = AllocationResult::new();
         if !FlagValues::SINGLE_GENERATION.to_bool() {
             // keep allocating garbage in new space until it fails
             let arraysize: u32 = 100;
             loop {
-                allocation = WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::allocate_fixed_array_for_test(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin, heap, arraysize, AllocationType::Young);
+                allocation = TestWithHeapInternals::allocate_fixed_array_for_test(
+                    this as *mut TestWithHeapInternals,
+                    heap,
+                    arraysize,
+                    AllocationType::Young,
+                );
                 if allocation.is_failure() {
                     break;
                 }
             }
-            WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::invoke_minor_gc(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
-            WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::allocate_fixed_array_for_test(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin, heap, arraysize, AllocationType::Young).to_object_checked();
+            TestWithHeapInternals::invoke_minor_gc(this as *mut TestWithHeapInternals);
+            TestWithHeapInternals::allocate_fixed_array_for_test(
+                this as *mut TestWithHeapInternals,
+                heap,
+                arraysize,
+                AllocationType::Young,
+            )
+            .to_object_checked();
         }
         // keep allocating maps until it fails
         loop {
-            allocation = WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::allocate_map_for_test(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin, isolate);
+            allocation = TestWithHeapInternals::allocate_map_for_test(this as *mut TestWithHeapInternals, isolate);
             if allocation.is_failure() {
                 break;
             }
         }
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::invoke_major_gc(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::allocate_map_for_test(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin, isolate).to_object_checked();
+        TestWithHeapInternals::invoke_major_gc(this as *mut TestWithHeapInternals);
+        TestWithHeapInternals::allocate_map_for_test(this as *mut TestWithHeapInternals, isolate).to_object_checked();
         {
             let _scope = rt::scoped(handles::HandleScope::new(isolate));
             // allocate a garbage
             let func_name = DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(
                 factory,
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"theFunction".as_ptr(),
-                    __size: 11,
-                    _of: std::marker::PhantomData,
-                },
+                string_view::of(c"theFunction"),
             ));
             let function =
                 DirectHandle::<JSFunction>::from_handle(Factory::new_function_for_testing(factory, func_name));
             Object::set_property_isolate(
                 isolate,
-                DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_global_object(global),
+                DirectHandle::<JSAny>::from_direct_handle_js_global_object(global),
                 DirectHandle::<Name>::from_direct_handle(func_name),
                 DirectHandle::<Object>::from_direct_handle_js_function(function),
                 StoreOrigin::MaybeKeyed,
@@ -386,24 +383,20 @@ impl MarkCompactTestMarkCompactCollectorTest {
                 NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper,
             );
         }
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::invoke_major_gc(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
+        TestWithHeapInternals::invoke_major_gc(this as *mut TestWithHeapInternals);
         {
             let _scope = rt::scoped(handles::HandleScope::new(isolate));
             let func_name = DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(
                 factory,
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"theFunction".as_ptr(),
-                    __size: 11,
-                    _of: std::marker::PhantomData,
-                },
+                string_view::of(c"theFunction"),
             ));
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare_2::<Maybe<bool>>(
+                EqHelper::compare_4::<Maybe<bool>>(
                     &raw mut gtest_ar,
                     c"Just(true)".as_ptr(),
                     c"JSReceiver::HasOwnProperty(isolate, global, func_name)".as_ptr(),
-                    &just_move::<bool>(true),
+                    &just::<bool>(true),
                     &JSReceiver::has_own_property_name(
                         isolate,
                         DirectHandle::<JSReceiver>::from_direct_handle_js_global_object(global),
@@ -431,51 +424,17 @@ impl MarkCompactTestMarkCompactCollectorTest {
             let func_value = DirectHandle::<Object>::from_handle(
                 Object::get_property_isolate(
                     isolate,
-                    DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_global_object(global),
+                    DirectHandle::<JSAny>::from_direct_handle_js_global_object(global),
                     DirectHandle::<Name>::from_direct_handle(func_name),
                 )
                 .to_handle_checked(),
             );
-            {
-                rt::scoped!(
-                    AssertionResultExpectation,
-                    gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(is_js_function(func_value.deref_object())),
-                        expected_result: true
-                    }
-                );
-                if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
-                        rt::temp!(t_3, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct_string_view(
-                            t_3.p(),
-                            TestPartResultType::FatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/heap/mark-compact-unittest.cc".as_ptr(),
-                                __size: 50,
-                                _of: std::marker::PhantomData,
-                            },
-                            113,
-                            <basic_string<i8>>::to_string_view({
-                                get_bool_assertion_failure_message(
-                                    t_2.p(),
-                                    &raw const gtest_are_.assertion_result,
-                                    c"IsJSFunction(*func_value)".as_ptr(),
-                                    c"false".as_ptr(),
-                                    c"true".as_ptr(),
-                                );
-                                t_2.live()
-                            }),
-                        );
-                        AssertHelper::assign(t_3.live(), a);
-                    }
-                    return;
-                }
-            }
+            assert_true!(
+                a,
+                is_js_function(func_value.deref_object()),
+                c"../../test/unittests/heap/mark-compact-unittest.cc",
+                c"IsJSFunction(*func_value)"
+            );
             let function = cast::<DirectHandle<Object>, DirectHandle<JSFunction>, JSFunction, Object>(func_value);
             let obj = DirectHandle::<JSObject>::from_handle(Factory::new_js_object(
                 factory,
@@ -485,15 +444,11 @@ impl MarkCompactTestMarkCompactCollectorTest {
             ));
             let obj_name = DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(
                 factory,
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"theObject".as_ptr(),
-                    __size: 9,
-                    _of: std::marker::PhantomData,
-                },
+                string_view::of(c"theObject"),
             ));
             Object::set_property_isolate(
                 isolate,
-                DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_global_object(global),
+                DirectHandle::<JSAny>::from_direct_handle_js_global_object(global),
                 DirectHandle::<Name>::from_direct_handle(obj_name),
                 DirectHandle::<Object>::from_direct_handle_js_object(obj),
                 StoreOrigin::MaybeKeyed,
@@ -502,16 +457,12 @@ impl MarkCompactTestMarkCompactCollectorTest {
             .check();
             let prop_name = DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(
                 factory,
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"theSlot".as_ptr(),
-                    __size: 7,
-                    _of: std::marker::PhantomData,
-                },
+                string_view::of(c"theSlot"),
             ));
             let twenty_three = DirectHandle::<Smi>::with_object_smi(Smi::from_int(23), isolate);
             Object::set_property_isolate(
                 isolate,
-                DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_object(obj),
+                DirectHandle::<JSAny>::from_direct_handle_js_object(obj),
                 DirectHandle::<Name>::from_direct_handle(prop_name),
                 DirectHandle::<Object>::from_direct_handle_smi(twenty_three),
                 StoreOrigin::MaybeKeyed,
@@ -519,24 +470,20 @@ impl MarkCompactTestMarkCompactCollectorTest {
             )
             .check();
         }
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::invoke_major_gc(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
+        TestWithHeapInternals::invoke_major_gc(this as *mut TestWithHeapInternals);
         {
             let _scope = rt::scoped(handles::HandleScope::new(isolate));
             let obj_name = DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(
                 factory,
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"theObject".as_ptr(),
-                    __size: 9,
-                    _of: std::marker::PhantomData,
-                },
+                string_view::of(c"theObject"),
             ));
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare_2::<Maybe<bool>>(
+                EqHelper::compare_4::<Maybe<bool>>(
                     &raw mut gtest_ar,
                     c"Just(true)".as_ptr(),
                     c"JSReceiver::HasOwnProperty(isolate, global, obj_name)".as_ptr(),
-                    &just_move::<bool>(true),
+                    &just::<bool>(true),
                     &JSReceiver::has_own_property_name(
                         isolate,
                         DirectHandle::<JSReceiver>::from_direct_handle_js_global_object(global),
@@ -564,7 +511,7 @@ impl MarkCompactTestMarkCompactCollectorTest {
             let object = DirectHandle::<Object>::from_handle(
                 Object::get_property_isolate(
                     isolate,
-                    DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_global_object(global),
+                    DirectHandle::<JSAny>::from_direct_handle_js_global_object(global),
                     DirectHandle::<Name>::from_direct_handle(obj_name),
                 )
                 .to_handle_checked(),
@@ -580,20 +527,16 @@ impl MarkCompactTestMarkCompactCollectorTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::FatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/heap/mark-compact-unittest.cc".as_ptr(),
-                                __size: 50,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/heap/mark-compact-unittest.cc"),
                             133,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -611,11 +554,7 @@ impl MarkCompactTestMarkCompactCollectorTest {
             }
             let prop_name = DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(
                 factory,
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"theSlot".as_ptr(),
-                    __size: 7,
-                    _of: std::marker::PhantomData,
-                },
+                string_view::of(c"theSlot"),
             ));
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
@@ -625,14 +564,12 @@ impl MarkCompactTestMarkCompactCollectorTest {
                     c"Smi::FromInt(23)".as_ptr(),
                     &Object::get_property_isolate(
                         isolate,
-                        DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_object(cast::<
+                        DirectHandle::<JSAny>::from_direct_handle_js_object(cast::<
                             DirectHandle<Object>,
                             DirectHandle<JSObject>,
                             JSObject,
                             Object,
-                        >(
-                            object
-                        )),
+                        >(object)),
                         DirectHandle::<Name>::from_direct_handle(prop_name),
                     )
                     .to_handle_checked()
@@ -665,35 +602,22 @@ pub static MARK_COMPACT_TEST_MARK_COMPACT_COLLECTOR_TEST_TEST_INFO: rt::Late<*mu
 
 pub unsafe fn start_mark_compact_test_mark_compact_collector_test_test_info() {
     *MARK_COMPACT_TEST_MARK_COMPACT_COLLECTOR_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrMarkCompactTestMarkCompactCollectorTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"MarkCompactTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(t.live(), c"MarkCompactCollector".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::construct(t_2.p(), {
-                <basic_string<i8>>::construct_with_s(t_3.p(), c"../../test/unittests/heap/mark-compact-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 55);
-            t_2.live()
-        }, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_set_up_case_or_suite(c"../../test/unittests/heap/mark-compact-unittest.cc".as_ptr(), 55), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_tear_down_case_or_suite(c"../../test/unittests/heap/mark-compact-unittest.cc".as_ptr(), 55), UniquePtrMarkCompactTestMarkCompactCollectorTest::release({
-            *t_4.p() = make_unique::<TestFactoryImplVtable<MarkCompactTestMarkCompactCollectorTest>>(TestFactoryImplVtable::<MarkCompactTestMarkCompactCollectorTest>::new_mark_compact_test_mark_compact_collector_test());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"MarkCompactTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MarkCompactCollector".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/mark-compact-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 55)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/heap/mark-compact-unittest.cc".as_ptr(), 55), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/heap/mark-compact-unittest.cc".as_ptr(), 55), UniquePtrMarkCompactTestMarkCompactCollectorTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<MarkCompactTestMarkCompactCollectorTest>, UniquePtrMarkCompactTestMarkCompactCollectorTest>(TestFactoryImpl::<MarkCompactTestMarkCompactCollectorTest>::new_mark_compact_test_mark_compact_collector_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl MarkCompactTestMarkCompactCollectorTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::construct(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
-        *(this as *mut *const rt::Table) =
-            &raw const MARK_COMPACT_TEST_MARK_COMPACT_COLLECTOR_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithHeapInternalsAndContext::construct_test_with_heap_internals(
+            this as *mut TestWithHeapInternalsAndContext,
+        );
+        *(this as *mut *const rt::Table) = rt::table!(MARK_COMPACT_TEST_MARK_COMPACT_COLLECTOR_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::destroy(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
+        TestWithHeapInternalsAndContext::destroy_test_with_heap_internals(this as *mut TestWithHeapInternalsAndContext);
     }
 }
 
@@ -729,69 +653,76 @@ pub static MARK_COMPACT_TEST_MARK_COMPACT_COLLECTOR_TEST_VTABLE: rt::Const<(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MarkCompactTestDoNotEvacuatePinnedPagesTest {
-    pub base: WithContextMixinVtable<
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
-    >,
+    pub base: TestWithHeapInternalsAndContext,
 }
 
 impl MarkCompactTestDoNotEvacuatePinnedPagesTest {
     pub unsafe fn test_body(this: *mut Self) {
-        if !(*V8_FLAGS.p()).compact.to_bool()
+        if !V8_FLAGS.compact.to_bool()
             || !FlagValues::SINGLE_GENERATION.to_bool()
-            || (*V8_FLAGS.p()).precise_object_pinning.to_bool()
+            || V8_FLAGS.precise_object_pinning.to_bool()
         {
             return;
         }
         rt::object!(
-            manual_gc_scope = ManualGCScope::construct(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithCppHeap,
+            manual_gc_scope = ManualGCScope::construct(WithIsolateScopeMixin::<
+                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             >::i_isolate(
-                this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>
+                this as *const WithIsolateScopeMixin<
+                    WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+                >
             ))
         );
         rt::object!(
             compact_on_every_full_gc =
                 FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).compact_on_every_full_gc, true)
         );
-        let _sc = rt::scoped(HandleScope::new(WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-            this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+        let _sc = rt::scoped(HandleScope::new(WithIsolateMixin::<
+            WithCppHeap<TestWithPlatform>,
+            { CountersMode::NoCounters as u32 },
+        >::v8_isolate(
+            this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
         )));
-        let isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithCppHeap>::i_isolate(
-            this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
+        let isolate = WithIsolateScopeMixin::<
+            WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+        >::i_isolate(
+            this as *const WithIsolateScopeMixin<
+                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+            >,
         );
-        let heap = Isolate::heap(isolate);
+        let heap = Isolate::heap_mut(isolate);
         rt::object!(no_stack_scanning = DisableConservativeStackScanningScopeForTesting::construct(heap));
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::seal_current_objects(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
-        let mut handles = rt::room!(VectorFixedArrayHandleAllocator);
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::create_padding(&raw mut handles, this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin, MemoryChunkLayout::allocatable_memory_in_data_page() as i32, AllocationType::Old, MAX_REGULAR_HEAP_OBJECT_SIZE);
+        TestWithHeapInternals::seal_current_objects(this as *mut TestWithHeapInternals);
+        let mut handles = rt::room!(VectorFixedArrayHandle);
+        TestWithHeapInternals::create_padding(
+            &raw mut handles,
+            this as *mut TestWithHeapInternals,
+            MemoryChunkLayout::allocatable_memory_in_data_page() as i32,
+            AllocationType::Old,
+            MAX_REGULAR_HEAP_OBJECT_SIZE,
+        );
         let _handles = rt::guard(&raw mut handles);
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(VectorFixedArrayHandleAllocator::empty(
-                        &raw const handles
-                    )),
+                    assertion_result: AssertionResult::from_bool(VectorFixedArrayHandle::empty(&raw const handles)),
                     expected_result: false
                 }
             );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/mark-compact-unittest.cc".as_ptr(),
-                            __size: 50,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/mark-compact-unittest.cc"),
                         161,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -807,20 +738,17 @@ impl MarkCompactTestDoNotEvacuatePinnedPagesTest {
                 return;
             }
         }
-        let chunk = MemoryChunk::from_heap_object::<FixedArray>(
-            (*VectorFixedArrayHandleAllocator::front(&raw mut handles)).deref(),
-        );
-        let page = MutablePage::from_heap_object(
-            isolate,
-            (*VectorFixedArrayHandleAllocator::front(&raw mut handles)).deref().base,
-        );
+        let chunk =
+            MemoryChunk::from_heap_object::<FixedArray>((*VectorFixedArrayHandle::front_mut(&raw mut handles)).deref());
+        let page =
+            MutablePage::from_heap_object(isolate, (*VectorFixedArrayHandle::front_mut(&raw mut handles)).deref().base);
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(Heap::in_space(
                         heap,
-                        (*VectorFixedArrayHandleAllocator::front(&raw mut handles)).deref().base,
+                        (*VectorFixedArrayHandle::front_mut(&raw mut handles)).deref().base,
                         AllocationSpace::OLD_SPACE
                     )),
                     expected_result: true
@@ -829,20 +757,16 @@ impl MarkCompactTestDoNotEvacuatePinnedPagesTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/mark-compact-unittest.cc".as_ptr(),
-                            __size: 50,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/mark-compact-unittest.cc"),
                         166,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -858,11 +782,11 @@ impl MarkCompactTestDoNotEvacuatePinnedPagesTest {
             }
         }
         BasePage::set_is_pinned_for_testing(page as *mut BasePage, true);
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::invoke_major_gc(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
+        TestWithHeapInternals::invoke_major_gc(this as *mut TestWithHeapInternals);
         Heap::ensure_sweeping_completed(heap, SweepingForcedFinalizationMode::V8Only, CompleteSweepingReason::Testing);
         // The pinned flag should prevent the page from moving.
-        let mut begin = VectorFixedArrayHandleAllocator::begin(&raw mut handles);
-        let end = VectorFixedArrayHandleAllocator::end(&raw mut handles);
+        let mut begin = VectorFixedArrayHandle::begin_mut(&raw mut handles);
+        let end = VectorFixedArrayHandle::end_mut(&raw mut handles);
         while !eq_wrap_iter::<Handle<FixedArray>>(begin, end) {
             let object = DirectHandle::<FixedArray>::from_handle(*begin.deref());
             {
@@ -892,15 +816,15 @@ impl MarkCompactTestDoNotEvacuatePinnedPagesTest {
                     }
                 }
             }
-            __wrap_iter::<*mut Handle<FixedArray>>::inc_2(&raw mut begin);
+            __wrap_iter::<*mut Handle<FixedArray>>::inc(&raw mut begin);
         }
         BasePage::set_is_pinned_for_testing(page as *mut BasePage, false);
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::invoke_major_gc(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
+        TestWithHeapInternals::invoke_major_gc(this as *mut TestWithHeapInternals);
         Heap::ensure_sweeping_completed(heap, SweepingForcedFinalizationMode::V8Only, CompleteSweepingReason::Testing);
         // `compact_on_every_full_gc` ensures that this page is an evacuation
         // candidate, so with the pin flag cleared compaction should now move it.
-        let mut begin_2 = VectorFixedArrayHandleAllocator::begin(&raw mut handles);
-        let end_2 = VectorFixedArrayHandleAllocator::end(&raw mut handles);
+        let mut begin_2 = VectorFixedArrayHandle::begin_mut(&raw mut handles);
+        let end_2 = VectorFixedArrayHandle::end_mut(&raw mut handles);
         while !eq_wrap_iter::<Handle<FixedArray>>(begin_2, end_2) {
             let object = DirectHandle::<FixedArray>::from_handle(*begin_2.deref());
             {
@@ -930,7 +854,7 @@ impl MarkCompactTestDoNotEvacuatePinnedPagesTest {
                     }
                 }
             }
-            __wrap_iter::<*mut Handle<FixedArray>>::inc_2(&raw mut begin_2);
+            __wrap_iter::<*mut Handle<FixedArray>>::inc(&raw mut begin_2);
         }
     }
 }
@@ -939,35 +863,22 @@ pub static MARK_COMPACT_TEST_DO_NOT_EVACUATE_PINNED_PAGES_TEST_TEST_INFO: rt::La
 
 pub unsafe fn start_mark_compact_test_do_not_evacuate_pinned_pages_test_test_info() {
     *MARK_COMPACT_TEST_DO_NOT_EVACUATE_PINNED_PAGES_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrMarkCompactTestDoNotEvacuatePinnedPagesTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"MarkCompactTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(t.live(), c"DoNotEvacuatePinnedPages".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::construct(t_2.p(), {
-                <basic_string<i8>>::construct_with_s(t_3.p(), c"../../test/unittests/heap/mark-compact-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 141);
-            t_2.live()
-        }, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_set_up_case_or_suite(c"../../test/unittests/heap/mark-compact-unittest.cc".as_ptr(), 141), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_tear_down_case_or_suite(c"../../test/unittests/heap/mark-compact-unittest.cc".as_ptr(), 141), UniquePtrMarkCompactTestDoNotEvacuatePinnedPagesTest::release({
-            *t_4.p() = make_unique::<TestFactoryImplVtable<MarkCompactTestDoNotEvacuatePinnedPagesTest>>(TestFactoryImplVtable::<MarkCompactTestDoNotEvacuatePinnedPagesTest>::new_mark_compact_test_do_not_evacuate_pinned_pages_test());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"MarkCompactTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DoNotEvacuatePinnedPages".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/mark-compact-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 141)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/heap/mark-compact-unittest.cc".as_ptr(), 141), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/heap/mark-compact-unittest.cc".as_ptr(), 141), UniquePtrMarkCompactTestDoNotEvacuatePinnedPagesTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<MarkCompactTestDoNotEvacuatePinnedPagesTest>, UniquePtrMarkCompactTestDoNotEvacuatePinnedPagesTest>(TestFactoryImpl::<MarkCompactTestDoNotEvacuatePinnedPagesTest>::new_mark_compact_test_do_not_evacuate_pinned_pages_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl MarkCompactTestDoNotEvacuatePinnedPagesTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::construct(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
-        *(this as *mut *const rt::Table) =
-            &raw const MARK_COMPACT_TEST_DO_NOT_EVACUATE_PINNED_PAGES_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithHeapInternalsAndContext::construct_test_with_heap_internals(
+            this as *mut TestWithHeapInternalsAndContext,
+        );
+        *(this as *mut *const rt::Table) = rt::table!(MARK_COMPACT_TEST_DO_NOT_EVACUATE_PINNED_PAGES_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::destroy(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
+        TestWithHeapInternalsAndContext::destroy_test_with_heap_internals(this as *mut TestWithHeapInternalsAndContext);
     }
 }
 
@@ -1003,31 +914,38 @@ pub static MARK_COMPACT_TEST_DO_NOT_EVACUATE_PINNED_PAGES_TEST_VTABLE: rt::Const
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MarkCompactTestRegress5829Test {
-    pub base: WithContextMixinVtable<
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
-    >,
+    pub base: TestWithHeapInternalsAndContext,
 }
 
 impl MarkCompactTestRegress5829Test {
     pub unsafe fn test_body(this: *mut Self) {
-        if !(*V8_FLAGS.p()).incremental_marking.to_bool() {
+        if !V8_FLAGS.incremental_marking.to_bool() {
             return;
         }
         rt::object!(
-            manual_gc_scope = ManualGCScope::construct(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithCppHeap,
+            manual_gc_scope = ManualGCScope::construct(WithIsolateScopeMixin::<
+                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             >::i_isolate(
-                this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>
+                this as *const WithIsolateScopeMixin<
+                    WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+                >
             ))
         );
-        let _sc = rt::scoped(HandleScope::new(WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-            this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+        let _sc = rt::scoped(HandleScope::new(WithIsolateMixin::<
+            WithCppHeap<TestWithPlatform>,
+            { CountersMode::NoCounters as u32 },
+        >::v8_isolate(
+            this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
         )));
-        let isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithCppHeap>::i_isolate(
-            this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
+        let isolate = WithIsolateScopeMixin::<
+            WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+        >::i_isolate(
+            this as *const WithIsolateScopeMixin<
+                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+            >,
         );
-        let heap = Isolate::heap(isolate);
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::seal_current_objects(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
+        let heap = Isolate::heap_mut(isolate);
+        TestWithHeapInternals::seal_current_objects(this as *mut TestWithHeapInternals);
         let marking = Heap::incremental_marking(heap);
         if Heap::sweeping_in_progress(heap) {
             Heap::ensure_sweeping_completed(
@@ -1049,20 +967,16 @@ impl MarkCompactTestRegress5829Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/mark-compact-unittest.cc".as_ptr(),
-                            __size: 50,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/mark-compact-unittest.cc"),
                         203,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1080,7 +994,7 @@ impl MarkCompactTestRegress5829Test {
         if IncrementalMarking::is_stopped(marking) {
             Heap::start_incremental_marking(
                 heap,
-                <Flags<GCFlag, u8>>::from_flag_gc_flag(GCFlag::NoFlags),
+                GCFlags::from_flag_gc_flag(GCFlag::NoFlags),
                 GarbageCollectionReason::Testing,
                 NO_GC_CALLBACK_FLAGS,
                 GarbageCollector::MARK_COMPACTOR,
@@ -1098,20 +1012,16 @@ impl MarkCompactTestRegress5829Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/mark-compact-unittest.cc".as_ptr(),
-                            __size: 50,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/mark-compact-unittest.cc"),
                         208,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1138,20 +1048,16 @@ impl MarkCompactTestRegress5829Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/mark-compact-unittest.cc".as_ptr(),
-                            __size: 50,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/mark-compact-unittest.cc"),
                         209,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1180,7 +1086,7 @@ impl MarkCompactTestRegress5829Test {
             heap,
             old_end.wrapping_sub(TAGGED_SIZE as usize),
             TAGGED_SIZE,
-            StrongAlias::<ClearFreedMemoryModeTag, bool>::from_move(false),
+            ClearFreedMemoryMode::new(false),
             optional::<AllocationType>::new_allocation_type(),
         );
         Heap::free_main_thread_linear_allocation_areas(heap);
@@ -1202,20 +1108,16 @@ impl MarkCompactTestRegress5829Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/heap/mark-compact-unittest.cc".as_ptr(),
-                                __size: 50,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/heap/mark-compact-unittest.cc"),
                             220,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1239,35 +1141,54 @@ pub static MARK_COMPACT_TEST_REGRESS5829_TEST_TEST_INFO: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_mark_compact_test_regress5829_test_test_info() {
     *MARK_COMPACT_TEST_REGRESS5829_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrMarkCompactTestRegress5829Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"MarkCompactTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(t.live(), c"Regress5829".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::construct(t_2.p(), {
-                <basic_string<i8>>::construct_with_s(t_3.p(), c"../../test/unittests/heap/mark-compact-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 191);
-            t_2.live()
-        }, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_set_up_case_or_suite(c"../../test/unittests/heap/mark-compact-unittest.cc".as_ptr(), 191), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_tear_down_case_or_suite(c"../../test/unittests/heap/mark-compact-unittest.cc".as_ptr(), 191), UniquePtrMarkCompactTestRegress5829Test::release({
-            *t_4.p() = make_unique::<TestFactoryImplVtable<MarkCompactTestRegress5829Test>>(TestFactoryImplVtable::<MarkCompactTestRegress5829Test>::new_mark_compact_test_regress5829_test());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        make_and_register_test_info(
+            &mut rt::scoped(string::with_s(c"MarkCompactTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            c"Regress5829".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/heap/mark-compact-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                191,
+            ))
+            .0,
+            get_type_id_test_with_heap_internals_and_context(),
+            SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(
+                c"../../test/unittests/heap/mark-compact-unittest.cc".as_ptr(),
+                191,
+            ),
+            SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(
+                c"../../test/unittests/heap/mark-compact-unittest.cc".as_ptr(),
+                191,
+            ),
+            UniquePtrMarkCompactTestRegress5829Test::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<MarkCompactTestRegress5829Test>,
+                    UniquePtrMarkCompactTestRegress5829Test,
+                >(
+                    TestFactoryImpl::<MarkCompactTestRegress5829Test>::new_mark_compact_test_regress5829_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl MarkCompactTestRegress5829Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::construct(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
-        *(this as *mut *const rt::Table) =
-            &raw const MARK_COMPACT_TEST_REGRESS5829_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithHeapInternalsAndContext::construct_test_with_heap_internals(
+            this as *mut TestWithHeapInternalsAndContext,
+        );
+        *(this as *mut *const rt::Table) = rt::table!(MARK_COMPACT_TEST_REGRESS5829_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::destroy(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
+        TestWithHeapInternalsAndContext::destroy_test_with_heap_internals(this as *mut TestWithHeapInternalsAndContext);
     }
 }
 
@@ -1302,14 +1223,12 @@ pub static MARK_COMPACT_TEST_REGRESS5829_TEST_VTABLE: rt::Const<(rt::VTable<Mark
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MarkCompactTestIncrementalMarkingUsingTasksTest {
-    pub base: WithContextMixinVtable<
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
-    >,
+    pub base: TestWithHeapInternalsAndContext,
 }
 
 impl MarkCompactTestIncrementalMarkingUsingTasksTest {
     pub unsafe fn test_body(this: *mut Self) {
-        if !(*V8_FLAGS.p()).incremental_marking.to_bool() {
+        if !V8_FLAGS.incremental_marking.to_bool() {
             return;
         }
         rt::object!(
@@ -1320,11 +1239,13 @@ impl MarkCompactTestIncrementalMarkingUsingTasksTest {
             scope_stress_incremental_marking =
                 FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).stress_incremental_marking, false)
         );
-        let marking = Heap::incremental_marking(WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::heap(this as *const WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin));
+        let marking = Heap::incremental_marking(TestWithHeapInternals::heap(this as *const TestWithHeapInternals));
         if IncrementalMarking::is_marking(marking) {
-            WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::invoke_atomic_major_gc(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
+            TestWithHeapInternals::invoke_atomic_major_gc(this as *mut TestWithHeapInternals);
         }
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::simulate_full_space(Heap::old_space(WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::heap(this as *const WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin)) as *mut PagedSpace);
+        TestWithHeapInternals::simulate_full_space(Heap::old_space(TestWithHeapInternals::heap(
+            this as *const TestWithHeapInternals,
+        )) as *mut PagedSpace);
         {
             rt::scoped!(
                 AssertionResultExpectation,
@@ -1336,20 +1257,16 @@ impl MarkCompactTestIncrementalMarkingUsingTasksTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/mark-compact-unittest.cc".as_ptr(),
-                            __size: 50,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/mark-compact-unittest.cc"),
                         234,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1364,7 +1281,14 @@ impl MarkCompactTestIncrementalMarkingUsingTasksTest {
                 }
             }
         }
-        Heap::start_incremental_marking(WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::heap(this as *const WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin), <Flags<GCFlag, u8>>::from_flag_gc_flag(GCFlag::NoFlags), GarbageCollectionReason::Testing, NO_GC_CALLBACK_FLAGS, GarbageCollector::MARK_COMPACTOR, c"missing reason".as_ptr());
+        Heap::start_incremental_marking(
+            TestWithHeapInternals::heap(this as *const TestWithHeapInternals),
+            GCFlags::from_flag_gc_flag(GCFlag::NoFlags),
+            GarbageCollectionReason::Testing,
+            NO_GC_CALLBACK_FLAGS,
+            GarbageCollector::MARK_COMPACTOR,
+            c"missing reason".as_ptr(),
+        );
         {
             rt::scoped!(
                 AssertionResultExpectation,
@@ -1376,20 +1300,16 @@ impl MarkCompactTestIncrementalMarkingUsingTasksTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/mark-compact-unittest.cc".as_ptr(),
-                            __size: 50,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/mark-compact-unittest.cc"),
                         238,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1409,33 +1329,38 @@ impl MarkCompactTestIncrementalMarkingUsingTasksTest {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(pump_message_loop(
-                            V8::get_current_platform(),
-                            WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-                                this as *const WithIsolateMixinTestWithPlatformWithCppHeap
+                        assertion_result:
+                            AssertionResult::from_bool(
+                                pump_message_loop(
+                                    V8::get_current_platform(),
+                                    WithIsolateMixin::<
+                                        WithCppHeap<TestWithPlatform>,
+                                        { CountersMode::NoCounters as u32 },
+                                    >::v8_isolate(
+                                        this as *const WithIsolateMixin<
+                                            WithCppHeap<TestWithPlatform>,
+                                            { CountersMode::NoCounters as u32 },
+                                        >
+                                    ),
+                                    MessageLoopBehavior::DoNotWait
+                                )
                             ),
-                            MessageLoopBehavior::DoNotWait
-                        )),
                         expected_result: true
                     }
                 );
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::FatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/heap/mark-compact-unittest.cc".as_ptr(),
-                                __size: 50,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/heap/mark-compact-unittest.cc"),
                             241,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1463,20 +1388,16 @@ impl MarkCompactTestIncrementalMarkingUsingTasksTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/mark-compact-unittest.cc".as_ptr(),
-                            __size: 50,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/mark-compact-unittest.cc"),
                         243,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1499,35 +1420,22 @@ pub static MARK_COMPACT_TEST_INCREMENTAL_MARKING_USING_TASKS_TEST_TEST_INFO: rt:
 
 pub unsafe fn start_mark_compact_test_incremental_marking_using_tasks_test_test_info() {
     *MARK_COMPACT_TEST_INCREMENTAL_MARKING_USING_TASKS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrMarkCompactTestIncrementalMarkingUsingTasksTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"MarkCompactTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(t.live(), c"IncrementalMarkingUsingTasks".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::construct(t_2.p(), {
-                <basic_string<i8>>::construct_with_s(t_3.p(), c"../../test/unittests/heap/mark-compact-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 224);
-            t_2.live()
-        }, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_set_up_case_or_suite(c"../../test/unittests/heap/mark-compact-unittest.cc".as_ptr(), 224), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_tear_down_case_or_suite(c"../../test/unittests/heap/mark-compact-unittest.cc".as_ptr(), 224), UniquePtrMarkCompactTestIncrementalMarkingUsingTasksTest::release({
-            *t_4.p() = make_unique::<TestFactoryImplVtable<MarkCompactTestIncrementalMarkingUsingTasksTest>>(TestFactoryImplVtable::<MarkCompactTestIncrementalMarkingUsingTasksTest>::new_mark_compact_test_incremental_marking_using_tasks_test());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"MarkCompactTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IncrementalMarkingUsingTasks".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/mark-compact-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 224)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/heap/mark-compact-unittest.cc".as_ptr(), 224), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/heap/mark-compact-unittest.cc".as_ptr(), 224), UniquePtrMarkCompactTestIncrementalMarkingUsingTasksTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<MarkCompactTestIncrementalMarkingUsingTasksTest>, UniquePtrMarkCompactTestIncrementalMarkingUsingTasksTest>(TestFactoryImpl::<MarkCompactTestIncrementalMarkingUsingTasksTest>::new_mark_compact_test_incremental_marking_using_tasks_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl MarkCompactTestIncrementalMarkingUsingTasksTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::construct(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
-        *(this as *mut *const rt::Table) =
-            &raw const MARK_COMPACT_TEST_INCREMENTAL_MARKING_USING_TASKS_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithHeapInternalsAndContext::construct_test_with_heap_internals(
+            this as *mut TestWithHeapInternalsAndContext,
+        );
+        *(this as *mut *const rt::Table) = rt::table!(MARK_COMPACT_TEST_INCREMENTAL_MARKING_USING_TASKS_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::destroy(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
+        TestWithHeapInternalsAndContext::destroy_test_with_heap_internals(this as *mut TestWithHeapInternalsAndContext);
     }
 }
 
@@ -1563,20 +1471,22 @@ pub static MARK_COMPACT_TEST_INCREMENTAL_MARKING_USING_TASKS_TEST_VTABLE: rt::Co
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MarkCompactTestConcurrentMarkingMarkedBytesTest {
-    pub base: WithContextMixinVtable<
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
-    >,
+    pub base: TestWithHeapInternalsAndContext,
 }
 
 impl MarkCompactTestConcurrentMarkingMarkedBytesTest {
     pub unsafe fn test_body(this: *mut Self) {
-        if !(*V8_FLAGS.p()).incremental_marking.to_bool() || !(*V8_FLAGS.p()).concurrent_marking.to_bool() {
+        if !V8_FLAGS.incremental_marking.to_bool() || !V8_FLAGS.concurrent_marking.to_bool() {
             return;
         }
-        let isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithCppHeap>::i_isolate(
-            this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
+        let isolate = WithIsolateScopeMixin::<
+            WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+        >::i_isolate(
+            this as *const WithIsolateScopeMixin<
+                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+            >,
         );
-        let heap = Isolate::heap(isolate);
+        let heap = Isolate::heap_mut(isolate);
         let _sc = rt::scoped(handles::HandleScope::new(isolate));
         let root = DirectHandle::<FixedArray>::from_handle(FactoryBase::<Factory>::new_fixed_array(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -1584,19 +1494,19 @@ impl MarkCompactTestConcurrentMarkingMarkedBytesTest {
             AllocationType::Young,
             AllocationHint::new(),
         ));
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::invoke_major_gc(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
+        TestWithHeapInternals::invoke_major_gc(this as *mut TestWithHeapInternals);
         if !IncrementalMarking::is_stopped(Heap::incremental_marking(heap)) {
             return;
         }
         // Store array in Global such that it is part of the root set when
         // starting incremental marking.
         let _global_root = rt::scoped(Global::<Value>::with_isolate(
-            WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+            WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             ),
             Utils::to_local_object(cast::<DirectHandle<FixedArray>, DirectHandle<Object>, Object, FixedArray>(root)),
         ));
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::simulate_incremental_marking(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin, false);
+        TestWithHeapInternals::simulate_incremental_marking(this as *mut TestWithHeapInternals, false);
         // Ensure that objects are published to the global marking worklist such that
         // the concurrent markers can pick it up.
         MarkingWorklistsLocal::publish(MarkCompactCollector::local_marking_worklists(Heap::mark_compact_collector(
@@ -1638,35 +1548,22 @@ pub static MARK_COMPACT_TEST_CONCURRENT_MARKING_MARKED_BYTES_TEST_TEST_INFO: rt:
 
 pub unsafe fn start_mark_compact_test_concurrent_marking_marked_bytes_test_test_info() {
     *MARK_COMPACT_TEST_CONCURRENT_MARKING_MARKED_BYTES_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrMarkCompactTestConcurrentMarkingMarkedBytesTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"MarkCompactTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(t.live(), c"ConcurrentMarkingMarkedBytes".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::construct(t_2.p(), {
-                <basic_string<i8>>::construct_with_s(t_3.p(), c"../../test/unittests/heap/mark-compact-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 246);
-            t_2.live()
-        }, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_set_up_case_or_suite(c"../../test/unittests/heap/mark-compact-unittest.cc".as_ptr(), 246), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_tear_down_case_or_suite(c"../../test/unittests/heap/mark-compact-unittest.cc".as_ptr(), 246), UniquePtrMarkCompactTestConcurrentMarkingMarkedBytesTest::release({
-            *t_4.p() = make_unique::<TestFactoryImplVtable<MarkCompactTestConcurrentMarkingMarkedBytesTest>>(TestFactoryImplVtable::<MarkCompactTestConcurrentMarkingMarkedBytesTest>::new_mark_compact_test_concurrent_marking_marked_bytes_test());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"MarkCompactTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ConcurrentMarkingMarkedBytes".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/mark-compact-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 246)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/heap/mark-compact-unittest.cc".as_ptr(), 246), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/heap/mark-compact-unittest.cc".as_ptr(), 246), UniquePtrMarkCompactTestConcurrentMarkingMarkedBytesTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<MarkCompactTestConcurrentMarkingMarkedBytesTest>, UniquePtrMarkCompactTestConcurrentMarkingMarkedBytesTest>(TestFactoryImpl::<MarkCompactTestConcurrentMarkingMarkedBytesTest>::new_mark_compact_test_concurrent_marking_marked_bytes_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl MarkCompactTestConcurrentMarkingMarkedBytesTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::construct(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
-        *(this as *mut *const rt::Table) =
-            &raw const MARK_COMPACT_TEST_CONCURRENT_MARKING_MARKED_BYTES_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithHeapInternalsAndContext::construct_test_with_heap_internals(
+            this as *mut TestWithHeapInternalsAndContext,
+        );
+        *(this as *mut *const rt::Table) = rt::table!(MARK_COMPACT_TEST_CONCURRENT_MARKING_MARKED_BYTES_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::destroy(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
+        TestWithHeapInternalsAndContext::destroy_test_with_heap_internals(this as *mut TestWithHeapInternalsAndContext);
     }
 }
 
@@ -1707,15 +1604,12 @@ pub struct MarkCompactPlatformTestConcurrentMarkingStoppedOnTeardownTest {
 
 impl MarkCompactPlatformTestConcurrentMarkingStoppedOnTeardownTest {
     pub unsafe fn test_body(this: *mut Self) {
-        if !(*V8_FLAGS.p()).incremental_marking.to_bool() || !(*V8_FLAGS.p()).concurrent_marking.to_bool() {
+        if !V8_FLAGS.incremental_marking.to_bool() || !V8_FLAGS.concurrent_marking.to_bool() {
             return;
         }
         // Create and dispose a standalone Isolate directly because IsolateWrapper
         // pumps the message loop before Dispose(), which would finish marking early.
-        rt::scoped!(
-            UniquePtrArrayBufferAllocator,
-            allocator = UniquePtrArrayBufferAllocator::with_p(ArrayBufferAllocator::new_default_allocator())
-        );
+        rt::scoped!(unique_ptr<ArrayBufferAllocator, default_delete<ArrayBufferAllocator>>, allocator = unique_ptr::<ArrayBufferAllocator, default_delete<ArrayBufferAllocator>>::with_p(ArrayBufferAllocator::new_default_allocator()));
         rt::object!(create_params = CreateParams::construct());
         (*create_params).array_buffer_allocator = allocator.get();
         let isolate = v8_isolate::Isolate::make(create_params);
@@ -1737,7 +1631,7 @@ impl MarkCompactPlatformTestConcurrentMarkingStoppedOnTeardownTest {
             for _ in 0..10000i32 {
                 Factory::new_js_weak_map(factory);
             }
-            let heap = Isolate::heap(i_isolate);
+            let heap = Isolate::heap_mut(i_isolate);
             HeapInternalsBase::simulate_incremental_marking(this as *mut HeapInternalsBase, heap, false);
         }
         v8_isolate::Isolate::dispose(isolate);
@@ -1749,31 +1643,20 @@ pub static MARK_COMPACT_PLATFORM_TEST_CONCURRENT_MARKING_STOPPED_ON_TEARDOWN_TES
 
 pub unsafe fn start_mark_compact_platform_test_concurrent_marking_stopped_on_teardown_test_test_info() {
     *MARK_COMPACT_PLATFORM_TEST_CONCURRENT_MARKING_STOPPED_ON_TEARDOWN_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrMarkCompactPlatformTestConcurrentMarkingStoppedOnTeardownTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"MarkCompactPlatformTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"MarkCompactPlatformTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"ConcurrentMarkingStoppedOnTeardown".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/mark-compact-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    269,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/heap/mark-compact-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                269,
+            ))
+            .0,
             get_type_id_test_with_platform_and_heap_internals(),
             SuiteApiResolver::<TestWithPlatformAndHeapInternals>::get_set_up_case_or_suite(
                 c"../../test/unittests/heap/mark-compact-unittest.cc".as_ptr(),
@@ -1783,10 +1666,18 @@ pub unsafe fn start_mark_compact_platform_test_concurrent_marking_stopped_on_tea
                 c"../../test/unittests/heap/mark-compact-unittest.cc".as_ptr(),
                 269,
             ),
-            UniquePtrMarkCompactPlatformTestConcurrentMarkingStoppedOnTeardownTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<MarkCompactPlatformTestConcurrentMarkingStoppedOnTeardownTest>>(TestFactoryImplVtable::<MarkCompactPlatformTestConcurrentMarkingStoppedOnTeardownTest>::new_mark_compact_platform_test_concurrent_marking_stopped_on_teardown_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrMarkCompactPlatformTestConcurrentMarkingStoppedOnTeardownTest::release(
+                &mut rt::scoped(
+                    make_unique::<
+                        TestFactoryImpl<MarkCompactPlatformTestConcurrentMarkingStoppedOnTeardownTest>,
+                        UniquePtrMarkCompactPlatformTestConcurrentMarkingStoppedOnTeardownTest,
+                    >(TestFactoryImpl::<
+                        MarkCompactPlatformTestConcurrentMarkingStoppedOnTeardownTest,
+                    >::new_mark_compact_platform_test_concurrent_marking_stopped_on_teardown_test(
+                    )),
+                )
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -1796,8 +1687,7 @@ impl MarkCompactPlatformTestConcurrentMarkingStoppedOnTeardownTest {
     pub unsafe fn construct(this: *mut Self) {
         TestWithPlatformAndHeapInternals::construct(this as *mut TestWithPlatformAndHeapInternals);
         *(this as *mut *const rt::Table) =
-            &raw const MARK_COMPACT_PLATFORM_TEST_CONCURRENT_MARKING_STOPPED_ON_TEARDOWN_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(MARK_COMPACT_PLATFORM_TEST_CONCURRENT_MARKING_STOPPED_ON_TEARDOWN_TEST_VTABLE);
     }
 
     #[inline]
@@ -1846,7 +1736,7 @@ pub unsafe fn check_invariants_of_aborted_page(page: *mut NormalPage) {
         rt::scoped!(
             AssertionResultExpectation,
             gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::from_bool(MarkingBitmap::is_clean(MutablePage::marking_bitmap(
+                assertion_result: AssertionResult::from_bool(MarkingBitmap::is_clean(MutablePage::marking_bitmap_mut(
                     page as *mut MutablePage
                 ))),
                 expected_result: true
@@ -1855,20 +1745,16 @@ pub unsafe fn check_invariants_of_aborted_page(page: *mut NormalPage) {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t, Message);
-                rt::temp!(t_2, basic_string<i8>);
+                rt::temp!(t_2, string);
                 rt::temp!(t_3, AssertHelper);
                 Message::construct(t.p());
                 let a = t.live() as *const Message;
                 AssertHelper::construct_string_view(
                     t_3.p(),
                     TestPartResultType::NonFatalFailure,
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"../../test/unittests/heap/mark-compact-unittest.cc".as_ptr(),
-                        __size: 50,
-                        _of: std::marker::PhantomData,
-                    },
+                    string_view::of(c"../../test/unittests/heap/mark-compact-unittest.cc"),
                     306,
-                    <basic_string<i8>>::to_string_view({
+                    string::to_string_view({
                         get_bool_assertion_failure_message(
                             t_2.p(),
                             &raw const gtest_are_.assertion_result,
@@ -1896,20 +1782,16 @@ pub unsafe fn check_invariants_of_aborted_page(page: *mut NormalPage) {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t, Message);
-                rt::temp!(t_2, basic_string<i8>);
+                rt::temp!(t_2, string);
                 rt::temp!(t_3, AssertHelper);
                 Message::construct(t.p());
                 let a = t.live() as *const Message;
                 AssertHelper::construct_string_view(
                     t_3.p(),
                     TestPartResultType::NonFatalFailure,
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"../../test/unittests/heap/mark-compact-unittest.cc".as_ptr(),
-                        __size: 50,
-                        _of: std::marker::PhantomData,
-                    },
+                    string_view::of(c"../../test/unittests/heap/mark-compact-unittest.cc"),
                     307,
-                    <basic_string<i8>>::to_string_view({
+                    string::to_string_view({
                         get_bool_assertion_failure_message(
                             t_2.p(),
                             &raw const gtest_are_.assertion_result,
@@ -1935,20 +1817,16 @@ pub unsafe fn check_invariants_of_aborted_page(page: *mut NormalPage) {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t, Message);
-                rt::temp!(t_2, basic_string<i8>);
+                rt::temp!(t_2, string);
                 rt::temp!(t_3, AssertHelper);
                 Message::construct(t.p());
                 let a = t.live() as *const Message;
                 AssertHelper::construct_string_view(
                     t_3.p(),
                     TestPartResultType::NonFatalFailure,
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"../../test/unittests/heap/mark-compact-unittest.cc".as_ptr(),
-                        __size: 50,
-                        _of: std::marker::PhantomData,
-                    },
+                    string_view::of(c"../../test/unittests/heap/mark-compact-unittest.cc"),
                     308,
-                    <basic_string<i8>>::to_string_view({
+                    string::to_string_view({
                         get_bool_assertion_failure_message(
                             t_2.p(),
                             &raw const gtest_are_.assertion_result,
@@ -1965,9 +1843,9 @@ pub unsafe fn check_invariants_of_aborted_page(page: *mut NormalPage) {
     }
 }
 
-pub unsafe fn check_all_objects_on_page(handles: *const VectorFixedArrayHandleAllocator, page: *mut NormalPage) {
-    let mut begin = VectorFixedArrayHandleAllocator::begin_const(handles);
-    let end = VectorFixedArrayHandleAllocator::end_const(handles);
+pub unsafe fn check_all_objects_on_page(handles: *const VectorFixedArrayHandle, page: *mut NormalPage) {
+    let mut begin = VectorFixedArrayHandle::begin(handles);
+    let end = VectorFixedArrayHandle::end(handles);
     while !eq_wrap_iter_wrap_iter::<Handle<FixedArray>>(begin, end) {
         let fixed_array = DirectHandle::<FixedArray>::from_handle(*begin.deref());
         {
@@ -2011,14 +1889,12 @@ pub unsafe fn get_object_size(objects_per_page: i32) -> i32 {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MarkCompactTestCompactionFullAbortedPageTest {
-    pub base: WithContextMixinVtable<
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
-    >,
+    pub base: TestWithHeapInternalsAndContext,
 }
 
 impl MarkCompactTestCompactionFullAbortedPageTest {
     pub unsafe fn test_body(this: *mut Self) {
-        if !(*V8_FLAGS.p()).compact.to_bool() {
+        if !V8_FLAGS.compact.to_bool() {
             return;
         }
         // Test the scenario where we reach OOM during compaction and the whole page
@@ -2026,10 +1902,14 @@ impl MarkCompactTestCompactionFullAbortedPageTest {
 
         // Disable concurrent sweeping to ensure memory is in an expected state, i.e.,
         // we can reach the state of a half aborted page.
-        let isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithCppHeap>::i_isolate(
-            this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
+        let isolate = WithIsolateScopeMixin::<
+            WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+        >::i_isolate(
+            this as *const WithIsolateScopeMixin<
+                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+            >,
         );
-        let heap = Isolate::heap(isolate);
+        let heap = Isolate::heap_mut(isolate);
         rt::object!(manual_gc_scope = ManualGCScope::construct(isolate));
         let _manual_evacuation_candidate_selection_scope =
             rt::scoped(ManualEvacuationCandidatesSelectionScope::new(manual_gc_scope));
@@ -2041,7 +1921,7 @@ impl MarkCompactTestCompactionFullAbortedPageTest {
         );
         {
             let _scope1 = rt::scoped(handles::HandleScope::new(isolate));
-            WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::seal_current_objects(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
+            TestWithHeapInternals::seal_current_objects(this as *mut TestWithHeapInternals);
             {
                 let _scope2 = rt::scoped(handles::HandleScope::new(isolate));
                 {
@@ -2059,20 +1939,16 @@ impl MarkCompactTestCompactionFullAbortedPageTest {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t, Message);
-                            rt::temp!(t_2, basic_string<i8>);
+                            rt::temp!(t_2, string);
                             rt::temp!(t_3, AssertHelper);
                             Message::construct(t.p());
                             let a = t.live() as *const Message;
                             AssertHelper::construct_string_view(
                                 t_3.p(),
                                 TestPartResultType::FatalFailure,
-                                basic_string_view::<i8, CharTraitsI8> {
-                                    __data: c"../../test/unittests/heap/mark-compact-unittest.cc".as_ptr(),
-                                    __size: 50,
-                                    _of: std::marker::PhantomData,
-                                },
+                                string_view::of(c"../../test/unittests/heap/mark-compact-unittest.cc"),
                                 354,
-                                <basic_string<i8>>::to_string_view({
+                                string::to_string_view({
                                     get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"heap->old_space()->TryExpand(heap->main_thread_local_heap(), AllocationOrigin::kRuntime)".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                     t_2.live()
                                 }),
@@ -2082,14 +1958,20 @@ impl MarkCompactTestCompactionFullAbortedPageTest {
                         return;
                     }
                 }
-                let mut compaction_page_handles = rt::room!(VectorFixedArrayHandleAllocator);
-                WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::create_padding(&raw mut compaction_page_handles, this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin, MemoryChunkLayout::allocatable_memory_in_data_page() as i32, AllocationType::Old, MAX_REGULAR_HEAP_OBJECT_SIZE);
+                let mut compaction_page_handles = rt::room!(VectorFixedArrayHandle);
+                TestWithHeapInternals::create_padding(
+                    &raw mut compaction_page_handles,
+                    this as *mut TestWithHeapInternals,
+                    MemoryChunkLayout::allocatable_memory_in_data_page() as i32,
+                    AllocationType::Old,
+                    MAX_REGULAR_HEAP_OBJECT_SIZE,
+                );
                 let _compaction_page_handles = rt::guard(&raw mut compaction_page_handles);
                 {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(VectorFixedArrayHandleAllocator::empty(
+                            assertion_result: AssertionResult::from_bool(VectorFixedArrayHandle::empty(
                                 &raw const compaction_page_handles
                             )),
                             expected_result: false
@@ -2098,20 +1980,16 @@ impl MarkCompactTestCompactionFullAbortedPageTest {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t, Message);
-                            rt::temp!(t_2, basic_string<i8>);
+                            rt::temp!(t_2, string);
                             rt::temp!(t_3, AssertHelper);
                             Message::construct(t.p());
                             let a = t.live() as *const Message;
                             AssertHelper::construct_string_view(
                                 t_3.p(),
                                 TestPartResultType::FatalFailure,
-                                basic_string_view::<i8, CharTraitsI8> {
-                                    __data: c"../../test/unittests/heap/mark-compact-unittest.cc".as_ptr(),
-                                    __size: 50,
-                                    _of: std::marker::PhantomData,
-                                },
+                                string_view::of(c"../../test/unittests/heap/mark-compact-unittest.cc"),
                                 358,
-                                <basic_string<i8>>::to_string_view({
+                                string::to_string_view({
                                     get_bool_assertion_failure_message(
                                         t_2.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -2128,12 +2006,12 @@ impl MarkCompactTestCompactionFullAbortedPageTest {
                     }
                 }
                 let to_be_aborted_page = NormalPage::from_heap_object(
-                    (*VectorFixedArrayHandleAllocator::front(&raw mut compaction_page_handles)).deref().base,
+                    (*VectorFixedArrayHandle::front_mut(&raw mut compaction_page_handles)).deref().base,
                 );
                 BasePage::set_forced_evacuation_candidate_for_testing(to_be_aborted_page as *mut BasePage, true);
                 check_all_objects_on_page(&raw const compaction_page_handles, to_be_aborted_page);
-                WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::set_force_oom(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin, true);
-                WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::invoke_major_gc(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
+                TestWithHeapInternals::set_force_oom(this as *mut TestWithHeapInternals, true);
+                TestWithHeapInternals::invoke_major_gc(this as *mut TestWithHeapInternals);
                 Heap::ensure_sweeping_completed(
                     heap,
                     SweepingForcedFinalizationMode::V8Only,
@@ -2141,8 +2019,8 @@ impl MarkCompactTestCompactionFullAbortedPageTest {
                 );
                 // Check that all handles still point to the same page, i.e., compaction
                 // has been aborted on the page.
-                let mut begin = VectorFixedArrayHandleAllocator::begin(&raw mut compaction_page_handles);
-                let end = VectorFixedArrayHandleAllocator::end(&raw mut compaction_page_handles);
+                let mut begin = VectorFixedArrayHandle::begin_mut(&raw mut compaction_page_handles);
+                let end = VectorFixedArrayHandle::end_mut(&raw mut compaction_page_handles);
                 while !eq_wrap_iter::<Handle<FixedArray>>(begin, end) {
                     let object = DirectHandle::<FixedArray>::from_handle(*begin.deref());
                     {
@@ -2172,7 +2050,7 @@ impl MarkCompactTestCompactionFullAbortedPageTest {
                             }
                         }
                     }
-                    __wrap_iter::<*mut Handle<FixedArray>>::inc_2(&raw mut begin);
+                    __wrap_iter::<*mut Handle<FixedArray>>::inc(&raw mut begin);
                 }
                 check_invariants_of_aborted_page(to_be_aborted_page);
             }
@@ -2189,21 +2067,7 @@ pub static MARK_COMPACT_TEST_COMPACTION_FULL_ABORTED_PAGE_TEST_TEST_INFO: rt::La
 
 pub unsafe fn start_mark_compact_test_compaction_full_aborted_page_test_test_info() {
     *MARK_COMPACT_TEST_COMPACTION_FULL_ABORTED_PAGE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrMarkCompactTestCompactionFullAbortedPageTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"MarkCompactTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(t.live(), c"CompactionFullAbortedPage".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::construct(t_2.p(), {
-                <basic_string<i8>>::construct_with_s(t_3.p(), c"../../test/unittests/heap/mark-compact-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 329);
-            t_2.live()
-        }, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_set_up_case_or_suite(c"../../test/unittests/heap/mark-compact-unittest.cc".as_ptr(), 329), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_tear_down_case_or_suite(c"../../test/unittests/heap/mark-compact-unittest.cc".as_ptr(), 329), UniquePtrMarkCompactTestCompactionFullAbortedPageTest::release({
-            *t_4.p() = make_unique::<TestFactoryImplVtable<MarkCompactTestCompactionFullAbortedPageTest>>(TestFactoryImplVtable::<MarkCompactTestCompactionFullAbortedPageTest>::new_mark_compact_test_compaction_full_aborted_page_test());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"MarkCompactTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CompactionFullAbortedPage".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/mark-compact-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 329)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/heap/mark-compact-unittest.cc".as_ptr(), 329), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/heap/mark-compact-unittest.cc".as_ptr(), 329), UniquePtrMarkCompactTestCompactionFullAbortedPageTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<MarkCompactTestCompactionFullAbortedPageTest>, UniquePtrMarkCompactTestCompactionFullAbortedPageTest>(TestFactoryImpl::<MarkCompactTestCompactionFullAbortedPageTest>::new_mark_compact_test_compaction_full_aborted_page_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2226,7 +2090,7 @@ impl MarkCompactTestCompactionFullAbortedPageTestTestBodyClosure {
 
     #[inline]
     pub unsafe fn call(this: *const Self, data: *mut rt::c_void, limit: usize, p3: usize) -> usize {
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::set_force_oom(data as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin, false);
+        TestWithHeapInternals::set_force_oom(data as *mut TestWithHeapInternals, false);
         limit
     }
 }
@@ -2234,14 +2098,15 @@ impl MarkCompactTestCompactionFullAbortedPageTestTestBodyClosure {
 impl MarkCompactTestCompactionFullAbortedPageTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::construct(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
-        *(this as *mut *const rt::Table) =
-            &raw const MARK_COMPACT_TEST_COMPACTION_FULL_ABORTED_PAGE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithHeapInternalsAndContext::construct_test_with_heap_internals(
+            this as *mut TestWithHeapInternalsAndContext,
+        );
+        *(this as *mut *const rt::Table) = rt::table!(MARK_COMPACT_TEST_COMPACTION_FULL_ABORTED_PAGE_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::destroy(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
+        TestWithHeapInternalsAndContext::destroy_test_with_heap_internals(this as *mut TestWithHeapInternalsAndContext);
     }
 }
 
@@ -2277,14 +2142,12 @@ pub static MARK_COMPACT_TEST_COMPACTION_FULL_ABORTED_PAGE_TEST_VTABLE: rt::Const
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MarkCompactTestCompactionPartiallyAbortedPageTest {
-    pub base: WithContextMixinVtable<
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
-    >,
+    pub base: TestWithHeapInternalsAndContext,
 }
 
 impl MarkCompactTestCompactionPartiallyAbortedPageTest {
     pub unsafe fn test_body(this: *mut Self) {
-        if !(*V8_FLAGS.p()).compact.to_bool() {
+        if !V8_FLAGS.compact.to_bool() {
             return;
         }
         // Test the scenario where we reach OOM during compaction and parts of the
@@ -2292,10 +2155,14 @@ impl MarkCompactTestCompactionPartiallyAbortedPageTest {
 
         // Disable concurrent sweeping to ensure memory is in an expected state, i.e.,
         // we can reach the state of a half aborted page.
-        let isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithCppHeap>::i_isolate(
-            this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
+        let isolate = WithIsolateScopeMixin::<
+            WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+        >::i_isolate(
+            this as *const WithIsolateScopeMixin<
+                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+            >,
         );
-        let heap = Isolate::heap(isolate);
+        let heap = Isolate::heap_mut(isolate);
         rt::object!(manual_gc_scope = ManualGCScope::construct(isolate));
         let _manual_evacuation_candidate_selection_scope =
             rt::scoped(ManualEvacuationCandidatesSelectionScope::new(manual_gc_scope));
@@ -2309,7 +2176,7 @@ impl MarkCompactTestCompactionPartiallyAbortedPageTest {
         );
         {
             let _scope1 = rt::scoped(handles::HandleScope::new(isolate));
-            WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::seal_current_objects(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
+            TestWithHeapInternals::seal_current_objects(this as *mut TestWithHeapInternals);
             {
                 let _scope2 = rt::scoped(handles::HandleScope::new(isolate));
                 // Fill another page with objects of size {object_size} (last one is
@@ -2329,20 +2196,16 @@ impl MarkCompactTestCompactionPartiallyAbortedPageTest {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t, Message);
-                            rt::temp!(t_2, basic_string<i8>);
+                            rt::temp!(t_2, string);
                             rt::temp!(t_3, AssertHelper);
                             Message::construct(t.p());
                             let a = t.live() as *const Message;
                             AssertHelper::construct_string_view(
                                 t_3.p(),
                                 TestPartResultType::FatalFailure,
-                                basic_string_view::<i8, CharTraitsI8> {
-                                    __data: c"../../test/unittests/heap/mark-compact-unittest.cc".as_ptr(),
-                                    __size: 50,
-                                    _of: std::marker::PhantomData,
-                                },
+                                string_view::of(c"../../test/unittests/heap/mark-compact-unittest.cc"),
                                 412,
-                                <basic_string<i8>>::to_string_view({
+                                string::to_string_view({
                                     get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"heap->old_space()->TryExpand(heap->main_thread_local_heap(), AllocationOrigin::kRuntime)".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                     t_2.live()
                                 }),
@@ -2352,14 +2215,20 @@ impl MarkCompactTestCompactionPartiallyAbortedPageTest {
                         return;
                     }
                 }
-                let mut compaction_page_handles = rt::room!(VectorFixedArrayHandleAllocator);
-                WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::create_padding(&raw mut compaction_page_handles, this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin, MemoryChunkLayout::allocatable_memory_in_data_page() as i32, AllocationType::Old, object_size);
+                let mut compaction_page_handles = rt::room!(VectorFixedArrayHandle);
+                TestWithHeapInternals::create_padding(
+                    &raw mut compaction_page_handles,
+                    this as *mut TestWithHeapInternals,
+                    MemoryChunkLayout::allocatable_memory_in_data_page() as i32,
+                    AllocationType::Old,
+                    object_size,
+                );
                 let _compaction_page_handles = rt::guard(&raw mut compaction_page_handles);
                 {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(VectorFixedArrayHandleAllocator::empty(
+                            assertion_result: AssertionResult::from_bool(VectorFixedArrayHandle::empty(
                                 &raw const compaction_page_handles
                             )),
                             expected_result: false
@@ -2368,20 +2237,16 @@ impl MarkCompactTestCompactionPartiallyAbortedPageTest {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t, Message);
-                            rt::temp!(t_2, basic_string<i8>);
+                            rt::temp!(t_2, string);
                             rt::temp!(t_3, AssertHelper);
                             Message::construct(t.p());
                             let a = t.live() as *const Message;
                             AssertHelper::construct_string_view(
                                 t_3.p(),
                                 TestPartResultType::FatalFailure,
-                                basic_string_view::<i8, CharTraitsI8> {
-                                    __data: c"../../test/unittests/heap/mark-compact-unittest.cc".as_ptr(),
-                                    __size: 50,
-                                    _of: std::marker::PhantomData,
-                                },
+                                string_view::of(c"../../test/unittests/heap/mark-compact-unittest.cc"),
                                 416,
-                                <basic_string<i8>>::to_string_view({
+                                string::to_string_view({
                                     get_bool_assertion_failure_message(
                                         t_2.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -2398,7 +2263,7 @@ impl MarkCompactTestCompactionPartiallyAbortedPageTest {
                     }
                 }
                 let to_be_aborted_page = NormalPage::from_heap_object(
-                    (*VectorFixedArrayHandleAllocator::front(&raw mut compaction_page_handles)).deref().base,
+                    (*VectorFixedArrayHandle::front_mut(&raw mut compaction_page_handles)).deref().base,
                 );
                 BasePage::set_forced_evacuation_candidate_for_testing(to_be_aborted_page as *mut BasePage, true);
                 check_all_objects_on_page(&raw const compaction_page_handles, to_be_aborted_page);
@@ -2421,20 +2286,16 @@ impl MarkCompactTestCompactionPartiallyAbortedPageTest {
                         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                             {
                                 rt::temp!(t, Message);
-                                rt::temp!(t_2, basic_string<i8>);
+                                rt::temp!(t_2, string);
                                 rt::temp!(t_3, AssertHelper);
                                 Message::construct(t.p());
                                 let a = t.live() as *const Message;
                                 AssertHelper::construct_string_view(
                                     t_3.p(),
                                     TestPartResultType::FatalFailure,
-                                    basic_string_view::<i8, CharTraitsI8> {
-                                        __data: c"../../test/unittests/heap/mark-compact-unittest.cc".as_ptr(),
-                                        __size: 50,
-                                        _of: std::marker::PhantomData,
-                                    },
+                                    string_view::of(c"../../test/unittests/heap/mark-compact-unittest.cc"),
                                     427,
-                                    <basic_string<i8>>::to_string_view({
+                                    string::to_string_view({
                                         get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"heap->old_space()->TryExpand(heap->main_thread_local_heap(), AllocationOrigin::kRuntime)".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                         t_2.live()
                                     }),
@@ -2445,14 +2306,20 @@ impl MarkCompactTestCompactionPartiallyAbortedPageTest {
                         }
                     }
                     let num_objects: i32 = 3;
-                    let mut page_to_fill_handles = rt::room!(VectorFixedArrayHandleAllocator);
-                    WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::create_padding(&raw mut page_to_fill_handles, this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin, object_size.wrapping_mul(num_objects), AllocationType::Old, object_size);
+                    let mut page_to_fill_handles = rt::room!(VectorFixedArrayHandle);
+                    TestWithHeapInternals::create_padding(
+                        &raw mut page_to_fill_handles,
+                        this as *mut TestWithHeapInternals,
+                        object_size.wrapping_mul(num_objects),
+                        AllocationType::Old,
+                        object_size,
+                    );
                     let _page_to_fill_handles = rt::guard(&raw mut page_to_fill_handles);
                     {
                         rt::scoped!(
                             AssertionResultExpectation,
                             gtest_are_ = AssertionResultExpectation {
-                                assertion_result: AssertionResult::from_bool(VectorFixedArrayHandleAllocator::empty(
+                                assertion_result: AssertionResult::from_bool(VectorFixedArrayHandle::empty(
                                     &raw const page_to_fill_handles
                                 )),
                                 expected_result: false
@@ -2461,20 +2328,16 @@ impl MarkCompactTestCompactionPartiallyAbortedPageTest {
                         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                             {
                                 rt::temp!(t, Message);
-                                rt::temp!(t_2, basic_string<i8>);
+                                rt::temp!(t_2, string);
                                 rt::temp!(t_3, AssertHelper);
                                 Message::construct(t.p());
                                 let a = t.live() as *const Message;
                                 AssertHelper::construct_string_view(
                                     t_3.p(),
                                     TestPartResultType::FatalFailure,
-                                    basic_string_view::<i8, CharTraitsI8> {
-                                        __data: c"../../test/unittests/heap/mark-compact-unittest.cc".as_ptr(),
-                                        __size: 50,
-                                        _of: std::marker::PhantomData,
-                                    },
+                                    string_view::of(c"../../test/unittests/heap/mark-compact-unittest.cc"),
                                     431,
-                                    <basic_string<i8>>::to_string_view({
+                                    string::to_string_view({
                                         get_bool_assertion_failure_message(
                                             t_2.p(),
                                             &raw const gtest_are_.assertion_result,
@@ -2491,19 +2354,19 @@ impl MarkCompactTestCompactionPartiallyAbortedPageTest {
                         }
                     }
                     let page_to_fill = NormalPage::from_address(HeapObject::address(
-                        (*VectorFixedArrayHandleAllocator::front(&raw mut page_to_fill_handles)).arrow().arrow()
+                        (*VectorFixedArrayHandle::front_mut(&raw mut page_to_fill_handles)).arrow().arrow()
                             as *const HeapObject,
                     ));
-                    WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::set_force_oom(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin, true);
-                    WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::invoke_major_gc(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
+                    TestWithHeapInternals::set_force_oom(this as *mut TestWithHeapInternals, true);
+                    TestWithHeapInternals::invoke_major_gc(this as *mut TestWithHeapInternals);
                     Heap::ensure_sweeping_completed(
                         heap,
                         SweepingForcedFinalizationMode::V8Only,
                         CompleteSweepingReason::Testing,
                     );
                     let mut migration_aborted = false;
-                    let mut begin = VectorFixedArrayHandleAllocator::begin(&raw mut compaction_page_handles);
-                    let end = VectorFixedArrayHandleAllocator::end(&raw mut compaction_page_handles);
+                    let mut begin = VectorFixedArrayHandle::begin_mut(&raw mut compaction_page_handles);
+                    let end = VectorFixedArrayHandle::end_mut(&raw mut compaction_page_handles);
                     while !eq_wrap_iter::<Handle<FixedArray>>(begin, end) {
                         let object = DirectHandle::<FixedArray>::from_handle(*begin.deref());
                         // Once compaction has been aborted, all following objects still have
@@ -2522,20 +2385,16 @@ impl MarkCompactTestCompactionPartiallyAbortedPageTest {
                             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                                 {
                                     rt::temp!(t, Message);
-                                    rt::temp!(t_2, basic_string<i8>);
+                                    rt::temp!(t_2, string);
                                     rt::temp!(t_3, AssertHelper);
                                     Message::construct(t.p());
                                     let a = t.live() as *const Message;
                                     AssertHelper::construct_string_view(
                                         t_3.p(),
                                         TestPartResultType::NonFatalFailure,
-                                        basic_string_view::<i8, CharTraitsI8> {
-                                            __data: c"../../test/unittests/heap/mark-compact-unittest.cc".as_ptr(),
-                                            __size: 50,
-                                            _of: std::marker::PhantomData,
-                                        },
+                                        string_view::of(c"../../test/unittests/heap/mark-compact-unittest.cc"),
                                         447,
-                                        <basic_string<i8>>::to_string_view({
+                                        string::to_string_view({
                                             get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"!migration_aborted || (NormalPage::FromHeapObject(*object) == to_be_aborted_page)".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                             t_2.live()
                                         }),
@@ -2576,7 +2435,7 @@ impl MarkCompactTestCompactionPartiallyAbortedPageTest {
                                 }
                             }
                         }
-                        __wrap_iter::<*mut Handle<FixedArray>>::inc_2(&raw mut begin);
+                        __wrap_iter::<*mut Handle<FixedArray>>::inc(&raw mut begin);
                     }
                     // Check that we actually created a scenario with a partially aborted
                     // page.
@@ -2591,20 +2450,16 @@ impl MarkCompactTestCompactionPartiallyAbortedPageTest {
                         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                             {
                                 rt::temp!(t, Message);
-                                rt::temp!(t_2, basic_string<i8>);
+                                rt::temp!(t_2, string);
                                 rt::temp!(t_3, AssertHelper);
                                 Message::construct(t.p());
                                 let a = t.live() as *const Message;
                                 AssertHelper::construct_string_view(
                                     t_3.p(),
                                     TestPartResultType::NonFatalFailure,
-                                    basic_string_view::<i8, CharTraitsI8> {
-                                        __data: c"../../test/unittests/heap/mark-compact-unittest.cc".as_ptr(),
-                                        __size: 50,
-                                        _of: std::marker::PhantomData,
-                                    },
+                                    string_view::of(c"../../test/unittests/heap/mark-compact-unittest.cc"),
                                     457,
-                                    <basic_string<i8>>::to_string_view({
+                                    string::to_string_view({
                                         get_bool_assertion_failure_message(
                                             t_2.p(),
                                             &raw const gtest_are_.assertion_result,
@@ -2636,21 +2491,7 @@ pub static MARK_COMPACT_TEST_COMPACTION_PARTIALLY_ABORTED_PAGE_TEST_TEST_INFO: r
 
 pub unsafe fn start_mark_compact_test_compaction_partially_aborted_page_test_test_info() {
     *MARK_COMPACT_TEST_COMPACTION_PARTIALLY_ABORTED_PAGE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrMarkCompactTestCompactionPartiallyAbortedPageTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"MarkCompactTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(t.live(), c"CompactionPartiallyAbortedPage".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::construct(t_2.p(), {
-                <basic_string<i8>>::construct_with_s(t_3.p(), c"../../test/unittests/heap/mark-compact-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 381);
-            t_2.live()
-        }, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_set_up_case_or_suite(c"../../test/unittests/heap/mark-compact-unittest.cc".as_ptr(), 381), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_tear_down_case_or_suite(c"../../test/unittests/heap/mark-compact-unittest.cc".as_ptr(), 381), UniquePtrMarkCompactTestCompactionPartiallyAbortedPageTest::release({
-            *t_4.p() = make_unique::<TestFactoryImplVtable<MarkCompactTestCompactionPartiallyAbortedPageTest>>(TestFactoryImplVtable::<MarkCompactTestCompactionPartiallyAbortedPageTest>::new_mark_compact_test_compaction_partially_aborted_page_test());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"MarkCompactTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CompactionPartiallyAbortedPage".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/mark-compact-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 381)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/heap/mark-compact-unittest.cc".as_ptr(), 381), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/heap/mark-compact-unittest.cc".as_ptr(), 381), UniquePtrMarkCompactTestCompactionPartiallyAbortedPageTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<MarkCompactTestCompactionPartiallyAbortedPageTest>, UniquePtrMarkCompactTestCompactionPartiallyAbortedPageTest>(TestFactoryImpl::<MarkCompactTestCompactionPartiallyAbortedPageTest>::new_mark_compact_test_compaction_partially_aborted_page_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2673,7 +2514,7 @@ impl MarkCompactTestCompactionPartiallyAbortedPageTestTestBodyClosure {
 
     #[inline]
     pub unsafe fn call(this: *const Self, data: *mut rt::c_void, limit: usize, p3: usize) -> usize {
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::set_force_oom(data as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin, false);
+        TestWithHeapInternals::set_force_oom(data as *mut TestWithHeapInternals, false);
         limit
     }
 }
@@ -2681,14 +2522,15 @@ impl MarkCompactTestCompactionPartiallyAbortedPageTestTestBodyClosure {
 impl MarkCompactTestCompactionPartiallyAbortedPageTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::construct(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
-        *(this as *mut *const rt::Table) =
-            &raw const MARK_COMPACT_TEST_COMPACTION_PARTIALLY_ABORTED_PAGE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithHeapInternalsAndContext::construct_test_with_heap_internals(
+            this as *mut TestWithHeapInternalsAndContext,
+        );
+        *(this as *mut *const rt::Table) = rt::table!(MARK_COMPACT_TEST_COMPACTION_PARTIALLY_ABORTED_PAGE_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::destroy(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
+        TestWithHeapInternalsAndContext::destroy_test_with_heap_internals(this as *mut TestWithHeapInternalsAndContext);
     }
 }
 
@@ -2724,14 +2566,12 @@ pub static MARK_COMPACT_TEST_COMPACTION_PARTIALLY_ABORTED_PAGE_TEST_VTABLE: rt::
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MarkCompactTestCompactionPartiallyAbortedPageIntraAbortedPointersTest {
-    pub base: WithContextMixinVtable<
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
-    >,
+    pub base: TestWithHeapInternalsAndContext,
 }
 
 impl MarkCompactTestCompactionPartiallyAbortedPageIntraAbortedPointersTest {
     pub unsafe fn test_body(this: *mut Self) {
-        if !(*V8_FLAGS.p()).compact.to_bool() {
+        if !V8_FLAGS.compact.to_bool() {
             return;
         }
         // Test the scenario where we reach OOM during compaction and parts of the
@@ -2741,10 +2581,14 @@ impl MarkCompactTestCompactionPartiallyAbortedPageIntraAbortedPointersTest {
 
         // Disable concurrent sweeping to ensure memory is in an expected state, i.e.,
         // we can reach the state of a half aborted page.
-        let isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithCppHeap>::i_isolate(
-            this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
+        let isolate = WithIsolateScopeMixin::<
+            WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+        >::i_isolate(
+            this as *const WithIsolateScopeMixin<
+                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+            >,
         );
-        let heap = Isolate::heap(isolate);
+        let heap = Isolate::heap_mut(isolate);
         rt::object!(manual_gc_scope = ManualGCScope::construct(isolate));
         let _manual_evacuation_candidate_selection_scope =
             rt::scoped(ManualEvacuationCandidatesSelectionScope::new(manual_gc_scope));
@@ -2767,7 +2611,7 @@ impl MarkCompactTestCompactionPartiallyAbortedPageIntraAbortedPointersTest {
                 AllocationType::Old,
                 AllocationHint::new(),
             );
-            WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::seal_current_objects(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
+            TestWithHeapInternals::seal_current_objects(this as *mut TestWithHeapInternals);
             let to_be_aborted_page: *mut NormalPage;
             {
                 let _temporary_scope = rt::scoped(handles::HandleScope::new(isolate));
@@ -2788,20 +2632,16 @@ impl MarkCompactTestCompactionPartiallyAbortedPageIntraAbortedPointersTest {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t, Message);
-                            rt::temp!(t_2, basic_string<i8>);
+                            rt::temp!(t_2, string);
                             rt::temp!(t_3, AssertHelper);
                             Message::construct(t.p());
                             let a = t.live() as *const Message;
                             AssertHelper::construct_string_view(
                                 t_3.p(),
                                 TestPartResultType::FatalFailure,
-                                basic_string_view::<i8, CharTraitsI8> {
-                                    __data: c"../../test/unittests/heap/mark-compact-unittest.cc".as_ptr(),
-                                    __size: 50,
-                                    _of: std::marker::PhantomData,
-                                },
+                                string_view::of(c"../../test/unittests/heap/mark-compact-unittest.cc"),
                                 501,
-                                <basic_string<i8>>::to_string_view({
+                                string::to_string_view({
                                     get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"heap->old_space()->TryExpand(heap->main_thread_local_heap(), AllocationOrigin::kRuntime)".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                     t_2.live()
                                 }),
@@ -2811,14 +2651,20 @@ impl MarkCompactTestCompactionPartiallyAbortedPageIntraAbortedPointersTest {
                         return;
                     }
                 }
-                let mut compaction_page_handles = rt::room!(VectorFixedArrayHandleAllocator);
-                WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::create_padding(&raw mut compaction_page_handles, this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin, MemoryChunkLayout::allocatable_memory_in_data_page() as i32, AllocationType::Old, object_size);
+                let mut compaction_page_handles = rt::room!(VectorFixedArrayHandle);
+                TestWithHeapInternals::create_padding(
+                    &raw mut compaction_page_handles,
+                    this as *mut TestWithHeapInternals,
+                    MemoryChunkLayout::allocatable_memory_in_data_page() as i32,
+                    AllocationType::Old,
+                    object_size,
+                );
                 let _compaction_page_handles = rt::guard(&raw mut compaction_page_handles);
                 {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(VectorFixedArrayHandleAllocator::empty(
+                            assertion_result: AssertionResult::from_bool(VectorFixedArrayHandle::empty(
                                 &raw const compaction_page_handles
                             )),
                             expected_result: false
@@ -2827,20 +2673,16 @@ impl MarkCompactTestCompactionPartiallyAbortedPageIntraAbortedPointersTest {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t, Message);
-                            rt::temp!(t_2, basic_string<i8>);
+                            rt::temp!(t_2, string);
                             rt::temp!(t_3, AssertHelper);
                             Message::construct(t.p());
                             let a = t.live() as *const Message;
                             AssertHelper::construct_string_view(
                                 t_3.p(),
                                 TestPartResultType::FatalFailure,
-                                basic_string_view::<i8, CharTraitsI8> {
-                                    __data: c"../../test/unittests/heap/mark-compact-unittest.cc".as_ptr(),
-                                    __size: 50,
-                                    _of: std::marker::PhantomData,
-                                },
+                                string_view::of(c"../../test/unittests/heap/mark-compact-unittest.cc"),
                                 505,
-                                <basic_string<i8>>::to_string_view({
+                                string::to_string_view({
                                     get_bool_assertion_failure_message(
                                         t_2.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -2857,17 +2699,17 @@ impl MarkCompactTestCompactionPartiallyAbortedPageIntraAbortedPointersTest {
                     }
                 }
                 to_be_aborted_page = NormalPage::from_heap_object(
-                    (*VectorFixedArrayHandleAllocator::front(&raw mut compaction_page_handles)).deref().base,
+                    (*VectorFixedArrayHandle::front_mut(&raw mut compaction_page_handles)).deref().base,
                 );
                 BasePage::set_forced_evacuation_candidate_for_testing(to_be_aborted_page as *mut BasePage, true);
-                let mut i = VectorFixedArrayHandleAllocator::size(&raw const compaction_page_handles).wrapping_sub(1);
+                let mut i = VectorFixedArrayHandle::size(&raw const compaction_page_handles).wrapping_sub(1);
                 while i > 0 {
                     <TaggedArrayBase<FixedArray, Object>>::set_value(
-                        (*VectorFixedArrayHandleAllocator::index(&raw mut compaction_page_handles, i)).arrow().arrow()
+                        (*VectorFixedArrayHandle::index_mut(&raw mut compaction_page_handles, i)).arrow().arrow()
                             as *mut TaggedArrayBase<FixedArray, Object>,
                         0,
                         TaggedObject::from_tagged_impl(
-                            (*VectorFixedArrayHandleAllocator::index(&raw mut compaction_page_handles, i - 1))
+                            (*VectorFixedArrayHandle::index_mut(&raw mut compaction_page_handles, i - 1))
                                 .deref()
                                 .base
                                 .base,
@@ -2880,7 +2722,7 @@ impl MarkCompactTestCompactionPartiallyAbortedPageIntraAbortedPointersTest {
                     root_array.arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                     0,
                     TaggedObject::from_tagged_impl(
-                        (*VectorFixedArrayHandleAllocator::back(&raw mut compaction_page_handles)).deref().base.base,
+                        (*VectorFixedArrayHandle::back_mut(&raw mut compaction_page_handles)).deref().base.base,
                     ),
                     DEFAULT_MODE,
                 );
@@ -2905,20 +2747,16 @@ impl MarkCompactTestCompactionPartiallyAbortedPageIntraAbortedPointersTest {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t, Message);
-                            rt::temp!(t_2, basic_string<i8>);
+                            rt::temp!(t_2, string);
                             rt::temp!(t_3, AssertHelper);
                             Message::construct(t.p());
                             let a = t.live() as *const Message;
                             AssertHelper::construct_string_view(
                                 t_3.p(),
                                 TestPartResultType::FatalFailure,
-                                basic_string_view::<i8, CharTraitsI8> {
-                                    __data: c"../../test/unittests/heap/mark-compact-unittest.cc".as_ptr(),
-                                    __size: 50,
-                                    _of: std::marker::PhantomData,
-                                },
+                                string_view::of(c"../../test/unittests/heap/mark-compact-unittest.cc"),
                                 520,
-                                <basic_string<i8>>::to_string_view({
+                                string::to_string_view({
                                     get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"heap->old_space()->TryExpand(heap->main_thread_local_heap(), AllocationOrigin::kRuntime)".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                     t_2.live()
                                 }),
@@ -2930,14 +2768,20 @@ impl MarkCompactTestCompactionPartiallyAbortedPageIntraAbortedPointersTest {
                 }
                 let num_objects: i32 = 2;
                 let used_memory = object_size.wrapping_mul(num_objects);
-                let mut page_to_fill_handles = rt::room!(VectorFixedArrayHandleAllocator);
-                WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::create_padding(&raw mut page_to_fill_handles, this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin, used_memory, AllocationType::Old, object_size);
+                let mut page_to_fill_handles = rt::room!(VectorFixedArrayHandle);
+                TestWithHeapInternals::create_padding(
+                    &raw mut page_to_fill_handles,
+                    this as *mut TestWithHeapInternals,
+                    used_memory,
+                    AllocationType::Old,
+                    object_size,
+                );
                 let _page_to_fill_handles = rt::guard(&raw mut page_to_fill_handles);
                 {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(VectorFixedArrayHandleAllocator::empty(
+                            assertion_result: AssertionResult::from_bool(VectorFixedArrayHandle::empty(
                                 &raw const page_to_fill_handles
                             )),
                             expected_result: false
@@ -2946,20 +2790,16 @@ impl MarkCompactTestCompactionPartiallyAbortedPageIntraAbortedPointersTest {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t, Message);
-                            rt::temp!(t_2, basic_string<i8>);
+                            rt::temp!(t_2, string);
                             rt::temp!(t_3, AssertHelper);
                             Message::construct(t.p());
                             let a = t.live() as *const Message;
                             AssertHelper::construct_string_view(
                                 t_3.p(),
                                 TestPartResultType::FatalFailure,
-                                basic_string_view::<i8, CharTraitsI8> {
-                                    __data: c"../../test/unittests/heap/mark-compact-unittest.cc".as_ptr(),
-                                    __size: 50,
-                                    _of: std::marker::PhantomData,
-                                },
+                                string_view::of(c"../../test/unittests/heap/mark-compact-unittest.cc"),
                                 525,
-                                <basic_string<i8>>::to_string_view({
+                                string::to_string_view({
                                     get_bool_assertion_failure_message(
                                         t_2.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -2976,13 +2816,13 @@ impl MarkCompactTestCompactionPartiallyAbortedPageIntraAbortedPointersTest {
                     }
                 }
                 let page_to_fill = NormalPage::from_heap_object(
-                    (*VectorFixedArrayHandleAllocator::front(&raw mut page_to_fill_handles)).deref().base,
+                    (*VectorFixedArrayHandle::front_mut(&raw mut page_to_fill_handles)).deref().base,
                 );
                 // We need to invoke GC without stack, otherwise no compaction is
                 // performed.
                 rt::object!(no_stack_scanning = DisableConservativeStackScanningScopeForTesting::construct(heap));
-                WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::set_force_oom(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin, true);
-                WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::invoke_major_gc(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
+                TestWithHeapInternals::set_force_oom(this as *mut TestWithHeapInternals, true);
+                TestWithHeapInternals::invoke_major_gc(this as *mut TestWithHeapInternals);
                 Heap::ensure_sweeping_completed(
                     heap,
                     SweepingForcedFinalizationMode::V8Only,
@@ -3022,20 +2862,16 @@ impl MarkCompactTestCompactionPartiallyAbortedPageIntraAbortedPointersTest {
                         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                             {
                                 rt::temp!(t, Message);
-                                rt::temp!(t_2, basic_string<i8>);
+                                rt::temp!(t_2, string);
                                 rt::temp!(t_3, AssertHelper);
                                 Message::construct(t.p());
                                 let a = t.live() as *const Message;
                                 AssertHelper::construct_string_view(
                                     t_3.p(),
                                     TestPartResultType::FatalFailure,
-                                    basic_string_view::<i8, CharTraitsI8> {
-                                        __data: c"../../test/unittests/heap/mark-compact-unittest.cc".as_ptr(),
-                                        __size: 50,
-                                        _of: std::marker::PhantomData,
-                                    },
+                                    string_view::of(c"../../test/unittests/heap/mark-compact-unittest.cc"),
                                     546,
-                                    <basic_string<i8>>::to_string_view({
+                                    string::to_string_view({
                                         get_bool_assertion_failure_message(
                                             t_2.p(),
                                             &raw const gtest_are_.assertion_result,
@@ -3069,20 +2905,16 @@ impl MarkCompactTestCompactionPartiallyAbortedPageIntraAbortedPointersTest {
                         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                             {
                                 rt::temp!(t, Message);
-                                rt::temp!(t_2, basic_string<i8>);
+                                rt::temp!(t_2, string);
                                 rt::temp!(t_3, AssertHelper);
                                 Message::construct(t.p());
                                 let a = t.live() as *const Message;
                                 AssertHelper::construct_string_view(
                                     t_3.p(),
                                     TestPartResultType::NonFatalFailure,
-                                    basic_string_view::<i8, CharTraitsI8> {
-                                        __data: c"../../test/unittests/heap/mark-compact-unittest.cc".as_ptr(),
-                                        __size: 50,
-                                        _of: std::marker::PhantomData,
-                                    },
+                                    string_view::of(c"../../test/unittests/heap/mark-compact-unittest.cc"),
                                     555,
-                                    <basic_string<i8>>::to_string_view({
+                                    string::to_string_view({
                                         get_bool_assertion_failure_message(
                                             t_2.p(),
                                             &raw const gtest_are_.assertion_result,
@@ -3111,20 +2943,16 @@ impl MarkCompactTestCompactionPartiallyAbortedPageIntraAbortedPointersTest {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t, Message);
-                            rt::temp!(t_2, basic_string<i8>);
+                            rt::temp!(t_2, string);
                             rt::temp!(t_3, AssertHelper);
                             Message::construct(t.p());
                             let a = t.live() as *const Message;
                             AssertHelper::construct_string_view(
                                 t_3.p(),
                                 TestPartResultType::NonFatalFailure,
-                                basic_string_view::<i8, CharTraitsI8> {
-                                    __data: c"../../test/unittests/heap/mark-compact-unittest.cc".as_ptr(),
-                                    __size: 50,
-                                    _of: std::marker::PhantomData,
-                                },
+                                string_view::of(c"../../test/unittests/heap/mark-compact-unittest.cc"),
                                 559,
-                                <basic_string<i8>>::to_string_view({
+                                string::to_string_view({
                                     get_bool_assertion_failure_message(
                                         t_2.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -3158,21 +2986,7 @@ pub static MARK_COMPACT_TEST_COMPACTION_PARTIALLY_ABORTED_PAGE_INTRA_ABORTED_POI
 
 pub unsafe fn start_mark_compact_test_compaction_partially_aborted_page_intra_aborted_pointers_test_test_info() {
     *MARK_COMPACT_TEST_COMPACTION_PARTIALLY_ABORTED_PAGE_INTRA_ABORTED_POINTERS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrMarkCompactTestCompactionPartiallyAbortedPageIntraAbortedPointersTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"MarkCompactTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(t.live(), c"CompactionPartiallyAbortedPageIntraAbortedPointers".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::construct(t_2.p(), {
-                <basic_string<i8>>::construct_with_s(t_3.p(), c"../../test/unittests/heap/mark-compact-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 465);
-            t_2.live()
-        }, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_set_up_case_or_suite(c"../../test/unittests/heap/mark-compact-unittest.cc".as_ptr(), 465), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_tear_down_case_or_suite(c"../../test/unittests/heap/mark-compact-unittest.cc".as_ptr(), 465), UniquePtrMarkCompactTestCompactionPartiallyAbortedPageIntraAbortedPointersTest::release({
-            *t_4.p() = make_unique::<TestFactoryImplVtable<MarkCompactTestCompactionPartiallyAbortedPageIntraAbortedPointersTest>>(TestFactoryImplVtable::<MarkCompactTestCompactionPartiallyAbortedPageIntraAbortedPointersTest>::new_mark_compact_test_compaction_partially_aborted_page_intra_aborted_pointers_test());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"MarkCompactTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CompactionPartiallyAbortedPageIntraAbortedPointers".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/mark-compact-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 465)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/heap/mark-compact-unittest.cc".as_ptr(), 465), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/heap/mark-compact-unittest.cc".as_ptr(), 465), UniquePtrMarkCompactTestCompactionPartiallyAbortedPageIntraAbortedPointersTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<MarkCompactTestCompactionPartiallyAbortedPageIntraAbortedPointersTest>, UniquePtrMarkCompactTestCompactionPartiallyAbortedPageIntraAbortedPointersTest>(TestFactoryImpl::<MarkCompactTestCompactionPartiallyAbortedPageIntraAbortedPointersTest>::new_mark_compact_test_compaction_partially_aborted_page_intra_aborted_pointers_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3195,7 +3009,7 @@ impl MarkCompactTestCompactionPartiallyAbortedPageIntraAbortedPointersTestTestBo
 
     #[inline]
     pub unsafe fn call(this: *const Self, data: *mut rt::c_void, limit: usize, p3: usize) -> usize {
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::set_force_oom(data as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin, false);
+        TestWithHeapInternals::set_force_oom(data as *mut TestWithHeapInternals, false);
         limit
     }
 }
@@ -3203,15 +3017,16 @@ impl MarkCompactTestCompactionPartiallyAbortedPageIntraAbortedPointersTestTestBo
 impl MarkCompactTestCompactionPartiallyAbortedPageIntraAbortedPointersTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::construct(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
+        TestWithHeapInternalsAndContext::construct_test_with_heap_internals(
+            this as *mut TestWithHeapInternalsAndContext,
+        );
         *(this as *mut *const rt::Table) =
-            &raw const MARK_COMPACT_TEST_COMPACTION_PARTIALLY_ABORTED_PAGE_INTRA_ABORTED_POINTERS_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(MARK_COMPACT_TEST_COMPACTION_PARTIALLY_ABORTED_PAGE_INTRA_ABORTED_POINTERS_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::destroy(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
+        TestWithHeapInternalsAndContext::destroy_test_with_heap_internals(this as *mut TestWithHeapInternalsAndContext);
     }
 }
 
@@ -3249,14 +3064,12 @@ pub static MARK_COMPACT_TEST_COMPACTION_PARTIALLY_ABORTED_PAGE_INTRA_ABORTED_POI
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MarkCompactTestCompactionPartiallyAbortedPageWithRememberedSetEntriesTest {
-    pub base: WithContextMixinVtable<
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
-    >,
+    pub base: TestWithHeapInternalsAndContext,
 }
 
 impl MarkCompactTestCompactionPartiallyAbortedPageWithRememberedSetEntriesTest {
     pub unsafe fn test_body(this: *mut Self) {
-        if !(*V8_FLAGS.p()).compact.to_bool() || FlagValues::SINGLE_GENERATION.to_bool() {
+        if !V8_FLAGS.compact.to_bool() || FlagValues::SINGLE_GENERATION.to_bool() {
             return;
         }
         // Test the scenario where we reach OOM during compaction and parts of the
@@ -3269,10 +3082,14 @@ impl MarkCompactTestCompactionPartiallyAbortedPageWithRememberedSetEntriesTest {
 
         // Disable concurrent sweeping to ensure memory is in an expected state, i.e.,
         // we can reach the state of a half aborted page.
-        let isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithCppHeap>::i_isolate(
-            this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
+        let isolate = WithIsolateScopeMixin::<
+            WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+        >::i_isolate(
+            this as *const WithIsolateScopeMixin<
+                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+            >,
         );
-        let heap = Isolate::heap(isolate);
+        let heap = Isolate::heap_mut(isolate);
         rt::object!(manual_gc_scope = ManualGCScope::construct(isolate));
         let _manual_evacuation_candidate_selection_scope =
             rt::scoped(ManualEvacuationCandidatesSelectionScope::new(manual_gc_scope));
@@ -3295,7 +3112,7 @@ impl MarkCompactTestCompactionPartiallyAbortedPageWithRememberedSetEntriesTest {
                 AllocationType::Old,
                 AllocationHint::new(),
             );
-            WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::seal_current_objects(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
+            TestWithHeapInternals::seal_current_objects(this as *mut TestWithHeapInternals);
             let to_be_aborted_page: *mut NormalPage;
             {
                 let _temporary_scope = rt::scoped(handles::HandleScope::new(isolate));
@@ -3316,20 +3133,16 @@ impl MarkCompactTestCompactionPartiallyAbortedPageWithRememberedSetEntriesTest {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t, Message);
-                            rt::temp!(t_2, basic_string<i8>);
+                            rt::temp!(t_2, string);
                             rt::temp!(t_3, AssertHelper);
                             Message::construct(t.p());
                             let a = t.live() as *const Message;
                             AssertHelper::construct_string_view(
                                 t_3.p(),
                                 TestPartResultType::FatalFailure,
-                                basic_string_view::<i8, CharTraitsI8> {
-                                    __data: c"../../test/unittests/heap/mark-compact-unittest.cc".as_ptr(),
-                                    __size: 50,
-                                    _of: std::marker::PhantomData,
-                                },
+                                string_view::of(c"../../test/unittests/heap/mark-compact-unittest.cc"),
                                 605,
-                                <basic_string<i8>>::to_string_view({
+                                string::to_string_view({
                                     get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"heap->old_space()->TryExpand(heap->main_thread_local_heap(), AllocationOrigin::kRuntime)".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                     t_2.live()
                                 }),
@@ -3339,14 +3152,20 @@ impl MarkCompactTestCompactionPartiallyAbortedPageWithRememberedSetEntriesTest {
                         return;
                     }
                 }
-                let mut compaction_page_handles = rt::room!(VectorFixedArrayHandleAllocator);
-                WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::create_padding(&raw mut compaction_page_handles, this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin, MemoryChunkLayout::allocatable_memory_in_data_page() as i32, AllocationType::Old, object_size);
+                let mut compaction_page_handles = rt::room!(VectorFixedArrayHandle);
+                TestWithHeapInternals::create_padding(
+                    &raw mut compaction_page_handles,
+                    this as *mut TestWithHeapInternals,
+                    MemoryChunkLayout::allocatable_memory_in_data_page() as i32,
+                    AllocationType::Old,
+                    object_size,
+                );
                 let _compaction_page_handles = rt::guard(&raw mut compaction_page_handles);
                 {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(VectorFixedArrayHandleAllocator::empty(
+                            assertion_result: AssertionResult::from_bool(VectorFixedArrayHandle::empty(
                                 &raw const compaction_page_handles
                             )),
                             expected_result: false
@@ -3355,20 +3174,16 @@ impl MarkCompactTestCompactionPartiallyAbortedPageWithRememberedSetEntriesTest {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t, Message);
-                            rt::temp!(t_2, basic_string<i8>);
+                            rt::temp!(t_2, string);
                             rt::temp!(t_3, AssertHelper);
                             Message::construct(t.p());
                             let a = t.live() as *const Message;
                             AssertHelper::construct_string_view(
                                 t_3.p(),
                                 TestPartResultType::FatalFailure,
-                                basic_string_view::<i8, CharTraitsI8> {
-                                    __data: c"../../test/unittests/heap/mark-compact-unittest.cc".as_ptr(),
-                                    __size: 50,
-                                    _of: std::marker::PhantomData,
-                                },
+                                string_view::of(c"../../test/unittests/heap/mark-compact-unittest.cc"),
                                 609,
-                                <basic_string<i8>>::to_string_view({
+                                string::to_string_view({
                                     get_bool_assertion_failure_message(
                                         t_2.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -3391,8 +3206,8 @@ impl MarkCompactTestCompactionPartiallyAbortedPageWithRememberedSetEntriesTest {
                         &raw mut gtest_ar,
                         c"compaction_page_handles.front()->length().value()".as_ptr(),
                         c"2u".as_ptr(),
-                        StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::length(
-                            (*VectorFixedArrayHandleAllocator::front(&raw mut compaction_page_handles)).arrow().arrow()
+                        SafeHeapObjectSize::value_move(&mut FixedArrayBase::length(
+                            (*VectorFixedArrayHandle::front_mut(&raw mut compaction_page_handles)).arrow().arrow()
                                 as *const FixedArrayBase,
                         )),
                         &2,
@@ -3417,17 +3232,17 @@ impl MarkCompactTestCompactionPartiallyAbortedPageWithRememberedSetEntriesTest {
                     }
                 }
                 to_be_aborted_page = NormalPage::from_heap_object(
-                    (*VectorFixedArrayHandleAllocator::front(&raw mut compaction_page_handles)).deref().base,
+                    (*VectorFixedArrayHandle::front_mut(&raw mut compaction_page_handles)).deref().base,
                 );
                 BasePage::set_forced_evacuation_candidate_for_testing(to_be_aborted_page as *mut BasePage, true);
-                let mut i = VectorFixedArrayHandleAllocator::size(&raw const compaction_page_handles).wrapping_sub(1);
+                let mut i = VectorFixedArrayHandle::size(&raw const compaction_page_handles).wrapping_sub(1);
                 while i > 0 {
                     <TaggedArrayBase<FixedArray, Object>>::set_value(
-                        (*VectorFixedArrayHandleAllocator::index(&raw mut compaction_page_handles, i)).arrow().arrow()
+                        (*VectorFixedArrayHandle::index_mut(&raw mut compaction_page_handles, i)).arrow().arrow()
                             as *mut TaggedArrayBase<FixedArray, Object>,
                         0,
                         TaggedObject::from_tagged_impl(
-                            (*VectorFixedArrayHandleAllocator::index(&raw mut compaction_page_handles, i - 1))
+                            (*VectorFixedArrayHandle::index_mut(&raw mut compaction_page_handles, i - 1))
                                 .deref()
                                 .base
                                 .base,
@@ -3440,7 +3255,7 @@ impl MarkCompactTestCompactionPartiallyAbortedPageWithRememberedSetEntriesTest {
                     root_array.arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                     0,
                     TaggedObject::from_tagged_impl(
-                        (*VectorFixedArrayHandleAllocator::back(&raw mut compaction_page_handles)).deref().base.base,
+                        (*VectorFixedArrayHandle::back_mut(&raw mut compaction_page_handles)).deref().base.base,
                     ),
                     DEFAULT_MODE,
                 );
@@ -3463,20 +3278,16 @@ impl MarkCompactTestCompactionPartiallyAbortedPageWithRememberedSetEntriesTest {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t, Message);
-                            rt::temp!(t_2, basic_string<i8>);
+                            rt::temp!(t_2, string);
                             rt::temp!(t_3, AssertHelper);
                             Message::construct(t.p());
                             let a = t.live() as *const Message;
                             AssertHelper::construct_string_view(
                                 t_3.p(),
                                 TestPartResultType::NonFatalFailure,
-                                basic_string_view::<i8, CharTraitsI8> {
-                                    __data: c"../../test/unittests/heap/mark-compact-unittest.cc".as_ptr(),
-                                    __size: 50,
-                                    _of: std::marker::PhantomData,
-                                },
+                                string_view::of(c"../../test/unittests/heap/mark-compact-unittest.cc"),
                                 622,
-                                <basic_string<i8>>::to_string_view({
+                                string::to_string_view({
                                     get_bool_assertion_failure_message(
                                         t_2.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -3492,7 +3303,7 @@ impl MarkCompactTestCompactionPartiallyAbortedPageWithRememberedSetEntriesTest {
                     }
                 }
                 <TaggedArrayBase<FixedArray, Object>>::set_value(
-                    (*VectorFixedArrayHandleAllocator::front(&raw mut compaction_page_handles)).arrow().arrow()
+                    (*VectorFixedArrayHandle::front_mut(&raw mut compaction_page_handles)).arrow().arrow()
                         as *mut TaggedArrayBase<FixedArray, Object>,
                     1,
                     TaggedObject::from_tagged_impl(new_space_array.deref().base.base),
@@ -3519,20 +3330,16 @@ impl MarkCompactTestCompactionPartiallyAbortedPageWithRememberedSetEntriesTest {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t, Message);
-                            rt::temp!(t_2, basic_string<i8>);
+                            rt::temp!(t_2, string);
                             rt::temp!(t_3, AssertHelper);
                             Message::construct(t.p());
                             let a = t.live() as *const Message;
                             AssertHelper::construct_string_view(
                                 t_3.p(),
                                 TestPartResultType::FatalFailure,
-                                basic_string_view::<i8, CharTraitsI8> {
-                                    __data: c"../../test/unittests/heap/mark-compact-unittest.cc".as_ptr(),
-                                    __size: 50,
-                                    _of: std::marker::PhantomData,
-                                },
+                                string_view::of(c"../../test/unittests/heap/mark-compact-unittest.cc"),
                                 632,
-                                <basic_string<i8>>::to_string_view({
+                                string::to_string_view({
                                     get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"heap->old_space()->TryExpand(heap->main_thread_local_heap(), AllocationOrigin::kRuntime)".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                     t_2.live()
                                 }),
@@ -3544,14 +3351,20 @@ impl MarkCompactTestCompactionPartiallyAbortedPageWithRememberedSetEntriesTest {
                 }
                 let num_objects: i32 = 2;
                 let used_memory = object_size.wrapping_mul(num_objects);
-                let mut page_to_fill_handles = rt::room!(VectorFixedArrayHandleAllocator);
-                WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::create_padding(&raw mut page_to_fill_handles, this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin, used_memory, AllocationType::Old, object_size);
+                let mut page_to_fill_handles = rt::room!(VectorFixedArrayHandle);
+                TestWithHeapInternals::create_padding(
+                    &raw mut page_to_fill_handles,
+                    this as *mut TestWithHeapInternals,
+                    used_memory,
+                    AllocationType::Old,
+                    object_size,
+                );
                 let _page_to_fill_handles = rt::guard(&raw mut page_to_fill_handles);
                 {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool(VectorFixedArrayHandleAllocator::empty(
+                            assertion_result: AssertionResult::from_bool(VectorFixedArrayHandle::empty(
                                 &raw const page_to_fill_handles
                             )),
                             expected_result: false
@@ -3560,20 +3373,16 @@ impl MarkCompactTestCompactionPartiallyAbortedPageWithRememberedSetEntriesTest {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t, Message);
-                            rt::temp!(t_2, basic_string<i8>);
+                            rt::temp!(t_2, string);
                             rt::temp!(t_3, AssertHelper);
                             Message::construct(t.p());
                             let a = t.live() as *const Message;
                             AssertHelper::construct_string_view(
                                 t_3.p(),
                                 TestPartResultType::FatalFailure,
-                                basic_string_view::<i8, CharTraitsI8> {
-                                    __data: c"../../test/unittests/heap/mark-compact-unittest.cc".as_ptr(),
-                                    __size: 50,
-                                    _of: std::marker::PhantomData,
-                                },
+                                string_view::of(c"../../test/unittests/heap/mark-compact-unittest.cc"),
                                 637,
-                                <basic_string<i8>>::to_string_view({
+                                string::to_string_view({
                                     get_bool_assertion_failure_message(
                                         t_2.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -3590,13 +3399,13 @@ impl MarkCompactTestCompactionPartiallyAbortedPageWithRememberedSetEntriesTest {
                     }
                 }
                 let page_to_fill = NormalPage::from_heap_object(
-                    (*VectorFixedArrayHandleAllocator::front(&raw mut page_to_fill_handles)).deref().base,
+                    (*VectorFixedArrayHandle::front_mut(&raw mut page_to_fill_handles)).deref().base,
                 );
                 // We need to invoke GC without stack, otherwise no compaction is
                 // performed.
                 rt::object!(no_stack_scanning = DisableConservativeStackScanningScopeForTesting::construct(heap));
-                WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::set_force_oom(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin, true);
-                WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::invoke_major_gc(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
+                TestWithHeapInternals::set_force_oom(this as *mut TestWithHeapInternals, true);
+                TestWithHeapInternals::invoke_major_gc(this as *mut TestWithHeapInternals);
                 Heap::ensure_sweeping_completed(
                     heap,
                     SweepingForcedFinalizationMode::V8Only,
@@ -3636,20 +3445,16 @@ impl MarkCompactTestCompactionPartiallyAbortedPageWithRememberedSetEntriesTest {
                         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                             {
                                 rt::temp!(t, Message);
-                                rt::temp!(t_2, basic_string<i8>);
+                                rt::temp!(t_2, string);
                                 rt::temp!(t_3, AssertHelper);
                                 Message::construct(t.p());
                                 let a = t.live() as *const Message;
                                 AssertHelper::construct_string_view(
                                     t_3.p(),
                                     TestPartResultType::NonFatalFailure,
-                                    basic_string_view::<i8, CharTraitsI8> {
-                                        __data: c"../../test/unittests/heap/mark-compact-unittest.cc".as_ptr(),
-                                        __size: 50,
-                                        _of: std::marker::PhantomData,
-                                    },
+                                    string_view::of(c"../../test/unittests/heap/mark-compact-unittest.cc"),
                                     658,
-                                    <basic_string<i8>>::to_string_view({
+                                    string::to_string_view({
                                         get_bool_assertion_failure_message(
                                             t_2.p(),
                                             &raw const gtest_are_.assertion_result,
@@ -3677,20 +3482,16 @@ impl MarkCompactTestCompactionPartiallyAbortedPageWithRememberedSetEntriesTest {
                         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                             {
                                 rt::temp!(t, Message);
-                                rt::temp!(t_2, basic_string<i8>);
+                                rt::temp!(t_2, string);
                                 rt::temp!(t_3, AssertHelper);
                                 Message::construct(t.p());
                                 let a = t.live() as *const Message;
                                 AssertHelper::construct_string_view(
                                     t_3.p(),
                                     TestPartResultType::FatalFailure,
-                                    basic_string_view::<i8, CharTraitsI8> {
-                                        __data: c"../../test/unittests/heap/mark-compact-unittest.cc".as_ptr(),
-                                        __size: 50,
-                                        _of: std::marker::PhantomData,
-                                    },
+                                    string_view::of(c"../../test/unittests/heap/mark-compact-unittest.cc"),
                                     659,
-                                    <basic_string<i8>>::to_string_view({
+                                    string::to_string_view({
                                         get_bool_assertion_failure_message(
                                             t_2.p(),
                                             &raw const gtest_are_.assertion_result,
@@ -3724,20 +3525,16 @@ impl MarkCompactTestCompactionPartiallyAbortedPageWithRememberedSetEntriesTest {
                         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                             {
                                 rt::temp!(t, Message);
-                                rt::temp!(t_2, basic_string<i8>);
+                                rt::temp!(t_2, string);
                                 rt::temp!(t_3, AssertHelper);
                                 Message::construct(t.p());
                                 let a = t.live() as *const Message;
                                 AssertHelper::construct_string_view(
                                     t_3.p(),
                                     TestPartResultType::NonFatalFailure,
-                                    basic_string_view::<i8, CharTraitsI8> {
-                                        __data: c"../../test/unittests/heap/mark-compact-unittest.cc".as_ptr(),
-                                        __size: 50,
-                                        _of: std::marker::PhantomData,
-                                    },
+                                    string_view::of(c"../../test/unittests/heap/mark-compact-unittest.cc"),
                                     668,
-                                    <basic_string<i8>>::to_string_view({
+                                    string::to_string_view({
                                         get_bool_assertion_failure_message(
                                             t_2.p(),
                                             &raw const gtest_are_.assertion_result,
@@ -3766,20 +3563,16 @@ impl MarkCompactTestCompactionPartiallyAbortedPageWithRememberedSetEntriesTest {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t, Message);
-                            rt::temp!(t_2, basic_string<i8>);
+                            rt::temp!(t_2, string);
                             rt::temp!(t_3, AssertHelper);
                             Message::construct(t.p());
                             let a = t.live() as *const Message;
                             AssertHelper::construct_string_view(
                                 t_3.p(),
                                 TestPartResultType::NonFatalFailure,
-                                basic_string_view::<i8, CharTraitsI8> {
-                                    __data: c"../../test/unittests/heap/mark-compact-unittest.cc".as_ptr(),
-                                    __size: 50,
-                                    _of: std::marker::PhantomData,
-                                },
+                                string_view::of(c"../../test/unittests/heap/mark-compact-unittest.cc"),
                                 672,
-                                <basic_string<i8>>::to_string_view({
+                                string::to_string_view({
                                     get_bool_assertion_failure_message(
                                         t_2.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -3830,7 +3623,7 @@ impl MarkCompactTestCompactionPartiallyAbortedPageWithRememberedSetEntriesTest {
                 // If remembered set entries are not properly filtered/reset for aborted
                 // pages we have now a broken address at an object slot in old space and
                 // the following scavenge will crash.
-                WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::invoke_minor_gc(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
+                TestWithHeapInternals::invoke_minor_gc(this as *mut TestWithHeapInternals);
             }
         }
         Heap::remove_near_heap_limit_callback(
@@ -3849,21 +3642,7 @@ pub static MARK_COMPACT_TEST_COMPACTION_PARTIALLY_ABORTED_PAGE_WITH_REMEMBERED_S
 
 pub unsafe fn start_mark_compact_test_compaction_partially_aborted_page_with_remembered_set_entries_test_test_info() {
     *MARK_COMPACT_TEST_COMPACTION_PARTIALLY_ABORTED_PAGE_WITH_REMEMBERED_SET_ENTRIES_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrMarkCompactTestCompactionPartiallyAbortedPageWithRememberedSetEntriesTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"MarkCompactTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(t.live(), c"CompactionPartiallyAbortedPageWithRememberedSetEntries".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::construct(t_2.p(), {
-                <basic_string<i8>>::construct_with_s(t_3.p(), c"../../test/unittests/heap/mark-compact-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 567);
-            t_2.live()
-        }, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_set_up_case_or_suite(c"../../test/unittests/heap/mark-compact-unittest.cc".as_ptr(), 567), SuiteApiResolver::<WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>::get_tear_down_case_or_suite(c"../../test/unittests/heap/mark-compact-unittest.cc".as_ptr(), 567), UniquePtrMarkCompactTestCompactionPartiallyAbortedPageWithRememberedSetEntriesTest::release({
-            *t_4.p() = make_unique::<TestFactoryImplVtable<MarkCompactTestCompactionPartiallyAbortedPageWithRememberedSetEntriesTest>>(TestFactoryImplVtable::<MarkCompactTestCompactionPartiallyAbortedPageWithRememberedSetEntriesTest>::new_mark_compact_test_compaction_partially_aborted_page_with_remembered_set_entries_test());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"MarkCompactTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CompactionPartiallyAbortedPageWithRememberedSetEntries".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/mark-compact-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 567)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/heap/mark-compact-unittest.cc".as_ptr(), 567), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/heap/mark-compact-unittest.cc".as_ptr(), 567), UniquePtrMarkCompactTestCompactionPartiallyAbortedPageWithRememberedSetEntriesTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<MarkCompactTestCompactionPartiallyAbortedPageWithRememberedSetEntriesTest>, UniquePtrMarkCompactTestCompactionPartiallyAbortedPageWithRememberedSetEntriesTest>(TestFactoryImpl::<MarkCompactTestCompactionPartiallyAbortedPageWithRememberedSetEntriesTest>::new_mark_compact_test_compaction_partially_aborted_page_with_remembered_set_entries_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3886,7 +3665,7 @@ impl MarkCompactTestCompactionPartiallyAbortedPageWithRememberedSetEntriesTestTe
 
     #[inline]
     pub unsafe fn call(this: *const Self, data: *mut rt::c_void, limit: usize, p3: usize) -> usize {
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::set_force_oom(data as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin, false);
+        TestWithHeapInternals::set_force_oom(data as *mut TestWithHeapInternals, false);
         limit
     }
 }
@@ -3894,17 +3673,16 @@ impl MarkCompactTestCompactionPartiallyAbortedPageWithRememberedSetEntriesTestTe
 impl MarkCompactTestCompactionPartiallyAbortedPageWithRememberedSetEntriesTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::construct(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
+        TestWithHeapInternalsAndContext::construct_test_with_heap_internals(
+            this as *mut TestWithHeapInternalsAndContext,
+        );
         *(this as *mut *const rt::Table) =
-            &raw const MARK_COMPACT_TEST_COMPACTION_PARTIALLY_ABORTED_PAGE_WITH_REMEMBERED_SET_ENTRIES_TEST_VTABLE
-                .0
-                .0
-                .slots as *const rt::Table;
+            rt::table!(MARK_COMPACT_TEST_COMPACTION_PARTIALLY_ABORTED_PAGE_WITH_REMEMBERED_SET_ENTRIES_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::destroy(this as *mut WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>);
+        TestWithHeapInternalsAndContext::destroy_test_with_heap_internals(this as *mut TestWithHeapInternalsAndContext);
     }
 }
 

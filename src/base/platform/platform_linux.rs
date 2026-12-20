@@ -5,15 +5,15 @@
 //
 // From src/base/platform/platform-linux.cc, src/base/platform/platform-linux.h
 
-use crate::experimental::redline::commands::minimize_command::Call;
 use crate::imports::{
     __errno_location, close, fclose, fileno, fopen, mmap, mprotect, mremap, open64, strerror, syscall_2, sysconf, uname,
 };
 use crate::include::v8_platform::{PagePermissions, bitor_assign};
 use crate::lib::functional::function_3;
-use crate::lib::memory::{UniquePtrMemoryRegion, make_unique};
+use crate::lib::memory::{UniquePtrMemoryRegion, allocator, make_unique};
 use crate::lib::optional::{NULLOPT, optional};
-use crate::lib::vector::{VectorMemoryRegion, VectorSharedLibraryAddress};
+use crate::lib::type_traits::CallWithSeed;
+use crate::lib::vector::vector;
 use crate::lib::x86_64_linux_gnu::bits::confname::_SC_PAGESIZE;
 use crate::lib::x86_64_linux_gnu::bits::stat::stat;
 use crate::lib::x86_64_linux_gnu::bits::types::struct_FILE::IOFILE;
@@ -21,9 +21,9 @@ use crate::lib::x86_64_linux_gnu::bits::unistd::read;
 use crate::lib::x86_64_linux_gnu::sys::stat::fstat;
 use crate::lib::x86_64_linux_gnu::sys::sysmacros::gnu_dev_makedev;
 use crate::lib::x86_64_linux_gnu::sys::utsname::utsname;
-use crate::src::base::logging::{check, check_eq, cmp_eq_impl_void, fatal, unreachable, v8_fatal};
+use crate::src::base::logging::{check, check_eq, cmp_eq_impl_void, unreachable, v8_fatal};
 use crate::src::base::macros::{round_down_usize, round_up_usize};
-use crate::src::base::platform::platform::{MemoryPermission, OS, OSMemoryRange};
+use crate::src::base::platform::platform::{MemoryPermission, OS, OSMemoryRange, SharedLibraryAddress};
 use crate::src::base::platform::platform_posix::get_protection_from_memory_permission;
 use crate::src::base::platform::platform_posix_time::PosixDefaultTimezoneCache;
 use crate::src::base::timezone_cache::TimezoneCache;
@@ -108,7 +108,10 @@ impl OS {
         let size = sysconf(_SC_PAGESIZE as i32); // NOLINT(runtime/int)
         let f = fopen(Self::get_gc_fake_m_map_file(), c"w+".as_ptr());
         if f.is_null() {
-            fatal!(c"Failed to open %s: %s".as_ptr(), Self::get_gc_fake_m_map_file(), strerror(*__errno_location()));
+            v8_fatal(
+                c"Failed to open %s: %s".as_ptr(),
+                rt::va!(Self::get_gc_fake_m_map_file(), strerror(*__errno_location())),
+            );
         }
         let addr = mmap(Self::get_random_mmap_addr(), size as usize, 1 | 4, 2, fileno(f), 0);
         Self::free(addr, size as usize);
@@ -163,7 +166,7 @@ impl OS {
                 let overlap_start = round_up_usize(gap_start.max(boundary_start), alignment as isize);
                 let overlap_end = round_down_usize(gap_end.min(boundary_end), alignment as isize);
                 if overlap_start < overlap_end && overlap_end.wrapping_sub(overlap_start) >= minimum_size {
-                    optional::<OSMemoryRange>::assign_v_3(
+                    optional::<OSMemoryRange>::assign_v_2(
                         &raw mut result,
                         OSMemoryRange { start: overlap_start, end: overlap_end },
                     );
@@ -186,7 +189,13 @@ pub unsafe fn parse_proc_self_maps(
     predicate: *mut function_3<*const MemoryRegion>,
     early_stopping: bool,
 ) -> UniquePtrMemoryRegion {
-    rt::scoped!(UniquePtrMemoryRegion, result = make_unique::<VectorMemoryRegion>(VectorMemoryRegion::new()));
+    rt::scoped!(
+        UniquePtrMemoryRegion,
+        result = make_unique::<vector<MemoryRegion, allocator<MemoryRegion>>, UniquePtrMemoryRegion>(vector::<
+            MemoryRegion,
+            allocator<MemoryRegion>,
+        >::new())
+    );
     // Create parser. If fp is provided, use its fd.
     // Note: we must not close the fd if it belongs to fp.
     let fd: i32 = if !fp.is_null() { fileno(fp) } else { -1 };
@@ -203,7 +212,7 @@ pub unsafe fn parse_proc_self_maps(
             predicate,
             optional::<MemoryRegion>::deref_mut_memory_region(&raw mut region),
         ) {
-            VectorMemoryRegion::push_back_move_memory_region(
+            vector::<MemoryRegion, allocator<MemoryRegion>>::push_back_memory_region(
                 result.arrow(),
                 optional::<MemoryRegion>::deref_mut_memory_region(&raw mut region),
             );
@@ -212,7 +221,7 @@ pub unsafe fn parse_proc_self_maps(
             }
         }
     }
-    if !VectorMemoryRegion::empty(result.arrow()) {
+    if !vector::<MemoryRegion, allocator<MemoryRegion>>::empty(result.arrow()) {
         return UniquePtrMemoryRegion::new_move(&raw mut result);
     }
     UniquePtrMemoryRegion::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())
@@ -231,7 +240,7 @@ pub unsafe fn find_enclosing_mapping(target_start: usize, size: usize) -> Memory
         }
     );
     if result.to_bool() {
-        *VectorMemoryRegion::index(result.deref(), 0)
+        *vector::<MemoryRegion, allocator<MemoryRegion>>::index_mut(result.deref(), 0)
     } else {
         MemoryRegion {
             start: 0,
@@ -260,57 +269,43 @@ impl FindEnclosingMappingClosure {
     }
 }
 
-impl Call<*const MemoryRegion, bool, 0, (), 0> for FindEnclosingMappingClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, region: *const MemoryRegion) -> bool {
-        FindEnclosingMappingClosure::call(this, region)
-    }
-}
+rt::forward!(FindEnclosingMappingClosure as CallWithSeed<*const MemoryRegion, bool, 0, 0>: call(this: *const Self, region: *const MemoryRegion) -> bool = Self::call);
 
 pub unsafe fn kernel_supports_remap_dont_unmap() -> bool {
     if KERNEL_SUPPORTS_REMAP_DONT_UNMAP_SUPPORTED_GUARD.begin() {
-        *KERNEL_SUPPORTS_REMAP_DONT_UNMAP_SUPPORTED.p() =
-            KernelSupportsRemapDontUnmapClosure::call(&KernelSupportsRemapDontUnmapClosure { _empty: 0 });
+        *KERNEL_SUPPORTS_REMAP_DONT_UNMAP_SUPPORTED.p() = {
+            rt::local!(buffer, utsname);
+            check_eq!(uname(buffer), 0, c"uname(&buffer) == 0");
+            let mut major: i32 = 0;
+            let mut minor: i32 = 0;
+            check_eq!(
+                rt::sscanf(
+                    &raw mut (*buffer).release as *const i8,
+                    c"%d.%d".as_ptr(),
+                    rt::va!(&raw mut major, &raw mut minor)
+                ),
+                2,
+                c"sscanf(buffer.release, \"%d.%d\", &major, &minor) == 2"
+            );
+            // MREMAP_DONTUNMAP was added in Linux 5.7, but before Linux 5.13 it only
+            // worked on private anonymous mappings, whereas remap_pages() needs it on
+            // the file-backed mapping. On older kernels mremap() may fail or have
+            // the wrong semantics.
+            major > 5 || (major == 5 && minor >= 13)
+        };
         KERNEL_SUPPORTS_REMAP_DONT_UNMAP_SUPPORTED_GUARD.end();
     }
     *KERNEL_SUPPORTS_REMAP_DONT_UNMAP_SUPPORTED.p()
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct KernelSupportsRemapDontUnmapClosure {
-    pub _empty: u8,
 }
 
 pub static KERNEL_SUPPORTS_REMAP_DONT_UNMAP_SUPPORTED: rt::Global<bool> = rt::Global::zeroed();
 
 pub static KERNEL_SUPPORTS_REMAP_DONT_UNMAP_SUPPORTED_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-impl KernelSupportsRemapDontUnmapClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self) -> bool {
-        rt::local!(buffer, utsname);
-        check_eq!(uname(buffer), 0, c"uname(&buffer) == 0");
-        let mut major: i32 = 0;
-        let mut minor: i32 = 0;
-        check_eq!(
-            rt::sscanf(
-                &raw mut (*buffer).release as *const i8,
-                c"%d.%d".as_ptr(),
-                rt::va!(&raw mut major, &raw mut minor)
-            ),
-            2,
-            c"sscanf(buffer.release, \"%d.%d\", &major, &minor) == 2"
-        );
-        // MREMAP_DONTUNMAP was added in Linux 5.7, but before Linux 5.13 it only
-        // worked on private anonymous mappings, whereas remap_pages() needs it on
-        // the file-backed mapping. On older kernels mremap() may fail or have
-        // the wrong semantics.
-        major > 5 || (major == 5 && minor >= 13)
-    }
-}
-
-pub unsafe fn get_shared_library_addresses(ret: *mut VectorSharedLibraryAddress, fp: *mut IOFILE) {
+pub unsafe fn get_shared_library_addresses(
+    ret: *mut vector<SharedLibraryAddress, allocator<SharedLibraryAddress>>,
+    fp: *mut IOFILE,
+) {
     rt::scoped!(
         UniquePtrMemoryRegion,
         regions = {
@@ -323,21 +318,23 @@ pub unsafe fn get_shared_library_addresses(ret: *mut VectorSharedLibraryAddress,
         }
     );
     if !regions.to_bool() {
-        *ret = VectorSharedLibraryAddress::new();
+        *ret = vector::<SharedLibraryAddress, allocator<SharedLibraryAddress>>::new();
         return;
     }
-    *ret = VectorSharedLibraryAddress::new();
+    *ret = vector::<SharedLibraryAddress, allocator<SharedLibraryAddress>>::new();
     let _result = rt::guard(ret);
     let range = regions.deref();
-    for region in rt::each(VectorMemoryRegion::begin(range).__i, VectorMemoryRegion::end(range).__i) {
+    for region in rt::each(
+        vector::<MemoryRegion, allocator<MemoryRegion>>::begin_mut(range).__i,
+        vector::<MemoryRegion, allocator<MemoryRegion>>::end_mut(range).__i,
+    ) {
         let mut start = (*region).start;
         start = start.wrapping_sub((*region).offset);
-        VectorSharedLibraryAddress::emplace_back_ref::<*const [i8; 128], usize, *const usize>(
-            ret,
-            &raw const (*region).pathname,
-            &raw mut start,
-            &raw const (*region).end,
-        );
+        vector::<SharedLibraryAddress, allocator<SharedLibraryAddress>>::emplace_back_ref_2::<
+            *const [i8; 128],
+            usize,
+            *const usize,
+        >(ret, &raw const (*region).pathname, &raw mut start, &raw const (*region).end);
     }
     core::mem::forget(_result);
 }
@@ -355,15 +352,12 @@ impl GetSharedLibraryAddressesClosure {
     }
 }
 
-impl Call<*const MemoryRegion, bool, 0, (), 0> for GetSharedLibraryAddressesClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, region: *const MemoryRegion) -> bool {
-        GetSharedLibraryAddressesClosure::call(this, region)
-    }
-}
+rt::forward!(GetSharedLibraryAddressesClosure as CallWithSeed<*const MemoryRegion, bool, 0, 0>: call(this: *const Self, region: *const MemoryRegion) -> bool = Self::call);
 
 impl OS {
-    pub unsafe fn get_shared_library_addresses(ret: *mut VectorSharedLibraryAddress) {
+    pub unsafe fn get_shared_library_addresses(
+        ret: *mut vector<SharedLibraryAddress, allocator<SharedLibraryAddress>>,
+    ) {
         get_shared_library_addresses(ret, std::ptr::null_mut::<IOFILE>());
     }
 

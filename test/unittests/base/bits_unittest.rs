@@ -15,8 +15,8 @@ use crate::lib::memory::{
     UniquePtrBitsUnsignedAddOverflow32Test, UniquePtrBitsUnsignedDiv32Test, UniquePtrBitsUnsignedMod32Test,
     UniquePtrBitsWhichPowerOfTwo32Test, UniquePtrBitsWhichPowerOfTwo64Test, allocator, make_unique,
 };
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::basic_string_view;
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
 use crate::src::base::bits;
 use crate::src::base::bits::{
     is_power_of_two_usize, rotate_right32, rotate_right64, signed_add_overflow32, signed_div32, signed_mod32,
@@ -31,7 +31,7 @@ use crate::src::copies::base::bits::{
 };
 use crate::test_::unittests::copies::src::base::bits::count_trailing_zeros;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EqHelper, ScopedTrace, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
+    AssertHelper, EqHelper, ScopedTrace, Test, TestInfo, TestSetupShouldBeSpelledSetUp, expect_true_3,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
     AssertionResult, AssertionResultExpectation,
@@ -39,7 +39,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{
     get_bool_assertion_failure_message, get_test_type_id, make_and_register_test_info,
@@ -222,31 +222,20 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrBitsCountPopulation8Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"Bits".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"Bits".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"CountPopulation8".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    21,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                21,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
@@ -256,14 +245,15 @@ pub unsafe fn start_test_info() {
                 c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
                 21,
             ),
-            UniquePtrBitsCountPopulation8Test::release({
-                *t_4.p() =
-                    make_unique::<TestFactoryImplVtable<BitsCountPopulation8Test>>(TestFactoryImplVtable::<
-                        BitsCountPopulation8Test,
-                    >::new_bits_count_population8_test(
-                    ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrBitsCountPopulation8Test::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<BitsCountPopulation8Test>,
+                    UniquePtrBitsCountPopulation8Test,
+                >(
+                    TestFactoryImpl::<BitsCountPopulation8Test>::new_bits_count_population8_test()
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -272,7 +262,7 @@ impl BitsCountPopulation8Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const BITS_COUNT_POPULATION8_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(BITS_COUNT_POPULATION8_TEST_VTABLE);
     }
 
     #[inline]
@@ -483,57 +473,48 @@ impl BitsCountPopulation16Test {
 pub static BITS_COUNT_POPULATION16_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_bits_count_population16_test_test_info() {
-    *BITS_COUNT_POPULATION16_TEST_TEST_INFO.start() =
-        {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, UniquePtrBitsCountPopulation16Test);
-            <basic_string<i8>>::construct_with_s(t.p(), c"Bits".as_ptr(), rt::zeroed!(allocator<i8>));
-            make_and_register_test_info(
-                t.live(),
-                c"CountPopulation16".as_ptr(),
-                std::ptr::null::<i8>(),
-                std::ptr::null::<i8>(),
-                {
-                    CodeLocation::construct(
-                        t_2.p(),
-                        {
-                            <basic_string<i8>>::construct_with_s(
-                                t_3.p(),
-                                c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_3.live()
-                        },
-                        30,
-                    );
-                    t_2.live()
-                },
-                get_test_type_id(),
-                SuiteApiResolver::<Test>::get_set_up_case_or_suite(
+    *BITS_COUNT_POPULATION16_TEST_TEST_INFO.start() = {
+        make_and_register_test_info(
+            &mut rt::scoped(string::with_s(c"Bits".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            c"CountPopulation16".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
                     c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                    30,
-                ),
-                SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                    c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                    30,
-                ),
-                UniquePtrBitsCountPopulation16Test::release({
-                    *t_4.p() = make_unique::<TestFactoryImplVtable<BitsCountPopulation16Test>>(
-                        TestFactoryImplVtable::<BitsCountPopulation16Test>::new_bits_count_population16_test(),
-                    );
-                    t_4.live()
-                }) as *mut TestFactoryBase,
-            )
-        };
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                30,
+            ))
+            .0,
+            get_test_type_id(),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
+                c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
+                30,
+            ),
+            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
+                c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
+                30,
+            ),
+            UniquePtrBitsCountPopulation16Test::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<BitsCountPopulation16Test>,
+                    UniquePtrBitsCountPopulation16Test,
+                >(
+                    TestFactoryImpl::<BitsCountPopulation16Test>::new_bits_count_population16_test()
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
+        )
+    };
 }
 
 impl BitsCountPopulation16Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const BITS_COUNT_POPULATION16_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(BITS_COUNT_POPULATION16_TEST_VTABLE);
     }
 
     #[inline]
@@ -744,57 +725,48 @@ impl BitsCountPopulation32Test {
 pub static BITS_COUNT_POPULATION32_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_bits_count_population32_test_test_info() {
-    *BITS_COUNT_POPULATION32_TEST_TEST_INFO.start() =
-        {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, UniquePtrBitsCountPopulation32Test);
-            <basic_string<i8>>::construct_with_s(t.p(), c"Bits".as_ptr(), rt::zeroed!(allocator<i8>));
-            make_and_register_test_info(
-                t.live(),
-                c"CountPopulation32".as_ptr(),
-                std::ptr::null::<i8>(),
-                std::ptr::null::<i8>(),
-                {
-                    CodeLocation::construct(
-                        t_2.p(),
-                        {
-                            <basic_string<i8>>::construct_with_s(
-                                t_3.p(),
-                                c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_3.live()
-                        },
-                        39,
-                    );
-                    t_2.live()
-                },
-                get_test_type_id(),
-                SuiteApiResolver::<Test>::get_set_up_case_or_suite(
+    *BITS_COUNT_POPULATION32_TEST_TEST_INFO.start() = {
+        make_and_register_test_info(
+            &mut rt::scoped(string::with_s(c"Bits".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            c"CountPopulation32".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
                     c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                    39,
-                ),
-                SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                    c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                    39,
-                ),
-                UniquePtrBitsCountPopulation32Test::release({
-                    *t_4.p() = make_unique::<TestFactoryImplVtable<BitsCountPopulation32Test>>(
-                        TestFactoryImplVtable::<BitsCountPopulation32Test>::new_bits_count_population32_test(),
-                    );
-                    t_4.live()
-                }) as *mut TestFactoryBase,
-            )
-        };
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                39,
+            ))
+            .0,
+            get_test_type_id(),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
+                c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
+                39,
+            ),
+            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
+                c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
+                39,
+            ),
+            UniquePtrBitsCountPopulation32Test::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<BitsCountPopulation32Test>,
+                    UniquePtrBitsCountPopulation32Test,
+                >(
+                    TestFactoryImpl::<BitsCountPopulation32Test>::new_bits_count_population32_test()
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
+        )
+    };
 }
 
 impl BitsCountPopulation32Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const BITS_COUNT_POPULATION32_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(BITS_COUNT_POPULATION32_TEST_VTABLE);
     }
 
     #[inline]
@@ -1140,57 +1112,48 @@ impl BitsCountPopulation64Test {
 pub static BITS_COUNT_POPULATION64_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_bits_count_population64_test_test_info() {
-    *BITS_COUNT_POPULATION64_TEST_TEST_INFO.start() =
-        {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, UniquePtrBitsCountPopulation64Test);
-            <basic_string<i8>>::construct_with_s(t.p(), c"Bits".as_ptr(), rt::zeroed!(allocator<i8>));
-            make_and_register_test_info(
-                t.live(),
-                c"CountPopulation64".as_ptr(),
-                std::ptr::null::<i8>(),
-                std::ptr::null::<i8>(),
-                {
-                    CodeLocation::construct(
-                        t_2.p(),
-                        {
-                            <basic_string<i8>>::construct_with_s(
-                                t_3.p(),
-                                c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_3.live()
-                        },
-                        48,
-                    );
-                    t_2.live()
-                },
-                get_test_type_id(),
-                SuiteApiResolver::<Test>::get_set_up_case_or_suite(
+    *BITS_COUNT_POPULATION64_TEST_TEST_INFO.start() = {
+        make_and_register_test_info(
+            &mut rt::scoped(string::with_s(c"Bits".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            c"CountPopulation64".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
                     c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                    48,
-                ),
-                SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                    c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                    48,
-                ),
-                UniquePtrBitsCountPopulation64Test::release({
-                    *t_4.p() = make_unique::<TestFactoryImplVtable<BitsCountPopulation64Test>>(
-                        TestFactoryImplVtable::<BitsCountPopulation64Test>::new_bits_count_population64_test(),
-                    );
-                    t_4.live()
-                }) as *mut TestFactoryBase,
-            )
-        };
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                48,
+            ))
+            .0,
+            get_test_type_id(),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
+                c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
+                48,
+            ),
+            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
+                c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
+                48,
+            ),
+            UniquePtrBitsCountPopulation64Test::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<BitsCountPopulation64Test>,
+                    UniquePtrBitsCountPopulation64Test,
+                >(
+                    TestFactoryImpl::<BitsCountPopulation64Test>::new_bits_count_population64_test()
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
+        )
+    };
 }
 
 impl BitsCountPopulation64Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const BITS_COUNT_POPULATION64_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(BITS_COUNT_POPULATION64_TEST_VTABLE);
     }
 
     #[inline]
@@ -1386,31 +1349,20 @@ pub static BITS_COUNT_LEADING_ZEROS16_TEST_TEST_INFO: rt::Late<*mut TestInfo> = 
 
 pub unsafe fn start_bits_count_leading_zeros16_test_test_info() {
     *BITS_COUNT_LEADING_ZEROS16_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrBitsCountLeadingZeros16Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"Bits".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"Bits".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"CountLeadingZeros16".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    62,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                62,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
@@ -1420,12 +1372,15 @@ pub unsafe fn start_bits_count_leading_zeros16_test_test_info() {
                 c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
                 62,
             ),
-            UniquePtrBitsCountLeadingZeros16Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<BitsCountLeadingZeros16Test>>(
-                    TestFactoryImplVtable::<BitsCountLeadingZeros16Test>::new_bits_count_leading_zeros16_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrBitsCountLeadingZeros16Test::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<BitsCountLeadingZeros16Test>,
+                    UniquePtrBitsCountLeadingZeros16Test,
+                >(
+                    TestFactoryImpl::<BitsCountLeadingZeros16Test>::new_bits_count_leading_zeros16_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -1434,7 +1389,7 @@ impl BitsCountLeadingZeros16Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const BITS_COUNT_LEADING_ZEROS16_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(BITS_COUNT_LEADING_ZEROS16_TEST_VTABLE);
     }
 
     #[inline]
@@ -1630,31 +1585,20 @@ pub static BITS_COUNT_LEADING_ZEROS32_TEST_TEST_INFO: rt::Late<*mut TestInfo> = 
 
 pub unsafe fn start_bits_count_leading_zeros32_test_test_info() {
     *BITS_COUNT_LEADING_ZEROS32_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrBitsCountLeadingZeros32Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"Bits".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"Bits".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"CountLeadingZeros32".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    72,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                72,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
@@ -1664,12 +1608,15 @@ pub unsafe fn start_bits_count_leading_zeros32_test_test_info() {
                 c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
                 72,
             ),
-            UniquePtrBitsCountLeadingZeros32Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<BitsCountLeadingZeros32Test>>(
-                    TestFactoryImplVtable::<BitsCountLeadingZeros32Test>::new_bits_count_leading_zeros32_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrBitsCountLeadingZeros32Test::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<BitsCountLeadingZeros32Test>,
+                    UniquePtrBitsCountLeadingZeros32Test,
+                >(
+                    TestFactoryImpl::<BitsCountLeadingZeros32Test>::new_bits_count_leading_zeros32_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -1678,7 +1625,7 @@ impl BitsCountLeadingZeros32Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const BITS_COUNT_LEADING_ZEROS32_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(BITS_COUNT_LEADING_ZEROS32_TEST_VTABLE);
     }
 
     #[inline]
@@ -1901,31 +1848,20 @@ pub static BITS_COUNT_LEADING_ZEROS64_TEST_TEST_INFO: rt::Late<*mut TestInfo> = 
 
 pub unsafe fn start_bits_count_leading_zeros64_test_test_info() {
     *BITS_COUNT_LEADING_ZEROS64_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrBitsCountLeadingZeros64Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"Bits".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"Bits".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"CountLeadingZeros64".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    81,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                81,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
@@ -1935,12 +1871,15 @@ pub unsafe fn start_bits_count_leading_zeros64_test_test_info() {
                 c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
                 81,
             ),
-            UniquePtrBitsCountLeadingZeros64Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<BitsCountLeadingZeros64Test>>(
-                    TestFactoryImplVtable::<BitsCountLeadingZeros64Test>::new_bits_count_leading_zeros64_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrBitsCountLeadingZeros64Test::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<BitsCountLeadingZeros64Test>,
+                    UniquePtrBitsCountLeadingZeros64Test,
+                >(
+                    TestFactoryImpl::<BitsCountLeadingZeros64Test>::new_bits_count_leading_zeros64_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -1949,7 +1888,7 @@ impl BitsCountLeadingZeros64Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const BITS_COUNT_LEADING_ZEROS64_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(BITS_COUNT_LEADING_ZEROS64_TEST_VTABLE);
     }
 
     #[inline]
@@ -2145,31 +2084,20 @@ pub static BITS_COUNT_TRAILING_ZEROS16_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_bits_count_trailing_zeros16_test_test_info() {
     *BITS_COUNT_TRAILING_ZEROS16_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrBitsCountTrailingZeros16Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"Bits".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"Bits".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"CountTrailingZeros16".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    91,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                91,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
@@ -2179,12 +2107,15 @@ pub unsafe fn start_bits_count_trailing_zeros16_test_test_info() {
                 c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
                 91,
             ),
-            UniquePtrBitsCountTrailingZeros16Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<BitsCountTrailingZeros16Test>>(
-                    TestFactoryImplVtable::<BitsCountTrailingZeros16Test>::new_bits_count_trailing_zeros16_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrBitsCountTrailingZeros16Test::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<BitsCountTrailingZeros16Test>,
+                    UniquePtrBitsCountTrailingZeros16Test,
+                >(
+                    TestFactoryImpl::<BitsCountTrailingZeros16Test>::new_bits_count_trailing_zeros16_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -2193,7 +2124,7 @@ impl BitsCountTrailingZeros16Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const BITS_COUNT_TRAILING_ZEROS16_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(BITS_COUNT_TRAILING_ZEROS16_TEST_VTABLE);
     }
 
     #[inline]
@@ -2389,31 +2320,20 @@ pub static BITS_COUNT_TRAILING_ZEROSU32_TEST_TEST_INFO: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_bits_count_trailing_zerosu32_test_test_info() {
     *BITS_COUNT_TRAILING_ZEROSU32_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrBitsCountTrailingZerosu32Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"Bits".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"Bits".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"CountTrailingZerosu32".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    100,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                100,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
@@ -2423,12 +2343,15 @@ pub unsafe fn start_bits_count_trailing_zerosu32_test_test_info() {
                 c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
                 100,
             ),
-            UniquePtrBitsCountTrailingZerosu32Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<BitsCountTrailingZerosu32Test>>(
-                    TestFactoryImplVtable::<BitsCountTrailingZerosu32Test>::new_bits_count_trailing_zerosu32_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrBitsCountTrailingZerosu32Test::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<BitsCountTrailingZerosu32Test>,
+                    UniquePtrBitsCountTrailingZerosu32Test,
+                >(
+                    TestFactoryImpl::<BitsCountTrailingZerosu32Test>::new_bits_count_trailing_zerosu32_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -2437,7 +2360,7 @@ impl BitsCountTrailingZerosu32Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const BITS_COUNT_TRAILING_ZEROSU32_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(BITS_COUNT_TRAILING_ZEROSU32_TEST_VTABLE);
     }
 
     #[inline]
@@ -2660,31 +2583,20 @@ pub static BITS_COUNT_TRAILING_ZEROSI32_TEST_TEST_INFO: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_bits_count_trailing_zerosi32_test_test_info() {
     *BITS_COUNT_TRAILING_ZEROSI32_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrBitsCountTrailingZerosi32Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"Bits".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"Bits".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"CountTrailingZerosi32".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    109,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                109,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
@@ -2694,12 +2606,15 @@ pub unsafe fn start_bits_count_trailing_zerosi32_test_test_info() {
                 c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
                 109,
             ),
-            UniquePtrBitsCountTrailingZerosi32Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<BitsCountTrailingZerosi32Test>>(
-                    TestFactoryImplVtable::<BitsCountTrailingZerosi32Test>::new_bits_count_trailing_zerosi32_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrBitsCountTrailingZerosi32Test::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<BitsCountTrailingZerosi32Test>,
+                    UniquePtrBitsCountTrailingZerosi32Test,
+                >(
+                    TestFactoryImpl::<BitsCountTrailingZerosi32Test>::new_bits_count_trailing_zerosi32_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -2708,7 +2623,7 @@ impl BitsCountTrailingZerosi32Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const BITS_COUNT_TRAILING_ZEROSI32_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(BITS_COUNT_TRAILING_ZEROSI32_TEST_VTABLE);
     }
 
     #[inline]
@@ -2931,31 +2846,20 @@ pub static BITS_COUNT_TRAILING_ZEROS64_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_bits_count_trailing_zeros64_test_test_info() {
     *BITS_COUNT_TRAILING_ZEROS64_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrBitsCountTrailingZeros64Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"Bits".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"Bits".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"CountTrailingZeros64".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    119,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                119,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
@@ -2965,12 +2869,15 @@ pub unsafe fn start_bits_count_trailing_zeros64_test_test_info() {
                 c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
                 119,
             ),
-            UniquePtrBitsCountTrailingZeros64Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<BitsCountTrailingZeros64Test>>(
-                    TestFactoryImplVtable::<BitsCountTrailingZeros64Test>::new_bits_count_trailing_zeros64_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrBitsCountTrailingZeros64Test::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<BitsCountTrailingZeros64Test>,
+                    UniquePtrBitsCountTrailingZeros64Test,
+                >(
+                    TestFactoryImpl::<BitsCountTrailingZeros64Test>::new_bits_count_trailing_zeros64_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -2979,7 +2886,7 @@ impl BitsCountTrailingZeros64Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const BITS_COUNT_TRAILING_ZEROS64_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(BITS_COUNT_TRAILING_ZEROS64_TEST_VTABLE);
     }
 
     #[inline]
@@ -3033,20 +2940,16 @@ impl BitsIsPowerOfTwo32Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                            __size: 42,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/base/bits-unittest.cc"),
                         130,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3105,20 +3008,16 @@ impl BitsIsPowerOfTwo32Test {
                                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                                     {
                                         rt::temp!(t, Message);
-                                        rt::temp!(t_2, basic_string<i8>);
+                                        rt::temp!(t_2, string);
                                         rt::temp!(t_3, AssertHelper);
                                         Message::construct(t.p());
                                         let a = t.live() as *const Message;
                                         AssertHelper::construct_string_view(
                                             t_3.p(),
                                             TestPartResultType::NonFatalFailure,
-                                            basic_string_view::<i8, CharTraitsI8> {
-                                                __data: c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                                                __size: 42,
-                                                _of: std::marker::PhantomData,
-                                            },
+                                            string_view::of(c"../../test/unittests/base/bits-unittest.cc"),
                                             132,
-                                            <basic_string<i8>>::to_string_view({
+                                            string::to_string_view({
                                                 get_bool_assertion_failure_message(
                                                     t_2.p(),
                                                     &raw const gtest_are_.assertion_result,
@@ -3146,20 +3045,16 @@ impl BitsIsPowerOfTwo32Test {
                                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                                     {
                                         rt::temp!(t, Message);
-                                        rt::temp!(t_2, basic_string<i8>);
+                                        rt::temp!(t_2, string);
                                         rt::temp!(t_3, AssertHelper);
                                         Message::construct(t.p());
                                         let a = t.live() as *const Message;
                                         AssertHelper::construct_string_view(
                                             t_3.p(),
                                             TestPartResultType::NonFatalFailure,
-                                            basic_string_view::<i8, CharTraitsI8> {
-                                                __data: c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                                                __size: 42,
-                                                _of: std::marker::PhantomData,
-                                            },
+                                            string_view::of(c"../../test/unittests/base/bits-unittest.cc"),
                                             133,
-                                            <basic_string<i8>>::to_string_view({
+                                            string::to_string_view({
                                                 get_bool_assertion_failure_message(
                                                     t_2.p(),
                                                     &raw const gtest_are_.assertion_result,
@@ -3187,20 +3082,16 @@ impl BitsIsPowerOfTwo32Test {
                                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                                     {
                                         rt::temp!(t, Message);
-                                        rt::temp!(t_2, basic_string<i8>);
+                                        rt::temp!(t_2, string);
                                         rt::temp!(t_3, AssertHelper);
                                         Message::construct(t.p());
                                         let a = t.live() as *const Message;
                                         AssertHelper::construct_string_view(
                                             t_3.p(),
                                             TestPartResultType::NonFatalFailure,
-                                            basic_string_view::<i8, CharTraitsI8> {
-                                                __data: c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                                                __size: 42,
-                                                _of: std::marker::PhantomData,
-                                            },
+                                            string_view::of(c"../../test/unittests/base/bits-unittest.cc"),
                                             134,
-                                            <basic_string<i8>>::to_string_view({
+                                            string::to_string_view({
                                                 get_bool_assertion_failure_message(
                                                     t_2.p(),
                                                     &raw const gtest_are_.assertion_result,
@@ -3266,20 +3157,16 @@ impl BitsIsPowerOfTwo32Test {
                                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                                     {
                                         rt::temp!(t, Message);
-                                        rt::temp!(t_2, basic_string<i8>);
+                                        rt::temp!(t_2, string);
                                         rt::temp!(t_3, AssertHelper);
                                         Message::construct(t.p());
                                         let a = t.live() as *const Message;
                                         AssertHelper::construct_string_view(
                                             t_3.p(),
                                             TestPartResultType::NonFatalFailure,
-                                            basic_string_view::<i8, CharTraitsI8> {
-                                                __data: c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                                                __size: 42,
-                                                _of: std::marker::PhantomData,
-                                            },
+                                            string_view::of(c"../../test/unittests/base/bits-unittest.cc"),
                                             137,
-                                            <basic_string<i8>>::to_string_view({
+                                            string::to_string_view({
                                                 get_bool_assertion_failure_message(
                                                     t_2.p(),
                                                     &raw const gtest_are_.assertion_result,
@@ -3312,20 +3199,16 @@ impl BitsIsPowerOfTwo32Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                            __size: 42,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/base/bits-unittest.cc"),
                         139,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3347,31 +3230,20 @@ pub static BITS_IS_POWER_OF_TWO32_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::
 
 pub unsafe fn start_bits_is_power_of_two32_test_test_info() {
     *BITS_IS_POWER_OF_TWO32_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrBitsIsPowerOfTwo32Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"Bits".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"Bits".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"IsPowerOfTwo32".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    129,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                129,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
@@ -3381,14 +3253,14 @@ pub unsafe fn start_bits_is_power_of_two32_test_test_info() {
                 c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
                 129,
             ),
-            UniquePtrBitsIsPowerOfTwo32Test::release({
-                *t_4.p() =
-                    make_unique::<TestFactoryImplVtable<BitsIsPowerOfTwo32Test>>(TestFactoryImplVtable::<
-                        BitsIsPowerOfTwo32Test,
-                    >::new_bits_is_power_of_two32_test(
-                    ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrBitsIsPowerOfTwo32Test::release(
+                &mut rt::scoped(
+                    make_unique::<TestFactoryImpl<BitsIsPowerOfTwo32Test>, UniquePtrBitsIsPowerOfTwo32Test>(
+                        TestFactoryImpl::<BitsIsPowerOfTwo32Test>::new_bits_is_power_of_two32_test(),
+                    ),
+                )
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -3397,7 +3269,7 @@ impl BitsIsPowerOfTwo32Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const BITS_IS_POWER_OF_TWO32_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(BITS_IS_POWER_OF_TWO32_TEST_VTABLE);
     }
 
     #[inline]
@@ -3451,20 +3323,16 @@ impl BitsIsPowerOfTwo64Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                            __size: 42,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/base/bits-unittest.cc"),
                         143,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3523,20 +3391,16 @@ impl BitsIsPowerOfTwo64Test {
                                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                                     {
                                         rt::temp!(t, Message);
-                                        rt::temp!(t_2, basic_string<i8>);
+                                        rt::temp!(t_2, string);
                                         rt::temp!(t_3, AssertHelper);
                                         Message::construct(t.p());
                                         let a = t.live() as *const Message;
                                         AssertHelper::construct_string_view(
                                             t_3.p(),
                                             TestPartResultType::NonFatalFailure,
-                                            basic_string_view::<i8, CharTraitsI8> {
-                                                __data: c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                                                __size: 42,
-                                                _of: std::marker::PhantomData,
-                                            },
+                                            string_view::of(c"../../test/unittests/base/bits-unittest.cc"),
                                             145,
-                                            <basic_string<i8>>::to_string_view({
+                                            string::to_string_view({
                                                 get_bool_assertion_failure_message(
                                                     t_2.p(),
                                                     &raw const gtest_are_.assertion_result,
@@ -3564,20 +3428,16 @@ impl BitsIsPowerOfTwo64Test {
                                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                                     {
                                         rt::temp!(t, Message);
-                                        rt::temp!(t_2, basic_string<i8>);
+                                        rt::temp!(t_2, string);
                                         rt::temp!(t_3, AssertHelper);
                                         Message::construct(t.p());
                                         let a = t.live() as *const Message;
                                         AssertHelper::construct_string_view(
                                             t_3.p(),
                                             TestPartResultType::NonFatalFailure,
-                                            basic_string_view::<i8, CharTraitsI8> {
-                                                __data: c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                                                __size: 42,
-                                                _of: std::marker::PhantomData,
-                                            },
+                                            string_view::of(c"../../test/unittests/base/bits-unittest.cc"),
                                             146,
-                                            <basic_string<i8>>::to_string_view({
+                                            string::to_string_view({
                                                 get_bool_assertion_failure_message(
                                                     t_2.p(),
                                                     &raw const gtest_are_.assertion_result,
@@ -3605,20 +3465,16 @@ impl BitsIsPowerOfTwo64Test {
                                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                                     {
                                         rt::temp!(t, Message);
-                                        rt::temp!(t_2, basic_string<i8>);
+                                        rt::temp!(t_2, string);
                                         rt::temp!(t_3, AssertHelper);
                                         Message::construct(t.p());
                                         let a = t.live() as *const Message;
                                         AssertHelper::construct_string_view(
                                             t_3.p(),
                                             TestPartResultType::NonFatalFailure,
-                                            basic_string_view::<i8, CharTraitsI8> {
-                                                __data: c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                                                __size: 42,
-                                                _of: std::marker::PhantomData,
-                                            },
+                                            string_view::of(c"../../test/unittests/base/bits-unittest.cc"),
                                             147,
-                                            <basic_string<i8>>::to_string_view({
+                                            string::to_string_view({
                                                 get_bool_assertion_failure_message(
                                                     t_2.p(),
                                                     &raw const gtest_are_.assertion_result,
@@ -3684,20 +3540,16 @@ impl BitsIsPowerOfTwo64Test {
                                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                                     {
                                         rt::temp!(t, Message);
-                                        rt::temp!(t_2, basic_string<i8>);
+                                        rt::temp!(t_2, string);
                                         rt::temp!(t_3, AssertHelper);
                                         Message::construct(t.p());
                                         let a = t.live() as *const Message;
                                         AssertHelper::construct_string_view(
                                             t_3.p(),
                                             TestPartResultType::NonFatalFailure,
-                                            basic_string_view::<i8, CharTraitsI8> {
-                                                __data: c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                                                __size: 42,
-                                                _of: std::marker::PhantomData,
-                                            },
+                                            string_view::of(c"../../test/unittests/base/bits-unittest.cc"),
                                             150,
-                                            <basic_string<i8>>::to_string_view({
+                                            string::to_string_view({
                                                 get_bool_assertion_failure_message(
                                                     t_2.p(),
                                                     &raw const gtest_are_.assertion_result,
@@ -3730,20 +3582,16 @@ impl BitsIsPowerOfTwo64Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                            __size: 42,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/base/bits-unittest.cc"),
                         152,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3765,31 +3613,20 @@ pub static BITS_IS_POWER_OF_TWO64_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::
 
 pub unsafe fn start_bits_is_power_of_two64_test_test_info() {
     *BITS_IS_POWER_OF_TWO64_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrBitsIsPowerOfTwo64Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"Bits".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"Bits".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"IsPowerOfTwo64".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    142,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                142,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
@@ -3799,14 +3636,14 @@ pub unsafe fn start_bits_is_power_of_two64_test_test_info() {
                 c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
                 142,
             ),
-            UniquePtrBitsIsPowerOfTwo64Test::release({
-                *t_4.p() =
-                    make_unique::<TestFactoryImplVtable<BitsIsPowerOfTwo64Test>>(TestFactoryImplVtable::<
-                        BitsIsPowerOfTwo64Test,
-                    >::new_bits_is_power_of_two64_test(
-                    ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrBitsIsPowerOfTwo64Test::release(
+                &mut rt::scoped(
+                    make_unique::<TestFactoryImpl<BitsIsPowerOfTwo64Test>, UniquePtrBitsIsPowerOfTwo64Test>(
+                        TestFactoryImpl::<BitsIsPowerOfTwo64Test>::new_bits_is_power_of_two64_test(),
+                    ),
+                )
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -3815,7 +3652,7 @@ impl BitsIsPowerOfTwo64Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const BITS_IS_POWER_OF_TWO64_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(BITS_IS_POWER_OF_TWO64_TEST_VTABLE);
     }
 
     #[inline]
@@ -3994,57 +3831,48 @@ impl BitsWhichPowerOfTwo32Test {
 pub static BITS_WHICH_POWER_OF_TWO32_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_bits_which_power_of_two32_test_test_info() {
-    *BITS_WHICH_POWER_OF_TWO32_TEST_TEST_INFO.start() =
-        {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, UniquePtrBitsWhichPowerOfTwo32Test);
-            <basic_string<i8>>::construct_with_s(t.p(), c"Bits".as_ptr(), rt::zeroed!(allocator<i8>));
-            make_and_register_test_info(
-                t.live(),
-                c"WhichPowerOfTwo32".as_ptr(),
-                std::ptr::null::<i8>(),
-                std::ptr::null::<i8>(),
-                {
-                    CodeLocation::construct(
-                        t_2.p(),
-                        {
-                            <basic_string<i8>>::construct_with_s(
-                                t_3.p(),
-                                c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_3.live()
-                        },
-                        155,
-                    );
-                    t_2.live()
-                },
-                get_test_type_id(),
-                SuiteApiResolver::<Test>::get_set_up_case_or_suite(
+    *BITS_WHICH_POWER_OF_TWO32_TEST_TEST_INFO.start() = {
+        make_and_register_test_info(
+            &mut rt::scoped(string::with_s(c"Bits".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            c"WhichPowerOfTwo32".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
                     c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                    155,
-                ),
-                SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                    c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                    155,
-                ),
-                UniquePtrBitsWhichPowerOfTwo32Test::release({
-                    *t_4.p() = make_unique::<TestFactoryImplVtable<BitsWhichPowerOfTwo32Test>>(
-                        TestFactoryImplVtable::<BitsWhichPowerOfTwo32Test>::new_bits_which_power_of_two32_test(),
-                    );
-                    t_4.live()
-                }) as *mut TestFactoryBase,
-            )
-        };
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                155,
+            ))
+            .0,
+            get_test_type_id(),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
+                c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
+                155,
+            ),
+            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
+                c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
+                155,
+            ),
+            UniquePtrBitsWhichPowerOfTwo32Test::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<BitsWhichPowerOfTwo32Test>,
+                    UniquePtrBitsWhichPowerOfTwo32Test,
+                >(
+                    TestFactoryImpl::<BitsWhichPowerOfTwo32Test>::new_bits_which_power_of_two32_test()
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
+        )
+    };
 }
 
 impl BitsWhichPowerOfTwo32Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const BITS_WHICH_POWER_OF_TWO32_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(BITS_WHICH_POWER_OF_TWO32_TEST_VTABLE);
     }
 
     #[inline]
@@ -4223,57 +4051,48 @@ impl BitsWhichPowerOfTwo64Test {
 pub static BITS_WHICH_POWER_OF_TWO64_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_bits_which_power_of_two64_test_test_info() {
-    *BITS_WHICH_POWER_OF_TWO64_TEST_TEST_INFO.start() =
-        {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, UniquePtrBitsWhichPowerOfTwo64Test);
-            <basic_string<i8>>::construct_with_s(t.p(), c"Bits".as_ptr(), rt::zeroed!(allocator<i8>));
-            make_and_register_test_info(
-                t.live(),
-                c"WhichPowerOfTwo64".as_ptr(),
-                std::ptr::null::<i8>(),
-                std::ptr::null::<i8>(),
-                {
-                    CodeLocation::construct(
-                        t_2.p(),
-                        {
-                            <basic_string<i8>>::construct_with_s(
-                                t_3.p(),
-                                c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_3.live()
-                        },
-                        164,
-                    );
-                    t_2.live()
-                },
-                get_test_type_id(),
-                SuiteApiResolver::<Test>::get_set_up_case_or_suite(
+    *BITS_WHICH_POWER_OF_TWO64_TEST_TEST_INFO.start() = {
+        make_and_register_test_info(
+            &mut rt::scoped(string::with_s(c"Bits".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            c"WhichPowerOfTwo64".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
                     c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                    164,
-                ),
-                SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                    c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                    164,
-                ),
-                UniquePtrBitsWhichPowerOfTwo64Test::release({
-                    *t_4.p() = make_unique::<TestFactoryImplVtable<BitsWhichPowerOfTwo64Test>>(
-                        TestFactoryImplVtable::<BitsWhichPowerOfTwo64Test>::new_bits_which_power_of_two64_test(),
-                    );
-                    t_4.live()
-                }) as *mut TestFactoryBase,
-            )
-        };
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                164,
+            ))
+            .0,
+            get_test_type_id(),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
+                c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
+                164,
+            ),
+            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
+                c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
+                164,
+            ),
+            UniquePtrBitsWhichPowerOfTwo64Test::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<BitsWhichPowerOfTwo64Test>,
+                    UniquePtrBitsWhichPowerOfTwo64Test,
+                >(
+                    TestFactoryImpl::<BitsWhichPowerOfTwo64Test>::new_bits_which_power_of_two64_test()
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
+        )
+    };
 }
 
 impl BitsWhichPowerOfTwo64Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const BITS_WHICH_POWER_OF_TWO64_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(BITS_WHICH_POWER_OF_TWO64_TEST_VTABLE);
     }
 
     #[inline]
@@ -4469,31 +4288,20 @@ pub static BITS_ROTATE_RIGHT32_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Lat
 
 pub unsafe fn start_bits_rotate_right32_test_test_info() {
     *BITS_ROTATE_RIGHT32_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrBitsRotateRight32Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"Bits".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"Bits".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"RotateRight32".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    174,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                174,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
@@ -4503,13 +4311,12 @@ pub unsafe fn start_bits_rotate_right32_test_test_info() {
                 c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
                 174,
             ),
-            UniquePtrBitsRotateRight32Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<BitsRotateRight32Test>>(TestFactoryImplVtable::<
-                    BitsRotateRight32Test,
-                >::new_bits_rotate_right32_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrBitsRotateRight32Test::release(
+                &mut rt::scoped(make_unique::<TestFactoryImpl<BitsRotateRight32Test>, UniquePtrBitsRotateRight32Test>(
+                    TestFactoryImpl::<BitsRotateRight32Test>::new_bits_rotate_right32_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -4518,7 +4325,7 @@ impl BitsRotateRight32Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const BITS_ROTATE_RIGHT32_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(BITS_ROTATE_RIGHT32_TEST_VTABLE);
     }
 
     #[inline]
@@ -4714,31 +4521,20 @@ pub static BITS_ROTATE_RIGHT64_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Lat
 
 pub unsafe fn start_bits_rotate_right64_test_test_info() {
     *BITS_ROTATE_RIGHT64_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrBitsRotateRight64Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"Bits".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"Bits".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"RotateRight64".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    184,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                184,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
@@ -4748,13 +4544,12 @@ pub unsafe fn start_bits_rotate_right64_test_test_info() {
                 c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
                 184,
             ),
-            UniquePtrBitsRotateRight64Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<BitsRotateRight64Test>>(TestFactoryImplVtable::<
-                    BitsRotateRight64Test,
-                >::new_bits_rotate_right64_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrBitsRotateRight64Test::release(
+                &mut rt::scoped(make_unique::<TestFactoryImpl<BitsRotateRight64Test>, UniquePtrBitsRotateRight64Test>(
+                    TestFactoryImpl::<BitsRotateRight64Test>::new_bits_rotate_right64_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -4763,7 +4558,7 @@ impl BitsRotateRight64Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const BITS_ROTATE_RIGHT64_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(BITS_ROTATE_RIGHT64_TEST_VTABLE);
     }
 
     #[inline]
@@ -4818,20 +4613,16 @@ impl BitsSignedAddOverflow32Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                            __size: 42,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/base/bits-unittest.cc"),
                         196,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4878,20 +4669,16 @@ impl BitsSignedAddOverflow32Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                            __size: 42,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/base/bits-unittest.cc"),
                         199,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4944,20 +4731,16 @@ impl BitsSignedAddOverflow32Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                            __size: 42,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/base/bits-unittest.cc"),
                         202,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5014,20 +4797,16 @@ impl BitsSignedAddOverflow32Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                            __size: 42,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/base/bits-unittest.cc"),
                         205,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"SignedAddOverflow32(std::numeric_limits<int32_t>::max(), std::numeric_limits<int32_t>::max(), &val)".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_2.live()
                         }),
@@ -5132,22 +4911,18 @@ impl BitsSignedAddOverflow32Test {
                                                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                                                         {
                                                             rt::temp!(t, Message);
-                                                            rt::temp!(t_2, basic_string<i8>);
+                                                            rt::temp!(t_2, string);
                                                             rt::temp!(t_3, AssertHelper);
                                                             Message::construct(t.p());
                                                             let a = t.live() as *const Message;
                                                             AssertHelper::construct_string_view(
                                                                 t_3.p(),
                                                                 TestPartResultType::NonFatalFailure,
-                                                                basic_string_view::<i8, CharTraitsI8> {
-                                                                    __data:
-                                                                        c"../../test/unittests/base/bits-unittest.cc"
-                                                                            .as_ptr(),
-                                                                    __size: 42,
-                                                                    _of: std::marker::PhantomData,
-                                                                },
+                                                                string_view::of(
+                                                                    c"../../test/unittests/base/bits-unittest.cc",
+                                                                ),
                                                                 209,
-                                                                <basic_string<i8>>::to_string_view({
+                                                                string::to_string_view({
                                                                     get_bool_assertion_failure_message(
                                                                         t_2.p(),
                                                                         &raw const gtest_are_.assertion_result,
@@ -5210,31 +4985,20 @@ pub static BITS_SIGNED_ADD_OVERFLOW32_TEST_TEST_INFO: rt::Late<*mut TestInfo> = 
 
 pub unsafe fn start_bits_signed_add_overflow32_test_test_info() {
     *BITS_SIGNED_ADD_OVERFLOW32_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrBitsSignedAddOverflow32Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"Bits".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"Bits".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"SignedAddOverflow32".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    194,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                194,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
@@ -5244,12 +5008,15 @@ pub unsafe fn start_bits_signed_add_overflow32_test_test_info() {
                 c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
                 194,
             ),
-            UniquePtrBitsSignedAddOverflow32Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<BitsSignedAddOverflow32Test>>(
-                    TestFactoryImplVtable::<BitsSignedAddOverflow32Test>::new_bits_signed_add_overflow32_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrBitsSignedAddOverflow32Test::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<BitsSignedAddOverflow32Test>,
+                    UniquePtrBitsSignedAddOverflow32Test,
+                >(
+                    TestFactoryImpl::<BitsSignedAddOverflow32Test>::new_bits_signed_add_overflow32_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -5258,7 +5025,7 @@ impl BitsSignedAddOverflow32Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const BITS_SIGNED_ADD_OVERFLOW32_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(BITS_SIGNED_ADD_OVERFLOW32_TEST_VTABLE);
     }
 
     #[inline]
@@ -5313,20 +5080,16 @@ impl BitsSignedSubOverflow32Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                            __size: 42,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/base/bits-unittest.cc"),
                         218,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5373,20 +5136,16 @@ impl BitsSignedSubOverflow32Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                            __size: 42,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/base/bits-unittest.cc"),
                         221,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5439,20 +5198,16 @@ impl BitsSignedSubOverflow32Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                            __size: 42,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/base/bits-unittest.cc"),
                         224,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5569,22 +5324,18 @@ impl BitsSignedSubOverflow32Test {
                                                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                                                         {
                                                             rt::temp!(t, Message);
-                                                            rt::temp!(t_2, basic_string<i8>);
+                                                            rt::temp!(t_2, string);
                                                             rt::temp!(t_3, AssertHelper);
                                                             Message::construct(t.p());
                                                             let a = t.live() as *const Message;
                                                             AssertHelper::construct_string_view(
                                                                 t_3.p(),
                                                                 TestPartResultType::NonFatalFailure,
-                                                                basic_string_view::<i8, CharTraitsI8> {
-                                                                    __data:
-                                                                        c"../../test/unittests/base/bits-unittest.cc"
-                                                                            .as_ptr(),
-                                                                    __size: 42,
-                                                                    _of: std::marker::PhantomData,
-                                                                },
+                                                                string_view::of(
+                                                                    c"../../test/unittests/base/bits-unittest.cc",
+                                                                ),
                                                                 228,
-                                                                <basic_string<i8>>::to_string_view({
+                                                                string::to_string_view({
                                                                     get_bool_assertion_failure_message(
                                                                         t_2.p(),
                                                                         &raw const gtest_are_.assertion_result,
@@ -5647,31 +5398,20 @@ pub static BITS_SIGNED_SUB_OVERFLOW32_TEST_TEST_INFO: rt::Late<*mut TestInfo> = 
 
 pub unsafe fn start_bits_signed_sub_overflow32_test_test_info() {
     *BITS_SIGNED_SUB_OVERFLOW32_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrBitsSignedSubOverflow32Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"Bits".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"Bits".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"SignedSubOverflow32".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    216,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                216,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
@@ -5681,12 +5421,15 @@ pub unsafe fn start_bits_signed_sub_overflow32_test_test_info() {
                 c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
                 216,
             ),
-            UniquePtrBitsSignedSubOverflow32Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<BitsSignedSubOverflow32Test>>(
-                    TestFactoryImplVtable::<BitsSignedSubOverflow32Test>::new_bits_signed_sub_overflow32_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrBitsSignedSubOverflow32Test::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<BitsSignedSubOverflow32Test>,
+                    UniquePtrBitsSignedSubOverflow32Test,
+                >(
+                    TestFactoryImpl::<BitsSignedSubOverflow32Test>::new_bits_signed_sub_overflow32_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -5695,7 +5438,7 @@ impl BitsSignedSubOverflow32Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const BITS_SIGNED_SUB_OVERFLOW32_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(BITS_SIGNED_SUB_OVERFLOW32_TEST_VTABLE);
     }
 
     #[inline]
@@ -5983,31 +5726,20 @@ pub static BITS_SIGNED_MUL_HIGH32_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::
 
 pub unsafe fn start_bits_signed_mul_high32_test_test_info() {
     *BITS_SIGNED_MUL_HIGH32_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrBitsSignedMulHigh32Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"Bits".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"Bits".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"SignedMulHigh32".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    235,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                235,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
@@ -6017,14 +5749,15 @@ pub unsafe fn start_bits_signed_mul_high32_test_test_info() {
                 c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
                 235,
             ),
-            UniquePtrBitsSignedMulHigh32Test::release({
-                *t_4.p() =
-                    make_unique::<TestFactoryImplVtable<BitsSignedMulHigh32Test>>(TestFactoryImplVtable::<
-                        BitsSignedMulHigh32Test,
-                    >::new_bits_signed_mul_high32_test(
-                    ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrBitsSignedMulHigh32Test::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<BitsSignedMulHigh32Test>,
+                    UniquePtrBitsSignedMulHigh32Test,
+                >(
+                    TestFactoryImpl::<BitsSignedMulHigh32Test>::new_bits_signed_mul_high32_test()
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -6033,7 +5766,7 @@ impl BitsSignedMulHigh32Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const BITS_SIGNED_MUL_HIGH32_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(BITS_SIGNED_MUL_HIGH32_TEST_VTABLE);
     }
 
     #[inline]
@@ -6240,31 +5973,20 @@ pub static BITS_SIGNED_MUL_HIGH_AND_ADD32_TEST_TEST_INFO: rt::Late<*mut TestInfo
 
 pub unsafe fn start_bits_signed_mul_high_and_add32_test_test_info() {
     *BITS_SIGNED_MUL_HIGH_AND_ADD32_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrBitsSignedMulHighAndAdd32Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"Bits".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"Bits".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"SignedMulHighAndAdd32".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    249,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                249,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
@@ -6274,12 +5996,15 @@ pub unsafe fn start_bits_signed_mul_high_and_add32_test_test_info() {
                 c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
                 249,
             ),
-            UniquePtrBitsSignedMulHighAndAdd32Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<BitsSignedMulHighAndAdd32Test>>(
-                    TestFactoryImplVtable::<BitsSignedMulHighAndAdd32Test>::new_bits_signed_mul_high_and_add32_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrBitsSignedMulHighAndAdd32Test::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<BitsSignedMulHighAndAdd32Test>,
+                    UniquePtrBitsSignedMulHighAndAdd32Test,
+                >(
+                    TestFactoryImpl::<BitsSignedMulHighAndAdd32Test>::new_bits_signed_mul_high_and_add32_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -6288,7 +6013,7 @@ impl BitsSignedMulHighAndAdd32Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const BITS_SIGNED_MUL_HIGH_AND_ADD32_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(BITS_SIGNED_MUL_HIGH_AND_ADD32_TEST_VTABLE);
     }
 
     #[inline]
@@ -6576,31 +6301,20 @@ pub static BITS_SIGNED_DIV32_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late:
 
 pub unsafe fn start_bits_signed_div32_test_test_info() {
     *BITS_SIGNED_DIV32_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrBitsSignedDiv32Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"Bits".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"Bits".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"SignedDiv32".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    260,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                260,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
@@ -6610,13 +6324,12 @@ pub unsafe fn start_bits_signed_div32_test_test_info() {
                 c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
                 260,
             ),
-            UniquePtrBitsSignedDiv32Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<BitsSignedDiv32Test>>(TestFactoryImplVtable::<
-                    BitsSignedDiv32Test,
-                >::new_bits_signed_div32_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrBitsSignedDiv32Test::release(
+                &mut rt::scoped(make_unique::<TestFactoryImpl<BitsSignedDiv32Test>, UniquePtrBitsSignedDiv32Test>(
+                    TestFactoryImpl::<BitsSignedDiv32Test>::new_bits_signed_div32_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -6625,7 +6338,7 @@ impl BitsSignedDiv32Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const BITS_SIGNED_DIV32_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(BITS_SIGNED_DIV32_TEST_VTABLE);
     }
 
     #[inline]
@@ -6913,31 +6626,20 @@ pub static BITS_SIGNED_MOD32_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late:
 
 pub unsafe fn start_bits_signed_mod32_test_test_info() {
     *BITS_SIGNED_MOD32_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrBitsSignedMod32Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"Bits".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"Bits".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"SignedMod32".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    276,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                276,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
@@ -6947,13 +6649,12 @@ pub unsafe fn start_bits_signed_mod32_test_test_info() {
                 c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
                 276,
             ),
-            UniquePtrBitsSignedMod32Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<BitsSignedMod32Test>>(TestFactoryImplVtable::<
-                    BitsSignedMod32Test,
-                >::new_bits_signed_mod32_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrBitsSignedMod32Test::release(
+                &mut rt::scoped(make_unique::<TestFactoryImpl<BitsSignedMod32Test>, UniquePtrBitsSignedMod32Test>(
+                    TestFactoryImpl::<BitsSignedMod32Test>::new_bits_signed_mod32_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -6962,7 +6663,7 @@ impl BitsSignedMod32Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const BITS_SIGNED_MOD32_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(BITS_SIGNED_MOD32_TEST_VTABLE);
     }
 
     #[inline]
@@ -7017,20 +6718,16 @@ impl BitsUnsignedAddOverflow32Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                            __size: 42,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/base/bits-unittest.cc"),
                         292,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7077,20 +6774,16 @@ impl BitsUnsignedAddOverflow32Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                            __size: 42,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/base/bits-unittest.cc"),
                         295,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7132,43 +6825,12 @@ impl BitsUnsignedAddOverflow32Test {
                 }
             }
         }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(unsigned_add_overflow32(
-                        u32::MAX,
-                        u32::MAX,
-                        &raw mut val
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                            __size: 42,
-                            _of: std::marker::PhantomData,
-                        },
-                        299,
-                        <basic_string<i8>>::to_string_view({
-                            get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"UnsignedAddOverflow32(std::numeric_limits<uint32_t>::max(), std::numeric_limits<uint32_t>::max(), &val)".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        expect_true_3!(
+            t,
+            unsigned_add_overflow32(u32::MAX, u32::MAX, &raw mut val),
+            c"../../test/unittests/base/bits-unittest.cc",
+            c"UnsignedAddOverflow32(std::numeric_limits<uint32_t>::max(), std::numeric_limits<uint32_t>::max(), &val)"
+        );
         let mut i_i: u32 = 1;
         while i_i <= 50 {
             let mut i_done = false;
@@ -7244,22 +6906,18 @@ impl BitsUnsignedAddOverflow32Test {
                                                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                                                         {
                                                             rt::temp!(t, Message);
-                                                            rt::temp!(t_2, basic_string<i8>);
+                                                            rt::temp!(t_2, string);
                                                             rt::temp!(t_3, AssertHelper);
                                                             Message::construct(t.p());
                                                             let a = t.live() as *const Message;
                                                             AssertHelper::construct_string_view(
                                                                 t_3.p(),
                                                                 TestPartResultType::NonFatalFailure,
-                                                                basic_string_view::<i8, CharTraitsI8> {
-                                                                    __data:
-                                                                        c"../../test/unittests/base/bits-unittest.cc"
-                                                                            .as_ptr(),
-                                                                    __size: 42,
-                                                                    _of: std::marker::PhantomData,
-                                                                },
+                                                                string_view::of(
+                                                                    c"../../test/unittests/base/bits-unittest.cc",
+                                                                ),
                                                                 302,
-                                                                <basic_string<i8>>::to_string_view({
+                                                                string::to_string_view({
                                                                     get_bool_assertion_failure_message(
                                                                         t_2.p(),
                                                                         &raw const gtest_are_.assertion_result,
@@ -7322,31 +6980,20 @@ pub static BITS_UNSIGNED_ADD_OVERFLOW32_TEST_TEST_INFO: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_bits_unsigned_add_overflow32_test_test_info() {
     *BITS_UNSIGNED_ADD_OVERFLOW32_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrBitsUnsignedAddOverflow32Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"Bits".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"Bits".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"UnsignedAddOverflow32".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    290,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                290,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
@@ -7356,12 +7003,15 @@ pub unsafe fn start_bits_unsigned_add_overflow32_test_test_info() {
                 c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
                 290,
             ),
-            UniquePtrBitsUnsignedAddOverflow32Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<BitsUnsignedAddOverflow32Test>>(
-                    TestFactoryImplVtable::<BitsUnsignedAddOverflow32Test>::new_bits_unsigned_add_overflow32_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrBitsUnsignedAddOverflow32Test::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<BitsUnsignedAddOverflow32Test>,
+                    UniquePtrBitsUnsignedAddOverflow32Test,
+                >(
+                    TestFactoryImpl::<BitsUnsignedAddOverflow32Test>::new_bits_unsigned_add_overflow32_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -7370,7 +7020,7 @@ impl BitsUnsignedAddOverflow32Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const BITS_UNSIGNED_ADD_OVERFLOW32_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(BITS_UNSIGNED_ADD_OVERFLOW32_TEST_VTABLE);
     }
 
     #[inline]
@@ -7577,31 +7227,20 @@ pub static BITS_UNSIGNED_DIV32_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Lat
 
 pub unsafe fn start_bits_unsigned_div32_test_test_info() {
     *BITS_UNSIGNED_DIV32_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrBitsUnsignedDiv32Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"Bits".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"Bits".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"UnsignedDiv32".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    309,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                309,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
@@ -7611,13 +7250,12 @@ pub unsafe fn start_bits_unsigned_div32_test_test_info() {
                 c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
                 309,
             ),
-            UniquePtrBitsUnsignedDiv32Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<BitsUnsignedDiv32Test>>(TestFactoryImplVtable::<
-                    BitsUnsignedDiv32Test,
-                >::new_bits_unsigned_div32_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrBitsUnsignedDiv32Test::release(
+                &mut rt::scoped(make_unique::<TestFactoryImpl<BitsUnsignedDiv32Test>, UniquePtrBitsUnsignedDiv32Test>(
+                    TestFactoryImpl::<BitsUnsignedDiv32Test>::new_bits_unsigned_div32_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -7626,7 +7264,7 @@ impl BitsUnsignedDiv32Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const BITS_UNSIGNED_DIV32_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(BITS_UNSIGNED_DIV32_TEST_VTABLE);
     }
 
     #[inline]
@@ -7833,31 +7471,20 @@ pub static BITS_UNSIGNED_MOD32_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Lat
 
 pub unsafe fn start_bits_unsigned_mod32_test_test_info() {
     *BITS_UNSIGNED_MOD32_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrBitsUnsignedMod32Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"Bits".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"Bits".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"UnsignedMod32".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    320,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                320,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
@@ -7867,13 +7494,12 @@ pub unsafe fn start_bits_unsigned_mod32_test_test_info() {
                 c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
                 320,
             ),
-            UniquePtrBitsUnsignedMod32Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<BitsUnsignedMod32Test>>(TestFactoryImplVtable::<
-                    BitsUnsignedMod32Test,
-                >::new_bits_unsigned_mod32_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrBitsUnsignedMod32Test::release(
+                &mut rt::scoped(make_unique::<TestFactoryImpl<BitsUnsignedMod32Test>, UniquePtrBitsUnsignedMod32Test>(
+                    TestFactoryImpl::<BitsUnsignedMod32Test>::new_bits_unsigned_mod32_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -7882,7 +7508,7 @@ impl BitsUnsignedMod32Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const BITS_UNSIGNED_MOD32_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(BITS_UNSIGNED_MOD32_TEST_VTABLE);
     }
 
     #[inline]

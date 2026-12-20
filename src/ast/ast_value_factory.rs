@@ -27,45 +27,44 @@
 //
 // From src/ast/ast-value-factory.cc, src/ast/ast-value-factory.h
 
-use crate::experimental::fuzztests::modules_fuzztest::Destroy;
 use crate::imports::strncmp;
+use crate::include::v8_maybe::Destroy;
 use crate::lib::forward_list::ForwardListAstRawString;
 use crate::lib::memory::allocator;
 use crate::lib::optional::optional;
-use crate::src::base::bit_field::{BIT_FIELD_MASK_2, BIT_FIELD_SHIFT_2, BitFieldU32_2_30};
-use crate::src::base::hashmap::{
-    DEFAULT_HASH_MAP_CAPACITY, DefaultAllocationPolicy, TemplateHashMapImplAstRawStringMapMatcher,
-};
+use crate::src::ast::{ast, modules};
+use crate::src::base::bit_field::{BIT_FIELD_MASK_2, BIT_FIELD_SHIFT_2, BitField};
+use crate::src::base::hashmap::{AstRawStringMap, DEFAULT_HASH_MAP_CAPACITY, DefaultAllocationPolicy};
 use crate::src::base::hashmap_entry::NoHashMapValue;
 use crate::src::base::logging::check_not_null;
 use crate::src::base::small_vector::SmallVector;
 use crate::src::base::vector::{ConstVector, one_byte_vector};
-use crate::src::common::assert_scope::PerThreadAssertScopeEmpty;
+use crate::src::common::assert_scope::DisallowGarbageCollection;
 use crate::src::common::globals::{AllocationHint, AllocationType, PtrComprCageBase};
-use crate::src::common::ptr_compr::New;
 use crate::src::copies::base::small_vector::INLINE_SIZE_64;
 use crate::src::execution::isolate;
-use crate::src::execution::isolate::{Factory, StringTable};
-use crate::src::handles::handles::{DirectHandle, DirectHandle_2, Handle, Handle_2, IndirectHandle};
+use crate::src::handles::handles::{DirectHandle, Handle};
 use crate::src::heap::factory;
-use crate::src::heap::factory::{AllocationTypeForInPlaceInternalizableString, CanAllocateInReadOnlySpace};
 use crate::src::heap::factory_base::{
-    AllocateRawWithImmortalMap, EmptyString, FactoryBase, Isolate, NewConsString, NewRawStringWithMap, ReadOnlyRoots,
+    AllocateRawWithImmortalMap, AllocationTypeForInPlaceInternalizableString, CanAllocateInReadOnlySpace, FactoryBase,
+    IndirectHandle, Isolate, NewConsString, NewRawStringWithMap, ReadOnlyRoots, StringTable,
 };
 use crate::src::numbers::hash_seed::HashSeed;
+use crate::src::objects::intl_objects::IsEqualTo;
 use crate::src::objects::name::Name;
+use crate::src::objects::off_heap_hash_table::New;
 use crate::src::objects::string::{
-    EqualityType, FlatContent, InternalizedString, IsEqualTo, SeqOneByteString, SeqTwoByteString,
-    SequentialStringKeyVtable, SharedStringAccessGuardIfNeeded, String,
+    EqualityType, FlatContent, InternalizedString, OneByteStringKey, SeqOneByteString, SeqTwoByteString,
+    SharedStringAccessGuardIfNeeded, String, TwoByteStringKey,
 };
 use crate::src::objects::tagged::Tagged;
 use crate::src::roots::roots::get_read_only_roots;
 use crate::src::strings::string_hasher::StringHasher;
 use crate::src::utils::memcopy::{copy_chars_u16_u16, copy_chars_u16_u8, copy_chars_u8_u16_2, copy_chars_u8_u8};
 use crate::src::utils::utils::{
-    compare_chars_equal_unsigned_u16_u16, compare_chars_equal_unsigned_u16_u8, compare_chars_equal_unsigned_u8_u16,
-    compare_chars_equal_unsigned_u8_u8, compare_chars_unsigned_u16_u16, compare_chars_unsigned_u16_u8,
-    compare_chars_unsigned_u8_u16, compare_chars_unsigned_u8_u8, string_to_index,
+    GetNext, HasMore, compare_chars_equal_unsigned_u16_u16, compare_chars_equal_unsigned_u16_u8,
+    compare_chars_equal_unsigned_u8_u16, compare_chars_equal_unsigned_u8_u8, compare_chars_unsigned_u16_u16,
+    compare_chars_unsigned_u16_u8, compare_chars_unsigned_u8_u16, compare_chars_unsigned_u8_u8, string_to_index,
 };
 use crate::src::zone::zone::Zone;
 
@@ -113,7 +112,7 @@ impl AstRawString {
     #[inline]
     pub unsafe fn hash(this: *const Self) -> u32 {
         // Hash field must be computed.
-        BitFieldU32_2_30::decode_u32_3::<{ BIT_FIELD_MASK_2 }, { BIT_FIELD_SHIFT_2 }>((*this).raw_hash_field)
+        BitField::<u32, 2, 30, u32>::decode::<{ BIT_FIELD_MASK_2 }, { BIT_FIELD_SHIFT_2 }>((*this).raw_hash_field)
     }
 
     /// This function can be called after internalizing.
@@ -245,7 +244,7 @@ impl AstConsString {
                 AllocationHint::new(),
             )
             .to_handle_checked();
-            let no_gc = PerThreadAssertScopeEmpty::<false>::new();
+            let no_gc = DisallowGarbageCollection::new();
             let mut dest: *mut u8 = {
                 rt::temp!(t, SharedStringAccessGuardIfNeeded);
                 let object = result.arrow().arrow();
@@ -268,7 +267,7 @@ impl AstConsString {
             AllocationHint::new(),
         )
         .to_handle_checked();
-        let no_gc = PerThreadAssertScopeEmpty::<false>::new();
+        let no_gc = DisallowGarbageCollection::new();
         let mut dest: *mut u16 = {
             rt::temp!(t, SharedStringAccessGuardIfNeeded);
             let object = result.arrow().arrow();
@@ -344,7 +343,7 @@ impl AstRawStringMapMatcher {
 #[derive(Clone, Copy)]
 pub struct AstStringConstants {
     pub zone: Zone,
-    pub string_table: TemplateHashMapImplAstRawStringMapMatcher,
+    pub string_table: AstRawStringMap,
     pub hash_seed: HashSeed,
     pub ascii_nul_string: *mut AstRawString,
     pub ascii_soh_string: *mut AstRawString,
@@ -528,7 +527,7 @@ pub struct AstStringConstants {
 impl AstStringConstants {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        TemplateHashMapImplAstRawStringMapMatcher::destroy(&raw mut (*this).string_table);
+        AstRawStringMap::destroy(&raw mut (*this).string_table);
         Zone::destroy(&raw mut (*this).zone);
     }
 
@@ -687,9 +686,7 @@ impl AstStringConstants {
     pub unsafe fn value_string(this: *const Self) -> *const AstRawString { (*this).value_string }
 
     #[inline]
-    pub unsafe fn string_table(this: *const Self) -> *const TemplateHashMapImplAstRawStringMapMatcher {
-        &raw const (*this).string_table
-    }
+    pub unsafe fn string_table(this: *const Self) -> *const AstRawStringMap { &raw const (*this).string_table }
 
     #[inline]
     pub unsafe fn one_character_string(this: *const Self, c: i32) -> *const AstRawString {
@@ -701,7 +698,7 @@ impl AstStringConstants {
 #[derive(Clone, Copy)]
 pub struct AstValueFactory {
     /// All strings are copied here.
-    pub string_table: TemplateHashMapImplAstRawStringMapMatcher,
+    pub string_table: AstRawStringMap,
     pub strings: *mut AstRawString,
     pub strings_end: *mut *mut AstRawString,
     /// Holds constant string values which are shared across the isolate.
@@ -714,15 +711,10 @@ pub struct AstValueFactory {
 
 impl AstValueFactory {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TemplateHashMapImplAstRawStringMapMatcher::destroy(&raw mut (*this).string_table);
-    }
+    pub unsafe fn destroy(this: *mut Self) { AstRawStringMap::destroy(&raw mut (*this).string_table); }
 }
 
-impl Destroy<(), (), (), 0, 0, 0> for AstValueFactory {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { AstValueFactory::destroy(this) }
-}
+rt::forward!(AstValueFactory as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 impl AstValueFactory {
     #[inline]
@@ -743,7 +735,7 @@ impl AstValueFactory {
         string_constants: *const AstStringConstants,
         hash_seed: HashSeed,
     ) {
-        TemplateHashMapImplAstRawStringMapMatcher::construct_ast_raw_string(
+        AstRawStringMap::construct(
             &raw mut (*this).string_table,
             AstStringConstants::string_table(string_constants),
             rt::zeroed!(DefaultAllocationPolicy),
@@ -993,23 +985,8 @@ impl OneByteStringStream {
     }
 }
 
-pub trait HasMore: Sized {
-    unsafe fn has_more(this: *mut Self) -> bool;
-}
-
-impl HasMore for OneByteStringStream {
-    #[inline(always)]
-    unsafe fn has_more(this: *mut Self) -> bool { OneByteStringStream::has_more(this) }
-}
-
-pub trait GetNext: Sized {
-    unsafe fn get_next(this: *mut Self) -> u16;
-}
-
-impl GetNext for OneByteStringStream {
-    #[inline(always)]
-    unsafe fn get_next(this: *mut Self) -> u16 { OneByteStringStream::get_next(this) }
-}
+rt::forward!(OneByteStringStream as HasMore: has_more(this: *mut Self) -> bool = Self::has_more);
+rt::forward!(OneByteStringStream as GetNext: get_next(this: *mut Self) -> u16 = Self::get_next);
 
 impl AstRawString {
     pub unsafe fn internalize<IsolateT: Copy, T: Copy>(this: *mut Self, isolate: *mut IsolateT)
@@ -1020,10 +997,10 @@ impl AstRawString {
         PtrComprCageBase: New<IsolateT>,
         String: IsEqualTo<u8, IsolateT, { EqualityType::NoLengthCheck as i32 }>
             + IsEqualTo<u16, IsolateT, { EqualityType::NoLengthCheck as i32 }>,
-        Tagged<InternalizedString>: DirectHandle_2<IsolateT, InternalizedString>,
+        Tagged<InternalizedString>: ast::DirectHandle<IsolateT, InternalizedString>,
         T: CanAllocateInReadOnlySpace + AllocationTypeForInPlaceInternalizableString,
-        Tagged<SeqOneByteString>: Handle_2<IsolateT, SeqOneByteString>,
-        Tagged<SeqTwoByteString>: Handle_2<IsolateT, SeqTwoByteString>,
+        Tagged<SeqOneByteString>: modules::Handle<IsolateT, SeqOneByteString>,
+        Tagged<SeqTwoByteString>: modules::Handle<IsolateT, SeqTwoByteString>,
     {
         if (*this).literal_bytes.empty() {
             Self::set_string(
@@ -1033,31 +1010,40 @@ impl AstRawString {
                 ),
             );
         } else if Self::is_one_byte(this) {
-            let mut key =
-                SequentialStringKeyVtable::<u8>::new((*this).raw_hash_field as i32, (*this).literal_bytes, false);
+            let mut key = OneByteStringKey::new((*this).raw_hash_field as i32, (*this).literal_bytes, false);
             Self::set_string(
                 this,
-                FactoryBase::<T>::internalize_string_with_key::<SequentialStringKeyVtable<u8>, IsolateT, T>(
+                FactoryBase::<T>::internalize_string_with_key::<OneByteStringKey, IsolateT, T>(
                     <IsolateT as Factory<T>>::factory(isolate) as *mut FactoryBase<T>,
                     &raw mut key,
                 ),
             );
         } else {
-            let mut key = SequentialStringKeyVtable::<u16>::new(
+            let mut key = TwoByteStringKey::new(
                 (*this).raw_hash_field as i32,
                 ConstVector::<u16>::cast_u8_vector((*this).literal_bytes),
                 false,
             );
             Self::set_string(
                 this,
-                FactoryBase::<T>::internalize_string_with_key::<SequentialStringKeyVtable<u16>, IsolateT, T>(
+                FactoryBase::<T>::internalize_string_with_key::<TwoByteStringKey, IsolateT, T>(
                     <IsolateT as Factory<T>>::factory(isolate) as *mut FactoryBase<T>,
                     &raw mut key,
                 ),
             );
         }
     }
+}
 
+pub trait Factory<T>: Sized {
+    unsafe fn factory(this: *mut Self) -> *mut T;
+}
+
+pub trait EmptyString: Sized {
+    unsafe fn empty_string(this: *mut Self) -> Handle<InternalizedString>;
+}
+
+impl AstRawString {
     pub unsafe fn as_array_index(this: *const Self, index: *mut u32) -> bool {
         // The StringHasher will set up the hash. Bail out early if we know it
         // can't be convertible to an array index.
@@ -1188,7 +1174,7 @@ impl AstConsString {
 impl AstStringConstants {
     pub unsafe fn construct(this: *mut Self, isolate: *mut isolate::Isolate, hash_seed: HashSeed) {
         Zone::construct(&raw mut (*this).zone, isolate::Isolate::allocator(isolate), c"AstStringConstants".as_ptr());
-        TemplateHashMapImplAstRawStringMapMatcher::construct_with_initial_capacity(
+        AstRawStringMap::construct_with_initial_capacity(
             &raw mut (*this).string_table,
             DEFAULT_HASH_MAP_CAPACITY,
             rt::zeroed!(AstRawStringMapMatcher),
@@ -1207,7 +1193,7 @@ impl AstStringConstants {
         (*this).ascii_nul_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).ascii_nul_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).ascii_nul_string as *const *const AstRawString,
             AstRawString::hash((*this).ascii_nul_string),
@@ -1224,7 +1210,7 @@ impl AstStringConstants {
         (*this).ascii_soh_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).ascii_soh_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).ascii_soh_string as *const *const AstRawString,
             AstRawString::hash((*this).ascii_soh_string),
@@ -1241,7 +1227,7 @@ impl AstStringConstants {
         (*this).ascii_stx_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).ascii_stx_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).ascii_stx_string as *const *const AstRawString,
             AstRawString::hash((*this).ascii_stx_string),
@@ -1258,7 +1244,7 @@ impl AstStringConstants {
         (*this).ascii_etx_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).ascii_etx_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).ascii_etx_string as *const *const AstRawString,
             AstRawString::hash((*this).ascii_etx_string),
@@ -1275,7 +1261,7 @@ impl AstStringConstants {
         (*this).ascii_eot_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).ascii_eot_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).ascii_eot_string as *const *const AstRawString,
             AstRawString::hash((*this).ascii_eot_string),
@@ -1292,7 +1278,7 @@ impl AstStringConstants {
         (*this).ascii_enq_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).ascii_enq_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).ascii_enq_string as *const *const AstRawString,
             AstRawString::hash((*this).ascii_enq_string),
@@ -1309,7 +1295,7 @@ impl AstStringConstants {
         (*this).ascii_ack_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).ascii_ack_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).ascii_ack_string as *const *const AstRawString,
             AstRawString::hash((*this).ascii_ack_string),
@@ -1326,7 +1312,7 @@ impl AstStringConstants {
         (*this).ascii_bel_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).ascii_bel_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).ascii_bel_string as *const *const AstRawString,
             AstRawString::hash((*this).ascii_bel_string),
@@ -1343,7 +1329,7 @@ impl AstStringConstants {
         (*this).ascii_bs_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).ascii_bs_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).ascii_bs_string as *const *const AstRawString,
             AstRawString::hash((*this).ascii_bs_string),
@@ -1360,7 +1346,7 @@ impl AstStringConstants {
         (*this).ascii_ht_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).ascii_ht_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).ascii_ht_string as *const *const AstRawString,
             AstRawString::hash((*this).ascii_ht_string),
@@ -1377,7 +1363,7 @@ impl AstStringConstants {
         (*this).ascii_lf_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).ascii_lf_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).ascii_lf_string as *const *const AstRawString,
             AstRawString::hash((*this).ascii_lf_string),
@@ -1394,7 +1380,7 @@ impl AstStringConstants {
         (*this).ascii_vt_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).ascii_vt_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).ascii_vt_string as *const *const AstRawString,
             AstRawString::hash((*this).ascii_vt_string),
@@ -1411,7 +1397,7 @@ impl AstStringConstants {
         (*this).ascii_ff_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).ascii_ff_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).ascii_ff_string as *const *const AstRawString,
             AstRawString::hash((*this).ascii_ff_string),
@@ -1428,7 +1414,7 @@ impl AstStringConstants {
         (*this).ascii_cr_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).ascii_cr_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).ascii_cr_string as *const *const AstRawString,
             AstRawString::hash((*this).ascii_cr_string),
@@ -1445,7 +1431,7 @@ impl AstStringConstants {
         (*this).ascii_so_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).ascii_so_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).ascii_so_string as *const *const AstRawString,
             AstRawString::hash((*this).ascii_so_string),
@@ -1462,7 +1448,7 @@ impl AstStringConstants {
         (*this).ascii_si_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).ascii_si_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).ascii_si_string as *const *const AstRawString,
             AstRawString::hash((*this).ascii_si_string),
@@ -1479,7 +1465,7 @@ impl AstStringConstants {
         (*this).ascii_dle_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).ascii_dle_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).ascii_dle_string as *const *const AstRawString,
             AstRawString::hash((*this).ascii_dle_string),
@@ -1496,7 +1482,7 @@ impl AstStringConstants {
         (*this).ascii_dc1_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).ascii_dc1_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).ascii_dc1_string as *const *const AstRawString,
             AstRawString::hash((*this).ascii_dc1_string),
@@ -1513,7 +1499,7 @@ impl AstStringConstants {
         (*this).ascii_dc2_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).ascii_dc2_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).ascii_dc2_string as *const *const AstRawString,
             AstRawString::hash((*this).ascii_dc2_string),
@@ -1530,7 +1516,7 @@ impl AstStringConstants {
         (*this).ascii_dc3_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).ascii_dc3_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).ascii_dc3_string as *const *const AstRawString,
             AstRawString::hash((*this).ascii_dc3_string),
@@ -1547,7 +1533,7 @@ impl AstStringConstants {
         (*this).ascii_dc4_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).ascii_dc4_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).ascii_dc4_string as *const *const AstRawString,
             AstRawString::hash((*this).ascii_dc4_string),
@@ -1564,7 +1550,7 @@ impl AstStringConstants {
         (*this).ascii_nak_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).ascii_nak_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).ascii_nak_string as *const *const AstRawString,
             AstRawString::hash((*this).ascii_nak_string),
@@ -1581,7 +1567,7 @@ impl AstStringConstants {
         (*this).ascii_syn_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).ascii_syn_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).ascii_syn_string as *const *const AstRawString,
             AstRawString::hash((*this).ascii_syn_string),
@@ -1598,7 +1584,7 @@ impl AstStringConstants {
         (*this).ascii_etb_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).ascii_etb_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).ascii_etb_string as *const *const AstRawString,
             AstRawString::hash((*this).ascii_etb_string),
@@ -1615,7 +1601,7 @@ impl AstStringConstants {
         (*this).ascii_can_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).ascii_can_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).ascii_can_string as *const *const AstRawString,
             AstRawString::hash((*this).ascii_can_string),
@@ -1632,7 +1618,7 @@ impl AstStringConstants {
         (*this).ascii_em_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).ascii_em_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).ascii_em_string as *const *const AstRawString,
             AstRawString::hash((*this).ascii_em_string),
@@ -1649,7 +1635,7 @@ impl AstStringConstants {
         (*this).ascii_sub_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).ascii_sub_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).ascii_sub_string as *const *const AstRawString,
             AstRawString::hash((*this).ascii_sub_string),
@@ -1666,7 +1652,7 @@ impl AstStringConstants {
         (*this).ascii_esc_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).ascii_esc_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).ascii_esc_string as *const *const AstRawString,
             AstRawString::hash((*this).ascii_esc_string),
@@ -1683,7 +1669,7 @@ impl AstStringConstants {
         (*this).ascii_fs_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).ascii_fs_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).ascii_fs_string as *const *const AstRawString,
             AstRawString::hash((*this).ascii_fs_string),
@@ -1700,7 +1686,7 @@ impl AstStringConstants {
         (*this).ascii_gs_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).ascii_gs_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).ascii_gs_string as *const *const AstRawString,
             AstRawString::hash((*this).ascii_gs_string),
@@ -1717,7 +1703,7 @@ impl AstStringConstants {
         (*this).ascii_rs_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).ascii_rs_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).ascii_rs_string as *const *const AstRawString,
             AstRawString::hash((*this).ascii_rs_string),
@@ -1734,7 +1720,7 @@ impl AstStringConstants {
         (*this).ascii_us_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).ascii_us_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).ascii_us_string as *const *const AstRawString,
             AstRawString::hash((*this).ascii_us_string),
@@ -1751,7 +1737,7 @@ impl AstStringConstants {
         (*this).space_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).space_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).space_string as *const *const AstRawString,
             AstRawString::hash((*this).space_string),
@@ -1767,7 +1753,7 @@ impl AstStringConstants {
         (*this).exclamation_mark_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).exclamation_mark_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).exclamation_mark_string as *const *const AstRawString,
             AstRawString::hash((*this).exclamation_mark_string),
@@ -1783,7 +1769,7 @@ impl AstStringConstants {
         (*this).double_quotes_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).double_quotes_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).double_quotes_string as *const *const AstRawString,
             AstRawString::hash((*this).double_quotes_string),
@@ -1799,7 +1785,7 @@ impl AstStringConstants {
         (*this).hash_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).hash_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).hash_string as *const *const AstRawString,
             AstRawString::hash((*this).hash_string),
@@ -1816,7 +1802,7 @@ impl AstStringConstants {
         (*this).dollar_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).dollar_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).dollar_string as *const *const AstRawString,
             AstRawString::hash((*this).dollar_string),
@@ -1832,7 +1818,7 @@ impl AstStringConstants {
         (*this).percent_sign_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).percent_sign_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).percent_sign_string as *const *const AstRawString,
             AstRawString::hash((*this).percent_sign_string),
@@ -1849,7 +1835,7 @@ impl AstStringConstants {
         (*this).ampersand_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).ampersand_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).ampersand_string as *const *const AstRawString,
             AstRawString::hash((*this).ampersand_string),
@@ -1865,7 +1851,7 @@ impl AstStringConstants {
         (*this).single_quote_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).single_quote_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).single_quote_string as *const *const AstRawString,
             AstRawString::hash((*this).single_quote_string),
@@ -1881,7 +1867,7 @@ impl AstStringConstants {
         (*this).open_parenthesis_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).open_parenthesis_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).open_parenthesis_string as *const *const AstRawString,
             AstRawString::hash((*this).open_parenthesis_string),
@@ -1897,7 +1883,7 @@ impl AstStringConstants {
         (*this).close_parenthesis_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).close_parenthesis_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).close_parenthesis_string as *const *const AstRawString,
             AstRawString::hash((*this).close_parenthesis_string),
@@ -1914,7 +1900,7 @@ impl AstStringConstants {
         (*this).asterisk_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).asterisk_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).asterisk_string as *const *const AstRawString,
             AstRawString::hash((*this).asterisk_string),
@@ -1930,7 +1916,7 @@ impl AstStringConstants {
         (*this).plus_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).plus_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).plus_string as *const *const AstRawString,
             AstRawString::hash((*this).plus_string),
@@ -1947,7 +1933,7 @@ impl AstStringConstants {
         (*this).comma_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).comma_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).comma_string as *const *const AstRawString,
             AstRawString::hash((*this).comma_string),
@@ -1964,7 +1950,7 @@ impl AstStringConstants {
         (*this).minus_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).minus_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).minus_string as *const *const AstRawString,
             AstRawString::hash((*this).minus_string),
@@ -1980,7 +1966,7 @@ impl AstStringConstants {
         (*this).dot_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).dot_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).dot_string as *const *const AstRawString,
             AstRawString::hash((*this).dot_string),
@@ -1997,7 +1983,7 @@ impl AstStringConstants {
         (*this).slash_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).slash_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).slash_string as *const *const AstRawString,
             AstRawString::hash((*this).slash_string),
@@ -2013,7 +1999,7 @@ impl AstStringConstants {
         (*this).zero_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).zero_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).zero_string as *const *const AstRawString,
             AstRawString::hash((*this).zero_string),
@@ -2029,7 +2015,7 @@ impl AstStringConstants {
         (*this).one_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).one_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).one_string as *const *const AstRawString,
             AstRawString::hash((*this).one_string),
@@ -2045,7 +2031,7 @@ impl AstStringConstants {
         (*this).two_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).two_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).two_string as *const *const AstRawString,
             AstRawString::hash((*this).two_string),
@@ -2062,7 +2048,7 @@ impl AstStringConstants {
         (*this).three_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).three_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).three_string as *const *const AstRawString,
             AstRawString::hash((*this).three_string),
@@ -2078,7 +2064,7 @@ impl AstStringConstants {
         (*this).four_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).four_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).four_string as *const *const AstRawString,
             AstRawString::hash((*this).four_string),
@@ -2094,7 +2080,7 @@ impl AstStringConstants {
         (*this).five_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).five_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).five_string as *const *const AstRawString,
             AstRawString::hash((*this).five_string),
@@ -2110,7 +2096,7 @@ impl AstStringConstants {
         (*this).six_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).six_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).six_string as *const *const AstRawString,
             AstRawString::hash((*this).six_string),
@@ -2127,7 +2113,7 @@ impl AstStringConstants {
         (*this).seven_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).seven_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).seven_string as *const *const AstRawString,
             AstRawString::hash((*this).seven_string),
@@ -2144,7 +2130,7 @@ impl AstStringConstants {
         (*this).eight_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).eight_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).eight_string as *const *const AstRawString,
             AstRawString::hash((*this).eight_string),
@@ -2160,7 +2146,7 @@ impl AstStringConstants {
         (*this).nine_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).nine_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).nine_string as *const *const AstRawString,
             AstRawString::hash((*this).nine_string),
@@ -2177,7 +2163,7 @@ impl AstStringConstants {
         (*this).colon_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).colon_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).colon_string as *const *const AstRawString,
             AstRawString::hash((*this).colon_string),
@@ -2194,7 +2180,7 @@ impl AstStringConstants {
         (*this).semicolon_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).semicolon_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).semicolon_string as *const *const AstRawString,
             AstRawString::hash((*this).semicolon_string),
@@ -2211,7 +2197,7 @@ impl AstStringConstants {
         (*this).less_than_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).less_than_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).less_than_string as *const *const AstRawString,
             AstRawString::hash((*this).less_than_string),
@@ -2228,7 +2214,7 @@ impl AstStringConstants {
         (*this).equals_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).equals_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).equals_string as *const *const AstRawString,
             AstRawString::hash((*this).equals_string),
@@ -2244,7 +2230,7 @@ impl AstStringConstants {
         (*this).greater_than_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).greater_than_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).greater_than_string as *const *const AstRawString,
             AstRawString::hash((*this).greater_than_string),
@@ -2260,7 +2246,7 @@ impl AstStringConstants {
         (*this).question_mark_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).question_mark_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).question_mark_string as *const *const AstRawString,
             AstRawString::hash((*this).question_mark_string),
@@ -2277,7 +2263,7 @@ impl AstStringConstants {
         (*this).at_sign_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).at_sign_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).at_sign_string as *const *const AstRawString,
             AstRawString::hash((*this).at_sign_string),
@@ -2293,7 +2279,7 @@ impl AstStringConstants {
         (*this).a_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).a_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).a_string as *const *const AstRawString,
             AstRawString::hash((*this).a_string),
@@ -2309,7 +2295,7 @@ impl AstStringConstants {
         (*this).b_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).b_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).b_string as *const *const AstRawString,
             AstRawString::hash((*this).b_string),
@@ -2325,7 +2311,7 @@ impl AstStringConstants {
         (*this).c_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).c_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).c_string as *const *const AstRawString,
             AstRawString::hash((*this).c_string),
@@ -2341,7 +2327,7 @@ impl AstStringConstants {
         (*this).d_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).d_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).d_string as *const *const AstRawString,
             AstRawString::hash((*this).d_string),
@@ -2357,7 +2343,7 @@ impl AstStringConstants {
         (*this).e_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).e_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).e_string as *const *const AstRawString,
             AstRawString::hash((*this).e_string),
@@ -2373,7 +2359,7 @@ impl AstStringConstants {
         (*this).f_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).f_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).f_string as *const *const AstRawString,
             AstRawString::hash((*this).f_string),
@@ -2389,7 +2375,7 @@ impl AstStringConstants {
         (*this).g_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).g_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).g_string as *const *const AstRawString,
             AstRawString::hash((*this).g_string),
@@ -2405,7 +2391,7 @@ impl AstStringConstants {
         (*this).h_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).h_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).h_string as *const *const AstRawString,
             AstRawString::hash((*this).h_string),
@@ -2421,7 +2407,7 @@ impl AstStringConstants {
         (*this).i_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).i_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).i_string as *const *const AstRawString,
             AstRawString::hash((*this).i_string),
@@ -2437,7 +2423,7 @@ impl AstStringConstants {
         (*this).j_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).j_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).j_string as *const *const AstRawString,
             AstRawString::hash((*this).j_string),
@@ -2453,7 +2439,7 @@ impl AstStringConstants {
         (*this).k_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).k_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).k_string as *const *const AstRawString,
             AstRawString::hash((*this).k_string),
@@ -2469,7 +2455,7 @@ impl AstStringConstants {
         (*this).l_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).l_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).l_string as *const *const AstRawString,
             AstRawString::hash((*this).l_string),
@@ -2485,7 +2471,7 @@ impl AstStringConstants {
         (*this).m_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).m_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).m_string as *const *const AstRawString,
             AstRawString::hash((*this).m_string),
@@ -2501,7 +2487,7 @@ impl AstStringConstants {
         (*this).n_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).n_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).n_string as *const *const AstRawString,
             AstRawString::hash((*this).n_string),
@@ -2517,7 +2503,7 @@ impl AstStringConstants {
         (*this).o_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).o_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).o_string as *const *const AstRawString,
             AstRawString::hash((*this).o_string),
@@ -2533,7 +2519,7 @@ impl AstStringConstants {
         (*this).p_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).p_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).p_string as *const *const AstRawString,
             AstRawString::hash((*this).p_string),
@@ -2549,7 +2535,7 @@ impl AstStringConstants {
         (*this).q_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).q_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).q_string as *const *const AstRawString,
             AstRawString::hash((*this).q_string),
@@ -2565,7 +2551,7 @@ impl AstStringConstants {
         (*this).r_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).r_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).r_string as *const *const AstRawString,
             AstRawString::hash((*this).r_string),
@@ -2581,7 +2567,7 @@ impl AstStringConstants {
         (*this).s_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).s_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).s_string as *const *const AstRawString,
             AstRawString::hash((*this).s_string),
@@ -2597,7 +2583,7 @@ impl AstStringConstants {
         (*this).t_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).t_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).t_string as *const *const AstRawString,
             AstRawString::hash((*this).t_string),
@@ -2613,7 +2599,7 @@ impl AstStringConstants {
         (*this).u_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).u_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).u_string as *const *const AstRawString,
             AstRawString::hash((*this).u_string),
@@ -2629,7 +2615,7 @@ impl AstStringConstants {
         (*this).v_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).v_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).v_string as *const *const AstRawString,
             AstRawString::hash((*this).v_string),
@@ -2645,7 +2631,7 @@ impl AstStringConstants {
         (*this).w_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).w_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).w_string as *const *const AstRawString,
             AstRawString::hash((*this).w_string),
@@ -2661,7 +2647,7 @@ impl AstStringConstants {
         (*this).x_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).x_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).x_string as *const *const AstRawString,
             AstRawString::hash((*this).x_string),
@@ -2677,7 +2663,7 @@ impl AstStringConstants {
         (*this).y_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).y_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).y_string as *const *const AstRawString,
             AstRawString::hash((*this).y_string),
@@ -2693,7 +2679,7 @@ impl AstStringConstants {
         (*this).z_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).z_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).z_string as *const *const AstRawString,
             AstRawString::hash((*this).z_string),
@@ -2709,7 +2695,7 @@ impl AstStringConstants {
         (*this).open_bracket_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).open_bracket_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).open_bracket_string as *const *const AstRawString,
             AstRawString::hash((*this).open_bracket_string),
@@ -2726,7 +2712,7 @@ impl AstStringConstants {
         (*this).backslash_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).backslash_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).backslash_string as *const *const AstRawString,
             AstRawString::hash((*this).backslash_string),
@@ -2742,7 +2728,7 @@ impl AstStringConstants {
         (*this).close_bracket_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).close_bracket_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).close_bracket_string as *const *const AstRawString,
             AstRawString::hash((*this).close_bracket_string),
@@ -2759,7 +2745,7 @@ impl AstStringConstants {
         (*this).caret_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).caret_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).caret_string as *const *const AstRawString,
             AstRawString::hash((*this).caret_string),
@@ -2776,7 +2762,7 @@ impl AstStringConstants {
         (*this).underscore_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).underscore_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).underscore_string as *const *const AstRawString,
             AstRawString::hash((*this).underscore_string),
@@ -2793,7 +2779,7 @@ impl AstStringConstants {
         (*this).backtick_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).backtick_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).backtick_string as *const *const AstRawString,
             AstRawString::hash((*this).backtick_string),
@@ -2809,7 +2795,7 @@ impl AstStringConstants {
         (*this).a_string_ =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).a_string_, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).a_string_ as *const *const AstRawString,
             AstRawString::hash((*this).a_string_),
@@ -2825,7 +2811,7 @@ impl AstStringConstants {
         (*this).b_string_ =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).b_string_, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).b_string_ as *const *const AstRawString,
             AstRawString::hash((*this).b_string_),
@@ -2841,7 +2827,7 @@ impl AstStringConstants {
         (*this).c_string_ =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).c_string_, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).c_string_ as *const *const AstRawString,
             AstRawString::hash((*this).c_string_),
@@ -2857,7 +2843,7 @@ impl AstStringConstants {
         (*this).d_string_ =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).d_string_, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).d_string_ as *const *const AstRawString,
             AstRawString::hash((*this).d_string_),
@@ -2873,7 +2859,7 @@ impl AstStringConstants {
         (*this).e_string_ =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).e_string_, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).e_string_ as *const *const AstRawString,
             AstRawString::hash((*this).e_string_),
@@ -2889,7 +2875,7 @@ impl AstStringConstants {
         (*this).f_string_ =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).f_string_, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).f_string_ as *const *const AstRawString,
             AstRawString::hash((*this).f_string_),
@@ -2905,7 +2891,7 @@ impl AstStringConstants {
         (*this).g_string_ =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).g_string_, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).g_string_ as *const *const AstRawString,
             AstRawString::hash((*this).g_string_),
@@ -2921,7 +2907,7 @@ impl AstStringConstants {
         (*this).h_string_ =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).h_string_, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).h_string_ as *const *const AstRawString,
             AstRawString::hash((*this).h_string_),
@@ -2937,7 +2923,7 @@ impl AstStringConstants {
         (*this).i_string_ =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).i_string_, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).i_string_ as *const *const AstRawString,
             AstRawString::hash((*this).i_string_),
@@ -2953,7 +2939,7 @@ impl AstStringConstants {
         (*this).j_string_ =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).j_string_, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).j_string_ as *const *const AstRawString,
             AstRawString::hash((*this).j_string_),
@@ -2969,7 +2955,7 @@ impl AstStringConstants {
         (*this).k_string_ =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).k_string_, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).k_string_ as *const *const AstRawString,
             AstRawString::hash((*this).k_string_),
@@ -2985,7 +2971,7 @@ impl AstStringConstants {
         (*this).l_string_ =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).l_string_, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).l_string_ as *const *const AstRawString,
             AstRawString::hash((*this).l_string_),
@@ -3001,7 +2987,7 @@ impl AstStringConstants {
         (*this).m_string_ =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).m_string_, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).m_string_ as *const *const AstRawString,
             AstRawString::hash((*this).m_string_),
@@ -3017,7 +3003,7 @@ impl AstStringConstants {
         (*this).n_string_ =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).n_string_, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).n_string_ as *const *const AstRawString,
             AstRawString::hash((*this).n_string_),
@@ -3033,7 +3019,7 @@ impl AstStringConstants {
         (*this).o_string_ =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).o_string_, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).o_string_ as *const *const AstRawString,
             AstRawString::hash((*this).o_string_),
@@ -3049,7 +3035,7 @@ impl AstStringConstants {
         (*this).p_string_ =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).p_string_, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).p_string_ as *const *const AstRawString,
             AstRawString::hash((*this).p_string_),
@@ -3065,7 +3051,7 @@ impl AstStringConstants {
         (*this).q_string_ =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).q_string_, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).q_string_ as *const *const AstRawString,
             AstRawString::hash((*this).q_string_),
@@ -3081,7 +3067,7 @@ impl AstStringConstants {
         (*this).r_string_ =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).r_string_, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).r_string_ as *const *const AstRawString,
             AstRawString::hash((*this).r_string_),
@@ -3097,7 +3083,7 @@ impl AstStringConstants {
         (*this).s_string_ =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).s_string_, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).s_string_ as *const *const AstRawString,
             AstRawString::hash((*this).s_string_),
@@ -3113,7 +3099,7 @@ impl AstStringConstants {
         (*this).t_string_ =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).t_string_, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).t_string_ as *const *const AstRawString,
             AstRawString::hash((*this).t_string_),
@@ -3129,7 +3115,7 @@ impl AstStringConstants {
         (*this).u_string_ =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).u_string_, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).u_string_ as *const *const AstRawString,
             AstRawString::hash((*this).u_string_),
@@ -3145,7 +3131,7 @@ impl AstStringConstants {
         (*this).v_string_ =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).v_string_, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).v_string_ as *const *const AstRawString,
             AstRawString::hash((*this).v_string_),
@@ -3161,7 +3147,7 @@ impl AstStringConstants {
         (*this).w_string_ =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).w_string_, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).w_string_ as *const *const AstRawString,
             AstRawString::hash((*this).w_string_),
@@ -3177,7 +3163,7 @@ impl AstStringConstants {
         (*this).x_string_ =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).x_string_, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).x_string_ as *const *const AstRawString,
             AstRawString::hash((*this).x_string_),
@@ -3193,7 +3179,7 @@ impl AstStringConstants {
         (*this).y_string_ =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).y_string_, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).y_string_ as *const *const AstRawString,
             AstRawString::hash((*this).y_string_),
@@ -3209,7 +3195,7 @@ impl AstStringConstants {
         (*this).z_string_ =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).z_string_, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).z_string_ as *const *const AstRawString,
             AstRawString::hash((*this).z_string_),
@@ -3226,7 +3212,7 @@ impl AstStringConstants {
         (*this).open_brace_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).open_brace_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).open_brace_string as *const *const AstRawString,
             AstRawString::hash((*this).open_brace_string),
@@ -3242,7 +3228,7 @@ impl AstStringConstants {
         (*this).pipe_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).pipe_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).pipe_string as *const *const AstRawString,
             AstRawString::hash((*this).pipe_string),
@@ -3258,7 +3244,7 @@ impl AstStringConstants {
         (*this).close_brace_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).close_brace_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).close_brace_string as *const *const AstRawString,
             AstRawString::hash((*this).close_brace_string),
@@ -3275,7 +3261,7 @@ impl AstStringConstants {
         (*this).tilde_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).tilde_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).tilde_string as *const *const AstRawString,
             AstRawString::hash((*this).tilde_string),
@@ -3292,7 +3278,7 @@ impl AstStringConstants {
         (*this).ascii_del_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).ascii_del_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).ascii_del_string as *const *const AstRawString,
             AstRawString::hash((*this).ascii_del_string),
@@ -3309,7 +3295,7 @@ impl AstStringConstants {
         (*this).anonymous_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).anonymous_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).anonymous_string as *const *const AstRawString,
             AstRawString::hash((*this).anonymous_string),
@@ -3325,7 +3311,7 @@ impl AstStringConstants {
         (*this).arguments_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).arguments_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).arguments_string as *const *const AstRawString,
             AstRawString::hash((*this).arguments_string),
@@ -3341,7 +3327,7 @@ impl AstStringConstants {
         (*this).as_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).as_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).as_string as *const *const AstRawString,
             AstRawString::hash((*this).as_string),
@@ -3358,7 +3344,7 @@ impl AstStringConstants {
         (*this).assert_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).assert_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).assert_string as *const *const AstRawString,
             AstRawString::hash((*this).assert_string),
@@ -3375,7 +3361,7 @@ impl AstStringConstants {
         (*this).async_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).async_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).async_string as *const *const AstRawString,
             AstRawString::hash((*this).async_string),
@@ -3392,7 +3378,7 @@ impl AstStringConstants {
         (*this).bigint_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).bigint_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).bigint_string as *const *const AstRawString,
             AstRawString::hash((*this).bigint_string),
@@ -3409,7 +3395,7 @@ impl AstStringConstants {
         (*this).boolean_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).boolean_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).boolean_string as *const *const AstRawString,
             AstRawString::hash((*this).boolean_string),
@@ -3426,7 +3412,7 @@ impl AstStringConstants {
         (*this).computed_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).computed_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).computed_string as *const *const AstRawString,
             AstRawString::hash((*this).computed_string),
@@ -3442,7 +3428,7 @@ impl AstStringConstants {
         (*this).constructor_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).constructor_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).constructor_string as *const *const AstRawString,
             AstRawString::hash((*this).constructor_string),
@@ -3459,7 +3445,7 @@ impl AstStringConstants {
         (*this).default_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).default_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).default_string as *const *const AstRawString,
             AstRawString::hash((*this).default_string),
@@ -3476,7 +3462,7 @@ impl AstStringConstants {
         (*this).defer_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).defer_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).defer_string as *const *const AstRawString,
             AstRawString::hash((*this).defer_string),
@@ -3492,7 +3478,7 @@ impl AstStringConstants {
         (*this).done_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).done_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).done_string as *const *const AstRawString,
             AstRawString::hash((*this).done_string),
@@ -3509,7 +3495,7 @@ impl AstStringConstants {
         (*this).dot_brand_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).dot_brand_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).dot_brand_string as *const *const AstRawString,
             AstRawString::hash((*this).dot_brand_string),
@@ -3526,7 +3512,7 @@ impl AstStringConstants {
         (*this).dot_catch_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).dot_catch_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).dot_catch_string as *const *const AstRawString,
             AstRawString::hash((*this).dot_catch_string),
@@ -3542,7 +3528,7 @@ impl AstStringConstants {
         (*this).dot_default_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).dot_default_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).dot_default_string as *const *const AstRawString,
             AstRawString::hash((*this).dot_default_string),
@@ -3559,7 +3545,7 @@ impl AstStringConstants {
         (*this).dot_for_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).dot_for_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).dot_for_string as *const *const AstRawString,
             AstRawString::hash((*this).dot_for_string),
@@ -3575,7 +3561,7 @@ impl AstStringConstants {
         (*this).dot_generator_object_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).dot_generator_object_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).dot_generator_object_string as *const *const AstRawString,
             AstRawString::hash((*this).dot_generator_object_string),
@@ -3591,7 +3577,7 @@ impl AstStringConstants {
         (*this).dot_home_object_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).dot_home_object_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).dot_home_object_string as *const *const AstRawString,
             AstRawString::hash((*this).dot_home_object_string),
@@ -3607,7 +3593,7 @@ impl AstStringConstants {
         (*this).dot_new_target_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).dot_new_target_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).dot_new_target_string as *const *const AstRawString,
             AstRawString::hash((*this).dot_new_target_string),
@@ -3623,7 +3609,7 @@ impl AstStringConstants {
         (*this).dot_repl_result_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).dot_repl_result_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).dot_repl_result_string as *const *const AstRawString,
             AstRawString::hash((*this).dot_repl_result_string),
@@ -3640,7 +3626,7 @@ impl AstStringConstants {
         (*this).dot_result_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).dot_result_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).dot_result_string as *const *const AstRawString,
             AstRawString::hash((*this).dot_result_string),
@@ -3656,7 +3642,7 @@ impl AstStringConstants {
         (*this).dot_static_home_object_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).dot_static_home_object_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).dot_static_home_object_string as *const *const AstRawString,
             AstRawString::hash((*this).dot_static_home_object_string),
@@ -3672,7 +3658,7 @@ impl AstStringConstants {
         (*this).dot_switch_tag_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).dot_switch_tag_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).dot_switch_tag_string as *const *const AstRawString,
             AstRawString::hash((*this).dot_switch_tag_string),
@@ -3688,7 +3674,7 @@ impl AstStringConstants {
         (*this).dot_this_function_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).dot_this_function_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).dot_this_function_string as *const *const AstRawString,
             AstRawString::hash((*this).dot_this_function_string),
@@ -3704,7 +3690,7 @@ impl AstStringConstants {
         (*this).empty_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).empty_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).empty_string as *const *const AstRawString,
             AstRawString::hash((*this).empty_string),
@@ -3720,7 +3706,7 @@ impl AstStringConstants {
         (*this).eval_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).eval_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).eval_string as *const *const AstRawString,
             AstRawString::hash((*this).eval_string),
@@ -3736,7 +3722,7 @@ impl AstStringConstants {
         (*this).from_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).from_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).from_string as *const *const AstRawString,
             AstRawString::hash((*this).from_string),
@@ -3753,7 +3739,7 @@ impl AstStringConstants {
         (*this).function_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).function_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).function_string as *const *const AstRawString,
             AstRawString::hash((*this).function_string),
@@ -3770,7 +3756,7 @@ impl AstStringConstants {
         (*this).get_space_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).get_space_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).get_space_string as *const *const AstRawString,
             AstRawString::hash((*this).get_space_string),
@@ -3786,7 +3772,7 @@ impl AstStringConstants {
         (*this).length_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).length_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).length_string as *const *const AstRawString,
             AstRawString::hash((*this).length_string),
@@ -3802,7 +3788,7 @@ impl AstStringConstants {
         (*this).let_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).let_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).let_string as *const *const AstRawString,
             AstRawString::hash((*this).let_string),
@@ -3818,7 +3804,7 @@ impl AstStringConstants {
         (*this).meta_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).meta_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).meta_string as *const *const AstRawString,
             AstRawString::hash((*this).meta_string),
@@ -3835,7 +3821,7 @@ impl AstStringConstants {
         (*this).native_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).native_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).native_string as *const *const AstRawString,
             AstRawString::hash((*this).native_string),
@@ -3851,7 +3837,7 @@ impl AstStringConstants {
         (*this).next_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).next_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).next_string as *const *const AstRawString,
             AstRawString::hash((*this).next_string),
@@ -3868,7 +3854,7 @@ impl AstStringConstants {
         (*this).number_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).number_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).number_string as *const *const AstRawString,
             AstRawString::hash((*this).number_string),
@@ -3885,7 +3871,7 @@ impl AstStringConstants {
         (*this).object_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).object_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).object_string as *const *const AstRawString,
             AstRawString::hash((*this).object_string),
@@ -3901,7 +3887,7 @@ impl AstStringConstants {
         (*this).private_constructor_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).private_constructor_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).private_constructor_string as *const *const AstRawString,
             AstRawString::hash((*this).private_constructor_string),
@@ -3918,7 +3904,7 @@ impl AstStringConstants {
         (*this).proto_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).proto_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).proto_string as *const *const AstRawString,
             AstRawString::hash((*this).proto_string),
@@ -3934,7 +3920,7 @@ impl AstStringConstants {
         (*this).prototype_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).prototype_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).prototype_string as *const *const AstRawString,
             AstRawString::hash((*this).prototype_string),
@@ -3951,7 +3937,7 @@ impl AstStringConstants {
         (*this).return_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).return_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).return_string as *const *const AstRawString,
             AstRawString::hash((*this).return_string),
@@ -3968,7 +3954,7 @@ impl AstStringConstants {
         (*this).set_space_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).set_space_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).set_space_string as *const *const AstRawString,
             AstRawString::hash((*this).set_space_string),
@@ -3985,7 +3971,7 @@ impl AstStringConstants {
         (*this).source_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).source_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).source_string as *const *const AstRawString,
             AstRawString::hash((*this).source_string),
@@ -4002,7 +3988,7 @@ impl AstStringConstants {
         (*this).string_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).string_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).string_string as *const *const AstRawString,
             AstRawString::hash((*this).string_string),
@@ -4019,7 +4005,7 @@ impl AstStringConstants {
         (*this).symbol_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).symbol_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).symbol_string as *const *const AstRawString,
             AstRawString::hash((*this).symbol_string),
@@ -4036,7 +4022,7 @@ impl AstStringConstants {
         (*this).target_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).target_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).target_string as *const *const AstRawString,
             AstRawString::hash((*this).target_string),
@@ -4052,7 +4038,7 @@ impl AstStringConstants {
         (*this).this_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).this_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).this_string as *const *const AstRawString,
             AstRawString::hash((*this).this_string),
@@ -4069,7 +4055,7 @@ impl AstStringConstants {
         (*this).throw_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).throw_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).throw_string as *const *const AstRawString,
             AstRawString::hash((*this).throw_string),
@@ -4085,7 +4071,7 @@ impl AstStringConstants {
         (*this).undefined_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).undefined_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).undefined_string as *const *const AstRawString,
             AstRawString::hash((*this).undefined_string),
@@ -4101,7 +4087,7 @@ impl AstStringConstants {
         (*this).value_string =
             Zone::make::<AstRawString>(&raw mut (*this).zone, AstRawString::new(true, literal, raw_hash_field));
         AstRawString::set_string((*this).value_string, handle);
-        TemplateHashMapImplAstRawStringMapMatcher::insert_new_ast_raw_string(
+        AstRawStringMap::insert_new(
             &raw mut (*this).string_table,
             &raw const (*this).value_string as *const *const AstRawString,
             AstRawString::hash((*this).value_string),
@@ -4496,7 +4482,7 @@ impl AstValueFactory {
         literal: Tagged<String>,
         access_guard: *const SharedStringAccessGuardIfNeeded,
     ) -> *const AstRawString {
-        let no_gc = PerThreadAssertScopeEmpty::<false>::new();
+        let no_gc = DisallowGarbageCollection::new();
         let mut content = rt::room!(FlatContent);
         String::get_flat_content_with_access_guard(&raw mut content, literal.arrow(), &raw const no_gc, access_guard);
         if FlatContent::is_one_byte(&raw const content) {
@@ -4505,10 +4491,10 @@ impl AstValueFactory {
         let vector = FlatContent::to_uc16_vector(&raw const content);
         if String::is_one_byte(vector.begin(), vector.length() as u32) {
             rt::object!(SmallVector<u8, 64>, one_byte = <SmallVector<u8, 64>>::construct_with_size::<{ INLINE_SIZE_64 }>(vector.length() as usize, rt::zeroed!(allocator<u8>)));
-            copy_chars_u16_u8(<SmallVector<u8, 64>>::data(one_byte), vector.begin(), vector.length() as usize);
+            copy_chars_u16_u8(<SmallVector<u8, 64>>::data_mut(one_byte), vector.begin(), vector.length() as usize);
             return Self::get_one_byte_string_internal(
                 this,
-                ConstVector::<u8>::with_data(<SmallVector<u8, 64>>::data(one_byte), vector.length() as usize),
+                ConstVector::<u8>::with_data(<SmallVector<u8, 64>>::data_mut(one_byte), vector.length() as usize),
             );
         }
         Self::get_two_byte_string_internal(this, vector)
@@ -4545,10 +4531,10 @@ impl AstValueFactory {
         PtrComprCageBase: New<IsolateT>,
         String: IsEqualTo<u8, IsolateT, { EqualityType::NoLengthCheck as i32 }>
             + IsEqualTo<u16, IsolateT, { EqualityType::NoLengthCheck as i32 }>,
-        Tagged<InternalizedString>: DirectHandle_2<IsolateT, InternalizedString>,
+        Tagged<InternalizedString>: ast::DirectHandle<IsolateT, InternalizedString>,
         T: CanAllocateInReadOnlySpace + AllocationTypeForInPlaceInternalizableString,
-        Tagged<SeqOneByteString>: Handle_2<IsolateT, SeqOneByteString>,
-        Tagged<SeqTwoByteString>: Handle_2<IsolateT, SeqTwoByteString>,
+        Tagged<SeqOneByteString>: modules::Handle<IsolateT, SeqOneByteString>,
+        Tagged<SeqTwoByteString>: modules::Handle<IsolateT, SeqTwoByteString>,
     {
         // Strings need to be internalized before values, because values refer to
         // strings.
@@ -4563,73 +4549,42 @@ impl AstValueFactory {
 
     pub unsafe fn get_string_u32(
         this: *mut Self,
-        mut raw_hash_field: u32,
-        mut is_one_byte: bool,
-        mut literal_bytes: ConstVector<u8>,
+        raw_hash_field: u32,
+        is_one_byte: bool,
+        literal_bytes: ConstVector<u8>,
     ) -> *const AstRawString {
         // literal_bytes here points to whatever the user passed, and this is OK
         // because we use vector_compare (which checks the contents) to compare
         // against the AstRawStrings which are in the string_table. We should not
         // return this AstRawString.
         let mut key = AstRawString::new(is_one_byte, literal_bytes, raw_hash_field);
-        let entry = TemplateHashMapImplAstRawStringMapMatcher::lookup_or_insert_with_key_func_ast_raw_string(
+        let entry = AstRawStringMap::lookup_or_insert_with_key_func(
             &raw mut (*this).string_table,
             &&raw mut key,
             AstRawString::hash(&raw const key),
-            &AstValueFactoryGetStringClosure_2 {
-                literal_bytes: &raw mut literal_bytes,
-                this_: this,
-                is_one_byte: &raw mut is_one_byte,
-                raw_hash_field: &raw mut raw_hash_field,
+            move || -> *mut AstRawString {
+                // Copy literal contents for later comparison.
+                let length = literal_bytes.length();
+                let new_literal_bytes = Zone::allocate_array_2::<u8>(Self::ast_raw_string_zone(this), length as usize);
+                rt::memcpy(
+                    new_literal_bytes as *mut rt::c_void,
+                    literal_bytes.begin() as *const rt::c_void,
+                    length as usize,
+                );
+                let new_string = Zone::make::<AstRawString>(
+                    Self::ast_raw_string_zone(this),
+                    AstRawString::new(
+                        is_one_byte,
+                        ConstVector::<u8>::with_data(new_literal_bytes, length as usize),
+                        raw_hash_field,
+                    ),
+                );
+                check_not_null!(new_string, c"(new_string) != nullptr");
+                Self::add_string(this, new_string);
+                new_string
             },
-            &AstValueFactoryGetStringClosure { _empty: 0 },
+            || -> NoHashMapValue { rt::zeroed!(NoHashMapValue) },
         );
         (*entry).key
     }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct AstValueFactoryGetStringClosure_2 {
-    pub literal_bytes: *mut ConstVector<u8>,
-    pub this_: *mut AstValueFactory,
-    pub is_one_byte: *mut bool,
-    pub raw_hash_field: *mut u32,
-}
-
-impl AstValueFactoryGetStringClosure_2 {
-    #[inline]
-    pub unsafe fn call(this: *const Self) -> *mut AstRawString {
-        // Copy literal contents for later comparison.
-        let length = (*(*this).literal_bytes).length();
-        let new_literal_bytes =
-            Zone::allocate_array_2::<u8>(AstValueFactory::ast_raw_string_zone((*this).this_), length as usize);
-        rt::memcpy(
-            new_literal_bytes as *mut rt::c_void,
-            (*(*this).literal_bytes).begin() as *const rt::c_void,
-            length as usize,
-        );
-        let new_string = Zone::make::<AstRawString>(
-            AstValueFactory::ast_raw_string_zone((*this).this_),
-            AstRawString::new(
-                *(*this).is_one_byte,
-                ConstVector::<u8>::with_data(new_literal_bytes, length as usize),
-                *(*this).raw_hash_field,
-            ),
-        );
-        check_not_null!(new_string, c"(new_string) != nullptr");
-        AstValueFactory::add_string((*this).this_, new_string);
-        new_string
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct AstValueFactoryGetStringClosure {
-    pub _empty: u8,
-}
-
-impl AstValueFactoryGetStringClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self) -> NoHashMapValue { rt::zeroed!(NoHashMapValue) }
 }

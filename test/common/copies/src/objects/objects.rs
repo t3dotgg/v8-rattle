@@ -11,26 +11,26 @@ use crate::src::objects::casting::cast;
 use crate::src::objects::heap_object::is_string;
 use crate::src::objects::objects::Object;
 use crate::src::objects::string::String;
-use crate::src::objects::union::UnionHeapNumberBigInt;
+use crate::src::objects::union::JSAny;
 
 impl Object {
     /// ES6 section 7.1.12 ToString
     #[inline]
     pub unsafe fn to_string_js_any_direct_handle(
         isolate: *mut Isolate,
-        input: DirectHandle<UnionHeapNumberBigInt>,
+        input: DirectHandle<JSAny>,
     ) -> MaybeDirectHandle<String> {
-        if is_string(input.deref_3().base) {
+        if is_string(input.deref_2().base) {
             return MaybeDirectHandle::from_direct_handle(cast::<
-                DirectHandle<UnionHeapNumberBigInt>,
+                DirectHandle<JSAny>,
                 DirectHandle<String>,
                 String,
-                UnionHeapNumberBigInt,
+                JSAny,
             >(input));
         }
         Self::convert_to_string_direct_handle(
             isolate,
-            cast::<DirectHandle<UnionHeapNumberBigInt>, DirectHandle<Self>, Self, UnionHeapNumberBigInt>(input),
+            cast::<DirectHandle<JSAny>, DirectHandle<Self>, Self, JSAny>(input),
         )
     }
 }

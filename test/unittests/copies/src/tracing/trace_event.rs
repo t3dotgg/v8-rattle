@@ -5,7 +5,7 @@
 // From src/tracing/trace-event.h
 
 use crate::include::v8_platform::ConvertableToTraceFormat;
-use crate::lib::memory::UniquePtrConvertableToTraceFormatMock;
+use crate::lib::memory::{default_delete, unique_ptr};
 use crate::src::tracing::trace_event::{
     TraceStringWithCopy, add_trace_event_impl, set_trace_value_convertable_to_trace_format, set_trace_value_str,
     set_trace_value_trace_string_with_copy, set_trace_value_unique_ptr,
@@ -144,7 +144,7 @@ pub unsafe fn add_trace_event_arg1_val_convertable_to_trace_format_mock(
     bind_id: usize,
     flags: u32,
     arg1_name: *const i8,
-    arg1_val: *mut UniquePtrConvertableToTraceFormatMock,
+    arg1_val: *mut unique_ptr<ConvertableToTraceFormatMock, default_delete<ConvertableToTraceFormatMock>>,
     arg2_name: *const i8,
     arg2_val: *mut *mut ConvertableToTraceFormatMock,
 ) -> usize {
@@ -153,7 +153,7 @@ pub unsafe fn add_trace_event_arg1_val_convertable_to_trace_format_mock(
     let mut arg_types = rt::room!([u8; 2]);
     let mut arg_values = rt::room!([usize; 2]);
     set_trace_value_unique_ptr::<ConvertableToTraceFormatMock>(
-        UniquePtrConvertableToTraceFormatMock::new_move(arg1_val),
+        unique_ptr::<ConvertableToTraceFormatMock, default_delete<ConvertableToTraceFormatMock>>::new_move(arg1_val),
         &raw mut arg_types[0],
         &raw mut arg_values[0],
     );

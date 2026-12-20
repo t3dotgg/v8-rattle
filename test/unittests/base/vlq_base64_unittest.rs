@@ -9,7 +9,7 @@ use crate::lib::memory::{
     UniquePtrVLQBASE64CharToDigitTest, UniquePtrVLQBASE64DecodeFourSegmentTest, UniquePtrVLQBASE64DecodeOneSegmentTest,
     UniquePtrVLQBASE64DecodeTwoSegmentTest, allocator, make_unique,
 };
-use crate::lib::string::{basic_string, strchr};
+use crate::lib::string::{strchr, string};
 use crate::src::base::vlq_base64::{char_to_digit_decode_for_testing, vlq_base64_decode};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
@@ -18,7 +18,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{get_test_type_id, make_and_register_test_info};
 
@@ -70,57 +70,48 @@ impl VLQBASE64CharToDigitTest {
 pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
-    *TEST_INFO.start() =
-        {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, UniquePtrVLQBASE64CharToDigitTest);
-            <basic_string<i8>>::construct_with_s(t.p(), c"VLQBASE64".as_ptr(), rt::zeroed!(allocator<i8>));
-            make_and_register_test_info(
-                t.live(),
-                c"charToDigit".as_ptr(),
-                std::ptr::null::<i8>(),
-                std::ptr::null::<i8>(),
-                {
-                    CodeLocation::construct(
-                        t_2.p(),
-                        {
-                            <basic_string<i8>>::construct_with_s(
-                                t_3.p(),
-                                c"../../test/unittests/base/vlq-base64-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_3.live()
-                        },
-                        15,
-                    );
-                    t_2.live()
-                },
-                get_test_type_id(),
-                SuiteApiResolver::<Test>::get_set_up_case_or_suite(
+    *TEST_INFO.start() = {
+        make_and_register_test_info(
+            &mut rt::scoped(string::with_s(c"VLQBASE64".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            c"charToDigit".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
                     c"../../test/unittests/base/vlq-base64-unittest.cc".as_ptr(),
-                    15,
-                ),
-                SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                    c"../../test/unittests/base/vlq-base64-unittest.cc".as_ptr(),
-                    15,
-                ),
-                UniquePtrVLQBASE64CharToDigitTest::release({
-                    *t_4.p() = make_unique::<TestFactoryImplVtable<VLQBASE64CharToDigitTest>>(
-                        TestFactoryImplVtable::<VLQBASE64CharToDigitTest>::new_vlqbase64_char_to_digit_test(),
-                    );
-                    t_4.live()
-                }) as *mut TestFactoryBase,
-            )
-        };
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                15,
+            ))
+            .0,
+            get_test_type_id(),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
+                c"../../test/unittests/base/vlq-base64-unittest.cc".as_ptr(),
+                15,
+            ),
+            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
+                c"../../test/unittests/base/vlq-base64-unittest.cc".as_ptr(),
+                15,
+            ),
+            UniquePtrVLQBASE64CharToDigitTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<VLQBASE64CharToDigitTest>,
+                    UniquePtrVLQBASE64CharToDigitTest,
+                >(
+                    TestFactoryImpl::<VLQBASE64CharToDigitTest>::new_vlqbase64_char_to_digit_test()
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
+        )
+    };
 }
 
 impl VLQBASE64CharToDigitTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const VLQBASE64_CHAR_TO_DIGIT_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(VLQBASE64_CHAR_TO_DIGIT_TEST_VTABLE);
     }
 
     #[inline]
@@ -233,292 +224,137 @@ impl VLQBASE64DecodeOneSegmentTest {
     pub unsafe fn test_body(this: *mut Self) {
         test_vlq_base64_decode(
             rt::EMPTY.as_ptr(),
-            initializer_list::<ExpectedVLQBase64Result> {
-                __begin: &[ExpectedVLQBase64Result { pos: 0, result: i32::MIN }] as *const [ExpectedVLQBase64Result; 1]
-                    as *const ExpectedVLQBase64Result,
-                __size: 1,
-            },
+            initializer_list::of(&[ExpectedVLQBase64Result { pos: 0, result: i32::MIN }]),
         );
         // Unsupported symbol.
         test_vlq_base64_decode(
             c"*".as_ptr(),
-            initializer_list::<ExpectedVLQBase64Result> {
-                __begin: &[ExpectedVLQBase64Result { pos: 0, result: i32::MIN }] as *const [ExpectedVLQBase64Result; 1]
-                    as *const ExpectedVLQBase64Result,
-                __size: 1,
-            },
+            initializer_list::of(&[ExpectedVLQBase64Result { pos: 0, result: i32::MIN }]),
         );
         test_vlq_base64_decode(
             c"&".as_ptr(),
-            initializer_list::<ExpectedVLQBase64Result> {
-                __begin: &[ExpectedVLQBase64Result { pos: 0, result: i32::MIN }] as *const [ExpectedVLQBase64Result; 1]
-                    as *const ExpectedVLQBase64Result,
-                __size: 1,
-            },
+            initializer_list::of(&[ExpectedVLQBase64Result { pos: 0, result: i32::MIN }]),
         );
         test_vlq_base64_decode(
             c"kt:".as_ptr(),
-            initializer_list::<ExpectedVLQBase64Result> {
-                __begin: &[ExpectedVLQBase64Result { pos: 2, result: i32::MIN }] as *const [ExpectedVLQBase64Result; 1]
-                    as *const ExpectedVLQBase64Result,
-                __size: 1,
-            },
+            initializer_list::of(&[ExpectedVLQBase64Result { pos: 2, result: i32::MIN }]),
         );
         test_vlq_base64_decode(
             c"k^C".as_ptr(),
-            initializer_list::<ExpectedVLQBase64Result> {
-                __begin: &[ExpectedVLQBase64Result { pos: 1, result: i32::MIN }] as *const [ExpectedVLQBase64Result; 1]
-                    as *const ExpectedVLQBase64Result,
-                __size: 1,
-            },
+            initializer_list::of(&[ExpectedVLQBase64Result { pos: 1, result: i32::MIN }]),
         );
         // Imcomplete string.
         test_vlq_base64_decode(
             c"kth4yp".as_ptr(),
-            initializer_list::<ExpectedVLQBase64Result> {
-                __begin: &[ExpectedVLQBase64Result { pos: 6, result: i32::MIN }] as *const [ExpectedVLQBase64Result; 1]
-                    as *const ExpectedVLQBase64Result,
-                __size: 1,
-            },
+            initializer_list::of(&[ExpectedVLQBase64Result { pos: 6, result: i32::MIN }]),
         );
         // Interpretable strings.
-        test_vlq_base64_decode(
-            c"A".as_ptr(),
-            initializer_list::<ExpectedVLQBase64Result> {
-                __begin: &[ExpectedVLQBase64Result { pos: 1, result: 0 }] as *const [ExpectedVLQBase64Result; 1]
-                    as *const ExpectedVLQBase64Result,
-                __size: 1,
-            },
-        );
-        test_vlq_base64_decode(
-            c"C".as_ptr(),
-            initializer_list::<ExpectedVLQBase64Result> {
-                __begin: &[ExpectedVLQBase64Result { pos: 1, result: 1 }] as *const [ExpectedVLQBase64Result; 1]
-                    as *const ExpectedVLQBase64Result,
-                __size: 1,
-            },
-        );
-        test_vlq_base64_decode(
-            c"Y".as_ptr(),
-            initializer_list::<ExpectedVLQBase64Result> {
-                __begin: &[ExpectedVLQBase64Result { pos: 1, result: 12 }] as *const [ExpectedVLQBase64Result; 1]
-                    as *const ExpectedVLQBase64Result,
-                __size: 1,
-            },
-        );
+        test_vlq_base64_decode(c"A".as_ptr(), initializer_list::of(&[ExpectedVLQBase64Result { pos: 1, result: 0 }]));
+        test_vlq_base64_decode(c"C".as_ptr(), initializer_list::of(&[ExpectedVLQBase64Result { pos: 1, result: 1 }]));
+        test_vlq_base64_decode(c"Y".as_ptr(), initializer_list::of(&[ExpectedVLQBase64Result { pos: 1, result: 12 }]));
         test_vlq_base64_decode(
             c"2H".as_ptr(),
-            initializer_list::<ExpectedVLQBase64Result> {
-                __begin: &[ExpectedVLQBase64Result { pos: 2, result: 123 }] as *const [ExpectedVLQBase64Result; 1]
-                    as *const ExpectedVLQBase64Result,
-                __size: 1,
-            },
+            initializer_list::of(&[ExpectedVLQBase64Result { pos: 2, result: 123 }]),
         );
         test_vlq_base64_decode(
             c"ktC".as_ptr(),
-            initializer_list::<ExpectedVLQBase64Result> {
-                __begin: &[ExpectedVLQBase64Result { pos: 3, result: 1234 }] as *const [ExpectedVLQBase64Result; 1]
-                    as *const ExpectedVLQBase64Result,
-                __size: 1,
-            },
+            initializer_list::of(&[ExpectedVLQBase64Result { pos: 3, result: 1234 }]),
         );
         test_vlq_base64_decode(
             c"yjY".as_ptr(),
-            initializer_list::<ExpectedVLQBase64Result> {
-                __begin: &[ExpectedVLQBase64Result { pos: 3, result: 12345 }] as *const [ExpectedVLQBase64Result; 1]
-                    as *const ExpectedVLQBase64Result,
-                __size: 1,
-            },
+            initializer_list::of(&[ExpectedVLQBase64Result { pos: 3, result: 12345 }]),
         );
         test_vlq_base64_decode(
             c"gkxH".as_ptr(),
-            initializer_list::<ExpectedVLQBase64Result> {
-                __begin: &[ExpectedVLQBase64Result { pos: 4, result: 123456 }] as *const [ExpectedVLQBase64Result; 1]
-                    as *const ExpectedVLQBase64Result,
-                __size: 1,
-            },
+            initializer_list::of(&[ExpectedVLQBase64Result { pos: 4, result: 123456 }]),
         );
         test_vlq_base64_decode(
             c"uorrC".as_ptr(),
-            initializer_list::<ExpectedVLQBase64Result> {
-                __begin: &[ExpectedVLQBase64Result { pos: 5, result: 1234567 }] as *const [ExpectedVLQBase64Result; 1]
-                    as *const ExpectedVLQBase64Result,
-                __size: 1,
-            },
+            initializer_list::of(&[ExpectedVLQBase64Result { pos: 5, result: 1234567 }]),
         );
         test_vlq_base64_decode(
             c"80wxX".as_ptr(),
-            initializer_list::<ExpectedVLQBase64Result> {
-                __begin: &[ExpectedVLQBase64Result { pos: 5, result: 12345678 }] as *const [ExpectedVLQBase64Result; 1]
-                    as *const ExpectedVLQBase64Result,
-                __size: 1,
-            },
+            initializer_list::of(&[ExpectedVLQBase64Result { pos: 5, result: 12345678 }]),
         );
         test_vlq_base64_decode(
             c"qxmvrH".as_ptr(),
-            initializer_list::<ExpectedVLQBase64Result> {
-                __begin: &[ExpectedVLQBase64Result { pos: 6, result: 123456789 }] as *const [ExpectedVLQBase64Result; 1]
-                    as *const ExpectedVLQBase64Result,
-                __size: 1,
-            },
+            initializer_list::of(&[ExpectedVLQBase64Result { pos: 6, result: 123456789 }]),
         );
         test_vlq_base64_decode(
             c"kth4ypC".as_ptr(),
-            initializer_list::<ExpectedVLQBase64Result> {
-                __begin: &[ExpectedVLQBase64Result { pos: 7, result: 1234567890 }]
-                    as *const [ExpectedVLQBase64Result; 1] as *const ExpectedVLQBase64Result,
-                __size: 1,
-            },
+            initializer_list::of(&[ExpectedVLQBase64Result { pos: 7, result: 1234567890 }]),
         );
         test_vlq_base64_decode(
             c"+/////D".as_ptr(),
-            initializer_list::<ExpectedVLQBase64Result> {
-                __begin: &[ExpectedVLQBase64Result { pos: 7, result: i32::MAX }] as *const [ExpectedVLQBase64Result; 1]
-                    as *const ExpectedVLQBase64Result,
-                __size: 1,
-            },
+            initializer_list::of(&[ExpectedVLQBase64Result { pos: 7, result: i32::MAX }]),
         );
-        test_vlq_base64_decode(
-            c"D".as_ptr(),
-            initializer_list::<ExpectedVLQBase64Result> {
-                __begin: &[ExpectedVLQBase64Result { pos: 1, result: -1 }] as *const [ExpectedVLQBase64Result; 1]
-                    as *const ExpectedVLQBase64Result,
-                __size: 1,
-            },
-        );
-        test_vlq_base64_decode(
-            c"Z".as_ptr(),
-            initializer_list::<ExpectedVLQBase64Result> {
-                __begin: &[ExpectedVLQBase64Result { pos: 1, result: -12 }] as *const [ExpectedVLQBase64Result; 1]
-                    as *const ExpectedVLQBase64Result,
-                __size: 1,
-            },
-        );
+        test_vlq_base64_decode(c"D".as_ptr(), initializer_list::of(&[ExpectedVLQBase64Result { pos: 1, result: -1 }]));
+        test_vlq_base64_decode(c"Z".as_ptr(), initializer_list::of(&[ExpectedVLQBase64Result { pos: 1, result: -12 }]));
         test_vlq_base64_decode(
             c"3H".as_ptr(),
-            initializer_list::<ExpectedVLQBase64Result> {
-                __begin: &[ExpectedVLQBase64Result { pos: 2, result: -123 }] as *const [ExpectedVLQBase64Result; 1]
-                    as *const ExpectedVLQBase64Result,
-                __size: 1,
-            },
+            initializer_list::of(&[ExpectedVLQBase64Result { pos: 2, result: -123 }]),
         );
         test_vlq_base64_decode(
             c"ltC".as_ptr(),
-            initializer_list::<ExpectedVLQBase64Result> {
-                __begin: &[ExpectedVLQBase64Result { pos: 3, result: -1234 }] as *const [ExpectedVLQBase64Result; 1]
-                    as *const ExpectedVLQBase64Result,
-                __size: 1,
-            },
+            initializer_list::of(&[ExpectedVLQBase64Result { pos: 3, result: -1234 }]),
         );
         test_vlq_base64_decode(
             c"zjY".as_ptr(),
-            initializer_list::<ExpectedVLQBase64Result> {
-                __begin: &[ExpectedVLQBase64Result { pos: 3, result: -12345 }] as *const [ExpectedVLQBase64Result; 1]
-                    as *const ExpectedVLQBase64Result,
-                __size: 1,
-            },
+            initializer_list::of(&[ExpectedVLQBase64Result { pos: 3, result: -12345 }]),
         );
         test_vlq_base64_decode(
             c"hkxH".as_ptr(),
-            initializer_list::<ExpectedVLQBase64Result> {
-                __begin: &[ExpectedVLQBase64Result { pos: 4, result: -123456 }] as *const [ExpectedVLQBase64Result; 1]
-                    as *const ExpectedVLQBase64Result,
-                __size: 1,
-            },
+            initializer_list::of(&[ExpectedVLQBase64Result { pos: 4, result: -123456 }]),
         );
         test_vlq_base64_decode(
             c"vorrC".as_ptr(),
-            initializer_list::<ExpectedVLQBase64Result> {
-                __begin: &[ExpectedVLQBase64Result { pos: 5, result: -1234567 }] as *const [ExpectedVLQBase64Result; 1]
-                    as *const ExpectedVLQBase64Result,
-                __size: 1,
-            },
+            initializer_list::of(&[ExpectedVLQBase64Result { pos: 5, result: -1234567 }]),
         );
         test_vlq_base64_decode(
             c"90wxX".as_ptr(),
-            initializer_list::<ExpectedVLQBase64Result> {
-                __begin: &[ExpectedVLQBase64Result { pos: 5, result: -12345678 }] as *const [ExpectedVLQBase64Result; 1]
-                    as *const ExpectedVLQBase64Result,
-                __size: 1,
-            },
+            initializer_list::of(&[ExpectedVLQBase64Result { pos: 5, result: -12345678 }]),
         );
         test_vlq_base64_decode(
             c"rxmvrH".as_ptr(),
-            initializer_list::<ExpectedVLQBase64Result> {
-                __begin: &[ExpectedVLQBase64Result { pos: 6, result: -123456789 }]
-                    as *const [ExpectedVLQBase64Result; 1] as *const ExpectedVLQBase64Result,
-                __size: 1,
-            },
+            initializer_list::of(&[ExpectedVLQBase64Result { pos: 6, result: -123456789 }]),
         );
         test_vlq_base64_decode(
             c"lth4ypC".as_ptr(),
-            initializer_list::<ExpectedVLQBase64Result> {
-                __begin: &[ExpectedVLQBase64Result { pos: 7, result: -1234567890 }]
-                    as *const [ExpectedVLQBase64Result; 1] as *const ExpectedVLQBase64Result,
-                __size: 1,
-            },
+            initializer_list::of(&[ExpectedVLQBase64Result { pos: 7, result: -1234567890 }]),
         );
         test_vlq_base64_decode(
             c"//////D".as_ptr(),
-            initializer_list::<ExpectedVLQBase64Result> {
-                __begin: &[ExpectedVLQBase64Result { pos: 7, result: -i32::MAX }] as *const [ExpectedVLQBase64Result; 1]
-                    as *const ExpectedVLQBase64Result,
-                __size: 1,
-            },
+            initializer_list::of(&[ExpectedVLQBase64Result { pos: 7, result: -i32::MAX }]),
         );
         // An overflowed value 12345678901 (0x2DFDC1C35).
         test_vlq_base64_decode(
             c"qjuw7/2A".as_ptr(),
-            initializer_list::<ExpectedVLQBase64Result> {
-                __begin: &[ExpectedVLQBase64Result { pos: 6, result: i32::MIN }] as *const [ExpectedVLQBase64Result; 1]
-                    as *const ExpectedVLQBase64Result,
-                __size: 1,
-            },
+            initializer_list::of(&[ExpectedVLQBase64Result { pos: 6, result: i32::MIN }]),
         );
         // An overflowed value 123456789012(0x1CBE991A14).
         test_vlq_base64_decode(
             c"ohtkz+lH".as_ptr(),
-            initializer_list::<ExpectedVLQBase64Result> {
-                __begin: &[ExpectedVLQBase64Result { pos: 6, result: i32::MIN }] as *const [ExpectedVLQBase64Result; 1]
-                    as *const ExpectedVLQBase64Result,
-                __size: 1,
-            },
+            initializer_list::of(&[ExpectedVLQBase64Result { pos: 6, result: i32::MIN }]),
         );
         // An overflowed value 4294967296  (0x100000000).
         test_vlq_base64_decode(
             c"ggggggE".as_ptr(),
-            initializer_list::<ExpectedVLQBase64Result> {
-                __begin: &[ExpectedVLQBase64Result { pos: 6, result: i32::MIN }] as *const [ExpectedVLQBase64Result; 1]
-                    as *const ExpectedVLQBase64Result,
-                __size: 1,
-            },
+            initializer_list::of(&[ExpectedVLQBase64Result { pos: 6, result: i32::MIN }]),
         );
         // An overflowed value -12345678901, |value| = (0x2DFDC1C35).
         test_vlq_base64_decode(
             c"rjuw7/2A".as_ptr(),
-            initializer_list::<ExpectedVLQBase64Result> {
-                __begin: &[ExpectedVLQBase64Result { pos: 6, result: i32::MIN }] as *const [ExpectedVLQBase64Result; 1]
-                    as *const ExpectedVLQBase64Result,
-                __size: 1,
-            },
+            initializer_list::of(&[ExpectedVLQBase64Result { pos: 6, result: i32::MIN }]),
         );
         // An overflowed value -123456789012,|value| = (0x1CBE991A14).
         test_vlq_base64_decode(
             c"phtkz+lH".as_ptr(),
-            initializer_list::<ExpectedVLQBase64Result> {
-                __begin: &[ExpectedVLQBase64Result { pos: 6, result: i32::MIN }] as *const [ExpectedVLQBase64Result; 1]
-                    as *const ExpectedVLQBase64Result,
-                __size: 1,
-            },
+            initializer_list::of(&[ExpectedVLQBase64Result { pos: 6, result: i32::MIN }]),
         );
         // An overflowed value -4294967296,  |value| = (0x100000000).
         test_vlq_base64_decode(
             c"hgggggE".as_ptr(),
-            initializer_list::<ExpectedVLQBase64Result> {
-                __begin: &[ExpectedVLQBase64Result { pos: 6, result: i32::MIN }] as *const [ExpectedVLQBase64Result; 1]
-                    as *const ExpectedVLQBase64Result,
-                __size: 1,
-            },
+            initializer_list::of(&[ExpectedVLQBase64Result { pos: 6, result: i32::MIN }]),
         );
     }
 }
@@ -527,31 +363,20 @@ pub static VLQBASE64_DECODE_ONE_SEGMENT_TEST_TEST_INFO: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_vlqbase64_decode_one_segment_test_test_info() {
     *VLQBASE64_DECODE_ONE_SEGMENT_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrVLQBASE64DecodeOneSegmentTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"VLQBASE64".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"VLQBASE64".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"DecodeOneSegment".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/base/vlq-base64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    42,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/base/vlq-base64-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                42,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/vlq-base64-unittest.cc".as_ptr(),
@@ -561,12 +386,15 @@ pub unsafe fn start_vlqbase64_decode_one_segment_test_test_info() {
                 c"../../test/unittests/base/vlq-base64-unittest.cc".as_ptr(),
                 42,
             ),
-            UniquePtrVLQBASE64DecodeOneSegmentTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<VLQBASE64DecodeOneSegmentTest>>(
-                    TestFactoryImplVtable::<VLQBASE64DecodeOneSegmentTest>::new_vlqbase64_decode_one_segment_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrVLQBASE64DecodeOneSegmentTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<VLQBASE64DecodeOneSegmentTest>,
+                    UniquePtrVLQBASE64DecodeOneSegmentTest,
+                >(
+                    TestFactoryImpl::<VLQBASE64DecodeOneSegmentTest>::new_vlqbase64_decode_one_segment_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -575,7 +403,7 @@ impl VLQBASE64DecodeOneSegmentTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const VLQBASE64_DECODE_ONE_SEGMENT_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(VLQBASE64_DECODE_ONE_SEGMENT_TEST_VTABLE);
     }
 
     #[inline]
@@ -620,245 +448,178 @@ impl VLQBASE64DecodeTwoSegmentTest {
     pub unsafe fn test_body(this: *mut Self) {
         test_vlq_base64_decode(
             c"AA".as_ptr(),
-            initializer_list::<ExpectedVLQBase64Result> {
-                __begin: &[ExpectedVLQBase64Result { pos: 1, result: 0 }, ExpectedVLQBase64Result { pos: 2, result: 0 }]
-                    as *const [ExpectedVLQBase64Result; 2] as *const ExpectedVLQBase64Result,
-                __size: 2,
-            },
+            initializer_list::of(&[
+                ExpectedVLQBase64Result { pos: 1, result: 0 },
+                ExpectedVLQBase64Result { pos: 2, result: 0 },
+            ]),
         );
         test_vlq_base64_decode(
             c"KA".as_ptr(),
-            initializer_list::<ExpectedVLQBase64Result> {
-                __begin: &[ExpectedVLQBase64Result { pos: 1, result: 5 }, ExpectedVLQBase64Result { pos: 2, result: 0 }]
-                    as *const [ExpectedVLQBase64Result; 2] as *const ExpectedVLQBase64Result,
-                __size: 2,
-            },
+            initializer_list::of(&[
+                ExpectedVLQBase64Result { pos: 1, result: 5 },
+                ExpectedVLQBase64Result { pos: 2, result: 0 },
+            ]),
         );
         test_vlq_base64_decode(
             c"AQ".as_ptr(),
-            initializer_list::<ExpectedVLQBase64Result> {
-                __begin: &[ExpectedVLQBase64Result { pos: 1, result: 0 }, ExpectedVLQBase64Result { pos: 2, result: 8 }]
-                    as *const [ExpectedVLQBase64Result; 2] as *const ExpectedVLQBase64Result,
-                __size: 2,
-            },
+            initializer_list::of(&[
+                ExpectedVLQBase64Result { pos: 1, result: 0 },
+                ExpectedVLQBase64Result { pos: 2, result: 8 },
+            ]),
         );
         test_vlq_base64_decode(
             c"MG".as_ptr(),
-            initializer_list::<ExpectedVLQBase64Result> {
-                __begin: &[ExpectedVLQBase64Result { pos: 1, result: 6 }, ExpectedVLQBase64Result { pos: 2, result: 3 }]
-                    as *const [ExpectedVLQBase64Result; 2] as *const ExpectedVLQBase64Result,
-                __size: 2,
-            },
+            initializer_list::of(&[
+                ExpectedVLQBase64Result { pos: 1, result: 6 },
+                ExpectedVLQBase64Result { pos: 2, result: 3 },
+            ]),
         );
         test_vlq_base64_decode(
             c"a4E".as_ptr(),
-            initializer_list::<ExpectedVLQBase64Result> {
-                __begin: &[
-                    ExpectedVLQBase64Result { pos: 1, result: 13 },
-                    ExpectedVLQBase64Result { pos: 3, result: 76 },
-                ] as *const [ExpectedVLQBase64Result; 2] as *const ExpectedVLQBase64Result,
-                __size: 2,
-            },
+            initializer_list::of(&[
+                ExpectedVLQBase64Result { pos: 1, result: 13 },
+                ExpectedVLQBase64Result { pos: 3, result: 76 },
+            ]),
         );
         test_vlq_base64_decode(
             c"4GyO".as_ptr(),
-            initializer_list::<ExpectedVLQBase64Result> {
-                __begin: &[
-                    ExpectedVLQBase64Result { pos: 2, result: 108 },
-                    ExpectedVLQBase64Result { pos: 4, result: 233 },
-                ] as *const [ExpectedVLQBase64Result; 2] as *const ExpectedVLQBase64Result,
-                __size: 2,
-            },
+            initializer_list::of(&[
+                ExpectedVLQBase64Result { pos: 2, result: 108 },
+                ExpectedVLQBase64Result { pos: 4, result: 233 },
+            ]),
         );
         test_vlq_base64_decode(
             c"ggEqnD".as_ptr(),
-            initializer_list::<ExpectedVLQBase64Result> {
-                __begin: &[
-                    ExpectedVLQBase64Result { pos: 3, result: 2048 },
-                    ExpectedVLQBase64Result { pos: 6, result: 1653 },
-                ] as *const [ExpectedVLQBase64Result; 2] as *const ExpectedVLQBase64Result,
-                __size: 2,
-            },
+            initializer_list::of(&[
+                ExpectedVLQBase64Result { pos: 3, result: 2048 },
+                ExpectedVLQBase64Result { pos: 6, result: 1653 },
+            ]),
         );
         test_vlq_base64_decode(
             c"g2/D0ilF".as_ptr(),
-            initializer_list::<ExpectedVLQBase64Result> {
-                __begin: &[
-                    ExpectedVLQBase64Result { pos: 4, result: 65376 },
-                    ExpectedVLQBase64Result { pos: 8, result: 84522 },
-                ] as *const [ExpectedVLQBase64Result; 2] as *const ExpectedVLQBase64Result,
-                __size: 2,
-            },
+            initializer_list::of(&[
+                ExpectedVLQBase64Result { pos: 4, result: 65376 },
+                ExpectedVLQBase64Result { pos: 8, result: 84522 },
+            ]),
         );
         test_vlq_base64_decode(
             c"ss6gBy0m3B".as_ptr(),
-            initializer_list::<ExpectedVLQBase64Result> {
-                __begin: &[
-                    ExpectedVLQBase64Result { pos: 5, result: 537798 },
-                    ExpectedVLQBase64Result { pos: 10, result: 904521 },
-                ] as *const [ExpectedVLQBase64Result; 2] as *const ExpectedVLQBase64Result,
-                __size: 2,
-            },
+            initializer_list::of(&[
+                ExpectedVLQBase64Result { pos: 5, result: 537798 },
+                ExpectedVLQBase64Result { pos: 10, result: 904521 },
+            ]),
         );
         test_vlq_base64_decode(
             c"LA".as_ptr(),
-            initializer_list::<ExpectedVLQBase64Result> {
-                __begin: &[
-                    ExpectedVLQBase64Result { pos: 1, result: -5 },
-                    ExpectedVLQBase64Result { pos: 2, result: 0 },
-                ] as *const [ExpectedVLQBase64Result; 2] as *const ExpectedVLQBase64Result,
-                __size: 2,
-            },
+            initializer_list::of(&[
+                ExpectedVLQBase64Result { pos: 1, result: -5 },
+                ExpectedVLQBase64Result { pos: 2, result: 0 },
+            ]),
         );
         test_vlq_base64_decode(
             c"AR".as_ptr(),
-            initializer_list::<ExpectedVLQBase64Result> {
-                __begin: &[
-                    ExpectedVLQBase64Result { pos: 1, result: 0 },
-                    ExpectedVLQBase64Result { pos: 2, result: -8 },
-                ] as *const [ExpectedVLQBase64Result; 2] as *const ExpectedVLQBase64Result,
-                __size: 2,
-            },
+            initializer_list::of(&[
+                ExpectedVLQBase64Result { pos: 1, result: 0 },
+                ExpectedVLQBase64Result { pos: 2, result: -8 },
+            ]),
         );
         test_vlq_base64_decode(
             c"NH".as_ptr(),
-            initializer_list::<ExpectedVLQBase64Result> {
-                __begin: &[
-                    ExpectedVLQBase64Result { pos: 1, result: -6 },
-                    ExpectedVLQBase64Result { pos: 2, result: -3 },
-                ] as *const [ExpectedVLQBase64Result; 2] as *const ExpectedVLQBase64Result,
-                __size: 2,
-            },
+            initializer_list::of(&[
+                ExpectedVLQBase64Result { pos: 1, result: -6 },
+                ExpectedVLQBase64Result { pos: 2, result: -3 },
+            ]),
         );
         test_vlq_base64_decode(
             c"b5E".as_ptr(),
-            initializer_list::<ExpectedVLQBase64Result> {
-                __begin: &[
-                    ExpectedVLQBase64Result { pos: 1, result: -13 },
-                    ExpectedVLQBase64Result { pos: 3, result: -76 },
-                ] as *const [ExpectedVLQBase64Result; 2] as *const ExpectedVLQBase64Result,
-                __size: 2,
-            },
+            initializer_list::of(&[
+                ExpectedVLQBase64Result { pos: 1, result: -13 },
+                ExpectedVLQBase64Result { pos: 3, result: -76 },
+            ]),
         );
         test_vlq_base64_decode(
             c"5GzO".as_ptr(),
-            initializer_list::<ExpectedVLQBase64Result> {
-                __begin: &[
-                    ExpectedVLQBase64Result { pos: 2, result: -108 },
-                    ExpectedVLQBase64Result { pos: 4, result: -233 },
-                ] as *const [ExpectedVLQBase64Result; 2] as *const ExpectedVLQBase64Result,
-                __size: 2,
-            },
+            initializer_list::of(&[
+                ExpectedVLQBase64Result { pos: 2, result: -108 },
+                ExpectedVLQBase64Result { pos: 4, result: -233 },
+            ]),
         );
         test_vlq_base64_decode(
             c"hgErnD".as_ptr(),
-            initializer_list::<ExpectedVLQBase64Result> {
-                __begin: &[
-                    ExpectedVLQBase64Result { pos: 3, result: -2048 },
-                    ExpectedVLQBase64Result { pos: 6, result: -1653 },
-                ] as *const [ExpectedVLQBase64Result; 2] as *const ExpectedVLQBase64Result,
-                __size: 2,
-            },
+            initializer_list::of(&[
+                ExpectedVLQBase64Result { pos: 3, result: -2048 },
+                ExpectedVLQBase64Result { pos: 6, result: -1653 },
+            ]),
         );
         test_vlq_base64_decode(
             c"h2/D1ilF".as_ptr(),
-            initializer_list::<ExpectedVLQBase64Result> {
-                __begin: &[
-                    ExpectedVLQBase64Result { pos: 4, result: -65376 },
-                    ExpectedVLQBase64Result { pos: 8, result: -84522 },
-                ] as *const [ExpectedVLQBase64Result; 2] as *const ExpectedVLQBase64Result,
-                __size: 2,
-            },
+            initializer_list::of(&[
+                ExpectedVLQBase64Result { pos: 4, result: -65376 },
+                ExpectedVLQBase64Result { pos: 8, result: -84522 },
+            ]),
         );
         test_vlq_base64_decode(
             c"ts6gBz0m3B".as_ptr(),
-            initializer_list::<ExpectedVLQBase64Result> {
-                __begin: &[
-                    ExpectedVLQBase64Result { pos: 5, result: -537798 },
-                    ExpectedVLQBase64Result { pos: 10, result: -904521 },
-                ] as *const [ExpectedVLQBase64Result; 2] as *const ExpectedVLQBase64Result,
-                __size: 2,
-            },
+            initializer_list::of(&[
+                ExpectedVLQBase64Result { pos: 5, result: -537798 },
+                ExpectedVLQBase64Result { pos: 10, result: -904521 },
+            ]),
         );
         test_vlq_base64_decode(
             c"4GzO".as_ptr(),
-            initializer_list::<ExpectedVLQBase64Result> {
-                __begin: &[
-                    ExpectedVLQBase64Result { pos: 2, result: 108 },
-                    ExpectedVLQBase64Result { pos: 4, result: -233 },
-                ] as *const [ExpectedVLQBase64Result; 2] as *const ExpectedVLQBase64Result,
-                __size: 2,
-            },
+            initializer_list::of(&[
+                ExpectedVLQBase64Result { pos: 2, result: 108 },
+                ExpectedVLQBase64Result { pos: 4, result: -233 },
+            ]),
         );
         test_vlq_base64_decode(
             c"ggErnD".as_ptr(),
-            initializer_list::<ExpectedVLQBase64Result> {
-                __begin: &[
-                    ExpectedVLQBase64Result { pos: 3, result: 2048 },
-                    ExpectedVLQBase64Result { pos: 6, result: -1653 },
-                ] as *const [ExpectedVLQBase64Result; 2] as *const ExpectedVLQBase64Result,
-                __size: 2,
-            },
+            initializer_list::of(&[
+                ExpectedVLQBase64Result { pos: 3, result: 2048 },
+                ExpectedVLQBase64Result { pos: 6, result: -1653 },
+            ]),
         );
         test_vlq_base64_decode(
             c"g2/D1ilF".as_ptr(),
-            initializer_list::<ExpectedVLQBase64Result> {
-                __begin: &[
-                    ExpectedVLQBase64Result { pos: 4, result: 65376 },
-                    ExpectedVLQBase64Result { pos: 8, result: -84522 },
-                ] as *const [ExpectedVLQBase64Result; 2] as *const ExpectedVLQBase64Result,
-                __size: 2,
-            },
+            initializer_list::of(&[
+                ExpectedVLQBase64Result { pos: 4, result: 65376 },
+                ExpectedVLQBase64Result { pos: 8, result: -84522 },
+            ]),
         );
         test_vlq_base64_decode(
             c"ss6gBz0m3B".as_ptr(),
-            initializer_list::<ExpectedVLQBase64Result> {
-                __begin: &[
-                    ExpectedVLQBase64Result { pos: 5, result: 537798 },
-                    ExpectedVLQBase64Result { pos: 10, result: -904521 },
-                ] as *const [ExpectedVLQBase64Result; 2] as *const ExpectedVLQBase64Result,
-                __size: 2,
-            },
+            initializer_list::of(&[
+                ExpectedVLQBase64Result { pos: 5, result: 537798 },
+                ExpectedVLQBase64Result { pos: 10, result: -904521 },
+            ]),
         );
         test_vlq_base64_decode(
             c"5GyO".as_ptr(),
-            initializer_list::<ExpectedVLQBase64Result> {
-                __begin: &[
-                    ExpectedVLQBase64Result { pos: 2, result: -108 },
-                    ExpectedVLQBase64Result { pos: 4, result: 233 },
-                ] as *const [ExpectedVLQBase64Result; 2] as *const ExpectedVLQBase64Result,
-                __size: 2,
-            },
+            initializer_list::of(&[
+                ExpectedVLQBase64Result { pos: 2, result: -108 },
+                ExpectedVLQBase64Result { pos: 4, result: 233 },
+            ]),
         );
         test_vlq_base64_decode(
             c"hgEqnD".as_ptr(),
-            initializer_list::<ExpectedVLQBase64Result> {
-                __begin: &[
-                    ExpectedVLQBase64Result { pos: 3, result: -2048 },
-                    ExpectedVLQBase64Result { pos: 6, result: 1653 },
-                ] as *const [ExpectedVLQBase64Result; 2] as *const ExpectedVLQBase64Result,
-                __size: 2,
-            },
+            initializer_list::of(&[
+                ExpectedVLQBase64Result { pos: 3, result: -2048 },
+                ExpectedVLQBase64Result { pos: 6, result: 1653 },
+            ]),
         );
         test_vlq_base64_decode(
             c"h2/D0ilF".as_ptr(),
-            initializer_list::<ExpectedVLQBase64Result> {
-                __begin: &[
-                    ExpectedVLQBase64Result { pos: 4, result: -65376 },
-                    ExpectedVLQBase64Result { pos: 8, result: 84522 },
-                ] as *const [ExpectedVLQBase64Result; 2] as *const ExpectedVLQBase64Result,
-                __size: 2,
-            },
+            initializer_list::of(&[
+                ExpectedVLQBase64Result { pos: 4, result: -65376 },
+                ExpectedVLQBase64Result { pos: 8, result: 84522 },
+            ]),
         );
         test_vlq_base64_decode(
             c"ts6gBy0m3B".as_ptr(),
-            initializer_list::<ExpectedVLQBase64Result> {
-                __begin: &[
-                    ExpectedVLQBase64Result { pos: 5, result: -537798 },
-                    ExpectedVLQBase64Result { pos: 10, result: 904521 },
-                ] as *const [ExpectedVLQBase64Result; 2] as *const ExpectedVLQBase64Result,
-                __size: 2,
-            },
+            initializer_list::of(&[
+                ExpectedVLQBase64Result { pos: 5, result: -537798 },
+                ExpectedVLQBase64Result { pos: 10, result: 904521 },
+            ]),
         );
     }
 }
@@ -867,31 +628,20 @@ pub static VLQBASE64_DECODE_TWO_SEGMENT_TEST_TEST_INFO: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_vlqbase64_decode_two_segment_test_test_info() {
     *VLQBASE64_DECODE_TWO_SEGMENT_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrVLQBASE64DecodeTwoSegmentTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"VLQBASE64".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"VLQBASE64".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"DecodeTwoSegment".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/base/vlq-base64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    98,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/base/vlq-base64-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                98,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/vlq-base64-unittest.cc".as_ptr(),
@@ -901,12 +651,15 @@ pub unsafe fn start_vlqbase64_decode_two_segment_test_test_info() {
                 c"../../test/unittests/base/vlq-base64-unittest.cc".as_ptr(),
                 98,
             ),
-            UniquePtrVLQBASE64DecodeTwoSegmentTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<VLQBASE64DecodeTwoSegmentTest>>(
-                    TestFactoryImplVtable::<VLQBASE64DecodeTwoSegmentTest>::new_vlqbase64_decode_two_segment_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrVLQBASE64DecodeTwoSegmentTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<VLQBASE64DecodeTwoSegmentTest>,
+                    UniquePtrVLQBASE64DecodeTwoSegmentTest,
+                >(
+                    TestFactoryImpl::<VLQBASE64DecodeTwoSegmentTest>::new_vlqbase64_decode_two_segment_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -915,7 +668,7 @@ impl VLQBASE64DecodeTwoSegmentTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const VLQBASE64_DECODE_TWO_SEGMENT_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(VLQBASE64_DECODE_TWO_SEGMENT_TEST_VTABLE);
     }
 
     #[inline]
@@ -960,87 +713,66 @@ impl VLQBASE64DecodeFourSegmentTest {
     pub unsafe fn test_body(this: *mut Self) {
         test_vlq_base64_decode(
             c"AAAA".as_ptr(),
-            initializer_list::<ExpectedVLQBase64Result> {
-                __begin: &[
-                    ExpectedVLQBase64Result { pos: 1, result: 0 },
-                    ExpectedVLQBase64Result { pos: 2, result: 0 },
-                    ExpectedVLQBase64Result { pos: 3, result: 0 },
-                    ExpectedVLQBase64Result { pos: 4, result: 0 },
-                ] as *const [ExpectedVLQBase64Result; 4] as *const ExpectedVLQBase64Result,
-                __size: 4,
-            },
+            initializer_list::of(&[
+                ExpectedVLQBase64Result { pos: 1, result: 0 },
+                ExpectedVLQBase64Result { pos: 2, result: 0 },
+                ExpectedVLQBase64Result { pos: 3, result: 0 },
+                ExpectedVLQBase64Result { pos: 4, result: 0 },
+            ]),
         );
         test_vlq_base64_decode(
             c"QADA".as_ptr(),
-            initializer_list::<ExpectedVLQBase64Result> {
-                __begin: &[
-                    ExpectedVLQBase64Result { pos: 1, result: 8 },
-                    ExpectedVLQBase64Result { pos: 2, result: 0 },
-                    ExpectedVLQBase64Result { pos: 3, result: -1 },
-                    ExpectedVLQBase64Result { pos: 4, result: 0 },
-                ] as *const [ExpectedVLQBase64Result; 4] as *const ExpectedVLQBase64Result,
-                __size: 4,
-            },
+            initializer_list::of(&[
+                ExpectedVLQBase64Result { pos: 1, result: 8 },
+                ExpectedVLQBase64Result { pos: 2, result: 0 },
+                ExpectedVLQBase64Result { pos: 3, result: -1 },
+                ExpectedVLQBase64Result { pos: 4, result: 0 },
+            ]),
         );
         test_vlq_base64_decode(
             c"ECQY".as_ptr(),
-            initializer_list::<ExpectedVLQBase64Result> {
-                __begin: &[
-                    ExpectedVLQBase64Result { pos: 1, result: 2 },
-                    ExpectedVLQBase64Result { pos: 2, result: 1 },
-                    ExpectedVLQBase64Result { pos: 3, result: 8 },
-                    ExpectedVLQBase64Result { pos: 4, result: 12 },
-                ] as *const [ExpectedVLQBase64Result; 4] as *const ExpectedVLQBase64Result,
-                __size: 4,
-            },
+            initializer_list::of(&[
+                ExpectedVLQBase64Result { pos: 1, result: 2 },
+                ExpectedVLQBase64Result { pos: 2, result: 1 },
+                ExpectedVLQBase64Result { pos: 3, result: 8 },
+                ExpectedVLQBase64Result { pos: 4, result: 12 },
+            ]),
         );
         test_vlq_base64_decode(
             c"goGguCioPk9I".as_ptr(),
-            initializer_list::<ExpectedVLQBase64Result> {
-                __begin: &[
-                    ExpectedVLQBase64Result { pos: 3, result: 3200 },
-                    ExpectedVLQBase64Result { pos: 6, result: 1248 },
-                    ExpectedVLQBase64Result { pos: 9, result: 7809 },
-                    ExpectedVLQBase64Result { pos: 12, result: 4562 },
-                ] as *const [ExpectedVLQBase64Result; 4] as *const ExpectedVLQBase64Result,
-                __size: 4,
-            },
+            initializer_list::of(&[
+                ExpectedVLQBase64Result { pos: 3, result: 3200 },
+                ExpectedVLQBase64Result { pos: 6, result: 1248 },
+                ExpectedVLQBase64Result { pos: 9, result: 7809 },
+                ExpectedVLQBase64Result { pos: 12, result: 4562 },
+            ]),
         );
         test_vlq_base64_decode(
             c"6/BACA".as_ptr(),
-            initializer_list::<ExpectedVLQBase64Result> {
-                __begin: &[
-                    ExpectedVLQBase64Result { pos: 3, result: 1021 },
-                    ExpectedVLQBase64Result { pos: 4, result: 0 },
-                    ExpectedVLQBase64Result { pos: 5, result: 1 },
-                    ExpectedVLQBase64Result { pos: 6, result: 0 },
-                ] as *const [ExpectedVLQBase64Result; 4] as *const ExpectedVLQBase64Result,
-                __size: 4,
-            },
+            initializer_list::of(&[
+                ExpectedVLQBase64Result { pos: 3, result: 1021 },
+                ExpectedVLQBase64Result { pos: 4, result: 0 },
+                ExpectedVLQBase64Result { pos: 5, result: 1 },
+                ExpectedVLQBase64Result { pos: 6, result: 0 },
+            ]),
         );
         test_vlq_base64_decode(
             c"urCAQA".as_ptr(),
-            initializer_list::<ExpectedVLQBase64Result> {
-                __begin: &[
-                    ExpectedVLQBase64Result { pos: 3, result: 1207 },
-                    ExpectedVLQBase64Result { pos: 4, result: 0 },
-                    ExpectedVLQBase64Result { pos: 5, result: 8 },
-                    ExpectedVLQBase64Result { pos: 6, result: 0 },
-                ] as *const [ExpectedVLQBase64Result; 4] as *const ExpectedVLQBase64Result,
-                __size: 4,
-            },
+            initializer_list::of(&[
+                ExpectedVLQBase64Result { pos: 3, result: 1207 },
+                ExpectedVLQBase64Result { pos: 4, result: 0 },
+                ExpectedVLQBase64Result { pos: 5, result: 8 },
+                ExpectedVLQBase64Result { pos: 6, result: 0 },
+            ]),
         );
         test_vlq_base64_decode(
             c"sDACA".as_ptr(),
-            initializer_list::<ExpectedVLQBase64Result> {
-                __begin: &[
-                    ExpectedVLQBase64Result { pos: 2, result: 54 },
-                    ExpectedVLQBase64Result { pos: 3, result: 0 },
-                    ExpectedVLQBase64Result { pos: 4, result: 1 },
-                    ExpectedVLQBase64Result { pos: 5, result: 0 },
-                ] as *const [ExpectedVLQBase64Result; 4] as *const ExpectedVLQBase64Result,
-                __size: 4,
-            },
+            initializer_list::of(&[
+                ExpectedVLQBase64Result { pos: 2, result: 54 },
+                ExpectedVLQBase64Result { pos: 3, result: 0 },
+                ExpectedVLQBase64Result { pos: 4, result: 1 },
+                ExpectedVLQBase64Result { pos: 5, result: 0 },
+            ]),
         );
     }
 }
@@ -1049,31 +781,20 @@ pub static VLQBASE64_DECODE_FOUR_SEGMENT_TEST_TEST_INFO: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_vlqbase64_decode_four_segment_test_test_info() {
     *VLQBASE64_DECODE_FOUR_SEGMENT_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrVLQBASE64DecodeFourSegmentTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"VLQBASE64".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"VLQBASE64".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"DecodeFourSegment".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/base/vlq-base64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    126,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/base/vlq-base64-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                126,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/vlq-base64-unittest.cc".as_ptr(),
@@ -1083,12 +804,15 @@ pub unsafe fn start_vlqbase64_decode_four_segment_test_test_info() {
                 c"../../test/unittests/base/vlq-base64-unittest.cc".as_ptr(),
                 126,
             ),
-            UniquePtrVLQBASE64DecodeFourSegmentTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<VLQBASE64DecodeFourSegmentTest>>(
-                    TestFactoryImplVtable::<VLQBASE64DecodeFourSegmentTest>::new_vlqbase64_decode_four_segment_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrVLQBASE64DecodeFourSegmentTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<VLQBASE64DecodeFourSegmentTest>,
+                    UniquePtrVLQBASE64DecodeFourSegmentTest,
+                >(
+                    TestFactoryImpl::<VLQBASE64DecodeFourSegmentTest>::new_vlqbase64_decode_four_segment_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -1097,7 +821,7 @@ impl VLQBASE64DecodeFourSegmentTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const VLQBASE64_DECODE_FOUR_SEGMENT_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(VLQBASE64_DECODE_FOUR_SEGMENT_TEST_VTABLE);
     }
 
     #[inline]

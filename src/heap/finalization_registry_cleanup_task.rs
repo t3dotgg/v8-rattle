@@ -8,21 +8,25 @@ use crate::include::v8_context::ContextScope;
 use crate::include::v8_exception::TryCatch;
 use crate::include::v8_isolate::Isolate;
 use crate::include::v8_microtask::MicrotasksPolicy;
-use crate::include::v8_microtask_queue::{MicrotasksScope, MicrotasksScopeType};
+use crate::include::v8_microtask_queue::MicrotasksScopeType;
 use crate::include::v8_platform::TaskVtable;
-use crate::lib::functional::function_106;
-use crate::lib::optional::{OptionalMoveBaseMicrotasksScope, optional_2};
+use crate::lib::functional::function_7;
+use crate::lib::memory::Delete;
+use crate::lib::optional::OptionalMicrotasksScope;
 use crate::src::api::api::{Utils, invoke_finalization_registry_cleanup_from_task};
 use crate::src::execution::isolate;
 use crate::src::execution::microtask_queue::MicrotaskQueue;
 use crate::src::handles::handles::{DirectHandle, HandleScope};
-use crate::src::heap::collection_barrier::Construct;
 use crate::src::heap::heap::Heap;
+use crate::src::objects::compressed_slots::CompressedObjectSlot;
 use crate::src::objects::contexts::NativeContext;
 use crate::src::objects::js_weak_refs::JSFinalizationRegistry;
 use crate::src::objects::objects::WriteBarrierMode;
+use crate::src::objects::tagged::TaggedHeapObject;
 use crate::src::tasks::cancelable_task::CancelableTask;
 use rt::offset_of;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::heap::concurrent_marking::Construct;
 
 /// The GC schedules a cleanup task when the dirty FinalizationRegistry list is
 /// non-empty. The task processes a single FinalizationRegistry and posts another
@@ -35,6 +39,11 @@ pub struct FinalizationRegistryCleanupTask {
 }
 
 impl FinalizationRegistryCleanupTask {
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) {
+        ((**(this as *const *const FinalizationRegistryCleanupTaskVtable)).delete)(this)
+    }
+
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { CancelableTask::destroy(this as *mut CancelableTask); }
 }
@@ -48,6 +57,7 @@ pub struct FinalizationRegistryCleanupTaskVtable {
     pub run_internal: unsafe fn(*mut FinalizationRegistryCleanupTask),
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub static FINALIZATION_REGISTRY_CLEANUP_TASK_VTABLE: rt::Const<(
     rt::VTable<FinalizationRegistryCleanupTaskVtable>,
     rt::VTable<TaskVtable>,
@@ -91,21 +101,19 @@ pub static FINALIZATION_REGISTRY_CLEANUP_TASK_VTABLE: rt::Const<(
     },
 ));
 
+rt::forward!(FinalizationRegistryCleanupTask as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
+
 impl FinalizationRegistryCleanupTask {
     pub unsafe fn construct(this: *mut Self, heap: *mut Heap) {
         CancelableTask::construct(this as *mut CancelableTask, Heap::isolate(heap));
-        (*this).base.base_cancelable.vptr =
-            &raw const FINALIZATION_REGISTRY_CLEANUP_TASK_VTABLE.0.0.slots as *const rt::Table;
-        (*this).base.base_task.vptr =
-            &raw const FINALIZATION_REGISTRY_CLEANUP_TASK_VTABLE.0.1.slots as *const rt::Table;
+        (*this).base.base_cancelable.vptr = rt::table!(FINALIZATION_REGISTRY_CLEANUP_TASK_VTABLE);
+        (*this).base.base_task.vptr = rt::table!(FINALIZATION_REGISTRY_CLEANUP_TASK_VTABLE, 1);
         (*this).heap = heap;
     }
 }
 
-impl Construct<Heap> for FinalizationRegistryCleanupTask {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self, heap: *mut Heap) { FinalizationRegistryCleanupTask::construct(this, heap) }
-}
+#[cfg(not(feature = "libv8.so"))]
+rt::forward!(FinalizationRegistryCleanupTask as Construct<Heap>: construct(this: *mut Self, heap: *mut Heap) = Self::construct);
 
 impl FinalizationRegistryCleanupTask {
     pub unsafe fn slow_assert_no_active_java_script(this: *mut Self) {}
@@ -134,7 +142,7 @@ impl FinalizationRegistryCleanupTask {
         let mut v8_isolate = isolate as *mut Isolate;
         rt::object!(catcher = TryCatch::construct(v8_isolate));
         TryCatch::set_verbose(catcher, true);
-        rt::scoped!(optional_2<MicrotasksScope, OptionalMoveBaseMicrotasksScope>, microtasks_scope = optional_2::<MicrotasksScope, OptionalMoveBaseMicrotasksScope>::new());
+        rt::scoped!(OptionalMicrotasksScope, microtasks_scope = OptionalMicrotasksScope::new());
         let mut microtask_queue = NativeContext::microtask_queue(
             JSFinalizationRegistry::native_context(finalization_registry.arrow().arrow().arrow()).arrow(),
         );
@@ -147,7 +155,7 @@ impl FinalizationRegistryCleanupTask {
             // invoke_finalization_registry_cleanup_from_task will call into V8 API methods,
             // so we need a valid microtasks scope on the stack to avoid running into
             // the CallDepthScope check.
-            optional_2::<MicrotasksScope, OptionalMoveBaseMicrotasksScope>::emplace_2::<
+            OptionalMicrotasksScope::emplace_2::<
                 Isolate,
                 *mut MicrotaskQueue,
                 MicrotasksScopeType,
@@ -175,14 +183,14 @@ impl FinalizationRegistryCleanupTask {
         if JSFinalizationRegistry::needs_cleanup(finalization_registry.arrow().arrow().arrow())
             && !JSFinalizationRegistry::scheduled_for_cleanup(finalization_registry.arrow().arrow().arrow())
         {
-            let nop = FinalizationRegistryCleanupTaskRunInternalClosure { _empty: 0 };
+            let nop = RunInternalClosure { _empty: 0 };
             {
-                rt::temp!(t, function_106);
+                rt::temp!(t, function_7<*mut TaggedHeapObject, *mut CompressedObjectSlot, *mut TaggedHeapObject>);
                 Heap::enqueue_dirty_js_finalization_registry(
                     (*this).heap,
                     finalization_registry.deref(),
                     {
-                        function_106::construct::<FinalizationRegistryCleanupTaskRunInternalClosure>(t.p(), nop);
+                        function_7::<*mut TaggedHeapObject, *mut CompressedObjectSlot, *mut TaggedHeapObject>::construct::<RunInternalClosure>(t.p(), nop);
                         t.live()
                     },
                     WriteBarrierMode::UPDATE_WRITE_BARRIER,
@@ -196,6 +204,12 @@ impl FinalizationRegistryCleanupTask {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct FinalizationRegistryCleanupTaskRunInternalClosure {
+pub struct RunInternalClosure {
     pub _empty: u8,
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../embed/src/heap/finalization_registry_cleanup_task.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

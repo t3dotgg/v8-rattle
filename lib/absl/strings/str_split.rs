@@ -36,8 +36,7 @@
 // From third_party/abseil-cpp/absl/strings/str_split.h
 
 use crate::lib::absl::strings::internal::str_split_internal::{ConvertibleToStringView, Splitter};
-use crate::lib::string::CharTraitsI8;
-use crate::lib::string_view::basic_string_view;
+use crate::lib::string_view::string_view;
 
 /// ByChar
 ///
@@ -61,7 +60,6 @@ use crate::lib::string_view::basic_string_view;
 ///
 ///   using absl::ByChar;
 ///   std::vector<std::string> v = absl::str_split("a-b", ByChar('-'));
-///
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ByChar {
@@ -109,7 +107,7 @@ pub struct AllowEmpty {
 
 impl AllowEmpty {
     #[inline]
-    pub unsafe fn call(self, p1: basic_string_view<i8, CharTraitsI8>) -> bool { true }
+    pub unsafe fn call(self, p1: string_view) -> bool { true }
 }
 
 // ------------------------------------------------------------------------------

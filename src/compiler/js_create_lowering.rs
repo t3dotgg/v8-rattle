@@ -8,12 +8,13 @@ use crate::instance_types;
 use crate::include::v8_internal::EXTERNAL_POINTER_NULL_TAG;
 use crate::include::v8_promise::{Promise, PromiseState};
 use crate::lib::initializer_list::initializer_list;
+use crate::lib::memory::allocator;
 use crate::lib::optional::optional;
-use crate::lib::vector::VectorNodePtrAllocator_2;
-use crate::opaque::{JSDispatchHandleAliasTag, SharedFlagTag};
-use crate::src::base::flags::FlagsBytecodeGraphBuilderFlag;
+use crate::lib::utility::pair;
+use crate::lib::vector::vector;
+use crate::src::base::flags::BytecodeGraphBuilderFlags;
 use crate::src::base::logging::{check, unreachable};
-use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::strong_alias::{JSDispatchHandle, SharedFlag};
 use crate::src::codegen::machine_type::{MachineRepresentation, MachineType};
 use crate::src::common::globals::{
     AllocationType, BranchHint, CollectionKind, CreateArgumentsType, EMBEDDER_DATA_SLOT_SIZE, IterationKind,
@@ -30,7 +31,7 @@ use crate::src::compiler::graph_reducer::{AdvancedReducer, AdvancedReducerEditor
 use crate::src::compiler::heap_refs::{
     AllocationSiteRef, ArrowOperatorHelper, FixedArrayBaseRef, FixedArrayRef, FixedDoubleArrayRef, HeapNumberRef,
     HeapObjectRef, JSArrayRef, JSFunctionRef, JSObjectRef, MapRef, NameRef, NativeContextRef, ObjectRef, OddballType,
-    OptionalRef, RegExpBoilerplateDescriptionRef, ScopeInfoRef, SharedFunctionInfoRef,
+    OptionalMapRef, RegExpBoilerplateDescriptionRef, ScopeInfoRef, SharedFunctionInfoRef,
 };
 use crate::src::compiler::js_graph::JSGraph;
 use crate::src::compiler::js_heap_broker::{BoilerplateMigrationGuardIfNeeded, JSHeapBroker, make_ref_handle};
@@ -43,7 +44,7 @@ use crate::src::compiler::js_operator::{
 };
 use crate::src::compiler::machine_graph::MachineGraph;
 use crate::src::compiler::node::{Effect, Node};
-use crate::src::compiler::node_matchers::HeapObjectMatcherImpl;
+use crate::src::compiler::node_matchers::HeapObjectMatcher;
 use crate::src::compiler::node_properties::NodeProperties;
 use crate::src::compiler::opcodes::IrOpcodeValue;
 use crate::src::compiler::operator::Operator;
@@ -93,7 +94,7 @@ use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::sandbox::trusted_pointer_tag::TRUSTED_POINTER_NULL_TAG;
 use crate::src::utils::boxed_float::Float64;
 use crate::src::zone::zone::Zone;
-use crate::src::zone::zone_containers::{ZoneVector, ZoneVectorFieldAccess};
+use crate::src::zone::zone_containers::{NodeVector, ZoneVector};
 use rt::offset_of;
 
 /// Lowers JSCreate-level operators to fast (inline) allocations.
@@ -115,7 +116,7 @@ impl JSCreateLowering {
         zone: *mut Zone,
     ) -> Self {
         let mut this = Self { base: AdvancedReducer::new(editor), jsgraph, broker, zone };
-        this.base.base.vptr = &raw const JS_CREATE_LOWERING_VTABLE.0.0.slots as *const rt::Table;
+        this.base.base.vptr = rt::table!(JS_CREATE_LOWERING_VTABLE);
         this
     }
 
@@ -226,7 +227,7 @@ impl JSCreateLowering {
             return Reducer::no_change();
         }
         let original_constructor = ObjectRef::as_js_function(
-            &HeapObjectMatcherImpl::ref_(&HeapObjectMatcherImpl::new(new_target), Self::broker(this)).base,
+            &HeapObjectMatcher::ref_(&HeapObjectMatcher::new(new_target), Self::broker(this)).base,
         );
         let slack_tracking_prediction = CompilationDependencies::depend_on_initial_map_instance_size_prediction(
             Self::dependencies(this),
@@ -243,10 +244,7 @@ impl JSCreateLowering {
         );
         AllocationBuilder::store_object_ref(
             &raw mut a,
-            &AccessBuilder::for_map(
-                WriteBarrierKind::MapWriteBarrier,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false),
-            ),
+            &AccessBuilder::for_map(WriteBarrierKind::MapWriteBarrier, SharedFlag::new(false)),
             initial_map.deref().base.base,
         );
         AllocationBuilder::store(
@@ -341,10 +339,7 @@ impl JSCreateLowering {
                     );
                     AllocationBuilder::store(
                         &raw mut a,
-                        &AccessBuilder::for_map(
-                            WriteBarrierKind::MapWriteBarrier,
-                            StrongAlias::<SharedFlagTag, bool>::from_move(false),
-                        ),
+                        &AccessBuilder::for_map(WriteBarrierKind::MapWriteBarrier, SharedFlag::new(false)),
                         arguments_map,
                     );
                     AllocationBuilder::store(
@@ -396,10 +391,7 @@ impl JSCreateLowering {
                     );
                     AllocationBuilder::store(
                         &raw mut a,
-                        &AccessBuilder::for_map(
-                            WriteBarrierKind::MapWriteBarrier,
-                            StrongAlias::<SharedFlagTag, bool>::from_move(false),
-                        ),
+                        &AccessBuilder::for_map(WriteBarrierKind::MapWriteBarrier, SharedFlag::new(false)),
                         arguments_map,
                     );
                     AllocationBuilder::store(
@@ -452,10 +444,7 @@ impl JSCreateLowering {
                     AllocationBuilder::allocate(&raw mut a, JSArray::HEADER_SIZE, AllocationType::Young, Type::any());
                     AllocationBuilder::store(
                         &raw mut a,
-                        &AccessBuilder::for_map(
-                            WriteBarrierKind::MapWriteBarrier,
-                            StrongAlias::<SharedFlagTag, bool>::from_move(false),
-                        ),
+                        &AccessBuilder::for_map(WriteBarrierKind::MapWriteBarrier, SharedFlag::new(false)),
                         jsarray_map,
                     );
                     AllocationBuilder::store(
@@ -543,10 +532,7 @@ impl JSCreateLowering {
                 );
                 AllocationBuilder::store(
                     &raw mut a,
-                    &AccessBuilder::for_map(
-                        WriteBarrierKind::MapWriteBarrier,
-                        StrongAlias::<SharedFlagTag, bool>::from_move(false),
-                    ),
+                    &AccessBuilder::for_map(WriteBarrierKind::MapWriteBarrier, SharedFlag::new(false)),
                     arguments_map,
                 );
                 AllocationBuilder::store(
@@ -604,10 +590,7 @@ impl JSCreateLowering {
                 );
                 AllocationBuilder::store(
                     &raw mut a,
-                    &AccessBuilder::for_map(
-                        WriteBarrierKind::MapWriteBarrier,
-                        StrongAlias::<SharedFlagTag, bool>::from_move(false),
-                    ),
+                    &AccessBuilder::for_map(WriteBarrierKind::MapWriteBarrier, SharedFlag::new(false)),
                     arguments_map,
                 );
                 AllocationBuilder::store(
@@ -664,10 +647,7 @@ impl JSCreateLowering {
                 AllocationBuilder::allocate(&raw mut a, JSArray::HEADER_SIZE, AllocationType::Young, Type::any());
                 AllocationBuilder::store(
                     &raw mut a,
-                    &AccessBuilder::for_map(
-                        WriteBarrierKind::MapWriteBarrier,
-                        StrongAlias::<SharedFlagTag, bool>::from_move(false),
-                    ),
+                    &AccessBuilder::for_map(WriteBarrierKind::MapWriteBarrier, SharedFlag::new(false)),
                     jsarray_map,
                 );
                 AllocationBuilder::store(
@@ -739,10 +719,7 @@ impl JSCreateLowering {
             let undefined = JSGraph::undefined_constant(Self::jsgraph(this)).to_node_ptr();
             AllocationBuilder::store_object_ref(
                 &raw mut a,
-                &AccessBuilder::for_map(
-                    WriteBarrierKind::MapWriteBarrier,
-                    StrongAlias::<SharedFlagTag, bool>::from_move(false),
-                ),
+                &AccessBuilder::for_map(WriteBarrierKind::MapWriteBarrier, SharedFlag::new(false)),
                 initial_map.base.base,
             );
             AllocationBuilder::store(
@@ -840,11 +817,7 @@ impl JSCreateLowering {
         // where this limit is protected.
         effect = TFGraph::new_node_node_node_node_16(
             Self::graph(this),
-            SimplifiedOperatorBuilder::check_bounds(
-                Self::simplified(this),
-                feedback,
-                FlagsBytecodeGraphBuilderFlag::new_3(),
-            ),
+            SimplifiedOperatorBuilder::check_bounds(Self::simplified(this), feedback, BytecodeGraphBuilderFlags::new()),
             length,
             JSGraph::constant_no_hole(Self::jsgraph(this), JSArray::INITIAL_MAX_FAST_ELEMENT_ARRAY as f64),
             effect,
@@ -874,10 +847,7 @@ impl JSCreateLowering {
         );
         AllocationBuilder::store_object_ref(
             &raw mut a,
-            &AccessBuilder::for_map(
-                WriteBarrierKind::MapWriteBarrier,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false),
-            ),
+            &AccessBuilder::for_map(WriteBarrierKind::MapWriteBarrier, SharedFlag::new(false)),
             initial_map.base.base,
         );
         AllocationBuilder::store(
@@ -945,10 +915,7 @@ impl JSCreateLowering {
         );
         AllocationBuilder::store_object_ref(
             &raw mut a,
-            &AccessBuilder::for_map(
-                WriteBarrierKind::MapWriteBarrier,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false),
-            ),
+            &AccessBuilder::for_map(WriteBarrierKind::MapWriteBarrier, SharedFlag::new(false)),
             initial_map.base.base,
         );
         AllocationBuilder::store(
@@ -979,7 +946,7 @@ impl JSCreateLowering {
     pub unsafe fn reduce_new_array_vector(
         this: *mut Self,
         node: *mut Node,
-        values: *mut VectorNodePtrAllocator_2,
+        values: *mut vector<*mut Node, allocator<*mut Node>>,
         mut initial_map: MapRef,
         elements_kind: ElementsKind,
         slack_tracking_prediction: *const SlackTrackingPrediction,
@@ -997,9 +964,10 @@ impl JSCreateLowering {
         // by the {elements_kind} feedback on the {site}, so it's safe to just
         // deoptimize in this case.
         if is_smi_elements_kind(elements_kind) {
-            for value in
-                rt::each(VectorNodePtrAllocator_2::begin(values).__i, VectorNodePtrAllocator_2::end(values).__i)
-            {
+            for value in rt::each(
+                vector::<*mut Node, allocator<*mut Node>>::begin_mut(values).__i,
+                vector::<*mut Node, allocator<*mut Node>>::end_mut(values).__i,
+            ) {
                 if !Type::is(&NodeProperties::get_type(*value), Type::signed_small()) {
                     effect = TFGraph::new_node_node_node_operator_3(
                         Self::graph(this),
@@ -1012,9 +980,10 @@ impl JSCreateLowering {
                 }
             }
         } else if is_double_elements_kind(elements_kind) {
-            for value in
-                rt::each(VectorNodePtrAllocator_2::begin(values).__i, VectorNodePtrAllocator_2::end(values).__i)
-            {
+            for value in rt::each(
+                vector::<*mut Node, allocator<*mut Node>>::begin_mut(values).__i,
+                vector::<*mut Node, allocator<*mut Node>>::end_mut(values).__i,
+            ) {
                 if !Type::is(&NodeProperties::get_type(*value), Type::number()) {
                     effect = TFGraph::new_node_node_node_operator_3(
                         Self::graph(this),
@@ -1039,8 +1008,10 @@ impl JSCreateLowering {
         // Setup elements, properties and length.
         effect = Self::allocate_elements_node(this, effect, control, elements_kind, values);
         let elements = effect;
-        let length =
-            JSGraph::constant_no_hole(Self::jsgraph(this), VectorNodePtrAllocator_2::size(values) as i32 as f64);
+        let length = JSGraph::constant_no_hole(
+            Self::jsgraph(this),
+            vector::<*mut Node, allocator<*mut Node>>::size(values) as i32 as f64,
+        );
         // Perform the allocation of the actual JSArray object.
         let mut a = AllocationBuilder::new(Self::jsgraph(this), Self::broker(this), effect, control);
         AllocationBuilder::allocate(
@@ -1051,10 +1022,7 @@ impl JSCreateLowering {
         );
         AllocationBuilder::store_object_ref(
             &raw mut a,
-            &AccessBuilder::for_map(
-                WriteBarrierKind::MapWriteBarrier,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false),
-            ),
+            &AccessBuilder::for_map(WriteBarrierKind::MapWriteBarrier, SharedFlag::new(false)),
             initial_map.base.base,
         );
         AllocationBuilder::store(
@@ -1092,7 +1060,7 @@ impl JSCreateLowering {
         }
         let new_target = NodeProperties::get_value_input(node, 1);
         let original_constructor = ObjectRef::as_js_function(
-            &HeapObjectMatcherImpl::ref_(&HeapObjectMatcherImpl::new(new_target), Self::broker(this)).base,
+            &HeapObjectMatcher::ref_(&HeapObjectMatcher::new(new_target), Self::broker(this)).base,
         );
         let slack_tracking_prediction = CompilationDependencies::depend_on_initial_map_instance_size_prediction(
             Self::dependencies(this),
@@ -1144,29 +1112,18 @@ impl JSCreateLowering {
                         ElementsKind::PACKED_ELEMENTS
                     },
                 );
-                return {
-                    let mut t = rt::room!([*mut Node; 1]);
-                    rt::temp!(t_2, VectorNodePtrAllocator_2);
-                    VectorNodePtrAllocator_2::construct_from_initializer_list(
-                        t_2.p(),
-                        initializer_list::<*mut Node> {
-                            __begin: {
-                                t = [length];
-                                &raw const t
-                            } as *const *mut Node,
-                            __size: 1,
-                        },
-                    );
-                    Self::reduce_new_array_vector(
-                        this,
-                        node,
-                        t_2.live(),
-                        initial_map.deref(),
-                        elements_kind,
-                        &raw const slack_tracking_prediction,
-                        CreateArrayParameters::call_feedback(p),
-                    )
-                };
+                return Self::reduce_new_array_vector(
+                    this,
+                    node,
+                    &mut rt::scoped(vector::<*mut Node, allocator<*mut Node>>::from_initializer_list(
+                        initializer_list::of(&[length]),
+                    ))
+                    .0,
+                    initial_map.deref(),
+                    elements_kind,
+                    &raw const slack_tracking_prediction,
+                    CreateArrayParameters::call_feedback(p),
+                );
             }
             if Type::is(&raw const length_type, Type::signed_small())
                 && Type::min(&raw const length_type) >= 0.0
@@ -1204,8 +1161,11 @@ impl JSCreateLowering {
             let mut values_all_smis = true;
             let mut values_all_numbers = true;
             let mut values_any_nonnumber = false;
-            rt::scoped!(VectorNodePtrAllocator_2, values = VectorNodePtrAllocator_2::new());
-            VectorNodePtrAllocator_2::reserve(&raw mut values, CreateArrayParameters::arity(p));
+            rt::scoped!(
+                vector<*mut Node, allocator<*mut Node>>,
+                values = vector::<*mut Node, allocator<*mut Node>>::new()
+            );
+            vector::<*mut Node, allocator<*mut Node>>::reserve(&raw mut values, CreateArrayParameters::arity(p));
             for i in 0..arity {
                 let value = NodeProperties::get_value_input(node, 2 + i);
                 let value_type = NodeProperties::get_type(value);
@@ -1218,7 +1178,7 @@ impl JSCreateLowering {
                 if !Type::maybe(&raw const value_type, Type::number()) {
                     values_any_nonnumber = true;
                 }
-                VectorNodePtrAllocator_2::push_back(&raw mut values, value);
+                vector::<*mut Node, allocator<*mut Node>>::push_back_copy(&raw mut values, value);
             }
             // Try to figure out the ideal elements kind statically.
             if values_all_smis {
@@ -1249,19 +1209,15 @@ impl JSCreateLowering {
                 // we cannot inline this invocation of the Array constructor here.
                 return Reducer::no_change();
             }
-            return {
-                rt::temp!(t, VectorNodePtrAllocator_2);
-                VectorNodePtrAllocator_2::construct_copy(t.p(), &raw const values);
-                Self::reduce_new_array_vector(
-                    this,
-                    node,
-                    t.live(),
-                    initial_map.deref(),
-                    elements_kind,
-                    &raw const slack_tracking_prediction,
-                    CreateArrayParameters::call_feedback(p),
-                )
-            };
+            return Self::reduce_new_array_vector(
+                this,
+                node,
+                &mut rt::scoped(vector::<*mut Node, allocator<*mut Node>>::new_copy(&raw const values)).0,
+                initial_map.deref(),
+                elements_kind,
+                &raw const slack_tracking_prediction,
+                CreateArrayParameters::call_feedback(p),
+            );
         }
         Reducer::no_change()
     }
@@ -1281,10 +1237,7 @@ impl JSCreateLowering {
         );
         AllocationBuilder::store_object_ref(
             &raw mut a,
-            &AccessBuilder::for_map(
-                WriteBarrierKind::MapWriteBarrier,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false),
-            ),
+            &AccessBuilder::for_map(WriteBarrierKind::MapWriteBarrier, SharedFlag::new(false)),
             NativeContextRef::initial_array_iterator_map(&Self::native_context(this), Self::broker(this)).base.base,
         );
         AllocationBuilder::store(
@@ -1348,10 +1301,7 @@ impl JSCreateLowering {
         );
         AllocationBuilder::store_object_ref(
             &raw mut a,
-            &AccessBuilder::for_map(
-                WriteBarrierKind::MapWriteBarrier,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false),
-            ),
+            &AccessBuilder::for_map(WriteBarrierKind::MapWriteBarrier, SharedFlag::new(false)),
             NativeContextRef::async_function_object_map(&Self::native_context(this), Self::broker(this)).base.base,
         );
         AllocationBuilder::store(
@@ -1450,10 +1400,7 @@ impl JSCreateLowering {
         );
         AllocationBuilder::store_object_ref(
             &raw mut a,
-            &AccessBuilder::for_map(
-                WriteBarrierKind::MapWriteBarrier,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false),
-            ),
+            &AccessBuilder::for_map(WriteBarrierKind::MapWriteBarrier, SharedFlag::new(false)),
             map_for_collection_iteration_kind(
                 Self::broker(this),
                 Self::native_context(this),
@@ -1522,10 +1469,7 @@ impl JSCreateLowering {
         );
         AllocationBuilder::store_object_ref(
             &raw mut a,
-            &AccessBuilder::for_map(
-                WriteBarrierKind::MapWriteBarrier,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false),
-            ),
+            &AccessBuilder::for_map(WriteBarrierKind::MapWriteBarrier, SharedFlag::new(false)),
             map.base.base,
         );
         AllocationBuilder::store(
@@ -1587,7 +1531,7 @@ impl JSCreateLowering {
             // TODO(olivf): Dispatch handles should be supported in deopt metadata.
             JSGraph::smi_constant(
                 Self::jsgraph(this),
-                *StrongAlias::<JSDispatchHandleAliasTag, u32>::value_2(&mut Isolate::builtin_dispatch_handle_builtin(
+                *JSDispatchHandle::value_move(&mut Isolate::builtin_dispatch_handle_builtin(
                     JSGraph::isolate(Self::jsgraph(this)),
                     SharedFunctionInfoRef::builtin_id(&raw const shared),
                 )) as i32,
@@ -1623,10 +1567,7 @@ impl JSCreateLowering {
         );
         AllocationBuilder::store_object_ref(
             &raw mut a,
-            &AccessBuilder::for_map(
-                WriteBarrierKind::MapWriteBarrier,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false),
-            ),
+            &AccessBuilder::for_map(WriteBarrierKind::MapWriteBarrier, SharedFlag::new(false)),
             function_map.base.base,
         );
         AllocationBuilder::store(
@@ -1693,10 +1634,7 @@ impl JSCreateLowering {
         AllocationBuilder::allocate(&raw mut a, JSIteratorResult::SIZE as i32, AllocationType::Young, Type::any());
         AllocationBuilder::store(
             &raw mut a,
-            &AccessBuilder::for_map(
-                WriteBarrierKind::MapWriteBarrier,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false),
-            ),
+            &AccessBuilder::for_map(WriteBarrierKind::MapWriteBarrier, SharedFlag::new(false)),
             iterator_result_map,
         );
         AllocationBuilder::store(
@@ -1735,10 +1673,7 @@ impl JSCreateLowering {
         );
         AllocationBuilder::store(
             &raw mut a,
-            &AccessBuilder::for_map(
-                WriteBarrierKind::MapWriteBarrier,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false),
-            ),
+            &AccessBuilder::for_map(WriteBarrierKind::MapWriteBarrier, SharedFlag::new(false)),
             map,
         );
         AllocationBuilder::store(
@@ -1802,10 +1737,7 @@ impl JSCreateLowering {
         AllocationBuilder::allocate(&raw mut a, JSArray::HEADER_SIZE, AllocationType::Young, Type::any());
         AllocationBuilder::store(
             &raw mut a,
-            &AccessBuilder::for_map(
-                WriteBarrierKind::MapWriteBarrier,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false),
-            ),
+            &AccessBuilder::for_map(WriteBarrierKind::MapWriteBarrier, SharedFlag::new(false)),
             array_map,
         );
         AllocationBuilder::store(
@@ -1840,10 +1772,7 @@ impl JSCreateLowering {
         );
         AllocationBuilder::store_object_ref(
             &raw mut a,
-            &AccessBuilder::for_map(
-                WriteBarrierKind::MapWriteBarrier,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false),
-            ),
+            &AccessBuilder::for_map(WriteBarrierKind::MapWriteBarrier, SharedFlag::new(false)),
             promise_map.base.base,
         );
         AllocationBuilder::store(
@@ -1981,10 +1910,7 @@ impl JSCreateLowering {
         );
         AllocationBuilder::store(
             &raw mut a,
-            &AccessBuilder::for_map(
-                WriteBarrierKind::MapWriteBarrier,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false),
-            ),
+            &AccessBuilder::for_map(WriteBarrierKind::MapWriteBarrier, SharedFlag::new(false)),
             js_object_map,
         );
         AllocationBuilder::store(
@@ -2229,16 +2155,16 @@ impl JSCreateLowering {
     }
 }
 
-pub unsafe fn get_object_create_map(broker: *mut JSHeapBroker, prototype: HeapObjectRef) -> OptionalRef<MapRef> {
+pub unsafe fn get_object_create_map(broker: *mut JSHeapBroker, prototype: HeapObjectRef) -> OptionalMapRef {
     let standard_map = JSFunctionRef::initial_map(
         &NativeContextRef::object_function(&JSHeapBroker::target_native_context(broker), broker),
         broker,
     );
     if ObjectRef::equals(&raw const prototype.base, MapRef::prototype(&raw const standard_map, broker).base) {
-        return OptionalRef::from_ref_map_ref(standard_map);
+        return OptionalMapRef::from_ref_map_ref(standard_map);
     }
     if matches!(MapRef::oddball_type(&HeapObjectRef::map(&raw const prototype, broker), broker), OddballType::Null) {
-        return OptionalRef::from_ref_map_ref(NativeContextRef::slow_object_with_null_prototype_map(
+        return OptionalMapRef::from_ref_map_ref(NativeContextRef::slow_object_with_null_prototype_map(
             &JSHeapBroker::target_native_context(broker),
             broker,
         ));
@@ -2246,7 +2172,7 @@ pub unsafe fn get_object_create_map(broker: *mut JSHeapBroker, prototype: HeapOb
     if ObjectRef::is_js_object(&raw const prototype.base) {
         return JSObjectRef::get_object_create_map(&ObjectRef::as_js_object(&raw const prototype.base), broker);
     }
-    OptionalRef::new()
+    OptionalMapRef::new()
 }
 
 impl JSCreateLowering {
@@ -2278,10 +2204,7 @@ impl JSCreateLowering {
             AllocationBuilder::allocate(&raw mut a, size, AllocationType::Young, Type::any());
             AllocationBuilder::store_object_ref(
                 &raw mut a,
-                &AccessBuilder::for_map(
-                    WriteBarrierKind::MapWriteBarrier,
-                    StrongAlias::<SharedFlagTag, bool>::from_move(false),
-                ),
+                &AccessBuilder::for_map(WriteBarrierKind::MapWriteBarrier, SharedFlag::new(false)),
                 map.base.base,
             );
             AllocationBuilder::store(
@@ -2354,10 +2277,7 @@ impl JSCreateLowering {
         AllocationBuilder::allocate(&raw mut a, instance_size, AllocationType::Young, Type::any());
         AllocationBuilder::store_object_ref(
             &raw mut a,
-            &AccessBuilder::for_map(
-                WriteBarrierKind::MapWriteBarrier,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false),
-            ),
+            &AccessBuilder::for_map(WriteBarrierKind::MapWriteBarrier, SharedFlag::new(false)),
             instance_map.base.base,
         );
         AllocationBuilder::store(&raw mut a, &AccessBuilder::for_js_object_properties_or_hash(), properties);
@@ -2405,10 +2325,7 @@ impl JSCreateLowering {
         );
         AllocationBuilder::store_object_ref(
             &raw mut a,
-            &AccessBuilder::for_map(
-                WriteBarrierKind::MapWriteBarrier,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false),
-            ),
+            &AccessBuilder::for_map(WriteBarrierKind::MapWriteBarrier, SharedFlag::new(false)),
             map.base.base,
         );
         AllocationBuilder::store(
@@ -2739,9 +2656,9 @@ impl JSCreateLowering {
         effect: *mut Node,
         control: *mut Node,
         elements_kind: ElementsKind,
-        values: *const VectorNodePtrAllocator_2,
+        values: *const vector<*mut Node, allocator<*mut Node>>,
     ) -> *mut Node {
-        let capacity = VectorNodePtrAllocator_2::size(values) as i32;
+        let capacity = vector::<*mut Node, allocator<*mut Node>>::size(values) as i32;
         let elements_map: Handle<Map> = if is_double_elements_kind(elements_kind) {
             FactoryBase::<Factory>::fixed_double_array_map::<Isolate>(Self::factory(this) as *mut FactoryBase<Factory>)
         } else {
@@ -2766,7 +2683,7 @@ impl JSCreateLowering {
                 &raw mut a,
                 &raw const access,
                 index,
-                *VectorNodePtrAllocator_2::index_const(values, i as usize),
+                *vector::<*mut Node, allocator<*mut Node>>::index(values, i as usize),
             );
         }
         AllocationBuilder::finish(&raw mut a)
@@ -2781,7 +2698,7 @@ impl JSCreateLowering {
         max_properties: *mut i32,
     ) -> optional<*mut Node> {
         if max_depth == 0 {
-            return optional::new_4();
+            return optional::<*mut Node>::new_2();
         }
         // Prevent concurrent migrations of boilerplate objects.
         rt::object!(boilerplate_access_guard = BoilerplateMigrationGuardIfNeeded::construct(Self::broker(this)));
@@ -2803,14 +2720,14 @@ impl JSCreateLowering {
                 boilerplate_map.base.base,
             )
         {
-            return optional::new_4();
+            return optional::<*mut Node>::new_2();
         }
         // Bail out if the boilerplate map has been deprecated.  The map could of
         // course be deprecated at some point after the line below, but it's not a
         // correctness issue -- it only means the literal won't be created with the
         // most up to date map(s).
         if MapRef::is_deprecated(&raw const boilerplate_map) {
-            return optional::new_4();
+            return optional::<*mut Node>::new_2();
         }
         // We currently only support in-object properties.
         if matches!(
@@ -2819,7 +2736,7 @@ impl JSCreateLowering {
         ) || MapRef::is_dictionary_map(&HeapObjectRef::map(&raw const boilerplate.base.base, Self::broker(this)))
             || !JSObjectRef::raw_properties_or_hash(&raw const boilerplate, Self::broker(this)).has_value()
         {
-            return optional::new_4();
+            return optional::<*mut Node>::new_2();
         }
         let properties =
             JSObjectRef::raw_properties_or_hash(&raw const boilerplate, Self::broker(this)).deref_object_ref();
@@ -2830,11 +2747,11 @@ impl JSCreateLowering {
             )
             || ObjectRef::equals(&raw const properties, JSHeapBroker::empty_property_array(Self::broker(this)).base);
         if !empty {
-            return optional::new_4();
+            return optional::<*mut Node>::new_2();
         }
         // Compute the in-object properties to store first (might have effects).
-        let mut inobject_fields = ZoneVectorFieldAccess::new(Self::zone(this));
-        ZoneVectorFieldAccess::reserve_2(
+        let mut inobject_fields = ZoneVector::<pair<FieldAccess, *mut Node>>::new(Self::zone(this));
+        ZoneVector::<pair<FieldAccess, *mut Node>>::reserve_3(
             &raw mut inobject_fields,
             MapRef::get_in_object_properties(&raw const boilerplate_map) as usize,
         );
@@ -2852,7 +2769,7 @@ impl JSCreateLowering {
                 let v = *max_properties;
                 *max_properties = v.wrapping_sub(1);
                 if v == 0 {
-                    return optional::new_4();
+                    return optional::<*mut Node>::new_2();
                 }
                 let property_name = MapRef::get_property_key(&raw const boilerplate_map, Self::broker(this), i);
                 let mut index =
@@ -2863,7 +2780,7 @@ impl JSCreateLowering {
                         BaseTaggedness::TaggedBase,
                         index.offset(),
                         MaybeHandle::<Name>::from_handle::<Name>(NameRef::object(&raw const property_name)),
-                        OptionalRef::<MapRef>::new(),
+                        OptionalMapRef::new(),
                         Type::any(),
                         MachineType::AnyTagged(),
                         WriteBarrierKind::FullWriteBarrier,
@@ -2874,7 +2791,7 @@ impl JSCreateLowering {
                         TRUSTED_POINTER_NULL_TAG,
                         false,
                         false,
-                        StrongAlias::<SharedFlagTag, bool>::from_move(false)
+                        SharedFlag::new(false)
                     )
                 );
                 // Note: the use of raw_inobject_property_at (vs. the higher-level
@@ -2884,7 +2801,7 @@ impl JSCreateLowering {
                 let maybe_boilerplate_value =
                     JSObjectRef::raw_inobject_property_at(&raw const boilerplate, Self::broker(this), index);
                 if !maybe_boilerplate_value.has_value() {
-                    return optional::new_4();
+                    return optional::<*mut Node>::new_2();
                 }
                 // Note: We don't need to take a compilation dependency verifying the value
                 // of `boilerplate_value`, since boilerplate properties are constant after
@@ -2917,7 +2834,7 @@ impl JSCreateLowering {
                         max_properties,
                     );
                     if !maybe_value.base.base.base.base.base.has_value() {
-                        return optional::new_4();
+                        return optional::<*mut Node>::new_2();
                     }
                     effect = *optional::<*mut Node>::value_mut(&raw mut maybe_value);
                     effect
@@ -2944,10 +2861,7 @@ impl JSCreateLowering {
                     );
                     AllocationBuilder::store_object_ref(
                         &raw mut builder,
-                        &AccessBuilder::for_map(
-                            WriteBarrierKind::MapWriteBarrier,
-                            StrongAlias::<SharedFlagTag, bool>::from_move(false),
-                        ),
+                        &AccessBuilder::for_map(WriteBarrierKind::MapWriteBarrier, SharedFlag::new(false)),
                         map.base.base,
                     );
                     AllocationBuilder::store(
@@ -2963,7 +2877,7 @@ impl JSCreateLowering {
                     // is compatible with it.
                     JSGraph::constant_maybe_hole(Self::jsgraph(this), boilerplate_value, Self::broker(this))
                 };
-                ZoneVectorFieldAccess::push_back_move_3(
+                ZoneVector::<pair<FieldAccess, *mut Node>>::push_back_2(
                     &raw mut inobject_fields,
                     &mut make_pair_field_access(access, value),
                 );
@@ -2972,7 +2886,7 @@ impl JSCreateLowering {
         }
         // Fill slack at the end of the boilerplate object with filler maps.
         let boilerplate_length = MapRef::get_in_object_properties(&raw const boilerplate_map);
-        let mut index = ZoneVectorFieldAccess::size(&raw const inobject_fields) as i32;
+        let mut index = ZoneVector::<pair<FieldAccess, *mut Node>>::size(&raw const inobject_fields) as i32;
         while index < boilerplate_length {
             // TODO(wenyuzhao): Fix incorrect MachineType when V8_MAP_PACKING is
             // enabled.
@@ -2984,7 +2898,7 @@ impl JSCreateLowering {
                     Self::factory(this) as *mut FactoryBase<Factory>,
                 )),
             );
-            ZoneVectorFieldAccess::push_back_move_3(
+            ZoneVector::<pair<FieldAccess, *mut Node>>::push_back_2(
                 &raw mut inobject_fields,
                 &mut make_pair_field_access(&raw mut access, value),
             );
@@ -2994,7 +2908,7 @@ impl JSCreateLowering {
         let mut maybe_elements =
             Self::try_allocate_fast_literal_elements(this, effect, control, boilerplate, max_depth, max_properties);
         if !maybe_elements.base.base.base.base.base.has_value() {
-            return optional::new_4();
+            return optional::<*mut Node>::new_2();
         }
         let elements = *optional::<*mut Node>::value_mut(&raw mut maybe_elements);
         if Operator::effect_output_count(Node::op(elements)) > 0 {
@@ -3010,10 +2924,7 @@ impl JSCreateLowering {
         );
         AllocationBuilder::store_object_ref(
             &raw mut builder,
-            &AccessBuilder::for_map(
-                WriteBarrierKind::MapWriteBarrier,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false),
-            ),
+            &AccessBuilder::for_map(WriteBarrierKind::MapWriteBarrier, SharedFlag::new(false)),
             boilerplate_map.base.base,
         );
         AllocationBuilder::store(
@@ -3034,8 +2945,8 @@ impl JSCreateLowering {
             );
         }
         for inobject_field in rt::each(
-            ZoneVectorFieldAccess::begin(&raw mut inobject_fields),
-            ZoneVectorFieldAccess::end(&raw mut inobject_fields),
+            ZoneVector::<pair<FieldAccess, *mut Node>>::begin_mut(&raw mut inobject_fields),
+            ZoneVector::<pair<FieldAccess, *mut Node>>::end_mut(&raw mut inobject_fields),
         ) {
             AllocationBuilder::store(&raw mut builder, &raw const (*inobject_field).first, (*inobject_field).second);
         }
@@ -3053,7 +2964,7 @@ impl JSCreateLowering {
         let maybe_boilerplate_elements =
             JSObjectRef::elements(&raw const boilerplate, Self::broker(this), RELAXED_LOAD);
         if !maybe_boilerplate_elements.has_value() {
-            return optional::new_4();
+            return optional::<*mut Node>::new_2();
         }
         let boilerplate_elements = maybe_boilerplate_elements.value();
         // Protect against concurrent changes to the boilerplate object by checking
@@ -3085,19 +2996,18 @@ impl JSCreateLowering {
             ));
         }
         // Compute the elements to store first (might have effects).
-        let mut elements_values =
-            ZoneVector::<*mut Node>::with_size_usize_zone(elements_length as usize, Self::zone(this));
+        let mut elements_values = NodeVector::with_size_usize_zone(elements_length as usize, Self::zone(this));
         if ObjectRef::is_fixed_double_array(&raw const boilerplate_elements.base.base) {
             let size = <PrimitiveArrayBase<FixedDoubleArray, f64>>::size_for(FixedArrayBaseRef::length(
                 &raw const boilerplate_elements,
             ) as i32) as u32;
             if size > MAX_REGULAR_HEAP_OBJECT_SIZE as u32 {
-                return optional::new_4();
+                return optional::<*mut Node>::new_2();
             }
             let elements = ObjectRef::as_fixed_double_array(&raw const boilerplate_elements.base.base);
             for i in 0..elements_length {
                 let value = FixedDoubleArrayRef::get_from_immutable_fixed_double_array(&raw const elements, i as i32);
-                *ZoneVector::<*mut Node>::index(&raw mut elements_values, i as usize) = if value.is_hole_nan() {
+                *NodeVector::index_mut(&raw mut elements_values, i as usize) = if value.is_hole_nan() {
                     JSGraph::the_hole_constant(Self::jsgraph(this)).to_node_ptr()
                 } else {
                     JSGraph::constant_no_hole(Self::jsgraph(this), Float64::get_scalar(&raw const value))
@@ -3109,11 +3019,11 @@ impl JSCreateLowering {
                 let v = *max_properties;
                 *max_properties = v.wrapping_sub(1);
                 if v == 0 {
-                    return optional::new_4();
+                    return optional::<*mut Node>::new_2();
                 }
                 let element_value = FixedArrayRef::try_get(&raw const elements, Self::broker(this), i);
                 if !element_value.has_value() {
-                    return optional::new_4();
+                    return optional::<*mut Node>::new_2();
                 }
                 if ObjectRef::is_js_object(ArrowOperatorHelper::<ObjectRef>::arrow(
                     &mut element_value.arrow_object_ref(),
@@ -3129,17 +3039,16 @@ impl JSCreateLowering {
                         max_properties,
                     );
                     if !object.base.base.base.base.base.has_value() {
-                        return optional::new_4();
+                        return optional::<*mut Node>::new_2();
                     }
                     effect = *optional::<*mut Node>::deref_mut(&raw mut object);
-                    *ZoneVector::<*mut Node>::index(&raw mut elements_values, i as usize) = effect;
+                    *NodeVector::index_mut(&raw mut elements_values, i as usize) = effect;
                 } else {
-                    *ZoneVector::<*mut Node>::index(&raw mut elements_values, i as usize) =
-                        JSGraph::constant_maybe_hole(
-                            Self::jsgraph(this),
-                            element_value.deref_object_ref(),
-                            Self::broker(this),
-                        );
+                    *NodeVector::index_mut(&raw mut elements_values, i as usize) = JSGraph::constant_maybe_hole(
+                        Self::jsgraph(this),
+                        element_value.deref_object_ref(),
+                        Self::broker(this),
+                    );
                 }
             }
         }
@@ -3165,7 +3074,7 @@ impl JSCreateLowering {
                 &raw mut ab,
                 &raw const access,
                 JSGraph::constant_no_hole(Self::jsgraph(this), i as f64),
-                *ZoneVector::<*mut Node>::index(&raw mut elements_values, i as usize),
+                *NodeVector::index_mut(&raw mut elements_values, i as usize),
             );
         }
         optional::from_v(AllocationBuilder::finish(&raw mut ab))
@@ -3195,10 +3104,7 @@ impl JSCreateLowering {
         );
         AllocationBuilder::store_object_ref(
             &raw mut builder,
-            &AccessBuilder::for_map(
-                WriteBarrierKind::MapWriteBarrier,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false),
-            ),
+            &AccessBuilder::for_map(WriteBarrierKind::MapWriteBarrier, SharedFlag::new(false)),
             initial_map.base.base,
         );
         AllocationBuilder::store(

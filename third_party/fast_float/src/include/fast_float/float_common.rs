@@ -2,6 +2,7 @@
 
 use crate::lib::bit::bit_cast;
 use crate::lib::system_error::errc;
+use crate::third_party::fast_float::src::include::fast_float::parse_number::IsSpace;
 
 pub const BASIC_JSON_FMT: chars_format = 1 << 5;
 
@@ -25,14 +26,14 @@ pub mod chars_format_ {
     pub const GENERAL: usize = FIXED | SCIENTIFIC;
     pub const ALLOW_LEADING_PLUS: usize = 1 << 7;
     pub const SKIP_WHITE_SPACE: usize = 1 << 8;
-    /// ECMA_SCRIPT DecimalLiteral (strict mode):
+    /// ECMAScript DecimalLiteral (strict mode):
     /// https://tc39.es/ecma262/#prod-DecimalLiteral
     /// Like JSON, the integer part must not have leading zeros ("01" is
     /// rejected), but unlike JSON the integer part may be empty (".5") and the
     /// fractional part may be empty ("5.", "5.e3"). A leading minus sign is
     /// accepted, and a leading plus sign with allow_leading_plus.
     pub const JAVASCRIPT: usize = 533;
-    /// ECMA_SCRIPT DecimalLiteral in sloppy mode, which adds Annex B's
+    /// ECMAScript DecimalLiteral in sloppy mode, which adds Annex B's
     /// NonOctalDecimalIntegerLiteral: a leading zero is accepted when one of
     /// the digits is 8 or 9 ("08.5" is 8.5). A leading zero followed only by
     /// octal digits is a LegacyOctalIntegerLiteral ("0775"): it is not a
@@ -49,16 +50,20 @@ pub struct from_chars_result_t<UC> {
     pub ec: errc,
 }
 
+pub type from_chars_result = from_chars_result_t<i8>;
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct parse_options_t<UC> {
-    /// * Which number formats are accepted
+    /// Which number formats are accepted
     pub format: chars_format,
-    /// * The character used as decimal point
+    /// The character used as decimal point
     pub decimal_point: UC,
-    /// * The base used for integers
+    /// The base used for integers
     pub base: i32,
 }
+
+pub type parse_options = parse_options_t<i8>;
 
 #[inline(always)]
 pub unsafe fn cpp20_and_in_constexpr() -> bool { false }
@@ -123,12 +128,12 @@ impl span<usize> {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct value128 {
+pub struct Value128 {
     pub low: usize,
     pub high: usize,
 }
 
-impl value128 {
+impl Value128 {
     #[inline]
     pub unsafe fn new() -> Self { Self { low: 0, high: 0 } }
 }
@@ -192,13 +197,13 @@ pub unsafe fn umul128_generic(ab: usize, cd: usize, hi: *mut usize) -> usize {
 
 /// compute 64-bit a*b
 #[inline(always)]
-pub unsafe fn full_multiplication(a: usize, b: usize) -> value128 {
+pub unsafe fn full_multiplication(a: usize, b: usize) -> Value128 {
     if cpp20_and_in_constexpr() {
-        let mut answer = value128::new();
+        let mut answer = Value128::new();
         answer.low = umul128_generic(a, b, &raw mut answer.high);
         return answer;
     }
-    let mut answer = value128::new();
+    let mut answer = Value128::new();
     let r = (a as u128).wrapping_mul(b as u128);
     answer.low = r as usize;
     answer.high = (r >> 64) as usize;
@@ -368,10 +373,6 @@ pub static SPACE_LUT_VALUE: rt::Const<[bool; 256]> = rt::Const::new([
     false, false, false, false, false, false, false, false, false, false, false, false, false, false, false,
 ]);
 
-pub trait IsSpace: Sized {
-    unsafe fn is_space(c: Self) -> bool;
-}
-
 #[inline]
 pub unsafe fn is_space_u16(c: u16) -> bool {
     // wchar_t and char can be signed, so a negative code unit slips past a plain
@@ -388,15 +389,8 @@ pub unsafe fn is_space_i8(c: i8) -> bool {
     (c as u8 as i32) < 256 && *(SPACE_LUT_VALUE.p() as *const bool).offset(c as u8 as isize)
 }
 
-impl IsSpace for u16 {
-    #[inline(always)]
-    unsafe fn is_space(c: Self) -> bool { is_space_u16(c) }
-}
-
-impl IsSpace for i8 {
-    #[inline(always)]
-    unsafe fn is_space(c: Self) -> bool { is_space_i8(c) }
-}
+rt::forward!(u16 as IsSpace: is_space(c: Self) -> bool = is_space_u16);
+rt::forward!(i8 as IsSpace: is_space(c: Self) -> bool = is_space_i8);
 
 #[inline]
 pub unsafe fn int_cmp_zeros<UC: Copy>() -> usize {

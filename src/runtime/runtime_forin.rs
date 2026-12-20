@@ -4,12 +4,11 @@
 //
 // From src/runtime/runtime-forin.cc
 
-use crate::include::v8_maybe::{Maybe, NULL_MAYBE, just_move};
-use crate::opaque::HeapObjectSizeTag;
+use crate::include::v8_maybe::{Maybe, NULL_MAYBE, just};
 use crate::src::base::logging::unreachable;
-use crate::src::base::strong_alias::StrongAlias;
-use crate::src::common::globals::{AllocationType, ArgumentsType, WhereToStart};
-use crate::src::execution::arguments::Arguments;
+use crate::src::base::strong_alias::SafeHeapObjectSize;
+use crate::src::common::globals::{AllocationType, WhereToStart};
+use crate::src::execution::arguments::RuntimeArguments;
 use crate::src::execution::isolate::{Isolate, assign_return_failure_on_exception};
 use crate::src::flags::flags::V8_FLAGS;
 use crate::src::handles::handles::{DirectHandle, Handle, HandleScope, direct_handle_tagged};
@@ -41,7 +40,7 @@ use crate::src::objects::property_details::{
 use crate::src::objects::smi::Smi;
 use crate::src::objects::struct_::ForInEnumeratorHolder;
 use crate::src::objects::tagged::{Tagged, TaggedObject};
-use crate::src::objects::union::UnionHeapNumberBigInt;
+use crate::src::objects::union::JSAny;
 use crate::src::roots::roots::ReadOnlyRoots;
 
 pub unsafe fn try_create_enumerator_holder(
@@ -49,7 +48,7 @@ pub unsafe fn try_create_enumerator_holder(
     receiver: DirectHandle<JSReceiver>,
     accumulator: *mut FastKeyAccumulator,
 ) -> MaybeDirectHandle<ForInEnumeratorHolder> {
-    if !(*V8_FLAGS.p()).forin_enumerator_holder.to_bool() {
+    if !V8_FLAGS.forin_enumerator_holder.to_bool() {
         return MaybeDirectHandle::new();
     }
     if !is_js_object_heap_object(receiver.deref().base) {
@@ -72,7 +71,7 @@ pub unsafe fn try_create_enumerator_holder(
         }
         elem_len = Smi::to_int(length) as u32;
     } else {
-        elem_len = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
+        elem_len = *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
             JSObject::elements(object.arrow().arrow().arrow()).arrow(),
         ));
         if elem_len == 0 || !Smi::is_valid_u32(elem_len) {
@@ -97,8 +96,8 @@ pub unsafe fn try_create_enumerator_holder(
                 isolate,
             );
             if enum_length as u32
-                <= *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
-                    keys.arrow().arrow().arrow() as *const FixedArrayBase,
+                <= *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
+                    keys.arrow().arrow().arrow() as *const FixedArrayBase
                 ))
             {
                 Map::set_enum_length(map.arrow().arrow().arrow(), enum_length);
@@ -201,7 +200,7 @@ pub unsafe fn has_enumerable_property(
     key: DirectHandle<Object>,
 ) -> MaybeDirectHandle<Object> {
     let mut success = false;
-    let mut result = just_move::<PropertyAttributes>(ABSENT);
+    let mut result = just::<PropertyAttributes>(ABSENT);
     rt::local!(lookup_key = PropertyKey::construct_with_success_direct_handle(isolate, key, &raw mut success));
     if !success {
         return MaybeDirectHandle::from_handle::<Undefined>(FactoryBase::<Factory>::undefined_value(Isolate::factory(
@@ -212,7 +211,7 @@ pub unsafe fn has_enumerable_property(
     rt::local!(
         it = LookupIterator::construct_with_key(
             isolate,
-            DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_receiver(receiver),
+            DirectHandle::<JSAny>::from_direct_handle_js_receiver(receiver),
             *lookup_key,
             LookupIteratorConfiguration::DEFAULT
         )
@@ -328,15 +327,12 @@ pub unsafe fn has_enumerable_property(
 }
 
 pub unsafe fn runtime_for_in_enumerate(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_for_in_enumerate_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_for_in_enumerate_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_for_in_enumerate_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let receiver = DirectHandle::<JSReceiver>::from_handle(args.at::<JSReceiver>(0));
     let mut result = DirectHandle::<HeapObject>::new();
@@ -347,15 +343,12 @@ pub unsafe fn runtime_for_in_enumerate_impl(
 }
 
 pub unsafe fn runtime_for_in_has_property(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_for_in_has_property_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_for_in_has_property_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_for_in_has_property_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let receiver = DirectHandle::<JSReceiver>::from_handle(args.at::<JSReceiver>(0));
     let key = DirectHandle::<Object>::from_handle(args.at::<Object>(1));

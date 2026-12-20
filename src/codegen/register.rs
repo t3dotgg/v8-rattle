@@ -18,11 +18,8 @@ pub unsafe fn should_pad_arguments(argument_count: i32) -> bool { argument_paddi
 
 #[inline]
 pub unsafe fn are_aliased(regs: Register, regs_2: Register, regs_3: Register) -> bool {
-    let num_different_regs = RegListBase::<Register>::from_initializer_list(initializer_list::<Register> {
-        __begin: &[regs, regs_2, regs_3] as *const [Register; 3] as *const Register,
-        __size: 3,
-    })
-    .count() as i32;
+    let num_different_regs =
+        RegListBase::<Register>::from_initializer_list(initializer_list::of(&[regs, regs_2, regs_3])).count() as i32;
     let num_given_regs: i32 = if regs.base.is_valid() { 1 } else { 0 }
         + if regs_2.base.is_valid() { 1 } else { 0 }
         + if regs_3.base.is_valid() { 1 } else { 0 };

@@ -4,9 +4,9 @@
 //
 // From src/deoptimizer/deoptimize-reason.cc, src/deoptimizer/deoptimize-reason.h
 
-use crate::lib::ostream::{basic_ostream, print_str};
-use crate::src::base::address_region::PrintOpcode;
-use crate::src::base::hashing::HashValue;
+use crate::lib::ostream::{ostream, print_str};
+use crate::src::base::hashing::HashValueWithId;
+use crate::src::compiler::operator::PrintOpcode;
 
 #[repr(u8)]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -84,8 +84,8 @@ pub enum DeoptimizeReason {
 impl DeoptimizeReason {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn deoptimize_reason(number: u8) -> Self {
-        if !matches!(number, 0..=67) {
+    pub const fn from_raw(number: u8) -> Self {
+        if number > Self::WrongValue as u8 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -135,7 +135,7 @@ pub unsafe fn always_preserve_deopt_reason(reason: DeoptimizeReason) -> bool {
     }
 }
 
-pub unsafe fn print_deoptimize_reason(os: *mut basic_ostream, reason: DeoptimizeReason) -> *mut basic_ostream {
+pub unsafe fn print_deoptimize_reason(os: *mut ostream, reason: DeoptimizeReason) -> *mut ostream {
     match reason {
         DeoptimizeReason::OutOfBounds => print_str(os, c"OutOfBounds".as_ptr()),
         DeoptimizeReason::ArrayBufferWasDetached => print_str(os, c"ArrayBufferWasDetached".as_ptr()),
@@ -234,17 +234,11 @@ pub unsafe fn print_deoptimize_reason(os: *mut basic_ostream, reason: Deoptimize
     }
 }
 
-impl PrintOpcode<DeoptimizeReason> for *mut basic_ostream {
-    #[inline(always)]
-    unsafe fn print_opcode(os: Self, reason: DeoptimizeReason) -> Self { print_deoptimize_reason(os, reason) }
-}
+rt::forward!(*mut ostream as PrintOpcode<DeoptimizeReason>: print_opcode(os: Self, reason: DeoptimizeReason) -> Self = print_deoptimize_reason);
 
 pub unsafe fn hash_value(reason: DeoptimizeReason) -> usize { reason as usize }
 
-impl HashValue for DeoptimizeReason {
-    #[inline(always)]
-    unsafe fn hash_value(reason: Self) -> usize { hash_value(reason) }
-}
+rt::forward!(DeoptimizeReason as HashValueWithId: hash_value(reason: Self) -> usize = hash_value);
 
 pub unsafe fn deoptimize_reason_to_string(reason: DeoptimizeReason) -> *const i8 {
     let index = reason as usize;

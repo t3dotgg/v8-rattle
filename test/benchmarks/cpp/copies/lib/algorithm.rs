@@ -15,37 +15,33 @@
 //
 //===----------------------------------------------------------------------===//
 //
-// From third_party/libc++/src/include/__algorithm/count_if.h, third_party/libc++/src/include/__algorithm/equal.h, third_party/libc++/src/include/__algorithm/fill_n.h, third_party/libc++/src/include/__algorithm/max_element.h, third_party/libc++/src/include/__algorithm/min_element.h, third_party/libc++/src/include/__algorithm/nth_element.h, third_party/libc++/src/include/__algorithm/sort.h, third_party/libc++/src/include/__algorithm/transform.h
+// From third_party/libc++/src/include/__algorithm/count_if.h, third_party/libc++/src/include/__algorithm/equal.h, third_party/libc++/src/include/__algorithm/fill_n.h, third_party/libc++/src/include/__algorithm/find_if.h, third_party/libc++/src/include/__algorithm/max_element.h, third_party/libc++/src/include/__algorithm/min_element.h, third_party/libc++/src/include/__algorithm/nth_element.h, third_party/libc++/src/include/__algorithm/sort.h, third_party/libc++/src/include/__algorithm/transform.h
 
 use crate::imports::__libcpp_verbose_abort;
 use crate::lib::algorithm;
-use crate::lib::algorithm::{
-    IterOpsClassicAlgPolicy, LessVoid, __equal_iter_impl_identity, __sort3, __unwrap_iter_2, __unwrap_iter_impl,
-};
+use crate::lib::algorithm::{IterOpsClassicAlgPolicy, LessVoid, __sort3, __unwrap_iter_2, __unwrap_iter_impl};
 use crate::lib::compare::{CmpUnspecifiedParam, ge, lt_strong_ordering_2};
 use crate::lib::debug_utils::__debug_randomize_range;
 use crate::lib::functional::__identity;
 use crate::lib::iterator::{
-    __wrap_iter, back_insert_iterator, cmp_ptr, eq_wrap_iter, eq_wrap_iter_wrap_iter, sub_wrap_iter_ptr_ptr___wrap_iter,
+    __wrap_iter, back_insert_iterator, cmp_ptr, eq_wrap_iter, eq_wrap_iter_wrap_iter, sub_wrap_iter_ptr_ptr,
 };
-use crate::lib::type_traits::{__invoke_identity, __invoke_ref_8};
-use crate::lib::vector::VectorElementOfImplCorpusTypeAllocator;
-use crate::test_::benchmarks::cpp::copies::lib::type_traits::__invoke;
+use crate::lib::memory::{__assume_valid_range, allocator};
+use crate::lib::type_traits::__invoke_identity;
+use crate::lib::vector::vector;
+use crate::test_::benchmarks::cpp::copies::lib::type_traits::{__invoke_benchmark_reporter_run, __invoke_i8, __invoke_void};
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::reporter::BenchmarkReporterRun;
-use crate::third_party::google_benchmark_chrome::src::src::commandlineflags::IsTruthyFlagValueClosure;
-use crate::third_party::google_benchmark_chrome::src::src::statistics::ComputeStatsClosure;
-use crate::third_party::google_benchmark_chrome::src::src::sysinfo::GetCPUCyclesPerSecondClosure;
 
 #[inline]
 pub unsafe fn __count_if(
     mut __first: __wrap_iter<*const BenchmarkReporterRun>,
     __last: __wrap_iter<*const BenchmarkReporterRun>,
-    __pred: *mut ComputeStatsClosure,
+    __pred: impl Fn(*const BenchmarkReporterRun) -> bool + Copy,
     __proj: __identity,
 ) -> isize {
     let mut counter: isize = 0;
     while !eq_wrap_iter_wrap_iter::<BenchmarkReporterRun>(__first, __last) {
-        if __invoke_ref_8::<ComputeStatsClosure, *const BenchmarkReporterRun, bool, 0, (), 0>(
+        if __invoke_benchmark_reporter_run(
             __pred,
             __invoke_identity::<*const BenchmarkReporterRun>(__proj, __first.deref()),
         ) {
@@ -57,18 +53,51 @@ pub unsafe fn __count_if(
 }
 
 #[inline]
+pub unsafe fn count_if(
+    __first: __wrap_iter<*const BenchmarkReporterRun>,
+    __last: __wrap_iter<*const BenchmarkReporterRun>,
+    __pred: impl Fn(*const BenchmarkReporterRun) -> bool + Copy,
+) -> isize {
+    let proj = rt::room!(__identity);
+    __count_if(__first, __last, __pred, proj)
+}
+
+#[inline]
+pub unsafe fn __equal_iter_impl(
+    mut __first1: *const i8,
+    __last1: *const i8,
+    mut __first2: *const i8,
+    __pred: impl Fn(i8, i8) -> bool + Copy,
+    __proj1: __identity,
+    __proj2: __identity,
+) -> bool {
+    while __first1 != __last1 {
+        if !__invoke_i8(
+            __pred,
+            *__invoke_identity::<*const i8>(__proj1, __first1),
+            *__invoke_identity::<*const i8>(__proj2, __first2),
+        ) {
+            return false;
+        }
+        __first1 = __first1.add(1);
+        __first2 = __first2.add(1);
+    }
+    true
+}
+
+#[inline]
 pub unsafe fn equal(
     __first1: __wrap_iter<*const i8>,
     __last1: __wrap_iter<*const i8>,
     __first2: __wrap_iter<*const i8>,
-    mut __pred: GetCPUCyclesPerSecondClosure,
+    __pred: impl Fn(i8, i8) -> bool + Copy,
 ) -> bool {
     let proj = rt::room!(__identity);
-    __equal_iter_impl_identity::<i8, i8, *mut GetCPUCyclesPerSecondClosure, GetCPUCyclesPerSecondClosure>(
+    __equal_iter_impl(
         __unwrap_iter_2::<__wrap_iter<*const i8>, *const i8, __unwrap_iter_impl<__wrap_iter<*const i8>>>(__first1),
         __unwrap_iter_2::<__wrap_iter<*const i8>, *const i8, __unwrap_iter_impl<__wrap_iter<*const i8>>>(__last1),
         __unwrap_iter_2::<__wrap_iter<*const i8>, *const i8, __unwrap_iter_impl<__wrap_iter<*const i8>>>(__first2),
-        &raw mut __pred,
+        __pred,
         proj,
         proj,
     )
@@ -78,18 +107,47 @@ pub unsafe fn equal(
 
 #[inline]
 pub unsafe fn __fill_n(
-    mut __first: back_insert_iterator<VectorElementOfImplCorpusTypeAllocator>,
+    mut __first: back_insert_iterator<vector<usize, allocator<usize>>>,
     mut __n: i32,
     __value: *const usize,
-) -> back_insert_iterator<VectorElementOfImplCorpusTypeAllocator> {
+) -> back_insert_iterator<vector<usize, allocator<usize>>> {
     while __n > 0 {
-        back_insert_iterator::<VectorElementOfImplCorpusTypeAllocator>::assign_usize(
-            back_insert_iterator::<VectorElementOfImplCorpusTypeAllocator>::deref(&raw mut __first),
+        back_insert_iterator::<vector<usize, allocator<usize>>>::assign_copy_usize(
+            back_insert_iterator::<vector<usize, allocator<usize>>>::deref(&raw mut __first),
             *__value,
         );
         __n -= 1;
     }
     __first
+}
+
+#[inline]
+pub unsafe fn __find_if(
+    mut __first: __wrap_iter<*const BenchmarkReporterRun>,
+    mut __last: __wrap_iter<*const BenchmarkReporterRun>,
+    __pred: impl Fn(*const BenchmarkReporterRun) -> bool + Copy,
+    __proj: __identity,
+) -> __wrap_iter<*const BenchmarkReporterRun> {
+    __assume_valid_range::<*const BenchmarkReporterRun>(&raw mut __first, &raw mut __last);
+    while !eq_wrap_iter_wrap_iter::<BenchmarkReporterRun>(__first, __last) {
+        if __invoke_benchmark_reporter_run(
+            __pred,
+            __invoke_identity::<*const BenchmarkReporterRun>(__proj, __first.deref()),
+        ) {
+            break;
+        }
+        __wrap_iter::<*const BenchmarkReporterRun>::inc(&raw mut __first);
+    }
+    __first
+}
+
+#[inline]
+pub unsafe fn find_if(
+    __first: __wrap_iter<*const BenchmarkReporterRun>,
+    __last: __wrap_iter<*const BenchmarkReporterRun>,
+    __pred: impl Fn(*const BenchmarkReporterRun) -> bool + Copy,
+) -> __wrap_iter<*const BenchmarkReporterRun> {
+    __find_if(__first, __last, __pred, rt::zeroed!(__identity))
 }
 
 #[inline]
@@ -100,7 +158,7 @@ pub unsafe fn __max_element(
 ) -> __wrap_iter<*mut f64> {
     if !eq_wrap_iter::<f64>(__first, __last) {
         let mut i = __first;
-        while !eq_wrap_iter::<f64>(*__wrap_iter::<*mut f64>::inc_2(&raw mut i), __last) {
+        while !eq_wrap_iter::<f64>(*__wrap_iter::<*mut f64>::inc(&raw mut i), __last) {
             if __comp.call_f64_f64(*__first.deref(), *i.deref()) {
                 __first = i;
             }
@@ -120,8 +178,8 @@ pub unsafe fn __min_element(
         return __first;
     }
     let mut i = __first;
-    while !eq_wrap_iter::<f64>(*__wrap_iter::<*mut f64>::inc_2(&raw mut i), __last) {
-        if __invoke(
+    while !eq_wrap_iter::<f64>(*__wrap_iter::<*mut f64>::inc(&raw mut i), __last) {
+        if __invoke_void(
             __comp,
             *__invoke_identity::<*mut f64>(__proj, i.deref()),
             *__invoke_identity::<*mut f64>(__proj, __first.deref()),
@@ -166,7 +224,7 @@ pub unsafe fn __nth_element(
         if eq_wrap_iter::<f64>(__nth, __last) {
             return;
         }
-        let len = sub_wrap_iter_ptr_ptr___wrap_iter::<f64>(__last, __first);
+        let len = sub_wrap_iter_ptr_ptr::<f64>(__last, __first);
         match len {
             0 | 1 => return,
             2 => {
@@ -181,7 +239,7 @@ pub unsafe fn __nth_element(
                 let mut m = __first;
                 __sort3::<__wrap_iter<*mut f64>, LessVoid>(
                     __first,
-                    *__wrap_iter::<*mut f64>::inc_2(&raw mut m),
+                    *__wrap_iter::<*mut f64>::inc(&raw mut m),
                     *__wrap_iter::<*mut f64>::dec(&raw mut __last),
                     __comp,
                 );
@@ -216,7 +274,7 @@ pub unsafe fn __nth_element(
             } else {
                 // *__first == *__m, *__m <= all other elements
                 // Partition instead into [__first, __i) == *__first and *__first < [__i, __last)
-                __wrap_iter::<*mut f64>::inc_2(&raw mut i); // __first + 1
+                __wrap_iter::<*mut f64>::inc(&raw mut i); // __first + 1
                 j = __last;
                 let p = __first.deref() as *const f64;
                 let p_2 = (*__wrap_iter::<*mut f64>::dec(&raw mut j)).deref() as *const f64;
@@ -229,10 +287,10 @@ pub unsafe fn __nth_element(
                         } else if (*__comp).call_f64_f64(*__first.deref(), *i.deref()) {
                             IterOpsClassicAlgPolicy::iter_swap::<__wrap_iter<*mut f64>>(i, j);
                             n_swaps = n_swaps.wrapping_add(1);
-                            __wrap_iter::<*mut f64>::inc_2(&raw mut i);
+                            __wrap_iter::<*mut f64>::inc(&raw mut i);
                             break;
                         }
-                        __wrap_iter::<*mut f64>::inc_2(&raw mut i);
+                        __wrap_iter::<*mut f64>::inc(&raw mut i);
                     }
                 }
                 // [__first, __i) == *__first and *__first < [__j, __last) and __j == __last - 1
@@ -241,7 +299,7 @@ pub unsafe fn __nth_element(
                 }
                 loop {
                     while !(*__comp).call_f64_f64(*__first.deref(), *i.deref()) {
-                        __wrap_iter::<*mut f64>::inc_2(&raw mut i);
+                        __wrap_iter::<*mut f64>::inc(&raw mut i);
                         rt::check!(!eq_wrap_iter::<f64>(i, __last), __libcpp_verbose_abort(c"%s".as_ptr(), c"nth_element.h:122: libc++ Hardening assertion __i != __last failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
                     }
                     loop {
@@ -256,7 +314,7 @@ pub unsafe fn __nth_element(
                     }
                     IterOpsClassicAlgPolicy::iter_swap::<__wrap_iter<*mut f64>>(i, j);
                     n_swaps = n_swaps.wrapping_add(1);
-                    __wrap_iter::<*mut f64>::inc_2(&raw mut i);
+                    __wrap_iter::<*mut f64>::inc(&raw mut i);
                 }
                 // [__first, __i) == *__first and *__first < [__i, __last)
                 // The first part is sorted,
@@ -269,7 +327,7 @@ pub unsafe fn __nth_element(
                 continue;
             }
         }
-        __wrap_iter::<*mut f64>::inc_2(&raw mut i);
+        __wrap_iter::<*mut f64>::inc(&raw mut i);
         // j points beyond range to be tested, *__lm1 is known to be <= *__m
         // if not yet partitioned...
         if lt_strong_ordering_2(cmp_ptr::<f64>(i, j), CmpUnspecifiedParam { _empty: 0 }) {
@@ -277,7 +335,7 @@ pub unsafe fn __nth_element(
             loop {
                 // __m still guards upward moving __i
                 while (*__comp).call_f64_f64(*i.deref(), *m.deref()) {
-                    __wrap_iter::<*mut f64>::inc_2(&raw mut i);
+                    __wrap_iter::<*mut f64>::inc(&raw mut i);
                     rt::check!(!eq_wrap_iter::<f64>(i, __last), __libcpp_verbose_abort(c"%s".as_ptr(), c"nth_element.h:158: libc++ Hardening assertion __i != __last failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
                 }
                 // It is now known that a guard exists for downward moving __j
@@ -298,7 +356,7 @@ pub unsafe fn __nth_element(
                 if eq_wrap_iter::<f64>(m, i) {
                     m = j;
                 }
-                __wrap_iter::<*mut f64>::inc_2(&raw mut i);
+                __wrap_iter::<*mut f64>::inc(&raw mut i);
             }
         }
         // [__first, __i) < *__m and *__m <= [__i, __last)
@@ -317,7 +375,7 @@ pub unsafe fn __nth_element(
                 m = __first;
                 j = m;
                 loop {
-                    if eq_wrap_iter::<f64>(*__wrap_iter::<*mut f64>::inc_2(&raw mut j), i) {
+                    if eq_wrap_iter::<f64>(*__wrap_iter::<*mut f64>::inc(&raw mut j), i) {
                         // [__first, __i) sorted
                         return;
                     }
@@ -332,7 +390,7 @@ pub unsafe fn __nth_element(
                 m = i;
                 j = m;
                 loop {
-                    if eq_wrap_iter::<f64>(*__wrap_iter::<*mut f64>::inc_2(&raw mut j), __last) {
+                    if eq_wrap_iter::<f64>(*__wrap_iter::<*mut f64>::inc(&raw mut j), __last) {
                         // [__i, __last) sorted
                         return;
                     }
@@ -350,7 +408,7 @@ pub unsafe fn __nth_element(
             __last = i;
         } else {
             // std::__nth_element<_Compare>(__i+1, __nth, __last, __comp);
-            __first = *__wrap_iter::<*mut f64>::inc_2(&raw mut i);
+            __first = *__wrap_iter::<*mut f64>::inc(&raw mut i);
         }
     }
 }
@@ -367,7 +425,7 @@ pub unsafe fn __nth_element_impl(
     }
     __nth_element(__first, __nth, __last, __comp);
     if !eq_wrap_iter::<f64>(__nth, __last) {
-        __debug_randomize_range(*__wrap_iter::<*mut f64>::inc_2(&raw mut __nth), __last);
+        __debug_randomize_range(*__wrap_iter::<*mut f64>::inc(&raw mut __nth), __last);
     }
 }
 
@@ -426,11 +484,11 @@ pub unsafe fn __selection_sort(
     let mut lm1 = __last;
     __wrap_iter::<*mut f64>::dec(&raw mut lm1);
     while !eq_wrap_iter::<f64>(__first, lm1) {
-        let i = algorithm::__min_element::<__wrap_iter<*mut f64>, LessVoid, LessVoid>(__first, __last, *__comp);
+        let i = algorithm::__min_element::<__wrap_iter<*mut f64>>(__first, __last, *__comp);
         if !eq_wrap_iter::<f64>(i, __first) {
             IterOpsClassicAlgPolicy::iter_swap::<__wrap_iter<*mut f64>>(__first, i);
         }
-        __wrap_iter::<*mut f64>::inc_2(&raw mut __first);
+        __wrap_iter::<*mut f64>::inc(&raw mut __first);
     }
 }
 
@@ -439,12 +497,12 @@ pub unsafe fn transform(
     mut __first: __wrap_iter<*mut i8>,
     __last: __wrap_iter<*mut i8>,
     mut __result: __wrap_iter<*mut i8>,
-    __op: IsTruthyFlagValueClosure,
+    __op: impl Fn(i8) -> i8 + Copy,
 ) -> __wrap_iter<*mut i8> {
     while !eq_wrap_iter::<i8>(__first, __last) {
-        *__result.deref() = IsTruthyFlagValueClosure::call(&raw const __op, *__first.deref());
-        __wrap_iter::<*mut i8>::inc_2(&raw mut __first);
-        __wrap_iter::<*mut i8>::inc_2(&raw mut __result);
+        *__result.deref() = __op(*__first.deref());
+        __wrap_iter::<*mut i8>::inc(&raw mut __first);
+        __wrap_iter::<*mut i8>::inc(&raw mut __result);
     }
     __result
 }

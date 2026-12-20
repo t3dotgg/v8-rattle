@@ -4,23 +4,24 @@
 //
 // From src/runtime/runtime-classes.cc
 
-use crate::include::v8_local_handle::New;
-use crate::include::v8_maybe::{NULL_MAYBE, nothing_should_throw};
-use crate::opaque::{AllowAllocationTag, HeapObjectSizeTag};
-use crate::src::base::bit_field::{BIT_FIELD_SHIFT_2, BitFieldU32_2_29, BitFieldValueKind};
+use crate::include::v8_maybe::NULL_MAYBE;
+use crate::src::api::api::New;
+use crate::src::base::bit_field::{BIT_FIELD_SHIFT_2, BitField};
 use crate::src::base::logging::unreachable;
-use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::strong_alias::{AllowAllocation, SafeHeapObjectSize};
 use crate::src::common::globals::{
-    AllocationType, ArgumentsType, NewJSObjectType, RELAXED_STORE, RELEASE_STORE, StoreOrigin, WhereToStart,
+    AllocationType, ArgumentsType, HeapObjectReferenceType, NewJSObjectType, RELAXED_STORE, RELEASE_STORE, StoreOrigin,
+    WhereToStart,
 };
 use crate::src::common::message_template::MessageTemplate;
-use crate::src::execution::arguments::{Arguments, ChangeValueScope};
+use crate::src::copies::include::v8_maybe::nothing_should_throw;
+use crate::src::execution::arguments::{ChangeValueScope, RuntimeArguments};
 use crate::src::execution::isolate::{
     Isolate, assign_return_failure_on_exception, assign_return_on_exception, maybe_return, return_result_or_failure,
 };
 use crate::src::execution::messages::MessageLocation;
 use crate::src::flags::flags::V8_FLAGS;
-use crate::src::handles::handles::{DirectHandle, DirectHandleNullJSPrototype, Handle, HandleScope, direct_handle_tagged};
+use crate::src::handles::handles::{DirectHandle, Handle, HandleScope, direct_handle_tagged};
 use crate::src::handles::maybe_handles::{MaybeDirectHandle, NULL_MAYBE_HANDLE};
 use crate::src::heap::factory::Factory;
 use crate::src::heap::factory_base::{FactoryBase, NumberCacheMode};
@@ -31,27 +32,27 @@ use crate::src::objects::casting::{CastTraitsImpl, cast, try_cast_object_direct_
 use crate::src::objects::contexts::{Context, ContextField, NativeContext};
 use crate::src::objects::descriptor_array::DescriptorArray;
 use crate::src::objects::dictionary::{
-    BaseNameDictionaryShape, GetMap, NameDictionary, NameDictionaryShape, NumberDictionary, NumberDictionaryBaseShape,
-    NumberDictionaryShape,
+    BaseNameDictionaryShape, EntryToIndex, NameDictionary, NameDictionaryShape, NumberDictionary,
+    NumberDictionaryBaseShape, NumberDictionaryShape,
 };
 use crate::src::objects::elements_kind::ElementsKind;
 use crate::src::objects::field_type::FieldType;
 use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase};
 use crate::src::objects::fixed_array_base::FixedArrayBase;
-use crate::src::objects::hash_table::{EntryToIndex, HashTable, HashTableBase};
+use crate::src::objects::hash_table::{HashTable, HashTableBase};
 use crate::src::objects::heap_object::{
     HeapObject, is_accessor_pair, is_descriptor_array, is_js_function, is_js_receiver, is_oddball,
 };
 use crate::src::objects::internal_index::{InternalIndex, InternalIndexRange};
 use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::js_objects::{JSObject, JSReceiver};
-use crate::src::objects::literal_objects::ClassBoilerplate;
+use crate::src::objects::literal_objects::{ClassBoilerplate, ClassBoilerplateValueKind};
 use crate::src::objects::lookup::{LookupIterator, LookupIteratorConfiguration, PropertyKey};
 use crate::src::objects::map::Map;
 use crate::src::objects::name::Name;
 use crate::src::objects::object_predicates::is_smi_object;
 use crate::src::objects::objects::{
-    CastTraitsJSReceiver, Object, WriteBarrierMode, is_access_check_needed_heap_object, is_constructor,
+    CastTraitsJSReceiver, GetMap, Object, WriteBarrierMode, is_access_check_needed_heap_object, is_constructor,
 };
 use crate::src::objects::oddball::{CastTraitsNull, Null};
 use crate::src::objects::oddball_predicates::{is_null_object, is_the_hole_object};
@@ -62,10 +63,12 @@ use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::String;
 use crate::src::objects::struct_::AccessorPair;
-use crate::src::objects::tagged::{Tagged, TaggedJSPrototype, TaggedMaybeObject, TaggedObject, TaggedSmi, TaggedUnion};
-use crate::src::objects::union::{
-    Union, UnionFixedArrayBaseSwissNameDictionary, UnionHeapNumberBigInt, UnionMapTheHole, UnionSwissNameDictionary,
+use crate::src::objects::swiss_name_dictionary::SwissNameDictionary;
+use crate::src::objects::tagged::{
+    Tagged, TaggedObject, TaggedSmi, TaggedUnion, TaggedUnionMapJSReceiver, TaggedUnionSwissNameDictionary,
 };
+use crate::src::objects::tagged_impl::TaggedImpl;
+use crate::src::objects::union::{JSAny, JSPrototype, MaybeObject, Union3};
 use crate::src::roots::roots::ReadOnlyRoots;
 use crate::src::runtime::runtime::Runtime;
 
@@ -74,13 +77,13 @@ pub unsafe fn runtime_throw_unsupported_super_error(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_throw_unsupported_super_error_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
 pub unsafe fn runtime_throw_unsupported_super_error_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    args: RuntimeArguments,
     isolate: *mut Isolate,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
@@ -102,13 +105,13 @@ pub unsafe fn runtime_throw_constructor_non_callable_error(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_throw_constructor_non_callable_error_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
 pub unsafe fn runtime_throw_constructor_non_callable_error_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    args: RuntimeArguments,
     isolate: *mut Isolate,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
@@ -170,15 +173,12 @@ pub unsafe fn runtime_throw_static_prototype_error(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_throw_static_prototype_error_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_throw_static_prototype_error_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_throw_static_prototype_error_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     return Isolate::throw(
         isolate,
@@ -195,13 +195,13 @@ pub unsafe fn runtime_throw_super_already_called_error(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_throw_super_already_called_error_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
 pub unsafe fn runtime_throw_super_already_called_error_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    args: RuntimeArguments,
     isolate: *mut Isolate,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
@@ -223,15 +223,12 @@ pub unsafe fn runtime_throw_super_not_called(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_throw_super_not_called_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_throw_super_not_called_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_throw_super_not_called_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     return Isolate::throw(
         isolate,
@@ -300,7 +297,7 @@ pub unsafe fn throw_not_super_constructor(
     return Isolate::throw(
         isolate,
         TaggedObject::from_tagged_impl(
-            Factory::new_type_error_with_args_and_args_string_string_direct_handle(
+            Factory::new_type_error_with_2_args_string_direct_handle(
                 Isolate::factory(isolate),
                 MessageTemplate::NotSuperConstructor,
                 super_name,
@@ -320,33 +317,23 @@ pub unsafe fn runtime_throw_not_super_constructor(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_throw_not_super_constructor_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_throw_not_super_constructor_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_throw_not_super_constructor_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let constructor = DirectHandle::<Object>::from_handle(args.at::<Object>(0));
     let function = DirectHandle::<JSFunction>::from_handle(args.at::<JSFunction>(1));
     throw_not_super_constructor(isolate, constructor, function)
 }
 
-pub trait KeyToName<Dictionary>: Sized {
-    unsafe fn key_to_name(isolate: *mut Isolate, key: Handle<Object>) -> Handle<Name>;
-}
-
 pub unsafe fn key_to_name(isolate: *mut Isolate, key: Handle<Object>) -> Handle<Name> {
     cast::<Handle<Object>, Handle<Name>, Name, Object>(key)
 }
 
-impl KeyToName<NameDictionary> for *mut Isolate {
-    #[inline(always)]
-    unsafe fn key_to_name(isolate: Self, key: Handle<Object>) -> Handle<Name> { key_to_name(isolate, key) }
-}
+rt::forward!(*mut Isolate as KeyToName<NameDictionary>: key_to_name(isolate: Self, key: Handle<Object>) -> Handle<Name> = key_to_name);
 
 pub unsafe fn key_to_name_number_dictionary(isolate: *mut Isolate, key: Handle<Object>) -> Handle<Name> {
     Handle::from_handle::<String>(FactoryBase::<Factory>::number_to_string_with_number(
@@ -356,11 +343,10 @@ pub unsafe fn key_to_name_number_dictionary(isolate: *mut Isolate, key: Handle<O
     ))
 }
 
-impl KeyToName<NumberDictionary> for *mut Isolate {
-    #[inline(always)]
-    unsafe fn key_to_name(isolate: Self, key: Handle<Object>) -> Handle<Name> {
-        key_to_name_number_dictionary(isolate, key)
-    }
+rt::forward!(*mut Isolate as KeyToName<NumberDictionary>: key_to_name(isolate: Self, key: Handle<Object>) -> Handle<Name> = key_to_name_number_dictionary);
+
+pub trait KeyToName<Dictionary>: Sized {
+    unsafe fn key_to_name(isolate: *mut Isolate, key: Handle<Object>) -> Handle<Name>;
 }
 
 /// Gets |index|'th argument which may be a class constructor object, a class
@@ -371,7 +357,7 @@ impl KeyToName<NumberDictionary> for *mut Isolate {
 ///    shared name.
 pub unsafe fn get_method_and_set_name<Dictionary: Copy>(
     isolate: *mut Isolate,
-    args: *mut Arguments<{ ArgumentsType::Runtime as i32 }>,
+    args: *mut RuntimeArguments,
     index: TaggedSmi,
     name_prefix: DirectHandle<String>,
     key: Handle<Object>,
@@ -407,7 +393,7 @@ where
 /// shared name.
 pub unsafe fn get_method_with_shared_name(
     isolate: *mut Isolate,
-    args: *mut Arguments<{ ArgumentsType::Runtime as i32 }>,
+    args: *mut RuntimeArguments,
     index: TaggedObject,
 ) -> TaggedObject {
     let int_index = Smi::to_int(index);
@@ -461,7 +447,7 @@ where
 pub unsafe fn substitute_values<Dictionary: Copy, T: Copy, const N: i32>(
     isolate: *mut Isolate,
     dictionary: DirectHandle<Dictionary>,
-    args: *mut Arguments<{ ArgumentsType::Runtime as i32 }>,
+    args: *mut RuntimeArguments,
 ) -> bool
 where
     HashTable<Dictionary, T>: EntryToIndex,
@@ -588,7 +574,7 @@ pub unsafe fn update_protectors(
                 DirectHandle::<Name>::with_object(cast::<TaggedObject, Tagged<Name>, Name, Object>(maybe_key), isolate);
             LookupIterator::update_protector_isolate(
                 isolate,
-                DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_object(receiver),
+                DirectHandle::<JSAny>::from_direct_handle_js_object(receiver),
                 name,
                 MaybeDirectHandle::<Object>::new(),
                 MaybeDirectHandle::<Object>::new(),
@@ -615,7 +601,7 @@ pub unsafe fn update_protectors_descriptor_array(
         );
         LookupIterator::update_protector_isolate(
             isolate,
-            DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_object(receiver),
+            DirectHandle::<JSAny>::from_direct_handle_js_object(receiver),
             name,
             MaybeDirectHandle::<Object>::new(),
             MaybeDirectHandle::<Object>::new(),
@@ -630,7 +616,7 @@ pub unsafe fn add_descriptors_by_template(
     descriptors_template: DirectHandle<DescriptorArray>,
     elements_dictionary_template: DirectHandle<NumberDictionary>,
     receiver: DirectHandle<JSObject>,
-    args: *mut Arguments<{ ArgumentsType::Runtime as i32 }>,
+    args: *mut RuntimeArguments,
 ) -> bool {
     let nof_descriptors = DescriptorArray::number_of_descriptors(descriptors_template.arrow().arrow().arrow()) as i32;
     let descriptors = DirectHandle::<DescriptorArray>::from_handle(DescriptorArray::allocate::<Isolate, Factory>(
@@ -744,21 +730,9 @@ pub unsafe fn add_descriptors_by_template(
             .set_pointer(details.pointer());
             PropertyArray::set(property_array.arrow().arrow().arrow(), field_index, value);
             field_index = field_index.wrapping_add(1);
-            DescriptorArray::set_name(
-                descriptors.arrow().arrow().arrow(),
-                i,
-                name,
-                TaggedMaybeObject::from_tagged_field_type(FieldType::any()),
-                details,
-            );
+            DescriptorArray::set_name(descriptors.arrow().arrow().arrow(), i, name, TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_field_type(FieldType::any()), details);
         } else {
-            DescriptorArray::set_name(
-                descriptors.arrow().arrow().arrow(),
-                i,
-                name,
-                TaggedMaybeObject::from_tagged_object(value),
-                details,
-            );
+            DescriptorArray::set_name(descriptors.arrow().arrow().arrow(), i, name, TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_object(value), details);
         }
         InternalIndex::inc(&raw mut begin_2);
     }
@@ -791,13 +765,12 @@ pub unsafe fn add_descriptors_by_template(
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
     }
-    if *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut PropertyArray::length(
-        property_array.arrow().arrow().arrow(),
-    )) > 0
-    {
+    if *SafeHeapObjectSize::value_move(&mut PropertyArray::length(property_array.arrow().arrow().arrow())) > 0 {
         JSReceiver::set_properties(
             receiver.arrow().arrow().arrow() as *mut JSReceiver,
-            <TaggedUnion<UnionFixedArrayBaseSwissNameDictionary>>::from_tagged::<PropertyArray>(property_array.deref()),
+            <TaggedUnion<Union3<SwissNameDictionary, FixedArrayBase, PropertyArray>>>::from_tagged::<PropertyArray>(
+                property_array.deref(),
+            ),
         );
     }
     true
@@ -810,9 +783,9 @@ pub unsafe fn add_descriptors_by_template_name_dictionary(
     elements_dictionary_template: DirectHandle<NumberDictionary>,
     computed_properties: DirectHandle<FixedArray>,
     receiver: DirectHandle<JSObject>,
-    args: *mut Arguments<{ ArgumentsType::Runtime as i32 }>,
+    args: *mut RuntimeArguments,
 ) -> bool {
-    let computed_properties_length = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
+    let computed_properties_length = *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
         computed_properties.arrow().arrow().arrow() as *const FixedArrayBase,
     ));
     // Shallow-copy properties template.
@@ -833,10 +806,11 @@ pub unsafe fn add_descriptors_by_template_name_dictionary(
             computed_properties.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
             i,
         ));
-        let value_kind = BitFieldValueKind::decode_value_kind(flags as u32);
-        let key_index =
-            BitFieldU32_2_29::decode_u32_3::<{ BitFieldU32_2_29::MASK_U32 }, { BIT_FIELD_SHIFT_2 }>(flags as u32)
-                as i32;
+        let value_kind = <BitField<ClassBoilerplateValueKind, 0, 2>>::decode(flags as u32);
+        let key_index = BitField::<u32, 2, 29, u32>::decode::<
+            { BitField::<u32, 2, 29, u32>::MASK_U32 },
+            { BIT_FIELD_SHIFT_2 },
+        >(flags as u32) as i32;
         let value = Smi::from_int(key_index.wrapping_add(1)); // Value follows name.
         let key = (*args).at::<Object>(key_index);
         let mut element: u32 = 0;
@@ -894,9 +868,7 @@ pub unsafe fn add_descriptors_by_template_name_dictionary(
     );
     JSReceiver::set_raw_properties_or_hash_relaxed_store_tag(
         receiver.arrow().arrow().arrow() as *mut JSReceiver,
-        TaggedUnion::<UnionSwissNameDictionary, TaggedObject>::from_tagged::<NameDictionary>(
-            properties_dictionary.deref(),
-        ),
+        TaggedUnionSwissNameDictionary::from_tagged::<NameDictionary>(properties_dictionary.deref()),
         RELAXED_STORE,
         WriteBarrierMode::UPDATE_WRITE_BARRIER,
     );
@@ -931,9 +903,9 @@ pub unsafe fn init_class_prototype(
     isolate: *mut Isolate,
     class_boilerplate: DirectHandle<ClassBoilerplate>,
     prototype: DirectHandle<JSObject>,
-    prototype_parent: DirectHandleNullJSPrototype,
+    prototype_parent: DirectHandle<JSPrototype>,
     constructor: DirectHandle<JSFunction>,
-    args: *mut Arguments<{ ArgumentsType::Runtime as i32 }>,
+    args: *mut RuntimeArguments,
 ) -> bool {
     let mut map = DirectHandle::<Map>::with_object(
         HeapObject::map(prototype.arrow().arrow().arrow() as *const HeapObject),
@@ -949,7 +921,7 @@ pub unsafe fn init_class_prototype(
     );
     JSFunction::set_prototype_or_initial_map(
         constructor.arrow().arrow().arrow(),
-        <TaggedUnion<UnionMapTheHole>>::from_tagged::<JSObject>(prototype.deref()),
+        TaggedUnionMapJSReceiver::from_tagged::<JSObject>(prototype.deref()),
         RELEASE_STORE,
         WriteBarrierMode::UPDATE_WRITE_BARRIER,
     );
@@ -1012,9 +984,9 @@ pub unsafe fn init_class_prototype(
 pub unsafe fn init_class_constructor(
     isolate: *mut Isolate,
     class_boilerplate: DirectHandle<ClassBoilerplate>,
-    constructor_parent: DirectHandleNullJSPrototype,
+    constructor_parent: DirectHandle<JSPrototype>,
     constructor: DirectHandle<JSFunction>,
-    args: *mut Arguments<{ ArgumentsType::Runtime as i32 }>,
+    args: *mut RuntimeArguments,
 ) -> bool {
     let mut map = DirectHandle::<Map>::with_object(
         HeapObject::map(constructor.arrow().arrow().arrow() as *const HeapObject),
@@ -1091,28 +1063,26 @@ pub unsafe fn define_class(
     class_boilerplate: DirectHandle<ClassBoilerplate>,
     super_class: DirectHandle<Object>,
     constructor: DirectHandle<JSFunction>,
-    args: *mut Arguments<{ ArgumentsType::Runtime as i32 }>,
+    args: *mut RuntimeArguments,
 ) -> MaybeDirectHandle<Object> {
-    let mut prototype_parent = DirectHandleNullJSPrototype::new();
-    let mut constructor_parent = DirectHandleNullJSPrototype::new();
+    let mut prototype_parent = DirectHandle::<JSPrototype>::new();
+    let mut constructor_parent = DirectHandle::<JSPrototype>::new();
     if is_the_hole_object(super_class.deref_object()) {
         prototype_parent =
-            DirectHandleNullJSPrototype::from_handle_js_object(Isolate::initial_object_prototype(isolate));
+            DirectHandle::<JSPrototype>::from_handle_js_object(Isolate::initial_object_prototype(isolate));
     } else if is_null_object(super_class.deref_object()) {
-        prototype_parent = DirectHandleNullJSPrototype::from_handle_null(FactoryBase::<Factory>::null_value(
+        prototype_parent = DirectHandle::<JSPrototype>::from_handle_null(FactoryBase::<Factory>::null_value(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
         ));
     } else if is_constructor(super_class.deref_object()) {
         let mut maybe_prototype_parent = DirectHandle::<Object>::new();
         if !Runtime::get_object_property(
             isolate,
-            cast::<DirectHandle<Object>, DirectHandle<UnionHeapNumberBigInt>, UnionHeapNumberBigInt, Object>(
-                super_class,
-            ),
+            cast::<DirectHandle<Object>, DirectHandle<JSAny>, JSAny, Object>(super_class),
             DirectHandle::<Object>::from_handle_internalized_string(FactoryBase::<Factory>::prototype_string(
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             )),
-            DirectHandle::<UnionHeapNumberBigInt>::new(),
+            DirectHandle::<JSAny>::new(),
             std::ptr::null_mut::<bool>(),
         )
         .to(&raw mut maybe_prototype_parent)
@@ -1120,7 +1090,7 @@ pub unsafe fn define_class(
             return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
         }
         if !try_cast_object_direct_handle::<
-            Union<JSReceiver, Null>,
+            JSPrototype,
             CastTraitsImpl<JSReceiver>,
             CastTraitsJSReceiver,
             CastTraitsImpl<Null>,
@@ -1147,8 +1117,8 @@ pub unsafe fn define_class(
         // Create new handle to avoid |constructor_parent| corruption because of
         // |super_class| handle value overwriting via storing to
         // args[ClassBoilerplate::PROTOTYPE_ARGUMENT_INDEX] below.
-        constructor_parent = direct_handle_tagged::<TaggedJSPrototype, Union<JSReceiver, Null>>(
-            cast::<TaggedObject, TaggedJSPrototype, Union<JSReceiver, Null>, Object>(super_class.deref_object()),
+        constructor_parent = direct_handle_tagged::<TaggedUnion<JSPrototype>, JSPrototype>(
+            cast::<TaggedObject, TaggedUnion<JSPrototype>, JSPrototype, Object>(super_class.deref_object()),
             isolate,
         );
     } else {
@@ -1185,9 +1155,9 @@ pub unsafe fn define_class(
     {
         return MaybeDirectHandle::new();
     }
-    if (*V8_FLAGS.p()).log_maps.to_bool() {
+    if V8_FLAGS.log_maps.to_bool() {
         let empty_map = DirectHandle::<Map>::new();
-        if (*V8_FLAGS.p()).log.to_bool() {
+        if V8_FLAGS.log.to_bool() {
             V8FileLogger::map_event(
                 Isolate::v8_file_logger(isolate),
                 c"InitialMap".as_ptr(),
@@ -1203,11 +1173,11 @@ pub unsafe fn define_class(
                         JSFunction::shared(constructor.arrow().arrow().arrow()),
                         isolate,
                     ),
-                    StrongAlias::<AllowAllocationTag, bool>::from_move(true),
+                    AllowAllocation::new(true),
                 )),
             );
         }
-        if (*V8_FLAGS.p()).log.to_bool() {
+        if V8_FLAGS.log.to_bool() {
             V8FileLogger::map_event(
                 Isolate::v8_file_logger(isolate),
                 c"InitialMap".as_ptr(),
@@ -1225,15 +1195,12 @@ pub unsafe fn define_class(
 }
 
 pub unsafe fn runtime_define_class(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_define_class_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_define_class_impl(
-    mut args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_define_class_impl(mut args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let class_boilerplate = DirectHandle::<ClassBoilerplate>::from_handle(args.at::<ClassBoilerplate>(0));
     let constructor = DirectHandle::<JSFunction>::from_handle(args.at::<JSFunction>(1));
@@ -1267,7 +1234,7 @@ pub unsafe fn get_super_holder(
         Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_direct_handle::<Name>(
+                Factory::new_type_error_with_2_args_direct_handle::<Name>(
                     Isolate::factory(isolate),
                     message,
                     home_object_proto,
@@ -1289,7 +1256,7 @@ pub unsafe fn get_super_holder(
 
 pub unsafe fn load_from_super(
     isolate: *mut Isolate,
-    receiver: DirectHandle<UnionHeapNumberBigInt>,
+    receiver: DirectHandle<JSAny>,
     home_object_proto: DirectHandle<Object>,
     key: *mut PropertyKey,
 ) -> MaybeDirectHandle<Object> {
@@ -1302,7 +1269,7 @@ pub unsafe fn load_from_super(
             isolate,
             receiver,
             *key,
-            DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_receiver(holder),
+            DirectHandle::<JSAny>::from_direct_handle_js_receiver(holder),
             LookupIteratorConfiguration::DEFAULT
         )
     );
@@ -1336,22 +1303,19 @@ pub unsafe fn get_home_object_prototype(
         )
     );
     MaybeDirectHandle::<Object>::from_direct_handle_js_prototype(PrototypeIterator::get_current_with_iterator::<
-        Union<JSReceiver, Null>,
+        JSPrototype,
     >(iter))
 }
 
 pub unsafe fn runtime_load_from_super(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_load_from_super_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_load_from_super_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_load_from_super_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let receiver = DirectHandle::<UnionHeapNumberBigInt>::from_handle(args.at::<UnionHeapNumberBigInt>(0));
+    let receiver = DirectHandle::<JSAny>::from_handle(args.at::<JSAny>(0));
     let home_object = DirectHandle::<JSObject>::from_handle(args.at::<JSObject>(1));
     let name = DirectHandle::<Name>::from_handle(args.at::<Name>(2));
     let mut home_object_proto = DirectHandle::<Object>::new();
@@ -1365,17 +1329,14 @@ pub unsafe fn runtime_load_from_super_impl(
 }
 
 pub unsafe fn runtime_load_keyed_from_super(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_load_keyed_from_super_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_load_keyed_from_super_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_load_keyed_from_super_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let receiver = DirectHandle::<UnionHeapNumberBigInt>::from_handle(args.at::<UnionHeapNumberBigInt>(0));
+    let receiver = DirectHandle::<JSAny>::from_handle(args.at::<JSAny>(0));
     let home_object = DirectHandle::<JSObject>::from_handle(args.at::<JSObject>(1));
     let key = DirectHandle::<Object>::from_handle(args.at::<Object>(2));
     let mut home_object_proto = DirectHandle::<Object>::new();
@@ -1395,7 +1356,7 @@ pub unsafe fn runtime_load_keyed_from_super_impl(
 pub unsafe fn store_to_super(
     isolate: *mut Isolate,
     home_object_proto: DirectHandle<Object>,
-    receiver: DirectHandle<UnionHeapNumberBigInt>,
+    receiver: DirectHandle<JSAny>,
     key: *mut PropertyKey,
     value: DirectHandle<Object>,
     store_origin: StoreOrigin,
@@ -1409,7 +1370,7 @@ pub unsafe fn store_to_super(
             isolate,
             receiver,
             *key,
-            DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_receiver(holder),
+            DirectHandle::<JSAny>::from_direct_handle_js_receiver(holder),
             LookupIteratorConfiguration::DEFAULT
         )
     );
@@ -1421,17 +1382,14 @@ pub unsafe fn store_to_super(
 }
 
 pub unsafe fn runtime_store_to_super(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_store_to_super_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_store_to_super_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_store_to_super_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let receiver = DirectHandle::<UnionHeapNumberBigInt>::from_handle(args.at::<UnionHeapNumberBigInt>(0));
+    let receiver = DirectHandle::<JSAny>::from_handle(args.at::<JSAny>(0));
     let home_object = DirectHandle::<JSObject>::from_handle(args.at::<JSObject>(1));
     let name = DirectHandle::<Name>::from_handle(args.at::<Name>(2));
     let value = DirectHandle::<Object>::from_handle(args.at::<Object>(3));
@@ -1449,17 +1407,14 @@ pub unsafe fn runtime_store_to_super_impl(
 }
 
 pub unsafe fn runtime_store_keyed_to_super(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_store_keyed_to_super_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_store_keyed_to_super_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_store_keyed_to_super_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let receiver = DirectHandle::<UnionHeapNumberBigInt>::from_handle(args.at::<UnionHeapNumberBigInt>(0));
+    let receiver = DirectHandle::<JSAny>::from_handle(args.at::<JSAny>(0));
     let home_object = DirectHandle::<JSObject>::from_handle(args.at::<JSObject>(1));
     let key = DirectHandle::<Object>::from_handle(args.at::<Object>(2));
     let value = DirectHandle::<Object>::from_handle(args.at::<Object>(3));

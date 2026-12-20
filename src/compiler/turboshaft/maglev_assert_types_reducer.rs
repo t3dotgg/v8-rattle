@@ -4,13 +4,18 @@
 //
 // From src/compiler/turboshaft/maglev-assert-types-reducer.h
 
+use crate::src::base::template_meta_programming::list::List1WasmJSLoweringReducer;
 use crate::src::compiler::turboshaft::assembler::{
-    AssemblerData, AssemblerMaglevAssertTypesReducer, AssemblerOpInterface, Construct, Destroy,
-    GraphEmitterMaglevAssertTypesReducer, ReducerBase,
+    AssemblerData, AssemblerMaglevAssertTypesReducer, AssemblerOpInterfaceMaglevAssertTypesReducer, GraphEmitter,
+    StackBottom,
 };
+use crate::src::compiler::turboshaft::branch_elimination_reducer::{Construct, Destroy};
 use crate::src::compiler::turboshaft::builtin_call_descriptors::CheckMaglevTypeArguments;
-use crate::src::compiler::turboshaft::dead_code_elimination_reducer::DeadCodeEliminationReducerEmitProjectionReducer;
+use crate::src::compiler::turboshaft::dead_code_elimination_reducer::DeadCodeEliminationReducer;
 use crate::src::compiler::turboshaft::index::{None_, V};
+use crate::src::compiler::turboshaft::stack_check_lowering_reducer::StackCheckLoweringReducer;
+use crate::src::compiler::turboshaft::store_store_elimination_reducer::StoreStoreEliminationReducer;
+use crate::src::compiler::turboshaft::wasm_js_lowering_reducer::WasmJSLoweringReducer;
 use crate::src::maglev::maglev_node_type::NodeType;
 use crate::src::objects::objects::Object;
 use crate::src::objects::smi::Smi;
@@ -18,23 +23,19 @@ use crate::src::objects::smi::Smi;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MaglevAssertTypesReducer {
-    pub base: DeadCodeEliminationReducerEmitProjectionReducer,
+    pub base:
+        DeadCodeEliminationReducer<StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer>>>,
 }
 
 impl MaglevAssertTypesReducer {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        DeadCodeEliminationReducerEmitProjectionReducer::construct::<
-            AssemblerMaglevAssertTypesReducer,
-            AssemblerMaglevAssertTypesReducer,
-        >(this as *mut DeadCodeEliminationReducerEmitProjectionReducer);
+        DeadCodeEliminationReducer::<StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer>>>::construct::<AssemblerMaglevAssertTypesReducer, AssemblerMaglevAssertTypesReducer>(this as *mut DeadCodeEliminationReducer<StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer>>>);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        DeadCodeEliminationReducerEmitProjectionReducer::destroy(
-            this as *mut DeadCodeEliminationReducerEmitProjectionReducer,
-        );
+        DeadCodeEliminationReducer::<StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer>>>::destroy(this as *mut DeadCodeEliminationReducer<StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer>>>);
     }
 
     #[inline]
@@ -44,14 +45,16 @@ impl MaglevAssertTypesReducer {
 
     #[inline]
     pub unsafe fn reduce_check_maglev_type(this: *mut Self, input: V<Object>, expected_type: NodeType) -> V<None_> {
-        AssemblerOpInterface::<ReducerBase<GraphEmitterMaglevAssertTypesReducer>>::call_builtin_check_maglev_type(
-            &raw mut (*Self::asm(this)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterMaglevAssertTypesReducer>>,
+        AssemblerOpInterfaceMaglevAssertTypesReducer::call_builtin_check_maglev_type(
+            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
             &CheckMaglevTypeArguments {
                 object: input,
-                type_: AssemblerOpInterface::<ReducerBase<GraphEmitterMaglevAssertTypesReducer>>::smi_constant(
-                    &raw mut (*Self::asm(this)).base_reducer_stack
-                        as *mut AssemblerOpInterface<ReducerBase<GraphEmitterMaglevAssertTypesReducer>>,
+                type_: AssemblerOpInterfaceMaglevAssertTypesReducer::smi_constant_4::<
+                    StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer>>,
+                    AssemblerOpInterfaceMaglevAssertTypesReducer,
+                    GraphEmitter<StackBottom<AssemblerMaglevAssertTypesReducer, List1WasmJSLoweringReducer>>,
+                >(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
                     Smi::from_enum_node_type(expected_type),
                 ),
             },
@@ -60,12 +63,5 @@ impl MaglevAssertTypesReducer {
     }
 }
 
-impl Construct<(), (), (), (), (), ()> for MaglevAssertTypesReducer {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self) { MaglevAssertTypesReducer::construct(this) }
-}
-
-impl Destroy for MaglevAssertTypesReducer {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { MaglevAssertTypesReducer::destroy(this) }
-}
+rt::forward!(MaglevAssertTypesReducer as Construct<(), (), (), (), (), (), (), (), (), ()>: construct(this: *mut Self) = Self::construct);
+rt::forward!(MaglevAssertTypesReducer as Destroy: destroy(this: *mut Self) = Self::destroy);

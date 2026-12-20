@@ -8,25 +8,25 @@
 //
 // From third_party/libc++/src/include/__vector/vector.h
 
-use crate::lib::vector::{
-    VectorCodeAssemblerLabelPtrAllocator, VectorConstructTransactionStrPairAllocatorI32, VectorStrPairAllocatorI32,
-};
+use crate::lib::memory::allocator;
+use crate::lib::vector::{VectorConstructTransactionStrPairI32, VectorStrPairI32, vector};
+use crate::src::compiler::code_assembler::CodeAssemblerLabel;
 
-impl rt::Destroy for VectorConstructTransactionStrPairAllocatorI32 {
+impl rt::Destroy for VectorConstructTransactionStrPairI32 {
     #[inline(always)]
-    unsafe fn destroy(this: *mut VectorConstructTransactionStrPairAllocatorI32) {
-        VectorConstructTransactionStrPairAllocatorI32::destroy(this)
+    unsafe fn destroy(this: *mut VectorConstructTransactionStrPairI32) {
+        VectorConstructTransactionStrPairI32::destroy(this)
     }
 }
 
-impl rt::Destroy for VectorStrPairAllocatorI32 {
+impl rt::Destroy for VectorStrPairI32 {
     #[inline(always)]
-    unsafe fn destroy(this: *mut VectorStrPairAllocatorI32) { VectorStrPairAllocatorI32::destroy(this) }
+    unsafe fn destroy(this: *mut VectorStrPairI32) { VectorStrPairI32::destroy(this) }
 }
 
-impl rt::Destroy for VectorCodeAssemblerLabelPtrAllocator {
+impl rt::Destroy for vector<*mut CodeAssemblerLabel, allocator<*mut CodeAssemblerLabel>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut VectorCodeAssemblerLabelPtrAllocator) {
-        VectorCodeAssemblerLabelPtrAllocator::destroy(this)
+    unsafe fn destroy(this: *mut vector<*mut CodeAssemblerLabel, allocator<*mut CodeAssemblerLabel>>) {
+        vector::<*mut CodeAssemblerLabel, allocator<*mut CodeAssemblerLabel>>::destroy(this)
     }
 }

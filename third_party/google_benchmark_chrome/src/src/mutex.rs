@@ -1,6 +1,6 @@
 // From third_party/google_benchmark_chrome/src/src/mutex.h
 
-use crate::imports::{destroy_36, notify_all};
+use crate::imports::{dispose_35, notify_all};
 use crate::lib::condition_variable::condition_variable;
 use crate::lib::mutex::mutex;
 use crate::test_::common::copies::lib::mutex::unique_lock;
@@ -60,7 +60,7 @@ pub struct Barrier {
 
 impl Barrier {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { destroy_36(&raw mut (*this).phase_condition); }
+    pub unsafe fn destroy(this: *mut Self) { dispose_35(&raw mut (*this).phase_condition); }
 
     #[inline]
     pub unsafe fn new(num_threads: i32) -> Self {
@@ -103,7 +103,10 @@ impl Barrier {
         if (*this).entered < (*this).running_threads {
             // Wait for all threads to enter
             let phase_number_cp = (*this).phase_number;
-            let cb = CreateBarrierClosure { this_: this, phase_number_cp };
+            let cb = move || -> bool {
+                // A thread has aborted in error
+                (*this).phase_number > phase_number_cp || (*this).entered == (*this).running_threads
+            };
             condition_variable::wait(&raw mut (*this).phase_condition, MutexLock::native_handle(ml), cb);
             if (*this).phase_number > phase_number_cp {
                 return false;
@@ -114,21 +117,5 @@ impl Barrier {
         (*this).phase_number = (*this).phase_number.wrapping_add(1);
         (*this).entered = 0;
         true
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CreateBarrierClosure {
-    pub this_: *mut Barrier,
-    pub phase_number_cp: i32,
-}
-
-impl CreateBarrierClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self) -> bool {
-        // A thread has aborted in error
-        (*(*this).this_).phase_number > (*this).phase_number_cp
-            || (*(*this).this_).entered == (*(*this).this_).running_threads
     }
 }

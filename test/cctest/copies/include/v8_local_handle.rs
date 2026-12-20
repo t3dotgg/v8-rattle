@@ -17,7 +17,6 @@ use crate::include::v8_typed_array::{
 use crate::include::v8_value::Value;
 
 impl Local<Data> {
-    /// *
     /// Constructor for handling automatic up casting.
     /// Ex. Local<Object> can be passed when Local<Value> is expected but not
     /// the other way round.
@@ -31,7 +30,6 @@ impl Local<Data> {
         Self { base: LocalBase::<Data>::from_local_base::<Private>(that.base), _of: std::marker::PhantomData }
     }
 
-    /// *
     /// Calling this is equivalent to Local<S>::Cast().
     /// In particular, this is only valid if the handle actually refers to a value
     /// of the target type or if the handle is empty.
@@ -45,7 +43,6 @@ impl Local<Value> {
         Self { base: LocalBase::<Value>::from_local_base::<ArrayBufferBase>(that.base), _of: std::marker::PhantomData }
     }
 
-    /// *
     /// Cast a handle to a subclass, e.g. Local<Value> to Local<Object>.
     /// This is only valid if the handle actually refers to a value of the
     /// target type or if the handle is empty.

@@ -4,7 +4,8 @@
 //
 // From src/heap/cppgc-internal/compaction-worklists.cc, src/heap/cppgc-internal/compaction-worklists.h
 
-use crate::experimental::fuzztests::modules_fuzztest::{Construct, Destroy};
+use crate::include::v8_maybe::Destroy;
+use crate::lib::memory::Construct;
 use crate::src::heap::base::worklist::Worklist;
 
 #[repr(C)]
@@ -20,10 +21,7 @@ impl CompactionWorklists {
     }
 }
 
-impl Destroy<(), (), (), 0, 0, 0> for CompactionWorklists {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { CompactionWorklists::destroy(this) }
-}
+rt::forward!(CompactionWorklists as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 impl CompactionWorklists {
     #[inline]
@@ -37,10 +35,7 @@ impl CompactionWorklists {
     }
 }
 
-impl Construct for CompactionWorklists {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self) { CompactionWorklists::construct(this) }
-}
+rt::forward!(CompactionWorklists as Construct: construct(this: *mut Self) = Self::construct);
 
 impl CompactionWorklists {
     pub unsafe fn clear_for_testing(this: *mut Self) {

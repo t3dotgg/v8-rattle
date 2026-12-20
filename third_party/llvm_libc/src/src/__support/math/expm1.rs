@@ -12,7 +12,7 @@ use crate::third_party::llvm_libc::src::src::__support::CPP::array::array;
 use crate::third_party::llvm_libc::src::src::__support::CPP::bit::bit_cast;
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::{double_double, dyadic_float};
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::FPBits::{
-    FPBitsF64, FPLayoutIEEE754Binary64, FPRepImplIEEE754Binary64, FPRepSemIEEE754Binary64, FPStorage, FPType,
+    FPBits, FPLayoutIEEE754Binary64, FPRepImplIEEE754Binary64, FPRepSemIEEE754Binary64, FPStorage, FPType,
 };
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::PolyEval::{
     polyeval_with_a_dyadic_float_dyadic_float_dyadic_float_10, polyeval_with_a_f64_f64_f64,
@@ -259,7 +259,7 @@ pub unsafe fn exp_double_double(x: f64, kd: f64, exp_mid: NumberPair, hi_part: N
 /// |x| <= 2^-53 or x < log(2^-54) or x >= 0x1.6232bdd7abcd3p+9
 #[inline]
 pub unsafe fn set_exceptional(x: f64) -> f64 {
-    let xbits = FPBitsF64::new(x);
+    let xbits = FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::new(x);
     let x_u = xbits.base.uintval();
     let x_abs = xbits.base.abs().base.uintval();
     // |x| <= 2^-53.
@@ -297,12 +297,12 @@ pub unsafe fn set_exceptional(x: f64) -> f64 {
         return set_overflow(Sign::POS);
     }
     // x is +inf or nan
-    x + FPBitsF64::get_val(&FPRepSemIEEE754Binary64::inf(Sign::POS))
+    x + FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::get_val(&FPRepSemIEEE754Binary64::inf(Sign::POS))
 }
 
 #[inline]
 pub unsafe fn expm1(x: f64) -> f64 {
-    let xbits = FPBitsF64::new(x);
+    let xbits = FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::new(x);
     let x_is_neg = xbits.base.is_neg();
     let x_u = xbits.base.uintval();
     // Upper bound: max normal number = 2^1023 * (2 - 2^-52)
@@ -418,11 +418,12 @@ pub unsafe fn expm1(x: f64) -> f64 {
     };
     let exp_mid = quick_mult_number_pair(exp_mid1, exp_mid2);
     // -2^(-hi)
-    let one_scaled = FPBitsF64::get_val(&FPRepImplIEEE754Binary64::create_value(
-        Sign::NEG,
-        (FPStorage::<{ FPType::IEEE754_Binary64 as i32 }, usize>::EXP_BIAS - hi) as usize,
-        0,
-    ));
+    let one_scaled =
+        FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::get_val(&FPRepImplIEEE754Binary64::create_value(
+            Sign::NEG,
+            (FPStorage::<{ FPType::IEEE754_Binary64 as i32 }, usize>::EXP_BIAS - hi) as usize,
+            0,
+        ));
     // 2^(mid1 + mid2) - 2^(-hi)
     let mut hi_part: NumberPair = if x_is_neg {
         exact_add_fast2_sum(one_scaled, exp_mid.hi)

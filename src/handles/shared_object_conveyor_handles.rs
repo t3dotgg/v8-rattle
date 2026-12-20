@@ -4,10 +4,9 @@
 //
 // From src/handles/shared-object-conveyor-handles.cc, src/handles/shared-object-conveyor-handles.h
 
-use crate::experimental::fuzztests::modules_fuzztest::Destroy;
-use crate::lib::memory::UniquePtrPersistentHandles;
-use crate::lib::vector::VectorHeapObjectHandleAllocator;
-use crate::src::baseline::baseline_batch_compiler::Construct;
+use crate::include::v8_maybe::Destroy;
+use crate::lib::memory::{ConstructWithIsolate, default_delete, unique_ptr};
+use crate::lib::vector::VectorHeapObjectHandle;
 use crate::src::execution::isolate::Isolate;
 use crate::src::handles::persistent_handles::PersistentHandles;
 use crate::src::objects::tagged::TaggedHeapObject;
@@ -26,49 +25,42 @@ use crate::src::objects::tagged::TaggedHeapObject;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SharedObjectConveyorHandles {
-    pub persistent_handles: UniquePtrPersistentHandles,
-    pub shared_objects: VectorHeapObjectHandleAllocator,
+    pub persistent_handles: unique_ptr<PersistentHandles, default_delete<PersistentHandles>>,
+    pub shared_objects: VectorHeapObjectHandle,
 }
 
 impl SharedObjectConveyorHandles {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        VectorHeapObjectHandleAllocator::destroy(&raw mut (*this).shared_objects);
-        UniquePtrPersistentHandles::destroy_2::<()>(&raw mut (*this).persistent_handles);
+        VectorHeapObjectHandle::destroy(&raw mut (*this).shared_objects);
+        unique_ptr::<PersistentHandles, default_delete<PersistentHandles>>::destroy_2::<()>(
+            &raw mut (*this).persistent_handles,
+        );
     }
 }
 
-impl Destroy<(), (), (), 0, 0, 0> for SharedObjectConveyorHandles {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { SharedObjectConveyorHandles::destroy(this) }
-}
+rt::forward!(SharedObjectConveyorHandles as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 impl SharedObjectConveyorHandles {
     #[inline]
     pub unsafe fn get_persisted(this: *const Self, object_id: u32) -> TaggedHeapObject {
-        (*VectorHeapObjectHandleAllocator::index_const(&raw const (*this).shared_objects, object_id as usize))
-            .deref_heap_object()
+        (*VectorHeapObjectHandle::index(&raw const (*this).shared_objects, object_id as usize)).deref_heap_object()
     }
 
     /// TODO(v8:12547): Currently the shared isolate owns all the conveyors. Change
     /// the owner to the main isolate once the shared isolate is removed.
     pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate) {
         (*this).persistent_handles = Isolate::new_persistent_handles(Isolate::shared_space_isolate(isolate));
-        (*this).shared_objects = VectorHeapObjectHandleAllocator::new();
+        (*this).shared_objects = VectorHeapObjectHandle::new();
     }
 }
 
-impl Construct<Isolate> for SharedObjectConveyorHandles {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self, isolate: *mut Isolate) {
-        SharedObjectConveyorHandles::construct(this, isolate)
-    }
-}
+rt::forward!(SharedObjectConveyorHandles as ConstructWithIsolate<Isolate>: construct(this: *mut Self, isolate: *mut Isolate) = Self::construct);
 
 impl SharedObjectConveyorHandles {
     pub unsafe fn persist(this: *mut Self, shared_object: TaggedHeapObject) -> u32 {
-        let id = VectorHeapObjectHandleAllocator::size(&raw const (*this).shared_objects) as u32;
-        VectorHeapObjectHandleAllocator::push_back_move_move(
+        let id = VectorHeapObjectHandle::size(&raw const (*this).shared_objects) as u32;
+        VectorHeapObjectHandle::push_back_move(
             &raw mut (*this).shared_objects,
             PersistentHandles::new_handle_heap_object((*this).persistent_handles.arrow(), shared_object),
         );

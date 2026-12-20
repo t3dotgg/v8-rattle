@@ -9,23 +9,22 @@
 //
 // From third_party/libc++/src/include/__ranges/access.h, third_party/libc++/src/include/__ranges/data.h, third_party/libc++/src/include/__ranges/iota_view.h, third_party/libc++/src/include/__ranges/movable_box.h, third_party/libc++/src/include/__ranges/size.h, third_party/libc++/src/include/__ranges/transform_view.h
 
-use crate::experimental::redline::commands::minimize_command;
 use crate::imports::__libcpp_verbose_abort;
-use crate::include::v8_local_handle::{Data, Size};
-use crate::lib::functional::invoke_2;
+use crate::lib::absl::types::internal::span::Data;
+use crate::lib::functional::invoke_4;
 use crate::lib::initializer_list::initializer_list;
+use crate::lib::memory::allocator;
+use crate::lib::type_traits::CallWithSeed;
 use crate::lib::utility::{IN_PLACE, in_place_t};
-use crate::lib::vector::VectorWasmType;
+use crate::lib::vector::vector;
 use crate::src::base::iterator::Dec;
-use crate::src::base::small_vector::{Begin, End};
 use crate::src::base::vector::{ConstVector, Vector};
 use crate::src::compiler::bytecode_analysis::LoopInfo;
-use crate::src::maglev::maglev_ir::{
-    ArgsFromToClosure, Call, CallForwardVarargs, CallKnownApiFunction, CallKnownBuiltin, CallKnownJSFunction,
-    CallRuntime, CallSelf, Construct, ConstructForwardVarargs, ValueNode,
-};
+use crate::src::maglev::maglev_ir::ValueNode;
+use crate::src::maglev::maglev_known_node_aspects::{Begin, End};
 use crate::src::objects::js_duration_format::FieldStyle;
 use crate::src::zone::zone_containers::ZoneVector;
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::container_mutation_helpers::Size;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -206,24 +205,6 @@ pub struct __movable_box_holder<_Tp> {
     pub __val: _Tp,
 }
 
-pub type MovableBoxHolderArgsFromToClosure_9 = __movable_box_holder<ArgsFromToClosure<4, CallKnownBuiltin>>;
-
-pub type MovableBoxHolderArgsFromToClosure_8 = __movable_box_holder<ArgsFromToClosure<3, Construct>>;
-
-pub type MovableBoxHolderArgsFromToClosure_3 = __movable_box_holder<ArgsFromToClosure<4, CallSelf>>;
-
-pub type MovableBoxHolderArgsFromToClosure_4 = __movable_box_holder<ArgsFromToClosure<1, CallRuntime>>;
-
-pub type MovableBoxHolderArgsFromToClosure_6 = __movable_box_holder<ArgsFromToClosure<1, CallKnownApiFunction>>;
-
-pub type MovableBoxHolderArgsFromToClosure = __movable_box_holder<ArgsFromToClosure<3, ConstructForwardVarargs>>;
-
-pub type MovableBoxHolderArgsFromToClosure_7 = __movable_box_holder<ArgsFromToClosure<2, Call>>;
-
-pub type MovableBoxHolderArgsFromToClosure_2 = __movable_box_holder<ArgsFromToClosure<4, CallKnownJSFunction>>;
-
-pub type MovableBoxHolderArgsFromToClosure_5 = __movable_box_holder<ArgsFromToClosure<2, CallForwardVarargs>>;
-
 impl<_Tp: Copy> __movable_box_holder<_Tp> {
     #[inline]
     pub unsafe fn new(p1: in_place_t, __args: *mut _Tp) -> Self { Self { __val: *__args } }
@@ -234,24 +215,6 @@ impl<_Tp: Copy> __movable_box_holder<_Tp> {
 pub struct __movable_box<_Tp> {
     pub __holder: __movable_box_holder<_Tp>,
 }
-
-pub type MovableBoxArgsFromToClosure_3 = __movable_box<ArgsFromToClosure<3, ConstructForwardVarargs>>;
-
-pub type MovableBoxArgsFromToClosure_8 = __movable_box<ArgsFromToClosure<4, CallKnownJSFunction>>;
-
-pub type MovableBoxArgsFromToClosure_5 = __movable_box<ArgsFromToClosure<4, CallSelf>>;
-
-pub type MovableBoxArgsFromToClosure_4 = __movable_box<ArgsFromToClosure<1, CallRuntime>>;
-
-pub type MovableBoxArgsFromToClosure_9 = __movable_box<ArgsFromToClosure<2, CallForwardVarargs>>;
-
-pub type MovableBoxArgsFromToClosure_2 = __movable_box<ArgsFromToClosure<1, CallKnownApiFunction>>;
-
-pub type MovableBoxArgsFromToClosure_7 = __movable_box<ArgsFromToClosure<2, Call>>;
-
-pub type MovableBoxArgsFromToClosure_6 = __movable_box<ArgsFromToClosure<3, Construct>>;
-
-pub type MovableBoxArgsFromToClosure = __movable_box<ArgsFromToClosure<4, CallKnownBuiltin>>;
 
 impl<_Tp: Copy> __movable_box<_Tp> {
     #[inline]
@@ -275,7 +238,9 @@ impl SizeFn {
     pub unsafe fn call_t_field_style(self, __t: initializer_list<FieldStyle>) -> usize { __t.size() }
 
     #[inline]
-    pub unsafe fn call_t_u8_vector(self, __t: *const VectorWasmType) -> usize { VectorWasmType::size(__t) }
+    pub unsafe fn call_t_u8_vector(self, __t: *const vector<u8, allocator<u8>>) -> usize {
+        vector::<u8, allocator<u8>>::size(__t)
+    }
 
     #[inline]
     pub unsafe fn call_t<T: Copy>(self, __t: Vector<T>) -> usize { __t.size() }
@@ -301,24 +266,6 @@ pub struct transform_view<_Fn> {
     pub __base: iota_view,
 }
 
-pub type TransformViewArgsFromToClosure = transform_view<ArgsFromToClosure<4, CallKnownBuiltin>>;
-
-pub type TransformViewArgsFromToClosure_4 = transform_view<ArgsFromToClosure<1, CallKnownApiFunction>>;
-
-pub type TransformViewArgsFromToClosure_6 = transform_view<ArgsFromToClosure<3, ConstructForwardVarargs>>;
-
-pub type TransformViewArgsFromToClosure_2 = transform_view<ArgsFromToClosure<1, CallRuntime>>;
-
-pub type TransformViewArgsFromToClosure_9 = transform_view<ArgsFromToClosure<4, CallSelf>>;
-
-pub type TransformViewArgsFromToClosure_5 = transform_view<ArgsFromToClosure<3, Construct>>;
-
-pub type TransformViewArgsFromToClosure_3 = transform_view<ArgsFromToClosure<2, Call>>;
-
-pub type TransformViewArgsFromToClosure_8 = transform_view<ArgsFromToClosure<4, CallKnownJSFunction>>;
-
-pub type TransformViewArgsFromToClosure_7 = transform_view<ArgsFromToClosure<2, CallForwardVarargs>>;
-
 impl<_Fn: Copy> transform_view<_Fn> {
     #[inline]
     pub unsafe fn new(__base: iota_view, mut __func: _Fn) -> Self {
@@ -343,25 +290,6 @@ pub struct transform_view_iterator<_Fn> {
     pub __current: iota_view_iterator,
 }
 
-pub type TransformViewIteratorArgsFromToClosure_3 = transform_view_iterator<ArgsFromToClosure<4, CallKnownBuiltin>>;
-
-pub type TransformViewIteratorArgsFromToClosure_5 = transform_view_iterator<ArgsFromToClosure<1, CallRuntime>>;
-
-pub type TransformViewIteratorArgsFromToClosure = transform_view_iterator<ArgsFromToClosure<2, Call>>;
-
-pub type TransformViewIteratorArgsFromToClosure_7 = transform_view_iterator<ArgsFromToClosure<1, CallKnownApiFunction>>;
-
-pub type TransformViewIteratorArgsFromToClosure_9 = transform_view_iterator<ArgsFromToClosure<3, Construct>>;
-
-pub type TransformViewIteratorArgsFromToClosure_4 =
-    transform_view_iterator<ArgsFromToClosure<3, ConstructForwardVarargs>>;
-
-pub type TransformViewIteratorArgsFromToClosure_8 = transform_view_iterator<ArgsFromToClosure<2, CallForwardVarargs>>;
-
-pub type TransformViewIteratorArgsFromToClosure_6 = transform_view_iterator<ArgsFromToClosure<4, CallKnownJSFunction>>;
-
-pub type TransformViewIteratorArgsFromToClosure_2 = transform_view_iterator<ArgsFromToClosure<4, CallSelf>>;
-
 impl<_Fn: Copy> transform_view_iterator<_Fn> {
     #[inline]
     pub unsafe fn new(__parent: *mut transform_view<_Fn>, __current: iota_view_iterator) -> Self {
@@ -371,9 +299,9 @@ impl<_Fn: Copy> transform_view_iterator<_Fn> {
     #[inline]
     pub unsafe fn deref<T: Copy, const N: usize>(self) -> T
     where
-        _Fn: minimize_command::Call<i32, T, N, (), 0>,
+        _Fn: CallWithSeed<i32, T, N, 0>,
     {
-        invoke_2::<*mut _Fn, i32, T, *mut _Fn, N>(
+        invoke_4::<*mut _Fn, i32, T, *mut _Fn, N>(
             __movable_box::<_Fn>::deref(&raw mut (*self.__parent).__func),
             self.__current.deref(),
         )

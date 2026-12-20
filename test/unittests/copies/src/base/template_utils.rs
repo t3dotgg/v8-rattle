@@ -5,21 +5,11 @@
 // From src/base/template-utils.h
 
 use crate::lib::array::array;
-use crate::lib::utility::integer_sequence_2;
-use crate::test_::unittests::base::template_utils_unittest::TemplateUtilsTestMakeArraySimpleTestTestBodyClosure;
+use crate::lib::utility::integer_sequence;
 
 #[inline]
-pub unsafe fn make_array_helper(
-    f: TemplateUtilsTestMakeArraySimpleTestTestBodyClosure,
-    p2: integer_sequence_2<usize>,
-) -> array<i32, 3> {
-    array::<i32, 3> {
-        __elems: [
-            TemplateUtilsTestMakeArraySimpleTestTestBodyClosure::call(&raw const f, 0),
-            TemplateUtilsTestMakeArraySimpleTestTestBodyClosure::call(&raw const f, 1),
-            TemplateUtilsTestMakeArraySimpleTestTestBodyClosure::call(&raw const f, 2),
-        ],
-    }
+pub unsafe fn make_array_helper(f: impl Fn(i32) -> i32 + Copy, p2: integer_sequence<usize>) -> array<i32, 3> {
+    array::<i32, 3> { __elems: [f(0), f(1), f(2)] }
 }
 
 /// base::make_array: Create an array of fixed length, initialized by a function.
@@ -29,6 +19,6 @@ pub unsafe fn make_array_helper(
 ///       [](std::size_t i) { return static_cast<int>(2 * i); });
 /// The resulting array will be constexpr if the passed function is constexpr.
 #[inline]
-pub unsafe fn make_array(f: TemplateUtilsTestMakeArraySimpleTestTestBodyClosure) -> array<i32, 3> {
-    make_array_helper(f, integer_sequence_2::<usize> { _empty: 0, _of: std::marker::PhantomData })
+pub unsafe fn make_array(f: impl Fn(i32) -> i32 + Copy) -> array<i32, 3> {
+    make_array_helper(f, integer_sequence::<usize> { _empty: 0, _of: std::marker::PhantomData })
 }

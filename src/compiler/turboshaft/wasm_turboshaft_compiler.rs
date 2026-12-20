@@ -4,7 +4,7 @@
 //
 // From src/compiler/turboshaft/wasm-turboshaft-compiler.cc, src/compiler/turboshaft/wasm-turboshaft-compiler.h
 
-use crate::lib::memory::UniquePtrAssumptionsJournal;
+use crate::lib::memory::{Delete, default_delete, unique_ptr};
 use crate::src::codegen::compiler::{CompilationJobState, OptimizedCompilationJob};
 use crate::src::codegen::optimized_compilation_info::OptimizedCompilationInfo;
 use crate::src::compiler::pipeline::Pipeline;
@@ -14,7 +14,7 @@ use crate::src::execution::local_isolate::LocalIsolate;
 use crate::src::logging::counters::DelayedCounterUpdates;
 use crate::src::logging::runtime_call_stats::RuntimeCallStats;
 use crate::src::wasm::compilation_environment::CompilationEnv;
-use crate::src::wasm::function_compiler::WasmCompilationResult;
+use crate::src::wasm::function_compiler::{AssumptionsJournal, WasmCompilationResult};
 use crate::src::wasm::wasm_features::WasmDetectedFeatures;
 
 #[repr(C)]
@@ -25,14 +25,21 @@ pub struct TurboshaftCompilationJob {
 }
 
 impl TurboshaftCompilationJob {
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const TurboshaftCompilationJobVtable)).delete)(this) }
+
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { OptimizedCompilationJob::destroy(this as *mut OptimizedCompilationJob); }
+}
 
+rt::forward!(TurboshaftCompilationJob as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
+
+impl TurboshaftCompilationJob {
     #[inline]
     pub unsafe fn new(compilation_info: *mut OptimizedCompilationInfo, initial_state: CompilationJobState) -> Self {
         let mut this =
             Self { base: OptimizedCompilationJob::new(c"Turboshaft".as_ptr(), initial_state), compilation_info };
-        this.base.base.vptr = &raw const TURBOSHAFT_COMPILATION_JOB_VTABLE.0.0.slots as *const rt::Table;
+        this.base.base.vptr = rt::table!(TURBOSHAFT_COMPILATION_JOB_VTABLE);
         this
     }
 
@@ -77,6 +84,9 @@ pub unsafe fn execute_turboshaft_wasm_compilation(
 ) {
     Pipeline::generate_wasm_code(ret, env, data, detected, counter_updates);
     let _result = rt::guard(ret);
-    UniquePtrAssumptionsJournal::assign_move_unique_ptr_move(&raw mut (*ret).assumptions, &raw mut (*data).assumptions);
+    unique_ptr::<AssumptionsJournal, default_delete<AssumptionsJournal>>::assign_move_unique_ptr(
+        &raw mut (*ret).assumptions,
+        &raw mut (*data).assumptions,
+    );
     core::mem::forget(_result);
 }

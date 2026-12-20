@@ -4,19 +4,34 @@
 //
 // From src/deoptimizer/x64/deoptimizer-x64.cc
 
+use crate::builtin_definitions::builtin;
 use crate::src::base::logging::{check, unreachable};
-use crate::src::base::memory::{read_unaligned_value_3, write_unaligned_value_2};
+use crate::src::base::memory::{read_unaligned_value_2, write_unaligned_value_2};
 use crate::src::codegen::assembler::{AssemblerBase, AssemblerOptions, BuiltinCallJumpMode, external_assembler_buffer};
 use crate::src::codegen::flush_instruction_cache::flush_instruction_cache;
 use crate::src::codegen::reloc_info::{RelocInfo, RelocIterator, RelocIteratorBase};
 use crate::src::codegen::x64::assembler_x64::Assembler;
 use crate::src::common::code_memory_access::RwxMemoryWriteScope;
+use crate::src::common::globals::SYSTEM_POINTER_SIZE;
 use crate::src::common::simd128::Simd128;
 use crate::src::deoptimizer::deoptimizer::Deoptimizer;
 use crate::src::deoptimizer::frame_description::{FrameDescription, RegisterValues};
+use crate::src::execution::isolate_data::IsolateData;
 use crate::src::flags::flags::FlagValues;
 use crate::src::utils::boxed_float::{Float32, Float64};
 use crate::src::utils::utils::is_int32;
+
+const _: () = assert!(
+    IsolateData::BUILTIN_TIER0_ENTRY_TABLE_OFFSET.wrapping_sub(IsolateData::ISOLATE_ROOT_BIAS as i32)
+        + builtin::DeoptimizationEntry_Eager * SYSTEM_POINTER_SIZE
+        <= 0x7F
+);
+
+const _: () = assert!(
+    IsolateData::BUILTIN_TIER0_ENTRY_TABLE_OFFSET.wrapping_sub(IsolateData::ISOLATE_ROOT_BIAS as i32)
+        + builtin::DeoptimizationEntry_Lazy * SYSTEM_POINTER_SIZE
+        <= 0x7F
+);
 
 pub static EAGER_DEOPT_EXIT_SIZE: rt::Const<i32> = rt::Const::new(4);
 
@@ -119,13 +134,13 @@ impl Deoptimizer {
 
 impl RegisterValues {
     pub unsafe fn get_float_register(this: *const Self, n: u32) -> Float32 {
-        read_unaligned_value_3::<Float32>(
+        read_unaligned_value_2::<Float32>(
             (&raw const (*this).simd128_registers as *const Simd128).offset(n as isize) as usize
         )
     }
 
     pub unsafe fn get_double_register(this: *const Self, n: u32) -> Float64 {
-        read_unaligned_value_3::<Float64>(
+        read_unaligned_value_2::<Float64>(
             (&raw const (*this).simd128_registers as *const Simd128).offset(n as isize) as usize
         )
     }

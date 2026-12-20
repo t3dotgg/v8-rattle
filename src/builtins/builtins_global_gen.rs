@@ -9,26 +9,27 @@ use crate::gen_::torque_generated::exported_macros_assembler::TorqueGeneratedExp
 use crate::include::v8_source_location::SourceLocation;
 use crate::lib::source_location::source_location;
 use crate::src::builtins::builtins::Generate;
+use crate::src::builtins::builtins_array_gen::Parameter;
 use crate::src::builtins::builtins_descriptors::{
     BuiltinArrayIncludesInterfaceDescriptorParameterIndices_51,
     BuiltinArrayIncludesInterfaceDescriptorParameterIndices_52,
 };
 use crate::src::builtins::copies::lib::source_location::{
-    SOURCE_LOCATION_IMPL_12_VALUE, SOURCE_LOCATION_IMPL_1561_VALUE, SOURCE_LOCATION_IMPL_1781_VALUE,
-    SOURCE_LOCATION_IMPL_741_VALUE,
+    SOURCE_LOCATION_IMPL_12_VALUE, SOURCE_LOCATION_IMPL_1558_VALUE, SOURCE_LOCATION_IMPL_1780_VALUE,
+    SOURCE_LOCATION_IMPL_737_VALUE,
 };
 use crate::src::codegen::code_stub_assembler::CodeStubAssembler;
 use crate::src::codegen::define_code_stub_assembler_macros::bind;
 use crate::src::codegen::tnode::{IntegralT, PHI_MACHINE_REPRESENTATION_OF_OBJECT, TNode};
 use crate::src::common::globals::{BranchHint, GotoHint};
 use crate::src::compiler::code_assembler::{
-    CodeAssembler, CodeAssemblerLabel, CodeAssemblerLabelType, CodeAssemblerState, CodeAssemblerVariable, Parameter,
+    CodeAssembler, CodeAssemblerLabel, CodeAssemblerLabelType, CodeAssemblerState, CodeAssemblerVariable,
     TypedCodeAssemblerVariable, cast_2,
 };
 use crate::src::objects::contexts::Context;
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::objects::Object;
-use crate::src::objects::union::UnionHeapObject;
+use crate::src::objects::union::MaybeObject;
 
 impl Generate {
     /// https://tc39.es/ecma262/#sec-isfinite-number
@@ -57,7 +58,7 @@ impl GlobalIsFiniteAssembler {
         let context = Self::parameter::<Context>(
             this,
             BuiltinArrayIncludesInterfaceDescriptorParameterIndices_51::Context,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1781_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1780_VALUE.p() }),
         );
         rt::object!(
             return_true = CodeAssemblerLabel::construct(
@@ -90,7 +91,7 @@ impl GlobalIsFiniteAssembler {
             Self::parameter::<Object>(
                 this,
                 BuiltinArrayIncludesInterfaceDescriptorParameterIndices_51::Number,
-                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_741_VALUE.p() }),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_737_VALUE.p() }),
             ),
         );
         CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, loop_);
@@ -102,7 +103,7 @@ impl GlobalIsFiniteAssembler {
                 &raw mut (*this).base.base_code_assembler,
                 TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_smi(
                     this as *mut CodeStubAssembler,
-                    TNode::<UnionHeapObject>::from_t_node_object(num),
+                    TNode::<MaybeObject>::from_t_node_object(num),
                 )),
                 return_true,
                 GotoHint::None,
@@ -257,7 +258,7 @@ impl GlobalIsNaNAssembler {
             Self::parameter::<Object>(
                 this,
                 BuiltinArrayIncludesInterfaceDescriptorParameterIndices_52::Number,
-                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1561_VALUE.p() }),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1558_VALUE.p() }),
             ),
         );
         CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, loop_);
@@ -269,7 +270,7 @@ impl GlobalIsNaNAssembler {
                 &raw mut (*this).base.base_code_assembler,
                 TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_smi(
                     this as *mut CodeStubAssembler,
-                    TNode::<UnionHeapObject>::from_t_node_object(num),
+                    TNode::<MaybeObject>::from_t_node_object(num),
                 )),
                 return_false,
                 GotoHint::None,

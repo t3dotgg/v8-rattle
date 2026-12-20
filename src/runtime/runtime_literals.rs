@@ -5,33 +5,31 @@
 // From src/runtime/runtime-literals.cc
 
 use crate::instance_types;
-use crate::include::v8_maybe::{NULL_MAYBE, just_move, nothing_should_throw};
-use crate::opaque::HeapObjectSizeTag;
+use crate::include::v8_maybe::{NULL_MAYBE, just};
 use crate::src::ast::ast::{AggregateLiteralFlags, ObjectLiteral};
 use crate::src::base::bounds::is_in_range;
 use crate::src::base::flags::Flags;
 use crate::src::base::logging::{check, unimplemented, unreachable, v8_fatal};
-use crate::src::base::platform::mutex::{LockGuard, Mutex};
-use crate::src::base::small_vector::SmallVectorObjectHandleAllocator4;
-use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::platform::mutex::MutexGuard;
+use crate::src::base::small_vector::SmallVector;
+use crate::src::base::strong_alias::SafeHeapObjectSize;
 use crate::src::common::globals::{
-    AllocationType, ArgumentsType, MAX_UINT16, MinimumCapacity, NewJSObjectType, RELEASE_STORE, ShouldThrow,
+    AllocationType, HeapObjectReferenceType, MAX_UINT16, MinimumCapacity, NewJSObjectType, RELEASE_STORE, ShouldThrow,
     StoreOrigin,
 };
 use crate::src::copies::base::logging::{cmp_lt_impl_i32_u32, cmp_lt_impl_lhs_object};
-use crate::src::execution::arguments::Arguments;
+use crate::src::copies::base::small_vector::INLINE_SIZE_4;
+use crate::src::copies::include::v8_maybe::nothing_should_throw;
+use crate::src::execution::arguments::RuntimeArguments;
 use crate::src::execution::isolate::{
     Isolate, StackLimitCheck, assign_return_failure_on_exception, maybe_return, return_result_or_failure,
     return_result_or_failure_3,
 };
 use crate::src::flags::flags::{FlagValues, V8_FLAGS};
-use crate::src::handles::handles::{
-    DirectHandle, Handle, HandleScope, HandleUninitializedHeapNumber, direct_handle_tagged, handle,
-};
+use crate::src::handles::handles::{DirectHandle, Handle, HandleScope, direct_handle_tagged, handle};
 use crate::src::handles::maybe_handles::{MaybeDirectHandle, MaybeHandle, NULL_MAYBE_HANDLE};
 use crate::src::heap::factory::{Factory, JSFunctionBuilder};
 use crate::src::heap::factory_base::FactoryBase;
-use crate::src::json::json_parser::GetNext;
 use crate::src::objects::allocation_site::AllocationSite;
 use crate::src::objects::allocation_site_scopes::{AllocationSiteContext, AllocationSiteUsageContext};
 use crate::src::objects::api_callbacks::AccessorInfo;
@@ -63,7 +61,7 @@ use crate::src::objects::heap_object::{
 use crate::src::objects::instance_type::is_js_typed_array_map;
 use crate::src::objects::internal_index::{InternalIndex, InternalIndexRange};
 use crate::src::objects::js_array::JSArray;
-use crate::src::objects::js_data_object_builder::{HeapNumberMode, JSDataObjectBuilder};
+use crate::src::objects::js_data_object_builder::{GetNext, HeapNumberMode, JSDataObjectBuilder};
 use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::js_objects::{JSObject, JSReceiver};
 use crate::src::objects::js_regexp::{JSRegExp, JSRegExpFlag, RegExpData};
@@ -82,10 +80,9 @@ use crate::src::objects::property_details::{NONE, PropertyConstness, PropertyDet
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::{InternalizedString, String};
-use crate::src::objects::tagged::{
-    Tagged, TaggedHeapObject, TaggedMaybeObject, TaggedObject, TaggedSmiUnionAllocationSite, TaggedUnion,
-};
-use crate::src::objects::union::{UnionHeapNumberBigInt, UnionHeapObject, UnionInternalizedString};
+use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedObject, TaggedUnion, TaggedUnionInternalizedString};
+use crate::src::objects::tagged_impl::TaggedImpl;
+use crate::src::objects::union::{JSAny, MaybeObject, Union, Union3};
 use crate::src::roots::roots::ReadOnlyRoots;
 use crate::src::runtime::runtime::Runtime;
 use crate::src::sandbox::isolate::IsolateForSandbox;
@@ -103,7 +100,9 @@ pub unsafe fn pre_initialize_literal_site(vector: DirectHandle<FeedbackVector>, 
     FeedbackVector::synchronized_set(
         vector.arrow().arrow().arrow(),
         slot,
-        TaggedMaybeObject::from_tagged_smi(Smi::from_int(1)),
+        TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_smi(
+            Smi::from_int(1),
+        ),
         WriteBarrierMode::UPDATE_WRITE_BARRIER,
     );
 }
@@ -159,7 +158,7 @@ impl JSObjectWalkVisitor<AllocationSiteCreationContext> {
             return MaybeHandle::new();
         }
         if Map::is_deprecated(HeapObject::map(object.arrow().arrow() as *const HeapObject).arrow()) {
-            let _mutex_guard = rt::scoped(LockGuard::<Mutex>::new(Isolate::boilerplate_migration_access(isolate)));
+            let _mutex_guard = rt::scoped(MutexGuard::new(Isolate::boilerplate_migration_access(isolate)));
             JSObject::migrate_instance(isolate, DirectHandle::<JSObject>::from_handle(object));
         }
         let copy = object;
@@ -200,29 +199,30 @@ impl JSObjectWalkVisitor<AllocationSiteCreationContext> {
                             );
                         }
                     } else if copying && details.representation().is_double() {
-                        let mut value: HandleUninitializedHeapNumber = if is_uninitialized_heap_number(raw) {
-                            HandleUninitializedHeapNumber::from_handle::<UninitializedHeapNumber>(
-                                FactoryBase::<Factory>::new_uninitialized_heap_number(
-                                    Isolate::factory(isolate) as *mut FactoryBase<Factory>
-                                ),
-                            )
-                        } else {
-                            let bits = HeapNumber::value_as_bits(
-                                cast::<TaggedObject, Tagged<HeapNumber>, HeapNumber, Object>(raw).arrow(),
-                            );
-                            HandleUninitializedHeapNumber::from_handle::<HeapNumber>(
-                                FactoryBase::<Factory>::new_heap_number_from_bits::<
-                                    { AllocationType::Young as u8 },
-                                    Isolate,
-                                >(
-                                    Isolate::factory(isolate) as *mut FactoryBase<Factory>, bits
-                                ),
-                            )
-                        };
+                        let mut value: Handle<Union<HeapNumber, UninitializedHeapNumber>> =
+                            if is_uninitialized_heap_number(raw) {
+                                Handle::<Union<HeapNumber, UninitializedHeapNumber>>::from_handle::<
+                                    UninitializedHeapNumber,
+                                >(FactoryBase::<Factory>::new_uninitialized_heap_number(
+                                    Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                                ))
+                            } else {
+                                let bits = HeapNumber::value_as_bits(
+                                    cast::<TaggedObject, Tagged<HeapNumber>, HeapNumber, Object>(raw).arrow(),
+                                );
+                                Handle::<Union<HeapNumber, UninitializedHeapNumber>>::from_handle::<HeapNumber>(
+                                    FactoryBase::<Factory>::new_heap_number_from_bits::<
+                                        { AllocationType::Young as u8 },
+                                        Isolate,
+                                    >(
+                                        Isolate::factory(isolate) as *mut FactoryBase<Factory>, bits
+                                    ),
+                                )
+                            };
                         JSObject::fast_property_at_put(
                             copy.arrow().arrow(),
                             index,
-                            TaggedObject::from_tagged_impl(value.deref_2().base.base),
+                            TaggedObject::from_tagged_impl(value.deref_3().base.base),
                             WriteBarrierMode::UPDATE_WRITE_BARRIER,
                         );
                     }
@@ -239,7 +239,7 @@ impl JSObjectWalkVisitor<AllocationSiteCreationContext> {
                 let key_indices = BaseNameDictionary::<NameDictionary, NameDictionaryShape>::iteration_indices::<
                     BaseShape<DirectHandle<Name>>,
                 >(isolate, dict);
-                let key_indices_len = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
+                let key_indices_len = *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
                     key_indices.arrow().arrow().arrow() as *const FixedArrayBase,
                 ));
                 for i in 0..key_indices_len {
@@ -278,7 +278,7 @@ impl JSObjectWalkVisitor<AllocationSiteCreationContext> {
                 }
             }
             // Assume non-arrays don't end up having elements.
-            if *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
+            if *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
                 JSObject::elements(copy.arrow().arrow()).arrow(),
             )) == 0
             {
@@ -301,7 +301,7 @@ impl JSObjectWalkVisitor<AllocationSiteCreationContext> {
                     )),
                     isolate,
                 );
-                let elements_len = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
+                let elements_len = *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
                     elements.arrow().arrow().arrow() as *const FixedArrayBase,
                 ));
                 if !HeapObject::map(elements.arrow().arrow().arrow() as *const HeapObject)
@@ -457,7 +457,7 @@ impl JSObjectWalkVisitor<AllocationSiteUsageContext> {
             return MaybeHandle::new();
         }
         if Map::is_deprecated(HeapObject::map(object.arrow().arrow() as *const HeapObject).arrow()) {
-            let _mutex_guard = rt::scoped(LockGuard::<Mutex>::new(Isolate::boilerplate_migration_access(isolate)));
+            let _mutex_guard = rt::scoped(MutexGuard::new(Isolate::boilerplate_migration_access(isolate)));
             JSObject::migrate_instance(isolate, DirectHandle::<JSObject>::from_handle(object));
         }
         // JSFunction objects are not allowed to be in normal boilerplates at all.
@@ -510,29 +510,30 @@ impl JSObjectWalkVisitor<AllocationSiteUsageContext> {
                             );
                         }
                     } else if copying && details.representation().is_double() {
-                        let mut value: HandleUninitializedHeapNumber = if is_uninitialized_heap_number(raw) {
-                            HandleUninitializedHeapNumber::from_handle::<UninitializedHeapNumber>(
-                                FactoryBase::<Factory>::new_uninitialized_heap_number(
-                                    Isolate::factory(isolate) as *mut FactoryBase<Factory>
-                                ),
-                            )
-                        } else {
-                            let bits = HeapNumber::value_as_bits(
-                                cast::<TaggedObject, Tagged<HeapNumber>, HeapNumber, Object>(raw).arrow(),
-                            );
-                            HandleUninitializedHeapNumber::from_handle::<HeapNumber>(
-                                FactoryBase::<Factory>::new_heap_number_from_bits::<
-                                    { AllocationType::Young as u8 },
-                                    Isolate,
-                                >(
-                                    Isolate::factory(isolate) as *mut FactoryBase<Factory>, bits
-                                ),
-                            )
-                        };
+                        let mut value: Handle<Union<HeapNumber, UninitializedHeapNumber>> =
+                            if is_uninitialized_heap_number(raw) {
+                                Handle::<Union<HeapNumber, UninitializedHeapNumber>>::from_handle::<
+                                    UninitializedHeapNumber,
+                                >(FactoryBase::<Factory>::new_uninitialized_heap_number(
+                                    Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                                ))
+                            } else {
+                                let bits = HeapNumber::value_as_bits(
+                                    cast::<TaggedObject, Tagged<HeapNumber>, HeapNumber, Object>(raw).arrow(),
+                                );
+                                Handle::<Union<HeapNumber, UninitializedHeapNumber>>::from_handle::<HeapNumber>(
+                                    FactoryBase::<Factory>::new_heap_number_from_bits::<
+                                        { AllocationType::Young as u8 },
+                                        Isolate,
+                                    >(
+                                        Isolate::factory(isolate) as *mut FactoryBase<Factory>, bits
+                                    ),
+                                )
+                            };
                         JSObject::fast_property_at_put(
                             copy.arrow().arrow(),
                             index,
-                            TaggedObject::from_tagged_impl(value.deref_2().base.base),
+                            TaggedObject::from_tagged_impl(value.deref_3().base.base),
                             WriteBarrierMode::UPDATE_WRITE_BARRIER,
                         );
                     }
@@ -549,7 +550,7 @@ impl JSObjectWalkVisitor<AllocationSiteUsageContext> {
                 let key_indices = BaseNameDictionary::<NameDictionary, NameDictionaryShape>::iteration_indices::<
                     BaseShape<DirectHandle<Name>>,
                 >(isolate, dict);
-                let key_indices_len = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
+                let key_indices_len = *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
                     key_indices.arrow().arrow().arrow() as *const FixedArrayBase,
                 ));
                 for i in 0..key_indices_len {
@@ -588,7 +589,7 @@ impl JSObjectWalkVisitor<AllocationSiteUsageContext> {
                 }
             }
             // Assume non-arrays don't end up having elements.
-            if *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
+            if *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
                 JSObject::elements(copy.arrow().arrow()).arrow(),
             )) == 0
             {
@@ -611,7 +612,7 @@ impl JSObjectWalkVisitor<AllocationSiteUsageContext> {
                     )),
                     isolate,
                 );
-                let elements_len = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
+                let elements_len = *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
                     elements.arrow().arrow().arrow() as *const FixedArrayBase,
                 ));
                 if !HeapObject::map(elements.arrow().arrow().arrow() as *const HeapObject)
@@ -796,7 +797,9 @@ impl AllocationSiteCreationContext {
             }
             AllocationSite::set_nested_site(
                 AllocationSiteContext::current(this as *mut AllocationSiteContext).arrow().arrow().arrow(),
-                TaggedSmiUnionAllocationSite::from_tagged::<AllocationSite>(scope_site.deref()),
+                TaggedUnion::<Union<Smi, AllocationSite>, TaggedObject>::from_tagged::<AllocationSite>(
+                    scope_site.deref(),
+                ),
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
             AllocationSiteContext::update_current_site(this as *mut AllocationSiteContext, scope_site.deref());
@@ -899,26 +902,7 @@ impl ObjectLiteralHelper {
     }
 }
 
-pub trait Create: Sized {
-    unsafe fn create(
-        isolate: *mut Isolate,
-        description: Handle<HeapObject>,
-        flags_not_used: i32,
-        allocation: AllocationType,
-    ) -> Handle<JSObject>;
-}
-
-impl Create for ObjectLiteralHelper {
-    #[inline(always)]
-    unsafe fn create(
-        isolate: *mut Isolate,
-        description: Handle<HeapObject>,
-        flags: i32,
-        allocation: AllocationType,
-    ) -> Handle<JSObject> {
-        ObjectLiteralHelper::create(isolate, description, flags, allocation)
-    }
-}
+rt::forward!(ObjectLiteralHelper as Create: create(isolate: *mut Isolate, description: Handle<HeapObject>, flags: i32, allocation: AllocationType) -> Handle<JSObject> = Self::create);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -946,17 +930,7 @@ impl ArrayLiteralHelper {
     }
 }
 
-impl Create for ArrayLiteralHelper {
-    #[inline(always)]
-    unsafe fn create(
-        isolate: *mut Isolate,
-        description: Handle<HeapObject>,
-        flags_not_used: i32,
-        allocation: AllocationType,
-    ) -> Handle<JSObject> {
-        ArrayLiteralHelper::create(isolate, description, flags_not_used, allocation)
-    }
-}
+rt::forward!(ArrayLiteralHelper as Create: create(isolate: *mut Isolate, description: Handle<HeapObject>, flags_not_used: i32, allocation: AllocationType) -> Handle<JSObject> = Self::create);
 
 pub unsafe fn create_object_literal_with_null_proto(
     isolate: *mut Isolate,
@@ -992,7 +966,7 @@ pub unsafe fn create_object_literal_with_null_proto(
         object_boilerplate_description.arrow().arrow().arrow(),
     );
     for index in 0..length {
-        let key = DirectHandle::<UnionInternalizedString>::with_object_tagged_2(
+        let key = DirectHandle::<Union3<Smi, InternalizedString, HeapNumber>>::with_object_tagged(
             ObjectBoilerplateDescription::name(object_boilerplate_description.arrow().arrow().arrow(), index),
             isolate,
         );
@@ -1027,7 +1001,7 @@ pub unsafe fn create_object_literal_with_null_proto(
             }
         }
         let mut element_index: u32 = 0;
-        if Object::to_array_index(key.deref_3().base, &raw mut element_index) {
+        if Object::to_array_index(key.deref_2().base, &raw mut element_index) {
             // Array index (uint32).
             JSObject::set_own_element_ignore_attributes(
                 DirectHandle::<JSObject>::from_handle(boilerplate),
@@ -1038,10 +1012,10 @@ pub unsafe fn create_object_literal_with_null_proto(
             .check();
         } else {
             let name = DirectHandle::<String>::from_direct_handle_internalized_string(cast::<
-                DirectHandle<UnionInternalizedString>,
+                DirectHandle<Union3<Smi, InternalizedString, HeapNumber>>,
                 DirectHandle<InternalizedString>,
                 InternalizedString,
-                UnionInternalizedString,
+                Union3<Smi, InternalizedString, HeapNumber>,
             >(key));
             JSObject::set_own_property_ignore_attributes(
                 DirectHandle::<JSObject>::from_handle(boilerplate),
@@ -1066,13 +1040,13 @@ pub struct ObjectBoilerplateDescriptionIterator {
     pub i: i32,
     pub start: i32,
     pub length: i32,
-    pub materialized_values: SmallVectorObjectHandleAllocator4,
+    pub materialized_values: SmallVector<Handle<Object>, 4>,
 }
 
 impl ObjectBoilerplateDescriptionIterator {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        SmallVectorObjectHandleAllocator4::destroy(&raw mut (*this).materialized_values);
+        <SmallVector<Handle<Object>, 4>>::destroy(&raw mut (*this).materialized_values);
     }
 }
 
@@ -1140,8 +1114,8 @@ impl ObjectBoilerplateDescriptionIterator {
         (*this).length = ObjectBoilerplateDescription::boilerplate_properties_count(
             (*this).object_boilerplate_description.arrow().arrow().arrow(),
         );
-        (*this).materialized_values = rt::zeroed!(SmallVectorObjectHandleAllocator4);
-        SmallVectorObjectHandleAllocator4::construct_5(&raw mut (*this).materialized_values);
+        (*this).materialized_values = rt::zeroed!(SmallVector<Handle<Object>, 4>);
+        <SmallVector<Handle<Object>, 4>>::construct::<{ INLINE_SIZE_4 }>(&raw mut (*this).materialized_values);
         while (*this).i < (*this).length {
             if is_internalized_string(
                 ObjectBoilerplateDescription::name(object_boilerplate_description.arrow().arrow().arrow(), (*this).i)
@@ -1158,10 +1132,10 @@ impl ObjectBoilerplateDescriptionIterator {
     pub unsafe fn get_key(this: *mut Self) -> Handle<InternalizedString> {
         handle::<Tagged<InternalizedString>, InternalizedString>(
             cast::<
-                TaggedUnion<UnionInternalizedString, TaggedObject>,
+                TaggedUnionInternalizedString,
                 Tagged<InternalizedString>,
                 InternalizedString,
-                UnionInternalizedString,
+                Union3<Smi, InternalizedString, HeapNumber>,
             >(ObjectBoilerplateDescription::name(
                 (*this).object_boilerplate_description.arrow().arrow().arrow(),
                 (*this).i,
@@ -1192,7 +1166,7 @@ impl ObjectBoilerplateDescriptionIterator {
                     (*this).allocation,
                 ));
                 if will_revisit {
-                    SmallVectorObjectHandleAllocator4::push_back(&raw mut (*this).materialized_values, value);
+                    <SmallVector<Handle<Object>, 4>>::push_back(&raw mut (*this).materialized_values, value);
                 }
             } else {
                 let mut obj_desc = Handle::<ObjectBoilerplateDescription>::new();
@@ -1207,7 +1181,7 @@ impl ObjectBoilerplateDescriptionIterator {
                         (*this).allocation,
                     ));
                     if will_revisit {
-                        SmallVectorObjectHandleAllocator4::push_back(&raw mut (*this).materialized_values, value);
+                        <SmallVector<Handle<Object>, 4>>::push_back(&raw mut (*this).materialized_values, value);
                     }
                 }
             }
@@ -1242,8 +1216,8 @@ impl ObjectBoilerplateDescriptionIterator {
     pub unsafe fn revisit_values(this: *mut Self) -> RevisitValueIterator {
         let mut v = rt::room!(RevisitValueIterator);
         v.object_boilerplate_description = (*this).object_boilerplate_description;
-        v.materialized_values_it = SmallVectorObjectHandleAllocator4::begin(&raw mut (*this).materialized_values);
-        v.materialized_values_end = SmallVectorObjectHandleAllocator4::end(&raw mut (*this).materialized_values);
+        v.materialized_values_it = <SmallVector<Handle<Object>, 4>>::begin_mut(&raw mut (*this).materialized_values);
+        v.materialized_values_end = <SmallVector<Handle<Object>, 4>>::end_mut(&raw mut (*this).materialized_values);
         v.isolate = (*this).isolate;
         v.i = (*this).start;
         v.length = ObjectBoilerplateDescription::boilerplate_properties_count(
@@ -1260,10 +1234,7 @@ impl rt::Destroy for ObjectBoilerplateDescriptionIterator {
     }
 }
 
-impl GetNext for RevisitValueIterator {
-    #[inline(always)]
-    unsafe fn get_next(this: *mut Self) -> TaggedObject { RevisitValueIterator::get_next(this) }
-}
+rt::forward!(RevisitValueIterator as GetNext: get_next(this: *mut Self) -> TaggedObject = Self::get_next);
 
 pub unsafe fn create_object_literal(
     isolate: *mut Isolate,
@@ -1460,7 +1431,7 @@ pub unsafe fn create_array_literal(
             );
             let fixed_array_values_copy = Factory::copy_fixed_array(Isolate::factory(isolate), fixed_array_values);
             copied_elements_values = Handle::<FixedArrayBase>::from_handle::<FixedArray>(fixed_array_values_copy);
-            let fixed_array_values_len = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
+            let fixed_array_values_len = *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
                 fixed_array_values.arrow().arrow() as *const FixedArrayBase,
             ));
             for i in 0..fixed_array_values_len {
@@ -1469,7 +1440,7 @@ pub unsafe fn create_array_literal(
                     i,
                 );
                 let mut value_heap_object = TaggedHeapObject::new();
-                if !value.base.get_heap_object_with_isolate_and_result(isolate, &raw mut value_heap_object) {
+                if !value.base.get_heap_object_with_isolate_and_result_strong(isolate, &raw mut value_heap_object) {
                     continue;
                 }
                 if is_any_hole_heap_object(value_heap_object) {
@@ -1525,11 +1496,18 @@ pub unsafe fn create_array_literal(
         Isolate::factory(isolate),
         DirectHandle::<FixedArrayBase>::from_handle(copied_elements_values),
         constant_elements_kind,
-        *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
-            copied_elements_values.arrow().arrow(),
-        )),
+        *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(copied_elements_values.arrow().arrow())),
         allocation,
     ))
+}
+
+pub trait Create: Sized {
+    unsafe fn create(
+        isolate: *mut Isolate,
+        description: Handle<HeapObject>,
+        flags_not_used: i32,
+        allocation: AllocationType,
+    ) -> Handle<JSObject>;
 }
 
 pub unsafe fn create_literal_without_allocation_site<LiteralHelper: Copy>(
@@ -1565,14 +1543,16 @@ where
     let literals_slot = FeedbackVector::to_slot(literals_index as isize);
     let _cmp = cmp_lt_impl_i32_u32(
         literals_slot.to_int(),
-        *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FeedbackVector::length(vector.arrow().arrow())),
+        *SafeHeapObjectSize::value_move(&mut FeedbackVector::length(vector.arrow().arrow())),
     );
     rt::check!(_cmp, v8_fatal, c"literals_slot.ToInt() < vector->length().value()");
     let literal_site = Handle::<Object>::with_object_object(
-        cast::<TaggedMaybeObject, TaggedObject, Object, UnionHeapObject>(FeedbackVector::get(
-            vector.arrow().arrow(),
-            literals_slot,
-        )),
+        cast::<
+            TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
+            TaggedObject,
+            Object,
+            MaybeObject,
+        >(FeedbackVector::get(vector.arrow().arrow(), literals_slot)),
         isolate,
     );
     let site: Handle<AllocationSite>;
@@ -1603,7 +1583,9 @@ where
         FeedbackVector::synchronized_set(
             vector.arrow().arrow(),
             literals_slot,
-            TaggedMaybeObject::from_tagged::<AllocationSite>(site.deref()),
+            TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged::<
+                AllocationSite,
+            >(site.deref()),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
     }
@@ -1629,9 +1611,9 @@ pub unsafe fn instantiate_if_shared_function_info(
     if !try_cast_object_direct_handle::<SharedFunctionInfo, (), (), (), ()>(value, &raw mut shared) {
         return value;
     }
-    if !(*V8_FLAGS.p()).proto_assign_seq_lazy_func_opt.to_bool() || !is_in_range(*current_slot, 0, MAX_UINT16) {
+    if !V8_FLAGS.proto_assign_seq_lazy_func_opt.to_bool() || !is_in_range(*current_slot, 0, MAX_UINT16) {
         let feedback_cell = DirectHandle::<FeedbackCell>::with_object(
-            <TaggedArrayBase<ClosureFeedbackCellArray, FeedbackCell>>::get_u32(
+            <TaggedArrayBase<ClosureFeedbackCellArray, FeedbackCell>>::get_2(
                 feedback_cell_array.arrow().arrow().arrow()
                     as *const TaggedArrayBase<ClosureFeedbackCellArray, FeedbackCell>,
                 *current_slot as u32,
@@ -1672,7 +1654,7 @@ pub unsafe fn instantiate_if_shared_function_info(
         } else {
             // not lazy allocation
             let feedback_cell = DirectHandle::<FeedbackCell>::with_object(
-                <TaggedArrayBase<ClosureFeedbackCellArray, FeedbackCell>>::get_u32(
+                <TaggedArrayBase<ClosureFeedbackCellArray, FeedbackCell>>::get_2(
                     feedback_cell_array.arrow().arrow().arrow()
                         as *const TaggedArrayBase<ClosureFeedbackCellArray, FeedbackCell>,
                     *current_slot as u32,
@@ -1706,15 +1688,12 @@ pub unsafe fn instantiate_if_shared_function_info(
 }
 
 pub unsafe fn runtime_create_object_literal(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_create_object_literal_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_create_object_literal_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_create_object_literal_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let maybe_vector = args.at::<HeapObject>(0);
     let literals_index = args.tagged_index_value_at(1);
@@ -1735,7 +1714,7 @@ pub unsafe fn runtime_create_object_literal_impl(
 pub unsafe fn set_prototype_properties_slow(
     isolate: *mut Isolate,
     context: DirectHandle<Context>,
-    obj: DirectHandle<UnionHeapNumberBigInt>,
+    obj: DirectHandle<JSAny>,
     object_boilerplate_description: Handle<ObjectBoilerplateDescription>,
     feedback_cell_array: DirectHandle<ClosureFeedbackCellArray>,
     current_slot: *mut i32,
@@ -1752,7 +1731,7 @@ pub unsafe fn set_prototype_properties_slow(
             DirectHandle::<Object>::from_handle_internalized_string(FactoryBase::<Factory>::prototype_string(
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             )),
-            DirectHandle::<UnionHeapNumberBigInt>::new(),
+            DirectHandle::<JSAny>::new(),
             std::ptr::null_mut::<bool>(),
         )
         .to(&raw mut proto)
@@ -1770,7 +1749,7 @@ pub unsafe fn set_prototype_properties_slow(
         let mut shared = DirectHandle::<SharedFunctionInfo>::new();
         if try_cast_object_direct_handle::<SharedFunctionInfo, (), (), (), ()>(value, &raw mut shared) {
             let feedback_cell = DirectHandle::<FeedbackCell>::with_object(
-                <TaggedArrayBase<ClosureFeedbackCellArray, FeedbackCell>>::get_u32(
+                <TaggedArrayBase<ClosureFeedbackCellArray, FeedbackCell>>::get_2(
                     feedback_cell_array.arrow().arrow().arrow()
                         as *const TaggedArrayBase<ClosureFeedbackCellArray, FeedbackCell>,
                     {
@@ -1793,7 +1772,7 @@ pub unsafe fn set_prototype_properties_slow(
         }
         if Runtime::set_object_property(
             isolate,
-            cast::<DirectHandle<Object>, DirectHandle<UnionHeapNumberBigInt>, UnionHeapNumberBigInt, Object>(proto),
+            cast::<DirectHandle<Object>, DirectHandle<JSAny>, JSAny, Object>(proto),
             key,
             value,
             StoreOrigin::Named,
@@ -1873,25 +1852,22 @@ pub unsafe fn runtime_set_prototype_properties(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_set_prototype_properties_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_set_prototype_properties_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_set_prototype_properties_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let context = DirectHandle::<Context>::with_object(Isolate::context(isolate), isolate);
-    let obj = DirectHandle::<UnionHeapNumberBigInt>::from_handle(args.at::<UnionHeapNumberBigInt>(0)); // acc JS Object
+    let obj = DirectHandle::<JSAny>::from_handle(args.at::<JSAny>(0)); // acc JS Object
     let object_boilerplate_description = args.at::<ObjectBoilerplateDescription>(1);
     let feedback_cell_array =
         DirectHandle::<ClosureFeedbackCellArray>::from_handle(args.at::<ClosureFeedbackCellArray>(2));
     let mut current_slot = args.smi_value_at(3);
     let start_slot = current_slot;
     // Proxy and any non-function not welcome
-    if !is_js_function(obj.deref_3().base) {
+    if !is_js_function(obj.deref_2().base) {
         return_result_or_failure!(
             result,
             set_prototype_properties_slow(
@@ -1906,8 +1882,7 @@ pub unsafe fn runtime_set_prototype_properties_impl(
             isolate
         );
     }
-    let acc_fun =
-        cast::<DirectHandle<UnionHeapNumberBigInt>, DirectHandle<JSFunction>, JSFunction, UnionHeapNumberBigInt>(obj);
+    let acc_fun = cast::<DirectHandle<JSAny>, DirectHandle<JSFunction>, JSFunction, JSAny>(obj);
     if !JSFunction::has_prototype_slot(acc_fun.arrow().arrow().arrow())
         || !JSFunction::has_prototype_property(acc_fun.arrow().arrow().arrow())
     {
@@ -2009,7 +1984,7 @@ pub unsafe fn runtime_set_prototype_properties_impl(
             rt::local!(
                 it = LookupIterator::construct(
                     isolate,
-                    DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_object(js_proto),
+                    DirectHandle::<JSAny>::from_direct_handle_js_object(js_proto),
                     DirectHandle::<Name>::from_direct_handle(name),
                     LookupIteratorConfiguration::OWN
                 )
@@ -2029,7 +2004,7 @@ pub unsafe fn runtime_set_prototype_properties_impl(
                 it,
                 value,
                 NONE,
-                just_move::<ShouldThrow>(ShouldThrow::DontThrow),
+                just::<ShouldThrow>(ShouldThrow::DontThrow),
                 StoreOrigin::Named,
             )
             .is_empty()
@@ -2055,7 +2030,7 @@ pub unsafe fn runtime_set_prototype_properties_impl(
             rt::local!(
                 it = LookupIterator::construct_with_key(
                     isolate,
-                    DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_object(js_proto),
+                    DirectHandle::<JSAny>::from_direct_handle_js_object(js_proto),
                     *lookup_key,
                     LookupIteratorConfiguration::PROTOTYPE_CHAIN
                 )
@@ -2086,7 +2061,7 @@ pub unsafe fn runtime_set_prototype_properties_impl(
                     // there would be the risk of it being returned from IC without being
                     // instantiated.
                     let feedback_cell = DirectHandle::<FeedbackCell>::with_object(
-                        <TaggedArrayBase<ClosureFeedbackCellArray, FeedbackCell>>::get_u32(
+                        <TaggedArrayBase<ClosureFeedbackCellArray, FeedbackCell>>::get_2(
                             feedback_cell_array.arrow().arrow().arrow()
                                 as *const TaggedArrayBase<ClosureFeedbackCellArray, FeedbackCell>,
                             current_slot as u32,
@@ -2152,7 +2127,7 @@ pub unsafe fn runtime_set_prototype_properties_impl(
                     it,
                     value,
                     NONE,
-                    just_move::<ShouldThrow>(ShouldThrow::DontThrow),
+                    just::<ShouldThrow>(ShouldThrow::DontThrow),
                     StoreOrigin::Named,
                 )
                 .is_empty()
@@ -2169,15 +2144,12 @@ pub unsafe fn runtime_set_prototype_properties_impl(
 }
 
 pub unsafe fn runtime_create_array_literal(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_create_array_literal_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_create_array_literal_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_create_array_literal_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let maybe_vector = args.at::<HeapObject>(0);
     let literals_index = args.tagged_index_value_at(1);
@@ -2196,15 +2168,12 @@ pub unsafe fn runtime_create_array_literal_impl(
 }
 
 pub unsafe fn runtime_create_regexp_literal(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_create_regexp_literal_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_create_regexp_literal_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_create_regexp_literal_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let maybe_vector = args.at::<HeapObject>(0);
     let index = args.tagged_index_value_at(1);
@@ -2229,10 +2198,12 @@ pub unsafe fn runtime_create_regexp_literal_impl(
     let vector = cast::<Handle<HeapObject>, Handle<FeedbackVector>, FeedbackVector, HeapObject>(maybe_vector);
     let literal_slot = FeedbackVector::to_slot(index as isize);
     let literal_site = DirectHandle::<Object>::with_object_object(
-        cast::<TaggedMaybeObject, TaggedObject, Object, UnionHeapObject>(FeedbackVector::get(
-            vector.arrow().arrow(),
-            literal_slot,
-        )),
+        cast::<
+            TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
+            TaggedObject,
+            Object,
+            MaybeObject,
+        >(FeedbackVector::get(vector.arrow().arrow(), literal_slot)),
         isolate,
     );
     // This function must not be called when a boilerplate already exists (if it
@@ -2268,7 +2239,9 @@ pub unsafe fn runtime_create_regexp_literal_impl(
     FeedbackVector::synchronized_set(
         vector.arrow().arrow(),
         literal_slot,
-        TaggedMaybeObject::from_tagged::<RegExpBoilerplateDescription>(boilerplate.deref()),
+        TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged::<
+            RegExpBoilerplateDescription,
+        >(boilerplate.deref()),
         WriteBarrierMode::UPDATE_WRITE_BARRIER,
     );
     TaggedObject::from_tagged_impl(regexp_instance.deref().base.base)

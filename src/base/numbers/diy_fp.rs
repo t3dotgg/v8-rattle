@@ -5,7 +5,7 @@
 // From src/base/numbers/diy-fp.h
 
 use crate::lib::absl::numeric::int128;
-use crate::lib::absl::numeric::int128::{uint128, uint128_high64, uint128_low64};
+use crate::lib::absl::numeric::int128::{Uint128, uint128_high64, uint128_low64};
 
 /// This "Do It Yourself Floating Point" class implements a floating-point number
 /// with a uint64 significand and an int exponent. Normalized DiyFp numbers will
@@ -21,16 +21,16 @@ pub struct DiyFp {
 
 impl DiyFp {
     #[inline]
-    pub unsafe fn assign(this: *mut Self, p1: *const Self) -> *mut Self {
-        (*this).f = (*p1).f;
-        (*this).e = (*p1).e;
+    pub unsafe fn assign(this: *mut Self, other: *const Self) -> *mut Self {
+        (*this).f = (*other).f;
+        (*this).e = (*other).e;
         this
     }
 
     #[inline]
-    pub unsafe fn assign_move(this: *mut Self, p1: *mut Self) -> *mut Self {
-        (*this).f = (*p1).f;
-        (*this).e = (*p1).e;
+    pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
+        (*this).f = (*other).f;
+        (*this).e = (*other).e;
         this
     }
 
@@ -65,7 +65,7 @@ impl DiyFp {
     /// returns a * b;
     #[inline]
     pub unsafe fn times(a: Self, b: Self) -> Self {
-        let mul = int128::mul(uint128::from_usize(a.f), uint128::from_usize(b.f));
+        let mul = int128::mul(Uint128::from_usize(a.f), Uint128::from_usize(b.f));
         let hi = uint128_high64(mul);
         let lo = uint128_low64(mul);
         Self::with_f(hi.wrapping_add(lo >> 63), a.e.wrapping_add(b.e).wrapping_add(64))

@@ -6,34 +6,27 @@
 
 use crate::include::cppgc::heap;
 use crate::include::cppgc::allocation::{
-    CanContainMixins, MakeGarbageCollectedTraitInternalAllocationDispatcher,
-    MakeGarbageCollectedTraitInternalAllocationDispatcher128_2,
-    MakeGarbageCollectedTraitInternalAllocationDispatcher131072GCed_2,
-    MakeGarbageCollectedTraitInternalAllocationDispatcher1GCed,
-    MakeGarbageCollectedTraitInternalAllocationDispatcher240, MakeGarbageCollectedTraitInternalAllocationDispatcher256,
-    MakeGarbageCollectedTraitInternalAllocationDispatcher32GCed_2,
-    MakeGarbageCollectedTraitInternalAllocationDispatcher64GCed_3,
-    MakeGarbageCollectedTraitInternalAllocationDispatcher8_2, make_garbage_collected,
-    make_garbage_collected_allocation_handle_5, make_garbage_collected_ref,
+    AllocationDispatcher, CanContainMixins, Construct_2, New, NewWithAllocationHandle, make_garbage_collected,
+    make_garbage_collected_allocation_handle_2, make_garbage_collected_ref,
 };
 use crate::include::cppgc::common::EmbedderStackState;
-use crate::include::cppgc::cross_thread_persistent::{
-    BasicCrossThreadPersistentStrongCrossThreadPersistentPolicy,
-    BasicCrossThreadPersistentWeakCrossThreadPersistentPolicy,
-};
+use crate::include::cppgc::cross_thread_persistent::BasicCrossThreadPersistent;
 use crate::include::cppgc::default_platform::DefaultPlatform;
 use crate::include::cppgc::garbage_collected::GarbageCollected;
 use crate::include::cppgc::heap::{HeapMarkingType, HeapOptions, HeapSweepingType};
-use crate::include::cppgc::persistent::{BasicPersistent240, BasicPersistent256};
+use crate::include::cppgc::internal::finalizer_trait::DynDestroy;
+use crate::include::cppgc::internal::pointer_policies::{
+    StrongCrossThreadPersistentPolicy, StrongPersistentPolicy, WeakCrossThreadPersistentPolicy,
+};
+use crate::include::cppgc::persistent::BasicPersistent;
 use crate::include::cppgc::platform::Platform;
 use crate::include::cppgc::visitor::Visitor;
-use crate::include::v8_platform::PageAllocatorVtable;
+use crate::include::v8_platform::PageAllocator;
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::algorithm::find_ptr___wrap_iter_2;
+use crate::lib::algorithm::find_wrap_iter;
 use crate::lib::iterator::__wrap_iter;
 use crate::lib::memory::{
-    UniquePtrHeap, UniquePtrSweeperTestAllocationDuringFinalizationIsNotSweptTest,
-    UniquePtrSweeperTestCoalesceFreeListEntriesTest,
+    UniquePtrSweeperTestAllocationDuringFinalizationIsNotSweptTest, UniquePtrSweeperTestCoalesceFreeListEntriesTest,
     UniquePtrSweeperTestCrossThreadPersistentCanBeClearedFromOtherThreadTest,
     UniquePtrSweeperTestDiscardingNormalPageMemoryTest, UniquePtrSweeperTestDontSweepMarkedLargeObjectTest,
     UniquePtrSweeperTestDontSweepMarkedNormalObjectTest, UniquePtrSweeperTestLazySweepingDuringAllocationTest,
@@ -42,31 +35,29 @@ use crate::lib::memory::{
     UniquePtrSweeperTestSweepObjectsOnAllArenasTest, UniquePtrSweeperTestSweepOnAllocationTakeLastFreeListEntryTest,
     UniquePtrSweeperTestSweepUnmarkedLargeObjectTest, UniquePtrSweeperTestSweepUnmarkedNormalObjectTest,
     UniquePtrSweeperTestUnmarkObjectsTest,
-    UniquePtrSweeperTestWeakCrossThreadPersistentCanBeClearedFromOtherThreadTest, allocator, make_unique, shared_ptr,
+    UniquePtrSweeperTestWeakCrossThreadPersistentCanBeClearedFromOtherThreadTest, allocator, default_delete,
+    make_unique, shared_ptr, unique_ptr,
 };
 use crate::lib::source_location::source_location;
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::basic_string_view;
-use crate::lib::vector::VectorGCedBasicPersistentAllocator240;
-use crate::samples::cppgc::hello_world::Destroy;
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
+use crate::lib::vector::VectorGCedBasicPersistent240;
 use crate::src::base::macros::{round_down_usize, round_up_usize};
 use crate::src::heap::cppgc_internal::free_list::{FreeList, FreeListBlock};
-use crate::src::heap::cppgc_internal::globals::AccessMode;
+use crate::src::heap::cppgc_internal::globals::{ALLOCATION_GRANULARITY, AccessMode, PAGE_SIZE};
 use crate::src::heap::cppgc_internal::heap::Heap;
 use crate::src::heap::cppgc_internal::heap_base::HeapBase;
 use crate::src::heap::cppgc_internal::heap_config::{
     CollectionType, CompactableSpaceHandling, FreeMemoryHandling, GCConfig, IsForcedGC, SweepingConfig,
 };
 use crate::src::heap::cppgc_internal::heap_object_header::HeapObjectHeader;
-use crate::src::heap::cppgc_internal::heap_page::{BasePage, LargePage};
+use crate::src::heap::cppgc_internal::heap_page::{BasePage, LargePage, NormalPage};
 use crate::src::heap::cppgc_internal::heap_space::{BaseSpace, NormalPageSpace};
 use crate::src::heap::cppgc_internal::object_allocator::AllocationHandle;
 use crate::src::heap::cppgc_internal::object_view::ObjectView;
 use crate::src::heap::cppgc_internal::page_memory::PageBackend;
 use crate::src::heap::cppgc_internal::stats_collector::StatsCollector;
 use crate::src::heap::cppgc_internal::sweeper::Sweeper;
-use crate::src::inspector::v8_inspector_impl;
-use crate::src::objects::string::New;
 use crate::test_::unittests::copies::include::cppgc::allocation::make_garbage_collected_allocating_finalizer;
 use crate::test_::unittests::copies::lib::source_location::{
     SOURCE_LOCATION_IMPL_102_VALUE, SOURCE_LOCATION_IMPL_127_VALUE, SOURCE_LOCATION_IMPL_305_VALUE,
@@ -74,15 +65,14 @@ use crate::test_::unittests::copies::lib::source_location::{
     SOURCE_LOCATION_IMPL_611_VALUE,
 };
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::{
-    cmp_helper_gt_usize_usize, cmp_helper_lt_usize_u32, cmp_helper_ne_u8_mutrtcvoid,
+    cmp_helper_gt_usize_usize, cmp_helper_lt_usize_u32,
 };
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_sweeper_test;
-use crate::test_::unittests::heap::cppgc::allocation_unittest::Construct;
 use crate::test_::unittests::heap::cppgc::test_platform::{DisableBackgroundTasksScope, TestPlatform};
 use crate::test_::unittests::heap::cppgc::tests::{TestWithHeap, TestWithPlatform};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, cmp_helper_ne_ptr,
-    cmp_helper_ne_ptr___wrap_iter, expect_true_2,
+    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, cmp_helper_ne_3, cmp_helper_ne_4,
+    cmp_helper_ne_wrap_iter,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
     AssertionResult, AssertionResultExpectation,
@@ -90,7 +80,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{
     get_bool_assertion_failure_message, make_and_register_test_info,
@@ -107,13 +97,11 @@ pub struct GCed<const SIZE: usize> {
 
 impl GCed<128> {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        (*this).vptr = &raw const G_CED_128_VTABLE.0.0.slots as *const rt::Table;
-    }
+    pub unsafe fn construct(this: *mut Self) { (*this).vptr = rt::table!(G_CED_128_VTABLE); }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).vptr = &raw const G_CED_128_VTABLE.0.0.slots as *const rt::Table;
+        (*this).vptr = rt::table!(G_CED_128_VTABLE);
         *G_DESTRUCTOR_CALLCOUNT.p() = (*G_DESTRUCTOR_CALLCOUNT.p()).wrapping_add(1);
     }
 
@@ -123,13 +111,11 @@ impl GCed<128> {
 
 impl GCed<131072> {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        (*this).vptr = &raw const G_CED_131072_VTABLE.0.0.slots as *const rt::Table;
-    }
+    pub unsafe fn construct(this: *mut Self) { (*this).vptr = rt::table!(G_CED_131072_VTABLE); }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).vptr = &raw const G_CED_131072_VTABLE.0.0.slots as *const rt::Table;
+        (*this).vptr = rt::table!(G_CED_131072_VTABLE);
         *G_DESTRUCTOR_CALLCOUNT.p() = (*G_DESTRUCTOR_CALLCOUNT.p()).wrapping_add(1);
     }
 
@@ -139,13 +125,11 @@ impl GCed<131072> {
 
 impl GCed<1> {
     #[inline]
-    pub unsafe fn new() -> Self {
-        Self { vptr: &raw const G_CED_1_VTABLE.0.0.slots as *const rt::Table, array: [0; 1] }
-    }
+    pub unsafe fn new() -> Self { Self { vptr: rt::table!(G_CED_1_VTABLE), array: [0; 1] } }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).vptr = &raw const G_CED_1_VTABLE.0.0.slots as *const rt::Table;
+        (*this).vptr = rt::table!(G_CED_1_VTABLE);
         *G_DESTRUCTOR_CALLCOUNT.p() = (*G_DESTRUCTOR_CALLCOUNT.p()).wrapping_add(1);
     }
 
@@ -155,13 +139,11 @@ impl GCed<1> {
 
 impl GCed<240> {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        (*this).vptr = &raw const G_CED_240_VTABLE.0.0.slots as *const rt::Table;
-    }
+    pub unsafe fn construct(this: *mut Self) { (*this).vptr = rt::table!(G_CED_240_VTABLE); }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).vptr = &raw const G_CED_240_VTABLE.0.0.slots as *const rt::Table;
+        (*this).vptr = rt::table!(G_CED_240_VTABLE);
         *G_DESTRUCTOR_CALLCOUNT.p() = (*G_DESTRUCTOR_CALLCOUNT.p()).wrapping_add(1);
     }
 
@@ -171,13 +153,11 @@ impl GCed<240> {
 
 impl GCed<256> {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        (*this).vptr = &raw const G_CED_256_VTABLE.0.0.slots as *const rt::Table;
-    }
+    pub unsafe fn construct(this: *mut Self) { (*this).vptr = rt::table!(G_CED_256_VTABLE); }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).vptr = &raw const G_CED_256_VTABLE.0.0.slots as *const rt::Table;
+        (*this).vptr = rt::table!(G_CED_256_VTABLE);
         *G_DESTRUCTOR_CALLCOUNT.p() = (*G_DESTRUCTOR_CALLCOUNT.p()).wrapping_add(1);
     }
 
@@ -187,13 +167,11 @@ impl GCed<256> {
 
 impl GCed<32> {
     #[inline]
-    pub unsafe fn new() -> Self {
-        Self { vptr: &raw const G_CED_32_VTABLE.0.0.slots as *const rt::Table, array: [0; 32] }
-    }
+    pub unsafe fn new() -> Self { Self { vptr: rt::table!(G_CED_32_VTABLE), array: [0; 32] } }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).vptr = &raw const G_CED_32_VTABLE.0.0.slots as *const rt::Table;
+        (*this).vptr = rt::table!(G_CED_32_VTABLE);
         *G_DESTRUCTOR_CALLCOUNT.p() = (*G_DESTRUCTOR_CALLCOUNT.p()).wrapping_add(1);
     }
 
@@ -203,13 +181,11 @@ impl GCed<32> {
 
 impl GCed<64> {
     #[inline]
-    pub unsafe fn new() -> Self {
-        Self { vptr: &raw const G_CED_64_VTABLE.0.0.slots as *const rt::Table, array: [0; 64] }
-    }
+    pub unsafe fn new() -> Self { Self { vptr: rt::table!(G_CED_64_VTABLE), array: [0; 64] } }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).vptr = &raw const G_CED_64_VTABLE.0.0.slots as *const rt::Table;
+        (*this).vptr = rt::table!(G_CED_64_VTABLE);
         *G_DESTRUCTOR_CALLCOUNT.p() = (*G_DESTRUCTOR_CALLCOUNT.p()).wrapping_add(1);
     }
 
@@ -219,13 +195,11 @@ impl GCed<64> {
 
 impl GCed<8> {
     #[inline]
-    pub unsafe fn new() -> Self {
-        Self { vptr: &raw const G_CED_8_VTABLE.0.0.slots as *const rt::Table, array: [0; 8] }
-    }
+    pub unsafe fn new() -> Self { Self { vptr: rt::table!(G_CED_8_VTABLE), array: [0; 8] } }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).vptr = &raw const G_CED_8_VTABLE.0.0.slots as *const rt::Table;
+        (*this).vptr = rt::table!(G_CED_8_VTABLE);
         *G_DESTRUCTOR_CALLCOUNT.p() = (*G_DESTRUCTOR_CALLCOUNT.p()).wrapping_add(1);
     }
 
@@ -233,58 +207,32 @@ impl GCed<8> {
     pub unsafe fn trace(this: *const Self, p1: *mut Visitor) {}
 }
 
-impl Construct for GCed<128> {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self) { GCed::<128>::construct(this) }
-}
+rt::forward!(GCed<128> as Construct_2: construct(this: *mut Self) = GCed::<128>::construct);
+rt::forward!(GCed<131072> as Construct_2: construct(this: *mut Self) = GCed::<131072>::construct);
+rt::forward!(GCed<1> as New: new() -> Self = GCed::<1>::new);
+rt::forward!(GCed<240> as Construct_2: construct(this: *mut Self) = GCed::<240>::construct);
+rt::forward!(GCed<256> as Construct_2: construct(this: *mut Self) = GCed::<256>::construct);
+rt::forward!(GCed<32> as New: new() -> Self = GCed::<32>::new);
+rt::forward!(GCed<64> as New: new() -> Self = GCed::<64>::new);
+rt::forward!(GCed<8> as New: new() -> Self = GCed::<8>::new);
 
-impl Construct for GCed<131072> {
+impl<const SIZE: usize> GCed<SIZE> {
     #[inline(always)]
-    unsafe fn construct(this: *mut Self) { GCed::<131072>::construct(this) }
-}
-
-impl New for GCed<1> {
-    #[inline(always)]
-    unsafe fn new() -> Self { GCed::<1>::new() }
-}
-
-impl Construct for GCed<240> {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self) { GCed::<240>::construct(this) }
-}
-
-impl Construct for GCed<256> {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self) { GCed::<256>::construct(this) }
-}
-
-impl New for GCed<32> {
-    #[inline(always)]
-    unsafe fn new() -> Self { GCed::<32>::new() }
-}
-
-impl New for GCed<64> {
-    #[inline(always)]
-    unsafe fn new() -> Self { GCed::<64>::new() }
-}
-
-impl New for GCed<8> {
-    #[inline(always)]
-    unsafe fn new() -> Self { GCed::<8>::new() }
+    pub unsafe fn dyn_destroy(this: *mut Self) { ((**(this as *const *const GCedVtable<SIZE>)).destroy)(this) }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct GCed_2<const SIZE: usize> {
+pub struct GCedVtable<const SIZE: usize> {
     pub destroy: unsafe fn(*mut GCed<SIZE>),
     pub delete: unsafe fn(*mut GCed<SIZE>),
     pub trace: unsafe fn(*const GCed<SIZE>, *mut Visitor),
 }
 
-pub static G_CED_128_VTABLE: rt::Const<(rt::VTable<GCed_2<128>>,)> = rt::Const::new((rt::VTable {
+pub static G_CED_128_VTABLE: rt::Const<(rt::VTable<GCedVtable<128>>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: GCed_2::<128> {
+    slots: GCedVtable::<128> {
         destroy: GCed::<128>::destroy,
         delete: |p0| unsafe {
             GCed::<128>::destroy(p0);
@@ -294,10 +242,10 @@ pub static G_CED_128_VTABLE: rt::Const<(rt::VTable<GCed_2<128>>,)> = rt::Const::
     },
 },));
 
-pub static G_CED_131072_VTABLE: rt::Const<(rt::VTable<GCed_2<131072>>,)> = rt::Const::new((rt::VTable {
+pub static G_CED_131072_VTABLE: rt::Const<(rt::VTable<GCedVtable<131072>>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: GCed_2::<131072> {
+    slots: GCedVtable::<131072> {
         destroy: GCed::<131072>::destroy,
         delete: |p0| unsafe {
             GCed::<131072>::destroy(p0);
@@ -307,10 +255,10 @@ pub static G_CED_131072_VTABLE: rt::Const<(rt::VTable<GCed_2<131072>>,)> = rt::C
     },
 },));
 
-pub static G_CED_1_VTABLE: rt::Const<(rt::VTable<GCed_2<1>>,)> = rt::Const::new((rt::VTable {
+pub static G_CED_1_VTABLE: rt::Const<(rt::VTable<GCedVtable<1>>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: GCed_2::<1> {
+    slots: GCedVtable::<1> {
         destroy: GCed::<1>::destroy,
         delete: |p0| unsafe {
             GCed::<1>::destroy(p0);
@@ -320,10 +268,10 @@ pub static G_CED_1_VTABLE: rt::Const<(rt::VTable<GCed_2<1>>,)> = rt::Const::new(
     },
 },));
 
-pub static G_CED_240_VTABLE: rt::Const<(rt::VTable<GCed_2<240>>,)> = rt::Const::new((rt::VTable {
+pub static G_CED_240_VTABLE: rt::Const<(rt::VTable<GCedVtable<240>>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: GCed_2::<240> {
+    slots: GCedVtable::<240> {
         destroy: GCed::<240>::destroy,
         delete: |p0| unsafe {
             GCed::<240>::destroy(p0);
@@ -333,10 +281,10 @@ pub static G_CED_240_VTABLE: rt::Const<(rt::VTable<GCed_2<240>>,)> = rt::Const::
     },
 },));
 
-pub static G_CED_256_VTABLE: rt::Const<(rt::VTable<GCed_2<256>>,)> = rt::Const::new((rt::VTable {
+pub static G_CED_256_VTABLE: rt::Const<(rt::VTable<GCedVtable<256>>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: GCed_2::<256> {
+    slots: GCedVtable::<256> {
         destroy: GCed::<256>::destroy,
         delete: |p0| unsafe {
             GCed::<256>::destroy(p0);
@@ -346,10 +294,10 @@ pub static G_CED_256_VTABLE: rt::Const<(rt::VTable<GCed_2<256>>,)> = rt::Const::
     },
 },));
 
-pub static G_CED_32_VTABLE: rt::Const<(rt::VTable<GCed_2<32>>,)> = rt::Const::new((rt::VTable {
+pub static G_CED_32_VTABLE: rt::Const<(rt::VTable<GCedVtable<32>>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: GCed_2::<32> {
+    slots: GCedVtable::<32> {
         destroy: GCed::<32>::destroy,
         delete: |p0| unsafe {
             GCed::<32>::destroy(p0);
@@ -359,10 +307,10 @@ pub static G_CED_32_VTABLE: rt::Const<(rt::VTable<GCed_2<32>>,)> = rt::Const::ne
     },
 },));
 
-pub static G_CED_64_VTABLE: rt::Const<(rt::VTable<GCed_2<64>>,)> = rt::Const::new((rt::VTable {
+pub static G_CED_64_VTABLE: rt::Const<(rt::VTable<GCedVtable<64>>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: GCed_2::<64> {
+    slots: GCedVtable::<64> {
         destroy: GCed::<64>::destroy,
         delete: |p0| unsafe {
             GCed::<64>::destroy(p0);
@@ -372,10 +320,10 @@ pub static G_CED_64_VTABLE: rt::Const<(rt::VTable<GCed_2<64>>,)> = rt::Const::ne
     },
 },));
 
-pub static G_CED_8_VTABLE: rt::Const<(rt::VTable<GCed_2<8>>,)> = rt::Const::new((rt::VTable {
+pub static G_CED_8_VTABLE: rt::Const<(rt::VTable<GCedVtable<8>>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: GCed_2::<8> {
+    slots: GCedVtable::<8> {
         destroy: GCed::<8>::destroy,
         delete: |p0| unsafe {
             GCed::<8>::destroy(p0);
@@ -384,6 +332,11 @@ pub static G_CED_8_VTABLE: rt::Const<(rt::VTable<GCed_2<8>>,)> = rt::Const::new(
         trace: GCed::<8>::trace,
     },
 },));
+
+impl<const SIZE: usize> DynDestroy for GCed<SIZE> {
+    #[inline(always)]
+    unsafe fn dyn_destroy(this: *mut Self) { GCed::<SIZE>::dyn_destroy(this) }
+}
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -398,15 +351,15 @@ impl SweeperTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         TestWithHeap::construct(this as *mut TestWithHeap);
-        *(this as *mut *const rt::Table) = &raw const SWEEPER_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(SWEEPER_TEST_VTABLE);
         *G_DESTRUCTOR_CALLCOUNT.p() = 0;
     }
 
     #[inline]
     pub unsafe fn sweep(this: *mut Self) {
-        let heap = Heap::from(TestWithHeap::get_heap(this as *const TestWithHeap));
+        let heap = Heap::from_mut(TestWithHeap::get_heap(this as *const TestWithHeap));
         TestWithHeap::reset_linear_allocation_buffers(this as *mut TestWithHeap);
-        let sweeper = HeapBase::sweeper(heap as *mut HeapBase);
+        let sweeper = HeapBase::sweeper_mut(heap as *mut HeapBase);
         // Pretend do finish marking as StatsCollector verifies that Notify*
         // methods are called in the right order.
         StatsCollector::notify_marking_started(
@@ -427,13 +380,13 @@ impl SweeperTest {
 
     #[inline]
     pub unsafe fn mark_object(this: *mut Self, payload: *mut rt::c_void) {
-        let header = HeapObjectHeader::from_object(payload);
+        let header = HeapObjectHeader::from_object_mut(payload);
         HeapObjectHeader::try_mark_atomic(header);
-        let page = BasePage::from_payload(header as *mut rt::c_void);
+        let page = BasePage::from_payload_mut(header as *mut rt::c_void);
         BasePage::increment_marked_bytes(
             page,
             if BasePage::is_large(page) {
-                LargePage::payload_size(LargePage::from(page))
+                LargePage::payload_size(LargePage::from_mut(page))
             } else {
                 HeapObjectHeader::allocated_size::<{ AccessMode::NonAtomic as u8 }>(header)
             },
@@ -442,7 +395,7 @@ impl SweeperTest {
 
     #[inline]
     pub unsafe fn get_backend(this: *mut Self) -> *mut PageBackend {
-        HeapBase::page_backend(Heap::from(TestWithHeap::get_heap(this as *const TestWithHeap)) as *mut HeapBase)
+        HeapBase::page_backend_mut(Heap::from_mut(TestWithHeap::get_heap(this as *const TestWithHeap)) as *mut HeapBase)
     }
 }
 
@@ -481,7 +434,7 @@ pub struct SweeperTestSweepUnmarkedNormalObjectTest {
 
 impl SweeperTestSweepUnmarkedNormalObjectTest {
     pub unsafe fn test_body(this: *mut Self) {
-        make_garbage_collected::<GCed<8>, MakeGarbageCollectedTraitInternalAllocationDispatcher8_2, 0>(
+        make_garbage_collected::<GCed<8>, AllocationDispatcher<GCed<8>, { CanContainMixins::No as i32 }>, 0>(
             TestWithHeap::get_allocation_handle(&raw const (*this).base.base),
         );
         {
@@ -546,45 +499,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrSweeperTestSweepUnmarkedNormalObjectTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"SweeperTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"SweepUnmarkedNormalObject".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc/sweeper-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    76,
-                );
-                t_2.live()
-            },
-            get_type_id_sweeper_test(),
-            SuiteApiResolver::<SweeperTest>::get_set_up_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/sweeper-unittest.cc".as_ptr(),
-                76,
-            ),
-            SuiteApiResolver::<SweeperTest>::get_tear_down_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/sweeper-unittest.cc".as_ptr(),
-                76,
-            ),
-            UniquePtrSweeperTestSweepUnmarkedNormalObjectTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<SweeperTestSweepUnmarkedNormalObjectTest>>(TestFactoryImplVtable::<SweeperTestSweepUnmarkedNormalObjectTest>::new_sweeper_test_sweep_unmarked_normal_object_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SweeperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SweepUnmarkedNormalObject".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/sweeper-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 76)).0, get_type_id_sweeper_test(), SuiteApiResolver::<SweeperTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/sweeper-unittest.cc".as_ptr(), 76), SuiteApiResolver::<SweeperTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/sweeper-unittest.cc".as_ptr(), 76), UniquePtrSweeperTestSweepUnmarkedNormalObjectTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SweeperTestSweepUnmarkedNormalObjectTest>, UniquePtrSweeperTestSweepUnmarkedNormalObjectTest>(TestFactoryImpl::<SweeperTestSweepUnmarkedNormalObjectTest>::new_sweeper_test_sweep_unmarked_normal_object_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -592,8 +507,7 @@ impl SweeperTestSweepUnmarkedNormalObjectTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         SweeperTest::construct(this as *mut SweeperTest);
-        *(this as *mut *const rt::Table) =
-            &raw const SWEEPER_TEST_SWEEP_UNMARKED_NORMAL_OBJECT_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(SWEEPER_TEST_SWEEP_UNMARKED_NORMAL_OBJECT_TEST_VTABLE);
     }
 
     #[inline]
@@ -637,11 +551,11 @@ pub struct SweeperTestDontSweepMarkedNormalObjectTest {
 
 impl SweeperTestDontSweepMarkedNormalObjectTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let object = make_garbage_collected::<GCed<8>, MakeGarbageCollectedTraitInternalAllocationDispatcher8_2, 0>(
+        let object = make_garbage_collected::<GCed<8>, AllocationDispatcher<GCed<8>, { CanContainMixins::No as i32 }>, 0>(
             TestWithHeap::get_allocation_handle(&raw const (*this).base.base),
         );
         SweeperTest::mark_object(this as *mut SweeperTest, object as *mut rt::c_void);
-        let page = BasePage::from_payload(object as *mut rt::c_void);
+        let page = BasePage::from_payload_mut(object as *mut rt::c_void);
         let space = BasePage::space(page);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -701,14 +615,14 @@ impl SweeperTestDontSweepMarkedNormalObjectTest {
         // Check that page is returned back to the space.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_ptr___wrap_iter::<*mut *mut BasePage>(
+            cmp_helper_ne_wrap_iter::<*mut *mut BasePage>(
                 &raw mut gtest_ar,
                 c"space.end()".as_ptr(),
                 c"std::find(space.begin(), space.end(), page)".as_ptr(),
-                &BaseSpace::end(space),
-                &find_ptr___wrap_iter_2::<*mut *mut BasePage, *mut BasePage, *mut BasePage>(
-                    BaseSpace::begin(space),
-                    BaseSpace::end(space),
+                &BaseSpace::end_mut(space),
+                &find_wrap_iter::<*mut *mut BasePage, *mut BasePage>(
+                    BaseSpace::begin_mut(space),
+                    BaseSpace::end_mut(space),
                     &raw const page,
                 ),
             );
@@ -732,7 +646,7 @@ impl SweeperTestDontSweepMarkedNormalObjectTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_u8_mutrtcvoid(
+            cmp_helper_ne_3::<u8>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"GetBackend()->Lookup(reinterpret_cast<Address>(object))".as_ptr(),
@@ -764,45 +678,7 @@ pub static SWEEPER_TEST_DONT_SWEEP_MARKED_NORMAL_OBJECT_TEST_TEST_INFO: rt::Late
 
 pub unsafe fn start_sweeper_test_dont_sweep_marked_normal_object_test_test_info() {
     *SWEEPER_TEST_DONT_SWEEP_MARKED_NORMAL_OBJECT_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrSweeperTestDontSweepMarkedNormalObjectTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"SweeperTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"DontSweepMarkedNormalObject".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc/sweeper-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    89,
-                );
-                t_2.live()
-            },
-            get_type_id_sweeper_test(),
-            SuiteApiResolver::<SweeperTest>::get_set_up_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/sweeper-unittest.cc".as_ptr(),
-                89,
-            ),
-            SuiteApiResolver::<SweeperTest>::get_tear_down_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/sweeper-unittest.cc".as_ptr(),
-                89,
-            ),
-            UniquePtrSweeperTestDontSweepMarkedNormalObjectTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<SweeperTestDontSweepMarkedNormalObjectTest>>(TestFactoryImplVtable::<SweeperTestDontSweepMarkedNormalObjectTest>::new_sweeper_test_dont_sweep_marked_normal_object_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SweeperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DontSweepMarkedNormalObject".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/sweeper-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 89)).0, get_type_id_sweeper_test(), SuiteApiResolver::<SweeperTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/sweeper-unittest.cc".as_ptr(), 89), SuiteApiResolver::<SweeperTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/sweeper-unittest.cc".as_ptr(), 89), UniquePtrSweeperTestDontSweepMarkedNormalObjectTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SweeperTestDontSweepMarkedNormalObjectTest>, UniquePtrSweeperTestDontSweepMarkedNormalObjectTest>(TestFactoryImpl::<SweeperTestDontSweepMarkedNormalObjectTest>::new_sweeper_test_dont_sweep_marked_normal_object_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -810,8 +686,7 @@ impl SweeperTestDontSweepMarkedNormalObjectTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         SweeperTest::construct(this as *mut SweeperTest);
-        *(this as *mut *const rt::Table) =
-            &raw const SWEEPER_TEST_DONT_SWEEP_MARKED_NORMAL_OBJECT_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(SWEEPER_TEST_DONT_SWEEP_MARKED_NORMAL_OBJECT_TEST_VTABLE);
     }
 
     #[inline]
@@ -855,11 +730,11 @@ pub struct SweeperTestSweepUnmarkedLargeObjectTest {
 
 impl SweeperTestSweepUnmarkedLargeObjectTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let object = make_garbage_collected_allocation_handle_5::<
+        let object = make_garbage_collected_allocation_handle_2::<
             GCed<131072>,
-            MakeGarbageCollectedTraitInternalAllocationDispatcher131072GCed_2,
+            AllocationDispatcher<GCed<131072>, { CanContainMixins::No as i32 }>,
         >(TestWithHeap::get_allocation_handle(&raw const (*this).base.base));
-        let page = BasePage::from_payload(object as *mut rt::c_void);
+        let page = BasePage::from_payload_mut(object as *mut rt::c_void);
         let space = BasePage::space(page);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -923,10 +798,10 @@ impl SweeperTestSweepUnmarkedLargeObjectTest {
                 &raw mut gtest_ar,
                 c"space.end()".as_ptr(),
                 c"std::find(space.begin(), space.end(), page)".as_ptr(),
-                &BaseSpace::end(space),
-                &find_ptr___wrap_iter_2::<*mut *mut BasePage, *mut BasePage, *mut BasePage>(
-                    BaseSpace::begin(space),
-                    BaseSpace::end(space),
+                &BaseSpace::end_mut(space),
+                &find_wrap_iter::<*mut *mut BasePage, *mut BasePage>(
+                    BaseSpace::begin_mut(space),
+                    BaseSpace::end_mut(space),
                     &raw const page,
                 ),
             );
@@ -950,7 +825,7 @@ impl SweeperTestSweepUnmarkedLargeObjectTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_mutrtcvoid_u8(
+            EqHelper::compare_mutrtcvoid::<u8>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"GetBackend()->Lookup(reinterpret_cast<Address>(object))".as_ptr(),
@@ -982,45 +857,7 @@ pub static SWEEPER_TEST_SWEEP_UNMARKED_LARGE_OBJECT_TEST_TEST_INFO: rt::Late<*mu
 
 pub unsafe fn start_sweeper_test_sweep_unmarked_large_object_test_test_info() {
     *SWEEPER_TEST_SWEEP_UNMARKED_LARGE_OBJECT_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrSweeperTestSweepUnmarkedLargeObjectTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"SweeperTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"SweepUnmarkedLargeObject".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc/sweeper-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    108,
-                );
-                t_2.live()
-            },
-            get_type_id_sweeper_test(),
-            SuiteApiResolver::<SweeperTest>::get_set_up_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/sweeper-unittest.cc".as_ptr(),
-                108,
-            ),
-            SuiteApiResolver::<SweeperTest>::get_tear_down_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/sweeper-unittest.cc".as_ptr(),
-                108,
-            ),
-            UniquePtrSweeperTestSweepUnmarkedLargeObjectTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<SweeperTestSweepUnmarkedLargeObjectTest>>(TestFactoryImplVtable::<SweeperTestSweepUnmarkedLargeObjectTest>::new_sweeper_test_sweep_unmarked_large_object_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SweeperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SweepUnmarkedLargeObject".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/sweeper-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 108)).0, get_type_id_sweeper_test(), SuiteApiResolver::<SweeperTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/sweeper-unittest.cc".as_ptr(), 108), SuiteApiResolver::<SweeperTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/sweeper-unittest.cc".as_ptr(), 108), UniquePtrSweeperTestSweepUnmarkedLargeObjectTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SweeperTestSweepUnmarkedLargeObjectTest>, UniquePtrSweeperTestSweepUnmarkedLargeObjectTest>(TestFactoryImpl::<SweeperTestSweepUnmarkedLargeObjectTest>::new_sweeper_test_sweep_unmarked_large_object_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1028,8 +865,7 @@ impl SweeperTestSweepUnmarkedLargeObjectTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         SweeperTest::construct(this as *mut SweeperTest);
-        *(this as *mut *const rt::Table) =
-            &raw const SWEEPER_TEST_SWEEP_UNMARKED_LARGE_OBJECT_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(SWEEPER_TEST_SWEEP_UNMARKED_LARGE_OBJECT_TEST_VTABLE);
     }
 
     #[inline]
@@ -1073,12 +909,12 @@ pub struct SweeperTestDontSweepMarkedLargeObjectTest {
 
 impl SweeperTestDontSweepMarkedLargeObjectTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let object = make_garbage_collected_allocation_handle_5::<
+        let object = make_garbage_collected_allocation_handle_2::<
             GCed<131072>,
-            MakeGarbageCollectedTraitInternalAllocationDispatcher131072GCed_2,
+            AllocationDispatcher<GCed<131072>, { CanContainMixins::No as i32 }>,
         >(TestWithHeap::get_allocation_handle(&raw const (*this).base.base));
         SweeperTest::mark_object(this as *mut SweeperTest, object as *mut rt::c_void);
-        let page = BasePage::from_payload(object as *mut rt::c_void);
+        let page = BasePage::from_payload_mut(object as *mut rt::c_void);
         let space = BasePage::space(page);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -1138,14 +974,14 @@ impl SweeperTestDontSweepMarkedLargeObjectTest {
         // Check that page is returned back to the space.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_ptr___wrap_iter::<*mut *mut BasePage>(
+            cmp_helper_ne_wrap_iter::<*mut *mut BasePage>(
                 &raw mut gtest_ar,
                 c"space.end()".as_ptr(),
                 c"std::find(space.begin(), space.end(), page)".as_ptr(),
-                &BaseSpace::end(space),
-                &find_ptr___wrap_iter_2::<*mut *mut BasePage, *mut BasePage, *mut BasePage>(
-                    BaseSpace::begin(space),
-                    BaseSpace::end(space),
+                &BaseSpace::end_mut(space),
+                &find_wrap_iter::<*mut *mut BasePage, *mut BasePage>(
+                    BaseSpace::begin_mut(space),
+                    BaseSpace::end_mut(space),
                     &raw const page,
                 ),
             );
@@ -1169,7 +1005,7 @@ impl SweeperTestDontSweepMarkedLargeObjectTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_u8_mutrtcvoid(
+            cmp_helper_ne_3::<u8>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"GetBackend()->Lookup(reinterpret_cast<Address>(object))".as_ptr(),
@@ -1201,45 +1037,7 @@ pub static SWEEPER_TEST_DONT_SWEEP_MARKED_LARGE_OBJECT_TEST_TEST_INFO: rt::Late<
 
 pub unsafe fn start_sweeper_test_dont_sweep_marked_large_object_test_test_info() {
     *SWEEPER_TEST_DONT_SWEEP_MARKED_LARGE_OBJECT_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrSweeperTestDontSweepMarkedLargeObjectTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"SweeperTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"DontSweepMarkedLargeObject".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc/sweeper-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    126,
-                );
-                t_2.live()
-            },
-            get_type_id_sweeper_test(),
-            SuiteApiResolver::<SweeperTest>::get_set_up_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/sweeper-unittest.cc".as_ptr(),
-                126,
-            ),
-            SuiteApiResolver::<SweeperTest>::get_tear_down_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/sweeper-unittest.cc".as_ptr(),
-                126,
-            ),
-            UniquePtrSweeperTestDontSweepMarkedLargeObjectTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<SweeperTestDontSweepMarkedLargeObjectTest>>(TestFactoryImplVtable::<SweeperTestDontSweepMarkedLargeObjectTest>::new_sweeper_test_dont_sweep_marked_large_object_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SweeperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DontSweepMarkedLargeObject".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/sweeper-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 126)).0, get_type_id_sweeper_test(), SuiteApiResolver::<SweeperTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/sweeper-unittest.cc".as_ptr(), 126), SuiteApiResolver::<SweeperTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/sweeper-unittest.cc".as_ptr(), 126), UniquePtrSweeperTestDontSweepMarkedLargeObjectTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SweeperTestDontSweepMarkedLargeObjectTest>, UniquePtrSweeperTestDontSweepMarkedLargeObjectTest>(TestFactoryImpl::<SweeperTestDontSweepMarkedLargeObjectTest>::new_sweeper_test_dont_sweep_marked_large_object_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1247,8 +1045,7 @@ impl SweeperTestDontSweepMarkedLargeObjectTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         SweeperTest::construct(this as *mut SweeperTest);
-        *(this as *mut *const rt::Table) =
-            &raw const SWEEPER_TEST_DONT_SWEEP_MARKED_LARGE_OBJECT_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(SWEEPER_TEST_DONT_SWEEP_MARKED_LARGE_OBJECT_TEST_VTABLE);
     }
 
     #[inline]
@@ -1294,7 +1091,7 @@ impl SweeperTestSweepMultipleObjectsOnPageTest {
     pub unsafe fn test_body(this: *mut Self) {
         let number_of_objects: usize = 5373;
         for _ in 0..number_of_objects {
-            make_garbage_collected::<GCed<8>, MakeGarbageCollectedTraitInternalAllocationDispatcher8_2, 0>(
+            make_garbage_collected::<GCed<8>, AllocationDispatcher<GCed<8>, { CanContainMixins::No as i32 }>, 0>(
                 TestWithHeap::get_allocation_handle(&raw const (*this).base.base),
             );
         }
@@ -1360,45 +1157,7 @@ pub static SWEEPER_TEST_SWEEP_MULTIPLE_OBJECTS_ON_PAGE_TEST_TEST_INFO: rt::Late<
 
 pub unsafe fn start_sweeper_test_sweep_multiple_objects_on_page_test_test_info() {
     *SWEEPER_TEST_SWEEP_MULTIPLE_OBJECTS_ON_PAGE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrSweeperTestSweepMultipleObjectsOnPageTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"SweeperTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"SweepMultipleObjectsOnPage".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc/sweeper-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    145,
-                );
-                t_2.live()
-            },
-            get_type_id_sweeper_test(),
-            SuiteApiResolver::<SweeperTest>::get_set_up_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/sweeper-unittest.cc".as_ptr(),
-                145,
-            ),
-            SuiteApiResolver::<SweeperTest>::get_tear_down_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/sweeper-unittest.cc".as_ptr(),
-                145,
-            ),
-            UniquePtrSweeperTestSweepMultipleObjectsOnPageTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<SweeperTestSweepMultipleObjectsOnPageTest>>(TestFactoryImplVtable::<SweeperTestSweepMultipleObjectsOnPageTest>::new_sweeper_test_sweep_multiple_objects_on_page_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SweeperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SweepMultipleObjectsOnPage".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/sweeper-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 145)).0, get_type_id_sweeper_test(), SuiteApiResolver::<SweeperTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/sweeper-unittest.cc".as_ptr(), 145), SuiteApiResolver::<SweeperTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/sweeper-unittest.cc".as_ptr(), 145), UniquePtrSweeperTestSweepMultipleObjectsOnPageTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SweeperTestSweepMultipleObjectsOnPageTest>, UniquePtrSweeperTestSweepMultipleObjectsOnPageTest>(TestFactoryImpl::<SweeperTestSweepMultipleObjectsOnPageTest>::new_sweeper_test_sweep_multiple_objects_on_page_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1406,8 +1165,7 @@ impl SweeperTestSweepMultipleObjectsOnPageTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         SweeperTest::construct(this as *mut SweeperTest);
-        *(this as *mut *const rt::Table) =
-            &raw const SWEEPER_TEST_SWEEP_MULTIPLE_OBJECTS_ON_PAGE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(SWEEPER_TEST_SWEEP_MULTIPLE_OBJECTS_ON_PAGE_TEST_VTABLE);
     }
 
     #[inline]
@@ -1451,22 +1209,22 @@ pub struct SweeperTestSweepObjectsOnAllArenasTest {
 
 impl SweeperTestSweepObjectsOnAllArenasTest {
     pub unsafe fn test_body(this: *mut Self) {
-        make_garbage_collected::<GCed<1>, MakeGarbageCollectedTraitInternalAllocationDispatcher1GCed, 0>(
+        make_garbage_collected::<GCed<1>, AllocationDispatcher<GCed<1>, { CanContainMixins::No as i32 }>, 0>(
             TestWithHeap::get_allocation_handle(&raw const (*this).base.base),
         );
-        make_garbage_collected::<GCed<32>, MakeGarbageCollectedTraitInternalAllocationDispatcher32GCed_2, 0>(
+        make_garbage_collected::<GCed<32>, AllocationDispatcher<GCed<32>, { CanContainMixins::No as i32 }>, 0>(
             TestWithHeap::get_allocation_handle(&raw const (*this).base.base),
         );
-        make_garbage_collected::<GCed<64>, MakeGarbageCollectedTraitInternalAllocationDispatcher64GCed_3, 0>(
+        make_garbage_collected::<GCed<64>, AllocationDispatcher<GCed<64>, { CanContainMixins::No as i32 }>, 0>(
             TestWithHeap::get_allocation_handle(&raw const (*this).base.base),
         );
-        make_garbage_collected_allocation_handle_5::<
+        make_garbage_collected_allocation_handle_2::<
             GCed<128>,
-            MakeGarbageCollectedTraitInternalAllocationDispatcher128_2,
+            AllocationDispatcher<GCed<128>, { CanContainMixins::No as i32 }>,
         >(TestWithHeap::get_allocation_handle(&raw const (*this).base.base));
-        make_garbage_collected_allocation_handle_5::<
+        make_garbage_collected_allocation_handle_2::<
             GCed<131072>,
-            MakeGarbageCollectedTraitInternalAllocationDispatcher131072GCed_2,
+            AllocationDispatcher<GCed<131072>, { CanContainMixins::No as i32 }>,
         >(TestWithHeap::get_allocation_handle(&raw const (*this).base.base));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -1530,45 +1288,7 @@ pub static SWEEPER_TEST_SWEEP_OBJECTS_ON_ALL_ARENAS_TEST_TEST_INFO: rt::Late<*mu
 
 pub unsafe fn start_sweeper_test_sweep_objects_on_all_arenas_test_test_info() {
     *SWEEPER_TEST_SWEEP_OBJECTS_ON_ALL_ARENAS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrSweeperTestSweepObjectsOnAllArenasTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"SweeperTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"SweepObjectsOnAllArenas".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc/sweeper-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    162,
-                );
-                t_2.live()
-            },
-            get_type_id_sweeper_test(),
-            SuiteApiResolver::<SweeperTest>::get_set_up_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/sweeper-unittest.cc".as_ptr(),
-                162,
-            ),
-            SuiteApiResolver::<SweeperTest>::get_tear_down_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/sweeper-unittest.cc".as_ptr(),
-                162,
-            ),
-            UniquePtrSweeperTestSweepObjectsOnAllArenasTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<SweeperTestSweepObjectsOnAllArenasTest>>(TestFactoryImplVtable::<SweeperTestSweepObjectsOnAllArenasTest>::new_sweeper_test_sweep_objects_on_all_arenas_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SweeperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SweepObjectsOnAllArenas".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/sweeper-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 162)).0, get_type_id_sweeper_test(), SuiteApiResolver::<SweeperTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/sweeper-unittest.cc".as_ptr(), 162), SuiteApiResolver::<SweeperTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/sweeper-unittest.cc".as_ptr(), 162), UniquePtrSweeperTestSweepObjectsOnAllArenasTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SweeperTestSweepObjectsOnAllArenasTest>, UniquePtrSweeperTestSweepObjectsOnAllArenasTest>(TestFactoryImpl::<SweeperTestSweepObjectsOnAllArenasTest>::new_sweeper_test_sweep_objects_on_all_arenas_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1576,8 +1296,7 @@ impl SweeperTestSweepObjectsOnAllArenasTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         SweeperTest::construct(this as *mut SweeperTest);
-        *(this as *mut *const rt::Table) =
-            &raw const SWEEPER_TEST_SWEEP_OBJECTS_ON_ALL_ARENAS_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(SWEEPER_TEST_SWEEP_OBJECTS_ON_ALL_ARENAS_TEST_VTABLE);
     }
 
     #[inline]
@@ -1621,17 +1340,17 @@ pub struct SweeperTestSweepMultiplePagesInSingleSpaceTest {
 
 impl SweeperTestSweepMultiplePagesInSingleSpaceTest {
     pub unsafe fn test_body(this: *mut Self) {
-        make_garbage_collected_allocation_handle_5::<
+        make_garbage_collected_allocation_handle_2::<
             GCed<131072>,
-            MakeGarbageCollectedTraitInternalAllocationDispatcher131072GCed_2,
+            AllocationDispatcher<GCed<131072>, { CanContainMixins::No as i32 }>,
         >(TestWithHeap::get_allocation_handle(&raw const (*this).base.base));
-        make_garbage_collected_allocation_handle_5::<
+        make_garbage_collected_allocation_handle_2::<
             GCed<131072>,
-            MakeGarbageCollectedTraitInternalAllocationDispatcher131072GCed_2,
+            AllocationDispatcher<GCed<131072>, { CanContainMixins::No as i32 }>,
         >(TestWithHeap::get_allocation_handle(&raw const (*this).base.base));
-        make_garbage_collected_allocation_handle_5::<
+        make_garbage_collected_allocation_handle_2::<
             GCed<131072>,
-            MakeGarbageCollectedTraitInternalAllocationDispatcher131072GCed_2,
+            AllocationDispatcher<GCed<131072>, { CanContainMixins::No as i32 }>,
         >(TestWithHeap::get_allocation_handle(&raw const (*this).base.base));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -1696,45 +1415,7 @@ pub static SWEEPER_TEST_SWEEP_MULTIPLE_PAGES_IN_SINGLE_SPACE_TEST_TEST_INFO: rt:
 
 pub unsafe fn start_sweeper_test_sweep_multiple_pages_in_single_space_test_test_info() {
     *SWEEPER_TEST_SWEEP_MULTIPLE_PAGES_IN_SINGLE_SPACE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrSweeperTestSweepMultiplePagesInSingleSpaceTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"SweeperTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"SweepMultiplePagesInSingleSpace".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc/sweeper-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    177,
-                );
-                t_2.live()
-            },
-            get_type_id_sweeper_test(),
-            SuiteApiResolver::<SweeperTest>::get_set_up_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/sweeper-unittest.cc".as_ptr(),
-                177,
-            ),
-            SuiteApiResolver::<SweeperTest>::get_tear_down_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/sweeper-unittest.cc".as_ptr(),
-                177,
-            ),
-            UniquePtrSweeperTestSweepMultiplePagesInSingleSpaceTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<SweeperTestSweepMultiplePagesInSingleSpaceTest>>(TestFactoryImplVtable::<SweeperTestSweepMultiplePagesInSingleSpaceTest>::new_sweeper_test_sweep_multiple_pages_in_single_space_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SweeperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SweepMultiplePagesInSingleSpace".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/sweeper-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 177)).0, get_type_id_sweeper_test(), SuiteApiResolver::<SweeperTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/sweeper-unittest.cc".as_ptr(), 177), SuiteApiResolver::<SweeperTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/sweeper-unittest.cc".as_ptr(), 177), UniquePtrSweeperTestSweepMultiplePagesInSingleSpaceTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SweeperTestSweepMultiplePagesInSingleSpaceTest>, UniquePtrSweeperTestSweepMultiplePagesInSingleSpaceTest>(TestFactoryImpl::<SweeperTestSweepMultiplePagesInSingleSpaceTest>::new_sweeper_test_sweep_multiple_pages_in_single_space_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1742,8 +1423,7 @@ impl SweeperTestSweepMultiplePagesInSingleSpaceTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         SweeperTest::construct(this as *mut SweeperTest);
-        *(this as *mut *const rt::Table) =
-            &raw const SWEEPER_TEST_SWEEP_MULTIPLE_PAGES_IN_SINGLE_SPACE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(SWEEPER_TEST_SWEEP_MULTIPLE_PAGES_IN_SINGLE_SPACE_TEST_VTABLE);
     }
 
     #[inline]
@@ -1788,31 +1468,32 @@ pub struct SweeperTestCoalesceFreeListEntriesTest {
 impl SweeperTestCoalesceFreeListEntriesTest {
     pub unsafe fn test_body(this: *mut Self) {
         let object1 =
-            make_garbage_collected::<GCed<32>, MakeGarbageCollectedTraitInternalAllocationDispatcher32GCed_2, 0>(
+            make_garbage_collected::<GCed<32>, AllocationDispatcher<GCed<32>, { CanContainMixins::No as i32 }>, 0>(
                 TestWithHeap::get_allocation_handle(&raw const (*this).base.base),
             );
         let object2 =
-            make_garbage_collected::<GCed<32>, MakeGarbageCollectedTraitInternalAllocationDispatcher32GCed_2, 0>(
+            make_garbage_collected::<GCed<32>, AllocationDispatcher<GCed<32>, { CanContainMixins::No as i32 }>, 0>(
                 TestWithHeap::get_allocation_handle(&raw const (*this).base.base),
             );
         let object3 =
-            make_garbage_collected::<GCed<32>, MakeGarbageCollectedTraitInternalAllocationDispatcher32GCed_2, 0>(
+            make_garbage_collected::<GCed<32>, AllocationDispatcher<GCed<32>, { CanContainMixins::No as i32 }>, 0>(
                 TestWithHeap::get_allocation_handle(&raw const (*this).base.base),
             );
         let object4 =
-            make_garbage_collected::<GCed<32>, MakeGarbageCollectedTraitInternalAllocationDispatcher32GCed_2, 0>(
+            make_garbage_collected::<GCed<32>, AllocationDispatcher<GCed<32>, { CanContainMixins::No as i32 }>, 0>(
                 TestWithHeap::get_allocation_handle(&raw const (*this).base.base),
             );
         SweeperTest::mark_object(this as *mut SweeperTest, object1 as *mut rt::c_void);
         SweeperTest::mark_object(this as *mut SweeperTest, object4 as *mut rt::c_void);
-        let object2_start = HeapObjectHeader::from_object(object2 as *mut rt::c_void) as *mut u8;
-        let object3_end = (HeapObjectHeader::from_object(object3 as *mut rt::c_void) as *mut u8).add(
-            HeapObjectHeader::allocated_size::<{ AccessMode::NonAtomic as u8 }>(HeapObjectHeader::from_object(
+        let object2_start = HeapObjectHeader::from_object_mut(object2 as *mut rt::c_void) as *mut u8;
+        let object3_end = (HeapObjectHeader::from_object_mut(object3 as *mut rt::c_void) as *mut u8).add(
+            HeapObjectHeader::allocated_size::<{ AccessMode::NonAtomic as u8 }>(HeapObjectHeader::from_object_mut(
                 object3 as *mut rt::c_void,
             )),
         );
-        let page = BasePage::from_payload(object2 as *mut rt::c_void) as *const BasePage;
-        let freelist = NormalPageSpace::free_list(NormalPageSpace::from(BasePage::space(page))) as *const FreeList;
+        let page = BasePage::from_payload_mut(object2 as *mut rt::c_void) as *const BasePage;
+        let freelist =
+            NormalPageSpace::free_list_mut(NormalPageSpace::from_mut(BasePage::space(page))) as *const FreeList;
         let coalesced_block = FreeListBlock {
             address: object2_start as *mut rt::c_void,
             size: rt::ptr_diff(object3_end, object2_start) as usize,
@@ -1858,20 +1539,16 @@ impl SweeperTestCoalesceFreeListEntriesTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc/sweeper-unittest.cc".as_ptr(),
-                            __size: 51,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/cppgc/sweeper-unittest.cc"),
                         217,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1928,20 +1605,16 @@ impl SweeperTestCoalesceFreeListEntriesTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc/sweeper-unittest.cc".as_ptr(),
-                            __size: 51,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/cppgc/sweeper-unittest.cc"),
                         222,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1963,45 +1636,7 @@ pub static SWEEPER_TEST_COALESCE_FREE_LIST_ENTRIES_TEST_TEST_INFO: rt::Late<*mut
 
 pub unsafe fn start_sweeper_test_coalesce_free_list_entries_test_test_info() {
     *SWEEPER_TEST_COALESCE_FREE_LIST_ENTRIES_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrSweeperTestCoalesceFreeListEntriesTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"SweeperTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"CoalesceFreeListEntries".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc/sweeper-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    192,
-                );
-                t_2.live()
-            },
-            get_type_id_sweeper_test(),
-            SuiteApiResolver::<SweeperTest>::get_set_up_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/sweeper-unittest.cc".as_ptr(),
-                192,
-            ),
-            SuiteApiResolver::<SweeperTest>::get_tear_down_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/sweeper-unittest.cc".as_ptr(),
-                192,
-            ),
-            UniquePtrSweeperTestCoalesceFreeListEntriesTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<SweeperTestCoalesceFreeListEntriesTest>>(TestFactoryImplVtable::<SweeperTestCoalesceFreeListEntriesTest>::new_sweeper_test_coalesce_free_list_entries_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SweeperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CoalesceFreeListEntries".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/sweeper-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 192)).0, get_type_id_sweeper_test(), SuiteApiResolver::<SweeperTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/sweeper-unittest.cc".as_ptr(), 192), SuiteApiResolver::<SweeperTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/sweeper-unittest.cc".as_ptr(), 192), UniquePtrSweeperTestCoalesceFreeListEntriesTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SweeperTestCoalesceFreeListEntriesTest>, UniquePtrSweeperTestCoalesceFreeListEntriesTest>(TestFactoryImpl::<SweeperTestCoalesceFreeListEntriesTest>::new_sweeper_test_coalesce_free_list_entries_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2009,8 +1644,7 @@ impl SweeperTestCoalesceFreeListEntriesTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         SweeperTest::construct(this as *mut SweeperTest);
-        *(this as *mut *const rt::Table) =
-            &raw const SWEEPER_TEST_COALESCE_FREE_LIST_ENTRIES_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(SWEEPER_TEST_COALESCE_FREE_LIST_ENTRIES_TEST_VTABLE);
     }
 
     #[inline]
@@ -2064,15 +1698,8 @@ impl GCInDestructor {
     }
 }
 
-impl v8_inspector_impl::New<*mut Heap> for GCInDestructor {
-    #[inline(always)]
-    unsafe fn new(heap: *mut Heap) -> Self { GCInDestructor::new(heap) }
-}
-
-impl Destroy for GCInDestructor {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { GCInDestructor::destroy(this) }
-}
+rt::forward!(GCInDestructor as NewWithAllocationHandle<*mut Heap>: new(heap: *mut Heap) -> Self = Self::new);
+rt::forward!(GCInDestructor as DynDestroy: dyn_destroy(this: *mut Self) = Self::destroy);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -2082,7 +1709,7 @@ pub struct SweeperTestSweepDoesNotTriggerRecursiveGCTest {
 
 impl SweeperTestSweepDoesNotTriggerRecursiveGCTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let mut internal_heap = Heap::from(TestWithHeap::get_heap(&raw const (*this).base.base));
+        let mut internal_heap = Heap::from_mut(TestWithHeap::get_heap(&raw const (*this).base.base));
         let saved_epoch = Heap::epoch(internal_heap);
         make_garbage_collected_ref::<*mut Heap, GCInDestructor>(
             TestWithHeap::get_allocation_handle(&raw const (*this).base.base),
@@ -2124,45 +1751,7 @@ pub static SWEEPER_TEST_SWEEP_DOES_NOT_TRIGGER_RECURSIVE_GC_TEST_TEST_INFO: rt::
 
 pub unsafe fn start_sweeper_test_sweep_does_not_trigger_recursive_gc_test_test_info() {
     *SWEEPER_TEST_SWEEP_DOES_NOT_TRIGGER_RECURSIVE_GC_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrSweeperTestSweepDoesNotTriggerRecursiveGCTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"SweeperTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"SweepDoesNotTriggerRecursiveGC".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc/sweeper-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    243,
-                );
-                t_2.live()
-            },
-            get_type_id_sweeper_test(),
-            SuiteApiResolver::<SweeperTest>::get_set_up_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/sweeper-unittest.cc".as_ptr(),
-                243,
-            ),
-            SuiteApiResolver::<SweeperTest>::get_tear_down_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/sweeper-unittest.cc".as_ptr(),
-                243,
-            ),
-            UniquePtrSweeperTestSweepDoesNotTriggerRecursiveGCTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<SweeperTestSweepDoesNotTriggerRecursiveGCTest>>(TestFactoryImplVtable::<SweeperTestSweepDoesNotTriggerRecursiveGCTest>::new_sweeper_test_sweep_does_not_trigger_recursive_gc_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SweeperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SweepDoesNotTriggerRecursiveGC".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/sweeper-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 243)).0, get_type_id_sweeper_test(), SuiteApiResolver::<SweeperTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/sweeper-unittest.cc".as_ptr(), 243), SuiteApiResolver::<SweeperTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/sweeper-unittest.cc".as_ptr(), 243), UniquePtrSweeperTestSweepDoesNotTriggerRecursiveGCTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SweeperTestSweepDoesNotTriggerRecursiveGCTest>, UniquePtrSweeperTestSweepDoesNotTriggerRecursiveGCTest>(TestFactoryImpl::<SweeperTestSweepDoesNotTriggerRecursiveGCTest>::new_sweeper_test_sweep_does_not_trigger_recursive_gc_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2170,8 +1759,7 @@ impl SweeperTestSweepDoesNotTriggerRecursiveGCTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         SweeperTest::construct(this as *mut SweeperTest);
-        *(this as *mut *const rt::Table) =
-            &raw const SWEEPER_TEST_SWEEP_DOES_NOT_TRIGGER_RECURSIVE_GC_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(SWEEPER_TEST_SWEEP_DOES_NOT_TRIGGER_RECURSIVE_GC_TEST_VTABLE);
     }
 
     #[inline]
@@ -2216,15 +1804,15 @@ pub struct SweeperTestUnmarkObjectsTest {
 impl SweeperTestUnmarkObjectsTest {
     pub unsafe fn test_body(this: *mut Self) {
         let normal_object =
-            make_garbage_collected::<GCed<32>, MakeGarbageCollectedTraitInternalAllocationDispatcher32GCed_2, 0>(
+            make_garbage_collected::<GCed<32>, AllocationDispatcher<GCed<32>, { CanContainMixins::No as i32 }>, 0>(
                 TestWithHeap::get_allocation_handle(&raw const (*this).base.base),
             );
-        let large_object = make_garbage_collected_allocation_handle_5::<
+        let large_object = make_garbage_collected_allocation_handle_2::<
             GCed<131072>,
-            MakeGarbageCollectedTraitInternalAllocationDispatcher131072GCed_2,
+            AllocationDispatcher<GCed<131072>, { CanContainMixins::No as i32 }>,
         >(TestWithHeap::get_allocation_handle(&raw const (*this).base.base));
-        let normal_object_header = HeapObjectHeader::from_object(normal_object as *mut rt::c_void);
-        let large_object_header = HeapObjectHeader::from_object(large_object as *mut rt::c_void);
+        let normal_object_header = HeapObjectHeader::from_object_mut(normal_object as *mut rt::c_void);
+        let large_object_header = HeapObjectHeader::from_object_mut(large_object as *mut rt::c_void);
         SweeperTest::mark_object(this as *mut SweeperTest, normal_object as *mut rt::c_void);
         SweeperTest::mark_object(this as *mut SweeperTest, large_object as *mut rt::c_void);
         {
@@ -2240,20 +1828,16 @@ impl SweeperTestUnmarkObjectsTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc/sweeper-unittest.cc".as_ptr(),
-                            __size: 51,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/cppgc/sweeper-unittest.cc"),
                         263,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2268,14 +1852,46 @@ impl SweeperTestUnmarkObjectsTest {
                 }
             }
         }
-        expect_true_2!(
-            HeapObjectHeader::is_marked::<{ AccessMode::NonAtomic as u8 }>(large_object_header),
-            c"../../test/unittests/heap/cppgc/sweeper-unittest.cc",
-            c"large_object_header.IsMarked()"
-        );
+        {
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(HeapObjectHeader::is_marked::<
+                        { AccessMode::NonAtomic as u8 },
+                    >(large_object_header)),
+                    expected_result: true
+                }
+            );
+            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
+                {
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, string);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        string_view::of(c"../../test/unittests/heap/cppgc/sweeper-unittest.cc"),
+                        264,
+                        string::to_string_view({
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
+                                &raw const gtest_are_.assertion_result,
+                                c"large_object_header.IsMarked()".as_ptr(),
+                                c"false".as_ptr(),
+                                c"true".as_ptr(),
+                            );
+                            t_2.live()
+                        }),
+                    );
+                    AssertHelper::assign(t_3.live(), a);
+                }
+            }
+        }
         SweeperTest::sweep(this as *mut SweeperTest);
         if HeapBase::generational_gc_supported(
-            Heap::from(TestWithHeap::get_heap(&raw const (*this).base.base)) as *const HeapBase
+            Heap::from_mut(TestWithHeap::get_heap(&raw const (*this).base.base)) as *const HeapBase
         ) {
             {
                 rt::scoped!(
@@ -2290,20 +1906,16 @@ impl SweeperTestUnmarkObjectsTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/heap/cppgc/sweeper-unittest.cc".as_ptr(),
-                                __size: 51,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/heap/cppgc/sweeper-unittest.cc"),
                             269,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -2331,20 +1943,16 @@ impl SweeperTestUnmarkObjectsTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/heap/cppgc/sweeper-unittest.cc".as_ptr(),
-                                __size: 51,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/heap/cppgc/sweeper-unittest.cc"),
                             270,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -2373,20 +1981,16 @@ impl SweeperTestUnmarkObjectsTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/heap/cppgc/sweeper-unittest.cc".as_ptr(),
-                                __size: 51,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/heap/cppgc/sweeper-unittest.cc"),
                             272,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -2414,20 +2018,16 @@ impl SweeperTestUnmarkObjectsTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/heap/cppgc/sweeper-unittest.cc".as_ptr(),
-                                __size: 51,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/heap/cppgc/sweeper-unittest.cc"),
                             273,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -2450,31 +2050,20 @@ pub static SWEEPER_TEST_UNMARK_OBJECTS_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_sweeper_test_unmark_objects_test_test_info() {
     *SWEEPER_TEST_UNMARK_OBJECTS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrSweeperTestUnmarkObjectsTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"SweeperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"SweeperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"UnmarkObjects".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc/sweeper-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    251,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/heap/cppgc/sweeper-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                251,
+            ))
+            .0,
             get_type_id_sweeper_test(),
             SuiteApiResolver::<SweeperTest>::get_set_up_case_or_suite_str(
                 c"../../test/unittests/heap/cppgc/sweeper-unittest.cc".as_ptr(),
@@ -2484,12 +2073,15 @@ pub unsafe fn start_sweeper_test_unmark_objects_test_test_info() {
                 c"../../test/unittests/heap/cppgc/sweeper-unittest.cc".as_ptr(),
                 251,
             ),
-            UniquePtrSweeperTestUnmarkObjectsTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<SweeperTestUnmarkObjectsTest>>(
-                    TestFactoryImplVtable::<SweeperTestUnmarkObjectsTest>::new_sweeper_test_unmark_objects_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrSweeperTestUnmarkObjectsTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<SweeperTestUnmarkObjectsTest>,
+                    UniquePtrSweeperTestUnmarkObjectsTest,
+                >(
+                    TestFactoryImpl::<SweeperTestUnmarkObjectsTest>::new_sweeper_test_unmark_objects_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -2498,8 +2090,7 @@ impl SweeperTestUnmarkObjectsTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         SweeperTest::construct(this as *mut SweeperTest);
-        *(this as *mut *const rt::Table) =
-            &raw const SWEEPER_TEST_UNMARK_OBJECTS_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(SWEEPER_TEST_UNMARK_OBJECTS_TEST_VTABLE);
     }
 
     #[inline]
@@ -2548,74 +2139,68 @@ impl SweeperTestLazySweepingDuringAllocationTest {
         // subtract vptr and object-header-size from a power-of-two.
         // This test expects each page contain at least 2 objects.
         TestWithHeap::precise_gc(&raw mut (*this).base.base);
-        rt::scoped!(VectorGCedBasicPersistentAllocator240, first_page = VectorGCedBasicPersistentAllocator240::new());
+        rt::scoped!(VectorGCedBasicPersistent240, first_page = VectorGCedBasicPersistent240::new());
         {
-            rt::temp!(t, BasicPersistent240);
-            BasicPersistent240::construct_240(
+            rt::temp!(t, BasicPersistent<GCed<240>, StrongPersistentPolicy>);
+            BasicPersistent::<GCed<240>, StrongPersistentPolicy>::construct_240(
                 t.p(),
-                make_garbage_collected_allocation_handle_5::<
+                make_garbage_collected_allocation_handle_2::<
                     GCed<240>,
-                    MakeGarbageCollectedTraitInternalAllocationDispatcher240,
+                    AllocationDispatcher<GCed<240>, { CanContainMixins::No as i32 }>,
                 >(TestWithHeap::get_allocation_handle(&raw const (*this).base.base)),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_611_VALUE.p() }),
             );
-            VectorGCedBasicPersistentAllocator240::push_back_move_basic_persistent_move(&raw mut first_page, t.live());
+            VectorGCedBasicPersistent240::push_back_basic_persistent(&raw mut first_page, t.live());
         }
         let expected_address_on_first_page =
-            make_garbage_collected_allocation_handle_5::<
+            make_garbage_collected_allocation_handle_2::<
                 GCed<240>,
-                MakeGarbageCollectedTraitInternalAllocationDispatcher240,
+                AllocationDispatcher<GCed<240>, { CanContainMixins::No as i32 }>,
             >(TestWithHeap::get_allocation_handle(&raw const (*this).base.base));
         for _ in 2..OBJECTS_PER_PAGE {
             {
-                rt::temp!(t, BasicPersistent240);
-                BasicPersistent240::construct_240(
+                rt::temp!(t, BasicPersistent<GCed<240>, StrongPersistentPolicy>);
+                BasicPersistent::<GCed<240>, StrongPersistentPolicy>::construct_240(
                     t.p(),
-                    make_garbage_collected_allocation_handle_5::<
+                    make_garbage_collected_allocation_handle_2::<
                         GCed<240>,
-                        MakeGarbageCollectedTraitInternalAllocationDispatcher240,
+                        AllocationDispatcher<GCed<240>, { CanContainMixins::No as i32 }>,
                     >(TestWithHeap::get_allocation_handle(&raw const (*this).base.base)),
                     SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_102_VALUE.p() }),
                 );
-                VectorGCedBasicPersistentAllocator240::push_back_move_basic_persistent_move(
-                    &raw mut first_page,
-                    t.live(),
-                );
+                VectorGCedBasicPersistent240::push_back_basic_persistent(&raw mut first_page, t.live());
             }
         }
-        rt::scoped!(VectorGCedBasicPersistentAllocator240, second_page = VectorGCedBasicPersistentAllocator240::new());
+        rt::scoped!(VectorGCedBasicPersistent240, second_page = VectorGCedBasicPersistent240::new());
         {
-            rt::temp!(t, BasicPersistent240);
-            BasicPersistent240::construct_240(
+            rt::temp!(t, BasicPersistent<GCed<240>, StrongPersistentPolicy>);
+            BasicPersistent::<GCed<240>, StrongPersistentPolicy>::construct_240(
                 t.p(),
-                make_garbage_collected_allocation_handle_5::<
+                make_garbage_collected_allocation_handle_2::<
                     GCed<240>,
-                    MakeGarbageCollectedTraitInternalAllocationDispatcher240,
+                    AllocationDispatcher<GCed<240>, { CanContainMixins::No as i32 }>,
                 >(TestWithHeap::get_allocation_handle(&raw const (*this).base.base)),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_127_VALUE.p() }),
             );
-            VectorGCedBasicPersistentAllocator240::push_back_move_basic_persistent_move(&raw mut second_page, t.live());
+            VectorGCedBasicPersistent240::push_back_basic_persistent(&raw mut second_page, t.live());
         }
         let expected_address_on_second_page =
-            make_garbage_collected_allocation_handle_5::<
+            make_garbage_collected_allocation_handle_2::<
                 GCed<240>,
-                MakeGarbageCollectedTraitInternalAllocationDispatcher240,
+                AllocationDispatcher<GCed<240>, { CanContainMixins::No as i32 }>,
             >(TestWithHeap::get_allocation_handle(&raw const (*this).base.base));
         for _ in 2..OBJECTS_PER_PAGE {
             {
-                rt::temp!(t, BasicPersistent240);
-                BasicPersistent240::construct_240(
+                rt::temp!(t, BasicPersistent<GCed<240>, StrongPersistentPolicy>);
+                BasicPersistent::<GCed<240>, StrongPersistentPolicy>::construct_240(
                     t.p(),
-                    make_garbage_collected_allocation_handle_5::<
+                    make_garbage_collected_allocation_handle_2::<
                         GCed<240>,
-                        MakeGarbageCollectedTraitInternalAllocationDispatcher240,
+                        AllocationDispatcher<GCed<240>, { CanContainMixins::No as i32 }>,
                     >(TestWithHeap::get_allocation_handle(&raw const (*this).base.base)),
                     SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_539_VALUE.p() }),
                 );
-                VectorGCedBasicPersistentAllocator240::push_back_move_basic_persistent_move(
-                    &raw mut second_page,
-                    t.live(),
-                );
+                VectorGCedBasicPersistent240::push_back_basic_persistent(&raw mut second_page, t.live());
             }
         }
         rt::object!(
@@ -2624,7 +2209,7 @@ impl SweeperTestLazySweepingDuringAllocationTest {
             )
         );
         *G_DESTRUCTOR_CALLCOUNT.p() = 0;
-        Heap::collect_garbage(Heap::from(TestWithHeap::get_heap(&raw const (*this).base.base)), TEST_BODY_CONFIG);
+        Heap::collect_garbage(Heap::from_mut(TestWithHeap::get_heap(&raw const (*this).base.base)), TEST_BODY_CONFIG);
         // Incremental sweeping is active and the space should have two pages with
         // no room for an additional GCedObject. Allocating a new GCedObject should
         // trigger sweeping. All objects other than the 2nd object on each page are
@@ -2632,9 +2217,9 @@ impl SweeperTestLazySweepingDuringAllocationTest {
         // the pages and reuse its memory. The object on the other page should remain
         // un-reclaimed. To confirm: the newly object will be allcoated at one of the
         // expected addresses and the GCedObject destructor is only called once.
-        let new_object1 = make_garbage_collected_allocation_handle_5::<
+        let new_object1 = make_garbage_collected_allocation_handle_2::<
             GCed<240>,
-            MakeGarbageCollectedTraitInternalAllocationDispatcher240,
+            AllocationDispatcher<GCed<240>, { CanContainMixins::No as i32 }>,
         >(TestWithHeap::get_allocation_handle(&raw const (*this).base.base));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -2676,20 +2261,16 @@ impl SweeperTestLazySweepingDuringAllocationTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc/sweeper-unittest.cc".as_ptr(),
-                            __size: 51,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/cppgc/sweeper-unittest.cc"),
                         330,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"(new_object1 == expected_address_on_first_page) || (new_object1 == expected_address_on_second_page)".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_2.live()
                         }),
@@ -2701,9 +2282,9 @@ impl SweeperTestLazySweepingDuringAllocationTest {
         // Allocating again should reclaim the other unmarked object and reuse its
         // memory. The destructor will be called again and the new object will be
         // allocated in one of the expected addresses but not the same one as before.
-        let new_object2 = make_garbage_collected_allocation_handle_5::<
+        let new_object2 = make_garbage_collected_allocation_handle_2::<
             GCed<240>,
-            MakeGarbageCollectedTraitInternalAllocationDispatcher240,
+            AllocationDispatcher<GCed<240>, { CanContainMixins::No as i32 }>,
         >(TestWithHeap::get_allocation_handle(&raw const (*this).base.base));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -2745,20 +2326,16 @@ impl SweeperTestLazySweepingDuringAllocationTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc/sweeper-unittest.cc".as_ptr(),
-                            __size: 51,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/cppgc/sweeper-unittest.cc"),
                         338,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"(new_object2 == expected_address_on_first_page) || (new_object2 == expected_address_on_second_page)".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_2.live()
                         }),
@@ -2769,7 +2346,7 @@ impl SweeperTestLazySweepingDuringAllocationTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_ptr::<GCed<240>>(
+            cmp_helper_ne_4::<GCed<240>>(
                 &raw mut gtest_ar,
                 c"new_object1".as_ptr(),
                 c"new_object2".as_ptr(),
@@ -2801,49 +2378,14 @@ pub static SWEEPER_TEST_LAZY_SWEEPING_DURING_ALLOCATION_TEST_TEST_INFO: rt::Late
 
 pub unsafe fn start_sweeper_test_lazy_sweeping_during_allocation_test_test_info() {
     *SWEEPER_TEST_LAZY_SWEEPING_DURING_ALLOCATION_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrSweeperTestLazySweepingDuringAllocationTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"SweeperTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"LazySweepingDuringAllocation".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc/sweeper-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    277,
-                );
-                t_2.live()
-            },
-            get_type_id_sweeper_test(),
-            SuiteApiResolver::<SweeperTest>::get_set_up_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/sweeper-unittest.cc".as_ptr(),
-                277,
-            ),
-            SuiteApiResolver::<SweeperTest>::get_tear_down_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/sweeper-unittest.cc".as_ptr(),
-                277,
-            ),
-            UniquePtrSweeperTestLazySweepingDuringAllocationTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<SweeperTestLazySweepingDuringAllocationTest>>(TestFactoryImplVtable::<SweeperTestLazySweepingDuringAllocationTest>::new_sweeper_test_lazy_sweeping_during_allocation_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SweeperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LazySweepingDuringAllocation".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/sweeper-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 277)).0, get_type_id_sweeper_test(), SuiteApiResolver::<SweeperTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/sweeper-unittest.cc".as_ptr(), 277), SuiteApiResolver::<SweeperTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/sweeper-unittest.cc".as_ptr(), 277), UniquePtrSweeperTestLazySweepingDuringAllocationTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SweeperTestLazySweepingDuringAllocationTest>, UniquePtrSweeperTestLazySweepingDuringAllocationTest>(TestFactoryImpl::<SweeperTestLazySweepingDuringAllocationTest>::new_sweeper_test_lazy_sweeping_during_allocation_test())).0) as *mut TestFactoryBase)
     };
 }
 
-pub const OBJECTS_PER_PAGE: usize = 503;
+pub const OBJECTS_PER_PAGE: usize = (PAGE_SIZE
+    - ((size_of::<NormalPage>() + ALLOCATION_GRANULARITY.wrapping_sub(1))
+        & -(ALLOCATION_GRANULARITY as isize) as usize))
+    / (size_of::<GCed<240>>() + size_of::<HeapObjectHeader>());
 
 pub const TEST_BODY_CONFIG: GCConfig = GCConfig {
     collection_type: CollectionType::Major,
@@ -2858,8 +2400,7 @@ impl SweeperTestLazySweepingDuringAllocationTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         SweeperTest::construct(this as *mut SweeperTest);
-        *(this as *mut *const rt::Table) =
-            &raw const SWEEPER_TEST_LAZY_SWEEPING_DURING_ALLOCATION_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(SWEEPER_TEST_LAZY_SWEEPING_DURING_ALLOCATION_TEST_VTABLE);
     }
 
     #[inline]
@@ -2958,11 +2499,11 @@ impl SweeperTestLazySweepingNormalPagesTest {
                 }
             }
         }
-        make_garbage_collected::<GCed<8>, MakeGarbageCollectedTraitInternalAllocationDispatcher8_2, 0>(
+        make_garbage_collected::<GCed<8>, AllocationDispatcher<GCed<8>, { CanContainMixins::No as i32 }>, 0>(
             TestWithHeap::get_allocation_handle(&raw const (*this).base.base),
         );
         Heap::collect_garbage(
-            Heap::from(TestWithHeap::get_heap(&raw const (*this).base.base)),
+            Heap::from_mut(TestWithHeap::get_heap(&raw const (*this).base.base)),
             SWEEPER_TEST_LAZY_SWEEPING_NORMAL_PAGES_TEST_TEST_BODY_CONFIG,
         );
         {
@@ -2992,7 +2533,7 @@ impl SweeperTestLazySweepingNormalPagesTest {
                 }
             }
         }
-        make_garbage_collected::<GCed<8>, MakeGarbageCollectedTraitInternalAllocationDispatcher8_2, 0>(
+        make_garbage_collected::<GCed<8>, AllocationDispatcher<GCed<8>, { CanContainMixins::No as i32 }>, 0>(
             TestWithHeap::get_allocation_handle(&raw const (*this).base.base),
         );
         {
@@ -3057,45 +2598,7 @@ pub static SWEEPER_TEST_LAZY_SWEEPING_NORMAL_PAGES_TEST_TEST_INFO: rt::Late<*mut
 
 pub unsafe fn start_sweeper_test_lazy_sweeping_normal_pages_test_test_info() {
     *SWEEPER_TEST_LAZY_SWEEPING_NORMAL_PAGES_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrSweeperTestLazySweepingNormalPagesTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"SweeperTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"LazySweepingNormalPages".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc/sweeper-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    342,
-                );
-                t_2.live()
-            },
-            get_type_id_sweeper_test(),
-            SuiteApiResolver::<SweeperTest>::get_set_up_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/sweeper-unittest.cc".as_ptr(),
-                342,
-            ),
-            SuiteApiResolver::<SweeperTest>::get_tear_down_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/sweeper-unittest.cc".as_ptr(),
-                342,
-            ),
-            UniquePtrSweeperTestLazySweepingNormalPagesTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<SweeperTestLazySweepingNormalPagesTest>>(TestFactoryImplVtable::<SweeperTestLazySweepingNormalPagesTest>::new_sweeper_test_lazy_sweeping_normal_pages_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SweeperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LazySweepingNormalPages".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/sweeper-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 342)).0, get_type_id_sweeper_test(), SuiteApiResolver::<SweeperTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/sweeper-unittest.cc".as_ptr(), 342), SuiteApiResolver::<SweeperTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/sweeper-unittest.cc".as_ptr(), 342), UniquePtrSweeperTestLazySweepingNormalPagesTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SweeperTestLazySweepingNormalPagesTest>, UniquePtrSweeperTestLazySweepingNormalPagesTest>(TestFactoryImpl::<SweeperTestLazySweepingNormalPagesTest>::new_sweeper_test_lazy_sweeping_normal_pages_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3112,8 +2615,7 @@ impl SweeperTestLazySweepingNormalPagesTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         SweeperTest::construct(this as *mut SweeperTest);
-        *(this as *mut *const rt::Table) =
-            &raw const SWEEPER_TEST_LAZY_SWEEPING_NORMAL_PAGES_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(SWEEPER_TEST_LAZY_SWEEPING_NORMAL_PAGES_TEST_VTABLE);
     }
 
     #[inline]
@@ -3161,17 +2663,14 @@ impl AllocatingFinalizer {
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        make_garbage_collected::<GCed<8>, MakeGarbageCollectedTraitInternalAllocationDispatcher8_2, 0>(
+        make_garbage_collected::<GCed<8>, AllocationDispatcher<GCed<8>, { CanContainMixins::No as i32 }>, 0>(
             (*this).allocation_handle,
         );
         *DESTRUCTOR_CALLCOUNT.p() = (*DESTRUCTOR_CALLCOUNT.p()).wrapping_add(1);
     }
 }
 
-impl Destroy for AllocatingFinalizer {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { AllocatingFinalizer::destroy(this) }
-}
+rt::forward!(AllocatingFinalizer as DynDestroy: dyn_destroy(this: *mut Self) = Self::destroy);
 
 pub static DESTRUCTOR_CALLCOUNT: rt::Global<usize> = rt::Global::new(0);
 
@@ -3252,31 +2751,20 @@ pub static SWEEPER_TEST_ALLOCATION_DURING_FINALIZATION_IS_NOT_SWEPT_TEST_TEST_IN
 
 pub unsafe fn start_sweeper_test_allocation_during_finalization_is_not_swept_test_test_info() {
     *SWEEPER_TEST_ALLOCATION_DURING_FINALIZATION_IS_NOT_SWEPT_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrSweeperTestAllocationDuringFinalizationIsNotSweptTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"SweeperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"SweeperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"AllocationDuringFinalizationIsNotSwept".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc/sweeper-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    381,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/heap/cppgc/sweeper-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                381,
+            ))
+            .0,
             get_type_id_sweeper_test(),
             SuiteApiResolver::<SweeperTest>::get_set_up_case_or_suite_str(
                 c"../../test/unittests/heap/cppgc/sweeper-unittest.cc".as_ptr(),
@@ -3286,10 +2774,16 @@ pub unsafe fn start_sweeper_test_allocation_during_finalization_is_not_swept_tes
                 c"../../test/unittests/heap/cppgc/sweeper-unittest.cc".as_ptr(),
                 381,
             ),
-            UniquePtrSweeperTestAllocationDuringFinalizationIsNotSweptTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<SweeperTestAllocationDuringFinalizationIsNotSweptTest>>(TestFactoryImplVtable::<SweeperTestAllocationDuringFinalizationIsNotSweptTest>::new_sweeper_test_allocation_during_finalization_is_not_swept_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrSweeperTestAllocationDuringFinalizationIsNotSweptTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<SweeperTestAllocationDuringFinalizationIsNotSweptTest>,
+                    UniquePtrSweeperTestAllocationDuringFinalizationIsNotSweptTest,
+                >(TestFactoryImpl::<
+                    SweeperTestAllocationDuringFinalizationIsNotSweptTest,
+                >::new_sweeper_test_allocation_during_finalization_is_not_swept_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -3299,8 +2793,7 @@ impl SweeperTestAllocationDuringFinalizationIsNotSweptTest {
     pub unsafe fn construct(this: *mut Self) {
         SweeperTest::construct(this as *mut SweeperTest);
         *(this as *mut *const rt::Table) =
-            &raw const SWEEPER_TEST_ALLOCATION_DURING_FINALIZATION_IS_NOT_SWEPT_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(SWEEPER_TEST_ALLOCATION_DURING_FINALIZATION_IS_NOT_SWEPT_TEST_VTABLE);
     }
 
     #[inline]
@@ -3350,20 +2843,20 @@ impl SweeperTestDiscardingNormalPageMemoryTest {
         }
         // Test ensures that free list payload is discarded and accounted for on page
         // level.
-        let holder = make_garbage_collected::<GCed<1>, MakeGarbageCollectedTraitInternalAllocationDispatcher1GCed, 0>(
+        let holder = make_garbage_collected::<GCed<1>, AllocationDispatcher<GCed<1>, { CanContainMixins::No as i32 }>, 0>(
             TestWithHeap::get_allocation_handle(&raw const (*this).base.base),
         );
         TestWithHeap::conservative_memory_discarding_gc(&raw mut (*this).base.base);
-        let page = BasePage::from_payload(holder as *mut rt::c_void);
+        let page = BasePage::from_payload_mut(holder as *mut rt::c_void);
         // Assume the `holder` object is the first on the page for simplifying exact
         // discarded count.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_void_ptr::<GCed<1>>(
+            EqHelper::compare_void::<GCed<1>>(
                 &raw mut gtest_ar,
                 c"static_cast<void*>(page->PayloadStart() + sizeof(HeapObjectHeader))".as_ptr(),
                 c"holder".as_ptr(),
-                &(BasePage::payload_start(page).add(size_of::<HeapObjectHeader>()) as *mut rt::c_void),
+                &(BasePage::payload_start_mut(page).add(size_of::<HeapObjectHeader>()) as *mut rt::c_void),
                 &raw const holder,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -3386,22 +2879,23 @@ impl SweeperTestDiscardingNormalPageMemoryTest {
             }
         }
         // No other object on the page is live.
-        let free_list_payload_start = BasePage::payload_start(page)
-            .add(HeapObjectHeader::allocated_size::<{ AccessMode::NonAtomic as u8 }>(HeapObjectHeader::from_object(
-                holder as *mut rt::c_void,
-            )))
+        let free_list_payload_start = BasePage::payload_start_mut(page)
+            .add(HeapObjectHeader::allocated_size::<{ AccessMode::NonAtomic as u8 }>(
+                HeapObjectHeader::from_object_mut(holder as *mut rt::c_void),
+            ))
             .add(size_of::<usize>());
-        let object = TestWithPlatform::get_platform(&raw const (*this).base.base.base) as *mut DefaultPlatform;
-        let object_2 = DefaultPlatform::get_page_allocator(object);
         let start = round_up_usize(
             free_list_payload_start as usize,
-            ((**(object_2 as *const *const PageAllocatorVtable)).commit_page_size)(object_2) as isize,
+            PageAllocator::commit_page_size(DefaultPlatform::get_page_allocator(TestWithPlatform::get_platform(
+                &raw const (*this).base.base.base,
+            ) as *mut DefaultPlatform)) as isize,
         );
-        let end = round_down_usize(BasePage::payload_end(page) as usize, {
-            let object_3 = TestWithPlatform::get_platform(&raw const (*this).base.base.base) as *mut DefaultPlatform;
-            let object_4 = DefaultPlatform::get_page_allocator(object_3);
-            ((**(object_4 as *const *const PageAllocatorVtable)).commit_page_size)(object_4)
-        } as isize);
+        let end = round_down_usize(
+            BasePage::payload_end_mut(page) as usize,
+            PageAllocator::commit_page_size(DefaultPlatform::get_page_allocator(TestWithPlatform::get_platform(
+                &raw const (*this).base.base.base,
+            ) as *mut DefaultPlatform)) as isize,
+        );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             cmp_helper_gt_usize_usize(
@@ -3463,45 +2957,7 @@ pub static SWEEPER_TEST_DISCARDING_NORMAL_PAGE_MEMORY_TEST_TEST_INFO: rt::Late<*
 
 pub unsafe fn start_sweeper_test_discarding_normal_page_memory_test_test_info() {
     *SWEEPER_TEST_DISCARDING_NORMAL_PAGE_MEMORY_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrSweeperTestDiscardingNormalPageMemoryTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"SweeperTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"DiscardingNormalPageMemory".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc/sweeper-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    391,
-                );
-                t_2.live()
-            },
-            get_type_id_sweeper_test(),
-            SuiteApiResolver::<SweeperTest>::get_set_up_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/sweeper-unittest.cc".as_ptr(),
-                391,
-            ),
-            SuiteApiResolver::<SweeperTest>::get_tear_down_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/sweeper-unittest.cc".as_ptr(),
-                391,
-            ),
-            UniquePtrSweeperTestDiscardingNormalPageMemoryTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<SweeperTestDiscardingNormalPageMemoryTest>>(TestFactoryImplVtable::<SweeperTestDiscardingNormalPageMemoryTest>::new_sweeper_test_discarding_normal_page_memory_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SweeperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DiscardingNormalPageMemory".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/sweeper-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 391)).0, get_type_id_sweeper_test(), SuiteApiResolver::<SweeperTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/sweeper-unittest.cc".as_ptr(), 391), SuiteApiResolver::<SweeperTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/sweeper-unittest.cc".as_ptr(), 391), UniquePtrSweeperTestDiscardingNormalPageMemoryTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SweeperTestDiscardingNormalPageMemoryTest>, UniquePtrSweeperTestDiscardingNormalPageMemoryTest>(TestFactoryImpl::<SweeperTestDiscardingNormalPageMemoryTest>::new_sweeper_test_discarding_normal_page_memory_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3509,8 +2965,7 @@ impl SweeperTestDiscardingNormalPageMemoryTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         SweeperTest::construct(this as *mut SweeperTest);
-        *(this as *mut *const rt::Table) =
-            &raw const SWEEPER_TEST_DISCARDING_NORMAL_PAGE_MEMORY_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(SWEEPER_TEST_DISCARDING_NORMAL_PAGE_MEMORY_TEST_VTABLE);
     }
 
     #[inline]
@@ -3549,28 +3004,25 @@ pub static SWEEPER_TEST_DISCARDING_NORMAL_PAGE_MEMORY_TEST_VTABLE: rt::Const<(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Holder {
-    pub ref_: BasicCrossThreadPersistentStrongCrossThreadPersistentPolicy,
-    pub weak_ref: BasicCrossThreadPersistentWeakCrossThreadPersistentPolicy,
+    pub ref_: BasicCrossThreadPersistent<GCed<1>, StrongCrossThreadPersistentPolicy>,
+    pub weak_ref: BasicCrossThreadPersistent<GCed<1>, WeakCrossThreadPersistentPolicy>,
 }
 
 impl Holder {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            ref_: BasicCrossThreadPersistentStrongCrossThreadPersistentPolicy::new(SourceLocation::current(
-                source_location { __ptr: SOURCE_LOCATION_IMPL_334_VALUE.p() },
-            )),
-            weak_ref: BasicCrossThreadPersistentWeakCrossThreadPersistentPolicy::new(SourceLocation::current(
-                source_location { __ptr: SOURCE_LOCATION_IMPL_334_VALUE.p() },
-            )),
+            ref_: BasicCrossThreadPersistent::<GCed<1>, StrongCrossThreadPersistentPolicy>::new(
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_334_VALUE.p() }),
+            ),
+            weak_ref: BasicCrossThreadPersistent::<GCed<1>, WeakCrossThreadPersistentPolicy>::new(
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_334_VALUE.p() }),
+            ),
         }
     }
 }
 
-impl New for Holder {
-    #[inline(always)]
-    unsafe fn new() -> Self { Holder::new() }
-}
+rt::forward!(Holder as New: new() -> Self = Self::new);
 
 impl Holder {
     #[inline]
@@ -3579,29 +3031,25 @@ impl Holder {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new::<BasicCrossThreadPersistentStrongCrossThreadPersistentPolicy>(
-                        &raw mut (*this).ref_
-                    ),
+                    assertion_result: AssertionResult::new::<
+                        BasicCrossThreadPersistent<GCed<1>, StrongCrossThreadPersistentPolicy>,
+                    >(&raw mut (*this).ref_),
                     expected_result: false
                 }
             );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc/sweeper-unittest.cc".as_ptr(),
-                            __size: 51,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/cppgc/sweeper-unittest.cc"),
                         427,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3620,29 +3068,25 @@ impl Holder {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new::<BasicCrossThreadPersistentWeakCrossThreadPersistentPolicy>(
-                        &raw mut (*this).weak_ref
-                    ),
+                    assertion_result: AssertionResult::new::<
+                        BasicCrossThreadPersistent<GCed<1>, WeakCrossThreadPersistentPolicy>,
+                    >(&raw mut (*this).weak_ref),
                     expected_result: false
                 }
             );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc/sweeper-unittest.cc".as_ptr(),
-                            __size: 51,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/cppgc/sweeper-unittest.cc"),
                         428,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3658,15 +3102,12 @@ impl Holder {
             }
         }
         *HOLDER_DESTRUCTOR_CALLCOUNT.p() = (*HOLDER_DESTRUCTOR_CALLCOUNT.p()).wrapping_add(1);
-        BasicCrossThreadPersistentWeakCrossThreadPersistentPolicy::destroy(&raw mut (*this).weak_ref);
-        BasicCrossThreadPersistentStrongCrossThreadPersistentPolicy::destroy(&raw mut (*this).ref_);
+        BasicCrossThreadPersistent::<GCed<1>, WeakCrossThreadPersistentPolicy>::destroy(&raw mut (*this).weak_ref);
+        BasicCrossThreadPersistent::<GCed<1>, StrongCrossThreadPersistentPolicy>::destroy(&raw mut (*this).ref_);
     }
 }
 
-impl Destroy for Holder {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { Holder::destroy(this) }
-}
+rt::forward!(Holder as DynDestroy: dyn_destroy(this: *mut Self) = Self::destroy);
 
 pub static HOLDER_DESTRUCTOR_CALLCOUNT: rt::Global<usize> = rt::Global::zeroed();
 
@@ -3679,33 +3120,28 @@ pub struct SweeperTestCrossThreadPersistentCanBeClearedFromOtherThreadTest {
 impl SweeperTestCrossThreadPersistentCanBeClearedFromOtherThreadTest {
     pub unsafe fn test_body(this: *mut Self) {
         *HOLDER_DESTRUCTOR_CALLCOUNT.p() = 0;
-        let holder = make_garbage_collected::<
-            Holder,
-            MakeGarbageCollectedTraitInternalAllocationDispatcher<Holder, { CanContainMixins::No as i32 }>,
-            0,
-        >(TestWithHeap::get_allocation_handle(&raw const (*this).base.base));
-        rt::scoped!(
-            UniquePtrHeap,
-            remote_heap = {
-                rt::temp!(t, shared_ptr<TestPlatform>);
-                rt::temp!(t_2, HeapOptions);
-                *t.p() = TestWithPlatform::get_platform_handle(&raw const (*this).base.base.base);
-                heap::Heap::create(<shared_ptr<Platform>>::from_shared_ptr_move_test_platform(t.live()), {
-                    HeapOptions::default(t_2.p());
-                    t_2.live()
-                })
-            }
+        let holder = make_garbage_collected::<Holder, AllocationDispatcher<Holder, { CanContainMixins::No as i32 }>, 0>(
+            TestWithHeap::get_allocation_handle(&raw const (*this).base.base),
         );
+        rt::scoped!(unique_ptr<heap::Heap, default_delete<heap::Heap>>, remote_heap = {
+            rt::temp!(t, shared_ptr<TestPlatform>);
+            rt::temp!(t_2, HeapOptions);
+            *t.p() = TestWithPlatform::get_platform_handle(&raw const (*this).base.base.base);
+            heap::Heap::create(<shared_ptr<Platform>>::from_shared_ptr_test_platform(t.live()), {
+                HeapOptions::default(t_2.p());
+                t_2.live()
+            })
+        });
         // The case below must be able to clear both, the CTP and WCTP.
-        BasicCrossThreadPersistentStrongCrossThreadPersistentPolicy::assign_ptr(
+        BasicCrossThreadPersistent::<GCed<1>, StrongCrossThreadPersistentPolicy>::assign_ptr(
             &raw mut (*holder).ref_,
-            make_garbage_collected::<GCed<1>, MakeGarbageCollectedTraitInternalAllocationDispatcher1GCed, 0>(
+            make_garbage_collected::<GCed<1>, AllocationDispatcher<GCed<1>, { CanContainMixins::No as i32 }>, 0>(
                 heap::Heap::get_allocation_handle(remote_heap.arrow()),
             ),
         );
-        BasicCrossThreadPersistentWeakCrossThreadPersistentPolicy::assign_ptr(
+        BasicCrossThreadPersistent::<GCed<1>, WeakCrossThreadPersistentPolicy>::assign_ptr(
             &raw mut (*holder).weak_ref,
-            make_garbage_collected::<GCed<1>, MakeGarbageCollectedTraitInternalAllocationDispatcher1GCed, 0>(
+            make_garbage_collected::<GCed<1>, AllocationDispatcher<GCed<1>, { CanContainMixins::No as i32 }>, 0>(
                 heap::Heap::get_allocation_handle(remote_heap.arrow()),
             ),
         );
@@ -3715,7 +3151,7 @@ impl SweeperTestCrossThreadPersistentCanBeClearedFromOtherThreadTest {
             )
         );
         Heap::collect_garbage(
-            Heap::from(TestWithHeap::get_heap(&raw const (*this).base.base)),
+            Heap::from_mut(TestWithHeap::get_heap(&raw const (*this).base.base)),
             GCConfig {
                 collection_type: CollectionType::Major,
                 stack_state: EmbedderStackState::NoHeapPointers,
@@ -3731,12 +3167,12 @@ impl SweeperTestCrossThreadPersistentCanBeClearedFromOtherThreadTest {
 
         // Terminate the remote heap which should also clear `holder->ref`. The slot
         // for `ref` should have been unpoisoned by the GC.
-        HeapBase::terminate(Heap::from(remote_heap.get()) as *mut HeapBase);
+        HeapBase::terminate(Heap::from_mut(remote_heap.get()) as *mut HeapBase);
         // Finish the sweeper which will find the CrossThreadPersistent in cleared
         // state.
-        Sweeper::finish_if_running(HeapBase::sweeper(
-            Heap::from(TestWithHeap::get_heap(&raw const (*this).base.base)) as *mut HeapBase
-        ));
+        Sweeper::finish_if_running(HeapBase::sweeper_mut(Heap::from_mut(TestWithHeap::get_heap(
+            &raw const (*this).base.base,
+        )) as *mut HeapBase));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::compare::<u32, usize>(
@@ -3773,45 +3209,7 @@ pub static SWEEPER_TEST_CROSS_THREAD_PERSISTENT_CAN_BE_CLEARED_FROM_OTHER_THREAD
 
 pub unsafe fn start_sweeper_test_cross_thread_persistent_can_be_cleared_from_other_thread_test_test_info() {
     *SWEEPER_TEST_CROSS_THREAD_PERSISTENT_CAN_BE_CLEARED_FROM_OTHER_THREAD_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrSweeperTestCrossThreadPersistentCanBeClearedFromOtherThreadTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"SweeperTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"CrossThreadPersistentCanBeClearedFromOtherThread".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc/sweeper-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    441,
-                );
-                t_2.live()
-            },
-            get_type_id_sweeper_test(),
-            SuiteApiResolver::<SweeperTest>::get_set_up_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/sweeper-unittest.cc".as_ptr(),
-                441,
-            ),
-            SuiteApiResolver::<SweeperTest>::get_tear_down_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/sweeper-unittest.cc".as_ptr(),
-                441,
-            ),
-            UniquePtrSweeperTestCrossThreadPersistentCanBeClearedFromOtherThreadTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<SweeperTestCrossThreadPersistentCanBeClearedFromOtherThreadTest>>(TestFactoryImplVtable::<SweeperTestCrossThreadPersistentCanBeClearedFromOtherThreadTest>::new_sweeper_test_cross_thread_persistent_can_be_cleared_from_other_thread_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SweeperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CrossThreadPersistentCanBeClearedFromOtherThread".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/sweeper-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 441)).0, get_type_id_sweeper_test(), SuiteApiResolver::<SweeperTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/sweeper-unittest.cc".as_ptr(), 441), SuiteApiResolver::<SweeperTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/sweeper-unittest.cc".as_ptr(), 441), UniquePtrSweeperTestCrossThreadPersistentCanBeClearedFromOtherThreadTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SweeperTestCrossThreadPersistentCanBeClearedFromOtherThreadTest>, UniquePtrSweeperTestCrossThreadPersistentCanBeClearedFromOtherThreadTest>(TestFactoryImpl::<SweeperTestCrossThreadPersistentCanBeClearedFromOtherThreadTest>::new_sweeper_test_cross_thread_persistent_can_be_cleared_from_other_thread_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3820,8 +3218,7 @@ impl SweeperTestCrossThreadPersistentCanBeClearedFromOtherThreadTest {
     pub unsafe fn construct(this: *mut Self) {
         SweeperTest::construct(this as *mut SweeperTest);
         *(this as *mut *const rt::Table) =
-            &raw const SWEEPER_TEST_CROSS_THREAD_PERSISTENT_CAN_BE_CLEARED_FROM_OTHER_THREAD_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(SWEEPER_TEST_CROSS_THREAD_PERSISTENT_CAN_BE_CLEARED_FROM_OTHER_THREAD_TEST_VTABLE);
     }
 
     #[inline]
@@ -3868,26 +3265,21 @@ pub struct SweeperTestWeakCrossThreadPersistentCanBeClearedFromOtherThreadTest {
 impl SweeperTestWeakCrossThreadPersistentCanBeClearedFromOtherThreadTest {
     pub unsafe fn test_body(this: *mut Self) {
         *HOLDER_DESTRUCTOR_CALLCOUNT.p() = 0;
-        let holder = make_garbage_collected::<
-            Holder,
-            MakeGarbageCollectedTraitInternalAllocationDispatcher<Holder, { CanContainMixins::No as i32 }>,
-            0,
-        >(TestWithHeap::get_allocation_handle(&raw const (*this).base.base));
-        rt::scoped!(
-            UniquePtrHeap,
-            remote_heap = {
-                rt::temp!(t, shared_ptr<TestPlatform>);
-                rt::temp!(t_2, HeapOptions);
-                *t.p() = TestWithPlatform::get_platform_handle(&raw const (*this).base.base.base);
-                heap::Heap::create(<shared_ptr<Platform>>::from_shared_ptr_move_test_platform(t.live()), {
-                    HeapOptions::default(t_2.p());
-                    t_2.live()
-                })
-            }
+        let holder = make_garbage_collected::<Holder, AllocationDispatcher<Holder, { CanContainMixins::No as i32 }>, 0>(
+            TestWithHeap::get_allocation_handle(&raw const (*this).base.base),
         );
-        BasicCrossThreadPersistentWeakCrossThreadPersistentPolicy::assign_ptr(
+        rt::scoped!(unique_ptr<heap::Heap, default_delete<heap::Heap>>, remote_heap = {
+            rt::temp!(t, shared_ptr<TestPlatform>);
+            rt::temp!(t_2, HeapOptions);
+            *t.p() = TestWithPlatform::get_platform_handle(&raw const (*this).base.base.base);
+            heap::Heap::create(<shared_ptr<Platform>>::from_shared_ptr_test_platform(t.live()), {
+                HeapOptions::default(t_2.p());
+                t_2.live()
+            })
+        });
+        BasicCrossThreadPersistent::<GCed<1>, WeakCrossThreadPersistentPolicy>::assign_ptr(
             &raw mut (*holder).weak_ref,
-            make_garbage_collected::<GCed<1>, MakeGarbageCollectedTraitInternalAllocationDispatcher1GCed, 0>(
+            make_garbage_collected::<GCed<1>, AllocationDispatcher<GCed<1>, { CanContainMixins::No as i32 }>, 0>(
                 heap::Heap::get_allocation_handle(remote_heap.arrow()),
             ),
         );
@@ -3897,7 +3289,7 @@ impl SweeperTestWeakCrossThreadPersistentCanBeClearedFromOtherThreadTest {
             )
         );
         Heap::collect_garbage(
-            Heap::from(TestWithHeap::get_heap(&raw const (*this).base.base)),
+            Heap::from_mut(TestWithHeap::get_heap(&raw const (*this).base.base)),
             SWEEPER_TEST_WEAK_CROSS_THREAD_PERSISTENT_CAN_BE_CLEARED_FROM_OTHER_THREAD_TEST_TEST_BODY_CONFIG,
         );
         // `holder` is unreachable (as the stack is not scanned) and will be
@@ -3907,7 +3299,7 @@ impl SweeperTestWeakCrossThreadPersistentCanBeClearedFromOtherThreadTest {
         // GC in the remote heap should also clear `holder->weak_ref`. The slot for
         // `weak_ref` should be unpoisoned by the GC.
         Heap::collect_garbage(
-            Heap::from(remote_heap.get()),
+            Heap::from_mut(remote_heap.get()),
             GCConfig {
                 collection_type: CollectionType::Major,
                 stack_state: EmbedderStackState::NoHeapPointers,
@@ -3919,9 +3311,9 @@ impl SweeperTestWeakCrossThreadPersistentCanBeClearedFromOtherThreadTest {
         );
         // Finish the sweeper which will find the CrossThreadPersistent in cleared
         // state.
-        Sweeper::finish_if_running(HeapBase::sweeper(
-            Heap::from(TestWithHeap::get_heap(&raw const (*this).base.base)) as *mut HeapBase
-        ));
+        Sweeper::finish_if_running(HeapBase::sweeper_mut(Heap::from_mut(TestWithHeap::get_heap(
+            &raw const (*this).base.base,
+        )) as *mut HeapBase));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::compare::<u32, usize>(
@@ -3958,45 +3350,7 @@ pub static SWEEPER_TEST_WEAK_CROSS_THREAD_PERSISTENT_CAN_BE_CLEARED_FROM_OTHER_T
 
 pub unsafe fn start_sweeper_test_weak_cross_thread_persistent_can_be_cleared_from_other_thread_test_test_info() {
     *SWEEPER_TEST_WEAK_CROSS_THREAD_PERSISTENT_CAN_BE_CLEARED_FROM_OTHER_THREAD_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrSweeperTestWeakCrossThreadPersistentCanBeClearedFromOtherThreadTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"SweeperTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"WeakCrossThreadPersistentCanBeClearedFromOtherThread".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc/sweeper-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    472,
-                );
-                t_2.live()
-            },
-            get_type_id_sweeper_test(),
-            SuiteApiResolver::<SweeperTest>::get_set_up_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/sweeper-unittest.cc".as_ptr(),
-                472,
-            ),
-            SuiteApiResolver::<SweeperTest>::get_tear_down_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/sweeper-unittest.cc".as_ptr(),
-                472,
-            ),
-            UniquePtrSweeperTestWeakCrossThreadPersistentCanBeClearedFromOtherThreadTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<SweeperTestWeakCrossThreadPersistentCanBeClearedFromOtherThreadTest>>(TestFactoryImplVtable::<SweeperTestWeakCrossThreadPersistentCanBeClearedFromOtherThreadTest>::new_sweeper_test_weak_cross_thread_persistent_can_be_cleared_from_other_thread_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SweeperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"WeakCrossThreadPersistentCanBeClearedFromOtherThread".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/sweeper-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 472)).0, get_type_id_sweeper_test(), SuiteApiResolver::<SweeperTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/sweeper-unittest.cc".as_ptr(), 472), SuiteApiResolver::<SweeperTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/sweeper-unittest.cc".as_ptr(), 472), UniquePtrSweeperTestWeakCrossThreadPersistentCanBeClearedFromOtherThreadTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SweeperTestWeakCrossThreadPersistentCanBeClearedFromOtherThreadTest>, UniquePtrSweeperTestWeakCrossThreadPersistentCanBeClearedFromOtherThreadTest>(TestFactoryImpl::<SweeperTestWeakCrossThreadPersistentCanBeClearedFromOtherThreadTest>::new_sweeper_test_weak_cross_thread_persistent_can_be_cleared_from_other_thread_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4015,8 +3369,7 @@ impl SweeperTestWeakCrossThreadPersistentCanBeClearedFromOtherThreadTest {
     pub unsafe fn construct(this: *mut Self) {
         SweeperTest::construct(this as *mut SweeperTest);
         *(this as *mut *const rt::Table) =
-            &raw const SWEEPER_TEST_WEAK_CROSS_THREAD_PERSISTENT_CAN_BE_CLEARED_FROM_OTHER_THREAD_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(SWEEPER_TEST_WEAK_CROSS_THREAD_PERSISTENT_CAN_BE_CLEARED_FROM_OTHER_THREAD_TEST_VTABLE);
     }
 
     #[inline]
@@ -4071,22 +3424,23 @@ impl SweeperTestSweepOnAllocationTakeLastFreeListEntryTest {
         TestWithHeap::precise_gc(&raw mut (*this).base.base);
         // Allocate the layout.
         rt::object!(
-            a1 = BasicPersistent256::construct_256(
-                make_garbage_collected_allocation_handle_5::<
+            a1 = BasicPersistent::<GCed<256>, StrongPersistentPolicy>::construct_256(
+                make_garbage_collected_allocation_handle_2::<
                     GCed<256>,
-                    MakeGarbageCollectedTraitInternalAllocationDispatcher256,
+                    AllocationDispatcher<GCed<256>, { CanContainMixins::No as i32 }>,
                 >(TestWithHeap::get_allocation_handle(&raw const (*this).base.base)),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_505_VALUE.p() })
             )
         );
-        make_garbage_collected_allocation_handle_5::<GCed<240>, MakeGarbageCollectedTraitInternalAllocationDispatcher240>(
-            TestWithHeap::get_allocation_handle(&raw const (*this).base.base),
-        );
+        make_garbage_collected_allocation_handle_2::<
+            GCed<240>,
+            AllocationDispatcher<GCed<240>, { CanContainMixins::No as i32 }>,
+        >(TestWithHeap::get_allocation_handle(&raw const (*this).base.base));
         rt::object!(
-            a2 = BasicPersistent256::construct_256(
-                make_garbage_collected_allocation_handle_5::<
+            a2 = BasicPersistent::<GCed<256>, StrongPersistentPolicy>::construct_256(
+                make_garbage_collected_allocation_handle_2::<
                     GCed<256>,
-                    MakeGarbageCollectedTraitInternalAllocationDispatcher256,
+                    AllocationDispatcher<GCed<256>, { CanContainMixins::No as i32 }>,
                 >(TestWithHeap::get_allocation_handle(&raw const (*this).base.base)),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_305_VALUE.p() })
             )
@@ -4095,7 +3449,9 @@ impl SweeperTestSweepOnAllocationTakeLastFreeListEntryTest {
             let mut t = rt::room!(ObjectView<{ AccessMode::NonAtomic as u8 }>);
             ObjectView::<{ AccessMode::NonAtomic as u8 }>::construct(
                 &raw mut t,
-                HeapObjectHeader::from_object(BasicPersistent256::get(a2) as *mut rt::c_void),
+                HeapObjectHeader::from_object_mut(
+                    BasicPersistent::<GCed<256>, StrongPersistentPolicy>::get(a2) as *mut rt::c_void
+                ),
             );
             ObjectView::<{ AccessMode::NonAtomic as u8 }>::end(&raw mut t)
         };
@@ -4106,13 +3462,13 @@ impl SweeperTestSweepOnAllocationTakeLastFreeListEntryTest {
             )
         );
         Heap::collect_garbage(
-            Heap::from(TestWithHeap::get_heap(&raw const (*this).base.base)),
+            Heap::from_mut(TestWithHeap::get_heap(&raw const (*this).base.base)),
             SWEEPER_TEST_SWEEP_ON_ALLOCATION_TAKE_LAST_FREE_LIST_ENTRY_TEST_TEST_BODY_CONFIG,
         );
         // Allocate and sweep.
-        let allocated_after_sweeping = make_garbage_collected_allocation_handle_5::<
+        let allocated_after_sweeping = make_garbage_collected_allocation_handle_2::<
             GCed<256>,
-            MakeGarbageCollectedTraitInternalAllocationDispatcher256,
+            AllocationDispatcher<GCed<256>, { CanContainMixins::No as i32 }>,
         >(TestWithHeap::get_allocation_handle(&raw const (*this).base.base))
             as *const GCed<256>;
         {
@@ -4122,7 +3478,7 @@ impl SweeperTestSweepOnAllocationTakeLastFreeListEntryTest {
                 c"free_space_start".as_ptr(),
                 c"reinterpret_cast<ConstAddress>( &HeapObjectHeader::FromObject(allocated_after_sweeping))".as_ptr(),
                 &raw const free_space_start,
-                &(HeapObjectHeader::from_object_2(allocated_after_sweeping as *const rt::c_void) as *const u8),
+                &(HeapObjectHeader::from_object(allocated_after_sweeping as *const rt::c_void) as *const u8),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -4150,31 +3506,20 @@ pub static SWEEPER_TEST_SWEEP_ON_ALLOCATION_TAKE_LAST_FREE_LIST_ENTRY_TEST_TEST_
 
 pub unsafe fn start_sweeper_test_sweep_on_allocation_take_last_free_list_entry_test_test_info() {
     *SWEEPER_TEST_SWEEP_ON_ALLOCATION_TAKE_LAST_FREE_LIST_ENTRY_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrSweeperTestSweepOnAllocationTakeLastFreeListEntryTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"SweeperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"SweeperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"SweepOnAllocationTakeLastFreeListEntry".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc/sweeper-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    504,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/heap/cppgc/sweeper-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                504,
+            ))
+            .0,
             get_type_id_sweeper_test(),
             SuiteApiResolver::<SweeperTest>::get_set_up_case_or_suite_str(
                 c"../../test/unittests/heap/cppgc/sweeper-unittest.cc".as_ptr(),
@@ -4184,10 +3529,16 @@ pub unsafe fn start_sweeper_test_sweep_on_allocation_take_last_free_list_entry_t
                 c"../../test/unittests/heap/cppgc/sweeper-unittest.cc".as_ptr(),
                 504,
             ),
-            UniquePtrSweeperTestSweepOnAllocationTakeLastFreeListEntryTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<SweeperTestSweepOnAllocationTakeLastFreeListEntryTest>>(TestFactoryImplVtable::<SweeperTestSweepOnAllocationTakeLastFreeListEntryTest>::new_sweeper_test_sweep_on_allocation_take_last_free_list_entry_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrSweeperTestSweepOnAllocationTakeLastFreeListEntryTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<SweeperTestSweepOnAllocationTakeLastFreeListEntryTest>,
+                    UniquePtrSweeperTestSweepOnAllocationTakeLastFreeListEntryTest,
+                >(TestFactoryImpl::<
+                    SweeperTestSweepOnAllocationTakeLastFreeListEntryTest,
+                >::new_sweeper_test_sweep_on_allocation_take_last_free_list_entry_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -4206,8 +3557,7 @@ impl SweeperTestSweepOnAllocationTakeLastFreeListEntryTest {
     pub unsafe fn construct(this: *mut Self) {
         SweeperTest::construct(this as *mut SweeperTest);
         *(this as *mut *const rt::Table) =
-            &raw const SWEEPER_TEST_SWEEP_ON_ALLOCATION_TAKE_LAST_FREE_LIST_ENTRY_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(SWEEPER_TEST_SWEEP_ON_ALLOCATION_TAKE_LAST_FREE_LIST_ENTRY_TEST_VTABLE);
     }
 
     #[inline]

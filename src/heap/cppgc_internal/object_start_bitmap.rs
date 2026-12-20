@@ -7,13 +7,11 @@
 use crate::lib::array::array;
 use crate::lib::atomic::{MEMORY_ORDER_RELAXED, atomic_ref};
 use crate::src::copies::base::bits::{count_leading_zeros_u8, count_trailing_zeros_u8};
-use crate::src::copies::lib::algorithm::fill_u8_ptr___wrap_iter;
+use crate::src::copies::lib::algorithm::fill_u8_wrap_iter;
 use crate::src::heap::cppgc_internal::globals::{
     ALLOCATION_GRANULARITY, ALLOCATION_MASK, AccessMode, PAGE_BASE_MASK, PAGE_OFFSET_MASK, PAGE_SIZE,
 };
 use crate::src::heap::cppgc_internal::heap_object_header::HeapObjectHeader;
-#[cfg(feature = "unittests")]
-use crate::test_::unittests::heap::cppgc::object_start_bitmap_unittest::Call;
 
 /// A bitmap for recording object starts. Objects have to be allocated at
 /// minimum granularity of kGranularity.
@@ -129,11 +127,11 @@ impl ObjectStartBitmap {
     #[inline]
     pub unsafe fn store<const A0: u8>(this: *mut Self, cell_index: usize, value: u8) {
         if A0 == AccessMode::NonAtomic as u8 {
-            *array::<u8, 2048>::index(&raw mut (*this).object_start_bit_map, cell_index) = value;
+            *array::<u8, 2048>::index_mut(&raw mut (*this).object_start_bit_map, cell_index) = value;
             return;
         }
         let memory_order = MEMORY_ORDER_RELAXED;
-        atomic_ref::<u8>::new::<1>(array::<u8, 2048>::index(&raw mut (*this).object_start_bit_map, cell_index))
+        atomic_ref::<u8>::new::<1>(array::<u8, 2048>::index_mut(&raw mut (*this).object_start_bit_map, cell_index))
             .base
             .store(value, memory_order);
     }
@@ -141,11 +139,11 @@ impl ObjectStartBitmap {
     #[inline]
     pub unsafe fn load<const A0: u8>(this: *const Self, cell_index: usize) -> u8 {
         if A0 == AccessMode::NonAtomic as u8 {
-            return *array::<u8, 2048>::index_const(&raw const (*this).object_start_bit_map, cell_index);
+            return *array::<u8, 2048>::index(&raw const (*this).object_start_bit_map, cell_index);
         }
         let memory_order = MEMORY_ORDER_RELAXED;
         atomic_ref::<u8>::new::<1>(
-            array::<u8, 2048>::index_const(&raw const (*this).object_start_bit_map, cell_index) as *mut u8
+            array::<u8, 2048>::index(&raw const (*this).object_start_bit_map, cell_index) as *mut u8
         )
         .base
         .load(memory_order)
@@ -156,23 +154,19 @@ impl ObjectStartBitmap {
     /// The callback is of type
     ///   void(Address)
     /// and is passed the object start address as parameter.
-    #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn iterate<Callback: Copy>(this: *const Self, callback: Callback)
-    where
-        Callback: Call,
-    {
+    pub unsafe fn iterate(this: *const Self, callback: impl Fn(*mut u8) + Copy) {
         let page_base = (this as usize & PAGE_BASE_MASK) as *mut u8;
         for cell_index in 0..Self::RESERVED_FOR_BITMAP {
-            if *array::<u8, 2048>::index_const(&raw const (*this).object_start_bit_map, cell_index) == 0 {
+            if *array::<u8, 2048>::index(&raw const (*this).object_start_bit_map, cell_index) == 0 {
                 continue;
             }
-            let mut value = *array::<u8, 2048>::index_const(&raw const (*this).object_start_bit_map, cell_index);
+            let mut value = *array::<u8, 2048>::index(&raw const (*this).object_start_bit_map, cell_index);
             while value != 0 {
                 let trailing_zeroes = count_trailing_zeros_u8(value) as i32;
                 let object_start_number = (cell_index * Self::BITS_PER_CELL).wrapping_add(trailing_zeroes as usize);
                 let object_address = page_base.add(ALLOCATION_GRANULARITY.wrapping_mul(object_start_number));
-                <Callback as Call>::call(&raw const callback, object_address);
+                callback(object_address);
                 // Clear current object bit in temporary value to advance iteration.
                 value &= !(1i32 << (object_start_number & Self::CELL_MASK)) as u8;
             }
@@ -202,9 +196,9 @@ impl ObjectStartBitmap {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
         (*this).fully_populated = false;
-        fill_u8_ptr___wrap_iter(
-            array::<u8, 2048>::begin(&raw mut (*this).object_start_bit_map),
-            array::<u8, 2048>::end(&raw mut (*this).object_start_bit_map),
+        fill_u8_wrap_iter(
+            array::<u8, 2048>::begin_mut(&raw mut (*this).object_start_bit_map),
+            array::<u8, 2048>::end_mut(&raw mut (*this).object_start_bit_map),
             &0,
         );
     }

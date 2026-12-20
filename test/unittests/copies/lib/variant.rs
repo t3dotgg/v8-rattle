@@ -9,96 +9,68 @@
 //
 // From third_party/libc++/src/include/variant
 
-use crate::lib::fwd::VARIANT_NPOS;
+use crate::lib::tuple;
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::list::{
-    ListCopyableAny, ListElementOfImplCorpusTypeTupleVariantTupleAllocator,
-    ListElementOfImplCorpusTypeTupleVariantTupleVariantTupleAllocator, ListI8TupleAllocator,
-    ListI8VariantTupleAllocator, ListString, ListVariant,
-};
+use crate::lib::list::list;
 use crate::lib::memory::{
-    __construct_at_in_place_index_t_in_place_index_t, __construct_at_in_place_index_t_union,
-    __construct_at_in_place_index_t_union_2, __construct_at_in_place_index_t_union_3, __construct_at_ptr_3,
-    __construct_at_ptr_ptr_3,
+    __construct_at_in_place_index_t_union, __construct_at_in_place_index_t_union_3, __construct_at_ptr_4,
+    __construct_at_ptr_ptr_3, allocator,
 };
-use crate::lib::string::basic_string;
-use crate::lib::tuple::{
-    TupleElementOfImplCorpusTypeElementOfImplCorpusTypeVariant,
-    TupleElementOfImplCorpusTypeTupleVariantTupleVariantTupleElementOfImplCorpusType, TupleElementOfImplCorpusTypeU8U8,
-    tuple, tuple_2,
-};
+use crate::lib::string::string;
+use crate::lib::tuple::{TupleI8Variant, TupleList, TupleListList, TupleTuple, tuple_13, tuple_1_4};
 use crate::lib::type_traits::{
     __invoke, __invoke_17, __invoke_18, __invoke_destroy_closure, __invoke_destroy_closure_3,
-    __invoke_destroy_closure_4, __invoke_generic_construct_closure_alt, __invoke_generic_construct_closure_alt_move,
-    __invoke_move_5,
+    __invoke_generic_construct_closure, __invoke_generic_construct_closure_2, __invoke_generic_construct_closure_move,
+    __invoke_generic_construct_closure_move_2, __invoke_move_5,
 };
 use crate::lib::utility::{IN_PLACE, in_place_index_t, in_place_t};
 use crate::lib::variant::{
-    AccessBase, AccessUnion, AltCopyableAny, AltElementOfImplCorpusTypeTupleVariantTupleListTuple,
-    AltStringBasicString3, AltStringTupleListTuple, AltTupleListTupleVariantTupleListTuple0,
-    AltTupleListTupleVariantTupleListTuple1, AltTupleVariantTupleVariantTupleListTuple,
-    AssignmentCopyableAnyCopyableAny, AssignmentCopyableAnyCopyableAnyListTuple,
-    AssignmentElementOfImplCorpusTypeTraitsElementOfImplCorpusType,
-    AssignmentElementOfImplCorpusTypeTupleVariantTupleListTupleTraits,
-    AssignmentElementOfImplCorpusTypeTupleVariantTupleTraits, AssignmentFunctionType,
-    AssignmentGenericAssignClosureFunctionType, AssignmentGenericAssignClosureMonostateTraitsCopyAssignment,
-    AssignmentGenericAssignClosureMonostateTraitsMoveAssignment, AssignmentI8Traits, AssignmentList,
-    AssignmentMonostateRegexpDFAEdge, AssignmentMonostateUsize, BaseCopyableAnyCopyableAny,
-    BaseCopyableAnyCopyableAnyListTuple, BaseElementOfImplCorpusTypeElementOfImplCorpusType,
-    BaseElementOfImplCorpusTypeI8U16, BaseElementOfImplCorpusTypeI8U8, BaseElementOfImplCorpusTypeTuple,
-    BaseElementOfImplCorpusTypeTupleVariantTuple, BaseElementOfImplCorpusTypeTupleVariantTupleListTuple,
-    BaseFunctionType, BaseI8, BaseMonostateRegexpDFAEdge, BaseNumType, BaseTuple,
-    CopyAssignmentElementOfImplCorpusTypeI8, CopyAssignmentElementOfImplCorpusTypeTupleTuple,
-    CopyAssignmentRegexpDFAEdge, CopyAssignmentTupleListTupleVariantTupleListTuple,
-    CopyAssignmentTupleVariantTupleVariantTupleListTuple, CopyAssignmentUsize, CopyConstructorElementOfImplCorpusType,
-    CopyConstructorTriviallyAvailable, CtorElementOfImplCorpusTypeTupleVariantTupleListTupleTraits,
-    CtorGenericConstructClosureCopyableAnyCopyableAnyTraitsCopyConstructor,
-    CtorGenericConstructClosureCopyableAnyCopyableAnyTraitsMoveConstructor, CtorGenericConstructClosureCopyableAnyList,
-    CtorGenericConstructClosureCopyableAnyListTuple,
-    CtorGenericConstructClosureElementOfImplCorpusTypeTupleVariantTupleList, CtorGenericConstructClosureFunctionType,
-    CtorGenericConstructClosureI8U16, CtorGenericConstructClosureI8U8, CtorGenericConstructClosureRegexpDFAEdge,
-    CtorGenericConstructClosureRegexpDFAEdgeVector, CtorGenericConstructClosureString,
-    CtorGenericConstructClosureStructType, CtorGenericConstructClosureTupleVariantTupleVariantTupleListTuple,
-    CtorGenericConstructClosureU16, CtorGenericConstructClosureU8, CtorGenericConstructClosureUsize, CtorI8Traits,
-    CtorList, CtorMonostateUsize, DestroyClosure, DtorElementOfImplCorpusType, DtorTriviallyAvailable, Farray2_19,
-    Farray2_20, Farray2_4, Farray3_10, Farray3_11, Farray3_12, Farray3_13, Farray3_14, Farray3_15, Farray3_16,
-    Farray3_2, Farray3_3, Farray3_4, Farray3_5, Farray3_6, Farray3_7, Farray3_8, Farray3_9, Farray4, Farray4_2,
-    Farray4_3, Farray4_4, Farray4_5, Farray4_6, Farray4_7, Farray4_8, Farray4_9, Farray5, Farray5_2, Farray5_3,
-    ImplCopyableAnyCopyableAny, ImplCopyableAnyCopyableAnyListTuple,
-    ImplElementOfImplCorpusTypeElementOfImplCorpusType, ImplElementOfImplCorpusTypeTuple,
-    ImplElementOfImplCorpusTypeTupleVariantTuple, ImplElementOfImplCorpusTypeTupleVariantTupleListTuple,
-    ImplFunctionType, ImplI8, ImplMonostateRegexpDFAEdge, ImplNumType, ImplTuple,
-    MoveAssignmentElementOfImplCorpusTypeTupleVariantTupleListTupleTraits,
-    MoveAssignmentElementOfImplCorpusTypeTupleVariantTupleTraits, MoveAssignmentFunctionType, MoveAssignmentI8,
-    MoveAssignmentMonostateRegexpDFAEdge, MoveConstructorElementOfImplCorpusType, TraitsCopyableAnyCopyableAny,
-    TraitsCopyableAnyCopyableAnyListTuple, TraitsElementOfImplCorpusType,
-    TraitsElementOfImplCorpusTypeTupleVariantTuple, TraitsElementOfImplCorpusTypeTupleVariantTupleListTuple,
-    TraitsElementOfImplCorpusTypeU16, TraitsElementOfImplCorpusTypeU8, TraitsFunctionType,
-    TraitsMonostateRegexpDFAEdge, TraitsTuple, UnionASTNode, UnionCopyableAny0CopyableAnyListTuple, UnionCopyableAny1,
-    UnionCopyableAny2, UnionElementOfImplCorpusTypeElementOfImplCorpusType, UnionElementOfImplCorpusTypeI8U16,
-    UnionElementOfImplCorpusTypeI8U8, UnionElementOfImplCorpusTypeTupleVariantTuple, UnionF64, UnionFunctionType,
-    UnionGenericKind, UnionI8, UnionI8TupleListU16, UnionI8TupleListU8, UnionI8VariantTupleListU16,
-    UnionI8VariantTupleListU8, UnionMonostateRegexpDFAEdge, UnionRegexpDFAEdge, UnionStringBasicString3,
-    UnionStructType, UnionTupleListTupleVariantTupleListTuple0, UnionTupleVariantTupleVariantTupleListTuple,
-    UnionUsizeAvailable, VariantCopyableAny, VariantCopyableAnyListTuple,
-    VariantElementOfImplCorpusTypeElementOfImplCorpusType, VariantElementOfImplCorpusTypeI8, VariantRegexpDFAEdge,
-    VariantStructType, VariantTupleListTupleVariantTupleListTuple, VariantTupleVariantTupleVariantTupleListTuple,
-    VariantU32GenericKind, VisitationBase, __alt, __base_dispatcher, __base_dispatcher_2, __copy_constructor, __dtor,
-    __holds_alternative_variant, __move_constructor, __throw_bad_variant_access, __valueless_t, __variant, get_v_2,
-    monostate,
+    AccessBase, AccessUnion, AltASTNode, AltCopyableAny, AltElementOfImplCorpusType, AltElementOfImplCorpusTypeVariant,
+    AltI8Tuple, AltI8Variant, AltIRObject, AltRegexpDFAEdge, AltString, AltTuple, AltU16, AltU8,
+    AssignmentElementOfImplCorpusTypeTuple, AssignmentElementOfImplCorpusTypeVariant, AssignmentStructType,
+    CopyAssignmentArrayType, CopyAssignmentElementOfImplCorpusType, CopyAssignmentElementOfImplCorpusTypeTuple,
+    CopyAssignmentVariant, CopyConstructorASTNode, CopyConstructorArrayType, CopyConstructorCopyableAny,
+    CopyConstructorElementOfImplCorpusType, CopyConstructorStringTuple, DestroyClosure, DestroyClosureCopyableAny,
+    DtorASTNode, DtorArrayType, DtorCopyableAny, DtorElementOfImplCorpusType, DtorElementOfImplCorpusTypeVariant,
+    DtorStringTuple, GenericAssignClosureFunctionType, GenericAssignClosureMonostateCopyAssignment,
+    GenericAssignClosureMonostateMoveAssignment, GenericConstructClosureCopyableAnyCopyConstructor,
+    GenericConstructClosureCopyableAnyList, GenericConstructClosureCopyableAnyMoveConstructor,
+    GenericConstructClosureCopyableAnyTuple, GenericConstructClosureElementOfImplCorpusType,
+    GenericConstructClosureElementOfImplCorpusTypeTuple, GenericConstructClosureFunctionType,
+    GenericConstructClosureI8U16, GenericConstructClosureI8U8, GenericConstructClosureRegexpDFAEdge,
+    GenericConstructClosureRegexpDFAEdgeVector, GenericConstructClosureString, GenericConstructClosureStructType,
+    GenericConstructClosureTupleList, GenericConstructClosureTupleVariant, GenericConstructClosureU16,
+    GenericConstructClosureU8, GenericConstructClosureUsize, ImplRefType, ImplTuple, ImplUsize,
+    MoveAssignmentArrayType, MoveAssignmentElementOfImplCorpusType, MoveAssignmentElementOfImplCorpusTypeTuple,
+    MoveConstructorASTNode, MoveConstructorArrayType, MoveConstructorCopyableAny, MoveConstructorStringTuple,
+    TraitsASTNode, TraitsElementOfImplCorpusType, TraitsElementOfImplCorpusTypeVariant, TraitsI8U16, TraitsI8U8,
+    TraitsString, UnionASTNode, UnionAvailable, UnionAvailable_4, UnionCopyableAnyList,
+    UnionElementOfImplCorpusTypeList, UnionElementOfImplCorpusTypeTuple2, UnionElementOfImplCorpusTypeVariant,
+    UnionGenericKind, UnionI8TupleU16, UnionI8TupleU8, UnionI8VariantU16, UnionI8VariantU8, UnionNumType,
+    UnionRegexpDFAEdge, UnionStringBasicString, UnionStructType, UnionTriviallyAvailable, UnionTriviallyAvailable_2,
+    UnionTupleList, UnionTupleVariant, UnionU16, UnionU8, VariantElementOfImplCorpusType, VariantNumType,
+    VariantVariant, VisitationBase, __alt, __assignment, __base, __base_dispatcher, __base_dispatcher_2,
+    __copy_assignment, __copy_constructor, __ctor, __dtor, __farray, __farray_2_4, __farray_3_10, __farray_3_11,
+    __farray_3_12, __farray_3_2, __farray_3_3, __farray_3_4, __farray_3_5, __farray_3_6, __farray_3_7, __farray_3_8,
+    __farray_3_9, __farray_4, __farray_4_2, __farray_4_3, __farray_4_4, __farray_4_5, __farray_4_6, __farray_5,
+    __holds_alternative, __holds_alternative_2, __impl, __move_assignment, __move_constructor,
+    __throw_bad_variant_access, __traits, __traits_2, __traits_4, __union_0, __union_1, __valueless_t, __variant,
+    monostate, variant, variant_2, variant_3,
 };
-use crate::lib::vector::{
-    VectorASTNodeAllocator, VectorIRObject, VectorRegexpDFAEdgeAllocator, VectorU16Allocator, VectorWasmType,
-};
+use crate::lib::vector::vector;
 use crate::src::copies::lib::utility::{IN_PLACE_INDEX_0, IN_PLACE_INDEX_1, IN_PLACE_INDEX_2, IN_PLACE_INDEX_3};
 use crate::src::wasm::value_type::{GenericKind, RefTypeKind, ValueType};
 use crate::test_::unittests::copies::lib::memory::{
-    __construct_at_in_place_index_t, __construct_at_union_element_of_impl_corpus_type,
-    __construct_at_union_element_of_impl_corpus_type_tuple_variant_tuple, __construct_at_union_regexp_dfa_edge,
+    __construct_at_union_ast_node, __construct_at_union_element_of_impl_corpus_type,
+    __construct_at_union_regexp_dfa_edge, __construct_at_union_regexp_dfa_edge_ref,
+};
+use crate::test_::unittests::copies::lib::tuple::{
+    TupleElementOfImplCorpusTypeTuple, TupleElementOfImplCorpusTypeVariant, TupleElementOfImplCorpusTypeVariantVariant,
+    TupleI8, TupleStringBasicStringCopyableAny, TupleVariant,
 };
 use crate::test_::unittests::copies::lib::type_traits::{
-    __invoke_alt_alt, __invoke_alt_alt_move, __invoke_alt_alt_move_2, __invoke_alt_ref, __invoke_alt_ref_2,
-    __invoke_ast_node,
+    __invoke_alt, __invoke_alt_2, __invoke_alt_ref_destroy_closure, __invoke_alt_ref_generic_assign_closure,
+    __invoke_alt_ref_generic_assign_closure_2, __invoke_alt_ref_generic_assign_closure_3, __invoke_ast_node,
 };
 use crate::test_::unittests::copies::lib::utility::IN_PLACE_INDEX;
 use crate::test_::unittests::wasm::type_canonicalization_fuzztest::{
@@ -109,300 +81,232 @@ use crate::third_party::fuzztest::src::fuzztest::internal::domains::element_of_i
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::in_grammar_impl::{
     ASTNode, GroupElementByASTTypeClosure, NodeCountClosure,
 };
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::regexp_dfa::RegexpDFAEdge;
 use crate::third_party::fuzztest::src::fuzztest::internal::serialization::{BinaryOutputVisitor, IRObject, OutputVisitor};
 use rt::offset_of;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct TraitsMonostateUsize {
+pub struct TraitsF64 {
     pub _empty: u8,
 }
 
 impl AccessUnion {
     #[inline]
-    pub unsafe fn __get_alt_union(
-        __v: *const UnionCopyableAny0CopyableAny,
+    pub unsafe fn __get_alt_union_9(
+        __v: *const UnionCopyableAny0,
         p2: in_place_index_t<0>,
     ) -> *const __alt<0, CopyableAny> {
         &raw const (*__v).__head
     }
 
     #[inline]
-    pub unsafe fn __get_alt_union_5(
-        __v: *const UnionMonostateUsize,
+    pub unsafe fn __get_alt_union_10(
+        __v: *const UnionMonostateAvailable,
         p2: in_place_index_t<0>,
     ) -> *const __alt<0, monostate> {
         (*__v).__head()
     }
 
     #[inline]
-    pub unsafe fn __get_alt_union_6(
-        __v: *const UnionElementOfImplCorpusTypeTupleVariantTupleListTuple,
+    pub unsafe fn __get_alt_union_11(
+        __v: *const UnionFunctionType,
         p2: in_place_index_t<0>,
-    ) -> *const AltElementOfImplCorpusTypeTupleVariantTupleListTuple {
+    ) -> *const __alt<0, FunctionType> {
+        &raw const (*__v).__head
+    }
+
+    #[inline]
+    pub unsafe fn __get_alt_union_12(__v: *const UnionUsize, p2: in_place_index_t<0>) -> *const __alt<1, usize> {
         (*__v).__head()
     }
 
     #[inline]
-    pub unsafe fn __get_alt_union_10(
-        __v: *const UnionStructType,
+    pub unsafe fn __get_alt_union_13(
+        __v: *const __union_0<UnionElementOfImplCorpusTypeTuple2, ElementOfImplCorpusType, ElementOfImplCorpusType>,
         p2: in_place_index_t<0>,
-    ) -> *const __alt<1, StructType> {
+    ) -> *const __alt<0, ElementOfImplCorpusType> {
         (*__v).__head()
     }
 
     #[inline]
-    pub unsafe fn __get_alt_union_move(
-        __v: *mut UnionMonostateUsize,
+    pub unsafe fn __get_alt_union_move_2(
+        __v: *mut UnionMonostateAvailable,
         p2: in_place_index_t<0>,
     ) -> *mut __alt<0, monostate> {
         (*__v).__head()
     }
 
     #[inline]
-    pub unsafe fn __get_alt_1_union(
-        __v: *const UnionCopyableAny0CopyableAny,
+    pub unsafe fn __get_alt_union_ref_2(
+        __v: *mut __union_0<UnionElementOfImplCorpusTypeTuple2, ElementOfImplCorpusType, ElementOfImplCorpusType>,
+        p2: in_place_index_t<0>,
+    ) -> *mut __alt<0, ElementOfImplCorpusType> {
+        (*__v).__head()
+    }
+
+    #[inline]
+    pub unsafe fn __get_alt_1_union_7(
+        __v: *const UnionCopyableAny0,
         p2: in_place_index_t<1>,
     ) -> *const __alt<1, CopyableAny> {
-        Self::__get_alt_union_8::<1, CopyableAny, CopyableAny, CopyableAny, UnionCopyableAny2>(
-            (*__v).__tail(),
-            IN_PLACE_INDEX_0,
-        )
+        Self::__get_alt_union_6::<CopyableAny, CopyableAny, CopyableAny>((*__v).__tail(), IN_PLACE_INDEX_0)
     }
 
     #[inline]
-    pub unsafe fn __get_alt_2_union(
-        __v: *const UnionCopyableAny0CopyableAny,
+    pub unsafe fn __get_alt_2_union_3(
+        __v: *const UnionCopyableAny0,
         p2: in_place_index_t<2>,
     ) -> *const __alt<2, CopyableAny> {
-        Self::__get_alt_1_union_8::<1, CopyableAny, CopyableAny, CopyableAny, UnionCopyableAny2, 2>(
-            (*__v).__tail(),
-            IN_PLACE_INDEX_1,
-        )
+        Self::__get_alt_1_union_5::<CopyableAny, CopyableAny, CopyableAny>((*__v).__tail(), IN_PLACE_INDEX_1)
     }
 
     #[inline]
-    pub unsafe fn __get_alt_3_union(
-        __v: *const UnionCopyableAny0CopyableAny,
+    pub unsafe fn __get_alt_3_union_2(
+        __v: *const UnionCopyableAny0,
         p2: in_place_index_t<3>,
     ) -> *const __alt<3, CopyableAny> {
-        Self::__get_alt_2_union_6::<1, CopyableAny, CopyableAny, CopyableAny, UnionCopyableAny2, 3>(
-            (*__v).__tail(),
-            IN_PLACE_INDEX_2,
-        )
+        Self::__get_alt_2_union_2::<CopyableAny, CopyableAny, CopyableAny>((*__v).__tail(), IN_PLACE_INDEX_2)
     }
 
     #[inline]
-    pub unsafe fn __get_alt_1_union_5(
-        __v: *const UnionMonostateUsize,
+    pub unsafe fn __get_alt_1_union_8(
+        __v: *const UnionMonostateAvailable,
         p2: in_place_index_t<1>,
     ) -> *const __alt<1, usize> {
-        Self::__get_alt_union_3::<1, f64, basic_string<i8>, IRObject, UnionF64>(
-            &raw const (*__v).__tail,
-            IN_PLACE_INDEX_0,
-        )
+        Self::__get_alt_union_12(&raw const (*__v).__tail, IN_PLACE_INDEX_0)
     }
 
     #[inline]
     pub unsafe fn __get_alt_2_union_4(
-        __v: *const UnionMonostateUsize,
+        __v: *const UnionMonostateAvailable,
         p2: in_place_index_t<2>,
     ) -> *const __alt<2, f64> {
-        Self::__get_alt_1_union_3::<1, f64, basic_string<i8>, IRObject, UnionF64, 2>(
-            &raw const (*__v).__tail,
-            IN_PLACE_INDEX_1,
-        )
+        Self::__get_alt_1_union_10(&raw const (*__v).__tail, IN_PLACE_INDEX_1)
     }
 
     #[inline]
     pub unsafe fn __get_alt_3_union_3(
-        __v: *const UnionMonostateUsize,
+        __v: *const UnionMonostateAvailable,
         p2: in_place_index_t<3>,
-    ) -> *const AltStringBasicString3 {
-        Self::__get_alt_2_union_3::<1, f64, basic_string<i8>, IRObject, UnionF64, 3>(
-            &raw const (*__v).__tail,
-            IN_PLACE_INDEX_2,
-        )
+    ) -> *const __alt<3, string> {
+        Self::__get_alt_2_union_7(&raw const (*__v).__tail, IN_PLACE_INDEX_2)
     }
 
     #[inline]
     pub unsafe fn __get_alt_4_union(
-        __v: *const UnionMonostateUsize,
+        __v: *const UnionMonostateAvailable,
         p2: in_place_index_t<4>,
-    ) -> *const __alt<4, VectorIRObject> {
-        Self::__get_alt_3_union_2::<1, f64, basic_string<i8>, IRObject, UnionF64, 4>(
-            &raw const (*__v).__tail,
-            IN_PLACE_INDEX_3,
-        )
-    }
-
-    #[inline]
-    pub unsafe fn __get_alt_1_union_6(
-        __v: *const UnionElementOfImplCorpusTypeTupleVariantTupleListTuple,
-        p2: in_place_index_t<1>,
-    ) -> *const AltTupleVariantTupleVariantTupleListTuple {
-        Self::__get_alt_union_4::<
-            1,
-            tuple<ListElementOfImplCorpusTypeTupleVariantTupleVariantTupleAllocator>,
-            TupleElementOfImplCorpusTypeTupleVariantTupleVariantTupleElementOfImplCorpusType,
-            2,
-            3,
-        >((*__v).__tail(), IN_PLACE_INDEX_0)
+    ) -> *const AltIRObject {
+        Self::__get_alt_3_union_4(&raw const (*__v).__tail, IN_PLACE_INDEX_3)
     }
 
     #[inline]
     pub unsafe fn __get_alt_2_union_5(
-        __v: *const UnionElementOfImplCorpusTypeTupleVariantTupleListTuple,
+        __v: *const UnionElementOfImplCorpusTypeList,
         p2: in_place_index_t<2>,
-    ) -> *const __alt<2, TupleElementOfImplCorpusTypeTupleVariantTupleVariantTupleElementOfImplCorpusType> {
-        Self::__get_alt_1_union_4::<
+    ) -> *const __alt<2, TupleElementOfImplCorpusTypeTuple> {
+        Self::__get_alt_1_union::<
+            UnionAvailable_4<2, TupleElementOfImplCorpusTypeTuple, 3>,
             1,
-            tuple<ListElementOfImplCorpusTypeTupleVariantTupleVariantTupleAllocator>,
-            TupleElementOfImplCorpusTypeTupleVariantTupleVariantTupleElementOfImplCorpusType,
+            TupleList<
+                list<TupleElementOfImplCorpusTypeVariantVariant, allocator<TupleElementOfImplCorpusTypeVariantVariant>>,
+            >,
             2,
-            3,
+            TupleElementOfImplCorpusTypeTuple,
         >((*__v).__tail(), IN_PLACE_INDEX_1)
     }
 
     #[inline]
     pub unsafe fn __get_alt_1_union_9(
-        __v: *const UnionStructType,
+        __v: *const UnionFunctionType,
         p2: in_place_index_t<1>,
-    ) -> *const __alt<2, ArrayType> {
-        Self::__get_alt_union_9::<2, ArrayType, 3>((*__v).__tail(), IN_PLACE_INDEX_0)
-    }
-}
-
-impl AccessBase {
-    #[inline]
-    pub unsafe fn __get_alt_base_0_4(__v: *const BaseMonostateUsize) -> *const __alt<0, monostate> {
-        AccessUnion::__get_alt_union_5(&raw const (*__v).__data, IN_PLACE_INDEX_0)
-    }
-
-    #[inline]
-    pub unsafe fn __get_alt_monostate___impl_0(__v: *const ImplMonostateUsize) -> *const __alt<0, monostate> {
-        AccessUnion::__get_alt_union_5(
-            &raw const (*__v).base.base.base.base.base.base.base.base.__data,
+    ) -> *const __alt<1, StructType> {
+        Self::__get_alt_union_7::<4, 1, StructType, UnionAvailable_4<2, ArrayType, 3>>(
+            (*__v).__tail(),
             IN_PLACE_INDEX_0,
         )
     }
 
     #[inline]
-    pub unsafe fn __get_alt_base_move_0(__v: *mut BaseMonostateUsize) -> *mut __alt<0, monostate> {
-        AccessUnion::__get_alt_union_move(&raw mut (*__v).__data, IN_PLACE_INDEX_0)
-    }
-
-    #[inline]
-    pub unsafe fn __get_alt_base_1_4(__v: *const BaseMonostateUsize) -> *const __alt<1, usize> {
-        AccessUnion::__get_alt_1_union_5(&raw const (*__v).__data, IN_PLACE_INDEX_1)
-    }
-
-    #[inline]
-    pub unsafe fn __get_alt_monostate___impl_1(__v: *const ImplMonostateUsize) -> *const __alt<1, usize> {
-        AccessUnion::__get_alt_1_union_5(
-            &raw const (*__v).base.base.base.base.base.base.base.base.__data,
+    pub unsafe fn __get_alt_2_union_6(
+        __v: *const UnionFunctionType,
+        p2: in_place_index_t<2>,
+    ) -> *const __alt<2, ArrayType> {
+        Self::__get_alt_1_union_6::<4, 1, StructType, UnionAvailable_4<2, ArrayType, 3>, 2, ArrayType>(
+            (*__v).__tail(),
             IN_PLACE_INDEX_1,
         )
     }
 
     #[inline]
-    pub unsafe fn __get_alt_monostate___traits___assignment_ref_1(
-        __v: *mut AssignmentMonostateUsize,
-    ) -> *mut __alt<1, usize> {
-        AccessUnion::__get_alt_1_5(&raw mut (*__v).base.base.base.base.base.__data, IN_PLACE_INDEX_1)
+    pub unsafe fn __get_alt_1_union_10(__v: *const UnionUsize, p2: in_place_index_t<1>) -> *const __alt<2, f64> {
+        Self::__get_alt_union_3::<UnionStringBasicString, 2, f64>(&raw const (*__v).__tail, IN_PLACE_INDEX_0)
     }
 
     #[inline]
-    pub unsafe fn __get_alt_base_move_1(__v: *mut BaseMonostateUsize) -> *mut __alt<1, usize> {
-        AccessUnion::__get_alt_1_5(&raw mut (*__v).__data, IN_PLACE_INDEX_1)
+    pub unsafe fn __get_alt_2_union_7(__v: *const UnionUsize, p2: in_place_index_t<2>) -> *const __alt<3, string> {
+        Self::__get_alt_1_union::<UnionStringBasicString, 2, f64, 3, string>(&raw const (*__v).__tail, IN_PLACE_INDEX_1)
     }
 
     #[inline]
-    pub unsafe fn __get_alt_monostate___impl_ref_1(__v: *mut ImplMonostateUsize) -> *mut __alt<1, usize> {
-        AccessUnion::__get_alt_1_5(&raw mut (*__v).base.base.base.base.base.base.base.base.__data, IN_PLACE_INDEX_1)
-    }
-
-    #[inline]
-    pub unsafe fn __get_alt_base_2_3(__v: *const BaseMonostateUsize) -> *const __alt<2, f64> {
-        AccessUnion::__get_alt_2_union_4(&raw const (*__v).__data, IN_PLACE_INDEX_2)
-    }
-
-    #[inline]
-    pub unsafe fn __get_alt_monostate___impl_2(__v: *const ImplMonostateUsize) -> *const __alt<2, f64> {
-        AccessUnion::__get_alt_2_union_4(
-            &raw const (*__v).base.base.base.base.base.base.base.base.__data,
+    pub unsafe fn __get_alt_3_union_4(__v: *const UnionUsize, p2: in_place_index_t<3>) -> *const AltIRObject {
+        Self::__get_alt_2_union::<UnionStringBasicString, 2, f64, 4, vector<IRObject, allocator<IRObject>>>(
+            &raw const (*__v).__tail,
             IN_PLACE_INDEX_2,
         )
     }
 
     #[inline]
-    pub unsafe fn __get_alt_monostate___traits___assignment_ref_2(
-        __v: *mut AssignmentMonostateUsize,
-    ) -> *mut __alt<2, f64> {
-        AccessUnion::__get_alt_2_5::<*mut UnionF64>(&raw mut (*__v).base.base.base.base.base.__data, IN_PLACE_INDEX_2)
-    }
-
-    #[inline]
-    pub unsafe fn __get_alt_base_move_2(__v: *mut BaseMonostateUsize) -> *mut __alt<2, f64> {
-        AccessUnion::__get_alt_2_5::<UnionF64>(&raw mut (*__v).__data, IN_PLACE_INDEX_2)
-    }
-
-    #[inline]
-    pub unsafe fn __get_alt_monostate___impl_ref_2(__v: *mut ImplMonostateUsize) -> *mut __alt<2, f64> {
-        AccessUnion::__get_alt_2_5::<*mut UnionF64>(
-            &raw mut (*__v).base.base.base.base.base.base.base.base.__data,
-            IN_PLACE_INDEX_2,
+    pub unsafe fn __get_alt_1_union_11(
+        __v: *const __union_0<UnionElementOfImplCorpusTypeTuple2, ElementOfImplCorpusType, ElementOfImplCorpusType>,
+        p2: in_place_index_t<1>,
+    ) -> *const __alt<1, usize> {
+        Self::__get_alt_union_5::<UnionElementOfImplCorpusTypeTuple2, 1, ElementOfImplCorpusType>(
+            &raw const (*__v).__tail,
+            IN_PLACE_INDEX_0,
         )
     }
 
     #[inline]
-    pub unsafe fn __get_alt_base_3_2(__v: *const BaseMonostateUsize) -> *const AltStringBasicString3 {
-        AccessUnion::__get_alt_3_union_3(&raw const (*__v).__data, IN_PLACE_INDEX_3)
+    pub unsafe fn __get_alt_2_union_8(
+        __v: *const __union_0<UnionElementOfImplCorpusTypeTuple2, ElementOfImplCorpusType, ElementOfImplCorpusType>,
+        p2: in_place_index_t<2>,
+    ) -> *const AltElementOfImplCorpusType {
+        Self::__get_alt_1_union_4::<
+            UnionElementOfImplCorpusTypeTuple2,
+            1,
+            ElementOfImplCorpusType,
+            2,
+            tuple_13<ElementOfImplCorpusType, u8, bool>,
+        >(&raw const (*__v).__tail, IN_PLACE_INDEX_1)
     }
+}
 
+impl AccessBase {
     #[inline]
-    pub unsafe fn __get_alt_monostate___impl_3(__v: *const ImplMonostateUsize) -> *const AltStringBasicString3 {
-        AccessUnion::__get_alt_3_union_3(
-            &raw const (*__v).base.base.base.base.base.base.base.base.__data,
-            IN_PLACE_INDEX_3,
-        )
-    }
-
-    #[inline]
-    pub unsafe fn __get_alt_monostate___traits___assignment_ref_3(
-        __v: *mut AssignmentMonostateUsize,
-    ) -> *mut AltStringBasicString3 {
-        AccessUnion::__get_alt_3_4::<*mut UnionF64>(&raw mut (*__v).base.base.base.base.base.__data, IN_PLACE_INDEX_3)
-    }
-
-    #[inline]
-    pub unsafe fn __get_alt_monostate___impl_ref_3(__v: *mut ImplMonostateUsize) -> *mut AltStringBasicString3 {
-        AccessUnion::__get_alt_3_4::<*mut UnionF64>(
-            &raw mut (*__v).base.base.base.base.base.base.base.base.__data,
-            IN_PLACE_INDEX_3,
-        )
-    }
-
-    #[inline]
-    pub unsafe fn __get_alt_base_4(__v: *const BaseMonostateUsize) -> *const __alt<4, VectorIRObject> {
+    pub unsafe fn __get_alt_base_4(__v: *const __base<UnionMonostateAvailable>) -> *const AltIRObject {
         AccessUnion::__get_alt_4_union(&raw const (*__v).__data, IN_PLACE_INDEX)
     }
 
     #[inline]
-    pub unsafe fn __get_alt_monostate___impl_4(__v: *const ImplMonostateUsize) -> *const __alt<4, VectorIRObject> {
+    pub unsafe fn __get_alt_monostate(__v: *const ImplUsize) -> *const AltIRObject {
         AccessUnion::__get_alt_4_union(&raw const (*__v).base.base.base.base.base.base.base.base.__data, IN_PLACE_INDEX)
     }
 
     #[inline]
-    pub unsafe fn __get_alt_monostate___traits___assignment_ref_4(
-        __v: *mut AssignmentMonostateUsize,
-    ) -> *mut __alt<4, VectorIRObject> {
-        AccessUnion::__get_alt_4_2::<*mut UnionF64>(&raw mut (*__v).base.base.base.base.base.__data, IN_PLACE_INDEX)
+    pub unsafe fn __get_alt_monostate_assignment(
+        __v: *mut __assignment<TraitsF64, __copy_constructor<TraitsF64, UnionMonostateAvailable>>,
+    ) -> *mut AltIRObject {
+        AccessUnion::__get_alt_4_2::<*mut UnionStringBasicString>(
+            &raw mut (*__v).base.base.base.base.base.__data,
+            IN_PLACE_INDEX,
+        )
     }
 
     #[inline]
-    pub unsafe fn __get_alt_monostate___impl_ref_4(__v: *mut ImplMonostateUsize) -> *mut __alt<4, VectorIRObject> {
-        AccessUnion::__get_alt_4_2::<*mut UnionF64>(
+    pub unsafe fn __get_alt_monostate_ref(__v: *mut ImplUsize) -> *mut AltIRObject {
+        AccessUnion::__get_alt_4_2::<*mut UnionStringBasicString>(
             &raw mut (*__v).base.base.base.base.base.base.base.base.__data,
             IN_PLACE_INDEX,
         )
@@ -411,2417 +315,1922 @@ impl AccessBase {
 
 impl __variant {
     #[inline]
-    pub unsafe fn __get_alt_element_of_impl_corpus_type_variant_0(
-        __v: *const VariantElementOfImplCorpusTypeElementOfImplCorpusType,
+    pub unsafe fn __get_alt_element_of_impl_corpus_type_0(
+        __v: *const variant<TraitsElementOfImplCorpusType, CopyConstructorElementOfImplCorpusType>,
     ) -> *const __alt<0, ElementOfImplCorpusType> {
-        AccessBase::__get_alt_impl_0_4::<
+        AccessBase::__get_alt_impl_0::<
             ElementOfImplCorpusType,
             ElementOfImplCorpusType,
-            TupleElementOfImplCorpusTypeU8U8,
-            CopyConstructorTriviallyAvailable<
-                TraitsElementOfImplCorpusType,
-                BaseElementOfImplCorpusTypeElementOfImplCorpusType,
-            >,
-            UnionElementOfImplCorpusTypeElementOfImplCorpusType,
-            0,
+            tuple_13<ElementOfImplCorpusType, u8, bool>,
+            CopyConstructorElementOfImplCorpusType,
+            __union_0<UnionElementOfImplCorpusTypeTuple2, ElementOfImplCorpusType, ElementOfImplCorpusType>,
         >(&raw const (*__v).__impl)
     }
 
     #[inline]
-    pub unsafe fn __get_alt_tuple_variant_tuple_list_tuple_variant_0(
-        __v: *const VariantTupleVariantTupleVariantTupleListTuple,
-    ) -> *const AltElementOfImplCorpusTypeTupleVariantTupleListTuple {
-        AccessBase::__get_alt_impl_0_4::<
-            tuple_2<
-                ListElementOfImplCorpusTypeTupleVariantTupleAllocator,
-                ListElementOfImplCorpusTypeTupleVariantTupleAllocator,
+    pub unsafe fn __get_alt_tuple_0_2(
+        __v: *const VariantElementOfImplCorpusType,
+    ) -> *const AltElementOfImplCorpusTypeVariant {
+        AccessBase::__get_alt_impl_0::<
+            TupleListList<list<TupleElementOfImplCorpusTypeVariant, allocator<TupleElementOfImplCorpusTypeVariant>>>,
+            TupleList<
+                list<TupleElementOfImplCorpusTypeVariantVariant, allocator<TupleElementOfImplCorpusTypeVariantVariant>>,
             >,
-            tuple<ListElementOfImplCorpusTypeTupleVariantTupleVariantTupleAllocator>,
-            TupleElementOfImplCorpusTypeTupleVariantTupleVariantTupleElementOfImplCorpusType,
-            __copy_constructor<
-                TraitsElementOfImplCorpusTypeTupleVariantTupleListTuple,
-                BaseElementOfImplCorpusTypeTupleVariantTupleListTuple,
-            >,
-            UnionElementOfImplCorpusTypeTupleVariantTupleListTuple,
-            1,
+            TupleElementOfImplCorpusTypeTuple,
+            __copy_constructor<TraitsElementOfImplCorpusTypeVariant, UnionElementOfImplCorpusTypeList>,
+            UnionElementOfImplCorpusTypeList,
         >(&raw const (*__v).__impl)
     }
 
     #[inline]
-    pub unsafe fn __get_alt_copyable_any(__v: *mut VariantCopyableAnyListTuple) -> *mut __alt<0, CopyableAny> {
-        AccessBase::__get_alt_impl_ref_0_3::<
-            CopyableAny,
-            tuple<ListCopyableAny>,
-            tuple<ListString>,
-            UnionCopyableAny0CopyableAnyListTuple,
+    pub unsafe fn __get_alt_function_type_0(
+        __v: *mut variant_3<8, CopyAssignmentArrayType>,
+    ) -> *mut __alt<0, FunctionType> {
+        AccessBase::__get_alt_impl_ref_0_2::<
+            __traits<FunctionType, StructType, ArrayType>,
+            UnionFunctionType,
+            FunctionType,
         >(&raw mut (*__v).__impl)
     }
 
     #[inline]
-    pub unsafe fn __get_alt_function_type_variant_ref(__v: *mut VariantStructType) -> *mut __alt<0, FunctionType> {
-        AccessBase::__get_alt_impl_ref_0_3::<FunctionType, StructType, ArrayType, UnionFunctionType>(
-            &raw mut (*__v).__impl,
-        )
+    pub unsafe fn __get_alt_num_type_0(__v: *mut VariantNumType) -> *mut __alt<0, NumType> {
+        AccessBase::__get_alt_impl_ref_0::<NumType, RefType, UnionNumType>(&raw mut (*__v).__impl)
     }
 
     #[inline]
-    pub unsafe fn __get_alt_element_of_impl_corpus_type_variant_1(
-        __v: *const VariantElementOfImplCorpusTypeElementOfImplCorpusType,
+    pub unsafe fn __get_alt_element_of_impl_corpus_type_1(
+        __v: *const variant<TraitsElementOfImplCorpusType, CopyConstructorElementOfImplCorpusType>,
     ) -> *const __alt<1, usize> {
-        AccessBase::__get_alt_impl_1_4::<
+        AccessBase::__get_alt_impl_1::<
             ElementOfImplCorpusType,
             ElementOfImplCorpusType,
-            TupleElementOfImplCorpusTypeU8U8,
-            CopyConstructorTriviallyAvailable<
-                TraitsElementOfImplCorpusType,
-                BaseElementOfImplCorpusTypeElementOfImplCorpusType,
-            >,
-            UnionElementOfImplCorpusTypeElementOfImplCorpusType,
-            0,
+            tuple_13<ElementOfImplCorpusType, u8, bool>,
+            CopyConstructorElementOfImplCorpusType,
+            __union_0<UnionElementOfImplCorpusTypeTuple2, ElementOfImplCorpusType, ElementOfImplCorpusType>,
         >(&raw const (*__v).__impl)
     }
 
     #[inline]
-    pub unsafe fn __get_alt_tuple_variant_tuple_list_tuple_variant_1(
-        __v: *const VariantTupleVariantTupleVariantTupleListTuple,
-    ) -> *const AltTupleVariantTupleVariantTupleListTuple {
-        AccessBase::__get_alt_impl_1_4::<
-            tuple_2<
-                ListElementOfImplCorpusTypeTupleVariantTupleAllocator,
-                ListElementOfImplCorpusTypeTupleVariantTupleAllocator,
+    pub unsafe fn __get_alt_tuple_1_2(__v: *const VariantElementOfImplCorpusType) -> *const AltTuple {
+        AccessBase::__get_alt_impl_1::<
+            TupleListList<list<TupleElementOfImplCorpusTypeVariant, allocator<TupleElementOfImplCorpusTypeVariant>>>,
+            TupleList<
+                list<TupleElementOfImplCorpusTypeVariantVariant, allocator<TupleElementOfImplCorpusTypeVariantVariant>>,
             >,
-            tuple<ListElementOfImplCorpusTypeTupleVariantTupleVariantTupleAllocator>,
-            TupleElementOfImplCorpusTypeTupleVariantTupleVariantTupleElementOfImplCorpusType,
-            __copy_constructor<
-                TraitsElementOfImplCorpusTypeTupleVariantTupleListTuple,
-                BaseElementOfImplCorpusTypeTupleVariantTupleListTuple,
-            >,
-            UnionElementOfImplCorpusTypeTupleVariantTupleListTuple,
-            1,
+            TupleElementOfImplCorpusTypeTuple,
+            __copy_constructor<TraitsElementOfImplCorpusTypeVariant, UnionElementOfImplCorpusTypeList>,
+            UnionElementOfImplCorpusTypeList,
         >(&raw const (*__v).__impl)
     }
 
     #[inline]
-    pub unsafe fn __get_alt_element_of_impl_corpus_type_variant_ref_1(
-        __v: *mut VariantElementOfImplCorpusTypeElementOfImplCorpusType,
-    ) -> *mut __alt<1, usize> {
-        AccessBase::__get_alt_ref_1::<
-            ImplElementOfImplCorpusTypeElementOfImplCorpusType,
-            ElementOfImplCorpusType,
-            UnionElementOfImplCorpusTypeElementOfImplCorpusType,
-            0,
-            ElementOfImplCorpusType,
-            TupleElementOfImplCorpusTypeU8U8,
+    pub unsafe fn __get_alt_function_type_1(
+        __v: *mut variant_3<8, CopyAssignmentArrayType>,
+    ) -> *mut __alt<1, StructType> {
+        AccessBase::__get_alt_impl_ref_1_2::<
+            __traits<FunctionType, StructType, ArrayType>,
+            UnionFunctionType,
+            StructType,
+            (),
         >(&raw mut (*__v).__impl)
     }
 
     #[inline]
-    pub unsafe fn __get_alt_tuple_variant_tuple_list_tuple_variant_ref_1(
-        __v: *mut VariantTupleVariantTupleVariantTupleListTuple,
-    ) -> *mut AltTupleVariantTupleVariantTupleListTuple {
-        AccessBase::__get_alt_ref_1::<
-            ImplElementOfImplCorpusTypeTupleVariantTupleListTuple,
-            tuple<ListElementOfImplCorpusTypeTupleVariantTupleVariantTupleAllocator>,
-            UnionElementOfImplCorpusTypeTupleVariantTupleListTuple,
-            1,
-            tuple_2<
-                ListElementOfImplCorpusTypeTupleVariantTupleAllocator,
-                ListElementOfImplCorpusTypeTupleVariantTupleAllocator,
-            >,
-            TupleElementOfImplCorpusTypeTupleVariantTupleVariantTupleElementOfImplCorpusType,
+    pub unsafe fn __get_alt_num_type_1(__v: *mut VariantNumType) -> *mut __alt<1, RefType> {
+        AccessBase::__get_alt_impl_ref_1::<
+            __traits_2<NumType, RefType>,
+            UnionNumType,
+            RefType,
+            *mut UnionTriviallyAvailable_2<1, RefType, 2>,
         >(&raw mut (*__v).__impl)
     }
 
     #[inline]
-    pub unsafe fn __get_alt_element_of_impl_corpus_type_variant_2(
-        __v: *const VariantElementOfImplCorpusTypeElementOfImplCorpusType,
-    ) -> *const __alt<2, TupleElementOfImplCorpusTypeU8U8> {
-        AccessBase::__get_alt_impl_2_3::<
+    pub unsafe fn __get_alt_element_of_impl_corpus_type_2(
+        __v: *const variant<TraitsElementOfImplCorpusType, CopyConstructorElementOfImplCorpusType>,
+    ) -> *const AltElementOfImplCorpusType {
+        AccessBase::__get_alt_impl_2::<
             ElementOfImplCorpusType,
             ElementOfImplCorpusType,
-            TupleElementOfImplCorpusTypeU8U8,
-            CopyConstructorTriviallyAvailable<
-                TraitsElementOfImplCorpusType,
-                BaseElementOfImplCorpusTypeElementOfImplCorpusType,
-            >,
-            UnionElementOfImplCorpusTypeElementOfImplCorpusType,
-            0,
+            tuple_13<ElementOfImplCorpusType, u8, bool>,
+            CopyConstructorElementOfImplCorpusType,
+            __union_0<UnionElementOfImplCorpusTypeTuple2, ElementOfImplCorpusType, ElementOfImplCorpusType>,
         >(&raw const (*__v).__impl)
     }
 
     #[inline]
-    pub unsafe fn __get_alt_tuple_variant_tuple_list_tuple_variant_2(
-        __v: *const VariantTupleVariantTupleVariantTupleListTuple,
-    ) -> *const __alt<2, TupleElementOfImplCorpusTypeTupleVariantTupleVariantTupleElementOfImplCorpusType> {
-        AccessBase::__get_alt_impl_2_3::<
-            tuple_2<
-                ListElementOfImplCorpusTypeTupleVariantTupleAllocator,
-                ListElementOfImplCorpusTypeTupleVariantTupleAllocator,
+    pub unsafe fn __get_alt_tuple_2(
+        __v: *const VariantElementOfImplCorpusType,
+    ) -> *const __alt<2, TupleElementOfImplCorpusTypeTuple> {
+        AccessBase::__get_alt_impl_2::<
+            TupleListList<list<TupleElementOfImplCorpusTypeVariant, allocator<TupleElementOfImplCorpusTypeVariant>>>,
+            TupleList<
+                list<TupleElementOfImplCorpusTypeVariantVariant, allocator<TupleElementOfImplCorpusTypeVariantVariant>>,
             >,
-            tuple<ListElementOfImplCorpusTypeTupleVariantTupleVariantTupleAllocator>,
-            TupleElementOfImplCorpusTypeTupleVariantTupleVariantTupleElementOfImplCorpusType,
-            __copy_constructor<
-                TraitsElementOfImplCorpusTypeTupleVariantTupleListTuple,
-                BaseElementOfImplCorpusTypeTupleVariantTupleListTuple,
-            >,
-            UnionElementOfImplCorpusTypeTupleVariantTupleListTuple,
-            1,
+            TupleElementOfImplCorpusTypeTuple,
+            __copy_constructor<TraitsElementOfImplCorpusTypeVariant, UnionElementOfImplCorpusTypeList>,
+            UnionElementOfImplCorpusTypeList,
         >(&raw const (*__v).__impl)
     }
 
     #[inline]
-    pub unsafe fn __get_alt_element_of_impl_corpus_type_variant_ref_2(
-        __v: *mut VariantElementOfImplCorpusTypeElementOfImplCorpusType,
-    ) -> *mut __alt<2, TupleElementOfImplCorpusTypeU8U8> {
-        AccessBase::__get_alt_ref_2::<
-            ImplElementOfImplCorpusTypeElementOfImplCorpusType,
-            TupleElementOfImplCorpusTypeU8U8,
-            UnionElementOfImplCorpusTypeElementOfImplCorpusType,
-            0,
-            ElementOfImplCorpusType,
-            ElementOfImplCorpusType,
+    pub unsafe fn __get_alt_element_of_impl_corpus_type_ref(
+        __v: *mut variant<TraitsElementOfImplCorpusType, CopyConstructorElementOfImplCorpusType>,
+    ) -> *mut AltElementOfImplCorpusType {
+        AccessBase::__get_alt_ref::<
+            __impl<__copy_assignment<TraitsElementOfImplCorpusType, CopyConstructorElementOfImplCorpusType>>,
+            tuple_13<ElementOfImplCorpusType, u8, bool>,
+            __union_0<UnionElementOfImplCorpusTypeTuple2, ElementOfImplCorpusType, ElementOfImplCorpusType>,
+            (),
         >(&raw mut (*__v).__impl)
     }
 
     #[inline]
-    pub unsafe fn __get_alt_tuple_variant_tuple_list_tuple_variant_ref_2(
-        __v: *mut VariantTupleVariantTupleVariantTupleListTuple,
-    ) -> *mut __alt<2, TupleElementOfImplCorpusTypeTupleVariantTupleVariantTupleElementOfImplCorpusType> {
-        AccessBase::__get_alt_ref_2::<
-            ImplElementOfImplCorpusTypeTupleVariantTupleListTuple,
-            TupleElementOfImplCorpusTypeTupleVariantTupleVariantTupleElementOfImplCorpusType,
-            UnionElementOfImplCorpusTypeTupleVariantTupleListTuple,
-            1,
-            tuple_2<
-                ListElementOfImplCorpusTypeTupleVariantTupleAllocator,
-                ListElementOfImplCorpusTypeTupleVariantTupleAllocator,
-            >,
-            tuple<ListElementOfImplCorpusTypeTupleVariantTupleVariantTupleAllocator>,
+    pub unsafe fn __get_alt_tuple_ref(
+        __v: *mut VariantElementOfImplCorpusType,
+    ) -> *mut __alt<2, TupleElementOfImplCorpusTypeTuple> {
+        AccessBase::__get_alt_ref::<
+            ImplTuple,
+            TupleElementOfImplCorpusTypeTuple,
+            UnionElementOfImplCorpusTypeList,
+            *mut UnionAvailable_4<2, TupleElementOfImplCorpusTypeTuple, 3>,
         >(&raw mut (*__v).__impl)
-    }
-}
-
-impl __base_dispatcher<0> {
-    #[inline]
-    pub unsafe fn __dispatch_generic_assign_closure_0_base(
-        __f: *mut AssignmentGenericAssignClosureMonostateTraitsCopyAssignment,
-        __vs: *mut BaseMonostateRegexpDFAEdge,
-        __vs_3: *const BaseMonostateRegexpDFAEdge,
-    ) {
-        __invoke_move_5::<
-            AssignmentGenericAssignClosureMonostateTraitsCopyAssignment,
-            *mut __alt<0, monostate>,
-            *const __alt<0, monostate>,
-            __alt<0, monostate>,
-            *const __alt<0, monostate>,
-            0,
-            0,
-            0,
-            0,
-        >(
-            __f,
-            AccessBase::__get_alt_0_2::<
-                monostate,
-                VectorRegexpDFAEdgeAllocator,
-                VectorASTNodeAllocator,
-                UnionMonostateRegexpDFAEdge,
-                *mut UnionMonostateRegexpDFAEdge,
-            >(__vs),
-            AccessBase::__get_alt_base_0_2::<
-                1,
-                monostate,
-                VectorRegexpDFAEdgeAllocator,
-                VectorASTNodeAllocator,
-                UnionMonostateRegexpDFAEdge,
-            >(__vs_3),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn __dispatch_generic_assign_closure_0_base_move(
-        __f: *mut AssignmentGenericAssignClosureMonostateTraitsMoveAssignment,
-        __vs: *mut BaseMonostateRegexpDFAEdge,
-        __vs_3: *mut BaseMonostateRegexpDFAEdge,
-    ) {
-        __invoke_move_5::<
-            AssignmentGenericAssignClosureMonostateTraitsMoveAssignment,
-            *mut __alt<0, monostate>,
-            *mut __alt<0, monostate>,
-            __alt<0, monostate>,
-            __alt<0, monostate>,
-            0,
-            0,
-            0,
-            0,
-        >(
-            __f,
-            AccessBase::__get_alt_0_2::<
-                monostate,
-                VectorRegexpDFAEdgeAllocator,
-                VectorASTNodeAllocator,
-                UnionMonostateRegexpDFAEdge,
-                *mut UnionMonostateRegexpDFAEdge,
-            >(__vs),
-            AccessBase::__get_alt_0_2::<
-                monostate,
-                VectorRegexpDFAEdgeAllocator,
-                VectorASTNodeAllocator,
-                UnionMonostateRegexpDFAEdge,
-                UnionMonostateRegexpDFAEdge,
-            >(__vs_3),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn __dispatch_generic_assign_closure_0_base_move_2(
-        __f: *mut AssignmentGenericAssignClosureFunctionType,
-        __vs: *mut BaseFunctionType,
-        __vs_3: *mut BaseFunctionType,
-    ) {
-        __invoke_move_5::<
-            AssignmentGenericAssignClosureFunctionType,
-            *mut __alt<0, FunctionType>,
-            *mut __alt<0, FunctionType>,
-            __alt<0, FunctionType>,
-            __alt<0, FunctionType>,
-            0,
-            0,
-            0,
-            0,
-        >(
-            __f,
-            AccessBase::__get_alt_0_2::<FunctionType, StructType, ArrayType, UnionFunctionType, *mut UnionFunctionType>(
-                __vs,
-            ),
-            AccessBase::__get_alt_0_2::<FunctionType, StructType, ArrayType, UnionFunctionType, UnionFunctionType>(
-                __vs_3,
-            ),
-        );
     }
 }
 
 impl __base_dispatcher_2<0> {
     #[inline]
-    pub unsafe fn __dispatch_0_base_ref(
-        __f: *mut DestroyClosure<TraitsCopyableAnyCopyableAny>,
-        __vs: *mut BaseCopyableAnyCopyableAny,
+    pub unsafe fn __dispatch_generic_assign_closure_0(
+        __f: *mut GenericAssignClosureMonostateCopyAssignment,
+        __vs: *mut __base<UnionAvailable<UnionRegexpDFAEdge, 0, monostate>>,
+        __vs_2: *const __base<UnionAvailable<UnionRegexpDFAEdge, 0, monostate>>,
     ) {
-        __invoke::<
-            DestroyClosure<TraitsCopyableAnyCopyableAny>,
-            *mut __alt<0, CopyableAny>,
-            __alt<0, CopyableAny>,
+        __invoke_move_5::<
+            GenericAssignClosureMonostateCopyAssignment,
+            *mut __alt<0, monostate>,
+            *const __alt<0, monostate>,
+            __alt<0, monostate>,
+            *const __alt<0, monostate>,
+            0,
+            0,
+            0,
+            0,
             0,
             0,
             (),
         >(
-            __f,
-            AccessBase::__get_alt_0::<
-                CopyableAny,
-                CopyableAny,
-                CopyableAny,
-                CopyableAny,
-                UnionCopyableAny0CopyableAny,
-                *mut UnionCopyableAny0CopyableAny,
-            >(__vs),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn __dispatch_0_base_ref_2(
-        __f: *mut DestroyClosure<TraitsCopyableAnyCopyableAnyListTuple>,
-        __vs: *mut BaseCopyableAnyCopyableAnyListTuple,
-    ) {
-        __invoke::<
-            DestroyClosure<TraitsCopyableAnyCopyableAnyListTuple>,
-            *mut __alt<0, CopyableAny>,
-            __alt<0, CopyableAny>,
-            0,
-            0,
-            (),
-        >(
-            __f,
-            AccessBase::__get_alt_0_2::<
-                CopyableAny,
-                tuple<ListCopyableAny>,
-                tuple<ListString>,
-                UnionCopyableAny0CopyableAnyListTuple,
-                *mut UnionCopyableAny0CopyableAnyListTuple,
-            >(__vs),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn __dispatch_0_base_ref_3(
-        __f: *mut DestroyClosure<TraitsElementOfImplCorpusTypeU8>,
-        __vs: *mut BaseElementOfImplCorpusTypeI8U8,
-    ) {
-    }
-
-    #[inline]
-    pub unsafe fn __dispatch_0_base_ref_4(
-        __f: *mut DestroyClosure<TraitsElementOfImplCorpusTypeU16>,
-        __vs: *mut BaseElementOfImplCorpusTypeI8U16,
-    ) {
-    }
-
-    #[inline]
-    pub unsafe fn __dispatch_0_base_ref_6(
-        __f: *mut DestroyClosure<TraitsMonostateRegexpDFAEdge>,
-        __vs: *mut BaseMonostateRegexpDFAEdge,
-    ) {
-    }
-
-    #[inline]
-    pub unsafe fn __dispatch_0_base_ref_7(
-        __f: *mut DestroyClosure<TraitsMonostateUsize>,
-        __vs: *mut BaseMonostateUsize,
-    ) {
-    }
-
-    #[inline]
-    pub unsafe fn __dispatch_0_base_ref_8(
-        __f: *mut DestroyClosure<TraitsElementOfImplCorpusTypeTupleVariantTupleListTuple>,
-        __vs: *mut BaseElementOfImplCorpusTypeTupleVariantTupleListTuple,
-    ) {
-        __invoke_alt_ref(
-            __f,
-            AccessBase::__get_alt_0_2::<
-                tuple_2<
-                    ListElementOfImplCorpusTypeTupleVariantTupleAllocator,
-                    ListElementOfImplCorpusTypeTupleVariantTupleAllocator,
-                >,
-                tuple<ListElementOfImplCorpusTypeTupleVariantTupleVariantTupleAllocator>,
-                TupleElementOfImplCorpusTypeTupleVariantTupleVariantTupleElementOfImplCorpusType,
-                UnionElementOfImplCorpusTypeTupleVariantTupleListTuple,
-                *mut UnionElementOfImplCorpusTypeTupleVariantTupleListTuple,
-            >(__vs),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn __dispatch_0_base_ref_9(__f: *mut DestroyClosure<TraitsTuple>, __vs: *mut BaseTuple) {
-        __invoke_destroy_closure::<0>(
             __f,
             AccessBase::__get_alt::<
-                tuple_2<ListVariant, ElementOfImplCorpusType>,
-                tuple_2<ListVariant, ElementOfImplCorpusType>,
-                UnionTupleListTupleVariantTupleListTuple0,
-                *mut UnionTupleListTupleVariantTupleListTuple0,
+                UnionAvailable<UnionRegexpDFAEdge, 0, monostate>,
+                monostate,
+                *mut UnionAvailable<UnionRegexpDFAEdge, 0, monostate>,
+            >(__vs),
+            AccessBase::__get_alt_base_0::<UnionAvailable<UnionRegexpDFAEdge, 0, monostate>, monostate>(__vs_2),
+        );
+    }
+
+    #[inline]
+    pub unsafe fn __dispatch_generic_assign_closure_0_move(
+        __f: *mut GenericAssignClosureMonostateMoveAssignment,
+        __vs: *mut __base<UnionAvailable<UnionRegexpDFAEdge, 0, monostate>>,
+        __vs_2: *mut __base<UnionAvailable<UnionRegexpDFAEdge, 0, monostate>>,
+    ) {
+        __invoke_alt_ref_generic_assign_closure(
+            __f,
+            AccessBase::__get_alt::<
+                UnionAvailable<UnionRegexpDFAEdge, 0, monostate>,
+                monostate,
+                *mut UnionAvailable<UnionRegexpDFAEdge, 0, monostate>,
+            >(__vs),
+            AccessBase::__get_alt::<
+                UnionAvailable<UnionRegexpDFAEdge, 0, monostate>,
+                monostate,
+                UnionAvailable<UnionRegexpDFAEdge, 0, monostate>,
+            >(__vs_2),
+        );
+    }
+
+    #[inline]
+    pub unsafe fn __dispatch_generic_assign_closure_0_move_2(
+        __f: *mut GenericAssignClosureFunctionType,
+        __vs: *mut __base<UnionFunctionType>,
+        __vs_2: *mut __base<UnionFunctionType>,
+    ) {
+        __invoke_move_5::<
+            GenericAssignClosureFunctionType,
+            *mut __alt<0, FunctionType>,
+            *mut __alt<0, FunctionType>,
+            __alt<0, FunctionType>,
+            __alt<0, FunctionType>,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            (),
+        >(
+            __f,
+            AccessBase::__get_alt::<UnionFunctionType, FunctionType, *mut UnionFunctionType>(__vs),
+            AccessBase::__get_alt::<UnionFunctionType, FunctionType, UnionFunctionType>(__vs_2),
+        );
+    }
+}
+
+impl __base_dispatcher<0> {
+    #[inline]
+    pub unsafe fn __dispatch_0_ref(__f: *mut DestroyClosureCopyableAny, __vs: *mut __base<UnionCopyableAny0>) {
+        __invoke::<DestroyClosureCopyableAny, *mut __alt<0, CopyableAny>, __alt<0, CopyableAny>, 0, (), 0, 0, 0>(
+            __f,
+            AccessBase::__get_alt::<UnionCopyableAny0, CopyableAny, *mut UnionCopyableAny0>(__vs),
+        );
+    }
+
+    #[inline]
+    pub unsafe fn __dispatch_0_ref_2(
+        __f: *mut DestroyClosure<TraitsString>,
+        __vs: *mut __base<UnionAvailable<UnionCopyableAnyList, 0, CopyableAny>>,
+    ) {
+        __invoke::<DestroyClosure<TraitsString>, *mut __alt<0, CopyableAny>, __alt<0, CopyableAny>, 0, (), 0, 0, 0>(
+            __f,
+            AccessBase::__get_alt::<
+                UnionAvailable<UnionCopyableAnyList, 0, CopyableAny>,
+                CopyableAny,
+                *mut UnionAvailable<UnionCopyableAnyList, 0, CopyableAny>,
             >(__vs),
         );
     }
 
     #[inline]
-    pub unsafe fn __dispatch_0_base_ref_24(__f: *mut DestroyClosure<TraitsFunctionType>, __vs: *mut BaseFunctionType) {
-        __invoke::<DestroyClosure<TraitsFunctionType>, *mut __alt<0, FunctionType>, __alt<0, FunctionType>, 0, 0, ()>(
+    pub unsafe fn __dispatch_0_ref_3(
+        __f: *mut DestroyClosure<TraitsI8U8>,
+        __vs: *mut __base<UnionAvailable<UnionI8VariantU8, 0>>,
+    ) {
+    }
+
+    #[inline]
+    pub unsafe fn __dispatch_0_ref_4(
+        __f: *mut DestroyClosure<TraitsI8U16>,
+        __vs: *mut __base<UnionAvailable<UnionI8VariantU16, 0>>,
+    ) {
+    }
+
+    #[inline]
+    pub unsafe fn __dispatch_0_ref_6(
+        __f: *mut DestroyClosure<TraitsASTNode>,
+        __vs: *mut __base<UnionAvailable<UnionRegexpDFAEdge, 0, monostate>>,
+    ) {
+    }
+
+    #[inline]
+    pub unsafe fn __dispatch_0_ref_7(__f: *mut DestroyClosure<TraitsF64>, __vs: *mut __base<UnionMonostateAvailable>) {}
+
+    #[inline]
+    pub unsafe fn __dispatch_0_ref_8(
+        __f: *mut DestroyClosure<TraitsElementOfImplCorpusTypeVariant>,
+        __vs: *mut __base<UnionElementOfImplCorpusTypeList>,
+    ) {
+        __invoke::<
+            DestroyClosure<TraitsElementOfImplCorpusTypeVariant>,
+            *mut AltElementOfImplCorpusTypeVariant,
+            AltElementOfImplCorpusTypeVariant,
+            0,
+            (),
+            0,
+            0,
+            0,
+        >(
             __f,
-            AccessBase::__get_alt_0_2::<FunctionType, StructType, ArrayType, UnionFunctionType, *mut UnionFunctionType>(
-                __vs,
-            ),
+            AccessBase::__get_alt::<
+                UnionElementOfImplCorpusTypeList,
+                TupleListList<
+                    list<TupleElementOfImplCorpusTypeVariant, allocator<TupleElementOfImplCorpusTypeVariant>>,
+                >,
+                *mut UnionElementOfImplCorpusTypeList,
+            >(__vs),
         );
     }
 
     #[inline]
-    pub unsafe fn __dispatch_0_base(
-        __f: *mut CtorGenericConstructClosureCopyableAnyCopyableAnyTraitsCopyConstructor,
-        __vs: *const BaseCopyableAnyCopyableAny,
+    pub unsafe fn __dispatch_0_ref_9(
+        __f: *mut DestroyClosure<__traits_2<TupleVariant, TupleVariant>>,
+        __vs: *mut __base<UnionTupleList>,
     ) {
         __invoke::<
-            CtorGenericConstructClosureCopyableAnyCopyableAnyTraitsCopyConstructor,
-            *const __alt<0, CopyableAny>,
-            *const __alt<0, CopyableAny>,
-            0,
+            DestroyClosure<__traits_2<TupleVariant, TupleVariant>>,
+            *mut __alt<0, TupleVariant>,
+            __alt<0, TupleVariant>,
             0,
             (),
+            0,
+            0,
+            0,
+        >(__f, AccessBase::__get_alt::<UnionTupleList, TupleVariant, *mut UnionTupleList>(__vs));
+    }
+
+    #[inline]
+    pub unsafe fn __dispatch_0_ref_24(
+        __f: *mut DestroyClosure<__traits<FunctionType, StructType, ArrayType>>,
+        __vs: *mut __base<UnionFunctionType>,
+    ) {
+        __invoke::<
+            DestroyClosure<__traits<FunctionType, StructType, ArrayType>>,
+            *mut __alt<0, FunctionType>,
+            __alt<0, FunctionType>,
+            0,
+            (),
+            0,
+            0,
+            0,
+        >(__f, AccessBase::__get_alt::<UnionFunctionType, FunctionType, *mut UnionFunctionType>(__vs));
+    }
+
+    #[inline]
+    pub unsafe fn __dispatch_0(
+        __f: *mut GenericConstructClosureCopyableAnyCopyConstructor,
+        __vs: *const __base<UnionCopyableAny0>,
+    ) {
+        __invoke::<
+            GenericConstructClosureCopyableAnyCopyConstructor,
+            *const __alt<0, CopyableAny>,
+            *const __alt<0, CopyableAny>,
+            0,
+            (),
+            0,
+            0,
+            0,
+        >(__f, AccessBase::__get_alt_base_0::<UnionCopyableAny0, CopyableAny>(__vs));
+    }
+
+    #[inline]
+    pub unsafe fn __dispatch_0_2(
+        __f: *mut GenericConstructClosureCopyableAnyList,
+        __vs: *const __base<UnionAvailable<UnionCopyableAnyList, 0, CopyableAny>>,
+    ) {
+        __invoke::<
+            GenericConstructClosureCopyableAnyList,
+            *const __alt<0, CopyableAny>,
+            *const __alt<0, CopyableAny>,
+            0,
+            (),
+            0,
+            0,
+            0,
+        >(
+            __f, AccessBase::__get_alt_base_0::<UnionAvailable<UnionCopyableAnyList, 0, CopyableAny>, CopyableAny>(__vs)
+        );
+    }
+
+    #[inline]
+    pub unsafe fn __dispatch_0_3(
+        __f: *mut GenericConstructClosureU8,
+        __vs: *const __base<UnionAvailable<UnionI8VariantU8, 0>>,
+    ) {
+        __invoke::<
+            GenericConstructClosureU8,
+            __alt<0, ElementOfImplCorpusType>,
+            *const __alt<0, ElementOfImplCorpusType>,
+            0,
+            *const ElementOfImplCorpusType,
+            0,
+            0,
+            0,
+        >(
+            __f, *AccessBase::__get_alt_base_0::<UnionAvailable<UnionI8VariantU8, 0>, ElementOfImplCorpusType>(__vs)
+        );
+    }
+
+    #[inline]
+    pub unsafe fn __dispatch_0_4(
+        __f: *mut GenericConstructClosureU16,
+        __vs: *const __base<UnionAvailable<UnionI8VariantU16, 0>>,
+    ) {
+        __invoke::<
+            GenericConstructClosureU16,
+            __alt<0, ElementOfImplCorpusType>,
+            *const __alt<0, ElementOfImplCorpusType>,
+            0,
+            *const ElementOfImplCorpusType,
+            0,
+            0,
+            0,
+        >(
+            __f, *AccessBase::__get_alt_base_0::<UnionAvailable<UnionI8VariantU16, 0>, ElementOfImplCorpusType>(__vs)
+        );
+    }
+
+    #[inline]
+    pub unsafe fn __dispatch_0_5(
+        __f: *mut GenericConstructClosureRegexpDFAEdge,
+        __vs: *const __base<UnionAvailable<UnionRegexpDFAEdge, 0, monostate>>,
+    ) {
+        __invoke::<
+            GenericConstructClosureRegexpDFAEdge,
+            __alt<0, monostate>,
+            *const __alt<0, monostate>,
+            0,
+            *const monostate,
+            0,
+            0,
+            0,
+        >(
+            __f, *AccessBase::__get_alt_base_0::<UnionAvailable<UnionRegexpDFAEdge, 0, monostate>, monostate>(__vs)
+        );
+    }
+
+    #[inline]
+    pub unsafe fn __dispatch_0_6(
+        __f: *mut GenericConstructClosureString,
+        __vs: *const __base<UnionMonostateAvailable>,
+    ) {
+        __invoke::<
+            GenericConstructClosureString,
+            __alt<0, monostate>,
+            *const __alt<0, monostate>,
+            0,
+            *const monostate,
+            0,
+            0,
+            0,
+        >(__f, *AccessBase::__get_alt_base_0::<UnionMonostateAvailable, monostate>(__vs));
+    }
+
+    #[inline]
+    pub unsafe fn __dispatch_0_7(
+        __f: *mut GenericConstructClosureElementOfImplCorpusTypeTuple,
+        __vs: *const __base<UnionElementOfImplCorpusTypeList>,
+    ) {
+        __invoke::<
+            GenericConstructClosureElementOfImplCorpusTypeTuple,
+            *const AltElementOfImplCorpusTypeVariant,
+            *const AltElementOfImplCorpusTypeVariant,
+            0,
+            (),
+            0,
+            0,
+            0,
         >(
             __f,
             AccessBase::__get_alt_base_0::<
-                CopyableAny,
-                CopyableAny,
-                CopyableAny,
-                CopyableAny,
-                UnionCopyableAny0CopyableAny,
-            >(__vs),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn __dispatch_0_base_2(
-        __f: *mut CtorGenericConstructClosureCopyableAnyList,
-        __vs: *const BaseCopyableAnyCopyableAnyListTuple,
-    ) {
-        __invoke_alt_alt(
-            __f,
-            AccessBase::__get_alt_base_0_2::<
-                1,
-                CopyableAny,
-                tuple<ListCopyableAny>,
-                tuple<ListString>,
-                UnionCopyableAny0CopyableAnyListTuple,
-            >(__vs),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn __dispatch_0_base_3(
-        __f: *mut CtorGenericConstructClosureU8,
-        __vs: *const BaseElementOfImplCorpusTypeI8U8,
-    ) {
-        __invoke::<
-            CtorGenericConstructClosureU8,
-            __alt<0, ElementOfImplCorpusType>,
-            *const __alt<0, ElementOfImplCorpusType>,
-            0,
-            0,
-            *const ElementOfImplCorpusType,
-        >(
-            __f,
-            *AccessBase::__get_alt_base_0::<
-                ElementOfImplCorpusType,
-                ListI8VariantTupleAllocator,
-                ListI8TupleAllocator,
-                VectorWasmType,
-                UnionElementOfImplCorpusTypeI8U8,
-            >(__vs),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn __dispatch_0_base_4(
-        __f: *mut CtorGenericConstructClosureU16,
-        __vs: *const BaseElementOfImplCorpusTypeI8U16,
-    ) {
-        __invoke::<
-            CtorGenericConstructClosureU16,
-            __alt<0, ElementOfImplCorpusType>,
-            *const __alt<0, ElementOfImplCorpusType>,
-            0,
-            0,
-            *const ElementOfImplCorpusType,
-        >(
-            __f,
-            *AccessBase::__get_alt_base_0::<
-                ElementOfImplCorpusType,
-                ListI8VariantTupleAllocator,
-                ListI8TupleAllocator,
-                VectorU16Allocator,
-                UnionElementOfImplCorpusTypeI8U16,
-            >(__vs),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn __dispatch_0_base_5(
-        __f: *mut CtorGenericConstructClosureRegexpDFAEdge,
-        __vs: *const BaseMonostateRegexpDFAEdge,
-    ) {
-        __invoke::<
-            CtorGenericConstructClosureRegexpDFAEdge,
-            __alt<0, monostate>,
-            *const __alt<0, monostate>,
-            0,
-            0,
-            *const monostate,
-        >(
-            __f,
-            *AccessBase::__get_alt_base_0_2::<
-                1,
-                monostate,
-                VectorRegexpDFAEdgeAllocator,
-                VectorASTNodeAllocator,
-                UnionMonostateRegexpDFAEdge,
-            >(__vs),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn __dispatch_0_base_6(__f: *mut CtorGenericConstructClosureString, __vs: *const BaseMonostateUsize) {
-        __invoke::<
-            CtorGenericConstructClosureString,
-            __alt<0, monostate>,
-            *const __alt<0, monostate>,
-            0,
-            0,
-            *const monostate,
-        >(__f, *AccessBase::__get_alt_base_0_4(__vs));
-    }
-
-    #[inline]
-    pub unsafe fn __dispatch_0_base_7(
-        __f: *mut CtorGenericConstructClosureElementOfImplCorpusTypeTupleVariantTupleList,
-        __vs: *const BaseElementOfImplCorpusTypeTupleVariantTupleListTuple,
-    ) {
-        __invoke::<
-            CtorGenericConstructClosureElementOfImplCorpusTypeTupleVariantTupleList,
-            *const AltElementOfImplCorpusTypeTupleVariantTupleListTuple,
-            *const AltElementOfImplCorpusTypeTupleVariantTupleListTuple,
-            0,
-            0,
-            (),
-        >(
-            __f,
-            AccessBase::__get_alt_base_0_2::<
-                1,
-                tuple_2<
-                    ListElementOfImplCorpusTypeTupleVariantTupleAllocator,
-                    ListElementOfImplCorpusTypeTupleVariantTupleAllocator,
+                UnionElementOfImplCorpusTypeList,
+                TupleListList<
+                    list<TupleElementOfImplCorpusTypeVariant, allocator<TupleElementOfImplCorpusTypeVariant>>,
                 >,
-                tuple<ListElementOfImplCorpusTypeTupleVariantTupleVariantTupleAllocator>,
-                TupleElementOfImplCorpusTypeTupleVariantTupleVariantTupleElementOfImplCorpusType,
-                UnionElementOfImplCorpusTypeTupleVariantTupleListTuple,
             >(__vs),
         );
     }
 
     #[inline]
-    pub unsafe fn __dispatch_0_base_8(
-        __f: *mut CtorGenericConstructClosureElementOfImplCorpusType,
-        __vs: *const BaseTuple,
+    pub unsafe fn __dispatch_0_8(
+        __f: *mut GenericConstructClosureElementOfImplCorpusType,
+        __vs: *const __base<UnionTupleList>,
     ) {
         __invoke::<
-            CtorGenericConstructClosureElementOfImplCorpusType,
-            *const AltTupleListTupleVariantTupleListTuple0,
-            *const AltTupleListTupleVariantTupleListTuple0,
-            0,
+            GenericConstructClosureElementOfImplCorpusType,
+            *const __alt<0, TupleVariant>,
+            *const __alt<0, TupleVariant>,
             0,
             (),
-        >(
-            __f,
-            AccessBase::__get_alt_base_0_3::<
-                tuple_2<ListVariant, ElementOfImplCorpusType>,
-                tuple_2<ListVariant, ElementOfImplCorpusType>,
-                UnionTupleListTupleVariantTupleListTuple0,
-            >(__vs),
-        );
+            0,
+            0,
+            0,
+        >(__f, AccessBase::__get_alt_base_0::<UnionTupleList, TupleVariant>(__vs));
     }
 
     #[inline]
-    pub unsafe fn __dispatch_0_base_9(
-        __f: *mut CtorGenericConstructClosureFunctionType,
-        __vs: *const BaseFunctionType,
+    pub unsafe fn __dispatch_0_9(
+        __f: *mut GenericConstructClosureFunctionType,
+        __vs: *const __base<UnionFunctionType>,
     ) {
         __invoke::<
-            CtorGenericConstructClosureFunctionType,
+            GenericConstructClosureFunctionType,
             *const __alt<0, FunctionType>,
             *const __alt<0, FunctionType>,
             0,
-            0,
             (),
-        >(
-            __f, AccessBase::__get_alt_base_0_2::<1, FunctionType, StructType, ArrayType, UnionFunctionType>(__vs)
-        );
+            0,
+            0,
+            0,
+        >(__f, AccessBase::__get_alt_base_0::<UnionFunctionType, FunctionType>(__vs));
     }
 
     #[inline]
-    pub unsafe fn __dispatch_0_base_move(
-        __f: *mut CtorGenericConstructClosureCopyableAnyCopyableAnyTraitsMoveConstructor,
-        __vs: *mut BaseCopyableAnyCopyableAny,
+    pub unsafe fn __dispatch_0_move(
+        __f: *mut GenericConstructClosureCopyableAnyMoveConstructor,
+        __vs: *mut __base<UnionCopyableAny0>,
     ) {
         __invoke::<
-            CtorGenericConstructClosureCopyableAnyCopyableAnyTraitsMoveConstructor,
+            GenericConstructClosureCopyableAnyMoveConstructor,
             *mut __alt<0, CopyableAny>,
             __alt<0, CopyableAny>,
             0,
-            0,
             (),
-        >(
-            __f,
-            AccessBase::__get_alt_0::<
-                CopyableAny,
-                CopyableAny,
-                CopyableAny,
-                CopyableAny,
-                UnionCopyableAny0CopyableAny,
-                UnionCopyableAny0CopyableAny,
-            >(__vs),
-        );
+            0,
+            0,
+            0,
+        >(__f, AccessBase::__get_alt::<UnionCopyableAny0, CopyableAny, UnionCopyableAny0>(__vs));
     }
 
     #[inline]
-    pub unsafe fn __dispatch_0_base_move_2(
-        __f: *mut CtorGenericConstructClosureCopyableAnyListTuple,
-        __vs: *mut BaseCopyableAnyCopyableAnyListTuple,
+    pub unsafe fn __dispatch_0_move_2(
+        __f: *mut GenericConstructClosureCopyableAnyTuple,
+        __vs: *mut __base<UnionAvailable<UnionCopyableAnyList, 0, CopyableAny>>,
     ) {
         __invoke::<
-            CtorGenericConstructClosureCopyableAnyListTuple,
+            GenericConstructClosureCopyableAnyTuple,
             *mut __alt<0, CopyableAny>,
             __alt<0, CopyableAny>,
             0,
-            0,
             (),
-        >(
-            __f,
-            AccessBase::__get_alt_0_2::<
-                CopyableAny,
-                tuple<ListCopyableAny>,
-                tuple<ListString>,
-                UnionCopyableAny0CopyableAnyListTuple,
-                UnionCopyableAny0CopyableAnyListTuple,
-            >(__vs),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn __dispatch_0_base_move_3(
-        __f: *mut CtorGenericConstructClosureI8U8,
-        __vs: *mut BaseElementOfImplCorpusTypeI8U8,
-    ) {
-        __invoke::<
-            CtorGenericConstructClosureI8U8,
-            __alt<0, ElementOfImplCorpusType>,
-            __alt<0, ElementOfImplCorpusType>,
             0,
             0,
-            ElementOfImplCorpusType,
-        >(
-            __f,
-            *AccessBase::__get_alt_0::<
-                ElementOfImplCorpusType,
-                ListI8VariantTupleAllocator,
-                ListI8TupleAllocator,
-                VectorWasmType,
-                UnionElementOfImplCorpusTypeI8U8,
-                UnionElementOfImplCorpusTypeI8U8,
-            >(__vs),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn __dispatch_0_base_move_4(
-        __f: *mut CtorGenericConstructClosureI8U16,
-        __vs: *mut BaseElementOfImplCorpusTypeI8U16,
-    ) {
-        __invoke::<
-            CtorGenericConstructClosureI8U16,
-            __alt<0, ElementOfImplCorpusType>,
-            __alt<0, ElementOfImplCorpusType>,
             0,
-            0,
-            ElementOfImplCorpusType,
-        >(
-            __f,
-            *AccessBase::__get_alt_0::<
-                ElementOfImplCorpusType,
-                ListI8VariantTupleAllocator,
-                ListI8TupleAllocator,
-                VectorU16Allocator,
-                UnionElementOfImplCorpusTypeI8U16,
-                UnionElementOfImplCorpusTypeI8U16,
-            >(__vs),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn __dispatch_0_base_move_5(
-        __f: *mut CtorGenericConstructClosureRegexpDFAEdgeVector,
-        __vs: *mut BaseMonostateRegexpDFAEdge,
-    ) {
-        __invoke::<
-            CtorGenericConstructClosureRegexpDFAEdgeVector,
-            __alt<0, monostate>,
-            __alt<0, monostate>,
-            0,
-            0,
-            monostate,
-        >(
-            __f,
-            *AccessBase::__get_alt_0_2::<
-                monostate,
-                VectorRegexpDFAEdgeAllocator,
-                VectorASTNodeAllocator,
-                UnionMonostateRegexpDFAEdge,
-                UnionMonostateRegexpDFAEdge,
-            >(__vs),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn __dispatch_0_base_move_6(__f: *mut CtorGenericConstructClosureUsize, __vs: *mut BaseMonostateUsize) {
-        __invoke::<CtorGenericConstructClosureUsize, __alt<0, monostate>, __alt<0, monostate>, 0, 0, monostate>(
-            __f,
-            *AccessBase::__get_alt_base_move_0(__vs),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn __dispatch_0_base_move_7(
-        __f: *mut CtorGenericConstructClosureTupleVariantTupleVariantTupleListTuple,
-        __vs: *mut BaseElementOfImplCorpusTypeTupleVariantTupleListTuple,
-    ) {
-        __invoke_alt_alt_move(
-            __f,
-            AccessBase::__get_alt_0_2::<
-                tuple_2<
-                    ListElementOfImplCorpusTypeTupleVariantTupleAllocator,
-                    ListElementOfImplCorpusTypeTupleVariantTupleAllocator,
-                >,
-                tuple<ListElementOfImplCorpusTypeTupleVariantTupleVariantTupleAllocator>,
-                TupleElementOfImplCorpusTypeTupleVariantTupleVariantTupleElementOfImplCorpusType,
-                UnionElementOfImplCorpusTypeTupleVariantTupleListTuple,
-                UnionElementOfImplCorpusTypeTupleVariantTupleListTuple,
-            >(__vs),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn __dispatch_0_base_move_8(
-        __f: *mut CtorGenericConstructClosureTupleListTupleVariantTupleListTuple,
-        __vs: *mut BaseTuple,
-    ) {
-        __invoke::<
-            CtorGenericConstructClosureTupleListTupleVariantTupleListTuple,
-            *mut AltTupleListTupleVariantTupleListTuple0,
-            AltTupleListTupleVariantTupleListTuple0,
-            0,
-            0,
-            (),
         >(
             __f,
             AccessBase::__get_alt::<
-                tuple_2<ListVariant, ElementOfImplCorpusType>,
-                tuple_2<ListVariant, ElementOfImplCorpusType>,
-                UnionTupleListTupleVariantTupleListTuple0,
-                UnionTupleListTupleVariantTupleListTuple0,
+                UnionAvailable<UnionCopyableAnyList, 0, CopyableAny>,
+                CopyableAny,
+                UnionAvailable<UnionCopyableAnyList, 0, CopyableAny>,
             >(__vs),
         );
     }
 
     #[inline]
-    pub unsafe fn __dispatch_0_base_move_9(
-        __f: *mut CtorGenericConstructClosureStructType,
-        __vs: *mut BaseFunctionType,
+    pub unsafe fn __dispatch_0_move_3(
+        __f: *mut GenericConstructClosureI8U8,
+        __vs: *mut __base<UnionAvailable<UnionI8VariantU8, 0>>,
     ) {
-        __invoke::<CtorGenericConstructClosureStructType, *mut __alt<0, FunctionType>, __alt<0, FunctionType>, 0, 0, ()>(
+        __invoke::<
+            GenericConstructClosureI8U8,
+            __alt<0, ElementOfImplCorpusType>,
+            __alt<0, ElementOfImplCorpusType>,
+            0,
+            ElementOfImplCorpusType,
+            0,
+            0,
+            0,
+        >(
             __f,
-            AccessBase::__get_alt_0_2::<FunctionType, StructType, ArrayType, UnionFunctionType, UnionFunctionType>(
-                __vs,
-            ),
+            *AccessBase::__get_alt::<
+                UnionAvailable<UnionI8VariantU8, 0>,
+                ElementOfImplCorpusType,
+                UnionAvailable<UnionI8VariantU8, 0>,
+            >(__vs),
+        );
+    }
+
+    #[inline]
+    pub unsafe fn __dispatch_0_move_4(
+        __f: *mut GenericConstructClosureI8U16,
+        __vs: *mut __base<UnionAvailable<UnionI8VariantU16, 0>>,
+    ) {
+        __invoke::<
+            GenericConstructClosureI8U16,
+            __alt<0, ElementOfImplCorpusType>,
+            __alt<0, ElementOfImplCorpusType>,
+            0,
+            ElementOfImplCorpusType,
+            0,
+            0,
+            0,
+        >(
+            __f,
+            *AccessBase::__get_alt::<
+                UnionAvailable<UnionI8VariantU16, 0>,
+                ElementOfImplCorpusType,
+                UnionAvailable<UnionI8VariantU16, 0>,
+            >(__vs),
+        );
+    }
+
+    #[inline]
+    pub unsafe fn __dispatch_0_move_5(
+        __f: *mut GenericConstructClosureRegexpDFAEdgeVector,
+        __vs: *mut __base<UnionAvailable<UnionRegexpDFAEdge, 0, monostate>>,
+    ) {
+        __invoke::<
+            GenericConstructClosureRegexpDFAEdgeVector,
+            __alt<0, monostate>,
+            __alt<0, monostate>,
+            0,
+            monostate,
+            0,
+            0,
+            0,
+        >(
+            __f,
+            *AccessBase::__get_alt::<
+                UnionAvailable<UnionRegexpDFAEdge, 0, monostate>,
+                monostate,
+                UnionAvailable<UnionRegexpDFAEdge, 0, monostate>,
+            >(__vs),
+        );
+    }
+
+    #[inline]
+    pub unsafe fn __dispatch_0_move_6(
+        __f: *mut GenericConstructClosureUsize,
+        __vs: *mut __base<UnionMonostateAvailable>,
+    ) {
+        __invoke::<GenericConstructClosureUsize, __alt<0, monostate>, __alt<0, monostate>, 0, monostate, 0, 0, 0>(
+            __f,
+            *AccessBase::__get_alt::<UnionMonostateAvailable, monostate, UnionMonostateAvailable>(__vs),
+        );
+    }
+
+    #[inline]
+    pub unsafe fn __dispatch_0_move_7(
+        __f: *mut GenericConstructClosureTupleVariant,
+        __vs: *mut __base<UnionElementOfImplCorpusTypeList>,
+    ) {
+        __invoke::<
+            GenericConstructClosureTupleVariant,
+            *mut AltElementOfImplCorpusTypeVariant,
+            AltElementOfImplCorpusTypeVariant,
+            0,
+            (),
+            0,
+            0,
+            0,
+        >(
+            __f,
+            AccessBase::__get_alt::<
+                UnionElementOfImplCorpusTypeList,
+                TupleListList<
+                    list<TupleElementOfImplCorpusTypeVariant, allocator<TupleElementOfImplCorpusTypeVariant>>,
+                >,
+                UnionElementOfImplCorpusTypeList,
+            >(__vs),
+        );
+    }
+
+    #[inline]
+    pub unsafe fn __dispatch_0_move_8(__f: *mut GenericConstructClosureTupleList, __vs: *mut __base<UnionTupleList>) {
+        __invoke::<GenericConstructClosureTupleList, *mut __alt<0, TupleVariant>, __alt<0, TupleVariant>, 0, (), 0, 0, 0>(
+            __f,
+            AccessBase::__get_alt::<UnionTupleList, TupleVariant, UnionTupleList>(__vs),
+        );
+    }
+
+    #[inline]
+    pub unsafe fn __dispatch_0_move_9(
+        __f: *mut GenericConstructClosureStructType,
+        __vs: *mut __base<UnionFunctionType>,
+    ) {
+        __invoke::<
+            GenericConstructClosureStructType,
+            *mut __alt<0, FunctionType>,
+            __alt<0, FunctionType>,
+            0,
+            (),
+            0,
+            0,
+            0,
+        >(__f, AccessBase::__get_alt::<UnionFunctionType, FunctionType, UnionFunctionType>(__vs));
+    }
+}
+
+impl __base_dispatcher_2<1> {
+    #[inline]
+    pub unsafe fn __dispatch_generic_assign_closure_1(
+        __f: *mut GenericAssignClosureMonostateCopyAssignment,
+        __vs: *mut __base<UnionAvailable<UnionRegexpDFAEdge, 0, monostate>>,
+        __vs_2: *const __base<UnionAvailable<UnionRegexpDFAEdge, 0, monostate>>,
+    ) {
+        __invoke_move_5::<
+            GenericAssignClosureMonostateCopyAssignment,
+            *mut AltRegexpDFAEdge,
+            *const AltRegexpDFAEdge,
+            AltRegexpDFAEdge,
+            *const AltRegexpDFAEdge,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            (),
+        >(
+            __f,
+            AccessBase::__get_alt_1::<
+                UnionAvailable<UnionRegexpDFAEdge, 0, monostate>,
+                vector<RegexpDFAEdge, allocator<RegexpDFAEdge>>,
+                *mut UnionAvailable<UnionRegexpDFAEdge, 0, monostate>,
+                *mut UnionRegexpDFAEdge,
+            >(__vs),
+            AccessBase::__get_alt_base_1::<
+                UnionAvailable<UnionRegexpDFAEdge, 0, monostate>,
+                vector<RegexpDFAEdge, allocator<RegexpDFAEdge>>,
+            >(__vs_2),
+        );
+    }
+
+    #[inline]
+    pub unsafe fn __dispatch_generic_assign_closure_1_move(
+        __f: *mut GenericAssignClosureMonostateMoveAssignment,
+        __vs: *mut __base<UnionAvailable<UnionRegexpDFAEdge, 0, monostate>>,
+        __vs_2: *mut __base<UnionAvailable<UnionRegexpDFAEdge, 0, monostate>>,
+    ) {
+        __invoke_move_5::<
+            GenericAssignClosureMonostateMoveAssignment,
+            *mut AltRegexpDFAEdge,
+            *mut AltRegexpDFAEdge,
+            AltRegexpDFAEdge,
+            AltRegexpDFAEdge,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            *mut UnionRegexpDFAEdge,
+        >(
+            __f,
+            AccessBase::__get_alt_1::<
+                UnionAvailable<UnionRegexpDFAEdge, 0, monostate>,
+                vector<RegexpDFAEdge, allocator<RegexpDFAEdge>>,
+                *mut UnionAvailable<UnionRegexpDFAEdge, 0, monostate>,
+                *mut UnionRegexpDFAEdge,
+            >(__vs),
+            AccessBase::__get_alt_1::<
+                UnionAvailable<UnionRegexpDFAEdge, 0, monostate>,
+                vector<RegexpDFAEdge, allocator<RegexpDFAEdge>>,
+                UnionAvailable<UnionRegexpDFAEdge, 0, monostate>,
+                UnionRegexpDFAEdge,
+            >(__vs_2),
+        );
+    }
+
+    #[inline]
+    pub unsafe fn __dispatch_generic_assign_closure_1_move_2(
+        __f: *mut GenericAssignClosureFunctionType,
+        __vs: *mut __base<UnionFunctionType>,
+        __vs_2: *mut __base<UnionFunctionType>,
+    ) {
+        __invoke_move_5::<
+            GenericAssignClosureFunctionType,
+            *mut __alt<1, StructType>,
+            *mut __alt<1, StructType>,
+            __alt<1, StructType>,
+            __alt<1, StructType>,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            (),
+        >(
+            __f,
+            AccessBase::__get_alt_1::<UnionFunctionType, StructType, *mut UnionFunctionType, ()>(__vs),
+            AccessBase::__get_alt_1::<UnionFunctionType, StructType, UnionFunctionType, ()>(__vs_2),
         );
     }
 }
 
 impl __base_dispatcher<1> {
     #[inline]
-    pub unsafe fn __dispatch_generic_assign_closure_1_base(
-        __f: *mut AssignmentGenericAssignClosureMonostateTraitsCopyAssignment,
-        __vs: *mut BaseMonostateRegexpDFAEdge,
-        __vs_3: *const BaseMonostateRegexpDFAEdge,
-    ) {
-        __invoke_move_5::<
-            AssignmentGenericAssignClosureMonostateTraitsCopyAssignment,
-            *mut __alt<1, VectorRegexpDFAEdgeAllocator>,
-            *const __alt<1, VectorRegexpDFAEdgeAllocator>,
-            __alt<1, VectorRegexpDFAEdgeAllocator>,
-            *const __alt<1, VectorRegexpDFAEdgeAllocator>,
-            0,
-            0,
-            0,
-            0,
-        >(
+    pub unsafe fn __dispatch_1_ref(__f: *mut DestroyClosureCopyableAny, __vs: *mut __base<UnionCopyableAny0>) {
+        __invoke::<DestroyClosureCopyableAny, *mut __alt<1, CopyableAny>, __alt<1, CopyableAny>, 0, (), 0, 0, 0>(
             __f,
-            AccessBase::__get_alt_1_2::<
-                monostate,
-                VectorRegexpDFAEdgeAllocator,
-                VectorASTNodeAllocator,
-                UnionMonostateRegexpDFAEdge,
-                *mut UnionMonostateRegexpDFAEdge,
-                (),
-            >(__vs),
-            AccessBase::__get_alt_base_1_2::<
-                1,
-                monostate,
-                VectorRegexpDFAEdgeAllocator,
-                VectorASTNodeAllocator,
-                UnionMonostateRegexpDFAEdge,
-            >(__vs_3),
+            AccessBase::__get_alt_1::<UnionCopyableAny0, CopyableAny, *mut UnionCopyableAny0, ()>(__vs),
         );
     }
 
     #[inline]
-    pub unsafe fn __dispatch_generic_assign_closure_1_base_move(
-        __f: *mut AssignmentGenericAssignClosureMonostateTraitsMoveAssignment,
-        __vs: *mut BaseMonostateRegexpDFAEdge,
-        __vs_3: *mut BaseMonostateRegexpDFAEdge,
+    pub unsafe fn __dispatch_1_ref_2(
+        __f: *mut DestroyClosure<TraitsString>,
+        __vs: *mut __base<UnionAvailable<UnionCopyableAnyList, 0, CopyableAny>>,
     ) {
-        __invoke_move_5::<
-            AssignmentGenericAssignClosureMonostateTraitsMoveAssignment,
-            *mut __alt<1, VectorRegexpDFAEdgeAllocator>,
-            *mut __alt<1, VectorRegexpDFAEdgeAllocator>,
-            __alt<1, VectorRegexpDFAEdgeAllocator>,
-            __alt<1, VectorRegexpDFAEdgeAllocator>,
-            0,
-            0,
-            0,
-            0,
-        >(
+        __invoke::<DestroyClosure<TraitsString>, *mut AltCopyableAny, AltCopyableAny, 0, (), 0, 0, 0>(
             __f,
-            AccessBase::__get_alt_1_2::<
-                monostate,
-                VectorRegexpDFAEdgeAllocator,
-                VectorASTNodeAllocator,
-                UnionMonostateRegexpDFAEdge,
-                *mut UnionMonostateRegexpDFAEdge,
-                (),
+            AccessBase::__get_alt_1::<
+                UnionAvailable<UnionCopyableAnyList, 0, CopyableAny>,
+                TupleList<list<CopyableAny, allocator<CopyableAny>>>,
+                *mut UnionAvailable<UnionCopyableAnyList, 0, CopyableAny>,
+                *mut UnionCopyableAnyList,
             >(__vs),
-            AccessBase::__get_alt_1_2::<
-                monostate,
-                VectorRegexpDFAEdgeAllocator,
-                VectorASTNodeAllocator,
-                UnionMonostateRegexpDFAEdge,
-                UnionMonostateRegexpDFAEdge,
-                (),
-            >(__vs_3),
         );
     }
 
     #[inline]
-    pub unsafe fn __dispatch_generic_assign_closure_1_base_move_2(
-        __f: *mut AssignmentGenericAssignClosureFunctionType,
-        __vs: *mut BaseFunctionType,
-        __vs_3: *mut BaseFunctionType,
+    pub unsafe fn __dispatch_1_ref_3(
+        __f: *mut DestroyClosure<TraitsI8U8>,
+        __vs: *mut __base<UnionAvailable<UnionI8VariantU8, 0>>,
     ) {
-        __invoke_move_5::<
-            AssignmentGenericAssignClosureFunctionType,
-            *mut __alt<1, StructType>,
+        __invoke_destroy_closure::<u8, 1, TupleI8Variant>(
+            __f,
+            AccessBase::__get_alt_1::<
+                UnionAvailable<UnionI8VariantU8, 0>,
+                list<TupleI8Variant, allocator<TupleI8Variant>>,
+                *mut UnionAvailable<UnionI8VariantU8, 0>,
+                *mut UnionI8VariantU8,
+            >(__vs),
+        );
+    }
+
+    #[inline]
+    pub unsafe fn __dispatch_1_ref_4(
+        __f: *mut DestroyClosure<TraitsI8U16>,
+        __vs: *mut __base<UnionAvailable<UnionI8VariantU16, 0>>,
+    ) {
+        __invoke_destroy_closure::<u16, 1, TupleI8Variant>(
+            __f,
+            AccessBase::__get_alt_1::<
+                UnionAvailable<UnionI8VariantU16, 0>,
+                list<TupleI8Variant, allocator<TupleI8Variant>>,
+                *mut UnionAvailable<UnionI8VariantU16, 0>,
+                *mut UnionI8VariantU16,
+            >(__vs),
+        );
+    }
+
+    #[inline]
+    pub unsafe fn __dispatch_1_ref_6(
+        __f: *mut DestroyClosure<TraitsASTNode>,
+        __vs: *mut __base<UnionAvailable<UnionRegexpDFAEdge, 0, monostate>>,
+    ) {
+        __invoke::<DestroyClosure<TraitsASTNode>, *mut AltRegexpDFAEdge, AltRegexpDFAEdge, 0, (), 0, 0, 0>(
+            __f,
+            AccessBase::__get_alt_1::<
+                UnionAvailable<UnionRegexpDFAEdge, 0, monostate>,
+                vector<RegexpDFAEdge, allocator<RegexpDFAEdge>>,
+                *mut UnionAvailable<UnionRegexpDFAEdge, 0, monostate>,
+                *mut UnionRegexpDFAEdge,
+            >(__vs),
+        );
+    }
+
+    #[inline]
+    pub unsafe fn __dispatch_1_ref_7(__f: *mut DestroyClosure<TraitsF64>, __vs: *mut __base<UnionMonostateAvailable>) {}
+
+    #[inline]
+    pub unsafe fn __dispatch_1_ref_8(
+        __f: *mut DestroyClosure<TraitsElementOfImplCorpusTypeVariant>,
+        __vs: *mut __base<UnionElementOfImplCorpusTypeList>,
+    ) {
+        __invoke_alt_ref_destroy_closure(
+            __f,
+            AccessBase::__get_alt_1::<
+                UnionElementOfImplCorpusTypeList,
+                TupleList<
+                    list<
+                        TupleElementOfImplCorpusTypeVariantVariant,
+                        allocator<TupleElementOfImplCorpusTypeVariantVariant>,
+                    >,
+                >,
+                *mut UnionElementOfImplCorpusTypeList,
+                *mut UnionTupleVariant,
+            >(__vs),
+        );
+    }
+
+    #[inline]
+    pub unsafe fn __dispatch_1_ref_9(
+        __f: *mut DestroyClosure<__traits_2<TupleVariant, TupleVariant>>,
+        __vs: *mut __base<UnionTupleList>,
+    ) {
+        __invoke::<
+            DestroyClosure<__traits_2<TupleVariant, TupleVariant>>,
+            *mut __alt<1, TupleVariant>,
+            __alt<1, TupleVariant>,
+            0,
+            (),
+            0,
+            0,
+            0,
+        >(__f, AccessBase::__get_alt_1::<UnionTupleList, TupleVariant, *mut UnionTupleList, ()>(__vs));
+    }
+
+    #[inline]
+    pub unsafe fn __dispatch_1_ref_24(
+        __f: *mut DestroyClosure<__traits<FunctionType, StructType, ArrayType>>,
+        __vs: *mut __base<UnionFunctionType>,
+    ) {
+        __invoke::<
+            DestroyClosure<__traits<FunctionType, StructType, ArrayType>>,
             *mut __alt<1, StructType>,
             __alt<1, StructType>,
-            __alt<1, StructType>,
+            0,
+            (),
             0,
             0,
             0,
+        >(__f, AccessBase::__get_alt_1::<UnionFunctionType, StructType, *mut UnionFunctionType, ()>(__vs));
+    }
+
+    #[inline]
+    pub unsafe fn __dispatch_1(
+        __f: *mut GenericConstructClosureCopyableAnyCopyConstructor,
+        __vs: *const __base<UnionCopyableAny0>,
+    ) {
+        __invoke_generic_construct_closure_2::<
+            __traits_4<CopyableAny, CopyableAny, CopyableAny, CopyableAny>,
+            UnionCopyableAny0,
+            CopyableAny,
+        >(__f, AccessBase::__get_alt_base_1::<UnionCopyableAny0, CopyableAny>(__vs));
+    }
+
+    #[inline]
+    pub unsafe fn __dispatch_1_2(
+        __f: *mut GenericConstructClosureCopyableAnyList,
+        __vs: *const __base<UnionAvailable<UnionCopyableAnyList, 0, CopyableAny>>,
+    ) {
+        __invoke::<GenericConstructClosureCopyableAnyList, *const AltCopyableAny, *const AltCopyableAny, 0, (), 0, 0, 0>(
+            __f,
+            AccessBase::__get_alt_base_1::<
+                UnionAvailable<UnionCopyableAnyList, 0, CopyableAny>,
+                TupleList<list<CopyableAny, allocator<CopyableAny>>>,
+            >(__vs),
+        );
+    }
+
+    #[inline]
+    pub unsafe fn __dispatch_1_3(
+        __f: *mut GenericConstructClosureU8,
+        __vs: *const __base<UnionAvailable<UnionI8VariantU8, 0>>,
+    ) {
+        __invoke::<GenericConstructClosureU8, *const AltI8Variant, *const AltI8Variant, 0, (), 0, 0, 0>(
+            __f,
+            AccessBase::__get_alt_base_1::<
+                UnionAvailable<UnionI8VariantU8, 0>,
+                list<TupleI8Variant, allocator<TupleI8Variant>>,
+            >(__vs),
+        );
+    }
+
+    #[inline]
+    pub unsafe fn __dispatch_1_4(
+        __f: *mut GenericConstructClosureU16,
+        __vs: *const __base<UnionAvailable<UnionI8VariantU16, 0>>,
+    ) {
+        __invoke::<GenericConstructClosureU16, *const AltI8Variant, *const AltI8Variant, 0, (), 0, 0, 0>(
+            __f,
+            AccessBase::__get_alt_base_1::<
+                UnionAvailable<UnionI8VariantU16, 0>,
+                list<TupleI8Variant, allocator<TupleI8Variant>>,
+            >(__vs),
+        );
+    }
+
+    #[inline]
+    pub unsafe fn __dispatch_1_5(
+        __f: *mut GenericConstructClosureRegexpDFAEdge,
+        __vs: *const __base<UnionAvailable<UnionRegexpDFAEdge, 0, monostate>>,
+    ) {
+        __invoke_alt(
+            __f,
+            AccessBase::__get_alt_base_1::<
+                UnionAvailable<UnionRegexpDFAEdge, 0, monostate>,
+                vector<RegexpDFAEdge, allocator<RegexpDFAEdge>>,
+            >(__vs),
+        );
+    }
+
+    #[inline]
+    pub unsafe fn __dispatch_1_6(
+        __f: *mut GenericConstructClosureString,
+        __vs: *const __base<UnionMonostateAvailable>,
+    ) {
+        __invoke::<GenericConstructClosureString, __alt<1, usize>, *const __alt<1, usize>, 0, *const usize, 0, 0, 0>(
+            __f,
+            *AccessBase::__get_alt_base_1::<UnionMonostateAvailable, usize>(__vs),
+        );
+    }
+
+    #[inline]
+    pub unsafe fn __dispatch_1_7(
+        __f: *mut GenericConstructClosureElementOfImplCorpusTypeTuple,
+        __vs: *const __base<UnionElementOfImplCorpusTypeList>,
+    ) {
+        __invoke::<GenericConstructClosureElementOfImplCorpusTypeTuple, *const AltTuple, *const AltTuple, 0, (), 0, 0, 0>(
+            __f,
+            AccessBase::__get_alt_base_1::<
+                UnionElementOfImplCorpusTypeList,
+                TupleList<
+                    list<
+                        TupleElementOfImplCorpusTypeVariantVariant,
+                        allocator<TupleElementOfImplCorpusTypeVariantVariant>,
+                    >,
+                >,
+            >(__vs),
+        );
+    }
+
+    #[inline]
+    pub unsafe fn __dispatch_1_8(
+        __f: *mut GenericConstructClosureElementOfImplCorpusType,
+        __vs: *const __base<UnionTupleList>,
+    ) {
+        __invoke::<
+            GenericConstructClosureElementOfImplCorpusType,
+            *const __alt<1, TupleVariant>,
+            *const __alt<1, TupleVariant>,
             0,
+            (),
+            0,
+            0,
+            0,
+        >(__f, AccessBase::__get_alt_base_1::<UnionTupleList, TupleVariant>(__vs));
+    }
+
+    #[inline]
+    pub unsafe fn __dispatch_1_9(
+        __f: *mut GenericConstructClosureFunctionType,
+        __vs: *const __base<UnionFunctionType>,
+    ) {
+        __invoke_generic_construct_closure_2::<
+            __traits<FunctionType, StructType, ArrayType>,
+            UnionFunctionType,
+            StructType,
+        >(__f, AccessBase::__get_alt_base_1::<UnionFunctionType, StructType>(__vs));
+    }
+
+    #[inline]
+    pub unsafe fn __dispatch_1_move(
+        __f: *mut GenericConstructClosureCopyableAnyMoveConstructor,
+        __vs: *mut __base<UnionCopyableAny0>,
+    ) {
+        __invoke_generic_construct_closure_move::<
+            __traits_4<CopyableAny, CopyableAny, CopyableAny, CopyableAny>,
+            UnionCopyableAny0,
+            CopyableAny,
+        >(__f, AccessBase::__get_alt_1::<UnionCopyableAny0, CopyableAny, UnionCopyableAny0, ()>(__vs));
+    }
+
+    #[inline]
+    pub unsafe fn __dispatch_1_move_2(
+        __f: *mut GenericConstructClosureCopyableAnyTuple,
+        __vs: *mut __base<UnionAvailable<UnionCopyableAnyList, 0, CopyableAny>>,
+    ) {
+        __invoke::<GenericConstructClosureCopyableAnyTuple, *mut AltCopyableAny, AltCopyableAny, 0, (), 0, 0, 0>(
+            __f,
+            AccessBase::__get_alt_1::<
+                UnionAvailable<UnionCopyableAnyList, 0, CopyableAny>,
+                TupleList<list<CopyableAny, allocator<CopyableAny>>>,
+                UnionAvailable<UnionCopyableAnyList, 0, CopyableAny>,
+                UnionCopyableAnyList,
+            >(__vs),
+        );
+    }
+
+    #[inline]
+    pub unsafe fn __dispatch_1_move_3(
+        __f: *mut GenericConstructClosureI8U8,
+        __vs: *mut __base<UnionAvailable<UnionI8VariantU8, 0>>,
+    ) {
+        __invoke::<GenericConstructClosureI8U8, *mut AltI8Variant, AltI8Variant, 0, (), 0, 0, 0>(
+            __f,
+            AccessBase::__get_alt_1::<
+                UnionAvailable<UnionI8VariantU8, 0>,
+                list<TupleI8Variant, allocator<TupleI8Variant>>,
+                UnionAvailable<UnionI8VariantU8, 0>,
+                UnionI8VariantU8,
+            >(__vs),
+        );
+    }
+
+    #[inline]
+    pub unsafe fn __dispatch_1_move_4(
+        __f: *mut GenericConstructClosureI8U16,
+        __vs: *mut __base<UnionAvailable<UnionI8VariantU16, 0>>,
+    ) {
+        __invoke::<GenericConstructClosureI8U16, *mut AltI8Variant, AltI8Variant, 0, (), 0, 0, 0>(
+            __f,
+            AccessBase::__get_alt_1::<
+                UnionAvailable<UnionI8VariantU16, 0>,
+                list<TupleI8Variant, allocator<TupleI8Variant>>,
+                UnionAvailable<UnionI8VariantU16, 0>,
+                UnionI8VariantU16,
+            >(__vs),
+        );
+    }
+
+    #[inline]
+    pub unsafe fn __dispatch_1_move_5(
+        __f: *mut GenericConstructClosureRegexpDFAEdgeVector,
+        __vs: *mut __base<UnionAvailable<UnionRegexpDFAEdge, 0, monostate>>,
+    ) {
+        __invoke_generic_construct_closure_move::<
+            TraitsASTNode,
+            UnionAvailable<UnionRegexpDFAEdge, 0, monostate>,
+            vector<RegexpDFAEdge, allocator<RegexpDFAEdge>>,
         >(
             __f,
-            AccessBase::__get_alt_1_2::<
-                FunctionType,
-                StructType,
-                ArrayType,
-                UnionFunctionType,
-                *mut UnionFunctionType,
-                *mut UnionStructType,
+            AccessBase::__get_alt_1::<
+                UnionAvailable<UnionRegexpDFAEdge, 0, monostate>,
+                vector<RegexpDFAEdge, allocator<RegexpDFAEdge>>,
+                UnionAvailable<UnionRegexpDFAEdge, 0, monostate>,
+                UnionRegexpDFAEdge,
             >(__vs),
-            AccessBase::__get_alt_1_2::<
-                FunctionType,
-                StructType,
-                ArrayType,
-                UnionFunctionType,
-                UnionFunctionType,
-                UnionStructType,
-            >(__vs_3),
         );
+    }
+
+    #[inline]
+    pub unsafe fn __dispatch_1_move_6(
+        __f: *mut GenericConstructClosureUsize,
+        __vs: *mut __base<UnionMonostateAvailable>,
+    ) {
+        __invoke::<GenericConstructClosureUsize, __alt<1, usize>, __alt<1, usize>, 0, usize, 0, 0, 0>(
+            __f,
+            *AccessBase::__get_alt_1::<UnionMonostateAvailable, usize, UnionMonostateAvailable, ()>(__vs),
+        );
+    }
+
+    #[inline]
+    pub unsafe fn __dispatch_1_move_7(
+        __f: *mut GenericConstructClosureTupleVariant,
+        __vs: *mut __base<UnionElementOfImplCorpusTypeList>,
+    ) {
+        __invoke::<GenericConstructClosureTupleVariant, *mut AltTuple, AltTuple, 0, (), 0, 0, 0>(
+            __f,
+            AccessBase::__get_alt_1::<
+                UnionElementOfImplCorpusTypeList,
+                TupleList<
+                    list<
+                        TupleElementOfImplCorpusTypeVariantVariant,
+                        allocator<TupleElementOfImplCorpusTypeVariantVariant>,
+                    >,
+                >,
+                UnionElementOfImplCorpusTypeList,
+                UnionTupleVariant,
+            >(__vs),
+        );
+    }
+
+    #[inline]
+    pub unsafe fn __dispatch_1_move_8(__f: *mut GenericConstructClosureTupleList, __vs: *mut __base<UnionTupleList>) {
+        __invoke::<GenericConstructClosureTupleList, *mut __alt<1, TupleVariant>, __alt<1, TupleVariant>, 0, (), 0, 0, 0>(
+            __f,
+            AccessBase::__get_alt_1::<UnionTupleList, TupleVariant, UnionTupleList, ()>(__vs),
+        );
+    }
+
+    #[inline]
+    pub unsafe fn __dispatch_1_move_9(
+        __f: *mut GenericConstructClosureStructType,
+        __vs: *mut __base<UnionFunctionType>,
+    ) {
+        __invoke_generic_construct_closure_move::<
+            __traits<FunctionType, StructType, ArrayType>,
+            UnionFunctionType,
+            StructType,
+        >(__f, AccessBase::__get_alt_1::<UnionFunctionType, StructType, UnionFunctionType, ()>(__vs));
     }
 }
 
-impl __base_dispatcher_2<1> {
+impl __base_dispatcher_2<2> {
     #[inline]
-    pub unsafe fn __dispatch_1_base_ref(
-        __f: *mut DestroyClosure<TraitsCopyableAnyCopyableAny>,
-        __vs: *mut BaseCopyableAnyCopyableAny,
+    pub unsafe fn __dispatch_generic_assign_closure_2(
+        __f: *mut GenericAssignClosureMonostateCopyAssignment,
+        __vs: *mut __base<UnionAvailable<UnionRegexpDFAEdge, 0, monostate>>,
+        __vs_2: *const __base<UnionAvailable<UnionRegexpDFAEdge, 0, monostate>>,
     ) {
-        __invoke::<
-            DestroyClosure<TraitsCopyableAnyCopyableAny>,
-            *mut __alt<1, CopyableAny>,
-            __alt<1, CopyableAny>,
+        __invoke_move_5::<
+            GenericAssignClosureMonostateCopyAssignment,
+            *mut AltASTNode,
+            *const AltASTNode,
+            AltASTNode,
+            *const AltASTNode,
+            0,
+            0,
+            0,
+            0,
             0,
             0,
             (),
         >(
             __f,
-            AccessBase::__get_alt_1::<
-                CopyableAny,
-                CopyableAny,
-                CopyableAny,
-                CopyableAny,
-                UnionCopyableAny0CopyableAny,
-                *mut UnionCopyableAny0CopyableAny,
-                (),
+            AccessBase::__get_alt_2::<
+                UnionAvailable<UnionRegexpDFAEdge, 0, monostate>,
+                vector<ASTNode, allocator<ASTNode>>,
+                *mut UnionAvailable<UnionRegexpDFAEdge, 0, monostate>,
+                *mut UnionRegexpDFAEdge,
             >(__vs),
+            AccessBase::__get_alt_base_2::<
+                UnionAvailable<UnionRegexpDFAEdge, 0, monostate>,
+                vector<ASTNode, allocator<ASTNode>>,
+            >(__vs_2),
         );
     }
 
     #[inline]
-    pub unsafe fn __dispatch_1_base_ref_2(
-        __f: *mut DestroyClosure<TraitsCopyableAnyCopyableAnyListTuple>,
-        __vs: *mut BaseCopyableAnyCopyableAnyListTuple,
+    pub unsafe fn __dispatch_generic_assign_closure_2_move(
+        __f: *mut GenericAssignClosureMonostateMoveAssignment,
+        __vs: *mut __base<UnionAvailable<UnionRegexpDFAEdge, 0, monostate>>,
+        __vs_2: *mut __base<UnionAvailable<UnionRegexpDFAEdge, 0, monostate>>,
     ) {
-        __invoke::<DestroyClosure<TraitsCopyableAnyCopyableAnyListTuple>, *mut AltCopyableAny, AltCopyableAny, 0, 0, ()>(
+        __invoke_alt_ref_generic_assign_closure_2(
             __f,
-            AccessBase::__get_alt_1_2::<
-                CopyableAny,
-                tuple<ListCopyableAny>,
-                tuple<ListString>,
-                UnionCopyableAny0CopyableAnyListTuple,
-                *mut UnionCopyableAny0CopyableAnyListTuple,
-                (),
+            AccessBase::__get_alt_2::<
+                UnionAvailable<UnionRegexpDFAEdge, 0, monostate>,
+                vector<ASTNode, allocator<ASTNode>>,
+                *mut UnionAvailable<UnionRegexpDFAEdge, 0, monostate>,
+                *mut UnionRegexpDFAEdge,
             >(__vs),
+            AccessBase::__get_alt_2::<
+                UnionAvailable<UnionRegexpDFAEdge, 0, monostate>,
+                vector<ASTNode, allocator<ASTNode>>,
+                UnionAvailable<UnionRegexpDFAEdge, 0, monostate>,
+                UnionRegexpDFAEdge,
+            >(__vs_2),
         );
     }
 
     #[inline]
-    pub unsafe fn __dispatch_1_base_ref_3(
-        __f: *mut DestroyClosure<TraitsElementOfImplCorpusTypeU8>,
-        __vs: *mut BaseElementOfImplCorpusTypeI8U8,
+    pub unsafe fn __dispatch_generic_assign_closure_2_move_2(
+        __f: *mut GenericAssignClosureFunctionType,
+        __vs: *mut __base<UnionFunctionType>,
+        __vs_2: *mut __base<UnionFunctionType>,
     ) {
-        __invoke_destroy_closure_3::<u8, 1, VariantElementOfImplCorpusTypeI8>(
+        __invoke_alt_ref_generic_assign_closure_3(
             __f,
-            AccessBase::__get_alt_1::<
-                ElementOfImplCorpusType,
-                ListI8VariantTupleAllocator,
-                ListI8TupleAllocator,
-                VectorWasmType,
-                UnionElementOfImplCorpusTypeI8U8,
-                *mut UnionElementOfImplCorpusTypeI8U8,
-                *mut UnionI8VariantTupleListU8,
-            >(__vs),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn __dispatch_1_base_ref_4(
-        __f: *mut DestroyClosure<TraitsElementOfImplCorpusTypeU16>,
-        __vs: *mut BaseElementOfImplCorpusTypeI8U16,
-    ) {
-        __invoke_destroy_closure_3::<u16, 1, VariantElementOfImplCorpusTypeI8>(
-            __f,
-            AccessBase::__get_alt_1::<
-                ElementOfImplCorpusType,
-                ListI8VariantTupleAllocator,
-                ListI8TupleAllocator,
-                VectorU16Allocator,
-                UnionElementOfImplCorpusTypeI8U16,
-                *mut UnionElementOfImplCorpusTypeI8U16,
-                *mut UnionI8VariantTupleListU16,
-            >(__vs),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn __dispatch_1_base_ref_6(
-        __f: *mut DestroyClosure<TraitsMonostateRegexpDFAEdge>,
-        __vs: *mut BaseMonostateRegexpDFAEdge,
-    ) {
-        __invoke::<
-            DestroyClosure<TraitsMonostateRegexpDFAEdge>,
-            *mut __alt<1, VectorRegexpDFAEdgeAllocator>,
-            __alt<1, VectorRegexpDFAEdgeAllocator>,
-            0,
-            0,
-            (),
-        >(
-            __f,
-            AccessBase::__get_alt_1_2::<
-                monostate,
-                VectorRegexpDFAEdgeAllocator,
-                VectorASTNodeAllocator,
-                UnionMonostateRegexpDFAEdge,
-                *mut UnionMonostateRegexpDFAEdge,
-                (),
-            >(__vs),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn __dispatch_1_base_ref_7(
-        __f: *mut DestroyClosure<TraitsMonostateUsize>,
-        __vs: *mut BaseMonostateUsize,
-    ) {
-    }
-
-    #[inline]
-    pub unsafe fn __dispatch_1_base_ref_8(
-        __f: *mut DestroyClosure<TraitsElementOfImplCorpusTypeTupleVariantTupleListTuple>,
-        __vs: *mut BaseElementOfImplCorpusTypeTupleVariantTupleListTuple,
-    ) {
-        __invoke_alt_ref_2(
-            __f,
-            AccessBase::__get_alt_1_2::<
-                tuple_2<
-                    ListElementOfImplCorpusTypeTupleVariantTupleAllocator,
-                    ListElementOfImplCorpusTypeTupleVariantTupleAllocator,
-                >,
-                tuple<ListElementOfImplCorpusTypeTupleVariantTupleVariantTupleAllocator>,
-                TupleElementOfImplCorpusTypeTupleVariantTupleVariantTupleElementOfImplCorpusType,
-                UnionElementOfImplCorpusTypeTupleVariantTupleListTuple,
-                *mut UnionElementOfImplCorpusTypeTupleVariantTupleListTuple,
-                (),
-            >(__vs),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn __dispatch_1_base_ref_9(__f: *mut DestroyClosure<TraitsTuple>, __vs: *mut BaseTuple) {
-        __invoke_destroy_closure::<1>(
-            __f,
-            AccessBase::__get_alt_1_3::<
-                tuple_2<ListVariant, ElementOfImplCorpusType>,
-                tuple_2<ListVariant, ElementOfImplCorpusType>,
-                UnionTupleListTupleVariantTupleListTuple0,
-                *mut UnionTupleListTupleVariantTupleListTuple0,
-            >(__vs),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn __dispatch_1_base_ref_24(__f: *mut DestroyClosure<TraitsFunctionType>, __vs: *mut BaseFunctionType) {
-        __invoke::<DestroyClosure<TraitsFunctionType>, *mut __alt<1, StructType>, __alt<1, StructType>, 0, 0, ()>(
-            __f,
-            AccessBase::__get_alt_1_2::<
-                FunctionType,
-                StructType,
-                ArrayType,
+            AccessBase::__get_alt_2::<
                 UnionFunctionType,
+                ArrayType,
                 *mut UnionFunctionType,
-                *mut UnionStructType,
+                *mut UnionAvailable_4<2, ArrayType, 3>,
             >(__vs),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn __dispatch_1_base(
-        __f: *mut CtorGenericConstructClosureCopyableAnyCopyableAnyTraitsCopyConstructor,
-        __vs: *const BaseCopyableAnyCopyableAny,
-    ) {
-        __invoke::<
-            CtorGenericConstructClosureCopyableAnyCopyableAnyTraitsCopyConstructor,
-            *const __alt<1, CopyableAny>,
-            *const __alt<1, CopyableAny>,
-            0,
-            0,
-            (),
-        >(
-            __f,
-            AccessBase::__get_alt_base_1::<
-                CopyableAny,
-                CopyableAny,
-                CopyableAny,
-                CopyableAny,
-                UnionCopyableAny0CopyableAny,
-            >(__vs),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn __dispatch_1_base_2(
-        __f: *mut CtorGenericConstructClosureCopyableAnyList,
-        __vs: *const BaseCopyableAnyCopyableAnyListTuple,
-    ) {
-        __invoke::<CtorGenericConstructClosureCopyableAnyList, *const AltCopyableAny, *const AltCopyableAny, 0, 0, ()>(
-            __f,
-            AccessBase::__get_alt_base_1_2::<
-                1,
-                CopyableAny,
-                tuple<ListCopyableAny>,
-                tuple<ListString>,
-                UnionCopyableAny0CopyableAnyListTuple,
-            >(__vs),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn __dispatch_1_base_3(
-        __f: *mut CtorGenericConstructClosureU8,
-        __vs: *const BaseElementOfImplCorpusTypeI8U8,
-    ) {
-        __invoke::<
-            CtorGenericConstructClosureU8,
-            *const __alt<1, ListI8VariantTupleAllocator>,
-            *const __alt<1, ListI8VariantTupleAllocator>,
-            0,
-            0,
-            (),
-        >(
-            __f,
-            AccessBase::__get_alt_base_1::<
-                ElementOfImplCorpusType,
-                ListI8VariantTupleAllocator,
-                ListI8TupleAllocator,
-                VectorWasmType,
-                UnionElementOfImplCorpusTypeI8U8,
-            >(__vs),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn __dispatch_1_base_4(
-        __f: *mut CtorGenericConstructClosureU16,
-        __vs: *const BaseElementOfImplCorpusTypeI8U16,
-    ) {
-        __invoke::<
-            CtorGenericConstructClosureU16,
-            *const __alt<1, ListI8VariantTupleAllocator>,
-            *const __alt<1, ListI8VariantTupleAllocator>,
-            0,
-            0,
-            (),
-        >(
-            __f,
-            AccessBase::__get_alt_base_1::<
-                ElementOfImplCorpusType,
-                ListI8VariantTupleAllocator,
-                ListI8TupleAllocator,
-                VectorU16Allocator,
-                UnionElementOfImplCorpusTypeI8U16,
-            >(__vs),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn __dispatch_1_base_5(
-        __f: *mut CtorGenericConstructClosureRegexpDFAEdge,
-        __vs: *const BaseMonostateRegexpDFAEdge,
-    ) {
-        __invoke::<
-            CtorGenericConstructClosureRegexpDFAEdge,
-            *const __alt<1, VectorRegexpDFAEdgeAllocator>,
-            *const __alt<1, VectorRegexpDFAEdgeAllocator>,
-            0,
-            0,
-            (),
-        >(
-            __f,
-            AccessBase::__get_alt_base_1_2::<
-                1,
-                monostate,
-                VectorRegexpDFAEdgeAllocator,
-                VectorASTNodeAllocator,
-                UnionMonostateRegexpDFAEdge,
-            >(__vs),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn __dispatch_1_base_6(__f: *mut CtorGenericConstructClosureString, __vs: *const BaseMonostateUsize) {
-        __invoke::<CtorGenericConstructClosureString, __alt<1, usize>, *const __alt<1, usize>, 0, 0, *const usize>(
-            __f,
-            *AccessBase::__get_alt_base_1_4(__vs),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn __dispatch_1_base_7(
-        __f: *mut CtorGenericConstructClosureElementOfImplCorpusTypeTupleVariantTupleList,
-        __vs: *const BaseElementOfImplCorpusTypeTupleVariantTupleListTuple,
-    ) {
-        __invoke::<
-            CtorGenericConstructClosureElementOfImplCorpusTypeTupleVariantTupleList,
-            *const AltTupleVariantTupleVariantTupleListTuple,
-            *const AltTupleVariantTupleVariantTupleListTuple,
-            0,
-            0,
-            (),
-        >(
-            __f,
-            AccessBase::__get_alt_base_1_2::<
-                1,
-                tuple_2<
-                    ListElementOfImplCorpusTypeTupleVariantTupleAllocator,
-                    ListElementOfImplCorpusTypeTupleVariantTupleAllocator,
-                >,
-                tuple<ListElementOfImplCorpusTypeTupleVariantTupleVariantTupleAllocator>,
-                TupleElementOfImplCorpusTypeTupleVariantTupleVariantTupleElementOfImplCorpusType,
-                UnionElementOfImplCorpusTypeTupleVariantTupleListTuple,
-            >(__vs),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn __dispatch_1_base_8(
-        __f: *mut CtorGenericConstructClosureElementOfImplCorpusType,
-        __vs: *const BaseTuple,
-    ) {
-        __invoke::<
-            CtorGenericConstructClosureElementOfImplCorpusType,
-            *const AltTupleListTupleVariantTupleListTuple1,
-            *const AltTupleListTupleVariantTupleListTuple1,
-            0,
-            0,
-            (),
-        >(
-            __f,
-            AccessBase::__get_alt_base_1_3::<
-                tuple_2<ListVariant, ElementOfImplCorpusType>,
-                tuple_2<ListVariant, ElementOfImplCorpusType>,
-                UnionTupleListTupleVariantTupleListTuple0,
-            >(__vs),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn __dispatch_1_base_9(
-        __f: *mut CtorGenericConstructClosureFunctionType,
-        __vs: *const BaseFunctionType,
-    ) {
-        __invoke::<
-            CtorGenericConstructClosureFunctionType,
-            *const __alt<1, StructType>,
-            *const __alt<1, StructType>,
-            0,
-            0,
-            (),
-        >(
-            __f, AccessBase::__get_alt_base_1_2::<1, FunctionType, StructType, ArrayType, UnionFunctionType>(__vs)
-        );
-    }
-
-    #[inline]
-    pub unsafe fn __dispatch_1_base_move(
-        __f: *mut CtorGenericConstructClosureCopyableAnyCopyableAnyTraitsMoveConstructor,
-        __vs: *mut BaseCopyableAnyCopyableAny,
-    ) {
-        __invoke::<
-            CtorGenericConstructClosureCopyableAnyCopyableAnyTraitsMoveConstructor,
-            *mut __alt<1, CopyableAny>,
-            __alt<1, CopyableAny>,
-            0,
-            0,
-            (),
-        >(
-            __f,
-            AccessBase::__get_alt_1::<
-                CopyableAny,
-                CopyableAny,
-                CopyableAny,
-                CopyableAny,
-                UnionCopyableAny0CopyableAny,
-                UnionCopyableAny0CopyableAny,
-                (),
-            >(__vs),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn __dispatch_1_base_move_2(
-        __f: *mut CtorGenericConstructClosureCopyableAnyListTuple,
-        __vs: *mut BaseCopyableAnyCopyableAnyListTuple,
-    ) {
-        __invoke::<CtorGenericConstructClosureCopyableAnyListTuple, *mut AltCopyableAny, AltCopyableAny, 0, 0, ()>(
-            __f,
-            AccessBase::__get_alt_1_2::<
-                CopyableAny,
-                tuple<ListCopyableAny>,
-                tuple<ListString>,
-                UnionCopyableAny0CopyableAnyListTuple,
-                UnionCopyableAny0CopyableAnyListTuple,
-                (),
-            >(__vs),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn __dispatch_1_base_move_3(
-        __f: *mut CtorGenericConstructClosureI8U8,
-        __vs: *mut BaseElementOfImplCorpusTypeI8U8,
-    ) {
-        __invoke::<
-            CtorGenericConstructClosureI8U8,
-            *mut __alt<1, ListI8VariantTupleAllocator>,
-            __alt<1, ListI8VariantTupleAllocator>,
-            0,
-            0,
-            (),
-        >(
-            __f,
-            AccessBase::__get_alt_1::<
-                ElementOfImplCorpusType,
-                ListI8VariantTupleAllocator,
-                ListI8TupleAllocator,
-                VectorWasmType,
-                UnionElementOfImplCorpusTypeI8U8,
-                UnionElementOfImplCorpusTypeI8U8,
-                UnionI8VariantTupleListU8,
-            >(__vs),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn __dispatch_1_base_move_4(
-        __f: *mut CtorGenericConstructClosureI8U16,
-        __vs: *mut BaseElementOfImplCorpusTypeI8U16,
-    ) {
-        __invoke::<
-            CtorGenericConstructClosureI8U16,
-            *mut __alt<1, ListI8VariantTupleAllocator>,
-            __alt<1, ListI8VariantTupleAllocator>,
-            0,
-            0,
-            (),
-        >(
-            __f,
-            AccessBase::__get_alt_1::<
-                ElementOfImplCorpusType,
-                ListI8VariantTupleAllocator,
-                ListI8TupleAllocator,
-                VectorU16Allocator,
-                UnionElementOfImplCorpusTypeI8U16,
-                UnionElementOfImplCorpusTypeI8U16,
-                UnionI8VariantTupleListU16,
-            >(__vs),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn __dispatch_1_base_move_5(
-        __f: *mut CtorGenericConstructClosureRegexpDFAEdgeVector,
-        __vs: *mut BaseMonostateRegexpDFAEdge,
-    ) {
-        __invoke_generic_construct_closure_alt_move::<
-            monostate,
-            VectorRegexpDFAEdgeAllocator,
-            VectorASTNodeAllocator,
-            UnionMonostateRegexpDFAEdge,
-        >(
-            __f,
-            AccessBase::__get_alt_1_2::<
-                monostate,
-                VectorRegexpDFAEdgeAllocator,
-                VectorASTNodeAllocator,
-                UnionMonostateRegexpDFAEdge,
-                UnionMonostateRegexpDFAEdge,
-                (),
-            >(__vs),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn __dispatch_1_base_move_6(__f: *mut CtorGenericConstructClosureUsize, __vs: *mut BaseMonostateUsize) {
-        __invoke::<CtorGenericConstructClosureUsize, __alt<1, usize>, __alt<1, usize>, 0, 0, usize>(
-            __f,
-            *AccessBase::__get_alt_base_move_1(__vs),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn __dispatch_1_base_move_7(
-        __f: *mut CtorGenericConstructClosureTupleVariantTupleVariantTupleListTuple,
-        __vs: *mut BaseElementOfImplCorpusTypeTupleVariantTupleListTuple,
-    ) {
-        __invoke::<
-            CtorGenericConstructClosureTupleVariantTupleVariantTupleListTuple,
-            *mut AltTupleVariantTupleVariantTupleListTuple,
-            AltTupleVariantTupleVariantTupleListTuple,
-            0,
-            0,
-            (),
-        >(
-            __f,
-            AccessBase::__get_alt_1_2::<
-                tuple_2<
-                    ListElementOfImplCorpusTypeTupleVariantTupleAllocator,
-                    ListElementOfImplCorpusTypeTupleVariantTupleAllocator,
-                >,
-                tuple<ListElementOfImplCorpusTypeTupleVariantTupleVariantTupleAllocator>,
-                TupleElementOfImplCorpusTypeTupleVariantTupleVariantTupleElementOfImplCorpusType,
-                UnionElementOfImplCorpusTypeTupleVariantTupleListTuple,
-                UnionElementOfImplCorpusTypeTupleVariantTupleListTuple,
-                (),
-            >(__vs),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn __dispatch_1_base_move_8(
-        __f: *mut CtorGenericConstructClosureTupleListTupleVariantTupleListTuple,
-        __vs: *mut BaseTuple,
-    ) {
-        __invoke::<
-            CtorGenericConstructClosureTupleListTupleVariantTupleListTuple,
-            *mut AltTupleListTupleVariantTupleListTuple1,
-            AltTupleListTupleVariantTupleListTuple1,
-            0,
-            0,
-            (),
-        >(
-            __f,
-            AccessBase::__get_alt_1_3::<
-                tuple_2<ListVariant, ElementOfImplCorpusType>,
-                tuple_2<ListVariant, ElementOfImplCorpusType>,
-                UnionTupleListTupleVariantTupleListTuple0,
-                UnionTupleListTupleVariantTupleListTuple0,
-            >(__vs),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn __dispatch_1_base_move_9(
-        __f: *mut CtorGenericConstructClosureStructType,
-        __vs: *mut BaseFunctionType,
-    ) {
-        __invoke_generic_construct_closure_alt_move::<FunctionType, StructType, ArrayType, UnionFunctionType>(
-            __f,
-            AccessBase::__get_alt_1_2::<
-                FunctionType,
-                StructType,
-                ArrayType,
-                UnionFunctionType,
-                UnionFunctionType,
-                UnionStructType,
-            >(__vs),
+            AccessBase::__get_alt_2::<UnionFunctionType, ArrayType, UnionFunctionType, UnionAvailable_4<2, ArrayType, 3>>(
+                __vs_2,
+            ),
         );
     }
 }
 
 impl __base_dispatcher<2> {
     #[inline]
-    pub unsafe fn __dispatch_generic_assign_closure_2_base(
-        __f: *mut AssignmentGenericAssignClosureMonostateTraitsCopyAssignment,
-        __vs: *mut BaseMonostateRegexpDFAEdge,
-        __vs_3: *const BaseMonostateRegexpDFAEdge,
-    ) {
-        __invoke_move_5::<
-            AssignmentGenericAssignClosureMonostateTraitsCopyAssignment,
-            *mut __alt<2, VectorASTNodeAllocator>,
-            *const __alt<2, VectorASTNodeAllocator>,
-            __alt<2, VectorASTNodeAllocator>,
-            *const __alt<2, VectorASTNodeAllocator>,
-            0,
-            0,
-            0,
-            0,
-        >(
+    pub unsafe fn __dispatch_2_ref(__f: *mut DestroyClosureCopyableAny, __vs: *mut __base<UnionCopyableAny0>) {
+        __invoke::<DestroyClosureCopyableAny, *mut __alt<2, CopyableAny>, __alt<2, CopyableAny>, 0, (), 0, 0, 0>(
             __f,
-            AccessBase::__get_alt_2_2::<
-                monostate,
-                VectorRegexpDFAEdgeAllocator,
-                VectorASTNodeAllocator,
-                UnionMonostateRegexpDFAEdge,
-                *mut UnionMonostateRegexpDFAEdge,
-                (),
-            >(__vs),
-            AccessBase::__get_alt_base_2_2::<
-                1,
-                monostate,
-                VectorRegexpDFAEdgeAllocator,
-                VectorASTNodeAllocator,
-                UnionMonostateRegexpDFAEdge,
-            >(__vs_3),
+            AccessBase::__get_alt_2::<UnionCopyableAny0, CopyableAny, *mut UnionCopyableAny0, ()>(__vs),
         );
     }
 
     #[inline]
-    pub unsafe fn __dispatch_generic_assign_closure_2_base_move(
-        __f: *mut AssignmentGenericAssignClosureMonostateTraitsMoveAssignment,
-        __vs: *mut BaseMonostateRegexpDFAEdge,
-        __vs_3: *mut BaseMonostateRegexpDFAEdge,
+    pub unsafe fn __dispatch_2_ref_2(
+        __f: *mut DestroyClosure<TraitsString>,
+        __vs: *mut __base<UnionAvailable<UnionCopyableAnyList, 0, CopyableAny>>,
     ) {
-        __invoke_move_5::<
-            AssignmentGenericAssignClosureMonostateTraitsMoveAssignment,
-            *mut __alt<2, VectorASTNodeAllocator>,
-            *mut __alt<2, VectorASTNodeAllocator>,
-            __alt<2, VectorASTNodeAllocator>,
-            __alt<2, VectorASTNodeAllocator>,
-            0,
-            0,
-            0,
-            0,
-        >(
-            __f,
-            AccessBase::__get_alt_2_2::<
-                monostate,
-                VectorRegexpDFAEdgeAllocator,
-                VectorASTNodeAllocator,
-                UnionMonostateRegexpDFAEdge,
-                *mut UnionMonostateRegexpDFAEdge,
-                (),
-            >(__vs),
-            AccessBase::__get_alt_2_2::<
-                monostate,
-                VectorRegexpDFAEdgeAllocator,
-                VectorASTNodeAllocator,
-                UnionMonostateRegexpDFAEdge,
-                UnionMonostateRegexpDFAEdge,
-                (),
-            >(__vs_3),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn __dispatch_generic_assign_closure_2_base_move_2(
-        __f: *mut AssignmentGenericAssignClosureFunctionType,
-        __vs: *mut BaseFunctionType,
-        __vs_3: *mut BaseFunctionType,
-    ) {
-        __invoke_move_5::<
-            AssignmentGenericAssignClosureFunctionType,
-            *mut __alt<2, ArrayType>,
-            *mut __alt<2, ArrayType>,
-            __alt<2, ArrayType>,
-            __alt<2, ArrayType>,
-            0,
-            0,
-            0,
-            0,
-        >(
-            __f,
-            AccessBase::__get_alt_2_2::<
-                FunctionType,
-                StructType,
-                ArrayType,
-                UnionFunctionType,
-                *mut UnionFunctionType,
-                *mut UnionStructType,
-            >(__vs),
-            AccessBase::__get_alt_2_2::<
-                FunctionType,
-                StructType,
-                ArrayType,
-                UnionFunctionType,
-                UnionFunctionType,
-                UnionStructType,
-            >(__vs_3),
-        );
-    }
-}
-
-impl __base_dispatcher_2<2> {
-    #[inline]
-    pub unsafe fn __dispatch_2_base_ref(
-        __f: *mut DestroyClosure<TraitsCopyableAnyCopyableAny>,
-        __vs: *mut BaseCopyableAnyCopyableAny,
-    ) {
-        __invoke::<
-            DestroyClosure<TraitsCopyableAnyCopyableAny>,
-            *mut __alt<2, CopyableAny>,
-            __alt<2, CopyableAny>,
-            0,
-            0,
-            (),
-        >(
+        __invoke::<DestroyClosure<TraitsString>, *mut AltString, AltString, 0, (), 0, 0, 0>(
             __f,
             AccessBase::__get_alt_2::<
-                CopyableAny,
-                CopyableAny,
-                CopyableAny,
-                CopyableAny,
-                UnionCopyableAny0CopyableAny,
-                *mut UnionCopyableAny0CopyableAny,
-                *mut UnionCopyableAny2,
-                (),
+                UnionAvailable<UnionCopyableAnyList, 0, CopyableAny>,
+                TupleList<list<TupleStringBasicStringCopyableAny, allocator<TupleStringBasicStringCopyableAny>>>,
+                *mut UnionAvailable<UnionCopyableAnyList, 0, CopyableAny>,
+                *mut UnionCopyableAnyList,
             >(__vs),
         );
     }
 
     #[inline]
-    pub unsafe fn __dispatch_2_base_ref_2(
-        __f: *mut DestroyClosure<TraitsCopyableAnyCopyableAnyListTuple>,
-        __vs: *mut BaseCopyableAnyCopyableAnyListTuple,
+    pub unsafe fn __dispatch_2_ref_3(
+        __f: *mut DestroyClosure<TraitsI8U8>,
+        __vs: *mut __base<UnionAvailable<UnionI8VariantU8, 0>>,
     ) {
-        __invoke::<
-            DestroyClosure<TraitsCopyableAnyCopyableAnyListTuple>,
-            *mut AltStringTupleListTuple,
-            AltStringTupleListTuple,
-            0,
-            0,
-            (),
-        >(
-            __f,
-            AccessBase::__get_alt_2_2::<
-                CopyableAny,
-                tuple<ListCopyableAny>,
-                tuple<ListString>,
-                UnionCopyableAny0CopyableAnyListTuple,
-                *mut UnionCopyableAny0CopyableAnyListTuple,
-                (),
-            >(__vs),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn __dispatch_2_base_ref_3(
-        __f: *mut DestroyClosure<TraitsElementOfImplCorpusTypeU8>,
-        __vs: *mut BaseElementOfImplCorpusTypeI8U8,
-    ) {
-        __invoke_destroy_closure_3::<u8, 2, i8>(
+        __invoke_destroy_closure::<u8, 2, TupleI8>(
             __f,
             AccessBase::__get_alt_2::<
-                ElementOfImplCorpusType,
-                ListI8VariantTupleAllocator,
-                ListI8TupleAllocator,
-                VectorWasmType,
-                UnionElementOfImplCorpusTypeI8U8,
-                *mut UnionElementOfImplCorpusTypeI8U8,
-                *mut UnionI8VariantTupleListU8,
-                *mut UnionI8TupleListU8,
+                UnionAvailable<UnionI8VariantU8, 0>,
+                list<TupleI8, allocator<TupleI8>>,
+                *mut UnionAvailable<UnionI8VariantU8, 0>,
+                *mut UnionI8VariantU8,
             >(__vs),
         );
     }
 
     #[inline]
-    pub unsafe fn __dispatch_2_base_ref_4(
-        __f: *mut DestroyClosure<TraitsElementOfImplCorpusTypeU16>,
-        __vs: *mut BaseElementOfImplCorpusTypeI8U16,
+    pub unsafe fn __dispatch_2_ref_4(
+        __f: *mut DestroyClosure<TraitsI8U16>,
+        __vs: *mut __base<UnionAvailable<UnionI8VariantU16, 0>>,
     ) {
-        __invoke_destroy_closure_3::<u16, 2, i8>(
+        __invoke_destroy_closure::<u16, 2, TupleI8>(
             __f,
             AccessBase::__get_alt_2::<
-                ElementOfImplCorpusType,
-                ListI8VariantTupleAllocator,
-                ListI8TupleAllocator,
-                VectorU16Allocator,
-                UnionElementOfImplCorpusTypeI8U16,
-                *mut UnionElementOfImplCorpusTypeI8U16,
-                *mut UnionI8VariantTupleListU16,
-                *mut UnionI8TupleListU16,
+                UnionAvailable<UnionI8VariantU16, 0>,
+                list<TupleI8, allocator<TupleI8>>,
+                *mut UnionAvailable<UnionI8VariantU16, 0>,
+                *mut UnionI8VariantU16,
             >(__vs),
         );
     }
 
     #[inline]
-    pub unsafe fn __dispatch_2_base_ref_5(
-        __f: *mut DestroyClosure<TraitsMonostateRegexpDFAEdge>,
-        __vs: *mut BaseMonostateRegexpDFAEdge,
+    pub unsafe fn __dispatch_2_ref_5(
+        __f: *mut DestroyClosure<TraitsASTNode>,
+        __vs: *mut __base<UnionAvailable<UnionRegexpDFAEdge, 0, monostate>>,
     ) {
-        __invoke_destroy_closure_4::<TraitsMonostateRegexpDFAEdge, 2, ASTNode>(
+        __invoke_destroy_closure_3::<TraitsASTNode, 2, ASTNode>(
             __f,
-            AccessBase::__get_alt_2_2::<
-                monostate,
-                VectorRegexpDFAEdgeAllocator,
-                VectorASTNodeAllocator,
-                UnionMonostateRegexpDFAEdge,
-                *mut UnionMonostateRegexpDFAEdge,
-                (),
+            AccessBase::__get_alt_2::<
+                UnionAvailable<UnionRegexpDFAEdge, 0, monostate>,
+                vector<ASTNode, allocator<ASTNode>>,
+                *mut UnionAvailable<UnionRegexpDFAEdge, 0, monostate>,
+                *mut UnionRegexpDFAEdge,
             >(__vs),
         );
     }
 
     #[inline]
-    pub unsafe fn __dispatch_2_base_ref_6(
-        __f: *mut DestroyClosure<TraitsMonostateUsize>,
-        __vs: *mut BaseMonostateUsize,
+    pub unsafe fn __dispatch_2_ref_6(__f: *mut DestroyClosure<TraitsF64>, __vs: *mut __base<UnionMonostateAvailable>) {}
+
+    #[inline]
+    pub unsafe fn __dispatch_2_ref_7(
+        __f: *mut DestroyClosure<TraitsElementOfImplCorpusTypeVariant>,
+        __vs: *mut __base<UnionElementOfImplCorpusTypeList>,
     ) {
     }
 
     #[inline]
-    pub unsafe fn __dispatch_2_base_ref_7(
-        __f: *mut DestroyClosure<TraitsElementOfImplCorpusTypeTupleVariantTupleListTuple>,
-        __vs: *mut BaseElementOfImplCorpusTypeTupleVariantTupleListTuple,
+    pub unsafe fn __dispatch_2_ref_8(
+        __f: *mut DestroyClosure<__traits<FunctionType, StructType, ArrayType>>,
+        __vs: *mut __base<UnionFunctionType>,
     ) {
     }
 
     #[inline]
-    pub unsafe fn __dispatch_2_base_ref_8(__f: *mut DestroyClosure<TraitsFunctionType>, __vs: *mut BaseFunctionType) {}
-
-    #[inline]
-    pub unsafe fn __dispatch_2_base(
-        __f: *mut CtorGenericConstructClosureCopyableAnyCopyableAnyTraitsCopyConstructor,
-        __vs: *const BaseCopyableAnyCopyableAny,
+    pub unsafe fn __dispatch_2(
+        __f: *mut GenericConstructClosureCopyableAnyCopyConstructor,
+        __vs: *const __base<UnionCopyableAny0>,
     ) {
         __invoke::<
-            CtorGenericConstructClosureCopyableAnyCopyableAnyTraitsCopyConstructor,
+            GenericConstructClosureCopyableAnyCopyConstructor,
             *const __alt<2, CopyableAny>,
             *const __alt<2, CopyableAny>,
             0,
-            0,
             (),
+            0,
+            0,
+            0,
+        >(__f, AccessBase::__get_alt_base_2::<UnionCopyableAny0, CopyableAny>(__vs));
+    }
+
+    #[inline]
+    pub unsafe fn __dispatch_2_2(
+        __f: *mut GenericConstructClosureCopyableAnyList,
+        __vs: *const __base<UnionAvailable<UnionCopyableAnyList, 0, CopyableAny>>,
+    ) {
+        __invoke_generic_construct_closure::<
+            TraitsString,
+            UnionCopyableAnyList,
+            CopyableAny,
+            TupleList<list<TupleStringBasicStringCopyableAny, allocator<TupleStringBasicStringCopyableAny>>>,
         >(
             __f,
             AccessBase::__get_alt_base_2::<
-                CopyableAny,
-                CopyableAny,
-                CopyableAny,
-                CopyableAny,
-                UnionCopyableAny0CopyableAny,
+                UnionAvailable<UnionCopyableAnyList, 0, CopyableAny>,
+                TupleList<list<TupleStringBasicStringCopyableAny, allocator<TupleStringBasicStringCopyableAny>>>,
             >(__vs),
         );
     }
 
     #[inline]
-    pub unsafe fn __dispatch_2_base_2(
-        __f: *mut CtorGenericConstructClosureCopyableAnyList,
-        __vs: *const BaseCopyableAnyCopyableAnyListTuple,
+    pub unsafe fn __dispatch_2_3(
+        __f: *mut GenericConstructClosureU8,
+        __vs: *const __base<UnionAvailable<UnionI8VariantU8, 0>>,
     ) {
-        __invoke::<
-            CtorGenericConstructClosureCopyableAnyList,
-            *const AltStringTupleListTuple,
-            *const AltStringTupleListTuple,
-            0,
-            0,
-            (),
+        __invoke_generic_construct_closure::<
+            TraitsI8U8,
+            UnionI8VariantU8,
+            ElementOfImplCorpusType,
+            list<TupleI8, allocator<TupleI8>>,
         >(
             __f,
-            AccessBase::__get_alt_base_2_2::<
-                1,
-                CopyableAny,
-                tuple<ListCopyableAny>,
-                tuple<ListString>,
-                UnionCopyableAny0CopyableAnyListTuple,
-            >(__vs),
+            AccessBase::__get_alt_base_2::<UnionAvailable<UnionI8VariantU8, 0>, list<TupleI8, allocator<TupleI8>>>(
+                __vs,
+            ),
         );
     }
 
     #[inline]
-    pub unsafe fn __dispatch_2_base_3(
-        __f: *mut CtorGenericConstructClosureU8,
-        __vs: *const BaseElementOfImplCorpusTypeI8U8,
+    pub unsafe fn __dispatch_2_4(
+        __f: *mut GenericConstructClosureU16,
+        __vs: *const __base<UnionAvailable<UnionI8VariantU16, 0>>,
     ) {
-        __invoke::<
-            CtorGenericConstructClosureU8,
-            *const __alt<2, ListI8TupleAllocator>,
-            *const __alt<2, ListI8TupleAllocator>,
-            0,
-            0,
-            (),
+        __invoke_generic_construct_closure::<
+            TraitsI8U16,
+            UnionI8VariantU16,
+            ElementOfImplCorpusType,
+            list<TupleI8, allocator<TupleI8>>,
         >(
+            __f,
+            AccessBase::__get_alt_base_2::<UnionAvailable<UnionI8VariantU16, 0>, list<TupleI8, allocator<TupleI8>>>(
+                __vs,
+            ),
+        );
+    }
+
+    #[inline]
+    pub unsafe fn __dispatch_2_5(
+        __f: *mut GenericConstructClosureRegexpDFAEdge,
+        __vs: *const __base<UnionAvailable<UnionRegexpDFAEdge, 0, monostate>>,
+    ) {
+        __invoke_alt_2(
             __f,
             AccessBase::__get_alt_base_2::<
-                ElementOfImplCorpusType,
-                ListI8VariantTupleAllocator,
-                ListI8TupleAllocator,
-                VectorWasmType,
-                UnionElementOfImplCorpusTypeI8U8,
+                UnionAvailable<UnionRegexpDFAEdge, 0, monostate>,
+                vector<ASTNode, allocator<ASTNode>>,
             >(__vs),
         );
     }
 
     #[inline]
-    pub unsafe fn __dispatch_2_base_4(
-        __f: *mut CtorGenericConstructClosureU16,
-        __vs: *const BaseElementOfImplCorpusTypeI8U16,
+    pub unsafe fn __dispatch_2_6(
+        __f: *mut GenericConstructClosureString,
+        __vs: *const __base<UnionMonostateAvailable>,
+    ) {
+        __invoke::<GenericConstructClosureString, __alt<2, f64>, *const __alt<2, f64>, 0, *const f64, 0, 0, 0>(
+            __f,
+            *AccessBase::__get_alt_base_2::<UnionMonostateAvailable, f64>(__vs),
+        );
+    }
+
+    #[inline]
+    pub unsafe fn __dispatch_2_7(
+        __f: *mut GenericConstructClosureElementOfImplCorpusTypeTuple,
+        __vs: *const __base<UnionElementOfImplCorpusTypeList>,
     ) {
         __invoke::<
-            CtorGenericConstructClosureU16,
-            *const __alt<2, ListI8TupleAllocator>,
-            *const __alt<2, ListI8TupleAllocator>,
-            0,
+            GenericConstructClosureElementOfImplCorpusTypeTuple,
+            *const __alt<2, TupleElementOfImplCorpusTypeTuple>,
+            *const __alt<2, TupleElementOfImplCorpusTypeTuple>,
             0,
             (),
+            0,
+            0,
+            0,
         >(
             __f,
-            AccessBase::__get_alt_base_2::<
-                ElementOfImplCorpusType,
-                ListI8VariantTupleAllocator,
-                ListI8TupleAllocator,
-                VectorU16Allocator,
-                UnionElementOfImplCorpusTypeI8U16,
-            >(__vs),
+            AccessBase::__get_alt_base_2::<UnionElementOfImplCorpusTypeList, TupleElementOfImplCorpusTypeTuple>(__vs),
         );
     }
 
     #[inline]
-    pub unsafe fn __dispatch_2_base_5(
-        __f: *mut CtorGenericConstructClosureRegexpDFAEdge,
-        __vs: *const BaseMonostateRegexpDFAEdge,
+    pub unsafe fn __dispatch_2_8(
+        __f: *mut GenericConstructClosureFunctionType,
+        __vs: *const __base<UnionFunctionType>,
     ) {
         __invoke::<
-            CtorGenericConstructClosureRegexpDFAEdge,
-            *const __alt<2, VectorASTNodeAllocator>,
-            *const __alt<2, VectorASTNodeAllocator>,
-            0,
+            GenericConstructClosureFunctionType,
+            *const __alt<2, ArrayType>,
+            *const __alt<2, ArrayType>,
             0,
             (),
-        >(
-            __f,
-            AccessBase::__get_alt_base_2_2::<
-                1,
-                monostate,
-                VectorRegexpDFAEdgeAllocator,
-                VectorASTNodeAllocator,
-                UnionMonostateRegexpDFAEdge,
-            >(__vs),
-        );
+            0,
+            0,
+            0,
+        >(__f, AccessBase::__get_alt_base_2::<UnionFunctionType, ArrayType>(__vs));
     }
 
     #[inline]
-    pub unsafe fn __dispatch_2_base_6(__f: *mut CtorGenericConstructClosureString, __vs: *const BaseMonostateUsize) {
-        __invoke::<CtorGenericConstructClosureString, __alt<2, f64>, *const __alt<2, f64>, 0, 0, *const f64>(
-            __f,
-            *AccessBase::__get_alt_base_2_3(__vs),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn __dispatch_2_base_7(
-        __f: *mut CtorGenericConstructClosureElementOfImplCorpusTypeTupleVariantTupleList,
-        __vs: *const BaseElementOfImplCorpusTypeTupleVariantTupleListTuple,
-    ) {
-        __invoke_generic_construct_closure_alt::<
-            tuple_2<
-                ListElementOfImplCorpusTypeTupleVariantTupleAllocator,
-                ListElementOfImplCorpusTypeTupleVariantTupleAllocator,
-            >,
-            tuple<ListElementOfImplCorpusTypeTupleVariantTupleVariantTupleAllocator>,
-            TupleElementOfImplCorpusTypeTupleVariantTupleVariantTupleElementOfImplCorpusType,
-            UnionElementOfImplCorpusTypeTupleVariantTupleListTuple,
-        >(
-            __f,
-            AccessBase::__get_alt_base_2_2::<
-                1,
-                tuple_2<
-                    ListElementOfImplCorpusTypeTupleVariantTupleAllocator,
-                    ListElementOfImplCorpusTypeTupleVariantTupleAllocator,
-                >,
-                tuple<ListElementOfImplCorpusTypeTupleVariantTupleVariantTupleAllocator>,
-                TupleElementOfImplCorpusTypeTupleVariantTupleVariantTupleElementOfImplCorpusType,
-                UnionElementOfImplCorpusTypeTupleVariantTupleListTuple,
-            >(__vs),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn __dispatch_2_base_8(
-        __f: *mut CtorGenericConstructClosureFunctionType,
-        __vs: *const BaseFunctionType,
-    ) {
-        __invoke_generic_construct_closure_alt::<FunctionType, StructType, ArrayType, UnionFunctionType>(
-            __f,
-            AccessBase::__get_alt_base_2_2::<1, FunctionType, StructType, ArrayType, UnionFunctionType>(__vs),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn __dispatch_2_base_move(
-        __f: *mut CtorGenericConstructClosureCopyableAnyCopyableAnyTraitsMoveConstructor,
-        __vs: *mut BaseCopyableAnyCopyableAny,
+    pub unsafe fn __dispatch_2_move(
+        __f: *mut GenericConstructClosureCopyableAnyMoveConstructor,
+        __vs: *mut __base<UnionCopyableAny0>,
     ) {
         __invoke::<
-            CtorGenericConstructClosureCopyableAnyCopyableAnyTraitsMoveConstructor,
+            GenericConstructClosureCopyableAnyMoveConstructor,
             *mut __alt<2, CopyableAny>,
             __alt<2, CopyableAny>,
             0,
-            0,
             (),
+            0,
+            0,
+            0,
+        >(__f, AccessBase::__get_alt_2::<UnionCopyableAny0, CopyableAny, UnionCopyableAny0, ()>(__vs));
+    }
+
+    #[inline]
+    pub unsafe fn __dispatch_2_move_2(
+        __f: *mut GenericConstructClosureCopyableAnyTuple,
+        __vs: *mut __base<UnionAvailable<UnionCopyableAnyList, 0, CopyableAny>>,
+    ) {
+        __invoke_generic_construct_closure_move_2::<
+            TraitsString,
+            UnionCopyableAnyList,
+            CopyableAny,
+            TupleList<list<TupleStringBasicStringCopyableAny, allocator<TupleStringBasicStringCopyableAny>>>,
         >(
             __f,
             AccessBase::__get_alt_2::<
-                CopyableAny,
-                CopyableAny,
-                CopyableAny,
-                CopyableAny,
-                UnionCopyableAny0CopyableAny,
-                UnionCopyableAny0CopyableAny,
-                UnionCopyableAny2,
-                (),
+                UnionAvailable<UnionCopyableAnyList, 0, CopyableAny>,
+                TupleList<list<TupleStringBasicStringCopyableAny, allocator<TupleStringBasicStringCopyableAny>>>,
+                UnionAvailable<UnionCopyableAnyList, 0, CopyableAny>,
+                UnionCopyableAnyList,
             >(__vs),
         );
     }
 
     #[inline]
-    pub unsafe fn __dispatch_2_base_move_2(
-        __f: *mut CtorGenericConstructClosureCopyableAnyListTuple,
-        __vs: *mut BaseCopyableAnyCopyableAnyListTuple,
+    pub unsafe fn __dispatch_2_move_3(
+        __f: *mut GenericConstructClosureI8U8,
+        __vs: *mut __base<UnionAvailable<UnionI8VariantU8, 0>>,
     ) {
-        __invoke_alt_alt_move_2(
-            __f,
-            AccessBase::__get_alt_2_2::<
-                CopyableAny,
-                tuple<ListCopyableAny>,
-                tuple<ListString>,
-                UnionCopyableAny0CopyableAnyListTuple,
-                UnionCopyableAny0CopyableAnyListTuple,
-                (),
-            >(__vs),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn __dispatch_2_base_move_3(
-        __f: *mut CtorGenericConstructClosureI8U8,
-        __vs: *mut BaseElementOfImplCorpusTypeI8U8,
-    ) {
-        __invoke::<
-            CtorGenericConstructClosureI8U8,
-            *mut __alt<2, ListI8TupleAllocator>,
-            __alt<2, ListI8TupleAllocator>,
-            0,
-            0,
-            (),
+        __invoke_generic_construct_closure_move_2::<
+            TraitsI8U8,
+            UnionI8VariantU8,
+            ElementOfImplCorpusType,
+            list<TupleI8, allocator<TupleI8>>,
         >(
             __f,
             AccessBase::__get_alt_2::<
-                ElementOfImplCorpusType,
-                ListI8VariantTupleAllocator,
-                ListI8TupleAllocator,
-                VectorWasmType,
-                UnionElementOfImplCorpusTypeI8U8,
-                UnionElementOfImplCorpusTypeI8U8,
-                UnionI8VariantTupleListU8,
-                UnionI8TupleListU8,
+                UnionAvailable<UnionI8VariantU8, 0>,
+                list<TupleI8, allocator<TupleI8>>,
+                UnionAvailable<UnionI8VariantU8, 0>,
+                UnionI8VariantU8,
             >(__vs),
         );
     }
 
     #[inline]
-    pub unsafe fn __dispatch_2_base_move_4(
-        __f: *mut CtorGenericConstructClosureI8U16,
-        __vs: *mut BaseElementOfImplCorpusTypeI8U16,
+    pub unsafe fn __dispatch_2_move_4(
+        __f: *mut GenericConstructClosureI8U16,
+        __vs: *mut __base<UnionAvailable<UnionI8VariantU16, 0>>,
     ) {
-        __invoke::<
-            CtorGenericConstructClosureI8U16,
-            *mut __alt<2, ListI8TupleAllocator>,
-            __alt<2, ListI8TupleAllocator>,
-            0,
-            0,
-            (),
+        __invoke_generic_construct_closure_move_2::<
+            TraitsI8U16,
+            UnionI8VariantU16,
+            ElementOfImplCorpusType,
+            list<TupleI8, allocator<TupleI8>>,
         >(
             __f,
             AccessBase::__get_alt_2::<
-                ElementOfImplCorpusType,
-                ListI8VariantTupleAllocator,
-                ListI8TupleAllocator,
-                VectorU16Allocator,
-                UnionElementOfImplCorpusTypeI8U16,
-                UnionElementOfImplCorpusTypeI8U16,
-                UnionI8VariantTupleListU16,
-                UnionI8TupleListU16,
+                UnionAvailable<UnionI8VariantU16, 0>,
+                list<TupleI8, allocator<TupleI8>>,
+                UnionAvailable<UnionI8VariantU16, 0>,
+                UnionI8VariantU16,
             >(__vs),
         );
     }
 
     #[inline]
-    pub unsafe fn __dispatch_2_base_move_5(
-        __f: *mut CtorGenericConstructClosureRegexpDFAEdgeVector,
-        __vs: *mut BaseMonostateRegexpDFAEdge,
+    pub unsafe fn __dispatch_2_move_5(
+        __f: *mut GenericConstructClosureRegexpDFAEdgeVector,
+        __vs: *mut __base<UnionAvailable<UnionRegexpDFAEdge, 0, monostate>>,
+    ) {
+        __invoke::<GenericConstructClosureRegexpDFAEdgeVector, *mut AltASTNode, AltASTNode, 0, (), 0, 0, 0>(
+            __f,
+            AccessBase::__get_alt_2::<
+                UnionAvailable<UnionRegexpDFAEdge, 0, monostate>,
+                vector<ASTNode, allocator<ASTNode>>,
+                UnionAvailable<UnionRegexpDFAEdge, 0, monostate>,
+                UnionRegexpDFAEdge,
+            >(__vs),
+        );
+    }
+
+    #[inline]
+    pub unsafe fn __dispatch_2_move_6(
+        __f: *mut GenericConstructClosureUsize,
+        __vs: *mut __base<UnionMonostateAvailable>,
+    ) {
+        __invoke::<GenericConstructClosureUsize, __alt<2, f64>, __alt<2, f64>, 0, f64, 0, 0, 0>(
+            __f,
+            *AccessBase::__get_alt_2::<UnionMonostateAvailable, f64, UnionMonostateAvailable, ()>(__vs),
+        );
+    }
+
+    #[inline]
+    pub unsafe fn __dispatch_2_move_7(
+        __f: *mut GenericConstructClosureTupleVariant,
+        __vs: *mut __base<UnionElementOfImplCorpusTypeList>,
     ) {
         __invoke::<
-            CtorGenericConstructClosureRegexpDFAEdgeVector,
-            *mut __alt<2, VectorASTNodeAllocator>,
-            __alt<2, VectorASTNodeAllocator>,
-            0,
-            0,
-            (),
-        >(
-            __f,
-            AccessBase::__get_alt_2_2::<
-                monostate,
-                VectorRegexpDFAEdgeAllocator,
-                VectorASTNodeAllocator,
-                UnionMonostateRegexpDFAEdge,
-                UnionMonostateRegexpDFAEdge,
-                (),
-            >(__vs),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn __dispatch_2_base_move_6(__f: *mut CtorGenericConstructClosureUsize, __vs: *mut BaseMonostateUsize) {
-        __invoke::<CtorGenericConstructClosureUsize, __alt<2, f64>, __alt<2, f64>, 0, 0, f64>(
-            __f,
-            *AccessBase::__get_alt_base_move_2(__vs),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn __dispatch_2_base_move_7(
-        __f: *mut CtorGenericConstructClosureTupleVariantTupleVariantTupleListTuple,
-        __vs: *mut BaseElementOfImplCorpusTypeTupleVariantTupleListTuple,
-    ) {
-        __invoke::<
-            CtorGenericConstructClosureTupleVariantTupleVariantTupleListTuple,
-            *mut __alt<2, TupleElementOfImplCorpusTypeTupleVariantTupleVariantTupleElementOfImplCorpusType>,
-            __alt<2, TupleElementOfImplCorpusTypeTupleVariantTupleVariantTupleElementOfImplCorpusType>,
-            0,
+            GenericConstructClosureTupleVariant,
+            *mut __alt<2, TupleElementOfImplCorpusTypeTuple>,
+            __alt<2, TupleElementOfImplCorpusTypeTuple>,
             0,
             (),
+            0,
+            0,
+            0,
         >(
             __f,
-            AccessBase::__get_alt_2_2::<
-                tuple_2<
-                    ListElementOfImplCorpusTypeTupleVariantTupleAllocator,
-                    ListElementOfImplCorpusTypeTupleVariantTupleAllocator,
-                >,
-                tuple<ListElementOfImplCorpusTypeTupleVariantTupleVariantTupleAllocator>,
-                TupleElementOfImplCorpusTypeTupleVariantTupleVariantTupleElementOfImplCorpusType,
-                UnionElementOfImplCorpusTypeTupleVariantTupleListTuple,
-                UnionElementOfImplCorpusTypeTupleVariantTupleListTuple,
-                (),
+            AccessBase::__get_alt_2::<
+                UnionElementOfImplCorpusTypeList,
+                TupleElementOfImplCorpusTypeTuple,
+                UnionElementOfImplCorpusTypeList,
+                UnionAvailable_4<2, TupleElementOfImplCorpusTypeTuple, 3>,
             >(__vs),
         );
     }
 
     #[inline]
-    pub unsafe fn __dispatch_2_base_move_8(
-        __f: *mut CtorGenericConstructClosureStructType,
-        __vs: *mut BaseFunctionType,
+    pub unsafe fn __dispatch_2_move_8(
+        __f: *mut GenericConstructClosureStructType,
+        __vs: *mut __base<UnionFunctionType>,
     ) {
-        __invoke::<CtorGenericConstructClosureStructType, *mut __alt<2, ArrayType>, __alt<2, ArrayType>, 0, 0, ()>(
+        __invoke::<GenericConstructClosureStructType, *mut __alt<2, ArrayType>, __alt<2, ArrayType>, 0, (), 0, 0, 0>(
             __f,
-            AccessBase::__get_alt_2_2::<
-                FunctionType,
-                StructType,
-                ArrayType,
-                UnionFunctionType,
-                UnionFunctionType,
-                UnionStructType,
-            >(__vs),
+            AccessBase::__get_alt_2::<UnionFunctionType, ArrayType, UnionFunctionType, UnionAvailable_4<2, ArrayType, 3>>(
+                __vs,
+            ),
         );
     }
 }
 
-impl __base_dispatcher_2<3> {
+impl __base_dispatcher<3> {
     #[inline]
-    pub unsafe fn __dispatch_3_base_ref(
-        __f: *mut DestroyClosure<TraitsCopyableAnyCopyableAny>,
-        __vs: *mut BaseCopyableAnyCopyableAny,
+    pub unsafe fn __dispatch_3_ref(__f: *mut DestroyClosureCopyableAny, __vs: *mut __base<UnionCopyableAny0>) {
+        __invoke::<DestroyClosureCopyableAny, *mut __alt<3, CopyableAny>, __alt<3, CopyableAny>, 0, (), 0, 0, 0>(
+            __f,
+            AccessBase::__get_alt_3::<UnionCopyableAny0, CopyableAny, *mut UnionCopyableAny0, ()>(__vs),
+        );
+    }
+
+    #[inline]
+    pub unsafe fn __dispatch_3_ref_2(
+        __f: *mut DestroyClosure<TraitsI8U8>,
+        __vs: *mut __base<UnionAvailable<UnionI8VariantU8, 0>>,
     ) {
-        __invoke::<
-            DestroyClosure<TraitsCopyableAnyCopyableAny>,
-            *mut __alt<3, CopyableAny>,
-            __alt<3, CopyableAny>,
-            0,
-            0,
-            (),
-        >(
+        __invoke::<DestroyClosure<TraitsI8U8>, *mut AltU8, AltU8, 0, (), 0, 0, 0>(
             __f,
             AccessBase::__get_alt_3::<
-                CopyableAny,
-                CopyableAny,
-                CopyableAny,
-                CopyableAny,
-                UnionCopyableAny0CopyableAny,
-                *mut UnionCopyableAny0CopyableAny,
-                *mut UnionCopyableAny2,
+                UnionAvailable<UnionI8VariantU8, 0>,
+                vector<u8, allocator<u8>>,
+                *mut UnionAvailable<UnionI8VariantU8, 0>,
                 (),
             >(__vs),
         );
     }
 
     #[inline]
-    pub unsafe fn __dispatch_3_base_ref_2(
-        __f: *mut DestroyClosure<TraitsElementOfImplCorpusTypeU8>,
-        __vs: *mut BaseElementOfImplCorpusTypeI8U8,
+    pub unsafe fn __dispatch_3_ref_3(
+        __f: *mut DestroyClosure<TraitsI8U16>,
+        __vs: *mut __base<UnionAvailable<UnionI8VariantU16, 0>>,
     ) {
-        __invoke::<
-            DestroyClosure<TraitsElementOfImplCorpusTypeU8>,
-            *mut __alt<3, VectorWasmType>,
-            __alt<3, VectorWasmType>,
-            0,
-            0,
-            (),
-        >(
+        __invoke::<DestroyClosure<TraitsI8U16>, *mut AltU16, AltU16, 0, (), 0, 0, 0>(
             __f,
             AccessBase::__get_alt_3::<
-                ElementOfImplCorpusType,
-                ListI8VariantTupleAllocator,
-                ListI8TupleAllocator,
-                VectorWasmType,
-                UnionElementOfImplCorpusTypeI8U8,
-                *mut UnionElementOfImplCorpusTypeI8U8,
-                *mut UnionI8VariantTupleListU8,
-                *mut UnionI8TupleListU8,
-            >(__vs),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn __dispatch_3_base_ref_3(
-        __f: *mut DestroyClosure<TraitsElementOfImplCorpusTypeU16>,
-        __vs: *mut BaseElementOfImplCorpusTypeI8U16,
-    ) {
-        __invoke::<
-            DestroyClosure<TraitsElementOfImplCorpusTypeU16>,
-            *mut __alt<3, VectorU16Allocator>,
-            __alt<3, VectorU16Allocator>,
-            0,
-            0,
-            (),
-        >(
-            __f,
-            AccessBase::__get_alt_3::<
-                ElementOfImplCorpusType,
-                ListI8VariantTupleAllocator,
-                ListI8TupleAllocator,
-                VectorU16Allocator,
-                UnionElementOfImplCorpusTypeI8U16,
-                *mut UnionElementOfImplCorpusTypeI8U16,
-                *mut UnionI8VariantTupleListU16,
-                *mut UnionI8TupleListU16,
-            >(__vs),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn __dispatch_3_base_ref_4(
-        __f: *mut DestroyClosure<TraitsMonostateUsize>,
-        __vs: *mut BaseMonostateUsize,
-    ) {
-        __invoke::<DestroyClosure<TraitsMonostateUsize>, *mut AltStringBasicString3, AltStringBasicString3, 0, 0, ()>(
-            __f,
-            AccessBase::__get_alt_3_2::<*mut UnionF64>(__vs),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn __dispatch_3_base(
-        __f: *mut CtorGenericConstructClosureCopyableAnyCopyableAnyTraitsCopyConstructor,
-        __vs: *const BaseCopyableAnyCopyableAny,
-    ) {
-        __invoke::<
-            CtorGenericConstructClosureCopyableAnyCopyableAnyTraitsCopyConstructor,
-            *const __alt<3, CopyableAny>,
-            *const __alt<3, CopyableAny>,
-            0,
-            0,
-            (),
-        >(
-            __f,
-            AccessBase::__get_alt_base_3::<
-                CopyableAny,
-                CopyableAny,
-                CopyableAny,
-                CopyableAny,
-                UnionCopyableAny0CopyableAny,
-            >(__vs),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn __dispatch_3_base_2(
-        __f: *mut CtorGenericConstructClosureU8,
-        __vs: *const BaseElementOfImplCorpusTypeI8U8,
-    ) {
-        __invoke::<
-            CtorGenericConstructClosureU8,
-            *const __alt<3, VectorWasmType>,
-            *const __alt<3, VectorWasmType>,
-            0,
-            0,
-            (),
-        >(
-            __f,
-            AccessBase::__get_alt_base_3::<
-                ElementOfImplCorpusType,
-                ListI8VariantTupleAllocator,
-                ListI8TupleAllocator,
-                VectorWasmType,
-                UnionElementOfImplCorpusTypeI8U8,
-            >(__vs),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn __dispatch_3_base_3(
-        __f: *mut CtorGenericConstructClosureU16,
-        __vs: *const BaseElementOfImplCorpusTypeI8U16,
-    ) {
-        __invoke::<
-            CtorGenericConstructClosureU16,
-            *const __alt<3, VectorU16Allocator>,
-            *const __alt<3, VectorU16Allocator>,
-            0,
-            0,
-            (),
-        >(
-            __f,
-            AccessBase::__get_alt_base_3::<
-                ElementOfImplCorpusType,
-                ListI8VariantTupleAllocator,
-                ListI8TupleAllocator,
-                VectorU16Allocator,
-                UnionElementOfImplCorpusTypeI8U16,
-            >(__vs),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn __dispatch_3_base_4(__f: *mut CtorGenericConstructClosureString, __vs: *const BaseMonostateUsize) {
-        __invoke::<
-            CtorGenericConstructClosureString,
-            *const AltStringBasicString3,
-            *const AltStringBasicString3,
-            0,
-            0,
-            (),
-        >(__f, AccessBase::__get_alt_base_3_2(__vs));
-    }
-
-    #[inline]
-    pub unsafe fn __dispatch_3_base_move(
-        __f: *mut CtorGenericConstructClosureCopyableAnyCopyableAnyTraitsMoveConstructor,
-        __vs: *mut BaseCopyableAnyCopyableAny,
-    ) {
-        __invoke::<
-            CtorGenericConstructClosureCopyableAnyCopyableAnyTraitsMoveConstructor,
-            *mut __alt<3, CopyableAny>,
-            __alt<3, CopyableAny>,
-            0,
-            0,
-            (),
-        >(
-            __f,
-            AccessBase::__get_alt_3::<
-                CopyableAny,
-                CopyableAny,
-                CopyableAny,
-                CopyableAny,
-                UnionCopyableAny0CopyableAny,
-                UnionCopyableAny0CopyableAny,
-                UnionCopyableAny2,
+                UnionAvailable<UnionI8VariantU16, 0>,
+                vector<u16, allocator<u16>>,
+                *mut UnionAvailable<UnionI8VariantU16, 0>,
                 (),
             >(__vs),
         );
     }
 
     #[inline]
-    pub unsafe fn __dispatch_3_base_move_2(
-        __f: *mut CtorGenericConstructClosureI8U8,
-        __vs: *mut BaseElementOfImplCorpusTypeI8U8,
-    ) {
-        __invoke::<CtorGenericConstructClosureI8U8, *mut __alt<3, VectorWasmType>, __alt<3, VectorWasmType>, 0, 0, ()>(
+    pub unsafe fn __dispatch_3_ref_4(__f: *mut DestroyClosure<TraitsF64>, __vs: *mut __base<UnionMonostateAvailable>) {
+        __invoke::<DestroyClosure<TraitsF64>, *mut __alt<3, string>, __alt<3, string>, 0, (), 0, 0, 0>(
             __f,
             AccessBase::__get_alt_3::<
-                ElementOfImplCorpusType,
-                ListI8VariantTupleAllocator,
-                ListI8TupleAllocator,
-                VectorWasmType,
-                UnionElementOfImplCorpusTypeI8U8,
-                UnionElementOfImplCorpusTypeI8U8,
-                UnionI8VariantTupleListU8,
-                UnionI8TupleListU8,
+                UnionMonostateAvailable,
+                string,
+                *mut UnionMonostateAvailable,
+                *mut UnionStringBasicString,
             >(__vs),
         );
     }
 
     #[inline]
-    pub unsafe fn __dispatch_3_base_move_3(
-        __f: *mut CtorGenericConstructClosureI8U16,
-        __vs: *mut BaseElementOfImplCorpusTypeI8U16,
+    pub unsafe fn __dispatch_3(
+        __f: *mut GenericConstructClosureCopyableAnyCopyConstructor,
+        __vs: *const __base<UnionCopyableAny0>,
     ) {
         __invoke::<
-            CtorGenericConstructClosureI8U16,
-            *mut __alt<3, VectorU16Allocator>,
-            __alt<3, VectorU16Allocator>,
-            0,
+            GenericConstructClosureCopyableAnyCopyConstructor,
+            *const __alt<3, CopyableAny>,
+            *const __alt<3, CopyableAny>,
             0,
             (),
-        >(
+            0,
+            0,
+            0,
+        >(__f, AccessBase::__get_alt_base_3::<UnionCopyableAny0, CopyableAny>(__vs));
+    }
+
+    #[inline]
+    pub unsafe fn __dispatch_3_2(
+        __f: *mut GenericConstructClosureU8,
+        __vs: *const __base<UnionAvailable<UnionI8VariantU8, 0>>,
+    ) {
+        __invoke::<GenericConstructClosureU8, *const AltU8, *const AltU8, 0, (), 0, 0, 0>(
+            __f,
+            AccessBase::__get_alt_base_3::<UnionAvailable<UnionI8VariantU8, 0>, vector<u8, allocator<u8>>>(__vs),
+        );
+    }
+
+    #[inline]
+    pub unsafe fn __dispatch_3_3(
+        __f: *mut GenericConstructClosureU16,
+        __vs: *const __base<UnionAvailable<UnionI8VariantU16, 0>>,
+    ) {
+        __invoke::<GenericConstructClosureU16, *const AltU16, *const AltU16, 0, (), 0, 0, 0>(
+            __f,
+            AccessBase::__get_alt_base_3::<UnionAvailable<UnionI8VariantU16, 0>, vector<u16, allocator<u16>>>(__vs),
+        );
+    }
+
+    #[inline]
+    pub unsafe fn __dispatch_3_4(
+        __f: *mut GenericConstructClosureString,
+        __vs: *const __base<UnionMonostateAvailable>,
+    ) {
+        __invoke::<GenericConstructClosureString, *const __alt<3, string>, *const __alt<3, string>, 0, (), 0, 0, 0>(
+            __f,
+            AccessBase::__get_alt_base_3::<UnionMonostateAvailable, string>(__vs),
+        );
+    }
+
+    #[inline]
+    pub unsafe fn __dispatch_3_move(
+        __f: *mut GenericConstructClosureCopyableAnyMoveConstructor,
+        __vs: *mut __base<UnionCopyableAny0>,
+    ) {
+        __invoke::<
+            GenericConstructClosureCopyableAnyMoveConstructor,
+            *mut __alt<3, CopyableAny>,
+            __alt<3, CopyableAny>,
+            0,
+            (),
+            0,
+            0,
+            0,
+        >(__f, AccessBase::__get_alt_3::<UnionCopyableAny0, CopyableAny, UnionCopyableAny0, ()>(__vs));
+    }
+
+    #[inline]
+    pub unsafe fn __dispatch_3_move_2(
+        __f: *mut GenericConstructClosureI8U8,
+        __vs: *mut __base<UnionAvailable<UnionI8VariantU8, 0>>,
+    ) {
+        __invoke::<GenericConstructClosureI8U8, *mut AltU8, AltU8, 0, (), 0, 0, 0>(
             __f,
             AccessBase::__get_alt_3::<
-                ElementOfImplCorpusType,
-                ListI8VariantTupleAllocator,
-                ListI8TupleAllocator,
-                VectorU16Allocator,
-                UnionElementOfImplCorpusTypeI8U16,
-                UnionElementOfImplCorpusTypeI8U16,
-                UnionI8VariantTupleListU16,
-                UnionI8TupleListU16,
+                UnionAvailable<UnionI8VariantU8, 0>,
+                vector<u8, allocator<u8>>,
+                UnionAvailable<UnionI8VariantU8, 0>,
+                (),
             >(__vs),
         );
     }
 
     #[inline]
-    pub unsafe fn __dispatch_3_base_move_4(__f: *mut CtorGenericConstructClosureUsize, __vs: *mut BaseMonostateUsize) {
-        __invoke::<CtorGenericConstructClosureUsize, *mut AltStringBasicString3, AltStringBasicString3, 0, 0, ()>(
+    pub unsafe fn __dispatch_3_move_3(
+        __f: *mut GenericConstructClosureI8U16,
+        __vs: *mut __base<UnionAvailable<UnionI8VariantU16, 0>>,
+    ) {
+        __invoke::<GenericConstructClosureI8U16, *mut AltU16, AltU16, 0, (), 0, 0, 0>(
             __f,
-            AccessBase::__get_alt_3_2::<UnionF64>(__vs),
+            AccessBase::__get_alt_3::<
+                UnionAvailable<UnionI8VariantU16, 0>,
+                vector<u16, allocator<u16>>,
+                UnionAvailable<UnionI8VariantU16, 0>,
+                (),
+            >(__vs),
+        );
+    }
+
+    #[inline]
+    pub unsafe fn __dispatch_3_move_4(
+        __f: *mut GenericConstructClosureUsize,
+        __vs: *mut __base<UnionMonostateAvailable>,
+    ) {
+        __invoke::<GenericConstructClosureUsize, *mut __alt<3, string>, __alt<3, string>, 0, (), 0, 0, 0>(
+            __f,
+            AccessBase::__get_alt_3::<UnionMonostateAvailable, string, UnionMonostateAvailable, UnionStringBasicString>(
+                __vs,
+            ),
         );
     }
 }
 
-impl __base_dispatcher_2<4> {
+impl __base_dispatcher<4> {
     #[inline]
-    pub unsafe fn __dispatch_4_base_ref(__f: *mut DestroyClosure<TraitsMonostateUsize>, __vs: *mut BaseMonostateUsize) {
-        __invoke_destroy_closure_4::<TraitsMonostateUsize, 4, IRObject>(
+    pub unsafe fn __dispatch_4_ref(__f: *mut DestroyClosure<TraitsF64>, __vs: *mut __base<UnionMonostateAvailable>) {
+        __invoke_destroy_closure_3::<TraitsF64, 4, IRObject>(
             __f,
-            AccessBase::__get_alt_4::<*mut UnionF64>(__vs),
+            AccessBase::__get_alt_4::<*mut UnionStringBasicString>(__vs),
         );
     }
 
     #[inline]
-    pub unsafe fn __dispatch_4_base(__f: *mut CtorGenericConstructClosureString, __vs: *const BaseMonostateUsize) {
-        __invoke::<
-            CtorGenericConstructClosureString,
-            *const __alt<4, VectorIRObject>,
-            *const __alt<4, VectorIRObject>,
-            0,
-            0,
-            (),
-        >(__f, AccessBase::__get_alt_base_4(__vs));
+    pub unsafe fn __dispatch_4(__f: *mut GenericConstructClosureString, __vs: *const __base<UnionMonostateAvailable>) {
+        __invoke::<GenericConstructClosureString, *const AltIRObject, *const AltIRObject, 0, (), 0, 0, 0>(
+            __f,
+            AccessBase::__get_alt_base_4(__vs),
+        );
     }
 
     #[inline]
-    pub unsafe fn __dispatch_4_base_move(__f: *mut CtorGenericConstructClosureUsize, __vs: *mut BaseMonostateUsize) {
-        __invoke::<CtorGenericConstructClosureUsize, *mut __alt<4, VectorIRObject>, __alt<4, VectorIRObject>, 0, 0, ()>(
+    pub unsafe fn __dispatch_4_move(
+        __f: *mut GenericConstructClosureUsize,
+        __vs: *mut __base<UnionMonostateAvailable>,
+    ) {
+        __invoke::<GenericConstructClosureUsize, *mut AltIRObject, AltIRObject, 0, (), 0, 0, 0>(
             __f,
-            AccessBase::__get_alt_4::<UnionF64>(__vs),
+            AccessBase::__get_alt_4::<UnionStringBasicString>(__vs),
         );
     }
 }
 
 impl VisitationBase {
     #[inline]
-    pub unsafe fn __visit_alt_at_copyable_any_traits_copy_constructor(
+    pub unsafe fn __visit_alt_at_copyable_any_copy_constructor(
         __index: usize,
-        __visitor: *mut CtorGenericConstructClosureCopyableAnyCopyableAnyTraitsCopyConstructor,
-        __vs: *const __copy_constructor<TraitsCopyableAnyCopyableAny, BaseCopyableAnyCopyableAny>,
+        __visitor: *mut GenericConstructClosureCopyableAnyCopyConstructor,
+        __vs: *const CopyConstructorCopyableAny,
     ) {
-        rt::known(*Farray4_4::index(VISIT_ALT_AT_FDIAGONAL_COPYABLE_ANY_TRAITS_COPY_CONSTRUCTOR.p(), __index))(
+        rt::known(*__farray::<
+            Option<unsafe fn(*mut GenericConstructClosureCopyableAnyCopyConstructor, *const __base<UnionCopyableAny0>)>,
+            4,
+        >::index(VISIT_ALT_AT_FDIAGONAL_COPYABLE_ANY_COPY_CONSTRUCTOR.p(), __index))(
             __visitor,
-            BaseCopyableAnyCopyableAny::__as_base_const(&raw const (*__vs).base.base.base.base),
+            __base::<UnionCopyableAny0>::__as_base(&raw const (*__vs).base.base.base.base),
         );
     }
 
     #[inline]
-    pub unsafe fn __visit_alt_at_copyable_any_traits_copy_constructor_2(
+    pub unsafe fn __visit_alt_at_copyable_any_copy_constructor_2(
         __index: usize,
-        __visitor: *mut CtorGenericConstructClosureCopyableAnyList,
-        __vs: *const __copy_constructor<TraitsCopyableAnyCopyableAnyListTuple, BaseCopyableAnyCopyableAnyListTuple>,
+        __visitor: *mut GenericConstructClosureCopyableAnyList,
+        __vs: *const CopyConstructorStringTuple,
     ) {
-        rt::known(*Farray3_6::index(VISIT_ALT_AT_FDIAGONAL_COPYABLE_ANY_TRAITS_COPY_CONSTRUCTOR_2.p(), __index))(
+        rt::known(*__farray_3_6::index(VISIT_ALT_AT_FDIAGONAL_COPYABLE_ANY_COPY_CONSTRUCTOR_2.p(), __index))(
             __visitor,
-            BaseCopyableAnyCopyableAnyListTuple::__as_base_const(&raw const (*__vs).base.base.base.base),
+            __base::<UnionAvailable<UnionCopyableAnyList, 0, CopyableAny>>::__as_base(
+                &raw const (*__vs).base.base.base.base,
+            ),
         );
     }
 
     #[inline]
-    pub unsafe fn __visit_alt_at_element_of_impl_corpus_type_traits_copy_constructor(
+    pub unsafe fn __visit_alt_at_element_of_impl_corpus_type_copy_constructor(
         __index: usize,
-        __visitor: *mut CtorGenericConstructClosureU8,
-        __vs: *const __copy_constructor<TraitsElementOfImplCorpusTypeU8, BaseElementOfImplCorpusTypeI8U8>,
+        __visitor: *mut GenericConstructClosureU8,
+        __vs: *const __copy_constructor<TraitsI8U8, UnionAvailable<UnionI8VariantU8, 0>>,
     ) {
-        rt::known(*Farray4_5::index(
-            VISIT_ALT_AT_FDIAGONAL_ELEMENT_OF_IMPL_CORPUS_TYPE_TRAITS_COPY_CONSTRUCTOR.p(),
+        rt::known(*__farray_4_3::index(
+            VISIT_ALT_AT_FDIAGONAL_ELEMENT_OF_IMPL_CORPUS_TYPE_COPY_CONSTRUCTOR.p(),
             __index,
-        ))(__visitor, BaseElementOfImplCorpusTypeI8U8::__as_base_const(&raw const (*__vs).base.base.base.base));
-    }
-
-    #[inline]
-    pub unsafe fn __visit_alt_at_element_of_impl_corpus_type_traits_copy_constructor_2(
-        __index: usize,
-        __visitor: *mut CtorGenericConstructClosureU16,
-        __vs: *const __copy_constructor<TraitsElementOfImplCorpusTypeU16, BaseElementOfImplCorpusTypeI8U16>,
-    ) {
-        rt::known(*Farray4_6::index(
-            VISIT_ALT_AT_FDIAGONAL_ELEMENT_OF_IMPL_CORPUS_TYPE_TRAITS_COPY_CONSTRUCTOR_2.p(),
-            __index,
-        ))(__visitor, BaseElementOfImplCorpusTypeI8U16::__as_base_const(&raw const (*__vs).base.base.base.base));
-    }
-
-    #[inline]
-    pub unsafe fn __visit_alt_at_monostate___traits___copy_constructor(
-        __index: usize,
-        __visitor: *mut CtorGenericConstructClosureRegexpDFAEdge,
-        __vs: *const __copy_constructor<TraitsMonostateRegexpDFAEdge, BaseMonostateRegexpDFAEdge>,
-    ) {
-        rt::known(*Farray3_7::index(VISIT_ALT_AT_FDIAGONAL_MONOSTATE_TRAITS_COPY_CONSTRUCTOR.p(), __index))(
-            __visitor,
-            BaseMonostateRegexpDFAEdge::__as_base_const(&raw const (*__vs).base.base.base.base),
+        ))(
+            __visitor, __base::<UnionAvailable<UnionI8VariantU8, 0>>::__as_base(&raw const (*__vs).base.base.base.base)
         );
     }
 
     #[inline]
-    pub unsafe fn __visit_alt_at_monostate___traits___copy_constructor_2(
+    pub unsafe fn __visit_alt_at_element_of_impl_corpus_type_copy_constructor_2(
         __index: usize,
-        __visitor: *mut CtorGenericConstructClosureString,
-        __vs: *const __copy_constructor<TraitsMonostateUsize, BaseMonostateUsize>,
+        __visitor: *mut GenericConstructClosureU16,
+        __vs: *const __copy_constructor<TraitsI8U16, UnionAvailable<UnionI8VariantU16, 0>>,
     ) {
-        rt::known(*Farray5_2::index(VISIT_ALT_AT_FDIAGONAL_MONOSTATE_TRAITS_COPY_CONSTRUCTOR_2.p(), __index))(
+        rt::known(*__farray_4_4::index(
+            VISIT_ALT_AT_FDIAGONAL_ELEMENT_OF_IMPL_CORPUS_TYPE_COPY_CONSTRUCTOR_2.p(),
+            __index,
+        ))(
             __visitor,
-            BaseMonostateUsize::__as_base_const(&raw const (*__vs).base.base.base.base),
+            __base::<UnionAvailable<UnionI8VariantU16, 0>>::__as_base(&raw const (*__vs).base.base.base.base),
+        );
+    }
+
+    #[inline]
+    pub unsafe fn __visit_alt_at_monostate_copy_constructor(
+        __index: usize,
+        __visitor: *mut GenericConstructClosureRegexpDFAEdge,
+        __vs: *const CopyConstructorASTNode,
+    ) {
+        rt::known(*__farray_3_7::index(VISIT_ALT_AT_FDIAGONAL_MONOSTATE_COPY_CONSTRUCTOR.p(), __index))(
+            __visitor,
+            __base::<UnionAvailable<UnionRegexpDFAEdge, 0, monostate>>::__as_base(
+                &raw const (*__vs).base.base.base.base,
+            ),
+        );
+    }
+
+    #[inline]
+    pub unsafe fn __visit_alt_at_monostate_copy_constructor_2(
+        __index: usize,
+        __visitor: *mut GenericConstructClosureString,
+        __vs: *const __copy_constructor<TraitsF64, UnionMonostateAvailable>,
+    ) {
+        rt::known(*__farray::<
+            Option<unsafe fn(*mut GenericConstructClosureString, *const __base<UnionMonostateAvailable>)>,
+            5,
+        >::index(VISIT_ALT_AT_FDIAGONAL_MONOSTATE_COPY_CONSTRUCTOR_2.p(), __index))(
+            __visitor,
+            __base::<UnionMonostateAvailable>::__as_base(&raw const (*__vs).base.base.base.base),
         );
     }
 
     #[inline]
     pub unsafe fn __visit_alt_at_variant(
         __index: usize,
-        __visitor: *mut CtorGenericConstructClosureElementOfImplCorpusTypeTupleVariantTupleList,
-        __vs: *const __copy_constructor<
-            TraitsElementOfImplCorpusTypeTupleVariantTupleListTuple,
-            BaseElementOfImplCorpusTypeTupleVariantTupleListTuple,
-        >,
+        __visitor: *mut GenericConstructClosureElementOfImplCorpusTypeTuple,
+        __vs: *const __copy_constructor<TraitsElementOfImplCorpusTypeVariant, UnionElementOfImplCorpusTypeList>,
     ) {
-        rt::known(*Farray3_8::index(VISIT_ALT_AT_FDIAGONAL_VARIANT.p(), __index))(
+        rt::known(*__farray::<
+            Option<
+                unsafe fn(
+                    *mut GenericConstructClosureElementOfImplCorpusTypeTuple,
+                    *const __base<UnionElementOfImplCorpusTypeList>,
+                ),
+            >,
+            3,
+        >::index(VISIT_ALT_AT_FDIAGONAL_VARIANT.p(), __index))(
             __visitor,
-            BaseElementOfImplCorpusTypeTupleVariantTupleListTuple::__as_base_const(
-                __vs as *const BaseElementOfImplCorpusTypeTupleVariantTupleListTuple,
+            __base::<UnionElementOfImplCorpusTypeList>::__as_base(
+                __vs as *const __base<UnionElementOfImplCorpusTypeList>,
             ),
         );
     }
@@ -2829,116 +2238,138 @@ impl VisitationBase {
     #[inline]
     pub unsafe fn __visit_alt_at_variant_2(
         __index: usize,
-        __visitor: *mut CtorGenericConstructClosureElementOfImplCorpusType,
-        __vs: *const __copy_constructor<TraitsTuple, BaseTuple>,
+        __visitor: *mut GenericConstructClosureElementOfImplCorpusType,
+        __vs: *const __copy_constructor<__traits_2<TupleVariant, TupleVariant>, UnionTupleList>,
     ) {
-        rt::known(*Farray2_19::index(VISIT_ALT_AT_FDIAGONAL_VARIANT_2.p(), __index))(
+        rt::known(*__farray::<
+            Option<unsafe fn(*mut GenericConstructClosureElementOfImplCorpusType, *const __base<UnionTupleList>)>,
+            2,
+        >::index(VISIT_ALT_AT_FDIAGONAL_VARIANT_2.p(), __index))(
             __visitor,
-            BaseTuple::__as_base_const(&raw const (*__vs).base.base.base.base),
+            __base::<UnionTupleList>::__as_base(&raw const (*__vs).base.base.base.base),
         );
     }
 
     #[inline]
-    pub unsafe fn __visit_alt_at_function_type_traits_copy_constructor(
+    pub unsafe fn __visit_alt_at_function_type_copy_constructor(
         __index: usize,
-        __visitor: *mut CtorGenericConstructClosureFunctionType,
-        __vs: *const __copy_constructor<TraitsFunctionType, BaseFunctionType>,
+        __visitor: *mut GenericConstructClosureFunctionType,
+        __vs: *const CopyConstructorArrayType,
     ) {
-        rt::known(*Farray3_9::index(VISIT_ALT_AT_FDIAGONAL_FUNCTION_TYPE_TRAITS_COPY_CONSTRUCTOR.p(), __index))(
+        rt::known(*__farray::<
+            Option<unsafe fn(*mut GenericConstructClosureFunctionType, *const __base<UnionFunctionType>)>,
+            3,
+        >::index(VISIT_ALT_AT_FDIAGONAL_FUNCTION_TYPE_COPY_CONSTRUCTOR.p(), __index))(
             __visitor,
-            BaseFunctionType::__as_base_const(&raw const (*__vs).base.base.base.base),
+            __base::<UnionFunctionType>::__as_base(&raw const (*__vs).base.base.base.base),
         );
     }
 
     #[inline]
-    pub unsafe fn __visit_alt_at_copyable_any_traits_move_constructor(
+    pub unsafe fn __visit_alt_at_copyable_any_move_constructor(
         __index: usize,
-        __visitor: *mut CtorGenericConstructClosureCopyableAnyCopyableAnyTraitsMoveConstructor,
-        __vs: *mut __move_constructor<TraitsCopyableAnyCopyableAny, BaseCopyableAnyCopyableAny>,
+        __visitor: *mut GenericConstructClosureCopyableAnyMoveConstructor,
+        __vs: *mut MoveConstructorCopyableAny,
     ) {
-        rt::known(*Farray4_7::index(VISIT_ALT_AT_FDIAGONAL_COPYABLE_ANY_TRAITS_MOVE_CONSTRUCTOR.p(), __index))(
+        rt::known(*__farray::<
+            Option<unsafe fn(*mut GenericConstructClosureCopyableAnyMoveConstructor, *mut __base<UnionCopyableAny0>)>,
+            4,
+        >::index(VISIT_ALT_AT_FDIAGONAL_COPYABLE_ANY_MOVE_CONSTRUCTOR.p(), __index))(
             __visitor,
-            BaseCopyableAnyCopyableAny::__as_base_2(__vs as *mut BaseCopyableAnyCopyableAny),
+            __base::<UnionCopyableAny0>::__as_base_move(__vs as *mut __base<UnionCopyableAny0>),
         );
     }
 
     #[inline]
-    pub unsafe fn __visit_alt_at_copyable_any_traits_move_constructor_2(
+    pub unsafe fn __visit_alt_at_copyable_any_move_constructor_2(
         __index: usize,
-        __visitor: *mut CtorGenericConstructClosureCopyableAnyListTuple,
-        __vs: *mut __move_constructor<TraitsCopyableAnyCopyableAnyListTuple, BaseCopyableAnyCopyableAnyListTuple>,
+        __visitor: *mut GenericConstructClosureCopyableAnyTuple,
+        __vs: *mut MoveConstructorStringTuple,
     ) {
-        rt::known(*Farray3_10::index(VISIT_ALT_AT_FDIAGONAL_COPYABLE_ANY_TRAITS_MOVE_CONSTRUCTOR_2.p(), __index))(
+        rt::known(*__farray_3_8::index(VISIT_ALT_AT_FDIAGONAL_COPYABLE_ANY_MOVE_CONSTRUCTOR_2.p(), __index))(
             __visitor,
-            BaseCopyableAnyCopyableAnyListTuple::__as_base_2(__vs as *mut BaseCopyableAnyCopyableAnyListTuple),
+            __base::<UnionAvailable<UnionCopyableAnyList, 0, CopyableAny>>::__as_base_move(
+                __vs as *mut __base<UnionAvailable<UnionCopyableAnyList, 0, CopyableAny>>,
+            ),
         );
     }
 
     #[inline]
-    pub unsafe fn __visit_alt_at_element_of_impl_corpus_type_traits_move_constructor(
+    pub unsafe fn __visit_alt_at_element_of_impl_corpus_type_move_constructor(
         __index: usize,
-        __visitor: *mut CtorGenericConstructClosureI8U8,
-        __vs: *mut __move_constructor<TraitsElementOfImplCorpusTypeU8, BaseElementOfImplCorpusTypeI8U8>,
+        __visitor: *mut GenericConstructClosureI8U8,
+        __vs: *mut __move_constructor<TraitsI8U8, UnionAvailable<UnionI8VariantU8, 0>>,
     ) {
-        rt::known(*Farray4_8::index(
-            VISIT_ALT_AT_FDIAGONAL_ELEMENT_OF_IMPL_CORPUS_TYPE_TRAITS_MOVE_CONSTRUCTOR.p(),
+        rt::known(*__farray_4_5::index(
+            VISIT_ALT_AT_FDIAGONAL_ELEMENT_OF_IMPL_CORPUS_TYPE_MOVE_CONSTRUCTOR.p(),
             __index,
         ))(
-            __visitor, BaseElementOfImplCorpusTypeI8U8::__as_base_2(__vs as *mut BaseElementOfImplCorpusTypeI8U8)
+            __visitor,
+            __base::<UnionAvailable<UnionI8VariantU8, 0>>::__as_base_move(
+                __vs as *mut __base<UnionAvailable<UnionI8VariantU8, 0>>,
+            ),
         );
     }
 
     #[inline]
-    pub unsafe fn __visit_alt_at_element_of_impl_corpus_type_traits_move_constructor_2(
+    pub unsafe fn __visit_alt_at_element_of_impl_corpus_type_move_constructor_2(
         __index: usize,
-        __visitor: *mut CtorGenericConstructClosureI8U16,
-        __vs: *mut __move_constructor<TraitsElementOfImplCorpusTypeU16, BaseElementOfImplCorpusTypeI8U16>,
+        __visitor: *mut GenericConstructClosureI8U16,
+        __vs: *mut __move_constructor<TraitsI8U16, UnionAvailable<UnionI8VariantU16, 0>>,
     ) {
-        rt::known(*Farray4_9::index(
-            VISIT_ALT_AT_FDIAGONAL_ELEMENT_OF_IMPL_CORPUS_TYPE_TRAITS_MOVE_CONSTRUCTOR_2.p(),
+        rt::known(*__farray_4_6::index(
+            VISIT_ALT_AT_FDIAGONAL_ELEMENT_OF_IMPL_CORPUS_TYPE_MOVE_CONSTRUCTOR_2.p(),
             __index,
         ))(
-            __visitor, BaseElementOfImplCorpusTypeI8U16::__as_base_2(__vs as *mut BaseElementOfImplCorpusTypeI8U16)
+            __visitor,
+            __base::<UnionAvailable<UnionI8VariantU16, 0>>::__as_base_move(
+                __vs as *mut __base<UnionAvailable<UnionI8VariantU16, 0>>,
+            ),
         );
     }
 
     #[inline]
-    pub unsafe fn __visit_alt_at_monostate___traits___move_constructor(
+    pub unsafe fn __visit_alt_at_monostate_move_constructor(
         __index: usize,
-        __visitor: *mut CtorGenericConstructClosureRegexpDFAEdgeVector,
-        __vs: *mut __move_constructor<TraitsMonostateRegexpDFAEdge, BaseMonostateRegexpDFAEdge>,
+        __visitor: *mut GenericConstructClosureRegexpDFAEdgeVector,
+        __vs: *mut MoveConstructorASTNode,
     ) {
-        rt::known(*Farray3_11::index(VISIT_ALT_AT_FDIAGONAL_MONOSTATE_TRAITS_MOVE_CONSTRUCTOR.p(), __index))(
+        rt::known(*__farray_3_9::index(VISIT_ALT_AT_FDIAGONAL_MONOSTATE_MOVE_CONSTRUCTOR.p(), __index))(
             __visitor,
-            BaseMonostateRegexpDFAEdge::__as_base_2(__vs as *mut BaseMonostateRegexpDFAEdge),
+            __base::<UnionAvailable<UnionRegexpDFAEdge, 0, monostate>>::__as_base_move(
+                __vs as *mut __base<UnionAvailable<UnionRegexpDFAEdge, 0, monostate>>,
+            ),
         );
     }
 
     #[inline]
-    pub unsafe fn __visit_alt_at_monostate___traits___move_constructor_2(
+    pub unsafe fn __visit_alt_at_monostate_move_constructor_2(
         __index: usize,
-        __visitor: *mut CtorGenericConstructClosureUsize,
-        __vs: *mut __move_constructor<TraitsMonostateUsize, BaseMonostateUsize>,
+        __visitor: *mut GenericConstructClosureUsize,
+        __vs: *mut __move_constructor<TraitsF64, UnionMonostateAvailable>,
     ) {
-        rt::known(*Farray5_3::index(VISIT_ALT_AT_FDIAGONAL_MONOSTATE_TRAITS_MOVE_CONSTRUCTOR_2.p(), __index))(
+        rt::known(*__farray::<
+            Option<unsafe fn(*mut GenericConstructClosureUsize, *mut __base<UnionMonostateAvailable>)>,
+            5,
+        >::index(VISIT_ALT_AT_FDIAGONAL_MONOSTATE_MOVE_CONSTRUCTOR_2.p(), __index))(
             __visitor,
-            BaseMonostateUsize::__as_base_2(__vs as *mut BaseMonostateUsize),
+            __base::<UnionMonostateAvailable>::__as_base_move(__vs as *mut __base<UnionMonostateAvailable>),
         );
     }
 
     #[inline]
     pub unsafe fn __visit_alt_at_tuple(
         __index: usize,
-        __visitor: *mut CtorGenericConstructClosureTupleVariantTupleVariantTupleListTuple,
-        __vs: *mut __move_constructor<
-            TraitsElementOfImplCorpusTypeTupleVariantTupleListTuple,
-            BaseElementOfImplCorpusTypeTupleVariantTupleListTuple,
-        >,
+        __visitor: *mut GenericConstructClosureTupleVariant,
+        __vs: *mut __move_constructor<TraitsElementOfImplCorpusTypeVariant, UnionElementOfImplCorpusTypeList>,
     ) {
-        rt::known(*Farray3_12::index(VISIT_ALT_AT_FDIAGONAL_TUPLE.p(), __index))(
+        rt::known(*__farray::<
+            Option<unsafe fn(*mut GenericConstructClosureTupleVariant, *mut __base<UnionElementOfImplCorpusTypeList>)>,
+            3,
+        >::index(VISIT_ALT_AT_FDIAGONAL_TUPLE.p(), __index))(
             __visitor,
-            BaseElementOfImplCorpusTypeTupleVariantTupleListTuple::__as_base_2(
-                __vs as *mut BaseElementOfImplCorpusTypeTupleVariantTupleListTuple,
+            __base::<UnionElementOfImplCorpusTypeList>::__as_base_move(
+                __vs as *mut __base<UnionElementOfImplCorpusTypeList>,
             ),
         );
     }
@@ -2946,931 +2377,984 @@ impl VisitationBase {
     #[inline]
     pub unsafe fn __visit_alt_at_tuple_2(
         __index: usize,
-        __visitor: *mut CtorGenericConstructClosureTupleListTupleVariantTupleListTuple,
-        __vs: *mut __move_constructor<TraitsTuple, BaseTuple>,
+        __visitor: *mut GenericConstructClosureTupleList,
+        __vs: *mut __move_constructor<__traits_2<TupleVariant, TupleVariant>, UnionTupleList>,
     ) {
-        rt::known(*Farray2_20::index(VISIT_ALT_AT_FDIAGONAL_TUPLE_2.p(), __index))(
+        rt::known(*__farray::<Option<unsafe fn(*mut GenericConstructClosureTupleList, *mut __base<UnionTupleList>)>, 2>::index(VISIT_ALT_AT_FDIAGONAL_TUPLE_2.p(), __index))(__visitor, __base::<UnionTupleList>::__as_base_move(__vs as *mut __base<UnionTupleList>));
+    }
+
+    #[inline]
+    pub unsafe fn __visit_alt_at_function_type_move_constructor(
+        __index: usize,
+        __visitor: *mut GenericConstructClosureStructType,
+        __vs: *mut MoveConstructorArrayType,
+    ) {
+        rt::known(*__farray::<
+            Option<unsafe fn(*mut GenericConstructClosureStructType, *mut __base<UnionFunctionType>)>,
+            3,
+        >::index(VISIT_ALT_AT_FDIAGONAL_FUNCTION_TYPE_MOVE_CONSTRUCTOR.p(), __index))(
             __visitor,
-            BaseTuple::__as_base_2(__vs as *mut BaseTuple),
+            __base::<UnionFunctionType>::__as_base_move(__vs as *mut __base<UnionFunctionType>),
         );
     }
 
     #[inline]
-    pub unsafe fn __visit_alt_at_function_type_traits_move_constructor(
+    pub unsafe fn __visit_alt_at_monostate_assignment_copy_assignment(
         __index: usize,
-        __visitor: *mut CtorGenericConstructClosureStructType,
-        __vs: *mut __move_constructor<TraitsFunctionType, BaseFunctionType>,
+        __visitor: *mut GenericAssignClosureMonostateCopyAssignment,
+        __vs: *mut __assignment<TraitsASTNode, CopyConstructorASTNode>,
+        __vs_2: *const __copy_assignment<TraitsASTNode, CopyConstructorASTNode>,
     ) {
-        rt::known(*Farray3_13::index(VISIT_ALT_AT_FDIAGONAL_FUNCTION_TYPE_TRAITS_MOVE_CONSTRUCTOR.p(), __index))(
+        rt::known(*__farray_3_10::index(VISIT_ALT_AT_FDIAGONAL_MONOSTATE_ASSIGNMENT_COPY_ASSIGNMENT.p(), __index))(
             __visitor,
-            BaseFunctionType::__as_base_2(__vs as *mut BaseFunctionType),
+            __base::<UnionAvailable<UnionRegexpDFAEdge, 0, monostate>>::__as_base_mut(
+                &raw mut (*__vs).base.base.base.base.base,
+            ),
+            __base::<UnionAvailable<UnionRegexpDFAEdge, 0, monostate>>::__as_base(
+                &raw const (*__vs_2).base.base.base.base.base.base.base,
+            ),
         );
     }
 
     #[inline]
-    pub unsafe fn __visit_alt_at_monostate___traits___assignment_ref_monostate___traits___copy_assignment(
+    pub unsafe fn __visit_alt_at_monostate_assignment_move_assignment(
         __index: usize,
-        __visitor: *mut AssignmentGenericAssignClosureMonostateTraitsCopyAssignment,
-        __vs: *mut AssignmentMonostateRegexpDFAEdge,
-        __vs_4: *const CopyAssignmentRegexpDFAEdge,
+        __visitor: *mut GenericAssignClosureMonostateMoveAssignment,
+        __vs: *mut __assignment<TraitsASTNode, CopyConstructorASTNode>,
+        __vs_2: *mut __move_assignment<TraitsASTNode, CopyConstructorASTNode>,
     ) {
-        rt::known(*Farray3_14::index(
-            VISIT_ALT_AT_FDIAGONAL_MONOSTATE_TRAITS_ASSIGNMENT_REF_MONOSTATE_TRAITS_COPY_ASSIGNMENT.p(),
-            __index,
-        ))(
+        rt::known(*__farray_3_11::index(VISIT_ALT_AT_FDIAGONAL_MONOSTATE_ASSIGNMENT_MOVE_ASSIGNMENT.p(), __index))(
             __visitor,
-            BaseMonostateRegexpDFAEdge::__as_base(&raw mut (*__vs).base.base.base.base.base),
-            BaseMonostateRegexpDFAEdge::__as_base_const(&raw const (*__vs_4).base.base.base.base.base.base.base),
+            __base::<UnionAvailable<UnionRegexpDFAEdge, 0, monostate>>::__as_base_mut(
+                &raw mut (*__vs).base.base.base.base.base,
+            ),
+            __base::<UnionAvailable<UnionRegexpDFAEdge, 0, monostate>>::__as_base_move(
+                __vs_2 as *mut __base<UnionAvailable<UnionRegexpDFAEdge, 0, monostate>>,
+            ),
         );
     }
 
     #[inline]
-    pub unsafe fn __visit_alt_at_monostate___traits___assignment_ref_monostate___traits___move_assignment(
+    pub unsafe fn __visit_alt_at_function_type_assignment(
         __index: usize,
-        __visitor: *mut AssignmentGenericAssignClosureMonostateTraitsMoveAssignment,
-        __vs: *mut AssignmentMonostateRegexpDFAEdge,
-        __vs_4: *mut MoveAssignmentMonostateRegexpDFAEdge,
+        __visitor: *mut GenericAssignClosureFunctionType,
+        __vs: *mut AssignmentStructType,
+        __vs_2: *mut MoveAssignmentArrayType,
     ) {
-        rt::known(*Farray3_15::index(
-            VISIT_ALT_AT_FDIAGONAL_MONOSTATE_TRAITS_ASSIGNMENT_REF_MONOSTATE_TRAITS_MOVE_ASSIGNMENT.p(),
-            __index,
-        ))(
+        rt::known(*__farray_3_12::index(VISIT_ALT_AT_FDIAGONAL_FUNCTION_TYPE_ASSIGNMENT.p(), __index))(
             __visitor,
-            BaseMonostateRegexpDFAEdge::__as_base(&raw mut (*__vs).base.base.base.base.base),
-            BaseMonostateRegexpDFAEdge::__as_base_2(__vs_4 as *mut BaseMonostateRegexpDFAEdge),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn __visit_alt_at_function_type_traits_assignment_ref(
-        __index: usize,
-        __visitor: *mut AssignmentGenericAssignClosureFunctionType,
-        __vs: *mut AssignmentFunctionType,
-        __vs_4: *mut MoveAssignmentFunctionType,
-    ) {
-        rt::known(*Farray3_16::index(VISIT_ALT_AT_FDIAGONAL_FUNCTION_TYPE_TRAITS_ASSIGNMENT_REF.p(), __index))(
-            __visitor,
-            BaseFunctionType::__as_base(&raw mut (*__vs).base.base.base.base.base),
-            BaseFunctionType::__as_base_2(__vs_4 as *mut BaseFunctionType),
+            __base::<UnionFunctionType>::__as_base_mut(&raw mut (*__vs).base.base.base.base.base),
+            __base::<UnionFunctionType>::__as_base_move(__vs_2 as *mut __base<UnionFunctionType>),
         );
     }
 }
 
-pub static VISIT_ALT_AT_FDIAGONAL_COPYABLE_ANY_TRAITS_MOVE_CONSTRUCTOR: rt::Const<Farray4_7> =
-    rt::Const::new(Farray4_7 {
-        __buf: [
-            Some(
-                __base_dispatcher_2::<0>::__dispatch_0_base_move
-                    as unsafe fn(
-                        *mut CtorGenericConstructClosureCopyableAnyCopyableAnyTraitsMoveConstructor,
-                        *mut BaseCopyableAnyCopyableAny,
-                    ),
-            ),
-            Some(
-                __base_dispatcher_2::<1>::__dispatch_1_base_move
-                    as unsafe fn(
-                        *mut CtorGenericConstructClosureCopyableAnyCopyableAnyTraitsMoveConstructor,
-                        *mut BaseCopyableAnyCopyableAny,
-                    ),
-            ),
-            Some(
-                __base_dispatcher_2::<2>::__dispatch_2_base_move
-                    as unsafe fn(
-                        *mut CtorGenericConstructClosureCopyableAnyCopyableAnyTraitsMoveConstructor,
-                        *mut BaseCopyableAnyCopyableAny,
-                    ),
-            ),
-            Some(
-                __base_dispatcher_2::<3>::__dispatch_3_base_move
-                    as unsafe fn(
-                        *mut CtorGenericConstructClosureCopyableAnyCopyableAnyTraitsMoveConstructor,
-                        *mut BaseCopyableAnyCopyableAny,
-                    ),
-            ),
-        ],
-    });
-
-pub static VISIT_ALT_AT_FDIAGONAL_FUNCTION_TYPE_TRAITS_MOVE_CONSTRUCTOR: rt::Const<Farray3_13> =
-    rt::Const::new(Farray3_13 {
-        __buf: [
-            Some(
-                __base_dispatcher_2::<0>::__dispatch_0_base_move_9
-                    as unsafe fn(*mut CtorGenericConstructClosureStructType, *mut BaseFunctionType),
-            ),
-            Some(
-                __base_dispatcher_2::<1>::__dispatch_1_base_move_9
-                    as unsafe fn(*mut CtorGenericConstructClosureStructType, *mut BaseFunctionType),
-            ),
-            Some(
-                __base_dispatcher_2::<2>::__dispatch_2_base_move_8
-                    as unsafe fn(*mut CtorGenericConstructClosureStructType, *mut BaseFunctionType),
-            ),
-        ],
-    });
-
-pub static VISIT_ALT_AT_FDIAGONAL_COPYABLE_ANY_TRAITS_COPY_CONSTRUCTOR_2: rt::Const<Farray3_6> =
-    rt::Const::new(Farray3_6 {
-        __buf: [
-            Some(
-                __base_dispatcher_2::<0>::__dispatch_0_base_2
-                    as unsafe fn(
-                        *mut CtorGenericConstructClosureCopyableAnyList,
-                        *const BaseCopyableAnyCopyableAnyListTuple,
-                    ),
-            ),
-            Some(
-                __base_dispatcher_2::<1>::__dispatch_1_base_2
-                    as unsafe fn(
-                        *mut CtorGenericConstructClosureCopyableAnyList,
-                        *const BaseCopyableAnyCopyableAnyListTuple,
-                    ),
-            ),
-            Some(
-                __base_dispatcher_2::<2>::__dispatch_2_base_2
-                    as unsafe fn(
-                        *mut CtorGenericConstructClosureCopyableAnyList,
-                        *const BaseCopyableAnyCopyableAnyListTuple,
-                    ),
-            ),
-        ],
-    });
-
-pub static VISIT_ALT_AT_FDIAGONAL_ELEMENT_OF_IMPL_CORPUS_TYPE_TRAITS_MOVE_CONSTRUCTOR_2: rt::Const<Farray4_9> =
-    rt::Const::new(Farray4_9 {
-        __buf: [
-            Some(
-                __base_dispatcher_2::<0>::__dispatch_0_base_move_4
-                    as unsafe fn(*mut CtorGenericConstructClosureI8U16, *mut BaseElementOfImplCorpusTypeI8U16),
-            ),
-            Some(
-                __base_dispatcher_2::<1>::__dispatch_1_base_move_4
-                    as unsafe fn(*mut CtorGenericConstructClosureI8U16, *mut BaseElementOfImplCorpusTypeI8U16),
-            ),
-            Some(
-                __base_dispatcher_2::<2>::__dispatch_2_base_move_4
-                    as unsafe fn(*mut CtorGenericConstructClosureI8U16, *mut BaseElementOfImplCorpusTypeI8U16),
-            ),
-            Some(
-                __base_dispatcher_2::<3>::__dispatch_3_base_move_3
-                    as unsafe fn(*mut CtorGenericConstructClosureI8U16, *mut BaseElementOfImplCorpusTypeI8U16),
-            ),
-        ],
-    });
-
-pub static VISIT_ALT_AT_FDIAGONAL_ELEMENT_OF_IMPL_CORPUS_TYPE_TRAITS_COPY_CONSTRUCTOR: rt::Const<Farray4_5> =
-    rt::Const::new(Farray4_5 {
-        __buf: [
-            Some(
-                __base_dispatcher_2::<0>::__dispatch_0_base_3
-                    as unsafe fn(*mut CtorGenericConstructClosureU8, *const BaseElementOfImplCorpusTypeI8U8),
-            ),
-            Some(
-                __base_dispatcher_2::<1>::__dispatch_1_base_3
-                    as unsafe fn(*mut CtorGenericConstructClosureU8, *const BaseElementOfImplCorpusTypeI8U8),
-            ),
-            Some(
-                __base_dispatcher_2::<2>::__dispatch_2_base_3
-                    as unsafe fn(*mut CtorGenericConstructClosureU8, *const BaseElementOfImplCorpusTypeI8U8),
-            ),
-            Some(
-                __base_dispatcher_2::<3>::__dispatch_3_base_2
-                    as unsafe fn(*mut CtorGenericConstructClosureU8, *const BaseElementOfImplCorpusTypeI8U8),
-            ),
-        ],
-    });
-
-pub static VISIT_ALT_AT_FDIAGONAL_ELEMENT_OF_IMPL_CORPUS_TYPE_TRAITS_MOVE_CONSTRUCTOR: rt::Const<Farray4_8> =
-    rt::Const::new(Farray4_8 {
-        __buf: [
-            Some(
-                __base_dispatcher_2::<0>::__dispatch_0_base_move_3
-                    as unsafe fn(*mut CtorGenericConstructClosureI8U8, *mut BaseElementOfImplCorpusTypeI8U8),
-            ),
-            Some(
-                __base_dispatcher_2::<1>::__dispatch_1_base_move_3
-                    as unsafe fn(*mut CtorGenericConstructClosureI8U8, *mut BaseElementOfImplCorpusTypeI8U8),
-            ),
-            Some(
-                __base_dispatcher_2::<2>::__dispatch_2_base_move_3
-                    as unsafe fn(*mut CtorGenericConstructClosureI8U8, *mut BaseElementOfImplCorpusTypeI8U8),
-            ),
-            Some(
-                __base_dispatcher_2::<3>::__dispatch_3_base_move_2
-                    as unsafe fn(*mut CtorGenericConstructClosureI8U8, *mut BaseElementOfImplCorpusTypeI8U8),
-            ),
-        ],
-    });
-
-pub static VISIT_ALT_AT_FDIAGONAL_VARIANT_2: rt::Const<Farray2_19> = rt::Const::new(Farray2_19 {
+pub static VISIT_ALT_AT_FDIAGONAL_COPYABLE_ANY_MOVE_CONSTRUCTOR: rt::Const<
+    __farray<
+        Option<unsafe fn(*mut GenericConstructClosureCopyableAnyMoveConstructor, *mut __base<UnionCopyableAny0>)>,
+        4,
+    >,
+> = rt::Const::new(__farray::<
+    Option<unsafe fn(*mut GenericConstructClosureCopyableAnyMoveConstructor, *mut __base<UnionCopyableAny0>)>,
+    4,
+> {
     __buf: [
         Some(
-            __base_dispatcher_2::<0>::__dispatch_0_base_8
-                as unsafe fn(*mut CtorGenericConstructClosureElementOfImplCorpusType, *const BaseTuple),
+            __base_dispatcher::<0>::__dispatch_0_move
+                as unsafe fn(*mut GenericConstructClosureCopyableAnyMoveConstructor, *mut __base<UnionCopyableAny0>),
         ),
         Some(
-            __base_dispatcher_2::<1>::__dispatch_1_base_8
-                as unsafe fn(*mut CtorGenericConstructClosureElementOfImplCorpusType, *const BaseTuple),
+            __base_dispatcher::<1>::__dispatch_1_move
+                as unsafe fn(*mut GenericConstructClosureCopyableAnyMoveConstructor, *mut __base<UnionCopyableAny0>),
+        ),
+        Some(
+            __base_dispatcher::<2>::__dispatch_2_move
+                as unsafe fn(*mut GenericConstructClosureCopyableAnyMoveConstructor, *mut __base<UnionCopyableAny0>),
+        ),
+        Some(
+            __base_dispatcher::<3>::__dispatch_3_move
+                as unsafe fn(*mut GenericConstructClosureCopyableAnyMoveConstructor, *mut __base<UnionCopyableAny0>),
         ),
     ],
 });
 
-pub static VISIT_ALT_AT_FDIAGONAL_TUPLE: rt::Const<Farray3_12> = rt::Const::new(Farray3_12 {
+pub static VISIT_ALT_AT_FDIAGONAL_FUNCTION_TYPE_MOVE_CONSTRUCTOR: rt::Const<
+    __farray<Option<unsafe fn(*mut GenericConstructClosureStructType, *mut __base<UnionFunctionType>)>, 3>,
+> = rt::Const::new(__farray::<
+    Option<unsafe fn(*mut GenericConstructClosureStructType, *mut __base<UnionFunctionType>)>,
+    3,
+> {
     __buf: [
         Some(
-            __base_dispatcher_2::<0>::__dispatch_0_base_move_7
-                as unsafe fn(
-                    *mut CtorGenericConstructClosureTupleVariantTupleVariantTupleListTuple,
-                    *mut BaseElementOfImplCorpusTypeTupleVariantTupleListTuple,
-                ),
+            __base_dispatcher::<0>::__dispatch_0_move_9
+                as unsafe fn(*mut GenericConstructClosureStructType, *mut __base<UnionFunctionType>),
         ),
         Some(
-            __base_dispatcher_2::<1>::__dispatch_1_base_move_7
-                as unsafe fn(
-                    *mut CtorGenericConstructClosureTupleVariantTupleVariantTupleListTuple,
-                    *mut BaseElementOfImplCorpusTypeTupleVariantTupleListTuple,
-                ),
+            __base_dispatcher::<1>::__dispatch_1_move_9
+                as unsafe fn(*mut GenericConstructClosureStructType, *mut __base<UnionFunctionType>),
         ),
         Some(
-            __base_dispatcher_2::<2>::__dispatch_2_base_move_7
-                as unsafe fn(
-                    *mut CtorGenericConstructClosureTupleVariantTupleVariantTupleListTuple,
-                    *mut BaseElementOfImplCorpusTypeTupleVariantTupleListTuple,
-                ),
+            __base_dispatcher::<2>::__dispatch_2_move_8
+                as unsafe fn(*mut GenericConstructClosureStructType, *mut __base<UnionFunctionType>),
         ),
     ],
 });
 
-pub static VISIT_ALT_AT_FDIAGONAL_ELEMENT_OF_IMPL_CORPUS_TYPE_TRAITS_COPY_CONSTRUCTOR_2: rt::Const<Farray4_6> =
-    rt::Const::new(Farray4_6 {
+pub static VISIT_ALT_AT_FDIAGONAL_COPYABLE_ANY_COPY_CONSTRUCTOR_2: rt::Const<__farray_3_6> =
+    rt::Const::new(__farray_3_6 {
         __buf: [
             Some(
-                __base_dispatcher_2::<0>::__dispatch_0_base_4
-                    as unsafe fn(*mut CtorGenericConstructClosureU16, *const BaseElementOfImplCorpusTypeI8U16),
+                __base_dispatcher::<0>::__dispatch_0_2
+                    as unsafe fn(
+                        *mut GenericConstructClosureCopyableAnyList,
+                        *const __base<UnionAvailable<UnionCopyableAnyList, 0, CopyableAny>>,
+                    ),
             ),
             Some(
-                __base_dispatcher_2::<1>::__dispatch_1_base_4
-                    as unsafe fn(*mut CtorGenericConstructClosureU16, *const BaseElementOfImplCorpusTypeI8U16),
+                __base_dispatcher::<1>::__dispatch_1_2
+                    as unsafe fn(
+                        *mut GenericConstructClosureCopyableAnyList,
+                        *const __base<UnionAvailable<UnionCopyableAnyList, 0, CopyableAny>>,
+                    ),
             ),
             Some(
-                __base_dispatcher_2::<2>::__dispatch_2_base_4
-                    as unsafe fn(*mut CtorGenericConstructClosureU16, *const BaseElementOfImplCorpusTypeI8U16),
-            ),
-            Some(
-                __base_dispatcher_2::<3>::__dispatch_3_base_3
-                    as unsafe fn(*mut CtorGenericConstructClosureU16, *const BaseElementOfImplCorpusTypeI8U16),
+                __base_dispatcher::<2>::__dispatch_2_2
+                    as unsafe fn(
+                        *mut GenericConstructClosureCopyableAnyList,
+                        *const __base<UnionAvailable<UnionCopyableAnyList, 0, CopyableAny>>,
+                    ),
             ),
         ],
     });
 
-pub static VISIT_ALT_AT_FDIAGONAL_MONOSTATE_TRAITS_COPY_CONSTRUCTOR_2: rt::Const<Farray5_2> =
-    rt::Const::new(Farray5_2 {
+pub static VISIT_ALT_AT_FDIAGONAL_ELEMENT_OF_IMPL_CORPUS_TYPE_MOVE_CONSTRUCTOR_2: rt::Const<__farray_4_6> =
+    rt::Const::new(__farray_4_6 {
         __buf: [
             Some(
-                __base_dispatcher_2::<0>::__dispatch_0_base_6
-                    as unsafe fn(*mut CtorGenericConstructClosureString, *const BaseMonostateUsize),
+                __base_dispatcher::<0>::__dispatch_0_move_4
+                    as unsafe fn(*mut GenericConstructClosureI8U16, *mut __base<UnionAvailable<UnionI8VariantU16, 0>>),
             ),
             Some(
-                __base_dispatcher_2::<1>::__dispatch_1_base_6
-                    as unsafe fn(*mut CtorGenericConstructClosureString, *const BaseMonostateUsize),
+                __base_dispatcher::<1>::__dispatch_1_move_4
+                    as unsafe fn(*mut GenericConstructClosureI8U16, *mut __base<UnionAvailable<UnionI8VariantU16, 0>>),
             ),
             Some(
-                __base_dispatcher_2::<2>::__dispatch_2_base_6
-                    as unsafe fn(*mut CtorGenericConstructClosureString, *const BaseMonostateUsize),
+                __base_dispatcher::<2>::__dispatch_2_move_4
+                    as unsafe fn(*mut GenericConstructClosureI8U16, *mut __base<UnionAvailable<UnionI8VariantU16, 0>>),
             ),
             Some(
-                __base_dispatcher_2::<3>::__dispatch_3_base_4
-                    as unsafe fn(*mut CtorGenericConstructClosureString, *const BaseMonostateUsize),
-            ),
-            Some(
-                __base_dispatcher_2::<4>::__dispatch_4_base
-                    as unsafe fn(*mut CtorGenericConstructClosureString, *const BaseMonostateUsize),
+                __base_dispatcher::<3>::__dispatch_3_move_3
+                    as unsafe fn(*mut GenericConstructClosureI8U16, *mut __base<UnionAvailable<UnionI8VariantU16, 0>>),
             ),
         ],
     });
 
-pub static VISIT_ALT_AT_FDIAGONAL_MONOSTATE_TRAITS_ASSIGNMENT_REF_MONOSTATE_TRAITS_COPY_ASSIGNMENT: rt::Const<
-    Farray3_14,
-> = rt::Const::new(Farray3_14 {
+pub static VISIT_ALT_AT_FDIAGONAL_ELEMENT_OF_IMPL_CORPUS_TYPE_COPY_CONSTRUCTOR: rt::Const<__farray_4_3> =
+    rt::Const::new(__farray_4_3 {
+        __buf: [
+            Some(
+                __base_dispatcher::<0>::__dispatch_0_3
+                    as unsafe fn(*mut GenericConstructClosureU8, *const __base<UnionAvailable<UnionI8VariantU8, 0>>),
+            ),
+            Some(
+                __base_dispatcher::<1>::__dispatch_1_3
+                    as unsafe fn(*mut GenericConstructClosureU8, *const __base<UnionAvailable<UnionI8VariantU8, 0>>),
+            ),
+            Some(
+                __base_dispatcher::<2>::__dispatch_2_3
+                    as unsafe fn(*mut GenericConstructClosureU8, *const __base<UnionAvailable<UnionI8VariantU8, 0>>),
+            ),
+            Some(
+                __base_dispatcher::<3>::__dispatch_3_2
+                    as unsafe fn(*mut GenericConstructClosureU8, *const __base<UnionAvailable<UnionI8VariantU8, 0>>),
+            ),
+        ],
+    });
+
+pub static VISIT_ALT_AT_FDIAGONAL_ELEMENT_OF_IMPL_CORPUS_TYPE_MOVE_CONSTRUCTOR: rt::Const<__farray_4_5> =
+    rt::Const::new(__farray_4_5 {
+        __buf: [
+            Some(
+                __base_dispatcher::<0>::__dispatch_0_move_3
+                    as unsafe fn(*mut GenericConstructClosureI8U8, *mut __base<UnionAvailable<UnionI8VariantU8, 0>>),
+            ),
+            Some(
+                __base_dispatcher::<1>::__dispatch_1_move_3
+                    as unsafe fn(*mut GenericConstructClosureI8U8, *mut __base<UnionAvailable<UnionI8VariantU8, 0>>),
+            ),
+            Some(
+                __base_dispatcher::<2>::__dispatch_2_move_3
+                    as unsafe fn(*mut GenericConstructClosureI8U8, *mut __base<UnionAvailable<UnionI8VariantU8, 0>>),
+            ),
+            Some(
+                __base_dispatcher::<3>::__dispatch_3_move_2
+                    as unsafe fn(*mut GenericConstructClosureI8U8, *mut __base<UnionAvailable<UnionI8VariantU8, 0>>),
+            ),
+        ],
+    });
+
+pub static VISIT_ALT_AT_FDIAGONAL_VARIANT_2: rt::Const<
+    __farray<Option<unsafe fn(*mut GenericConstructClosureElementOfImplCorpusType, *const __base<UnionTupleList>)>, 2>,
+> = rt::Const::new(__farray::<
+    Option<unsafe fn(*mut GenericConstructClosureElementOfImplCorpusType, *const __base<UnionTupleList>)>,
+    2,
+> {
     __buf: [
         Some(
-            __base_dispatcher::<0>::__dispatch_generic_assign_closure_0_base
-                as unsafe fn(
-                    *mut AssignmentGenericAssignClosureMonostateTraitsCopyAssignment,
-                    *mut BaseMonostateRegexpDFAEdge,
-                    *const BaseMonostateRegexpDFAEdge,
-                ),
+            __base_dispatcher::<0>::__dispatch_0_8
+                as unsafe fn(*mut GenericConstructClosureElementOfImplCorpusType, *const __base<UnionTupleList>),
         ),
         Some(
-            __base_dispatcher::<1>::__dispatch_generic_assign_closure_1_base
-                as unsafe fn(
-                    *mut AssignmentGenericAssignClosureMonostateTraitsCopyAssignment,
-                    *mut BaseMonostateRegexpDFAEdge,
-                    *const BaseMonostateRegexpDFAEdge,
-                ),
-        ),
-        Some(
-            __base_dispatcher::<2>::__dispatch_generic_assign_closure_2_base
-                as unsafe fn(
-                    *mut AssignmentGenericAssignClosureMonostateTraitsCopyAssignment,
-                    *mut BaseMonostateRegexpDFAEdge,
-                    *const BaseMonostateRegexpDFAEdge,
-                ),
+            __base_dispatcher::<1>::__dispatch_1_8
+                as unsafe fn(*mut GenericConstructClosureElementOfImplCorpusType, *const __base<UnionTupleList>),
         ),
     ],
 });
 
-pub static VISIT_ALT_AT_FDIAGONAL_FUNCTION_TYPE_TRAITS_COPY_CONSTRUCTOR: rt::Const<Farray3_9> =
-    rt::Const::new(Farray3_9 {
-        __buf: [
-            Some(
-                __base_dispatcher_2::<0>::__dispatch_0_base_9
-                    as unsafe fn(*mut CtorGenericConstructClosureFunctionType, *const BaseFunctionType),
-            ),
-            Some(
-                __base_dispatcher_2::<1>::__dispatch_1_base_9
-                    as unsafe fn(*mut CtorGenericConstructClosureFunctionType, *const BaseFunctionType),
-            ),
-            Some(
-                __base_dispatcher_2::<2>::__dispatch_2_base_8
-                    as unsafe fn(*mut CtorGenericConstructClosureFunctionType, *const BaseFunctionType),
-            ),
-        ],
-    });
-
-pub static VISIT_ALT_AT_FDIAGONAL_COPYABLE_ANY_TRAITS_COPY_CONSTRUCTOR: rt::Const<Farray4_4> =
-    rt::Const::new(Farray4_4 {
-        __buf: [
-            Some(
-                __base_dispatcher_2::<0>::__dispatch_0_base
-                    as unsafe fn(
-                        *mut CtorGenericConstructClosureCopyableAnyCopyableAnyTraitsCopyConstructor,
-                        *const BaseCopyableAnyCopyableAny,
-                    ),
-            ),
-            Some(
-                __base_dispatcher_2::<1>::__dispatch_1_base
-                    as unsafe fn(
-                        *mut CtorGenericConstructClosureCopyableAnyCopyableAnyTraitsCopyConstructor,
-                        *const BaseCopyableAnyCopyableAny,
-                    ),
-            ),
-            Some(
-                __base_dispatcher_2::<2>::__dispatch_2_base
-                    as unsafe fn(
-                        *mut CtorGenericConstructClosureCopyableAnyCopyableAnyTraitsCopyConstructor,
-                        *const BaseCopyableAnyCopyableAny,
-                    ),
-            ),
-            Some(
-                __base_dispatcher_2::<3>::__dispatch_3_base
-                    as unsafe fn(
-                        *mut CtorGenericConstructClosureCopyableAnyCopyableAnyTraitsCopyConstructor,
-                        *const BaseCopyableAnyCopyableAny,
-                    ),
-            ),
-        ],
-    });
-
-pub static VISIT_ALT_AT_FDIAGONAL_FUNCTION_TYPE_TRAITS_ASSIGNMENT_REF: rt::Const<Farray3_16> =
-    rt::Const::new(Farray3_16 {
-        __buf: [
-            Some(
-                __base_dispatcher::<0>::__dispatch_generic_assign_closure_0_base_move_2
-                    as unsafe fn(
-                        *mut AssignmentGenericAssignClosureFunctionType,
-                        *mut BaseFunctionType,
-                        *mut BaseFunctionType,
-                    ),
-            ),
-            Some(
-                __base_dispatcher::<1>::__dispatch_generic_assign_closure_1_base_move_2
-                    as unsafe fn(
-                        *mut AssignmentGenericAssignClosureFunctionType,
-                        *mut BaseFunctionType,
-                        *mut BaseFunctionType,
-                    ),
-            ),
-            Some(
-                __base_dispatcher::<2>::__dispatch_generic_assign_closure_2_base_move_2
-                    as unsafe fn(
-                        *mut AssignmentGenericAssignClosureFunctionType,
-                        *mut BaseFunctionType,
-                        *mut BaseFunctionType,
-                    ),
-            ),
-        ],
-    });
-
-pub static VISIT_ALT_AT_FDIAGONAL_MONOSTATE_TRAITS_MOVE_CONSTRUCTOR_2: rt::Const<Farray5_3> =
-    rt::Const::new(Farray5_3 {
-        __buf: [
-            Some(
-                __base_dispatcher_2::<0>::__dispatch_0_base_move_6
-                    as unsafe fn(*mut CtorGenericConstructClosureUsize, *mut BaseMonostateUsize),
-            ),
-            Some(
-                __base_dispatcher_2::<1>::__dispatch_1_base_move_6
-                    as unsafe fn(*mut CtorGenericConstructClosureUsize, *mut BaseMonostateUsize),
-            ),
-            Some(
-                __base_dispatcher_2::<2>::__dispatch_2_base_move_6
-                    as unsafe fn(*mut CtorGenericConstructClosureUsize, *mut BaseMonostateUsize),
-            ),
-            Some(
-                __base_dispatcher_2::<3>::__dispatch_3_base_move_4
-                    as unsafe fn(*mut CtorGenericConstructClosureUsize, *mut BaseMonostateUsize),
-            ),
-            Some(
-                __base_dispatcher_2::<4>::__dispatch_4_base_move
-                    as unsafe fn(*mut CtorGenericConstructClosureUsize, *mut BaseMonostateUsize),
-            ),
-        ],
-    });
-
-pub static VISIT_ALT_AT_FDIAGONAL_COPYABLE_ANY_TRAITS_MOVE_CONSTRUCTOR_2: rt::Const<Farray3_10> =
-    rt::Const::new(Farray3_10 {
-        __buf: [
-            Some(
-                __base_dispatcher_2::<0>::__dispatch_0_base_move_2
-                    as unsafe fn(
-                        *mut CtorGenericConstructClosureCopyableAnyListTuple,
-                        *mut BaseCopyableAnyCopyableAnyListTuple,
-                    ),
-            ),
-            Some(
-                __base_dispatcher_2::<1>::__dispatch_1_base_move_2
-                    as unsafe fn(
-                        *mut CtorGenericConstructClosureCopyableAnyListTuple,
-                        *mut BaseCopyableAnyCopyableAnyListTuple,
-                    ),
-            ),
-            Some(
-                __base_dispatcher_2::<2>::__dispatch_2_base_move_2
-                    as unsafe fn(
-                        *mut CtorGenericConstructClosureCopyableAnyListTuple,
-                        *mut BaseCopyableAnyCopyableAnyListTuple,
-                    ),
-            ),
-        ],
-    });
-
-pub static VISIT_ALT_AT_FDIAGONAL_MONOSTATE_TRAITS_MOVE_CONSTRUCTOR: rt::Const<Farray3_11> =
-    rt::Const::new(Farray3_11 {
-        __buf: [
-            Some(
-                __base_dispatcher_2::<0>::__dispatch_0_base_move_5
-                    as unsafe fn(*mut CtorGenericConstructClosureRegexpDFAEdgeVector, *mut BaseMonostateRegexpDFAEdge),
-            ),
-            Some(
-                __base_dispatcher_2::<1>::__dispatch_1_base_move_5
-                    as unsafe fn(*mut CtorGenericConstructClosureRegexpDFAEdgeVector, *mut BaseMonostateRegexpDFAEdge),
-            ),
-            Some(
-                __base_dispatcher_2::<2>::__dispatch_2_base_move_5
-                    as unsafe fn(*mut CtorGenericConstructClosureRegexpDFAEdgeVector, *mut BaseMonostateRegexpDFAEdge),
-            ),
-        ],
-    });
-
-pub static VISIT_ALT_AT_FDIAGONAL_MONOSTATE_TRAITS_ASSIGNMENT_REF_MONOSTATE_TRAITS_MOVE_ASSIGNMENT: rt::Const<
-    Farray3_15,
-> = rt::Const::new(Farray3_15 {
+pub static VISIT_ALT_AT_FDIAGONAL_TUPLE: rt::Const<
+    __farray<
+        Option<unsafe fn(*mut GenericConstructClosureTupleVariant, *mut __base<UnionElementOfImplCorpusTypeList>)>,
+        3,
+    >,
+> = rt::Const::new(__farray::<
+    Option<unsafe fn(*mut GenericConstructClosureTupleVariant, *mut __base<UnionElementOfImplCorpusTypeList>)>,
+    3,
+> {
     __buf: [
         Some(
-            __base_dispatcher::<0>::__dispatch_generic_assign_closure_0_base_move
+            __base_dispatcher::<0>::__dispatch_0_move_7
+                as unsafe fn(*mut GenericConstructClosureTupleVariant, *mut __base<UnionElementOfImplCorpusTypeList>),
+        ),
+        Some(
+            __base_dispatcher::<1>::__dispatch_1_move_7
+                as unsafe fn(*mut GenericConstructClosureTupleVariant, *mut __base<UnionElementOfImplCorpusTypeList>),
+        ),
+        Some(
+            __base_dispatcher::<2>::__dispatch_2_move_7
+                as unsafe fn(*mut GenericConstructClosureTupleVariant, *mut __base<UnionElementOfImplCorpusTypeList>),
+        ),
+    ],
+});
+
+pub static VISIT_ALT_AT_FDIAGONAL_ELEMENT_OF_IMPL_CORPUS_TYPE_COPY_CONSTRUCTOR_2: rt::Const<__farray_4_4> =
+    rt::Const::new(__farray_4_4 {
+        __buf: [
+            Some(
+                __base_dispatcher::<0>::__dispatch_0_4
+                    as unsafe fn(*mut GenericConstructClosureU16, *const __base<UnionAvailable<UnionI8VariantU16, 0>>),
+            ),
+            Some(
+                __base_dispatcher::<1>::__dispatch_1_4
+                    as unsafe fn(*mut GenericConstructClosureU16, *const __base<UnionAvailable<UnionI8VariantU16, 0>>),
+            ),
+            Some(
+                __base_dispatcher::<2>::__dispatch_2_4
+                    as unsafe fn(*mut GenericConstructClosureU16, *const __base<UnionAvailable<UnionI8VariantU16, 0>>),
+            ),
+            Some(
+                __base_dispatcher::<3>::__dispatch_3_3
+                    as unsafe fn(*mut GenericConstructClosureU16, *const __base<UnionAvailable<UnionI8VariantU16, 0>>),
+            ),
+        ],
+    });
+
+pub static VISIT_ALT_AT_FDIAGONAL_MONOSTATE_COPY_CONSTRUCTOR_2: rt::Const<
+    __farray<Option<unsafe fn(*mut GenericConstructClosureString, *const __base<UnionMonostateAvailable>)>, 5>,
+> = rt::Const::new(__farray::<
+    Option<unsafe fn(*mut GenericConstructClosureString, *const __base<UnionMonostateAvailable>)>,
+    5,
+> {
+    __buf: [
+        Some(
+            __base_dispatcher::<0>::__dispatch_0_6
+                as unsafe fn(*mut GenericConstructClosureString, *const __base<UnionMonostateAvailable>),
+        ),
+        Some(
+            __base_dispatcher::<1>::__dispatch_1_6
+                as unsafe fn(*mut GenericConstructClosureString, *const __base<UnionMonostateAvailable>),
+        ),
+        Some(
+            __base_dispatcher::<2>::__dispatch_2_6
+                as unsafe fn(*mut GenericConstructClosureString, *const __base<UnionMonostateAvailable>),
+        ),
+        Some(
+            __base_dispatcher::<3>::__dispatch_3_4
+                as unsafe fn(*mut GenericConstructClosureString, *const __base<UnionMonostateAvailable>),
+        ),
+        Some(
+            __base_dispatcher::<4>::__dispatch_4
+                as unsafe fn(*mut GenericConstructClosureString, *const __base<UnionMonostateAvailable>),
+        ),
+    ],
+});
+
+pub static VISIT_ALT_AT_FDIAGONAL_MONOSTATE_ASSIGNMENT_COPY_ASSIGNMENT: rt::Const<__farray_3_10> =
+    rt::Const::new(__farray_3_10 {
+        __buf: [
+            Some(
+                __base_dispatcher_2::<0>::__dispatch_generic_assign_closure_0
+                    as unsafe fn(
+                        *mut GenericAssignClosureMonostateCopyAssignment,
+                        *mut __base<UnionAvailable<UnionRegexpDFAEdge, 0, monostate>>,
+                        *const __base<UnionAvailable<UnionRegexpDFAEdge, 0, monostate>>,
+                    ),
+            ),
+            Some(
+                __base_dispatcher_2::<1>::__dispatch_generic_assign_closure_1
+                    as unsafe fn(
+                        *mut GenericAssignClosureMonostateCopyAssignment,
+                        *mut __base<UnionAvailable<UnionRegexpDFAEdge, 0, monostate>>,
+                        *const __base<UnionAvailable<UnionRegexpDFAEdge, 0, monostate>>,
+                    ),
+            ),
+            Some(
+                __base_dispatcher_2::<2>::__dispatch_generic_assign_closure_2
+                    as unsafe fn(
+                        *mut GenericAssignClosureMonostateCopyAssignment,
+                        *mut __base<UnionAvailable<UnionRegexpDFAEdge, 0, monostate>>,
+                        *const __base<UnionAvailable<UnionRegexpDFAEdge, 0, monostate>>,
+                    ),
+            ),
+        ],
+    });
+
+pub static VISIT_ALT_AT_FDIAGONAL_FUNCTION_TYPE_COPY_CONSTRUCTOR: rt::Const<
+    __farray<Option<unsafe fn(*mut GenericConstructClosureFunctionType, *const __base<UnionFunctionType>)>, 3>,
+> = rt::Const::new(__farray::<
+    Option<unsafe fn(*mut GenericConstructClosureFunctionType, *const __base<UnionFunctionType>)>,
+    3,
+> {
+    __buf: [
+        Some(
+            __base_dispatcher::<0>::__dispatch_0_9
+                as unsafe fn(*mut GenericConstructClosureFunctionType, *const __base<UnionFunctionType>),
+        ),
+        Some(
+            __base_dispatcher::<1>::__dispatch_1_9
+                as unsafe fn(*mut GenericConstructClosureFunctionType, *const __base<UnionFunctionType>),
+        ),
+        Some(
+            __base_dispatcher::<2>::__dispatch_2_8
+                as unsafe fn(*mut GenericConstructClosureFunctionType, *const __base<UnionFunctionType>),
+        ),
+    ],
+});
+
+pub static VISIT_ALT_AT_FDIAGONAL_COPYABLE_ANY_COPY_CONSTRUCTOR: rt::Const<
+    __farray<
+        Option<unsafe fn(*mut GenericConstructClosureCopyableAnyCopyConstructor, *const __base<UnionCopyableAny0>)>,
+        4,
+    >,
+> = rt::Const::new(__farray::<
+    Option<unsafe fn(*mut GenericConstructClosureCopyableAnyCopyConstructor, *const __base<UnionCopyableAny0>)>,
+    4,
+> {
+    __buf: [
+        Some(
+            __base_dispatcher::<0>::__dispatch_0
+                as unsafe fn(*mut GenericConstructClosureCopyableAnyCopyConstructor, *const __base<UnionCopyableAny0>),
+        ),
+        Some(
+            __base_dispatcher::<1>::__dispatch_1
+                as unsafe fn(*mut GenericConstructClosureCopyableAnyCopyConstructor, *const __base<UnionCopyableAny0>),
+        ),
+        Some(
+            __base_dispatcher::<2>::__dispatch_2
+                as unsafe fn(*mut GenericConstructClosureCopyableAnyCopyConstructor, *const __base<UnionCopyableAny0>),
+        ),
+        Some(
+            __base_dispatcher::<3>::__dispatch_3
+                as unsafe fn(*mut GenericConstructClosureCopyableAnyCopyConstructor, *const __base<UnionCopyableAny0>),
+        ),
+    ],
+});
+
+pub static VISIT_ALT_AT_FDIAGONAL_FUNCTION_TYPE_ASSIGNMENT: rt::Const<__farray_3_12> = rt::Const::new(__farray_3_12 {
+    __buf: [
+        Some(
+            __base_dispatcher_2::<0>::__dispatch_generic_assign_closure_0_move_2
                 as unsafe fn(
-                    *mut AssignmentGenericAssignClosureMonostateTraitsMoveAssignment,
-                    *mut BaseMonostateRegexpDFAEdge,
-                    *mut BaseMonostateRegexpDFAEdge,
+                    *mut GenericAssignClosureFunctionType,
+                    *mut __base<UnionFunctionType>,
+                    *mut __base<UnionFunctionType>,
                 ),
         ),
         Some(
-            __base_dispatcher::<1>::__dispatch_generic_assign_closure_1_base_move
+            __base_dispatcher_2::<1>::__dispatch_generic_assign_closure_1_move_2
                 as unsafe fn(
-                    *mut AssignmentGenericAssignClosureMonostateTraitsMoveAssignment,
-                    *mut BaseMonostateRegexpDFAEdge,
-                    *mut BaseMonostateRegexpDFAEdge,
+                    *mut GenericAssignClosureFunctionType,
+                    *mut __base<UnionFunctionType>,
+                    *mut __base<UnionFunctionType>,
                 ),
         ),
         Some(
-            __base_dispatcher::<2>::__dispatch_generic_assign_closure_2_base_move
+            __base_dispatcher_2::<2>::__dispatch_generic_assign_closure_2_move_2
                 as unsafe fn(
-                    *mut AssignmentGenericAssignClosureMonostateTraitsMoveAssignment,
-                    *mut BaseMonostateRegexpDFAEdge,
-                    *mut BaseMonostateRegexpDFAEdge,
+                    *mut GenericAssignClosureFunctionType,
+                    *mut __base<UnionFunctionType>,
+                    *mut __base<UnionFunctionType>,
                 ),
         ),
     ],
 });
 
-pub static VISIT_ALT_AT_FDIAGONAL_VARIANT: rt::Const<Farray3_8> = rt::Const::new(Farray3_8 {
+pub static VISIT_ALT_AT_FDIAGONAL_MONOSTATE_MOVE_CONSTRUCTOR_2: rt::Const<
+    __farray<Option<unsafe fn(*mut GenericConstructClosureUsize, *mut __base<UnionMonostateAvailable>)>, 5>,
+> = rt::Const::new(__farray::<
+    Option<unsafe fn(*mut GenericConstructClosureUsize, *mut __base<UnionMonostateAvailable>)>,
+    5,
+> {
     __buf: [
         Some(
-            __base_dispatcher_2::<0>::__dispatch_0_base_7
+            __base_dispatcher::<0>::__dispatch_0_move_6
+                as unsafe fn(*mut GenericConstructClosureUsize, *mut __base<UnionMonostateAvailable>),
+        ),
+        Some(
+            __base_dispatcher::<1>::__dispatch_1_move_6
+                as unsafe fn(*mut GenericConstructClosureUsize, *mut __base<UnionMonostateAvailable>),
+        ),
+        Some(
+            __base_dispatcher::<2>::__dispatch_2_move_6
+                as unsafe fn(*mut GenericConstructClosureUsize, *mut __base<UnionMonostateAvailable>),
+        ),
+        Some(
+            __base_dispatcher::<3>::__dispatch_3_move_4
+                as unsafe fn(*mut GenericConstructClosureUsize, *mut __base<UnionMonostateAvailable>),
+        ),
+        Some(
+            __base_dispatcher::<4>::__dispatch_4_move
+                as unsafe fn(*mut GenericConstructClosureUsize, *mut __base<UnionMonostateAvailable>),
+        ),
+    ],
+});
+
+pub static VISIT_ALT_AT_FDIAGONAL_COPYABLE_ANY_MOVE_CONSTRUCTOR_2: rt::Const<__farray_3_8> =
+    rt::Const::new(__farray_3_8 {
+        __buf: [
+            Some(
+                __base_dispatcher::<0>::__dispatch_0_move_2
+                    as unsafe fn(
+                        *mut GenericConstructClosureCopyableAnyTuple,
+                        *mut __base<UnionAvailable<UnionCopyableAnyList, 0, CopyableAny>>,
+                    ),
+            ),
+            Some(
+                __base_dispatcher::<1>::__dispatch_1_move_2
+                    as unsafe fn(
+                        *mut GenericConstructClosureCopyableAnyTuple,
+                        *mut __base<UnionAvailable<UnionCopyableAnyList, 0, CopyableAny>>,
+                    ),
+            ),
+            Some(
+                __base_dispatcher::<2>::__dispatch_2_move_2
+                    as unsafe fn(
+                        *mut GenericConstructClosureCopyableAnyTuple,
+                        *mut __base<UnionAvailable<UnionCopyableAnyList, 0, CopyableAny>>,
+                    ),
+            ),
+        ],
+    });
+
+pub static VISIT_ALT_AT_FDIAGONAL_MONOSTATE_MOVE_CONSTRUCTOR: rt::Const<__farray_3_9> = rt::Const::new(__farray_3_9 {
+    __buf: [
+        Some(
+            __base_dispatcher::<0>::__dispatch_0_move_5
                 as unsafe fn(
-                    *mut CtorGenericConstructClosureElementOfImplCorpusTypeTupleVariantTupleList,
-                    *const BaseElementOfImplCorpusTypeTupleVariantTupleListTuple,
+                    *mut GenericConstructClosureRegexpDFAEdgeVector,
+                    *mut __base<UnionAvailable<UnionRegexpDFAEdge, 0, monostate>>,
                 ),
         ),
         Some(
-            __base_dispatcher_2::<1>::__dispatch_1_base_7
+            __base_dispatcher::<1>::__dispatch_1_move_5
                 as unsafe fn(
-                    *mut CtorGenericConstructClosureElementOfImplCorpusTypeTupleVariantTupleList,
-                    *const BaseElementOfImplCorpusTypeTupleVariantTupleListTuple,
+                    *mut GenericConstructClosureRegexpDFAEdgeVector,
+                    *mut __base<UnionAvailable<UnionRegexpDFAEdge, 0, monostate>>,
                 ),
         ),
         Some(
-            __base_dispatcher_2::<2>::__dispatch_2_base_7
+            __base_dispatcher::<2>::__dispatch_2_move_5
                 as unsafe fn(
-                    *mut CtorGenericConstructClosureElementOfImplCorpusTypeTupleVariantTupleList,
-                    *const BaseElementOfImplCorpusTypeTupleVariantTupleListTuple,
+                    *mut GenericConstructClosureRegexpDFAEdgeVector,
+                    *mut __base<UnionAvailable<UnionRegexpDFAEdge, 0, monostate>>,
                 ),
         ),
     ],
 });
 
-pub static VISIT_ALT_AT_FDIAGONAL_TUPLE_2: rt::Const<Farray2_20> = rt::Const::new(Farray2_20 {
+pub static VISIT_ALT_AT_FDIAGONAL_MONOSTATE_ASSIGNMENT_MOVE_ASSIGNMENT: rt::Const<__farray_3_11> =
+    rt::Const::new(__farray_3_11 {
+        __buf: [
+            Some(
+                __base_dispatcher_2::<0>::__dispatch_generic_assign_closure_0_move
+                    as unsafe fn(
+                        *mut GenericAssignClosureMonostateMoveAssignment,
+                        *mut __base<UnionAvailable<UnionRegexpDFAEdge, 0, monostate>>,
+                        *mut __base<UnionAvailable<UnionRegexpDFAEdge, 0, monostate>>,
+                    ),
+            ),
+            Some(
+                __base_dispatcher_2::<1>::__dispatch_generic_assign_closure_1_move
+                    as unsafe fn(
+                        *mut GenericAssignClosureMonostateMoveAssignment,
+                        *mut __base<UnionAvailable<UnionRegexpDFAEdge, 0, monostate>>,
+                        *mut __base<UnionAvailable<UnionRegexpDFAEdge, 0, monostate>>,
+                    ),
+            ),
+            Some(
+                __base_dispatcher_2::<2>::__dispatch_generic_assign_closure_2_move
+                    as unsafe fn(
+                        *mut GenericAssignClosureMonostateMoveAssignment,
+                        *mut __base<UnionAvailable<UnionRegexpDFAEdge, 0, monostate>>,
+                        *mut __base<UnionAvailable<UnionRegexpDFAEdge, 0, monostate>>,
+                    ),
+            ),
+        ],
+    });
+
+pub static VISIT_ALT_AT_FDIAGONAL_VARIANT: rt::Const<
+    __farray<
+        Option<
+            unsafe fn(
+                *mut GenericConstructClosureElementOfImplCorpusTypeTuple,
+                *const __base<UnionElementOfImplCorpusTypeList>,
+            ),
+        >,
+        3,
+    >,
+> = rt::Const::new(__farray::<
+    Option<
+        unsafe fn(
+            *mut GenericConstructClosureElementOfImplCorpusTypeTuple,
+            *const __base<UnionElementOfImplCorpusTypeList>,
+        ),
+    >,
+    3,
+> {
     __buf: [
         Some(
-            __base_dispatcher_2::<0>::__dispatch_0_base_move_8
-                as unsafe fn(*mut CtorGenericConstructClosureTupleListTupleVariantTupleListTuple, *mut BaseTuple),
+            __base_dispatcher::<0>::__dispatch_0_7
+                as unsafe fn(
+                    *mut GenericConstructClosureElementOfImplCorpusTypeTuple,
+                    *const __base<UnionElementOfImplCorpusTypeList>,
+                ),
         ),
         Some(
-            __base_dispatcher_2::<1>::__dispatch_1_base_move_8
-                as unsafe fn(*mut CtorGenericConstructClosureTupleListTupleVariantTupleListTuple, *mut BaseTuple),
+            __base_dispatcher::<1>::__dispatch_1_7
+                as unsafe fn(
+                    *mut GenericConstructClosureElementOfImplCorpusTypeTuple,
+                    *const __base<UnionElementOfImplCorpusTypeList>,
+                ),
+        ),
+        Some(
+            __base_dispatcher::<2>::__dispatch_2_7
+                as unsafe fn(
+                    *mut GenericConstructClosureElementOfImplCorpusTypeTuple,
+                    *const __base<UnionElementOfImplCorpusTypeList>,
+                ),
         ),
     ],
 });
 
-pub static VISIT_ALT_AT_FDIAGONAL_MONOSTATE_TRAITS_COPY_CONSTRUCTOR: rt::Const<Farray3_7> = rt::Const::new(Farray3_7 {
+pub static VISIT_ALT_AT_FDIAGONAL_TUPLE_2: rt::Const<
+    __farray<Option<unsafe fn(*mut GenericConstructClosureTupleList, *mut __base<UnionTupleList>)>, 2>,
+> = rt::Const::new(__farray::<
+    Option<unsafe fn(*mut GenericConstructClosureTupleList, *mut __base<UnionTupleList>)>,
+    2,
+> {
     __buf: [
         Some(
-            __base_dispatcher_2::<0>::__dispatch_0_base_5
-                as unsafe fn(*mut CtorGenericConstructClosureRegexpDFAEdge, *const BaseMonostateRegexpDFAEdge),
+            __base_dispatcher::<0>::__dispatch_0_move_8
+                as unsafe fn(*mut GenericConstructClosureTupleList, *mut __base<UnionTupleList>),
         ),
         Some(
-            __base_dispatcher_2::<1>::__dispatch_1_base_5
-                as unsafe fn(*mut CtorGenericConstructClosureRegexpDFAEdge, *const BaseMonostateRegexpDFAEdge),
+            __base_dispatcher::<1>::__dispatch_1_move_8
+                as unsafe fn(*mut GenericConstructClosureTupleList, *mut __base<UnionTupleList>),
+        ),
+    ],
+});
+
+pub static VISIT_ALT_AT_FDIAGONAL_MONOSTATE_COPY_CONSTRUCTOR: rt::Const<__farray_3_7> = rt::Const::new(__farray_3_7 {
+    __buf: [
+        Some(
+            __base_dispatcher::<0>::__dispatch_0_5
+                as unsafe fn(
+                    *mut GenericConstructClosureRegexpDFAEdge,
+                    *const __base<UnionAvailable<UnionRegexpDFAEdge, 0, monostate>>,
+                ),
         ),
         Some(
-            __base_dispatcher_2::<2>::__dispatch_2_base_5
-                as unsafe fn(*mut CtorGenericConstructClosureRegexpDFAEdge, *const BaseMonostateRegexpDFAEdge),
+            __base_dispatcher::<1>::__dispatch_1_5
+                as unsafe fn(
+                    *mut GenericConstructClosureRegexpDFAEdge,
+                    *const __base<UnionAvailable<UnionRegexpDFAEdge, 0, monostate>>,
+                ),
+        ),
+        Some(
+            __base_dispatcher::<2>::__dispatch_2_5
+                as unsafe fn(
+                    *mut GenericConstructClosureRegexpDFAEdge,
+                    *const __base<UnionAvailable<UnionRegexpDFAEdge, 0, monostate>>,
+                ),
         ),
     ],
 });
 
 impl VisitationBase {
     #[inline]
-    pub unsafe fn __visit_alt_copyable_any(
-        __visitor: *mut DestroyClosure<TraitsCopyableAnyCopyableAny>,
-        __vs: *mut __dtor<TraitsCopyableAnyCopyableAny, BaseCopyableAnyCopyableAny>,
-    ) {
-        rt::known(*Self::__at::<TraitsCopyableAnyCopyableAny, BaseCopyableAnyCopyableAny, 4>(
+    pub unsafe fn __visit_alt_copyable_any(__visitor: *mut DestroyClosureCopyableAny, __vs: *mut DtorCopyableAny) {
+        rt::known(*Self::__at::<__traits_4<CopyableAny, CopyableAny, CopyableAny, CopyableAny>, UnionCopyableAny0, 4>(
             VISIT_ALT_FMATRIX_COPYABLE_ANY.p(),
-            BaseCopyableAnyCopyableAny::index(__vs as *const BaseCopyableAnyCopyableAny),
-        ))(__visitor, BaseCopyableAnyCopyableAny::__as_base(__vs as *mut BaseCopyableAnyCopyableAny));
+            __base::<UnionCopyableAny0>::index(__vs as *const __base<UnionCopyableAny0>),
+        ))(__visitor, __base::<UnionCopyableAny0>::__as_base_mut(__vs as *mut __base<UnionCopyableAny0>));
     }
 
     #[inline]
-    pub unsafe fn __visit_alt_copyable_any_2(
-        __visitor: *mut DestroyClosure<TraitsCopyableAnyCopyableAnyListTuple>,
-        __vs: *mut __dtor<TraitsCopyableAnyCopyableAnyListTuple, BaseCopyableAnyCopyableAnyListTuple>,
-    ) {
-        rt::known(*Self::__at::<TraitsCopyableAnyCopyableAnyListTuple, BaseCopyableAnyCopyableAnyListTuple, 3>(
+    pub unsafe fn __visit_alt_copyable_any_2(__visitor: *mut DestroyClosure<TraitsString>, __vs: *mut DtorStringTuple) {
+        rt::known(*Self::__at::<TraitsString, UnionAvailable<UnionCopyableAnyList, 0, CopyableAny>, 3>(
             VISIT_ALT_FMATRIX_COPYABLE_ANY_2.p(),
-            BaseCopyableAnyCopyableAnyListTuple::index(__vs as *const BaseCopyableAnyCopyableAnyListTuple),
+            __base::<UnionAvailable<UnionCopyableAnyList, 0, CopyableAny>>::index(
+                __vs as *const __base<UnionAvailable<UnionCopyableAnyList, 0, CopyableAny>>,
+            ),
         ))(
-            __visitor, BaseCopyableAnyCopyableAnyListTuple::__as_base(__vs as *mut BaseCopyableAnyCopyableAnyListTuple)
+            __visitor,
+            __base::<UnionAvailable<UnionCopyableAnyList, 0, CopyableAny>>::__as_base_mut(
+                __vs as *mut __base<UnionAvailable<UnionCopyableAnyList, 0, CopyableAny>>,
+            ),
         );
     }
 
     #[inline]
     pub unsafe fn __visit_alt_element_of_impl_corpus_type(
-        __visitor: *mut DestroyClosure<TraitsElementOfImplCorpusTypeU8>,
-        __vs: *mut __dtor<TraitsElementOfImplCorpusTypeU8, BaseElementOfImplCorpusTypeI8U8>,
+        __visitor: *mut DestroyClosure<TraitsI8U8>,
+        __vs: *mut __dtor<TraitsI8U8, UnionAvailable<UnionI8VariantU8, 0>>,
     ) {
-        rt::known(*Self::__at::<TraitsElementOfImplCorpusTypeU8, BaseElementOfImplCorpusTypeI8U8, 4>(
+        rt::known(*Self::__at::<TraitsI8U8, UnionAvailable<UnionI8VariantU8, 0>, 4>(
             VISIT_ALT_FMATRIX_ELEMENT_OF_IMPL_CORPUS_TYPE.p(),
-            BaseElementOfImplCorpusTypeI8U8::index(__vs as *const BaseElementOfImplCorpusTypeI8U8),
-        ))(__visitor, BaseElementOfImplCorpusTypeI8U8::__as_base(__vs as *mut BaseElementOfImplCorpusTypeI8U8));
-    }
-
-    #[inline]
-    pub unsafe fn __visit_alt_element_of_impl_corpus_type_2(
-        __visitor: *mut DestroyClosure<TraitsElementOfImplCorpusTypeU16>,
-        __vs: *mut __dtor<TraitsElementOfImplCorpusTypeU16, BaseElementOfImplCorpusTypeI8U16>,
-    ) {
-        rt::known(*Self::__at::<TraitsElementOfImplCorpusTypeU16, BaseElementOfImplCorpusTypeI8U16, 4>(
-            VISIT_ALT_FMATRIX_ELEMENT_OF_IMPL_CORPUS_TYPE_2.p(),
-            BaseElementOfImplCorpusTypeI8U16::index(__vs as *const BaseElementOfImplCorpusTypeI8U16),
+            __base::<UnionAvailable<UnionI8VariantU8, 0>>::index(
+                __vs as *const __base<UnionAvailable<UnionI8VariantU8, 0>>,
+            ),
         ))(
-            __visitor, BaseElementOfImplCorpusTypeI8U16::__as_base(__vs as *mut BaseElementOfImplCorpusTypeI8U16)
+            __visitor,
+            __base::<UnionAvailable<UnionI8VariantU8, 0>>::__as_base_mut(
+                __vs as *mut __base<UnionAvailable<UnionI8VariantU8, 0>>,
+            ),
         );
     }
 
     #[inline]
-    pub unsafe fn __visit_alt_monostate(
-        __visitor: *mut DestroyClosure<TraitsMonostateRegexpDFAEdge>,
-        __vs: *mut __dtor<TraitsMonostateRegexpDFAEdge, BaseMonostateRegexpDFAEdge>,
+    pub unsafe fn __visit_alt_element_of_impl_corpus_type_2(
+        __visitor: *mut DestroyClosure<TraitsI8U16>,
+        __vs: *mut __dtor<TraitsI8U16, UnionAvailable<UnionI8VariantU16, 0>>,
     ) {
-        rt::known(*Self::__at::<TraitsMonostateRegexpDFAEdge, BaseMonostateRegexpDFAEdge, 3>(
+        rt::known(*Self::__at::<TraitsI8U16, UnionAvailable<UnionI8VariantU16, 0>, 4>(
+            VISIT_ALT_FMATRIX_ELEMENT_OF_IMPL_CORPUS_TYPE_2.p(),
+            __base::<UnionAvailable<UnionI8VariantU16, 0>>::index(
+                __vs as *const __base<UnionAvailable<UnionI8VariantU16, 0>>,
+            ),
+        ))(
+            __visitor,
+            __base::<UnionAvailable<UnionI8VariantU16, 0>>::__as_base_mut(
+                __vs as *mut __base<UnionAvailable<UnionI8VariantU16, 0>>,
+            ),
+        );
+    }
+
+    #[inline]
+    pub unsafe fn __visit_alt_monostate(__visitor: *mut DestroyClosure<TraitsASTNode>, __vs: *mut DtorASTNode) {
+        rt::known(*Self::__at::<TraitsASTNode, UnionAvailable<UnionRegexpDFAEdge, 0, monostate>, 3>(
             VISIT_ALT_FMATRIX_MONOSTATE.p(),
-            BaseMonostateRegexpDFAEdge::index(__vs as *const BaseMonostateRegexpDFAEdge),
-        ))(__visitor, BaseMonostateRegexpDFAEdge::__as_base(__vs as *mut BaseMonostateRegexpDFAEdge));
+            __base::<UnionAvailable<UnionRegexpDFAEdge, 0, monostate>>::index(
+                __vs as *const __base<UnionAvailable<UnionRegexpDFAEdge, 0, monostate>>,
+            ),
+        ))(
+            __visitor,
+            __base::<UnionAvailable<UnionRegexpDFAEdge, 0, monostate>>::__as_base_mut(
+                __vs as *mut __base<UnionAvailable<UnionRegexpDFAEdge, 0, monostate>>,
+            ),
+        );
     }
 
     #[inline]
     pub unsafe fn __visit_alt_monostate_2(
-        __visitor: *mut DestroyClosure<TraitsMonostateUsize>,
-        __vs: *mut __dtor<TraitsMonostateUsize, BaseMonostateUsize>,
+        __visitor: *mut DestroyClosure<TraitsF64>,
+        __vs: *mut __dtor<TraitsF64, UnionMonostateAvailable>,
     ) {
-        rt::known(*Self::__at::<TraitsMonostateUsize, BaseMonostateUsize, 5>(
+        rt::known(*Self::__at::<TraitsF64, UnionMonostateAvailable, 5>(
             VISIT_ALT_FMATRIX_MONOSTATE_2.p(),
-            BaseMonostateUsize::index(__vs as *const BaseMonostateUsize),
-        ))(__visitor, BaseMonostateUsize::__as_base(__vs as *mut BaseMonostateUsize));
+            __base::<UnionMonostateAvailable>::index(__vs as *const __base<UnionMonostateAvailable>),
+        ))(
+            __visitor, __base::<UnionMonostateAvailable>::__as_base_mut(__vs as *mut __base<UnionMonostateAvailable>)
+        );
     }
 
     #[inline]
     pub unsafe fn __visit_alt_variant(
-        __visitor: *mut DestroyClosure<TraitsElementOfImplCorpusTypeTupleVariantTupleListTuple>,
-        __vs: *mut __dtor<
-            TraitsElementOfImplCorpusTypeTupleVariantTupleListTuple,
-            BaseElementOfImplCorpusTypeTupleVariantTupleListTuple,
-        >,
+        __visitor: *mut DestroyClosure<TraitsElementOfImplCorpusTypeVariant>,
+        __vs: *mut __dtor<TraitsElementOfImplCorpusTypeVariant, UnionElementOfImplCorpusTypeList>,
     ) {
-        rt::known(*Self::__at::<
-            TraitsElementOfImplCorpusTypeTupleVariantTupleListTuple,
-            BaseElementOfImplCorpusTypeTupleVariantTupleListTuple,
-            3,
-        >(
+        rt::known(*Self::__at::<TraitsElementOfImplCorpusTypeVariant, UnionElementOfImplCorpusTypeList, 3>(
             VISIT_ALT_FMATRIX_VARIANT.p(),
-            BaseElementOfImplCorpusTypeTupleVariantTupleListTuple::index(
-                __vs as *const BaseElementOfImplCorpusTypeTupleVariantTupleListTuple,
-            ),
+            __base::<UnionElementOfImplCorpusTypeList>::index(__vs as *const __base<UnionElementOfImplCorpusTypeList>),
         ))(
             __visitor,
-            BaseElementOfImplCorpusTypeTupleVariantTupleListTuple::__as_base(
-                __vs as *mut BaseElementOfImplCorpusTypeTupleVariantTupleListTuple,
+            __base::<UnionElementOfImplCorpusTypeList>::__as_base_mut(
+                __vs as *mut __base<UnionElementOfImplCorpusTypeList>,
             ),
         );
     }
 
     #[inline]
     pub unsafe fn __visit_alt_variant_2(
-        __visitor: *mut DestroyClosure<TraitsTuple>,
-        __vs: *mut __dtor<TraitsTuple, BaseTuple>,
+        __visitor: *mut DestroyClosure<__traits_2<TupleVariant, TupleVariant>>,
+        __vs: *mut __dtor<__traits_2<TupleVariant, TupleVariant>, UnionTupleList>,
     ) {
-        rt::known(*Self::__at::<TraitsTuple, BaseTuple, 2>(
+        rt::known(*Self::__at::<__traits_2<TupleVariant, TupleVariant>, UnionTupleList, 2>(
             VISIT_ALT_FMATRIX_VARIANT_2.p(),
-            BaseTuple::index(__vs as *const BaseTuple),
-        ))(__visitor, BaseTuple::__as_base(__vs as *mut BaseTuple));
+            __base::<UnionTupleList>::index(__vs as *const __base<UnionTupleList>),
+        ))(__visitor, __base::<UnionTupleList>::__as_base_mut(__vs as *mut __base<UnionTupleList>));
     }
 
     #[inline]
     pub unsafe fn __visit_alt_function_type(
-        __visitor: *mut DestroyClosure<TraitsFunctionType>,
-        __vs: *mut __dtor<TraitsFunctionType, BaseFunctionType>,
+        __visitor: *mut DestroyClosure<__traits<FunctionType, StructType, ArrayType>>,
+        __vs: *mut DtorArrayType,
     ) {
-        rt::known(*Self::__at::<TraitsFunctionType, BaseFunctionType, 3>(
+        rt::known(*Self::__at::<__traits<FunctionType, StructType, ArrayType>, UnionFunctionType, 3>(
             VISIT_ALT_FMATRIX_FUNCTION_TYPE.p(),
-            BaseFunctionType::index(__vs as *const BaseFunctionType),
-        ))(__visitor, BaseFunctionType::__as_base(__vs as *mut BaseFunctionType));
+            __base::<UnionFunctionType>::index(__vs as *const __base<UnionFunctionType>),
+        ))(__visitor, __base::<UnionFunctionType>::__as_base_mut(__vs as *mut __base<UnionFunctionType>));
     }
 }
 
-pub static VISIT_ALT_FMATRIX_ELEMENT_OF_IMPL_CORPUS_TYPE: rt::Const<Farray4_2> = rt::Const::new(Farray4_2 {
+pub static VISIT_ALT_FMATRIX_ELEMENT_OF_IMPL_CORPUS_TYPE: rt::Const<__farray_4> = rt::Const::new(__farray_4 {
     __buf: [
         Some(
-            __base_dispatcher_2::<0>::__dispatch_0_base_ref_3
+            __base_dispatcher::<0>::__dispatch_0_ref_3
+                as unsafe fn(*mut DestroyClosure<TraitsI8U8>, *mut __base<UnionAvailable<UnionI8VariantU8, 0>>),
+        ),
+        Some(
+            __base_dispatcher::<1>::__dispatch_1_ref_3
+                as unsafe fn(*mut DestroyClosure<TraitsI8U8>, *mut __base<UnionAvailable<UnionI8VariantU8, 0>>),
+        ),
+        Some(
+            __base_dispatcher::<2>::__dispatch_2_ref_3
+                as unsafe fn(*mut DestroyClosure<TraitsI8U8>, *mut __base<UnionAvailable<UnionI8VariantU8, 0>>),
+        ),
+        Some(
+            __base_dispatcher::<3>::__dispatch_3_ref_2
+                as unsafe fn(*mut DestroyClosure<TraitsI8U8>, *mut __base<UnionAvailable<UnionI8VariantU8, 0>>),
+        ),
+    ],
+});
+
+pub static VISIT_ALT_FMATRIX_ELEMENT_OF_IMPL_CORPUS_TYPE_2: rt::Const<__farray_4_2> = rt::Const::new(__farray_4_2 {
+    __buf: [
+        Some(
+            __base_dispatcher::<0>::__dispatch_0_ref_4
+                as unsafe fn(*mut DestroyClosure<TraitsI8U16>, *mut __base<UnionAvailable<UnionI8VariantU16, 0>>),
+        ),
+        Some(
+            __base_dispatcher::<1>::__dispatch_1_ref_4
+                as unsafe fn(*mut DestroyClosure<TraitsI8U16>, *mut __base<UnionAvailable<UnionI8VariantU16, 0>>),
+        ),
+        Some(
+            __base_dispatcher::<2>::__dispatch_2_ref_4
+                as unsafe fn(*mut DestroyClosure<TraitsI8U16>, *mut __base<UnionAvailable<UnionI8VariantU16, 0>>),
+        ),
+        Some(
+            __base_dispatcher::<3>::__dispatch_3_ref_3
+                as unsafe fn(*mut DestroyClosure<TraitsI8U16>, *mut __base<UnionAvailable<UnionI8VariantU16, 0>>),
+        ),
+    ],
+});
+
+pub static VISIT_ALT_FMATRIX_MONOSTATE: rt::Const<__farray_3_3> = rt::Const::new(__farray_3_3 {
+    __buf: [
+        Some(
+            __base_dispatcher::<0>::__dispatch_0_ref_6
                 as unsafe fn(
-                    *mut DestroyClosure<TraitsElementOfImplCorpusTypeU8>,
-                    *mut BaseElementOfImplCorpusTypeI8U8,
+                    *mut DestroyClosure<TraitsASTNode>,
+                    *mut __base<UnionAvailable<UnionRegexpDFAEdge, 0, monostate>>,
                 ),
         ),
         Some(
-            __base_dispatcher_2::<1>::__dispatch_1_base_ref_3
+            __base_dispatcher::<1>::__dispatch_1_ref_6
                 as unsafe fn(
-                    *mut DestroyClosure<TraitsElementOfImplCorpusTypeU8>,
-                    *mut BaseElementOfImplCorpusTypeI8U8,
+                    *mut DestroyClosure<TraitsASTNode>,
+                    *mut __base<UnionAvailable<UnionRegexpDFAEdge, 0, monostate>>,
                 ),
         ),
         Some(
-            __base_dispatcher_2::<2>::__dispatch_2_base_ref_3
+            __base_dispatcher::<2>::__dispatch_2_ref_5
                 as unsafe fn(
-                    *mut DestroyClosure<TraitsElementOfImplCorpusTypeU8>,
-                    *mut BaseElementOfImplCorpusTypeI8U8,
-                ),
-        ),
-        Some(
-            __base_dispatcher_2::<3>::__dispatch_3_base_ref_2
-                as unsafe fn(
-                    *mut DestroyClosure<TraitsElementOfImplCorpusTypeU8>,
-                    *mut BaseElementOfImplCorpusTypeI8U8,
+                    *mut DestroyClosure<TraitsASTNode>,
+                    *mut __base<UnionAvailable<UnionRegexpDFAEdge, 0, monostate>>,
                 ),
         ),
     ],
 });
 
-pub static VISIT_ALT_FMATRIX_ELEMENT_OF_IMPL_CORPUS_TYPE_2: rt::Const<Farray4_3> = rt::Const::new(Farray4_3 {
+pub static VISIT_ALT_FMATRIX_VARIANT: rt::Const<__farray_3_4> = rt::Const::new(__farray_3_4 {
     __buf: [
         Some(
-            __base_dispatcher_2::<0>::__dispatch_0_base_ref_4
+            __base_dispatcher::<0>::__dispatch_0_ref_8
                 as unsafe fn(
-                    *mut DestroyClosure<TraitsElementOfImplCorpusTypeU16>,
-                    *mut BaseElementOfImplCorpusTypeI8U16,
+                    *mut DestroyClosure<TraitsElementOfImplCorpusTypeVariant>,
+                    *mut __base<UnionElementOfImplCorpusTypeList>,
                 ),
         ),
         Some(
-            __base_dispatcher_2::<1>::__dispatch_1_base_ref_4
+            __base_dispatcher::<1>::__dispatch_1_ref_8
                 as unsafe fn(
-                    *mut DestroyClosure<TraitsElementOfImplCorpusTypeU16>,
-                    *mut BaseElementOfImplCorpusTypeI8U16,
+                    *mut DestroyClosure<TraitsElementOfImplCorpusTypeVariant>,
+                    *mut __base<UnionElementOfImplCorpusTypeList>,
                 ),
         ),
         Some(
-            __base_dispatcher_2::<2>::__dispatch_2_base_ref_4
+            __base_dispatcher::<2>::__dispatch_2_ref_7
                 as unsafe fn(
-                    *mut DestroyClosure<TraitsElementOfImplCorpusTypeU16>,
-                    *mut BaseElementOfImplCorpusTypeI8U16,
-                ),
-        ),
-        Some(
-            __base_dispatcher_2::<3>::__dispatch_3_base_ref_3
-                as unsafe fn(
-                    *mut DestroyClosure<TraitsElementOfImplCorpusTypeU16>,
-                    *mut BaseElementOfImplCorpusTypeI8U16,
+                    *mut DestroyClosure<TraitsElementOfImplCorpusTypeVariant>,
+                    *mut __base<UnionElementOfImplCorpusTypeList>,
                 ),
         ),
     ],
 });
 
-pub static VISIT_ALT_FMATRIX_MONOSTATE: rt::Const<Farray3_3> = rt::Const::new(Farray3_3 {
+pub static VISIT_ALT_FMATRIX_MONOSTATE_2: rt::Const<__farray_5> = rt::Const::new(__farray_5 {
     __buf: [
         Some(
-            __base_dispatcher_2::<0>::__dispatch_0_base_ref_6
-                as unsafe fn(*mut DestroyClosure<TraitsMonostateRegexpDFAEdge>, *mut BaseMonostateRegexpDFAEdge),
+            __base_dispatcher::<0>::__dispatch_0_ref_7
+                as unsafe fn(*mut DestroyClosure<TraitsF64>, *mut __base<UnionMonostateAvailable>),
         ),
         Some(
-            __base_dispatcher_2::<1>::__dispatch_1_base_ref_6
-                as unsafe fn(*mut DestroyClosure<TraitsMonostateRegexpDFAEdge>, *mut BaseMonostateRegexpDFAEdge),
+            __base_dispatcher::<1>::__dispatch_1_ref_7
+                as unsafe fn(*mut DestroyClosure<TraitsF64>, *mut __base<UnionMonostateAvailable>),
         ),
         Some(
-            __base_dispatcher_2::<2>::__dispatch_2_base_ref_5
-                as unsafe fn(*mut DestroyClosure<TraitsMonostateRegexpDFAEdge>, *mut BaseMonostateRegexpDFAEdge),
+            __base_dispatcher::<2>::__dispatch_2_ref_6
+                as unsafe fn(*mut DestroyClosure<TraitsF64>, *mut __base<UnionMonostateAvailable>),
+        ),
+        Some(
+            __base_dispatcher::<3>::__dispatch_3_ref_4
+                as unsafe fn(*mut DestroyClosure<TraitsF64>, *mut __base<UnionMonostateAvailable>),
+        ),
+        Some(
+            __base_dispatcher::<4>::__dispatch_4_ref
+                as unsafe fn(*mut DestroyClosure<TraitsF64>, *mut __base<UnionMonostateAvailable>),
         ),
     ],
 });
 
-pub static VISIT_ALT_FMATRIX_VARIANT: rt::Const<Farray3_4> = rt::Const::new(Farray3_4 {
+pub static VISIT_ALT_FMATRIX_FUNCTION_TYPE: rt::Const<__farray_3_5> = rt::Const::new(__farray_3_5 {
     __buf: [
         Some(
-            __base_dispatcher_2::<0>::__dispatch_0_base_ref_8
+            __base_dispatcher::<0>::__dispatch_0_ref_24
                 as unsafe fn(
-                    *mut DestroyClosure<TraitsElementOfImplCorpusTypeTupleVariantTupleListTuple>,
-                    *mut BaseElementOfImplCorpusTypeTupleVariantTupleListTuple,
+                    *mut DestroyClosure<__traits<FunctionType, StructType, ArrayType>>,
+                    *mut __base<UnionFunctionType>,
                 ),
         ),
         Some(
-            __base_dispatcher_2::<1>::__dispatch_1_base_ref_8
+            __base_dispatcher::<1>::__dispatch_1_ref_24
                 as unsafe fn(
-                    *mut DestroyClosure<TraitsElementOfImplCorpusTypeTupleVariantTupleListTuple>,
-                    *mut BaseElementOfImplCorpusTypeTupleVariantTupleListTuple,
+                    *mut DestroyClosure<__traits<FunctionType, StructType, ArrayType>>,
+                    *mut __base<UnionFunctionType>,
                 ),
         ),
         Some(
-            __base_dispatcher_2::<2>::__dispatch_2_base_ref_7
+            __base_dispatcher::<2>::__dispatch_2_ref_8
                 as unsafe fn(
-                    *mut DestroyClosure<TraitsElementOfImplCorpusTypeTupleVariantTupleListTuple>,
-                    *mut BaseElementOfImplCorpusTypeTupleVariantTupleListTuple,
-                ),
-        ),
-    ],
-});
-
-pub static VISIT_ALT_FMATRIX_MONOSTATE_2: rt::Const<Farray5> = rt::Const::new(Farray5 {
-    __buf: [
-        Some(
-            __base_dispatcher_2::<0>::__dispatch_0_base_ref_7
-                as unsafe fn(*mut DestroyClosure<TraitsMonostateUsize>, *mut BaseMonostateUsize),
-        ),
-        Some(
-            __base_dispatcher_2::<1>::__dispatch_1_base_ref_7
-                as unsafe fn(*mut DestroyClosure<TraitsMonostateUsize>, *mut BaseMonostateUsize),
-        ),
-        Some(
-            __base_dispatcher_2::<2>::__dispatch_2_base_ref_6
-                as unsafe fn(*mut DestroyClosure<TraitsMonostateUsize>, *mut BaseMonostateUsize),
-        ),
-        Some(
-            __base_dispatcher_2::<3>::__dispatch_3_base_ref_4
-                as unsafe fn(*mut DestroyClosure<TraitsMonostateUsize>, *mut BaseMonostateUsize),
-        ),
-        Some(
-            __base_dispatcher_2::<4>::__dispatch_4_base_ref
-                as unsafe fn(*mut DestroyClosure<TraitsMonostateUsize>, *mut BaseMonostateUsize),
-        ),
-    ],
-});
-
-pub static VISIT_ALT_FMATRIX_FUNCTION_TYPE: rt::Const<Farray3_5> = rt::Const::new(Farray3_5 {
-    __buf: [
-        Some(
-            __base_dispatcher_2::<0>::__dispatch_0_base_ref_24
-                as unsafe fn(*mut DestroyClosure<TraitsFunctionType>, *mut BaseFunctionType),
-        ),
-        Some(
-            __base_dispatcher_2::<1>::__dispatch_1_base_ref_24
-                as unsafe fn(*mut DestroyClosure<TraitsFunctionType>, *mut BaseFunctionType),
-        ),
-        Some(
-            __base_dispatcher_2::<2>::__dispatch_2_base_ref_8
-                as unsafe fn(*mut DestroyClosure<TraitsFunctionType>, *mut BaseFunctionType),
-        ),
-    ],
-});
-
-pub static VISIT_ALT_FMATRIX_VARIANT_2: rt::Const<Farray2_4> = rt::Const::new(Farray2_4 {
-    __buf: [
-        Some(
-            __base_dispatcher_2::<0>::__dispatch_0_base_ref_9
-                as unsafe fn(*mut DestroyClosure<TraitsTuple>, *mut BaseTuple),
-        ),
-        Some(
-            __base_dispatcher_2::<1>::__dispatch_1_base_ref_9
-                as unsafe fn(*mut DestroyClosure<TraitsTuple>, *mut BaseTuple),
-        ),
-    ],
-});
-
-pub static VISIT_ALT_FMATRIX_COPYABLE_ANY_2: rt::Const<Farray3_2> = rt::Const::new(Farray3_2 {
-    __buf: [
-        Some(
-            __base_dispatcher_2::<0>::__dispatch_0_base_ref_2
-                as unsafe fn(
-                    *mut DestroyClosure<TraitsCopyableAnyCopyableAnyListTuple>,
-                    *mut BaseCopyableAnyCopyableAnyListTuple,
-                ),
-        ),
-        Some(
-            __base_dispatcher_2::<1>::__dispatch_1_base_ref_2
-                as unsafe fn(
-                    *mut DestroyClosure<TraitsCopyableAnyCopyableAnyListTuple>,
-                    *mut BaseCopyableAnyCopyableAnyListTuple,
-                ),
-        ),
-        Some(
-            __base_dispatcher_2::<2>::__dispatch_2_base_ref_2
-                as unsafe fn(
-                    *mut DestroyClosure<TraitsCopyableAnyCopyableAnyListTuple>,
-                    *mut BaseCopyableAnyCopyableAnyListTuple,
+                    *mut DestroyClosure<__traits<FunctionType, StructType, ArrayType>>,
+                    *mut __base<UnionFunctionType>,
                 ),
         ),
     ],
 });
 
-pub static VISIT_ALT_FMATRIX_COPYABLE_ANY: rt::Const<Farray4> = rt::Const::new(Farray4 {
+pub static VISIT_ALT_FMATRIX_VARIANT_2: rt::Const<__farray_2_4> = rt::Const::new(__farray_2_4 {
     __buf: [
         Some(
-            __base_dispatcher_2::<0>::__dispatch_0_base_ref
-                as unsafe fn(*mut DestroyClosure<TraitsCopyableAnyCopyableAny>, *mut BaseCopyableAnyCopyableAny),
+            __base_dispatcher::<0>::__dispatch_0_ref_9
+                as unsafe fn(*mut DestroyClosure<__traits_2<TupleVariant, TupleVariant>>, *mut __base<UnionTupleList>),
         ),
         Some(
-            __base_dispatcher_2::<1>::__dispatch_1_base_ref
-                as unsafe fn(*mut DestroyClosure<TraitsCopyableAnyCopyableAny>, *mut BaseCopyableAnyCopyableAny),
-        ),
-        Some(
-            __base_dispatcher_2::<2>::__dispatch_2_base_ref
-                as unsafe fn(*mut DestroyClosure<TraitsCopyableAnyCopyableAny>, *mut BaseCopyableAnyCopyableAny),
-        ),
-        Some(
-            __base_dispatcher_2::<3>::__dispatch_3_base_ref
-                as unsafe fn(*mut DestroyClosure<TraitsCopyableAnyCopyableAny>, *mut BaseCopyableAnyCopyableAny),
+            __base_dispatcher::<1>::__dispatch_1_ref_9
+                as unsafe fn(*mut DestroyClosure<__traits_2<TupleVariant, TupleVariant>>, *mut __base<UnionTupleList>),
         ),
     ],
 });
 
-impl AltElementOfImplCorpusTypeTupleVariantTupleListTuple {
-    #[inline]
-    pub unsafe fn destroy_0(this: *mut Self) {
-        tuple_2::<
-            ListElementOfImplCorpusTypeTupleVariantTupleAllocator,
-            ListElementOfImplCorpusTypeTupleVariantTupleAllocator,
-        >::destroy_3(&raw mut (*this).__value);
-    }
-}
+pub static VISIT_ALT_FMATRIX_COPYABLE_ANY_2: rt::Const<__farray_3_2> = rt::Const::new(__farray_3_2 {
+    __buf: [
+        Some(
+            __base_dispatcher::<0>::__dispatch_0_ref_2
+                as unsafe fn(
+                    *mut DestroyClosure<TraitsString>,
+                    *mut __base<UnionAvailable<UnionCopyableAnyList, 0, CopyableAny>>,
+                ),
+        ),
+        Some(
+            __base_dispatcher::<1>::__dispatch_1_ref_2
+                as unsafe fn(
+                    *mut DestroyClosure<TraitsString>,
+                    *mut __base<UnionAvailable<UnionCopyableAnyList, 0, CopyableAny>>,
+                ),
+        ),
+        Some(
+            __base_dispatcher::<2>::__dispatch_2_ref_2
+                as unsafe fn(
+                    *mut DestroyClosure<TraitsString>,
+                    *mut __base<UnionAvailable<UnionCopyableAnyList, 0, CopyableAny>>,
+                ),
+        ),
+    ],
+});
 
-impl AltTupleVariantTupleVariantTupleListTuple {
+pub static VISIT_ALT_FMATRIX_COPYABLE_ANY: rt::Const<
+    __farray<Option<unsafe fn(*mut DestroyClosureCopyableAny, *mut __base<UnionCopyableAny0>)>, 4>,
+> = rt::Const::new(__farray::<Option<unsafe fn(*mut DestroyClosureCopyableAny, *mut __base<UnionCopyableAny0>)>, 4> {
+    __buf: [
+        Some(
+            __base_dispatcher::<0>::__dispatch_0_ref
+                as unsafe fn(*mut DestroyClosureCopyableAny, *mut __base<UnionCopyableAny0>),
+        ),
+        Some(
+            __base_dispatcher::<1>::__dispatch_1_ref
+                as unsafe fn(*mut DestroyClosureCopyableAny, *mut __base<UnionCopyableAny0>),
+        ),
+        Some(
+            __base_dispatcher::<2>::__dispatch_2_ref
+                as unsafe fn(*mut DestroyClosureCopyableAny, *mut __base<UnionCopyableAny0>),
+        ),
+        Some(
+            __base_dispatcher::<3>::__dispatch_3_ref
+                as unsafe fn(*mut DestroyClosureCopyableAny, *mut __base<UnionCopyableAny0>),
+        ),
+    ],
+});
+
+impl AltTuple {
     #[inline]
     pub unsafe fn destroy_1(this: *mut Self) {
-        tuple::<ListElementOfImplCorpusTypeTupleVariantTupleVariantTupleAllocator>::destroy_element_of_impl_corpus_type(
-            &raw mut (*this).__value,
-        );
+        TupleList::<
+            list<TupleElementOfImplCorpusTypeVariantVariant, allocator<TupleElementOfImplCorpusTypeVariantVariant>>,
+        >::destroy_element_of_impl_corpus_type(&raw mut (*this).__value);
     }
 }
 
 impl __alt<0, monostate> {
     #[inline]
     pub unsafe fn from_0(p1: in_place_t) -> Self { Self { __value: rt::zeroed!(monostate) } }
+}
+
+impl AltRegexpDFAEdge {
+    #[inline]
+    pub unsafe fn new_regexp_dfa_edge(
+        p1: in_place_t,
+        __args: *mut vector<RegexpDFAEdge, allocator<RegexpDFAEdge>>,
+    ) -> Self {
+        Self { __value: vector::<RegexpDFAEdge, allocator<RegexpDFAEdge>>::new_copy(__args) }
+    }
 }
 
 impl __alt<1, usize> {
@@ -3883,34 +3367,59 @@ impl __alt<2, f64> {
     pub unsafe fn from_2(p1: in_place_t) -> Self { Self { __value: 0.0 } }
 }
 
-impl AltStringBasicString3 {
+impl AltASTNode {
     #[inline]
-    pub unsafe fn construct_from_3(this: *mut Self, p1: in_place_t) {
-        <basic_string<i8>>::construct(&raw mut (*this).__value);
+    pub unsafe fn new_ast_node(p1: in_place_t, __args: *mut vector<ASTNode, allocator<ASTNode>>) -> Self {
+        Self { __value: vector::<ASTNode, allocator<ASTNode>>::new_copy_vector_5(__args) }
+    }
+}
+
+impl AltU8 {
+    #[inline]
+    pub unsafe fn new_u8(p1: in_place_t, __args: *const vector<u8, allocator<u8>>) -> Self {
+        Self { __value: vector::<u8, allocator<u8>>::new_copy_vector(__args) }
+    }
+}
+
+impl __union_0<UnionElementOfImplCorpusTypeTuple2, ElementOfImplCorpusType, ElementOfImplCorpusType> {
+    #[inline]
+    pub unsafe fn new_copy_element_of_impl_corpus_type(
+        p1: in_place_index_t<2>,
+        __args: *mut tuple_13<ElementOfImplCorpusType, u8, bool>,
+    ) -> Self {
+        Self {
+            __tail: UnionTriviallyAvailable::<UnionElementOfImplCorpusTypeTuple2, 1, ElementOfImplCorpusType>::new_move(
+                IN_PLACE_INDEX_1,
+                __args,
+            ),
+            _of: std::marker::PhantomData,
+        }
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct UnionCopyableAny0CopyableAny {
+pub struct UnionCopyableAny0 {
     pub __head: __alt<0, CopyableAny>,
 }
 
-impl UnionCopyableAny0CopyableAny {
+impl UnionCopyableAny0 {
     #[inline(always)]
     pub unsafe fn __dummy(&self) -> *mut i8 { &raw const self.__head as *mut i8 }
 
     #[inline(always)]
-    pub unsafe fn __tail(&self) -> *mut UnionCopyableAny1 { &raw const self.__head as *mut UnionCopyableAny1 }
+    pub unsafe fn __tail(&self) -> *mut __union_1<CopyableAny, CopyableAny, CopyableAny> {
+        &raw const self.__head as *mut __union_1<CopyableAny, CopyableAny, CopyableAny>
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct UnionMonostateUsize {
-    pub __tail: UnionUsizeAvailable,
+pub struct UnionMonostateAvailable {
+    pub __tail: UnionUsize,
 }
 
-impl UnionMonostateUsize {
+impl UnionMonostateAvailable {
     #[inline(always)]
     pub unsafe fn __dummy(&self) -> *mut i8 { &raw const self.__tail as *mut i8 }
 
@@ -3920,26 +3429,33 @@ impl UnionMonostateUsize {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct UnionElementOfImplCorpusTypeTupleVariantTupleListTuple {
-    pub bytes: [u64; 9],
+pub struct UnionFunctionType {
+    pub __head: __alt<0, FunctionType>,
 }
 
-impl UnionElementOfImplCorpusTypeTupleVariantTupleListTuple {
+impl UnionFunctionType {
     #[inline(always)]
-    pub unsafe fn __dummy(&self) -> *mut i8 { &raw const self.bytes as *mut i8 }
+    pub unsafe fn __dummy(&self) -> *mut i8 { &raw const self.__head as *mut i8 }
 
     #[inline(always)]
-    pub unsafe fn __head(&self) -> *mut AltElementOfImplCorpusTypeTupleVariantTupleListTuple {
-        &raw const self.bytes as *mut AltElementOfImplCorpusTypeTupleVariantTupleListTuple
-    }
-
-    #[inline(always)]
-    pub unsafe fn __tail(&self) -> *mut UnionTupleVariantTupleVariantTupleListTuple {
-        &raw const self.bytes as *mut UnionTupleVariantTupleVariantTupleListTuple
-    }
+    pub unsafe fn __tail(&self) -> *mut UnionStructType { &raw const self.__head as *mut UnionStructType }
 }
 
-impl UnionCopyableAny0CopyableAny {
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct UnionUsize {
+    pub __tail: UnionAvailable<UnionStringBasicString, 2, f64>,
+}
+
+impl UnionUsize {
+    #[inline(always)]
+    pub unsafe fn __dummy(&self) -> *mut i8 { &raw const self.__tail as *mut i8 }
+
+    #[inline(always)]
+    pub unsafe fn __head(&self) -> *mut __alt<1, usize> { &raw const self.__tail as *mut __alt<1, usize> }
+}
+
+impl UnionCopyableAny0 {
     #[inline]
     pub unsafe fn new(p1: __valueless_t) -> Self {
         let mut this = Self { __head: rt::room!(__alt<0, CopyableAny>) };
@@ -3951,81 +3467,89 @@ impl UnionCopyableAny0CopyableAny {
     pub unsafe fn destroy(this: *mut Self) {}
 }
 
-impl UnionMonostateRegexpDFAEdge {
+impl UnionAvailable<UnionI8VariantU8, 0> {
     #[inline]
-    pub unsafe fn construct_with_args_regexp_dfa_edge(
-        this: *mut Self,
-        p1: in_place_index_t<1>,
-        __args: *mut VectorRegexpDFAEdgeAllocator,
-    ) {
-        UnionRegexpDFAEdge::construct_with_args_regexp_dfa_edge(&raw mut (*this).__tail, IN_PLACE_INDEX_0, __args);
+    pub unsafe fn new_in_place_index_t_u8(p1: in_place_index_t<3>, __args: *const vector<u8, allocator<u8>>) -> Self {
+        Self { __tail: UnionI8VariantU8::new_u8(IN_PLACE_INDEX_2, __args), _of: std::marker::PhantomData }
     }
+}
 
+impl UnionAvailable<UnionI8VariantU16, 0> {
     #[inline]
-    pub unsafe fn new_in_place_index_t_vector_1(
+    pub unsafe fn new_in_place_index_t_u16(
+        p1: in_place_index_t<3>,
+        __args: *const vector<u16, allocator<u16>>,
+    ) -> Self {
+        Self { __tail: UnionI8VariantU16::new_u16(IN_PLACE_INDEX_2, __args), _of: std::marker::PhantomData }
+    }
+}
+
+impl UnionAvailable<UnionRegexpDFAEdge, 0, monostate> {
+    #[inline]
+    pub unsafe fn new_in_place_index_t_regexp_dfa_edge(
         p1: in_place_index_t<1>,
-        __args: *mut VectorRegexpDFAEdgeAllocator,
+        __args: *const vector<RegexpDFAEdge, allocator<RegexpDFAEdge>>,
     ) -> Self {
         Self {
-            __tail: UnionRegexpDFAEdge::new_in_place_index_t_2::<*mut VectorRegexpDFAEdgeAllocator>(
-                IN_PLACE_INDEX_0,
-                __args,
-            ),
+            __tail: UnionRegexpDFAEdge::new_in_place_index_t_3(IN_PLACE_INDEX_0, __args),
             _of: std::marker::PhantomData,
         }
     }
 
     #[inline]
-    pub unsafe fn construct_with_args_ast_node(
-        this: *mut Self,
+    pub unsafe fn new_in_place_index_t_regexp_dfa_edge_ref(
+        p1: in_place_index_t<1>,
+        __args: *mut vector<RegexpDFAEdge, allocator<RegexpDFAEdge>>,
+    ) -> Self {
+        Self {
+            __tail: UnionRegexpDFAEdge::new_in_place_index_t_ref(IN_PLACE_INDEX_0, __args),
+            _of: std::marker::PhantomData,
+        }
+    }
+
+    #[inline]
+    pub unsafe fn new_in_place_index_t_ast_node(
         p1: in_place_index_t<2>,
-        __args: *mut VectorASTNodeAllocator,
-    ) {
-        UnionRegexpDFAEdge::construct_with_args_ast_node(&raw mut (*this).__tail, IN_PLACE_INDEX_1, __args);
+        __args: *mut vector<ASTNode, allocator<ASTNode>>,
+    ) -> Self {
+        Self {
+            __tail: UnionRegexpDFAEdge::new_in_place_index_t_ast_node(IN_PLACE_INDEX_1, __args),
+            _of: std::marker::PhantomData,
+        }
     }
 }
 
-impl UnionMonostateUsize {
+impl UnionMonostateAvailable {
     #[inline]
     pub unsafe fn new(p1: __valueless_t) -> Self {
-        let mut this = Self { __tail: rt::room!(UnionUsizeAvailable) };
+        let mut this = Self { __tail: rt::room!(UnionUsize) };
         *this.__dummy() = 0;
         this
     }
 
     #[inline]
-    pub unsafe fn from_in_place_index_t_1(p1: in_place_index_t<1>) -> Self {
-        Self { __tail: UnionUsizeAvailable::from_in_place_index_t(IN_PLACE_INDEX_0) }
+    pub unsafe fn from_in_place_index_t_as_1(p1: in_place_index_t<1>) -> Self {
+        Self { __tail: UnionUsize::new(IN_PLACE_INDEX_0) }
     }
 
     #[inline]
-    pub unsafe fn from_in_place_index_t_2(p1: in_place_index_t<2>) -> Self {
-        Self { __tail: UnionUsizeAvailable::from_in_place_index_t_1(IN_PLACE_INDEX_1) }
+    pub unsafe fn from_in_place_index_t_as_2(p1: in_place_index_t<2>) -> Self {
+        Self { __tail: UnionUsize::from_as_1(IN_PLACE_INDEX_1) }
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, p1: in_place_index_t<3>) {
-        UnionUsizeAvailable::construct(&raw mut (*this).__tail, IN_PLACE_INDEX_2);
+    pub unsafe fn from_in_place_index_t_as_3(p1: in_place_index_t<3>) -> Self {
+        Self { __tail: UnionUsize::from_as_2(IN_PLACE_INDEX_2) }
     }
 
     #[inline]
-    pub unsafe fn construct_with_args_4(this: *mut Self, p1: in_place_index_t<4>, __args: *const VectorIRObject) {
-        UnionUsizeAvailable::construct_with_args_3(&raw mut (*this).__tail, IN_PLACE_INDEX_3, __args);
-    }
-
-    #[inline]
-    pub unsafe fn new_in_place_index_t_4(p1: in_place_index_t<4>, __args: *mut VectorIRObject) -> Self {
-        Self { __tail: UnionUsizeAvailable::new_in_place_index_t(IN_PLACE_INDEX_3, __args) }
-    }
-
-    #[inline]
-    pub unsafe fn from_in_place_index_t_4(p1: in_place_index_t<4>) -> Self {
-        Self { __tail: UnionUsizeAvailable::from_in_place_index_t_3(IN_PLACE_INDEX_3) }
+    pub unsafe fn from_in_place_index_t_as_4(p1: in_place_index_t<4>) -> Self {
+        Self { __tail: UnionUsize::from_as_3(IN_PLACE_INDEX_3) }
     }
 
     #[inline]
     pub unsafe fn from_in_place_index_t(p1: in_place_index_t<0>) -> Self {
-        let mut this = Self { __tail: rt::room!(UnionUsizeAvailable) };
+        let mut this = Self { __tail: rt::room!(UnionUsize) };
         *this.__head() = __alt::<0, monostate>::from_0(IN_PLACE);
         this
     }
@@ -4034,32 +3558,31 @@ impl UnionMonostateUsize {
     pub unsafe fn destroy(this: *mut Self) {}
 }
 
-impl UnionElementOfImplCorpusTypeTupleVariantTupleListTuple {
+impl UnionElementOfImplCorpusTypeList {
     #[inline]
     pub unsafe fn new(p1: __valueless_t) -> Self {
-        let mut this = Self { bytes: [0; 9] };
+        let mut this = Self { bytes: [0; 9], _of: std::marker::PhantomData };
+        *this.__dummy() = 0;
+        this
+    }
+}
+
+impl UnionTupleList {
+    #[inline]
+    pub unsafe fn new(p1: __valueless_t) -> Self {
+        let mut this = Self { __head: rt::room!(__alt<0, TupleVariant>), _of: std::marker::PhantomData };
         *this.__dummy() = 0;
         this
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {}
-}
-
-impl UnionTupleListTupleVariantTupleListTuple0 {
-    #[inline]
-    pub unsafe fn new(p1: __valueless_t) -> Self {
-        let mut this =
-            Self { __head: rt::room!(AltTupleListTupleVariantTupleListTuple0), _of: std::marker::PhantomData };
-        *this.__dummy() = 0;
-        this
-    }
 }
 
 impl UnionFunctionType {
     #[inline]
     pub unsafe fn new(p1: __valueless_t) -> Self {
-        let mut this = Self { __head: rt::room!(__alt<0, FunctionType>), _of: std::marker::PhantomData };
+        let mut this = Self { __head: rt::room!(__alt<0, FunctionType>) };
         *this.__dummy() = 0;
         this
     }
@@ -4068,665 +3591,391 @@ impl UnionFunctionType {
     pub unsafe fn destroy(this: *mut Self) {}
 }
 
-impl UnionRegexpDFAEdge {
+impl UnionI8VariantU8 {
     #[inline]
-    pub unsafe fn construct_with_args_ast_node(
-        this: *mut Self,
-        p1: in_place_index_t<1>,
-        __args: *mut VectorASTNodeAllocator,
-    ) {
-        UnionASTNode::construct_ast_node((*this).__tail(), IN_PLACE_INDEX_0, __args);
-    }
-
-    #[inline]
-    pub unsafe fn construct_with_args_regexp_dfa_edge(
-        this: *mut Self,
-        p1: in_place_index_t<0>,
-        __args: *mut VectorRegexpDFAEdgeAllocator,
-    ) {
-        __alt::<1, VectorRegexpDFAEdgeAllocator>::construct_vector_ref(&raw mut (*this).__head, IN_PLACE, __args);
+    pub unsafe fn new_u8(p1: in_place_index_t<2>, __args: *const vector<u8, allocator<u8>>) -> Self {
+        let mut this = Self { __head: rt::room!(AltI8Variant), _of: std::marker::PhantomData };
+        *this.__tail() = UnionI8TupleU8::new_in_place_index_t_u8(IN_PLACE_INDEX_1, __args);
+        this
     }
 }
 
-impl UnionUsizeAvailable {
+impl UnionI8VariantU16 {
     #[inline]
-    pub unsafe fn from_in_place_index_t_1(p1: in_place_index_t<1>) -> Self {
-        Self { __tail: UnionF64::from_in_place_index_t_2(IN_PLACE_INDEX_0), _of: std::marker::PhantomData }
+    pub unsafe fn new_u16(p1: in_place_index_t<2>, __args: *const vector<u16, allocator<u16>>) -> Self {
+        let mut this = Self { __head: rt::room!(AltI8Variant), _of: std::marker::PhantomData };
+        *this.__tail() = UnionI8TupleU16::new_in_place_index_t_u16(IN_PLACE_INDEX_1, __args);
+        this
+    }
+}
+
+impl UnionTupleVariant {
+    #[inline]
+    pub unsafe fn new_in_place_index_t_tuple(
+        p1: in_place_index_t<1>,
+        __args: *const TupleElementOfImplCorpusTypeTuple,
+    ) -> Self {
+        Self {
+            __tail: UnionAvailable_4::<2, TupleElementOfImplCorpusTypeTuple, 3>::with_args_2(IN_PLACE_INDEX_0, __args),
+            _of: std::marker::PhantomData,
+        }
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, p1: in_place_index_t<2>) {
-        UnionF64::construct(&raw mut (*this).__tail, IN_PLACE_INDEX_1);
+    pub unsafe fn new_in_place_index_t_element_of_impl_corpus_type(
+        p1: in_place_index_t<1>,
+        __args: *mut TupleElementOfImplCorpusTypeTuple,
+    ) -> Self {
+        Self {
+            __tail: UnionAvailable_4::<2, TupleElementOfImplCorpusTypeTuple, 3>::with_args_move(
+                IN_PLACE_INDEX_0,
+                __args,
+            ),
+            _of: std::marker::PhantomData,
+        }
+    }
+}
+
+impl UnionRegexpDFAEdge {
+    #[inline]
+    pub unsafe fn new_in_place_index_t_ast_node(
+        p1: in_place_index_t<1>,
+        __args: *mut vector<ASTNode, allocator<ASTNode>>,
+    ) -> Self {
+        let mut this = Self { __head: rt::room!(AltRegexpDFAEdge), _of: std::marker::PhantomData };
+        *this.__tail() = UnionASTNode::with_args_ast_node(IN_PLACE_INDEX_0, __args);
+        this
     }
 
     #[inline]
-    pub unsafe fn from_in_place_index_t_3(p1: in_place_index_t<3>) -> Self {
-        Self { __tail: UnionF64::from_in_place_index_t(IN_PLACE_INDEX_2), _of: std::marker::PhantomData }
+    pub unsafe fn new_in_place_index_t_3(
+        p1: in_place_index_t<0>,
+        __args: *const vector<RegexpDFAEdge, allocator<RegexpDFAEdge>>,
+    ) -> Self {
+        Self { __head: AltRegexpDFAEdge::new_vector(IN_PLACE, __args), _of: std::marker::PhantomData }
     }
 
     #[inline]
-    pub unsafe fn from_in_place_index_t(p1: in_place_index_t<0>) -> Self {
-        let mut this = Self { __tail: rt::room!(UnionF64), _of: std::marker::PhantomData };
+    pub unsafe fn new_in_place_index_t_ref(
+        p1: in_place_index_t<0>,
+        __args: *mut vector<RegexpDFAEdge, allocator<RegexpDFAEdge>>,
+    ) -> Self {
+        Self { __head: AltRegexpDFAEdge::new_regexp_dfa_edge(IN_PLACE, __args), _of: std::marker::PhantomData }
+    }
+}
+
+impl UnionUsize {
+    #[inline]
+    pub unsafe fn from_as_1(p1: in_place_index_t<1>) -> Self {
+        Self { __tail: UnionAvailable::<UnionStringBasicString, 2, f64>::from_in_place_index_t(IN_PLACE_INDEX_0) }
+    }
+
+    #[inline]
+    pub unsafe fn from_as_2(p1: in_place_index_t<2>) -> Self {
+        Self { __tail: UnionAvailable::<UnionStringBasicString, 2, f64>::from_in_place_index_t_as_1(IN_PLACE_INDEX_1) }
+    }
+
+    #[inline]
+    pub unsafe fn with_args_3(p1: in_place_index_t<3>, __args: *const vector<IRObject, allocator<IRObject>>) -> Self {
+        Self {
+            __tail: UnionAvailable::<UnionStringBasicString, 2, f64>::new_in_place_index_t_vector(
+                IN_PLACE_INDEX_2,
+                __args,
+            ),
+        }
+    }
+
+    #[inline]
+    pub unsafe fn with_args_3_move(
+        p1: in_place_index_t<3>,
+        __args: *mut vector<IRObject, allocator<IRObject>>,
+    ) -> Self {
+        Self {
+            __tail: UnionAvailable::<UnionStringBasicString, 2, f64>::new_in_place_index_t_2_2::<
+                *mut vector<IRObject, allocator<IRObject>>,
+            >(IN_PLACE_INDEX_2, __args),
+        }
+    }
+
+    #[inline]
+    pub unsafe fn from_as_3(p1: in_place_index_t<3>) -> Self {
+        Self { __tail: UnionAvailable::<UnionStringBasicString, 2, f64>::from_in_place_index_t_as(IN_PLACE_INDEX_2) }
+    }
+
+    #[inline]
+    pub unsafe fn new(p1: in_place_index_t<0>) -> Self {
+        let mut this = Self { __tail: rt::room!(UnionAvailable<UnionStringBasicString, 2, f64>) };
         *this.__head() = __alt::<1, usize>::from_1(IN_PLACE);
         this
     }
 }
 
-impl UnionF64 {
+impl UnionStructType {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, p1: in_place_index_t<1>) {
-        UnionStringBasicString3::construct(&raw mut (*this).__tail, IN_PLACE_INDEX_0);
+    pub unsafe fn new_in_place_index_t_array_type(p1: in_place_index_t<1>, __args: *const ArrayType) -> Self {
+        let mut this = Self { bytes: [0; 4], _of: std::marker::PhantomData };
+        *this.__tail() = UnionAvailable_4::<2, ArrayType, 3>::with_args_2(IN_PLACE_INDEX_0, __args);
+        this
+    }
+}
+
+impl UnionAvailable<UnionStringBasicString, 2, f64> {
+    #[inline]
+    pub unsafe fn from_in_place_index_t_as_1(p1: in_place_index_t<1>) -> Self {
+        Self { __tail: UnionStringBasicString::from_in_place_index_t(IN_PLACE_INDEX_0), _of: std::marker::PhantomData }
+    }
+}
+
+impl UnionI8TupleU8 {
+    #[inline]
+    pub unsafe fn new_in_place_index_t_u8(p1: in_place_index_t<1>, __args: *const vector<u8, allocator<u8>>) -> Self {
+        let mut this = Self { __head: rt::room!(AltI8Tuple), _of: std::marker::PhantomData };
+        *this.__tail() = UnionU8::with_args_u8(IN_PLACE_INDEX_0, __args);
+        this
+    }
+}
+
+impl UnionI8TupleU16 {
+    #[inline]
+    pub unsafe fn new_in_place_index_t_u16(
+        p1: in_place_index_t<1>,
+        __args: *const vector<u16, allocator<u16>>,
+    ) -> Self {
+        let mut this = Self { __head: rt::room!(AltI8Tuple), _of: std::marker::PhantomData };
+        *this.__tail() = UnionU16::with_args_u16(IN_PLACE_INDEX_0, __args);
+        this
     }
 }
 
 impl UnionASTNode {
     #[inline]
-    pub unsafe fn construct_ast_node(this: *mut Self, p1: in_place_index_t<0>, __args: *mut VectorASTNodeAllocator) {
-        __alt::<2, VectorASTNodeAllocator>::construct_vector_ref(&raw mut (*this).__head, IN_PLACE, __args);
-    }
-}
-
-impl UnionStringBasicString3 {
-    #[inline]
-    pub unsafe fn construct(this: *mut Self, p1: in_place_index_t<0>) {
-        AltStringBasicString3::construct_from_3(&raw mut (*this).__head, IN_PLACE);
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BaseMonostateUsize {
-    pub __data: UnionMonostateUsize,
-    pub __index: u8,
-}
-
-impl BaseMonostateUsize {
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) { UnionMonostateUsize::destroy(&raw mut (*this).__data); }
-
-    #[inline]
-    pub unsafe fn new(__tag: __valueless_t) -> Self { Self { __data: UnionMonostateUsize::new(__tag), __index: 255 } }
-
-    #[inline]
-    pub unsafe fn from_in_place_index_t_0(p1: in_place_index_t<0>) -> Self {
-        Self { __data: UnionMonostateUsize::from_in_place_index_t(IN_PLACE_INDEX_0), __index: 0 }
-    }
-
-    #[inline]
-    pub unsafe fn from_in_place_index_t_1(p1: in_place_index_t<1>, __args: usize) -> Self {
-        Self { __data: UnionMonostateUsize::new_in_place_index_t(IN_PLACE_INDEX_1, __args), __index: 1 }
-    }
-
-    #[inline]
-    pub unsafe fn from_in_place_index_t_2(p1: in_place_index_t<2>, __args: f64) -> Self {
-        Self { __data: UnionMonostateUsize::new_in_place_index_t_2(IN_PLACE_INDEX_2, __args), __index: 2 }
-    }
-
-    #[inline]
-    pub unsafe fn valueless_by_exception(this: *const Self) -> bool { Self::index(this) == VARIANT_NPOS }
-
-    #[inline]
-    pub unsafe fn index(this: *const Self) -> usize {
-        if (*this).__index == 255 { VARIANT_NPOS } else { (*this).__index as usize }
-    }
-
-    #[inline]
-    pub unsafe fn __as_base(this: *mut Self) -> *mut Self { this }
-
-    #[inline]
-    pub unsafe fn __as_base_2(this: *mut Self) -> *mut Self { this }
-
-    #[inline]
-    pub unsafe fn __as_base_const(this: *const Self) -> *const Self { this }
-}
-
-impl BaseTuple {
-    #[inline]
-    pub unsafe fn new(__tag: __valueless_t) -> Self {
-        Self {
-            __data: UnionTupleListTupleVariantTupleListTuple0::new(__tag),
-            __index: 255,
-            _of: std::marker::PhantomData,
-        }
-    }
-
-    #[inline]
-    pub unsafe fn __as_base_2(this: *mut Self) -> *mut Self { this }
-}
-
-impl BaseCopyableAnyCopyableAny {
-    #[inline]
-    pub unsafe fn new_in_place_index_t_1(p1: in_place_index_t<1>, __args: *mut CopyableAny) -> Self {
-        Self {
-            __data: UnionCopyableAny0CopyableAny::new_in_place_index_t::<*mut CopyableAny>(IN_PLACE_INDEX_1, __args),
-            __index: 1,
-            _of: std::marker::PhantomData,
-        }
-    }
-}
-
-impl BaseCopyableAnyCopyableAnyListTuple {
-    #[inline]
-    pub unsafe fn construct_string(this: *mut Self, p1: in_place_index_t<2>, __args: *mut tuple<ListString>) {
-        UnionCopyableAny0CopyableAnyListTuple::construct_with_args::<*mut tuple<ListString>>(
-            &raw mut (*this).__data,
-            IN_PLACE_INDEX_2,
-            __args,
-        );
-        (*this).__index = 2;
-    }
-}
-
-impl BaseMonostateRegexpDFAEdge {
-    #[inline]
-    pub unsafe fn from_in_place_index_t_available(p1: in_place_index_t<0>) -> Self {
-        Self {
-            __data: UnionMonostateRegexpDFAEdge::from_in_place_index_t_2(IN_PLACE_INDEX_0),
-            __index: 0,
-            _of: std::marker::PhantomData,
-        }
-    }
-
-    #[inline]
-    pub unsafe fn construct_ast_node(this: *mut Self, p1: in_place_index_t<2>, __args: *mut VectorASTNodeAllocator) {
-        UnionMonostateRegexpDFAEdge::construct_with_args_ast_node(&raw mut (*this).__data, IN_PLACE_INDEX_2, __args);
-        (*this).__index = 2;
-    }
-}
-
-impl BaseElementOfImplCorpusTypeTupleVariantTupleListTuple {
-    #[inline]
-    pub unsafe fn construct_element_of_impl_corpus_type(
-        this: *mut Self,
+    pub unsafe fn with_args_ast_node(
         p1: in_place_index_t<0>,
-        __args: *mut tuple_2<
-            ListElementOfImplCorpusTypeTupleVariantTupleAllocator,
-            ListElementOfImplCorpusTypeTupleVariantTupleAllocator,
-        >,
-    ) {
-        UnionElementOfImplCorpusTypeTupleVariantTupleListTuple::construct_element_of_impl_corpus_type::<
-            *mut tuple_2<
-                ListElementOfImplCorpusTypeTupleVariantTupleAllocator,
-                ListElementOfImplCorpusTypeTupleVariantTupleAllocator,
-            >,
-        >(&raw mut (*this).__data, IN_PLACE_INDEX_0, __args);
-        (*this).__index = 0;
+        __args: *mut vector<ASTNode, allocator<ASTNode>>,
+    ) -> Self {
+        Self { __head: AltASTNode::new_ast_node(IN_PLACE, __args) }
     }
 }
 
-impl BaseI8 {
+impl UnionStringBasicString {
     #[inline]
-    pub unsafe fn from_in_place_index_t_i8(p1: in_place_index_t<1>, __args: ElementOfImplCorpusType) -> Self {
-        Self { __data: UnionI8::new(IN_PLACE_INDEX_1, __args), __index: 1, _of: std::marker::PhantomData }
+    pub unsafe fn from_in_place_index_t(p1: in_place_index_t<0>) -> Self {
+        Self { __head: __alt::<3, string>::from_in_place_t(IN_PLACE), _of: std::marker::PhantomData }
     }
 }
 
-impl DtorElementOfImplCorpusType {
+impl UnionU8 {
     #[inline]
-    pub unsafe fn new_i8(p1: in_place_index_t<1>, p2: ElementOfImplCorpusType) -> Self {
-        Self { base: BaseI8::from_in_place_index_t_i8(p1, p2), _of: std::marker::PhantomData }
+    pub unsafe fn with_args_u8(p1: in_place_index_t<0>, __args: *const vector<u8, allocator<u8>>) -> Self {
+        Self { __head: AltU8::new_u8(IN_PLACE, __args) }
     }
 }
 
-impl DtorTriviallyAvailable<TraitsElementOfImplCorpusType, BaseElementOfImplCorpusTypeElementOfImplCorpusType> {
+impl UnionU16 {
     #[inline]
-    pub unsafe fn __destroy_element_of_impl_corpus_type(this: *mut Self) { (*this).base.__index = 255; }
-}
-
-impl __dtor<TraitsMonostateUsize, BaseMonostateUsize> {
-    #[inline]
-    pub unsafe fn __destroy_monostate(this: *mut Self) {
-        if !BaseMonostateUsize::valueless_by_exception(this as *const BaseMonostateUsize) {
-            VisitationBase::__visit_alt_monostate_2(
-                &mut DestroyClosure::<TraitsMonostateUsize> { _empty: 0, _of: std::marker::PhantomData },
-                this,
-            );
-        }
-        (*this).base.__index = 255;
+    pub unsafe fn with_args_u16(p1: in_place_index_t<0>, __args: *const vector<u16, allocator<u16>>) -> Self {
+        Self { __head: AltU16::new_vector(IN_PLACE, __args) }
     }
 }
 
-impl DestroyClosure<TraitsElementOfImplCorpusTypeTupleVariantTupleListTuple> {
+impl __base<UnionAvailable<UnionCopyableAnyList, 0, CopyableAny>> {
     #[inline]
-    pub unsafe fn call_element_of_impl_corpus_type(
-        this: *const Self,
-        __alt: *mut AltElementOfImplCorpusTypeTupleVariantTupleListTuple,
-    ) {
-        AltElementOfImplCorpusTypeTupleVariantTupleListTuple::destroy_0(__alt);
-    }
-
-    #[inline]
-    pub unsafe fn call_element_of_impl_corpus_type_2(
-        this: *const Self,
-        __alt: *mut AltTupleVariantTupleVariantTupleListTuple,
-    ) {
-        AltTupleVariantTupleVariantTupleListTuple::destroy_1(__alt);
-    }
-}
-
-impl CtorI8Traits {
-    #[inline]
-    pub unsafe fn new_in_place_index_t_i8(p1: in_place_index_t<1>, p2: ElementOfImplCorpusType) -> Self {
-        Self { base: DtorElementOfImplCorpusType::new_i8(p1, p2), _of: std::marker::PhantomData }
-    }
-}
-
-impl CtorMonostateUsize {
-    #[inline]
-    pub unsafe fn __generic_construct_monostate___traits___copy_constructor(
-        __lhs: *mut Self,
-        __rhs: *const __copy_constructor<TraitsMonostateUsize, BaseMonostateUsize>,
-    ) {
-        __dtor::<TraitsMonostateUsize, BaseMonostateUsize>::__destroy_monostate(
-            __lhs as *mut __dtor<TraitsMonostateUsize, BaseMonostateUsize>,
-        );
-        if !BaseMonostateUsize::valueless_by_exception(&raw const (*__rhs).base.base.base.base) {
-            let rhs_index = BaseMonostateUsize::index(&raw const (*__rhs).base.base.base.base);
-            VisitationBase::__visit_alt_at_monostate___traits___copy_constructor_2(
-                rhs_index,
-                &mut CtorGenericConstructClosureString { __lhs, _of: std::marker::PhantomData },
-                __rhs,
-            );
-            (*__lhs).base.base.__index = rhs_index as u8;
-        }
-    }
-
-    #[inline]
-    pub unsafe fn __generic_construct_monostate___traits___move_constructor(
-        __lhs: *mut Self,
-        __rhs: *mut __move_constructor<TraitsMonostateUsize, BaseMonostateUsize>,
-    ) {
-        __dtor::<TraitsMonostateUsize, BaseMonostateUsize>::__destroy_monostate(
-            __lhs as *mut __dtor<TraitsMonostateUsize, BaseMonostateUsize>,
-        );
-        if !BaseMonostateUsize::valueless_by_exception(__rhs as *const BaseMonostateUsize) {
-            let rhs_index = BaseMonostateUsize::index(__rhs as *const BaseMonostateUsize);
-            VisitationBase::__visit_alt_at_monostate___traits___move_constructor_2(
-                rhs_index,
-                &mut CtorGenericConstructClosureUsize { __lhs, _of: std::marker::PhantomData },
-                __rhs,
-            );
-            (*__lhs).base.base.__index = rhs_index as u8;
+    pub unsafe fn from_in_place_index_t_copyable_any(p1: in_place_index_t<0>, __args: *mut CopyableAny) -> Self {
+        Self {
+            __data: UnionAvailable::<UnionCopyableAnyList, 0, CopyableAny>::new_in_place_index_t_copyable_any::<
+                *mut CopyableAny,
+            >(IN_PLACE_INDEX_0, __args),
+            __index: 0,
         }
     }
 }
 
-impl CtorElementOfImplCorpusTypeTupleVariantTupleListTupleTraits {
+impl __base<UnionAvailable<UnionRegexpDFAEdge, 0, monostate>> {
     #[inline]
-    pub unsafe fn __generic_construct_variant(
-        __lhs: *mut Self,
-        __rhs: *const __copy_constructor<
-            TraitsElementOfImplCorpusTypeTupleVariantTupleListTuple,
-            BaseElementOfImplCorpusTypeTupleVariantTupleListTuple,
-        >,
-    ) {
-        __dtor::<
-            TraitsElementOfImplCorpusTypeTupleVariantTupleListTuple,
-            BaseElementOfImplCorpusTypeTupleVariantTupleListTuple,
-        >::__destroy(
-            __lhs
-                as *mut __dtor<
-                    TraitsElementOfImplCorpusTypeTupleVariantTupleListTuple,
-                    BaseElementOfImplCorpusTypeTupleVariantTupleListTuple,
-                >,
-        );
-        if !BaseElementOfImplCorpusTypeTupleVariantTupleListTuple::valueless_by_exception(
-            __rhs as *const BaseElementOfImplCorpusTypeTupleVariantTupleListTuple,
-        ) {
-            let rhs_index = BaseElementOfImplCorpusTypeTupleVariantTupleListTuple::index(
-                __rhs as *const BaseElementOfImplCorpusTypeTupleVariantTupleListTuple,
-            );
-            VisitationBase::__visit_alt_at_variant(
-                rhs_index,
-                &mut CtorGenericConstructClosureElementOfImplCorpusTypeTupleVariantTupleList {
-                    __lhs,
-                    _of: std::marker::PhantomData,
-                },
-                __rhs,
-            );
-            (*__lhs).base.base.__index = rhs_index as u8;
+    pub unsafe fn from_in_place_index_t_monostate(
+        p1: in_place_index_t<2>,
+        __args: *mut vector<ASTNode, allocator<ASTNode>>,
+    ) -> Self {
+        Self {
+            __data: UnionAvailable::<UnionRegexpDFAEdge, 0, monostate>::new_in_place_index_t_ast_node(
+                IN_PLACE_INDEX_2,
+                __args,
+            ),
+            __index: 2,
         }
     }
 }
 
-impl CtorList {
+impl DtorStringTuple {
     #[inline]
-    pub unsafe fn __generic_construct_variant(
-        __lhs: *mut Self,
-        __rhs: *const __copy_constructor<TraitsTuple, BaseTuple>,
-    ) {
-        __dtor::<TraitsTuple, BaseTuple>::__destroy_3(__lhs as *mut __dtor<TraitsTuple, BaseTuple>);
-        if !BaseTuple::valueless_by_exception(&raw const (*__rhs).base.base.base.base) {
-            let rhs_index = BaseTuple::index(&raw const (*__rhs).base.base.base.base);
-            VisitationBase::__visit_alt_at_variant_2(
-                rhs_index,
-                &mut CtorGenericConstructClosureElementOfImplCorpusType { __lhs },
-                __rhs,
-            );
-            (*__lhs).base.base.__index = rhs_index as u8;
-        }
-    }
-
-    #[inline]
-    pub unsafe fn __generic_construct_tuple(__lhs: *mut Self, __rhs: *mut __move_constructor<TraitsTuple, BaseTuple>) {
-        __dtor::<TraitsTuple, BaseTuple>::__destroy_3(__lhs as *mut __dtor<TraitsTuple, BaseTuple>);
-        if !BaseTuple::valueless_by_exception(__rhs as *const BaseTuple) {
-            let rhs_index = BaseTuple::index(__rhs as *const BaseTuple);
-            VisitationBase::__visit_alt_at_tuple_2(
-                rhs_index,
-                &mut CtorGenericConstructClosureTupleListTupleVariantTupleListTuple { __lhs },
-                __rhs,
-            );
-            (*__lhs).base.base.__index = rhs_index as u8;
+    pub unsafe fn new_in_place_index_t_copyable_any(p1: in_place_index_t<0>, p2: *mut CopyableAny) -> Self {
+        Self {
+            base: __base::<UnionAvailable<UnionCopyableAnyList, 0, CopyableAny>>::from_in_place_index_t_copyable_any(
+                p1, p2,
+            ),
+            _of: std::marker::PhantomData,
         }
     }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CtorGenericConstructClosureElementOfImplCorpusType {
-    pub __lhs: *mut CtorList,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CtorGenericConstructClosureTupleListTupleVariantTupleListTuple {
-    pub __lhs: *mut CtorList,
-}
-
-impl CtorGenericConstructClosureCopyableAnyCopyableAnyTraitsCopyConstructor {
+impl DtorASTNode {
     #[inline]
-    pub unsafe fn call_copyable_any_traits_copy_constructor_copyable_any(
-        this: *const Self,
-        __rhs_alt: *const __alt<0, CopyableAny>,
-    ) {
-        __construct_at_ptr_ptr_3::<
-            UnionCopyableAny0CopyableAny,
-            in_place_index_t<0>,
-            *const CopyableAny,
-            *const CopyableAny,
-        >(&raw mut (*(*this).__lhs).base.base.__data, IN_PLACE_INDEX_0, &raw const (*__rhs_alt).__value);
-    }
-
-    #[inline]
-    pub unsafe fn call_copyable_any_traits_copy_constructor_copyable_any_2(
-        this: *const Self,
-        __rhs_alt: *const __alt<1, CopyableAny>,
-    ) {
-        __construct_at_in_place_index_t_union::<UnionCopyableAny0CopyableAny, 1, *const CopyableAny, *const CopyableAny>(
-            &raw mut (*(*this).__lhs).base.base.__data,
-            IN_PLACE_INDEX_1,
-            &raw const (*__rhs_alt).__value,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn call_copyable_any_traits_copy_constructor_copyable_any_3(
-        this: *const Self,
-        __rhs_alt: *const __alt<2, CopyableAny>,
-    ) {
-        __construct_at_in_place_index_t_union::<UnionCopyableAny0CopyableAny, 2, *const CopyableAny, *const CopyableAny>(
-            &raw mut (*(*this).__lhs).base.base.__data,
-            IN_PLACE_INDEX_2,
-            &raw const (*__rhs_alt).__value,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn call_copyable_any_traits_copy_constructor_copyable_any_4(
-        this: *const Self,
-        __rhs_alt: *const __alt<3, CopyableAny>,
-    ) {
-        __construct_at_in_place_index_t_union::<UnionCopyableAny0CopyableAny, 3, *const CopyableAny, *const CopyableAny>(
-            &raw mut (*(*this).__lhs).base.base.__data,
-            IN_PLACE_INDEX_3,
-            &raw const (*__rhs_alt).__value,
-        );
+    pub unsafe fn new_in_place_index_t_monostate(
+        p1: in_place_index_t<2>,
+        p2: *mut vector<ASTNode, allocator<ASTNode>>,
+    ) -> Self {
+        Self {
+            base: __base::<UnionAvailable<UnionRegexpDFAEdge, 0, monostate>>::from_in_place_index_t_monostate(p1, p2),
+            _of: std::marker::PhantomData,
+        }
     }
 }
 
-impl CtorGenericConstructClosureCopyableAnyCopyableAnyTraitsMoveConstructor {
+impl DestroyClosure<TraitsElementOfImplCorpusTypeVariant> {
     #[inline]
-    pub unsafe fn call_copyable_any_traits_move_constructor_copyable_any(
-        this: *const Self,
-        __rhs_alt: *mut __alt<0, CopyableAny>,
-    ) {
-        __construct_at_ptr_ptr_3::<UnionCopyableAny0CopyableAny, in_place_index_t<0>, *mut CopyableAny, CopyableAny>(
-            &raw mut (*(*this).__lhs).base.base.__data,
-            IN_PLACE_INDEX_0,
-            &raw mut (*__rhs_alt).__value,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn call_copyable_any_traits_move_constructor_copyable_any_2(
-        this: *const Self,
-        __rhs_alt: *mut __alt<1, CopyableAny>,
-    ) {
-        __construct_at_in_place_index_t_union::<UnionCopyableAny0CopyableAny, 1, *mut CopyableAny, CopyableAny>(
-            &raw mut (*(*this).__lhs).base.base.__data,
-            IN_PLACE_INDEX_1,
-            &raw mut (*__rhs_alt).__value,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn call_copyable_any_traits_move_constructor_copyable_any_3(
-        this: *const Self,
-        __rhs_alt: *mut __alt<2, CopyableAny>,
-    ) {
-        __construct_at_in_place_index_t_union::<UnionCopyableAny0CopyableAny, 2, *mut CopyableAny, CopyableAny>(
-            &raw mut (*(*this).__lhs).base.base.__data,
-            IN_PLACE_INDEX_2,
-            &raw mut (*__rhs_alt).__value,
-        );
+    pub unsafe fn call_element_of_impl_corpus_type(this: *const Self, __alt: *mut AltTuple) {
+        AltTuple::destroy_1(__alt);
     }
 }
 
-impl CtorGenericConstructClosureCopyableAnyList {
+impl __ctor<TraitsString, DtorStringTuple> {
     #[inline]
-    pub unsafe fn call_copyable_any_traits_copy_constructor_copyable_any_list_tuple(
-        this: *const Self,
-        __rhs_alt: *const __alt<0, CopyableAny>,
-    ) {
-        __construct_at_ptr_ptr_3::<
-            UnionCopyableAny0CopyableAnyListTuple,
-            in_place_index_t<0>,
-            *const CopyableAny,
-            *const CopyableAny,
-        >(&raw mut (*(*this).__lhs).base.base.__data, IN_PLACE_INDEX_0, &raw const (*__rhs_alt).__value);
+    pub unsafe fn new_in_place_index_t_copyable_any(p1: in_place_index_t<0>, p2: *mut CopyableAny) -> Self {
+        Self { base: DtorStringTuple::new_in_place_index_t_copyable_any(p1, p2), _of: std::marker::PhantomData }
     }
 }
 
-impl CtorGenericConstructClosureCopyableAnyListTuple {
+impl __ctor<TraitsASTNode, DtorASTNode> {
     #[inline]
-    pub unsafe fn call_copyable_any_traits_move_constructor_copyable_any_list_tuple(
-        this: *const Self,
-        __rhs_alt: *mut AltStringTupleListTuple,
-    ) {
-        __construct_at_in_place_index_t_union_2::<
-            UnionCopyableAny0CopyableAnyListTuple,
-            2,
-            *mut tuple<ListString>,
-            tuple<ListString>,
-        >(&raw mut (*(*this).__lhs).base.base.__data, IN_PLACE_INDEX_2, &raw mut (*__rhs_alt).__value);
-    }
-}
-
-impl CtorGenericConstructClosureString {
-    #[inline]
-    pub unsafe fn call_monostate___traits___copy_constructor(
-        this: *const Self,
-        __rhs_alt: *const AltStringBasicString3,
-    ) {
-        __construct_at_in_place_index_t_union_2::<
-            UnionMonostateUsize,
-            3,
-            *const basic_string<i8>,
-            *const basic_string<i8>,
-        >(&raw mut (*(*this).__lhs).base.base.__data, IN_PLACE_INDEX_3, &raw const (*__rhs_alt).__value);
-    }
-
-    #[inline]
-    pub unsafe fn call_monostate___traits___copy_constructor_2(
-        this: *const Self,
-        __rhs_alt: *const __alt<4, VectorIRObject>,
-    ) {
-        __construct_at_in_place_index_t_union_2::<UnionMonostateUsize, 4, *const VectorIRObject, *const VectorIRObject>(
-            &raw mut (*(*this).__lhs).base.base.__data,
-            IN_PLACE_INDEX,
-            &raw const (*__rhs_alt).__value,
-        );
-    }
-}
-
-impl CtorGenericConstructClosureUsize {
-    #[inline]
-    pub unsafe fn call_monostate___traits___move_constructor(this: *const Self, __rhs_alt: *mut AltStringBasicString3) {
-        __construct_at_in_place_index_t_union_2::<UnionMonostateUsize, 3, *mut basic_string<i8>, basic_string<i8>>(
-            &raw mut (*(*this).__lhs).base.base.__data,
-            IN_PLACE_INDEX_3,
-            &raw mut (*__rhs_alt).__value,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn call_monostate___traits___move_constructor_2(
-        this: *const Self,
-        __rhs_alt: *mut __alt<4, VectorIRObject>,
-    ) {
-        __construct_at_in_place_index_t_union::<UnionMonostateUsize, 4, *mut VectorIRObject, VectorIRObject>(
-            &raw mut (*(*this).__lhs).base.base.__data,
-            IN_PLACE_INDEX,
-            &raw mut (*__rhs_alt).__value,
-        );
-    }
-}
-
-impl CtorGenericConstructClosureTupleVariantTupleVariantTupleListTuple {
-    #[inline]
-    pub unsafe fn call_tuple(this: *const Self, __rhs_alt: *mut AltElementOfImplCorpusTypeTupleVariantTupleListTuple) {
-        __construct_at_in_place_index_t_union_3::<
-            UnionElementOfImplCorpusTypeTupleVariantTupleListTuple,
-            *mut tuple_2<
-                ListElementOfImplCorpusTypeTupleVariantTupleAllocator,
-                ListElementOfImplCorpusTypeTupleVariantTupleAllocator,
-            >,
-            tuple_2<
-                ListElementOfImplCorpusTypeTupleVariantTupleAllocator,
-                ListElementOfImplCorpusTypeTupleVariantTupleAllocator,
-            >,
-        >(&raw mut (*(*this).__lhs).base.base.__data, IN_PLACE_INDEX_0, &raw mut (*__rhs_alt).__value);
-    }
-}
-
-impl CtorGenericConstructClosureElementOfImplCorpusType {
-    #[inline]
-    pub unsafe fn call(this: *const Self, __rhs_alt: *const AltTupleListTupleVariantTupleListTuple0) {
-        __construct_at_in_place_index_t_union_3::<
-            UnionTupleListTupleVariantTupleListTuple0,
-            *const tuple_2<ListVariant, ElementOfImplCorpusType>,
-            *const tuple_2<ListVariant, ElementOfImplCorpusType>,
-        >(&raw mut (*(*this).__lhs).base.base.__data, IN_PLACE_INDEX_0, &raw const (*__rhs_alt).__value);
-    }
-
-    #[inline]
-    pub unsafe fn call_2(this: *const Self, __rhs_alt: *const AltTupleListTupleVariantTupleListTuple1) {
-        __construct_at_in_place_index_t_union_2::<
-            UnionTupleListTupleVariantTupleListTuple0,
-            1,
-            *const tuple_2<ListVariant, ElementOfImplCorpusType>,
-            *const tuple_2<ListVariant, ElementOfImplCorpusType>,
-        >(&raw mut (*(*this).__lhs).base.base.__data, IN_PLACE_INDEX_1, &raw const (*__rhs_alt).__value);
-    }
-}
-
-impl CtorGenericConstructClosureTupleListTupleVariantTupleListTuple {
-    #[inline]
-    pub unsafe fn call(this: *const Self, __rhs_alt: *mut AltTupleListTupleVariantTupleListTuple0) {
-        __construct_at_in_place_index_t_union_3::<
-            UnionTupleListTupleVariantTupleListTuple0,
-            *mut tuple_2<ListVariant, ElementOfImplCorpusType>,
-            tuple_2<ListVariant, ElementOfImplCorpusType>,
-        >(&raw mut (*(*this).__lhs).base.base.__data, IN_PLACE_INDEX_0, &raw mut (*__rhs_alt).__value);
-    }
-
-    #[inline]
-    pub unsafe fn call_2(this: *const Self, __rhs_alt: *mut AltTupleListTupleVariantTupleListTuple1) {
-        __construct_at_in_place_index_t_union_2::<
-            UnionTupleListTupleVariantTupleListTuple0,
-            1,
-            *mut tuple_2<ListVariant, ElementOfImplCorpusType>,
-            tuple_2<ListVariant, ElementOfImplCorpusType>,
-        >(&raw mut (*(*this).__lhs).base.base.__data, IN_PLACE_INDEX_1, &raw mut (*__rhs_alt).__value);
-    }
-}
-
-impl MoveConstructorElementOfImplCorpusType {
-    #[inline]
-    pub unsafe fn new_i8(p1: in_place_index_t<1>, p2: ElementOfImplCorpusType) -> Self {
-        Self { base: CtorI8Traits::new_in_place_index_t_i8(p1, p2), _of: std::marker::PhantomData }
-    }
-}
-
-impl __move_constructor<TraitsMonostateUsize, BaseMonostateUsize> {
-    #[inline]
-    pub unsafe fn construct_move_monostate(this: *mut Self, __that: *mut Self) {
-        let made = Self::new::<__valueless_t>(__valueless_t { _empty: 0 });
-        rt::copy_bytes(
-            this as *mut u8,
-            &raw const made as *const u8,
-            offset_of!(Self, base.base.base.__index) + size_of::<u8>(),
-        );
-        CtorMonostateUsize::__generic_construct_monostate___traits___move_constructor(
-            this as *mut CtorMonostateUsize,
-            __that,
-        );
-    }
-}
-
-impl __move_constructor<TraitsTuple, BaseTuple> {
-    #[inline]
-    pub unsafe fn construct_move_list(this: *mut Self, __that: *mut Self) {
-        let made = Self::new::<__valueless_t>(__valueless_t { _empty: 0 });
-        rt::copy_bytes(
-            this as *mut u8,
-            &raw const made as *const u8,
-            offset_of!(Self, base.base.base.__index) + size_of::<u8>(),
-        );
-        CtorList::__generic_construct_tuple(this as *mut CtorList, __that);
-    }
-}
-
-impl CopyConstructorElementOfImplCorpusType {
-    #[inline]
-    pub unsafe fn new_i8(p1: in_place_index_t<1>, p2: ElementOfImplCorpusType) -> Self {
-        Self { base: MoveConstructorElementOfImplCorpusType::new_i8(p1, p2), _of: std::marker::PhantomData }
-    }
-}
-
-impl __copy_constructor<TraitsMonostateUsize, BaseMonostateUsize> {
-    #[inline]
-    pub unsafe fn construct_copy_monostate(this: *mut Self, __that: *const Self) {
-        let made = Self::new::<__valueless_t>(__valueless_t { _empty: 0 });
-        rt::copy_bytes(
-            this as *mut u8,
-            &raw const made as *const u8,
-            offset_of!(Self, base.base.base.base.__index) + size_of::<u8>(),
-        );
-        CtorMonostateUsize::__generic_construct_monostate___traits___copy_constructor(
-            &raw mut (*this).base.base,
-            __that,
-        );
+    pub unsafe fn new_in_place_index_t_monostate(
+        p1: in_place_index_t<2>,
+        p2: *mut vector<ASTNode, allocator<ASTNode>>,
+    ) -> Self {
+        Self { base: DtorASTNode::new_in_place_index_t_monostate(p1, p2), _of: std::marker::PhantomData }
     }
 }
 
 impl
-    __copy_constructor<
-        TraitsElementOfImplCorpusTypeTupleVariantTupleListTuple,
-        BaseElementOfImplCorpusTypeTupleVariantTupleListTuple,
+    __ctor<
+        TraitsElementOfImplCorpusTypeVariant,
+        __dtor<TraitsElementOfImplCorpusTypeVariant, UnionElementOfImplCorpusTypeList>,
     >
 {
+    #[inline]
+    pub unsafe fn __generic_construct_variant(
+        __lhs: *mut Self,
+        __rhs: *const __copy_constructor<TraitsElementOfImplCorpusTypeVariant, UnionElementOfImplCorpusTypeList>,
+    ) {
+        __dtor::<TraitsElementOfImplCorpusTypeVariant, UnionElementOfImplCorpusTypeList>::__destroy(
+            __lhs as *mut __dtor<TraitsElementOfImplCorpusTypeVariant, UnionElementOfImplCorpusTypeList>,
+        );
+        if !__base::<UnionElementOfImplCorpusTypeList>::valueless_by_exception(
+            __rhs as *const __base<UnionElementOfImplCorpusTypeList>,
+        ) {
+            let rhs_index = __base::<UnionElementOfImplCorpusTypeList>::index(
+                __rhs as *const __base<UnionElementOfImplCorpusTypeList>,
+            );
+            VisitationBase::__visit_alt_at_variant(
+                rhs_index,
+                &mut GenericConstructClosureElementOfImplCorpusTypeTuple { __lhs, _of: std::marker::PhantomData },
+                __rhs,
+            );
+            (*__lhs).base.base.__index = rhs_index as u8;
+        }
+    }
+}
+
+impl GenericConstructClosureRegexpDFAEdge {
+    #[inline]
+    pub unsafe fn call_monostate_copy_constructor_regexp_dfa_edge(
+        this: *const Self,
+        __rhs_alt: *const AltRegexpDFAEdge,
+    ) {
+        __construct_at_union_regexp_dfa_edge(
+            &raw mut (*(*this).__lhs).base.base.__data,
+            IN_PLACE_INDEX_1,
+            &raw const (*__rhs_alt).__value,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn call_monostate_copy_constructor_regexp_dfa_edge_2(this: *const Self, __rhs_alt: *const AltASTNode) {
+        __construct_at_union_ast_node(
+            &raw mut (*(*this).__lhs).base.base.__data,
+            IN_PLACE_INDEX_2,
+            &raw const (*__rhs_alt).__value,
+        );
+    }
+}
+
+impl GenericConstructClosureString {
+    #[inline]
+    pub unsafe fn call_monostate_copy_constructor_usize(this: *const Self, __rhs_alt: *const AltIRObject) {
+        __construct_at_in_place_index_t_union::<
+            UnionMonostateAvailable,
+            4,
+            *const vector<IRObject, allocator<IRObject>>,
+            *const vector<IRObject, allocator<IRObject>>,
+        >(&raw mut (*(*this).__lhs).base.base.__data, IN_PLACE_INDEX, &raw const (*__rhs_alt).__value);
+    }
+}
+
+impl GenericConstructClosureUsize {
+    #[inline]
+    pub unsafe fn call_monostate_move_constructor(this: *const Self, __rhs_alt: *mut AltIRObject) {
+        __construct_at_in_place_index_t_union::<
+            UnionMonostateAvailable,
+            4,
+            *mut vector<IRObject, allocator<IRObject>>,
+            vector<IRObject, allocator<IRObject>>,
+        >(&raw mut (*(*this).__lhs).base.base.__data, IN_PLACE_INDEX, &raw mut (*__rhs_alt).__value);
+    }
+}
+
+impl MoveConstructorStringTuple {
+    #[inline]
+    pub unsafe fn new_in_place_index_t_copyable_any(p1: in_place_index_t<0>, p2: *mut CopyableAny) -> Self {
+        Self {
+            base: __ctor::<TraitsString, DtorStringTuple>::new_in_place_index_t_copyable_any(p1, p2),
+            _of: std::marker::PhantomData,
+        }
+    }
+}
+
+impl MoveConstructorASTNode {
+    #[inline]
+    pub unsafe fn new_in_place_index_t_monostate(
+        p1: in_place_index_t<2>,
+        p2: *mut vector<ASTNode, allocator<ASTNode>>,
+    ) -> Self {
+        Self {
+            base: __ctor::<TraitsASTNode, DtorASTNode>::new_in_place_index_t_monostate(p1, p2),
+            _of: std::marker::PhantomData,
+        }
+    }
+}
+
+impl CopyConstructorStringTuple {
+    #[inline]
+    pub unsafe fn new_in_place_index_t_copyable_any(p1: in_place_index_t<0>, p2: *mut CopyableAny) -> Self {
+        Self {
+            base: MoveConstructorStringTuple::new_in_place_index_t_copyable_any(p1, p2),
+            _of: std::marker::PhantomData,
+        }
+    }
+}
+
+impl CopyConstructorASTNode {
+    #[inline]
+    pub unsafe fn new_in_place_index_t_monostate(
+        p1: in_place_index_t<2>,
+        p2: *mut vector<ASTNode, allocator<ASTNode>>,
+    ) -> Self {
+        Self { base: MoveConstructorASTNode::new_in_place_index_t_monostate(p1, p2), _of: std::marker::PhantomData }
+    }
+}
+
+impl __copy_constructor<TraitsElementOfImplCorpusTypeVariant, UnionElementOfImplCorpusTypeList> {
     #[inline]
     pub unsafe fn construct_copy_element_of_impl_corpus_type(this: *mut Self, __that: *const Self) {
         let made = Self::new::<__valueless_t>(__valueless_t { _empty: 0 });
@@ -4735,327 +3984,70 @@ impl
             &raw const made as *const u8,
             offset_of!(Self, base.base.base.base.__index) + size_of::<u8>(),
         );
-        CtorElementOfImplCorpusTypeTupleVariantTupleListTupleTraits::__generic_construct_variant(
-            this as *mut CtorElementOfImplCorpusTypeTupleVariantTupleListTupleTraits,
+        __ctor::<
+            TraitsElementOfImplCorpusTypeVariant,
+            __dtor<TraitsElementOfImplCorpusTypeVariant, UnionElementOfImplCorpusTypeList>,
+        >::__generic_construct_variant(
+            this as *mut __ctor<
+                TraitsElementOfImplCorpusTypeVariant,
+                __dtor<TraitsElementOfImplCorpusTypeVariant, UnionElementOfImplCorpusTypeList>,
+            >,
             __that,
         );
     }
 }
 
-impl __copy_constructor<TraitsTuple, BaseTuple> {
+impl __assignment<TraitsString, CopyConstructorStringTuple> {
     #[inline]
-    pub unsafe fn construct_copy_list(this: *mut Self, __that: *const Self) {
-        let made = Self::new::<__valueless_t>(__valueless_t { _empty: 0 });
-        rt::copy_bytes(
-            this as *mut u8,
-            &raw const made as *const u8,
-            offset_of!(Self, base.base.base.base.__index) + size_of::<u8>(),
-        );
-        CtorList::__generic_construct_variant(&raw mut (*this).base.base, __that);
+    pub unsafe fn with_copyable_any(p1: in_place_index_t<0>, p2: *mut CopyableAny) -> Self {
+        Self {
+            base: CopyConstructorStringTuple::new_in_place_index_t_copyable_any(p1, p2),
+            _of: std::marker::PhantomData,
+        }
     }
 }
 
-impl AssignmentI8Traits {
+impl __assignment<TraitsASTNode, CopyConstructorASTNode> {
     #[inline]
-    pub unsafe fn with__i8(p1: in_place_index_t<1>, p2: ElementOfImplCorpusType) -> Self {
-        Self { base: CopyConstructorElementOfImplCorpusType::new_i8(p1, p2), _of: std::marker::PhantomData }
+    pub unsafe fn with__monostate(p1: in_place_index_t<2>, p2: *mut vector<ASTNode, allocator<ASTNode>>) -> Self {
+        Self { base: CopyConstructorASTNode::new_in_place_index_t_monostate(p1, p2), _of: std::marker::PhantomData }
     }
 
     #[inline]
-    pub unsafe fn __emplace_element_of_impl_corpus_type_i8(
-        this: *mut Self,
-        __args: *mut ElementOfImplCorpusType,
-    ) -> *mut ElementOfImplCorpusType {
-        DtorElementOfImplCorpusType::__destroy(&raw mut (*this).base.base.base.base);
-        __construct_at_union_element_of_impl_corpus_type(
-            &raw mut (*this).base.base.base.base.base.__data,
-            IN_PLACE_INDEX_1,
-            *__args,
-        );
-        (*this).base.base.base.base.base.__index = 1;
-        &raw mut (*AccessBase::__get_alt_traits___assignment_ref_1::<i8, ElementOfImplCorpusType, UnionI8>(this))
-            .__value
-    }
-}
-
-impl AssignmentElementOfImplCorpusTypeTupleVariantTupleListTupleTraits {
-    #[inline]
-    pub unsafe fn construct_copy_element_of_impl_corpus_type(this: *mut Self, p1: *const Self) {
-        __copy_constructor::<
-            TraitsElementOfImplCorpusTypeTupleVariantTupleListTuple,
-            BaseElementOfImplCorpusTypeTupleVariantTupleListTuple,
-        >::construct_copy_element_of_impl_corpus_type(
-            this as *mut __copy_constructor<
-                TraitsElementOfImplCorpusTypeTupleVariantTupleListTuple,
-                BaseElementOfImplCorpusTypeTupleVariantTupleListTuple,
-            >,
-            p1 as *const __copy_constructor<
-                TraitsElementOfImplCorpusTypeTupleVariantTupleListTuple,
-                BaseElementOfImplCorpusTypeTupleVariantTupleListTuple,
-            >,
-        );
-    }
-}
-
-impl AssignmentCopyableAnyCopyableAny {
-    #[inline]
-    pub unsafe fn __emplace_copyable_any_0(this: *mut Self, __args: *mut CopyableAny) -> *mut CopyableAny {
-        __dtor::<TraitsCopyableAnyCopyableAny, BaseCopyableAnyCopyableAny>::__destroy_2(
-            &raw mut (*this).base.base.base.base,
-        );
-        __construct_at_ptr_ptr_3::<UnionCopyableAny0CopyableAny, in_place_index_t<0>, *mut CopyableAny, CopyableAny>(
-            &raw mut (*this).base.base.base.base.base.__data,
-            IN_PLACE_INDEX_0,
-            __args,
-        );
-        (*this).base.base.base.base.base.__index = 0;
-        &raw mut (*AccessBase::__get_alt_traits___assignment_ref_0_2::<
-            CopyableAny,
-            CopyableAny,
-            CopyableAny,
-            CopyableAny,
-            UnionCopyableAny0CopyableAny,
-        >(this))
-        .__value
-    }
-
-    #[inline]
-    pub unsafe fn __emplace_copyable_any_1(this: *mut Self, __args: *mut CopyableAny) -> *mut CopyableAny {
-        __dtor::<TraitsCopyableAnyCopyableAny, BaseCopyableAnyCopyableAny>::__destroy_2(
-            &raw mut (*this).base.base.base.base,
-        );
-        __construct_at_in_place_index_t_union::<UnionCopyableAny0CopyableAny, 1, *mut CopyableAny, CopyableAny>(
-            &raw mut (*this).base.base.base.base.base.__data,
-            IN_PLACE_INDEX_1,
-            __args,
-        );
-        (*this).base.base.base.base.base.__index = 1;
-        &raw mut (*AccessBase::__get_alt_traits___assignment_ref_1_2::<
-            CopyableAny,
-            CopyableAny,
-            CopyableAny,
-            CopyableAny,
-            UnionCopyableAny0CopyableAny,
-            (),
-        >(this))
-        .__value
-    }
-
-    #[inline]
-    pub unsafe fn __emplace_copyable_any_2(this: *mut Self, __args: *mut CopyableAny) -> *mut CopyableAny {
-        __dtor::<TraitsCopyableAnyCopyableAny, BaseCopyableAnyCopyableAny>::__destroy_2(
-            &raw mut (*this).base.base.base.base,
-        );
-        __construct_at_in_place_index_t_union::<UnionCopyableAny0CopyableAny, 2, *mut CopyableAny, CopyableAny>(
-            &raw mut (*this).base.base.base.base.base.__data,
-            IN_PLACE_INDEX_2,
-            __args,
-        );
-        (*this).base.base.base.base.base.__index = 2;
-        &raw mut (*AccessBase::__get_alt_traits___assignment_ref_2::<
-            CopyableAny,
-            CopyableAny,
-            CopyableAny,
-            CopyableAny,
-            UnionCopyableAny0CopyableAny,
-            UnionCopyableAny2,
-            (),
-        >(this))
-        .__value
-    }
-}
-
-impl AssignmentCopyableAnyCopyableAnyListTuple {
-    #[inline]
-    pub unsafe fn __emplace_copyable_any_list_tuple(
-        this: *mut Self,
-        __args: *mut tuple<ListCopyableAny>,
-    ) -> *mut tuple<ListCopyableAny> {
-        __dtor::<TraitsCopyableAnyCopyableAnyListTuple, BaseCopyableAnyCopyableAnyListTuple>::__destroy(
-            &raw mut (*this).base.base.base.base,
-        );
-        __construct_at_in_place_index_t_union_2::<
-            UnionCopyableAny0CopyableAnyListTuple,
-            1,
-            *mut tuple<ListCopyableAny>,
-            tuple<ListCopyableAny>,
-        >(&raw mut (*this).base.base.base.base.base.__data, IN_PLACE_INDEX_1, __args);
-        (*this).base.base.base.base.base.__index = 1;
-        &raw mut (*AccessBase::__get_alt_traits___assignment_ref_1_3::<
-            CopyableAny,
-            tuple<ListCopyableAny>,
-            tuple<ListString>,
-            UnionCopyableAny0CopyableAnyListTuple,
-            (),
-        >(this))
-        .__value
-    }
-
-    #[inline]
-    pub unsafe fn __emplace_string(this: *mut Self, __args: *mut tuple<ListString>) -> *mut tuple<ListString> {
-        __dtor::<TraitsCopyableAnyCopyableAnyListTuple, BaseCopyableAnyCopyableAnyListTuple>::__destroy(
-            &raw mut (*this).base.base.base.base,
-        );
-        __construct_at_in_place_index_t_union_2::<
-            UnionCopyableAny0CopyableAnyListTuple,
-            2,
-            *mut tuple<ListString>,
-            tuple<ListString>,
-        >(&raw mut (*this).base.base.base.base.base.__data, IN_PLACE_INDEX_2, __args);
-        (*this).base.base.base.base.base.__index = 2;
-        &raw mut (*AccessBase::__get_alt_traits___assignment_ref_2_2::<
-            CopyableAny,
-            tuple<ListCopyableAny>,
-            tuple<ListString>,
-            UnionCopyableAny0CopyableAnyListTuple,
-            (),
-        >(this))
-        .__value
-    }
-}
-
-impl AssignmentElementOfImplCorpusTypeTraitsElementOfImplCorpusType {
-    #[inline]
-    pub unsafe fn __emplace_element_of_impl_corpus_type_element_of_impl_corpus_type_traits_0(
-        this: *mut Self,
-        __args: *mut ElementOfImplCorpusType,
-    ) -> *mut ElementOfImplCorpusType {
-        DtorTriviallyAvailable::<TraitsElementOfImplCorpusType, BaseElementOfImplCorpusTypeElementOfImplCorpusType>::__destroy_element_of_impl_corpus_type(this as *mut DtorTriviallyAvailable<TraitsElementOfImplCorpusType, BaseElementOfImplCorpusTypeElementOfImplCorpusType>);
+    pub unsafe fn __emplace_monostate(this: *mut Self, __args: *const monostate) -> *mut monostate {
+        DtorASTNode::__destroy(&raw mut (*this).base.base.base.base);
         __construct_at_ptr_ptr_3::<
-            UnionElementOfImplCorpusTypeElementOfImplCorpusType,
+            UnionAvailable<UnionRegexpDFAEdge, 0, monostate>,
             in_place_index_t<0>,
-            ElementOfImplCorpusType,
-            ElementOfImplCorpusType,
-        >(
-            &raw mut (*(this as *mut BaseElementOfImplCorpusTypeElementOfImplCorpusType)).__data,
-            IN_PLACE_INDEX_0,
-            *__args,
-        );
-        (*(this as *mut BaseElementOfImplCorpusTypeElementOfImplCorpusType)).__index = 0;
-        &raw mut (*AccessBase::__get_alt_ref_0::<
-            Self,
-            ElementOfImplCorpusType,
-            UnionElementOfImplCorpusTypeElementOfImplCorpusType,
-            0,
-            ElementOfImplCorpusType,
-            TupleElementOfImplCorpusTypeU8U8,
-        >(this))
-        .__value
-    }
-
-    #[inline]
-    pub unsafe fn __emplace_element_of_impl_corpus_type_element_of_impl_corpus_type_traits_1(
-        this: *mut Self,
-        __args: *mut ElementOfImplCorpusType,
-    ) -> *mut ElementOfImplCorpusType {
-        DtorTriviallyAvailable::<TraitsElementOfImplCorpusType, BaseElementOfImplCorpusTypeElementOfImplCorpusType>::__destroy_element_of_impl_corpus_type(this as *mut DtorTriviallyAvailable<TraitsElementOfImplCorpusType, BaseElementOfImplCorpusTypeElementOfImplCorpusType>);
-        __construct_at_in_place_index_t_union::<
-            UnionElementOfImplCorpusTypeElementOfImplCorpusType,
-            1,
-            ElementOfImplCorpusType,
-            ElementOfImplCorpusType,
-        >(
-            &raw mut (*(this as *mut BaseElementOfImplCorpusTypeElementOfImplCorpusType)).__data,
-            IN_PLACE_INDEX_1,
-            *__args,
-        );
-        (*(this as *mut BaseElementOfImplCorpusTypeElementOfImplCorpusType)).__index = 1;
-        &raw mut (*AccessBase::__get_alt_ref_1::<
-            Self,
-            ElementOfImplCorpusType,
-            UnionElementOfImplCorpusTypeElementOfImplCorpusType,
-            0,
-            ElementOfImplCorpusType,
-            TupleElementOfImplCorpusTypeU8U8,
-        >(this))
-        .__value
-    }
-
-    #[inline]
-    pub unsafe fn __emplace_element_of_impl_corpus_type_tuple(
-        this: *mut Self,
-        __args: *mut TupleElementOfImplCorpusTypeU8U8,
-    ) -> *mut TupleElementOfImplCorpusTypeU8U8 {
-        DtorTriviallyAvailable::<TraitsElementOfImplCorpusType, BaseElementOfImplCorpusTypeElementOfImplCorpusType>::__destroy_element_of_impl_corpus_type(this as *mut DtorTriviallyAvailable<TraitsElementOfImplCorpusType, BaseElementOfImplCorpusTypeElementOfImplCorpusType>);
-        __construct_at_in_place_index_t_union::<
-            UnionElementOfImplCorpusTypeElementOfImplCorpusType,
-            2,
-            *mut TupleElementOfImplCorpusTypeU8U8,
-            TupleElementOfImplCorpusTypeU8U8,
-        >(
-            &raw mut (*(this as *mut BaseElementOfImplCorpusTypeElementOfImplCorpusType)).__data,
-            IN_PLACE_INDEX_2,
-            __args,
-        );
-        (*(this as *mut BaseElementOfImplCorpusTypeElementOfImplCorpusType)).__index = 2;
-        &raw mut (*AccessBase::__get_alt_ref_2::<
-            Self,
-            TupleElementOfImplCorpusTypeU8U8,
-            UnionElementOfImplCorpusTypeElementOfImplCorpusType,
-            0,
-            ElementOfImplCorpusType,
-            ElementOfImplCorpusType,
-        >(this))
-        .__value
-    }
-}
-
-impl AssignmentMonostateRegexpDFAEdge {
-    #[inline]
-    pub unsafe fn __emplace_monostate_monostate(this: *mut Self, __args: *const monostate) -> *mut monostate {
-        __dtor::<TraitsMonostateRegexpDFAEdge, BaseMonostateRegexpDFAEdge>::__destroy(
-            &raw mut (*this).base.base.base.base,
-        );
-        __construct_at_ptr_ptr_3::<UnionMonostateRegexpDFAEdge, in_place_index_t<0>, monostate, *const monostate>(
-            &raw mut (*this).base.base.base.base.base.__data,
-            IN_PLACE_INDEX_0,
-            *__args,
-        );
-        (*this).base.base.base.base.base.__index = 0;
-        &raw mut (*AccessBase::__get_alt_traits___assignment_ref_0_3::<
             monostate,
-            VectorRegexpDFAEdgeAllocator,
-            VectorASTNodeAllocator,
-            UnionMonostateRegexpDFAEdge,
+            *const monostate,
+        >(&raw mut (*this).base.base.base.base.base.__data, IN_PLACE_INDEX_0, *__args);
+        (*this).base.base.base.base.base.__index = 0;
+        &raw mut (*AccessBase::__get_alt_traits_0::<
+            TraitsASTNode,
+            UnionAvailable<UnionRegexpDFAEdge, 0, monostate>,
+            monostate,
         >(this))
         .__value
     }
 
     #[inline]
-    pub unsafe fn __emplace_monostate_monostate_move(this: *mut Self, __args: *mut monostate) -> *mut monostate {
-        __dtor::<TraitsMonostateRegexpDFAEdge, BaseMonostateRegexpDFAEdge>::__destroy(
-            &raw mut (*this).base.base.base.base,
-        );
-        __construct_at_ptr_ptr_3::<UnionMonostateRegexpDFAEdge, in_place_index_t<0>, monostate, monostate>(
-            &raw mut (*this).base.base.base.base.base.__data,
-            IN_PLACE_INDEX_0,
-            *__args,
-        );
+    pub unsafe fn __emplace_monostate_traits_0(this: *mut Self) -> *mut monostate {
+        DtorASTNode::__destroy(&raw mut (*this).base.base.base.base);
+        __construct_at_ptr_4::<
+            UnionAvailable<UnionRegexpDFAEdge, 0, monostate>,
+            in_place_index_t<0>,
+            (),
+            false,
+            (),
+            (),
+            false,
+        >(&raw mut (*this).base.base.base.base.base.__data, IN_PLACE_INDEX_0);
         (*this).base.base.base.base.base.__index = 0;
-        &raw mut (*AccessBase::__get_alt_traits___assignment_ref_0_3::<
+        &raw mut (*AccessBase::__get_alt_traits_0::<
+            TraitsASTNode,
+            UnionAvailable<UnionRegexpDFAEdge, 0, monostate>,
             monostate,
-            VectorRegexpDFAEdgeAllocator,
-            VectorASTNodeAllocator,
-            UnionMonostateRegexpDFAEdge,
-        >(this))
-        .__value
-    }
-
-    #[inline]
-    pub unsafe fn __emplace_monostate___traits_0(this: *mut Self) -> *mut monostate {
-        __dtor::<TraitsMonostateRegexpDFAEdge, BaseMonostateRegexpDFAEdge>::__destroy(
-            &raw mut (*this).base.base.base.base,
-        );
-        __construct_at_ptr_3::<UnionMonostateRegexpDFAEdge, in_place_index_t<0>, false>(
-            &raw mut (*this).base.base.base.base.base.__data,
-            IN_PLACE_INDEX_0,
-        );
-        (*this).base.base.base.base.base.__index = 0;
-        &raw mut (*AccessBase::__get_alt_traits___assignment_ref_0_3::<
-            monostate,
-            VectorRegexpDFAEdgeAllocator,
-            VectorASTNodeAllocator,
-            UnionMonostateRegexpDFAEdge,
         >(this))
         .__value
     }
@@ -5063,23 +4055,20 @@ impl AssignmentMonostateRegexpDFAEdge {
     #[inline]
     pub unsafe fn __emplace_regexp_dfa_edge(
         this: *mut Self,
-        __args: *mut VectorRegexpDFAEdgeAllocator,
-    ) -> *mut VectorRegexpDFAEdgeAllocator {
-        __dtor::<TraitsMonostateRegexpDFAEdge, BaseMonostateRegexpDFAEdge>::__destroy(
-            &raw mut (*this).base.base.base.base,
-        );
-        __construct_at_union_regexp_dfa_edge(
+        __args: *mut vector<RegexpDFAEdge, allocator<RegexpDFAEdge>>,
+    ) -> *mut vector<RegexpDFAEdge, allocator<RegexpDFAEdge>> {
+        DtorASTNode::__destroy(&raw mut (*this).base.base.base.base);
+        __construct_at_union_regexp_dfa_edge_ref(
             &raw mut (*this).base.base.base.base.base.__data,
             IN_PLACE_INDEX_1,
             __args,
         );
         (*this).base.base.base.base.base.__index = 1;
-        &raw mut (*AccessBase::__get_alt_traits___assignment_ref_1_3::<
-            monostate,
-            VectorRegexpDFAEdgeAllocator,
-            VectorASTNodeAllocator,
-            UnionMonostateRegexpDFAEdge,
-            (),
+        &raw mut (*AccessBase::__get_alt_traits_1::<
+            TraitsASTNode,
+            UnionAvailable<UnionRegexpDFAEdge, 0, monostate>,
+            vector<RegexpDFAEdge, allocator<RegexpDFAEdge>>,
+            *mut UnionRegexpDFAEdge,
         >(this))
         .__value
     }
@@ -5088,115 +4077,119 @@ impl AssignmentMonostateRegexpDFAEdge {
     pub unsafe fn __emplace_ast_node(
         this: *mut Self,
         __args: *mut initializer_list<ASTNode>,
-    ) -> *mut VectorASTNodeAllocator {
-        __dtor::<TraitsMonostateRegexpDFAEdge, BaseMonostateRegexpDFAEdge>::__destroy(
-            &raw mut (*this).base.base.base.base,
-        );
-        __construct_at_in_place_index_t_union_2::<
-            UnionMonostateRegexpDFAEdge,
+    ) -> *mut vector<ASTNode, allocator<ASTNode>> {
+        DtorASTNode::__destroy(&raw mut (*this).base.base.base.base);
+        __construct_at_in_place_index_t_union::<
+            UnionAvailable<UnionRegexpDFAEdge, 0, monostate>,
             2,
             initializer_list<ASTNode>,
             *mut initializer_list<ASTNode>,
         >(&raw mut (*this).base.base.base.base.base.__data, IN_PLACE_INDEX_2, *__args);
         (*this).base.base.base.base.base.__index = 2;
-        &raw mut (*AccessBase::__get_alt_traits___assignment_ref_2_2::<
-            monostate,
-            VectorRegexpDFAEdgeAllocator,
-            VectorASTNodeAllocator,
-            UnionMonostateRegexpDFAEdge,
-            (),
+        &raw mut (*AccessBase::__get_alt_traits_2::<
+            TraitsASTNode,
+            UnionAvailable<UnionRegexpDFAEdge, 0, monostate>,
+            vector<ASTNode, allocator<ASTNode>>,
+            *mut UnionRegexpDFAEdge,
         >(this))
         .__value
     }
 
     #[inline]
-    pub unsafe fn __emplace_monostate___traits_2(this: *mut Self) -> *mut VectorASTNodeAllocator {
-        __dtor::<TraitsMonostateRegexpDFAEdge, BaseMonostateRegexpDFAEdge>::__destroy(
-            &raw mut (*this).base.base.base.base,
-        );
-        __construct_at_in_place_index_t_in_place_index_t::<UnionMonostateRegexpDFAEdge, 2>(
-            &raw mut (*this).base.base.base.base.base.__data,
-            IN_PLACE_INDEX_2,
-        );
-        (*this).base.base.base.base.base.__index = 2;
-        &raw mut (*AccessBase::__get_alt_traits___assignment_ref_2_2::<
-            monostate,
-            VectorRegexpDFAEdgeAllocator,
-            VectorASTNodeAllocator,
-            UnionMonostateRegexpDFAEdge,
-            (),
-        >(this))
-        .__value
+    pub unsafe fn __assign_alt_monostate(this: *mut Self, __a: *mut __alt<0, monostate>, __arg: *const monostate) {
+        if __base::<UnionAvailable<UnionRegexpDFAEdge, 0, monostate>>::index(
+            &raw const (*this).base.base.base.base.base,
+        ) != 0
+        {
+            Self::__emplace_monostate(this, __arg);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn __assign_alt_monostate_move(this: *mut Self, __a: *mut __alt<0, monostate>, __arg: *mut monostate) {
+        if __base::<UnionAvailable<UnionRegexpDFAEdge, 0, monostate>>::index(
+            &raw const (*this).base.base.base.base.base,
+        ) != 0
+        {
+            Self::__emplace_0::<monostate>(this, __arg);
+        }
     }
 
     #[inline]
     pub unsafe fn __assign_alt_regexp_dfa_edge(
         this: *mut Self,
-        __a: *mut __alt<1, VectorRegexpDFAEdgeAllocator>,
-        __arg: *const VectorRegexpDFAEdgeAllocator,
+        __a: *mut AltRegexpDFAEdge,
+        __arg: *const vector<RegexpDFAEdge, allocator<RegexpDFAEdge>>,
     ) {
-        if BaseMonostateRegexpDFAEdge::index(&raw const (*this).base.base.base.base.base) == 1 {
-            VectorRegexpDFAEdgeAllocator::assign_x(&raw mut (*__a).__value, __arg);
-        } else {
-            {
-                rt::temp!(t, VectorRegexpDFAEdgeAllocator);
-                VectorRegexpDFAEdgeAllocator::construct_copy(t.p(), __arg);
-                Self::__emplace_1_3::<()>(this, t.live());
-            }
-        }
-    }
-
-    #[inline]
-    pub unsafe fn __assign_alt_ast_node_ast_node_vector(
-        this: *mut Self,
-        __a: *mut __alt<2, VectorASTNodeAllocator>,
-        __arg: *const VectorASTNodeAllocator,
-    ) {
-        if BaseMonostateRegexpDFAEdge::index(&raw const (*this).base.base.base.base.base) == 2 {
-            VectorASTNodeAllocator::assign_x_vector_2(&raw mut (*__a).__value, __arg);
-        } else {
-            {
-                rt::temp!(t, VectorASTNodeAllocator);
-                VectorASTNodeAllocator::construct_copy_vector_3(t.p(), __arg);
-                Self::__emplace::<()>(this, t.live());
-            }
-        }
-    }
-
-    #[inline]
-    pub unsafe fn __assign_alt_ast_node_ast_node_vector_move(
-        this: *mut Self,
-        __a: *mut __alt<2, VectorASTNodeAllocator>,
-        __arg: *mut VectorASTNodeAllocator,
-    ) {
-        if BaseMonostateRegexpDFAEdge::index(&raw const (*this).base.base.base.base.base) == 2 {
-            VectorASTNodeAllocator::assign_move_move(&raw mut (*__a).__value, __arg);
-        } else {
-            Self::__emplace::<()>(this, __arg);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn __generic_assign_monostate(this: *mut Self, __that: *const CopyAssignmentRegexpDFAEdge) {
-        if BaseMonostateRegexpDFAEdge::valueless_by_exception(&raw const (*this).base.base.base.base.base)
-            && BaseMonostateRegexpDFAEdge::valueless_by_exception(
-                &raw const (*__that).base.base.base.base.base.base.base,
-            )
+        if __base::<UnionAvailable<UnionRegexpDFAEdge, 0, monostate>>::index(
+            &raw const (*this).base.base.base.base.base,
+        ) == 1
         {
-            // do nothing.
-        } else if BaseMonostateRegexpDFAEdge::valueless_by_exception(
+            vector::<RegexpDFAEdge, allocator<RegexpDFAEdge>>::assign_x(&raw mut (*__a).__value, __arg);
+        } else {
+            Self::__emplace_1::<vector<RegexpDFAEdge, allocator<RegexpDFAEdge>>, *mut UnionRegexpDFAEdge>(
+                this,
+                &mut rt::scoped(vector::<RegexpDFAEdge, allocator<RegexpDFAEdge>>::new_copy(__arg)).0,
+            );
+        }
+    }
+
+    #[inline]
+    pub unsafe fn __assign_alt_ast_node(
+        this: *mut Self,
+        __a: *mut AltASTNode,
+        __arg: *const vector<ASTNode, allocator<ASTNode>>,
+    ) {
+        if __base::<UnionAvailable<UnionRegexpDFAEdge, 0, monostate>>::index(
+            &raw const (*this).base.base.base.base.base,
+        ) == 2
+        {
+            vector::<ASTNode, allocator<ASTNode>>::assign_x_ast_node(&raw mut (*__a).__value, __arg);
+        } else {
+            Self::__emplace::<vector<ASTNode, allocator<ASTNode>>, *mut UnionRegexpDFAEdge>(
+                this,
+                &mut rt::scoped(vector::<ASTNode, allocator<ASTNode>>::new_copy_vector_5(__arg)).0,
+            );
+        }
+    }
+
+    #[inline]
+    pub unsafe fn __assign_alt_ast_node_move(
+        this: *mut Self,
+        __a: *mut AltASTNode,
+        __arg: *mut vector<ASTNode, allocator<ASTNode>>,
+    ) {
+        if __base::<UnionAvailable<UnionRegexpDFAEdge, 0, monostate>>::index(
+            &raw const (*this).base.base.base.base.base,
+        ) == 2
+        {
+            vector::<ASTNode, allocator<ASTNode>>::assign_move_move(&raw mut (*__a).__value, __arg);
+        } else {
+            Self::__emplace::<vector<ASTNode, allocator<ASTNode>>, *mut UnionRegexpDFAEdge>(this, __arg);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn __generic_assign_monostate(
+        this: *mut Self,
+        __that: *const __copy_assignment<TraitsASTNode, CopyConstructorASTNode>,
+    ) {
+        if __base::<UnionAvailable<UnionRegexpDFAEdge, 0, monostate>>::valueless_by_exception(
+            &raw const (*this).base.base.base.base.base,
+        ) && __base::<UnionAvailable<UnionRegexpDFAEdge, 0, monostate>>::valueless_by_exception(
             &raw const (*__that).base.base.base.base.base.base.base,
         ) {
-            __dtor::<TraitsMonostateRegexpDFAEdge, BaseMonostateRegexpDFAEdge>::__destroy(
-                &raw mut (*this).base.base.base.base,
-            );
+            // do nothing.
+        } else if __base::<UnionAvailable<UnionRegexpDFAEdge, 0, monostate>>::valueless_by_exception(
+            &raw const (*__that).base.base.base.base.base.base.base,
+        ) {
+            DtorASTNode::__destroy(&raw mut (*this).base.base.base.base);
         } else {
-            VisitationBase::__visit_alt_at_monostate___traits___assignment_ref_monostate___traits___copy_assignment(
-                BaseMonostateRegexpDFAEdge::index(&raw const (*__that).base.base.base.base.base.base.base),
-                &mut AssignmentGenericAssignClosureMonostateTraitsCopyAssignment {
-                    this_: this,
-                    _of: std::marker::PhantomData,
-                },
+            VisitationBase::__visit_alt_at_monostate_assignment_copy_assignment(
+                __base::<UnionAvailable<UnionRegexpDFAEdge, 0, monostate>>::index(
+                    &raw const (*__that).base.base.base.base.base.base.base,
+                ),
+                &mut GenericAssignClosureMonostateCopyAssignment { this_: this, _of: std::marker::PhantomData },
                 this,
                 __that,
             );
@@ -5204,297 +4197,486 @@ impl AssignmentMonostateRegexpDFAEdge {
     }
 }
 
-impl AssignmentMonostateUsize {
+impl
+    __assignment<
+        TraitsElementOfImplCorpusTypeVariant,
+        __copy_constructor<TraitsElementOfImplCorpusTypeVariant, UnionElementOfImplCorpusTypeList>,
+    >
+{
     #[inline]
-    pub unsafe fn __emplace_monostate___traits_1(this: *mut Self) -> *mut usize {
-        __dtor::<TraitsMonostateUsize, BaseMonostateUsize>::__destroy_monostate(&raw mut (*this).base.base.base.base);
-        __construct_at_in_place_index_t_in_place_index_t::<UnionMonostateUsize, 1>(
-            &raw mut (*this).base.base.base.base.base.__data,
-            IN_PLACE_INDEX_1,
-        );
-        (*this).base.base.base.base.base.__index = 1;
-        &raw mut (*AccessBase::__get_alt_monostate___traits___assignment_ref_1(this)).__value
-    }
-
-    #[inline]
-    pub unsafe fn __emplace_monostate___traits_2(this: *mut Self) -> *mut f64 {
-        __dtor::<TraitsMonostateUsize, BaseMonostateUsize>::__destroy_monostate(&raw mut (*this).base.base.base.base);
-        __construct_at_in_place_index_t_in_place_index_t::<UnionMonostateUsize, 2>(
-            &raw mut (*this).base.base.base.base.base.__data,
-            IN_PLACE_INDEX_2,
-        );
-        (*this).base.base.base.base.base.__index = 2;
-        &raw mut (*AccessBase::__get_alt_monostate___traits___assignment_ref_2(this)).__value
-    }
-
-    #[inline]
-    pub unsafe fn __emplace_monostate___traits_3(this: *mut Self) -> *mut basic_string<i8> {
-        __dtor::<TraitsMonostateUsize, BaseMonostateUsize>::__destroy_monostate(&raw mut (*this).base.base.base.base);
-        __construct_at_in_place_index_t(&raw mut (*this).base.base.base.base.base.__data, IN_PLACE_INDEX_3);
-        (*this).base.base.base.base.base.__index = 3;
-        &raw mut (*AccessBase::__get_alt_monostate___traits___assignment_ref_3(this)).__value
-    }
-
-    #[inline]
-    pub unsafe fn __emplace_monostate___traits_4(this: *mut Self) -> *mut VectorIRObject {
-        __dtor::<TraitsMonostateUsize, BaseMonostateUsize>::__destroy_monostate(&raw mut (*this).base.base.base.base);
-        __construct_at_in_place_index_t_in_place_index_t::<UnionMonostateUsize, 4>(
-            &raw mut (*this).base.base.base.base.base.__data,
-            IN_PLACE_INDEX,
-        );
-        (*this).base.base.base.base.base.__index = 4;
-        &raw mut (*AccessBase::__get_alt_monostate___traits___assignment_ref_4(this)).__value
+    pub unsafe fn construct_copy_element_of_impl_corpus_type(this: *mut Self, other: *const Self) {
+        __copy_constructor::<TraitsElementOfImplCorpusTypeVariant, UnionElementOfImplCorpusTypeList>::construct_copy_element_of_impl_corpus_type(this as *mut __copy_constructor<TraitsElementOfImplCorpusTypeVariant, UnionElementOfImplCorpusTypeList>, other as *const __copy_constructor<TraitsElementOfImplCorpusTypeVariant, UnionElementOfImplCorpusTypeList>);
     }
 }
 
-impl AssignmentList {
+impl __assignment<TraitsElementOfImplCorpusType, CopyConstructorElementOfImplCorpusType> {
     #[inline]
-    pub unsafe fn __emplace_tuple(
+    pub unsafe fn __emplace(this: *mut Self, __args: *mut ElementOfImplCorpusType) -> *mut ElementOfImplCorpusType {
+        DtorElementOfImplCorpusType::__destroy(this as *mut DtorElementOfImplCorpusType);
+        __construct_at_ptr_ptr_3::<
+            __union_0<UnionElementOfImplCorpusTypeTuple2, ElementOfImplCorpusType, ElementOfImplCorpusType>,
+            in_place_index_t<0>,
+            ElementOfImplCorpusType,
+            ElementOfImplCorpusType,
+        >(
+            &raw mut (*(this as *mut __base<
+                __union_0<UnionElementOfImplCorpusTypeTuple2, ElementOfImplCorpusType, ElementOfImplCorpusType>,
+            >))
+                .__data,
+            IN_PLACE_INDEX_0,
+            *__args,
+        );
+        (*(this as *mut __base<
+            __union_0<UnionElementOfImplCorpusTypeTuple2, ElementOfImplCorpusType, ElementOfImplCorpusType>,
+        >))
+            .__index = 0;
+        &raw mut (*AccessBase::__get_alt_0::<
+            __assignment<TraitsElementOfImplCorpusType, CopyConstructorElementOfImplCorpusType>,
+            ElementOfImplCorpusType,
+            __union_0<UnionElementOfImplCorpusTypeTuple2, ElementOfImplCorpusType, ElementOfImplCorpusType>,
+            *mut __union_0<UnionElementOfImplCorpusTypeTuple2, ElementOfImplCorpusType, ElementOfImplCorpusType>,
+        >(this))
+        .__value
+    }
+
+    #[inline]
+    pub unsafe fn __emplace_element_of_impl_corpus_type(
         this: *mut Self,
-        __args: *mut tuple_2<ListVariant, ElementOfImplCorpusType>,
-    ) -> *mut tuple_2<ListVariant, ElementOfImplCorpusType> {
-        __dtor::<TraitsTuple, BaseTuple>::__destroy_3(&raw mut (*this).base.base.base.base);
-        __construct_at_in_place_index_t_union_3::<
-            UnionTupleListTupleVariantTupleListTuple0,
-            *mut tuple_2<ListVariant, ElementOfImplCorpusType>,
-            tuple_2<ListVariant, ElementOfImplCorpusType>,
-        >(&raw mut (*this).base.base.base.base.base.__data, IN_PLACE_INDEX_0, __args);
-        (*this).base.base.base.base.base.__index = 0;
-        &raw mut (*AccessBase::__get_alt_traits___assignment_ref_0_4::<
-            tuple_2<ListVariant, ElementOfImplCorpusType>,
-            tuple_2<ListVariant, ElementOfImplCorpusType>,
-            UnionTupleListTupleVariantTupleListTuple0,
+        __args: *mut ElementOfImplCorpusType,
+    ) -> *mut ElementOfImplCorpusType {
+        DtorElementOfImplCorpusType::__destroy(this as *mut DtorElementOfImplCorpusType);
+        __construct_at_in_place_index_t_union::<
+            __union_0<UnionElementOfImplCorpusTypeTuple2, ElementOfImplCorpusType, ElementOfImplCorpusType>,
+            1,
+            ElementOfImplCorpusType,
+            ElementOfImplCorpusType,
+        >(
+            &raw mut (*(this as *mut __base<
+                __union_0<UnionElementOfImplCorpusTypeTuple2, ElementOfImplCorpusType, ElementOfImplCorpusType>,
+            >))
+                .__data,
+            IN_PLACE_INDEX_1,
+            *__args,
+        );
+        (*(this as *mut __base<
+            __union_0<UnionElementOfImplCorpusTypeTuple2, ElementOfImplCorpusType, ElementOfImplCorpusType>,
+        >))
+            .__index = 1;
+        &raw mut (*AccessBase::__get_alt_1_2::<
+            __assignment<TraitsElementOfImplCorpusType, CopyConstructorElementOfImplCorpusType>,
+            ElementOfImplCorpusType,
+            __union_0<UnionElementOfImplCorpusTypeTuple2, ElementOfImplCorpusType, ElementOfImplCorpusType>,
+            *mut __union_0<UnionElementOfImplCorpusTypeTuple2, ElementOfImplCorpusType, ElementOfImplCorpusType>,
+            (),
+        >(this))
+        .__value
+    }
+
+    #[inline]
+    pub unsafe fn __emplace_element_of_impl_corpus_type_tuple(
+        this: *mut Self,
+        __args: *mut tuple_13<ElementOfImplCorpusType, u8, bool>,
+    ) -> *mut tuple_13<ElementOfImplCorpusType, u8, bool> {
+        DtorElementOfImplCorpusType::__destroy(this as *mut DtorElementOfImplCorpusType);
+        __construct_at_in_place_index_t_union::<
+            __union_0<UnionElementOfImplCorpusTypeTuple2, ElementOfImplCorpusType, ElementOfImplCorpusType>,
+            2,
+            *mut tuple_13<ElementOfImplCorpusType, u8, bool>,
+            tuple_13<ElementOfImplCorpusType, u8, bool>,
+        >(
+            &raw mut (*(this as *mut __base<
+                __union_0<UnionElementOfImplCorpusTypeTuple2, ElementOfImplCorpusType, ElementOfImplCorpusType>,
+            >))
+                .__data,
+            IN_PLACE_INDEX_2,
+            __args,
+        );
+        (*(this as *mut __base<
+            __union_0<UnionElementOfImplCorpusTypeTuple2, ElementOfImplCorpusType, ElementOfImplCorpusType>,
+        >))
+            .__index = 2;
+        &raw mut (*AccessBase::__get_alt_ref::<
+            __assignment<TraitsElementOfImplCorpusType, CopyConstructorElementOfImplCorpusType>,
+            tuple_13<ElementOfImplCorpusType, u8, bool>,
+            __union_0<UnionElementOfImplCorpusTypeTuple2, ElementOfImplCorpusType, ElementOfImplCorpusType>,
+            (),
         >(this))
         .__value
     }
 }
 
-impl AssignmentElementOfImplCorpusTypeTupleVariantTupleTraits {
+impl __assignment<TraitsF64, __copy_constructor<TraitsF64, UnionMonostateAvailable>> {
     #[inline]
-    pub unsafe fn __emplace_element_of_impl_corpus_type_tuple_variant_tuple(
+    pub unsafe fn __emplace_monostate_traits_1(this: *mut Self) -> *mut usize {
+        __dtor::<TraitsF64, UnionMonostateAvailable>::__destroy(&raw mut (*this).base.base.base.base);
+        __construct_at_in_place_index_t_union_3::<UnionMonostateAvailable, 1>(
+            &raw mut (*this).base.base.base.base.base.__data,
+            IN_PLACE_INDEX_1,
+        );
+        (*this).base.base.base.base.base.__index = 1;
+        &raw mut (*AccessBase::__get_alt_traits_1::<TraitsF64, UnionMonostateAvailable, usize, ()>(this)).__value
+    }
+
+    #[inline]
+    pub unsafe fn __emplace_monostate_traits_3(this: *mut Self) -> *mut string {
+        __dtor::<TraitsF64, UnionMonostateAvailable>::__destroy(&raw mut (*this).base.base.base.base);
+        __construct_at_in_place_index_t_union_3::<UnionMonostateAvailable, 3>(
+            &raw mut (*this).base.base.base.base.base.__data,
+            IN_PLACE_INDEX_3,
+        );
+        (*this).base.base.base.base.base.__index = 3;
+        &raw mut (*AccessBase::__get_alt_traits_3::<
+            TraitsF64,
+            UnionMonostateAvailable,
+            string,
+            *mut UnionStringBasicString,
+        >(this))
+        .__value
+    }
+
+    #[inline]
+    pub unsafe fn __emplace_monostate_traits_4(this: *mut Self) -> *mut vector<IRObject, allocator<IRObject>> {
+        __dtor::<TraitsF64, UnionMonostateAvailable>::__destroy(&raw mut (*this).base.base.base.base);
+        __construct_at_in_place_index_t_union_3::<UnionMonostateAvailable, 4>(
+            &raw mut (*this).base.base.base.base.base.__data,
+            IN_PLACE_INDEX,
+        );
+        (*this).base.base.base.base.base.__index = 4;
+        &raw mut (*AccessBase::__get_alt_monostate_assignment(this)).__value
+    }
+}
+
+impl AssignmentElementOfImplCorpusTypeTuple {
+    #[inline]
+    pub unsafe fn __emplace_element_of_impl_corpus_type_tuple_variant(
         this: *mut Self,
-        __args: *mut tuple<VariantElementOfImplCorpusTypeVariantTuple>,
-    ) -> *mut tuple<VariantElementOfImplCorpusTypeVariantTuple> {
-        DtorTriviallyAvailable::<
-            TraitsElementOfImplCorpusTypeTupleVariantTuple,
-            BaseElementOfImplCorpusTypeTupleVariantTuple,
-        >::__destroy(&raw mut (*this).base.base.base.base);
-        __construct_at_union_element_of_impl_corpus_type_tuple_variant_tuple(
+        __args: *mut TupleElementOfImplCorpusTypeVariant,
+    ) -> *mut TupleElementOfImplCorpusTypeVariant {
+        DtorElementOfImplCorpusTypeVariant::__destroy(&raw mut (*this).base.base.base.base);
+        __construct_at_union_element_of_impl_corpus_type(
             &raw mut (*this).base.base.base.base.base.__data,
             IN_PLACE_INDEX_0,
             __args,
         );
         (*this).base.base.base.base.base.__index = 0;
-        &raw mut (*AccessBase::__get_alt_traits___assignment_ref_0::<
-            tuple<VariantElementOfImplCorpusTypeVariantTuple>,
-            tuple<tuple<usize>>,
-            UnionElementOfImplCorpusTypeTupleVariantTuple,
+        &raw mut (*AccessBase::__get_alt_traits_0_2::<
+            TupleElementOfImplCorpusTypeVariant,
+            TupleTuple<tuple_1_4>,
+            UnionElementOfImplCorpusTypeVariant,
         >(this))
         .__value
     }
 }
 
-impl MoveAssignmentI8 {
+impl AssignmentStructType {
     #[inline]
-    pub unsafe fn new_i8(p1: in_place_index_t<1>, p2: ElementOfImplCorpusType) -> Self {
-        Self { base: AssignmentI8Traits::with__i8(p1, p2), _of: std::marker::PhantomData }
-    }
-}
-
-impl MoveAssignmentElementOfImplCorpusTypeTupleVariantTupleTraits {
-    #[inline]
-    pub unsafe fn with_element_of_impl_corpus_type(
-        p1: in_place_index_t<0>,
-        p2: *mut tuple<VariantElementOfImplCorpusTypeVariantTuple>,
-    ) -> Self {
-        Self {
-            base: AssignmentElementOfImplCorpusTypeTupleVariantTupleTraits::with__in_place_index_t_move(p1, p2),
-            _of: std::marker::PhantomData,
+    pub unsafe fn __assign_alt_array_type(this: *mut Self, __a: *mut __alt<2, ArrayType>, __arg: *mut ArrayType) {
+        if __base::<UnionFunctionType>::index(&raw const (*this).base.base.base.base.base) == 2 {
+            (*__a).__value = *__arg;
+        } else {
+            Self::__emplace::<ArrayType, *mut UnionAvailable_4<2, ArrayType, 3>>(this, __arg);
         }
     }
 }
 
-impl MoveAssignmentElementOfImplCorpusTypeTupleVariantTupleListTupleTraits {
+impl GenericAssignClosureMonostateMoveAssignment {
     #[inline]
-    pub unsafe fn construct_copy_element_of_impl_corpus_type(this: *mut Self, p1: *const Self) {
-        AssignmentElementOfImplCorpusTypeTupleVariantTupleListTupleTraits::construct_copy_element_of_impl_corpus_type(
-            this as *mut AssignmentElementOfImplCorpusTypeTupleVariantTupleListTupleTraits,
-            p1 as *const AssignmentElementOfImplCorpusTypeTupleVariantTupleListTupleTraits,
+    pub unsafe fn call_monostate(
+        this: *const Self,
+        __this_alt: *mut __alt<0, monostate>,
+        __that_alt: *mut __alt<0, monostate>,
+    ) {
+        __assignment::<TraitsASTNode, CopyConstructorASTNode>::__assign_alt_monostate_move(
+            (*this).this_,
+            __this_alt,
+            &raw mut (*__that_alt).__value,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn call_monostate_2(this: *const Self, __this_alt: *mut AltASTNode, __that_alt: *mut AltASTNode) {
+        __assignment::<TraitsASTNode, CopyConstructorASTNode>::__assign_alt_ast_node_move(
+            (*this).this_,
+            __this_alt,
+            &raw mut (*__that_alt).__value,
         );
     }
 }
 
-impl CopyAssignmentElementOfImplCorpusTypeI8 {
+impl GenericAssignClosureFunctionType {
     #[inline]
-    pub unsafe fn new_i8(p1: in_place_index_t<1>, p2: ElementOfImplCorpusType) -> Self {
-        Self { base: MoveAssignmentI8::new_i8(p1, p2), _of: std::marker::PhantomData }
+    pub unsafe fn call_function_type(
+        this: *const Self,
+        __this_alt: *mut __alt<2, ArrayType>,
+        __that_alt: *mut __alt<2, ArrayType>,
+    ) {
+        AssignmentStructType::__assign_alt_array_type((*this).this_, __this_alt, &raw mut (*__that_alt).__value);
     }
 }
 
-impl CopyAssignmentElementOfImplCorpusTypeTupleTuple {
+impl __move_assignment<TraitsString, CopyConstructorStringTuple> {
     #[inline]
-    pub unsafe fn with_element_of_impl_corpus_type(
-        p1: in_place_index_t<0>,
-        p2: *mut tuple<VariantElementOfImplCorpusTypeVariantTuple>,
-    ) -> Self {
+    pub unsafe fn with_copyable_any(p1: in_place_index_t<0>, p2: *mut CopyableAny) -> Self {
         Self {
-            base: MoveAssignmentElementOfImplCorpusTypeTupleVariantTupleTraits::with_element_of_impl_corpus_type(
-                p1, p2,
-            ),
+            base: __assignment::<TraitsString, CopyConstructorStringTuple>::with_copyable_any(p1, p2),
             _of: std::marker::PhantomData,
         }
     }
 }
 
-impl CopyAssignmentRegexpDFAEdge {
+impl __move_assignment<TraitsASTNode, CopyConstructorASTNode> {
+    #[inline]
+    pub unsafe fn with__monostate(p1: in_place_index_t<2>, p2: *mut vector<ASTNode, allocator<ASTNode>>) -> Self {
+        Self {
+            base: __assignment::<TraitsASTNode, CopyConstructorASTNode>::with__monostate(p1, p2),
+            _of: std::marker::PhantomData,
+        }
+    }
+}
+
+impl MoveAssignmentElementOfImplCorpusType {
+    #[inline]
+    pub unsafe fn with_element_of_impl_corpus_type_traits(
+        p1: in_place_index_t<1>,
+        p2: *mut tuple::TupleElementOfImplCorpusTypeVariant,
+    ) -> Self {
+        Self { base: AssignmentElementOfImplCorpusTypeVariant::with__move(p1, p2), _of: std::marker::PhantomData }
+    }
+}
+
+impl MoveAssignmentElementOfImplCorpusTypeTuple {
+    #[inline]
+    pub unsafe fn with_element_of_impl_corpus_type_variant(
+        p1: in_place_index_t<0>,
+        p2: *mut TupleElementOfImplCorpusTypeVariant,
+    ) -> Self {
+        Self { base: AssignmentElementOfImplCorpusTypeTuple::with__move(p1, p2), _of: std::marker::PhantomData }
+    }
+}
+
+impl
+    __move_assignment<
+        TraitsElementOfImplCorpusTypeVariant,
+        __copy_constructor<TraitsElementOfImplCorpusTypeVariant, UnionElementOfImplCorpusTypeList>,
+    >
+{
+    #[inline]
+    pub unsafe fn construct_copy_element_of_impl_corpus_type(this: *mut Self, other: *const Self) {
+        __assignment::<
+            TraitsElementOfImplCorpusTypeVariant,
+            __copy_constructor<TraitsElementOfImplCorpusTypeVariant, UnionElementOfImplCorpusTypeList>,
+        >::construct_copy_element_of_impl_corpus_type(
+            this as *mut __assignment<
+                TraitsElementOfImplCorpusTypeVariant,
+                __copy_constructor<TraitsElementOfImplCorpusTypeVariant, UnionElementOfImplCorpusTypeList>,
+            >,
+            other
+                as *const __assignment<
+                    TraitsElementOfImplCorpusTypeVariant,
+                    __copy_constructor<TraitsElementOfImplCorpusTypeVariant, UnionElementOfImplCorpusTypeList>,
+                >,
+        );
+    }
+}
+
+impl __copy_assignment<TraitsString, CopyConstructorStringTuple> {
+    #[inline]
+    pub unsafe fn with_copyable_any(p1: in_place_index_t<0>, p2: *mut CopyableAny) -> Self {
+        Self {
+            base: __move_assignment::<TraitsString, CopyConstructorStringTuple>::with_copyable_any(p1, p2),
+            _of: std::marker::PhantomData,
+        }
+    }
+}
+
+impl __copy_assignment<TraitsASTNode, CopyConstructorASTNode> {
+    #[inline]
+    pub unsafe fn with__monostate(p1: in_place_index_t<2>, p2: *mut vector<ASTNode, allocator<ASTNode>>) -> Self {
+        Self {
+            base: __move_assignment::<TraitsASTNode, CopyConstructorASTNode>::with__monostate(p1, p2),
+            _of: std::marker::PhantomData,
+        }
+    }
+
     #[inline]
     pub unsafe fn assign(this: *mut Self, __that: *const Self) -> *mut Self {
-        AssignmentMonostateRegexpDFAEdge::__generic_assign_monostate(&raw mut (*this).base.base, __that);
-        this
-    }
-}
-
-impl CopyAssignmentTupleVariantTupleVariantTupleListTuple {
-    #[inline]
-    pub unsafe fn construct_copy_element_of_impl_corpus_type(this: *mut Self, p1: *const Self) {
-        MoveAssignmentElementOfImplCorpusTypeTupleVariantTupleListTupleTraits::construct_copy_element_of_impl_corpus_type(this as *mut MoveAssignmentElementOfImplCorpusTypeTupleVariantTupleListTupleTraits, p1 as *const MoveAssignmentElementOfImplCorpusTypeTupleVariantTupleListTupleTraits);
-    }
-}
-
-impl ImplI8 {
-    #[inline]
-    pub unsafe fn with_element_of_impl_corpus_type(p1: in_place_index_t<1>, p2: ElementOfImplCorpusType) -> Self {
-        Self { base: CopyAssignmentElementOfImplCorpusTypeI8::new_i8(p1, p2), _of: std::marker::PhantomData }
-    }
-}
-
-impl ImplMonostateRegexpDFAEdge {
-    #[inline]
-    pub unsafe fn new(p1: in_place_index_t<0>) -> Self {
-        Self { base: CopyAssignmentRegexpDFAEdge::new(p1), _of: std::marker::PhantomData }
-    }
-
-    #[inline]
-    pub unsafe fn assign(this: *mut Self, p1: *const Self) -> *mut Self {
-        CopyAssignmentRegexpDFAEdge::assign(
-            this as *mut CopyAssignmentRegexpDFAEdge,
-            p1 as *const CopyAssignmentRegexpDFAEdge,
+        __assignment::<TraitsASTNode, CopyConstructorASTNode>::__generic_assign_monostate(
+            &raw mut (*this).base.base,
+            __that,
         );
         this
     }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ImplMonostateUsize {
-    pub base: CopyAssignmentUsize,
-}
-
-impl ImplMonostateUsize {
+impl CopyAssignmentElementOfImplCorpusType {
     #[inline]
-    pub unsafe fn new(p1: in_place_index_t<0>) -> Self { Self { base: CopyAssignmentUsize::new(p1) } }
-
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) { CopyAssignmentUsize::destroy(this as *mut CopyAssignmentUsize); }
-
-    #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, p1: *const Self) {
-        CopyAssignmentUsize::construct_copy(this as *mut CopyAssignmentUsize, p1 as *const CopyAssignmentUsize);
-    }
-
-    #[inline]
-    pub unsafe fn construct_move(this: *mut Self, p1: *mut Self) {
-        CopyAssignmentUsize::construct_move(this as *mut CopyAssignmentUsize, p1 as *mut CopyAssignmentUsize);
-    }
-}
-
-impl ImplElementOfImplCorpusTypeTupleVariantTuple {
-    #[inline]
-    pub unsafe fn with_element_of_impl_corpus_type_tuple_tuple(
-        p1: in_place_index_t<0>,
-        p2: *mut tuple<VariantElementOfImplCorpusTypeVariantTuple>,
+    pub unsafe fn with_element_of_impl_corpus_type_traits(
+        p1: in_place_index_t<1>,
+        p2: *mut tuple::TupleElementOfImplCorpusTypeVariant,
     ) -> Self {
         Self {
-            base: CopyAssignmentElementOfImplCorpusTypeTupleTuple::with_element_of_impl_corpus_type(p1, p2),
+            base: MoveAssignmentElementOfImplCorpusType::with_element_of_impl_corpus_type_traits(p1, p2),
             _of: std::marker::PhantomData,
         }
     }
 }
 
-impl ImplElementOfImplCorpusTypeTupleVariantTupleListTuple {
+impl CopyAssignmentElementOfImplCorpusTypeTuple {
     #[inline]
-    pub unsafe fn construct_copy_element_of_impl_corpus_type(this: *mut Self, p1: *const Self) {
-        CopyAssignmentTupleVariantTupleVariantTupleListTuple::construct_copy_element_of_impl_corpus_type(
-            this as *mut CopyAssignmentTupleVariantTupleVariantTupleListTuple,
-            p1 as *const CopyAssignmentTupleVariantTupleVariantTupleListTuple,
+    pub unsafe fn with_element_of_impl_corpus_type_variant(
+        p1: in_place_index_t<0>,
+        p2: *mut TupleElementOfImplCorpusTypeVariant,
+    ) -> Self {
+        Self {
+            base: MoveAssignmentElementOfImplCorpusTypeTuple::with_element_of_impl_corpus_type_variant(p1, p2),
+            _of: std::marker::PhantomData,
+        }
+    }
+}
+
+impl
+    __copy_assignment<
+        TraitsElementOfImplCorpusTypeVariant,
+        __copy_constructor<TraitsElementOfImplCorpusTypeVariant, UnionElementOfImplCorpusTypeList>,
+    >
+{
+    #[inline]
+    pub unsafe fn construct_copy_element_of_impl_corpus_type(this: *mut Self, other: *const Self) {
+        __move_assignment::<
+            TraitsElementOfImplCorpusTypeVariant,
+            __copy_constructor<TraitsElementOfImplCorpusTypeVariant, UnionElementOfImplCorpusTypeList>,
+        >::construct_copy_element_of_impl_corpus_type(
+            this as *mut __move_assignment<
+                TraitsElementOfImplCorpusTypeVariant,
+                __copy_constructor<TraitsElementOfImplCorpusTypeVariant, UnionElementOfImplCorpusTypeList>,
+            >,
+            other
+                as *const __move_assignment<
+                    TraitsElementOfImplCorpusTypeVariant,
+                    __copy_constructor<TraitsElementOfImplCorpusTypeVariant, UnionElementOfImplCorpusTypeList>,
+                >,
         );
+    }
+}
+
+impl __impl<__copy_assignment<TraitsString, CopyConstructorStringTuple>> {
+    #[inline]
+    pub unsafe fn with_copyable_any(p1: in_place_index_t<0>, p2: *mut CopyableAny) -> Self {
+        Self { base: __copy_assignment::<TraitsString, CopyConstructorStringTuple>::with_copyable_any(p1, p2) }
+    }
+}
+
+impl __impl<__copy_assignment<TraitsASTNode, CopyConstructorASTNode>> {
+    #[inline]
+    pub unsafe fn with_regexp_dfa_edge(p1: in_place_index_t<2>, p2: *mut vector<ASTNode, allocator<ASTNode>>) -> Self {
+        Self { base: __copy_assignment::<TraitsASTNode, CopyConstructorASTNode>::with__monostate(p1, p2) }
+    }
+
+    #[inline]
+    pub unsafe fn assign(this: *mut Self, other: *const Self) -> *mut Self {
+        __copy_assignment::<TraitsASTNode, CopyConstructorASTNode>::assign(
+            this as *mut __copy_assignment<TraitsASTNode, CopyConstructorASTNode>,
+            other as *const __copy_assignment<TraitsASTNode, CopyConstructorASTNode>,
+        );
+        this
+    }
+}
+
+impl __impl<CopyAssignmentElementOfImplCorpusType> {
+    #[inline]
+    pub unsafe fn with_element_of_impl_corpus_type_variant(
+        p1: in_place_index_t<1>,
+        p2: *mut tuple::TupleElementOfImplCorpusTypeVariant,
+    ) -> Self {
+        Self { base: CopyAssignmentElementOfImplCorpusType::with_element_of_impl_corpus_type_traits(p1, p2) }
+    }
+}
+
+impl __impl<CopyAssignmentElementOfImplCorpusTypeTuple> {
+    #[inline]
+    pub unsafe fn with_element_of_impl_corpus_type_tuple(
+        p1: in_place_index_t<0>,
+        p2: *mut TupleElementOfImplCorpusTypeVariant,
+    ) -> Self {
+        Self { base: CopyAssignmentElementOfImplCorpusTypeTuple::with_element_of_impl_corpus_type_variant(p1, p2) }
     }
 }
 
 impl ImplTuple {
     #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, p1: *const Self) {
-        CopyAssignmentTupleListTupleVariantTupleListTuple::construct_copy(
-            this as *mut CopyAssignmentTupleListTupleVariantTupleListTuple,
-            p1 as *const CopyAssignmentTupleListTupleVariantTupleListTuple,
+    pub unsafe fn construct_copy_element_of_impl_corpus_type(this: *mut Self, other: *const Self) {
+        __copy_assignment::<
+            TraitsElementOfImplCorpusTypeVariant,
+            __copy_constructor<TraitsElementOfImplCorpusTypeVariant, UnionElementOfImplCorpusTypeList>,
+        >::construct_copy_element_of_impl_corpus_type(
+            this as *mut __copy_assignment<
+                TraitsElementOfImplCorpusTypeVariant,
+                __copy_constructor<TraitsElementOfImplCorpusTypeVariant, UnionElementOfImplCorpusTypeList>,
+            >,
+            other
+                as *const __copy_assignment<
+                    TraitsElementOfImplCorpusTypeVariant,
+                    __copy_constructor<TraitsElementOfImplCorpusTypeVariant, UnionElementOfImplCorpusTypeList>,
+                >,
         );
     }
+}
 
+impl VariantElementOfImplCorpusType {
     #[inline]
-    pub unsafe fn construct_move(this: *mut Self, p1: *mut Self) {
-        CopyAssignmentTupleListTupleVariantTupleListTuple::construct_move(
-            this as *mut CopyAssignmentTupleListTupleVariantTupleListTuple,
-            p1 as *mut CopyAssignmentTupleListTupleVariantTupleListTuple,
-        );
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct VariantUsize {
-    pub __impl: ImplMonostateUsize,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct VariantElementOfImplCorpusTypeVariantTuple {
-    pub _empty: [u8; 8],
-    pub __impl: ImplElementOfImplCorpusTypeTuple,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct VariantElementOfImplCorpusTypeTupleTuple {
-    pub _empty: [u8; 8],
-    pub __impl: ImplElementOfImplCorpusTypeTupleVariantTuple,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct VariantRefType {
-    pub _empty: [u8; 4],
-    pub __impl: ImplNumType,
-}
-
-impl VariantRegexpDFAEdge {
-    #[inline]
-    pub unsafe fn new() -> Self {
-        Self { __impl: ImplMonostateRegexpDFAEdge::new(IN_PLACE_INDEX_0), _of: std::marker::PhantomData }
+    pub unsafe fn construct_copy(this: *mut Self, other: *const Self) {
+        ImplTuple::construct_copy_element_of_impl_corpus_type(&raw mut (*this).__impl, &raw const (*other).__impl);
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, __arg: *mut VectorASTNodeAllocator) {
-        ImplMonostateRegexpDFAEdge::construct::<2, VectorASTNodeAllocator, *mut VectorASTNodeAllocator>(
-            &raw mut (*this).__impl,
-            IN_PLACE_INDEX_2,
-            __arg,
-        );
+    pub unsafe fn construct_0(
+        this: *mut Self,
+        p1: in_place_index_t<0>,
+        __args: *mut TupleListList<
+            list<TupleElementOfImplCorpusTypeVariant, allocator<TupleElementOfImplCorpusTypeVariant>>,
+        >,
+    ) {
+        ImplTuple::construct::<
+            0,
+            TupleListList<list<TupleElementOfImplCorpusTypeVariant, allocator<TupleElementOfImplCorpusTypeVariant>>>,
+        >(&raw mut (*this).__impl, IN_PLACE_INDEX_0, __args);
     }
 
     #[inline]
-    pub unsafe fn from_arg_ast_node(__arg: *mut VectorASTNodeAllocator) -> Self {
+    pub unsafe fn construct_1(
+        this: *mut Self,
+        p1: in_place_index_t<1>,
+        __args: *mut TupleList<
+            list<TupleElementOfImplCorpusTypeVariantVariant, allocator<TupleElementOfImplCorpusTypeVariantVariant>>,
+        >,
+    ) {
+        ImplTuple::construct::<
+            1,
+            TupleList<
+                list<TupleElementOfImplCorpusTypeVariantVariant, allocator<TupleElementOfImplCorpusTypeVariantVariant>>,
+            >,
+        >(&raw mut (*this).__impl, IN_PLACE_INDEX_1, __args);
+    }
+}
+
+impl variant_3<8, CopyAssignmentArrayType> {
+    #[inline]
+    pub unsafe fn construct_copy(this: *mut Self, other: *const Self) {
+        __impl::<CopyAssignmentArrayType>::construct_copy(&raw mut (*this).__impl, &raw const (*other).__impl);
+    }
+
+    #[inline]
+    pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
+        __impl::<CopyAssignmentArrayType>::assign_move(&raw mut (*this).__impl, &raw mut (*other).__impl);
+        this
+    }
+}
+
+impl variant<TraitsASTNode, CopyConstructorASTNode> {
+    #[inline]
+    pub unsafe fn from_arg_ast_node_ref(__arg: *mut vector<ASTNode, allocator<ASTNode>>) -> Self {
         Self {
-            __impl: ImplMonostateRegexpDFAEdge::with_::<2, *mut VectorASTNodeAllocator, VectorASTNodeAllocator>(
+            __impl: __impl::<__copy_assignment<TraitsASTNode, CopyConstructorASTNode>>::with_regexp_dfa_edge(
                 IN_PLACE_INDEX_2,
                 __arg,
             ),
@@ -5503,386 +4685,182 @@ impl VariantRegexpDFAEdge {
     }
 
     #[inline]
-    pub unsafe fn assign(this: *mut Self, p1: *const Self) -> *mut Self {
-        ImplMonostateRegexpDFAEdge::assign(&raw mut (*this).__impl, &raw const (*p1).__impl);
+    pub unsafe fn from_arg_ast_node(__arg: *mut vector<ASTNode, allocator<ASTNode>>) -> Self {
+        Self {
+            __impl: __impl::<__copy_assignment<TraitsASTNode, CopyConstructorASTNode>>::with_::<
+                2,
+                *mut vector<ASTNode, allocator<ASTNode>>,
+                vector<ASTNode, allocator<ASTNode>>,
+            >(IN_PLACE_INDEX_2, __arg),
+            _of: std::marker::PhantomData,
+        }
+    }
+
+    #[inline]
+    pub unsafe fn assign(this: *mut Self, other: *const Self) -> *mut Self {
+        __impl::<__copy_assignment<TraitsASTNode, CopyConstructorASTNode>>::assign(
+            &raw mut (*this).__impl,
+            &raw const (*other).__impl,
+        );
         this
     }
 
     #[inline]
-    pub unsafe fn assign_move(this: *mut Self, p1: *mut Self) -> *mut Self {
-        ImplMonostateRegexpDFAEdge::assign_move(&raw mut (*this).__impl, &raw mut (*p1).__impl);
+    pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
+        __impl::<__copy_assignment<TraitsASTNode, CopyConstructorASTNode>>::assign_move(
+            &raw mut (*this).__impl,
+            &raw mut (*other).__impl,
+        );
         this
+    }
+
+    #[inline]
+    pub unsafe fn emplace_monostate(this: *mut Self) -> *mut monostate {
+        __assignment::<TraitsASTNode, CopyConstructorASTNode>::__emplace_monostate_traits_0(
+            &raw mut (*this).__impl.base.base.base,
+        )
     }
 
     #[inline]
     pub unsafe fn emplace_regexp_dfa_edge(
         this: *mut Self,
-        __args: *mut VectorRegexpDFAEdgeAllocator,
-    ) -> *mut VectorRegexpDFAEdgeAllocator {
-        AssignmentMonostateRegexpDFAEdge::__emplace_regexp_dfa_edge(&raw mut (*this).__impl.base.base.base, __args)
-    }
-
-    #[inline]
-    pub unsafe fn emplace_with_il(this: *mut Self, mut __il: initializer_list<ASTNode>) -> *mut VectorASTNodeAllocator {
-        AssignmentMonostateRegexpDFAEdge::__emplace_ast_node(&raw mut (*this).__impl.base.base.base, &raw mut __il)
-    }
-}
-
-impl VariantUsize {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { __impl: ImplMonostateUsize::new(IN_PLACE_INDEX_0) } }
-
-    #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, p1: *const Self) {
-        ImplMonostateUsize::construct_copy(&raw mut (*this).__impl, &raw const (*p1).__impl);
-    }
-
-    #[inline]
-    pub unsafe fn construct_move(this: *mut Self, p1: *mut Self) {
-        ImplMonostateUsize::construct_move(&raw mut (*this).__impl, &raw mut (*p1).__impl);
-    }
-
-    #[inline]
-    pub unsafe fn from_move_f64(__arg: f64) -> Self {
-        Self { __impl: ImplMonostateUsize::with_move::<2, f64>(IN_PLACE_INDEX_2, __arg) }
-    }
-
-    #[inline]
-    pub unsafe fn from_move_usize(__arg: usize) -> Self {
-        Self { __impl: ImplMonostateUsize::with_move::<1, usize>(IN_PLACE_INDEX_1, __arg) }
-    }
-
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) { ImplMonostateUsize::destroy(&raw mut (*this).__impl); }
-
-    #[inline]
-    pub unsafe fn valueless_by_exception(this: *const Self) -> bool {
-        BaseMonostateUsize::valueless_by_exception(&raw const (*this).__impl.base.base.base.base.base.base.base.base)
-    }
-
-    #[inline]
-    pub unsafe fn index(this: *const Self) -> usize {
-        BaseMonostateUsize::index(&raw const (*this).__impl.base.base.base.base.base.base.base.base)
-    }
-}
-
-impl VariantTupleVariantTupleVariantTupleListTuple {
-    #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, p1: *const Self) {
-        ImplElementOfImplCorpusTypeTupleVariantTupleListTuple::construct_copy_element_of_impl_corpus_type(
-            &raw mut (*this).__impl,
-            &raw const (*p1).__impl,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn construct_0(
-        this: *mut Self,
-        p1: in_place_index_t<0>,
-        __args: *mut tuple_2<
-            ListElementOfImplCorpusTypeTupleVariantTupleAllocator,
-            ListElementOfImplCorpusTypeTupleVariantTupleAllocator,
-        >,
-    ) {
-        ImplElementOfImplCorpusTypeTupleVariantTupleListTuple::construct::<
-            0,
-            tuple_2<
-                ListElementOfImplCorpusTypeTupleVariantTupleAllocator,
-                ListElementOfImplCorpusTypeTupleVariantTupleAllocator,
-            >,
-            tuple_2<
-                ListElementOfImplCorpusTypeTupleVariantTupleAllocator,
-                ListElementOfImplCorpusTypeTupleVariantTupleAllocator,
-            >,
-        >(&raw mut (*this).__impl, IN_PLACE_INDEX_0, __args);
-    }
-
-    #[inline]
-    pub unsafe fn construct_1(
-        this: *mut Self,
-        p1: in_place_index_t<1>,
-        __args: *mut tuple<ListElementOfImplCorpusTypeTupleVariantTupleVariantTupleAllocator>,
-    ) {
-        ImplElementOfImplCorpusTypeTupleVariantTupleListTuple::construct::<
-            1,
-            tuple<ListElementOfImplCorpusTypeTupleVariantTupleVariantTupleAllocator>,
-            tuple<ListElementOfImplCorpusTypeTupleVariantTupleVariantTupleAllocator>,
-        >(&raw mut (*this).__impl, IN_PLACE_INDEX_1, __args);
-    }
-}
-
-impl VariantTupleListTupleVariantTupleListTuple {
-    #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, p1: *const Self) {
-        ImplTuple::construct_copy(&raw mut (*this).__impl, &raw const (*p1).__impl);
-    }
-
-    #[inline]
-    pub unsafe fn construct_move(this: *mut Self, p1: *mut Self) {
-        ImplTuple::construct_move(&raw mut (*this).__impl, &raw mut (*p1).__impl);
-    }
-
-    #[inline]
-    pub unsafe fn construct_in_place_index_t_0(
-        this: *mut Self,
-        p1: in_place_index_t<0>,
-        __args: *mut tuple_2<ListVariant, ElementOfImplCorpusType>,
-    ) {
-        ImplTuple::construct::<
-            0,
-            *mut tuple_2<ListVariant, ElementOfImplCorpusType>,
-            tuple_2<ListVariant, ElementOfImplCorpusType>,
-        >(&raw mut (*this).__impl, IN_PLACE_INDEX_0, __args);
-    }
-
-    #[inline]
-    pub unsafe fn construct_in_place_index_t_1(
-        this: *mut Self,
-        p1: in_place_index_t<1>,
-        __args: *mut tuple_2<ListVariant, ElementOfImplCorpusType>,
-    ) {
-        ImplTuple::construct::<
-            1,
-            *mut tuple_2<ListVariant, ElementOfImplCorpusType>,
-            tuple_2<ListVariant, ElementOfImplCorpusType>,
-        >(&raw mut (*this).__impl, IN_PLACE_INDEX_1, __args);
-    }
-}
-
-impl VariantStructType {
-    #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, p1: *const Self) {
-        ImplFunctionType::construct_copy(&raw mut (*this).__impl, &raw const (*p1).__impl);
-    }
-
-    #[inline]
-    pub unsafe fn new_0(p1: in_place_index_t<0>, __args: *mut FunctionType) -> Self {
-        Self {
-            _empty: [0; 8],
-            __impl: ImplFunctionType::with_::<0, *mut FunctionType, FunctionType>(IN_PLACE_INDEX_0, __args),
-            _of: std::marker::PhantomData,
-        }
-    }
-
-    #[inline]
-    pub unsafe fn new_1(p1: in_place_index_t<1>, __args: *mut StructType) -> Self {
-        Self {
-            _empty: [0; 8],
-            __impl: ImplFunctionType::with_::<1, *mut StructType, StructType>(IN_PLACE_INDEX_1, __args),
-            _of: std::marker::PhantomData,
-        }
-    }
-
-    #[inline]
-    pub unsafe fn assign_move(this: *mut Self, p1: *mut Self) -> *mut Self {
-        ImplFunctionType::assign_move(&raw mut (*this).__impl, &raw mut (*p1).__impl);
-        this
-    }
-}
-
-impl VariantRefType {
-    #[inline]
-    pub unsafe fn new(__arg: NumType) -> Self {
-        Self { _empty: [0; 4], __impl: ImplNumType::with_::<0, NumType, NumType>(IN_PLACE_INDEX_0, __arg) }
-    }
-
-    #[inline]
-    pub unsafe fn new_in_place_index_t_0(p1: in_place_index_t<0>, __args: NumType) -> Self {
-        Self { _empty: [0; 4], __impl: ImplNumType::with_::<0, NumType, NumType>(IN_PLACE_INDEX_0, __args) }
-    }
-
-    #[inline]
-    pub unsafe fn new_in_place_index_t_1(p1: in_place_index_t<1>, __args: *mut RefType) -> Self {
-        Self { _empty: [0; 4], __impl: ImplNumType::with_::<1, *mut RefType, RefType>(IN_PLACE_INDEX_1, __args) }
-    }
-
-    #[inline]
-    pub unsafe fn valueless_by_exception(this: *const Self) -> bool {
-        BaseNumType::valueless_by_exception(&raw const (*this).__impl.base.base.base.base.base.base.base.base)
-    }
-
-    #[inline]
-    pub unsafe fn index(this: *const Self) -> usize {
-        BaseNumType::index(&raw const (*this).__impl.base.base.base.base.base.base.base.base)
-    }
-}
-
-impl VariantElementOfImplCorpusTypeI8 {
-    #[inline]
-    pub unsafe fn new_in_place_index_t_1_element_of_impl_corpus_type(
-        p1: in_place_index_t<1>,
-        __args: ElementOfImplCorpusType,
-    ) -> Self {
-        Self {
-            __impl: ImplI8::with_element_of_impl_corpus_type(IN_PLACE_INDEX_1, __args),
-            _of: std::marker::PhantomData,
-        }
-    }
-}
-
-impl VariantCopyableAny {
-    #[inline]
-    pub unsafe fn new_in_place_index_t_1(p1: in_place_index_t<1>, __args: *mut CopyableAny) -> Self {
-        Self {
-            __impl: ImplCopyableAnyCopyableAny::new::<1, *mut CopyableAny, CopyableAny>(IN_PLACE_INDEX_1, __args),
-            _of: std::marker::PhantomData,
-        }
-    }
-
-    #[inline]
-    pub unsafe fn new_in_place_index_t_2(p1: in_place_index_t<2>, __args: *mut CopyableAny) -> Self {
-        Self {
-            __impl: ImplCopyableAnyCopyableAny::new::<2, *mut CopyableAny, CopyableAny>(IN_PLACE_INDEX_2, __args),
-            _of: std::marker::PhantomData,
-        }
-    }
-}
-
-impl VariantCopyableAnyListTuple {
-    #[inline]
-    pub unsafe fn construct_in_place_index_t_1(
-        this: *mut Self,
-        p1: in_place_index_t<1>,
-        __args: *mut tuple<ListCopyableAny>,
-    ) {
-        ImplCopyableAnyCopyableAnyListTuple::construct::<1, tuple<ListCopyableAny>, tuple<ListCopyableAny>>(
-            &raw mut (*this).__impl,
-            IN_PLACE_INDEX_1,
-            __args,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn construct_in_place_index_t_2(
-        this: *mut Self,
-        p1: in_place_index_t<2>,
-        __args: *mut tuple<ListString>,
-    ) {
-        ImplCopyableAnyCopyableAnyListTuple::construct::<2, tuple<ListString>, tuple<ListString>>(
-            &raw mut (*this).__impl,
-            IN_PLACE_INDEX_2,
-            __args,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn emplace_with_args_1(
-        this: *mut Self,
-        __args: *mut tuple<ListCopyableAny>,
-    ) -> *mut tuple<ListCopyableAny> {
-        AssignmentCopyableAnyCopyableAnyListTuple::__emplace_copyable_any_list_tuple(
+        __args: *mut vector<RegexpDFAEdge, allocator<RegexpDFAEdge>>,
+    ) -> *mut vector<RegexpDFAEdge, allocator<RegexpDFAEdge>> {
+        __assignment::<TraitsASTNode, CopyConstructorASTNode>::__emplace_regexp_dfa_edge(
             &raw mut (*this).__impl.base.base.base,
             __args,
         )
     }
 
     #[inline]
-    pub unsafe fn emplace_with_args_2(this: *mut Self, __args: *mut tuple<ListString>) -> *mut tuple<ListString> {
-        AssignmentCopyableAnyCopyableAnyListTuple::__emplace_string(&raw mut (*this).__impl.base.base.base, __args)
-    }
-}
-
-impl VariantElementOfImplCorpusTypeElementOfImplCorpusType {
-    #[inline]
-    pub unsafe fn with_in_place_index_t_1(p1: in_place_index_t<1>, __args: ElementOfImplCorpusType) -> Self {
-        Self {
-            __impl: ImplElementOfImplCorpusTypeElementOfImplCorpusType::with_::<
-                1,
-                ElementOfImplCorpusType,
-                ElementOfImplCorpusType,
-            >(IN_PLACE_INDEX_1, __args),
-            _of: std::marker::PhantomData,
-        }
+    pub unsafe fn emplace_ast_node(this: *mut Self) -> *mut vector<ASTNode, allocator<ASTNode>> {
+        __assignment::<TraitsASTNode, CopyConstructorASTNode>::__emplace_2::<
+            vector<ASTNode, allocator<ASTNode>>,
+            *mut UnionRegexpDFAEdge,
+        >(&raw mut (*this).__impl.base.base.base)
     }
 
     #[inline]
-    pub unsafe fn with_in_place_index_t_2(
-        p1: in_place_index_t<2>,
-        __args: *mut TupleElementOfImplCorpusTypeU8U8,
-    ) -> Self {
-        Self {
-            __impl: ImplElementOfImplCorpusTypeElementOfImplCorpusType::with_::<
-                2,
-                *mut TupleElementOfImplCorpusTypeU8U8,
-                TupleElementOfImplCorpusTypeU8U8,
-            >(IN_PLACE_INDEX_2, __args),
-            _of: std::marker::PhantomData,
-        }
-    }
-
-    #[inline]
-    pub unsafe fn valueless_by_exception_element_of_impl_corpus_type(this: *const Self) -> bool {
-        BaseElementOfImplCorpusTypeElementOfImplCorpusType::valueless_by_exception(
-            &raw const (*this).__impl.base.base.base.base.base.base.base.base,
-        )
-    }
-
-    #[inline]
-    pub unsafe fn index_element_of_impl_corpus_type(this: *const Self) -> usize {
-        BaseElementOfImplCorpusTypeElementOfImplCorpusType::index(
-            &raw const (*this).__impl.base.base.base.base.base.base.base.base,
+    pub unsafe fn emplace_with_il(
+        this: *mut Self,
+        mut __il: initializer_list<ASTNode>,
+    ) -> *mut vector<ASTNode, allocator<ASTNode>> {
+        __assignment::<TraitsASTNode, CopyConstructorASTNode>::__emplace_ast_node(
+            &raw mut (*this).__impl.base.base.base,
+            &raw mut __il,
         )
     }
 }
 
-impl VariantElementOfImplCorpusTypeVariantTuple {
+impl variant<TraitsF64, __copy_constructor<TraitsF64, UnionMonostateAvailable>> {
     #[inline]
-    pub unsafe fn new_0(p1: in_place_index_t<0>, __args: tuple<usize>) -> Self {
-        Self {
-            _empty: [0; 8],
-            __impl: ImplElementOfImplCorpusTypeTuple::with_::<0, tuple<usize>, tuple<usize>>(IN_PLACE_INDEX_0, __args),
-        }
+    pub unsafe fn from_arg_f64(__arg: f64) -> Self {
+        Self { __impl: ImplUsize::with_::<2, f64, f64>(IN_PLACE_INDEX_2, __arg), _of: std::marker::PhantomData }
     }
 
     #[inline]
-    pub unsafe fn new_1(
-        p1: in_place_index_t<1>,
-        __args: *mut TupleElementOfImplCorpusTypeElementOfImplCorpusTypeVariant,
-    ) -> Self {
-        Self {
-            _empty: [0; 8],
-            __impl: ImplElementOfImplCorpusTypeTuple::with_::<
-                1,
-                *mut TupleElementOfImplCorpusTypeElementOfImplCorpusTypeVariant,
-                TupleElementOfImplCorpusTypeElementOfImplCorpusTypeVariant,
-            >(IN_PLACE_INDEX_1, __args),
-        }
+    pub unsafe fn emplace_f64(this: *mut Self) -> *mut f64 {
+        __assignment::<TraitsF64, __copy_constructor<TraitsF64, UnionMonostateAvailable>>::__emplace_2::<f64, ()>(
+            &raw mut (*this).__impl.base.base.base,
+        )
+    }
+
+    #[inline]
+    pub unsafe fn emplace_string(this: *mut Self) -> *mut string {
+        __assignment::<TraitsF64, __copy_constructor<TraitsF64, UnionMonostateAvailable>>::__emplace_monostate_traits_3(
+            &raw mut (*this).__impl.base.base.base,
+        )
+    }
+
+    #[inline]
+    pub unsafe fn emplace_ir_object(this: *mut Self) -> *mut vector<IRObject, allocator<IRObject>> {
+        __assignment::<TraitsF64, __copy_constructor<TraitsF64, UnionMonostateAvailable>>::__emplace_monostate_traits_4(
+            &raw mut (*this).__impl.base.base.base,
+        )
+    }
+
+    #[inline]
+    pub unsafe fn emplace_usize(this: *mut Self) -> *mut usize {
+        __assignment::<TraitsF64, __copy_constructor<TraitsF64, UnionMonostateAvailable>>::__emplace_monostate_traits_1(
+            &raw mut (*this).__impl.base.base.base,
+        )
+    }
+}
+
+impl VariantNumType {
+    #[inline]
+    pub unsafe fn new(__arg: NumType) -> Self {
+        Self { _empty: [0; 4], __impl: ImplRefType::with_::<0, NumType, NumType>(IN_PLACE_INDEX_0, __arg) }
+    }
+
+    #[inline]
+    pub unsafe fn new_in_place_index_t_ref_type(p1: in_place_index_t<1>, __args: *mut RefType) -> Self {
+        Self { _empty: [0; 4], __impl: ImplRefType::with__move(IN_PLACE_INDEX_1, __args) }
     }
 
     #[inline]
     pub unsafe fn valueless_by_exception(this: *const Self) -> bool {
-        BaseElementOfImplCorpusTypeTuple::valueless_by_exception(
+        __base::<UnionNumType>::valueless_by_exception(
             &raw const (*this).__impl.base.base.base.base.base.base.base.base,
         )
     }
 
     #[inline]
     pub unsafe fn index(this: *const Self) -> usize {
-        BaseElementOfImplCorpusTypeTuple::index(&raw const (*this).__impl.base.base.base.base.base.base.base.base)
+        __base::<UnionNumType>::index(&raw const (*this).__impl.base.base.base.base.base.base.base.base)
     }
 }
 
-impl VariantElementOfImplCorpusTypeTupleTuple {
+impl variant<TraitsString, CopyConstructorStringTuple> {
     #[inline]
-    pub unsafe fn new_0(
-        p1: in_place_index_t<0>,
-        __args: *mut tuple<VariantElementOfImplCorpusTypeVariantTuple>,
+    pub unsafe fn with_in_place_index_t_0(p1: in_place_index_t<0>, __args: *mut CopyableAny) -> Self {
+        Self {
+            __impl: __impl::<__copy_assignment<TraitsString, CopyConstructorStringTuple>>::with_copyable_any(
+                IN_PLACE_INDEX_0,
+                __args,
+            ),
+            _of: std::marker::PhantomData,
+        }
+    }
+}
+
+impl variant_3<8, CopyAssignmentElementOfImplCorpusType> {
+    #[inline]
+    pub unsafe fn new_in_place_index_t_element_of_impl_corpus_type_variant(
+        p1: in_place_index_t<1>,
+        __args: *mut tuple::TupleElementOfImplCorpusTypeVariant,
     ) -> Self {
         Self {
             _empty: [0; 8],
-            __impl: ImplElementOfImplCorpusTypeTupleVariantTuple::with_element_of_impl_corpus_type_tuple_tuple(
-                IN_PLACE_INDEX_0,
+            __impl: __impl::<CopyAssignmentElementOfImplCorpusType>::with_element_of_impl_corpus_type_variant(
+                IN_PLACE_INDEX_1,
                 __args,
             ),
         }
     }
+}
 
+impl VariantVariant {
     #[inline]
-    pub unsafe fn new_1(p1: in_place_index_t<1>, __args: tuple<tuple<usize>>) -> Self {
+    pub unsafe fn construct_0(this: *mut Self, p1: in_place_index_t<0>, __args: *mut TupleVariant) {
+        __impl::<CopyAssignmentVariant>::construct::<0, TupleVariant>(
+            &raw mut (*this).__impl,
+            IN_PLACE_INDEX_0,
+            __args,
+        );
+    }
+}
+
+impl variant_3<8, CopyAssignmentElementOfImplCorpusTypeTuple> {
+    #[inline]
+    pub unsafe fn new_in_place_index_t_element_of_impl_corpus_type_tuple(
+        p1: in_place_index_t<0>,
+        __args: *mut TupleElementOfImplCorpusTypeVariant,
+    ) -> Self {
         Self {
             _empty: [0; 8],
-            __impl: ImplElementOfImplCorpusTypeTupleVariantTuple::with_::<1, tuple<tuple<usize>>, tuple<tuple<usize>>>(
-                IN_PLACE_INDEX_1,
+            __impl: __impl::<CopyAssignmentElementOfImplCorpusTypeTuple>::with_element_of_impl_corpus_type_tuple(
+                IN_PLACE_INDEX_0,
                 __args,
             ),
         }
@@ -5891,81 +4869,141 @@ impl VariantElementOfImplCorpusTypeTupleTuple {
     #[inline]
     pub unsafe fn emplace_0(
         this: *mut Self,
-        __args: *mut tuple<VariantElementOfImplCorpusTypeVariantTuple>,
-    ) -> *mut tuple<VariantElementOfImplCorpusTypeVariantTuple> {
-        AssignmentElementOfImplCorpusTypeTupleVariantTupleTraits::__emplace_element_of_impl_corpus_type_tuple_variant_tuple(&raw mut (*this).__impl.base.base.base, __args)
-    }
-
-    #[inline]
-    pub unsafe fn emplace_1(this: *mut Self, __args: *mut tuple<tuple<usize>>) -> *mut tuple<tuple<usize>> {
-        AssignmentElementOfImplCorpusTypeTupleVariantTupleTraits::__emplace_1(
+        __args: *mut TupleElementOfImplCorpusTypeVariant,
+    ) -> *mut TupleElementOfImplCorpusTypeVariant {
+        AssignmentElementOfImplCorpusTypeTuple::__emplace_element_of_impl_corpus_type_tuple_variant(
             &raw mut (*this).__impl.base.base.base,
             __args,
         )
     }
 
     #[inline]
+    pub unsafe fn emplace_1(this: *mut Self, __args: *mut TupleTuple<tuple_1_4>) -> *mut TupleTuple<tuple_1_4> {
+        AssignmentElementOfImplCorpusTypeTuple::__emplace::<()>(&raw mut (*this).__impl.base.base.base, __args)
+    }
+}
+
+impl variant<TraitsElementOfImplCorpusType, CopyConstructorElementOfImplCorpusType> {
+    #[inline]
     pub unsafe fn valueless_by_exception(this: *const Self) -> bool {
-        BaseElementOfImplCorpusTypeTupleVariantTuple::valueless_by_exception(
-            &raw const (*this).__impl.base.base.base.base.base.base.base.base,
-        )
+        __base::<__union_0<UnionElementOfImplCorpusTypeTuple2, ElementOfImplCorpusType, ElementOfImplCorpusType>>::valueless_by_exception(&raw const (*this).__impl.base.base.base.base.base.base.base.base)
     }
 
     #[inline]
     pub unsafe fn index(this: *const Self) -> usize {
-        BaseElementOfImplCorpusTypeTupleVariantTuple::index(
+        __base::<__union_0<UnionElementOfImplCorpusTypeTuple2, ElementOfImplCorpusType, ElementOfImplCorpusType>>::index(
             &raw const (*this).__impl.base.base.base.base.base.base.base.base,
         )
     }
 }
 
-impl rt::Destroy for VariantCopyableAnyListTuple {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut VariantCopyableAnyListTuple) { VariantCopyableAnyListTuple::destroy(this) }
-}
-
-impl rt::Destroy for VariantUsize {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut VariantUsize) { VariantUsize::destroy(this) }
+#[inline]
+pub unsafe fn __generic_get_element_of_impl_corpus_type(
+    __v: *mut variant<TraitsElementOfImplCorpusType, CopyConstructorElementOfImplCorpusType>,
+) -> *mut tuple_13<ElementOfImplCorpusType, u8, bool> {
+    if !__holds_alternative::<variant<TraitsElementOfImplCorpusType, CopyConstructorElementOfImplCorpusType>, 2>(__v) {
+        if variant::<TraitsElementOfImplCorpusType, CopyConstructorElementOfImplCorpusType>::valueless_by_exception(__v)
+        {
+            __throw_bad_variant_access(c"std::get: variant is valueless".as_ptr());
+        }
+        __throw_bad_variant_access(c"std::get: wrong alternative for variant".as_ptr());
+    }
+    &raw mut (*__variant::__get_alt_element_of_impl_corpus_type_ref(__v)).__value
 }
 
 #[inline]
-pub unsafe fn get(__v: *const VariantU32GenericKind) -> *const GenericKind {
-    get_v_2::<GenericKind, u32, UnionGenericKind, GenericKind, 0>(__v)
+pub unsafe fn __generic_get_tuple(__v: *mut VariantElementOfImplCorpusType) -> *mut TupleElementOfImplCorpusTypeTuple {
+    if !__holds_alternative::<VariantElementOfImplCorpusType, 2>(__v) {
+        if VariantElementOfImplCorpusType::valueless_by_exception(__v) {
+            __throw_bad_variant_access(c"std::get: variant is valueless".as_ptr());
+        }
+        __throw_bad_variant_access(c"std::get: wrong alternative for variant".as_ptr());
+    }
+    &raw mut (*__variant::__get_alt_tuple_ref(__v)).__value
 }
 
 #[inline]
-pub unsafe fn __generic_get_if(__v: *const VariantU32GenericKind) -> *const u32 {
-    if !__v.is_null() && __holds_alternative_variant::<GenericKind, u32, UnionGenericKind, 1>(*__v) {
-        &raw const (*__variant::__get_alt_variant::<GenericKind, u32, UnionGenericKind, 1, u32>(__v)).__value
+pub unsafe fn get(
+    __v: *mut variant<TraitsElementOfImplCorpusType, CopyConstructorElementOfImplCorpusType>,
+) -> *mut tuple_13<ElementOfImplCorpusType, u8, bool> {
+    __generic_get_element_of_impl_corpus_type(__v)
+}
+
+#[inline]
+pub unsafe fn get_tuple(__v: *mut VariantElementOfImplCorpusType) -> *mut TupleElementOfImplCorpusTypeTuple {
+    __generic_get_tuple(__v)
+}
+
+#[inline]
+pub unsafe fn __generic_get_if_generic_kind_const(
+    __v: *const variant_2<__traits_2<GenericKind, u32>, UnionGenericKind>,
+) -> *const u32 {
+    if !__v.is_null() && __holds_alternative_2::<__traits_2<GenericKind, u32>, UnionGenericKind, 1>(*__v) {
+        &raw const (*__variant::__get_alt_variant_2::<__traits_2<GenericKind, u32>, UnionGenericKind, 1, u32>(__v))
+            .__value
     } else {
         std::ptr::null::<u32>()
     }
 }
 
 #[inline]
-pub unsafe fn get_if(__v: *const VariantU32GenericKind) -> *const u32 { __generic_get_if(__v) }
+pub unsafe fn __generic_get_if_generic_kind(
+    __v: *mut variant_2<__traits_2<GenericKind, u32>, UnionGenericKind>,
+) -> *mut u32 {
+    if !__v.is_null() && __holds_alternative_2::<__traits_2<GenericKind, u32>, UnionGenericKind, 1>(*__v) {
+        &raw mut (*__variant::__get_alt_variant_ref_1::<__traits_2<GenericKind, u32>, UnionGenericKind, u32, ()>(__v))
+            .__value
+    } else {
+        std::ptr::null_mut::<u32>()
+    }
+}
 
 #[inline]
-pub unsafe fn get_if_u32(__v: *const VariantU32GenericKind) -> *const u32 { get_if(__v) }
+pub unsafe fn __generic_get_if_num_type(__v: *mut VariantNumType) -> *mut RefType {
+    if !__v.is_null() && __holds_alternative::<VariantNumType, 1>(__v) {
+        &raw mut (*__variant::__get_alt_num_type_1(__v)).__value
+    } else {
+        std::ptr::null_mut::<RefType>()
+    }
+}
+
+#[inline]
+pub unsafe fn get_if_mut(__v: *mut variant_2<__traits_2<GenericKind, u32>, UnionGenericKind>) -> *mut u32 {
+    __generic_get_if_generic_kind(__v)
+}
+
+#[inline]
+pub unsafe fn get_if(__v: *const variant_2<__traits_2<GenericKind, u32>, UnionGenericKind>) -> *const u32 {
+    __generic_get_if_generic_kind_const(__v)
+}
+
+#[inline]
+pub unsafe fn get_if_mut_u32(__v: *mut variant_2<__traits_2<GenericKind, u32>, UnionGenericKind>) -> *mut u32 {
+    get_if_mut(__v)
+}
+
+#[inline]
+pub unsafe fn get_if_u32(__v: *const variant_2<__traits_2<GenericKind, u32>, UnionGenericKind>) -> *const u32 {
+    get_if(__v)
+}
 
 #[inline]
 pub unsafe fn visit_value_type_closure(__visitor: *mut ValueTypeClosure, __vs: *const ValType) -> ValueType {
     // Determine the std::variant base class on which we call index() below.
     // This is important for avoiding calling index() on a derived class.
     // Use __LINE__ to avoid hardcoding numbers that might become stale
-    let on = VariantRefType::index(&raw const (*__vs).base);
+    let on = VariantNumType::index(&raw const (*__vs).base);
     match on {
         0 => {
             // New line required
-            __invoke_17::<ValueTypeClosure, NumType, ValueType, NumType, 0, 0, 0>(
+            __invoke_17::<ValueTypeClosure, NumType, ValueType, NumType, (), 0, 0, 0>(
                 __visitor,
                 (*__variant::__get_alt_val_type::<0, NumType>(__vs)).__value,
             )
         }
         1 => {
             // New line required
-            __invoke_17::<ValueTypeClosure, *const RefType, ValueType, RefType, 0, 0, 0>(
+            __invoke_17::<ValueTypeClosure, *const RefType, ValueType, RefType, (), 0, 0, 0>(
                 __visitor,
                 &raw const (*__variant::__get_alt_val_type::<1, RefType>(__vs)).__value,
             )
@@ -5991,32 +5029,33 @@ pub unsafe fn visit_value_type_closure(__visitor: *mut ValueTypeClosure, __vs: *
 #[inline]
 pub unsafe fn visit_ref_type_kind_closure(
     __visitor: *mut RefTypeKindClosure,
-    __vs: *const VariantStructType,
+    __vs: *const variant_3<8, CopyAssignmentArrayType>,
 ) -> RefTypeKind {
     // Determine the std::variant base class on which we call index() below.
     // This is important for avoiding calling index() on a derived class.
     // Use __LINE__ to avoid hardcoding numbers that might become stale
-    let on = VariantStructType::index(__vs);
+    let on = variant_3::<8, CopyAssignmentArrayType>::index(__vs);
     match on {
         0 => {
             // New line required
-            __invoke_17::<RefTypeKindClosure, *const FunctionType, RefTypeKind, FunctionType, 0, 0, 0>(
+            __invoke_17::<RefTypeKindClosure, *const FunctionType, RefTypeKind, FunctionType, (), 0, 0, 0>(
                 __visitor,
-                &raw const (*__variant::__get_alt_function_type_variant::<0, FunctionType>(__vs)).__value,
+                &raw const (*__variant::__get_alt_variant_3::<8, CopyAssignmentArrayType, 0, FunctionType>(__vs))
+                    .__value,
             )
         }
         1 => {
             // New line required
-            __invoke_17::<RefTypeKindClosure, *const StructType, RefTypeKind, StructType, 0, 0, 0>(
+            __invoke_17::<RefTypeKindClosure, *const StructType, RefTypeKind, StructType, (), 0, 0, 0>(
                 __visitor,
-                &raw const (*__variant::__get_alt_function_type_variant::<1, StructType>(__vs)).__value,
+                &raw const (*__variant::__get_alt_variant_3::<8, CopyAssignmentArrayType, 1, StructType>(__vs)).__value,
             )
         }
         2 => {
             // New line required
-            __invoke_17::<RefTypeKindClosure, *const ArrayType, RefTypeKind, ArrayType, 0, 0, 0>(
+            __invoke_17::<RefTypeKindClosure, *const ArrayType, RefTypeKind, ArrayType, (), 0, 0, 0>(
                 __visitor,
-                &raw const (*__variant::__get_alt_function_type_variant::<2, ArrayType>(__vs)).__value,
+                &raw const (*__variant::__get_alt_variant_3::<8, CopyAssignmentArrayType, 2, ArrayType>(__vs)).__value,
             )
         }
         _ => {
@@ -6039,12 +5078,12 @@ pub unsafe fn visit_ref_type_kind_closure(
 #[inline]
 pub unsafe fn visit_group_element_by_ast_type_closure(
     __visitor: *mut GroupElementByASTTypeClosure,
-    __vs: *mut VariantRegexpDFAEdge,
+    __vs: *mut variant<TraitsASTNode, CopyConstructorASTNode>,
 ) {
     // Determine the std::variant base class on which we call index() below.
     // This is important for avoiding calling index() on a derived class.
     // Use __LINE__ to avoid hardcoding numbers that might become stale
-    let on = VariantRegexpDFAEdge::index_2(__vs);
+    let on = variant::<TraitsASTNode, CopyConstructorASTNode>::index(__vs);
     match on {
         0 => {
             // New line required
@@ -6054,16 +5093,24 @@ pub unsafe fn visit_group_element_by_ast_type_closure(
         }
         2 => {
             // New line required
-            __invoke::<GroupElementByASTTypeClosure, *mut VectorASTNodeAllocator, *mut VectorASTNodeAllocator, 0, 0, ()>(
+            __invoke::<
+                GroupElementByASTTypeClosure,
+                *mut vector<ASTNode, allocator<ASTNode>>,
+                *mut vector<ASTNode, allocator<ASTNode>>,
+                0,
+                (),
+                0,
+                0,
+                0,
+            >(
                 __visitor,
-                &raw mut (*__variant::__get_alt_variant_ref_2::<
-                    monostate,
-                    VectorRegexpDFAEdgeAllocator,
-                    VectorASTNodeAllocator,
-                    CopyAssignmentRegexpDFAEdge,
+                &raw mut (*__variant::__get_alt_2::<
+                    TraitsASTNode,
+                    CopyConstructorASTNode,
                     2,
-                    VectorASTNodeAllocator,
-                    (),
+                    vector<ASTNode, allocator<ASTNode>>,
+                    *mut __impl<__copy_assignment<TraitsASTNode, CopyConstructorASTNode>>,
+                    *mut UnionRegexpDFAEdge,
                     (),
                     (),
                 >(__vs))
@@ -6088,21 +5135,22 @@ pub unsafe fn visit_group_element_by_ast_type_closure(
 }
 
 #[inline]
-pub unsafe fn visit_node_count_closure(__visitor: *mut NodeCountClosure, __vs: *const VariantRegexpDFAEdge) -> usize {
+pub unsafe fn visit_node_count_closure(
+    __visitor: *mut NodeCountClosure,
+    __vs: *const variant<TraitsASTNode, CopyConstructorASTNode>,
+) -> usize {
     // Determine the std::variant base class on which we call index() below.
     // This is important for avoiding calling index() on a derived class.
     // Use __LINE__ to avoid hardcoding numbers that might become stale
-    let on = VariantRegexpDFAEdge::index_2(__vs);
+    let on = variant::<TraitsASTNode, CopyConstructorASTNode>::index(__vs);
     match on {
         0 => {
             // New line required
-            __invoke_17::<NodeCountClosure, monostate, usize, *const monostate, 0, 0, 0>(
+            __invoke_17::<NodeCountClosure, monostate, usize, *const monostate, (), 0, 0, 0>(
                 __visitor,
-                (*__variant::__get_alt_variant_3::<
-                    monostate,
-                    VectorRegexpDFAEdgeAllocator,
-                    VectorASTNodeAllocator,
-                    CopyAssignmentRegexpDFAEdge,
+                (*__variant::__get_alt_variant::<
+                    TraitsASTNode,
+                    UnionAvailable<UnionRegexpDFAEdge, 0, monostate>,
                     0,
                     monostate,
                 >(__vs))
@@ -6113,21 +5161,20 @@ pub unsafe fn visit_node_count_closure(__visitor: *mut NodeCountClosure, __vs: *
             // New line required
             __invoke_17::<
                 NodeCountClosure,
-                *const VectorRegexpDFAEdgeAllocator,
+                *const vector<RegexpDFAEdge, allocator<RegexpDFAEdge>>,
                 usize,
-                *const VectorRegexpDFAEdgeAllocator,
+                *const vector<RegexpDFAEdge, allocator<RegexpDFAEdge>>,
+                (),
                 0,
                 0,
                 0,
             >(
                 __visitor,
-                &raw const (*__variant::__get_alt_variant_3::<
-                    monostate,
-                    VectorRegexpDFAEdgeAllocator,
-                    VectorASTNodeAllocator,
-                    CopyAssignmentRegexpDFAEdge,
+                &raw const (*__variant::__get_alt_variant::<
+                    TraitsASTNode,
+                    UnionAvailable<UnionRegexpDFAEdge, 0, monostate>,
                     1,
-                    VectorRegexpDFAEdgeAllocator,
+                    vector<RegexpDFAEdge, allocator<RegexpDFAEdge>>,
                 >(__vs))
                 .__value,
             )
@@ -6136,13 +5183,11 @@ pub unsafe fn visit_node_count_closure(__visitor: *mut NodeCountClosure, __vs: *
             // New line required
             __invoke_ast_node(
                 __visitor,
-                &raw const (*__variant::__get_alt_variant_3::<
-                    monostate,
-                    VectorRegexpDFAEdgeAllocator,
-                    VectorASTNodeAllocator,
-                    CopyAssignmentRegexpDFAEdge,
+                &raw const (*__variant::__get_alt_variant::<
+                    TraitsASTNode,
+                    UnionAvailable<UnionRegexpDFAEdge, 0, monostate>,
                     2,
-                    VectorASTNodeAllocator,
+                    vector<ASTNode, allocator<ASTNode>>,
                 >(__vs))
                 .__value,
             )
@@ -6165,45 +5210,55 @@ pub unsafe fn visit_node_count_closure(__visitor: *mut NodeCountClosure, __vs: *
 }
 
 #[inline]
-pub unsafe fn visit_binary_output_visitor(__visitor: *mut BinaryOutputVisitor, __vs: *const VariantUsize) {
+pub unsafe fn visit_binary_output_visitor(
+    __visitor: *mut BinaryOutputVisitor,
+    __vs: *const variant<TraitsF64, __copy_constructor<TraitsF64, UnionMonostateAvailable>>,
+) {
     // Determine the std::variant base class on which we call index() below.
     // This is important for avoiding calling index() on a derived class.
     // Use __LINE__ to avoid hardcoding numbers that might become stale
-    let on = VariantUsize::index(__vs);
+    let on = variant::<TraitsF64, __copy_constructor<TraitsF64, UnionMonostateAvailable>>::index(__vs);
     match on {
         0 => {
             // New line required
             __invoke_18::<BinaryOutputVisitor, monostate, ()>(
                 __visitor,
-                (*__variant::__get_alt_monostate_variant::<0, monostate>(__vs)).__value,
+                (*__variant::__get_alt_variant::<TraitsF64, UnionMonostateAvailable, 0, monostate>(__vs)).__value,
             );
         }
         1 => {
             // New line required
             __invoke_18::<BinaryOutputVisitor, usize, ()>(
                 __visitor,
-                (*__variant::__get_alt_monostate_variant::<1, usize>(__vs)).__value,
+                (*__variant::__get_alt_variant::<TraitsF64, UnionMonostateAvailable, 1, usize>(__vs)).__value,
             );
         }
         2 => {
             // New line required
             __invoke_18::<BinaryOutputVisitor, f64, ()>(
                 __visitor,
-                (*__variant::__get_alt_monostate_variant::<2, f64>(__vs)).__value,
+                (*__variant::__get_alt_variant::<TraitsF64, UnionMonostateAvailable, 2, f64>(__vs)).__value,
             );
         }
         3 => {
             // New line required
-            __invoke_18::<BinaryOutputVisitor, *const basic_string<i8>, ()>(
+            __invoke_18::<BinaryOutputVisitor, *const string, ()>(
                 __visitor,
-                &raw const (*__variant::__get_alt_monostate_variant::<3, basic_string<i8>>(__vs)).__value,
+                &raw const (*__variant::__get_alt_variant::<TraitsF64, UnionMonostateAvailable, 3, string>(__vs))
+                    .__value,
             );
         }
         4 => {
             // New line required
-            __invoke_18::<BinaryOutputVisitor, *const VectorIRObject, ()>(
+            __invoke_18::<BinaryOutputVisitor, *const vector<IRObject, allocator<IRObject>>, ()>(
                 __visitor,
-                &raw const (*__variant::__get_alt_monostate_variant::<4, VectorIRObject>(__vs)).__value,
+                &raw const (*__variant::__get_alt_variant::<
+                    TraitsF64,
+                    UnionMonostateAvailable,
+                    4,
+                    vector<IRObject, allocator<IRObject>>,
+                >(__vs))
+                .__value,
             );
         }
         _ => {
@@ -6222,11 +5277,14 @@ pub unsafe fn visit_binary_output_visitor(__visitor: *mut BinaryOutputVisitor, _
 }
 
 #[inline]
-pub unsafe fn visit_output_visitor(__visitor: *mut OutputVisitor, __vs: *const VariantUsize) {
+pub unsafe fn visit_output_visitor(
+    __visitor: *mut OutputVisitor,
+    __vs: *const variant<TraitsF64, __copy_constructor<TraitsF64, UnionMonostateAvailable>>,
+) {
     // Determine the std::variant base class on which we call index() below.
     // This is important for avoiding calling index() on a derived class.
     // Use __LINE__ to avoid hardcoding numbers that might become stale
-    let on = VariantUsize::index(__vs);
+    let on = variant::<TraitsF64, __copy_constructor<TraitsF64, UnionMonostateAvailable>>::index(__vs);
     match on {
         0 => {
             // New line required
@@ -6235,28 +5293,35 @@ pub unsafe fn visit_output_visitor(__visitor: *mut OutputVisitor, __vs: *const V
             // New line required
             __invoke_18::<OutputVisitor, usize, ()>(
                 __visitor,
-                (*__variant::__get_alt_monostate_variant::<1, usize>(__vs)).__value,
+                (*__variant::__get_alt_variant::<TraitsF64, UnionMonostateAvailable, 1, usize>(__vs)).__value,
             );
         }
         2 => {
             // New line required
             __invoke_18::<OutputVisitor, f64, ()>(
                 __visitor,
-                (*__variant::__get_alt_monostate_variant::<2, f64>(__vs)).__value,
+                (*__variant::__get_alt_variant::<TraitsF64, UnionMonostateAvailable, 2, f64>(__vs)).__value,
             );
         }
         3 => {
             // New line required
-            __invoke_18::<OutputVisitor, *const basic_string<i8>, ()>(
+            __invoke_18::<OutputVisitor, *const string, ()>(
                 __visitor,
-                &raw const (*__variant::__get_alt_monostate_variant::<3, basic_string<i8>>(__vs)).__value,
+                &raw const (*__variant::__get_alt_variant::<TraitsF64, UnionMonostateAvailable, 3, string>(__vs))
+                    .__value,
             );
         }
         4 => {
             // New line required
-            __invoke_18::<OutputVisitor, *const VectorIRObject, ()>(
+            __invoke_18::<OutputVisitor, *const vector<IRObject, allocator<IRObject>>, ()>(
                 __visitor,
-                &raw const (*__variant::__get_alt_monostate_variant::<4, VectorIRObject>(__vs)).__value,
+                &raw const (*__variant::__get_alt_variant::<
+                    TraitsF64,
+                    UnionMonostateAvailable,
+                    4,
+                    vector<IRObject, allocator<IRObject>>,
+                >(__vs))
+                .__value,
             );
         }
         _ => {

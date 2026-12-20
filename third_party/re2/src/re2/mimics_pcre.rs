@@ -33,7 +33,7 @@ impl PCREWalker {
     pub unsafe fn new() -> Self {
         let mut this = Self { base: rt::room!(RegexpWalker<bool>) };
         RegexpWalker::<bool>::construct(&raw mut this as *mut RegexpWalker<bool>);
-        this.base.vptr = &raw const PCRE_WALKER_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(PCRE_WALKER_VTABLE);
         this
     }
 
@@ -181,7 +181,7 @@ impl EmptyStringWalker {
     pub unsafe fn new() -> Self {
         let mut this = Self { base: rt::room!(RegexpWalker<bool>) };
         RegexpWalker::<bool>::construct(&raw mut this as *mut RegexpWalker<bool>);
-        this.base.vptr = &raw const EMPTY_STRING_WALKER_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(EMPTY_STRING_WALKER_VTABLE);
         this
     }
 

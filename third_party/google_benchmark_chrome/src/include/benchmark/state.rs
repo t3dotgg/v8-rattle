@@ -14,10 +14,10 @@
 //
 // From third_party/google_benchmark_chrome/src/include/benchmark/state.h
 
-use crate::lib::map::MapCounter;
+use crate::lib::map::UserCounters;
 use crate::lib::memory::allocator;
-use crate::lib::string::basic_string;
-use crate::lib::vector::VectorIsizeAllocator;
+use crate::lib::string::string;
+use crate::lib::vector::vector;
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::counter::{Counter, CounterFlags};
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::managers::ProfilerManager;
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::statistics::Skipped;
@@ -34,10 +34,10 @@ pub struct State {
     pub started: bool,
     pub finished: bool,
     pub skipped: Skipped,
-    pub range: VectorIsizeAllocator,
+    pub range: vector<isize, allocator<isize>>,
     pub complexity_n: isize,
-    pub counters: MapCounter,
-    pub name: basic_string<i8>,
+    pub counters: UserCounters,
+    pub name: string,
     pub thread_index: i32,
     pub threads: i32,
     pub timer: *mut ThreadTimer,
@@ -49,9 +49,9 @@ pub struct State {
 impl State {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        <basic_string<i8>>::destroy(&raw mut (*this).name);
-        MapCounter::destroy_7(&raw mut (*this).counters);
-        VectorIsizeAllocator::destroy(&raw mut (*this).range);
+        string::destroy(&raw mut (*this).name);
+        UserCounters::destroy_3(&raw mut (*this).counters);
+        vector::<isize, allocator<isize>>::destroy(&raw mut (*this).range);
     }
 
     /// Only valid while the benchmark loop is running.
@@ -73,13 +73,10 @@ impl State {
     #[cfg(feature = "cppgc_benchmarks")]
     #[inline(always)]
     pub unsafe fn set_bytes_processed(this: *mut Self, bytes: isize) {
-        {
-            rt::temp!(t, basic_string<i8>);
-            *MapCounter::index_move_2(&raw mut (*this).counters, {
-                <basic_string<i8>>::construct_with_s(t.p(), c"bytes_per_second".as_ptr(), rt::zeroed!(allocator<i8>));
-                t.live()
-            }) = Counter::new(bytes as f64, CounterFlags::IsRate, Counter::IS1024);
-        }
+        *UserCounters::index_counter(
+            &raw mut (*this).counters,
+            &mut rt::scoped(string::with_s(c"bytes_per_second".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+        ) = Counter::new(bytes as f64, CounterFlags::IsRate, Counter::IS1024);
     }
 
     #[inline(always)]
@@ -122,7 +119,7 @@ impl StateIterator {
     }
 
     #[inline(always)]
-    pub unsafe fn ne(self, p1: *const Self) -> bool {
+    pub unsafe fn ne(self, other: *const Self) -> bool {
         if self.cached != 0 {
             return true;
         }

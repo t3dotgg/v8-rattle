@@ -4,26 +4,24 @@
 //
 // From src/runtime/runtime-scopes.cc
 
-use crate::include::v8_maybe::{Maybe, NULL_MAYBE, just_move, nothing_should_throw};
-use crate::lib::vector::VectorSharedFunctionInfoTaggedAllocator;
-use crate::opaque::HeapObjectSizeTag;
-use crate::src::base::flags::FlagsFooEnum;
+use crate::include::v8_maybe::{Maybe, NULL_MAYBE, just};
+use crate::lib::vector::VectorSharedFunctionInfoTagged;
+use crate::src::base::flags::Flags;
 use crate::src::base::logging::{check, check_eq};
-use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::strong_alias::SafeHeapObjectSize;
 use crate::src::base::vector::ConstVector;
-use crate::src::common::assert_scope::PerThreadAssertScopeEmpty;
+use crate::src::common::assert_scope::DisallowGarbageCollection;
 use crate::src::common::globals::{
-    AllocationHint, AllocationType, ArgumentsType, InitializationFlag, LanguageMode, MaybeAssignedFlag,
-    NewJSObjectType, ShouldThrow, StoreOrigin, VariableMode, is_lexical_variable_mode, is_strict,
+    AllocationHint, AllocationType, InitializationFlag, LanguageMode, MaybeAssignedFlag, NewJSObjectType, ShouldThrow,
+    StoreOrigin, VariableMode, is_lexical_variable_mode, is_strict,
 };
 use crate::src::common::message_template::MessageTemplate;
+use crate::src::copies::include::v8_maybe::nothing_should_throw;
 use crate::src::deoptimizer::translated_state::{
     TranslatedFrame, TranslatedFrameIterator, TranslatedState, TranslatedValue,
 };
-use crate::src::execution::arguments::Arguments;
-use crate::src::execution::frames::{
-    CommonFrameWithJSLinkage, JavaScriptFrame, JavaScriptFrameVtable, JavaScriptStackFrameIterator, StackFrame,
-};
+use crate::src::execution::arguments::RuntimeArguments;
+use crate::src::execution::frames::{CommonFrameWithJSLinkage, JavaScriptFrame, JavaScriptStackFrameIterator, StackFrame};
 use crate::src::execution::isolate::{
     Isolate, assign_return_failure_on_exception, assign_return_on_exception, assign_return_on_exception_3,
     maybe_return, return_result_or_failure, throw_new_error_3,
@@ -50,7 +48,7 @@ use crate::src::objects::heap_object::{
     HeapObject, is_context, is_js_context_extension_object, is_js_global_object, is_js_global_object_heap_object,
     is_source_text_module, is_string,
 };
-use crate::src::objects::hole::TheHole;
+use crate::src::objects::hole::{Hole, TheHole};
 use crate::src::objects::js_disposable_stack::{
     DisposableStackResourcesType, DisposableStackState, DisposeMethodCallType, DisposeMethodHint, JSDisposableStackBase,
 };
@@ -72,8 +70,8 @@ use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::source_text_module::SourceTextModule;
 use crate::src::objects::string::String;
-use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedObject, TaggedObjectUnion, TaggedSmiUnionHole};
-use crate::src::objects::union::UnionHeapNumberBigInt;
+use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedObject, TaggedUnion};
+use crate::src::objects::union::{JSAny, Union};
 use crate::src::roots::roots::ReadOnlyRoots;
 use crate::src::runtime::runtime_utils::{ObjectPair, make_pair};
 
@@ -82,15 +80,12 @@ pub unsafe fn runtime_throw_const_assign_error(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_throw_const_assign_error_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_throw_const_assign_error_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_throw_const_assign_error_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     return Isolate::throw(
         isolate,
@@ -107,15 +102,12 @@ pub unsafe fn runtime_throw_using_assign_error(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_throw_using_assign_error_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_throw_using_assign_error_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_throw_using_assign_error_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     return Isolate::throw(
         isolate,
@@ -132,13 +124,13 @@ pub unsafe fn runtime_throw_await_using_assign_error(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_throw_await_using_assign_error_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
 pub unsafe fn runtime_throw_await_using_assign_error_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    args: RuntimeArguments,
     isolate: *mut Isolate,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
@@ -169,7 +161,7 @@ pub unsafe fn throw_redeclaration_error(
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_syntax_error_with_args_string_handle(
+                Factory::new_syntax_error_with_args_handle(
                     Isolate::factory(isolate),
                     MessageTemplate::VarRedeclaration,
                     name,
@@ -238,9 +230,9 @@ pub unsafe fn declare_global(
     rt::local!(
         it = LookupIterator::construct_with_lookup_start_object(
             isolate,
-            DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_global_object(global),
+            DirectHandle::<JSAny>::from_direct_handle_js_global_object(global),
             DirectHandle::<Name>::from_handle_string(name),
-            DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_global_object(global),
+            DirectHandle::<JSAny>::from_direct_handle_js_global_object(global),
             lookup_config
         )
     );
@@ -309,15 +301,12 @@ pub unsafe fn runtime_declare_module_exports(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_declare_module_exports_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_declare_module_exports_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_declare_module_exports_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let declarations = DirectHandle::<FixedArray>::from_handle(args.at::<FixedArray>(0));
     let closure = DirectHandle::<JSFunction>::from_handle(args.at::<JSFunction>(1));
@@ -341,8 +330,8 @@ pub unsafe fn runtime_declare_module_exports_impl(
         ),
         isolate,
     );
-    let length = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
-        declarations.arrow().arrow().arrow() as *const FixedArrayBase,
+    let length = *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
+        declarations.arrow().arrow().arrow() as *const FixedArrayBase
     ));
     let mut i: u32 = 0;
     let mut should_exit = !(i < length);
@@ -393,7 +382,7 @@ pub unsafe fn runtime_declare_module_exports_impl(
                         i,
                     ));
                     let feedback_cell = DirectHandle::<FeedbackCell>::with_object(
-                        <TaggedArrayBase<ClosureFeedbackCellArray, FeedbackCell>>::get_u32(
+                        <TaggedArrayBase<ClosureFeedbackCellArray, FeedbackCell>>::get_2(
                             closure_feedback_cell_array.arrow().arrow().arrow()
                                 as *const TaggedArrayBase<ClosureFeedbackCellArray, FeedbackCell>,
                             feedback_index as u32,
@@ -429,15 +418,12 @@ pub unsafe fn runtime_declare_module_exports_impl(
 }
 
 pub unsafe fn runtime_declare_globals(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_declare_globals_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_declare_globals_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_declare_globals_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let declarations = DirectHandle::<FixedArray>::from_handle(args.at::<FixedArray>(0));
     let closure = DirectHandle::<JSFunction>::from_handle(args.at::<JSFunction>(1));
@@ -454,8 +440,8 @@ pub unsafe fn runtime_declare_globals_impl(
         isolate,
     );
     // Traverse the name/value pairs and set the properties.
-    let length = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
-        declarations.arrow().arrow().arrow() as *const FixedArrayBase,
+    let length = *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
+        declarations.arrow().arrow().arrow() as *const FixedArrayBase
     ));
     let mut i: u32 = 0;
     let mut should_exit = !(i < length);
@@ -504,7 +490,7 @@ pub unsafe fn runtime_declare_globals_impl(
                         i,
                     ));
                     let feedback_cell = DirectHandle::<FeedbackCell>::with_object(
-                        <TaggedArrayBase<ClosureFeedbackCellArray, FeedbackCell>>::get_u32(
+                        <TaggedArrayBase<ClosureFeedbackCellArray, FeedbackCell>>::get_2(
                             closure_feedback_cell_array.arrow().arrow().arrow()
                                 as *const TaggedArrayBase<ClosureFeedbackCellArray, FeedbackCell>,
                             index as u32,
@@ -543,15 +529,12 @@ pub unsafe fn runtime_initialize_disposable_stack(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_initialize_disposable_stack_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_initialize_disposable_stack_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_initialize_disposable_stack_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let disposable_stack = Factory::new_js_disposable_stack_base(Isolate::factory(isolate));
     JSDisposableStackBase::initialize_js_disposable_stack_base(isolate, disposable_stack);
@@ -561,7 +544,7 @@ pub unsafe fn runtime_initialize_disposable_stack_impl(
 pub unsafe fn add_to_disposable_stack(
     isolate: *mut Isolate,
     stack: DirectHandle<JSDisposableStackBase>,
-    value: DirectHandle<UnionHeapNumberBigInt>,
+    value: DirectHandle<JSAny>,
     type_: DisposeMethodCallType,
     hint: DisposeMethodHint,
 ) -> Maybe<bool> {
@@ -580,25 +563,22 @@ pub unsafe fn add_to_disposable_stack(
         type_,
         hint,
     );
-    just_move::<bool>(true)
+    just::<bool>(true)
 }
 
 pub unsafe fn runtime_add_disposable_value(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_add_disposable_value_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_add_disposable_value_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_add_disposable_value_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let stack = DirectHandle::<JSDisposableStackBase>::from_handle(args.at::<JSDisposableStackBase>(0));
-    let value = DirectHandle::<UnionHeapNumberBigInt>::from_handle(args.at::<UnionHeapNumberBigInt>(1));
+    let value = DirectHandle::<JSAny>::from_handle(args.at::<JSAny>(1));
     // a. If V is either null or undefined and hint is sync-dispose, return
     // unused.
-    if !is_null_or_undefined(value.deref_3().base) {
+    if !is_null_or_undefined(value.deref_2().base) {
         maybe_return!(
             add_to_disposable_stack(
                 isolate,
@@ -610,7 +590,7 @@ pub unsafe fn runtime_add_disposable_value_impl(
             TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base)
         );
     }
-    value.deref_3().base
+    value.deref_2().base
 }
 
 pub unsafe fn runtime_add_async_disposable_value(
@@ -618,18 +598,15 @@ pub unsafe fn runtime_add_async_disposable_value(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_add_async_disposable_value_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_add_async_disposable_value_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_add_async_disposable_value_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let stack = DirectHandle::<JSDisposableStackBase>::from_handle(args.at::<JSDisposableStackBase>(0));
-    let value = DirectHandle::<UnionHeapNumberBigInt>::from_handle(args.at::<UnionHeapNumberBigInt>(1));
+    let value = DirectHandle::<JSAny>::from_handle(args.at::<JSAny>(1));
     // CreateDisposableResource
     // 1. If method is not present, then
     //   a. If V is either null or undefined, then
@@ -639,10 +616,11 @@ pub unsafe fn runtime_add_async_disposable_value_impl(
         add_to_disposable_stack(
             isolate,
             stack,
-            if is_null_or_undefined(value.deref_3().base) {
-                DirectHandle::<UnionHeapNumberBigInt>::from_handle_undefined(FactoryBase::<Factory>::undefined_value(
-                    Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                ))
+            if is_null_or_undefined(value.deref_2().base) {
+                DirectHandle::<JSAny>::from_handle_undefined(FactoryBase::<Factory>::undefined_value(Isolate::factory(
+                    isolate,
+                )
+                    as *mut FactoryBase<Factory>))
             } else {
                 value
             },
@@ -651,7 +629,7 @@ pub unsafe fn runtime_add_async_disposable_value_impl(
         ),
         TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base)
     );
-    value.deref_3().base
+    value.deref_2().base
 }
 
 pub unsafe fn runtime_dispose_disposable_stack(
@@ -659,15 +637,12 @@ pub unsafe fn runtime_dispose_disposable_stack(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_dispose_disposable_stack_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_dispose_disposable_stack_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_dispose_disposable_stack_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let disposable_stack = DirectHandle::<JSDisposableStackBase>::from_handle(args.at::<JSDisposableStackBase>(0));
     let continuation_token = DirectHandle::<Smi>::from_handle(args.at::<Smi>(1));
@@ -682,12 +657,12 @@ pub unsafe fn runtime_dispose_disposable_stack_impl(
     {
         JSDisposableStackBase::set_error(
             disposable_stack.arrow().arrow().arrow(),
-            TaggedObjectUnion::from_tagged_object(continuation_error.deref_object()),
+            TaggedUnion::<Union<Object, Hole>, TaggedObject>::from_tagged_object(continuation_error.deref_object()),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
         JSDisposableStackBase::set_error_message(
             disposable_stack.arrow().arrow().arrow(),
-            TaggedObjectUnion::from_tagged_object(continuation_message.deref_object()),
+            TaggedUnion::<Union<Object, Hole>, TaggedObject>::from_tagged_object(continuation_message.deref_object()),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
     }
@@ -698,7 +673,7 @@ pub unsafe fn runtime_dispose_disposable_stack_impl(
         JSDisposableStackBase::dispose_resources(
             isolate,
             disposable_stack,
-            DisposableStackResourcesType::disposable_stack_resources_type(Smi::to_int(TaggedObject::from_tagged_impl(
+            DisposableStackResourcesType::from_raw(Smi::to_int(TaggedObject::from_tagged_impl(
                 has_await_using.deref_smi().base
             )))
         ),
@@ -712,13 +687,13 @@ pub unsafe fn runtime_handle_exceptions_in_dispose_disposable_stack(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_handle_exceptions_in_dispose_disposable_stack_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
 pub unsafe fn runtime_handle_exceptions_in_dispose_disposable_stack_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    args: RuntimeArguments,
     isolate: *mut Isolate,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
@@ -873,7 +848,7 @@ pub unsafe fn declare_eval_helper(isolate: *mut Isolate, name: Handle<String>, v
             DependentCode::deoptimize_dependency_groups_tagged::<ScopeInfo>(
                 isolate,
                 scope_info,
-                FlagsFooEnum::from_flag(DependentCode::EMPTY_CONTEXT_EXTENSION_GROUP),
+                Flags::<u32, u32, u32>::from_flag(DependentCode::EMPTY_CONTEXT_EXTENSION_GROUP),
             );
         }
     } else {
@@ -907,15 +882,12 @@ pub unsafe fn declare_eval_helper(isolate: *mut Isolate, name: Handle<String>, v
 }
 
 pub unsafe fn runtime_declare_eval_function(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_declare_eval_function_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_declare_eval_function_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_declare_eval_function_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let name = args.at::<String>(0);
     let value = args.at::<Object>(1);
@@ -923,15 +895,12 @@ pub unsafe fn runtime_declare_eval_function_impl(
 }
 
 pub unsafe fn runtime_declare_eval_var(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_declare_eval_var_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_declare_eval_var_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_declare_eval_var_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let name = args.at::<String>(0);
     declare_eval_helper(
@@ -949,11 +918,10 @@ pub unsafe fn get_caller_arguments(ret: *mut DirectHandleVector<Object>, isolate
     // Find frame containing arguments passed to the caller.
     rt::local!(it = JavaScriptStackFrameIterator::construct(isolate));
     let frame = JavaScriptStackFrameIterator::frame(it);
-    rt::scoped!(VectorSharedFunctionInfoTaggedAllocator, functions = VectorSharedFunctionInfoTaggedAllocator::new());
-    ((**(frame as *const *const JavaScriptFrameVtable)).get_functions)(frame, &raw mut functions);
-    if VectorSharedFunctionInfoTaggedAllocator::size(&raw const functions) > 1 {
-        let inlined_jsframe_index =
-            (VectorSharedFunctionInfoTaggedAllocator::size(&raw const functions) as i32).wrapping_sub(1);
+    rt::scoped!(VectorSharedFunctionInfoTagged, functions = VectorSharedFunctionInfoTagged::new());
+    JavaScriptFrame::dyn_get_functions(frame, &raw mut functions);
+    if VectorSharedFunctionInfoTagged::size(&raw const functions) > 1 {
+        let inlined_jsframe_index = (VectorSharedFunctionInfoTagged::size(&raw const functions) as i32).wrapping_sub(1);
         rt::object!(translated_values = TranslatedState::construct_with_frame(frame));
         TranslatedState::prepare(translated_values, StackFrame::fp(frame as *const StackFrame));
         let mut argument_count: i32 = 0;
@@ -968,7 +936,7 @@ pub unsafe fn get_caller_arguments(ret: *mut DirectHandleVector<Object>, isolate
         // Skip the receiver.
         TranslatedFrameIterator::post_inc(&raw mut iter, 0);
         argument_count = argument_count.wrapping_sub(1);
-        DirectHandleVector::<Object>::construct(ret, isolate, argument_count as usize);
+        *ret = DirectHandleVector::<Object>::new_isolate(isolate, argument_count as usize);
         let _param_data = rt::guard(ret);
         let mut should_deoptimize = false;
         let mut i: i32 = 0;
@@ -976,11 +944,11 @@ pub unsafe fn get_caller_arguments(ret: *mut DirectHandleVector<Object>, isolate
             // If we materialize any object, we should deoptimize the frame because we
             // might alias an object that was eliminated by escape analysis.
             should_deoptimize = should_deoptimize
-                || TranslatedValue::is_materialized_object(TranslatedFrameIterator::arrow(&raw mut iter));
+                || TranslatedValue::is_materialized_object(TranslatedFrameIterator::arrow_mut(&raw mut iter));
             let value = DirectHandle::<Object>::from_handle(TranslatedValue::get_value(
-                TranslatedFrameIterator::arrow(&raw mut iter),
+                TranslatedFrameIterator::arrow_mut(&raw mut iter),
             ));
-            *DirectHandleVector::<Object>::index(ret, i as usize) = value;
+            *DirectHandleVector::<Object>::index_mut(ret, i as usize) = value;
             TranslatedFrameIterator::post_inc(&raw mut iter, 0);
             i += 1;
         }
@@ -989,15 +957,15 @@ pub unsafe fn get_caller_arguments(ret: *mut DirectHandleVector<Object>, isolate
         }
         core::mem::forget(_param_data);
     } else {
-        let args_count: u32 = JavaScriptFrame::get_actual_argument_count(frame);
-        DirectHandleVector::<Object>::construct(ret, isolate, args_count as usize);
+        let args_count = JavaScriptFrame::get_actual_argument_count(frame);
+        *ret = DirectHandleVector::<Object>::new_isolate(isolate, args_count as usize);
         let _param_data = rt::guard(ret);
         for i in 0..args_count {
             let val = DirectHandle::<Object>::with_object_object(
                 CommonFrameWithJSLinkage::get_parameter(frame as *const CommonFrameWithJSLinkage, i as i32),
                 isolate,
             );
-            *DirectHandleVector::<Object>::index(ret, i as usize) = val;
+            *DirectHandleVector::<Object>::index_mut(ret, i as usize) = val;
         }
         core::mem::forget(_param_data);
     }
@@ -1087,7 +1055,7 @@ pub unsafe fn new_sloppy_arguments(
                 SloppyArgumentsElements::set_mapped_entries(
                     parameter_map.arrow().arrow().arrow(),
                     i,
-                    TaggedSmiUnionHole::from_tagged::<TheHole>(
+                    TaggedUnion::<Union<Smi, Hole>, TaggedObject>::from_tagged::<TheHole>(
                         FactoryBase::<Factory>::the_hole_value(Isolate::factory(isolate) as *mut FactoryBase<Factory>)
                             .deref(),
                     ),
@@ -1113,7 +1081,7 @@ pub unsafe fn new_sloppy_arguments(
                     SloppyArgumentsElements::set_mapped_entries(
                         parameter_map.arrow().arrow().arrow(),
                         parameter,
-                        TaggedSmiUnionHole::from_tagged_smi(slot),
+                        TaggedUnion::<Union<Smi, Hole>, TaggedObject>::from_tagged_smi(slot),
                     );
                 }
                 i += 1;
@@ -1165,22 +1133,19 @@ impl HandleArguments {
 }
 
 pub unsafe fn runtime_new_sloppy_arguments(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_new_sloppy_arguments_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_new_sloppy_arguments_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_new_sloppy_arguments_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let callee = DirectHandle::<JSFunction>::from_handle(args.at::<JSFunction>(0));
     // This generic runtime function can also be used when the caller has been
     // inlined, we use the slow but accurate {get_caller_arguments}.
     rt::object!(DirectHandleVector<Object>, arguments = get_caller_arguments(isolate));
     let argument_getter = HandleArguments::new(ConstVector::<DirectHandle<Object>>::with_data(
-        DirectHandleVector::<Object>::data(arguments),
+        DirectHandleVector::<Object>::data_mut(arguments),
         DirectHandleVector::<Object>::size(arguments),
     ));
     TaggedObject::from_tagged_impl(
@@ -1192,15 +1157,12 @@ pub unsafe fn runtime_new_sloppy_arguments_impl(
 }
 
 pub unsafe fn runtime_new_strict_arguments(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_new_strict_arguments_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_new_strict_arguments_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_new_strict_arguments_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let callee = DirectHandle::<JSFunction>::from_handle(args.at::<JSFunction>(0));
     // This generic runtime function can also be used when the caller has been
@@ -1219,7 +1181,7 @@ pub unsafe fn runtime_new_strict_arguments_impl(
             AllocationType::Young,
             AllocationHint::new(),
         ));
-        let no_gc = PerThreadAssertScopeEmpty::<false>::new();
+        let no_gc = DisallowGarbageCollection::new();
         let mut mode = rt::room!(WriteBarrierModeScope);
         HeapObject::get_write_barrier_mode(&raw mut mode, array.arrow().arrow().arrow() as *mut HeapObject, no_gc);
         let _mode = rt::guard(&raw mut mode);
@@ -1227,7 +1189,7 @@ pub unsafe fn runtime_new_strict_arguments_impl(
             <TaggedArrayBase<FixedArray, Object>>::set_value(
                 array.arrow().arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 i as u32,
-                (*DirectHandleVector::<Object>::index(arguments, i as usize)).deref_object(),
+                (*DirectHandleVector::<Object>::index_mut(arguments, i as usize)).deref_object(),
                 WriteBarrierModeScope::deref(&raw mut mode),
             );
         }
@@ -1241,15 +1203,12 @@ pub unsafe fn runtime_new_strict_arguments_impl(
 }
 
 pub unsafe fn runtime_new_rest_parameter(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_new_rest_parameter_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_new_rest_parameter_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_new_rest_parameter_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let callee = DirectHandle::<JSFunction>::from_handle(args.at::<JSFunction>(0));
     let start_index = SharedFunctionInfo::internal_formal_parameter_count_without_receiver(
@@ -1272,7 +1231,7 @@ pub unsafe fn runtime_new_rest_parameter_impl(
         return TaggedObject::from_tagged_impl(result.deref().base.base);
     }
     {
-        let no_gc = PerThreadAssertScopeEmpty::<false>::new();
+        let no_gc = DisallowGarbageCollection::new();
         let elements = cast::<Tagged<FixedArrayBase>, Tagged<FixedArray>, FixedArray, FixedArrayBase>(
             JSObject::elements(result.arrow().arrow().arrow()),
         );
@@ -1283,7 +1242,8 @@ pub unsafe fn runtime_new_rest_parameter_impl(
             <TaggedArrayBase<FixedArray, Object>>::set_value(
                 elements.arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 i as u32,
-                (*DirectHandleVector::<Object>::index(arguments, i.wrapping_add(start_index) as usize)).deref_object(),
+                (*DirectHandleVector::<Object>::index_mut(arguments, i.wrapping_add(start_index) as usize))
+                    .deref_object(),
                 WriteBarrierModeScope::deref(&raw mut mode),
             );
         }
@@ -1292,15 +1252,12 @@ pub unsafe fn runtime_new_rest_parameter_impl(
 }
 
 pub unsafe fn runtime_new_closure(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_new_closure_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_new_closure_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_new_closure_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let shared = DirectHandle::<SharedFunctionInfo>::from_handle(args.at::<SharedFunctionInfo>(0));
     let feedback_cell = DirectHandle::<FeedbackCell>::from_handle(args.at::<FeedbackCell>(1));
@@ -1320,15 +1277,12 @@ pub unsafe fn runtime_new_closure_impl(
 }
 
 pub unsafe fn runtime_new_function_context(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_new_function_context_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_new_function_context_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_new_function_context_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let scope_info = DirectHandle::<ScopeInfo>::from_handle(args.at::<ScopeInfo>(0));
     let outer = DirectHandle::<Context>::with_object(Isolate::context(isolate), isolate);
@@ -1340,15 +1294,12 @@ pub unsafe fn runtime_new_function_context_impl(
 /// TODO(jgruber): Rename these functions to 'New...Context'.
 pub unsafe fn runtime_push_with_context(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
     // TODO(jgruber): Rename these functions to 'New...Context'.
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_push_with_context_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_push_with_context_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_push_with_context_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let extension_object = DirectHandle::<JSReceiver>::from_handle(args.at::<JSReceiver>(0));
     let scope_info = DirectHandle::<ScopeInfo>::from_handle(args.at::<ScopeInfo>(1));
@@ -1361,15 +1312,12 @@ pub unsafe fn runtime_push_with_context_impl(
 /// TODO(jgruber): Rename these functions to 'New...Context'.
 pub unsafe fn runtime_push_catch_context(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
     // TODO(jgruber): Rename these functions to 'New...Context'.
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_push_catch_context_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_push_catch_context_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_push_catch_context_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let thrown_object = DirectHandle::<Object>::from_handle(args.at::<Object>(0));
     let scope_info = DirectHandle::<ScopeInfo>::from_handle(args.at::<ScopeInfo>(1));
@@ -1382,15 +1330,12 @@ pub unsafe fn runtime_push_catch_context_impl(
 /// TODO(jgruber): Rename these functions to 'New...Context'.
 pub unsafe fn runtime_push_block_context(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
     // TODO(jgruber): Rename these functions to 'New...Context'.
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_push_block_context_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_push_block_context_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_push_block_context_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let scope_info = DirectHandle::<ScopeInfo>::from_handle(args.at::<ScopeInfo>(0));
     let current = DirectHandle::<Context>::with_object(Isolate::context(isolate), isolate);
@@ -1400,15 +1345,12 @@ pub unsafe fn runtime_push_block_context_impl(
 }
 
 pub unsafe fn runtime_delete_lookup_slot(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_delete_lookup_slot_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_delete_lookup_slot_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_delete_lookup_slot_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let name = args.at::<String>(0);
     let mut index: i32 = 0;
@@ -1538,12 +1480,7 @@ pub unsafe fn load_lookup_slot(
             &raw mut value,
             Object::get_property_isolate(
                 isolate,
-                DirectHandle::<UnionHeapNumberBigInt>::from_handle(cast::<
-                    Handle<Object>,
-                    Handle<UnionHeapNumberBigInt>,
-                    UnionHeapNumberBigInt,
-                    Object,
-                >(holder)),
+                DirectHandle::<JSAny>::from_handle(cast::<Handle<Object>, Handle<JSAny>, JSAny, Object>(holder)),
                 DirectHandle::<Name>::from_handle_string(name)
             )
         );
@@ -1576,15 +1513,12 @@ pub unsafe fn load_lookup_slot(
 }
 
 pub unsafe fn runtime_load_lookup_slot(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_load_lookup_slot_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_load_lookup_slot_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_load_lookup_slot_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let name = args.at::<String>(0);
     return_result_or_failure!(
@@ -1598,13 +1532,13 @@ pub unsafe fn runtime_load_lookup_slot_inside_typeof(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_load_lookup_slot_inside_typeof_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
 pub unsafe fn runtime_load_lookup_slot_inside_typeof_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    args: RuntimeArguments,
     isolate: *mut Isolate,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
@@ -1620,15 +1554,12 @@ pub unsafe fn runtime_load_lookup_slot_for_call(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> ObjectPair {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_load_lookup_slot_for_call_impl(args, isolate)
 }
 
 #[inline(always)]
-pub unsafe fn runtime_load_lookup_slot_for_call_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> ObjectPair {
+pub unsafe fn runtime_load_lookup_slot_for_call_impl(args: RuntimeArguments, isolate: *mut Isolate) -> ObjectPair {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let name = args.at::<String>(0);
     let mut value = DirectHandle::<Object>::new();
@@ -1647,13 +1578,13 @@ pub unsafe fn runtime_load_lookup_slot_for_call_baseline(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_load_lookup_slot_for_call_baseline_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
 pub unsafe fn runtime_load_lookup_slot_for_call_baseline_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    args: RuntimeArguments,
     isolate: *mut Isolate,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
@@ -1799,7 +1730,7 @@ pub unsafe fn store_lookup_slot(
         &raw mut value,
         Object::set_property_isolate(
             isolate,
-            DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_receiver(object),
+            DirectHandle::<JSAny>::from_direct_handle_js_receiver(object),
             DirectHandle::<Name>::from_handle_string(name),
             value,
             StoreOrigin::MaybeKeyed,
@@ -1814,15 +1745,12 @@ pub unsafe fn runtime_store_lookup_slot_sloppy(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_store_lookup_slot_sloppy_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_store_lookup_slot_sloppy_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_store_lookup_slot_sloppy_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let name = args.at::<String>(0);
     let value = DirectHandle::<Object>::from_handle(args.at::<Object>(1));
@@ -1838,15 +1766,12 @@ pub unsafe fn runtime_store_lookup_slot_strict(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_store_lookup_slot_strict_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_store_lookup_slot_strict_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_store_lookup_slot_strict_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let name = args.at::<String>(0);
     let value = DirectHandle::<Object>::from_handle(args.at::<Object>(1));
@@ -1866,13 +1791,13 @@ pub unsafe fn runtime_store_lookup_slot_sloppy_hoisting(
 ) -> usize {
     // Store into a dynamic declaration context for sloppy-mode block-scoped
     // function hoisting which leaks out of an eval.
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_store_lookup_slot_sloppy_hoisting_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
 pub unsafe fn runtime_store_lookup_slot_sloppy_hoisting_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    args: RuntimeArguments,
     isolate: *mut Isolate,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
@@ -1892,13 +1817,13 @@ pub unsafe fn runtime_store_global_no_hole_check_for_repl_let_or_const(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_store_global_no_hole_check_for_repl_let_or_const_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
 pub unsafe fn runtime_store_global_no_hole_check_for_repl_let_or_const_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    args: RuntimeArguments,
     isolate: *mut Isolate,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));

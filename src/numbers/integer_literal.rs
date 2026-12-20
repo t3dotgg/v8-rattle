@@ -85,27 +85,10 @@ pub trait New<T>: Sized {
 }
 
 #[cfg(feature = "torque_base")]
-impl New<i32> for IntegerLiteral {
-    #[inline(always)]
-    unsafe fn new(value: i32, perform_dcheck: bool) -> Self {
-        IntegerLiteral::with_perform_dcheck_i32(value, perform_dcheck)
-    }
-}
-
+rt::forward!(IntegerLiteral as New<i32>: new(value: i32, perform_dcheck: bool) -> Self = Self::with_perform_dcheck_i32);
 #[cfg(feature = "builtins")]
-impl New<isize> for IntegerLiteral {
-    #[inline(always)]
-    unsafe fn new(value: isize, perform_dcheck: bool) -> Self {
-        IntegerLiteral::with_perform_dcheck_isize(value, perform_dcheck)
-    }
-}
-
-impl New<usize> for IntegerLiteral {
-    #[inline(always)]
-    unsafe fn new(value: usize, perform_dcheck: bool) -> Self {
-        IntegerLiteral::with_perform_dcheck_usize(value, perform_dcheck)
-    }
-}
+rt::forward!(IntegerLiteral as New<isize>: new(value: isize, perform_dcheck: bool) -> Self = Self::with_perform_dcheck_isize);
+rt::forward!(IntegerLiteral as New<usize>: new(value: usize, perform_dcheck: bool) -> Self = Self::with_perform_dcheck_usize);
 
 #[inline]
 pub unsafe fn eq(x: IntegerLiteral, y: IntegerLiteral) -> bool { x.compare(y) == 0 }

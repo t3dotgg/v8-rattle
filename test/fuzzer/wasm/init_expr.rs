@@ -9,16 +9,17 @@ use crate::include::v8_exception::TryCatch;
 use crate::include::v8_isolate::IsolateScope;
 use crate::include::v8_local_handle::HandleScope;
 use crate::lib::math::{isnan, isnan_f64};
-use crate::lib::ostream::{basic_ostream, print_str};
-use crate::lib::sstream::basic_stringstream;
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::basic_string_view;
-use crate::lib::vector::VectorWasmGlobal;
-use crate::src::base::logging::{check, check_eq, check_eq_4, cmp_eq_impl_bool, fatal_2, unimplemented, v8_fatal};
+use crate::lib::memory::allocator;
+use crate::lib::ostream::{ostream, print_str};
+use crate::lib::sstream::stringstream;
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
+use crate::lib::vector::vector;
+use crate::src::base::logging::{check, check_eq, check_eq_4, cmp_eq_impl_bool, fatal, unimplemented, v8_fatal};
 use crate::src::base::unique_array::{UniqueArray, unique_copy_of};
 use crate::src::base::vector::ConstVector;
 use crate::src::common::globals::AllocationType;
-use crate::src::copies::base::logging::{cmp_eq_impl_isize_isize, cmp_eq_impl_u32};
+use crate::src::copies::base::logging::{cmp_eq_impl_isize, cmp_eq_impl_usize};
 use crate::src::copies::lib::math::{signbit, signbit_f64};
 use crate::src::execution::execution::Execution;
 use crate::src::execution::isolate::Isolate;
@@ -48,7 +49,7 @@ use crate::src::wasm::value_type::{ValueKind, WASM_FUNC_REF};
 use crate::src::wasm::wasm_code_manager::NativeModule;
 use crate::src::wasm::wasm_engine::{WasmEngine, get_wasm_engine};
 use crate::src::wasm::wasm_features::{CompileTimeImports, WasmEnabledFeatures};
-use crate::src::wasm::wasm_module::ModuleWireBytes;
+use crate::src::wasm::wasm_module::{ModuleWireBytes, WasmGlobal};
 use crate::src::wasm::wasm_objects::{
     WasmExportedFunction, WasmFuncRef, WasmGlobalObject, WasmInstanceObject, WasmInternalFunction, WasmModuleObject,
     WasmTrustedInstanceData,
@@ -76,7 +77,7 @@ pub unsafe fn get_export(
 ) -> DirectHandle<Object> {
     let exports = DirectHandle::<Name>::from_handle_string(Factory::internalize_utf8_string(
         Isolate::factory(isolate),
-        basic_string_view::<i8, CharTraitsI8> { __data: c"exports".as_ptr(), __size: 7, _of: std::marker::PhantomData },
+        string_view::of(c"exports"),
     ));
     let exports_object =
         DirectHandle::<JSObject>::from_handle(cast::<Handle<Object>, Handle<JSObject>, JSObject, Object>(
@@ -143,12 +144,12 @@ pub unsafe fn fuzz_it(data: ConstVector<u8>) {
             wire_bytes.module_bytes(),
         )
     };
-    if (*V8_FLAGS.p()).wasm_fuzzer_gen_test.to_bool() {
+    if V8_FLAGS.wasm_fuzzer_gen_test.to_bool() {
         generate_test_case(i_isolate, wire_bytes, valid);
     }
     check!(valid, c"valid");
     rt::object!(eager_compile = FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).wasm_lazy_compilation, false));
-    rt::object!(thrower = ErrorThrower::construct(i_isolate, c"WasmFuzzerSyncCompile".as_ptr()));
+    rt::scoped!(ErrorThrower, thrower = ErrorThrower::new(i_isolate, c"WasmFuzzerSyncCompile".as_ptr()));
     let compiled_module: MaybeDirectHandle<WasmModuleObject> = {
         rt::temp!(t, CompileTimeImports);
         rt::temp!(t_2, UniqueArray<u8>);
@@ -161,7 +162,7 @@ pub unsafe fn fuzz_it(data: ConstVector<u8>) {
                 compile_time_imports_for_fuzzing(t.p());
                 t.live()
             },
-            thrower,
+            &raw mut thrower,
             {
                 UniqueArray::<u8, *const u8>::construct_2(t_3.p(), {
                     unique_copy_of::<u8, ConstVector<u8>, ConstVector<u8>>(t_2.p(), bytes);
@@ -169,38 +170,38 @@ pub unsafe fn fuzz_it(data: ConstVector<u8>) {
                 });
                 t_3.live()
             },
-            basic_string_view::<i8, CharTraitsI8>::new(),
+            string_view::new(),
             MaybeDirectHandle::<Map>::new(),
         )
     };
     check!(!compiled_module.is_null(), c"!compiled_module.is_null()");
-    check!(!ErrorThrower::error(thrower), c"!thrower.error()");
-    ErrorThrower::reset(thrower);
+    check!(!ErrorThrower::error(&raw const thrower), c"!thrower.error()");
+    ErrorThrower::reset(&raw mut thrower);
     check!(!Isolate::has_exception(i_isolate), c"!i_isolate->has_exception()");
     let module_object = compiled_module.to_handle_checked();
     rt::scoped!(
         CppGCManagedPtr<NativeModule>,
         native_module = WasmModuleObject::native_module(module_object.arrow().arrow().arrow())
     );
-    let module = NativeModule::module(CppGCManagedPtr::<NativeModule>::arrow(&raw mut native_module));
+    let module = NativeModule::module(CppGCManagedPtr::<NativeModule>::arrow_mut(&raw mut native_module));
     let instance = WasmEngine::sync_instantiate(
         get_wasm_engine(),
         i_isolate,
-        thrower,
+        &raw mut thrower,
         module_object,
         MaybeDirectHandle::<JSReceiver>::new(),
         MaybeDirectHandle::<Map>::new(),
     )
     .to_handle_checked();
     {
-        let _cmp = cmp_eq_impl_u32(expression_count, (*module).num_declared_functions);
+        let _cmp = cmp_eq_impl_usize(expression_count, (*module).num_declared_functions);
         rt::check!(_cmp, v8_fatal, c"expression_count == module->num_declared_functions");
     }
     let mut i: usize = 0;
     while i < expression_count {
         {
             rt::local!(buffer, [i8; 22]);
-            rt::snprintf(buffer as *mut i8, size_of::<[i8; 22]>(), c"f%zu".as_ptr(), rt::va!(i));
+            rt::snprintf(buffer as *mut i8, rt::len(buffer), c"f%zu".as_ptr(), rt::va!(i));
             // Execute corresponding function.
             let function = cast::<DirectHandle<Object>, DirectHandle<WasmExportedFunction>, WasmExportedFunction, Object>(
                 get_export(i_isolate, instance, buffer as *const i8),
@@ -218,7 +219,7 @@ pub unsafe fn fuzz_it(data: ConstVector<u8>) {
                 .to_handle_checked(),
             );
             // Get global value.
-            rt::snprintf(buffer as *mut i8, size_of::<[i8; 22]>(), c"g%zu".as_ptr(), rt::va!(i));
+            rt::snprintf(buffer as *mut i8, rt::len(buffer), c"g%zu".as_ptr(), rt::va!(i));
             let global = cast::<DirectHandle<Object>, DirectHandle<WasmGlobalObject>, WasmGlobalObject, Object>(
                 get_export(i_isolate, instance, buffer as *const i8),
             );
@@ -297,7 +298,7 @@ pub unsafe fn fuzz_it(data: ConstVector<u8>) {
                         );
                         check!(lossless, c"lossless");
                     }
-                    let _cmp = cmp_eq_impl_isize_isize(func_val, global_val);
+                    let _cmp = cmp_eq_impl_isize(func_val, global_val);
                     rt::check!(_cmp, v8_fatal, c"func_val == global_val");
                 }
                 ValueKind::Ref | ValueKind::RefNull => {
@@ -345,7 +346,7 @@ pub unsafe fn fuzz_it(data: ConstVector<u8>) {
                             let global_value = WasmTrustedInstanceData::get_global_value(
                                 trusted_instance_data.arrow(),
                                 i_isolate,
-                                VectorWasmGlobal::index_const(
+                                vector::<WasmGlobal, allocator<WasmGlobal>>::index(
                                     &raw const (*WasmTrustedInstanceData::module(trusted_instance_data.arrow()))
                                         .globals,
                                     i,
@@ -358,12 +359,11 @@ pub unsafe fn fuzz_it(data: ConstVector<u8>) {
                                 )
                             );
                             if !values_equivalent(&raw const global_value, func_value, i_isolate) {
-                                rt::object!(str_ = basic_stringstream::construct());
+                                rt::object!(str_ = stringstream::construct());
                                 print_str(
-                                    basic_ostream::shl_usize(
+                                    ostream::shl_usize(
                                         print_str(
-                                            (str_ as *mut u8).add(offset_of!(basic_stringstream, vptr_16))
-                                                as *mut basic_ostream,
+                                            (str_ as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                                             c"Equality check failed for global #".as_ptr(),
                                         ),
                                         i,
@@ -371,25 +371,22 @@ pub unsafe fn fuzz_it(data: ConstVector<u8>) {
                                     c". Global value: ".as_ptr(),
                                 );
                                 print_value(
-                                    (str_ as *mut u8).add(offset_of!(basic_stringstream, vptr_16))
-                                        as *mut basic_ostream,
+                                    (str_ as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                                     &raw const global_value,
                                 );
                                 print_str(
-                                    (str_ as *mut u8).add(offset_of!(basic_stringstream, vptr_16))
-                                        as *mut basic_ostream,
+                                    (str_ as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                                     c", Function value:   ".as_ptr(),
                                 );
                                 print_value(
-                                    (str_ as *mut u8).add(offset_of!(basic_stringstream, vptr_16))
-                                        as *mut basic_ostream,
+                                    (str_ as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                                     func_value,
                                 );
-                                fatal_2!(
+                                fatal!(
                                     t,
                                     c"%s\n".as_ptr(),
-                                    <basic_string<i8>>::c_str({
-                                        basic_stringstream::str(t.p(), str_);
+                                    string::c_str({
+                                        stringstream::str(t.p(), str_);
                                         t.live()
                                     })
                                 );

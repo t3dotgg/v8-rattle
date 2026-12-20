@@ -5,8 +5,8 @@
 // From test/unittests/heap/cppgc/garbage-collected-unittest.cc
 
 use crate::include::cppgc::allocation::{
-    CanContainMixins, MakeGarbageCollectedTraitInternalAllocationDispatcher, make_garbage_collected,
-    make_garbage_collected_allocation_handle_2, make_garbage_collected_allocation_handle_6,
+    AllocationDispatcher, Call, CanContainMixins, Construct, New, make_garbage_collected,
+    make_garbage_collected_allocation_handle_3, make_garbage_collected_allocation_handle_6,
 };
 use crate::include::cppgc::garbage_collected::GarbageCollectedMixin;
 use crate::include::cppgc::trace_trait::TraceTraitBase;
@@ -22,20 +22,18 @@ use crate::lib::memory::{
     UniquePtrGarbageCollectedTestWithHeapPostConstructionCallbackForMixinTest,
     UniquePtrGarbageCollectedTestWithHeapPostConstructionCallbackTest, allocator, make_unique,
 };
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::basic_string_view;
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
 use crate::src::base::logging::v8_fatal;
-use crate::src::base::platform::mutex::{LockGuard, Mutex};
-use crate::src::execution::microtask_queue::Construct;
+use crate::src::base::platform::mutex::{Mutex, MutexGuard};
 use crate::src::heap::cppgc_internal::globals::AccessMode;
 use crate::src::heap::cppgc_internal::heap_object_header::HeapObjectHeader;
-use crate::src::objects::string::New;
 use crate::test_::unittests::copies::src::base::logging::cmp_ne_impl_check_g_ced_with_mixin_in_construction_before_initializer_list;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::cmp_helper_ne_void;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_garbage_collected_test_with_heap;
 use crate::test_::unittests::heap::cppgc::tests::{TestSupportingAllocationOnly, TestWithHeap};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
+    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, expect_true_3,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
     AssertionResult, AssertionResultExpectation,
@@ -43,7 +41,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{
     get_bool_assertion_failure_message, get_test_type_id, make_and_register_test_info,
@@ -58,13 +56,10 @@ pub struct GCed {
 
 impl GCed {
     #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: &raw const G_CED_VTABLE.0.0.slots as *const rt::Table } }
+    pub unsafe fn new() -> Self { Self { vptr: rt::table!(G_CED_VTABLE) } }
 }
 
-impl New for GCed {
-    #[inline(always)]
-    unsafe fn new() -> Self { GCed::new() }
-}
+rt::forward!(GCed as New: new() -> Self = Self::new);
 
 impl GCed {
     #[inline]
@@ -93,7 +88,7 @@ impl Mixin {
     #[inline]
     pub unsafe fn new() -> Self {
         let mut this = Self { base: GarbageCollectedMixin::new() };
-        this.base.vptr = &raw const MIXIN_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(MIXIN_VTABLE);
         this
     }
 }
@@ -122,15 +117,12 @@ impl GCedWithMixin {
     #[inline]
     pub unsafe fn new() -> Self {
         let mut this = Self { base: Mixin::new() };
-        this.base.base.vptr = &raw const G_CED_WITH_MIXIN_VTABLE.0.0.slots as *const rt::Table;
+        this.base.base.vptr = rt::table!(G_CED_WITH_MIXIN_VTABLE);
         this
     }
 }
 
-impl New for GCedWithMixin {
-    #[inline(always)]
-    unsafe fn new() -> Self { GCedWithMixin::new() }
-}
+rt::forward!(GCedWithMixin as New: new() -> Self = Self::new);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -156,8 +148,7 @@ impl GarbageCollectedTestWithHeap {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         TestSupportingAllocationOnly::construct(this as *mut TestSupportingAllocationOnly);
-        *(this as *mut *const rt::Table) =
-            &raw const GARBAGE_COLLECTED_TEST_WITH_HEAP_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(GARBAGE_COLLECTED_TEST_WITH_HEAP_VTABLE);
     }
 
     #[inline]
@@ -208,45 +199,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrGarbageCollectedTestGarbageCollectedTraitTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"GarbageCollectedTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"GarbageCollectedTrait".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc/garbage-collected-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    48,
-                );
-                t_2.live()
-            },
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/heap/cppgc/garbage-collected-unittest.cc".as_ptr(),
-                48,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/heap/cppgc/garbage-collected-unittest.cc".as_ptr(),
-                48,
-            ),
-            UniquePtrGarbageCollectedTestGarbageCollectedTraitTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<GarbageCollectedTestGarbageCollectedTraitTest>>(TestFactoryImplVtable::<GarbageCollectedTestGarbageCollectedTraitTest>::new_garbage_collected_test_garbage_collected_trait_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"GarbageCollectedTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"GarbageCollectedTrait".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/garbage-collected-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 48)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc/garbage-collected-unittest.cc".as_ptr(), 48), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc/garbage-collected-unittest.cc".as_ptr(), 48), UniquePtrGarbageCollectedTestGarbageCollectedTraitTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<GarbageCollectedTestGarbageCollectedTraitTest>, UniquePtrGarbageCollectedTestGarbageCollectedTraitTest>(TestFactoryImpl::<GarbageCollectedTestGarbageCollectedTraitTest>::new_garbage_collected_test_garbage_collected_trait_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -254,8 +207,7 @@ impl GarbageCollectedTestGarbageCollectedTraitTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr =
-            &raw const GARBAGE_COLLECTED_TEST_GARBAGE_COLLECTED_TRAIT_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(GARBAGE_COLLECTED_TEST_GARBAGE_COLLECTED_TRAIT_TEST_VTABLE);
     }
 
     #[inline]
@@ -306,45 +258,7 @@ pub static GARBAGE_COLLECTED_TEST_GARBAGE_COLLECTED_MIXIN_TRAIT_TEST_TEST_INFO: 
 
 pub unsafe fn start_garbage_collected_test_garbage_collected_mixin_trait_test_test_info() {
     *GARBAGE_COLLECTED_TEST_GARBAGE_COLLECTED_MIXIN_TRAIT_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrGarbageCollectedTestGarbageCollectedMixinTraitTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"GarbageCollectedTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"GarbageCollectedMixinTrait".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc/garbage-collected-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    58,
-                );
-                t_2.live()
-            },
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/heap/cppgc/garbage-collected-unittest.cc".as_ptr(),
-                58,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/heap/cppgc/garbage-collected-unittest.cc".as_ptr(),
-                58,
-            ),
-            UniquePtrGarbageCollectedTestGarbageCollectedMixinTraitTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<GarbageCollectedTestGarbageCollectedMixinTraitTest>>(TestFactoryImplVtable::<GarbageCollectedTestGarbageCollectedMixinTraitTest>::new_garbage_collected_test_garbage_collected_mixin_trait_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"GarbageCollectedTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"GarbageCollectedMixinTrait".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/garbage-collected-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 58)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc/garbage-collected-unittest.cc".as_ptr(), 58), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc/garbage-collected-unittest.cc".as_ptr(), 58), UniquePtrGarbageCollectedTestGarbageCollectedMixinTraitTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<GarbageCollectedTestGarbageCollectedMixinTraitTest>, UniquePtrGarbageCollectedTestGarbageCollectedMixinTraitTest>(TestFactoryImpl::<GarbageCollectedTestGarbageCollectedMixinTraitTest>::new_garbage_collected_test_garbage_collected_mixin_trait_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -352,8 +266,7 @@ impl GarbageCollectedTestGarbageCollectedMixinTraitTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr =
-            &raw const GARBAGE_COLLECTED_TEST_GARBAGE_COLLECTED_MIXIN_TRAIT_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(GARBAGE_COLLECTED_TEST_GARBAGE_COLLECTED_MIXIN_TRAIT_TEST_VTABLE);
     }
 
     #[inline]
@@ -404,31 +317,20 @@ pub static GARBAGE_COLLECTED_TEST_GARBAGE_COLLECTED_OR_MIXIN_TRAIT_TEST_TEST_INF
 
 pub unsafe fn start_garbage_collected_test_garbage_collected_or_mixin_trait_test_test_info() {
     *GARBAGE_COLLECTED_TEST_GARBAGE_COLLECTED_OR_MIXIN_TRAIT_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrGarbageCollectedTestGarbageCollectedOrMixinTraitTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"GarbageCollectedTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"GarbageCollectedTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"GarbageCollectedOrMixinTrait".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc/garbage-collected-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    68,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/heap/cppgc/garbage-collected-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                68,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/heap/cppgc/garbage-collected-unittest.cc".as_ptr(),
@@ -438,10 +340,16 @@ pub unsafe fn start_garbage_collected_test_garbage_collected_or_mixin_trait_test
                 c"../../test/unittests/heap/cppgc/garbage-collected-unittest.cc".as_ptr(),
                 68,
             ),
-            UniquePtrGarbageCollectedTestGarbageCollectedOrMixinTraitTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<GarbageCollectedTestGarbageCollectedOrMixinTraitTest>>(TestFactoryImplVtable::<GarbageCollectedTestGarbageCollectedOrMixinTraitTest>::new_garbage_collected_test_garbage_collected_or_mixin_trait_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrGarbageCollectedTestGarbageCollectedOrMixinTraitTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<GarbageCollectedTestGarbageCollectedOrMixinTraitTest>,
+                    UniquePtrGarbageCollectedTestGarbageCollectedOrMixinTraitTest,
+                >(TestFactoryImpl::<
+                    GarbageCollectedTestGarbageCollectedOrMixinTraitTest,
+                >::new_garbage_collected_test_garbage_collected_or_mixin_trait_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -450,8 +358,7 @@ impl GarbageCollectedTestGarbageCollectedOrMixinTraitTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const GARBAGE_COLLECTED_TEST_GARBAGE_COLLECTED_OR_MIXIN_TRAIT_TEST_VTABLE.0.0.slots
-            as *const rt::Table;
+        (*this).base.vptr = rt::table!(GARBAGE_COLLECTED_TEST_GARBAGE_COLLECTED_OR_MIXIN_TRAIT_TEST_VTABLE);
     }
 
     #[inline]
@@ -503,31 +410,20 @@ pub static GARBAGE_COLLECTED_TEST_GARBAGE_COLLECTED_WITH_MIXIN_TRAIT_TEST_TEST_I
 
 pub unsafe fn start_garbage_collected_test_garbage_collected_with_mixin_trait_test_test_info() {
     *GARBAGE_COLLECTED_TEST_GARBAGE_COLLECTED_WITH_MIXIN_TRAIT_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrGarbageCollectedTestGarbageCollectedWithMixinTraitTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"GarbageCollectedTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"GarbageCollectedTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"GarbageCollectedWithMixinTrait".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc/garbage-collected-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    78,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/heap/cppgc/garbage-collected-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                78,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/heap/cppgc/garbage-collected-unittest.cc".as_ptr(),
@@ -537,10 +433,16 @@ pub unsafe fn start_garbage_collected_test_garbage_collected_with_mixin_trait_te
                 c"../../test/unittests/heap/cppgc/garbage-collected-unittest.cc".as_ptr(),
                 78,
             ),
-            UniquePtrGarbageCollectedTestGarbageCollectedWithMixinTraitTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<GarbageCollectedTestGarbageCollectedWithMixinTraitTest>>(TestFactoryImplVtable::<GarbageCollectedTestGarbageCollectedWithMixinTraitTest>::new_garbage_collected_test_garbage_collected_with_mixin_trait_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrGarbageCollectedTestGarbageCollectedWithMixinTraitTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<GarbageCollectedTestGarbageCollectedWithMixinTraitTest>,
+                    UniquePtrGarbageCollectedTestGarbageCollectedWithMixinTraitTest,
+                >(TestFactoryImpl::<
+                    GarbageCollectedTestGarbageCollectedWithMixinTraitTest,
+                >::new_garbage_collected_test_garbage_collected_with_mixin_trait_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -549,8 +451,7 @@ impl GarbageCollectedTestGarbageCollectedWithMixinTraitTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const GARBAGE_COLLECTED_TEST_GARBAGE_COLLECTED_WITH_MIXIN_TRAIT_TEST_VTABLE.0.0.slots
-            as *const rt::Table;
+        (*this).base.vptr = rt::table!(GARBAGE_COLLECTED_TEST_GARBAGE_COLLECTED_WITH_MIXIN_TRAIT_TEST_VTABLE);
     }
 
     #[inline]
@@ -601,45 +502,7 @@ pub static GARBAGE_COLLECTED_TEST_COMPLETE_TYPE_TRAIT_TEST_TEST_INFO: rt::Late<*
 
 pub unsafe fn start_garbage_collected_test_complete_type_trait_test_test_info() {
     *GARBAGE_COLLECTED_TEST_COMPLETE_TYPE_TRAIT_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrGarbageCollectedTestCompleteTypeTraitTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"GarbageCollectedTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"CompleteTypeTrait".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc/garbage-collected-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    94,
-                );
-                t_2.live()
-            },
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/heap/cppgc/garbage-collected-unittest.cc".as_ptr(),
-                94,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/heap/cppgc/garbage-collected-unittest.cc".as_ptr(),
-                94,
-            ),
-            UniquePtrGarbageCollectedTestCompleteTypeTraitTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<GarbageCollectedTestCompleteTypeTraitTest>>(TestFactoryImplVtable::<GarbageCollectedTestCompleteTypeTraitTest>::new_garbage_collected_test_complete_type_trait_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"GarbageCollectedTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CompleteTypeTrait".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/garbage-collected-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 94)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc/garbage-collected-unittest.cc".as_ptr(), 94), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc/garbage-collected-unittest.cc".as_ptr(), 94), UniquePtrGarbageCollectedTestCompleteTypeTraitTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<GarbageCollectedTestCompleteTypeTraitTest>, UniquePtrGarbageCollectedTestCompleteTypeTraitTest>(TestFactoryImpl::<GarbageCollectedTestCompleteTypeTraitTest>::new_garbage_collected_test_complete_type_trait_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -647,8 +510,7 @@ impl GarbageCollectedTestCompleteTypeTraitTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr =
-            &raw const GARBAGE_COLLECTED_TEST_COMPLETE_TYPE_TRAIT_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(GARBAGE_COLLECTED_TEST_COMPLETE_TYPE_TRAIT_TEST_VTABLE);
     }
 
     #[inline]
@@ -692,14 +554,12 @@ pub struct GarbageCollectedTestWithHeapGetObjectStartReturnsCurrentAddressTest {
 
 impl GarbageCollectedTestWithHeapGetObjectStartReturnsCurrentAddressTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let gced = make_garbage_collected::<
-            GCed,
-            MakeGarbageCollectedTraitInternalAllocationDispatcher<GCed, { CanContainMixins::No as i32 }>,
-            0,
-        >(TestWithHeap::get_allocation_handle(&raw const (*this).base.base.base));
+        let gced = make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
+            TestWithHeap::get_allocation_handle(&raw const (*this).base.base.base),
+        );
         let gced_with_mixin = make_garbage_collected::<
             GCedWithMixin,
-            MakeGarbageCollectedTraitInternalAllocationDispatcher<GCedWithMixin, { CanContainMixins::Yes as i32 }>,
+            AllocationDispatcher<GCedWithMixin, { CanContainMixins::Yes as i32 }>,
             0,
         >(TestWithHeap::get_allocation_handle(&raw const (*this).base.base.base));
         let base_object_payload =
@@ -768,49 +628,7 @@ pub static GARBAGE_COLLECTED_TEST_WITH_HEAP_GET_OBJECT_START_RETURNS_CURRENT_ADD
 
 pub unsafe fn start_garbage_collected_test_with_heap_get_object_start_returns_current_address_test_test_info() {
     *GARBAGE_COLLECTED_TEST_WITH_HEAP_GET_OBJECT_START_RETURNS_CURRENT_ADDRESS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrGarbageCollectedTestWithHeapGetObjectStartReturnsCurrentAddressTest);
-        <basic_string<i8>>::construct_with_s(
-            t.p(),
-            c"GarbageCollectedTestWithHeap".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
-        make_and_register_test_info(
-            t.live(),
-            c"GetObjectStartReturnsCurrentAddress".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc/garbage-collected-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    99,
-                );
-                t_2.live()
-            },
-            get_type_id_garbage_collected_test_with_heap(),
-            SuiteApiResolver::<GarbageCollectedTestWithHeap>::get_set_up_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/garbage-collected-unittest.cc".as_ptr(),
-                99,
-            ),
-            SuiteApiResolver::<GarbageCollectedTestWithHeap>::get_tear_down_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/garbage-collected-unittest.cc".as_ptr(),
-                99,
-            ),
-            UniquePtrGarbageCollectedTestWithHeapGetObjectStartReturnsCurrentAddressTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<GarbageCollectedTestWithHeapGetObjectStartReturnsCurrentAddressTest>>(TestFactoryImplVtable::<GarbageCollectedTestWithHeapGetObjectStartReturnsCurrentAddressTest>::new_garbage_collected_test_with_heap_get_object_start_returns_current_address_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"GarbageCollectedTestWithHeap".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"GetObjectStartReturnsCurrentAddress".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/garbage-collected-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 99)).0, get_type_id_garbage_collected_test_with_heap(), SuiteApiResolver::<GarbageCollectedTestWithHeap>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/garbage-collected-unittest.cc".as_ptr(), 99), SuiteApiResolver::<GarbageCollectedTestWithHeap>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/garbage-collected-unittest.cc".as_ptr(), 99), UniquePtrGarbageCollectedTestWithHeapGetObjectStartReturnsCurrentAddressTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<GarbageCollectedTestWithHeapGetObjectStartReturnsCurrentAddressTest>, UniquePtrGarbageCollectedTestWithHeapGetObjectStartReturnsCurrentAddressTest>(TestFactoryImpl::<GarbageCollectedTestWithHeapGetObjectStartReturnsCurrentAddressTest>::new_garbage_collected_test_with_heap_get_object_start_returns_current_address_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -819,8 +637,7 @@ impl GarbageCollectedTestWithHeapGetObjectStartReturnsCurrentAddressTest {
     pub unsafe fn construct(this: *mut Self) {
         GarbageCollectedTestWithHeap::construct(this as *mut GarbageCollectedTestWithHeap);
         *(this as *mut *const rt::Table) =
-            &raw const GARBAGE_COLLECTED_TEST_WITH_HEAP_GET_OBJECT_START_RETURNS_CURRENT_ADDRESS_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(GARBAGE_COLLECTED_TEST_WITH_HEAP_GET_OBJECT_START_RETURNS_CURRENT_ADDRESS_TEST_VTABLE);
     }
 
     #[inline]
@@ -870,7 +687,7 @@ impl GCedWithPostConstructionCallback {
     #[inline]
     pub unsafe fn new() -> Self {
         let mut this = Self { base: GCed::new() };
-        this.base.vptr = &raw const G_CED_WITH_POST_CONSTRUCTION_CALLBACK_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(G_CED_WITH_POST_CONSTRUCTION_CALLBACK_VTABLE);
         *CB_CALLCOUNT.p() = 0;
         this
     }
@@ -890,10 +707,7 @@ pub static G_CED_WITH_POST_CONSTRUCTION_CALLBACK_VTABLE: rt::Const<(
     slots: GCedWithPostConstructionCallbackVtable { trace: |p0, p1| unsafe { GCed::trace(p0 as *const GCed, p1) } },
 },));
 
-impl New for GCedWithPostConstructionCallback {
-    #[inline(always)]
-    unsafe fn new() -> Self { GCedWithPostConstructionCallback::new() }
-}
+rt::forward!(GCedWithPostConstructionCallback as New: new() -> Self = Self::new);
 
 pub static CB_CALLCOUNT: rt::Global<usize> = rt::Global::zeroed();
 
@@ -925,16 +739,12 @@ impl GCedWithMixinWithPostConstructionCallback {
     pub unsafe fn new() -> Self {
         let mut this = Self { base: GCed::new() };
         _ = MixinWithPostConstructionCallback::new();
-        this.base.vptr =
-            &raw const G_CED_WITH_MIXIN_WITH_POST_CONSTRUCTION_CALLBACK_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(G_CED_WITH_MIXIN_WITH_POST_CONSTRUCTION_CALLBACK_VTABLE);
         this
     }
 }
 
-impl New for GCedWithMixinWithPostConstructionCallback {
-    #[inline(always)]
-    unsafe fn new() -> Self { GCedWithMixinWithPostConstructionCallback::new() }
-}
+rt::forward!(GCedWithMixinWithPostConstructionCallback as New: new() -> Self = Self::new);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -967,29 +777,25 @@ impl PostConstructionCallbackTraitGCedWithPostConstructionCallback {
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(HeapObjectHeader::is_in_construction::<
                         { AccessMode::NonAtomic as u8 },
-                    >(HeapObjectHeader::from_object(
-                        object as *mut rt::c_void
-                    ))),
+                    >(
+                        HeapObjectHeader::from_object_mut(object as *mut rt::c_void)
+                    )),
                     expected_result: false
                 }
             );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc/garbage-collected-unittest.cc".as_ptr(),
-                            __size: 61,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/cppgc/garbage-collected-unittest.cc"),
                         139,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1008,16 +814,7 @@ impl PostConstructionCallbackTraitGCedWithPostConstructionCallback {
     }
 }
 
-pub trait Call<T>: Sized {
-    unsafe fn call(object: *mut T);
-}
-
-impl Call<GCedWithPostConstructionCallback> for PostConstructionCallbackTraitGCedWithPostConstructionCallback {
-    #[inline(always)]
-    unsafe fn call(object: *mut GCedWithPostConstructionCallback) {
-        PostConstructionCallbackTraitGCedWithPostConstructionCallback::call(object)
-    }
-}
+rt::forward!(PostConstructionCallbackTraitGCedWithPostConstructionCallback as Call<GCedWithPostConstructionCallback>: call(object: *mut GCedWithPostConstructionCallback) = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1035,29 +832,25 @@ impl PostConstructionCallbackTraitGCedWithMixinWithPostConstructionCallback {
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(HeapObjectHeader::is_in_construction::<
                         { AccessMode::NonAtomic as u8 },
-                    >(HeapObjectHeader::from_object(
-                        object as *mut rt::c_void
-                    ))),
+                    >(
+                        HeapObjectHeader::from_object_mut(object as *mut rt::c_void)
+                    )),
                     expected_result: false
                 }
             );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc/garbage-collected-unittest.cc".as_ptr(),
-                            __size: 61,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/cppgc/garbage-collected-unittest.cc"),
                         151,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1077,14 +870,7 @@ impl PostConstructionCallbackTraitGCedWithMixinWithPostConstructionCallback {
     }
 }
 
-impl Call<GCedWithMixinWithPostConstructionCallback>
-    for PostConstructionCallbackTraitGCedWithMixinWithPostConstructionCallback
-{
-    #[inline(always)]
-    unsafe fn call(object: *mut GCedWithMixinWithPostConstructionCallback) {
-        PostConstructionCallbackTraitGCedWithMixinWithPostConstructionCallback::call(object)
-    }
-}
+rt::forward!(PostConstructionCallbackTraitGCedWithMixinWithPostConstructionCallback as Call<GCedWithMixinWithPostConstructionCallback>: call(object: *mut GCedWithMixinWithPostConstructionCallback) = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1160,49 +946,7 @@ pub static GARBAGE_COLLECTED_TEST_WITH_HEAP_POST_CONSTRUCTION_CALLBACK_TEST_TEST
 
 pub unsafe fn start_garbage_collected_test_with_heap_post_construction_callback_test_test_info() {
     *GARBAGE_COLLECTED_TEST_WITH_HEAP_POST_CONSTRUCTION_CALLBACK_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrGarbageCollectedTestWithHeapPostConstructionCallbackTest);
-        <basic_string<i8>>::construct_with_s(
-            t.p(),
-            c"GarbageCollectedTestWithHeap".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
-        make_and_register_test_info(
-            t.live(),
-            c"PostConstructionCallback".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc/garbage-collected-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    158,
-                );
-                t_2.live()
-            },
-            get_type_id_garbage_collected_test_with_heap(),
-            SuiteApiResolver::<GarbageCollectedTestWithHeap>::get_set_up_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/garbage-collected-unittest.cc".as_ptr(),
-                158,
-            ),
-            SuiteApiResolver::<GarbageCollectedTestWithHeap>::get_tear_down_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/garbage-collected-unittest.cc".as_ptr(),
-                158,
-            ),
-            UniquePtrGarbageCollectedTestWithHeapPostConstructionCallbackTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<GarbageCollectedTestWithHeapPostConstructionCallbackTest>>(TestFactoryImplVtable::<GarbageCollectedTestWithHeapPostConstructionCallbackTest>::new_garbage_collected_test_with_heap_post_construction_callback_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"GarbageCollectedTestWithHeap".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"PostConstructionCallback".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/garbage-collected-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 158)).0, get_type_id_garbage_collected_test_with_heap(), SuiteApiResolver::<GarbageCollectedTestWithHeap>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/garbage-collected-unittest.cc".as_ptr(), 158), SuiteApiResolver::<GarbageCollectedTestWithHeap>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/garbage-collected-unittest.cc".as_ptr(), 158), UniquePtrGarbageCollectedTestWithHeapPostConstructionCallbackTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<GarbageCollectedTestWithHeapPostConstructionCallbackTest>, UniquePtrGarbageCollectedTestWithHeapPostConstructionCallbackTest>(TestFactoryImpl::<GarbageCollectedTestWithHeapPostConstructionCallbackTest>::new_garbage_collected_test_with_heap_post_construction_callback_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1211,8 +955,7 @@ impl GarbageCollectedTestWithHeapPostConstructionCallbackTest {
     pub unsafe fn construct(this: *mut Self) {
         GarbageCollectedTestWithHeap::construct(this as *mut GarbageCollectedTestWithHeap);
         *(this as *mut *const rt::Table) =
-            &raw const GARBAGE_COLLECTED_TEST_WITH_HEAP_POST_CONSTRUCTION_CALLBACK_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(GARBAGE_COLLECTED_TEST_WITH_HEAP_POST_CONSTRUCTION_CALLBACK_TEST_VTABLE);
     }
 
     #[inline]
@@ -1326,49 +1069,7 @@ pub static GARBAGE_COLLECTED_TEST_WITH_HEAP_POST_CONSTRUCTION_CALLBACK_FOR_MIXIN
 
 pub unsafe fn start_garbage_collected_test_with_heap_post_construction_callback_for_mixin_test_test_info() {
     *GARBAGE_COLLECTED_TEST_WITH_HEAP_POST_CONSTRUCTION_CALLBACK_FOR_MIXIN_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrGarbageCollectedTestWithHeapPostConstructionCallbackForMixinTest);
-        <basic_string<i8>>::construct_with_s(
-            t.p(),
-            c"GarbageCollectedTestWithHeap".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
-        make_and_register_test_info(
-            t.live(),
-            c"PostConstructionCallbackForMixin".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc/garbage-collected-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    164,
-                );
-                t_2.live()
-            },
-            get_type_id_garbage_collected_test_with_heap(),
-            SuiteApiResolver::<GarbageCollectedTestWithHeap>::get_set_up_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/garbage-collected-unittest.cc".as_ptr(),
-                164,
-            ),
-            SuiteApiResolver::<GarbageCollectedTestWithHeap>::get_tear_down_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/garbage-collected-unittest.cc".as_ptr(),
-                164,
-            ),
-            UniquePtrGarbageCollectedTestWithHeapPostConstructionCallbackForMixinTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<GarbageCollectedTestWithHeapPostConstructionCallbackForMixinTest>>(TestFactoryImplVtable::<GarbageCollectedTestWithHeapPostConstructionCallbackForMixinTest>::new_garbage_collected_test_with_heap_post_construction_callback_for_mixin_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"GarbageCollectedTestWithHeap".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"PostConstructionCallbackForMixin".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/garbage-collected-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 164)).0, get_type_id_garbage_collected_test_with_heap(), SuiteApiResolver::<GarbageCollectedTestWithHeap>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/garbage-collected-unittest.cc".as_ptr(), 164), SuiteApiResolver::<GarbageCollectedTestWithHeap>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/garbage-collected-unittest.cc".as_ptr(), 164), UniquePtrGarbageCollectedTestWithHeapPostConstructionCallbackForMixinTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<GarbageCollectedTestWithHeapPostConstructionCallbackForMixinTest>, UniquePtrGarbageCollectedTestWithHeapPostConstructionCallbackForMixinTest>(TestFactoryImpl::<GarbageCollectedTestWithHeapPostConstructionCallbackForMixinTest>::new_garbage_collected_test_with_heap_post_construction_callback_for_mixin_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1377,8 +1078,7 @@ impl GarbageCollectedTestWithHeapPostConstructionCallbackForMixinTest {
     pub unsafe fn construct(this: *mut Self) {
         GarbageCollectedTestWithHeap::construct(this as *mut GarbageCollectedTestWithHeap);
         *(this as *mut *const rt::Table) =
-            &raw const GARBAGE_COLLECTED_TEST_WITH_HEAP_POST_CONSTRUCTION_CALLBACK_FOR_MIXIN_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(GARBAGE_COLLECTED_TEST_WITH_HEAP_POST_CONSTRUCTION_CALLBACK_FOR_MIXIN_TEST_VTABLE);
     }
 
     #[inline]
@@ -1425,7 +1125,7 @@ pub unsafe fn get_dummy_value() -> i32 {
         GET_DUMMY_VALUE_MUTEX_GUARD.end();
     }
     // Global lock access to avoid reordering.
-    let _guard = rt::scoped(LockGuard::<Mutex>::new(GET_DUMMY_VALUE_MUTEX.p()));
+    let _guard = rt::scoped(MutexGuard::new(GET_DUMMY_VALUE_MUTEX.p()));
     *GET_DUMMY_VALUE_RET.p()
 }
 
@@ -1446,7 +1146,7 @@ impl CheckObjectInConstructionBeforeInitializerList {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         (*this).in_construction_before_initializer_list =
-            HeapObjectHeader::is_in_construction::<{ AccessMode::NonAtomic as u8 }>(HeapObjectHeader::from_object(
+            HeapObjectHeader::is_in_construction::<{ AccessMode::NonAtomic as u8 }>(HeapObjectHeader::from_object_mut(
                 this as *mut rt::c_void,
             ));
         (*this).unused_int = get_dummy_value();
@@ -1461,20 +1161,16 @@ impl CheckObjectInConstructionBeforeInitializerList {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc/garbage-collected-unittest.cc".as_ptr(),
-                            __size: 61,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/cppgc/garbage-collected-unittest.cc"),
                         188,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1495,29 +1191,25 @@ impl CheckObjectInConstructionBeforeInitializerList {
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(HeapObjectHeader::is_in_construction::<
                         { AccessMode::NonAtomic as u8 },
-                    >(HeapObjectHeader::from_object(
-                        this as *mut rt::c_void
-                    ))),
+                    >(
+                        HeapObjectHeader::from_object_mut(this as *mut rt::c_void)
+                    )),
                     expected_result: true
                 }
             );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc/garbage-collected-unittest.cc".as_ptr(),
-                            __size: 61,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/cppgc/garbage-collected-unittest.cc"),
                         189,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1535,10 +1227,7 @@ impl CheckObjectInConstructionBeforeInitializerList {
     }
 }
 
-impl Construct for CheckObjectInConstructionBeforeInitializerList {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self) { CheckObjectInConstructionBeforeInitializerList::construct(this) }
-}
+rt::forward!(CheckObjectInConstructionBeforeInitializerList as Construct: construct(this: *mut Self) = Self::construct);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1552,11 +1241,10 @@ impl CheckMixinInConstructionBeforeInitializerList {
     #[inline]
     pub unsafe fn construct(this: *mut Self, payload_start: *mut rt::c_void) {
         *(this as *mut GarbageCollectedMixin) = GarbageCollectedMixin::new();
-        (*this).base.vptr =
-            &raw const CHECK_MIXIN_IN_CONSTRUCTION_BEFORE_INITIALIZER_LIST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(CHECK_MIXIN_IN_CONSTRUCTION_BEFORE_INITIALIZER_LIST_VTABLE);
         (*this).in_construction_before_initializer_list = HeapObjectHeader::is_in_construction::<
             { AccessMode::NonAtomic as u8 },
-        >(HeapObjectHeader::from_object(payload_start));
+        >(HeapObjectHeader::from_object_mut(payload_start));
         (*this).unused_int = get_dummy_value();
         {
             rt::scoped!(
@@ -1569,20 +1257,16 @@ impl CheckMixinInConstructionBeforeInitializerList {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc/garbage-collected-unittest.cc".as_ptr(),
-                            __size: 61,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/cppgc/garbage-collected-unittest.cc"),
                         206,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1597,49 +1281,13 @@ impl CheckMixinInConstructionBeforeInitializerList {
                 }
             }
         }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(HeapObjectHeader::is_in_construction::<
-                        { AccessMode::NonAtomic as u8 },
-                    >(HeapObjectHeader::from_object(
-                        payload_start
-                    ))),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc/garbage-collected-unittest.cc".as_ptr(),
-                            __size: 61,
-                            _of: std::marker::PhantomData,
-                        },
-                        207,
-                        <basic_string<i8>>::to_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"HeapObjectHeader::FromObject(payload_start).IsInConstruction()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        expect_true_3!(
+            HeapObjectHeader::is_in_construction::<{ AccessMode::NonAtomic as u8 }>(HeapObjectHeader::from_object_mut(
+                payload_start
+            )),
+            c"../../test/unittests/heap/cppgc/garbage-collected-unittest.cc",
+            c"HeapObjectHeader::FromObject(payload_start).IsInConstruction()"
+        );
     }
 
     #[inline]
@@ -1670,9 +1318,7 @@ pub struct UnmanagedMixinForcingVTable {
 
 impl UnmanagedMixinForcingVTable {
     #[inline]
-    pub unsafe fn new() -> Self {
-        Self { vptr: &raw const UNMANAGED_MIXIN_FORCING_V_TABLE_VTABLE.0.0.slots as *const rt::Table }
-    }
+    pub unsafe fn new() -> Self { Self { vptr: rt::table!(UNMANAGED_MIXIN_FORCING_V_TABLE_VTABLE) } }
 
     #[inline]
     pub unsafe fn force_v_table(this: *mut Self) {}
@@ -1703,21 +1349,17 @@ impl CheckGCedWithMixinInConstructionBeforeInitializerList {
     pub unsafe fn construct(this: *mut Self) {
         *(this as *mut UnmanagedMixinForcingVTable) = UnmanagedMixinForcingVTable::new();
         (*this).base_unmanaged_mixin_forcing_v_table.vptr =
-            &raw const CHECK_G_CED_WITH_MIXIN_IN_CONSTRUCTION_BEFORE_INITIALIZER_LIST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(CHECK_G_CED_WITH_MIXIN_IN_CONSTRUCTION_BEFORE_INITIALIZER_LIST_VTABLE);
         (*this).base_check_mixin_in_construction_before_initializer_list.base.vptr =
-            &raw const CHECK_G_CED_WITH_MIXIN_IN_CONSTRUCTION_BEFORE_INITIALIZER_LIST_VTABLE.0.1.slots
-                as *const rt::Table;
+            rt::table!(CHECK_G_CED_WITH_MIXIN_IN_CONSTRUCTION_BEFORE_INITIALIZER_LIST_VTABLE, 1);
         CheckMixinInConstructionBeforeInitializerList::construct(
             &raw mut (*this).base_check_mixin_in_construction_before_initializer_list,
             this as *mut rt::c_void,
         );
         (*this).base_unmanaged_mixin_forcing_v_table.vptr =
-            &raw const CHECK_G_CED_WITH_MIXIN_IN_CONSTRUCTION_BEFORE_INITIALIZER_LIST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(CHECK_G_CED_WITH_MIXIN_IN_CONSTRUCTION_BEFORE_INITIALIZER_LIST_VTABLE);
         (*this).base_check_mixin_in_construction_before_initializer_list.base.vptr =
-            &raw const CHECK_G_CED_WITH_MIXIN_IN_CONSTRUCTION_BEFORE_INITIALIZER_LIST_VTABLE.0.1.slots
-                as *const rt::Table;
+            rt::table!(CHECK_G_CED_WITH_MIXIN_IN_CONSTRUCTION_BEFORE_INITIALIZER_LIST_VTABLE, 1);
         // Ensure that compiler indeed generated an inner object.
         let _cmp = cmp_ne_impl_check_g_ced_with_mixin_in_construction_before_initializer_list(
             this,
@@ -1762,10 +1404,7 @@ pub static CHECK_G_CED_WITH_MIXIN_IN_CONSTRUCTION_BEFORE_INITIALIZER_LIST_VTABLE
     },
 ));
 
-impl Construct for CheckGCedWithMixinInConstructionBeforeInitializerList {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self) { CheckGCedWithMixinInConstructionBeforeInitializerList::construct(this) }
-}
+rt::forward!(CheckGCedWithMixinInConstructionBeforeInitializerList as Construct: construct(this: *mut Self) = Self::construct);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1775,7 +1414,7 @@ pub struct GarbageCollectedTestWithHeapGarbageCollectedInConstructionDuringCtorT
 
 impl GarbageCollectedTestWithHeapGarbageCollectedInConstructionDuringCtorTest {
     pub unsafe fn test_body(this: *mut Self) {
-        make_garbage_collected_allocation_handle_2::<
+        make_garbage_collected_allocation_handle_3::<
             CheckObjectInConstructionBeforeInitializerList,
             { CanContainMixins::No as i32 },
         >(TestWithHeap::get_allocation_handle(&raw const (*this).base.base.base));
@@ -1788,49 +1427,7 @@ pub static GARBAGE_COLLECTED_TEST_WITH_HEAP_GARBAGE_COLLECTED_IN_CONSTRUCTION_DU
 
 pub unsafe fn start_garbage_collected_test_with_heap_garbage_collected_in_construction_during_ctor_test_test_info() {
     *GARBAGE_COLLECTED_TEST_WITH_HEAP_GARBAGE_COLLECTED_IN_CONSTRUCTION_DURING_CTOR_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrGarbageCollectedTestWithHeapGarbageCollectedInConstructionDuringCtorTest);
-        <basic_string<i8>>::construct_with_s(
-            t.p(),
-            c"GarbageCollectedTestWithHeap".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
-        make_and_register_test_info(
-            t.live(),
-            c"GarbageCollectedInConstructionDuringCtor".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc/garbage-collected-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    240,
-                );
-                t_2.live()
-            },
-            get_type_id_garbage_collected_test_with_heap(),
-            SuiteApiResolver::<GarbageCollectedTestWithHeap>::get_set_up_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/garbage-collected-unittest.cc".as_ptr(),
-                240,
-            ),
-            SuiteApiResolver::<GarbageCollectedTestWithHeap>::get_tear_down_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/garbage-collected-unittest.cc".as_ptr(),
-                240,
-            ),
-            UniquePtrGarbageCollectedTestWithHeapGarbageCollectedInConstructionDuringCtorTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<GarbageCollectedTestWithHeapGarbageCollectedInConstructionDuringCtorTest>>(TestFactoryImplVtable::<GarbageCollectedTestWithHeapGarbageCollectedInConstructionDuringCtorTest>::new_garbage_collected_test_with_heap_garbage_collected_in_construction_during_ctor_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"GarbageCollectedTestWithHeap".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"GarbageCollectedInConstructionDuringCtor".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/garbage-collected-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 240)).0, get_type_id_garbage_collected_test_with_heap(), SuiteApiResolver::<GarbageCollectedTestWithHeap>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/garbage-collected-unittest.cc".as_ptr(), 240), SuiteApiResolver::<GarbageCollectedTestWithHeap>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/garbage-collected-unittest.cc".as_ptr(), 240), UniquePtrGarbageCollectedTestWithHeapGarbageCollectedInConstructionDuringCtorTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<GarbageCollectedTestWithHeapGarbageCollectedInConstructionDuringCtorTest>, UniquePtrGarbageCollectedTestWithHeapGarbageCollectedInConstructionDuringCtorTest>(TestFactoryImpl::<GarbageCollectedTestWithHeapGarbageCollectedInConstructionDuringCtorTest>::new_garbage_collected_test_with_heap_garbage_collected_in_construction_during_ctor_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1839,10 +1436,7 @@ impl GarbageCollectedTestWithHeapGarbageCollectedInConstructionDuringCtorTest {
     pub unsafe fn construct(this: *mut Self) {
         GarbageCollectedTestWithHeap::construct(this as *mut GarbageCollectedTestWithHeap);
         *(this as *mut *const rt::Table) =
-            &raw const GARBAGE_COLLECTED_TEST_WITH_HEAP_GARBAGE_COLLECTED_IN_CONSTRUCTION_DURING_CTOR_TEST_VTABLE
-                .0
-                .0
-                .slots as *const rt::Table;
+            rt::table!(GARBAGE_COLLECTED_TEST_WITH_HEAP_GARBAGE_COLLECTED_IN_CONSTRUCTION_DURING_CTOR_TEST_VTABLE);
     }
 
     #[inline]
@@ -1890,7 +1484,7 @@ pub struct GarbageCollectedTestWithHeapGarbageCollectedMixinInConstructionDuring
 
 impl GarbageCollectedTestWithHeapGarbageCollectedMixinInConstructionDuringCtorTest {
     pub unsafe fn test_body(this: *mut Self) {
-        make_garbage_collected_allocation_handle_2::<
+        make_garbage_collected_allocation_handle_3::<
             CheckGCedWithMixinInConstructionBeforeInitializerList,
             { CanContainMixins::Yes as i32 },
         >(TestWithHeap::get_allocation_handle(&raw const (*this).base.base.base));
@@ -1903,58 +1497,7 @@ pub static GARBAGE_COLLECTED_TEST_WITH_HEAP_GARBAGE_COLLECTED_MIXIN_IN_CONSTRUCT
 pub unsafe fn start_garbage_collected_test_with_heap_garbage_collected_mixin_in_construction_during_ctor_test_test_info()
  {
     *GARBAGE_COLLECTED_TEST_WITH_HEAP_GARBAGE_COLLECTED_MIXIN_IN_CONSTRUCTION_DURING_CTOR_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrGarbageCollectedTestWithHeapGarbageCollectedMixinInConstructionDuringCtorTest);
-        <basic_string<i8>>::construct_with_s(
-            t.p(),
-            c"GarbageCollectedTestWithHeap".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
-        make_and_register_test_info(
-            t.live(),
-            c"GarbageCollectedMixinInConstructionDuringCtor".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc/garbage-collected-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    246,
-                );
-                t_2.live()
-            },
-            get_type_id_garbage_collected_test_with_heap(),
-            SuiteApiResolver::<GarbageCollectedTestWithHeap>::get_set_up_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/garbage-collected-unittest.cc".as_ptr(),
-                246,
-            ),
-            SuiteApiResolver::<GarbageCollectedTestWithHeap>::get_tear_down_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/garbage-collected-unittest.cc".as_ptr(),
-                246,
-            ),
-            UniquePtrGarbageCollectedTestWithHeapGarbageCollectedMixinInConstructionDuringCtorTest::release({
-                *t_4.p() = make_unique::<
-                    TestFactoryImplVtable<
-                        GarbageCollectedTestWithHeapGarbageCollectedMixinInConstructionDuringCtorTest,
-                    >,
-                >(
-                    TestFactoryImplVtable::<
-                        GarbageCollectedTestWithHeapGarbageCollectedMixinInConstructionDuringCtorTest,
-                    >::new_garbage_collected_test_with_heap_garbage_collected_mixin_in_construction_during_ctor_test(
-                    ),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"GarbageCollectedTestWithHeap".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"GarbageCollectedMixinInConstructionDuringCtor".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/garbage-collected-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 246)).0, get_type_id_garbage_collected_test_with_heap(), SuiteApiResolver::<GarbageCollectedTestWithHeap>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/garbage-collected-unittest.cc".as_ptr(), 246), SuiteApiResolver::<GarbageCollectedTestWithHeap>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/garbage-collected-unittest.cc".as_ptr(), 246), UniquePtrGarbageCollectedTestWithHeapGarbageCollectedMixinInConstructionDuringCtorTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<GarbageCollectedTestWithHeapGarbageCollectedMixinInConstructionDuringCtorTest>, UniquePtrGarbageCollectedTestWithHeapGarbageCollectedMixinInConstructionDuringCtorTest>(TestFactoryImpl::<GarbageCollectedTestWithHeapGarbageCollectedMixinInConstructionDuringCtorTest>::new_garbage_collected_test_with_heap_garbage_collected_mixin_in_construction_during_ctor_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1962,11 +1505,9 @@ impl GarbageCollectedTestWithHeapGarbageCollectedMixinInConstructionDuringCtorTe
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         GarbageCollectedTestWithHeap::construct(this as *mut GarbageCollectedTestWithHeap);
-        *(this as *mut *const rt::Table) =
-            &raw const GARBAGE_COLLECTED_TEST_WITH_HEAP_GARBAGE_COLLECTED_MIXIN_IN_CONSTRUCTION_DURING_CTOR_TEST_VTABLE
-                .0
-                .0
-                .slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(
+            GARBAGE_COLLECTED_TEST_WITH_HEAP_GARBAGE_COLLECTED_MIXIN_IN_CONSTRUCTION_DURING_CTOR_TEST_VTABLE
+        );
     }
 
     #[inline]

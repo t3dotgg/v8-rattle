@@ -22,7 +22,11 @@ impl Bitmap256 {
     /// Clears all of the bits.
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        rt::memset_inline(&raw mut (*this).words as *mut rt::c_void, 0i32, size_of::<[usize; 4]>());
+        rt::memset_inline(
+            &raw mut (*this).words as *mut rt::c_void,
+            0i32,
+            rt::len(&raw const (*this).words) * size_of::<usize>(),
+        );
     }
 
     /// Tests the bit with index c.

@@ -4,10 +4,10 @@
 //
 // From src/tasks/operations-barrier.cc, src/tasks/operations-barrier.h
 
-use crate::experimental::fuzztests::modules_fuzztest::Destroy;
+use crate::include::v8_maybe::Destroy;
+use crate::lib::memory::Construct_2;
 use crate::src::base::platform::condition_variable::ConditionVariable;
-use crate::src::base::platform::mutex::{LockGuard, Mutex};
-use crate::src::base::small_vector::Construct_3;
+use crate::src::base::platform::mutex::{Mutex, MutexGuard};
 
 /// A thread-safe barrier to manage lifetime of muti-threaded operations.
 ///
@@ -25,14 +25,13 @@ use crate::src::base::small_vector::Construct_3;
 ///
 /// OperationsBarrier barrier;
 ///
-/// void tear_down() {
+/// void TearDown() {
 ///   barrier.cancel_and_wait();
 /// }
 ///
 /// void MaybeRunOperation() {
 ///   if (token = barrier.try_lock()) Process();
 /// }
-///
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OperationsBarrier {
@@ -96,15 +95,8 @@ impl OperationsBarrier {
     }
 }
 
-impl Construct_3 for OperationsBarrier {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self) { OperationsBarrier::construct(this) }
-}
-
-impl Destroy<(), (), (), 0, 0, 0> for OperationsBarrier {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { OperationsBarrier::destroy(this) }
-}
+rt::forward!(OperationsBarrier as Construct_2<0>: construct(this: *mut Self) = Self::construct);
+rt::forward!(OperationsBarrier as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 impl OperationsBarrier {
     /// Returns a RAII like object that implicitly converts to true if operations
@@ -113,7 +105,7 @@ impl OperationsBarrier {
     /// will keep track of the operation until the returned object goes out of
     /// scope.
     pub unsafe fn try_lock(ret: *mut OperationsBarrierToken, this: *mut Self) {
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
+        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
         if (*this).cancelled {
             *ret = OperationsBarrierToken::new();
             return;
@@ -127,7 +119,7 @@ impl OperationsBarrier {
     ///
     /// Attention: Can only be called once.
     pub unsafe fn cancel_and_wait(this: *mut Self) {
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
+        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
         (*this).cancelled = true;
         while (*this).operations_count > 0 {
             ConditionVariable::wait(&raw mut (*this).release_condition, &raw mut (*this).mutex);
@@ -135,7 +127,7 @@ impl OperationsBarrier {
     }
 
     pub unsafe fn release(this: *mut Self) {
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
+        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
         (*this).operations_count = (*this).operations_count.wrapping_sub(1);
         if (*this).operations_count == 0 && (*this).cancelled {
             ConditionVariable::notify_one(&raw mut (*this).release_condition);

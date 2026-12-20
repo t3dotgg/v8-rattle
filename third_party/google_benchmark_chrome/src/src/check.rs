@@ -3,8 +3,7 @@
 use crate::imports::{abort, cerr, cout};
 use crate::lib::ostream::flush;
 use crate::lib::stdlib::abort_plain;
-use crate::lib::string::CharTraitsI8;
-use crate::lib::string_view::basic_string_view;
+use crate::lib::string_view::string_view;
 use crate::third_party::google_benchmark_chrome::src::src::log::{
     LogType, get_error_log_instance, shl, shl_i8, shl_i8_array, shl_string_view,
 };
@@ -29,13 +28,7 @@ pub struct CheckHandler {
 
 impl CheckHandler {
     #[inline]
-    pub unsafe fn construct(
-        this: *mut Self,
-        check: basic_string_view<i8, CharTraitsI8>,
-        file: basic_string_view<i8, CharTraitsI8>,
-        func: basic_string_view<i8, CharTraitsI8>,
-        line: i32,
-    ) {
+    pub unsafe fn construct(this: *mut Self, check: string_view, file: string_view, func: string_view, line: i32) {
         (*this).log = get_error_log_instance();
         shl_i8_array::<11>(
             shl_string_view(

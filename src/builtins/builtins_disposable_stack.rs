@@ -20,7 +20,7 @@ use crate::src::objects::casting::cast;
 use crate::src::objects::contexts::{Context, ContextField};
 use crate::src::objects::fixed_array::FixedArray;
 use crate::src::objects::heap_object::{HeapObject, is_js_sync_disposable_stack};
-use crate::src::objects::hole::UninitializedHole;
+use crate::src::objects::hole::{Hole, UninitializedHole};
 use crate::src::objects::js_disposable_stack::{
     DisposableStackResourcesType, DisposableStackState, DisposeMethodCallType, DisposeMethodHint,
     JSDisposableStackBase, JSSyncDisposableStack,
@@ -30,8 +30,8 @@ use crate::src::objects::js_objects::JSReceiver;
 use crate::src::objects::map::Map;
 use crate::src::objects::objects::{Object, WriteBarrierMode, is_callable};
 use crate::src::objects::oddball_predicates::{is_null_or_undefined, is_undefined};
-use crate::src::objects::tagged::{Tagged, TaggedObject, TaggedObjectUnion};
-use crate::src::objects::union::UnionHeapNumberBigInt;
+use crate::src::objects::tagged::{Tagged, TaggedObject, TaggedUnion};
+use crate::src::objects::union::{JSAny, Union};
 use crate::src::roots::roots::ReadOnlyRoots;
 
 impl CppBuiltin {
@@ -119,11 +119,11 @@ pub unsafe fn builtin_impl_disposable_stack_prototype_use(
     let _scope = rt::scoped(HandleScope::new(isolate));
     // 1. Let disposableStack be the this value.
     // 2. Perform ? RequireInternalSlot(disposableStack, [[DisposableState]]).
-    if !is_js_sync_disposable_stack(args.receiver().deref_3().base) {
+    if !is_js_sync_disposable_stack(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -141,13 +141,9 @@ pub unsafe fn builtin_impl_disposable_stack_prototype_use(
             false,
         );
     }
-    let disposable_stack = cast::<
-        Handle<UnionHeapNumberBigInt>,
-        Handle<JSSyncDisposableStack>,
-        JSSyncDisposableStack,
-        UnionHeapNumberBigInt,
-    >(args.receiver());
-    let value = DirectHandle::<UnionHeapNumberBigInt>::from_handle(args.at::<UnionHeapNumberBigInt>(1));
+    let disposable_stack =
+        cast::<Handle<JSAny>, Handle<JSSyncDisposableStack>, JSSyncDisposableStack, JSAny>(args.receiver());
+    let value = DirectHandle::<JSAny>::from_handle(args.at::<JSAny>(1));
     // 3. If disposableStack.[[DisposableState]] is disposed, throw a
     //    reference_error exception.
     if matches!(
@@ -161,8 +157,8 @@ pub unsafe fn builtin_impl_disposable_stack_prototype_use(
 
     //    (a. If V is either null or undefined and hint is sync-dispose, then
     //       i. Return unused.)
-    if is_null_or_undefined(value.deref_3().base) {
-        return value.deref_3().base;
+    if is_null_or_undefined(value.deref_2().base) {
+        return value.deref_2().base;
     }
     let mut method = DirectHandle::<Object>::new();
     assign_return_failure_on_exception!(
@@ -179,7 +175,7 @@ pub unsafe fn builtin_impl_disposable_stack_prototype_use(
         DisposeMethodHint::SyncDispose,
     );
     // 5. Return value.
-    value.deref_3().base
+    value.deref_2().base
 }
 
 impl CppBuiltin {
@@ -201,11 +197,11 @@ pub unsafe fn builtin_impl_disposable_stack_prototype_dispose(
     let _scope = rt::scoped(HandleScope::new(isolate));
     // 1. Let disposableStack be the this value.
     // 2. Perform ? RequireInternalSlot(disposableStack, [[DisposableState]]).
-    if !is_js_sync_disposable_stack(args.receiver().deref_3().base) {
+    if !is_js_sync_disposable_stack(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -223,12 +219,8 @@ pub unsafe fn builtin_impl_disposable_stack_prototype_dispose(
             false,
         );
     }
-    let disposable_stack = cast::<
-        Handle<UnionHeapNumberBigInt>,
-        Handle<JSSyncDisposableStack>,
-        JSSyncDisposableStack,
-        UnionHeapNumberBigInt,
-    >(args.receiver());
+    let disposable_stack =
+        cast::<Handle<JSAny>, Handle<JSSyncDisposableStack>, JSSyncDisposableStack, JSAny>(args.receiver());
     // 3. If disposableStack.[[DisposableState]] is disposed, return undefined.
     if matches!(
         JSDisposableStackBase::state(disposable_stack.arrow().arrow() as *const JSDisposableStackBase),
@@ -275,11 +267,11 @@ pub unsafe fn builtin_impl_disposable_stack_prototype_get_disposed(
     let _scope = rt::scoped(HandleScope::new(isolate));
     // 1. Let disposableStack be the this value.
     // 2. Perform ? RequireInternalSlot(disposableStack, [[DisposableState]]).
-    if !is_js_sync_disposable_stack(args.receiver().deref_3().base) {
+    if !is_js_sync_disposable_stack(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -297,12 +289,8 @@ pub unsafe fn builtin_impl_disposable_stack_prototype_get_disposed(
             false,
         );
     }
-    let disposable_stack = cast::<
-        Handle<UnionHeapNumberBigInt>,
-        Handle<JSSyncDisposableStack>,
-        JSSyncDisposableStack,
-        UnionHeapNumberBigInt,
-    >(args.receiver());
+    let disposable_stack =
+        cast::<Handle<JSAny>, Handle<JSSyncDisposableStack>, JSSyncDisposableStack, JSAny>(args.receiver());
     // 3. If disposableStack.[[DisposableState]] is disposed, return true.
     if matches!(
         JSDisposableStackBase::state(disposable_stack.arrow().arrow() as *const JSDisposableStackBase),
@@ -337,11 +325,11 @@ pub unsafe fn builtin_impl_disposable_stack_prototype_adopt(
     let on_dispose = DirectHandle::<Object>::from_handle(args.at::<Object>(2));
     // 1. Let disposableStack be the this value.
     // 2. Perform ? RequireInternalSlot(disposableStack, [[DisposableState]]).
-    if !is_js_sync_disposable_stack(args.receiver().deref_3().base) {
+    if !is_js_sync_disposable_stack(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -359,12 +347,8 @@ pub unsafe fn builtin_impl_disposable_stack_prototype_adopt(
             false,
         );
     }
-    let disposable_stack = cast::<
-        Handle<UnionHeapNumberBigInt>,
-        Handle<JSSyncDisposableStack>,
-        JSSyncDisposableStack,
-        UnionHeapNumberBigInt,
-    >(args.receiver());
+    let disposable_stack =
+        cast::<Handle<JSAny>, Handle<JSSyncDisposableStack>, JSSyncDisposableStack, JSAny>(args.receiver());
     // 3. If disposableStack.[[DisposableState]] is disposed, throw a
     //    reference_error exception.
     if matches!(
@@ -434,11 +418,11 @@ pub unsafe fn builtin_impl_disposable_stack_prototype_defer(
     let on_dispose = DirectHandle::<Object>::from_handle(args.at::<Object>(1));
     // 1. Let disposableStack be the this value.
     // 2. Perform ? RequireInternalSlot(disposableStack, [[DisposableState]]).
-    if !is_js_sync_disposable_stack(args.receiver().deref_3().base) {
+    if !is_js_sync_disposable_stack(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -456,12 +440,8 @@ pub unsafe fn builtin_impl_disposable_stack_prototype_defer(
             false,
         );
     }
-    let disposable_stack = cast::<
-        Handle<UnionHeapNumberBigInt>,
-        Handle<JSSyncDisposableStack>,
-        JSSyncDisposableStack,
-        UnionHeapNumberBigInt,
-    >(args.receiver());
+    let disposable_stack =
+        cast::<Handle<JSAny>, Handle<JSSyncDisposableStack>, JSSyncDisposableStack, JSAny>(args.receiver());
     // 3. If disposableStack.[[DisposableState]] is disposed, throw a
     // reference_error exception.
     if matches!(
@@ -523,11 +503,11 @@ pub unsafe fn builtin_impl_disposable_stack_prototype_move(
     let _scope = rt::scoped(HandleScope::new(isolate));
     // 1. Let disposableStack be the this value.
     // 2. Perform ? RequireInternalSlot(disposableStack, [[DisposableState]]).
-    if !is_js_sync_disposable_stack(args.receiver().deref_3().base) {
+    if !is_js_sync_disposable_stack(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -545,12 +525,8 @@ pub unsafe fn builtin_impl_disposable_stack_prototype_move(
             false,
         );
     }
-    let disposable_stack = cast::<
-        Handle<UnionHeapNumberBigInt>,
-        Handle<JSSyncDisposableStack>,
-        JSSyncDisposableStack,
-        UnionHeapNumberBigInt,
-    >(args.receiver());
+    let disposable_stack =
+        cast::<Handle<JSAny>, Handle<JSSyncDisposableStack>, JSSyncDisposableStack, JSAny>(args.receiver());
     // 3. If disposableStack.[[DisposableState]] is disposed, throw a
     //    reference_error exception.
     if matches!(
@@ -588,14 +564,14 @@ pub unsafe fn builtin_impl_disposable_stack_prototype_move(
     );
     JSDisposableStackBase::set_error(
         new_disposable_stack.arrow().arrow().arrow() as *mut JSDisposableStackBase,
-        TaggedObjectUnion::from_tagged::<UninitializedHole>(
+        TaggedUnion::<Union<Object, Hole>, TaggedObject>::from_tagged::<UninitializedHole>(
             FactoryBase::<Factory>::uninitialized_value(Isolate::factory(isolate) as *mut FactoryBase<Factory>).deref(),
         ),
         WriteBarrierMode::UPDATE_WRITE_BARRIER,
     );
     JSDisposableStackBase::set_error_message(
         new_disposable_stack.arrow().arrow().arrow() as *mut JSDisposableStackBase,
-        TaggedObjectUnion::from_tagged::<UninitializedHole>(
+        TaggedUnion::<Union<Object, Hole>, TaggedObject>::from_tagged::<UninitializedHole>(
             FactoryBase::<Factory>::uninitialized_value(Isolate::factory(isolate) as *mut FactoryBase<Factory>).deref(),
         ),
         WriteBarrierMode::UPDATE_WRITE_BARRIER,
@@ -609,14 +585,14 @@ pub unsafe fn builtin_impl_disposable_stack_prototype_move(
     JSDisposableStackBase::set_length(disposable_stack.arrow().arrow() as *mut JSDisposableStackBase, 0);
     JSDisposableStackBase::set_error(
         disposable_stack.arrow().arrow() as *mut JSDisposableStackBase,
-        TaggedObjectUnion::from_tagged::<UninitializedHole>(
+        TaggedUnion::<Union<Object, Hole>, TaggedObject>::from_tagged::<UninitializedHole>(
             FactoryBase::<Factory>::uninitialized_value(Isolate::factory(isolate) as *mut FactoryBase<Factory>).deref(),
         ),
         WriteBarrierMode::UPDATE_WRITE_BARRIER,
     );
     JSDisposableStackBase::set_error_message(
         disposable_stack.arrow().arrow() as *mut JSDisposableStackBase,
-        TaggedObjectUnion::from_tagged::<UninitializedHole>(
+        TaggedUnion::<Union<Object, Hole>, TaggedObject>::from_tagged::<UninitializedHole>(
             FactoryBase::<Factory>::uninitialized_value(Isolate::factory(isolate) as *mut FactoryBase<Factory>).deref(),
         ),
         WriteBarrierMode::UPDATE_WRITE_BARRIER,

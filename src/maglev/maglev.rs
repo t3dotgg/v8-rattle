@@ -4,7 +4,7 @@
 //
 // From src/maglev/maglev.cc, src/maglev/maglev.h
 
-use crate::lib::memory::UniquePtrMaglevCompilationInfo;
+use crate::lib::memory::{default_delete, unique_ptr};
 use crate::src::execution::isolate::Isolate;
 use crate::src::handles::handles::Handle;
 use crate::src::handles::maybe_handles::MaybeHandle;
@@ -28,7 +28,7 @@ impl Maglev {
         function: Handle<JSFunction>,
         osr_offset: BytecodeOffset,
     ) -> MaybeHandle<Code> {
-        rt::scoped!(UniquePtrMaglevCompilationInfo, info = MaglevCompilationInfo::make(isolate, function, osr_offset));
+        rt::scoped!(unique_ptr<MaglevCompilationInfo, default_delete<MaglevCompilationInfo>>, info = MaglevCompilationInfo::make(isolate, function, osr_offset));
         if !MaglevCompiler::compile(Isolate::main_thread_local_isolate(isolate), info.get()) {
             return MaybeHandle::new();
         }

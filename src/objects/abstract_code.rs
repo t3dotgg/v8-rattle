@@ -16,7 +16,7 @@ use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::instance_type::is_code_map;
 use crate::src::objects::objects::{CastTraitsBytecodeArray, CastTraitsCode};
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
-use crate::src::objects::tagged::{Tagged, TaggedCode};
+use crate::src::objects::tagged::{Tagged, TaggedUnion};
 use crate::src::objects::trusted_object::TrustedObject;
 use crate::src::objects::union::Union;
 use crate::src::utils::utils::BytecodeOffset;
@@ -152,8 +152,10 @@ impl AbstractCode {
     }
 
     #[inline]
-    pub unsafe fn to_union_type(this: *mut Self) -> TaggedCode {
-        trusted_cast_ptr::<Self, TaggedCode, Tagged<Self>, Union<Code, BytecodeArray>>(this)
+    pub unsafe fn to_union_type(this: *mut Self) -> TaggedUnion<Union<Code, BytecodeArray>> {
+        trusted_cast_ptr::<Self, TaggedUnion<Union<Code, BytecodeArray>>, Tagged<Self>, Union<Code, BytecodeArray>>(
+            this,
+        )
     }
 
     pub unsafe fn source_position(this: *mut Self, isolate: *mut Isolate, offset: i32) -> i32 {

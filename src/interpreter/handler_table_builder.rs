@@ -4,9 +4,9 @@
 //
 // From src/interpreter/handler-table-builder.cc, src/interpreter/handler-table-builder.h
 
+use crate::src::ast::ast_value_factory::Factory;
 use crate::src::codegen::handler_table::{CatchPrediction, HandlerTable};
 use crate::src::common::globals::AllocationType;
-use crate::src::execution::isolate::Factory;
 use crate::src::handles::handles::DirectHandle;
 use crate::src::heap::factory_base::{FactoryBase, NewTrustedByteArray};
 use crate::src::interpreter::bytecode_register::Register;
@@ -54,8 +54,8 @@ impl HandlerTableBuilder {
     {
         let mut effective_size: u32 = 0;
         for entry in rt::each(
-            ZoneVector::<HandlerTableBuilderEntry>::begin(&raw mut (*this).entries),
-            ZoneVector::<HandlerTableBuilderEntry>::end(&raw mut (*this).entries),
+            ZoneVector::<HandlerTableBuilderEntry>::begin_mut(&raw mut (*this).entries),
+            ZoneVector::<HandlerTableBuilderEntry>::end_mut(&raw mut (*this).entries),
         ) {
             if !(*entry).dropped {
                 effective_size = effective_size.wrapping_add(1);
@@ -73,7 +73,7 @@ impl HandlerTableBuilder {
         let mut i: usize = 0;
         while i < ZoneVector::<HandlerTableBuilderEntry>::size(&raw const (*this).entries) {
             'next: {
-                let entry = ZoneVector::<HandlerTableBuilderEntry>::index(&raw mut (*this).entries, i);
+                let entry = ZoneVector::<HandlerTableBuilderEntry>::index_mut(&raw mut (*this).entries, i);
                 if (*entry).dropped {
                     break 'next;
                 }
@@ -104,7 +104,7 @@ impl HandlerTableBuilder {
             dropped: false,
         };
         // clang-format on
-        ZoneVector::<HandlerTableBuilderEntry>::push_back(&raw mut (*this).entries, &raw const entry);
+        ZoneVector::<HandlerTableBuilderEntry>::push_back_copy(&raw mut (*this).entries, &raw const entry);
         handler_id
     }
 
@@ -112,30 +112,32 @@ impl HandlerTableBuilder {
     /// being referenced by the given {handler_id}. All values will be encoded by
     /// the resulting {HandlerTable} class when copied into the heap.
     pub unsafe fn set_try_region_start(this: *mut Self, handler_id: i32, offset: usize) {
-        (*ZoneVector::<HandlerTableBuilderEntry>::index(&raw mut (*this).entries, handler_id as usize)).offset_start =
-            offset as i32;
+        (*ZoneVector::<HandlerTableBuilderEntry>::index_mut(&raw mut (*this).entries, handler_id as usize))
+            .offset_start = offset as i32;
     }
 
     pub unsafe fn set_try_region_end(this: *mut Self, handler_id: i32, offset: usize) {
-        (*ZoneVector::<HandlerTableBuilderEntry>::index(&raw mut (*this).entries, handler_id as usize)).offset_end =
-            offset as i32;
+        (*ZoneVector::<HandlerTableBuilderEntry>::index_mut(&raw mut (*this).entries, handler_id as usize))
+            .offset_end = offset as i32;
     }
 
     pub unsafe fn set_handler_target(this: *mut Self, handler_id: i32, offset: usize) {
-        (*ZoneVector::<HandlerTableBuilderEntry>::index(&raw mut (*this).entries, handler_id as usize)).offset_target =
-            offset as i32;
+        (*ZoneVector::<HandlerTableBuilderEntry>::index_mut(&raw mut (*this).entries, handler_id as usize))
+            .offset_target = offset as i32;
     }
 
     pub unsafe fn set_prediction(this: *mut Self, handler_id: i32, prediction: CatchPrediction) {
-        (*ZoneVector::<HandlerTableBuilderEntry>::index(&raw mut (*this).entries, handler_id as usize))
+        (*ZoneVector::<HandlerTableBuilderEntry>::index_mut(&raw mut (*this).entries, handler_id as usize))
             .catch_prediction = prediction;
     }
 
     pub unsafe fn set_context_register(this: *mut Self, handler_id: i32, reg: Register) {
-        (*ZoneVector::<HandlerTableBuilderEntry>::index(&raw mut (*this).entries, handler_id as usize)).context = reg;
+        (*ZoneVector::<HandlerTableBuilderEntry>::index_mut(&raw mut (*this).entries, handler_id as usize)).context =
+            reg;
     }
 
     pub unsafe fn drop_handler_entry(this: *mut Self, handler_id: i32) {
-        (*ZoneVector::<HandlerTableBuilderEntry>::index(&raw mut (*this).entries, handler_id as usize)).dropped = true;
+        (*ZoneVector::<HandlerTableBuilderEntry>::index_mut(&raw mut (*this).entries, handler_id as usize)).dropped =
+            true;
     }
 }

@@ -58,16 +58,13 @@ use crate::lib::absl::types::internal::span::get_data;
 use crate::lib::absl::types::source_location::SourceLocation;
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::memory::allocator;
-use crate::lib::tuple::tuple_2;
 use crate::lib::vector::vector;
-use crate::third_party::abseil_cpp::absl::container::inlined_vector::InlinedVectorSourceLocation;
-use crate::third_party::abseil_cpp::absl::hash::internal::hash::{AbslHashValue, MixingHashState};
+use crate::third_party::abseil_cpp::absl::container::inlined_vector::InlinedVector;
+use crate::third_party::abseil_cpp::absl::container::internal::inlined_vector::StorageDataSourceLocation;
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::copies::lib::absl::types::span::absl_hash_value;
-#[cfg(feature = "v8")]
-use crate::src::utils::boxed_float::Float32;
-#[cfg(feature = "v8")]
-use crate::src::wasm::wasm_opcodes::WasmOpcode;
+#[cfg(not(feature = "libv8.so"))]
+use crate::third_party::abseil_cpp::absl::hash::internal::hash::{AbslHashValueWithHashState, MixingHashState};
 
 // ------------------------------------------------------------------------------
 // Span
@@ -155,12 +152,9 @@ pub struct Span<T, U = *const T> {
     pub _of: std::marker::PhantomData<T>,
 }
 
-#[cfg(feature = "unittests")]
-pub type SpanWasmOpcode = Span<tuple_2<WasmOpcode, Float32>>;
-
 impl Span<SourceLocation, *mut SourceLocation> {
     #[inline]
-    pub unsafe fn new_source_location() -> Self { Self::with_array(std::ptr::null_mut::<SourceLocation>(), 0) }
+    pub unsafe fn new() -> Self { Self::with_array(std::ptr::null_mut::<SourceLocation>(), 0) }
 }
 
 impl<T: Copy> Span<T> {
@@ -211,7 +205,6 @@ impl<T: Copy> Span<T> {
     ///   const int foo = 17;
     ///   absl::Span<const int> ints = { foo };
     ///   Process(ints);
-    ///
     #[inline]
     pub unsafe fn from_initializer_list(v: initializer_list<T>) -> Self { Self::with_array(v.begin(), v.size()) }
 
@@ -269,10 +262,7 @@ impl<T: Copy, U: Copy> Span<T, U> {
 }
 
 #[cfg(feature = "unittests")]
-impl AbslHashValue<Span<i32>, i32, MixingHashState> for MixingHashState {
-    #[inline(always)]
-    unsafe fn absl_hash_value(h: Self, v: Span<i32>) -> Self { absl_hash_value(h, v) }
-}
+rt::forward!(MixingHashState as AbslHashValueWithHashState<Span<i32>, i32, MixingHashState>: absl_hash_value(h: Self, v: Span<i32>) -> Self = absl_hash_value);
 
 /// make_span()
 ///
@@ -312,13 +302,15 @@ impl AbslHashValue<Span<i32>, i32, MixingHashState> for MixingHashState {
 ///
 /// NOTE: To avoid undefined behavior if the container is empty, use `.data()`
 /// or pass the container directly instead of using `&v[0]` or `&v[v.size()]`.
-///
 #[inline]
 pub unsafe fn make_span_ptr(ptr: *const SourceLocation, size: usize) -> Span<SourceLocation> {
     <Span<SourceLocation>>::with_array(ptr, size)
 }
 
 #[inline]
-pub unsafe fn make_span(c: *const InlinedVectorSourceLocation) -> Span<SourceLocation> {
-    make_span_ptr(get_data::<InlinedVectorSourceLocation, SourceLocation>(c), InlinedVectorSourceLocation::size(c))
+pub unsafe fn make_span(c: *const InlinedVector<SourceLocation, 1, StorageDataSourceLocation>) -> Span<SourceLocation> {
+    make_span_ptr(
+        get_data::<InlinedVector<SourceLocation, 1, StorageDataSourceLocation>, SourceLocation>(c),
+        InlinedVector::<SourceLocation, 1, StorageDataSourceLocation>::size(c),
+    )
 }

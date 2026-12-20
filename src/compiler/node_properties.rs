@@ -7,22 +7,22 @@
 
 use crate::lib::optional::NULLOPT;
 use crate::src::base::flags::bitand_4;
-use crate::src::base::hashing::{hash_combine_9, hash_combine_i32_2};
+use crate::src::base::hashing::{hash_combine_7, hash_combine_i32_2};
 use crate::src::base::logging::{check, check_gt, check_le, check_le_2, check_lt, check_ne};
 use crate::src::codegen::machine_type::MachineRepresentation;
 use crate::src::compiler::common_operator::{CommonOperatorBuilder, call_descriptor_of, projection_index_of};
 use crate::src::compiler::globals::BaseTaggedness;
 use crate::src::compiler::heap_refs::{
     ArrowOperatorHelper, HeapObjectRef, JSFunctionRef, JSObjectRef, MapRef, NativeContextRef, ObjectRef, OddballType,
-    OptionalRef,
+    OptionalMapRef,
 };
 use crate::src::compiler::js_heap_broker::JSHeapBroker;
 use crate::src::compiler::linkage::CallDescriptor;
 use crate::src::compiler::map_inference::MapInference;
 use crate::src::compiler::node::{Edge, Effect, InputsConstIterator, Node, UseEdgesIterator, UsesConstIterator};
-use crate::src::compiler::node_matchers::{HeapObjectMatcherImpl, ValueMatcherHeapObject};
+use crate::src::compiler::node_matchers::{HeapObjectMatcher, ValueMatcher};
 use crate::src::compiler::opcodes::{IrOpcode, IrOpcodeValue};
-use crate::src::compiler::operator::{Operator, OperatorProperty, OperatorVtable};
+use crate::src::compiler::operator::{Operator, OperatorProperty};
 use crate::src::compiler::operator_properties::OperatorProperties;
 use crate::src::compiler::simplified_operator::{
     CheckMapsParameters, ElementsTransitionWithMultipleSources, check_maps_parameters_of,
@@ -30,6 +30,7 @@ use crate::src::compiler::simplified_operator::{
 };
 use crate::src::compiler::turbofan_graph::TFGraph;
 use crate::src::compiler::turbofan_types::Type;
+use crate::src::handles::handles::Handle;
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::zone::zone_compact_set::ZoneCompactSet;
 use rt::offset_of;
@@ -581,28 +582,28 @@ impl NodeProperties {
     }
 
     /// Return the initial map of the new-target if the allocation can be inlined.
-    pub unsafe fn get_js_create_map(broker: *mut JSHeapBroker, receiver: *mut Node) -> OptionalRef<MapRef> {
-        let mtarget = HeapObjectMatcherImpl::new(Self::get_value_input(receiver, 0));
-        let mnewtarget = HeapObjectMatcherImpl::new(Self::get_value_input(receiver, 1));
-        if ValueMatcherHeapObject::has_resolved_value(&raw const mtarget.base)
-            && ValueMatcherHeapObject::has_resolved_value(&raw const mnewtarget.base)
-            && ObjectRef::is_js_function_with_prototype(
-                &HeapObjectMatcherImpl::ref_(&raw const mnewtarget, broker).base,
-            )
+    pub unsafe fn get_js_create_map(broker: *mut JSHeapBroker, receiver: *mut Node) -> OptionalMapRef {
+        let mtarget = HeapObjectMatcher::new(Self::get_value_input(receiver, 0));
+        let mnewtarget = HeapObjectMatcher::new(Self::get_value_input(receiver, 1));
+        if ValueMatcher::<Handle<HeapObject>, { IrOpcodeValue::HeapConstant as u32 }>::has_resolved_value(
+            &raw const mtarget.base,
+        ) && ValueMatcher::<Handle<HeapObject>, { IrOpcodeValue::HeapConstant as u32 }>::has_resolved_value(
+            &raw const mnewtarget.base,
+        ) && ObjectRef::is_js_function_with_prototype(&HeapObjectMatcher::ref_(&raw const mnewtarget, broker).base)
         {
-            let target = HeapObjectMatcherImpl::ref_(&raw const mtarget, broker).base;
-            let newtarget = ObjectRef::as_js_function(&HeapObjectMatcherImpl::ref_(&raw const mnewtarget, broker).base);
+            let target = HeapObjectMatcher::ref_(&raw const mtarget, broker).base;
+            let newtarget = ObjectRef::as_js_function(&HeapObjectMatcher::ref_(&raw const mnewtarget, broker).base);
             if JSFunctionRef::has_initial_map(&raw const newtarget, broker) {
                 let initial_map = JSFunctionRef::initial_map(&raw const newtarget, broker);
                 let ctor = MapRef::get_constructor(&raw const initial_map, broker);
                 if ctor.has_value()
                     && ObjectRef::equals(ArrowOperatorHelper::<ObjectRef>::arrow(&mut ctor.arrow_object_ref()), target)
                 {
-                    return OptionalRef::from_ref_map_ref(initial_map);
+                    return OptionalMapRef::from_ref_map_ref(initial_map);
                 }
             }
         }
-        OptionalRef::from_nullopt_t(NULLOPT)
+        OptionalMapRef::from_nullopt_t(NULLOPT)
     }
 
     /// DO NOT USE infer_maps_unsafe IN NEW CODE. Use MapInference instead.
@@ -612,9 +613,11 @@ impl NodeProperties {
         mut effect: Effect,
         maps_out: *mut ZoneCompactSet<MapRef>,
     ) -> InferMapsResult {
-        let m = HeapObjectMatcherImpl::new(receiver);
-        if ValueMatcherHeapObject::has_resolved_value(&raw const m.base) {
-            let ref_ = HeapObjectMatcherImpl::ref_(&raw const m, broker);
+        let m = HeapObjectMatcher::new(receiver);
+        if ValueMatcher::<Handle<HeapObject>, { IrOpcodeValue::HeapConstant as u32 }>::has_resolved_value(
+            &raw const m.base,
+        ) {
+            let ref_ = HeapObjectMatcher::ref_(&raw const m, broker);
             // We don't use ICs for the Array.prototype and the Object.prototype
             // because the runtime has to be able to intercept them properly, so
             // we better make sure that TurboFan doesn't outsmart the system here
@@ -708,11 +711,9 @@ impl NodeProperties {
                     {
                         if Self::is_same(receiver, object) {
                             let value = Self::get_value_input(effect.base.to_node_ptr(), 1);
-                            let m2 = HeapObjectMatcherImpl::new(value);
-                            if ValueMatcherHeapObject::has_resolved_value(&raw const m2.base) {
-                                *maps_out = ZoneCompactSet::<MapRef>::with_handle(ObjectRef::as_map(
-                                    &HeapObjectMatcherImpl::ref_(&raw const m2, broker).base,
-                                ));
+                            let m2 = HeapObjectMatcher::new(value);
+                            if ValueMatcher::<Handle<HeapObject>, { IrOpcodeValue::HeapConstant as u32 }>::has_resolved_value(&raw const m2.base) {
+                                *maps_out = ZoneCompactSet::<MapRef>::with_handle(ObjectRef::as_map(&HeapObjectMatcher::ref_(&raw const m2, broker).base));
                                 return result;
                             }
                         }
@@ -826,7 +827,7 @@ impl NodeProperties {
             | IrOpcodeValue::JSGetSuperConstructor
             | IrOpcodeValue::JSToObject => false,
             IrOpcodeValue::HeapConstant => {
-                let value = HeapObjectMatcherImpl::ref_(&HeapObjectMatcherImpl::new(receiver), broker);
+                let value = HeapObjectMatcher::ref_(&HeapObjectMatcher::new(receiver), broker);
                 MapRef::is_primitive_map(&HeapObjectRef::map(&raw const value, broker))
             }
             _ => {
@@ -855,7 +856,7 @@ impl NodeProperties {
                 | IrOpcodeValue::JSToString
                 | IrOpcodeValue::ToBoolean => return false,
                 IrOpcodeValue::HeapConstant => {
-                    let value = HeapObjectMatcherImpl::ref_(&HeapObjectMatcherImpl::new(receiver), broker);
+                    let value = HeapObjectMatcher::ref_(&HeapObjectMatcher::new(receiver), broker);
                     let type_ = MapRef::oddball_type(&HeapObjectRef::map(&raw const value, broker), broker);
                     return matches!(type_, OddballType::Null | OddballType::Undefined);
                 }
@@ -905,17 +906,13 @@ impl NodeProperties {
 
     /// A corresponding hash function.
     pub unsafe fn hash_code(node: *mut Node) -> usize {
-        let object = Node::op(node);
-        let mut h = hash_combine_i32_2::<usize>(
-            ((**(object as *const *const OperatorVtable)).hash_code)(object),
-            &Node::input_count(node),
-        );
+        let mut h = hash_combine_i32_2::<usize>(Operator::dyn_hash_code(Node::op(node)), &Node::input_count(node));
         let range = Node::inputs(node);
         let mut begin = range.begin();
         let end = range.end();
         while begin.ne(end) {
             let input = begin.deref();
-            h = hash_combine_9::<usize, u32>(h, &Node::id(input));
+            h = hash_combine_7::<usize, u32, usize>(h, &Node::id(input));
             InputsConstIterator::inc(&raw mut begin);
         }
         h
@@ -924,8 +921,7 @@ impl NodeProperties {
     /// Check if two nodes have equal operators and reference-equal inputs. Used
     /// for value numbering/hash-consing.
     pub unsafe fn equals(a: *mut Node, b: *mut Node) -> bool {
-        let object = Node::op(a);
-        if !((**(object as *const *const OperatorVtable)).equals)(object, Node::op(b)) {
+        if !Operator::dyn_equals(Node::op(a), Node::op(b)) {
             return false;
         }
         if Node::input_count(a) != Node::input_count(b) {

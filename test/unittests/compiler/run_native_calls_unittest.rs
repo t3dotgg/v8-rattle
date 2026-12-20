@@ -6,7 +6,7 @@
 
 use crate::builtin_definitions::builtin;
 use crate::lib::memory::{
-    UniquePtrLinkageAllocator, UniquePtrRunNativeCallsTestFloat32SelectRegistersTest,
+    UniquePtrRunNativeCallsTestFloat32SelectRegistersTest,
     UniquePtrRunNativeCallsTestFloat32SelectStackParamsReturnRegTest,
     UniquePtrRunNativeCallsTestFloat64SelectRegistersTest,
     UniquePtrRunNativeCallsTestFloat64SelectStackParamsReturnRegTest,
@@ -48,14 +48,13 @@ use crate::lib::memory::{
     UniquePtrRunNativeCallsTestRunInt32WeightedSum7Test, UniquePtrRunNativeCallsTestRunInt32WeightedSum9Test,
     UniquePtrRunNativeCallsTestRunStackSlotFloat32Test, UniquePtrRunNativeCallsTestRunStackSlotFloat64Test,
     UniquePtrRunNativeCallsTestRunStackSlotInt32Test, UniquePtrRunNativeCallsTestRunStackSlotInt64Test, allocator,
-    make_unique,
+    default_delete, make_unique, unique_ptr,
 };
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::basic_string_view;
-use crate::lib::vector::{VectorRegister, VectorXMMRegister};
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
+use crate::lib::vector::vector;
 use crate::src::base::flags::Flags;
 use crate::src::base::logging::{CmpEqImpl, check, check_eq, check_not_null, cmp_le_impl_i32, v8_fatal};
-use crate::src::base::overflowing_math::add_with_wraparound_isize;
 use crate::src::codegen::assembler::AssemblerOptions;
 use crate::src::codegen::linkage_location::LinkageLocation;
 use crate::src::codegen::machine_type::{
@@ -65,7 +64,7 @@ use crate::src::codegen::optimized_compilation_info::OptimizedCompilationInfo;
 use crate::src::codegen::register_base::{NUM_REGISTERS, RegisterBase};
 use crate::src::codegen::register_configuration::RegisterConfiguration;
 use crate::src::codegen::reglist_base::RegListBase;
-use crate::src::codegen::signature::{Signature, SignatureBuilderLocationSignature, SignatureBuilderMachineSignature};
+use crate::src::codegen::signature::{LocationSignature, MachineSignature, SignatureBuilder};
 use crate::src::codegen::x64::register_x64::{Register, XMMRegister};
 use crate::src::common::globals::{
     DOUBLE_SIZE, INVALID_WASM_SIGNATURE_HASH, SYSTEM_POINTER_SIZE, js_parameter_count, kDontAdaptArgumentsSentinel,
@@ -81,6 +80,7 @@ use crate::src::compiler::schedule::Schedule;
 use crate::src::compiler::turbofan_graph::TFGraph;
 use crate::src::compiler::write_barrier_kind::WriteBarrierKind;
 use crate::src::copies::base::logging::cmp_ge_impl_i32;
+use crate::src::copies::base::overflowing_math::add_with_wraparound_isize;
 use crate::src::execution::isolate::Isolate;
 use crate::src::handles::handles::{DirectHandle, Handle, HandleScope};
 use crate::src::objects::code::Code;
@@ -95,19 +95,17 @@ use crate::test_::common::c_signature::{
 };
 use crate::test_::common::call_tester::{CallHelper, CodeRunner};
 use crate::test_::common::value_helper::ValueHelper;
-use crate::test_::unittests::compiler::codegen_tester::{BufferedRawMachineAssemblerTester, Call_2, Construct_3, Return};
+use crate::test_::unittests::compiler::codegen_tester::BufferedRawMachineAssemblerTester;
 use crate::test_::unittests::compiler::graph_and_builders::GraphAndBuilders;
+use crate::test_::unittests::compiler::run_load_store_unittest::Return;
 use crate::test_::unittests::copies::test_::common::c_signature::CSignatureOf;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_test_with_isolate_with_internal_isolate_mixin;
-use crate::test_::unittests::test_utils::{
-    WithInternalIsolateMixin, WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-    WithIsolateScopeMixinVtable,
-};
+use crate::test_::unittests::test_utils::{InternalTestWithIsolate, TestWithIsolate};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolverTestWithIsolate, TestFactoryBase, TestFactoryImplVtable,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
 
@@ -214,34 +212,34 @@ impl Float64RegisterPairs {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Allocator {
-    pub gp: VectorRegister,
-    pub fp: VectorXMMRegister,
-    pub reg_allocator: UniquePtrLinkageAllocator,
+    pub gp: vector<Register, allocator<Register>>,
+    pub fp: vector<XMMRegister, allocator<XMMRegister>>,
+    pub reg_allocator: unique_ptr<LinkageAllocator, default_delete<LinkageAllocator>>,
     pub stack_offset: i32,
 }
 
 impl Allocator {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        UniquePtrLinkageAllocator::destroy_3(&raw mut (*this).reg_allocator);
-        VectorXMMRegister::destroy(&raw mut (*this).fp);
-        VectorRegister::destroy(&raw mut (*this).gp);
+        unique_ptr::<LinkageAllocator, default_delete<LinkageAllocator>>::destroy_3(&raw mut (*this).reg_allocator);
+        vector::<XMMRegister, allocator<XMMRegister>>::destroy(&raw mut (*this).fp);
+        vector::<Register, allocator<Register>>::destroy(&raw mut (*this).gp);
     }
 
     #[inline]
     pub unsafe fn construct(this: *mut Self, gp: *mut i32, gpc: i32, fp: *mut i32, fpc: i32) {
-        (*this).gp = VectorRegister::new();
-        (*this).fp = VectorXMMRegister::new();
-        (*this).reg_allocator = UniquePtrLinkageAllocator::new();
+        (*this).gp = vector::<Register, allocator<Register>>::new();
+        (*this).fp = vector::<XMMRegister, allocator<XMMRegister>>::new();
+        (*this).reg_allocator = unique_ptr::<LinkageAllocator, default_delete<LinkageAllocator>>::new();
         (*this).stack_offset = 0;
         for i in 0..gpc {
-            VectorRegister::push_back_move_move_4(
+            vector::<Register, allocator<Register>>::push_back_move_3(
                 &raw mut (*this).gp,
                 RegisterBase::<Register>::from_code(*gp.offset(i as isize) as i8),
             );
         }
         for i in 0..fpc {
-            VectorXMMRegister::push_back_move_move_4(
+            vector::<XMMRegister, allocator<XMMRegister>>::push_back_move_3(
                 &raw mut (*this).fp,
                 RegisterBase::<XMMRegister>::from_code(*fp.offset(i as isize) as i8),
             );
@@ -286,15 +284,15 @@ impl Allocator {
     #[inline]
     pub unsafe fn reset(this: *mut Self) {
         (*this).stack_offset = 0;
-        UniquePtrLinkageAllocator::reset_ptr(
+        unique_ptr::<LinkageAllocator, default_delete<LinkageAllocator>>::reset_ptr_2(
             &raw mut (*this).reg_allocator,
             rt::new_at(
                 rt::operator_new(size_of::<LinkageAllocator>()) as *mut LinkageAllocator,
                 LinkageAllocator::new(
-                    VectorRegister::data(&raw mut (*this).gp),
-                    VectorRegister::size(&raw const (*this).gp) as i32,
-                    VectorXMMRegister::data(&raw mut (*this).fp),
-                    VectorXMMRegister::size(&raw const (*this).fp) as i32,
+                    vector::<Register, allocator<Register>>::data_mut(&raw mut (*this).gp),
+                    vector::<Register, allocator<Register>>::size(&raw const (*this).gp) as i32,
+                    vector::<XMMRegister, allocator<XMMRegister>>::data_mut(&raw mut (*this).fp),
+                    vector::<XMMRegister, allocator<XMMRegister>>::size(&raw const (*this).fp) as i32,
                     std::ptr::null::<XMMRegister>(),
                     0,
                 ),
@@ -320,28 +318,28 @@ impl RegisterConfig {
     pub unsafe fn new(p: *mut Allocator, r: *mut Allocator) -> Self { Self { params: p, rets: r } }
 
     #[inline]
-    pub unsafe fn create(this: *mut Self, zone: *mut Zone, msig: *mut Signature<MachineType>) -> *mut CallDescriptor {
+    pub unsafe fn create(this: *mut Self, zone: *mut Zone, msig: *mut MachineSignature) -> *mut CallDescriptor {
         Allocator::reset((*this).rets);
         Allocator::reset((*this).params);
-        let mut locations = SignatureBuilderLocationSignature::new(
+        let mut locations = SignatureBuilder::<LocationSignature, LinkageLocation>::new(
             zone,
-            Signature::<MachineType>::return_count(msig),
-            Signature::<MachineType>::parameter_count(msig),
+            MachineSignature::return_count(msig),
+            MachineSignature::parameter_count(msig),
         );
         // Add return location(s).
         let return_count = locations.return_count as i32;
         for i in 0..return_count {
-            SignatureBuilderLocationSignature::add_return_location_signature(
+            SignatureBuilder::<LocationSignature, LinkageLocation>::add_return_location_signature(
                 &raw mut locations,
-                Allocator::next((*this).rets, Signature::<MachineType>::get_return(msig, i as usize)),
+                Allocator::next((*this).rets, MachineSignature::get_return(msig, i as usize)),
             );
         }
         // Add register and/or stack parameter(s).
-        let parameter_count = Signature::<MachineType>::parameter_count(msig) as i32;
+        let parameter_count = MachineSignature::parameter_count(msig) as i32;
         for i in 0..parameter_count {
-            SignatureBuilderLocationSignature::add_param_location_signature(
+            SignatureBuilder::<LocationSignature, LinkageLocation>::add_param_location_signature(
                 &raw mut locations,
-                Allocator::next((*this).params, Signature::<MachineType>::get_param(msig, i as usize)),
+                Allocator::next((*this).params, MachineSignature::get_param(msig, i as usize)),
             );
         }
         let callee_save_registers = RegListBase::<Register>::new();
@@ -364,7 +362,7 @@ impl RegisterConfig {
             CODE_ENTRYPOINT_TAG_FOR_TESTING,
             target_type,
             target_loc,
-            SignatureBuilderLocationSignature::get(&raw const locations),
+            SignatureBuilder::<LocationSignature, LinkageLocation>::get(&raw const locations),
             stack_param_count as usize,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(
                 /* properties */ OperatorProperty::NoProperties,
@@ -457,14 +455,13 @@ pub static INT_TYPES: rt::Global<[MachineType; (MAX_PARAM_COUNT + 1) as usize]> 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Int32Signature {
-    pub base: Signature<MachineType>,
+    pub base: MachineSignature,
 }
 
 impl Int32Signature {
     #[inline]
     pub unsafe fn new(param_count: i32) -> Self {
-        let this =
-            Self { base: Signature::<MachineType>::new(1, param_count as usize, INT_TYPES.p() as *const MachineType) };
+        let this = Self { base: MachineSignature::new(1, param_count as usize, INT_TYPES.p() as *const MachineType) };
         let _cmp = cmp_ge_impl_i32(MAX_PARAM_COUNT, param_count);
         rt::check!(_cmp, v8_fatal, c"kMaxParamCount >= param_count");
         this
@@ -480,11 +477,7 @@ pub unsafe fn compile_graph(
 ) -> Handle<Code> {
     rt::object!(
         info = OptimizedCompilationInfo::construct(
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"testing".as_ptr(),
-                __size: 7,
-                _of: std::marker::PhantomData
-            },
+            string_view::of(c"testing"),
             TFGraph::zone(graph),
             CodeKind::FOR_TESTING,
             builtin::NoBuiltinId
@@ -592,7 +585,7 @@ pub struct ArgsBuffer<CType> {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ArgsBufferSig<CType> {
-    pub base: Signature<MachineType>,
+    pub base: MachineSignature,
     pub _of: std::marker::PhantomData<CType>,
 }
 
@@ -603,11 +596,7 @@ impl<CType: Copy> ArgsBufferSig<CType> {
         ArgsBuffer<CType>: MachTypes,
     {
         let this = Self {
-            base: Signature::<MachineType>::new(
-                1,
-                param_count as usize,
-                <ArgsBuffer<CType> as MachTypes>::mach_types(),
-            ),
+            base: MachineSignature::new(1, param_count as usize, <ArgsBuffer<CType> as MachTypes>::mach_types()),
             _of: std::marker::PhantomData,
         };
         let _cmp = cmp_ge_impl_i32(ARGS_BUFFER_MAX_PARAM_COUNT, param_count);
@@ -851,144 +840,33 @@ impl ArgsBuffer<i32> {
     }
 }
 
-pub trait MachTypes: Sized {
-    unsafe fn mach_types() -> *mut MachineType;
-}
-
-impl MachTypes for ArgsBuffer<f64> {
-    #[inline(always)]
-    unsafe fn mach_types() -> *mut MachineType { ArgsBuffer::<f64>::mach_types() }
-}
-
-impl MachTypes for ArgsBuffer<f32> {
-    #[inline(always)]
-    unsafe fn mach_types() -> *mut MachineType { ArgsBuffer::<f32>::mach_types() }
-}
-
-impl MachTypes for ArgsBuffer<isize> {
-    #[inline(always)]
-    unsafe fn mach_types() -> *mut MachineType { ArgsBuffer::<isize>::mach_types() }
-}
-
-pub trait MakeConstant<CType>: Sized {
-    unsafe fn make_constant(this: *mut Self, raw: *mut RawMachineAssembler, value: CType) -> *mut Node;
-}
-
-impl MakeConstant<i32> for ArgsBuffer<i32> {
-    #[inline(always)]
-    unsafe fn make_constant(this: *mut Self, raw: *mut RawMachineAssembler, value: i32) -> *mut Node {
-        ArgsBuffer::<i32>::make_constant(this, raw, value)
-    }
-}
-
-impl MakeConstant<isize> for ArgsBuffer<isize> {
-    #[inline(always)]
-    unsafe fn make_constant(this: *mut Self, raw: *mut RawMachineAssembler, value: isize) -> *mut Node {
-        ArgsBuffer::<isize>::make_constant_isize(this, raw, value)
-    }
-}
-
-impl MakeConstant<f32> for ArgsBuffer<f32> {
-    #[inline(always)]
-    unsafe fn make_constant(this: *mut Self, raw: *mut RawMachineAssembler, value: f32) -> *mut Node {
-        ArgsBuffer::<f32>::make_constant_f32(this, raw, value)
-    }
-}
-
-impl MakeConstant<f64> for ArgsBuffer<f64> {
-    #[inline(always)]
-    unsafe fn make_constant(this: *mut Self, raw: *mut RawMachineAssembler, value: f64) -> *mut Node {
-        ArgsBuffer::<f64>::make_constant_f64(this, raw, value)
-    }
-}
-
-pub trait LoadInput: Sized {
-    unsafe fn load_input(this: *mut Self, raw: *mut RawMachineAssembler, base: *mut Node, index: i32) -> *mut Node;
-}
-
-impl LoadInput for ArgsBuffer<f64> {
-    #[inline(always)]
-    unsafe fn load_input(this: *mut Self, raw: *mut RawMachineAssembler, base: *mut Node, index: i32) -> *mut Node {
-        ArgsBuffer::<f64>::load_input(this, raw, base, index)
-    }
-}
-
-impl LoadInput for ArgsBuffer<f32> {
-    #[inline(always)]
-    unsafe fn load_input(this: *mut Self, raw: *mut RawMachineAssembler, base: *mut Node, index: i32) -> *mut Node {
-        ArgsBuffer::<f32>::load_input(this, raw, base, index)
-    }
-}
-
-impl LoadInput for ArgsBuffer<i32> {
-    #[inline(always)]
-    unsafe fn load_input(this: *mut Self, raw: *mut RawMachineAssembler, base: *mut Node, index: i32) -> *mut Node {
-        ArgsBuffer::<i32>::load_input(this, raw, base, index)
-    }
-}
-
-impl LoadInput for ArgsBuffer<isize> {
-    #[inline(always)]
-    unsafe fn load_input(this: *mut Self, raw: *mut RawMachineAssembler, base: *mut Node, index: i32) -> *mut Node {
-        ArgsBuffer::<isize>::load_input(this, raw, base, index)
-    }
-}
-
-pub trait StoreOutput: Sized {
-    unsafe fn store_output(this: *mut Self, raw: *mut RawMachineAssembler, value: *mut Node) -> *mut Node;
-}
-
-impl StoreOutput for ArgsBuffer<f64> {
-    #[inline(always)]
-    unsafe fn store_output(this: *mut Self, raw: *mut RawMachineAssembler, value: *mut Node) -> *mut Node {
-        ArgsBuffer::<f64>::store_output(this, raw, value)
-    }
-}
-
-impl StoreOutput for ArgsBuffer<f32> {
-    #[inline(always)]
-    unsafe fn store_output(this: *mut Self, raw: *mut RawMachineAssembler, value: *mut Node) -> *mut Node {
-        ArgsBuffer::<f32>::store_output(this, raw, value)
-    }
-}
-
-impl StoreOutput for ArgsBuffer<i32> {
-    #[inline(always)]
-    unsafe fn store_output(this: *mut Self, raw: *mut RawMachineAssembler, value: *mut Node) -> *mut Node {
-        ArgsBuffer::<i32>::store_output(this, raw, value)
-    }
-}
-
-impl StoreOutput for ArgsBuffer<isize> {
-    #[inline(always)]
-    unsafe fn store_output(this: *mut Self, raw: *mut RawMachineAssembler, value: *mut Node) -> *mut Node {
-        ArgsBuffer::<isize>::store_output(this, raw, value)
-    }
-}
-
 pub trait Mutate: Sized {
     unsafe fn mutate(this: *mut Self);
 }
 
-impl Mutate for ArgsBuffer<i32> {
-    #[inline(always)]
-    unsafe fn mutate(this: *mut Self) { ArgsBuffer::<i32>::mutate(this) }
+pub trait MachTypes: Sized {
+    unsafe fn mach_types() -> *mut MachineType;
 }
 
-impl Mutate for ArgsBuffer<isize> {
-    #[inline(always)]
-    unsafe fn mutate(this: *mut Self) { ArgsBuffer::<isize>::mutate(this) }
-}
-
-impl Mutate for ArgsBuffer<f32> {
-    #[inline(always)]
-    unsafe fn mutate(this: *mut Self) { ArgsBuffer::<f32>::mutate(this) }
-}
-
-impl Mutate for ArgsBuffer<f64> {
-    #[inline(always)]
-    unsafe fn mutate(this: *mut Self) { ArgsBuffer::<f64>::mutate(this) }
-}
+rt::forward!(ArgsBuffer<f64> as MachTypes: mach_types() -> *mut MachineType = ArgsBuffer::<f64>::mach_types);
+rt::forward!(ArgsBuffer<f32> as MachTypes: mach_types() -> *mut MachineType = ArgsBuffer::<f32>::mach_types);
+rt::forward!(ArgsBuffer<isize> as MachTypes: mach_types() -> *mut MachineType = ArgsBuffer::<isize>::mach_types);
+rt::forward!(ArgsBuffer<i32> as MakeConstant<i32>: make_constant(this: *mut Self, raw: *mut RawMachineAssembler, value: i32) -> *mut Node = ArgsBuffer::<i32>::make_constant);
+rt::forward!(ArgsBuffer<isize> as MakeConstant<isize>: make_constant(this: *mut Self, raw: *mut RawMachineAssembler, value: isize) -> *mut Node = ArgsBuffer::<isize>::make_constant_isize);
+rt::forward!(ArgsBuffer<f32> as MakeConstant<f32>: make_constant(this: *mut Self, raw: *mut RawMachineAssembler, value: f32) -> *mut Node = ArgsBuffer::<f32>::make_constant_f32);
+rt::forward!(ArgsBuffer<f64> as MakeConstant<f64>: make_constant(this: *mut Self, raw: *mut RawMachineAssembler, value: f64) -> *mut Node = ArgsBuffer::<f64>::make_constant_f64);
+rt::forward!(ArgsBuffer<f64> as LoadInput: load_input(this: *mut Self, raw: *mut RawMachineAssembler, base: *mut Node, index: i32) -> *mut Node = ArgsBuffer::<f64>::load_input);
+rt::forward!(ArgsBuffer<f32> as LoadInput: load_input(this: *mut Self, raw: *mut RawMachineAssembler, base: *mut Node, index: i32) -> *mut Node = ArgsBuffer::<f32>::load_input);
+rt::forward!(ArgsBuffer<i32> as LoadInput: load_input(this: *mut Self, raw: *mut RawMachineAssembler, base: *mut Node, index: i32) -> *mut Node = ArgsBuffer::<i32>::load_input);
+rt::forward!(ArgsBuffer<isize> as LoadInput: load_input(this: *mut Self, raw: *mut RawMachineAssembler, base: *mut Node, index: i32) -> *mut Node = ArgsBuffer::<isize>::load_input);
+rt::forward!(ArgsBuffer<f64> as StoreOutput: store_output(this: *mut Self, raw: *mut RawMachineAssembler, value: *mut Node) -> *mut Node = ArgsBuffer::<f64>::store_output);
+rt::forward!(ArgsBuffer<f32> as StoreOutput: store_output(this: *mut Self, raw: *mut RawMachineAssembler, value: *mut Node) -> *mut Node = ArgsBuffer::<f32>::store_output);
+rt::forward!(ArgsBuffer<i32> as StoreOutput: store_output(this: *mut Self, raw: *mut RawMachineAssembler, value: *mut Node) -> *mut Node = ArgsBuffer::<i32>::store_output);
+rt::forward!(ArgsBuffer<isize> as StoreOutput: store_output(this: *mut Self, raw: *mut RawMachineAssembler, value: *mut Node) -> *mut Node = ArgsBuffer::<isize>::store_output);
+rt::forward!(ArgsBuffer<i32> as Mutate: mutate(this: *mut Self) = ArgsBuffer::<i32>::mutate);
+rt::forward!(ArgsBuffer<isize> as Mutate: mutate(this: *mut Self) = ArgsBuffer::<isize>::mutate);
+rt::forward!(ArgsBuffer<f32> as Mutate: mutate(this: *mut Self) = ArgsBuffer::<f32>::mutate);
+rt::forward!(ArgsBuffer<f64> as Mutate: mutate(this: *mut Self) = ArgsBuffer::<f64>::mutate);
 
 pub unsafe fn param_count(call_descriptor: *mut CallDescriptor) -> i32 {
     CallDescriptor::parameter_count(call_descriptor) as i32
@@ -1159,6 +1037,18 @@ impl<CType: Copy> Computer<CType> {
     }
 }
 
+pub trait MakeConstant<CType>: Sized {
+    unsafe fn make_constant(this: *mut Self, raw: *mut RawMachineAssembler, value: CType) -> *mut Node;
+}
+
+pub trait LoadInput: Sized {
+    unsafe fn load_input(this: *mut Self, raw: *mut RawMachineAssembler, base: *mut Node, index: i32) -> *mut Node;
+}
+
+pub trait StoreOutput: Sized {
+    unsafe fn store_output(this: *mut Self, raw: *mut RawMachineAssembler, value: *mut Node) -> *mut Node;
+}
+
 pub unsafe fn test_int32_sub(isolate: *mut Isolate, desc: *mut CallDescriptor) {
     let _scope = rt::scoped(HandleScope::new(isolate));
     rt::object!(zone = Zone::construct(Isolate::allocator(isolate), c"TestInt32Sub".as_ptr()));
@@ -1207,11 +1097,8 @@ pub unsafe fn test_int32_sub(isolate: *mut Isolate, desc: *mut CallDescriptor) {
     let wrapper = wrap_with_c_function(isolate, inner_code, desc);
     let msig = CallDescriptor::get_machine_signature(desc, zone);
     rt::local!(
-        runnable = CodeRunner::construct(
-            isolate,
-            wrapper,
-            CSignature::from_machine(zone, msig) as *mut Signature<MachineType>
-        )
+        runnable =
+            CodeRunner::construct(isolate, wrapper, CSignature::from_machine(zone, msig) as *mut MachineSignature)
     );
     let range = ValueHelper::int32_vector();
     for i in rt::values(range.begin(), range.end()) {
@@ -1313,7 +1200,7 @@ pub unsafe fn copy_twenty_int32(isolate: *mut Isolate, desc: *mut CallDescriptor
         for j in 0..num_params {
             *(input as *mut i32).offset(j as isize) = (base as i32).wrapping_add(13 * j);
         }
-        rt::memset_inline(output as *mut rt::c_void, 0i32, size_of::<[i32; 20]>());
+        rt::memset_inline(output as *mut rt::c_void, 0i32, rt::len(output) * size_of::<i32>());
         check_eq!(42, CallHelper::<i32>::call(runnable as *mut CallHelper<i32>), c"42 == runnable.Call()");
         for j in 0..num_params {
             check_eq!(
@@ -1337,10 +1224,7 @@ pub unsafe fn test_run_int32_sub_with_ret(isolate: *mut Isolate, retreg: i32) {
         rt::object!(params = Allocator::construct(&raw mut parray as *mut i32, 2, std::ptr::null_mut::<i32>(), 0));
         rt::object!(rets = Allocator::construct(&raw mut rarray as *mut i32, 1, std::ptr::null_mut::<i32>(), 0));
         let mut config = RegisterConfig::new(params, rets);
-        test_int32_sub(
-            isolate,
-            RegisterConfig::create(&raw mut config, zone, &raw mut sig as *mut Signature<MachineType>),
-        );
+        test_int32_sub(isolate, RegisterConfig::create(&raw mut config, zone, &raw mut sig as *mut MachineSignature));
     }
 }
 
@@ -1398,7 +1282,7 @@ pub unsafe fn test_int32_weighted_sum_of_size(isolate: *mut Isolate, count: i32)
             rt::object!(params = Allocator::construct(&raw mut parray as *mut i32, 1, std::ptr::null_mut::<i32>(), 0));
             rt::object!(rets = Allocator::construct(&raw mut rarray as *mut i32, 1, std::ptr::null_mut::<i32>(), 0));
             let mut config = RegisterConfig::new(params, rets);
-            let desc = RegisterConfig::create(&raw mut config, zone, &raw mut sig as *mut Signature<MachineType>);
+            let desc = RegisterConfig::create(&raw mut config, zone, &raw mut sig as *mut MachineSignature);
             run_computation::<i32>(
                 isolate,
                 desc,
@@ -1684,10 +1568,6 @@ pub unsafe fn run_select_5_f32(isolate: *mut Isolate, desc: *mut CallDescriptor)
     );
 }
 
-pub trait RunSelect<const WHICH: i32>: Sized {
-    unsafe fn run_select(isolate: *mut Isolate, desc: *mut CallDescriptor);
-}
-
 pub unsafe fn run_select_0_i32(isolate: *mut Isolate, desc: *mut CallDescriptor) {
     let count = param_count(desc);
     if count <= 0 {
@@ -1898,69 +1778,22 @@ pub unsafe fn run_select_1_isize(isolate: *mut Isolate, desc: *mut CallDescripto
     );
 }
 
-impl RunSelect<0> for *mut Isolate {
-    #[inline(always)]
-    unsafe fn run_select(isolate: Self, desc: *mut CallDescriptor) { run_select_0_i32(isolate, desc) }
-}
+rt::forward!(*mut Isolate as RunSelect<0>: run_select(isolate: Self, desc: *mut CallDescriptor) = run_select_0_i32);
+rt::forward!(*mut Isolate as RunSelect<11>: run_select(isolate: Self, desc: *mut CallDescriptor) = run_select_11);
+rt::forward!(*mut Isolate as RunSelect<15>: run_select(isolate: Self, desc: *mut CallDescriptor) = run_select_15);
+rt::forward!(*mut Isolate as RunSelect<19>: run_select(isolate: Self, desc: *mut CallDescriptor) = run_select_19);
+rt::forward!(*mut Isolate as RunSelect<1>: run_select(isolate: Self, desc: *mut CallDescriptor) = run_select_1_i32);
+rt::forward!(*mut Isolate as RunSelect<2>: run_select(isolate: Self, desc: *mut CallDescriptor) = run_select_2_i32);
+rt::forward!(*mut Isolate as RunSelect<3>: run_select(isolate: Self, desc: *mut CallDescriptor) = run_select_3_i32);
+rt::forward!(*mut Isolate as RunSelect<45>: run_select(isolate: Self, desc: *mut CallDescriptor) = run_select_45);
+rt::forward!(*mut Isolate as RunSelect<4>: run_select(isolate: Self, desc: *mut CallDescriptor) = run_select_4_i32);
+rt::forward!(*mut Isolate as RunSelect<5>: run_select(isolate: Self, desc: *mut CallDescriptor) = run_select_5_i32);
+rt::forward!(*mut Isolate as RunSelect<62>: run_select(isolate: Self, desc: *mut CallDescriptor) = run_select_62);
+rt::forward!(*mut Isolate as RunSelect<63>: run_select(isolate: Self, desc: *mut CallDescriptor) = run_select_63);
+rt::forward!(*mut Isolate as RunSelect<6>: run_select(isolate: Self, desc: *mut CallDescriptor) = run_select_6);
 
-impl RunSelect<11> for *mut Isolate {
-    #[inline(always)]
-    unsafe fn run_select(isolate: Self, desc: *mut CallDescriptor) { run_select_11(isolate, desc) }
-}
-
-impl RunSelect<15> for *mut Isolate {
-    #[inline(always)]
-    unsafe fn run_select(isolate: Self, desc: *mut CallDescriptor) { run_select_15(isolate, desc) }
-}
-
-impl RunSelect<19> for *mut Isolate {
-    #[inline(always)]
-    unsafe fn run_select(isolate: Self, desc: *mut CallDescriptor) { run_select_19(isolate, desc) }
-}
-
-impl RunSelect<1> for *mut Isolate {
-    #[inline(always)]
-    unsafe fn run_select(isolate: Self, desc: *mut CallDescriptor) { run_select_1_i32(isolate, desc) }
-}
-
-impl RunSelect<2> for *mut Isolate {
-    #[inline(always)]
-    unsafe fn run_select(isolate: Self, desc: *mut CallDescriptor) { run_select_2_i32(isolate, desc) }
-}
-
-impl RunSelect<3> for *mut Isolate {
-    #[inline(always)]
-    unsafe fn run_select(isolate: Self, desc: *mut CallDescriptor) { run_select_3_i32(isolate, desc) }
-}
-
-impl RunSelect<45> for *mut Isolate {
-    #[inline(always)]
-    unsafe fn run_select(isolate: Self, desc: *mut CallDescriptor) { run_select_45(isolate, desc) }
-}
-
-impl RunSelect<4> for *mut Isolate {
-    #[inline(always)]
-    unsafe fn run_select(isolate: Self, desc: *mut CallDescriptor) { run_select_4_i32(isolate, desc) }
-}
-
-impl RunSelect<5> for *mut Isolate {
-    #[inline(always)]
-    unsafe fn run_select(isolate: Self, desc: *mut CallDescriptor) { run_select_5_i32(isolate, desc) }
-}
-
-impl RunSelect<62> for *mut Isolate {
-    #[inline(always)]
-    unsafe fn run_select(isolate: Self, desc: *mut CallDescriptor) { run_select_62(isolate, desc) }
-}
-
-impl RunSelect<63> for *mut Isolate {
-    #[inline(always)]
-    unsafe fn run_select(isolate: Self, desc: *mut CallDescriptor) { run_select_63(isolate, desc) }
-}
-
-impl RunSelect<6> for *mut Isolate {
-    #[inline(always)]
-    unsafe fn run_select(isolate: Self, desc: *mut CallDescriptor) { run_select_6(isolate, desc) }
+pub trait RunSelect<const WHICH: i32>: Sized {
+    unsafe fn run_select(isolate: *mut Isolate, desc: *mut CallDescriptor);
 }
 
 pub unsafe fn test_int32_select<const WHICH: i32>(isolate: *mut Isolate)
@@ -1979,13 +1812,13 @@ where
     let mut i: i32 = WHICH + 1;
     while i <= 64 {
         let mut sig = Int32Signature::new(i);
-        let desc = RegisterConfig::create(&raw mut config, zone, &raw mut sig as *mut Signature<MachineType>);
+        let desc = RegisterConfig::create(&raw mut config, zone, &raw mut sig as *mut MachineSignature);
         <*mut Isolate as RunSelect<WHICH>>::run_select(isolate, desc);
         i += 1;
     }
 }
 
-pub unsafe fn build_select_with_call_0(desc: *mut CallDescriptor, raw: *mut RawMachineAssembler) {
+pub unsafe fn build_select_with_call<const N: usize>(desc: *mut CallDescriptor, raw: *mut RawMachineAssembler) {
     let num_params = param_count(desc);
     let _cmp = cmp_le_impl_i32(num_params, MAX_PARAM_COUNT);
     rt::check!(_cmp, v8_fatal, c"num_params <= kMaxParamCount");
@@ -2005,7 +1838,7 @@ pub unsafe fn build_select_with_call_0(desc: *mut CallDescriptor, raw: *mut RawM
                 AlignmentRequirements::full_unaligned_access_support()
             )
         );
-        RawMachineAssembler::return_(r, RawMachineAssembler::parameter(r, 0));
+        RawMachineAssembler::return_(r, RawMachineAssembler::parameter(r, N));
         inner = compile_graph(
             isolate,
             c"Select-indirection".as_ptr(),
@@ -2034,53 +1867,12 @@ pub unsafe fn build_select_with_call_0(desc: *mut CallDescriptor, raw: *mut RawM
     RawMachineAssembler::return_(raw, call);
 }
 
-pub unsafe fn build_select_with_call_1(desc: *mut CallDescriptor, raw: *mut RawMachineAssembler) {
-    let num_params = param_count(desc);
-    let _cmp = cmp_le_impl_i32(num_params, MAX_PARAM_COUNT);
-    rt::check!(_cmp, v8_fatal, c"num_params <= kMaxParamCount");
-    let inner: Handle<Code>;
-    {
-        let isolate = RawMachineAssembler::isolate(raw);
-        // Build the actual select.
-        rt::object!(zone = Zone::construct(Isolate::allocator(isolate), c"Build_Select_With_Call".as_ptr()));
-        rt::local!(graph = TFGraph::construct(zone));
-        rt::local!(
-            r = RawMachineAssembler::construct(
-                isolate,
-                graph,
-                desc,
-                MachineType::PointerRepresentation(),
-                MachineOperatorBuilder::NO_FLAGS,
-                AlignmentRequirements::full_unaligned_access_support()
-            )
-        );
-        RawMachineAssembler::return_(r, RawMachineAssembler::parameter(r, 1));
-        inner = compile_graph(
-            isolate,
-            c"Select-indirection".as_ptr(),
-            desc,
-            graph,
-            RawMachineAssembler::export_for_test(r),
-        );
-        check!(!inner.base.is_null(), c"!inner.is_null()");
-        check!(is_code_heap_object(inner.deref().base), c"IsCode(*inner)");
-    }
-    // Build a call to the function that does the select.
-    let target = RawMachineAssembler::heap_constant(raw, Handle::<HeapObject>::from_handle::<Code>(inner));
-    let inputs = Zone::allocate_array::<*mut Node>(RawMachineAssembler::zone(raw), num_params.wrapping_add(1) as usize);
-    let mut input_count: i32 = 0;
-    let v = input_count;
-    input_count = v.wrapping_add(1);
-    *inputs.offset(v as isize) = target;
-    for i in 0..num_params {
-        *inputs.offset({
-            let v_2 = input_count;
-            input_count = v_2.wrapping_add(1);
-            v_2
-        } as isize) = RawMachineAssembler::parameter(raw, i as usize);
-    }
-    let call = RawMachineAssembler::call_n(raw, desc, input_count, inputs);
-    RawMachineAssembler::return_(raw, call);
+pub unsafe fn build_select_with_call_by_pointer(desc: *mut CallDescriptor, raw: *mut RawMachineAssembler) {
+    build_select_with_call::<0>(desc, raw)
+}
+
+pub unsafe fn build_select_with_call_by_pointer_1(desc: *mut CallDescriptor, raw: *mut RawMachineAssembler) {
+    build_select_with_call::<1>(desc, raw)
 }
 
 pub unsafe fn mixed_param_test(isolate: *mut Isolate, start: i32) {
@@ -2110,12 +1902,12 @@ pub unsafe fn mixed_param_test(isolate: *mut Isolate, start: i32) {
         rt::object!(allocator = AccountingAllocator::construct());
         rt::object!(zone = Zone::construct(allocator, c"MixedParamTest".as_ptr()));
         let _scope = rt::scoped(HandleScope::new(isolate));
-        let mut builder = SignatureBuilderMachineSignature::new(zone, 1, num_params as usize);
-        SignatureBuilderMachineSignature::add_return(&raw mut builder, *params.offset(which as isize));
+        let mut builder = SignatureBuilder::<MachineSignature, MachineType>::new(zone, 1, num_params as usize);
+        SignatureBuilder::<MachineSignature, MachineType>::add_return(&raw mut builder, *params.offset(which as isize));
         for j in 0..num_params {
-            SignatureBuilderMachineSignature::add_param(&raw mut builder, *params.offset(j as isize));
+            SignatureBuilder::<MachineSignature, MachineType>::add_param(&raw mut builder, *params.offset(j as isize));
         }
-        let sig = SignatureBuilderMachineSignature::get(&raw const builder);
+        let sig = SignatureBuilder::<MachineSignature, MachineType>::get(&raw const builder);
         let desc = RegisterConfig::create(&raw mut config, zone, sig);
         let select: Handle<Code> = {
             // build the select.
@@ -2172,9 +1964,9 @@ pub unsafe fn mixed_param_test(isolate: *mut Isolate, start: i32) {
                 *inputs.offset(v as isize) = target;
                 let mut constant: isize = 0x0102030405060708;
                 for i in 0..num_params {
-                    let param_type = Signature::<MachineType>::get_param(sig, i as usize);
+                    let param_type = MachineSignature::get_param(sig, i as usize);
                     let mut konst: *mut Node = std::ptr::null_mut::<Node>();
-                    if param_type.op_eq(MachineType::Int32()) {
+                    if param_type.eq(MachineType::Int32()) {
                         let mut value: [i32; 1] = [constant as i32];
                         konst = RawMachineAssembler::int32_constant(raw, value[0]);
                         if i == which {
@@ -2182,7 +1974,7 @@ pub unsafe fn mixed_param_test(isolate: *mut Isolate, start: i32) {
                             rt::memcpy(bytes as *mut rt::c_void, &raw mut value as *const rt::c_void, 4i32 as usize);
                         }
                     }
-                    if param_type.op_eq(MachineType::Int64()) {
+                    if param_type.eq(MachineType::Int64()) {
                         let mut value: [isize; 1] = [constant];
                         konst = RawMachineAssembler::int64_constant(raw, value[0]);
                         if i == which {
@@ -2190,7 +1982,7 @@ pub unsafe fn mixed_param_test(isolate: *mut Isolate, start: i32) {
                             rt::memcpy(bytes as *mut rt::c_void, &raw mut value as *const rt::c_void, 8i32 as usize);
                         }
                     }
-                    if param_type.op_eq(MachineType::Float32()) {
+                    if param_type.eq(MachineType::Float32()) {
                         let mut value: [f32; 1] = [constant as f32];
                         konst = RawMachineAssembler::float32_constant(raw, value[0]);
                         if i == which {
@@ -2198,7 +1990,7 @@ pub unsafe fn mixed_param_test(isolate: *mut Isolate, start: i32) {
                             rt::memcpy(bytes as *mut rt::c_void, &raw mut value as *const rt::c_void, 4i32 as usize);
                         }
                     }
-                    if param_type.op_eq(MachineType::Float64()) {
+                    if param_type.eq(MachineType::Float64()) {
                         let mut value: [f64; 1] = [constant as f64];
                         konst = RawMachineAssembler::float64_constant(raw, value[0]);
                         if i == which {
@@ -2217,7 +2009,7 @@ pub unsafe fn mixed_param_test(isolate: *mut Isolate, start: i32) {
                 RawMachineAssembler::store_to_pointer(
                     raw,
                     &raw mut (*output).0 as *mut rt::c_void,
-                    Signature::<MachineType>::get_return(sig, 0).representation(),
+                    MachineSignature::get_return(sig, 0).representation(),
                     call,
                 );
                 expected_ret = constant as i32;
@@ -2269,9 +2061,17 @@ pub static MIXED_PARAM_TEST_TYPES: rt::Global<[MachineType; 19]> = rt::Global::n
     MachineType { representation: MachineRepresentation::Float32, semantic: MachineSemantic::Number },
 ]);
 
+pub trait Construct: Sized {
+    unsafe fn construct(this: *mut Self, isolate: *mut Isolate, zone: *mut Zone, p: MachineType);
+}
+
+pub trait Call<Params0, ReturnType>: Sized {
+    unsafe fn call(this: *mut Self, p: Params0) -> ReturnType;
+}
+
 pub unsafe fn test_stack_slot<T: Copy>(isolate: *mut Isolate, slot_type: MachineType, expected: T)
 where
-    BufferedRawMachineAssemblerTester<T>: rt::Destroy + Construct_3 + Return + Call_2<T, T>,
+    BufferedRawMachineAssemblerTester<T>: rt::Destroy + Construct + Return + Call<T, T>,
     T: CmpEqImpl<T>,
 {
     // Test: Generate with a function f which reserves a stack slot, call an inner
@@ -2298,14 +2098,14 @@ where
     let mut config = RegisterConfig::new(palloc, ralloc);
     rt::object!(zone = Zone::construct(Isolate::allocator(isolate), c"TestStackSlot".as_ptr()));
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let mut builder = SignatureBuilderMachineSignature::new(zone, 1, 12);
-    SignatureBuilderMachineSignature::add_return(&raw mut builder, MachineType::Int32());
+    let mut builder = SignatureBuilder::<MachineSignature, MachineType>::new(zone, 1, 12);
+    SignatureBuilder::<MachineSignature, MachineType>::add_return(&raw mut builder, MachineType::Int32());
     for _ in 0..10i32 {
-        SignatureBuilderMachineSignature::add_param(&raw mut builder, MachineType::Int32());
+        SignatureBuilder::<MachineSignature, MachineType>::add_param(&raw mut builder, MachineType::Int32());
     }
-    SignatureBuilderMachineSignature::add_param(&raw mut builder, slot_type);
-    SignatureBuilderMachineSignature::add_param(&raw mut builder, MachineType::Pointer());
-    let sig = SignatureBuilderMachineSignature::get(&raw const builder);
+    SignatureBuilder::<MachineSignature, MachineType>::add_param(&raw mut builder, slot_type);
+    SignatureBuilder::<MachineSignature, MachineType>::add_param(&raw mut builder, MachineType::Pointer());
+    let sig = SignatureBuilder::<MachineSignature, MachineType>::get(&raw const builder);
     let desc = RegisterConfig::create(&raw mut config, zone, sig);
     // Create inner function g. g has lots of parameters so that they are passed
     // over the stack.
@@ -2332,7 +2132,7 @@ where
     // Create function f with a stack slot which calls the inner function g.
     rt::object!(
         BufferedRawMachineAssemblerTester<T>,
-        f = <BufferedRawMachineAssemblerTester<T> as Construct_3>::construct(isolate, zone, slot_type)
+        f = <BufferedRawMachineAssemblerTester<T> as Construct>::construct(isolate, zone, slot_type)
     );
     let target = RawMachineAssembler::heap_constant(
         &raw mut (*f).base.base_raw_machine_assembler,
@@ -2375,7 +2175,7 @@ where
     );
     let _cmp = <T as CmpEqImpl<T>>::cmp_eq_impl(
         expected,
-        <BufferedRawMachineAssemblerTester<T> as Call_2<T, T>>::call(f, expected),
+        <BufferedRawMachineAssemblerTester<T> as Call<T, T>>::call(f, expected),
     );
     rt::check!(_cmp, v8_fatal, c"expected == f.Call(expected)");
 }
@@ -2383,16 +2183,14 @@ where
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunNativeCallsTestRunInt32SubAllAllocatablePairs0Test {
-    pub base: WithInternalIsolateMixin<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: InternalTestWithIsolate,
 }
 
 impl RunNativeCallsTestRunInt32SubAllAllocatablePairs0Test {
     pub unsafe fn test_body(this: *mut Self) {
         if 0 < NUM_REGISTERS && RegisterConfiguration::is_allocatable_general_code(RegisterConfiguration::default(), 0)
         {
-            test_run_int32_sub_with_ret(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), 0);
+            test_run_int32_sub_with_ret(TestWithIsolate::i_isolate(this as *const TestWithIsolate), 0);
         }
     }
 }
@@ -2401,71 +2199,24 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunNativeCallsTestRunInt32SubAllAllocatablePairs0Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunNativeCallsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"Run_Int32Sub_all_allocatable_pairs_0".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    955,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_isolate_with_internal_isolate_mixin(),
-            SuiteApiResolverTestWithIsolate::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                955,
-            ),
-            SuiteApiResolverTestWithIsolate::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                955,
-            ),
-            UniquePtrRunNativeCallsTestRunInt32SubAllAllocatablePairs0Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunNativeCallsTestRunInt32SubAllAllocatablePairs0Test>>(TestFactoryImplVtable::<RunNativeCallsTestRunInt32SubAllAllocatablePairs0Test>::new_run_native_calls_test_run_int32_sub_all_allocatable_pairs_0_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunNativeCallsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Run_Int32Sub_all_allocatable_pairs_0".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 955)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), 955), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), 955), UniquePtrRunNativeCallsTestRunInt32SubAllAllocatablePairs0Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunNativeCallsTestRunInt32SubAllAllocatablePairs0Test>, UniquePtrRunNativeCallsTestRunInt32SubAllAllocatablePairs0Test>(TestFactoryImpl::<RunNativeCallsTestRunInt32SubAllAllocatablePairs0Test>::new_run_native_calls_test_run_int32_sub_all_allocatable_pairs_0_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl RunNativeCallsTestRunInt32SubAllAllocatablePairs0Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::construct_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
         *(this as *mut *const rt::Table) =
-            &raw const RUN_NATIVE_CALLS_TEST_RUN_INT32_SUB_ALL_ALLOCATABLE_PAIRS0_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_NATIVE_CALLS_TEST_RUN_INT32_SUB_ALL_ALLOCATABLE_PAIRS0_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::destroy_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
     }
 }
@@ -2503,16 +2254,14 @@ pub static RUN_NATIVE_CALLS_TEST_RUN_INT32_SUB_ALL_ALLOCATABLE_PAIRS0_TEST_VTABL
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunNativeCallsTestRunInt32SubAllAllocatablePairs1Test {
-    pub base: WithInternalIsolateMixin<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: InternalTestWithIsolate,
 }
 
 impl RunNativeCallsTestRunInt32SubAllAllocatablePairs1Test {
     pub unsafe fn test_body(this: *mut Self) {
         if 1 < NUM_REGISTERS && RegisterConfiguration::is_allocatable_general_code(RegisterConfiguration::default(), 1)
         {
-            test_run_int32_sub_with_ret(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), 1);
+            test_run_int32_sub_with_ret(TestWithIsolate::i_isolate(this as *const TestWithIsolate), 1);
         }
     }
 }
@@ -2522,71 +2271,24 @@ pub static RUN_NATIVE_CALLS_TEST_RUN_INT32_SUB_ALL_ALLOCATABLE_PAIRS_1_TEST_TEST
 
 pub unsafe fn start_run_native_calls_test_run_int32_sub_all_allocatable_pairs_1_test_test_info() {
     *RUN_NATIVE_CALLS_TEST_RUN_INT32_SUB_ALL_ALLOCATABLE_PAIRS_1_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunNativeCallsTestRunInt32SubAllAllocatablePairs1Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunNativeCallsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"Run_Int32Sub_all_allocatable_pairs_1".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    956,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_isolate_with_internal_isolate_mixin(),
-            SuiteApiResolverTestWithIsolate::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                956,
-            ),
-            SuiteApiResolverTestWithIsolate::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                956,
-            ),
-            UniquePtrRunNativeCallsTestRunInt32SubAllAllocatablePairs1Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunNativeCallsTestRunInt32SubAllAllocatablePairs1Test>>(TestFactoryImplVtable::<RunNativeCallsTestRunInt32SubAllAllocatablePairs1Test>::new_run_native_calls_test_run_int32_sub_all_allocatable_pairs_1_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunNativeCallsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Run_Int32Sub_all_allocatable_pairs_1".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 956)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), 956), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), 956), UniquePtrRunNativeCallsTestRunInt32SubAllAllocatablePairs1Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunNativeCallsTestRunInt32SubAllAllocatablePairs1Test>, UniquePtrRunNativeCallsTestRunInt32SubAllAllocatablePairs1Test>(TestFactoryImpl::<RunNativeCallsTestRunInt32SubAllAllocatablePairs1Test>::new_run_native_calls_test_run_int32_sub_all_allocatable_pairs_1_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl RunNativeCallsTestRunInt32SubAllAllocatablePairs1Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::construct_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
         *(this as *mut *const rt::Table) =
-            &raw const RUN_NATIVE_CALLS_TEST_RUN_INT32_SUB_ALL_ALLOCATABLE_PAIRS1_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_NATIVE_CALLS_TEST_RUN_INT32_SUB_ALL_ALLOCATABLE_PAIRS1_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::destroy_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
     }
 }
@@ -2624,16 +2326,14 @@ pub static RUN_NATIVE_CALLS_TEST_RUN_INT32_SUB_ALL_ALLOCATABLE_PAIRS1_TEST_VTABL
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunNativeCallsTestRunInt32SubAllAllocatablePairs2Test {
-    pub base: WithInternalIsolateMixin<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: InternalTestWithIsolate,
 }
 
 impl RunNativeCallsTestRunInt32SubAllAllocatablePairs2Test {
     pub unsafe fn test_body(this: *mut Self) {
         if 2 < NUM_REGISTERS && RegisterConfiguration::is_allocatable_general_code(RegisterConfiguration::default(), 2)
         {
-            test_run_int32_sub_with_ret(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), 2);
+            test_run_int32_sub_with_ret(TestWithIsolate::i_isolate(this as *const TestWithIsolate), 2);
         }
     }
 }
@@ -2643,71 +2343,24 @@ pub static RUN_NATIVE_CALLS_TEST_RUN_INT32_SUB_ALL_ALLOCATABLE_PAIRS_2_TEST_TEST
 
 pub unsafe fn start_run_native_calls_test_run_int32_sub_all_allocatable_pairs_2_test_test_info() {
     *RUN_NATIVE_CALLS_TEST_RUN_INT32_SUB_ALL_ALLOCATABLE_PAIRS_2_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunNativeCallsTestRunInt32SubAllAllocatablePairs2Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunNativeCallsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"Run_Int32Sub_all_allocatable_pairs_2".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    957,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_isolate_with_internal_isolate_mixin(),
-            SuiteApiResolverTestWithIsolate::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                957,
-            ),
-            SuiteApiResolverTestWithIsolate::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                957,
-            ),
-            UniquePtrRunNativeCallsTestRunInt32SubAllAllocatablePairs2Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunNativeCallsTestRunInt32SubAllAllocatablePairs2Test>>(TestFactoryImplVtable::<RunNativeCallsTestRunInt32SubAllAllocatablePairs2Test>::new_run_native_calls_test_run_int32_sub_all_allocatable_pairs_2_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunNativeCallsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Run_Int32Sub_all_allocatable_pairs_2".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 957)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), 957), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), 957), UniquePtrRunNativeCallsTestRunInt32SubAllAllocatablePairs2Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunNativeCallsTestRunInt32SubAllAllocatablePairs2Test>, UniquePtrRunNativeCallsTestRunInt32SubAllAllocatablePairs2Test>(TestFactoryImpl::<RunNativeCallsTestRunInt32SubAllAllocatablePairs2Test>::new_run_native_calls_test_run_int32_sub_all_allocatable_pairs_2_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl RunNativeCallsTestRunInt32SubAllAllocatablePairs2Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::construct_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
         *(this as *mut *const rt::Table) =
-            &raw const RUN_NATIVE_CALLS_TEST_RUN_INT32_SUB_ALL_ALLOCATABLE_PAIRS2_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_NATIVE_CALLS_TEST_RUN_INT32_SUB_ALL_ALLOCATABLE_PAIRS2_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::destroy_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
     }
 }
@@ -2745,16 +2398,14 @@ pub static RUN_NATIVE_CALLS_TEST_RUN_INT32_SUB_ALL_ALLOCATABLE_PAIRS2_TEST_VTABL
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunNativeCallsTestRunInt32SubAllAllocatablePairs3Test {
-    pub base: WithInternalIsolateMixin<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: InternalTestWithIsolate,
 }
 
 impl RunNativeCallsTestRunInt32SubAllAllocatablePairs3Test {
     pub unsafe fn test_body(this: *mut Self) {
         if 3 < NUM_REGISTERS && RegisterConfiguration::is_allocatable_general_code(RegisterConfiguration::default(), 3)
         {
-            test_run_int32_sub_with_ret(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), 3);
+            test_run_int32_sub_with_ret(TestWithIsolate::i_isolate(this as *const TestWithIsolate), 3);
         }
     }
 }
@@ -2764,71 +2415,24 @@ pub static RUN_NATIVE_CALLS_TEST_RUN_INT32_SUB_ALL_ALLOCATABLE_PAIRS_3_TEST_TEST
 
 pub unsafe fn start_run_native_calls_test_run_int32_sub_all_allocatable_pairs_3_test_test_info() {
     *RUN_NATIVE_CALLS_TEST_RUN_INT32_SUB_ALL_ALLOCATABLE_PAIRS_3_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunNativeCallsTestRunInt32SubAllAllocatablePairs3Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunNativeCallsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"Run_Int32Sub_all_allocatable_pairs_3".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    958,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_isolate_with_internal_isolate_mixin(),
-            SuiteApiResolverTestWithIsolate::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                958,
-            ),
-            SuiteApiResolverTestWithIsolate::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                958,
-            ),
-            UniquePtrRunNativeCallsTestRunInt32SubAllAllocatablePairs3Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunNativeCallsTestRunInt32SubAllAllocatablePairs3Test>>(TestFactoryImplVtable::<RunNativeCallsTestRunInt32SubAllAllocatablePairs3Test>::new_run_native_calls_test_run_int32_sub_all_allocatable_pairs_3_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunNativeCallsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Run_Int32Sub_all_allocatable_pairs_3".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 958)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), 958), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), 958), UniquePtrRunNativeCallsTestRunInt32SubAllAllocatablePairs3Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunNativeCallsTestRunInt32SubAllAllocatablePairs3Test>, UniquePtrRunNativeCallsTestRunInt32SubAllAllocatablePairs3Test>(TestFactoryImpl::<RunNativeCallsTestRunInt32SubAllAllocatablePairs3Test>::new_run_native_calls_test_run_int32_sub_all_allocatable_pairs_3_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl RunNativeCallsTestRunInt32SubAllAllocatablePairs3Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::construct_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
         *(this as *mut *const rt::Table) =
-            &raw const RUN_NATIVE_CALLS_TEST_RUN_INT32_SUB_ALL_ALLOCATABLE_PAIRS3_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_NATIVE_CALLS_TEST_RUN_INT32_SUB_ALL_ALLOCATABLE_PAIRS3_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::destroy_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
     }
 }
@@ -2866,16 +2470,14 @@ pub static RUN_NATIVE_CALLS_TEST_RUN_INT32_SUB_ALL_ALLOCATABLE_PAIRS3_TEST_VTABL
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunNativeCallsTestRunInt32SubAllAllocatablePairs4Test {
-    pub base: WithInternalIsolateMixin<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: InternalTestWithIsolate,
 }
 
 impl RunNativeCallsTestRunInt32SubAllAllocatablePairs4Test {
     pub unsafe fn test_body(this: *mut Self) {
         if 4 < NUM_REGISTERS && RegisterConfiguration::is_allocatable_general_code(RegisterConfiguration::default(), 4)
         {
-            test_run_int32_sub_with_ret(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), 4);
+            test_run_int32_sub_with_ret(TestWithIsolate::i_isolate(this as *const TestWithIsolate), 4);
         }
     }
 }
@@ -2885,71 +2487,24 @@ pub static RUN_NATIVE_CALLS_TEST_RUN_INT32_SUB_ALL_ALLOCATABLE_PAIRS_4_TEST_TEST
 
 pub unsafe fn start_run_native_calls_test_run_int32_sub_all_allocatable_pairs_4_test_test_info() {
     *RUN_NATIVE_CALLS_TEST_RUN_INT32_SUB_ALL_ALLOCATABLE_PAIRS_4_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunNativeCallsTestRunInt32SubAllAllocatablePairs4Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunNativeCallsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"Run_Int32Sub_all_allocatable_pairs_4".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    959,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_isolate_with_internal_isolate_mixin(),
-            SuiteApiResolverTestWithIsolate::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                959,
-            ),
-            SuiteApiResolverTestWithIsolate::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                959,
-            ),
-            UniquePtrRunNativeCallsTestRunInt32SubAllAllocatablePairs4Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunNativeCallsTestRunInt32SubAllAllocatablePairs4Test>>(TestFactoryImplVtable::<RunNativeCallsTestRunInt32SubAllAllocatablePairs4Test>::new_run_native_calls_test_run_int32_sub_all_allocatable_pairs_4_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunNativeCallsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Run_Int32Sub_all_allocatable_pairs_4".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 959)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), 959), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), 959), UniquePtrRunNativeCallsTestRunInt32SubAllAllocatablePairs4Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunNativeCallsTestRunInt32SubAllAllocatablePairs4Test>, UniquePtrRunNativeCallsTestRunInt32SubAllAllocatablePairs4Test>(TestFactoryImpl::<RunNativeCallsTestRunInt32SubAllAllocatablePairs4Test>::new_run_native_calls_test_run_int32_sub_all_allocatable_pairs_4_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl RunNativeCallsTestRunInt32SubAllAllocatablePairs4Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::construct_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
         *(this as *mut *const rt::Table) =
-            &raw const RUN_NATIVE_CALLS_TEST_RUN_INT32_SUB_ALL_ALLOCATABLE_PAIRS4_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_NATIVE_CALLS_TEST_RUN_INT32_SUB_ALL_ALLOCATABLE_PAIRS4_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::destroy_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
     }
 }
@@ -2987,16 +2542,14 @@ pub static RUN_NATIVE_CALLS_TEST_RUN_INT32_SUB_ALL_ALLOCATABLE_PAIRS4_TEST_VTABL
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunNativeCallsTestRunInt32SubAllAllocatablePairs5Test {
-    pub base: WithInternalIsolateMixin<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: InternalTestWithIsolate,
 }
 
 impl RunNativeCallsTestRunInt32SubAllAllocatablePairs5Test {
     pub unsafe fn test_body(this: *mut Self) {
         if 5 < NUM_REGISTERS && RegisterConfiguration::is_allocatable_general_code(RegisterConfiguration::default(), 5)
         {
-            test_run_int32_sub_with_ret(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), 5);
+            test_run_int32_sub_with_ret(TestWithIsolate::i_isolate(this as *const TestWithIsolate), 5);
         }
     }
 }
@@ -3006,71 +2559,24 @@ pub static RUN_NATIVE_CALLS_TEST_RUN_INT32_SUB_ALL_ALLOCATABLE_PAIRS_5_TEST_TEST
 
 pub unsafe fn start_run_native_calls_test_run_int32_sub_all_allocatable_pairs_5_test_test_info() {
     *RUN_NATIVE_CALLS_TEST_RUN_INT32_SUB_ALL_ALLOCATABLE_PAIRS_5_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunNativeCallsTestRunInt32SubAllAllocatablePairs5Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunNativeCallsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"Run_Int32Sub_all_allocatable_pairs_5".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    960,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_isolate_with_internal_isolate_mixin(),
-            SuiteApiResolverTestWithIsolate::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                960,
-            ),
-            SuiteApiResolverTestWithIsolate::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                960,
-            ),
-            UniquePtrRunNativeCallsTestRunInt32SubAllAllocatablePairs5Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunNativeCallsTestRunInt32SubAllAllocatablePairs5Test>>(TestFactoryImplVtable::<RunNativeCallsTestRunInt32SubAllAllocatablePairs5Test>::new_run_native_calls_test_run_int32_sub_all_allocatable_pairs_5_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunNativeCallsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Run_Int32Sub_all_allocatable_pairs_5".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 960)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), 960), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), 960), UniquePtrRunNativeCallsTestRunInt32SubAllAllocatablePairs5Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunNativeCallsTestRunInt32SubAllAllocatablePairs5Test>, UniquePtrRunNativeCallsTestRunInt32SubAllAllocatablePairs5Test>(TestFactoryImpl::<RunNativeCallsTestRunInt32SubAllAllocatablePairs5Test>::new_run_native_calls_test_run_int32_sub_all_allocatable_pairs_5_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl RunNativeCallsTestRunInt32SubAllAllocatablePairs5Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::construct_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
         *(this as *mut *const rt::Table) =
-            &raw const RUN_NATIVE_CALLS_TEST_RUN_INT32_SUB_ALL_ALLOCATABLE_PAIRS5_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_NATIVE_CALLS_TEST_RUN_INT32_SUB_ALL_ALLOCATABLE_PAIRS5_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::destroy_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
     }
 }
@@ -3108,16 +2614,14 @@ pub static RUN_NATIVE_CALLS_TEST_RUN_INT32_SUB_ALL_ALLOCATABLE_PAIRS5_TEST_VTABL
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunNativeCallsTestRunInt32SubAllAllocatablePairs6Test {
-    pub base: WithInternalIsolateMixin<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: InternalTestWithIsolate,
 }
 
 impl RunNativeCallsTestRunInt32SubAllAllocatablePairs6Test {
     pub unsafe fn test_body(this: *mut Self) {
         if 6 < NUM_REGISTERS && RegisterConfiguration::is_allocatable_general_code(RegisterConfiguration::default(), 6)
         {
-            test_run_int32_sub_with_ret(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), 6);
+            test_run_int32_sub_with_ret(TestWithIsolate::i_isolate(this as *const TestWithIsolate), 6);
         }
     }
 }
@@ -3127,71 +2631,24 @@ pub static RUN_NATIVE_CALLS_TEST_RUN_INT32_SUB_ALL_ALLOCATABLE_PAIRS_6_TEST_TEST
 
 pub unsafe fn start_run_native_calls_test_run_int32_sub_all_allocatable_pairs_6_test_test_info() {
     *RUN_NATIVE_CALLS_TEST_RUN_INT32_SUB_ALL_ALLOCATABLE_PAIRS_6_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunNativeCallsTestRunInt32SubAllAllocatablePairs6Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunNativeCallsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"Run_Int32Sub_all_allocatable_pairs_6".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    961,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_isolate_with_internal_isolate_mixin(),
-            SuiteApiResolverTestWithIsolate::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                961,
-            ),
-            SuiteApiResolverTestWithIsolate::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                961,
-            ),
-            UniquePtrRunNativeCallsTestRunInt32SubAllAllocatablePairs6Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunNativeCallsTestRunInt32SubAllAllocatablePairs6Test>>(TestFactoryImplVtable::<RunNativeCallsTestRunInt32SubAllAllocatablePairs6Test>::new_run_native_calls_test_run_int32_sub_all_allocatable_pairs_6_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunNativeCallsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Run_Int32Sub_all_allocatable_pairs_6".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 961)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), 961), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), 961), UniquePtrRunNativeCallsTestRunInt32SubAllAllocatablePairs6Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunNativeCallsTestRunInt32SubAllAllocatablePairs6Test>, UniquePtrRunNativeCallsTestRunInt32SubAllAllocatablePairs6Test>(TestFactoryImpl::<RunNativeCallsTestRunInt32SubAllAllocatablePairs6Test>::new_run_native_calls_test_run_int32_sub_all_allocatable_pairs_6_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl RunNativeCallsTestRunInt32SubAllAllocatablePairs6Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::construct_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
         *(this as *mut *const rt::Table) =
-            &raw const RUN_NATIVE_CALLS_TEST_RUN_INT32_SUB_ALL_ALLOCATABLE_PAIRS6_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_NATIVE_CALLS_TEST_RUN_INT32_SUB_ALL_ALLOCATABLE_PAIRS6_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::destroy_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
     }
 }
@@ -3229,16 +2686,14 @@ pub static RUN_NATIVE_CALLS_TEST_RUN_INT32_SUB_ALL_ALLOCATABLE_PAIRS6_TEST_VTABL
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunNativeCallsTestRunInt32SubAllAllocatablePairs7Test {
-    pub base: WithInternalIsolateMixin<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: InternalTestWithIsolate,
 }
 
 impl RunNativeCallsTestRunInt32SubAllAllocatablePairs7Test {
     pub unsafe fn test_body(this: *mut Self) {
         if 7 < NUM_REGISTERS && RegisterConfiguration::is_allocatable_general_code(RegisterConfiguration::default(), 7)
         {
-            test_run_int32_sub_with_ret(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), 7);
+            test_run_int32_sub_with_ret(TestWithIsolate::i_isolate(this as *const TestWithIsolate), 7);
         }
     }
 }
@@ -3248,71 +2703,24 @@ pub static RUN_NATIVE_CALLS_TEST_RUN_INT32_SUB_ALL_ALLOCATABLE_PAIRS_7_TEST_TEST
 
 pub unsafe fn start_run_native_calls_test_run_int32_sub_all_allocatable_pairs_7_test_test_info() {
     *RUN_NATIVE_CALLS_TEST_RUN_INT32_SUB_ALL_ALLOCATABLE_PAIRS_7_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunNativeCallsTestRunInt32SubAllAllocatablePairs7Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunNativeCallsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"Run_Int32Sub_all_allocatable_pairs_7".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    962,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_isolate_with_internal_isolate_mixin(),
-            SuiteApiResolverTestWithIsolate::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                962,
-            ),
-            SuiteApiResolverTestWithIsolate::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                962,
-            ),
-            UniquePtrRunNativeCallsTestRunInt32SubAllAllocatablePairs7Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunNativeCallsTestRunInt32SubAllAllocatablePairs7Test>>(TestFactoryImplVtable::<RunNativeCallsTestRunInt32SubAllAllocatablePairs7Test>::new_run_native_calls_test_run_int32_sub_all_allocatable_pairs_7_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunNativeCallsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Run_Int32Sub_all_allocatable_pairs_7".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 962)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), 962), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), 962), UniquePtrRunNativeCallsTestRunInt32SubAllAllocatablePairs7Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunNativeCallsTestRunInt32SubAllAllocatablePairs7Test>, UniquePtrRunNativeCallsTestRunInt32SubAllAllocatablePairs7Test>(TestFactoryImpl::<RunNativeCallsTestRunInt32SubAllAllocatablePairs7Test>::new_run_native_calls_test_run_int32_sub_all_allocatable_pairs_7_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl RunNativeCallsTestRunInt32SubAllAllocatablePairs7Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::construct_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
         *(this as *mut *const rt::Table) =
-            &raw const RUN_NATIVE_CALLS_TEST_RUN_INT32_SUB_ALL_ALLOCATABLE_PAIRS7_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_NATIVE_CALLS_TEST_RUN_INT32_SUB_ALL_ALLOCATABLE_PAIRS7_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::destroy_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
     }
 }
@@ -3350,16 +2758,14 @@ pub static RUN_NATIVE_CALLS_TEST_RUN_INT32_SUB_ALL_ALLOCATABLE_PAIRS7_TEST_VTABL
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunNativeCallsTestRunInt32SubAllAllocatablePairs8Test {
-    pub base: WithInternalIsolateMixin<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: InternalTestWithIsolate,
 }
 
 impl RunNativeCallsTestRunInt32SubAllAllocatablePairs8Test {
     pub unsafe fn test_body(this: *mut Self) {
         if 8 < NUM_REGISTERS && RegisterConfiguration::is_allocatable_general_code(RegisterConfiguration::default(), 8)
         {
-            test_run_int32_sub_with_ret(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), 8);
+            test_run_int32_sub_with_ret(TestWithIsolate::i_isolate(this as *const TestWithIsolate), 8);
         }
     }
 }
@@ -3369,71 +2775,24 @@ pub static RUN_NATIVE_CALLS_TEST_RUN_INT32_SUB_ALL_ALLOCATABLE_PAIRS_8_TEST_TEST
 
 pub unsafe fn start_run_native_calls_test_run_int32_sub_all_allocatable_pairs_8_test_test_info() {
     *RUN_NATIVE_CALLS_TEST_RUN_INT32_SUB_ALL_ALLOCATABLE_PAIRS_8_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunNativeCallsTestRunInt32SubAllAllocatablePairs8Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunNativeCallsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"Run_Int32Sub_all_allocatable_pairs_8".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    963,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_isolate_with_internal_isolate_mixin(),
-            SuiteApiResolverTestWithIsolate::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                963,
-            ),
-            SuiteApiResolverTestWithIsolate::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                963,
-            ),
-            UniquePtrRunNativeCallsTestRunInt32SubAllAllocatablePairs8Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunNativeCallsTestRunInt32SubAllAllocatablePairs8Test>>(TestFactoryImplVtable::<RunNativeCallsTestRunInt32SubAllAllocatablePairs8Test>::new_run_native_calls_test_run_int32_sub_all_allocatable_pairs_8_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunNativeCallsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Run_Int32Sub_all_allocatable_pairs_8".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 963)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), 963), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), 963), UniquePtrRunNativeCallsTestRunInt32SubAllAllocatablePairs8Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunNativeCallsTestRunInt32SubAllAllocatablePairs8Test>, UniquePtrRunNativeCallsTestRunInt32SubAllAllocatablePairs8Test>(TestFactoryImpl::<RunNativeCallsTestRunInt32SubAllAllocatablePairs8Test>::new_run_native_calls_test_run_int32_sub_all_allocatable_pairs_8_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl RunNativeCallsTestRunInt32SubAllAllocatablePairs8Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::construct_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
         *(this as *mut *const rt::Table) =
-            &raw const RUN_NATIVE_CALLS_TEST_RUN_INT32_SUB_ALL_ALLOCATABLE_PAIRS8_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_NATIVE_CALLS_TEST_RUN_INT32_SUB_ALL_ALLOCATABLE_PAIRS8_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::destroy_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
     }
 }
@@ -3471,16 +2830,14 @@ pub static RUN_NATIVE_CALLS_TEST_RUN_INT32_SUB_ALL_ALLOCATABLE_PAIRS8_TEST_VTABL
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunNativeCallsTestRunInt32SubAllAllocatablePairs9Test {
-    pub base: WithInternalIsolateMixin<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: InternalTestWithIsolate,
 }
 
 impl RunNativeCallsTestRunInt32SubAllAllocatablePairs9Test {
     pub unsafe fn test_body(this: *mut Self) {
         if 9 < NUM_REGISTERS && RegisterConfiguration::is_allocatable_general_code(RegisterConfiguration::default(), 9)
         {
-            test_run_int32_sub_with_ret(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), 9);
+            test_run_int32_sub_with_ret(TestWithIsolate::i_isolate(this as *const TestWithIsolate), 9);
         }
     }
 }
@@ -3490,71 +2847,24 @@ pub static RUN_NATIVE_CALLS_TEST_RUN_INT32_SUB_ALL_ALLOCATABLE_PAIRS_9_TEST_TEST
 
 pub unsafe fn start_run_native_calls_test_run_int32_sub_all_allocatable_pairs_9_test_test_info() {
     *RUN_NATIVE_CALLS_TEST_RUN_INT32_SUB_ALL_ALLOCATABLE_PAIRS_9_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunNativeCallsTestRunInt32SubAllAllocatablePairs9Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunNativeCallsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"Run_Int32Sub_all_allocatable_pairs_9".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    964,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_isolate_with_internal_isolate_mixin(),
-            SuiteApiResolverTestWithIsolate::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                964,
-            ),
-            SuiteApiResolverTestWithIsolate::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                964,
-            ),
-            UniquePtrRunNativeCallsTestRunInt32SubAllAllocatablePairs9Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunNativeCallsTestRunInt32SubAllAllocatablePairs9Test>>(TestFactoryImplVtable::<RunNativeCallsTestRunInt32SubAllAllocatablePairs9Test>::new_run_native_calls_test_run_int32_sub_all_allocatable_pairs_9_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunNativeCallsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Run_Int32Sub_all_allocatable_pairs_9".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 964)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), 964), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), 964), UniquePtrRunNativeCallsTestRunInt32SubAllAllocatablePairs9Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunNativeCallsTestRunInt32SubAllAllocatablePairs9Test>, UniquePtrRunNativeCallsTestRunInt32SubAllAllocatablePairs9Test>(TestFactoryImpl::<RunNativeCallsTestRunInt32SubAllAllocatablePairs9Test>::new_run_native_calls_test_run_int32_sub_all_allocatable_pairs_9_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl RunNativeCallsTestRunInt32SubAllAllocatablePairs9Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::construct_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
         *(this as *mut *const rt::Table) =
-            &raw const RUN_NATIVE_CALLS_TEST_RUN_INT32_SUB_ALL_ALLOCATABLE_PAIRS9_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_NATIVE_CALLS_TEST_RUN_INT32_SUB_ALL_ALLOCATABLE_PAIRS9_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::destroy_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
     }
 }
@@ -3592,9 +2902,7 @@ pub static RUN_NATIVE_CALLS_TEST_RUN_INT32_SUB_ALL_ALLOCATABLE_PAIRS9_TEST_VTABL
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunNativeCallsTestRunInt32SubAllAllocatablePairs10Test {
-    pub base: WithInternalIsolateMixin<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: InternalTestWithIsolate,
 }
 
 impl RunNativeCallsTestRunInt32SubAllAllocatablePairs10Test {
@@ -3602,7 +2910,7 @@ impl RunNativeCallsTestRunInt32SubAllAllocatablePairs10Test {
         if 10 < NUM_REGISTERS
             && RegisterConfiguration::is_allocatable_general_code(RegisterConfiguration::default(), 10)
         {
-            test_run_int32_sub_with_ret(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), 10);
+            test_run_int32_sub_with_ret(TestWithIsolate::i_isolate(this as *const TestWithIsolate), 10);
         }
     }
 }
@@ -3612,71 +2920,24 @@ pub static RUN_NATIVE_CALLS_TEST_RUN_INT32_SUB_ALL_ALLOCATABLE_PAIRS_10_TEST_TES
 
 pub unsafe fn start_run_native_calls_test_run_int32_sub_all_allocatable_pairs_10_test_test_info() {
     *RUN_NATIVE_CALLS_TEST_RUN_INT32_SUB_ALL_ALLOCATABLE_PAIRS_10_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunNativeCallsTestRunInt32SubAllAllocatablePairs10Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunNativeCallsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"Run_Int32Sub_all_allocatable_pairs_10".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    965,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_isolate_with_internal_isolate_mixin(),
-            SuiteApiResolverTestWithIsolate::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                965,
-            ),
-            SuiteApiResolverTestWithIsolate::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                965,
-            ),
-            UniquePtrRunNativeCallsTestRunInt32SubAllAllocatablePairs10Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunNativeCallsTestRunInt32SubAllAllocatablePairs10Test>>(TestFactoryImplVtable::<RunNativeCallsTestRunInt32SubAllAllocatablePairs10Test>::new_run_native_calls_test_run_int32_sub_all_allocatable_pairs_10_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunNativeCallsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Run_Int32Sub_all_allocatable_pairs_10".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 965)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), 965), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), 965), UniquePtrRunNativeCallsTestRunInt32SubAllAllocatablePairs10Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunNativeCallsTestRunInt32SubAllAllocatablePairs10Test>, UniquePtrRunNativeCallsTestRunInt32SubAllAllocatablePairs10Test>(TestFactoryImpl::<RunNativeCallsTestRunInt32SubAllAllocatablePairs10Test>::new_run_native_calls_test_run_int32_sub_all_allocatable_pairs_10_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl RunNativeCallsTestRunInt32SubAllAllocatablePairs10Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::construct_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
         *(this as *mut *const rt::Table) =
-            &raw const RUN_NATIVE_CALLS_TEST_RUN_INT32_SUB_ALL_ALLOCATABLE_PAIRS10_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_NATIVE_CALLS_TEST_RUN_INT32_SUB_ALL_ALLOCATABLE_PAIRS10_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::destroy_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
     }
 }
@@ -3714,9 +2975,7 @@ pub static RUN_NATIVE_CALLS_TEST_RUN_INT32_SUB_ALL_ALLOCATABLE_PAIRS10_TEST_VTAB
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunNativeCallsTestRunInt32SubAllAllocatablePairs11Test {
-    pub base: WithInternalIsolateMixin<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: InternalTestWithIsolate,
 }
 
 impl RunNativeCallsTestRunInt32SubAllAllocatablePairs11Test {
@@ -3724,7 +2983,7 @@ impl RunNativeCallsTestRunInt32SubAllAllocatablePairs11Test {
         if 11 < NUM_REGISTERS
             && RegisterConfiguration::is_allocatable_general_code(RegisterConfiguration::default(), 11)
         {
-            test_run_int32_sub_with_ret(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), 11);
+            test_run_int32_sub_with_ret(TestWithIsolate::i_isolate(this as *const TestWithIsolate), 11);
         }
     }
 }
@@ -3734,71 +2993,24 @@ pub static RUN_NATIVE_CALLS_TEST_RUN_INT32_SUB_ALL_ALLOCATABLE_PAIRS_11_TEST_TES
 
 pub unsafe fn start_run_native_calls_test_run_int32_sub_all_allocatable_pairs_11_test_test_info() {
     *RUN_NATIVE_CALLS_TEST_RUN_INT32_SUB_ALL_ALLOCATABLE_PAIRS_11_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunNativeCallsTestRunInt32SubAllAllocatablePairs11Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunNativeCallsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"Run_Int32Sub_all_allocatable_pairs_11".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    966,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_isolate_with_internal_isolate_mixin(),
-            SuiteApiResolverTestWithIsolate::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                966,
-            ),
-            SuiteApiResolverTestWithIsolate::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                966,
-            ),
-            UniquePtrRunNativeCallsTestRunInt32SubAllAllocatablePairs11Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunNativeCallsTestRunInt32SubAllAllocatablePairs11Test>>(TestFactoryImplVtable::<RunNativeCallsTestRunInt32SubAllAllocatablePairs11Test>::new_run_native_calls_test_run_int32_sub_all_allocatable_pairs_11_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunNativeCallsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Run_Int32Sub_all_allocatable_pairs_11".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 966)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), 966), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), 966), UniquePtrRunNativeCallsTestRunInt32SubAllAllocatablePairs11Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunNativeCallsTestRunInt32SubAllAllocatablePairs11Test>, UniquePtrRunNativeCallsTestRunInt32SubAllAllocatablePairs11Test>(TestFactoryImpl::<RunNativeCallsTestRunInt32SubAllAllocatablePairs11Test>::new_run_native_calls_test_run_int32_sub_all_allocatable_pairs_11_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl RunNativeCallsTestRunInt32SubAllAllocatablePairs11Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::construct_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
         *(this as *mut *const rt::Table) =
-            &raw const RUN_NATIVE_CALLS_TEST_RUN_INT32_SUB_ALL_ALLOCATABLE_PAIRS11_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_NATIVE_CALLS_TEST_RUN_INT32_SUB_ALL_ALLOCATABLE_PAIRS11_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::destroy_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
     }
 }
@@ -3836,9 +3048,7 @@ pub static RUN_NATIVE_CALLS_TEST_RUN_INT32_SUB_ALL_ALLOCATABLE_PAIRS11_TEST_VTAB
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunNativeCallsTestRunInt32SubAllAllocatablePairs12Test {
-    pub base: WithInternalIsolateMixin<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: InternalTestWithIsolate,
 }
 
 impl RunNativeCallsTestRunInt32SubAllAllocatablePairs12Test {
@@ -3846,7 +3056,7 @@ impl RunNativeCallsTestRunInt32SubAllAllocatablePairs12Test {
         if 12 < NUM_REGISTERS
             && RegisterConfiguration::is_allocatable_general_code(RegisterConfiguration::default(), 12)
         {
-            test_run_int32_sub_with_ret(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), 12);
+            test_run_int32_sub_with_ret(TestWithIsolate::i_isolate(this as *const TestWithIsolate), 12);
         }
     }
 }
@@ -3856,71 +3066,24 @@ pub static RUN_NATIVE_CALLS_TEST_RUN_INT32_SUB_ALL_ALLOCATABLE_PAIRS_12_TEST_TES
 
 pub unsafe fn start_run_native_calls_test_run_int32_sub_all_allocatable_pairs_12_test_test_info() {
     *RUN_NATIVE_CALLS_TEST_RUN_INT32_SUB_ALL_ALLOCATABLE_PAIRS_12_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunNativeCallsTestRunInt32SubAllAllocatablePairs12Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunNativeCallsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"Run_Int32Sub_all_allocatable_pairs_12".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    967,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_isolate_with_internal_isolate_mixin(),
-            SuiteApiResolverTestWithIsolate::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                967,
-            ),
-            SuiteApiResolverTestWithIsolate::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                967,
-            ),
-            UniquePtrRunNativeCallsTestRunInt32SubAllAllocatablePairs12Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunNativeCallsTestRunInt32SubAllAllocatablePairs12Test>>(TestFactoryImplVtable::<RunNativeCallsTestRunInt32SubAllAllocatablePairs12Test>::new_run_native_calls_test_run_int32_sub_all_allocatable_pairs_12_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunNativeCallsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Run_Int32Sub_all_allocatable_pairs_12".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 967)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), 967), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), 967), UniquePtrRunNativeCallsTestRunInt32SubAllAllocatablePairs12Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunNativeCallsTestRunInt32SubAllAllocatablePairs12Test>, UniquePtrRunNativeCallsTestRunInt32SubAllAllocatablePairs12Test>(TestFactoryImpl::<RunNativeCallsTestRunInt32SubAllAllocatablePairs12Test>::new_run_native_calls_test_run_int32_sub_all_allocatable_pairs_12_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl RunNativeCallsTestRunInt32SubAllAllocatablePairs12Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::construct_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
         *(this as *mut *const rt::Table) =
-            &raw const RUN_NATIVE_CALLS_TEST_RUN_INT32_SUB_ALL_ALLOCATABLE_PAIRS12_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_NATIVE_CALLS_TEST_RUN_INT32_SUB_ALL_ALLOCATABLE_PAIRS12_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::destroy_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
     }
 }
@@ -3958,9 +3121,7 @@ pub static RUN_NATIVE_CALLS_TEST_RUN_INT32_SUB_ALL_ALLOCATABLE_PAIRS12_TEST_VTAB
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunNativeCallsTestRunInt32SubAllAllocatablePairs13Test {
-    pub base: WithInternalIsolateMixin<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: InternalTestWithIsolate,
 }
 
 impl RunNativeCallsTestRunInt32SubAllAllocatablePairs13Test {
@@ -3968,7 +3129,7 @@ impl RunNativeCallsTestRunInt32SubAllAllocatablePairs13Test {
         if 13 < NUM_REGISTERS
             && RegisterConfiguration::is_allocatable_general_code(RegisterConfiguration::default(), 13)
         {
-            test_run_int32_sub_with_ret(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), 13);
+            test_run_int32_sub_with_ret(TestWithIsolate::i_isolate(this as *const TestWithIsolate), 13);
         }
     }
 }
@@ -3978,71 +3139,24 @@ pub static RUN_NATIVE_CALLS_TEST_RUN_INT32_SUB_ALL_ALLOCATABLE_PAIRS_13_TEST_TES
 
 pub unsafe fn start_run_native_calls_test_run_int32_sub_all_allocatable_pairs_13_test_test_info() {
     *RUN_NATIVE_CALLS_TEST_RUN_INT32_SUB_ALL_ALLOCATABLE_PAIRS_13_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunNativeCallsTestRunInt32SubAllAllocatablePairs13Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunNativeCallsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"Run_Int32Sub_all_allocatable_pairs_13".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    968,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_isolate_with_internal_isolate_mixin(),
-            SuiteApiResolverTestWithIsolate::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                968,
-            ),
-            SuiteApiResolverTestWithIsolate::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                968,
-            ),
-            UniquePtrRunNativeCallsTestRunInt32SubAllAllocatablePairs13Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunNativeCallsTestRunInt32SubAllAllocatablePairs13Test>>(TestFactoryImplVtable::<RunNativeCallsTestRunInt32SubAllAllocatablePairs13Test>::new_run_native_calls_test_run_int32_sub_all_allocatable_pairs_13_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunNativeCallsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Run_Int32Sub_all_allocatable_pairs_13".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 968)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), 968), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), 968), UniquePtrRunNativeCallsTestRunInt32SubAllAllocatablePairs13Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunNativeCallsTestRunInt32SubAllAllocatablePairs13Test>, UniquePtrRunNativeCallsTestRunInt32SubAllAllocatablePairs13Test>(TestFactoryImpl::<RunNativeCallsTestRunInt32SubAllAllocatablePairs13Test>::new_run_native_calls_test_run_int32_sub_all_allocatable_pairs_13_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl RunNativeCallsTestRunInt32SubAllAllocatablePairs13Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::construct_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
         *(this as *mut *const rt::Table) =
-            &raw const RUN_NATIVE_CALLS_TEST_RUN_INT32_SUB_ALL_ALLOCATABLE_PAIRS13_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_NATIVE_CALLS_TEST_RUN_INT32_SUB_ALL_ALLOCATABLE_PAIRS13_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::destroy_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
     }
 }
@@ -4080,9 +3194,7 @@ pub static RUN_NATIVE_CALLS_TEST_RUN_INT32_SUB_ALL_ALLOCATABLE_PAIRS13_TEST_VTAB
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunNativeCallsTestRunInt32SubAllAllocatablePairs14Test {
-    pub base: WithInternalIsolateMixin<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: InternalTestWithIsolate,
 }
 
 impl RunNativeCallsTestRunInt32SubAllAllocatablePairs14Test {
@@ -4090,7 +3202,7 @@ impl RunNativeCallsTestRunInt32SubAllAllocatablePairs14Test {
         if 14 < NUM_REGISTERS
             && RegisterConfiguration::is_allocatable_general_code(RegisterConfiguration::default(), 14)
         {
-            test_run_int32_sub_with_ret(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), 14);
+            test_run_int32_sub_with_ret(TestWithIsolate::i_isolate(this as *const TestWithIsolate), 14);
         }
     }
 }
@@ -4100,71 +3212,24 @@ pub static RUN_NATIVE_CALLS_TEST_RUN_INT32_SUB_ALL_ALLOCATABLE_PAIRS_14_TEST_TES
 
 pub unsafe fn start_run_native_calls_test_run_int32_sub_all_allocatable_pairs_14_test_test_info() {
     *RUN_NATIVE_CALLS_TEST_RUN_INT32_SUB_ALL_ALLOCATABLE_PAIRS_14_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunNativeCallsTestRunInt32SubAllAllocatablePairs14Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunNativeCallsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"Run_Int32Sub_all_allocatable_pairs_14".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    969,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_isolate_with_internal_isolate_mixin(),
-            SuiteApiResolverTestWithIsolate::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                969,
-            ),
-            SuiteApiResolverTestWithIsolate::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                969,
-            ),
-            UniquePtrRunNativeCallsTestRunInt32SubAllAllocatablePairs14Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunNativeCallsTestRunInt32SubAllAllocatablePairs14Test>>(TestFactoryImplVtable::<RunNativeCallsTestRunInt32SubAllAllocatablePairs14Test>::new_run_native_calls_test_run_int32_sub_all_allocatable_pairs_14_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunNativeCallsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Run_Int32Sub_all_allocatable_pairs_14".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 969)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), 969), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), 969), UniquePtrRunNativeCallsTestRunInt32SubAllAllocatablePairs14Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunNativeCallsTestRunInt32SubAllAllocatablePairs14Test>, UniquePtrRunNativeCallsTestRunInt32SubAllAllocatablePairs14Test>(TestFactoryImpl::<RunNativeCallsTestRunInt32SubAllAllocatablePairs14Test>::new_run_native_calls_test_run_int32_sub_all_allocatable_pairs_14_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl RunNativeCallsTestRunInt32SubAllAllocatablePairs14Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::construct_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
         *(this as *mut *const rt::Table) =
-            &raw const RUN_NATIVE_CALLS_TEST_RUN_INT32_SUB_ALL_ALLOCATABLE_PAIRS14_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_NATIVE_CALLS_TEST_RUN_INT32_SUB_ALL_ALLOCATABLE_PAIRS14_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::destroy_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
     }
 }
@@ -4202,9 +3267,7 @@ pub static RUN_NATIVE_CALLS_TEST_RUN_INT32_SUB_ALL_ALLOCATABLE_PAIRS14_TEST_VTAB
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunNativeCallsTestRunInt32SubAllAllocatablePairs15Test {
-    pub base: WithInternalIsolateMixin<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: InternalTestWithIsolate,
 }
 
 impl RunNativeCallsTestRunInt32SubAllAllocatablePairs15Test {
@@ -4212,7 +3275,7 @@ impl RunNativeCallsTestRunInt32SubAllAllocatablePairs15Test {
         if 15 < NUM_REGISTERS
             && RegisterConfiguration::is_allocatable_general_code(RegisterConfiguration::default(), 15)
         {
-            test_run_int32_sub_with_ret(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), 15);
+            test_run_int32_sub_with_ret(TestWithIsolate::i_isolate(this as *const TestWithIsolate), 15);
         }
     }
 }
@@ -4222,71 +3285,24 @@ pub static RUN_NATIVE_CALLS_TEST_RUN_INT32_SUB_ALL_ALLOCATABLE_PAIRS_15_TEST_TES
 
 pub unsafe fn start_run_native_calls_test_run_int32_sub_all_allocatable_pairs_15_test_test_info() {
     *RUN_NATIVE_CALLS_TEST_RUN_INT32_SUB_ALL_ALLOCATABLE_PAIRS_15_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunNativeCallsTestRunInt32SubAllAllocatablePairs15Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunNativeCallsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"Run_Int32Sub_all_allocatable_pairs_15".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    970,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_isolate_with_internal_isolate_mixin(),
-            SuiteApiResolverTestWithIsolate::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                970,
-            ),
-            SuiteApiResolverTestWithIsolate::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                970,
-            ),
-            UniquePtrRunNativeCallsTestRunInt32SubAllAllocatablePairs15Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunNativeCallsTestRunInt32SubAllAllocatablePairs15Test>>(TestFactoryImplVtable::<RunNativeCallsTestRunInt32SubAllAllocatablePairs15Test>::new_run_native_calls_test_run_int32_sub_all_allocatable_pairs_15_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunNativeCallsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Run_Int32Sub_all_allocatable_pairs_15".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 970)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), 970), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), 970), UniquePtrRunNativeCallsTestRunInt32SubAllAllocatablePairs15Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunNativeCallsTestRunInt32SubAllAllocatablePairs15Test>, UniquePtrRunNativeCallsTestRunInt32SubAllAllocatablePairs15Test>(TestFactoryImpl::<RunNativeCallsTestRunInt32SubAllAllocatablePairs15Test>::new_run_native_calls_test_run_int32_sub_all_allocatable_pairs_15_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl RunNativeCallsTestRunInt32SubAllAllocatablePairs15Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::construct_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
         *(this as *mut *const rt::Table) =
-            &raw const RUN_NATIVE_CALLS_TEST_RUN_INT32_SUB_ALL_ALLOCATABLE_PAIRS15_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_NATIVE_CALLS_TEST_RUN_INT32_SUB_ALL_ALLOCATABLE_PAIRS15_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::destroy_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
     }
 }
@@ -4324,9 +3340,7 @@ pub static RUN_NATIVE_CALLS_TEST_RUN_INT32_SUB_ALL_ALLOCATABLE_PAIRS15_TEST_VTAB
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunNativeCallsTestRunInt32SubAllAllocatablePairs16Test {
-    pub base: WithInternalIsolateMixin<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: InternalTestWithIsolate,
 }
 
 impl RunNativeCallsTestRunInt32SubAllAllocatablePairs16Test {
@@ -4334,7 +3348,7 @@ impl RunNativeCallsTestRunInt32SubAllAllocatablePairs16Test {
         if 16 < NUM_REGISTERS
             && RegisterConfiguration::is_allocatable_general_code(RegisterConfiguration::default(), 16)
         {
-            test_run_int32_sub_with_ret(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), 16);
+            test_run_int32_sub_with_ret(TestWithIsolate::i_isolate(this as *const TestWithIsolate), 16);
         }
     }
 }
@@ -4344,71 +3358,24 @@ pub static RUN_NATIVE_CALLS_TEST_RUN_INT32_SUB_ALL_ALLOCATABLE_PAIRS_16_TEST_TES
 
 pub unsafe fn start_run_native_calls_test_run_int32_sub_all_allocatable_pairs_16_test_test_info() {
     *RUN_NATIVE_CALLS_TEST_RUN_INT32_SUB_ALL_ALLOCATABLE_PAIRS_16_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunNativeCallsTestRunInt32SubAllAllocatablePairs16Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunNativeCallsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"Run_Int32Sub_all_allocatable_pairs_16".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    971,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_isolate_with_internal_isolate_mixin(),
-            SuiteApiResolverTestWithIsolate::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                971,
-            ),
-            SuiteApiResolverTestWithIsolate::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                971,
-            ),
-            UniquePtrRunNativeCallsTestRunInt32SubAllAllocatablePairs16Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunNativeCallsTestRunInt32SubAllAllocatablePairs16Test>>(TestFactoryImplVtable::<RunNativeCallsTestRunInt32SubAllAllocatablePairs16Test>::new_run_native_calls_test_run_int32_sub_all_allocatable_pairs_16_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunNativeCallsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Run_Int32Sub_all_allocatable_pairs_16".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 971)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), 971), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), 971), UniquePtrRunNativeCallsTestRunInt32SubAllAllocatablePairs16Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunNativeCallsTestRunInt32SubAllAllocatablePairs16Test>, UniquePtrRunNativeCallsTestRunInt32SubAllAllocatablePairs16Test>(TestFactoryImpl::<RunNativeCallsTestRunInt32SubAllAllocatablePairs16Test>::new_run_native_calls_test_run_int32_sub_all_allocatable_pairs_16_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl RunNativeCallsTestRunInt32SubAllAllocatablePairs16Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::construct_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
         *(this as *mut *const rt::Table) =
-            &raw const RUN_NATIVE_CALLS_TEST_RUN_INT32_SUB_ALL_ALLOCATABLE_PAIRS16_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_NATIVE_CALLS_TEST_RUN_INT32_SUB_ALL_ALLOCATABLE_PAIRS16_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::destroy_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
     }
 }
@@ -4446,9 +3413,7 @@ pub static RUN_NATIVE_CALLS_TEST_RUN_INT32_SUB_ALL_ALLOCATABLE_PAIRS16_TEST_VTAB
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunNativeCallsTestRunInt32SubAllAllocatablePairs17Test {
-    pub base: WithInternalIsolateMixin<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: InternalTestWithIsolate,
 }
 
 impl RunNativeCallsTestRunInt32SubAllAllocatablePairs17Test {
@@ -4456,7 +3421,7 @@ impl RunNativeCallsTestRunInt32SubAllAllocatablePairs17Test {
         if 17 < NUM_REGISTERS
             && RegisterConfiguration::is_allocatable_general_code(RegisterConfiguration::default(), 17)
         {
-            test_run_int32_sub_with_ret(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), 17);
+            test_run_int32_sub_with_ret(TestWithIsolate::i_isolate(this as *const TestWithIsolate), 17);
         }
     }
 }
@@ -4466,71 +3431,24 @@ pub static RUN_NATIVE_CALLS_TEST_RUN_INT32_SUB_ALL_ALLOCATABLE_PAIRS_17_TEST_TES
 
 pub unsafe fn start_run_native_calls_test_run_int32_sub_all_allocatable_pairs_17_test_test_info() {
     *RUN_NATIVE_CALLS_TEST_RUN_INT32_SUB_ALL_ALLOCATABLE_PAIRS_17_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunNativeCallsTestRunInt32SubAllAllocatablePairs17Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunNativeCallsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"Run_Int32Sub_all_allocatable_pairs_17".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    972,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_isolate_with_internal_isolate_mixin(),
-            SuiteApiResolverTestWithIsolate::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                972,
-            ),
-            SuiteApiResolverTestWithIsolate::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                972,
-            ),
-            UniquePtrRunNativeCallsTestRunInt32SubAllAllocatablePairs17Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunNativeCallsTestRunInt32SubAllAllocatablePairs17Test>>(TestFactoryImplVtable::<RunNativeCallsTestRunInt32SubAllAllocatablePairs17Test>::new_run_native_calls_test_run_int32_sub_all_allocatable_pairs_17_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunNativeCallsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Run_Int32Sub_all_allocatable_pairs_17".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 972)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), 972), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), 972), UniquePtrRunNativeCallsTestRunInt32SubAllAllocatablePairs17Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunNativeCallsTestRunInt32SubAllAllocatablePairs17Test>, UniquePtrRunNativeCallsTestRunInt32SubAllAllocatablePairs17Test>(TestFactoryImpl::<RunNativeCallsTestRunInt32SubAllAllocatablePairs17Test>::new_run_native_calls_test_run_int32_sub_all_allocatable_pairs_17_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl RunNativeCallsTestRunInt32SubAllAllocatablePairs17Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::construct_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
         *(this as *mut *const rt::Table) =
-            &raw const RUN_NATIVE_CALLS_TEST_RUN_INT32_SUB_ALL_ALLOCATABLE_PAIRS17_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_NATIVE_CALLS_TEST_RUN_INT32_SUB_ALL_ALLOCATABLE_PAIRS17_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::destroy_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
     }
 }
@@ -4568,9 +3486,7 @@ pub static RUN_NATIVE_CALLS_TEST_RUN_INT32_SUB_ALL_ALLOCATABLE_PAIRS17_TEST_VTAB
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunNativeCallsTestRunInt32SubAllAllocatablePairs18Test {
-    pub base: WithInternalIsolateMixin<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: InternalTestWithIsolate,
 }
 
 impl RunNativeCallsTestRunInt32SubAllAllocatablePairs18Test {
@@ -4578,7 +3494,7 @@ impl RunNativeCallsTestRunInt32SubAllAllocatablePairs18Test {
         if 18 < NUM_REGISTERS
             && RegisterConfiguration::is_allocatable_general_code(RegisterConfiguration::default(), 18)
         {
-            test_run_int32_sub_with_ret(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), 18);
+            test_run_int32_sub_with_ret(TestWithIsolate::i_isolate(this as *const TestWithIsolate), 18);
         }
     }
 }
@@ -4588,71 +3504,24 @@ pub static RUN_NATIVE_CALLS_TEST_RUN_INT32_SUB_ALL_ALLOCATABLE_PAIRS_18_TEST_TES
 
 pub unsafe fn start_run_native_calls_test_run_int32_sub_all_allocatable_pairs_18_test_test_info() {
     *RUN_NATIVE_CALLS_TEST_RUN_INT32_SUB_ALL_ALLOCATABLE_PAIRS_18_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunNativeCallsTestRunInt32SubAllAllocatablePairs18Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunNativeCallsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"Run_Int32Sub_all_allocatable_pairs_18".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    973,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_isolate_with_internal_isolate_mixin(),
-            SuiteApiResolverTestWithIsolate::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                973,
-            ),
-            SuiteApiResolverTestWithIsolate::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                973,
-            ),
-            UniquePtrRunNativeCallsTestRunInt32SubAllAllocatablePairs18Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunNativeCallsTestRunInt32SubAllAllocatablePairs18Test>>(TestFactoryImplVtable::<RunNativeCallsTestRunInt32SubAllAllocatablePairs18Test>::new_run_native_calls_test_run_int32_sub_all_allocatable_pairs_18_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunNativeCallsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Run_Int32Sub_all_allocatable_pairs_18".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 973)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), 973), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), 973), UniquePtrRunNativeCallsTestRunInt32SubAllAllocatablePairs18Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunNativeCallsTestRunInt32SubAllAllocatablePairs18Test>, UniquePtrRunNativeCallsTestRunInt32SubAllAllocatablePairs18Test>(TestFactoryImpl::<RunNativeCallsTestRunInt32SubAllAllocatablePairs18Test>::new_run_native_calls_test_run_int32_sub_all_allocatable_pairs_18_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl RunNativeCallsTestRunInt32SubAllAllocatablePairs18Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::construct_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
         *(this as *mut *const rt::Table) =
-            &raw const RUN_NATIVE_CALLS_TEST_RUN_INT32_SUB_ALL_ALLOCATABLE_PAIRS18_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_NATIVE_CALLS_TEST_RUN_INT32_SUB_ALL_ALLOCATABLE_PAIRS18_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::destroy_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
     }
 }
@@ -4690,9 +3559,7 @@ pub static RUN_NATIVE_CALLS_TEST_RUN_INT32_SUB_ALL_ALLOCATABLE_PAIRS18_TEST_VTAB
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunNativeCallsTestRunInt32SubAllAllocatablePairs19Test {
-    pub base: WithInternalIsolateMixin<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: InternalTestWithIsolate,
 }
 
 impl RunNativeCallsTestRunInt32SubAllAllocatablePairs19Test {
@@ -4700,7 +3567,7 @@ impl RunNativeCallsTestRunInt32SubAllAllocatablePairs19Test {
         if 19 < NUM_REGISTERS
             && RegisterConfiguration::is_allocatable_general_code(RegisterConfiguration::default(), 19)
         {
-            test_run_int32_sub_with_ret(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), 19);
+            test_run_int32_sub_with_ret(TestWithIsolate::i_isolate(this as *const TestWithIsolate), 19);
         }
     }
 }
@@ -4710,71 +3577,24 @@ pub static RUN_NATIVE_CALLS_TEST_RUN_INT32_SUB_ALL_ALLOCATABLE_PAIRS_19_TEST_TES
 
 pub unsafe fn start_run_native_calls_test_run_int32_sub_all_allocatable_pairs_19_test_test_info() {
     *RUN_NATIVE_CALLS_TEST_RUN_INT32_SUB_ALL_ALLOCATABLE_PAIRS_19_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunNativeCallsTestRunInt32SubAllAllocatablePairs19Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunNativeCallsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"Run_Int32Sub_all_allocatable_pairs_19".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    974,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_isolate_with_internal_isolate_mixin(),
-            SuiteApiResolverTestWithIsolate::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                974,
-            ),
-            SuiteApiResolverTestWithIsolate::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                974,
-            ),
-            UniquePtrRunNativeCallsTestRunInt32SubAllAllocatablePairs19Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunNativeCallsTestRunInt32SubAllAllocatablePairs19Test>>(TestFactoryImplVtable::<RunNativeCallsTestRunInt32SubAllAllocatablePairs19Test>::new_run_native_calls_test_run_int32_sub_all_allocatable_pairs_19_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunNativeCallsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Run_Int32Sub_all_allocatable_pairs_19".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 974)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), 974), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), 974), UniquePtrRunNativeCallsTestRunInt32SubAllAllocatablePairs19Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunNativeCallsTestRunInt32SubAllAllocatablePairs19Test>, UniquePtrRunNativeCallsTestRunInt32SubAllAllocatablePairs19Test>(TestFactoryImpl::<RunNativeCallsTestRunInt32SubAllAllocatablePairs19Test>::new_run_native_calls_test_run_int32_sub_all_allocatable_pairs_19_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl RunNativeCallsTestRunInt32SubAllAllocatablePairs19Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::construct_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
         *(this as *mut *const rt::Table) =
-            &raw const RUN_NATIVE_CALLS_TEST_RUN_INT32_SUB_ALL_ALLOCATABLE_PAIRS19_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_NATIVE_CALLS_TEST_RUN_INT32_SUB_ALL_ALLOCATABLE_PAIRS19_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::destroy_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
     }
 }
@@ -4812,9 +3632,7 @@ pub static RUN_NATIVE_CALLS_TEST_RUN_INT32_SUB_ALL_ALLOCATABLE_PAIRS19_TEST_VTAB
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunNativeCallsTestRunInt32SubAllAllocatableSingleTest {
-    pub base: WithInternalIsolateMixin<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: InternalTestWithIsolate,
 }
 
 impl RunNativeCallsTestRunInt32SubAllAllocatableSingleTest {
@@ -4830,7 +3648,10 @@ impl RunNativeCallsTestRunInt32SubAllAllocatableSingleTest {
             rt::object!(params = Allocator::construct(&raw mut parray as *mut i32, 1, std::ptr::null_mut::<i32>(), 0));
             rt::object!(rets = Allocator::construct(&raw mut rarray as *mut i32, 1, std::ptr::null_mut::<i32>(), 0));
             let mut config = RegisterConfig::new(params, rets);
-            test_int32_sub(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), RegisterConfig::create(&raw mut config, zone, &raw mut sig as *mut Signature<MachineType>));
+            test_int32_sub(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                RegisterConfig::create(&raw mut config, zone, &raw mut sig as *mut MachineSignature),
+            );
         }
     }
 }
@@ -4840,44 +3661,39 @@ pub static RUN_NATIVE_CALLS_TEST_RUN_INT32_SUB_ALL_ALLOCATABLE_SINGLE_TEST_TEST_
 
 pub unsafe fn start_run_native_calls_test_run_int32_sub_all_allocatable_single_test_test_info() {
     *RUN_NATIVE_CALLS_TEST_RUN_INT32_SUB_ALL_ALLOCATABLE_SINGLE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunNativeCallsTestRunInt32SubAllAllocatableSingleTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunNativeCallsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"RunNativeCallsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Run_Int32Sub_all_allocatable_single".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    976,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                976,
+            ))
+            .0,
             get_type_id_test_with_isolate_with_internal_isolate_mixin(),
-            SuiteApiResolverTestWithIsolate::get_set_up_case_or_suite(
+            SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
                 976,
             ),
-            SuiteApiResolverTestWithIsolate::get_tear_down_case_or_suite(
+            SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(
                 c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
                 976,
             ),
-            UniquePtrRunNativeCallsTestRunInt32SubAllAllocatableSingleTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunNativeCallsTestRunInt32SubAllAllocatableSingleTest>>(TestFactoryImplVtable::<RunNativeCallsTestRunInt32SubAllAllocatableSingleTest>::new_run_native_calls_test_run_int32_sub_all_allocatable_single_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrRunNativeCallsTestRunInt32SubAllAllocatableSingleTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<RunNativeCallsTestRunInt32SubAllAllocatableSingleTest>,
+                    UniquePtrRunNativeCallsTestRunInt32SubAllAllocatableSingleTest,
+                >(TestFactoryImpl::<
+                    RunNativeCallsTestRunInt32SubAllAllocatableSingleTest,
+                >::new_run_native_calls_test_run_int32_sub_all_allocatable_single_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -4885,26 +3701,17 @@ pub unsafe fn start_run_native_calls_test_run_int32_sub_all_allocatable_single_t
 impl RunNativeCallsTestRunInt32SubAllAllocatableSingleTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::construct_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
         *(this as *mut *const rt::Table) =
-            &raw const RUN_NATIVE_CALLS_TEST_RUN_INT32_SUB_ALL_ALLOCATABLE_SINGLE_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_NATIVE_CALLS_TEST_RUN_INT32_SUB_ALL_ALLOCATABLE_SINGLE_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::destroy_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
     }
 }
@@ -4942,9 +3749,7 @@ pub static RUN_NATIVE_CALLS_TEST_RUN_INT32_SUB_ALL_ALLOCATABLE_SINGLE_TEST_VTABL
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunNativeCallsTestRunCopyTwentyInt32AllAllocatablePairsTest {
-    pub base: WithInternalIsolateMixin<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: InternalTestWithIsolate,
 }
 
 impl RunNativeCallsTestRunCopyTwentyInt32AllAllocatablePairsTest {
@@ -4961,7 +3766,10 @@ impl RunNativeCallsTestRunCopyTwentyInt32AllAllocatablePairsTest {
             rt::object!(params = Allocator::construct(&raw mut parray as *mut i32, 2, std::ptr::null_mut::<i32>(), 0));
             rt::object!(rets = Allocator::construct(&raw mut rarray as *mut i32, 1, std::ptr::null_mut::<i32>(), 0));
             let mut config = RegisterConfig::new(params, rets);
-            copy_twenty_int32(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), RegisterConfig::create(&raw mut config, zone, &raw mut sig as *mut Signature<MachineType>));
+            copy_twenty_int32(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                RegisterConfig::create(&raw mut config, zone, &raw mut sig as *mut MachineSignature),
+            );
         }
     }
 }
@@ -4971,71 +3779,24 @@ pub static RUN_NATIVE_CALLS_TEST_RUN_COPY_TWENTY_INT32_ALL_ALLOCATABLE_PAIRS_TES
 
 pub unsafe fn start_run_native_calls_test_run_copy_twenty_int32_all_allocatable_pairs_test_test_info() {
     *RUN_NATIVE_CALLS_TEST_RUN_COPY_TWENTY_INT32_ALL_ALLOCATABLE_PAIRS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunNativeCallsTestRunCopyTwentyInt32AllAllocatablePairsTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunNativeCallsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"Run_CopyTwentyInt32_all_allocatable_pairs".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    992,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_isolate_with_internal_isolate_mixin(),
-            SuiteApiResolverTestWithIsolate::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                992,
-            ),
-            SuiteApiResolverTestWithIsolate::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                992,
-            ),
-            UniquePtrRunNativeCallsTestRunCopyTwentyInt32AllAllocatablePairsTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunNativeCallsTestRunCopyTwentyInt32AllAllocatablePairsTest>>(TestFactoryImplVtable::<RunNativeCallsTestRunCopyTwentyInt32AllAllocatablePairsTest>::new_run_native_calls_test_run_copy_twenty_int32_all_allocatable_pairs_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunNativeCallsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Run_CopyTwentyInt32_all_allocatable_pairs".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 992)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), 992), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), 992), UniquePtrRunNativeCallsTestRunCopyTwentyInt32AllAllocatablePairsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunNativeCallsTestRunCopyTwentyInt32AllAllocatablePairsTest>, UniquePtrRunNativeCallsTestRunCopyTwentyInt32AllAllocatablePairsTest>(TestFactoryImpl::<RunNativeCallsTestRunCopyTwentyInt32AllAllocatablePairsTest>::new_run_native_calls_test_run_copy_twenty_int32_all_allocatable_pairs_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl RunNativeCallsTestRunCopyTwentyInt32AllAllocatablePairsTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::construct_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
         *(this as *mut *const rt::Table) =
-            &raw const RUN_NATIVE_CALLS_TEST_RUN_COPY_TWENTY_INT32_ALL_ALLOCATABLE_PAIRS_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_NATIVE_CALLS_TEST_RUN_COPY_TWENTY_INT32_ALL_ALLOCATABLE_PAIRS_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::destroy_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
     }
 }
@@ -5074,14 +3835,12 @@ pub static RUN_NATIVE_CALLS_TEST_RUN_COPY_TWENTY_INT32_ALL_ALLOCATABLE_PAIRS_TES
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunNativeCallsTestRunInt32WeightedSum1Test {
-    pub base: WithInternalIsolateMixin<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: InternalTestWithIsolate,
 }
 
 impl RunNativeCallsTestRunInt32WeightedSum1Test {
     pub unsafe fn test_body(this: *mut Self) {
-        test_int32_weighted_sum_of_size(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), 1);
+        test_int32_weighted_sum_of_size(TestWithIsolate::i_isolate(this as *const TestWithIsolate), 1);
     }
 }
 
@@ -5089,70 +3848,23 @@ pub static RUN_NATIVE_CALLS_TEST_RUN_INT32_WEIGHTED_SUM_1_TEST_TEST_INFO: rt::La
 
 pub unsafe fn start_run_native_calls_test_run_int32_weighted_sum_1_test_test_info() {
     *RUN_NATIVE_CALLS_TEST_RUN_INT32_WEIGHTED_SUM_1_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunNativeCallsTestRunInt32WeightedSum1Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunNativeCallsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"Run_Int32_WeightedSum_1".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1015,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_isolate_with_internal_isolate_mixin(),
-            SuiteApiResolverTestWithIsolate::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                1015,
-            ),
-            SuiteApiResolverTestWithIsolate::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                1015,
-            ),
-            UniquePtrRunNativeCallsTestRunInt32WeightedSum1Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunNativeCallsTestRunInt32WeightedSum1Test>>(TestFactoryImplVtable::<RunNativeCallsTestRunInt32WeightedSum1Test>::new_run_native_calls_test_run_int32_weighted_sum_1_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunNativeCallsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Run_Int32_WeightedSum_1".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1015)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), 1015), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), 1015), UniquePtrRunNativeCallsTestRunInt32WeightedSum1Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunNativeCallsTestRunInt32WeightedSum1Test>, UniquePtrRunNativeCallsTestRunInt32WeightedSum1Test>(TestFactoryImpl::<RunNativeCallsTestRunInt32WeightedSum1Test>::new_run_native_calls_test_run_int32_weighted_sum_1_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl RunNativeCallsTestRunInt32WeightedSum1Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::construct_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
-        *(this as *mut *const rt::Table) =
-            &raw const RUN_NATIVE_CALLS_TEST_RUN_INT32_WEIGHTED_SUM1_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(RUN_NATIVE_CALLS_TEST_RUN_INT32_WEIGHTED_SUM1_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::destroy_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
     }
 }
@@ -5189,14 +3901,12 @@ pub static RUN_NATIVE_CALLS_TEST_RUN_INT32_WEIGHTED_SUM1_TEST_VTABLE: rt::Const<
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunNativeCallsTestRunInt32WeightedSum2Test {
-    pub base: WithInternalIsolateMixin<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: InternalTestWithIsolate,
 }
 
 impl RunNativeCallsTestRunInt32WeightedSum2Test {
     pub unsafe fn test_body(this: *mut Self) {
-        test_int32_weighted_sum_of_size(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), 2);
+        test_int32_weighted_sum_of_size(TestWithIsolate::i_isolate(this as *const TestWithIsolate), 2);
     }
 }
 
@@ -5204,70 +3914,23 @@ pub static RUN_NATIVE_CALLS_TEST_RUN_INT32_WEIGHTED_SUM_2_TEST_TEST_INFO: rt::La
 
 pub unsafe fn start_run_native_calls_test_run_int32_weighted_sum_2_test_test_info() {
     *RUN_NATIVE_CALLS_TEST_RUN_INT32_WEIGHTED_SUM_2_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunNativeCallsTestRunInt32WeightedSum2Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunNativeCallsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"Run_Int32_WeightedSum_2".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1016,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_isolate_with_internal_isolate_mixin(),
-            SuiteApiResolverTestWithIsolate::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                1016,
-            ),
-            SuiteApiResolverTestWithIsolate::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                1016,
-            ),
-            UniquePtrRunNativeCallsTestRunInt32WeightedSum2Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunNativeCallsTestRunInt32WeightedSum2Test>>(TestFactoryImplVtable::<RunNativeCallsTestRunInt32WeightedSum2Test>::new_run_native_calls_test_run_int32_weighted_sum_2_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunNativeCallsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Run_Int32_WeightedSum_2".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1016)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), 1016), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), 1016), UniquePtrRunNativeCallsTestRunInt32WeightedSum2Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunNativeCallsTestRunInt32WeightedSum2Test>, UniquePtrRunNativeCallsTestRunInt32WeightedSum2Test>(TestFactoryImpl::<RunNativeCallsTestRunInt32WeightedSum2Test>::new_run_native_calls_test_run_int32_weighted_sum_2_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl RunNativeCallsTestRunInt32WeightedSum2Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::construct_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
-        *(this as *mut *const rt::Table) =
-            &raw const RUN_NATIVE_CALLS_TEST_RUN_INT32_WEIGHTED_SUM2_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(RUN_NATIVE_CALLS_TEST_RUN_INT32_WEIGHTED_SUM2_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::destroy_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
     }
 }
@@ -5304,14 +3967,12 @@ pub static RUN_NATIVE_CALLS_TEST_RUN_INT32_WEIGHTED_SUM2_TEST_VTABLE: rt::Const<
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunNativeCallsTestRunInt32WeightedSum3Test {
-    pub base: WithInternalIsolateMixin<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: InternalTestWithIsolate,
 }
 
 impl RunNativeCallsTestRunInt32WeightedSum3Test {
     pub unsafe fn test_body(this: *mut Self) {
-        test_int32_weighted_sum_of_size(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), 3);
+        test_int32_weighted_sum_of_size(TestWithIsolate::i_isolate(this as *const TestWithIsolate), 3);
     }
 }
 
@@ -5319,70 +3980,23 @@ pub static RUN_NATIVE_CALLS_TEST_RUN_INT32_WEIGHTED_SUM_3_TEST_TEST_INFO: rt::La
 
 pub unsafe fn start_run_native_calls_test_run_int32_weighted_sum_3_test_test_info() {
     *RUN_NATIVE_CALLS_TEST_RUN_INT32_WEIGHTED_SUM_3_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunNativeCallsTestRunInt32WeightedSum3Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunNativeCallsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"Run_Int32_WeightedSum_3".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1017,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_isolate_with_internal_isolate_mixin(),
-            SuiteApiResolverTestWithIsolate::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                1017,
-            ),
-            SuiteApiResolverTestWithIsolate::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                1017,
-            ),
-            UniquePtrRunNativeCallsTestRunInt32WeightedSum3Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunNativeCallsTestRunInt32WeightedSum3Test>>(TestFactoryImplVtable::<RunNativeCallsTestRunInt32WeightedSum3Test>::new_run_native_calls_test_run_int32_weighted_sum_3_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunNativeCallsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Run_Int32_WeightedSum_3".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1017)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), 1017), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), 1017), UniquePtrRunNativeCallsTestRunInt32WeightedSum3Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunNativeCallsTestRunInt32WeightedSum3Test>, UniquePtrRunNativeCallsTestRunInt32WeightedSum3Test>(TestFactoryImpl::<RunNativeCallsTestRunInt32WeightedSum3Test>::new_run_native_calls_test_run_int32_weighted_sum_3_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl RunNativeCallsTestRunInt32WeightedSum3Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::construct_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
-        *(this as *mut *const rt::Table) =
-            &raw const RUN_NATIVE_CALLS_TEST_RUN_INT32_WEIGHTED_SUM3_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(RUN_NATIVE_CALLS_TEST_RUN_INT32_WEIGHTED_SUM3_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::destroy_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
     }
 }
@@ -5419,14 +4033,12 @@ pub static RUN_NATIVE_CALLS_TEST_RUN_INT32_WEIGHTED_SUM3_TEST_VTABLE: rt::Const<
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunNativeCallsTestRunInt32WeightedSum4Test {
-    pub base: WithInternalIsolateMixin<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: InternalTestWithIsolate,
 }
 
 impl RunNativeCallsTestRunInt32WeightedSum4Test {
     pub unsafe fn test_body(this: *mut Self) {
-        test_int32_weighted_sum_of_size(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), 4);
+        test_int32_weighted_sum_of_size(TestWithIsolate::i_isolate(this as *const TestWithIsolate), 4);
     }
 }
 
@@ -5434,70 +4046,23 @@ pub static RUN_NATIVE_CALLS_TEST_RUN_INT32_WEIGHTED_SUM_4_TEST_TEST_INFO: rt::La
 
 pub unsafe fn start_run_native_calls_test_run_int32_weighted_sum_4_test_test_info() {
     *RUN_NATIVE_CALLS_TEST_RUN_INT32_WEIGHTED_SUM_4_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunNativeCallsTestRunInt32WeightedSum4Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunNativeCallsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"Run_Int32_WeightedSum_4".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1018,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_isolate_with_internal_isolate_mixin(),
-            SuiteApiResolverTestWithIsolate::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                1018,
-            ),
-            SuiteApiResolverTestWithIsolate::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                1018,
-            ),
-            UniquePtrRunNativeCallsTestRunInt32WeightedSum4Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunNativeCallsTestRunInt32WeightedSum4Test>>(TestFactoryImplVtable::<RunNativeCallsTestRunInt32WeightedSum4Test>::new_run_native_calls_test_run_int32_weighted_sum_4_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunNativeCallsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Run_Int32_WeightedSum_4".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1018)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), 1018), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), 1018), UniquePtrRunNativeCallsTestRunInt32WeightedSum4Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunNativeCallsTestRunInt32WeightedSum4Test>, UniquePtrRunNativeCallsTestRunInt32WeightedSum4Test>(TestFactoryImpl::<RunNativeCallsTestRunInt32WeightedSum4Test>::new_run_native_calls_test_run_int32_weighted_sum_4_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl RunNativeCallsTestRunInt32WeightedSum4Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::construct_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
-        *(this as *mut *const rt::Table) =
-            &raw const RUN_NATIVE_CALLS_TEST_RUN_INT32_WEIGHTED_SUM4_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(RUN_NATIVE_CALLS_TEST_RUN_INT32_WEIGHTED_SUM4_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::destroy_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
     }
 }
@@ -5534,14 +4099,12 @@ pub static RUN_NATIVE_CALLS_TEST_RUN_INT32_WEIGHTED_SUM4_TEST_VTABLE: rt::Const<
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunNativeCallsTestRunInt32WeightedSum5Test {
-    pub base: WithInternalIsolateMixin<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: InternalTestWithIsolate,
 }
 
 impl RunNativeCallsTestRunInt32WeightedSum5Test {
     pub unsafe fn test_body(this: *mut Self) {
-        test_int32_weighted_sum_of_size(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), 5);
+        test_int32_weighted_sum_of_size(TestWithIsolate::i_isolate(this as *const TestWithIsolate), 5);
     }
 }
 
@@ -5549,70 +4112,23 @@ pub static RUN_NATIVE_CALLS_TEST_RUN_INT32_WEIGHTED_SUM_5_TEST_TEST_INFO: rt::La
 
 pub unsafe fn start_run_native_calls_test_run_int32_weighted_sum_5_test_test_info() {
     *RUN_NATIVE_CALLS_TEST_RUN_INT32_WEIGHTED_SUM_5_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunNativeCallsTestRunInt32WeightedSum5Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunNativeCallsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"Run_Int32_WeightedSum_5".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1019,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_isolate_with_internal_isolate_mixin(),
-            SuiteApiResolverTestWithIsolate::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                1019,
-            ),
-            SuiteApiResolverTestWithIsolate::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                1019,
-            ),
-            UniquePtrRunNativeCallsTestRunInt32WeightedSum5Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunNativeCallsTestRunInt32WeightedSum5Test>>(TestFactoryImplVtable::<RunNativeCallsTestRunInt32WeightedSum5Test>::new_run_native_calls_test_run_int32_weighted_sum_5_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunNativeCallsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Run_Int32_WeightedSum_5".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1019)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), 1019), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), 1019), UniquePtrRunNativeCallsTestRunInt32WeightedSum5Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunNativeCallsTestRunInt32WeightedSum5Test>, UniquePtrRunNativeCallsTestRunInt32WeightedSum5Test>(TestFactoryImpl::<RunNativeCallsTestRunInt32WeightedSum5Test>::new_run_native_calls_test_run_int32_weighted_sum_5_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl RunNativeCallsTestRunInt32WeightedSum5Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::construct_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
-        *(this as *mut *const rt::Table) =
-            &raw const RUN_NATIVE_CALLS_TEST_RUN_INT32_WEIGHTED_SUM5_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(RUN_NATIVE_CALLS_TEST_RUN_INT32_WEIGHTED_SUM5_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::destroy_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
     }
 }
@@ -5649,14 +4165,12 @@ pub static RUN_NATIVE_CALLS_TEST_RUN_INT32_WEIGHTED_SUM5_TEST_VTABLE: rt::Const<
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunNativeCallsTestRunInt32WeightedSum7Test {
-    pub base: WithInternalIsolateMixin<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: InternalTestWithIsolate,
 }
 
 impl RunNativeCallsTestRunInt32WeightedSum7Test {
     pub unsafe fn test_body(this: *mut Self) {
-        test_int32_weighted_sum_of_size(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), 7);
+        test_int32_weighted_sum_of_size(TestWithIsolate::i_isolate(this as *const TestWithIsolate), 7);
     }
 }
 
@@ -5664,70 +4178,23 @@ pub static RUN_NATIVE_CALLS_TEST_RUN_INT32_WEIGHTED_SUM_7_TEST_TEST_INFO: rt::La
 
 pub unsafe fn start_run_native_calls_test_run_int32_weighted_sum_7_test_test_info() {
     *RUN_NATIVE_CALLS_TEST_RUN_INT32_WEIGHTED_SUM_7_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunNativeCallsTestRunInt32WeightedSum7Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunNativeCallsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"Run_Int32_WeightedSum_7".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1020,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_isolate_with_internal_isolate_mixin(),
-            SuiteApiResolverTestWithIsolate::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                1020,
-            ),
-            SuiteApiResolverTestWithIsolate::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                1020,
-            ),
-            UniquePtrRunNativeCallsTestRunInt32WeightedSum7Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunNativeCallsTestRunInt32WeightedSum7Test>>(TestFactoryImplVtable::<RunNativeCallsTestRunInt32WeightedSum7Test>::new_run_native_calls_test_run_int32_weighted_sum_7_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunNativeCallsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Run_Int32_WeightedSum_7".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1020)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), 1020), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), 1020), UniquePtrRunNativeCallsTestRunInt32WeightedSum7Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunNativeCallsTestRunInt32WeightedSum7Test>, UniquePtrRunNativeCallsTestRunInt32WeightedSum7Test>(TestFactoryImpl::<RunNativeCallsTestRunInt32WeightedSum7Test>::new_run_native_calls_test_run_int32_weighted_sum_7_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl RunNativeCallsTestRunInt32WeightedSum7Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::construct_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
-        *(this as *mut *const rt::Table) =
-            &raw const RUN_NATIVE_CALLS_TEST_RUN_INT32_WEIGHTED_SUM7_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(RUN_NATIVE_CALLS_TEST_RUN_INT32_WEIGHTED_SUM7_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::destroy_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
     }
 }
@@ -5764,14 +4231,12 @@ pub static RUN_NATIVE_CALLS_TEST_RUN_INT32_WEIGHTED_SUM7_TEST_VTABLE: rt::Const<
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunNativeCallsTestRunInt32WeightedSum9Test {
-    pub base: WithInternalIsolateMixin<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: InternalTestWithIsolate,
 }
 
 impl RunNativeCallsTestRunInt32WeightedSum9Test {
     pub unsafe fn test_body(this: *mut Self) {
-        test_int32_weighted_sum_of_size(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), 9);
+        test_int32_weighted_sum_of_size(TestWithIsolate::i_isolate(this as *const TestWithIsolate), 9);
     }
 }
 
@@ -5779,70 +4244,23 @@ pub static RUN_NATIVE_CALLS_TEST_RUN_INT32_WEIGHTED_SUM_9_TEST_TEST_INFO: rt::La
 
 pub unsafe fn start_run_native_calls_test_run_int32_weighted_sum_9_test_test_info() {
     *RUN_NATIVE_CALLS_TEST_RUN_INT32_WEIGHTED_SUM_9_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunNativeCallsTestRunInt32WeightedSum9Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunNativeCallsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"Run_Int32_WeightedSum_9".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1021,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_isolate_with_internal_isolate_mixin(),
-            SuiteApiResolverTestWithIsolate::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                1021,
-            ),
-            SuiteApiResolverTestWithIsolate::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                1021,
-            ),
-            UniquePtrRunNativeCallsTestRunInt32WeightedSum9Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunNativeCallsTestRunInt32WeightedSum9Test>>(TestFactoryImplVtable::<RunNativeCallsTestRunInt32WeightedSum9Test>::new_run_native_calls_test_run_int32_weighted_sum_9_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunNativeCallsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Run_Int32_WeightedSum_9".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1021)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), 1021), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), 1021), UniquePtrRunNativeCallsTestRunInt32WeightedSum9Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunNativeCallsTestRunInt32WeightedSum9Test>, UniquePtrRunNativeCallsTestRunInt32WeightedSum9Test>(TestFactoryImpl::<RunNativeCallsTestRunInt32WeightedSum9Test>::new_run_native_calls_test_run_int32_weighted_sum_9_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl RunNativeCallsTestRunInt32WeightedSum9Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::construct_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
-        *(this as *mut *const rt::Table) =
-            &raw const RUN_NATIVE_CALLS_TEST_RUN_INT32_WEIGHTED_SUM9_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(RUN_NATIVE_CALLS_TEST_RUN_INT32_WEIGHTED_SUM9_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::destroy_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
     }
 }
@@ -5879,14 +4297,12 @@ pub static RUN_NATIVE_CALLS_TEST_RUN_INT32_WEIGHTED_SUM9_TEST_VTABLE: rt::Const<
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunNativeCallsTestRunInt32WeightedSum11Test {
-    pub base: WithInternalIsolateMixin<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: InternalTestWithIsolate,
 }
 
 impl RunNativeCallsTestRunInt32WeightedSum11Test {
     pub unsafe fn test_body(this: *mut Self) {
-        test_int32_weighted_sum_of_size(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), 11);
+        test_int32_weighted_sum_of_size(TestWithIsolate::i_isolate(this as *const TestWithIsolate), 11);
     }
 }
 
@@ -5894,70 +4310,23 @@ pub static RUN_NATIVE_CALLS_TEST_RUN_INT32_WEIGHTED_SUM_11_TEST_TEST_INFO: rt::L
 
 pub unsafe fn start_run_native_calls_test_run_int32_weighted_sum_11_test_test_info() {
     *RUN_NATIVE_CALLS_TEST_RUN_INT32_WEIGHTED_SUM_11_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunNativeCallsTestRunInt32WeightedSum11Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunNativeCallsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"Run_Int32_WeightedSum_11".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1022,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_isolate_with_internal_isolate_mixin(),
-            SuiteApiResolverTestWithIsolate::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                1022,
-            ),
-            SuiteApiResolverTestWithIsolate::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                1022,
-            ),
-            UniquePtrRunNativeCallsTestRunInt32WeightedSum11Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunNativeCallsTestRunInt32WeightedSum11Test>>(TestFactoryImplVtable::<RunNativeCallsTestRunInt32WeightedSum11Test>::new_run_native_calls_test_run_int32_weighted_sum_11_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunNativeCallsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Run_Int32_WeightedSum_11".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1022)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), 1022), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), 1022), UniquePtrRunNativeCallsTestRunInt32WeightedSum11Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunNativeCallsTestRunInt32WeightedSum11Test>, UniquePtrRunNativeCallsTestRunInt32WeightedSum11Test>(TestFactoryImpl::<RunNativeCallsTestRunInt32WeightedSum11Test>::new_run_native_calls_test_run_int32_weighted_sum_11_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl RunNativeCallsTestRunInt32WeightedSum11Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::construct_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
-        *(this as *mut *const rt::Table) =
-            &raw const RUN_NATIVE_CALLS_TEST_RUN_INT32_WEIGHTED_SUM11_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(RUN_NATIVE_CALLS_TEST_RUN_INT32_WEIGHTED_SUM11_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::destroy_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
     }
 }
@@ -5994,14 +4363,12 @@ pub static RUN_NATIVE_CALLS_TEST_RUN_INT32_WEIGHTED_SUM11_TEST_VTABLE: rt::Const
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunNativeCallsTestRunInt32WeightedSum17Test {
-    pub base: WithInternalIsolateMixin<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: InternalTestWithIsolate,
 }
 
 impl RunNativeCallsTestRunInt32WeightedSum17Test {
     pub unsafe fn test_body(this: *mut Self) {
-        test_int32_weighted_sum_of_size(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), 17);
+        test_int32_weighted_sum_of_size(TestWithIsolate::i_isolate(this as *const TestWithIsolate), 17);
     }
 }
 
@@ -6009,70 +4376,23 @@ pub static RUN_NATIVE_CALLS_TEST_RUN_INT32_WEIGHTED_SUM_17_TEST_TEST_INFO: rt::L
 
 pub unsafe fn start_run_native_calls_test_run_int32_weighted_sum_17_test_test_info() {
     *RUN_NATIVE_CALLS_TEST_RUN_INT32_WEIGHTED_SUM_17_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunNativeCallsTestRunInt32WeightedSum17Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunNativeCallsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"Run_Int32_WeightedSum_17".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1023,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_isolate_with_internal_isolate_mixin(),
-            SuiteApiResolverTestWithIsolate::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                1023,
-            ),
-            SuiteApiResolverTestWithIsolate::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                1023,
-            ),
-            UniquePtrRunNativeCallsTestRunInt32WeightedSum17Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunNativeCallsTestRunInt32WeightedSum17Test>>(TestFactoryImplVtable::<RunNativeCallsTestRunInt32WeightedSum17Test>::new_run_native_calls_test_run_int32_weighted_sum_17_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunNativeCallsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Run_Int32_WeightedSum_17".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1023)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), 1023), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), 1023), UniquePtrRunNativeCallsTestRunInt32WeightedSum17Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunNativeCallsTestRunInt32WeightedSum17Test>, UniquePtrRunNativeCallsTestRunInt32WeightedSum17Test>(TestFactoryImpl::<RunNativeCallsTestRunInt32WeightedSum17Test>::new_run_native_calls_test_run_int32_weighted_sum_17_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl RunNativeCallsTestRunInt32WeightedSum17Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::construct_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
-        *(this as *mut *const rt::Table) =
-            &raw const RUN_NATIVE_CALLS_TEST_RUN_INT32_WEIGHTED_SUM17_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(RUN_NATIVE_CALLS_TEST_RUN_INT32_WEIGHTED_SUM17_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::destroy_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
     }
 }
@@ -6109,14 +4429,12 @@ pub static RUN_NATIVE_CALLS_TEST_RUN_INT32_WEIGHTED_SUM17_TEST_VTABLE: rt::Const
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunNativeCallsTestRunInt32WeightedSum19Test {
-    pub base: WithInternalIsolateMixin<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: InternalTestWithIsolate,
 }
 
 impl RunNativeCallsTestRunInt32WeightedSum19Test {
     pub unsafe fn test_body(this: *mut Self) {
-        test_int32_weighted_sum_of_size(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), 19);
+        test_int32_weighted_sum_of_size(TestWithIsolate::i_isolate(this as *const TestWithIsolate), 19);
     }
 }
 
@@ -6124,70 +4442,23 @@ pub static RUN_NATIVE_CALLS_TEST_RUN_INT32_WEIGHTED_SUM_19_TEST_TEST_INFO: rt::L
 
 pub unsafe fn start_run_native_calls_test_run_int32_weighted_sum_19_test_test_info() {
     *RUN_NATIVE_CALLS_TEST_RUN_INT32_WEIGHTED_SUM_19_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunNativeCallsTestRunInt32WeightedSum19Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunNativeCallsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"Run_Int32_WeightedSum_19".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1024,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_isolate_with_internal_isolate_mixin(),
-            SuiteApiResolverTestWithIsolate::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                1024,
-            ),
-            SuiteApiResolverTestWithIsolate::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                1024,
-            ),
-            UniquePtrRunNativeCallsTestRunInt32WeightedSum19Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunNativeCallsTestRunInt32WeightedSum19Test>>(TestFactoryImplVtable::<RunNativeCallsTestRunInt32WeightedSum19Test>::new_run_native_calls_test_run_int32_weighted_sum_19_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunNativeCallsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Run_Int32_WeightedSum_19".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1024)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), 1024), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), 1024), UniquePtrRunNativeCallsTestRunInt32WeightedSum19Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunNativeCallsTestRunInt32WeightedSum19Test>, UniquePtrRunNativeCallsTestRunInt32WeightedSum19Test>(TestFactoryImpl::<RunNativeCallsTestRunInt32WeightedSum19Test>::new_run_native_calls_test_run_int32_weighted_sum_19_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl RunNativeCallsTestRunInt32WeightedSum19Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::construct_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
-        *(this as *mut *const rt::Table) =
-            &raw const RUN_NATIVE_CALLS_TEST_RUN_INT32_WEIGHTED_SUM19_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(RUN_NATIVE_CALLS_TEST_RUN_INT32_WEIGHTED_SUM19_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::destroy_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
     }
 }
@@ -6224,20 +4495,12 @@ pub static RUN_NATIVE_CALLS_TEST_RUN_INT32_WEIGHTED_SUM19_TEST_VTABLE: rt::Const
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunNativeCallsTestRunInt32Select0Test {
-    pub base: WithInternalIsolateMixin<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: InternalTestWithIsolate,
 }
 
 impl RunNativeCallsTestRunInt32Select0Test {
     pub unsafe fn test_body(this: *mut Self) {
-        test_int32_select::<0>(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::i_isolate(
-            this as *const WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        ));
+        test_int32_select::<0>(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
     }
 }
 
@@ -6245,70 +4508,23 @@ pub static RUN_NATIVE_CALLS_TEST_RUN_INT32_SELECT_0_TEST_TEST_INFO: rt::Late<*mu
 
 pub unsafe fn start_run_native_calls_test_run_int32_select_0_test_test_info() {
     *RUN_NATIVE_CALLS_TEST_RUN_INT32_SELECT_0_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunNativeCallsTestRunInt32Select0Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunNativeCallsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"Run_Int32_Select_0".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1032,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_isolate_with_internal_isolate_mixin(),
-            SuiteApiResolverTestWithIsolate::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                1032,
-            ),
-            SuiteApiResolverTestWithIsolate::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                1032,
-            ),
-            UniquePtrRunNativeCallsTestRunInt32Select0Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunNativeCallsTestRunInt32Select0Test>>(TestFactoryImplVtable::<RunNativeCallsTestRunInt32Select0Test>::new_run_native_calls_test_run_int32_select_0_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunNativeCallsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Run_Int32_Select_0".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1032)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), 1032), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), 1032), UniquePtrRunNativeCallsTestRunInt32Select0Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunNativeCallsTestRunInt32Select0Test>, UniquePtrRunNativeCallsTestRunInt32Select0Test>(TestFactoryImpl::<RunNativeCallsTestRunInt32Select0Test>::new_run_native_calls_test_run_int32_select_0_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl RunNativeCallsTestRunInt32Select0Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::construct_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
-        *(this as *mut *const rt::Table) =
-            &raw const RUN_NATIVE_CALLS_TEST_RUN_INT32_SELECT0_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(RUN_NATIVE_CALLS_TEST_RUN_INT32_SELECT0_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::destroy_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
     }
 }
@@ -6345,20 +4561,12 @@ pub static RUN_NATIVE_CALLS_TEST_RUN_INT32_SELECT0_TEST_VTABLE: rt::Const<(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunNativeCallsTestRunInt32Select1Test {
-    pub base: WithInternalIsolateMixin<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: InternalTestWithIsolate,
 }
 
 impl RunNativeCallsTestRunInt32Select1Test {
     pub unsafe fn test_body(this: *mut Self) {
-        test_int32_select::<1>(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::i_isolate(
-            this as *const WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        ));
+        test_int32_select::<1>(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
     }
 }
 
@@ -6366,70 +4574,23 @@ pub static RUN_NATIVE_CALLS_TEST_RUN_INT32_SELECT_1_TEST_TEST_INFO: rt::Late<*mu
 
 pub unsafe fn start_run_native_calls_test_run_int32_select_1_test_test_info() {
     *RUN_NATIVE_CALLS_TEST_RUN_INT32_SELECT_1_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunNativeCallsTestRunInt32Select1Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunNativeCallsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"Run_Int32_Select_1".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1033,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_isolate_with_internal_isolate_mixin(),
-            SuiteApiResolverTestWithIsolate::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                1033,
-            ),
-            SuiteApiResolverTestWithIsolate::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                1033,
-            ),
-            UniquePtrRunNativeCallsTestRunInt32Select1Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunNativeCallsTestRunInt32Select1Test>>(TestFactoryImplVtable::<RunNativeCallsTestRunInt32Select1Test>::new_run_native_calls_test_run_int32_select_1_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunNativeCallsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Run_Int32_Select_1".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1033)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), 1033), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), 1033), UniquePtrRunNativeCallsTestRunInt32Select1Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunNativeCallsTestRunInt32Select1Test>, UniquePtrRunNativeCallsTestRunInt32Select1Test>(TestFactoryImpl::<RunNativeCallsTestRunInt32Select1Test>::new_run_native_calls_test_run_int32_select_1_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl RunNativeCallsTestRunInt32Select1Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::construct_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
-        *(this as *mut *const rt::Table) =
-            &raw const RUN_NATIVE_CALLS_TEST_RUN_INT32_SELECT1_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(RUN_NATIVE_CALLS_TEST_RUN_INT32_SELECT1_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::destroy_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
     }
 }
@@ -6466,20 +4627,12 @@ pub static RUN_NATIVE_CALLS_TEST_RUN_INT32_SELECT1_TEST_VTABLE: rt::Const<(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunNativeCallsTestRunInt32Select2Test {
-    pub base: WithInternalIsolateMixin<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: InternalTestWithIsolate,
 }
 
 impl RunNativeCallsTestRunInt32Select2Test {
     pub unsafe fn test_body(this: *mut Self) {
-        test_int32_select::<2>(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::i_isolate(
-            this as *const WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        ));
+        test_int32_select::<2>(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
     }
 }
 
@@ -6487,70 +4640,23 @@ pub static RUN_NATIVE_CALLS_TEST_RUN_INT32_SELECT_2_TEST_TEST_INFO: rt::Late<*mu
 
 pub unsafe fn start_run_native_calls_test_run_int32_select_2_test_test_info() {
     *RUN_NATIVE_CALLS_TEST_RUN_INT32_SELECT_2_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunNativeCallsTestRunInt32Select2Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunNativeCallsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"Run_Int32_Select_2".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1034,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_isolate_with_internal_isolate_mixin(),
-            SuiteApiResolverTestWithIsolate::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                1034,
-            ),
-            SuiteApiResolverTestWithIsolate::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                1034,
-            ),
-            UniquePtrRunNativeCallsTestRunInt32Select2Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunNativeCallsTestRunInt32Select2Test>>(TestFactoryImplVtable::<RunNativeCallsTestRunInt32Select2Test>::new_run_native_calls_test_run_int32_select_2_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunNativeCallsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Run_Int32_Select_2".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1034)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), 1034), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), 1034), UniquePtrRunNativeCallsTestRunInt32Select2Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunNativeCallsTestRunInt32Select2Test>, UniquePtrRunNativeCallsTestRunInt32Select2Test>(TestFactoryImpl::<RunNativeCallsTestRunInt32Select2Test>::new_run_native_calls_test_run_int32_select_2_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl RunNativeCallsTestRunInt32Select2Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::construct_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
-        *(this as *mut *const rt::Table) =
-            &raw const RUN_NATIVE_CALLS_TEST_RUN_INT32_SELECT2_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(RUN_NATIVE_CALLS_TEST_RUN_INT32_SELECT2_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::destroy_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
     }
 }
@@ -6587,20 +4693,12 @@ pub static RUN_NATIVE_CALLS_TEST_RUN_INT32_SELECT2_TEST_VTABLE: rt::Const<(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunNativeCallsTestRunInt32Select3Test {
-    pub base: WithInternalIsolateMixin<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: InternalTestWithIsolate,
 }
 
 impl RunNativeCallsTestRunInt32Select3Test {
     pub unsafe fn test_body(this: *mut Self) {
-        test_int32_select::<3>(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::i_isolate(
-            this as *const WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        ));
+        test_int32_select::<3>(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
     }
 }
 
@@ -6608,70 +4706,23 @@ pub static RUN_NATIVE_CALLS_TEST_RUN_INT32_SELECT_3_TEST_TEST_INFO: rt::Late<*mu
 
 pub unsafe fn start_run_native_calls_test_run_int32_select_3_test_test_info() {
     *RUN_NATIVE_CALLS_TEST_RUN_INT32_SELECT_3_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunNativeCallsTestRunInt32Select3Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunNativeCallsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"Run_Int32_Select_3".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1035,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_isolate_with_internal_isolate_mixin(),
-            SuiteApiResolverTestWithIsolate::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                1035,
-            ),
-            SuiteApiResolverTestWithIsolate::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                1035,
-            ),
-            UniquePtrRunNativeCallsTestRunInt32Select3Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunNativeCallsTestRunInt32Select3Test>>(TestFactoryImplVtable::<RunNativeCallsTestRunInt32Select3Test>::new_run_native_calls_test_run_int32_select_3_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunNativeCallsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Run_Int32_Select_3".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1035)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), 1035), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), 1035), UniquePtrRunNativeCallsTestRunInt32Select3Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunNativeCallsTestRunInt32Select3Test>, UniquePtrRunNativeCallsTestRunInt32Select3Test>(TestFactoryImpl::<RunNativeCallsTestRunInt32Select3Test>::new_run_native_calls_test_run_int32_select_3_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl RunNativeCallsTestRunInt32Select3Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::construct_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
-        *(this as *mut *const rt::Table) =
-            &raw const RUN_NATIVE_CALLS_TEST_RUN_INT32_SELECT3_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(RUN_NATIVE_CALLS_TEST_RUN_INT32_SELECT3_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::destroy_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
     }
 }
@@ -6708,20 +4759,12 @@ pub static RUN_NATIVE_CALLS_TEST_RUN_INT32_SELECT3_TEST_VTABLE: rt::Const<(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunNativeCallsTestRunInt32Select4Test {
-    pub base: WithInternalIsolateMixin<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: InternalTestWithIsolate,
 }
 
 impl RunNativeCallsTestRunInt32Select4Test {
     pub unsafe fn test_body(this: *mut Self) {
-        test_int32_select::<4>(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::i_isolate(
-            this as *const WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        ));
+        test_int32_select::<4>(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
     }
 }
 
@@ -6729,70 +4772,23 @@ pub static RUN_NATIVE_CALLS_TEST_RUN_INT32_SELECT_4_TEST_TEST_INFO: rt::Late<*mu
 
 pub unsafe fn start_run_native_calls_test_run_int32_select_4_test_test_info() {
     *RUN_NATIVE_CALLS_TEST_RUN_INT32_SELECT_4_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunNativeCallsTestRunInt32Select4Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunNativeCallsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"Run_Int32_Select_4".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1036,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_isolate_with_internal_isolate_mixin(),
-            SuiteApiResolverTestWithIsolate::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                1036,
-            ),
-            SuiteApiResolverTestWithIsolate::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                1036,
-            ),
-            UniquePtrRunNativeCallsTestRunInt32Select4Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunNativeCallsTestRunInt32Select4Test>>(TestFactoryImplVtable::<RunNativeCallsTestRunInt32Select4Test>::new_run_native_calls_test_run_int32_select_4_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunNativeCallsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Run_Int32_Select_4".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1036)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), 1036), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), 1036), UniquePtrRunNativeCallsTestRunInt32Select4Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunNativeCallsTestRunInt32Select4Test>, UniquePtrRunNativeCallsTestRunInt32Select4Test>(TestFactoryImpl::<RunNativeCallsTestRunInt32Select4Test>::new_run_native_calls_test_run_int32_select_4_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl RunNativeCallsTestRunInt32Select4Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::construct_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
-        *(this as *mut *const rt::Table) =
-            &raw const RUN_NATIVE_CALLS_TEST_RUN_INT32_SELECT4_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(RUN_NATIVE_CALLS_TEST_RUN_INT32_SELECT4_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::destroy_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
     }
 }
@@ -6829,20 +4825,12 @@ pub static RUN_NATIVE_CALLS_TEST_RUN_INT32_SELECT4_TEST_VTABLE: rt::Const<(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunNativeCallsTestRunInt32Select5Test {
-    pub base: WithInternalIsolateMixin<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: InternalTestWithIsolate,
 }
 
 impl RunNativeCallsTestRunInt32Select5Test {
     pub unsafe fn test_body(this: *mut Self) {
-        test_int32_select::<5>(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::i_isolate(
-            this as *const WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        ));
+        test_int32_select::<5>(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
     }
 }
 
@@ -6850,70 +4838,23 @@ pub static RUN_NATIVE_CALLS_TEST_RUN_INT32_SELECT_5_TEST_TEST_INFO: rt::Late<*mu
 
 pub unsafe fn start_run_native_calls_test_run_int32_select_5_test_test_info() {
     *RUN_NATIVE_CALLS_TEST_RUN_INT32_SELECT_5_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunNativeCallsTestRunInt32Select5Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunNativeCallsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"Run_Int32_Select_5".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1037,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_isolate_with_internal_isolate_mixin(),
-            SuiteApiResolverTestWithIsolate::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                1037,
-            ),
-            SuiteApiResolverTestWithIsolate::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                1037,
-            ),
-            UniquePtrRunNativeCallsTestRunInt32Select5Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunNativeCallsTestRunInt32Select5Test>>(TestFactoryImplVtable::<RunNativeCallsTestRunInt32Select5Test>::new_run_native_calls_test_run_int32_select_5_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunNativeCallsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Run_Int32_Select_5".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1037)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), 1037), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), 1037), UniquePtrRunNativeCallsTestRunInt32Select5Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunNativeCallsTestRunInt32Select5Test>, UniquePtrRunNativeCallsTestRunInt32Select5Test>(TestFactoryImpl::<RunNativeCallsTestRunInt32Select5Test>::new_run_native_calls_test_run_int32_select_5_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl RunNativeCallsTestRunInt32Select5Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::construct_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
-        *(this as *mut *const rt::Table) =
-            &raw const RUN_NATIVE_CALLS_TEST_RUN_INT32_SELECT5_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(RUN_NATIVE_CALLS_TEST_RUN_INT32_SELECT5_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::destroy_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
     }
 }
@@ -6950,20 +4891,12 @@ pub static RUN_NATIVE_CALLS_TEST_RUN_INT32_SELECT5_TEST_VTABLE: rt::Const<(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunNativeCallsTestRunInt32Select6Test {
-    pub base: WithInternalIsolateMixin<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: InternalTestWithIsolate,
 }
 
 impl RunNativeCallsTestRunInt32Select6Test {
     pub unsafe fn test_body(this: *mut Self) {
-        test_int32_select::<6>(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::i_isolate(
-            this as *const WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        ));
+        test_int32_select::<6>(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
     }
 }
 
@@ -6971,70 +4904,23 @@ pub static RUN_NATIVE_CALLS_TEST_RUN_INT32_SELECT_6_TEST_TEST_INFO: rt::Late<*mu
 
 pub unsafe fn start_run_native_calls_test_run_int32_select_6_test_test_info() {
     *RUN_NATIVE_CALLS_TEST_RUN_INT32_SELECT_6_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunNativeCallsTestRunInt32Select6Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunNativeCallsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"Run_Int32_Select_6".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1038,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_isolate_with_internal_isolate_mixin(),
-            SuiteApiResolverTestWithIsolate::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                1038,
-            ),
-            SuiteApiResolverTestWithIsolate::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                1038,
-            ),
-            UniquePtrRunNativeCallsTestRunInt32Select6Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunNativeCallsTestRunInt32Select6Test>>(TestFactoryImplVtable::<RunNativeCallsTestRunInt32Select6Test>::new_run_native_calls_test_run_int32_select_6_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunNativeCallsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Run_Int32_Select_6".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1038)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), 1038), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), 1038), UniquePtrRunNativeCallsTestRunInt32Select6Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunNativeCallsTestRunInt32Select6Test>, UniquePtrRunNativeCallsTestRunInt32Select6Test>(TestFactoryImpl::<RunNativeCallsTestRunInt32Select6Test>::new_run_native_calls_test_run_int32_select_6_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl RunNativeCallsTestRunInt32Select6Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::construct_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
-        *(this as *mut *const rt::Table) =
-            &raw const RUN_NATIVE_CALLS_TEST_RUN_INT32_SELECT6_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(RUN_NATIVE_CALLS_TEST_RUN_INT32_SELECT6_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::destroy_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
     }
 }
@@ -7071,20 +4957,12 @@ pub static RUN_NATIVE_CALLS_TEST_RUN_INT32_SELECT6_TEST_VTABLE: rt::Const<(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunNativeCallsTestRunInt32Select11Test {
-    pub base: WithInternalIsolateMixin<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: InternalTestWithIsolate,
 }
 
 impl RunNativeCallsTestRunInt32Select11Test {
     pub unsafe fn test_body(this: *mut Self) {
-        test_int32_select::<11>(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::i_isolate(
-            this as *const WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        ));
+        test_int32_select::<11>(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
     }
 }
 
@@ -7092,70 +4970,23 @@ pub static RUN_NATIVE_CALLS_TEST_RUN_INT32_SELECT_11_TEST_TEST_INFO: rt::Late<*m
 
 pub unsafe fn start_run_native_calls_test_run_int32_select_11_test_test_info() {
     *RUN_NATIVE_CALLS_TEST_RUN_INT32_SELECT_11_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunNativeCallsTestRunInt32Select11Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunNativeCallsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"Run_Int32_Select_11".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1039,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_isolate_with_internal_isolate_mixin(),
-            SuiteApiResolverTestWithIsolate::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                1039,
-            ),
-            SuiteApiResolverTestWithIsolate::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                1039,
-            ),
-            UniquePtrRunNativeCallsTestRunInt32Select11Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunNativeCallsTestRunInt32Select11Test>>(TestFactoryImplVtable::<RunNativeCallsTestRunInt32Select11Test>::new_run_native_calls_test_run_int32_select_11_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunNativeCallsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Run_Int32_Select_11".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1039)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), 1039), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), 1039), UniquePtrRunNativeCallsTestRunInt32Select11Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunNativeCallsTestRunInt32Select11Test>, UniquePtrRunNativeCallsTestRunInt32Select11Test>(TestFactoryImpl::<RunNativeCallsTestRunInt32Select11Test>::new_run_native_calls_test_run_int32_select_11_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl RunNativeCallsTestRunInt32Select11Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::construct_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
-        *(this as *mut *const rt::Table) =
-            &raw const RUN_NATIVE_CALLS_TEST_RUN_INT32_SELECT11_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(RUN_NATIVE_CALLS_TEST_RUN_INT32_SELECT11_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::destroy_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
     }
 }
@@ -7192,20 +5023,12 @@ pub static RUN_NATIVE_CALLS_TEST_RUN_INT32_SELECT11_TEST_VTABLE: rt::Const<(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunNativeCallsTestRunInt32Select15Test {
-    pub base: WithInternalIsolateMixin<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: InternalTestWithIsolate,
 }
 
 impl RunNativeCallsTestRunInt32Select15Test {
     pub unsafe fn test_body(this: *mut Self) {
-        test_int32_select::<15>(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::i_isolate(
-            this as *const WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        ));
+        test_int32_select::<15>(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
     }
 }
 
@@ -7213,70 +5036,23 @@ pub static RUN_NATIVE_CALLS_TEST_RUN_INT32_SELECT_15_TEST_TEST_INFO: rt::Late<*m
 
 pub unsafe fn start_run_native_calls_test_run_int32_select_15_test_test_info() {
     *RUN_NATIVE_CALLS_TEST_RUN_INT32_SELECT_15_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunNativeCallsTestRunInt32Select15Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunNativeCallsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"Run_Int32_Select_15".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1040,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_isolate_with_internal_isolate_mixin(),
-            SuiteApiResolverTestWithIsolate::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                1040,
-            ),
-            SuiteApiResolverTestWithIsolate::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                1040,
-            ),
-            UniquePtrRunNativeCallsTestRunInt32Select15Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunNativeCallsTestRunInt32Select15Test>>(TestFactoryImplVtable::<RunNativeCallsTestRunInt32Select15Test>::new_run_native_calls_test_run_int32_select_15_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunNativeCallsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Run_Int32_Select_15".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1040)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), 1040), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), 1040), UniquePtrRunNativeCallsTestRunInt32Select15Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunNativeCallsTestRunInt32Select15Test>, UniquePtrRunNativeCallsTestRunInt32Select15Test>(TestFactoryImpl::<RunNativeCallsTestRunInt32Select15Test>::new_run_native_calls_test_run_int32_select_15_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl RunNativeCallsTestRunInt32Select15Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::construct_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
-        *(this as *mut *const rt::Table) =
-            &raw const RUN_NATIVE_CALLS_TEST_RUN_INT32_SELECT15_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(RUN_NATIVE_CALLS_TEST_RUN_INT32_SELECT15_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::destroy_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
     }
 }
@@ -7313,20 +5089,12 @@ pub static RUN_NATIVE_CALLS_TEST_RUN_INT32_SELECT15_TEST_VTABLE: rt::Const<(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunNativeCallsTestRunInt32Select19Test {
-    pub base: WithInternalIsolateMixin<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: InternalTestWithIsolate,
 }
 
 impl RunNativeCallsTestRunInt32Select19Test {
     pub unsafe fn test_body(this: *mut Self) {
-        test_int32_select::<19>(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::i_isolate(
-            this as *const WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        ));
+        test_int32_select::<19>(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
     }
 }
 
@@ -7334,70 +5102,23 @@ pub static RUN_NATIVE_CALLS_TEST_RUN_INT32_SELECT_19_TEST_TEST_INFO: rt::Late<*m
 
 pub unsafe fn start_run_native_calls_test_run_int32_select_19_test_test_info() {
     *RUN_NATIVE_CALLS_TEST_RUN_INT32_SELECT_19_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunNativeCallsTestRunInt32Select19Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunNativeCallsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"Run_Int32_Select_19".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1041,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_isolate_with_internal_isolate_mixin(),
-            SuiteApiResolverTestWithIsolate::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                1041,
-            ),
-            SuiteApiResolverTestWithIsolate::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                1041,
-            ),
-            UniquePtrRunNativeCallsTestRunInt32Select19Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunNativeCallsTestRunInt32Select19Test>>(TestFactoryImplVtable::<RunNativeCallsTestRunInt32Select19Test>::new_run_native_calls_test_run_int32_select_19_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunNativeCallsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Run_Int32_Select_19".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1041)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), 1041), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), 1041), UniquePtrRunNativeCallsTestRunInt32Select19Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunNativeCallsTestRunInt32Select19Test>, UniquePtrRunNativeCallsTestRunInt32Select19Test>(TestFactoryImpl::<RunNativeCallsTestRunInt32Select19Test>::new_run_native_calls_test_run_int32_select_19_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl RunNativeCallsTestRunInt32Select19Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::construct_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
-        *(this as *mut *const rt::Table) =
-            &raw const RUN_NATIVE_CALLS_TEST_RUN_INT32_SELECT19_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(RUN_NATIVE_CALLS_TEST_RUN_INT32_SELECT19_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::destroy_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
     }
 }
@@ -7434,20 +5155,12 @@ pub static RUN_NATIVE_CALLS_TEST_RUN_INT32_SELECT19_TEST_VTABLE: rt::Const<(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunNativeCallsTestRunInt32Select45Test {
-    pub base: WithInternalIsolateMixin<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: InternalTestWithIsolate,
 }
 
 impl RunNativeCallsTestRunInt32Select45Test {
     pub unsafe fn test_body(this: *mut Self) {
-        test_int32_select::<45>(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::i_isolate(
-            this as *const WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        ));
+        test_int32_select::<45>(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
     }
 }
 
@@ -7455,70 +5168,23 @@ pub static RUN_NATIVE_CALLS_TEST_RUN_INT32_SELECT_45_TEST_TEST_INFO: rt::Late<*m
 
 pub unsafe fn start_run_native_calls_test_run_int32_select_45_test_test_info() {
     *RUN_NATIVE_CALLS_TEST_RUN_INT32_SELECT_45_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunNativeCallsTestRunInt32Select45Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunNativeCallsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"Run_Int32_Select_45".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1042,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_isolate_with_internal_isolate_mixin(),
-            SuiteApiResolverTestWithIsolate::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                1042,
-            ),
-            SuiteApiResolverTestWithIsolate::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                1042,
-            ),
-            UniquePtrRunNativeCallsTestRunInt32Select45Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunNativeCallsTestRunInt32Select45Test>>(TestFactoryImplVtable::<RunNativeCallsTestRunInt32Select45Test>::new_run_native_calls_test_run_int32_select_45_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunNativeCallsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Run_Int32_Select_45".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1042)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), 1042), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), 1042), UniquePtrRunNativeCallsTestRunInt32Select45Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunNativeCallsTestRunInt32Select45Test>, UniquePtrRunNativeCallsTestRunInt32Select45Test>(TestFactoryImpl::<RunNativeCallsTestRunInt32Select45Test>::new_run_native_calls_test_run_int32_select_45_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl RunNativeCallsTestRunInt32Select45Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::construct_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
-        *(this as *mut *const rt::Table) =
-            &raw const RUN_NATIVE_CALLS_TEST_RUN_INT32_SELECT45_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(RUN_NATIVE_CALLS_TEST_RUN_INT32_SELECT45_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::destroy_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
     }
 }
@@ -7555,20 +5221,12 @@ pub static RUN_NATIVE_CALLS_TEST_RUN_INT32_SELECT45_TEST_VTABLE: rt::Const<(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunNativeCallsTestRunInt32Select62Test {
-    pub base: WithInternalIsolateMixin<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: InternalTestWithIsolate,
 }
 
 impl RunNativeCallsTestRunInt32Select62Test {
     pub unsafe fn test_body(this: *mut Self) {
-        test_int32_select::<62>(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::i_isolate(
-            this as *const WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        ));
+        test_int32_select::<62>(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
     }
 }
 
@@ -7576,70 +5234,23 @@ pub static RUN_NATIVE_CALLS_TEST_RUN_INT32_SELECT_62_TEST_TEST_INFO: rt::Late<*m
 
 pub unsafe fn start_run_native_calls_test_run_int32_select_62_test_test_info() {
     *RUN_NATIVE_CALLS_TEST_RUN_INT32_SELECT_62_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunNativeCallsTestRunInt32Select62Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunNativeCallsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"Run_Int32_Select_62".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1043,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_isolate_with_internal_isolate_mixin(),
-            SuiteApiResolverTestWithIsolate::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                1043,
-            ),
-            SuiteApiResolverTestWithIsolate::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                1043,
-            ),
-            UniquePtrRunNativeCallsTestRunInt32Select62Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunNativeCallsTestRunInt32Select62Test>>(TestFactoryImplVtable::<RunNativeCallsTestRunInt32Select62Test>::new_run_native_calls_test_run_int32_select_62_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunNativeCallsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Run_Int32_Select_62".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1043)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), 1043), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), 1043), UniquePtrRunNativeCallsTestRunInt32Select62Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunNativeCallsTestRunInt32Select62Test>, UniquePtrRunNativeCallsTestRunInt32Select62Test>(TestFactoryImpl::<RunNativeCallsTestRunInt32Select62Test>::new_run_native_calls_test_run_int32_select_62_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl RunNativeCallsTestRunInt32Select62Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::construct_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
-        *(this as *mut *const rt::Table) =
-            &raw const RUN_NATIVE_CALLS_TEST_RUN_INT32_SELECT62_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(RUN_NATIVE_CALLS_TEST_RUN_INT32_SELECT62_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::destroy_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
     }
 }
@@ -7676,20 +5287,12 @@ pub static RUN_NATIVE_CALLS_TEST_RUN_INT32_SELECT62_TEST_VTABLE: rt::Const<(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunNativeCallsTestRunInt32Select63Test {
-    pub base: WithInternalIsolateMixin<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: InternalTestWithIsolate,
 }
 
 impl RunNativeCallsTestRunInt32Select63Test {
     pub unsafe fn test_body(this: *mut Self) {
-        test_int32_select::<63>(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::i_isolate(
-            this as *const WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        ));
+        test_int32_select::<63>(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
     }
 }
 
@@ -7697,70 +5300,23 @@ pub static RUN_NATIVE_CALLS_TEST_RUN_INT32_SELECT_63_TEST_TEST_INFO: rt::Late<*m
 
 pub unsafe fn start_run_native_calls_test_run_int32_select_63_test_test_info() {
     *RUN_NATIVE_CALLS_TEST_RUN_INT32_SELECT_63_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunNativeCallsTestRunInt32Select63Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunNativeCallsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"Run_Int32_Select_63".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1044,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_isolate_with_internal_isolate_mixin(),
-            SuiteApiResolverTestWithIsolate::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                1044,
-            ),
-            SuiteApiResolverTestWithIsolate::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                1044,
-            ),
-            UniquePtrRunNativeCallsTestRunInt32Select63Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunNativeCallsTestRunInt32Select63Test>>(TestFactoryImplVtable::<RunNativeCallsTestRunInt32Select63Test>::new_run_native_calls_test_run_int32_select_63_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunNativeCallsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Run_Int32_Select_63".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1044)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), 1044), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), 1044), UniquePtrRunNativeCallsTestRunInt32Select63Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunNativeCallsTestRunInt32Select63Test>, UniquePtrRunNativeCallsTestRunInt32Select63Test>(TestFactoryImpl::<RunNativeCallsTestRunInt32Select63Test>::new_run_native_calls_test_run_int32_select_63_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl RunNativeCallsTestRunInt32Select63Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::construct_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
-        *(this as *mut *const rt::Table) =
-            &raw const RUN_NATIVE_CALLS_TEST_RUN_INT32_SELECT63_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(RUN_NATIVE_CALLS_TEST_RUN_INT32_SELECT63_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::destroy_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
     }
 }
@@ -7797,9 +5353,7 @@ pub static RUN_NATIVE_CALLS_TEST_RUN_INT32_SELECT63_TEST_VTABLE: rt::Const<(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunNativeCallsTestInt64SelectRegistersTest {
-    pub base: WithInternalIsolateMixin<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: InternalTestWithIsolate,
 }
 
 impl RunNativeCallsTestInt64SelectRegistersTest {
@@ -7823,9 +5377,9 @@ impl RunNativeCallsTestInt64SelectRegistersTest {
             rt::object!(params = Allocator::construct(&raw mut parray as *mut i32, 2, std::ptr::null_mut::<i32>(), 0));
             rt::object!(rets = Allocator::construct(&raw mut rarray as *mut i32, 1, std::ptr::null_mut::<i32>(), 0));
             let mut config = RegisterConfig::new(params, rets);
-            let desc = RegisterConfig::create(&raw mut config, zone, &raw mut sig as *mut Signature<MachineType>);
-            run_select_0_isize(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), desc);
-            run_select_1_isize(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), desc);
+            let desc = RegisterConfig::create(&raw mut config, zone, &raw mut sig as *mut MachineSignature);
+            run_select_0_isize(TestWithIsolate::i_isolate(this as *const TestWithIsolate), desc);
+            run_select_1_isize(TestWithIsolate::i_isolate(this as *const TestWithIsolate), desc);
         }
     }
 }
@@ -7834,70 +5388,23 @@ pub static RUN_NATIVE_CALLS_TEST_INT64_SELECT_REGISTERS_TEST_TEST_INFO: rt::Late
 
 pub unsafe fn start_run_native_calls_test_int64_select_registers_test_test_info() {
     *RUN_NATIVE_CALLS_TEST_INT64_SELECT_REGISTERS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunNativeCallsTestInt64SelectRegistersTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunNativeCallsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"Int64Select_registers".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1046,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_isolate_with_internal_isolate_mixin(),
-            SuiteApiResolverTestWithIsolate::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                1046,
-            ),
-            SuiteApiResolverTestWithIsolate::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                1046,
-            ),
-            UniquePtrRunNativeCallsTestInt64SelectRegistersTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunNativeCallsTestInt64SelectRegistersTest>>(TestFactoryImplVtable::<RunNativeCallsTestInt64SelectRegistersTest>::new_run_native_calls_test_int64_select_registers_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunNativeCallsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Int64Select_registers".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1046)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), 1046), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), 1046), UniquePtrRunNativeCallsTestInt64SelectRegistersTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunNativeCallsTestInt64SelectRegistersTest>, UniquePtrRunNativeCallsTestInt64SelectRegistersTest>(TestFactoryImpl::<RunNativeCallsTestInt64SelectRegistersTest>::new_run_native_calls_test_int64_select_registers_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl RunNativeCallsTestInt64SelectRegistersTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::construct_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
-        *(this as *mut *const rt::Table) =
-            &raw const RUN_NATIVE_CALLS_TEST_INT64_SELECT_REGISTERS_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(RUN_NATIVE_CALLS_TEST_INT64_SELECT_REGISTERS_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::destroy_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
     }
 }
@@ -7934,9 +5441,7 @@ pub static RUN_NATIVE_CALLS_TEST_INT64_SELECT_REGISTERS_TEST_VTABLE: rt::Const<(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunNativeCallsTestFloat32SelectRegistersTest {
-    pub base: WithInternalIsolateMixin<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: InternalTestWithIsolate,
 }
 
 impl RunNativeCallsTestFloat32SelectRegistersTest {
@@ -7961,9 +5466,9 @@ impl RunNativeCallsTestFloat32SelectRegistersTest {
             rt::object!(params = Allocator::construct(std::ptr::null_mut::<i32>(), 0, &raw mut parray as *mut i32, 2));
             rt::object!(rets = Allocator::construct(std::ptr::null_mut::<i32>(), 0, &raw mut rarray as *mut i32, 1));
             let mut config = RegisterConfig::new(params, rets);
-            let desc = RegisterConfig::create(&raw mut config, zone, &raw mut sig as *mut Signature<MachineType>);
-            run_select_0_f32(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), desc);
-            run_select_1_f32(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), desc);
+            let desc = RegisterConfig::create(&raw mut config, zone, &raw mut sig as *mut MachineSignature);
+            run_select_0_f32(TestWithIsolate::i_isolate(this as *const TestWithIsolate), desc);
+            run_select_1_f32(TestWithIsolate::i_isolate(this as *const TestWithIsolate), desc);
         }
     }
 }
@@ -7972,70 +5477,23 @@ pub static RUN_NATIVE_CALLS_TEST_FLOAT32_SELECT_REGISTERS_TEST_TEST_INFO: rt::La
 
 pub unsafe fn start_run_native_calls_test_float32_select_registers_test_test_info() {
     *RUN_NATIVE_CALLS_TEST_FLOAT32_SELECT_REGISTERS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunNativeCallsTestFloat32SelectRegistersTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunNativeCallsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"Float32Select_registers".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1072,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_isolate_with_internal_isolate_mixin(),
-            SuiteApiResolverTestWithIsolate::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                1072,
-            ),
-            SuiteApiResolverTestWithIsolate::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                1072,
-            ),
-            UniquePtrRunNativeCallsTestFloat32SelectRegistersTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunNativeCallsTestFloat32SelectRegistersTest>>(TestFactoryImplVtable::<RunNativeCallsTestFloat32SelectRegistersTest>::new_run_native_calls_test_float32_select_registers_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunNativeCallsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Float32Select_registers".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1072)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), 1072), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), 1072), UniquePtrRunNativeCallsTestFloat32SelectRegistersTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunNativeCallsTestFloat32SelectRegistersTest>, UniquePtrRunNativeCallsTestFloat32SelectRegistersTest>(TestFactoryImpl::<RunNativeCallsTestFloat32SelectRegistersTest>::new_run_native_calls_test_float32_select_registers_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl RunNativeCallsTestFloat32SelectRegistersTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::construct_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
-        *(this as *mut *const rt::Table) =
-            &raw const RUN_NATIVE_CALLS_TEST_FLOAT32_SELECT_REGISTERS_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(RUN_NATIVE_CALLS_TEST_FLOAT32_SELECT_REGISTERS_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::destroy_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
     }
 }
@@ -8072,9 +5530,7 @@ pub static RUN_NATIVE_CALLS_TEST_FLOAT32_SELECT_REGISTERS_TEST_VTABLE: rt::Const
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunNativeCallsTestFloat64SelectRegistersTest {
-    pub base: WithInternalIsolateMixin<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: InternalTestWithIsolate,
 }
 
 impl RunNativeCallsTestFloat64SelectRegistersTest {
@@ -8097,9 +5553,9 @@ impl RunNativeCallsTestFloat64SelectRegistersTest {
             rt::object!(params = Allocator::construct(std::ptr::null_mut::<i32>(), 0, &raw mut parray as *mut i32, 2));
             rt::object!(rets = Allocator::construct(std::ptr::null_mut::<i32>(), 0, &raw mut rarray as *mut i32, 1));
             let mut config = RegisterConfig::new(params, rets);
-            let desc = RegisterConfig::create(&raw mut config, zone, &raw mut sig as *mut Signature<MachineType>);
-            run_select_0_f64(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), desc);
-            run_select_1_f64(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), desc);
+            let desc = RegisterConfig::create(&raw mut config, zone, &raw mut sig as *mut MachineSignature);
+            run_select_0_f64(TestWithIsolate::i_isolate(this as *const TestWithIsolate), desc);
+            run_select_1_f64(TestWithIsolate::i_isolate(this as *const TestWithIsolate), desc);
         }
     }
 }
@@ -8108,70 +5564,23 @@ pub static RUN_NATIVE_CALLS_TEST_FLOAT64_SELECT_REGISTERS_TEST_TEST_INFO: rt::La
 
 pub unsafe fn start_run_native_calls_test_float64_select_registers_test_test_info() {
     *RUN_NATIVE_CALLS_TEST_FLOAT64_SELECT_REGISTERS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunNativeCallsTestFloat64SelectRegistersTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunNativeCallsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"Float64Select_registers".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1102,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_isolate_with_internal_isolate_mixin(),
-            SuiteApiResolverTestWithIsolate::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                1102,
-            ),
-            SuiteApiResolverTestWithIsolate::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                1102,
-            ),
-            UniquePtrRunNativeCallsTestFloat64SelectRegistersTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunNativeCallsTestFloat64SelectRegistersTest>>(TestFactoryImplVtable::<RunNativeCallsTestFloat64SelectRegistersTest>::new_run_native_calls_test_float64_select_registers_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunNativeCallsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Float64Select_registers".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1102)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), 1102), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), 1102), UniquePtrRunNativeCallsTestFloat64SelectRegistersTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunNativeCallsTestFloat64SelectRegistersTest>, UniquePtrRunNativeCallsTestFloat64SelectRegistersTest>(TestFactoryImpl::<RunNativeCallsTestFloat64SelectRegistersTest>::new_run_native_calls_test_float64_select_registers_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl RunNativeCallsTestFloat64SelectRegistersTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::construct_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
-        *(this as *mut *const rt::Table) =
-            &raw const RUN_NATIVE_CALLS_TEST_FLOAT64_SELECT_REGISTERS_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(RUN_NATIVE_CALLS_TEST_FLOAT64_SELECT_REGISTERS_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::destroy_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
     }
 }
@@ -8208,9 +5617,7 @@ pub static RUN_NATIVE_CALLS_TEST_FLOAT64_SELECT_REGISTERS_TEST_VTABLE: rt::Const
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunNativeCallsTestFloat32SelectStackParamsReturnRegTest {
-    pub base: WithInternalIsolateMixin<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: InternalTestWithIsolate,
 }
 
 impl RunNativeCallsTestFloat32SelectStackParamsReturnRegTest {
@@ -8224,13 +5631,13 @@ impl RunNativeCallsTestFloat32SelectStackParamsReturnRegTest {
         rt::object!(zone = Zone::construct(allocator, c"TestBody".as_ptr()));
         for count in 1..6i32 {
             let mut sig = ArgsBufferSig::<f32>::new(count);
-            let desc = RegisterConfig::create(&raw mut config, zone, &raw mut sig as *mut Signature<MachineType>);
-            run_select_0_f32(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), desc);
-            run_select_1_f32(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), desc);
-            run_select_2_f32(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), desc);
-            run_select_3_f32(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), desc);
-            run_select_4_f32(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), desc);
-            run_select_5_f32(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), desc);
+            let desc = RegisterConfig::create(&raw mut config, zone, &raw mut sig as *mut MachineSignature);
+            run_select_0_f32(TestWithIsolate::i_isolate(this as *const TestWithIsolate), desc);
+            run_select_1_f32(TestWithIsolate::i_isolate(this as *const TestWithIsolate), desc);
+            run_select_2_f32(TestWithIsolate::i_isolate(this as *const TestWithIsolate), desc);
+            run_select_3_f32(TestWithIsolate::i_isolate(this as *const TestWithIsolate), desc);
+            run_select_4_f32(TestWithIsolate::i_isolate(this as *const TestWithIsolate), desc);
+            run_select_5_f32(TestWithIsolate::i_isolate(this as *const TestWithIsolate), desc);
         }
     }
 }
@@ -8240,71 +5647,24 @@ pub static RUN_NATIVE_CALLS_TEST_FLOAT32_SELECT_STACK_PARAMS_RETURN_REG_TEST_TES
 
 pub unsafe fn start_run_native_calls_test_float32_select_stack_params_return_reg_test_test_info() {
     *RUN_NATIVE_CALLS_TEST_FLOAT32_SELECT_STACK_PARAMS_RETURN_REG_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunNativeCallsTestFloat32SelectStackParamsReturnRegTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunNativeCallsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"Float32Select_stack_params_return_reg".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1127,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_isolate_with_internal_isolate_mixin(),
-            SuiteApiResolverTestWithIsolate::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                1127,
-            ),
-            SuiteApiResolverTestWithIsolate::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                1127,
-            ),
-            UniquePtrRunNativeCallsTestFloat32SelectStackParamsReturnRegTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunNativeCallsTestFloat32SelectStackParamsReturnRegTest>>(TestFactoryImplVtable::<RunNativeCallsTestFloat32SelectStackParamsReturnRegTest>::new_run_native_calls_test_float32_select_stack_params_return_reg_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunNativeCallsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Float32Select_stack_params_return_reg".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1127)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), 1127), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), 1127), UniquePtrRunNativeCallsTestFloat32SelectStackParamsReturnRegTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunNativeCallsTestFloat32SelectStackParamsReturnRegTest>, UniquePtrRunNativeCallsTestFloat32SelectStackParamsReturnRegTest>(TestFactoryImpl::<RunNativeCallsTestFloat32SelectStackParamsReturnRegTest>::new_run_native_calls_test_float32_select_stack_params_return_reg_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl RunNativeCallsTestFloat32SelectStackParamsReturnRegTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::construct_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
         *(this as *mut *const rt::Table) =
-            &raw const RUN_NATIVE_CALLS_TEST_FLOAT32_SELECT_STACK_PARAMS_RETURN_REG_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_NATIVE_CALLS_TEST_FLOAT32_SELECT_STACK_PARAMS_RETURN_REG_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::destroy_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
     }
 }
@@ -8342,9 +5702,7 @@ pub static RUN_NATIVE_CALLS_TEST_FLOAT32_SELECT_STACK_PARAMS_RETURN_REG_TEST_VTA
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunNativeCallsTestFloat64SelectStackParamsReturnRegTest {
-    pub base: WithInternalIsolateMixin<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: InternalTestWithIsolate,
 }
 
 impl RunNativeCallsTestFloat64SelectStackParamsReturnRegTest {
@@ -8358,13 +5716,13 @@ impl RunNativeCallsTestFloat64SelectStackParamsReturnRegTest {
         rt::object!(zone = Zone::construct(allocator, c"TestBody".as_ptr()));
         for count in 1..6i32 {
             let mut sig = ArgsBufferSig::<f64>::new(count);
-            let desc = RegisterConfig::create(&raw mut config, zone, &raw mut sig as *mut Signature<MachineType>);
-            run_select_0_f64(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), desc);
-            run_select_1_f64(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), desc);
-            run_select_2_f64(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), desc);
-            run_select_3_f64(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), desc);
-            run_select_4_f64(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), desc);
-            run_select_5_f64(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), desc);
+            let desc = RegisterConfig::create(&raw mut config, zone, &raw mut sig as *mut MachineSignature);
+            run_select_0_f64(TestWithIsolate::i_isolate(this as *const TestWithIsolate), desc);
+            run_select_1_f64(TestWithIsolate::i_isolate(this as *const TestWithIsolate), desc);
+            run_select_2_f64(TestWithIsolate::i_isolate(this as *const TestWithIsolate), desc);
+            run_select_3_f64(TestWithIsolate::i_isolate(this as *const TestWithIsolate), desc);
+            run_select_4_f64(TestWithIsolate::i_isolate(this as *const TestWithIsolate), desc);
+            run_select_5_f64(TestWithIsolate::i_isolate(this as *const TestWithIsolate), desc);
         }
     }
 }
@@ -8374,71 +5732,24 @@ pub static RUN_NATIVE_CALLS_TEST_FLOAT64_SELECT_STACK_PARAMS_RETURN_REG_TEST_TES
 
 pub unsafe fn start_run_native_calls_test_float64_select_stack_params_return_reg_test_test_info() {
     *RUN_NATIVE_CALLS_TEST_FLOAT64_SELECT_STACK_PARAMS_RETURN_REG_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunNativeCallsTestFloat64SelectStackParamsReturnRegTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunNativeCallsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"Float64Select_stack_params_return_reg".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1147,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_isolate_with_internal_isolate_mixin(),
-            SuiteApiResolverTestWithIsolate::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                1147,
-            ),
-            SuiteApiResolverTestWithIsolate::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                1147,
-            ),
-            UniquePtrRunNativeCallsTestFloat64SelectStackParamsReturnRegTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunNativeCallsTestFloat64SelectStackParamsReturnRegTest>>(TestFactoryImplVtable::<RunNativeCallsTestFloat64SelectStackParamsReturnRegTest>::new_run_native_calls_test_float64_select_stack_params_return_reg_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunNativeCallsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Float64Select_stack_params_return_reg".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1147)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), 1147), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), 1147), UniquePtrRunNativeCallsTestFloat64SelectStackParamsReturnRegTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunNativeCallsTestFloat64SelectStackParamsReturnRegTest>, UniquePtrRunNativeCallsTestFloat64SelectStackParamsReturnRegTest>(TestFactoryImpl::<RunNativeCallsTestFloat64SelectStackParamsReturnRegTest>::new_run_native_calls_test_float64_select_stack_params_return_reg_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl RunNativeCallsTestFloat64SelectStackParamsReturnRegTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::construct_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
         *(this as *mut *const rt::Table) =
-            &raw const RUN_NATIVE_CALLS_TEST_FLOAT64_SELECT_STACK_PARAMS_RETURN_REG_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_NATIVE_CALLS_TEST_FLOAT64_SELECT_STACK_PARAMS_RETURN_REG_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::destroy_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
     }
 }
@@ -8476,9 +5787,7 @@ pub static RUN_NATIVE_CALLS_TEST_FLOAT64_SELECT_STACK_PARAMS_RETURN_REG_TEST_VTA
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunNativeCallsTestFloat64StackParamsToStackParamsTest {
-    pub base: WithInternalIsolateMixin<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: InternalTestWithIsolate,
 }
 
 impl RunNativeCallsTestFloat64StackParamsToStackParamsTest {
@@ -8491,9 +5800,21 @@ impl RunNativeCallsTestFloat64StackParamsToStackParamsTest {
         rt::object!(zone = Zone::construct(allocator, c"TestBody".as_ptr()));
         let mut sig = ArgsBufferSig::<f64>::new(2);
         let mut config = RegisterConfig::new(params, rets);
-        let desc = RegisterConfig::create(&raw mut config, zone, &raw mut sig as *mut Signature<MachineType>);
-        run_computation::<f64>(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), desc, Some(build_select_with_call_0), Some(compute_select_0_f64), 1098);
-        run_computation::<f64>(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), desc, Some(build_select_with_call_1), Some(compute_select_1_f64), 1099);
+        let desc = RegisterConfig::create(&raw mut config, zone, &raw mut sig as *mut MachineSignature);
+        run_computation::<f64>(
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            desc,
+            Some(build_select_with_call_by_pointer),
+            Some(compute_select_0_f64),
+            1098,
+        );
+        run_computation::<f64>(
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            desc,
+            Some(build_select_with_call_by_pointer_1),
+            Some(compute_select_1_f64),
+            1099,
+        );
     }
 }
 
@@ -8502,44 +5823,39 @@ pub static RUN_NATIVE_CALLS_TEST_FLOAT64_STACK_PARAMS_TO_STACK_PARAMS_TEST_TEST_
 
 pub unsafe fn start_run_native_calls_test_float64_stack_params_to_stack_params_test_test_info() {
     *RUN_NATIVE_CALLS_TEST_FLOAT64_STACK_PARAMS_TO_STACK_PARAMS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunNativeCallsTestFloat64StackParamsToStackParamsTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunNativeCallsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"RunNativeCallsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Float64StackParamsToStackParams".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1168,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                1168,
+            ))
+            .0,
             get_type_id_test_with_isolate_with_internal_isolate_mixin(),
-            SuiteApiResolverTestWithIsolate::get_set_up_case_or_suite(
+            SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
                 1168,
             ),
-            SuiteApiResolverTestWithIsolate::get_tear_down_case_or_suite(
+            SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(
                 c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
                 1168,
             ),
-            UniquePtrRunNativeCallsTestFloat64StackParamsToStackParamsTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunNativeCallsTestFloat64StackParamsToStackParamsTest>>(TestFactoryImplVtable::<RunNativeCallsTestFloat64StackParamsToStackParamsTest>::new_run_native_calls_test_float64_stack_params_to_stack_params_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrRunNativeCallsTestFloat64StackParamsToStackParamsTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<RunNativeCallsTestFloat64StackParamsToStackParamsTest>,
+                    UniquePtrRunNativeCallsTestFloat64StackParamsToStackParamsTest,
+                >(TestFactoryImpl::<
+                    RunNativeCallsTestFloat64StackParamsToStackParamsTest,
+                >::new_run_native_calls_test_float64_stack_params_to_stack_params_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -8547,26 +5863,17 @@ pub unsafe fn start_run_native_calls_test_float64_stack_params_to_stack_params_t
 impl RunNativeCallsTestFloat64StackParamsToStackParamsTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::construct_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
         *(this as *mut *const rt::Table) =
-            &raw const RUN_NATIVE_CALLS_TEST_FLOAT64_STACK_PARAMS_TO_STACK_PARAMS_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(RUN_NATIVE_CALLS_TEST_FLOAT64_STACK_PARAMS_TO_STACK_PARAMS_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::destroy_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
     }
 }
@@ -8604,14 +5911,12 @@ pub static RUN_NATIVE_CALLS_TEST_FLOAT64_STACK_PARAMS_TO_STACK_PARAMS_TEST_VTABL
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunNativeCallsTestMixedParams0Test {
-    pub base: WithInternalIsolateMixin<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: InternalTestWithIsolate,
 }
 
 impl RunNativeCallsTestMixedParams0Test {
     pub unsafe fn test_body(this: *mut Self) {
-        mixed_param_test(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), 0);
+        mixed_param_test(TestWithIsolate::i_isolate(this as *const TestWithIsolate), 0);
     }
 }
 
@@ -8619,70 +5924,23 @@ pub static RUN_NATIVE_CALLS_TEST_MIXED_PARAMS_0_TEST_TEST_INFO: rt::Late<*mut Te
 
 pub unsafe fn start_run_native_calls_test_mixed_params_0_test_test_info() {
     *RUN_NATIVE_CALLS_TEST_MIXED_PARAMS_0_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunNativeCallsTestMixedParams0Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunNativeCallsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"MixedParams_0".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1189,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_isolate_with_internal_isolate_mixin(),
-            SuiteApiResolverTestWithIsolate::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                1189,
-            ),
-            SuiteApiResolverTestWithIsolate::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                1189,
-            ),
-            UniquePtrRunNativeCallsTestMixedParams0Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunNativeCallsTestMixedParams0Test>>(TestFactoryImplVtable::<RunNativeCallsTestMixedParams0Test>::new_run_native_calls_test_mixed_params_0_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunNativeCallsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MixedParams_0".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1189)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), 1189), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), 1189), UniquePtrRunNativeCallsTestMixedParams0Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunNativeCallsTestMixedParams0Test>, UniquePtrRunNativeCallsTestMixedParams0Test>(TestFactoryImpl::<RunNativeCallsTestMixedParams0Test>::new_run_native_calls_test_mixed_params_0_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl RunNativeCallsTestMixedParams0Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::construct_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
-        *(this as *mut *const rt::Table) =
-            &raw const RUN_NATIVE_CALLS_TEST_MIXED_PARAMS0_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(RUN_NATIVE_CALLS_TEST_MIXED_PARAMS0_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::destroy_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
     }
 }
@@ -8719,14 +5977,12 @@ pub static RUN_NATIVE_CALLS_TEST_MIXED_PARAMS0_TEST_VTABLE: rt::Const<(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunNativeCallsTestMixedParams1Test {
-    pub base: WithInternalIsolateMixin<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: InternalTestWithIsolate,
 }
 
 impl RunNativeCallsTestMixedParams1Test {
     pub unsafe fn test_body(this: *mut Self) {
-        mixed_param_test(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), 1);
+        mixed_param_test(TestWithIsolate::i_isolate(this as *const TestWithIsolate), 1);
     }
 }
 
@@ -8734,70 +5990,23 @@ pub static RUN_NATIVE_CALLS_TEST_MIXED_PARAMS_1_TEST_TEST_INFO: rt::Late<*mut Te
 
 pub unsafe fn start_run_native_calls_test_mixed_params_1_test_test_info() {
     *RUN_NATIVE_CALLS_TEST_MIXED_PARAMS_1_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunNativeCallsTestMixedParams1Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunNativeCallsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"MixedParams_1".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1190,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_isolate_with_internal_isolate_mixin(),
-            SuiteApiResolverTestWithIsolate::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                1190,
-            ),
-            SuiteApiResolverTestWithIsolate::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                1190,
-            ),
-            UniquePtrRunNativeCallsTestMixedParams1Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunNativeCallsTestMixedParams1Test>>(TestFactoryImplVtable::<RunNativeCallsTestMixedParams1Test>::new_run_native_calls_test_mixed_params_1_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunNativeCallsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MixedParams_1".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1190)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), 1190), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), 1190), UniquePtrRunNativeCallsTestMixedParams1Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunNativeCallsTestMixedParams1Test>, UniquePtrRunNativeCallsTestMixedParams1Test>(TestFactoryImpl::<RunNativeCallsTestMixedParams1Test>::new_run_native_calls_test_mixed_params_1_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl RunNativeCallsTestMixedParams1Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::construct_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
-        *(this as *mut *const rt::Table) =
-            &raw const RUN_NATIVE_CALLS_TEST_MIXED_PARAMS1_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(RUN_NATIVE_CALLS_TEST_MIXED_PARAMS1_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::destroy_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
     }
 }
@@ -8834,14 +6043,12 @@ pub static RUN_NATIVE_CALLS_TEST_MIXED_PARAMS1_TEST_VTABLE: rt::Const<(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunNativeCallsTestMixedParams2Test {
-    pub base: WithInternalIsolateMixin<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: InternalTestWithIsolate,
 }
 
 impl RunNativeCallsTestMixedParams2Test {
     pub unsafe fn test_body(this: *mut Self) {
-        mixed_param_test(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), 2);
+        mixed_param_test(TestWithIsolate::i_isolate(this as *const TestWithIsolate), 2);
     }
 }
 
@@ -8849,70 +6056,23 @@ pub static RUN_NATIVE_CALLS_TEST_MIXED_PARAMS_2_TEST_TEST_INFO: rt::Late<*mut Te
 
 pub unsafe fn start_run_native_calls_test_mixed_params_2_test_test_info() {
     *RUN_NATIVE_CALLS_TEST_MIXED_PARAMS_2_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunNativeCallsTestMixedParams2Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunNativeCallsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"MixedParams_2".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1191,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_isolate_with_internal_isolate_mixin(),
-            SuiteApiResolverTestWithIsolate::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                1191,
-            ),
-            SuiteApiResolverTestWithIsolate::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                1191,
-            ),
-            UniquePtrRunNativeCallsTestMixedParams2Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunNativeCallsTestMixedParams2Test>>(TestFactoryImplVtable::<RunNativeCallsTestMixedParams2Test>::new_run_native_calls_test_mixed_params_2_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunNativeCallsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MixedParams_2".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1191)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), 1191), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), 1191), UniquePtrRunNativeCallsTestMixedParams2Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunNativeCallsTestMixedParams2Test>, UniquePtrRunNativeCallsTestMixedParams2Test>(TestFactoryImpl::<RunNativeCallsTestMixedParams2Test>::new_run_native_calls_test_mixed_params_2_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl RunNativeCallsTestMixedParams2Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::construct_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
-        *(this as *mut *const rt::Table) =
-            &raw const RUN_NATIVE_CALLS_TEST_MIXED_PARAMS2_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(RUN_NATIVE_CALLS_TEST_MIXED_PARAMS2_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::destroy_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
     }
 }
@@ -8949,14 +6109,12 @@ pub static RUN_NATIVE_CALLS_TEST_MIXED_PARAMS2_TEST_VTABLE: rt::Const<(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunNativeCallsTestMixedParams3Test {
-    pub base: WithInternalIsolateMixin<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: InternalTestWithIsolate,
 }
 
 impl RunNativeCallsTestMixedParams3Test {
     pub unsafe fn test_body(this: *mut Self) {
-        mixed_param_test(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), 3);
+        mixed_param_test(TestWithIsolate::i_isolate(this as *const TestWithIsolate), 3);
     }
 }
 
@@ -8964,70 +6122,23 @@ pub static RUN_NATIVE_CALLS_TEST_MIXED_PARAMS_3_TEST_TEST_INFO: rt::Late<*mut Te
 
 pub unsafe fn start_run_native_calls_test_mixed_params_3_test_test_info() {
     *RUN_NATIVE_CALLS_TEST_MIXED_PARAMS_3_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunNativeCallsTestMixedParams3Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunNativeCallsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"MixedParams_3".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1192,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_isolate_with_internal_isolate_mixin(),
-            SuiteApiResolverTestWithIsolate::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                1192,
-            ),
-            SuiteApiResolverTestWithIsolate::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                1192,
-            ),
-            UniquePtrRunNativeCallsTestMixedParams3Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunNativeCallsTestMixedParams3Test>>(TestFactoryImplVtable::<RunNativeCallsTestMixedParams3Test>::new_run_native_calls_test_mixed_params_3_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunNativeCallsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MixedParams_3".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1192)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), 1192), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), 1192), UniquePtrRunNativeCallsTestMixedParams3Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunNativeCallsTestMixedParams3Test>, UniquePtrRunNativeCallsTestMixedParams3Test>(TestFactoryImpl::<RunNativeCallsTestMixedParams3Test>::new_run_native_calls_test_mixed_params_3_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl RunNativeCallsTestMixedParams3Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::construct_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
-        *(this as *mut *const rt::Table) =
-            &raw const RUN_NATIVE_CALLS_TEST_MIXED_PARAMS3_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(RUN_NATIVE_CALLS_TEST_MIXED_PARAMS3_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::destroy_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
     }
 }
@@ -9064,15 +6175,13 @@ pub static RUN_NATIVE_CALLS_TEST_MIXED_PARAMS3_TEST_VTABLE: rt::Const<(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunNativeCallsTestRunStackSlotInt32Test {
-    pub base: WithInternalIsolateMixin<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: InternalTestWithIsolate,
 }
 
 impl RunNativeCallsTestRunStackSlotInt32Test {
     pub unsafe fn test_body(this: *mut Self) {
         let magic: i32 = 0x12345678;
-        test_stack_slot::<i32>(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), MachineType::Int32(), magic);
+        test_stack_slot::<i32>(TestWithIsolate::i_isolate(this as *const TestWithIsolate), MachineType::Int32(), magic);
     }
 }
 
@@ -9080,70 +6189,23 @@ pub static RUN_NATIVE_CALLS_TEST_RUN_STACK_SLOT_INT32_TEST_TEST_INFO: rt::Late<*
 
 pub unsafe fn start_run_native_calls_test_run_stack_slot_int32_test_test_info() {
     *RUN_NATIVE_CALLS_TEST_RUN_STACK_SLOT_INT32_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunNativeCallsTestRunStackSlotInt32Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunNativeCallsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunStackSlotInt32".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1194,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_isolate_with_internal_isolate_mixin(),
-            SuiteApiResolverTestWithIsolate::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                1194,
-            ),
-            SuiteApiResolverTestWithIsolate::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                1194,
-            ),
-            UniquePtrRunNativeCallsTestRunStackSlotInt32Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunNativeCallsTestRunStackSlotInt32Test>>(TestFactoryImplVtable::<RunNativeCallsTestRunStackSlotInt32Test>::new_run_native_calls_test_run_stack_slot_int32_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunNativeCallsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunStackSlotInt32".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1194)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), 1194), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), 1194), UniquePtrRunNativeCallsTestRunStackSlotInt32Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunNativeCallsTestRunStackSlotInt32Test>, UniquePtrRunNativeCallsTestRunStackSlotInt32Test>(TestFactoryImpl::<RunNativeCallsTestRunStackSlotInt32Test>::new_run_native_calls_test_run_stack_slot_int32_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl RunNativeCallsTestRunStackSlotInt32Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::construct_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
-        *(this as *mut *const rt::Table) =
-            &raw const RUN_NATIVE_CALLS_TEST_RUN_STACK_SLOT_INT32_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(RUN_NATIVE_CALLS_TEST_RUN_STACK_SLOT_INT32_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::destroy_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
     }
 }
@@ -9180,15 +6242,17 @@ pub static RUN_NATIVE_CALLS_TEST_RUN_STACK_SLOT_INT32_TEST_VTABLE: rt::Const<(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunNativeCallsTestRunStackSlotInt64Test {
-    pub base: WithInternalIsolateMixin<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: InternalTestWithIsolate,
 }
 
 impl RunNativeCallsTestRunStackSlotInt64Test {
     pub unsafe fn test_body(this: *mut Self) {
         let magic: isize = 0x123456789ABCDEF0;
-        test_stack_slot::<isize>(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), MachineType::Int64(), magic);
+        test_stack_slot::<isize>(
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            MachineType::Int64(),
+            magic,
+        );
     }
 }
 
@@ -9196,70 +6260,23 @@ pub static RUN_NATIVE_CALLS_TEST_RUN_STACK_SLOT_INT64_TEST_TEST_INFO: rt::Late<*
 
 pub unsafe fn start_run_native_calls_test_run_stack_slot_int64_test_test_info() {
     *RUN_NATIVE_CALLS_TEST_RUN_STACK_SLOT_INT64_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunNativeCallsTestRunStackSlotInt64Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunNativeCallsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunStackSlotInt64".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1200,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_isolate_with_internal_isolate_mixin(),
-            SuiteApiResolverTestWithIsolate::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                1200,
-            ),
-            SuiteApiResolverTestWithIsolate::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                1200,
-            ),
-            UniquePtrRunNativeCallsTestRunStackSlotInt64Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunNativeCallsTestRunStackSlotInt64Test>>(TestFactoryImplVtable::<RunNativeCallsTestRunStackSlotInt64Test>::new_run_native_calls_test_run_stack_slot_int64_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunNativeCallsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunStackSlotInt64".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1200)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), 1200), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), 1200), UniquePtrRunNativeCallsTestRunStackSlotInt64Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunNativeCallsTestRunStackSlotInt64Test>, UniquePtrRunNativeCallsTestRunStackSlotInt64Test>(TestFactoryImpl::<RunNativeCallsTestRunStackSlotInt64Test>::new_run_native_calls_test_run_stack_slot_int64_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl RunNativeCallsTestRunStackSlotInt64Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::construct_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
-        *(this as *mut *const rt::Table) =
-            &raw const RUN_NATIVE_CALLS_TEST_RUN_STACK_SLOT_INT64_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(RUN_NATIVE_CALLS_TEST_RUN_STACK_SLOT_INT64_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::destroy_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
     }
 }
@@ -9296,15 +6313,17 @@ pub static RUN_NATIVE_CALLS_TEST_RUN_STACK_SLOT_INT64_TEST_VTABLE: rt::Const<(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunNativeCallsTestRunStackSlotFloat32Test {
-    pub base: WithInternalIsolateMixin<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: InternalTestWithIsolate,
 }
 
 impl RunNativeCallsTestRunStackSlotFloat32Test {
     pub unsafe fn test_body(this: *mut Self) {
         let magic: f32 = 1234.125;
-        test_stack_slot::<f32>(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), MachineType::Float32(), magic);
+        test_stack_slot::<f32>(
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            MachineType::Float32(),
+            magic,
+        );
     }
 }
 
@@ -9312,70 +6331,23 @@ pub static RUN_NATIVE_CALLS_TEST_RUN_STACK_SLOT_FLOAT32_TEST_TEST_INFO: rt::Late
 
 pub unsafe fn start_run_native_calls_test_run_stack_slot_float32_test_test_info() {
     *RUN_NATIVE_CALLS_TEST_RUN_STACK_SLOT_FLOAT32_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunNativeCallsTestRunStackSlotFloat32Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunNativeCallsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunStackSlotFloat32".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1206,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_isolate_with_internal_isolate_mixin(),
-            SuiteApiResolverTestWithIsolate::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                1206,
-            ),
-            SuiteApiResolverTestWithIsolate::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                1206,
-            ),
-            UniquePtrRunNativeCallsTestRunStackSlotFloat32Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunNativeCallsTestRunStackSlotFloat32Test>>(TestFactoryImplVtable::<RunNativeCallsTestRunStackSlotFloat32Test>::new_run_native_calls_test_run_stack_slot_float32_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunNativeCallsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunStackSlotFloat32".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1206)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), 1206), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), 1206), UniquePtrRunNativeCallsTestRunStackSlotFloat32Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunNativeCallsTestRunStackSlotFloat32Test>, UniquePtrRunNativeCallsTestRunStackSlotFloat32Test>(TestFactoryImpl::<RunNativeCallsTestRunStackSlotFloat32Test>::new_run_native_calls_test_run_stack_slot_float32_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl RunNativeCallsTestRunStackSlotFloat32Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::construct_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
-        *(this as *mut *const rt::Table) =
-            &raw const RUN_NATIVE_CALLS_TEST_RUN_STACK_SLOT_FLOAT32_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(RUN_NATIVE_CALLS_TEST_RUN_STACK_SLOT_FLOAT32_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::destroy_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
     }
 }
@@ -9412,15 +6384,17 @@ pub static RUN_NATIVE_CALLS_TEST_RUN_STACK_SLOT_FLOAT32_TEST_VTABLE: rt::Const<(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunNativeCallsTestRunStackSlotFloat64Test {
-    pub base: WithInternalIsolateMixin<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: InternalTestWithIsolate,
 }
 
 impl RunNativeCallsTestRunStackSlotFloat64Test {
     pub unsafe fn test_body(this: *mut Self) {
         let magic: f64 = 3456.375;
-        test_stack_slot::<f64>(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), MachineType::Float64(), magic);
+        test_stack_slot::<f64>(
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            MachineType::Float64(),
+            magic,
+        );
     }
 }
 
@@ -9428,70 +6402,23 @@ pub static RUN_NATIVE_CALLS_TEST_RUN_STACK_SLOT_FLOAT64_TEST_TEST_INFO: rt::Late
 
 pub unsafe fn start_run_native_calls_test_run_stack_slot_float64_test_test_info() {
     *RUN_NATIVE_CALLS_TEST_RUN_STACK_SLOT_FLOAT64_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunNativeCallsTestRunStackSlotFloat64Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunNativeCallsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RunStackSlotFloat64".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1211,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_isolate_with_internal_isolate_mixin(),
-            SuiteApiResolverTestWithIsolate::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                1211,
-            ),
-            SuiteApiResolverTestWithIsolate::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(),
-                1211,
-            ),
-            UniquePtrRunNativeCallsTestRunStackSlotFloat64Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunNativeCallsTestRunStackSlotFloat64Test>>(TestFactoryImplVtable::<RunNativeCallsTestRunStackSlotFloat64Test>::new_run_native_calls_test_run_stack_slot_float64_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunNativeCallsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunStackSlotFloat64".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1211)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), 1211), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-native-calls-unittest.cc".as_ptr(), 1211), UniquePtrRunNativeCallsTestRunStackSlotFloat64Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunNativeCallsTestRunStackSlotFloat64Test>, UniquePtrRunNativeCallsTestRunStackSlotFloat64Test>(TestFactoryImpl::<RunNativeCallsTestRunStackSlotFloat64Test>::new_run_native_calls_test_run_stack_slot_float64_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl RunNativeCallsTestRunStackSlotFloat64Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::construct_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
-        *(this as *mut *const rt::Table) =
-            &raw const RUN_NATIVE_CALLS_TEST_RUN_STACK_SLOT_FLOAT64_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(RUN_NATIVE_CALLS_TEST_RUN_STACK_SLOT_FLOAT64_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::destroy_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
     }
 }

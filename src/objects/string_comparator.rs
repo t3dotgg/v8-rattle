@@ -4,7 +4,9 @@
 //
 // From src/objects/string-comparator.cc, src/objects/string-comparator.h
 
-use crate::src::objects::string::{ConsStringIterator, SharedStringAccessGuardIfNeeded, String};
+use crate::src::objects::string::{
+    ConsStringIterator, SharedStringAccessGuardIfNeeded, String, VisitOneByteString, VisitTwoByteString,
+};
 use crate::src::objects::tagged::Tagged;
 use crate::src::utils::utils::compare_chars_equal;
 
@@ -105,27 +107,8 @@ impl StringComparator {
     }
 }
 
-pub trait VisitOneByteString: Sized {
-    unsafe fn visit_one_byte_string(this: *mut Self, chars: *const u8, length: i32);
-}
-
-impl VisitOneByteString for StringComparatorState {
-    #[inline(always)]
-    unsafe fn visit_one_byte_string(this: *mut Self, chars: *const u8, length: i32) {
-        StringComparatorState::visit_one_byte_string(this, chars, length)
-    }
-}
-
-pub trait VisitTwoByteString: Sized {
-    unsafe fn visit_two_byte_string(this: *mut Self, chars: *const u16, length: i32);
-}
-
-impl VisitTwoByteString for StringComparatorState {
-    #[inline(always)]
-    unsafe fn visit_two_byte_string(this: *mut Self, chars: *const u16, length: i32) {
-        StringComparatorState::visit_two_byte_string(this, chars, length)
-    }
-}
+rt::forward!(StringComparatorState as VisitOneByteString: visit_one_byte_string(this: *mut Self, chars: *const u8, length: i32) = Self::visit_one_byte_string);
+rt::forward!(StringComparatorState as VisitTwoByteString: visit_two_byte_string(this: *mut Self, chars: *const u16, length: i32) = Self::visit_two_byte_string);
 
 impl StringComparatorState {
     pub unsafe fn init(

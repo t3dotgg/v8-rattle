@@ -21,8 +21,8 @@ impl ParkingThread {
         threads: *const VectorSharedFixedArrayAllocationThread,
     ) {
         for thread in rt::each(
-            VectorSharedFixedArrayAllocationThread::begin_const(threads).__i,
-            VectorSharedFixedArrayAllocationThread::end_const(threads).__i,
+            VectorSharedFixedArrayAllocationThread::begin(threads).__i,
+            VectorSharedFixedArrayAllocationThread::end(threads).__i,
         ) {
             Thread::join(&raw mut (*(*thread).arrow()).base.base.base);
         }
@@ -34,8 +34,8 @@ impl ParkingThread {
         threads: *const VectorSharedLargeOldSpaceAllocationThread,
     ) {
         for thread in rt::each(
-            VectorSharedLargeOldSpaceAllocationThread::begin_const(threads).__i,
-            VectorSharedLargeOldSpaceAllocationThread::end_const(threads).__i,
+            VectorSharedLargeOldSpaceAllocationThread::begin(threads).__i,
+            VectorSharedLargeOldSpaceAllocationThread::end(threads).__i,
         ) {
             Thread::join(&raw mut (*(*thread).arrow()).base.base.base);
         }
@@ -47,8 +47,8 @@ impl ParkingThread {
         threads: *const VectorSharedMapSpaceAllocationThread,
     ) {
         for thread in rt::each(
-            VectorSharedMapSpaceAllocationThread::begin_const(threads).__i,
-            VectorSharedMapSpaceAllocationThread::end_const(threads).__i,
+            VectorSharedMapSpaceAllocationThread::begin(threads).__i,
+            VectorSharedMapSpaceAllocationThread::end(threads).__i,
         ) {
             Thread::join(&raw mut (*(*thread).arrow()).base.base.base);
         }
@@ -60,8 +60,8 @@ impl ParkingThread {
         threads: *const VectorSharedOldSpaceAllocationThread,
     ) {
         for thread in rt::each(
-            VectorSharedOldSpaceAllocationThread::begin_const(threads).__i,
-            VectorSharedOldSpaceAllocationThread::end_const(threads).__i,
+            VectorSharedOldSpaceAllocationThread::begin(threads).__i,
+            VectorSharedOldSpaceAllocationThread::end(threads).__i,
         ) {
             Thread::join(&raw mut (*(*thread).arrow()).base.base.base);
         }
@@ -73,8 +73,8 @@ impl ParkingThread {
         threads: *const VectorSharedTrustedLargeObjectSpaceAllocationThread,
     ) {
         for thread in rt::each(
-            VectorSharedTrustedLargeObjectSpaceAllocationThread::begin_const(threads).__i,
-            VectorSharedTrustedLargeObjectSpaceAllocationThread::end_const(threads).__i,
+            VectorSharedTrustedLargeObjectSpaceAllocationThread::begin(threads).__i,
+            VectorSharedTrustedLargeObjectSpaceAllocationThread::end(threads).__i,
         ) {
             Thread::join(&raw mut (*(*thread).arrow()).base.base.base);
         }
@@ -86,8 +86,8 @@ impl ParkingThread {
         threads: *const VectorSharedTrustedSpaceAllocationThread,
     ) {
         for thread in rt::each(
-            VectorSharedTrustedSpaceAllocationThread::begin_const(threads).__i,
-            VectorSharedTrustedSpaceAllocationThread::end_const(threads).__i,
+            VectorSharedTrustedSpaceAllocationThread::begin(threads).__i,
+            VectorSharedTrustedSpaceAllocationThread::end(threads).__i,
         ) {
             Thread::join(&raw mut (*(*thread).arrow()).base.base.base);
         }
@@ -99,8 +99,8 @@ impl ParkingThread {
         threads: *const VectorTrustedToSharedTrustedPointerOnClient,
     ) {
         for thread in rt::each(
-            VectorTrustedToSharedTrustedPointerOnClient::begin_const(threads).__i,
-            VectorTrustedToSharedTrustedPointerOnClient::end_const(threads).__i,
+            VectorTrustedToSharedTrustedPointerOnClient::begin(threads).__i,
+            VectorTrustedToSharedTrustedPointerOnClient::end(threads).__i,
         ) {
             Thread::join(&raw mut (*(*thread).arrow()).base.base.base);
         }

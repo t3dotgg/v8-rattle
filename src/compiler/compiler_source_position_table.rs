@@ -4,12 +4,12 @@
 //
 // From src/compiler/compiler-source-position-table.cc, src/compiler/compiler-source-position-table.h
 
-use crate::lib::ostream::{basic_ostream, print_str};
+use crate::lib::ostream::{ostream, print_str};
 use crate::src::codegen::source_position::SourcePosition;
 use crate::src::compiler::node::Node;
 use crate::src::compiler::node_aux_data::{NodeAuxData, NodeAuxDataConstIterator};
 use crate::src::compiler::turbofan_graph::{GraphDecorator, TFGraph};
-use crate::src::zone::zone::{Zone, ZoneObject};
+use crate::src::zone::zone::{ConstructWithGraph, Zone, ZoneObject};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -86,7 +86,7 @@ impl SourcePositionTableDecorator {
     #[inline]
     pub unsafe fn new(source_positions: *mut SourcePositionTable) -> Self {
         let mut this = Self { base: GraphDecorator::new(), source_positions };
-        this.base.vptr = &raw const SOURCE_POSITION_TABLE_DECORATOR_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(SOURCE_POSITION_TABLE_DECORATOR_VTABLE);
         this
     }
 
@@ -122,10 +122,6 @@ pub static SOURCE_POSITION_TABLE_DECORATOR_VTABLE: rt::Const<(rt::VTable<SourceP
         },
     },));
 
-pub trait Construct: Sized {
-    unsafe fn construct(this: *mut Self, graph: *mut TFGraph);
-}
-
 impl SourcePositionTable {
     pub unsafe fn construct(this: *mut Self, graph: *mut TFGraph) {
         (*this).graph = graph;
@@ -136,10 +132,7 @@ impl SourcePositionTable {
     }
 }
 
-impl Construct for SourcePositionTable {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self, graph: *mut TFGraph) { SourcePositionTable::construct(this, graph) }
-}
+rt::forward!(SourcePositionTable as ConstructWithGraph: construct(this: *mut Self, graph: *mut TFGraph) = Self::construct);
 
 impl SourcePositionTable {
     pub unsafe fn add_decorator(this: *mut Self) {
@@ -173,7 +166,7 @@ impl SourcePositionTable {
         NodeAuxData::<SourcePosition>::set(&raw mut (*this).table, node, &raw const position);
     }
 
-    pub unsafe fn print_json(this: *const Self, os: *mut basic_ostream) {
+    pub unsafe fn print_json(this: *const Self, os: *mut ostream) {
         print_str(os, c"{".as_ptr());
         let mut needs_comma = false;
         let mut begin = NodeAuxData::<SourcePosition>::begin(&raw const (*this).table);
@@ -185,7 +178,7 @@ impl SourcePositionTable {
                 if needs_comma {
                     print_str(os, c",".as_ptr());
                 }
-                print_str(basic_ostream::shl_usize(print_str(os, c"\"".as_ptr()), i.first), c"\" : ".as_ptr());
+                print_str(ostream::shl_usize(print_str(os, c"\"".as_ptr()), i.first), c"\" : ".as_ptr());
                 SourcePosition::print_json(&raw const pos, os);
                 needs_comma = true;
             }

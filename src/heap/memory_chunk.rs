@@ -10,9 +10,9 @@ use crate::src::base::flags;
 use crate::src::base::atomicops::seq_cst_memory_fence;
 use crate::src::base::build_config::PAGE_SIZE_BITS;
 use crate::src::base::flags::{Flags, bitand_4};
-use crate::src::base::logging::{cmp_eq_impl_ptr_5, cmp_eq_impl_ptr_ptr, unreachable, v8_fatal};
+use crate::src::base::logging::{cmp_eq_impl_ptr_5, unreachable, v8_fatal};
 use crate::src::common::globals::{CLEARED_WEAK_HEAP_OBJECT_LOWER32, CONTIGUOUS_READ_ONLY_SPACE_MASK};
-use crate::src::common::ptr_compr::{MainCage, TrustedCage, V8HeapCompressionSchemeImpl};
+use crate::src::common::ptr_compr::{TrustedSpaceCompressionScheme, V8HeapCompressionScheme};
 use crate::src::copies::base::flags::bitand_memory_chunk_flag;
 use crate::src::execution::isolate::Isolate;
 use crate::src::heap::base_page::BasePage;
@@ -283,7 +283,7 @@ pub unsafe fn bitor(lhs: MemoryChunkFlag, rhs: MemoryChunkFlag) -> Flags<MemoryC
 
 #[inline]
 pub unsafe fn bitnot(val: MemoryChunkFlag) -> Flags<MemoryChunkFlag, usize> {
-    <Flags<MemoryChunkFlag, usize>>::from_flag_memory_chunk_flag(val).bitnot_memory_chunk_flag()
+    <Flags<MemoryChunkFlag, usize>>::from_flag_memory_chunk_flag(val).bitnot()
 }
 
 /// Define special hash function for chunk pointers, to be used with std data
@@ -328,7 +328,7 @@ impl MemoryChunk {
         // `SBXCHECK_EQ()` which doesn't currently work as we don't allow nesting of
         // DisallowSandboxAccess in AllowSandboxAccess scopes. There's no sandbox
         // access in the condition so this replacement is fine.
-        let _cmp = cmp_eq_impl_ptr_ptr::<Self>(BasePage::chunk(metadata), this);
+        let _cmp = cmp_eq_impl_ptr_5::<Self>(BasePage::chunk_mut(metadata), this);
         rt::check!(_cmp, v8_fatal, c"metadata->Chunk() == this");
         metadata
     }
@@ -344,19 +344,19 @@ impl MemoryChunk {
         // `SBXCHECK_EQ()` which doesn't currently work as we don't allow nesting of
         // DisallowSandboxAccess in AllowSandboxAccess scopes. There's no sandbox
         // access in the condition so this replacement is fine.
-        let _cmp = cmp_eq_impl_ptr_ptr::<Self>(BasePage::chunk(metadata), this);
+        let _cmp = cmp_eq_impl_ptr_5::<Self>(BasePage::chunk_mut(metadata), this);
         rt::check!(_cmp, v8_fatal, c"metadata->Chunk() == this");
         metadata
     }
 
     #[inline(always)]
-    pub unsafe fn metadata_with_isolate(this: *mut Self, isolate: *const Isolate) -> *mut BasePage {
+    pub unsafe fn metadata_with_isolate_mut(this: *mut Self, isolate: *const Isolate) -> *mut BasePage {
         Self::metadata_impl_check_isolate(this, isolate)
     }
 
     #[inline(always)]
-    pub unsafe fn metadata_with_isolate_const(this: *const Self, isolate: *const Isolate) -> *const BasePage {
-        Self::metadata_with_isolate(this as *mut Self, isolate)
+    pub unsafe fn metadata_with_isolate(this: *const Self, isolate: *const Isolate) -> *const BasePage {
+        Self::metadata_with_isolate_mut(this as *mut Self, isolate)
     }
 
     #[inline(always)]
@@ -365,12 +365,12 @@ impl MemoryChunk {
     }
 
     #[inline(always)]
-    pub unsafe fn metadata_no_isolate_check(this: *mut Self) -> *mut BasePage {
+    pub unsafe fn metadata_no_isolate_check_mut(this: *mut Self) -> *mut BasePage {
         Self::metadata_impl_no_check_isolate(this, std::ptr::null::<Isolate>())
     }
 
     #[inline(always)]
-    pub unsafe fn metadata_no_isolate_check_const(this: *const Self) -> *const BasePage {
+    pub unsafe fn metadata_no_isolate_check(this: *const Self) -> *const BasePage {
         Self::metadata_impl_no_check_isolate(this as *mut Self, std::ptr::null::<Isolate>())
     }
 
@@ -427,16 +427,16 @@ impl MemoryChunk {
     }
 
     pub unsafe fn metadata_table_index(chunk_address: usize) -> u32 {
-        let index: u32 = if V8HeapCompressionSchemeImpl::<MainCage>::get_ptr_compr_cage_base_address(chunk_address)
-            == V8HeapCompressionSchemeImpl::<MainCage>::base()
+        let index: u32 = if V8HeapCompressionScheme::get_ptr_compr_cage_base_address(chunk_address)
+            == V8HeapCompressionScheme::base()
         {
             const { assert!(PTR_COMPR_CAGE_RESERVATION_SIZE == PTR_COMPR_CAGE_BASE_ALIGNMENT) };
-            let offset = V8HeapCompressionSchemeImpl::<MainCage>::compress_any(chunk_address);
+            let offset = V8HeapCompressionScheme::compress_any(chunk_address);
             (MemoryChunkConstants::MAIN_CAGE_METADATA_OFFSET as u32).wrapping_add(offset >> PAGE_SIZE_BITS)
         } else if VirtualMemoryCage::region(IsolateGroup::get_trusted_ptr_compr_cage(IsolateGroup::current()))
             .contains(chunk_address)
         {
-            let offset = V8HeapCompressionSchemeImpl::<TrustedCage>::compress_any(chunk_address);
+            let offset = TrustedSpaceCompressionScheme::compress_any(chunk_address);
             (MemoryChunkConstants::TRUSTED_SPACE_METADATA_OFFSET as u32).wrapping_add(offset >> PAGE_SIZE_BITS)
         } else {
             let code_range = IsolateGroup::get_code_range(IsolateGroup::current());

@@ -15,7 +15,7 @@
 use crate::third_party::llvm_libc::src::src::__support::CPP::bit::countl_zero;
 use crate::third_party::llvm_libc::src::src::__support::CPP::optional::optional;
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::FPBits::{
-    FPBitsF64, FPLayoutIEEE754Binary64, FPRepSemIEEE754Binary64, FPStorage, FPType,
+    FPBits, FPLayoutIEEE754Binary64, FPRepSemIEEE754Binary64, FPStorage, FPType,
 };
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::double_double::{
     exact_add_fast2_sum, exact_mult, quick_mult_number_pair,
@@ -137,8 +137,8 @@ use crate::third_party::llvm_libc::src::src::__support::sign::{Sign, eq};
 
 #[inline]
 pub unsafe fn pow(mut x: f64, mut y: f64) -> f64 {
-    let xbits = FPBitsF64::new(x);
-    let ybits = FPBitsF64::new(y);
+    let xbits = FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::new(x);
+    let ybits = FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::new(y);
     let x_u = xbits.base.uintval();
     let y_u = ybits.base.uintval();
     let y_a = ybits.base.abs().base.uintval();
@@ -179,7 +179,7 @@ pub unsafe fn pow(mut x: f64, mut y: f64) -> f64 {
     let idx_x = (x_mant >> (FPLayoutIEEE754Binary64::FRACTION_LEN - 7)) as u32;
     // Add the hidden bit to the mantissa.
     // 1 <= m_x < 2
-    let m_x = FPBitsF64::from_usize(x_mant | 0x3ff0_0000_0000_0000);
+    let m_x = FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::from_usize(x_mant | 0x3ff0_0000_0000_0000);
     // Reduced argument for log2(m_x):
     //   dx = r * m_x - 1.
     // The computation is exact, and -2^-8 <= dx < 2^-7.
@@ -212,7 +212,11 @@ pub unsafe fn pow(mut x: f64, mut y: f64) -> f64 {
     let c3 = NumberPair { lo: 1.5240898915680242e-15, hi: 0.4808983469629863 };
     // Perform exact range reduction.
 
-    let dx = multiply_add(*(RD.p() as *const f64).offset(idx_x as isize), FPBitsF64::get_val(&raw const m_x), -1.0); // Exact
+    let dx = multiply_add(
+        *(RD.p() as *const f64).offset(idx_x as isize),
+        FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::get_val(&raw const m_x),
+        -1.0,
+    ); // Exact
     // Evaluate the cubic part (dx * C1 + dx^2 * C2 + dx^3 * C3) and polynomial
     // tail using a parallel Double-Double Estrin scheme.
 
@@ -325,8 +329,14 @@ pub unsafe fn pow(mut x: f64, mut y: f64) -> f64 {
     // triggering the slow accurate paths for overflow or underflow cases.
 
     let upper_exp_bound: f64 = 32704.0;
-    if FPBitsF64::get_val(&FPBitsF64::new(y6_log2_x.hi).base.abs()) >= upper_exp_bound {
-        if eq(FPBitsF64::new(y6_log2_x.hi).base.base.base.sign(), Sign::POS) {
+    if FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::get_val(
+        &FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::new(y6_log2_x.hi).base.abs(),
+    ) >= upper_exp_bound
+    {
+        if eq(
+            FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::new(y6_log2_x.hi).base.base.base.sign(),
+            Sign::POS,
+        ) {
             if y6_log2_x.hi > 1025.0 * scale {
                 return set_overflow(if is_neg { Sign::NEG } else { Sign::POS });
             }
@@ -353,7 +363,13 @@ pub unsafe fn pow(mut x: f64, mut y: f64) -> f64 {
     if !is_denorm {
         let exp2_hi_i = (((hi + FPStorage::<{ FPType::IEEE754_Binary64 as i32 }, usize>::EXP_BIAS) as usize)
             << FPLayoutIEEE754Binary64::FRACTION_LEN) as isize;
-        exp2_hi = FPBitsF64::get_val(&FPBitsF64::from_usize(exp2_hi_i as usize));
+        exp2_hi = FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::get_val(&FPBits::<
+            f64,
+            { FPType::IEEE754_Binary64 as i32 },
+            usize,
+        >::from_usize(
+            exp2_hi_i as usize
+        ));
     }
     // 2^mid
     let exp2_mid = NumberPair {
@@ -393,8 +409,13 @@ pub unsafe fn pow(mut x: f64, mut y: f64) -> f64 {
     //     |y| * err(log2(x)) * (2^mid * log(2)) <= |y| * 2^-73.5
     // Dynamic error bound adapting to exponent scale |y|:
 
-    let err_r =
-        multiply_add(FPBitsF64::get_val(&FPBitsF64::new(y).base.abs()), 1.5881867761018131e-22, 5.421010862427522e-20);
+    let err_r = multiply_add(
+        FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::get_val(
+            &FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::new(y).base.abs(),
+        ),
+        1.5881867761018131e-22,
+        5.421010862427522e-20,
+    );
     if is_denorm {
         let mut r_denorm = ziv_test_denorm(hi, r.hi, r.lo, err_r, is_neg);
         if r_denorm.has_value() {
@@ -402,7 +423,7 @@ pub unsafe fn pow(mut x: f64, mut y: f64) -> f64 {
             // Since is_denorm is triggered when y * log2(x) <= -1021 * 2^6, the
             // rounded result can still be a normal number (>= 2^-1022). In that
             // case, no underflow has occurred, so return directly.
-            if FPBitsF64::new(res).base.base.is_normal() {
+            if FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::new(res).base.base.is_normal() {
                 return res;
             }
             // When the rounded result is denormal or zero, underflow and ERANGE

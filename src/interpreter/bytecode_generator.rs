@@ -4,93 +4,85 @@
 //
 // From src/interpreter/bytecode-generator.cc, src/interpreter/bytecode-generator.h
 
-use crate::experimental::fuzztests::modules_fuzztest::{Destroy, New};
 use crate::include::v8_isolate;
 use crate::include::v8_callbacks::JitCodeEventCodeType;
-use crate::include::v8_extension::ExtensionVtable;
 use crate::include::v8_local_handle::Local;
+use crate::include::v8_maybe::{Destroy, NewWithZone};
 use crate::include::v8_template::FunctionTemplate;
 use crate::lib::map::{
-    MapCaseClause, MapI32SlotKind, MapSourceTextModuleDescriptorEntryAstRawStringComparer, __map_const_iterator,
-    eq_tree_const_iterator, ne_tree_const_iterator,
+    MapCaseClause, MapConstIteratorCaseClause, MapConstIteratorI32SlotKind,
+    MapConstIteratorSourceTextModuleDescriptorEntry, MapI32SlotKind, MapPairZoneAllocator, eq_tree_const_iterator,
+    ne_tree_const_iterator,
 };
-use crate::lib::memory::{UniquePtrPrototypeAssignments, allocator};
-use crate::lib::optional::{
-    NULLOPT, OptionalMoveBaseContextScope_2, OptionalMoveBaseCurrentScope, OptionalMoveBaseHoleCheckElisionScope,
-    optional, optional_2,
-};
-use crate::lib::ostream::basic_ostream;
+use crate::lib::memory::{allocator, default_delete, unique_ptr};
+use crate::lib::optional::{NULLOPT, OptionalContextScope_2, OptionalCurrentScope, OptionalHoleCheckElisionScope, optional};
+use crate::lib::ostream::ostream;
 use crate::lib::split_buffer::__split_buffer;
-use crate::lib::tree::{
-    TreeConstIteratorAstRawStringSourceTextModuleDescriptorEntry, TreeConstIteratorI32ValueTypeCaseClause,
-    TreeConstIteratorSlotKind, TreeNodeCaseClause, TreeNodeI32SlotKind, TreeNodeSourceTextModuleDescriptorEntry,
-};
-use crate::lib::tuple::{TupleI32Void, make_tuple_12};
-use crate::lib::utility::{make_pair, pair, swap_ref};
-use crate::lib::vector::{
-    VectorFunctionLiteral, VectorI32Allocator, VectorLiteralClassLiteralProperty, VectorLiteralObjectLiteralProperty,
-    vector,
-};
+use crate::lib::tree::{TreeNodeCaseClause, TreeNodeSourceTextModuleDescriptorEntry, __tree_node};
+use crate::lib::tuple::{make_tuple, tuple};
+use crate::lib::utility::{PairSlotKindConst, make_pair, pair, swap_mut};
+use crate::lib::vector::{VectorLiteralClassLiteralProperty, VectorLiteralObjectLiteralProperty, vector};
+use crate::opaque::ValueTypeI32;
 use crate::src::api::api::Utils;
-use crate::src::ast::ast;
+use crate::src::ast::{ast, modules};
 use crate::src::ast::ast::{
     ArrayLiteral, ArrayLiteralBoilerplateBuilder, AssignType, Assignment, AstNode, AstNodeNodeType, AstVisitor,
     AutoAccessorGetterBody, AutoAccessorInfo, AutoAccessorSetterBody, Await, BinaryOperation, Block, BreakStatement,
-    BreakableStatement, BuildBoilerplateDescription, CallBase, CallNew, CallRuntime, CallType, CaseClause,
-    ClassLiteral, ClassLiteralProperty, ClassLiteralPropertyKind, ClassLiteralStaticElement,
-    ClassLiteralStaticElementKind, CompareOperation, CompoundAssignment, Conditional, ConditionalChain,
-    ContinueStatement, CountOperation, DebuggerStatement, Declaration, DoWhileStatement, EmptyParentheses,
-    EmptyStatement, Expression, ExpressionStatement, ForEachStatement, ForInStatement, ForOfStatement, ForStatement,
-    FunctionDeclaration, FunctionLiteral, GetOrBuildDescription, GetTemplateObject, HoleCheckMode, IfStatement,
-    ImportCallExpression, InitializeClassMembersStatement, InitializeClassStaticElementsStatement, IterationStatement,
-    IteratorType, Literal, LiteralProperty, LiteralType, NaryOperation, NativeFunctionLiteral, ObjectLiteral,
-    ObjectLiteralBoilerplateBuilder, ObjectLiteralProperty, ObjectLiteralPropertyKind, OnAbruptResume, OptionalChain,
-    Property, RegExpLiteral, ReturnStatement, SloppyBlockFunctionStatement, Spread, SpreadPosition, Statement,
-    SuperCallForwardArgs, SuperCallReference, SuperPropertyReference, SwitchStatement, TemplateLiteral, ThisExpression,
-    Throw, TryCatchStatement, TryFinallyStatement, UnaryOperation, VariableDeclaration, VariableProxy, WhileStatement,
+    BreakableStatement, Call, CallBase, CallNew, CallRuntime, CallType, CaseClause, ClassLiteral, ClassLiteralProperty,
+    ClassLiteralPropertyKind, ClassLiteralStaticElement, ClassLiteralStaticElementKind, CompareOperation,
+    CompoundAssignment, Conditional, ConditionalChain, ContinueStatement, CountOperation, DebuggerStatement,
+    Declaration, DoWhileStatement, EmptyParentheses, EmptyStatement, Expression, ExpressionStatement, ForEachStatement,
+    ForInStatement, ForOfStatement, ForStatement, FunctionDeclaration, FunctionLiteral, GetTemplateObject,
+    HoleCheckMode, IfStatement, ImportCallExpression, InitializeClassMembersStatement,
+    InitializeClassStaticElementsStatement, IterationStatement, IteratorType, Literal, LiteralProperty, LiteralType,
+    NaryOperation, NativeFunctionLiteral, NewNumber, ObjectLiteral, ObjectLiteralBoilerplateBuilder,
+    ObjectLiteralProperty, ObjectLiteralPropertyKind, OnAbruptResume, OptionalChain, Property, RegExpLiteral,
+    ReturnStatement, SloppyBlockFunctionStatement, Spread, SpreadPosition, Statement, SuperCallForwardArgs,
+    SuperCallReference, SuperPropertyReference, SwitchStatement, TemplateLiteral, TheHoleValue, ThisExpression, Throw,
+    TryCatchStatement, TryFinallyStatement, UnaryOperation, VariableDeclaration, VariableProxy, WhileStatement,
     WithStatement, Yield, YieldStar,
 };
-use crate::src::ast::ast_source_ranges::{Construct, SourceRangeKind};
-use crate::src::ast::ast_value_factory::{AstRawString, AstStringConstants};
-use crate::src::ast::modules::{SourceTextModuleDescriptor, SourceTextModuleDescriptorEntry};
+use crate::src::ast::ast_source_ranges::SourceRangeKind;
+use crate::src::ast::ast_value_factory::{AstRawString, AstStringConstants, EmptyString, Factory};
+use crate::src::ast::modules::{
+    AstRawStringComparer, NewFixedArray, SourceTextModuleDescriptor, SourceTextModuleDescriptorEntry,
+};
 use crate::src::ast::scopes::{ClassScope, DeclarationScope, HeritageParsingScope, ModuleScope, Scope};
 use crate::src::ast::variables::Variable;
-use crate::src::base::address_region;
-use crate::src::base::flags::Flags;
+use crate::src::base::flags::{DefineKeyedOwnPropertyFlags, DefineKeyedOwnPropertyInLiteralFlags};
 use crate::src::base::hashmap::{TemplateHashMap, TemplateHashMapIterator};
-use crate::src::base::logging::{check_eq, check_lt, cmp_eq_impl_ptr_5, cmp_eq_impl_tagged, unreachable, v8_fatal};
+use crate::src::base::logging::{
+    check_eq, check_lt, cmp_eq_impl_ptr_5, cmp_eq_impl_ptr_7, cmp_eq_impl_tagged, unreachable, v8_fatal,
+};
 use crate::src::base::threaded_list::{ThreadedListBase, ThreadedListBaseIterator};
 use crate::src::base::utils::random_number_generator::RandomNumberGenerator;
 use crate::src::builtins::builtins_constructor::ConstructorBuiltins;
-use crate::src::codegen::compiler::{Compiler, GetSharedFunctionInfo};
+use crate::src::codegen::compiler;
+use crate::src::codegen::compiler::{Compiler, CreateAndSetUncompiledData, Serialize};
 use crate::src::codegen::handler_table::CatchPrediction;
 use crate::src::codegen::unoptimized_compilation_info::UnoptimizedCompilationInfo;
 use crate::src::common::globals::{
     ACQUIRE_LOAD, AddStringConstantAndInternalizeVariant, AllocationHint, AllocationType, ContextMode,
     CreateArgumentsType, DefineKeyedOwnPropertyFlag, DefineKeyedOwnPropertyInLiteralFlag, FEEDBACK_IS_EMBEDDED,
-    LanguageMode, LookupHoistingMode, MaybeAssignedFlag, NO_SOURCE_POSITION, RELEASE_STORE, ScopeType, TypeofMode,
-    VariableLocation, VariableMode, is_immutable_lexical_variable_mode, is_private_method_or_accessor_variable_mode,
-    is_strict, js_parameter_count, kDontAdaptArgumentsSentinel,
+    HeapObjectReferenceType, LanguageMode, LookupHoistingMode, MaybeAssignedFlag, NO_SOURCE_POSITION, RELEASE_STORE,
+    ScopeType, TypeofMode, VariableLocation, VariableMode, is_immutable_lexical_variable_mode,
+    is_private_method_or_accessor_variable_mode, is_strict, js_parameter_count, kDontAdaptArgumentsSentinel,
 };
 use crate::src::common::message_template::MessageTemplate;
 use crate::src::compiler_dispatcher::lazy_compile_dispatcher::LazyCompileDispatcher;
 use crate::src::copies::base::iterator::iterate_without_first;
-use crate::src::copies::base::logging::cmp_eq_impl_scope;
 use crate::src::copies::lib::memory::make_unique_prototype_assignments;
 use crate::src::execution::isolate;
-use crate::src::execution::isolate::{BigintProcessor, Factory, ForSandbox, RootsTable};
 use crate::src::execution::local_isolate::LocalIsolate;
 use crate::src::flags::flags::V8_FLAGS;
-use crate::src::handles::handles::{
-    DirectHandle, DirectHandle_2, DirectHandle_3, Handle, Handle_2, Handle_3, IndirectHandle, New_3,
-    indirect_handle_with_isolate_local_isolate,
-};
-use crate::src::heap::factory::{AllocateRaw, AllocationTypeForInPlaceInternalizableString};
+use crate::src::handles::handles::{DirectHandle, Handle, indirect_handle_with_isolate_local_isolate};
+use crate::src::heap::factory_base;
 use crate::src::heap::factory_base::{
-    AllocateRawWithImmortalMap, EmptyFixedArray, EmptyString, FactoryBase, Isolate, IteratorSymbol, NanValue,
-    NewFixedArray, NewHeapNumber, NewNumber, NewRawStringWithMap, NewTrustedByteArray, NewTrustedFixedArray, NullValue,
-    ReadOnlyRoots, TheHoleValue, ToBoolean, UndefinedValue, UninitializedValue,
+    AllocateRaw, AllocateRawWithImmortalMap, AllocationTypeForInPlaceInternalizableString, EmptyFixedArray,
+    FactoryBase, GetAndIncNextUniqueSfiId, IndirectHandle, InitAndPublish, InitDontPublish, Isolate,
+    NewRawStringWithMap, NewTrustedByteArray, ReadOnlyRoots, RootsTable,
 };
+use crate::src::heap::local_factory::LocalFactory;
 use crate::src::heap::parked_scope::UnparkedScopeIfOnBackground;
 use crate::src::init::bootstrapper::Bootstrapper;
 use crate::src::interpreter::block_coverage_builder::BlockCoverageBuilder;
@@ -105,15 +97,16 @@ use crate::src::interpreter::bytecode_register::{Register, RegisterList};
 use crate::src::interpreter::bytecode_register_allocator::BytecodeRegisterAllocator;
 use crate::src::interpreter::bytecode_register_optimizer::BytecodeRegisterOptimizer;
 use crate::src::interpreter::bytecode_source_info::BytecodeSourceInfo;
+use crate::src::interpreter::constant_array_builder::{IteratorSymbol, NanValue, NewTrustedFixedArray};
 use crate::src::interpreter::control_flow_builders::{
     BlockBuilder, BreakableControlFlowBuilder, ConditionalChainControlFlowBuilder, ConditionalControlFlowBuilder,
     LoopBuilder, SwitchBuilder, TryCatchBuilder, TryFinallyBuilder,
 };
+use crate::src::interpreter::interpreter::FinalizeSourcePositionTable;
 use crate::src::interpreter::prototype_assignment_sequence_builder::ProtoAssignmentSeqBuilder;
 use crate::src::logging::local_logger::LocalLogger;
 use crate::src::logging::log::V8FileLogger;
-use crate::src::numbers::conversions;
-use crate::src::numbers::conversions::StringToBigIntHelper;
+use crate::src::numbers::conversions::{BigintProcessor, Construct, StringToBigIntHelper};
 use crate::src::objects::bigint::{FreshlyAllocatedBigInt, MutableBigInt, Terminate, ThrowBigintTooBig};
 use crate::src::objects::bytecode_array::{BytecodeArray, BytecodeWrapper};
 use crate::src::objects::contexts::ContextField;
@@ -127,43 +120,50 @@ use crate::src::objects::function_kind::{
 };
 use crate::src::objects::js_disposable_stack::DisposableStackResourcesType;
 use crate::src::objects::js_generator::ResumeMode;
-use crate::src::objects::literal_objects::{
-    ArrayBoilerplateDescription, ClassBoilerplate, Make, Make_2, ObjectBoilerplateDescription,
-};
+use crate::src::objects::literal_objects::{ArrayBoilerplateDescription, ClassBoilerplate, ObjectBoilerplateDescription};
 use crate::src::objects::objects::Object;
 use crate::src::objects::property_details::NONE;
 use crate::src::objects::scope_info::ScopeInfo;
 use crate::src::objects::script::Script;
-use crate::src::objects::shared_function_info::SharedFunctionInfo;
+use crate::src::objects::shared_function_info::{SharedFunctionInfo, UncompiledData, UncompiledDataWithPreparseData};
 use crate::src::objects::smi::Smi;
-use crate::src::objects::string::{SeqOneByteString, SeqTwoByteString};
-use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedMaybeObject, TaggedObject, TaggedSmi, make_weak};
+use crate::src::objects::string::{SeqOneByteString, SeqTwoByteString, String};
+use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedObject, TaggedSmi, TaggedUnion, make_weak};
+use crate::src::objects::tagged_impl::TaggedImpl;
 use crate::src::objects::template_objects::TemplateObjectDescription;
-use crate::src::objects::templates::{FunctionTemplateInfo, GetOrCreateSharedFunctionInfo};
-use crate::src::objects::trusted_object::{ExposedTrustedObject, InitDontPublish};
-use crate::src::objects::union::UnionHeapObject;
-use crate::src::parsing::scanner::Utf16CharacterStreamVtable;
+use crate::src::objects::templates::FunctionTemplateInfo;
+use crate::src::objects::trusted_object::ExposedTrustedObject;
+use crate::src::objects::union::MaybeObject;
+use crate::src::parsing::preparse_data::ProducedPreparseData;
+use crate::src::parsing::scanner::Utf16CharacterStream;
 use crate::src::parsing::token::{Token, TokenValue};
 use crate::src::runtime::runtime::FunctionId;
 use crate::src::sandbox::check::sbxcheck;
+use crate::src::sandbox::isolate::ForSandbox;
 use crate::src::utils::ostreams::StdoutStream;
 use crate::src::utils::utils::{FeedbackSlot, get_current_stack_position};
-use crate::src::zone::zone::{Zone, ZoneAllocationPolicy, ZoneObject};
-use crate::src::zone::zone_containers::{
-    ZoneMapI32SlotKind, ZoneVector, ZoneVectorArrayLiteralBoilerplateBuilder, ZoneVectorAstRawString, ZoneVectorCall,
-    ZoneVectorClassLiteral, ZoneVectorFunctionLiteral, ZoneVectorGetTemplateObject, ZoneVectorNativeFunctionLiteral,
-    ZoneVectorObjectLiteralBoilerplateBuilder, ZoneVectorProtoAssignmentSeqBuilder,
-};
+use crate::src::zone::zone::{ConstructWithZone, Zone, ZoneAllocationPolicy, ZoneObject};
+use crate::src::zone::zone_containers::{ZoneMapI32, ZoneVector};
 use crate::src::zone::zone_list::ZoneList;
 use crate::third_party::abseil_cpp::absl::container::flat_hash_set::{FlatHashSetAstRawString, FlatHashSetPolicy};
-use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::raw_hash_set;
+use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::raw_hash_set_2;
+#[cfg(not(feature = "libv8.so"))]
+use crate::include::v8_extension::Extension;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::ast::ast::{BuildBoilerplateDescription, NullValue, ToBoolean, UndefinedValue, UninitializedValue};
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::handles::handles;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::heap::factory_base::{MakeWithIsolateAndBoilerplate, NewHeapNumber};
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::objects::string::InternalizedString;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PrototypeAssignments {
     pub var: *mut Variable,
     pub hole_check_mode: HoleCheckMode,
-    pub properties: ZoneVectorAstRawString,
+    pub properties: ZoneVector<pair<*const AstRawString, *mut Expression>>,
     pub duplicates: FlatHashSetAstRawString,
 }
 
@@ -172,10 +172,7 @@ impl PrototypeAssignments {
     pub unsafe fn destroy(this: *mut Self) { FlatHashSetAstRawString::destroy(&raw mut (*this).duplicates); }
 }
 
-impl Destroy<(), (), (), 0, 0, 0> for PrototypeAssignments {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { PrototypeAssignments::destroy(this) }
-}
+rt::forward!(PrototypeAssignments as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -190,20 +187,20 @@ pub struct BytecodeGenerator {
     pub closure_scope: *mut DeclarationScope,
     pub current_scope: *mut Scope,
     /// External vector of literals to be eagerly compiled.
-    pub eager_inner_literals: *mut VectorFunctionLiteral,
+    pub eager_inner_literals: *mut vector<*mut FunctionLiteral, allocator<*mut FunctionLiteral>>,
     pub script: Handle<Script>,
     pub feedback_slot_cache: *mut FeedbackSlotCache,
     pub top_level_builder: *mut TopLevelDeclarationsBuilder,
     pub block_coverage_builder: *mut BlockCoverageBuilder,
-    pub function_literals: ZoneVectorFunctionLiteral,
-    pub native_function_literals: ZoneVectorNativeFunctionLiteral,
-    pub object_literals: ZoneVectorObjectLiteralBoilerplateBuilder,
-    pub array_literals: ZoneVectorArrayLiteralBoilerplateBuilder,
-    pub class_literals: ZoneVectorClassLiteral,
-    pub template_objects: ZoneVectorGetTemplateObject,
+    pub function_literals: ZoneVector<pair<*mut FunctionLiteral, usize>>,
+    pub native_function_literals: ZoneVector<pair<*mut NativeFunctionLiteral, usize>>,
+    pub object_literals: ZoneVector<pair<*mut ObjectLiteralBoilerplateBuilder, usize>>,
+    pub array_literals: ZoneVector<pair<*mut ArrayLiteralBoilerplateBuilder, usize>>,
+    pub class_literals: ZoneVector<pair<*mut ClassLiteral, usize>>,
+    pub template_objects: ZoneVector<pair<*mut GetTemplateObject, usize>>,
     pub vars_in_hole_check_bitmap: ZoneVector<*mut Variable>,
-    pub eval_calls: ZoneVectorCall,
-    pub proto_assign_seq: ZoneVectorProtoAssignmentSeqBuilder,
+    pub eval_calls: ZoneVector<pair<*mut Call, *mut Scope>>,
+    pub proto_assign_seq: ZoneVector<pair<*mut ProtoAssignmentSeqBuilder, usize>>,
     pub execution_control: *mut ControlScope,
     pub execution_context: *mut BytecodeGeneratorContextScope,
     pub execution_result: *mut ExpressionResultScope,
@@ -564,7 +561,7 @@ impl BytecodeGenerator {
                 );
             }
             AstNodeNodeType::Call => {
-                Self::visit_call(AstVisitor::<Self>::impl_(this as *mut AstVisitor<Self>), node as *mut ast::Call);
+                Self::visit_call(AstVisitor::<Self>::impl_(this as *mut AstVisitor<Self>), node as *mut Call);
             }
             AstNodeNodeType::SuperCallForwardArgs => {
                 Self::visit_super_call_forward_args(
@@ -770,7 +767,7 @@ impl BytecodeGenerator {
 
     #[inline]
     pub unsafe fn register_allocator(this: *mut Self) -> *mut BytecodeRegisterAllocator {
-        BytecodeArrayBuilder::register_allocator(Self::builder(this))
+        BytecodeArrayBuilder::register_allocator_mut(Self::builder(this))
     }
 
     #[inline]
@@ -897,10 +894,7 @@ impl rt::Destroy for BytecodeGeneratorContextScope {
     unsafe fn destroy(this: *mut BytecodeGeneratorContextScope) { BytecodeGeneratorContextScope::destroy(this) }
 }
 
-impl Destroy<(), (), (), 0, 0, 0> for BytecodeGeneratorContextScope {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { BytecodeGeneratorContextScope::destroy(this) }
-}
+rt::forward!(BytecodeGeneratorContextScope as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 /// Scoped class for tracking control statements entered by the
 /// visitor.
@@ -926,7 +920,7 @@ pub enum ControlScopeCommand {
 impl ControlScope {
     #[inline]
     pub unsafe fn construct(this: *mut Self, generator: *mut BytecodeGenerator) {
-        (*this).vptr = &raw const CONTROL_SCOPE_VTABLE.0.0.slots as *const rt::Table;
+        (*this).vptr = rt::table!(CONTROL_SCOPE_VTABLE);
         (*this).generator = generator;
         (*this).outer = BytecodeGenerator::execution_control(generator);
         (*this).context = BytecodeGenerator::execution_context(generator);
@@ -935,7 +929,7 @@ impl ControlScope {
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).vptr = &raw const CONTROL_SCOPE_VTABLE.0.0.slots as *const rt::Table;
+        (*this).vptr = rt::table!(CONTROL_SCOPE_VTABLE);
         BytecodeGenerator::set_execution_control((*this).generator, Self::outer(this));
     }
 
@@ -973,8 +967,8 @@ impl ControlScope {
 impl ControlScopeCommand {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn command(number: u32) -> Self {
-        if !matches!(number, 0..=4) {
+    pub const fn from_raw(number: u32) -> Self {
+        if number > Self::CMD_RETHROW as u32 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -985,6 +979,16 @@ impl ControlScope {
     #[inline]
     pub unsafe fn command_uses_accumulator(command: ControlScopeCommand) -> bool {
         !matches!(command, ControlScopeCommand::CMD_BREAK | ControlScopeCommand::CMD_CONTINUE)
+    }
+
+    #[inline(always)]
+    pub unsafe fn execute(
+        this: *mut Self,
+        command: ControlScopeCommand,
+        statement: *mut Statement,
+        source_position: i32,
+    ) -> bool {
+        ((**(this as *const *const ControlScopeVtable)).execute)(this, command as u32, statement, source_position)
     }
 
     #[inline]
@@ -1061,7 +1065,7 @@ impl DeferredCommands {
         // TODO(leszeks): We could decouple deferred index and token to allow us
         // to still push this lazily.
         const { assert!(TryFinallyContinuationToken::RethrowToken as i32 == 0) };
-        ZoneVector::<DeferredCommandsEntry>::push_back_move(
+        ZoneVector::<DeferredCommandsEntry>::push_back(
             &raw mut (*this).deferred,
             &mut DeferredCommandsEntry {
                 command: ControlScopeCommand::CMD_RETHROW,
@@ -1158,7 +1162,7 @@ impl DeferredCommands {
         if ZoneVector::<DeferredCommandsEntry>::size(&raw const (*this).deferred) == 1 {
             // For a single entry, just jump to the fallthrough if we don't match the
             // entry token.
-            let entry = ZoneVector::<DeferredCommandsEntry>::index(&raw mut (*this).deferred, 0)
+            let entry = ZoneVector::<DeferredCommandsEntry>::index_mut(&raw mut (*this).deferred, 0)
                 as *const DeferredCommandsEntry;
             if (*this).fallthrough_from_try_block_needed {
                 BytecodeArrayBuilder::jump_if_false(
@@ -1183,9 +1187,9 @@ impl DeferredCommands {
                 .wrapping_sub(jump_table_base_value);
             if jump_table_size == 1 {
                 let mut fall_through_to_final_entry = BytecodeLabel::new();
-                let first_entry = ZoneVector::<DeferredCommandsEntry>::index(&raw mut (*this).deferred, 0)
+                let first_entry = ZoneVector::<DeferredCommandsEntry>::index_mut(&raw mut (*this).deferred, 0)
                     as *const DeferredCommandsEntry;
-                let final_entry = ZoneVector::<DeferredCommandsEntry>::index(&raw mut (*this).deferred, 1)
+                let final_entry = ZoneVector::<DeferredCommandsEntry>::index_mut(&raw mut (*this).deferred, 1)
                     as *const DeferredCommandsEntry;
                 BytecodeArrayBuilder::jump_if_false(
                     BytecodeArrayBuilder::compare_reference(
@@ -1208,7 +1212,7 @@ impl DeferredCommands {
                     BytecodeArrayBuilder::load_accumulator_with_register(Self::builder(this), (*this).token_register),
                     jump_table,
                 );
-                let first_entry = ZoneVector::<DeferredCommandsEntry>::front(&raw mut (*this).deferred)
+                let first_entry = ZoneVector::<DeferredCommandsEntry>::front_mut(&raw mut (*this).deferred)
                     as *const DeferredCommandsEntry;
                 if (*this).fallthrough_from_try_block_needed {
                     BytecodeArrayBuilder::jump(Self::builder(this), &raw mut fall_through_from_try_block);
@@ -1290,7 +1294,7 @@ impl DeferredCommands {
         statement: *mut Statement,
     ) -> i32 {
         let token = ZoneVector::<DeferredCommandsEntry>::size(&raw const (*this).deferred) as i32;
-        ZoneVector::<DeferredCommandsEntry>::push_back_move(
+        ZoneVector::<DeferredCommandsEntry>::push_back(
             &raw mut (*this).deferred,
             &mut DeferredCommandsEntry { command, statement, token },
         );
@@ -1312,7 +1316,7 @@ impl ControlScopeForTopLevel {
     #[inline]
     pub unsafe fn construct(this: *mut Self, generator: *mut BytecodeGenerator) {
         ControlScope::construct(this as *mut ControlScope, generator);
-        (*this).base.vptr = &raw const CONTROL_SCOPE_FOR_TOP_LEVEL_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(CONTROL_SCOPE_FOR_TOP_LEVEL_VTABLE);
     }
 
     #[inline]
@@ -1364,7 +1368,7 @@ pub static CONTROL_SCOPE_FOR_TOP_LEVEL_VTABLE: rt::Const<(rt::VTable<ControlScop
         type_info: std::ptr::null(),
         slots: ControlScopeForTopLevelVtable {
             execute: |p0, p1, p2, p3| unsafe {
-                ControlScopeForTopLevel::execute(p0, ControlScopeCommand::command(p1), p2, p3)
+                ControlScopeForTopLevel::execute(p0, ControlScopeCommand::from_raw(p1), p2, p3)
             },
         },
     },));
@@ -1403,15 +1407,8 @@ impl rt::Destroy for HoleCheckElisionScope {
     unsafe fn destroy(this: *mut HoleCheckElisionScope) { HoleCheckElisionScope::destroy(this) }
 }
 
-impl New<*mut BytecodeGenerator, false, (), (), (), false> for HoleCheckElisionScope {
-    #[inline(always)]
-    unsafe fn new(bytecode_generator: *mut BytecodeGenerator) -> Self { HoleCheckElisionScope::new(bytecode_generator) }
-}
-
-impl Destroy<(), (), (), 0, 0, 0> for HoleCheckElisionScope {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { HoleCheckElisionScope::destroy(this) }
-}
+rt::forward!(HoleCheckElisionScope as NewWithZone<*mut BytecodeGenerator, (), false, (), (), false>: new(bytecode_generator: *mut BytecodeGenerator) -> Self = Self::new);
+rt::forward!(HoleCheckElisionScope as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 /// Scoped class to help elide hole checks within control flow that branch and
 /// merge.
@@ -1518,7 +1515,7 @@ impl ControlScopeForBreakable {
         control_builder: *mut BreakableControlFlowBuilder,
     ) {
         ControlScope::construct(this as *mut ControlScope, generator);
-        (*this).base.vptr = &raw const CONTROL_SCOPE_FOR_BREAKABLE_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(CONTROL_SCOPE_FOR_BREAKABLE_VTABLE);
         (*this).statement = statement as *mut Statement;
         (*this).control_builder = control_builder;
         (*this).merge_elider = HoleCheckElisionMergeScope::new(generator);
@@ -1573,7 +1570,7 @@ pub static CONTROL_SCOPE_FOR_BREAKABLE_VTABLE: rt::Const<(rt::VTable<ControlScop
         type_info: std::ptr::null(),
         slots: ControlScopeForBreakableVtable {
             execute: |p0, p1, p2, p3| unsafe {
-                ControlScopeForBreakable::execute(p0, ControlScopeCommand::command(p1), p2, p3)
+                ControlScopeForBreakable::execute(p0, ControlScopeCommand::from_raw(p1), p2, p3)
             },
         },
     },));
@@ -1601,7 +1598,7 @@ impl ControlScopeForIteration {
         loop_builder: *mut LoopBuilder,
     ) {
         ControlScope::construct(this as *mut ControlScope, generator);
-        (*this).base.vptr = &raw const CONTROL_SCOPE_FOR_ITERATION_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(CONTROL_SCOPE_FOR_ITERATION_VTABLE);
         (*this).statement = &raw mut (*statement).base.base;
         (*this).loop_builder = loop_builder;
         (*this).merge_elider = HoleCheckElisionMergeScope::new(generator);
@@ -1660,7 +1657,7 @@ pub static CONTROL_SCOPE_FOR_ITERATION_VTABLE: rt::Const<(rt::VTable<ControlScop
         type_info: std::ptr::null(),
         slots: ControlScopeForIterationVtable {
             execute: |p0, p1, p2, p3| unsafe {
-                ControlScopeForIteration::execute(p0, ControlScopeCommand::command(p1), p2, p3)
+                ControlScopeForIteration::execute(p0, ControlScopeCommand::from_raw(p1), p2, p3)
             },
         },
     },));
@@ -1683,7 +1680,7 @@ impl ControlScopeForTryCatch {
         try_catch_builder: *mut TryCatchBuilder,
     ) {
         ControlScope::construct(this as *mut ControlScope, generator);
-        (*this).base.vptr = &raw const CONTROL_SCOPE_FOR_TRY_CATCH_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(CONTROL_SCOPE_FOR_TRY_CATCH_VTABLE);
     }
 
     #[inline]
@@ -1726,7 +1723,7 @@ pub static CONTROL_SCOPE_FOR_TRY_CATCH_VTABLE: rt::Const<(rt::VTable<ControlScop
         type_info: std::ptr::null(),
         slots: ControlScopeForTryCatchVtable {
             execute: |p0, p1, p2, p3| unsafe {
-                ControlScopeForTryCatch::execute(p0, ControlScopeCommand::command(p1), p2, p3)
+                ControlScopeForTryCatch::execute(p0, ControlScopeCommand::from_raw(p1), p2, p3)
             },
         },
     },));
@@ -1752,7 +1749,7 @@ impl ControlScopeForTryFinally {
         commands: *mut DeferredCommands,
     ) {
         ControlScope::construct(this as *mut ControlScope, generator);
-        (*this).base.vptr = &raw const CONTROL_SCOPE_FOR_TRY_FINALLY_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(CONTROL_SCOPE_FOR_TRY_FINALLY_VTABLE);
         (*this).try_finally_builder = try_finally_builder;
         (*this).commands = commands;
     }
@@ -1801,7 +1798,7 @@ pub static CONTROL_SCOPE_FOR_TRY_FINALLY_VTABLE: rt::Const<(rt::VTable<ControlSc
         type_info: std::ptr::null(),
         slots: ControlScopeForTryFinallyVtable {
             execute: |p0, p1, p2, p3| unsafe {
-                ControlScopeForTryFinally::execute(p0, ControlScopeCommand::command(p1), p2, p3)
+                ControlScopeForTryFinally::execute(p0, ControlScopeCommand::from_raw(p1), p2, p3)
             },
         },
     },));
@@ -1829,7 +1826,7 @@ impl ControlScopeForDerivedConstructor {
         check_return_value_labels: *mut BytecodeLabels,
     ) {
         ControlScope::construct(this as *mut ControlScope, generator);
-        (*this).base.vptr = &raw const CONTROL_SCOPE_FOR_DERIVED_CONSTRUCTOR_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(CONTROL_SCOPE_FOR_DERIVED_CONSTRUCTOR_VTABLE);
         (*this).result_register = result_register;
         (*this).check_return_value_labels = check_return_value_labels;
     }
@@ -1881,7 +1878,7 @@ pub static CONTROL_SCOPE_FOR_DERIVED_CONSTRUCTOR_VTABLE: rt::Const<(
     type_info: std::ptr::null(),
     slots: ControlScopeForDerivedConstructorVtable {
         execute: |p0, p1, p2, p3| unsafe {
-            ControlScopeForDerivedConstructor::execute(p0, ControlScopeCommand::command(p1), p2, p3)
+            ControlScopeForDerivedConstructor::execute(p0, ControlScopeCommand::from_raw(p1), p2, p3)
         },
     },
 },));
@@ -1891,28 +1888,28 @@ pub static CONTROL_SCOPE_FOR_DERIVED_CONSTRUCTOR_VTABLE: rt::Const<(
 #[derive(Clone, Copy)]
 pub struct NaryCodeCoverageSlots {
     pub generator: *mut BytecodeGenerator,
-    pub coverage_slots: VectorI32Allocator,
+    pub coverage_slots: vector<i32, allocator<i32>>,
 }
 
 impl NaryCodeCoverageSlots {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { VectorI32Allocator::destroy(&raw mut (*this).coverage_slots); }
+    pub unsafe fn destroy(this: *mut Self) { vector::<i32, allocator<i32>>::destroy(&raw mut (*this).coverage_slots); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, generator: *mut BytecodeGenerator, expr: *mut NaryOperation) {
-        (*this).generator = generator;
-        (*this).coverage_slots = VectorI32Allocator::new();
-        if (*(*this).generator).block_coverage_builder.is_null() {
-            return;
+    pub unsafe fn new(generator: *mut BytecodeGenerator, expr: *mut NaryOperation) -> Self {
+        let mut this = Self { generator, coverage_slots: vector::<i32, allocator<i32>>::new() };
+        if (*this.generator).block_coverage_builder.is_null() {
+            return this;
         }
         let mut i: usize = 0;
         while i < NaryOperation::subsequent_length(expr) {
-            VectorI32Allocator::push_back_move_move(
-                &raw mut (*this).coverage_slots,
-                BytecodeGenerator::allocate_nary_block_coverage_slot_if_enabled((*this).generator, expr, i),
+            vector::<i32, allocator<i32>>::push_back_move(
+                &raw mut this.coverage_slots,
+                BytecodeGenerator::allocate_nary_block_coverage_slot_if_enabled(this.generator, expr, i),
             );
             i += 1;
         }
+        this
     }
 
     #[inline]
@@ -1920,7 +1917,7 @@ impl NaryCodeCoverageSlots {
         if (*(*this).generator).block_coverage_builder.is_null() {
             return BlockCoverageBuilder::NO_COVERAGE_ARRAY_SLOT;
         }
-        *VectorI32Allocator::index_const(&raw const (*this).coverage_slots, subsequent_expr_index)
+        *vector::<i32, allocator<i32>>::index(&raw const (*this).coverage_slots, subsequent_expr_index)
     }
 }
 
@@ -1938,12 +1935,7 @@ impl ControlScope {
     ) {
         let mut current = this;
         loop {
-            if ((**(current as *const *const ControlScopeVtable)).execute)(
-                current,
-                command as u32,
-                statement,
-                source_position,
-            ) {
+            if Self::execute(current, command, statement, source_position) {
                 return;
             }
             current = Self::outer(current);
@@ -2223,7 +2215,7 @@ impl TestResultScope {
     /// labels and the fallthrough.
     #[inline]
     pub unsafe fn invert_control_flow(this: *mut Self) {
-        swap_ref::<*mut BytecodeLabels>(&raw mut (*this).then_labels, &raw mut (*this).else_labels);
+        swap_mut::<*mut BytecodeLabels>(&raw mut (*this).then_labels, &raw mut (*this).else_labels);
         (*this).fallthrough = Self::inverted_fallthrough(this);
     }
 
@@ -2286,6 +2278,7 @@ impl TopLevelDeclarationsBuilder {
         }
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn allocate_declarations<IsolateT: Copy, T: Copy>(
         this: *mut Self,
@@ -2295,9 +2288,24 @@ impl TopLevelDeclarationsBuilder {
         isolate: *mut IsolateT,
     ) -> Handle<FixedArray>
     where
-        FactoryBase<T>: NewFixedArray,
-        IsolateT: Factory<T>,
-        Compiler: GetSharedFunctionInfo<IsolateT>,
+        FactoryBase<T>: NewFixedArray
+            + ReadOnlyRoots
+            + AllocateRawWithImmortalMap
+            + Isolate<IsolateT>
+            + EmptyString
+            + NewRawStringWithMap<SeqOneByteString>
+            + NewRawStringWithMap<SeqTwoByteString>,
+        IsolateT: Factory<T> + ForSandbox + GetAndIncNextUniqueSfiId,
+        Handle<SharedFunctionInfo>: handles::New<Tagged<SharedFunctionInfo>, *mut IsolateT>,
+        DirectHandle<UncompiledData>: compiler::New<Tagged<UncompiledData>, IsolateT>,
+        Tagged<String>: modules::Handle<IsolateT, String>,
+        ProducedPreparseData: Serialize<IsolateT>,
+        ExposedTrustedObject: InitAndPublish<IsolateT>,
+        Tagged<UncompiledDataWithPreparseData>: ast::DirectHandle<IsolateT, UncompiledDataWithPreparseData>,
+        DirectHandle<SharedFunctionInfo>: IndirectHandle<IsolateT, SharedFunctionInfo>,
+        T: AllocateRaw + AllocationTypeForInPlaceInternalizableString,
+        *const SharedFunctionInfo: factory_base::DirectHandle<IsolateT, SharedFunctionInfo>,
+        SharedFunctionInfo: CreateAndSetUncompiledData<IsolateT>,
     {
         let data = <FactoryBase<T> as NewFixedArray>::new_fixed_array(
             <IsolateT as Factory<T>>::factory(isolate) as *mut FactoryBase<T>,
@@ -2308,8 +2316,8 @@ impl TopLevelDeclarationsBuilder {
         let mut array_index: u32 = 0;
         if Scope::is_module_scope(UnoptimizedCompilationInfo::scope(info) as *const Scope) {
             let range = Scope::declarations(UnoptimizedCompilationInfo::scope(info) as *mut Scope);
-            let mut begin = <ThreadedListBase<Declaration>>::begin(range);
-            let end = <ThreadedListBase<Declaration>>::end(range);
+            let mut begin = <ThreadedListBase<Declaration>>::begin_mut(range);
+            let end = <ThreadedListBase<Declaration>>::end_mut(range);
             while !begin.eq(end) {
                 'next: {
                     let decl = *<ThreadedListBaseIterator<Declaration>>::deref(&raw mut begin);
@@ -2322,7 +2330,7 @@ impl TopLevelDeclarationsBuilder {
                     }
                     if (*decl).base.is_function_declaration() {
                         let f = FunctionDeclaration::fun(decl as *const FunctionDeclaration);
-                        let sfi = <Compiler as GetSharedFunctionInfo<IsolateT>>::get_shared_function_info(
+                        let sfi = Compiler::get_shared_function_info::<IsolateT, T>(
                             f,
                             DirectHandle::<Script>::from_handle(script),
                             isolate,
@@ -2365,8 +2373,8 @@ impl TopLevelDeclarationsBuilder {
             }
         } else {
             let range = Scope::declarations(UnoptimizedCompilationInfo::scope(info) as *mut Scope);
-            let mut begin = <ThreadedListBase<Declaration>>::begin(range);
-            let end = <ThreadedListBase<Declaration>>::end(range);
+            let mut begin = <ThreadedListBase<Declaration>>::begin_mut(range);
+            let end = <ThreadedListBase<Declaration>>::end_mut(range);
             while !begin.eq(end) {
                 'next: {
                     let decl = *<ThreadedListBaseIterator<Declaration>>::deref(&raw mut begin);
@@ -2389,7 +2397,7 @@ impl TopLevelDeclarationsBuilder {
                         array_index = array_index.wrapping_add(1);
                     } else {
                         let f = FunctionDeclaration::fun(decl as *const FunctionDeclaration);
-                        let sfi = <Compiler as GetSharedFunctionInfo<IsolateT>>::get_shared_function_info(
+                        let sfi = Compiler::get_shared_function_info::<IsolateT, T>(
                             f,
                             DirectHandle::<Script>::from_handle(script),
                             isolate,
@@ -2487,17 +2495,9 @@ impl rt::Destroy for BytecodeGeneratorCurrentScope {
     unsafe fn destroy(this: *mut BytecodeGeneratorCurrentScope) { BytecodeGeneratorCurrentScope::destroy(this) }
 }
 
-impl address_region::New<*mut BytecodeGenerator, *mut Scope> for BytecodeGeneratorCurrentScope {
-    #[inline(always)]
-    unsafe fn new(generator: *mut BytecodeGenerator, scope: *mut Scope) -> Self {
-        BytecodeGeneratorCurrentScope::new(generator, scope)
-    }
-}
-
-impl Destroy<(), (), (), 0, 0, 0> for BytecodeGeneratorCurrentScope {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { BytecodeGeneratorCurrentScope::destroy(this) }
-}
+#[cfg(not(feature = "libv8.so"))]
+rt::forward!(BytecodeGeneratorCurrentScope as handles::New<*mut BytecodeGenerator, *mut Scope>: new(generator: *mut BytecodeGenerator, scope: *mut Scope) -> Self = Self::new);
+rt::forward!(BytecodeGeneratorCurrentScope as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -2507,8 +2507,8 @@ pub struct MultipleEntryBlockContextScope {
     pub inner_context: Register,
     pub outer_context: Register,
     pub is_in_scope: bool,
-    pub current_scope: optional_2<BytecodeGeneratorCurrentScope, OptionalMoveBaseCurrentScope>,
-    pub context_scope: optional_2<BytecodeGeneratorContextScope, OptionalMoveBaseContextScope_2>,
+    pub current_scope: OptionalCurrentScope,
+    pub context_scope: OptionalContextScope_2,
 }
 
 impl MultipleEntryBlockContextScope {
@@ -2519,8 +2519,8 @@ impl MultipleEntryBlockContextScope {
         (*this).inner_context = Register::new(Register::INVALID_INDEX);
         (*this).outer_context = Register::new(Register::INVALID_INDEX);
         (*this).is_in_scope = false;
-        (*this).current_scope = optional_2::<BytecodeGeneratorCurrentScope, OptionalMoveBaseCurrentScope>::new();
-        (*this).context_scope = optional_2::<BytecodeGeneratorContextScope, OptionalMoveBaseContextScope_2>::new();
+        (*this).current_scope = OptionalCurrentScope::new();
+        (*this).context_scope = OptionalContextScope_2::new();
         if !scope.is_null() {
             (*this).inner_context =
                 BytecodeRegisterAllocator::new_register(BytecodeGenerator::register_allocator(generator));
@@ -2546,12 +2546,8 @@ impl MultipleEntryBlockContextScope {
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        optional_2::<BytecodeGeneratorContextScope, OptionalMoveBaseContextScope_2>::destroy(
-            &raw mut (*this).context_scope,
-        );
-        optional_2::<BytecodeGeneratorCurrentScope, OptionalMoveBaseCurrentScope>::destroy(
-            &raw mut (*this).current_scope,
-        );
+        OptionalContextScope_2::destroy(&raw mut (*this).context_scope);
+        OptionalCurrentScope::destroy(&raw mut (*this).current_scope);
     }
 
     #[inline]
@@ -2560,13 +2556,13 @@ impl MultipleEntryBlockContextScope {
             BytecodeGenerator::builder((*this).generator),
             (*this).inner_context,
         );
-        optional_2::<BytecodeGeneratorCurrentScope, OptionalMoveBaseCurrentScope>::emplace_0_2::<
+        OptionalCurrentScope::emplace_0::<
             *mut BytecodeGenerator,
             *mut Scope,
             *mut *mut BytecodeGenerator,
             *mut *mut Scope,
         >(&raw mut (*this).current_scope, &raw mut (*this).generator, &raw mut (*this).scope);
-        optional_2::<BytecodeGeneratorContextScope, OptionalMoveBaseContextScope_2>::emplace_2::<
+        OptionalContextScope_2::emplace_2::<
             BytecodeGenerator,
             *mut Scope,
             Register,
@@ -2584,14 +2580,8 @@ impl MultipleEntryBlockContextScope {
 
     #[inline]
     pub unsafe fn exit_scope(this: *mut Self) {
-        optional_2::<BytecodeGeneratorContextScope, OptionalMoveBaseContextScope_2>::assign(
-            &raw mut (*this).context_scope,
-            NULLOPT,
-        );
-        optional_2::<BytecodeGeneratorCurrentScope, OptionalMoveBaseCurrentScope>::assign(
-            &raw mut (*this).current_scope,
-            NULLOPT,
-        );
+        OptionalContextScope_2::assign(&raw mut (*this).context_scope, NULLOPT);
+        OptionalCurrentScope::assign(&raw mut (*this).current_scope, NULLOPT);
         (*this).is_in_scope = false;
     }
 }
@@ -2604,7 +2594,7 @@ impl rt::Destroy for MultipleEntryBlockContextScope {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FeedbackSlotCache {
-    pub map: ZoneMapI32SlotKind,
+    pub map: ZoneMapI32,
 }
 
 #[repr(i32)]
@@ -2623,9 +2613,7 @@ pub enum SlotKind {
 
 impl FeedbackSlotCache {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, zone: *mut Zone) {
-        ZoneMapI32SlotKind::construct(&raw mut (*this).map, zone);
-    }
+    pub unsafe fn construct(this: *mut Self, zone: *mut Zone) { ZoneMapI32::construct(&raw mut (*this).map, zone); }
 
     #[inline]
     pub unsafe fn put(this: *mut Self, slot_kind: SlotKind, variable: *mut Variable, slot_index: i32) {
@@ -2670,29 +2658,28 @@ impl FeedbackSlotCache {
 
     #[inline]
     pub unsafe fn put_impl(this: *mut Self, slot_kind: SlotKind, index: i32, node: *const rt::c_void, slot_index: i32) {
-        let key = make_tuple_12::<SlotKind, i32, *const rt::c_void>(slot_kind, index, node);
-        let mut entry = make_pair::<TupleI32Void, i32>(key, slot_index);
-        MapI32SlotKind::insert::<*mut pair<TupleI32Void, i32>, (), ()>(&raw mut (*this).map.base, &raw mut entry);
+        let key = make_tuple::<SlotKind, i32, *const rt::c_void>(slot_kind, index, node);
+        let mut entry = make_pair::<tuple<SlotKind, i32, *const rt::c_void>, i32>(key, slot_index);
+        MapI32SlotKind::insert::<i32, *mut PairSlotKindConst>(&raw mut (*this).map.base, &raw mut entry);
     }
 
     #[inline]
     pub unsafe fn get_impl(this: *const Self, slot_kind: SlotKind, index: i32, node: *const rt::c_void) -> i32 {
-        let key = make_tuple_12::<SlotKind, i32, *const rt::c_void>(slot_kind, index, node);
-        let iter = MapI32SlotKind::find_const::<(), ()>(&raw const (*this).map.base, &raw const key);
-        if ne_tree_const_iterator::<TupleI32Void, i32, TreeNodeI32SlotKind>(
-            iter,
-            MapI32SlotKind::end_const(&raw const (*this).map.base),
-        ) {
-            return (*__map_const_iterator::<TreeConstIteratorSlotKind>::arrow(&raw const iter)).second;
+        let key = make_tuple::<SlotKind, i32, *const rt::c_void>(slot_kind, index, node);
+        let iter = MapI32SlotKind::find::<(), ()>(&raw const (*this).map.base, &raw const key);
+        if ne_tree_const_iterator::<
+            tuple<SlotKind, i32, *const rt::c_void>,
+            i32,
+            __tree_node<ValueTypeI32, PairSlotKindConst>,
+        >(iter, MapI32SlotKind::end(&raw const (*this).map.base))
+        {
+            return (*MapConstIteratorI32SlotKind::arrow(&raw const iter)).second;
         }
         -1
     }
 }
 
-impl Construct for FeedbackSlotCache {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self, zone: *mut Zone) { FeedbackSlotCache::construct(this, zone) }
-}
+rt::forward!(FeedbackSlotCache as ConstructWithZone: construct(this: *mut Self, zone: *mut Zone) = Self::construct);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -2823,10 +2810,10 @@ impl ForInScope {
         (*this).each_var = std::ptr::null_mut::<Variable>();
         (*this).enum_index = enum_index;
         (*this).cache_type = cache_type;
-        if (*V8_FLAGS.p()).enable_enumerated_keyed_access_bytecode.to_bool() {
+        if V8_FLAGS.enable_enumerated_keyed_access_bytecode.to_bool() {
             let each = ForEachStatement::each(stmt as *const ForEachStatement);
             if (*each).base.is_variable_proxy() {
-                let each_var = VariableProxy::var(AstNode::as_variable_proxy(each as *mut AstNode));
+                let each_var = VariableProxy::var(AstNode::as_variable_proxy_mut(each as *mut AstNode));
                 if Variable::is_stack_local(each_var) {
                     (*this).each_var = each_var;
                     BytecodeGenerator::set_variable_in_register(
@@ -2845,7 +2832,7 @@ impl ForInScope {
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        if (*V8_FLAGS.p()).enable_enumerated_keyed_access_bytecode.to_bool() {
+        if V8_FLAGS.enable_enumerated_keyed_access_bytecode.to_bool() {
             BytecodeGenerator::set_current_for_in_scope((*this).bytecode_generator, (*this).parent_for_in_scope);
         }
     }
@@ -2978,7 +2965,7 @@ impl<PropertyT: Copy> AccessorTable<PropertyT> {
             vector::<
                 pair<*mut Literal, *mut Accessors<PropertyT>>,
                 allocator<pair<*mut Literal, *mut Accessors<PropertyT>>>,
-            >::push_back_move_move(
+            >::push_back_move(
                 &raw mut (*this).ordered_accessors,
                 pair::<*mut Literal, *mut Accessors<PropertyT>>::with_u1(
                     key,
@@ -3012,7 +2999,7 @@ impl BytecodeGenerator {
         compile_zone: *mut Zone,
         info: *mut UnoptimizedCompilationInfo,
         ast_string_constants: *const AstStringConstants,
-        eager_inner_literals: *mut VectorFunctionLiteral,
+        eager_inner_literals: *mut vector<*mut FunctionLiteral, allocator<*mut FunctionLiteral>>,
         script: Handle<Script>,
     ) {
         (*this).local_isolate = local_isolate;
@@ -3035,15 +3022,19 @@ impl BytecodeGenerator {
         (*this).top_level_builder =
             Zone::make::<TopLevelDeclarationsBuilder>(Self::zone(this), TopLevelDeclarationsBuilder::new());
         (*this).block_coverage_builder = std::ptr::null_mut::<BlockCoverageBuilder>();
-        (*this).function_literals = ZoneVectorFunctionLiteral::with_size(0, Self::zone(this));
-        (*this).native_function_literals = ZoneVectorNativeFunctionLiteral::with_size(0, Self::zone(this));
-        (*this).object_literals = ZoneVectorObjectLiteralBoilerplateBuilder::with_size(0, Self::zone(this));
-        (*this).array_literals = ZoneVectorArrayLiteralBoilerplateBuilder::with_size(0, Self::zone(this));
-        (*this).class_literals = ZoneVectorClassLiteral::with_size(0, Self::zone(this));
-        (*this).template_objects = ZoneVectorGetTemplateObject::with_size(0, Self::zone(this));
+        (*this).function_literals = ZoneVector::<pair<*mut FunctionLiteral, usize>>::with_size(0, Self::zone(this));
+        (*this).native_function_literals =
+            ZoneVector::<pair<*mut NativeFunctionLiteral, usize>>::with_size(0, Self::zone(this));
+        (*this).object_literals =
+            ZoneVector::<pair<*mut ObjectLiteralBoilerplateBuilder, usize>>::with_size(0, Self::zone(this));
+        (*this).array_literals =
+            ZoneVector::<pair<*mut ArrayLiteralBoilerplateBuilder, usize>>::with_size(0, Self::zone(this));
+        (*this).class_literals = ZoneVector::<pair<*mut ClassLiteral, usize>>::with_size(0, Self::zone(this));
+        (*this).template_objects = ZoneVector::<pair<*mut GetTemplateObject, usize>>::with_size(0, Self::zone(this));
         (*this).vars_in_hole_check_bitmap = ZoneVector::<*mut Variable>::with_size_usize_zone(0, Self::zone(this));
-        (*this).eval_calls = ZoneVectorCall::with_size(0, Self::zone(this));
-        (*this).proto_assign_seq = ZoneVectorProtoAssignmentSeqBuilder::with_size(0, Self::zone(this));
+        (*this).eval_calls = ZoneVector::<pair<*mut Call, *mut Scope>>::with_size(0, Self::zone(this));
+        (*this).proto_assign_seq =
+            ZoneVector::<pair<*mut ProtoAssignmentSeqBuilder, usize>>::with_size(0, Self::zone(this));
         (*this).execution_control = std::ptr::null_mut::<ControlScope>();
         (*this).execution_context = std::ptr::null_mut::<BytecodeGeneratorContextScope>();
         (*this).execution_result = std::ptr::null_mut::<ExpressionResultScope>();
@@ -3070,49 +3061,56 @@ impl BytecodeGenerator {
         }
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn finalize_bytecode<IsolateT: Copy, T: Copy, U: Copy>(
         this: *mut Self,
         isolate: *mut IsolateT,
         script: Handle<Script>,
     ) -> Handle<BytecodeArray>
     where
-        StringToBigIntHelper<IsolateT>: rt::Destroy + conversions::Construct<IsolateT>,
+        StringToBigIntHelper<IsolateT>: rt::Destroy + Construct<IsolateT>,
         FactoryBase<T>: NewFixedArray
-            + Isolate<IsolateT>
-            + NewHeapNumber<{ AllocationType::Old as u8 }>
-            + NewNumber
-            + EmptyString
             + ReadOnlyRoots
+            + AllocateRawWithImmortalMap
+            + Isolate<IsolateT>
+            + EmptyString
             + NewRawStringWithMap<SeqOneByteString>
             + NewRawStringWithMap<SeqTwoByteString>
+            + NewHeapNumber<{ AllocationType::Old as u8 }>
+            + NewNumber
             + ToBoolean
             + NullValue
             + UndefinedValue
             + TheHoleValue
-            + AllocateRawWithImmortalMap
             + UninitializedValue
             + NewTrustedByteArray
             + NewTrustedFixedArray
             + EmptyFixedArray
             + IteratorSymbol
             + NanValue,
-        IsolateT: Factory<T> + BigintProcessor + RootsTable + ForSandbox,
-        Compiler: GetSharedFunctionInfo<IsolateT>,
+        IsolateT: Factory<T> + ForSandbox + GetAndIncNextUniqueSfiId + BigintProcessor + RootsTable,
+        Handle<SharedFunctionInfo>: handles::New<Tagged<SharedFunctionInfo>, *mut IsolateT>,
+        DirectHandle<UncompiledData>: compiler::New<Tagged<UncompiledData>, IsolateT>,
+        Tagged<String>: modules::Handle<IsolateT, String>,
+        ProducedPreparseData: Serialize<IsolateT>,
+        ExposedTrustedObject: InitAndPublish<IsolateT> + InitDontPublish<IsolateT>,
+        Tagged<UncompiledDataWithPreparseData>: ast::DirectHandle<IsolateT, UncompiledDataWithPreparseData>,
         DirectHandle<SharedFunctionInfo>: IndirectHandle<IsolateT, SharedFunctionInfo>,
+        T: AllocateRaw + AllocationTypeForInPlaceInternalizableString,
+        *const SharedFunctionInfo: factory_base::DirectHandle<IsolateT, SharedFunctionInfo>,
+        SharedFunctionInfo: CreateAndSetUncompiledData<IsolateT>,
         FunctionTemplateInfo: GetOrCreateSharedFunctionInfo<IsolateT, U>,
-        U: New_3,
-        ObjectBoilerplateDescription: Make<IsolateT>,
+        U: New,
+        ObjectBoilerplateDescription: MakeWithIsolateAndBoilerplate<IsolateT>,
         ArrayLiteralBoilerplateBuilder: BuildBoilerplateDescription<IsolateT>,
-        TaggedSmi: Handle_2<IsolateT, Smi> + DirectHandle_2<IsolateT, Smi>,
-        T: AllocationTypeForInPlaceInternalizableString + AllocateRaw,
+        TaggedSmi: modules::Handle<IsolateT, Smi> + ast::DirectHandle<IsolateT, Smi>,
         *mut IsolateT: ThrowBigintTooBig<MutableBigInt> + Terminate,
-        Tagged<FreshlyAllocatedBigInt>: Handle_2<IsolateT, FreshlyAllocatedBigInt>,
-        ClassBoilerplate: Make_2<IsolateT>,
+        Tagged<FreshlyAllocatedBigInt>: modules::Handle<IsolateT, FreshlyAllocatedBigInt>,
+        ClassBoilerplate: Make<IsolateT>,
         GetTemplateObject: GetOrBuildDescription<IsolateT>,
-        *const CoverageInfo: Handle_3<IsolateT, CoverageInfo>,
-        *const BytecodeWrapper: DirectHandle_3<IsolateT, BytecodeWrapper>,
-        ExposedTrustedObject: InitDontPublish<IsolateT>,
-        Tagged<BytecodeArray>: Handle_2<IsolateT, BytecodeArray>,
+        *const CoverageInfo: factory_base::Handle<IsolateT, CoverageInfo>,
+        *const BytecodeWrapper: factory_base::DirectHandle<IsolateT, BytecodeWrapper>,
+        Tagged<BytecodeArray>: modules::Handle<IsolateT, BytecodeArray>,
     {
         Self::allocate_deferred_constants::<IsolateT, T, U>(this, isolate, script);
         if !(*this).block_coverage_builder.is_null() {
@@ -3121,11 +3119,11 @@ impl BytecodeGenerator {
                 BlockCoverageBuilder::slots((*this).block_coverage_builder),
             );
             UnoptimizedCompilationInfo::set_coverage_info(Self::info(this), coverage_info);
-            if (*V8_FLAGS.p()).trace_block_coverage.to_bool() {
+            if V8_FLAGS.trace_block_coverage.to_bool() {
                 rt::object!(os = StdoutStream::construct());
                 CoverageInfo::coverage_info_print(
                     coverage_info.arrow().arrow(),
-                    os as *mut basic_ostream,
+                    os as *mut ostream,
                     FunctionLiteral::get_debug_name(UnoptimizedCompilationInfo::literal(Self::info(this))),
                 );
             }
@@ -3148,38 +3146,46 @@ impl BytecodeGenerator {
         bytecode_array
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn allocate_deferred_constants<IsolateT: Copy, T: Copy, U: Copy>(
         this: *mut Self,
         isolate: *mut IsolateT,
         script: Handle<Script>,
     ) where
-        StringToBigIntHelper<IsolateT>: rt::Destroy + conversions::Construct<IsolateT>,
+        StringToBigIntHelper<IsolateT>: rt::Destroy + Construct<IsolateT>,
         FactoryBase<T>: NewFixedArray
-            + Isolate<IsolateT>
-            + NewHeapNumber<{ AllocationType::Old as u8 }>
-            + NewNumber
-            + EmptyString
             + ReadOnlyRoots
+            + AllocateRawWithImmortalMap
+            + Isolate<IsolateT>
+            + EmptyString
             + NewRawStringWithMap<SeqOneByteString>
             + NewRawStringWithMap<SeqTwoByteString>
+            + NewHeapNumber<{ AllocationType::Old as u8 }>
+            + NewNumber
             + ToBoolean
             + NullValue
             + UndefinedValue
             + TheHoleValue
-            + AllocateRawWithImmortalMap
             + UninitializedValue,
-        IsolateT: Factory<T> + BigintProcessor,
-        Compiler: GetSharedFunctionInfo<IsolateT>,
+        IsolateT: Factory<T> + ForSandbox + GetAndIncNextUniqueSfiId + BigintProcessor,
+        Handle<SharedFunctionInfo>: handles::New<Tagged<SharedFunctionInfo>, *mut IsolateT>,
+        DirectHandle<UncompiledData>: compiler::New<Tagged<UncompiledData>, IsolateT>,
+        Tagged<String>: modules::Handle<IsolateT, String>,
+        ProducedPreparseData: Serialize<IsolateT>,
+        ExposedTrustedObject: InitAndPublish<IsolateT>,
+        Tagged<UncompiledDataWithPreparseData>: ast::DirectHandle<IsolateT, UncompiledDataWithPreparseData>,
         DirectHandle<SharedFunctionInfo>: IndirectHandle<IsolateT, SharedFunctionInfo>,
+        T: AllocateRaw + AllocationTypeForInPlaceInternalizableString,
+        *const SharedFunctionInfo: factory_base::DirectHandle<IsolateT, SharedFunctionInfo>,
+        SharedFunctionInfo: CreateAndSetUncompiledData<IsolateT>,
         FunctionTemplateInfo: GetOrCreateSharedFunctionInfo<IsolateT, U>,
-        U: New_3,
-        ObjectBoilerplateDescription: Make<IsolateT>,
+        U: New,
+        ObjectBoilerplateDescription: MakeWithIsolateAndBoilerplate<IsolateT>,
         ArrayLiteralBoilerplateBuilder: BuildBoilerplateDescription<IsolateT>,
-        TaggedSmi: Handle_2<IsolateT, Smi> + DirectHandle_2<IsolateT, Smi>,
-        T: AllocationTypeForInPlaceInternalizableString,
+        TaggedSmi: modules::Handle<IsolateT, Smi> + ast::DirectHandle<IsolateT, Smi>,
         *mut IsolateT: ThrowBigintTooBig<MutableBigInt> + Terminate,
-        Tagged<FreshlyAllocatedBigInt>: Handle_2<IsolateT, FreshlyAllocatedBigInt>,
-        ClassBoilerplate: Make_2<IsolateT>,
+        Tagged<FreshlyAllocatedBigInt>: modules::Handle<IsolateT, FreshlyAllocatedBigInt>,
+        ClassBoilerplate: Make<IsolateT>,
         GetTemplateObject: GetOrBuildDescription<IsolateT>,
     {
         if TopLevelDeclarationsBuilder::has_top_level_declaration(Self::top_level_builder(this)) {
@@ -3203,11 +3209,11 @@ impl BytecodeGenerator {
         }
         // Find or build shared function infos.
         for literal in rt::values(
-            ZoneVectorFunctionLiteral::begin(&raw mut (*this).function_literals),
-            ZoneVectorFunctionLiteral::end(&raw mut (*this).function_literals),
+            ZoneVector::<pair<*mut FunctionLiteral, usize>>::begin_mut(&raw mut (*this).function_literals),
+            ZoneVector::<pair<*mut FunctionLiteral, usize>>::end_mut(&raw mut (*this).function_literals),
         ) {
             let expr = literal.first;
-            let shared_info = <Compiler as GetSharedFunctionInfo<IsolateT>>::get_shared_function_info(
+            let shared_info = Compiler::get_shared_function_info::<IsolateT, T>(
                 expr,
                 DirectHandle::<Script>::from_handle(script),
                 isolate,
@@ -3229,21 +3235,19 @@ impl BytecodeGenerator {
         }
         // Find or build shared function infos for the native function templates.
         for literal in rt::values(
-            ZoneVectorNativeFunctionLiteral::begin(&raw mut (*this).native_function_literals),
-            ZoneVectorNativeFunctionLiteral::end(&raw mut (*this).native_function_literals),
+            ZoneVector::<pair<*mut NativeFunctionLiteral, usize>>::begin_mut(&raw mut (*this).native_function_literals),
+            ZoneVector::<pair<*mut NativeFunctionLiteral, usize>>::end_mut(&raw mut (*this).native_function_literals),
         ) {
             // This should only happen for main-thread compilations.
             let expr = literal.first;
             let v8_isolate = isolate as *mut v8_isolate::Isolate;
             // Compute the function template for the native function.
-            let object = NativeFunctionLiteral::extension(expr);
-            let info: Local<FunctionTemplate> = ((**(object as *const *const ExtensionVtable))
-                .get_native_function_template)(
-                object,
+            let info = Extension::dyn_get_native_function_template(
+                NativeFunctionLiteral::extension(expr),
                 v8_isolate,
-                rt::same_bytes(Utils::to_local_internalized_string(NativeFunctionLiteral::name(expr))),
+                Utils::to_local_internalized_string(NativeFunctionLiteral::name(expr)),
             );
-            let shared_info = <FunctionTemplateInfo as GetOrCreateSharedFunctionInfo<IsolateT, U>>::get_or_create_shared_function_info(isolate, Utils::open_direct_handle_function_template(Local::<FunctionTemplate>::deref(&raw const info)), <U as New_3>::new(NativeFunctionLiteral::name(expr)));
+            let shared_info = <FunctionTemplateInfo as GetOrCreateSharedFunctionInfo<IsolateT, U>>::get_or_create_shared_function_info(isolate, Utils::open_direct_handle_function_template(Local::<FunctionTemplate>::deref(&raw const info)), <U as New>::new(NativeFunctionLiteral::name(expr)));
             BytecodeArrayBuilder::set_deferred_constant_pool_entry(
                 Self::builder(this),
                 literal.second,
@@ -3251,39 +3255,33 @@ impl BytecodeGenerator {
             );
         }
         for call in rt::values(
-            ZoneVectorCall::begin(&raw mut (*this).eval_calls),
-            ZoneVectorCall::end(&raw mut (*this).eval_calls),
+            ZoneVector::<pair<*mut Call, *mut Scope>>::begin_mut(&raw mut (*this).eval_calls),
+            ZoneVector::<pair<*mut Call, *mut Scope>>::end_mut(&raw mut (*this).eval_calls),
         ) {
             let mut current = <Tagged<ScopeInfo>>::new();
-            let index = ast::Call::eval_scope_info_index(call.first) as i32;
-            if <TaggedArrayBase<WeakFixedArray, UnionHeapObject>>::get_with_acquire_load_tag::<TaggedMaybeObject>(
-                Script::infos(script.arrow().arrow()).arrow()
-                    as *const TaggedArrayBase<WeakFixedArray, UnionHeapObject>,
+            let index = Call::eval_scope_info_index(call.first) as i32;
+            if <TaggedArrayBase<WeakFixedArray, MaybeObject>>::get_with_acquire_load_tag::<
+                TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
+            >(
+                Script::infos(script.arrow().arrow()).arrow() as *const TaggedArrayBase<WeakFixedArray, MaybeObject>,
                 index as u32,
                 ACQUIRE_LOAD,
             )
             .base
-            .get_heap_object_if_weak(&raw mut current as *mut TaggedHeapObject)
+            .get_heap_object_if_weak_weak(&raw mut current as *mut TaggedHeapObject)
             {
                 let _cmp = cmp_eq_impl_tagged::<ScopeInfo, ScopeInfo>(current, Scope::scope_info(call.second).deref());
                 rt::check!(_cmp, v8_fatal, c"current == *call.second->scope_info()");
             } else {
-                <TaggedArrayBase<WeakFixedArray, UnionHeapObject>>::set_value_release_store_tag::<TaggedMaybeObject>(
-                    Script::infos(script.arrow().arrow()).arrow()
-                        as *mut TaggedArrayBase<WeakFixedArray, UnionHeapObject>,
-                    ast::Call::eval_scope_info_index(call.first),
-                    TaggedMaybeObject::from_tagged_weak::<ScopeInfo>(make_weak::<ScopeInfo>(
-                        Scope::scope_info(call.second).deref(),
-                    )),
-                    RELEASE_STORE,
-                    DEFAULT_MODE,
-                );
+                <TaggedArrayBase<WeakFixedArray, MaybeObject>>::set_value_release_store_tag::<TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>>(Script::infos(script.arrow().arrow()).arrow() as *mut TaggedArrayBase<WeakFixedArray, MaybeObject>, Call::eval_scope_info_index(call.first), TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_weak::<ScopeInfo>(make_weak::<ScopeInfo>(Scope::scope_info(call.second).deref())), RELEASE_STORE, DEFAULT_MODE);
             }
         }
         // Build object literal constant properties
         for literal in rt::values(
-            ZoneVectorObjectLiteralBoilerplateBuilder::begin(&raw mut (*this).object_literals),
-            ZoneVectorObjectLiteralBoilerplateBuilder::end(&raw mut (*this).object_literals),
+            ZoneVector::<pair<*mut ObjectLiteralBoilerplateBuilder, usize>>::begin_mut(
+                &raw mut (*this).object_literals,
+            ),
+            ZoneVector::<pair<*mut ObjectLiteralBoilerplateBuilder, usize>>::end_mut(&raw mut (*this).object_literals),
         ) {
             let object_literal_builder = literal.first;
             if ObjectLiteralBoilerplateBuilder::properties_count(object_literal_builder) > 0 {
@@ -3302,8 +3300,8 @@ impl BytecodeGenerator {
         }
         // Build array literal constant elements
         for literal in rt::values(
-            ZoneVectorArrayLiteralBoilerplateBuilder::begin(&raw mut (*this).array_literals),
-            ZoneVectorArrayLiteralBoilerplateBuilder::end(&raw mut (*this).array_literals),
+            ZoneVector::<pair<*mut ArrayLiteralBoilerplateBuilder, usize>>::begin_mut(&raw mut (*this).array_literals),
+            ZoneVector::<pair<*mut ArrayLiteralBoilerplateBuilder, usize>>::end_mut(&raw mut (*this).array_literals),
         ) {
             let array_literal_builder = literal.first;
             let constant_elements = ArrayLiteralBoilerplateBuilder::get_or_build_boilerplate_description::<IsolateT>(
@@ -3318,12 +3316,12 @@ impl BytecodeGenerator {
         }
         // Build class literal boilerplates.
         for literal in rt::values(
-            ZoneVectorClassLiteral::begin(&raw mut (*this).class_literals),
-            ZoneVectorClassLiteral::end(&raw mut (*this).class_literals),
+            ZoneVector::<pair<*mut ClassLiteral, usize>>::begin_mut(&raw mut (*this).class_literals),
+            ZoneVector::<pair<*mut ClassLiteral, usize>>::end_mut(&raw mut (*this).class_literals),
         ) {
             let class_literal = literal.first;
             let class_boilerplate =
-                <ClassBoilerplate as Make_2<IsolateT>>::make(isolate, class_literal, AllocationType::Old);
+                <ClassBoilerplate as Make<IsolateT>>::make(isolate, class_literal, AllocationType::Old);
             BytecodeArrayBuilder::set_deferred_constant_pool_entry(
                 Self::builder(this),
                 literal.second,
@@ -3332,8 +3330,8 @@ impl BytecodeGenerator {
         }
         // Build template literals.
         for literal in rt::values(
-            ZoneVectorGetTemplateObject::begin(&raw mut (*this).template_objects),
-            ZoneVectorGetTemplateObject::end(&raw mut (*this).template_objects),
+            ZoneVector::<pair<*mut GetTemplateObject, usize>>::begin_mut(&raw mut (*this).template_objects),
+            ZoneVector::<pair<*mut GetTemplateObject, usize>>::end_mut(&raw mut (*this).template_objects),
         ) {
             let get_template_object = literal.first;
             let description = <GetTemplateObject as GetOrBuildDescription<IsolateT>>::get_or_build_description(
@@ -3348,8 +3346,8 @@ impl BytecodeGenerator {
         }
         // Build sequence proto object literal constant properties
         for literal in rt::each(
-            ZoneVectorProtoAssignmentSeqBuilder::begin(&raw mut (*this).proto_assign_seq),
-            ZoneVectorProtoAssignmentSeqBuilder::end(&raw mut (*this).proto_assign_seq),
+            ZoneVector::<pair<*mut ProtoAssignmentSeqBuilder, usize>>::begin_mut(&raw mut (*this).proto_assign_seq),
+            ZoneVector::<pair<*mut ProtoAssignmentSeqBuilder, usize>>::end_mut(&raw mut (*this).proto_assign_seq),
         ) {
             // If constant properties is an empty fixed array, we've already added it
             // to the constant pool when visiting the object literal.
@@ -3366,16 +3364,13 @@ impl BytecodeGenerator {
         }
     }
 
-    pub unsafe fn build_try_catch<TryBodyFunc: Copy, CatchBodyFunc: Copy>(
+    pub unsafe fn build_try_catch(
         this: *mut Self,
-        try_body_func: TryBodyFunc,
-        catch_body_func: CatchBodyFunc,
+        try_body_func: impl Fn() + Copy,
+        catch_body_func: impl Fn(Register) + Copy,
         catch_prediction: CatchPrediction,
         stmt_for_coverage: *mut TryCatchStatement,
-    ) where
-        TryBodyFunc: Call,
-        CatchBodyFunc: Call_2,
-    {
+    ) {
         if BytecodeArrayBuilder::remainder_of_block_is_dead(Self::builder(this)) {
             return;
         }
@@ -3417,28 +3412,25 @@ impl BytecodeGenerator {
             // try { x; } catch (e) { x; }
             // use(x); <-- TDZ check can be elided
             let _branch_elider = rt::scoped(HoleCheckElisionMergeScopeBranch::new(&raw mut merge_elider));
-            <TryBodyFunc as Call>::call(&raw const try_body_func);
+            try_body_func();
         }
         let emit_catch = throw_tracker.has_emitted_throwing_bytecode() || !(*this).block_coverage_builder.is_null();
         TryCatchBuilder::end_try(&raw mut try_control_builder, emit_catch);
         if emit_catch {
             let _branch_elider = rt::scoped(HoleCheckElisionMergeScopeBranch::new(&raw mut merge_elider));
-            <CatchBodyFunc as Call_2>::call(&raw const catch_body_func, context);
+            catch_body_func(context);
             TryCatchBuilder::end_catch(&raw mut try_control_builder);
         }
         HoleCheckElisionMergeScope::merge(&raw mut merge_elider);
     }
 
-    pub unsafe fn build_try_finally<TryBodyFunc: Copy, FinallyBodyFunc: Copy>(
+    pub unsafe fn build_try_finally(
         this: *mut Self,
-        try_body_func: TryBodyFunc,
-        finally_body_func: FinallyBodyFunc,
+        try_body_func: impl Fn() + Copy,
+        finally_body_func: impl Fn(Register, Register, Register) + Copy,
         catch_prediction: CatchPrediction,
         stmt_for_coverage: *mut TryFinallyStatement,
-    ) where
-        TryBodyFunc: Call_3,
-        FinallyBodyFunc: Call_4,
-    {
+    ) {
         if BytecodeArrayBuilder::remainder_of_block_is_dead(Self::builder(this)) {
             return;
         }
@@ -3493,7 +3485,7 @@ impl BytecodeGenerator {
             // basically at any point, and so must be treated as conditional from the
             // perspective of the hole check elision analysis.
             let _elider = rt::scoped(HoleCheckElisionScope::new(this));
-            <TryBodyFunc as Call_3>::call(&raw const try_body_func);
+            try_body_func();
         }
         TryFinallyBuilder::end_try(try_control_builder);
         // Record fall-through and exception cases.
@@ -3505,19 +3497,13 @@ impl BytecodeGenerator {
         DeferredCommands::record_handler_re_throw_path(commands);
         TryFinallyBuilder::begin_finally(try_control_builder);
         // Evaluate the finally-block.
-        <FinallyBodyFunc as Call_4>::call(&raw const finally_body_func, token, result, message);
+        finally_body_func(token, result, message);
         TryFinallyBuilder::end_finally(try_control_builder);
         // Dynamic dispatch after the finally-block.
         DeferredCommands::apply_deferred_commands(commands);
     }
 
-    pub unsafe fn build_dispose_scope<WrappedFunc: Copy>(
-        this: *mut Self,
-        mut wrapped_func: WrappedFunc,
-        mut has_await_using: bool,
-    ) where
-        WrappedFunc: Call_5,
-    {
+    pub unsafe fn build_dispose_scope(this: *mut Self, wrapped_func: impl Fn() + Copy, has_await_using: bool) {
         let _allocation_scope = rt::scoped(RegisterAllocationScope::new(this));
         let _disposables_stack_scope = rt::scoped(DisposablesStackScope::new(this));
         if has_await_using {
@@ -3532,48 +3518,161 @@ impl BytecodeGenerator {
         }
         // Try block
         // Finally block
-        Self::build_try_finally::<
-            BytecodeGeneratorBuildDisposeScopeClosure<WrappedFunc>,
-            BytecodeGeneratorBuildDisposeScopeClosure_2<WrappedFunc>,
-        >(
+        Self::build_try_finally(
             this,
-            BytecodeGeneratorBuildDisposeScopeClosure::<WrappedFunc> { wrapped_func: &raw mut wrapped_func },
-            BytecodeGeneratorBuildDisposeScopeClosure_2::<WrappedFunc> {
-                has_await_using: &raw mut has_await_using,
-                this_: this,
-                _of: std::marker::PhantomData,
+            move || {
+                wrapped_func();
+            },
+            move |body_continuation_token: Register, body_continuation_result: Register, message: Register| {
+                if has_await_using {
+                    let result_register = BytecodeRegisterAllocator::new_register(Self::register_allocator(this));
+                    let disposable_stack_register =
+                        BytecodeRegisterAllocator::new_register(Self::register_allocator(this));
+                    BytecodeArrayBuilder::move_register(
+                        Self::builder(this),
+                        Self::current_disposables_stack(this),
+                        disposable_stack_register,
+                    );
+                    rt::object!(
+                        loop_builder = LoopBuilder::construct(
+                            Self::builder(this),
+                            std::ptr::null_mut::<BlockCoverageBuilder>(),
+                            std::ptr::null_mut::<AstNode>(),
+                            Self::feedback_spec(this)
+                        )
+                    );
+                    rt::object!(loop_scope = BytecodeGeneratorLoopScope::construct(this, loop_builder));
+                    {
+                        let _allocation_scope_2 = rt::scoped(RegisterAllocationScope::new(this));
+                        let args = BytecodeRegisterAllocator::new_register_list(Self::register_allocator(this), 5);
+                        BytecodeArrayBuilder::store_accumulator_in_register(
+                            BytecodeArrayBuilder::load_literal(
+                                BytecodeArrayBuilder::move_register(
+                                    BytecodeArrayBuilder::move_register(
+                                        BytecodeArrayBuilder::move_register(
+                                            BytecodeArrayBuilder::move_register(
+                                                Self::builder(this),
+                                                disposable_stack_register,
+                                                args.index(0),
+                                            ),
+                                            body_continuation_token,
+                                            args.index(1),
+                                        ),
+                                        body_continuation_result,
+                                        args.index(2),
+                                    ),
+                                    message,
+                                    args.index(3),
+                                ),
+                                Smi::from_enum_disposable_stack_resources_type(
+                                    DisposableStackResourcesType::AtLeastOneAsync,
+                                ),
+                            ),
+                            args.index(4),
+                        );
+                        BytecodeArrayBuilder::call_runtime_with_args(
+                            Self::builder(this),
+                            FunctionId::DisposeDisposableStack,
+                            args,
+                        );
+                    }
+                    BytecodeArrayBuilder::compare_reference(
+                        BytecodeArrayBuilder::load_true(BytecodeArrayBuilder::store_accumulator_in_register(
+                            Self::builder(this),
+                            result_register,
+                        )),
+                        result_register,
+                    );
+                    BreakableControlFlowBuilder::break_if_true(
+                        loop_builder as *mut BreakableControlFlowBuilder,
+                        ToBooleanMode::ConvertToBoolean,
+                    );
+                    BytecodeArrayBuilder::load_accumulator_with_register(Self::builder(this), result_register);
+                    Self::build_try_catch(
+                        this,
+                        move || {
+                            Self::build_await(this, NO_SOURCE_POSITION);
+                        },
+                        move |context: Register| {
+                            let args = BytecodeRegisterAllocator::new_register_list(Self::register_allocator(this), 3);
+                            // exception
+                            BytecodeArrayBuilder::call_runtime_with_args(
+                                BytecodeArrayBuilder::store_accumulator_in_register(
+                                    BytecodeArrayBuilder::set_pending_message(BytecodeArrayBuilder::load_the_hole(
+                                        BytecodeArrayBuilder::store_accumulator_in_register(
+                                            BytecodeArrayBuilder::move_register(
+                                                Self::builder(this),
+                                                Self::current_disposables_stack(this),
+                                                args.index(0),
+                                            ),
+                                            args.index(1),
+                                        ),
+                                    )),
+                                    args.index(2),
+                                ),
+                                FunctionId::HandleExceptionsInDisposeDisposableStack,
+                                args,
+                            );
+                            BytecodeArrayBuilder::store_accumulator_in_register(
+                                Self::builder(this),
+                                disposable_stack_register,
+                            );
+                        },
+                        Self::catch_prediction(this),
+                        std::ptr::null_mut::<TryCatchStatement>(),
+                    );
+                    LoopBuilder::bind_continue_target(loop_builder);
+                } else {
+                    let args = BytecodeRegisterAllocator::new_register_list(Self::register_allocator(this), 5);
+                    BytecodeArrayBuilder::store_accumulator_in_register(
+                        BytecodeArrayBuilder::load_literal(
+                            BytecodeArrayBuilder::move_register(
+                                BytecodeArrayBuilder::move_register(
+                                    BytecodeArrayBuilder::move_register(
+                                        BytecodeArrayBuilder::move_register(
+                                            Self::builder(this),
+                                            Self::current_disposables_stack(this),
+                                            args.index(0),
+                                        ),
+                                        body_continuation_token,
+                                        args.index(1),
+                                    ),
+                                    body_continuation_result,
+                                    args.index(2),
+                                ),
+                                message,
+                                args.index(3),
+                            ),
+                            Smi::from_enum_disposable_stack_resources_type(DisposableStackResourcesType::AllSync),
+                        ),
+                        args.index(4),
+                    );
+                    BytecodeArrayBuilder::call_runtime_with_args(
+                        Self::builder(this),
+                        FunctionId::DisposeDisposableStack,
+                        args,
+                    );
+                }
             },
             Self::catch_prediction(this),
             std::ptr::null_mut::<TryFinallyStatement>(),
         );
     }
 
-    pub unsafe fn build_optional_chain_expression_func<ExpressionFunc: Copy, ElseFunc: Copy>(
+    pub unsafe fn build_optional_chain_with_else_func(
         this: *mut Self,
-        expression_func: ExpressionFunc,
-        else_func: ElseFunc,
-    ) where
-        ExpressionFunc: Call_7,
-        ElseFunc: Call_6,
-    {
+        expression_func: impl Fn() + Copy,
+        else_func: impl Fn() + Copy,
+    ) {
         let mut done = BytecodeLabel::new();
         rt::object!(label_scope = OptionalChainNullLabelScope::construct(this));
-        <ExpressionFunc as Call_7>::call(&raw const expression_func);
+        expression_func();
         BytecodeArrayBuilder::jump(Self::builder(this), &raw mut done);
         BytecodeLabels::bind(OptionalChainNullLabelScope::labels(label_scope), Self::builder(this));
-        <ElseFunc as Call_6>::call(&raw const else_func);
+        else_func();
         BytecodeArrayBuilder::bind(Self::builder(this), &raw mut done);
     }
-}
 
-pub trait FinalizeSourcePositionTable<IsolateT>: Sized {
-    unsafe fn finalize_source_position_table(
-        this: *mut BytecodeGenerator,
-        isolate: *mut IsolateT,
-    ) -> DirectHandle<TrustedByteArray>;
-}
-
-impl BytecodeGenerator {
     pub unsafe fn finalize_source_position_table_isolate(
         this: *mut Self,
         isolate: *mut isolate::Isolate,
@@ -3615,24 +3714,38 @@ impl BytecodeGenerator {
     }
 }
 
-impl FinalizeSourcePositionTable<isolate::Isolate> for BytecodeGenerator {
-    #[inline(always)]
-    unsafe fn finalize_source_position_table(
-        this: *mut Self,
-        isolate: *mut isolate::Isolate,
-    ) -> DirectHandle<TrustedByteArray> {
-        BytecodeGenerator::finalize_source_position_table_isolate(this, isolate)
-    }
+rt::forward!(BytecodeGenerator as FinalizeSourcePositionTable<isolate::Isolate>: finalize_source_position_table(this: *mut Self, isolate: *mut isolate::Isolate) -> DirectHandle<TrustedByteArray> = Self::finalize_source_position_table_isolate);
+rt::forward!(BytecodeGenerator as FinalizeSourcePositionTable<LocalIsolate>: finalize_source_position_table(this: *mut Self, isolate: *mut LocalIsolate) -> DirectHandle<TrustedByteArray> = Self::finalize_source_position_table_local_isolate);
+
+#[cfg(not(feature = "libv8.so"))]
+pub trait GetOrBuildDescription<IsolateT>: Sized {
+    unsafe fn get_or_build_description(
+        this: *mut GetTemplateObject,
+        isolate: *mut IsolateT,
+    ) -> Handle<TemplateObjectDescription>;
 }
 
-impl FinalizeSourcePositionTable<LocalIsolate> for BytecodeGenerator {
-    #[inline(always)]
-    unsafe fn finalize_source_position_table(
-        this: *mut Self,
-        isolate: *mut LocalIsolate,
-    ) -> DirectHandle<TrustedByteArray> {
-        BytecodeGenerator::finalize_source_position_table_local_isolate(this, isolate)
-    }
+#[cfg(not(feature = "libv8.so"))]
+pub trait New: Sized {
+    unsafe fn new(handle: DirectHandle<InternalizedString>) -> Self;
+}
+
+#[cfg(not(feature = "libv8.so"))]
+pub trait Make<IsolateT>: Sized {
+    unsafe fn make(
+        isolate: *mut IsolateT,
+        expr: *mut ClassLiteral,
+        allocation: AllocationType,
+    ) -> Handle<ClassBoilerplate>;
+}
+
+#[cfg(not(feature = "libv8.so"))]
+pub trait GetOrCreateSharedFunctionInfo<T, U>: Sized {
+    unsafe fn get_or_create_shared_function_info(
+        isolate: *mut T,
+        info: DirectHandle<FunctionTemplateInfo>,
+        maybe_name: U,
+    ) -> Handle<SharedFunctionInfo>;
 }
 
 pub unsafe fn needs_context_initialization(scope: *mut DeclarationScope) -> bool {
@@ -3644,7 +3757,7 @@ pub unsafe fn needs_context_initialization(scope: *mut DeclarationScope) -> bool
 impl BytecodeGenerator {
     pub unsafe fn generate_bytecode(this: *mut Self, stack_limit: usize) {
         Self::initialize_ast_visitor(this, stack_limit);
-        if (*V8_FLAGS.p()).stress_lazy_compilation.to_u32() != 0
+        if V8_FLAGS.stress_lazy_compilation.to_u32() != 0
             && LocalIsolate::is_main_thread((*this).local_isolate)
             && !Bootstrapper::is_active(isolate::Isolate::bootstrapper(LocalIsolate::as_isolate((*this).local_isolate)))
         {
@@ -3654,7 +3767,7 @@ impl BytecodeGenerator {
             // on the thread scheduling and thus non-deterministic.
             (*this).stack_overflow =
                 RandomNumberGenerator::next_double(LocalIsolate::fuzzer_rng((*this).local_isolate))
-                    < 1.0 / (*V8_FLAGS.p()).stress_lazy_compilation.to_u32() as f64;
+                    < 1.0 / V8_FLAGS.stress_lazy_compilation.to_u32() as f64;
         }
         // Initialize the incoming context.
         rt::object!(
@@ -3693,8 +3806,8 @@ impl BytecodeGenerator {
         // Reset variables with hole check bitmap indices for subsequent compilations
         // in the same parsing zone.
         for var in rt::values(
-            ZoneVector::<*mut Variable>::begin(&raw mut (*this).vars_in_hole_check_bitmap),
-            ZoneVector::<*mut Variable>::end(&raw mut (*this).vars_in_hole_check_bitmap),
+            ZoneVector::<*mut Variable>::begin_mut(&raw mut (*this).vars_in_hole_check_bitmap),
+            ZoneVector::<*mut Variable>::end_mut(&raw mut (*this).vars_in_hole_check_bitmap),
         ) {
             Variable::reset_hole_check_bitmap_index(var);
         }
@@ -3744,7 +3857,7 @@ impl BytecodeGenerator {
         Self::visit_new_target_variable(this, DeclarationScope::new_target_var(Self::closure_scope(this)));
         let literal = UnoptimizedCompilationInfo::literal(Self::info(this));
         // Emit tracing call if requested to do so.
-        if (*V8_FLAGS.p()).trace.to_bool() {
+        if V8_FLAGS.trace.to_bool() {
             BytecodeArrayBuilder::call_runtime(Self::builder(this), FunctionId::TraceEnter);
         }
         // Increment the function-scope block coverage counter.
@@ -3769,8 +3882,8 @@ impl BytecodeGenerator {
         let literal = UnoptimizedCompilationInfo::literal(Self::info(this));
         // The derived constructor case is handled in visit_call_super.
         if FunctionLiteral::class_scope_has_private_brand(literal) {
-            let scope = Scope::as_class_scope(Scope::outer_scope(
-                UnoptimizedCompilationInfo::scope(Self::info(this)) as *const Scope
+            let scope = Scope::as_class_scope_mut(Scope::outer_scope(
+                UnoptimizedCompilationInfo::scope(Self::info(this)) as *const Scope,
             ));
             Self::build_private_brand_initialization(
                 this,
@@ -3853,9 +3966,9 @@ impl BytecodeGenerator {
         //   return %_AsyncFunctionReject(.generator_object, .catch);
         // }
 
-        let mut literal = UnoptimizedCompilationInfo::literal(Self::info(this));
+        let literal = UnoptimizedCompilationInfo::literal(Self::info(this));
         Self::build_generator_object_variable_initialization(this);
-        let mut outer_catch_prediction = Self::catch_prediction(this);
+        let outer_catch_prediction = Self::catch_prediction(this);
         // When compiling a REPL script, use UNCAUGHT_ASYNC_AWAIT to preserve the
         // pending message so DevTools can inspect it.
         Self::set_catch_prediction(
@@ -3866,94 +3979,39 @@ impl BytecodeGenerator {
                 CatchPrediction::ASYNC_AWAIT
             },
         );
-        Self::build_try_catch::<
-            BytecodeGeneratorGenerateAsyncFunctionBodyClosure,
-            BytecodeGeneratorGenerateAsyncFunctionBodyClosure_2,
-        >(
+        Self::build_try_catch(
             this,
-            BytecodeGeneratorGenerateAsyncFunctionBodyClosure {
-                this_: this,
-                outer_catch_prediction: &raw mut outer_catch_prediction,
+            move || {
+                Self::generate_body_statements(this, 0);
+                Self::set_catch_prediction(this, outer_catch_prediction);
             },
-            BytecodeGeneratorGenerateAsyncFunctionBodyClosure_2 { this_: this, literal: &raw mut literal },
+            move |context: Register| {
+                let args = BytecodeRegisterAllocator::new_register_list(Self::register_allocator(this), 2);
+                BytecodeArrayBuilder::store_accumulator_in_register(
+                    BytecodeArrayBuilder::move_register(
+                        Self::builder(this),
+                        Self::generator_object(this),
+                        args.index(0),
+                    ),
+                    args.index(1),
+                ); // exception
+                if !Scope::is_repl_mode_scope(FunctionLiteral::scope(literal) as *const Scope) {
+                    BytecodeArrayBuilder::set_pending_message(BytecodeArrayBuilder::load_the_hole(Self::builder(this)));
+                }
+                BytecodeArrayBuilder::call_runtime_with_args(
+                    Self::builder(this),
+                    FunctionId::InlineAsyncFunctionReject,
+                    args,
+                );
+                // TODO(358404372): Should this return have a statement position?
+                // Without one it is not possible to apply a debugger breakpoint.
+                Self::build_return(this, NO_SOURCE_POSITION);
+            },
             Self::catch_prediction(this),
             std::ptr::null_mut::<TryCatchStatement>(),
         );
     }
-}
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeGeneratorGenerateAsyncFunctionBodyClosure {
-    pub this_: *mut BytecodeGenerator,
-    pub outer_catch_prediction: *mut CatchPrediction,
-}
-
-impl BytecodeGeneratorGenerateAsyncFunctionBodyClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self) {
-        BytecodeGenerator::generate_body_statements((*this).this_, 0);
-        BytecodeGenerator::set_catch_prediction((*this).this_, *(*this).outer_catch_prediction);
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeGeneratorGenerateAsyncFunctionBodyClosure_2 {
-    pub this_: *mut BytecodeGenerator,
-    pub literal: *mut *mut FunctionLiteral,
-}
-
-impl BytecodeGeneratorGenerateAsyncFunctionBodyClosure_2 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, context: Register) {
-        let args =
-            BytecodeRegisterAllocator::new_register_list(BytecodeGenerator::register_allocator((*this).this_), 2);
-        BytecodeArrayBuilder::store_accumulator_in_register(
-            BytecodeArrayBuilder::move_register(
-                BytecodeGenerator::builder((*this).this_),
-                BytecodeGenerator::generator_object((*this).this_),
-                args.index(0),
-            ),
-            args.index(1),
-        ); // exception
-        if !Scope::is_repl_mode_scope(FunctionLiteral::scope(*(*this).literal) as *const Scope) {
-            BytecodeArrayBuilder::set_pending_message(BytecodeArrayBuilder::load_the_hole(BytecodeGenerator::builder(
-                (*this).this_,
-            )));
-        }
-        BytecodeArrayBuilder::call_runtime_with_args(
-            BytecodeGenerator::builder((*this).this_),
-            FunctionId::InlineAsyncFunctionReject,
-            args,
-        );
-        // TODO(358404372): Should this return have a statement position?
-        // Without one it is not possible to apply a debugger breakpoint.
-        BytecodeGenerator::build_return((*this).this_, NO_SOURCE_POSITION);
-    }
-}
-
-pub trait Call: Sized {
-    unsafe fn call(this: *const Self);
-}
-
-impl Call for BytecodeGeneratorGenerateAsyncFunctionBodyClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) { BytecodeGeneratorGenerateAsyncFunctionBodyClosure::call(this) }
-}
-
-pub trait Call_2: Sized {
-    unsafe fn call(this: *const Self, context: Register);
-}
-
-impl Call_2 for BytecodeGeneratorGenerateAsyncFunctionBodyClosure_2 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, context: Register) {
-        BytecodeGeneratorGenerateAsyncFunctionBodyClosure_2::call(this, context)
-    }
-}
-
-impl BytecodeGenerator {
     pub unsafe fn build_initialization_block_for_parameters_if_exist(this: *mut Self) -> bool {
         let body = FunctionLiteral::body(UnoptimizedCompilationInfo::literal(Self::info(this)));
         if ZoneList::<*mut Statement>::length(body) > 0 && (**ZoneList::<*mut Statement>::at(body, 0)).base.is_block() {
@@ -3999,163 +4057,52 @@ impl BytecodeGenerator {
             start = 1;
         }
         Self::build_generator_object_variable_initialization(this);
-        Self::build_try_finally::<
-            BytecodeGeneratorGenerateAsyncGeneratorFunctionBodyClosure_4,
-            BytecodeGeneratorGenerateAsyncGeneratorFunctionBodyClosure_3,
-        >(
+        Self::build_try_finally(
             this,
-            BytecodeGeneratorGenerateAsyncGeneratorFunctionBodyClosure_4 { this_: this, start: &raw mut start },
-            BytecodeGeneratorGenerateAsyncGeneratorFunctionBodyClosure_3 { this_: this },
+            move || {
+                Self::build_try_catch(
+                    this,
+                    move || {
+                        Self::generate_body_statements(this, start);
+                    },
+                    move |context: Register| {
+                        let _register_scope = rt::scoped(RegisterAllocationScope::new(this));
+                        let args = BytecodeRegisterAllocator::new_register_list(Self::register_allocator(this), 2);
+                        // exception
+                        BytecodeArrayBuilder::call_runtime_with_args(
+                            BytecodeArrayBuilder::set_pending_message(BytecodeArrayBuilder::load_the_hole(
+                                BytecodeArrayBuilder::store_accumulator_in_register(
+                                    BytecodeArrayBuilder::move_register(
+                                        Self::builder(this),
+                                        Self::generator_object(this),
+                                        args.index(0),
+                                    ),
+                                    args.index(1),
+                                ),
+                            )),
+                            FunctionId::InlineAsyncGeneratorReject,
+                            args,
+                        );
+                        ControlScope::return_accumulator(Self::execution_control(this), NO_SOURCE_POSITION);
+                    },
+                    Self::catch_prediction(this),
+                    std::ptr::null_mut::<TryCatchStatement>(),
+                );
+            },
+            move |body_continuation_token: Register, body_continuation_result: Register, message: Register| {
+                let _register_scope = rt::scoped(RegisterAllocationScope::new(this));
+                let arg = BytecodeRegisterAllocator::new_register(Self::register_allocator(this));
+                BytecodeArrayBuilder::call_runtime_with_arg(
+                    BytecodeArrayBuilder::move_register(Self::builder(this), Self::generator_object(this), arg),
+                    FunctionId::InlineGeneratorClose,
+                    arg,
+                );
+            },
             Self::catch_prediction(this),
             std::ptr::null_mut::<TryFinallyStatement>(),
         );
     }
-}
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeGeneratorGenerateAsyncGeneratorFunctionBodyClosure_4 {
-    pub this_: *mut BytecodeGenerator,
-    pub start: *mut i32,
-}
-
-impl BytecodeGeneratorGenerateAsyncGeneratorFunctionBodyClosure_4 {
-    #[inline]
-    pub unsafe fn call(this: *const Self) {
-        BytecodeGenerator::build_try_catch::<
-            BytecodeGeneratorGenerateAsyncGeneratorFunctionBodyClosure,
-            BytecodeGeneratorGenerateAsyncGeneratorFunctionBodyClosure_2,
-        >(
-            (*this).this_,
-            BytecodeGeneratorGenerateAsyncGeneratorFunctionBodyClosure { this_: (*this).this_, start: (*this).start },
-            BytecodeGeneratorGenerateAsyncGeneratorFunctionBodyClosure_2 { this_: (*this).this_ },
-            BytecodeGenerator::catch_prediction((*this).this_),
-            std::ptr::null_mut::<TryCatchStatement>(),
-        );
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeGeneratorGenerateAsyncGeneratorFunctionBodyClosure {
-    pub this_: *mut BytecodeGenerator,
-    pub start: *mut i32,
-}
-
-impl BytecodeGeneratorGenerateAsyncGeneratorFunctionBodyClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self) {
-        BytecodeGenerator::generate_body_statements((*this).this_, *(*this).start);
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeGeneratorGenerateAsyncGeneratorFunctionBodyClosure_2 {
-    pub this_: *mut BytecodeGenerator,
-}
-
-impl BytecodeGeneratorGenerateAsyncGeneratorFunctionBodyClosure_2 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, context: Register) {
-        let _register_scope = rt::scoped(RegisterAllocationScope::new((*this).this_));
-        let args =
-            BytecodeRegisterAllocator::new_register_list(BytecodeGenerator::register_allocator((*this).this_), 2);
-        // exception
-        BytecodeArrayBuilder::call_runtime_with_args(
-            BytecodeArrayBuilder::set_pending_message(BytecodeArrayBuilder::load_the_hole(
-                BytecodeArrayBuilder::store_accumulator_in_register(
-                    BytecodeArrayBuilder::move_register(
-                        BytecodeGenerator::builder((*this).this_),
-                        BytecodeGenerator::generator_object((*this).this_),
-                        args.index(0),
-                    ),
-                    args.index(1),
-                ),
-            )),
-            FunctionId::InlineAsyncGeneratorReject,
-            args,
-        );
-        ControlScope::return_accumulator(BytecodeGenerator::execution_control((*this).this_), NO_SOURCE_POSITION);
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeGeneratorGenerateAsyncGeneratorFunctionBodyClosure_3 {
-    pub this_: *mut BytecodeGenerator,
-}
-
-impl BytecodeGeneratorGenerateAsyncGeneratorFunctionBodyClosure_3 {
-    #[inline]
-    pub unsafe fn call(
-        this: *const Self,
-        body_continuation_token: Register,
-        body_continuation_result: Register,
-        message: Register,
-    ) {
-        let _register_scope = rt::scoped(RegisterAllocationScope::new((*this).this_));
-        let arg = BytecodeRegisterAllocator::new_register(BytecodeGenerator::register_allocator((*this).this_));
-        BytecodeArrayBuilder::call_runtime_with_arg(
-            BytecodeArrayBuilder::move_register(
-                BytecodeGenerator::builder((*this).this_),
-                BytecodeGenerator::generator_object((*this).this_),
-                arg,
-            ),
-            FunctionId::InlineGeneratorClose,
-            arg,
-        );
-    }
-}
-
-pub trait Call_3: Sized {
-    unsafe fn call(this: *const Self);
-}
-
-impl Call_3 for BytecodeGeneratorGenerateAsyncGeneratorFunctionBodyClosure_4 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) { BytecodeGeneratorGenerateAsyncGeneratorFunctionBodyClosure_4::call(this) }
-}
-
-impl Call for BytecodeGeneratorGenerateAsyncGeneratorFunctionBodyClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) { BytecodeGeneratorGenerateAsyncGeneratorFunctionBodyClosure::call(this) }
-}
-
-impl Call_2 for BytecodeGeneratorGenerateAsyncGeneratorFunctionBodyClosure_2 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, context: Register) {
-        BytecodeGeneratorGenerateAsyncGeneratorFunctionBodyClosure_2::call(this, context)
-    }
-}
-
-pub trait Call_4: Sized {
-    unsafe fn call(
-        this: *const Self,
-        body_continuation_token: Register,
-        body_continuation_result: Register,
-        message: Register,
-    );
-}
-
-impl Call_4 for BytecodeGeneratorGenerateAsyncGeneratorFunctionBodyClosure_3 {
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        body_continuation_token: Register,
-        body_continuation_result: Register,
-        message: Register,
-    ) {
-        BytecodeGeneratorGenerateAsyncGeneratorFunctionBodyClosure_3::call(
-            this,
-            body_continuation_token,
-            body_continuation_result,
-            message,
-        )
-    }
-}
-
-impl BytecodeGenerator {
     pub unsafe fn generate_body_statements(this: *mut Self, start: i32) {
         Self::generate_body_statements_without_implicit_final_return(this, start);
         // Emit an implicit return instruction in case control flow can fall off the
@@ -4175,18 +4122,16 @@ impl BytecodeGenerator {
         }
     }
 
-    pub unsafe fn generate_body_statements_without_implicit_final_return(this: *mut Self, mut start: i32) {
-        let mut body = FunctionLiteral::body(UnoptimizedCompilationInfo::literal(Self::info(this)));
+    pub unsafe fn generate_body_statements_without_implicit_final_return(this: *mut Self, start: i32) {
+        let body = FunctionLiteral::body(UnoptimizedCompilationInfo::literal(Self::info(this)));
         if !Self::closure_scope(this).is_null()
             && (Scope::has_using_declaration(Self::closure_scope(this) as *const Scope)
                 || Scope::has_await_using_declaration(Self::closure_scope(this) as *const Scope))
         {
-            Self::build_dispose_scope::<GenerateBodyStatementsWithoutImplicitFinalReturnClosure>(
+            Self::build_dispose_scope(
                 this,
-                GenerateBodyStatementsWithoutImplicitFinalReturnClosure {
-                    this_: this,
-                    body: &raw mut body,
-                    start: &raw mut start,
+                move || {
+                    Self::visit_statements(this, body, start);
                 },
                 Scope::has_await_using_declaration(Self::closure_scope(this) as *const Scope),
             );
@@ -4194,33 +4139,7 @@ impl BytecodeGenerator {
             Self::visit_statements(this, body, start);
         }
     }
-}
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct GenerateBodyStatementsWithoutImplicitFinalReturnClosure {
-    pub this_: *mut BytecodeGenerator,
-    pub body: *mut *mut ZoneList<*mut Statement>,
-    pub start: *mut i32,
-}
-
-impl GenerateBodyStatementsWithoutImplicitFinalReturnClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self) {
-        BytecodeGenerator::visit_statements((*this).this_, *(*this).body, *(*this).start);
-    }
-}
-
-pub trait Call_5: Sized {
-    unsafe fn call(this: *const Self);
-}
-
-impl Call_5 for GenerateBodyStatementsWithoutImplicitFinalReturnClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) { GenerateBodyStatementsWithoutImplicitFinalReturnClosure::call(this) }
-}
-
-impl BytecodeGenerator {
     pub unsafe fn allocate_top_level_registers(this: *mut Self) {
         if is_resumable_function(FunctionLiteral::kind(UnoptimizedCompilationInfo::literal(Self::info(this)))) {
             // Either directly use generator_object_var or allocate a new register for
@@ -4291,42 +4210,23 @@ impl BytecodeGenerator {
         }
     }
 
-    pub unsafe fn visit_block_maybe_dispose(this: *mut Self, mut stmt: *mut Block) {
+    pub unsafe fn visit_block_maybe_dispose(this: *mut Self, stmt: *mut Block) {
         if !Block::scope(stmt).is_null()
             && (Scope::has_using_declaration(Block::scope(stmt))
                 || Scope::has_await_using_declaration(Block::scope(stmt)))
         {
-            Self::build_dispose_scope::<VisitBlockMaybeDisposeClosure>(
+            Self::build_dispose_scope(
                 this,
-                VisitBlockMaybeDisposeClosure { this_: this, stmt: &raw mut stmt },
+                move || {
+                    Self::visit_block_declarations_and_statements(this, stmt);
+                },
                 Scope::has_await_using_declaration(Block::scope(stmt)),
             );
         } else {
             Self::visit_block_declarations_and_statements(this, stmt);
         }
     }
-}
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct VisitBlockMaybeDisposeClosure {
-    pub this_: *mut BytecodeGenerator,
-    pub stmt: *mut *mut Block,
-}
-
-impl VisitBlockMaybeDisposeClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self) {
-        BytecodeGenerator::visit_block_declarations_and_statements((*this).this_, *(*this).stmt);
-    }
-}
-
-impl Call_5 for VisitBlockMaybeDisposeClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) { VisitBlockMaybeDisposeClosure::call(this) }
-}
-
-impl BytecodeGenerator {
     pub unsafe fn visit_block_declarations_and_statements(this: *mut Self, stmt: *mut Block) {
         rt::object!(
             block_builder = BlockBuilder::construct(
@@ -4469,13 +4369,35 @@ impl BytecodeGenerator {
         }
         let _register_scope = rt::scoped(RegisterAllocationScope::new(this));
         let module_request = BytecodeRegisterAllocator::new_register(Self::register_allocator(this));
-        let descriptor = ModuleScope::module(Scope::as_module_scope(Self::closure_scope(this) as *mut Scope));
+        let descriptor = ModuleScope::module(Scope::as_module_scope_mut(Self::closure_scope(this) as *mut Scope));
         let range = SourceTextModuleDescriptor::namespace_imports(descriptor);
-        let mut begin = MapSourceTextModuleDescriptorEntryAstRawStringComparer::begin_const(
-            range as *const MapSourceTextModuleDescriptorEntryAstRawStringComparer,
+        let mut begin = MapPairZoneAllocator::<
+            *const AstRawString,
+            *const SourceTextModuleDescriptorEntry,
+            AstRawStringComparer,
+            TreeNodeSourceTextModuleDescriptorEntry,
+        >::begin(
+            range
+                as *const MapPairZoneAllocator<
+                    *const AstRawString,
+                    *const SourceTextModuleDescriptorEntry,
+                    AstRawStringComparer,
+                    TreeNodeSourceTextModuleDescriptorEntry,
+                >,
         );
-        let end = MapSourceTextModuleDescriptorEntryAstRawStringComparer::end_const(
-            range as *const MapSourceTextModuleDescriptorEntryAstRawStringComparer,
+        let end = MapPairZoneAllocator::<
+            *const AstRawString,
+            *const SourceTextModuleDescriptorEntry,
+            AstRawStringComparer,
+            TreeNodeSourceTextModuleDescriptorEntry,
+        >::end(
+            range
+                as *const MapPairZoneAllocator<
+                    *const AstRawString,
+                    *const SourceTextModuleDescriptorEntry,
+                    AstRawStringComparer,
+                    TreeNodeSourceTextModuleDescriptorEntry,
+                >,
         );
         while ne_tree_const_iterator::<
             *const AstRawString,
@@ -4484,10 +4406,7 @@ impl BytecodeGenerator {
         >(begin, end)
         {
             'next: {
-                let entry =
-                    *__map_const_iterator::<TreeConstIteratorAstRawStringSourceTextModuleDescriptorEntry>::deref(
-                        &raw const begin,
-                    );
+                let entry = *MapConstIteratorSourceTextModuleDescriptorEntry::deref(&raw const begin);
                 let var = DeclarationScope::lookup_in_module(Self::closure_scope(this), entry.first);
                 if !Variable::is_used(var) {
                     break 'next;
@@ -4511,7 +4430,7 @@ impl BytecodeGenerator {
                     LookupHoistingMode::Normal,
                 );
             }
-            __map_const_iterator::<TreeConstIteratorAstRawStringSourceTextModuleDescriptorEntry>::inc(&raw mut begin);
+            MapConstIteratorSourceTextModuleDescriptorEntry::inc(&raw mut begin);
         }
     }
 
@@ -4546,8 +4465,8 @@ impl BytecodeGenerator {
     /// Visiting function for declarations list and statements are overridden.
     pub unsafe fn visit_module_declarations(this: *mut Self, decls: *mut ThreadedListBase<Declaration>) {
         let _register_scope = rt::scoped(RegisterAllocationScope::new(this));
-        let mut begin = <ThreadedListBase<Declaration>>::begin(decls);
-        let end = <ThreadedListBase<Declaration>>::end(decls);
+        let mut begin = <ThreadedListBase<Declaration>>::begin_mut(decls);
+        let end = <ThreadedListBase<Declaration>>::end_mut(decls);
         while !begin.eq(end) {
             'next: {
                 let decl = *<ThreadedListBaseIterator<Declaration>>::deref(&raw mut begin);
@@ -4575,8 +4494,8 @@ impl BytecodeGenerator {
 
     pub unsafe fn visit_global_declarations(this: *mut Self, decls: *mut ThreadedListBase<Declaration>) {
         let _register_scope = rt::scoped(RegisterAllocationScope::new(this));
-        let mut begin = <ThreadedListBase<Declaration>>::begin(decls);
-        let end = <ThreadedListBase<Declaration>>::end(decls);
+        let mut begin = <ThreadedListBase<Declaration>>::begin_mut(decls);
+        let end = <ThreadedListBase<Declaration>>::end_mut(decls);
         while !begin.eq(end) {
             let decl = *<ThreadedListBaseIterator<Declaration>>::deref(&raw mut begin);
             let var = Declaration::var(decl);
@@ -4598,8 +4517,8 @@ impl BytecodeGenerator {
     }
 
     pub unsafe fn visit_declarations(this: *mut Self, declarations: *mut ThreadedListBase<Declaration>) {
-        let mut begin = <ThreadedListBase<Declaration>>::begin(declarations);
-        let end = <ThreadedListBase<Declaration>>::end(declarations);
+        let mut begin = <ThreadedListBase<Declaration>>::begin_mut(declarations);
+        let end = <ThreadedListBase<Declaration>>::end_mut(declarations);
         while !begin.eq(end) {
             {
                 let decl = *<ThreadedListBaseIterator<Declaration>>::deref(&raw mut begin);
@@ -4618,7 +4537,7 @@ impl BytecodeGenerator {
     pub unsafe fn is_prototype_assignment(
         this: *mut Self,
         stmt: *mut Statement,
-        assignments: *mut UniquePtrPrototypeAssignments,
+        assignments: *mut unique_ptr<PrototypeAssignments, default_delete<PrototypeAssignments>>,
     ) -> bool {
         // The expression Statement is an assignment
         // ========================================
@@ -4649,7 +4568,7 @@ impl BytecodeGenerator {
         if !Expression::is_property_name(Property::key(prop)) {
             return false;
         }
-        let prop_str = Literal::as_raw_string(AstNode::as_literal(Property::key(prop) as *mut AstNode));
+        let prop_str = Literal::as_raw_string(AstNode::as_literal_mut(Property::key(prop) as *mut AstNode));
         if prop_str == AstStringConstants::proto_string(Self::ast_string_constants(this))
             || prop_str == AstStringConstants::constructor_string(Self::ast_string_constants(this))
         {
@@ -4663,7 +4582,7 @@ impl BytecodeGenerator {
         let proto_prop = AstNode::as_property(Property::obj(prop) as *mut AstNode);
         if !Expression::is_string_literal(Property::key(proto_prop))
             || AstStringConstants::prototype_string(Self::ast_string_constants(this))
-                != Literal::as_raw_string(AstNode::as_literal(Property::key(proto_prop) as *mut AstNode))
+                != Literal::as_raw_string(AstNode::as_literal_mut(Property::key(proto_prop) as *mut AstNode))
         {
             return false;
         }
@@ -4672,7 +4591,7 @@ impl BytecodeGenerator {
         if !(*Property::obj(proto_prop)).base.is_variable_proxy() {
             return false;
         }
-        let tmp_var = VariableProxy::var(AstNode::as_variable_proxy(Property::obj(proto_prop) as *mut AstNode));
+        let tmp_var = VariableProxy::var(AstNode::as_variable_proxy_mut(Property::obj(proto_prop) as *mut AstNode));
         let loc = Variable::location(tmp_var);
         if !matches!(loc, VariableLocation::PARAMETER | VariableLocation::LOCAL)
             && !(matches!(loc, VariableLocation::CONTEXT)
@@ -4682,24 +4601,27 @@ impl BytecodeGenerator {
         }
         if !(*assignments).to_bool() {
             // This is the first prototype assignment in the sequence.
-            UniquePtrPrototypeAssignments::assign_move_unique_ptr_move(
+            unique_ptr::<PrototypeAssignments, default_delete<PrototypeAssignments>>::assign_move_unique_ptr(
                 assignments,
                 &mut rt::scoped(make_unique_prototype_assignments(
                     tmp_var,
-                    VariableProxy::hole_check_mode(AstNode::as_variable_proxy(
+                    VariableProxy::hole_check_mode(AstNode::as_variable_proxy_mut(
                         Property::obj(proto_prop) as *mut AstNode
                     )),
-                    &mut ZoneVectorAstRawString::new(Self::zone(this)),
+                    &mut ZoneVector::<pair<*const AstRawString, *mut Expression>>::new(Self::zone(this)),
                 ))
                 .0,
             );
-            ZoneVectorAstRawString::reserve_2(&raw mut (*(*assignments).arrow()).properties, 8);
-            raw_hash_set::<FlatHashSetPolicy<*const AstRawString>>::insert_2(
+            ZoneVector::<pair<*const AstRawString, *mut Expression>>::reserve_3(
+                &raw mut (*(*assignments).arrow()).properties,
+                8,
+            );
+            raw_hash_set_2::<FlatHashSetPolicy<*const AstRawString>>::insert(
                 &raw mut (*(*assignments).arrow()).duplicates.base,
                 prop_str,
             );
         } else {
-            if !raw_hash_set::<FlatHashSetPolicy<*const AstRawString>>::insert_2(
+            if !raw_hash_set_2::<FlatHashSetPolicy<*const AstRawString>>::insert(
                 &raw mut (*(*assignments).arrow()).duplicates.base,
                 prop_str,
             )
@@ -4713,7 +4635,7 @@ impl BytecodeGenerator {
             }
         }
         // Success!
-        ZoneVectorAstRawString::push_back_move_3(
+        ZoneVector::<pair<*const AstRawString, *mut Expression>>::push_back_2(
             &raw mut (*(*assignments).arrow()).properties,
             &mut make_pair::<*const AstRawString, *mut Expression>(prop_str, value),
         ); // This will be reused as part of an ObjectLiteral.
@@ -4723,13 +4645,13 @@ impl BytecodeGenerator {
     #[inline(never)]
     pub unsafe fn visit_consecutive_prototype_assignments(
         this: *mut Self,
-        mut assignments: UniquePtrPrototypeAssignments,
+        mut assignments: unique_ptr<PrototypeAssignments, default_delete<PrototypeAssignments>>,
     ) {
         let _assignments = rt::guard(&raw mut assignments);
         // Create a boiler plate object in the constant pool to be merged into the
         // proto.
         let entry = BytecodeArrayBuilder::allocate_deferred_constant_pool_entry(Self::builder(this));
-        ZoneVectorProtoAssignmentSeqBuilder::push_back_move_3(
+        ZoneVector::<pair<*mut ProtoAssignmentSeqBuilder, usize>>::push_back_2(
             &raw mut (*this).proto_assign_seq,
             &mut make_pair::<*mut ProtoAssignmentSeqBuilder, usize>(
                 Zone::make_proto_assignment_seq_builder(Self::zone(this), &raw mut (*assignments.arrow()).properties),
@@ -4737,11 +4659,15 @@ impl BytecodeGenerator {
             ),
         );
         let props = ProtoAssignmentSeqBuilder::properties(
-            (*ZoneVectorProtoAssignmentSeqBuilder::back(&raw mut (*this).proto_assign_seq)).first,
+            (*ZoneVector::<pair<*mut ProtoAssignmentSeqBuilder, usize>>::back_mut(&raw mut (*this).proto_assign_seq))
+                .first,
         );
         let mut first_idx: i32 = -1;
-        for p in rt::each(ZoneVectorAstRawString::begin_const(props), ZoneVectorAstRawString::end_const(props)) {
-            let func = AstNode::as_function_literal((*p).second as *mut AstNode);
+        for p in rt::each(
+            ZoneVector::<pair<*const AstRawString, *mut Expression>>::begin(props),
+            ZoneVector::<pair<*const AstRawString, *mut Expression>>::end(props),
+        ) {
+            let func = AstNode::as_function_literal_mut((*p).second as *mut AstNode);
             if !func.is_null() {
                 let idx = Self::get_new_closure_slot(this, func);
                 if first_idx == -1 {
@@ -4772,12 +4698,12 @@ impl BytecodeGenerator {
         let mut stmt_idx = start;
         'outer: while stmt_idx < ZoneList::<*mut Statement>::length(statements) {
             'next: {
-                if (*V8_FLAGS.p()).proto_assign_seq_opt.to_bool() {
+                if V8_FLAGS.proto_assign_seq_opt.to_bool() {
                     let mut proto_assign_idx = stmt_idx;
                     // {visit_statements} can be used for deep recursions, so this is a
                     // stack-friendly design: statically we only need one {unique_ptr}, and
                     // the actual storage is heap-allocated when it is needed.
-                    rt::scoped!(UniquePtrPrototypeAssignments, assignments = UniquePtrPrototypeAssignments::new());
+                    rt::scoped!(unique_ptr<PrototypeAssignments, default_delete<PrototypeAssignments>>, assignments = unique_ptr::<PrototypeAssignments, default_delete<PrototypeAssignments>>::new());
                     while proto_assign_idx < ZoneList::<*mut Statement>::length(statements)
                         && Self::is_prototype_assignment(
                             this,
@@ -4788,10 +4714,12 @@ impl BytecodeGenerator {
                         proto_assign_idx += 1;
                     }
                     let num_assignments = proto_assign_idx.wrapping_sub(stmt_idx);
-                    if num_assignments >= (*V8_FLAGS.p()).proto_assign_seq_opt_count.to_u32() as i32 {
+                    if num_assignments >= V8_FLAGS.proto_assign_seq_opt_count.to_u32() as i32 {
                         Self::visit_consecutive_prototype_assignments(
                             this,
-                            UniquePtrPrototypeAssignments::new_move(&raw mut assignments),
+                            unique_ptr::<PrototypeAssignments, default_delete<PrototypeAssignments>>::new_move(
+                                &raw mut assignments,
+                            ),
                         );
                         // The outer loop should now ignore
                         // these statements.
@@ -4921,11 +4849,11 @@ impl BytecodeGenerator {
 #[inline]
 pub unsafe fn try_reduce_to_smi_switch_case_value(expr: *mut Expression) -> optional<i32> {
     if Expression::is_smi_literal(expr) {
-        return optional::from_v((*AstNode::as_literal(expr as *mut AstNode)).as_smi_literal().value());
+        return optional::from_v((*AstNode::as_literal_mut(expr as *mut AstNode)).as_smi_literal().value());
     }
     if (*expr).base.is_literal()
-        && (*AstNode::as_literal(expr as *mut AstNode)).is_number()
-        && (*AstNode::as_literal(expr as *mut AstNode)).as_number() == 0.0
+        && (*AstNode::as_literal_mut(expr as *mut AstNode)).is_number()
+        && (*AstNode::as_literal_mut(expr as *mut AstNode)).as_number() == 0.0
     {
         return optional::from_v(0);
     }
@@ -4935,7 +4863,7 @@ pub unsafe fn try_reduce_to_smi_switch_case_value(expr: *mut Expression) -> opti
 /// Is the range of Smi's small enough relative to number of cases?
 #[inline]
 pub unsafe fn is_spread_acceptable(spread: i32, ncases: i32) -> bool {
-    spread < (*V8_FLAGS.p()).switch_table_spread_threshold.to_i32().wrapping_mul(ncases)
+    spread < V8_FLAGS.switch_table_spread_threshold.to_i32().wrapping_mul(ncases)
 }
 
 #[repr(C)]
@@ -4948,7 +4876,7 @@ pub struct SwitchInfo {
 impl SwitchInfo {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        MapCaseClause::destroy_4::<allocator<TreeNodeCaseClause>>(&raw mut (*this).covered_cases);
+        MapCaseClause::destroy_2::<allocator<TreeNodeCaseClause>>(&raw mut (*this).covered_cases);
     }
 
     pub const DEFAULT_NOT_FOUND: i32 = -1;
@@ -4965,8 +4893,8 @@ impl SwitchInfo {
     #[inline]
     pub unsafe fn case_exists(this: *const Self, j: i32) -> bool {
         ne_tree_const_iterator::<i32, *mut CaseClause, TreeNodeCaseClause>(
-            MapCaseClause::find_const(&raw const (*this).covered_cases, &raw const j),
-            MapCaseClause::end_const(&raw const (*this).covered_cases),
+            MapCaseClause::find(&raw const (*this).covered_cases, &raw const j),
+            MapCaseClause::end(&raw const (*this).covered_cases),
         )
     }
 
@@ -4987,28 +4915,24 @@ impl SwitchInfo {
         if !j.to_bool() {
             return false;
         }
-        let it = MapCaseClause::find_const(&raw const (*this).covered_cases, optional::<i32>::deref_mut(&raw mut j));
+        let it = MapCaseClause::find(&raw const (*this).covered_cases, optional::<i32>::deref_mut(&raw mut j));
         if eq_tree_const_iterator::<i32, *mut CaseClause, TreeNodeCaseClause>(
             it,
-            MapCaseClause::end_const(&raw const (*this).covered_cases),
+            MapCaseClause::end(&raw const (*this).covered_cases),
         ) {
             return false;
         }
-        (*__map_const_iterator::<TreeConstIteratorI32ValueTypeCaseClause>::arrow(&raw const it)).second != clause
+        (*MapConstIteratorCaseClause::arrow(&raw const it)).second != clause
     }
 
     #[inline]
     pub unsafe fn min_case(this: *const Self) -> i32 {
-        (*__map_const_iterator::<TreeConstIteratorI32ValueTypeCaseClause>::arrow(&MapCaseClause::begin_const(
-            &raw const (*this).covered_cases,
-        )))
-        .first
+        (*MapConstIteratorCaseClause::arrow(&MapCaseClause::begin(&raw const (*this).covered_cases))).first
     }
 
     #[inline]
     pub unsafe fn max_case(this: *const Self) -> i32 {
-        (*MapCaseClause::rbegin_const(&raw const (*this).covered_cases).arrow_2::<*const pair<i32, *mut CaseClause>>())
-            .first
+        (*MapCaseClause::rbegin(&raw const (*this).covered_cases).arrow_2::<*const pair<i32, *mut CaseClause>>()).first
     }
 }
 
@@ -5031,7 +4955,7 @@ pub unsafe fn is_switch_optimizable(stmt: *mut SwitchStatement, info: *mut Switc
             } else {
                 let mut maybe_value = try_reduce_to_smi_switch_case_value(CaseClause::label(clause));
                 if maybe_value.to_bool() {
-                    MapCaseClause::insert_pair_move::<TreeNodeCaseClause>(
+                    MapCaseClause::insert(
                         &raw mut (*info).covered_cases,
                         &mut pair::<i32, *mut CaseClause>::with_u1(
                             *optional::<i32>::deref_mut(&raw mut maybe_value),
@@ -5045,8 +4969,7 @@ pub unsafe fn is_switch_optimizable(stmt: *mut SwitchStatement, info: *mut Switc
     }
     // This flag is not allowed to be <= 0.
     // GCC also jump-table optimizes switch statements with 6 cases or more.
-    if MapCaseClause::size(&raw const (*info).covered_cases) >= (*V8_FLAGS.p()).switch_table_min_cases.to_u32() as usize
-    {
+    if MapCaseClause::size(&raw const (*info).covered_cases) >= V8_FLAGS.switch_table_min_cases.to_u32() as usize {
         // Due to case spread will be used as the size of jump-table,
         // we need to check if it doesn't overflow by casting its
         // min and max bounds to int64_t, and calculate if the difference is less
@@ -5248,7 +5171,7 @@ impl BytecodeGenerator {
             {
                 // The comparisons linearly dominate, so no need to open a new elision
                 // scope for each one.
-                rt::scoped!(optional_2<HoleCheckElisionScope, OptionalMoveBaseHoleCheckElisionScope>, elider = optional_2::<HoleCheckElisionScope, OptionalMoveBaseHoleCheckElisionScope>::new());
+                rt::scoped!(OptionalHoleCheckElisionScope, elider = OptionalHoleCheckElisionScope::new());
                 let mut i: i32 = 0;
                 while i < ZoneList::<*mut CaseClause>::length(clauses) {
                     let clause = *ZoneList::<*mut CaseClause>::at(clauses, i);
@@ -5256,14 +5179,9 @@ impl BytecodeGenerator {
                         (*info).default_case = i;
                     } else if !SwitchInfo::case_exists_expression(info, CaseClause::label(clause)) {
                         if jump_comparison_needs_hole_check_elision_scope
-                            && !optional_2::<HoleCheckElisionScope, OptionalMoveBaseHoleCheckElisionScope>::to_bool(
-                                &raw const elider,
-                            )
+                            && !OptionalHoleCheckElisionScope::to_bool(&raw const elider)
                         {
-                            optional_2::<HoleCheckElisionScope, OptionalMoveBaseHoleCheckElisionScope>::emplace::<Self>(
-                                &raw mut elider,
-                                &mut { this },
-                            );
+                            OptionalHoleCheckElisionScope::emplace::<Self>(&raw mut elider, &mut { this });
                         }
                         // Perform label comparison as if via '===' with tag.
                         Self::visit_for_accumulator_value(this, CaseClause::label(clause));
@@ -5311,7 +5229,7 @@ impl BytecodeGenerator {
                             // Use jump table if this is not a duplicate label.
                             SwitchBuilder::bind_case_target_for_jump_table(
                                 switch_builder,
-                                *optional::<i32>::deref_mut_3(&mut try_reduce_to_smi_switch_case_value(
+                                *optional::<i32>::deref_move(&mut try_reduce_to_smi_switch_case_value(
                                     CaseClause::label(clause),
                                 )),
                                 clause,
@@ -5333,250 +5251,7 @@ impl BytecodeGenerator {
             SwitchInfo::default_exists(info),
         );
     }
-}
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeGeneratorBuildDisposeScopeClosure<WrappedFunc> {
-    pub wrapped_func: *mut WrappedFunc,
-}
-
-impl<WrappedFunc: Copy> BytecodeGeneratorBuildDisposeScopeClosure<WrappedFunc> {
-    #[inline]
-    pub unsafe fn call(this: *const Self)
-    where
-        WrappedFunc: Call_5,
-    {
-        <WrappedFunc as Call_5>::call((*this).wrapped_func);
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeGeneratorBuildDisposeScopeClosure_2<WrappedFunc> {
-    pub has_await_using: *mut bool,
-    pub this_: *mut BytecodeGenerator,
-    pub _of: std::marker::PhantomData<WrappedFunc>,
-}
-
-impl<WrappedFunc: Copy> BytecodeGeneratorBuildDisposeScopeClosure_2<WrappedFunc> {
-    #[inline]
-    pub unsafe fn call(
-        this: *const Self,
-        body_continuation_token: Register,
-        body_continuation_result: Register,
-        message: Register,
-    ) {
-        if *(*this).has_await_using {
-            let result_register =
-                BytecodeRegisterAllocator::new_register(BytecodeGenerator::register_allocator((*this).this_));
-            let mut disposable_stack_register =
-                BytecodeRegisterAllocator::new_register(BytecodeGenerator::register_allocator((*this).this_));
-            BytecodeArrayBuilder::move_register(
-                BytecodeGenerator::builder((*this).this_),
-                BytecodeGenerator::current_disposables_stack((*this).this_),
-                disposable_stack_register,
-            );
-            rt::object!(
-                loop_builder = LoopBuilder::construct(
-                    BytecodeGenerator::builder((*this).this_),
-                    std::ptr::null_mut::<BlockCoverageBuilder>(),
-                    std::ptr::null_mut::<AstNode>(),
-                    BytecodeGenerator::feedback_spec((*this).this_)
-                )
-            );
-            rt::object!(loop_scope = BytecodeGeneratorLoopScope::construct((*this).this_, loop_builder));
-            {
-                let _allocation_scope = rt::scoped(RegisterAllocationScope::new((*this).this_));
-                let args = BytecodeRegisterAllocator::new_register_list(
-                    BytecodeGenerator::register_allocator((*this).this_),
-                    5,
-                );
-                BytecodeArrayBuilder::store_accumulator_in_register(
-                    BytecodeArrayBuilder::load_literal(
-                        BytecodeArrayBuilder::move_register(
-                            BytecodeArrayBuilder::move_register(
-                                BytecodeArrayBuilder::move_register(
-                                    BytecodeArrayBuilder::move_register(
-                                        BytecodeGenerator::builder((*this).this_),
-                                        disposable_stack_register,
-                                        args.index(0),
-                                    ),
-                                    body_continuation_token,
-                                    args.index(1),
-                                ),
-                                body_continuation_result,
-                                args.index(2),
-                            ),
-                            message,
-                            args.index(3),
-                        ),
-                        Smi::from_enum_disposable_stack_resources_type(DisposableStackResourcesType::AtLeastOneAsync),
-                    ),
-                    args.index(4),
-                );
-                BytecodeArrayBuilder::call_runtime_with_args(
-                    BytecodeGenerator::builder((*this).this_),
-                    FunctionId::DisposeDisposableStack,
-                    args,
-                );
-            }
-            BytecodeArrayBuilder::compare_reference(
-                BytecodeArrayBuilder::load_true(BytecodeArrayBuilder::store_accumulator_in_register(
-                    BytecodeGenerator::builder((*this).this_),
-                    result_register,
-                )),
-                result_register,
-            );
-            BreakableControlFlowBuilder::break_if_true(
-                loop_builder as *mut BreakableControlFlowBuilder,
-                ToBooleanMode::ConvertToBoolean,
-            );
-            BytecodeArrayBuilder::load_accumulator_with_register(
-                BytecodeGenerator::builder((*this).this_),
-                result_register,
-            );
-            BytecodeGenerator::build_try_catch::<
-                BytecodeGeneratorBuildDisposeScopeClosure_3<WrappedFunc>,
-                BytecodeGeneratorBuildDisposeScopeClosure_4<WrappedFunc>,
-            >(
-                (*this).this_,
-                BytecodeGeneratorBuildDisposeScopeClosure_3::<WrappedFunc> {
-                    this_: (*this).this_,
-                    _of: std::marker::PhantomData,
-                },
-                BytecodeGeneratorBuildDisposeScopeClosure_4::<WrappedFunc> {
-                    this_: (*this).this_,
-                    disposable_stack_register: &raw mut disposable_stack_register,
-                    _of: std::marker::PhantomData,
-                },
-                BytecodeGenerator::catch_prediction((*this).this_),
-                std::ptr::null_mut::<TryCatchStatement>(),
-            );
-            LoopBuilder::bind_continue_target(loop_builder);
-        } else {
-            let args =
-                BytecodeRegisterAllocator::new_register_list(BytecodeGenerator::register_allocator((*this).this_), 5);
-            BytecodeArrayBuilder::store_accumulator_in_register(
-                BytecodeArrayBuilder::load_literal(
-                    BytecodeArrayBuilder::move_register(
-                        BytecodeArrayBuilder::move_register(
-                            BytecodeArrayBuilder::move_register(
-                                BytecodeArrayBuilder::move_register(
-                                    BytecodeGenerator::builder((*this).this_),
-                                    BytecodeGenerator::current_disposables_stack((*this).this_),
-                                    args.index(0),
-                                ),
-                                body_continuation_token,
-                                args.index(1),
-                            ),
-                            body_continuation_result,
-                            args.index(2),
-                        ),
-                        message,
-                        args.index(3),
-                    ),
-                    Smi::from_enum_disposable_stack_resources_type(DisposableStackResourcesType::AllSync),
-                ),
-                args.index(4),
-            );
-            BytecodeArrayBuilder::call_runtime_with_args(
-                BytecodeGenerator::builder((*this).this_),
-                FunctionId::DisposeDisposableStack,
-                args,
-            );
-        }
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeGeneratorBuildDisposeScopeClosure_3<WrappedFunc> {
-    pub this_: *mut BytecodeGenerator,
-    pub _of: std::marker::PhantomData<WrappedFunc>,
-}
-
-impl<WrappedFunc: Copy> BytecodeGeneratorBuildDisposeScopeClosure_3<WrappedFunc> {
-    #[inline]
-    pub unsafe fn call(this: *const Self) { BytecodeGenerator::build_await((*this).this_, NO_SOURCE_POSITION); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeGeneratorBuildDisposeScopeClosure_4<WrappedFunc> {
-    pub this_: *mut BytecodeGenerator,
-    pub disposable_stack_register: *mut Register,
-    pub _of: std::marker::PhantomData<WrappedFunc>,
-}
-
-impl<WrappedFunc: Copy> BytecodeGeneratorBuildDisposeScopeClosure_4<WrappedFunc> {
-    #[inline]
-    pub unsafe fn call(this: *const Self, context: Register) {
-        let args =
-            BytecodeRegisterAllocator::new_register_list(BytecodeGenerator::register_allocator((*this).this_), 3);
-        // exception
-        BytecodeArrayBuilder::call_runtime_with_args(
-            BytecodeArrayBuilder::store_accumulator_in_register(
-                BytecodeArrayBuilder::set_pending_message(BytecodeArrayBuilder::load_the_hole(
-                    BytecodeArrayBuilder::store_accumulator_in_register(
-                        BytecodeArrayBuilder::move_register(
-                            BytecodeGenerator::builder((*this).this_),
-                            BytecodeGenerator::current_disposables_stack((*this).this_),
-                            args.index(0),
-                        ),
-                        args.index(1),
-                    ),
-                )),
-                args.index(2),
-            ),
-            FunctionId::HandleExceptionsInDisposeDisposableStack,
-            args,
-        );
-        BytecodeArrayBuilder::store_accumulator_in_register(
-            BytecodeGenerator::builder((*this).this_),
-            *(*this).disposable_stack_register,
-        );
-    }
-}
-
-impl<WrappedFunc: Copy> Call_3 for BytecodeGeneratorBuildDisposeScopeClosure<WrappedFunc>
-where
-    WrappedFunc: Call_5,
-{
-    #[inline(always)]
-    unsafe fn call(this: *const Self) { BytecodeGeneratorBuildDisposeScopeClosure::<WrappedFunc>::call(this) }
-}
-
-impl<WrappedFunc: Copy> Call_4 for BytecodeGeneratorBuildDisposeScopeClosure_2<WrappedFunc> {
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        body_continuation_token: Register,
-        body_continuation_result: Register,
-        message: Register,
-    ) {
-        BytecodeGeneratorBuildDisposeScopeClosure_2::<WrappedFunc>::call(
-            this,
-            body_continuation_token,
-            body_continuation_result,
-            message,
-        )
-    }
-}
-
-impl<WrappedFunc: Copy> Call for BytecodeGeneratorBuildDisposeScopeClosure_3<WrappedFunc> {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) { BytecodeGeneratorBuildDisposeScopeClosure_3::<WrappedFunc>::call(this) }
-}
-
-impl<WrappedFunc: Copy> Call_2 for BytecodeGeneratorBuildDisposeScopeClosure_4<WrappedFunc> {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, context: Register) {
-        BytecodeGeneratorBuildDisposeScopeClosure_4::<WrappedFunc>::call(this, context)
-    }
-}
-
-impl BytecodeGenerator {
     /// Visit the body of a loop iteration.
     pub unsafe fn visit_iteration_body(this: *mut Self, stmt: *mut IterationStatement, loop_builder: *mut LoopBuilder) {
         LoopBuilder::loop_body(loop_builder);
@@ -5866,7 +5541,7 @@ impl BytecodeGenerator {
     /// } finally {
     ///   %FinalizeIteration(iterator, done, iteration_continuation)
     /// }
-    pub unsafe fn visit_for_of_statement(this: *mut Self, mut stmt: *mut ForOfStatement) {
+    pub unsafe fn visit_for_of_statement(this: *mut Self, stmt: *mut ForOfStatement) {
         rt::object!(effect_scope = EffectResultScope::construct(this));
         BytecodeArrayBuilder::set_expression_as_statement_position(
             Self::builder(this),
@@ -5884,385 +5559,197 @@ impl BytecodeGenerator {
         // exit, and the 'done' value in a dedicated register so that it can be
         // changed and accessed independently of the iteration result.
         let mut iterator = Self::build_get_iterator_record(this, ForOfStatement::type_(stmt));
-        let mut next_result = BytecodeRegisterAllocator::new_register(Self::register_allocator(this));
-        let mut done = BytecodeRegisterAllocator::new_register(Self::register_allocator(this));
+        let next_result = BytecodeRegisterAllocator::new_register(Self::register_allocator(this));
+        let done = BytecodeRegisterAllocator::new_register(Self::register_allocator(this));
         BytecodeArrayBuilder::load_false(Self::builder(this));
         BytecodeArrayBuilder::store_accumulator_in_register(Self::builder(this), done);
         // Try block.
         // Finally block.
-        Self::build_try_finally::<
-            BytecodeGeneratorVisitForOfStatementClosure_2,
-            BytecodeGeneratorVisitForOfStatementClosure,
-        >(
+        Self::build_try_finally(
             this,
-            BytecodeGeneratorVisitForOfStatementClosure_2 {
-                this_: this,
-                stmt: &raw mut stmt,
-                done: &raw mut done,
-                iterator: &raw mut iterator,
-                next_result: &raw mut next_result,
+            {
+                let iterator = &raw mut iterator;
+                move || {
+                    rt::object!(
+                        loop_builder = LoopBuilder::construct(
+                            Self::builder(this),
+                            (*this).block_coverage_builder,
+                            &raw mut (*stmt).base.base.base.base.base,
+                            Self::feedback_spec(this)
+                        )
+                    );
+                    rt::object!(loop_scope = BytecodeGeneratorLoopScope::construct(this, loop_builder));
+                    // This doesn't need a HoleCheckElisionScope because build_try_finally
+                    // already makes one for try blocks.
+
+                    BytecodeArrayBuilder::store_accumulator_in_register(
+                        BytecodeArrayBuilder::load_true(Self::builder(this)),
+                        done,
+                    );
+                    {
+                        let _allocation_scope = rt::scoped(RegisterAllocationScope::new(this));
+                        // Call the iterator's .next() method. Break from the loop if the
+                        // `done` property is truthy, otherwise load the value from the
+                        // iterator result and append the argument.
+                        BytecodeArrayBuilder::set_expression_as_statement_position(
+                            Self::builder(this),
+                            ForEachStatement::each(stmt as *const ForEachStatement),
+                            /* is_breakable */ false,
+                        );
+                        if V8_FLAGS.for_of_optimization.to_bool() && !matches!((*iterator).type_(), IteratorType::Async)
+                        {
+                            let call_slot = FeedbackVectorSpec::add_call_ic_slot(Self::feedback_spec(this));
+                            FeedbackVectorSpec::add_load_ic_slot(Self::feedback_spec(this)); // iterated_object_slot
+                            FeedbackVectorSpec::add_load_ic_slot(Self::feedback_spec(this)); // value_slot
+                            FeedbackVectorSpec::add_load_ic_slot(Self::feedback_spec(this)); // done_slot
+                            BytecodeArrayBuilder::store_accumulator_in_register(
+                                BytecodeArrayBuilder::for_of_next(
+                                    Self::builder(this),
+                                    (*iterator).object(),
+                                    (*iterator).next(),
+                                    Self::feedback_index(this, call_slot),
+                                ),
+                                next_result,
+                            );
+                            // TODO(marja): Consider adding a BreakIfHole helper.
+                            BytecodeArrayBuilder::compare_reference(
+                                BytecodeArrayBuilder::load_the_hole(Self::builder(this)),
+                                next_result,
+                            );
+                            BreakableControlFlowBuilder::break_if_true(
+                                loop_builder as *mut BreakableControlFlowBuilder,
+                                ToBooleanMode::AlreadyBoolean,
+                            );
+                        } else {
+                            Self::build_iterator_next(this, iterator, next_result);
+                            BytecodeArrayBuilder::load_named_property(
+                                Self::builder(this),
+                                next_result,
+                                AstStringConstants::done_string(Self::ast_string_constants(this)),
+                                Self::feedback_index(
+                                    this,
+                                    FeedbackVectorSpec::add_load_ic_slot(Self::feedback_spec(this)),
+                                ),
+                            );
+                            BreakableControlFlowBuilder::break_if_true(
+                                loop_builder as *mut BreakableControlFlowBuilder,
+                                ToBooleanMode::ConvertToBoolean,
+                            );
+                            // value = value.value
+                            BytecodeArrayBuilder::load_named_property(
+                                Self::builder(this),
+                                next_result,
+                                AstStringConstants::value_string(Self::ast_string_constants(this)),
+                                Self::feedback_index(
+                                    this,
+                                    FeedbackVectorSpec::add_load_ic_slot(Self::feedback_spec(this)),
+                                ),
+                            );
+                            BytecodeArrayBuilder::store_accumulator_in_register(Self::builder(this), next_result);
+                        }
+                        // done = false, before the assignment to each happens, so that done
+                        // is false if the assignment throws.
+
+                        // TODO(marja): consider removing "done" completely and passing
+                        // next_result directly to build_finalize_iteration.
+                        BytecodeArrayBuilder::store_accumulator_in_register(
+                            BytecodeArrayBuilder::load_false(Self::builder(this)),
+                            done,
+                        );
+                        // Assign to the 'each' target.
+                        BytecodeArrayBuilder::set_expression_as_statement_position(
+                            Self::builder(this),
+                            ForEachStatement::each(stmt as *const ForEachStatement),
+                            true,
+                        );
+                        let lhs_data = Self::prepare_assignment_lhs(
+                            this,
+                            ForEachStatement::each(stmt as *const ForEachStatement),
+                            AccumulatorPreservingMode::None,
+                        );
+                        BytecodeArrayBuilder::load_accumulator_with_register(Self::builder(this), next_result);
+                        Self::build_assignment(
+                            this,
+                            &raw const lhs_data,
+                            TokenValue::Assign,
+                            LookupHoistingMode::Normal,
+                        );
+                    }
+                    Self::visit_iteration_body(this, &raw mut (*stmt).base.base, loop_builder);
+                }
             },
-            BytecodeGeneratorVisitForOfStatementClosure {
-                this_: this,
-                iterator: &raw mut iterator,
-                done: &raw mut done,
+            {
+                let iterator = &raw const iterator;
+                move |iteration_continuation_token: Register,
+                      iteration_continuation_result: Register,
+                      message: Register| {
+                    // Finish the iteration in the finally block.
+                    Self::build_finalize_iteration(this, *iterator, done, iteration_continuation_token);
+                }
             },
             Self::catch_prediction(this),
             std::ptr::null_mut::<TryFinallyStatement>(),
         );
     }
-}
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeGeneratorVisitForOfStatementClosure_2 {
-    pub this_: *mut BytecodeGenerator,
-    pub stmt: *mut *mut ForOfStatement,
-    pub done: *mut Register,
-    pub iterator: *mut BytecodeGeneratorIteratorRecord,
-    pub next_result: *mut Register,
-}
-
-impl BytecodeGeneratorVisitForOfStatementClosure_2 {
-    #[inline]
-    pub unsafe fn call(this: *const Self) {
-        rt::object!(
-            loop_builder = LoopBuilder::construct(
-                BytecodeGenerator::builder((*this).this_),
-                (*(*this).this_).block_coverage_builder,
-                &raw mut (**(*this).stmt).base.base.base.base.base,
-                BytecodeGenerator::feedback_spec((*this).this_)
-            )
-        );
-        rt::object!(loop_scope = BytecodeGeneratorLoopScope::construct((*this).this_, loop_builder));
-        // This doesn't need a HoleCheckElisionScope because build_try_finally
-        // already makes one for try blocks.
-
-        BytecodeArrayBuilder::store_accumulator_in_register(
-            BytecodeArrayBuilder::load_true(BytecodeGenerator::builder((*this).this_)),
-            *(*this).done,
-        );
-        {
-            let _allocation_scope = rt::scoped(RegisterAllocationScope::new((*this).this_));
-            // Call the iterator's .next() method. Break from the loop if the
-            // `done` property is truthy, otherwise load the value from the
-            // iterator result and append the argument.
-            BytecodeArrayBuilder::set_expression_as_statement_position(
-                BytecodeGenerator::builder((*this).this_),
-                ForEachStatement::each(*(*this).stmt as *const ForEachStatement),
-                /* is_breakable */ false,
-            );
-            if (*V8_FLAGS.p()).for_of_optimization.to_bool()
-                && !matches!((*(*this).iterator).type_(), IteratorType::Async)
-            {
-                let call_slot = FeedbackVectorSpec::add_call_ic_slot(BytecodeGenerator::feedback_spec((*this).this_));
-                FeedbackVectorSpec::add_load_ic_slot(BytecodeGenerator::feedback_spec((*this).this_)); // iterated_object_slot
-                FeedbackVectorSpec::add_load_ic_slot(BytecodeGenerator::feedback_spec((*this).this_)); // value_slot
-                FeedbackVectorSpec::add_load_ic_slot(BytecodeGenerator::feedback_spec((*this).this_)); // done_slot
-                BytecodeArrayBuilder::store_accumulator_in_register(
-                    BytecodeArrayBuilder::for_of_next(
-                        BytecodeGenerator::builder((*this).this_),
-                        (*(*this).iterator).object(),
-                        (*(*this).iterator).next(),
-                        BytecodeGenerator::feedback_index((*this).this_, call_slot),
-                    ),
-                    *(*this).next_result,
-                );
-                // TODO(marja): Consider adding a BreakIfHole helper.
-                BytecodeArrayBuilder::compare_reference(
-                    BytecodeArrayBuilder::load_the_hole(BytecodeGenerator::builder((*this).this_)),
-                    *(*this).next_result,
-                );
-                BreakableControlFlowBuilder::break_if_true(
-                    loop_builder as *mut BreakableControlFlowBuilder,
-                    ToBooleanMode::AlreadyBoolean,
-                );
-            } else {
-                BytecodeGenerator::build_iterator_next((*this).this_, (*this).iterator, *(*this).next_result);
-                BytecodeArrayBuilder::load_named_property(
-                    BytecodeGenerator::builder((*this).this_),
-                    *(*this).next_result,
-                    AstStringConstants::done_string(BytecodeGenerator::ast_string_constants((*this).this_)),
-                    BytecodeGenerator::feedback_index(
-                        (*this).this_,
-                        FeedbackVectorSpec::add_load_ic_slot(BytecodeGenerator::feedback_spec((*this).this_)),
-                    ),
-                );
-                BreakableControlFlowBuilder::break_if_true(
-                    loop_builder as *mut BreakableControlFlowBuilder,
-                    ToBooleanMode::ConvertToBoolean,
-                );
-                // value = value.value
-                BytecodeArrayBuilder::load_named_property(
-                    BytecodeGenerator::builder((*this).this_),
-                    *(*this).next_result,
-                    AstStringConstants::value_string(BytecodeGenerator::ast_string_constants((*this).this_)),
-                    BytecodeGenerator::feedback_index(
-                        (*this).this_,
-                        FeedbackVectorSpec::add_load_ic_slot(BytecodeGenerator::feedback_spec((*this).this_)),
-                    ),
-                );
-                BytecodeArrayBuilder::store_accumulator_in_register(
-                    BytecodeGenerator::builder((*this).this_),
-                    *(*this).next_result,
-                );
-            }
-            // done = false, before the assignment to each happens, so that done
-            // is false if the assignment throws.
-
-            // TODO(marja): consider removing "done" completely and passing
-            // next_result directly to build_finalize_iteration.
-            BytecodeArrayBuilder::store_accumulator_in_register(
-                BytecodeArrayBuilder::load_false(BytecodeGenerator::builder((*this).this_)),
-                *(*this).done,
-            );
-            // Assign to the 'each' target.
-            BytecodeArrayBuilder::set_expression_as_statement_position(
-                BytecodeGenerator::builder((*this).this_),
-                ForEachStatement::each(*(*this).stmt as *const ForEachStatement),
-                true,
-            );
-            let lhs_data = BytecodeGenerator::prepare_assignment_lhs(
-                (*this).this_,
-                ForEachStatement::each(*(*this).stmt as *const ForEachStatement),
-                AccumulatorPreservingMode::None,
-            );
-            BytecodeArrayBuilder::load_accumulator_with_register(
-                BytecodeGenerator::builder((*this).this_),
-                *(*this).next_result,
-            );
-            BytecodeGenerator::build_assignment(
-                (*this).this_,
-                &raw const lhs_data,
-                TokenValue::Assign,
-                LookupHoistingMode::Normal,
-            );
-        }
-        BytecodeGenerator::visit_iteration_body((*this).this_, &raw mut (**(*this).stmt).base.base, loop_builder);
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeGeneratorVisitForOfStatementClosure {
-    /// Finish the iteration in the finally block.
-    pub this_: *mut BytecodeGenerator,
-    pub iterator: *mut BytecodeGeneratorIteratorRecord,
-    pub done: *mut Register,
-}
-
-impl BytecodeGeneratorVisitForOfStatementClosure {
-    #[inline]
-    pub unsafe fn call(
-        this: *const Self,
-        iteration_continuation_token: Register,
-        iteration_continuation_result: Register,
-        message: Register,
-    ) {
-        // Finish the iteration in the finally block.
-        BytecodeGenerator::build_finalize_iteration(
-            (*this).this_,
-            *(*this).iterator,
-            *(*this).done,
-            iteration_continuation_token,
-        );
-    }
-}
-
-impl Call_3 for BytecodeGeneratorVisitForOfStatementClosure_2 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) { BytecodeGeneratorVisitForOfStatementClosure_2::call(this) }
-}
-
-impl Call_4 for BytecodeGeneratorVisitForOfStatementClosure {
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        iteration_continuation_token: Register,
-        iteration_continuation_result: Register,
-        message: Register,
-    ) {
-        BytecodeGeneratorVisitForOfStatementClosure::call(
-            this,
-            iteration_continuation_token,
-            iteration_continuation_result,
-            message,
-        )
-    }
-}
-
-impl BytecodeGenerator {
-    pub unsafe fn visit_try_catch_statement(this: *mut Self, mut stmt: *mut TryCatchStatement) {
+    pub unsafe fn visit_try_catch_statement(this: *mut Self, stmt: *mut TryCatchStatement) {
         // Update catch prediction tracking. The updated catch_prediction value lasts
         // until the end of the try_block in the AST node, and does not apply to the
         // catch_block.
-        let mut outer_catch_prediction = Self::catch_prediction(this);
+        let outer_catch_prediction = Self::catch_prediction(this);
         Self::set_catch_prediction(this, TryCatchStatement::get_catch_prediction(stmt, outer_catch_prediction));
         // Try body.
         // Catch body.
-        Self::build_try_catch::<
-            BytecodeGeneratorVisitTryCatchStatementClosure,
-            BytecodeGeneratorVisitTryCatchStatementClosure_2,
-        >(
+        Self::build_try_catch(
             this,
-            BytecodeGeneratorVisitTryCatchStatementClosure {
-                this_: this,
-                stmt: &raw mut stmt,
-                outer_catch_prediction: &raw mut outer_catch_prediction,
+            move || {
+                Self::visit(this, &raw mut (*(*stmt).base.try_block()).base.base.base);
+                Self::set_catch_prediction(this, outer_catch_prediction);
             },
-            BytecodeGeneratorVisitTryCatchStatementClosure_2 {
-                stmt: &raw mut stmt,
-                this_: this,
-                outer_catch_prediction: &raw mut outer_catch_prediction,
+            move |context: Register| {
+                if !TryCatchStatement::scope(stmt).is_null() {
+                    // Create a catch scope that binds the exception.
+                    Self::build_new_local_catch_context(this, TryCatchStatement::scope(stmt));
+                    BytecodeArrayBuilder::store_accumulator_in_register(Self::builder(this), context);
+                }
+                // If requested, clear message object as we enter the catch block.
+                if TryCatchStatement::should_clear_exception(stmt, outer_catch_prediction) {
+                    BytecodeArrayBuilder::set_pending_message(BytecodeArrayBuilder::load_the_hole(Self::builder(this)));
+                }
+                // Load the catch context into the accumulator.
+                BytecodeArrayBuilder::load_accumulator_with_register(Self::builder(this), context);
+                // Evaluate the catch-block.
+                if !TryCatchStatement::scope(stmt).is_null() {
+                    Self::visit_in_scope(
+                        this,
+                        &raw mut (*TryCatchStatement::catch_block(stmt)).base.base,
+                        TryCatchStatement::scope(stmt),
+                    );
+                } else {
+                    Self::visit_block(this, TryCatchStatement::catch_block(stmt));
+                }
             },
             Self::catch_prediction(this),
             stmt,
         );
     }
-}
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeGeneratorVisitTryCatchStatementClosure {
-    pub this_: *mut BytecodeGenerator,
-    pub stmt: *mut *mut TryCatchStatement,
-    pub outer_catch_prediction: *mut CatchPrediction,
-}
-
-impl BytecodeGeneratorVisitTryCatchStatementClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self) {
-        BytecodeGenerator::visit((*this).this_, &raw mut (*(**(*this).stmt).base.try_block()).base.base.base);
-        BytecodeGenerator::set_catch_prediction((*this).this_, *(*this).outer_catch_prediction);
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeGeneratorVisitTryCatchStatementClosure_2 {
-    pub stmt: *mut *mut TryCatchStatement,
-    /// Create a catch scope that binds the exception.
-    pub this_: *mut BytecodeGenerator,
-    pub outer_catch_prediction: *mut CatchPrediction,
-}
-
-impl BytecodeGeneratorVisitTryCatchStatementClosure_2 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, context: Register) {
-        if !TryCatchStatement::scope(*(*this).stmt).is_null() {
-            // Create a catch scope that binds the exception.
-            BytecodeGenerator::build_new_local_catch_context((*this).this_, TryCatchStatement::scope(*(*this).stmt));
-            BytecodeArrayBuilder::store_accumulator_in_register(BytecodeGenerator::builder((*this).this_), context);
-        }
-        // If requested, clear message object as we enter the catch block.
-        if TryCatchStatement::should_clear_exception(*(*this).stmt, *(*this).outer_catch_prediction) {
-            BytecodeArrayBuilder::set_pending_message(BytecodeArrayBuilder::load_the_hole(BytecodeGenerator::builder(
-                (*this).this_,
-            )));
-        }
-        // Load the catch context into the accumulator.
-        BytecodeArrayBuilder::load_accumulator_with_register(BytecodeGenerator::builder((*this).this_), context);
-        // Evaluate the catch-block.
-        if !TryCatchStatement::scope(*(*this).stmt).is_null() {
-            BytecodeGenerator::visit_in_scope(
-                (*this).this_,
-                &raw mut (*TryCatchStatement::catch_block(*(*this).stmt)).base.base,
-                TryCatchStatement::scope(*(*this).stmt),
-            );
-        } else {
-            BytecodeGenerator::visit_block((*this).this_, TryCatchStatement::catch_block(*(*this).stmt));
-        }
-    }
-}
-
-impl Call for BytecodeGeneratorVisitTryCatchStatementClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) { BytecodeGeneratorVisitTryCatchStatementClosure::call(this) }
-}
-
-impl Call_2 for BytecodeGeneratorVisitTryCatchStatementClosure_2 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, context: Register) {
-        BytecodeGeneratorVisitTryCatchStatementClosure_2::call(this, context)
-    }
-}
-
-impl BytecodeGenerator {
-    pub unsafe fn visit_try_finally_statement(this: *mut Self, mut stmt: *mut TryFinallyStatement) {
+    pub unsafe fn visit_try_finally_statement(this: *mut Self, stmt: *mut TryFinallyStatement) {
         // Try block.
         // Finally block.
-        Self::build_try_finally::<
-            BytecodeGeneratorVisitTryFinallyStatementClosure,
-            BytecodeGeneratorVisitTryFinallyStatementClosure_2,
-        >(
+        Self::build_try_finally(
             this,
-            BytecodeGeneratorVisitTryFinallyStatementClosure { this_: this, stmt: &raw mut stmt },
-            BytecodeGeneratorVisitTryFinallyStatementClosure_2 { this_: this, stmt: &raw mut stmt },
+            move || {
+                Self::visit(this, &raw mut (*(*stmt).base.try_block()).base.base.base);
+            },
+            move |body_continuation_token: Register, body_continuation_result: Register, message: Register| {
+                Self::visit(this, &raw mut (*TryFinallyStatement::finally_block(stmt)).base.base.base);
+            },
             Self::catch_prediction(this),
             stmt,
         );
     }
-}
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeGeneratorVisitTryFinallyStatementClosure {
-    pub this_: *mut BytecodeGenerator,
-    pub stmt: *mut *mut TryFinallyStatement,
-}
-
-impl BytecodeGeneratorVisitTryFinallyStatementClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self) {
-        BytecodeGenerator::visit((*this).this_, &raw mut (*(**(*this).stmt).base.try_block()).base.base.base);
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeGeneratorVisitTryFinallyStatementClosure_2 {
-    pub this_: *mut BytecodeGenerator,
-    pub stmt: *mut *mut TryFinallyStatement,
-}
-
-impl BytecodeGeneratorVisitTryFinallyStatementClosure_2 {
-    #[inline]
-    pub unsafe fn call(
-        this: *const Self,
-        body_continuation_token: Register,
-        body_continuation_result: Register,
-        message: Register,
-    ) {
-        BytecodeGenerator::visit(
-            (*this).this_,
-            &raw mut (*TryFinallyStatement::finally_block(*(*this).stmt)).base.base.base,
-        );
-    }
-}
-
-impl Call_3 for BytecodeGeneratorVisitTryFinallyStatementClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) { BytecodeGeneratorVisitTryFinallyStatementClosure::call(this) }
-}
-
-impl Call_4 for BytecodeGeneratorVisitTryFinallyStatementClosure_2 {
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        body_continuation_token: Register,
-        body_continuation_result: Register,
-        message: Register,
-    ) {
-        BytecodeGeneratorVisitTryFinallyStatementClosure_2::call(
-            this,
-            body_continuation_token,
-            body_continuation_result,
-            message,
-        )
-    }
-}
-
-impl BytecodeGenerator {
     pub unsafe fn visit_debugger_statement(this: *mut Self, stmt: *mut DebuggerStatement) {
         BytecodeArrayBuilder::set_statement_position(Self::builder(this), stmt as *mut Statement, true);
         BytecodeArrayBuilder::debugger(Self::builder(this));
@@ -6287,7 +5774,7 @@ impl BytecodeGenerator {
             Self::get_new_closure_slot(this, expr),
             flags as i32,
         );
-        ZoneVectorFunctionLiteral::push_back_move_3(
+        ZoneVector::<pair<*mut FunctionLiteral, usize>>::push_back_2(
             &raw mut (*this).function_literals,
             &mut make_pair::<*mut FunctionLiteral, usize>(expr, entry),
         );
@@ -6307,7 +5794,7 @@ impl BytecodeGenerator {
             // then create one and enqueue it. Otherwise, we're reparsing (e.g. for the
             // debugger, source position collection, call printing, recompile after
             // flushing, etc.) and don't want to over-compile.
-            let shared_info = Compiler::get_shared_function_info_local_isolate(
+            let shared_info = Compiler::get_shared_function_info::<LocalIsolate, LocalFactory>(
                 literal,
                 DirectHandle::<Script>::from_handle((*this).script),
                 (*this).local_isolate,
@@ -6320,20 +5807,20 @@ impl BytecodeGenerator {
                         shared_info,
                         (*this).local_isolate,
                     ),
-                    {
-                        let object = UnoptimizedCompilationInfo::character_stream(Self::info(this));
-                        ((**(object as *const *const Utf16CharacterStreamVtable)).clone)(object)
-                    },
+                    Utf16CharacterStream::clone(UnoptimizedCompilationInfo::character_stream(Self::info(this))),
                 );
             }
         } else if !(*this).eager_inner_literals.is_null() && FunctionLiteral::should_eager_compile(literal) {
-            VectorFunctionLiteral::push_back((*this).eager_inner_literals, literal);
+            vector::<*mut FunctionLiteral, allocator<*mut FunctionLiteral>>::push_back_copy(
+                (*this).eager_inner_literals,
+                literal,
+            );
         }
     }
 
     pub unsafe fn build_class_literal(this: *mut Self, expr: *mut ClassLiteral, name: Register) {
         let class_boilerplate_entry = BytecodeArrayBuilder::allocate_deferred_constant_pool_entry(Self::builder(this));
-        ZoneVectorClassLiteral::push_back_move_3(
+        ZoneVector::<pair<*mut ClassLiteral, usize>>::push_back_2(
             &raw mut (*this).class_literals,
             &mut make_pair::<*mut ClassLiteral, usize>(expr, class_boilerplate_entry),
         );
@@ -6384,7 +5871,7 @@ impl BytecodeGenerator {
                         BytecodeArrayBuilder::store_accumulator_in_register(
                             BytecodeArrayBuilder::load_literal_ast_raw_string(
                                 Self::builder(this),
-                                Literal::as_raw_property_name(AstNode::as_literal(
+                                Literal::as_raw_property_name(AstNode::as_literal_mut(
                                     (*property).base.key() as *mut AstNode
                                 )),
                             ),
@@ -6415,17 +5902,17 @@ impl BytecodeGenerator {
                 // Collect private accessors into a table to merge the creation of
                 // those closures later.
                 ClassLiteralPropertyKind::GETTER => {
-                    let key = AstNode::as_literal((*property).base.key() as *mut AstNode);
+                    let key = AstNode::as_literal_mut((*property).base.key() as *mut AstNode);
                     (*AccessorTable::<ClassLiteralProperty>::lookup_or_insert(private_accessors, key)).getter =
                         property;
                 }
                 ClassLiteralPropertyKind::SETTER => {
-                    let key = AstNode::as_literal((*property).base.key() as *mut AstNode);
+                    let key = AstNode::as_literal_mut((*property).base.key() as *mut AstNode);
                     (*AccessorTable::<ClassLiteralProperty>::lookup_or_insert(private_accessors, key)).setter =
                         property;
                 }
                 ClassLiteralPropertyKind::AUTO_ACCESSOR => {
-                    let key = AstNode::as_literal((*property).base.key() as *mut AstNode);
+                    let key = AstNode::as_literal_mut((*property).base.key() as *mut AstNode);
                     let _private_name_register_scope = rt::scoped(RegisterAllocationScope::new(this));
                     let accessor_storage_private_name =
                         BytecodeRegisterAllocator::new_register(Self::register_allocator(this));
@@ -6475,8 +5962,8 @@ impl BytecodeGenerator {
         // component is declared.
         let range = AccessorTable::<ClassLiteralProperty>::ordered_accessors(private_accessors);
         for accessors in rt::values(
-            VectorLiteralClassLiteralProperty::begin_const(range).__i,
-            VectorLiteralClassLiteralProperty::end_const(range).__i,
+            VectorLiteralClassLiteralProperty::begin(range).__i,
+            VectorLiteralClassLiteralProperty::end(range).__i,
         ) {
             let _inner_register_scope = rt::scoped(RegisterAllocationScope::new(this));
             let accessors_reg = BytecodeRegisterAllocator::new_register_list(Self::register_allocator(this), 2);
@@ -6825,11 +6312,11 @@ impl BytecodeGenerator {
             BytecodeArrayBuilder::define_named_own_property(
                 Self::builder(this),
                 BytecodeArrayBuilder::receiver(Self::builder(this)),
-                Literal::as_raw_property_name(AstNode::as_literal((*property).base.key() as *mut AstNode)),
+                Literal::as_raw_property_name(AstNode::as_literal_mut((*property).base.key() as *mut AstNode)),
                 Self::feedback_index(this, slot),
             );
         } else {
-            let mut flags = <Flags<DefineKeyedOwnPropertyFlag, i32>>::from_flag_define_keyed_own_property_flag(
+            let mut flags = DefineKeyedOwnPropertyFlags::from_flag_define_keyed_own_property_flag(
                 DefineKeyedOwnPropertyFlag::NoFlags,
             );
             if LiteralProperty::needs_set_function_name(property as *const LiteralProperty) {
@@ -6837,19 +6324,19 @@ impl BytecodeGenerator {
                 // the class, meaning we can't wait until the
                 // define_keyed_own_property call later to set the name.
                 if (*(*property).base.value()).base.is_class_literal()
-                    && !ClassLiteral::static_initializer(AstNode::as_class_literal(
+                    && !ClassLiteral::static_initializer(AstNode::as_class_literal_mut(
                         (*property).base.value() as *mut AstNode
                     ))
                     .is_null()
                 {
                     Self::visit_class_literal_with_name(
                         this,
-                        AstNode::as_class_literal((*property).base.value() as *mut AstNode),
+                        AstNode::as_class_literal_mut((*property).base.value() as *mut AstNode),
                         key,
                     );
                 } else {
                     Self::visit_for_accumulator_value(this, (*property).base.value());
-                    <Flags<DefineKeyedOwnPropertyFlag, i32>>::bitor_assign(
+                    DefineKeyedOwnPropertyFlags::bitor_assign(
                         &raw mut flags,
                         DefineKeyedOwnPropertyFlag::SetFunctionName,
                     );
@@ -6937,7 +6424,7 @@ impl BytecodeGenerator {
 
     pub unsafe fn build_invalid_property_access(this: *mut Self, tmpl: MessageTemplate, property: *mut Property) {
         let _register_scope = rt::scoped(RegisterAllocationScope::new(this));
-        let name = VariableProxy::raw_name(AstNode::as_variable_proxy(Property::key(property) as *mut AstNode));
+        let name = VariableProxy::raw_name(AstNode::as_variable_proxy_mut(Property::key(property) as *mut AstNode));
         let args = BytecodeRegisterAllocator::new_register_list(Self::register_allocator(this), 2);
         BytecodeArrayBuilder::throw(BytecodeArrayBuilder::call_runtime_with_args(
             BytecodeArrayBuilder::store_accumulator_in_register(
@@ -6970,7 +6457,7 @@ impl BytecodeGenerator {
                 ),
                 receiver,
                 brand_reg,
-                <Flags<DefineKeyedOwnPropertyFlag, i32>>::from_flag_define_keyed_own_property_flag(
+                DefineKeyedOwnPropertyFlags::from_flag_define_keyed_own_property_flag(
                     DefineKeyedOwnPropertyFlag::NoFlags,
                 ),
                 Self::feedback_index(this, slot),
@@ -7049,7 +6536,7 @@ impl BytecodeGenerator {
         );
         let flags = CreateClosureFlags::encode(false);
         BytecodeArrayBuilder::create_closure(Self::builder(this), entry, index, flags as i32);
-        ZoneVectorNativeFunctionLiteral::push_back_move_3(
+        ZoneVector::<pair<*mut NativeFunctionLiteral, usize>>::push_back_2(
             &raw mut (*this).native_function_literals,
             &mut make_pair::<*mut NativeFunctionLiteral, usize>(expr, entry),
         );
@@ -7260,7 +6747,7 @@ impl BytecodeGenerator {
                     BytecodeArrayBuilder::empty_object_boilerplate_description_constant_pool_entry(Self::builder(this));
             } else {
                 entry = BytecodeArrayBuilder::allocate_deferred_constant_pool_entry(Self::builder(this));
-                ZoneVectorObjectLiteralBoilerplateBuilder::push_back_move_3(
+                ZoneVector::<pair<*mut ObjectLiteralBoilerplateBuilder, usize>>::push_back_2(
                     &raw mut (*this).object_literals,
                     &mut make_pair::<*mut ObjectLiteralBoilerplateBuilder, usize>(
                         ObjectLiteral::builder_mut(expr),
@@ -7283,7 +6770,7 @@ impl BytecodeGenerator {
                     break 'next;
                 }
                 let _inner_register_scope = rt::scoped(RegisterAllocationScope::new(this));
-                let key = AstNode::as_literal((*property).base.key() as *mut AstNode);
+                let key = AstNode::as_literal_mut((*property).base.key() as *mut AstNode);
                 let on = ObjectLiteralProperty::kind(property);
                 match on {
                     ObjectLiteralPropertyKind::SPREAD => {
@@ -7338,7 +6825,7 @@ impl BytecodeGenerator {
                                     Self::builder(this),
                                     literal,
                                     key_reg,
-                                    <Flags<DefineKeyedOwnPropertyFlag, i32>>::from_flag_define_keyed_own_property_flag(
+                                    DefineKeyedOwnPropertyFlags::from_flag_define_keyed_own_property_flag(
                                         DefineKeyedOwnPropertyFlag::NoFlags,
                                     ),
                                     Self::feedback_index(this, slot),
@@ -7385,8 +6872,8 @@ impl BytecodeGenerator {
         MultipleEntryBlockContextScope::set_entered_if(object_literal_context_scope, true);
         let range = AccessorTable::<ObjectLiteralProperty>::ordered_accessors(accessor_table);
         for accessors in rt::values(
-            VectorLiteralObjectLiteralProperty::begin_const(range).__i,
-            VectorLiteralObjectLiteralProperty::end_const(range).__i,
+            VectorLiteralObjectLiteralProperty::begin(range).__i,
+            VectorLiteralObjectLiteralProperty::end(range).__i,
         ) {
             let _inner_register_scope = rt::scoped(RegisterAllocationScope::new(this));
             let args = BytecodeRegisterAllocator::new_register_list(Self::register_allocator(this), 5);
@@ -7453,24 +6940,27 @@ impl BytecodeGenerator {
                             should_be_in_object_literal_scope,
                         );
                         BytecodeArrayBuilder::set_expression_position(Self::builder(this), (*property).base.value());
-                        let mut data_property_flags = <Flags<DefineKeyedOwnPropertyInLiteralFlag, i32>>::from_flag_define_keyed_own_property_in_literal_flag(DefineKeyedOwnPropertyInLiteralFlag::NoFlags);
+                        let mut data_property_flags =
+                            DefineKeyedOwnPropertyInLiteralFlags::from_flag_define_keyed_own_property_in_literal_flag(
+                                DefineKeyedOwnPropertyInLiteralFlag::NoFlags,
+                            );
                         if LiteralProperty::needs_set_function_name(property as *const LiteralProperty) {
                             // Static class fields require the name property to be set on
                             // the class, meaning we can't wait until the
                             // define_keyed_own_property_in_literal call later to set the name.
                             if (*(*property).base.value()).base.is_class_literal()
-                                && !ClassLiteral::static_initializer(AstNode::as_class_literal(
+                                && !ClassLiteral::static_initializer(AstNode::as_class_literal_mut(
                                     (*property).base.value() as *mut AstNode,
                                 ))
                                 .is_null()
                             {
                                 Self::visit_class_literal_with_name(
                                     this,
-                                    AstNode::as_class_literal((*property).base.value() as *mut AstNode),
+                                    AstNode::as_class_literal_mut((*property).base.value() as *mut AstNode),
                                     key,
                                 );
                             } else {
-                                <Flags<DefineKeyedOwnPropertyInLiteralFlag, i32>>::bitor_assign(
+                                DefineKeyedOwnPropertyInLiteralFlags::bitor_assign(
                                     &raw mut data_property_flags,
                                     DefineKeyedOwnPropertyInLiteralFlag::SetFunctionName,
                                 );
@@ -7641,8 +7131,8 @@ impl BytecodeGenerator {
         let index = BytecodeRegisterAllocator::new_register(Self::register_allocator(this));
         let mut element_slot =
             SharedFeedbackSlot::new(Self::feedback_spec(this), FeedbackSlotKind::StoreInArrayLiteral);
-        let mut current = ZoneList::<*mut Expression>::begin_const(elements);
-        let end = ZoneList::<*mut Expression>::end_const(elements);
+        let mut current = ZoneList::<*mut Expression>::begin(elements);
+        let end = ZoneList::<*mut Expression>::end(elements);
         let is_empty = ZoneList::<*mut Expression>::is_empty(elements);
         if !is_empty && (**current).base.is_spread() {
             // If we have a leading spread, use create_array_from_iterable to create
@@ -7684,11 +7174,10 @@ impl BytecodeGenerator {
             } else {
                 // get first_spread_index
                 let mut first_spread_index: i32 = -1;
-                let mut iter = ZoneList::<*mut Expression>::begin_const(elements);
-                while iter != ZoneList::<*mut Expression>::end_const(elements) {
+                let mut iter = ZoneList::<*mut Expression>::begin(elements);
+                while iter != ZoneList::<*mut Expression>::end(elements) {
                     if (**iter).base.is_spread() {
-                        first_spread_index =
-                            rt::ptr_diff(iter, ZoneList::<*mut Expression>::begin_const(elements)) as i32;
+                        first_spread_index = rt::ptr_diff(iter, ZoneList::<*mut Expression>::begin(elements)) as i32;
                         break;
                     }
                     iter = iter.add(1);
@@ -7711,7 +7200,7 @@ impl BytecodeGenerator {
             } else {
                 // Create array literal from boilerplate.
                 let entry = BytecodeArrayBuilder::allocate_deferred_constant_pool_entry(Self::builder(this));
-                ZoneVectorArrayLiteralBoilerplateBuilder::push_back_move_3(
+                ZoneVector::<pair<*mut ArrayLiteralBoilerplateBuilder, usize>>::push_back_2(
                     &raw mut (*this).array_literals,
                     &mut make_pair::<*mut ArrayLiteralBoilerplateBuilder, usize>(array_literal_builder, entry),
                 );
@@ -8041,7 +7530,7 @@ impl BytecodeGenerator {
     }
 
     pub unsafe fn build_return(this: *mut Self, source_position: i32) {
-        if (*V8_FLAGS.p()).trace.to_bool() {
+        if V8_FLAGS.trace.to_bool() {
             let _register_scope = rt::scoped(RegisterAllocationScope::new(this));
             let result = BytecodeRegisterAllocator::new_register(Self::register_allocator(this));
             // Runtime returns {result} value, preserving accumulator.
@@ -8100,7 +7589,7 @@ impl BytecodeGenerator {
     pub unsafe fn build_re_throw(this: *mut Self) { BytecodeArrayBuilder::re_throw(Self::builder(this)); }
 
     pub unsafe fn remember_hole_check_in_current_block(this: *mut Self, variable: *mut Variable) {
-        if !(*V8_FLAGS.p()).ignition_elide_redundant_tdz_checks.to_bool() {
+        if !V8_FLAGS.ignition_elide_redundant_tdz_checks.to_bool() {
             return;
         }
         // The first N-1 variables that need hole checks may be cached in a bitmap to
@@ -8454,9 +7943,7 @@ impl BytecodeGenerator {
     }
 
     pub unsafe fn build_load_keyed_property(this: *mut Self, object: Register, slot: FeedbackSlot) {
-        if (*V8_FLAGS.p()).enable_enumerated_keyed_access_bytecode.to_bool()
-            && !Self::current_for_in_scope(this).is_null()
-        {
+        if V8_FLAGS.enable_enumerated_keyed_access_bytecode.to_bool() && !Self::current_for_in_scope(this).is_null() {
             let key = Self::get_potential_variable_in_accumulator(this);
             if !key.is_null() {
                 let scope = ForInScope::get_for_in_scope(Self::current_for_in_scope(this), key);
@@ -8621,14 +8108,16 @@ impl BytecodeGenerator {
             AssignType::NAMED_PROPERTY => {
                 let _scope = rt::scoped(AccumulatorPreservingScope::new(this, accumulator_preserving_mode));
                 let object = Self::visit_for_register_value(this, Property::obj(property));
-                let name = Literal::as_raw_property_name(AstNode::as_literal(Property::key(property) as *mut AstNode));
+                let name =
+                    Literal::as_raw_property_name(AstNode::as_literal_mut(Property::key(property) as *mut AstNode));
                 AssignmentLhsData::named_property(Property::obj(property), object, name)
             }
             AssignType::KEYED_PROPERTY => {
                 let _scope = rt::scoped(AccumulatorPreservingScope::new(this, accumulator_preserving_mode));
                 let object = Self::visit_for_register_value(this, Property::obj(property));
-                if (*V8_FLAGS.p()).private_field_bytecodes.to_bool() && Property::is_private_reference(property) {
-                    let var = VariableProxy::var(AstNode::as_variable_proxy(Property::key(property) as *mut AstNode));
+                if V8_FLAGS.private_field_bytecodes.to_bool() && Property::is_private_reference(property) {
+                    let var =
+                        VariableProxy::var(AstNode::as_variable_proxy_mut(Property::key(property) as *mut AstNode));
                     let depth = BytecodeGeneratorContextScope::context_chain_depth(
                         Self::execution_context(this),
                         Variable::scope(var),
@@ -8671,7 +8160,7 @@ impl BytecodeGenerator {
                 BytecodeArrayBuilder::store_accumulator_in_register(
                     BytecodeArrayBuilder::load_literal_ast_raw_string(
                         Self::builder(this),
-                        Literal::as_raw_property_name(AstNode::as_literal(Property::key(property) as *mut AstNode)),
+                        Literal::as_raw_property_name(AstNode::as_literal_mut(Property::key(property) as *mut AstNode)),
                     ),
                     super_property_args.index(2),
                 );
@@ -8725,9 +8214,9 @@ impl BytecodeGenerator {
     /// For async iterators, iterator.close() becomes await iterator.close().
     pub unsafe fn build_finalize_iteration(
         this: *mut Self,
-        mut iterator: BytecodeGeneratorIteratorRecord,
+        iterator: BytecodeGeneratorIteratorRecord,
         done: Register,
-        mut iteration_continuation_token: Register,
+        iteration_continuation_token: Register,
     ) {
         let _register_scope = rt::scoped(RegisterAllocationScope::new(this));
         rt::object!(iterator_is_done = BytecodeLabels::construct(Self::zone(this)));
@@ -8750,19 +8239,73 @@ impl BytecodeGenerator {
             //   if (iteration_continuation != RETHROW)
             //     rethrow e
             // }
-            Self::build_try_catch::<
-                BytecodeGeneratorBuildFinalizeIterationClosure,
-                BytecodeGeneratorBuildFinalizeIterationClosure_2,
-            >(
+            Self::build_try_catch(
                 this,
-                BytecodeGeneratorBuildFinalizeIterationClosure {
-                    this_: this,
-                    iterator: &raw mut iterator,
-                    iterator_is_done,
+                move || {
+                    let method = BytecodeRegisterAllocator::new_register(Self::register_allocator(this));
+                    BytecodeArrayBuilder::store_accumulator_in_register(
+                        BytecodeArrayBuilder::jump_if_undefined_or_null(
+                            BytecodeArrayBuilder::load_named_property(
+                                Self::builder(this),
+                                iterator.object(),
+                                AstStringConstants::return_string(Self::ast_string_constants(this)),
+                                Self::feedback_index(
+                                    this,
+                                    FeedbackVectorSpec::add_load_ic_slot(Self::feedback_spec(this)),
+                                ),
+                            ),
+                            BytecodeLabels::make(iterator_is_done),
+                        ),
+                        method,
+                    );
+                    let args = RegisterList::with_r(iterator.object());
+                    BytecodeArrayBuilder::call_property(
+                        Self::builder(this),
+                        method,
+                        args,
+                        Self::feedback_index(this, FeedbackVectorSpec::add_call_ic_slot(Self::feedback_spec(this))),
+                    );
+                    if matches!(iterator.type_(), IteratorType::Async) {
+                        Self::build_await(this, NO_SOURCE_POSITION);
+                    }
+                    BytecodeArrayBuilder::jump_if_js_receiver(
+                        Self::builder(this),
+                        BytecodeLabels::make(iterator_is_done),
+                    );
+                    {
+                        // Throw this exception inside the try block so that it is
+                        // suppressed by the iteration continuation if necessary.
+                        let _register_scope_2 = rt::scoped(RegisterAllocationScope::new(this));
+                        let return_result = BytecodeRegisterAllocator::new_register(Self::register_allocator(this));
+                        BytecodeArrayBuilder::call_runtime_with_arg(
+                            BytecodeArrayBuilder::store_accumulator_in_register(Self::builder(this), return_result),
+                            FunctionId::ThrowIteratorResultNotAnObject,
+                            return_result,
+                        );
+                    }
                 },
-                BytecodeGeneratorBuildFinalizeIterationClosure_2 {
-                    this_: this,
-                    iteration_continuation_token: &raw mut iteration_continuation_token,
+                move |context: Register| {
+                    // Reuse context register to store the exception.
+                    let close_exception = context;
+                    BytecodeArrayBuilder::store_accumulator_in_register(Self::builder(this), close_exception);
+                    let mut suppress_close_exception = BytecodeLabel::new();
+                    BytecodeArrayBuilder::bind(
+                        BytecodeArrayBuilder::re_throw(BytecodeArrayBuilder::load_accumulator_with_register(
+                            BytecodeArrayBuilder::jump_if_true(
+                                BytecodeArrayBuilder::compare_reference(
+                                    BytecodeArrayBuilder::load_literal(
+                                        Self::builder(this),
+                                        Smi::from_int(TryFinallyContinuationToken::RethrowToken as i32),
+                                    ),
+                                    iteration_continuation_token,
+                                ),
+                                ToBooleanMode::AlreadyBoolean,
+                                &raw mut suppress_close_exception,
+                            ),
+                            close_exception,
+                        )),
+                        &raw mut suppress_close_exception,
+                    );
                 },
                 Self::catch_prediction(this),
                 std::ptr::null_mut::<TryCatchStatement>(),
@@ -8770,117 +8313,7 @@ impl BytecodeGenerator {
         }
         BytecodeLabels::bind(iterator_is_done, Self::builder(this));
     }
-}
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeGeneratorBuildFinalizeIterationClosure {
-    pub this_: *mut BytecodeGenerator,
-    pub iterator: *mut BytecodeGeneratorIteratorRecord,
-    pub iterator_is_done: *mut BytecodeLabels,
-}
-
-impl BytecodeGeneratorBuildFinalizeIterationClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self) {
-        let method = BytecodeRegisterAllocator::new_register(BytecodeGenerator::register_allocator((*this).this_));
-        BytecodeArrayBuilder::store_accumulator_in_register(
-            BytecodeArrayBuilder::jump_if_undefined_or_null(
-                BytecodeArrayBuilder::load_named_property(
-                    BytecodeGenerator::builder((*this).this_),
-                    (*(*this).iterator).object(),
-                    AstStringConstants::return_string(BytecodeGenerator::ast_string_constants((*this).this_)),
-                    BytecodeGenerator::feedback_index(
-                        (*this).this_,
-                        FeedbackVectorSpec::add_load_ic_slot(BytecodeGenerator::feedback_spec((*this).this_)),
-                    ),
-                ),
-                BytecodeLabels::make((*this).iterator_is_done),
-            ),
-            method,
-        );
-        let args = RegisterList::with_r((*(*this).iterator).object());
-        BytecodeArrayBuilder::call_property(
-            BytecodeGenerator::builder((*this).this_),
-            method,
-            args,
-            BytecodeGenerator::feedback_index(
-                (*this).this_,
-                FeedbackVectorSpec::add_call_ic_slot(BytecodeGenerator::feedback_spec((*this).this_)),
-            ),
-        );
-        if matches!((*(*this).iterator).type_(), IteratorType::Async) {
-            BytecodeGenerator::build_await((*this).this_, NO_SOURCE_POSITION);
-        }
-        BytecodeArrayBuilder::jump_if_js_receiver(
-            BytecodeGenerator::builder((*this).this_),
-            BytecodeLabels::make((*this).iterator_is_done),
-        );
-        {
-            // Throw this exception inside the try block so that it is
-            // suppressed by the iteration continuation if necessary.
-            let _register_scope = rt::scoped(RegisterAllocationScope::new((*this).this_));
-            let return_result =
-                BytecodeRegisterAllocator::new_register(BytecodeGenerator::register_allocator((*this).this_));
-            BytecodeArrayBuilder::call_runtime_with_arg(
-                BytecodeArrayBuilder::store_accumulator_in_register(
-                    BytecodeGenerator::builder((*this).this_),
-                    return_result,
-                ),
-                FunctionId::ThrowIteratorResultNotAnObject,
-                return_result,
-            );
-        }
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeGeneratorBuildFinalizeIterationClosure_2 {
-    pub this_: *mut BytecodeGenerator,
-    pub iteration_continuation_token: *mut Register,
-}
-
-impl BytecodeGeneratorBuildFinalizeIterationClosure_2 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, context: Register) {
-        // Reuse context register to store the exception.
-        let close_exception = context;
-        BytecodeArrayBuilder::store_accumulator_in_register(BytecodeGenerator::builder((*this).this_), close_exception);
-        let mut suppress_close_exception = BytecodeLabel::new();
-        BytecodeArrayBuilder::bind(
-            BytecodeArrayBuilder::re_throw(BytecodeArrayBuilder::load_accumulator_with_register(
-                BytecodeArrayBuilder::jump_if_true(
-                    BytecodeArrayBuilder::compare_reference(
-                        BytecodeArrayBuilder::load_literal(
-                            BytecodeGenerator::builder((*this).this_),
-                            Smi::from_int(TryFinallyContinuationToken::RethrowToken as i32),
-                        ),
-                        *(*this).iteration_continuation_token,
-                    ),
-                    ToBooleanMode::AlreadyBoolean,
-                    &raw mut suppress_close_exception,
-                ),
-                close_exception,
-            )),
-            &raw mut suppress_close_exception,
-        );
-    }
-}
-
-impl Call for BytecodeGeneratorBuildFinalizeIterationClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) { BytecodeGeneratorBuildFinalizeIterationClosure::call(this) }
-}
-
-impl Call_2 for BytecodeGeneratorBuildFinalizeIterationClosure_2 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, context: Register) {
-        BytecodeGeneratorBuildFinalizeIterationClosure_2::call(this, context)
-    }
-}
-
-impl BytecodeGenerator {
     /// Get the default value of a destructuring target. Will mutate the
     /// destructuring target expression if there is a default value.
     ///
@@ -8939,21 +8372,19 @@ impl BytecodeGenerator {
     /// }
     pub unsafe fn build_destructuring_array_assignment(
         this: *mut Self,
-        mut pattern: *mut ArrayLiteral,
-        mut op: TokenValue,
-        mut lookup_hoisting_mode: LookupHoistingMode,
+        pattern: *mut ArrayLiteral,
+        op: TokenValue,
+        lookup_hoisting_mode: LookupHoistingMode,
     ) {
         // A pattern can use the fast destructuring bytecode if the feature flag is
         // enabled and all targets are simple variable assignments without defaults,
         // holes, spreads, or property assignments that could trigger observable side
         // effects.
-        let mut can_use_destructure_bytecode = (*V8_FLAGS.p()).array_destructure_bytecode.to_bool();
+        let mut can_use_destructure_bytecode = V8_FLAGS.array_destructure_bytecode.to_bool();
         if can_use_destructure_bytecode {
             let range = ArrayLiteral::values(pattern);
-            for target in rt::values(
-                ZoneList::<*mut Expression>::begin_const(range),
-                ZoneList::<*mut Expression>::end_const(range),
-            ) {
+            for target in rt::values(ZoneList::<*mut Expression>::begin(range), ZoneList::<*mut Expression>::end(range))
+            {
                 if !(*target).base.is_variable_proxy() {
                     can_use_destructure_bytecode = false;
                     break;
@@ -8979,7 +8410,7 @@ impl BytecodeGenerator {
             }
             BytecodeArrayBuilder::array_destructure(Self::builder(this), outputs, count);
             for i in 0..count {
-                let target = *ZoneList::<*mut Expression>::at(ArrayLiteral::values(pattern), i);
+                let mut target = *ZoneList::<*mut Expression>::at(ArrayLiteral::values(pattern), i);
                 BytecodeArrayBuilder::set_expression_position(Self::builder(this), target);
                 let lhs_data = Self::prepare_assignment_lhs(this, target, AccumulatorPreservingMode::None);
                 BytecodeArrayBuilder::load_accumulator_with_register(Self::builder(this), outputs.index(i as usize));
@@ -8997,28 +8428,173 @@ impl BytecodeGenerator {
         // exit, and the 'done' value in a dedicated register so that it can be
         // changed and accessed independently of the iteration result.
         let mut iterator = Self::build_get_iterator_record(this, IteratorType::Normal);
-        let mut done = BytecodeRegisterAllocator::new_register(Self::register_allocator(this));
+        let done = BytecodeRegisterAllocator::new_register(Self::register_allocator(this));
         BytecodeArrayBuilder::load_false(Self::builder(this));
         BytecodeArrayBuilder::store_accumulator_in_register(Self::builder(this), done);
         // Try block.
         // Finally block.
-        Self::build_try_finally::<
-            BytecodeGeneratorBuildDestructuringArrayAssignmentClosure_2,
-            BytecodeGeneratorBuildDestructuringArrayAssignmentClosure,
-        >(
+        Self::build_try_finally(
             this,
-            BytecodeGeneratorBuildDestructuringArrayAssignmentClosure_2 {
-                this_: this,
-                pattern: &raw mut pattern,
-                done: &raw mut done,
-                iterator: &raw mut iterator,
-                op: &raw mut op,
-                lookup_hoisting_mode: &raw mut lookup_hoisting_mode,
+            {
+                let iterator = &raw mut iterator;
+                move || {
+                    let next_result = BytecodeRegisterAllocator::new_register(Self::register_allocator(this));
+                    let next_value_load_slot = FeedbackVectorSpec::add_load_ic_slot(Self::feedback_spec(this));
+                    let next_done_load_slot = FeedbackVectorSpec::add_load_ic_slot(Self::feedback_spec(this));
+                    let mut spread: *mut Spread = std::ptr::null_mut::<Spread>();
+                    let range = ArrayLiteral::values(pattern);
+                    for mut target in
+                        rt::values(ZoneList::<*mut Expression>::begin(range), ZoneList::<*mut Expression>::end(range))
+                    {
+                        if (*target).base.is_spread() {
+                            spread = AstNode::as_spread(target as *mut AstNode);
+                            break;
+                        }
+                        let default_value = Self::get_destructuring_default_value(this, &raw mut target);
+                        BytecodeArrayBuilder::set_expression_position(Self::builder(this), target);
+                        let lhs_data = Self::prepare_assignment_lhs(this, target, AccumulatorPreservingMode::None);
+                        // if (!done) {
+                        //   // Make sure we are considered done if .next(), .done or .value
+                        //   // fail.
+                        //   done = true
+                        //   var next_result = iterator.next()
+                        //   var tmp_done = next_result.done
+                        //   if (!tmp_done) {
+                        //     value = next_result.value
+                        //     done = false
+                        //   }
+                        // }
+                        // if (done)
+                        //   value = undefined
+                        rt::object!(is_done = BytecodeLabels::construct(Self::zone(this)));
+                        BytecodeArrayBuilder::load_accumulator_with_register(Self::builder(this), done);
+                        BytecodeArrayBuilder::jump_if_true(
+                            Self::builder(this),
+                            ToBooleanMode::ConvertToBoolean,
+                            BytecodeLabels::make(is_done),
+                        );
+                        BytecodeArrayBuilder::store_accumulator_in_register(
+                            BytecodeArrayBuilder::load_true(Self::builder(this)),
+                            done,
+                        );
+                        Self::build_iterator_next(this, iterator, next_result);
+                        BytecodeArrayBuilder::jump_if_true(
+                            BytecodeArrayBuilder::load_named_property(
+                                Self::builder(this),
+                                next_result,
+                                AstStringConstants::done_string(Self::ast_string_constants(this)),
+                                Self::feedback_index(this, next_done_load_slot),
+                            ),
+                            ToBooleanMode::ConvertToBoolean,
+                            BytecodeLabels::make(is_done),
+                        );
+                        // Only do the assignment if this is not a hole (i.e. 'elided').
+                        if !Expression::is_the_hole_literal(target) {
+                            BytecodeArrayBuilder::load_accumulator_with_register(
+                                BytecodeArrayBuilder::store_accumulator_in_register(
+                                    BytecodeArrayBuilder::load_false(
+                                        BytecodeArrayBuilder::store_accumulator_in_register(
+                                            BytecodeArrayBuilder::load_named_property(
+                                                Self::builder(this),
+                                                next_result,
+                                                AstStringConstants::value_string(Self::ast_string_constants(this)),
+                                                Self::feedback_index(this, next_value_load_slot),
+                                            ),
+                                            next_result,
+                                        ),
+                                    ),
+                                    done,
+                                ),
+                                next_result,
+                            );
+                            // [<pattern> = <init>] = <value>
+                            //   becomes (roughly)
+                            // temp = <value>.next();
+                            // <pattern> = temp === undefined ? <init> : temp;
+                            let mut do_assignment = BytecodeLabel::new();
+                            if !default_value.is_null() {
+                                BytecodeArrayBuilder::jump_if_not_undefined(
+                                    Self::builder(this),
+                                    &raw mut do_assignment,
+                                );
+                                // Since done == true => temp == undefined, jump directly to using
+                                // the default value for that case.
+                                BytecodeLabels::bind(is_done, Self::builder(this));
+                                Self::visit_in_hole_check_elision_scope_for_accumulator_value(this, default_value);
+                            } else {
+                                BytecodeArrayBuilder::jump(Self::builder(this), &raw mut do_assignment);
+                                BytecodeLabels::bind(is_done, Self::builder(this));
+                                BytecodeArrayBuilder::load_undefined(Self::builder(this));
+                            }
+                            BytecodeArrayBuilder::bind(Self::builder(this), &raw mut do_assignment);
+                            Self::build_assignment(this, &raw const lhs_data, op, lookup_hoisting_mode);
+                        } else {
+                            BytecodeArrayBuilder::store_accumulator_in_register(
+                                BytecodeArrayBuilder::load_false(Self::builder(this)),
+                                done,
+                            );
+                            BytecodeLabels::bind(is_done, Self::builder(this));
+                        }
+                    }
+                    if !spread.is_null() {
+                        let _scope_2 = rt::scoped(RegisterAllocationScope::new(this));
+                        let mut is_done = BytecodeLabel::new();
+                        // A spread is turned into a loop over the remainer of the iterator.
+                        let mut target = Spread::expression(spread);
+                        BytecodeArrayBuilder::set_expression_position(Self::builder(this), spread as *mut Expression);
+                        let lhs_data = Self::prepare_assignment_lhs(this, target, AccumulatorPreservingMode::None);
+                        // var array = [];
+                        let array = BytecodeRegisterAllocator::new_register(Self::register_allocator(this));
+                        BytecodeArrayBuilder::create_empty_array_literal(
+                            Self::builder(this),
+                            Self::feedback_index(this, FeedbackVectorSpec::add_literal_slot(Self::feedback_spec(this))),
+                        );
+                        BytecodeArrayBuilder::store_accumulator_in_register(Self::builder(this), array);
+                        // If done, jump to assigning empty array
+                        BytecodeArrayBuilder::load_accumulator_with_register(Self::builder(this), done);
+                        BytecodeArrayBuilder::jump_if_true(
+                            Self::builder(this),
+                            ToBooleanMode::ConvertToBoolean,
+                            &raw mut is_done,
+                        );
+                        // var index = 0;
+                        let index = BytecodeRegisterAllocator::new_register(Self::register_allocator(this));
+                        BytecodeArrayBuilder::load_literal(Self::builder(this), Smi::zero());
+                        BytecodeArrayBuilder::store_accumulator_in_register(Self::builder(this), index);
+                        // Set done to true, since it's guaranteed to be true by the time the
+                        // array fill completes.
+                        BytecodeArrayBuilder::store_accumulator_in_register(
+                            BytecodeArrayBuilder::load_true(Self::builder(this)),
+                            done,
+                        );
+                        // Fill the array with the iterator.
+                        let element_slot =
+                            FeedbackVectorSpec::add_store_in_array_literal_ic_slot(Self::feedback_spec(this));
+                        Self::build_fill_array_with_iterator(
+                            this,
+                            *iterator,
+                            array,
+                            index,
+                            next_result,
+                            next_value_load_slot,
+                            next_done_load_slot,
+                            element_slot,
+                        );
+                        BytecodeArrayBuilder::bind(Self::builder(this), &raw mut is_done);
+                        // Assign the array to the LHS.
+                        BytecodeArrayBuilder::load_accumulator_with_register(Self::builder(this), array);
+                        Self::build_assignment(this, &raw const lhs_data, op, lookup_hoisting_mode);
+                    }
+                }
             },
-            BytecodeGeneratorBuildDestructuringArrayAssignmentClosure {
-                this_: this,
-                iterator: &raw mut iterator,
-                done: &raw mut done,
+            {
+                let iterator = &raw const iterator;
+                move |iteration_continuation_token: Register,
+                      iteration_continuation_result: Register,
+                      message: Register| {
+                    // Finish the iteration in the finally block.
+                    Self::build_finalize_iteration(this, *iterator, done, iteration_continuation_token);
+                }
             },
             CatchPrediction::UNCAUGHT,
             std::ptr::null_mut::<TryFinallyStatement>(),
@@ -9027,250 +8603,7 @@ impl BytecodeGenerator {
             BytecodeArrayBuilder::load_accumulator_with_register(Self::builder(this), value);
         }
     }
-}
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeGeneratorBuildDestructuringArrayAssignmentClosure_2 {
-    pub this_: *mut BytecodeGenerator,
-    pub pattern: *mut *mut ArrayLiteral,
-    pub done: *mut Register,
-    pub iterator: *mut BytecodeGeneratorIteratorRecord,
-    pub op: *mut TokenValue,
-    pub lookup_hoisting_mode: *mut LookupHoistingMode,
-}
-
-impl BytecodeGeneratorBuildDestructuringArrayAssignmentClosure_2 {
-    #[inline]
-    pub unsafe fn call(this: *const Self) {
-        let next_result = BytecodeRegisterAllocator::new_register(BytecodeGenerator::register_allocator((*this).this_));
-        let next_value_load_slot =
-            FeedbackVectorSpec::add_load_ic_slot(BytecodeGenerator::feedback_spec((*this).this_));
-        let next_done_load_slot = FeedbackVectorSpec::add_load_ic_slot(BytecodeGenerator::feedback_spec((*this).this_));
-        let mut spread: *mut Spread = std::ptr::null_mut::<Spread>();
-        let range = ArrayLiteral::values(*(*this).pattern);
-        for mut target in
-            rt::values(ZoneList::<*mut Expression>::begin_const(range), ZoneList::<*mut Expression>::end_const(range))
-        {
-            if (*target).base.is_spread() {
-                spread = AstNode::as_spread(target as *mut AstNode);
-                break;
-            }
-            let default_value = BytecodeGenerator::get_destructuring_default_value((*this).this_, &raw mut target);
-            BytecodeArrayBuilder::set_expression_position(BytecodeGenerator::builder((*this).this_), target);
-            let lhs_data =
-                BytecodeGenerator::prepare_assignment_lhs((*this).this_, target, AccumulatorPreservingMode::None);
-            // if (!done) {
-            //   // Make sure we are considered done if .next(), .done or .value
-            //   // fail.
-            //   done = true
-            //   var next_result = iterator.next()
-            //   var tmp_done = next_result.done
-            //   if (!tmp_done) {
-            //     value = next_result.value
-            //     done = false
-            //   }
-            // }
-            // if (done)
-            //   value = undefined
-            rt::object!(is_done = BytecodeLabels::construct(BytecodeGenerator::zone((*this).this_)));
-            BytecodeArrayBuilder::load_accumulator_with_register(
-                BytecodeGenerator::builder((*this).this_),
-                *(*this).done,
-            );
-            BytecodeArrayBuilder::jump_if_true(
-                BytecodeGenerator::builder((*this).this_),
-                ToBooleanMode::ConvertToBoolean,
-                BytecodeLabels::make(is_done),
-            );
-            BytecodeArrayBuilder::store_accumulator_in_register(
-                BytecodeArrayBuilder::load_true(BytecodeGenerator::builder((*this).this_)),
-                *(*this).done,
-            );
-            BytecodeGenerator::build_iterator_next((*this).this_, (*this).iterator, next_result);
-            BytecodeArrayBuilder::jump_if_true(
-                BytecodeArrayBuilder::load_named_property(
-                    BytecodeGenerator::builder((*this).this_),
-                    next_result,
-                    AstStringConstants::done_string(BytecodeGenerator::ast_string_constants((*this).this_)),
-                    BytecodeGenerator::feedback_index((*this).this_, next_done_load_slot),
-                ),
-                ToBooleanMode::ConvertToBoolean,
-                BytecodeLabels::make(is_done),
-            );
-            // Only do the assignment if this is not a hole (i.e. 'elided').
-            if !Expression::is_the_hole_literal(target) {
-                BytecodeArrayBuilder::load_accumulator_with_register(
-                    BytecodeArrayBuilder::store_accumulator_in_register(
-                        BytecodeArrayBuilder::load_false(BytecodeArrayBuilder::store_accumulator_in_register(
-                            BytecodeArrayBuilder::load_named_property(
-                                BytecodeGenerator::builder((*this).this_),
-                                next_result,
-                                AstStringConstants::value_string(BytecodeGenerator::ast_string_constants(
-                                    (*this).this_,
-                                )),
-                                BytecodeGenerator::feedback_index((*this).this_, next_value_load_slot),
-                            ),
-                            next_result,
-                        )),
-                        *(*this).done,
-                    ),
-                    next_result,
-                );
-                // [<pattern> = <init>] = <value>
-                //   becomes (roughly)
-                // temp = <value>.next();
-                // <pattern> = temp === undefined ? <init> : temp;
-                let mut do_assignment = BytecodeLabel::new();
-                if !default_value.is_null() {
-                    BytecodeArrayBuilder::jump_if_not_undefined(
-                        BytecodeGenerator::builder((*this).this_),
-                        &raw mut do_assignment,
-                    );
-                    // Since done == true => temp == undefined, jump directly to using
-                    // the default value for that case.
-                    BytecodeLabels::bind(is_done, BytecodeGenerator::builder((*this).this_));
-                    BytecodeGenerator::visit_in_hole_check_elision_scope_for_accumulator_value(
-                        (*this).this_,
-                        default_value,
-                    );
-                } else {
-                    BytecodeArrayBuilder::jump(BytecodeGenerator::builder((*this).this_), &raw mut do_assignment);
-                    BytecodeLabels::bind(is_done, BytecodeGenerator::builder((*this).this_));
-                    BytecodeArrayBuilder::load_undefined(BytecodeGenerator::builder((*this).this_));
-                }
-                BytecodeArrayBuilder::bind(BytecodeGenerator::builder((*this).this_), &raw mut do_assignment);
-                BytecodeGenerator::build_assignment(
-                    (*this).this_,
-                    &raw const lhs_data,
-                    *(*this).op,
-                    *(*this).lookup_hoisting_mode,
-                );
-            } else {
-                BytecodeArrayBuilder::store_accumulator_in_register(
-                    BytecodeArrayBuilder::load_false(BytecodeGenerator::builder((*this).this_)),
-                    *(*this).done,
-                );
-                BytecodeLabels::bind(is_done, BytecodeGenerator::builder((*this).this_));
-            }
-        }
-        if !spread.is_null() {
-            let _scope = rt::scoped(RegisterAllocationScope::new((*this).this_));
-            let mut is_done = BytecodeLabel::new();
-            // A spread is turned into a loop over the remainer of the iterator.
-            let mut target = Spread::expression(spread);
-            BytecodeArrayBuilder::set_expression_position(
-                BytecodeGenerator::builder((*this).this_),
-                spread as *mut Expression,
-            );
-            let lhs_data =
-                BytecodeGenerator::prepare_assignment_lhs((*this).this_, target, AccumulatorPreservingMode::None);
-            // var array = [];
-            let array = BytecodeRegisterAllocator::new_register(BytecodeGenerator::register_allocator((*this).this_));
-            BytecodeArrayBuilder::create_empty_array_literal(
-                BytecodeGenerator::builder((*this).this_),
-                BytecodeGenerator::feedback_index(
-                    (*this).this_,
-                    FeedbackVectorSpec::add_literal_slot(BytecodeGenerator::feedback_spec((*this).this_)),
-                ),
-            );
-            BytecodeArrayBuilder::store_accumulator_in_register(BytecodeGenerator::builder((*this).this_), array);
-            // If done, jump to assigning empty array
-            BytecodeArrayBuilder::load_accumulator_with_register(
-                BytecodeGenerator::builder((*this).this_),
-                *(*this).done,
-            );
-            BytecodeArrayBuilder::jump_if_true(
-                BytecodeGenerator::builder((*this).this_),
-                ToBooleanMode::ConvertToBoolean,
-                &raw mut is_done,
-            );
-            // var index = 0;
-            let index = BytecodeRegisterAllocator::new_register(BytecodeGenerator::register_allocator((*this).this_));
-            BytecodeArrayBuilder::load_literal(BytecodeGenerator::builder((*this).this_), Smi::zero());
-            BytecodeArrayBuilder::store_accumulator_in_register(BytecodeGenerator::builder((*this).this_), index);
-            // Set done to true, since it's guaranteed to be true by the time the
-            // array fill completes.
-            BytecodeArrayBuilder::store_accumulator_in_register(
-                BytecodeArrayBuilder::load_true(BytecodeGenerator::builder((*this).this_)),
-                *(*this).done,
-            );
-            // Fill the array with the iterator.
-            let element_slot =
-                FeedbackVectorSpec::add_store_in_array_literal_ic_slot(BytecodeGenerator::feedback_spec((*this).this_));
-            BytecodeGenerator::build_fill_array_with_iterator(
-                (*this).this_,
-                *(*this).iterator,
-                array,
-                index,
-                next_result,
-                next_value_load_slot,
-                next_done_load_slot,
-                element_slot,
-            );
-            BytecodeArrayBuilder::bind(BytecodeGenerator::builder((*this).this_), &raw mut is_done);
-            // Assign the array to the LHS.
-            BytecodeArrayBuilder::load_accumulator_with_register(BytecodeGenerator::builder((*this).this_), array);
-            BytecodeGenerator::build_assignment(
-                (*this).this_,
-                &raw const lhs_data,
-                *(*this).op,
-                *(*this).lookup_hoisting_mode,
-            );
-        }
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeGeneratorBuildDestructuringArrayAssignmentClosure {
-    /// Finish the iteration in the finally block.
-    pub this_: *mut BytecodeGenerator,
-    pub iterator: *mut BytecodeGeneratorIteratorRecord,
-    pub done: *mut Register,
-}
-
-impl BytecodeGeneratorBuildDestructuringArrayAssignmentClosure {
-    #[inline]
-    pub unsafe fn call(
-        this: *const Self,
-        iteration_continuation_token: Register,
-        iteration_continuation_result: Register,
-        message: Register,
-    ) {
-        // Finish the iteration in the finally block.
-        BytecodeGenerator::build_finalize_iteration(
-            (*this).this_,
-            *(*this).iterator,
-            *(*this).done,
-            iteration_continuation_token,
-        );
-    }
-}
-
-impl Call_3 for BytecodeGeneratorBuildDestructuringArrayAssignmentClosure_2 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) { BytecodeGeneratorBuildDestructuringArrayAssignmentClosure_2::call(this) }
-}
-
-impl Call_4 for BytecodeGeneratorBuildDestructuringArrayAssignmentClosure {
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        iteration_continuation_token: Register,
-        iteration_continuation_result: Register,
-        message: Register,
-    ) {
-        BytecodeGeneratorBuildDestructuringArrayAssignmentClosure::call(
-            this,
-            iteration_continuation_token,
-            iteration_continuation_result,
-            message,
-        )
-    }
-}
-
-impl BytecodeGenerator {
     /// Convert a destructuring assignment to an object literal into a sequence of
     /// property accesses into the value being assigned (in the accumulator).
     ///
@@ -9362,8 +8695,8 @@ impl BytecodeGenerator {
         let mut i: i32 = 0;
         let range = ObjectLiteral::properties(pattern);
         for pattern_property in rt::values(
-            ZoneList::<*mut ObjectLiteralProperty>::begin(range),
-            ZoneList::<*mut ObjectLiteralProperty>::end(range),
+            ZoneList::<*mut ObjectLiteralProperty>::begin_mut(range),
+            ZoneList::<*mut ObjectLiteralProperty>::end_mut(range),
         ) {
             let _inner_register_scope = rt::scoped(RegisterAllocationScope::new(this));
             // The key of the pattern becomes the key into the RHS value, and the value
@@ -9383,7 +8716,7 @@ impl BytecodeGenerator {
             let mut value_key = Register::new(Register::INVALID_INDEX);
             if !matches!(ObjectLiteralProperty::kind(pattern_property), ObjectLiteralPropertyKind::SPREAD) {
                 if Expression::is_property_name(pattern_key) {
-                    value_name = Literal::as_raw_property_name(AstNode::as_literal(pattern_key as *mut AstNode));
+                    value_name = Literal::as_raw_property_name(AstNode::as_literal_mut(pattern_key as *mut AstNode));
                 }
                 if ObjectLiteralBoilerplateBuilder::has_rest_property(ObjectLiteral::builder_mut(pattern))
                     || value_name.is_null()
@@ -9472,17 +8805,19 @@ impl BytecodeGenerator {
         // Assign the value to the LHS.
         match AssignmentLhsData::assign_type(lhs_data) {
             AssignType::NON_PROPERTY => {
-                let pattern_as_object = AstNode::as_object_literal(AssignmentLhsData::expr(lhs_data) as *mut AstNode);
+                let pattern_as_object =
+                    AstNode::as_object_literal_mut(AssignmentLhsData::expr(lhs_data) as *mut AstNode);
                 if !pattern_as_object.is_null() {
                     // Split object literals into destructuring.
                     Self::build_destructuring_object_assignment(this, pattern_as_object, op, lookup_hoisting_mode);
                 } else {
-                    let pattern_as_array = AstNode::as_array_literal(AssignmentLhsData::expr(lhs_data) as *mut AstNode);
+                    let pattern_as_array =
+                        AstNode::as_array_literal_mut(AssignmentLhsData::expr(lhs_data) as *mut AstNode);
                     if !pattern_as_array.is_null() {
                         // Split object literals into destructuring.
                         Self::build_destructuring_array_assignment(this, pattern_as_array, op, lookup_hoisting_mode);
                     } else {
-                        let proxy = AstNode::as_variable_proxy(AssignmentLhsData::expr(lhs_data) as *mut AstNode);
+                        let proxy = AstNode::as_variable_proxy_mut(AssignmentLhsData::expr(lhs_data) as *mut AstNode);
                         Self::build_variable_assignment(
                             this,
                             VariableProxy::var(proxy),
@@ -9509,7 +8844,7 @@ impl BytecodeGenerator {
                     value = BytecodeRegisterAllocator::new_register(Self::register_allocator(this));
                     BytecodeArrayBuilder::store_accumulator_in_register(Self::builder(this), value);
                 }
-                if (*V8_FLAGS.p()).private_field_bytecodes.to_bool() && AssignmentLhsData::is_private_field(lhs_data) {
+                if V8_FLAGS.private_field_bytecodes.to_bool() && AssignmentLhsData::is_private_field(lhs_data) {
                     let mut depth = AssignmentLhsData::depth(lhs_data);
                     let context = BytecodeGeneratorContextScope::previous(Self::execution_context(this), depth);
                     let context_reg: Register;
@@ -9622,7 +8957,8 @@ impl BytecodeGenerator {
         // the left-hand side value and performing a binary operation.
         match AssignmentLhsData::assign_type(&raw const lhs_data) {
             AssignType::NON_PROPERTY => {
-                let proxy = AstNode::as_variable_proxy(Assignment::target(expr as *const Assignment) as *mut AstNode);
+                let proxy =
+                    AstNode::as_variable_proxy_mut(Assignment::target(expr as *const Assignment) as *mut AstNode);
                 Self::build_variable_load(
                     this,
                     VariableProxy::var(proxy),
@@ -9640,7 +8976,7 @@ impl BytecodeGenerator {
             }
             AssignType::KEYED_PROPERTY => 'switch: {
                 let slot = FeedbackVectorSpec::add_keyed_load_ic_slot(Self::feedback_spec(this));
-                if (*V8_FLAGS.p()).private_field_bytecodes.to_bool()
+                if V8_FLAGS.private_field_bytecodes.to_bool()
                     && AssignmentLhsData::is_private_field(&raw const lhs_data)
                 {
                     let mut depth = AssignmentLhsData::depth(&raw const lhs_data);
@@ -9758,7 +9094,8 @@ impl BytecodeGenerator {
             BytecodeArrayBuilder::binary_operation_smi_literal(
                 Self::builder(this),
                 BinaryOperation::op(binop),
-                (*AstNode::as_literal(Assignment::value(expr as *const Assignment) as *mut AstNode)).as_smi_literal(),
+                (*AstNode::as_literal_mut(Assignment::value(expr as *const Assignment) as *mut AstNode))
+                    .as_smi_literal(),
                 FEEDBACK_IS_EMBEDDED,
             );
         } else {
@@ -10339,13 +9676,15 @@ impl BytecodeGenerator {
             }
             AssignType::NAMED_PROPERTY => {
                 BytecodeArrayBuilder::set_expression_position(Self::builder(this), property as *mut Expression);
-                let name = Literal::as_raw_property_name(AstNode::as_literal(Property::key(property) as *mut AstNode));
+                let name =
+                    Literal::as_raw_property_name(AstNode::as_literal_mut(Property::key(property) as *mut AstNode));
                 Self::build_load_named_property(this, Property::obj(property), obj, name);
             }
             AssignType::KEYED_PROPERTY => 'switch: {
-                if (*V8_FLAGS.p()).private_field_bytecodes.to_bool() && Property::is_private_reference(property) {
+                if V8_FLAGS.private_field_bytecodes.to_bool() && Property::is_private_reference(property) {
                     BytecodeArrayBuilder::set_expression_position(Self::builder(this), property as *mut Expression);
-                    let var = VariableProxy::var(AstNode::as_variable_proxy(Property::key(property) as *mut AstNode));
+                    let var =
+                        VariableProxy::var(AstNode::as_variable_proxy_mut(Property::key(property) as *mut AstNode));
                     let mut depth = BytecodeGeneratorContextScope::context_chain_depth(
                         Self::execution_context(this),
                         Variable::scope(var),
@@ -10410,7 +9749,7 @@ impl BytecodeGenerator {
     pub unsafe fn build_private_debug_dynamic_get(this: *mut Self, property: *mut Property, obj: Register) {
         let _scope = rt::scoped(RegisterAllocationScope::new(this));
         let args = BytecodeRegisterAllocator::new_register_list(Self::register_allocator(this), 2);
-        let private_name = VariableProxy::var(AstNode::as_variable_proxy(Property::key(property) as *mut AstNode));
+        let private_name = VariableProxy::var(AstNode::as_variable_proxy_mut(Property::key(property) as *mut AstNode));
         BytecodeArrayBuilder::call_runtime_with_args(
             BytecodeArrayBuilder::store_accumulator_in_register(
                 BytecodeArrayBuilder::load_literal_ast_raw_string(
@@ -10432,7 +9771,7 @@ impl BytecodeGenerator {
     ) {
         let _scope = rt::scoped(RegisterAllocationScope::new(this));
         let args = BytecodeRegisterAllocator::new_register_list(Self::register_allocator(this), 3);
-        let private_name = VariableProxy::var(AstNode::as_variable_proxy(Property::key(property) as *mut AstNode));
+        let private_name = VariableProxy::var(AstNode::as_variable_proxy_mut(Property::key(property) as *mut AstNode));
         BytecodeArrayBuilder::call_runtime_with_args(
             BytecodeArrayBuilder::move_register(
                 BytecodeArrayBuilder::store_accumulator_in_register(
@@ -10533,7 +9872,7 @@ impl BytecodeGenerator {
         private_name: *mut Variable,
         object_expression: *mut Expression,
     ) {
-        let scope = Scope::as_class_scope(Variable::scope(private_name));
+        let scope = Scope::as_class_scope_mut(Variable::scope(private_name));
         if Variable::is_static(private_name) {
             // For static private methods, "#privatemethod in ..." only returns true for
             // the class constructor.
@@ -10620,8 +9959,8 @@ impl BytecodeGenerator {
     }
 
     pub unsafe fn build_private_brand_check(this: *mut Self, property: *mut Property, object: Register) {
-        let private_name = VariableProxy::var(AstNode::as_variable_proxy(Property::key(property) as *mut AstNode));
-        let scope = Scope::as_class_scope(Variable::scope(private_name));
+        let private_name = VariableProxy::var(AstNode::as_variable_proxy_mut(Property::key(property) as *mut AstNode));
+        let scope = Scope::as_class_scope_mut(Variable::scope(private_name));
         BytecodeArrayBuilder::set_expression_position(Self::builder(this), property as *mut Expression);
         if Variable::is_static(private_name) {
             // For static private methods, the only valid receiver is the class.
@@ -10727,7 +10066,7 @@ impl BytecodeGenerator {
         opt_receiver_out: Register,
     ) {
         let _register_scope = rt::scoped(RegisterAllocationScope::new(this));
-        if (*V8_FLAGS.p()).super_ic.to_bool() {
+        if V8_FLAGS.super_ic.to_bool() {
             let receiver = BytecodeRegisterAllocator::new_register(Self::register_allocator(this));
             Self::build_this_variable_load(this);
             BytecodeArrayBuilder::store_accumulator_in_register(Self::builder(this), receiver);
@@ -10740,7 +10079,7 @@ impl BytecodeGenerator {
                 TypeofMode::NotInside,
             );
             BytecodeArrayBuilder::set_expression_position(Self::builder(this), property as *mut Expression);
-            let name = Literal::as_raw_property_name(AstNode::as_literal(Property::key(property) as *mut AstNode));
+            let name = Literal::as_raw_property_name(AstNode::as_literal_mut(Property::key(property) as *mut AstNode));
             let slot = Self::get_cached_load_super_ic_slot(this, name);
             BytecodeArrayBuilder::load_named_property_from_super(
                 Self::builder(this),
@@ -10769,7 +10108,7 @@ impl BytecodeGenerator {
                 BytecodeArrayBuilder::store_accumulator_in_register(
                     BytecodeArrayBuilder::load_literal_ast_raw_string(
                         Self::builder(this),
-                        Literal::as_raw_property_name(AstNode::as_literal(Property::key(property) as *mut AstNode)),
+                        Literal::as_raw_property_name(AstNode::as_literal_mut(Property::key(property) as *mut AstNode)),
                     ),
                     args.index(2),
                 ),
@@ -10812,67 +10151,18 @@ impl BytecodeGenerator {
         }
     }
 
-    pub unsafe fn build_optional_chain(this: *mut Self, expression_func: VisitOptionalChainClosure) {
-        Self::build_optional_chain_expression_func::<VisitOptionalChainClosure, BuildOptionalChainClosure>(
-            this,
-            expression_func,
-            BuildOptionalChainClosure { this_: this },
-        );
+    pub unsafe fn build_optional_chain(this: *mut Self, expression_func: impl Fn() + Copy) {
+        Self::build_optional_chain_with_else_func(this, expression_func, move || {
+            BytecodeArrayBuilder::load_undefined(Self::builder(this));
+        });
     }
-}
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BuildOptionalChainClosure {
-    pub this_: *mut BytecodeGenerator,
-}
-
-impl BuildOptionalChainClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self) {
-        BytecodeArrayBuilder::load_undefined(BytecodeGenerator::builder((*this).this_));
+    pub unsafe fn visit_optional_chain(this: *mut Self, expr: *mut OptionalChain) {
+        Self::build_optional_chain(this, move || {
+            Self::visit_for_accumulator_value(this, (*expr).expression());
+        });
     }
-}
 
-pub trait Call_6: Sized {
-    unsafe fn call(this: *const Self);
-}
-
-impl Call_6 for BuildOptionalChainClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) { BuildOptionalChainClosure::call(this) }
-}
-
-impl BytecodeGenerator {
-    pub unsafe fn visit_optional_chain(this: *mut Self, mut expr: *mut OptionalChain) {
-        Self::build_optional_chain(this, VisitOptionalChainClosure { this_: this, expr: &raw mut expr });
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct VisitOptionalChainClosure {
-    pub this_: *mut BytecodeGenerator,
-    pub expr: *mut *mut OptionalChain,
-}
-
-impl VisitOptionalChainClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self) {
-        BytecodeGenerator::visit_for_accumulator_value((*this).this_, (**(*this).expr).expression());
-    }
-}
-
-pub trait Call_7: Sized {
-    unsafe fn call(this: *const Self);
-}
-
-impl Call_7 for VisitOptionalChainClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) { VisitOptionalChainClosure::call(this) }
-}
-
-impl BytecodeGenerator {
     pub unsafe fn visit_property(this: *mut Self, expr: *mut Property) {
         let property_kind = Property::get_assign_type(expr);
         if !matches!(property_kind, AssignType::NAMED_SUPER_PROPERTY | AssignType::KEYED_SUPER_PROPERTY) {
@@ -10899,9 +10189,9 @@ impl BytecodeGenerator {
         }
     }
 
-    pub unsafe fn visit_call(this: *mut Self, mut expr: *mut ast::Call) {
+    pub unsafe fn visit_call(this: *mut Self, mut expr: *mut Call) {
         let callee_expr = CallBase::expression(expr as *const CallBase);
-        let call_type = ast::Call::get_call_type(expr);
+        let call_type = Call::get_call_type(expr);
         if matches!(call_type, CallType::SUPER_CALL) {
             Self::visit_call_super(this, expr);
             return;
@@ -10921,7 +10211,7 @@ impl BytecodeGenerator {
         // %reflect_apply so we can extract the first argument for eval resolution.
         let spread_position = CallBase::spread_position(expr as *const CallBase);
         let eval_with_final_spread = matches!(spread_position, SpreadPosition::HasFinalSpread)
-            && ast::Call::is_possibly_eval(expr)
+            && Call::is_possibly_eval(expr)
             && ZoneList::<*mut Expression>::length(CallBase::arguments(expr as *const CallBase)) > 0;
         let use_reflect_apply = matches!(spread_position, SpreadPosition::HasNonFinalSpread) || eval_with_final_spread;
         // Grow the args list as we visit receiver / arguments to avoid allocating all
@@ -10942,7 +10232,7 @@ impl BytecodeGenerator {
         // the semantics of the underlying call type.
         match call_type {
             CallType::NAMED_PROPERTY_CALL | CallType::KEYED_PROPERTY_CALL | CallType::PRIVATE_CALL => {
-                let mut property = AstNode::as_property(callee_expr as *mut AstNode);
+                let property = AstNode::as_property(callee_expr as *mut AstNode);
                 Self::visit_and_push_into_register_list(this, Property::obj(property), &raw mut args);
                 Self::visit_property_load_for_register(this, args.last_register(), property, callee);
             }
@@ -10956,7 +10246,7 @@ impl BytecodeGenerator {
                     Self::build_push_undefined_into_register_list(this, &raw mut args);
                 }
                 // Load callee as a global variable.
-                let proxy = AstNode::as_variable_proxy(callee_expr as *mut AstNode);
+                let proxy = AstNode::as_variable_proxy_mut(callee_expr as *mut AstNode);
                 Self::build_variable_load_for_accumulator_value(
                     this,
                     VariableProxy::var(proxy),
@@ -10973,7 +10263,7 @@ impl BytecodeGenerator {
                     let name = BytecodeRegisterAllocator::new_register(Self::register_allocator(this));
                     // Call %LoadLookupSlotForCall to get the callee and receiver.
                     let result_pair = BytecodeRegisterAllocator::new_register_list(Self::register_allocator(this), 2);
-                    let variable = VariableProxy::var(AstNode::as_variable_proxy(callee_expr as *mut AstNode));
+                    let variable = VariableProxy::var(AstNode::as_variable_proxy_mut(callee_expr as *mut AstNode));
                     BytecodeArrayBuilder::move_register(
                         BytecodeArrayBuilder::move_register(
                             BytecodeArrayBuilder::call_runtime_for_pair_register(
@@ -11010,14 +10300,14 @@ impl BytecodeGenerator {
             CallType::NAMED_SUPER_PROPERTY_CALL => {
                 let receiver =
                     BytecodeRegisterAllocator::grow_register_list(Self::register_allocator(this), &raw mut args);
-                let mut property = AstNode::as_property(callee_expr as *mut AstNode);
+                let property = AstNode::as_property(callee_expr as *mut AstNode);
                 Self::visit_named_super_property_load(this, property, receiver);
                 BytecodeArrayBuilder::store_accumulator_in_register(Self::builder(this), callee);
             }
             CallType::KEYED_SUPER_PROPERTY_CALL => {
                 let receiver =
                     BytecodeRegisterAllocator::grow_register_list(Self::register_allocator(this), &raw mut args);
-                let mut property = AstNode::as_property(callee_expr as *mut AstNode);
+                let property = AstNode::as_property(callee_expr as *mut AstNode);
                 Self::visit_keyed_super_property_load(this, property, receiver);
                 BytecodeArrayBuilder::store_accumulator_in_register(Self::builder(this), callee);
             }
@@ -11025,14 +10315,25 @@ impl BytecodeGenerator {
             | CallType::KEYED_OPTIONAL_CHAIN_PROPERTY_CALL
             | CallType::PRIVATE_OPTIONAL_CHAIN_CALL => {
                 let chain = AstNode::as_optional_chain(callee_expr as *mut AstNode);
-                let mut property = AstNode::as_property((*chain).expression() as *mut AstNode);
-                Self::build_optional_chain_expression_func::<
-                    BytecodeGeneratorVisitCallClosure,
-                    BytecodeGeneratorVisitCallClosure_2,
-                >(
+                let property = AstNode::as_property((*chain).expression() as *mut AstNode);
+                Self::build_optional_chain_with_else_func(
                     this,
-                    BytecodeGeneratorVisitCallClosure { this_: this, property: &raw mut property, args: &raw mut args },
-                    BytecodeGeneratorVisitCallClosure_2 { this_: this, args: &raw mut args },
+                    {
+                        let args = &raw mut args;
+                        move || {
+                            Self::visit_and_push_into_register_list(this, Property::obj(property), args);
+                            Self::visit_property_load(this, (*args).last_register(), property);
+                        }
+                    },
+                    {
+                        let args = &raw const args;
+                        move || {
+                            BytecodeArrayBuilder::store_accumulator_in_register(
+                                BytecodeArrayBuilder::load_undefined(Self::builder(this)),
+                                (*args).last_register(),
+                            );
+                        }
+                    },
                 );
                 BytecodeArrayBuilder::store_accumulator_in_register(Self::builder(this), callee);
             }
@@ -11040,7 +10341,7 @@ impl BytecodeGenerator {
                 unreachable!();
             }
         }
-        if ast::Call::is_optional_chain_link(expr) {
+        if Call::is_optional_chain_link(expr) {
             let right_range = Self::allocate_block_coverage_slot_if_enabled(
                 this,
                 &raw mut (*expr).base.base.base,
@@ -11081,7 +10382,7 @@ impl BytecodeGenerator {
         }
         // Resolve callee for a potential direct eval call. This block will mutate the
         // callee value.
-        if ast::Call::is_possibly_eval(expr)
+        if Call::is_possibly_eval(expr)
             && ZoneList::<*mut Expression>::length(CallBase::arguments(expr as *const CallBase)) > 0
         {
             let _inner_register_scope = rt::scoped(RegisterAllocationScope::new(this));
@@ -11118,12 +10419,12 @@ impl BytecodeGenerator {
                 scope_with_context = Scope::get_outer_scope_with_context(scope_with_context);
             } else if Scope::is_class_scope(scope_with_context) {
                 private_name_lookup_skips_outer_class =
-                    ClassScope::is_parsing_heritage(Scope::as_class_scope(scope_with_context));
+                    ClassScope::is_parsing_heritage(Scope::as_class_scope_mut(scope_with_context));
             }
             if !scope_with_context.is_null()
                 && Scope::is_outer_scope_up_to_closure_scope_of(scope_with_context, Self::current_scope(this))
             {
-                ZoneVectorCall::emplace_back_ptr_ref(
+                ZoneVector::<pair<*mut Call, *mut Scope>>::emplace_back_ptr_ref(
                     &raw mut (*this).eval_calls,
                     &raw mut expr,
                     &raw mut scope_with_context,
@@ -11149,7 +10450,7 @@ impl BytecodeGenerator {
                                 ),
                                 runtime_call_args.index(3),
                             ),
-                            Smi::from_int(ast::Call::eval_scope_info_index(expr) as i32),
+                            Smi::from_int(Call::eval_scope_info_index(expr) as i32),
                         ),
                         runtime_call_args.index(4),
                     ),
@@ -11200,57 +10501,8 @@ impl BytecodeGenerator {
             );
         }
     }
-}
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeGeneratorVisitCallClosure {
-    pub this_: *mut BytecodeGenerator,
-    pub property: *mut *mut Property,
-    pub args: *mut RegisterList,
-}
-
-impl BytecodeGeneratorVisitCallClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self) {
-        BytecodeGenerator::visit_and_push_into_register_list(
-            (*this).this_,
-            Property::obj(*(*this).property),
-            (*this).args,
-        );
-        BytecodeGenerator::visit_property_load((*this).this_, (*(*this).args).last_register(), *(*this).property);
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BytecodeGeneratorVisitCallClosure_2 {
-    pub this_: *mut BytecodeGenerator,
-    pub args: *mut RegisterList,
-}
-
-impl BytecodeGeneratorVisitCallClosure_2 {
-    #[inline]
-    pub unsafe fn call(this: *const Self) {
-        BytecodeArrayBuilder::store_accumulator_in_register(
-            BytecodeArrayBuilder::load_undefined(BytecodeGenerator::builder((*this).this_)),
-            (*(*this).args).last_register(),
-        );
-    }
-}
-
-impl Call_7 for BytecodeGeneratorVisitCallClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) { BytecodeGeneratorVisitCallClosure::call(this) }
-}
-
-impl Call_6 for BytecodeGeneratorVisitCallClosure_2 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) { BytecodeGeneratorVisitCallClosure_2::call(this) }
-}
-
-impl BytecodeGenerator {
-    pub unsafe fn visit_call_super(this: *mut Self, expr: *mut ast::Call) {
+    pub unsafe fn visit_call_super(this: *mut Self, expr: *mut Call) {
         let _register_scope = rt::scoped(RegisterAllocationScope::new(this));
         let super_ = AstNode::as_super_call_reference(CallBase::expression(expr as *const CallBase) as *mut AstNode);
         let args = CallBase::arguments(expr as *const CallBase);
@@ -11391,7 +10643,7 @@ impl BytecodeGenerator {
         // keep the brand variable, so we can just get the brand variable
         // from the outer scope.
         if DeclarationScope::class_scope_has_private_brand(constructor_scope) {
-            let class_scope = Scope::as_class_scope(Scope::outer_scope(constructor_scope as *const Scope));
+            let class_scope = Scope::as_class_scope_mut(Scope::outer_scope(constructor_scope as *const Scope));
             let brand = ClassScope::brand(class_scope);
             Self::build_private_brand_initialization(this, instance, brand);
         }
@@ -11419,7 +10671,7 @@ impl BytecodeGenerator {
         constructor: Register,
         super_ctor_call_done: *mut BytecodeLabel,
     ) {
-        let omit_super_ctor = (*V8_FLAGS.p()).omit_default_ctors.to_bool()
+        let omit_super_ctor = V8_FLAGS.omit_default_ctors.to_bool()
             && is_derived_constructor(FunctionLiteral::kind(UnoptimizedCompilationInfo::literal(Self::info(this))));
         if omit_super_ctor {
             Self::build_super_call_optimization(this, this_function, new_target, constructor, super_ctor_call_done);
@@ -11555,7 +10807,7 @@ impl BytecodeGenerator {
         if (*expr).base.is_variable_proxy() {
             // Typeof does not throw a reference error on global variables, hence we
             // perform a non-contextual load in case the operand is a variable proxy.
-            let proxy = AstNode::as_variable_proxy(expr as *mut AstNode);
+            let proxy = AstNode::as_variable_proxy_mut(expr as *mut AstNode);
             Self::build_variable_load_for_accumulator_value(
                 this,
                 VariableProxy::var(proxy),
@@ -11688,11 +10940,11 @@ impl BytecodeGenerator {
                 BytecodeArrayBuilder::load_true(Self::builder(this));
             }
         } else if (*expr).base.is_variable_proxy()
-            && !VariableProxy::is_new_target(AstNode::as_variable_proxy(expr as *mut AstNode))
+            && !VariableProxy::is_new_target(AstNode::as_variable_proxy_mut(expr as *mut AstNode))
         {
             // Delete of an unqualified identifier is allowed in sloppy mode but is
             // not allowed in strict mode.
-            let variable = VariableProxy::var(AstNode::as_variable_proxy(expr as *mut AstNode));
+            let variable = VariableProxy::var(AstNode::as_variable_proxy_mut(expr as *mut AstNode));
             match Variable::location(variable) {
                 VariableLocation::PARAMETER
                 | VariableLocation::LOCAL
@@ -11748,7 +11000,7 @@ impl BytecodeGenerator {
         let mut name = std::ptr::null::<AstRawString>();
         match assign_type {
             AssignType::NON_PROPERTY => {
-                let proxy = AstNode::as_variable_proxy((*expr).expression() as *mut AstNode);
+                let proxy = AstNode::as_variable_proxy_mut((*expr).expression() as *mut AstNode);
                 Self::build_variable_load_for_accumulator_value(
                     this,
                     VariableProxy::var(proxy),
@@ -11758,7 +11010,7 @@ impl BytecodeGenerator {
             }
             AssignType::NAMED_PROPERTY => {
                 object = Self::visit_for_register_value(this, Property::obj(property));
-                name = Literal::as_raw_property_name(AstNode::as_literal(Property::key(property) as *mut AstNode));
+                name = Literal::as_raw_property_name(AstNode::as_literal_mut(Property::key(property) as *mut AstNode));
                 BytecodeArrayBuilder::load_named_property(
                     Self::builder(this),
                     object,
@@ -11768,8 +11020,9 @@ impl BytecodeGenerator {
             }
             AssignType::KEYED_PROPERTY => 'switch: {
                 object = Self::visit_for_register_value(this, Property::obj(property));
-                if (*V8_FLAGS.p()).private_field_bytecodes.to_bool() && Property::is_private_reference(property) {
-                    let var = VariableProxy::var(AstNode::as_variable_proxy(Property::key(property) as *mut AstNode));
+                if V8_FLAGS.private_field_bytecodes.to_bool() && Property::is_private_reference(property) {
+                    let var =
+                        VariableProxy::var(AstNode::as_variable_proxy_mut(Property::key(property) as *mut AstNode));
                     let mut depth = BytecodeGeneratorContextScope::context_chain_depth(
                         Self::execution_context(this),
                         Variable::scope(var),
@@ -11823,7 +11076,9 @@ impl BytecodeGenerator {
                     BytecodeArrayBuilder::store_accumulator_in_register(
                         BytecodeArrayBuilder::load_literal_ast_raw_string(
                             Self::builder(this),
-                            Literal::as_raw_property_name(AstNode::as_literal(Property::key(property) as *mut AstNode)),
+                            Literal::as_raw_property_name(AstNode::as_literal_mut(
+                                Property::key(property) as *mut AstNode
+                            )),
                         ),
                         load_super_args.index(2),
                     ),
@@ -11903,7 +11158,7 @@ impl BytecodeGenerator {
         BytecodeArrayBuilder::set_expression_position(Self::builder(this), expr as *mut Expression);
         match assign_type {
             AssignType::NON_PROPERTY => {
-                let proxy = AstNode::as_variable_proxy((*expr).expression() as *mut AstNode);
+                let proxy = AstNode::as_variable_proxy_mut((*expr).expression() as *mut AstNode);
                 Self::build_variable_assignment(
                     this,
                     VariableProxy::var(proxy),
@@ -11938,8 +11193,9 @@ impl BytecodeGenerator {
                     value = BytecodeRegisterAllocator::new_register(Self::register_allocator(this));
                     BytecodeArrayBuilder::store_accumulator_in_register(Self::builder(this), value);
                 }
-                if (*V8_FLAGS.p()).private_field_bytecodes.to_bool() && Property::is_private_reference(property) {
-                    let var = VariableProxy::var(AstNode::as_variable_proxy(Property::key(property) as *mut AstNode));
+                if V8_FLAGS.private_field_bytecodes.to_bool() && Property::is_private_reference(property) {
+                    let var =
+                        VariableProxy::var(AstNode::as_variable_proxy_mut(Property::key(property) as *mut AstNode));
                     let mut depth = BytecodeGeneratorContextScope::context_chain_depth(
                         Self::execution_context(this),
                         Variable::scope(var),
@@ -12102,7 +11358,7 @@ impl BytecodeGenerator {
     }
 
     pub unsafe fn is_local_variable_with_internalized_string_hint(this: *mut Self, expr: *mut Expression) -> bool {
-        let proxy = AstNode::as_variable_proxy(expr as *mut AstNode);
+        let proxy = AstNode::as_variable_proxy_mut(expr as *mut AstNode);
         !proxy.is_null()
             && VariableProxy::is_resolved(proxy)
             && Variable::is_stack_local(VariableProxy::var(proxy))
@@ -12132,7 +11388,7 @@ pub unsafe fn is_literal_compare_typeof(
     // which applies invert_control_flow in test context.
     // See ParseBinaryContinuation in parser-base.h.
     if is_typeof(CompareOperation::left(expr)) && Expression::is_string_literal(CompareOperation::right(expr)) {
-        let right_lit = AstNode::as_literal(CompareOperation::right(expr) as *mut AstNode);
+        let right_lit = AstNode::as_literal_mut(CompareOperation::right(expr) as *mut AstNode);
         if Token::is_equality_op(CompareOperation::op(expr)) {
             // typeof(x) === 'string'
             *flag = TestTypeOfFlags::get_flag_for_literal(ast_constants, right_lit);
@@ -12161,7 +11417,7 @@ pub unsafe fn is_literal_compare_typeof(
         return true;
     }
     if is_typeof(CompareOperation::right(expr)) && Expression::is_string_literal(CompareOperation::left(expr)) {
-        let left_lit = AstNode::as_literal(CompareOperation::left(expr) as *mut AstNode);
+        let left_lit = AstNode::as_literal_mut(CompareOperation::left(expr) as *mut AstNode);
         if Token::is_equality_op(CompareOperation::op(expr)) {
             // 'string' === typeof(x)
             *flag = TestTypeOfFlags::get_flag_for_literal(ast_constants, left_lit);
@@ -12238,14 +11494,15 @@ impl BytecodeGenerator {
                 Self::builder(this),
                 Self::get_register_for_local_variable(
                     this,
-                    VariableProxy::var(AstNode::as_variable_proxy(sub_expr as *mut AstNode)),
+                    VariableProxy::var(AstNode::as_variable_proxy_mut(sub_expr as *mut AstNode)),
                 ),
             );
         } else {
             if matches!(CompareOperation::op(expr), TokenValue::In)
                 && Expression::is_private_name(CompareOperation::left(expr))
             {
-                let var = VariableProxy::var(AstNode::as_variable_proxy(CompareOperation::left(expr) as *mut AstNode));
+                let var =
+                    VariableProxy::var(AstNode::as_variable_proxy_mut(CompareOperation::left(expr) as *mut AstNode));
                 if is_private_method_or_accessor_variable_mode(Variable::mode(var)) {
                     Self::build_private_method_in(this, var, CompareOperation::right(expr));
                     return;
@@ -12291,17 +11548,17 @@ impl BytecodeGenerator {
         // string-literal, string-literal but no property-key.
         let maybe_emit_specialized_string_add = matches!(BinaryOperation::op(expr), TokenValue::Add)
             && ExpressionResultScope::is_value_as_property_key(Self::execution_result(this))
-            && (*V8_FLAGS.p()).cache_property_key_string_adds.to_bool();
+            && V8_FLAGS.cache_property_key_string_adds.to_bool();
         let mut emit_add_string_constant_internalize = false;
         let mut as_variant = AddStringConstantAndInternalizeVariant::LhsIsStringConstant;
         if maybe_emit_specialized_string_add {
             // Is lhs a string constant?
             emit_add_string_constant_internalize = (*BinaryOperation::left(expr)).base.is_literal()
-                && (*AstNode::as_literal(BinaryOperation::left(expr) as *mut AstNode)).is_raw_string();
+                && (*AstNode::as_literal_mut(BinaryOperation::left(expr) as *mut AstNode)).is_raw_string();
             if !emit_add_string_constant_internalize {
                 // Is rhs a string constant?
                 emit_add_string_constant_internalize = (*BinaryOperation::right(expr)).base.is_literal()
-                    && (*AstNode::as_literal(BinaryOperation::right(expr) as *mut AstNode)).is_raw_string();
+                    && (*AstNode::as_literal_mut(BinaryOperation::right(expr) as *mut AstNode)).is_raw_string();
                 if emit_add_string_constant_internalize {
                     as_variant = AddStringConstantAndInternalizeVariant::RhsIsStringConstant;
                 }
@@ -12372,7 +11629,7 @@ impl BytecodeGenerator {
                     BytecodeArrayBuilder::binary_operation_smi_literal(
                         Self::builder(this),
                         NaryOperation::op(expr),
-                        (*AstNode::as_literal(NaryOperation::subsequent(expr, i) as *mut AstNode)).as_smi_literal(),
+                        (*AstNode::as_literal_mut(NaryOperation::subsequent(expr, i) as *mut AstNode)).as_smi_literal(),
                         FEEDBACK_IS_EMBEDDED,
                     );
                 } else {
@@ -12637,7 +11894,7 @@ impl BytecodeGenerator {
     pub unsafe fn visit_get_template_object(this: *mut Self, expr: *mut GetTemplateObject) {
         BytecodeArrayBuilder::set_expression_position(Self::builder(this), expr as *mut Expression);
         let entry = BytecodeArrayBuilder::allocate_deferred_constant_pool_entry(Self::builder(this));
-        ZoneVectorGetTemplateObject::push_back_move_3(
+        ZoneVector::<pair<*mut GetTemplateObject, usize>>::push_back_2(
             &raw mut (*this).template_objects,
             &mut make_pair::<*mut GetTemplateObject, usize>(expr, entry),
         );
@@ -12946,13 +12203,13 @@ impl BytecodeGenerator {
 
     pub unsafe fn visit_nary_logical_or_expression(this: *mut Self, expr: *mut NaryOperation) {
         let first = NaryOperation::first(expr);
-        rt::object!(coverage_slots = NaryCodeCoverageSlots::construct(this, expr));
+        rt::scoped!(NaryCodeCoverageSlots, coverage_slots = NaryCodeCoverageSlots::new(this, expr));
         if ExpressionResultScope::is_test(Self::execution_result(this)) {
             let test_result = ExpressionResultScope::as_test(Self::execution_result(this));
             if Expression::to_boolean_is_true(first) {
                 BytecodeArrayBuilder::jump(Self::builder(this), TestResultScope::new_then_label(test_result));
             } else {
-                Self::visit_nary_logical_test(this, TokenValue::Or, expr, coverage_slots);
+                Self::visit_nary_logical_test(this, TokenValue::Or, expr, &raw const coverage_slots);
             }
             TestResultScope::set_result_consumed_by_test(test_result);
         } else {
@@ -12961,7 +12218,7 @@ impl BytecodeGenerator {
                 this,
                 first,
                 end_labels,
-                NaryCodeCoverageSlots::get_slot_for(coverage_slots, 0),
+                NaryCodeCoverageSlots::get_slot_for(&raw const coverage_slots, 0),
             ) {
                 return;
             }
@@ -12972,7 +12229,7 @@ impl BytecodeGenerator {
                     this,
                     NaryOperation::subsequent(expr, i),
                     end_labels,
-                    NaryCodeCoverageSlots::get_slot_for(coverage_slots, i + 1),
+                    NaryCodeCoverageSlots::get_slot_for(&raw const coverage_slots, i + 1),
                 ) {
                     return;
                 }
@@ -13016,13 +12273,13 @@ impl BytecodeGenerator {
 
     pub unsafe fn visit_nary_logical_and_expression(this: *mut Self, expr: *mut NaryOperation) {
         let first = NaryOperation::first(expr);
-        rt::object!(coverage_slots = NaryCodeCoverageSlots::construct(this, expr));
+        rt::scoped!(NaryCodeCoverageSlots, coverage_slots = NaryCodeCoverageSlots::new(this, expr));
         if ExpressionResultScope::is_test(Self::execution_result(this)) {
             let test_result = ExpressionResultScope::as_test(Self::execution_result(this));
             if Expression::to_boolean_is_false(first) {
                 BytecodeArrayBuilder::jump(Self::builder(this), TestResultScope::new_else_label(test_result));
             } else {
-                Self::visit_nary_logical_test(this, TokenValue::And, expr, coverage_slots);
+                Self::visit_nary_logical_test(this, TokenValue::And, expr, &raw const coverage_slots);
             }
             TestResultScope::set_result_consumed_by_test(test_result);
         } else {
@@ -13031,7 +12288,7 @@ impl BytecodeGenerator {
                 this,
                 first,
                 end_labels,
-                NaryCodeCoverageSlots::get_slot_for(coverage_slots, 0),
+                NaryCodeCoverageSlots::get_slot_for(&raw const coverage_slots, 0),
             ) {
                 return;
             }
@@ -13042,7 +12299,7 @@ impl BytecodeGenerator {
                     this,
                     NaryOperation::subsequent(expr, i),
                     end_labels,
-                    NaryCodeCoverageSlots::get_slot_for(coverage_slots, i + 1),
+                    NaryCodeCoverageSlots::get_slot_for(&raw const coverage_slots, i + 1),
                 ) {
                     return;
                 }
@@ -13087,13 +12344,13 @@ impl BytecodeGenerator {
 
     pub unsafe fn visit_nary_nullish_expression(this: *mut Self, expr: *mut NaryOperation) {
         let first = NaryOperation::first(expr);
-        rt::object!(coverage_slots = NaryCodeCoverageSlots::construct(this, expr));
+        rt::scoped!(NaryCodeCoverageSlots, coverage_slots = NaryCodeCoverageSlots::new(this, expr));
         if ExpressionResultScope::is_test(Self::execution_result(this)) {
             let test_result = ExpressionResultScope::as_test(Self::execution_result(this));
             if Expression::is_literal_but_not_null_or_undefined(first) && Expression::to_boolean_is_true(first) {
                 BytecodeArrayBuilder::jump(Self::builder(this), TestResultScope::new_then_label(test_result));
             } else {
-                Self::visit_nary_logical_test(this, TokenValue::Nullish, expr, coverage_slots);
+                Self::visit_nary_logical_test(this, TokenValue::Nullish, expr, &raw const coverage_slots);
             }
             TestResultScope::set_result_consumed_by_test(test_result);
         } else {
@@ -13102,7 +12359,7 @@ impl BytecodeGenerator {
                 this,
                 first,
                 end_labels,
-                NaryCodeCoverageSlots::get_slot_for(coverage_slots, 0),
+                NaryCodeCoverageSlots::get_slot_for(&raw const coverage_slots, 0),
             ) {
                 return;
             }
@@ -13113,7 +12370,7 @@ impl BytecodeGenerator {
                     this,
                     NaryOperation::subsequent(expr, i),
                     end_labels,
-                    NaryCodeCoverageSlots::get_slot_for(coverage_slots, i + 1),
+                    NaryCodeCoverageSlots::get_slot_for(&raw const coverage_slots, i + 1),
                 ) {
                     return;
                 }
@@ -13132,7 +12389,7 @@ impl BytecodeGenerator {
     pub unsafe fn build_new_local_activation_context(this: *mut Self) {
         rt::object!(value_execution_result = ValueResultScope::construct(this));
         let scope = Self::closure_scope(this) as *mut Scope;
-        let _cmp = cmp_eq_impl_scope(Self::current_scope(this), Self::closure_scope(this));
+        let _cmp = cmp_eq_impl_ptr_7::<Scope, DeclarationScope>(Self::current_scope(this), Self::closure_scope(this));
         rt::check!(_cmp, v8_fatal, c"current_scope() == closure_scope()");
         // Create the appropriate context.
         let slot_count = Scope::num_heap_slots(scope).wrapping_sub(ContextField::MIN_CONTEXT_SLOTS as i32);
@@ -13364,7 +12621,7 @@ impl BytecodeGenerator {
             BytecodeArrayBuilder::store_accumulator_in_register(
                 BytecodeArrayBuilder::load_literal_ast_raw_string(
                     Self::builder(this),
-                    Literal::as_raw_string(AstNode::as_literal((*property).key() as *mut AstNode)),
+                    Literal::as_raw_string(AstNode::as_literal_mut((*property).key() as *mut AstNode)),
                 ),
                 out_reg,
             );
@@ -13735,14 +12992,14 @@ impl BytecodeGenerator {
         expr: *const Expression,
         name: *const AstRawString,
     ) -> FeedbackSlot {
-        if !(*V8_FLAGS.p()).ignition_share_named_property_feedback.to_bool() {
+        if !V8_FLAGS.ignition_share_named_property_feedback.to_bool() {
             return FeedbackVectorSpec::add_load_ic_slot(Self::feedback_spec(this));
         }
         let slot_kind = SlotKind::LoadProperty;
         if !(*expr).base.is_variable_proxy() {
             return FeedbackVectorSpec::add_load_ic_slot(Self::feedback_spec(this));
         }
-        let proxy = AstNode::as_variable_proxy_const(expr as *const AstNode);
+        let proxy = AstNode::as_variable_proxy(expr as *const AstNode);
         let mut slot = FeedbackSlot::with_id(FeedbackSlotCache::get_i32(
             Self::feedback_slot_cache(this),
             slot_kind,
@@ -13764,7 +13021,7 @@ impl BytecodeGenerator {
     }
 
     pub unsafe fn get_cached_load_super_ic_slot(this: *mut Self, name: *const AstRawString) -> FeedbackSlot {
-        if !(*V8_FLAGS.p()).ignition_share_named_property_feedback.to_bool() {
+        if !V8_FLAGS.ignition_share_named_property_feedback.to_bool() {
             return FeedbackVectorSpec::add_load_ic_slot(Self::feedback_spec(this));
         }
         let slot_kind = SlotKind::LoadSuperProperty;
@@ -13791,7 +13048,7 @@ impl BytecodeGenerator {
         expr: *const Expression,
         name: *const AstRawString,
     ) -> FeedbackSlot {
-        if !(*V8_FLAGS.p()).ignition_share_named_property_feedback.to_bool() {
+        if !V8_FLAGS.ignition_share_named_property_feedback.to_bool() {
             return FeedbackVectorSpec::add_store_ic_slot(Self::feedback_spec(this), Self::language_mode(this));
         }
         let slot_kind: SlotKind =
@@ -13799,7 +13056,7 @@ impl BytecodeGenerator {
         if !(*expr).base.is_variable_proxy() {
             return FeedbackVectorSpec::add_store_ic_slot(Self::feedback_spec(this), Self::language_mode(this));
         }
-        let proxy = AstNode::as_variable_proxy_const(expr as *const AstNode);
+        let proxy = AstNode::as_variable_proxy(expr as *const AstNode);
         let mut slot = FeedbackSlot::with_id(FeedbackSlotCache::get_i32(
             Self::feedback_slot_cache(this),
             slot_kind,
@@ -13832,3 +13089,9 @@ impl BytecodeGenerator {
         SharedFeedbackSlot::get(&raw mut (*this).dummy_feedback_slot)
     }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../embed/src/interpreter/bytecode_generator.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

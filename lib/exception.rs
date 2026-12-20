@@ -8,9 +8,9 @@
 //
 // From third_party/libc++/src/include/__exception/exception.h, third_party/libc++/src/include/__exception/exception_ptr.h
 
-use crate::imports::{destroy_37, exception_vtable};
+use crate::imports::{dispose_36, exception_vtable};
 #[cfg(feature = "unittests")]
-use crate::imports::destroy_38;
+use crate::imports::dispose_37;
 
 // On all other platforms, we define our own std::exception and std::bad_exception types
 // regardless of whether exceptions are turned on as a language feature.
@@ -28,7 +28,7 @@ impl exception {
 
 impl rt::Destroy for exception {
     #[inline(always)]
-    unsafe fn destroy(this: *mut exception) { destroy_37(this) }
+    unsafe fn destroy(this: *mut exception) { dispose_36(this) }
 }
 
 #[repr(C)]
@@ -54,5 +54,5 @@ pub unsafe fn ne(__x: *const exception_ptr, __y: *const exception_ptr) -> bool {
 #[cfg(feature = "unittests")]
 impl rt::Destroy for exception_ptr {
     #[inline(always)]
-    unsafe fn destroy(this: *mut exception_ptr) { destroy_38(this) }
+    unsafe fn destroy(this: *mut exception_ptr) { dispose_37(this) }
 }

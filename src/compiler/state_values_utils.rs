@@ -6,9 +6,8 @@
 
 use crate::lib::array::array;
 use crate::src::base::hashmap::{
-    CustomMatcherTemplateHashMapImpl, DEFAULT_HASH_MAP_CAPACITY,
-    TemplateHashMapImplImplVoidPtrHashEqualityThenKeyMatcherZoneAllocationPolicy,
-    TemplateHashMapImplVoidPtrHashEqualityThenKeyMatcherZoneAllocationPolicy,
+    CustomMatcherTemplateHashMapImplZoneAllocationPolicy, DEFAULT_HASH_MAP_CAPACITY,
+    TemplateHashMapImplVoidHashEqualityThenKeyMatcherZoneAllocationPolicy,
 };
 use crate::src::base::logging::{check, cmp_gt_impl, v8_fatal};
 use crate::src::codegen::machine_type::MachineType;
@@ -23,18 +22,15 @@ use crate::src::compiler::opcodes::IrOpcodeValue;
 use crate::src::compiler::turbofan_graph::TFGraph;
 use crate::src::copies::base::logging::cmp_ne_impl_ir_opcode_value;
 use crate::src::zone::zone::{Zone, ZoneAllocationPolicy};
-use crate::src::zone::zone_containers::{ZoneVector, ZoneVectorNodePtrArray};
+use crate::src::zone::zone_containers::ZoneVector;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StateValuesCache {
     pub js_graph: *mut JSGraph,
-    pub hash_map: CustomMatcherTemplateHashMapImpl<
-        ZoneAllocationPolicy,
-        TemplateHashMapImplImplVoidPtrHashEqualityThenKeyMatcherZoneAllocationPolicy,
-    >,
+    pub hash_map: CustomMatcherTemplateHashMapImplZoneAllocationPolicy,
     /// One working space per level.
-    pub working_space: ZoneVectorNodePtrArray,
+    pub working_space: ZoneVector<array<*mut Node, 8>>,
     pub empty_state_values: *mut Node,
 }
 
@@ -160,16 +156,13 @@ impl StateValuesAccess {
 impl StateValuesCache {
     pub unsafe fn construct(this: *mut Self, js_graph: *mut JSGraph) {
         (*this).js_graph = js_graph;
-        CustomMatcherTemplateHashMapImpl::<
-            ZoneAllocationPolicy,
-            TemplateHashMapImplImplVoidPtrHashEqualityThenKeyMatcherZoneAllocationPolicy,
-        >::construct(
+        CustomMatcherTemplateHashMapImplZoneAllocationPolicy::construct(
             &raw mut (*this).hash_map,
             Some(Self::are_keys_equal),
             DEFAULT_HASH_MAP_CAPACITY,
             ZoneAllocationPolicy::with_zone(Self::zone(this)),
         );
-        (*this).working_space = ZoneVectorNodePtrArray::new(Self::zone(this));
+        (*this).working_space = ZoneVector::<array<*mut Node, 8>>::new(Self::zone(this));
         (*this).empty_state_values = std::ptr::null_mut::<Node>();
     }
 
@@ -234,10 +227,10 @@ impl StateValuesCache {
     }
 
     pub unsafe fn get_working_space(this: *mut Self, level_: usize) -> *mut array<*mut Node, 8> {
-        if ZoneVectorNodePtrArray::size(&raw const (*this).working_space) <= level_ {
-            ZoneVectorNodePtrArray::resize_usize_2(&raw mut (*this).working_space, level_.wrapping_add(1));
+        if ZoneVector::<array<*mut Node, 8>>::size(&raw const (*this).working_space) <= level_ {
+            ZoneVector::<array<*mut Node, 8>>::resize_3(&raw mut (*this).working_space, level_.wrapping_add(1));
         }
-        ZoneVectorNodePtrArray::index(&raw mut (*this).working_space, level_)
+        ZoneVector::<array<*mut Node, 8>>::index_mut(&raw mut (*this).working_space, level_)
     }
 }
 
@@ -260,7 +253,7 @@ impl StateValuesCache {
     ) -> *mut Node {
         let mut key = StateValuesKey::new(count, mask, nodes);
         let hash = state_values_hash_key(nodes, count);
-        let lookup = TemplateHashMapImplVoidPtrHashEqualityThenKeyMatcherZoneAllocationPolicy::lookup_or_insert(
+        let lookup = TemplateHashMapImplVoidHashEqualityThenKeyMatcherZoneAllocationPolicy::lookup_or_insert(
             &raw mut (*this).hash_map.base,
             &(&raw mut key as *mut rt::c_void),
             hash as u32,
@@ -307,7 +300,7 @@ impl StateValuesCache {
         {
             if liveness.is_null() || BytecodeLivenessState::register_is_live(liveness, *values_idx as i32) {
                 input_mask |= (1i32 << virtual_node_count) as u32;
-                *array::<*mut Node, 8>::index(node_buffer, {
+                *array::<*mut Node, 8>::index_mut(node_buffer, {
                     let v = *node_count;
                     *node_count = v.wrapping_add(1);
                     v
@@ -373,7 +366,7 @@ impl StateValuesCache {
                     let subtree = Self::build_tree(this, values_idx, values, count, liveness, level_ - 1);
                     let v = node_count;
                     node_count = v.wrapping_add(1);
-                    *array::<*mut Node, 8>::index(node_buffer, v) = subtree;
+                    *array::<*mut Node, 8>::index_mut(node_buffer, v) = subtree;
                     // Don't touch the bitmask, so that it stays dense.
                 }
             }
@@ -382,11 +375,11 @@ impl StateValuesCache {
             // Elide the StateValue node if there is only one, dense input. This will
             // only happen if we built a single subtree (as nodes with values are always
             // sparse), and so we can replace ourselves with it.
-            *array::<*mut Node, 8>::index(node_buffer, 0)
+            *array::<*mut Node, 8>::index_mut(node_buffer, 0)
         } else {
             Self::get_values_node_from_cache(
                 this,
-                array::<*mut Node, 8>::data(node_buffer),
+                array::<*mut Node, 8>::data_mut(node_buffer),
                 node_count,
                 SparseInputMask::new(input_mask),
             )
@@ -499,7 +492,7 @@ impl StateValuesAccessIterator {
             MachineType::AnyTagged()
         } else {
             let types = machine_types_of(Node::op(parent));
-            *ZoneVector::<MachineType>::index_const(types, InputIterator::real_index(Self::top(this)) as usize)
+            *ZoneVector::<MachineType>::index(types, InputIterator::real_index(Self::top(this)) as usize)
         }
     }
 

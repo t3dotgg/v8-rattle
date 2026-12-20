@@ -4,12 +4,11 @@
 //
 // From src/compiler/turboshaft/code-elimination-and-simplification-phase.cc, src/compiler/turboshaft/code-elimination-and-simplification-phase.h
 
-use crate::lib::string::CharTraitsI8;
-use crate::lib::string_view::basic_string_view;
+use crate::lib::string_view::string_view;
 use crate::src::compiler::js_heap_broker::UnparkedScopeIfNeeded;
-use crate::src::compiler::turboshaft::block_instrumentation_phase::{PhaseName, Run, SynchronizationPointName};
-use crate::src::compiler::turboshaft::copying_phase::CopyingPhaseMaglevAssertTypesReducer;
+use crate::src::compiler::turboshaft::copying_phase::CopyingPhaseStoreStoreEliminationReducer;
 use crate::src::compiler::turboshaft::phase::PipelineData;
+use crate::src::compiler::turboshaft::pipelines::{PhaseName, Run, SynchronizationPointName};
 use crate::src::zone::zone::Zone;
 
 #[repr(C)]
@@ -23,26 +22,13 @@ impl CodeEliminationAndSimplificationPhase {
     pub unsafe fn phase_name() -> *const i8 { c"V8.TFTurboshaftCodeEliminationAndSimplification".as_ptr() }
 
     #[inline]
-    pub unsafe fn synchronization_point_name() -> basic_string_view<i8, CharTraitsI8> {
-        basic_string_view::<i8, CharTraitsI8> {
-            __data: c"TurboshaftCodeEliminationAndSimplification".as_ptr(),
-            __size: 42,
-            _of: std::marker::PhantomData,
-        }
+    pub unsafe fn synchronization_point_name() -> string_view {
+        string_view::of(c"TurboshaftCodeEliminationAndSimplification")
     }
 }
 
-impl PhaseName for CodeEliminationAndSimplificationPhase {
-    #[inline(always)]
-    unsafe fn phase_name() -> *const i8 { CodeEliminationAndSimplificationPhase::phase_name() }
-}
-
-impl SynchronizationPointName for CodeEliminationAndSimplificationPhase {
-    #[inline(always)]
-    unsafe fn synchronization_point_name() -> basic_string_view<i8, CharTraitsI8> {
-        CodeEliminationAndSimplificationPhase::synchronization_point_name()
-    }
-}
+rt::forward!(CodeEliminationAndSimplificationPhase as PhaseName: phase_name() -> *const i8 = Self::phase_name);
+rt::forward!(CodeEliminationAndSimplificationPhase as SynchronizationPointName: synchronization_point_name() -> string_view = Self::synchronization_point_name);
 
 impl CodeEliminationAndSimplificationPhase {
     pub unsafe fn run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) {
@@ -54,13 +40,8 @@ impl CodeEliminationAndSimplificationPhase {
         // Loads/Stores produced by LoadStoreSimplificationReducer
         // (which, for simplificy, doesn't use the Assembler helper
         // methods, but only calls Next::ReduceLoad/Store).
-        CopyingPhaseMaglevAssertTypesReducer::run(data, temp_zone);
+        CopyingPhaseStoreStoreEliminationReducer::run(data, temp_zone);
     }
 }
 
-impl Run for CodeEliminationAndSimplificationPhase {
-    #[inline(always)]
-    unsafe fn run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) {
-        CodeEliminationAndSimplificationPhase::run(this, data, temp_zone)
-    }
-}
+rt::forward!(CodeEliminationAndSimplificationPhase as Run: run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) = Self::run);

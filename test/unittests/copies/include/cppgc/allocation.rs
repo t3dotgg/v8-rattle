@@ -5,9 +5,8 @@
 // From include/cppgc/allocation.h
 
 use crate::include::cppgc::allocation::{
-    AdditionalBytes, CanContainMixins, MakeGarbageCollectedTrait, MakeGarbageCollectedTraitBase,
-    MakeGarbageCollectedTraitInternal, MakeGarbageCollectedTraitInternalAllocationDispatcher,
-    MakeGarbageCollectedTraitInternalAllocationDispatcher_2,
+    AdditionalBytes, AllocationDispatcher, AllocationDispatcher_2, CanContainMixins, MakeGarbageCollectedTrait,
+    MakeGarbageCollectedTraitBase, MakeGarbageCollectedTraitInternal,
 };
 use crate::include::cppgc::custom_space::CustomSpaceIndex;
 use crate::include::cppgc::internal::gc_info::GCInfoTrait;
@@ -18,6 +17,7 @@ use crate::include::v8_local_handle::Local;
 use crate::include::v8_object::Private;
 use crate::src::heap::cppgc_internal::heap::Heap;
 use crate::src::heap::cppgc_internal::object_allocator::AllocationHandle;
+use crate::test_::unittests::copies::heap::cppgc::minor_gc_unittest::NestedInConstructionWithYoungRef;
 use crate::test_::unittests::heap::cppgc::allocation_unittest::{
     CallbackInCtor, CompactableCustomSpaceForSampler,
     CppgcAllocationTestConservativeGCDuringAllocationDoesNotReclaimObjectTestTestBodyClosure, MovableSampledGCed,
@@ -33,7 +33,7 @@ use crate::test_::unittests::heap::cppgc::heap_unittest::{
 use crate::test_::unittests::heap::cppgc::marking_visitor_unittest::GCedWithDestructor;
 use crate::test_::unittests::heap::cppgc::member_unittest::{GCedWithConstWeakMember, GCedWithMembers};
 use crate::test_::unittests::heap::cppgc::minor_gc_unittest::{
-    MinorGCTest, MinorGCTestRevisitNestedInConstructionObjectsTest, NestedInConstructionWithYoungRef,
+    MinorGCTest, MinorGCTestRevisitNestedInConstructionObjectsTest,
 };
 use crate::test_::unittests::heap::cppgc::name_trait_unittest::ClassWithName;
 use crate::test_::unittests::heap::cppgc::prefinalizer_unittest::LinkedNode;
@@ -50,11 +50,11 @@ use crate::test_::unittests::heap::cppgc_js::young_unified_heap_unittest::Wrappa
 /// alignment.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MakeGarbageCollectedTraitInternalAllocationDispatcherCustomSpace1 {
+pub struct AllocationDispatcherCustomSpace1 {
     pub _empty: u8,
 }
 
-impl MakeGarbageCollectedTraitInternalAllocationDispatcherCustomSpace1 {
+impl AllocationDispatcherCustomSpace1 {
     #[inline]
     pub unsafe fn invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
         MakeGarbageCollectedTraitInternal::allocate_align_val_t_with_space_index(
@@ -67,7 +67,7 @@ impl MakeGarbageCollectedTraitInternalAllocationDispatcherCustomSpace1 {
     }
 }
 
-impl MakeGarbageCollectedTraitInternalAllocationDispatcher<Cloner, { CanContainMixins::No as i32 }> {
+impl AllocationDispatcher<Cloner, { CanContainMixins::No as i32 }> {
     #[inline]
     pub unsafe fn invoke_weak_persistent(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
         MakeGarbageCollectedTraitInternal::allocate(handle, size, GCInfoTrait::<Cloner>::index_weak_persistent())
@@ -92,7 +92,7 @@ impl MakeGarbageCollectedTraitInternalAllocationDispatcher<Cloner, { CanContainM
     }
 }
 
-impl MakeGarbageCollectedTraitInternalAllocationDispatcher_2<MovableSampledGCed, CompactableCustomSpaceForSampler> {
+impl AllocationDispatcher_2<MovableSampledGCed, CompactableCustomSpaceForSampler> {
     #[inline]
     pub unsafe fn invoke_movable_sampled_g_ced(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
         MakeGarbageCollectedTraitInternal::allocate_with_space_index(
@@ -105,7 +105,6 @@ impl MakeGarbageCollectedTraitInternalAllocationDispatcher_2<MovableSampledGCed,
 }
 
 impl MakeGarbageCollectedTraitBase<MovableSampledGCed> {
-    /// *
     /// Allocates memory for an object of type T.
     ///
     /// \param handle AllocationHandle identifying the heap to allocate the object
@@ -114,30 +113,36 @@ impl MakeGarbageCollectedTraitBase<MovableSampledGCed> {
     /// \returns the memory to construct an object of type T on.
     #[inline(always)]
     pub unsafe fn allocate_allocation_handle(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternalAllocationDispatcher_2::<MovableSampledGCed, CompactableCustomSpaceForSampler>::invoke_movable_sampled_g_ced(handle, size)
+        AllocationDispatcher_2::<MovableSampledGCed, CompactableCustomSpaceForSampler>::invoke_movable_sampled_g_ced(
+            handle, size,
+        )
     }
 }
 
 impl MakeGarbageCollectedTraitBase<Cloner> {
     #[inline(always)]
     pub unsafe fn allocate_weak_persistent(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternalAllocationDispatcher::<Cloner, { CanContainMixins::No as i32 }>::invoke_weak_persistent(handle, size)
+        AllocationDispatcher::<Cloner, { CanContainMixins::No as i32 }>::invoke_weak_persistent(handle, size)
     }
 
     #[inline(always)]
     pub unsafe fn allocate_cross_thread_persistent(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternalAllocationDispatcher::<Cloner, { CanContainMixins::No as i32 }>::invoke_cross_thread_persistent(handle, size)
+        AllocationDispatcher::<Cloner, { CanContainMixins::No as i32 }>::invoke_cross_thread_persistent(handle, size)
     }
 
     #[inline(always)]
     pub unsafe fn allocate_weak_cross_thread_persistent(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
-        MakeGarbageCollectedTraitInternalAllocationDispatcher::<Cloner, { CanContainMixins::No as i32 }>::invoke_weak_cross_thread_persistent(handle, size)
+        AllocationDispatcher::<Cloner, { CanContainMixins::No as i32 }>::invoke_weak_cross_thread_persistent(
+            handle, size,
+        )
     }
 }
 
 impl MakeGarbageCollectedTrait<MovableSampledGCed> {
     #[inline]
-    pub unsafe fn call_movable_sampled_g_ced(handle: *mut AllocationHandle) -> *mut MovableSampledGCed {
+    pub unsafe fn call_allocation_handle_movable_sampled_g_ced(
+        handle: *mut AllocationHandle,
+    ) -> *mut MovableSampledGCed {
         let memory = MakeGarbageCollectedTraitBase::<MovableSampledGCed>::allocate_allocation_handle(
             handle,
             size_of::<MovableSampledGCed>(),
@@ -157,7 +162,7 @@ impl MakeGarbageCollectedTrait<AllocatingFinalizer> {
         args: *mut AllocationHandle,
     ) -> *mut AllocatingFinalizer {
         let memory = MakeGarbageCollectedTraitBase::<AllocatingFinalizer>::allocate::<
-            MakeGarbageCollectedTraitInternalAllocationDispatcher<AllocatingFinalizer, { CanContainMixins::No as i32 }>,
+            AllocationDispatcher<AllocatingFinalizer, { CanContainMixins::No as i32 }>,
             0,
         >(handle, size_of::<AllocatingFinalizer>());
         let object = rt::new_at(memory as *mut AllocatingFinalizer, AllocatingFinalizer::new(args));
@@ -175,7 +180,7 @@ impl MakeGarbageCollectedTrait<CallbackInCtor> {
         args: *mut CppgcAllocationTestConservativeGCDuringAllocationDoesNotReclaimObjectTestTestBodyClosure,
     ) -> *mut CallbackInCtor {
         let memory = MakeGarbageCollectedTraitBase::<CallbackInCtor>::allocate::<
-            MakeGarbageCollectedTraitInternalAllocationDispatcher<CallbackInCtor, { CanContainMixins::No as i32 }>,
+            AllocationDispatcher<CallbackInCtor, { CanContainMixins::No as i32 }>,
             0,
         >(handle, size_of::<CallbackInCtor>());
         let object = memory as *mut CallbackInCtor;
@@ -189,7 +194,7 @@ impl MakeGarbageCollectedTrait<ClassWithName> {
     #[inline]
     pub unsafe fn call_class_with_name(handle: *mut AllocationHandle, args: *const [i8; 11]) -> *mut ClassWithName {
         let memory = MakeGarbageCollectedTraitBase::<ClassWithName>::allocate::<
-            MakeGarbageCollectedTraitInternalAllocationDispatcher<ClassWithName, { CanContainMixins::No as i32 }>,
+            AllocationDispatcher<ClassWithName, { CanContainMixins::No as i32 }>,
             0,
         >(handle, size_of::<ClassWithName>());
         let object = rt::new_at(memory as *mut ClassWithName, ClassWithName::new(args as *const i8));
@@ -203,13 +208,13 @@ impl MakeGarbageCollectedTrait<Cloner> {
     pub unsafe fn call_i32_persistent(
         handle: *mut AllocationHandle,
         args: *mut AllocationHandle,
-        args_3: *mut i32,
+        args_2: *mut i32,
     ) -> *mut Cloner {
         let memory = MakeGarbageCollectedTraitBase::<Cloner>::allocate::<
-            MakeGarbageCollectedTraitInternalAllocationDispatcher<Cloner, { CanContainMixins::No as i32 }>,
+            AllocationDispatcher<Cloner, { CanContainMixins::No as i32 }>,
             0,
         >(handle, size_of::<Cloner>());
-        let object = rt::new_at(memory as *mut Cloner, Cloner::new(args, *args_3 as usize));
+        let object = rt::new_at(memory as *mut Cloner, Cloner::new(args, *args_2 as usize));
         MakeGarbageCollectedTraitBase::<Cloner>::mark_object_as_fully_constructed(object as *const rt::c_void);
         object
     }
@@ -218,13 +223,13 @@ impl MakeGarbageCollectedTrait<Cloner> {
     pub unsafe fn call_usize_persistent(
         handle: *mut AllocationHandle,
         args: *mut AllocationHandle,
-        args_3: *mut usize,
+        args_2: *mut usize,
     ) -> *mut Cloner {
         let memory = MakeGarbageCollectedTraitBase::<Cloner>::allocate::<
-            MakeGarbageCollectedTraitInternalAllocationDispatcher<Cloner, { CanContainMixins::No as i32 }>,
+            AllocationDispatcher<Cloner, { CanContainMixins::No as i32 }>,
             0,
         >(handle, size_of::<Cloner>());
-        let object = rt::new_at(memory as *mut Cloner, Cloner::new(args, *args_3));
+        let object = rt::new_at(memory as *mut Cloner, Cloner::new(args, *args_2));
         MakeGarbageCollectedTraitBase::<Cloner>::mark_object_as_fully_constructed(object as *const rt::c_void);
         object
     }
@@ -233,10 +238,10 @@ impl MakeGarbageCollectedTrait<Cloner> {
     pub unsafe fn call_i32_weak_persistent(
         handle: *mut AllocationHandle,
         args: *mut AllocationHandle,
-        args_3: *mut i32,
+        args_2: *mut i32,
     ) -> *mut Cloner {
         let memory = MakeGarbageCollectedTraitBase::<Cloner>::allocate_weak_persistent(handle, size_of::<Cloner>());
-        let object = rt::new_at(memory as *mut Cloner, Cloner::new(args, *args_3 as usize));
+        let object = rt::new_at(memory as *mut Cloner, Cloner::new(args, *args_2 as usize));
         MakeGarbageCollectedTraitBase::<Cloner>::mark_object_as_fully_constructed(object as *const rt::c_void);
         object
     }
@@ -245,10 +250,10 @@ impl MakeGarbageCollectedTrait<Cloner> {
     pub unsafe fn call_usize_weak_persistent(
         handle: *mut AllocationHandle,
         args: *mut AllocationHandle,
-        args_3: *mut usize,
+        args_2: *mut usize,
     ) -> *mut Cloner {
         let memory = MakeGarbageCollectedTraitBase::<Cloner>::allocate_weak_persistent(handle, size_of::<Cloner>());
-        let object = rt::new_at(memory as *mut Cloner, Cloner::new(args, *args_3));
+        let object = rt::new_at(memory as *mut Cloner, Cloner::new(args, *args_2));
         MakeGarbageCollectedTraitBase::<Cloner>::mark_object_as_fully_constructed(object as *const rt::c_void);
         object
     }
@@ -257,11 +262,11 @@ impl MakeGarbageCollectedTrait<Cloner> {
     pub unsafe fn call_i32_cross_thread_persistent(
         handle: *mut AllocationHandle,
         args: *mut AllocationHandle,
-        args_3: *mut i32,
+        args_2: *mut i32,
     ) -> *mut Cloner {
         let memory =
             MakeGarbageCollectedTraitBase::<Cloner>::allocate_cross_thread_persistent(handle, size_of::<Cloner>());
-        let object = rt::new_at(memory as *mut Cloner, Cloner::new(args, *args_3 as usize));
+        let object = rt::new_at(memory as *mut Cloner, Cloner::new(args, *args_2 as usize));
         MakeGarbageCollectedTraitBase::<Cloner>::mark_object_as_fully_constructed(object as *const rt::c_void);
         object
     }
@@ -270,11 +275,11 @@ impl MakeGarbageCollectedTrait<Cloner> {
     pub unsafe fn call_usize_cross_thread_persistent(
         handle: *mut AllocationHandle,
         args: *mut AllocationHandle,
-        args_3: *mut usize,
+        args_2: *mut usize,
     ) -> *mut Cloner {
         let memory =
             MakeGarbageCollectedTraitBase::<Cloner>::allocate_cross_thread_persistent(handle, size_of::<Cloner>());
-        let object = rt::new_at(memory as *mut Cloner, Cloner::new(args, *args_3));
+        let object = rt::new_at(memory as *mut Cloner, Cloner::new(args, *args_2));
         MakeGarbageCollectedTraitBase::<Cloner>::mark_object_as_fully_constructed(object as *const rt::c_void);
         object
     }
@@ -283,11 +288,11 @@ impl MakeGarbageCollectedTrait<Cloner> {
     pub unsafe fn call_i32_weak_cross_thread_persistent(
         handle: *mut AllocationHandle,
         args: *mut AllocationHandle,
-        args_3: *mut i32,
+        args_2: *mut i32,
     ) -> *mut Cloner {
         let memory =
             MakeGarbageCollectedTraitBase::<Cloner>::allocate_weak_cross_thread_persistent(handle, size_of::<Cloner>());
-        let object = rt::new_at(memory as *mut Cloner, Cloner::new(args, *args_3 as usize));
+        let object = rt::new_at(memory as *mut Cloner, Cloner::new(args, *args_2 as usize));
         MakeGarbageCollectedTraitBase::<Cloner>::mark_object_as_fully_constructed(object as *const rt::c_void);
         object
     }
@@ -296,11 +301,11 @@ impl MakeGarbageCollectedTrait<Cloner> {
     pub unsafe fn call_usize_weak_cross_thread_persistent(
         handle: *mut AllocationHandle,
         args: *mut AllocationHandle,
-        args_3: *mut usize,
+        args_2: *mut usize,
     ) -> *mut Cloner {
         let memory =
             MakeGarbageCollectedTraitBase::<Cloner>::allocate_weak_cross_thread_persistent(handle, size_of::<Cloner>());
-        let object = rt::new_at(memory as *mut Cloner, Cloner::new(args, *args_3));
+        let object = rt::new_at(memory as *mut Cloner, Cloner::new(args, *args_2));
         MakeGarbageCollectedTraitBase::<Cloner>::mark_object_as_fully_constructed(object as *const rt::c_void);
         object
     }
@@ -311,10 +316,10 @@ impl MakeGarbageCollectedTrait<EphemeronHolder> {
     pub unsafe fn call_mutrtcvoid(
         handle: *mut AllocationHandle,
         args: *mut *mut GCed,
-        args_3: *mut *mut rt::c_void,
+        args_2: *mut *mut rt::c_void,
     ) -> *mut EphemeronHolder {
         let memory = MakeGarbageCollectedTraitBase::<EphemeronHolder>::allocate::<
-            MakeGarbageCollectedTraitInternalAllocationDispatcher<EphemeronHolder, { CanContainMixins::No as i32 }>,
+            AllocationDispatcher<EphemeronHolder, { CanContainMixins::No as i32 }>,
             0,
         >(handle, size_of::<EphemeronHolder>());
         let object = memory as *mut EphemeronHolder;
@@ -329,17 +334,14 @@ impl MakeGarbageCollectedTrait<EphemeronHolderForKeyWithCallback> {
     pub unsafe fn call_g_ced(
         handle: *mut AllocationHandle,
         args: *mut *mut KeyWithCallback,
-        args_3: *const *mut GCed,
+        args_2: *const *mut GCed,
     ) -> *mut EphemeronHolderForKeyWithCallback {
         let memory = MakeGarbageCollectedTraitBase::<EphemeronHolderForKeyWithCallback>::allocate::<
-            MakeGarbageCollectedTraitInternalAllocationDispatcher<
-                EphemeronHolderForKeyWithCallback,
-                { CanContainMixins::No as i32 },
-            >,
+            AllocationDispatcher<EphemeronHolderForKeyWithCallback, { CanContainMixins::No as i32 }>,
             0,
         >(handle, size_of::<EphemeronHolderForKeyWithCallback>());
         let object = memory as *mut EphemeronHolderForKeyWithCallback;
-        EphemeronHolderForKeyWithCallback::construct(object, *args, *args_3);
+        EphemeronHolderForKeyWithCallback::construct(object, *args, *args_2);
         MakeGarbageCollectedTraitBase::<EphemeronHolderForKeyWithCallback>::mark_object_as_fully_constructed(
             object as *const rt::c_void,
         );
@@ -352,20 +354,17 @@ impl MakeGarbageCollectedTrait<EphemeronHolderWithMixins> {
     pub unsafe fn call_g_ced_with_mixin(
         handle: *mut AllocationHandle,
         args: *mut *mut GCedWithMixin,
-        args_3: *mut *mut GCedWithMixin,
+        args_2: *mut *mut GCedWithMixin,
     ) -> *mut EphemeronHolderWithMixins {
         let memory = MakeGarbageCollectedTraitBase::<EphemeronHolderWithMixins>::allocate::<
-            MakeGarbageCollectedTraitInternalAllocationDispatcher<
-                EphemeronHolderWithMixins,
-                { CanContainMixins::No as i32 },
-            >,
+            AllocationDispatcher<EphemeronHolderWithMixins, { CanContainMixins::No as i32 }>,
             0,
         >(handle, size_of::<EphemeronHolderWithMixins>());
         let object = memory as *mut EphemeronHolderWithMixins;
         EphemeronHolderWithMixins::construct(
             object,
             if (*args).is_null() { std::ptr::null_mut::<Mixin>() } else { &raw mut (**args).base_mixin },
-            if (*args_3).is_null() { std::ptr::null_mut::<Mixin>() } else { &raw mut (**args_3).base_mixin },
+            if (*args_2).is_null() { std::ptr::null_mut::<Mixin>() } else { &raw mut (**args_2).base_mixin },
         );
         MakeGarbageCollectedTraitBase::<EphemeronHolderWithMixins>::mark_object_as_fully_constructed(
             object as *const rt::c_void,
@@ -377,13 +376,10 @@ impl MakeGarbageCollectedTrait<EphemeronHolderWithMixins> {
     pub unsafe fn call_mutrtcvoid(
         handle: *mut AllocationHandle,
         args: *mut *mut GCedWithMixin,
-        args_3: *mut *mut rt::c_void,
+        args_2: *mut *mut rt::c_void,
     ) -> *mut EphemeronHolderWithMixins {
         let memory = MakeGarbageCollectedTraitBase::<EphemeronHolderWithMixins>::allocate::<
-            MakeGarbageCollectedTraitInternalAllocationDispatcher<
-                EphemeronHolderWithMixins,
-                { CanContainMixins::No as i32 },
-            >,
+            AllocationDispatcher<EphemeronHolderWithMixins, { CanContainMixins::No as i32 }>,
             0,
         >(handle, size_of::<EphemeronHolderWithMixins>());
         let object = memory as *mut EphemeronHolderWithMixins;
@@ -403,7 +399,7 @@ impl MakeGarbageCollectedTrait<ExpectAtomicPause> {
     #[inline]
     pub unsafe fn call_expect_atomic_pause(handle: *mut AllocationHandle, args: *mut Heap) -> *mut ExpectAtomicPause {
         let memory = MakeGarbageCollectedTraitBase::<ExpectAtomicPause>::allocate::<
-            MakeGarbageCollectedTraitInternalAllocationDispatcher<ExpectAtomicPause, { CanContainMixins::No as i32 }>,
+            AllocationDispatcher<ExpectAtomicPause, { CanContainMixins::No as i32 }>,
             0,
         >(handle, size_of::<ExpectAtomicPause>());
         let object = memory as *mut ExpectAtomicPause;
@@ -422,10 +418,7 @@ impl MakeGarbageCollectedTrait<GCedExpectSweepingOnOwningThread> {
         args: *mut Heap,
     ) -> *mut GCedExpectSweepingOnOwningThread {
         let memory = MakeGarbageCollectedTraitBase::<GCedExpectSweepingOnOwningThread>::allocate::<
-            MakeGarbageCollectedTraitInternalAllocationDispatcher<
-                GCedExpectSweepingOnOwningThread,
-                { CanContainMixins::No as i32 },
-            >,
+            AllocationDispatcher<GCedExpectSweepingOnOwningThread, { CanContainMixins::No as i32 }>,
             0,
         >(handle, size_of::<GCedExpectSweepingOnOwningThread>());
         let object = rt::new_at(
@@ -446,10 +439,7 @@ impl MakeGarbageCollectedTrait<GCedWithConstWeakMember> {
         args: *const BasicPersistent<GCedWithMembers, WeakPersistentPolicy>,
     ) -> *mut GCedWithConstWeakMember {
         let memory = MakeGarbageCollectedTraitBase::<GCedWithConstWeakMember>::allocate::<
-            MakeGarbageCollectedTraitInternalAllocationDispatcher<
-                GCedWithConstWeakMember,
-                { CanContainMixins::No as i32 },
-            >,
+            AllocationDispatcher<GCedWithConstWeakMember, { CanContainMixins::No as i32 }>,
             0,
         >(handle, size_of::<GCedWithConstWeakMember>());
         let object = memory as *mut GCedWithConstWeakMember;
@@ -466,9 +456,11 @@ impl MakeGarbageCollectedTrait<GCedWithConstWeakMember> {
 
 impl MakeGarbageCollectedTrait<GCedWithDestructor> {
     #[inline]
-    pub unsafe fn call_g_ced_with_destructor(handle: *mut AllocationHandle) -> *mut GCedWithDestructor {
+    pub unsafe fn call_allocation_handle_g_ced_with_destructor(
+        handle: *mut AllocationHandle,
+    ) -> *mut GCedWithDestructor {
         let memory = MakeGarbageCollectedTraitBase::<GCedWithDestructor>::allocate::<
-            MakeGarbageCollectedTraitInternalAllocationDispatcher<GCedWithDestructor, { CanContainMixins::No as i32 }>,
+            AllocationDispatcher<GCedWithDestructor, { CanContainMixins::No as i32 }>,
             0,
         >(handle, size_of::<GCedWithDestructor>());
         let object = rt::new_at(memory as *mut GCedWithDestructor, GCedWithDestructor::new(false));
@@ -483,7 +475,7 @@ impl MakeGarbageCollectedTrait<LinkedNode> {
     #[inline]
     pub unsafe fn call_linked_node(handle: *mut AllocationHandle, args: *mut *mut rt::c_void) -> *mut LinkedNode {
         let memory = MakeGarbageCollectedTraitBase::<LinkedNode>::allocate::<
-            MakeGarbageCollectedTraitInternalAllocationDispatcher<LinkedNode, { CanContainMixins::No as i32 }>,
+            AllocationDispatcher<LinkedNode, { CanContainMixins::No as i32 }>,
             0,
         >(handle, size_of::<LinkedNode>());
         let object = memory as *mut LinkedNode;
@@ -495,21 +487,18 @@ impl MakeGarbageCollectedTrait<LinkedNode> {
 
 impl MakeGarbageCollectedTrait<NestedInConstructionWithYoungRef> {
     #[inline]
-    pub unsafe fn call_usize(
+    pub unsafe fn call_usize_nested_in_construction_with_young_ref(
         handle: *mut AllocationHandle,
         args: *mut MinorGCTest,
+        args_2: *mut usize,
         args_3: *mut usize,
-        args_4: *mut usize,
     ) -> *mut NestedInConstructionWithYoungRef {
         let memory = MakeGarbageCollectedTraitBase::<NestedInConstructionWithYoungRef>::allocate::<
-            MakeGarbageCollectedTraitInternalAllocationDispatcher<
-                NestedInConstructionWithYoungRef,
-                { CanContainMixins::No as i32 },
-            >,
+            AllocationDispatcher<NestedInConstructionWithYoungRef, { CanContainMixins::No as i32 }>,
             0,
         >(handle, size_of::<NestedInConstructionWithYoungRef>());
         let object = memory as *mut NestedInConstructionWithYoungRef;
-        NestedInConstructionWithYoungRef::construct_with_max_depth(object, args, *args_3, *args_4);
+        NestedInConstructionWithYoungRef::construct_with_max_depth(object, args, *args_2, *args_3);
         MakeGarbageCollectedTraitBase::<NestedInConstructionWithYoungRef>::mark_object_as_fully_constructed(
             object as *const rt::c_void,
         );
@@ -520,17 +509,14 @@ impl MakeGarbageCollectedTrait<NestedInConstructionWithYoungRef> {
     pub unsafe fn call_i32_minor(
         handle: *mut AllocationHandle,
         args: *mut MinorGCTestRevisitNestedInConstructionObjectsTest,
-        args_3: *mut i32,
+        args_2: *mut i32,
     ) -> *mut NestedInConstructionWithYoungRef {
         let memory = MakeGarbageCollectedTraitBase::<NestedInConstructionWithYoungRef>::allocate::<
-            MakeGarbageCollectedTraitInternalAllocationDispatcher<
-                NestedInConstructionWithYoungRef,
-                { CanContainMixins::No as i32 },
-            >,
+            AllocationDispatcher<NestedInConstructionWithYoungRef, { CanContainMixins::No as i32 }>,
             0,
         >(handle, size_of::<NestedInConstructionWithYoungRef>());
         let object = memory as *mut NestedInConstructionWithYoungRef;
-        NestedInConstructionWithYoungRef::construct(object, args as *mut MinorGCTest, *args_3 as usize);
+        NestedInConstructionWithYoungRef::construct(object, args as *mut MinorGCTest, *args_2 as usize);
         MakeGarbageCollectedTraitBase::<NestedInConstructionWithYoungRef>::mark_object_as_fully_constructed(
             object as *const rt::c_void,
         );
@@ -543,17 +529,17 @@ impl MakeGarbageCollectedTrait<SubClass> {
     pub unsafe fn call_points_back(
         handle: *mut AllocationHandle,
         args: *mut AllocationHandle,
-        args_3: *mut BasicPersistent<PointsBack, StrongPersistentPolicy>,
+        args_2: *mut BasicPersistent<PointsBack, StrongPersistentPolicy>,
     ) -> *mut SubClass {
         let memory = MakeGarbageCollectedTraitBase::<SubClass>::allocate::<
-            MakeGarbageCollectedTraitInternalAllocationDispatcher<SubClass, { CanContainMixins::No as i32 }>,
+            AllocationDispatcher<SubClass, { CanContainMixins::No as i32 }>,
             0,
         >(handle, size_of::<SubClass>());
         let object = memory as *mut SubClass;
         SubClass::construct(
             object,
             args,
-            BasicPersistent::<PointsBack, StrongPersistentPolicy>::to_points_back_ptr(args_3),
+            BasicPersistent::<PointsBack, StrongPersistentPolicy>::to_points_back_ptr(args_2),
         );
         MakeGarbageCollectedTraitBase::<SubClass>::mark_object_as_fully_constructed(object as *const rt::c_void);
         object
@@ -567,7 +553,7 @@ impl MakeGarbageCollectedTrait<SuperClass> {
         args: *mut BasicPersistent<PointsBack, StrongPersistentPolicy>,
     ) -> *mut SuperClass {
         let memory = MakeGarbageCollectedTraitBase::<SuperClass>::allocate::<
-            MakeGarbageCollectedTraitInternalAllocationDispatcher<SuperClass, { CanContainMixins::No as i32 }>,
+            AllocationDispatcher<SuperClass, { CanContainMixins::No as i32 }>,
             0,
         >(handle, size_of::<SuperClass>());
         let object = memory as *mut SuperClass;
@@ -581,7 +567,7 @@ impl MakeGarbageCollectedTrait<Wrappable> {
     #[inline]
     pub unsafe fn call_wrappable(handle: *mut AllocationHandle, args: *mut Wrappable) -> *mut Wrappable {
         let memory = MakeGarbageCollectedTraitBase::<Wrappable>::allocate::<
-            MakeGarbageCollectedTraitInternalAllocationDispatcher<Wrappable, { CanContainMixins::No as i32 }>,
+            AllocationDispatcher<Wrappable, { CanContainMixins::No as i32 }>,
             0,
         >(handle, size_of::<Wrappable>());
         let object = memory as *mut Wrappable;
@@ -596,18 +582,15 @@ impl MakeGarbageCollectedTrait<WrappedWithConservativeGCInCtor> {
     pub unsafe fn call_private(
         handle: *mut AllocationHandle,
         args: *mut *mut Isolate,
-        args_3: *mut Local<Private>,
-        args_4: *mut UnifiedHeapTestWrappedWithConservativeGCInCtorTestTestBodyClosure,
+        args_2: *mut Local<Private>,
+        args_3: *mut UnifiedHeapTestWrappedWithConservativeGCInCtorTestTestBodyClosure,
     ) -> *mut WrappedWithConservativeGCInCtor {
         let memory = MakeGarbageCollectedTraitBase::<WrappedWithConservativeGCInCtor>::allocate::<
-            MakeGarbageCollectedTraitInternalAllocationDispatcher<
-                WrappedWithConservativeGCInCtor,
-                { CanContainMixins::No as i32 },
-            >,
+            AllocationDispatcher<WrappedWithConservativeGCInCtor, { CanContainMixins::No as i32 }>,
             0,
         >(handle, size_of::<WrappedWithConservativeGCInCtor>());
         let object = memory as *mut WrappedWithConservativeGCInCtor;
-        WrappedWithConservativeGCInCtor::construct(object, *args, *args_3, *args_4);
+        WrappedWithConservativeGCInCtor::construct(object, *args, *args_2, *args_3);
         MakeGarbageCollectedTraitBase::<WrappedWithConservativeGCInCtor>::mark_object_as_fully_constructed(
             object as *const rt::c_void,
         );
@@ -623,7 +606,7 @@ impl MakeGarbageCollectedTrait<Foo> {
     ) -> *mut Foo {
         let size_to_allocate: usize = size_of::<Foo>() + additional_bytes.value as usize;
         let memory = MakeGarbageCollectedTraitBase::<Foo>::allocate::<
-            MakeGarbageCollectedTraitInternalAllocationDispatcher<Foo, { CanContainMixins::No as i32 }>,
+            AllocationDispatcher<Foo, { CanContainMixins::No as i32 }>,
             0,
         >(handle, size_to_allocate);
         let object = memory as *mut Foo;
@@ -633,7 +616,6 @@ impl MakeGarbageCollectedTrait<Foo> {
     }
 }
 
-/// *
 /// Constructs a managed object of type T where T transitively inherits from
 /// GarbageCollected.
 ///
@@ -642,7 +624,7 @@ impl MakeGarbageCollectedTrait<Foo> {
 /// \returns an instance of type T.
 #[inline(always)]
 pub unsafe fn make_garbage_collected_movable_sampled_g_ced(handle: *mut AllocationHandle) -> *mut MovableSampledGCed {
-    let object = MakeGarbageCollectedTrait::<MovableSampledGCed>::call_movable_sampled_g_ced(handle);
+    let object = MakeGarbageCollectedTrait::<MovableSampledGCed>::call_allocation_handle_movable_sampled_g_ced(handle);
     object
 }
 
@@ -668,9 +650,9 @@ pub unsafe fn make_garbage_collected_callback_in_ctor(
 pub unsafe fn make_garbage_collected_cloner_i32(
     handle: *mut AllocationHandle,
     args: *mut AllocationHandle,
-    args_3: *mut i32,
+    args_2: *mut i32,
 ) -> *mut Cloner {
-    let object = MakeGarbageCollectedTrait::<Cloner>::call_i32_weak_persistent(handle, args, args_3);
+    let object = MakeGarbageCollectedTrait::<Cloner>::call_i32_weak_persistent(handle, args, args_2);
     object
 }
 
@@ -678,9 +660,9 @@ pub unsafe fn make_garbage_collected_cloner_i32(
 pub unsafe fn make_garbage_collected_cloner_usize(
     handle: *mut AllocationHandle,
     args: *mut AllocationHandle,
-    args_3: *mut usize,
+    args_2: *mut usize,
 ) -> *mut Cloner {
-    let object = MakeGarbageCollectedTrait::<Cloner>::call_usize_weak_persistent(handle, args, args_3);
+    let object = MakeGarbageCollectedTrait::<Cloner>::call_usize_weak_persistent(handle, args, args_2);
     object
 }
 
@@ -688,9 +670,9 @@ pub unsafe fn make_garbage_collected_cloner_usize(
 pub unsafe fn make_garbage_collected_cloner_i32_2(
     handle: *mut AllocationHandle,
     args: *mut AllocationHandle,
-    args_3: *mut i32,
+    args_2: *mut i32,
 ) -> *mut Cloner {
-    let object = MakeGarbageCollectedTrait::<Cloner>::call_i32_cross_thread_persistent(handle, args, args_3);
+    let object = MakeGarbageCollectedTrait::<Cloner>::call_i32_cross_thread_persistent(handle, args, args_2);
     object
 }
 
@@ -698,9 +680,9 @@ pub unsafe fn make_garbage_collected_cloner_i32_2(
 pub unsafe fn make_garbage_collected_cloner_usize_2(
     handle: *mut AllocationHandle,
     args: *mut AllocationHandle,
-    args_3: *mut usize,
+    args_2: *mut usize,
 ) -> *mut Cloner {
-    let object = MakeGarbageCollectedTrait::<Cloner>::call_usize_cross_thread_persistent(handle, args, args_3);
+    let object = MakeGarbageCollectedTrait::<Cloner>::call_usize_cross_thread_persistent(handle, args, args_2);
     object
 }
 
@@ -708,9 +690,9 @@ pub unsafe fn make_garbage_collected_cloner_usize_2(
 pub unsafe fn make_garbage_collected_cloner_i32_3(
     handle: *mut AllocationHandle,
     args: *mut AllocationHandle,
-    args_3: *mut i32,
+    args_2: *mut i32,
 ) -> *mut Cloner {
-    let object = MakeGarbageCollectedTrait::<Cloner>::call_i32_weak_cross_thread_persistent(handle, args, args_3);
+    let object = MakeGarbageCollectedTrait::<Cloner>::call_i32_weak_cross_thread_persistent(handle, args, args_2);
     object
 }
 
@@ -718,9 +700,9 @@ pub unsafe fn make_garbage_collected_cloner_i32_3(
 pub unsafe fn make_garbage_collected_cloner_usize_3(
     handle: *mut AllocationHandle,
     args: *mut AllocationHandle,
-    args_3: *mut usize,
+    args_2: *mut usize,
 ) -> *mut Cloner {
-    let object = MakeGarbageCollectedTrait::<Cloner>::call_usize_weak_cross_thread_persistent(handle, args, args_3);
+    let object = MakeGarbageCollectedTrait::<Cloner>::call_usize_weak_cross_thread_persistent(handle, args, args_2);
     object
 }
 
@@ -728,9 +710,9 @@ pub unsafe fn make_garbage_collected_cloner_usize_3(
 pub unsafe fn make_garbage_collected_ephemeron_holder(
     handle: *mut AllocationHandle,
     args: *mut *mut GCed,
-    args_3: *mut *mut rt::c_void,
+    args_2: *mut *mut rt::c_void,
 ) -> *mut EphemeronHolder {
-    let object = MakeGarbageCollectedTrait::<EphemeronHolder>::call_mutrtcvoid(handle, args, args_3);
+    let object = MakeGarbageCollectedTrait::<EphemeronHolder>::call_mutrtcvoid(handle, args, args_2);
     object
 }
 
@@ -738,9 +720,9 @@ pub unsafe fn make_garbage_collected_ephemeron_holder(
 pub unsafe fn make_garbage_collected_ephemeron_holder_with_mixins_g_ced_with_mixin(
     handle: *mut AllocationHandle,
     args: *mut *mut GCedWithMixin,
-    args_3: *mut *mut GCedWithMixin,
+    args_2: *mut *mut GCedWithMixin,
 ) -> *mut EphemeronHolderWithMixins {
-    let object = MakeGarbageCollectedTrait::<EphemeronHolderWithMixins>::call_g_ced_with_mixin(handle, args, args_3);
+    let object = MakeGarbageCollectedTrait::<EphemeronHolderWithMixins>::call_g_ced_with_mixin(handle, args, args_2);
     object
 }
 
@@ -748,9 +730,9 @@ pub unsafe fn make_garbage_collected_ephemeron_holder_with_mixins_g_ced_with_mix
 pub unsafe fn make_garbage_collected_ephemeron_holder_with_mixins_mutrtcvoid(
     handle: *mut AllocationHandle,
     args: *mut *mut GCedWithMixin,
-    args_3: *mut *mut rt::c_void,
+    args_2: *mut *mut rt::c_void,
 ) -> *mut EphemeronHolderWithMixins {
-    let object = MakeGarbageCollectedTrait::<EphemeronHolderWithMixins>::call_mutrtcvoid(handle, args, args_3);
+    let object = MakeGarbageCollectedTrait::<EphemeronHolderWithMixins>::call_mutrtcvoid(handle, args, args_2);
     object
 }
 
@@ -777,7 +759,7 @@ pub unsafe fn make_garbage_collected_g_ced_expect_sweeping_on_owning_thread(
 
 #[inline(always)]
 pub unsafe fn make_garbage_collected_g_ced_with_destructor(handle: *mut AllocationHandle) -> *mut GCedWithDestructor {
-    let object = MakeGarbageCollectedTrait::<GCedWithDestructor>::call_g_ced_with_destructor(handle);
+    let object = MakeGarbageCollectedTrait::<GCedWithDestructor>::call_allocation_handle_g_ced_with_destructor(handle);
     object
 }
 
@@ -805,7 +787,6 @@ pub unsafe fn make_garbage_collected_wrappable(handle: *mut AllocationHandle, ar
     object
 }
 
-/// *
 /// Constructs a managed object of type T where T transitively inherits from
 /// GarbageCollected. Created objects will have additional bytes appended to
 /// it. Allocated memory would suffice for `sizeof(T) + additional_bytes`.

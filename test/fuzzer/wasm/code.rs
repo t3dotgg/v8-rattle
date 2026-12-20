@@ -4,8 +4,7 @@
 //
 // From test/fuzzer/wasm/code.cc
 
-use crate::lib::string::CharTraitsI8;
-use crate::lib::string_view::basic_string_view;
+use crate::lib::string_view::string_view;
 use crate::src::base::macros::{Use, use_};
 use crate::src::base::vector::ConstVector;
 use crate::src::execution::isolate::Isolate;
@@ -26,7 +25,7 @@ impl WasmCodeFuzzer {
     #[inline]
     pub unsafe fn new() -> Self {
         let mut this = Self { base: WasmExecutionFuzzer::new() };
-        this.base.vptr = &raw const WASM_CODE_FUZZER_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(WASM_CODE_FUZZER_VTABLE);
         this
     }
 
@@ -46,15 +45,7 @@ impl WasmCodeFuzzer {
         let f = WasmModuleBuilder::add_function(builder, TestSignatures::i_iii());
         WasmFunctionBuilder::emit_code_str(f, data.begin(), data.size() as u32);
         WasmFunctionBuilder::emit(f, EXPR_END);
-        WasmModuleBuilder::add_export(
-            builder,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"main".as_ptr(),
-                __size: 4,
-                _of: std::marker::PhantomData,
-            },
-            f,
-        );
+        WasmModuleBuilder::add_export(builder, string_view::of(c"main"), f);
         WasmModuleBuilder::add_memory_with_max_pages(builder, 0, 32);
         WasmModuleBuilder::write_to(builder, buffer);
         true

@@ -6,8 +6,7 @@
 
 use crate::imports::abort;
 use crate::lib::atomic::{
-    AtomicBaseBool, AtomicBaseUsize, CxxAtomicImplBool, MEMORY_ORDER_RELAXED, MEMORY_ORDER_SEQ_CST,
-    __cxx_atomic_base_impl, atomic,
+    AtomicBool, MEMORY_ORDER_RELAXED, MEMORY_ORDER_SEQ_CST, __atomic_base, __cxx_atomic_base_impl, __cxx_atomic_impl,
 };
 use crate::src::trap_handler::handler_outside_posix::register_default_trap_handler;
 use crate::src::trap_handler::handler_shared::{
@@ -393,34 +392,42 @@ impl UnregisterCoveredMemoryClosure_2 {
 }
 
 pub unsafe fn get_recovered_trap_count() -> usize {
-    AtomicBaseUsize::load(&raw const (*G_RECOVERED_TRAP_COUNT.p()).base.base, MEMORY_ORDER_RELAXED)
+    __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+        &raw const (*G_RECOVERED_TRAP_COUNT.p()).base.base,
+        MEMORY_ORDER_RELAXED,
+    )
 }
 
 pub static G_IS_TRAP_HANDLER_ENABLED: rt::Global<bool> = rt::Global::new(false);
 
-pub static G_CAN_ENABLE_TRAP_HANDLER: rt::Global<atomic<bool, AtomicBaseBool>> =
-    rt::Global::new(atomic::<bool, AtomicBaseBool> {
-        base: AtomicBaseBool {
-            __a: CxxAtomicImplBool {
-                base: __cxx_atomic_base_impl::<bool> { __a_value: true },
-                _of: std::marker::PhantomData,
-            },
+pub static G_CAN_ENABLE_TRAP_HANDLER: rt::Global<AtomicBool> = rt::Global::new(AtomicBool {
+    base: __atomic_base::<bool, __cxx_atomic_base_impl<bool>> {
+        __a: __cxx_atomic_impl::<bool, __cxx_atomic_base_impl<bool>> {
+            base: __cxx_atomic_base_impl::<bool> { __a_value: true },
             _of: std::marker::PhantomData,
         },
         _of: std::marker::PhantomData,
-    });
+    },
+    _of: std::marker::PhantomData,
+});
 
 pub unsafe fn enable_trap_handler(use_v8_handler: bool) -> bool {
     // We should only enable the trap handler once, and before any call to
     // {is_trap_handler_enabled}. Enabling the trap handler late can lead to problems
     // because code or objects might have been generated under the assumption that
     // trap handlers are disabled.
-    let can_enable =
-        AtomicBaseBool::exchange(G_CAN_ENABLE_TRAP_HANDLER.p() as *mut AtomicBaseBool, false, MEMORY_ORDER_RELAXED);
+    let can_enable = __atomic_base::<bool, __cxx_atomic_base_impl<bool>>::exchange(
+        G_CAN_ENABLE_TRAP_HANDLER.p() as *mut __atomic_base<bool, __cxx_atomic_base_impl<bool>>,
+        false,
+        MEMORY_ORDER_RELAXED,
+    );
     // enable_trap_handler called twice, or after is_trap_handler_enabled.
     if !can_enable {
         EnableTrapHandlerClosure::call(&EnableTrapHandlerClosure { _empty: 0 });
         rt::unreachable();
+    }
+    if !true {
+        return false;
     }
     // "Warm-up" the TrapHandlerGuard mechanism to ensure that if any
     // initialization is required for its thread-local storage, it is done now
@@ -452,5 +459,9 @@ impl EnableTrapHandlerClosure {
 }
 
 pub unsafe fn set_landing_pad(landing_pad: usize) {
-    AtomicBaseUsize::store(&raw mut (*G_LANDING_PAD.p()).base.base, landing_pad, MEMORY_ORDER_SEQ_CST);
+    __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::store(
+        &raw mut (*G_LANDING_PAD.p()).base.base,
+        landing_pad,
+        MEMORY_ORDER_SEQ_CST,
+    );
 }

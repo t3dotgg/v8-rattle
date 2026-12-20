@@ -4,10 +4,7 @@
 //
 // From include/cppgc/cross-thread-persistent.h
 
-use crate::include::cppgc::cross_thread_persistent::{
-    BasicCrossThreadPersistent, BasicCrossThreadPersistentStrongCrossThreadPersistentPolicy,
-    BasicCrossThreadPersistentWeakCrossThreadPersistentPolicy, CrossThreadPersistentBase, UnsafeCtorTag,
-};
+use crate::include::cppgc::cross_thread_persistent::{BasicCrossThreadPersistent, CrossThreadPersistentBase, UnsafeCtorTag};
 use crate::include::cppgc::internal::persistent_node::{CrossThreadPersistentRegion, PersistentNode, PersistentRegionLock};
 use crate::include::cppgc::internal::pointer_policies::{
     KeepLocationPolicy, StrongCrossThreadPersistentPolicy, WeakCrossThreadPersistentPolicy,
@@ -822,7 +819,7 @@ impl BasicCrossThreadPersistent<Cloner, WeakCrossThreadPersistentPolicy> {
     }
 }
 
-impl BasicCrossThreadPersistentStrongCrossThreadPersistentPolicy {
+impl BasicCrossThreadPersistent<sweeper_unittest::GCed<1>, StrongCrossThreadPersistentPolicy> {
     #[inline]
     pub unsafe fn trace_as_root_g_ced(root_visitor: *mut RootVisitor, ptr: *const rt::c_void) {
         RootVisitor::trace_basic_cross_thread_persistent::<sweeper_unittest::GCed<1>>(root_visitor, ptr as *const Self);
@@ -873,7 +870,7 @@ impl BasicCrossThreadPersistentStrongCrossThreadPersistentPolicy {
     }
 }
 
-impl BasicCrossThreadPersistentWeakCrossThreadPersistentPolicy {
+impl BasicCrossThreadPersistent<sweeper_unittest::GCed<1>, WeakCrossThreadPersistentPolicy> {
     #[inline]
     pub unsafe fn trace_as_root_g_ced(root_visitor: *mut RootVisitor, ptr: *const rt::c_void) {
         RootVisitor::trace_g_ced_basic_cross_thread_persistent_6(root_visitor, ptr as *const Self);

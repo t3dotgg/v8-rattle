@@ -10,8 +10,8 @@
 // From third_party/libc++/src/include/deque
 
 use crate::lib::absl::functional::any_invocable::AnyInvocable;
-use crate::lib::absl::functional::internal::any_invocable::{CoreImplFuzzTest, Impl_2};
-use crate::lib::deque::{DequeIteratorFuzzTest, deque};
+use crate::lib::absl::functional::internal::any_invocable::Impl_3;
+use crate::lib::deque::{__deque_iterator, deque};
 use crate::lib::memory::{allocator, allocator_traits};
 use crate::third_party::fuzztest::src::fuzztest::internal::registration::BasicTestInfo;
 use crate::third_party::fuzztest::src::fuzztest::internal::runtime::FuzzTest;
@@ -31,21 +31,22 @@ impl deque<FuzzTest> {
     pub unsafe fn emplace_back_basic_test_info(
         this: *mut Self,
         __args: *mut BasicTestInfo,
-        __args_2: *mut AnyInvocable<Impl_2<CoreImplFuzzTest>>,
+        __args_2: *mut AnyInvocable<Impl_3>,
     ) -> *mut FuzzTest {
         let a = Self::__alloc(this);
         if Self::__back_spare::<4>(this) == 0 {
             Self::__add_back_capacity::<4>(this);
         }
         // __back_spare() >= 1
-        allocator_traits::<allocator<FuzzTest>>::construct_ptr_allocator_ref_2::<
+        allocator_traits::<allocator<FuzzTest>>::construct_ptr_allocator::<
             *mut BasicTestInfo,
-            AnyInvocable<Impl_2<CoreImplFuzzTest>>,
+            AnyInvocable<Impl_3>,
             BasicTestInfo,
-            AnyInvocable<Impl_2<CoreImplFuzzTest>>,
-        >(*a, Self::end::<4>(this).deref(), __args, __args_2);
-        let p = Self::__size(this);
+            AnyInvocable<Impl_3>,
+        >(*a, Self::end_mut::<4>(this).deref(), __args, __args_2);
+        let p = Self::__size_mut(this);
         *p = (*p).wrapping_add(1);
-        (*DequeIteratorFuzzTest::dec::<4>(&mut Self::end::<4>(this))).deref()
+        (*__deque_iterator::<FuzzTest, *mut FuzzTest, *mut *mut FuzzTest>::dec::<4>(&mut Self::end_mut::<4>(this)))
+            .deref()
     }
 }

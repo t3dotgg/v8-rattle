@@ -4,8 +4,7 @@
 //
 // From third_party/inspector_protocol/crdtp/cbor_test.cc
 
-use crate::experimental::fuzztests::modules_fuzztest::Destroy;
-use crate::experimental::redline::base::json_parser::ConstructCopy;
+use crate::include::v8_maybe::{Destroy, NewWithZone};
 use crate::lib::array::array;
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::iterator::__wrap_iter;
@@ -59,25 +58,21 @@ use crate::lib::memory::{
     UniquePtrParseCBORTestParseEmptyCBORMessageTest, UniquePtrParseCBORTestStackLimitExceededErrorTest,
     UniquePtrParseCBORTestTrailingJunkTest, UniquePtrParseCBORTestUTF8IsSupportedInKeysTest,
     UniquePtrParseCBORTestUnexpectedEofExpectedValueErrorTest, UniquePtrParseCBORTestUnexpectedEofInArrayErrorTest,
-    UniquePtrParseCBORTestUnexpectedEofInMapErrorTest, UniquePtrParseCBORTestUnsupportedValueErrorTest,
-    UniquePtrParserHandler, allocator, make_unique,
+    UniquePtrParseCBORTestUnexpectedEofInMapErrorTest, UniquePtrParseCBORTestUnsupportedValueErrorTest, allocator,
+    default_delete, make_unique, unique_ptr,
 };
 use crate::lib::span::span;
-use crate::lib::string::{CharTraitsI8, add_move, add_move_move, basic_string};
-use crate::lib::string_view::basic_string_view;
-use crate::lib::utility::PairStringBasicStringConstStringBasicStringConst;
-use crate::lib::vector::{
-    VectorEnvelopeEncoder, VectorF64Allocator, VectorI32Allocator, VectorStringAllocator,
-    VectorStringPairAllocatorString, VectorTestCase, VectorTestCase_2, VectorTestCase_3, VectorTestCase_4,
-    VectorU16Allocator, VectorWasmType,
-};
+use crate::lib::string::{CharTraitsI8, add, add_copy, string};
+use crate::lib::string_view::string_view;
+use crate::lib::utility::pair;
+use crate::lib::vector::{VectorStringPairString, vector};
 use crate::src::base::logging::v8_fatal;
-use crate::src::copies::base::logging::cmp_eq_impl_u32;
+use crate::src::copies::base::logging::cmp_eq_impl_usize;
+use crate::test_::unittests::copies::third_party::googletest::src::googlemock::include::gmock::gmock_matchers;
 use crate::test_::unittests::copies::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::FloatingEqMatcher;
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::{
-    ElementsAreArrayMatcher, PredicateFormatterFromMatcher, PredicateFormatterFromMatcherString, double_eq,
-    elements_are_array, elements_are_array_2, make_predicate_formatter_from_matcher,
-    make_predicate_formatter_from_matcher_2, make_predicate_formatter_from_matcher_3,
+    ElementsAreArrayMatcher, PredicateFormatterFromMatcher, double_eq, elements_are_array, elements_are_array_2,
+    make_predicate_formatter_from_matcher, make_predicate_formatter_from_matcher_2,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, ScopedTrace, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
@@ -89,9 +84,9 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_match
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable, TypeParameterizedTest, generate_names,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl, TypeParameterizedTest, generate_names,
 };
-use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_type_util::TypesString;
+use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_type_util::TypesI8CharTraits;
 use crate::third_party::googletest::src::googletest::src::gtest::{
     get_bool_assertion_failure_message, get_test_type_id, make_and_register_test_info,
 };
@@ -103,7 +98,7 @@ use crate::third_party::inspector_protocol::crdtp::cbor::{
     new_cbor_encoder, parse_cbor, write_token_start,
 };
 use crate::third_party::inspector_protocol::crdtp::json::{new_json_encoder_string, parse_json};
-use crate::third_party::inspector_protocol::crdtp::parser_handler::ParserHandlerVtable;
+use crate::third_party::inspector_protocol::crdtp::parser_handler::ParserHandler;
 use crate::third_party::inspector_protocol::crdtp::span::{span_from, span_from_string, span_from_vector};
 use crate::third_party::inspector_protocol::crdtp::status::{Error, Status, StatusOr};
 use crate::third_party::inspector_protocol::crdtp::status_test_support::{status_is, status_is_ok};
@@ -122,7 +117,7 @@ pub struct IsCBORMessageSomeSmokeTestsTest {
 
 impl IsCBORMessageSomeSmokeTestsTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::scoped!(VectorWasmType, empty = VectorWasmType::new());
+        rt::scoped!(vector<u8, allocator<u8>>, empty = vector::<u8, allocator<u8>>::new());
         {
             rt::scoped!(
                 AssertionResultExpectation,
@@ -136,20 +131,16 @@ impl IsCBORMessageSomeSmokeTestsTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_2, Message);
-                    rt::temp!(t_4, basic_string<i8>);
+                    rt::temp!(t_4, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t_2.p());
                     let a = t_2.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                            __size: 55,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc"),
                         34,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -164,38 +155,30 @@ impl IsCBORMessageSomeSmokeTestsTest {
                 }
             }
         }
-        rt::object!(
-            hello = VectorWasmType::construct_from_initializer_list_initializer_list_2(initializer_list::<u8> {
-                __begin: &[b'H', b'e', b'l', b'o', b' ', b't', b'h', b'e', b'r', b'e', b'!'] as *const [u8; 11]
-                    as *const u8,
-                __size: 11
-            })
-        );
+        rt::scoped!(vector<u8, allocator<u8>>, hello = vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(&[b'H', b'e', b'l', b'o', b' ', b't', b'h', b'e', b'r', b'e', b'!'])));
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_cbor_message(span_from_vector::<u8>(hello))),
+                    assertion_result: AssertionResult::from_bool(is_cbor_message(span_from_vector::<u8>(
+                        &raw const hello
+                    ))),
                     expected_result: false
                 }
             );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_2, Message);
-                    rt::temp!(t_3, basic_string<i8>);
+                    rt::temp!(t_3, string);
                     rt::temp!(t_4, AssertHelper);
                     Message::construct(t_2.p());
                     let a = t_2.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_4.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                            __size: 55,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc"),
                         37,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -210,37 +193,30 @@ impl IsCBORMessageSomeSmokeTestsTest {
                 }
             }
         }
-        rt::object!(
-            example = VectorWasmType::construct_from_initializer_list_initializer_list_2(initializer_list::<u8> {
-                __begin: &[0xd8u8, 0x5a, 0, 0, 0, 0] as *const [u8; 6] as *const u8,
-                __size: 6
-            })
-        );
+        rt::scoped!(vector<u8, allocator<u8>>, example = vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(&[0xd8, 0x5a, 0, 0, 0, 0])));
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_cbor_message(span_from_vector::<u8>(example))),
+                    assertion_result: AssertionResult::from_bool(is_cbor_message(span_from_vector::<u8>(
+                        &raw const example
+                    ))),
                     expected_result: true
                 }
             );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_2, Message);
-                    rt::temp!(t_3, basic_string<i8>);
+                    rt::temp!(t_3, string);
                     rt::temp!(t_4, AssertHelper);
                     Message::construct(t_2.p());
                     let a = t_2.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_4.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                            __size: 55,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc"),
                         39,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -255,37 +231,30 @@ impl IsCBORMessageSomeSmokeTestsTest {
                 }
             }
         }
-        rt::object!(
-            one = VectorWasmType::construct_from_initializer_list_initializer_list_2(initializer_list::<u8> {
-                __begin: &[0xd8u8, 0x5a, 0, 0, 0, 1, 1] as *const [u8; 7] as *const u8,
-                __size: 7
-            })
-        );
+        rt::scoped!(vector<u8, allocator<u8>>, one = vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(&[0xd8, 0x5a, 0, 0, 0, 1, 1])));
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(is_cbor_message(span_from_vector::<u8>(one))),
+                    assertion_result: AssertionResult::from_bool(is_cbor_message(span_from_vector::<u8>(
+                        &raw const one
+                    ))),
                     expected_result: true
                 }
             );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_2, Message);
-                    rt::temp!(t_3, basic_string<i8>);
+                    rt::temp!(t_3, string);
                     rt::temp!(t_4, AssertHelper);
                     Message::construct(t_2.p());
                     let a = t_2.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_4.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                            __size: 55,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc"),
                         41,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -307,31 +276,20 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrIsCBORMessageSomeSmokeTestsTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"IsCBORMessage".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"IsCBORMessage".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"SomeSmokeTests".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    32,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                32,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
@@ -341,13 +299,15 @@ pub unsafe fn start_test_info() {
                 c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
                 32,
             ),
-            UniquePtrIsCBORMessageSomeSmokeTestsTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<IsCBORMessageSomeSmokeTestsTest>>(
-                    TestFactoryImplVtable::<IsCBORMessageSomeSmokeTestsTest>::new_is_cbor_message_some_smoke_tests_test(
-                    ),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrIsCBORMessageSomeSmokeTestsTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<IsCBORMessageSomeSmokeTestsTest>,
+                    UniquePtrIsCBORMessageSomeSmokeTestsTest,
+                >(
+                    TestFactoryImpl::<IsCBORMessageSomeSmokeTestsTest>::new_is_cbor_message_some_smoke_tests_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -356,7 +316,7 @@ impl IsCBORMessageSomeSmokeTestsTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const IS_CBOR_MESSAGE_SOME_SMOKE_TESTS_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(IS_CBOR_MESSAGE_SOME_SMOKE_TESTS_TEST_VTABLE);
         // =============================================================================
         // Detecting CBOR content
         // =============================================================================
@@ -405,14 +365,8 @@ impl CheckCBORMessageSmallestValidExampleTest {
     pub unsafe fn test_body(this: *mut Self) {
         // The smallest example that we consider valid for this lightweight check is
         // an empty dictionary inside of an envelope.
-        rt::object!(
-            empty_dict = VectorWasmType::construct_from_initializer_list_initializer_list_2(initializer_list::<u8> {
-                __begin: &[0xd8u8, 0x5a, 0, 0, 0, 2, encode_indefinite_length_map_start(), encode_stop()]
-                    as *const [u8; 8] as *const u8,
-                __size: 8
-            })
-        );
-        let status = check_cbor_message(span_from_vector::<u8>(empty_dict));
+        rt::scoped!(vector<u8, allocator<u8>>, empty_dict = vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::of(&[0xd8, 0x5a, 0, 0, 0, 2, encode_indefinite_length_map_start(), encode_stop()])));
+        let status = check_cbor_message(span_from_vector::<u8>(&raw const empty_dict));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
@@ -454,45 +408,7 @@ pub static CHECK_CBOR_MESSAGE_SMALLEST_VALID_EXAMPLE_TEST_TEST_INFO: rt::Late<*m
 
 pub unsafe fn start_check_cbor_message_smallest_valid_example_test_test_info() {
     *CHECK_CBOR_MESSAGE_SMALLEST_VALID_EXAMPLE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrCheckCBORMessageSmallestValidExampleTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"CheckCBORMessage".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"SmallestValidExample".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    44,
-                );
-                t_2.live()
-            },
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                44,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                44,
-            ),
-            UniquePtrCheckCBORMessageSmallestValidExampleTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<CheckCBORMessageSmallestValidExampleTest>>(TestFactoryImplVtable::<CheckCBORMessageSmallestValidExampleTest>::new_check_cbor_message_smallest_valid_example_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"CheckCBORMessage".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SmallestValidExample".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 44)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 44), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 44), UniquePtrCheckCBORMessageSmallestValidExampleTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<CheckCBORMessageSmallestValidExampleTest>, UniquePtrCheckCBORMessageSmallestValidExampleTest>(TestFactoryImpl::<CheckCBORMessageSmallestValidExampleTest>::new_check_cbor_message_smallest_valid_example_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -500,8 +416,7 @@ impl CheckCBORMessageSmallestValidExampleTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr =
-            &raw const CHECK_CBOR_MESSAGE_SMALLEST_VALID_EXAMPLE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(CHECK_CBOR_MESSAGE_SMALLEST_VALID_EXAMPLE_TEST_VTABLE);
     }
 
     #[inline]
@@ -548,18 +463,12 @@ impl CheckCBORMessageValidCBORButNotValidMessageTest {
         // The CBOR parser supports parsing values that aren't messages. E.g., this is
         // the encoded unsigned int 7 (CBOR really encodes it as a single byte with
         // value 7).
-        rt::object!(
-            not_a_message =
-                VectorWasmType::construct_from_initializer_list_initializer_list_2(initializer_list::<u8> {
-                    __begin: &[7u8] as *const [u8; 1] as *const u8,
-                    __size: 1
-                })
-        );
+        rt::scoped!(vector<u8, allocator<u8>>, not_a_message = vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(&[7])));
         // Show that the parser (happily) decodes it into JSON
-        rt::object!(basic_string<i8>, json = <basic_string<i8>>::construct());
+        rt::scoped!(string, json = string::new());
         let mut status = Status::new();
-        rt::scoped!(UniquePtrParserHandler, json_writer = new_json_encoder_string(json, &raw mut status));
-        parse_cbor(span_from_vector::<u8>(not_a_message), json_writer.get());
+        rt::scoped!(unique_ptr<ParserHandler, default_delete<ParserHandler>>, json_writer = new_json_encoder_string(&raw mut json, &raw mut status));
+        parse_cbor(span_from_vector::<u8>(&raw const not_a_message), json_writer.get());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
@@ -596,12 +505,12 @@ impl CheckCBORMessageValidCBORButNotValidMessageTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<[i8; 2], basic_string<i8>>(
+            EqHelper::compare::<[i8; 2], string>(
                 &raw mut gtest_ar,
                 c"\"7\"".as_ptr(),
                 c"json".as_ptr(),
                 rt::literal(b"7\0"),
-                json,
+                &raw const json,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -635,7 +544,7 @@ impl CheckCBORMessageValidCBORButNotValidMessageTest {
                     &raw mut gtest_ar,
                     t_2.live(),
                     c"CheckCBORMessage(SpanFrom(not_a_message))".as_ptr(),
-                    &check_cbor_message(span_from_vector::<u8>(not_a_message)),
+                    &check_cbor_message(span_from_vector::<u8>(&raw const not_a_message)),
                 );
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -664,45 +573,7 @@ pub static CHECK_CBOR_MESSAGE_VALID_CBOR_BUT_NOT_VALID_MESSAGE_TEST_TEST_INFO: r
 
 pub unsafe fn start_check_cbor_message_valid_cbor_but_not_valid_message_test_test_info() {
     *CHECK_CBOR_MESSAGE_VALID_CBOR_BUT_NOT_VALID_MESSAGE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrCheckCBORMessageValidCBORButNotValidMessageTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"CheckCBORMessage".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"ValidCBORButNotValidMessage".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    53,
-                );
-                t_2.live()
-            },
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                53,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                53,
-            ),
-            UniquePtrCheckCBORMessageValidCBORButNotValidMessageTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<CheckCBORMessageValidCBORButNotValidMessageTest>>(TestFactoryImplVtable::<CheckCBORMessageValidCBORButNotValidMessageTest>::new_check_cbor_message_valid_cbor_but_not_valid_message_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"CheckCBORMessage".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ValidCBORButNotValidMessage".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 53)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 53), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 53), UniquePtrCheckCBORMessageValidCBORButNotValidMessageTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<CheckCBORMessageValidCBORButNotValidMessageTest>, UniquePtrCheckCBORMessageValidCBORButNotValidMessageTest>(TestFactoryImpl::<CheckCBORMessageValidCBORButNotValidMessageTest>::new_check_cbor_message_valid_cbor_but_not_valid_message_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -710,8 +581,7 @@ impl CheckCBORMessageValidCBORButNotValidMessageTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr =
-            &raw const CHECK_CBOR_MESSAGE_VALID_CBOR_BUT_NOT_VALID_MESSAGE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(CHECK_CBOR_MESSAGE_VALID_CBOR_BUT_NOT_VALID_MESSAGE_TEST_VTABLE);
     }
 
     #[inline]
@@ -755,7 +625,7 @@ pub struct CheckCBORMessageEmptyMessageTest {
 
 impl CheckCBORMessageEmptyMessageTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::scoped!(VectorWasmType, empty = VectorWasmType::new());
+        rt::scoped!(vector<u8, allocator<u8>>, empty = vector::<u8, allocator<u8>>::new());
         let status = check_cbor_message(span_from_vector::<u8>(&raw const empty));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -798,31 +668,20 @@ pub static CHECK_CBOR_MESSAGE_EMPTY_MESSAGE_TEST_TEST_INFO: rt::Late<*mut TestIn
 
 pub unsafe fn start_check_cbor_message_empty_message_test_test_info() {
     *CHECK_CBOR_MESSAGE_EMPTY_MESSAGE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrCheckCBORMessageEmptyMessageTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"CheckCBORMessage".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"CheckCBORMessage".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"EmptyMessage".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    73,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                73,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
@@ -832,10 +691,15 @@ pub unsafe fn start_check_cbor_message_empty_message_test_test_info() {
                 c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
                 73,
             ),
-            UniquePtrCheckCBORMessageEmptyMessageTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<CheckCBORMessageEmptyMessageTest>>(TestFactoryImplVtable::<CheckCBORMessageEmptyMessageTest>::new_check_cbor_message_empty_message_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrCheckCBORMessageEmptyMessageTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<CheckCBORMessageEmptyMessageTest>,
+                    UniquePtrCheckCBORMessageEmptyMessageTest,
+                >(
+                    TestFactoryImpl::<CheckCBORMessageEmptyMessageTest>::new_check_cbor_message_empty_message_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -844,7 +708,7 @@ impl CheckCBORMessageEmptyMessageTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const CHECK_CBOR_MESSAGE_EMPTY_MESSAGE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(CHECK_CBOR_MESSAGE_EMPTY_MESSAGE_TEST_VTABLE);
     }
 
     #[inline]
@@ -933,45 +797,7 @@ pub static CHECK_CBOR_MESSAGE_INVALID_START_BYTE_TEST_TEST_INFO: rt::Late<*mut T
 
 pub unsafe fn start_check_cbor_message_invalid_start_byte_test_test_info() {
     *CHECK_CBOR_MESSAGE_INVALID_START_BYTE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrCheckCBORMessageInvalidStartByteTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"CheckCBORMessage".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"InvalidStartByte".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    79,
-                );
-                t_2.live()
-            },
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                79,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                79,
-            ),
-            UniquePtrCheckCBORMessageInvalidStartByteTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<CheckCBORMessageInvalidStartByteTest>>(TestFactoryImplVtable::<CheckCBORMessageInvalidStartByteTest>::new_check_cbor_message_invalid_start_byte_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"CheckCBORMessage".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"InvalidStartByte".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 79)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 79), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 79), UniquePtrCheckCBORMessageInvalidStartByteTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<CheckCBORMessageInvalidStartByteTest>, UniquePtrCheckCBORMessageInvalidStartByteTest>(TestFactoryImpl::<CheckCBORMessageInvalidStartByteTest>::new_check_cbor_message_invalid_start_byte_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -979,7 +805,7 @@ impl CheckCBORMessageInvalidStartByteTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const CHECK_CBOR_MESSAGE_INVALID_START_BYTE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(CHECK_CBOR_MESSAGE_INVALID_START_BYTE_TEST_VTABLE);
     }
 
     #[inline]
@@ -1023,12 +849,7 @@ pub struct CheckCBORMessageInvalidEnvelopesTest {
 
 impl CheckCBORMessageInvalidEnvelopesTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::object!(
-            bytes = VectorWasmType::construct_from_initializer_list_initializer_list_2(initializer_list::<u8> {
-                __begin: &[0xd8u8, 0x5a] as *const [u8; 2] as *const u8,
-                __size: 2
-            })
-        );
+        rt::scoped!(vector<u8, allocator<u8>>, bytes = vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(&[0xd8, 0x5a])));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
@@ -1042,7 +863,7 @@ impl CheckCBORMessageInvalidEnvelopesTest {
                     &raw mut gtest_ar,
                     t_2.live(),
                     c"CheckCBORMessage(SpanFrom(bytes))".as_ptr(),
-                    &check_cbor_message(span_from_vector::<u8>(bytes)),
+                    &check_cbor_message(span_from_vector::<u8>(&raw const bytes)),
                 );
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1063,9 +884,9 @@ impl CheckCBORMessageInvalidEnvelopesTest {
                 }
             }
         }
-        VectorWasmType::assign_initializer_list_initializer_list_3(
-            bytes,
-            initializer_list::<u8> { __begin: &[0xd8u8, 0x5a, 0] as *const [u8; 3] as *const u8, __size: 3 },
+        vector::<u8, allocator<u8>>::assign_initializer_list_initializer_list_3(
+            &raw mut bytes,
+            initializer_list::<u8>::of(&[0xd8, 0x5a, 0]),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -1080,7 +901,7 @@ impl CheckCBORMessageInvalidEnvelopesTest {
                     &raw mut gtest_ar,
                     t_2.live(),
                     c"CheckCBORMessage(SpanFrom(bytes))".as_ptr(),
-                    &check_cbor_message(span_from_vector::<u8>(bytes)),
+                    &check_cbor_message(span_from_vector::<u8>(&raw const bytes)),
                 );
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1101,9 +922,9 @@ impl CheckCBORMessageInvalidEnvelopesTest {
                 }
             }
         }
-        VectorWasmType::assign_initializer_list_initializer_list_3(
-            bytes,
-            initializer_list::<u8> { __begin: &[0xd8u8, 0x5a, 0, 0] as *const [u8; 4] as *const u8, __size: 4 },
+        vector::<u8, allocator<u8>>::assign_initializer_list_initializer_list_3(
+            &raw mut bytes,
+            initializer_list::<u8>::of(&[0xd8, 0x5a, 0, 0]),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -1118,7 +939,7 @@ impl CheckCBORMessageInvalidEnvelopesTest {
                     &raw mut gtest_ar,
                     t_2.live(),
                     c"CheckCBORMessage(SpanFrom(bytes))".as_ptr(),
-                    &check_cbor_message(span_from_vector::<u8>(bytes)),
+                    &check_cbor_message(span_from_vector::<u8>(&raw const bytes)),
                 );
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1139,9 +960,9 @@ impl CheckCBORMessageInvalidEnvelopesTest {
                 }
             }
         }
-        VectorWasmType::assign_initializer_list_initializer_list_3(
-            bytes,
-            initializer_list::<u8> { __begin: &[0xd8u8, 0x5a, 0, 0, 0] as *const [u8; 5] as *const u8, __size: 5 },
+        vector::<u8, allocator<u8>>::assign_initializer_list_initializer_list_3(
+            &raw mut bytes,
+            initializer_list::<u8>::of(&[0xd8, 0x5a, 0, 0, 0]),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -1156,7 +977,7 @@ impl CheckCBORMessageInvalidEnvelopesTest {
                     &raw mut gtest_ar,
                     t_2.live(),
                     c"CheckCBORMessage(SpanFrom(bytes))".as_ptr(),
-                    &check_cbor_message(span_from_vector::<u8>(bytes)),
+                    &check_cbor_message(span_from_vector::<u8>(&raw const bytes)),
                 );
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1177,9 +998,9 @@ impl CheckCBORMessageInvalidEnvelopesTest {
                 }
             }
         }
-        VectorWasmType::assign_initializer_list_initializer_list_3(
-            bytes,
-            initializer_list::<u8> { __begin: &[0xd8u8, 0x5a, 0, 0, 0, 0] as *const [u8; 6] as *const u8, __size: 6 },
+        vector::<u8, allocator<u8>>::assign_initializer_list_initializer_list_3(
+            &raw mut bytes,
+            initializer_list::<u8>::of(&[0xd8, 0x5a, 0, 0, 0, 0]),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -1194,7 +1015,7 @@ impl CheckCBORMessageInvalidEnvelopesTest {
                     &raw mut gtest_ar,
                     t_2.live(),
                     c"CheckCBORMessage(SpanFrom(bytes))".as_ptr(),
-                    &check_cbor_message(span_from_vector::<u8>(bytes)),
+                    &check_cbor_message(span_from_vector::<u8>(&raw const bytes)),
                 );
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1222,45 +1043,7 @@ pub static CHECK_CBOR_MESSAGE_INVALID_ENVELOPES_TEST_TEST_INFO: rt::Late<*mut Te
 
 pub unsafe fn start_check_cbor_message_invalid_envelopes_test_test_info() {
     *CHECK_CBOR_MESSAGE_INVALID_ENVELOPES_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrCheckCBORMessageInvalidEnvelopesTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"CheckCBORMessage".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"InvalidEnvelopes".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    87,
-                );
-                t_2.live()
-            },
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                87,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                87,
-            ),
-            UniquePtrCheckCBORMessageInvalidEnvelopesTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<CheckCBORMessageInvalidEnvelopesTest>>(TestFactoryImplVtable::<CheckCBORMessageInvalidEnvelopesTest>::new_check_cbor_message_invalid_envelopes_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"CheckCBORMessage".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"InvalidEnvelopes".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 87)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 87), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 87), UniquePtrCheckCBORMessageInvalidEnvelopesTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<CheckCBORMessageInvalidEnvelopesTest>, UniquePtrCheckCBORMessageInvalidEnvelopesTest>(TestFactoryImpl::<CheckCBORMessageInvalidEnvelopesTest>::new_check_cbor_message_invalid_envelopes_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1268,7 +1051,7 @@ impl CheckCBORMessageInvalidEnvelopesTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const CHECK_CBOR_MESSAGE_INVALID_ENVELOPES_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(CHECK_CBOR_MESSAGE_INVALID_ENVELOPES_TEST_VTABLE);
     }
 
     #[inline]
@@ -1312,12 +1095,7 @@ pub struct CheckCBORMessageMapStartExpectedTest {
 
 impl CheckCBORMessageMapStartExpectedTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::object!(
-            bytes = VectorWasmType::construct_from_initializer_list_initializer_list_2(initializer_list::<u8> {
-                __begin: &[0xd8u8, 0x5a, 0, 0, 0, 1] as *const [u8; 6] as *const u8,
-                __size: 6
-            })
-        );
+        rt::scoped!(vector<u8, allocator<u8>>, bytes = vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(&[0xd8, 0x5a, 0, 0, 0, 1])));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
@@ -1331,7 +1109,7 @@ impl CheckCBORMessageMapStartExpectedTest {
                     &raw mut gtest_ar,
                     t_2.live(),
                     c"CheckCBORMessage(SpanFrom(bytes))".as_ptr(),
-                    &check_cbor_message(span_from_vector::<u8>(bytes)),
+                    &check_cbor_message(span_from_vector::<u8>(&raw const bytes)),
                 );
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1359,45 +1137,7 @@ pub static CHECK_CBOR_MESSAGE_MAP_START_EXPECTED_TEST_TEST_INFO: rt::Late<*mut T
 
 pub unsafe fn start_check_cbor_message_map_start_expected_test_test_info() {
     *CHECK_CBOR_MESSAGE_MAP_START_EXPECTED_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrCheckCBORMessageMapStartExpectedTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"CheckCBORMessage".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"MapStartExpected".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    105,
-                );
-                t_2.live()
-            },
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                105,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                105,
-            ),
-            UniquePtrCheckCBORMessageMapStartExpectedTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<CheckCBORMessageMapStartExpectedTest>>(TestFactoryImplVtable::<CheckCBORMessageMapStartExpectedTest>::new_check_cbor_message_map_start_expected_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"CheckCBORMessage".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MapStartExpected".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 105)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 105), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 105), UniquePtrCheckCBORMessageMapStartExpectedTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<CheckCBORMessageMapStartExpectedTest>, UniquePtrCheckCBORMessageMapStartExpectedTest>(TestFactoryImpl::<CheckCBORMessageMapStartExpectedTest>::new_check_cbor_message_map_start_expected_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1405,7 +1145,7 @@ impl CheckCBORMessageMapStartExpectedTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const CHECK_CBOR_MESSAGE_MAP_START_EXPECTED_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(CHECK_CBOR_MESSAGE_MAP_START_EXPECTED_TEST_VTABLE);
     }
 
     #[inline]
@@ -1448,7 +1188,6 @@ pub static CHECK_CBOR_MESSAGE_MAP_START_EXPECTED_TEST_VTABLE: rt::Const<(
 
 ///
 /// encode_int32 / CBORTokenTag::INT32
-///
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct EncodeDecodeInt32TestRoundtrips23Test {
@@ -1459,7 +1198,7 @@ impl EncodeDecodeInt32TestRoundtrips23Test {
     pub unsafe fn test_body(this: *mut Self) {
         // This roundtrips the int32_t value 23 through the pair of encode_int32 /
         // CBORTokenizer; this is interesting since 23 is encoded as a single byte.
-        rt::scoped!(VectorWasmType, encoded = VectorWasmType::new());
+        rt::scoped!(vector<u8, allocator<u8>>, encoded = vector::<u8, allocator<u8>>::new());
         encode_int32(23, &raw mut encoded);
         // first three bits: major type = 0; remaining five bits: additional info =
         // value 23.
@@ -1469,7 +1208,7 @@ impl EncodeDecodeInt32TestRoundtrips23Test {
                 let mut t = rt::room!(array<u8, 1>);
                 rt::temp!(t_2, ElementsAreArrayMatcher<u8>);
                 rt::temp!(t_3, PredicateFormatterFromMatcher<ElementsAreArrayMatcher<u8>>);
-                make_predicate_formatter_from_matcher_3::<ElementsAreArrayMatcher<u8>>(t_3.p(), {
+                gmock_matchers::make_predicate_formatter_from_matcher(t_3.p(), {
                     elements_are_array::<array<u8, 1>>(t_2.p(), {
                         t = array::<u8, 1> { __elems: [23] };
                         &raw const t
@@ -1477,7 +1216,7 @@ impl EncodeDecodeInt32TestRoundtrips23Test {
                     t_2.live()
                 });
                 PredicateFormatterFromMatcher::<ElementsAreArrayMatcher<u8>>::call::<
-                    VectorWasmType,
+                    vector<u8, allocator<u8>>,
                     ElementsAreArrayMatcher<u8>,
                     0,
                     (),
@@ -1592,45 +1331,7 @@ pub static ENCODE_DECODE_INT32_TEST_ROUNDTRIPS23_TEST_TEST_INFO: rt::Late<*mut T
 
 pub unsafe fn start_encode_decode_int32_test_roundtrips23_test_test_info() {
     *ENCODE_DECODE_INT32_TEST_ROUNDTRIPS23_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrEncodeDecodeInt32TestRoundtrips23Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"EncodeDecodeInt32Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"Roundtrips23".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    119,
-                );
-                t_2.live()
-            },
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                119,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                119,
-            ),
-            UniquePtrEncodeDecodeInt32TestRoundtrips23Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<EncodeDecodeInt32TestRoundtrips23Test>>(TestFactoryImplVtable::<EncodeDecodeInt32TestRoundtrips23Test>::new_encode_decode_int32_test_roundtrips23_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"EncodeDecodeInt32Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Roundtrips23".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 119)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 119), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 119), UniquePtrEncodeDecodeInt32TestRoundtrips23Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<EncodeDecodeInt32TestRoundtrips23Test>, UniquePtrEncodeDecodeInt32TestRoundtrips23Test>(TestFactoryImpl::<EncodeDecodeInt32TestRoundtrips23Test>::new_encode_decode_int32_test_roundtrips23_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1638,7 +1339,7 @@ impl EncodeDecodeInt32TestRoundtrips23Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const ENCODE_DECODE_INT32_TEST_ROUNDTRIPS23_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(ENCODE_DECODE_INT32_TEST_ROUNDTRIPS23_TEST_VTABLE);
         // =============================================================================
         // Encoding individual CBOR items
         // cbor::CBORTokenizer - for parsing individual CBOR items
@@ -1693,7 +1394,7 @@ impl EncodeDecodeInt32TestRoundtripsUint8Test {
         // This roundtrips the int32_t value 42 through the pair of encode_int32 /
         // CBORTokenizer. This is different from Roundtrip23 because 42 is encoded
         // in an extra byte after the initial one.
-        rt::scoped!(VectorWasmType, encoded = VectorWasmType::new());
+        rt::scoped!(vector<u8, allocator<u8>>, encoded = vector::<u8, allocator<u8>>::new());
         encode_int32(42, &raw mut encoded);
         // first three bits: major type = 0;
         // remaining five bits: additional info = 24, indicating payload is uint8.
@@ -1703,7 +1404,7 @@ impl EncodeDecodeInt32TestRoundtripsUint8Test {
                 let mut t = rt::room!(array<u8, 2>);
                 rt::temp!(t_2, ElementsAreArrayMatcher<u8>);
                 rt::temp!(t_3, PredicateFormatterFromMatcher<ElementsAreArrayMatcher<u8>>);
-                make_predicate_formatter_from_matcher_3::<ElementsAreArrayMatcher<u8>>(t_3.p(), {
+                gmock_matchers::make_predicate_formatter_from_matcher(t_3.p(), {
                     elements_are_array::<array<u8, 2>>(t_2.p(), {
                         t = array::<u8, 2> { __elems: [24, 42] };
                         &raw const t
@@ -1711,7 +1412,7 @@ impl EncodeDecodeInt32TestRoundtripsUint8Test {
                     t_2.live()
                 });
                 PredicateFormatterFromMatcher::<ElementsAreArrayMatcher<u8>>::call::<
-                    VectorWasmType,
+                    vector<u8, allocator<u8>>,
                     ElementsAreArrayMatcher<u8>,
                     0,
                     (),
@@ -1826,45 +1527,7 @@ pub static ENCODE_DECODE_INT32_TEST_ROUNDTRIPS_UINT8_TEST_TEST_INFO: rt::Late<*m
 
 pub unsafe fn start_encode_decode_int32_test_roundtrips_uint8_test_test_info() {
     *ENCODE_DECODE_INT32_TEST_ROUNDTRIPS_UINT8_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrEncodeDecodeInt32TestRoundtripsUint8Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"EncodeDecodeInt32Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RoundtripsUint8".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    136,
-                );
-                t_2.live()
-            },
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                136,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                136,
-            ),
-            UniquePtrEncodeDecodeInt32TestRoundtripsUint8Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<EncodeDecodeInt32TestRoundtripsUint8Test>>(TestFactoryImplVtable::<EncodeDecodeInt32TestRoundtripsUint8Test>::new_encode_decode_int32_test_roundtrips_uint8_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"EncodeDecodeInt32Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RoundtripsUint8".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 136)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 136), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 136), UniquePtrEncodeDecodeInt32TestRoundtripsUint8Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<EncodeDecodeInt32TestRoundtripsUint8Test>, UniquePtrEncodeDecodeInt32TestRoundtripsUint8Test>(TestFactoryImpl::<EncodeDecodeInt32TestRoundtripsUint8Test>::new_encode_decode_int32_test_roundtrips_uint8_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1872,8 +1535,7 @@ impl EncodeDecodeInt32TestRoundtripsUint8Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr =
-            &raw const ENCODE_DECODE_INT32_TEST_ROUNDTRIPS_UINT8_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(ENCODE_DECODE_INT32_TEST_ROUNDTRIPS_UINT8_TEST_VTABLE);
     }
 
     #[inline]
@@ -1918,7 +1580,7 @@ pub struct EncodeDecodeInt32TestRoundtripsUint16Test {
 impl EncodeDecodeInt32TestRoundtripsUint16Test {
     pub unsafe fn test_body(this: *mut Self) {
         // 500 is encoded as a uint16 after the initial byte.
-        rt::scoped!(VectorWasmType, encoded = VectorWasmType::new());
+        rt::scoped!(vector<u8, allocator<u8>>, encoded = vector::<u8, allocator<u8>>::new());
         encode_int32(500, &raw mut encoded);
         // 1 for initial byte, 2 for uint16.
         {
@@ -1928,7 +1590,7 @@ impl EncodeDecodeInt32TestRoundtripsUint16Test {
                 c"3u".as_ptr(),
                 c"encoded.size()".as_ptr(),
                 &3,
-                &VectorWasmType::size(&raw const encoded),
+                &vector::<u8, allocator<u8>>::size(&raw const encoded),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1957,7 +1619,7 @@ impl EncodeDecodeInt32TestRoundtripsUint16Test {
                 c"25".as_ptr(),
                 c"encoded[0]".as_ptr(),
                 &25,
-                VectorWasmType::index(&raw mut encoded, 0),
+                vector::<u8, allocator<u8>>::index_mut(&raw mut encoded, 0),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1984,7 +1646,7 @@ impl EncodeDecodeInt32TestRoundtripsUint16Test {
                 c"0x01".as_ptr(),
                 c"encoded[1]".as_ptr(),
                 &1,
-                VectorWasmType::index(&raw mut encoded, 1),
+                vector::<u8, allocator<u8>>::index_mut(&raw mut encoded, 1),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2011,7 +1673,7 @@ impl EncodeDecodeInt32TestRoundtripsUint16Test {
                 c"0xf4".as_ptr(),
                 c"encoded[2]".as_ptr(),
                 &0xf4,
-                VectorWasmType::index(&raw mut encoded, 2),
+                vector::<u8, allocator<u8>>::index_mut(&raw mut encoded, 2),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2122,45 +1784,7 @@ pub static ENCODE_DECODE_INT32_TEST_ROUNDTRIPS_UINT16_TEST_TEST_INFO: rt::Late<*
 
 pub unsafe fn start_encode_decode_int32_test_roundtrips_uint16_test_test_info() {
     *ENCODE_DECODE_INT32_TEST_ROUNDTRIPS_UINT16_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrEncodeDecodeInt32TestRoundtripsUint16Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"EncodeDecodeInt32Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RoundtripsUint16".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    154,
-                );
-                t_2.live()
-            },
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                154,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                154,
-            ),
-            UniquePtrEncodeDecodeInt32TestRoundtripsUint16Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<EncodeDecodeInt32TestRoundtripsUint16Test>>(TestFactoryImplVtable::<EncodeDecodeInt32TestRoundtripsUint16Test>::new_encode_decode_int32_test_roundtrips_uint16_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"EncodeDecodeInt32Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RoundtripsUint16".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 154)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 154), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 154), UniquePtrEncodeDecodeInt32TestRoundtripsUint16Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<EncodeDecodeInt32TestRoundtripsUint16Test>, UniquePtrEncodeDecodeInt32TestRoundtripsUint16Test>(TestFactoryImpl::<EncodeDecodeInt32TestRoundtripsUint16Test>::new_encode_decode_int32_test_roundtrips_uint16_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2168,8 +1792,7 @@ impl EncodeDecodeInt32TestRoundtripsUint16Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr =
-            &raw const ENCODE_DECODE_INT32_TEST_ROUNDTRIPS_UINT16_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(ENCODE_DECODE_INT32_TEST_ROUNDTRIPS_UINT16_TEST_VTABLE);
     }
 
     #[inline]
@@ -2214,7 +1837,7 @@ pub struct EncodeDecodeInt32TestRoundtripsInt32MaxTest {
 impl EncodeDecodeInt32TestRoundtripsInt32MaxTest {
     pub unsafe fn test_body(this: *mut Self) {
         // std::numeric_limits<int32_t> is encoded as a uint32 after the initial byte.
-        rt::scoped!(VectorWasmType, encoded = VectorWasmType::new());
+        rt::scoped!(vector<u8, allocator<u8>>, encoded = vector::<u8, allocator<u8>>::new());
         encode_int32(i32::MAX, &raw mut encoded);
         // 1 for initial byte, 4 for the uint32.
         // first three bits: major type = 0;
@@ -2225,7 +1848,7 @@ impl EncodeDecodeInt32TestRoundtripsInt32MaxTest {
                 let mut t = rt::room!(array<u8, 5>);
                 rt::temp!(t_2, ElementsAreArrayMatcher<u8>);
                 rt::temp!(t_3, PredicateFormatterFromMatcher<ElementsAreArrayMatcher<u8>>);
-                make_predicate_formatter_from_matcher_3::<ElementsAreArrayMatcher<u8>>(t_3.p(), {
+                gmock_matchers::make_predicate_formatter_from_matcher(t_3.p(), {
                     elements_are_array::<array<u8, 5>>(t_2.p(), {
                         t = array::<u8, 5> { __elems: [26, 0x7f, 0xff, 0xff, 0xff] };
                         &raw const t
@@ -2233,7 +1856,7 @@ impl EncodeDecodeInt32TestRoundtripsInt32MaxTest {
                     t_2.live()
                 });
                 PredicateFormatterFromMatcher::<ElementsAreArrayMatcher<u8>>::call::<
-                    VectorWasmType,
+                    vector<u8, allocator<u8>>,
                     ElementsAreArrayMatcher<u8>,
                     0,
                     (),
@@ -2348,45 +1971,7 @@ pub static ENCODE_DECODE_INT32_TEST_ROUNDTRIPS_INT32_MAX_TEST_TEST_INFO: rt::Lat
 
 pub unsafe fn start_encode_decode_int32_test_roundtrips_int32_max_test_test_info() {
     *ENCODE_DECODE_INT32_TEST_ROUNDTRIPS_INT32_MAX_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrEncodeDecodeInt32TestRoundtripsInt32MaxTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"EncodeDecodeInt32Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RoundtripsInt32Max".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    174,
-                );
-                t_2.live()
-            },
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                174,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                174,
-            ),
-            UniquePtrEncodeDecodeInt32TestRoundtripsInt32MaxTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<EncodeDecodeInt32TestRoundtripsInt32MaxTest>>(TestFactoryImplVtable::<EncodeDecodeInt32TestRoundtripsInt32MaxTest>::new_encode_decode_int32_test_roundtrips_int32_max_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"EncodeDecodeInt32Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RoundtripsInt32Max".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 174)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 174), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 174), UniquePtrEncodeDecodeInt32TestRoundtripsInt32MaxTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<EncodeDecodeInt32TestRoundtripsInt32MaxTest>, UniquePtrEncodeDecodeInt32TestRoundtripsInt32MaxTest>(TestFactoryImpl::<EncodeDecodeInt32TestRoundtripsInt32MaxTest>::new_encode_decode_int32_test_roundtrips_int32_max_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2394,8 +1979,7 @@ impl EncodeDecodeInt32TestRoundtripsInt32MaxTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr =
-            &raw const ENCODE_DECODE_INT32_TEST_ROUNDTRIPS_INT32_MAX_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(ENCODE_DECODE_INT32_TEST_ROUNDTRIPS_INT32_MAX_TEST_VTABLE);
     }
 
     #[inline]
@@ -2442,7 +2026,7 @@ impl EncodeDecodeInt32TestRoundtripsInt32MinTest {
         // std::numeric_limits<int32_t> is encoded as a uint32 (4 unsigned bytes)
         // after the initial byte, which effectively carries the sign by
         // designating the token as NEGATIVE.
-        rt::scoped!(VectorWasmType, encoded = VectorWasmType::new());
+        rt::scoped!(vector<u8, allocator<u8>>, encoded = vector::<u8, allocator<u8>>::new());
         encode_int32(i32::MIN, &raw mut encoded);
         // 1 for initial byte, 4 for the uint32.
         // first three bits: major type = 1;
@@ -2453,7 +2037,7 @@ impl EncodeDecodeInt32TestRoundtripsInt32MinTest {
                 let mut t = rt::room!(array<u8, 5>);
                 rt::temp!(t_2, ElementsAreArrayMatcher<u8>);
                 rt::temp!(t_3, PredicateFormatterFromMatcher<ElementsAreArrayMatcher<u8>>);
-                make_predicate_formatter_from_matcher_3::<ElementsAreArrayMatcher<u8>>(t_3.p(), {
+                gmock_matchers::make_predicate_formatter_from_matcher(t_3.p(), {
                     elements_are_array::<array<u8, 5>>(t_2.p(), {
                         t = array::<u8, 5> { __elems: [(1 << 5) | 26, 0x7f, 0xff, 0xff, 0xff] };
                         &raw const t
@@ -2461,7 +2045,7 @@ impl EncodeDecodeInt32TestRoundtripsInt32MinTest {
                     t_2.live()
                 });
                 PredicateFormatterFromMatcher::<ElementsAreArrayMatcher<u8>>::call::<
-                    VectorWasmType,
+                    vector<u8, allocator<u8>>,
                     ElementsAreArrayMatcher<u8>,
                     0,
                     (),
@@ -2606,45 +2190,7 @@ pub static ENCODE_DECODE_INT32_TEST_ROUNDTRIPS_INT32_MIN_TEST_TEST_INFO: rt::Lat
 
 pub unsafe fn start_encode_decode_int32_test_roundtrips_int32_min_test_test_info() {
     *ENCODE_DECODE_INT32_TEST_ROUNDTRIPS_INT32_MIN_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrEncodeDecodeInt32TestRoundtripsInt32MinTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"EncodeDecodeInt32Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RoundtripsInt32Min".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    193,
-                );
-                t_2.live()
-            },
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                193,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                193,
-            ),
-            UniquePtrEncodeDecodeInt32TestRoundtripsInt32MinTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<EncodeDecodeInt32TestRoundtripsInt32MinTest>>(TestFactoryImplVtable::<EncodeDecodeInt32TestRoundtripsInt32MinTest>::new_encode_decode_int32_test_roundtrips_int32_min_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"EncodeDecodeInt32Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RoundtripsInt32Min".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 193)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 193), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 193), UniquePtrEncodeDecodeInt32TestRoundtripsInt32MinTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<EncodeDecodeInt32TestRoundtripsInt32MinTest>, UniquePtrEncodeDecodeInt32TestRoundtripsInt32MinTest>(TestFactoryImpl::<EncodeDecodeInt32TestRoundtripsInt32MinTest>::new_encode_decode_int32_test_roundtrips_int32_min_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2652,8 +2198,7 @@ impl EncodeDecodeInt32TestRoundtripsInt32MinTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr =
-            &raw const ENCODE_DECODE_INT32_TEST_ROUNDTRIPS_INT32_MIN_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(ENCODE_DECODE_INT32_TEST_ROUNDTRIPS_INT32_MIN_TEST_VTABLE);
     }
 
     #[inline]
@@ -2702,7 +2247,7 @@ impl EncodeDecodeInt32TestCantRoundtripUint32Test {
         // it with encode_int32. However, CBOR does support this, so we
         // encode it here manually with the internal routine, just to observe
         // that it's considered an invalid int32 by CBORTokenizer.
-        rt::scoped!(VectorWasmType, encoded = VectorWasmType::new());
+        rt::scoped!(vector<u8, allocator<u8>>, encoded = vector::<u8, allocator<u8>>::new());
         write_token_start(MajorType::UNSIGNED, 0xdeadbeef, &raw mut encoded);
         // 1 for initial byte, 4 for the uint32.
         // first three bits: major type = 0;
@@ -2713,7 +2258,7 @@ impl EncodeDecodeInt32TestCantRoundtripUint32Test {
                 let mut t = rt::room!(array<u8, 5>);
                 rt::temp!(t_2, ElementsAreArrayMatcher<u8>);
                 rt::temp!(t_3, PredicateFormatterFromMatcher<ElementsAreArrayMatcher<u8>>);
-                make_predicate_formatter_from_matcher_3::<ElementsAreArrayMatcher<u8>>(t_3.p(), {
+                gmock_matchers::make_predicate_formatter_from_matcher(t_3.p(), {
                     elements_are_array::<array<u8, 5>>(t_2.p(), {
                         t = array::<u8, 5> { __elems: [26, 0xde, 0xad, 0xbe, 0xef] };
                         &raw const t
@@ -2721,7 +2266,7 @@ impl EncodeDecodeInt32TestCantRoundtripUint32Test {
                     t_2.live()
                 });
                 PredicateFormatterFromMatcher::<ElementsAreArrayMatcher<u8>>::call::<
-                    VectorWasmType,
+                    vector<u8, allocator<u8>>,
                     ElementsAreArrayMatcher<u8>,
                     0,
                     (),
@@ -2816,45 +2361,7 @@ pub static ENCODE_DECODE_INT32_TEST_CANT_ROUNDTRIP_UINT32_TEST_TEST_INFO: rt::La
 
 pub unsafe fn start_encode_decode_int32_test_cant_roundtrip_uint32_test_test_info() {
     *ENCODE_DECODE_INT32_TEST_CANT_ROUNDTRIP_UINT32_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrEncodeDecodeInt32TestCantRoundtripUint32Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"EncodeDecodeInt32Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"CantRoundtripUint32".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    217,
-                );
-                t_2.live()
-            },
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                217,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                217,
-            ),
-            UniquePtrEncodeDecodeInt32TestCantRoundtripUint32Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<EncodeDecodeInt32TestCantRoundtripUint32Test>>(TestFactoryImplVtable::<EncodeDecodeInt32TestCantRoundtripUint32Test>::new_encode_decode_int32_test_cant_roundtrip_uint32_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"EncodeDecodeInt32Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CantRoundtripUint32".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 217)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 217), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 217), UniquePtrEncodeDecodeInt32TestCantRoundtripUint32Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<EncodeDecodeInt32TestCantRoundtripUint32Test>, UniquePtrEncodeDecodeInt32TestCantRoundtripUint32Test>(TestFactoryImpl::<EncodeDecodeInt32TestCantRoundtripUint32Test>::new_encode_decode_int32_test_cant_roundtrip_uint32_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2862,8 +2369,7 @@ impl EncodeDecodeInt32TestCantRoundtripUint32Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr =
-            &raw const ENCODE_DECODE_INT32_TEST_CANT_ROUNDTRIP_UINT32_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(ENCODE_DECODE_INT32_TEST_CANT_ROUNDTRIP_UINT32_TEST_VTABLE);
     }
 
     #[inline]
@@ -2907,85 +2413,35 @@ pub struct EncodeDecodeInt32TestDecodeErrorCasesTest {
 
 impl EncodeDecodeInt32TestDecodeErrorCasesTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(tests, VectorTestCase);
-        {
+        rt::scoped!(vector<EncodeDecodeInt32TestDecodeErrorCasesTestTestBodyTestCase, allocator<EncodeDecodeInt32TestDecodeErrorCasesTestTestBodyTestCase>>, tests = {
             rt::temp!(t, [EncodeDecodeInt32TestDecodeErrorCasesTestTestBodyTestCase; 6]);
             let a = t.p() as *mut EncodeDecodeInt32TestDecodeErrorCasesTestTestBodyTestCase;
             let t_2: [u8; 1] = [24];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*a).data,
-                initializer_list::<u8> { __begin: &raw const t_2 as *const u8, __size: 1 },
-            );
-            <basic_string<i8>>::construct_with_s(
-                &raw mut (*a).msg,
-                c"additional info = 24 would require 1 byte of payload (but it's 0)".as_ptr(),
-                rt::zeroed!(allocator<i8>),
-            );
-            let v = a.add(1);
+            *a = EncodeDecodeInt32TestDecodeErrorCasesTestTestBodyTestCase { data: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(&raw const t_2)), msg: string::with_s(c"additional info = 24 would require 1 byte of payload (but it's 0)".as_ptr(), rt::zeroed!(allocator<i8>)) };
             let t_3: [u8; 4] = [27, 0xaa, 0xbb, 0xcc];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v).data,
-                initializer_list::<u8> { __begin: &raw const t_3 as *const u8, __size: 4 },
-            );
-            <basic_string<i8>>::construct_with_s(
-                &raw mut (*v).msg,
-                c"additional info = 27 would require 8 bytes of payload (but it's 3)".as_ptr(),
-                rt::zeroed!(allocator<i8>),
-            );
-            let v_2 = a.add(2);
+            *a.add(1) = EncodeDecodeInt32TestDecodeErrorCasesTestTestBodyTestCase { data: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(&raw const t_3)), msg: string::with_s(c"additional info = 27 would require 8 bytes of payload (but it's 3)".as_ptr(), rt::zeroed!(allocator<i8>)) };
             let t_4: [u8; 1] = [29];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_2).data,
-                initializer_list::<u8> { __begin: &raw const t_4 as *const u8, __size: 1 },
-            );
-            <basic_string<i8>>::construct_with_s(
-                &raw mut (*v_2).msg,
-                c"additional info = 29 isn't recognized".as_ptr(),
-                rt::zeroed!(allocator<i8>),
-            );
-            let v_3 = a.add(3);
+            *a.add(2) = EncodeDecodeInt32TestDecodeErrorCasesTestTestBodyTestCase { data: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(&raw const t_4)), msg: string::with_s(c"additional info = 29 isn't recognized".as_ptr(), rt::zeroed!(allocator<i8>)) };
             let t_5: [u8; 9] = [(1 << 5) | 27, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_3).data,
-                initializer_list::<u8> { __begin: &raw const t_5 as *const u8, __size: 9 },
-            );
-            <basic_string<i8>>::construct_with_s(
-                &raw mut (*v_3).msg,
-                c"Max UINT64 payload is outside the allowed range".as_ptr(),
-                rt::zeroed!(allocator<i8>),
-            );
-            let v_4 = a.add(4);
+            *a.add(3) = EncodeDecodeInt32TestDecodeErrorCasesTestTestBodyTestCase { data: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(&raw const t_5)), msg: string::with_s(c"Max UINT64 payload is outside the allowed range".as_ptr(), rt::zeroed!(allocator<i8>)) };
             let t_6: [u8; 5] = [(1 << 5) | 26, 0xff, 0xff, 0xff, 0xff];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_4).data,
-                initializer_list::<u8> { __begin: &raw const t_6 as *const u8, __size: 5 },
-            );
-            <basic_string<i8>>::construct_with_s(
-                &raw mut (*v_4).msg,
-                c"Max UINT32 payload is outside the allowed range".as_ptr(),
-                rt::zeroed!(allocator<i8>),
-            );
-            let v_5 = a.add(5);
+            *a.add(4) = EncodeDecodeInt32TestDecodeErrorCasesTestTestBodyTestCase { data: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(&raw const t_6)), msg: string::with_s(c"Max UINT32 payload is outside the allowed range".as_ptr(), rt::zeroed!(allocator<i8>)) };
             let t_7: [u8; 5] = [(1 << 5) | 26, 0x80, 0, 0, 0];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_5).data,
-                initializer_list::<u8> { __begin: &raw const t_7 as *const u8, __size: 5 },
-            );
-            <basic_string<i8>>::construct_with_s(
-                &raw mut (*v_5).msg,
-                c"UINT32 payload w/ high bit set is outside the allowed range".as_ptr(),
-                rt::zeroed!(allocator<i8>),
-            );
-            VectorTestCase::construct_from_initializer_list_initializer_list(
-                tests,
-                initializer_list::<EncodeDecodeInt32TestDecodeErrorCasesTestTestBodyTestCase> {
-                    __begin: t.live() as *const EncodeDecodeInt32TestDecodeErrorCasesTestTestBodyTestCase,
-                    __size: 6,
-                },
-            );
-        }
-        let _tests = rt::guard(tests);
-        for test in rt::each(VectorTestCase::begin(tests).__i, VectorTestCase::end(tests).__i) {
+            *a.add(5) = EncodeDecodeInt32TestDecodeErrorCasesTestTestBodyTestCase { data: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(&raw const t_7)), msg: string::with_s(c"UINT32 payload w/ high bit set is outside the allowed range".as_ptr(), rt::zeroed!(allocator<i8>)) };
+            vector::<EncodeDecodeInt32TestDecodeErrorCasesTestTestBodyTestCase, allocator<EncodeDecodeInt32TestDecodeErrorCasesTestTestBodyTestCase>>::from_initializer_list_initializer_list_2(initializer_list::<EncodeDecodeInt32TestDecodeErrorCasesTestTestBodyTestCase>::of(t.live()))
+        });
+        for test in rt::each(
+            vector::<
+                EncodeDecodeInt32TestDecodeErrorCasesTestTestBodyTestCase,
+                allocator<EncodeDecodeInt32TestDecodeErrorCasesTestTestBodyTestCase>,
+            >::begin_mut(&raw mut tests)
+            .__i,
+            vector::<
+                EncodeDecodeInt32TestDecodeErrorCasesTestTestBodyTestCase,
+                allocator<EncodeDecodeInt32TestDecodeErrorCasesTestTestBodyTestCase>,
+            >::end_mut(&raw mut tests)
+            .__i,
+        ) {
             rt::object!(
                 gtest_trace = ScopedTrace::construct_string(
                     c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
@@ -3063,66 +2519,30 @@ pub static ENCODE_DECODE_INT32_TEST_DECODE_ERROR_CASES_TEST_TEST_INFO: rt::Late<
 
 pub unsafe fn start_encode_decode_int32_test_decode_error_cases_test_test_info() {
     *ENCODE_DECODE_INT32_TEST_DECODE_ERROR_CASES_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrEncodeDecodeInt32TestDecodeErrorCasesTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"EncodeDecodeInt32Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"DecodeErrorCases".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    239,
-                );
-                t_2.live()
-            },
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                239,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                239,
-            ),
-            UniquePtrEncodeDecodeInt32TestDecodeErrorCasesTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<EncodeDecodeInt32TestDecodeErrorCasesTest>>(TestFactoryImplVtable::<EncodeDecodeInt32TestDecodeErrorCasesTest>::new_encode_decode_int32_test_decode_error_cases_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"EncodeDecodeInt32Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DecodeErrorCases".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 239)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 239), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 239), UniquePtrEncodeDecodeInt32TestDecodeErrorCasesTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<EncodeDecodeInt32TestDecodeErrorCasesTest>, UniquePtrEncodeDecodeInt32TestDecodeErrorCasesTest>(TestFactoryImpl::<EncodeDecodeInt32TestDecodeErrorCasesTest>::new_encode_decode_int32_test_decode_error_cases_test())).0) as *mut TestFactoryBase)
     };
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct EncodeDecodeInt32TestDecodeErrorCasesTestTestBodyTestCase {
-    pub data: VectorWasmType,
-    pub msg: basic_string<i8>,
+    pub data: vector<u8, allocator<u8>>,
+    pub msg: string,
 }
 
 impl EncodeDecodeInt32TestDecodeErrorCasesTestTestBodyTestCase {
     #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, p1: *const Self) {
-        VectorWasmType::construct_copy_vector(&raw mut (*this).data, &raw const (*p1).data);
-        <basic_string<i8>>::construct_copy(&raw mut (*this).msg, &raw const (*p1).msg);
+    pub unsafe fn new_copy(other: *const Self) -> Self {
+        Self {
+            data: vector::<u8, allocator<u8>>::new_copy_vector(&raw const (*other).data),
+            msg: string::new_copy(&raw const (*other).msg),
+        }
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        <basic_string<i8>>::destroy(&raw mut (*this).msg);
-        VectorWasmType::destroy(&raw mut (*this).data);
+        string::destroy(&raw mut (*this).msg);
+        vector::<u8, allocator<u8>>::destroy(&raw mut (*this).data);
     }
 }
 
@@ -3137,8 +2557,7 @@ impl EncodeDecodeInt32TestDecodeErrorCasesTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr =
-            &raw const ENCODE_DECODE_INT32_TEST_DECODE_ERROR_CASES_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(ENCODE_DECODE_INT32_TEST_DECODE_ERROR_CASES_TEST_VTABLE);
     }
 
     #[inline]
@@ -3174,33 +2593,8 @@ pub static ENCODE_DECODE_INT32_TEST_DECODE_ERROR_CASES_TEST_VTABLE: rt::Const<(
     },
 },));
 
-impl
-    ConstructCopy<
-        *const EncodeDecodeInt32TestDecodeErrorCasesTestTestBodyTestCase,
-        0,
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        0,
-    > for EncodeDecodeInt32TestDecodeErrorCasesTestTestBodyTestCase
-{
-    #[inline(always)]
-    unsafe fn construct_copy(this: *mut Self, p1: *const Self) {
-        EncodeDecodeInt32TestDecodeErrorCasesTestTestBodyTestCase::construct_copy(this, p1)
-    }
-}
-
-impl Destroy<(), (), (), 0, 0, 0> for EncodeDecodeInt32TestDecodeErrorCasesTestTestBodyTestCase {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { EncodeDecodeInt32TestDecodeErrorCasesTestTestBodyTestCase::destroy(this) }
-}
+rt::forward!(EncodeDecodeInt32TestDecodeErrorCasesTestTestBodyTestCase as NewWithZone<*const EncodeDecodeInt32TestDecodeErrorCasesTestTestBodyTestCase, (), false, (), (), false>: new(other: *const Self) -> Self = Self::new_copy);
+rt::forward!(EncodeDecodeInt32TestDecodeErrorCasesTestTestBodyTestCase as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -3215,7 +2609,7 @@ impl EncodeDecodeInt32TestRoundtripsMinus24Test {
         // a single byte as NEGATIVE, and it tests the specific encoding
         // (note how for unsigned the single byte covers values up to 23).
         // Additional examples are covered in RoundtripsAdditionalExamples.
-        rt::scoped!(VectorWasmType, encoded = VectorWasmType::new());
+        rt::scoped!(vector<u8, allocator<u8>>, encoded = vector::<u8, allocator<u8>>::new());
         encode_int32(-24, &raw mut encoded);
         // first three bits: major type = 1; remaining five bits: additional info =
         // value 23.
@@ -3225,7 +2619,7 @@ impl EncodeDecodeInt32TestRoundtripsMinus24Test {
                 let mut t = rt::room!(array<u8, 1>);
                 rt::temp!(t_2, ElementsAreArrayMatcher<u8>);
                 rt::temp!(t_3, PredicateFormatterFromMatcher<ElementsAreArrayMatcher<u8>>);
-                make_predicate_formatter_from_matcher_3::<ElementsAreArrayMatcher<u8>>(t_3.p(), {
+                gmock_matchers::make_predicate_formatter_from_matcher(t_3.p(), {
                     elements_are_array::<array<u8, 1>>(t_2.p(), {
                         t = array::<u8, 1> { __elems: [(1 << 5) | 23] };
                         &raw const t
@@ -3233,7 +2627,7 @@ impl EncodeDecodeInt32TestRoundtripsMinus24Test {
                     t_2.live()
                 });
                 PredicateFormatterFromMatcher::<ElementsAreArrayMatcher<u8>>::call::<
-                    VectorWasmType,
+                    vector<u8, allocator<u8>>,
                     ElementsAreArrayMatcher<u8>,
                     0,
                     (),
@@ -3348,45 +2742,7 @@ pub static ENCODE_DECODE_INT32_TEST_ROUNDTRIPS_MINUS24_TEST_TEST_INFO: rt::Late<
 
 pub unsafe fn start_encode_decode_int32_test_roundtrips_minus24_test_test_info() {
     *ENCODE_DECODE_INT32_TEST_ROUNDTRIPS_MINUS24_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrEncodeDecodeInt32TestRoundtripsMinus24Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"EncodeDecodeInt32Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RoundtripsMinus24".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    267,
-                );
-                t_2.live()
-            },
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                267,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                267,
-            ),
-            UniquePtrEncodeDecodeInt32TestRoundtripsMinus24Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<EncodeDecodeInt32TestRoundtripsMinus24Test>>(TestFactoryImplVtable::<EncodeDecodeInt32TestRoundtripsMinus24Test>::new_encode_decode_int32_test_roundtrips_minus24_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"EncodeDecodeInt32Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RoundtripsMinus24".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 267)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 267), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 267), UniquePtrEncodeDecodeInt32TestRoundtripsMinus24Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<EncodeDecodeInt32TestRoundtripsMinus24Test>, UniquePtrEncodeDecodeInt32TestRoundtripsMinus24Test>(TestFactoryImpl::<EncodeDecodeInt32TestRoundtripsMinus24Test>::new_encode_decode_int32_test_roundtrips_minus24_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3394,8 +2750,7 @@ impl EncodeDecodeInt32TestRoundtripsMinus24Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr =
-            &raw const ENCODE_DECODE_INT32_TEST_ROUNDTRIPS_MINUS24_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(ENCODE_DECODE_INT32_TEST_ROUNDTRIPS_MINUS24_TEST_VTABLE);
     }
 
     #[inline]
@@ -3439,32 +2794,25 @@ pub struct EncodeDecodeInt32TestRoundtripsAdditionalNegativeExamplesTest {
 
 impl EncodeDecodeInt32TestRoundtripsAdditionalNegativeExamplesTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::object!(
-            examples = VectorI32Allocator::construct_from_initializer_list(initializer_list::<i32> {
-                __begin: &[-1i32, -10, -24, -25, -300, -30000, -300 * 1000, -1000 * 1000, -1000 * 1000 * 1000, i32::MIN]
-                    as *const [i32; 10] as *const i32,
-                __size: 10
-            })
-        );
-        for example in rt::values(VectorI32Allocator::begin(examples).__i, VectorI32Allocator::end(examples).__i) {
+        rt::scoped!(vector<i32, allocator<i32>>, examples = vector::<i32, allocator<i32>>::from_initializer_list(initializer_list::<i32>::of(&[-1, -10, -24, -25, -300, -30000, -300 * 1000, -1000 * 1000, -1000 * 1000 * 1000, i32::MIN])));
+        for example in rt::values(
+            vector::<i32, allocator<i32>>::begin_mut(&raw mut examples).__i,
+            vector::<i32, allocator<i32>>::end_mut(&raw mut examples).__i,
+        ) {
             rt::local!(gtest_trace, ScopedTrace);
             {
-                rt::temp!(t, basic_string<i8>);
-                rt::temp!(t_2, basic_string<i8>);
-                rt::temp!(t_3, basic_string<i8>);
+                rt::temp!(t, string);
+                rt::temp!(t_2, string);
+                rt::temp!(t_3, string);
                 ScopedTrace::construct_string(
                     gtest_trace,
                     c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
                     299,
                     {
-                        add_move_move(
+                        add(
                             t_3.p(),
                             {
-                                <basic_string<i8>>::construct_with_s(
-                                    t.p(),
-                                    c"example ".as_ptr(),
-                                    rt::zeroed!(allocator<i8>),
-                                );
+                                *t.p() = string::with_s(c"example ".as_ptr(), rt::zeroed!(allocator<i8>));
                                 t.live()
                             },
                             {
@@ -3477,7 +2825,7 @@ impl EncodeDecodeInt32TestRoundtripsAdditionalNegativeExamplesTest {
                 );
             }
             let _gtest_trace = rt::guard(gtest_trace);
-            rt::scoped!(VectorWasmType, encoded = VectorWasmType::new());
+            rt::scoped!(vector<u8, allocator<u8>>, encoded = vector::<u8, allocator<u8>>::new());
             encode_int32(example, &raw mut encoded);
             rt::object!(tokenizer = CBORTokenizer::construct(span_from_vector::<u8>(&raw const encoded)));
             {
@@ -3571,31 +2919,20 @@ pub static ENCODE_DECODE_INT32_TEST_ROUNDTRIPS_ADDITIONAL_NEGATIVE_EXAMPLES_TEST
 
 pub unsafe fn start_encode_decode_int32_test_roundtrips_additional_negative_examples_test_test_info() {
     *ENCODE_DECODE_INT32_TEST_ROUNDTRIPS_ADDITIONAL_NEGATIVE_EXAMPLES_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrEncodeDecodeInt32TestRoundtripsAdditionalNegativeExamplesTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"EncodeDecodeInt32Test".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"EncodeDecodeInt32Test".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"RoundtripsAdditionalNegativeExamples".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    287,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                287,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
@@ -3605,15 +2942,18 @@ pub unsafe fn start_encode_decode_int32_test_roundtrips_additional_negative_exam
                 c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
                 287,
             ),
-            UniquePtrEncodeDecodeInt32TestRoundtripsAdditionalNegativeExamplesTest::release({
-                *t_4.p() = make_unique::<
-                    TestFactoryImplVtable<EncodeDecodeInt32TestRoundtripsAdditionalNegativeExamplesTest>,
-                >(TestFactoryImplVtable::<
-                    EncodeDecodeInt32TestRoundtripsAdditionalNegativeExamplesTest,
-                >::new_encode_decode_int32_test_roundtrips_additional_negative_examples_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrEncodeDecodeInt32TestRoundtripsAdditionalNegativeExamplesTest::release(
+                &mut rt::scoped(
+                    make_unique::<
+                        TestFactoryImpl<EncodeDecodeInt32TestRoundtripsAdditionalNegativeExamplesTest>,
+                        UniquePtrEncodeDecodeInt32TestRoundtripsAdditionalNegativeExamplesTest,
+                    >(TestFactoryImpl::<
+                        EncodeDecodeInt32TestRoundtripsAdditionalNegativeExamplesTest,
+                    >::new_encode_decode_int32_test_roundtrips_additional_negative_examples_test(
+                    )),
+                )
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -3622,9 +2962,7 @@ impl EncodeDecodeInt32TestRoundtripsAdditionalNegativeExamplesTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr =
-            &raw const ENCODE_DECODE_INT32_TEST_ROUNDTRIPS_ADDITIONAL_NEGATIVE_EXAMPLES_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+        (*this).base.vptr = rt::table!(ENCODE_DECODE_INT32_TEST_ROUNDTRIPS_ADDITIONAL_NEGATIVE_EXAMPLES_TEST_VTABLE);
     }
 
     #[inline]
@@ -3664,7 +3002,6 @@ pub static ENCODE_DECODE_INT32_TEST_ROUNDTRIPS_ADDITIONAL_NEGATIVE_EXAMPLES_TEST
 
 ///
 /// encode_string16 / CBORTokenTag::STRING16
-///
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct EncodeDecodeString16TestRoundtripsEmptyTest {
@@ -3675,7 +3012,7 @@ impl EncodeDecodeString16TestRoundtripsEmptyTest {
     pub unsafe fn test_body(this: *mut Self) {
         // This roundtrips the empty utf16 string through the pair of encode_string16 /
         // CBORTokenizer.
-        rt::scoped!(VectorWasmType, encoded = VectorWasmType::new());
+        rt::scoped!(vector<u8, allocator<u8>>, encoded = vector::<u8, allocator<u8>>::new());
         encode_string16(span::<u16, *const u16>::new(), &raw mut encoded);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -3684,7 +3021,7 @@ impl EncodeDecodeString16TestRoundtripsEmptyTest {
                 c"1u".as_ptr(),
                 c"encoded.size()".as_ptr(),
                 &1,
-                &VectorWasmType::size(&raw const encoded),
+                &vector::<u8, allocator<u8>>::size(&raw const encoded),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3713,7 +3050,7 @@ impl EncodeDecodeString16TestRoundtripsEmptyTest {
                 c"2 << 5".as_ptr(),
                 c"encoded[0]".as_ptr(),
                 &(2 << 5),
-                VectorWasmType::index(&raw mut encoded, 0),
+                vector::<u8, allocator<u8>>::index_mut(&raw mut encoded, 0),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3774,20 +3111,16 @@ impl EncodeDecodeString16TestRoundtripsEmptyTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                            __size: 55,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc"),
                         327,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3837,45 +3170,7 @@ pub static ENCODE_DECODE_STRING16_TEST_ROUNDTRIPS_EMPTY_TEST_TEST_INFO: rt::Late
 
 pub unsafe fn start_encode_decode_string16_test_roundtrips_empty_test_test_info() {
     *ENCODE_DECODE_STRING16_TEST_ROUNDTRIPS_EMPTY_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrEncodeDecodeString16TestRoundtripsEmptyTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"EncodeDecodeString16Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RoundtripsEmpty".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    313,
-                );
-                t_2.live()
-            },
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                313,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                313,
-            ),
-            UniquePtrEncodeDecodeString16TestRoundtripsEmptyTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<EncodeDecodeString16TestRoundtripsEmptyTest>>(TestFactoryImplVtable::<EncodeDecodeString16TestRoundtripsEmptyTest>::new_encode_decode_string16_test_roundtrips_empty_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"EncodeDecodeString16Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RoundtripsEmpty".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 313)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 313), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 313), UniquePtrEncodeDecodeString16TestRoundtripsEmptyTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<EncodeDecodeString16TestRoundtripsEmptyTest>, UniquePtrEncodeDecodeString16TestRoundtripsEmptyTest>(TestFactoryImpl::<EncodeDecodeString16TestRoundtripsEmptyTest>::new_encode_decode_string16_test_roundtrips_empty_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3883,8 +3178,7 @@ impl EncodeDecodeString16TestRoundtripsEmptyTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr =
-            &raw const ENCODE_DECODE_STRING16_TEST_ROUNDTRIPS_EMPTY_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(ENCODE_DECODE_STRING16_TEST_ROUNDTRIPS_EMPTY_TEST_VTABLE);
         //
         // encode_string16 / CBORTokenTag::STRING16
         //
@@ -3927,15 +3221,15 @@ pub static ENCODE_DECODE_STRING16_TEST_ROUNDTRIPS_EMPTY_TEST_VTABLE: rt::Const<(
 /// significant byte first). The host may or may not be little endian,
 /// so this routine follows the advice in
 /// https://commandcenter.blogspot.com/2012/04/byte-order-fallacy.html.
-pub unsafe fn string16_wire_rep_to_host(ret: *mut VectorU16Allocator, in_: span<u8, *const u8>) {
+pub unsafe fn string16_wire_rep_to_host(ret: *mut vector<u16, allocator<u16>>, in_: span<u8, *const u8>) {
     // must be even number of bytes.
-    let _cmp = cmp_eq_impl_u32(in_.size() & 1, 0);
+    let _cmp = cmp_eq_impl_usize(in_.size() & 1, 0);
     rt::check!(_cmp, v8_fatal, c"in.size() & 1 == 0u");
-    *ret = VectorU16Allocator::new();
+    *ret = vector::<u16, allocator<u16>>::new();
     let _host_out = rt::guard(ret);
     let mut ii: usize = 0;
     while ii < in_.size() {
-        VectorU16Allocator::push_back_move_move(ret, ((*in_.index(ii + 1) as u16) << 8) | *in_.index(ii) as u16);
+        vector::<u16, allocator<u16>>::push_back_move(ret, ((*in_.index(ii + 1) as u16) << 8) | *in_.index(ii) as u16);
         ii = ii.wrapping_add(2);
     }
     core::mem::forget(_host_out);
@@ -3966,8 +3260,8 @@ impl EncodeDecodeString16TestRoundtripsHelloWorldTest {
                 b'.' as u16,
             ],
         };
-        rt::scoped!(VectorWasmType, encoded = VectorWasmType::new());
-        encode_string16(span::<u16, *const u16>::from_array_2::<10>(&raw mut msg), &raw mut encoded);
+        rt::scoped!(vector<u8, allocator<u8>>, encoded = vector::<u8, allocator<u8>>::new());
+        encode_string16(span::<u16, *const u16>::from_array_mut::<10>(&raw mut msg), &raw mut encoded);
         // This will be encoded as BYTE_STRING of length 20, so the 20 is encoded in
         // the additional info part of the initial byte. Payload is two bytes for each
         // UTF16 character.
@@ -4004,12 +3298,12 @@ impl EncodeDecodeString16TestRoundtripsHelloWorldTest {
             {
                 rt::temp!(t, ElementsAreArrayMatcher<u8>);
                 rt::temp!(t_2, PredicateFormatterFromMatcher<ElementsAreArrayMatcher<u8>>);
-                make_predicate_formatter_from_matcher_3::<ElementsAreArrayMatcher<u8>>(t_2.p(), {
+                gmock_matchers::make_predicate_formatter_from_matcher(t_2.p(), {
                     elements_are_array::<array<u8, 21>>(t.p(), &raw const encoded_expected);
                     t.live()
                 });
                 PredicateFormatterFromMatcher::<ElementsAreArrayMatcher<u8>>::call::<
-                    VectorWasmType,
+                    vector<u8, allocator<u8>>,
                     ElementsAreArrayMatcher<u8>,
                     0,
                     (),
@@ -4062,21 +3356,18 @@ impl EncodeDecodeString16TestRoundtripsHelloWorldTest {
                 }
             }
         }
-        rt::object!(
-            VectorU16Allocator,
-            decoded = string16_wire_rep_to_host(CBORTokenizer::get_string16_wire_rep(tokenizer))
-        );
+        rt::object!(vector<u16, allocator<u16>>, decoded = string16_wire_rep_to_host(CBORTokenizer::get_string16_wire_rep(tokenizer)));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t, ElementsAreArrayMatcher<u16>);
                 rt::temp!(t_2, PredicateFormatterFromMatcher<ElementsAreArrayMatcher<u16>>);
-                make_predicate_formatter_from_matcher_3::<ElementsAreArrayMatcher<u16>>(t_2.p(), {
+                make_predicate_formatter_from_matcher::<ElementsAreArrayMatcher<u16>>(t_2.p(), {
                     elements_are_array_2::<array<u16, 10>>(t.p(), &raw const msg);
                     t.live()
                 });
                 PredicateFormatterFromMatcher::<ElementsAreArrayMatcher<u16>>::call::<
-                    VectorU16Allocator,
+                    vector<u16, allocator<u16>>,
                     ElementsAreArrayMatcher<u16>,
                     0,
                     (),
@@ -4130,10 +3421,10 @@ impl EncodeDecodeString16TestRoundtripsHelloWorldTest {
         }
         // For bonus points, we look at the decoded message in UTF8 as well so we can
         // easily see it on the terminal screen.
-        rt::object!(basic_string<i8>, utf8_decoded = utf16_to_utf8(span_from_vector::<u16>(decoded)));
+        rt::object!(string, utf8_decoded = utf16_to_utf8(span_from_vector::<u16>(decoded)));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<[i8; 13], basic_string<i8>>(
+            EqHelper::compare::<[i8; 13], string>(
                 &raw mut gtest_ar,
                 c"\"Hello, 🌎.\"".as_ptr(),
                 c"utf8_decoded".as_ptr(),
@@ -4166,45 +3457,7 @@ pub static ENCODE_DECODE_STRING16_TEST_ROUNDTRIPS_HELLO_WORLD_TEST_TEST_INFO: rt
 
 pub unsafe fn start_encode_decode_string16_test_roundtrips_hello_world_test_test_info() {
     *ENCODE_DECODE_STRING16_TEST_ROUNDTRIPS_HELLO_WORLD_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrEncodeDecodeString16TestRoundtripsHelloWorldTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"EncodeDecodeString16Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RoundtripsHelloWorld".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    345,
-                );
-                t_2.live()
-            },
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                345,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                345,
-            ),
-            UniquePtrEncodeDecodeString16TestRoundtripsHelloWorldTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<EncodeDecodeString16TestRoundtripsHelloWorldTest>>(TestFactoryImplVtable::<EncodeDecodeString16TestRoundtripsHelloWorldTest>::new_encode_decode_string16_test_roundtrips_hello_world_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"EncodeDecodeString16Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RoundtripsHelloWorld".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 345)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 345), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 345), UniquePtrEncodeDecodeString16TestRoundtripsHelloWorldTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<EncodeDecodeString16TestRoundtripsHelloWorldTest>, UniquePtrEncodeDecodeString16TestRoundtripsHelloWorldTest>(TestFactoryImpl::<EncodeDecodeString16TestRoundtripsHelloWorldTest>::new_encode_decode_string16_test_roundtrips_hello_world_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4212,8 +3465,7 @@ impl EncodeDecodeString16TestRoundtripsHelloWorldTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr =
-            &raw const ENCODE_DECODE_STRING16_TEST_ROUNDTRIPS_HELLO_WORLD_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(ENCODE_DECODE_STRING16_TEST_ROUNDTRIPS_HELLO_WORLD_TEST_VTABLE);
     }
 
     #[inline]
@@ -4262,14 +3514,14 @@ impl EncodeDecodeString16TestRoundtrips500Test {
         // BYTE_STRING of length 500 for one of their examples of how to encode the
         // start of it (section 2.1) so it's easy for us to look at the first three
         // bytes closely.
-        rt::scoped!(VectorU16Allocator, two_fifty = VectorU16Allocator::new());
+        rt::scoped!(vector<u16, allocator<u16>>, two_fifty = vector::<u16, allocator<u16>>::new());
         let mut ii: u16 = 0;
         while ii < 250 {
-            VectorU16Allocator::push_back(&raw mut two_fifty, ii);
+            vector::<u16, allocator<u16>>::push_back_copy(&raw mut two_fifty, ii);
             ii = ii.wrapping_add(1);
         }
-        rt::scoped!(VectorWasmType, encoded = VectorWasmType::new());
-        encode_string16(span::<u16, *const u16>::from_r_vector_ref(&raw mut two_fifty), &raw mut encoded);
+        rt::scoped!(vector<u8, allocator<u8>>, encoded = vector::<u8, allocator<u8>>::new());
+        encode_string16(span::<u16, *const u16>::from_r_vector(&raw mut two_fifty), &raw mut encoded);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::compare::<u32, usize>(
@@ -4277,7 +3529,7 @@ impl EncodeDecodeString16TestRoundtrips500Test {
                 c"3u + 250u * 2".as_ptr(),
                 c"encoded.size()".as_ptr(),
                 &(3 + 250 * 2),
-                &VectorWasmType::size(&raw const encoded),
+                &vector::<u8, allocator<u8>>::size(&raw const encoded),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -4308,7 +3560,7 @@ impl EncodeDecodeString16TestRoundtrips500Test {
                 c"2 << 5 | 25".as_ptr(),
                 c"encoded[0]".as_ptr(),
                 &((2 << 5) | 25),
-                VectorWasmType::index(&raw mut encoded, 0),
+                vector::<u8, allocator<u8>>::index_mut(&raw mut encoded, 0),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -4335,7 +3587,7 @@ impl EncodeDecodeString16TestRoundtrips500Test {
                 c"0x01".as_ptr(),
                 c"encoded[1]".as_ptr(),
                 &1,
-                VectorWasmType::index(&raw mut encoded, 1),
+                vector::<u8, allocator<u8>>::index_mut(&raw mut encoded, 1),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -4362,7 +3614,7 @@ impl EncodeDecodeString16TestRoundtrips500Test {
                 c"0xf4".as_ptr(),
                 c"encoded[2]".as_ptr(),
                 &0xf4,
-                VectorWasmType::index(&raw mut encoded, 2),
+                vector::<u8, allocator<u8>>::index_mut(&raw mut encoded, 2),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -4411,21 +3663,18 @@ impl EncodeDecodeString16TestRoundtrips500Test {
                 }
             }
         }
-        rt::object!(
-            VectorU16Allocator,
-            decoded = string16_wire_rep_to_host(CBORTokenizer::get_string16_wire_rep(tokenizer))
-        );
+        rt::object!(vector<u16, allocator<u16>>, decoded = string16_wire_rep_to_host(CBORTokenizer::get_string16_wire_rep(tokenizer)));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t, ElementsAreArrayMatcher<u16>);
                 rt::temp!(t_2, PredicateFormatterFromMatcher<ElementsAreArrayMatcher<u16>>);
-                make_predicate_formatter_from_matcher_3::<ElementsAreArrayMatcher<u16>>(t_2.p(), {
-                    elements_are_array_2::<VectorU16Allocator>(t.p(), &raw const two_fifty);
+                make_predicate_formatter_from_matcher::<ElementsAreArrayMatcher<u16>>(t_2.p(), {
+                    elements_are_array_2::<vector<u16, allocator<u16>>>(t.p(), &raw const two_fifty);
                     t.live()
                 });
                 PredicateFormatterFromMatcher::<ElementsAreArrayMatcher<u16>>::call::<
-                    VectorU16Allocator,
+                    vector<u16, allocator<u16>>,
                     ElementsAreArrayMatcher<u16>,
                     0,
                     (),
@@ -4484,45 +3733,7 @@ pub static ENCODE_DECODE_STRING16_TEST_ROUNDTRIPS500_TEST_TEST_INFO: rt::Late<*m
 
 pub unsafe fn start_encode_decode_string16_test_roundtrips500_test_test_info() {
     *ENCODE_DECODE_STRING16_TEST_ROUNDTRIPS500_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrEncodeDecodeString16TestRoundtrips500Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"EncodeDecodeString16Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"Roundtrips500".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    377,
-                );
-                t_2.live()
-            },
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                377,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                377,
-            ),
-            UniquePtrEncodeDecodeString16TestRoundtrips500Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<EncodeDecodeString16TestRoundtrips500Test>>(TestFactoryImplVtable::<EncodeDecodeString16TestRoundtrips500Test>::new_encode_decode_string16_test_roundtrips500_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"EncodeDecodeString16Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Roundtrips500".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 377)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 377), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 377), UniquePtrEncodeDecodeString16TestRoundtrips500Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<EncodeDecodeString16TestRoundtrips500Test>, UniquePtrEncodeDecodeString16TestRoundtrips500Test>(TestFactoryImpl::<EncodeDecodeString16TestRoundtrips500Test>::new_encode_decode_string16_test_roundtrips500_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4530,8 +3741,7 @@ impl EncodeDecodeString16TestRoundtrips500Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr =
-            &raw const ENCODE_DECODE_STRING16_TEST_ROUNDTRIPS500_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(ENCODE_DECODE_STRING16_TEST_ROUNDTRIPS500_TEST_VTABLE);
     }
 
     #[inline]
@@ -4575,63 +3785,31 @@ pub struct EncodeDecodeString16TestErrorCasesTest {
 
 impl EncodeDecodeString16TestErrorCasesTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(tests, VectorTestCase_4);
-        {
+        rt::scoped!(vector<EncodeDecodeString16TestErrorCasesTestTestBodyTestCase, allocator<EncodeDecodeString16TestErrorCasesTestTestBodyTestCase>>, tests = {
             rt::temp!(t, [EncodeDecodeString16TestErrorCasesTestTestBodyTestCase; 4]);
             let a_2 = t.p() as *mut EncodeDecodeString16TestErrorCasesTestTestBodyTestCase;
             let t_2: [u8; 2] = [(2 << 5) | 1, b'a'];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*a_2).data,
-                initializer_list::<u8> { __begin: &raw const t_2 as *const u8, __size: 2 },
-            );
-            <basic_string<i8>>::construct_with_s(
-                &raw mut (*a_2).msg,
-                c"length must be divisible by 2 (but it's 1)".as_ptr(),
-                rt::zeroed!(allocator<i8>),
-            );
-            let v = a_2.add(1);
+            *a_2 = EncodeDecodeString16TestErrorCasesTestTestBodyTestCase { data: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(&raw const t_2)), msg: string::with_s(c"length must be divisible by 2 (but it's 1)".as_ptr(), rt::zeroed!(allocator<i8>)) };
             let t_3: [u8; 1] = [(2 << 5) | 29];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v).data,
-                initializer_list::<u8> { __begin: &raw const t_3 as *const u8, __size: 1 },
-            );
-            <basic_string<i8>>::construct_with_s(
-                &raw mut (*v).msg,
-                c"additional info = 29 isn't recognized".as_ptr(),
-                rt::zeroed!(allocator<i8>),
-            );
-            let v_2 = a_2.add(2);
+            *a_2.add(1) = EncodeDecodeString16TestErrorCasesTestTestBodyTestCase { data: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(&raw const t_3)), msg: string::with_s(c"additional info = 29 isn't recognized".as_ptr(), rt::zeroed!(allocator<i8>)) };
             let t_4: [u8; 9] = [(2 << 5) | 9, 1, 2, 3, 4, 5, 6, 7, 8];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_2).data,
-                initializer_list::<u8> { __begin: &raw const t_4 as *const u8, __size: 9 },
-            );
-            <basic_string<i8>>::construct_with_s(
-                &raw mut (*v_2).msg,
-                c"length (9) points just past the end of the test case".as_ptr(),
-                rt::zeroed!(allocator<i8>),
-            );
-            let v_3 = a_2.add(3);
+            *a_2.add(2) = EncodeDecodeString16TestErrorCasesTestTestBodyTestCase { data: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(&raw const t_4)), msg: string::with_s(c"length (9) points just past the end of the test case".as_ptr(), rt::zeroed!(allocator<i8>)) };
             let t_5: [u8; 12] = [(2 << 5) | 27, 0x80, 0, 0, 0, 0, 0, 0, 0, b'a', b'b', b'c'];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_3).data,
-                initializer_list::<u8> { __begin: &raw const t_5 as *const u8, __size: 12 },
-            );
-            <basic_string<i8>>::construct_with_s(
-                &raw mut (*v_3).msg,
-                c"large length pointing past the end of the test case".as_ptr(),
-                rt::zeroed!(allocator<i8>),
-            );
-            VectorTestCase_4::construct_from_initializer_list_initializer_list(
-                tests,
-                initializer_list::<EncodeDecodeString16TestErrorCasesTestTestBodyTestCase> {
-                    __begin: t.live() as *const EncodeDecodeString16TestErrorCasesTestTestBodyTestCase,
-                    __size: 4,
-                },
-            );
-        }
-        let _tests = rt::guard(tests);
-        for test in rt::each(VectorTestCase_4::begin(tests).__i, VectorTestCase_4::end(tests).__i) {
+            *a_2.add(3) = EncodeDecodeString16TestErrorCasesTestTestBodyTestCase { data: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(&raw const t_5)), msg: string::with_s(c"large length pointing past the end of the test case".as_ptr(), rt::zeroed!(allocator<i8>)) };
+            vector::<EncodeDecodeString16TestErrorCasesTestTestBodyTestCase, allocator<EncodeDecodeString16TestErrorCasesTestTestBodyTestCase>>::from_initializer_list_initializer_list_2(initializer_list::<EncodeDecodeString16TestErrorCasesTestTestBodyTestCase>::of(t.live()))
+        });
+        for test in rt::each(
+            vector::<
+                EncodeDecodeString16TestErrorCasesTestTestBodyTestCase,
+                allocator<EncodeDecodeString16TestErrorCasesTestTestBodyTestCase>,
+            >::begin_mut(&raw mut tests)
+            .__i,
+            vector::<
+                EncodeDecodeString16TestErrorCasesTestTestBodyTestCase,
+                allocator<EncodeDecodeString16TestErrorCasesTestTestBodyTestCase>,
+            >::end_mut(&raw mut tests)
+            .__i,
+        ) {
             rt::object!(
                 gtest_trace = ScopedTrace::construct_string(
                     c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
@@ -4709,66 +3887,30 @@ pub static ENCODE_DECODE_STRING16_TEST_ERROR_CASES_TEST_TEST_INFO: rt::Late<*mut
 
 pub unsafe fn start_encode_decode_string16_test_error_cases_test_test_info() {
     *ENCODE_DECODE_STRING16_TEST_ERROR_CASES_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrEncodeDecodeString16TestErrorCasesTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"EncodeDecodeString16Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"ErrorCases".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    407,
-                );
-                t_2.live()
-            },
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                407,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                407,
-            ),
-            UniquePtrEncodeDecodeString16TestErrorCasesTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<EncodeDecodeString16TestErrorCasesTest>>(TestFactoryImplVtable::<EncodeDecodeString16TestErrorCasesTest>::new_encode_decode_string16_test_error_cases_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"EncodeDecodeString16Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ErrorCases".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 407)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 407), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 407), UniquePtrEncodeDecodeString16TestErrorCasesTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<EncodeDecodeString16TestErrorCasesTest>, UniquePtrEncodeDecodeString16TestErrorCasesTest>(TestFactoryImpl::<EncodeDecodeString16TestErrorCasesTest>::new_encode_decode_string16_test_error_cases_test())).0) as *mut TestFactoryBase)
     };
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct EncodeDecodeString16TestErrorCasesTestTestBodyTestCase {
-    pub data: VectorWasmType,
-    pub msg: basic_string<i8>,
+    pub data: vector<u8, allocator<u8>>,
+    pub msg: string,
 }
 
 impl EncodeDecodeString16TestErrorCasesTestTestBodyTestCase {
     #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, p1: *const Self) {
-        VectorWasmType::construct_copy_vector(&raw mut (*this).data, &raw const (*p1).data);
-        <basic_string<i8>>::construct_copy(&raw mut (*this).msg, &raw const (*p1).msg);
+    pub unsafe fn new_copy(other: *const Self) -> Self {
+        Self {
+            data: vector::<u8, allocator<u8>>::new_copy_vector(&raw const (*other).data),
+            msg: string::new_copy(&raw const (*other).msg),
+        }
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        <basic_string<i8>>::destroy(&raw mut (*this).msg);
-        VectorWasmType::destroy(&raw mut (*this).data);
+        string::destroy(&raw mut (*this).msg);
+        vector::<u8, allocator<u8>>::destroy(&raw mut (*this).data);
     }
 }
 
@@ -4783,8 +3925,7 @@ impl EncodeDecodeString16TestErrorCasesTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr =
-            &raw const ENCODE_DECODE_STRING16_TEST_ERROR_CASES_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(ENCODE_DECODE_STRING16_TEST_ERROR_CASES_TEST_VTABLE);
     }
 
     #[inline]
@@ -4820,37 +3961,11 @@ pub static ENCODE_DECODE_STRING16_TEST_ERROR_CASES_TEST_VTABLE: rt::Const<(
     },
 },));
 
-impl
-    ConstructCopy<
-        *const EncodeDecodeString16TestErrorCasesTestTestBodyTestCase,
-        0,
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        0,
-    > for EncodeDecodeString16TestErrorCasesTestTestBodyTestCase
-{
-    #[inline(always)]
-    unsafe fn construct_copy(this: *mut Self, p1: *const Self) {
-        EncodeDecodeString16TestErrorCasesTestTestBodyTestCase::construct_copy(this, p1)
-    }
-}
-
-impl Destroy<(), (), (), 0, 0, 0> for EncodeDecodeString16TestErrorCasesTestTestBodyTestCase {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { EncodeDecodeString16TestErrorCasesTestTestBodyTestCase::destroy(this) }
-}
+rt::forward!(EncodeDecodeString16TestErrorCasesTestTestBodyTestCase as NewWithZone<*const EncodeDecodeString16TestErrorCasesTestTestBodyTestCase, (), false, (), (), false>: new(other: *const Self) -> Self = Self::new_copy);
+rt::forward!(EncodeDecodeString16TestErrorCasesTestTestBodyTestCase as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 ///
 /// encode_string8 / CBORTokenTag::STRING8
-///
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct EncodeDecodeString8TestRoundtripsHelloWorldTest {
@@ -4861,18 +3976,10 @@ impl EncodeDecodeString8TestRoundtripsHelloWorldTest {
     pub unsafe fn test_body(this: *mut Self) {
         // This roundtrips the hello world message which is given here in utf8
         // characters. 🌎 is a four byte utf8 character.
-        rt::object!(
-            basic_string<i8>,
-            utf8_msg = <basic_string<i8>>::construct_with_s(c"Hello, 🌎.".as_ptr(), rt::zeroed!(allocator<i8>))
-        );
-        rt::object!(
-            msg = VectorWasmType::construct_with_first_first_i8(
-                <basic_string<i8>>::begin(utf8_msg),
-                <basic_string<i8>>::end(utf8_msg)
-            )
-        );
-        rt::scoped!(VectorWasmType, encoded = VectorWasmType::new());
-        encode_string8(span_from_string(utf8_msg), &raw mut encoded);
+        rt::scoped!(string, utf8_msg = string::with_s(c"Hello, 🌎.".as_ptr(), rt::zeroed!(allocator<i8>)));
+        rt::scoped!(vector<u8, allocator<u8>>, msg = vector::<u8, allocator<u8>>::with_first_first_i8(string::begin_mut(&raw mut utf8_msg), string::end_mut(&raw mut utf8_msg)));
+        rt::scoped!(vector<u8, allocator<u8>>, encoded = vector::<u8, allocator<u8>>::new());
+        encode_string8(span_from_string(&raw const utf8_msg), &raw mut encoded);
         // This will be encoded as STRING of length 12, so the 12 is encoded in
         // the additional info part of the initial byte. Payload is one byte per
         // utf8 byte.
@@ -4887,12 +3994,12 @@ impl EncodeDecodeString8TestRoundtripsHelloWorldTest {
             {
                 rt::temp!(t, ElementsAreArrayMatcher<u8>);
                 rt::temp!(t_2, PredicateFormatterFromMatcher<ElementsAreArrayMatcher<u8>>);
-                make_predicate_formatter_from_matcher_3::<ElementsAreArrayMatcher<u8>>(t_2.p(), {
+                gmock_matchers::make_predicate_formatter_from_matcher(t_2.p(), {
                     elements_are_array::<array<u8, 13>>(t.p(), &raw const encoded_expected);
                     t.live()
                 });
                 PredicateFormatterFromMatcher::<ElementsAreArrayMatcher<u8>>::call::<
-                    VectorWasmType,
+                    vector<u8, allocator<u8>>,
                     ElementsAreArrayMatcher<u8>,
                     0,
                     (),
@@ -4945,28 +4052,22 @@ impl EncodeDecodeString8TestRoundtripsHelloWorldTest {
                 }
             }
         }
-        rt::object!(
-            VectorWasmType,
-            decoded = VectorWasmType::construct_with_first_first_5::<__wrap_iter<*const u8>>(
-                CBORTokenizer::get_string8(tokenizer).begin(),
-                CBORTokenizer::get_string8(tokenizer).end()
-            )
-        );
+        rt::scoped!(vector<u8, allocator<u8>>, decoded = vector::<u8, allocator<u8>>::with_first_first_2::<__wrap_iter<*const u8>>(CBORTokenizer::get_string8(tokenizer).begin(), CBORTokenizer::get_string8(tokenizer).end()));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t, ElementsAreArrayMatcher<u8>);
                 rt::temp!(t_2, PredicateFormatterFromMatcher<ElementsAreArrayMatcher<u8>>);
-                make_predicate_formatter_from_matcher_3::<ElementsAreArrayMatcher<u8>>(t_2.p(), {
-                    elements_are_array::<VectorWasmType>(t.p(), msg);
+                gmock_matchers::make_predicate_formatter_from_matcher(t_2.p(), {
+                    elements_are_array::<vector<u8, allocator<u8>>>(t.p(), &raw const msg);
                     t.live()
                 });
                 PredicateFormatterFromMatcher::<ElementsAreArrayMatcher<u8>>::call::<
-                    VectorWasmType,
+                    vector<u8, allocator<u8>>,
                     ElementsAreArrayMatcher<u8>,
                     0,
                     (),
-                >(&raw mut gtest_ar, t_2.live(), c"decoded".as_ptr(), decoded);
+                >(&raw mut gtest_ar, t_2.live(), c"decoded".as_ptr(), &raw const decoded);
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -5022,45 +4123,7 @@ pub static ENCODE_DECODE_STRING8_TEST_ROUNDTRIPS_HELLO_WORLD_TEST_TEST_INFO: rt:
 
 pub unsafe fn start_encode_decode_string8_test_roundtrips_hello_world_test_test_info() {
     *ENCODE_DECODE_STRING8_TEST_ROUNDTRIPS_HELLO_WORLD_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrEncodeDecodeString8TestRoundtripsHelloWorldTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"EncodeDecodeString8Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RoundtripsHelloWorld".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    432,
-                );
-                t_2.live()
-            },
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                432,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                432,
-            ),
-            UniquePtrEncodeDecodeString8TestRoundtripsHelloWorldTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<EncodeDecodeString8TestRoundtripsHelloWorldTest>>(TestFactoryImplVtable::<EncodeDecodeString8TestRoundtripsHelloWorldTest>::new_encode_decode_string8_test_roundtrips_hello_world_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"EncodeDecodeString8Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RoundtripsHelloWorld".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 432)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 432), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 432), UniquePtrEncodeDecodeString8TestRoundtripsHelloWorldTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<EncodeDecodeString8TestRoundtripsHelloWorldTest>, UniquePtrEncodeDecodeString8TestRoundtripsHelloWorldTest>(TestFactoryImpl::<EncodeDecodeString8TestRoundtripsHelloWorldTest>::new_encode_decode_string8_test_roundtrips_hello_world_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5068,8 +4131,7 @@ impl EncodeDecodeString8TestRoundtripsHelloWorldTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr =
-            &raw const ENCODE_DECODE_STRING8_TEST_ROUNDTRIPS_HELLO_WORLD_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(ENCODE_DECODE_STRING8_TEST_ROUNDTRIPS_HELLO_WORLD_TEST_VTABLE);
         //
         // encode_string8 / CBORTokenTag::STRING8
         //
@@ -5116,52 +4178,29 @@ pub struct EncodeDecodeString8TestErrorCasesTest {
 
 impl EncodeDecodeString8TestErrorCasesTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(tests, VectorTestCase_2);
-        {
+        rt::scoped!(vector<EncodeDecodeString8TestErrorCasesTestTestBodyTestCase, allocator<EncodeDecodeString8TestErrorCasesTestTestBodyTestCase>>, tests = {
             rt::temp!(t, [EncodeDecodeString8TestErrorCasesTestTestBodyTestCase; 3]);
             let a_2 = t.p() as *mut EncodeDecodeString8TestErrorCasesTestTestBodyTestCase;
             let t_2: [u8; 1] = [(3 << 5) | 29];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*a_2).data,
-                initializer_list::<u8> { __begin: &raw const t_2 as *const u8, __size: 1 },
-            );
-            <basic_string<i8>>::construct_with_s(
-                &raw mut (*a_2).msg,
-                c"additional info = 29 isn't recognized".as_ptr(),
-                rt::zeroed!(allocator<i8>),
-            );
-            let v = a_2.add(1);
+            *a_2 = EncodeDecodeString8TestErrorCasesTestTestBodyTestCase { data: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(&raw const t_2)), msg: string::with_s(c"additional info = 29 isn't recognized".as_ptr(), rt::zeroed!(allocator<i8>)) };
             let t_3: [u8; 9] = [(3 << 5) | 9, 1, 2, 3, 4, 5, 6, 7, 8];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v).data,
-                initializer_list::<u8> { __begin: &raw const t_3 as *const u8, __size: 9 },
-            );
-            <basic_string<i8>>::construct_with_s(
-                &raw mut (*v).msg,
-                c"length (9) points just past the end of the test case".as_ptr(),
-                rt::zeroed!(allocator<i8>),
-            );
-            let v_2 = a_2.add(2);
+            *a_2.add(1) = EncodeDecodeString8TestErrorCasesTestTestBodyTestCase { data: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(&raw const t_3)), msg: string::with_s(c"length (9) points just past the end of the test case".as_ptr(), rt::zeroed!(allocator<i8>)) };
             let t_4: [u8; 12] = [(3 << 5) | 27, 0x80, 0, 0, 0, 0, 0, 0, 0, b'a', b'b', b'c'];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*v_2).data,
-                initializer_list::<u8> { __begin: &raw const t_4 as *const u8, __size: 12 },
-            );
-            <basic_string<i8>>::construct_with_s(
-                &raw mut (*v_2).msg,
-                c"large length pointing past the end of the test case".as_ptr(),
-                rt::zeroed!(allocator<i8>),
-            );
-            VectorTestCase_2::construct_from_initializer_list_initializer_list(
-                tests,
-                initializer_list::<EncodeDecodeString8TestErrorCasesTestTestBodyTestCase> {
-                    __begin: t.live() as *const EncodeDecodeString8TestErrorCasesTestTestBodyTestCase,
-                    __size: 3,
-                },
-            );
-        }
-        let _tests = rt::guard(tests);
-        for test in rt::each(VectorTestCase_2::begin(tests).__i, VectorTestCase_2::end(tests).__i) {
+            *a_2.add(2) = EncodeDecodeString8TestErrorCasesTestTestBodyTestCase { data: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(&raw const t_4)), msg: string::with_s(c"large length pointing past the end of the test case".as_ptr(), rt::zeroed!(allocator<i8>)) };
+            vector::<EncodeDecodeString8TestErrorCasesTestTestBodyTestCase, allocator<EncodeDecodeString8TestErrorCasesTestTestBodyTestCase>>::from_initializer_list_initializer_list_2(initializer_list::<EncodeDecodeString8TestErrorCasesTestTestBodyTestCase>::of(t.live()))
+        });
+        for test in rt::each(
+            vector::<
+                EncodeDecodeString8TestErrorCasesTestTestBodyTestCase,
+                allocator<EncodeDecodeString8TestErrorCasesTestTestBodyTestCase>,
+            >::begin_mut(&raw mut tests)
+            .__i,
+            vector::<
+                EncodeDecodeString8TestErrorCasesTestTestBodyTestCase,
+                allocator<EncodeDecodeString8TestErrorCasesTestTestBodyTestCase>,
+            >::end_mut(&raw mut tests)
+            .__i,
+        ) {
             rt::object!(
                 gtest_trace = ScopedTrace::construct_string(
                     c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
@@ -5239,66 +4278,30 @@ pub static ENCODE_DECODE_STRING8_TEST_ERROR_CASES_TEST_TEST_INFO: rt::Late<*mut 
 
 pub unsafe fn start_encode_decode_string8_test_error_cases_test_test_info() {
     *ENCODE_DECODE_STRING8_TEST_ERROR_CASES_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrEncodeDecodeString8TestErrorCasesTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"EncodeDecodeString8Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"ErrorCases".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    458,
-                );
-                t_2.live()
-            },
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                458,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                458,
-            ),
-            UniquePtrEncodeDecodeString8TestErrorCasesTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<EncodeDecodeString8TestErrorCasesTest>>(TestFactoryImplVtable::<EncodeDecodeString8TestErrorCasesTest>::new_encode_decode_string8_test_error_cases_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"EncodeDecodeString8Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ErrorCases".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 458)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 458), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 458), UniquePtrEncodeDecodeString8TestErrorCasesTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<EncodeDecodeString8TestErrorCasesTest>, UniquePtrEncodeDecodeString8TestErrorCasesTest>(TestFactoryImpl::<EncodeDecodeString8TestErrorCasesTest>::new_encode_decode_string8_test_error_cases_test())).0) as *mut TestFactoryBase)
     };
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct EncodeDecodeString8TestErrorCasesTestTestBodyTestCase {
-    pub data: VectorWasmType,
-    pub msg: basic_string<i8>,
+    pub data: vector<u8, allocator<u8>>,
+    pub msg: string,
 }
 
 impl EncodeDecodeString8TestErrorCasesTestTestBodyTestCase {
     #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, p1: *const Self) {
-        VectorWasmType::construct_copy_vector(&raw mut (*this).data, &raw const (*p1).data);
-        <basic_string<i8>>::construct_copy(&raw mut (*this).msg, &raw const (*p1).msg);
+    pub unsafe fn new_copy(other: *const Self) -> Self {
+        Self {
+            data: vector::<u8, allocator<u8>>::new_copy_vector(&raw const (*other).data),
+            msg: string::new_copy(&raw const (*other).msg),
+        }
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        <basic_string<i8>>::destroy(&raw mut (*this).msg);
-        VectorWasmType::destroy(&raw mut (*this).data);
+        string::destroy(&raw mut (*this).msg);
+        vector::<u8, allocator<u8>>::destroy(&raw mut (*this).data);
     }
 }
 
@@ -5313,7 +4316,7 @@ impl EncodeDecodeString8TestErrorCasesTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const ENCODE_DECODE_STRING8_TEST_ERROR_CASES_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(ENCODE_DECODE_STRING8_TEST_ERROR_CASES_TEST_VTABLE);
     }
 
     #[inline]
@@ -5349,33 +4352,8 @@ pub static ENCODE_DECODE_STRING8_TEST_ERROR_CASES_TEST_VTABLE: rt::Const<(
     },
 },));
 
-impl
-    ConstructCopy<
-        *const EncodeDecodeString8TestErrorCasesTestTestBodyTestCase,
-        0,
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        0,
-    > for EncodeDecodeString8TestErrorCasesTestTestBodyTestCase
-{
-    #[inline(always)]
-    unsafe fn construct_copy(this: *mut Self, p1: *const Self) {
-        EncodeDecodeString8TestErrorCasesTestTestBodyTestCase::construct_copy(this, p1)
-    }
-}
-
-impl Destroy<(), (), (), 0, 0, 0> for EncodeDecodeString8TestErrorCasesTestTestBodyTestCase {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { EncodeDecodeString8TestErrorCasesTestTestBodyTestCase::destroy(this) }
-}
+rt::forward!(EncodeDecodeString8TestErrorCasesTestTestBodyTestCase as NewWithZone<*const EncodeDecodeString8TestErrorCasesTestTestBodyTestCase, (), false, (), (), false>: new(other: *const Self) -> Self = Self::new_copy);
+rt::forward!(EncodeDecodeString8TestErrorCasesTestTestBodyTestCase as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -5385,41 +4363,35 @@ pub struct EncodeFromLatin1TestConvertsToUTF8IfNeededTest {
 
 impl EncodeFromLatin1TestConvertsToUTF8IfNeededTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(examples, VectorStringPairAllocatorString);
-        {
-            rt::temp!(t, [PairStringBasicStringConstStringBasicStringConst; 3]);
-            let a = t.p() as *mut PairStringBasicStringConstStringBasicStringConst;
-            PairStringBasicStringConstStringBasicStringConst::construct_with_u1_i8_i8_2::<14, 14>(
-                a,
-                rt::literal(b"Hello, world.\0"),
-                rt::literal(b"Hello, world.\0"),
-            );
-            PairStringBasicStringConstStringBasicStringConst::construct_with_u1_i8_i8_2::<12, 13>(
-                a.add(1),
-                rt::literal(b"Above: \xdcber\0"),
-                c"Above: Über".as_ptr() as *const [i8; 13],
-            );
-            PairStringBasicStringConstStringBasicStringConst::construct_with_u1_i8_i8_2::<45, 48>(
-                a.add(2),
-                rt::literal(b"\xa5 500 are about \xa3 3.50; a y with umlaut is \xff\0"),
-                c"¥ 500 are about £ 3.50; a y with umlaut is ÿ".as_ptr() as *const [i8; 48],
-            );
-            VectorStringPairAllocatorString::construct_from_initializer_list_initializer_list(
-                examples,
-                initializer_list::<PairStringBasicStringConstStringBasicStringConst> {
-                    __begin: t.live() as *const PairStringBasicStringConstStringBasicStringConst,
-                    __size: 3,
-                },
-            );
-        }
-        let _examples = rt::guard(examples);
+        rt::scoped!(
+            VectorStringPairString,
+            examples = {
+                rt::temp!(t, [pair<string, string>; 3]);
+                let a = t.p() as *mut pair<string, string>;
+                *a = pair::<string, string>::with_u1_i8_array_i8_2::<14, 14>(
+                    rt::literal(b"Hello, world.\0"),
+                    rt::literal(b"Hello, world.\0"),
+                );
+                *a.add(1) = pair::<string, string>::with_u1_i8_array_i8_2::<12, 13>(
+                    rt::literal(b"Above: \xdcber\0"),
+                    c"Above: Über".as_ptr() as *const [i8; 13],
+                );
+                *a.add(2) = pair::<string, string>::with_u1_i8_array_i8_2::<45, 48>(
+                    rt::literal(b"\xa5 500 are about \xa3 3.50; a y with umlaut is \xff\0"),
+                    c"¥ 500 are about £ 3.50; a y with umlaut is ÿ".as_ptr() as *const [i8; 48],
+                );
+                VectorStringPairString::from_initializer_list_string_2(initializer_list::<pair<string, string>>::of(
+                    t.live(),
+                ))
+            }
+        );
         for example in rt::each(
-            VectorStringPairAllocatorString::begin(examples).__i,
-            VectorStringPairAllocatorString::end(examples).__i,
+            VectorStringPairString::begin_mut(&raw mut examples).__i,
+            VectorStringPairString::end_mut(&raw mut examples).__i,
         ) {
             let latin1 = &raw const (*example).first;
             let expected_utf8 = &raw const (*example).second;
-            rt::scoped!(VectorWasmType, encoded = VectorWasmType::new());
+            rt::scoped!(vector<u8, allocator<u8>>, encoded = vector::<u8, allocator<u8>>::new());
             encode_from_latin1(span_from_string(latin1), &raw mut encoded);
             rt::object!(tokenizer = CBORTokenizer::construct(span_from_vector::<u8>(&raw const encoded)));
             {
@@ -5449,39 +4421,33 @@ impl EncodeFromLatin1TestConvertsToUTF8IfNeededTest {
                     }
                 }
             }
-            rt::object!(
-                VectorWasmType,
-                decoded = VectorWasmType::construct_with_first_first_5::<__wrap_iter<*const u8>>(
-                    CBORTokenizer::get_string8(tokenizer).begin(),
-                    CBORTokenizer::get_string8(tokenizer).end()
-                )
-            );
-            rt::object!(
-                basic_string<i8>,
-                decoded_str = <basic_string<i8>>::construct_with_first::<__wrap_iter<*mut u8>, ()>(
-                    VectorWasmType::begin(decoded),
-                    VectorWasmType::end(decoded),
+            rt::scoped!(vector<u8, allocator<u8>>, decoded = vector::<u8, allocator<u8>>::with_first_first_2::<__wrap_iter<*const u8>>(CBORTokenizer::get_string8(tokenizer).begin(), CBORTokenizer::get_string8(tokenizer).end()));
+            rt::scoped!(
+                string,
+                decoded_str = string::with_first::<__wrap_iter<*mut u8>, ()>(
+                    vector::<u8, allocator<u8>>::begin_mut(&raw mut decoded),
+                    vector::<u8, allocator<u8>>::end_mut(&raw mut decoded),
                     rt::zeroed!(allocator<i8>)
                 )
             );
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 {
-                    rt::temp!(t, basic_string<i8>);
-                    rt::temp!(t_2, EqMatcher<basic_string<i8>>);
-                    rt::temp!(t_3, PredicateFormatterFromMatcherString);
-                    make_predicate_formatter_from_matcher_3::<EqMatcher<basic_string<i8>>>(t_3.p(), {
+                    rt::temp!(t, string);
+                    rt::temp!(t_2, EqMatcher<string>);
+                    rt::temp!(t_3, PredicateFormatterFromMatcher<EqMatcher<string>>);
+                    make_predicate_formatter_from_matcher::<EqMatcher<string>>(t_3.p(), {
                         eq_string(t_2.p(), {
-                            <basic_string<i8>>::construct_copy(t.p(), expected_utf8);
+                            *t.p() = string::new_copy(expected_utf8);
                             t.live()
                         });
                         t_2.live()
                     });
-                    PredicateFormatterFromMatcherString::call_string::<false>(
+                    PredicateFormatterFromMatcher::<EqMatcher<string>>::call_string::<false>(
                         &raw mut gtest_ar,
                         t_3.live(),
                         c"decoded_str".as_ptr(),
-                        decoded_str,
+                        &raw const decoded_str,
                     );
                 }
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -5511,45 +4477,7 @@ pub static ENCODE_FROM_LATIN1_TEST_CONVERTS_TO_UTF8_IF_NEEDED_TEST_TEST_INFO: rt
 
 pub unsafe fn start_encode_from_latin1_test_converts_to_utf8_if_needed_test_test_info() {
     *ENCODE_FROM_LATIN1_TEST_CONVERTS_TO_UTF8_IF_NEEDED_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrEncodeFromLatin1TestConvertsToUTF8IfNeededTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"EncodeFromLatin1Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"ConvertsToUTF8IfNeeded".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    478,
-                );
-                t_2.live()
-            },
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                478,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                478,
-            ),
-            UniquePtrEncodeFromLatin1TestConvertsToUTF8IfNeededTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<EncodeFromLatin1TestConvertsToUTF8IfNeededTest>>(TestFactoryImplVtable::<EncodeFromLatin1TestConvertsToUTF8IfNeededTest>::new_encode_from_latin1_test_converts_to_utf8_if_needed_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"EncodeFromLatin1Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ConvertsToUTF8IfNeeded".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 478)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 478), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 478), UniquePtrEncodeFromLatin1TestConvertsToUTF8IfNeededTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<EncodeFromLatin1TestConvertsToUTF8IfNeededTest>, UniquePtrEncodeFromLatin1TestConvertsToUTF8IfNeededTest>(TestFactoryImpl::<EncodeFromLatin1TestConvertsToUTF8IfNeededTest>::new_encode_from_latin1_test_converts_to_utf8_if_needed_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5557,8 +4485,7 @@ impl EncodeFromLatin1TestConvertsToUTF8IfNeededTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr =
-            &raw const ENCODE_FROM_LATIN1_TEST_CONVERTS_TO_UTF8_IF_NEEDED_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(ENCODE_FROM_LATIN1_TEST_CONVERTS_TO_UTF8_IF_NEEDED_TEST_VTABLE);
     }
 
     #[inline]
@@ -5602,14 +4529,9 @@ pub struct EncodeFromUTF16TestConvertsToUTF8IfEasyTest {
 
 impl EncodeFromUTF16TestConvertsToUTF8IfEasyTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::object!(
-            ascii = VectorU16Allocator::construct_from_initializer_list(initializer_list::<u16> {
-                __begin: &[b'e' as u16, b'a' as u16, b's' as u16, b'y' as u16] as *const [u16; 4] as *const u16,
-                __size: 4
-            })
-        );
-        rt::scoped!(VectorWasmType, encoded = VectorWasmType::new());
-        encode_from_utf16(span::<u16, *const u16>::from_r_vector_ref(ascii), &raw mut encoded);
+        rt::scoped!(vector<u16, allocator<u16>>, ascii = vector::<u16, allocator<u16>>::from_initializer_list(initializer_list::of(&[b'e' as u16, b'a' as u16, b's' as u16, b'y' as u16])));
+        rt::scoped!(vector<u8, allocator<u8>>, encoded = vector::<u8, allocator<u8>>::new());
+        encode_from_utf16(span::<u16, *const u16>::from_r_vector(&raw mut ascii), &raw mut encoded);
         rt::object!(tokenizer = CBORTokenizer::construct(span_from_vector::<u8>(&raw const encoded)));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -5638,18 +4560,12 @@ impl EncodeFromUTF16TestConvertsToUTF8IfEasyTest {
                 }
             }
         }
-        rt::object!(
-            VectorWasmType,
-            decoded = VectorWasmType::construct_with_first_first_5::<__wrap_iter<*const u8>>(
-                CBORTokenizer::get_string8(tokenizer).begin(),
-                CBORTokenizer::get_string8(tokenizer).end()
-            )
-        );
-        rt::object!(
-            basic_string<i8>,
-            decoded_str = <basic_string<i8>>::construct_with_first::<__wrap_iter<*mut u8>, ()>(
-                VectorWasmType::begin(decoded),
-                VectorWasmType::end(decoded),
+        rt::scoped!(vector<u8, allocator<u8>>, decoded = vector::<u8, allocator<u8>>::with_first_first_2::<__wrap_iter<*const u8>>(CBORTokenizer::get_string8(tokenizer).begin(), CBORTokenizer::get_string8(tokenizer).end()));
+        rt::scoped!(
+            string,
+            decoded_str = string::with_first::<__wrap_iter<*mut u8>, ()>(
+                vector::<u8, allocator<u8>>::begin_mut(&raw mut decoded),
+                vector::<u8, allocator<u8>>::end_mut(&raw mut decoded),
                 rt::zeroed!(allocator<i8>)
             )
         );
@@ -5659,7 +4575,7 @@ impl EncodeFromUTF16TestConvertsToUTF8IfEasyTest {
                 &raw mut gtest_ar,
                 &make_predicate_formatter_from_matcher_2::<EqMatcher<*const i8>>(eq::<*const i8>(c"easy".as_ptr())),
                 c"decoded_str".as_ptr(),
-                decoded_str,
+                &raw const decoded_str,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -5686,45 +4602,7 @@ pub static ENCODE_FROM_UTF16_TEST_CONVERTS_TO_UTF8_IF_EASY_TEST_TEST_INFO: rt::L
 
 pub unsafe fn start_encode_from_utf16_test_converts_to_utf8_if_easy_test_test_info() {
     *ENCODE_FROM_UTF16_TEST_CONVERTS_TO_UTF8_IF_EASY_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrEncodeFromUTF16TestConvertsToUTF8IfEasyTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"EncodeFromUTF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"ConvertsToUTF8IfEasy".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    501,
-                );
-                t_2.live()
-            },
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                501,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                501,
-            ),
-            UniquePtrEncodeFromUTF16TestConvertsToUTF8IfEasyTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<EncodeFromUTF16TestConvertsToUTF8IfEasyTest>>(TestFactoryImplVtable::<EncodeFromUTF16TestConvertsToUTF8IfEasyTest>::new_encode_from_utf16_test_converts_to_utf8_if_easy_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"EncodeFromUTF16Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ConvertsToUTF8IfEasy".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 501)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 501), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 501), UniquePtrEncodeFromUTF16TestConvertsToUTF8IfEasyTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<EncodeFromUTF16TestConvertsToUTF8IfEasyTest>, UniquePtrEncodeFromUTF16TestConvertsToUTF8IfEasyTest>(TestFactoryImpl::<EncodeFromUTF16TestConvertsToUTF8IfEasyTest>::new_encode_from_utf16_test_converts_to_utf8_if_easy_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5732,8 +4610,7 @@ impl EncodeFromUTF16TestConvertsToUTF8IfEasyTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr =
-            &raw const ENCODE_FROM_UTF16_TEST_CONVERTS_TO_UTF8_IF_EASY_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(ENCODE_FROM_UTF16_TEST_CONVERTS_TO_UTF8_IF_EASY_TEST_VTABLE);
     }
 
     #[inline]
@@ -5780,25 +4657,9 @@ impl EncodeFromUTF16TestEncodesAsString16IfNeededTest {
         // Since this message contains non-ASCII characters, the routine is
         // forced to encode as UTF16. We see this below by checking that the
         // token tag is STRING16.
-        rt::object!(
-            msg = VectorU16Allocator::construct_from_initializer_list(initializer_list::<u16> {
-                __begin: &[
-                    b'H' as u16,
-                    b'e' as u16,
-                    b'l' as u16,
-                    b'l' as u16,
-                    b'o' as u16,
-                    b',' as u16,
-                    b' ' as u16,
-                    0xd83c,
-                    0xdf0e,
-                    b'.' as u16
-                ] as *const [u16; 10] as *const u16,
-                __size: 10
-            })
-        );
-        rt::scoped!(VectorWasmType, encoded = VectorWasmType::new());
-        encode_from_utf16(span::<u16, *const u16>::from_r_vector_ref(msg), &raw mut encoded);
+        rt::scoped!(vector<u16, allocator<u16>>, msg = vector::<u16, allocator<u16>>::from_initializer_list(initializer_list::of(&[b'H' as u16, b'e' as u16, b'l' as u16, b'l' as u16, b'o' as u16, b',' as u16, b' ' as u16, 0xd83c, 0xdf0e, b'.' as u16])));
+        rt::scoped!(vector<u8, allocator<u8>>, encoded = vector::<u8, allocator<u8>>::new());
+        encode_from_utf16(span::<u16, *const u16>::from_r_vector(&raw mut msg), &raw mut encoded);
         rt::object!(tokenizer = CBORTokenizer::construct(span_from_vector::<u8>(&raw const encoded)));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -5827,14 +4688,11 @@ impl EncodeFromUTF16TestEncodesAsString16IfNeededTest {
                 }
             }
         }
-        rt::object!(
-            VectorU16Allocator,
-            decoded = string16_wire_rep_to_host(CBORTokenizer::get_string16_wire_rep(tokenizer))
-        );
-        rt::object!(basic_string<i8>, utf8_decoded = utf16_to_utf8(span_from_vector::<u16>(decoded)));
+        rt::object!(vector<u16, allocator<u16>>, decoded = string16_wire_rep_to_host(CBORTokenizer::get_string16_wire_rep(tokenizer)));
+        rt::object!(string, utf8_decoded = utf16_to_utf8(span_from_vector::<u16>(decoded)));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<[i8; 13], basic_string<i8>>(
+            EqHelper::compare::<[i8; 13], string>(
                 &raw mut gtest_ar,
                 c"\"Hello, 🌎.\"".as_ptr(),
                 c"utf8_decoded".as_ptr(),
@@ -5867,45 +4725,7 @@ pub static ENCODE_FROM_UTF16_TEST_ENCODES_AS_STRING16_IF_NEEDED_TEST_TEST_INFO: 
 
 pub unsafe fn start_encode_from_utf16_test_encodes_as_string16_if_needed_test_test_info() {
     *ENCODE_FROM_UTF16_TEST_ENCODES_AS_STRING16_IF_NEEDED_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrEncodeFromUTF16TestEncodesAsString16IfNeededTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"EncodeFromUTF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"EncodesAsString16IfNeeded".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    514,
-                );
-                t_2.live()
-            },
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                514,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                514,
-            ),
-            UniquePtrEncodeFromUTF16TestEncodesAsString16IfNeededTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<EncodeFromUTF16TestEncodesAsString16IfNeededTest>>(TestFactoryImplVtable::<EncodeFromUTF16TestEncodesAsString16IfNeededTest>::new_encode_from_utf16_test_encodes_as_string16_if_needed_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"EncodeFromUTF16Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"EncodesAsString16IfNeeded".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 514)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 514), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 514), UniquePtrEncodeFromUTF16TestEncodesAsString16IfNeededTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<EncodeFromUTF16TestEncodesAsString16IfNeededTest>, UniquePtrEncodeFromUTF16TestEncodesAsString16IfNeededTest>(TestFactoryImpl::<EncodeFromUTF16TestEncodesAsString16IfNeededTest>::new_encode_from_utf16_test_encodes_as_string16_if_needed_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5913,8 +4733,7 @@ impl EncodeFromUTF16TestEncodesAsString16IfNeededTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr =
-            &raw const ENCODE_FROM_UTF16_TEST_ENCODES_AS_STRING16_IF_NEEDED_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(ENCODE_FROM_UTF16_TEST_ENCODES_AS_STRING16_IF_NEEDED_TEST_VTABLE);
     }
 
     #[inline]
@@ -5952,7 +4771,6 @@ pub static ENCODE_FROM_UTF16_TEST_ENCODES_AS_STRING16_IF_NEEDED_TEST_VTABLE: rt:
 
 ///
 /// encode_binary / CBORTokenTag::BINARY
-///
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct EncodeDecodeBinaryTestRoundtripsHelloWorldTest {
@@ -5961,15 +4779,9 @@ pub struct EncodeDecodeBinaryTestRoundtripsHelloWorldTest {
 
 impl EncodeDecodeBinaryTestRoundtripsHelloWorldTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::object!(
-            binary = VectorWasmType::construct_from_initializer_list_initializer_list_2(initializer_list::<u8> {
-                __begin: &[b'H', b'e', b'l', b'l', b'o', b',', b' ', b'w', b'o', b'r', b'l', b'd', b'.']
-                    as *const [u8; 13] as *const u8,
-                __size: 13
-            })
-        );
-        rt::scoped!(VectorWasmType, encoded = VectorWasmType::new());
-        encode_binary(span::<u8, *const u8>::from_r_vector_ref(binary), &raw mut encoded);
+        rt::scoped!(vector<u8, allocator<u8>>, binary = vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(&[b'H', b'e', b'l', b'l', b'o', b',', b' ', b'w', b'o', b'r', b'l', b'd', b'.'])));
+        rt::scoped!(vector<u8, allocator<u8>>, encoded = vector::<u8, allocator<u8>>::new());
+        encode_binary(span::<u8, *const u8>::from_r_vector(&raw mut binary), &raw mut encoded);
         // So, on the wire we see that the binary blob travels unmodified.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -5977,7 +4789,7 @@ impl EncodeDecodeBinaryTestRoundtripsHelloWorldTest {
                 let mut t = rt::room!(array<u8, 15>);
                 rt::temp!(t_2, ElementsAreArrayMatcher<u8>);
                 rt::temp!(t_3, PredicateFormatterFromMatcher<ElementsAreArrayMatcher<u8>>);
-                make_predicate_formatter_from_matcher_3::<ElementsAreArrayMatcher<u8>>(t_3.p(), {
+                gmock_matchers::make_predicate_formatter_from_matcher(t_3.p(), {
                     elements_are_array::<array<u8, 15>>(t_2.p(), {
                         t = array::<u8, 15> {
                             __elems: [
@@ -6003,7 +4815,7 @@ impl EncodeDecodeBinaryTestRoundtripsHelloWorldTest {
                     t_2.live()
                 });
                 PredicateFormatterFromMatcher::<ElementsAreArrayMatcher<u8>>::call::<
-                    VectorWasmType,
+                    vector<u8, allocator<u8>>,
                     ElementsAreArrayMatcher<u8>,
                     0,
                     (),
@@ -6027,7 +4839,7 @@ impl EncodeDecodeBinaryTestRoundtripsHelloWorldTest {
                 }
             }
         }
-        rt::scoped!(VectorWasmType, decoded = VectorWasmType::new());
+        rt::scoped!(vector<u8, allocator<u8>>, decoded = vector::<u8, allocator<u8>>::new());
         rt::object!(tokenizer = CBORTokenizer::construct(span_from_vector::<u8>(&raw const encoded)));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -6090,26 +4902,25 @@ impl EncodeDecodeBinaryTestRoundtripsHelloWorldTest {
                 }
             }
         }
-        {
-            rt::temp!(t, VectorWasmType);
-            VectorWasmType::construct_with_first_first_5::<__wrap_iter<*const u8>>(
-                t.p(),
+        vector::<u8, allocator<u8>>::assign_move(
+            &raw mut decoded,
+            &mut rt::scoped(vector::<u8, allocator<u8>>::with_first_first_2::<__wrap_iter<*const u8>>(
                 CBORTokenizer::get_binary(tokenizer).begin(),
                 CBORTokenizer::get_binary(tokenizer).end(),
-            );
-            VectorWasmType::assign_move(&raw mut decoded, t.live());
-        }
+            ))
+            .0,
+        );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t, ElementsAreArrayMatcher<u8>);
                 rt::temp!(t_2, PredicateFormatterFromMatcher<ElementsAreArrayMatcher<u8>>);
-                make_predicate_formatter_from_matcher_3::<ElementsAreArrayMatcher<u8>>(t_2.p(), {
-                    elements_are_array::<VectorWasmType>(t.p(), binary);
+                gmock_matchers::make_predicate_formatter_from_matcher(t_2.p(), {
+                    elements_are_array::<vector<u8, allocator<u8>>>(t.p(), &raw const binary);
                     t.live()
                 });
                 PredicateFormatterFromMatcher::<ElementsAreArrayMatcher<u8>>::call::<
-                    VectorWasmType,
+                    vector<u8, allocator<u8>>,
                     ElementsAreArrayMatcher<u8>,
                     0,
                     (),
@@ -6169,45 +4980,7 @@ pub static ENCODE_DECODE_BINARY_TEST_ROUNDTRIPS_HELLO_WORLD_TEST_TEST_INFO: rt::
 
 pub unsafe fn start_encode_decode_binary_test_roundtrips_hello_world_test_test_info() {
     *ENCODE_DECODE_BINARY_TEST_ROUNDTRIPS_HELLO_WORLD_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrEncodeDecodeBinaryTestRoundtripsHelloWorldTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"EncodeDecodeBinaryTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RoundtripsHelloWorld".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    534,
-                );
-                t_2.live()
-            },
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                534,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                534,
-            ),
-            UniquePtrEncodeDecodeBinaryTestRoundtripsHelloWorldTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<EncodeDecodeBinaryTestRoundtripsHelloWorldTest>>(TestFactoryImplVtable::<EncodeDecodeBinaryTestRoundtripsHelloWorldTest>::new_encode_decode_binary_test_roundtrips_hello_world_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"EncodeDecodeBinaryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RoundtripsHelloWorld".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 534)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 534), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 534), UniquePtrEncodeDecodeBinaryTestRoundtripsHelloWorldTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<EncodeDecodeBinaryTestRoundtripsHelloWorldTest>, UniquePtrEncodeDecodeBinaryTestRoundtripsHelloWorldTest>(TestFactoryImpl::<EncodeDecodeBinaryTestRoundtripsHelloWorldTest>::new_encode_decode_binary_test_roundtrips_hello_world_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -6215,8 +4988,7 @@ impl EncodeDecodeBinaryTestRoundtripsHelloWorldTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr =
-            &raw const ENCODE_DECODE_BINARY_TEST_ROUNDTRIPS_HELLO_WORLD_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(ENCODE_DECODE_BINARY_TEST_ROUNDTRIPS_HELLO_WORLD_TEST_VTABLE);
         //
         // encode_binary / CBORTokenTag::BINARY
         //
@@ -6263,41 +5035,19 @@ pub struct EncodeDecodeBinaryTestErrorCasesTest {
 
 impl EncodeDecodeBinaryTestErrorCasesTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(tests, VectorTestCase_3);
-        {
-            rt::temp!(t, [EncodeDecodeBinaryTestErrorCasesTestTestBodyTestCase; 1]);
-            let a = t.p() as *mut EncodeDecodeBinaryTestErrorCasesTestTestBodyTestCase;
-            let t_2: [u8; 10] = [
-                /* tag 22 indicating base64 interpretation in JSON */ (6 << 5) | 22,
-                /* BYTE_STRING (type 2), followed by 8 bytes length */ (2 << 5) | 27,
-                0x80,
-                0,
-                0,
-                0,
-                0,
-                0,
-                0,
-                0,
-            ];
-            VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                &raw mut (*a).data,
-                initializer_list::<u8> { __begin: &raw const t_2 as *const u8, __size: 10 },
-            );
-            <basic_string<i8>>::construct_with_s(
-                &raw mut (*a).msg,
-                c"large length pointing past the end of the test case".as_ptr(),
-                rt::zeroed!(allocator<i8>),
-            );
-            VectorTestCase_3::construct_from_initializer_list_initializer_list(
-                tests,
-                initializer_list::<EncodeDecodeBinaryTestErrorCasesTestTestBodyTestCase> {
-                    __begin: t.live() as *const EncodeDecodeBinaryTestErrorCasesTestTestBodyTestCase,
-                    __size: 1,
-                },
-            );
-        }
-        let _tests = rt::guard(tests);
-        for test in rt::each(VectorTestCase_3::begin(tests).__i, VectorTestCase_3::end(tests).__i) {
+        rt::scoped!(vector<EncodeDecodeBinaryTestErrorCasesTestTestBodyTestCase, allocator<EncodeDecodeBinaryTestErrorCasesTestTestBodyTestCase>>, tests = vector::<EncodeDecodeBinaryTestErrorCasesTestTestBodyTestCase, allocator<EncodeDecodeBinaryTestErrorCasesTestTestBodyTestCase>>::from_initializer_list_initializer_list_2(initializer_list::<EncodeDecodeBinaryTestErrorCasesTestTestBodyTestCase>::of(&rt::scoped([EncodeDecodeBinaryTestErrorCasesTestTestBodyTestCase { data: vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(&[/* tag 22 indicating base64 interpretation in JSON */ (6 << 5) | 22, /* BYTE_STRING (type 2), followed by 8 bytes length */ (2 << 5) | 27, 0x80, 0, 0, 0, 0, 0, 0, 0])), msg: string::with_s(c"large length pointing past the end of the test case".as_ptr(), rt::zeroed!(allocator<i8>)) }]).0)));
+        for test in rt::each(
+            vector::<
+                EncodeDecodeBinaryTestErrorCasesTestTestBodyTestCase,
+                allocator<EncodeDecodeBinaryTestErrorCasesTestTestBodyTestCase>,
+            >::begin_mut(&raw mut tests)
+            .__i,
+            vector::<
+                EncodeDecodeBinaryTestErrorCasesTestTestBodyTestCase,
+                allocator<EncodeDecodeBinaryTestErrorCasesTestTestBodyTestCase>,
+            >::end_mut(&raw mut tests)
+            .__i,
+        ) {
             rt::object!(
                 gtest_trace = ScopedTrace::construct_string(
                     c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
@@ -6375,66 +5125,30 @@ pub static ENCODE_DECODE_BINARY_TEST_ERROR_CASES_TEST_TEST_INFO: rt::Late<*mut T
 
 pub unsafe fn start_encode_decode_binary_test_error_cases_test_test_info() {
     *ENCODE_DECODE_BINARY_TEST_ERROR_CASES_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrEncodeDecodeBinaryTestErrorCasesTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"EncodeDecodeBinaryTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"ErrorCases".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    557,
-                );
-                t_2.live()
-            },
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                557,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                557,
-            ),
-            UniquePtrEncodeDecodeBinaryTestErrorCasesTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<EncodeDecodeBinaryTestErrorCasesTest>>(TestFactoryImplVtable::<EncodeDecodeBinaryTestErrorCasesTest>::new_encode_decode_binary_test_error_cases_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"EncodeDecodeBinaryTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ErrorCases".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 557)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 557), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 557), UniquePtrEncodeDecodeBinaryTestErrorCasesTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<EncodeDecodeBinaryTestErrorCasesTest>, UniquePtrEncodeDecodeBinaryTestErrorCasesTest>(TestFactoryImpl::<EncodeDecodeBinaryTestErrorCasesTest>::new_encode_decode_binary_test_error_cases_test())).0) as *mut TestFactoryBase)
     };
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct EncodeDecodeBinaryTestErrorCasesTestTestBodyTestCase {
-    pub data: VectorWasmType,
-    pub msg: basic_string<i8>,
+    pub data: vector<u8, allocator<u8>>,
+    pub msg: string,
 }
 
 impl EncodeDecodeBinaryTestErrorCasesTestTestBodyTestCase {
     #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, p1: *const Self) {
-        VectorWasmType::construct_copy_vector(&raw mut (*this).data, &raw const (*p1).data);
-        <basic_string<i8>>::construct_copy(&raw mut (*this).msg, &raw const (*p1).msg);
+    pub unsafe fn new_copy(other: *const Self) -> Self {
+        Self {
+            data: vector::<u8, allocator<u8>>::new_copy_vector(&raw const (*other).data),
+            msg: string::new_copy(&raw const (*other).msg),
+        }
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        <basic_string<i8>>::destroy(&raw mut (*this).msg);
-        VectorWasmType::destroy(&raw mut (*this).data);
+        string::destroy(&raw mut (*this).msg);
+        vector::<u8, allocator<u8>>::destroy(&raw mut (*this).data);
     }
 }
 
@@ -6449,7 +5163,7 @@ impl EncodeDecodeBinaryTestErrorCasesTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const ENCODE_DECODE_BINARY_TEST_ERROR_CASES_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(ENCODE_DECODE_BINARY_TEST_ERROR_CASES_TEST_VTABLE);
     }
 
     #[inline]
@@ -6485,37 +5199,11 @@ pub static ENCODE_DECODE_BINARY_TEST_ERROR_CASES_TEST_VTABLE: rt::Const<(
     },
 },));
 
-impl
-    ConstructCopy<
-        *const EncodeDecodeBinaryTestErrorCasesTestTestBodyTestCase,
-        0,
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        0,
-    > for EncodeDecodeBinaryTestErrorCasesTestTestBodyTestCase
-{
-    #[inline(always)]
-    unsafe fn construct_copy(this: *mut Self, p1: *const Self) {
-        EncodeDecodeBinaryTestErrorCasesTestTestBodyTestCase::construct_copy(this, p1)
-    }
-}
-
-impl Destroy<(), (), (), 0, 0, 0> for EncodeDecodeBinaryTestErrorCasesTestTestBodyTestCase {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { EncodeDecodeBinaryTestErrorCasesTestTestBodyTestCase::destroy(this) }
-}
+rt::forward!(EncodeDecodeBinaryTestErrorCasesTestTestBodyTestCase as NewWithZone<*const EncodeDecodeBinaryTestErrorCasesTestTestBodyTestCase, (), false, (), (), false>: new(other: *const Self) -> Self = Self::new_copy);
+rt::forward!(EncodeDecodeBinaryTestErrorCasesTestTestBodyTestCase as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 ///
 /// encode_double / CBORTokenTag::DOUBLE
-///
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct EncodeDecodeDoubleTestRoundtripsWikipediaExampleTest {
@@ -6529,7 +5217,7 @@ impl EncodeDecodeDoubleTestRoundtripsWikipediaExampleTest {
         // approximates 1/3.
 
         let original_value: f64 = 1.0 / 3.0;
-        rt::scoped!(VectorWasmType, encoded = VectorWasmType::new());
+        rt::scoped!(vector<u8, allocator<u8>>, encoded = vector::<u8, allocator<u8>>::new());
         encode_double(original_value, &raw mut encoded);
         // first three bits: major type = 7; remaining five bits: additional info =
         // value 27. This is followed by 8 bytes of payload (which match Wikipedia).
@@ -6539,7 +5227,7 @@ impl EncodeDecodeDoubleTestRoundtripsWikipediaExampleTest {
                 let mut t = rt::room!(array<u8, 9>);
                 rt::temp!(t_2, ElementsAreArrayMatcher<u8>);
                 rt::temp!(t_3, PredicateFormatterFromMatcher<ElementsAreArrayMatcher<u8>>);
-                make_predicate_formatter_from_matcher_3::<ElementsAreArrayMatcher<u8>>(t_3.p(), {
+                gmock_matchers::make_predicate_formatter_from_matcher(t_3.p(), {
                     elements_are_array::<array<u8, 9>>(t_2.p(), {
                         t = array::<u8, 9> { __elems: [(7 << 5) | 27, 0x3f, 0xd5, 0x55, 0x55, 0x55, 0x55, 0x55, 0x55] };
                         &raw const t
@@ -6547,7 +5235,7 @@ impl EncodeDecodeDoubleTestRoundtripsWikipediaExampleTest {
                     t_2.live()
                 });
                 PredicateFormatterFromMatcher::<ElementsAreArrayMatcher<u8>>::call::<
-                    VectorWasmType,
+                    vector<u8, allocator<u8>>,
                     ElementsAreArrayMatcher<u8>,
                     0,
                     (),
@@ -6662,31 +5350,20 @@ pub static ENCODE_DECODE_DOUBLE_TEST_ROUNDTRIPS_WIKIPEDIA_EXAMPLE_TEST_TEST_INFO
 
 pub unsafe fn start_encode_decode_double_test_roundtrips_wikipedia_example_test_test_info() {
     *ENCODE_DECODE_DOUBLE_TEST_ROUNDTRIPS_WIKIPEDIA_EXAMPLE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrEncodeDecodeDoubleTestRoundtripsWikipediaExampleTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"EncodeDecodeDoubleTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"EncodeDecodeDoubleTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"RoundtripsWikipediaExample".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    578,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                578,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
@@ -6696,10 +5373,16 @@ pub unsafe fn start_encode_decode_double_test_roundtrips_wikipedia_example_test_
                 c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
                 578,
             ),
-            UniquePtrEncodeDecodeDoubleTestRoundtripsWikipediaExampleTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<EncodeDecodeDoubleTestRoundtripsWikipediaExampleTest>>(TestFactoryImplVtable::<EncodeDecodeDoubleTestRoundtripsWikipediaExampleTest>::new_encode_decode_double_test_roundtrips_wikipedia_example_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrEncodeDecodeDoubleTestRoundtripsWikipediaExampleTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<EncodeDecodeDoubleTestRoundtripsWikipediaExampleTest>,
+                    UniquePtrEncodeDecodeDoubleTestRoundtripsWikipediaExampleTest,
+                >(TestFactoryImpl::<
+                    EncodeDecodeDoubleTestRoundtripsWikipediaExampleTest,
+                >::new_encode_decode_double_test_roundtrips_wikipedia_example_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -6708,8 +5391,7 @@ impl EncodeDecodeDoubleTestRoundtripsWikipediaExampleTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr =
-            &raw const ENCODE_DECODE_DOUBLE_TEST_ROUNDTRIPS_WIKIPEDIA_EXAMPLE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(ENCODE_DECODE_DOUBLE_TEST_ROUNDTRIPS_WIKIPEDIA_EXAMPLE_TEST_VTABLE);
         //
         // encode_double / CBORTokenTag::DOUBLE
         //
@@ -6757,32 +5439,25 @@ pub struct EncodeDecodeDoubleTestRoundtripsAdditionalExamplesTest {
 
 impl EncodeDecodeDoubleTestRoundtripsAdditionalExamplesTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::object!(
-            examples = VectorF64Allocator::construct_from_initializer_list(initializer_list::<f64> {
-                __begin: &[0.0f64, 1.0, -1.0, 3.1415, f64::MIN_POSITIVE, f64::MAX, f64::INFINITY, f64::NAN]
-                    as *const [f64; 8] as *const f64,
-                __size: 8
-            })
-        );
-        for example in rt::values(VectorF64Allocator::begin(examples).__i, VectorF64Allocator::end(examples).__i) {
+        rt::scoped!(vector<f64, allocator<f64>>, examples = vector::<f64, allocator<f64>>::from_initializer_list(initializer_list::<f64>::of(&[0.0, 1.0, -1.0, 3.1415, f64::MIN_POSITIVE, f64::MAX, f64::INFINITY, f64::NAN])));
+        for example in rt::values(
+            vector::<f64, allocator<f64>>::begin_mut(&raw mut examples).__i,
+            vector::<f64, allocator<f64>>::end_mut(&raw mut examples).__i,
+        ) {
             rt::local!(gtest_trace, ScopedTrace);
             {
-                rt::temp!(t, basic_string<i8>);
-                rt::temp!(t_2, basic_string<i8>);
-                rt::temp!(t_3, basic_string<i8>);
+                rt::temp!(t, string);
+                rt::temp!(t_2, string);
+                rt::temp!(t_3, string);
                 ScopedTrace::construct_string(
                     gtest_trace,
                     c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
                     611,
                     {
-                        add_move_move(
+                        add(
                             t_3.p(),
                             {
-                                <basic_string<i8>>::construct_with_s(
-                                    t.p(),
-                                    c"example ".as_ptr(),
-                                    rt::zeroed!(allocator<i8>),
-                                );
+                                *t.p() = string::with_s(c"example ".as_ptr(), rt::zeroed!(allocator<i8>));
                                 t.live()
                             },
                             {
@@ -6795,7 +5470,7 @@ impl EncodeDecodeDoubleTestRoundtripsAdditionalExamplesTest {
                 );
             }
             let _gtest_trace = rt::guard(gtest_trace);
-            rt::scoped!(VectorWasmType, encoded = VectorWasmType::new());
+            rt::scoped!(vector<u8, allocator<u8>>, encoded = vector::<u8, allocator<u8>>::new());
             encode_double(example, &raw mut encoded);
             rt::object!(tokenizer = CBORTokenizer::construct(span_from_vector::<u8>(&raw const encoded)));
             {
@@ -6839,20 +5514,16 @@ impl EncodeDecodeDoubleTestRoundtripsAdditionalExamplesTest {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t, Message);
-                            rt::temp!(t_2, basic_string<i8>);
+                            rt::temp!(t_2, string);
                             rt::temp!(t_3, AssertHelper);
                             Message::construct(t.p());
                             let a = t.live() as *const Message;
                             AssertHelper::construct_string_view(
                                 t_3.p(),
                                 TestPartResultType::NonFatalFailure,
-                                basic_string_view::<i8, CharTraitsI8> {
-                                    __data: c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                                    __size: 55,
-                                    _of: std::marker::PhantomData,
-                                },
+                                string_view::of(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc"),
                                 617,
-                                <basic_string<i8>>::to_string_view({
+                                string::to_string_view({
                                     get_bool_assertion_failure_message(
                                         t_2.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -6932,31 +5603,20 @@ pub static ENCODE_DECODE_DOUBLE_TEST_ROUNDTRIPS_ADDITIONAL_EXAMPLES_TEST_TEST_IN
 
 pub unsafe fn start_encode_decode_double_test_roundtrips_additional_examples_test_test_info() {
     *ENCODE_DECODE_DOUBLE_TEST_ROUNDTRIPS_ADDITIONAL_EXAMPLES_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrEncodeDecodeDoubleTestRoundtripsAdditionalExamplesTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"EncodeDecodeDoubleTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"EncodeDecodeDoubleTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"RoundtripsAdditionalExamples".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    601,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                601,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
@@ -6966,10 +5626,16 @@ pub unsafe fn start_encode_decode_double_test_roundtrips_additional_examples_tes
                 c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
                 601,
             ),
-            UniquePtrEncodeDecodeDoubleTestRoundtripsAdditionalExamplesTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<EncodeDecodeDoubleTestRoundtripsAdditionalExamplesTest>>(TestFactoryImplVtable::<EncodeDecodeDoubleTestRoundtripsAdditionalExamplesTest>::new_encode_decode_double_test_roundtrips_additional_examples_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrEncodeDecodeDoubleTestRoundtripsAdditionalExamplesTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<EncodeDecodeDoubleTestRoundtripsAdditionalExamplesTest>,
+                    UniquePtrEncodeDecodeDoubleTestRoundtripsAdditionalExamplesTest,
+                >(TestFactoryImpl::<
+                    EncodeDecodeDoubleTestRoundtripsAdditionalExamplesTest,
+                >::new_encode_decode_double_test_roundtrips_additional_examples_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -6978,8 +5644,7 @@ impl EncodeDecodeDoubleTestRoundtripsAdditionalExamplesTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const ENCODE_DECODE_DOUBLE_TEST_ROUNDTRIPS_ADDITIONAL_EXAMPLES_TEST_VTABLE.0.0.slots
-            as *const rt::Table;
+        (*this).base.vptr = rt::table!(ENCODE_DECODE_DOUBLE_TEST_ROUNDTRIPS_ADDITIONAL_EXAMPLES_TEST_VTABLE);
     }
 
     #[inline]
@@ -7029,23 +5694,23 @@ impl EncodeDecodeEnvelopesTestMessageWithNestingAndEnvelopeContentsAccessTest {
         //  { "inner": { "foo" : "bar" } }
         // The decoding is done with the Tokenizer,
         // and we test both ::get_envelope_contents and get_envelope here.
-        rt::scoped!(VectorWasmType, message = VectorWasmType::new());
+        rt::scoped!(vector<u8, allocator<u8>>, message = vector::<u8, allocator<u8>>::new());
         let mut envelope = EnvelopeEncoder::new();
         EnvelopeEncoder::encode_start(&raw mut envelope, &raw mut message);
-        let pos_after_header = VectorWasmType::size(&raw const message);
-        VectorWasmType::push_back_move_move_4(&raw mut message, encode_indefinite_length_map_start());
+        let pos_after_header = vector::<u8, allocator<u8>>::size(&raw const message);
+        vector::<u8, allocator<u8>>::push_back_move_3(&raw mut message, encode_indefinite_length_map_start());
         encode_string8(span_from(c"inner".as_ptr()), &raw mut message);
-        let pos_inside_inner = VectorWasmType::size(&raw const message);
+        let pos_inside_inner = vector::<u8, allocator<u8>>::size(&raw const message);
         let mut inner_envelope = EnvelopeEncoder::new();
         EnvelopeEncoder::encode_start(&raw mut inner_envelope, &raw mut message);
-        let pos_inside_inner_contents = VectorWasmType::size(&raw const message);
-        VectorWasmType::push_back_move_move_4(&raw mut message, encode_indefinite_length_map_start());
+        let pos_inside_inner_contents = vector::<u8, allocator<u8>>::size(&raw const message);
+        vector::<u8, allocator<u8>>::push_back_move_3(&raw mut message, encode_indefinite_length_map_start());
         encode_string8(span_from(c"foo".as_ptr()), &raw mut message);
         encode_string8(span_from(c"bar".as_ptr()), &raw mut message);
-        VectorWasmType::push_back_move_move_4(&raw mut message, encode_stop());
-        let pos_after_inner = VectorWasmType::size(&raw const message);
+        vector::<u8, allocator<u8>>::push_back_move_3(&raw mut message, encode_stop());
+        let pos_after_inner = vector::<u8, allocator<u8>>::size(&raw const message);
         EnvelopeEncoder::encode_stop(&raw mut inner_envelope, &raw mut message);
-        VectorWasmType::push_back_move_move_4(&raw mut message, encode_stop());
+        vector::<u8, allocator<u8>>::push_back_move_3(&raw mut message, encode_stop());
         EnvelopeEncoder::encode_stop(&raw mut envelope, &raw mut message);
         rt::object!(tokenizer = CBORTokenizer::construct(span_from_vector::<u8>(&raw const message)));
         {
@@ -7082,7 +5747,7 @@ impl EncodeDecodeEnvelopesTestMessageWithNestingAndEnvelopeContentsAccessTest {
                 &raw mut gtest_ar,
                 c"message.size()".as_ptr(),
                 c"tokenizer.GetEnvelope().size()".as_ptr(),
-                &VectorWasmType::size(&raw const message),
+                &vector::<u8, allocator<u8>>::size(&raw const message),
                 &CBORTokenizer::get_envelope(tokenizer).size(),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -7105,11 +5770,11 @@ impl EncodeDecodeEnvelopesTestMessageWithNestingAndEnvelopeContentsAccessTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut u8, *const u8>(
+            EqHelper::compare_u8_ptr(
                 &raw mut gtest_ar,
                 c"message.data()".as_ptr(),
                 c"tokenizer.GetEnvelope().data()".as_ptr(),
-                &VectorWasmType::data(&raw mut message),
+                &vector::<u8, allocator<u8>>::data_mut(&raw mut message),
                 &CBORTokenizer::get_envelope(tokenizer).data(),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -7132,11 +5797,11 @@ impl EncodeDecodeEnvelopesTestMessageWithNestingAndEnvelopeContentsAccessTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut u8, *const u8>(
+            EqHelper::compare_u8_ptr(
                 &raw mut gtest_ar,
                 c"message.data() + pos_after_header".as_ptr(),
                 c"tokenizer.GetEnvelopeContents().data()".as_ptr(),
-                &VectorWasmType::data(&raw mut message).add(pos_after_header),
+                &vector::<u8, allocator<u8>>::data_mut(&raw mut message).add(pos_after_header),
                 &CBORTokenizer::get_envelope_contents(tokenizer).data(),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -7163,7 +5828,7 @@ impl EncodeDecodeEnvelopesTestMessageWithNestingAndEnvelopeContentsAccessTest {
                 &raw mut gtest_ar,
                 c"message.size() - pos_after_header".as_ptr(),
                 c"tokenizer.GetEnvelopeContents().size()".as_ptr(),
-                &VectorWasmType::size(&raw const message).wrapping_sub(pos_after_header),
+                &vector::<u8, allocator<u8>>::size(&raw const message).wrapping_sub(pos_after_header),
                 &CBORTokenizer::get_envelope_contents(tokenizer).size(),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -7244,24 +5909,18 @@ impl EncodeDecodeEnvelopesTestMessageWithNestingAndEnvelopeContentsAccessTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            {
-                rt::temp!(t, basic_string<i8>);
-                EqHelper::compare::<[i8; 6], basic_string<i8>>(
-                    &raw mut gtest_ar,
-                    c"\"inner\"".as_ptr(),
-                    c"std::string(tokenizer.GetString8().begin(), tokenizer.GetString8().end())".as_ptr(),
-                    rt::literal(b"inner\0"),
-                    {
-                        <basic_string<i8>>::construct_with_first::<__wrap_iter<*const u8>, ()>(
-                            t.p(),
-                            CBORTokenizer::get_string8(tokenizer).begin(),
-                            CBORTokenizer::get_string8(tokenizer).end(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t.live()
-                    },
-                );
-            }
+            EqHelper::compare::<[i8; 6], string>(
+                &raw mut gtest_ar,
+                c"\"inner\"".as_ptr(),
+                c"std::string(tokenizer.GetString8().begin(), tokenizer.GetString8().end())".as_ptr(),
+                rt::literal(b"inner\0"),
+                &rt::scoped(string::with_first::<__wrap_iter<*const u8>, ()>(
+                    CBORTokenizer::get_string8(tokenizer).begin(),
+                    CBORTokenizer::get_string8(tokenizer).end(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+            );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -7311,11 +5970,11 @@ impl EncodeDecodeEnvelopesTestMessageWithNestingAndEnvelopeContentsAccessTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut u8, *const u8>(
+            EqHelper::compare_u8_ptr(
                 &raw mut gtest_ar,
                 c"message.data() + pos_inside_inner".as_ptr(),
                 c"tokenizer.GetEnvelope().data()".as_ptr(),
-                &VectorWasmType::data(&raw mut message).add(pos_inside_inner),
+                &vector::<u8, allocator<u8>>::data_mut(&raw mut message).add(pos_inside_inner),
                 &CBORTokenizer::get_envelope(tokenizer).data(),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -7365,11 +6024,11 @@ impl EncodeDecodeEnvelopesTestMessageWithNestingAndEnvelopeContentsAccessTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut u8, *const u8>(
+            EqHelper::compare_u8_ptr(
                 &raw mut gtest_ar,
                 c"message.data() + pos_inside_inner_contents".as_ptr(),
                 c"tokenizer.GetEnvelopeContents().data()".as_ptr(),
-                &VectorWasmType::data(&raw mut message).add(pos_inside_inner_contents),
+                &vector::<u8, allocator<u8>>::data_mut(&raw mut message).add(pos_inside_inner_contents),
                 &CBORTokenizer::get_envelope_contents(tokenizer).data(),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -7477,24 +6136,18 @@ impl EncodeDecodeEnvelopesTestMessageWithNestingAndEnvelopeContentsAccessTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            {
-                rt::temp!(t, basic_string<i8>);
-                EqHelper::compare::<[i8; 4], basic_string<i8>>(
-                    &raw mut gtest_ar,
-                    c"\"foo\"".as_ptr(),
-                    c"std::string(tokenizer.GetString8().begin(), tokenizer.GetString8().end())".as_ptr(),
-                    rt::literal(b"foo\0"),
-                    {
-                        <basic_string<i8>>::construct_with_first::<__wrap_iter<*const u8>, ()>(
-                            t.p(),
-                            CBORTokenizer::get_string8(tokenizer).begin(),
-                            CBORTokenizer::get_string8(tokenizer).end(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t.live()
-                    },
-                );
-            }
+            EqHelper::compare::<[i8; 4], string>(
+                &raw mut gtest_ar,
+                c"\"foo\"".as_ptr(),
+                c"std::string(tokenizer.GetString8().begin(), tokenizer.GetString8().end())".as_ptr(),
+                rt::literal(b"foo\0"),
+                &rt::scoped(string::with_first::<__wrap_iter<*const u8>, ()>(
+                    CBORTokenizer::get_string8(tokenizer).begin(),
+                    CBORTokenizer::get_string8(tokenizer).end(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+            );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -7544,24 +6197,18 @@ impl EncodeDecodeEnvelopesTestMessageWithNestingAndEnvelopeContentsAccessTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            {
-                rt::temp!(t, basic_string<i8>);
-                EqHelper::compare::<[i8; 4], basic_string<i8>>(
-                    &raw mut gtest_ar,
-                    c"\"bar\"".as_ptr(),
-                    c"std::string(tokenizer.GetString8().begin(), tokenizer.GetString8().end())".as_ptr(),
-                    rt::literal(b"bar\0"),
-                    {
-                        <basic_string<i8>>::construct_with_first::<__wrap_iter<*const u8>, ()>(
-                            t.p(),
-                            CBORTokenizer::get_string8(tokenizer).begin(),
-                            CBORTokenizer::get_string8(tokenizer).end(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t.live()
-                    },
-                );
-            }
+            EqHelper::compare::<[i8; 4], string>(
+                &raw mut gtest_ar,
+                c"\"bar\"".as_ptr(),
+                c"std::string(tokenizer.GetString8().begin(), tokenizer.GetString8().end())".as_ptr(),
+                rt::literal(b"bar\0"),
+                &rt::scoped(string::with_first::<__wrap_iter<*const u8>, ()>(
+                    CBORTokenizer::get_string8(tokenizer).begin(),
+                    CBORTokenizer::get_string8(tokenizer).end(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+            );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -7676,45 +6323,7 @@ pub static ENCODE_DECODE_ENVELOPES_TEST_MESSAGE_WITH_NESTING_AND_ENVELOPE_CONTEN
 
 pub unsafe fn start_encode_decode_envelopes_test_message_with_nesting_and_envelope_contents_access_test_test_info() {
     *ENCODE_DECODE_ENVELOPES_TEST_MESSAGE_WITH_NESTING_AND_ENVELOPE_CONTENTS_ACCESS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrEncodeDecodeEnvelopesTestMessageWithNestingAndEnvelopeContentsAccessTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"EncodeDecodeEnvelopesTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"MessageWithNestingAndEnvelopeContentsAccess".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    625,
-                );
-                t_2.live()
-            },
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                625,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                625,
-            ),
-            UniquePtrEncodeDecodeEnvelopesTestMessageWithNestingAndEnvelopeContentsAccessTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<EncodeDecodeEnvelopesTestMessageWithNestingAndEnvelopeContentsAccessTest>>(TestFactoryImplVtable::<EncodeDecodeEnvelopesTestMessageWithNestingAndEnvelopeContentsAccessTest>::new_encode_decode_envelopes_test_message_with_nesting_and_envelope_contents_access_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"EncodeDecodeEnvelopesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MessageWithNestingAndEnvelopeContentsAccess".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 625)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 625), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 625), UniquePtrEncodeDecodeEnvelopesTestMessageWithNestingAndEnvelopeContentsAccessTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<EncodeDecodeEnvelopesTestMessageWithNestingAndEnvelopeContentsAccessTest>, UniquePtrEncodeDecodeEnvelopesTestMessageWithNestingAndEnvelopeContentsAccessTest>(TestFactoryImpl::<EncodeDecodeEnvelopesTestMessageWithNestingAndEnvelopeContentsAccessTest>::new_encode_decode_envelopes_test_message_with_nesting_and_envelope_contents_access_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -7723,10 +6332,7 @@ impl EncodeDecodeEnvelopesTestMessageWithNestingAndEnvelopeContentsAccessTest {
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
         (*this).base.vptr =
-            &raw const ENCODE_DECODE_ENVELOPES_TEST_MESSAGE_WITH_NESTING_AND_ENVELOPE_CONTENTS_ACCESS_TEST_VTABLE
-                .0
-                .0
-                .slots as *const rt::Table;
+            rt::table!(ENCODE_DECODE_ENVELOPES_TEST_MESSAGE_WITH_NESTING_AND_ENVELOPE_CONTENTS_ACCESS_TEST_VTABLE);
     }
 
     #[inline]
@@ -7779,20 +6385,11 @@ impl JSONToCBOREncoderTestSevenBitStringsTest {
         // When a string can be represented as 7 bit ASCII, the encoder will use the
         // STRING (major Type 3) type, so the actual characters end up as bytes on the
         // wire.
-        rt::scoped!(VectorWasmType, encoded = VectorWasmType::new());
+        rt::scoped!(vector<u8, allocator<u8>>, encoded = vector::<u8, allocator<u8>>::new());
         let mut status = Status::new();
-        rt::scoped!(UniquePtrParserHandler, encoder = new_cbor_encoder(&raw mut encoded, &raw mut status));
-        rt::object!(
-            utf16 = VectorU16Allocator::construct_from_initializer_list(initializer_list::<u16> {
-                __begin: &[b'f' as u16, b'o' as u16, b'o' as u16] as *const [u16; 3] as *const u16,
-                __size: 3
-            })
-        );
-        let object = encoder.arrow();
-        ((**(object as *const *const ParserHandlerVtable)).handle_string16)(
-            object,
-            span::<u16, *const u16>::from_r_vector_ref(utf16),
-        );
+        rt::scoped!(unique_ptr<ParserHandler, default_delete<ParserHandler>>, encoder = new_cbor_encoder(&raw mut encoded, &raw mut status));
+        rt::scoped!(vector<u16, allocator<u16>>, utf16 = vector::<u16, allocator<u16>>::from_initializer_list(initializer_list::of(&[b'f' as u16, b'o' as u16, b'o' as u16])));
+        ParserHandler::handle_string16(encoder.arrow(), span::<u16, *const u16>::from_r_vector(&raw mut utf16));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
@@ -7835,7 +6432,7 @@ impl JSONToCBOREncoderTestSevenBitStringsTest {
                 let mut t = rt::room!(array<u8, 4>);
                 rt::temp!(t_2, ElementsAreArrayMatcher<u8>);
                 rt::temp!(t_3, PredicateFormatterFromMatcher<ElementsAreArrayMatcher<u8>>);
-                make_predicate_formatter_from_matcher_3::<ElementsAreArrayMatcher<u8>>(t_3.p(), {
+                gmock_matchers::make_predicate_formatter_from_matcher(t_3.p(), {
                     elements_are_array::<array<u8, 4>>(t_2.p(), {
                         t = array::<u8, 4> { __elems: [(3 << 5) | 3, b'f', b'o', b'o'] };
                         &raw const t
@@ -7843,7 +6440,7 @@ impl JSONToCBOREncoderTestSevenBitStringsTest {
                     t_2.live()
                 });
                 PredicateFormatterFromMatcher::<ElementsAreArrayMatcher<u8>>::call::<
-                    VectorWasmType,
+                    vector<u8, allocator<u8>>,
                     ElementsAreArrayMatcher<u8>,
                     0,
                     (),
@@ -7876,45 +6473,7 @@ pub static JSON_TO_CBOR_ENCODER_TEST_SEVEN_BIT_STRINGS_TEST_TEST_INFO: rt::Late<
 
 pub unsafe fn start_json_to_cbor_encoder_test_seven_bit_strings_test_test_info() {
     *JSON_TO_CBOR_ENCODER_TEST_SEVEN_BIT_STRINGS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrJSONToCBOREncoderTestSevenBitStringsTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"JSONToCBOREncoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"SevenBitStrings".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    694,
-                );
-                t_2.live()
-            },
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                694,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                694,
-            ),
-            UniquePtrJSONToCBOREncoderTestSevenBitStringsTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<JSONToCBOREncoderTestSevenBitStringsTest>>(TestFactoryImplVtable::<JSONToCBOREncoderTestSevenBitStringsTest>::new_json_to_cbor_encoder_test_seven_bit_strings_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"JSONToCBOREncoderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SevenBitStrings".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 694)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 694), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 694), UniquePtrJSONToCBOREncoderTestSevenBitStringsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<JSONToCBOREncoderTestSevenBitStringsTest>, UniquePtrJSONToCBOREncoderTestSevenBitStringsTest>(TestFactoryImpl::<JSONToCBOREncoderTestSevenBitStringsTest>::new_json_to_cbor_encoder_test_seven_bit_strings_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -7922,8 +6481,7 @@ impl JSONToCBOREncoderTestSevenBitStringsTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr =
-            &raw const JSON_TO_CBOR_ENCODER_TEST_SEVEN_BIT_STRINGS_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(JSON_TO_CBOR_ENCODER_TEST_SEVEN_BIT_STRINGS_TEST_VTABLE);
         // =============================================================================
         // cbor::new_cbor_encoder - for encoding from a streaming parser
         // =============================================================================
@@ -7972,59 +6530,55 @@ impl JsonCborRoundtripEncodingDecodingTest {
     pub unsafe fn test_body(this: *mut Self) {
         // Hits all the cases except binary and error in ParserHandler, first
         // parsing a JSON message into CBOR, then parsing it back from CBOR into JSON.
-        rt::object!(basic_string<i8>, json = <basic_string<i8>>::construct_with_s(c"{\"string\":\"Hello, \\ud83c\\udf0e.\",\"double\":3.1415,\"int\":1,\"negative int\":-1,\"bool\":true,\"null\":null,\"array\":[1,2,3]}".as_ptr(), rt::zeroed!(allocator<i8>)));
-        rt::scoped!(VectorWasmType, encoded = VectorWasmType::new());
+        rt::scoped!(string, json = string::with_s(c"{\"string\":\"Hello, \\ud83c\\udf0e.\",\"double\":3.1415,\"int\":1,\"negative int\":-1,\"bool\":true,\"null\":null,\"array\":[1,2,3]}".as_ptr(), rt::zeroed!(allocator<i8>)));
+        rt::scoped!(vector<u8, allocator<u8>>, encoded = vector::<u8, allocator<u8>>::new());
         let mut status = Status::new();
-        rt::scoped!(UniquePtrParserHandler, encoder = new_cbor_encoder(&raw mut encoded, &raw mut status));
-        let ascii_in = span_from_string(json);
+        rt::scoped!(unique_ptr<ParserHandler, default_delete<ParserHandler>>, encoder = new_cbor_encoder(&raw mut encoded, &raw mut status));
+        let ascii_in = span_from_string(&raw const json);
         parse_json(ascii_in, encoder.get());
-        rt::object!(
-            expected = VectorWasmType::construct_from_initializer_list_initializer_list_2(initializer_list::<u8> {
-                __begin: &[
-                    0xd8u8, /* envelope */ 0x18, /* byte string with 32 bit length */ 0x5a, 0, 0, 0,
-                    /* length is 95 bytes */ 95
-                ] as *const [u8; 7] as *const u8,
-                __size: 7
-            })
-        );
-        VectorWasmType::push_back_move_move_4(expected, 0xbf); // indef length map start
-        encode_string8(span_from(c"string".as_ptr()), expected);
+        rt::scoped!(vector<u8, allocator<u8>>, expected = vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(&[0xd8, /* envelope */ 0x18, /* byte string with 32 bit length */ 0x5a, 0, 0, 0, /* length is 95 bytes */ 95])));
+        vector::<u8, allocator<u8>>::push_back_move_3(&raw mut expected, 0xbf); // indef length map start
+        encode_string8(span_from(c"string".as_ptr()), &raw mut expected);
         // This is followed by the encoded string for "Hello, 🌎."
         // So, it's the same bytes that we tested above in
         // EncodeDecodeString16Test.RoundtripsHelloWorld.
         // additional info=
-        VectorWasmType::push_back_move_move_4(expected, /* major type= */ (2 << 5) | 20);
+        vector::<u8, allocator<u8>>::push_back_move_3(&raw mut expected, /* major type= */ (2 << 5) | 20);
         let mut range = array::<u8, 20> {
             __elems: [b'H', 0, b'e', 0, b'l', 0, b'l', 0, b'o', 0, b',', 0, b' ', 0, 0x3c, 0xd8, 0x0e, 0xdf, b'.', 0],
         };
-        for ch in rt::values(array::<u8, 20>::begin(&raw mut range).__i, array::<u8, 20>::end(&raw mut range).__i) {
-            VectorWasmType::push_back_3(expected, ch);
+        for ch in
+            rt::values(array::<u8, 20>::begin_mut(&raw mut range).__i, array::<u8, 20>::end_mut(&raw mut range).__i)
+        {
+            vector::<u8, allocator<u8>>::push_back_copy_4(&raw mut expected, ch);
         }
-        encode_string8(span_from(c"double".as_ptr()), expected);
-        encode_double(3.1415, expected);
-        encode_string8(span_from(c"int".as_ptr()), expected);
-        encode_int32(1, expected);
-        encode_string8(span_from(c"negative int".as_ptr()), expected);
-        encode_int32(-1, expected);
-        encode_string8(span_from(c"bool".as_ptr()), expected);
-        VectorWasmType::push_back_move_move_4(expected, (7 << 5) | 21); // RFC 7049 Section 2.3, Table 2: true
-        encode_string8(span_from(c"null".as_ptr()), expected);
-        VectorWasmType::push_back_move_move_4(expected, (7 << 5) | 22); // RFC 7049 Section 2.3, Table 2: null
-        encode_string8(span_from(c"array".as_ptr()), expected);
-        VectorWasmType::push_back_move_move_4(expected, 0xd8); // envelope (tag first byte)
-        VectorWasmType::push_back_move_move_4(expected, 0x18); // envelope (tag second byte)
-        VectorWasmType::push_back_move_move_4(expected, 0x5a); // byte string with 32 bit length
+        encode_string8(span_from(c"double".as_ptr()), &raw mut expected);
+        encode_double(3.1415, &raw mut expected);
+        encode_string8(span_from(c"int".as_ptr()), &raw mut expected);
+        encode_int32(1, &raw mut expected);
+        encode_string8(span_from(c"negative int".as_ptr()), &raw mut expected);
+        encode_int32(-1, &raw mut expected);
+        encode_string8(span_from(c"bool".as_ptr()), &raw mut expected);
+        vector::<u8, allocator<u8>>::push_back_move_3(&raw mut expected, (7 << 5) | 21); // RFC 7049 Section 2.3, Table 2: true
+        encode_string8(span_from(c"null".as_ptr()), &raw mut expected);
+        vector::<u8, allocator<u8>>::push_back_move_3(&raw mut expected, (7 << 5) | 22); // RFC 7049 Section 2.3, Table 2: null
+        encode_string8(span_from(c"array".as_ptr()), &raw mut expected);
+        vector::<u8, allocator<u8>>::push_back_move_3(&raw mut expected, 0xd8); // envelope (tag first byte)
+        vector::<u8, allocator<u8>>::push_back_move_3(&raw mut expected, 0x18); // envelope (tag second byte)
+        vector::<u8, allocator<u8>>::push_back_move_3(&raw mut expected, 0x5a); // byte string with 32 bit length
         // the length is 5 bytes (that's up to end indef length array below).
         let mut range_2 = array::<u8, 4> { __elems: [0, 0, 0, 5] };
-        for ch in rt::values(array::<u8, 4>::begin(&raw mut range_2).__i, array::<u8, 4>::end(&raw mut range_2).__i) {
-            VectorWasmType::push_back_3(expected, ch);
+        for ch in
+            rt::values(array::<u8, 4>::begin_mut(&raw mut range_2).__i, array::<u8, 4>::end_mut(&raw mut range_2).__i)
+        {
+            vector::<u8, allocator<u8>>::push_back_copy_4(&raw mut expected, ch);
         }
-        VectorWasmType::push_back_move_move_4(expected, 0x9f); // RFC 7049 Section 2.2.1, indef length array start
-        VectorWasmType::push_back_move_move_4(expected, 1); // Three UNSIGNED values (easy since Major Type 0)
-        VectorWasmType::push_back_move_move_4(expected, 2);
-        VectorWasmType::push_back_move_move_4(expected, 3);
-        VectorWasmType::push_back_move_move_4(expected, 0xff); // End indef length array
-        VectorWasmType::push_back_move_move_4(expected, 0xff); // End indef length map
+        vector::<u8, allocator<u8>>::push_back_move_3(&raw mut expected, 0x9f); // RFC 7049 Section 2.2.1, indef length array start
+        vector::<u8, allocator<u8>>::push_back_move_3(&raw mut expected, 1); // Three UNSIGNED values (easy since Major Type 0)
+        vector::<u8, allocator<u8>>::push_back_move_3(&raw mut expected, 2);
+        vector::<u8, allocator<u8>>::push_back_move_3(&raw mut expected, 3);
+        vector::<u8, allocator<u8>>::push_back_move_3(&raw mut expected, 0xff); // End indef length array
+        vector::<u8, allocator<u8>>::push_back_move_3(&raw mut expected, 0xff); // End indef length map
         {
             rt::scoped!(
                 AssertionResultExpectation,
@@ -8036,20 +6590,16 @@ impl JsonCborRoundtripEncodingDecodingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                            __size: 55,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc"),
                         767,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8069,12 +6619,12 @@ impl JsonCborRoundtripEncodingDecodingTest {
             {
                 rt::temp!(t, ElementsAreArrayMatcher<u8>);
                 rt::temp!(t_2, PredicateFormatterFromMatcher<ElementsAreArrayMatcher<u8>>);
-                make_predicate_formatter_from_matcher_3::<ElementsAreArrayMatcher<u8>>(t_2.p(), {
-                    elements_are_array::<VectorWasmType>(t.p(), expected);
+                gmock_matchers::make_predicate_formatter_from_matcher(t_2.p(), {
+                    elements_are_array::<vector<u8, allocator<u8>>>(t.p(), &raw const expected);
                     t.live()
                 });
                 PredicateFormatterFromMatcher::<ElementsAreArrayMatcher<u8>>::call::<
-                    VectorWasmType,
+                    vector<u8, allocator<u8>>,
                     ElementsAreArrayMatcher<u8>,
                     0,
                     (),
@@ -8099,9 +6649,9 @@ impl JsonCborRoundtripEncodingDecodingTest {
             }
         }
         // And now we roundtrip, decoding the message we just encoded.
-        rt::object!(basic_string<i8>, decoded = <basic_string<i8>>::construct());
-        rt::scoped!(UniquePtrParserHandler, json_encoder = new_json_encoder_string(decoded, &raw mut status));
-        parse_cbor(span::<u8, *const u8>::from_r_vector_ref(&raw mut encoded), json_encoder.get());
+        rt::scoped!(string, decoded = string::new());
+        rt::scoped!(unique_ptr<ParserHandler, default_delete<ParserHandler>>, json_encoder = new_json_encoder_string(&raw mut decoded, &raw mut status));
+        parse_cbor(span::<u8, *const u8>::from_r_vector(&raw mut encoded), json_encoder.get());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
@@ -8138,12 +6688,12 @@ impl JsonCborRoundtripEncodingDecodingTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_string_basic_string(
+            EqHelper::compare_3::<string, i8, CharTraitsI8, ()>(
                 &raw mut gtest_ar,
                 c"json".as_ptr(),
                 c"decoded".as_ptr(),
-                json,
-                decoded,
+                &raw const json,
+                &raw const decoded,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -8170,45 +6720,7 @@ pub static JSON_CBOR_ROUNDTRIP_ENCODING_DECODING_TEST_TEST_INFO: rt::Late<*mut T
 
 pub unsafe fn start_json_cbor_roundtrip_encoding_decoding_test_test_info() {
     *JSON_CBOR_ROUNDTRIP_ENCODING_DECODING_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrJsonCborRoundtripEncodingDecodingTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"JsonCborRoundtrip".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"EncodingDecoding".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    711,
-                );
-                t_2.live()
-            },
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                711,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                711,
-            ),
-            UniquePtrJsonCborRoundtripEncodingDecodingTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<JsonCborRoundtripEncodingDecodingTest>>(TestFactoryImplVtable::<JsonCborRoundtripEncodingDecodingTest>::new_json_cbor_roundtrip_encoding_decoding_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"JsonCborRoundtrip".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"EncodingDecoding".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 711)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 711), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 711), UniquePtrJsonCborRoundtripEncodingDecodingTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<JsonCborRoundtripEncodingDecodingTest>, UniquePtrJsonCborRoundtripEncodingDecodingTest>(TestFactoryImpl::<JsonCborRoundtripEncodingDecodingTest>::new_json_cbor_roundtrip_encoding_decoding_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -8216,7 +6728,7 @@ impl JsonCborRoundtripEncodingDecodingTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const JSON_CBOR_ROUNDTRIP_ENCODING_DECODING_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(JSON_CBOR_ROUNDTRIP_ENCODING_DECODING_TEST_VTABLE);
     }
 
     #[inline]
@@ -8262,44 +6774,24 @@ impl JsonCborRoundtripMoreRoundtripExamplesTest {
     pub unsafe fn test_body(this: *mut Self) {
         // Tests that after closing a nested objects, additional key/value pairs
         // are considered.
-        rt::local!(examples, VectorStringAllocator);
-        {
-            rt::temp!(t, [basic_string<i8>; 2]);
-            let a = t.p() as *mut basic_string<i8>;
-            <basic_string<i8>>::construct_with_s(
-                a,
-                c"{\"foo\":{\"bar\":1},\"baz\":2}".as_ptr(),
-                rt::zeroed!(allocator<i8>),
-            );
-            <basic_string<i8>>::construct_with_s(
-                a.add(1),
-                c"{\"foo\":[1,2,3],\"baz\":2}".as_ptr(),
-                rt::zeroed!(allocator<i8>),
-            );
-            VectorStringAllocator::construct_from_initializer_list_string_basic_string(
-                examples,
-                initializer_list::<basic_string<i8>> { __begin: t.live() as *const basic_string<i8>, __size: 2 },
-            );
-        }
-        let _examples = rt::guard(examples);
-        for json in rt::each(VectorStringAllocator::begin(examples).__i, VectorStringAllocator::end(examples).__i) {
+        rt::scoped!(vector<string, allocator<string>>, examples = vector::<string, allocator<string>>::from_initializer_list_initializer_list_2(initializer_list::<string>::of(&rt::scoped([string::with_s(c"{\"foo\":{\"bar\":1},\"baz\":2}".as_ptr(), rt::zeroed!(allocator<i8>)), string::with_s(c"{\"foo\":[1,2,3],\"baz\":2}".as_ptr(), rt::zeroed!(allocator<i8>))]).0)));
+        for json in rt::each(
+            vector::<string, allocator<string>>::begin_mut(&raw mut examples).__i,
+            vector::<string, allocator<string>>::end_mut(&raw mut examples).__i,
+        ) {
             rt::local!(gtest_trace, ScopedTrace);
             {
-                rt::temp!(t, basic_string<i8>);
-                rt::temp!(t_2, basic_string<i8>);
+                rt::temp!(t, string);
+                rt::temp!(t_2, string);
                 ScopedTrace::construct_string(
                     gtest_trace,
                     c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
                     785,
                     {
-                        add_move(
+                        add_copy(
                             t_2.p(),
                             {
-                                <basic_string<i8>>::construct_with_s(
-                                    t.p(),
-                                    c"example: ".as_ptr(),
-                                    rt::zeroed!(allocator<i8>),
-                                );
+                                *t.p() = string::with_s(c"example: ".as_ptr(), rt::zeroed!(allocator<i8>));
                                 t.live()
                             },
                             json,
@@ -8309,14 +6801,14 @@ impl JsonCborRoundtripMoreRoundtripExamplesTest {
                 );
             }
             let _gtest_trace = rt::guard(gtest_trace);
-            rt::scoped!(VectorWasmType, encoded = VectorWasmType::new());
+            rt::scoped!(vector<u8, allocator<u8>>, encoded = vector::<u8, allocator<u8>>::new());
             let mut status = Status::new();
-            rt::scoped!(UniquePtrParserHandler, encoder = new_cbor_encoder(&raw mut encoded, &raw mut status));
+            rt::scoped!(unique_ptr<ParserHandler, default_delete<ParserHandler>>, encoder = new_cbor_encoder(&raw mut encoded, &raw mut status));
             let ascii_in = span_from_string(json);
             parse_json(ascii_in, encoder.get());
-            rt::object!(basic_string<i8>, decoded = <basic_string<i8>>::construct());
-            rt::scoped!(UniquePtrParserHandler, json_writer = new_json_encoder_string(decoded, &raw mut status));
-            parse_cbor(span::<u8, *const u8>::from_r_vector_ref(&raw mut encoded), json_writer.get());
+            rt::scoped!(string, decoded = string::new());
+            rt::scoped!(unique_ptr<ParserHandler, default_delete<ParserHandler>>, json_writer = new_json_encoder_string(&raw mut decoded, &raw mut status));
+            parse_cbor(span::<u8, *const u8>::from_r_vector(&raw mut encoded), json_writer.get());
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 {
@@ -8353,12 +6845,12 @@ impl JsonCborRoundtripMoreRoundtripExamplesTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare_string_basic_string(
+                EqHelper::compare_3::<string, i8, CharTraitsI8, ()>(
                     &raw mut gtest_ar,
                     c"json".as_ptr(),
                     c"decoded".as_ptr(),
                     json,
-                    decoded,
+                    &raw const decoded,
                 );
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -8386,45 +6878,7 @@ pub static JSON_CBOR_ROUNDTRIP_MORE_ROUNDTRIP_EXAMPLES_TEST_TEST_INFO: rt::Late<
 
 pub unsafe fn start_json_cbor_roundtrip_more_roundtrip_examples_test_test_info() {
     *JSON_CBOR_ROUNDTRIP_MORE_ROUNDTRIP_EXAMPLES_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrJsonCborRoundtripMoreRoundtripExamplesTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"JsonCborRoundtrip".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"MoreRoundtripExamples".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    779,
-                );
-                t_2.live()
-            },
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                779,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                779,
-            ),
-            UniquePtrJsonCborRoundtripMoreRoundtripExamplesTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<JsonCborRoundtripMoreRoundtripExamplesTest>>(TestFactoryImplVtable::<JsonCborRoundtripMoreRoundtripExamplesTest>::new_json_cbor_roundtrip_more_roundtrip_examples_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"JsonCborRoundtrip".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MoreRoundtripExamples".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 779)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 779), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 779), UniquePtrJsonCborRoundtripMoreRoundtripExamplesTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<JsonCborRoundtripMoreRoundtripExamplesTest>, UniquePtrJsonCborRoundtripMoreRoundtripExamplesTest>(TestFactoryImpl::<JsonCborRoundtripMoreRoundtripExamplesTest>::new_json_cbor_roundtrip_more_roundtrip_examples_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -8432,8 +6886,7 @@ impl JsonCborRoundtripMoreRoundtripExamplesTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr =
-            &raw const JSON_CBOR_ROUNDTRIP_MORE_ROUNDTRIP_EXAMPLES_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(JSON_CBOR_ROUNDTRIP_MORE_ROUNDTRIP_EXAMPLES_TEST_VTABLE);
     }
 
     #[inline]
@@ -8484,45 +6937,27 @@ impl JSONToCBOREncoderTestHelloWorldBinaryWithTripToJsonTest {
         // calls to the encoder directly here, to construct a message, and one of
         // these calls is ::handle_binary, to which we pass a "binary" string
         // containing "Hello, world.".
-        rt::scoped!(VectorWasmType, encoded = VectorWasmType::new());
+        rt::scoped!(vector<u8, allocator<u8>>, encoded = vector::<u8, allocator<u8>>::new());
         let mut status = Status::new();
-        rt::scoped!(UniquePtrParserHandler, encoder = new_cbor_encoder(&raw mut encoded, &raw mut status));
-        let object = encoder.arrow();
-        ((**(object as *const *const ParserHandlerVtable)).handle_map_begin)(object);
+        rt::scoped!(unique_ptr<ParserHandler, default_delete<ParserHandler>>, encoder = new_cbor_encoder(&raw mut encoded, &raw mut status));
+        ParserHandler::handle_map_begin(encoder.arrow());
         // Emit a key.
-        rt::object!(
-            key = VectorU16Allocator::construct_from_initializer_list(initializer_list::<u16> {
-                __begin: &[b'f' as u16, b'o' as u16, b'o' as u16] as *const [u16; 3] as *const u16,
-                __size: 3
-            })
-        );
-        let object_2 = encoder.arrow();
-        ((**(object_2 as *const *const ParserHandlerVtable)).handle_string16)(object_2, span_from_vector::<u16>(key));
+        rt::scoped!(vector<u16, allocator<u16>>, key = vector::<u16, allocator<u16>>::from_initializer_list(initializer_list::of(&[b'f' as u16, b'o' as u16, b'o' as u16])));
+        ParserHandler::handle_string16(encoder.arrow(), span_from_vector::<u16>(&raw const key));
         // Emit the binary payload, an arbitrary array of bytes that happens to
         // be the ascii message "Hello, world.".
-        {
-            let mut t = rt::room!([u8; 13]);
-            rt::temp!(t_2, VectorWasmType);
-            let object_3 = encoder.arrow();
-            ((**(object_3 as *const *const ParserHandlerVtable)).handle_binary)(
-                object_3,
-                span_from_vector::<u8>({
-                    VectorWasmType::construct_from_initializer_list_initializer_list_2(
-                        t_2.p(),
-                        initializer_list::<u8> {
-                            __begin: {
-                                t = [b'H', b'e', b'l', b'l', b'o', b',', b' ', b'w', b'o', b'r', b'l', b'd', b'.'];
-                                &raw const t
-                            } as *const u8,
-                            __size: 13,
-                        },
-                    );
-                    t_2.live()
-                }),
-            );
-        }
-        let object_3 = encoder.arrow();
-        ((**(object_3 as *const *const ParserHandlerVtable)).handle_map_end)(object_3);
+        ParserHandler::handle_binary(
+            encoder.arrow(),
+            span_from_vector::<u8>(
+                &rt::scoped(vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(
+                    initializer_list::<u8>::of(&[
+                        b'H', b'e', b'l', b'l', b'o', b',', b' ', b'w', b'o', b'r', b'l', b'd', b'.',
+                    ]),
+                ))
+                .0,
+            ),
+        );
+        ParserHandler::handle_map_end(encoder.arrow());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
@@ -8558,8 +6993,8 @@ impl JSONToCBOREncoderTestHelloWorldBinaryWithTripToJsonTest {
             }
         }
         // Now drive the json writer via the CBOR decoder.
-        rt::object!(basic_string<i8>, decoded = <basic_string<i8>>::construct());
-        rt::scoped!(UniquePtrParserHandler, json_writer = new_json_encoder_string(decoded, &raw mut status));
+        rt::scoped!(string, decoded = string::new());
+        rt::scoped!(unique_ptr<ParserHandler, default_delete<ParserHandler>>, json_writer = new_json_encoder_string(&raw mut decoded, &raw mut status));
         parse_cbor(span_from_vector::<u8>(&raw const encoded), json_writer.get());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -8598,12 +7033,12 @@ impl JSONToCBOREncoderTestHelloWorldBinaryWithTripToJsonTest {
         // "Hello, world." in base64 is "SGVsbG8sIHdvcmxkLg==".
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<[i8; 31], basic_string<i8>>(
+            EqHelper::compare::<[i8; 31], string>(
                 &raw mut gtest_ar,
                 c"\"{\\\"foo\\\":\\\"SGVsbG8sIHdvcmxkLg==\\\"}\"".as_ptr(),
                 c"decoded".as_ptr(),
                 rt::literal(b"{\"foo\":\"SGVsbG8sIHdvcmxkLg==\"}\0"),
-                decoded,
+                &raw const decoded,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -8631,45 +7066,7 @@ pub static JSON_TO_CBOR_ENCODER_TEST_HELLO_WORLD_BINARY_WITH_TRIP_TO_JSON_TEST_T
 
 pub unsafe fn start_json_to_cbor_encoder_test_hello_world_binary_with_trip_to_json_test_test_info() {
     *JSON_TO_CBOR_ENCODER_TEST_HELLO_WORLD_BINARY_WITH_TRIP_TO_JSON_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrJSONToCBOREncoderTestHelloWorldBinaryWithTripToJsonTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"JSONToCBOREncoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"HelloWorldBinary_WithTripToJson".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    800,
-                );
-                t_2.live()
-            },
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                800,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                800,
-            ),
-            UniquePtrJSONToCBOREncoderTestHelloWorldBinaryWithTripToJsonTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<JSONToCBOREncoderTestHelloWorldBinaryWithTripToJsonTest>>(TestFactoryImplVtable::<JSONToCBOREncoderTestHelloWorldBinaryWithTripToJsonTest>::new_json_to_cbor_encoder_test_hello_world_binary_with_trip_to_json_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"JSONToCBOREncoderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"HelloWorldBinary_WithTripToJson".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 800)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 800), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 800), UniquePtrJSONToCBOREncoderTestHelloWorldBinaryWithTripToJsonTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<JSONToCBOREncoderTestHelloWorldBinaryWithTripToJsonTest>, UniquePtrJSONToCBOREncoderTestHelloWorldBinaryWithTripToJsonTest>(TestFactoryImpl::<JSONToCBOREncoderTestHelloWorldBinaryWithTripToJsonTest>::new_json_to_cbor_encoder_test_hello_world_binary_with_trip_to_json_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -8677,9 +7074,7 @@ impl JSONToCBOREncoderTestHelloWorldBinaryWithTripToJsonTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr =
-            &raw const JSON_TO_CBOR_ENCODER_TEST_HELLO_WORLD_BINARY_WITH_TRIP_TO_JSON_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+        (*this).base.vptr = rt::table!(JSON_TO_CBOR_ENCODER_TEST_HELLO_WORLD_BINARY_WITH_TRIP_TO_JSON_TEST_VTABLE);
     }
 
     #[inline]
@@ -8731,16 +7126,11 @@ impl ParseCBORTestParseEmptyCBORMessageTest {
         // An envelope starting with 0xd8, 0x5a, with the byte length
         // of 2, containing a map that's empty (0xbf for map
         // start, and 0xff for map end).
-        rt::object!(
-            in_ = VectorWasmType::construct_from_initializer_list_initializer_list_2(initializer_list::<u8> {
-                __begin: &[0xd8u8, 0x5a, 0, 0, 0, 2, 0xbf, 0xff] as *const [u8; 8] as *const u8,
-                __size: 8
-            })
-        );
-        rt::object!(basic_string<i8>, out = <basic_string<i8>>::construct());
+        rt::scoped!(vector<u8, allocator<u8>>, in_ = vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(&[0xd8, 0x5a, 0, 0, 0, 2, 0xbf, 0xff])));
+        rt::scoped!(string, out = string::new());
         let mut status = Status::new();
-        rt::scoped!(UniquePtrParserHandler, json_writer = new_json_encoder_string(out, &raw mut status));
-        parse_cbor(span::<u8, *const u8>::from_r_vector_ref(in_), json_writer.get());
+        rt::scoped!(unique_ptr<ParserHandler, default_delete<ParserHandler>>, json_writer = new_json_encoder_string(&raw mut out, &raw mut status));
+        parse_cbor(span::<u8, *const u8>::from_r_vector(&raw mut in_), json_writer.get());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
@@ -8777,12 +7167,12 @@ impl ParseCBORTestParseEmptyCBORMessageTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<[i8; 3], basic_string<i8>>(
+            EqHelper::compare::<[i8; 3], string>(
                 &raw mut gtest_ar,
                 c"\"{}\"".as_ptr(),
                 c"out".as_ptr(),
                 rt::literal(b"{}\0"),
-                out,
+                &raw const out,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -8809,45 +7199,7 @@ pub static PARSE_CBOR_TEST_PARSE_EMPTY_CBOR_MESSAGE_TEST_TEST_INFO: rt::Late<*mu
 
 pub unsafe fn start_parse_cbor_test_parse_empty_cbor_message_test_test_info() {
     *PARSE_CBOR_TEST_PARSE_EMPTY_CBOR_MESSAGE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrParseCBORTestParseEmptyCBORMessageTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ParseCBORTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"ParseEmptyCBORMessage".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    836,
-                );
-                t_2.live()
-            },
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                836,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                836,
-            ),
-            UniquePtrParseCBORTestParseEmptyCBORMessageTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ParseCBORTestParseEmptyCBORMessageTest>>(TestFactoryImplVtable::<ParseCBORTestParseEmptyCBORMessageTest>::new_parse_cbor_test_parse_empty_cbor_message_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ParseCBORTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ParseEmptyCBORMessage".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 836)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 836), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 836), UniquePtrParseCBORTestParseEmptyCBORMessageTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ParseCBORTestParseEmptyCBORMessageTest>, UniquePtrParseCBORTestParseEmptyCBORMessageTest>(TestFactoryImpl::<ParseCBORTestParseEmptyCBORMessageTest>::new_parse_cbor_test_parse_empty_cbor_message_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -8855,8 +7207,7 @@ impl ParseCBORTestParseEmptyCBORMessageTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr =
-            &raw const PARSE_CBOR_TEST_PARSE_EMPTY_CBOR_MESSAGE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(PARSE_CBOR_TEST_PARSE_EMPTY_CBOR_MESSAGE_TEST_VTABLE);
         // =============================================================================
         // cbor::parse_cbor - for receiving streaming parser events for CBOR messages
         // =============================================================================
@@ -8904,25 +7255,22 @@ pub struct ParseCBORTestParseCBORHelloWorldTest {
 impl ParseCBORTestParseCBORHelloWorldTest {
     pub unsafe fn test_body(this: *mut Self) {
         let payload_len: u8 = 27;
-        rt::object!(
-            bytes = VectorWasmType::construct_from_initializer_list_initializer_list_2(initializer_list::<u8> {
-                __begin: &[0xd8u8, 0x5a, 0, 0, 0, payload_len] as *const [u8; 6] as *const u8,
-                __size: 6
-            })
-        );
-        VectorWasmType::push_back_move_move_4(bytes, 0xbf); // start indef length map.
-        encode_string8(span_from(c"msg".as_ptr()), bytes); // key: msg
+        rt::scoped!(vector<u8, allocator<u8>>, bytes = vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::of(&[0xd8, 0x5a, 0, 0, 0, payload_len])));
+        vector::<u8, allocator<u8>>::push_back_move_3(&raw mut bytes, 0xbf); // start indef length map.
+        encode_string8(span_from(c"msg".as_ptr()), &raw mut bytes); // key: msg
         // Now write the value, the familiar "Hello, 🌎." where the globe is expressed
         // as two utf16 chars.
         // additional info=
-        VectorWasmType::push_back_move_move_4(bytes, /* major type= */ (2 << 5) | 20);
+        vector::<u8, allocator<u8>>::push_back_move_3(&raw mut bytes, /* major type= */ (2 << 5) | 20);
         let mut range = array::<u8, 20> {
             __elems: [b'H', 0, b'e', 0, b'l', 0, b'l', 0, b'o', 0, b',', 0, b' ', 0, 0x3c, 0xd8, 0x0e, 0xdf, b'.', 0],
         };
-        for ch in rt::values(array::<u8, 20>::begin(&raw mut range).__i, array::<u8, 20>::end(&raw mut range).__i) {
-            VectorWasmType::push_back_3(bytes, ch);
+        for ch in
+            rt::values(array::<u8, 20>::begin_mut(&raw mut range).__i, array::<u8, 20>::end_mut(&raw mut range).__i)
+        {
+            vector::<u8, allocator<u8>>::push_back_copy_4(&raw mut bytes, ch);
         }
-        VectorWasmType::push_back_move_move_4(bytes, 0xff); // stop byte
+        vector::<u8, allocator<u8>>::push_back_move_3(&raw mut bytes, 0xff); // stop byte
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::compare::<u8, usize>(
@@ -8930,7 +7278,7 @@ impl ParseCBORTestParseCBORHelloWorldTest {
                 c"kPayloadLen".as_ptr(),
                 c"bytes.size() - 6".as_ptr(),
                 &raw const payload_len,
-                &VectorWasmType::size(bytes).wrapping_sub(6),
+                &vector::<u8, allocator<u8>>::size(&raw const bytes).wrapping_sub(6),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -8950,10 +7298,10 @@ impl ParseCBORTestParseCBORHelloWorldTest {
                 }
             }
         }
-        rt::object!(basic_string<i8>, out = <basic_string<i8>>::construct());
+        rt::scoped!(string, out = string::new());
         let mut status = Status::new();
-        rt::scoped!(UniquePtrParserHandler, json_writer = new_json_encoder_string(out, &raw mut status));
-        parse_cbor(span::<u8, *const u8>::from_r_vector_ref(bytes), json_writer.get());
+        rt::scoped!(unique_ptr<ParserHandler, default_delete<ParserHandler>>, json_writer = new_json_encoder_string(&raw mut out, &raw mut status));
+        parse_cbor(span::<u8, *const u8>::from_r_vector(&raw mut bytes), json_writer.get());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
@@ -8990,12 +7338,12 @@ impl ParseCBORTestParseCBORHelloWorldTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<[i8; 31], basic_string<i8>>(
+            EqHelper::compare::<[i8; 31], string>(
                 &raw mut gtest_ar,
                 c"\"{\\\"msg\\\":\\\"Hello, \\\\ud83c\\\\udf0e.\\\"}\"".as_ptr(),
                 c"out".as_ptr(),
                 rt::literal(b"{\"msg\":\"Hello, \\ud83c\\udf0e.\"}\0"),
-                out,
+                &raw const out,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -9022,45 +7370,7 @@ pub static PARSE_CBOR_TEST_PARSE_CBOR_HELLO_WORLD_TEST_TEST_INFO: rt::Late<*mut 
 
 pub unsafe fn start_parse_cbor_test_parse_cbor_hello_world_test_test_info() {
     *PARSE_CBOR_TEST_PARSE_CBOR_HELLO_WORLD_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrParseCBORTestParseCBORHelloWorldTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ParseCBORTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"ParseCBORHelloWorld".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    850,
-                );
-                t_2.live()
-            },
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                850,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                850,
-            ),
-            UniquePtrParseCBORTestParseCBORHelloWorldTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ParseCBORTestParseCBORHelloWorldTest>>(TestFactoryImplVtable::<ParseCBORTestParseCBORHelloWorldTest>::new_parse_cbor_test_parse_cbor_hello_world_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ParseCBORTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ParseCBORHelloWorld".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 850)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 850), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 850), UniquePtrParseCBORTestParseCBORHelloWorldTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ParseCBORTestParseCBORHelloWorldTest>, UniquePtrParseCBORTestParseCBORHelloWorldTest>(TestFactoryImpl::<ParseCBORTestParseCBORHelloWorldTest>::new_parse_cbor_test_parse_cbor_hello_world_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -9068,7 +7378,7 @@ impl ParseCBORTestParseCBORHelloWorldTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const PARSE_CBOR_TEST_PARSE_CBOR_HELLO_WORLD_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(PARSE_CBOR_TEST_PARSE_CBOR_HELLO_WORLD_TEST_VTABLE);
     }
 
     #[inline]
@@ -9113,18 +7423,13 @@ pub struct ParseCBORTestUTF8IsSupportedInKeysTest {
 impl ParseCBORTestUTF8IsSupportedInKeysTest {
     pub unsafe fn test_body(this: *mut Self) {
         let payload_len: u8 = 11;
-        rt::object!(
-            bytes = VectorWasmType::construct_from_initializer_list_initializer_list_2(initializer_list::<u8> {
-                __begin: &[0xd8u8, /* envelope */ 0x5a, 0, 0, 0, payload_len] as *const [u8; 6] as *const u8,
-                __size: 6
-            })
-        );
-        VectorWasmType::push_back_move_move_4(bytes, encode_indefinite_length_map_start());
+        rt::scoped!(vector<u8, allocator<u8>>, bytes = vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::of(&[0xd8, /* envelope */ 0x5a, 0, 0, 0, payload_len])));
+        vector::<u8, allocator<u8>>::push_back_move_3(&raw mut bytes, encode_indefinite_length_map_start());
         // Two UTF16 chars.
-        encode_string8(span_from(c"🌎".as_ptr()), bytes);
+        encode_string8(span_from(c"🌎".as_ptr()), &raw mut bytes);
         // Can be encoded as a single UTF16 char.
-        encode_string8(span_from(c"☾".as_ptr()), bytes);
-        VectorWasmType::push_back_move_move_4(bytes, encode_stop());
+        encode_string8(span_from(c"☾".as_ptr()), &raw mut bytes);
+        vector::<u8, allocator<u8>>::push_back_move_3(&raw mut bytes, encode_stop());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::compare::<u8, usize>(
@@ -9132,7 +7437,7 @@ impl ParseCBORTestUTF8IsSupportedInKeysTest {
                 c"kPayloadLen".as_ptr(),
                 c"bytes.size() - 6".as_ptr(),
                 &raw const payload_len,
-                &VectorWasmType::size(bytes).wrapping_sub(6),
+                &vector::<u8, allocator<u8>>::size(&raw const bytes).wrapping_sub(6),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -9152,10 +7457,10 @@ impl ParseCBORTestUTF8IsSupportedInKeysTest {
                 }
             }
         }
-        rt::object!(basic_string<i8>, out = <basic_string<i8>>::construct());
+        rt::scoped!(string, out = string::new());
         let mut status = Status::new();
-        rt::scoped!(UniquePtrParserHandler, json_writer = new_json_encoder_string(out, &raw mut status));
-        parse_cbor(span::<u8, *const u8>::from_r_vector_ref(bytes), json_writer.get());
+        rt::scoped!(unique_ptr<ParserHandler, default_delete<ParserHandler>>, json_writer = new_json_encoder_string(&raw mut out, &raw mut status));
+        parse_cbor(span::<u8, *const u8>::from_r_vector(&raw mut bytes), json_writer.get());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
@@ -9192,12 +7497,12 @@ impl ParseCBORTestUTF8IsSupportedInKeysTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<[i8; 26], basic_string<i8>>(
+            EqHelper::compare::<[i8; 26], string>(
                 &raw mut gtest_ar,
                 c"\"{\\\"\\\\ud83c\\\\udf0e\\\":\\\"\\\\u263e\\\"}\"".as_ptr(),
                 c"out".as_ptr(),
                 rt::literal(b"{\"\\ud83c\\udf0e\":\"\\u263e\"}\0"),
-                out,
+                &raw const out,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -9224,45 +7529,7 @@ pub static PARSE_CBOR_TEST_UTF8_IS_SUPPORTED_IN_KEYS_TEST_TEST_INFO: rt::Late<*m
 
 pub unsafe fn start_parse_cbor_test_utf8_is_supported_in_keys_test_test_info() {
     *PARSE_CBOR_TEST_UTF8_IS_SUPPORTED_IN_KEYS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrParseCBORTestUTF8IsSupportedInKeysTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ParseCBORTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"UTF8IsSupportedInKeys".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    874,
-                );
-                t_2.live()
-            },
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                874,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                874,
-            ),
-            UniquePtrParseCBORTestUTF8IsSupportedInKeysTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ParseCBORTestUTF8IsSupportedInKeysTest>>(TestFactoryImplVtable::<ParseCBORTestUTF8IsSupportedInKeysTest>::new_parse_cbor_test_utf8_is_supported_in_keys_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ParseCBORTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"UTF8IsSupportedInKeys".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 874)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 874), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 874), UniquePtrParseCBORTestUTF8IsSupportedInKeysTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ParseCBORTestUTF8IsSupportedInKeysTest>, UniquePtrParseCBORTestUTF8IsSupportedInKeysTest>(TestFactoryImpl::<ParseCBORTestUTF8IsSupportedInKeysTest>::new_parse_cbor_test_utf8_is_supported_in_keys_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -9270,8 +7537,7 @@ impl ParseCBORTestUTF8IsSupportedInKeysTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr =
-            &raw const PARSE_CBOR_TEST_UTF8_IS_SUPPORTED_IN_KEYS_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(PARSE_CBOR_TEST_UTF8_IS_SUPPORTED_IN_KEYS_TEST_VTABLE);
     }
 
     #[inline]
@@ -9315,11 +7581,11 @@ pub struct ParseCBORTestNoInputErrorTest {
 
 impl ParseCBORTestNoInputErrorTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::scoped!(VectorWasmType, in_ = VectorWasmType::new());
-        rt::object!(basic_string<i8>, out = <basic_string<i8>>::construct());
+        rt::scoped!(vector<u8, allocator<u8>>, in_ = vector::<u8, allocator<u8>>::new());
+        rt::scoped!(string, out = string::new());
         let mut status = Status::new();
-        rt::scoped!(UniquePtrParserHandler, json_writer = new_json_encoder_string(out, &raw mut status));
-        parse_cbor(span::<u8, *const u8>::from_r_vector_ref(&raw mut in_), json_writer.get());
+        rt::scoped!(unique_ptr<ParserHandler, default_delete<ParserHandler>>, json_writer = new_json_encoder_string(&raw mut out, &raw mut status));
+        parse_cbor(span::<u8, *const u8>::from_r_vector(&raw mut in_), json_writer.get());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
@@ -9356,12 +7622,12 @@ impl ParseCBORTestNoInputErrorTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<[i8; 1], basic_string<i8>>(
+            EqHelper::compare::<[i8; 1], string>(
                 &raw mut gtest_ar,
                 c"\"\"".as_ptr(),
                 c"out".as_ptr(),
                 rt::EMPTY.as_ptr() as *const [i8; 1],
-                out,
+                &raw const out,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -9388,31 +7654,20 @@ pub static PARSE_CBOR_TEST_NO_INPUT_ERROR_TEST_TEST_INFO: rt::Late<*mut TestInfo
 
 pub unsafe fn start_parse_cbor_test_no_input_error_test_test_info() {
     *PARSE_CBOR_TEST_NO_INPUT_ERROR_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrParseCBORTestNoInputErrorTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ParseCBORTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"ParseCBORTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"NoInputError".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    895,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                895,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
@@ -9422,12 +7677,15 @@ pub unsafe fn start_parse_cbor_test_no_input_error_test_test_info() {
                 c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
                 895,
             ),
-            UniquePtrParseCBORTestNoInputErrorTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ParseCBORTestNoInputErrorTest>>(
-                    TestFactoryImplVtable::<ParseCBORTestNoInputErrorTest>::new_parse_cbor_test_no_input_error_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrParseCBORTestNoInputErrorTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<ParseCBORTestNoInputErrorTest>,
+                    UniquePtrParseCBORTestNoInputErrorTest,
+                >(
+                    TestFactoryImpl::<ParseCBORTestNoInputErrorTest>::new_parse_cbor_test_no_input_error_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -9436,7 +7694,7 @@ impl ParseCBORTestNoInputErrorTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const PARSE_CBOR_TEST_NO_INPUT_ERROR_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(PARSE_CBOR_TEST_NO_INPUT_ERROR_TEST_VTABLE);
     }
 
     #[inline]
@@ -9480,14 +7738,9 @@ pub struct ParseCBORTestUnexpectedEofExpectedValueErrorTest {
 impl ParseCBORTestUnexpectedEofExpectedValueErrorTest {
     pub unsafe fn test_body(this: *mut Self) {
         let payload_len: u8 = 5;
-        rt::object!(
-            bytes = VectorWasmType::construct_from_initializer_list_initializer_list_2(initializer_list::<u8> {
-                __begin: &[0xd8u8, 0x5a, 0, 0, 0, /* envelope */ payload_len, 0xbf] as *const [u8; 7] as *const u8,
-                __size: 7
-            })
-        ); // map start
+        rt::scoped!(vector<u8, allocator<u8>>, bytes = vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::of(&[0xd8, 0x5a, 0, 0, 0, /* envelope */ payload_len, 0xbf]))); // map start
         // A key; so value would be next.
-        encode_string8(span_from(c"key".as_ptr()), bytes);
+        encode_string8(span_from(c"key".as_ptr()), &raw mut bytes);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::compare::<u8, usize>(
@@ -9495,7 +7748,7 @@ impl ParseCBORTestUnexpectedEofExpectedValueErrorTest {
                 c"kPayloadLen".as_ptr(),
                 c"bytes.size() - 6".as_ptr(),
                 &raw const payload_len,
-                &VectorWasmType::size(bytes).wrapping_sub(6),
+                &vector::<u8, allocator<u8>>::size(&raw const bytes).wrapping_sub(6),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -9515,17 +7768,21 @@ impl ParseCBORTestUnexpectedEofExpectedValueErrorTest {
                 }
             }
         }
-        rt::object!(basic_string<i8>, out = <basic_string<i8>>::construct());
+        rt::scoped!(string, out = string::new());
         let mut status = Status::new();
-        rt::scoped!(UniquePtrParserHandler, json_writer = new_json_encoder_string(out, &raw mut status));
-        parse_cbor(span::<u8, *const u8>::from_r_vector_ref(bytes), json_writer.get());
+        rt::scoped!(unique_ptr<ParserHandler, default_delete<ParserHandler>>, json_writer = new_json_encoder_string(&raw mut out, &raw mut status));
+        parse_cbor(span::<u8, *const u8>::from_r_vector(&raw mut bytes), json_writer.get());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t, Matcher<Status>);
                 rt::temp!(t_2, PredicateFormatterFromMatcher<Matcher<Status>>);
                 make_predicate_formatter_from_matcher::<Matcher<Status>>(t_2.p(), {
-                    status_is(t.p(), Error::CBOR_UNEXPECTED_EOF_EXPECTED_VALUE, VectorWasmType::size(bytes));
+                    status_is(
+                        t.p(),
+                        Error::CBOR_UNEXPECTED_EOF_EXPECTED_VALUE,
+                        vector::<u8, allocator<u8>>::size(&raw const bytes),
+                    );
                     t.live()
                 });
                 PredicateFormatterFromMatcher::<Matcher<Status>>::call::<Status, Status, 0, ()>(
@@ -9555,12 +7812,12 @@ impl ParseCBORTestUnexpectedEofExpectedValueErrorTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<[i8; 1], basic_string<i8>>(
+            EqHelper::compare::<[i8; 1], string>(
                 &raw mut gtest_ar,
                 c"\"\"".as_ptr(),
                 c"out".as_ptr(),
                 rt::EMPTY.as_ptr() as *const [i8; 1],
-                out,
+                &raw const out,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -9588,45 +7845,7 @@ pub static PARSE_CBOR_TEST_UNEXPECTED_EOF_EXPECTED_VALUE_ERROR_TEST_TEST_INFO: r
 
 pub unsafe fn start_parse_cbor_test_unexpected_eof_expected_value_error_test_test_info() {
     *PARSE_CBOR_TEST_UNEXPECTED_EOF_EXPECTED_VALUE_ERROR_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrParseCBORTestUnexpectedEofExpectedValueErrorTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ParseCBORTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"UnexpectedEofExpectedValueError".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    906,
-                );
-                t_2.live()
-            },
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                906,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                906,
-            ),
-            UniquePtrParseCBORTestUnexpectedEofExpectedValueErrorTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ParseCBORTestUnexpectedEofExpectedValueErrorTest>>(TestFactoryImplVtable::<ParseCBORTestUnexpectedEofExpectedValueErrorTest>::new_parse_cbor_test_unexpected_eof_expected_value_error_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ParseCBORTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"UnexpectedEofExpectedValueError".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 906)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 906), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 906), UniquePtrParseCBORTestUnexpectedEofExpectedValueErrorTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ParseCBORTestUnexpectedEofExpectedValueErrorTest>, UniquePtrParseCBORTestUnexpectedEofExpectedValueErrorTest>(TestFactoryImpl::<ParseCBORTestUnexpectedEofExpectedValueErrorTest>::new_parse_cbor_test_unexpected_eof_expected_value_error_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -9634,8 +7853,7 @@ impl ParseCBORTestUnexpectedEofExpectedValueErrorTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr =
-            &raw const PARSE_CBOR_TEST_UNEXPECTED_EOF_EXPECTED_VALUE_ERROR_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(PARSE_CBOR_TEST_UNEXPECTED_EOF_EXPECTED_VALUE_ERROR_TEST_VTABLE);
     }
 
     #[inline]
@@ -9680,15 +7898,10 @@ pub struct ParseCBORTestUnexpectedEofInArrayErrorTest {
 impl ParseCBORTestUnexpectedEofInArrayErrorTest {
     pub unsafe fn test_body(this: *mut Self) {
         let payload_len: u8 = 8;
-        rt::object!(
-            bytes = VectorWasmType::construct_from_initializer_list_initializer_list_2(initializer_list::<u8> {
-                __begin: &[0xd8u8, 0x5a, 0, 0, 0, /* envelope */ payload_len, 0xbf] as *const [u8; 7] as *const u8,
-                __size: 7
-            })
-        ); // The byte for starting a map.
+        rt::scoped!(vector<u8, allocator<u8>>, bytes = vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::of(&[0xd8, 0x5a, 0, 0, 0, /* envelope */ payload_len, 0xbf]))); // The byte for starting a map.
         // A key; so value would be next.
-        encode_string8(span_from(c"array".as_ptr()), bytes);
-        VectorWasmType::push_back_move_move_4(bytes, 0x9f); // byte for indefinite length array start.
+        encode_string8(span_from(c"array".as_ptr()), &raw mut bytes);
+        vector::<u8, allocator<u8>>::push_back_move_3(&raw mut bytes, 0x9f); // byte for indefinite length array start.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::compare::<u8, usize>(
@@ -9696,7 +7909,7 @@ impl ParseCBORTestUnexpectedEofInArrayErrorTest {
                 c"kPayloadLen".as_ptr(),
                 c"bytes.size() - 6".as_ptr(),
                 &raw const payload_len,
-                &VectorWasmType::size(bytes).wrapping_sub(6),
+                &vector::<u8, allocator<u8>>::size(&raw const bytes).wrapping_sub(6),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -9716,17 +7929,21 @@ impl ParseCBORTestUnexpectedEofInArrayErrorTest {
                 }
             }
         }
-        rt::object!(basic_string<i8>, out = <basic_string<i8>>::construct());
+        rt::scoped!(string, out = string::new());
         let mut status = Status::new();
-        rt::scoped!(UniquePtrParserHandler, json_writer = new_json_encoder_string(out, &raw mut status));
-        parse_cbor(span::<u8, *const u8>::from_r_vector_ref(bytes), json_writer.get());
+        rt::scoped!(unique_ptr<ParserHandler, default_delete<ParserHandler>>, json_writer = new_json_encoder_string(&raw mut out, &raw mut status));
+        parse_cbor(span::<u8, *const u8>::from_r_vector(&raw mut bytes), json_writer.get());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t, Matcher<Status>);
                 rt::temp!(t_2, PredicateFormatterFromMatcher<Matcher<Status>>);
                 make_predicate_formatter_from_matcher::<Matcher<Status>>(t_2.p(), {
-                    status_is(t.p(), Error::CBOR_UNEXPECTED_EOF_IN_ARRAY, VectorWasmType::size(bytes));
+                    status_is(
+                        t.p(),
+                        Error::CBOR_UNEXPECTED_EOF_IN_ARRAY,
+                        vector::<u8, allocator<u8>>::size(&raw const bytes),
+                    );
                     t.live()
                 });
                 PredicateFormatterFromMatcher::<Matcher<Status>>::call::<Status, Status, 0, ()>(
@@ -9756,12 +7973,12 @@ impl ParseCBORTestUnexpectedEofInArrayErrorTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<[i8; 1], basic_string<i8>>(
+            EqHelper::compare::<[i8; 1], string>(
                 &raw mut gtest_ar,
                 c"\"\"".as_ptr(),
                 c"out".as_ptr(),
                 rt::EMPTY.as_ptr() as *const [i8; 1],
-                out,
+                &raw const out,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -9788,45 +8005,7 @@ pub static PARSE_CBOR_TEST_UNEXPECTED_EOF_IN_ARRAY_ERROR_TEST_TEST_INFO: rt::Lat
 
 pub unsafe fn start_parse_cbor_test_unexpected_eof_in_array_error_test_test_info() {
     *PARSE_CBOR_TEST_UNEXPECTED_EOF_IN_ARRAY_ERROR_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrParseCBORTestUnexpectedEofInArrayErrorTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ParseCBORTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"UnexpectedEofInArrayError".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    923,
-                );
-                t_2.live()
-            },
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                923,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                923,
-            ),
-            UniquePtrParseCBORTestUnexpectedEofInArrayErrorTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ParseCBORTestUnexpectedEofInArrayErrorTest>>(TestFactoryImplVtable::<ParseCBORTestUnexpectedEofInArrayErrorTest>::new_parse_cbor_test_unexpected_eof_in_array_error_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ParseCBORTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"UnexpectedEofInArrayError".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 923)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 923), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 923), UniquePtrParseCBORTestUnexpectedEofInArrayErrorTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ParseCBORTestUnexpectedEofInArrayErrorTest>, UniquePtrParseCBORTestUnexpectedEofInArrayErrorTest>(TestFactoryImpl::<ParseCBORTestUnexpectedEofInArrayErrorTest>::new_parse_cbor_test_unexpected_eof_in_array_error_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -9834,8 +8013,7 @@ impl ParseCBORTestUnexpectedEofInArrayErrorTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr =
-            &raw const PARSE_CBOR_TEST_UNEXPECTED_EOF_IN_ARRAY_ERROR_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(PARSE_CBOR_TEST_UNEXPECTED_EOF_IN_ARRAY_ERROR_TEST_VTABLE);
     }
 
     #[inline]
@@ -9880,12 +8058,7 @@ pub struct ParseCBORTestUnexpectedEofInMapErrorTest {
 impl ParseCBORTestUnexpectedEofInMapErrorTest {
     pub unsafe fn test_body(this: *mut Self) {
         let payload_len: u8 = 1;
-        rt::object!(
-            bytes = VectorWasmType::construct_from_initializer_list_initializer_list_2(initializer_list::<u8> {
-                __begin: &[0xd8u8, 0x5a, 0, 0, 0, /* envelope */ payload_len, 0xbf] as *const [u8; 7] as *const u8,
-                __size: 7
-            })
-        ); // The byte for starting a map.
+        rt::scoped!(vector<u8, allocator<u8>>, bytes = vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::of(&[0xd8, 0x5a, 0, 0, 0, /* envelope */ payload_len, 0xbf]))); // The byte for starting a map.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::compare::<u8, usize>(
@@ -9893,7 +8066,7 @@ impl ParseCBORTestUnexpectedEofInMapErrorTest {
                 c"kPayloadLen".as_ptr(),
                 c"bytes.size() - 6".as_ptr(),
                 &raw const payload_len,
-                &VectorWasmType::size(bytes).wrapping_sub(6),
+                &vector::<u8, allocator<u8>>::size(&raw const bytes).wrapping_sub(6),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -9913,10 +8086,10 @@ impl ParseCBORTestUnexpectedEofInMapErrorTest {
                 }
             }
         }
-        rt::object!(basic_string<i8>, out = <basic_string<i8>>::construct());
+        rt::scoped!(string, out = string::new());
         let mut status = Status::new();
-        rt::scoped!(UniquePtrParserHandler, json_writer = new_json_encoder_string(out, &raw mut status));
-        parse_cbor(span::<u8, *const u8>::from_r_vector_ref(bytes), json_writer.get());
+        rt::scoped!(unique_ptr<ParserHandler, default_delete<ParserHandler>>, json_writer = new_json_encoder_string(&raw mut out, &raw mut status));
+        parse_cbor(span::<u8, *const u8>::from_r_vector(&raw mut bytes), json_writer.get());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
@@ -9953,12 +8126,12 @@ impl ParseCBORTestUnexpectedEofInMapErrorTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<[i8; 1], basic_string<i8>>(
+            EqHelper::compare::<[i8; 1], string>(
                 &raw mut gtest_ar,
                 c"\"\"".as_ptr(),
                 c"out".as_ptr(),
                 rt::EMPTY.as_ptr() as *const [i8; 1],
-                out,
+                &raw const out,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -9985,45 +8158,7 @@ pub static PARSE_CBOR_TEST_UNEXPECTED_EOF_IN_MAP_ERROR_TEST_TEST_INFO: rt::Late<
 
 pub unsafe fn start_parse_cbor_test_unexpected_eof_in_map_error_test_test_info() {
     *PARSE_CBOR_TEST_UNEXPECTED_EOF_IN_MAP_ERROR_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrParseCBORTestUnexpectedEofInMapErrorTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ParseCBORTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"UnexpectedEofInMapError".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    941,
-                );
-                t_2.live()
-            },
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                941,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                941,
-            ),
-            UniquePtrParseCBORTestUnexpectedEofInMapErrorTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ParseCBORTestUnexpectedEofInMapErrorTest>>(TestFactoryImplVtable::<ParseCBORTestUnexpectedEofInMapErrorTest>::new_parse_cbor_test_unexpected_eof_in_map_error_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ParseCBORTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"UnexpectedEofInMapError".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 941)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 941), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 941), UniquePtrParseCBORTestUnexpectedEofInMapErrorTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ParseCBORTestUnexpectedEofInMapErrorTest>, UniquePtrParseCBORTestUnexpectedEofInMapErrorTest>(TestFactoryImpl::<ParseCBORTestUnexpectedEofInMapErrorTest>::new_parse_cbor_test_unexpected_eof_in_map_error_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -10031,8 +8166,7 @@ impl ParseCBORTestUnexpectedEofInMapErrorTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr =
-            &raw const PARSE_CBOR_TEST_UNEXPECTED_EOF_IN_MAP_ERROR_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(PARSE_CBOR_TEST_UNEXPECTED_EOF_IN_MAP_ERROR_TEST_VTABLE);
     }
 
     #[inline]
@@ -10077,20 +8211,15 @@ pub struct ParseCBORTestEnvelopeEncodingLegacyTest {
 impl ParseCBORTestEnvelopeEncodingLegacyTest {
     pub unsafe fn test_body(this: *mut Self) {
         let payload_len: u8 = 8;
-        rt::object!(
-            bytes = VectorWasmType::construct_from_initializer_list_initializer_list_2(initializer_list::<u8> {
-                __begin: &[0xd8u8, 0x5a, 0, 0, 0, payload_len] as *const [u8; 6] as *const u8,
-                __size: 6
-            })
-        ); // envelope
-        VectorWasmType::push_back_move_move_4(bytes, encode_indefinite_length_map_start());
-        encode_string8(span_from(c"foo".as_ptr()), bytes);
-        encode_int32(42, bytes);
-        VectorWasmType::emplace_back_6(bytes, encode_stop());
-        rt::object!(basic_string<i8>, out = <basic_string<i8>>::construct());
+        rt::scoped!(vector<u8, allocator<u8>>, bytes = vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::of(&[0xd8, 0x5a, 0, 0, 0, payload_len]))); // envelope
+        vector::<u8, allocator<u8>>::push_back_move_3(&raw mut bytes, encode_indefinite_length_map_start());
+        encode_string8(span_from(c"foo".as_ptr()), &raw mut bytes);
+        encode_int32(42, &raw mut bytes);
+        vector::<u8, allocator<u8>>::emplace_back_16(&raw mut bytes, encode_stop());
+        rt::scoped!(string, out = string::new());
         let mut status = Status::new();
-        rt::scoped!(UniquePtrParserHandler, json_writer = new_json_encoder_string(out, &raw mut status));
-        parse_cbor(span::<u8, *const u8>::from_r_vector_ref(bytes), json_writer.get());
+        rt::scoped!(unique_ptr<ParserHandler, default_delete<ParserHandler>>, json_writer = new_json_encoder_string(&raw mut out, &raw mut status));
+        parse_cbor(span::<u8, *const u8>::from_r_vector(&raw mut bytes), json_writer.get());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
@@ -10127,11 +8256,11 @@ impl ParseCBORTestEnvelopeEncodingLegacyTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<basic_string<i8>, [i8; 11]>(
+            EqHelper::compare::<string, [i8; 11]>(
                 &raw mut gtest_ar,
                 c"out".as_ptr(),
                 c"\"{\\\"foo\\\":42}\"".as_ptr(),
-                out,
+                &raw const out,
                 rt::literal(b"{\"foo\":42}\0"),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -10159,45 +8288,7 @@ pub static PARSE_CBOR_TEST_ENVELOPE_ENCODING_LEGACY_TEST_TEST_INFO: rt::Late<*mu
 
 pub unsafe fn start_parse_cbor_test_envelope_encoding_legacy_test_test_info() {
     *PARSE_CBOR_TEST_ENVELOPE_ENCODING_LEGACY_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrParseCBORTestEnvelopeEncodingLegacyTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ParseCBORTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"EnvelopeEncodingLegacy".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    955,
-                );
-                t_2.live()
-            },
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                955,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                955,
-            ),
-            UniquePtrParseCBORTestEnvelopeEncodingLegacyTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ParseCBORTestEnvelopeEncodingLegacyTest>>(TestFactoryImplVtable::<ParseCBORTestEnvelopeEncodingLegacyTest>::new_parse_cbor_test_envelope_encoding_legacy_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ParseCBORTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"EnvelopeEncodingLegacy".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 955)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 955), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 955), UniquePtrParseCBORTestEnvelopeEncodingLegacyTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ParseCBORTestEnvelopeEncodingLegacyTest>, UniquePtrParseCBORTestEnvelopeEncodingLegacyTest>(TestFactoryImpl::<ParseCBORTestEnvelopeEncodingLegacyTest>::new_parse_cbor_test_envelope_encoding_legacy_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -10205,8 +8296,7 @@ impl ParseCBORTestEnvelopeEncodingLegacyTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr =
-            &raw const PARSE_CBOR_TEST_ENVELOPE_ENCODING_LEGACY_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(PARSE_CBOR_TEST_ENVELOPE_ENCODING_LEGACY_TEST_VTABLE);
     }
 
     #[inline]
@@ -10251,20 +8341,15 @@ pub struct ParseCBORTestEnvelopeEncodingBySpecTest {
 impl ParseCBORTestEnvelopeEncodingBySpecTest {
     pub unsafe fn test_body(this: *mut Self) {
         let payload_len: u8 = 8;
-        rt::object!(
-            bytes = VectorWasmType::construct_from_initializer_list_initializer_list_2(initializer_list::<u8> {
-                __begin: &[0xd8u8, 0x18, 0x5a, 0, 0, 0, payload_len] as *const [u8; 7] as *const u8,
-                __size: 7
-            })
-        ); // envelope
-        VectorWasmType::push_back_move_move_4(bytes, encode_indefinite_length_map_start());
-        encode_string8(span_from(c"foo".as_ptr()), bytes);
-        encode_int32(42, bytes);
-        VectorWasmType::emplace_back_6(bytes, encode_stop());
-        rt::object!(basic_string<i8>, out = <basic_string<i8>>::construct());
+        rt::scoped!(vector<u8, allocator<u8>>, bytes = vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::of(&[0xd8, 0x18, 0x5a, 0, 0, 0, payload_len]))); // envelope
+        vector::<u8, allocator<u8>>::push_back_move_3(&raw mut bytes, encode_indefinite_length_map_start());
+        encode_string8(span_from(c"foo".as_ptr()), &raw mut bytes);
+        encode_int32(42, &raw mut bytes);
+        vector::<u8, allocator<u8>>::emplace_back_16(&raw mut bytes, encode_stop());
+        rt::scoped!(string, out = string::new());
         let mut status = Status::new();
-        rt::scoped!(UniquePtrParserHandler, json_writer = new_json_encoder_string(out, &raw mut status));
-        parse_cbor(span::<u8, *const u8>::from_r_vector_ref(bytes), json_writer.get());
+        rt::scoped!(unique_ptr<ParserHandler, default_delete<ParserHandler>>, json_writer = new_json_encoder_string(&raw mut out, &raw mut status));
+        parse_cbor(span::<u8, *const u8>::from_r_vector(&raw mut bytes), json_writer.get());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
@@ -10301,11 +8386,11 @@ impl ParseCBORTestEnvelopeEncodingBySpecTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<basic_string<i8>, [i8; 11]>(
+            EqHelper::compare::<string, [i8; 11]>(
                 &raw mut gtest_ar,
                 c"out".as_ptr(),
                 c"\"{\\\"foo\\\":42}\"".as_ptr(),
-                out,
+                &raw const out,
                 rt::literal(b"{\"foo\":42}\0"),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -10333,45 +8418,7 @@ pub static PARSE_CBOR_TEST_ENVELOPE_ENCODING_BY_SPEC_TEST_TEST_INFO: rt::Late<*m
 
 pub unsafe fn start_parse_cbor_test_envelope_encoding_by_spec_test_test_info() {
     *PARSE_CBOR_TEST_ENVELOPE_ENCODING_BY_SPEC_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrParseCBORTestEnvelopeEncodingBySpecTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ParseCBORTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"EnvelopeEncodingBySpec".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    971,
-                );
-                t_2.live()
-            },
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                971,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                971,
-            ),
-            UniquePtrParseCBORTestEnvelopeEncodingBySpecTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ParseCBORTestEnvelopeEncodingBySpecTest>>(TestFactoryImplVtable::<ParseCBORTestEnvelopeEncodingBySpecTest>::new_parse_cbor_test_envelope_encoding_by_spec_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ParseCBORTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"EnvelopeEncodingBySpec".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 971)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 971), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 971), UniquePtrParseCBORTestEnvelopeEncodingBySpecTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ParseCBORTestEnvelopeEncodingBySpecTest>, UniquePtrParseCBORTestEnvelopeEncodingBySpecTest>(TestFactoryImpl::<ParseCBORTestEnvelopeEncodingBySpecTest>::new_parse_cbor_test_envelope_encoding_by_spec_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -10379,8 +8426,7 @@ impl ParseCBORTestEnvelopeEncodingBySpecTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr =
-            &raw const PARSE_CBOR_TEST_ENVELOPE_ENCODING_BY_SPEC_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(PARSE_CBOR_TEST_ENVELOPE_ENCODING_BY_SPEC_TEST_VTABLE);
     }
 
     #[inline]
@@ -10424,23 +8470,22 @@ pub struct ParseCBORTestNoEmptyEnvelopesAllowedTest {
 
 impl ParseCBORTestNoEmptyEnvelopesAllowedTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::object!(
-            bytes = VectorWasmType::construct_from_initializer_list_initializer_list_2(initializer_list::<u8> {
-                __begin: &[0xd8u8, 0x5a, 0, 0, 0, 0] as *const [u8; 6] as *const u8,
-                __size: 6
-            })
-        ); // envelope
-        rt::object!(basic_string<i8>, out = <basic_string<i8>>::construct());
+        rt::scoped!(vector<u8, allocator<u8>>, bytes = vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(&[0xd8, 0x5a, 0, 0, 0, 0]))); // envelope
+        rt::scoped!(string, out = string::new());
         let mut status = Status::new();
-        rt::scoped!(UniquePtrParserHandler, json_writer = new_json_encoder_string(out, &raw mut status));
-        parse_cbor(span::<u8, *const u8>::from_r_vector_ref(bytes), json_writer.get());
+        rt::scoped!(unique_ptr<ParserHandler, default_delete<ParserHandler>>, json_writer = new_json_encoder_string(&raw mut out, &raw mut status));
+        parse_cbor(span::<u8, *const u8>::from_r_vector(&raw mut bytes), json_writer.get());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t, Matcher<Status>);
                 rt::temp!(t_2, PredicateFormatterFromMatcher<Matcher<Status>>);
                 make_predicate_formatter_from_matcher::<Matcher<Status>>(t_2.p(), {
-                    status_is(t.p(), Error::CBOR_MAP_OR_ARRAY_EXPECTED_IN_ENVELOPE, VectorWasmType::size(bytes));
+                    status_is(
+                        t.p(),
+                        Error::CBOR_MAP_OR_ARRAY_EXPECTED_IN_ENVELOPE,
+                        vector::<u8, allocator<u8>>::size(&raw const bytes),
+                    );
                     t.live()
                 });
                 PredicateFormatterFromMatcher::<Matcher<Status>>::call::<Status, Status, 0, ()>(
@@ -10470,12 +8515,12 @@ impl ParseCBORTestNoEmptyEnvelopesAllowedTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<[i8; 1], basic_string<i8>>(
+            EqHelper::compare::<[i8; 1], string>(
                 &raw mut gtest_ar,
                 c"\"\"".as_ptr(),
                 c"out".as_ptr(),
                 rt::EMPTY.as_ptr() as *const [i8; 1],
-                out,
+                &raw const out,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -10502,45 +8547,7 @@ pub static PARSE_CBOR_TEST_NO_EMPTY_ENVELOPES_ALLOWED_TEST_TEST_INFO: rt::Late<*
 
 pub unsafe fn start_parse_cbor_test_no_empty_envelopes_allowed_test_test_info() {
     *PARSE_CBOR_TEST_NO_EMPTY_ENVELOPES_ALLOWED_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrParseCBORTestNoEmptyEnvelopesAllowedTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ParseCBORTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"NoEmptyEnvelopesAllowed".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    988,
-                );
-                t_2.live()
-            },
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                988,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                988,
-            ),
-            UniquePtrParseCBORTestNoEmptyEnvelopesAllowedTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ParseCBORTestNoEmptyEnvelopesAllowedTest>>(TestFactoryImplVtable::<ParseCBORTestNoEmptyEnvelopesAllowedTest>::new_parse_cbor_test_no_empty_envelopes_allowed_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ParseCBORTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NoEmptyEnvelopesAllowed".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 988)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 988), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 988), UniquePtrParseCBORTestNoEmptyEnvelopesAllowedTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ParseCBORTestNoEmptyEnvelopesAllowedTest>, UniquePtrParseCBORTestNoEmptyEnvelopesAllowedTest>(TestFactoryImpl::<ParseCBORTestNoEmptyEnvelopesAllowedTest>::new_parse_cbor_test_no_empty_envelopes_allowed_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -10548,8 +8555,7 @@ impl ParseCBORTestNoEmptyEnvelopesAllowedTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr =
-            &raw const PARSE_CBOR_TEST_NO_EMPTY_ENVELOPES_ALLOWED_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(PARSE_CBOR_TEST_NO_EMPTY_ENVELOPES_ALLOWED_TEST_VTABLE);
     }
 
     #[inline]
@@ -10598,14 +8604,8 @@ impl ParseCBORTestOnlyMapsAndArraysSupportedInsideEnvelopesTest {
         // allow numbers to be contained in an envelope though, only
         // maps and arrays.
         let payload_len: u8 = 8;
-        rt::object!(
-            bytes = VectorWasmType::construct_from_initializer_list_initializer_list_2(initializer_list::<u8> {
-                __begin: &[0xd8u8, 0x5a, 0, 0, 0, /* envelope */ payload_len, encode_indefinite_length_map_start()]
-                    as *const [u8; 7] as *const u8,
-                __size: 7
-            })
-        );
-        encode_string8(span_from(c"foo".as_ptr()), bytes);
+        rt::scoped!(vector<u8, allocator<u8>>, bytes = vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::of(&[0xd8, 0x5a, 0, 0, 0, /* envelope */ payload_len, encode_indefinite_length_map_start()])));
+        encode_string8(span_from(c"foo".as_ptr()), &raw mut bytes);
         // payload_len
         {
             rt::local!(t, [i32; 6]);
@@ -10615,19 +8615,19 @@ impl ParseCBORTestOnlyMapsAndArraysSupportedInsideEnvelopesTest {
             *(t as *mut i32).add(3) = 0;
             *(t as *mut i32).add(4) = 0;
             *(t as *mut i32).add(5) = 1;
-            let range = initializer_list::<i32> { __begin: t as *const i32, __size: 6 };
+            let range = initializer_list::<i32>::of(t);
             for at_1 in rt::each(range.begin(), range.end()) {
                 let byte = *at_1 as u8;
-                VectorWasmType::emplace_back_6(bytes, byte);
+                vector::<u8, allocator<u8>>::emplace_back_16(&raw mut bytes, byte);
             }
         }
-        let error_pos = VectorWasmType::size(bytes);
-        VectorWasmType::push_back_move_move_4(bytes, 1); // Envelope contents / payload = number 1.
-        VectorWasmType::emplace_back_6(bytes, encode_stop());
-        rt::object!(basic_string<i8>, out = <basic_string<i8>>::construct());
+        let error_pos = vector::<u8, allocator<u8>>::size(&raw const bytes);
+        vector::<u8, allocator<u8>>::push_back_move_3(&raw mut bytes, 1); // Envelope contents / payload = number 1.
+        vector::<u8, allocator<u8>>::emplace_back_16(&raw mut bytes, encode_stop());
+        rt::scoped!(string, out = string::new());
         let mut status = Status::new();
-        rt::scoped!(UniquePtrParserHandler, json_writer = new_json_encoder_string(out, &raw mut status));
-        parse_cbor(span::<u8, *const u8>::from_r_vector_ref(bytes), json_writer.get());
+        rt::scoped!(unique_ptr<ParserHandler, default_delete<ParserHandler>>, json_writer = new_json_encoder_string(&raw mut out, &raw mut status));
+        parse_cbor(span::<u8, *const u8>::from_r_vector(&raw mut bytes), json_writer.get());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
@@ -10664,12 +8664,12 @@ impl ParseCBORTestOnlyMapsAndArraysSupportedInsideEnvelopesTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<[i8; 1], basic_string<i8>>(
+            EqHelper::compare::<[i8; 1], string>(
                 &raw mut gtest_ar,
                 c"\"\"".as_ptr(),
                 c"out".as_ptr(),
                 rt::EMPTY.as_ptr() as *const [i8; 1],
-                out,
+                &raw const out,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -10697,50 +8697,7 @@ pub static PARSE_CBOR_TEST_ONLY_MAPS_AND_ARRAYS_SUPPORTED_INSIDE_ENVELOPES_TEST_
 
 pub unsafe fn start_parse_cbor_test_only_maps_and_arrays_supported_inside_envelopes_test_test_info() {
     *PARSE_CBOR_TEST_ONLY_MAPS_AND_ARRAYS_SUPPORTED_INSIDE_ENVELOPES_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrParseCBORTestOnlyMapsAndArraysSupportedInsideEnvelopesTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ParseCBORTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"OnlyMapsAndArraysSupportedInsideEnvelopes".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1000,
-                );
-                t_2.live()
-            },
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                1000,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                1000,
-            ),
-            UniquePtrParseCBORTestOnlyMapsAndArraysSupportedInsideEnvelopesTest::release({
-                *t_4.p() = make_unique::<
-                    TestFactoryImplVtable<ParseCBORTestOnlyMapsAndArraysSupportedInsideEnvelopesTest>,
-                >(TestFactoryImplVtable::<
-                    ParseCBORTestOnlyMapsAndArraysSupportedInsideEnvelopesTest,
-                >::new_parse_cbor_test_only_maps_and_arrays_supported_inside_envelopes_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ParseCBORTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"OnlyMapsAndArraysSupportedInsideEnvelopes".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1000)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 1000), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 1000), UniquePtrParseCBORTestOnlyMapsAndArraysSupportedInsideEnvelopesTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ParseCBORTestOnlyMapsAndArraysSupportedInsideEnvelopesTest>, UniquePtrParseCBORTestOnlyMapsAndArraysSupportedInsideEnvelopesTest>(TestFactoryImpl::<ParseCBORTestOnlyMapsAndArraysSupportedInsideEnvelopesTest>::new_parse_cbor_test_only_maps_and_arrays_supported_inside_envelopes_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -10748,9 +8705,7 @@ impl ParseCBORTestOnlyMapsAndArraysSupportedInsideEnvelopesTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr =
-            &raw const PARSE_CBOR_TEST_ONLY_MAPS_AND_ARRAYS_SUPPORTED_INSIDE_ENVELOPES_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+        (*this).base.vptr = rt::table!(PARSE_CBOR_TEST_ONLY_MAPS_AND_ARRAYS_SUPPORTED_INSIDE_ENVELOPES_TEST_VTABLE);
     }
 
     #[inline]
@@ -10797,21 +8752,7 @@ pub struct ParseCBORTestInvalidMapKeyErrorTest {
 impl ParseCBORTestInvalidMapKeyErrorTest {
     pub unsafe fn test_body(this: *mut Self) {
         let payload_len: u8 = 2;
-        rt::object!(
-            bytes = VectorWasmType::construct_from_initializer_list_initializer_list_2(initializer_list::<u8> {
-                __begin: &[
-                    0xd8u8,
-                    0x5a,
-                    0,
-                    0,
-                    0,
-                    /* envelope */ payload_len,
-                    /* map start */ 0xbf,
-                    (7 << 5) | 22
-                ] as *const [u8; 8] as *const u8,
-                __size: 8
-            })
-        ); // null (not a valid map key)
+        rt::scoped!(vector<u8, allocator<u8>>, bytes = vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::of(&[0xd8, 0x5a, 0, 0, 0, /* envelope */ payload_len, /* map start */ 0xbf, (7 << 5) | 22]))); // null (not a valid map key)
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::compare::<u8, usize>(
@@ -10819,7 +8760,7 @@ impl ParseCBORTestInvalidMapKeyErrorTest {
                 c"kPayloadLen".as_ptr(),
                 c"bytes.size() - 6".as_ptr(),
                 &raw const payload_len,
-                &VectorWasmType::size(bytes).wrapping_sub(6),
+                &vector::<u8, allocator<u8>>::size(&raw const bytes).wrapping_sub(6),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -10839,10 +8780,10 @@ impl ParseCBORTestInvalidMapKeyErrorTest {
                 }
             }
         }
-        rt::object!(basic_string<i8>, out = <basic_string<i8>>::construct());
+        rt::scoped!(string, out = string::new());
         let mut status = Status::new();
-        rt::scoped!(UniquePtrParserHandler, json_writer = new_json_encoder_string(out, &raw mut status));
-        parse_cbor(span::<u8, *const u8>::from_r_vector_ref(bytes), json_writer.get());
+        rt::scoped!(unique_ptr<ParserHandler, default_delete<ParserHandler>>, json_writer = new_json_encoder_string(&raw mut out, &raw mut status));
+        parse_cbor(span::<u8, *const u8>::from_r_vector(&raw mut bytes), json_writer.get());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
@@ -10879,12 +8820,12 @@ impl ParseCBORTestInvalidMapKeyErrorTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<[i8; 1], basic_string<i8>>(
+            EqHelper::compare::<[i8; 1], string>(
                 &raw mut gtest_ar,
                 c"\"\"".as_ptr(),
                 c"out".as_ptr(),
                 rt::EMPTY.as_ptr() as *const [i8; 1],
-                out,
+                &raw const out,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -10911,45 +8852,7 @@ pub static PARSE_CBOR_TEST_INVALID_MAP_KEY_ERROR_TEST_TEST_INFO: rt::Late<*mut T
 
 pub unsafe fn start_parse_cbor_test_invalid_map_key_error_test_test_info() {
     *PARSE_CBOR_TEST_INVALID_MAP_KEY_ERROR_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrParseCBORTestInvalidMapKeyErrorTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ParseCBORTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"InvalidMapKeyError".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1030,
-                );
-                t_2.live()
-            },
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                1030,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                1030,
-            ),
-            UniquePtrParseCBORTestInvalidMapKeyErrorTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ParseCBORTestInvalidMapKeyErrorTest>>(TestFactoryImplVtable::<ParseCBORTestInvalidMapKeyErrorTest>::new_parse_cbor_test_invalid_map_key_error_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ParseCBORTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"InvalidMapKeyError".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1030)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 1030), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 1030), UniquePtrParseCBORTestInvalidMapKeyErrorTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ParseCBORTestInvalidMapKeyErrorTest>, UniquePtrParseCBORTestInvalidMapKeyErrorTest>(TestFactoryImpl::<ParseCBORTestInvalidMapKeyErrorTest>::new_parse_cbor_test_invalid_map_key_error_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -10957,7 +8860,7 @@ impl ParseCBORTestInvalidMapKeyErrorTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const PARSE_CBOR_TEST_INVALID_MAP_KEY_ERROR_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(PARSE_CBOR_TEST_INVALID_MAP_KEY_ERROR_TEST_VTABLE);
     }
 
     #[inline]
@@ -10993,21 +8896,27 @@ pub static PARSE_CBOR_TEST_INVALID_MAP_KEY_ERROR_TEST_VTABLE: rt::Const<(
     },
 },));
 
-pub unsafe fn make_nested_cbor(ret: *mut VectorWasmType, depth: i32) {
-    *ret = VectorWasmType::new();
+pub unsafe fn make_nested_cbor(ret: *mut vector<u8, allocator<u8>>, depth: i32) {
+    *ret = vector::<u8, allocator<u8>>::new();
     let _bytes = rt::guard(ret);
-    rt::scoped!(VectorEnvelopeEncoder, envelopes = VectorEnvelopeEncoder::new());
+    rt::scoped!(vector<EnvelopeEncoder, allocator<EnvelopeEncoder>>, envelopes = vector::<EnvelopeEncoder, allocator<EnvelopeEncoder>>::new());
     for _ in 0..depth {
-        VectorEnvelopeEncoder::emplace_back_3(&raw mut envelopes);
-        EnvelopeEncoder::encode_start(VectorEnvelopeEncoder::back(&raw mut envelopes), ret);
-        VectorWasmType::push_back_move_move_4(ret, 0xbf); // indef length map start
+        vector::<EnvelopeEncoder, allocator<EnvelopeEncoder>>::emplace_back_2(&raw mut envelopes);
+        EnvelopeEncoder::encode_start(
+            vector::<EnvelopeEncoder, allocator<EnvelopeEncoder>>::back_mut(&raw mut envelopes),
+            ret,
+        );
+        vector::<u8, allocator<u8>>::push_back_move_3(ret, 0xbf); // indef length map start
         encode_string8(span_from(c"key".as_ptr()), ret);
     }
     encode_string8(span_from(c"innermost_value".as_ptr()), ret);
     for _ in 0..depth {
-        VectorWasmType::push_back_move_move_4(ret, 0xff); // stop byte, finishes map.
-        EnvelopeEncoder::encode_stop(VectorEnvelopeEncoder::back(&raw mut envelopes), ret);
-        VectorEnvelopeEncoder::pop_back(&raw mut envelopes);
+        vector::<u8, allocator<u8>>::push_back_move_3(ret, 0xff); // stop byte, finishes map.
+        EnvelopeEncoder::encode_stop(
+            vector::<EnvelopeEncoder, allocator<EnvelopeEncoder>>::back_mut(&raw mut envelopes),
+            ret,
+        );
+        vector::<EnvelopeEncoder, allocator<EnvelopeEncoder>>::pop_back(&raw mut envelopes);
     }
     core::mem::forget(_bytes);
 }
@@ -11022,11 +8931,11 @@ impl ParseCBORTestStackLimitExceededErrorTest {
     pub unsafe fn test_body(this: *mut Self) {
         {
             // Depth 3: no stack limit exceeded error and is easy to inspect.
-            rt::object!(VectorWasmType, bytes = make_nested_cbor(3));
-            rt::object!(basic_string<i8>, out = <basic_string<i8>>::construct());
+            rt::object!(vector<u8, allocator<u8>>, bytes = make_nested_cbor(3));
+            rt::scoped!(string, out = string::new());
             let mut status = Status::new();
-            rt::scoped!(UniquePtrParserHandler, json_writer = new_json_encoder_string(out, &raw mut status));
-            parse_cbor(span::<u8, *const u8>::from_r_vector_ref(bytes), json_writer.get());
+            rt::scoped!(unique_ptr<ParserHandler, default_delete<ParserHandler>>, json_writer = new_json_encoder_string(&raw mut out, &raw mut status));
+            parse_cbor(span::<u8, *const u8>::from_r_vector(bytes), json_writer.get());
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 {
@@ -11063,12 +8972,12 @@ impl ParseCBORTestStackLimitExceededErrorTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<[i8; 42], basic_string<i8>>(
+                EqHelper::compare::<[i8; 42], string>(
                     &raw mut gtest_ar,
                     c"\"{\\\"key\\\":{\\\"key\\\":{\\\"key\\\":\\\"innermost_value\\\"}}}\"".as_ptr(),
                     c"out".as_ptr(),
                     rt::literal(b"{\"key\":{\"key\":{\"key\":\"innermost_value\"}}}\0"),
-                    out,
+                    &raw const out,
                 );
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -11091,11 +9000,11 @@ impl ParseCBORTestStackLimitExceededErrorTest {
         }
         {
             // Depth 300: no stack limit exceeded.
-            rt::object!(VectorWasmType, bytes = make_nested_cbor(300));
-            rt::object!(basic_string<i8>, out = <basic_string<i8>>::construct());
+            rt::object!(vector<u8, allocator<u8>>, bytes = make_nested_cbor(300));
+            rt::scoped!(string, out = string::new());
             let mut status = Status::new();
-            rt::scoped!(UniquePtrParserHandler, json_writer = new_json_encoder_string(out, &raw mut status));
-            parse_cbor(span::<u8, *const u8>::from_r_vector_ref(bytes), json_writer.get());
+            rt::scoped!(unique_ptr<ParserHandler, default_delete<ParserHandler>>, json_writer = new_json_encoder_string(&raw mut out, &raw mut status));
+            parse_cbor(span::<u8, *const u8>::from_r_vector(bytes), json_writer.get());
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 {
@@ -11134,20 +9043,20 @@ impl ParseCBORTestStackLimitExceededErrorTest {
         // We just want to know the length of one opening map so we can compute
         // where the error is encountered. So we look at a small example and find
         // the second envelope start.
-        rt::object!(VectorWasmType, small_example = make_nested_cbor(3));
+        rt::object!(vector<u8, allocator<u8>>, small_example = make_nested_cbor(3));
         let mut opening_segment_size: usize = 1; // Start after the first envelope start.
-        while opening_segment_size < VectorWasmType::size(small_example)
-            && *VectorWasmType::index(small_example, opening_segment_size) != 0xd8
+        while opening_segment_size < vector::<u8, allocator<u8>>::size(small_example)
+            && *vector::<u8, allocator<u8>>::index_mut(small_example, opening_segment_size) != 0xd8
         {
             opening_segment_size += 1;
         }
         {
             // Depth 301: limit exceeded.
-            rt::object!(VectorWasmType, bytes = make_nested_cbor(301));
-            rt::object!(basic_string<i8>, out = <basic_string<i8>>::construct());
+            rt::object!(vector<u8, allocator<u8>>, bytes = make_nested_cbor(301));
+            rt::scoped!(string, out = string::new());
             let mut status = Status::new();
-            rt::scoped!(UniquePtrParserHandler, json_writer = new_json_encoder_string(out, &raw mut status));
-            parse_cbor(span::<u8, *const u8>::from_r_vector_ref(bytes), json_writer.get());
+            rt::scoped!(unique_ptr<ParserHandler, default_delete<ParserHandler>>, json_writer = new_json_encoder_string(&raw mut out, &raw mut status));
+            parse_cbor(span::<u8, *const u8>::from_r_vector(bytes), json_writer.get());
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 {
@@ -11185,11 +9094,11 @@ impl ParseCBORTestStackLimitExceededErrorTest {
         }
         {
             // Depth 320: still limit exceeded, and at the same pos as for 1001
-            rt::object!(VectorWasmType, bytes = make_nested_cbor(320));
-            rt::object!(basic_string<i8>, out = <basic_string<i8>>::construct());
+            rt::object!(vector<u8, allocator<u8>>, bytes = make_nested_cbor(320));
+            rt::scoped!(string, out = string::new());
             let mut status = Status::new();
-            rt::scoped!(UniquePtrParserHandler, json_writer = new_json_encoder_string(out, &raw mut status));
-            parse_cbor(span::<u8, *const u8>::from_r_vector_ref(bytes), json_writer.get());
+            rt::scoped!(unique_ptr<ParserHandler, default_delete<ParserHandler>>, json_writer = new_json_encoder_string(&raw mut out, &raw mut status));
+            parse_cbor(span::<u8, *const u8>::from_r_vector(bytes), json_writer.get());
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 {
@@ -11232,45 +9141,7 @@ pub static PARSE_CBOR_TEST_STACK_LIMIT_EXCEEDED_ERROR_TEST_TEST_INFO: rt::Late<*
 
 pub unsafe fn start_parse_cbor_test_stack_limit_exceeded_error_test_test_info() {
     *PARSE_CBOR_TEST_STACK_LIMIT_EXCEEDED_ERROR_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrParseCBORTestStackLimitExceededErrorTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ParseCBORTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"StackLimitExceededError".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1064,
-                );
-                t_2.live()
-            },
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                1064,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                1064,
-            ),
-            UniquePtrParseCBORTestStackLimitExceededErrorTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ParseCBORTestStackLimitExceededErrorTest>>(TestFactoryImplVtable::<ParseCBORTestStackLimitExceededErrorTest>::new_parse_cbor_test_stack_limit_exceeded_error_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ParseCBORTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"StackLimitExceededError".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1064)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 1064), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 1064), UniquePtrParseCBORTestStackLimitExceededErrorTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ParseCBORTestStackLimitExceededErrorTest>, UniquePtrParseCBORTestStackLimitExceededErrorTest>(TestFactoryImpl::<ParseCBORTestStackLimitExceededErrorTest>::new_parse_cbor_test_stack_limit_exceeded_error_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -11278,8 +9149,7 @@ impl ParseCBORTestStackLimitExceededErrorTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr =
-            &raw const PARSE_CBOR_TEST_STACK_LIMIT_EXCEEDED_ERROR_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(PARSE_CBOR_TEST_STACK_LIMIT_EXCEEDED_ERROR_TEST_VTABLE);
     }
 
     #[inline]
@@ -11324,15 +9194,10 @@ pub struct ParseCBORTestUnsupportedValueErrorTest {
 impl ParseCBORTestUnsupportedValueErrorTest {
     pub unsafe fn test_body(this: *mut Self) {
         let payload_len: u8 = 6;
-        rt::object!(
-            bytes = VectorWasmType::construct_from_initializer_list_initializer_list_2(initializer_list::<u8> {
-                __begin: &[0xd8u8, 0x5a, 0, 0, 0, /* envelope */ payload_len, 0xbf] as *const [u8; 7] as *const u8,
-                __size: 7
-            })
-        ); // map start
-        encode_string8(span_from(c"key".as_ptr()), bytes);
-        let error_pos = VectorWasmType::size(bytes);
-        VectorWasmType::push_back_move_move_4(bytes, (6 << 5) | 5); // tags aren't supported yet.
+        rt::scoped!(vector<u8, allocator<u8>>, bytes = vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::of(&[0xd8, 0x5a, 0, 0, 0, /* envelope */ payload_len, 0xbf]))); // map start
+        encode_string8(span_from(c"key".as_ptr()), &raw mut bytes);
+        let error_pos = vector::<u8, allocator<u8>>::size(&raw const bytes);
+        vector::<u8, allocator<u8>>::push_back_move_3(&raw mut bytes, (6 << 5) | 5); // tags aren't supported yet.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::compare::<u8, usize>(
@@ -11340,7 +9205,7 @@ impl ParseCBORTestUnsupportedValueErrorTest {
                 c"kPayloadLen".as_ptr(),
                 c"bytes.size() - 6".as_ptr(),
                 &raw const payload_len,
-                &VectorWasmType::size(bytes).wrapping_sub(6),
+                &vector::<u8, allocator<u8>>::size(&raw const bytes).wrapping_sub(6),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -11360,10 +9225,10 @@ impl ParseCBORTestUnsupportedValueErrorTest {
                 }
             }
         }
-        rt::object!(basic_string<i8>, out = <basic_string<i8>>::construct());
+        rt::scoped!(string, out = string::new());
         let mut status = Status::new();
-        rt::scoped!(UniquePtrParserHandler, json_writer = new_json_encoder_string(out, &raw mut status));
-        parse_cbor(span::<u8, *const u8>::from_r_vector_ref(bytes), json_writer.get());
+        rt::scoped!(unique_ptr<ParserHandler, default_delete<ParserHandler>>, json_writer = new_json_encoder_string(&raw mut out, &raw mut status));
+        parse_cbor(span::<u8, *const u8>::from_r_vector(&raw mut bytes), json_writer.get());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
@@ -11400,12 +9265,12 @@ impl ParseCBORTestUnsupportedValueErrorTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<[i8; 1], basic_string<i8>>(
+            EqHelper::compare::<[i8; 1], string>(
                 &raw mut gtest_ar,
                 c"\"\"".as_ptr(),
                 c"out".as_ptr(),
                 rt::EMPTY.as_ptr() as *const [i8; 1],
-                out,
+                &raw const out,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -11432,45 +9297,7 @@ pub static PARSE_CBOR_TEST_UNSUPPORTED_VALUE_ERROR_TEST_TEST_INFO: rt::Late<*mut
 
 pub unsafe fn start_parse_cbor_test_unsupported_value_error_test_test_info() {
     *PARSE_CBOR_TEST_UNSUPPORTED_VALUE_ERROR_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrParseCBORTestUnsupportedValueErrorTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ParseCBORTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"UnsupportedValueError".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1116,
-                );
-                t_2.live()
-            },
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                1116,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                1116,
-            ),
-            UniquePtrParseCBORTestUnsupportedValueErrorTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ParseCBORTestUnsupportedValueErrorTest>>(TestFactoryImplVtable::<ParseCBORTestUnsupportedValueErrorTest>::new_parse_cbor_test_unsupported_value_error_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ParseCBORTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"UnsupportedValueError".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1116)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 1116), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 1116), UniquePtrParseCBORTestUnsupportedValueErrorTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ParseCBORTestUnsupportedValueErrorTest>, UniquePtrParseCBORTestUnsupportedValueErrorTest>(TestFactoryImpl::<ParseCBORTestUnsupportedValueErrorTest>::new_parse_cbor_test_unsupported_value_error_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -11478,8 +9305,7 @@ impl ParseCBORTestUnsupportedValueErrorTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr =
-            &raw const PARSE_CBOR_TEST_UNSUPPORTED_VALUE_ERROR_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(PARSE_CBOR_TEST_UNSUPPORTED_VALUE_ERROR_TEST_VTABLE);
     }
 
     #[inline]
@@ -11524,20 +9350,15 @@ pub struct ParseCBORTestInvalidString16ErrorTest {
 impl ParseCBORTestInvalidString16ErrorTest {
     pub unsafe fn test_body(this: *mut Self) {
         let payload_len: u8 = 11;
-        rt::object!(
-            bytes = VectorWasmType::construct_from_initializer_list_initializer_list_2(initializer_list::<u8> {
-                __begin: &[0xd8u8, 0x5a, 0, 0, 0, /* envelope */ payload_len, 0xbf] as *const [u8; 7] as *const u8,
-                __size: 7
-            })
-        ); // map start
-        encode_string8(span_from(c"key".as_ptr()), bytes);
-        let error_pos = VectorWasmType::size(bytes);
+        rt::scoped!(vector<u8, allocator<u8>>, bytes = vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::of(&[0xd8, 0x5a, 0, 0, 0, /* envelope */ payload_len, 0xbf]))); // map start
+        encode_string8(span_from(c"key".as_ptr()), &raw mut bytes);
+        let error_pos = vector::<u8, allocator<u8>>::size(&raw const bytes);
         // a BYTE_STRING of length 5 as value; since we interpret these as string16,
         // it's going to be invalid as each character would need two bytes, but
         // 5 isn't divisible by 2.
-        VectorWasmType::push_back_move_move_4(bytes, (2 << 5) | 5);
+        vector::<u8, allocator<u8>>::push_back_move_3(&raw mut bytes, (2 << 5) | 5);
         for _ in 0..5i32 {
-            VectorWasmType::push_back_move_move_4(bytes, b' ');
+            vector::<u8, allocator<u8>>::push_back_move_3(&raw mut bytes, b' ');
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -11546,7 +9367,7 @@ impl ParseCBORTestInvalidString16ErrorTest {
                 c"kPayloadLen".as_ptr(),
                 c"bytes.size() - 6".as_ptr(),
                 &raw const payload_len,
-                &VectorWasmType::size(bytes).wrapping_sub(6),
+                &vector::<u8, allocator<u8>>::size(&raw const bytes).wrapping_sub(6),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -11566,10 +9387,10 @@ impl ParseCBORTestInvalidString16ErrorTest {
                 }
             }
         }
-        rt::object!(basic_string<i8>, out = <basic_string<i8>>::construct());
+        rt::scoped!(string, out = string::new());
         let mut status = Status::new();
-        rt::scoped!(UniquePtrParserHandler, json_writer = new_json_encoder_string(out, &raw mut status));
-        parse_cbor(span::<u8, *const u8>::from_r_vector_ref(bytes), json_writer.get());
+        rt::scoped!(unique_ptr<ParserHandler, default_delete<ParserHandler>>, json_writer = new_json_encoder_string(&raw mut out, &raw mut status));
+        parse_cbor(span::<u8, *const u8>::from_r_vector(&raw mut bytes), json_writer.get());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
@@ -11606,12 +9427,12 @@ impl ParseCBORTestInvalidString16ErrorTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<[i8; 1], basic_string<i8>>(
+            EqHelper::compare::<[i8; 1], string>(
                 &raw mut gtest_ar,
                 c"\"\"".as_ptr(),
                 c"out".as_ptr(),
                 rt::EMPTY.as_ptr() as *const [i8; 1],
-                out,
+                &raw const out,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -11638,45 +9459,7 @@ pub static PARSE_CBOR_TEST_INVALID_STRING16_ERROR_TEST_TEST_INFO: rt::Late<*mut 
 
 pub unsafe fn start_parse_cbor_test_invalid_string16_error_test_test_info() {
     *PARSE_CBOR_TEST_INVALID_STRING16_ERROR_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrParseCBORTestInvalidString16ErrorTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ParseCBORTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"InvalidString16Error".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1134,
-                );
-                t_2.live()
-            },
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                1134,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                1134,
-            ),
-            UniquePtrParseCBORTestInvalidString16ErrorTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ParseCBORTestInvalidString16ErrorTest>>(TestFactoryImplVtable::<ParseCBORTestInvalidString16ErrorTest>::new_parse_cbor_test_invalid_string16_error_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ParseCBORTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"InvalidString16Error".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1134)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 1134), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 1134), UniquePtrParseCBORTestInvalidString16ErrorTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ParseCBORTestInvalidString16ErrorTest>, UniquePtrParseCBORTestInvalidString16ErrorTest>(TestFactoryImpl::<ParseCBORTestInvalidString16ErrorTest>::new_parse_cbor_test_invalid_string16_error_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -11684,7 +9467,7 @@ impl ParseCBORTestInvalidString16ErrorTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const PARSE_CBOR_TEST_INVALID_STRING16_ERROR_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(PARSE_CBOR_TEST_INVALID_STRING16_ERROR_TEST_VTABLE);
     }
 
     #[inline]
@@ -11729,17 +9512,12 @@ pub struct ParseCBORTestInvalidString8ErrorTest {
 impl ParseCBORTestInvalidString8ErrorTest {
     pub unsafe fn test_body(this: *mut Self) {
         let payload_len: u8 = 6;
-        rt::object!(
-            bytes = VectorWasmType::construct_from_initializer_list_initializer_list_2(initializer_list::<u8> {
-                __begin: &[0xd8u8, 0x5a, 0, 0, 0, /* envelope */ payload_len, 0xbf] as *const [u8; 7] as *const u8,
-                __size: 7
-            })
-        ); // map start
-        encode_string8(span_from(c"key".as_ptr()), bytes);
-        let error_pos = VectorWasmType::size(bytes);
+        rt::scoped!(vector<u8, allocator<u8>>, bytes = vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::of(&[0xd8, 0x5a, 0, 0, 0, /* envelope */ payload_len, 0xbf]))); // map start
+        encode_string8(span_from(c"key".as_ptr()), &raw mut bytes);
+        let error_pos = vector::<u8, allocator<u8>>::size(&raw const bytes);
         // a STRING of length 5 as value, but we're at the end of the bytes array
         // so it can't be decoded successfully.
-        VectorWasmType::push_back_move_move_4(bytes, (3 << 5) | 5);
+        vector::<u8, allocator<u8>>::push_back_move_3(&raw mut bytes, (3 << 5) | 5);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::compare::<u8, usize>(
@@ -11747,7 +9525,7 @@ impl ParseCBORTestInvalidString8ErrorTest {
                 c"kPayloadLen".as_ptr(),
                 c"bytes.size() - 6".as_ptr(),
                 &raw const payload_len,
-                &VectorWasmType::size(bytes).wrapping_sub(6),
+                &vector::<u8, allocator<u8>>::size(&raw const bytes).wrapping_sub(6),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -11767,10 +9545,10 @@ impl ParseCBORTestInvalidString8ErrorTest {
                 }
             }
         }
-        rt::object!(basic_string<i8>, out = <basic_string<i8>>::construct());
+        rt::scoped!(string, out = string::new());
         let mut status = Status::new();
-        rt::scoped!(UniquePtrParserHandler, json_writer = new_json_encoder_string(out, &raw mut status));
-        parse_cbor(span::<u8, *const u8>::from_r_vector_ref(bytes), json_writer.get());
+        rt::scoped!(unique_ptr<ParserHandler, default_delete<ParserHandler>>, json_writer = new_json_encoder_string(&raw mut out, &raw mut status));
+        parse_cbor(span::<u8, *const u8>::from_r_vector(&raw mut bytes), json_writer.get());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
@@ -11807,12 +9585,12 @@ impl ParseCBORTestInvalidString8ErrorTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<[i8; 1], basic_string<i8>>(
+            EqHelper::compare::<[i8; 1], string>(
                 &raw mut gtest_ar,
                 c"\"\"".as_ptr(),
                 c"out".as_ptr(),
                 rt::EMPTY.as_ptr() as *const [i8; 1],
-                out,
+                &raw const out,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -11839,45 +9617,7 @@ pub static PARSE_CBOR_TEST_INVALID_STRING8_ERROR_TEST_TEST_INFO: rt::Late<*mut T
 
 pub unsafe fn start_parse_cbor_test_invalid_string8_error_test_test_info() {
     *PARSE_CBOR_TEST_INVALID_STRING8_ERROR_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrParseCBORTestInvalidString8ErrorTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ParseCBORTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"InvalidString8Error".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1156,
-                );
-                t_2.live()
-            },
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                1156,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                1156,
-            ),
-            UniquePtrParseCBORTestInvalidString8ErrorTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ParseCBORTestInvalidString8ErrorTest>>(TestFactoryImplVtable::<ParseCBORTestInvalidString8ErrorTest>::new_parse_cbor_test_invalid_string8_error_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ParseCBORTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"InvalidString8Error".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1156)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 1156), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 1156), UniquePtrParseCBORTestInvalidString8ErrorTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ParseCBORTestInvalidString8ErrorTest>, UniquePtrParseCBORTestInvalidString8ErrorTest>(TestFactoryImpl::<ParseCBORTestInvalidString8ErrorTest>::new_parse_cbor_test_invalid_string8_error_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -11885,7 +9625,7 @@ impl ParseCBORTestInvalidString8ErrorTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const PARSE_CBOR_TEST_INVALID_STRING8_ERROR_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(PARSE_CBOR_TEST_INVALID_STRING8_ERROR_TEST_VTABLE);
     }
 
     #[inline]
@@ -11930,19 +9670,14 @@ pub struct ParseCBORTestInvalidBinaryErrorTest {
 impl ParseCBORTestInvalidBinaryErrorTest {
     pub unsafe fn test_body(this: *mut Self) {
         let payload_len: u8 = 9;
-        rt::object!(
-            bytes = VectorWasmType::construct_from_initializer_list_initializer_list_2(initializer_list::<u8> {
-                __begin: &[0xd8u8, 0x5a, 0, 0, 0, /* envelope */ payload_len, 0xbf] as *const [u8; 7] as *const u8,
-                __size: 7
-            })
-        ); // map start
-        encode_string8(span_from(c"key".as_ptr()), bytes);
-        let error_pos = VectorWasmType::size(bytes);
-        VectorWasmType::push_back_move_move_4(bytes, (6 << 5) | 22); // base64 hint for JSON; indicates binary
-        VectorWasmType::push_back_move_move_4(bytes, (2 << 5) | 10); // BYTE_STRING (major type 2) of length 10
+        rt::scoped!(vector<u8, allocator<u8>>, bytes = vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::of(&[0xd8, 0x5a, 0, 0, 0, /* envelope */ payload_len, 0xbf]))); // map start
+        encode_string8(span_from(c"key".as_ptr()), &raw mut bytes);
+        let error_pos = vector::<u8, allocator<u8>>::size(&raw const bytes);
+        vector::<u8, allocator<u8>>::push_back_move_3(&raw mut bytes, (6 << 5) | 22); // base64 hint for JSON; indicates binary
+        vector::<u8, allocator<u8>>::push_back_move_3(&raw mut bytes, (2 << 5) | 10); // BYTE_STRING (major type 2) of length 10
         // Just two garbage bytes, not enough for the binary.
-        VectorWasmType::push_back_move_move_4(bytes, 0x31);
-        VectorWasmType::push_back_move_move_4(bytes, 0x23);
+        vector::<u8, allocator<u8>>::push_back_move_3(&raw mut bytes, 0x31);
+        vector::<u8, allocator<u8>>::push_back_move_3(&raw mut bytes, 0x23);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::compare::<u8, usize>(
@@ -11950,7 +9685,7 @@ impl ParseCBORTestInvalidBinaryErrorTest {
                 c"kPayloadLen".as_ptr(),
                 c"bytes.size() - 6".as_ptr(),
                 &raw const payload_len,
-                &VectorWasmType::size(bytes).wrapping_sub(6),
+                &vector::<u8, allocator<u8>>::size(&raw const bytes).wrapping_sub(6),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -11970,10 +9705,10 @@ impl ParseCBORTestInvalidBinaryErrorTest {
                 }
             }
         }
-        rt::object!(basic_string<i8>, out = <basic_string<i8>>::construct());
+        rt::scoped!(string, out = string::new());
         let mut status = Status::new();
-        rt::scoped!(UniquePtrParserHandler, json_writer = new_json_encoder_string(out, &raw mut status));
-        parse_cbor(span::<u8, *const u8>::from_r_vector_ref(bytes), json_writer.get());
+        rt::scoped!(unique_ptr<ParserHandler, default_delete<ParserHandler>>, json_writer = new_json_encoder_string(&raw mut out, &raw mut status));
+        parse_cbor(span::<u8, *const u8>::from_r_vector(&raw mut bytes), json_writer.get());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
@@ -12010,12 +9745,12 @@ impl ParseCBORTestInvalidBinaryErrorTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<[i8; 1], basic_string<i8>>(
+            EqHelper::compare::<[i8; 1], string>(
                 &raw mut gtest_ar,
                 c"\"\"".as_ptr(),
                 c"out".as_ptr(),
                 rt::EMPTY.as_ptr() as *const [i8; 1],
-                out,
+                &raw const out,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -12042,45 +9777,7 @@ pub static PARSE_CBOR_TEST_INVALID_BINARY_ERROR_TEST_TEST_INFO: rt::Late<*mut Te
 
 pub unsafe fn start_parse_cbor_test_invalid_binary_error_test_test_info() {
     *PARSE_CBOR_TEST_INVALID_BINARY_ERROR_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrParseCBORTestInvalidBinaryErrorTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ParseCBORTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"InvalidBinaryError".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1175,
-                );
-                t_2.live()
-            },
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                1175,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                1175,
-            ),
-            UniquePtrParseCBORTestInvalidBinaryErrorTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ParseCBORTestInvalidBinaryErrorTest>>(TestFactoryImplVtable::<ParseCBORTestInvalidBinaryErrorTest>::new_parse_cbor_test_invalid_binary_error_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ParseCBORTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"InvalidBinaryError".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1175)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 1175), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 1175), UniquePtrParseCBORTestInvalidBinaryErrorTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ParseCBORTestInvalidBinaryErrorTest>, UniquePtrParseCBORTestInvalidBinaryErrorTest>(TestFactoryImpl::<ParseCBORTestInvalidBinaryErrorTest>::new_parse_cbor_test_invalid_binary_error_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -12088,7 +9785,7 @@ impl ParseCBORTestInvalidBinaryErrorTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const PARSE_CBOR_TEST_INVALID_BINARY_ERROR_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(PARSE_CBOR_TEST_INVALID_BINARY_ERROR_TEST_VTABLE);
     }
 
     #[inline]
@@ -12133,18 +9830,13 @@ pub struct ParseCBORTestInvalidDoubleErrorTest {
 impl ParseCBORTestInvalidDoubleErrorTest {
     pub unsafe fn test_body(this: *mut Self) {
         let payload_len: u8 = 8;
-        rt::object!(
-            bytes = VectorWasmType::construct_from_initializer_list_initializer_list_2(initializer_list::<u8> {
-                __begin: &[0xd8u8, 0x5a, 0, 0, 0, /* envelope */ payload_len, 0xbf] as *const [u8; 7] as *const u8,
-                __size: 7
-            })
-        ); // map start
-        encode_string8(span_from(c"key".as_ptr()), bytes);
-        let error_pos = VectorWasmType::size(bytes);
-        VectorWasmType::push_back_move_move_4(bytes, (7 << 5) | 27); // initial byte for double
+        rt::scoped!(vector<u8, allocator<u8>>, bytes = vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::of(&[0xd8, 0x5a, 0, 0, 0, /* envelope */ payload_len, 0xbf]))); // map start
+        encode_string8(span_from(c"key".as_ptr()), &raw mut bytes);
+        let error_pos = vector::<u8, allocator<u8>>::size(&raw const bytes);
+        vector::<u8, allocator<u8>>::push_back_move_3(&raw mut bytes, (7 << 5) | 27); // initial byte for double
         // Just two garbage bytes, not enough to represent an actual double.
-        VectorWasmType::push_back_move_move_4(bytes, 0x31);
-        VectorWasmType::push_back_move_move_4(bytes, 0x23);
+        vector::<u8, allocator<u8>>::push_back_move_3(&raw mut bytes, 0x31);
+        vector::<u8, allocator<u8>>::push_back_move_3(&raw mut bytes, 0x23);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::compare::<u8, usize>(
@@ -12152,7 +9844,7 @@ impl ParseCBORTestInvalidDoubleErrorTest {
                 c"kPayloadLen".as_ptr(),
                 c"bytes.size() - 6".as_ptr(),
                 &raw const payload_len,
-                &VectorWasmType::size(bytes).wrapping_sub(6),
+                &vector::<u8, allocator<u8>>::size(&raw const bytes).wrapping_sub(6),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -12172,10 +9864,10 @@ impl ParseCBORTestInvalidDoubleErrorTest {
                 }
             }
         }
-        rt::object!(basic_string<i8>, out = <basic_string<i8>>::construct());
+        rt::scoped!(string, out = string::new());
         let mut status = Status::new();
-        rt::scoped!(UniquePtrParserHandler, json_writer = new_json_encoder_string(out, &raw mut status));
-        parse_cbor(span::<u8, *const u8>::from_r_vector_ref(bytes), json_writer.get());
+        rt::scoped!(unique_ptr<ParserHandler, default_delete<ParserHandler>>, json_writer = new_json_encoder_string(&raw mut out, &raw mut status));
+        parse_cbor(span::<u8, *const u8>::from_r_vector(&raw mut bytes), json_writer.get());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
@@ -12212,12 +9904,12 @@ impl ParseCBORTestInvalidDoubleErrorTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<[i8; 1], basic_string<i8>>(
+            EqHelper::compare::<[i8; 1], string>(
                 &raw mut gtest_ar,
                 c"\"\"".as_ptr(),
                 c"out".as_ptr(),
                 rt::EMPTY.as_ptr() as *const [i8; 1],
-                out,
+                &raw const out,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -12244,45 +9936,7 @@ pub static PARSE_CBOR_TEST_INVALID_DOUBLE_ERROR_TEST_TEST_INFO: rt::Late<*mut Te
 
 pub unsafe fn start_parse_cbor_test_invalid_double_error_test_test_info() {
     *PARSE_CBOR_TEST_INVALID_DOUBLE_ERROR_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrParseCBORTestInvalidDoubleErrorTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ParseCBORTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"InvalidDoubleError".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1196,
-                );
-                t_2.live()
-            },
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                1196,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                1196,
-            ),
-            UniquePtrParseCBORTestInvalidDoubleErrorTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ParseCBORTestInvalidDoubleErrorTest>>(TestFactoryImplVtable::<ParseCBORTestInvalidDoubleErrorTest>::new_parse_cbor_test_invalid_double_error_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ParseCBORTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"InvalidDoubleError".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1196)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 1196), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 1196), UniquePtrParseCBORTestInvalidDoubleErrorTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ParseCBORTestInvalidDoubleErrorTest>, UniquePtrParseCBORTestInvalidDoubleErrorTest>(TestFactoryImpl::<ParseCBORTestInvalidDoubleErrorTest>::new_parse_cbor_test_invalid_double_error_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -12290,7 +9944,7 @@ impl ParseCBORTestInvalidDoubleErrorTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const PARSE_CBOR_TEST_INVALID_DOUBLE_ERROR_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(PARSE_CBOR_TEST_INVALID_DOUBLE_ERROR_TEST_VTABLE);
     }
 
     #[inline]
@@ -12335,17 +9989,12 @@ pub struct ParseCBORTestInvalidSignedErrorTest {
 impl ParseCBORTestInvalidSignedErrorTest {
     pub unsafe fn test_body(this: *mut Self) {
         let payload_len: u8 = 14;
-        rt::object!(
-            bytes = VectorWasmType::construct_from_initializer_list_initializer_list_2(initializer_list::<u8> {
-                __begin: &[0xd8u8, 0x5a, 0, 0, 0, /* envelope */ payload_len, 0xbf] as *const [u8; 7] as *const u8,
-                __size: 7
-            })
-        ); // map start
-        encode_string8(span_from(c"key".as_ptr()), bytes);
-        let error_pos = VectorWasmType::size(bytes);
+        rt::scoped!(vector<u8, allocator<u8>>, bytes = vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::of(&[0xd8, 0x5a, 0, 0, 0, /* envelope */ payload_len, 0xbf]))); // map start
+        encode_string8(span_from(c"key".as_ptr()), &raw mut bytes);
+        let error_pos = vector::<u8, allocator<u8>>::size(&raw const bytes);
         // uint64_t max is a perfectly fine value to encode as CBOR unsigned,
         // but we don't support this since we only cover the int32_t range.
-        write_token_start(MajorType::UNSIGNED, usize::MAX, bytes);
+        write_token_start(MajorType::UNSIGNED, usize::MAX, &raw mut bytes);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::compare::<u8, usize>(
@@ -12353,7 +10002,7 @@ impl ParseCBORTestInvalidSignedErrorTest {
                 c"kPayloadLen".as_ptr(),
                 c"bytes.size() - 6".as_ptr(),
                 &raw const payload_len,
-                &VectorWasmType::size(bytes).wrapping_sub(6),
+                &vector::<u8, allocator<u8>>::size(&raw const bytes).wrapping_sub(6),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -12373,10 +10022,10 @@ impl ParseCBORTestInvalidSignedErrorTest {
                 }
             }
         }
-        rt::object!(basic_string<i8>, out = <basic_string<i8>>::construct());
+        rt::scoped!(string, out = string::new());
         let mut status = Status::new();
-        rt::scoped!(UniquePtrParserHandler, json_writer = new_json_encoder_string(out, &raw mut status));
-        parse_cbor(span::<u8, *const u8>::from_r_vector_ref(bytes), json_writer.get());
+        rt::scoped!(unique_ptr<ParserHandler, default_delete<ParserHandler>>, json_writer = new_json_encoder_string(&raw mut out, &raw mut status));
+        parse_cbor(span::<u8, *const u8>::from_r_vector(&raw mut bytes), json_writer.get());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
@@ -12413,12 +10062,12 @@ impl ParseCBORTestInvalidSignedErrorTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<[i8; 1], basic_string<i8>>(
+            EqHelper::compare::<[i8; 1], string>(
                 &raw mut gtest_ar,
                 c"\"\"".as_ptr(),
                 c"out".as_ptr(),
                 rt::EMPTY.as_ptr() as *const [i8; 1],
-                out,
+                &raw const out,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -12445,45 +10094,7 @@ pub static PARSE_CBOR_TEST_INVALID_SIGNED_ERROR_TEST_TEST_INFO: rt::Late<*mut Te
 
 pub unsafe fn start_parse_cbor_test_invalid_signed_error_test_test_info() {
     *PARSE_CBOR_TEST_INVALID_SIGNED_ERROR_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrParseCBORTestInvalidSignedErrorTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ParseCBORTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"InvalidSignedError".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1216,
-                );
-                t_2.live()
-            },
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                1216,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                1216,
-            ),
-            UniquePtrParseCBORTestInvalidSignedErrorTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ParseCBORTestInvalidSignedErrorTest>>(TestFactoryImplVtable::<ParseCBORTestInvalidSignedErrorTest>::new_parse_cbor_test_invalid_signed_error_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ParseCBORTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"InvalidSignedError".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1216)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 1216), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 1216), UniquePtrParseCBORTestInvalidSignedErrorTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ParseCBORTestInvalidSignedErrorTest>, UniquePtrParseCBORTestInvalidSignedErrorTest>(TestFactoryImpl::<ParseCBORTestInvalidSignedErrorTest>::new_parse_cbor_test_invalid_signed_error_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -12491,7 +10102,7 @@ impl ParseCBORTestInvalidSignedErrorTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const PARSE_CBOR_TEST_INVALID_SIGNED_ERROR_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(PARSE_CBOR_TEST_INVALID_SIGNED_ERROR_TEST_VTABLE);
     }
 
     #[inline]
@@ -12536,15 +10147,10 @@ pub struct ParseCBORTestTrailingJunkTest {
 impl ParseCBORTestTrailingJunkTest {
     pub unsafe fn test_body(this: *mut Self) {
         let payload_len: u8 = 12;
-        rt::object!(
-            bytes = VectorWasmType::construct_from_initializer_list_initializer_list_2(initializer_list::<u8> {
-                __begin: &[0xd8u8, 0x5a, 0, 0, 0, /* envelope */ payload_len, 0xbf] as *const [u8; 7] as *const u8,
-                __size: 7
-            })
-        ); // map start
-        encode_string8(span_from(c"key".as_ptr()), bytes);
-        encode_string8(span_from(c"value".as_ptr()), bytes);
-        VectorWasmType::push_back_move_move_4(bytes, 0xff); // Up to here, it's a perfectly fine msg.
+        rt::scoped!(vector<u8, allocator<u8>>, bytes = vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::of(&[0xd8, 0x5a, 0, 0, 0, /* envelope */ payload_len, 0xbf]))); // map start
+        encode_string8(span_from(c"key".as_ptr()), &raw mut bytes);
+        encode_string8(span_from(c"value".as_ptr()), &raw mut bytes);
+        vector::<u8, allocator<u8>>::push_back_move_3(&raw mut bytes, 0xff); // Up to here, it's a perfectly fine msg.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::compare::<u8, usize>(
@@ -12552,7 +10158,7 @@ impl ParseCBORTestTrailingJunkTest {
                 c"kPayloadLen".as_ptr(),
                 c"bytes.size() - 6".as_ptr(),
                 &raw const payload_len,
-                &VectorWasmType::size(bytes).wrapping_sub(6),
+                &vector::<u8, allocator<u8>>::size(&raw const bytes).wrapping_sub(6),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -12573,14 +10179,14 @@ impl ParseCBORTestTrailingJunkTest {
                 return;
             }
         }
-        let error_pos = VectorWasmType::size(bytes);
+        let error_pos = vector::<u8, allocator<u8>>::size(&raw const bytes);
         // Now write some trailing junk after the message.
-        encode_string8(span_from(c"trailing junk".as_ptr()), bytes);
-        write_token_start(MajorType::UNSIGNED, usize::MAX, bytes);
-        rt::object!(basic_string<i8>, out = <basic_string<i8>>::construct());
+        encode_string8(span_from(c"trailing junk".as_ptr()), &raw mut bytes);
+        write_token_start(MajorType::UNSIGNED, usize::MAX, &raw mut bytes);
+        rt::scoped!(string, out = string::new());
         let mut status = Status::new();
-        rt::scoped!(UniquePtrParserHandler, json_writer = new_json_encoder_string(out, &raw mut status));
-        parse_cbor(span::<u8, *const u8>::from_r_vector_ref(bytes), json_writer.get());
+        rt::scoped!(unique_ptr<ParserHandler, default_delete<ParserHandler>>, json_writer = new_json_encoder_string(&raw mut out, &raw mut status));
+        parse_cbor(span::<u8, *const u8>::from_r_vector(&raw mut bytes), json_writer.get());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
@@ -12617,12 +10223,12 @@ impl ParseCBORTestTrailingJunkTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<[i8; 1], basic_string<i8>>(
+            EqHelper::compare::<[i8; 1], string>(
                 &raw mut gtest_ar,
                 c"\"\"".as_ptr(),
                 c"out".as_ptr(),
                 rt::EMPTY.as_ptr() as *const [i8; 1],
-                out,
+                &raw const out,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -12649,31 +10255,20 @@ pub static PARSE_CBOR_TEST_TRAILING_JUNK_TEST_TEST_INFO: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_parse_cbor_test_trailing_junk_test_test_info() {
     *PARSE_CBOR_TEST_TRAILING_JUNK_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrParseCBORTestTrailingJunkTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ParseCBORTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"ParseCBORTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"TrailingJunk".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1236,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                1236,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
@@ -12683,12 +10278,15 @@ pub unsafe fn start_parse_cbor_test_trailing_junk_test_test_info() {
                 c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
                 1236,
             ),
-            UniquePtrParseCBORTestTrailingJunkTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ParseCBORTestTrailingJunkTest>>(
-                    TestFactoryImplVtable::<ParseCBORTestTrailingJunkTest>::new_parse_cbor_test_trailing_junk_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrParseCBORTestTrailingJunkTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<ParseCBORTestTrailingJunkTest>,
+                    UniquePtrParseCBORTestTrailingJunkTest,
+                >(
+                    TestFactoryImpl::<ParseCBORTestTrailingJunkTest>::new_parse_cbor_test_trailing_junk_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -12697,7 +10295,7 @@ impl ParseCBORTestTrailingJunkTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const PARSE_CBOR_TEST_TRAILING_JUNK_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(PARSE_CBOR_TEST_TRAILING_JUNK_TEST_VTABLE);
     }
 
     #[inline]
@@ -12741,14 +10339,8 @@ pub struct ParseCBORTestEnvelopeContentsLengthMismatchTest {
 impl ParseCBORTestEnvelopeContentsLengthMismatchTest {
     pub unsafe fn test_body(this: *mut Self) {
         let partial_payload_len: u8 = 5;
-        rt::object!(
-            bytes = VectorWasmType::construct_from_initializer_list_initializer_list_2(initializer_list::<u8> {
-                __begin: &[0xd8u8, 0x5a, 0, 0, 0, /* envelope */ partial_payload_len, 0xbf] as *const [u8; 7]
-                    as *const u8,
-                __size: 7
-            })
-        ); // map start
-        encode_string8(span_from(c"key".as_ptr()), bytes);
+        rt::scoped!(vector<u8, allocator<u8>>, bytes = vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::of(&[0xd8, 0x5a, 0, 0, 0, /* envelope */ partial_payload_len, 0xbf]))); // map start
+        encode_string8(span_from(c"key".as_ptr()), &raw mut bytes);
         // kPartialPayloadLen would need to indicate the length of the entire map,
         // all the way past the 0xff map stop character. Instead, it only covers
         // a portion of the map.
@@ -12758,7 +10350,7 @@ impl ParseCBORTestEnvelopeContentsLengthMismatchTest {
                 &raw mut gtest_ar,
                 c"bytes.size() - 6".as_ptr(),
                 c"kPartialPayloadLen".as_ptr(),
-                &VectorWasmType::size(bytes).wrapping_sub(6),
+                &vector::<u8, allocator<u8>>::size(&raw const bytes).wrapping_sub(6),
                 &raw const partial_payload_len,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -12779,19 +10371,23 @@ impl ParseCBORTestEnvelopeContentsLengthMismatchTest {
                 }
             }
         }
-        encode_string8(span_from(c"value".as_ptr()), bytes);
-        VectorWasmType::push_back_move_move_4(bytes, 0xff); // map stop
-        rt::object!(basic_string<i8>, out = <basic_string<i8>>::construct());
+        encode_string8(span_from(c"value".as_ptr()), &raw mut bytes);
+        vector::<u8, allocator<u8>>::push_back_move_3(&raw mut bytes, 0xff); // map stop
+        rt::scoped!(string, out = string::new());
         let mut status = Status::new();
-        rt::scoped!(UniquePtrParserHandler, json_writer = new_json_encoder_string(out, &raw mut status));
-        parse_cbor(span::<u8, *const u8>::from_r_vector_ref(bytes), json_writer.get());
+        rt::scoped!(unique_ptr<ParserHandler, default_delete<ParserHandler>>, json_writer = new_json_encoder_string(&raw mut out, &raw mut status));
+        parse_cbor(span::<u8, *const u8>::from_r_vector(&raw mut bytes), json_writer.get());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t, Matcher<Status>);
                 rt::temp!(t_2, PredicateFormatterFromMatcher<Matcher<Status>>);
                 make_predicate_formatter_from_matcher::<Matcher<Status>>(t_2.p(), {
-                    status_is(t.p(), Error::CBOR_ENVELOPE_CONTENTS_LENGTH_MISMATCH, VectorWasmType::size(bytes));
+                    status_is(
+                        t.p(),
+                        Error::CBOR_ENVELOPE_CONTENTS_LENGTH_MISMATCH,
+                        vector::<u8, allocator<u8>>::size(&raw const bytes),
+                    );
                     t.live()
                 });
                 PredicateFormatterFromMatcher::<Matcher<Status>>::call::<Status, Status, 0, ()>(
@@ -12821,12 +10417,12 @@ impl ParseCBORTestEnvelopeContentsLengthMismatchTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<[i8; 1], basic_string<i8>>(
+            EqHelper::compare::<[i8; 1], string>(
                 &raw mut gtest_ar,
                 c"\"\"".as_ptr(),
                 c"out".as_ptr(),
                 rt::EMPTY.as_ptr() as *const [i8; 1],
-                out,
+                &raw const out,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -12854,45 +10450,7 @@ pub static PARSE_CBOR_TEST_ENVELOPE_CONTENTS_LENGTH_MISMATCH_TEST_TEST_INFO: rt:
 
 pub unsafe fn start_parse_cbor_test_envelope_contents_length_mismatch_test_test_info() {
     *PARSE_CBOR_TEST_ENVELOPE_CONTENTS_LENGTH_MISMATCH_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrParseCBORTestEnvelopeContentsLengthMismatchTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ParseCBORTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"EnvelopeContentsLengthMismatch".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1258,
-                );
-                t_2.live()
-            },
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                1258,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                1258,
-            ),
-            UniquePtrParseCBORTestEnvelopeContentsLengthMismatchTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ParseCBORTestEnvelopeContentsLengthMismatchTest>>(TestFactoryImplVtable::<ParseCBORTestEnvelopeContentsLengthMismatchTest>::new_parse_cbor_test_envelope_contents_length_mismatch_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ParseCBORTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"EnvelopeContentsLengthMismatch".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1258)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 1258), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 1258), UniquePtrParseCBORTestEnvelopeContentsLengthMismatchTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ParseCBORTestEnvelopeContentsLengthMismatchTest>, UniquePtrParseCBORTestEnvelopeContentsLengthMismatchTest>(TestFactoryImpl::<ParseCBORTestEnvelopeContentsLengthMismatchTest>::new_parse_cbor_test_envelope_contents_length_mismatch_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -12900,8 +10458,7 @@ impl ParseCBORTestEnvelopeContentsLengthMismatchTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr =
-            &raw const PARSE_CBOR_TEST_ENVELOPE_CONTENTS_LENGTH_MISMATCH_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(PARSE_CBOR_TEST_ENVELOPE_CONTENTS_LENGTH_MISMATCH_TEST_VTABLE);
     }
 
     #[inline]
@@ -12945,16 +10502,8 @@ pub struct EnvelopeHeaderTestEnvelopeStartLegacyTest {
 
 impl EnvelopeHeaderTestEnvelopeStartLegacyTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::object!(
-            bytes = VectorWasmType::construct_from_initializer_list_initializer_list_2(initializer_list::<u8> {
-                __begin: &[
-                    /* Tag start */ 0xd8u8, /* Byte string, 4 bytes length */ 0x5a, 0, 0, 0,
-                    /* Length */ 2, 0xbf, 0xff
-                ] as *const [u8; 8] as *const u8,
-                __size: 8
-            })
-        ); // map start / map end
-        let mut result = EnvelopeHeader::parse(span_from_vector::<u8>(bytes));
+        rt::scoped!(vector<u8, allocator<u8>>, bytes = vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(&[/* Tag start */ 0xd8, /* Byte string, 4 bytes length */ 0x5a, 0, 0, 0, /* Length */ 2, 0xbf, 0xff]))); // map start / map end
+        let mut result = EnvelopeHeader::parse(span_from_vector::<u8>(&raw const bytes));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
@@ -13075,45 +10624,7 @@ pub static ENVELOPE_HEADER_TEST_ENVELOPE_START_LEGACY_TEST_TEST_INFO: rt::Late<*
 
 pub unsafe fn start_envelope_header_test_envelope_start_legacy_test_test_info() {
     *ENVELOPE_HEADER_TEST_ENVELOPE_START_LEGACY_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrEnvelopeHeaderTestEnvelopeStartLegacyTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"EnvelopeHeaderTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"EnvelopeStartLegacy".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1290,
-                );
-                t_2.live()
-            },
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                1290,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                1290,
-            ),
-            UniquePtrEnvelopeHeaderTestEnvelopeStartLegacyTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<EnvelopeHeaderTestEnvelopeStartLegacyTest>>(TestFactoryImplVtable::<EnvelopeHeaderTestEnvelopeStartLegacyTest>::new_envelope_header_test_envelope_start_legacy_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"EnvelopeHeaderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"EnvelopeStartLegacy".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1290)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 1290), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 1290), UniquePtrEnvelopeHeaderTestEnvelopeStartLegacyTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<EnvelopeHeaderTestEnvelopeStartLegacyTest>, UniquePtrEnvelopeHeaderTestEnvelopeStartLegacyTest>(TestFactoryImpl::<EnvelopeHeaderTestEnvelopeStartLegacyTest>::new_envelope_header_test_envelope_start_legacy_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -13121,8 +10632,7 @@ impl EnvelopeHeaderTestEnvelopeStartLegacyTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr =
-            &raw const ENVELOPE_HEADER_TEST_ENVELOPE_START_LEGACY_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(ENVELOPE_HEADER_TEST_ENVELOPE_START_LEGACY_TEST_VTABLE);
     }
 
     #[inline]
@@ -13166,16 +10676,8 @@ pub struct EnvelopeHeaderTestEnvelopeStartSpecCompliantTest {
 
 impl EnvelopeHeaderTestEnvelopeStartSpecCompliantTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::object!(
-            bytes = VectorWasmType::construct_from_initializer_list_initializer_list_2(initializer_list::<u8> {
-                __begin: &[
-                    /* Tag start */ 0xd8u8, /* Tag type (CBOR) */ 0x18,
-                    /* Byte string, 4 bytes length */ 0x5a, 0, 0, 0, /* Length */ 2, 0xbf, 0xff
-                ] as *const [u8; 9] as *const u8,
-                __size: 9
-            })
-        ); // map start / map end
-        let mut result = EnvelopeHeader::parse(span_from_vector::<u8>(bytes));
+        rt::scoped!(vector<u8, allocator<u8>>, bytes = vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(&[/* Tag start */ 0xd8, /* Tag type (CBOR) */ 0x18, /* Byte string, 4 bytes length */ 0x5a, 0, 0, 0, /* Length */ 2, 0xbf, 0xff]))); // map start / map end
+        let mut result = EnvelopeHeader::parse(span_from_vector::<u8>(&raw const bytes));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
@@ -13297,45 +10799,7 @@ pub static ENVELOPE_HEADER_TEST_ENVELOPE_START_SPEC_COMPLIANT_TEST_TEST_INFO: rt
 
 pub unsafe fn start_envelope_header_test_envelope_start_spec_compliant_test_test_info() {
     *ENVELOPE_HEADER_TEST_ENVELOPE_START_SPEC_COMPLIANT_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrEnvelopeHeaderTestEnvelopeStartSpecCompliantTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"EnvelopeHeaderTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"EnvelopeStartSpecCompliant".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1302,
-                );
-                t_2.live()
-            },
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                1302,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                1302,
-            ),
-            UniquePtrEnvelopeHeaderTestEnvelopeStartSpecCompliantTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<EnvelopeHeaderTestEnvelopeStartSpecCompliantTest>>(TestFactoryImplVtable::<EnvelopeHeaderTestEnvelopeStartSpecCompliantTest>::new_envelope_header_test_envelope_start_spec_compliant_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"EnvelopeHeaderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"EnvelopeStartSpecCompliant".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1302)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 1302), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 1302), UniquePtrEnvelopeHeaderTestEnvelopeStartSpecCompliantTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<EnvelopeHeaderTestEnvelopeStartSpecCompliantTest>, UniquePtrEnvelopeHeaderTestEnvelopeStartSpecCompliantTest>(TestFactoryImpl::<EnvelopeHeaderTestEnvelopeStartSpecCompliantTest>::new_envelope_header_test_envelope_start_spec_compliant_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -13343,8 +10807,7 @@ impl EnvelopeHeaderTestEnvelopeStartSpecCompliantTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr =
-            &raw const ENVELOPE_HEADER_TEST_ENVELOPE_START_SPEC_COMPLIANT_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(ENVELOPE_HEADER_TEST_ENVELOPE_START_SPEC_COMPLIANT_TEST_VTABLE);
     }
 
     #[inline]
@@ -13388,16 +10851,8 @@ pub struct EnvelopeHeaderTestEnvelopeStartShortLenTest {
 
 impl EnvelopeHeaderTestEnvelopeStartShortLenTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::object!(
-            bytes = VectorWasmType::construct_from_initializer_list_initializer_list_2(initializer_list::<u8> {
-                __begin: &[
-                    /* Tag start */ 0xd8u8, /* Tag type (CBOR) */ 0x18,
-                    /* Byte string, 1 byte length */ 0x58, /* Length */ 2, 0xbf, 0xff
-                ] as *const [u8; 6] as *const u8,
-                __size: 6
-            })
-        ); // map start / map end
-        let mut result = EnvelopeHeader::parse(span_from_vector::<u8>(bytes));
+        rt::scoped!(vector<u8, allocator<u8>>, bytes = vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(&[/* Tag start */ 0xd8, /* Tag type (CBOR) */ 0x18, /* Byte string, 1 byte length */ 0x58, /* Length */ 2, 0xbf, 0xff]))); // map start / map end
+        let mut result = EnvelopeHeader::parse(span_from_vector::<u8>(&raw const bytes));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
@@ -13518,45 +10973,7 @@ pub static ENVELOPE_HEADER_TEST_ENVELOPE_START_SHORT_LEN_TEST_TEST_INFO: rt::Lat
 
 pub unsafe fn start_envelope_header_test_envelope_start_short_len_test_test_info() {
     *ENVELOPE_HEADER_TEST_ENVELOPE_START_SHORT_LEN_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrEnvelopeHeaderTestEnvelopeStartShortLenTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"EnvelopeHeaderTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"EnvelopeStartShortLen".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1315,
-                );
-                t_2.live()
-            },
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                1315,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                1315,
-            ),
-            UniquePtrEnvelopeHeaderTestEnvelopeStartShortLenTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<EnvelopeHeaderTestEnvelopeStartShortLenTest>>(TestFactoryImplVtable::<EnvelopeHeaderTestEnvelopeStartShortLenTest>::new_envelope_header_test_envelope_start_short_len_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"EnvelopeHeaderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"EnvelopeStartShortLen".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1315)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 1315), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 1315), UniquePtrEnvelopeHeaderTestEnvelopeStartShortLenTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<EnvelopeHeaderTestEnvelopeStartShortLenTest>, UniquePtrEnvelopeHeaderTestEnvelopeStartShortLenTest>(TestFactoryImpl::<EnvelopeHeaderTestEnvelopeStartShortLenTest>::new_envelope_header_test_envelope_start_short_len_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -13564,8 +10981,7 @@ impl EnvelopeHeaderTestEnvelopeStartShortLenTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr =
-            &raw const ENVELOPE_HEADER_TEST_ENVELOPE_START_SHORT_LEN_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(ENVELOPE_HEADER_TEST_ENVELOPE_START_SHORT_LEN_TEST_VTABLE);
     }
 
     #[inline]
@@ -13609,16 +11025,8 @@ pub struct EnvelopeHeaderTestParseFragmentTest {
 
 impl EnvelopeHeaderTestParseFragmentTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::object!(
-            bytes = VectorWasmType::construct_from_initializer_list_initializer_list_2(initializer_list::<u8> {
-                __begin: &[
-                    /* Tag start */ 0xd8u8, /* Tag type (CBOR) */ 0x18,
-                    /* Byte string, 4 bytes length */ 0x5a, 0, 0, 0, 20, 0xbf
-                ] as *const [u8; 8] as *const u8,
-                __size: 8
-            })
-        ); // map start
-        let mut result = EnvelopeHeader::parse_from_fragment(span_from_vector::<u8>(bytes));
+        rt::scoped!(vector<u8, allocator<u8>>, bytes = vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(&[/* Tag start */ 0xd8, /* Tag type (CBOR) */ 0x18, /* Byte string, 4 bytes length */ 0x5a, 0, 0, 0, 20, 0xbf]))); // map start
+        let mut result = EnvelopeHeader::parse_from_fragment(span_from_vector::<u8>(&raw const bytes));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
@@ -13732,7 +11140,7 @@ impl EnvelopeHeaderTestParseFragmentTest {
                 }
             }
         }
-        result = EnvelopeHeader::parse(span_from_vector::<u8>(bytes));
+        result = EnvelopeHeader::parse(span_from_vector::<u8>(&raw const bytes));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
@@ -13775,45 +11183,7 @@ pub static ENVELOPE_HEADER_TEST_PARSE_FRAGMENT_TEST_TEST_INFO: rt::Late<*mut Tes
 
 pub unsafe fn start_envelope_header_test_parse_fragment_test_test_info() {
     *ENVELOPE_HEADER_TEST_PARSE_FRAGMENT_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrEnvelopeHeaderTestParseFragmentTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"EnvelopeHeaderTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"ParseFragment".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1328,
-                );
-                t_2.live()
-            },
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                1328,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                1328,
-            ),
-            UniquePtrEnvelopeHeaderTestParseFragmentTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<EnvelopeHeaderTestParseFragmentTest>>(TestFactoryImplVtable::<EnvelopeHeaderTestParseFragmentTest>::new_envelope_header_test_parse_fragment_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"EnvelopeHeaderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ParseFragment".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1328)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 1328), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 1328), UniquePtrEnvelopeHeaderTestParseFragmentTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<EnvelopeHeaderTestParseFragmentTest>, UniquePtrEnvelopeHeaderTestParseFragmentTest>(TestFactoryImpl::<EnvelopeHeaderTestParseFragmentTest>::new_envelope_header_test_parse_fragment_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -13821,7 +11191,7 @@ impl EnvelopeHeaderTestParseFragmentTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const ENVELOPE_HEADER_TEST_PARSE_FRAGMENT_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(ENVELOPE_HEADER_TEST_PARSE_FRAGMENT_TEST_VTABLE);
     }
 
     #[inline]
@@ -13868,22 +11238,22 @@ pub struct AppendString8EntryToMapTest<T> {
     pub _of: std::marker::PhantomData<T>,
 }
 
-impl AppendString8EntryToMapTest<basic_string<i8>> {
+impl AppendString8EntryToMapTest<string> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const APPEND_STRING8_ENTRY_TO_MAP_TEST_STRING_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(APPEND_STRING8_ENTRY_TO_MAP_TEST_STRING_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
 }
 
-impl AppendString8EntryToMapTest<VectorWasmType> {
+impl AppendString8EntryToMapTest<vector<u8, allocator<u8>>> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const APPEND_STRING8_ENTRY_TO_MAP_TEST_U8_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(APPEND_STRING8_ENTRY_TO_MAP_TEST_U8_VTABLE);
     }
 
     #[inline]
@@ -13892,7 +11262,7 @@ impl AppendString8EntryToMapTest<VectorWasmType> {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct AppendString8EntryToMapTest_2<T> {
+pub struct AppendString8EntryToMapTestVtable<T> {
     pub destroy: unsafe fn(*mut AppendString8EntryToMapTest<T>),
     pub delete: unsafe fn(*mut AppendString8EntryToMapTest<T>),
     pub set_up: unsafe fn(*mut AppendString8EntryToMapTest<T>),
@@ -13903,14 +11273,14 @@ pub struct AppendString8EntryToMapTest_2<T> {
 }
 
 pub static APPEND_STRING8_ENTRY_TO_MAP_TEST_STRING_VTABLE: rt::Const<(
-    rt::VTable<AppendString8EntryToMapTest_2<basic_string<i8>>>,
+    rt::VTable<AppendString8EntryToMapTestVtable<string>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: AppendString8EntryToMapTest_2::<basic_string<i8>> {
-        destroy: AppendString8EntryToMapTest::<basic_string<i8>>::destroy,
+    slots: AppendString8EntryToMapTestVtable::<string> {
+        destroy: AppendString8EntryToMapTest::<string>::destroy,
         delete: |p0| unsafe {
-            AppendString8EntryToMapTest::<basic_string<i8>>::destroy(p0);
+            AppendString8EntryToMapTest::<string>::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
@@ -13922,14 +11292,14 @@ pub static APPEND_STRING8_ENTRY_TO_MAP_TEST_STRING_VTABLE: rt::Const<(
 },));
 
 pub static APPEND_STRING8_ENTRY_TO_MAP_TEST_U8_VTABLE: rt::Const<(
-    rt::VTable<AppendString8EntryToMapTest_2<VectorWasmType>>,
+    rt::VTable<AppendString8EntryToMapTestVtable<vector<u8, allocator<u8>>>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: AppendString8EntryToMapTest_2::<VectorWasmType> {
-        destroy: AppendString8EntryToMapTest::<VectorWasmType>::destroy,
+    slots: AppendString8EntryToMapTestVtable::<vector<u8, allocator<u8>>> {
+        destroy: AppendString8EntryToMapTest::<vector<u8, allocator<u8>>>::destroy,
         delete: |p0| unsafe {
-            AppendString8EntryToMapTest::<VectorWasmType>::destroy(p0);
+            AppendString8EntryToMapTest::<vector<u8, allocator<u8>>>::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
@@ -13949,16 +11319,11 @@ pub struct AppendString8EntryToMapTestAppendsEntrySuccessfullyTest {
 impl AppendString8EntryToMapTestAppendsEntrySuccessfullyTest {
     pub unsafe fn test_body(this: *mut Self) {
         let payload_len: u8 = 12;
-        rt::object!(
-            bytes = VectorWasmType::construct_from_initializer_list_initializer_list_2(initializer_list::<u8> {
-                __begin: &[0xd8u8, 0x5a, 0, 0, 0, /* envelope */ payload_len, 0xbf] as *const [u8; 7] as *const u8,
-                __size: 7
-            })
-        ); // map start
-        let pos_before_payload = VectorWasmType::size(bytes).wrapping_sub(1);
-        encode_string8(span_from(c"key".as_ptr()), bytes);
-        encode_string8(span_from(c"value".as_ptr()), bytes);
-        VectorWasmType::push_back_move_move_4(bytes, 0xff); // A perfectly fine cbor message.
+        rt::scoped!(vector<u8, allocator<u8>>, bytes = vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::of(&[0xd8, 0x5a, 0, 0, 0, /* envelope */ payload_len, 0xbf]))); // map start
+        let pos_before_payload = vector::<u8, allocator<u8>>::size(&raw const bytes).wrapping_sub(1);
+        encode_string8(span_from(c"key".as_ptr()), &raw mut bytes);
+        encode_string8(span_from(c"value".as_ptr()), &raw mut bytes);
+        vector::<u8, allocator<u8>>::push_back_move_3(&raw mut bytes, 0xff); // A perfectly fine cbor message.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::compare::<u8, usize>(
@@ -13966,7 +11331,7 @@ impl AppendString8EntryToMapTestAppendsEntrySuccessfullyTest {
                 c"kPayloadLen".as_ptr(),
                 c"bytes.size() - pos_before_payload".as_ptr(),
                 &raw const payload_len,
-                &VectorWasmType::size(bytes).wrapping_sub(pos_before_payload),
+                &vector::<u8, allocator<u8>>::size(&raw const bytes).wrapping_sub(pos_before_payload),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -13986,14 +11351,9 @@ impl AppendString8EntryToMapTestAppendsEntrySuccessfullyTest {
                 }
             }
         }
-        rt::object!(
-            VectorWasmType,
-            msg = VectorWasmType::construct_with_first_first_5::<__wrap_iter<*mut u8>>(
-                VectorWasmType::begin(bytes),
-                VectorWasmType::end(bytes)
-            )
-        );
-        let mut status = append_string8_entry_to_cbor_map(span_from(c"foo".as_ptr()), span_from(c"bar".as_ptr()), msg);
+        rt::scoped!(vector<u8, allocator<u8>>, msg = vector::<u8, allocator<u8>>::with_first_first_2::<__wrap_iter<*mut u8>>(vector::<u8, allocator<u8>>::begin_mut(&raw mut bytes), vector::<u8, allocator<u8>>::end_mut(&raw mut bytes)));
+        let mut status =
+            append_string8_entry_to_cbor_map(span_from(c"foo".as_ptr()), span_from(c"bar".as_ptr()), &raw mut msg);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
@@ -14028,17 +11388,17 @@ impl AppendString8EntryToMapTestAppendsEntrySuccessfullyTest {
                 }
             }
         }
-        rt::object!(basic_string<i8>, out = <basic_string<i8>>::construct());
-        rt::scoped!(UniquePtrParserHandler, json_writer = new_json_encoder_string(out, &raw mut status));
-        parse_cbor(span_from_vector::<u8>(msg), json_writer.get());
+        rt::scoped!(string, out = string::new());
+        rt::scoped!(unique_ptr<ParserHandler, default_delete<ParserHandler>>, json_writer = new_json_encoder_string(&raw mut out, &raw mut status));
+        parse_cbor(span_from_vector::<u8>(&raw const msg), json_writer.get());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<[i8; 28], basic_string<i8>>(
+            EqHelper::compare::<[i8; 28], string>(
                 &raw mut gtest_ar,
                 c"\"{\\\"key\\\":\\\"value\\\",\\\"foo\\\":\\\"bar\\\"}\"".as_ptr(),
                 c"out".as_ptr(),
                 rt::literal(b"{\"key\":\"value\",\"foo\":\"bar\"}\0"),
-                out,
+                &raw const out,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -14100,49 +11460,7 @@ pub static APPEND_STRING8_ENTRY_TO_MAP_TEST_APPENDS_ENTRY_SUCCESSFULLY_TEST_TEST
 
 pub unsafe fn start_append_string8_entry_to_map_test_appends_entry_successfully_test_test_info() {
     *APPEND_STRING8_ENTRY_TO_MAP_TEST_APPENDS_ENTRY_SUCCESSFULLY_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrAppendString8EntryToMapTestAppendsEntrySuccessfullyTest);
-        <basic_string<i8>>::construct_with_s(
-            t.p(),
-            c"AppendString8EntryToMapTest".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
-        make_and_register_test_info(
-            t.live(),
-            c"AppendsEntrySuccessfully".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1354,
-                );
-                t_2.live()
-            },
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                1354,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                1354,
-            ),
-            UniquePtrAppendString8EntryToMapTestAppendsEntrySuccessfullyTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<AppendString8EntryToMapTestAppendsEntrySuccessfullyTest>>(TestFactoryImplVtable::<AppendString8EntryToMapTestAppendsEntrySuccessfullyTest>::new_append_string8_entry_to_map_test_appends_entry_successfully_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"AppendString8EntryToMapTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AppendsEntrySuccessfully".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1354)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 1354), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 1354), UniquePtrAppendString8EntryToMapTestAppendsEntrySuccessfullyTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<AppendString8EntryToMapTestAppendsEntrySuccessfullyTest>, UniquePtrAppendString8EntryToMapTestAppendsEntrySuccessfullyTest>(TestFactoryImpl::<AppendString8EntryToMapTestAppendsEntrySuccessfullyTest>::new_append_string8_entry_to_map_test_appends_entry_successfully_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -14150,8 +11468,7 @@ impl AppendString8EntryToMapTestAppendsEntrySuccessfullyTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const APPEND_STRING8_ENTRY_TO_MAP_TEST_APPENDS_ENTRY_SUCCESSFULLY_TEST_VTABLE.0.0.slots
-            as *const rt::Table;
+        (*this).base.vptr = rt::table!(APPEND_STRING8_ENTRY_TO_MAP_TEST_APPENDS_ENTRY_SUCCESSFULLY_TEST_VTABLE);
     }
 
     #[inline]
@@ -14190,30 +11507,20 @@ pub static APPEND_STRING8_ENTRY_TO_MAP_TEST_APPENDS_ENTRY_SUCCESSFULLY_TEST_VTAB
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct AppendString8EntryToMapTestAppendThreeEntriesTestVtable<gtest_TypeParam_> {
+pub struct AppendString8EntryToMapTestAppendThreeEntriesTest<gtest_TypeParam_> {
     pub base: AppendString8EntryToMapTest<gtest_TypeParam_>,
     pub _of: std::marker::PhantomData<gtest_TypeParam_>,
 }
 
-impl AppendString8EntryToMapTestAppendThreeEntriesTestVtable<basic_string<i8>> {
+impl AppendString8EntryToMapTestAppendThreeEntriesTest<string> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        AppendString8EntryToMapTest::<basic_string<i8>>::construct(
-            this as *mut AppendString8EntryToMapTest<basic_string<i8>>,
-        );
-        (*this).base.base.vptr =
-            &raw const APPEND_STRING8_ENTRY_TO_MAP_TEST_APPEND_THREE_ENTRIES_TEST_STRING_VTABLE.0.0.slots
-                as *const rt::Table;
+        AppendString8EntryToMapTest::<string>::construct(this as *mut AppendString8EntryToMapTest<string>);
+        (*this).base.base.vptr = rt::table!(APPEND_STRING8_ENTRY_TO_MAP_TEST_APPEND_THREE_ENTRIES_TEST_STRING_VTABLE);
     }
 
     pub unsafe fn test_body(this: *mut Self) {
-        rt::object!(
-            encoded = VectorWasmType::construct_from_initializer_list_initializer_list_2(initializer_list::<u8> {
-                __begin: &[0xd8u8, 0x5a, 0, 0, 0, 2, encode_indefinite_length_map_start(), encode_stop()]
-                    as *const [u8; 8] as *const u8,
-                __size: 8
-            })
-        );
+        rt::scoped!(vector<u8, allocator<u8>>, encoded = vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::of(&[0xd8, 0x5a, 0, 0, 0, 2, encode_indefinite_length_map_start(), encode_stop()])));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
@@ -14230,7 +11537,7 @@ impl AppendString8EntryToMapTestAppendThreeEntriesTestVtable<basic_string<i8>> {
                     &append_string8_entry_to_cbor_map(
                         span_from(c"key".as_ptr()),
                         span_from(c"value".as_ptr()),
-                        encoded,
+                        &raw mut encoded,
                     ),
                 );
             }
@@ -14268,7 +11575,7 @@ impl AppendString8EntryToMapTestAppendThreeEntriesTestVtable<basic_string<i8>> {
                     &append_string8_entry_to_cbor_map(
                         span_from(c"key1".as_ptr()),
                         span_from(c"value1".as_ptr()),
-                        encoded,
+                        &raw mut encoded,
                     ),
                 );
             }
@@ -14306,7 +11613,7 @@ impl AppendString8EntryToMapTestAppendThreeEntriesTestVtable<basic_string<i8>> {
                     &append_string8_entry_to_cbor_map(
                         span_from(c"key2".as_ptr()),
                         span_from(c"value2".as_ptr()),
-                        encoded,
+                        &raw mut encoded,
                     ),
                 );
             }
@@ -14328,26 +11635,26 @@ impl AppendString8EntryToMapTestAppendThreeEntriesTestVtable<basic_string<i8>> {
                 }
             }
         }
-        rt::object!(
-            basic_string<i8>,
-            msg = <basic_string<i8>>::construct_with_first::<__wrap_iter<*mut u8>, ()>(
-                VectorWasmType::begin(encoded),
-                VectorWasmType::end(encoded),
+        rt::scoped!(
+            string,
+            msg = string::with_first::<__wrap_iter<*mut u8>, ()>(
+                vector::<u8, allocator<u8>>::begin_mut(&raw mut encoded),
+                vector::<u8, allocator<u8>>::end_mut(&raw mut encoded),
                 rt::zeroed!(allocator<i8>)
             )
         );
-        rt::object!(basic_string<i8>, out = <basic_string<i8>>::construct());
+        rt::scoped!(string, out = string::new());
         let mut status = Status::new();
-        rt::scoped!(UniquePtrParserHandler, json_writer = new_json_encoder_string(out, &raw mut status));
-        parse_cbor(span_from_string(msg), json_writer.get());
+        rt::scoped!(unique_ptr<ParserHandler, default_delete<ParserHandler>>, json_writer = new_json_encoder_string(&raw mut out, &raw mut status));
+        parse_cbor(span_from_string(&raw const msg), json_writer.get());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<[i8; 48], basic_string<i8>>(
+            EqHelper::compare::<[i8; 48], string>(
                 &raw mut gtest_ar,
                 c"\"{\\\"key\\\":\\\"value\\\",\\\"key1\\\":\\\"value1\\\",\\\"key2\\\":\\\"value2\\\"}\"".as_ptr(),
                 c"out".as_ptr(),
                 rt::literal(b"{\"key\":\"value\",\"key1\":\"value1\",\"key2\":\"value2\"}\0"),
-                out,
+                &raw const out,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -14405,31 +11712,21 @@ impl AppendString8EntryToMapTestAppendThreeEntriesTestVtable<basic_string<i8>> {
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        AppendString8EntryToMapTest::<basic_string<i8>>::destroy(
-            this as *mut AppendString8EntryToMapTest<basic_string<i8>>,
-        );
+        AppendString8EntryToMapTest::<string>::destroy(this as *mut AppendString8EntryToMapTest<string>);
     }
 }
 
-impl AppendString8EntryToMapTestAppendThreeEntriesTestVtable<VectorWasmType> {
+impl AppendString8EntryToMapTestAppendThreeEntriesTest<vector<u8, allocator<u8>>> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        AppendString8EntryToMapTest::<VectorWasmType>::construct(
-            this as *mut AppendString8EntryToMapTest<VectorWasmType>,
+        AppendString8EntryToMapTest::<vector<u8, allocator<u8>>>::construct(
+            this as *mut AppendString8EntryToMapTest<vector<u8, allocator<u8>>>,
         );
-        (*this).base.base.vptr =
-            &raw const APPEND_STRING8_ENTRY_TO_MAP_TEST_APPEND_THREE_ENTRIES_TEST_U8_VTABLE.0.0.slots
-                as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(APPEND_STRING8_ENTRY_TO_MAP_TEST_APPEND_THREE_ENTRIES_TEST_U8_VTABLE);
     }
 
     pub unsafe fn test_body(this: *mut Self) {
-        rt::object!(
-            encoded = VectorWasmType::construct_from_initializer_list_initializer_list_2(initializer_list::<u8> {
-                __begin: &[0xd8u8, 0x5a, 0, 0, 0, 2, encode_indefinite_length_map_start(), encode_stop()]
-                    as *const [u8; 8] as *const u8,
-                __size: 8
-            })
-        );
+        rt::scoped!(vector<u8, allocator<u8>>, encoded = vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::of(&[0xd8, 0x5a, 0, 0, 0, 2, encode_indefinite_length_map_start(), encode_stop()])));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
@@ -14446,7 +11743,7 @@ impl AppendString8EntryToMapTestAppendThreeEntriesTestVtable<VectorWasmType> {
                     &append_string8_entry_to_cbor_map(
                         span_from(c"key".as_ptr()),
                         span_from(c"value".as_ptr()),
-                        encoded,
+                        &raw mut encoded,
                     ),
                 );
             }
@@ -14484,7 +11781,7 @@ impl AppendString8EntryToMapTestAppendThreeEntriesTestVtable<VectorWasmType> {
                     &append_string8_entry_to_cbor_map(
                         span_from(c"key1".as_ptr()),
                         span_from(c"value1".as_ptr()),
-                        encoded,
+                        &raw mut encoded,
                     ),
                 );
             }
@@ -14522,7 +11819,7 @@ impl AppendString8EntryToMapTestAppendThreeEntriesTestVtable<VectorWasmType> {
                     &append_string8_entry_to_cbor_map(
                         span_from(c"key2".as_ptr()),
                         span_from(c"value2".as_ptr()),
-                        encoded,
+                        &raw mut encoded,
                     ),
                 );
             }
@@ -14544,25 +11841,19 @@ impl AppendString8EntryToMapTestAppendThreeEntriesTestVtable<VectorWasmType> {
                 }
             }
         }
-        rt::object!(
-            VectorWasmType,
-            msg = VectorWasmType::construct_with_first_first_5::<__wrap_iter<*mut u8>>(
-                VectorWasmType::begin(encoded),
-                VectorWasmType::end(encoded)
-            )
-        );
-        rt::object!(basic_string<i8>, out = <basic_string<i8>>::construct());
+        rt::scoped!(vector<u8, allocator<u8>>, msg = vector::<u8, allocator<u8>>::with_first_first_2::<__wrap_iter<*mut u8>>(vector::<u8, allocator<u8>>::begin_mut(&raw mut encoded), vector::<u8, allocator<u8>>::end_mut(&raw mut encoded)));
+        rt::scoped!(string, out = string::new());
         let mut status = Status::new();
-        rt::scoped!(UniquePtrParserHandler, json_writer = new_json_encoder_string(out, &raw mut status));
-        parse_cbor(span_from_vector::<u8>(msg), json_writer.get());
+        rt::scoped!(unique_ptr<ParserHandler, default_delete<ParserHandler>>, json_writer = new_json_encoder_string(&raw mut out, &raw mut status));
+        parse_cbor(span_from_vector::<u8>(&raw const msg), json_writer.get());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<[i8; 48], basic_string<i8>>(
+            EqHelper::compare::<[i8; 48], string>(
                 &raw mut gtest_ar,
                 c"\"{\\\"key\\\":\\\"value\\\",\\\"key1\\\":\\\"value1\\\",\\\"key2\\\":\\\"value2\\\"}\"".as_ptr(),
                 c"out".as_ptr(),
                 rt::literal(b"{\"key\":\"value\",\"key1\":\"value1\",\"key2\":\"value2\"}\0"),
-                out,
+                &raw const out,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -14620,8 +11911,8 @@ impl AppendString8EntryToMapTestAppendThreeEntriesTestVtable<VectorWasmType> {
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        AppendString8EntryToMapTest::<VectorWasmType>::destroy(
-            this as *mut AppendString8EntryToMapTest<VectorWasmType>,
+        AppendString8EntryToMapTest::<vector<u8, allocator<u8>>>::destroy(
+            this as *mut AppendString8EntryToMapTest<vector<u8, allocator<u8>>>,
         );
     }
 }
@@ -14631,31 +11922,24 @@ pub static GTEST_APPEND_STRING8_ENTRY_TO_MAP_TEST_APPEND_THREE_ENTRIES_REGISTERE
 
 pub unsafe fn start_gtest_append_string8_entry_to_map_test_append_three_entries_registered() {
     *GTEST_APPEND_STRING8_ENTRY_TO_MAP_TEST_APPEND_THREE_ENTRIES_REGISTERED.p() = {
-        rt::temp!(t, basic_string<i8>);
+        rt::temp!(t, string);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_3, VectorStringAllocator);
-        TypeParameterizedTest::<TypesString>::register_u8(
+        rt::temp!(t_3, vector<string, allocator<string>>);
+        TypeParameterizedTest::<TypesI8CharTraits>::register_u8(
             rt::EMPTY.as_ptr(),
             {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t.p(),
-                            c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t.live()
-                    },
-                    1377,
+                *t.p() = string::with_s(
+                    c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
                 );
+                *t_2.p() = CodeLocation::new(t.live(), 1377);
                 t_2.live()
             },
             c"AppendString8EntryToMapTest".as_ptr(),
             c"AppendThreeEntries".as_ptr(),
             0,
             {
-                generate_names::<VectorWasmType, basic_string<i8>>(t_3.p());
+                generate_names::<vector<u8, allocator<u8>>, string>(t_3.p());
                 t_3.live()
             },
         )
@@ -14664,51 +11948,51 @@ pub unsafe fn start_gtest_append_string8_entry_to_map_test_append_three_entries_
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct AppendString8EntryToMapTestAppendThreeEntriesTestVtable_2<gtest_TypeParam_> {
-    pub destroy: unsafe fn(*mut AppendString8EntryToMapTestAppendThreeEntriesTestVtable<gtest_TypeParam_>),
-    pub delete: unsafe fn(*mut AppendString8EntryToMapTestAppendThreeEntriesTestVtable<gtest_TypeParam_>),
-    pub set_up: unsafe fn(*mut AppendString8EntryToMapTestAppendThreeEntriesTestVtable<gtest_TypeParam_>),
-    pub tear_down: unsafe fn(*mut AppendString8EntryToMapTestAppendThreeEntriesTestVtable<gtest_TypeParam_>),
-    pub test_body: unsafe fn(*mut AppendString8EntryToMapTestAppendThreeEntriesTestVtable<gtest_TypeParam_>),
+pub struct AppendString8EntryToMapTestAppendThreeEntriesTestVtable<gtest_TypeParam_> {
+    pub destroy: unsafe fn(*mut AppendString8EntryToMapTestAppendThreeEntriesTest<gtest_TypeParam_>),
+    pub delete: unsafe fn(*mut AppendString8EntryToMapTestAppendThreeEntriesTest<gtest_TypeParam_>),
+    pub set_up: unsafe fn(*mut AppendString8EntryToMapTestAppendThreeEntriesTest<gtest_TypeParam_>),
+    pub tear_down: unsafe fn(*mut AppendString8EntryToMapTestAppendThreeEntriesTest<gtest_TypeParam_>),
+    pub test_body: unsafe fn(*mut AppendString8EntryToMapTestAppendThreeEntriesTest<gtest_TypeParam_>),
     pub setup: unsafe fn(
-        *mut AppendString8EntryToMapTestAppendThreeEntriesTestVtable<gtest_TypeParam_>,
+        *mut AppendString8EntryToMapTestAppendThreeEntriesTest<gtest_TypeParam_>,
     ) -> *mut TestSetupShouldBeSpelledSetUp,
     pub _of: std::marker::PhantomData<gtest_TypeParam_>,
 }
 
 pub static APPEND_STRING8_ENTRY_TO_MAP_TEST_APPEND_THREE_ENTRIES_TEST_STRING_VTABLE: rt::Const<(
-    rt::VTable<AppendString8EntryToMapTestAppendThreeEntriesTestVtable_2<basic_string<i8>>>,
+    rt::VTable<AppendString8EntryToMapTestAppendThreeEntriesTestVtable<string>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: AppendString8EntryToMapTestAppendThreeEntriesTestVtable_2::<basic_string<i8>> {
-        destroy: AppendString8EntryToMapTestAppendThreeEntriesTestVtable::<basic_string<i8>>::destroy,
+    slots: AppendString8EntryToMapTestAppendThreeEntriesTestVtable::<string> {
+        destroy: AppendString8EntryToMapTestAppendThreeEntriesTest::<string>::destroy,
         delete: |p0| unsafe {
-            AppendString8EntryToMapTestAppendThreeEntriesTestVtable::<basic_string<i8>>::destroy(p0);
+            AppendString8EntryToMapTestAppendThreeEntriesTest::<string>::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
         tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: AppendString8EntryToMapTestAppendThreeEntriesTestVtable::<basic_string<i8>>::test_body,
+        test_body: AppendString8EntryToMapTestAppendThreeEntriesTest::<string>::test_body,
         setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
         _of: std::marker::PhantomData,
     },
 },));
 
 pub static APPEND_STRING8_ENTRY_TO_MAP_TEST_APPEND_THREE_ENTRIES_TEST_U8_VTABLE: rt::Const<(
-    rt::VTable<AppendString8EntryToMapTestAppendThreeEntriesTestVtable_2<VectorWasmType>>,
+    rt::VTable<AppendString8EntryToMapTestAppendThreeEntriesTestVtable<vector<u8, allocator<u8>>>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: AppendString8EntryToMapTestAppendThreeEntriesTestVtable_2::<VectorWasmType> {
-        destroy: AppendString8EntryToMapTestAppendThreeEntriesTestVtable::<VectorWasmType>::destroy,
+    slots: AppendString8EntryToMapTestAppendThreeEntriesTestVtable::<vector<u8, allocator<u8>>> {
+        destroy: AppendString8EntryToMapTestAppendThreeEntriesTest::<vector<u8, allocator<u8>>>::destroy,
         delete: |p0| unsafe {
-            AppendString8EntryToMapTestAppendThreeEntriesTestVtable::<VectorWasmType>::destroy(p0);
+            AppendString8EntryToMapTestAppendThreeEntriesTest::<vector<u8, allocator<u8>>>::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
         tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: AppendString8EntryToMapTestAppendThreeEntriesTestVtable::<VectorWasmType>::test_body,
+        test_body: AppendString8EntryToMapTestAppendThreeEntriesTest::<vector<u8, allocator<u8>>>::test_body,
         setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
         _of: std::marker::PhantomData,
     },
@@ -14722,14 +12006,9 @@ pub struct AppendString8EntryToMapTestMapStartExpectedErrorTest {
 
 impl AppendString8EntryToMapTestMapStartExpectedErrorTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::object!(
-            msg = VectorWasmType::construct_from_initializer_list_initializer_list_2(initializer_list::<u8> {
-                __begin: &[0xd8u8, 0x5a, 0, 0, 0, 1, encode_indefinite_length_array_start()] as *const [u8; 7]
-                    as *const u8,
-                __size: 7
-            })
-        );
-        let status = append_string8_entry_to_cbor_map(span_from(c"key".as_ptr()), span_from(c"value".as_ptr()), msg);
+        rt::scoped!(vector<u8, allocator<u8>>, msg = vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::of(&[0xd8, 0x5a, 0, 0, 0, 1, encode_indefinite_length_array_start()])));
+        let status =
+            append_string8_entry_to_cbor_map(span_from(c"key".as_ptr()), span_from(c"value".as_ptr()), &raw mut msg);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
@@ -14772,35 +12051,20 @@ pub static APPEND_STRING8_ENTRY_TO_MAP_TEST_MAP_START_EXPECTED_ERROR_TEST_TEST_I
 
 pub unsafe fn start_append_string8_entry_to_map_test_map_start_expected_error_test_test_info() {
     *APPEND_STRING8_ENTRY_TO_MAP_TEST_MAP_START_EXPECTED_ERROR_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrAppendString8EntryToMapTestMapStartExpectedErrorTest);
-        <basic_string<i8>>::construct_with_s(
-            t.p(),
-            c"AppendString8EntryToMapTest".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"AppendString8EntryToMapTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"MapStartExpected_Error".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1399,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                1399,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
@@ -14810,10 +12074,16 @@ pub unsafe fn start_append_string8_entry_to_map_test_map_start_expected_error_te
                 c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
                 1399,
             ),
-            UniquePtrAppendString8EntryToMapTestMapStartExpectedErrorTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<AppendString8EntryToMapTestMapStartExpectedErrorTest>>(TestFactoryImplVtable::<AppendString8EntryToMapTestMapStartExpectedErrorTest>::new_append_string8_entry_to_map_test_map_start_expected_error_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrAppendString8EntryToMapTestMapStartExpectedErrorTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<AppendString8EntryToMapTestMapStartExpectedErrorTest>,
+                    UniquePtrAppendString8EntryToMapTestMapStartExpectedErrorTest,
+                >(TestFactoryImpl::<
+                    AppendString8EntryToMapTestMapStartExpectedErrorTest,
+                >::new_append_string8_entry_to_map_test_map_start_expected_error_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -14822,8 +12092,7 @@ impl AppendString8EntryToMapTestMapStartExpectedErrorTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const APPEND_STRING8_ENTRY_TO_MAP_TEST_MAP_START_EXPECTED_ERROR_TEST_VTABLE.0.0.slots
-            as *const rt::Table;
+        (*this).base.vptr = rt::table!(APPEND_STRING8_ENTRY_TO_MAP_TEST_MAP_START_EXPECTED_ERROR_TEST_VTABLE);
     }
 
     #[inline]
@@ -14868,14 +12137,9 @@ pub struct AppendString8EntryToMapTestMapStopExpectedErrorTest {
 
 impl AppendString8EntryToMapTestMapStopExpectedErrorTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::object!(
-            msg = VectorWasmType::construct_from_initializer_list_initializer_list_2(initializer_list::<u8> {
-                __begin: &[0xd8u8, 0x5a, 0, 0, 0, 2, encode_indefinite_length_map_start(), 42] as *const [u8; 8]
-                    as *const u8,
-                __size: 8
-            })
-        );
-        let status = append_string8_entry_to_cbor_map(span_from(c"key".as_ptr()), span_from(c"value".as_ptr()), msg);
+        rt::scoped!(vector<u8, allocator<u8>>, msg = vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::of(&[0xd8, 0x5a, 0, 0, 0, 2, encode_indefinite_length_map_start(), 42])));
+        let status =
+            append_string8_entry_to_cbor_map(span_from(c"key".as_ptr()), span_from(c"value".as_ptr()), &raw mut msg);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
@@ -14918,35 +12182,20 @@ pub static APPEND_STRING8_ENTRY_TO_MAP_TEST_MAP_STOP_EXPECTED_ERROR_TEST_TEST_IN
 
 pub unsafe fn start_append_string8_entry_to_map_test_map_stop_expected_error_test_test_info() {
     *APPEND_STRING8_ENTRY_TO_MAP_TEST_MAP_STOP_EXPECTED_ERROR_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrAppendString8EntryToMapTestMapStopExpectedErrorTest);
-        <basic_string<i8>>::construct_with_s(
-            t.p(),
-            c"AppendString8EntryToMapTest".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"AppendString8EntryToMapTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"MapStopExpected_Error".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1407,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                1407,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
@@ -14956,10 +12205,16 @@ pub unsafe fn start_append_string8_entry_to_map_test_map_stop_expected_error_tes
                 c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
                 1407,
             ),
-            UniquePtrAppendString8EntryToMapTestMapStopExpectedErrorTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<AppendString8EntryToMapTestMapStopExpectedErrorTest>>(TestFactoryImplVtable::<AppendString8EntryToMapTestMapStopExpectedErrorTest>::new_append_string8_entry_to_map_test_map_stop_expected_error_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrAppendString8EntryToMapTestMapStopExpectedErrorTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<AppendString8EntryToMapTestMapStopExpectedErrorTest>,
+                    UniquePtrAppendString8EntryToMapTestMapStopExpectedErrorTest,
+                >(TestFactoryImpl::<
+                    AppendString8EntryToMapTestMapStopExpectedErrorTest,
+                >::new_append_string8_entry_to_map_test_map_stop_expected_error_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -14968,8 +12223,7 @@ impl AppendString8EntryToMapTestMapStopExpectedErrorTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const APPEND_STRING8_ENTRY_TO_MAP_TEST_MAP_STOP_EXPECTED_ERROR_TEST_VTABLE.0.0.slots
-            as *const rt::Table;
+        (*this).base.vptr = rt::table!(APPEND_STRING8_ENTRY_TO_MAP_TEST_MAP_STOP_EXPECTED_ERROR_TEST_VTABLE);
     }
 
     #[inline]
@@ -15016,15 +12270,12 @@ impl AppendString8EntryToMapTestInvalidEnvelopeErrorTest {
     pub unsafe fn test_body(this: *mut Self) {
         {
             // Second byte is wrong.
-            rt::object!(
-                msg = VectorWasmType::construct_from_initializer_list_initializer_list_2(initializer_list::<u8> {
-                    __begin: &[0x5au8, 0, 0, 0, 2, encode_indefinite_length_map_start(), encode_stop(), 0]
-                        as *const [u8; 8] as *const u8,
-                    __size: 8
-                })
+            rt::scoped!(vector<u8, allocator<u8>>, msg = vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::of(&[0x5a, 0, 0, 0, 2, encode_indefinite_length_map_start(), encode_stop(), 0])));
+            let status = append_string8_entry_to_cbor_map(
+                span_from(c"key".as_ptr()),
+                span_from(c"value".as_ptr()),
+                &raw mut msg,
             );
-            let status =
-                append_string8_entry_to_cbor_map(span_from(c"key".as_ptr()), span_from(c"value".as_ptr()), msg);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 {
@@ -15062,15 +12313,12 @@ impl AppendString8EntryToMapTestInvalidEnvelopeErrorTest {
         }
         {
             // Second byte is wrong.
-            rt::object!(
-                msg = VectorWasmType::construct_from_initializer_list_initializer_list_2(initializer_list::<u8> {
-                    __begin: &[0xd8u8, 0x7a, 0, 0, 0, 2, encode_indefinite_length_map_start(), encode_stop()]
-                        as *const [u8; 8] as *const u8,
-                    __size: 8
-                })
+            rt::scoped!(vector<u8, allocator<u8>>, msg = vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::of(&[0xd8, 0x7a, 0, 0, 0, 2, encode_indefinite_length_map_start(), encode_stop()])));
+            let status = append_string8_entry_to_cbor_map(
+                span_from(c"key".as_ptr()),
+                span_from(c"value".as_ptr()),
+                &raw mut msg,
             );
-            let status =
-                append_string8_entry_to_cbor_map(span_from(c"key".as_ptr()), span_from(c"value".as_ptr()), msg);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 {
@@ -15108,15 +12356,12 @@ impl AppendString8EntryToMapTestInvalidEnvelopeErrorTest {
         }
         {
             // Invalid envelope size example.
-            rt::object!(
-                msg = VectorWasmType::construct_from_initializer_list_initializer_list_2(initializer_list::<u8> {
-                    __begin: &[0xd8u8, 0x5a, 0, 0, 0, 3, encode_indefinite_length_map_start(), encode_stop()]
-                        as *const [u8; 8] as *const u8,
-                    __size: 8
-                })
+            rt::scoped!(vector<u8, allocator<u8>>, msg = vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::of(&[0xd8, 0x5a, 0, 0, 0, 3, encode_indefinite_length_map_start(), encode_stop()])));
+            let status = append_string8_entry_to_cbor_map(
+                span_from(c"key".as_ptr()),
+                span_from(c"value".as_ptr()),
+                &raw mut msg,
             );
-            let status =
-                append_string8_entry_to_cbor_map(span_from(c"key".as_ptr()), span_from(c"value".as_ptr()), msg);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 {
@@ -15154,15 +12399,12 @@ impl AppendString8EntryToMapTestInvalidEnvelopeErrorTest {
         }
         {
             // Invalid envelope size example.
-            rt::object!(
-                msg = VectorWasmType::construct_from_initializer_list_initializer_list_2(initializer_list::<u8> {
-                    __begin: &[0xd8u8, 0x5a, 0, 0, 0, 1, encode_indefinite_length_map_start(), encode_stop()]
-                        as *const [u8; 8] as *const u8,
-                    __size: 8
-                })
+            rt::scoped!(vector<u8, allocator<u8>>, msg = vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::of(&[0xd8, 0x5a, 0, 0, 0, 1, encode_indefinite_length_map_start(), encode_stop()])));
+            let status = append_string8_entry_to_cbor_map(
+                span_from(c"key".as_ptr()),
+                span_from(c"value".as_ptr()),
+                &raw mut msg,
             );
-            let status =
-                append_string8_entry_to_cbor_map(span_from(c"key".as_ptr()), span_from(c"value".as_ptr()), msg);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 {
@@ -15206,35 +12448,20 @@ pub static APPEND_STRING8_ENTRY_TO_MAP_TEST_INVALID_ENVELOPE_ERROR_TEST_TEST_INF
 
 pub unsafe fn start_append_string8_entry_to_map_test_invalid_envelope_error_test_test_info() {
     *APPEND_STRING8_ENTRY_TO_MAP_TEST_INVALID_ENVELOPE_ERROR_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrAppendString8EntryToMapTestInvalidEnvelopeErrorTest);
-        <basic_string<i8>>::construct_with_s(
-            t.p(),
-            c"AppendString8EntryToMapTest".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"AppendString8EntryToMapTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"InvalidEnvelope_Error".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1415,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                1415,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
@@ -15244,10 +12471,16 @@ pub unsafe fn start_append_string8_entry_to_map_test_invalid_envelope_error_test
                 c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
                 1415,
             ),
-            UniquePtrAppendString8EntryToMapTestInvalidEnvelopeErrorTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<AppendString8EntryToMapTestInvalidEnvelopeErrorTest>>(TestFactoryImplVtable::<AppendString8EntryToMapTestInvalidEnvelopeErrorTest>::new_append_string8_entry_to_map_test_invalid_envelope_error_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrAppendString8EntryToMapTestInvalidEnvelopeErrorTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<AppendString8EntryToMapTestInvalidEnvelopeErrorTest>,
+                    UniquePtrAppendString8EntryToMapTestInvalidEnvelopeErrorTest,
+                >(TestFactoryImpl::<
+                    AppendString8EntryToMapTestInvalidEnvelopeErrorTest,
+                >::new_append_string8_entry_to_map_test_invalid_envelope_error_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -15256,8 +12489,7 @@ impl AppendString8EntryToMapTestInvalidEnvelopeErrorTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const APPEND_STRING8_ENTRY_TO_MAP_TEST_INVALID_ENVELOPE_ERROR_TEST_VTABLE.0.0.slots
-            as *const rt::Table;
+        (*this).base.vptr = rt::table!(APPEND_STRING8_ENTRY_TO_MAP_TEST_INVALID_ENVELOPE_ERROR_TEST_VTABLE);
     }
 
     #[inline]
@@ -15306,13 +12538,7 @@ pub struct GetString8ValueFromMapTestHandlesEmptyStringKeyTest {
 
 impl GetString8ValueFromMapTestHandlesEmptyStringKeyTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::object!(
-            encoded = VectorWasmType::construct_from_initializer_list_initializer_list_2(initializer_list::<u8> {
-                __begin: &[0xd8u8, 0x5a, 0, 0, 0, 2, encode_indefinite_length_map_start(), encode_stop()]
-                    as *const [u8; 8] as *const u8,
-                __size: 8
-            })
-        );
+        rt::scoped!(vector<u8, allocator<u8>>, encoded = vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::of(&[0xd8, 0x5a, 0, 0, 0, 2, encode_indefinite_length_map_start(), encode_stop()])));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
@@ -15329,7 +12555,7 @@ impl GetString8ValueFromMapTestHandlesEmptyStringKeyTest {
                     &append_string8_entry_to_cbor_map(
                         span_from(rt::EMPTY.as_ptr()),
                         span_from(c"value1".as_ptr()),
-                        encoded,
+                        &raw mut encoded,
                     ),
                 );
             }
@@ -15367,7 +12593,7 @@ impl GetString8ValueFromMapTestHandlesEmptyStringKeyTest {
                     &append_string8_entry_to_cbor_map(
                         span_from(c"key2".as_ptr()),
                         span_from(c"value2".as_ptr()),
-                        encoded,
+                        &raw mut encoded,
                     ),
                 );
             }
@@ -15389,27 +12615,22 @@ impl GetString8ValueFromMapTestHandlesEmptyStringKeyTest {
                 }
             }
         }
-        let result1 = get_string8_value_from_map(span_from_vector::<u8>(encoded), span_from(rt::EMPTY.as_ptr()));
+        let result1 =
+            get_string8_value_from_map(span_from_vector::<u8>(&raw const encoded), span_from(rt::EMPTY.as_ptr()));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            {
-                rt::temp!(t, basic_string<i8>);
-                EqHelper::compare::<[i8; 7], basic_string<i8>>(
-                    &raw mut gtest_ar,
-                    c"\"value1\"".as_ptr(),
-                    c"std::string(result1.begin(), result1.end())".as_ptr(),
-                    rt::literal(b"value1\0"),
-                    {
-                        <basic_string<i8>>::construct_with_first::<__wrap_iter<*const u8>, ()>(
-                            t.p(),
-                            result1.begin(),
-                            result1.end(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t.live()
-                    },
-                );
-            }
+            EqHelper::compare::<[i8; 7], string>(
+                &raw mut gtest_ar,
+                c"\"value1\"".as_ptr(),
+                c"std::string(result1.begin(), result1.end())".as_ptr(),
+                rt::literal(b"value1\0"),
+                &rt::scoped(string::with_first::<__wrap_iter<*const u8>, ()>(
+                    result1.begin(),
+                    result1.end(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+            );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -15428,27 +12649,22 @@ impl GetString8ValueFromMapTestHandlesEmptyStringKeyTest {
                 }
             }
         }
-        let result2 = get_string8_value_from_map(span_from_vector::<u8>(encoded), span_from(c"key2".as_ptr()));
+        let result2 =
+            get_string8_value_from_map(span_from_vector::<u8>(&raw const encoded), span_from(c"key2".as_ptr()));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            {
-                rt::temp!(t, basic_string<i8>);
-                EqHelper::compare::<[i8; 7], basic_string<i8>>(
-                    &raw mut gtest_ar,
-                    c"\"value2\"".as_ptr(),
-                    c"std::string(result2.begin(), result2.end())".as_ptr(),
-                    rt::literal(b"value2\0"),
-                    {
-                        <basic_string<i8>>::construct_with_first::<__wrap_iter<*const u8>, ()>(
-                            t.p(),
-                            result2.begin(),
-                            result2.end(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t.live()
-                    },
-                );
-            }
+            EqHelper::compare::<[i8; 7], string>(
+                &raw mut gtest_ar,
+                c"\"value2\"".as_ptr(),
+                c"std::string(result2.begin(), result2.end())".as_ptr(),
+                rt::literal(b"value2\0"),
+                &rt::scoped(string::with_first::<__wrap_iter<*const u8>, ()>(
+                    result2.begin(),
+                    result2.end(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+            );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -15475,31 +12691,20 @@ pub static GET_STRING8_VALUE_FROM_MAP_TEST_HANDLES_EMPTY_STRING_KEY_TEST_TEST_IN
 
 pub unsafe fn start_get_string8_value_from_map_test_handles_empty_string_key_test_test_info() {
     *GET_STRING8_VALUE_FROM_MAP_TEST_HANDLES_EMPTY_STRING_KEY_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrGetString8ValueFromMapTestHandlesEmptyStringKeyTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"GetString8ValueFromMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"GetString8ValueFromMapTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"HandlesEmptyStringKey".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1453,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                1453,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
@@ -15509,10 +12714,16 @@ pub unsafe fn start_get_string8_value_from_map_test_handles_empty_string_key_tes
                 c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
                 1453,
             ),
-            UniquePtrGetString8ValueFromMapTestHandlesEmptyStringKeyTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<GetString8ValueFromMapTestHandlesEmptyStringKeyTest>>(TestFactoryImplVtable::<GetString8ValueFromMapTestHandlesEmptyStringKeyTest>::new_get_string8_value_from_map_test_handles_empty_string_key_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrGetString8ValueFromMapTestHandlesEmptyStringKeyTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<GetString8ValueFromMapTestHandlesEmptyStringKeyTest>,
+                    UniquePtrGetString8ValueFromMapTestHandlesEmptyStringKeyTest,
+                >(TestFactoryImpl::<
+                    GetString8ValueFromMapTestHandlesEmptyStringKeyTest,
+                >::new_get_string8_value_from_map_test_handles_empty_string_key_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -15521,8 +12732,7 @@ impl GetString8ValueFromMapTestHandlesEmptyStringKeyTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const GET_STRING8_VALUE_FROM_MAP_TEST_HANDLES_EMPTY_STRING_KEY_TEST_VTABLE.0.0.slots
-            as *const rt::Table;
+        (*this).base.vptr = rt::table!(GET_STRING8_VALUE_FROM_MAP_TEST_HANDLES_EMPTY_STRING_KEY_TEST_VTABLE);
         // =============================================================================
         // cbor::get_string8_value_from_map
         // =============================================================================
@@ -15570,13 +12780,7 @@ pub struct GetString8ValueFromMapTestExtractsValueSuccessfullyTest {
 
 impl GetString8ValueFromMapTestExtractsValueSuccessfullyTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::object!(
-            encoded = VectorWasmType::construct_from_initializer_list_initializer_list_2(initializer_list::<u8> {
-                __begin: &[0xd8u8, 0x5a, 0, 0, 0, 2, encode_indefinite_length_map_start(), encode_stop()]
-                    as *const [u8; 8] as *const u8,
-                __size: 8
-            })
-        );
+        rt::scoped!(vector<u8, allocator<u8>>, encoded = vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::of(&[0xd8, 0x5a, 0, 0, 0, 2, encode_indefinite_length_map_start(), encode_stop()])));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
@@ -15593,7 +12797,7 @@ impl GetString8ValueFromMapTestExtractsValueSuccessfullyTest {
                     &append_string8_entry_to_cbor_map(
                         span_from(c"key1".as_ptr()),
                         span_from(c"value1".as_ptr()),
-                        encoded,
+                        &raw mut encoded,
                     ),
                 );
             }
@@ -15631,7 +12835,7 @@ impl GetString8ValueFromMapTestExtractsValueSuccessfullyTest {
                     &append_string8_entry_to_cbor_map(
                         span_from(c"key2".as_ptr()),
                         span_from(c"value2".as_ptr()),
-                        encoded,
+                        &raw mut encoded,
                     ),
                 );
             }
@@ -15653,27 +12857,22 @@ impl GetString8ValueFromMapTestExtractsValueSuccessfullyTest {
                 }
             }
         }
-        let result1 = get_string8_value_from_map(span_from_vector::<u8>(encoded), span_from(c"key1".as_ptr()));
+        let result1 =
+            get_string8_value_from_map(span_from_vector::<u8>(&raw const encoded), span_from(c"key1".as_ptr()));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            {
-                rt::temp!(t, basic_string<i8>);
-                EqHelper::compare::<[i8; 7], basic_string<i8>>(
-                    &raw mut gtest_ar,
-                    c"\"value1\"".as_ptr(),
-                    c"std::string(result1.begin(), result1.end())".as_ptr(),
-                    rt::literal(b"value1\0"),
-                    {
-                        <basic_string<i8>>::construct_with_first::<__wrap_iter<*const u8>, ()>(
-                            t.p(),
-                            result1.begin(),
-                            result1.end(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t.live()
-                    },
-                );
-            }
+            EqHelper::compare::<[i8; 7], string>(
+                &raw mut gtest_ar,
+                c"\"value1\"".as_ptr(),
+                c"std::string(result1.begin(), result1.end())".as_ptr(),
+                rt::literal(b"value1\0"),
+                &rt::scoped(string::with_first::<__wrap_iter<*const u8>, ()>(
+                    result1.begin(),
+                    result1.end(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+            );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -15692,27 +12891,22 @@ impl GetString8ValueFromMapTestExtractsValueSuccessfullyTest {
                 }
             }
         }
-        let result2 = get_string8_value_from_map(span_from_vector::<u8>(encoded), span_from(c"key2".as_ptr()));
+        let result2 =
+            get_string8_value_from_map(span_from_vector::<u8>(&raw const encoded), span_from(c"key2".as_ptr()));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            {
-                rt::temp!(t, basic_string<i8>);
-                EqHelper::compare::<[i8; 7], basic_string<i8>>(
-                    &raw mut gtest_ar,
-                    c"\"value2\"".as_ptr(),
-                    c"std::string(result2.begin(), result2.end())".as_ptr(),
-                    rt::literal(b"value2\0"),
-                    {
-                        <basic_string<i8>>::construct_with_first::<__wrap_iter<*const u8>, ()>(
-                            t.p(),
-                            result2.begin(),
-                            result2.end(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t.live()
-                    },
-                );
-            }
+            EqHelper::compare::<[i8; 7], string>(
+                &raw mut gtest_ar,
+                c"\"value2\"".as_ptr(),
+                c"std::string(result2.begin(), result2.end())".as_ptr(),
+                rt::literal(b"value2\0"),
+                &rt::scoped(string::with_first::<__wrap_iter<*const u8>, ()>(
+                    result2.begin(),
+                    result2.end(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+            );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -15739,45 +12933,7 @@ pub static GET_STRING8_VALUE_FROM_MAP_TEST_EXTRACTS_VALUE_SUCCESSFULLY_TEST_TEST
 
 pub unsafe fn start_get_string8_value_from_map_test_extracts_value_successfully_test_test_info() {
     *GET_STRING8_VALUE_FROM_MAP_TEST_EXTRACTS_VALUE_SUCCESSFULLY_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrGetString8ValueFromMapTestExtractsValueSuccessfullyTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"GetString8ValueFromMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"ExtractsValueSuccessfully".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1472,
-                );
-                t_2.live()
-            },
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                1472,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                1472,
-            ),
-            UniquePtrGetString8ValueFromMapTestExtractsValueSuccessfullyTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<GetString8ValueFromMapTestExtractsValueSuccessfullyTest>>(TestFactoryImplVtable::<GetString8ValueFromMapTestExtractsValueSuccessfullyTest>::new_get_string8_value_from_map_test_extracts_value_successfully_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"GetString8ValueFromMapTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ExtractsValueSuccessfully".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1472)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 1472), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 1472), UniquePtrGetString8ValueFromMapTestExtractsValueSuccessfullyTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<GetString8ValueFromMapTestExtractsValueSuccessfullyTest>, UniquePtrGetString8ValueFromMapTestExtractsValueSuccessfullyTest>(TestFactoryImpl::<GetString8ValueFromMapTestExtractsValueSuccessfullyTest>::new_get_string8_value_from_map_test_extracts_value_successfully_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -15785,8 +12941,7 @@ impl GetString8ValueFromMapTestExtractsValueSuccessfullyTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const GET_STRING8_VALUE_FROM_MAP_TEST_EXTRACTS_VALUE_SUCCESSFULLY_TEST_VTABLE.0.0.slots
-            as *const rt::Table;
+        (*this).base.vptr = rt::table!(GET_STRING8_VALUE_FROM_MAP_TEST_EXTRACTS_VALUE_SUCCESSFULLY_TEST_VTABLE);
     }
 
     #[inline]
@@ -15831,13 +12986,7 @@ pub struct GetString8ValueFromMapTestHandlesMissingKeyTest {
 
 impl GetString8ValueFromMapTestHandlesMissingKeyTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::object!(
-            encoded = VectorWasmType::construct_from_initializer_list_initializer_list_2(initializer_list::<u8> {
-                __begin: &[0xd8u8, 0x5a, 0, 0, 0, 2, encode_indefinite_length_map_start(), encode_stop()]
-                    as *const [u8; 8] as *const u8,
-                __size: 8
-            })
-        );
+        rt::scoped!(vector<u8, allocator<u8>>, encoded = vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::of(&[0xd8, 0x5a, 0, 0, 0, 2, encode_indefinite_length_map_start(), encode_stop()])));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
@@ -15854,7 +13003,7 @@ impl GetString8ValueFromMapTestHandlesMissingKeyTest {
                     &append_string8_entry_to_cbor_map(
                         span_from(c"key1".as_ptr()),
                         span_from(c"value1".as_ptr()),
-                        encoded,
+                        &raw mut encoded,
                     ),
                 );
             }
@@ -15876,7 +13025,8 @@ impl GetString8ValueFromMapTestHandlesMissingKeyTest {
                 }
             }
         }
-        let result = get_string8_value_from_map(span_from_vector::<u8>(encoded), span_from(c"missing_key".as_ptr()));
+        let result =
+            get_string8_value_from_map(span_from_vector::<u8>(&raw const encoded), span_from(c"missing_key".as_ptr()));
         {
             rt::scoped!(
                 AssertionResultExpectation,
@@ -15888,20 +13038,16 @@ impl GetString8ValueFromMapTestHandlesMissingKeyTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                            __size: 55,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc"),
                         1500,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -15924,45 +13070,7 @@ pub static GET_STRING8_VALUE_FROM_MAP_TEST_HANDLES_MISSING_KEY_TEST_TEST_INFO: r
 
 pub unsafe fn start_get_string8_value_from_map_test_handles_missing_key_test_test_info() {
     *GET_STRING8_VALUE_FROM_MAP_TEST_HANDLES_MISSING_KEY_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrGetString8ValueFromMapTestHandlesMissingKeyTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"GetString8ValueFromMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"HandlesMissingKey".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1491,
-                );
-                t_2.live()
-            },
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                1491,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                1491,
-            ),
-            UniquePtrGetString8ValueFromMapTestHandlesMissingKeyTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<GetString8ValueFromMapTestHandlesMissingKeyTest>>(TestFactoryImplVtable::<GetString8ValueFromMapTestHandlesMissingKeyTest>::new_get_string8_value_from_map_test_handles_missing_key_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"GetString8ValueFromMapTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"HandlesMissingKey".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1491)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 1491), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 1491), UniquePtrGetString8ValueFromMapTestHandlesMissingKeyTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<GetString8ValueFromMapTestHandlesMissingKeyTest>, UniquePtrGetString8ValueFromMapTestHandlesMissingKeyTest>(TestFactoryImpl::<GetString8ValueFromMapTestHandlesMissingKeyTest>::new_get_string8_value_from_map_test_handles_missing_key_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -15970,8 +13078,7 @@ impl GetString8ValueFromMapTestHandlesMissingKeyTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr =
-            &raw const GET_STRING8_VALUE_FROM_MAP_TEST_HANDLES_MISSING_KEY_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(GET_STRING8_VALUE_FROM_MAP_TEST_HANDLES_MISSING_KEY_TEST_VTABLE);
     }
 
     #[inline]
@@ -16015,15 +13122,15 @@ pub struct GetString8ValueFromMapTestHandlesNonStringValuesGracefullyTest {
 
 impl GetString8ValueFromMapTestHandlesNonStringValuesGracefullyTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::scoped!(VectorWasmType, encoded = VectorWasmType::new());
+        rt::scoped!(vector<u8, allocator<u8>>, encoded = vector::<u8, allocator<u8>>::new());
         let mut envelope = EnvelopeEncoder::new();
         EnvelopeEncoder::encode_start(&raw mut envelope, &raw mut encoded);
-        VectorWasmType::push_back_move_move_4(&raw mut encoded, encode_indefinite_length_map_start());
+        vector::<u8, allocator<u8>>::push_back_move_3(&raw mut encoded, encode_indefinite_length_map_start());
         encode_string8(span_from(c"int_key".as_ptr()), &raw mut encoded);
         encode_int32(42, &raw mut encoded);
         encode_string8(span_from(c"string_key".as_ptr()), &raw mut encoded);
         encode_string8(span_from(c"string_value".as_ptr()), &raw mut encoded);
-        VectorWasmType::push_back_move_move_4(&raw mut encoded, encode_stop());
+        vector::<u8, allocator<u8>>::push_back_move_3(&raw mut encoded, encode_stop());
         EnvelopeEncoder::encode_stop(&raw mut envelope, &raw mut encoded);
         let result1 =
             get_string8_value_from_map(span_from_vector::<u8>(&raw const encoded), span_from(c"int_key".as_ptr()));
@@ -16038,20 +13145,16 @@ impl GetString8ValueFromMapTestHandlesNonStringValuesGracefullyTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                            __size: 55,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc"),
                         1520,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -16070,24 +13173,18 @@ impl GetString8ValueFromMapTestHandlesNonStringValuesGracefullyTest {
             get_string8_value_from_map(span_from_vector::<u8>(&raw const encoded), span_from(c"string_key".as_ptr()));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            {
-                rt::temp!(t, basic_string<i8>);
-                EqHelper::compare::<[i8; 13], basic_string<i8>>(
-                    &raw mut gtest_ar,
-                    c"\"string_value\"".as_ptr(),
-                    c"std::string(result2.begin(), result2.end())".as_ptr(),
-                    rt::literal(b"string_value\0"),
-                    {
-                        <basic_string<i8>>::construct_with_first::<__wrap_iter<*const u8>, ()>(
-                            t.p(),
-                            result2.begin(),
-                            result2.end(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t.live()
-                    },
-                );
-            }
+            EqHelper::compare::<[i8; 13], string>(
+                &raw mut gtest_ar,
+                c"\"string_value\"".as_ptr(),
+                c"std::string(result2.begin(), result2.end())".as_ptr(),
+                rt::literal(b"string_value\0"),
+                &rt::scoped(string::with_first::<__wrap_iter<*const u8>, ()>(
+                    result2.begin(),
+                    result2.end(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+            );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -16115,45 +13212,7 @@ pub static GET_STRING8_VALUE_FROM_MAP_TEST_HANDLES_NON_STRING_VALUES_GRACEFULLY_
 
 pub unsafe fn start_get_string8_value_from_map_test_handles_non_string_values_gracefully_test_test_info() {
     *GET_STRING8_VALUE_FROM_MAP_TEST_HANDLES_NON_STRING_VALUES_GRACEFULLY_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrGetString8ValueFromMapTestHandlesNonStringValuesGracefullyTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"GetString8ValueFromMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"HandlesNonStringValuesGracefully".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1503,
-                );
-                t_2.live()
-            },
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                1503,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                1503,
-            ),
-            UniquePtrGetString8ValueFromMapTestHandlesNonStringValuesGracefullyTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<GetString8ValueFromMapTestHandlesNonStringValuesGracefullyTest>>(TestFactoryImplVtable::<GetString8ValueFromMapTestHandlesNonStringValuesGracefullyTest>::new_get_string8_value_from_map_test_handles_non_string_values_gracefully_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"GetString8ValueFromMapTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"HandlesNonStringValuesGracefully".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1503)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 1503), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 1503), UniquePtrGetString8ValueFromMapTestHandlesNonStringValuesGracefullyTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<GetString8ValueFromMapTestHandlesNonStringValuesGracefullyTest>, UniquePtrGetString8ValueFromMapTestHandlesNonStringValuesGracefullyTest>(TestFactoryImpl::<GetString8ValueFromMapTestHandlesNonStringValuesGracefullyTest>::new_get_string8_value_from_map_test_handles_non_string_values_gracefully_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -16162,8 +13221,7 @@ impl GetString8ValueFromMapTestHandlesNonStringValuesGracefullyTest {
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
         (*this).base.vptr =
-            &raw const GET_STRING8_VALUE_FROM_MAP_TEST_HANDLES_NON_STRING_VALUES_GRACEFULLY_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(GET_STRING8_VALUE_FROM_MAP_TEST_HANDLES_NON_STRING_VALUES_GRACEFULLY_TEST_VTABLE);
     }
 
     #[inline]
@@ -16213,23 +13271,9 @@ impl GetString8ValueFromMapTestHandlesErrorValueTest {
         // [Map Start (0xbf), String Start length 1 (0x61)].
         // The string key is truncated (missing its data byte), which triggers
         // CBORTokenTag::ERROR_VALUE.
-        rt::object!(
-            encoded = VectorWasmType::construct_from_initializer_list_initializer_list_2(initializer_list::<u8> {
-                __begin: &[
-                    0xd8u8,
-                    0x5a,
-                    0,
-                    0,
-                    0,
-                    2,
-                    encode_indefinite_length_map_start(),
-                    /* major type 3 (string), additional info 1 (length 1) */ 0x61
-                ] as *const [u8; 8] as *const u8,
-                __size: 8
-            })
-        );
+        rt::scoped!(vector<u8, allocator<u8>>, encoded = vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::of(&[0xd8, 0x5a, 0, 0, 0, 2, encode_indefinite_length_map_start(), /* major type 3 (string), additional info 1 (length 1) */ 0x61])));
         // Without the fix for the infinite loop, this call would never return.
-        let result = get_string8_value_from_map(span_from_vector::<u8>(encoded), span_from(c"key".as_ptr()));
+        let result = get_string8_value_from_map(span_from_vector::<u8>(&raw const encoded), span_from(c"key".as_ptr()));
         {
             rt::scoped!(
                 AssertionResultExpectation,
@@ -16241,20 +13285,16 @@ impl GetString8ValueFromMapTestHandlesErrorValueTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                            __size: 55,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc"),
                         1541,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -16277,45 +13317,7 @@ pub static GET_STRING8_VALUE_FROM_MAP_TEST_HANDLES_ERROR_VALUE_TEST_TEST_INFO: r
 
 pub unsafe fn start_get_string8_value_from_map_test_handles_error_value_test_test_info() {
     *GET_STRING8_VALUE_FROM_MAP_TEST_HANDLES_ERROR_VALUE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrGetString8ValueFromMapTestHandlesErrorValueTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"GetString8ValueFromMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"HandlesErrorValue".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1527,
-                );
-                t_2.live()
-            },
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                1527,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                1527,
-            ),
-            UniquePtrGetString8ValueFromMapTestHandlesErrorValueTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<GetString8ValueFromMapTestHandlesErrorValueTest>>(TestFactoryImplVtable::<GetString8ValueFromMapTestHandlesErrorValueTest>::new_get_string8_value_from_map_test_handles_error_value_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"GetString8ValueFromMapTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"HandlesErrorValue".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1527)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 1527), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 1527), UniquePtrGetString8ValueFromMapTestHandlesErrorValueTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<GetString8ValueFromMapTestHandlesErrorValueTest>, UniquePtrGetString8ValueFromMapTestHandlesErrorValueTest>(TestFactoryImpl::<GetString8ValueFromMapTestHandlesErrorValueTest>::new_get_string8_value_from_map_test_handles_error_value_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -16323,8 +13325,7 @@ impl GetString8ValueFromMapTestHandlesErrorValueTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr =
-            &raw const GET_STRING8_VALUE_FROM_MAP_TEST_HANDLES_ERROR_VALUE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(GET_STRING8_VALUE_FROM_MAP_TEST_HANDLES_ERROR_VALUE_TEST_VTABLE);
     }
 
     #[inline]
@@ -16368,15 +13369,15 @@ pub struct GetString8ValueFromMapTestRejectsDuplicateKeysTest {
 
 impl GetString8ValueFromMapTestRejectsDuplicateKeysTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::scoped!(VectorWasmType, encoded = VectorWasmType::new());
+        rt::scoped!(vector<u8, allocator<u8>>, encoded = vector::<u8, allocator<u8>>::new());
         let mut envelope = EnvelopeEncoder::new();
         EnvelopeEncoder::encode_start(&raw mut envelope, &raw mut encoded);
-        VectorWasmType::push_back_move_move_4(&raw mut encoded, encode_indefinite_length_map_start());
+        vector::<u8, allocator<u8>>::push_back_move_3(&raw mut encoded, encode_indefinite_length_map_start());
         encode_string8(span_from(c"key".as_ptr()), &raw mut encoded);
         encode_string8(span_from(c"value1".as_ptr()), &raw mut encoded);
         encode_string8(span_from(c"key".as_ptr()), &raw mut encoded);
         encode_string8(span_from(c"value2".as_ptr()), &raw mut encoded);
-        VectorWasmType::push_back_move_move_4(&raw mut encoded, encode_stop());
+        vector::<u8, allocator<u8>>::push_back_move_3(&raw mut encoded, encode_stop());
         EnvelopeEncoder::encode_stop(&raw mut envelope, &raw mut encoded);
         let result = get_string8_value_from_map(span_from_vector::<u8>(&raw const encoded), span_from(c"key".as_ptr()));
         {
@@ -16390,20 +13391,16 @@ impl GetString8ValueFromMapTestRejectsDuplicateKeysTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                            __size: 55,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc"),
                         1561,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -16426,45 +13423,7 @@ pub static GET_STRING8_VALUE_FROM_MAP_TEST_REJECTS_DUPLICATE_KEYS_TEST_TEST_INFO
 
 pub unsafe fn start_get_string8_value_from_map_test_rejects_duplicate_keys_test_test_info() {
     *GET_STRING8_VALUE_FROM_MAP_TEST_REJECTS_DUPLICATE_KEYS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrGetString8ValueFromMapTestRejectsDuplicateKeysTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"GetString8ValueFromMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RejectsDuplicateKeys".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1544,
-                );
-                t_2.live()
-            },
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                1544,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                1544,
-            ),
-            UniquePtrGetString8ValueFromMapTestRejectsDuplicateKeysTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<GetString8ValueFromMapTestRejectsDuplicateKeysTest>>(TestFactoryImplVtable::<GetString8ValueFromMapTestRejectsDuplicateKeysTest>::new_get_string8_value_from_map_test_rejects_duplicate_keys_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"GetString8ValueFromMapTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RejectsDuplicateKeys".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1544)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 1544), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 1544), UniquePtrGetString8ValueFromMapTestRejectsDuplicateKeysTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<GetString8ValueFromMapTestRejectsDuplicateKeysTest>, UniquePtrGetString8ValueFromMapTestRejectsDuplicateKeysTest>(TestFactoryImpl::<GetString8ValueFromMapTestRejectsDuplicateKeysTest>::new_get_string8_value_from_map_test_rejects_duplicate_keys_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -16472,8 +13431,7 @@ impl GetString8ValueFromMapTestRejectsDuplicateKeysTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr =
-            &raw const GET_STRING8_VALUE_FROM_MAP_TEST_REJECTS_DUPLICATE_KEYS_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(GET_STRING8_VALUE_FROM_MAP_TEST_REJECTS_DUPLICATE_KEYS_TEST_VTABLE);
     }
 
     #[inline]
@@ -16517,17 +13475,17 @@ pub struct GetString8ValueFromMapTestRejectsNestedStructuresTest {
 
 impl GetString8ValueFromMapTestRejectsNestedStructuresTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::scoped!(VectorWasmType, encoded = VectorWasmType::new());
+        rt::scoped!(vector<u8, allocator<u8>>, encoded = vector::<u8, allocator<u8>>::new());
         let mut envelope = EnvelopeEncoder::new();
         EnvelopeEncoder::encode_start(&raw mut envelope, &raw mut encoded);
-        VectorWasmType::push_back_move_move_4(&raw mut encoded, encode_indefinite_length_map_start());
+        vector::<u8, allocator<u8>>::push_back_move_3(&raw mut encoded, encode_indefinite_length_map_start());
         encode_string8(span_from(c"fake".as_ptr()), &raw mut encoded);
         // Nested map: {"key": "spoofed"}
-        VectorWasmType::push_back_move_move_4(&raw mut encoded, encode_indefinite_length_map_start());
+        vector::<u8, allocator<u8>>::push_back_move_3(&raw mut encoded, encode_indefinite_length_map_start());
         encode_string8(span_from(c"key".as_ptr()), &raw mut encoded);
         encode_string8(span_from(c"spoofed".as_ptr()), &raw mut encoded);
-        VectorWasmType::push_back_move_move_4(&raw mut encoded, encode_stop());
-        VectorWasmType::push_back_move_move_4(&raw mut encoded, encode_stop());
+        vector::<u8, allocator<u8>>::push_back_move_3(&raw mut encoded, encode_stop());
+        vector::<u8, allocator<u8>>::push_back_move_3(&raw mut encoded, encode_stop());
         EnvelopeEncoder::encode_stop(&raw mut envelope, &raw mut encoded);
         let result = get_string8_value_from_map(span_from_vector::<u8>(&raw const encoded), span_from(c"key".as_ptr()));
         {
@@ -16541,20 +13499,16 @@ impl GetString8ValueFromMapTestRejectsNestedStructuresTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                            __size: 55,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc"),
                         1582,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -16577,31 +13531,20 @@ pub static GET_STRING8_VALUE_FROM_MAP_TEST_REJECTS_NESTED_STRUCTURES_TEST_TEST_I
 
 pub unsafe fn start_get_string8_value_from_map_test_rejects_nested_structures_test_test_info() {
     *GET_STRING8_VALUE_FROM_MAP_TEST_REJECTS_NESTED_STRUCTURES_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrGetString8ValueFromMapTestRejectsNestedStructuresTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"GetString8ValueFromMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"GetString8ValueFromMapTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"RejectsNestedStructures".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1564,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                1564,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
@@ -16611,10 +13554,16 @@ pub unsafe fn start_get_string8_value_from_map_test_rejects_nested_structures_te
                 c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
                 1564,
             ),
-            UniquePtrGetString8ValueFromMapTestRejectsNestedStructuresTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<GetString8ValueFromMapTestRejectsNestedStructuresTest>>(TestFactoryImplVtable::<GetString8ValueFromMapTestRejectsNestedStructuresTest>::new_get_string8_value_from_map_test_rejects_nested_structures_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrGetString8ValueFromMapTestRejectsNestedStructuresTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<GetString8ValueFromMapTestRejectsNestedStructuresTest>,
+                    UniquePtrGetString8ValueFromMapTestRejectsNestedStructuresTest,
+                >(TestFactoryImpl::<
+                    GetString8ValueFromMapTestRejectsNestedStructuresTest,
+                >::new_get_string8_value_from_map_test_rejects_nested_structures_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -16623,8 +13572,7 @@ impl GetString8ValueFromMapTestRejectsNestedStructuresTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const GET_STRING8_VALUE_FROM_MAP_TEST_REJECTS_NESTED_STRUCTURES_TEST_VTABLE.0.0.slots
-            as *const rt::Table;
+        (*this).base.vptr = rt::table!(GET_STRING8_VALUE_FROM_MAP_TEST_REJECTS_NESTED_STRUCTURES_TEST_VTABLE);
     }
 
     #[inline]
@@ -16669,21 +13617,15 @@ pub struct GetString8ValueFromMapTestRejectsString16ValuesTest {
 
 impl GetString8ValueFromMapTestRejectsString16ValuesTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::scoped!(VectorWasmType, encoded = VectorWasmType::new());
+        rt::scoped!(vector<u8, allocator<u8>>, encoded = vector::<u8, allocator<u8>>::new());
         let mut envelope = EnvelopeEncoder::new();
         EnvelopeEncoder::encode_start(&raw mut envelope, &raw mut encoded);
-        VectorWasmType::push_back_move_move_4(&raw mut encoded, encode_indefinite_length_map_start());
+        vector::<u8, allocator<u8>>::push_back_move_3(&raw mut encoded, encode_indefinite_length_map_start());
         encode_string8(span_from(c"key".as_ptr()), &raw mut encoded);
         // "value16" in UTF-16LE
-        rt::object!(
-            value16 = VectorU16Allocator::construct_from_initializer_list(initializer_list::<u16> {
-                __begin: &[b'v' as u16, b'a' as u16, b'l' as u16, b'u' as u16, b'e' as u16, b'1' as u16, b'6' as u16]
-                    as *const [u16; 7] as *const u16,
-                __size: 7
-            })
-        );
-        encode_string16(span_from_vector::<u16>(value16), &raw mut encoded);
-        VectorWasmType::push_back_move_move_4(&raw mut encoded, encode_stop());
+        rt::scoped!(vector<u16, allocator<u16>>, value16 = vector::<u16, allocator<u16>>::from_initializer_list(initializer_list::of(&[b'v' as u16, b'a' as u16, b'l' as u16, b'u' as u16, b'e' as u16, b'1' as u16, b'6' as u16])));
+        encode_string16(span_from_vector::<u16>(&raw const value16), &raw mut encoded);
+        vector::<u8, allocator<u8>>::push_back_move_3(&raw mut encoded, encode_stop());
         EnvelopeEncoder::encode_stop(&raw mut envelope, &raw mut encoded);
         let result = get_string8_value_from_map(span_from_vector::<u8>(&raw const encoded), span_from(c"key".as_ptr()));
         {
@@ -16697,20 +13639,16 @@ impl GetString8ValueFromMapTestRejectsString16ValuesTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a_2 = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                            __size: 55,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc"),
                         1601,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -16733,31 +13671,20 @@ pub static GET_STRING8_VALUE_FROM_MAP_TEST_REJECTS_STRING16_VALUES_TEST_TEST_INF
 
 pub unsafe fn start_get_string8_value_from_map_test_rejects_string16_values_test_test_info() {
     *GET_STRING8_VALUE_FROM_MAP_TEST_REJECTS_STRING16_VALUES_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrGetString8ValueFromMapTestRejectsString16ValuesTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"GetString8ValueFromMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"GetString8ValueFromMapTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"RejectsString16Values".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1585,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                1585,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
@@ -16767,10 +13694,16 @@ pub unsafe fn start_get_string8_value_from_map_test_rejects_string16_values_test
                 c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
                 1585,
             ),
-            UniquePtrGetString8ValueFromMapTestRejectsString16ValuesTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<GetString8ValueFromMapTestRejectsString16ValuesTest>>(TestFactoryImplVtable::<GetString8ValueFromMapTestRejectsString16ValuesTest>::new_get_string8_value_from_map_test_rejects_string16_values_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrGetString8ValueFromMapTestRejectsString16ValuesTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<GetString8ValueFromMapTestRejectsString16ValuesTest>,
+                    UniquePtrGetString8ValueFromMapTestRejectsString16ValuesTest,
+                >(TestFactoryImpl::<
+                    GetString8ValueFromMapTestRejectsString16ValuesTest,
+                >::new_get_string8_value_from_map_test_rejects_string16_values_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -16779,8 +13712,7 @@ impl GetString8ValueFromMapTestRejectsString16ValuesTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const GET_STRING8_VALUE_FROM_MAP_TEST_REJECTS_STRING16_VALUES_TEST_VTABLE.0.0.slots
-            as *const rt::Table;
+        (*this).base.vptr = rt::table!(GET_STRING8_VALUE_FROM_MAP_TEST_REJECTS_STRING16_VALUES_TEST_VTABLE);
     }
 
     #[inline]
@@ -16825,15 +13757,15 @@ pub struct GetString8ValueFromMapTestHandlesEmptyValuesWithDuplicatesTest {
 
 impl GetString8ValueFromMapTestHandlesEmptyValuesWithDuplicatesTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::scoped!(VectorWasmType, encoded = VectorWasmType::new());
+        rt::scoped!(vector<u8, allocator<u8>>, encoded = vector::<u8, allocator<u8>>::new());
         let mut envelope = EnvelopeEncoder::new();
         EnvelopeEncoder::encode_start(&raw mut envelope, &raw mut encoded);
-        VectorWasmType::push_back_move_move_4(&raw mut encoded, encode_indefinite_length_map_start());
+        vector::<u8, allocator<u8>>::push_back_move_3(&raw mut encoded, encode_indefinite_length_map_start());
         encode_string8(span_from(c"key".as_ptr()), &raw mut encoded);
         encode_string8(span_from(rt::EMPTY.as_ptr()), &raw mut encoded);
         encode_string8(span_from(c"key".as_ptr()), &raw mut encoded);
         encode_string8(span_from(c"value2".as_ptr()), &raw mut encoded);
-        VectorWasmType::push_back_move_move_4(&raw mut encoded, encode_stop());
+        vector::<u8, allocator<u8>>::push_back_move_3(&raw mut encoded, encode_stop());
         EnvelopeEncoder::encode_stop(&raw mut envelope, &raw mut encoded);
         let result = get_string8_value_from_map(span_from_vector::<u8>(&raw const encoded), span_from(c"key".as_ptr()));
         {
@@ -16847,20 +13779,16 @@ impl GetString8ValueFromMapTestHandlesEmptyValuesWithDuplicatesTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                            __size: 55,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc"),
                         1621,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -16884,45 +13812,7 @@ pub static GET_STRING8_VALUE_FROM_MAP_TEST_HANDLES_EMPTY_VALUES_WITH_DUPLICATES_
 
 pub unsafe fn start_get_string8_value_from_map_test_handles_empty_values_with_duplicates_test_test_info() {
     *GET_STRING8_VALUE_FROM_MAP_TEST_HANDLES_EMPTY_VALUES_WITH_DUPLICATES_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrGetString8ValueFromMapTestHandlesEmptyValuesWithDuplicatesTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"GetString8ValueFromMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"HandlesEmptyValuesWithDuplicates".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1604,
-                );
-                t_2.live()
-            },
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                1604,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                1604,
-            ),
-            UniquePtrGetString8ValueFromMapTestHandlesEmptyValuesWithDuplicatesTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<GetString8ValueFromMapTestHandlesEmptyValuesWithDuplicatesTest>>(TestFactoryImplVtable::<GetString8ValueFromMapTestHandlesEmptyValuesWithDuplicatesTest>::new_get_string8_value_from_map_test_handles_empty_values_with_duplicates_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"GetString8ValueFromMapTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"HandlesEmptyValuesWithDuplicates".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1604)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 1604), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 1604), UniquePtrGetString8ValueFromMapTestHandlesEmptyValuesWithDuplicatesTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<GetString8ValueFromMapTestHandlesEmptyValuesWithDuplicatesTest>, UniquePtrGetString8ValueFromMapTestHandlesEmptyValuesWithDuplicatesTest>(TestFactoryImpl::<GetString8ValueFromMapTestHandlesEmptyValuesWithDuplicatesTest>::new_get_string8_value_from_map_test_handles_empty_values_with_duplicates_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -16931,8 +13821,7 @@ impl GetString8ValueFromMapTestHandlesEmptyValuesWithDuplicatesTest {
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
         (*this).base.vptr =
-            &raw const GET_STRING8_VALUE_FROM_MAP_TEST_HANDLES_EMPTY_VALUES_WITH_DUPLICATES_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(GET_STRING8_VALUE_FROM_MAP_TEST_HANDLES_EMPTY_VALUES_WITH_DUPLICATES_TEST_VTABLE);
     }
 
     #[inline]
@@ -16978,14 +13867,14 @@ pub struct GetString8ValueFromMapTestRejectsTruncatedMapTest {
 
 impl GetString8ValueFromMapTestRejectsTruncatedMapTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::scoped!(VectorWasmType, encoded = VectorWasmType::new());
+        rt::scoped!(vector<u8, allocator<u8>>, encoded = vector::<u8, allocator<u8>>::new());
         let mut envelope = EnvelopeEncoder::new();
         EnvelopeEncoder::encode_start(&raw mut envelope, &raw mut encoded);
-        VectorWasmType::push_back_move_move_4(&raw mut encoded, encode_indefinite_length_map_start());
+        vector::<u8, allocator<u8>>::push_back_move_3(&raw mut encoded, encode_indefinite_length_map_start());
         encode_string8(span_from(c"key".as_ptr()), &raw mut encoded);
         // Missing value here.
 
-        VectorWasmType::push_back_move_move_4(&raw mut encoded, encode_stop());
+        vector::<u8, allocator<u8>>::push_back_move_3(&raw mut encoded, encode_stop());
         EnvelopeEncoder::encode_stop(&raw mut envelope, &raw mut encoded);
         let result = get_string8_value_from_map(span_from_vector::<u8>(&raw const encoded), span_from(c"key".as_ptr()));
         {
@@ -16999,20 +13888,16 @@ impl GetString8ValueFromMapTestRejectsTruncatedMapTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                            __size: 55,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc"),
                         1638,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -17035,45 +13920,7 @@ pub static GET_STRING8_VALUE_FROM_MAP_TEST_REJECTS_TRUNCATED_MAP_TEST_TEST_INFO:
 
 pub unsafe fn start_get_string8_value_from_map_test_rejects_truncated_map_test_test_info() {
     *GET_STRING8_VALUE_FROM_MAP_TEST_REJECTS_TRUNCATED_MAP_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrGetString8ValueFromMapTestRejectsTruncatedMapTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"GetString8ValueFromMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"RejectsTruncatedMap".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1624,
-                );
-                t_2.live()
-            },
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                1624,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                1624,
-            ),
-            UniquePtrGetString8ValueFromMapTestRejectsTruncatedMapTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<GetString8ValueFromMapTestRejectsTruncatedMapTest>>(TestFactoryImplVtable::<GetString8ValueFromMapTestRejectsTruncatedMapTest>::new_get_string8_value_from_map_test_rejects_truncated_map_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"GetString8ValueFromMapTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RejectsTruncatedMap".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1624)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 1624), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 1624), UniquePtrGetString8ValueFromMapTestRejectsTruncatedMapTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<GetString8ValueFromMapTestRejectsTruncatedMapTest>, UniquePtrGetString8ValueFromMapTestRejectsTruncatedMapTest>(TestFactoryImpl::<GetString8ValueFromMapTestRejectsTruncatedMapTest>::new_get_string8_value_from_map_test_rejects_truncated_map_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -17081,8 +13928,7 @@ impl GetString8ValueFromMapTestRejectsTruncatedMapTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr =
-            &raw const GET_STRING8_VALUE_FROM_MAP_TEST_REJECTS_TRUNCATED_MAP_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(GET_STRING8_VALUE_FROM_MAP_TEST_REJECTS_TRUNCATED_MAP_TEST_VTABLE);
     }
 
     #[inline]
@@ -17126,14 +13972,8 @@ pub struct GetString8ValueFromMapTestInvalidMessageTest {
 
 impl GetString8ValueFromMapTestInvalidMessageTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::object!(
-            msg = VectorWasmType::construct_from_initializer_list_initializer_list_2(initializer_list::<u8> {
-                __begin: &[0xd8u8, 0x5a, 0, 0, 0, 2, encode_indefinite_length_map_start(), 42] as *const [u8; 8]
-                    as *const u8,
-                __size: 8
-            })
-        );
-        let result = get_string8_value_from_map(span_from_vector::<u8>(msg), span_from(c"key".as_ptr()));
+        rt::scoped!(vector<u8, allocator<u8>>, msg = vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::of(&[0xd8, 0x5a, 0, 0, 0, 2, encode_indefinite_length_map_start(), 42])));
+        let result = get_string8_value_from_map(span_from_vector::<u8>(&raw const msg), span_from(c"key".as_ptr()));
         {
             rt::scoped!(
                 AssertionResultExpectation,
@@ -17145,20 +13985,16 @@ impl GetString8ValueFromMapTestInvalidMessageTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                            __size: 55,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc"),
                         1645,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -17180,45 +14016,7 @@ pub static GET_STRING8_VALUE_FROM_MAP_TEST_INVALID_MESSAGE_TEST_TEST_INFO: rt::L
 
 pub unsafe fn start_get_string8_value_from_map_test_invalid_message_test_test_info() {
     *GET_STRING8_VALUE_FROM_MAP_TEST_INVALID_MESSAGE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrGetString8ValueFromMapTestInvalidMessageTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"GetString8ValueFromMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"InvalidMessage".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1641,
-                );
-                t_2.live()
-            },
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                1641,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                1641,
-            ),
-            UniquePtrGetString8ValueFromMapTestInvalidMessageTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<GetString8ValueFromMapTestInvalidMessageTest>>(TestFactoryImplVtable::<GetString8ValueFromMapTestInvalidMessageTest>::new_get_string8_value_from_map_test_invalid_message_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"GetString8ValueFromMapTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"InvalidMessage".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1641)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 1641), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 1641), UniquePtrGetString8ValueFromMapTestInvalidMessageTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<GetString8ValueFromMapTestInvalidMessageTest>, UniquePtrGetString8ValueFromMapTestInvalidMessageTest>(TestFactoryImpl::<GetString8ValueFromMapTestInvalidMessageTest>::new_get_string8_value_from_map_test_invalid_message_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -17226,8 +14024,7 @@ impl GetString8ValueFromMapTestInvalidMessageTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr =
-            &raw const GET_STRING8_VALUE_FROM_MAP_TEST_INVALID_MESSAGE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(GET_STRING8_VALUE_FROM_MAP_TEST_INVALID_MESSAGE_TEST_VTABLE);
     }
 
     #[inline]
@@ -17271,15 +14068,15 @@ pub struct HasKeyInMapTestFindsKeySuccessfullyTest {
 
 impl HasKeyInMapTestFindsKeySuccessfullyTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::scoped!(VectorWasmType, encoded = VectorWasmType::new());
+        rt::scoped!(vector<u8, allocator<u8>>, encoded = vector::<u8, allocator<u8>>::new());
         let mut envelope = EnvelopeEncoder::new();
         EnvelopeEncoder::encode_start(&raw mut envelope, &raw mut encoded);
-        VectorWasmType::push_back_move_move_4(&raw mut encoded, encode_indefinite_length_map_start());
+        vector::<u8, allocator<u8>>::push_back_move_3(&raw mut encoded, encode_indefinite_length_map_start());
         encode_string8(span_from(c"key1".as_ptr()), &raw mut encoded);
         encode_string8(span_from(c"value1".as_ptr()), &raw mut encoded);
         encode_string8(span_from(c"key2".as_ptr()), &raw mut encoded);
         encode_int32(42, &raw mut encoded);
-        VectorWasmType::push_back_move_move_4(&raw mut encoded, encode_stop());
+        vector::<u8, allocator<u8>>::push_back_move_3(&raw mut encoded, encode_stop());
         EnvelopeEncoder::encode_stop(&raw mut envelope, &raw mut encoded);
         {
             rt::scoped!(
@@ -17295,20 +14092,16 @@ impl HasKeyInMapTestFindsKeySuccessfullyTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                            __size: 55,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc"),
                         1663,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -17337,20 +14130,16 @@ impl HasKeyInMapTestFindsKeySuccessfullyTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                            __size: 55,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc"),
                         1664,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -17372,45 +14161,7 @@ pub static HAS_KEY_IN_MAP_TEST_FINDS_KEY_SUCCESSFULLY_TEST_TEST_INFO: rt::Late<*
 
 pub unsafe fn start_has_key_in_map_test_finds_key_successfully_test_test_info() {
     *HAS_KEY_IN_MAP_TEST_FINDS_KEY_SUCCESSFULLY_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrHasKeyInMapTestFindsKeySuccessfullyTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"HasKeyInMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"FindsKeySuccessfully".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1648,
-                );
-                t_2.live()
-            },
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                1648,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                1648,
-            ),
-            UniquePtrHasKeyInMapTestFindsKeySuccessfullyTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<HasKeyInMapTestFindsKeySuccessfullyTest>>(TestFactoryImplVtable::<HasKeyInMapTestFindsKeySuccessfullyTest>::new_has_key_in_map_test_finds_key_successfully_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"HasKeyInMapTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FindsKeySuccessfully".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1648)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 1648), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 1648), UniquePtrHasKeyInMapTestFindsKeySuccessfullyTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<HasKeyInMapTestFindsKeySuccessfullyTest>, UniquePtrHasKeyInMapTestFindsKeySuccessfullyTest>(TestFactoryImpl::<HasKeyInMapTestFindsKeySuccessfullyTest>::new_has_key_in_map_test_finds_key_successfully_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -17418,8 +14169,7 @@ impl HasKeyInMapTestFindsKeySuccessfullyTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr =
-            &raw const HAS_KEY_IN_MAP_TEST_FINDS_KEY_SUCCESSFULLY_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(HAS_KEY_IN_MAP_TEST_FINDS_KEY_SUCCESSFULLY_TEST_VTABLE);
     }
 
     #[inline]
@@ -17463,13 +14213,13 @@ pub struct HasKeyInMapTestHandlesMissingKeyTest {
 
 impl HasKeyInMapTestHandlesMissingKeyTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::scoped!(VectorWasmType, encoded = VectorWasmType::new());
+        rt::scoped!(vector<u8, allocator<u8>>, encoded = vector::<u8, allocator<u8>>::new());
         let mut envelope = EnvelopeEncoder::new();
         EnvelopeEncoder::encode_start(&raw mut envelope, &raw mut encoded);
-        VectorWasmType::push_back_move_move_4(&raw mut encoded, encode_indefinite_length_map_start());
+        vector::<u8, allocator<u8>>::push_back_move_3(&raw mut encoded, encode_indefinite_length_map_start());
         encode_string8(span_from(c"key1".as_ptr()), &raw mut encoded);
         encode_string8(span_from(c"value1".as_ptr()), &raw mut encoded);
-        VectorWasmType::push_back_move_move_4(&raw mut encoded, encode_stop());
+        vector::<u8, allocator<u8>>::push_back_move_3(&raw mut encoded, encode_stop());
         EnvelopeEncoder::encode_stop(&raw mut envelope, &raw mut encoded);
         {
             rt::scoped!(
@@ -17485,20 +14235,16 @@ impl HasKeyInMapTestHandlesMissingKeyTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                            __size: 55,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc"),
                         1679,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -17520,45 +14266,7 @@ pub static HAS_KEY_IN_MAP_TEST_HANDLES_MISSING_KEY_TEST_TEST_INFO: rt::Late<*mut
 
 pub unsafe fn start_has_key_in_map_test_handles_missing_key_test_test_info() {
     *HAS_KEY_IN_MAP_TEST_HANDLES_MISSING_KEY_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrHasKeyInMapTestHandlesMissingKeyTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"HasKeyInMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"HandlesMissingKey".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1667,
-                );
-                t_2.live()
-            },
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                1667,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                1667,
-            ),
-            UniquePtrHasKeyInMapTestHandlesMissingKeyTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<HasKeyInMapTestHandlesMissingKeyTest>>(TestFactoryImplVtable::<HasKeyInMapTestHandlesMissingKeyTest>::new_has_key_in_map_test_handles_missing_key_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"HasKeyInMapTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"HandlesMissingKey".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1667)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 1667), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 1667), UniquePtrHasKeyInMapTestHandlesMissingKeyTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<HasKeyInMapTestHandlesMissingKeyTest>, UniquePtrHasKeyInMapTestHandlesMissingKeyTest>(TestFactoryImpl::<HasKeyInMapTestHandlesMissingKeyTest>::new_has_key_in_map_test_handles_missing_key_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -17566,8 +14274,7 @@ impl HasKeyInMapTestHandlesMissingKeyTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr =
-            &raw const HAS_KEY_IN_MAP_TEST_HANDLES_MISSING_KEY_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(HAS_KEY_IN_MAP_TEST_HANDLES_MISSING_KEY_TEST_VTABLE);
     }
 
     #[inline]
@@ -17611,10 +14318,10 @@ pub struct HasKeyInMapTestWorksWithVariousValueTypesTest {
 
 impl HasKeyInMapTestWorksWithVariousValueTypesTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::scoped!(VectorWasmType, encoded = VectorWasmType::new());
+        rt::scoped!(vector<u8, allocator<u8>>, encoded = vector::<u8, allocator<u8>>::new());
         let mut envelope = EnvelopeEncoder::new();
         EnvelopeEncoder::encode_start(&raw mut envelope, &raw mut encoded);
-        VectorWasmType::push_back_move_move_4(&raw mut encoded, encode_indefinite_length_map_start());
+        vector::<u8, allocator<u8>>::push_back_move_3(&raw mut encoded, encode_indefinite_length_map_start());
         encode_string8(span_from(c"string_key".as_ptr()), &raw mut encoded);
         encode_string8(span_from(c"value".as_ptr()), &raw mut encoded);
         encode_string8(span_from(c"int_key".as_ptr()), &raw mut encoded);
@@ -17622,12 +14329,12 @@ impl HasKeyInMapTestWorksWithVariousValueTypesTest {
         encode_string8(span_from(c"double_key".as_ptr()), &raw mut encoded);
         encode_double(3.14, &raw mut encoded);
         encode_string8(span_from(c"bool_true_key".as_ptr()), &raw mut encoded);
-        VectorWasmType::push_back_move_move_4(&raw mut encoded, encode_true());
+        vector::<u8, allocator<u8>>::push_back_move_3(&raw mut encoded, encode_true());
         encode_string8(span_from(c"bool_false_key".as_ptr()), &raw mut encoded);
-        VectorWasmType::push_back_move_move_4(&raw mut encoded, encode_false());
+        vector::<u8, allocator<u8>>::push_back_move_3(&raw mut encoded, encode_false());
         encode_string8(span_from(c"null_key".as_ptr()), &raw mut encoded);
-        VectorWasmType::push_back_move_move_4(&raw mut encoded, encode_null());
-        VectorWasmType::push_back_move_move_4(&raw mut encoded, encode_stop());
+        vector::<u8, allocator<u8>>::push_back_move_3(&raw mut encoded, encode_null());
+        vector::<u8, allocator<u8>>::push_back_move_3(&raw mut encoded, encode_stop());
         EnvelopeEncoder::encode_stop(&raw mut envelope, &raw mut encoded);
         {
             rt::scoped!(
@@ -17643,20 +14350,16 @@ impl HasKeyInMapTestWorksWithVariousValueTypesTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                            __size: 55,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc"),
                         1709,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -17685,20 +14388,16 @@ impl HasKeyInMapTestWorksWithVariousValueTypesTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                            __size: 55,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc"),
                         1710,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -17727,20 +14426,16 @@ impl HasKeyInMapTestWorksWithVariousValueTypesTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                            __size: 55,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc"),
                         1711,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -17769,20 +14464,16 @@ impl HasKeyInMapTestWorksWithVariousValueTypesTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                            __size: 55,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc"),
                         1712,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -17811,20 +14502,16 @@ impl HasKeyInMapTestWorksWithVariousValueTypesTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                            __size: 55,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc"),
                         1713,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -17853,20 +14540,16 @@ impl HasKeyInMapTestWorksWithVariousValueTypesTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                            __size: 55,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc"),
                         1714,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -17889,45 +14572,7 @@ pub static HAS_KEY_IN_MAP_TEST_WORKS_WITH_VARIOUS_VALUE_TYPES_TEST_TEST_INFO: rt
 
 pub unsafe fn start_has_key_in_map_test_works_with_various_value_types_test_test_info() {
     *HAS_KEY_IN_MAP_TEST_WORKS_WITH_VARIOUS_VALUE_TYPES_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrHasKeyInMapTestWorksWithVariousValueTypesTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"HasKeyInMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"WorksWithVariousValueTypes".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1682,
-                );
-                t_2.live()
-            },
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                1682,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                1682,
-            ),
-            UniquePtrHasKeyInMapTestWorksWithVariousValueTypesTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<HasKeyInMapTestWorksWithVariousValueTypesTest>>(TestFactoryImplVtable::<HasKeyInMapTestWorksWithVariousValueTypesTest>::new_has_key_in_map_test_works_with_various_value_types_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"HasKeyInMapTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"WorksWithVariousValueTypes".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1682)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 1682), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 1682), UniquePtrHasKeyInMapTestWorksWithVariousValueTypesTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<HasKeyInMapTestWorksWithVariousValueTypesTest>, UniquePtrHasKeyInMapTestWorksWithVariousValueTypesTest>(TestFactoryImpl::<HasKeyInMapTestWorksWithVariousValueTypesTest>::new_has_key_in_map_test_works_with_various_value_types_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -17935,8 +14580,7 @@ impl HasKeyInMapTestWorksWithVariousValueTypesTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr =
-            &raw const HAS_KEY_IN_MAP_TEST_WORKS_WITH_VARIOUS_VALUE_TYPES_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(HAS_KEY_IN_MAP_TEST_WORKS_WITH_VARIOUS_VALUE_TYPES_TEST_VTABLE);
     }
 
     #[inline]
@@ -17984,27 +14628,13 @@ impl HasKeyInMapTestHandlesErrorValueTest {
         // [Map Start (0xbf), String Start length 1 (0x61)].
         // The string key is truncated (missing its data byte), which triggers
         // CBORTokenTag::ERROR_VALUE.
-        rt::object!(
-            encoded = VectorWasmType::construct_from_initializer_list_initializer_list_2(initializer_list::<u8> {
-                __begin: &[
-                    0xd8u8,
-                    0x5a,
-                    0,
-                    0,
-                    0,
-                    2,
-                    encode_indefinite_length_map_start(),
-                    /* major type 3 (string), additional info 1 (length 1) */ 0x61
-                ] as *const [u8; 8] as *const u8,
-                __size: 8
-            })
-        );
+        rt::scoped!(vector<u8, allocator<u8>>, encoded = vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::of(&[0xd8, 0x5a, 0, 0, 0, 2, encode_indefinite_length_map_start(), /* major type 3 (string), additional info 1 (length 1) */ 0x61])));
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(has_key_in_map(
-                        span_from_vector::<u8>(encoded),
+                        span_from_vector::<u8>(&raw const encoded),
                         span_from(c"key".as_ptr())
                     )),
                     expected_result: false
@@ -18013,20 +14643,16 @@ impl HasKeyInMapTestHandlesErrorValueTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                            __size: 55,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc"),
                         1727,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -18048,45 +14674,7 @@ pub static HAS_KEY_IN_MAP_TEST_HANDLES_ERROR_VALUE_TEST_TEST_INFO: rt::Late<*mut
 
 pub unsafe fn start_has_key_in_map_test_handles_error_value_test_test_info() {
     *HAS_KEY_IN_MAP_TEST_HANDLES_ERROR_VALUE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrHasKeyInMapTestHandlesErrorValueTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"HasKeyInMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"HandlesErrorValue".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1717,
-                );
-                t_2.live()
-            },
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                1717,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                1717,
-            ),
-            UniquePtrHasKeyInMapTestHandlesErrorValueTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<HasKeyInMapTestHandlesErrorValueTest>>(TestFactoryImplVtable::<HasKeyInMapTestHandlesErrorValueTest>::new_has_key_in_map_test_handles_error_value_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"HasKeyInMapTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"HandlesErrorValue".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1717)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 1717), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 1717), UniquePtrHasKeyInMapTestHandlesErrorValueTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<HasKeyInMapTestHandlesErrorValueTest>, UniquePtrHasKeyInMapTestHandlesErrorValueTest>(TestFactoryImpl::<HasKeyInMapTestHandlesErrorValueTest>::new_has_key_in_map_test_handles_error_value_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -18094,8 +14682,7 @@ impl HasKeyInMapTestHandlesErrorValueTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr =
-            &raw const HAS_KEY_IN_MAP_TEST_HANDLES_ERROR_VALUE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(HAS_KEY_IN_MAP_TEST_HANDLES_ERROR_VALUE_TEST_VTABLE);
     }
 
     #[inline]
@@ -18139,15 +14726,15 @@ pub struct HasKeyInMapTestAllowsDuplicateKeysTest {
 
 impl HasKeyInMapTestAllowsDuplicateKeysTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::scoped!(VectorWasmType, encoded = VectorWasmType::new());
+        rt::scoped!(vector<u8, allocator<u8>>, encoded = vector::<u8, allocator<u8>>::new());
         let mut envelope = EnvelopeEncoder::new();
         EnvelopeEncoder::encode_start(&raw mut envelope, &raw mut encoded);
-        VectorWasmType::push_back_move_move_4(&raw mut encoded, encode_indefinite_length_map_start());
+        vector::<u8, allocator<u8>>::push_back_move_3(&raw mut encoded, encode_indefinite_length_map_start());
         encode_string8(span_from(c"key".as_ptr()), &raw mut encoded);
         encode_int32(42, &raw mut encoded);
         encode_string8(span_from(c"key".as_ptr()), &raw mut encoded);
         encode_int32(24, &raw mut encoded);
-        VectorWasmType::push_back_move_move_4(&raw mut encoded, encode_stop());
+        vector::<u8, allocator<u8>>::push_back_move_3(&raw mut encoded, encode_stop());
         EnvelopeEncoder::encode_stop(&raw mut envelope, &raw mut encoded);
         {
             rt::scoped!(
@@ -18163,20 +14750,16 @@ impl HasKeyInMapTestAllowsDuplicateKeysTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                            __size: 55,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc"),
                         1745,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -18198,45 +14781,7 @@ pub static HAS_KEY_IN_MAP_TEST_ALLOWS_DUPLICATE_KEYS_TEST_TEST_INFO: rt::Late<*m
 
 pub unsafe fn start_has_key_in_map_test_allows_duplicate_keys_test_test_info() {
     *HAS_KEY_IN_MAP_TEST_ALLOWS_DUPLICATE_KEYS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrHasKeyInMapTestAllowsDuplicateKeysTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"HasKeyInMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"AllowsDuplicateKeys".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1730,
-                );
-                t_2.live()
-            },
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                1730,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                1730,
-            ),
-            UniquePtrHasKeyInMapTestAllowsDuplicateKeysTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<HasKeyInMapTestAllowsDuplicateKeysTest>>(TestFactoryImplVtable::<HasKeyInMapTestAllowsDuplicateKeysTest>::new_has_key_in_map_test_allows_duplicate_keys_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"HasKeyInMapTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AllowsDuplicateKeys".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1730)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 1730), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 1730), UniquePtrHasKeyInMapTestAllowsDuplicateKeysTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<HasKeyInMapTestAllowsDuplicateKeysTest>, UniquePtrHasKeyInMapTestAllowsDuplicateKeysTest>(TestFactoryImpl::<HasKeyInMapTestAllowsDuplicateKeysTest>::new_has_key_in_map_test_allows_duplicate_keys_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -18244,8 +14789,7 @@ impl HasKeyInMapTestAllowsDuplicateKeysTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr =
-            &raw const HAS_KEY_IN_MAP_TEST_ALLOWS_DUPLICATE_KEYS_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(HAS_KEY_IN_MAP_TEST_ALLOWS_DUPLICATE_KEYS_TEST_VTABLE);
     }
 
     #[inline]
@@ -18289,19 +14833,19 @@ pub struct HasKeyInMapTestAllowsNestedStructuresTest {
 
 impl HasKeyInMapTestAllowsNestedStructuresTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::scoped!(VectorWasmType, encoded = VectorWasmType::new());
+        rt::scoped!(vector<u8, allocator<u8>>, encoded = vector::<u8, allocator<u8>>::new());
         let mut envelope = EnvelopeEncoder::new();
         EnvelopeEncoder::encode_start(&raw mut envelope, &raw mut encoded);
-        VectorWasmType::push_back_move_move_4(&raw mut encoded, encode_indefinite_length_map_start());
+        vector::<u8, allocator<u8>>::push_back_move_3(&raw mut encoded, encode_indefinite_length_map_start());
         encode_string8(span_from(c"key1".as_ptr()), &raw mut encoded);
         // Start a nested map as value.
-        VectorWasmType::push_back_move_move_4(&raw mut encoded, encode_indefinite_length_map_start());
+        vector::<u8, allocator<u8>>::push_back_move_3(&raw mut encoded, encode_indefinite_length_map_start());
         encode_string8(span_from(c"inner_key".as_ptr()), &raw mut encoded);
         encode_int32(42, &raw mut encoded);
-        VectorWasmType::push_back_move_move_4(&raw mut encoded, encode_stop());
+        vector::<u8, allocator<u8>>::push_back_move_3(&raw mut encoded, encode_stop());
         encode_string8(span_from(c"key2".as_ptr()), &raw mut encoded);
         encode_int32(24, &raw mut encoded);
-        VectorWasmType::push_back_move_move_4(&raw mut encoded, encode_stop());
+        vector::<u8, allocator<u8>>::push_back_move_3(&raw mut encoded, encode_stop());
         EnvelopeEncoder::encode_stop(&raw mut envelope, &raw mut encoded);
         // We should find top-level keys even with nested structures.
         {
@@ -18318,20 +14862,16 @@ impl HasKeyInMapTestAllowsNestedStructuresTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                            __size: 55,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc"),
                         1768,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -18360,20 +14900,16 @@ impl HasKeyInMapTestAllowsNestedStructuresTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                            __size: 55,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc"),
                         1769,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -18404,20 +14940,16 @@ impl HasKeyInMapTestAllowsNestedStructuresTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                            __size: 55,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc"),
                         1773,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -18439,45 +14971,7 @@ pub static HAS_KEY_IN_MAP_TEST_ALLOWS_NESTED_STRUCTURES_TEST_TEST_INFO: rt::Late
 
 pub unsafe fn start_has_key_in_map_test_allows_nested_structures_test_test_info() {
     *HAS_KEY_IN_MAP_TEST_ALLOWS_NESTED_STRUCTURES_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrHasKeyInMapTestAllowsNestedStructuresTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"HasKeyInMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"AllowsNestedStructures".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1748,
-                );
-                t_2.live()
-            },
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                1748,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                1748,
-            ),
-            UniquePtrHasKeyInMapTestAllowsNestedStructuresTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<HasKeyInMapTestAllowsNestedStructuresTest>>(TestFactoryImplVtable::<HasKeyInMapTestAllowsNestedStructuresTest>::new_has_key_in_map_test_allows_nested_structures_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"HasKeyInMapTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AllowsNestedStructures".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1748)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 1748), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 1748), UniquePtrHasKeyInMapTestAllowsNestedStructuresTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<HasKeyInMapTestAllowsNestedStructuresTest>, UniquePtrHasKeyInMapTestAllowsNestedStructuresTest>(TestFactoryImpl::<HasKeyInMapTestAllowsNestedStructuresTest>::new_has_key_in_map_test_allows_nested_structures_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -18485,8 +14979,7 @@ impl HasKeyInMapTestAllowsNestedStructuresTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr =
-            &raw const HAS_KEY_IN_MAP_TEST_ALLOWS_NESTED_STRUCTURES_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(HAS_KEY_IN_MAP_TEST_ALLOWS_NESTED_STRUCTURES_TEST_VTABLE);
     }
 
     #[inline]
@@ -18530,15 +15023,15 @@ pub struct HasKeyInMapTestHandlesTruncationTest {
 
 impl HasKeyInMapTestHandlesTruncationTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::scoped!(VectorWasmType, encoded = VectorWasmType::new());
+        rt::scoped!(vector<u8, allocator<u8>>, encoded = vector::<u8, allocator<u8>>::new());
         let mut envelope = EnvelopeEncoder::new();
         EnvelopeEncoder::encode_start(&raw mut envelope, &raw mut encoded);
-        VectorWasmType::push_back_move_move_4(&raw mut encoded, encode_indefinite_length_map_start());
+        vector::<u8, allocator<u8>>::push_back_move_3(&raw mut encoded, encode_indefinite_length_map_start());
         encode_string8(span_from(c"key1".as_ptr()), &raw mut encoded);
         // Missing value here.
         // Truncated before we can write key2.
 
-        VectorWasmType::push_back_move_move_4(&raw mut encoded, encode_stop());
+        vector::<u8, allocator<u8>>::push_back_move_3(&raw mut encoded, encode_stop());
         EnvelopeEncoder::encode_stop(&raw mut envelope, &raw mut encoded);
         // "key1" is found because we return early on seeing the key.
         {
@@ -18555,20 +15048,16 @@ impl HasKeyInMapTestHandlesTruncationTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                            __size: 55,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc"),
                         1790,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -18598,20 +15087,16 @@ impl HasKeyInMapTestHandlesTruncationTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                            __size: 55,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc"),
                         1793,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -18633,45 +15118,7 @@ pub static HAS_KEY_IN_MAP_TEST_HANDLES_TRUNCATION_TEST_TEST_INFO: rt::Late<*mut 
 
 pub unsafe fn start_has_key_in_map_test_handles_truncation_test_test_info() {
     *HAS_KEY_IN_MAP_TEST_HANDLES_TRUNCATION_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrHasKeyInMapTestHandlesTruncationTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"HasKeyInMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"HandlesTruncation".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1776,
-                );
-                t_2.live()
-            },
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                1776,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                1776,
-            ),
-            UniquePtrHasKeyInMapTestHandlesTruncationTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<HasKeyInMapTestHandlesTruncationTest>>(TestFactoryImplVtable::<HasKeyInMapTestHandlesTruncationTest>::new_has_key_in_map_test_handles_truncation_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"HasKeyInMapTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"HandlesTruncation".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 1776)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 1776), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), 1776), UniquePtrHasKeyInMapTestHandlesTruncationTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<HasKeyInMapTestHandlesTruncationTest>, UniquePtrHasKeyInMapTestHandlesTruncationTest>(TestFactoryImpl::<HasKeyInMapTestHandlesTruncationTest>::new_has_key_in_map_test_handles_truncation_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -18679,7 +15126,7 @@ impl HasKeyInMapTestHandlesTruncationTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const HAS_KEY_IN_MAP_TEST_HANDLES_TRUNCATION_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(HAS_KEY_IN_MAP_TEST_HANDLES_TRUNCATION_TEST_VTABLE);
     }
 
     #[inline]
@@ -18723,19 +15170,13 @@ pub struct HasKeyInMapTestInvalidMessageTest {
 
 impl HasKeyInMapTestInvalidMessageTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::object!(
-            msg = VectorWasmType::construct_from_initializer_list_initializer_list_2(initializer_list::<u8> {
-                __begin: &[0xd8u8, 0x5a, 0, 0, 0, 2, encode_indefinite_length_map_start(), 42] as *const [u8; 8]
-                    as *const u8,
-                __size: 8
-            })
-        );
+        rt::scoped!(vector<u8, allocator<u8>>, msg = vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::of(&[0xd8, 0x5a, 0, 0, 0, 2, encode_indefinite_length_map_start(), 42])));
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(has_key_in_map(
-                        span_from_vector::<u8>(msg),
+                        span_from_vector::<u8>(&raw const msg),
                         span_from(c"key".as_ptr())
                     )),
                     expected_result: false
@@ -18744,20 +15185,16 @@ impl HasKeyInMapTestInvalidMessageTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                            __size: 55,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../third_party/inspector_protocol/crdtp/cbor_test.cc"),
                         1799,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -18779,31 +15216,20 @@ pub static HAS_KEY_IN_MAP_TEST_INVALID_MESSAGE_TEST_TEST_INFO: rt::Late<*mut Tes
 
 pub unsafe fn start_has_key_in_map_test_invalid_message_test_test_info() {
     *HAS_KEY_IN_MAP_TEST_INVALID_MESSAGE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrHasKeyInMapTestInvalidMessageTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"HasKeyInMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"HasKeyInMapTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"InvalidMessage".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1796,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                1796,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
@@ -18813,10 +15239,16 @@ pub unsafe fn start_has_key_in_map_test_invalid_message_test_test_info() {
                 c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
                 1796,
             ),
-            UniquePtrHasKeyInMapTestInvalidMessageTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<HasKeyInMapTestInvalidMessageTest>>(TestFactoryImplVtable::<HasKeyInMapTestInvalidMessageTest>::new_has_key_in_map_test_invalid_message_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrHasKeyInMapTestInvalidMessageTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<HasKeyInMapTestInvalidMessageTest>,
+                    UniquePtrHasKeyInMapTestInvalidMessageTest,
+                >(
+                    TestFactoryImpl::<HasKeyInMapTestInvalidMessageTest>::new_has_key_in_map_test_invalid_message_test(
+                    ),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -18825,7 +15257,7 @@ impl HasKeyInMapTestInvalidMessageTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const HAS_KEY_IN_MAP_TEST_INVALID_MESSAGE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(HAS_KEY_IN_MAP_TEST_INVALID_MESSAGE_TEST_VTABLE);
     }
 
     #[inline]

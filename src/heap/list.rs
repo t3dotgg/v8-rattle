@@ -5,7 +5,6 @@
 // From src/heap/list.h
 
 use crate::lib::utility::exchange;
-use crate::src::heap::mutable_page;
 use crate::src::heap::mutable_page::MutablePage;
 
 #[repr(C)]
@@ -23,7 +22,7 @@ impl<T: Copy> List<T> {
     #[inline]
     pub unsafe fn push_back(this: *mut Self, element: *mut T)
     where
-        T: mutable_page::ListNode,
+        T: ListNode_2,
     {
         if !(*this).back.is_null() {
             Self::insert_after(this, element, (*this).back);
@@ -36,7 +35,7 @@ impl<T: Copy> List<T> {
     #[inline]
     pub unsafe fn push_front(this: *mut Self, element: *mut T)
     where
-        T: mutable_page::ListNode,
+        T: ListNode_2,
     {
         if !(*this).front.is_null() {
             Self::insert_before(this, element, (*this).front);
@@ -49,24 +48,24 @@ impl<T: Copy> List<T> {
     #[inline]
     pub unsafe fn remove(this: *mut Self, element: *mut T)
     where
-        T: mutable_page::ListNode,
+        T: ListNode_2,
     {
         if (*this).back == element {
-            (*this).back = ListNode::<T>::prev(<T as mutable_page::ListNode>::list_node(element));
+            (*this).back = ListNode::<T>::prev(<T as ListNode_2>::list_node(element));
         }
         if (*this).front == element {
-            (*this).front = ListNode::<T>::next(<T as mutable_page::ListNode>::list_node(element));
+            (*this).front = ListNode::<T>::next_mut(<T as ListNode_2>::list_node(element));
         }
-        let next = ListNode::<T>::next(<T as mutable_page::ListNode>::list_node(element));
-        let prev = ListNode::<T>::prev(<T as mutable_page::ListNode>::list_node(element));
+        let next = ListNode::<T>::next_mut(<T as ListNode_2>::list_node(element));
+        let prev = ListNode::<T>::prev(<T as ListNode_2>::list_node(element));
         if !next.is_null() {
-            ListNode::<T>::set_prev(<T as mutable_page::ListNode>::list_node(next), prev);
+            ListNode::<T>::set_prev(<T as ListNode_2>::list_node(next), prev);
         }
         if !prev.is_null() {
-            ListNode::<T>::set_next(<T as mutable_page::ListNode>::list_node(prev), next);
+            ListNode::<T>::set_next(<T as ListNode_2>::list_node(prev), next);
         }
-        ListNode::<T>::set_prev(<T as mutable_page::ListNode>::list_node(element), std::ptr::null_mut::<T>());
-        ListNode::<T>::set_next(<T as mutable_page::ListNode>::list_node(element), std::ptr::null_mut::<T>());
+        ListNode::<T>::set_prev(<T as ListNode_2>::list_node(element), std::ptr::null_mut::<T>());
+        ListNode::<T>::set_next(<T as ListNode_2>::list_node(element), std::ptr::null_mut::<T>());
         (*this).size = (*this).size.wrapping_sub(1);
     }
 
@@ -74,10 +73,10 @@ impl<T: Copy> List<T> {
     pub unsafe fn empty(this: *const Self) -> bool { (*this).size == 0 }
 
     #[inline]
-    pub unsafe fn front(this: *mut Self) -> *mut T { (*this).front }
+    pub unsafe fn front_mut(this: *mut Self) -> *mut T { (*this).front }
 
     #[inline]
-    pub unsafe fn back(this: *mut Self) -> *mut T { (*this).back }
+    pub unsafe fn back_mut(this: *mut Self) -> *mut T { (*this).back }
 
     #[inline]
     pub unsafe fn size(this: *const Self) -> usize { (*this).size }
@@ -85,10 +84,10 @@ impl<T: Copy> List<T> {
     #[inline]
     pub unsafe fn add_first_element(this: *mut Self, element: *mut T)
     where
-        T: mutable_page::ListNode,
+        T: ListNode_2,
     {
-        ListNode::<T>::set_prev(<T as mutable_page::ListNode>::list_node(element), std::ptr::null_mut::<T>());
-        ListNode::<T>::set_next(<T as mutable_page::ListNode>::list_node(element), std::ptr::null_mut::<T>());
+        ListNode::<T>::set_prev(<T as ListNode_2>::list_node(element), std::ptr::null_mut::<T>());
+        ListNode::<T>::set_next(<T as ListNode_2>::list_node(element), std::ptr::null_mut::<T>());
         (*this).front = element;
         (*this).back = element;
     }
@@ -96,14 +95,14 @@ impl<T: Copy> List<T> {
     #[inline]
     pub unsafe fn insert_after(this: *mut Self, element: *mut T, other: *mut T)
     where
-        T: mutable_page::ListNode,
+        T: ListNode_2,
     {
-        let other_next = ListNode::<T>::next(<T as mutable_page::ListNode>::list_node(other));
-        ListNode::<T>::set_next(<T as mutable_page::ListNode>::list_node(element), other_next);
-        ListNode::<T>::set_prev(<T as mutable_page::ListNode>::list_node(element), other);
-        ListNode::<T>::set_next(<T as mutable_page::ListNode>::list_node(other), element);
+        let other_next = ListNode::<T>::next_mut(<T as ListNode_2>::list_node(other));
+        ListNode::<T>::set_next(<T as ListNode_2>::list_node(element), other_next);
+        ListNode::<T>::set_prev(<T as ListNode_2>::list_node(element), other);
+        ListNode::<T>::set_next(<T as ListNode_2>::list_node(other), element);
         if !other_next.is_null() {
-            ListNode::<T>::set_prev(<T as mutable_page::ListNode>::list_node(other_next), element);
+            ListNode::<T>::set_prev(<T as ListNode_2>::list_node(other_next), element);
         } else {
             (*this).back = element;
         }
@@ -112,14 +111,14 @@ impl<T: Copy> List<T> {
     #[inline]
     pub unsafe fn insert_before(this: *mut Self, element: *mut T, other: *mut T)
     where
-        T: mutable_page::ListNode,
+        T: ListNode_2,
     {
-        let other_prev = ListNode::<T>::prev(<T as mutable_page::ListNode>::list_node(other));
-        ListNode::<T>::set_next(<T as mutable_page::ListNode>::list_node(element), other);
-        ListNode::<T>::set_prev(<T as mutable_page::ListNode>::list_node(element), other_prev);
-        ListNode::<T>::set_prev(<T as mutable_page::ListNode>::list_node(other), element);
+        let other_prev = ListNode::<T>::prev(<T as ListNode_2>::list_node(other));
+        ListNode::<T>::set_next(<T as ListNode_2>::list_node(element), other);
+        ListNode::<T>::set_prev(<T as ListNode_2>::list_node(element), other_prev);
+        ListNode::<T>::set_prev(<T as ListNode_2>::list_node(other), element);
         if !other_prev.is_null() {
-            ListNode::<T>::set_next(<T as mutable_page::ListNode>::list_node(other_prev), element);
+            ListNode::<T>::set_next(<T as ListNode_2>::list_node(other_prev), element);
         } else {
             (*this).front = element;
         }
@@ -157,10 +156,14 @@ impl List<MutablePage> {
     }
 
     #[inline]
-    pub unsafe fn front_const(this: *const Self) -> *const MutablePage { (*this).front }
+    pub unsafe fn front(this: *const Self) -> *const MutablePage { (*this).front }
 
     #[inline]
-    pub unsafe fn back_const(this: *const Self) -> *const MutablePage { (*this).back }
+    pub unsafe fn back(this: *const Self) -> *const MutablePage { (*this).back }
+}
+
+pub trait ListNode_2: Sized {
+    unsafe fn list_node(this: *mut Self) -> *mut ListNode<Self>;
 }
 
 #[repr(C)]
@@ -179,13 +182,13 @@ impl<T: Copy> ListNode<T> {
     }
 
     #[inline]
-    pub unsafe fn next(this: *mut Self) -> *mut T { (*this).next }
+    pub unsafe fn next_mut(this: *mut Self) -> *mut T { (*this).next }
 
     #[inline]
     pub unsafe fn prev(this: *mut Self) -> *mut T { (*this).prev }
 
     #[inline]
-    pub unsafe fn next_const(self) -> *const T { self.next }
+    pub unsafe fn next(self) -> *const T { self.next }
 
     #[inline]
     pub unsafe fn initialize(this: *mut Self) {

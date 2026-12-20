@@ -188,21 +188,21 @@ pub unsafe fn extract_prefixed_opcode_bytes(opcode: WasmOpcode) -> u16 {
 
 macro_rules! lane {
     ($ptr:expr, $index:expr) => {
-        *crate::lib::array::array::<i8, 16>::index($ptr, $index)
+        *crate::lib::array::array::<i8, 16>::index_mut($ptr, $index)
     };
 }
 pub(crate) use lane;
 
 macro_rules! lane_2 {
     ($ptr:expr, $index:expr) => {
-        *crate::lib::array::array::<i32, 4>::index($ptr, $index)
+        *crate::lib::array::array::<i32, 4>::index_mut($ptr, $index)
     };
 }
 pub(crate) use lane_2;
 
 macro_rules! lane_3 {
     ($ptr:expr, $index:expr) => {
-        *crate::lib::array::array::<i16, 8>::index($ptr, $index)
+        *crate::lib::array::array::<i16, 8>::index_mut($ptr, $index)
     };
 }
 pub(crate) use lane_3;

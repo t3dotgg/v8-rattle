@@ -4,6 +4,7 @@
 //
 // From third_party/inspector_protocol/crdtp/parser_handler.h
 
+use crate::lib::memory::Delete;
 use crate::lib::span::span;
 use crate::third_party::inspector_protocol::crdtp::status::Status;
 
@@ -18,10 +19,75 @@ pub struct ParserHandler {
 
 impl ParserHandler {
     #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: &raw const PARSER_HANDLER_VTABLE.0.0.slots as *const rt::Table } }
+    pub unsafe fn new() -> Self { Self { vptr: rt::table!(PARSER_HANDLER_VTABLE) } }
+
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const ParserHandlerVtable)).delete)(this) }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {}
+
+    #[inline(always)]
+    pub unsafe fn handle_map_begin(this: *mut Self) {
+        ((**(this as *const *const ParserHandlerVtable)).handle_map_begin)(this)
+    }
+
+    #[inline(always)]
+    pub unsafe fn handle_map_end(this: *mut Self) {
+        ((**(this as *const *const ParserHandlerVtable)).handle_map_end)(this)
+    }
+
+    #[inline(always)]
+    pub unsafe fn handle_array_begin(this: *mut Self) {
+        ((**(this as *const *const ParserHandlerVtable)).handle_array_begin)(this)
+    }
+
+    #[inline(always)]
+    pub unsafe fn handle_array_end(this: *mut Self) {
+        ((**(this as *const *const ParserHandlerVtable)).handle_array_end)(this)
+    }
+
+    #[inline(always)]
+    pub unsafe fn handle_string8(this: *mut Self, chars: span<u8, *const u8>) {
+        ((**(this as *const *const ParserHandlerVtable)).handle_string8)(this, chars)
+    }
+
+    #[inline(always)]
+    pub unsafe fn handle_string16(this: *mut Self, chars: span<u16, *const u16>) {
+        ((**(this as *const *const ParserHandlerVtable)).handle_string16)(this, chars)
+    }
+
+    #[inline(always)]
+    pub unsafe fn handle_binary(this: *mut Self, bytes: span<u8, *const u8>) {
+        ((**(this as *const *const ParserHandlerVtable)).handle_binary)(this, bytes)
+    }
+
+    #[inline(always)]
+    pub unsafe fn handle_double(this: *mut Self, value: f64) {
+        ((**(this as *const *const ParserHandlerVtable)).handle_double)(this, value)
+    }
+
+    #[inline(always)]
+    pub unsafe fn handle_int32(this: *mut Self, value: i32) {
+        ((**(this as *const *const ParserHandlerVtable)).handle_int32)(this, value)
+    }
+
+    #[inline(always)]
+    pub unsafe fn handle_bool(this: *mut Self, value: bool) {
+        ((**(this as *const *const ParserHandlerVtable)).handle_bool)(this, value)
+    }
+
+    #[inline(always)]
+    pub unsafe fn handle_null(this: *mut Self) { ((**(this as *const *const ParserHandlerVtable)).handle_null)(this) }
+
+    /// The parser may send one error even after other events have already
+    /// been received. Client code is reponsible to then discard the
+    /// already processed events.
+    /// |error| must be an eror, as in, |error.is_ok()| can't be true.
+    #[inline(always)]
+    pub unsafe fn handle_error(this: *mut Self, error: Status) {
+        ((**(this as *const *const ParserHandlerVtable)).handle_error)(this, error)
+    }
 }
 
 #[repr(C)]
@@ -66,3 +132,5 @@ pub static PARSER_HANDLER_VTABLE: rt::Const<(rt::VTable<ParserHandlerVtable>,)> 
         handle_error: |p0, p1| rt::pure_virtual(),
     },
 },));
+
+rt::forward!(ParserHandler as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);

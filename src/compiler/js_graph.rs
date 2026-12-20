@@ -10,7 +10,7 @@ use crate::src::base::macros::bit_cast;
 use crate::src::builtins::builtins::Builtins;
 use crate::src::codegen::code_factory::CodeFactory;
 use crate::src::codegen::machine_type::MachineType;
-use crate::src::codegen::tnode::{TNode, TNodeNumber, UntaggedT};
+use crate::src::codegen::tnode::{TNode, UntaggedT};
 use crate::src::common::globals::ArgvMode;
 use crate::src::compiler::common_node_cache::CommonNodeCache;
 use crate::src::compiler::common_operator::{CommonOperatorBuilder, SparseInputMask};
@@ -37,9 +37,10 @@ use crate::src::objects::map::Map;
 use crate::src::objects::oddball::{Boolean, False, Null, True, Undefined};
 use crate::src::objects::oddball_predicates::{is_any_hole_heap_object, is_true_object};
 use crate::src::objects::string::{InternalizedString, String};
+use crate::src::objects::union::Number;
 use crate::src::utils::boxed_float::Float64;
 use crate::src::zone::zone::Zone;
-use crate::src::zone::zone_containers::ZoneVector;
+use crate::src::zone::zone_containers::{NodeVector, ZoneVector};
 
 /// Implements a facade on a TFGraph, enhancing the graph with JS-specific
 /// notions, including various builders for operators, canonicalized global
@@ -158,7 +159,7 @@ impl JSGraph {
 
     /// Used for stubs and runtime functions with no context. (alias: SMI zero)
     #[inline]
-    pub unsafe fn no_context_constant(this: *mut Self) -> TNodeNumber { Self::zero_constant(this) }
+    pub unsafe fn no_context_constant(this: *mut Self) -> TNode<Number> { Self::zero_constant(this) }
 
     /// Creates a HeapConstant node for either true or false.
     #[inline]
@@ -449,136 +450,130 @@ impl JSGraph {
     }
 
     /// Adds all the cached nodes to the given list.
-    pub unsafe fn get_cached_nodes(this: *mut Self, nodes: *mut ZoneVector<*mut Node>) {
+    pub unsafe fn get_cached_nodes(this: *mut Self, nodes: *mut NodeVector) {
         CommonNodeCache::get_cached_nodes(&raw mut (*this).base.cache, nodes);
         if !(*this).allocate_in_young_generation_stub_constant.is_null() {
-            ZoneVector::<*mut Node>::push_back(nodes, &raw const (*this).allocate_in_young_generation_stub_constant);
+            NodeVector::push_back_copy(nodes, &raw const (*this).allocate_in_young_generation_stub_constant);
         }
         if !(*this).allocate_in_old_generation_stub_constant.is_null() {
-            ZoneVector::<*mut Node>::push_back(nodes, &raw const (*this).allocate_in_old_generation_stub_constant);
+            NodeVector::push_back_copy(nodes, &raw const (*this).allocate_in_old_generation_stub_constant);
         }
         if !(*this).wasm_allocate_in_young_generation_stub_constant.is_null() {
-            ZoneVector::<*mut Node>::push_back(
-                nodes,
-                &raw const (*this).wasm_allocate_in_young_generation_stub_constant,
-            );
+            NodeVector::push_back_copy(nodes, &raw const (*this).wasm_allocate_in_young_generation_stub_constant);
         }
         if !(*this).wasm_allocate_in_old_generation_stub_constant.is_null() {
-            ZoneVector::<*mut Node>::push_back(nodes, &raw const (*this).wasm_allocate_in_old_generation_stub_constant);
+            NodeVector::push_back_copy(nodes, &raw const (*this).wasm_allocate_in_old_generation_stub_constant);
         }
         if !(*this).array_constructor_stub_constant.is_null() {
-            ZoneVector::<*mut Node>::push_back(nodes, &raw const (*this).array_constructor_stub_constant);
+            NodeVector::push_back_copy(nodes, &raw const (*this).array_constructor_stub_constant);
         }
         if !(*this).bigint_map_constant.is_null() {
-            ZoneVector::<*mut Node>::push_back(nodes, &raw const (*this).bigint_map_constant);
+            NodeVector::push_back_copy(nodes, &raw const (*this).bigint_map_constant);
         }
         if !(*this).boolean_map_constant.is_null() {
-            ZoneVector::<*mut Node>::push_back(nodes, &raw const (*this).boolean_map_constant);
+            NodeVector::push_back_copy(nodes, &raw const (*this).boolean_map_constant);
         }
         if !(*this).to_number_builtin_constant.is_null() {
-            ZoneVector::<*mut Node>::push_back(nodes, &raw const (*this).to_number_builtin_constant);
+            NodeVector::push_back_copy(nodes, &raw const (*this).to_number_builtin_constant);
         }
         if !(*this).plain_primitive_to_number_builtin_constant.is_null() {
-            ZoneVector::<*mut Node>::push_back(nodes, &raw const (*this).plain_primitive_to_number_builtin_constant);
+            NodeVector::push_back_copy(nodes, &raw const (*this).plain_primitive_to_number_builtin_constant);
         }
         if !(*this).empty_fixed_array_constant.is_null() {
-            ZoneVector::<*mut Node>::push_back(nodes, &raw const (*this).empty_fixed_array_constant);
+            NodeVector::push_back_copy(nodes, &raw const (*this).empty_fixed_array_constant);
         }
         if !(*this).empty_string_constant.is_null() {
-            ZoneVector::<*mut Node>::push_back(nodes, &raw const (*this).empty_string_constant);
+            NodeVector::push_back_copy(nodes, &raw const (*this).empty_string_constant);
         }
         if !(*this).fixed_array_map_constant.is_null() {
-            ZoneVector::<*mut Node>::push_back(nodes, &raw const (*this).fixed_array_map_constant);
+            NodeVector::push_back_copy(nodes, &raw const (*this).fixed_array_map_constant);
         }
         if !(*this).property_array_map_constant.is_null() {
-            ZoneVector::<*mut Node>::push_back(nodes, &raw const (*this).property_array_map_constant);
+            NodeVector::push_back_copy(nodes, &raw const (*this).property_array_map_constant);
         }
         if !(*this).fixed_double_array_map_constant.is_null() {
-            ZoneVector::<*mut Node>::push_back(nodes, &raw const (*this).fixed_double_array_map_constant);
+            NodeVector::push_back_copy(nodes, &raw const (*this).fixed_double_array_map_constant);
         }
         if !(*this).weak_fixed_array_map_constant.is_null() {
-            ZoneVector::<*mut Node>::push_back(nodes, &raw const (*this).weak_fixed_array_map_constant);
+            NodeVector::push_back_copy(nodes, &raw const (*this).weak_fixed_array_map_constant);
         }
         if !(*this).heap_number_map_constant.is_null() {
-            ZoneVector::<*mut Node>::push_back(nodes, &raw const (*this).heap_number_map_constant);
+            NodeVector::push_back_copy(nodes, &raw const (*this).heap_number_map_constant);
         }
         if !(*this).undefined_constant.is_null() {
-            ZoneVector::<*mut Node>::push_back(nodes, &raw const (*this).undefined_constant);
+            NodeVector::push_back_copy(nodes, &raw const (*this).undefined_constant);
         }
         if !(*this).the_hole_constant.is_null() {
-            ZoneVector::<*mut Node>::push_back(nodes, &raw const (*this).the_hole_constant);
+            NodeVector::push_back_copy(nodes, &raw const (*this).the_hole_constant);
         }
         if !(*this).property_cell_hole_constant.is_null() {
-            ZoneVector::<*mut Node>::push_back(nodes, &raw const (*this).property_cell_hole_constant);
+            NodeVector::push_back_copy(nodes, &raw const (*this).property_cell_hole_constant);
         }
         if !(*this).hash_table_hole_constant.is_null() {
-            ZoneVector::<*mut Node>::push_back(nodes, &raw const (*this).hash_table_hole_constant);
+            NodeVector::push_back_copy(nodes, &raw const (*this).hash_table_hole_constant);
         }
         if !(*this).promise_hole_constant.is_null() {
-            ZoneVector::<*mut Node>::push_back(nodes, &raw const (*this).promise_hole_constant);
+            NodeVector::push_back_copy(nodes, &raw const (*this).promise_hole_constant);
         }
         if !(*this).tdz_hole_constant.is_null() {
-            ZoneVector::<*mut Node>::push_back(nodes, &raw const (*this).tdz_hole_constant);
+            NodeVector::push_back_copy(nodes, &raw const (*this).tdz_hole_constant);
         }
         if !(*this).uninitialized_constant.is_null() {
-            ZoneVector::<*mut Node>::push_back(nodes, &raw const (*this).uninitialized_constant);
+            NodeVector::push_back_copy(nodes, &raw const (*this).uninitialized_constant);
         }
         if !(*this).optimized_out_constant.is_null() {
-            ZoneVector::<*mut Node>::push_back(nodes, &raw const (*this).optimized_out_constant);
+            NodeVector::push_back_copy(nodes, &raw const (*this).optimized_out_constant);
         }
         if !(*this).stale_register_constant.is_null() {
-            ZoneVector::<*mut Node>::push_back(nodes, &raw const (*this).stale_register_constant);
+            NodeVector::push_back_copy(nodes, &raw const (*this).stale_register_constant);
         }
         if !(*this).true_constant.is_null() {
-            ZoneVector::<*mut Node>::push_back(nodes, &raw const (*this).true_constant);
+            NodeVector::push_back_copy(nodes, &raw const (*this).true_constant);
         }
         if !(*this).false_constant.is_null() {
-            ZoneVector::<*mut Node>::push_back(nodes, &raw const (*this).false_constant);
+            NodeVector::push_back_copy(nodes, &raw const (*this).false_constant);
         }
         if !(*this).null_constant.is_null() {
-            ZoneVector::<*mut Node>::push_back(nodes, &raw const (*this).null_constant);
+            NodeVector::push_back_copy(nodes, &raw const (*this).null_constant);
         }
         if !(*this).zero_constant.is_null() {
-            ZoneVector::<*mut Node>::push_back(nodes, &raw const (*this).zero_constant);
+            NodeVector::push_back_copy(nodes, &raw const (*this).zero_constant);
         }
         if !(*this).minus_zero_constant.is_null() {
-            ZoneVector::<*mut Node>::push_back(nodes, &raw const (*this).minus_zero_constant);
+            NodeVector::push_back_copy(nodes, &raw const (*this).minus_zero_constant);
         }
         if !(*this).one_constant.is_null() {
-            ZoneVector::<*mut Node>::push_back(nodes, &raw const (*this).one_constant);
+            NodeVector::push_back_copy(nodes, &raw const (*this).one_constant);
         }
         if !(*this).minus_one_constant.is_null() {
-            ZoneVector::<*mut Node>::push_back(nodes, &raw const (*this).minus_one_constant);
+            NodeVector::push_back_copy(nodes, &raw const (*this).minus_one_constant);
         }
         if !(*this).nan_constant.is_null() {
-            ZoneVector::<*mut Node>::push_back(nodes, &raw const (*this).nan_constant);
+            NodeVector::push_back_copy(nodes, &raw const (*this).nan_constant);
         }
         if !(*this).empty_state_values.is_null() {
-            ZoneVector::<*mut Node>::push_back(nodes, &raw const (*this).empty_state_values);
+            NodeVector::push_back_copy(nodes, &raw const (*this).empty_state_values);
         }
         if !(*this).single_dead_typed_state_values.is_null() {
-            ZoneVector::<*mut Node>::push_back(nodes, &raw const (*this).single_dead_typed_state_values);
+            NodeVector::push_back_copy(nodes, &raw const (*this).single_dead_typed_state_values);
         }
         if !(*this).external_object_map_constant.is_null() {
-            ZoneVector::<*mut Node>::push_back(nodes, &raw const (*this).external_object_map_constant);
+            NodeVector::push_back_copy(nodes, &raw const (*this).external_object_map_constant);
         }
         if !(*this).context_cell_map_constant.is_null() {
-            ZoneVector::<*mut Node>::push_back(nodes, &raw const (*this).context_cell_map_constant);
+            NodeVector::push_back_copy(nodes, &raw const (*this).context_cell_map_constant);
         }
         if !(*this).c_entry_stub1_constant.is_null() {
-            ZoneVector::<*mut Node>::push_back(nodes, &raw const (*this).c_entry_stub1_constant);
+            NodeVector::push_back_copy(nodes, &raw const (*this).c_entry_stub1_constant);
         }
         if !(*this).c_entry_stub2_constant.is_null() {
-            ZoneVector::<*mut Node>::push_back(nodes, &raw const (*this).c_entry_stub2_constant);
+            NodeVector::push_back_copy(nodes, &raw const (*this).c_entry_stub2_constant);
         }
         if !(*this).c_entry_stub3_constant.is_null() {
-            ZoneVector::<*mut Node>::push_back(nodes, &raw const (*this).c_entry_stub3_constant);
+            NodeVector::push_back_copy(nodes, &raw const (*this).c_entry_stub3_constant);
         }
         if !(*this).c_entry_stub1_with_builtin_exit_frame_constant.is_null() {
-            ZoneVector::<*mut Node>::push_back(
-                nodes,
-                &raw const (*this).c_entry_stub1_with_builtin_exit_frame_constant,
-            );
+            NodeVector::push_back_copy(nodes, &raw const (*this).c_entry_stub1_with_builtin_exit_frame_constant);
         }
     }
 
@@ -989,8 +984,8 @@ impl JSGraph {
         })
     }
 
-    pub unsafe fn zero_constant(this: *mut Self) -> TNodeNumber {
-        TNodeNumber::unchecked_cast(if !(*this).zero_constant.is_null() {
+    pub unsafe fn zero_constant(this: *mut Self) -> TNode<Number> {
+        TNode::unchecked_cast(if !(*this).zero_constant.is_null() {
             (*this).zero_constant
         } else {
             (*this).zero_constant = Self::number_constant(this, 0.0);
@@ -998,8 +993,8 @@ impl JSGraph {
         })
     }
 
-    pub unsafe fn minus_zero_constant(this: *mut Self) -> TNodeNumber {
-        TNodeNumber::unchecked_cast(if !(*this).minus_zero_constant.is_null() {
+    pub unsafe fn minus_zero_constant(this: *mut Self) -> TNode<Number> {
+        TNode::unchecked_cast(if !(*this).minus_zero_constant.is_null() {
             (*this).minus_zero_constant
         } else {
             (*this).minus_zero_constant = Self::number_constant(this, -0.0);
@@ -1007,8 +1002,8 @@ impl JSGraph {
         })
     }
 
-    pub unsafe fn one_constant(this: *mut Self) -> TNodeNumber {
-        TNodeNumber::unchecked_cast(if !(*this).one_constant.is_null() {
+    pub unsafe fn one_constant(this: *mut Self) -> TNode<Number> {
+        TNode::unchecked_cast(if !(*this).one_constant.is_null() {
             (*this).one_constant
         } else {
             (*this).one_constant = Self::number_constant(this, 1.0);
@@ -1016,8 +1011,8 @@ impl JSGraph {
         })
     }
 
-    pub unsafe fn minus_one_constant(this: *mut Self) -> TNodeNumber {
-        TNodeNumber::unchecked_cast(if !(*this).minus_one_constant.is_null() {
+    pub unsafe fn minus_one_constant(this: *mut Self) -> TNode<Number> {
+        TNode::unchecked_cast(if !(*this).minus_one_constant.is_null() {
             (*this).minus_one_constant
         } else {
             (*this).minus_one_constant = Self::number_constant(this, -1.0);
@@ -1025,8 +1020,8 @@ impl JSGraph {
         })
     }
 
-    pub unsafe fn nan_constant(this: *mut Self) -> TNodeNumber {
-        TNodeNumber::unchecked_cast(if !(*this).nan_constant.is_null() {
+    pub unsafe fn nan_constant(this: *mut Self) -> TNode<Number> {
+        TNode::unchecked_cast(if !(*this).nan_constant.is_null() {
             (*this).nan_constant
         } else {
             (*this).nan_constant = Self::number_constant(this, f64::NAN);

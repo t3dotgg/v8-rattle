@@ -7,7 +7,7 @@
 
 use crate::src::base::logging::v8_fatal;
 use crate::src::common::globals::{ArgumentsType, SYSTEM_POINTER_SIZE};
-use crate::src::copies::base::logging::cmp_lt_impl_lhs_u32_2;
+use crate::src::copies::base::logging::cmp_lt_impl_lhs_u32_u32;
 use crate::src::execution::isolate::Isolate;
 use crate::src::handles::handles::{DirectHandle, Handle, direct_handle_tagged};
 use crate::src::heap::factory::Factory;
@@ -42,6 +42,10 @@ pub struct Arguments<const A0: i32> {
     pub length: isize,
     pub arguments: *mut usize,
 }
+
+pub type JavaScriptArguments = Arguments<{ ArgumentsType::JS as i32 }>;
+
+pub type RuntimeArguments = Arguments<{ ArgumentsType::Runtime as i32 }>;
 
 /// Scope to temporarily change the value of an argument.
 #[repr(C)]
@@ -83,7 +87,7 @@ impl<const A0: i32> Arguments<A0> {
         // Corruption of certain heap objects (see e.g. crbug.com/1507223) can lead
         // to OOB arguments access, and therefore OOB stack access. This SBXCHECK
         // defends against that.
-        let _cmp = cmp_lt_impl_lhs_u32_2(index as u32, self.length as u32);
+        let _cmp = cmp_lt_impl_lhs_u32_u32(index as u32, self.length as u32);
         rt::check!(_cmp, v8_fatal, c"static_cast<uint32_t>(index) < static_cast<uint32_t>(length_)");
         self.address_of_arg_at_unchecked(index)
     }
@@ -109,7 +113,7 @@ impl<const A0: i32> Arguments<A0> {
     }
 }
 
-impl Arguments<{ ArgumentsType::JS as i32 }> {
+impl JavaScriptArguments {
     /// Allowed for callers that only compute a past-the-end address and do not
     /// dereference it (e.g. BuiltinArguments::address_of_first_argument).
     #[inline(always)]
@@ -126,7 +130,7 @@ impl Arguments<{ ArgumentsType::JS as i32 }> {
     pub unsafe fn ulength(self) -> u32 { self.length as u32 }
 }
 
-impl Arguments<{ ArgumentsType::Runtime as i32 }> {
+impl RuntimeArguments {
     #[inline(always)]
     pub unsafe fn slot_from_address_at(self, index: i32, offset: i32) -> FullObjectSlot {
         let location = *(self.address_of_arg_at(index) as *mut *mut usize);

@@ -4,28 +4,27 @@
 //
 // From test/unittests/test-utils.cc, test/unittests/test-utils.h
 
-use crate::experimental::fuzztests::modules_fuzztest;
-use crate::experimental::fuzztests::modules_fuzztest::{Construct_2, Destroy, Destroy_2};
-use crate::experimental::redline::base::json_parser::Construct;
+use crate::experimental::fuzztests::modules_fuzztest::WithModuleFeatureFlagsMixin;
 use crate::imports::strcmp;
-use crate::include::{v8_initialization, v8_isolate, v8_object, v8_primitive};
+use crate::include::{v8_initialization, v8_maybe, v8_object, v8_primitive};
 use crate::include::libplatform::libplatform::{IdleTaskSupport, InProcessStackDumping, MessageLoopBehavior, PriorityMode};
 use crate::include::v8_array_buffer::ArrayBufferAllocator;
 use crate::include::v8_callbacks::{CrashKeySize, NO_GC_CALLBACK_FLAGS};
 use crate::include::v8_context::{Context, ContextScope, ExtensionConfiguration};
+use crate::include::v8_cppgc::CppHeap;
 use crate::include::v8_data::Data;
 use crate::include::v8_extension::Extension;
 use crate::include::v8_external::External;
 use crate::include::v8_fast_api_calls::CFunction;
-use crate::include::v8_function_callback::{DataV2, FunctionCallbackInfo};
-use crate::include::v8_isolate::{CreateParams, IsolateScope};
+use crate::include::v8_function_callback::FunctionCallbackInfo;
+use crate::include::v8_isolate::{CreateParams, Isolate, IsolateScope};
 use crate::include::v8_local_handle::{HandleScope, Local, MaybeLocal};
 use crate::include::v8_maybe::Maybe;
 use crate::include::v8_message::ScriptOrigin;
 use crate::include::v8_microtask_queue::MicrotaskQueue;
 use crate::include::v8_object::SideEffectType;
 use crate::include::v8_persistent_handle::{Global, PersistentBase};
-use crate::include::v8_platform::Platform;
+use crate::include::v8_platform::{Platform, TracingController};
 use crate::include::v8_primitive::{
     ExternalOneByteStringResource, ExternalStringResourceBase, NewStringType, Number, SharedMemoryUsageRecorder,
     Utf8Value,
@@ -39,36 +38,33 @@ use crate::include::v8_snapshot::{
 use crate::include::v8_template::{ConstructorBehavior, FunctionTemplate, ObjectTemplate, Signature};
 use crate::include::v8_value::Value;
 use crate::lib::array::array;
-use crate::lib::hash_table::{HashConstIteratorString_3, HashIteratorString_8};
+use crate::lib::hash_table::{__hash_const_iterator, __hash_iterator, __hash_node};
 use crate::lib::map::MapI32String;
-use crate::lib::memory::{
-    UniquePtrArrayBufferAllocator, UniquePtrCppHeap, UniquePtrCrashKeyStoreEntry, UniquePtrPlatform,
-    UniquePtrStringMap, UniquePtrTracingController, allocator, default_delete, eq_unique_ptr, make_unique_2,
-    make_unique_3,
-};
-use crate::lib::ostream::basic_ostream;
+use crate::lib::memory::{Delete, allocator, default_delete, eq_unique_ptr, make_unique, make_unique_2, unique_ptr};
+use crate::lib::ostream::ostream;
 use crate::lib::span::span;
-use crate::lib::string::{CharTraitsI8, CharTraitsU16, basic_string};
-use crate::lib::string_view::basic_string_view;
-use crate::lib::tuple::{TupleBoolValueType, TupleSharedFlagStrongAliasValueType};
+use crate::lib::string::{CharTraitsU16, string};
+use crate::lib::string_view::string_view;
+use crate::lib::tuple::tuple;
 use crate::lib::unordered_map::{
     UnorderedMapCrashKeyStoreEntry, __hash_map_const_iterator, __hash_map_iterator, eq, eq_hash_const_iterator,
 };
 use crate::lib::unordered_set::UnorderedSetString;
-use crate::lib::utility::{
-    PairStringBasicStringConstCrashKeyStoreEntry, PairStringHashValueTypeHashNodePtrHashIteratorHashMapIteratorBool_4,
-};
-use crate::lib::vector::VectorFeedbackSlot;
-use crate::opaque::{HeapObjectSizeTag, PerformHeapLimitCheckTag, PerformIneffectiveMarkCompactCheckTag};
-use crate::src::api::api::{Utils, validate_callback_info_value};
-use crate::src::base::logging::{check, check_eq, check_not_null, check_null, cmp_eq_impl_ptr_2, v8_fatal};
-use crate::src::base::platform::mutex::{LockGuard, Mutex};
+use crate::lib::utility::{PairStringBasicStringCrashKeyStoreEntry, PairStringHashValueTypeHashMapIteratorBool};
+use crate::lib::vector::vector;
+use crate::opaque::HashValueTypeCrashKeyStoreEntry;
+use crate::src::api::api::{DataV2, Utils, validate_callback_info_value};
+use crate::src::base::lazy_instance;
+use crate::src::base::logging::{check, check_eq, check_not_null, check_null, cmp_eq_impl_ptr, v8_fatal};
+use crate::src::base::platform::mutex::{Mutex, MutexGuard};
 use crate::src::base::platform::platform::{Thread, ThreadOptions};
 use crate::src::base::strings::sn_print_f;
-use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::strong_alias::{
+    PerformHeapLimitCheck, PerformIneffectiveMarkCompactCheck, SafeHeapObjectSize, SharedFlag,
+};
 use crate::src::base::utils::random_number_generator::RandomNumberGenerator;
 use crate::src::base::vector::ConstVector;
-use crate::src::common::assert_scope::PerThreadAssertScopeEmpty;
+use crate::src::common::assert_scope::DisallowGarbageCollection;
 use crate::src::common::globals::{AllocationSpace, DeoptimizeKind, GarbageCollectionReason};
 use crate::src::execution::isolate;
 use crate::src::flags::flags::{FlagValue, V8_FLAGS};
@@ -101,27 +97,26 @@ use crate::src::objects::smi::Smi;
 use crate::src::objects::string::String;
 use crate::src::objects::tagged::{Tagged, TaggedObject, TaggedSmi};
 use crate::src::objects::transitions::{TransitionArray, TransitionsAccessor, TransitionsAccessorEncoding};
-use crate::src::objects::union::UnionHeapNumberBigInt;
+use crate::src::objects::union::JSAny;
 use crate::src::utils::allocation::new_array;
 use crate::src::utils::utils::FeedbackSlot;
+use crate::src::wasm::value_type::ValueType;
 use crate::src::wasm::wasm_code_manager::WasmCode;
 use crate::src::wasm::wasm_module::AddressType;
 use crate::src::zone::accounting_allocator::AccountingAllocator;
 use crate::src::zone::zone::Zone;
 use crate::test_::unittests::api::interceptor_unittest::InterceptorData;
-use crate::test_::unittests::copies::experimental::fuzztests::modules_fuzztest::WithModuleFeatureFlagsMixin;
+use crate::test_::unittests::copies::lib::tuple::TupleValueTypeSharedFlagSharedFlagTag;
 use crate::test_::unittests::execution::microtask_queue_unittest::WithFinalizationRegistryMixin;
-use crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest;
+use crate::test_::unittests::heap::cppgc_js::{unified_heap_snapshot_unittest, unified_heap_utils};
 use crate::test_::unittests::heap::cppgc_js::unified_heap_unittest::{
     WithCppHeapWithAllocationBeforeConfigureHeap, WithCppHeapWithCustomSpace,
 };
 use crate::test_::unittests::heap::heap_unittest::WithStressCompaction;
 use crate::test_::unittests::heap::heap_utils::{
-    WithCppHeapVtable,
-    WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
-    WithHeapInternalsTestWithPlatformWithMemoryReducerMockPlatformMixinWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
-    WithHeapInternalsTestWithPlatformWithStressCompactionWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
-    WithHeapInternalsVtable,
+    TestWithHeapInternals, WithCppHeap, WithHeapInternals,
+    WithHeapInternalsWithCppHeapWithAllocationBeforeConfigureHeap, WithHeapInternalsWithCppHeapWithCustomSpace,
+    WithHeapInternalsWithCppHeapWithCustomSpace_2,
 };
 use crate::test_::unittests::heap::memory_measurement_unittest::WithMockPlatformMixin;
 use crate::test_::unittests::heap::memory_reducer_unittest::WithMemoryReducerMockPlatformMixin;
@@ -129,10 +124,11 @@ use crate::test_::unittests::heap::shared_heap_unittest::WithEmptySharedHeapFlag
 use crate::test_::unittests::heap::spaces_unittest::WithSmallHeapFlagsMixin;
 use crate::test_::unittests::libplatform::single_threaded_default_platform_unittest::WithSingleThreadedDefaultPlatformMixin;
 use crate::test_::unittests::wasm::{streaming_compilation_unittest, wasm_metrics_unittest};
-use crate::test_::unittests::wasm::wasm_runner::WithWasmTrapHandlerMixin;
+use crate::test_::unittests::wasm::wasm_runner::WasmUninitializedTestBase;
 use crate::test_::unittests::wasm::wasm_usecounters::CompileType;
+use crate::third_party::fuzztest::src::fuzztest::googletest_fixture_adapter::{Construct, Destroy};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    Test, TestSetupShouldBeSpelledSetUp, TestWithParam, WithParamInterface,
+    Test, TestSetupShouldBeSpelledSetUp, TestWithParam, WithParamInterfaceVtable,
 };
 use rt::offset_of;
 
@@ -143,7 +139,7 @@ pub const TEST_CONFIG_TAG: u16 = 14;
 const _: () = assert!((TEST_CONFIG_TAG as i32) < 40);
 
 /// Used for wrapping passing raw pointers to Api callbacks.
-pub unsafe fn make_data(isolate: *mut v8_isolate::Isolate, pointer: *mut rt::c_void) -> Local<External> {
+pub unsafe fn make_data(isolate: *mut Isolate, pointer: *mut rt::c_void) -> Local<External> {
     External::make(isolate, pointer, TEST_CONFIG_TAG)
 }
 
@@ -158,24 +154,33 @@ where
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct WithDefaultPlatformMixinVtable<TMixin> {
+pub struct WithDefaultPlatformMixin<TMixin> {
     pub base: TMixin,
-    pub platform: UniquePtrPlatform,
+    pub platform: unique_ptr<Platform, default_delete<Platform>>,
 }
 
-impl WithDefaultPlatformMixinVtable<Test> {
+pub type TestWithPlatform = WithDefaultPlatformMixin<Test>;
+
+pub type WithDefaultPlatformMixinValueType =
+    WithDefaultPlatformMixin<TestWithParam<tuple<ValueType, bool, SharedFlag>>>;
+
+pub type TestJSSharedMemoryWithPlatform = WithDefaultPlatformMixin<WithJSSharedMemoryFeatureFlagsMixin>;
+
+pub type SharedHeapEmptyTestPlatform = WithDefaultPlatformMixin<WithEmptySharedHeapFlagsMixin>;
+
+impl TestWithPlatform {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const WITH_DEFAULT_PLATFORM_MIXIN_TEST_VTABLE.0.0.slots as *const rt::Table;
-        (*this).platform = UniquePtrPlatform::new();
-        UniquePtrPlatform::assign_move::<(), ()>(
+        (*this).base.vptr = rt::table!(WITH_DEFAULT_PLATFORM_MIXIN_TEST_VTABLE);
+        (*this).platform = unique_ptr::<Platform, default_delete<Platform>>::new();
+        unique_ptr::<Platform, default_delete<Platform>>::assign_move::<(), (), ()>(
             &raw mut (*this).platform,
             &mut rt::scoped(new_default_platform(
                 0,
                 IdleTaskSupport::Enabled,
                 InProcessStackDumping::Disabled,
-                UniquePtrTracingController::new(),
+                unique_ptr::<TracingController, default_delete<TracingController>>::new(),
                 PriorityMode::DontApply,
             ))
             .0,
@@ -191,11 +196,11 @@ impl WithDefaultPlatformMixinVtable<Test> {
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.vptr = &raw const WITH_DEFAULT_PLATFORM_MIXIN_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(WITH_DEFAULT_PLATFORM_MIXIN_TEST_VTABLE);
         check_not_null!((*this).platform.get(), c"(platform_.get()) != nullptr");
         v8_initialization::V8::dispose();
         v8_initialization::V8::dispose_platform();
-        UniquePtrPlatform::destroy::<(), (), ()>(&raw mut (*this).platform);
+        unique_ptr::<Platform, default_delete<Platform>>::destroy::<(), (), ()>(&raw mut (*this).platform);
         Test::destroy(this as *mut Test);
     }
 
@@ -203,22 +208,22 @@ impl WithDefaultPlatformMixinVtable<Test> {
     pub unsafe fn platform(this: *const Self) -> *mut Platform { (*this).platform.get() }
 }
 
-impl WithDefaultPlatformMixinVtable<TestWithParam<TupleBoolValueType>> {
+impl WithDefaultPlatformMixinValueType {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        TestWithParam::<TupleBoolValueType>::construct(this as *mut TestWithParam<TupleBoolValueType>);
-        (*this).base.base_test.vptr =
-            &raw const WITH_DEFAULT_PLATFORM_MIXIN_VALUE_TYPE_BOOL_VTABLE.0.0.slots as *const rt::Table;
-        (*this).base.base_with_param_interface.vptr =
-            &raw const WITH_DEFAULT_PLATFORM_MIXIN_VALUE_TYPE_BOOL_VTABLE.0.1.slots as *const rt::Table;
-        (*this).platform = UniquePtrPlatform::new();
-        UniquePtrPlatform::assign_move::<(), ()>(
+        TestWithParam::<tuple<ValueType, bool, SharedFlag>>::construct(
+            this as *mut TestWithParam<tuple<ValueType, bool, SharedFlag>>,
+        );
+        (*this).base.base_test.vptr = rt::table!(WITH_DEFAULT_PLATFORM_MIXIN_VALUE_TYPE_BOOL_VTABLE);
+        (*this).base.base_with_param_interface.vptr = rt::table!(WITH_DEFAULT_PLATFORM_MIXIN_VALUE_TYPE_BOOL_VTABLE, 1);
+        (*this).platform = unique_ptr::<Platform, default_delete<Platform>>::new();
+        unique_ptr::<Platform, default_delete<Platform>>::assign_move::<(), (), ()>(
             &raw mut (*this).platform,
             &mut rt::scoped(new_default_platform(
                 0,
                 IdleTaskSupport::Enabled,
                 InProcessStackDumping::Disabled,
-                UniquePtrTracingController::new(),
+                unique_ptr::<TracingController, default_delete<TracingController>>::new(),
                 PriorityMode::DontApply,
             ))
             .0,
@@ -234,36 +239,35 @@ impl WithDefaultPlatformMixinVtable<TestWithParam<TupleBoolValueType>> {
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.base_test.vptr =
-            &raw const WITH_DEFAULT_PLATFORM_MIXIN_VALUE_TYPE_BOOL_VTABLE.0.0.slots as *const rt::Table;
-        (*this).base.base_with_param_interface.vptr =
-            &raw const WITH_DEFAULT_PLATFORM_MIXIN_VALUE_TYPE_BOOL_VTABLE.0.1.slots as *const rt::Table;
+        (*this).base.base_test.vptr = rt::table!(WITH_DEFAULT_PLATFORM_MIXIN_VALUE_TYPE_BOOL_VTABLE);
+        (*this).base.base_with_param_interface.vptr = rt::table!(WITH_DEFAULT_PLATFORM_MIXIN_VALUE_TYPE_BOOL_VTABLE, 1);
         check_not_null!((*this).platform.get(), c"(platform_.get()) != nullptr");
         v8_initialization::V8::dispose();
         v8_initialization::V8::dispose_platform();
-        UniquePtrPlatform::destroy::<(), (), ()>(&raw mut (*this).platform);
-        TestWithParam::<TupleBoolValueType>::destroy(this as *mut TestWithParam<TupleBoolValueType>);
+        unique_ptr::<Platform, default_delete<Platform>>::destroy::<(), (), ()>(&raw mut (*this).platform);
+        TestWithParam::<tuple<ValueType, bool, SharedFlag>>::destroy(
+            this as *mut TestWithParam<tuple<ValueType, bool, SharedFlag>>,
+        );
     }
 }
 
-impl WithDefaultPlatformMixinVtable<TestWithParam<TupleSharedFlagStrongAliasValueType>> {
+impl WithDefaultPlatformMixin<TestWithParam<TupleValueTypeSharedFlagSharedFlagTag>> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        TestWithParam::<TupleSharedFlagStrongAliasValueType>::construct(
-            this as *mut TestWithParam<TupleSharedFlagStrongAliasValueType>,
+        TestWithParam::<TupleValueTypeSharedFlagSharedFlagTag>::construct(
+            this as *mut TestWithParam<TupleValueTypeSharedFlagSharedFlagTag>,
         );
-        (*this).base.base_test.vptr =
-            &raw const WITH_DEFAULT_PLATFORM_MIXIN_VALUE_TYPE_SHARED_FLAG_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base_test.vptr = rt::table!(WITH_DEFAULT_PLATFORM_MIXIN_VALUE_TYPE_SHARED_FLAG_VTABLE);
         (*this).base.base_with_param_interface.vptr =
-            &raw const WITH_DEFAULT_PLATFORM_MIXIN_VALUE_TYPE_SHARED_FLAG_VTABLE.0.1.slots as *const rt::Table;
-        (*this).platform = UniquePtrPlatform::new();
-        UniquePtrPlatform::assign_move::<(), ()>(
+            rt::table!(WITH_DEFAULT_PLATFORM_MIXIN_VALUE_TYPE_SHARED_FLAG_VTABLE, 1);
+        (*this).platform = unique_ptr::<Platform, default_delete<Platform>>::new();
+        unique_ptr::<Platform, default_delete<Platform>>::assign_move::<(), (), ()>(
             &raw mut (*this).platform,
             &mut rt::scoped(new_default_platform(
                 0,
                 IdleTaskSupport::Enabled,
                 InProcessStackDumping::Disabled,
-                UniquePtrTracingController::new(),
+                unique_ptr::<TracingController, default_delete<TracingController>>::new(),
                 PriorityMode::DontApply,
             ))
             .0,
@@ -279,36 +283,33 @@ impl WithDefaultPlatformMixinVtable<TestWithParam<TupleSharedFlagStrongAliasValu
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.base_test.vptr =
-            &raw const WITH_DEFAULT_PLATFORM_MIXIN_VALUE_TYPE_SHARED_FLAG_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base_test.vptr = rt::table!(WITH_DEFAULT_PLATFORM_MIXIN_VALUE_TYPE_SHARED_FLAG_VTABLE);
         (*this).base.base_with_param_interface.vptr =
-            &raw const WITH_DEFAULT_PLATFORM_MIXIN_VALUE_TYPE_SHARED_FLAG_VTABLE.0.1.slots as *const rt::Table;
+            rt::table!(WITH_DEFAULT_PLATFORM_MIXIN_VALUE_TYPE_SHARED_FLAG_VTABLE, 1);
         check_not_null!((*this).platform.get(), c"(platform_.get()) != nullptr");
         v8_initialization::V8::dispose();
         v8_initialization::V8::dispose_platform();
-        UniquePtrPlatform::destroy::<(), (), ()>(&raw mut (*this).platform);
-        TestWithParam::<TupleSharedFlagStrongAliasValueType>::destroy(
-            this as *mut TestWithParam<TupleSharedFlagStrongAliasValueType>,
+        unique_ptr::<Platform, default_delete<Platform>>::destroy::<(), (), ()>(&raw mut (*this).platform);
+        TestWithParam::<TupleValueTypeSharedFlagSharedFlagTag>::destroy(
+            this as *mut TestWithParam<TupleValueTypeSharedFlagSharedFlagTag>,
         );
     }
 }
 
-impl WithDefaultPlatformMixinVtable<TestWithParam<AddressType>> {
+impl WithDefaultPlatformMixin<TestWithParam<AddressType>> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         TestWithParam::<AddressType>::construct(this as *mut TestWithParam<AddressType>);
-        (*this).base.base_test.vptr =
-            &raw const WITH_DEFAULT_PLATFORM_MIXIN_ADDRESS_TYPE_VTABLE.0.0.slots as *const rt::Table;
-        (*this).base.base_with_param_interface.vptr =
-            &raw const WITH_DEFAULT_PLATFORM_MIXIN_ADDRESS_TYPE_VTABLE.0.1.slots as *const rt::Table;
-        (*this).platform = UniquePtrPlatform::new();
-        UniquePtrPlatform::assign_move::<(), ()>(
+        (*this).base.base_test.vptr = rt::table!(WITH_DEFAULT_PLATFORM_MIXIN_ADDRESS_TYPE_VTABLE);
+        (*this).base.base_with_param_interface.vptr = rt::table!(WITH_DEFAULT_PLATFORM_MIXIN_ADDRESS_TYPE_VTABLE, 1);
+        (*this).platform = unique_ptr::<Platform, default_delete<Platform>>::new();
+        unique_ptr::<Platform, default_delete<Platform>>::assign_move::<(), (), ()>(
             &raw mut (*this).platform,
             &mut rt::scoped(new_default_platform(
                 0,
                 IdleTaskSupport::Enabled,
                 InProcessStackDumping::Disabled,
-                UniquePtrTracingController::new(),
+                unique_ptr::<TracingController, default_delete<TracingController>>::new(),
                 PriorityMode::DontApply,
             ))
             .0,
@@ -324,34 +325,30 @@ impl WithDefaultPlatformMixinVtable<TestWithParam<AddressType>> {
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.base_test.vptr =
-            &raw const WITH_DEFAULT_PLATFORM_MIXIN_ADDRESS_TYPE_VTABLE.0.0.slots as *const rt::Table;
-        (*this).base.base_with_param_interface.vptr =
-            &raw const WITH_DEFAULT_PLATFORM_MIXIN_ADDRESS_TYPE_VTABLE.0.1.slots as *const rt::Table;
+        (*this).base.base_test.vptr = rt::table!(WITH_DEFAULT_PLATFORM_MIXIN_ADDRESS_TYPE_VTABLE);
+        (*this).base.base_with_param_interface.vptr = rt::table!(WITH_DEFAULT_PLATFORM_MIXIN_ADDRESS_TYPE_VTABLE, 1);
         check_not_null!((*this).platform.get(), c"(platform_.get()) != nullptr");
         v8_initialization::V8::dispose();
         v8_initialization::V8::dispose_platform();
-        UniquePtrPlatform::destroy::<(), (), ()>(&raw mut (*this).platform);
+        unique_ptr::<Platform, default_delete<Platform>>::destroy::<(), (), ()>(&raw mut (*this).platform);
         TestWithParam::<AddressType>::destroy(this as *mut TestWithParam<AddressType>);
     }
 }
 
-impl WithDefaultPlatformMixinVtable<TestWithParam<CompileType>> {
+impl WithDefaultPlatformMixin<TestWithParam<CompileType>> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         TestWithParam::<CompileType>::construct(this as *mut TestWithParam<CompileType>);
-        (*this).base.base_test.vptr =
-            &raw const WITH_DEFAULT_PLATFORM_MIXIN_COMPILE_TYPE_VTABLE.0.0.slots as *const rt::Table;
-        (*this).base.base_with_param_interface.vptr =
-            &raw const WITH_DEFAULT_PLATFORM_MIXIN_COMPILE_TYPE_VTABLE.0.1.slots as *const rt::Table;
-        (*this).platform = UniquePtrPlatform::new();
-        UniquePtrPlatform::assign_move::<(), ()>(
+        (*this).base.base_test.vptr = rt::table!(WITH_DEFAULT_PLATFORM_MIXIN_COMPILE_TYPE_VTABLE);
+        (*this).base.base_with_param_interface.vptr = rt::table!(WITH_DEFAULT_PLATFORM_MIXIN_COMPILE_TYPE_VTABLE, 1);
+        (*this).platform = unique_ptr::<Platform, default_delete<Platform>>::new();
+        unique_ptr::<Platform, default_delete<Platform>>::assign_move::<(), (), ()>(
             &raw mut (*this).platform,
             &mut rt::scoped(new_default_platform(
                 0,
                 IdleTaskSupport::Enabled,
                 InProcessStackDumping::Disabled,
-                UniquePtrTracingController::new(),
+                unique_ptr::<TracingController, default_delete<TracingController>>::new(),
                 PriorityMode::DontApply,
             ))
             .0,
@@ -367,33 +364,29 @@ impl WithDefaultPlatformMixinVtable<TestWithParam<CompileType>> {
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.base_test.vptr =
-            &raw const WITH_DEFAULT_PLATFORM_MIXIN_COMPILE_TYPE_VTABLE.0.0.slots as *const rt::Table;
-        (*this).base.base_with_param_interface.vptr =
-            &raw const WITH_DEFAULT_PLATFORM_MIXIN_COMPILE_TYPE_VTABLE.0.1.slots as *const rt::Table;
+        (*this).base.base_test.vptr = rt::table!(WITH_DEFAULT_PLATFORM_MIXIN_COMPILE_TYPE_VTABLE);
+        (*this).base.base_with_param_interface.vptr = rt::table!(WITH_DEFAULT_PLATFORM_MIXIN_COMPILE_TYPE_VTABLE, 1);
         check_not_null!((*this).platform.get(), c"(platform_.get()) != nullptr");
         v8_initialization::V8::dispose();
         v8_initialization::V8::dispose_platform();
-        UniquePtrPlatform::destroy::<(), (), ()>(&raw mut (*this).platform);
+        unique_ptr::<Platform, default_delete<Platform>>::destroy::<(), (), ()>(&raw mut (*this).platform);
         TestWithParam::<CompileType>::destroy(this as *mut TestWithParam<CompileType>);
     }
 }
 
-impl WithDefaultPlatformMixinVtable<WithModuleFeatureFlagsMixin> {
+impl WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         WithModuleFeatureFlagsMixin::construct(this as *mut WithModuleFeatureFlagsMixin);
-        (*this).base.base.vptr =
-            &raw const WITH_DEFAULT_PLATFORM_MIXIN_TEST_WITH_MODULE_FEATURE_FLAGS_MIXIN_VTABLE.0.0.slots
-                as *const rt::Table;
-        (*this).platform = UniquePtrPlatform::new();
-        UniquePtrPlatform::assign_move::<(), ()>(
+        (*this).base.base.vptr = rt::table!(WITH_DEFAULT_PLATFORM_MIXIN_TEST_WITH_MODULE_FEATURE_FLAGS_MIXIN_VTABLE);
+        (*this).platform = unique_ptr::<Platform, default_delete<Platform>>::new();
+        unique_ptr::<Platform, default_delete<Platform>>::assign_move::<(), (), ()>(
             &raw mut (*this).platform,
             &mut rt::scoped(new_default_platform(
                 0,
                 IdleTaskSupport::Enabled,
                 InProcessStackDumping::Disabled,
-                UniquePtrTracingController::new(),
+                unique_ptr::<TracingController, default_delete<TracingController>>::new(),
                 PriorityMode::DontApply,
             ))
             .0,
@@ -409,32 +402,29 @@ impl WithDefaultPlatformMixinVtable<WithModuleFeatureFlagsMixin> {
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.base.vptr =
-            &raw const WITH_DEFAULT_PLATFORM_MIXIN_TEST_WITH_MODULE_FEATURE_FLAGS_MIXIN_VTABLE.0.0.slots
-                as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(WITH_DEFAULT_PLATFORM_MIXIN_TEST_WITH_MODULE_FEATURE_FLAGS_MIXIN_VTABLE);
         check_not_null!((*this).platform.get(), c"(platform_.get()) != nullptr");
         v8_initialization::V8::dispose();
         v8_initialization::V8::dispose_platform();
-        UniquePtrPlatform::destroy::<(), (), ()>(&raw mut (*this).platform);
+        unique_ptr::<Platform, default_delete<Platform>>::destroy::<(), (), ()>(&raw mut (*this).platform);
         WithModuleFeatureFlagsMixin::destroy(this as *mut WithModuleFeatureFlagsMixin);
     }
 }
 
-impl WithDefaultPlatformMixinVtable<WithJSSharedMemoryFeatureFlagsMixin> {
+impl TestJSSharedMemoryWithPlatform {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         WithJSSharedMemoryFeatureFlagsMixin::construct(this as *mut WithJSSharedMemoryFeatureFlagsMixin);
         (*this).base.base.vptr =
-            &raw const WITH_DEFAULT_PLATFORM_MIXIN_TEST_WITH_JS_SHARED_MEMORY_FEATURE_FLAGS_MIXIN_VTABLE.0.0.slots
-                as *const rt::Table;
-        (*this).platform = UniquePtrPlatform::new();
-        UniquePtrPlatform::assign_move::<(), ()>(
+            rt::table!(WITH_DEFAULT_PLATFORM_MIXIN_TEST_WITH_JS_SHARED_MEMORY_FEATURE_FLAGS_MIXIN_VTABLE);
+        (*this).platform = unique_ptr::<Platform, default_delete<Platform>>::new();
+        unique_ptr::<Platform, default_delete<Platform>>::assign_move::<(), (), ()>(
             &raw mut (*this).platform,
             &mut rt::scoped(new_default_platform(
                 0,
                 IdleTaskSupport::Enabled,
                 InProcessStackDumping::Disabled,
-                UniquePtrTracingController::new(),
+                unique_ptr::<TracingController, default_delete<TracingController>>::new(),
                 PriorityMode::DontApply,
             ))
             .0,
@@ -451,31 +441,29 @@ impl WithDefaultPlatformMixinVtable<WithJSSharedMemoryFeatureFlagsMixin> {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         (*this).base.base.vptr =
-            &raw const WITH_DEFAULT_PLATFORM_MIXIN_TEST_WITH_JS_SHARED_MEMORY_FEATURE_FLAGS_MIXIN_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(WITH_DEFAULT_PLATFORM_MIXIN_TEST_WITH_JS_SHARED_MEMORY_FEATURE_FLAGS_MIXIN_VTABLE);
         check_not_null!((*this).platform.get(), c"(platform_.get()) != nullptr");
         v8_initialization::V8::dispose();
         v8_initialization::V8::dispose_platform();
-        UniquePtrPlatform::destroy::<(), (), ()>(&raw mut (*this).platform);
+        unique_ptr::<Platform, default_delete<Platform>>::destroy::<(), (), ()>(&raw mut (*this).platform);
         WithJSSharedMemoryFeatureFlagsMixin::destroy(this as *mut WithJSSharedMemoryFeatureFlagsMixin);
     }
 }
 
-impl WithDefaultPlatformMixinVtable<WithShadowRealmFeatureFlagsMixin> {
+impl WithDefaultPlatformMixin<WithShadowRealmFeatureFlagsMixin> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         WithShadowRealmFeatureFlagsMixin::construct(this as *mut WithShadowRealmFeatureFlagsMixin);
         (*this).base.base.vptr =
-            &raw const WITH_DEFAULT_PLATFORM_MIXIN_TEST_WITH_SHADOW_REALM_FEATURE_FLAGS_MIXIN_VTABLE.0.0.slots
-                as *const rt::Table;
-        (*this).platform = UniquePtrPlatform::new();
-        UniquePtrPlatform::assign_move::<(), ()>(
+            rt::table!(WITH_DEFAULT_PLATFORM_MIXIN_TEST_WITH_SHADOW_REALM_FEATURE_FLAGS_MIXIN_VTABLE);
+        (*this).platform = unique_ptr::<Platform, default_delete<Platform>>::new();
+        unique_ptr::<Platform, default_delete<Platform>>::assign_move::<(), (), ()>(
             &raw mut (*this).platform,
             &mut rt::scoped(new_default_platform(
                 0,
                 IdleTaskSupport::Enabled,
                 InProcessStackDumping::Disabled,
-                UniquePtrTracingController::new(),
+                unique_ptr::<TracingController, default_delete<TracingController>>::new(),
                 PriorityMode::DontApply,
             ))
             .0,
@@ -492,31 +480,28 @@ impl WithDefaultPlatformMixinVtable<WithShadowRealmFeatureFlagsMixin> {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         (*this).base.base.vptr =
-            &raw const WITH_DEFAULT_PLATFORM_MIXIN_TEST_WITH_SHADOW_REALM_FEATURE_FLAGS_MIXIN_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(WITH_DEFAULT_PLATFORM_MIXIN_TEST_WITH_SHADOW_REALM_FEATURE_FLAGS_MIXIN_VTABLE);
         check_not_null!((*this).platform.get(), c"(platform_.get()) != nullptr");
         v8_initialization::V8::dispose();
         v8_initialization::V8::dispose_platform();
-        UniquePtrPlatform::destroy::<(), (), ()>(&raw mut (*this).platform);
+        unique_ptr::<Platform, default_delete<Platform>>::destroy::<(), (), ()>(&raw mut (*this).platform);
         WithShadowRealmFeatureFlagsMixin::destroy(this as *mut WithShadowRealmFeatureFlagsMixin);
     }
 }
 
-impl WithDefaultPlatformMixinVtable<WithSmallHeapFlagsMixin> {
+impl WithDefaultPlatformMixin<WithSmallHeapFlagsMixin> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         WithSmallHeapFlagsMixin::construct(this as *mut WithSmallHeapFlagsMixin);
-        (*this).base.base.vptr =
-            &raw const WITH_DEFAULT_PLATFORM_MIXIN_TEST_WITH_SMALL_HEAP_FLAGS_MIXIN_VTABLE.0.0.slots
-                as *const rt::Table;
-        (*this).platform = UniquePtrPlatform::new();
-        UniquePtrPlatform::assign_move::<(), ()>(
+        (*this).base.base.vptr = rt::table!(WITH_DEFAULT_PLATFORM_MIXIN_TEST_WITH_SMALL_HEAP_FLAGS_MIXIN_VTABLE);
+        (*this).platform = unique_ptr::<Platform, default_delete<Platform>>::new();
+        unique_ptr::<Platform, default_delete<Platform>>::assign_move::<(), (), ()>(
             &raw mut (*this).platform,
             &mut rt::scoped(new_default_platform(
                 0,
                 IdleTaskSupport::Enabled,
                 InProcessStackDumping::Disabled,
-                UniquePtrTracingController::new(),
+                unique_ptr::<TracingController, default_delete<TracingController>>::new(),
                 PriorityMode::DontApply,
             ))
             .0,
@@ -532,32 +517,28 @@ impl WithDefaultPlatformMixinVtable<WithSmallHeapFlagsMixin> {
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.base.vptr =
-            &raw const WITH_DEFAULT_PLATFORM_MIXIN_TEST_WITH_SMALL_HEAP_FLAGS_MIXIN_VTABLE.0.0.slots
-                as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(WITH_DEFAULT_PLATFORM_MIXIN_TEST_WITH_SMALL_HEAP_FLAGS_MIXIN_VTABLE);
         check_not_null!((*this).platform.get(), c"(platform_.get()) != nullptr");
         v8_initialization::V8::dispose();
         v8_initialization::V8::dispose_platform();
-        UniquePtrPlatform::destroy::<(), (), ()>(&raw mut (*this).platform);
+        unique_ptr::<Platform, default_delete<Platform>>::destroy::<(), (), ()>(&raw mut (*this).platform);
         WithSmallHeapFlagsMixin::destroy(this as *mut WithSmallHeapFlagsMixin);
     }
 }
 
-impl WithDefaultPlatformMixinVtable<WithEmptySharedHeapFlagsMixin> {
+impl SharedHeapEmptyTestPlatform {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         WithEmptySharedHeapFlagsMixin::construct(this as *mut WithEmptySharedHeapFlagsMixin);
-        (*this).base.base.vptr =
-            &raw const WITH_DEFAULT_PLATFORM_MIXIN_TEST_WITH_EMPTY_SHARED_HEAP_FLAGS_MIXIN_VTABLE.0.0.slots
-                as *const rt::Table;
-        (*this).platform = UniquePtrPlatform::new();
-        UniquePtrPlatform::assign_move::<(), ()>(
+        (*this).base.base.vptr = rt::table!(WITH_DEFAULT_PLATFORM_MIXIN_TEST_WITH_EMPTY_SHARED_HEAP_FLAGS_MIXIN_VTABLE);
+        (*this).platform = unique_ptr::<Platform, default_delete<Platform>>::new();
+        unique_ptr::<Platform, default_delete<Platform>>::assign_move::<(), (), ()>(
             &raw mut (*this).platform,
             &mut rt::scoped(new_default_platform(
                 0,
                 IdleTaskSupport::Enabled,
                 InProcessStackDumping::Disabled,
-                UniquePtrTracingController::new(),
+                unique_ptr::<TracingController, default_delete<TracingController>>::new(),
                 PriorityMode::DontApply,
             ))
             .0,
@@ -573,36 +554,36 @@ impl WithDefaultPlatformMixinVtable<WithEmptySharedHeapFlagsMixin> {
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.base.vptr =
-            &raw const WITH_DEFAULT_PLATFORM_MIXIN_TEST_WITH_EMPTY_SHARED_HEAP_FLAGS_MIXIN_VTABLE.0.0.slots
-                as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(WITH_DEFAULT_PLATFORM_MIXIN_TEST_WITH_EMPTY_SHARED_HEAP_FLAGS_MIXIN_VTABLE);
         check_not_null!((*this).platform.get(), c"(platform_.get()) != nullptr");
         v8_initialization::V8::dispose();
         v8_initialization::V8::dispose_platform();
-        UniquePtrPlatform::destroy::<(), (), ()>(&raw mut (*this).platform);
+        unique_ptr::<Platform, default_delete<Platform>>::destroy::<(), (), ()>(&raw mut (*this).platform);
         WithEmptySharedHeapFlagsMixin::destroy(this as *mut WithEmptySharedHeapFlagsMixin);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct WithDefaultPlatformMixinVtable_2<TMixin> {
-    pub destroy: unsafe fn(*mut WithDefaultPlatformMixinVtable<TMixin>),
-    pub delete: unsafe fn(*mut WithDefaultPlatformMixinVtable<TMixin>),
-    pub set_up: unsafe fn(*mut WithDefaultPlatformMixinVtable<TMixin>),
-    pub tear_down: unsafe fn(*mut WithDefaultPlatformMixinVtable<TMixin>),
-    pub test_body: unsafe fn(*mut WithDefaultPlatformMixinVtable<TMixin>),
-    pub setup: unsafe fn(*mut WithDefaultPlatformMixinVtable<TMixin>) -> *mut TestSetupShouldBeSpelledSetUp,
+pub struct WithDefaultPlatformMixinVtable<TMixin> {
+    pub destroy: unsafe fn(*mut WithDefaultPlatformMixin<TMixin>),
+    pub delete: unsafe fn(*mut WithDefaultPlatformMixin<TMixin>),
+    pub set_up: unsafe fn(*mut WithDefaultPlatformMixin<TMixin>),
+    pub tear_down: unsafe fn(*mut WithDefaultPlatformMixin<TMixin>),
+    pub test_body: unsafe fn(*mut WithDefaultPlatformMixin<TMixin>),
+    pub setup: unsafe fn(*mut WithDefaultPlatformMixin<TMixin>) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-pub static WITH_DEFAULT_PLATFORM_MIXIN_TEST_VTABLE: rt::Const<(rt::VTable<WithDefaultPlatformMixinVtable_2<Test>>,)> =
+pub type TestWithPlatformVtable = WithDefaultPlatformMixinVtable<Test>;
+
+pub static WITH_DEFAULT_PLATFORM_MIXIN_TEST_VTABLE: rt::Const<(rt::VTable<TestWithPlatformVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: WithDefaultPlatformMixinVtable_2::<Test> {
-            destroy: WithDefaultPlatformMixinVtable::<Test>::destroy,
+        slots: TestWithPlatformVtable {
+            destroy: TestWithPlatform::destroy,
             delete: |p0| unsafe {
-                WithDefaultPlatformMixinVtable::<Test>::destroy(p0);
+                TestWithPlatform::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
             set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
@@ -612,17 +593,20 @@ pub static WITH_DEFAULT_PLATFORM_MIXIN_TEST_VTABLE: rt::Const<(rt::VTable<WithDe
         },
     },));
 
+pub type WithDefaultPlatformMixinVtable_2 =
+    WithDefaultPlatformMixinVtable<TestWithParam<tuple<ValueType, bool, SharedFlag>>>;
+
 pub static WITH_DEFAULT_PLATFORM_MIXIN_VALUE_TYPE_BOOL_VTABLE: rt::Const<(
-    rt::VTable<WithDefaultPlatformMixinVtable_2<TestWithParam<TupleBoolValueType>>>,
-    rt::VTable<WithParamInterface<TupleBoolValueType>>,
+    rt::VTable<WithDefaultPlatformMixinVtable_2>,
+    rt::VTable<WithParamInterfaceVtable<tuple<ValueType, bool, SharedFlag>>>,
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: WithDefaultPlatformMixinVtable_2::<TestWithParam<TupleBoolValueType>> {
-            destroy: WithDefaultPlatformMixinVtable::<TestWithParam<TupleBoolValueType>>::destroy,
+        slots: WithDefaultPlatformMixinVtable_2 {
+            destroy: WithDefaultPlatformMixinValueType::destroy,
             delete: |p0| unsafe {
-                WithDefaultPlatformMixinVtable::<TestWithParam<TupleBoolValueType>>::destroy(p0);
+                WithDefaultPlatformMixinValueType::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
             set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
@@ -632,33 +616,24 @@ pub static WITH_DEFAULT_PLATFORM_MIXIN_VALUE_TYPE_BOOL_VTABLE: rt::Const<(
         },
     },
     rt::VTable {
-        offset_to_top: -(offset_of!(
-            WithDefaultPlatformMixinVtable<TestWithParam<TupleBoolValueType>>,
-            base.base_with_param_interface
-        ) as isize),
+        offset_to_top: -(offset_of!(WithDefaultPlatformMixinValueType, base.base_with_param_interface) as isize),
         type_info: std::ptr::null(),
-        slots: WithParamInterface::<TupleBoolValueType> {
+        slots: WithParamInterfaceVtable::<tuple<ValueType, bool, SharedFlag>> {
             destroy: |p0| unsafe {
-                WithDefaultPlatformMixinVtable::<TestWithParam<TupleBoolValueType>>::destroy((p0 as *mut u8).sub(
-                    offset_of!(
-                        WithDefaultPlatformMixinVtable<TestWithParam<TupleBoolValueType>>,
-                        base.base_with_param_interface
-                    ),
+                WithDefaultPlatformMixinValueType::destroy(
+                    (p0 as *mut u8).sub(offset_of!(WithDefaultPlatformMixinValueType, base.base_with_param_interface))
+                        as *mut WithDefaultPlatformMixinValueType,
                 )
-                    as *mut WithDefaultPlatformMixinVtable<TestWithParam<TupleBoolValueType>>)
             },
             delete: |p0| unsafe {
-                WithDefaultPlatformMixinVtable::<TestWithParam<TupleBoolValueType>>::destroy((p0 as *mut u8).sub(
-                    offset_of!(
-                        WithDefaultPlatformMixinVtable<TestWithParam<TupleBoolValueType>>,
-                        base.base_with_param_interface
-                    ),
-                )
-                    as *mut WithDefaultPlatformMixinVtable<TestWithParam<TupleBoolValueType>>);
-                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
-                    WithDefaultPlatformMixinVtable<TestWithParam<TupleBoolValueType>>,
-                    base.base_with_param_interface
-                )) as *mut rt::c_void);
+                WithDefaultPlatformMixinValueType::destroy(
+                    (p0 as *mut u8).sub(offset_of!(WithDefaultPlatformMixinValueType, base.base_with_param_interface))
+                        as *mut WithDefaultPlatformMixinValueType,
+                );
+                rt::operator_delete(
+                    (p0 as *mut u8).sub(offset_of!(WithDefaultPlatformMixinValueType, base.base_with_param_interface))
+                        as *mut rt::c_void,
+                );
             },
             _of: std::marker::PhantomData,
         },
@@ -666,16 +641,16 @@ pub static WITH_DEFAULT_PLATFORM_MIXIN_VALUE_TYPE_BOOL_VTABLE: rt::Const<(
 ));
 
 pub static WITH_DEFAULT_PLATFORM_MIXIN_VALUE_TYPE_SHARED_FLAG_VTABLE: rt::Const<(
-    rt::VTable<WithDefaultPlatformMixinVtable_2<TestWithParam<TupleSharedFlagStrongAliasValueType>>>,
-    rt::VTable<WithParamInterface<TupleSharedFlagStrongAliasValueType>>,
+    rt::VTable<WithDefaultPlatformMixinVtable<TestWithParam<TupleValueTypeSharedFlagSharedFlagTag>>>,
+    rt::VTable<WithParamInterfaceVtable<TupleValueTypeSharedFlagSharedFlagTag>>,
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: WithDefaultPlatformMixinVtable_2::<TestWithParam<TupleSharedFlagStrongAliasValueType>> {
-            destroy: WithDefaultPlatformMixinVtable::<TestWithParam<TupleSharedFlagStrongAliasValueType>>::destroy,
+        slots: WithDefaultPlatformMixinVtable::<TestWithParam<TupleValueTypeSharedFlagSharedFlagTag>> {
+            destroy: WithDefaultPlatformMixin::<TestWithParam<TupleValueTypeSharedFlagSharedFlagTag>>::destroy,
             delete: |p0| unsafe {
-                WithDefaultPlatformMixinVtable::<TestWithParam<TupleSharedFlagStrongAliasValueType>>::destroy(p0);
+                WithDefaultPlatformMixin::<TestWithParam<TupleValueTypeSharedFlagSharedFlagTag>>::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
             set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
@@ -686,30 +661,30 @@ pub static WITH_DEFAULT_PLATFORM_MIXIN_VALUE_TYPE_SHARED_FLAG_VTABLE: rt::Const<
     },
     rt::VTable {
         offset_to_top: -(offset_of!(
-            WithDefaultPlatformMixinVtable<TestWithParam<TupleSharedFlagStrongAliasValueType>>,
+            WithDefaultPlatformMixin<TestWithParam<TupleValueTypeSharedFlagSharedFlagTag>>,
             base.base_with_param_interface
         ) as isize),
         type_info: std::ptr::null(),
-        slots: WithParamInterface::<TupleSharedFlagStrongAliasValueType> {
+        slots: WithParamInterfaceVtable::<TupleValueTypeSharedFlagSharedFlagTag> {
             destroy: |p0| unsafe {
-                WithDefaultPlatformMixinVtable::<TestWithParam<TupleSharedFlagStrongAliasValueType>>::destroy(
+                WithDefaultPlatformMixin::<TestWithParam<TupleValueTypeSharedFlagSharedFlagTag>>::destroy(
                     (p0 as *mut u8).sub(offset_of!(
-                        WithDefaultPlatformMixinVtable<TestWithParam<TupleSharedFlagStrongAliasValueType>>,
+                        WithDefaultPlatformMixin<TestWithParam<TupleValueTypeSharedFlagSharedFlagTag>>,
                         base.base_with_param_interface
                     ))
-                        as *mut WithDefaultPlatformMixinVtable<TestWithParam<TupleSharedFlagStrongAliasValueType>>,
+                        as *mut WithDefaultPlatformMixin<TestWithParam<TupleValueTypeSharedFlagSharedFlagTag>>,
                 )
             },
             delete: |p0| unsafe {
-                WithDefaultPlatformMixinVtable::<TestWithParam<TupleSharedFlagStrongAliasValueType>>::destroy(
+                WithDefaultPlatformMixin::<TestWithParam<TupleValueTypeSharedFlagSharedFlagTag>>::destroy(
                     (p0 as *mut u8).sub(offset_of!(
-                        WithDefaultPlatformMixinVtable<TestWithParam<TupleSharedFlagStrongAliasValueType>>,
+                        WithDefaultPlatformMixin<TestWithParam<TupleValueTypeSharedFlagSharedFlagTag>>,
                         base.base_with_param_interface
                     ))
-                        as *mut WithDefaultPlatformMixinVtable<TestWithParam<TupleSharedFlagStrongAliasValueType>>,
+                        as *mut WithDefaultPlatformMixin<TestWithParam<TupleValueTypeSharedFlagSharedFlagTag>>,
                 );
                 rt::operator_delete((p0 as *mut u8).sub(offset_of!(
-                    WithDefaultPlatformMixinVtable<TestWithParam<TupleSharedFlagStrongAliasValueType>>,
+                    WithDefaultPlatformMixin<TestWithParam<TupleValueTypeSharedFlagSharedFlagTag>>,
                     base.base_with_param_interface
                 )) as *mut rt::c_void);
             },
@@ -719,16 +694,16 @@ pub static WITH_DEFAULT_PLATFORM_MIXIN_VALUE_TYPE_SHARED_FLAG_VTABLE: rt::Const<
 ));
 
 pub static WITH_DEFAULT_PLATFORM_MIXIN_ADDRESS_TYPE_VTABLE: rt::Const<(
-    rt::VTable<WithDefaultPlatformMixinVtable_2<TestWithParam<AddressType>>>,
-    rt::VTable<WithParamInterface<AddressType>>,
+    rt::VTable<WithDefaultPlatformMixinVtable<TestWithParam<AddressType>>>,
+    rt::VTable<WithParamInterfaceVtable<AddressType>>,
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: WithDefaultPlatformMixinVtable_2::<TestWithParam<AddressType>> {
-            destroy: WithDefaultPlatformMixinVtable::<TestWithParam<AddressType>>::destroy,
+        slots: WithDefaultPlatformMixinVtable::<TestWithParam<AddressType>> {
+            destroy: WithDefaultPlatformMixin::<TestWithParam<AddressType>>::destroy,
             delete: |p0| unsafe {
-                WithDefaultPlatformMixinVtable::<TestWithParam<AddressType>>::destroy(p0);
+                WithDefaultPlatformMixin::<TestWithParam<AddressType>>::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
             set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
@@ -739,26 +714,26 @@ pub static WITH_DEFAULT_PLATFORM_MIXIN_ADDRESS_TYPE_VTABLE: rt::Const<(
     },
     rt::VTable {
         offset_to_top: -(offset_of!(
-            WithDefaultPlatformMixinVtable<TestWithParam<AddressType>>,
+            WithDefaultPlatformMixin<TestWithParam<AddressType>>,
             base.base_with_param_interface
         ) as isize),
         type_info: std::ptr::null(),
-        slots: WithParamInterface::<AddressType> {
+        slots: WithParamInterfaceVtable::<AddressType> {
             destroy: |p0| unsafe {
-                WithDefaultPlatformMixinVtable::<TestWithParam<AddressType>>::destroy((p0 as *mut u8).sub(offset_of!(
-                    WithDefaultPlatformMixinVtable<TestWithParam<AddressType>>,
+                WithDefaultPlatformMixin::<TestWithParam<AddressType>>::destroy((p0 as *mut u8).sub(offset_of!(
+                    WithDefaultPlatformMixin<TestWithParam<AddressType>>,
                     base.base_with_param_interface
                 ))
-                    as *mut WithDefaultPlatformMixinVtable<TestWithParam<AddressType>>)
+                    as *mut WithDefaultPlatformMixin<TestWithParam<AddressType>>)
             },
             delete: |p0| unsafe {
-                WithDefaultPlatformMixinVtable::<TestWithParam<AddressType>>::destroy((p0 as *mut u8).sub(offset_of!(
-                    WithDefaultPlatformMixinVtable<TestWithParam<AddressType>>,
+                WithDefaultPlatformMixin::<TestWithParam<AddressType>>::destroy((p0 as *mut u8).sub(offset_of!(
+                    WithDefaultPlatformMixin<TestWithParam<AddressType>>,
                     base.base_with_param_interface
                 ))
-                    as *mut WithDefaultPlatformMixinVtable<TestWithParam<AddressType>>);
+                    as *mut WithDefaultPlatformMixin<TestWithParam<AddressType>>);
                 rt::operator_delete((p0 as *mut u8).sub(offset_of!(
-                    WithDefaultPlatformMixinVtable<TestWithParam<AddressType>>,
+                    WithDefaultPlatformMixin<TestWithParam<AddressType>>,
                     base.base_with_param_interface
                 )) as *mut rt::c_void);
             },
@@ -768,16 +743,16 @@ pub static WITH_DEFAULT_PLATFORM_MIXIN_ADDRESS_TYPE_VTABLE: rt::Const<(
 ));
 
 pub static WITH_DEFAULT_PLATFORM_MIXIN_COMPILE_TYPE_VTABLE: rt::Const<(
-    rt::VTable<WithDefaultPlatformMixinVtable_2<TestWithParam<CompileType>>>,
-    rt::VTable<WithParamInterface<CompileType>>,
+    rt::VTable<WithDefaultPlatformMixinVtable<TestWithParam<CompileType>>>,
+    rt::VTable<WithParamInterfaceVtable<CompileType>>,
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: WithDefaultPlatformMixinVtable_2::<TestWithParam<CompileType>> {
-            destroy: WithDefaultPlatformMixinVtable::<TestWithParam<CompileType>>::destroy,
+        slots: WithDefaultPlatformMixinVtable::<TestWithParam<CompileType>> {
+            destroy: WithDefaultPlatformMixin::<TestWithParam<CompileType>>::destroy,
             delete: |p0| unsafe {
-                WithDefaultPlatformMixinVtable::<TestWithParam<CompileType>>::destroy(p0);
+                WithDefaultPlatformMixin::<TestWithParam<CompileType>>::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
             set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
@@ -788,26 +763,26 @@ pub static WITH_DEFAULT_PLATFORM_MIXIN_COMPILE_TYPE_VTABLE: rt::Const<(
     },
     rt::VTable {
         offset_to_top: -(offset_of!(
-            WithDefaultPlatformMixinVtable<TestWithParam<CompileType>>,
+            WithDefaultPlatformMixin<TestWithParam<CompileType>>,
             base.base_with_param_interface
         ) as isize),
         type_info: std::ptr::null(),
-        slots: WithParamInterface::<CompileType> {
+        slots: WithParamInterfaceVtable::<CompileType> {
             destroy: |p0| unsafe {
-                WithDefaultPlatformMixinVtable::<TestWithParam<CompileType>>::destroy((p0 as *mut u8).sub(offset_of!(
-                    WithDefaultPlatformMixinVtable<TestWithParam<CompileType>>,
+                WithDefaultPlatformMixin::<TestWithParam<CompileType>>::destroy((p0 as *mut u8).sub(offset_of!(
+                    WithDefaultPlatformMixin<TestWithParam<CompileType>>,
                     base.base_with_param_interface
                 ))
-                    as *mut WithDefaultPlatformMixinVtable<TestWithParam<CompileType>>)
+                    as *mut WithDefaultPlatformMixin<TestWithParam<CompileType>>)
             },
             delete: |p0| unsafe {
-                WithDefaultPlatformMixinVtable::<TestWithParam<CompileType>>::destroy((p0 as *mut u8).sub(offset_of!(
-                    WithDefaultPlatformMixinVtable<TestWithParam<CompileType>>,
+                WithDefaultPlatformMixin::<TestWithParam<CompileType>>::destroy((p0 as *mut u8).sub(offset_of!(
+                    WithDefaultPlatformMixin<TestWithParam<CompileType>>,
                     base.base_with_param_interface
                 ))
-                    as *mut WithDefaultPlatformMixinVtable<TestWithParam<CompileType>>);
+                    as *mut WithDefaultPlatformMixin<TestWithParam<CompileType>>);
                 rt::operator_delete((p0 as *mut u8).sub(offset_of!(
-                    WithDefaultPlatformMixinVtable<TestWithParam<CompileType>>,
+                    WithDefaultPlatformMixin<TestWithParam<CompileType>>,
                     base.base_with_param_interface
                 )) as *mut rt::c_void);
             },
@@ -817,14 +792,14 @@ pub static WITH_DEFAULT_PLATFORM_MIXIN_COMPILE_TYPE_VTABLE: rt::Const<(
 ));
 
 pub static WITH_DEFAULT_PLATFORM_MIXIN_TEST_WITH_MODULE_FEATURE_FLAGS_MIXIN_VTABLE: rt::Const<(
-    rt::VTable<WithDefaultPlatformMixinVtable_2<WithModuleFeatureFlagsMixin>>,
+    rt::VTable<WithDefaultPlatformMixinVtable<WithModuleFeatureFlagsMixin>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: WithDefaultPlatformMixinVtable_2::<WithModuleFeatureFlagsMixin> {
-        destroy: WithDefaultPlatformMixinVtable::<WithModuleFeatureFlagsMixin>::destroy,
+    slots: WithDefaultPlatformMixinVtable::<WithModuleFeatureFlagsMixin> {
+        destroy: WithDefaultPlatformMixin::<WithModuleFeatureFlagsMixin>::destroy,
         delete: |p0| unsafe {
-            WithDefaultPlatformMixinVtable::<WithModuleFeatureFlagsMixin>::destroy(p0);
+            WithDefaultPlatformMixin::<WithModuleFeatureFlagsMixin>::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
@@ -834,15 +809,17 @@ pub static WITH_DEFAULT_PLATFORM_MIXIN_TEST_WITH_MODULE_FEATURE_FLAGS_MIXIN_VTAB
     },
 },));
 
+pub type TestJSSharedMemoryWithPlatformVtable = WithDefaultPlatformMixinVtable<WithJSSharedMemoryFeatureFlagsMixin>;
+
 pub static WITH_DEFAULT_PLATFORM_MIXIN_TEST_WITH_JS_SHARED_MEMORY_FEATURE_FLAGS_MIXIN_VTABLE: rt::Const<(
-    rt::VTable<WithDefaultPlatformMixinVtable_2<WithJSSharedMemoryFeatureFlagsMixin>>,
+    rt::VTable<TestJSSharedMemoryWithPlatformVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: WithDefaultPlatformMixinVtable_2::<WithJSSharedMemoryFeatureFlagsMixin> {
-        destroy: WithDefaultPlatformMixinVtable::<WithJSSharedMemoryFeatureFlagsMixin>::destroy,
+    slots: TestJSSharedMemoryWithPlatformVtable {
+        destroy: TestJSSharedMemoryWithPlatform::destroy,
         delete: |p0| unsafe {
-            WithDefaultPlatformMixinVtable::<WithJSSharedMemoryFeatureFlagsMixin>::destroy(p0);
+            TestJSSharedMemoryWithPlatform::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
@@ -853,14 +830,14 @@ pub static WITH_DEFAULT_PLATFORM_MIXIN_TEST_WITH_JS_SHARED_MEMORY_FEATURE_FLAGS_
 },));
 
 pub static WITH_DEFAULT_PLATFORM_MIXIN_TEST_WITH_SHADOW_REALM_FEATURE_FLAGS_MIXIN_VTABLE: rt::Const<(
-    rt::VTable<WithDefaultPlatformMixinVtable_2<WithShadowRealmFeatureFlagsMixin>>,
+    rt::VTable<WithDefaultPlatformMixinVtable<WithShadowRealmFeatureFlagsMixin>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: WithDefaultPlatformMixinVtable_2::<WithShadowRealmFeatureFlagsMixin> {
-        destroy: WithDefaultPlatformMixinVtable::<WithShadowRealmFeatureFlagsMixin>::destroy,
+    slots: WithDefaultPlatformMixinVtable::<WithShadowRealmFeatureFlagsMixin> {
+        destroy: WithDefaultPlatformMixin::<WithShadowRealmFeatureFlagsMixin>::destroy,
         delete: |p0| unsafe {
-            WithDefaultPlatformMixinVtable::<WithShadowRealmFeatureFlagsMixin>::destroy(p0);
+            WithDefaultPlatformMixin::<WithShadowRealmFeatureFlagsMixin>::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
@@ -871,14 +848,14 @@ pub static WITH_DEFAULT_PLATFORM_MIXIN_TEST_WITH_SHADOW_REALM_FEATURE_FLAGS_MIXI
 },));
 
 pub static WITH_DEFAULT_PLATFORM_MIXIN_TEST_WITH_SMALL_HEAP_FLAGS_MIXIN_VTABLE: rt::Const<(
-    rt::VTable<WithDefaultPlatformMixinVtable_2<WithSmallHeapFlagsMixin>>,
+    rt::VTable<WithDefaultPlatformMixinVtable<WithSmallHeapFlagsMixin>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: WithDefaultPlatformMixinVtable_2::<WithSmallHeapFlagsMixin> {
-        destroy: WithDefaultPlatformMixinVtable::<WithSmallHeapFlagsMixin>::destroy,
+    slots: WithDefaultPlatformMixinVtable::<WithSmallHeapFlagsMixin> {
+        destroy: WithDefaultPlatformMixin::<WithSmallHeapFlagsMixin>::destroy,
         delete: |p0| unsafe {
-            WithDefaultPlatformMixinVtable::<WithSmallHeapFlagsMixin>::destroy(p0);
+            WithDefaultPlatformMixin::<WithSmallHeapFlagsMixin>::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
@@ -887,16 +864,18 @@ pub static WITH_DEFAULT_PLATFORM_MIXIN_TEST_WITH_SMALL_HEAP_FLAGS_MIXIN_VTABLE: 
         setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
+
+pub type SharedHeapEmptyTestPlatformVtable = WithDefaultPlatformMixinVtable<WithEmptySharedHeapFlagsMixin>;
 
 pub static WITH_DEFAULT_PLATFORM_MIXIN_TEST_WITH_EMPTY_SHARED_HEAP_FLAGS_MIXIN_VTABLE: rt::Const<(
-    rt::VTable<WithDefaultPlatformMixinVtable_2<WithEmptySharedHeapFlagsMixin>>,
+    rt::VTable<SharedHeapEmptyTestPlatformVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: WithDefaultPlatformMixinVtable_2::<WithEmptySharedHeapFlagsMixin> {
-        destroy: WithDefaultPlatformMixinVtable::<WithEmptySharedHeapFlagsMixin>::destroy,
+    slots: SharedHeapEmptyTestPlatformVtable {
+        destroy: SharedHeapEmptyTestPlatform::destroy,
         delete: |p0| unsafe {
-            WithDefaultPlatformMixinVtable::<WithEmptySharedHeapFlagsMixin>::destroy(p0);
+            SharedHeapEmptyTestPlatform::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
@@ -906,10 +885,7 @@ pub static WITH_DEFAULT_PLATFORM_MIXIN_TEST_WITH_EMPTY_SHARED_HEAP_FLAGS_MIXIN_V
     },
 },));
 
-impl Destroy_2 for WithDefaultPlatformMixinVtable<Test> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { WithDefaultPlatformMixinVtable::<Test>::destroy(this) }
-}
+rt::forward!(TestWithPlatform as Destroy: destroy(this: *mut Self) = Self::destroy);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -924,7 +900,7 @@ impl WithJSSharedMemoryFeatureFlagsMixin {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const WITH_JS_SHARED_MEMORY_FEATURE_FLAGS_MIXIN_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(WITH_JS_SHARED_MEMORY_FEATURE_FLAGS_MIXIN_VTABLE);
         FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).shared_strings, true);
     }
 }
@@ -971,7 +947,7 @@ impl WithShadowRealmFeatureFlagsMixin {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const WITH_SHADOW_REALM_FEATURE_FLAGS_MIXIN_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(WITH_SHADOW_REALM_FEATURE_FLAGS_MIXIN_VTABLE);
         FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).harmony_shadow_realm, true);
     }
 }
@@ -1019,22 +995,22 @@ pub enum CountersMode {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct IsolateWrapper {
-    pub array_buffer_allocator: UniquePtrArrayBufferAllocator,
-    pub counter_map: UniquePtrStringMap,
-    pub isolate: *mut v8_isolate::Isolate,
+    pub array_buffer_allocator: unique_ptr<ArrayBufferAllocator, default_delete<ArrayBufferAllocator>>,
+    pub counter_map: unique_ptr<MapI32String, default_delete<MapI32String>>,
+    pub isolate: *mut Isolate,
 }
 
 impl IsolateWrapper {
     #[inline]
-    pub unsafe fn isolate(this: *const Self) -> *mut v8_isolate::Isolate { (*this).isolate }
+    pub unsafe fn isolate(this: *const Self) -> *mut Isolate { (*this).isolate }
 
     #[inline]
     pub unsafe fn i_isolate(this: *const Self) -> *mut isolate::Isolate { (*this).isolate as *mut isolate::Isolate }
 
     #[inline]
-    pub unsafe fn set_cpp_heap_for_next_isolate(mut cpp_heap: UniquePtrCppHeap) {
+    pub unsafe fn set_cpp_heap_for_next_isolate(mut cpp_heap: unique_ptr<CppHeap, default_delete<CppHeap>>) {
         let _cpp_heap = rt::guard(&raw mut cpp_heap);
-        UniquePtrCppHeap::assign_move::<(), ()>(CPP_HEAP.p(), &raw mut cpp_heap);
+        unique_ptr::<CppHeap, default_delete<CppHeap>>::assign_move::<(), (), ()>(CPP_HEAP.p(), &raw mut cpp_heap);
     }
 }
 
@@ -1081,7 +1057,7 @@ impl IsolateWithContextWrapper {
     }
 
     #[inline]
-    pub unsafe fn v8_isolate(this: *const Self) -> *mut v8_isolate::Isolate {
+    pub unsafe fn v8_isolate(this: *const Self) -> *mut Isolate {
         IsolateWrapper::isolate(&raw const (*this).isolate_wrapper)
     }
 
@@ -1098,7 +1074,6 @@ impl rt::Destroy for IsolateWithContextWrapper {
 
 ///
 /// A set of mixins from which the test fixtures will be constructed.
-///
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WithIsolateMixin<TMixin, const COUNTERS_MODE: u32> {
@@ -1106,363 +1081,277 @@ pub struct WithIsolateMixin<TMixin, const COUNTERS_MODE: u32> {
     pub isolate_wrapper: IsolateWrapper,
 }
 
-pub type WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinEnableCounters =
-    WithIsolateMixin<WithDefaultPlatformMixinVtable<Test>, { CountersMode::EnableCounters as u32 }>;
-
-impl WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinEnableCounters {
+impl WithIsolateMixin<TestWithPlatform, { CountersMode::EnableCounters as u32 }> {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
+    pub unsafe fn destroy_test_with_platform_with_default_platform_mixin_enable_counters(this: *mut Self) {
         (*this).base.base.vptr =
-            &raw const WITH_ISOLATE_MIXIN_TEST_WITH_PLATFORM_WITH_DEFAULT_PLATFORM_MIXIN_ENABLE_COUNTERS_VTABLE
-                .0
-                .0
-                .slots as *const rt::Table;
+            rt::table!(WITH_ISOLATE_MIXIN_TEST_WITH_PLATFORM_WITH_DEFAULT_PLATFORM_MIXIN_ENABLE_COUNTERS_VTABLE);
         IsolateWrapper::destroy(&raw mut (*this).isolate_wrapper);
-        WithDefaultPlatformMixinVtable::<Test>::destroy(this as *mut WithDefaultPlatformMixinVtable<Test>);
+        TestWithPlatform::destroy(this as *mut TestWithPlatform);
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::construct(this as *mut WithDefaultPlatformMixinVtable<Test>);
+    pub unsafe fn construct_test_with_platform_with_default_platform_mixin_enable_counters(this: *mut Self) {
+        TestWithPlatform::construct(this as *mut TestWithPlatform);
         (*this).base.base.vptr =
-            &raw const WITH_ISOLATE_MIXIN_TEST_WITH_PLATFORM_WITH_DEFAULT_PLATFORM_MIXIN_ENABLE_COUNTERS_VTABLE
-                .0
-                .0
-                .slots as *const rt::Table;
+            rt::table!(WITH_ISOLATE_MIXIN_TEST_WITH_PLATFORM_WITH_DEFAULT_PLATFORM_MIXIN_ENABLE_COUNTERS_VTABLE);
         IsolateWrapper::construct(&raw mut (*this).isolate_wrapper, CountersMode::EnableCounters, true);
     }
 }
 
-pub type WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters =
-    WithIsolateMixin<WithDefaultPlatformMixinVtable<Test>, { CountersMode::NoCounters as u32 }>;
-
-impl WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters {
+impl WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }> {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
+    pub unsafe fn destroy_test_with_platform_with_default_platform_mixin_no_counters(this: *mut Self) {
         (*this).base.base.vptr =
-            &raw const WITH_ISOLATE_MIXIN_TEST_WITH_PLATFORM_WITH_DEFAULT_PLATFORM_MIXIN_NO_COUNTERS_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(WITH_ISOLATE_MIXIN_TEST_WITH_PLATFORM_WITH_DEFAULT_PLATFORM_MIXIN_NO_COUNTERS_VTABLE);
         IsolateWrapper::destroy(&raw mut (*this).isolate_wrapper);
-        WithDefaultPlatformMixinVtable::<Test>::destroy(this as *mut WithDefaultPlatformMixinVtable<Test>);
+        TestWithPlatform::destroy(this as *mut TestWithPlatform);
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::construct(this as *mut WithDefaultPlatformMixinVtable<Test>);
+    pub unsafe fn construct_test_with_platform_with_default_platform_mixin_no_counters(this: *mut Self) {
+        TestWithPlatform::construct(this as *mut TestWithPlatform);
         (*this).base.base.vptr =
-            &raw const WITH_ISOLATE_MIXIN_TEST_WITH_PLATFORM_WITH_DEFAULT_PLATFORM_MIXIN_NO_COUNTERS_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(WITH_ISOLATE_MIXIN_TEST_WITH_PLATFORM_WITH_DEFAULT_PLATFORM_MIXIN_NO_COUNTERS_VTABLE);
         IsolateWrapper::construct(&raw mut (*this).isolate_wrapper, CountersMode::NoCounters, true);
     }
 }
 
-pub type WithIsolateMixinCompileType =
-    WithIsolateMixin<WithDefaultPlatformMixinVtable<TestWithParam<CompileType>>, { CountersMode::NoCounters as u32 }>;
-
-impl WithIsolateMixinCompileType {
+impl WithIsolateMixin<WithDefaultPlatformMixin<TestWithParam<CompileType>>, { CountersMode::NoCounters as u32 }> {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        *(this as *mut *const rt::Table) =
-            &raw const WITH_ISOLATE_MIXIN_COMPILE_TYPE_VTABLE.0.0.slots as *const rt::Table;
-        (*this).base.base.base_with_param_interface.vptr =
-            &raw const WITH_ISOLATE_MIXIN_COMPILE_TYPE_VTABLE.0.1.slots as *const rt::Table;
+    pub unsafe fn destroy_compile_type(this: *mut Self) {
+        *(this as *mut *const rt::Table) = rt::table!(WITH_ISOLATE_MIXIN_COMPILE_TYPE_VTABLE);
+        (*this).base.base.base_with_param_interface.vptr = rt::table!(WITH_ISOLATE_MIXIN_COMPILE_TYPE_VTABLE, 1);
         IsolateWrapper::destroy(&raw mut (*this).isolate_wrapper);
-        WithDefaultPlatformMixinVtable::<TestWithParam<CompileType>>::destroy(
-            this as *mut WithDefaultPlatformMixinVtable<TestWithParam<CompileType>>,
+        WithDefaultPlatformMixin::<TestWithParam<CompileType>>::destroy(
+            this as *mut WithDefaultPlatformMixin<TestWithParam<CompileType>>,
         );
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<TestWithParam<CompileType>>::construct(
-            this as *mut WithDefaultPlatformMixinVtable<TestWithParam<CompileType>>,
+    pub unsafe fn construct_compile_type(this: *mut Self) {
+        WithDefaultPlatformMixin::<TestWithParam<CompileType>>::construct(
+            this as *mut WithDefaultPlatformMixin<TestWithParam<CompileType>>,
         );
-        *(this as *mut *const rt::Table) =
-            &raw const WITH_ISOLATE_MIXIN_COMPILE_TYPE_VTABLE.0.0.slots as *const rt::Table;
-        (*this).base.base.base_with_param_interface.vptr =
-            &raw const WITH_ISOLATE_MIXIN_COMPILE_TYPE_VTABLE.0.1.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(WITH_ISOLATE_MIXIN_COMPILE_TYPE_VTABLE);
+        (*this).base.base.base_with_param_interface.vptr = rt::table!(WITH_ISOLATE_MIXIN_COMPILE_TYPE_VTABLE, 1);
         IsolateWrapper::construct(&raw mut (*this).isolate_wrapper, CountersMode::NoCounters, true);
     }
 }
 
-pub type WithIsolateMixinTestWithModuleFeatureFlagsMixinWithDefaultPlatformMixin =
-    WithIsolateMixin<WithDefaultPlatformMixinVtable<WithModuleFeatureFlagsMixin>, { CountersMode::NoCounters as u32 }>;
-
-impl WithIsolateMixinTestWithModuleFeatureFlagsMixinWithDefaultPlatformMixin {
+impl WithIsolateMixin<WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>, { CountersMode::NoCounters as u32 }> {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        *(this as *mut *const rt::Table) =
-            &raw const WITH_ISOLATE_MIXIN_TEST_WITH_MODULE_FEATURE_FLAGS_MIXIN_WITH_DEFAULT_PLATFORM_MIXIN_VTABLE
-                .0
-                .0
-                .slots as *const rt::Table;
+    pub unsafe fn destroy_test_with_module_feature_flags_mixin(this: *mut Self) {
+        *(this as *mut *const rt::Table) = rt::table!(WITH_ISOLATE_MIXIN_TEST_WITH_MODULE_FEATURE_FLAGS_MIXIN_VTABLE);
         IsolateWrapper::destroy(&raw mut (*this).isolate_wrapper);
-        WithDefaultPlatformMixinVtable::<WithModuleFeatureFlagsMixin>::destroy(
-            this as *mut WithDefaultPlatformMixinVtable<WithModuleFeatureFlagsMixin>,
+        WithDefaultPlatformMixin::<WithModuleFeatureFlagsMixin>::destroy(
+            this as *mut WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
         );
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<WithModuleFeatureFlagsMixin>::construct(
-            this as *mut WithDefaultPlatformMixinVtable<WithModuleFeatureFlagsMixin>,
+    pub unsafe fn construct_test_with_module_feature_flags_mixin(this: *mut Self) {
+        WithDefaultPlatformMixin::<WithModuleFeatureFlagsMixin>::construct(
+            this as *mut WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
         );
-        *(this as *mut *const rt::Table) =
-            &raw const WITH_ISOLATE_MIXIN_TEST_WITH_MODULE_FEATURE_FLAGS_MIXIN_WITH_DEFAULT_PLATFORM_MIXIN_VTABLE
-                .0
-                .0
-                .slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(WITH_ISOLATE_MIXIN_TEST_WITH_MODULE_FEATURE_FLAGS_MIXIN_VTABLE);
         IsolateWrapper::construct(&raw mut (*this).isolate_wrapper, CountersMode::NoCounters, true);
     }
 }
 
-pub type WithIsolateMixinTestJSSharedMemoryWithPlatform = WithIsolateMixin<
-    WithDefaultPlatformMixinVtable<WithJSSharedMemoryFeatureFlagsMixin>,
-    { CountersMode::NoCounters as u32 },
->;
-
-impl WithIsolateMixinTestJSSharedMemoryWithPlatform {
+impl WithIsolateMixin<TestJSSharedMemoryWithPlatform, { CountersMode::NoCounters as u32 }> {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        *(this as *mut *const rt::Table) =
-            &raw const WITH_ISOLATE_MIXIN_TEST_JS_SHARED_MEMORY_WITH_PLATFORM_VTABLE.0.0.slots as *const rt::Table;
+    pub unsafe fn destroy_test_js_shared_memory_with_platform(this: *mut Self) {
+        *(this as *mut *const rt::Table) = rt::table!(WITH_ISOLATE_MIXIN_TEST_JS_SHARED_MEMORY_WITH_PLATFORM_VTABLE);
         IsolateWrapper::destroy(&raw mut (*this).isolate_wrapper);
-        WithDefaultPlatformMixinVtable::<WithJSSharedMemoryFeatureFlagsMixin>::destroy(
-            this as *mut WithDefaultPlatformMixinVtable<WithJSSharedMemoryFeatureFlagsMixin>,
-        );
+        TestJSSharedMemoryWithPlatform::destroy(this as *mut TestJSSharedMemoryWithPlatform);
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<WithJSSharedMemoryFeatureFlagsMixin>::construct(
-            this as *mut WithDefaultPlatformMixinVtable<WithJSSharedMemoryFeatureFlagsMixin>,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const WITH_ISOLATE_MIXIN_TEST_JS_SHARED_MEMORY_WITH_PLATFORM_VTABLE.0.0.slots as *const rt::Table;
+    pub unsafe fn construct_test_js_shared_memory_with_platform(this: *mut Self) {
+        TestJSSharedMemoryWithPlatform::construct(this as *mut TestJSSharedMemoryWithPlatform);
+        *(this as *mut *const rt::Table) = rt::table!(WITH_ISOLATE_MIXIN_TEST_JS_SHARED_MEMORY_WITH_PLATFORM_VTABLE);
         IsolateWrapper::construct(&raw mut (*this).isolate_wrapper, CountersMode::NoCounters, true);
     }
 }
 
-pub type WithIsolateMixinTestWithShadowRealmFeatureFlagsMixinWithDefaultPlatformMixin = WithIsolateMixin<
-    WithDefaultPlatformMixinVtable<WithShadowRealmFeatureFlagsMixin>,
-    { CountersMode::NoCounters as u32 },
->;
-
-impl WithIsolateMixinTestWithShadowRealmFeatureFlagsMixinWithDefaultPlatformMixin {
+impl WithIsolateMixin<WithDefaultPlatformMixin<WithShadowRealmFeatureFlagsMixin>, { CountersMode::NoCounters as u32 }> {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
+    pub unsafe fn destroy_test_with_shadow_realm_feature_flags_mixin(this: *mut Self) {
         *(this as *mut *const rt::Table) =
-            &raw const WITH_ISOLATE_MIXIN_TEST_WITH_SHADOW_REALM_FEATURE_FLAGS_MIXIN_WITH_DEFAULT_PLATFORM_MIXIN_VTABLE
-                .0
-                .0
-                .slots as *const rt::Table;
+            rt::table!(WITH_ISOLATE_MIXIN_TEST_WITH_SHADOW_REALM_FEATURE_FLAGS_MIXIN_VTABLE);
         IsolateWrapper::destroy(&raw mut (*this).isolate_wrapper);
-        WithDefaultPlatformMixinVtable::<WithShadowRealmFeatureFlagsMixin>::destroy(
-            this as *mut WithDefaultPlatformMixinVtable<WithShadowRealmFeatureFlagsMixin>,
+        WithDefaultPlatformMixin::<WithShadowRealmFeatureFlagsMixin>::destroy(
+            this as *mut WithDefaultPlatformMixin<WithShadowRealmFeatureFlagsMixin>,
         );
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<WithShadowRealmFeatureFlagsMixin>::construct(
-            this as *mut WithDefaultPlatformMixinVtable<WithShadowRealmFeatureFlagsMixin>,
+    pub unsafe fn construct_test_with_shadow_realm_feature_flags_mixin(this: *mut Self) {
+        WithDefaultPlatformMixin::<WithShadowRealmFeatureFlagsMixin>::construct(
+            this as *mut WithDefaultPlatformMixin<WithShadowRealmFeatureFlagsMixin>,
         );
         *(this as *mut *const rt::Table) =
-            &raw const WITH_ISOLATE_MIXIN_TEST_WITH_SHADOW_REALM_FEATURE_FLAGS_MIXIN_WITH_DEFAULT_PLATFORM_MIXIN_VTABLE
-                .0
-                .0
-                .slots as *const rt::Table;
+            rt::table!(WITH_ISOLATE_MIXIN_TEST_WITH_SHADOW_REALM_FEATURE_FLAGS_MIXIN_VTABLE);
         IsolateWrapper::construct(&raw mut (*this).isolate_wrapper, CountersMode::NoCounters, true);
     }
 }
 
-pub type WithIsolateMixinSharedHeapEmptyTestPlatform = WithIsolateMixin<
-    WithDefaultPlatformMixinVtable<WithEmptySharedHeapFlagsMixin>,
-    { CountersMode::NoCounters as u32 },
->;
-
-impl WithIsolateMixinSharedHeapEmptyTestPlatform {
+impl WithIsolateMixin<SharedHeapEmptyTestPlatform, { CountersMode::NoCounters as u32 }> {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        *(this as *mut *const rt::Table) =
-            &raw const WITH_ISOLATE_MIXIN_SHARED_HEAP_EMPTY_TEST_PLATFORM_VTABLE.0.0.slots as *const rt::Table;
+    pub unsafe fn destroy_shared_heap_empty_test_platform(this: *mut Self) {
+        *(this as *mut *const rt::Table) = rt::table!(WITH_ISOLATE_MIXIN_SHARED_HEAP_EMPTY_TEST_PLATFORM_VTABLE);
         IsolateWrapper::destroy(&raw mut (*this).isolate_wrapper);
-        WithDefaultPlatformMixinVtable::<WithEmptySharedHeapFlagsMixin>::destroy(
-            this as *mut WithDefaultPlatformMixinVtable<WithEmptySharedHeapFlagsMixin>,
-        );
+        SharedHeapEmptyTestPlatform::destroy(this as *mut SharedHeapEmptyTestPlatform);
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<WithEmptySharedHeapFlagsMixin>::construct(
-            this as *mut WithDefaultPlatformMixinVtable<WithEmptySharedHeapFlagsMixin>,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const WITH_ISOLATE_MIXIN_SHARED_HEAP_EMPTY_TEST_PLATFORM_VTABLE.0.0.slots as *const rt::Table;
+    pub unsafe fn construct_shared_heap_empty_test_platform(this: *mut Self) {
+        SharedHeapEmptyTestPlatform::construct(this as *mut SharedHeapEmptyTestPlatform);
+        *(this as *mut *const rt::Table) = rt::table!(WITH_ISOLATE_MIXIN_SHARED_HEAP_EMPTY_TEST_PLATFORM_VTABLE);
         IsolateWrapper::construct(&raw mut (*this).isolate_wrapper, CountersMode::NoCounters, true);
     }
 }
 
 impl WithIsolateMixin<WithSingleThreadedDefaultPlatformMixin, { CountersMode::NoCounters as u32 }> {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.base.vptr = &raw const WITH_ISOLATE_MIXIN_TEST_VTABLE.0.0.slots as *const rt::Table;
+    pub unsafe fn destroy_test_with_single_threaded_default_platform_mixin(this: *mut Self) {
+        (*this).base.base.vptr = rt::table!(WITH_ISOLATE_MIXIN_TEST_WITH_SINGLE_THREADED_DEFAULT_PLATFORM_MIXIN_VTABLE);
         IsolateWrapper::destroy(&raw mut (*this).isolate_wrapper);
         WithSingleThreadedDefaultPlatformMixin::destroy(this as *mut WithSingleThreadedDefaultPlatformMixin);
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct_test_with_single_threaded_default_platform_mixin(this: *mut Self) {
         WithSingleThreadedDefaultPlatformMixin::construct(this as *mut WithSingleThreadedDefaultPlatformMixin);
-        (*this).base.base.vptr = &raw const WITH_ISOLATE_MIXIN_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(WITH_ISOLATE_MIXIN_TEST_WITH_SINGLE_THREADED_DEFAULT_PLATFORM_MIXIN_VTABLE);
         IsolateWrapper::construct(&raw mut (*this).isolate_wrapper, CountersMode::NoCounters, true);
     }
 }
 
 impl WithIsolateMixin<WithCppHeapWithCustomSpace, { CountersMode::NoCounters as u32 }> {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
+    pub unsafe fn destroy_test_with_platform_with_cpp_heap_with_custom_space(this: *mut Self) {
         *(this as *mut *const rt::Table) =
-            &raw const WITH_ISOLATE_MIXIN_TEST_WITH_PLATFORM_WITH_CPP_HEAP_WITH_CUSTOM_SPACE_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(WITH_ISOLATE_MIXIN_TEST_WITH_PLATFORM_WITH_CPP_HEAP_WITH_CUSTOM_SPACE_VTABLE);
         IsolateWrapper::destroy(&raw mut (*this).isolate_wrapper);
         WithCppHeapWithCustomSpace::destroy(this as *mut WithCppHeapWithCustomSpace);
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct_test_with_platform_with_cpp_heap_with_custom_space(this: *mut Self) {
         WithCppHeapWithCustomSpace::construct(this as *mut WithCppHeapWithCustomSpace);
         *(this as *mut *const rt::Table) =
-            &raw const WITH_ISOLATE_MIXIN_TEST_WITH_PLATFORM_WITH_CPP_HEAP_WITH_CUSTOM_SPACE_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(WITH_ISOLATE_MIXIN_TEST_WITH_PLATFORM_WITH_CPP_HEAP_WITH_CUSTOM_SPACE_VTABLE);
         IsolateWrapper::construct(&raw mut (*this).isolate_wrapper, CountersMode::NoCounters, true);
     }
 }
 
 impl WithIsolateMixin<WithMockPlatformMixin, { CountersMode::NoCounters as u32 }> {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
+    pub unsafe fn destroy_test_with_platform_with_mock_platform_mixin(this: *mut Self) {
         *(this as *mut *const rt::Table) =
-            &raw const WITH_ISOLATE_MIXIN_TEST_WITH_PLATFORM_WITH_MOCK_PLATFORM_MIXIN_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(WITH_ISOLATE_MIXIN_TEST_WITH_PLATFORM_WITH_MOCK_PLATFORM_MIXIN_VTABLE);
         IsolateWrapper::destroy(&raw mut (*this).isolate_wrapper);
         WithMockPlatformMixin::destroy(this as *mut WithMockPlatformMixin);
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct_test_with_platform_with_mock_platform_mixin(this: *mut Self) {
         WithMockPlatformMixin::construct(this as *mut WithMockPlatformMixin);
         *(this as *mut *const rt::Table) =
-            &raw const WITH_ISOLATE_MIXIN_TEST_WITH_PLATFORM_WITH_MOCK_PLATFORM_MIXIN_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(WITH_ISOLATE_MIXIN_TEST_WITH_PLATFORM_WITH_MOCK_PLATFORM_MIXIN_VTABLE);
         IsolateWrapper::construct(&raw mut (*this).isolate_wrapper, CountersMode::NoCounters, true);
     }
 }
 
-pub type WithIsolateMixinTestWithPlatformWithCppHeap =
-    WithIsolateMixin<WithCppHeapVtable<WithDefaultPlatformMixinVtable<Test>>, { CountersMode::NoCounters as u32 }>;
-
-impl WithIsolateMixinTestWithPlatformWithCppHeap {
+impl WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }> {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        *(this as *mut *const rt::Table) =
-            &raw const WITH_ISOLATE_MIXIN_TEST_WITH_PLATFORM_WITH_CPP_HEAP_VTABLE.0.0.slots as *const rt::Table;
+    pub unsafe fn destroy_test_with_platform_with_cpp_heap(this: *mut Self) {
+        *(this as *mut *const rt::Table) = rt::table!(WITH_ISOLATE_MIXIN_TEST_WITH_PLATFORM_WITH_CPP_HEAP_VTABLE);
         IsolateWrapper::destroy(&raw mut (*this).isolate_wrapper);
-        WithCppHeapVtable::<WithDefaultPlatformMixinVtable<Test>>::destroy(
-            this as *mut WithCppHeapVtable<WithDefaultPlatformMixinVtable<Test>>,
-        );
+        WithCppHeap::<TestWithPlatform>::destroy(this as *mut WithCppHeap<TestWithPlatform>);
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WithCppHeapVtable::<WithDefaultPlatformMixinVtable<Test>>::construct(
-            this as *mut WithCppHeapVtable<WithDefaultPlatformMixinVtable<Test>>,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const WITH_ISOLATE_MIXIN_TEST_WITH_PLATFORM_WITH_CPP_HEAP_VTABLE.0.0.slots as *const rt::Table;
+    pub unsafe fn construct_test_with_platform_with_cpp_heap(this: *mut Self) {
+        WithCppHeap::<TestWithPlatform>::construct(this as *mut WithCppHeap<TestWithPlatform>);
+        *(this as *mut *const rt::Table) = rt::table!(WITH_ISOLATE_MIXIN_TEST_WITH_PLATFORM_WITH_CPP_HEAP_VTABLE);
         IsolateWrapper::construct(&raw mut (*this).isolate_wrapper, CountersMode::NoCounters, true);
     }
 }
 
-pub type WithIsolateMixinTestWithSmallHeapFlagsMixinWithDefaultPlatformMixinWithCppHeap = WithIsolateMixin<
-    WithCppHeapVtable<WithDefaultPlatformMixinVtable<WithSmallHeapFlagsMixin>>,
-    { CountersMode::NoCounters as u32 },
->;
-
-impl WithIsolateMixinTestWithSmallHeapFlagsMixinWithDefaultPlatformMixinWithCppHeap {
+impl
+    WithIsolateMixin<
+        WithCppHeap<WithDefaultPlatformMixin<WithSmallHeapFlagsMixin>>,
+        { CountersMode::NoCounters as u32 },
+    >
+{
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        *(this as *mut *const rt::Table) = &raw const WITH_ISOLATE_MIXIN_TEST_WITH_SMALL_HEAP_FLAGS_MIXIN_WITH_DEFAULT_PLATFORM_MIXIN_WITH_CPP_HEAP_VTABLE.0.0.slots as *const rt::Table;
+    pub unsafe fn destroy_test_with_small_heap_flags_mixin(this: *mut Self) {
+        *(this as *mut *const rt::Table) = rt::table!(WITH_ISOLATE_MIXIN_TEST_WITH_SMALL_HEAP_FLAGS_MIXIN_VTABLE);
         IsolateWrapper::destroy(&raw mut (*this).isolate_wrapper);
-        WithCppHeapVtable::<WithDefaultPlatformMixinVtable<WithSmallHeapFlagsMixin>>::destroy(
-            this as *mut WithCppHeapVtable<WithDefaultPlatformMixinVtable<WithSmallHeapFlagsMixin>>,
+        WithCppHeap::<WithDefaultPlatformMixin<WithSmallHeapFlagsMixin>>::destroy(
+            this as *mut WithCppHeap<WithDefaultPlatformMixin<WithSmallHeapFlagsMixin>>,
         );
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WithCppHeapVtable::<WithDefaultPlatformMixinVtable<WithSmallHeapFlagsMixin>>::construct(
-            this as *mut WithCppHeapVtable<WithDefaultPlatformMixinVtable<WithSmallHeapFlagsMixin>>,
+    pub unsafe fn construct_test_with_small_heap_flags_mixin(this: *mut Self) {
+        WithCppHeap::<WithDefaultPlatformMixin<WithSmallHeapFlagsMixin>>::construct(
+            this as *mut WithCppHeap<WithDefaultPlatformMixin<WithSmallHeapFlagsMixin>>,
         );
-        *(this as *mut *const rt::Table) = &raw const WITH_ISOLATE_MIXIN_TEST_WITH_SMALL_HEAP_FLAGS_MIXIN_WITH_DEFAULT_PLATFORM_MIXIN_WITH_CPP_HEAP_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(WITH_ISOLATE_MIXIN_TEST_WITH_SMALL_HEAP_FLAGS_MIXIN_VTABLE);
         IsolateWrapper::construct(&raw mut (*this).isolate_wrapper, CountersMode::NoCounters, true);
     }
 }
 
-pub type WithIsolateMixinTestWithPlatformWithStressCompactionWithCppHeap =
-    WithIsolateMixin<WithCppHeapVtable<WithStressCompaction>, { CountersMode::NoCounters as u32 }>;
-
-impl WithIsolateMixinTestWithPlatformWithStressCompactionWithCppHeap {
+impl WithIsolateMixin<WithCppHeap<WithStressCompaction>, { CountersMode::NoCounters as u32 }> {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
+    pub unsafe fn destroy_test_with_platform_with_stress_compaction(this: *mut Self) {
         *(this as *mut *const rt::Table) =
-            &raw const WITH_ISOLATE_MIXIN_TEST_WITH_PLATFORM_WITH_STRESS_COMPACTION_WITH_CPP_HEAP_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(WITH_ISOLATE_MIXIN_TEST_WITH_PLATFORM_WITH_STRESS_COMPACTION_VTABLE);
         IsolateWrapper::destroy(&raw mut (*this).isolate_wrapper);
-        WithCppHeapVtable::<WithStressCompaction>::destroy(this as *mut WithCppHeapVtable<WithStressCompaction>);
+        WithCppHeap::<WithStressCompaction>::destroy(this as *mut WithCppHeap<WithStressCompaction>);
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WithCppHeapVtable::<WithStressCompaction>::construct(this as *mut WithCppHeapVtable<WithStressCompaction>);
+    pub unsafe fn construct_test_with_platform_with_stress_compaction(this: *mut Self) {
+        WithCppHeap::<WithStressCompaction>::construct(this as *mut WithCppHeap<WithStressCompaction>);
         *(this as *mut *const rt::Table) =
-            &raw const WITH_ISOLATE_MIXIN_TEST_WITH_PLATFORM_WITH_STRESS_COMPACTION_WITH_CPP_HEAP_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(WITH_ISOLATE_MIXIN_TEST_WITH_PLATFORM_WITH_STRESS_COMPACTION_VTABLE);
         IsolateWrapper::construct(&raw mut (*this).isolate_wrapper, CountersMode::NoCounters, true);
     }
 }
 
-pub type WithIsolateMixinTestWithPlatformWithMemoryReducerMockPlatformMixinWithCppHeap =
-    WithIsolateMixin<WithCppHeapVtable<WithMemoryReducerMockPlatformMixin>, { CountersMode::NoCounters as u32 }>;
-
-impl WithIsolateMixinTestWithPlatformWithMemoryReducerMockPlatformMixinWithCppHeap {
+impl WithIsolateMixin<WithCppHeap<WithMemoryReducerMockPlatformMixin>, { CountersMode::NoCounters as u32 }> {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        *(this as *mut *const rt::Table) = &raw const WITH_ISOLATE_MIXIN_TEST_WITH_PLATFORM_WITH_MEMORY_REDUCER_MOCK_PLATFORM_MIXIN_WITH_CPP_HEAP_VTABLE.0.0.slots as *const rt::Table;
+    pub unsafe fn destroy_test_with_platform_with_memory_reducer_mock_platform_mixin(this: *mut Self) {
+        *(this as *mut *const rt::Table) =
+            rt::table!(WITH_ISOLATE_MIXIN_TEST_WITH_PLATFORM_WITH_MEMORY_REDUCER_MOCK_PLATFORM_MIXIN_VTABLE);
         IsolateWrapper::destroy(&raw mut (*this).isolate_wrapper);
-        WithCppHeapVtable::<WithMemoryReducerMockPlatformMixin>::destroy(
-            this as *mut WithCppHeapVtable<WithMemoryReducerMockPlatformMixin>,
+        WithCppHeap::<WithMemoryReducerMockPlatformMixin>::destroy(
+            this as *mut WithCppHeap<WithMemoryReducerMockPlatformMixin>,
         );
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WithCppHeapVtable::<WithMemoryReducerMockPlatformMixin>::construct(
-            this as *mut WithCppHeapVtable<WithMemoryReducerMockPlatformMixin>,
+    pub unsafe fn construct_test_with_platform_with_memory_reducer_mock_platform_mixin(this: *mut Self) {
+        WithCppHeap::<WithMemoryReducerMockPlatformMixin>::construct(
+            this as *mut WithCppHeap<WithMemoryReducerMockPlatformMixin>,
         );
-        *(this as *mut *const rt::Table) = &raw const WITH_ISOLATE_MIXIN_TEST_WITH_PLATFORM_WITH_MEMORY_REDUCER_MOCK_PLATFORM_MIXIN_WITH_CPP_HEAP_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) =
+            rt::table!(WITH_ISOLATE_MIXIN_TEST_WITH_PLATFORM_WITH_MEMORY_REDUCER_MOCK_PLATFORM_MIXIN_VTABLE);
         IsolateWrapper::construct(&raw mut (*this).isolate_wrapper, CountersMode::NoCounters, true);
     }
 }
 
 impl WithIsolateMixin<WithCppHeapWithAllocationBeforeConfigureHeap, { CountersMode::NoCounters as u32 }> {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        *(this as *mut *const rt::Table) =
-            &raw const WITH_ISOLATE_MIXIN_TEST_WITH_PLATFORM_WITH_CPP_HEAP_WITH_ALLOCATION_BEFORE_CONFIGURE_HEAP_VTABLE
-                .0
-                .0
-                .slots as *const rt::Table;
+    pub unsafe fn destroy_test_with_platform_with_cpp_heap_with_allocation_before_configure_heap(this: *mut Self) {
+        *(this as *mut *const rt::Table) = rt::table!(
+            WITH_ISOLATE_MIXIN_TEST_WITH_PLATFORM_WITH_CPP_HEAP_WITH_ALLOCATION_BEFORE_CONFIGURE_HEAP_VTABLE
+        );
         IsolateWrapper::destroy(&raw mut (*this).isolate_wrapper);
         WithCppHeapWithAllocationBeforeConfigureHeap::destroy(
             this as *mut WithCppHeapWithAllocationBeforeConfigureHeap,
@@ -1470,25 +1359,22 @@ impl WithIsolateMixin<WithCppHeapWithAllocationBeforeConfigureHeap, { CountersMo
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct_test_with_platform_with_cpp_heap_with_allocation_before_configure_heap(this: *mut Self) {
         WithCppHeapWithAllocationBeforeConfigureHeap::construct(
             this as *mut WithCppHeapWithAllocationBeforeConfigureHeap,
         );
-        *(this as *mut *const rt::Table) =
-            &raw const WITH_ISOLATE_MIXIN_TEST_WITH_PLATFORM_WITH_CPP_HEAP_WITH_ALLOCATION_BEFORE_CONFIGURE_HEAP_VTABLE
-                .0
-                .0
-                .slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(
+            WITH_ISOLATE_MIXIN_TEST_WITH_PLATFORM_WITH_CPP_HEAP_WITH_ALLOCATION_BEFORE_CONFIGURE_HEAP_VTABLE
+        );
         IsolateWrapper::construct(&raw mut (*this).isolate_wrapper, CountersMode::NoCounters, true);
     }
 }
 
 impl WithIsolateMixin<unified_heap_snapshot_unittest::WithCppHeapWithCustomSpace, { CountersMode::NoCounters as u32 }> {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
+    pub unsafe fn destroy_test_with_platform_with_cpp_heap_with_custom_space(this: *mut Self) {
         *(this as *mut *const rt::Table) =
-            &raw const WITH_ISOLATE_MIXIN_TEST_WITH_PLATFORM_WITH_CPP_HEAP_WITH_CUSTOM_SPACE_2_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(WITH_ISOLATE_MIXIN_TEST_WITH_PLATFORM_WITH_CPP_HEAP_WITH_CUSTOM_SPACE_2_VTABLE);
         IsolateWrapper::destroy(&raw mut (*this).isolate_wrapper);
         unified_heap_snapshot_unittest::WithCppHeapWithCustomSpace::destroy(
             this as *mut unified_heap_snapshot_unittest::WithCppHeapWithCustomSpace,
@@ -1496,22 +1382,21 @@ impl WithIsolateMixin<unified_heap_snapshot_unittest::WithCppHeapWithCustomSpace
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct_test_with_platform_with_cpp_heap_with_custom_space(this: *mut Self) {
         unified_heap_snapshot_unittest::WithCppHeapWithCustomSpace::construct(
             this as *mut unified_heap_snapshot_unittest::WithCppHeapWithCustomSpace,
         );
         *(this as *mut *const rt::Table) =
-            &raw const WITH_ISOLATE_MIXIN_TEST_WITH_PLATFORM_WITH_CPP_HEAP_WITH_CUSTOM_SPACE_2_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(WITH_ISOLATE_MIXIN_TEST_WITH_PLATFORM_WITH_CPP_HEAP_WITH_CUSTOM_SPACE_2_VTABLE);
         IsolateWrapper::construct(&raw mut (*this).isolate_wrapper, CountersMode::NoCounters, true);
     }
 }
 
 impl WithIsolateMixin<wasm_metrics_unittest::WithMockPlatformMixin, { CountersMode::NoCounters as u32 }> {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
+    pub unsafe fn destroy_wasm_uninitialized_test_base_with_mock_platform_mixin(this: *mut Self) {
         *(this as *mut *const rt::Table) =
-            &raw const WITH_ISOLATE_MIXIN_WASM_UNINITIALIZED_TEST_BASE_2_VTABLE.0.0.slots as *const rt::Table;
+            rt::table!(WITH_ISOLATE_MIXIN_WASM_UNINITIALIZED_TEST_BASE_WITH_MOCK_PLATFORM_MIXIN_2_VTABLE);
         IsolateWrapper::destroy(&raw mut (*this).isolate_wrapper);
         wasm_metrics_unittest::WithMockPlatformMixin::destroy(
             this as *mut wasm_metrics_unittest::WithMockPlatformMixin,
@@ -1519,21 +1404,21 @@ impl WithIsolateMixin<wasm_metrics_unittest::WithMockPlatformMixin, { CountersMo
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct_wasm_uninitialized_test_base_with_mock_platform_mixin(this: *mut Self) {
         wasm_metrics_unittest::WithMockPlatformMixin::construct(
             this as *mut wasm_metrics_unittest::WithMockPlatformMixin,
         );
         *(this as *mut *const rt::Table) =
-            &raw const WITH_ISOLATE_MIXIN_WASM_UNINITIALIZED_TEST_BASE_2_VTABLE.0.0.slots as *const rt::Table;
+            rt::table!(WITH_ISOLATE_MIXIN_WASM_UNINITIALIZED_TEST_BASE_WITH_MOCK_PLATFORM_MIXIN_2_VTABLE);
         IsolateWrapper::construct(&raw mut (*this).isolate_wrapper, CountersMode::NoCounters, true);
     }
 }
 
 impl WithIsolateMixin<streaming_compilation_unittest::WithMockPlatformMixin, { CountersMode::NoCounters as u32 }> {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
+    pub unsafe fn destroy_wasm_uninitialized_test_base_with_mock_platform_mixin(this: *mut Self) {
         *(this as *mut *const rt::Table) =
-            &raw const WITH_ISOLATE_MIXIN_WASM_UNINITIALIZED_TEST_BASE_VTABLE.0.0.slots as *const rt::Table;
+            rt::table!(WITH_ISOLATE_MIXIN_WASM_UNINITIALIZED_TEST_BASE_WITH_MOCK_PLATFORM_MIXIN_VTABLE);
         IsolateWrapper::destroy(&raw mut (*this).isolate_wrapper);
         streaming_compilation_unittest::WithMockPlatformMixin::destroy(
             this as *mut streaming_compilation_unittest::WithMockPlatformMixin,
@@ -1541,53 +1426,44 @@ impl WithIsolateMixin<streaming_compilation_unittest::WithMockPlatformMixin, { C
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct_wasm_uninitialized_test_base_with_mock_platform_mixin(this: *mut Self) {
         streaming_compilation_unittest::WithMockPlatformMixin::construct(
             this as *mut streaming_compilation_unittest::WithMockPlatformMixin,
         );
         *(this as *mut *const rt::Table) =
-            &raw const WITH_ISOLATE_MIXIN_WASM_UNINITIALIZED_TEST_BASE_VTABLE.0.0.slots as *const rt::Table;
+            rt::table!(WITH_ISOLATE_MIXIN_WASM_UNINITIALIZED_TEST_BASE_WITH_MOCK_PLATFORM_MIXIN_VTABLE);
         IsolateWrapper::construct(&raw mut (*this).isolate_wrapper, CountersMode::NoCounters, true);
     }
 }
 
-pub type WithIsolateMixinWasmUninitializedTestBase = WithIsolateMixin<
-    WithWasmTrapHandlerMixin<WithDefaultPlatformMixinVtable<Test>>,
-    { CountersMode::NoCounters as u32 },
->;
-
-impl WithIsolateMixinWasmUninitializedTestBase {
+impl WithIsolateMixin<WasmUninitializedTestBase, { CountersMode::NoCounters as u32 }> {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
+    pub unsafe fn destroy_wasm_uninitialized_test_base_with_wasm_trap_handler_mixin(this: *mut Self) {
         *(this as *mut *const rt::Table) =
-            &raw const WITH_ISOLATE_MIXIN_WASM_UNINITIALIZED_TEST_BASE_3_VTABLE.0.0.slots as *const rt::Table;
+            rt::table!(WITH_ISOLATE_MIXIN_WASM_UNINITIALIZED_TEST_BASE_WITH_WASM_TRAP_HANDLER_MIXIN_VTABLE);
         IsolateWrapper::destroy(&raw mut (*this).isolate_wrapper);
-        WithWasmTrapHandlerMixin::<WithDefaultPlatformMixinVtable<Test>>::destroy(
-            this as *mut WithWasmTrapHandlerMixin<WithDefaultPlatformMixinVtable<Test>>,
-        );
+        WasmUninitializedTestBase::destroy(this as *mut WasmUninitializedTestBase);
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WithWasmTrapHandlerMixin::<WithDefaultPlatformMixinVtable<Test>>::construct(
-            this as *mut WithWasmTrapHandlerMixin<WithDefaultPlatformMixinVtable<Test>>,
-        );
+    pub unsafe fn construct_wasm_uninitialized_test_base_with_wasm_trap_handler_mixin(this: *mut Self) {
+        WasmUninitializedTestBase::construct(this as *mut WasmUninitializedTestBase);
         *(this as *mut *const rt::Table) =
-            &raw const WITH_ISOLATE_MIXIN_WASM_UNINITIALIZED_TEST_BASE_3_VTABLE.0.0.slots as *const rt::Table;
+            rt::table!(WITH_ISOLATE_MIXIN_WASM_UNINITIALIZED_TEST_BASE_WITH_WASM_TRAP_HANDLER_MIXIN_VTABLE);
         IsolateWrapper::construct(&raw mut (*this).isolate_wrapper, CountersMode::NoCounters, true);
     }
 }
 
 impl<TMixin: Copy, const COUNTERS_MODE: u32> WithIsolateMixin<TMixin, COUNTERS_MODE> {
     #[inline]
-    pub unsafe fn v8_isolate(this: *const Self) -> *mut v8_isolate::Isolate {
+    pub unsafe fn v8_isolate(this: *const Self) -> *mut Isolate {
         IsolateWrapper::isolate(&raw const (*this).isolate_wrapper)
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct WithIsolateMixin_2<TMixin, const COUNTERS_MODE: u32> {
+pub struct WithIsolateMixinVtable<TMixin, const COUNTERS_MODE: u32> {
     pub destroy: unsafe fn(*mut WithIsolateMixin<TMixin, COUNTERS_MODE>),
     pub delete: unsafe fn(*mut WithIsolateMixin<TMixin, COUNTERS_MODE>),
     pub set_up: unsafe fn(*mut WithIsolateMixin<TMixin, COUNTERS_MODE>),
@@ -1596,62 +1472,45 @@ pub struct WithIsolateMixin_2<TMixin, const COUNTERS_MODE: u32> {
     pub setup: unsafe fn(*mut WithIsolateMixin<TMixin, COUNTERS_MODE>) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-pub type WithIsolateMixinVtableTestWithPlatformWithDefaultPlatformMixinEnableCounters =
-    WithIsolateMixin_2<WithDefaultPlatformMixinVtable<Test>, { CountersMode::EnableCounters as u32 }>;
+pub static WITH_ISOLATE_MIXIN_TEST_WITH_PLATFORM_WITH_DEFAULT_PLATFORM_MIXIN_ENABLE_COUNTERS_VTABLE: rt::Const<(rt::VTable<WithIsolateMixinVtable<TestWithPlatform, { CountersMode::EnableCounters as u32 }>>, )> = rt::Const::new((
+    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: WithIsolateMixinVtable::<TestWithPlatform, { CountersMode::EnableCounters as u32 }> { destroy: WithIsolateMixin::<TestWithPlatform, { CountersMode::EnableCounters as u32 }>::destroy_test_with_platform_with_default_platform_mixin_enable_counters, delete: |p0| unsafe {
+        WithIsolateMixin::<TestWithPlatform, { CountersMode::EnableCounters as u32 }>::destroy_test_with_platform_with_default_platform_mixin_enable_counters(p0);
+        rt::operator_delete(p0 as *mut rt::c_void);
+    }, set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) }, tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) }, test_body: |p0| rt::pure_virtual(), setup: |p0| unsafe { Test::setup(p0 as *mut Test) } } },
+));
 
-pub static WITH_ISOLATE_MIXIN_TEST_WITH_PLATFORM_WITH_DEFAULT_PLATFORM_MIXIN_ENABLE_COUNTERS_VTABLE: rt::Const<(
-    rt::VTable<WithIsolateMixinVtableTestWithPlatformWithDefaultPlatformMixinEnableCounters>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: WithIsolateMixinVtableTestWithPlatformWithDefaultPlatformMixinEnableCounters {
-        destroy: WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinEnableCounters::destroy,
-        delete: |p0| unsafe {
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinEnableCounters::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: |p0| rt::pure_virtual(),
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
-    },
-},));
-
-pub type WithIsolateMixinVtableTestWithPlatformWithDefaultPlatformMixinNoCounters =
-    WithIsolateMixin_2<WithDefaultPlatformMixinVtable<Test>, { CountersMode::NoCounters as u32 }>;
-
-pub static WITH_ISOLATE_MIXIN_TEST_WITH_PLATFORM_WITH_DEFAULT_PLATFORM_MIXIN_NO_COUNTERS_VTABLE: rt::Const<(
-    rt::VTable<WithIsolateMixinVtableTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: WithIsolateMixinVtableTestWithPlatformWithDefaultPlatformMixinNoCounters {
-        destroy: WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::destroy,
-        delete: |p0| unsafe {
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: |p0| rt::pure_virtual(),
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
-    },
-},));
-
-pub type WithIsolateMixinVtableCompileType =
-    WithIsolateMixin_2<WithDefaultPlatformMixinVtable<TestWithParam<CompileType>>, { CountersMode::NoCounters as u32 }>;
+pub static WITH_ISOLATE_MIXIN_TEST_WITH_PLATFORM_WITH_DEFAULT_PLATFORM_MIXIN_NO_COUNTERS_VTABLE: rt::Const<(rt::VTable<WithIsolateMixinVtable<TestWithPlatform, { CountersMode::NoCounters as u32 }>>, )> = rt::Const::new((
+    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: WithIsolateMixinVtable::<TestWithPlatform, { CountersMode::NoCounters as u32 }> { destroy: WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::destroy_test_with_platform_with_default_platform_mixin_no_counters, delete: |p0| unsafe {
+        WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::destroy_test_with_platform_with_default_platform_mixin_no_counters(p0);
+        rt::operator_delete(p0 as *mut rt::c_void);
+    }, set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) }, tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) }, test_body: |p0| rt::pure_virtual(), setup: |p0| unsafe { Test::setup(p0 as *mut Test) } } },
+));
 
 pub static WITH_ISOLATE_MIXIN_COMPILE_TYPE_VTABLE: rt::Const<(
-    rt::VTable<WithIsolateMixinVtableCompileType>,
-    rt::VTable<WithParamInterface<CompileType>>,
+    rt::VTable<
+        WithIsolateMixinVtable<
+            WithDefaultPlatformMixin<TestWithParam<CompileType>>,
+            { CountersMode::NoCounters as u32 },
+        >,
+    >,
+    rt::VTable<WithParamInterfaceVtable<CompileType>>,
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: WithIsolateMixinVtableCompileType {
-            destroy: WithIsolateMixinCompileType::destroy,
+        slots: WithIsolateMixinVtable::<
+            WithDefaultPlatformMixin<TestWithParam<CompileType>>,
+            { CountersMode::NoCounters as u32 },
+        > {
+            destroy: WithIsolateMixin::<
+                WithDefaultPlatformMixin<TestWithParam<CompileType>>,
+                { CountersMode::NoCounters as u32 },
+            >::destroy_compile_type,
             delete: |p0| unsafe {
-                WithIsolateMixinCompileType::destroy(p0);
+                WithIsolateMixin::<
+                    WithDefaultPlatformMixin<TestWithParam<CompileType>>,
+                    { CountersMode::NoCounters as u32 },
+                >::destroy_compile_type(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
             set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
@@ -1661,44 +1520,79 @@ pub static WITH_ISOLATE_MIXIN_COMPILE_TYPE_VTABLE: rt::Const<(
         },
     },
     rt::VTable {
-        offset_to_top: -(offset_of!(WithIsolateMixinCompileType, base.base.base_with_param_interface) as isize),
+        offset_to_top: -(offset_of!(
+            WithIsolateMixin<WithDefaultPlatformMixin<TestWithParam<CompileType>>, { CountersMode::NoCounters as u32 }>,
+            base.base.base_with_param_interface
+        ) as isize),
         type_info: std::ptr::null(),
-        slots: WithParamInterface::<CompileType> {
+        slots: WithParamInterfaceVtable::<CompileType> {
             destroy: |p0| unsafe {
-                WithIsolateMixinCompileType::destroy(
-                    (p0 as *mut u8).sub(offset_of!(WithIsolateMixinCompileType, base.base.base_with_param_interface))
-                        as *mut WithIsolateMixinCompileType,
-                )
+                WithIsolateMixin::<
+                    WithDefaultPlatformMixin<TestWithParam<CompileType>>,
+                    { CountersMode::NoCounters as u32 },
+                >::destroy_compile_type((p0 as *mut u8).sub(offset_of!(
+                    WithIsolateMixin<
+                        WithDefaultPlatformMixin<TestWithParam<CompileType>>,
+                        { CountersMode::NoCounters as u32 },
+                    >,
+                    base.base.base_with_param_interface
+                ))
+                    as *mut WithIsolateMixin<
+                        WithDefaultPlatformMixin<TestWithParam<CompileType>>,
+                        { CountersMode::NoCounters as u32 },
+                    >)
             },
             delete: |p0| unsafe {
-                WithIsolateMixinCompileType::destroy(
-                    (p0 as *mut u8).sub(offset_of!(WithIsolateMixinCompileType, base.base.base_with_param_interface))
-                        as *mut WithIsolateMixinCompileType,
-                );
-                rt::operator_delete(
-                    (p0 as *mut u8).sub(offset_of!(WithIsolateMixinCompileType, base.base.base_with_param_interface))
-                        as *mut rt::c_void,
-                );
+                WithIsolateMixin::<
+                    WithDefaultPlatformMixin<TestWithParam<CompileType>>,
+                    { CountersMode::NoCounters as u32 },
+                >::destroy_compile_type((p0 as *mut u8).sub(offset_of!(
+                    WithIsolateMixin<
+                        WithDefaultPlatformMixin<TestWithParam<CompileType>>,
+                        { CountersMode::NoCounters as u32 },
+                    >,
+                    base.base.base_with_param_interface
+                ))
+                    as *mut WithIsolateMixin<
+                        WithDefaultPlatformMixin<TestWithParam<CompileType>>,
+                        { CountersMode::NoCounters as u32 },
+                    >);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    WithIsolateMixin<
+                        WithDefaultPlatformMixin<TestWithParam<CompileType>>,
+                        { CountersMode::NoCounters as u32 },
+                    >,
+                    base.base.base_with_param_interface
+                )) as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },
     },
 ));
 
-pub type WithIsolateMixinVtableTestWithModuleFeatureFlagsMixinWithDefaultPlatformMixin = WithIsolateMixin_2<
-    WithDefaultPlatformMixinVtable<WithModuleFeatureFlagsMixin>,
-    { CountersMode::NoCounters as u32 },
->;
-
-pub static WITH_ISOLATE_MIXIN_TEST_WITH_MODULE_FEATURE_FLAGS_MIXIN_WITH_DEFAULT_PLATFORM_MIXIN_VTABLE: rt::Const<(
-    rt::VTable<WithIsolateMixinVtableTestWithModuleFeatureFlagsMixinWithDefaultPlatformMixin>,
+pub static WITH_ISOLATE_MIXIN_TEST_WITH_MODULE_FEATURE_FLAGS_MIXIN_VTABLE: rt::Const<(
+    rt::VTable<
+        WithIsolateMixinVtable<
+            WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
+            { CountersMode::NoCounters as u32 },
+        >,
+    >,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: WithIsolateMixinVtableTestWithModuleFeatureFlagsMixinWithDefaultPlatformMixin {
-        destroy: WithIsolateMixinTestWithModuleFeatureFlagsMixinWithDefaultPlatformMixin::destroy,
+    slots: WithIsolateMixinVtable::<
+        WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
+        { CountersMode::NoCounters as u32 },
+    > {
+        destroy: WithIsolateMixin::<
+            WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
+            { CountersMode::NoCounters as u32 },
+        >::destroy_test_with_module_feature_flags_mixin,
         delete: |p0| unsafe {
-            WithIsolateMixinTestWithModuleFeatureFlagsMixinWithDefaultPlatformMixin::destroy(p0);
+            WithIsolateMixin::<
+                WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
+                { CountersMode::NoCounters as u32 },
+            >::destroy_test_with_module_feature_flags_mixin(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
@@ -1708,20 +1602,36 @@ pub static WITH_ISOLATE_MIXIN_TEST_WITH_MODULE_FEATURE_FLAGS_MIXIN_WITH_DEFAULT_
     },
 },));
 
-pub type WithIsolateMixinVtableTestJSSharedMemoryWithPlatform = WithIsolateMixin_2<
-    WithDefaultPlatformMixinVtable<WithJSSharedMemoryFeatureFlagsMixin>,
-    { CountersMode::NoCounters as u32 },
->;
+pub static WITH_ISOLATE_MIXIN_TEST_JS_SHARED_MEMORY_WITH_PLATFORM_VTABLE: rt::Const<(rt::VTable<WithIsolateMixinVtable<TestJSSharedMemoryWithPlatform, { CountersMode::NoCounters as u32 }>>, )> = rt::Const::new((
+    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: WithIsolateMixinVtable::<TestJSSharedMemoryWithPlatform, { CountersMode::NoCounters as u32 }> { destroy: WithIsolateMixin::<TestJSSharedMemoryWithPlatform, { CountersMode::NoCounters as u32 }>::destroy_test_js_shared_memory_with_platform, delete: |p0| unsafe {
+        WithIsolateMixin::<TestJSSharedMemoryWithPlatform, { CountersMode::NoCounters as u32 }>::destroy_test_js_shared_memory_with_platform(p0);
+        rt::operator_delete(p0 as *mut rt::c_void);
+    }, set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) }, tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) }, test_body: |p0| rt::pure_virtual(), setup: |p0| unsafe { Test::setup(p0 as *mut Test) } } },
+));
 
-pub static WITH_ISOLATE_MIXIN_TEST_JS_SHARED_MEMORY_WITH_PLATFORM_VTABLE: rt::Const<(
-    rt::VTable<WithIsolateMixinVtableTestJSSharedMemoryWithPlatform>,
+pub static WITH_ISOLATE_MIXIN_TEST_WITH_SHADOW_REALM_FEATURE_FLAGS_MIXIN_VTABLE: rt::Const<(
+    rt::VTable<
+        WithIsolateMixinVtable<
+            WithDefaultPlatformMixin<WithShadowRealmFeatureFlagsMixin>,
+            { CountersMode::NoCounters as u32 },
+        >,
+    >,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: WithIsolateMixinVtableTestJSSharedMemoryWithPlatform {
-        destroy: WithIsolateMixinTestJSSharedMemoryWithPlatform::destroy,
+    slots: WithIsolateMixinVtable::<
+        WithDefaultPlatformMixin<WithShadowRealmFeatureFlagsMixin>,
+        { CountersMode::NoCounters as u32 },
+    > {
+        destroy: WithIsolateMixin::<
+            WithDefaultPlatformMixin<WithShadowRealmFeatureFlagsMixin>,
+            { CountersMode::NoCounters as u32 },
+        >::destroy_test_with_shadow_realm_feature_flags_mixin,
         delete: |p0| unsafe {
-            WithIsolateMixinTestJSSharedMemoryWithPlatform::destroy(p0);
+            WithIsolateMixin::<
+                WithDefaultPlatformMixin<WithShadowRealmFeatureFlagsMixin>,
+                { CountersMode::NoCounters as u32 },
+            >::destroy_test_with_shadow_realm_feature_flags_mixin(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
@@ -1731,43 +1641,83 @@ pub static WITH_ISOLATE_MIXIN_TEST_JS_SHARED_MEMORY_WITH_PLATFORM_VTABLE: rt::Co
     },
 },));
 
-pub type WithIsolateMixinVtableTestWithShadowRealmFeatureFlagsMixinWithDefaultPlatformMixin = WithIsolateMixin_2<
-    WithDefaultPlatformMixinVtable<WithShadowRealmFeatureFlagsMixin>,
-    { CountersMode::NoCounters as u32 },
->;
+pub static WITH_ISOLATE_MIXIN_SHARED_HEAP_EMPTY_TEST_PLATFORM_VTABLE: rt::Const<(rt::VTable<WithIsolateMixinVtable<SharedHeapEmptyTestPlatform, { CountersMode::NoCounters as u32 }>>, )> = rt::Const::new((
+    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: WithIsolateMixinVtable::<SharedHeapEmptyTestPlatform, { CountersMode::NoCounters as u32 }> { destroy: WithIsolateMixin::<SharedHeapEmptyTestPlatform, { CountersMode::NoCounters as u32 }>::destroy_shared_heap_empty_test_platform, delete: |p0| unsafe {
+        WithIsolateMixin::<SharedHeapEmptyTestPlatform, { CountersMode::NoCounters as u32 }>::destroy_shared_heap_empty_test_platform(p0);
+        rt::operator_delete(p0 as *mut rt::c_void);
+    }, set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) }, tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) }, test_body: |p0| rt::pure_virtual(), setup: |p0| unsafe { Test::setup(p0 as *mut Test) } } },
+));
 
-pub static WITH_ISOLATE_MIXIN_TEST_WITH_SHADOW_REALM_FEATURE_FLAGS_MIXIN_WITH_DEFAULT_PLATFORM_MIXIN_VTABLE: rt::Const<
-    (rt::VTable<WithIsolateMixinVtableTestWithShadowRealmFeatureFlagsMixinWithDefaultPlatformMixin>,),
-> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: WithIsolateMixinVtableTestWithShadowRealmFeatureFlagsMixinWithDefaultPlatformMixin {
-        destroy: WithIsolateMixinTestWithShadowRealmFeatureFlagsMixinWithDefaultPlatformMixin::destroy,
-        delete: |p0| unsafe {
-            WithIsolateMixinTestWithShadowRealmFeatureFlagsMixinWithDefaultPlatformMixin::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+pub static WITH_ISOLATE_MIXIN_TEST_WITH_SINGLE_THREADED_DEFAULT_PLATFORM_MIXIN_VTABLE: rt::Const<(
+    rt::VTable<WithIsolateMixinVtable<WithSingleThreadedDefaultPlatformMixin, { CountersMode::NoCounters as u32 }>>,
+)> = rt::Const::new(
+    (
+        rt::VTable {
+            offset_to_top: 0,
+            type_info: std::ptr::null(),
+            slots:
+                WithIsolateMixinVtable::<WithSingleThreadedDefaultPlatformMixin, { CountersMode::NoCounters as u32 }> {
+                    destroy: WithIsolateMixin::<
+                        WithSingleThreadedDefaultPlatformMixin,
+                        { CountersMode::NoCounters as u32 },
+                    >::destroy_test_with_single_threaded_default_platform_mixin,
+                    delete: |p0| unsafe {
+                        WithIsolateMixin::<WithSingleThreadedDefaultPlatformMixin, { CountersMode::NoCounters as u32 }>::destroy_test_with_single_threaded_default_platform_mixin(p0);
+                        rt::operator_delete(p0 as *mut rt::c_void);
+                    },
+                    set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+                    tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+                    test_body: |p0| rt::pure_virtual(),
+                    setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+                },
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: |p0| rt::pure_virtual(),
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
-    },
-},));
+    ),
+);
 
-pub type WithIsolateMixinVtableSharedHeapEmptyTestPlatform = WithIsolateMixin_2<
-    WithDefaultPlatformMixinVtable<WithEmptySharedHeapFlagsMixin>,
-    { CountersMode::NoCounters as u32 },
->;
+pub static WITH_ISOLATE_MIXIN_TEST_WITH_PLATFORM_WITH_CPP_HEAP_WITH_CUSTOM_SPACE_VTABLE: rt::Const<(rt::VTable<WithIsolateMixinVtable<WithCppHeapWithCustomSpace, { CountersMode::NoCounters as u32 }>>, )> = rt::Const::new((
+    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: WithIsolateMixinVtable::<WithCppHeapWithCustomSpace, { CountersMode::NoCounters as u32 }> { destroy: WithIsolateMixin::<WithCppHeapWithCustomSpace, { CountersMode::NoCounters as u32 }>::destroy_test_with_platform_with_cpp_heap_with_custom_space, delete: |p0| unsafe {
+        WithIsolateMixin::<WithCppHeapWithCustomSpace, { CountersMode::NoCounters as u32 }>::destroy_test_with_platform_with_cpp_heap_with_custom_space(p0);
+        rt::operator_delete(p0 as *mut rt::c_void);
+    }, set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) }, tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) }, test_body: |p0| rt::pure_virtual(), setup: |p0| unsafe { Test::setup(p0 as *mut Test) } } },
+));
 
-pub static WITH_ISOLATE_MIXIN_SHARED_HEAP_EMPTY_TEST_PLATFORM_VTABLE: rt::Const<(
-    rt::VTable<WithIsolateMixinVtableSharedHeapEmptyTestPlatform>,
+pub static WITH_ISOLATE_MIXIN_TEST_WITH_PLATFORM_WITH_MOCK_PLATFORM_MIXIN_VTABLE: rt::Const<(rt::VTable<WithIsolateMixinVtable<WithMockPlatformMixin, { CountersMode::NoCounters as u32 }>>, )> = rt::Const::new((
+    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: WithIsolateMixinVtable::<WithMockPlatformMixin, { CountersMode::NoCounters as u32 }> { destroy: WithIsolateMixin::<WithMockPlatformMixin, { CountersMode::NoCounters as u32 }>::destroy_test_with_platform_with_mock_platform_mixin, delete: |p0| unsafe {
+        WithIsolateMixin::<WithMockPlatformMixin, { CountersMode::NoCounters as u32 }>::destroy_test_with_platform_with_mock_platform_mixin(p0);
+        rt::operator_delete(p0 as *mut rt::c_void);
+    }, set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) }, tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) }, test_body: |p0| rt::pure_virtual(), setup: |p0| unsafe { Test::setup(p0 as *mut Test) } } },
+));
+
+pub static WITH_ISOLATE_MIXIN_TEST_WITH_PLATFORM_WITH_CPP_HEAP_VTABLE: rt::Const<(rt::VTable<WithIsolateMixinVtable<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>>, )> = rt::Const::new((
+    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: WithIsolateMixinVtable::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }> { destroy: WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::destroy_test_with_platform_with_cpp_heap, delete: |p0| unsafe {
+        WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::destroy_test_with_platform_with_cpp_heap(p0);
+        rt::operator_delete(p0 as *mut rt::c_void);
+    }, set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) }, tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) }, test_body: |p0| rt::pure_virtual(), setup: |p0| unsafe { Test::setup(p0 as *mut Test) } } },
+));
+
+pub static WITH_ISOLATE_MIXIN_TEST_WITH_SMALL_HEAP_FLAGS_MIXIN_VTABLE: rt::Const<(
+    rt::VTable<
+        WithIsolateMixinVtable<
+            WithCppHeap<WithDefaultPlatformMixin<WithSmallHeapFlagsMixin>>,
+            { CountersMode::NoCounters as u32 },
+        >,
+    >,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: WithIsolateMixinVtableSharedHeapEmptyTestPlatform {
-        destroy: WithIsolateMixinSharedHeapEmptyTestPlatform::destroy,
+    slots: WithIsolateMixinVtable::<
+        WithCppHeap<WithDefaultPlatformMixin<WithSmallHeapFlagsMixin>>,
+        { CountersMode::NoCounters as u32 },
+    > {
+        destroy: WithIsolateMixin::<
+            WithCppHeap<WithDefaultPlatformMixin<WithSmallHeapFlagsMixin>>,
+            { CountersMode::NoCounters as u32 },
+        >::destroy_test_with_small_heap_flags_mixin,
         delete: |p0| unsafe {
-            WithIsolateMixinSharedHeapEmptyTestPlatform::destroy(p0);
+            WithIsolateMixin::<
+                WithCppHeap<WithDefaultPlatformMixin<WithSmallHeapFlagsMixin>>,
+                { CountersMode::NoCounters as u32 },
+            >::destroy_test_with_small_heap_flags_mixin(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
@@ -1777,98 +1727,48 @@ pub static WITH_ISOLATE_MIXIN_SHARED_HEAP_EMPTY_TEST_PLATFORM_VTABLE: rt::Const<
     },
 },));
 
-pub static WITH_ISOLATE_MIXIN_TEST_VTABLE: rt::Const<(
-    rt::VTable<WithIsolateMixin_2<WithSingleThreadedDefaultPlatformMixin, { CountersMode::NoCounters as u32 }>>,
+pub static WITH_ISOLATE_MIXIN_TEST_WITH_PLATFORM_WITH_STRESS_COMPACTION_VTABLE: rt::Const<(
+    rt::VTable<WithIsolateMixinVtable<WithCppHeap<WithStressCompaction>, { CountersMode::NoCounters as u32 }>>,
+)> =
+    rt::Const::new(
+        (
+            rt::VTable {
+                offset_to_top: 0,
+                type_info: std::ptr::null(),
+                slots:
+                    WithIsolateMixinVtable::<WithCppHeap<WithStressCompaction>, { CountersMode::NoCounters as u32 }> {
+                        destroy: WithIsolateMixin::<
+                            WithCppHeap<WithStressCompaction>,
+                            { CountersMode::NoCounters as u32 },
+                        >::destroy_test_with_platform_with_stress_compaction,
+                        delete: |p0| unsafe {
+                            WithIsolateMixin::<WithCppHeap<WithStressCompaction>, { CountersMode::NoCounters as u32 }>::destroy_test_with_platform_with_stress_compaction(p0);
+                            rt::operator_delete(p0 as *mut rt::c_void);
+                        },
+                        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+                        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+                        test_body: |p0| rt::pure_virtual(),
+                        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+                    },
+            },
+        ),
+    );
+
+pub static WITH_ISOLATE_MIXIN_TEST_WITH_PLATFORM_WITH_MEMORY_REDUCER_MOCK_PLATFORM_MIXIN_VTABLE: rt::Const<(
+    rt::VTable<
+        WithIsolateMixinVtable<WithCppHeap<WithMemoryReducerMockPlatformMixin>, { CountersMode::NoCounters as u32 }>,
+    >,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: WithIsolateMixin_2::<WithSingleThreadedDefaultPlatformMixin, { CountersMode::NoCounters as u32 }> {
-        destroy:
-            WithIsolateMixin::<WithSingleThreadedDefaultPlatformMixin, { CountersMode::NoCounters as u32 }>::destroy,
-        delete: |p0| unsafe {
-            WithIsolateMixin::<WithSingleThreadedDefaultPlatformMixin, { CountersMode::NoCounters as u32 }>::destroy(
-                p0,
-            );
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: |p0| rt::pure_virtual(),
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
-    },
-},));
-
-pub static WITH_ISOLATE_MIXIN_TEST_WITH_PLATFORM_WITH_CPP_HEAP_WITH_CUSTOM_SPACE_VTABLE: rt::Const<(
-    rt::VTable<WithIsolateMixin_2<WithCppHeapWithCustomSpace, { CountersMode::NoCounters as u32 }>>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: WithIsolateMixin_2::<WithCppHeapWithCustomSpace, { CountersMode::NoCounters as u32 }> {
-        destroy: WithIsolateMixin::<WithCppHeapWithCustomSpace, { CountersMode::NoCounters as u32 }>::destroy,
-        delete: |p0| unsafe {
-            WithIsolateMixin::<WithCppHeapWithCustomSpace, { CountersMode::NoCounters as u32 }>::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: |p0| rt::pure_virtual(),
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
-    },
-},));
-
-pub static WITH_ISOLATE_MIXIN_TEST_WITH_PLATFORM_WITH_MOCK_PLATFORM_MIXIN_VTABLE: rt::Const<(
-    rt::VTable<WithIsolateMixin_2<WithMockPlatformMixin, { CountersMode::NoCounters as u32 }>>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: WithIsolateMixin_2::<WithMockPlatformMixin, { CountersMode::NoCounters as u32 }> {
-        destroy: WithIsolateMixin::<WithMockPlatformMixin, { CountersMode::NoCounters as u32 }>::destroy,
-        delete: |p0| unsafe {
-            WithIsolateMixin::<WithMockPlatformMixin, { CountersMode::NoCounters as u32 }>::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: |p0| rt::pure_virtual(),
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
-    },
-},));
-
-pub type WithIsolateMixinVtableTestWithPlatformWithCppHeap =
-    WithIsolateMixin_2<WithCppHeapVtable<WithDefaultPlatformMixinVtable<Test>>, { CountersMode::NoCounters as u32 }>;
-
-pub static WITH_ISOLATE_MIXIN_TEST_WITH_PLATFORM_WITH_CPP_HEAP_VTABLE: rt::Const<(
-    rt::VTable<WithIsolateMixinVtableTestWithPlatformWithCppHeap>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: WithIsolateMixinVtableTestWithPlatformWithCppHeap {
-        destroy: WithIsolateMixinTestWithPlatformWithCppHeap::destroy,
-        delete: |p0| unsafe {
-            WithIsolateMixinTestWithPlatformWithCppHeap::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: |p0| rt::pure_virtual(),
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
-    },
-},));
-
-pub type WithIsolateMixinVtableTestWithSmallHeapFlagsMixinWithDefaultPlatformMixinWithCppHeap = WithIsolateMixin_2<
-    WithCppHeapVtable<WithDefaultPlatformMixinVtable<WithSmallHeapFlagsMixin>>,
-    { CountersMode::NoCounters as u32 },
->;
-
-pub static WITH_ISOLATE_MIXIN_TEST_WITH_SMALL_HEAP_FLAGS_MIXIN_WITH_DEFAULT_PLATFORM_MIXIN_WITH_CPP_HEAP_VTABLE:
-    rt::Const<(rt::VTable<WithIsolateMixinVtableTestWithSmallHeapFlagsMixinWithDefaultPlatformMixinWithCppHeap>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: WithIsolateMixinVtableTestWithSmallHeapFlagsMixinWithDefaultPlatformMixinWithCppHeap {
-            destroy: WithIsolateMixinTestWithSmallHeapFlagsMixinWithDefaultPlatformMixinWithCppHeap::destroy,
+    slots:
+        WithIsolateMixinVtable::<WithCppHeap<WithMemoryReducerMockPlatformMixin>, { CountersMode::NoCounters as u32 }> {
+            destroy: WithIsolateMixin::<
+                WithCppHeap<WithMemoryReducerMockPlatformMixin>,
+                { CountersMode::NoCounters as u32 },
+            >::destroy_test_with_platform_with_memory_reducer_mock_platform_mixin,
             delete: |p0| unsafe {
-                WithIsolateMixinTestWithSmallHeapFlagsMixinWithDefaultPlatformMixinWithCppHeap::destroy(p0);
+                WithIsolateMixin::<WithCppHeap<WithMemoryReducerMockPlatformMixin>, { CountersMode::NoCounters as u32 }>::destroy_test_with_platform_with_memory_reducer_mock_platform_mixin(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
             set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
@@ -1876,67 +1776,25 @@ pub static WITH_ISOLATE_MIXIN_TEST_WITH_SMALL_HEAP_FLAGS_MIXIN_WITH_DEFAULT_PLAT
             test_body: |p0| rt::pure_virtual(),
             setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
         },
-    },));
-
-pub type WithIsolateMixinVtableTestWithPlatformWithStressCompactionWithCppHeap =
-    WithIsolateMixin_2<WithCppHeapVtable<WithStressCompaction>, { CountersMode::NoCounters as u32 }>;
-
-pub static WITH_ISOLATE_MIXIN_TEST_WITH_PLATFORM_WITH_STRESS_COMPACTION_WITH_CPP_HEAP_VTABLE: rt::Const<(
-    rt::VTable<WithIsolateMixinVtableTestWithPlatformWithStressCompactionWithCppHeap>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: WithIsolateMixinVtableTestWithPlatformWithStressCompactionWithCppHeap {
-        destroy: WithIsolateMixinTestWithPlatformWithStressCompactionWithCppHeap::destroy,
-        delete: |p0| unsafe {
-            WithIsolateMixinTestWithPlatformWithStressCompactionWithCppHeap::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: |p0| rt::pure_virtual(),
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
-    },
 },));
-
-pub type WithIsolateMixinVtableTestWithPlatformWithMemoryReducerMockPlatformMixinWithCppHeap =
-    WithIsolateMixin_2<WithCppHeapVtable<WithMemoryReducerMockPlatformMixin>, { CountersMode::NoCounters as u32 }>;
-
-pub static WITH_ISOLATE_MIXIN_TEST_WITH_PLATFORM_WITH_MEMORY_REDUCER_MOCK_PLATFORM_MIXIN_WITH_CPP_HEAP_VTABLE:
-    rt::Const<(rt::VTable<WithIsolateMixinVtableTestWithPlatformWithMemoryReducerMockPlatformMixinWithCppHeap>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: WithIsolateMixinVtableTestWithPlatformWithMemoryReducerMockPlatformMixinWithCppHeap {
-            destroy: WithIsolateMixinTestWithPlatformWithMemoryReducerMockPlatformMixinWithCppHeap::destroy,
-            delete: |p0| unsafe {
-                WithIsolateMixinTestWithPlatformWithMemoryReducerMockPlatformMixinWithCppHeap::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: |p0| rt::pure_virtual(),
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
-        },
-    },));
 
 pub static WITH_ISOLATE_MIXIN_TEST_WITH_PLATFORM_WITH_CPP_HEAP_WITH_ALLOCATION_BEFORE_CONFIGURE_HEAP_VTABLE: rt::Const<
     (
         rt::VTable<
-            WithIsolateMixin_2<WithCppHeapWithAllocationBeforeConfigureHeap, { CountersMode::NoCounters as u32 }>,
+            WithIsolateMixinVtable<WithCppHeapWithAllocationBeforeConfigureHeap, { CountersMode::NoCounters as u32 }>,
         >,
     ),
 > = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
     slots:
-        WithIsolateMixin_2::<WithCppHeapWithAllocationBeforeConfigureHeap, { CountersMode::NoCounters as u32 }> {
+        WithIsolateMixinVtable::<WithCppHeapWithAllocationBeforeConfigureHeap, { CountersMode::NoCounters as u32 }> {
             destroy: WithIsolateMixin::<
                 WithCppHeapWithAllocationBeforeConfigureHeap,
                 { CountersMode::NoCounters as u32 },
-            >::destroy,
+            >::destroy_test_with_platform_with_cpp_heap_with_allocation_before_configure_heap,
             delete: |p0| unsafe {
-                WithIsolateMixin::<WithCppHeapWithAllocationBeforeConfigureHeap, { CountersMode::NoCounters as u32 }>::destroy(p0);
+                WithIsolateMixin::<WithCppHeapWithAllocationBeforeConfigureHeap, { CountersMode::NoCounters as u32 }>::destroy_test_with_platform_with_cpp_heap_with_allocation_before_configure_heap(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
             set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
@@ -1948,7 +1806,7 @@ pub static WITH_ISOLATE_MIXIN_TEST_WITH_PLATFORM_WITH_CPP_HEAP_WITH_ALLOCATION_B
 
 pub static WITH_ISOLATE_MIXIN_TEST_WITH_PLATFORM_WITH_CPP_HEAP_WITH_CUSTOM_SPACE_2_VTABLE: rt::Const<(
     rt::VTable<
-        WithIsolateMixin_2<
+        WithIsolateMixinVtable<
             unified_heap_snapshot_unittest::WithCppHeapWithCustomSpace,
             { CountersMode::NoCounters as u32 },
         >,
@@ -1956,19 +1814,19 @@ pub static WITH_ISOLATE_MIXIN_TEST_WITH_PLATFORM_WITH_CPP_HEAP_WITH_CUSTOM_SPACE
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: WithIsolateMixin_2::<
+    slots: WithIsolateMixinVtable::<
         unified_heap_snapshot_unittest::WithCppHeapWithCustomSpace,
         { CountersMode::NoCounters as u32 },
     > {
         destroy: WithIsolateMixin::<
             unified_heap_snapshot_unittest::WithCppHeapWithCustomSpace,
             { CountersMode::NoCounters as u32 },
-        >::destroy,
+        >::destroy_test_with_platform_with_cpp_heap_with_custom_space,
         delete: |p0| unsafe {
             WithIsolateMixin::<
                 unified_heap_snapshot_unittest::WithCppHeapWithCustomSpace,
                 { CountersMode::NoCounters as u32 },
-            >::destroy(p0);
+            >::destroy_test_with_platform_with_cpp_heap_with_custom_space(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
@@ -1978,26 +1836,29 @@ pub static WITH_ISOLATE_MIXIN_TEST_WITH_PLATFORM_WITH_CPP_HEAP_WITH_CUSTOM_SPACE
     },
 },));
 
-pub static WITH_ISOLATE_MIXIN_WASM_UNINITIALIZED_TEST_BASE_VTABLE: rt::Const<(
+pub static WITH_ISOLATE_MIXIN_WASM_UNINITIALIZED_TEST_BASE_WITH_MOCK_PLATFORM_MIXIN_VTABLE: rt::Const<(
     rt::VTable<
-        WithIsolateMixin_2<streaming_compilation_unittest::WithMockPlatformMixin, { CountersMode::NoCounters as u32 }>,
+        WithIsolateMixinVtable<
+            streaming_compilation_unittest::WithMockPlatformMixin,
+            { CountersMode::NoCounters as u32 },
+        >,
     >,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: WithIsolateMixin_2::<
+    slots: WithIsolateMixinVtable::<
         streaming_compilation_unittest::WithMockPlatformMixin,
         { CountersMode::NoCounters as u32 },
     > {
         destroy: WithIsolateMixin::<
             streaming_compilation_unittest::WithMockPlatformMixin,
             { CountersMode::NoCounters as u32 },
-        >::destroy,
+        >::destroy_wasm_uninitialized_test_base_with_mock_platform_mixin,
         delete: |p0| unsafe {
             WithIsolateMixin::<
                 streaming_compilation_unittest::WithMockPlatformMixin,
                 { CountersMode::NoCounters as u32 },
-            >::destroy(p0);
+            >::destroy_wasm_uninitialized_test_base_with_mock_platform_mixin(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
@@ -2011,19 +1872,21 @@ pub static WITH_ISOLATE_MIXIN_WASM_UNINITIALIZED_TEST_BASE_VTABLE: rt::Const<(
     },
 },));
 
-pub static WITH_ISOLATE_MIXIN_WASM_UNINITIALIZED_TEST_BASE_2_VTABLE: rt::Const<(
-    rt::VTable<WithIsolateMixin_2<wasm_metrics_unittest::WithMockPlatformMixin, { CountersMode::NoCounters as u32 }>>,
+pub static WITH_ISOLATE_MIXIN_WASM_UNINITIALIZED_TEST_BASE_WITH_MOCK_PLATFORM_MIXIN_2_VTABLE: rt::Const<(
+    rt::VTable<
+        WithIsolateMixinVtable<wasm_metrics_unittest::WithMockPlatformMixin, { CountersMode::NoCounters as u32 }>,
+    >,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
     slots:
-        WithIsolateMixin_2::<wasm_metrics_unittest::WithMockPlatformMixin, { CountersMode::NoCounters as u32 }> {
+        WithIsolateMixinVtable::<wasm_metrics_unittest::WithMockPlatformMixin, { CountersMode::NoCounters as u32 }> {
             destroy: WithIsolateMixin::<
                 wasm_metrics_unittest::WithMockPlatformMixin,
                 { CountersMode::NoCounters as u32 },
-            >::destroy,
+            >::destroy_wasm_uninitialized_test_base_with_mock_platform_mixin,
             delete: |p0| unsafe {
-                WithIsolateMixin::<wasm_metrics_unittest::WithMockPlatformMixin, { CountersMode::NoCounters as u32 }>::destroy(p0);
+                WithIsolateMixin::<wasm_metrics_unittest::WithMockPlatformMixin, { CountersMode::NoCounters as u32 }>::destroy_wasm_uninitialized_test_base_with_mock_platform_mixin(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
             set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
@@ -2037,97 +1900,76 @@ pub static WITH_ISOLATE_MIXIN_WASM_UNINITIALIZED_TEST_BASE_2_VTABLE: rt::Const<(
         },
 },));
 
-pub type WithIsolateMixinVtableWasmUninitializedTestBase = WithIsolateMixin_2<
-    WithWasmTrapHandlerMixin<WithDefaultPlatformMixinVtable<Test>>,
-    { CountersMode::NoCounters as u32 },
->;
-
-pub static WITH_ISOLATE_MIXIN_WASM_UNINITIALIZED_TEST_BASE_3_VTABLE: rt::Const<(
-    rt::VTable<WithIsolateMixinVtableWasmUninitializedTestBase>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: WithIsolateMixinVtableWasmUninitializedTestBase {
-        destroy: WithIsolateMixinWasmUninitializedTestBase::destroy,
-        delete: |p0| unsafe {
-            WithIsolateMixinWasmUninitializedTestBase::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: |p0| rt::pure_virtual(),
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
-    },
-},));
+pub static WITH_ISOLATE_MIXIN_WASM_UNINITIALIZED_TEST_BASE_WITH_WASM_TRAP_HANDLER_MIXIN_VTABLE: rt::Const<(rt::VTable<WithIsolateMixinVtable<WasmUninitializedTestBase, { CountersMode::NoCounters as u32 }>>, )> = rt::Const::new((
+    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: WithIsolateMixinVtable::<WasmUninitializedTestBase, { CountersMode::NoCounters as u32 }> { destroy: WithIsolateMixin::<WasmUninitializedTestBase, { CountersMode::NoCounters as u32 }>::destroy_wasm_uninitialized_test_base_with_wasm_trap_handler_mixin, delete: |p0| unsafe {
+        WithIsolateMixin::<WasmUninitializedTestBase, { CountersMode::NoCounters as u32 }>::destroy_wasm_uninitialized_test_base_with_wasm_trap_handler_mixin(p0);
+        rt::operator_delete(p0 as *mut rt::c_void);
+    }, set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) }, tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) }, test_body: |p0| rt::pure_virtual(), setup: |p0| unsafe { Test::setup(p0 as *mut Test) } } },
+));
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct WithIsolateScopeMixinVtable<TMixin> {
+pub struct WithIsolateScopeMixin<TMixin> {
     pub base: TMixin,
     pub isolate_scope: IsolateScope,
     pub handle_scope: HandleScope,
 }
 
-impl WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinEnableCounters> {
+impl WithIsolateScopeMixin<WithIsolateMixin<TestWithPlatform, { CountersMode::EnableCounters as u32 }>> {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
+    pub unsafe fn destroy_test_with_platform_with_isolate_mixin_enable_counters(this: *mut Self) {
         *(this as *mut *const rt::Table) =
-            &raw const WITH_ISOLATE_SCOPE_MIXIN_TEST_WITH_PLATFORM_WITH_ISOLATE_MIXIN_ENABLE_COUNTERS_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(WITH_ISOLATE_SCOPE_MIXIN_TEST_WITH_PLATFORM_WITH_ISOLATE_MIXIN_ENABLE_COUNTERS_VTABLE);
         HandleScope::destroy(&raw mut (*this).handle_scope);
         IsolateScope::destroy(&raw mut (*this).isolate_scope);
-        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinEnableCounters::destroy(
-            this as *mut WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinEnableCounters,
-        );
+        WithIsolateMixin::<TestWithPlatform, { CountersMode::EnableCounters as u32 }>::destroy_test_with_platform_with_default_platform_mixin_enable_counters(this as *mut WithIsolateMixin<TestWithPlatform, { CountersMode::EnableCounters as u32 }>);
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinEnableCounters::construct(
-            this as *mut WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinEnableCounters,
-        );
+    pub unsafe fn construct_test_with_platform_with_isolate_mixin_enable_counters(this: *mut Self) {
+        WithIsolateMixin::<TestWithPlatform, { CountersMode::EnableCounters as u32 }>::construct_test_with_platform_with_default_platform_mixin_enable_counters(this as *mut WithIsolateMixin<TestWithPlatform, { CountersMode::EnableCounters as u32 }>);
         *(this as *mut *const rt::Table) =
-            &raw const WITH_ISOLATE_SCOPE_MIXIN_TEST_WITH_PLATFORM_WITH_ISOLATE_MIXIN_ENABLE_COUNTERS_VTABLE.0.0.slots
-                as *const rt::Table;
-        (*this).isolate_scope =
-            IsolateScope::new(WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinEnableCounters::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinEnableCounters,
-            ));
-        (*this).handle_scope =
-            HandleScope::new(WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinEnableCounters::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinEnableCounters,
-            ));
+            rt::table!(WITH_ISOLATE_SCOPE_MIXIN_TEST_WITH_PLATFORM_WITH_ISOLATE_MIXIN_ENABLE_COUNTERS_VTABLE);
+        (*this).isolate_scope = IsolateScope::new(WithIsolateMixin::<
+            TestWithPlatform,
+            { CountersMode::EnableCounters as u32 },
+        >::v8_isolate(
+            this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::EnableCounters as u32 }>,
+        ));
+        (*this).handle_scope = HandleScope::new(WithIsolateMixin::<
+            TestWithPlatform,
+            { CountersMode::EnableCounters as u32 },
+        >::v8_isolate(
+            this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::EnableCounters as u32 }>,
+        ));
     }
 }
 
-impl WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters> {
+pub type TestWithIsolate =
+    WithIsolateScopeMixin<WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>>;
+
+impl TestWithIsolate {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
+    pub unsafe fn destroy_test_with_platform_with_isolate_mixin_no_counters(this: *mut Self) {
         *(this as *mut *const rt::Table) =
-            &raw const WITH_ISOLATE_SCOPE_MIXIN_TEST_WITH_PLATFORM_WITH_ISOLATE_MIXIN_NO_COUNTERS_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(WITH_ISOLATE_SCOPE_MIXIN_TEST_WITH_PLATFORM_WITH_ISOLATE_MIXIN_NO_COUNTERS_VTABLE);
         HandleScope::destroy(&raw mut (*this).handle_scope);
         IsolateScope::destroy(&raw mut (*this).isolate_scope);
-        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::destroy(
-            this as *mut WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        );
+        WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::destroy_test_with_platform_with_default_platform_mixin_no_counters(this as *mut WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>);
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::construct(
-            this as *mut WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        );
+    pub unsafe fn construct_test_with_platform_with_isolate_mixin_no_counters(this: *mut Self) {
+        WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::construct_test_with_platform_with_default_platform_mixin_no_counters(this as *mut WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>);
         *(this as *mut *const rt::Table) =
-            &raw const WITH_ISOLATE_SCOPE_MIXIN_TEST_WITH_PLATFORM_WITH_ISOLATE_MIXIN_NO_COUNTERS_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(WITH_ISOLATE_SCOPE_MIXIN_TEST_WITH_PLATFORM_WITH_ISOLATE_MIXIN_NO_COUNTERS_VTABLE);
         (*this).isolate_scope =
-            IsolateScope::new(WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            IsolateScope::new(WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
             ));
         (*this).handle_scope =
-            HandleScope::new(WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            HandleScope::new(WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
             ));
     }
 
@@ -2138,8 +1980,8 @@ impl WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlat
         suffix: i32,
     ) -> DirectHandle<String> {
         rt::local!(buffer, array<i8, 128>);
-        sn_print_f(<span<i8>>::from_array::<array<i8, 128>, 128>(buffer), c"%s%d".as_ptr(), rt::va!(str_, suffix));
-        DirectHandle::from_handle(Self::make_string_isolate(isolate, array::<i8, 128>::data(buffer)))
+        sn_print_f(<span<i8>>::from_array_mut::<array<i8, 128>, 128>(buffer), c"%s%d".as_ptr(), rt::va!(str_, suffix));
+        DirectHandle::from_handle(Self::make_string_isolate(isolate, array::<i8, 128>::data_mut(buffer)))
     }
 
     #[inline]
@@ -2150,7 +1992,7 @@ impl WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlat
     #[inline]
     pub unsafe fn make_string_isolate(isolate: *mut isolate::Isolate, str_: *const i8) -> Handle<String> {
         let factory = isolate::Isolate::factory(isolate);
-        Factory::internalize_utf8_string(factory, basic_string_view::<i8, CharTraitsI8>::from_s(str_))
+        Factory::internalize_utf8_string(factory, string_view::from_s(str_))
     }
 
     #[inline]
@@ -2162,14 +2004,12 @@ impl WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlat
     pub unsafe fn get_global_isolate(isolate: *mut isolate::Isolate, name: *const i8) -> DirectHandle<JSFunction> {
         let str_name = DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(
             isolate::Isolate::factory(isolate),
-            basic_string_view::<i8, CharTraitsI8>::from_s(name),
+            string_view::from_s(name),
         ));
         let value = DirectHandle::<Object>::from_handle(
             Object::get_property_isolate(
                 isolate,
-                DirectHandle::<UnionHeapNumberBigInt>::from_handle_js_global_object(isolate::Isolate::global_object(
-                    isolate,
-                )),
+                DirectHandle::<JSAny>::from_handle_js_global_object(isolate::Isolate::global_object(isolate)),
                 DirectHandle::<Name>::from_direct_handle(str_name),
             )
             .to_handle_checked(),
@@ -2184,7 +2024,7 @@ impl WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlat
 
     #[inline]
     pub unsafe fn try_run_js_isolate_context(
-        isolate: *mut v8_isolate::Isolate,
+        isolate: *mut Isolate,
         context: Local<Context>,
         source: *const i8,
     ) -> MaybeLocal<Value> {
@@ -2207,8 +2047,8 @@ impl WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlat
         Self::run_js_string(
             this,
             MaybeLocal::<v8_primitive::String>::to_local_checked(&mut v8_primitive::String::new_external_one_byte(
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-                    this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                    this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
                 ),
                 source,
             )),
@@ -2222,7 +2062,7 @@ impl WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlat
         origin_url: Local<v8_primitive::String>,
         is_shared_cross_origin: bool,
     ) -> Local<Script> {
-        let isolate = v8_isolate::Isolate::get_current();
+        let isolate = Isolate::get_current();
         rt::local!(
             origin = ScriptOrigin::construct(
                 Local::<Value>::from_local(origin_url),
@@ -2247,7 +2087,7 @@ impl WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlat
             )
         );
         MaybeLocal::<Script>::to_local_checked(&mut ScriptCompiler::compile(
-            v8_isolate::Isolate::get_current_context(isolate),
+            Isolate::get_current_context(isolate),
             &raw mut script_source,
             ScriptCompiler::NO_COMPILE_OPTIONS,
             NoCacheReason::NoCacheNoReason,
@@ -2257,8 +2097,8 @@ impl WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlat
     #[inline]
     pub unsafe fn new_number(this: *mut Self, value: f64) -> Local<Number> {
         Number::make_f64(
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
             ),
             value,
         )
@@ -2268,411 +2108,484 @@ impl WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlat
     pub unsafe fn expect_string(this: *mut Self, code: *const i8, expected: *const i8) {
         let result = Self::run_js(this, code);
         check!(Value::is_string(Local::<Value>::arrow(&raw const result)), c"result->IsString()");
-        rt::object!(utf8 = Utf8Value::construct(v8_isolate::Isolate::get_current(), result));
-        check_eq!(0, strcmp(expected, Utf8Value::deref(utf8)), c"0 == strcmp(expected, *utf8)");
+        rt::object!(utf8 = Utf8Value::construct(Isolate::get_current(), result));
+        check_eq!(0, strcmp(expected, Utf8Value::deref_mut(utf8)), c"0 == strcmp(expected, *utf8)");
     }
 }
 
-impl WithIsolateScopeMixinVtable<WithIsolateMixinCompileType> {
+pub type WithIsolateScopeMixinCompileType = WithIsolateScopeMixin<
+    WithIsolateMixin<WithDefaultPlatformMixin<TestWithParam<CompileType>>, { CountersMode::NoCounters as u32 }>,
+>;
+
+impl WithIsolateScopeMixinCompileType {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        *(this as *mut *const rt::Table) =
-            &raw const WITH_ISOLATE_SCOPE_MIXIN_COMPILE_TYPE_VTABLE.0.0.slots as *const rt::Table;
+    pub unsafe fn destroy_compile_type(this: *mut Self) {
+        *(this as *mut *const rt::Table) = rt::table!(WITH_ISOLATE_SCOPE_MIXIN_COMPILE_TYPE_VTABLE);
         (*this).base.base.base.base_with_param_interface.vptr =
-            &raw const WITH_ISOLATE_SCOPE_MIXIN_COMPILE_TYPE_VTABLE.0.1.slots as *const rt::Table;
+            rt::table!(WITH_ISOLATE_SCOPE_MIXIN_COMPILE_TYPE_VTABLE, 1);
         HandleScope::destroy(&raw mut (*this).handle_scope);
         IsolateScope::destroy(&raw mut (*this).isolate_scope);
-        WithIsolateMixinCompileType::destroy(this as *mut WithIsolateMixinCompileType);
+        WithIsolateMixin::<WithDefaultPlatformMixin<TestWithParam<CompileType>>, { CountersMode::NoCounters as u32 }>::destroy_compile_type(this as *mut WithIsolateMixin<WithDefaultPlatformMixin<TestWithParam<CompileType>>, { CountersMode::NoCounters as u32 }>);
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WithIsolateMixinCompileType::construct(this as *mut WithIsolateMixinCompileType);
-        *(this as *mut *const rt::Table) =
-            &raw const WITH_ISOLATE_SCOPE_MIXIN_COMPILE_TYPE_VTABLE.0.0.slots as *const rt::Table;
+    pub unsafe fn construct_compile_type(this: *mut Self) {
+        WithIsolateMixin::<WithDefaultPlatformMixin<TestWithParam<CompileType>>, { CountersMode::NoCounters as u32 }>::construct_compile_type(this as *mut WithIsolateMixin<WithDefaultPlatformMixin<TestWithParam<CompileType>>, { CountersMode::NoCounters as u32 }>);
+        *(this as *mut *const rt::Table) = rt::table!(WITH_ISOLATE_SCOPE_MIXIN_COMPILE_TYPE_VTABLE);
         (*this).base.base.base.base_with_param_interface.vptr =
-            &raw const WITH_ISOLATE_SCOPE_MIXIN_COMPILE_TYPE_VTABLE.0.1.slots as *const rt::Table;
-        (*this).isolate_scope =
-            IsolateScope::new(WithIsolateMixinCompileType::v8_isolate(this as *const WithIsolateMixinCompileType));
-        (*this).handle_scope =
-            HandleScope::new(WithIsolateMixinCompileType::v8_isolate(this as *const WithIsolateMixinCompileType));
-    }
-}
-
-impl WithIsolateScopeMixinVtable<WithIsolateMixinTestWithModuleFeatureFlagsMixinWithDefaultPlatformMixin> {
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        *(this as *mut *const rt::Table) = &raw const WITH_ISOLATE_SCOPE_MIXIN_TEST_WITH_MODULE_FEATURE_FLAGS_MIXIN_WITH_DEFAULT_PLATFORM_MIXIN_WITH_ISOLATE_MIXIN_VTABLE.0.0.slots as *const rt::Table;
-        HandleScope::destroy(&raw mut (*this).handle_scope);
-        IsolateScope::destroy(&raw mut (*this).isolate_scope);
-        WithIsolateMixinTestWithModuleFeatureFlagsMixinWithDefaultPlatformMixin::destroy(
-            this as *mut WithIsolateMixinTestWithModuleFeatureFlagsMixinWithDefaultPlatformMixin,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WithIsolateMixinTestWithModuleFeatureFlagsMixinWithDefaultPlatformMixin::construct(
-            this as *mut WithIsolateMixinTestWithModuleFeatureFlagsMixinWithDefaultPlatformMixin,
-        );
-        *(this as *mut *const rt::Table) = &raw const WITH_ISOLATE_SCOPE_MIXIN_TEST_WITH_MODULE_FEATURE_FLAGS_MIXIN_WITH_DEFAULT_PLATFORM_MIXIN_WITH_ISOLATE_MIXIN_VTABLE.0.0.slots as *const rt::Table;
-        (*this).isolate_scope =
-            IsolateScope::new(WithIsolateMixinTestWithModuleFeatureFlagsMixinWithDefaultPlatformMixin::v8_isolate(
-                this as *const WithIsolateMixinTestWithModuleFeatureFlagsMixinWithDefaultPlatformMixin,
-            ));
-        (*this).handle_scope =
-            HandleScope::new(WithIsolateMixinTestWithModuleFeatureFlagsMixinWithDefaultPlatformMixin::v8_isolate(
-                this as *const WithIsolateMixinTestWithModuleFeatureFlagsMixinWithDefaultPlatformMixin,
-            ));
-    }
-}
-
-impl WithIsolateScopeMixinVtable<WithIsolateMixinTestJSSharedMemoryWithPlatform> {
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        *(this as *mut *const rt::Table) =
-            &raw const WITH_ISOLATE_SCOPE_MIXIN_TEST_JS_SHARED_MEMORY_WITH_PLATFORM_VTABLE.0.0.slots
-                as *const rt::Table;
-        HandleScope::destroy(&raw mut (*this).handle_scope);
-        IsolateScope::destroy(&raw mut (*this).isolate_scope);
-        WithIsolateMixinTestJSSharedMemoryWithPlatform::destroy(
-            this as *mut WithIsolateMixinTestJSSharedMemoryWithPlatform,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WithIsolateMixinTestJSSharedMemoryWithPlatform::construct(
-            this as *mut WithIsolateMixinTestJSSharedMemoryWithPlatform,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const WITH_ISOLATE_SCOPE_MIXIN_TEST_JS_SHARED_MEMORY_WITH_PLATFORM_VTABLE.0.0.slots
-                as *const rt::Table;
-        (*this).isolate_scope = IsolateScope::new(WithIsolateMixinTestJSSharedMemoryWithPlatform::v8_isolate(
-            this as *const WithIsolateMixinTestJSSharedMemoryWithPlatform,
+            rt::table!(WITH_ISOLATE_SCOPE_MIXIN_COMPILE_TYPE_VTABLE, 1);
+        (*this).isolate_scope = IsolateScope::new(WithIsolateMixin::<
+            WithDefaultPlatformMixin<TestWithParam<CompileType>>,
+            { CountersMode::NoCounters as u32 },
+        >::v8_isolate(
+            this as *const WithIsolateMixin<
+                WithDefaultPlatformMixin<TestWithParam<CompileType>>,
+                { CountersMode::NoCounters as u32 },
+            >,
         ));
-        (*this).handle_scope = HandleScope::new(WithIsolateMixinTestJSSharedMemoryWithPlatform::v8_isolate(
-            this as *const WithIsolateMixinTestJSSharedMemoryWithPlatform,
+        (*this).handle_scope = HandleScope::new(WithIsolateMixin::<
+            WithDefaultPlatformMixin<TestWithParam<CompileType>>,
+            { CountersMode::NoCounters as u32 },
+        >::v8_isolate(
+            this as *const WithIsolateMixin<
+                WithDefaultPlatformMixin<TestWithParam<CompileType>>,
+                { CountersMode::NoCounters as u32 },
+            >,
         ));
     }
 }
 
-impl WithIsolateScopeMixinVtable<WithIsolateMixinTestWithShadowRealmFeatureFlagsMixinWithDefaultPlatformMixin> {
+impl
+    WithIsolateScopeMixin<
+        WithIsolateMixin<WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>, { CountersMode::NoCounters as u32 }>,
+    >
+{
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        *(this as *mut *const rt::Table) = &raw const WITH_ISOLATE_SCOPE_MIXIN_TEST_WITH_SHADOW_REALM_FEATURE_FLAGS_MIXIN_WITH_DEFAULT_PLATFORM_MIXIN_WITH_ISOLATE_MIXIN_VTABLE.0.0.slots as *const rt::Table;
+    pub unsafe fn destroy_test_with_module_feature_flags_mixin(this: *mut Self) {
+        *(this as *mut *const rt::Table) =
+            rt::table!(WITH_ISOLATE_SCOPE_MIXIN_TEST_WITH_MODULE_FEATURE_FLAGS_MIXIN_VTABLE);
         HandleScope::destroy(&raw mut (*this).handle_scope);
         IsolateScope::destroy(&raw mut (*this).isolate_scope);
-        WithIsolateMixinTestWithShadowRealmFeatureFlagsMixinWithDefaultPlatformMixin::destroy(
-            this as *mut WithIsolateMixinTestWithShadowRealmFeatureFlagsMixinWithDefaultPlatformMixin,
-        );
+        WithIsolateMixin::<WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>, { CountersMode::NoCounters as u32 }>::destroy_test_with_module_feature_flags_mixin(this as *mut WithIsolateMixin<WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>, { CountersMode::NoCounters as u32 }>);
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WithIsolateMixinTestWithShadowRealmFeatureFlagsMixinWithDefaultPlatformMixin::construct(
-            this as *mut WithIsolateMixinTestWithShadowRealmFeatureFlagsMixinWithDefaultPlatformMixin,
-        );
-        *(this as *mut *const rt::Table) = &raw const WITH_ISOLATE_SCOPE_MIXIN_TEST_WITH_SHADOW_REALM_FEATURE_FLAGS_MIXIN_WITH_DEFAULT_PLATFORM_MIXIN_WITH_ISOLATE_MIXIN_VTABLE.0.0.slots as *const rt::Table;
-        (*this).isolate_scope = IsolateScope::new(
-            WithIsolateMixinTestWithShadowRealmFeatureFlagsMixinWithDefaultPlatformMixin::v8_isolate(
-                this as *const WithIsolateMixinTestWithShadowRealmFeatureFlagsMixinWithDefaultPlatformMixin,
-            ),
-        );
-        (*this).handle_scope =
-            HandleScope::new(WithIsolateMixinTestWithShadowRealmFeatureFlagsMixinWithDefaultPlatformMixin::v8_isolate(
-                this as *const WithIsolateMixinTestWithShadowRealmFeatureFlagsMixinWithDefaultPlatformMixin,
-            ));
-    }
-}
-
-impl WithIsolateScopeMixinVtable<WithIsolateMixinSharedHeapEmptyTestPlatform> {
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
+    pub unsafe fn construct_test_with_module_feature_flags_mixin(this: *mut Self) {
+        WithIsolateMixin::<WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>, { CountersMode::NoCounters as u32 }>::construct_test_with_module_feature_flags_mixin(this as *mut WithIsolateMixin<WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>, { CountersMode::NoCounters as u32 }>);
         *(this as *mut *const rt::Table) =
-            &raw const WITH_ISOLATE_SCOPE_MIXIN_SHARED_HEAP_EMPTY_TEST_PLATFORM_VTABLE.0.0.slots as *const rt::Table;
-        HandleScope::destroy(&raw mut (*this).handle_scope);
-        IsolateScope::destroy(&raw mut (*this).isolate_scope);
-        WithIsolateMixinSharedHeapEmptyTestPlatform::destroy(this as *mut WithIsolateMixinSharedHeapEmptyTestPlatform);
-    }
-
-    #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WithIsolateMixinSharedHeapEmptyTestPlatform::construct(
-            this as *mut WithIsolateMixinSharedHeapEmptyTestPlatform,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const WITH_ISOLATE_SCOPE_MIXIN_SHARED_HEAP_EMPTY_TEST_PLATFORM_VTABLE.0.0.slots as *const rt::Table;
-        (*this).isolate_scope = IsolateScope::new(WithIsolateMixinSharedHeapEmptyTestPlatform::v8_isolate(
-            this as *const WithIsolateMixinSharedHeapEmptyTestPlatform,
+            rt::table!(WITH_ISOLATE_SCOPE_MIXIN_TEST_WITH_MODULE_FEATURE_FLAGS_MIXIN_VTABLE);
+        (*this).isolate_scope = IsolateScope::new(WithIsolateMixin::<
+            WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
+            { CountersMode::NoCounters as u32 },
+        >::v8_isolate(
+            this as *const WithIsolateMixin<
+                WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
+                { CountersMode::NoCounters as u32 },
+            >,
         ));
-        (*this).handle_scope = HandleScope::new(WithIsolateMixinSharedHeapEmptyTestPlatform::v8_isolate(
-            this as *const WithIsolateMixinSharedHeapEmptyTestPlatform,
+        (*this).handle_scope = HandleScope::new(WithIsolateMixin::<
+            WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
+            { CountersMode::NoCounters as u32 },
+        >::v8_isolate(
+            this as *const WithIsolateMixin<
+                WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
+                { CountersMode::NoCounters as u32 },
+            >,
         ));
     }
 }
 
-pub type WithIsolateScopeMixinTest = WithIsolateScopeMixinVtable<
-    WithIsolateMixin<WithSingleThreadedDefaultPlatformMixin, { CountersMode::NoCounters as u32 }>,
+impl WithIsolateScopeMixin<WithIsolateMixin<TestJSSharedMemoryWithPlatform, { CountersMode::NoCounters as u32 }>> {
+    #[inline]
+    pub unsafe fn destroy_test_js_shared_memory_with_platform(this: *mut Self) {
+        *(this as *mut *const rt::Table) =
+            rt::table!(WITH_ISOLATE_SCOPE_MIXIN_TEST_JS_SHARED_MEMORY_WITH_PLATFORM_VTABLE);
+        HandleScope::destroy(&raw mut (*this).handle_scope);
+        IsolateScope::destroy(&raw mut (*this).isolate_scope);
+        WithIsolateMixin::<TestJSSharedMemoryWithPlatform, { CountersMode::NoCounters as u32 }>::destroy_test_js_shared_memory_with_platform(this as *mut WithIsolateMixin<TestJSSharedMemoryWithPlatform, { CountersMode::NoCounters as u32 }>);
+    }
+
+    #[inline]
+    pub unsafe fn construct_test_js_shared_memory_with_platform(this: *mut Self) {
+        WithIsolateMixin::<TestJSSharedMemoryWithPlatform, { CountersMode::NoCounters as u32 }>::construct_test_js_shared_memory_with_platform(this as *mut WithIsolateMixin<TestJSSharedMemoryWithPlatform, { CountersMode::NoCounters as u32 }>);
+        *(this as *mut *const rt::Table) =
+            rt::table!(WITH_ISOLATE_SCOPE_MIXIN_TEST_JS_SHARED_MEMORY_WITH_PLATFORM_VTABLE);
+        (*this).isolate_scope = IsolateScope::new(WithIsolateMixin::<
+            TestJSSharedMemoryWithPlatform,
+            { CountersMode::NoCounters as u32 },
+        >::v8_isolate(
+            this as *const WithIsolateMixin<TestJSSharedMemoryWithPlatform, { CountersMode::NoCounters as u32 }>,
+        ));
+        (*this).handle_scope = HandleScope::new(WithIsolateMixin::<
+            TestJSSharedMemoryWithPlatform,
+            { CountersMode::NoCounters as u32 },
+        >::v8_isolate(
+            this as *const WithIsolateMixin<TestJSSharedMemoryWithPlatform, { CountersMode::NoCounters as u32 }>,
+        ));
+    }
+}
+
+impl
+    WithIsolateScopeMixin<
+        WithIsolateMixin<
+            WithDefaultPlatformMixin<WithShadowRealmFeatureFlagsMixin>,
+            { CountersMode::NoCounters as u32 },
+        >,
+    >
+{
+    #[inline]
+    pub unsafe fn destroy_test_with_shadow_realm_feature_flags_mixin(this: *mut Self) {
+        *(this as *mut *const rt::Table) =
+            rt::table!(WITH_ISOLATE_SCOPE_MIXIN_TEST_WITH_SHADOW_REALM_FEATURE_FLAGS_MIXIN_VTABLE);
+        HandleScope::destroy(&raw mut (*this).handle_scope);
+        IsolateScope::destroy(&raw mut (*this).isolate_scope);
+        WithIsolateMixin::<
+            WithDefaultPlatformMixin<WithShadowRealmFeatureFlagsMixin>,
+            { CountersMode::NoCounters as u32 },
+        >::destroy_test_with_shadow_realm_feature_flags_mixin(
+            this as *mut WithIsolateMixin<
+                WithDefaultPlatformMixin<WithShadowRealmFeatureFlagsMixin>,
+                { CountersMode::NoCounters as u32 },
+            >,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn construct_test_with_shadow_realm_feature_flags_mixin(this: *mut Self) {
+        WithIsolateMixin::<
+            WithDefaultPlatformMixin<WithShadowRealmFeatureFlagsMixin>,
+            { CountersMode::NoCounters as u32 },
+        >::construct_test_with_shadow_realm_feature_flags_mixin(
+            this as *mut WithIsolateMixin<
+                WithDefaultPlatformMixin<WithShadowRealmFeatureFlagsMixin>,
+                { CountersMode::NoCounters as u32 },
+            >,
+        );
+        *(this as *mut *const rt::Table) =
+            rt::table!(WITH_ISOLATE_SCOPE_MIXIN_TEST_WITH_SHADOW_REALM_FEATURE_FLAGS_MIXIN_VTABLE);
+        (*this).isolate_scope = IsolateScope::new(WithIsolateMixin::<
+            WithDefaultPlatformMixin<WithShadowRealmFeatureFlagsMixin>,
+            { CountersMode::NoCounters as u32 },
+        >::v8_isolate(
+            this as *const WithIsolateMixin<
+                WithDefaultPlatformMixin<WithShadowRealmFeatureFlagsMixin>,
+                { CountersMode::NoCounters as u32 },
+            >,
+        ));
+        (*this).handle_scope = HandleScope::new(WithIsolateMixin::<
+            WithDefaultPlatformMixin<WithShadowRealmFeatureFlagsMixin>,
+            { CountersMode::NoCounters as u32 },
+        >::v8_isolate(
+            this as *const WithIsolateMixin<
+                WithDefaultPlatformMixin<WithShadowRealmFeatureFlagsMixin>,
+                { CountersMode::NoCounters as u32 },
+            >,
+        ));
+    }
+}
+
+impl WithIsolateScopeMixin<WithIsolateMixin<SharedHeapEmptyTestPlatform, { CountersMode::NoCounters as u32 }>> {
+    #[inline]
+    pub unsafe fn destroy_shared_heap_empty_test_platform(this: *mut Self) {
+        *(this as *mut *const rt::Table) = rt::table!(WITH_ISOLATE_SCOPE_MIXIN_SHARED_HEAP_EMPTY_TEST_PLATFORM_VTABLE);
+        HandleScope::destroy(&raw mut (*this).handle_scope);
+        IsolateScope::destroy(&raw mut (*this).isolate_scope);
+        WithIsolateMixin::<SharedHeapEmptyTestPlatform, { CountersMode::NoCounters as u32 }>::destroy_shared_heap_empty_test_platform(this as *mut WithIsolateMixin<SharedHeapEmptyTestPlatform, { CountersMode::NoCounters as u32 }>);
+    }
+
+    #[inline]
+    pub unsafe fn construct_shared_heap_empty_test_platform(this: *mut Self) {
+        WithIsolateMixin::<SharedHeapEmptyTestPlatform, { CountersMode::NoCounters as u32 }>::construct_shared_heap_empty_test_platform(this as *mut WithIsolateMixin<SharedHeapEmptyTestPlatform, { CountersMode::NoCounters as u32 }>);
+        *(this as *mut *const rt::Table) = rt::table!(WITH_ISOLATE_SCOPE_MIXIN_SHARED_HEAP_EMPTY_TEST_PLATFORM_VTABLE);
+        (*this).isolate_scope = IsolateScope::new(WithIsolateMixin::<
+            SharedHeapEmptyTestPlatform,
+            { CountersMode::NoCounters as u32 },
+        >::v8_isolate(
+            this as *const WithIsolateMixin<SharedHeapEmptyTestPlatform, { CountersMode::NoCounters as u32 }>,
+        ));
+        (*this).handle_scope = HandleScope::new(WithIsolateMixin::<
+            SharedHeapEmptyTestPlatform,
+            { CountersMode::NoCounters as u32 },
+        >::v8_isolate(
+            this as *const WithIsolateMixin<SharedHeapEmptyTestPlatform, { CountersMode::NoCounters as u32 }>,
+        ));
+    }
+}
+
+impl
+    WithIsolateScopeMixin<WithIsolateMixin<WithSingleThreadedDefaultPlatformMixin, { CountersMode::NoCounters as u32 }>>
+{
+    #[inline]
+    pub unsafe fn destroy_test_with_single_threaded_default_platform_mixin(this: *mut Self) {
+        *(this as *mut *const rt::Table) =
+            rt::table!(WITH_ISOLATE_SCOPE_MIXIN_TEST_WITH_SINGLE_THREADED_DEFAULT_PLATFORM_MIXIN_VTABLE);
+        HandleScope::destroy(&raw mut (*this).handle_scope);
+        IsolateScope::destroy(&raw mut (*this).isolate_scope);
+        WithIsolateMixin::<WithSingleThreadedDefaultPlatformMixin, { CountersMode::NoCounters as u32 }>::destroy_test_with_single_threaded_default_platform_mixin(this as *mut WithIsolateMixin<WithSingleThreadedDefaultPlatformMixin, { CountersMode::NoCounters as u32 }>);
+    }
+
+    #[inline]
+    pub unsafe fn construct_test_with_single_threaded_default_platform_mixin(this: *mut Self) {
+        WithIsolateMixin::<WithSingleThreadedDefaultPlatformMixin, { CountersMode::NoCounters as u32 }>::construct_test_with_single_threaded_default_platform_mixin(this as *mut WithIsolateMixin<WithSingleThreadedDefaultPlatformMixin, { CountersMode::NoCounters as u32 }>);
+        *(this as *mut *const rt::Table) =
+            rt::table!(WITH_ISOLATE_SCOPE_MIXIN_TEST_WITH_SINGLE_THREADED_DEFAULT_PLATFORM_MIXIN_VTABLE);
+        (*this).isolate_scope = IsolateScope::new(WithIsolateMixin::<
+            WithSingleThreadedDefaultPlatformMixin,
+            { CountersMode::NoCounters as u32 },
+        >::v8_isolate(
+            this as *const WithIsolateMixin<
+                WithSingleThreadedDefaultPlatformMixin,
+                { CountersMode::NoCounters as u32 },
+            >,
+        ));
+        (*this).handle_scope = HandleScope::new(WithIsolateMixin::<
+            WithSingleThreadedDefaultPlatformMixin,
+            { CountersMode::NoCounters as u32 },
+        >::v8_isolate(
+            this as *const WithIsolateMixin<
+                WithSingleThreadedDefaultPlatformMixin,
+                { CountersMode::NoCounters as u32 },
+            >,
+        ));
+    }
+}
+
+impl WithIsolateScopeMixin<WithIsolateMixin<WithCppHeapWithCustomSpace, { CountersMode::NoCounters as u32 }>> {
+    #[inline]
+    pub unsafe fn destroy_test_with_platform_with_cpp_heap_with_custom_space(this: *mut Self) {
+        *(this as *mut *const rt::Table) =
+            rt::table!(WITH_ISOLATE_SCOPE_MIXIN_TEST_WITH_PLATFORM_WITH_CPP_HEAP_WITH_CUSTOM_SPACE_VTABLE);
+        HandleScope::destroy(&raw mut (*this).handle_scope);
+        IsolateScope::destroy(&raw mut (*this).isolate_scope);
+        WithIsolateMixin::<WithCppHeapWithCustomSpace, { CountersMode::NoCounters as u32 }>::destroy_test_with_platform_with_cpp_heap_with_custom_space(this as *mut WithIsolateMixin<WithCppHeapWithCustomSpace, { CountersMode::NoCounters as u32 }>);
+    }
+
+    #[inline]
+    pub unsafe fn construct_test_with_platform_with_cpp_heap_with_custom_space(this: *mut Self) {
+        WithIsolateMixin::<WithCppHeapWithCustomSpace, { CountersMode::NoCounters as u32 }>::construct_test_with_platform_with_cpp_heap_with_custom_space(this as *mut WithIsolateMixin<WithCppHeapWithCustomSpace, { CountersMode::NoCounters as u32 }>);
+        *(this as *mut *const rt::Table) =
+            rt::table!(WITH_ISOLATE_SCOPE_MIXIN_TEST_WITH_PLATFORM_WITH_CPP_HEAP_WITH_CUSTOM_SPACE_VTABLE);
+        (*this).isolate_scope = IsolateScope::new(WithIsolateMixin::<
+            WithCppHeapWithCustomSpace,
+            { CountersMode::NoCounters as u32 },
+        >::v8_isolate(
+            this as *const WithIsolateMixin<WithCppHeapWithCustomSpace, { CountersMode::NoCounters as u32 }>,
+        ));
+        (*this).handle_scope = HandleScope::new(WithIsolateMixin::<
+            WithCppHeapWithCustomSpace,
+            { CountersMode::NoCounters as u32 },
+        >::v8_isolate(
+            this as *const WithIsolateMixin<WithCppHeapWithCustomSpace, { CountersMode::NoCounters as u32 }>,
+        ));
+    }
+}
+
+impl WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin, { CountersMode::NoCounters as u32 }>> {
+    #[inline]
+    pub unsafe fn destroy_test_with_platform_with_mock_platform_mixin(this: *mut Self) {
+        *(this as *mut *const rt::Table) =
+            rt::table!(WITH_ISOLATE_SCOPE_MIXIN_TEST_WITH_PLATFORM_WITH_MOCK_PLATFORM_MIXIN_VTABLE);
+        HandleScope::destroy(&raw mut (*this).handle_scope);
+        IsolateScope::destroy(&raw mut (*this).isolate_scope);
+        WithIsolateMixin::<WithMockPlatformMixin, { CountersMode::NoCounters as u32 }>::destroy_test_with_platform_with_mock_platform_mixin(this as *mut WithIsolateMixin<WithMockPlatformMixin, { CountersMode::NoCounters as u32 }>);
+    }
+
+    #[inline]
+    pub unsafe fn construct_test_with_platform_with_mock_platform_mixin(this: *mut Self) {
+        WithIsolateMixin::<WithMockPlatformMixin, { CountersMode::NoCounters as u32 }>::construct_test_with_platform_with_mock_platform_mixin(this as *mut WithIsolateMixin<WithMockPlatformMixin, { CountersMode::NoCounters as u32 }>);
+        *(this as *mut *const rt::Table) =
+            rt::table!(WITH_ISOLATE_SCOPE_MIXIN_TEST_WITH_PLATFORM_WITH_MOCK_PLATFORM_MIXIN_VTABLE);
+        (*this).isolate_scope = IsolateScope::new(WithIsolateMixin::<
+            WithMockPlatformMixin,
+            { CountersMode::NoCounters as u32 },
+        >::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin, { CountersMode::NoCounters as u32 }>,
+        ));
+        (*this).handle_scope = HandleScope::new(WithIsolateMixin::<
+            WithMockPlatformMixin,
+            { CountersMode::NoCounters as u32 },
+        >::v8_isolate(
+            this as *const WithIsolateMixin<WithMockPlatformMixin, { CountersMode::NoCounters as u32 }>,
+        ));
+    }
+}
+
+impl WithIsolateScopeMixin<WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>> {
+    #[inline]
+    pub unsafe fn destroy_test_with_platform_with_cpp_heap(this: *mut Self) {
+        *(this as *mut *const rt::Table) = rt::table!(WITH_ISOLATE_SCOPE_MIXIN_TEST_WITH_PLATFORM_WITH_CPP_HEAP_VTABLE);
+        HandleScope::destroy(&raw mut (*this).handle_scope);
+        IsolateScope::destroy(&raw mut (*this).isolate_scope);
+        WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::destroy_test_with_platform_with_cpp_heap(this as *mut WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>);
+    }
+
+    #[inline]
+    pub unsafe fn construct_test_with_platform_with_cpp_heap(this: *mut Self) {
+        WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::construct_test_with_platform_with_cpp_heap(this as *mut WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>);
+        *(this as *mut *const rt::Table) = rt::table!(WITH_ISOLATE_SCOPE_MIXIN_TEST_WITH_PLATFORM_WITH_CPP_HEAP_VTABLE);
+        (*this).isolate_scope = IsolateScope::new(WithIsolateMixin::<
+            WithCppHeap<TestWithPlatform>,
+            { CountersMode::NoCounters as u32 },
+        >::v8_isolate(
+            this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+        ));
+        (*this).handle_scope = HandleScope::new(WithIsolateMixin::<
+            WithCppHeap<TestWithPlatform>,
+            { CountersMode::NoCounters as u32 },
+        >::v8_isolate(
+            this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+        ));
+    }
+}
+
+pub type WithIsolateScopeMixinTest = WithIsolateScopeMixin<
+    WithIsolateMixin<
+        WithCppHeap<WithDefaultPlatformMixin<WithSmallHeapFlagsMixin>>,
+        { CountersMode::NoCounters as u32 },
+    >,
 >;
 
 impl WithIsolateScopeMixinTest {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        *(this as *mut *const rt::Table) =
-            &raw const WITH_ISOLATE_SCOPE_MIXIN_TEST_VTABLE.0.0.slots as *const rt::Table;
+    pub unsafe fn destroy_test_with_small_heap_flags_mixin(this: *mut Self) {
+        *(this as *mut *const rt::Table) = rt::table!(WITH_ISOLATE_SCOPE_MIXIN_TEST_WITH_SMALL_HEAP_FLAGS_MIXIN_VTABLE);
         HandleScope::destroy(&raw mut (*this).handle_scope);
         IsolateScope::destroy(&raw mut (*this).isolate_scope);
-        WithIsolateMixin::<WithSingleThreadedDefaultPlatformMixin, { CountersMode::NoCounters as u32 }>::destroy(
-            this as *mut WithIsolateMixin<WithSingleThreadedDefaultPlatformMixin, { CountersMode::NoCounters as u32 }>,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WithIsolateMixin::<WithSingleThreadedDefaultPlatformMixin, { CountersMode::NoCounters as u32 }>::construct(
-            this as *mut WithIsolateMixin<WithSingleThreadedDefaultPlatformMixin, { CountersMode::NoCounters as u32 }>,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const WITH_ISOLATE_SCOPE_MIXIN_TEST_VTABLE.0.0.slots as *const rt::Table;
-        (*this).isolate_scope = IsolateScope::new(WithIsolateMixin::<
-            WithSingleThreadedDefaultPlatformMixin,
+        WithIsolateMixin::<
+            WithCppHeap<WithDefaultPlatformMixin<WithSmallHeapFlagsMixin>>,
             { CountersMode::NoCounters as u32 },
-        >::v8_isolate(
-            this as *const WithIsolateMixin<
-                WithSingleThreadedDefaultPlatformMixin,
-                { CountersMode::NoCounters as u32 },
-            >,
-        ));
-        (*this).handle_scope = HandleScope::new(WithIsolateMixin::<
-            WithSingleThreadedDefaultPlatformMixin,
-            { CountersMode::NoCounters as u32 },
-        >::v8_isolate(
-            this as *const WithIsolateMixin<
-                WithSingleThreadedDefaultPlatformMixin,
-                { CountersMode::NoCounters as u32 },
-            >,
-        ));
-    }
-}
-
-pub type WithIsolateScopeMixinTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixin =
-    WithIsolateScopeMixinVtable<WithIsolateMixin<WithCppHeapWithCustomSpace, { CountersMode::NoCounters as u32 }>>;
-
-impl WithIsolateScopeMixinTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixin {
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        *(this as *mut *const rt::Table) = &raw const WITH_ISOLATE_SCOPE_MIXIN_TEST_WITH_PLATFORM_WITH_CPP_HEAP_WITH_CUSTOM_SPACE_WITH_ISOLATE_MIXIN_VTABLE.0.0.slots as *const rt::Table;
-        HandleScope::destroy(&raw mut (*this).handle_scope);
-        IsolateScope::destroy(&raw mut (*this).isolate_scope);
-        WithIsolateMixin::<WithCppHeapWithCustomSpace, { CountersMode::NoCounters as u32 }>::destroy(
-            this as *mut WithIsolateMixin<WithCppHeapWithCustomSpace, { CountersMode::NoCounters as u32 }>,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WithIsolateMixin::<WithCppHeapWithCustomSpace, { CountersMode::NoCounters as u32 }>::construct(
-            this as *mut WithIsolateMixin<WithCppHeapWithCustomSpace, { CountersMode::NoCounters as u32 }>,
-        );
-        *(this as *mut *const rt::Table) = &raw const WITH_ISOLATE_SCOPE_MIXIN_TEST_WITH_PLATFORM_WITH_CPP_HEAP_WITH_CUSTOM_SPACE_WITH_ISOLATE_MIXIN_VTABLE.0.0.slots as *const rt::Table;
-        (*this).isolate_scope = IsolateScope::new(WithIsolateMixin::<
-            WithCppHeapWithCustomSpace,
-            { CountersMode::NoCounters as u32 },
-        >::v8_isolate(
-            this as *const WithIsolateMixin<WithCppHeapWithCustomSpace, { CountersMode::NoCounters as u32 }>,
-        ));
-        (*this).handle_scope = HandleScope::new(WithIsolateMixin::<
-            WithCppHeapWithCustomSpace,
-            { CountersMode::NoCounters as u32 },
-        >::v8_isolate(
-            this as *const WithIsolateMixin<WithCppHeapWithCustomSpace, { CountersMode::NoCounters as u32 }>,
-        ));
-    }
-}
-
-pub type WithIsolateScopeMixinTestWithPlatformWithMockPlatformMixinWithIsolateMixin =
-    WithIsolateScopeMixinVtable<WithIsolateMixin<WithMockPlatformMixin, { CountersMode::NoCounters as u32 }>>;
-
-impl WithIsolateScopeMixinTestWithPlatformWithMockPlatformMixinWithIsolateMixin {
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        *(this as *mut *const rt::Table) =
-            &raw const WITH_ISOLATE_SCOPE_MIXIN_TEST_WITH_PLATFORM_WITH_MOCK_PLATFORM_MIXIN_WITH_ISOLATE_MIXIN_VTABLE
-                .0
-                .0
-                .slots as *const rt::Table;
-        HandleScope::destroy(&raw mut (*this).handle_scope);
-        IsolateScope::destroy(&raw mut (*this).isolate_scope);
-        WithIsolateMixin::<WithMockPlatformMixin, { CountersMode::NoCounters as u32 }>::destroy(
-            this as *mut WithIsolateMixin<WithMockPlatformMixin, { CountersMode::NoCounters as u32 }>,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WithIsolateMixin::<WithMockPlatformMixin, { CountersMode::NoCounters as u32 }>::construct(
-            this as *mut WithIsolateMixin<WithMockPlatformMixin, { CountersMode::NoCounters as u32 }>,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const WITH_ISOLATE_SCOPE_MIXIN_TEST_WITH_PLATFORM_WITH_MOCK_PLATFORM_MIXIN_WITH_ISOLATE_MIXIN_VTABLE
-                .0
-                .0
-                .slots as *const rt::Table;
-        (*this).isolate_scope = IsolateScope::new(WithIsolateMixin::<
-            WithMockPlatformMixin,
-            { CountersMode::NoCounters as u32 },
-        >::v8_isolate(
-            this as *const WithIsolateMixin<WithMockPlatformMixin, { CountersMode::NoCounters as u32 }>,
-        ));
-        (*this).handle_scope = HandleScope::new(WithIsolateMixin::<
-            WithMockPlatformMixin,
-            { CountersMode::NoCounters as u32 },
-        >::v8_isolate(
-            this as *const WithIsolateMixin<WithMockPlatformMixin, { CountersMode::NoCounters as u32 }>,
-        ));
-    }
-}
-
-impl WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap> {
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        *(this as *mut *const rt::Table) =
-            &raw const WITH_ISOLATE_SCOPE_MIXIN_TEST_WITH_PLATFORM_WITH_CPP_HEAP_WITH_ISOLATE_MIXIN_VTABLE.0.0.slots
-                as *const rt::Table;
-        HandleScope::destroy(&raw mut (*this).handle_scope);
-        IsolateScope::destroy(&raw mut (*this).isolate_scope);
-        WithIsolateMixinTestWithPlatformWithCppHeap::destroy(this as *mut WithIsolateMixinTestWithPlatformWithCppHeap);
-    }
-
-    #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WithIsolateMixinTestWithPlatformWithCppHeap::construct(
-            this as *mut WithIsolateMixinTestWithPlatformWithCppHeap,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const WITH_ISOLATE_SCOPE_MIXIN_TEST_WITH_PLATFORM_WITH_CPP_HEAP_WITH_ISOLATE_MIXIN_VTABLE.0.0.slots
-                as *const rt::Table;
-        (*this).isolate_scope = IsolateScope::new(WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-            this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
-        ));
-        (*this).handle_scope = HandleScope::new(WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-            this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
-        ));
-    }
-}
-
-impl WithIsolateScopeMixinVtable<WithIsolateMixinTestWithSmallHeapFlagsMixinWithDefaultPlatformMixinWithCppHeap> {
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        *(this as *mut *const rt::Table) = &raw const WITH_ISOLATE_SCOPE_MIXIN_TEST_WITH_SMALL_HEAP_FLAGS_MIXIN_WITH_DEFAULT_PLATFORM_MIXIN_WITH_CPP_HEAP_WITH_ISOLATE_MIXIN_VTABLE.0.0.slots as *const rt::Table;
-        HandleScope::destroy(&raw mut (*this).handle_scope);
-        IsolateScope::destroy(&raw mut (*this).isolate_scope);
-        WithIsolateMixinTestWithSmallHeapFlagsMixinWithDefaultPlatformMixinWithCppHeap::destroy(
-            this as *mut WithIsolateMixinTestWithSmallHeapFlagsMixinWithDefaultPlatformMixinWithCppHeap,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WithIsolateMixinTestWithSmallHeapFlagsMixinWithDefaultPlatformMixinWithCppHeap::construct(
-            this as *mut WithIsolateMixinTestWithSmallHeapFlagsMixinWithDefaultPlatformMixinWithCppHeap,
-        );
-        *(this as *mut *const rt::Table) = &raw const WITH_ISOLATE_SCOPE_MIXIN_TEST_WITH_SMALL_HEAP_FLAGS_MIXIN_WITH_DEFAULT_PLATFORM_MIXIN_WITH_CPP_HEAP_WITH_ISOLATE_MIXIN_VTABLE.0.0.slots as *const rt::Table;
-        (*this).isolate_scope = IsolateScope::new(
-            WithIsolateMixinTestWithSmallHeapFlagsMixinWithDefaultPlatformMixinWithCppHeap::v8_isolate(
-                this as *const WithIsolateMixinTestWithSmallHeapFlagsMixinWithDefaultPlatformMixinWithCppHeap,
-            ),
-        );
-        (*this).handle_scope = HandleScope::new(
-            WithIsolateMixinTestWithSmallHeapFlagsMixinWithDefaultPlatformMixinWithCppHeap::v8_isolate(
-                this as *const WithIsolateMixinTestWithSmallHeapFlagsMixinWithDefaultPlatformMixinWithCppHeap,
-            ),
-        );
-    }
-}
-
-impl WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithStressCompactionWithCppHeap> {
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        *(this as *mut *const rt::Table) = &raw const WITH_ISOLATE_SCOPE_MIXIN_TEST_WITH_PLATFORM_WITH_STRESS_COMPACTION_WITH_CPP_HEAP_WITH_ISOLATE_MIXIN_VTABLE.0.0.slots as *const rt::Table;
-        HandleScope::destroy(&raw mut (*this).handle_scope);
-        IsolateScope::destroy(&raw mut (*this).isolate_scope);
-        WithIsolateMixinTestWithPlatformWithStressCompactionWithCppHeap::destroy(
-            this as *mut WithIsolateMixinTestWithPlatformWithStressCompactionWithCppHeap,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WithIsolateMixinTestWithPlatformWithStressCompactionWithCppHeap::construct(
-            this as *mut WithIsolateMixinTestWithPlatformWithStressCompactionWithCppHeap,
-        );
-        *(this as *mut *const rt::Table) = &raw const WITH_ISOLATE_SCOPE_MIXIN_TEST_WITH_PLATFORM_WITH_STRESS_COMPACTION_WITH_CPP_HEAP_WITH_ISOLATE_MIXIN_VTABLE.0.0.slots as *const rt::Table;
-        (*this).isolate_scope =
-            IsolateScope::new(WithIsolateMixinTestWithPlatformWithStressCompactionWithCppHeap::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithStressCompactionWithCppHeap,
-            ));
-        (*this).handle_scope =
-            HandleScope::new(WithIsolateMixinTestWithPlatformWithStressCompactionWithCppHeap::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithStressCompactionWithCppHeap,
-            ));
-    }
-}
-
-impl WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithMemoryReducerMockPlatformMixinWithCppHeap> {
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        *(this as *mut *const rt::Table) = &raw const WITH_ISOLATE_SCOPE_MIXIN_TEST_WITH_PLATFORM_WITH_MEMORY_REDUCER_MOCK_PLATFORM_MIXIN_WITH_CPP_HEAP_WITH_ISOLATE_MIXIN_VTABLE.0.0.slots as *const rt::Table;
-        HandleScope::destroy(&raw mut (*this).handle_scope);
-        IsolateScope::destroy(&raw mut (*this).isolate_scope);
-        WithIsolateMixinTestWithPlatformWithMemoryReducerMockPlatformMixinWithCppHeap::destroy(
-            this as *mut WithIsolateMixinTestWithPlatformWithMemoryReducerMockPlatformMixinWithCppHeap,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WithIsolateMixinTestWithPlatformWithMemoryReducerMockPlatformMixinWithCppHeap::construct(
-            this as *mut WithIsolateMixinTestWithPlatformWithMemoryReducerMockPlatformMixinWithCppHeap,
-        );
-        *(this as *mut *const rt::Table) = &raw const WITH_ISOLATE_SCOPE_MIXIN_TEST_WITH_PLATFORM_WITH_MEMORY_REDUCER_MOCK_PLATFORM_MIXIN_WITH_CPP_HEAP_WITH_ISOLATE_MIXIN_VTABLE.0.0.slots as *const rt::Table;
-        (*this).isolate_scope = IsolateScope::new(
-            WithIsolateMixinTestWithPlatformWithMemoryReducerMockPlatformMixinWithCppHeap::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithMemoryReducerMockPlatformMixinWithCppHeap,
-            ),
-        );
-        (*this).handle_scope = HandleScope::new(
-            WithIsolateMixinTestWithPlatformWithMemoryReducerMockPlatformMixinWithCppHeap::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithMemoryReducerMockPlatformMixinWithCppHeap,
-            ),
-        );
-    }
-}
-
-pub type WithIsolateScopeMixinTestWithPlatformWithCppHeapWithAllocationBeforeConfigureHeapWithIsolateMixin =
-    WithIsolateScopeMixinVtable<
-        WithIsolateMixin<WithCppHeapWithAllocationBeforeConfigureHeap, { CountersMode::NoCounters as u32 }>,
-    >;
-
-impl WithIsolateScopeMixinTestWithPlatformWithCppHeapWithAllocationBeforeConfigureHeapWithIsolateMixin {
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        *(this as *mut *const rt::Table) = &raw const WITH_ISOLATE_SCOPE_MIXIN_TEST_WITH_PLATFORM_WITH_CPP_HEAP_WITH_ALLOCATION_BEFORE_CONFIGURE_HEAP_WITH_ISOLATE_MIXIN_VTABLE.0.0.slots as *const rt::Table;
-        HandleScope::destroy(&raw mut (*this).handle_scope);
-        IsolateScope::destroy(&raw mut (*this).isolate_scope);
-        WithIsolateMixin::<WithCppHeapWithAllocationBeforeConfigureHeap, { CountersMode::NoCounters as u32 }>::destroy(
+        >::destroy_test_with_small_heap_flags_mixin(
             this as *mut WithIsolateMixin<
-                WithCppHeapWithAllocationBeforeConfigureHeap,
+                WithCppHeap<WithDefaultPlatformMixin<WithSmallHeapFlagsMixin>>,
                 { CountersMode::NoCounters as u32 },
             >,
         );
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WithIsolateMixin::<WithCppHeapWithAllocationBeforeConfigureHeap, { CountersMode::NoCounters as u32 }>::construct(this as *mut WithIsolateMixin<WithCppHeapWithAllocationBeforeConfigureHeap, { CountersMode::NoCounters as u32 }>);
-        *(this as *mut *const rt::Table) = &raw const WITH_ISOLATE_SCOPE_MIXIN_TEST_WITH_PLATFORM_WITH_CPP_HEAP_WITH_ALLOCATION_BEFORE_CONFIGURE_HEAP_WITH_ISOLATE_MIXIN_VTABLE.0.0.slots as *const rt::Table;
+    pub unsafe fn construct_test_with_small_heap_flags_mixin(this: *mut Self) {
+        WithIsolateMixin::<
+            WithCppHeap<WithDefaultPlatformMixin<WithSmallHeapFlagsMixin>>,
+            { CountersMode::NoCounters as u32 },
+        >::construct_test_with_small_heap_flags_mixin(
+            this as *mut WithIsolateMixin<
+                WithCppHeap<WithDefaultPlatformMixin<WithSmallHeapFlagsMixin>>,
+                { CountersMode::NoCounters as u32 },
+            >,
+        );
+        *(this as *mut *const rt::Table) = rt::table!(WITH_ISOLATE_SCOPE_MIXIN_TEST_WITH_SMALL_HEAP_FLAGS_MIXIN_VTABLE);
+        (*this).isolate_scope = IsolateScope::new(WithIsolateMixin::<
+            WithCppHeap<WithDefaultPlatformMixin<WithSmallHeapFlagsMixin>>,
+            { CountersMode::NoCounters as u32 },
+        >::v8_isolate(
+            this as *const WithIsolateMixin<
+                WithCppHeap<WithDefaultPlatformMixin<WithSmallHeapFlagsMixin>>,
+                { CountersMode::NoCounters as u32 },
+            >,
+        ));
+        (*this).handle_scope = HandleScope::new(WithIsolateMixin::<
+            WithCppHeap<WithDefaultPlatformMixin<WithSmallHeapFlagsMixin>>,
+            { CountersMode::NoCounters as u32 },
+        >::v8_isolate(
+            this as *const WithIsolateMixin<
+                WithCppHeap<WithDefaultPlatformMixin<WithSmallHeapFlagsMixin>>,
+                { CountersMode::NoCounters as u32 },
+            >,
+        ));
+    }
+}
+
+impl WithIsolateScopeMixin<WithIsolateMixin<WithCppHeap<WithStressCompaction>, { CountersMode::NoCounters as u32 }>> {
+    #[inline]
+    pub unsafe fn destroy_test_with_platform_with_stress_compaction(this: *mut Self) {
+        *(this as *mut *const rt::Table) =
+            rt::table!(WITH_ISOLATE_SCOPE_MIXIN_TEST_WITH_PLATFORM_WITH_STRESS_COMPACTION_VTABLE);
+        HandleScope::destroy(&raw mut (*this).handle_scope);
+        IsolateScope::destroy(&raw mut (*this).isolate_scope);
+        WithIsolateMixin::<WithCppHeap<WithStressCompaction>, { CountersMode::NoCounters as u32 }>::destroy_test_with_platform_with_stress_compaction(this as *mut WithIsolateMixin<WithCppHeap<WithStressCompaction>, { CountersMode::NoCounters as u32 }>);
+    }
+
+    #[inline]
+    pub unsafe fn construct_test_with_platform_with_stress_compaction(this: *mut Self) {
+        WithIsolateMixin::<WithCppHeap<WithStressCompaction>, { CountersMode::NoCounters as u32 }>::construct_test_with_platform_with_stress_compaction(this as *mut WithIsolateMixin<WithCppHeap<WithStressCompaction>, { CountersMode::NoCounters as u32 }>);
+        *(this as *mut *const rt::Table) =
+            rt::table!(WITH_ISOLATE_SCOPE_MIXIN_TEST_WITH_PLATFORM_WITH_STRESS_COMPACTION_VTABLE);
+        (*this).isolate_scope = IsolateScope::new(WithIsolateMixin::<
+            WithCppHeap<WithStressCompaction>,
+            { CountersMode::NoCounters as u32 },
+        >::v8_isolate(
+            this as *const WithIsolateMixin<WithCppHeap<WithStressCompaction>, { CountersMode::NoCounters as u32 }>,
+        ));
+        (*this).handle_scope = HandleScope::new(WithIsolateMixin::<
+            WithCppHeap<WithStressCompaction>,
+            { CountersMode::NoCounters as u32 },
+        >::v8_isolate(
+            this as *const WithIsolateMixin<WithCppHeap<WithStressCompaction>, { CountersMode::NoCounters as u32 }>,
+        ));
+    }
+}
+
+impl
+    WithIsolateScopeMixin<
+        WithIsolateMixin<WithCppHeap<WithMemoryReducerMockPlatformMixin>, { CountersMode::NoCounters as u32 }>,
+    >
+{
+    #[inline]
+    pub unsafe fn destroy_test_with_platform_with_memory_reducer_mock_platform_mixin(this: *mut Self) {
+        *(this as *mut *const rt::Table) =
+            rt::table!(WITH_ISOLATE_SCOPE_MIXIN_TEST_WITH_PLATFORM_WITH_MEMORY_REDUCER_MOCK_PLATFORM_MIXIN_VTABLE);
+        HandleScope::destroy(&raw mut (*this).handle_scope);
+        IsolateScope::destroy(&raw mut (*this).isolate_scope);
+        WithIsolateMixin::<WithCppHeap<WithMemoryReducerMockPlatformMixin>, { CountersMode::NoCounters as u32 }>::destroy_test_with_platform_with_memory_reducer_mock_platform_mixin(this as *mut WithIsolateMixin<WithCppHeap<WithMemoryReducerMockPlatformMixin>, { CountersMode::NoCounters as u32 }>);
+    }
+
+    #[inline]
+    pub unsafe fn construct_test_with_platform_with_memory_reducer_mock_platform_mixin(this: *mut Self) {
+        WithIsolateMixin::<WithCppHeap<WithMemoryReducerMockPlatformMixin>, { CountersMode::NoCounters as u32 }>::construct_test_with_platform_with_memory_reducer_mock_platform_mixin(this as *mut WithIsolateMixin<WithCppHeap<WithMemoryReducerMockPlatformMixin>, { CountersMode::NoCounters as u32 }>);
+        *(this as *mut *const rt::Table) =
+            rt::table!(WITH_ISOLATE_SCOPE_MIXIN_TEST_WITH_PLATFORM_WITH_MEMORY_REDUCER_MOCK_PLATFORM_MIXIN_VTABLE);
+        (*this).isolate_scope = IsolateScope::new(WithIsolateMixin::<
+            WithCppHeap<WithMemoryReducerMockPlatformMixin>,
+            { CountersMode::NoCounters as u32 },
+        >::v8_isolate(
+            this as *const WithIsolateMixin<
+                WithCppHeap<WithMemoryReducerMockPlatformMixin>,
+                { CountersMode::NoCounters as u32 },
+            >,
+        ));
+        (*this).handle_scope = HandleScope::new(WithIsolateMixin::<
+            WithCppHeap<WithMemoryReducerMockPlatformMixin>,
+            { CountersMode::NoCounters as u32 },
+        >::v8_isolate(
+            this as *const WithIsolateMixin<
+                WithCppHeap<WithMemoryReducerMockPlatformMixin>,
+                { CountersMode::NoCounters as u32 },
+            >,
+        ));
+    }
+}
+
+impl
+    WithIsolateScopeMixin<
+        WithIsolateMixin<WithCppHeapWithAllocationBeforeConfigureHeap, { CountersMode::NoCounters as u32 }>,
+    >
+{
+    #[inline]
+    pub unsafe fn destroy_test_with_platform_with_cpp_heap_with_allocation_before_configure_heap(this: *mut Self) {
+        *(this as *mut *const rt::Table) = rt::table!(
+            WITH_ISOLATE_SCOPE_MIXIN_TEST_WITH_PLATFORM_WITH_CPP_HEAP_WITH_ALLOCATION_BEFORE_CONFIGURE_HEAP_VTABLE
+        );
+        HandleScope::destroy(&raw mut (*this).handle_scope);
+        IsolateScope::destroy(&raw mut (*this).isolate_scope);
+        WithIsolateMixin::<WithCppHeapWithAllocationBeforeConfigureHeap, { CountersMode::NoCounters as u32 }>::destroy_test_with_platform_with_cpp_heap_with_allocation_before_configure_heap(this as *mut WithIsolateMixin<WithCppHeapWithAllocationBeforeConfigureHeap, { CountersMode::NoCounters as u32 }>);
+    }
+
+    #[inline]
+    pub unsafe fn construct_test_with_platform_with_cpp_heap_with_allocation_before_configure_heap(this: *mut Self) {
+        WithIsolateMixin::<WithCppHeapWithAllocationBeforeConfigureHeap, { CountersMode::NoCounters as u32 }>::construct_test_with_platform_with_cpp_heap_with_allocation_before_configure_heap(this as *mut WithIsolateMixin<WithCppHeapWithAllocationBeforeConfigureHeap, { CountersMode::NoCounters as u32 }>);
+        *(this as *mut *const rt::Table) = rt::table!(
+            WITH_ISOLATE_SCOPE_MIXIN_TEST_WITH_PLATFORM_WITH_CPP_HEAP_WITH_ALLOCATION_BEFORE_CONFIGURE_HEAP_VTABLE
+        );
         (*this).isolate_scope = IsolateScope::new(WithIsolateMixin::<
             WithCppHeapWithAllocationBeforeConfigureHeap,
             { CountersMode::NoCounters as u32 },
@@ -2694,24 +2607,24 @@ impl WithIsolateScopeMixinTestWithPlatformWithCppHeapWithAllocationBeforeConfigu
     }
 }
 
-pub type WithIsolateScopeMixinTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixin_2 =
-    WithIsolateScopeMixinVtable<
+impl
+    WithIsolateScopeMixin<
         WithIsolateMixin<
             unified_heap_snapshot_unittest::WithCppHeapWithCustomSpace,
             { CountersMode::NoCounters as u32 },
         >,
-    >;
-
-impl WithIsolateScopeMixinTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixin_2 {
+    >
+{
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        *(this as *mut *const rt::Table) = &raw const WITH_ISOLATE_SCOPE_MIXIN_TEST_WITH_PLATFORM_WITH_CPP_HEAP_WITH_CUSTOM_SPACE_WITH_ISOLATE_MIXIN_2_VTABLE.0.0.slots as *const rt::Table;
+    pub unsafe fn destroy_test_with_platform_with_cpp_heap_with_custom_space(this: *mut Self) {
+        *(this as *mut *const rt::Table) =
+            rt::table!(WITH_ISOLATE_SCOPE_MIXIN_TEST_WITH_PLATFORM_WITH_CPP_HEAP_WITH_CUSTOM_SPACE_2_VTABLE);
         HandleScope::destroy(&raw mut (*this).handle_scope);
         IsolateScope::destroy(&raw mut (*this).isolate_scope);
         WithIsolateMixin::<
             unified_heap_snapshot_unittest::WithCppHeapWithCustomSpace,
             { CountersMode::NoCounters as u32 },
-        >::destroy(
+        >::destroy_test_with_platform_with_cpp_heap_with_custom_space(
             this as *mut WithIsolateMixin<
                 unified_heap_snapshot_unittest::WithCppHeapWithCustomSpace,
                 { CountersMode::NoCounters as u32 },
@@ -2720,17 +2633,18 @@ impl WithIsolateScopeMixinTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateM
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct_test_with_platform_with_cpp_heap_with_custom_space(this: *mut Self) {
         WithIsolateMixin::<
             unified_heap_snapshot_unittest::WithCppHeapWithCustomSpace,
             { CountersMode::NoCounters as u32 },
-        >::construct(
+        >::construct_test_with_platform_with_cpp_heap_with_custom_space(
             this as *mut WithIsolateMixin<
                 unified_heap_snapshot_unittest::WithCppHeapWithCustomSpace,
                 { CountersMode::NoCounters as u32 },
             >,
         );
-        *(this as *mut *const rt::Table) = &raw const WITH_ISOLATE_SCOPE_MIXIN_TEST_WITH_PLATFORM_WITH_CPP_HEAP_WITH_CUSTOM_SPACE_WITH_ISOLATE_MIXIN_2_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) =
+            rt::table!(WITH_ISOLATE_SCOPE_MIXIN_TEST_WITH_PLATFORM_WITH_CPP_HEAP_WITH_CUSTOM_SPACE_2_VTABLE);
         (*this).isolate_scope = IsolateScope::new(WithIsolateMixin::<
             unified_heap_snapshot_unittest::WithCppHeapWithCustomSpace,
             { CountersMode::NoCounters as u32 },
@@ -2752,29 +2666,25 @@ impl WithIsolateScopeMixinTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateM
     }
 }
 
-pub type WithIsolateScopeMixinWasmUninitializedTestBase_2 = WithIsolateScopeMixinVtable<
-    WithIsolateMixin<wasm_metrics_unittest::WithMockPlatformMixin, { CountersMode::NoCounters as u32 }>,
->;
-
-pub type WithIsolateScopeMixinWasmUninitializedTestBase = WithIsolateScopeMixinVtable<
-    WithIsolateMixin<streaming_compilation_unittest::WithMockPlatformMixin, { CountersMode::NoCounters as u32 }>,
->;
-
-impl WithIsolateScopeMixinWasmUninitializedTestBase {
+impl
+    WithIsolateScopeMixin<
+        WithIsolateMixin<streaming_compilation_unittest::WithMockPlatformMixin, { CountersMode::NoCounters as u32 }>,
+    >
+{
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
+    pub unsafe fn destroy_wasm_uninitialized_test_base_with_mock_platform_mixin(this: *mut Self) {
         *(this as *mut *const rt::Table) =
-            &raw const WITH_ISOLATE_SCOPE_MIXIN_WASM_UNINITIALIZED_TEST_BASE_2_VTABLE.0.0.slots as *const rt::Table;
+            rt::table!(WITH_ISOLATE_SCOPE_MIXIN_WASM_UNINITIALIZED_TEST_BASE_WITH_MOCK_PLATFORM_MIXIN_VTABLE);
         HandleScope::destroy(&raw mut (*this).handle_scope);
         IsolateScope::destroy(&raw mut (*this).isolate_scope);
-        WithIsolateMixin::<streaming_compilation_unittest::WithMockPlatformMixin, { CountersMode::NoCounters as u32 }>::destroy(this as *mut WithIsolateMixin<streaming_compilation_unittest::WithMockPlatformMixin, { CountersMode::NoCounters as u32 }>);
+        WithIsolateMixin::<streaming_compilation_unittest::WithMockPlatformMixin, { CountersMode::NoCounters as u32 }>::destroy_wasm_uninitialized_test_base_with_mock_platform_mixin(this as *mut WithIsolateMixin<streaming_compilation_unittest::WithMockPlatformMixin, { CountersMode::NoCounters as u32 }>);
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WithIsolateMixin::<streaming_compilation_unittest::WithMockPlatformMixin, { CountersMode::NoCounters as u32 }>::construct(this as *mut WithIsolateMixin<streaming_compilation_unittest::WithMockPlatformMixin, { CountersMode::NoCounters as u32 }>);
+    pub unsafe fn construct_wasm_uninitialized_test_base_with_mock_platform_mixin(this: *mut Self) {
+        WithIsolateMixin::<streaming_compilation_unittest::WithMockPlatformMixin, { CountersMode::NoCounters as u32 }>::construct_wasm_uninitialized_test_base_with_mock_platform_mixin(this as *mut WithIsolateMixin<streaming_compilation_unittest::WithMockPlatformMixin, { CountersMode::NoCounters as u32 }>);
         *(this as *mut *const rt::Table) =
-            &raw const WITH_ISOLATE_SCOPE_MIXIN_WASM_UNINITIALIZED_TEST_BASE_2_VTABLE.0.0.slots as *const rt::Table;
+            rt::table!(WITH_ISOLATE_SCOPE_MIXIN_WASM_UNINITIALIZED_TEST_BASE_WITH_MOCK_PLATFORM_MIXIN_VTABLE);
         (*this).isolate_scope = IsolateScope::new(WithIsolateMixin::<
             streaming_compilation_unittest::WithMockPlatformMixin,
             { CountersMode::NoCounters as u32 },
@@ -2796,26 +2706,25 @@ impl WithIsolateScopeMixinWasmUninitializedTestBase {
     }
 }
 
-impl WithIsolateScopeMixinWasmUninitializedTestBase_2 {
+impl
+    WithIsolateScopeMixin<
+        WithIsolateMixin<wasm_metrics_unittest::WithMockPlatformMixin, { CountersMode::NoCounters as u32 }>,
+    >
+{
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
+    pub unsafe fn destroy_wasm_uninitialized_test_base_with_mock_platform_mixin(this: *mut Self) {
         *(this as *mut *const rt::Table) =
-            &raw const WITH_ISOLATE_SCOPE_MIXIN_WASM_UNINITIALIZED_TEST_BASE_3_VTABLE.0.0.slots as *const rt::Table;
+            rt::table!(WITH_ISOLATE_SCOPE_MIXIN_WASM_UNINITIALIZED_TEST_BASE_WITH_MOCK_PLATFORM_MIXIN_2_VTABLE);
         HandleScope::destroy(&raw mut (*this).handle_scope);
         IsolateScope::destroy(&raw mut (*this).isolate_scope);
-        WithIsolateMixin::<wasm_metrics_unittest::WithMockPlatformMixin, { CountersMode::NoCounters as u32 }>::destroy(
-            this as *mut WithIsolateMixin<
-                wasm_metrics_unittest::WithMockPlatformMixin,
-                { CountersMode::NoCounters as u32 },
-            >,
-        );
+        WithIsolateMixin::<wasm_metrics_unittest::WithMockPlatformMixin, { CountersMode::NoCounters as u32 }>::destroy_wasm_uninitialized_test_base_with_mock_platform_mixin(this as *mut WithIsolateMixin<wasm_metrics_unittest::WithMockPlatformMixin, { CountersMode::NoCounters as u32 }>);
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WithIsolateMixin::<wasm_metrics_unittest::WithMockPlatformMixin, { CountersMode::NoCounters as u32 }>::construct(this as *mut WithIsolateMixin<wasm_metrics_unittest::WithMockPlatformMixin, { CountersMode::NoCounters as u32 }>);
+    pub unsafe fn construct_wasm_uninitialized_test_base_with_mock_platform_mixin(this: *mut Self) {
+        WithIsolateMixin::<wasm_metrics_unittest::WithMockPlatformMixin, { CountersMode::NoCounters as u32 }>::construct_wasm_uninitialized_test_base_with_mock_platform_mixin(this as *mut WithIsolateMixin<wasm_metrics_unittest::WithMockPlatformMixin, { CountersMode::NoCounters as u32 }>);
         *(this as *mut *const rt::Table) =
-            &raw const WITH_ISOLATE_SCOPE_MIXIN_WASM_UNINITIALIZED_TEST_BASE_3_VTABLE.0.0.slots as *const rt::Table;
+            rt::table!(WITH_ISOLATE_SCOPE_MIXIN_WASM_UNINITIALIZED_TEST_BASE_WITH_MOCK_PLATFORM_MIXIN_2_VTABLE);
         (*this).isolate_scope = IsolateScope::new(WithIsolateMixin::<
             wasm_metrics_unittest::WithMockPlatformMixin,
             { CountersMode::NoCounters as u32 },
@@ -2837,33 +2746,39 @@ impl WithIsolateScopeMixinWasmUninitializedTestBase_2 {
     }
 }
 
-impl WithIsolateScopeMixinVtable<WithIsolateMixinWasmUninitializedTestBase> {
+impl WithIsolateScopeMixin<WithIsolateMixin<WasmUninitializedTestBase, { CountersMode::NoCounters as u32 }>> {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
+    pub unsafe fn destroy_wasm_uninitialized_test_base_with_isolate_mixin(this: *mut Self) {
         *(this as *mut *const rt::Table) =
-            &raw const WITH_ISOLATE_SCOPE_MIXIN_WASM_UNINITIALIZED_TEST_BASE_VTABLE.0.0.slots as *const rt::Table;
+            rt::table!(WITH_ISOLATE_SCOPE_MIXIN_WASM_UNINITIALIZED_TEST_BASE_WITH_ISOLATE_MIXIN_VTABLE);
         HandleScope::destroy(&raw mut (*this).handle_scope);
         IsolateScope::destroy(&raw mut (*this).isolate_scope);
-        WithIsolateMixinWasmUninitializedTestBase::destroy(this as *mut WithIsolateMixinWasmUninitializedTestBase);
+        WithIsolateMixin::<WasmUninitializedTestBase, { CountersMode::NoCounters as u32 }>::destroy_wasm_uninitialized_test_base_with_wasm_trap_handler_mixin(this as *mut WithIsolateMixin<WasmUninitializedTestBase, { CountersMode::NoCounters as u32 }>);
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WithIsolateMixinWasmUninitializedTestBase::construct(this as *mut WithIsolateMixinWasmUninitializedTestBase);
+    pub unsafe fn construct_wasm_uninitialized_test_base_with_isolate_mixin(this: *mut Self) {
+        WithIsolateMixin::<WasmUninitializedTestBase, { CountersMode::NoCounters as u32 }>::construct_wasm_uninitialized_test_base_with_wasm_trap_handler_mixin(this as *mut WithIsolateMixin<WasmUninitializedTestBase, { CountersMode::NoCounters as u32 }>);
         *(this as *mut *const rt::Table) =
-            &raw const WITH_ISOLATE_SCOPE_MIXIN_WASM_UNINITIALIZED_TEST_BASE_VTABLE.0.0.slots as *const rt::Table;
-        (*this).isolate_scope = IsolateScope::new(WithIsolateMixinWasmUninitializedTestBase::v8_isolate(
-            this as *const WithIsolateMixinWasmUninitializedTestBase,
+            rt::table!(WITH_ISOLATE_SCOPE_MIXIN_WASM_UNINITIALIZED_TEST_BASE_WITH_ISOLATE_MIXIN_VTABLE);
+        (*this).isolate_scope = IsolateScope::new(WithIsolateMixin::<
+            WasmUninitializedTestBase,
+            { CountersMode::NoCounters as u32 },
+        >::v8_isolate(
+            this as *const WithIsolateMixin<WasmUninitializedTestBase, { CountersMode::NoCounters as u32 }>,
         ));
-        (*this).handle_scope = HandleScope::new(WithIsolateMixinWasmUninitializedTestBase::v8_isolate(
-            this as *const WithIsolateMixinWasmUninitializedTestBase,
+        (*this).handle_scope = HandleScope::new(WithIsolateMixin::<
+            WasmUninitializedTestBase,
+            { CountersMode::NoCounters as u32 },
+        >::v8_isolate(
+            this as *const WithIsolateMixin<WasmUninitializedTestBase, { CountersMode::NoCounters as u32 }>,
         ));
     }
 }
 
-impl<T: Copy> WithIsolateScopeMixinVtable<WithIsolateMixin<T, { CountersMode::NoCounters as u32 }>> {
+impl<T: Copy> WithIsolateScopeMixin<WithIsolateMixin<T, { CountersMode::NoCounters as u32 }>> {
     #[inline]
-    pub unsafe fn isolate(this: *const Self) -> *mut v8_isolate::Isolate {
+    pub unsafe fn isolate(this: *const Self) -> *mut Isolate {
         WithIsolateMixin::<T, { CountersMode::NoCounters as u32 }>::v8_isolate(
             this as *const WithIsolateMixin<T, { CountersMode::NoCounters as u32 }>,
         )
@@ -2904,12 +2819,12 @@ impl<T: Copy> WithIsolateScopeMixinVtable<WithIsolateMixin<T, { CountersMode::No
     pub unsafe fn invoke_minor_gc(this: *mut Self, isolate: *mut isolate::Isolate) {
         let iso: *mut isolate::Isolate = if !isolate.is_null() { isolate } else { Self::i_isolate(this) };
         Heap::collect_garbage(
-            isolate::Isolate::heap(iso),
+            isolate::Isolate::heap_mut(iso),
             AllocationSpace::NEW_SPACE,
             GarbageCollectionReason::Testing,
             NO_GC_CALLBACK_FLAGS,
-            StrongAlias::<PerformHeapLimitCheckTag, bool>::from_move(true),
-            StrongAlias::<PerformIneffectiveMarkCompactCheckTag, bool>::from_move(true),
+            PerformHeapLimitCheck::new(true),
+            PerformIneffectiveMarkCompactCheck::new(true),
         );
     }
 
@@ -2946,7 +2861,7 @@ impl<T: Copy> WithIsolateScopeMixinVtable<WithIsolateMixin<T, { CountersMode::No
     }
 }
 
-impl<T: Copy, const N: u32> WithIsolateScopeMixinVtable<WithIsolateMixin<T, N>> {
+impl<T: Copy, const N: u32> WithIsolateScopeMixin<WithIsolateMixin<T, N>> {
     #[inline]
     pub unsafe fn i_isolate(this: *const Self) -> *mut isolate::Isolate {
         WithIsolateMixin::<T, N>::v8_isolate(this as *const WithIsolateMixin<T, N>) as *mut isolate::Isolate
@@ -2966,11 +2881,8 @@ impl<T: Copy, const N: u32> WithIsolateScopeMixinVtable<WithIsolateMixin<T, N>> 
     }
 
     #[inline]
-    pub unsafe fn try_run_js_isolate(
-        isolate: *mut v8_isolate::Isolate,
-        source: Local<v8_primitive::String>,
-    ) -> MaybeLocal<Value> {
-        let context = v8_isolate::Isolate::get_current_context(isolate);
+    pub unsafe fn try_run_js_isolate(isolate: *mut Isolate, source: Local<v8_primitive::String>) -> MaybeLocal<Value> {
+        let context = Isolate::get_current_context(isolate);
         Self::try_run_js_context(context, source)
     }
 
@@ -2999,78 +2911,70 @@ impl<T: Copy, const N: u32> WithIsolateScopeMixinVtable<WithIsolateMixin<T, N>> 
 }
 
 impl<T: Copy>
-    WithIsolateScopeMixinVtable<
-        WithIsolateMixin<WithDefaultPlatformMixinVtable<T>, { CountersMode::NoCounters as u32 }>,
-    >
+    WithIsolateScopeMixin<WithIsolateMixin<WithDefaultPlatformMixin<T>, { CountersMode::NoCounters as u32 }>>
 {
     #[inline]
     pub unsafe fn invoke_major_gc(this: *mut Self, isolate: *mut isolate::Isolate) {
         let iso: *mut isolate::Isolate = if !isolate.is_null() { isolate } else { Self::i_isolate(this) };
         Heap::collect_garbage(
-            isolate::Isolate::heap(iso),
+            isolate::Isolate::heap_mut(iso),
             AllocationSpace::OLD_SPACE,
             GarbageCollectionReason::Testing,
             NO_GC_CALLBACK_FLAGS,
-            StrongAlias::<PerformHeapLimitCheckTag, bool>::from_move(true),
-            StrongAlias::<PerformIneffectiveMarkCompactCheckTag, bool>::from_move(true),
+            PerformHeapLimitCheck::new(true),
+            PerformIneffectiveMarkCompactCheck::new(true),
         );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct WithIsolateScopeMixinVtableWithIsolateMixin<TMixin> {
-    pub destroy: unsafe fn(*mut WithIsolateScopeMixinVtable<TMixin>),
-    pub delete: unsafe fn(*mut WithIsolateScopeMixinVtable<TMixin>),
-    pub set_up: unsafe fn(*mut WithIsolateScopeMixinVtable<TMixin>),
-    pub tear_down: unsafe fn(*mut WithIsolateScopeMixinVtable<TMixin>),
-    pub test_body: unsafe fn(*mut WithIsolateScopeMixinVtable<TMixin>),
-    pub setup: unsafe fn(*mut WithIsolateScopeMixinVtable<TMixin>) -> *mut TestSetupShouldBeSpelledSetUp,
+pub struct WithIsolateScopeMixinVtable<TMixin> {
+    pub destroy: unsafe fn(*mut WithIsolateScopeMixin<TMixin>),
+    pub delete: unsafe fn(*mut WithIsolateScopeMixin<TMixin>),
+    pub set_up: unsafe fn(*mut WithIsolateScopeMixin<TMixin>),
+    pub tear_down: unsafe fn(*mut WithIsolateScopeMixin<TMixin>),
+    pub test_body: unsafe fn(*mut WithIsolateScopeMixin<TMixin>),
+    pub setup: unsafe fn(*mut WithIsolateScopeMixin<TMixin>) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
 pub static WITH_ISOLATE_SCOPE_MIXIN_TEST_WITH_PLATFORM_WITH_ISOLATE_MIXIN_ENABLE_COUNTERS_VTABLE: rt::Const<(
     rt::VTable<
-        WithIsolateScopeMixinVtableWithIsolateMixin<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinEnableCounters,
-        >,
+        WithIsolateScopeMixinVtable<WithIsolateMixin<TestWithPlatform, { CountersMode::EnableCounters as u32 }>>,
     >,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots:
-        WithIsolateScopeMixinVtableWithIsolateMixin::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinEnableCounters,
-        > {
-            destroy: WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinEnableCounters,
-            >::destroy,
-            delete: |p0| unsafe {
-                WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinEnableCounters>::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+)> = rt::Const::new((
+    rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots:
+            WithIsolateScopeMixinVtable::<WithIsolateMixin<TestWithPlatform, { CountersMode::EnableCounters as u32 }>> {
+                destroy: WithIsolateScopeMixin::<
+                    WithIsolateMixin<TestWithPlatform, { CountersMode::EnableCounters as u32 }>,
+                >::destroy_test_with_platform_with_isolate_mixin_enable_counters,
+                delete: |p0| unsafe {
+                    WithIsolateScopeMixin::<WithIsolateMixin<TestWithPlatform, { CountersMode::EnableCounters as u32 }>>::destroy_test_with_platform_with_isolate_mixin_enable_counters(p0);
+                    rt::operator_delete(p0 as *mut rt::c_void);
+                },
+                set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+                tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+                test_body: |p0| rt::pure_virtual(),
+                setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: |p0| rt::pure_virtual(),
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
-        },
-},));
+    },
+));
+
+pub type TestWithIsolateVtable =
+    WithIsolateScopeMixinVtable<WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>>;
 
 pub static WITH_ISOLATE_SCOPE_MIXIN_TEST_WITH_PLATFORM_WITH_ISOLATE_MIXIN_NO_COUNTERS_VTABLE: rt::Const<(
-    rt::VTable<
-        WithIsolateScopeMixinVtableWithIsolateMixin<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    rt::VTable<TestWithIsolateVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: WithIsolateScopeMixinVtableWithIsolateMixin::<
-        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-    > {
-        destroy:
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::destroy,
+    slots: TestWithIsolateVtable {
+        destroy: TestWithIsolate::destroy_test_with_platform_with_isolate_mixin_no_counters,
         delete: |p0| unsafe {
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::destroy(
-                p0,
-            );
+            TestWithIsolate::destroy_test_with_platform_with_isolate_mixin_no_counters(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
@@ -3080,17 +2984,21 @@ pub static WITH_ISOLATE_SCOPE_MIXIN_TEST_WITH_PLATFORM_WITH_ISOLATE_MIXIN_NO_COU
     },
 },));
 
+pub type WithIsolateScopeMixinVtableCompileType = WithIsolateScopeMixinVtable<
+    WithIsolateMixin<WithDefaultPlatformMixin<TestWithParam<CompileType>>, { CountersMode::NoCounters as u32 }>,
+>;
+
 pub static WITH_ISOLATE_SCOPE_MIXIN_COMPILE_TYPE_VTABLE: rt::Const<(
-    rt::VTable<WithIsolateScopeMixinVtableWithIsolateMixin<WithIsolateMixinCompileType>>,
-    rt::VTable<WithParamInterface<CompileType>>,
+    rt::VTable<WithIsolateScopeMixinVtableCompileType>,
+    rt::VTable<WithParamInterfaceVtable<CompileType>>,
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: WithIsolateScopeMixinVtableWithIsolateMixin::<WithIsolateMixinCompileType> {
-            destroy: WithIsolateScopeMixinVtable::<WithIsolateMixinCompileType>::destroy,
+        slots: WithIsolateScopeMixinVtableCompileType {
+            destroy: WithIsolateScopeMixinCompileType::destroy_compile_type,
             delete: |p0| unsafe {
-                WithIsolateScopeMixinVtable::<WithIsolateMixinCompileType>::destroy(p0);
+                WithIsolateScopeMixinCompileType::destroy_compile_type(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
             set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
@@ -3100,51 +3008,90 @@ pub static WITH_ISOLATE_SCOPE_MIXIN_COMPILE_TYPE_VTABLE: rt::Const<(
         },
     },
     rt::VTable {
-        offset_to_top: -(offset_of!(
-            WithIsolateScopeMixinVtable<WithIsolateMixinCompileType>,
-            base.base.base.base_with_param_interface
-        ) as isize),
+        offset_to_top: -(offset_of!(WithIsolateScopeMixinCompileType, base.base.base.base_with_param_interface)
+            as isize),
         type_info: std::ptr::null(),
-        slots: WithParamInterface::<CompileType> {
+        slots: WithParamInterfaceVtable::<CompileType> {
             destroy: |p0| unsafe {
-                WithIsolateScopeMixinVtable::<WithIsolateMixinCompileType>::destroy((p0 as *mut u8).sub(offset_of!(
-                    WithIsolateScopeMixinVtable<WithIsolateMixinCompileType>,
-                    base.base.base.base_with_param_interface
-                ))
-                    as *mut WithIsolateScopeMixinVtable<WithIsolateMixinCompileType>)
+                WithIsolateScopeMixinCompileType::destroy_compile_type(
+                    (p0 as *mut u8)
+                        .sub(offset_of!(WithIsolateScopeMixinCompileType, base.base.base.base_with_param_interface))
+                        as *mut WithIsolateScopeMixinCompileType,
+                )
             },
             delete: |p0| unsafe {
-                WithIsolateScopeMixinVtable::<WithIsolateMixinCompileType>::destroy((p0 as *mut u8).sub(offset_of!(
-                    WithIsolateScopeMixinVtable<WithIsolateMixinCompileType>,
-                    base.base.base.base_with_param_interface
-                ))
-                    as *mut WithIsolateScopeMixinVtable<WithIsolateMixinCompileType>);
-                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
-                    WithIsolateScopeMixinVtable<WithIsolateMixinCompileType>,
-                    base.base.base.base_with_param_interface
-                )) as *mut rt::c_void);
+                WithIsolateScopeMixinCompileType::destroy_compile_type(
+                    (p0 as *mut u8)
+                        .sub(offset_of!(WithIsolateScopeMixinCompileType, base.base.base.base_with_param_interface))
+                        as *mut WithIsolateScopeMixinCompileType,
+                );
+                rt::operator_delete(
+                    (p0 as *mut u8)
+                        .sub(offset_of!(WithIsolateScopeMixinCompileType, base.base.base.base_with_param_interface))
+                        as *mut rt::c_void,
+                );
             },
             _of: std::marker::PhantomData,
         },
     },
 ));
 
-pub static WITH_ISOLATE_SCOPE_MIXIN_TEST_WITH_MODULE_FEATURE_FLAGS_MIXIN_WITH_DEFAULT_PLATFORM_MIXIN_WITH_ISOLATE_MIXIN_VTABLE: rt::Const<(rt::VTable<WithIsolateScopeMixinVtableWithIsolateMixin<WithIsolateMixinTestWithModuleFeatureFlagsMixinWithDefaultPlatformMixin>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: WithIsolateScopeMixinVtableWithIsolateMixin::<WithIsolateMixinTestWithModuleFeatureFlagsMixinWithDefaultPlatformMixin> { destroy: WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithModuleFeatureFlagsMixinWithDefaultPlatformMixin>::destroy, delete: |p0| unsafe {
-        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithModuleFeatureFlagsMixinWithDefaultPlatformMixin>::destroy(p0);
-        rt::operator_delete(p0 as *mut rt::c_void);
-    }, set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) }, tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) }, test_body: |p0| rt::pure_virtual(), setup: |p0| unsafe { Test::setup(p0 as *mut Test) } } },
-));
+pub static WITH_ISOLATE_SCOPE_MIXIN_TEST_WITH_MODULE_FEATURE_FLAGS_MIXIN_VTABLE: rt::Const<(
+    rt::VTable<
+        WithIsolateScopeMixinVtable<
+            WithIsolateMixin<
+                WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
+                { CountersMode::NoCounters as u32 },
+            >,
+        >,
+    >,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: WithIsolateScopeMixinVtable::<
+        WithIsolateMixin<WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>, { CountersMode::NoCounters as u32 }>,
+    > {
+        destroy: WithIsolateScopeMixin::<
+            WithIsolateMixin<
+                WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
+                { CountersMode::NoCounters as u32 },
+            >,
+        >::destroy_test_with_module_feature_flags_mixin,
+        delete: |p0| unsafe {
+            WithIsolateScopeMixin::<
+                WithIsolateMixin<
+                    WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
+                    { CountersMode::NoCounters as u32 },
+                >,
+            >::destroy_test_with_module_feature_flags_mixin(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: |p0| rt::pure_virtual(),
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
 
 pub static WITH_ISOLATE_SCOPE_MIXIN_TEST_JS_SHARED_MEMORY_WITH_PLATFORM_VTABLE: rt::Const<(
-    rt::VTable<WithIsolateScopeMixinVtableWithIsolateMixin<WithIsolateMixinTestJSSharedMemoryWithPlatform>>,
+    rt::VTable<
+        WithIsolateScopeMixinVtable<
+            WithIsolateMixin<TestJSSharedMemoryWithPlatform, { CountersMode::NoCounters as u32 }>,
+        >,
+    >,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: WithIsolateScopeMixinVtableWithIsolateMixin::<WithIsolateMixinTestJSSharedMemoryWithPlatform> {
-        destroy: WithIsolateScopeMixinVtable::<WithIsolateMixinTestJSSharedMemoryWithPlatform>::destroy,
+    slots: WithIsolateScopeMixinVtable::<
+        WithIsolateMixin<TestJSSharedMemoryWithPlatform, { CountersMode::NoCounters as u32 }>,
+    > {
+        destroy: WithIsolateScopeMixin::<
+            WithIsolateMixin<TestJSSharedMemoryWithPlatform, { CountersMode::NoCounters as u32 }>,
+        >::destroy_test_js_shared_memory_with_platform,
         delete: |p0| unsafe {
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestJSSharedMemoryWithPlatform>::destroy(p0);
+            WithIsolateScopeMixin::<
+                WithIsolateMixin<TestJSSharedMemoryWithPlatform, { CountersMode::NoCounters as u32 }>,
+            >::destroy_test_js_shared_memory_with_platform(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
@@ -3154,22 +3101,61 @@ pub static WITH_ISOLATE_SCOPE_MIXIN_TEST_JS_SHARED_MEMORY_WITH_PLATFORM_VTABLE: 
     },
 },));
 
-pub static WITH_ISOLATE_SCOPE_MIXIN_TEST_WITH_SHADOW_REALM_FEATURE_FLAGS_MIXIN_WITH_DEFAULT_PLATFORM_MIXIN_WITH_ISOLATE_MIXIN_VTABLE: rt::Const<(rt::VTable<WithIsolateScopeMixinVtableWithIsolateMixin<WithIsolateMixinTestWithShadowRealmFeatureFlagsMixinWithDefaultPlatformMixin>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: WithIsolateScopeMixinVtableWithIsolateMixin::<WithIsolateMixinTestWithShadowRealmFeatureFlagsMixinWithDefaultPlatformMixin> { destroy: WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithShadowRealmFeatureFlagsMixinWithDefaultPlatformMixin>::destroy, delete: |p0| unsafe {
-        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithShadowRealmFeatureFlagsMixinWithDefaultPlatformMixin>::destroy(p0);
-        rt::operator_delete(p0 as *mut rt::c_void);
-    }, set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) }, tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) }, test_body: |p0| rt::pure_virtual(), setup: |p0| unsafe { Test::setup(p0 as *mut Test) } } },
-));
+pub static WITH_ISOLATE_SCOPE_MIXIN_TEST_WITH_SHADOW_REALM_FEATURE_FLAGS_MIXIN_VTABLE: rt::Const<(
+    rt::VTable<
+        WithIsolateScopeMixinVtable<
+            WithIsolateMixin<
+                WithDefaultPlatformMixin<WithShadowRealmFeatureFlagsMixin>,
+                { CountersMode::NoCounters as u32 },
+            >,
+        >,
+    >,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: WithIsolateScopeMixinVtable::<
+        WithIsolateMixin<
+            WithDefaultPlatformMixin<WithShadowRealmFeatureFlagsMixin>,
+            { CountersMode::NoCounters as u32 },
+        >,
+    > {
+        destroy: WithIsolateScopeMixin::<
+            WithIsolateMixin<
+                WithDefaultPlatformMixin<WithShadowRealmFeatureFlagsMixin>,
+                { CountersMode::NoCounters as u32 },
+            >,
+        >::destroy_test_with_shadow_realm_feature_flags_mixin,
+        delete: |p0| unsafe {
+            WithIsolateScopeMixin::<
+                WithIsolateMixin<
+                    WithDefaultPlatformMixin<WithShadowRealmFeatureFlagsMixin>,
+                    { CountersMode::NoCounters as u32 },
+                >,
+            >::destroy_test_with_shadow_realm_feature_flags_mixin(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: |p0| rt::pure_virtual(),
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
 
 pub static WITH_ISOLATE_SCOPE_MIXIN_SHARED_HEAP_EMPTY_TEST_PLATFORM_VTABLE: rt::Const<(
-    rt::VTable<WithIsolateScopeMixinVtableWithIsolateMixin<WithIsolateMixinSharedHeapEmptyTestPlatform>>,
+    rt::VTable<
+        WithIsolateScopeMixinVtable<WithIsolateMixin<SharedHeapEmptyTestPlatform, { CountersMode::NoCounters as u32 }>>,
+    >,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: WithIsolateScopeMixinVtableWithIsolateMixin::<WithIsolateMixinSharedHeapEmptyTestPlatform> {
-        destroy: WithIsolateScopeMixinVtable::<WithIsolateMixinSharedHeapEmptyTestPlatform>::destroy,
+    slots: WithIsolateScopeMixinVtable::<
+        WithIsolateMixin<SharedHeapEmptyTestPlatform, { CountersMode::NoCounters as u32 }>,
+    > {
+        destroy: WithIsolateScopeMixin::<
+            WithIsolateMixin<SharedHeapEmptyTestPlatform, { CountersMode::NoCounters as u32 }>,
+        >::destroy_shared_heap_empty_test_platform,
         delete: |p0| unsafe {
-            WithIsolateScopeMixinVtable::<WithIsolateMixinSharedHeapEmptyTestPlatform>::destroy(p0);
+            WithIsolateScopeMixin::<WithIsolateMixin<SharedHeapEmptyTestPlatform, { CountersMode::NoCounters as u32 }>>::destroy_shared_heap_empty_test_platform(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
@@ -3179,82 +3165,123 @@ pub static WITH_ISOLATE_SCOPE_MIXIN_SHARED_HEAP_EMPTY_TEST_PLATFORM_VTABLE: rt::
     },
 },));
 
-pub type WithIsolateScopeMixinVtableTest = WithIsolateScopeMixinVtableWithIsolateMixin<
-    WithIsolateMixin<WithSingleThreadedDefaultPlatformMixin, { CountersMode::NoCounters as u32 }>,
+pub static WITH_ISOLATE_SCOPE_MIXIN_TEST_WITH_SINGLE_THREADED_DEFAULT_PLATFORM_MIXIN_VTABLE: rt::Const<(
+    rt::VTable<
+        WithIsolateScopeMixinVtable<
+            WithIsolateMixin<WithSingleThreadedDefaultPlatformMixin, { CountersMode::NoCounters as u32 }>,
+        >,
+    >,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: WithIsolateScopeMixinVtable::<
+        WithIsolateMixin<WithSingleThreadedDefaultPlatformMixin, { CountersMode::NoCounters as u32 }>,
+    > {
+        destroy: WithIsolateScopeMixin::<
+            WithIsolateMixin<WithSingleThreadedDefaultPlatformMixin, { CountersMode::NoCounters as u32 }>,
+        >::destroy_test_with_single_threaded_default_platform_mixin,
+        delete: |p0| unsafe {
+            WithIsolateScopeMixin::<
+                WithIsolateMixin<WithSingleThreadedDefaultPlatformMixin, { CountersMode::NoCounters as u32 }>,
+            >::destroy_test_with_single_threaded_default_platform_mixin(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: |p0| rt::pure_virtual(),
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
+
+pub static WITH_ISOLATE_SCOPE_MIXIN_TEST_WITH_PLATFORM_WITH_CPP_HEAP_WITH_CUSTOM_SPACE_VTABLE: rt::Const<(
+    rt::VTable<
+        WithIsolateScopeMixinVtable<WithIsolateMixin<WithCppHeapWithCustomSpace, { CountersMode::NoCounters as u32 }>>,
+    >,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: WithIsolateScopeMixinVtable::<
+        WithIsolateMixin<WithCppHeapWithCustomSpace, { CountersMode::NoCounters as u32 }>,
+    > {
+        destroy: WithIsolateScopeMixin::<
+            WithIsolateMixin<WithCppHeapWithCustomSpace, { CountersMode::NoCounters as u32 }>,
+        >::destroy_test_with_platform_with_cpp_heap_with_custom_space,
+        delete: |p0| unsafe {
+            WithIsolateScopeMixin::<WithIsolateMixin<WithCppHeapWithCustomSpace, { CountersMode::NoCounters as u32 }>>::destroy_test_with_platform_with_cpp_heap_with_custom_space(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: |p0| rt::pure_virtual(),
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
+
+pub static WITH_ISOLATE_SCOPE_MIXIN_TEST_WITH_PLATFORM_WITH_MOCK_PLATFORM_MIXIN_VTABLE: rt::Const<(
+    rt::VTable<
+        WithIsolateScopeMixinVtable<WithIsolateMixin<WithMockPlatformMixin, { CountersMode::NoCounters as u32 }>>,
+    >,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots:
+        WithIsolateScopeMixinVtable::<WithIsolateMixin<WithMockPlatformMixin, { CountersMode::NoCounters as u32 }>> {
+            destroy: WithIsolateScopeMixin::<
+                WithIsolateMixin<WithMockPlatformMixin, { CountersMode::NoCounters as u32 }>,
+            >::destroy_test_with_platform_with_mock_platform_mixin,
+            delete: |p0| unsafe {
+                WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin, { CountersMode::NoCounters as u32 }>>::destroy_test_with_platform_with_mock_platform_mixin(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: |p0| rt::pure_virtual(),
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        },
+},));
+
+pub static WITH_ISOLATE_SCOPE_MIXIN_TEST_WITH_PLATFORM_WITH_CPP_HEAP_VTABLE: rt::Const<(
+    rt::VTable<
+        WithIsolateScopeMixinVtable<
+            WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+        >,
+    >,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: WithIsolateScopeMixinVtable::<
+        WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+    > {
+        destroy: WithIsolateScopeMixin::<
+            WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+        >::destroy_test_with_platform_with_cpp_heap,
+        delete: |p0| unsafe {
+            WithIsolateScopeMixin::<WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>>::destroy_test_with_platform_with_cpp_heap(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: |p0| rt::pure_virtual(),
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
+
+pub type WithIsolateScopeMixinVtableTest = WithIsolateScopeMixinVtable<
+    WithIsolateMixin<
+        WithCppHeap<WithDefaultPlatformMixin<WithSmallHeapFlagsMixin>>,
+        { CountersMode::NoCounters as u32 },
+    >,
 >;
 
-pub static WITH_ISOLATE_SCOPE_MIXIN_TEST_VTABLE: rt::Const<(rt::VTable<WithIsolateScopeMixinVtableTest>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: WithIsolateScopeMixinVtableTest {
-            destroy: WithIsolateScopeMixinTest::destroy,
-            delete: |p0| unsafe {
-                WithIsolateScopeMixinTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: |p0| rt::pure_virtual(),
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
-        },
-    },));
-
-pub type WithIsolateScopeMixinVtableTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixin =
-    WithIsolateScopeMixinVtableWithIsolateMixin<
-        WithIsolateMixin<WithCppHeapWithCustomSpace, { CountersMode::NoCounters as u32 }>,
-    >;
-
-pub static WITH_ISOLATE_SCOPE_MIXIN_TEST_WITH_PLATFORM_WITH_CPP_HEAP_WITH_CUSTOM_SPACE_WITH_ISOLATE_MIXIN_VTABLE:
-    rt::Const<(rt::VTable<WithIsolateScopeMixinVtableTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixin>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: WithIsolateScopeMixinVtableTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixin {
-            destroy: WithIsolateScopeMixinTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixin::destroy,
-            delete: |p0| unsafe {
-                WithIsolateScopeMixinTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixin::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: |p0| rt::pure_virtual(),
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
-        },
-    },));
-
-pub type WithIsolateScopeMixinVtableTestWithPlatformWithMockPlatformMixinWithIsolateMixin =
-    WithIsolateScopeMixinVtableWithIsolateMixin<
-        WithIsolateMixin<WithMockPlatformMixin, { CountersMode::NoCounters as u32 }>,
-    >;
-
-pub static WITH_ISOLATE_SCOPE_MIXIN_TEST_WITH_PLATFORM_WITH_MOCK_PLATFORM_MIXIN_WITH_ISOLATE_MIXIN_VTABLE: rt::Const<
-    (rt::VTable<WithIsolateScopeMixinVtableTestWithPlatformWithMockPlatformMixinWithIsolateMixin>,),
-> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: WithIsolateScopeMixinVtableTestWithPlatformWithMockPlatformMixinWithIsolateMixin {
-        destroy: WithIsolateScopeMixinTestWithPlatformWithMockPlatformMixinWithIsolateMixin::destroy,
-        delete: |p0| unsafe {
-            WithIsolateScopeMixinTestWithPlatformWithMockPlatformMixinWithIsolateMixin::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: |p0| rt::pure_virtual(),
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
-    },
-},));
-
-pub static WITH_ISOLATE_SCOPE_MIXIN_TEST_WITH_PLATFORM_WITH_CPP_HEAP_WITH_ISOLATE_MIXIN_VTABLE: rt::Const<(
-    rt::VTable<WithIsolateScopeMixinVtableWithIsolateMixin<WithIsolateMixinTestWithPlatformWithCppHeap>>,
+pub static WITH_ISOLATE_SCOPE_MIXIN_TEST_WITH_SMALL_HEAP_FLAGS_MIXIN_VTABLE: rt::Const<(
+    rt::VTable<WithIsolateScopeMixinVtableTest>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: WithIsolateScopeMixinVtableWithIsolateMixin::<WithIsolateMixinTestWithPlatformWithCppHeap> {
-        destroy: WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithCppHeap>::destroy,
+    slots: WithIsolateScopeMixinVtableTest {
+        destroy: WithIsolateScopeMixinTest::destroy_test_with_small_heap_flags_mixin,
         delete: |p0| unsafe {
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithCppHeap>::destroy(p0);
+            WithIsolateScopeMixinTest::destroy_test_with_small_heap_flags_mixin(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
@@ -3264,82 +3291,150 @@ pub static WITH_ISOLATE_SCOPE_MIXIN_TEST_WITH_PLATFORM_WITH_CPP_HEAP_WITH_ISOLAT
     },
 },));
 
-pub static WITH_ISOLATE_SCOPE_MIXIN_TEST_WITH_SMALL_HEAP_FLAGS_MIXIN_WITH_DEFAULT_PLATFORM_MIXIN_WITH_CPP_HEAP_WITH_ISOLATE_MIXIN_VTABLE: rt::Const<(rt::VTable<WithIsolateScopeMixinVtableWithIsolateMixin<WithIsolateMixinTestWithSmallHeapFlagsMixinWithDefaultPlatformMixinWithCppHeap>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: WithIsolateScopeMixinVtableWithIsolateMixin::<WithIsolateMixinTestWithSmallHeapFlagsMixinWithDefaultPlatformMixinWithCppHeap> { destroy: WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithSmallHeapFlagsMixinWithDefaultPlatformMixinWithCppHeap>::destroy, delete: |p0| unsafe {
-        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithSmallHeapFlagsMixinWithDefaultPlatformMixinWithCppHeap>::destroy(p0);
-        rt::operator_delete(p0 as *mut rt::c_void);
-    }, set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) }, tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) }, test_body: |p0| rt::pure_virtual(), setup: |p0| unsafe { Test::setup(p0 as *mut Test) } } },
-));
+pub static WITH_ISOLATE_SCOPE_MIXIN_TEST_WITH_PLATFORM_WITH_STRESS_COMPACTION_VTABLE: rt::Const<(
+    rt::VTable<
+        WithIsolateScopeMixinVtable<
+            WithIsolateMixin<WithCppHeap<WithStressCompaction>, { CountersMode::NoCounters as u32 }>,
+        >,
+    >,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: WithIsolateScopeMixinVtable::<
+        WithIsolateMixin<WithCppHeap<WithStressCompaction>, { CountersMode::NoCounters as u32 }>,
+    > {
+        destroy: WithIsolateScopeMixin::<
+            WithIsolateMixin<WithCppHeap<WithStressCompaction>, { CountersMode::NoCounters as u32 }>,
+        >::destroy_test_with_platform_with_stress_compaction,
+        delete: |p0| unsafe {
+            WithIsolateScopeMixin::<
+                WithIsolateMixin<WithCppHeap<WithStressCompaction>, { CountersMode::NoCounters as u32 }>,
+            >::destroy_test_with_platform_with_stress_compaction(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: |p0| rt::pure_virtual(),
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
 
-pub static WITH_ISOLATE_SCOPE_MIXIN_TEST_WITH_PLATFORM_WITH_STRESS_COMPACTION_WITH_CPP_HEAP_WITH_ISOLATE_MIXIN_VTABLE: rt::Const<(rt::VTable<WithIsolateScopeMixinVtableWithIsolateMixin<WithIsolateMixinTestWithPlatformWithStressCompactionWithCppHeap>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: WithIsolateScopeMixinVtableWithIsolateMixin::<WithIsolateMixinTestWithPlatformWithStressCompactionWithCppHeap> { destroy: WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithStressCompactionWithCppHeap>::destroy, delete: |p0| unsafe {
-        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithStressCompactionWithCppHeap>::destroy(p0);
-        rt::operator_delete(p0 as *mut rt::c_void);
-    }, set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) }, tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) }, test_body: |p0| rt::pure_virtual(), setup: |p0| unsafe { Test::setup(p0 as *mut Test) } } },
-));
+pub static WITH_ISOLATE_SCOPE_MIXIN_TEST_WITH_PLATFORM_WITH_MEMORY_REDUCER_MOCK_PLATFORM_MIXIN_VTABLE: rt::Const<(
+    rt::VTable<
+        WithIsolateScopeMixinVtable<
+            WithIsolateMixin<WithCppHeap<WithMemoryReducerMockPlatformMixin>, { CountersMode::NoCounters as u32 }>,
+        >,
+    >,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: WithIsolateScopeMixinVtable::<
+        WithIsolateMixin<WithCppHeap<WithMemoryReducerMockPlatformMixin>, { CountersMode::NoCounters as u32 }>,
+    > {
+        destroy: WithIsolateScopeMixin::<
+            WithIsolateMixin<WithCppHeap<WithMemoryReducerMockPlatformMixin>, { CountersMode::NoCounters as u32 }>,
+        >::destroy_test_with_platform_with_memory_reducer_mock_platform_mixin,
+        delete: |p0| unsafe {
+            WithIsolateScopeMixin::<
+                WithIsolateMixin<WithCppHeap<WithMemoryReducerMockPlatformMixin>, { CountersMode::NoCounters as u32 }>,
+            >::destroy_test_with_platform_with_memory_reducer_mock_platform_mixin(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: |p0| rt::pure_virtual(),
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
 
-pub static WITH_ISOLATE_SCOPE_MIXIN_TEST_WITH_PLATFORM_WITH_MEMORY_REDUCER_MOCK_PLATFORM_MIXIN_WITH_CPP_HEAP_WITH_ISOLATE_MIXIN_VTABLE: rt::Const<(rt::VTable<WithIsolateScopeMixinVtableWithIsolateMixin<WithIsolateMixinTestWithPlatformWithMemoryReducerMockPlatformMixinWithCppHeap>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: WithIsolateScopeMixinVtableWithIsolateMixin::<WithIsolateMixinTestWithPlatformWithMemoryReducerMockPlatformMixinWithCppHeap> { destroy: WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithMemoryReducerMockPlatformMixinWithCppHeap>::destroy, delete: |p0| unsafe {
-        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithMemoryReducerMockPlatformMixinWithCppHeap>::destroy(p0);
-        rt::operator_delete(p0 as *mut rt::c_void);
-    }, set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) }, tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) }, test_body: |p0| rt::pure_virtual(), setup: |p0| unsafe { Test::setup(p0 as *mut Test) } } },
-));
-
-pub type WithIsolateScopeMixinVtableTestWithPlatformWithCppHeapWithAllocationBeforeConfigureHeapWithIsolateMixin =
-    WithIsolateScopeMixinVtableWithIsolateMixin<
+pub static WITH_ISOLATE_SCOPE_MIXIN_TEST_WITH_PLATFORM_WITH_CPP_HEAP_WITH_ALLOCATION_BEFORE_CONFIGURE_HEAP_VTABLE:
+    rt::Const<(
+        rt::VTable<
+            WithIsolateScopeMixinVtable<
+                WithIsolateMixin<WithCppHeapWithAllocationBeforeConfigureHeap, { CountersMode::NoCounters as u32 }>,
+            >,
+        >,
+    )> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: WithIsolateScopeMixinVtable::<
         WithIsolateMixin<WithCppHeapWithAllocationBeforeConfigureHeap, { CountersMode::NoCounters as u32 }>,
-    >;
+    > {
+        destroy: WithIsolateScopeMixin::<
+            WithIsolateMixin<WithCppHeapWithAllocationBeforeConfigureHeap, { CountersMode::NoCounters as u32 }>,
+        >::destroy_test_with_platform_with_cpp_heap_with_allocation_before_configure_heap,
+        delete: |p0| unsafe {
+            WithIsolateScopeMixin::<
+                WithIsolateMixin<WithCppHeapWithAllocationBeforeConfigureHeap, { CountersMode::NoCounters as u32 }>,
+            >::destroy_test_with_platform_with_cpp_heap_with_allocation_before_configure_heap(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: |p0| rt::pure_virtual(),
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
 
-pub static WITH_ISOLATE_SCOPE_MIXIN_TEST_WITH_PLATFORM_WITH_CPP_HEAP_WITH_ALLOCATION_BEFORE_CONFIGURE_HEAP_WITH_ISOLATE_MIXIN_VTABLE: rt::Const<(rt::VTable<WithIsolateScopeMixinVtableTestWithPlatformWithCppHeapWithAllocationBeforeConfigureHeapWithIsolateMixin>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: WithIsolateScopeMixinVtableTestWithPlatformWithCppHeapWithAllocationBeforeConfigureHeapWithIsolateMixin { destroy: WithIsolateScopeMixinTestWithPlatformWithCppHeapWithAllocationBeforeConfigureHeapWithIsolateMixin::destroy, delete: |p0| unsafe {
-        WithIsolateScopeMixinTestWithPlatformWithCppHeapWithAllocationBeforeConfigureHeapWithIsolateMixin::destroy(p0);
-        rt::operator_delete(p0 as *mut rt::c_void);
-    }, set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) }, tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) }, test_body: |p0| rt::pure_virtual(), setup: |p0| unsafe { Test::setup(p0 as *mut Test) } } },
-));
-
-pub type WithIsolateScopeMixinVtableTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixin_2 =
-    WithIsolateScopeMixinVtableWithIsolateMixin<
+pub static WITH_ISOLATE_SCOPE_MIXIN_TEST_WITH_PLATFORM_WITH_CPP_HEAP_WITH_CUSTOM_SPACE_2_VTABLE: rt::Const<(
+    rt::VTable<
+        WithIsolateScopeMixinVtable<
+            WithIsolateMixin<
+                unified_heap_snapshot_unittest::WithCppHeapWithCustomSpace,
+                { CountersMode::NoCounters as u32 },
+            >,
+        >,
+    >,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: WithIsolateScopeMixinVtable::<
         WithIsolateMixin<
             unified_heap_snapshot_unittest::WithCppHeapWithCustomSpace,
             { CountersMode::NoCounters as u32 },
         >,
-    >;
-
-pub static WITH_ISOLATE_SCOPE_MIXIN_TEST_WITH_PLATFORM_WITH_CPP_HEAP_WITH_CUSTOM_SPACE_WITH_ISOLATE_MIXIN_2_VTABLE:
-    rt::Const<(rt::VTable<WithIsolateScopeMixinVtableTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixin_2>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: WithIsolateScopeMixinVtableTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixin_2 {
-            destroy: WithIsolateScopeMixinTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixin_2::destroy,
-            delete: |p0| unsafe {
-                WithIsolateScopeMixinTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixin_2::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: |p0| rt::pure_virtual(),
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    > {
+        destroy: WithIsolateScopeMixin::<
+            WithIsolateMixin<
+                unified_heap_snapshot_unittest::WithCppHeapWithCustomSpace,
+                { CountersMode::NoCounters as u32 },
+            >,
+        >::destroy_test_with_platform_with_cpp_heap_with_custom_space,
+        delete: |p0| unsafe {
+            WithIsolateScopeMixin::<
+                WithIsolateMixin<
+                    unified_heap_snapshot_unittest::WithCppHeapWithCustomSpace,
+                    { CountersMode::NoCounters as u32 },
+                >,
+            >::destroy_test_with_platform_with_cpp_heap_with_custom_space(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
         },
-    },));
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: |p0| rt::pure_virtual(),
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
 
-pub type WithIsolateScopeMixinVtableWasmUninitializedTestBase_2 = WithIsolateScopeMixinVtableWithIsolateMixin<
-    WithIsolateMixin<streaming_compilation_unittest::WithMockPlatformMixin, { CountersMode::NoCounters as u32 }>,
->;
-
-pub type WithIsolateScopeMixinVtableWasmUninitializedTestBase = WithIsolateScopeMixinVtableWithIsolateMixin<
-    WithIsolateMixin<wasm_metrics_unittest::WithMockPlatformMixin, { CountersMode::NoCounters as u32 }>,
->;
-
-pub static WITH_ISOLATE_SCOPE_MIXIN_WASM_UNINITIALIZED_TEST_BASE_3_VTABLE: rt::Const<(
-    rt::VTable<WithIsolateScopeMixinVtableWasmUninitializedTestBase>,
+pub static WITH_ISOLATE_SCOPE_MIXIN_WASM_UNINITIALIZED_TEST_BASE_WITH_MOCK_PLATFORM_MIXIN_2_VTABLE: rt::Const<(
+    rt::VTable<
+        WithIsolateScopeMixinVtable<
+            WithIsolateMixin<wasm_metrics_unittest::WithMockPlatformMixin, { CountersMode::NoCounters as u32 }>,
+        >,
+    >,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: WithIsolateScopeMixinVtableWasmUninitializedTestBase {
-        destroy: WithIsolateScopeMixinWasmUninitializedTestBase_2::destroy,
+    slots: WithIsolateScopeMixinVtable::<
+        WithIsolateMixin<wasm_metrics_unittest::WithMockPlatformMixin, { CountersMode::NoCounters as u32 }>,
+    > {
+        destroy: WithIsolateScopeMixin::<
+            WithIsolateMixin<wasm_metrics_unittest::WithMockPlatformMixin, { CountersMode::NoCounters as u32 }>,
+        >::destroy_wasm_uninitialized_test_base_with_mock_platform_mixin,
         delete: |p0| unsafe {
-            WithIsolateScopeMixinWasmUninitializedTestBase_2::destroy(p0);
+            WithIsolateScopeMixin::<
+                WithIsolateMixin<wasm_metrics_unittest::WithMockPlatformMixin, { CountersMode::NoCounters as u32 }>,
+            >::destroy_wasm_uninitialized_test_base_with_mock_platform_mixin(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
@@ -3353,15 +3448,34 @@ pub static WITH_ISOLATE_SCOPE_MIXIN_WASM_UNINITIALIZED_TEST_BASE_3_VTABLE: rt::C
     },
 },));
 
-pub static WITH_ISOLATE_SCOPE_MIXIN_WASM_UNINITIALIZED_TEST_BASE_2_VTABLE: rt::Const<(
-    rt::VTable<WithIsolateScopeMixinVtableWasmUninitializedTestBase_2>,
+pub static WITH_ISOLATE_SCOPE_MIXIN_WASM_UNINITIALIZED_TEST_BASE_WITH_MOCK_PLATFORM_MIXIN_VTABLE: rt::Const<(
+    rt::VTable<
+        WithIsolateScopeMixinVtable<
+            WithIsolateMixin<
+                streaming_compilation_unittest::WithMockPlatformMixin,
+                { CountersMode::NoCounters as u32 },
+            >,
+        >,
+    >,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: WithIsolateScopeMixinVtableWasmUninitializedTestBase_2 {
-        destroy: WithIsolateScopeMixinWasmUninitializedTestBase::destroy,
+    slots: WithIsolateScopeMixinVtable::<
+        WithIsolateMixin<streaming_compilation_unittest::WithMockPlatformMixin, { CountersMode::NoCounters as u32 }>,
+    > {
+        destroy: WithIsolateScopeMixin::<
+            WithIsolateMixin<
+                streaming_compilation_unittest::WithMockPlatformMixin,
+                { CountersMode::NoCounters as u32 },
+            >,
+        >::destroy_wasm_uninitialized_test_base_with_mock_platform_mixin,
         delete: |p0| unsafe {
-            WithIsolateScopeMixinWasmUninitializedTestBase::destroy(p0);
+            WithIsolateScopeMixin::<
+                WithIsolateMixin<
+                    streaming_compilation_unittest::WithMockPlatformMixin,
+                    { CountersMode::NoCounters as u32 },
+                >,
+            >::destroy_wasm_uninitialized_test_base_with_mock_platform_mixin(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
@@ -3375,15 +3489,21 @@ pub static WITH_ISOLATE_SCOPE_MIXIN_WASM_UNINITIALIZED_TEST_BASE_2_VTABLE: rt::C
     },
 },));
 
-pub static WITH_ISOLATE_SCOPE_MIXIN_WASM_UNINITIALIZED_TEST_BASE_VTABLE: rt::Const<(
-    rt::VTable<WithIsolateScopeMixinVtableWithIsolateMixin<WithIsolateMixinWasmUninitializedTestBase>>,
+pub static WITH_ISOLATE_SCOPE_MIXIN_WASM_UNINITIALIZED_TEST_BASE_WITH_ISOLATE_MIXIN_VTABLE: rt::Const<(
+    rt::VTable<
+        WithIsolateScopeMixinVtable<WithIsolateMixin<WasmUninitializedTestBase, { CountersMode::NoCounters as u32 }>>,
+    >,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: WithIsolateScopeMixinVtableWithIsolateMixin::<WithIsolateMixinWasmUninitializedTestBase> {
-        destroy: WithIsolateScopeMixinVtable::<WithIsolateMixinWasmUninitializedTestBase>::destroy,
+    slots: WithIsolateScopeMixinVtable::<
+        WithIsolateMixin<WasmUninitializedTestBase, { CountersMode::NoCounters as u32 }>,
+    > {
+        destroy: WithIsolateScopeMixin::<
+            WithIsolateMixin<WasmUninitializedTestBase, { CountersMode::NoCounters as u32 }>,
+        >::destroy_wasm_uninitialized_test_base_with_isolate_mixin,
         delete: |p0| unsafe {
-            WithIsolateScopeMixinVtable::<WithIsolateMixinWasmUninitializedTestBase>::destroy(p0);
+            WithIsolateScopeMixin::<WithIsolateMixin<WasmUninitializedTestBase, { CountersMode::NoCounters as u32 }>>::destroy_wasm_uninitialized_test_base_with_isolate_mixin(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
@@ -3395,48 +3515,39 @@ pub static WITH_ISOLATE_SCOPE_MIXIN_WASM_UNINITIALIZED_TEST_BASE_VTABLE: rt::Con
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct WithContextMixinVtable<TMixin> {
+pub struct WithContextMixin<TMixin> {
     pub base: TMixin,
     pub context: Global<Context>,
 }
 
-pub type WithContextMixinTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixinWithHeapInternals =
-    WithContextMixinVtable<
-        WithHeapInternalsVtable<
-            WithInternalIsolateMixin<WithIsolateScopeMixinTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixin>,
-        >,
-    >;
+pub type TestWithContext = WithContextMixin<TestWithIsolate>;
 
-pub type WithContextMixinTestWithPlatformWithCppHeapWithAllocationBeforeConfigureHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixinWithHeapInternals =
-    WithContextMixinVtable<
-        WithHeapInternalsVtable<
-            WithInternalIsolateMixin<
-                WithIsolateScopeMixinTestWithPlatformWithCppHeapWithAllocationBeforeConfigureHeapWithIsolateMixin,
-            >,
-        >,
-    >;
+pub type TestJSSharedMemoryWithContext = WithContextMixin<
+    WithIsolateScopeMixin<WithIsolateMixin<TestJSSharedMemoryWithPlatform, { CountersMode::NoCounters as u32 }>>,
+>;
 
-pub type WithContextMixinTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixinWithHeapInternals_2 =
-    WithContextMixinVtable<
-        WithHeapInternalsVtable<
-            WithInternalIsolateMixin<WithIsolateScopeMixinTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixin_2>,
+pub type TestShadowRealmWithContext = WithContextMixin<
+    WithIsolateScopeMixin<
+        WithIsolateMixin<
+            WithDefaultPlatformMixin<WithShadowRealmFeatureFlagsMixin>,
+            { CountersMode::NoCounters as u32 },
         >,
-    >;
+    >,
+>;
+
+pub type TestWithHeapInternalsAndContext = WithContextMixin<TestWithHeapInternals>;
 
 impl
-    WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinEnableCounters>,
-    >
+    WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin<TestWithPlatform, { CountersMode::EnableCounters as u32 }>>>
 {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinEnableCounters>::construct(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinEnableCounters>);
-        *(this as *mut *const rt::Table) =
-            &raw const WITH_CONTEXT_MIXIN_TEST_WITH_PLATFORM_VTABLE.0.0.slots as *const rt::Table;
+    pub unsafe fn construct_test_with_platform_with_isolate_mixin(this: *mut Self) {
+        WithIsolateScopeMixin::<WithIsolateMixin<TestWithPlatform, { CountersMode::EnableCounters as u32 }>>::construct_test_with_platform_with_isolate_mixin_enable_counters(this as *mut WithIsolateScopeMixin<WithIsolateMixin<TestWithPlatform, { CountersMode::EnableCounters as u32 }>>);
+        *(this as *mut *const rt::Table) = rt::table!(WITH_CONTEXT_MIXIN_TEST_WITH_PLATFORM_WITH_ISOLATE_MIXIN_VTABLE);
         (*this).context = Global::<Context>::new();
         let context = Context::make(
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinEnableCounters::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinEnableCounters,
+            WithIsolateMixin::<TestWithPlatform, { CountersMode::EnableCounters as u32 }>::v8_isolate(
+                this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::EnableCounters as u32 }>,
             ),
             std::ptr::null_mut::<ExtensionConfiguration>(),
             MaybeLocal::<ObjectTemplate>::new(),
@@ -3449,52 +3560,38 @@ impl
         Context::enter(Local::<Context>::arrow(&raw const context));
         PersistentBase::<Context>::reset_with_isolate(
             &raw mut (*this).context.base,
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinEnableCounters::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinEnableCounters,
+            WithIsolateMixin::<TestWithPlatform, { CountersMode::EnableCounters as u32 }>::v8_isolate(
+                this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::EnableCounters as u32 }>,
             ),
             &raw const context,
         );
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        *(this as *mut *const rt::Table) =
-            &raw const WITH_CONTEXT_MIXIN_TEST_WITH_PLATFORM_VTABLE.0.0.slots as *const rt::Table;
+    pub unsafe fn destroy_test_with_platform_with_isolate_mixin(this: *mut Self) {
+        *(this as *mut *const rt::Table) = rt::table!(WITH_CONTEXT_MIXIN_TEST_WITH_PLATFORM_WITH_ISOLATE_MIXIN_VTABLE);
         Context::exit(Local::<Context>::arrow(&PersistentBase::<Context>::get(
             &raw const (*this).context.base,
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinEnableCounters::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinEnableCounters,
+            WithIsolateMixin::<TestWithPlatform, { CountersMode::EnableCounters as u32 }>::v8_isolate(
+                this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::EnableCounters as u32 }>,
             ),
         )));
         PersistentBase::<Context>::reset(&raw mut (*this).context.base);
         Global::<Context>::destroy(&raw mut (*this).context);
-        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinEnableCounters>::destroy(
-            this as *mut WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinEnableCounters,
-            >,
-        );
+        WithIsolateScopeMixin::<WithIsolateMixin<TestWithPlatform, { CountersMode::EnableCounters as u32 }>>::destroy_test_with_platform_with_isolate_mixin_enable_counters(this as *mut WithIsolateScopeMixin<WithIsolateMixin<TestWithPlatform, { CountersMode::EnableCounters as u32 }>>);
     }
 }
 
-impl
-    WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >
-{
+impl TestWithContext {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::construct(
-            this as *mut WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        );
+    pub unsafe fn construct_test_with_isolate_with_isolate_scope_mixin(this: *mut Self) {
+        TestWithIsolate::construct_test_with_platform_with_isolate_mixin_no_counters(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
-            &raw const WITH_CONTEXT_MIXIN_TEST_WITH_ISOLATE_WITH_ISOLATE_SCOPE_MIXIN_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(WITH_CONTEXT_MIXIN_TEST_WITH_ISOLATE_WITH_ISOLATE_SCOPE_MIXIN_VTABLE);
         (*this).context = Global::<Context>::new();
         let context = Context::make(
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
             ),
             std::ptr::null_mut::<ExtensionConfiguration>(),
             MaybeLocal::<ObjectTemplate>::new(),
@@ -3507,93 +3604,94 @@ impl
         Context::enter(Local::<Context>::arrow(&raw const context));
         PersistentBase::<Context>::reset_with_isolate(
             &raw mut (*this).context.base,
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
             ),
             &raw const context,
         );
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
+    pub unsafe fn destroy_test_with_isolate_with_isolate_scope_mixin(this: *mut Self) {
         *(this as *mut *const rt::Table) =
-            &raw const WITH_CONTEXT_MIXIN_TEST_WITH_ISOLATE_WITH_ISOLATE_SCOPE_MIXIN_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(WITH_CONTEXT_MIXIN_TEST_WITH_ISOLATE_WITH_ISOLATE_SCOPE_MIXIN_VTABLE);
         Context::exit(Local::<Context>::arrow(&PersistentBase::<Context>::get(
             &raw const (*this).context.base,
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
             ),
         )));
         PersistentBase::<Context>::reset(&raw mut (*this).context.base);
         Global::<Context>::destroy(&raw mut (*this).context);
-        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::destroy(
-            this as *mut WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        );
+        TestWithIsolate::destroy_test_with_platform_with_isolate_mixin_no_counters(this as *mut TestWithIsolate);
     }
 }
 
-impl WithContextMixinVtable<WithIsolateScopeMixinVtable<WithIsolateMixinCompileType>> {
+impl WithContextMixin<WithIsolateScopeMixinCompileType> {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WithIsolateScopeMixinVtable::<WithIsolateMixinCompileType>::construct(
-            this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinCompileType>,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const WITH_CONTEXT_MIXIN_COMPILE_TYPE_VTABLE.0.0.slots as *const rt::Table;
+    pub unsafe fn construct_compile_type(this: *mut Self) {
+        WithIsolateScopeMixinCompileType::construct_compile_type(this as *mut WithIsolateScopeMixinCompileType);
+        *(this as *mut *const rt::Table) = rt::table!(WITH_CONTEXT_MIXIN_COMPILE_TYPE_VTABLE);
         (*this).base.base.base.base.base_with_param_interface.vptr =
-            &raw const WITH_CONTEXT_MIXIN_COMPILE_TYPE_VTABLE.0.1.slots as *const rt::Table;
+            rt::table!(WITH_CONTEXT_MIXIN_COMPILE_TYPE_VTABLE, 1);
         (*this).context = Global::<Context>::new();
-        let context = Context::make(
-            WithIsolateMixinCompileType::v8_isolate(this as *const WithIsolateMixinCompileType),
-            std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal::<ObjectTemplate>::new(),
-            MaybeLocal::<Value>::new(),
-            DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-            std::ptr::null_mut::<MicrotaskQueue>(),
-            DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-            DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-        );
+        let context =
+            Context::make(
+                WithIsolateMixin::<
+                    WithDefaultPlatformMixin<TestWithParam<CompileType>>,
+                    { CountersMode::NoCounters as u32 },
+                >::v8_isolate(
+                    this as *const WithIsolateMixin<
+                        WithDefaultPlatformMixin<TestWithParam<CompileType>>,
+                        { CountersMode::NoCounters as u32 },
+                    >,
+                ),
+                std::ptr::null_mut::<ExtensionConfiguration>(),
+                MaybeLocal::<ObjectTemplate>::new(),
+                MaybeLocal::<Value>::new(),
+                DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
+                std::ptr::null_mut::<MicrotaskQueue>(),
+                DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
+                DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
+            );
         Context::enter(Local::<Context>::arrow(&raw const context));
-        PersistentBase::<Context>::reset_with_isolate(
-            &raw mut (*this).context.base,
-            WithIsolateMixinCompileType::v8_isolate(this as *const WithIsolateMixinCompileType),
-            &raw const context,
-        );
+        PersistentBase::<Context>::reset_with_isolate(&raw mut (*this).context.base, WithIsolateMixin::<WithDefaultPlatformMixin<TestWithParam<CompileType>>, { CountersMode::NoCounters as u32 }>::v8_isolate(this as *const WithIsolateMixin<WithDefaultPlatformMixin<TestWithParam<CompileType>>, { CountersMode::NoCounters as u32 }>), &raw const context);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        *(this as *mut *const rt::Table) =
-            &raw const WITH_CONTEXT_MIXIN_COMPILE_TYPE_VTABLE.0.0.slots as *const rt::Table;
+    pub unsafe fn destroy_compile_type(this: *mut Self) {
+        *(this as *mut *const rt::Table) = rt::table!(WITH_CONTEXT_MIXIN_COMPILE_TYPE_VTABLE);
         (*this).base.base.base.base.base_with_param_interface.vptr =
-            &raw const WITH_CONTEXT_MIXIN_COMPILE_TYPE_VTABLE.0.1.slots as *const rt::Table;
-        Context::exit(Local::<Context>::arrow(&PersistentBase::<Context>::get(
-            &raw const (*this).context.base,
-            WithIsolateMixinCompileType::v8_isolate(this as *const WithIsolateMixinCompileType),
-        )));
+            rt::table!(WITH_CONTEXT_MIXIN_COMPILE_TYPE_VTABLE, 1);
+        Context::exit(Local::<Context>::arrow(
+            &PersistentBase::<Context>::get(
+                &raw const (*this).context.base,
+                WithIsolateMixin::<
+                    WithDefaultPlatformMixin<TestWithParam<CompileType>>,
+                    { CountersMode::NoCounters as u32 },
+                >::v8_isolate(
+                    this as *const WithIsolateMixin<
+                        WithDefaultPlatformMixin<TestWithParam<CompileType>>,
+                        { CountersMode::NoCounters as u32 },
+                    >,
+                ),
+            ),
+        ));
         PersistentBase::<Context>::reset(&raw mut (*this).context.base);
         Global::<Context>::destroy(&raw mut (*this).context);
-        WithIsolateScopeMixinVtable::<WithIsolateMixinCompileType>::destroy(
-            this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinCompileType>,
-        );
+        WithIsolateScopeMixinCompileType::destroy_compile_type(this as *mut WithIsolateScopeMixinCompileType);
     }
 }
 
-impl WithContextMixinVtable<WithIsolateScopeMixinVtable<WithIsolateMixinTestJSSharedMemoryWithPlatform>> {
+impl TestJSSharedMemoryWithContext {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WithIsolateScopeMixinVtable::<WithIsolateMixinTestJSSharedMemoryWithPlatform>::construct(
-            this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestJSSharedMemoryWithPlatform>,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const WITH_CONTEXT_MIXIN_TEST_JS_SHARED_MEMORY_WITH_PLATFORM_VTABLE.0.0.slots as *const rt::Table;
+    pub unsafe fn construct_test_js_shared_memory_with_platform(this: *mut Self) {
+        WithIsolateScopeMixin::<WithIsolateMixin<TestJSSharedMemoryWithPlatform, { CountersMode::NoCounters as u32 }>>::construct_test_js_shared_memory_with_platform(this as *mut WithIsolateScopeMixin<WithIsolateMixin<TestJSSharedMemoryWithPlatform, { CountersMode::NoCounters as u32 }>>);
+        *(this as *mut *const rt::Table) = rt::table!(WITH_CONTEXT_MIXIN_TEST_JS_SHARED_MEMORY_WITH_PLATFORM_VTABLE);
         (*this).context = Global::<Context>::new();
         let context = Context::make(
-            WithIsolateMixinTestJSSharedMemoryWithPlatform::v8_isolate(
-                this as *const WithIsolateMixinTestJSSharedMemoryWithPlatform,
+            WithIsolateMixin::<TestJSSharedMemoryWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                this as *const WithIsolateMixin<TestJSSharedMemoryWithPlatform, { CountersMode::NoCounters as u32 }>,
             ),
             std::ptr::null_mut::<ExtensionConfiguration>(),
             MaybeLocal::<ObjectTemplate>::new(),
@@ -3606,44 +3704,55 @@ impl WithContextMixinVtable<WithIsolateScopeMixinVtable<WithIsolateMixinTestJSSh
         Context::enter(Local::<Context>::arrow(&raw const context));
         PersistentBase::<Context>::reset_with_isolate(
             &raw mut (*this).context.base,
-            WithIsolateMixinTestJSSharedMemoryWithPlatform::v8_isolate(
-                this as *const WithIsolateMixinTestJSSharedMemoryWithPlatform,
+            WithIsolateMixin::<TestJSSharedMemoryWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                this as *const WithIsolateMixin<TestJSSharedMemoryWithPlatform, { CountersMode::NoCounters as u32 }>,
             ),
             &raw const context,
         );
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        *(this as *mut *const rt::Table) =
-            &raw const WITH_CONTEXT_MIXIN_TEST_JS_SHARED_MEMORY_WITH_PLATFORM_VTABLE.0.0.slots as *const rt::Table;
+    pub unsafe fn destroy_test_js_shared_memory_with_platform(this: *mut Self) {
+        *(this as *mut *const rt::Table) = rt::table!(WITH_CONTEXT_MIXIN_TEST_JS_SHARED_MEMORY_WITH_PLATFORM_VTABLE);
         Context::exit(Local::<Context>::arrow(&PersistentBase::<Context>::get(
             &raw const (*this).context.base,
-            WithIsolateMixinTestJSSharedMemoryWithPlatform::v8_isolate(
-                this as *const WithIsolateMixinTestJSSharedMemoryWithPlatform,
+            WithIsolateMixin::<TestJSSharedMemoryWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                this as *const WithIsolateMixin<TestJSSharedMemoryWithPlatform, { CountersMode::NoCounters as u32 }>,
             ),
         )));
         PersistentBase::<Context>::reset(&raw mut (*this).context.base);
         Global::<Context>::destroy(&raw mut (*this).context);
-        WithIsolateScopeMixinVtable::<WithIsolateMixinTestJSSharedMemoryWithPlatform>::destroy(
-            this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestJSSharedMemoryWithPlatform>,
-        );
+        WithIsolateScopeMixin::<WithIsolateMixin<TestJSSharedMemoryWithPlatform, { CountersMode::NoCounters as u32 }>>::destroy_test_js_shared_memory_with_platform(this as *mut WithIsolateScopeMixin<WithIsolateMixin<TestJSSharedMemoryWithPlatform, { CountersMode::NoCounters as u32 }>>);
     }
 }
 
-impl
-    WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithShadowRealmFeatureFlagsMixinWithDefaultPlatformMixin>,
-    >
-{
+impl TestShadowRealmWithContext {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithShadowRealmFeatureFlagsMixinWithDefaultPlatformMixin>::construct(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithShadowRealmFeatureFlagsMixinWithDefaultPlatformMixin>);
-        *(this as *mut *const rt::Table) = &raw const WITH_CONTEXT_MIXIN_TEST_VTABLE.0.0.slots as *const rt::Table;
+    pub unsafe fn construct_test(this: *mut Self) {
+        WithIsolateScopeMixin::<
+            WithIsolateMixin<
+                WithDefaultPlatformMixin<WithShadowRealmFeatureFlagsMixin>,
+                { CountersMode::NoCounters as u32 },
+            >,
+        >::construct_test_with_shadow_realm_feature_flags_mixin(
+            this as *mut WithIsolateScopeMixin<
+                WithIsolateMixin<
+                    WithDefaultPlatformMixin<WithShadowRealmFeatureFlagsMixin>,
+                    { CountersMode::NoCounters as u32 },
+                >,
+            >,
+        );
+        *(this as *mut *const rt::Table) = rt::table!(WITH_CONTEXT_MIXIN_TEST_VTABLE);
         (*this).context = Global::<Context>::new();
         let context = Context::make(
-            WithIsolateMixinTestWithShadowRealmFeatureFlagsMixinWithDefaultPlatformMixin::v8_isolate(
-                this as *const WithIsolateMixinTestWithShadowRealmFeatureFlagsMixinWithDefaultPlatformMixin,
+            WithIsolateMixin::<
+                WithDefaultPlatformMixin<WithShadowRealmFeatureFlagsMixin>,
+                { CountersMode::NoCounters as u32 },
+            >::v8_isolate(
+                this as *const WithIsolateMixin<
+                    WithDefaultPlatformMixin<WithShadowRealmFeatureFlagsMixin>,
+                    { CountersMode::NoCounters as u32 },
+                >,
             ),
             std::ptr::null_mut::<ExtensionConfiguration>(),
             MaybeLocal::<ObjectTemplate>::new(),
@@ -3656,49 +3765,78 @@ impl
         Context::enter(Local::<Context>::arrow(&raw const context));
         PersistentBase::<Context>::reset_with_isolate(
             &raw mut (*this).context.base,
-            WithIsolateMixinTestWithShadowRealmFeatureFlagsMixinWithDefaultPlatformMixin::v8_isolate(
-                this as *const WithIsolateMixinTestWithShadowRealmFeatureFlagsMixinWithDefaultPlatformMixin,
+            WithIsolateMixin::<
+                WithDefaultPlatformMixin<WithShadowRealmFeatureFlagsMixin>,
+                { CountersMode::NoCounters as u32 },
+            >::v8_isolate(
+                this as *const WithIsolateMixin<
+                    WithDefaultPlatformMixin<WithShadowRealmFeatureFlagsMixin>,
+                    { CountersMode::NoCounters as u32 },
+                >,
             ),
             &raw const context,
         );
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        *(this as *mut *const rt::Table) = &raw const WITH_CONTEXT_MIXIN_TEST_VTABLE.0.0.slots as *const rt::Table;
+    pub unsafe fn destroy_test(this: *mut Self) {
+        *(this as *mut *const rt::Table) = rt::table!(WITH_CONTEXT_MIXIN_TEST_VTABLE);
         Context::exit(Local::<Context>::arrow(&PersistentBase::<Context>::get(
             &raw const (*this).context.base,
-            WithIsolateMixinTestWithShadowRealmFeatureFlagsMixinWithDefaultPlatformMixin::v8_isolate(
-                this as *const WithIsolateMixinTestWithShadowRealmFeatureFlagsMixinWithDefaultPlatformMixin,
+            WithIsolateMixin::<
+                WithDefaultPlatformMixin<WithShadowRealmFeatureFlagsMixin>,
+                { CountersMode::NoCounters as u32 },
+            >::v8_isolate(
+                this as *const WithIsolateMixin<
+                    WithDefaultPlatformMixin<WithShadowRealmFeatureFlagsMixin>,
+                    { CountersMode::NoCounters as u32 },
+                >,
             ),
         )));
         PersistentBase::<Context>::reset(&raw mut (*this).context.base);
         Global::<Context>::destroy(&raw mut (*this).context);
-        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithShadowRealmFeatureFlagsMixinWithDefaultPlatformMixin>::destroy(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithShadowRealmFeatureFlagsMixinWithDefaultPlatformMixin>);
+        WithIsolateScopeMixin::<
+            WithIsolateMixin<
+                WithDefaultPlatformMixin<WithShadowRealmFeatureFlagsMixin>,
+                { CountersMode::NoCounters as u32 },
+            >,
+        >::destroy_test_with_shadow_realm_feature_flags_mixin(
+            this as *mut WithIsolateScopeMixin<
+                WithIsolateMixin<
+                    WithDefaultPlatformMixin<WithShadowRealmFeatureFlagsMixin>,
+                    { CountersMode::NoCounters as u32 },
+                >,
+            >,
+        );
     }
 
     #[inline]
     pub unsafe fn v8_context_test(this: *const Self) -> Local<Context> {
         PersistentBase::<Context>::get(
             &raw const (*this).context.base,
-            WithIsolateMixinTestWithShadowRealmFeatureFlagsMixinWithDefaultPlatformMixin::v8_isolate(
-                this as *const WithIsolateMixinTestWithShadowRealmFeatureFlagsMixinWithDefaultPlatformMixin,
+            WithIsolateMixin::<
+                WithDefaultPlatformMixin<WithShadowRealmFeatureFlagsMixin>,
+                { CountersMode::NoCounters as u32 },
+            >::v8_isolate(
+                this as *const WithIsolateMixin<
+                    WithDefaultPlatformMixin<WithShadowRealmFeatureFlagsMixin>,
+                    { CountersMode::NoCounters as u32 },
+                >,
             ),
         )
     }
 }
 
-impl WithContextMixinVtable<WithFinalizationRegistryMixin> {
+impl WithContextMixin<WithFinalizationRegistryMixin> {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct_test_with_isolate_with_finalization_registry_mixin(this: *mut Self) {
         WithFinalizationRegistryMixin::construct(this as *mut WithFinalizationRegistryMixin);
         *(this as *mut *const rt::Table) =
-            &raw const WITH_CONTEXT_MIXIN_TEST_WITH_ISOLATE_WITH_FINALIZATION_REGISTRY_MIXIN_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(WITH_CONTEXT_MIXIN_TEST_WITH_ISOLATE_WITH_FINALIZATION_REGISTRY_MIXIN_VTABLE);
         (*this).context = Global::<Context>::new();
         let context = Context::make(
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
             ),
             std::ptr::null_mut::<ExtensionConfiguration>(),
             MaybeLocal::<ObjectTemplate>::new(),
@@ -3711,22 +3849,21 @@ impl WithContextMixinVtable<WithFinalizationRegistryMixin> {
         Context::enter(Local::<Context>::arrow(&raw const context));
         PersistentBase::<Context>::reset_with_isolate(
             &raw mut (*this).context.base,
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
             ),
             &raw const context,
         );
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
+    pub unsafe fn destroy_test_with_isolate_with_finalization_registry_mixin(this: *mut Self) {
         *(this as *mut *const rt::Table) =
-            &raw const WITH_CONTEXT_MIXIN_TEST_WITH_ISOLATE_WITH_FINALIZATION_REGISTRY_MIXIN_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(WITH_CONTEXT_MIXIN_TEST_WITH_ISOLATE_WITH_FINALIZATION_REGISTRY_MIXIN_VTABLE);
         Context::exit(Local::<Context>::arrow(&PersistentBase::<Context>::get(
             &raw const (*this).context.base,
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
             ),
         )));
         PersistentBase::<Context>::reset(&raw mut (*this).context.base);
@@ -3735,41 +3872,18 @@ impl WithContextMixinVtable<WithFinalizationRegistryMixin> {
     }
 }
 
-impl WithContextMixinTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixinWithHeapInternals {
+impl WithContextMixin<WithHeapInternalsWithCppHeapWithCustomSpace> {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WithHeapInternalsVtable::<WithInternalIsolateMixin<WithIsolateScopeMixinTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixin>>::construct(this as *mut WithHeapInternalsVtable<WithInternalIsolateMixin<WithIsolateScopeMixinTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixin>>);
-        *(this as *mut *const rt::Table) = &raw const WITH_CONTEXT_MIXIN_TEST_WITH_PLATFORM_WITH_CPP_HEAP_WITH_CUSTOM_SPACE_WITH_ISOLATE_MIXIN_WITH_ISOLATE_SCOPE_MIXIN_WITH_INTERNAL_ISOLATE_MIXIN_WITH_HEAP_INTERNALS_VTABLE.0.0.slots as *const rt::Table;
-        (*this).context = Global::<Context>::new();
-        let context = Context::make(WithIsolateMixin::<WithCppHeapWithCustomSpace, { CountersMode::NoCounters as u32 }>::v8_isolate(this as *const WithIsolateMixin<WithCppHeapWithCustomSpace, { CountersMode::NoCounters as u32 }>), std::ptr::null_mut::<ExtensionConfiguration>(), MaybeLocal::<ObjectTemplate>::new(), MaybeLocal::<Value>::new(), DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()), std::ptr::null_mut::<MicrotaskQueue>(), DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()), DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()));
-        Context::enter(Local::<Context>::arrow(&raw const context));
-        PersistentBase::<Context>::reset_with_isolate(&raw mut (*this).context.base, WithIsolateMixin::<WithCppHeapWithCustomSpace, { CountersMode::NoCounters as u32 }>::v8_isolate(this as *const WithIsolateMixin<WithCppHeapWithCustomSpace, { CountersMode::NoCounters as u32 }>), &raw const context);
-    }
-
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        *(this as *mut *const rt::Table) = &raw const WITH_CONTEXT_MIXIN_TEST_WITH_PLATFORM_WITH_CPP_HEAP_WITH_CUSTOM_SPACE_WITH_ISOLATE_MIXIN_WITH_ISOLATE_SCOPE_MIXIN_WITH_INTERNAL_ISOLATE_MIXIN_WITH_HEAP_INTERNALS_VTABLE.0.0.slots as *const rt::Table;
-        Context::exit(Local::<Context>::arrow(&PersistentBase::<Context>::get(&raw const (*this).context.base, WithIsolateMixin::<WithCppHeapWithCustomSpace, { CountersMode::NoCounters as u32 }>::v8_isolate(this as *const WithIsolateMixin<WithCppHeapWithCustomSpace, { CountersMode::NoCounters as u32 }>))));
-        PersistentBase::<Context>::reset(&raw mut (*this).context.base);
-        Global::<Context>::destroy(&raw mut (*this).context);
-        WithHeapInternalsVtable::<WithInternalIsolateMixin<WithIsolateScopeMixinTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixin>>::destroy(this as *mut WithHeapInternalsVtable<WithInternalIsolateMixin<WithIsolateScopeMixinTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixin>>);
-    }
-}
-
-impl
-    WithContextMixinVtable<
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
-    >
-{
-    #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::construct(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
+    pub unsafe fn construct_test_with_platform_with_cpp_heap_with_custom_space(this: *mut Self) {
+        WithHeapInternalsWithCppHeapWithCustomSpace::construct(
+            this as *mut WithHeapInternalsWithCppHeapWithCustomSpace,
+        );
         *(this as *mut *const rt::Table) =
-            &raw const WITH_CONTEXT_MIXIN_TEST_WITH_HEAP_INTERNALS_VTABLE.0.0.slots as *const rt::Table;
+            rt::table!(WITH_CONTEXT_MIXIN_TEST_WITH_PLATFORM_WITH_CPP_HEAP_WITH_CUSTOM_SPACE_VTABLE);
         (*this).context = Global::<Context>::new();
         let context = Context::make(
-            WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+            WithIsolateMixin::<WithCppHeapWithCustomSpace, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                this as *const WithIsolateMixin<WithCppHeapWithCustomSpace, { CountersMode::NoCounters as u32 }>,
             ),
             std::ptr::null_mut::<ExtensionConfiguration>(),
             MaybeLocal::<ObjectTemplate>::new(),
@@ -3782,26 +3896,69 @@ impl
         Context::enter(Local::<Context>::arrow(&raw const context));
         PersistentBase::<Context>::reset_with_isolate(
             &raw mut (*this).context.base,
-            WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+            WithIsolateMixin::<WithCppHeapWithCustomSpace, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                this as *const WithIsolateMixin<WithCppHeapWithCustomSpace, { CountersMode::NoCounters as u32 }>,
             ),
             &raw const context,
         );
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
+    pub unsafe fn destroy_test_with_platform_with_cpp_heap_with_custom_space(this: *mut Self) {
         *(this as *mut *const rt::Table) =
-            &raw const WITH_CONTEXT_MIXIN_TEST_WITH_HEAP_INTERNALS_VTABLE.0.0.slots as *const rt::Table;
+            rt::table!(WITH_CONTEXT_MIXIN_TEST_WITH_PLATFORM_WITH_CPP_HEAP_WITH_CUSTOM_SPACE_VTABLE);
         Context::exit(Local::<Context>::arrow(&PersistentBase::<Context>::get(
             &raw const (*this).context.base,
-            WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+            WithIsolateMixin::<WithCppHeapWithCustomSpace, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                this as *const WithIsolateMixin<WithCppHeapWithCustomSpace, { CountersMode::NoCounters as u32 }>,
             ),
         )));
         PersistentBase::<Context>::reset(&raw mut (*this).context.base);
         Global::<Context>::destroy(&raw mut (*this).context);
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::destroy(this as *mut WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
+        WithHeapInternalsWithCppHeapWithCustomSpace::destroy(this as *mut WithHeapInternalsWithCppHeapWithCustomSpace);
+    }
+}
+
+impl TestWithHeapInternalsAndContext {
+    #[inline]
+    pub unsafe fn construct_test_with_heap_internals(this: *mut Self) {
+        TestWithHeapInternals::construct(this as *mut TestWithHeapInternals);
+        *(this as *mut *const rt::Table) = rt::table!(WITH_CONTEXT_MIXIN_TEST_WITH_HEAP_INTERNALS_VTABLE);
+        (*this).context = Global::<Context>::new();
+        let context = Context::make(
+            WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+            ),
+            std::ptr::null_mut::<ExtensionConfiguration>(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
+            DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
+            std::ptr::null_mut::<MicrotaskQueue>(),
+            DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
+            DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
+        );
+        Context::enter(Local::<Context>::arrow(&raw const context));
+        PersistentBase::<Context>::reset_with_isolate(
+            &raw mut (*this).context.base,
+            WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+            ),
+            &raw const context,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn destroy_test_with_heap_internals(this: *mut Self) {
+        *(this as *mut *const rt::Table) = rt::table!(WITH_CONTEXT_MIXIN_TEST_WITH_HEAP_INTERNALS_VTABLE);
+        Context::exit(Local::<Context>::arrow(&PersistentBase::<Context>::get(
+            &raw const (*this).context.base,
+            WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+            ),
+        )));
+        PersistentBase::<Context>::reset(&raw mut (*this).context.base);
+        Global::<Context>::destroy(&raw mut (*this).context);
+        TestWithHeapInternals::destroy(this as *mut TestWithHeapInternals);
     }
 
     #[inline]
@@ -3813,8 +3970,8 @@ impl
     pub unsafe fn v8_context_test_with_heap_internals(this: *const Self) -> Local<Context> {
         PersistentBase::<Context>::get(
             &raw const (*this).context.base,
-            WithIsolateMixinTestWithPlatformWithCppHeap::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithCppHeap,
+            WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
             ),
         )
     }
@@ -3822,17 +3979,19 @@ impl
     #[inline]
     pub unsafe fn set_global_property_test_with_heap_internals(this: *mut Self, name: *const i8, value: Local<Value>) {
         check!(
-            Maybe::<bool>::from_just_mut(&mut v8_object::Object::set(
+            Maybe::<bool>::from_just_move(&mut v8_object::Object::set(
                 Local::<v8_object::Object>::arrow(&Context::global(Local::<Context>::arrow(
                     &Self::v8_context_test_with_heap_internals(this)
                 ))),
                 Self::v8_context_test_with_heap_internals(this),
-                Local::<Value>::from_local(
-                    WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithCppHeap>::new_string(
-                        this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
-                        name
-                    )
-                ),
+                Local::<Value>::from_local(WithIsolateScopeMixin::<
+                    WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+                >::new_string(
+                    this as *mut WithIsolateScopeMixin<
+                        WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+                    >,
+                    name
+                )),
                 value
             )),
             c"v8_context() ->Global() ->Set(v8_context(), TMixin::NewString(name), value) .FromJust()"
@@ -3840,100 +3999,18 @@ impl
     }
 }
 
-impl WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithStressCompactionWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin> {
+impl WithContextMixin<WithHeapInternals<WithInternalIsolateMixinWithStressCompaction>> {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WithHeapInternalsTestWithPlatformWithStressCompactionWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::construct(this as *mut WithHeapInternalsTestWithPlatformWithStressCompactionWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
-        *(this as *mut *const rt::Table) = &raw const WITH_CONTEXT_MIXIN_WITH_DEFAULT_PLATFORM_MIXIN_WITH_STRESS_COMPACTION_WITH_CPP_HEAP_WITH_ISOLATE_MIXIN_WITH_ISOLATE_SCOPE_MIXIN_WITH_INTERNAL_ISOLATE_MIXIN_WITH_HEAP_INTERNALS_VTABLE.0.0.slots as *const rt::Table;
-        (*this).context = Global::<Context>::new();
-        let context = Context::make(WithIsolateMixinTestWithPlatformWithStressCompactionWithCppHeap::v8_isolate(this as *const WithIsolateMixinTestWithPlatformWithStressCompactionWithCppHeap), std::ptr::null_mut::<ExtensionConfiguration>(), MaybeLocal::<ObjectTemplate>::new(), MaybeLocal::<Value>::new(), DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()), std::ptr::null_mut::<MicrotaskQueue>(), DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()), DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()));
-        Context::enter(Local::<Context>::arrow(&raw const context));
-        PersistentBase::<Context>::reset_with_isolate(&raw mut (*this).context.base, WithIsolateMixinTestWithPlatformWithStressCompactionWithCppHeap::v8_isolate(this as *const WithIsolateMixinTestWithPlatformWithStressCompactionWithCppHeap), &raw const context);
-    }
-
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        *(this as *mut *const rt::Table) = &raw const WITH_CONTEXT_MIXIN_WITH_DEFAULT_PLATFORM_MIXIN_WITH_STRESS_COMPACTION_WITH_CPP_HEAP_WITH_ISOLATE_MIXIN_WITH_ISOLATE_SCOPE_MIXIN_WITH_INTERNAL_ISOLATE_MIXIN_WITH_HEAP_INTERNALS_VTABLE.0.0.slots as *const rt::Table;
-        Context::exit(Local::<Context>::arrow(&PersistentBase::<Context>::get(&raw const (*this).context.base, WithIsolateMixinTestWithPlatformWithStressCompactionWithCppHeap::v8_isolate(this as *const WithIsolateMixinTestWithPlatformWithStressCompactionWithCppHeap))));
-        PersistentBase::<Context>::reset(&raw mut (*this).context.base);
-        Global::<Context>::destroy(&raw mut (*this).context);
-        WithHeapInternalsTestWithPlatformWithStressCompactionWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::destroy(this as *mut WithHeapInternalsTestWithPlatformWithStressCompactionWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
-    }
-}
-
-impl WithContextMixinVtable<WithHeapInternalsTestWithPlatformWithMemoryReducerMockPlatformMixinWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin> {
-    #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WithHeapInternalsTestWithPlatformWithMemoryReducerMockPlatformMixinWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::construct(this as *mut WithHeapInternalsTestWithPlatformWithMemoryReducerMockPlatformMixinWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
-        *(this as *mut *const rt::Table) = &raw const WITH_CONTEXT_MIXIN_WITH_DEFAULT_PLATFORM_MIXIN_WITH_MEMORY_REDUCER_MOCK_PLATFORM_MIXIN_WITH_CPP_HEAP_WITH_ISOLATE_MIXIN_WITH_ISOLATE_SCOPE_MIXIN_WITH_INTERNAL_ISOLATE_MIXIN_WITH_HEAP_INTERNALS_VTABLE.0.0.slots as *const rt::Table;
-        (*this).context = Global::<Context>::new();
-        let context = Context::make(WithIsolateMixinTestWithPlatformWithMemoryReducerMockPlatformMixinWithCppHeap::v8_isolate(this as *const WithIsolateMixinTestWithPlatformWithMemoryReducerMockPlatformMixinWithCppHeap), std::ptr::null_mut::<ExtensionConfiguration>(), MaybeLocal::<ObjectTemplate>::new(), MaybeLocal::<Value>::new(), DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()), std::ptr::null_mut::<MicrotaskQueue>(), DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()), DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()));
-        Context::enter(Local::<Context>::arrow(&raw const context));
-        PersistentBase::<Context>::reset_with_isolate(&raw mut (*this).context.base, WithIsolateMixinTestWithPlatformWithMemoryReducerMockPlatformMixinWithCppHeap::v8_isolate(this as *const WithIsolateMixinTestWithPlatformWithMemoryReducerMockPlatformMixinWithCppHeap), &raw const context);
-    }
-
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        *(this as *mut *const rt::Table) = &raw const WITH_CONTEXT_MIXIN_WITH_DEFAULT_PLATFORM_MIXIN_WITH_MEMORY_REDUCER_MOCK_PLATFORM_MIXIN_WITH_CPP_HEAP_WITH_ISOLATE_MIXIN_WITH_ISOLATE_SCOPE_MIXIN_WITH_INTERNAL_ISOLATE_MIXIN_WITH_HEAP_INTERNALS_VTABLE.0.0.slots as *const rt::Table;
-        Context::exit(Local::<Context>::arrow(&PersistentBase::<Context>::get(&raw const (*this).context.base, WithIsolateMixinTestWithPlatformWithMemoryReducerMockPlatformMixinWithCppHeap::v8_isolate(this as *const WithIsolateMixinTestWithPlatformWithMemoryReducerMockPlatformMixinWithCppHeap))));
-        PersistentBase::<Context>::reset(&raw mut (*this).context.base);
-        Global::<Context>::destroy(&raw mut (*this).context);
-        WithHeapInternalsTestWithPlatformWithMemoryReducerMockPlatformMixinWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin::destroy(this as *mut WithHeapInternalsTestWithPlatformWithMemoryReducerMockPlatformMixinWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin);
-    }
-}
-
-impl WithContextMixinTestWithPlatformWithCppHeapWithAllocationBeforeConfigureHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixinWithHeapInternals {
-    #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WithHeapInternalsVtable::<WithInternalIsolateMixin<WithIsolateScopeMixinTestWithPlatformWithCppHeapWithAllocationBeforeConfigureHeapWithIsolateMixin>>::construct(this as *mut WithHeapInternalsVtable<WithInternalIsolateMixin<WithIsolateScopeMixinTestWithPlatformWithCppHeapWithAllocationBeforeConfigureHeapWithIsolateMixin>>);
-        *(this as *mut *const rt::Table) = &raw const WITH_CONTEXT_MIXIN_TEST_WITH_PLATFORM_WITH_CPP_HEAP_WITH_ALLOCATION_BEFORE_CONFIGURE_HEAP_WITH_ISOLATE_MIXIN_WITH_ISOLATE_SCOPE_MIXIN_WITH_INTERNAL_ISOLATE_MIXIN_WITH_HEAP_INTERNALS_VTABLE.0.0.slots as *const rt::Table;
-        (*this).context = Global::<Context>::new();
-        let context = Context::make(WithIsolateMixin::<WithCppHeapWithAllocationBeforeConfigureHeap, { CountersMode::NoCounters as u32 }>::v8_isolate(this as *const WithIsolateMixin<WithCppHeapWithAllocationBeforeConfigureHeap, { CountersMode::NoCounters as u32 }>), std::ptr::null_mut::<ExtensionConfiguration>(), MaybeLocal::<ObjectTemplate>::new(), MaybeLocal::<Value>::new(), DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()), std::ptr::null_mut::<MicrotaskQueue>(), DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()), DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()));
-        Context::enter(Local::<Context>::arrow(&raw const context));
-        PersistentBase::<Context>::reset_with_isolate(&raw mut (*this).context.base, WithIsolateMixin::<WithCppHeapWithAllocationBeforeConfigureHeap, { CountersMode::NoCounters as u32 }>::v8_isolate(this as *const WithIsolateMixin<WithCppHeapWithAllocationBeforeConfigureHeap, { CountersMode::NoCounters as u32 }>), &raw const context);
-    }
-
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        *(this as *mut *const rt::Table) = &raw const WITH_CONTEXT_MIXIN_TEST_WITH_PLATFORM_WITH_CPP_HEAP_WITH_ALLOCATION_BEFORE_CONFIGURE_HEAP_WITH_ISOLATE_MIXIN_WITH_ISOLATE_SCOPE_MIXIN_WITH_INTERNAL_ISOLATE_MIXIN_WITH_HEAP_INTERNALS_VTABLE.0.0.slots as *const rt::Table;
-        Context::exit(Local::<Context>::arrow(&PersistentBase::<Context>::get(&raw const (*this).context.base, WithIsolateMixin::<WithCppHeapWithAllocationBeforeConfigureHeap, { CountersMode::NoCounters as u32 }>::v8_isolate(this as *const WithIsolateMixin<WithCppHeapWithAllocationBeforeConfigureHeap, { CountersMode::NoCounters as u32 }>))));
-        PersistentBase::<Context>::reset(&raw mut (*this).context.base);
-        Global::<Context>::destroy(&raw mut (*this).context);
-        WithHeapInternalsVtable::<WithInternalIsolateMixin<WithIsolateScopeMixinTestWithPlatformWithCppHeapWithAllocationBeforeConfigureHeapWithIsolateMixin>>::destroy(this as *mut WithHeapInternalsVtable<WithInternalIsolateMixin<WithIsolateScopeMixinTestWithPlatformWithCppHeapWithAllocationBeforeConfigureHeapWithIsolateMixin>>);
-    }
-}
-
-impl WithContextMixinTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixinWithHeapInternals_2 {
-    #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WithHeapInternalsVtable::<WithInternalIsolateMixin<WithIsolateScopeMixinTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixin_2>>::construct(this as *mut WithHeapInternalsVtable<WithInternalIsolateMixin<WithIsolateScopeMixinTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixin_2>>);
-        *(this as *mut *const rt::Table) = &raw const WITH_CONTEXT_MIXIN_TEST_WITH_PLATFORM_WITH_CPP_HEAP_WITH_CUSTOM_SPACE_WITH_ISOLATE_MIXIN_WITH_ISOLATE_SCOPE_MIXIN_WITH_INTERNAL_ISOLATE_MIXIN_WITH_HEAP_INTERNALS_2_VTABLE.0.0.slots as *const rt::Table;
-        (*this).context = Global::<Context>::new();
-        let context = Context::make(WithIsolateMixin::<unified_heap_snapshot_unittest::WithCppHeapWithCustomSpace, { CountersMode::NoCounters as u32 }>::v8_isolate(this as *const WithIsolateMixin<unified_heap_snapshot_unittest::WithCppHeapWithCustomSpace, { CountersMode::NoCounters as u32 }>), std::ptr::null_mut::<ExtensionConfiguration>(), MaybeLocal::<ObjectTemplate>::new(), MaybeLocal::<Value>::new(), DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()), std::ptr::null_mut::<MicrotaskQueue>(), DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()), DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()));
-        Context::enter(Local::<Context>::arrow(&raw const context));
-        PersistentBase::<Context>::reset_with_isolate(&raw mut (*this).context.base, WithIsolateMixin::<unified_heap_snapshot_unittest::WithCppHeapWithCustomSpace, { CountersMode::NoCounters as u32 }>::v8_isolate(this as *const WithIsolateMixin<unified_heap_snapshot_unittest::WithCppHeapWithCustomSpace, { CountersMode::NoCounters as u32 }>), &raw const context);
-    }
-
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        *(this as *mut *const rt::Table) = &raw const WITH_CONTEXT_MIXIN_TEST_WITH_PLATFORM_WITH_CPP_HEAP_WITH_CUSTOM_SPACE_WITH_ISOLATE_MIXIN_WITH_ISOLATE_SCOPE_MIXIN_WITH_INTERNAL_ISOLATE_MIXIN_WITH_HEAP_INTERNALS_2_VTABLE.0.0.slots as *const rt::Table;
-        Context::exit(Local::<Context>::arrow(&PersistentBase::<Context>::get(&raw const (*this).context.base, WithIsolateMixin::<unified_heap_snapshot_unittest::WithCppHeapWithCustomSpace, { CountersMode::NoCounters as u32 }>::v8_isolate(this as *const WithIsolateMixin<unified_heap_snapshot_unittest::WithCppHeapWithCustomSpace, { CountersMode::NoCounters as u32 }>))));
-        PersistentBase::<Context>::reset(&raw mut (*this).context.base);
-        Global::<Context>::destroy(&raw mut (*this).context);
-        WithHeapInternalsVtable::<WithInternalIsolateMixin<WithIsolateScopeMixinTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixin_2>>::destroy(this as *mut WithHeapInternalsVtable<WithInternalIsolateMixin<WithIsolateScopeMixinTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixin_2>>);
-    }
-}
-
-impl WithContextMixinVtable<WithZoneMixinTestWithIsolate> {
-    #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WithZoneMixinTestWithIsolate::construct(this as *mut WithZoneMixinTestWithIsolate);
+    pub unsafe fn construct_with_default_platform_mixin_with_stress_compaction(this: *mut Self) {
+        WithHeapInternals::<WithInternalIsolateMixinWithStressCompaction>::construct(
+            this as *mut WithHeapInternals<WithInternalIsolateMixinWithStressCompaction>,
+        );
         *(this as *mut *const rt::Table) =
-            &raw const WITH_CONTEXT_MIXIN_TEST_WITH_ISOLATE_AND_ZONE_VTABLE.0.0.slots as *const rt::Table;
+            rt::table!(WITH_CONTEXT_MIXIN_WITH_DEFAULT_PLATFORM_MIXIN_WITH_STRESS_COMPACTION_VTABLE);
         (*this).context = Global::<Context>::new();
         let context = Context::make(
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            WithIsolateMixin::<WithCppHeap<WithStressCompaction>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                this as *const WithIsolateMixin<WithCppHeap<WithStressCompaction>, { CountersMode::NoCounters as u32 }>,
             ),
             std::ptr::null_mut::<ExtensionConfiguration>(),
             MaybeLocal::<ObjectTemplate>::new(),
@@ -3946,30 +4023,213 @@ impl WithContextMixinVtable<WithZoneMixinTestWithIsolate> {
         Context::enter(Local::<Context>::arrow(&raw const context));
         PersistentBase::<Context>::reset_with_isolate(
             &raw mut (*this).context.base,
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            WithIsolateMixin::<WithCppHeap<WithStressCompaction>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                this as *const WithIsolateMixin<WithCppHeap<WithStressCompaction>, { CountersMode::NoCounters as u32 }>,
             ),
             &raw const context,
         );
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
+    pub unsafe fn destroy_with_default_platform_mixin_with_stress_compaction(this: *mut Self) {
         *(this as *mut *const rt::Table) =
-            &raw const WITH_CONTEXT_MIXIN_TEST_WITH_ISOLATE_AND_ZONE_VTABLE.0.0.slots as *const rt::Table;
+            rt::table!(WITH_CONTEXT_MIXIN_WITH_DEFAULT_PLATFORM_MIXIN_WITH_STRESS_COMPACTION_VTABLE);
         Context::exit(Local::<Context>::arrow(&PersistentBase::<Context>::get(
             &raw const (*this).context.base,
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            WithIsolateMixin::<WithCppHeap<WithStressCompaction>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                this as *const WithIsolateMixin<WithCppHeap<WithStressCompaction>, { CountersMode::NoCounters as u32 }>,
             ),
         )));
         PersistentBase::<Context>::reset(&raw mut (*this).context.base);
         Global::<Context>::destroy(&raw mut (*this).context);
-        WithZoneMixinTestWithIsolate::destroy(this as *mut WithZoneMixinTestWithIsolate);
+        WithHeapInternals::<WithInternalIsolateMixinWithStressCompaction>::destroy(
+            this as *mut WithHeapInternals<WithInternalIsolateMixinWithStressCompaction>,
+        );
     }
 }
 
-impl<TMixin: Copy> WithContextMixinVtable<TMixin> {
+impl WithContextMixin<WithHeapInternals<WithInternalIsolateMixinWithMemoryReducerMockPlatformMixin>> {
+    #[inline]
+    pub unsafe fn construct_with_default_platform_mixin_with_memory_reducer_mock_platform_mixin(this: *mut Self) {
+        WithHeapInternals::<WithInternalIsolateMixinWithMemoryReducerMockPlatformMixin>::construct(
+            this as *mut WithHeapInternals<WithInternalIsolateMixinWithMemoryReducerMockPlatformMixin>,
+        );
+        *(this as *mut *const rt::Table) =
+            rt::table!(WITH_CONTEXT_MIXIN_WITH_DEFAULT_PLATFORM_MIXIN_WITH_MEMORY_REDUCER_MOCK_PLATFORM_MIXIN_VTABLE);
+        (*this).context = Global::<Context>::new();
+        let context = Context::make(WithIsolateMixin::<WithCppHeap<WithMemoryReducerMockPlatformMixin>, { CountersMode::NoCounters as u32 }>::v8_isolate(this as *const WithIsolateMixin<WithCppHeap<WithMemoryReducerMockPlatformMixin>, { CountersMode::NoCounters as u32 }>), std::ptr::null_mut::<ExtensionConfiguration>(), MaybeLocal::<ObjectTemplate>::new(), MaybeLocal::<Value>::new(), DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()), std::ptr::null_mut::<MicrotaskQueue>(), DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()), DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()));
+        Context::enter(Local::<Context>::arrow(&raw const context));
+        PersistentBase::<Context>::reset_with_isolate(&raw mut (*this).context.base, WithIsolateMixin::<WithCppHeap<WithMemoryReducerMockPlatformMixin>, { CountersMode::NoCounters as u32 }>::v8_isolate(this as *const WithIsolateMixin<WithCppHeap<WithMemoryReducerMockPlatformMixin>, { CountersMode::NoCounters as u32 }>), &raw const context);
+    }
+
+    #[inline]
+    pub unsafe fn destroy_with_default_platform_mixin_with_memory_reducer_mock_platform_mixin(this: *mut Self) {
+        *(this as *mut *const rt::Table) =
+            rt::table!(WITH_CONTEXT_MIXIN_WITH_DEFAULT_PLATFORM_MIXIN_WITH_MEMORY_REDUCER_MOCK_PLATFORM_MIXIN_VTABLE);
+        Context::exit(
+            Local::<Context>::arrow(
+                &PersistentBase::<Context>::get(
+                    &raw const (*this).context.base,
+                    WithIsolateMixin::<
+                        WithCppHeap<WithMemoryReducerMockPlatformMixin>,
+                        { CountersMode::NoCounters as u32 },
+                    >::v8_isolate(
+                        this as *const WithIsolateMixin<
+                            WithCppHeap<WithMemoryReducerMockPlatformMixin>,
+                            { CountersMode::NoCounters as u32 },
+                        >,
+                    ),
+                ),
+            ),
+        );
+        PersistentBase::<Context>::reset(&raw mut (*this).context.base);
+        Global::<Context>::destroy(&raw mut (*this).context);
+        WithHeapInternals::<WithInternalIsolateMixinWithMemoryReducerMockPlatformMixin>::destroy(
+            this as *mut WithHeapInternals<WithInternalIsolateMixinWithMemoryReducerMockPlatformMixin>,
+        );
+    }
+}
+
+impl WithContextMixin<WithHeapInternalsWithCppHeapWithAllocationBeforeConfigureHeap> {
+    #[inline]
+    pub unsafe fn construct_test_with_platform_with_cpp_heap_with_allocation_before_configure_heap(this: *mut Self) {
+        WithHeapInternalsWithCppHeapWithAllocationBeforeConfigureHeap::construct(
+            this as *mut WithHeapInternalsWithCppHeapWithAllocationBeforeConfigureHeap,
+        );
+        *(this as *mut *const rt::Table) = rt::table!(
+            WITH_CONTEXT_MIXIN_TEST_WITH_PLATFORM_WITH_CPP_HEAP_WITH_ALLOCATION_BEFORE_CONFIGURE_HEAP_VTABLE
+        );
+        (*this).context = Global::<Context>::new();
+        let context = Context::make(WithIsolateMixin::<WithCppHeapWithAllocationBeforeConfigureHeap, { CountersMode::NoCounters as u32 }>::v8_isolate(this as *const WithIsolateMixin<WithCppHeapWithAllocationBeforeConfigureHeap, { CountersMode::NoCounters as u32 }>), std::ptr::null_mut::<ExtensionConfiguration>(), MaybeLocal::<ObjectTemplate>::new(), MaybeLocal::<Value>::new(), DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()), std::ptr::null_mut::<MicrotaskQueue>(), DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()), DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()));
+        Context::enter(Local::<Context>::arrow(&raw const context));
+        PersistentBase::<Context>::reset_with_isolate(&raw mut (*this).context.base, WithIsolateMixin::<WithCppHeapWithAllocationBeforeConfigureHeap, { CountersMode::NoCounters as u32 }>::v8_isolate(this as *const WithIsolateMixin<WithCppHeapWithAllocationBeforeConfigureHeap, { CountersMode::NoCounters as u32 }>), &raw const context);
+    }
+
+    #[inline]
+    pub unsafe fn destroy_test_with_platform_with_cpp_heap_with_allocation_before_configure_heap(this: *mut Self) {
+        *(this as *mut *const rt::Table) = rt::table!(
+            WITH_CONTEXT_MIXIN_TEST_WITH_PLATFORM_WITH_CPP_HEAP_WITH_ALLOCATION_BEFORE_CONFIGURE_HEAP_VTABLE
+        );
+        Context::exit(Local::<Context>::arrow(&PersistentBase::<Context>::get(&raw const (*this).context.base, WithIsolateMixin::<WithCppHeapWithAllocationBeforeConfigureHeap, { CountersMode::NoCounters as u32 }>::v8_isolate(this as *const WithIsolateMixin<WithCppHeapWithAllocationBeforeConfigureHeap, { CountersMode::NoCounters as u32 }>))));
+        PersistentBase::<Context>::reset(&raw mut (*this).context.base);
+        Global::<Context>::destroy(&raw mut (*this).context);
+        WithHeapInternalsWithCppHeapWithAllocationBeforeConfigureHeap::destroy(
+            this as *mut WithHeapInternalsWithCppHeapWithAllocationBeforeConfigureHeap,
+        );
+    }
+}
+
+impl WithContextMixin<WithHeapInternalsWithCppHeapWithCustomSpace_2> {
+    #[inline]
+    pub unsafe fn construct_test_with_platform_with_cpp_heap_with_custom_space(this: *mut Self) {
+        WithHeapInternalsWithCppHeapWithCustomSpace_2::construct(
+            this as *mut WithHeapInternalsWithCppHeapWithCustomSpace_2,
+        );
+        *(this as *mut *const rt::Table) =
+            rt::table!(WITH_CONTEXT_MIXIN_TEST_WITH_PLATFORM_WITH_CPP_HEAP_WITH_CUSTOM_SPACE_2_VTABLE);
+        (*this).context = Global::<Context>::new();
+        let context = Context::make(
+            WithIsolateMixin::<
+                unified_heap_snapshot_unittest::WithCppHeapWithCustomSpace,
+                { CountersMode::NoCounters as u32 },
+            >::v8_isolate(
+                this as *const WithIsolateMixin<
+                    unified_heap_snapshot_unittest::WithCppHeapWithCustomSpace,
+                    { CountersMode::NoCounters as u32 },
+                >,
+            ),
+            std::ptr::null_mut::<ExtensionConfiguration>(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
+            DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
+            std::ptr::null_mut::<MicrotaskQueue>(),
+            DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
+            DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
+        );
+        Context::enter(Local::<Context>::arrow(&raw const context));
+        PersistentBase::<Context>::reset_with_isolate(
+            &raw mut (*this).context.base,
+            WithIsolateMixin::<
+                unified_heap_snapshot_unittest::WithCppHeapWithCustomSpace,
+                { CountersMode::NoCounters as u32 },
+            >::v8_isolate(
+                this as *const WithIsolateMixin<
+                    unified_heap_snapshot_unittest::WithCppHeapWithCustomSpace,
+                    { CountersMode::NoCounters as u32 },
+                >,
+            ),
+            &raw const context,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn destroy_test_with_platform_with_cpp_heap_with_custom_space(this: *mut Self) {
+        *(this as *mut *const rt::Table) =
+            rt::table!(WITH_CONTEXT_MIXIN_TEST_WITH_PLATFORM_WITH_CPP_HEAP_WITH_CUSTOM_SPACE_2_VTABLE);
+        Context::exit(Local::<Context>::arrow(&PersistentBase::<Context>::get(
+            &raw const (*this).context.base,
+            WithIsolateMixin::<
+                unified_heap_snapshot_unittest::WithCppHeapWithCustomSpace,
+                { CountersMode::NoCounters as u32 },
+            >::v8_isolate(
+                this as *const WithIsolateMixin<
+                    unified_heap_snapshot_unittest::WithCppHeapWithCustomSpace,
+                    { CountersMode::NoCounters as u32 },
+                >,
+            ),
+        )));
+        PersistentBase::<Context>::reset(&raw mut (*this).context.base);
+        Global::<Context>::destroy(&raw mut (*this).context);
+        WithHeapInternalsWithCppHeapWithCustomSpace_2::destroy(
+            this as *mut WithHeapInternalsWithCppHeapWithCustomSpace_2,
+        );
+    }
+}
+
+impl WithContextMixin<TestWithIsolateAndZone> {
+    #[inline]
+    pub unsafe fn construct_test_with_isolate_and_zone(this: *mut Self) {
+        TestWithIsolateAndZone::construct(this as *mut TestWithIsolateAndZone);
+        *(this as *mut *const rt::Table) = rt::table!(WITH_CONTEXT_MIXIN_TEST_WITH_ISOLATE_AND_ZONE_VTABLE);
+        (*this).context = Global::<Context>::new();
+        let context = Context::make(
+            WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
+            ),
+            std::ptr::null_mut::<ExtensionConfiguration>(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
+            DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
+            std::ptr::null_mut::<MicrotaskQueue>(),
+            DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
+            DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
+        );
+        Context::enter(Local::<Context>::arrow(&raw const context));
+        PersistentBase::<Context>::reset_with_isolate(
+            &raw mut (*this).context.base,
+            WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
+            ),
+            &raw const context,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn destroy_test_with_isolate_and_zone(this: *mut Self) {
+        *(this as *mut *const rt::Table) = rt::table!(WITH_CONTEXT_MIXIN_TEST_WITH_ISOLATE_AND_ZONE_VTABLE);
+        Context::exit(Local::<Context>::arrow(&PersistentBase::<Context>::get(
+            &raw const (*this).context.base,
+            WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
+            ),
+        )));
+        PersistentBase::<Context>::reset(&raw mut (*this).context.base);
+        Global::<Context>::destroy(&raw mut (*this).context);
+        TestWithIsolateAndZone::destroy(this as *mut TestWithIsolateAndZone);
+    }
+}
+
+impl<TMixin: Copy> WithContextMixin<TMixin> {
     #[inline]
     pub unsafe fn context(this: *const Self) -> Local<Context> { Self::v8_context(this) }
 
@@ -3977,8 +4237,8 @@ impl<TMixin: Copy> WithContextMixinVtable<TMixin> {
     pub unsafe fn v8_context(this: *const Self) -> Local<Context> {
         PersistentBase::<Context>::get(
             &raw const (*this).context.base,
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+            WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
             ),
         )
     }
@@ -3986,17 +4246,10 @@ impl<TMixin: Copy> WithContextMixinVtable<TMixin> {
     #[inline]
     pub unsafe fn set_global_property(this: *mut Self, name: *const i8, value: Local<Value>) {
         check!(
-            Maybe::<bool>::from_just_mut(&mut v8_object::Object::set(
+            Maybe::<bool>::from_just_move(&mut v8_object::Object::set(
                 Local::<v8_object::Object>::arrow(&Context::global(Local::<Context>::arrow(&Self::v8_context(this)))),
                 Self::v8_context(this),
-                Local::<Value>::from_local(WithIsolateScopeMixinVtable::<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >::new_string(
-                    this as *mut WithIsolateScopeMixinVtable<
-                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                    >,
-                    name
-                )),
+                Local::<Value>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, name)),
                 value
             )),
             c"v8_context() ->Global() ->Set(v8_context(), TMixin::NewString(name), value) .FromJust()"
@@ -4006,34 +4259,34 @@ impl<TMixin: Copy> WithContextMixinVtable<TMixin> {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct WithContextMixinVtable_2<TMixin> {
-    pub destroy: unsafe fn(*mut WithContextMixinVtable<TMixin>),
-    pub delete: unsafe fn(*mut WithContextMixinVtable<TMixin>),
-    pub set_up: unsafe fn(*mut WithContextMixinVtable<TMixin>),
-    pub tear_down: unsafe fn(*mut WithContextMixinVtable<TMixin>),
-    pub test_body: unsafe fn(*mut WithContextMixinVtable<TMixin>),
-    pub setup: unsafe fn(*mut WithContextMixinVtable<TMixin>) -> *mut TestSetupShouldBeSpelledSetUp,
+pub struct WithContextMixinVtable<TMixin> {
+    pub destroy: unsafe fn(*mut WithContextMixin<TMixin>),
+    pub delete: unsafe fn(*mut WithContextMixin<TMixin>),
+    pub set_up: unsafe fn(*mut WithContextMixin<TMixin>),
+    pub tear_down: unsafe fn(*mut WithContextMixin<TMixin>),
+    pub test_body: unsafe fn(*mut WithContextMixin<TMixin>),
+    pub setup: unsafe fn(*mut WithContextMixin<TMixin>) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-pub static WITH_CONTEXT_MIXIN_TEST_WITH_PLATFORM_VTABLE: rt::Const<(
+pub static WITH_CONTEXT_MIXIN_TEST_WITH_PLATFORM_WITH_ISOLATE_MIXIN_VTABLE: rt::Const<(
     rt::VTable<
-        WithContextMixinVtable_2<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinEnableCounters>,
+        WithContextMixinVtable<
+            WithIsolateScopeMixin<WithIsolateMixin<TestWithPlatform, { CountersMode::EnableCounters as u32 }>>,
         >,
     >,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: WithContextMixinVtable_2::<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinEnableCounters>,
+    slots: WithContextMixinVtable::<
+        WithIsolateScopeMixin<WithIsolateMixin<TestWithPlatform, { CountersMode::EnableCounters as u32 }>>,
     > {
-        destroy: WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinEnableCounters>,
-        >::destroy,
+        destroy: WithContextMixin::<
+            WithIsolateScopeMixin<WithIsolateMixin<TestWithPlatform, { CountersMode::EnableCounters as u32 }>>,
+        >::destroy_test_with_platform_with_isolate_mixin,
         delete: |p0| unsafe {
-            WithContextMixinVtable::<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinEnableCounters>,
-            >::destroy(p0);
+            WithContextMixin::<
+                WithIsolateScopeMixin<WithIsolateMixin<TestWithPlatform, { CountersMode::EnableCounters as u32 }>>,
+            >::destroy_test_with_platform_with_isolate_mixin(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
@@ -4043,25 +4296,17 @@ pub static WITH_CONTEXT_MIXIN_TEST_WITH_PLATFORM_VTABLE: rt::Const<(
     },
 },));
 
+pub type TestWithContextVtable = WithContextMixinVtable<TestWithIsolate>;
+
 pub static WITH_CONTEXT_MIXIN_TEST_WITH_ISOLATE_WITH_ISOLATE_SCOPE_MIXIN_VTABLE: rt::Const<(
-    rt::VTable<
-        WithContextMixinVtable_2<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >,
-    >,
+    rt::VTable<TestWithContextVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: WithContextMixinVtable_2::<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    > {
-        destroy: WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy,
+    slots: TestWithContextVtable {
+        destroy: TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin,
         delete: |p0| unsafe {
-            WithContextMixinVtable::<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >::destroy(p0);
+            TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
@@ -4072,16 +4317,16 @@ pub static WITH_CONTEXT_MIXIN_TEST_WITH_ISOLATE_WITH_ISOLATE_SCOPE_MIXIN_VTABLE:
 },));
 
 pub static WITH_CONTEXT_MIXIN_COMPILE_TYPE_VTABLE: rt::Const<(
-    rt::VTable<WithContextMixinVtable_2<WithIsolateScopeMixinVtable<WithIsolateMixinCompileType>>>,
-    rt::VTable<WithParamInterface<CompileType>>,
+    rt::VTable<WithContextMixinVtable<WithIsolateScopeMixinCompileType>>,
+    rt::VTable<WithParamInterfaceVtable<CompileType>>,
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: WithContextMixinVtable_2::<WithIsolateScopeMixinVtable<WithIsolateMixinCompileType>> {
-            destroy: WithContextMixinVtable::<WithIsolateScopeMixinVtable<WithIsolateMixinCompileType>>::destroy,
+        slots: WithContextMixinVtable::<WithIsolateScopeMixinCompileType> {
+            destroy: WithContextMixin::<WithIsolateScopeMixinCompileType>::destroy_compile_type,
             delete: |p0| unsafe {
-                WithContextMixinVtable::<WithIsolateScopeMixinVtable<WithIsolateMixinCompileType>>::destroy(p0);
+                WithContextMixin::<WithIsolateScopeMixinCompileType>::destroy_compile_type(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
             set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
@@ -4092,30 +4337,30 @@ pub static WITH_CONTEXT_MIXIN_COMPILE_TYPE_VTABLE: rt::Const<(
     },
     rt::VTable {
         offset_to_top: -(offset_of!(
-            WithContextMixinVtable<WithIsolateScopeMixinVtable<WithIsolateMixinCompileType>>,
+            WithContextMixin<WithIsolateScopeMixinCompileType>,
             base.base.base.base.base_with_param_interface
         ) as isize),
         type_info: std::ptr::null(),
-        slots: WithParamInterface::<CompileType> {
+        slots: WithParamInterfaceVtable::<CompileType> {
             destroy: |p0| unsafe {
-                WithContextMixinVtable::<WithIsolateScopeMixinVtable<WithIsolateMixinCompileType>>::destroy(
-                    (p0 as *mut u8).sub(offset_of!(
-                        WithContextMixinVtable<WithIsolateScopeMixinVtable<WithIsolateMixinCompileType>>,
+                WithContextMixin::<WithIsolateScopeMixinCompileType>::destroy_compile_type((p0 as *mut u8).sub(
+                    offset_of!(
+                        WithContextMixin<WithIsolateScopeMixinCompileType>,
                         base.base.base.base.base_with_param_interface
-                    ))
-                        as *mut WithContextMixinVtable<WithIsolateScopeMixinVtable<WithIsolateMixinCompileType>>,
+                    ),
                 )
+                    as *mut WithContextMixin<WithIsolateScopeMixinCompileType>)
             },
             delete: |p0| unsafe {
-                WithContextMixinVtable::<WithIsolateScopeMixinVtable<WithIsolateMixinCompileType>>::destroy(
-                    (p0 as *mut u8).sub(offset_of!(
-                        WithContextMixinVtable<WithIsolateScopeMixinVtable<WithIsolateMixinCompileType>>,
+                WithContextMixin::<WithIsolateScopeMixinCompileType>::destroy_compile_type((p0 as *mut u8).sub(
+                    offset_of!(
+                        WithContextMixin<WithIsolateScopeMixinCompileType>,
                         base.base.base.base.base_with_param_interface
-                    ))
-                        as *mut WithContextMixinVtable<WithIsolateScopeMixinVtable<WithIsolateMixinCompileType>>,
-                );
+                    ),
+                )
+                    as *mut WithContextMixin<WithIsolateScopeMixinCompileType>);
                 rt::operator_delete((p0 as *mut u8).sub(offset_of!(
-                    WithContextMixinVtable<WithIsolateScopeMixinVtable<WithIsolateMixinCompileType>>,
+                    WithContextMixin<WithIsolateScopeMixinCompileType>,
                     base.base.base.base.base_with_param_interface
                 )) as *mut rt::c_void);
             },
@@ -4124,18 +4369,45 @@ pub static WITH_CONTEXT_MIXIN_COMPILE_TYPE_VTABLE: rt::Const<(
     },
 ));
 
+pub type TestJSSharedMemoryWithContextVtable = WithContextMixinVtable<
+    WithIsolateScopeMixin<WithIsolateMixin<TestJSSharedMemoryWithPlatform, { CountersMode::NoCounters as u32 }>>,
+>;
+
 pub static WITH_CONTEXT_MIXIN_TEST_JS_SHARED_MEMORY_WITH_PLATFORM_VTABLE: rt::Const<(
-    rt::VTable<WithContextMixinVtable_2<WithIsolateScopeMixinVtable<WithIsolateMixinTestJSSharedMemoryWithPlatform>>>,
+    rt::VTable<TestJSSharedMemoryWithContextVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots:
-        WithContextMixinVtable_2::<WithIsolateScopeMixinVtable<WithIsolateMixinTestJSSharedMemoryWithPlatform>> {
-            destroy: WithContextMixinVtable::<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestJSSharedMemoryWithPlatform>,
-            >::destroy,
+    slots: TestJSSharedMemoryWithContextVtable {
+        destroy: TestJSSharedMemoryWithContext::destroy_test_js_shared_memory_with_platform,
+        delete: |p0| unsafe {
+            TestJSSharedMemoryWithContext::destroy_test_js_shared_memory_with_platform(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: |p0| rt::pure_virtual(),
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
+
+pub type TestShadowRealmWithContextVtable = WithContextMixinVtable<
+    WithIsolateScopeMixin<
+        WithIsolateMixin<
+            WithDefaultPlatformMixin<WithShadowRealmFeatureFlagsMixin>,
+            { CountersMode::NoCounters as u32 },
+        >,
+    >,
+>;
+
+pub static WITH_CONTEXT_MIXIN_TEST_VTABLE: rt::Const<(rt::VTable<TestShadowRealmWithContextVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: TestShadowRealmWithContextVtable {
+            destroy: TestShadowRealmWithContext::destroy_test,
             delete: |p0| unsafe {
-                WithContextMixinVtable::<WithIsolateScopeMixinVtable<WithIsolateMixinTestJSSharedMemoryWithPlatform>>::destroy(p0);
+                TestShadowRealmWithContext::destroy_test(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
             set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
@@ -4143,87 +4415,33 @@ pub static WITH_CONTEXT_MIXIN_TEST_JS_SHARED_MEMORY_WITH_PLATFORM_VTABLE: rt::Co
             test_body: |p0| rt::pure_virtual(),
             setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
         },
-},));
+    },));
 
-pub static WITH_CONTEXT_MIXIN_TEST_VTABLE: rt::Const<(
-    rt::VTable<
-        WithContextMixinVtable_2<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithShadowRealmFeatureFlagsMixinWithDefaultPlatformMixin>,
-        >,
-    >,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: WithContextMixinVtable_2::<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithShadowRealmFeatureFlagsMixinWithDefaultPlatformMixin>,
-    > {
-        destroy: WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithShadowRealmFeatureFlagsMixinWithDefaultPlatformMixin>,
-        >::destroy,
-        delete: |p0| unsafe {
-            WithContextMixinVtable::<
-                WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithShadowRealmFeatureFlagsMixinWithDefaultPlatformMixin,
-                >,
-            >::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: |p0| rt::pure_virtual(),
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
-    },
-},));
-
-pub static WITH_CONTEXT_MIXIN_TEST_WITH_ISOLATE_WITH_FINALIZATION_REGISTRY_MIXIN_VTABLE: rt::Const<(
-    rt::VTable<WithContextMixinVtable_2<WithFinalizationRegistryMixin>>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: WithContextMixinVtable_2::<WithFinalizationRegistryMixin> {
-        destroy: WithContextMixinVtable::<WithFinalizationRegistryMixin>::destroy,
-        delete: |p0| unsafe {
-            WithContextMixinVtable::<WithFinalizationRegistryMixin>::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: |p0| rt::pure_virtual(),
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
-    },
-},));
-
-pub type WithContextMixinVtableTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixinWithHeapInternals =
-    WithContextMixinVtable_2<
-        WithHeapInternalsVtable<
-            WithInternalIsolateMixin<WithIsolateScopeMixinTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixin>,
-        >,
-    >;
-
-pub static WITH_CONTEXT_MIXIN_TEST_WITH_PLATFORM_WITH_CPP_HEAP_WITH_CUSTOM_SPACE_WITH_ISOLATE_MIXIN_WITH_ISOLATE_SCOPE_MIXIN_WITH_INTERNAL_ISOLATE_MIXIN_WITH_HEAP_INTERNALS_VTABLE: rt::Const<(rt::VTable<WithContextMixinVtableTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixinWithHeapInternals>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: WithContextMixinVtableTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixinWithHeapInternals { destroy: WithContextMixinTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixinWithHeapInternals::destroy, delete: |p0| unsafe {
-        WithContextMixinTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixinWithHeapInternals::destroy(p0);
+pub static WITH_CONTEXT_MIXIN_TEST_WITH_ISOLATE_WITH_FINALIZATION_REGISTRY_MIXIN_VTABLE: rt::Const<(rt::VTable<WithContextMixinVtable<WithFinalizationRegistryMixin>>, )> = rt::Const::new((
+    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: WithContextMixinVtable::<WithFinalizationRegistryMixin> { destroy: WithContextMixin::<WithFinalizationRegistryMixin>::destroy_test_with_isolate_with_finalization_registry_mixin, delete: |p0| unsafe {
+        WithContextMixin::<WithFinalizationRegistryMixin>::destroy_test_with_isolate_with_finalization_registry_mixin(p0);
         rt::operator_delete(p0 as *mut rt::c_void);
     }, set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) }, tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) }, test_body: |p0| rt::pure_virtual(), setup: |p0| unsafe { Test::setup(p0 as *mut Test) } } },
 ));
+
+pub static WITH_CONTEXT_MIXIN_TEST_WITH_PLATFORM_WITH_CPP_HEAP_WITH_CUSTOM_SPACE_VTABLE: rt::Const<(rt::VTable<WithContextMixinVtable<WithHeapInternalsWithCppHeapWithCustomSpace>>, )> = rt::Const::new((
+    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: WithContextMixinVtable::<WithHeapInternalsWithCppHeapWithCustomSpace> { destroy: WithContextMixin::<WithHeapInternalsWithCppHeapWithCustomSpace>::destroy_test_with_platform_with_cpp_heap_with_custom_space, delete: |p0| unsafe {
+        WithContextMixin::<WithHeapInternalsWithCppHeapWithCustomSpace>::destroy_test_with_platform_with_cpp_heap_with_custom_space(p0);
+        rt::operator_delete(p0 as *mut rt::c_void);
+    }, set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) }, tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) }, test_body: |p0| rt::pure_virtual(), setup: |p0| unsafe { Test::setup(p0 as *mut Test) } } },
+));
+
+pub type TestWithHeapInternalsAndContextVtable = WithContextMixinVtable<TestWithHeapInternals>;
 
 pub static WITH_CONTEXT_MIXIN_TEST_WITH_HEAP_INTERNALS_VTABLE: rt::Const<(
-    rt::VTable<
-        WithContextMixinVtable_2<
-            WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
-        >,
-    >,
+    rt::VTable<TestWithHeapInternalsAndContextVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: WithContextMixinVtable_2::<
-        WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
-    > {
-        destroy: WithContextMixinVtable::<
-            WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin,
-        >::destroy,
+    slots: TestWithHeapInternalsAndContextVtable {
+        destroy: TestWithHeapInternalsAndContext::destroy_test_with_heap_internals,
         delete: |p0| unsafe {
-            WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::destroy(p0);
+            TestWithHeapInternalsAndContext::destroy_test_with_heap_internals(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
@@ -4233,59 +4451,59 @@ pub static WITH_CONTEXT_MIXIN_TEST_WITH_HEAP_INTERNALS_VTABLE: rt::Const<(
     },
 },));
 
-pub static WITH_CONTEXT_MIXIN_WITH_DEFAULT_PLATFORM_MIXIN_WITH_STRESS_COMPACTION_WITH_CPP_HEAP_WITH_ISOLATE_MIXIN_WITH_ISOLATE_SCOPE_MIXIN_WITH_INTERNAL_ISOLATE_MIXIN_WITH_HEAP_INTERNALS_VTABLE: rt::Const<(rt::VTable<WithContextMixinVtable_2<WithHeapInternalsTestWithPlatformWithStressCompactionWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: WithContextMixinVtable_2::<WithHeapInternalsTestWithPlatformWithStressCompactionWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin> { destroy: WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithStressCompactionWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::destroy, delete: |p0| unsafe {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithStressCompactionWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::destroy(p0);
+pub static WITH_CONTEXT_MIXIN_WITH_DEFAULT_PLATFORM_MIXIN_WITH_STRESS_COMPACTION_VTABLE: rt::Const<(rt::VTable<WithContextMixinVtable<WithHeapInternals<WithInternalIsolateMixinWithStressCompaction>>>, )> = rt::Const::new((
+    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: WithContextMixinVtable::<WithHeapInternals<WithInternalIsolateMixinWithStressCompaction>> { destroy: WithContextMixin::<WithHeapInternals<WithInternalIsolateMixinWithStressCompaction>>::destroy_with_default_platform_mixin_with_stress_compaction, delete: |p0| unsafe {
+        WithContextMixin::<WithHeapInternals<WithInternalIsolateMixinWithStressCompaction>>::destroy_with_default_platform_mixin_with_stress_compaction(p0);
         rt::operator_delete(p0 as *mut rt::c_void);
     }, set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) }, tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) }, test_body: |p0| rt::pure_virtual(), setup: |p0| unsafe { Test::setup(p0 as *mut Test) } } },
 ));
 
-pub static WITH_CONTEXT_MIXIN_WITH_DEFAULT_PLATFORM_MIXIN_WITH_MEMORY_REDUCER_MOCK_PLATFORM_MIXIN_WITH_CPP_HEAP_WITH_ISOLATE_MIXIN_WITH_ISOLATE_SCOPE_MIXIN_WITH_INTERNAL_ISOLATE_MIXIN_WITH_HEAP_INTERNALS_VTABLE: rt::Const<(rt::VTable<WithContextMixinVtable_2<WithHeapInternalsTestWithPlatformWithMemoryReducerMockPlatformMixinWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: WithContextMixinVtable_2::<WithHeapInternalsTestWithPlatformWithMemoryReducerMockPlatformMixinWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin> { destroy: WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithMemoryReducerMockPlatformMixinWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::destroy, delete: |p0| unsafe {
-        WithContextMixinVtable::<WithHeapInternalsTestWithPlatformWithMemoryReducerMockPlatformMixinWithCppHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixin>::destroy(p0);
+pub static WITH_CONTEXT_MIXIN_WITH_DEFAULT_PLATFORM_MIXIN_WITH_MEMORY_REDUCER_MOCK_PLATFORM_MIXIN_VTABLE: rt::Const<(
+    rt::VTable<WithContextMixinVtable<WithHeapInternals<WithInternalIsolateMixinWithMemoryReducerMockPlatformMixin>>>,
+)> = rt::Const::new((
+    rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots:
+            WithContextMixinVtable::<WithHeapInternals<WithInternalIsolateMixinWithMemoryReducerMockPlatformMixin>> {
+                destroy: WithContextMixin::<
+                    WithHeapInternals<WithInternalIsolateMixinWithMemoryReducerMockPlatformMixin>,
+                >::destroy_with_default_platform_mixin_with_memory_reducer_mock_platform_mixin,
+                delete: |p0| unsafe {
+                    WithContextMixin::<WithHeapInternals<WithInternalIsolateMixinWithMemoryReducerMockPlatformMixin>>::destroy_with_default_platform_mixin_with_memory_reducer_mock_platform_mixin(p0);
+                    rt::operator_delete(p0 as *mut rt::c_void);
+                },
+                set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+                tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+                test_body: |p0| rt::pure_virtual(),
+                setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            },
+    },
+));
+
+pub static WITH_CONTEXT_MIXIN_TEST_WITH_PLATFORM_WITH_CPP_HEAP_WITH_ALLOCATION_BEFORE_CONFIGURE_HEAP_VTABLE: rt::Const<(rt::VTable<WithContextMixinVtable<WithHeapInternalsWithCppHeapWithAllocationBeforeConfigureHeap>>, )> = rt::Const::new((
+    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: WithContextMixinVtable::<WithHeapInternalsWithCppHeapWithAllocationBeforeConfigureHeap> { destroy: WithContextMixin::<WithHeapInternalsWithCppHeapWithAllocationBeforeConfigureHeap>::destroy_test_with_platform_with_cpp_heap_with_allocation_before_configure_heap, delete: |p0| unsafe {
+        WithContextMixin::<WithHeapInternalsWithCppHeapWithAllocationBeforeConfigureHeap>::destroy_test_with_platform_with_cpp_heap_with_allocation_before_configure_heap(p0);
         rt::operator_delete(p0 as *mut rt::c_void);
     }, set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) }, tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) }, test_body: |p0| rt::pure_virtual(), setup: |p0| unsafe { Test::setup(p0 as *mut Test) } } },
 ));
 
-pub type WithContextMixinVtableTestWithPlatformWithCppHeapWithAllocationBeforeConfigureHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixinWithHeapInternals =
-    WithContextMixinVtable_2<
-        WithHeapInternalsVtable<
-            WithInternalIsolateMixin<
-                WithIsolateScopeMixinTestWithPlatformWithCppHeapWithAllocationBeforeConfigureHeapWithIsolateMixin,
-            >,
-        >,
-    >;
-
-pub static WITH_CONTEXT_MIXIN_TEST_WITH_PLATFORM_WITH_CPP_HEAP_WITH_ALLOCATION_BEFORE_CONFIGURE_HEAP_WITH_ISOLATE_MIXIN_WITH_ISOLATE_SCOPE_MIXIN_WITH_INTERNAL_ISOLATE_MIXIN_WITH_HEAP_INTERNALS_VTABLE: rt::Const<(rt::VTable<WithContextMixinVtableTestWithPlatformWithCppHeapWithAllocationBeforeConfigureHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixinWithHeapInternals>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: WithContextMixinVtableTestWithPlatformWithCppHeapWithAllocationBeforeConfigureHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixinWithHeapInternals { destroy: WithContextMixinTestWithPlatformWithCppHeapWithAllocationBeforeConfigureHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixinWithHeapInternals::destroy, delete: |p0| unsafe {
-        WithContextMixinTestWithPlatformWithCppHeapWithAllocationBeforeConfigureHeapWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixinWithHeapInternals::destroy(p0);
-        rt::operator_delete(p0 as *mut rt::c_void);
-    }, set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) }, tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) }, test_body: |p0| rt::pure_virtual(), setup: |p0| unsafe { Test::setup(p0 as *mut Test) } } },
-));
-
-pub type WithContextMixinVtableTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixinWithHeapInternals_2 =
-    WithContextMixinVtable_2<
-        WithHeapInternalsVtable<
-            WithInternalIsolateMixin<WithIsolateScopeMixinTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixin_2>,
-        >,
-    >;
-
-pub static WITH_CONTEXT_MIXIN_TEST_WITH_PLATFORM_WITH_CPP_HEAP_WITH_CUSTOM_SPACE_WITH_ISOLATE_MIXIN_WITH_ISOLATE_SCOPE_MIXIN_WITH_INTERNAL_ISOLATE_MIXIN_WITH_HEAP_INTERNALS_2_VTABLE: rt::Const<(rt::VTable<WithContextMixinVtableTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixinWithHeapInternals_2>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: WithContextMixinVtableTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixinWithHeapInternals_2 { destroy: WithContextMixinTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixinWithHeapInternals_2::destroy, delete: |p0| unsafe {
-        WithContextMixinTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixinWithIsolateScopeMixinWithInternalIsolateMixinWithHeapInternals_2::destroy(p0);
+pub static WITH_CONTEXT_MIXIN_TEST_WITH_PLATFORM_WITH_CPP_HEAP_WITH_CUSTOM_SPACE_2_VTABLE: rt::Const<(rt::VTable<WithContextMixinVtable<WithHeapInternalsWithCppHeapWithCustomSpace_2>>, )> = rt::Const::new((
+    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: WithContextMixinVtable::<WithHeapInternalsWithCppHeapWithCustomSpace_2> { destroy: WithContextMixin::<WithHeapInternalsWithCppHeapWithCustomSpace_2>::destroy_test_with_platform_with_cpp_heap_with_custom_space, delete: |p0| unsafe {
+        WithContextMixin::<WithHeapInternalsWithCppHeapWithCustomSpace_2>::destroy_test_with_platform_with_cpp_heap_with_custom_space(p0);
         rt::operator_delete(p0 as *mut rt::c_void);
     }, set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) }, tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) }, test_body: |p0| rt::pure_virtual(), setup: |p0| unsafe { Test::setup(p0 as *mut Test) } } },
 ));
 
 pub static WITH_CONTEXT_MIXIN_TEST_WITH_ISOLATE_AND_ZONE_VTABLE: rt::Const<(
-    rt::VTable<WithContextMixinVtable_2<WithZoneMixinTestWithIsolate>>,
+    rt::VTable<WithContextMixinVtable<TestWithIsolateAndZone>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: WithContextMixinVtable_2::<WithZoneMixinTestWithIsolate> {
-        destroy: WithContextMixinVtable::<WithZoneMixinTestWithIsolate>::destroy,
+    slots: WithContextMixinVtable::<TestWithIsolateAndZone> {
+        destroy: WithContextMixin::<TestWithIsolateAndZone>::destroy_test_with_isolate_and_zone,
         delete: |p0| unsafe {
-            WithContextMixinVtable::<WithZoneMixinTestWithIsolate>::destroy(p0);
+            WithContextMixin::<TestWithIsolateAndZone>::destroy_test_with_isolate_and_zone(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
@@ -4295,31 +4513,8 @@ pub static WITH_CONTEXT_MIXIN_TEST_WITH_ISOLATE_AND_ZONE_VTABLE: rt::Const<(
     },
 },));
 
-impl Construct_2
-    for WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >
-{
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(this)
-    }
-}
-
-impl Destroy_2
-    for WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >
-{
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(this)
-    }
-}
+rt::forward!(TestWithContext as Construct: construct(this: *mut Self) = Self::construct_test_with_isolate_with_isolate_scope_mixin);
+rt::forward!(TestWithContext as Destroy: destroy(this: *mut Self) = Self::destroy_test_with_isolate_with_isolate_scope_mixin);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -4328,9 +4523,14 @@ pub struct PrintExtension {
 }
 
 impl PrintExtension {
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const PrintExtensionVtable)).delete)(this) }
+
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { Extension::destroy(this as *mut Extension); }
 }
+
+rt::forward!(PrintExtension as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
 
 pub static PRINT_EXTENSION_NAME: rt::Const<*const i8> = rt::Const::new(c"v8/print".as_ptr());
 
@@ -4345,13 +4545,13 @@ impl PrintExtension {
             std::ptr::null_mut::<*const i8>(),
             -1,
         );
-        (*this).base.vptr = &raw const PRINT_EXTENSION_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(PRINT_EXTENSION_VTABLE);
     }
 
     #[inline]
     pub unsafe fn get_native_function_template(
         this: *mut Self,
-        isolate: *mut v8_isolate::Isolate,
+        isolate: *mut Isolate,
         name: Local<v8_primitive::String>,
     ) -> Local<FunctionTemplate> {
         FunctionTemplate::make(
@@ -4385,10 +4585,10 @@ impl PrintExtension {
                         FunctionCallbackInfo::<Value>::index(info, i)
                     )
                 );
-                if Utf8Value::deref(str_).is_null() {
+                if Utf8Value::deref_mut(str_).is_null() {
                     return;
                 }
-                rt::printf(c"%s".as_ptr(), rt::va!(Utf8Value::deref(str_)));
+                rt::printf(c"%s".as_ptr(), rt::va!(Utf8Value::deref_mut(str_)));
             }
             i += 1;
         }
@@ -4401,8 +4601,7 @@ impl PrintExtension {
 pub struct PrintExtensionVtable {
     pub destroy: unsafe fn(*mut PrintExtension),
     pub delete: unsafe fn(*mut PrintExtension),
-    pub get_native_function_template:
-        unsafe fn(*mut PrintExtension, *mut v8_isolate::Isolate, usize) -> Local<FunctionTemplate>,
+    pub get_native_function_template: unsafe fn(*mut PrintExtension, *mut Isolate, usize) -> Local<FunctionTemplate>,
 }
 
 pub static PRINT_EXTENSION_VTABLE: rt::Const<(rt::VTable<PrintExtensionVtable>,)> = rt::Const::new((rt::VTable {
@@ -4420,10 +4619,7 @@ pub static PRINT_EXTENSION_VTABLE: rt::Const<(rt::VTable<PrintExtensionVtable>,)
     },
 },));
 
-impl Construct for PrintExtension {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self) { PrintExtension::construct(this) }
-}
+rt::forward!(PrintExtension as lazy_instance::Construct: construct(this: *mut Self) = Self::construct);
 
 /// Run a ScriptStreamingTask in a separate thread.
 #[repr(C)]
@@ -4447,7 +4643,7 @@ impl StreamerThread {
     #[inline]
     pub unsafe fn construct(this: *mut Self, task: *mut ScriptStreamingTask) {
         Thread::construct(this as *mut Thread, &ThreadOptions::new());
-        (*this).base.vptr = &raw const STREAMER_THREAD_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(STREAMER_THREAD_VTABLE);
         (*this).task = task;
     }
 
@@ -4486,12 +4682,8 @@ pub static STREAMER_THREAD_VTABLE: rt::Const<(rt::VTable<StreamerThreadVtable>,)
 },));
 
 #[inline]
-pub unsafe fn try_run_js(
-    isolate: *mut v8_isolate::Isolate,
-    context: Local<Context>,
-    source: *const i8,
-) -> MaybeLocal<Value> {
-    WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::try_run_js_isolate_context(isolate, context, source)
+pub unsafe fn try_run_js(isolate: *mut Isolate, context: Local<Context>, source: *const i8) -> MaybeLocal<Value> {
+    TestWithIsolate::try_run_js_isolate_context(isolate, context, source)
 }
 
 #[repr(C)]
@@ -4505,7 +4697,7 @@ impl StaticOneByteResource {
     #[inline]
     pub unsafe fn new(data: *const i8) -> Self {
         let mut this = Self { base: ExternalOneByteStringResource::new(), data };
-        this.base.base.vptr = &raw const STATIC_ONE_BYTE_RESOURCE_VTABLE.0.0.slots as *const rt::Table;
+        this.base.base.vptr = rt::table!(STATIC_ONE_BYTE_RESOURCE_VTABLE);
         this
     }
 
@@ -4527,7 +4719,7 @@ pub struct StaticOneByteResourceVtable {
     pub destroy: unsafe fn(*mut StaticOneByteResource),
     pub delete: unsafe fn(*mut StaticOneByteResource),
     pub is_cacheable: unsafe fn(*const StaticOneByteResource) -> bool,
-    pub unaccount: unsafe fn(*mut StaticOneByteResource, *mut v8_isolate::Isolate),
+    pub unaccount: unsafe fn(*mut StaticOneByteResource, *mut Isolate),
     pub estimate_memory_usage: unsafe fn(*const StaticOneByteResource) -> usize,
     pub estimate_shared_memory_usage: unsafe fn(*const StaticOneByteResource, *mut SharedMemoryUsageRecorder),
     pub dispose: unsafe fn(*mut StaticOneByteResource),
@@ -4573,44 +4765,42 @@ pub struct WithInternalIsolateMixin<TMixin> {
     pub base: TMixin,
 }
 
-pub type WithInternalIsolateMixinTestWithPlatform = WithInternalIsolateMixin<
-    WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinEnableCounters>,
+pub type TestWithNativeContextAndCounters = WithInternalIsolateMixin<
+    WithContextMixin<
+        WithIsolateScopeMixin<WithIsolateMixin<TestWithPlatform, { CountersMode::EnableCounters as u32 }>>,
     >,
 >;
 
-impl WithInternalIsolateMixinTestWithPlatform {
+impl TestWithNativeContextAndCounters {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinEnableCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinEnableCounters>,
+    pub unsafe fn destroy_test_with_platform_with_isolate_mixin(this: *mut Self) {
+        WithContextMixin::<
+            WithIsolateScopeMixin<WithIsolateMixin<TestWithPlatform, { CountersMode::EnableCounters as u32 }>>,
+        >::destroy_test_with_platform_with_isolate_mixin(
+            this as *mut WithContextMixin<
+                WithIsolateScopeMixin<WithIsolateMixin<TestWithPlatform, { CountersMode::EnableCounters as u32 }>>,
             >,
         );
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinEnableCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinEnableCounters>,
+    pub unsafe fn construct_test_with_platform_with_isolate_mixin(this: *mut Self) {
+        WithContextMixin::<
+            WithIsolateScopeMixin<WithIsolateMixin<TestWithPlatform, { CountersMode::EnableCounters as u32 }>>,
+        >::construct_test_with_platform_with_isolate_mixin(
+            this as *mut WithContextMixin<
+                WithIsolateScopeMixin<WithIsolateMixin<TestWithPlatform, { CountersMode::EnableCounters as u32 }>>,
             >,
         );
         *(this as *mut *const rt::Table) =
-            &raw const WITH_INTERNAL_ISOLATE_MIXIN_TEST_WITH_PLATFORM_VTABLE.0.0.slots as *const rt::Table;
+            rt::table!(WITH_INTERNAL_ISOLATE_MIXIN_TEST_WITH_PLATFORM_WITH_ISOLATE_MIXIN_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn isolate_test_with_platform_with_isolate_mixin_with_isolate_scope_mixin_with_context_mixin(
-        this: *const Self,
-    ) -> *mut isolate::Isolate {
-        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinEnableCounters>::i_isolate(
-            this as *const WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinEnableCounters,
+    pub unsafe fn isolate_test_with_platform_with_isolate_mixin(this: *const Self) -> *mut isolate::Isolate {
+        WithIsolateScopeMixin::<WithIsolateMixin<TestWithPlatform, { CountersMode::EnableCounters as u32 }>>::i_isolate(
+            this as *const WithIsolateScopeMixin<
+                WithIsolateMixin<TestWithPlatform, { CountersMode::EnableCounters as u32 }>,
             >,
         )
     }
@@ -4618,47 +4808,30 @@ impl WithInternalIsolateMixinTestWithPlatform {
     #[inline]
     pub unsafe fn run_js_object(this: *mut Self, source: *const i8) -> Handle<Object> {
         cast::<Handle<Object>, Handle<Object>, Object, Object>(Self::run_js_internal::<
-            WithDefaultPlatformMixinVtable<Test>,
+            TestWithPlatform,
             { CountersMode::EnableCounters as u32 },
         >(this, source))
     }
 }
 
-pub type WithInternalIsolateMixinTestWithContext = WithInternalIsolateMixin<
-    WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
->;
+pub type TestWithNativeContext = WithInternalIsolateMixin<TestWithContext>;
 
-impl WithInternalIsolateMixinTestWithContext {
+impl TestWithNativeContext {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+    pub unsafe fn destroy_test_with_context(this: *mut Self) {
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const WITH_INTERNAL_ISOLATE_MIXIN_TEST_WITH_CONTEXT_VTABLE.0.0.slots as *const rt::Table;
+    pub unsafe fn construct_test_with_context(this: *mut Self) {
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
+        *(this as *mut *const rt::Table) = rt::table!(WITH_INTERNAL_ISOLATE_MIXIN_TEST_WITH_CONTEXT_VTABLE);
     }
 
     #[inline]
     pub unsafe fn run_js_heap_object(this: *mut Self, source: *const i8) -> Handle<HeapObject> {
         cast::<Handle<Object>, Handle<HeapObject>, HeapObject, Object>(Self::run_js_internal::<
-            WithDefaultPlatformMixinVtable<Test>,
+            TestWithPlatform,
             { CountersMode::NoCounters as u32 },
         >(this, source))
     }
@@ -4666,7 +4839,7 @@ impl WithInternalIsolateMixinTestWithContext {
     #[inline]
     pub unsafe fn run_js_js_object(this: *mut Self, source: *const i8) -> Handle<JSObject> {
         cast::<Handle<Object>, Handle<JSObject>, JSObject, Object>(Self::run_js_internal::<
-            WithDefaultPlatformMixinVtable<Test>,
+            TestWithPlatform,
             { CountersMode::NoCounters as u32 },
         >(this, source))
     }
@@ -4674,7 +4847,7 @@ impl WithInternalIsolateMixinTestWithContext {
     #[inline]
     pub unsafe fn run_js_js_regexp(this: *mut Self, source: *const i8) -> Handle<JSRegExp> {
         cast::<Handle<Object>, Handle<JSRegExp>, JSRegExp, Object>(Self::run_js_internal::<
-            WithDefaultPlatformMixinVtable<Test>,
+            TestWithPlatform,
             { CountersMode::NoCounters as u32 },
         >(this, source))
     }
@@ -4682,7 +4855,7 @@ impl WithInternalIsolateMixinTestWithContext {
     #[inline]
     pub unsafe fn run_js_smi(this: *mut Self, source: *const i8) -> Handle<Smi> {
         cast::<Handle<Object>, Handle<Smi>, Smi, Object>(Self::run_js_internal::<
-            WithDefaultPlatformMixinVtable<Test>,
+            TestWithPlatform,
             { CountersMode::NoCounters as u32 },
         >(this, source))
     }
@@ -4690,7 +4863,7 @@ impl WithInternalIsolateMixinTestWithContext {
     #[inline]
     pub unsafe fn run_js_string(this: *mut Self, source: *const i8) -> Handle<String> {
         cast::<Handle<Object>, Handle<String>, String, Object>(Self::run_js_internal::<
-            WithDefaultPlatformMixinVtable<Test>,
+            TestWithPlatform,
             { CountersMode::NoCounters as u32 },
         >(this, source))
     }
@@ -4710,90 +4883,78 @@ impl WithInternalIsolateMixinTestWithContext {
         this: *mut Self,
         source: *mut ExternalOneByteStringResource,
     ) -> Handle<Object> {
-        Utils::open_handle_data(Local::<Value>::deref(&WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::run_js_external_one_byte_string_resource(
-            this as *mut WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
+        Utils::open_handle_data(Local::<Value>::deref(&TestWithIsolate::run_js_external_one_byte_string_resource(
+            this as *mut TestWithIsolate,
             source,
         )) as *const Data)
     }
 }
 
-pub type WithInternalIsolateMixinCompileType =
-    WithInternalIsolateMixin<WithContextMixinVtable<WithIsolateScopeMixinVtable<WithIsolateMixinCompileType>>>;
-
-impl WithInternalIsolateMixinCompileType {
+impl WithInternalIsolateMixin<WithContextMixin<WithIsolateScopeMixinCompileType>> {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<WithIsolateScopeMixinVtable<WithIsolateMixinCompileType>>::destroy(
-            this as *mut WithContextMixinVtable<WithIsolateScopeMixinVtable<WithIsolateMixinCompileType>>,
+    pub unsafe fn destroy_compile_type(this: *mut Self) {
+        WithContextMixin::<WithIsolateScopeMixinCompileType>::destroy_compile_type(
+            this as *mut WithContextMixin<WithIsolateScopeMixinCompileType>,
         );
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<WithIsolateScopeMixinVtable<WithIsolateMixinCompileType>>::construct(
-            this as *mut WithContextMixinVtable<WithIsolateScopeMixinVtable<WithIsolateMixinCompileType>>,
+    pub unsafe fn construct_compile_type(this: *mut Self) {
+        WithContextMixin::<WithIsolateScopeMixinCompileType>::construct_compile_type(
+            this as *mut WithContextMixin<WithIsolateScopeMixinCompileType>,
         );
-        *(this as *mut *const rt::Table) =
-            &raw const WITH_INTERNAL_ISOLATE_MIXIN_COMPILE_TYPE_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(WITH_INTERNAL_ISOLATE_MIXIN_COMPILE_TYPE_VTABLE);
         (*this).base.base.base.base.base.base_with_param_interface.vptr =
-            &raw const WITH_INTERNAL_ISOLATE_MIXIN_COMPILE_TYPE_VTABLE.0.1.slots as *const rt::Table;
+            rt::table!(WITH_INTERNAL_ISOLATE_MIXIN_COMPILE_TYPE_VTABLE, 1);
     }
 
     #[inline]
     pub unsafe fn isolate_compile_type(this: *const Self) -> *mut isolate::Isolate {
-        WithIsolateScopeMixinVtable::<WithIsolateMixinCompileType>::i_isolate(
-            this as *const WithIsolateScopeMixinVtable<WithIsolateMixinCompileType>,
-        )
+        WithIsolateScopeMixinCompileType::i_isolate(this as *const WithIsolateScopeMixinCompileType)
     }
 }
 
-pub type WithInternalIsolateMixinTestJSSharedMemoryWithContext = WithInternalIsolateMixin<
-    WithContextMixinVtable<WithIsolateScopeMixinVtable<WithIsolateMixinTestJSSharedMemoryWithPlatform>>,
->;
+pub type TestJSSharedMemoryWithNativeContext = WithInternalIsolateMixin<TestJSSharedMemoryWithContext>;
 
-impl WithInternalIsolateMixinTestJSSharedMemoryWithContext {
+impl TestJSSharedMemoryWithNativeContext {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<WithIsolateScopeMixinVtable<WithIsolateMixinTestJSSharedMemoryWithPlatform>>::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestJSSharedMemoryWithPlatform>,
-            >,
+    pub unsafe fn destroy_test_js_shared_memory_with_context(this: *mut Self) {
+        TestJSSharedMemoryWithContext::destroy_test_js_shared_memory_with_platform(
+            this as *mut TestJSSharedMemoryWithContext,
         );
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<WithIsolateScopeMixinVtable<WithIsolateMixinTestJSSharedMemoryWithPlatform>>::construct(this as *mut WithContextMixinVtable<WithIsolateScopeMixinVtable<WithIsolateMixinTestJSSharedMemoryWithPlatform>>);
+    pub unsafe fn construct_test_js_shared_memory_with_context(this: *mut Self) {
+        TestJSSharedMemoryWithContext::construct_test_js_shared_memory_with_platform(
+            this as *mut TestJSSharedMemoryWithContext,
+        );
         *(this as *mut *const rt::Table) =
-            &raw const WITH_INTERNAL_ISOLATE_MIXIN_TEST_JS_SHARED_MEMORY_WITH_CONTEXT_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(WITH_INTERNAL_ISOLATE_MIXIN_TEST_JS_SHARED_MEMORY_WITH_CONTEXT_VTABLE);
     }
 }
 
-impl WithInternalIsolateMixin<WithContextMixinVtable<WithFinalizationRegistryMixin>> {
+impl WithInternalIsolateMixin<WithContextMixin<WithFinalizationRegistryMixin>> {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<WithFinalizationRegistryMixin>::destroy(
-            this as *mut WithContextMixinVtable<WithFinalizationRegistryMixin>,
+    pub unsafe fn destroy_test_with_isolate_with_finalization_registry_mixin(this: *mut Self) {
+        WithContextMixin::<WithFinalizationRegistryMixin>::destroy_test_with_isolate_with_finalization_registry_mixin(
+            this as *mut WithContextMixin<WithFinalizationRegistryMixin>,
         );
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<WithFinalizationRegistryMixin>::construct(
-            this as *mut WithContextMixinVtable<WithFinalizationRegistryMixin>,
+    pub unsafe fn construct_test_with_isolate_with_finalization_registry_mixin(this: *mut Self) {
+        WithContextMixin::<WithFinalizationRegistryMixin>::construct_test_with_isolate_with_finalization_registry_mixin(
+            this as *mut WithContextMixin<WithFinalizationRegistryMixin>,
         );
-        *(this as *mut *const rt::Table) = &raw const WITH_INTERNAL_ISOLATE_MIXIN_TEST_WITH_ISOLATE_WITH_FINALIZATION_REGISTRY_MIXIN_WITH_CONTEXT_MIXIN_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) =
+            rt::table!(WITH_INTERNAL_ISOLATE_MIXIN_TEST_WITH_ISOLATE_WITH_FINALIZATION_REGISTRY_MIXIN_VTABLE);
     }
 
     #[inline]
     pub unsafe fn run_js_js_array(this: *mut Self, source: *const i8) -> Handle<JSArray> {
         cast::<Handle<Object>, Handle<JSArray>, JSArray, Object>(Self::run_js_internal::<
-            WithDefaultPlatformMixinVtable<Test>,
+            TestWithPlatform,
             { CountersMode::NoCounters as u32 },
         >(this, source))
     }
@@ -4801,7 +4962,7 @@ impl WithInternalIsolateMixin<WithContextMixinVtable<WithFinalizationRegistryMix
     #[inline]
     pub unsafe fn run_js_js_bound_function(this: *mut Self, source: *const i8) -> Handle<JSBoundFunction> {
         cast::<Handle<Object>, Handle<JSBoundFunction>, JSBoundFunction, Object>(Self::run_js_internal::<
-            WithDefaultPlatformMixinVtable<Test>,
+            TestWithPlatform,
             { CountersMode::NoCounters as u32 },
         >(this, source))
     }
@@ -4809,7 +4970,7 @@ impl WithInternalIsolateMixin<WithContextMixinVtable<WithFinalizationRegistryMix
     #[inline]
     pub unsafe fn run_js_js_promise(this: *mut Self, source: *const i8) -> Handle<JSPromise> {
         cast::<Handle<Object>, Handle<JSPromise>, JSPromise, Object>(Self::run_js_internal::<
-            WithDefaultPlatformMixinVtable<Test>,
+            TestWithPlatform,
             { CountersMode::NoCounters as u32 },
         >(this, source))
     }
@@ -4817,7 +4978,7 @@ impl WithInternalIsolateMixin<WithContextMixinVtable<WithFinalizationRegistryMix
     #[inline]
     pub unsafe fn run_js_js_proxy(this: *mut Self, source: *const i8) -> Handle<JSProxy> {
         cast::<Handle<Object>, Handle<JSProxy>, JSProxy, Object>(Self::run_js_internal::<
-            WithDefaultPlatformMixinVtable<Test>,
+            TestWithPlatform,
             { CountersMode::NoCounters as u32 },
         >(this, source))
     }
@@ -4825,153 +4986,135 @@ impl WithInternalIsolateMixin<WithContextMixinVtable<WithFinalizationRegistryMix
     #[inline]
     pub unsafe fn run_js_js_receiver(this: *mut Self, source: *const i8) -> Handle<JSReceiver> {
         cast::<Handle<Object>, Handle<JSReceiver>, JSReceiver, Object>(Self::run_js_internal::<
-            WithDefaultPlatformMixinVtable<Test>,
+            TestWithPlatform,
             { CountersMode::NoCounters as u32 },
         >(this, source))
+    }
+}
+
+pub type InternalTestWithIsolate = WithInternalIsolateMixin<TestWithIsolate>;
+
+impl InternalTestWithIsolate {
+    #[inline]
+    pub unsafe fn destroy_test_with_isolate_with_isolate_scope_mixin(this: *mut Self) {
+        TestWithIsolate::destroy_test_with_platform_with_isolate_mixin_no_counters(this as *mut TestWithIsolate);
+    }
+
+    #[inline]
+    pub unsafe fn construct_test_with_isolate_with_isolate_scope_mixin(this: *mut Self) {
+        TestWithIsolate::construct_test_with_platform_with_isolate_mixin_no_counters(this as *mut TestWithIsolate);
+        *(this as *mut *const rt::Table) =
+            rt::table!(WITH_INTERNAL_ISOLATE_MIXIN_TEST_WITH_ISOLATE_WITH_ISOLATE_SCOPE_MIXIN_VTABLE);
+    }
+}
+
+pub type TestJSSharedMemoryWithIsolate = WithInternalIsolateMixin<
+    WithIsolateScopeMixin<WithIsolateMixin<TestJSSharedMemoryWithPlatform, { CountersMode::NoCounters as u32 }>>,
+>;
+
+impl TestJSSharedMemoryWithIsolate {
+    #[inline]
+    pub unsafe fn destroy_test_js_shared_memory_with_platform(this: *mut Self) {
+        WithIsolateScopeMixin::<WithIsolateMixin<TestJSSharedMemoryWithPlatform, { CountersMode::NoCounters as u32 }>>::destroy_test_js_shared_memory_with_platform(this as *mut WithIsolateScopeMixin<WithIsolateMixin<TestJSSharedMemoryWithPlatform, { CountersMode::NoCounters as u32 }>>);
+    }
+
+    #[inline]
+    pub unsafe fn construct_test_js_shared_memory_with_platform(this: *mut Self) {
+        WithIsolateScopeMixin::<WithIsolateMixin<TestJSSharedMemoryWithPlatform, { CountersMode::NoCounters as u32 }>>::construct_test_js_shared_memory_with_platform(this as *mut WithIsolateScopeMixin<WithIsolateMixin<TestJSSharedMemoryWithPlatform, { CountersMode::NoCounters as u32 }>>);
+        *(this as *mut *const rt::Table) =
+            rt::table!(WITH_INTERNAL_ISOLATE_MIXIN_TEST_JS_SHARED_MEMORY_WITH_PLATFORM_VTABLE);
     }
 }
 
 impl
     WithInternalIsolateMixin<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+        WithIsolateScopeMixin<WithIsolateMixin<SharedHeapEmptyTestPlatform, { CountersMode::NoCounters as u32 }>>,
     >
 {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::destroy(
-            this as *mut WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        );
+    pub unsafe fn destroy_shared_heap_empty_test_platform(this: *mut Self) {
+        WithIsolateScopeMixin::<WithIsolateMixin<SharedHeapEmptyTestPlatform, { CountersMode::NoCounters as u32 }>>::destroy_shared_heap_empty_test_platform(this as *mut WithIsolateScopeMixin<WithIsolateMixin<SharedHeapEmptyTestPlatform, { CountersMode::NoCounters as u32 }>>);
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::construct(
-            this as *mut WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        );
+    pub unsafe fn construct_shared_heap_empty_test_platform(this: *mut Self) {
+        WithIsolateScopeMixin::<WithIsolateMixin<SharedHeapEmptyTestPlatform, { CountersMode::NoCounters as u32 }>>::construct_shared_heap_empty_test_platform(this as *mut WithIsolateScopeMixin<WithIsolateMixin<SharedHeapEmptyTestPlatform, { CountersMode::NoCounters as u32 }>>);
         *(this as *mut *const rt::Table) =
-            &raw const WITH_INTERNAL_ISOLATE_MIXIN_TEST_WITH_ISOLATE_WITH_ISOLATE_SCOPE_MIXIN_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(WITH_INTERNAL_ISOLATE_MIXIN_SHARED_HEAP_EMPTY_TEST_PLATFORM_VTABLE);
     }
 }
 
-impl WithInternalIsolateMixin<WithIsolateScopeMixinVtable<WithIsolateMixinTestJSSharedMemoryWithPlatform>> {
+impl
+    WithInternalIsolateMixin<
+        WithIsolateScopeMixin<WithIsolateMixin<WithCppHeapWithCustomSpace, { CountersMode::NoCounters as u32 }>>,
+    >
+{
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithIsolateScopeMixinVtable::<WithIsolateMixinTestJSSharedMemoryWithPlatform>::destroy(
-            this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestJSSharedMemoryWithPlatform>,
-        );
+    pub unsafe fn destroy_test_with_platform_with_cpp_heap_with_custom_space(this: *mut Self) {
+        WithIsolateScopeMixin::<WithIsolateMixin<WithCppHeapWithCustomSpace, { CountersMode::NoCounters as u32 }>>::destroy_test_with_platform_with_cpp_heap_with_custom_space(this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithCppHeapWithCustomSpace, { CountersMode::NoCounters as u32 }>>);
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WithIsolateScopeMixinVtable::<WithIsolateMixinTestJSSharedMemoryWithPlatform>::construct(
-            this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestJSSharedMemoryWithPlatform>,
-        );
+    pub unsafe fn construct_test_with_platform_with_cpp_heap_with_custom_space(this: *mut Self) {
+        WithIsolateScopeMixin::<WithIsolateMixin<WithCppHeapWithCustomSpace, { CountersMode::NoCounters as u32 }>>::construct_test_with_platform_with_cpp_heap_with_custom_space(this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithCppHeapWithCustomSpace, { CountersMode::NoCounters as u32 }>>);
         *(this as *mut *const rt::Table) =
-            &raw const WITH_INTERNAL_ISOLATE_MIXIN_TEST_JS_SHARED_MEMORY_WITH_PLATFORM_VTABLE.0.0.slots
-                as *const rt::Table;
-    }
-}
-
-impl WithInternalIsolateMixin<WithIsolateScopeMixinVtable<WithIsolateMixinSharedHeapEmptyTestPlatform>> {
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithIsolateScopeMixinVtable::<WithIsolateMixinSharedHeapEmptyTestPlatform>::destroy(
-            this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinSharedHeapEmptyTestPlatform>,
-        );
+            rt::table!(WITH_INTERNAL_ISOLATE_MIXIN_TEST_WITH_PLATFORM_WITH_CPP_HEAP_WITH_CUSTOM_SPACE_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WithIsolateScopeMixinVtable::<WithIsolateMixinSharedHeapEmptyTestPlatform>::construct(
-            this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinSharedHeapEmptyTestPlatform>,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const WITH_INTERNAL_ISOLATE_MIXIN_SHARED_HEAP_EMPTY_TEST_PLATFORM_VTABLE.0.0.slots as *const rt::Table;
-    }
-}
-
-impl WithInternalIsolateMixin<WithIsolateScopeMixinTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixin> {
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithIsolateScopeMixinTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixin::destroy(
-            this as *mut WithIsolateScopeMixinTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixin,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WithIsolateScopeMixinTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixin::construct(
-            this as *mut WithIsolateScopeMixinTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixin,
-        );
-        *(this as *mut *const rt::Table) = &raw const WITH_INTERNAL_ISOLATE_MIXIN_TEST_WITH_PLATFORM_WITH_CPP_HEAP_WITH_CUSTOM_SPACE_WITH_ISOLATE_MIXIN_WITH_ISOLATE_SCOPE_MIXIN_VTABLE.0.0.slots as *const rt::Table;
-    }
-
-    #[inline]
-    pub unsafe fn isolate_test_with_platform_with_cpp_heap_with_custom_space_with_isolate_mixin_with_isolate_scope_mixin(
+    pub unsafe fn isolate_test_with_platform_with_cpp_heap_with_custom_space(
         this: *const Self,
     ) -> *mut isolate::Isolate {
-        WithIsolateScopeMixinTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixin::i_isolate(
-            this as *const WithIsolateScopeMixinTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixin,
-        )
+        WithIsolateScopeMixin::<WithIsolateMixin<WithCppHeapWithCustomSpace, { CountersMode::NoCounters as u32 }>>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin<WithCppHeapWithCustomSpace, { CountersMode::NoCounters as u32 }>>)
     }
 }
 
-impl WithInternalIsolateMixin<WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>> {
+pub type WithInternalIsolateMixinWithCppHeap = WithInternalIsolateMixin<
+    WithIsolateScopeMixin<WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>>,
+>;
+
+impl WithInternalIsolateMixinWithCppHeap {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithCppHeap>::destroy(
-            this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
-        );
+    pub unsafe fn destroy_test_with_platform_with_cpp_heap(this: *mut Self) {
+        WithIsolateScopeMixin::<WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>>::destroy_test_with_platform_with_cpp_heap(this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>>);
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithCppHeap>::construct(
-            this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
-        );
-        *(this as *mut *const rt::Table) = &raw const WITH_INTERNAL_ISOLATE_MIXIN_TEST_WITH_PLATFORM_WITH_CPP_HEAP_WITH_ISOLATE_MIXIN_WITH_ISOLATE_SCOPE_MIXIN_VTABLE.0.0.slots as *const rt::Table;
+    pub unsafe fn construct_test_with_platform_with_cpp_heap(this: *mut Self) {
+        WithIsolateScopeMixin::<WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>>::construct_test_with_platform_with_cpp_heap(this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>>);
+        *(this as *mut *const rt::Table) =
+            rt::table!(WITH_INTERNAL_ISOLATE_MIXIN_TEST_WITH_PLATFORM_WITH_CPP_HEAP_VTABLE);
     }
 
     #[inline]
     pub unsafe fn factory_test_with_platform(this: *const Self) -> *mut Factory {
-        isolate::Isolate::factory(
-            Self::isolate_test_with_platform_with_cpp_heap_with_isolate_mixin_with_isolate_scope_mixin(this),
-        )
+        isolate::Isolate::factory(Self::isolate_test_with_platform_with_cpp_heap(this))
     }
 
     #[inline]
-    pub unsafe fn isolate_test_with_platform_with_cpp_heap_with_isolate_mixin_with_isolate_scope_mixin(
-        this: *const Self,
-    ) -> *mut isolate::Isolate {
-        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithCppHeap>::i_isolate(
-            this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
-        )
+    pub unsafe fn isolate_test_with_platform_with_cpp_heap(this: *const Self) -> *mut isolate::Isolate {
+        WithIsolateScopeMixin::<WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>>)
     }
 
     #[inline]
-    pub unsafe fn native_context_test_with_platform(this: *const Self) -> DirectHandle<NativeContext> {
+    pub unsafe fn native_context(this: *const Self) -> DirectHandle<NativeContext> {
         DirectHandle::<NativeContext>::from_handle(isolate::Isolate::native_context(
-            Self::isolate_test_with_platform_with_cpp_heap_with_isolate_mixin_with_isolate_scope_mixin(this),
+            Self::isolate_test_with_platform_with_cpp_heap(this),
         ))
     }
 
     #[inline]
-    pub unsafe fn run_js_heap_object(this: *mut Self, source: *const i8) -> Handle<HeapObject> {
+    pub unsafe fn run_js(this: *mut Self, source: *const i8) -> Handle<HeapObject> {
         cast::<Handle<Object>, Handle<HeapObject>, HeapObject, Object>(Self::run_js_internal::<
-            WithCppHeapVtable<WithDefaultPlatformMixinVtable<Test>>,
+            WithCppHeap<TestWithPlatform>,
             { CountersMode::NoCounters as u32 },
         >(this, source))
     }
 
     #[inline]
-    pub unsafe fn run_js_js_function_test_with_platform(this: *mut Self, source: *const i8) -> Handle<JSFunction> {
+    pub unsafe fn run_js_js_function(this: *mut Self, source: *const i8) -> Handle<JSFunction> {
         cast::<Handle<Object>, Handle<JSFunction>, JSFunction, Object>(Self::run_js_internal::<
-            WithCppHeapVtable<WithDefaultPlatformMixinVtable<Test>>,
+            WithCppHeap<TestWithPlatform>,
             { CountersMode::NoCounters as u32 },
         >(this, source))
     }
@@ -4979,7 +5122,7 @@ impl WithInternalIsolateMixin<WithIsolateScopeMixinVtable<WithIsolateMixinTestWi
     #[inline]
     pub unsafe fn run_js_js_object(this: *mut Self, source: *const i8) -> Handle<JSObject> {
         cast::<Handle<Object>, Handle<JSObject>, JSObject, Object>(Self::run_js_internal::<
-            WithCppHeapVtable<WithDefaultPlatformMixinVtable<Test>>,
+            WithCppHeap<TestWithPlatform>,
             { CountersMode::NoCounters as u32 },
         >(this, source))
     }
@@ -4987,7 +5130,7 @@ impl WithInternalIsolateMixin<WithIsolateScopeMixinVtable<WithIsolateMixinTestWi
     #[inline]
     pub unsafe fn run_js_js_receiver(this: *mut Self, source: *const i8) -> Handle<JSReceiver> {
         cast::<Handle<Object>, Handle<JSReceiver>, JSReceiver, Object>(Self::run_js_internal::<
-            WithCppHeapVtable<WithDefaultPlatformMixinVtable<Test>>,
+            WithCppHeap<TestWithPlatform>,
             { CountersMode::NoCounters as u32 },
         >(this, source))
     }
@@ -4995,7 +5138,7 @@ impl WithInternalIsolateMixin<WithIsolateScopeMixinVtable<WithIsolateMixinTestWi
     #[inline]
     pub unsafe fn run_js_object(this: *mut Self, source: *const i8) -> Handle<Object> {
         cast::<Handle<Object>, Handle<Object>, Object, Object>(Self::run_js_internal::<
-            WithCppHeapVtable<WithDefaultPlatformMixinVtable<Test>>,
+            WithCppHeap<TestWithPlatform>,
             { CountersMode::NoCounters as u32 },
         >(this, source))
     }
@@ -5006,126 +5149,194 @@ impl WithInternalIsolateMixin<WithIsolateScopeMixinVtable<WithIsolateMixinTestWi
         context: Local<Context>,
         source: *const i8,
     ) -> Handle<Object> {
-        Utils::open_handle_data(Local::<Value>::deref(&WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithCppHeap,
+        Utils::open_handle_data(Local::<Value>::deref(&WithIsolateScopeMixin::<
+            WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
         >::run_js_context(
-            this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
+            this as *mut WithIsolateScopeMixin<
+                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+            >,
             context,
             source,
         )) as *const Data)
     }
 }
 
-impl
-    WithInternalIsolateMixin<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithSmallHeapFlagsMixinWithDefaultPlatformMixinWithCppHeap>,
-    >
-{
+impl WithInternalIsolateMixin<WithIsolateScopeMixinTest> {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithSmallHeapFlagsMixinWithDefaultPlatformMixinWithCppHeap>::destroy(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithSmallHeapFlagsMixinWithDefaultPlatformMixinWithCppHeap>);
+    pub unsafe fn destroy_test(this: *mut Self) {
+        WithIsolateScopeMixinTest::destroy_test_with_small_heap_flags_mixin(this as *mut WithIsolateScopeMixinTest);
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithSmallHeapFlagsMixinWithDefaultPlatformMixinWithCppHeap>::construct(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithSmallHeapFlagsMixinWithDefaultPlatformMixinWithCppHeap>);
+    pub unsafe fn construct_test(this: *mut Self) {
+        WithIsolateScopeMixinTest::construct_test_with_small_heap_flags_mixin(this as *mut WithIsolateScopeMixinTest);
+        *(this as *mut *const rt::Table) = rt::table!(WITH_INTERNAL_ISOLATE_MIXIN_TEST_VTABLE);
+    }
+}
+
+pub type WithInternalIsolateMixinWithStressCompaction = WithInternalIsolateMixin<
+    WithIsolateScopeMixin<WithIsolateMixin<WithCppHeap<WithStressCompaction>, { CountersMode::NoCounters as u32 }>>,
+>;
+
+impl WithInternalIsolateMixinWithStressCompaction {
+    #[inline]
+    pub unsafe fn destroy_test_with_platform_with_stress_compaction(this: *mut Self) {
+        WithIsolateScopeMixin::<WithIsolateMixin<WithCppHeap<WithStressCompaction>, { CountersMode::NoCounters as u32 }>>::destroy_test_with_platform_with_stress_compaction(this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithCppHeap<WithStressCompaction>, { CountersMode::NoCounters as u32 }>>);
+    }
+
+    #[inline]
+    pub unsafe fn construct_test_with_platform_with_stress_compaction(this: *mut Self) {
+        WithIsolateScopeMixin::<WithIsolateMixin<WithCppHeap<WithStressCompaction>, { CountersMode::NoCounters as u32 }>>::construct_test_with_platform_with_stress_compaction(this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithCppHeap<WithStressCompaction>, { CountersMode::NoCounters as u32 }>>);
         *(this as *mut *const rt::Table) =
-            &raw const WITH_INTERNAL_ISOLATE_MIXIN_TEST_VTABLE.0.0.slots as *const rt::Table;
+            rt::table!(WITH_INTERNAL_ISOLATE_MIXIN_TEST_WITH_PLATFORM_WITH_STRESS_COMPACTION_VTABLE);
     }
 }
 
-impl
-    WithInternalIsolateMixin<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithStressCompactionWithCppHeap>,
-    >
-{
+pub type WithInternalIsolateMixinWithMemoryReducerMockPlatformMixin = WithInternalIsolateMixin<
+    WithIsolateScopeMixin<
+        WithIsolateMixin<WithCppHeap<WithMemoryReducerMockPlatformMixin>, { CountersMode::NoCounters as u32 }>,
+    >,
+>;
+
+impl WithInternalIsolateMixinWithMemoryReducerMockPlatformMixin {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithStressCompactionWithCppHeap>::destroy(
-            this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithStressCompactionWithCppHeap>,
+    pub unsafe fn destroy_test_with_platform_with_memory_reducer_mock_platform_mixin(this: *mut Self) {
+        WithIsolateScopeMixin::<
+            WithIsolateMixin<WithCppHeap<WithMemoryReducerMockPlatformMixin>, { CountersMode::NoCounters as u32 }>,
+        >::destroy_test_with_platform_with_memory_reducer_mock_platform_mixin(
+            this as *mut WithIsolateScopeMixin<
+                WithIsolateMixin<WithCppHeap<WithMemoryReducerMockPlatformMixin>, { CountersMode::NoCounters as u32 }>,
+            >,
         );
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithStressCompactionWithCppHeap>::construct(
-            this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithStressCompactionWithCppHeap>,
+    pub unsafe fn construct_test_with_platform_with_memory_reducer_mock_platform_mixin(this: *mut Self) {
+        WithIsolateScopeMixin::<
+            WithIsolateMixin<WithCppHeap<WithMemoryReducerMockPlatformMixin>, { CountersMode::NoCounters as u32 }>,
+        >::construct_test_with_platform_with_memory_reducer_mock_platform_mixin(
+            this as *mut WithIsolateScopeMixin<
+                WithIsolateMixin<WithCppHeap<WithMemoryReducerMockPlatformMixin>, { CountersMode::NoCounters as u32 }>,
+            >,
         );
-        *(this as *mut *const rt::Table) = &raw const WITH_INTERNAL_ISOLATE_MIXIN_TEST_WITH_PLATFORM_WITH_STRESS_COMPACTION_WITH_CPP_HEAP_WITH_ISOLATE_MIXIN_WITH_ISOLATE_SCOPE_MIXIN_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) =
+            rt::table!(WITH_INTERNAL_ISOLATE_MIXIN_TEST_WITH_PLATFORM_WITH_MEMORY_REDUCER_MOCK_PLATFORM_MIXIN_VTABLE);
     }
 }
 
 impl
     WithInternalIsolateMixin<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithMemoryReducerMockPlatformMixinWithCppHeap>,
+        WithIsolateScopeMixin<
+            WithIsolateMixin<WithCppHeapWithAllocationBeforeConfigureHeap, { CountersMode::NoCounters as u32 }>,
+        >,
     >
 {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithMemoryReducerMockPlatformMixinWithCppHeap>::destroy(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithMemoryReducerMockPlatformMixinWithCppHeap>);
+    pub unsafe fn destroy_test_with_platform_with_cpp_heap_with_allocation_before_configure_heap(this: *mut Self) {
+        WithIsolateScopeMixin::<
+            WithIsolateMixin<WithCppHeapWithAllocationBeforeConfigureHeap, { CountersMode::NoCounters as u32 }>,
+        >::destroy_test_with_platform_with_cpp_heap_with_allocation_before_configure_heap(
+            this as *mut WithIsolateScopeMixin<
+                WithIsolateMixin<WithCppHeapWithAllocationBeforeConfigureHeap, { CountersMode::NoCounters as u32 }>,
+            >,
+        );
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithMemoryReducerMockPlatformMixinWithCppHeap>::construct(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithMemoryReducerMockPlatformMixinWithCppHeap>);
-        *(this as *mut *const rt::Table) = &raw const WITH_INTERNAL_ISOLATE_MIXIN_TEST_WITH_PLATFORM_WITH_MEMORY_REDUCER_MOCK_PLATFORM_MIXIN_WITH_CPP_HEAP_WITH_ISOLATE_MIXIN_WITH_ISOLATE_SCOPE_MIXIN_VTABLE.0.0.slots as *const rt::Table;
-    }
-}
-
-impl
-    WithInternalIsolateMixin<
-        WithIsolateScopeMixinTestWithPlatformWithCppHeapWithAllocationBeforeConfigureHeapWithIsolateMixin,
-    >
-{
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithIsolateScopeMixinTestWithPlatformWithCppHeapWithAllocationBeforeConfigureHeapWithIsolateMixin::destroy(this as *mut WithIsolateScopeMixinTestWithPlatformWithCppHeapWithAllocationBeforeConfigureHeapWithIsolateMixin);
+    pub unsafe fn construct_test_with_platform_with_cpp_heap_with_allocation_before_configure_heap(this: *mut Self) {
+        WithIsolateScopeMixin::<
+            WithIsolateMixin<WithCppHeapWithAllocationBeforeConfigureHeap, { CountersMode::NoCounters as u32 }>,
+        >::construct_test_with_platform_with_cpp_heap_with_allocation_before_configure_heap(
+            this as *mut WithIsolateScopeMixin<
+                WithIsolateMixin<WithCppHeapWithAllocationBeforeConfigureHeap, { CountersMode::NoCounters as u32 }>,
+            >,
+        );
+        *(this as *mut *const rt::Table) = rt::table!(
+            WITH_INTERNAL_ISOLATE_MIXIN_TEST_WITH_PLATFORM_WITH_CPP_HEAP_WITH_ALLOCATION_BEFORE_CONFIGURE_HEAP_VTABLE
+        );
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WithIsolateScopeMixinTestWithPlatformWithCppHeapWithAllocationBeforeConfigureHeapWithIsolateMixin::construct(this as *mut WithIsolateScopeMixinTestWithPlatformWithCppHeapWithAllocationBeforeConfigureHeapWithIsolateMixin);
-        *(this as *mut *const rt::Table) = &raw const WITH_INTERNAL_ISOLATE_MIXIN_TEST_WITH_PLATFORM_WITH_CPP_HEAP_WITH_ALLOCATION_BEFORE_CONFIGURE_HEAP_WITH_ISOLATE_MIXIN_WITH_ISOLATE_SCOPE_MIXIN_VTABLE.0.0.slots as *const rt::Table;
-    }
-
-    #[inline]
-    pub unsafe fn isolate_test_with_platform_with_cpp_heap_with_allocation_before_configure_heap_with_isolate_mixin_with_isolate_scope_mixin(
+    pub unsafe fn isolate_test_with_platform_with_cpp_heap_with_allocation_before_configure_heap(
         this: *const Self,
     ) -> *mut isolate::Isolate {
-        WithIsolateScopeMixinTestWithPlatformWithCppHeapWithAllocationBeforeConfigureHeapWithIsolateMixin::i_isolate(this as *const WithIsolateScopeMixinTestWithPlatformWithCppHeapWithAllocationBeforeConfigureHeapWithIsolateMixin)
-    }
-}
-
-impl WithInternalIsolateMixin<WithIsolateScopeMixinTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixin_2> {
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithIsolateScopeMixinTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixin_2::destroy(
-            this as *mut WithIsolateScopeMixinTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixin_2,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WithIsolateScopeMixinTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixin_2::construct(
-            this as *mut WithIsolateScopeMixinTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixin_2,
-        );
-        *(this as *mut *const rt::Table) = &raw const WITH_INTERNAL_ISOLATE_MIXIN_TEST_WITH_PLATFORM_WITH_CPP_HEAP_WITH_CUSTOM_SPACE_WITH_ISOLATE_MIXIN_WITH_ISOLATE_SCOPE_MIXIN_2_VTABLE.0.0.slots as *const rt::Table;
-    }
-
-    #[inline]
-    pub unsafe fn isolate_test_with_platform_with_cpp_heap_with_custom_space_with_isolate_mixin_with_isolate_scope_mixin(
-        this: *const Self,
-    ) -> *mut isolate::Isolate {
-        WithIsolateScopeMixinTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixin_2::i_isolate(
-            this as *const WithIsolateScopeMixinTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixin_2,
+        WithIsolateScopeMixin::<
+            WithIsolateMixin<WithCppHeapWithAllocationBeforeConfigureHeap, { CountersMode::NoCounters as u32 }>,
+        >::i_isolate(
+            this as *const WithIsolateScopeMixin<
+                WithIsolateMixin<WithCppHeapWithAllocationBeforeConfigureHeap, { CountersMode::NoCounters as u32 }>,
+            >,
         )
     }
 }
 
-impl Destroy_2 for WithInternalIsolateMixinTestWithContext {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { WithInternalIsolateMixinTestWithContext::destroy(this) }
+impl
+    WithInternalIsolateMixin<
+        WithIsolateScopeMixin<
+            WithIsolateMixin<
+                unified_heap_snapshot_unittest::WithCppHeapWithCustomSpace,
+                { CountersMode::NoCounters as u32 },
+            >,
+        >,
+    >
+{
+    #[inline]
+    pub unsafe fn destroy_test_with_platform_with_cpp_heap_with_custom_space(this: *mut Self) {
+        WithIsolateScopeMixin::<
+            WithIsolateMixin<
+                unified_heap_snapshot_unittest::WithCppHeapWithCustomSpace,
+                { CountersMode::NoCounters as u32 },
+            >,
+        >::destroy_test_with_platform_with_cpp_heap_with_custom_space(
+            this as *mut WithIsolateScopeMixin<
+                WithIsolateMixin<
+                    unified_heap_snapshot_unittest::WithCppHeapWithCustomSpace,
+                    { CountersMode::NoCounters as u32 },
+                >,
+            >,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn construct_test_with_platform_with_cpp_heap_with_custom_space(this: *mut Self) {
+        WithIsolateScopeMixin::<
+            WithIsolateMixin<
+                unified_heap_snapshot_unittest::WithCppHeapWithCustomSpace,
+                { CountersMode::NoCounters as u32 },
+            >,
+        >::construct_test_with_platform_with_cpp_heap_with_custom_space(
+            this as *mut WithIsolateScopeMixin<
+                WithIsolateMixin<
+                    unified_heap_snapshot_unittest::WithCppHeapWithCustomSpace,
+                    { CountersMode::NoCounters as u32 },
+                >,
+            >,
+        );
+        *(this as *mut *const rt::Table) =
+            rt::table!(WITH_INTERNAL_ISOLATE_MIXIN_TEST_WITH_PLATFORM_WITH_CPP_HEAP_WITH_CUSTOM_SPACE_2_VTABLE);
+    }
+
+    #[inline]
+    pub unsafe fn isolate_test_with_platform_with_cpp_heap_with_custom_space(
+        this: *const Self,
+    ) -> *mut isolate::Isolate {
+        WithIsolateScopeMixin::<
+            WithIsolateMixin<
+                unified_heap_snapshot_unittest::WithCppHeapWithCustomSpace,
+                { CountersMode::NoCounters as u32 },
+            >,
+        >::i_isolate(
+            this as *const WithIsolateScopeMixin<
+                WithIsolateMixin<
+                    unified_heap_snapshot_unittest::WithCppHeapWithCustomSpace,
+                    { CountersMode::NoCounters as u32 },
+                >,
+            >,
+        )
+    }
 }
+
+rt::forward!(TestWithNativeContext as Destroy: destroy(this: *mut Self) = Self::destroy_test_with_context);
 
 impl<TMixin: Copy> WithInternalIsolateMixin<TMixin> {
     #[inline]
@@ -5133,17 +5344,13 @@ impl<TMixin: Copy> WithInternalIsolateMixin<TMixin> {
 
     #[inline]
     pub unsafe fn isolate(this: *const Self) -> *mut isolate::Isolate {
-        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(
-            this as *const WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        )
+        TestWithIsolate::i_isolate(this as *const TestWithIsolate)
     }
 
     #[inline]
     pub unsafe fn run_js_internal<T: Copy, const N: u32>(this: *mut Self, source: *const i8) -> Handle<Object> {
-        Utils::open_handle_data(Local::<Value>::deref(&WithIsolateScopeMixinVtable::<WithIsolateMixin<T, N>>::run_js(
-            this as *mut WithIsolateScopeMixinVtable<WithIsolateMixin<T, N>>,
+        Utils::open_handle_data(Local::<Value>::deref(&WithIsolateScopeMixin::<WithIsolateMixin<T, N>>::run_js(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<T, N>>,
             source,
         )) as *const Data)
     }
@@ -5154,16 +5361,16 @@ impl<TMixin: Copy> WithInternalIsolateMixin<TMixin> {
     }
 }
 
-impl<T: Copy> WithInternalIsolateMixin<WithContextMixinVtable<T>> {
+impl<T: Copy> WithInternalIsolateMixin<WithContextMixin<T>> {
     #[inline]
     pub unsafe fn native_context(this: *const Self) -> DirectHandle<NativeContext> {
         DirectHandle::<NativeContext>::from_handle(isolate::Isolate::native_context(Self::isolate(this)))
     }
 
     #[inline]
-    pub unsafe fn run_js_js_function_str(this: *mut Self, source: *const i8) -> Handle<JSFunction> {
+    pub unsafe fn run_js_js_function(this: *mut Self, source: *const i8) -> Handle<JSFunction> {
         cast::<Handle<Object>, Handle<JSFunction>, JSFunction, Object>(Self::run_js_internal::<
-            WithDefaultPlatformMixinVtable<Test>,
+            TestWithPlatform,
             { CountersMode::NoCounters as u32 },
         >(this, source))
     }
@@ -5171,24 +5378,24 @@ impl<T: Copy> WithInternalIsolateMixin<WithContextMixinVtable<T>> {
     #[inline]
     pub unsafe fn run_js(this: *mut Self, source: *const i8) -> Handle<Object> {
         cast::<Handle<Object>, Handle<Object>, Object, Object>(Self::run_js_internal::<
-            WithDefaultPlatformMixinVtable<Test>,
+            TestWithPlatform,
             { CountersMode::NoCounters as u32 },
         >(this, source))
     }
 }
 
-impl WithInternalIsolateMixin<WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>> {
+impl WithInternalIsolateMixinWithCppHeap {
     #[inline]
     pub unsafe fn run_js_context<T: Copy>(this: *mut Self, context: Local<Context>, source: *const i8) -> Handle<T> {
-        cast::<Handle<Object>, Handle<T>, T, Object>(WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>,
-        >::run_js_internal_context(this, context, source))
+        cast::<Handle<Object>, Handle<T>, T, Object>(WithInternalIsolateMixinWithCppHeap::run_js_internal_context(
+            this, context, source,
+        ))
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct WithInternalIsolateMixin_2<TMixin> {
+pub struct WithInternalIsolateMixinVtable<TMixin> {
     pub destroy: unsafe fn(*mut WithInternalIsolateMixin<TMixin>),
     pub delete: unsafe fn(*mut WithInternalIsolateMixin<TMixin>),
     pub set_up: unsafe fn(*mut WithInternalIsolateMixin<TMixin>),
@@ -5197,21 +5404,21 @@ pub struct WithInternalIsolateMixin_2<TMixin> {
     pub setup: unsafe fn(*mut WithInternalIsolateMixin<TMixin>) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-pub type WithInternalIsolateMixinVtableTestWithPlatform = WithInternalIsolateMixin_2<
-    WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinEnableCounters>,
+pub type TestWithNativeContextAndCountersVtable = WithInternalIsolateMixinVtable<
+    WithContextMixin<
+        WithIsolateScopeMixin<WithIsolateMixin<TestWithPlatform, { CountersMode::EnableCounters as u32 }>>,
     >,
 >;
 
-pub static WITH_INTERNAL_ISOLATE_MIXIN_TEST_WITH_PLATFORM_VTABLE: rt::Const<(
-    rt::VTable<WithInternalIsolateMixinVtableTestWithPlatform>,
+pub static WITH_INTERNAL_ISOLATE_MIXIN_TEST_WITH_PLATFORM_WITH_ISOLATE_MIXIN_VTABLE: rt::Const<(
+    rt::VTable<TestWithNativeContextAndCountersVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: WithInternalIsolateMixinVtableTestWithPlatform {
-        destroy: WithInternalIsolateMixinTestWithPlatform::destroy,
+    slots: TestWithNativeContextAndCountersVtable {
+        destroy: TestWithNativeContextAndCounters::destroy_test_with_platform_with_isolate_mixin,
         delete: |p0| unsafe {
-            WithInternalIsolateMixinTestWithPlatform::destroy(p0);
+            TestWithNativeContextAndCounters::destroy_test_with_platform_with_isolate_mixin(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
@@ -5221,44 +5428,39 @@ pub static WITH_INTERNAL_ISOLATE_MIXIN_TEST_WITH_PLATFORM_VTABLE: rt::Const<(
     },
 },));
 
-pub type WithInternalIsolateMixinVtableTestWithContext = WithInternalIsolateMixin_2<
-    WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
->;
+pub type TestWithNativeContextVtable = WithInternalIsolateMixinVtable<TestWithContext>;
 
-pub static WITH_INTERNAL_ISOLATE_MIXIN_TEST_WITH_CONTEXT_VTABLE: rt::Const<(
-    rt::VTable<WithInternalIsolateMixinVtableTestWithContext>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: WithInternalIsolateMixinVtableTestWithContext {
-        destroy: WithInternalIsolateMixinTestWithContext::destroy,
-        delete: |p0| unsafe {
-            WithInternalIsolateMixinTestWithContext::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+pub static WITH_INTERNAL_ISOLATE_MIXIN_TEST_WITH_CONTEXT_VTABLE: rt::Const<(rt::VTable<TestWithNativeContextVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: TestWithNativeContextVtable {
+            destroy: TestWithNativeContext::destroy_test_with_context,
+            delete: |p0| unsafe {
+                TestWithNativeContext::destroy_test_with_context(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: |p0| rt::pure_virtual(),
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: |p0| rt::pure_virtual(),
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
-    },
-},));
-
-pub type WithInternalIsolateMixinVtableCompileType =
-    WithInternalIsolateMixin_2<WithContextMixinVtable<WithIsolateScopeMixinVtable<WithIsolateMixinCompileType>>>;
+    },));
 
 pub static WITH_INTERNAL_ISOLATE_MIXIN_COMPILE_TYPE_VTABLE: rt::Const<(
-    rt::VTable<WithInternalIsolateMixinVtableCompileType>,
-    rt::VTable<WithParamInterface<CompileType>>,
+    rt::VTable<WithInternalIsolateMixinVtable<WithContextMixin<WithIsolateScopeMixinCompileType>>>,
+    rt::VTable<WithParamInterfaceVtable<CompileType>>,
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: WithInternalIsolateMixinVtableCompileType {
-            destroy: WithInternalIsolateMixinCompileType::destroy,
+        slots: WithInternalIsolateMixinVtable::<WithContextMixin<WithIsolateScopeMixinCompileType>> {
+            destroy:
+                WithInternalIsolateMixin::<WithContextMixin<WithIsolateScopeMixinCompileType>>::destroy_compile_type,
             delete: |p0| unsafe {
-                WithInternalIsolateMixinCompileType::destroy(p0);
+                WithInternalIsolateMixin::<WithContextMixin<WithIsolateScopeMixinCompileType>>::destroy_compile_type(
+                    p0,
+                );
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
             set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
@@ -5269,26 +5471,30 @@ pub static WITH_INTERNAL_ISOLATE_MIXIN_COMPILE_TYPE_VTABLE: rt::Const<(
     },
     rt::VTable {
         offset_to_top: -(offset_of!(
-            WithInternalIsolateMixinCompileType,
+            WithInternalIsolateMixin<WithContextMixin<WithIsolateScopeMixinCompileType>>,
             base.base.base.base.base.base_with_param_interface
         ) as isize),
         type_info: std::ptr::null(),
-        slots: WithParamInterface::<CompileType> {
+        slots: WithParamInterfaceVtable::<CompileType> {
             destroy: |p0| unsafe {
-                WithInternalIsolateMixinCompileType::destroy((p0 as *mut u8).sub(offset_of!(
-                    WithInternalIsolateMixinCompileType,
-                    base.base.base.base.base.base_with_param_interface
-                ))
-                    as *mut WithInternalIsolateMixinCompileType)
+                WithInternalIsolateMixin::<WithContextMixin<WithIsolateScopeMixinCompileType>>::destroy_compile_type(
+                    (p0 as *mut u8).sub(offset_of!(
+                        WithInternalIsolateMixin<WithContextMixin<WithIsolateScopeMixinCompileType>>,
+                        base.base.base.base.base.base_with_param_interface
+                    ))
+                        as *mut WithInternalIsolateMixin<WithContextMixin<WithIsolateScopeMixinCompileType>>,
+                )
             },
             delete: |p0| unsafe {
-                WithInternalIsolateMixinCompileType::destroy((p0 as *mut u8).sub(offset_of!(
-                    WithInternalIsolateMixinCompileType,
-                    base.base.base.base.base.base_with_param_interface
-                ))
-                    as *mut WithInternalIsolateMixinCompileType);
+                WithInternalIsolateMixin::<WithContextMixin<WithIsolateScopeMixinCompileType>>::destroy_compile_type(
+                    (p0 as *mut u8).sub(offset_of!(
+                        WithInternalIsolateMixin<WithContextMixin<WithIsolateScopeMixinCompileType>>,
+                        base.base.base.base.base.base_with_param_interface
+                    ))
+                        as *mut WithInternalIsolateMixin<WithContextMixin<WithIsolateScopeMixinCompileType>>,
+                );
                 rt::operator_delete((p0 as *mut u8).sub(offset_of!(
-                    WithInternalIsolateMixinCompileType,
+                    WithInternalIsolateMixin<WithContextMixin<WithIsolateScopeMixinCompileType>>,
                     base.base.base.base.base.base_with_param_interface
                 )) as *mut rt::c_void);
             },
@@ -5297,19 +5503,17 @@ pub static WITH_INTERNAL_ISOLATE_MIXIN_COMPILE_TYPE_VTABLE: rt::Const<(
     },
 ));
 
-pub type WithInternalIsolateMixinVtableTestJSSharedMemoryWithContext = WithInternalIsolateMixin_2<
-    WithContextMixinVtable<WithIsolateScopeMixinVtable<WithIsolateMixinTestJSSharedMemoryWithPlatform>>,
->;
+pub type TestJSSharedMemoryWithNativeContextVtable = WithInternalIsolateMixinVtable<TestJSSharedMemoryWithContext>;
 
 pub static WITH_INTERNAL_ISOLATE_MIXIN_TEST_JS_SHARED_MEMORY_WITH_CONTEXT_VTABLE: rt::Const<(
-    rt::VTable<WithInternalIsolateMixinVtableTestJSSharedMemoryWithContext>,
+    rt::VTable<TestJSSharedMemoryWithNativeContextVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: WithInternalIsolateMixinVtableTestJSSharedMemoryWithContext {
-        destroy: WithInternalIsolateMixinTestJSSharedMemoryWithContext::destroy,
+    slots: TestJSSharedMemoryWithNativeContextVtable {
+        destroy: TestJSSharedMemoryWithNativeContext::destroy_test_js_shared_memory_with_context,
         delete: |p0| unsafe {
-            WithInternalIsolateMixinTestJSSharedMemoryWithContext::destroy(p0);
+            TestJSSharedMemoryWithNativeContext::destroy_test_js_shared_memory_with_context(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
@@ -5319,43 +5523,24 @@ pub static WITH_INTERNAL_ISOLATE_MIXIN_TEST_JS_SHARED_MEMORY_WITH_CONTEXT_VTABLE
     },
 },));
 
-pub static WITH_INTERNAL_ISOLATE_MIXIN_TEST_WITH_ISOLATE_WITH_FINALIZATION_REGISTRY_MIXIN_WITH_CONTEXT_MIXIN_VTABLE:
-    rt::Const<(rt::VTable<WithInternalIsolateMixin_2<WithContextMixinVtable<WithFinalizationRegistryMixin>>>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: WithInternalIsolateMixin_2::<WithContextMixinVtable<WithFinalizationRegistryMixin>> {
-            destroy: WithInternalIsolateMixin::<WithContextMixinVtable<WithFinalizationRegistryMixin>>::destroy,
-            delete: |p0| unsafe {
-                WithInternalIsolateMixin::<WithContextMixinVtable<WithFinalizationRegistryMixin>>::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: |p0| rt::pure_virtual(),
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
-        },
-    },));
+pub static WITH_INTERNAL_ISOLATE_MIXIN_TEST_WITH_ISOLATE_WITH_FINALIZATION_REGISTRY_MIXIN_VTABLE: rt::Const<(rt::VTable<WithInternalIsolateMixinVtable<WithContextMixin<WithFinalizationRegistryMixin>>>, )> = rt::Const::new((
+    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: WithInternalIsolateMixinVtable::<WithContextMixin<WithFinalizationRegistryMixin>> { destroy: WithInternalIsolateMixin::<WithContextMixin<WithFinalizationRegistryMixin>>::destroy_test_with_isolate_with_finalization_registry_mixin, delete: |p0| unsafe {
+        WithInternalIsolateMixin::<WithContextMixin<WithFinalizationRegistryMixin>>::destroy_test_with_isolate_with_finalization_registry_mixin(p0);
+        rt::operator_delete(p0 as *mut rt::c_void);
+    }, set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) }, tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) }, test_body: |p0| rt::pure_virtual(), setup: |p0| unsafe { Test::setup(p0 as *mut Test) } } },
+));
+
+pub type InternalTestWithIsolateVtable = WithInternalIsolateMixinVtable<TestWithIsolate>;
 
 pub static WITH_INTERNAL_ISOLATE_MIXIN_TEST_WITH_ISOLATE_WITH_ISOLATE_SCOPE_MIXIN_VTABLE: rt::Const<(
-    rt::VTable<
-        WithInternalIsolateMixin_2<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >,
-    >,
+    rt::VTable<InternalTestWithIsolateVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: WithInternalIsolateMixin_2::<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    > {
-        destroy: WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy,
+    slots: InternalTestWithIsolateVtable {
+        destroy: InternalTestWithIsolate::destroy_test_with_isolate_with_isolate_scope_mixin,
         delete: |p0| unsafe {
-            WithInternalIsolateMixin::<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >::destroy(p0);
+            InternalTestWithIsolate::destroy_test_with_isolate_with_isolate_scope_mixin(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
@@ -5365,85 +5550,49 @@ pub static WITH_INTERNAL_ISOLATE_MIXIN_TEST_WITH_ISOLATE_WITH_ISOLATE_SCOPE_MIXI
     },
 },));
 
+pub type TestJSSharedMemoryWithIsolateVtable = WithInternalIsolateMixinVtable<
+    WithIsolateScopeMixin<WithIsolateMixin<TestJSSharedMemoryWithPlatform, { CountersMode::NoCounters as u32 }>>,
+>;
+
 pub static WITH_INTERNAL_ISOLATE_MIXIN_TEST_JS_SHARED_MEMORY_WITH_PLATFORM_VTABLE: rt::Const<(
-    rt::VTable<WithInternalIsolateMixin_2<WithIsolateScopeMixinVtable<WithIsolateMixinTestJSSharedMemoryWithPlatform>>>,
+    rt::VTable<TestJSSharedMemoryWithIsolateVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots:
-        WithInternalIsolateMixin_2::<WithIsolateScopeMixinVtable<WithIsolateMixinTestJSSharedMemoryWithPlatform>> {
-            destroy: WithInternalIsolateMixin::<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestJSSharedMemoryWithPlatform>,
-            >::destroy,
-            delete: |p0| unsafe {
-                WithInternalIsolateMixin::<WithIsolateScopeMixinVtable<WithIsolateMixinTestJSSharedMemoryWithPlatform>>::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: |p0| rt::pure_virtual(),
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    slots: TestJSSharedMemoryWithIsolateVtable {
+        destroy: TestJSSharedMemoryWithIsolate::destroy_test_js_shared_memory_with_platform,
+        delete: |p0| unsafe {
+            TestJSSharedMemoryWithIsolate::destroy_test_js_shared_memory_with_platform(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
         },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: |p0| rt::pure_virtual(),
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
 },));
 
 pub static WITH_INTERNAL_ISOLATE_MIXIN_SHARED_HEAP_EMPTY_TEST_PLATFORM_VTABLE: rt::Const<(
-    rt::VTable<WithInternalIsolateMixin_2<WithIsolateScopeMixinVtable<WithIsolateMixinSharedHeapEmptyTestPlatform>>>,
-)> = rt::Const::new((
-    rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots:
-            WithInternalIsolateMixin_2::<WithIsolateScopeMixinVtable<WithIsolateMixinSharedHeapEmptyTestPlatform>> {
-                destroy: WithInternalIsolateMixin::<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinSharedHeapEmptyTestPlatform>,
-                >::destroy,
-                delete: |p0| unsafe {
-                    WithInternalIsolateMixin::<WithIsolateScopeMixinVtable<WithIsolateMixinSharedHeapEmptyTestPlatform>>::destroy(p0);
-                    rt::operator_delete(p0 as *mut rt::c_void);
-                },
-                set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-                tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-                test_body: |p0| rt::pure_virtual(),
-                setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
-            },
-    },
-));
-
-pub static WITH_INTERNAL_ISOLATE_MIXIN_TEST_WITH_PLATFORM_WITH_CPP_HEAP_WITH_CUSTOM_SPACE_WITH_ISOLATE_MIXIN_WITH_ISOLATE_SCOPE_MIXIN_VTABLE: rt::Const<(rt::VTable<WithInternalIsolateMixin_2<WithIsolateScopeMixinTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixin>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: WithInternalIsolateMixin_2::<WithIsolateScopeMixinTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixin> { destroy: WithInternalIsolateMixin::<WithIsolateScopeMixinTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixin>::destroy, delete: |p0| unsafe {
-        WithInternalIsolateMixin::<WithIsolateScopeMixinTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixin>::destroy(p0);
-        rt::operator_delete(p0 as *mut rt::c_void);
-    }, set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) }, tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) }, test_body: |p0| rt::pure_virtual(), setup: |p0| unsafe { Test::setup(p0 as *mut Test) } } },
-));
-
-pub static WITH_INTERNAL_ISOLATE_MIXIN_TEST_WITH_PLATFORM_WITH_CPP_HEAP_WITH_ISOLATE_MIXIN_WITH_ISOLATE_SCOPE_MIXIN_VTABLE: rt::Const<(rt::VTable<WithInternalIsolateMixin_2<WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: WithInternalIsolateMixin_2::<WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>> { destroy: WithInternalIsolateMixin::<WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>>::destroy, delete: |p0| unsafe {
-        WithInternalIsolateMixin::<WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>>::destroy(p0);
-        rt::operator_delete(p0 as *mut rt::c_void);
-    }, set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) }, tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) }, test_body: |p0| rt::pure_virtual(), setup: |p0| unsafe { Test::setup(p0 as *mut Test) } } },
-));
-
-pub static WITH_INTERNAL_ISOLATE_MIXIN_TEST_VTABLE: rt::Const<(
     rt::VTable<
-        WithInternalIsolateMixin_2<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithSmallHeapFlagsMixinWithDefaultPlatformMixinWithCppHeap>,
+        WithInternalIsolateMixinVtable<
+            WithIsolateScopeMixin<WithIsolateMixin<SharedHeapEmptyTestPlatform, { CountersMode::NoCounters as u32 }>>,
         >,
     >,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: WithInternalIsolateMixin_2::<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithSmallHeapFlagsMixinWithDefaultPlatformMixinWithCppHeap>,
+    slots: WithInternalIsolateMixinVtable::<
+        WithIsolateScopeMixin<WithIsolateMixin<SharedHeapEmptyTestPlatform, { CountersMode::NoCounters as u32 }>>,
     > {
         destroy: WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithSmallHeapFlagsMixinWithDefaultPlatformMixinWithCppHeap>,
-        >::destroy,
+            WithIsolateScopeMixin<WithIsolateMixin<SharedHeapEmptyTestPlatform, { CountersMode::NoCounters as u32 }>>,
+        >::destroy_shared_heap_empty_test_platform,
         delete: |p0| unsafe {
             WithInternalIsolateMixin::<
-                WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithSmallHeapFlagsMixinWithDefaultPlatformMixinWithCppHeap,
+                WithIsolateScopeMixin<
+                    WithIsolateMixin<SharedHeapEmptyTestPlatform, { CountersMode::NoCounters as u32 }>,
                 >,
-            >::destroy(p0);
+            >::destroy_shared_heap_empty_test_platform(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
@@ -5453,87 +5602,209 @@ pub static WITH_INTERNAL_ISOLATE_MIXIN_TEST_VTABLE: rt::Const<(
     },
 },));
 
-pub static WITH_INTERNAL_ISOLATE_MIXIN_TEST_WITH_PLATFORM_WITH_STRESS_COMPACTION_WITH_CPP_HEAP_WITH_ISOLATE_MIXIN_WITH_ISOLATE_SCOPE_MIXIN_VTABLE: rt::Const<(rt::VTable<WithInternalIsolateMixin_2<WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithStressCompactionWithCppHeap>>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: WithInternalIsolateMixin_2::<WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithStressCompactionWithCppHeap>> { destroy: WithInternalIsolateMixin::<WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithStressCompactionWithCppHeap>>::destroy, delete: |p0| unsafe {
-        WithInternalIsolateMixin::<WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithStressCompactionWithCppHeap>>::destroy(p0);
+pub static WITH_INTERNAL_ISOLATE_MIXIN_TEST_WITH_PLATFORM_WITH_CPP_HEAP_WITH_CUSTOM_SPACE_VTABLE: rt::Const<(
+    rt::VTable<
+        WithInternalIsolateMixinVtable<
+            WithIsolateScopeMixin<WithIsolateMixin<WithCppHeapWithCustomSpace, { CountersMode::NoCounters as u32 }>>,
+        >,
+    >,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: WithInternalIsolateMixinVtable::<
+        WithIsolateScopeMixin<WithIsolateMixin<WithCppHeapWithCustomSpace, { CountersMode::NoCounters as u32 }>>,
+    > {
+        destroy: WithInternalIsolateMixin::<
+            WithIsolateScopeMixin<WithIsolateMixin<WithCppHeapWithCustomSpace, { CountersMode::NoCounters as u32 }>>,
+        >::destroy_test_with_platform_with_cpp_heap_with_custom_space,
+        delete: |p0| unsafe {
+            WithInternalIsolateMixin::<
+                WithIsolateScopeMixin<
+                    WithIsolateMixin<WithCppHeapWithCustomSpace, { CountersMode::NoCounters as u32 }>,
+                >,
+            >::destroy_test_with_platform_with_cpp_heap_with_custom_space(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: |p0| rt::pure_virtual(),
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
+
+pub type WithInternalIsolateMixinVtableWithCppHeap = WithInternalIsolateMixinVtable<
+    WithIsolateScopeMixin<WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>>,
+>;
+
+pub static WITH_INTERNAL_ISOLATE_MIXIN_TEST_WITH_PLATFORM_WITH_CPP_HEAP_VTABLE: rt::Const<(
+    rt::VTable<WithInternalIsolateMixinVtableWithCppHeap>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: WithInternalIsolateMixinVtableWithCppHeap {
+        destroy: WithInternalIsolateMixinWithCppHeap::destroy_test_with_platform_with_cpp_heap,
+        delete: |p0| unsafe {
+            WithInternalIsolateMixinWithCppHeap::destroy_test_with_platform_with_cpp_heap(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: |p0| rt::pure_virtual(),
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
+
+pub static WITH_INTERNAL_ISOLATE_MIXIN_TEST_VTABLE: rt::Const<(
+    rt::VTable<WithInternalIsolateMixinVtable<WithIsolateScopeMixinTest>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: WithInternalIsolateMixinVtable::<WithIsolateScopeMixinTest> {
+        destroy: WithInternalIsolateMixin::<WithIsolateScopeMixinTest>::destroy_test,
+        delete: |p0| unsafe {
+            WithInternalIsolateMixin::<WithIsolateScopeMixinTest>::destroy_test(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: |p0| rt::pure_virtual(),
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
+
+pub type WithInternalIsolateMixinVtableWithStressCompaction = WithInternalIsolateMixinVtable<
+    WithIsolateScopeMixin<WithIsolateMixin<WithCppHeap<WithStressCompaction>, { CountersMode::NoCounters as u32 }>>,
+>;
+
+pub static WITH_INTERNAL_ISOLATE_MIXIN_TEST_WITH_PLATFORM_WITH_STRESS_COMPACTION_VTABLE: rt::Const<(
+    rt::VTable<WithInternalIsolateMixinVtableWithStressCompaction>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: WithInternalIsolateMixinVtableWithStressCompaction {
+        destroy: WithInternalIsolateMixinWithStressCompaction::destroy_test_with_platform_with_stress_compaction,
+        delete: |p0| unsafe {
+            WithInternalIsolateMixinWithStressCompaction::destroy_test_with_platform_with_stress_compaction(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: |p0| rt::pure_virtual(),
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
+
+pub type WithInternalIsolateMixinVtableWithMemoryReducerMockPlatformMixin = WithInternalIsolateMixinVtable<
+    WithIsolateScopeMixin<
+        WithIsolateMixin<WithCppHeap<WithMemoryReducerMockPlatformMixin>, { CountersMode::NoCounters as u32 }>,
+    >,
+>;
+
+pub static WITH_INTERNAL_ISOLATE_MIXIN_TEST_WITH_PLATFORM_WITH_MEMORY_REDUCER_MOCK_PLATFORM_MIXIN_VTABLE: rt::Const<(rt::VTable<WithInternalIsolateMixinVtableWithMemoryReducerMockPlatformMixin>, )> = rt::Const::new((
+    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: WithInternalIsolateMixinVtableWithMemoryReducerMockPlatformMixin { destroy: WithInternalIsolateMixinWithMemoryReducerMockPlatformMixin::destroy_test_with_platform_with_memory_reducer_mock_platform_mixin, delete: |p0| unsafe {
+        WithInternalIsolateMixinWithMemoryReducerMockPlatformMixin::destroy_test_with_platform_with_memory_reducer_mock_platform_mixin(p0);
         rt::operator_delete(p0 as *mut rt::c_void);
     }, set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) }, tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) }, test_body: |p0| rt::pure_virtual(), setup: |p0| unsafe { Test::setup(p0 as *mut Test) } } },
 ));
 
-pub static WITH_INTERNAL_ISOLATE_MIXIN_TEST_WITH_PLATFORM_WITH_MEMORY_REDUCER_MOCK_PLATFORM_MIXIN_WITH_CPP_HEAP_WITH_ISOLATE_MIXIN_WITH_ISOLATE_SCOPE_MIXIN_VTABLE: rt::Const<(rt::VTable<WithInternalIsolateMixin_2<WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithMemoryReducerMockPlatformMixinWithCppHeap>>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: WithInternalIsolateMixin_2::<WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithMemoryReducerMockPlatformMixinWithCppHeap>> { destroy: WithInternalIsolateMixin::<WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithMemoryReducerMockPlatformMixinWithCppHeap>>::destroy, delete: |p0| unsafe {
-        WithInternalIsolateMixin::<WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithMemoryReducerMockPlatformMixinWithCppHeap>>::destroy(p0);
-        rt::operator_delete(p0 as *mut rt::c_void);
-    }, set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) }, tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) }, test_body: |p0| rt::pure_virtual(), setup: |p0| unsafe { Test::setup(p0 as *mut Test) } } },
-));
+pub static WITH_INTERNAL_ISOLATE_MIXIN_TEST_WITH_PLATFORM_WITH_CPP_HEAP_WITH_ALLOCATION_BEFORE_CONFIGURE_HEAP_VTABLE:
+    rt::Const<(
+        rt::VTable<
+            WithInternalIsolateMixinVtable<
+                WithIsolateScopeMixin<
+                    WithIsolateMixin<WithCppHeapWithAllocationBeforeConfigureHeap, { CountersMode::NoCounters as u32 }>,
+                >,
+            >,
+        >,
+    )> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: WithInternalIsolateMixinVtable::<
+        WithIsolateScopeMixin<
+            WithIsolateMixin<WithCppHeapWithAllocationBeforeConfigureHeap, { CountersMode::NoCounters as u32 }>,
+        >,
+    > {
+        destroy: WithInternalIsolateMixin::<
+            WithIsolateScopeMixin<
+                WithIsolateMixin<WithCppHeapWithAllocationBeforeConfigureHeap, { CountersMode::NoCounters as u32 }>,
+            >,
+        >::destroy_test_with_platform_with_cpp_heap_with_allocation_before_configure_heap,
+        delete: |p0| unsafe {
+            WithInternalIsolateMixin::<
+                WithIsolateScopeMixin<
+                    WithIsolateMixin<WithCppHeapWithAllocationBeforeConfigureHeap, { CountersMode::NoCounters as u32 }>,
+                >,
+            >::destroy_test_with_platform_with_cpp_heap_with_allocation_before_configure_heap(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: |p0| rt::pure_virtual(),
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
 
-pub static WITH_INTERNAL_ISOLATE_MIXIN_TEST_WITH_PLATFORM_WITH_CPP_HEAP_WITH_ALLOCATION_BEFORE_CONFIGURE_HEAP_WITH_ISOLATE_MIXIN_WITH_ISOLATE_SCOPE_MIXIN_VTABLE: rt::Const<(rt::VTable<WithInternalIsolateMixin_2<WithIsolateScopeMixinTestWithPlatformWithCppHeapWithAllocationBeforeConfigureHeapWithIsolateMixin>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: WithInternalIsolateMixin_2::<WithIsolateScopeMixinTestWithPlatformWithCppHeapWithAllocationBeforeConfigureHeapWithIsolateMixin> { destroy: WithInternalIsolateMixin::<WithIsolateScopeMixinTestWithPlatformWithCppHeapWithAllocationBeforeConfigureHeapWithIsolateMixin>::destroy, delete: |p0| unsafe {
-        WithInternalIsolateMixin::<WithIsolateScopeMixinTestWithPlatformWithCppHeapWithAllocationBeforeConfigureHeapWithIsolateMixin>::destroy(p0);
-        rt::operator_delete(p0 as *mut rt::c_void);
-    }, set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) }, tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) }, test_body: |p0| rt::pure_virtual(), setup: |p0| unsafe { Test::setup(p0 as *mut Test) } } },
-));
+pub static WITH_INTERNAL_ISOLATE_MIXIN_TEST_WITH_PLATFORM_WITH_CPP_HEAP_WITH_CUSTOM_SPACE_2_VTABLE: rt::Const<(
+    rt::VTable<
+        WithInternalIsolateMixinVtable<
+            WithIsolateScopeMixin<
+                WithIsolateMixin<
+                    unified_heap_snapshot_unittest::WithCppHeapWithCustomSpace,
+                    { CountersMode::NoCounters as u32 },
+                >,
+            >,
+        >,
+    >,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: WithInternalIsolateMixinVtable::<
+        WithIsolateScopeMixin<
+            WithIsolateMixin<
+                unified_heap_snapshot_unittest::WithCppHeapWithCustomSpace,
+                { CountersMode::NoCounters as u32 },
+            >,
+        >,
+    > {
+        destroy: WithInternalIsolateMixin::<
+            WithIsolateScopeMixin<
+                WithIsolateMixin<
+                    unified_heap_snapshot_unittest::WithCppHeapWithCustomSpace,
+                    { CountersMode::NoCounters as u32 },
+                >,
+            >,
+        >::destroy_test_with_platform_with_cpp_heap_with_custom_space,
+        delete: |p0| unsafe {
+            WithInternalIsolateMixin::<
+                WithIsolateScopeMixin<
+                    WithIsolateMixin<
+                        unified_heap_snapshot_unittest::WithCppHeapWithCustomSpace,
+                        { CountersMode::NoCounters as u32 },
+                    >,
+                >,
+            >::destroy_test_with_platform_with_cpp_heap_with_custom_space(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: |p0| rt::pure_virtual(),
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+    },
+},));
 
-pub static WITH_INTERNAL_ISOLATE_MIXIN_TEST_WITH_PLATFORM_WITH_CPP_HEAP_WITH_CUSTOM_SPACE_WITH_ISOLATE_MIXIN_WITH_ISOLATE_SCOPE_MIXIN_2_VTABLE: rt::Const<(rt::VTable<WithInternalIsolateMixin_2<WithIsolateScopeMixinTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixin_2>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: WithInternalIsolateMixin_2::<WithIsolateScopeMixinTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixin_2> { destroy: WithInternalIsolateMixin::<WithIsolateScopeMixinTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixin_2>::destroy, delete: |p0| unsafe {
-        WithInternalIsolateMixin::<WithIsolateScopeMixinTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixin_2>::destroy(p0);
-        rt::operator_delete(p0 as *mut rt::c_void);
-    }, set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) }, tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) }, test_body: |p0| rt::pure_virtual(), setup: |p0| unsafe { Test::setup(p0 as *mut Test) } } },
-));
+rt::forward!(TestWithNativeContext as Construct: construct(this: *mut Self) = Self::construct_test_with_context);
 
-impl Construct_2 for WithInternalIsolateMixinTestWithContext {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self) { WithInternalIsolateMixinTestWithContext::construct(this) }
-}
-
-pub trait Isolate: Sized {
-    unsafe fn isolate(this: *const Self) -> *mut isolate::Isolate;
-}
-
-impl<T: Copy> Isolate for WithInternalIsolateMixin<WithContextMixinVtable<T>> {
+impl<T: Copy> unified_heap_utils::Isolate for WithInternalIsolateMixin<WithContextMixin<T>> {
     #[inline(always)]
     unsafe fn isolate(this: *const Self) -> *mut isolate::Isolate {
-        WithInternalIsolateMixin::<WithContextMixinVtable<T>>::isolate(this)
+        WithInternalIsolateMixin::<WithContextMixin<T>>::isolate(this)
     }
 }
 
-impl Isolate
-    for WithInternalIsolateMixin<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >
-{
-    #[inline(always)]
-    unsafe fn isolate(this: *const Self) -> *mut isolate::Isolate {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::isolate(this)
-    }
-}
-
-impl Isolate
-    for WithInternalIsolateMixin<WithIsolateScopeMixinTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixin>
-{
-    #[inline(always)]
-    unsafe fn isolate(this: *const Self) -> *mut isolate::Isolate {
-        WithInternalIsolateMixin::<WithIsolateScopeMixinTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixin>::isolate_test_with_platform_with_cpp_heap_with_custom_space_with_isolate_mixin_with_isolate_scope_mixin(this)
-    }
-}
-
-impl Isolate for WithInternalIsolateMixin<WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>> {
-    #[inline(always)]
-    unsafe fn isolate(this: *const Self) -> *mut isolate::Isolate {
-        WithInternalIsolateMixin::<WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithCppHeap>>::isolate_test_with_platform_with_cpp_heap_with_isolate_mixin_with_isolate_scope_mixin(this)
-    }
-}
-
-impl Isolate
-    for WithInternalIsolateMixin<WithIsolateScopeMixinTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixin_2>
-{
-    #[inline(always)]
-    unsafe fn isolate(this: *const Self) -> *mut isolate::Isolate {
-        WithInternalIsolateMixin::<WithIsolateScopeMixinTestWithPlatformWithCppHeapWithCustomSpaceWithIsolateMixin_2>::isolate_test_with_platform_with_cpp_heap_with_custom_space_with_isolate_mixin_with_isolate_scope_mixin(this)
-    }
-}
+rt::forward!(InternalTestWithIsolate as unified_heap_utils::Isolate: isolate(this: *const Self) -> *mut isolate::Isolate = Self::isolate);
+rt::forward!(WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin<WithCppHeapWithCustomSpace, { CountersMode::NoCounters as u32 }>>> as unified_heap_utils::Isolate: isolate(this: *const Self) -> *mut isolate::Isolate = WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin<WithCppHeapWithCustomSpace, { CountersMode::NoCounters as u32 }>>>::isolate_test_with_platform_with_cpp_heap_with_custom_space);
+rt::forward!(WithInternalIsolateMixinWithCppHeap as unified_heap_utils::Isolate: isolate(this: *const Self) -> *mut isolate::Isolate = Self::isolate_test_with_platform_with_cpp_heap);
+rt::forward!(WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin<unified_heap_snapshot_unittest::WithCppHeapWithCustomSpace, { CountersMode::NoCounters as u32 }>>> as unified_heap_utils::Isolate: isolate(this: *const Self) -> *mut isolate::Isolate = WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin<unified_heap_snapshot_unittest::WithCppHeapWithCustomSpace, { CountersMode::NoCounters as u32 }>>>::isolate_test_with_platform_with_cpp_heap_with_custom_space);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -5543,235 +5814,185 @@ pub struct WithZoneMixin<TMixin> {
     pub zone: Zone,
 }
 
-pub type WithZoneMixinTestWithContext = WithZoneMixin<
-    WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
->;
+pub type TestWithContextAndZone = WithZoneMixin<TestWithContext>;
 
-impl WithZoneMixinTestWithContext {
+impl TestWithContextAndZone {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        *(this as *mut *const rt::Table) =
-            &raw const WITH_ZONE_MIXIN_TEST_WITH_CONTEXT_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(WITH_ZONE_MIXIN_TEST_WITH_CONTEXT_VTABLE);
         Zone::destroy(&raw mut (*this).zone);
         AccountingAllocator::destroy(&raw mut (*this).allocator);
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const WITH_ZONE_MIXIN_TEST_WITH_CONTEXT_VTABLE.0.0.slots as *const rt::Table;
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
+        *(this as *mut *const rt::Table) = rt::table!(WITH_ZONE_MIXIN_TEST_WITH_CONTEXT_VTABLE);
         AccountingAllocator::construct(&raw mut (*this).allocator);
         Zone::construct(&raw mut (*this).zone, &raw mut (*this).allocator, c"WithZoneMixin".as_ptr());
     }
 }
 
-impl WithZoneMixin<WithDefaultPlatformMixinVtable<Test>> {
+pub type TestWithZone = WithZoneMixin<TestWithPlatform>;
+
+impl TestWithZone {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.base.vptr = &raw const WITH_ZONE_MIXIN_TEST_WITH_PLATFORM_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(WITH_ZONE_MIXIN_TEST_WITH_PLATFORM_VTABLE);
         Zone::destroy(&raw mut (*this).zone);
         AccountingAllocator::destroy(&raw mut (*this).allocator);
-        WithDefaultPlatformMixinVtable::<Test>::destroy(this as *mut WithDefaultPlatformMixinVtable<Test>);
+        TestWithPlatform::destroy(this as *mut TestWithPlatform);
     }
 
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::construct(this as *mut WithDefaultPlatformMixinVtable<Test>);
-        (*this).base.base.vptr = &raw const WITH_ZONE_MIXIN_TEST_WITH_PLATFORM_VTABLE.0.0.slots as *const rt::Table;
+        TestWithPlatform::construct(this as *mut TestWithPlatform);
+        (*this).base.base.vptr = rt::table!(WITH_ZONE_MIXIN_TEST_WITH_PLATFORM_VTABLE);
         AccountingAllocator::construct(&raw mut (*this).allocator);
         Zone::construct(&raw mut (*this).zone, &raw mut (*this).allocator, c"WithZoneMixin".as_ptr());
     }
 }
 
-pub type WithZoneMixinValueTypeBool = WithZoneMixin<WithDefaultPlatformMixinVtable<TestWithParam<TupleBoolValueType>>>;
-
-impl WithZoneMixinValueTypeBool {
+impl WithZoneMixin<WithDefaultPlatformMixinValueType> {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        *(this as *mut *const rt::Table) =
-            &raw const WITH_ZONE_MIXIN_VALUE_TYPE_BOOL_VTABLE.0.0.slots as *const rt::Table;
-        (*this).base.base.base_with_param_interface.vptr =
-            &raw const WITH_ZONE_MIXIN_VALUE_TYPE_BOOL_VTABLE.0.1.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(WITH_ZONE_MIXIN_VALUE_TYPE_BOOL_VTABLE);
+        (*this).base.base.base_with_param_interface.vptr = rt::table!(WITH_ZONE_MIXIN_VALUE_TYPE_BOOL_VTABLE, 1);
         Zone::destroy(&raw mut (*this).zone);
         AccountingAllocator::destroy(&raw mut (*this).allocator);
-        WithDefaultPlatformMixinVtable::<TestWithParam<TupleBoolValueType>>::destroy(
-            this as *mut WithDefaultPlatformMixinVtable<TestWithParam<TupleBoolValueType>>,
-        );
+        WithDefaultPlatformMixinValueType::destroy(this as *mut WithDefaultPlatformMixinValueType);
     }
 
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<TestWithParam<TupleBoolValueType>>::construct(
-            this as *mut WithDefaultPlatformMixinVtable<TestWithParam<TupleBoolValueType>>,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const WITH_ZONE_MIXIN_VALUE_TYPE_BOOL_VTABLE.0.0.slots as *const rt::Table;
-        (*this).base.base.base_with_param_interface.vptr =
-            &raw const WITH_ZONE_MIXIN_VALUE_TYPE_BOOL_VTABLE.0.1.slots as *const rt::Table;
+        WithDefaultPlatformMixinValueType::construct(this as *mut WithDefaultPlatformMixinValueType);
+        *(this as *mut *const rt::Table) = rt::table!(WITH_ZONE_MIXIN_VALUE_TYPE_BOOL_VTABLE);
+        (*this).base.base.base_with_param_interface.vptr = rt::table!(WITH_ZONE_MIXIN_VALUE_TYPE_BOOL_VTABLE, 1);
         AccountingAllocator::construct(&raw mut (*this).allocator);
         Zone::construct(&raw mut (*this).zone, &raw mut (*this).allocator, c"WithZoneMixin".as_ptr());
     }
 }
 
-pub type WithZoneMixinValueTypeSharedFlag =
-    WithZoneMixin<WithDefaultPlatformMixinVtable<TestWithParam<TupleSharedFlagStrongAliasValueType>>>;
-
-impl WithZoneMixinValueTypeSharedFlag {
+impl WithZoneMixin<WithDefaultPlatformMixin<TestWithParam<TupleValueTypeSharedFlagSharedFlagTag>>> {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        *(this as *mut *const rt::Table) =
-            &raw const WITH_ZONE_MIXIN_VALUE_TYPE_SHARED_FLAG_VTABLE.0.0.slots as *const rt::Table;
-        (*this).base.base.base_with_param_interface.vptr =
-            &raw const WITH_ZONE_MIXIN_VALUE_TYPE_SHARED_FLAG_VTABLE.0.1.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(WITH_ZONE_MIXIN_VALUE_TYPE_SHARED_FLAG_VTABLE);
+        (*this).base.base.base_with_param_interface.vptr = rt::table!(WITH_ZONE_MIXIN_VALUE_TYPE_SHARED_FLAG_VTABLE, 1);
         Zone::destroy(&raw mut (*this).zone);
         AccountingAllocator::destroy(&raw mut (*this).allocator);
-        WithDefaultPlatformMixinVtable::<TestWithParam<TupleSharedFlagStrongAliasValueType>>::destroy(
-            this as *mut WithDefaultPlatformMixinVtable<TestWithParam<TupleSharedFlagStrongAliasValueType>>,
+        WithDefaultPlatformMixin::<TestWithParam<TupleValueTypeSharedFlagSharedFlagTag>>::destroy(
+            this as *mut WithDefaultPlatformMixin<TestWithParam<TupleValueTypeSharedFlagSharedFlagTag>>,
         );
     }
 
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<TestWithParam<TupleSharedFlagStrongAliasValueType>>::construct(
-            this as *mut WithDefaultPlatformMixinVtable<TestWithParam<TupleSharedFlagStrongAliasValueType>>,
+        WithDefaultPlatformMixin::<TestWithParam<TupleValueTypeSharedFlagSharedFlagTag>>::construct(
+            this as *mut WithDefaultPlatformMixin<TestWithParam<TupleValueTypeSharedFlagSharedFlagTag>>,
         );
-        *(this as *mut *const rt::Table) =
-            &raw const WITH_ZONE_MIXIN_VALUE_TYPE_SHARED_FLAG_VTABLE.0.0.slots as *const rt::Table;
-        (*this).base.base.base_with_param_interface.vptr =
-            &raw const WITH_ZONE_MIXIN_VALUE_TYPE_SHARED_FLAG_VTABLE.0.1.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(WITH_ZONE_MIXIN_VALUE_TYPE_SHARED_FLAG_VTABLE);
+        (*this).base.base.base_with_param_interface.vptr = rt::table!(WITH_ZONE_MIXIN_VALUE_TYPE_SHARED_FLAG_VTABLE, 1);
         AccountingAllocator::construct(&raw mut (*this).allocator);
         Zone::construct(&raw mut (*this).zone, &raw mut (*this).allocator, c"WithZoneMixin".as_ptr());
     }
 }
 
-pub type WithZoneMixinAddressType = WithZoneMixin<WithDefaultPlatformMixinVtable<TestWithParam<AddressType>>>;
-
-impl WithZoneMixinAddressType {
+impl WithZoneMixin<WithDefaultPlatformMixin<TestWithParam<AddressType>>> {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        *(this as *mut *const rt::Table) = &raw const WITH_ZONE_MIXIN_ADDRESS_TYPE_VTABLE.0.0.slots as *const rt::Table;
-        (*this).base.base.base_with_param_interface.vptr =
-            &raw const WITH_ZONE_MIXIN_ADDRESS_TYPE_VTABLE.0.1.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(WITH_ZONE_MIXIN_ADDRESS_TYPE_VTABLE);
+        (*this).base.base.base_with_param_interface.vptr = rt::table!(WITH_ZONE_MIXIN_ADDRESS_TYPE_VTABLE, 1);
         Zone::destroy(&raw mut (*this).zone);
         AccountingAllocator::destroy(&raw mut (*this).allocator);
-        WithDefaultPlatformMixinVtable::<TestWithParam<AddressType>>::destroy(
-            this as *mut WithDefaultPlatformMixinVtable<TestWithParam<AddressType>>,
+        WithDefaultPlatformMixin::<TestWithParam<AddressType>>::destroy(
+            this as *mut WithDefaultPlatformMixin<TestWithParam<AddressType>>,
         );
     }
 
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<TestWithParam<AddressType>>::construct(
-            this as *mut WithDefaultPlatformMixinVtable<TestWithParam<AddressType>>,
+        WithDefaultPlatformMixin::<TestWithParam<AddressType>>::construct(
+            this as *mut WithDefaultPlatformMixin<TestWithParam<AddressType>>,
         );
-        *(this as *mut *const rt::Table) = &raw const WITH_ZONE_MIXIN_ADDRESS_TYPE_VTABLE.0.0.slots as *const rt::Table;
-        (*this).base.base.base_with_param_interface.vptr =
-            &raw const WITH_ZONE_MIXIN_ADDRESS_TYPE_VTABLE.0.1.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(WITH_ZONE_MIXIN_ADDRESS_TYPE_VTABLE);
+        (*this).base.base.base_with_param_interface.vptr = rt::table!(WITH_ZONE_MIXIN_ADDRESS_TYPE_VTABLE, 1);
         AccountingAllocator::construct(&raw mut (*this).allocator);
         Zone::construct(&raw mut (*this).zone, &raw mut (*this).allocator, c"WithZoneMixin".as_ptr());
     }
 }
 
-impl WithZoneMixin<WithInternalIsolateMixinTestWithContext> {
+pub type TestWithNativeContextAndZone = WithZoneMixin<TestWithNativeContext>;
+
+impl TestWithNativeContextAndZone {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        *(this as *mut *const rt::Table) =
-            &raw const WITH_ZONE_MIXIN_TEST_WITH_NATIVE_CONTEXT_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(WITH_ZONE_MIXIN_TEST_WITH_NATIVE_CONTEXT_VTABLE);
         Zone::destroy(&raw mut (*this).zone);
         AccountingAllocator::destroy(&raw mut (*this).allocator);
-        WithInternalIsolateMixinTestWithContext::destroy(this as *mut WithInternalIsolateMixinTestWithContext);
+        TestWithNativeContext::destroy_test_with_context(this as *mut TestWithNativeContext);
     }
 
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithInternalIsolateMixinTestWithContext::construct(this as *mut WithInternalIsolateMixinTestWithContext);
-        *(this as *mut *const rt::Table) =
-            &raw const WITH_ZONE_MIXIN_TEST_WITH_NATIVE_CONTEXT_VTABLE.0.0.slots as *const rt::Table;
+        TestWithNativeContext::construct_test_with_context(this as *mut TestWithNativeContext);
+        *(this as *mut *const rt::Table) = rt::table!(WITH_ZONE_MIXIN_TEST_WITH_NATIVE_CONTEXT_VTABLE);
         AccountingAllocator::construct(&raw mut (*this).allocator);
         Zone::construct(&raw mut (*this).zone, &raw mut (*this).allocator, c"WithZoneMixin".as_ptr());
     }
 }
 
-impl WithZoneMixin<WithInternalIsolateMixinCompileType> {
+impl WithZoneMixin<WithInternalIsolateMixin<WithContextMixin<WithIsolateScopeMixinCompileType>>> {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        *(this as *mut *const rt::Table) = &raw const WITH_ZONE_MIXIN_COMPILE_TYPE_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(WITH_ZONE_MIXIN_COMPILE_TYPE_VTABLE);
         (*this).base.base.base.base.base.base.base_with_param_interface.vptr =
-            &raw const WITH_ZONE_MIXIN_COMPILE_TYPE_VTABLE.0.1.slots as *const rt::Table;
+            rt::table!(WITH_ZONE_MIXIN_COMPILE_TYPE_VTABLE, 1);
         Zone::destroy(&raw mut (*this).zone);
         AccountingAllocator::destroy(&raw mut (*this).allocator);
-        WithInternalIsolateMixinCompileType::destroy(this as *mut WithInternalIsolateMixinCompileType);
+        WithInternalIsolateMixin::<WithContextMixin<WithIsolateScopeMixinCompileType>>::destroy_compile_type(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<WithIsolateScopeMixinCompileType>>,
+        );
     }
 
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithInternalIsolateMixinCompileType::construct(this as *mut WithInternalIsolateMixinCompileType);
-        *(this as *mut *const rt::Table) = &raw const WITH_ZONE_MIXIN_COMPILE_TYPE_VTABLE.0.0.slots as *const rt::Table;
+        WithInternalIsolateMixin::<WithContextMixin<WithIsolateScopeMixinCompileType>>::construct_compile_type(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<WithIsolateScopeMixinCompileType>>,
+        );
+        *(this as *mut *const rt::Table) = rt::table!(WITH_ZONE_MIXIN_COMPILE_TYPE_VTABLE);
         (*this).base.base.base.base.base.base.base_with_param_interface.vptr =
-            &raw const WITH_ZONE_MIXIN_COMPILE_TYPE_VTABLE.0.1.slots as *const rt::Table;
+            rt::table!(WITH_ZONE_MIXIN_COMPILE_TYPE_VTABLE, 1);
         AccountingAllocator::construct(&raw mut (*this).allocator);
         Zone::construct(&raw mut (*this).zone, &raw mut (*this).allocator, c"WithZoneMixin".as_ptr());
     }
 }
 
-pub type WithZoneMixinTestWithIsolate = WithZoneMixin<
-    WithInternalIsolateMixin<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
->;
+pub type TestWithIsolateAndZone = WithZoneMixin<InternalTestWithIsolate>;
 
-impl WithZoneMixinTestWithIsolate {
+impl TestWithIsolateAndZone {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        *(this as *mut *const rt::Table) =
-            &raw const WITH_ZONE_MIXIN_TEST_WITH_ISOLATE_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(WITH_ZONE_MIXIN_TEST_WITH_ISOLATE_VTABLE);
         Zone::destroy(&raw mut (*this).zone);
         AccountingAllocator::destroy(&raw mut (*this).allocator);
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::destroy_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
     }
 
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::construct_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
-        *(this as *mut *const rt::Table) =
-            &raw const WITH_ZONE_MIXIN_TEST_WITH_ISOLATE_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(WITH_ZONE_MIXIN_TEST_WITH_ISOLATE_VTABLE);
         AccountingAllocator::construct(&raw mut (*this).allocator);
         Zone::construct(&raw mut (*this).zone, &raw mut (*this).allocator, c"WithZoneMixin".as_ptr());
     }
 }
 
-impl Destroy_2 for WithZoneMixin<WithDefaultPlatformMixinVtable<Test>> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::destroy(this) }
-}
+rt::forward!(TestWithZone as Destroy: destroy(this: *mut Self) = Self::destroy);
 
 impl<TMixin: Copy> WithZoneMixin<TMixin> {
     #[inline]
@@ -5780,7 +6001,7 @@ impl<TMixin: Copy> WithZoneMixin<TMixin> {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct WithZoneMixin_2<TMixin> {
+pub struct WithZoneMixinVtable<TMixin> {
     pub destroy: unsafe fn(*mut WithZoneMixin<TMixin>),
     pub delete: unsafe fn(*mut WithZoneMixin<TMixin>),
     pub set_up: unsafe fn(*mut WithZoneMixin<TMixin>),
@@ -5789,20 +6010,16 @@ pub struct WithZoneMixin_2<TMixin> {
     pub setup: unsafe fn(*mut WithZoneMixin<TMixin>) -> *mut TestSetupShouldBeSpelledSetUp,
 }
 
-pub type WithZoneMixinVtableTestWithContext = WithZoneMixin_2<
-    WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
->;
+pub type TestWithContextAndZoneVtable = WithZoneMixinVtable<TestWithContext>;
 
-pub static WITH_ZONE_MIXIN_TEST_WITH_CONTEXT_VTABLE: rt::Const<(rt::VTable<WithZoneMixinVtableTestWithContext>,)> =
+pub static WITH_ZONE_MIXIN_TEST_WITH_CONTEXT_VTABLE: rt::Const<(rt::VTable<TestWithContextAndZoneVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: WithZoneMixinVtableTestWithContext {
-            destroy: WithZoneMixinTestWithContext::destroy,
+        slots: TestWithContextAndZoneVtable {
+            destroy: TestWithContextAndZone::destroy,
             delete: |p0| unsafe {
-                WithZoneMixinTestWithContext::destroy(p0);
+                TestWithContextAndZone::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
             set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
@@ -5812,38 +6029,36 @@ pub static WITH_ZONE_MIXIN_TEST_WITH_CONTEXT_VTABLE: rt::Const<(rt::VTable<WithZ
         },
     },));
 
-pub static WITH_ZONE_MIXIN_TEST_WITH_PLATFORM_VTABLE: rt::Const<(
-    rt::VTable<WithZoneMixin_2<WithDefaultPlatformMixinVtable<Test>>>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: WithZoneMixin_2::<WithDefaultPlatformMixinVtable<Test>> {
-        destroy: WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::destroy,
-        delete: |p0| unsafe {
-            WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: |p0| rt::pure_virtual(),
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
-    },
-},));
+pub type TestWithZoneVtable = WithZoneMixinVtable<TestWithPlatform>;
 
-pub type WithZoneMixinVtableValueTypeBool =
-    WithZoneMixin_2<WithDefaultPlatformMixinVtable<TestWithParam<TupleBoolValueType>>>;
+pub static WITH_ZONE_MIXIN_TEST_WITH_PLATFORM_VTABLE: rt::Const<(rt::VTable<TestWithZoneVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: TestWithZoneVtable {
+            destroy: TestWithZone::destroy,
+            delete: |p0| unsafe {
+                TestWithZone::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: |p0| rt::pure_virtual(),
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        },
+    },));
 
 pub static WITH_ZONE_MIXIN_VALUE_TYPE_BOOL_VTABLE: rt::Const<(
-    rt::VTable<WithZoneMixinVtableValueTypeBool>,
-    rt::VTable<WithParamInterface<TupleBoolValueType>>,
+    rt::VTable<WithZoneMixinVtable<WithDefaultPlatformMixinValueType>>,
+    rt::VTable<WithParamInterfaceVtable<tuple<ValueType, bool, SharedFlag>>>,
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: WithZoneMixinVtableValueTypeBool {
-            destroy: WithZoneMixinValueTypeBool::destroy,
+        slots: WithZoneMixinVtable::<WithDefaultPlatformMixinValueType> {
+            destroy: WithZoneMixin::<WithDefaultPlatformMixinValueType>::destroy,
             delete: |p0| unsafe {
-                WithZoneMixinValueTypeBool::destroy(p0);
+                WithZoneMixin::<WithDefaultPlatformMixinValueType>::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
             set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
@@ -5853,44 +6068,47 @@ pub static WITH_ZONE_MIXIN_VALUE_TYPE_BOOL_VTABLE: rt::Const<(
         },
     },
     rt::VTable {
-        offset_to_top: -(offset_of!(WithZoneMixinValueTypeBool, base.base.base_with_param_interface) as isize),
+        offset_to_top: -(offset_of!(
+            WithZoneMixin<WithDefaultPlatformMixinValueType>,
+            base.base.base_with_param_interface
+        ) as isize),
         type_info: std::ptr::null(),
-        slots: WithParamInterface::<TupleBoolValueType> {
+        slots: WithParamInterfaceVtable::<tuple<ValueType, bool, SharedFlag>> {
             destroy: |p0| unsafe {
-                WithZoneMixinValueTypeBool::destroy(
-                    (p0 as *mut u8).sub(offset_of!(WithZoneMixinValueTypeBool, base.base.base_with_param_interface))
-                        as *mut WithZoneMixinValueTypeBool,
-                )
+                WithZoneMixin::<WithDefaultPlatformMixinValueType>::destroy((p0 as *mut u8).sub(offset_of!(
+                    WithZoneMixin<WithDefaultPlatformMixinValueType>,
+                    base.base.base_with_param_interface
+                ))
+                    as *mut WithZoneMixin<WithDefaultPlatformMixinValueType>)
             },
             delete: |p0| unsafe {
-                WithZoneMixinValueTypeBool::destroy(
-                    (p0 as *mut u8).sub(offset_of!(WithZoneMixinValueTypeBool, base.base.base_with_param_interface))
-                        as *mut WithZoneMixinValueTypeBool,
-                );
-                rt::operator_delete(
-                    (p0 as *mut u8).sub(offset_of!(WithZoneMixinValueTypeBool, base.base.base_with_param_interface))
-                        as *mut rt::c_void,
-                );
+                WithZoneMixin::<WithDefaultPlatformMixinValueType>::destroy((p0 as *mut u8).sub(offset_of!(
+                    WithZoneMixin<WithDefaultPlatformMixinValueType>,
+                    base.base.base_with_param_interface
+                ))
+                    as *mut WithZoneMixin<WithDefaultPlatformMixinValueType>);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    WithZoneMixin<WithDefaultPlatformMixinValueType>,
+                    base.base.base_with_param_interface
+                )) as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },
     },
 ));
-
-pub type WithZoneMixinVtableValueTypeSharedFlag =
-    WithZoneMixin_2<WithDefaultPlatformMixinVtable<TestWithParam<TupleSharedFlagStrongAliasValueType>>>;
 
 pub static WITH_ZONE_MIXIN_VALUE_TYPE_SHARED_FLAG_VTABLE: rt::Const<(
-    rt::VTable<WithZoneMixinVtableValueTypeSharedFlag>,
-    rt::VTable<WithParamInterface<TupleSharedFlagStrongAliasValueType>>,
+    rt::VTable<WithZoneMixinVtable<WithDefaultPlatformMixin<TestWithParam<TupleValueTypeSharedFlagSharedFlagTag>>>>,
+    rt::VTable<WithParamInterfaceVtable<TupleValueTypeSharedFlagSharedFlagTag>>,
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: WithZoneMixinVtableValueTypeSharedFlag {
-            destroy: WithZoneMixinValueTypeSharedFlag::destroy,
+        slots: WithZoneMixinVtable::<WithDefaultPlatformMixin<TestWithParam<TupleValueTypeSharedFlagSharedFlagTag>>> {
+            destroy:
+                WithZoneMixin::<WithDefaultPlatformMixin<TestWithParam<TupleValueTypeSharedFlagSharedFlagTag>>>::destroy,
             delete: |p0| unsafe {
-                WithZoneMixinValueTypeSharedFlag::destroy(p0);
+                WithZoneMixin::<WithDefaultPlatformMixin<TestWithParam<TupleValueTypeSharedFlagSharedFlagTag>>>::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
             set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
@@ -5900,46 +6118,46 @@ pub static WITH_ZONE_MIXIN_VALUE_TYPE_SHARED_FLAG_VTABLE: rt::Const<(
         },
     },
     rt::VTable {
-        offset_to_top: -(offset_of!(WithZoneMixinValueTypeSharedFlag, base.base.base_with_param_interface) as isize),
+        offset_to_top: -(offset_of!(
+            WithZoneMixin<WithDefaultPlatformMixin<TestWithParam<TupleValueTypeSharedFlagSharedFlagTag>>>,
+            base.base.base_with_param_interface
+        ) as isize),
         type_info: std::ptr::null(),
-        slots: WithParamInterface::<TupleSharedFlagStrongAliasValueType> {
+        slots: WithParamInterfaceVtable::<TupleValueTypeSharedFlagSharedFlagTag> {
             destroy: |p0| unsafe {
-                WithZoneMixinValueTypeSharedFlag::destroy(
-                    (p0 as *mut u8)
-                        .sub(offset_of!(WithZoneMixinValueTypeSharedFlag, base.base.base_with_param_interface))
-                        as *mut WithZoneMixinValueTypeSharedFlag,
+                WithZoneMixin::<WithDefaultPlatformMixin<TestWithParam<TupleValueTypeSharedFlagSharedFlagTag>>>::destroy(
+                    (p0 as *mut u8).sub(offset_of!(
+                        WithZoneMixin<WithDefaultPlatformMixin<TestWithParam<TupleValueTypeSharedFlagSharedFlagTag>>>,
+                        base.base.base_with_param_interface
+                    ))
+                        as *mut WithZoneMixin<
+                            WithDefaultPlatformMixin<TestWithParam<TupleValueTypeSharedFlagSharedFlagTag>>,
+                        >,
                 )
             },
             delete: |p0| unsafe {
-                WithZoneMixinValueTypeSharedFlag::destroy(
-                    (p0 as *mut u8)
-                        .sub(offset_of!(WithZoneMixinValueTypeSharedFlag, base.base.base_with_param_interface))
-                        as *mut WithZoneMixinValueTypeSharedFlag,
-                );
-                rt::operator_delete(
-                    (p0 as *mut u8)
-                        .sub(offset_of!(WithZoneMixinValueTypeSharedFlag, base.base.base_with_param_interface))
-                        as *mut rt::c_void,
-                );
+                WithZoneMixin::<WithDefaultPlatformMixin<TestWithParam<TupleValueTypeSharedFlagSharedFlagTag>>>::destroy((p0 as *mut u8).sub(offset_of!(WithZoneMixin<WithDefaultPlatformMixin<TestWithParam<TupleValueTypeSharedFlagSharedFlagTag>>>, base.base.base_with_param_interface)) as *mut WithZoneMixin<WithDefaultPlatformMixin<TestWithParam<TupleValueTypeSharedFlagSharedFlagTag>>>);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    WithZoneMixin<WithDefaultPlatformMixin<TestWithParam<TupleValueTypeSharedFlagSharedFlagTag>>>,
+                    base.base.base_with_param_interface
+                )) as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },
     },
 ));
-
-pub type WithZoneMixinVtableAddressType = WithZoneMixin_2<WithDefaultPlatformMixinVtable<TestWithParam<AddressType>>>;
 
 pub static WITH_ZONE_MIXIN_ADDRESS_TYPE_VTABLE: rt::Const<(
-    rt::VTable<WithZoneMixinVtableAddressType>,
-    rt::VTable<WithParamInterface<AddressType>>,
+    rt::VTable<WithZoneMixinVtable<WithDefaultPlatformMixin<TestWithParam<AddressType>>>>,
+    rt::VTable<WithParamInterfaceVtable<AddressType>>,
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: WithZoneMixinVtableAddressType {
-            destroy: WithZoneMixinAddressType::destroy,
+        slots: WithZoneMixinVtable::<WithDefaultPlatformMixin<TestWithParam<AddressType>>> {
+            destroy: WithZoneMixin::<WithDefaultPlatformMixin<TestWithParam<AddressType>>>::destroy,
             delete: |p0| unsafe {
-                WithZoneMixinAddressType::destroy(p0);
+                WithZoneMixin::<WithDefaultPlatformMixin<TestWithParam<AddressType>>>::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
             set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
@@ -5949,39 +6167,50 @@ pub static WITH_ZONE_MIXIN_ADDRESS_TYPE_VTABLE: rt::Const<(
         },
     },
     rt::VTable {
-        offset_to_top: -(offset_of!(WithZoneMixinAddressType, base.base.base_with_param_interface) as isize),
+        offset_to_top: -(offset_of!(
+            WithZoneMixin<WithDefaultPlatformMixin<TestWithParam<AddressType>>>,
+            base.base.base_with_param_interface
+        ) as isize),
         type_info: std::ptr::null(),
-        slots: WithParamInterface::<AddressType> {
+        slots: WithParamInterfaceVtable::<AddressType> {
             destroy: |p0| unsafe {
-                WithZoneMixinAddressType::destroy(
-                    (p0 as *mut u8).sub(offset_of!(WithZoneMixinAddressType, base.base.base_with_param_interface))
-                        as *mut WithZoneMixinAddressType,
+                WithZoneMixin::<WithDefaultPlatformMixin<TestWithParam<AddressType>>>::destroy((p0 as *mut u8).sub(
+                    offset_of!(
+                        WithZoneMixin<WithDefaultPlatformMixin<TestWithParam<AddressType>>>,
+                        base.base.base_with_param_interface
+                    ),
                 )
+                    as *mut WithZoneMixin<WithDefaultPlatformMixin<TestWithParam<AddressType>>>)
             },
             delete: |p0| unsafe {
-                WithZoneMixinAddressType::destroy(
-                    (p0 as *mut u8).sub(offset_of!(WithZoneMixinAddressType, base.base.base_with_param_interface))
-                        as *mut WithZoneMixinAddressType,
-                );
-                rt::operator_delete(
-                    (p0 as *mut u8).sub(offset_of!(WithZoneMixinAddressType, base.base.base_with_param_interface))
-                        as *mut rt::c_void,
-                );
+                WithZoneMixin::<WithDefaultPlatformMixin<TestWithParam<AddressType>>>::destroy((p0 as *mut u8).sub(
+                    offset_of!(
+                        WithZoneMixin<WithDefaultPlatformMixin<TestWithParam<AddressType>>>,
+                        base.base.base_with_param_interface
+                    ),
+                )
+                    as *mut WithZoneMixin<WithDefaultPlatformMixin<TestWithParam<AddressType>>>);
+                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
+                    WithZoneMixin<WithDefaultPlatformMixin<TestWithParam<AddressType>>>,
+                    base.base.base_with_param_interface
+                )) as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },
     },
 ));
 
+pub type TestWithNativeContextAndZoneVtable = WithZoneMixinVtable<TestWithNativeContext>;
+
 pub static WITH_ZONE_MIXIN_TEST_WITH_NATIVE_CONTEXT_VTABLE: rt::Const<(
-    rt::VTable<WithZoneMixin_2<WithInternalIsolateMixinTestWithContext>>,
+    rt::VTable<TestWithNativeContextAndZoneVtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: WithZoneMixin_2::<WithInternalIsolateMixinTestWithContext> {
-        destroy: WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::destroy,
+    slots: TestWithNativeContextAndZoneVtable {
+        destroy: TestWithNativeContextAndZone::destroy,
         delete: |p0| unsafe {
-            WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::destroy(p0);
+            TestWithNativeContextAndZone::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
@@ -5992,16 +6221,19 @@ pub static WITH_ZONE_MIXIN_TEST_WITH_NATIVE_CONTEXT_VTABLE: rt::Const<(
 },));
 
 pub static WITH_ZONE_MIXIN_COMPILE_TYPE_VTABLE: rt::Const<(
-    rt::VTable<WithZoneMixin_2<WithInternalIsolateMixinCompileType>>,
-    rt::VTable<WithParamInterface<CompileType>>,
+    rt::VTable<WithZoneMixinVtable<WithInternalIsolateMixin<WithContextMixin<WithIsolateScopeMixinCompileType>>>>,
+    rt::VTable<WithParamInterfaceVtable<CompileType>>,
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: WithZoneMixin_2::<WithInternalIsolateMixinCompileType> {
-            destroy: WithZoneMixin::<WithInternalIsolateMixinCompileType>::destroy,
+        slots: WithZoneMixinVtable::<WithInternalIsolateMixin<WithContextMixin<WithIsolateScopeMixinCompileType>>> {
+            destroy:
+                WithZoneMixin::<WithInternalIsolateMixin<WithContextMixin<WithIsolateScopeMixinCompileType>>>::destroy,
             delete: |p0| unsafe {
-                WithZoneMixin::<WithInternalIsolateMixinCompileType>::destroy(p0);
+                WithZoneMixin::<WithInternalIsolateMixin<WithContextMixin<WithIsolateScopeMixinCompileType>>>::destroy(
+                    p0,
+                );
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
             set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
@@ -6012,26 +6244,34 @@ pub static WITH_ZONE_MIXIN_COMPILE_TYPE_VTABLE: rt::Const<(
     },
     rt::VTable {
         offset_to_top: -(offset_of!(
-            WithZoneMixin<WithInternalIsolateMixinCompileType>,
+            WithZoneMixin<WithInternalIsolateMixin<WithContextMixin<WithIsolateScopeMixinCompileType>>>,
             base.base.base.base.base.base.base_with_param_interface
         ) as isize),
         type_info: std::ptr::null(),
-        slots: WithParamInterface::<CompileType> {
+        slots: WithParamInterfaceVtable::<CompileType> {
             destroy: |p0| unsafe {
-                WithZoneMixin::<WithInternalIsolateMixinCompileType>::destroy((p0 as *mut u8).sub(offset_of!(
-                    WithZoneMixin<WithInternalIsolateMixinCompileType>,
-                    base.base.base.base.base.base.base_with_param_interface
-                ))
-                    as *mut WithZoneMixin<WithInternalIsolateMixinCompileType>)
+                WithZoneMixin::<WithInternalIsolateMixin<WithContextMixin<WithIsolateScopeMixinCompileType>>>::destroy(
+                    (p0 as *mut u8).sub(offset_of!(
+                        WithZoneMixin<WithInternalIsolateMixin<WithContextMixin<WithIsolateScopeMixinCompileType>>>,
+                        base.base.base.base.base.base.base_with_param_interface
+                    ))
+                        as *mut WithZoneMixin<
+                            WithInternalIsolateMixin<WithContextMixin<WithIsolateScopeMixinCompileType>>,
+                        >,
+                )
             },
             delete: |p0| unsafe {
-                WithZoneMixin::<WithInternalIsolateMixinCompileType>::destroy((p0 as *mut u8).sub(offset_of!(
-                    WithZoneMixin<WithInternalIsolateMixinCompileType>,
-                    base.base.base.base.base.base.base_with_param_interface
-                ))
-                    as *mut WithZoneMixin<WithInternalIsolateMixinCompileType>);
+                WithZoneMixin::<WithInternalIsolateMixin<WithContextMixin<WithIsolateScopeMixinCompileType>>>::destroy(
+                    (p0 as *mut u8).sub(offset_of!(
+                        WithZoneMixin<WithInternalIsolateMixin<WithContextMixin<WithIsolateScopeMixinCompileType>>>,
+                        base.base.base.base.base.base.base_with_param_interface
+                    ))
+                        as *mut WithZoneMixin<
+                            WithInternalIsolateMixin<WithContextMixin<WithIsolateScopeMixinCompileType>>,
+                        >,
+                );
                 rt::operator_delete((p0 as *mut u8).sub(offset_of!(
-                    WithZoneMixin<WithInternalIsolateMixinCompileType>,
+                    WithZoneMixin<WithInternalIsolateMixin<WithContextMixin<WithIsolateScopeMixinCompileType>>>,
                     base.base.base.base.base.base.base_with_param_interface
                 )) as *mut rt::c_void);
             },
@@ -6040,20 +6280,16 @@ pub static WITH_ZONE_MIXIN_COMPILE_TYPE_VTABLE: rt::Const<(
     },
 ));
 
-pub type WithZoneMixinVtableTestWithIsolate = WithZoneMixin_2<
-    WithInternalIsolateMixin<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
->;
+pub type TestWithIsolateAndZoneVtable = WithZoneMixinVtable<InternalTestWithIsolate>;
 
-pub static WITH_ZONE_MIXIN_TEST_WITH_ISOLATE_VTABLE: rt::Const<(rt::VTable<WithZoneMixinVtableTestWithIsolate>,)> =
+pub static WITH_ZONE_MIXIN_TEST_WITH_ISOLATE_VTABLE: rt::Const<(rt::VTable<TestWithIsolateAndZoneVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: WithZoneMixinVtableTestWithIsolate {
-            destroy: WithZoneMixinTestWithIsolate::destroy,
+        slots: TestWithIsolateAndZoneVtable {
+            destroy: TestWithIsolateAndZone::destroy,
             delete: |p0| unsafe {
-                WithZoneMixinTestWithIsolate::destroy(p0);
+                TestWithIsolateAndZone::destroy(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
             set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
@@ -6063,21 +6299,14 @@ pub static WITH_ZONE_MIXIN_TEST_WITH_ISOLATE_VTABLE: rt::Const<(rt::VTable<WithZ
         },
     },));
 
-impl Construct_2 for WithZoneMixin<WithDefaultPlatformMixinVtable<Test>> {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self) { WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::construct(this) }
-}
+rt::forward!(TestWithZone as Construct: construct(this: *mut Self) = Self::construct);
 
 /// For GTest.
 #[inline]
-pub unsafe fn print_to(o: TaggedObject, os: *mut basic_ostream) {
-    basic_ostream::shl_void(os, o.base.ptr() as *mut rt::c_void);
-}
+pub unsafe fn print_to(o: TaggedObject, os: *mut ostream) { ostream::shl_void(os, o.base.ptr() as *mut rt::c_void); }
 
 #[inline]
-pub unsafe fn print_to_smi(o: TaggedSmi, os: *mut basic_ostream) {
-    basic_ostream::shl_void(os, o.base.ptr() as *mut rt::c_void);
-}
+pub unsafe fn print_to_smi(o: TaggedSmi, os: *mut ostream) { ostream::shl_void(os, o.base.ptr() as *mut rt::c_void); }
 
 #[inline]
 pub unsafe fn ascii_to_two_byte_string(source: *const i8) -> *mut u16 {
@@ -6104,9 +6333,7 @@ pub unsafe fn ascii_to_two_byte_string_u16(source: *const u16, length_out: *mut 
 
 #[inline]
 pub unsafe fn make_name(isolate: *mut isolate::Isolate, str_: *const i8, suffix: i32) -> DirectHandle<String> {
-    WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::make_name_isolate(
-        isolate, str_, suffix,
-    )
+    TestWithIsolate::make_name_isolate(isolate, str_, suffix)
 }
 
 #[repr(C)]
@@ -6158,26 +6385,27 @@ impl TestTransitionsAccessor {
 #[derive(Clone, Copy)]
 pub struct FeedbackVectorHelper {
     pub vector: Handle<FeedbackVector>,
-    pub slots: VectorFeedbackSlot,
+    pub slots: vector<FeedbackSlot, allocator<FeedbackSlot>>,
 }
 
 impl FeedbackVectorHelper {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { VectorFeedbackSlot::destroy(&raw mut (*this).slots); }
+    pub unsafe fn destroy(this: *mut Self) {
+        vector::<FeedbackSlot, allocator<FeedbackSlot>>::destroy(&raw mut (*this).slots);
+    }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, vector: Handle<FeedbackVector>) {
-        (*this).vector = vector;
-        (*this).slots = VectorFeedbackSlot::new();
-        let slot_count =
-            *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FeedbackVector::length(vector.arrow().arrow()));
-        VectorFeedbackSlot::reserve(&raw mut (*this).slots, slot_count as usize);
-        let no_gc = PerThreadAssertScopeEmpty::<false>::new();
+    pub unsafe fn new(vector: Handle<FeedbackVector>) -> Self {
+        let mut this = Self { vector, slots: vector::<FeedbackSlot, allocator<FeedbackSlot>>::new() };
+        let slot_count = *SafeHeapObjectSize::value_move(&mut FeedbackVector::length(vector.arrow().arrow()));
+        vector::<FeedbackSlot, allocator<FeedbackSlot>>::reserve(&raw mut this.slots, slot_count as usize);
+        let no_gc = DisallowGarbageCollection::new();
         let mut iter = FeedbackMetadataIterator::new_tagged(FeedbackVector::metadata(vector.arrow().arrow()), no_gc);
         while FeedbackMetadataIterator::has_next(&raw const iter) {
             let slot = FeedbackMetadataIterator::next(&raw mut iter);
-            VectorFeedbackSlot::push_back(&raw mut (*this).slots, slot);
+            vector::<FeedbackSlot, allocator<FeedbackSlot>>::push_back_copy(&raw mut this.slots, slot);
         }
+        this
     }
 
     #[inline]
@@ -6188,12 +6416,14 @@ impl FeedbackVectorHelper {
     /// Returns slot identifier by numerical index.
     #[inline]
     pub unsafe fn slot(this: *const Self, index: i32) -> FeedbackSlot {
-        *VectorFeedbackSlot::index_const(&raw const (*this).slots, index as usize)
+        *vector::<FeedbackSlot, allocator<FeedbackSlot>>::index(&raw const (*this).slots, index as usize)
     }
 
     /// Returns the number of slots in the feedback vector.
     #[inline]
-    pub unsafe fn slot_count(this: *const Self) -> i32 { VectorFeedbackSlot::size(&raw const (*this).slots) as i32 }
+    pub unsafe fn slot_count(this: *const Self) -> i32 {
+        vector::<FeedbackSlot, allocator<FeedbackSlot>>::size(&raw const (*this).slots) as i32
+    }
 }
 
 impl rt::Destroy for FeedbackVectorHelper {
@@ -6221,7 +6451,7 @@ impl FakeCodeEventLogger {
     #[inline]
     pub unsafe fn construct(this: *mut Self, isolate: *mut isolate::Isolate) {
         CodeEventLogger::construct(this as *mut CodeEventLogger, isolate);
-        (*this).base.base.vptr = &raw const FAKE_CODE_EVENT_LOGGER_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(FAKE_CODE_EVENT_LOGGER_VTABLE);
     }
 
     #[inline]
@@ -6261,15 +6491,8 @@ pub struct FakeCodeEventLoggerVtable {
     pub code_create_event_2: unsafe fn(*mut FakeCodeEventLogger, u8, usize, usize),
     pub code_create_event_3: unsafe fn(*mut FakeCodeEventLogger, u8, usize, usize, usize),
     pub code_create_event_4: unsafe fn(*mut FakeCodeEventLogger, u8, usize, usize, usize, i32, i32),
-    pub code_create_event_5: unsafe fn(
-        *mut FakeCodeEventLogger,
-        u8,
-        *const WasmCode,
-        ConstVector<i8>,
-        basic_string_view<i8, CharTraitsI8>,
-        i32,
-        i32,
-    ),
+    pub code_create_event_5:
+        unsafe fn(*mut FakeCodeEventLogger, u8, *const WasmCode, ConstVector<i8>, string_view, i32, i32),
     pub callback_event: unsafe fn(*mut FakeCodeEventLogger, usize, usize),
     pub getter_callback_event: unsafe fn(*mut FakeCodeEventLogger, usize, usize),
     pub setter_callback_event: unsafe fn(*mut FakeCodeEventLogger, usize, usize),
@@ -6307,7 +6530,7 @@ pub static FAKE_CODE_EVENT_LOGGER_VTABLE: rt::Const<(rt::VTable<FakeCodeEventLog
             code_create_event: |p0, p1, p2, p3| unsafe {
                 CodeEventLogger::code_create_event(
                     p0 as *mut CodeEventLogger,
-                    CodeTag::code_tag(p1),
+                    CodeTag::from_raw(p1),
                     rt::same_bytes(p2),
                     p3,
                 )
@@ -6315,7 +6538,7 @@ pub static FAKE_CODE_EVENT_LOGGER_VTABLE: rt::Const<(rt::VTable<FakeCodeEventLog
             code_create_event_2: |p0, p1, p2, p3| unsafe {
                 CodeEventLogger::code_create_event_name(
                     p0 as *mut CodeEventLogger,
-                    CodeTag::code_tag(p1),
+                    CodeTag::from_raw(p1),
                     rt::same_bytes(p2),
                     rt::same_bytes(p3),
                 )
@@ -6323,7 +6546,7 @@ pub static FAKE_CODE_EVENT_LOGGER_VTABLE: rt::Const<(rt::VTable<FakeCodeEventLog
             code_create_event_3: |p0, p1, p2, p3, p4| unsafe {
                 CodeEventLogger::code_create_event_shared_function_info(
                     p0 as *mut CodeEventLogger,
-                    CodeTag::code_tag(p1),
+                    CodeTag::from_raw(p1),
                     rt::same_bytes(p2),
                     rt::same_bytes(p3),
                     rt::same_bytes(p4),
@@ -6332,7 +6555,7 @@ pub static FAKE_CODE_EVENT_LOGGER_VTABLE: rt::Const<(rt::VTable<FakeCodeEventLog
             code_create_event_4: |p0, p1, p2, p3, p4, p5, p6| unsafe {
                 CodeEventLogger::code_create_event_shared_function_info_with_line(
                     p0 as *mut CodeEventLogger,
-                    CodeTag::code_tag(p1),
+                    CodeTag::from_raw(p1),
                     rt::same_bytes(p2),
                     rt::same_bytes(p3),
                     rt::same_bytes(p4),
@@ -6343,7 +6566,7 @@ pub static FAKE_CODE_EVENT_LOGGER_VTABLE: rt::Const<(rt::VTable<FakeCodeEventLog
             code_create_event_5: |p0, p1, p2, p3, p4, p5, p6| unsafe {
                 CodeEventLogger::code_create_event_wasm_code(
                     p0 as *mut CodeEventLogger,
-                    CodeTag::code_tag(p1),
+                    CodeTag::from_raw(p1),
                     p2,
                     p3,
                     p4,
@@ -6388,7 +6611,7 @@ pub static FAKE_CODE_EVENT_LOGGER_VTABLE: rt::Const<(rt::VTable<FakeCodeEventLog
                 CodeEventLogger::code_deopt_event(
                     p0 as *mut CodeEventLogger,
                     rt::same_bytes(p1),
-                    DeoptimizeKind::deoptimize_kind(p2),
+                    DeoptimizeKind::from_raw(p2),
                     p3,
                     p4,
                 )
@@ -6432,52 +6655,52 @@ pub struct CrashKeyStore {
 #[derive(Clone, Copy)]
 pub struct CrashKeyStoreEntry {
     pub size: CrashKeySize,
-    pub value: basic_string<i8>,
+    pub value: string,
 }
 
 impl CrashKeyStore {
     #[inline]
-    pub unsafe fn value_for_key(ret: *mut basic_string<i8>, this: *const Self, name: *const basic_string<i8>) {
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*(this as *mut Self)).mutex));
-        let it = UnorderedMapCrashKeyStoreEntry::find_const(&raw const (*this).entries, name);
+    pub unsafe fn value_for_key(ret: *mut string, this: *const Self, name: *const string) {
+        let _guard = rt::scoped(MutexGuard::new(&raw mut (*(this as *mut Self)).mutex));
+        let it = UnorderedMapCrashKeyStoreEntry::find(&raw const (*this).entries, name);
         check!(
-            !eq_hash_const_iterator::<basic_string<i8>, UniquePtrCrashKeyStoreEntry>(
+            !eq_hash_const_iterator::<string, unique_ptr<CrashKeyStoreEntry, default_delete<CrashKeyStoreEntry>>>(
                 it,
-                UnorderedMapCrashKeyStoreEntry::end_const(&raw const (*this).entries)
+                UnorderedMapCrashKeyStoreEntry::end(&raw const (*this).entries)
             ),
             c"it != entries_.end()"
         );
         check_not_null!((*it.arrow()).second.get(), c"(it->second.get()) != nullptr");
-        <basic_string<i8>>::construct_copy(ret, &raw const (*(*it.arrow()).second.arrow()).value);
+        *ret = string::new_copy(&raw const (*(*it.arrow()).second.arrow()).value);
     }
 
     #[inline]
-    pub unsafe fn has_key(this: *const Self, name: *const basic_string<i8>) -> bool {
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*(this as *mut Self)).mutex));
-        !eq_hash_const_iterator::<basic_string<i8>, UniquePtrCrashKeyStoreEntry>(
-            UnorderedMapCrashKeyStoreEntry::find_const(&raw const (*this).entries, name),
-            UnorderedMapCrashKeyStoreEntry::end_const(&raw const (*this).entries),
+    pub unsafe fn has_key(this: *const Self, name: *const string) -> bool {
+        let _guard = rt::scoped(MutexGuard::new(&raw mut (*(this as *mut Self)).mutex));
+        !eq_hash_const_iterator::<string, unique_ptr<CrashKeyStoreEntry, default_delete<CrashKeyStoreEntry>>>(
+            UnorderedMapCrashKeyStoreEntry::find(&raw const (*this).entries, name),
+            UnorderedMapCrashKeyStoreEntry::end(&raw const (*this).entries),
         )
     }
 
     #[inline]
     pub unsafe fn size(this: *const Self) -> usize {
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*(this as *mut Self)).mutex));
+        let _guard = rt::scoped(MutexGuard::new(&raw mut (*(this as *mut Self)).mutex));
         UnorderedMapCrashKeyStoreEntry::size(&raw const (*this).entries)
     }
 }
 
 impl CrashKeyStoreEntry {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) { <basic_string<i8>>::construct(&raw mut (*this).value); }
+    pub unsafe fn new() -> Self { Self { size: CrashKeySize::Size32, value: string::new() } }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { <basic_string<i8>>::destroy(&raw mut (*this).value); }
+    pub unsafe fn destroy(this: *mut Self) { string::destroy(&raw mut (*this).value); }
 }
 
 impl CrashKeyStore {
     pub unsafe fn allocate_callback_plain(p0: *const i8, p1: i32) -> *mut rt::c_void {
-        Self::allocate_callback(p0, CrashKeySize::crash_key_size(p1))
+        Self::allocate_callback(p0, CrashKeySize::from_raw(p1))
     }
 }
 
@@ -6486,22 +6709,14 @@ impl rt::Destroy for CrashKeyStore {
     unsafe fn destroy(this: *mut CrashKeyStore) { CrashKeyStore::destroy(this) }
 }
 
-impl modules_fuzztest::Construct for CrashKeyStoreEntry {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self) { CrashKeyStoreEntry::construct(this) }
-}
-
-impl Destroy<(), (), (), 0, 0, 0> for CrashKeyStoreEntry {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { CrashKeyStoreEntry::destroy(this) }
-}
+rt::forward!(CrashKeyStoreEntry as v8_maybe::Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 /// counter_lookup_callback doesn't pass through any state information about
 /// the current Isolate, so we have to store the current counter map somewhere.
 /// Fortunately tests run serially, so we can just store it in a static global.
 pub static CURRENT_COUNTER_MAP: rt::Global<*mut MapI32String> = rt::Global::new(std::ptr::null_mut::<MapI32String>());
 
-pub static CPP_HEAP: rt::Global<UniquePtrCppHeap> = rt::Global::zeroed();
+pub static CPP_HEAP: rt::Global<unique_ptr<CppHeap, default_delete<CppHeap>>> = rt::Global::zeroed();
 
 pub unsafe fn start_cpp_heap() {
     rt::at_exit!(CPP_HEAP.p());
@@ -6512,100 +6727,61 @@ impl IsolateWrapper {
     /// on `cpp_heap`.
     pub unsafe fn construct(this: *mut Self, counters_mode: CountersMode, use_statically_set_cpp_heap: bool) {
         (*this).array_buffer_allocator =
-            UniquePtrArrayBufferAllocator::with_p(ArrayBufferAllocator::new_default_allocator());
-        (*this).counter_map = UniquePtrStringMap::new();
+            unique_ptr::<ArrayBufferAllocator, default_delete<ArrayBufferAllocator>>::with_p(
+                ArrayBufferAllocator::new_default_allocator(),
+            );
+        (*this).counter_map = unique_ptr::<MapI32String, default_delete<MapI32String>>::new();
         check_null!(*CURRENT_COUNTER_MAP.p(), c"(kCurrentCounterMap) == nullptr");
         rt::object!(create_params = CreateParams::construct());
         (*create_params).array_buffer_allocator = (*this).array_buffer_allocator.get();
         if use_statically_set_cpp_heap {
-            (*create_params).cpp_heap = UniquePtrCppHeap::release(CPP_HEAP.p());
+            (*create_params).cpp_heap = unique_ptr::<CppHeap, default_delete<CppHeap>>::release(CPP_HEAP.p());
         }
         if matches!(counters_mode, CountersMode::EnableCounters) {
-            UniquePtrStringMap::assign_move_string(
+            unique_ptr::<MapI32String, default_delete<MapI32String>>::assign_move_string(
                 &raw mut (*this).counter_map,
                 &mut rt::scoped(make_unique_2::<MapI32String>()).0,
             );
             *CURRENT_COUNTER_MAP.p() = (*this).counter_map.get();
-            (*create_params).counter_lookup_callback =
-                IsolateWrapperClosure_2::to_fn(&IsolateWrapperClosure_2 { _empty: 0 });
+            (*create_params).counter_lookup_callback = Some(|name: *const i8| -> *mut i32 {
+                check_not_null!(*CURRENT_COUNTER_MAP.p(), c"(kCurrentCounterMap) != nullptr");
+                // If the name doesn't exist in the counter map, operator[] will default
+                // initialize it to zero.
+                MapI32String::index_i32(
+                    *CURRENT_COUNTER_MAP.p(),
+                    &mut rt::scoped(string::with_s(name, rt::zeroed!(allocator<i8>))).0,
+                )
+            });
         } else {
             (*create_params).counter_lookup_callback =
-                IsolateWrapperClosure::to_fn(&IsolateWrapperClosure { _empty: 0 });
+                Some(|name: *const i8| -> *mut i32 { std::ptr::null_mut::<i32>() });
         }
-        (*this).isolate = v8_isolate::Isolate::make(create_params);
+        (*this).isolate = Isolate::make(create_params);
         check_not_null!(Self::isolate(this), c"(isolate()) != nullptr");
     }
-}
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IsolateWrapperClosure_2 {
-    pub _empty: u8,
-}
-
-impl IsolateWrapperClosure_2 {
-    #[inline]
-    pub unsafe fn __invoke(name: *const i8) -> *mut i32 { Self::call(std::ptr::null::<Self>(), name) }
-
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*const i8) -> *mut i32> { Some(Self::__invoke) }
-
-    #[inline]
-    pub unsafe fn call(this: *const Self, name: *const i8) -> *mut i32 {
-        check_not_null!(*CURRENT_COUNTER_MAP.p(), c"(kCurrentCounterMap) != nullptr");
-        // If the name doesn't exist in the counter map, operator[] will default
-        // initialize it to zero.
-        {
-            rt::temp!(t, basic_string<i8>);
-            MapI32String::index_move_2(*CURRENT_COUNTER_MAP.p(), {
-                <basic_string<i8>>::construct_with_s(t.p(), name, rt::zeroed!(allocator<i8>));
-                t.live()
-            })
-        }
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IsolateWrapperClosure {
-    pub _empty: u8,
-}
-
-impl IsolateWrapperClosure {
-    #[inline]
-    pub unsafe fn __invoke(name: *const i8) -> *mut i32 { Self::call(std::ptr::null::<Self>(), name) }
-
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*const i8) -> *mut i32> { Some(Self::__invoke) }
-
-    #[inline]
-    pub unsafe fn call(this: *const Self, name: *const i8) -> *mut i32 { std::ptr::null_mut::<i32>() }
-}
-
-impl IsolateWrapper {
     pub unsafe fn destroy(this: *mut Self) {
         let platform = V8::get_current_platform();
         check_not_null!(platform, c"(platform) != nullptr");
-        v8_isolate::Isolate::enter((*this).isolate);
+        Isolate::enter((*this).isolate);
         while pump_message_loop(platform, Self::isolate(this), MessageLoopBehavior::DoNotWait) {}
-        v8_isolate::Isolate::exit((*this).isolate);
-        v8_isolate::Isolate::dispose((*this).isolate);
+        Isolate::exit((*this).isolate);
+        Isolate::dispose((*this).isolate);
         if (*this).counter_map.to_bool() {
-            let _cmp = cmp_eq_impl_ptr_2::<MapI32String>(*CURRENT_COUNTER_MAP.p(), (*this).counter_map.get());
+            let _cmp = cmp_eq_impl_ptr::<MapI32String>(*CURRENT_COUNTER_MAP.p(), (*this).counter_map.get());
             rt::check!(_cmp, v8_fatal, c"kCurrentCounterMap == counter_map_.get()");
             *CURRENT_COUNTER_MAP.p() = std::ptr::null_mut::<MapI32String>();
         } else {
             check_null!(*CURRENT_COUNTER_MAP.p(), c"(kCurrentCounterMap) == nullptr");
         }
-        UniquePtrStringMap::destroy_i32(&raw mut (*this).counter_map);
-        UniquePtrArrayBufferAllocator::destroy::<(), (), ()>(&raw mut (*this).array_buffer_allocator);
+        unique_ptr::<MapI32String, default_delete<MapI32String>>::destroy_string(&raw mut (*this).counter_map);
+        unique_ptr::<ArrayBufferAllocator, default_delete<ArrayBufferAllocator>>::destroy::<(), (), ()>(
+            &raw mut (*this).array_buffer_allocator,
+        );
     }
 }
 
-impl Destroy<(), (), (), 0, 0, 0> for IsolateWrapper {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { IsolateWrapper::destroy(this) }
-}
+rt::forward!(IsolateWrapper as v8_maybe::Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 pub static G_CURRENT_CRASH_KEY_STORE: rt::Global<*mut CrashKeyStore> =
     rt::Global::new(std::ptr::null_mut::<CrashKeyStore>());
@@ -6620,7 +6796,7 @@ impl CrashKeyStore {
     }
 
     pub unsafe fn destroy(this: *mut Self) {
-        let _cmp = cmp_eq_impl_ptr_2::<Self>(this, *G_CURRENT_CRASH_KEY_STORE.p());
+        let _cmp = cmp_eq_impl_ptr::<Self>(this, *G_CURRENT_CRASH_KEY_STORE.p());
         rt::check!(_cmp, v8_fatal, c"this == g_current_crash_key_store");
         v8_initialization::V8::set_crash_key_callbacks(None, None);
         *G_CURRENT_CRASH_KEY_STORE.p() = std::ptr::null_mut::<Self>();
@@ -6633,31 +6809,37 @@ impl CrashKeyStore {
         Self::allocate_key(*G_CURRENT_CRASH_KEY_STORE.p(), key, size)
     }
 
-    pub unsafe fn set_callback(crash_key: *mut rt::c_void, value: basic_string_view<i8, CharTraitsI8>) {
+    pub unsafe fn set_callback(crash_key: *mut rt::c_void, value: string_view) {
         check_not_null!(*G_CURRENT_CRASH_KEY_STORE.p(), c"(g_current_crash_key_store) != nullptr");
         Self::set_value(*G_CURRENT_CRASH_KEY_STORE.p(), crash_key, value);
     }
 
     pub unsafe fn key_names(ret: *mut UnorderedSetString, this: *const Self) {
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*(this as *mut Self)).mutex));
+        let _guard = rt::scoped(MutexGuard::new(&raw mut (*(this as *mut Self)).mutex));
         *ret = UnorderedSetString::new();
         let _names = rt::guard(ret);
         UnorderedSetString::reserve(ret, UnorderedMapCrashKeyStoreEntry::size(&raw const (*this).entries));
-        let mut begin = UnorderedMapCrashKeyStoreEntry::begin_const(&raw const (*this).entries);
-        let end = UnorderedMapCrashKeyStoreEntry::end_const(&raw const (*this).entries);
-        while !eq_hash_const_iterator::<basic_string<i8>, UniquePtrCrashKeyStoreEntry>(begin, end) {
+        let mut begin = UnorderedMapCrashKeyStoreEntry::begin(&raw const (*this).entries);
+        let end = UnorderedMapCrashKeyStoreEntry::end(&raw const (*this).entries);
+        while !eq_hash_const_iterator::<string, unique_ptr<CrashKeyStoreEntry, default_delete<CrashKeyStoreEntry>>>(
+            begin, end,
+        ) {
             let parts = begin.deref();
             let name = &raw const (*parts).first;
-            UnorderedSetString::insert_x(ret, name);
-            __hash_map_const_iterator::<HashConstIteratorString_3>::inc(&raw mut begin);
+            UnorderedSetString::insert_copy_2(ret, name);
+            __hash_map_const_iterator::<
+                __hash_const_iterator<
+                    *mut __hash_node<HashValueTypeCrashKeyStoreEntry, PairStringBasicStringCrashKeyStoreEntry>,
+                >,
+            >::inc(&raw mut begin);
         }
         core::mem::forget(_names);
     }
 
     pub unsafe fn allocate_key(this: *mut Self, mut key: *const i8, size: CrashKeySize) -> *mut rt::c_void {
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
-        let PairStringHashValueTypeHashNodePtrHashIteratorHashMapIteratorBool_4 { first: it, second: inserted } =
-            UnorderedMapCrashKeyStoreEntry::emplace_move::<*mut *const i8, *mut rt::c_void>(
+        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
+        let PairStringHashValueTypeHashMapIteratorBool { first: it, second: inserted } =
+            UnorderedMapCrashKeyStoreEntry::emplace_mutrtcvoid(
                 &raw mut (*this).entries,
                 &raw mut key,
                 &mut std::ptr::null_mut::<rt::c_void>(),
@@ -6668,33 +6850,41 @@ impl CrashKeyStore {
                 std::ptr::null_mut::<rt::c_void>(),
             )
         {
-            UniquePtrCrashKeyStoreEntry::assign_move_unique_ptr_move(
+            unique_ptr::<CrashKeyStoreEntry, default_delete<CrashKeyStoreEntry>>::assign_move_unique_ptr(
                 &raw mut (*it.arrow()).second,
-                &mut rt::scoped(make_unique_3::<CrashKeyStoreEntry>()).0,
+                &mut rt::scoped(make_unique::<
+                    CrashKeyStoreEntry,
+                    unique_ptr<CrashKeyStoreEntry, default_delete<CrashKeyStoreEntry>>,
+                >(CrashKeyStoreEntry::new()))
+                .0,
             );
         }
         let entry_ptr = (*it.arrow()).second.get();
         (*entry_ptr).size = size;
-        <basic_string<i8>>::clear(&raw mut (*entry_ptr).value);
+        string::clear(&raw mut (*entry_ptr).value);
         entry_ptr as *mut rt::c_void
     }
 
-    pub unsafe fn set_value(this: *mut Self, crash_key: *mut rt::c_void, value: basic_string_view<i8, CharTraitsI8>) {
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
+    pub unsafe fn set_value(this: *mut Self, crash_key: *mut rt::c_void, value: string_view) {
+        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
         let entry = crash_key as *mut CrashKeyStoreEntry;
         let mut found = false;
-        let mut begin = UnorderedMapCrashKeyStoreEntry::begin(&raw mut (*this).entries);
-        let end = UnorderedMapCrashKeyStoreEntry::end(&raw mut (*this).entries);
-        while !eq::<basic_string<i8>, UniquePtrCrashKeyStoreEntry>(begin, end) {
-            let parts = begin.deref() as *const PairStringBasicStringConstCrashKeyStoreEntry;
+        let mut begin = UnorderedMapCrashKeyStoreEntry::begin_mut(&raw mut (*this).entries);
+        let end = UnorderedMapCrashKeyStoreEntry::end_mut(&raw mut (*this).entries);
+        while !eq::<string, unique_ptr<CrashKeyStoreEntry, default_delete<CrashKeyStoreEntry>>>(begin, end) {
+            let parts = begin.deref() as *const PairStringBasicStringCrashKeyStoreEntry;
             let entry_holder = &raw const (*parts).second;
             if (*entry_holder).get() == entry {
                 found = true;
                 break;
             }
-            __hash_map_iterator::<HashIteratorString_8>::inc(&raw mut begin);
+            __hash_map_iterator::<
+                __hash_iterator<
+                    *mut __hash_node<HashValueTypeCrashKeyStoreEntry, PairStringBasicStringCrashKeyStoreEntry>,
+                >,
+            >::inc(&raw mut begin);
         }
         check!(found, c"found");
-        <basic_string<i8>>::assign_str_wrap_iter::<i8>(&raw mut (*entry).value, value.begin(), value.end());
+        string::assign_str_wrap_iter::<i8>(&raw mut (*entry).value, value.begin(), value.end());
     }
 }

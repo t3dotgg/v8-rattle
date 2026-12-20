@@ -8,24 +8,25 @@ use crate::instance_types;
 use crate::builtin_definitions::builtin;
 use crate::gen_::torque_generated::exported_macros_assembler::TorqueGeneratedExportedMacrosAssembler;
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::functional::function_91;
+use crate::lib::functional::{__policy_storage, function};
 use crate::lib::optional::{NULLOPT, optional};
 use crate::lib::source_location::source_location;
-use crate::src::base::bit_field::{BIT_FIELD_SHIFT_10, BitFieldI32_10_10};
+use crate::lib::type_traits::CallWithArgs;
+use crate::src::base::bit_field::{BIT_FIELD_SHIFT_10, BitField};
 use crate::src::base::flags::Flags;
 use crate::src::builtins::builtins::Generate;
-use crate::src::builtins::builtins_array_gen::Call;
+use crate::src::builtins::builtins_array_gen::Parameter;
 use crate::src::builtins::builtins_descriptors::{
     BuiltinArrayIncludesInterfaceDescriptorParameterIndices_15,
     BuiltinArrayIncludesInterfaceDescriptorParameterIndices_60,
     BuiltinArrayIncludesInterfaceDescriptorParameterIndices_61,
 };
 use crate::src::builtins::copies::lib::source_location::{
-    SOURCE_LOCATION_IMPL_1036_VALUE, SOURCE_LOCATION_IMPL_1091_VALUE, SOURCE_LOCATION_IMPL_1098_VALUE,
-    SOURCE_LOCATION_IMPL_1099_VALUE, SOURCE_LOCATION_IMPL_1464_VALUE, SOURCE_LOCATION_IMPL_1716_VALUE,
-    SOURCE_LOCATION_IMPL_178_VALUE, SOURCE_LOCATION_IMPL_1798_VALUE, SOURCE_LOCATION_IMPL_18_VALUE,
+    SOURCE_LOCATION_IMPL_1032_VALUE, SOURCE_LOCATION_IMPL_1089_VALUE, SOURCE_LOCATION_IMPL_1096_VALUE,
+    SOURCE_LOCATION_IMPL_1097_VALUE, SOURCE_LOCATION_IMPL_1461_VALUE, SOURCE_LOCATION_IMPL_1714_VALUE,
+    SOURCE_LOCATION_IMPL_178_VALUE, SOURCE_LOCATION_IMPL_1797_VALUE, SOURCE_LOCATION_IMPL_18_VALUE,
     SOURCE_LOCATION_IMPL_1914_VALUE, SOURCE_LOCATION_IMPL_329_VALUE, SOURCE_LOCATION_IMPL_361_VALUE,
-    SOURCE_LOCATION_IMPL_468_VALUE, SOURCE_LOCATION_IMPL_62_VALUE, SOURCE_LOCATION_IMPL_902_VALUE,
+    SOURCE_LOCATION_IMPL_468_VALUE, SOURCE_LOCATION_IMPL_62_VALUE, SOURCE_LOCATION_IMPL_898_VALUE,
     SOURCE_LOCATION_IMPL_99_VALUE,
 };
 use crate::src::codegen::code_stub_assembler::{
@@ -42,9 +43,8 @@ use crate::src::codegen::tnode::{
 use crate::src::common::globals::{BranchHint, GotoHint, int31_t};
 use crate::src::common::message_template::MessageTemplate;
 use crate::src::compiler::code_assembler::{
-    CheckBounds, CodeAssembler, CodeAssemblerCheckedNode, CodeAssemblerCheckedNodeDescriptorArray, CodeAssemblerLabel,
-    CodeAssemblerLabelType, CodeAssemblerState, Parameter, ScopedExceptionHandler, TypedCodeAssemblerVariable, cast_2,
-    cast_4,
+    CheckBounds, CodeAssembler, CodeAssemblerCheckedNode, CodeAssemblerLabel, CodeAssemblerLabelType,
+    CodeAssemblerState, ScopedExceptionHandler, TypedCodeAssemblerVariable, cast_2, cast_4,
 };
 use crate::src::objects::contexts::{Context, ContextField, NativeContext};
 use crate::src::objects::descriptor_array::DescriptorArray;
@@ -62,7 +62,7 @@ use crate::src::objects::name::Name;
 use crate::src::objects::objects::{Object, WriteBarrierMode};
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::String;
-use crate::src::objects::union::{Union, UnionHeapNumberBigInt, UnionHeapObject, UnionObject};
+use crate::src::objects::union::{JSAny, MaybeObject, Union, UnionHeapObject};
 use crate::src::roots::roots::RootIndex;
 use crate::src::runtime::runtime::FunctionId;
 use crate::src::wasm::wasm_objects::WasmStruct;
@@ -199,8 +199,8 @@ impl ShadowRealmBuiltinsAssembler {
             &raw mut (*this).base.base_code_assembler,
             TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
                 this as *mut CodeStubAssembler,
-                TNode::<UnionObject>::from_t_node_name(key),
-                TNode::<UnionObject>::from_t_node_name(name),
+                TNode::<UnionHeapObject>::from_t_node_name(key),
+                TNode::<UnionHeapObject>::from_t_node_name(name),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_329_VALUE.p() }),
             )),
             bailout,
@@ -263,8 +263,8 @@ impl ShadowRealmGetWrappedValueAssembler {
     pub unsafe fn generate_shadow_realm_get_wrapped_value_impl(this: *mut Self) {
         let context = Self::parameter::<Context>(
             this,
-            ArrayIncludesHoleyDoublesDescriptorParameterIndices_20::Context,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1716_VALUE.p() }),
+            ArrayIncludesHoleyDoublesDescriptorParameterIndices_20::CONTEXT,
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1714_VALUE.p() }),
         );
         let creation_context = Self::parameter::<Context>(
             this,
@@ -274,12 +274,12 @@ impl ShadowRealmGetWrappedValueAssembler {
         let target_context = Self::parameter::<Context>(
             this,
             ArrayIncludesHoleyDoublesDescriptorParameterIndices_20::TargetContext,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1036_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1032_VALUE.p() }),
         );
         let value = Self::parameter::<Object>(
             this,
             ArrayIncludesHoleyDoublesDescriptorParameterIndices_20::Value,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1091_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1089_VALUE.p() }),
         );
         rt::object!(
             if_primitive = CodeAssemblerLabel::construct(
@@ -322,7 +322,7 @@ impl ShadowRealmGetWrappedValueAssembler {
             &raw mut (*this).base.base.base_code_assembler,
             TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_smi(
                 &raw mut (*this).base.base,
-                TNode::<UnionHeapObject>::from_t_node_object(value),
+                TNode::<MaybeObject>::from_t_node_object(value),
             )),
             if_primitive,
             GotoHint::None,
@@ -417,7 +417,7 @@ impl ShadowRealmGetWrappedValueAssembler {
                 10,
                 u32,
                 { BIT_FIELD_SHIFT_10 },
-                { BitFieldI32_10_10::MASK_I32 },
+                { <BitField<i32, 10, 10>>::MASK_I32 },
             >(
                 &raw mut (*this).base.base,
                 TNode::<Word32T>::from_t_node_uint32_t(bit_field3),
@@ -441,16 +441,16 @@ impl ShadowRealmGetWrappedValueAssembler {
         // case the object is in dictionary mode
 
         let descriptors =
-            CodeAssemblerCheckedNodeDescriptorArray::to_descriptor_array_t_node(&mut CodeAssembler::cast_t_node::<
-                Union<DescriptorArray, WasmStruct>,
-            >(
-                &raw mut (*this).base.base.base_code_assembler,
-                TorqueGeneratedExportedMacrosAssembler::LoadMapInstanceDescriptors(
-                    &raw mut (*this).base.base.base_torque_generated_exported_macros_assembler,
-                    map,
+            <CodeAssemblerCheckedNode<Union<DescriptorArray, WasmStruct>, true>>::to_descriptor_array_t_node(
+                &mut CodeAssembler::cast_t_node::<Union<DescriptorArray, WasmStruct>>(
+                    &raw mut (*this).base.base.base_code_assembler,
+                    TorqueGeneratedExportedMacrosAssembler::LoadMapInstanceDescriptors(
+                        &raw mut (*this).base.base.base_torque_generated_exported_macros_assembler,
+                        map,
+                    ),
+                    rt::EMPTY.as_ptr(),
                 ),
-                rt::EMPTY.as_ptr(),
-            ));
+            );
         ShadowRealmBuiltinsAssembler::check_accessor(
             this as *mut ShadowRealmBuiltinsAssembler,
             descriptors,
@@ -498,8 +498,8 @@ impl ShadowRealmGetWrappedValueAssembler {
             &raw mut (*this).base.base.base_code_assembler,
             TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_not_equal(
                 &raw mut (*this).base.base,
-                TNode::<UnionObject>::from_t_node_object(prototype),
-                TNode::<UnionObject>::from_t_node_object(function_prototype),
+                TNode::<UnionHeapObject>::from_t_node_object(prototype),
+                TNode::<UnionHeapObject>::from_t_node_object(function_prototype),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_178_VALUE.p() }),
             )),
             slow_wrap,
@@ -612,11 +612,11 @@ impl CallWrappedFunctionAssembler {
         let wrapped_function = Self::parameter::<JSWrappedFunction>(
             this,
             CallTrampolineDescriptorParameterIndices::Function,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1099_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1097_VALUE.p() }),
         );
         let context = Self::parameter::<Context>(
             this,
-            CallTrampolineDescriptorParameterIndices::Context,
+            CallTrampolineDescriptorParameterIndices::CONTEXT,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_99_VALUE.p() }),
         );
         CodeStubAssembler::perform_stack_check(&raw mut (*this).base.base, context);
@@ -645,7 +645,7 @@ impl CallWrappedFunctionAssembler {
             ));
         // 2. Assert: IsCallable(target) is true.
         // 4. Let callerRealm be ? GetFunctionRealm(F).
-        let mut caller_context = CodeStubAssembler::load_object_field_context(
+        let mut caller_context = CodeStubAssembler::load_object_field_as_context(
             &raw mut (*this).base.base,
             TNode::<HeapObject>::from_t_node_js_wrapped_function(wrapped_function),
             offset_of!(JSWrappedFunction, context) as i32,
@@ -706,13 +706,15 @@ impl CallWrappedFunctionAssembler {
         );
         // 7. For each element arg of argumentsList, do
         {
-            rt::temp!(t, function_91);
+            rt::temp!(t, function<*const __policy_storage, *mut TNode<IntPtrT>>);
             CodeStubAssembler::build_fast_loop(
                 &raw mut (*this).base.base,
                 CodeAssembler::int_ptr_constant(&raw mut (*this).base.base.base_code_assembler, 0),
                 CodeStubArguments::get_length_without_receiver(args),
                 {
-                    function_91::construct::<GenerateCallWrappedFunctionImplClosure>(
+                    function::<*const __policy_storage, *mut TNode<IntPtrT>>::construct::<
+                        GenerateCallWrappedFunctionImplClosure,
+                    >(
                         t.p(),
                         GenerateCallWrappedFunctionImplClosure {
                             this_: this,
@@ -758,7 +760,7 @@ impl CallWrappedFunctionAssembler {
         };
         // 10. If result.[[Type]] is normal or result.[[Type]] is return, then
         // 10a. Return ? GetWrappedValue(callerRealm, result.[[Value]]).
-        let wrapped_result = CodeAssembler::call_builtin_t_node_object::<Context, Context, Object, UnionHeapNumberBigInt>(
+        let wrapped_result = CodeAssembler::call_builtin_t_node_object::<Context, Context, Object, JSAny>(
             &raw mut (*this).base.base.base_code_assembler,
             builtin::ShadowRealmGetWrappedValue,
             TNode::<Object>::from_t_node_context(caller_context),
@@ -802,7 +804,7 @@ impl GenerateCallWrappedFunctionImplClosure {
     pub unsafe fn call(this: *const Self, index: TNode<IntPtrT>) {
         // 7a. Let wrappedValue be ? GetWrappedValue(targetRealm, arg).
         // Create wrapped value in the target realm.
-        let wrapped_value = CodeAssembler::call_builtin_t_node_object::<Context, Context, UnionHeapNumberBigInt, Object>(
+        let wrapped_value = CodeAssembler::call_builtin_t_node_object::<Context, Context, JSAny, Object>(
             &raw mut (*(*this).this_).base.base.base_code_assembler,
             builtin::ShadowRealmGetWrappedValue,
             TNode::<Object>::from_t_node_context(*(*this).caller_context),
@@ -862,12 +864,7 @@ impl rt::Destroy for CallWrappedFunctionAssembler {
     unsafe fn destroy(this: *mut CallWrappedFunctionAssembler) { CallWrappedFunctionAssembler::destroy(this) }
 }
 
-impl Call<TNode<IntPtrT>, ()> for GenerateCallWrappedFunctionImplClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, index: TNode<IntPtrT>) {
-        GenerateCallWrappedFunctionImplClosure::call(this, index)
-    }
-}
+rt::forward!(GenerateCallWrappedFunctionImplClosure as CallWithArgs<TNode<IntPtrT>, ()>: call(this: *const Self, index: TNode<IntPtrT>) = Self::call);
 
 impl Generate {
     /// https://tc39.es/proposal-shadowrealm/#sec-shadowrealm.prototype.importvalue
@@ -900,7 +897,7 @@ impl ShadowRealmPrototypeImportValueAssembler {
         let context = Self::parameter::<Context>(
             this,
             BuiltinArrayIncludesInterfaceDescriptorParameterIndices_15::Context,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1798_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1797_VALUE.p() }),
         );
         // 1. Let O be this value.
         let o = Self::parameter::<Object>(
@@ -927,7 +924,7 @@ impl ShadowRealmPrototypeImportValueAssembler {
         let export_name = Self::parameter::<Object>(
             this,
             BuiltinArrayIncludesInterfaceDescriptorParameterIndices_15::ExportName,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1098_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1096_VALUE.p() }),
         );
         let export_name_string = CodeStubAssembler::to_string_inline(&raw mut (*this).base.base, context, export_name);
         // 5. Let callerRealm be the current Realm Record.
@@ -1118,10 +1115,10 @@ impl ShadowRealmImportValueFulfilledAssembler {
                 ),
                 rt::EMPTY.as_ptr(),
             ));
-        let exports_arg = Self::parameter::<UnionHeapNumberBigInt>(
+        let exports_arg = Self::parameter::<JSAny>(
             this,
             BuiltinArrayIncludesInterfaceDescriptorParameterIndices_60::Exports,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_902_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_898_VALUE.p() }),
         );
         // 1. Assert: exports is a module namespace exotic object.
         // Spec issue: https://github.com/tc39/proposal-shadowrealm/issues/424
@@ -1134,13 +1131,14 @@ impl ShadowRealmImportValueFulfilledAssembler {
             get_export_exception,
             GotoHint::None,
         );
-        let exports = <CodeAssemblerCheckedNode<UnionHeapNumberBigInt, true>>::to_js_module_namespace_t_node(
-            &mut CodeAssembler::cast_t_node::<UnionHeapNumberBigInt>(
+        let exports =
+            <CodeAssemblerCheckedNode<JSAny, true>>::to_js_module_namespace_t_node(&mut CodeAssembler::cast_t_node::<
+                JSAny,
+            >(
                 &raw mut (*this).base.base.base_code_assembler,
                 exports_arg,
                 rt::EMPTY.as_ptr(),
-            ),
-        );
+            ));
         // 5. Let hasOwn be ? HasOwnProperty(exports, string).
         // 6. If hasOwn is false, throw a TypeError exception.
         // 7. Let value be ? Get(exports, string).
@@ -1195,8 +1193,8 @@ impl ShadowRealmImportValueFulfilledAssembler {
             &raw mut (*this).base.base,
             context,
             MessageTemplate::UnresolvableExport,
-            optional::<TNode<Object>>::from_v_6::<TNode<String>, String>(specifier_string),
-            optional::<TNode<Object>>::from_v_6::<TNode<String>, String>(export_name_string),
+            optional::<TNode<Object>>::from_v_3::<TNode<String>, String>(specifier_string),
+            optional::<TNode<Object>>::from_v_3::<TNode<String>, String>(export_name_string),
             optional::<TNode<Object>>::from_nullopt_t(NULLOPT),
         );
     }
@@ -1268,7 +1266,7 @@ impl ShadowRealmImportValueRejectedAssembler {
         let exception = Self::parameter::<Object>(
             this,
             BuiltinArrayIncludesInterfaceDescriptorParameterIndices_61::Exception,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1464_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1461_VALUE.p() }),
         );
         ShadowRealmBuiltinsAssembler::shadow_realm_throw(
             this as *mut ShadowRealmBuiltinsAssembler,

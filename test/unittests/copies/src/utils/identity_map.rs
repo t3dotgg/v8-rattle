@@ -10,12 +10,11 @@ use crate::src::heap::heap::Heap;
 use crate::src::objects::objects::Object;
 use crate::src::objects::tagged::TaggedObject;
 use crate::src::utils::identity_map::{
-    IdentityMapBase, IdentityMapIteratorVoid, IdentityMapVtableI32, IdentityMapVtableVoid,
-    IdentityMapZoneAllocationPolicy,
+    IdentityMapBase, IdentityMapIterator, IdentityMapVtable, IdentityMapZoneAllocationPolicy,
 };
 use crate::src::zone::zone::ZoneAllocationPolicy;
 
-impl IdentityMapIteratorVoid {
+impl IdentityMapIterator<*mut rt::c_void, ZoneAllocationPolicy, IdentityMapZoneAllocationPolicy<*mut rt::c_void>> {
     #[inline]
     pub unsafe fn deref(this: *mut Self) -> *mut *mut rt::c_void { (*this).entry() }
 }
@@ -24,13 +23,13 @@ impl IdentityMapZoneAllocationPolicy<i32> {
     #[inline]
     pub unsafe fn new(heap: *mut Heap, allocator: ZoneAllocationPolicy) -> Self {
         let mut this = Self { base: IdentityMapBase::new(heap), allocator, _of: std::marker::PhantomData };
-        this.base.base.vptr = &raw const IDENTITY_MAP_I32_VTABLE.0.0.slots as *const rt::Table;
+        this.base.base.vptr = rt::table!(IDENTITY_MAP_ZONE_ALLOCATION_POLICY_I32_VTABLE);
         this
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.base.vptr = &raw const IDENTITY_MAP_I32_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(IDENTITY_MAP_ZONE_ALLOCATION_POLICY_I32_VTABLE);
         Self::clear(this);
         IdentityMapBase::destroy(this as *mut IdentityMapBase);
     }
@@ -53,24 +52,32 @@ impl IdentityMapZoneAllocationPolicy<*mut rt::c_void> {
     #[inline]
     pub unsafe fn new(heap: *mut Heap, allocator: ZoneAllocationPolicy) -> Self {
         let mut this = Self { base: IdentityMapBase::new(heap), allocator, _of: std::marker::PhantomData };
-        this.base.base.vptr = &raw const IDENTITY_MAP_VOID_VTABLE.0.0.slots as *const rt::Table;
+        this.base.base.vptr = rt::table!(IDENTITY_MAP_ZONE_ALLOCATION_POLICY_VOID_VTABLE);
         this
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.base.vptr = &raw const IDENTITY_MAP_VOID_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(IDENTITY_MAP_ZONE_ALLOCATION_POLICY_VOID_VTABLE);
         Self::clear(this);
         IdentityMapBase::destroy(this as *mut IdentityMapBase);
     }
 
     #[inline]
-    pub unsafe fn delete(this: *mut Self, key: DirectHandle<Object>, deleted_value: *mut *mut rt::c_void) -> bool {
-        Self::delete_tagged(this, key.deref_object(), deleted_value)
+    pub unsafe fn delete_with_key(
+        this: *mut Self,
+        key: DirectHandle<Object>,
+        deleted_value: *mut *mut rt::c_void,
+    ) -> bool {
+        Self::delete_with_key_tagged(this, key.deref_object(), deleted_value)
     }
 
     #[inline]
-    pub unsafe fn delete_tagged(this: *mut Self, key: TaggedObject, deleted_value: *mut *mut rt::c_void) -> bool {
+    pub unsafe fn delete_with_key_tagged(
+        this: *mut Self,
+        key: TaggedObject,
+        deleted_value: *mut *mut rt::c_void,
+    ) -> bool {
         let mut v: usize = 0;
         let deleted_something = IdentityMapBase::delete_entry(this as *mut IdentityMapBase, key.base.ptr(), &raw mut v);
         if !deleted_value.is_null() && deleted_something {
@@ -110,10 +117,12 @@ impl rt::Destroy for IdentityMapZoneAllocationPolicy<i32> {
     }
 }
 
-pub static IDENTITY_MAP_I32_VTABLE: rt::Const<(rt::VTable<IdentityMapVtableI32>,)> = rt::Const::new((rt::VTable {
+pub static IDENTITY_MAP_ZONE_ALLOCATION_POLICY_I32_VTABLE: rt::Const<(
+    rt::VTable<IdentityMapVtable<i32, ZoneAllocationPolicy, IdentityMapZoneAllocationPolicy<i32>>>,
+)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: IdentityMapVtableI32 {
+    slots: IdentityMapVtable::<i32, ZoneAllocationPolicy, IdentityMapZoneAllocationPolicy<i32>> {
         destroy: IdentityMapZoneAllocationPolicy::<i32>::destroy,
         delete: |p0| unsafe {
             IdentityMapZoneAllocationPolicy::<i32>::destroy(p0);
@@ -129,10 +138,14 @@ pub static IDENTITY_MAP_I32_VTABLE: rt::Const<(rt::VTable<IdentityMapVtableI32>,
     },
 },));
 
-pub static IDENTITY_MAP_VOID_VTABLE: rt::Const<(rt::VTable<IdentityMapVtableVoid>,)> = rt::Const::new((rt::VTable {
+pub static IDENTITY_MAP_ZONE_ALLOCATION_POLICY_VOID_VTABLE: rt::Const<(
+    rt::VTable<
+        IdentityMapVtable<*mut rt::c_void, ZoneAllocationPolicy, IdentityMapZoneAllocationPolicy<*mut rt::c_void>>,
+    >,
+)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: IdentityMapVtableVoid {
+    slots: IdentityMapVtable::<*mut rt::c_void, ZoneAllocationPolicy, IdentityMapZoneAllocationPolicy<*mut rt::c_void>> {
         destroy: IdentityMapZoneAllocationPolicy::<*mut rt::c_void>::destroy,
         delete: |p0| unsafe {
             IdentityMapZoneAllocationPolicy::<*mut rt::c_void>::destroy(p0);

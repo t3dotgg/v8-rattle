@@ -9,7 +9,7 @@
 // From third_party/libc++/src/include/__compare/synth_three_way.h
 
 use crate::lib::compare::{Closure, partial_ordering, strong_ordering, weak_ordering};
-use crate::lib::tuple::TupleMemoryRepresentationI32;
+use crate::lib::tuple::TupleLoadOpKindRegisterRepresentation;
 use crate::src::compiler::turboshaft::index::OpIndex;
 use crate::src::compiler::turboshaft::operations::LoadOpKind;
 use crate::src::compiler::turboshaft::representations::{
@@ -69,8 +69,8 @@ impl Closure {
     #[inline]
     pub unsafe fn call_load_op_kind_tuple(
         this: *const Self,
-        __t: *const TupleMemoryRepresentationI32,
-        __u: *const TupleMemoryRepresentationI32,
+        __t: *const TupleLoadOpKindRegisterRepresentation,
+        __u: *const TupleLoadOpKindRegisterRepresentation,
     ) -> strong_ordering {
         cmp_load_op_kind(__t, __u)
     }

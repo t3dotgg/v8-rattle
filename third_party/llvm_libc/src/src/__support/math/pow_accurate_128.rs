@@ -14,7 +14,7 @@
 // From third_party/llvm-libc/src/src/__support/math/pow_accurate_128.h
 use crate::third_party::llvm_libc::src::src::__support::CPP::array::array;
 use crate::third_party::llvm_libc::src::src::__support::CPP::bit::countl_zero;
-use crate::third_party::llvm_libc::src::src::__support::FPUtil::FPBits::FPBitsF64;
+use crate::third_party::llvm_libc::src::src::__support::FPUtil::FPBits::{FPBits, FPType};
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::dyadic_float::{DyadicFloat, quick_add_128, quick_mul};
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::except_value_utils::{set_overflow, set_underflow};
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::x86_64::nearest_integer::nearest_integer;
@@ -101,7 +101,7 @@ pub unsafe fn log2_f128(x_e: i32, idx_x: u32, dx: f64) -> DyadicFloat<128, 2> {
         );
     }
     let abs_dx: f64 = if dx < 0.0 { -dx } else { dx };
-    let bits = FPBitsF64::new(abs_dx);
+    let bits = FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::new(abs_dx);
     // Append hidden bit.
     let mant = bits.base.get_mantissa() | (1 << 52);
     let shift: i32 = 127i32.wrapping_add(bits.base.get_exponent()).wrapping_sub(52);
@@ -146,7 +146,7 @@ pub unsafe fn log2_f128(x_e: i32, idx_x: u32, dx: f64) -> DyadicFloat<128, 2> {
         }
     }
     // Step 2: 128-bit evaluation.
-    rt::local!(p = Frac128::construct_from_usize(&[0, *array::<1>::index(&raw mut p64.base.val, 0)]));
+    rt::local!(p = Frac128::construct_from_usize(&[0, *array::<1>::index_mut(&raw mut p64.base.val, 0)]));
     if dx >= 0.0 {
         let mut k: i32 = 7;
         while k >= 0 {
@@ -284,7 +284,7 @@ pub unsafe fn exp2_f128(z: *const DyadicFloat<128, 2>) -> DyadicFloat<128, 2> {
         }
     }
     // Step 2: 128-bit evaluation.
-    rt::local!(p = Frac128::construct_from_usize(&[0, *array::<1>::index(&raw mut p64.base.val, 0)]));
+    rt::local!(p = Frac128::construct_from_usize(&[0, *array::<1>::index_mut(&raw mut p64.base.val, 0)]));
     if lo_is_neg {
         let mut i: i32 = 6;
         while i >= 0 {
@@ -307,7 +307,7 @@ pub unsafe fn exp2_f128(z: *const DyadicFloat<128, 2>) -> DyadicFloat<128, 2> {
     let t = Frac128::mul(&raw const u, *p).shl(1);
     let mt = Frac128::mul(&raw const m, t).shl(1);
     let mut m_final: Frac128 = if lo_is_neg { m.sub(mt) } else { m.add(mt) };
-    if (*array::<2>::index(&raw mut m_final.base.val, 1) & (1 << 63)) == 0 {
+    if (*array::<2>::index_mut(&raw mut m_final.base.val, 1) & (1 << 63)) == 0 {
         m_final = m_final.shl(1);
         hi = hi.wrapping_sub(1);
     }
@@ -375,7 +375,7 @@ pub unsafe fn pow_accurate(x: f64, y: f64, is_neg: bool, x_e: i32, idx_x: u32, d
             let mut t = rt::room!(BigInt<128, 2>);
             rt::local!(t_2, BigInt<128, 2>);
             BigInt::<128, 2>::construct_from_v::<{ BigInt::<128, 2>::WORD_COUNT }>(&raw mut t, 1);
-            t.shl(shift as usize).sub_move({
+            t.shl(shift as usize).sub({
                 BigInt::<128, 2>::construct_from_v::<{ BigInt::<128, 2>::WORD_COUNT }>(t_2, 1);
                 t_2
             })
@@ -392,7 +392,7 @@ pub unsafe fn pow_accurate(x: f64, y: f64, is_neg: bool, x_e: i32, idx_x: u32, d
                 rem
             } else {
                 BigInt::<128, 2>::construct_from_v::<{ BigInt::<128, 2>::WORD_COUNT }>(&raw mut t, 1);
-                t.shl(shift as usize).sub(&raw const rem)
+                t.shl(shift as usize).sub_copy(&raw const rem)
             }
         };
         // Evaluation error in r.mantissa is bounded by:
@@ -454,7 +454,7 @@ pub unsafe fn pow_accurate(x: f64, y: f64, is_neg: bool, x_e: i32, idx_x: u32, d
         return pow_accurate_256(y, is_neg, x_e, idx_x, dx);
     }
     let res = DyadicFloat::<128, 2>::to_f64(&raw const r);
-    if FPBitsF64::new(res).base.base.is_inf() {
+    if FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::new(res).base.base.is_inf() {
         return set_overflow(out_sign);
     }
     res

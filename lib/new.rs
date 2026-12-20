@@ -8,7 +8,7 @@
 //
 // From third_party/libc++/src/include/__new/align_val_t.h, third_party/libc++/src/include/__new/allocate.h, third_party/libc++/src/include/__new/exceptions.h, third_party/libc++/src/include/__new/launder.h
 
-use crate::imports::{construct_13, destroy_43};
+use crate::imports::{construct_13, dispose_42};
 use crate::lib::exception::exception;
 use crate::lib::utility::__element_count;
 
@@ -30,7 +30,7 @@ pub unsafe fn __libcpp_allocate<_Tp: Copy>(__n: __element_count, __align: usize)
 }
 
 #[inline]
-pub unsafe fn __libcpp_allocate_2<_Tp: Copy>(__n: __element_count, __align: usize) -> *mut _Tp {
+pub unsafe fn __libcpp_allocate_3<_Tp: Copy>(__n: __element_count, __align: usize) -> *mut _Tp {
     let size = __n * size_of::<_Tp>();
     if __is_overaligned_for_new_2(__align) {
         return rt::operator_new_aligned(size, __align) as *mut _Tp;
@@ -39,7 +39,7 @@ pub unsafe fn __libcpp_allocate_2<_Tp: Copy>(__n: __element_count, __align: usiz
 }
 
 #[inline]
-pub unsafe fn __libcpp_allocate_3<_Tp: Copy>(__n: __element_count, __align: usize) -> *mut _Tp {
+pub unsafe fn __libcpp_allocate_4<_Tp: Copy>(__n: __element_count, __align: usize) -> *mut _Tp {
     let size = __n * size_of::<_Tp>();
     if __is_overaligned_for_new(__align) {
         return rt::operator_new_aligned(size, __align) as *mut _Tp;
@@ -48,7 +48,7 @@ pub unsafe fn __libcpp_allocate_3<_Tp: Copy>(__n: __element_count, __align: usiz
 }
 
 #[inline]
-pub unsafe fn __libcpp_allocate_4<_Tp: Copy>(__n: __element_count, __align: usize) -> *mut _Tp {
+pub unsafe fn __libcpp_allocate_2<_Tp: Copy>(__n: __element_count, __align: usize) -> *mut _Tp {
     let size = __n.wrapping_mul(size_of::<_Tp>());
     if __is_overaligned_for_new(__align) {
         return rt::operator_new_aligned(size, __align) as *mut _Tp;
@@ -59,7 +59,7 @@ pub unsafe fn __libcpp_allocate_4<_Tp: Copy>(__n: __element_count, __align: usiz
 #[inline]
 pub unsafe fn __libcpp_deallocate<_Tp: Copy>(__ptr: *mut _Tp, __n: __element_count, __align: usize) {
     if __is_overaligned_for_new_2(__align) {
-        rt::operator_delete_aligned(__ptr as *mut rt::c_void);
+        rt::operator_delete_aligned(__ptr as *mut rt::c_void, __align);
         return;
     }
     rt::operator_delete(__ptr as *mut rt::c_void);
@@ -68,7 +68,7 @@ pub unsafe fn __libcpp_deallocate<_Tp: Copy>(__ptr: *mut _Tp, __n: __element_cou
 #[inline]
 pub unsafe fn __libcpp_deallocate_2<_Tp: Copy>(__ptr: *mut _Tp, __n: __element_count, __align: usize) {
     if __is_overaligned_for_new(__align) {
-        rt::operator_delete_aligned(__ptr as *mut rt::c_void);
+        rt::operator_delete_aligned(__ptr as *mut rt::c_void, __align);
         return;
     }
     rt::operator_delete(__ptr as *mut rt::c_void);
@@ -77,7 +77,7 @@ pub unsafe fn __libcpp_deallocate_2<_Tp: Copy>(__ptr: *mut _Tp, __n: __element_c
 #[inline]
 pub unsafe fn __libcpp_deallocate_unsized<_Tp: Copy>(__ptr: *mut _Tp, __align: usize) {
     if __is_overaligned_for_new_2(__align) {
-        rt::operator_delete_aligned(__ptr as *mut rt::c_void);
+        rt::operator_delete_aligned(__ptr as *mut rt::c_void, __align);
         return;
     }
     rt::operator_delete(__ptr as *mut rt::c_void);
@@ -97,7 +97,7 @@ pub struct bad_array_new_length {
 
 impl rt::Destroy for bad_array_new_length {
     #[inline(always)]
-    unsafe fn destroy(this: *mut bad_array_new_length) { destroy_43(this) }
+    unsafe fn destroy(this: *mut bad_array_new_length) { dispose_42(this) }
 }
 
 #[inline]
@@ -113,3 +113,9 @@ pub unsafe fn __throw_bad_array_new_length() {
 
 #[inline]
 pub unsafe fn launder<T: Copy>(__p: T) -> T { __p }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../embed/lib/new.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

@@ -1,8 +1,7 @@
 // From third_party/rust/chromium_crates_io/vendor/temporal_capi-v0_2/bindings/cpp/temporal_rs/TemporalError.d.hpp, third_party/rust/chromium_crates_io/vendor/temporal_capi-v0_2/bindings/cpp/temporal_rs/TemporalError.hpp
 
-use crate::lib::optional::{NULLOPT, OptionalStringView};
-use crate::lib::string::CharTraitsI8;
-use crate::lib::string_view::basic_string_view;
+use crate::lib::optional::{NULLOPT, optional};
+use crate::lib::string_view::string_view;
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::ErrorKind::{
     ErrorKind, TemporalRsErrorKind,
 };
@@ -19,7 +18,7 @@ pub struct CapiTemporalError {
 #[derive(Clone, Copy)]
 pub struct TemporalError {
     pub kind: TemporalRsErrorKind,
-    pub msg: OptionalStringView,
+    pub msg: optional<string_view>,
 }
 
 impl TemporalError {
@@ -30,12 +29,9 @@ impl TemporalError {
         Self {
             kind: TemporalRsErrorKind::from_ffi(c_struct.kind),
             msg: if c_struct.msg.is_ok {
-                OptionalStringView::from_v(basic_string_view::<i8, CharTraitsI8>::with_s(
-                    c_struct.msg.ok.data,
-                    c_struct.msg.ok.len,
-                ))
+                optional::<string_view>::from_v(string_view::with_s(c_struct.msg.ok.data, c_struct.msg.ok.len))
             } else {
-                OptionalStringView::from_nullopt_t(NULLOPT)
+                optional::<string_view>::from_nullopt_t(NULLOPT)
             },
         }
     }

@@ -12,6 +12,7 @@ use crate::src::objects::fixed_primitive_array::TrustedByteArray;
 use crate::src::objects::map::Map;
 use crate::src::objects::script::Script;
 use crate::src::objects::tagged::Tagged;
+use crate::src::snapshot::deserializer::{MapCreate, MapDetails, ScriptDetails, ScriptEvent};
 
 /// TODO(leszeks): Add support for logging from off-thread.
 #[repr(C)]
@@ -32,26 +33,13 @@ impl LocalLogger {
         (*this).is_logging = V8FileLogger::is_logging((*this).v8_file_logger);
         (*this).is_listening_to_code_events = V8FileLogger::is_listening_to_code_events((*this).v8_file_logger);
     }
-}
 
-pub trait ScriptDetails: Sized {
-    unsafe fn script_details(this: *mut Self, script: Tagged<Script>);
-}
-
-impl LocalLogger {
     pub unsafe fn script_details(this: *mut Self, script: Tagged<Script>) {
         V8FileLogger::script_details((*this).v8_file_logger, script);
     }
 }
 
-impl ScriptDetails for LocalLogger {
-    #[inline(always)]
-    unsafe fn script_details(this: *mut Self, script: Tagged<Script>) { LocalLogger::script_details(this, script) }
-}
-
-pub trait ScriptEvent: Sized {
-    unsafe fn script_event(this: *mut Self, type_: ScriptEventType, script_id: i32);
-}
+rt::forward!(LocalLogger as ScriptDetails: script_details(this: *mut Self, script: Tagged<Script>) = Self::script_details);
 
 impl LocalLogger {
     pub unsafe fn script_event(this: *mut Self, type_: ScriptEventType, script_id: i32) {
@@ -59,12 +47,7 @@ impl LocalLogger {
     }
 }
 
-impl ScriptEvent for LocalLogger {
-    #[inline(always)]
-    unsafe fn script_event(this: *mut Self, type_: ScriptEventType, script_id: i32) {
-        LocalLogger::script_event(this, type_, script_id)
-    }
-}
+rt::forward!(LocalLogger as ScriptEvent: script_event(this: *mut Self, type_: ScriptEventType, script_id: i32) = Self::script_event);
 
 impl LocalLogger {
     pub unsafe fn code_line_pos_info_record_event(
@@ -80,26 +63,13 @@ impl LocalLogger {
             code_type,
         );
     }
-}
 
-pub trait MapCreate: Sized {
-    unsafe fn map_create(this: *mut Self, map: Tagged<Map>);
-}
-
-impl LocalLogger {
     pub unsafe fn map_create(this: *mut Self, map: Tagged<Map>) {
         V8FileLogger::map_create((*this).v8_file_logger, map);
     }
 }
 
-impl MapCreate for LocalLogger {
-    #[inline(always)]
-    unsafe fn map_create(this: *mut Self, map: Tagged<Map>) { LocalLogger::map_create(this, map) }
-}
-
-pub trait MapDetails: Sized {
-    unsafe fn map_details(this: *mut Self, map: Tagged<Map>);
-}
+rt::forward!(LocalLogger as MapCreate: map_create(this: *mut Self, map: Tagged<Map>) = Self::map_create);
 
 impl LocalLogger {
     pub unsafe fn map_details(this: *mut Self, map: Tagged<Map>) {
@@ -107,7 +77,4 @@ impl LocalLogger {
     }
 }
 
-impl MapDetails for LocalLogger {
-    #[inline(always)]
-    unsafe fn map_details(this: *mut Self, map: Tagged<Map>) { LocalLogger::map_details(this, map) }
-}
+rt::forward!(LocalLogger as MapDetails: map_details(this: *mut Self, map: Tagged<Map>) = Self::map_details);

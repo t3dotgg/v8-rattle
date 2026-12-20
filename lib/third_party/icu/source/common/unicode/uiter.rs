@@ -27,7 +27,6 @@ pub const UITER_LIMIT: UCharIteratorOrigin = 2;
 pub const UITER_ZERO: UCharIteratorOrigin = 3;
 pub const UITER_LENGTH: UCharIteratorOrigin = 4;
 
-/// *
 /// C API for code unit iteration.
 /// This can be used as a C wrapper around
 /// CharacterIterator, Replaceable, or implemented using simple strings, etc.
@@ -58,43 +57,35 @@ pub const UITER_LENGTH: UCharIteratorOrigin = 4;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UCharIterator {
-    /// *
     /// (protected) Pointer to string or wrapped object or similar.
     /// Not used by caller.
     /// @stable ICU 2.1
     pub context: *const rt::c_void,
-    /// *
     /// (protected) Length of string or similar.
     /// Not used by caller.
     /// @stable ICU 2.1
     pub length: i32,
-    /// *
     /// (protected) Start index or similar.
     /// Not used by caller.
     /// @stable ICU 2.1
     pub start: i32,
-    /// *
     /// (protected) Current index or similar.
     /// Not used by caller.
     /// @stable ICU 2.1
     pub index: i32,
-    /// *
     /// (protected) Limit index or similar.
     /// Not used by caller.
     /// @stable ICU 2.1
     pub limit: i32,
-    /// *
     /// (protected) Used by UTF-8 iterators and possibly others.
     /// @stable ICU 2.1
     pub reserved_field: i32,
-    /// *
     /// (public) Returns the current position or the
     /// start or limit index of the iteration range.
     ///
     /// @see UCharIteratorGetIndex
     /// @stable ICU 2.1
     pub get_index: Option<unsafe extern "C" fn(*mut UCharIterator, UCharIteratorOrigin) -> i32>,
-    /// *
     /// (public) Moves the current position relative to the start or limit of the
     /// iteration range, or relative to the current position itself.
     /// The movement is expressed in numbers of code units forward
@@ -103,27 +94,23 @@ pub struct UCharIterator {
     /// @see UCharIteratorMove
     /// @stable ICU 2.1
     pub move_: Option<unsafe extern "C" fn(*mut UCharIterator, i32, UCharIteratorOrigin) -> i32>,
-    /// *
     /// (public) Check if current() and next() can still
     /// return another code unit.
     ///
     /// @see UCharIteratorHasNext
     /// @stable ICU 2.1
     pub has_next: Option<unsafe extern "C" fn(*mut UCharIterator) -> i8>,
-    /// *
     /// (public) Check if previous() can still return another code unit.
     ///
     /// @see UCharIteratorHasPrevious
     /// @stable ICU 2.1
     pub has_previous: Option<unsafe extern "C" fn(*mut UCharIterator) -> i8>,
-    /// *
     /// (public) Return the code unit at the current position,
     /// or U_SENTINEL if there is none (index is at the limit).
     ///
     /// @see UCharIteratorCurrent
     /// @stable ICU 2.1
     pub current: Option<unsafe extern "C" fn(*mut UCharIterator) -> i32>,
-    /// *
     /// (public) Return the code unit at the current index and increment
     /// the index (post-increment, like s[i++]),
     /// or return U_SENTINEL if there is none (index is at the limit).
@@ -131,7 +118,6 @@ pub struct UCharIterator {
     /// @see UCharIteratorNext
     /// @stable ICU 2.1
     pub next: Option<unsafe extern "C" fn(*mut UCharIterator) -> i32>,
-    /// *
     /// (public) Decrement the index and return the code unit from there
     /// (pre-decrement, like s[--i]),
     /// or return U_SENTINEL if there is none (index is at the start).
@@ -139,20 +125,17 @@ pub struct UCharIterator {
     /// @see UCharIteratorPrevious
     /// @stable ICU 2.1
     pub previous: Option<unsafe extern "C" fn(*mut UCharIterator) -> i32>,
-    /// *
     /// (public) Reserved for future use. Currently NULL.
     ///
     /// @see UCharIteratorReserved
     /// @stable ICU 2.1
     pub reserved_fn: Option<unsafe extern "C" fn(*mut UCharIterator, i32) -> i32>,
-    /// *
     /// (public) Return the state of the iterator, to be restored later with setState().
     /// This function pointer is NULL if the iterator does not implement it.
     ///
     /// @see UCharIteratorGet
     /// @stable ICU 2.6
     pub get_state: Option<unsafe extern "C" fn(*const UCharIterator) -> u32>,
-    /// *
     /// (public) Restore the iterator state from the state word from a call
     /// to getState().
     /// This function pointer is NULL if the iterator does not implement it.

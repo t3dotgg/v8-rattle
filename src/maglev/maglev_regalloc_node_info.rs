@@ -12,9 +12,10 @@ use crate::src::codegen::reglist::{EMPTY_DOUBLE_REG_LIST, EMPTY_REG_LIST};
 use crate::src::codegen::reglist_base::RegListBase;
 use crate::src::codegen::x64::register_x64::{Register, XMMRegister};
 use crate::src::compiler::backend::instruction::{
-    AllocatedOperand, BasicPolicy, ConstantOperand, ExtendedPolicy, InstructionOperand, LocationKind, New,
+    AllocatedOperand, BasicPolicy, ConstantOperand, ExtendedPolicy, InstructionOperand, LocationKind,
     UnallocatedOperand, UnallocatedOperandLifetime,
 };
+use crate::src::maglev::maglev_regalloc::{ClearRegisters, ResultRegisters};
 use crate::src::zone::zone::Zone;
 
 pub const INVALID_NODE_ID: u32 = 0;
@@ -124,6 +125,10 @@ impl ValueLocation {
     pub unsafe fn operand_mut(this: *mut Self) -> *const InstructionOperand { &raw const (*this).operand }
 }
 
+pub trait New<T>: Sized {
+    unsafe fn new(policy: T, virtual_register: i32) -> UnallocatedOperand;
+}
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InputLocation {
@@ -141,10 +146,6 @@ impl InputLocation {
     /// Used in ValueNode::mark_use
     #[inline]
     pub unsafe fn get_next_use_id_address(this: *mut Self) -> *mut u32 { &raw mut (*this).next_use_id }
-}
-
-pub trait GetRegisterHint<RegisterT>: Sized {
-    unsafe fn get_register_hint(hint: *const InstructionOperand) -> RegisterT;
 }
 
 #[inline]
@@ -171,15 +172,8 @@ pub unsafe fn get_register_hint_xmm_register(hint: *const InstructionOperand) ->
     RegisterBase::<XMMRegister>::no_reg()
 }
 
-impl GetRegisterHint<Register> for *const InstructionOperand {
-    #[inline(always)]
-    unsafe fn get_register_hint(hint: Self) -> Register { get_register_hint_register(hint) }
-}
-
-impl GetRegisterHint<XMMRegister> for *const InstructionOperand {
-    #[inline(always)]
-    unsafe fn get_register_hint(hint: Self) -> XMMRegister { get_register_hint_xmm_register(hint) }
-}
+rt::forward!(*const InstructionOperand as GetRegisterHint<Register>: get_register_hint(hint: Self) -> Register = get_register_hint_register);
+rt::forward!(*const InstructionOperand as GetRegisterHint<XMMRegister>: get_register_hint(hint: Self) -> XMMRegister = get_register_hint_xmm_register);
 
 /// RegallocNodeInfo holds information about a node during register allocation.
 /// It stores an (ordered) id for live analysis and the temporary registers
@@ -444,26 +438,11 @@ impl RegallocValueNodeInfo {
     }
 }
 
-pub trait ResultRegisters<T>: Sized {
-    unsafe fn result_registers(this: *mut RegallocValueNodeInfo) -> RegListBase<T>;
-}
+rt::forward!(RegallocValueNodeInfo as ResultRegisters<Register>: result_registers(this: *mut Self) -> RegListBase<Register> = Self::result_registers_register);
+rt::forward!(RegallocValueNodeInfo as ResultRegisters<XMMRegister>: result_registers(this: *mut Self) -> RegListBase<XMMRegister> = Self::result_registers_xmm_register);
 
-impl ResultRegisters<Register> for RegallocValueNodeInfo {
-    #[inline(always)]
-    unsafe fn result_registers(this: *mut Self) -> RegListBase<Register> {
-        RegallocValueNodeInfo::result_registers_register(this)
-    }
-}
-
-impl ResultRegisters<XMMRegister> for RegallocValueNodeInfo {
-    #[inline(always)]
-    unsafe fn result_registers(this: *mut Self) -> RegListBase<XMMRegister> {
-        RegallocValueNodeInfo::result_registers_xmm_register(this)
-    }
-}
-
-pub trait ClearRegisters<T>: Sized {
-    unsafe fn clear_registers(this: *mut RegallocValueNodeInfo) -> RegListBase<T>;
+pub trait GetRegisterHint<RegisterT>: Sized {
+    unsafe fn get_register_hint(hint: *const InstructionOperand) -> RegisterT;
 }
 
 impl RegallocValueNodeInfo {
@@ -473,10 +452,7 @@ impl RegallocValueNodeInfo {
     }
 }
 
-impl ClearRegisters<Register> for RegallocValueNodeInfo {
-    #[inline(always)]
-    unsafe fn clear_registers(this: *mut Self) -> RegListBase<Register> { RegallocValueNodeInfo::clear_registers(this) }
-}
+rt::forward!(RegallocValueNodeInfo as ClearRegisters<Register>: clear_registers(this: *mut Self) -> RegListBase<Register> = Self::clear_registers);
 
 impl RegallocValueNodeInfo {
     #[inline]
@@ -485,9 +461,4 @@ impl RegallocValueNodeInfo {
     }
 }
 
-impl ClearRegisters<XMMRegister> for RegallocValueNodeInfo {
-    #[inline(always)]
-    unsafe fn clear_registers(this: *mut Self) -> RegListBase<XMMRegister> {
-        RegallocValueNodeInfo::clear_registers_xmm_register(this)
-    }
-}
+rt::forward!(RegallocValueNodeInfo as ClearRegisters<XMMRegister>: clear_registers(this: *mut Self) -> RegListBase<XMMRegister> = Self::clear_registers_xmm_register);

@@ -4,21 +4,19 @@
 //
 // From src/wasm/constant-expression-interface.cc, src/wasm/constant-expression-interface.h
 
-use crate::include::v8_internal::{SMI_SHIFT_SIZE, SMI_TAG_SIZE};
-use crate::lib::memory::{make_shared_2, shared_ptr};
-use crate::lib::vector::{VectorWasmElemSegment, VectorWasmFunction, VectorWasmGlobal, VectorWasmStringRefLiteral};
-use crate::opaque::SharedFlagTag;
+use crate::include::v8_internal::{SMI_SHIFT_SIZE, SMI_TAG_SIZE, SMI_VALUE_SIZE};
+use crate::lib::memory::{allocator, make_shared_2, shared_ptr};
+use crate::lib::vector::vector;
 use crate::src::base::bounds::{is_in_bounds_u32, is_in_bounds_usize};
 use crate::src::base::logging::{unimplemented, unreachable, v8_fatal};
-use crate::src::base::overflowing_math::{
-    add_with_wraparound, add_with_wraparound_isize, mul_with_wraparound_i32, mul_with_wraparound_isize,
-    sub_with_wraparound_i32, sub_with_wraparound_isize,
-};
-use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::strong_alias::SharedFlag;
 use crate::src::common::globals::AllocationType;
 use crate::src::common::message_template::MessageTemplate;
 use crate::src::common::simd128::Simd128;
-use crate::src::compiler::turboshaft::wasm_in_js_inlining_reducer::{New, New_2, New_3, Trap};
+use crate::src::copies::base::overflowing_math::{
+    add_with_wraparound_i32, add_with_wraparound_isize, mul_with_wraparound_i32, mul_with_wraparound_isize,
+    sub_with_wraparound_i32, sub_with_wraparound_isize,
+};
 use crate::src::execution::futex_emulation::FutexManagedObjectWaitList;
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::V8_FLAGS;
@@ -42,12 +40,12 @@ use crate::src::objects::string::String;
 use crate::src::objects::tagged::{Tagged, TaggedObject, TaggedSmi};
 use crate::src::objects::tagged_field::TaggedField;
 use crate::src::strings::unicode::Utf8Variant;
-use crate::src::wasm::baseline::liftoff_compiler::{BinOp, S128Const};
 use crate::src::wasm::decoder::{Decoder, FullValidationTag};
 use crate::src::wasm::function_body_decoder_impl::{
-    ArrayIndexImmediate, ControlBaseFullValidationTag, DecodingMode, GlobalIndexImmediate, IndexImmediate,
-    MemoryAccessImmediate, MemoryOrderImmediate, PcForErrorsValidate, Simd128Immediate, StringConstImmediate,
-    StructIndexImmediate, ValueBaseFullValidationTag, WasmFullDecoderConstantExpressionInterface,
+    ArrayIndexImmediate, BinOpNoValidationTag, ControlBaseFullValidationTag, DecodingMode, GlobalIndexImmediate,
+    IndexImmediate, MemoryAccessImmediate, MemoryOrderImmediate, NewWithArgs, NewWithArgsIndependentHeapType,
+    NewWithArgsMutrtcvoid, PcForErrorsValidate, S128Const, Simd128Immediate, StringConstImmediate,
+    StructIndexImmediate, Trap, ValueBaseFullValidationTag, WasmFullDecoder,
 };
 use crate::src::wasm::module_instantiate::PrecreateExternal;
 use crate::src::wasm::struct_types::{StructType, StructTypeBase};
@@ -56,7 +54,11 @@ use crate::src::wasm::value_type::{
     WASM_REF_I31, WASM_REF_STRING, WASM_S128, WASM_WAITQUEUE_REF,
 };
 use crate::src::wasm::wasm_code_manager::NativeModule;
-use crate::src::wasm::wasm_module::{TypeDefinition, WasmElemSegmentStatus, WasmModule, WireBytesRef};
+use crate::src::wasm::wasm_limits::V8_MAX_WASM_STRING_LITERALS;
+use crate::src::wasm::wasm_module::{
+    TypeDefinition, WasmElemSegment, WasmElemSegmentStatus, WasmFunction, WasmGlobal, WasmModule, WasmStringRefLiteral,
+    WireBytesRef,
+};
 use crate::src::wasm::wasm_objects::{
     UnshareStringsMode, WasmArray, WasmCustomMap, WasmNull, WasmStruct, WasmTrustedInstanceData, WasmTypeInfo,
     js_to_wasm_object, wasm_to_js_object,
@@ -171,7 +173,12 @@ impl ConstantExpressionInterface {
     #[inline(always)]
     pub unsafe fn atomic_fence(
         this: *mut Self,
-        decoder: *mut WasmFullDecoderConstantExpressionInterface,
+        decoder: *mut WasmFullDecoder<
+            FullValidationTag,
+            Self,
+            { DecodingMode::ConstantExpression as u32 },
+            ConstantExpressionInterfaceValue,
+        >,
         imm: *const MemoryOrderImmediate,
     ) {
         rt::fatal!(v8_fatal, c"unreachable code")
@@ -180,7 +187,12 @@ impl ConstantExpressionInterface {
     #[inline(always)]
     pub unsafe fn atomic_op(
         this: *mut Self,
-        decoder: *mut WasmFullDecoderConstantExpressionInterface,
+        decoder: *mut WasmFullDecoder<
+            FullValidationTag,
+            Self,
+            { DecodingMode::ConstantExpression as u32 },
+            ConstantExpressionInterfaceValue,
+        >,
         opcode: WasmOpcode,
         args: *const ConstantExpressionInterfaceValue,
         argc: usize,
@@ -193,7 +205,12 @@ impl ConstantExpressionInterface {
     #[inline(always)]
     pub unsafe fn local_get(
         this: *mut Self,
-        decoder: *mut WasmFullDecoderConstantExpressionInterface,
+        decoder: *mut WasmFullDecoder<
+            FullValidationTag,
+            Self,
+            { DecodingMode::ConstantExpression as u32 },
+            ConstantExpressionInterfaceValue,
+        >,
         result: *mut ConstantExpressionInterfaceValue,
         imm: *const IndexImmediate,
     ) {
@@ -203,14 +220,28 @@ impl ConstantExpressionInterface {
     #[inline(always)]
     pub unsafe fn pop_control(
         this: *mut Self,
-        decoder: *mut WasmFullDecoderConstantExpressionInterface,
+        decoder: *mut WasmFullDecoder<
+            FullValidationTag,
+            Self,
+            { DecodingMode::ConstantExpression as u32 },
+            ConstantExpressionInterfaceValue,
+        >,
         block: *mut ControlBaseFullValidationTag<ConstantExpressionInterfaceValue>,
     ) {
         rt::fatal!(v8_fatal, c"unreachable code")
     }
 
     #[inline(always)]
-    pub unsafe fn trap(this: *mut Self, decoder: *mut WasmFullDecoderConstantExpressionInterface, reason: TrapReason) {
+    pub unsafe fn trap(
+        this: *mut Self,
+        decoder: *mut WasmFullDecoder<
+            FullValidationTag,
+            Self,
+            { DecodingMode::ConstantExpression as u32 },
+            ConstantExpressionInterfaceValue,
+        >,
+        reason: TrapReason,
+    ) {
         rt::fatal!(v8_fatal, c"unreachable code")
     }
 
@@ -236,43 +267,25 @@ impl ConstantExpressionInterface {
     pub unsafe fn generate_value(this: *const Self) -> bool { !(*this).isolate.is_null() && !Self::has_error(this) }
 }
 
-impl New_2 for ConstantExpressionInterfaceValue {
-    #[inline(always)]
-    unsafe fn new(args: *const u8, args_2: IndependentHeapType) -> Self {
-        ConstantExpressionInterfaceValue::new_str(args, args_2)
-    }
-}
+rt::forward!(ConstantExpressionInterfaceValue as NewWithArgsIndependentHeapType: new(args: *const u8, args_2: IndependentHeapType) -> Self = Self::new_str);
 
-impl<T: Copy, U: Copy> New<T, U> for ConstantExpressionInterfaceValue {
+impl<T: Copy, U: Copy> NewWithArgs<T, U> for ConstantExpressionInterfaceValue {
     #[inline(always)]
     unsafe fn new(args: *const u8, args_2: ValueType) -> Self { ConstantExpressionInterfaceValue::new(args, args_2) }
 }
 
-impl New_3 for ConstantExpressionInterfaceValue {
-    #[inline(always)]
-    unsafe fn new(args: *mut *mut rt::c_void, args_2: IndependentHeapType) -> Self {
-        ConstantExpressionInterfaceValue::new_mutrtcvoid(args, args_2)
-    }
-}
-
-impl
-    Trap<
-        FullValidationTag,
-        { DecodingMode::ConstantExpression as u32 },
-        ConstantExpressionInterfaceValue,
-        ControlBaseFullValidationTag<ConstantExpressionInterfaceValue>,
-    > for ConstantExpressionInterface
-{
-    #[inline(always)]
-    unsafe fn trap(this: *mut Self, decoder: *mut WasmFullDecoderConstantExpressionInterface, reason: TrapReason) {
-        ConstantExpressionInterface::trap(this, decoder, reason)
-    }
-}
+rt::forward!(ConstantExpressionInterfaceValue as NewWithArgsMutrtcvoid: new(args: *mut *mut rt::c_void, args_2: IndependentHeapType) -> Self = Self::new_mutrtcvoid);
+rt::forward!(ConstantExpressionInterface as Trap<FullValidationTag, { DecodingMode::ConstantExpression as u32 }, ConstantExpressionInterfaceValue, ControlBaseFullValidationTag<ConstantExpressionInterfaceValue>>: trap(this: *mut Self, decoder: *mut WasmFullDecoder<FullValidationTag, ConstantExpressionInterface, { DecodingMode::ConstantExpression as u32 }, ConstantExpressionInterfaceValue>, reason: TrapReason) = Self::trap);
 
 impl ConstantExpressionInterface {
     pub unsafe fn i32_const(
         this: *mut Self,
-        decoder: *mut WasmFullDecoderConstantExpressionInterface,
+        decoder: *mut WasmFullDecoder<
+            FullValidationTag,
+            Self,
+            { DecodingMode::ConstantExpression as u32 },
+            ConstantExpressionInterfaceValue,
+        >,
         result: *mut ConstantExpressionInterfaceValue,
         value: i32,
     ) {
@@ -286,7 +299,12 @@ impl ConstantExpressionInterface {
 
     pub unsafe fn i64_const(
         this: *mut Self,
-        decoder: *mut WasmFullDecoderConstantExpressionInterface,
+        decoder: *mut WasmFullDecoder<
+            FullValidationTag,
+            Self,
+            { DecodingMode::ConstantExpression as u32 },
+            ConstantExpressionInterfaceValue,
+        >,
         result: *mut ConstantExpressionInterfaceValue,
         value: isize,
     ) {
@@ -300,7 +318,12 @@ impl ConstantExpressionInterface {
 
     pub unsafe fn f32_const(
         this: *mut Self,
-        decoder: *mut WasmFullDecoderConstantExpressionInterface,
+        decoder: *mut WasmFullDecoder<
+            FullValidationTag,
+            Self,
+            { DecodingMode::ConstantExpression as u32 },
+            ConstantExpressionInterfaceValue,
+        >,
         result: *mut ConstantExpressionInterfaceValue,
         value: f32,
     ) {
@@ -314,7 +337,12 @@ impl ConstantExpressionInterface {
 
     pub unsafe fn f64_const(
         this: *mut Self,
-        decoder: *mut WasmFullDecoderConstantExpressionInterface,
+        decoder: *mut WasmFullDecoder<
+            FullValidationTag,
+            Self,
+            { DecodingMode::ConstantExpression as u32 },
+            ConstantExpressionInterfaceValue,
+        >,
         result: *mut ConstantExpressionInterfaceValue,
         value: f64,
     ) {
@@ -328,7 +356,12 @@ impl ConstantExpressionInterface {
 
     pub unsafe fn s128_const(
         this: *mut Self,
-        decoder: *mut WasmFullDecoderConstantExpressionInterface,
+        decoder: *mut WasmFullDecoder<
+            FullValidationTag,
+            Self,
+            { DecodingMode::ConstantExpression as u32 },
+            ConstantExpressionInterfaceValue,
+        >,
         imm: *const Simd128Immediate,
         result: *mut ConstantExpressionInterfaceValue,
     ) {
@@ -340,29 +373,17 @@ impl ConstantExpressionInterface {
     }
 }
 
-impl
-    S128Const<
-        FullValidationTag,
-        { DecodingMode::ConstantExpression as u32 },
-        ConstantExpressionInterfaceValue,
-        ControlBaseFullValidationTag<ConstantExpressionInterfaceValue>,
-    > for ConstantExpressionInterface
-{
-    #[inline(always)]
-    unsafe fn s128_const(
-        this: *mut Self,
-        decoder: *mut WasmFullDecoderConstantExpressionInterface,
-        imm: *const Simd128Immediate,
-        result: *mut ConstantExpressionInterfaceValue,
-    ) {
-        ConstantExpressionInterface::s128_const(this, decoder, imm, result)
-    }
-}
+rt::forward!(ConstantExpressionInterface as S128Const<FullValidationTag, { DecodingMode::ConstantExpression as u32 }, ConstantExpressionInterfaceValue, ControlBaseFullValidationTag<ConstantExpressionInterfaceValue>>: s128_const(this: *mut Self, decoder: *mut WasmFullDecoder<FullValidationTag, ConstantExpressionInterface, { DecodingMode::ConstantExpression as u32 }, ConstantExpressionInterfaceValue>, imm: *const Simd128Immediate, result: *mut ConstantExpressionInterfaceValue) = Self::s128_const);
 
 impl ConstantExpressionInterface {
     pub unsafe fn un_op(
         this: *mut Self,
-        decoder: *mut WasmFullDecoderConstantExpressionInterface,
+        decoder: *mut WasmFullDecoder<
+            FullValidationTag,
+            Self,
+            { DecodingMode::ConstantExpression as u32 },
+            ConstantExpressionInterfaceValue,
+        >,
         opcode: WasmOpcode,
         input: *const ConstantExpressionInterfaceValue,
         result: *mut ConstantExpressionInterfaceValue,
@@ -423,7 +444,12 @@ impl ConstantExpressionInterface {
 
     pub unsafe fn bin_op(
         this: *mut Self,
-        decoder: *mut WasmFullDecoderConstantExpressionInterface,
+        decoder: *mut WasmFullDecoder<
+            FullValidationTag,
+            Self,
+            { DecodingMode::ConstantExpression as u32 },
+            ConstantExpressionInterfaceValue,
+        >,
         opcode: WasmOpcode,
         lhs: *const ConstantExpressionInterfaceValue,
         rhs: *const ConstantExpressionInterfaceValue,
@@ -435,7 +461,7 @@ impl ConstantExpressionInterface {
         match opcode {
             EXPR_I32_ADD => {
                 rt::local!(
-                    t = WasmValue::construct_from_i32(add_with_wraparound(
+                    t = WasmValue::construct_from_i32(add_with_wraparound_i32(
                         WasmValue::to_i32(&raw const (*lhs).runtime_value),
                         WasmValue::to_i32(&raw const (*rhs).runtime_value)
                     ))
@@ -494,31 +520,17 @@ impl ConstantExpressionInterface {
     }
 }
 
-impl
-    BinOp<
-        FullValidationTag,
-        { DecodingMode::ConstantExpression as u32 },
-        ConstantExpressionInterfaceValue,
-        ControlBaseFullValidationTag<ConstantExpressionInterfaceValue>,
-    > for ConstantExpressionInterface
-{
-    #[inline(always)]
-    unsafe fn bin_op(
-        this: *mut Self,
-        decoder: *mut WasmFullDecoderConstantExpressionInterface,
-        opcode: WasmOpcode,
-        lhs: *const ConstantExpressionInterfaceValue,
-        rhs: *const ConstantExpressionInterfaceValue,
-        result: *mut ConstantExpressionInterfaceValue,
-    ) {
-        ConstantExpressionInterface::bin_op(this, decoder, opcode, lhs, rhs, result)
-    }
-}
+rt::forward!(ConstantExpressionInterface as BinOpNoValidationTag<FullValidationTag, { DecodingMode::ConstantExpression as u32 }, ConstantExpressionInterfaceValue, ControlBaseFullValidationTag<ConstantExpressionInterfaceValue>>: bin_op(this: *mut Self, decoder: *mut WasmFullDecoder<FullValidationTag, ConstantExpressionInterface, { DecodingMode::ConstantExpression as u32 }, ConstantExpressionInterfaceValue>, opcode: WasmOpcode, lhs: *const ConstantExpressionInterfaceValue, rhs: *const ConstantExpressionInterfaceValue, result: *mut ConstantExpressionInterfaceValue) = Self::bin_op);
 
 impl ConstantExpressionInterface {
     pub unsafe fn ref_null(
         this: *mut Self,
-        decoder: *mut WasmFullDecoderConstantExpressionInterface,
+        decoder: *mut WasmFullDecoder<
+            FullValidationTag,
+            Self,
+            { DecodingMode::ConstantExpression as u32 },
+            ConstantExpressionInterfaceValue,
+        >,
         type_: ValueType,
         result: *mut ConstantExpressionInterfaceValue,
     ) {
@@ -546,32 +558,45 @@ impl ConstantExpressionInterface {
 
     pub unsafe fn ref_func(
         this: *mut Self,
-        decoder: *mut WasmFullDecoderConstantExpressionInterface,
+        decoder: *mut WasmFullDecoder<
+            FullValidationTag,
+            Self,
+            { DecodingMode::ConstantExpression as u32 },
+            ConstantExpressionInterfaceValue,
+        >,
         function_index: u32,
         result: *mut ConstantExpressionInterfaceValue,
     ) {
         if (*this).isolate.is_null() {
-            (*VectorWasmFunction::index(&raw mut (*(*this).outer_module).functions, function_index as usize))
-                .declared = true;
+            (*vector::<WasmFunction, allocator<WasmFunction>>::index_mut(
+                &raw mut (*(*this).outer_module).functions,
+                function_index as usize,
+            ))
+            .declared = true;
             return;
         }
         if !Self::generate_value(this) {
             return;
         }
-        let sig_index =
-            (*VectorWasmFunction::index_const(&raw const (*(*this).module).functions, function_index as usize))
-                .sig_index;
+        let sig_index = (*vector::<WasmFunction, allocator<WasmFunction>>::index(
+            &raw const (*(*this).module).functions,
+            function_index as usize,
+        ))
+        .sig_index;
         let mut type_ = CanonicalValueType::ref_(
             WasmModule::canonical_type_id((*this).module, sig_index),
-            StrongAlias::<SharedFlagTag, bool>::from_move(false),
+            SharedFlag::new(false),
             RefTypeKind::Function,
         );
         // Imported functions can be subtypes of their static import type; for
         // non-imported or exactly imported functions we can return an exact type.
         if (*decoder).base.enabled.has_custom_descriptors()
             && (function_index >= (*(*this).module).num_imported_functions
-                || (*VectorWasmFunction::index_const(&raw const (*(*this).module).functions, function_index as usize))
-                    .exact)
+                || (*vector::<WasmFunction, allocator<WasmFunction>>::index(
+                    &raw const (*(*this).module).functions,
+                    function_index as usize,
+                ))
+                .exact)
         {
             type_ = type_.as_exact(Exactness::Exact);
         }
@@ -594,14 +619,22 @@ impl ConstantExpressionInterface {
 
     pub unsafe fn global_get(
         this: *mut Self,
-        decoder: *mut WasmFullDecoderConstantExpressionInterface,
+        decoder: *mut WasmFullDecoder<
+            FullValidationTag,
+            Self,
+            { DecodingMode::ConstantExpression as u32 },
+            ConstantExpressionInterfaceValue,
+        >,
         result: *mut ConstantExpressionInterfaceValue,
         imm: *const GlobalIndexImmediate,
     ) {
         if !Self::generate_value(this) {
             return;
         }
-        let global = VectorWasmGlobal::index_const(&raw const (*(*this).module).globals, (*imm).base.index as usize);
+        let global = vector::<WasmGlobal, allocator<WasmGlobal>>::index(
+            &raw const (*(*this).module).globals,
+            (*imm).base.index as usize,
+        );
         (*result).runtime_value = WasmTrustedInstanceData::get_global_value(
             (*this).trusted_instance_data.arrow().arrow().arrow(),
             (*this).isolate,
@@ -631,7 +664,7 @@ impl ConstantExpressionInterface {
             (*this).error = MessageTemplate::WasmTrapNullDereference;
             return DirectHandle::new();
         }
-        if (*V8_FLAGS.p()).wasm_merged_descriptors.to_bool() {
+        if V8_FLAGS.wasm_merged_descriptors.to_bool() {
             return DirectHandle::from_direct_handle_wasm_custom_map(cast::<
                 DirectHandle<Object>,
                 DirectHandle<WasmCustomMap>,
@@ -649,7 +682,12 @@ impl ConstantExpressionInterface {
 
     pub unsafe fn struct_new(
         this: *mut Self,
-        decoder: *mut WasmFullDecoderConstantExpressionInterface,
+        decoder: *mut WasmFullDecoder<
+            FullValidationTag,
+            Self,
+            { DecodingMode::ConstantExpression as u32 },
+            ConstantExpressionInterfaceValue,
+        >,
         imm: *const StructIndexImmediate,
         descriptor: *const ConstantExpressionInterfaceValue,
         args: *const ConstantExpressionInterfaceValue,
@@ -676,7 +714,7 @@ impl ConstantExpressionInterface {
         let header_size: i32;
         if TypeDefinition::is_descriptor(type_) {
             // TODO(14616): Support shared custom descriptors.
-            if *StrongAlias::<SharedFlagTag, bool>::to_bool(&raw const (*type_).is_shared) {
+            if *SharedFlag::to_bool(&raw const (*type_).is_shared) {
                 unimplemented!();
             }
             let first_field: DirectHandle<Object> =
@@ -688,7 +726,7 @@ impl ConstantExpressionInterface {
                         (*this).isolate,
                     ))
                 };
-            if (*V8_FLAGS.p()).wasm_merged_descriptors.to_bool() {
+            if V8_FLAGS.wasm_merged_descriptors.to_bool() {
                 obj = DirectHandle::<HeapObject>::from_direct_handle_wasm_custom_map(
                     WasmCustomMap::allocate_uninitialized(
                         (*this).isolate,
@@ -718,7 +756,7 @@ impl ConstantExpressionInterface {
                 Isolate::factory((*this).isolate),
                 struct_type,
                 rtt,
-                if *StrongAlias::<SharedFlagTag, bool>::to_bool(&raw const (*type_).is_shared) {
+                if *SharedFlag::to_bool(&raw const (*type_).is_shared) {
                     AllocationType::SharedOld
                 } else {
                     AllocationType::Old
@@ -770,14 +808,20 @@ impl ConstantExpressionInterface {
 
     pub unsafe fn string_const(
         this: *mut Self,
-        decoder: *mut WasmFullDecoderConstantExpressionInterface,
+        decoder: *mut WasmFullDecoder<
+            FullValidationTag,
+            Self,
+            { DecodingMode::ConstantExpression as u32 },
+            ConstantExpressionInterfaceValue,
+        >,
         imm: *const StringConstImmediate,
         result: *mut ConstantExpressionInterfaceValue,
     ) {
         if !Self::generate_value(this) {
             return;
         }
-        let literal = VectorWasmStringRefLiteral::index_const(
+        const { assert!(V8_MAX_WASM_STRING_LITERALS - 0 <= Smi::MAX_VALUE as usize - 0) };
+        let literal = vector::<WasmStringRefLiteral, allocator<WasmStringRefLiteral>>::index(
             &raw const (*(*this).module).stringref_literals,
             (*imm).index as usize,
         );
@@ -853,7 +897,12 @@ pub unsafe fn default_value_for_type(type_: ValueType, isolate: *mut Isolate, mo
 impl ConstantExpressionInterface {
     pub unsafe fn struct_new_default(
         this: *mut Self,
-        decoder: *mut WasmFullDecoderConstantExpressionInterface,
+        decoder: *mut WasmFullDecoder<
+            FullValidationTag,
+            Self,
+            { DecodingMode::ConstantExpression as u32 },
+            ConstantExpressionInterfaceValue,
+        >,
         imm: *const StructIndexImmediate,
         descriptor: *const ConstantExpressionInterfaceValue,
         result: *mut ConstantExpressionInterfaceValue,
@@ -879,14 +928,14 @@ impl ConstantExpressionInterface {
         let header_size: i32;
         if TypeDefinition::is_descriptor(type_) {
             // TODO(14616): Implement shared custom descriptors.
-            if *StrongAlias::<SharedFlagTag, bool>::to_bool(&raw const (*type_).is_shared) {
+            if *SharedFlag::to_bool(&raw const (*type_).is_shared) {
                 unimplemented!();
             }
             let first_field = DirectHandle::<Object>::with_object_object(
                 TaggedObject::from_tagged_impl(Smi::zero().base),
                 (*this).isolate,
             );
-            if (*V8_FLAGS.p()).wasm_merged_descriptors.to_bool() {
+            if V8_FLAGS.wasm_merged_descriptors.to_bool() {
                 obj = DirectHandle::<HeapObject>::from_direct_handle_wasm_custom_map(
                     WasmCustomMap::allocate_uninitialized(
                         (*this).isolate,
@@ -916,7 +965,7 @@ impl ConstantExpressionInterface {
                 Isolate::factory((*this).isolate),
                 struct_type,
                 rtt,
-                if *StrongAlias::<SharedFlagTag, bool>::to_bool(&raw const (*type_).is_shared) {
+                if *SharedFlag::to_bool(&raw const (*type_).is_shared) {
                     AllocationType::SharedOld
                 } else {
                     AllocationType::Old
@@ -964,7 +1013,12 @@ impl ConstantExpressionInterface {
 
     pub unsafe fn array_new(
         this: *mut Self,
-        decoder: *mut WasmFullDecoderConstantExpressionInterface,
+        decoder: *mut WasmFullDecoder<
+            FullValidationTag,
+            Self,
+            { DecodingMode::ConstantExpression as u32 },
+            ConstantExpressionInterfaceValue,
+        >,
         imm: *const ArrayIndexImmediate,
         length: *const ConstantExpressionInterfaceValue,
         initial_value: *const ConstantExpressionInterfaceValue,
@@ -978,7 +1032,12 @@ impl ConstantExpressionInterface {
 
     pub unsafe fn array_new_default(
         this: *mut Self,
-        decoder: *mut WasmFullDecoderConstantExpressionInterface,
+        decoder: *mut WasmFullDecoder<
+            FullValidationTag,
+            Self,
+            { DecodingMode::ConstantExpression as u32 },
+            ConstantExpressionInterfaceValue,
+        >,
         imm: *const ArrayIndexImmediate,
         length: *const ConstantExpressionInterfaceValue,
         result: *mut ConstantExpressionInterfaceValue,
@@ -1006,7 +1065,12 @@ impl ConstantExpressionInterface {
 
     pub unsafe fn array_new_impl(
         this: *mut Self,
-        decoder: *mut WasmFullDecoderConstantExpressionInterface,
+        decoder: *mut WasmFullDecoder<
+            FullValidationTag,
+            Self,
+            { DecodingMode::ConstantExpression as u32 },
+            ConstantExpressionInterfaceValue,
+        >,
         imm: *const ArrayIndexImmediate,
         length: *const ConstantExpressionInterfaceValue,
         initial_value: *const ConstantExpressionInterfaceValue,
@@ -1025,7 +1089,7 @@ impl ConstantExpressionInterface {
             (*this).error = MessageTemplate::WasmTrapArrayTooLarge;
             return;
         }
-        let allocation: AllocationType = if *StrongAlias::<SharedFlagTag, bool>::to_bool(&raw const (*imm).shared) {
+        let allocation: AllocationType = if *SharedFlag::to_bool(&raw const (*imm).shared) {
             AllocationType::SharedOld
         } else {
             AllocationType::Old
@@ -1056,7 +1120,12 @@ impl ConstantExpressionInterface {
 
     pub unsafe fn array_new_fixed(
         this: *mut Self,
-        decoder: *mut WasmFullDecoderConstantExpressionInterface,
+        decoder: *mut WasmFullDecoder<
+            FullValidationTag,
+            Self,
+            { DecodingMode::ConstantExpression as u32 },
+            ConstantExpressionInterfaceValue,
+        >,
         array_imm: *const ArrayIndexImmediate,
         length_imm: *const IndexImmediate,
         elements: *const ConstantExpressionInterfaceValue,
@@ -1079,8 +1148,7 @@ impl ConstantExpressionInterface {
             *element_values.index(i) = (*elements.add(i)).runtime_value;
             i += 1;
         }
-        let allocation: AllocationType = if *StrongAlias::<SharedFlagTag, bool>::to_bool(&raw const (*array_imm).shared)
-        {
+        let allocation: AllocationType = if *SharedFlag::to_bool(&raw const (*array_imm).shared) {
             AllocationType::SharedOld
         } else {
             AllocationType::Old
@@ -1114,7 +1182,12 @@ impl ConstantExpressionInterface {
     /// here.
     pub unsafe fn array_new_segment(
         this: *mut Self,
-        decoder: *mut WasmFullDecoderConstantExpressionInterface,
+        decoder: *mut WasmFullDecoder<
+            FullValidationTag,
+            Self,
+            { DecodingMode::ConstantExpression as u32 },
+            ConstantExpressionInterfaceValue,
+        >,
         array_imm: *const ArrayIndexImmediate,
         segment_imm: *const IndexImmediate,
         offset_value: *const ConstantExpressionInterfaceValue,
@@ -1141,8 +1214,7 @@ impl ConstantExpressionInterface {
         let element_type = WasmTypeInfo::element_type(Map::wasm_type_info(rtt.arrow().arrow().arrow()).arrow());
         let result_type = WasmTypeInfo::type_(Map::wasm_type_info(rtt.arrow().arrow().arrow()).arrow())
             .as_exact_if_enabled((*decoder).base.enabled, Exactness::Exact);
-        let allocation: AllocationType = if *StrongAlias::<SharedFlagTag, bool>::to_bool(&raw const (*array_imm).shared)
-        {
+        let allocation: AllocationType = if *SharedFlag::to_bool(&raw const (*array_imm).shared) {
             AllocationType::SharedOld
         } else {
             AllocationType::Old
@@ -1183,7 +1255,7 @@ impl ConstantExpressionInterface {
                 (*result).runtime_value = *t;
             }
         } else {
-            let elem_segment = VectorWasmElemSegment::index_const(
+            let elem_segment = vector::<WasmElemSegment, allocator<WasmElemSegment>>::index(
                 &raw const (*(*decoder).base.module).elem_segments,
                 (*segment_imm).index as usize,
             );
@@ -1214,7 +1286,7 @@ impl ConstantExpressionInterface {
             );
             if is_smi_object(array_object.deref_object()) {
                 // A smi result stands for an error code.
-                (*this).error = MessageTemplate::message_template(
+                (*this).error = MessageTemplate::from_raw(
                     cast::<TaggedObject, TaggedSmi, Smi, Object>(array_object.deref_object()).value(),
                 );
             } else {
@@ -1232,7 +1304,12 @@ impl ConstantExpressionInterface {
 
     pub unsafe fn ref_i31(
         this: *mut Self,
-        decoder: *mut WasmFullDecoderConstantExpressionInterface,
+        decoder: *mut WasmFullDecoder<
+            FullValidationTag,
+            Self,
+            { DecodingMode::ConstantExpression as u32 },
+            ConstantExpressionInterfaceValue,
+        >,
         input: *const ConstantExpressionInterfaceValue,
         result: *mut ConstantExpressionInterfaceValue,
     ) {
@@ -1244,6 +1321,7 @@ impl ConstantExpressionInterface {
         // For 32-bit Smi builds, set the topmost bit to sign-extend the second bit.
         // This way, interpretation in JS (if this value escapes there) will be the
         // same as i31.get_s.
+        const { assert!(((SMI_VALUE_SIZE == 31) as i32 ^ (SMI_VALUE_SIZE == 32) as i32) == 1) };
         let shifted = (raw << (SMI_TAG_SIZE + SMI_SHIFT_SIZE)) as isize;
         {
             rt::local!(
@@ -1261,7 +1339,12 @@ impl ConstantExpressionInterface {
 
     pub unsafe fn waitqueue_new(
         this: *mut Self,
-        decoder: *mut WasmFullDecoderConstantExpressionInterface,
+        decoder: *mut WasmFullDecoder<
+            FullValidationTag,
+            Self,
+            { DecodingMode::ConstantExpression as u32 },
+            ConstantExpressionInterfaceValue,
+        >,
         result: *mut ConstantExpressionInterfaceValue,
     ) {
         if !Self::generate_value(this) {
@@ -1286,14 +1369,28 @@ impl ConstantExpressionInterface {
         }
     }
 
-    pub unsafe fn do_return(this: *mut Self, decoder: *mut WasmFullDecoderConstantExpressionInterface, p2: u32) {
+    pub unsafe fn do_return(
+        this: *mut Self,
+        decoder: *mut WasmFullDecoder<
+            FullValidationTag,
+            Self,
+            { DecodingMode::ConstantExpression as u32 },
+            ConstantExpressionInterfaceValue,
+        >,
+        p2: u32,
+    ) {
         (*this).end_found = true;
         // End decoding on "end". Note: We need this because we do not know the length
         // of a constant expression while decoding it.
         Decoder::set_end(decoder as *mut Decoder, Decoder::pc(decoder as *const Decoder).add(1));
         if Self::generate_value(this) {
-            (*this).computed_value =
-                (*WasmFullDecoderConstantExpressionInterface::stack_value(decoder, 1)).runtime_value;
+            (*this).computed_value = (*<WasmFullDecoder<
+                FullValidationTag,
+                Self,
+                { DecodingMode::ConstantExpression as u32 },
+                ConstantExpressionInterfaceValue,
+            >>::stack_value(decoder, 1))
+            .runtime_value;
         }
     }
 }

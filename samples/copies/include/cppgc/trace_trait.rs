@@ -9,7 +9,6 @@ use crate::include::cppgc::visitor::Visitor;
 use crate::samples::cppgc::hello_world::Rope;
 
 impl TraceTraitBase<Rope> {
-    /// *
     /// Function invoking the tracing for an object of type T.
     ///
     /// \param visitor The visitor to dispatch to.

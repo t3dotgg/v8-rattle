@@ -11,43 +11,41 @@ use crate::include::v8_internal::{
     NULL_EXTERNAL_POINTER_HANDLE,
 };
 use crate::include::v8_isolate::UseCounterFeature;
-use crate::include::v8_maybe::{Maybe, NULL_MAYBE, just_move, nothing_bool};
+use crate::include::v8_maybe::{Maybe, NULL_MAYBE, just};
 use crate::include::v8_sandbox::ANY_CPP_HEAP_POINTER;
 use crate::include::v8_typed_array::TypedArray;
 use crate::lib::atomic::{
-    AtomicBaseGcState, AtomicBaseJSArrayBufferBits, AtomicBaseJSArrayBufferViewBits, AtomicBaseTrue, AtomicBaseUsize,
-    AtomicUsize, MEMORY_ORDER_ACQUIRE, MEMORY_ORDER_RELAXED, MEMORY_ORDER_RELEASE, MEMORY_ORDER_SEQ_CST, atomic,
+    AtomicBaseTrue, AtomicGcState, AtomicJSArrayBufferBits, AtomicJSArrayBufferViewBits, MEMORY_ORDER_ACQUIRE,
+    MEMORY_ORDER_RELAXED, MEMORY_ORDER_RELEASE, MEMORY_ORDER_SEQ_CST, __atomic_base, __cxx_atomic_base_impl, atomic,
 };
-use crate::lib::memory::{UniquePtrBackingStore_2, shared_ptr};
+use crate::lib::memory::{default_delete, shared_ptr, unique_ptr};
 use crate::lib::optional::optional;
-use crate::lib::string::CharTraitsI8;
-use crate::lib::string_view::basic_string_view;
+use crate::lib::string_view::string_view;
 use crate::lib::utility::pair;
-use crate::opaque::{ImmutableFlagTag, InitializedFlagTag, ResizableFlagTag, SharedFlagTag};
 use crate::src::api::api::Utils;
-use crate::src::base::atomic_utils::{AsAtomicImpl, AsAtomicImplCastHelper};
+use crate::src::base::atomic_utils::{AsAtomic32, AsAtomicImplCastHelper};
 use crate::src::base::bit_field::{
     BIT_FIELD_SHIFT_0, BIT_FIELD_SHIFT_1, BIT_FIELD_SHIFT_2, BIT_FIELD_SHIFT_3, BIT_FIELD_SHIFT_4, BIT_FIELD_SHIFT_5,
-    BitFieldBool0U32, BitFieldBool1U32, BitFieldBool1Usize, BitFieldBool2U32, BitFieldImmutableFlag,
-    BitFieldResizableFlag, BitFieldSharedFlag3, BitFieldU8_0_1, BitFieldUsize62,
+    BitField,
 };
 use crate::src::base::logging::{check, check_ge_2, check_implies, cmp_le_impl_usize, unreachable, v8_fatal};
 use crate::src::base::macros::round_down_usize;
-use crate::src::base::strong_alias::StrongAlias;
-use crate::src::base::synchronization_point_support::SynchronizationPointSupport;
-use crate::src::common::assert_scope::{DisallowJavascriptExecution, PerThreadAssertScopeEmpty};
+use crate::src::base::strong_alias::{ImmutableFlag, InitializedFlag, ResizableFlag, SharedFlag};
+use crate::src::base::synchronization_point_support::synchronization_point_test_only;
+use crate::src::common::assert_scope::{DisallowGarbageCollection, DisallowJavascriptExecution};
 use crate::src::common::globals::{
     AcquireLoadTag, AllocationType, EMBEDDER_DATA_SLOT_SIZE, EXTERNAL_BIGINT64_ARRAY, EXTERNAL_BIG_UINT64_ARRAY,
     EXTERNAL_FLOAT16_ARRAY, EXTERNAL_FLOAT32_ARRAY, EXTERNAL_FLOAT64_ARRAY, EXTERNAL_INT16_ARRAY, EXTERNAL_INT32_ARRAY,
     EXTERNAL_INT8_ARRAY, EXTERNAL_UINT16_ARRAY, EXTERNAL_UINT32_ARRAY, EXTERNAL_UINT8_ARRAY,
     EXTERNAL_UINT8_CLAMPED_ARRAY, ExternalArrayType, HeapObjectReferenceType, PtrComprCageBase, RELEASE_STORE,
-    ReleaseStoreTag, ShouldThrow, TypedArrayAccessMode,
+    ReleaseStoreTag, ShouldThrow, TypedArrayAccessMode, U_INTPTR_SIZE,
 };
 use crate::src::common::message_template::MessageTemplate;
 use crate::src::common::ptr_compr::get_ptr_compr_cage_base_with_object;
 use crate::src::copies::base::logging::{
     cmp_eq_impl_array_buffer_extension_age, cmp_eq_impl_gc_state, cmp_ne_impl_gc_state,
 };
+use crate::src::copies::include::v8_maybe::nothing_bool;
 use crate::src::execution::isolate::{Isolate, return_failure};
 use crate::src::execution::messages::MessageLocation;
 use crate::src::execution::protectors::Protectors;
@@ -60,9 +58,8 @@ use crate::src::heap::heap::Heap;
 use crate::src::heap::heap_layout::TrustedHeapLayout;
 use crate::src::heap::heap_write_barrier::WriteBarrier;
 use crate::src::objects::objects;
-use crate::src::objects::api_callbacks::New;
 use crate::src::objects::backing_store::BackingStore;
-use crate::src::objects::bit_field_group::BitFieldGroup;
+use crate::src::objects::bit_field_group::{BitFieldGroup, New};
 use crate::src::objects::casting::cast;
 use crate::src::objects::cell::Cell;
 use crate::src::objects::cpp_heap_object_wrapper::CppHeapObjectWrapper;
@@ -84,12 +81,11 @@ use crate::src::objects::property_descriptor::PropertyDescriptor;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::String;
 use crate::src::objects::tagged::{
-    Tagged, TaggedHeapObject, TaggedMaybeObject, TaggedObject, TaggedSmi, TaggedSmiUnionByteArray,
-    TaggedSmiUnionCellJSArrayBufferView, make_weak,
+    Tagged, TaggedHeapObject, TaggedObject, TaggedSmi, TaggedUnion, TaggedUnionCell, Weak, make_weak,
 };
-use crate::src::objects::tagged_field::{TaggedMember, TaggedMemberSmiByteArray, UnalignedValueMember};
+use crate::src::objects::tagged_field::{TaggedMember, TaggedMemberCell, UnalignedValueMember};
 use crate::src::objects::tagged_impl::TaggedImpl;
-use crate::src::objects::union::{UnionCell, UnionHeapNumberBigInt, UnionHeapObject};
+use crate::src::objects::union::{JSAny, MaybeObject, Union, Union3};
 use crate::src::roots::roots::ReadOnlyRoots;
 use crate::src::sandbox::check::sbxcheck;
 use crate::src::sandbox::cppheap_pointer::CppHeapPointerMember;
@@ -105,12 +101,12 @@ use rt::offset_of;
 #[derive(Clone, Copy)]
 pub struct JSArrayBuffer {
     pub base: JSAPIObjectWithEmbedderSlots,
-    pub views_or_detach_key: TaggedMember<UnionCell>,
+    pub views_or_detach_key: TaggedMemberCell,
     pub raw_byte_length: UnalignedValueMember<usize, 8>,
     pub raw_max_byte_length: UnalignedValueMember<usize, 8>,
     pub backing_store: UnalignedValueMember<usize, 8>,
     pub extension: ExternalPointerMember,
-    pub bit_field: atomic<JSArrayBufferBits, AtomicBaseJSArrayBufferBits>,
+    pub bit_field: AtomicJSArrayBufferBits,
 }
 
 /// Bit positions for [bit_field].
@@ -122,43 +118,43 @@ pub struct JSArrayBufferBits {
 
 impl JSArrayBufferBits {
     #[inline]
-    pub unsafe fn was_detached(self) -> bool { self.base.get::<bool, 2, 1, { BitFieldBool2U32::MASK_BOOL }, 0, 0, 0>() }
+    pub unsafe fn was_detached(self) -> bool {
+        self.base.get::<bool, 2, 1, { <BitField<bool, 2, 1>>::MASK_BOOL }, 0, 0, 0>()
+    }
 
     #[inline]
     pub unsafe fn with_was_detached(self, value: bool) -> Self {
-        self.base.with::<bool, 2, 1, { BitFieldBool2U32::MASK_BOOL }, { BIT_FIELD_SHIFT_2 }, 0, 0, 0>(value)
+        self.base.with::<bool, 2, 1, { <BitField<bool, 2, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_2 }, 0, 0, 0>(value)
     }
 
     #[inline]
-    pub unsafe fn is_shared(self) -> StrongAlias<SharedFlagTag, bool> {
-        self.base.get::<StrongAlias<SharedFlagTag, bool>, 3, 1, { BitFieldSharedFlag3::MASK_SHARED_FLAG }, 0, 0, 0>()
+    pub unsafe fn is_shared(self) -> SharedFlag {
+        self.base.get::<SharedFlag, 3, 1, { <BitField<SharedFlag, 3, 1>>::MASK_SHARED_FLAG }, 0, 0, 0>()
     }
 
     #[inline]
-    pub unsafe fn with_is_shared(self, value: StrongAlias<SharedFlagTag, bool>) -> Self {
-        self.base.with::<StrongAlias<SharedFlagTag, bool>, 3, 1, { BitFieldSharedFlag3::MASK_SHARED_FLAG }, { BIT_FIELD_SHIFT_3 }, 0, 0, 0>(value)
+    pub unsafe fn with_is_shared(self, value: SharedFlag) -> Self {
+        self.base.with::<SharedFlag, 3, 1, { <BitField<SharedFlag, 3, 1>>::MASK_SHARED_FLAG }, { BIT_FIELD_SHIFT_3 }, 0, 0, 0>(value)
     }
 
     #[inline]
-    pub unsafe fn is_resizable_by_js(self) -> StrongAlias<ResizableFlagTag, bool> {
-        self.base
-            .get::<StrongAlias<ResizableFlagTag, bool>, 4, 1, { BitFieldResizableFlag::MASK_RESIZABLE_FLAG }, 0, 0, 0>()
+    pub unsafe fn is_resizable_by_js(self) -> ResizableFlag {
+        self.base.get::<ResizableFlag, 4, 1, { <BitField<ResizableFlag, 4, 1>>::MASK_RESIZABLE_FLAG }, 0, 0, 0>()
     }
 
     #[inline]
-    pub unsafe fn with_is_resizable_by_js(self, value: StrongAlias<ResizableFlagTag, bool>) -> Self {
-        self.base.with::<StrongAlias<ResizableFlagTag, bool>, 4, 1, { BitFieldResizableFlag::MASK_RESIZABLE_FLAG }, { BIT_FIELD_SHIFT_4 }, 0, 0, 0>(value)
+    pub unsafe fn with_is_resizable_by_js(self, value: ResizableFlag) -> Self {
+        self.base.with::<ResizableFlag, 4, 1, { <BitField<ResizableFlag, 4, 1>>::MASK_RESIZABLE_FLAG }, { BIT_FIELD_SHIFT_4 }, 0, 0, 0>(value)
     }
 
     #[inline]
-    pub unsafe fn is_immutable(self) -> StrongAlias<ImmutableFlagTag, bool> {
-        self.base
-            .get::<StrongAlias<ImmutableFlagTag, bool>, 5, 1, { BitFieldImmutableFlag::MASK_IMMUTABLE_FLAG }, 0, 0, 0>()
+    pub unsafe fn is_immutable(self) -> ImmutableFlag {
+        self.base.get::<ImmutableFlag, 5, 1, { <BitField<ImmutableFlag, 5, 1>>::MASK_IMMUTABLE_FLAG }, 0, 0, 0>()
     }
 
     #[inline]
-    pub unsafe fn with_is_immutable(self, value: StrongAlias<ImmutableFlagTag, bool>) -> Self {
-        self.base.with::<StrongAlias<ImmutableFlagTag, bool>, 5, 1, { BitFieldImmutableFlag::MASK_IMMUTABLE_FLAG }, { BIT_FIELD_SHIFT_5 }, 0, 0, 0>(value)
+    pub unsafe fn with_is_immutable(self, value: ImmutableFlag) -> Self {
+        self.base.with::<ImmutableFlag, 5, 1, { <BitField<ImmutableFlag, 5, 1>>::MASK_IMMUTABLE_FLAG }, { BIT_FIELD_SHIFT_5 }, 0, 0, 0>(value)
     }
 }
 
@@ -186,16 +182,15 @@ impl JSArrayBuffer {
     #[inline]
     pub unsafe fn not_valid_mask(mode: TypedArrayAccessMode) -> u32 {
         match mode {
-            TypedArrayAccessMode::Read => BitFieldBool2U32::MASK_BOOL,
-            TypedArrayAccessMode::Write => BitFieldBool2U32::MASK_BOOL | BitFieldImmutableFlag::MASK_IMMUTABLE_FLAG,
+            TypedArrayAccessMode::Read => <BitField<bool, 2, 1>>::MASK_BOOL,
+            TypedArrayAccessMode::Write => {
+                <BitField<bool, 2, 1>>::MASK_BOOL | <BitField<ImmutableFlag, 5, 1>>::MASK_IMMUTABLE_FLAG
+            }
         }
     }
 }
 
-impl New<u32> for JSArrayBufferBits {
-    #[inline(always)]
-    unsafe fn new(p1: u32) -> Self { JSArrayBufferBits::new(p1) }
-}
+rt::forward!(JSArrayBufferBits as New<u32>: new(p1: u32) -> Self = Self::new);
 
 impl JSArrayBuffer {
     pub const HEADER_SIZE: i32 = size_of::<Self>() as i32;
@@ -217,12 +212,12 @@ pub struct ArrayBufferExtension {
     pub heap: *mut Heap,
     pub backing_store: shared_ptr<BackingStore>,
     pub next: *mut ArrayBufferExtension,
-    pub accounting_state: AtomicUsize,
-    pub young_gc_state: atomic<GcState, AtomicBaseGcState>,
+    pub accounting_state: atomic<usize, AtomicBaseTrue<usize>>,
+    pub young_gc_state: AtomicGcState,
     /// Trusted copies of the in-sandbox JSArrayBuffer flags. We verify that the
     /// in-sandbox flags match these trusted copies during critical operations.
-    pub is_shared: StrongAlias<SharedFlagTag, bool>,
-    pub is_resizable_by_js: StrongAlias<ResizableFlagTag, bool>,
+    pub is_shared: SharedFlag,
+    pub is_resizable_by_js: ResizableFlag,
 }
 
 impl ArrayBufferExtension {
@@ -258,19 +253,22 @@ pub struct AccountingState {
 impl AccountingState {
     #[inline]
     pub unsafe fn accounting_length(self) -> usize {
-        BitFieldUsize62::decode_usize_5::<{ BitFieldUsize62::MASK_USIZE }, { BIT_FIELD_SHIFT_2 }>(self.value)
-    }
-
-    #[inline]
-    pub unsafe fn age(self) -> ArrayBufferExtensionAge {
-        ArrayBufferExtensionAge::age(
-            BitFieldU8_0_1::decode_usize_3::<{ BitFieldU8_0_1::MASK_U8 }, { BIT_FIELD_SHIFT_0 }>(self.value),
+        BitField::<usize, 2, 62, usize>::decode::<{ BitField::<usize, 2, 62, usize>::MASK_USIZE }, { BIT_FIELD_SHIFT_2 }>(
+            self.value,
         )
     }
 
     #[inline]
+    pub unsafe fn age(self) -> ArrayBufferExtensionAge {
+        ArrayBufferExtensionAge::from_raw(BitField::<u8, 0, 1, usize>::decode::<
+            { BitField::<u8, 0, 1, usize>::MASK_U8 },
+            { BIT_FIELD_SHIFT_0 },
+        >(self.value))
+    }
+
+    #[inline]
     pub unsafe fn is_marked(self) -> bool {
-        BitFieldBool1Usize::decode_usize::<{ BitFieldBool1Usize::MASK_BOOL }>(self.value)
+        BitField::<bool, 1, 1, usize>::decode::<{ BitField::<bool, 1, 1, usize>::MASK_BOOL }>(self.value)
     }
 }
 
@@ -285,8 +283,8 @@ pub enum GcState {
 impl ArrayBufferExtensionAge {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn age(number: u8) -> Self {
-        if !matches!(number, 0..=1) {
+    pub const fn from_raw(number: u8) -> Self {
+        if number > Self::Old as u8 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -299,8 +297,8 @@ impl ArrayBufferExtension {
         heap: *mut Heap,
         mut backing_store: shared_ptr<BackingStore>,
         age: ArrayBufferExtensionAge,
-        is_shared: StrongAlias<SharedFlagTag, bool>,
-        is_resizable_by_js: StrongAlias<ResizableFlagTag, bool>,
+        is_shared: SharedFlag,
+        is_resizable_by_js: ResizableFlag,
     ) -> Self {
         let _backing_store = rt::guard(&raw mut backing_store);
         let mut this = Self {
@@ -308,16 +306,19 @@ impl ArrayBufferExtension {
             heap,
             backing_store: <shared_ptr<BackingStore>>::new_move(&raw mut backing_store),
             next: std::ptr::null_mut::<Self>(),
-            accounting_state: rt::room!(AtomicUsize),
-            young_gc_state: rt::room!(atomic<GcState, AtomicBaseGcState>),
-            is_shared: rt::room!(StrongAlias<SharedFlagTag, bool>),
-            is_resizable_by_js: rt::room!(StrongAlias<ResizableFlagTag, bool>),
+            accounting_state: rt::room!(atomic<usize, AtomicBaseTrue<usize>>),
+            young_gc_state: rt::room!(AtomicGcState),
+            is_shared: rt::room!(SharedFlag),
+            is_resizable_by_js: rt::room!(ResizableFlag),
         };
-        this.accounting_state = AtomicUsize::from_d(
-            BitFieldUsize62::encode_usize_2(BackingStore::per_isolate_accounting_length(this.backing_store.arrow()))
-                | BitFieldU8_0_1::encode_u8::<{ BitFieldU8_0_1::MAX }, { BIT_FIELD_SHIFT_0 }>(age as u8),
+        this.accounting_state = atomic::<usize, AtomicBaseTrue<usize>>::from_d(
+            BitField::<usize, 2, 62, usize>::encode(BackingStore::per_isolate_accounting_length(
+                this.backing_store.arrow(),
+            )) | BitField::<u8, 0, 1, usize>::encode::<{ BitField::<u8, 0, 1, usize>::MAX }, { BIT_FIELD_SHIFT_0 }>(
+                age as u8,
+            ),
         );
-        this.young_gc_state = atomic::<GcState, AtomicBaseGcState>::from_d(GcState::Dead);
+        this.young_gc_state = AtomicGcState::from_d(GcState::Dead);
         this.is_shared = is_shared;
         this.is_resizable_by_js = is_resizable_by_js;
         this
@@ -327,7 +328,7 @@ impl ArrayBufferExtension {
     pub unsafe fn unmark(this: *mut Self) {
         AtomicBaseTrue::<usize>::fetch_and(
             &raw mut (*this).accounting_state.base,
-            !BitFieldBool1Usize::MASK_BOOL,
+            !BitField::<bool, 1, 1, usize>::MASK_BOOL,
             MEMORY_ORDER_RELAXED,
         );
     }
@@ -335,7 +336,10 @@ impl ArrayBufferExtension {
     #[inline]
     pub unsafe fn is_marked(this: *const Self) -> bool {
         AccountingState {
-            value: AtomicBaseUsize::load(&raw const (*this).accounting_state.base.base, MEMORY_ORDER_RELAXED),
+            value: __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+                &raw const (*this).accounting_state.base.base,
+                MEMORY_ORDER_RELAXED,
+            ),
         }
         .is_marked()
     }
@@ -367,7 +371,10 @@ impl ArrayBufferExtension {
     #[inline]
     pub unsafe fn accounting_length(this: *const Self) -> usize {
         AccountingState {
-            value: AtomicBaseUsize::load(&raw const (*this).accounting_state.base.base, MEMORY_ORDER_RELAXED),
+            value: __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+                &raw const (*this).accounting_state.base.base,
+                MEMORY_ORDER_RELAXED,
+            ),
         }
         .accounting_length()
     }
@@ -380,7 +387,7 @@ impl ArrayBufferExtension {
             return AccountingState {
                 value: AtomicBaseTrue::<usize>::fetch_add(
                     &raw mut (*this).accounting_state.base,
-                    BitFieldUsize62::encode_usize_2(delta as usize),
+                    BitField::<usize, 2, 62, usize>::encode(delta as usize),
                     MEMORY_ORDER_RELAXED,
                 ),
             };
@@ -388,7 +395,7 @@ impl ArrayBufferExtension {
         AccountingState {
             value: AtomicBaseTrue::<usize>::fetch_sub(
                 &raw mut (*this).accounting_state.base,
-                BitFieldUsize62::encode_usize_2(delta.wrapping_neg() as usize),
+                BitField::<usize, 2, 62, usize>::encode(delta.wrapping_neg() as usize),
                 MEMORY_ORDER_RELAXED,
             ),
         }
@@ -401,7 +408,7 @@ impl ArrayBufferExtension {
         AccountingState {
             value: AtomicBaseTrue::<usize>::fetch_and(
                 &raw mut (*this).accounting_state.base,
-                BitFieldU8_0_1::MASK_U8 | BitFieldBool1Usize::MASK_BOOL,
+                BitField::<u8, 0, 1, usize>::MASK_U8 | BitField::<bool, 1, 1, usize>::MASK_BOOL,
                 MEMORY_ORDER_RELAXED,
             ),
         }
@@ -414,22 +421,21 @@ impl ArrayBufferExtension {
     pub unsafe fn set_next(this: *mut Self, extension: *mut Self) { (*this).next = extension; }
 
     #[inline]
-    pub unsafe fn is_shared(this: *const Self) -> StrongAlias<SharedFlagTag, bool> { (*this).is_shared }
+    pub unsafe fn is_shared(this: *const Self) -> SharedFlag { (*this).is_shared }
 
     #[inline]
-    pub unsafe fn is_resizable_by_js(this: *const Self) -> StrongAlias<ResizableFlagTag, bool> {
-        (*this).is_resizable_by_js
-    }
+    pub unsafe fn is_resizable_by_js(this: *const Self) -> ResizableFlag { (*this).is_resizable_by_js }
 
     #[inline]
-    pub unsafe fn set_is_resizable_by_js(this: *mut Self, value: StrongAlias<ResizableFlagTag, bool>) {
-        (*this).is_resizable_by_js = value;
-    }
+    pub unsafe fn set_is_resizable_by_js(this: *mut Self, value: ResizableFlag) { (*this).is_resizable_by_js = value; }
 
     #[inline]
     pub unsafe fn age(this: *const Self) -> ArrayBufferExtensionAge {
         AccountingState {
-            value: AtomicBaseUsize::load(&raw const (*this).accounting_state.base.base, MEMORY_ORDER_RELAXED),
+            value: __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+                &raw const (*this).accounting_state.base.base,
+                MEMORY_ORDER_RELAXED,
+            ),
         }
         .age()
     }
@@ -440,7 +446,7 @@ impl ArrayBufferExtension {
         AccountingState {
             value: AtomicBaseTrue::<usize>::fetch_or(
                 &raw mut (*this).accounting_state.base,
-                BitFieldU8_0_1::MASK_U8,
+                BitField::<u8, 0, 1, usize>::MASK_U8,
                 MEMORY_ORDER_RELAXED,
             ),
         }
@@ -451,7 +457,7 @@ impl ArrayBufferExtension {
         AccountingState {
             value: AtomicBaseTrue::<usize>::fetch_and(
                 &raw mut (*this).accounting_state.base,
-                !BitFieldU8_0_1::MASK_U8,
+                !BitField::<u8, 0, 1, usize>::MASK_U8,
                 MEMORY_ORDER_RELAXED,
             ),
         }
@@ -459,12 +465,19 @@ impl ArrayBufferExtension {
 
     #[inline]
     pub unsafe fn young_gc_state(this: *const Self) -> GcState {
-        AtomicBaseGcState::load(&raw const (*this).young_gc_state.base, MEMORY_ORDER_RELAXED)
+        __atomic_base::<GcState, __cxx_atomic_base_impl<GcState>>::load(
+            &raw const (*this).young_gc_state.base,
+            MEMORY_ORDER_RELAXED,
+        )
     }
 
     #[inline]
     pub unsafe fn set_young_gc_state(this: *mut Self, value: GcState) -> GcState {
-        AtomicBaseGcState::exchange(&raw mut (*this).young_gc_state.base, value, MEMORY_ORDER_RELAXED)
+        __atomic_base::<GcState, __cxx_atomic_base_impl<GcState>>::exchange(
+            &raw mut (*this).young_gc_state.base,
+            value,
+            MEMORY_ORDER_RELAXED,
+        )
     }
 }
 
@@ -473,7 +486,7 @@ impl ArrayBufferExtension {
 pub struct JSArrayBufferView {
     pub base: JSAPIObjectWithEmbedderSlots,
     pub buffer: TaggedMember<JSArrayBuffer>,
-    pub bit_field: atomic<JSArrayBufferViewBits, AtomicBaseJSArrayBufferViewBits>,
+    pub bit_field: AtomicJSArrayBufferViewBits,
     pub raw_byte_offset: UnalignedValueMember<usize, 8>,
     pub raw_byte_length: UnalignedValueMember<usize, 8>,
 }
@@ -498,10 +511,11 @@ impl JSArrayBufferViewBits {
     pub unsafe fn new(p1: u32) -> Self { Self { base: BitFieldGroup::<Self, u32>::from_value(p1) } }
 }
 
-impl New<u32> for JSArrayBufferViewBits {
-    #[inline(always)]
-    unsafe fn new(p1: u32) -> Self { JSArrayBufferViewBits::new(p1) }
-}
+rt::forward!(JSArrayBufferViewBits as New<u32>: new(p1: u32) -> Self = Self::new);
+
+const _: () = assert!((offset_of!(JSArrayBufferView, raw_byte_offset) & (U_INTPTR_SIZE - 1) as usize) == 0);
+
+const _: () = assert!((offset_of!(JSArrayBufferView, raw_byte_length) & (U_INTPTR_SIZE - 1) as usize) == 0);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -509,7 +523,7 @@ pub struct JSTypedArray {
     pub base: JSArrayBufferView,
     pub raw_length: UnalignedValueMember<usize, 8>,
     pub external_pointer: UnalignedValueMember<usize, 8>,
-    pub base_pointer: TaggedMemberSmiByteArray,
+    pub base_pointer: TaggedMember<Union<Smi, ByteArray>>,
 }
 const _: () = assert!(JSTypedArray::MAX_BYTE_LENGTH == TypedArray::MAX_BYTE_LENGTH);
 
@@ -647,20 +661,13 @@ impl JSArrayBuffer {
 
     //
     // JSArrayBuffer.
-    //
 
     #[inline]
-    pub unsafe fn views_or_detach_key(this: *const Self) -> TaggedSmiUnionCellJSArrayBufferView {
-        (*this).views_or_detach_key.load_4()
-    }
+    pub unsafe fn views_or_detach_key(this: *const Self) -> TaggedUnionCell { (*this).views_or_detach_key.load_4() }
 
     #[inline]
-    pub unsafe fn set_views_or_detach_key(
-        this: *mut Self,
-        value: TaggedSmiUnionCellJSArrayBufferView,
-        mode: WriteBarrierMode,
-    ) {
-        <TaggedMember<UnionCell>>::store_heap_object_ptr_3(
+    pub unsafe fn set_views_or_detach_key(this: *mut Self, value: TaggedUnionCell, mode: WriteBarrierMode) {
+        TaggedMemberCell::store_heap_object_ptr_3(
             &raw mut (*this).views_or_detach_key,
             &raw mut (*this).base.base.base.base,
             value,
@@ -758,9 +765,7 @@ impl JSArrayBuffer {
         let is_shared_ = Self::is_shared(this);
         let is_resizable = Self::is_resizable_by_js(this);
         let ext = Self::extension(this);
-        if *StrongAlias::<SharedFlagTag, bool>::to_bool(&raw const is_shared_)
-            && *StrongAlias::<ResizableFlagTag, bool>::to_bool(&raw const is_resizable)
-        {
+        if *SharedFlag::to_bool(&raw const is_shared_) && *ResizableFlag::to_bool(&raw const is_resizable) {
             // Invariant: byte_length for GSAB is 0 (it needs to be read from the
             // BackingStore). Don't use the byte_length getter, which DCHECKs that it's
             // not used on growable SharedArrayBuffers.
@@ -771,8 +776,8 @@ impl JSArrayBuffer {
                 return 0;
             }
             sbxcheck!(
-                *StrongAlias::<SharedFlagTag, bool>::to_bool(&ArrayBufferExtension::is_shared(ext))
-                    && *StrongAlias::<ResizableFlagTag, bool>::to_bool(&ArrayBufferExtension::is_resizable_by_js(ext)),
+                *SharedFlag::to_bool(&ArrayBufferExtension::is_shared(ext))
+                    && *ResizableFlag::to_bool(&ArrayBufferExtension::is_resizable_by_js(ext)),
                 c"ext->is_shared() && ext->is_resizable_by_js()"
             );
             return BackingStore::byte_length(
@@ -793,7 +798,7 @@ impl JSArrayBuffer {
     #[inline]
     pub unsafe fn init_extension(this: *mut Self) {
         // The extension field is lazily-initialized, so set it to null initially.
-        AsAtomicImpl::<i32>::relaxed_store::<u32, AsAtomicImplCastHelper<i32, u32>>(
+        AsAtomic32::relaxed_store::<u32, AsAtomicImplCastHelper<i32, u32>>(
             Self::extension_handle_location(this),
             NULL_EXTERNAL_POINTER_HANDLE,
         );
@@ -811,7 +816,7 @@ impl JSArrayBuffer {
 
     #[inline]
     pub unsafe fn set_extension(this: *mut Self, isolate: *mut Isolate, extension: *mut ArrayBufferExtension) {
-        HeapObject::init_external_pointer_field::<97>(
+        HeapObject::init_external_pointer_field::<{ ARRAY_BUFFER_EXTENSION_TAG }>(
             &raw mut (*this).base.base.base.base,
             offset_of!(Self, extension),
             IsolateForSandbox::new::<Isolate>(isolate),
@@ -828,9 +833,9 @@ impl JSArrayBuffer {
     pub unsafe fn extract_extension(
         this: *mut Self,
         isolate: *mut Isolate,
-        disallow_gc: PerThreadAssertScopeEmpty<false>,
+        disallow_gc: DisallowGarbageCollection,
     ) -> *mut ArrayBufferExtension {
-        let handle = AsAtomicImpl::<i32>::relaxed_load_u32(Self::extension_handle_location(this));
+        let handle = AsAtomic32::relaxed_load_u32(Self::extension_handle_location(this));
         if handle == NULL_EXTERNAL_POINTER_HANDLE {
             return std::ptr::null_mut::<ArrayBufferExtension>();
         }
@@ -852,19 +857,30 @@ impl JSArrayBuffer {
     }
 
     #[inline]
-    pub unsafe fn views(this: *const Self) -> TaggedMaybeObject {
+    pub unsafe fn views(
+        this: *const Self,
+    ) -> TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>> {
         if Self::has_detach_key(this) {
-            return TaggedMaybeObject::from_tagged_smi(Self::MANY_VIEWS);
+            return TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_smi(Self::MANY_VIEWS);
         }
-        let res = TaggedMaybeObject::from_tagged_union_3::<UnionCell>(Self::views_or_detach_key(this));
+        let res = TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_union_3::<Union3<Smi, Cell, Weak<JSArrayBufferView>>>(Self::views_or_detach_key(this));
         res
     }
 
     #[inline]
-    pub unsafe fn set_views(this: *mut Self, value: TaggedMaybeObject, mode: WriteBarrierMode) {
+    pub unsafe fn set_views(
+        this: *mut Self,
+        value: TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
+        mode: WriteBarrierMode,
+    ) {
         Self::set_views_or_detach_key(
             this,
-            cast::<TaggedMaybeObject, TaggedSmiUnionCellJSArrayBufferView, UnionCell, UnionHeapObject>(value),
+            cast::<
+                TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
+                TaggedUnionCell,
+                Union3<Smi, Cell, Weak<JSArrayBufferView>>,
+                MaybeObject,
+            >(value),
             mode,
         );
     }
@@ -878,13 +894,13 @@ impl JSArrayBuffer {
 
     #[inline]
     pub unsafe fn set_detach_key(this: *mut Self, value: Tagged<Cell>, mode: WriteBarrierMode) {
-        Self::set_views_or_detach_key(this, TaggedSmiUnionCellJSArrayBufferView::from_tagged::<Cell>(value), mode);
+        Self::set_views_or_detach_key(this, TaggedUnionCell::from_tagged::<Cell>(value), mode);
     }
 
     #[inline]
     pub unsafe fn has_detach_key(this: *const Self) -> bool {
-        let value = TaggedMaybeObject::from_tagged_union_3::<UnionCell>(Self::views_or_detach_key(this));
-        value.base.is_strong::<{ TaggedImpl::<{ HeapObjectReferenceType::WEAK as i32 }, usize>::CAN_BE_WEAK }>()
+        let value = TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_union_3::<Union3<Smi, Cell, Weak<JSArrayBufferView>>>(Self::views_or_detach_key(this));
+        value.base.is_strong::<{ TaggedImpl::<{ HeapObjectReferenceType::WEAK as i32 }, usize>::CAN_BE_WEAK_WEAK }>()
             && is_cell_heap_object(value.base.get_heap_object_assume_strong())
     }
 
@@ -900,45 +916,50 @@ impl JSArrayBuffer {
 
     #[inline]
     pub unsafe fn attach_view(this: *mut Self, new_view: Tagged<JSArrayBufferView>) {
-        if !(*V8_FLAGS.p()).track_array_buffer_views.to_bool() {
+        if !V8_FLAGS.track_array_buffer_views.to_bool() {
             return;
         }
-        if *StrongAlias::<SharedFlagTag, bool>::to_bool(&Self::is_shared(this)) || Self::has_detach_key(this) {
+        if *SharedFlag::to_bool(&Self::is_shared(this)) || Self::has_detach_key(this) {
             return;
         }
         let current_views = Self::views(this);
-        if current_views.base.eq_weak(Self::MANY_VIEWS.base) {
+        if current_views.base.eq_strong(Self::MANY_VIEWS.base) {
             return;
         }
-        if current_views.base.is_cleared() || current_views.base.eq_weak(Self::NO_VIEW.base) {
-            Self::set_views(
-                this,
-                TaggedMaybeObject::from_tagged_weak::<JSArrayBufferView>(make_weak::<JSArrayBufferView>(new_view)),
-                WriteBarrierMode::UPDATE_WRITE_BARRIER,
-            );
+        if current_views.base.is_cleared_weak() || current_views.base.eq_strong(Self::NO_VIEW.base) {
+            Self::set_views(this, TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_weak::<JSArrayBufferView>(make_weak::<JSArrayBufferView>(new_view)), WriteBarrierMode::UPDATE_WRITE_BARRIER);
             return;
         }
         Self::set_views(
             this,
-            TaggedMaybeObject::from_tagged_smi(Self::MANY_VIEWS),
+            TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_smi(
+                Self::MANY_VIEWS,
+            ),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
     }
 
     #[inline]
     pub unsafe fn set_bit_field(this: *mut Self, bits: JSArrayBufferBits) {
-        AtomicBaseJSArrayBufferBits::store(&raw mut (*this).bit_field.base, bits, MEMORY_ORDER_RELAXED);
+        __atomic_base::<JSArrayBufferBits, __cxx_atomic_base_impl<JSArrayBufferBits>>::store(
+            &raw mut (*this).bit_field.base,
+            bits,
+            MEMORY_ORDER_RELAXED,
+        );
     }
 
     #[inline]
     pub unsafe fn bit_field(this: *const Self) -> JSArrayBufferBits {
-        AtomicBaseJSArrayBufferBits::load(&raw const (*this).bit_field.base, MEMORY_ORDER_RELAXED)
+        __atomic_base::<JSArrayBufferBits, __cxx_atomic_base_impl<JSArrayBufferBits>>::load(
+            &raw const (*this).bit_field.base,
+            MEMORY_ORDER_RELAXED,
+        )
     }
 
     /// [is_detachable]: false => this buffer cannot be detached.
     #[inline]
     pub unsafe fn is_detachable(this: *const Self) -> bool {
-        Self::bit_field(this).base.get::<bool, 1, 1, { BitFieldBool1U32::MASK_BOOL }, 0, 0, 0>()
+        Self::bit_field(this).base.get::<bool, 1, 1, { <BitField<bool, 1, 1>>::MASK_BOOL }, 0, 0, 0>()
     }
 
     #[inline]
@@ -947,35 +968,33 @@ impl JSArrayBuffer {
             this,
             Self::bit_field(this)
                 .base
-                .with::<bool, 1, 1, { BitFieldBool1U32::MASK_BOOL }, { BIT_FIELD_SHIFT_1 }, 0, 0, 0>(value),
+                .with::<bool, 1, 1, { <BitField<bool, 1, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_1 }, 0, 0, 0>(value),
         );
     }
 
     /// [was_detached]: true => the buffer was previously detached.
     #[inline]
     pub unsafe fn was_detached(this: *const Self) -> bool {
-        Self::bit_field(this).base.get::<bool, 2, 1, { BitFieldBool2U32::MASK_BOOL }, 0, 0, 0>()
+        Self::bit_field(this).base.get::<bool, 2, 1, { <BitField<bool, 2, 1>>::MASK_BOOL }, 0, 0, 0>()
     }
 
     /// [is_shared]: true if this is a SharedArrayBuffer or a
     /// GrowableSharedArrayBuffer.
     #[inline]
-    pub unsafe fn is_shared(this: *const Self) -> StrongAlias<SharedFlagTag, bool> { Self::bit_field(this).is_shared() }
+    pub unsafe fn is_shared(this: *const Self) -> SharedFlag { Self::bit_field(this).is_shared() }
 
     #[inline]
-    pub unsafe fn set_is_shared(this: *mut Self, value: StrongAlias<SharedFlagTag, bool>) {
+    pub unsafe fn set_is_shared(this: *mut Self, value: SharedFlag) {
         Self::set_bit_field(this, Self::bit_field(this).with_is_shared(value));
     }
 
     /// [is_resizable_by_js]: true if this is a ResizableArrayBuffer or a
     /// GrowableSharedArrayBuffer.
     #[inline]
-    pub unsafe fn is_resizable_by_js(this: *const Self) -> StrongAlias<ResizableFlagTag, bool> {
-        Self::bit_field(this).is_resizable_by_js()
-    }
+    pub unsafe fn is_resizable_by_js(this: *const Self) -> ResizableFlag { Self::bit_field(this).is_resizable_by_js() }
 
     #[inline]
-    pub unsafe fn set_is_resizable_by_js(this: *mut Self, value: StrongAlias<ResizableFlagTag, bool>) {
+    pub unsafe fn set_is_resizable_by_js(this: *mut Self, value: ResizableFlag) {
         Self::set_bit_field(this, Self::bit_field(this).with_is_resizable_by_js(value));
         let extension = Self::extension(this);
         if !extension.is_null() {
@@ -986,22 +1005,26 @@ impl JSArrayBuffer {
     /// [is_immutable]: true if this is an ImmutableArrayBuffer.
     #[inline]
     pub unsafe fn is_immutable(this: *const Self) -> bool {
-        *StrongAlias::<ImmutableFlagTag, bool>::value_2(&mut Self::bit_field(this).is_immutable())
+        *ImmutableFlag::value_move(&mut Self::bit_field(this).is_immutable())
     }
 
     #[inline]
-    pub unsafe fn set_is_immutable(this: *mut Self, value: StrongAlias<ImmutableFlagTag, bool>) {
+    pub unsafe fn set_is_immutable(this: *mut Self, value: ImmutableFlag) {
         Self::set_bit_field(this, Self::bit_field(this).with_is_immutable(value));
     }
 
     #[inline]
     pub unsafe fn was_detached_with_acquire_load_tag(this: *const Self, p1: AcquireLoadTag) -> bool {
-        AtomicBaseJSArrayBufferBits::load(&raw const (*this).bit_field.base, MEMORY_ORDER_ACQUIRE).was_detached()
+        __atomic_base::<JSArrayBufferBits, __cxx_atomic_base_impl<JSArrayBufferBits>>::load(
+            &raw const (*this).bit_field.base,
+            MEMORY_ORDER_ACQUIRE,
+        )
+        .was_detached()
     }
 
     #[inline]
     pub unsafe fn set_was_detached(this: *mut Self, value: bool, p2: ReleaseStoreTag) {
-        AtomicBaseJSArrayBufferBits::store(
+        __atomic_base::<JSArrayBufferBits, __cxx_atomic_base_impl<JSArrayBufferBits>>::store(
             &raw mut (*this).bit_field.base,
             Self::bit_field(this).with_was_detached(value),
             MEMORY_ORDER_RELEASE,
@@ -1024,7 +1047,6 @@ impl JSArrayBuffer {
 impl JSArrayBufferView {
     //
     // JSArrayBufferView.
-    //
 
     /// [buffer]: the underlying ArrayBuffer.
     #[inline]
@@ -1042,12 +1064,19 @@ impl JSArrayBufferView {
 
     #[inline]
     pub unsafe fn bit_field(this: *const Self) -> JSArrayBufferViewBits {
-        AtomicBaseJSArrayBufferViewBits::load(&raw const (*this).bit_field.base, MEMORY_ORDER_RELAXED)
+        __atomic_base::<JSArrayBufferViewBits, __cxx_atomic_base_impl<JSArrayBufferViewBits>>::load(
+            &raw const (*this).bit_field.base,
+            MEMORY_ORDER_RELAXED,
+        )
     }
 
     #[inline]
     pub unsafe fn set_bit_field(this: *mut Self, value: JSArrayBufferViewBits) {
-        AtomicBaseJSArrayBufferViewBits::store(&raw mut (*this).bit_field.base, value, MEMORY_ORDER_RELAXED);
+        __atomic_base::<JSArrayBufferViewBits, __cxx_atomic_base_impl<JSArrayBufferViewBits>>::store(
+            &raw mut (*this).bit_field.base,
+            value,
+            MEMORY_ORDER_RELAXED,
+        );
     }
 
     /// [byte_offset]: offset of typed array in bytes.
@@ -1108,7 +1137,7 @@ impl JSArrayBufferView {
 
     #[inline]
     pub unsafe fn is_length_tracking(this: *const Self) -> bool {
-        Self::bit_field(this).base.get::<bool, 0, 1, { BitFieldBool0U32::MASK_BOOL }, 0, 0, 0>()
+        Self::bit_field(this).base.get::<bool, 0, 1, { <BitField<bool, 0, 1>>::MASK_BOOL }, 0, 0, 0>()
     }
 
     #[inline]
@@ -1117,13 +1146,13 @@ impl JSArrayBufferView {
             this,
             Self::bit_field(this)
                 .base
-                .with::<bool, 0, 1, { BitFieldBool0U32::MASK_BOOL }, { BIT_FIELD_SHIFT_0 }, 0, 0, 0>(value),
+                .with::<bool, 0, 1, { <BitField<bool, 0, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_0 }, 0, 0, 0>(value),
         );
     }
 
     #[inline]
     pub unsafe fn is_backed_by_rab(this: *const Self) -> bool {
-        Self::bit_field(this).base.get::<bool, 1, 1, { BitFieldBool1U32::MASK_BOOL }, 0, 0, 0>()
+        Self::bit_field(this).base.get::<bool, 1, 1, { <BitField<bool, 1, 1>>::MASK_BOOL }, 0, 0, 0>()
     }
 
     #[inline]
@@ -1132,7 +1161,7 @@ impl JSArrayBufferView {
             this,
             Self::bit_field(this)
                 .base
-                .with::<bool, 1, 1, { BitFieldBool1U32::MASK_BOOL }, { BIT_FIELD_SHIFT_1 }, 0, 0, 0>(value),
+                .with::<bool, 1, 1, { <BitField<bool, 1, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_1 }, 0, 0, 0>(value),
         );
     }
 
@@ -1145,7 +1174,6 @@ impl JSArrayBufferView {
 impl JSTypedArray {
     //
     // JSTypedArray.
-    //
 
     #[inline]
     pub unsafe fn type_and_element_size_for(kind: ElementsKind) -> pair<ExternalArrayType, usize> {
@@ -1229,21 +1257,28 @@ impl JSTypedArray {
     /// [base_pointer]: the ByteArray containing the backing store, if it is
     /// on-heap, or Smi::zero() if it is off-heap.
     #[inline]
-    pub unsafe fn base_pointer(this: *const Self) -> TaggedSmiUnionByteArray { (*this).base_pointer.load_3() }
+    pub unsafe fn base_pointer(this: *const Self) -> TaggedUnion<Union<Smi, ByteArray>, TaggedObject> {
+        (*this).base_pointer.load_3()
+    }
 
     #[inline]
-    pub unsafe fn base_pointer_with_acquire_load_tag(this: *const Self, p1: AcquireLoadTag) -> TaggedSmiUnionByteArray {
-        TaggedMemberSmiByteArray::acquire_load::<TaggedSmiUnionByteArray>(&raw const (*this).base_pointer)
+    pub unsafe fn base_pointer_with_acquire_load_tag(
+        this: *const Self,
+        p1: AcquireLoadTag,
+    ) -> TaggedUnion<Union<Smi, ByteArray>, TaggedObject> {
+        <TaggedMember<Union<Smi, ByteArray>>>::acquire_load::<TaggedUnion<Union<Smi, ByteArray>, TaggedObject>>(
+            &raw const (*this).base_pointer,
+        )
     }
 
     #[inline]
     pub unsafe fn set_base_pointer(
         this: *mut Self,
-        value: TaggedSmiUnionByteArray,
+        value: TaggedUnion<Union<Smi, ByteArray>, TaggedObject>,
         p2: ReleaseStoreTag,
         mode: WriteBarrierMode,
     ) {
-        TaggedMemberSmiByteArray::release_store::<TaggedSmiUnionByteArray>(
+        <TaggedMember<Union<Smi, ByteArray>>>::release_store::<TaggedUnion<Union<Smi, ByteArray>, TaggedObject>>(
             &raw mut (*this).base_pointer,
             &raw mut (*this).base.base.base.base.base,
             value,
@@ -1404,7 +1439,6 @@ impl JSTypedArray {
 
     //
     // Serializer/deserializer support.
-    //
 
     /// Initializes the external pointer value for on-heap typed arrays.
     #[inline]
@@ -1443,7 +1477,7 @@ impl JSTypedArray {
         // with a release store, after external_pointer has been set.
         Self::set_base_pointer(
             this,
-            TaggedSmiUnionByteArray::from_tagged_smi(Smi::zero()),
+            TaggedUnion::<Union<Smi, ByteArray>, TaggedObject>::from_tagged_smi(Smi::zero()),
             RELEASE_STORE,
             WriteBarrierMode::SKIP_WRITE_BARRIER,
         );
@@ -1578,7 +1612,6 @@ impl JSTypedArray {
 impl JSDataViewOrRabGsabDataView {
     //
     // JSDataViewOrRabGsabDataView.
-    //
 
     /// [data_pointer]: pointer to the actual data.
     #[inline]
@@ -1646,7 +1679,10 @@ impl ArrayBufferExtension {
     #[inline]
     pub unsafe fn mark(this: *mut Self) {
         let state = AccountingState {
-            value: AtomicBaseUsize::load(&raw const (*this).accounting_state.base.base, MEMORY_ORDER_RELAXED),
+            value: __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+                &raw const (*this).accounting_state.base.base,
+                MEMORY_ORDER_RELAXED,
+            ),
         };
         if state.is_marked() {
             return;
@@ -1654,7 +1690,7 @@ impl ArrayBufferExtension {
         let previous_state = AccountingState {
             value: AtomicBaseTrue::<usize>::fetch_or(
                 &raw mut (*this).accounting_state.base,
-                BitFieldBool1Usize::MASK_BOOL,
+                BitField::<bool, 1, 1, usize>::MASK_BOOL,
                 MEMORY_ORDER_RELAXED,
             ),
         };
@@ -1668,7 +1704,7 @@ impl ArrayBufferExtension {
         let _cmp = cmp_eq_impl_array_buffer_extension_age(ArrayBufferExtensionAge::Young, Self::age(this));
         rt::check!(_cmp, v8_fatal, c"ArrayBufferExtension::Age::kYoung == age()");
         let old_state = Self::set_young_gc_state(this, GcState::Copied);
-        if (*V8_FLAGS.p()).minor_ms.to_bool() {
+        if V8_FLAGS.minor_ms.to_bool() {
             let _cmp = cmp_ne_impl_gc_state(old_state, GcState::Promoted);
             rt::check!(_cmp, v8_fatal, c"old_state != GcState::Promoted");
         } else {
@@ -1685,7 +1721,7 @@ impl ArrayBufferExtension {
         // being promoted which happens before the page iteration. This may even run
         // racefully between AB sweeping and page iteration.
         let old_state = Self::set_young_gc_state(this, GcState::Promoted);
-        if (*V8_FLAGS.p()).minor_ms.to_bool() {
+        if V8_FLAGS.minor_ms.to_bool() {
             let _cmp = cmp_ne_impl_gc_state(old_state, GcState::Promoted);
             rt::check!(_cmp, v8_fatal, c"old_state != GcState::Promoted");
         } else {
@@ -1736,24 +1772,36 @@ pub unsafe fn canonical_numeric_index_string(
 impl JSArrayBuffer {
     pub unsafe fn setup(
         this: *mut Self,
-        shared: StrongAlias<SharedFlagTag, bool>,
-        resizable: StrongAlias<ResizableFlagTag, bool>,
+        shared: SharedFlag,
+        resizable: ResizableFlag,
         mut backing_store: shared_ptr<BackingStore>,
         isolate: *mut Isolate,
-        views: TaggedMaybeObject,
+        views: TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
     ) {
         let _backing_store = rt::guard(&raw mut backing_store);
-        let finish_setup = SetupClosure { shared, isolate };
+        let finish_setup = move || {
+            // Count usage may lead to a blink allocation, through the callback, which
+            // may trigger a GC. It is important to delay this, until the array buffer
+            // is properly initialized.
+            if *SharedFlag::to_bool(&raw const shared) {
+                Isolate::count_usage(isolate, UseCounterFeature::SharedArrayBufferConstructed);
+            }
+        };
         Self::init_extension(this);
         Self::set_views_or_detach_key(
             this,
-            cast::<TaggedMaybeObject, TaggedSmiUnionCellJSArrayBufferView, UnionCell, UnionHeapObject>(views),
+            cast::<
+                TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
+                TaggedUnionCell,
+                Union3<Smi, Cell, Weak<JSArrayBufferView>>,
+                MaybeObject,
+            >(views),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
         Self::set_bit_field(this, JSArrayBufferBits::new(0));
         Self::set_is_shared(this, shared);
         Self::set_is_resizable_by_js(this, resizable);
-        Self::set_is_detachable(this, !*StrongAlias::<SharedFlagTag, bool>::to_bool(&raw const shared));
+        Self::set_is_detachable(this, !*SharedFlag::to_bool(&raw const shared));
         CppHeapPointerMember::setup_lazily_initialized(&raw mut (*this).base.cpp_heap_wrappable);
         for i in 0..ArrayBufferBase::EMBEDDER_FIELD_COUNT {
             JSObject::set_embedder_field_smi(&raw mut (*this).base.base, i, Smi::zero());
@@ -1762,7 +1810,7 @@ impl JSArrayBuffer {
             Self::set_backing_store(this, isolate, empty_backing_store_buffer());
             Self::set_byte_length(this, 0);
             Self::set_max_byte_length(this, 0);
-            SetupClosure::call(&raw const finish_setup);
+            finish_setup();
             return;
         }
         // Rest of the code here deals with attaching the BackingStore.
@@ -1777,8 +1825,8 @@ impl JSArrayBuffer {
         Self::set_backing_store(this, isolate, backing_store_buffer);
         // GSABs need to read their byte_length from the BackingStore. Maintain the
         // invariant that their byte_length field is always 0.
-        let byte_len: usize = if *StrongAlias::<SharedFlagTag, bool>::to_bool(&Self::is_shared(this))
-            && *StrongAlias::<ResizableFlagTag, bool>::to_bool(&Self::is_resizable_by_js(this))
+        let byte_len: usize = if *SharedFlag::to_bool(&Self::is_shared(this))
+            && *ResizableFlag::to_bool(&Self::is_resizable_by_js(this))
         {
             0
         } else {
@@ -1794,7 +1842,7 @@ impl JSArrayBuffer {
         // different from the JSArrayBuffer maximum. The maximum pages allowed on a
         // Wasm memory are tracked on the Wasm memory object, and not the
         // JSArrayBuffer associated with it.
-        let max_byte_len: usize = if *StrongAlias::<ResizableFlagTag, bool>::to_bool(&Self::is_resizable_by_js(this)) {
+        let max_byte_len: usize = if *ResizableFlag::to_bool(&Self::is_resizable_by_js(this)) {
             BackingStore::max_byte_length(backing_store.arrow())
         } else {
             BackingStore::byte_length(backing_store.arrow(), MEMORY_ORDER_RELAXED)
@@ -1804,30 +1852,9 @@ impl JSArrayBuffer {
             Self::set_is_detachable(this, false);
         }
         Self::create_extension(this, isolate, <shared_ptr<BackingStore>>::new_move(&raw mut backing_store));
-        SetupClosure::call(&raw const finish_setup);
+        finish_setup();
     }
-}
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SetupClosure {
-    pub shared: StrongAlias<SharedFlagTag, bool>,
-    pub isolate: *mut Isolate,
-}
-
-impl SetupClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self) {
-        // Count usage may lead to a blink allocation, through the callback, which
-        // may trigger a GC. It is important to delay this, until the array buffer
-        // is properly initialized.
-        if *StrongAlias::<SharedFlagTag, bool>::to_bool(&raw const (*this).shared) {
-            Isolate::count_usage((*this).isolate, UseCounterFeature::SharedArrayBufferConstructed);
-        }
-    }
-}
-
-impl JSArrayBuffer {
     pub unsafe fn detach(
         buffer: DirectHandle<Self>,
         force_for_wasm_memory: bool,
@@ -1882,16 +1909,16 @@ impl JSArrayBuffer {
             return Maybe::<bool>::from_null_maybe_type_bool(NULL_MAYBE);
         }
         if Self::was_detached(buffer.arrow().arrow().arrow()) {
-            return just_move::<bool>(true);
+            return just::<bool>(true);
         }
         if force_for_wasm_memory {
             // Skip the is_detachable() check.
         } else if !Self::is_detachable(buffer.arrow().arrow().arrow()) {
             // Not detachable, do nothing.
-            return just_move::<bool>(true);
+            return just::<bool>(true);
         }
         Self::detach_internal(buffer, force_for_wasm_memory, isolate);
-        just_move::<bool>(true)
+        just::<bool>(true)
     }
 
     pub unsafe fn set_detach_key_js_array_buffer(
@@ -1943,18 +1970,18 @@ impl JSTypedArray {
 
 impl JSArrayBuffer {
     pub unsafe fn try_detach_views(array_buffer: DirectHandle<Self>, isolate: *mut Isolate) -> bool {
-        if !(*V8_FLAGS.p()).track_array_buffer_views.to_bool() {
+        if !V8_FLAGS.track_array_buffer_views.to_bool() {
             return false;
         }
         let views = Self::views(array_buffer.arrow().arrow().arrow());
-        if views.base.eq_weak(Self::NO_VIEW.base) {
+        if views.base.eq_strong(Self::NO_VIEW.base) {
             return true;
         }
-        if views.base.eq_weak(Self::MANY_VIEWS.base) {
+        if views.base.eq_strong(Self::MANY_VIEWS.base) {
             return false;
         }
         let mut view_heap_object = TaggedHeapObject::new();
-        if !views.base.get_heap_object_if_weak(&raw mut view_heap_object) {
+        if !views.base.get_heap_object_if_weak_weak(&raw mut view_heap_object) {
             return true;
         }
         if is_js_typed_array_heap_object(view_heap_object) {
@@ -1963,17 +1990,15 @@ impl JSArrayBuffer {
                 isolate,
             );
             JSTypedArray::mark_detached(typed_array, isolate);
-            Self::set_views(
-                array_buffer.arrow().arrow().arrow(),
-                TaggedMaybeObject::from_tagged_smi(Self::NO_VIEW),
-                WriteBarrierMode::UPDATE_WRITE_BARRIER,
-            );
+            Self::set_views(array_buffer.arrow().arrow().arrow(), TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_smi(Self::NO_VIEW), WriteBarrierMode::UPDATE_WRITE_BARRIER);
             return true;
         }
         // No need to track further if we failed to update the view.
         Self::set_views(
             array_buffer.arrow().arrow().arrow(),
-            TaggedMaybeObject::from_tagged_smi(Self::MANY_VIEWS),
+            TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_smi(
+                Self::MANY_VIEWS,
+            ),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
         false
@@ -1984,16 +2009,13 @@ impl JSArrayBuffer {
         force_for_wasm_memory: bool,
         isolate: *mut Isolate,
     ) {
-        let disallow_gc = PerThreadAssertScopeEmpty::<false>::new();
+        let disallow_gc = DisallowGarbageCollection::new();
         let extension = Self::extract_extension(array_buffer.arrow().arrow().arrow(), isolate, disallow_gc);
         if !extension.is_null() {
-            Heap::detach_array_buffer_extension(Isolate::heap(isolate), extension);
+            Heap::detach_array_buffer_extension(Isolate::heap_mut(isolate), extension);
             // Prevent concurrent detachment vs background copying if an attacker
             // swapped the extension pointer to a shared buffer's extension.
-            sbxcheck!(
-                !*StrongAlias::<SharedFlagTag, bool>::to_bool(&ArrayBufferExtension::is_shared(extension)),
-                c"!extension->is_shared()"
-            );
+            sbxcheck!(!*SharedFlag::to_bool(&ArrayBufferExtension::is_shared(extension)), c"!extension->is_shared()");
             rt::scoped!(
                 shared_ptr<BackingStore>,
                 backing_store = ArrayBufferExtension::remove_backing_store(extension)
@@ -2010,7 +2032,7 @@ impl JSArrayBuffer {
         }
         Self::set_backing_store(array_buffer.arrow().arrow().arrow(), isolate, empty_backing_store_buffer());
         Self::set_byte_length(array_buffer.arrow().arrow().arrow(), 0);
-        if !Isolate::array_buffer_detach_callback(isolate).is_none() {
+        if Isolate::array_buffer_detach_callback(isolate).is_some() {
             if !CppHeapObjectWrapper::from_js_object(<Tagged<JSObject>>::from_tagged::<Self>(array_buffer.deref()))
                 .get_cpp_heap_wrappable(IsolateForPointerCompression::new(isolate), ANY_CPP_HEAP_POINTER)
                 .is_null()
@@ -2028,7 +2050,7 @@ impl JSArrayBuffer {
         if Self::is_immutable(this) {
             return;
         }
-        Self::set_is_immutable(this, StrongAlias::<ImmutableFlagTag, bool>::from_move(true));
+        Self::set_is_immutable(this, ImmutableFlag::new(true));
         {
             rt::scoped!(shared_ptr<BackingStore>, backing_store = Self::get_backing_store(this));
             if backing_store.to_bool() {
@@ -2046,15 +2068,11 @@ impl JSArrayBuffer {
         rt::object!(no_js = DisallowJavascriptExecution::construct_with_isolate(isolate));
         let buffer = cast::<TaggedObject, Tagged<Self>, Self, Object>(TaggedObject::with_o(raw_array_buffer));
         rt::check!(
-            *StrongAlias::<ResizableFlagTag, bool>::to_bool(&Self::is_resizable_by_js(buffer.arrow())),
+            *ResizableFlag::to_bool(&Self::is_resizable_by_js(buffer.arrow())),
             v8_fatal,
             c"buffer->is_resizable_by_js()"
         );
-        rt::check!(
-            *StrongAlias::<SharedFlagTag, bool>::to_bool(&Self::is_shared(buffer.arrow())),
-            v8_fatal,
-            c"buffer->is_shared()"
-        );
+        rt::check!(*SharedFlag::to_bool(&Self::is_shared(buffer.arrow())), v8_fatal, c"buffer->is_shared()");
         BackingStore::byte_length(rt::scoped(Self::get_backing_store(buffer.arrow())).0.arrow(), MEMORY_ORDER_SEQ_CST)
     }
 
@@ -2102,7 +2120,7 @@ impl JSArrayBuffer {
             );
             return Maybe::<bool>::from_null_maybe_type_bool(NULL_MAYBE);
         }
-        just_move::<bool>(true)
+        just::<bool>(true)
     }
 
     pub unsafe fn get_resizable_backing_store_page_configuration_impl(
@@ -2142,23 +2160,16 @@ impl JSArrayBuffer {
         let extension = rt::new_at(
             Malloced::operator_new(size_of::<ArrayBufferExtension>()) as *mut ArrayBufferExtension,
             ArrayBufferExtension::new(
-                Isolate::heap(isolate),
+                Isolate::heap_mut(isolate),
                 <shared_ptr<BackingStore>>::new_move(&raw mut backing_store),
                 age,
                 Self::is_shared(this),
                 Self::is_resizable_by_js(this),
             ),
         );
-        SynchronizationPointSupport::block_if_requested(
-            SynchronizationPointSupport::get(),
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"JSArrayBuffer::CreateExtension".as_ptr(),
-                __size: 30,
-                _of: std::marker::PhantomData,
-            },
-        );
+        synchronization_point_test_only!(string_view::of(c"JSArrayBuffer::CreateExtension"));
         Self::set_extension(this, isolate, extension);
-        Heap::append_array_buffer_extension(Isolate::heap(isolate), extension);
+        Heap::append_array_buffer_extension(Isolate::heap_mut(isolate), extension);
         extension
     }
 }
@@ -2179,17 +2190,9 @@ impl JSTypedArray {
         // The existing array buffer should be empty.
         // Allocate a new backing store and attach it to the existing array buffer.
         let byte_length = JSArrayBufferView::byte_length(self_.arrow().arrow().arrow() as *const JSArrayBufferView);
-        rt::scoped!(
-            UniquePtrBackingStore_2,
-            backing_store = BackingStore::allocate(
-                isolate,
-                byte_length,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false),
-                StrongAlias::<InitializedFlagTag, bool>::from_move(false)
-            )
-        );
+        rt::scoped!(unique_ptr<BackingStore, default_delete<BackingStore>>, backing_store = BackingStore::allocate(isolate, byte_length, SharedFlag::new(false), InitializedFlag::new(false)));
         if !backing_store.to_bool() {
-            Heap::fatal_process_out_of_memory(Isolate::heap(isolate), c"JSTypedArray::GetBuffer".as_ptr());
+            Heap::fatal_process_out_of_memory(Isolate::heap_mut(isolate), c"JSTypedArray::GetBuffer".as_ptr());
         }
         // Copy the elements into the backing store of the array buffer.
         if byte_length > 0 {
@@ -2204,8 +2207,8 @@ impl JSTypedArray {
         // Attach the backing store to the array buffer.
         JSArrayBuffer::setup(
             array_buffer.arrow().arrow(),
-            StrongAlias::<SharedFlagTag, bool>::from_move(false),
-            StrongAlias::<ResizableFlagTag, bool>::from_move(false),
+            SharedFlag::new(false),
+            ResizableFlag::new(false),
             <shared_ptr<BackingStore>>::from_unique_ptr(&raw mut backing_store),
             isolate,
             JSArrayBuffer::views(array_buffer.arrow().arrow()),
@@ -2227,7 +2230,6 @@ impl JSTypedArray {
 
     /// ES6 9.4.5.3
     /// https://tc39.es/ecma262/#sec-integer-indexed-exotic-objects-defineownproperty-p-desc
-    /// static
     pub unsafe fn define_own_property(
         isolate: *mut Isolate,
         o: DirectHandle<Self>,
@@ -2257,7 +2259,7 @@ impl JSTypedArray {
                     || index >= length
                 {
                     if matches!(get_should_throw(isolate, should_throw), ShouldThrow::DontThrow) {
-                        return just_move::<bool>(false);
+                        return just::<bool>(false);
                     } else {
                         Isolate::throw(
                             isolate,
@@ -2292,7 +2294,7 @@ impl JSTypedArray {
                     rt::local!(
                         it = LookupIterator::construct_with_index(
                             isolate,
-                            DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_typed_array(o),
+                            DirectHandle::<JSAny>::from_direct_handle_js_typed_array(o),
                             index,
                             LookupIteratorConfiguration::OWN
                         )
@@ -2306,17 +2308,17 @@ impl JSTypedArray {
                         || (PropertyDescriptor::has_writable(desc) && PropertyDescriptor::writable(desc))
                         || (PropertyDescriptor::has_value(desc)
                             && !Object::same_value(
-                                PropertyDescriptor::value(desc).deref_3().base,
+                                PropertyDescriptor::value(desc).deref_2().base,
                                 current_value.deref_object(),
                             ))
                     {
                         return_failure!(isolate, get_should_throw(isolate, should_throw), key);
                     }
-                    return just_move::<bool>(true);
+                    return just::<bool>(true);
                 }
                 if !(*lookup_key).is_element() || is_minus_zero {
                     if matches!(get_should_throw(isolate, should_throw), ShouldThrow::DontThrow) {
-                        return just_move::<bool>(false);
+                        return just::<bool>(false);
                     } else {
                         Isolate::throw(
                             isolate,
@@ -2368,7 +2370,7 @@ impl JSTypedArray {
                     rt::local!(
                         it = LookupIterator::construct_with_index(
                             isolate,
-                            DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_typed_array(o),
+                            DirectHandle::<JSAny>::from_direct_handle_js_typed_array(o),
                             index,
                             LookupIteratorConfiguration::OWN
                         )
@@ -2386,7 +2388,7 @@ impl JSTypedArray {
                     }
                 }
                 // 1b vii. Return true.
-                return just_move::<bool>(true);
+                return just::<bool>(true);
             }
         }
         // 4. Return ! OrdinaryDefineOwnProperty(O, P, Desc).
@@ -2424,15 +2426,11 @@ impl JSTypedArray {
         );
         let buffer = JSArrayBufferView::buffer(array.arrow() as *const JSArrayBufferView);
         rt::check!(
-            *StrongAlias::<ResizableFlagTag, bool>::to_bool(&JSArrayBuffer::is_resizable_by_js(buffer.arrow())),
+            *ResizableFlag::to_bool(&JSArrayBuffer::is_resizable_by_js(buffer.arrow())),
             v8_fatal,
             c"buffer->is_resizable_by_js()"
         );
-        rt::check!(
-            *StrongAlias::<SharedFlagTag, bool>::to_bool(&JSArrayBuffer::is_shared(buffer.arrow())),
-            v8_fatal,
-            c"buffer->is_shared()"
-        );
+        rt::check!(*SharedFlag::to_bool(&JSArrayBuffer::is_shared(buffer.arrow())), v8_fatal, c"buffer->is_shared()");
         let backing_byte_length = BackingStore::byte_length(
             rt::scoped(JSArrayBuffer::get_backing_store(buffer.arrow())).0.arrow(),
             MEMORY_ORDER_SEQ_CST,

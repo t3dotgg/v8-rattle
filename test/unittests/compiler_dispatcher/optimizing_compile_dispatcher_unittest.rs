@@ -6,11 +6,10 @@
 
 use crate::lib::memory::{
     UniquePtrOptimizingCompileDispatcherTestConstructTest,
-    UniquePtrOptimizingCompileDispatcherTestNonBlockingFlushTest, UniquePtrTurbofanCompilationJob, allocator,
-    make_unique,
+    UniquePtrOptimizingCompileDispatcherTestNonBlockingFlushTest, allocator, default_delete, make_unique, unique_ptr,
 };
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::basic_string_view;
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
 use crate::src::base::atomic_utils::{AtomicValue, AtomicValueCastHelper};
 use crate::src::base::logging::unreachable;
 use crate::src::base::platform::semaphore::Semaphore;
@@ -31,10 +30,7 @@ use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::shared_function_info::{IsCompiledScope, SharedFunctionInfo};
 use crate::src::zone::zone::Zone;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_test_with_native_context;
-use crate::test_::unittests::test_utils::{
-    WithInternalIsolateMixinTestWithContext, WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-    WithIsolateScopeMixinVtable,
-};
+use crate::test_::unittests::test_utils::{TestWithIsolate, TestWithNativeContext};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
@@ -44,7 +40,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{
     get_bool_assertion_failure_message, make_and_register_test_info,
@@ -64,14 +60,14 @@ pub struct BlockingCompilationJob {
 impl BlockingCompilationJob {
     #[inline]
     pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate, function: Handle<JSFunction>) {
-        *(this as *mut *const rt::Table) = &raw const BLOCKING_COMPILATION_JOB_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(BLOCKING_COMPILATION_JOB_VTABLE);
         TurbofanCompilationJob::construct(
             this as *mut TurbofanCompilationJob,
             isolate,
             &raw mut (*this).info,
             CompilationJobState::ReadyToExecute,
         );
-        *(this as *mut *const rt::Table) = &raw const BLOCKING_COMPILATION_JOB_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(BLOCKING_COMPILATION_JOB_VTABLE);
         (*this).shared =
             Handle::<SharedFunctionInfo>::with_object(JSFunction::shared(function.arrow().arrow()), isolate);
         Zone::construct(&raw mut (*this).zone, Isolate::allocator(isolate), c"BlockingCompilationJob".as_ptr());
@@ -89,7 +85,7 @@ impl BlockingCompilationJob {
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        *(this as *mut *const rt::Table) = &raw const BLOCKING_COMPILATION_JOB_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(BLOCKING_COMPILATION_JOB_VTABLE);
         Semaphore::destroy(&raw mut (*this).semaphore);
         OptimizedCompilationInfo::destroy(&raw mut (*this).info);
         Zone::destroy(&raw mut (*this).zone);
@@ -155,13 +151,18 @@ pub static BLOCKING_COMPILATION_JOB_VTABLE: rt::Const<(rt::VTable<BlockingCompil
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OptimizingCompileDispatcherTestConstructTest {
-    pub base: WithInternalIsolateMixinTestWithContext,
+    pub base: TestWithNativeContext,
 }
 
 impl OptimizingCompileDispatcherTestConstructTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(task_executor = OptimizingCompileTaskExecutor::construct());
-        rt::object!(dispatcher = OptimizingCompileDispatcher::construct(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), task_executor));
+        rt::object!(
+            dispatcher = OptimizingCompileDispatcher::construct(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                task_executor
+            )
+        );
         {
             rt::scoped!(
                 AssertionResultExpectation,
@@ -173,22 +174,18 @@ impl OptimizingCompileDispatcherTestConstructTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data:
-                                c"../../test/unittests/compiler-dispatcher/optimizing-compile-dispatcher-unittest.cc"
-                                    .as_ptr(),
-                            __size: 82,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(
+                            c"../../test/unittests/compiler-dispatcher/optimizing-compile-dispatcher-unittest.cc",
+                        ),
                         73,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -217,22 +214,18 @@ impl OptimizingCompileDispatcherTestConstructTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data:
-                                c"../../test/unittests/compiler-dispatcher/optimizing-compile-dispatcher-unittest.cc"
-                                    .as_ptr(),
-                            __size: 82,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(
+                            c"../../test/unittests/compiler-dispatcher/optimizing-compile-dispatcher-unittest.cc",
+                        ),
                         74,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -255,64 +248,20 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrOptimizingCompileDispatcherTestConstructTest);
-        <basic_string<i8>>::construct_with_s(
-            t.p(),
-            c"OptimizingCompileDispatcherTest".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
-        make_and_register_test_info(
-            t.live(),
-            c"Construct".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler-dispatcher/optimizing-compile-dispatcher-unittest.cc"
-                                .as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    70,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_native_context(),
-            SuiteApiResolver::<WithInternalIsolateMixinTestWithContext>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler-dispatcher/optimizing-compile-dispatcher-unittest.cc".as_ptr(),
-                70,
-            ),
-            SuiteApiResolver::<WithInternalIsolateMixinTestWithContext>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler-dispatcher/optimizing-compile-dispatcher-unittest.cc".as_ptr(),
-                70,
-            ),
-            UniquePtrOptimizingCompileDispatcherTestConstructTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<OptimizingCompileDispatcherTestConstructTest>>(TestFactoryImplVtable::<OptimizingCompileDispatcherTestConstructTest>::new_optimizing_compile_dispatcher_test_construct_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"OptimizingCompileDispatcherTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Construct".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler-dispatcher/optimizing-compile-dispatcher-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 70)).0, get_type_id_test_with_native_context(), SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(c"../../test/unittests/compiler-dispatcher/optimizing-compile-dispatcher-unittest.cc".as_ptr(), 70), SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(c"../../test/unittests/compiler-dispatcher/optimizing-compile-dispatcher-unittest.cc".as_ptr(), 70), UniquePtrOptimizingCompileDispatcherTestConstructTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<OptimizingCompileDispatcherTestConstructTest>, UniquePtrOptimizingCompileDispatcherTestConstructTest>(TestFactoryImpl::<OptimizingCompileDispatcherTestConstructTest>::new_optimizing_compile_dispatcher_test_construct_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl OptimizingCompileDispatcherTestConstructTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithInternalIsolateMixinTestWithContext::construct(this as *mut WithInternalIsolateMixinTestWithContext);
-        *(this as *mut *const rt::Table) =
-            &raw const OPTIMIZING_COMPILE_DISPATCHER_TEST_CONSTRUCT_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithNativeContext::construct_test_with_context(this as *mut TestWithNativeContext);
+        *(this as *mut *const rt::Table) = rt::table!(OPTIMIZING_COMPILE_DISPATCHER_TEST_CONSTRUCT_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithInternalIsolateMixinTestWithContext::destroy(this as *mut WithInternalIsolateMixinTestWithContext);
+        TestWithNativeContext::destroy_test_with_context(this as *mut TestWithNativeContext);
     }
 }
 
@@ -348,55 +297,44 @@ pub static OPTIMIZING_COMPILE_DISPATCHER_TEST_CONSTRUCT_TEST_VTABLE: rt::Const<(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OptimizingCompileDispatcherTestNonBlockingFlushTest {
-    pub base: WithInternalIsolateMixinTestWithContext,
+    pub base: TestWithNativeContext,
 }
 
 impl OptimizingCompileDispatcherTestNonBlockingFlushTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let fun = WithInternalIsolateMixinTestWithContext::run_js_js_function_str(
-            this as *mut WithInternalIsolateMixinTestWithContext,
+        let fun = TestWithNativeContext::run_js_js_function(
+            this as *mut TestWithNativeContext,
             c"function f() { function g() {}; return g;}; f();".as_ptr(),
         );
         let mut is_compiled_scope = IsCompiledScope::new();
         {
             rt::scoped!(
                 AssertionResultExpectation,
-                gtest_are_ =
-                    AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(Compiler::compile(
-                            WithIsolateScopeMixinVtable::<
-                                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                            >::i_isolate(
-                                this as *const WithIsolateScopeMixinVtable<
-                                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                                >
-                            ),
-                            DirectHandle::<JSFunction>::from_handle(fun),
-                            ClearExceptionFlag::CLEAR_EXCEPTION,
-                            &raw mut is_compiled_scope
-                        )),
-                        expected_result: true
-                    }
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(Compiler::compile(
+                        TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                        DirectHandle::<JSFunction>::from_handle(fun),
+                        ClearExceptionFlag::CLEAR_EXCEPTION,
+                        &raw mut is_compiled_scope
+                    )),
+                    expected_result: true
+                }
             );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data:
-                                c"../../test/unittests/compiler-dispatcher/optimizing-compile-dispatcher-unittest.cc"
-                                    .as_ptr(),
-                            __size: 82,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(
+                            c"../../test/unittests/compiler-dispatcher/optimizing-compile-dispatcher-unittest.cc",
+                        ),
                         82,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -415,10 +353,18 @@ impl OptimizingCompileDispatcherTestNonBlockingFlushTest {
         }
         rt::object!(task_executor = OptimizingCompileTaskExecutor::construct());
         OptimizingCompileTaskExecutor::ensure_started(task_executor);
-        rt::object!(dispatcher = OptimizingCompileDispatcher::construct(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), task_executor));
+        rt::object!(
+            dispatcher = OptimizingCompileDispatcher::construct(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                task_executor
+            )
+        );
         let job = rt::operator_new(size_of::<BlockingCompilationJob>()) as *mut BlockingCompilationJob;
-        BlockingCompilationJob::construct(job, WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), fun);
-        let original = Isolate::set_optimizing_compile_dispatcher_for_testing(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), dispatcher);
+        BlockingCompilationJob::construct(job, TestWithIsolate::i_isolate(this as *const TestWithIsolate), fun);
+        let original = Isolate::set_optimizing_compile_dispatcher_for_testing(
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            dispatcher,
+        );
         {
             rt::scoped!(
                 AssertionResultExpectation,
@@ -430,22 +376,18 @@ impl OptimizingCompileDispatcherTestNonBlockingFlushTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data:
-                                c"../../test/unittests/compiler-dispatcher/optimizing-compile-dispatcher-unittest.cc"
-                                    .as_ptr(),
-                            __size: 82,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(
+                            c"../../test/unittests/compiler-dispatcher/optimizing-compile-dispatcher-unittest.cc",
+                        ),
                         90,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -474,22 +416,18 @@ impl OptimizingCompileDispatcherTestNonBlockingFlushTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data:
-                                c"../../test/unittests/compiler-dispatcher/optimizing-compile-dispatcher-unittest.cc"
-                                    .as_ptr(),
-                            __size: 82,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(
+                            c"../../test/unittests/compiler-dispatcher/optimizing-compile-dispatcher-unittest.cc",
+                        ),
                         91,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -505,10 +443,7 @@ impl OptimizingCompileDispatcherTestNonBlockingFlushTest {
                 return;
             }
         }
-        rt::scoped!(
-            UniquePtrTurbofanCompilationJob,
-            compilation_job = UniquePtrTurbofanCompilationJob::with_p(job as *mut TurbofanCompilationJob)
-        );
+        rt::scoped!(unique_ptr<TurbofanCompilationJob, default_delete<TurbofanCompilationJob>>, compilation_job = unique_ptr::<TurbofanCompilationJob, default_delete<TurbofanCompilationJob>>::with_p(job as *mut TurbofanCompilationJob));
         {
             rt::scoped!(
                 AssertionResultExpectation,
@@ -522,22 +457,18 @@ impl OptimizingCompileDispatcherTestNonBlockingFlushTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data:
-                                c"../../test/unittests/compiler-dispatcher/optimizing-compile-dispatcher-unittest.cc"
-                                    .as_ptr(),
-                            __size: 82,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(
+                            c"../../test/unittests/compiler-dispatcher/optimizing-compile-dispatcher-unittest.cc",
+                        ),
                         93,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -562,7 +493,10 @@ impl OptimizingCompileDispatcherTestNonBlockingFlushTest {
         OptimizingCompileDispatcher::start_tear_down(dispatcher);
         OptimizingCompileDispatcher::finish_tear_down(dispatcher);
         OptimizingCompileTaskExecutor::stop(task_executor);
-        Isolate::set_optimizing_compile_dispatcher_for_testing(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), original);
+        Isolate::set_optimizing_compile_dispatcher_for_testing(
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            original,
+        );
     }
 }
 
@@ -571,49 +505,39 @@ pub static OPTIMIZING_COMPILE_DISPATCHER_TEST_NON_BLOCKING_FLUSH_TEST_TEST_INFO:
 
 pub unsafe fn start_optimizing_compile_dispatcher_test_non_blocking_flush_test_test_info() {
     *OPTIMIZING_COMPILE_DISPATCHER_TEST_NON_BLOCKING_FLUSH_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrOptimizingCompileDispatcherTestNonBlockingFlushTest);
-        <basic_string<i8>>::construct_with_s(
-            t.p(),
-            c"OptimizingCompileDispatcherTest".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"OptimizingCompileDispatcherTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"NonBlockingFlush".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler-dispatcher/optimizing-compile-dispatcher-unittest.cc"
-                                .as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    77,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler-dispatcher/optimizing-compile-dispatcher-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                77,
+            ))
+            .0,
             get_type_id_test_with_native_context(),
-            SuiteApiResolver::<WithInternalIsolateMixinTestWithContext>::get_set_up_case_or_suite(
+            SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler-dispatcher/optimizing-compile-dispatcher-unittest.cc".as_ptr(),
                 77,
             ),
-            SuiteApiResolver::<WithInternalIsolateMixinTestWithContext>::get_tear_down_case_or_suite(
+            SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(
                 c"../../test/unittests/compiler-dispatcher/optimizing-compile-dispatcher-unittest.cc".as_ptr(),
                 77,
             ),
-            UniquePtrOptimizingCompileDispatcherTestNonBlockingFlushTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<OptimizingCompileDispatcherTestNonBlockingFlushTest>>(TestFactoryImplVtable::<OptimizingCompileDispatcherTestNonBlockingFlushTest>::new_optimizing_compile_dispatcher_test_non_blocking_flush_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrOptimizingCompileDispatcherTestNonBlockingFlushTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<OptimizingCompileDispatcherTestNonBlockingFlushTest>,
+                    UniquePtrOptimizingCompileDispatcherTestNonBlockingFlushTest,
+                >(TestFactoryImpl::<
+                    OptimizingCompileDispatcherTestNonBlockingFlushTest,
+                >::new_optimizing_compile_dispatcher_test_non_blocking_flush_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -621,14 +545,14 @@ pub unsafe fn start_optimizing_compile_dispatcher_test_non_blocking_flush_test_t
 impl OptimizingCompileDispatcherTestNonBlockingFlushTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithInternalIsolateMixinTestWithContext::construct(this as *mut WithInternalIsolateMixinTestWithContext);
+        TestWithNativeContext::construct_test_with_context(this as *mut TestWithNativeContext);
         *(this as *mut *const rt::Table) =
-            &raw const OPTIMIZING_COMPILE_DISPATCHER_TEST_NON_BLOCKING_FLUSH_TEST_VTABLE.0.0.slots as *const rt::Table;
+            rt::table!(OPTIMIZING_COMPILE_DISPATCHER_TEST_NON_BLOCKING_FLUSH_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithInternalIsolateMixinTestWithContext::destroy(this as *mut WithInternalIsolateMixinTestWithContext);
+        TestWithNativeContext::destroy_test_with_context(this as *mut TestWithNativeContext);
     }
 }
 

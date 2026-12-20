@@ -6,40 +6,40 @@
 
 use crate::instance_types;
 use crate::builtin_definitions::builtin;
-use crate::experimental::redline::base::json_parser::ConstructCopy;
-use crate::experimental::redline::commands::selftest_selection::Call;
-use crate::include::v8_maybe::{Maybe, just, nothing_elements_kind};
+use crate::include::v8_maybe::{Maybe, just_copy};
 use crate::lib::functional::function_2;
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::optional::{
-    NULLOPT, OptionalMoveBaseElementAccessInfo, OptionalStorageBaseElementAccessInfo, optional, optional_2,
+    NULLOPT, OptionalElementAccessInfo, __optional_destruct_base, __optional_storage_base, optional,
 };
-use crate::lib::ostream::{basic_ostream, print_str};
-use crate::src::base::address_region::PrintOpcode;
-use crate::src::base::bit_field::{BIT_FIELD_SHIFT_7, BitFieldBool6U32, BitFieldU32_7_23};
-use crate::src::base::flags::FlagsFooEnum;
-use crate::src::base::logging::{check, cmp_eq_impl_13, unreachable, v8_fatal};
+use crate::lib::ostream::{ostream, print_str};
+use crate::src::base::bit_field::{BIT_FIELD_SHIFT_7, BitField};
+use crate::src::base::flags::Flags;
+use crate::src::base::logging::{check, cmp_eq_impl_i32_lhs, unreachable, v8_fatal};
 use crate::src::codegen::signature::Signature;
 use crate::src::common::globals::{ACQUIRE_LOAD, RELAXED_LOAD, WhereToStart};
 use crate::src::compiler::compilation_dependencies::{CompilationDependencies, CompilationDependency};
 use crate::src::compiler::heap_refs::{
     AccessMode, ArrowOperatorHelper, CellRef, DescriptorArrayRef, HeapObjectRef, JSFunctionRef, JSObjectRef,
-    JSProxyRef, MapRef, NameRef, NativeContextRef, ObjectRef, OptionalRef, SharedFunctionInfoRef, StringRef,
-    eq_object_ref, is_any_store, is_defining_store, ne,
+    JSProxyRef, MapRef, NameRef, NativeContextRef, ObjectRef, OptionalJSObjectRef, OptionalMapRef, OptionalNameRef,
+    OptionalObjectRef, SharedFunctionInfoRef, StringRef, eq_object_ref, is_any_store, is_defining_store, ne,
 };
 use crate::src::compiler::js_heap_broker::{
     JSHeapBroker, MapUpdaterGuardIfNeeded, try_make_ref, try_make_ref_handle, try_make_ref_handle_object,
 };
+use crate::src::compiler::operator::PrintOpcode;
 use crate::src::compiler::processed_feedback::{ElementAccessFeedback, KeyedAccessMode};
 use crate::src::compiler::simplified_operator::ConstFieldInfo;
 use crate::src::compiler::turbofan_types::Type;
 use crate::src::compiler::type_cache::TypeCache;
+use crate::src::copies::include::v8_maybe::nothing_elements_kind;
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::local_isolate::LocalIsolate;
 use crate::src::flags::flags::V8_FLAGS;
 use crate::src::handles::handles::{DirectHandle, Handle};
 use crate::src::heap::factory::Factory;
 use crate::src::heap::factory_base::FactoryBase;
+use crate::src::heap::memory_pool::ConstructMove;
 use crate::src::ic::call_optimization::{CallOptimization, HolderLookup};
 use crate::src::ic::handler_configuration::{LoadHandler, LoadHandlerKind};
 use crate::src::numbers::conversions::is_special_index_with_access_guard;
@@ -62,6 +62,7 @@ use crate::src::objects::internal_index::InternalIndex;
 use crate::src::objects::js_array::JSArray;
 use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::js_objects::{JSObject, JSReceiver};
+use crate::src::objects::literal_objects::PrototypeSharedClosureInfo;
 use crate::src::objects::map::{Map, is_boolean_map};
 use crate::src::objects::module::{JSModuleNamespace, Module, ModuleStatus};
 use crate::src::objects::name::Name;
@@ -80,17 +81,21 @@ use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::SharedStringAccessGuardIfNeeded;
 use crate::src::objects::struct_::AccessorPair;
-use crate::src::objects::tagged::{Tagged, TaggedJSModuleNamespace, TaggedObject, TaggedSmi, TaggedUnion};
+use crate::src::objects::tagged::{Tagged, TaggedObject, TaggedSmi, TaggedUnion, TaggedUnionPrototypeInfo};
 use crate::src::objects::templates::FunctionTemplateInfo;
 use crate::src::objects::transitions::TransitionsAccessor;
 use crate::src::objects::trusted_object::TrustedObject;
-use crate::src::objects::union::{Union, UnionPrototypeInfoSmi};
+use crate::src::objects::union::{Union, Union3};
 use crate::src::sandbox::isolate::IsolateForSandbox;
 use crate::src::wasm::value_type::{CanonicalValueType, WASM_EXTERN_REF, WASM_I32};
 use crate::src::wasm::wasm_objects::{WasmExportedFunctionData, WasmFunctionData, WasmInternalFunction};
 use crate::src::zone::zone::Zone;
-use crate::src::zone::zone_containers::ZoneVector;
+use crate::src::zone::zone_containers::{Assign, ZoneVector};
 use rt::offset_of;
+#[cfg(not(feature = "libv8.so"))]
+use crate::lib::type_traits::Call;
+#[cfg(feature = "libv8.so")]
+use crate::test_::cctest::test_api::Call;
 
 /// This class encapsulates all information required to access a certain element.
 #[repr(C)]
@@ -100,47 +105,43 @@ pub struct ElementAccessInfo {
     pub string_keys: bool,
     pub lookup_start_object_maps: ZoneVector<MapRef>,
     pub transition_sources: ZoneVector<MapRef>,
-    pub accessor: OptionalRef<ObjectRef>,
-    pub target: OptionalRef<ObjectRef>,
+    pub accessor: OptionalObjectRef,
+    pub target: OptionalObjectRef,
 }
 
 impl ElementAccessInfo {
     #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, p1: *const Self) {
-        (*this).elements_kind = (*p1).elements_kind;
-        (*this).string_keys = (*p1).string_keys;
+    pub unsafe fn construct_copy(this: *mut Self, other: *const Self) {
+        (*this).elements_kind = (*other).elements_kind;
+        (*this).string_keys = (*other).string_keys;
         ZoneVector::<MapRef>::construct_copy(
             &raw mut (*this).lookup_start_object_maps,
-            &raw const (*p1).lookup_start_object_maps,
+            &raw const (*other).lookup_start_object_maps,
         );
-        ZoneVector::<MapRef>::construct_copy(&raw mut (*this).transition_sources, &raw const (*p1).transition_sources);
-        (*this).accessor = (*p1).accessor;
-        (*this).target = (*p1).target;
+        ZoneVector::<MapRef>::construct_copy(
+            &raw mut (*this).transition_sources,
+            &raw const (*other).transition_sources,
+        );
+        (*this).accessor = (*other).accessor;
+        (*this).target = (*other).target;
     }
 
     #[inline]
-    pub unsafe fn construct_move(this: *mut Self, p1: *mut Self) {
-        (*this).elements_kind = (*p1).elements_kind;
-        (*this).string_keys = (*p1).string_keys;
+    pub unsafe fn construct_move(this: *mut Self, other: *mut Self) {
+        (*this).elements_kind = (*other).elements_kind;
+        (*this).string_keys = (*other).string_keys;
         ZoneVector::<MapRef>::construct_move(
             &raw mut (*this).lookup_start_object_maps,
-            &raw mut (*p1).lookup_start_object_maps,
+            &raw mut (*other).lookup_start_object_maps,
         );
-        ZoneVector::<MapRef>::construct_move(&raw mut (*this).transition_sources, &raw mut (*p1).transition_sources);
-        (*this).accessor = (*p1).accessor;
-        (*this).target = (*p1).target;
+        ZoneVector::<MapRef>::construct_move(&raw mut (*this).transition_sources, &raw mut (*other).transition_sources);
+        (*this).accessor = (*other).accessor;
+        (*this).target = (*other).target;
     }
 }
 
-impl ConstructCopy<*const ElementAccessInfo, 0, (), (), (), (), (), (), (), (), (), (), 0> for ElementAccessInfo {
-    #[inline(always)]
-    unsafe fn construct_copy(this: *mut Self, p1: *const Self) { ElementAccessInfo::construct_copy(this, p1) }
-}
-
-impl ConstructCopy<*mut ElementAccessInfo, 0, (), (), (), (), (), (), (), (), (), (), 0> for ElementAccessInfo {
-    #[inline(always)]
-    unsafe fn construct_copy(this: *mut Self, p1: *mut Self) { ElementAccessInfo::construct_move(this, p1) }
-}
+rt::forward!(ElementAccessInfo as ConstructMove<*const ElementAccessInfo, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *const Self) = Self::construct_copy);
+rt::forward!(ElementAccessInfo as ConstructMove<*mut ElementAccessInfo, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *mut Self) = Self::construct_move);
 
 impl ElementAccessInfo {
     #[inline]
@@ -159,10 +160,10 @@ impl ElementAccessInfo {
     #[inline]
     pub unsafe fn add_transition_source(this: *mut Self, map: MapRef) {
         let _cmp =
-            cmp_eq_impl_13::<usize, i32>(ZoneVector::<MapRef>::size(&raw const (*this).lookup_start_object_maps), 1);
+            cmp_eq_impl_i32_lhs::<usize>(ZoneVector::<MapRef>::size(&raw const (*this).lookup_start_object_maps), 1);
         rt::check!(_cmp, v8_fatal, c"lookup_start_object_maps_.size() == 1");
         check!(!Self::is_proxy_on_prototype(this), c"!is_proxy_on_prototype()");
-        ZoneVector::<MapRef>::push_back(&raw mut (*this).transition_sources, &raw const map);
+        ZoneVector::<MapRef>::push_back_copy(&raw mut (*this).transition_sources, &raw const map);
     }
 
     /// Indicates whether this {ElementAccessInfo} is for the standard case
@@ -180,10 +181,10 @@ impl ElementAccessInfo {
     pub unsafe fn string_keys(this: *const Self) -> bool { (*this).string_keys }
 
     #[inline]
-    pub unsafe fn accessor(this: *const Self) -> OptionalRef<ObjectRef> { (*this).accessor }
+    pub unsafe fn accessor(this: *const Self) -> OptionalObjectRef { (*this).accessor }
 
     #[inline]
-    pub unsafe fn target(this: *const Self) -> OptionalRef<ObjectRef> { (*this).target }
+    pub unsafe fn target(this: *const Self) -> OptionalObjectRef { (*this).target }
 }
 
 /// This class encapsulates all information required to access a certain
@@ -194,122 +195,105 @@ pub struct PropertyAccessInfo {
     /// Members used for fast and dictionary mode holders:
     pub kind: PropertyAccessInfoKind,
     pub lookup_start_object_maps: ZoneVector<MapRef>,
-    pub constant: OptionalRef<ObjectRef>,
-    pub holder: OptionalRef<JSObjectRef>,
-    pub api_holder: OptionalRef<JSObjectRef>,
+    pub constant: OptionalObjectRef,
+    pub holder: OptionalJSObjectRef,
+    pub api_holder: OptionalJSObjectRef,
     /// Members only used for fast mode holders:
     pub unrecorded_dependencies: ZoneVector<*const CompilationDependency>,
-    pub transition_map: OptionalRef<MapRef>,
+    pub transition_map: OptionalMapRef,
     pub field_index: FieldIndex,
     pub field_representation: Representation,
     pub field_type: Type,
-    pub field_owner_map: OptionalRef<MapRef>,
-    pub field_map: OptionalRef<MapRef>,
+    pub field_owner_map: OptionalMapRef,
+    pub field_map: OptionalMapRef,
     /// Members only used for dictionary mode holders:
     pub dictionary_index: InternalIndex,
-    pub name: OptionalRef<NameRef>,
+    pub name: OptionalNameRef,
     /// Members only used for TypedArrayLength:
     pub elements_kind: ElementsKind,
 }
 
 impl PropertyAccessInfo {
     #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, p1: *const Self) {
-        (*this).kind = (*p1).kind;
+    pub unsafe fn construct_copy(this: *mut Self, other: *const Self) {
+        (*this).kind = (*other).kind;
         ZoneVector::<MapRef>::construct_copy(
             &raw mut (*this).lookup_start_object_maps,
-            &raw const (*p1).lookup_start_object_maps,
+            &raw const (*other).lookup_start_object_maps,
         );
-        (*this).constant = (*p1).constant;
-        (*this).holder = (*p1).holder;
-        (*this).api_holder = (*p1).api_holder;
+        (*this).constant = (*other).constant;
+        (*this).holder = (*other).holder;
+        (*this).api_holder = (*other).api_holder;
         ZoneVector::<*const CompilationDependency>::construct_copy(
             &raw mut (*this).unrecorded_dependencies,
-            &raw const (*p1).unrecorded_dependencies,
+            &raw const (*other).unrecorded_dependencies,
         );
-        (*this).transition_map = (*p1).transition_map;
-        (*this).field_index = (*p1).field_index;
-        (*this).field_representation = (*p1).field_representation;
-        (*this).field_type = (*p1).field_type;
-        (*this).field_owner_map = (*p1).field_owner_map;
-        (*this).field_map = (*p1).field_map;
-        (*this).dictionary_index = (*p1).dictionary_index;
-        (*this).name = (*p1).name;
-        (*this).elements_kind = (*p1).elements_kind;
+        (*this).transition_map = (*other).transition_map;
+        (*this).field_index = (*other).field_index;
+        (*this).field_representation = (*other).field_representation;
+        (*this).field_type = (*other).field_type;
+        (*this).field_owner_map = (*other).field_owner_map;
+        (*this).field_map = (*other).field_map;
+        (*this).dictionary_index = (*other).dictionary_index;
+        (*this).name = (*other).name;
+        (*this).elements_kind = (*other).elements_kind;
     }
 
     #[inline]
-    pub unsafe fn construct_move(this: *mut Self, p1: *mut Self) {
-        (*this).kind = (*p1).kind;
+    pub unsafe fn construct_move(this: *mut Self, other: *mut Self) {
+        (*this).kind = (*other).kind;
         ZoneVector::<MapRef>::construct_move(
             &raw mut (*this).lookup_start_object_maps,
-            &raw mut (*p1).lookup_start_object_maps,
+            &raw mut (*other).lookup_start_object_maps,
         );
-        (*this).constant = (*p1).constant;
-        (*this).holder = (*p1).holder;
-        (*this).api_holder = (*p1).api_holder;
+        (*this).constant = (*other).constant;
+        (*this).holder = (*other).holder;
+        (*this).api_holder = (*other).api_holder;
         ZoneVector::<*const CompilationDependency>::construct_move(
             &raw mut (*this).unrecorded_dependencies,
-            &raw mut (*p1).unrecorded_dependencies,
+            &raw mut (*other).unrecorded_dependencies,
         );
-        (*this).transition_map = (*p1).transition_map;
-        (*this).field_index = (*p1).field_index;
-        (*this).field_representation = (*p1).field_representation;
-        (*this).field_type = (*p1).field_type;
-        (*this).field_owner_map = (*p1).field_owner_map;
-        (*this).field_map = (*p1).field_map;
-        (*this).dictionary_index = (*p1).dictionary_index;
-        (*this).name = (*p1).name;
-        (*this).elements_kind = (*p1).elements_kind;
+        (*this).transition_map = (*other).transition_map;
+        (*this).field_index = (*other).field_index;
+        (*this).field_representation = (*other).field_representation;
+        (*this).field_type = (*other).field_type;
+        (*this).field_owner_map = (*other).field_owner_map;
+        (*this).field_map = (*other).field_map;
+        (*this).dictionary_index = (*other).dictionary_index;
+        (*this).name = (*other).name;
+        (*this).elements_kind = (*other).elements_kind;
     }
-}
 
-pub trait Assign: Sized {
-    unsafe fn assign(this: *mut Self, other: *const Self) -> *mut Self;
-}
-
-impl PropertyAccessInfo {
     #[inline]
-    pub unsafe fn assign(this: *mut Self, p1: *const Self) -> *mut Self {
-        (*this).kind = (*p1).kind;
-        ZoneVector::<MapRef>::assign_zone_vector(
+    pub unsafe fn assign(this: *mut Self, other: *const Self) -> *mut Self {
+        (*this).kind = (*other).kind;
+        ZoneVector::<MapRef>::assign_other(
             &raw mut (*this).lookup_start_object_maps,
-            &raw const (*p1).lookup_start_object_maps,
+            &raw const (*other).lookup_start_object_maps,
         );
-        (*this).constant = (*p1).constant;
-        (*this).holder = (*p1).holder;
-        (*this).api_holder = (*p1).api_holder;
-        ZoneVector::<*const CompilationDependency>::assign_zone_vector(
+        (*this).constant = (*other).constant;
+        (*this).holder = (*other).holder;
+        (*this).api_holder = (*other).api_holder;
+        ZoneVector::<*const CompilationDependency>::assign_other(
             &raw mut (*this).unrecorded_dependencies,
-            &raw const (*p1).unrecorded_dependencies,
+            &raw const (*other).unrecorded_dependencies,
         );
-        (*this).transition_map = (*p1).transition_map;
-        (*this).field_index = (*p1).field_index;
-        (*this).field_representation = (*p1).field_representation;
-        (*this).field_type = (*p1).field_type;
-        (*this).field_owner_map = (*p1).field_owner_map;
-        (*this).field_map = (*p1).field_map;
-        (*this).dictionary_index = (*p1).dictionary_index;
-        (*this).name = (*p1).name;
-        (*this).elements_kind = (*p1).elements_kind;
+        (*this).transition_map = (*other).transition_map;
+        (*this).field_index = (*other).field_index;
+        (*this).field_representation = (*other).field_representation;
+        (*this).field_type = (*other).field_type;
+        (*this).field_owner_map = (*other).field_owner_map;
+        (*this).field_map = (*other).field_map;
+        (*this).dictionary_index = (*other).dictionary_index;
+        (*this).name = (*other).name;
+        (*this).elements_kind = (*other).elements_kind;
         this
     }
 }
 
-impl ConstructCopy<*const PropertyAccessInfo, 0, (), (), (), (), (), (), (), (), (), (), 0> for PropertyAccessInfo {
-    #[inline(always)]
-    unsafe fn construct_copy(this: *mut Self, p1: *const Self) { PropertyAccessInfo::construct_copy(this, p1) }
-}
-
-impl ConstructCopy<*mut PropertyAccessInfo, 0, (), (), (), (), (), (), (), (), (), (), 0> for PropertyAccessInfo {
-    #[inline(always)]
-    unsafe fn construct_copy(this: *mut Self, p1: *mut Self) { PropertyAccessInfo::construct_move(this, p1) }
-}
-
-impl Assign for PropertyAccessInfo {
-    #[inline(always)]
-    unsafe fn assign(this: *mut Self, p1: *const Self) -> *mut Self { PropertyAccessInfo::assign(this, p1) }
-}
+rt::forward!(PropertyAccessInfo as ConstructMove<*const PropertyAccessInfo, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *const Self) = Self::construct_copy);
+rt::forward!(PropertyAccessInfo as ConstructMove<*mut PropertyAccessInfo, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *mut Self) = Self::construct_move);
+rt::forward!(PropertyAccessInfo as Assign: assign(this: *mut Self, other: *const Self) -> *mut Self = Self::assign);
 
 #[repr(u32)]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -400,7 +384,7 @@ impl PropertyAccessInfo {
 
     /// The object where the property definition was found.
     #[inline]
-    pub unsafe fn holder(this: *const Self) -> OptionalRef<JSObjectRef> {
+    pub unsafe fn holder(this: *const Self) -> OptionalJSObjectRef {
         // TODO(neis): There was a CHECK here that tries to protect against
         // using the access info without recording its dependencies first.
         // Find a more suitable place for it.
@@ -408,10 +392,10 @@ impl PropertyAccessInfo {
     }
 
     #[inline]
-    pub unsafe fn transition_map(this: *const Self) -> OptionalRef<MapRef> { (*this).transition_map }
+    pub unsafe fn transition_map(this: *const Self) -> OptionalMapRef { (*this).transition_map }
 
     #[inline]
-    pub unsafe fn constant(this: *const Self) -> OptionalRef<ObjectRef> { (*this).constant }
+    pub unsafe fn constant(this: *const Self) -> OptionalObjectRef { (*this).constant }
 
     #[inline]
     pub unsafe fn field_index(this: *const Self) -> FieldIndex { (*this).field_index }
@@ -423,7 +407,7 @@ impl PropertyAccessInfo {
     pub unsafe fn field_representation(this: *const Self) -> Representation { (*this).field_representation }
 
     #[inline]
-    pub unsafe fn field_map(this: *const Self) -> OptionalRef<MapRef> { (*this).field_map }
+    pub unsafe fn field_map(this: *const Self) -> OptionalMapRef { (*this).field_map }
 
     #[inline]
     pub unsafe fn lookup_start_object_maps(this: *const Self) -> *const ZoneVector<MapRef> {
@@ -507,7 +491,7 @@ pub unsafe fn can_inline_property_access(map: MapRef, access_mode: AccessMode) -
     false
 }
 
-pub unsafe fn print_access_mode(os: *mut basic_ostream, access_mode: AccessMode) -> *mut basic_ostream {
+pub unsafe fn print_access_mode(os: *mut ostream, access_mode: AccessMode) -> *mut ostream {
     match access_mode {
         AccessMode::Load => print_str(os, c"Load".as_ptr()),
         AccessMode::Store => print_str(os, c"Store".as_ptr()),
@@ -517,10 +501,7 @@ pub unsafe fn print_access_mode(os: *mut basic_ostream, access_mode: AccessMode)
     }
 }
 
-impl PrintOpcode<AccessMode> for *mut basic_ostream {
-    #[inline(always)]
-    unsafe fn print_opcode(os: Self, access_mode: AccessMode) -> Self { print_access_mode(os, access_mode) }
-}
+rt::forward!(*mut ostream as PrintOpcode<AccessMode>: print_opcode(os: Self, access_mode: AccessMode) -> Self = print_access_mode);
 
 impl ElementAccessInfo {
     pub unsafe fn construct(
@@ -533,8 +514,8 @@ impl ElementAccessInfo {
         (*this).string_keys = false;
         ZoneVector::<MapRef>::construct_copy(&raw mut (*this).lookup_start_object_maps, lookup_start_object_maps);
         (*this).transition_sources = ZoneVector::<MapRef>::new(zone);
-        (*this).accessor = OptionalRef::<ObjectRef>::new();
-        (*this).target = OptionalRef::<ObjectRef>::new();
+        (*this).accessor = OptionalObjectRef::new();
+        (*this).target = OptionalObjectRef::new();
         check!(!ZoneVector::<MapRef>::empty(lookup_start_object_maps), c"!lookup_start_object_maps.empty()");
     }
 
@@ -549,32 +530,23 @@ impl ElementAccessInfo {
     ) {
         (*this).elements_kind = ElementsKind::NO_ELEMENTS;
         (*this).string_keys = string_keys;
-        (*this).lookup_start_object_maps = ZoneVector::<MapRef>::with_list(
-            initializer_list::<MapRef> { __begin: &[map] as *const [MapRef; 1] as *const MapRef, __size: 1 },
-            zone,
-        );
+        (*this).lookup_start_object_maps = ZoneVector::<MapRef>::with_list(initializer_list::of(&[map]), zone);
         (*this).transition_sources = ZoneVector::<MapRef>::new(zone);
-        (*this).accessor = OptionalRef::<ObjectRef>::from_ref_object_ref(accessor);
-        (*this).target = OptionalRef::<ObjectRef>::from_ref_object_ref(target);
+        (*this).accessor = OptionalObjectRef::from_ref_object_ref(accessor);
+        (*this).target = OptionalObjectRef::from_ref_object_ref(target);
     }
 }
 
 impl PropertyAccessInfo {
     pub unsafe fn invalid(ret: *mut Self, zone: *mut Zone) { Self::construct(ret, zone); }
 
-    pub unsafe fn not_found(ret: *mut Self, zone: *mut Zone, receiver_map: MapRef, holder: OptionalRef<JSObjectRef>) {
+    pub unsafe fn not_found(ret: *mut Self, zone: *mut Zone, receiver_map: MapRef, holder: OptionalJSObjectRef) {
         Self::construct_with_kind(
             ret,
             zone,
             PropertyAccessInfoKind::NotFound,
             holder,
-            &mut ZoneVector::<MapRef>::with_list(
-                initializer_list::<MapRef> {
-                    __begin: &[receiver_map] as *const [MapRef; 1] as *const MapRef,
-                    __size: 1,
-                },
-                zone,
-            ),
+            &mut ZoneVector::<MapRef>::with_list(initializer_list::of(&[receiver_map]), zone),
         );
     }
 
@@ -588,9 +560,9 @@ impl PropertyAccessInfo {
         field_representation: Representation,
         field_type: Type,
         field_owner_map: MapRef,
-        field_map: OptionalRef<MapRef>,
-        holder: OptionalRef<JSObjectRef>,
-        transition_map: OptionalRef<MapRef>,
+        field_map: OptionalMapRef,
+        holder: OptionalJSObjectRef,
+        transition_map: OptionalMapRef,
     ) {
         Self::construct_with_kind_and_kind(
             ret,
@@ -602,13 +574,7 @@ impl PropertyAccessInfo {
             field_type,
             field_owner_map,
             field_map,
-            &mut ZoneVector::<MapRef>::with_list(
-                initializer_list::<MapRef> {
-                    __begin: &[receiver_map] as *const [MapRef; 1] as *const MapRef,
-                    __size: 1,
-                },
-                zone,
-            ),
+            &mut ZoneVector::<MapRef>::with_list(initializer_list::of(&[receiver_map]), zone),
             dependencies,
         );
     }
@@ -622,9 +588,9 @@ impl PropertyAccessInfo {
         field_representation: Representation,
         field_type: Type,
         field_owner_map: MapRef,
-        field_map: OptionalRef<MapRef>,
-        holder: OptionalRef<JSObjectRef>,
-        transition_map: OptionalRef<MapRef>,
+        field_map: OptionalMapRef,
+        holder: OptionalJSObjectRef,
+        transition_map: OptionalMapRef,
     ) {
         Self::construct_with_kind_and_kind(
             ret,
@@ -636,13 +602,7 @@ impl PropertyAccessInfo {
             field_type,
             field_owner_map,
             field_map,
-            &mut ZoneVector::<MapRef>::with_list(
-                initializer_list::<MapRef> {
-                    __begin: &[receiver_map] as *const [MapRef; 1] as *const MapRef,
-                    __size: 1,
-                },
-                zone,
-            ),
+            &mut ZoneVector::<MapRef>::with_list(initializer_list::of(&[receiver_map]), zone),
             dependencies,
         );
     }
@@ -651,9 +611,9 @@ impl PropertyAccessInfo {
         ret: *mut Self,
         zone: *mut Zone,
         receiver_map: MapRef,
-        holder: OptionalRef<JSObjectRef>,
-        constant: OptionalRef<ObjectRef>,
-        api_holder: OptionalRef<JSObjectRef>,
+        holder: OptionalJSObjectRef,
+        constant: OptionalObjectRef,
+        api_holder: OptionalJSObjectRef,
     ) {
         // name
         Self::construct_with_kind_and_constant(
@@ -663,14 +623,8 @@ impl PropertyAccessInfo {
             holder,
             constant,
             api_holder,
-            OptionalRef::<NameRef>::new(),
-            &mut ZoneVector::<MapRef>::with_list(
-                initializer_list::<MapRef> {
-                    __begin: &[receiver_map] as *const [MapRef; 1] as *const MapRef,
-                    __size: 1,
-                },
-                zone,
-            ),
+            OptionalNameRef::new(),
+            &mut ZoneVector::<MapRef>::with_list(initializer_list::of(&[receiver_map]), zone),
         );
     }
 
@@ -679,7 +633,7 @@ impl PropertyAccessInfo {
         zone: *mut Zone,
         receiver_map: MapRef,
         cell: CellRef,
-        holder: OptionalRef<JSObjectRef>,
+        holder: OptionalJSObjectRef,
     ) {
         // constant
         // api_holder
@@ -689,16 +643,10 @@ impl PropertyAccessInfo {
             zone,
             PropertyAccessInfoKind::ModuleExport,
             holder,
-            OptionalRef::<ObjectRef>::from_ref_cell_ref(cell),
-            OptionalRef::<JSObjectRef>::new(),
-            OptionalRef::<NameRef>::new(),
-            &mut ZoneVector::<MapRef>::with_list(
-                initializer_list::<MapRef> {
-                    __begin: &[receiver_map] as *const [MapRef; 1] as *const MapRef,
-                    __size: 1,
-                },
-                zone,
-            ),
+            OptionalObjectRef::from_ref_cell_ref(cell),
+            OptionalJSObjectRef::new(),
+            OptionalNameRef::new(),
+            &mut ZoneVector::<MapRef>::with_list(initializer_list::of(&[receiver_map]), zone),
         );
     }
 
@@ -707,14 +655,8 @@ impl PropertyAccessInfo {
             ret,
             zone,
             PropertyAccessInfoKind::StringLength,
-            OptionalRef::<JSObjectRef>::new(),
-            &mut ZoneVector::<MapRef>::with_list(
-                initializer_list::<MapRef> {
-                    __begin: &[receiver_map] as *const [MapRef; 1] as *const MapRef,
-                    __size: 1,
-                },
-                zone,
-            ),
+            OptionalJSObjectRef::new(),
+            &mut ZoneVector::<MapRef>::with_list(initializer_list::of(&[receiver_map]), zone),
         );
     }
 
@@ -723,14 +665,8 @@ impl PropertyAccessInfo {
             ret,
             zone,
             PropertyAccessInfoKind::StringWrapperLength,
-            OptionalRef::<JSObjectRef>::new(),
-            &mut ZoneVector::<MapRef>::with_list(
-                initializer_list::<MapRef> {
-                    __begin: &[receiver_map] as *const [MapRef; 1] as *const MapRef,
-                    __size: 1,
-                },
-                zone,
-            ),
+            OptionalJSObjectRef::new(),
+            &mut ZoneVector::<MapRef>::with_list(initializer_list::of(&[receiver_map]), zone),
         );
     }
 
@@ -739,14 +675,8 @@ impl PropertyAccessInfo {
             ret,
             zone,
             PropertyAccessInfoKind::TypedArrayLength,
-            OptionalRef::<JSObjectRef>::new(),
-            &mut ZoneVector::<MapRef>::with_list(
-                initializer_list::<MapRef> {
-                    __begin: &[receiver_map] as *const [MapRef; 1] as *const MapRef,
-                    __size: 1,
-                },
-                zone,
-            ),
+            OptionalJSObjectRef::new(),
+            &mut ZoneVector::<MapRef>::with_list(initializer_list::of(&[receiver_map]), zone),
         );
         Self::set_elements_kind(ret, MapRef::elements_kind(&raw const receiver_map));
     }
@@ -755,7 +685,7 @@ impl PropertyAccessInfo {
         ret: *mut Self,
         zone: *mut Zone,
         receiver_map: MapRef,
-        holder: OptionalRef<JSObjectRef>,
+        holder: OptionalJSObjectRef,
         dictionary_index: InternalIndex,
         name: NameRef,
     ) {
@@ -764,13 +694,7 @@ impl PropertyAccessInfo {
             zone,
             PropertyAccessInfoKind::DictionaryDataField,
             holder,
-            &mut ZoneVector::<MapRef>::with_list(
-                initializer_list::<MapRef> {
-                    __begin: &[receiver_map] as *const [MapRef; 1] as *const MapRef,
-                    __size: 1,
-                },
-                zone,
-            ),
+            &mut ZoneVector::<MapRef>::with_list(initializer_list::of(&[receiver_map]), zone),
             dictionary_index,
             name,
         );
@@ -788,14 +712,8 @@ impl PropertyAccessInfo {
             ret,
             zone,
             PropertyAccessInfoKind::DictionaryProtoDataConstant,
-            OptionalRef::<JSObjectRef>::from_ref_js_object_ref(holder),
-            &mut ZoneVector::<MapRef>::with_list(
-                initializer_list::<MapRef> {
-                    __begin: &[receiver_map] as *const [MapRef; 1] as *const MapRef,
-                    __size: 1,
-                },
-                zone,
-            ),
+            OptionalJSObjectRef::from_ref_js_object_ref(holder),
+            &mut ZoneVector::<MapRef>::with_list(initializer_list::of(&[receiver_map]), zone),
             dictionary_index,
             name,
         );
@@ -805,9 +723,9 @@ impl PropertyAccessInfo {
         ret: *mut Self,
         zone: *mut Zone,
         receiver_map: MapRef,
-        holder: OptionalRef<JSObjectRef>,
+        holder: OptionalJSObjectRef,
         constant: ObjectRef,
-        api_holder: OptionalRef<JSObjectRef>,
+        api_holder: OptionalJSObjectRef,
         property_name: NameRef,
     ) {
         Self::construct_with_kind_and_constant(
@@ -815,67 +733,61 @@ impl PropertyAccessInfo {
             zone,
             PropertyAccessInfoKind::DictionaryProtoAccessorConstant,
             holder,
-            OptionalRef::<ObjectRef>::from_ref_object_ref(constant),
+            OptionalObjectRef::from_ref_object_ref(constant),
             api_holder,
-            OptionalRef::<NameRef>::from_ref_name_ref(property_name),
-            &mut ZoneVector::<MapRef>::with_list(
-                initializer_list::<MapRef> {
-                    __begin: &[receiver_map] as *const [MapRef; 1] as *const MapRef,
-                    __size: 1,
-                },
-                zone,
-            ),
+            OptionalNameRef::from_ref_name_ref(property_name),
+            &mut ZoneVector::<MapRef>::with_list(initializer_list::of(&[receiver_map]), zone),
         );
     }
 
     pub unsafe fn construct(this: *mut Self, zone: *mut Zone) {
         (*this).kind = PropertyAccessInfoKind::Invalid;
         (*this).lookup_start_object_maps = ZoneVector::<MapRef>::new(zone);
-        (*this).constant = OptionalRef::<ObjectRef>::new();
-        (*this).holder = OptionalRef::<JSObjectRef>::new();
-        (*this).api_holder = OptionalRef::<JSObjectRef>::new();
+        (*this).constant = OptionalObjectRef::new();
+        (*this).holder = OptionalJSObjectRef::new();
+        (*this).api_holder = OptionalJSObjectRef::new();
         (*this).unrecorded_dependencies = ZoneVector::<*const CompilationDependency>::new(zone);
-        (*this).transition_map = OptionalRef::<MapRef>::new();
+        (*this).transition_map = OptionalMapRef::new();
         (*this).field_index = FieldIndex::new();
         (*this).field_representation = Representation::none();
         (*this).field_type = Type::none();
-        (*this).field_owner_map = OptionalRef::<MapRef>::new();
-        (*this).field_map = OptionalRef::<MapRef>::new();
+        (*this).field_owner_map = OptionalMapRef::new();
+        (*this).field_map = OptionalMapRef::new();
         (*this).dictionary_index = InternalIndex::not_found();
-        (*this).name = OptionalRef::<NameRef>::new();
+        (*this).name = OptionalNameRef::new();
     }
 
     pub unsafe fn construct_with_kind(
         this: *mut Self,
         zone: *mut Zone,
         kind: PropertyAccessInfoKind,
-        holder: OptionalRef<JSObjectRef>,
+        holder: OptionalJSObjectRef,
         lookup_start_object_maps: *mut ZoneVector<MapRef>,
     ) {
         (*this).kind = kind;
         ZoneVector::<MapRef>::construct_copy(&raw mut (*this).lookup_start_object_maps, lookup_start_object_maps);
-        (*this).constant = OptionalRef::<ObjectRef>::new();
+        (*this).constant = OptionalObjectRef::new();
         (*this).holder = holder;
-        (*this).api_holder = OptionalRef::<JSObjectRef>::new();
+        (*this).api_holder = OptionalJSObjectRef::new();
         (*this).unrecorded_dependencies = ZoneVector::<*const CompilationDependency>::new(zone);
-        (*this).transition_map = OptionalRef::<MapRef>::new();
+        (*this).transition_map = OptionalMapRef::new();
         (*this).field_index = FieldIndex::new();
         (*this).field_representation = Representation::none();
         (*this).field_type = Type::none();
-        (*this).field_owner_map = OptionalRef::<MapRef>::new();
-        (*this).field_map = OptionalRef::<MapRef>::new();
+        (*this).field_owner_map = OptionalMapRef::new();
+        (*this).field_map = OptionalMapRef::new();
         (*this).dictionary_index = InternalIndex::not_found();
-        (*this).name = OptionalRef::<NameRef>::new();
+        (*this).name = OptionalNameRef::new();
     }
 
     pub unsafe fn construct_with_kind_and_constant(
         this: *mut Self,
         zone: *mut Zone,
         kind: PropertyAccessInfoKind,
-        holder: OptionalRef<JSObjectRef>,
-        constant: OptionalRef<ObjectRef>,
-        api_holder: OptionalRef<JSObjectRef>,
-        name: OptionalRef<NameRef>,
+        holder: OptionalJSObjectRef,
+        constant: OptionalObjectRef,
+        api_holder: OptionalJSObjectRef,
+        name: OptionalNameRef,
         lookup_start_object_maps: *mut ZoneVector<MapRef>,
     ) {
         (*this).kind = kind;
@@ -884,12 +796,12 @@ impl PropertyAccessInfo {
         (*this).holder = holder;
         (*this).api_holder = api_holder;
         (*this).unrecorded_dependencies = ZoneVector::<*const CompilationDependency>::new(zone);
-        (*this).transition_map = OptionalRef::<MapRef>::new();
+        (*this).transition_map = OptionalMapRef::new();
         (*this).field_index = FieldIndex::new();
         (*this).field_representation = Representation::none();
         (*this).field_type = Type::any();
-        (*this).field_owner_map = OptionalRef::<MapRef>::new();
-        (*this).field_map = OptionalRef::<MapRef>::new();
+        (*this).field_owner_map = OptionalMapRef::new();
+        (*this).field_map = OptionalMapRef::new();
         (*this).dictionary_index = InternalIndex::not_found();
         (*this).name = name;
     }
@@ -897,21 +809,21 @@ impl PropertyAccessInfo {
     pub unsafe fn construct_with_kind_and_kind(
         this: *mut Self,
         kind: PropertyAccessInfoKind,
-        holder: OptionalRef<JSObjectRef>,
-        transition_map: OptionalRef<MapRef>,
+        holder: OptionalJSObjectRef,
+        transition_map: OptionalMapRef,
         field_index: FieldIndex,
         field_representation: Representation,
         field_type: Type,
         field_owner_map: MapRef,
-        field_map: OptionalRef<MapRef>,
+        field_map: OptionalMapRef,
         lookup_start_object_maps: *mut ZoneVector<MapRef>,
         unrecorded_dependencies: *mut ZoneVector<*const CompilationDependency>,
     ) {
         (*this).kind = kind;
         ZoneVector::<MapRef>::construct_copy(&raw mut (*this).lookup_start_object_maps, lookup_start_object_maps);
-        (*this).constant = OptionalRef::<ObjectRef>::new();
+        (*this).constant = OptionalObjectRef::new();
         (*this).holder = holder;
-        (*this).api_holder = OptionalRef::<JSObjectRef>::new();
+        (*this).api_holder = OptionalJSObjectRef::new();
         ZoneVector::<*const CompilationDependency>::construct_move(
             &raw mut (*this).unrecorded_dependencies,
             unrecorded_dependencies,
@@ -920,39 +832,39 @@ impl PropertyAccessInfo {
         (*this).field_index = field_index;
         (*this).field_representation = field_representation;
         (*this).field_type = field_type;
-        (*this).field_owner_map = OptionalRef::<MapRef>::from_ref_map_ref(field_owner_map);
+        (*this).field_owner_map = OptionalMapRef::from_ref_map_ref(field_owner_map);
         (*this).field_map = field_map;
         (*this).dictionary_index = InternalIndex::not_found();
-        (*this).name = OptionalRef::<NameRef>::new();
+        (*this).name = OptionalNameRef::new();
     }
 
     pub unsafe fn construct_with_kind_and_dictionary_index(
         this: *mut Self,
         zone: *mut Zone,
         kind: PropertyAccessInfoKind,
-        holder: OptionalRef<JSObjectRef>,
+        holder: OptionalJSObjectRef,
         lookup_start_object_maps: *mut ZoneVector<MapRef>,
         dictionary_index: InternalIndex,
         name: NameRef,
     ) {
         (*this).kind = kind;
         ZoneVector::<MapRef>::construct_copy(&raw mut (*this).lookup_start_object_maps, lookup_start_object_maps);
-        (*this).constant = OptionalRef::<ObjectRef>::new();
+        (*this).constant = OptionalObjectRef::new();
         (*this).holder = holder;
-        (*this).api_holder = OptionalRef::<JSObjectRef>::new();
+        (*this).api_holder = OptionalJSObjectRef::new();
         (*this).unrecorded_dependencies = ZoneVector::<*const CompilationDependency>::new(zone);
-        (*this).transition_map = OptionalRef::<MapRef>::new();
+        (*this).transition_map = OptionalMapRef::new();
         (*this).field_index = FieldIndex::new();
         (*this).field_representation = Representation::none();
         (*this).field_type = Type::any();
-        (*this).field_owner_map = OptionalRef::<MapRef>::new();
-        (*this).field_map = OptionalRef::<MapRef>::new();
+        (*this).field_owner_map = OptionalMapRef::new();
+        (*this).field_map = OptionalMapRef::new();
         (*this).dictionary_index = dictionary_index;
-        (*this).name = OptionalRef::<NameRef>::from_ref_name_ref(name);
+        (*this).name = OptionalNameRef::from_ref_name_ref(name);
     }
 }
 
-pub unsafe fn optional_ref_equals_js_object_ref(lhs: OptionalRef<JSObjectRef>, rhs: OptionalRef<JSObjectRef>) -> bool {
+pub unsafe fn optional_ref_equals_js_object_ref(lhs: OptionalJSObjectRef, rhs: OptionalJSObjectRef) -> bool {
     if !lhs.has_value() {
         return !rhs.has_value();
     }
@@ -965,7 +877,7 @@ pub unsafe fn optional_ref_equals_js_object_ref(lhs: OptionalRef<JSObjectRef>, r
     )
 }
 
-pub unsafe fn optional_ref_equals_map_ref(lhs: OptionalRef<MapRef>, rhs: OptionalRef<MapRef>) -> bool {
+pub unsafe fn optional_ref_equals_map_ref(lhs: OptionalMapRef, rhs: OptionalMapRef) -> bool {
     if !lhs.has_value() {
         return !rhs.has_value();
     }
@@ -975,7 +887,7 @@ pub unsafe fn optional_ref_equals_map_ref(lhs: OptionalRef<MapRef>, rhs: Optiona
     ObjectRef::equals(ArrowOperatorHelper::<MapRef>::arrow(&mut lhs.arrow()) as *const ObjectRef, rhs.value().base.base)
 }
 
-pub unsafe fn optional_ref_equals_object_ref(lhs: OptionalRef<ObjectRef>, rhs: OptionalRef<ObjectRef>) -> bool {
+pub unsafe fn optional_ref_equals_object_ref(lhs: OptionalObjectRef, rhs: OptionalObjectRef) -> bool {
     if !lhs.has_value() {
         return !rhs.has_value();
     }
@@ -986,11 +898,11 @@ pub unsafe fn optional_ref_equals_object_ref(lhs: OptionalRef<ObjectRef>, rhs: O
 }
 
 pub unsafe fn append_vector<T: Copy>(dst: *mut ZoneVector<T>, src: *const ZoneVector<T>) {
-    ZoneVector::<T>::insert_ptr(
+    ZoneVector::<T>::insert_ptr_2(
         dst,
-        ZoneVector::<T>::end(dst),
-        ZoneVector::<T>::begin_const(src),
-        ZoneVector::<T>::end_const(src),
+        ZoneVector::<T>::end_mut(dst),
+        ZoneVector::<T>::begin(src),
+        ZoneVector::<T>::end(src),
     );
 }
 
@@ -1021,7 +933,7 @@ impl PropertyAccessInfo {
                             (*this).field_representation = Representation::tagged();
                         }
                         if !optional_ref_equals_map_ref((*this).field_map, (*that).field_map) {
-                            (*this).field_map = OptionalRef::<MapRef>::new();
+                            (*this).field_map = OptionalMapRef::new();
                         }
                     }
                     AccessMode::Store | AccessMode::StoreInLiteral | AccessMode::Define => {
@@ -1089,8 +1001,8 @@ impl PropertyAccessInfo {
                 true
             }
             PropertyAccessInfoKind::TypedArrayLength => eq_object_ref(
-                (*ZoneVector::<MapRef>::index(&raw mut (*this).lookup_start_object_maps, 0)).base.base,
-                (*ZoneVector::<MapRef>::index_const(&raw const (*that).lookup_start_object_maps, 0)).base.base,
+                (*ZoneVector::<MapRef>::index_mut(&raw mut (*this).lookup_start_object_maps, 0)).base.base,
+                (*ZoneVector::<MapRef>::index(&raw const (*that).lookup_start_object_maps, 0)).base.base,
             ),
             PropertyAccessInfoKind::ModuleExport => false,
         }
@@ -1205,7 +1117,7 @@ impl AccessInfoFactory {
     }
 
     pub unsafe fn compute_element_access_info(
-        ret: *mut optional_2<ElementAccessInfo, OptionalMoveBaseElementAccessInfo>,
+        ret: *mut OptionalElementAccessInfo,
         this: *const Self,
         map: MapRef,
         access_mode: AccessMode,
@@ -1214,12 +1126,10 @@ impl AccessInfoFactory {
             {
                 rt::local!(t, ElementAccessInfo);
                 let t_2: [MapRef; 1] = [map];
-                let mut t_3 = ZoneVector::<MapRef>::with_list(
-                    initializer_list::<MapRef> { __begin: &raw const t_2 as *const MapRef, __size: 1 },
-                    Self::zone(this),
-                );
+                let mut t_3 =
+                    ZoneVector::<MapRef>::with_list(initializer_list::<MapRef>::of(&raw const t_2), Self::zone(this));
                 ElementAccessInfo::construct(t, &raw mut t_3, MapRef::elements_kind(&raw const map), Self::zone(this));
-                optional_2::<ElementAccessInfo, OptionalMoveBaseElementAccessInfo>::construct_from_v(ret, t);
+                OptionalElementAccessInfo::construct_from_v(ret, t);
             }
             return;
         }
@@ -1231,12 +1141,12 @@ impl AccessInfoFactory {
             let mut prototypes_may_have_properties = false;
             loop {
                 if ObjectRef::is_null(&raw const prototype.base) {
-                    *ret = optional_2::<ElementAccessInfo, OptionalMoveBaseElementAccessInfo>::new();
+                    *ret = OptionalElementAccessInfo::new();
                     return;
                 }
                 let proto_map = HeapObjectRef::map(&raw const prototype, Self::broker(this));
                 if MapRef::is_access_check_needed(&raw const proto_map) {
-                    *ret = optional_2::<ElementAccessInfo, OptionalMoveBaseElementAccessInfo>::new();
+                    *ret = OptionalElementAccessInfo::new();
                     return;
                 }
                 if MapRef::is_js_object_map(&raw const proto_map) {
@@ -1248,7 +1158,7 @@ impl AccessInfoFactory {
                         ObjectRef::as_js_object(&raw const prototype.base),
                         proto_map,
                     ) {
-                        *ret = optional_2::<ElementAccessInfo, OptionalMoveBaseElementAccessInfo>::new();
+                        *ret = OptionalElementAccessInfo::new();
                         return;
                     }
                     // If the Proxy trap we'll find later (see reads of
@@ -1267,20 +1177,20 @@ impl AccessInfoFactory {
                 if MapRef::is_js_proxy_map(&raw const proto_map) {
                     let proxy = ObjectRef::as_js_proxy(&raw const prototype.base);
                     if JSProxyRef::is_revocable(&raw const proxy) {
-                        *ret = optional_2::<ElementAccessInfo, OptionalMoveBaseElementAccessInfo>::new();
+                        *ret = OptionalElementAccessInfo::new();
                         return;
                     }
                     // Check the "handler". We do this first because the specific trap
                     // function we find determines what to require from the "target".
                     let maybe_handler = JSProxyRef::get_handler(&raw const proxy, Self::broker(this));
                     if !maybe_handler.has_value() {
-                        *ret = optional_2::<ElementAccessInfo, OptionalMoveBaseElementAccessInfo>::new();
+                        *ret = OptionalElementAccessInfo::new();
                         return;
                     }
                     if !ObjectRef::is_js_object(ArrowOperatorHelper::<ObjectRef>::arrow(
                         &mut maybe_handler.arrow_object_ref(),
                     )) {
-                        *ret = optional_2::<ElementAccessInfo, OptionalMoveBaseElementAccessInfo>::new();
+                        *ret = OptionalElementAccessInfo::new();
                         return;
                     }
                     let handler = ObjectRef::as_js_object(&maybe_handler.value_object_ref());
@@ -1288,7 +1198,7 @@ impl AccessInfoFactory {
                     // We could implement support for dictionary-mode or unstable handlers,
                     // but it's probably not worth it.
                     if MapRef::is_dictionary_map(&raw const handler_map) || !MapRef::is_stable(&raw const handler_map) {
-                        *ret = optional_2::<ElementAccessInfo, OptionalMoveBaseElementAccessInfo>::new();
+                        *ret = OptionalElementAccessInfo::new();
                         return;
                     }
                     let trap_name = (if matches!(access_mode, AccessMode::Load) {
@@ -1305,16 +1215,16 @@ impl AccessInfoFactory {
                             handler_map,
                             trap_name,
                             AccessMode::Load,
-                            OptionalRef::<ObjectRef>::new()
+                            OptionalObjectRef::new()
                         )
                     );
                     if !PropertyAccessInfo::is_fast_data_constant(trap_info) {
-                        *ret = optional_2::<ElementAccessInfo, OptionalMoveBaseElementAccessInfo>::new();
+                        *ret = OptionalElementAccessInfo::new();
                         return;
                     }
                     let repr = PropertyAccessInfo::field_representation(trap_info);
                     if !repr.is_heap_object() && !repr.is_tagged() {
-                        *ret = optional_2::<ElementAccessInfo, OptionalMoveBaseElementAccessInfo>::new();
+                        *ret = OptionalElementAccessInfo::new();
                         return;
                     }
                     let trap_holder = PropertyAccessInfo::holder(trap_info);
@@ -1328,7 +1238,7 @@ impl AccessInfoFactory {
                         Self::dependencies(this),
                     );
                     if !trap.has_value() {
-                        *ret = optional_2::<ElementAccessInfo, OptionalMoveBaseElementAccessInfo>::new();
+                        *ret = OptionalElementAccessInfo::new();
                         return;
                     }
                     let trap_value = trap.value_object_ref();
@@ -1338,17 +1248,17 @@ impl AccessInfoFactory {
                     // for the property keys, which is in particular helpful when the
                     // Wasm function wants integer indices anyway.
                     if !ObjectRef::is_heap_object(&raw const trap_value) {
-                        *ret = optional_2::<ElementAccessInfo, OptionalMoveBaseElementAccessInfo>::new();
+                        *ret = OptionalElementAccessInfo::new();
                         return;
                     }
                     // Support for other callables is not implemented.
                     if !ObjectRef::is_js_function(&ObjectRef::as_heap_object(&raw const trap_value).base) {
-                        *ret = optional_2::<ElementAccessInfo, OptionalMoveBaseElementAccessInfo>::new();
+                        *ret = OptionalElementAccessInfo::new();
                         return;
                     }
                     let sfi =
                         JSFunctionRef::shared(&ObjectRef::as_js_function(&raw const trap_value), Self::broker(this));
-                    let trusted_data = SharedFunctionInfo::get_trusted_data_2(
+                    let trusted_data = SharedFunctionInfo::get_trusted_data(
                         SharedFunctionInfoRef::object(&raw const sfi).arrow().arrow(),
                         IsolateForSandbox::new::<LocalIsolate>(JSHeapBroker::local_isolate_or_isolate(Self::broker(
                             this,
@@ -1364,7 +1274,7 @@ impl AccessInfoFactory {
                         (),
                     >(trusted_data, &raw mut wasm_data)
                     {
-                        *ret = optional_2::<ElementAccessInfo, OptionalMoveBaseElementAccessInfo>::new();
+                        *ret = OptionalElementAccessInfo::new();
                         return;
                     }
                     let wasm_signature = WasmInternalFunction::sig(
@@ -1374,7 +1284,7 @@ impl AccessInfoFactory {
                         wasm_signature as *const Signature<CanonicalValueType>,
                     ) < 2
                     {
-                        *ret = optional_2::<ElementAccessInfo, OptionalMoveBaseElementAccessInfo>::new();
+                        *ret = OptionalElementAccessInfo::new();
                         return;
                     }
                     let key_type = Signature::<CanonicalValueType>::get_param(
@@ -1384,13 +1294,13 @@ impl AccessInfoFactory {
                     // Check the "target".
                     let maybe_target = JSProxyRef::get_target(&raw const proxy, Self::broker(this));
                     if !maybe_target.has_value() {
-                        *ret = optional_2::<ElementAccessInfo, OptionalMoveBaseElementAccessInfo>::new();
+                        *ret = OptionalElementAccessInfo::new();
                         return;
                     }
                     if !ObjectRef::is_js_object(ArrowOperatorHelper::<ObjectRef>::arrow(
                         &mut maybe_target.arrow_object_ref(),
                     )) {
-                        *ret = optional_2::<ElementAccessInfo, OptionalMoveBaseElementAccessInfo>::new();
+                        *ret = OptionalElementAccessInfo::new();
                         return;
                     }
                     let target = ObjectRef::as_js_object(&maybe_target.value_object_ref());
@@ -1398,20 +1308,20 @@ impl AccessInfoFactory {
                         // If the prototypes would handle some keys, we cannot take the fast
                         // path, because it would let the trap handle all keys.
                         if prototypes_may_have_properties {
-                            *ret = optional_2::<ElementAccessInfo, OptionalMoveBaseElementAccessInfo>::new();
+                            *ret = OptionalElementAccessInfo::new();
                             return;
                         }
                         if !Self::object_is_suitable_proxy_target(this, AccessInfoFactoryKeyType::String, target) {
-                            *ret = optional_2::<ElementAccessInfo, OptionalMoveBaseElementAccessInfo>::new();
+                            *ret = OptionalElementAccessInfo::new();
                             return;
                         }
                     } else if WASM_I32.eq_canonical_value_type(key_type) {
                         if !Self::object_is_suitable_proxy_target(this, AccessInfoFactoryKeyType::Index, target) {
-                            *ret = optional_2::<ElementAccessInfo, OptionalMoveBaseElementAccessInfo>::new();
+                            *ret = OptionalElementAccessInfo::new();
                             return;
                         }
                     } else {
-                        *ret = optional_2::<ElementAccessInfo, OptionalMoveBaseElementAccessInfo>::new();
+                        *ret = OptionalElementAccessInfo::new();
                         return;
                     }
                     // Finally: all good!
@@ -1421,7 +1331,7 @@ impl AccessInfoFactory {
                             Self::dependencies(this),
                             PropertyAccessInfo::lookup_start_object_maps(trap_info),
                             WhereToStart::StartAtReceiver,
-                            OptionalRef::<JSObjectRef>::from_ref_js_object_ref(trap_holder.value()),
+                            OptionalJSObjectRef::from_ref_js_object_ref(trap_holder.value()),
                         );
                     } else {
                         CompilationDependencies::depend_on_stable_map(Self::dependencies(this), handler_map);
@@ -1437,7 +1347,7 @@ impl AccessInfoFactory {
                                 Self::zone(this)
                             )
                         );
-                        optional_2::<ElementAccessInfo, OptionalMoveBaseElementAccessInfo>::construct_from_v(ret, t);
+                        OptionalElementAccessInfo::construct_from_v(ret, t);
                     }
                     return;
                 }
@@ -1450,7 +1360,7 @@ impl AccessInfoFactory {
                 unreachable!();
             }
         }
-        *ret = optional_2::<ElementAccessInfo, OptionalMoveBaseElementAccessInfo>::new();
+        *ret = OptionalElementAccessInfo::new();
     }
 
     pub unsafe fn compute_element_access_infos(
@@ -1464,46 +1374,50 @@ impl AccessInfoFactory {
             // double), always use the "worst case" code without a transition.  This is
             // much faster than transitioning the elements to the worst case, trading a
             // TransitionElementsKind for a CheckMaps, avoiding mutation of the array.
-            rt::object!(optional_2<ElementAccessInfo, OptionalMoveBaseElementAccessInfo>, access_info = Self::consolidate_element_load(this, feedback));
-            if OptionalStorageBaseElementAccessInfo::has_value_2(
-                access_info as *const OptionalStorageBaseElementAccessInfo,
+            rt::object!(OptionalElementAccessInfo, access_info = Self::consolidate_element_load(this, feedback));
+            if __optional_storage_base::<ElementAccessInfo, __optional_destruct_base<ElementAccessInfo>>::has_value(
+                access_info
+                    as *const __optional_storage_base<ElementAccessInfo, __optional_destruct_base<ElementAccessInfo>>,
             ) {
-                ZoneVector::<ElementAccessInfo>::push_back_3(
+                ZoneVector::<ElementAccessInfo>::push_back_copy_2(
                     access_infos,
-                    optional_2::<ElementAccessInfo, OptionalMoveBaseElementAccessInfo>::deref_mut_2(access_info),
+                    OptionalElementAccessInfo::deref_mut_2(access_info),
                 );
                 return true;
             }
         }
         let range = ElementAccessFeedback::transition_groups(feedback);
-        for group in rt::each(
-            ZoneVector::<ZoneVector<MapRef>>::begin_const(range),
-            ZoneVector::<ZoneVector<MapRef>>::end_const(range),
-        ) {
-            let target = OptionalRef::<MapRef>::from_ref_map_ref(*ZoneVector::<MapRef>::front_const(group));
-            rt::object!(optional_2<ElementAccessInfo, OptionalMoveBaseElementAccessInfo>, access_info = Self::compute_element_access_info(this, target.value(), access_mode));
-            if !OptionalStorageBaseElementAccessInfo::has_value_2(
-                access_info as *const OptionalStorageBaseElementAccessInfo,
+        for group in
+            rt::each(ZoneVector::<ZoneVector<MapRef>>::begin(range), ZoneVector::<ZoneVector<MapRef>>::end(range))
+        {
+            let target = OptionalMapRef::from_ref_map_ref(*ZoneVector::<MapRef>::front(group));
+            rt::object!(
+                OptionalElementAccessInfo,
+                access_info = Self::compute_element_access_info(this, target.value(), access_mode)
+            );
+            if !__optional_storage_base::<ElementAccessInfo, __optional_destruct_base<ElementAccessInfo>>::has_value(
+                access_info
+                    as *const __optional_storage_base<ElementAccessInfo, __optional_destruct_base<ElementAccessInfo>>,
             ) {
                 return false;
             }
             let mut i: usize = 1;
             while i < ZoneVector::<MapRef>::size(group) {
                 'next: {
-                    let map_ref = OptionalRef::<MapRef>::from_ref_map_ref(*ZoneVector::<MapRef>::index_const(group, i));
+                    let map_ref = OptionalMapRef::from_ref_map_ref(*ZoneVector::<MapRef>::index(group, i));
                     if !map_ref.has_value() {
                         break 'next;
                     }
                     ElementAccessInfo::add_transition_source(
-                        optional_2::<ElementAccessInfo, OptionalMoveBaseElementAccessInfo>::arrow_mut(access_info),
+                        OptionalElementAccessInfo::arrow_mut(access_info),
                         map_ref.value(),
                     );
                 }
                 i += 1;
             }
-            ZoneVector::<ElementAccessInfo>::push_back_3(
+            ZoneVector::<ElementAccessInfo>::push_back_copy_2(
                 access_infos,
-                optional_2::<ElementAccessInfo, OptionalMoveBaseElementAccessInfo>::deref_mut_2(access_info),
+                OptionalElementAccessInfo::deref_mut_2(access_info),
             );
         }
         true
@@ -1515,7 +1429,7 @@ impl AccessInfoFactory {
         receiver_map: MapRef,
         map: MapRef,
         name: NameRef,
-        holder: OptionalRef<JSObjectRef>,
+        holder: OptionalJSObjectRef,
         descriptor: InternalIndex,
         access_mode: AccessMode,
     ) {
@@ -1542,7 +1456,7 @@ impl AccessInfoFactory {
         } else {
             Type::non_internal()
         };
-        let mut field_map = OptionalRef::<MapRef>::new();
+        let mut field_map = OptionalMapRef::new();
         let mut unrecorded_dependencies = ZoneVector::<*const CompilationDependency>::new(Self::zone(this));
         let descriptors_field_type = JSHeapBroker::canonical_persistent_handle_field_type(
             Self::broker(this),
@@ -1551,7 +1465,7 @@ impl AccessInfoFactory {
         let descriptors_field_type_ref = try_make_ref_handle_object(
             Self::broker(this),
             Handle::<Object>::from_handle::<FieldType>(descriptors_field_type),
-            FlagsFooEnum::new(),
+            Flags::<u32, u32, u32>::new(),
         );
         if !descriptors_field_type_ref.has_value() {
             Self::invalid(ret, this);
@@ -1563,7 +1477,7 @@ impl AccessInfoFactory {
         let field_owner_map = MapRef::find_field_owner(&raw const map, Self::broker(this), descriptor);
         if details_representation.is_smi() {
             field_type = Type::signed_small();
-            ZoneVector::<*const CompilationDependency>::push_back_move(
+            ZoneVector::<*const CompilationDependency>::push_back(
                 &raw mut unrecorded_dependencies,
                 &mut CompilationDependencies::field_representation_dependency_off_the_record(
                     Self::dependencies(this),
@@ -1575,7 +1489,7 @@ impl AccessInfoFactory {
             );
         } else if details_representation.is_double() {
             field_type = (*(*this).type_cache).float64;
-            ZoneVector::<*const CompilationDependency>::push_back_move(
+            ZoneVector::<*const CompilationDependency>::push_back(
                 &raw mut unrecorded_dependencies,
                 &mut CompilationDependencies::field_representation_dependency_off_the_record(
                     Self::dependencies(this),
@@ -1598,7 +1512,7 @@ impl AccessInfoFactory {
                     AccessMode::Load | AccessMode::Has => {}
                 }
             }
-            ZoneVector::<*const CompilationDependency>::push_back_move(
+            ZoneVector::<*const CompilationDependency>::push_back(
                 &raw mut unrecorded_dependencies,
                 &mut CompilationDependencies::field_representation_dependency_off_the_record(
                     Self::dependencies(this),
@@ -1613,7 +1527,7 @@ impl AccessInfoFactory {
                 let maybe_field_map = try_make_ref::<Map, MapRef>(
                     Self::broker(this),
                     FieldType::as_class(descriptors_field_type.deref_field_type()),
-                    FlagsFooEnum::new(),
+                    Flags::<u32, u32, u32>::new(),
                 );
                 if !maybe_field_map.has_value() {
                     Self::invalid(ret, this);
@@ -1628,7 +1542,7 @@ impl AccessInfoFactory {
         }
         // TODO(turbofan): We may want to do this only depending on the use
         // of the access info.
-        ZoneVector::<*const CompilationDependency>::push_back_move(
+        ZoneVector::<*const CompilationDependency>::push_back(
             &raw mut unrecorded_dependencies,
             &mut CompilationDependencies::field_type_dependency_off_the_record(
                 Self::dependencies(this),
@@ -1647,7 +1561,7 @@ impl AccessInfoFactory {
                 descriptor,
             );
             if constness_dep.to_bool() {
-                ZoneVector::<*const CompilationDependency>::push_back(
+                ZoneVector::<*const CompilationDependency>::push_back_copy(
                     &raw mut unrecorded_dependencies,
                     optional::<*const CompilationDependency>::deref_mut(&raw mut constness_dep),
                 );
@@ -1662,7 +1576,7 @@ impl AccessInfoFactory {
                     field_owner_map,
                     field_map,
                     holder,
-                    OptionalRef::<MapRef>::new(),
+                    OptionalMapRef::new(),
                 );
                 return;
             }
@@ -1683,7 +1597,7 @@ impl AccessInfoFactory {
             field_owner_map,
             field_map,
             holder,
-            OptionalRef::<MapRef>::new(),
+            OptionalMapRef::new(),
         );
     }
 }
@@ -1697,7 +1611,7 @@ pub unsafe fn accessor_access_info_helper(
     receiver_map: MapRef,
     name: NameRef,
     holder_map: MapRef,
-    holder: OptionalRef<JSObjectRef>,
+    holder: OptionalJSObjectRef,
     access_mode: AccessMode,
     get_accessors: *mut function_2<Handle<Object>>,
 ) {
@@ -1709,10 +1623,10 @@ pub unsafe fn accessor_access_info_helper(
             DirectHandle::<PrototypeInfo>::from_handle(JSHeapBroker::canonical_persistent_handle::<PrototypeInfo>(
                 broker,
                 cast::<
-                    TaggedUnion<UnionPrototypeInfoSmi, TaggedObject>,
+                    TaggedUnionPrototypeInfo,
                     Tagged<PrototypeInfo>,
                     PrototypeInfo,
-                    UnionPrototypeInfoSmi,
+                    Union3<Smi, PrototypeInfo, PrototypeSharedClosureInfo>,
                 >(Map::prototype_info(MapRef::object(&raw const holder_map).arrow().arrow())),
             ));
         let module_namespace =
@@ -1721,7 +1635,7 @@ pub unsafe fn accessor_access_info_helper(
             >(
                 broker,
                 cast::<
-                    TaggedJSModuleNamespace,
+                    TaggedUnion<Union<JSModuleNamespace, Undefined>>,
                     Tagged<JSModuleNamespace>,
                     JSModuleNamespace,
                     Union<JSModuleNamespace, Undefined>,
@@ -1771,7 +1685,7 @@ pub unsafe fn accessor_access_info_helper(
             PropertyAccessInfo::invalid(ret, zone);
             return;
         }
-        let cell_ref = try_make_ref_handle::<Cell, CellRef>(broker, cell, FlagsFooEnum::new());
+        let cell_ref = try_make_ref_handle::<Cell, CellRef>(broker, cell, Flags::<u32, u32, u32>::new());
         if !cell_ref.has_value() {
             PropertyAccessInfo::invalid(ret, zone);
             return;
@@ -1787,8 +1701,8 @@ pub unsafe fn accessor_access_info_helper(
             zone,
             receiver_map,
             holder,
-            OptionalRef::<ObjectRef>::new(),
-            OptionalRef::<JSObjectRef>::new(),
+            OptionalObjectRef::new(),
+            OptionalJSObjectRef::new(),
         );
         return;
     }
@@ -1806,12 +1720,12 @@ pub unsafe fn accessor_access_info_helper(
             AccessorPair::setter_with_acquire_load_tag(accessors.arrow().arrow().arrow(), ACQUIRE_LOAD)
         },
     );
-    let accessor_ref = try_make_ref_handle_object(broker, accessor, FlagsFooEnum::new());
+    let accessor_ref = try_make_ref_handle_object(broker, accessor, Flags::<u32, u32, u32>::new());
     if !accessor_ref.has_value() {
         PropertyAccessInfo::invalid(ret, zone);
         return;
     }
-    let mut api_holder_ref = OptionalRef::<JSObjectRef>::new();
+    let mut api_holder_ref = OptionalJSObjectRef::new();
     if !is_js_function(accessor.deref_object()) {
         rt::local!(
             CallOptimization,
@@ -1843,7 +1757,8 @@ pub unsafe fn accessor_access_info_helper(
             return;
         }
         if !api_holder.base.is_null() {
-            api_holder_ref = try_make_ref_handle::<JSObject, JSObjectRef>(broker, api_holder, FlagsFooEnum::new());
+            api_holder_ref =
+                try_make_ref_handle::<JSObject, JSObjectRef>(broker, api_holder, Flags::<u32, u32, u32>::new());
             if !api_holder_ref.has_value() {
                 PropertyAccessInfo::invalid(ret, zone);
                 return;
@@ -1857,7 +1772,7 @@ pub unsafe fn accessor_access_info_helper(
             let cached_property_name_ref = try_make_ref::<Name, NameRef>(
                 broker,
                 *optional::<Tagged<Name>>::value_mut(&raw mut cached_property_name),
-                FlagsFooEnum::new(),
+                Flags::<u32, u32, u32>::new(),
             );
             if cached_property_name_ref.has_value() {
                 AccessInfoFactory::compute_property_access_info(
@@ -1866,7 +1781,7 @@ pub unsafe fn accessor_access_info_helper(
                     holder_map,
                     cached_property_name_ref.value(),
                     access_mode,
-                    OptionalRef::<ObjectRef>::from_nullopt_t(NULLOPT),
+                    OptionalObjectRef::from_nullopt_t(NULLOPT),
                 );
                 if !PropertyAccessInfo::is_invalid(ret) {
                     return;
@@ -1891,7 +1806,7 @@ pub unsafe fn accessor_access_info_helper(
             zone,
             receiver_map,
             holder,
-            OptionalRef::<ObjectRef>::from_ref_object_ref(accessor_ref.value_object_ref()),
+            OptionalObjectRef::from_ref_object_ref(accessor_ref.value_object_ref()),
             api_holder_ref,
         );
     }
@@ -1904,7 +1819,7 @@ impl AccessInfoFactory {
         receiver_map: MapRef,
         name: NameRef,
         holder_map: MapRef,
-        holder: OptionalRef<JSObjectRef>,
+        holder: OptionalJSObjectRef,
         mut descriptor: InternalIndex,
         access_mode: AccessMode,
     ) {
@@ -1963,10 +1878,7 @@ impl ComputeAccessorDescriptorAccessInfoClosure {
     }
 }
 
-impl Call<Handle<Object>, 0> for ComputeAccessorDescriptorAccessInfoClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) -> Handle<Object> { ComputeAccessorDescriptorAccessInfoClosure::call(this) }
-}
+rt::forward!(ComputeAccessorDescriptorAccessInfoClosure as Call<Handle<Object>, 0, (), ()>: call(this: *const Self) -> Handle<Object> = Self::call);
 
 impl AccessInfoFactory {
     pub unsafe fn compute_dictionary_proto_access_info(
@@ -2012,7 +1924,7 @@ impl AccessInfoFactory {
                 receiver_map,
                 name,
                 HeapObjectRef::map(&raw const holder.base.base, Self::broker(this)),
-                OptionalRef::<JSObjectRef>::from_ref_js_object_ref(holder),
+                OptionalJSObjectRef::from_ref_js_object_ref(holder),
                 access_mode,
                 {
                     function_2::<Handle<Object>>::construct::<ComputeDictionaryProtoAccessInfoClosure>(
@@ -2045,16 +1957,13 @@ impl ComputeDictionaryProtoAccessInfoClosure {
     }
 }
 
-impl Call<Handle<Object>, 0> for ComputeDictionaryProtoAccessInfoClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) -> Handle<Object> { ComputeDictionaryProtoAccessInfoClosure::call(this) }
-}
+rt::forward!(ComputeDictionaryProtoAccessInfoClosure as Call<Handle<Object>, 0, (), ()>: call(this: *const Self) -> Handle<Object> = Self::call);
 
 impl AccessInfoFactory {
     pub unsafe fn try_load_property_details(
         this: *const Self,
         map: MapRef,
-        maybe_holder: OptionalRef<JSObjectRef>,
+        maybe_holder: OptionalJSObjectRef,
         name: NameRef,
         index_out: *mut InternalIndex,
         details_out: *mut PropertyDetails,
@@ -2113,7 +2022,7 @@ pub unsafe fn try_compute_dictionary_data_field_access_info(
     zone: *mut Zone,
     map: MapRef,
     name: NameRef,
-    handler: OptionalRef<ObjectRef>,
+    handler: OptionalObjectRef,
 ) {
     if !handler.has_value()
         || !ObjectRef::is_smi(ArrowOperatorHelper::<ObjectRef>::arrow(&mut handler.arrow_object_ref()))
@@ -2137,14 +2046,15 @@ pub unsafe fn try_compute_dictionary_data_field_access_info(
     );
     let smi_value = smi_handler.value();
     if !matches!(LoadHandler::get_handler_kind(smi_handler), LoadHandlerKind::Normal)
-        || !BitFieldBool6U32::decode::<{ BitFieldBool6U32::MASK_BOOL }>(smi_value as u32)
+        || !<BitField<bool, 6, 1>>::decode::<{ <BitField<bool, 6, 1>>::MASK_BOOL }>(smi_value as u32)
     {
         PropertyAccessInfo::invalid(ret, zone);
         return;
     }
-    let index =
-        BitFieldU32_7_23::decode_u32_3::<{ BitFieldU32_7_23::MASK_U32 }, { BIT_FIELD_SHIFT_7 }>(smi_value as u32);
-    if index == BitFieldU32_7_23::MAX {
+    let index = BitField::<u32, 7, 23, u32>::decode::<{ BitField::<u32, 7, 23, u32>::MASK_U32 }, { BIT_FIELD_SHIFT_7 }>(
+        smi_value as u32,
+    );
+    if index == BitField::<u32, 7, 23, u32>::MAX {
         PropertyAccessInfo::invalid(ret, zone);
         return;
     }
@@ -2152,7 +2062,7 @@ pub unsafe fn try_compute_dictionary_data_field_access_info(
         ret,
         zone,
         map,
-        OptionalRef::<JSObjectRef>::new(),
+        OptionalJSObjectRef::new(),
         InternalIndex::new(index as usize),
         name,
     );
@@ -2165,7 +2075,7 @@ impl AccessInfoFactory {
         mut map: MapRef,
         name: NameRef,
         access_mode: AccessMode,
-        handler: OptionalRef<ObjectRef>,
+        handler: OptionalObjectRef,
     ) {
         check!(NameRef::is_unique_name(&raw const name), c"name.IsUniqueName()");
         // Dictionary property const tracking is unsupported with concurrent inlining.
@@ -2198,7 +2108,7 @@ impl AccessInfoFactory {
         let fast_mode_prototype_on_chain = false;
         // Remember the receiver map. We use {map} as loop variable.
         let receiver_map = map;
-        let mut holder = OptionalRef::<JSObjectRef>::new();
+        let mut holder = OptionalJSObjectRef::new();
         // Perform the implicit ToObject for primitives here.
         // Implemented according to ES6 section 7.3.2 GetV (V, P).
         // Note: Keep sync'd with
@@ -2219,7 +2129,7 @@ impl AccessInfoFactory {
             );
         }
         loop {
-            let mut details = PropertyDetails::empty(PropertyCellType::NoCell);
+            let mut details = PropertyDetails::empty(PropertyCellType::NO_CELL);
             let mut index = InternalIndex::not_found();
             if !Self::try_load_property_details(this, map, holder, name, &raw mut index, &raw mut details) {
                 Self::invalid(ret, this);
@@ -2405,8 +2315,7 @@ impl AccessInfoFactory {
                 return;
             }
             check!(ObjectRef::is_js_object(&raw const prototype.base), c"prototype.IsJSObject()");
-            holder =
-                OptionalRef::<JSObjectRef>::from_ref_js_object_ref(ObjectRef::as_js_object(&raw const prototype.base));
+            holder = OptionalJSObjectRef::from_ref_js_object_ref(ObjectRef::as_js_object(&raw const prototype.base));
             map = map_prototype_map;
             if !can_inline_property_access(map, access_mode) {
                 Self::invalid(ret, this);
@@ -2438,7 +2347,7 @@ impl AccessInfoFactory {
             Self::merge_property_access_infos(this, t, access_mode, &raw mut merged_access_infos);
         }
         if ZoneVector::<PropertyAccessInfo>::size(&raw const merged_access_infos) == 1 {
-            let result = ZoneVector::<PropertyAccessInfo>::front(&raw mut merged_access_infos);
+            let result = ZoneVector::<PropertyAccessInfo>::front_mut(&raw mut merged_access_infos);
             if !PropertyAccessInfo::is_invalid(result) {
                 PropertyAccessInfo::record_dependencies(result, Self::dependencies(this));
                 PropertyAccessInfo::construct_copy(ret, result);
@@ -2452,8 +2361,8 @@ impl AccessInfoFactory {
 impl PropertyAccessInfo {
     pub unsafe fn record_dependencies(this: *mut Self, dependencies: *mut CompilationDependencies) {
         for d in rt::values(
-            ZoneVector::<*const CompilationDependency>::begin(&raw mut (*this).unrecorded_dependencies),
-            ZoneVector::<*const CompilationDependency>::end(&raw mut (*this).unrecorded_dependencies),
+            ZoneVector::<*const CompilationDependency>::begin_mut(&raw mut (*this).unrecorded_dependencies),
+            ZoneVector::<*const CompilationDependency>::end_mut(&raw mut (*this).unrecorded_dependencies),
         ) {
             CompilationDependencies::record_dependency(dependencies, d);
         }
@@ -2479,16 +2388,18 @@ impl AccessInfoFactory {
             rt::local!(t = ZoneVector::<PropertyAccessInfo>::construct_copy(access_infos));
             Self::merge_property_access_infos(this, t, access_mode, result);
         }
-        for info in
-            rt::each(ZoneVector::<PropertyAccessInfo>::begin(result), ZoneVector::<PropertyAccessInfo>::end(result))
-        {
+        for info in rt::each(
+            ZoneVector::<PropertyAccessInfo>::begin_mut(result),
+            ZoneVector::<PropertyAccessInfo>::end_mut(result),
+        ) {
             if PropertyAccessInfo::is_invalid(info) {
                 return false;
             }
         }
-        for info in
-            rt::each(ZoneVector::<PropertyAccessInfo>::begin(result), ZoneVector::<PropertyAccessInfo>::end(result))
-        {
+        for info in rt::each(
+            ZoneVector::<PropertyAccessInfo>::begin_mut(result),
+            ZoneVector::<PropertyAccessInfo>::end_mut(result),
+        ) {
             PropertyAccessInfo::record_dependencies(info, Self::dependencies(this));
         }
         true
@@ -2500,8 +2411,8 @@ impl AccessInfoFactory {
         access_mode: AccessMode,
         result: *mut ZoneVector<PropertyAccessInfo>,
     ) {
-        let mut it = ZoneVector::<PropertyAccessInfo>::begin(infos);
-        let end = ZoneVector::<PropertyAccessInfo>::end(infos);
+        let mut it = ZoneVector::<PropertyAccessInfo>::begin_mut(infos);
+        let end = ZoneVector::<PropertyAccessInfo>::end_mut(infos);
         while it != end {
             let mut merged = false;
             let mut ot = it.add(1);
@@ -2513,7 +2424,7 @@ impl AccessInfoFactory {
                 ot = ot.add(1);
             }
             if !merged {
-                ZoneVector::<PropertyAccessInfo>::push_back_3(result, it);
+                ZoneVector::<PropertyAccessInfo>::push_back_copy_2(result, it);
             }
             it = it.add(1);
         }
@@ -2537,14 +2448,14 @@ pub unsafe fn generalize_elements_kind(
         this_kind = get_holey_elements_kind(this_kind);
     }
     if this_kind == that_kind {
-        return just::<ElementsKind>(this_kind);
+        return just_copy::<ElementsKind>(this_kind);
     }
     if is_double_elements_kind(that_kind) == is_double_elements_kind(this_kind) {
         if is_more_general_elements_kind_transition(that_kind, this_kind) {
-            return just::<ElementsKind>(this_kind);
+            return just_copy::<ElementsKind>(this_kind);
         }
         if is_more_general_elements_kind_transition(this_kind, that_kind) {
-            return just::<ElementsKind>(that_kind);
+            return just_copy::<ElementsKind>(that_kind);
         }
     }
     nothing_elements_kind()
@@ -2552,45 +2463,44 @@ pub unsafe fn generalize_elements_kind(
 
 impl AccessInfoFactory {
     pub unsafe fn consolidate_element_load(
-        ret: *mut optional_2<ElementAccessInfo, OptionalMoveBaseElementAccessInfo>,
+        ret: *mut OptionalElementAccessInfo,
         this: *const Self,
         feedback: *const ElementAccessFeedback,
     ) {
         if ZoneVector::<ZoneVector<MapRef>>::empty(ElementAccessFeedback::transition_groups(feedback)) {
-            *ret = optional_2::<ElementAccessInfo, OptionalMoveBaseElementAccessInfo>::new();
+            *ret = OptionalElementAccessInfo::new();
             return;
         }
-        let first_map = *ZoneVector::<MapRef>::front_const(ZoneVector::<ZoneVector<MapRef>>::front_const(
+        let first_map = *ZoneVector::<MapRef>::front(ZoneVector::<ZoneVector<MapRef>>::front(
             ElementAccessFeedback::transition_groups(feedback),
         ));
         let instance_type = MapRef::instance_type(&raw const first_map);
         let mut elements_kind = MapRef::elements_kind(&raw const first_map);
         let mut maps = ZoneVector::<MapRef>::new(Self::zone(this));
         let range = ElementAccessFeedback::transition_groups(feedback);
-        for group in rt::each(
-            ZoneVector::<ZoneVector<MapRef>>::begin_const(range),
-            ZoneVector::<ZoneVector<MapRef>>::end_const(range),
-        ) {
-            for map in rt::values(ZoneVector::<MapRef>::begin_const(group), ZoneVector::<MapRef>::end_const(group)) {
+        for group in
+            rt::each(ZoneVector::<ZoneVector<MapRef>>::begin(range), ZoneVector::<ZoneVector<MapRef>>::end(range))
+        {
+            for map in rt::values(ZoneVector::<MapRef>::begin(group), ZoneVector::<MapRef>::end(group)) {
                 if MapRef::instance_type(&raw const map) != instance_type
                     || !MapRef::can_inline_element_access(&raw const map)
                 {
-                    *ret = optional_2::<ElementAccessInfo, OptionalMoveBaseElementAccessInfo>::new();
+                    *ret = OptionalElementAccessInfo::new();
                     return;
                 }
                 if !Maybe::<ElementsKind>::to(
                     &generalize_elements_kind(elements_kind, MapRef::elements_kind(&raw const map)),
                     &raw mut elements_kind,
                 ) {
-                    *ret = optional_2::<ElementAccessInfo, OptionalMoveBaseElementAccessInfo>::new();
+                    *ret = OptionalElementAccessInfo::new();
                     return;
                 }
-                ZoneVector::<MapRef>::push_back(&raw mut maps, &raw const map);
+                ZoneVector::<MapRef>::push_back_copy(&raw mut maps, &raw const map);
             }
         }
         {
             rt::local!(t = ElementAccessInfo::construct(&raw mut maps, elements_kind, Self::zone(this)));
-            optional_2::<ElementAccessInfo, OptionalMoveBaseElementAccessInfo>::construct_from_v(ret, t);
+            OptionalElementAccessInfo::construct_from_v(ret, t);
         }
     }
 
@@ -2675,9 +2585,9 @@ impl AccessInfoFactory {
                 field_representation,
                 field_type,
                 map,
-                OptionalRef::<MapRef>::new(),
-                OptionalRef::<JSObjectRef>::new(),
-                OptionalRef::<MapRef>::new(),
+                OptionalMapRef::new(),
+                OptionalJSObjectRef::new(),
+                OptionalMapRef::new(),
             );
             return;
         }
@@ -2695,7 +2605,7 @@ impl AccessInfoFactory {
     ) {
         // Check whether we're accessing the `length` property in a TypedArray
         // prototype.
-        if (*V8_FLAGS.p()).typed_array_length_loading.to_bool()
+        if V8_FLAGS.typed_array_length_loading.to_bool()
             && MapRef::is_js_typed_array_map(&raw const receiver_map)
             && !MapRef::is_js_detached_typed_array_map(&raw const receiver_map)
             && !is_rab_gsab_typed_array_elements_kind(MapRef::elements_kind(&raw const receiver_map))
@@ -2725,7 +2635,7 @@ impl AccessInfoFactory {
                         && SharedFunctionInfo::builtin_id(JSFunction::shared(getter.arrow()).arrow())
                             == builtin::TypedArrayPrototypeLength
                     {
-                        if (*V8_FLAGS.p()).turbolev.to_bool()
+                        if V8_FLAGS.turbolev.to_bool()
                             || CompilationDependencies::depend_on_array_buffer_detaching_protector(
                                 JSHeapBroker::dependencies((*this).broker),
                             )
@@ -2737,7 +2647,7 @@ impl AccessInfoFactory {
                                 Self::dependencies(this),
                                 receiver_map,
                                 WhereToStart::StartAtPrototype,
-                                OptionalRef::<JSObjectRef>::from_ref_js_object_ref(holder),
+                                OptionalJSObjectRef::from_ref_js_object_ref(holder),
                             );
                             PropertyAccessInfo::typed_array_length(ret, Self::zone(this), receiver_map);
                             return;
@@ -2754,7 +2664,7 @@ impl AccessInfoFactory {
         this: *const Self,
         map: MapRef,
         name: NameRef,
-        holder: OptionalRef<JSObjectRef>,
+        holder: OptionalJSObjectRef,
         attrs: PropertyAttributes,
     ) {
         // Check if the {map} has a data transition with the given {name}.
@@ -2768,7 +2678,8 @@ impl AccessInfoFactory {
             Self::invalid(ret, this);
             return;
         }
-        let maybe_transition_map = try_make_ref::<Map, MapRef>(Self::broker(this), transition, FlagsFooEnum::new());
+        let maybe_transition_map =
+            try_make_ref::<Map, MapRef>(Self::broker(this), transition, Flags::<u32, u32, u32>::new());
         if !maybe_transition_map.has_value() {
             Self::invalid(ret, this);
             return;
@@ -2796,11 +2707,11 @@ impl AccessInfoFactory {
         }
         let field_index = FieldIndex::for_details(MapRef::object(&raw const transition_map).deref(), details);
         let mut field_type = Type::non_internal();
-        let mut field_map = OptionalRef::<MapRef>::new();
+        let mut field_map = OptionalMapRef::new();
         let mut unrecorded_dependencies = ZoneVector::<*const CompilationDependency>::new(Self::zone(this));
         if details_representation.is_smi() {
             field_type = Type::signed_small();
-            ZoneVector::<*const CompilationDependency>::push_back_move(
+            ZoneVector::<*const CompilationDependency>::push_back(
                 &raw mut unrecorded_dependencies,
                 &mut CompilationDependencies::field_representation_dependency_off_the_record(
                     Self::dependencies(this),
@@ -2812,7 +2723,7 @@ impl AccessInfoFactory {
             );
         } else if details_representation.is_double() {
             field_type = (*(*this).type_cache).float64;
-            ZoneVector::<*const CompilationDependency>::push_back_move(
+            ZoneVector::<*const CompilationDependency>::push_back(
                 &raw mut unrecorded_dependencies,
                 &mut CompilationDependencies::field_representation_dependency_off_the_record(
                     Self::dependencies(this),
@@ -2833,7 +2744,7 @@ impl AccessInfoFactory {
             let descriptors_field_type_ref = try_make_ref_handle_object(
                 Self::broker(this),
                 Handle::<Object>::from_handle::<FieldType>(descriptors_field_type),
-                FlagsFooEnum::new(),
+                Flags::<u32, u32, u32>::new(),
             );
             if !descriptors_field_type_ref.has_value() {
                 Self::invalid(ret, this);
@@ -2846,7 +2757,7 @@ impl AccessInfoFactory {
                 Self::invalid(ret, this);
                 return;
             }
-            ZoneVector::<*const CompilationDependency>::push_back_move(
+            ZoneVector::<*const CompilationDependency>::push_back(
                 &raw mut unrecorded_dependencies,
                 &mut CompilationDependencies::field_representation_dependency_off_the_record(
                     Self::dependencies(this),
@@ -2857,7 +2768,7 @@ impl AccessInfoFactory {
                 ),
             );
             if is_class(descriptors_field_type.deref_field_type()) {
-                ZoneVector::<*const CompilationDependency>::push_back_move(
+                ZoneVector::<*const CompilationDependency>::push_back(
                     &raw mut unrecorded_dependencies,
                     &mut CompilationDependencies::field_type_dependency_off_the_record(
                         Self::dependencies(this),
@@ -2871,7 +2782,7 @@ impl AccessInfoFactory {
                 let maybe_field_map = try_make_ref::<Map, MapRef>(
                     Self::broker(this),
                     FieldType::as_class(descriptors_field_type.deref_field_type()),
-                    FlagsFooEnum::new(),
+                    Flags::<u32, u32, u32>::new(),
                 );
                 if !maybe_field_map.has_value() {
                     Self::invalid(ret, this);
@@ -2882,7 +2793,7 @@ impl AccessInfoFactory {
                 // add a stability dependency. This happens on use in the access builder.
             }
         }
-        ZoneVector::<*const CompilationDependency>::push_back_move(
+        ZoneVector::<*const CompilationDependency>::push_back(
             &raw mut unrecorded_dependencies,
             &mut CompilationDependencies::transition_dependency_off_the_record(
                 Self::dependencies(this),
@@ -2903,7 +2814,7 @@ impl AccessInfoFactory {
                     number,
                 );
                 if constness_dep.to_bool() {
-                    ZoneVector::<*const CompilationDependency>::push_back(
+                    ZoneVector::<*const CompilationDependency>::push_back_copy(
                         &raw mut unrecorded_dependencies,
                         optional::<*const CompilationDependency>::deref_mut(&raw mut constness_dep),
                     );
@@ -2918,7 +2829,7 @@ impl AccessInfoFactory {
                         transition_map,
                         field_map,
                         holder,
-                        OptionalRef::<MapRef>::from_ref_map_ref(transition_map),
+                        OptionalMapRef::from_ref_map_ref(transition_map),
                     );
                     return;
                 }
@@ -2937,7 +2848,7 @@ impl AccessInfoFactory {
                     transition_map,
                     field_map,
                     holder,
-                    OptionalRef::<MapRef>::from_ref_map_ref(transition_map),
+                    OptionalMapRef::from_ref_map_ref(transition_map),
                 );
             }
         }

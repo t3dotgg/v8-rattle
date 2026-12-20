@@ -9,27 +9,24 @@
 //
 // From third_party/libc++/src/include/__numeric/accumulate.h, third_party/libc++/src/include/__numeric/iota.h
 
-use crate::lib::deque::{DequeIteratorDeoptimizationLiteral, eq_2};
+use crate::lib::deque::{__deque_iterator, eq_2};
 use crate::lib::iterator::{__wrap_iter, eq_wrap_iter_wrap_iter};
 use crate::src::compiler::turboshaft::index::OpIndex;
-use crate::src::compiler::turboshaft::operations::{DecideObjectIsSmiClosure, IsSmiDecision};
-use crate::src::heap::cppgc_internal::compactor::UpdateHeapResidencyClosure;
+use crate::src::compiler::turboshaft::operations::IsSmiDecision;
 use crate::src::heap::cppgc_internal::heap_page::BasePage;
 use crate::src::heap::cppgc_internal::heap_space::NormalPageSpace;
 use crate::src::heap::cppgc_js::cpp_heap::ReportCustomSpaceStatisticsClosure;
 use crate::src::objects::deoptimization_data::DeoptimizationLiteral;
-use crate::src::utils::bit_vector::CountClosure;
-use crate::src::wasm::wasm_deopt_data::SerializeClosure;
 
 #[inline]
 pub unsafe fn accumulate_op_index(
     mut __first: *const OpIndex,
     __last: *const OpIndex,
     mut __init: IsSmiDecision,
-    __binary_op: DecideObjectIsSmiClosure,
+    __binary_op: impl Fn(IsSmiDecision, OpIndex) -> IsSmiDecision + Copy,
 ) -> IsSmiDecision {
     while __first != __last {
-        __init = DecideObjectIsSmiClosure::call(&raw const __binary_op, __init, *__first);
+        __init = __binary_op(__init, *__first);
         __first = __first.add(1);
     }
     __init
@@ -37,14 +34,18 @@ pub unsafe fn accumulate_op_index(
 
 #[inline]
 pub unsafe fn accumulate_deoptimization_literal(
-    mut __first: DequeIteratorDeoptimizationLiteral,
-    __last: DequeIteratorDeoptimizationLiteral,
+    mut __first: __deque_iterator<
+        DeoptimizationLiteral,
+        *const DeoptimizationLiteral,
+        *const *const DeoptimizationLiteral,
+    >,
+    __last: __deque_iterator<DeoptimizationLiteral, *const DeoptimizationLiteral, *const *const DeoptimizationLiteral>,
     mut __init: usize,
-    __binary_op: SerializeClosure,
+    __binary_op: impl Fn(usize, *const DeoptimizationLiteral) -> usize + Copy,
 ) -> usize {
     while !eq_2::<DeoptimizationLiteral>(__first, __last) {
-        __init = SerializeClosure::call(&raw const __binary_op, __init, __first.deref());
-        DequeIteratorDeoptimizationLiteral::inc_2::<32>(&raw mut __first);
+        __init = __binary_op(__init, __first.deref());
+        __deque_iterator::<DeoptimizationLiteral, *const DeoptimizationLiteral, *const *const DeoptimizationLiteral>::inc::<32>(&raw mut __first);
     }
     __init
 }
@@ -69,10 +70,10 @@ pub unsafe fn accumulate_normal_page_space(
     mut __first: __wrap_iter<*const *mut NormalPageSpace>,
     __last: __wrap_iter<*const *mut NormalPageSpace>,
     mut __init: u32,
-    __binary_op: UpdateHeapResidencyClosure,
+    __binary_op: impl Fn(usize, *const NormalPageSpace) -> usize + Copy,
 ) -> u32 {
     while !eq_wrap_iter_wrap_iter::<*mut NormalPageSpace>(__first, __last) {
-        __init = UpdateHeapResidencyClosure::call(&raw const __binary_op, __init as usize, *__first.deref()) as u32;
+        __init = __binary_op(__init as usize, *__first.deref()) as u32;
         __wrap_iter::<*const *mut NormalPageSpace>::inc(&raw mut __first);
     }
     __init
@@ -83,10 +84,10 @@ pub unsafe fn accumulate_usize(
     mut __first: *mut usize,
     __last: *mut usize,
     mut __init: i32,
-    __binary_op: CountClosure,
+    __binary_op: impl Fn(i32, usize) -> i32 + Copy,
 ) -> i32 {
     while __first != __last {
-        __init = CountClosure::call(&raw const __binary_op, __init, *__first);
+        __init = __binary_op(__init, *__first);
         __first = __first.add(1);
     }
     __init

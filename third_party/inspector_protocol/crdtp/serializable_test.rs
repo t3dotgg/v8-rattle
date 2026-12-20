@@ -7,12 +7,13 @@
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::iterator::__wrap_iter;
 use crate::lib::memory::{UniquePtrSerializableTestYieldsContentsTest, allocator, make_unique};
-use crate::lib::string::basic_string;
-use crate::lib::tuple::{TupleI32I32I32_3, TupleI32I32I32_5};
-use crate::lib::vector::VectorWasmType;
+use crate::lib::string::string;
+use crate::lib::tuple::{TupleI32I32I32, tuple};
+use crate::lib::vector::vector;
 use crate::test_::unittests::copies::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::elements_are_i32;
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::{
-    ElementsAreMatcher, PredicateFormatterFromMatcher, elements_are_2, make_predicate_formatter_from_matcher_2,
+    ElementsAreMatcher, PredicateFormatterFromMatcher, PredicateFormatterFromMatcherI32, elements_are_2,
+    make_predicate_formatter_from_matcher_2,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
@@ -21,7 +22,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{get_test_type_id, make_and_register_test_info};
 use crate::third_party::inspector_protocol::crdtp::serializable::Serializable;
@@ -35,31 +36,32 @@ use crate::third_party::inspector_protocol::crdtp::serializable::Serializable;
 #[derive(Clone, Copy)]
 pub struct SimpleExample {
     pub base: Serializable,
-    pub contents: VectorWasmType,
+    pub contents: vector<u8, allocator<u8>>,
 }
 
 impl SimpleExample {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.vptr = &raw const SIMPLE_EXAMPLE_VTABLE.0.0.slots as *const rt::Table;
-        VectorWasmType::destroy(&raw mut (*this).contents);
+        (*this).base.vptr = rt::table!(SIMPLE_EXAMPLE_VTABLE);
+        vector::<u8, allocator<u8>>::destroy(&raw mut (*this).contents);
         Serializable::destroy(this as *mut Serializable);
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, contents: *const VectorWasmType) {
-        *(this as *mut Serializable) = Serializable::new();
-        (*this).base.vptr = &raw const SIMPLE_EXAMPLE_VTABLE.0.0.slots as *const rt::Table;
-        VectorWasmType::construct_copy_vector(&raw mut (*this).contents, contents);
+    pub unsafe fn new(contents: *const vector<u8, allocator<u8>>) -> Self {
+        let mut this =
+            Self { base: Serializable::new(), contents: vector::<u8, allocator<u8>>::new_copy_vector(contents) };
+        this.base.vptr = rt::table!(SIMPLE_EXAMPLE_VTABLE);
+        this
     }
 
     #[inline]
-    pub unsafe fn append_serialized(this: *const Self, out: *mut VectorWasmType) {
-        VectorWasmType::insert_with_last_str___wrap_iter_2(
+    pub unsafe fn append_serialized(this: *const Self, out: *mut vector<u8, allocator<u8>>) {
+        vector::<u8, allocator<u8>>::insert_copy_with_last_str_wrap_iter_2(
             out,
-            __wrap_iter::<*const u8>::from_ptr(VectorWasmType::end(out)),
-            VectorWasmType::begin_const(&raw const (*this).contents),
-            VectorWasmType::end_const(&raw const (*this).contents),
+            __wrap_iter::<*const u8>::from_ptr(vector::<u8, allocator<u8>>::end_mut(out)),
+            vector::<u8, allocator<u8>>::begin(&raw const (*this).contents),
+            vector::<u8, allocator<u8>>::end(&raw const (*this).contents),
         );
     }
 }
@@ -67,7 +69,7 @@ impl SimpleExample {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SimpleExampleVtable {
-    pub append_serialized: unsafe fn(*const SimpleExample, *mut VectorWasmType),
+    pub append_serialized: unsafe fn(*const SimpleExample, *mut vector<u8, allocator<u8>>),
     pub destroy: unsafe fn(*mut SimpleExample),
     pub delete: unsafe fn(*mut SimpleExample),
 }
@@ -98,28 +100,23 @@ pub struct SerializableTestYieldsContentsTest {
 
 impl SerializableTestYieldsContentsTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::object!(
-            contents = VectorWasmType::construct_from_initializer_list_initializer_list_2(initializer_list::<u8> {
-                __begin: &[1u8, 2, 3] as *const [u8; 3] as *const u8,
-                __size: 3
-            })
-        );
-        rt::object!(foo = SimpleExample::construct(contents));
-        SimpleExample::append_serialized(foo, contents); // Yields contents by appending.
+        rt::scoped!(vector<u8, allocator<u8>>, contents = vector::<u8, allocator<u8>>::from_initializer_list_initializer_list(initializer_list::<u8>::of(&[1, 2, 3])));
+        rt::scoped!(SimpleExample, foo = SimpleExample::new(&raw const contents));
+        SimpleExample::append_serialized(&raw const foo, &raw mut contents); // Yields contents by appending.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher::<ElementsAreMatcher<TupleI32I32I32_3>>::call::<
-                VectorWasmType,
-                ElementsAreMatcher<TupleI32I32I32_3>,
+            PredicateFormatterFromMatcher::<ElementsAreMatcher<TupleI32I32I32>>::call::<
+                vector<u8, allocator<u8>>,
+                ElementsAreMatcher<TupleI32I32I32>,
                 6,
                 (),
             >(
                 &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<TupleI32I32I32_3>>(
-                    elements_are_2::<i32>(1, 2, 3, 1, 2, 3),
-                ),
+                &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<TupleI32I32I32>>(elements_are_2::<i32>(
+                    1, 2, 3, 1, 2, 3,
+                )),
                 c"contents".as_ptr(),
-                contents,
+                &raw const contents,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -143,20 +140,20 @@ impl SerializableTestYieldsContentsTest {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t, VectorWasmType);
-                PredicateFormatterFromMatcher::<ElementsAreMatcher<TupleI32I32I32_5>>::call::<
-                    VectorWasmType,
-                    ElementsAreMatcher<TupleI32I32I32_5>,
+                rt::temp!(t, vector<u8, allocator<u8>>);
+                PredicateFormatterFromMatcherI32::call::<
+                    vector<u8, allocator<u8>>,
+                    ElementsAreMatcher<tuple<i32, i32, i32>>,
                     3,
                     (),
                 >(
                     &raw mut gtest_ar,
-                    &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<TupleI32I32I32_5>>(elements_are_i32(
-                        1, 2, 3,
-                    )),
+                    &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<tuple<i32, i32, i32>>>(
+                        elements_are_i32(1, 2, 3),
+                    ),
                     c"foo.Serialize()".as_ptr(),
                     {
-                        Serializable::serialize(t.p(), foo as *const Serializable);
+                        Serializable::serialize(t.p(), &raw const foo.base);
                         t.live()
                     },
                 );
@@ -186,31 +183,20 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrSerializableTestYieldsContentsTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"SerializableTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"SerializableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"YieldsContents".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../third_party/inspector_protocol/crdtp/serializable_test.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    32,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../third_party/inspector_protocol/crdtp/serializable_test.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                32,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../third_party/inspector_protocol/crdtp/serializable_test.cc".as_ptr(),
@@ -220,10 +206,15 @@ pub unsafe fn start_test_info() {
                 c"../../third_party/inspector_protocol/crdtp/serializable_test.cc".as_ptr(),
                 32,
             ),
-            UniquePtrSerializableTestYieldsContentsTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<SerializableTestYieldsContentsTest>>(TestFactoryImplVtable::<SerializableTestYieldsContentsTest>::new_serializable_test_yields_contents_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrSerializableTestYieldsContentsTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<SerializableTestYieldsContentsTest>,
+                    UniquePtrSerializableTestYieldsContentsTest,
+                >(
+                    TestFactoryImpl::<SerializableTestYieldsContentsTest>::new_serializable_test_yields_contents_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -232,7 +223,7 @@ impl SerializableTestYieldsContentsTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const SERIALIZABLE_TEST_YIELDS_CONTENTS_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(SERIALIZABLE_TEST_YIELDS_CONTENTS_TEST_VTABLE);
     }
 
     #[inline]

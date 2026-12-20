@@ -8,11 +8,12 @@ use crate::lib::memory::{
     UniquePtrRootsTestTestHeapNumberListTest, UniquePtrRootsTestTestHeapRootsNotReadOnlyTest,
     UniquePtrRootsTestTestReadOnlyRootsTest, allocator, make_unique,
 };
-use crate::lib::string::basic_string;
-use crate::src::base::logging::{check_eq_4, cmp_eq_impl_object, v8_fatal};
+use crate::lib::string::string;
+use crate::src::base::logging::{check_eq_4, cmp_eq_impl_object_2, v8_fatal};
 use crate::src::common::globals::AllocationSpace;
-use crate::src::copies::base::logging;
-use crate::src::copies::base::logging::{cmp_eq_impl_allocation_space, cmp_eq_impl_shared_function_info_2, cmp_eq_impl_smi};
+use crate::src::copies::base::logging::{
+    cmp_eq_impl_allocation_space, cmp_eq_impl_object_object, cmp_eq_impl_object_smi, cmp_eq_impl_shared_function_info_2,
+};
 use crate::src::execution::isolate::Isolate;
 use crate::src::handles::handles::{DirectHandle, Handle};
 use crate::src::heap::base_page::BasePage;
@@ -46,15 +47,12 @@ use crate::src::roots::roots::{ReadOnlyRoots, RootIndex, inc};
 use crate::src::wasm::wasm_objects::WasmDispatchTable;
 use crate::test_::unittests::copies::src::base::logging::{cmp_eq_impl_heap_object_object, cmp_ne_impl_allocation_space};
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_test_with_isolate_with_internal_isolate_mixin;
-use crate::test_::unittests::test_utils::{
-    WithInternalIsolateMixin, WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-    WithIsolateScopeMixinVtable,
-};
+use crate::test_::unittests::test_utils::{InternalTestWithIsolate, TestWithIsolate};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolverTestWithIsolate, TestFactoryBase, TestFactoryImplVtable,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
 
@@ -72,20 +70,12 @@ pub unsafe fn get_space_from_object(object: TaggedObject) -> AllocationSpace {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RootsTestTestReadOnlyRootsTest {
-    pub base: WithInternalIsolateMixin<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: InternalTestWithIsolate,
 }
 
 impl RootsTestTestReadOnlyRootsTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let roots = ReadOnlyRoots::from_isolate(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::i_isolate(
-            this as *const WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        ));
+        let roots = ReadOnlyRoots::from_isolate(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         let undefined_value = roots.undefined_value().base.base;
         let _cmp = cmp_eq_impl_allocation_space(
             AllocationSpace::RO_SPACE,
@@ -6309,46 +6299,38 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRootsTestTestReadOnlyRootsTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RootsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"RootsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"TestReadOnlyRoots".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/objects/roots-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    35,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/objects/roots-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                35,
+            ))
+            .0,
             get_type_id_test_with_isolate_with_internal_isolate_mixin(),
-            SuiteApiResolverTestWithIsolate::get_set_up_case_or_suite(
+            SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(
                 c"../../test/unittests/objects/roots-unittest.cc".as_ptr(),
                 35,
             ),
-            SuiteApiResolverTestWithIsolate::get_tear_down_case_or_suite(
+            SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(
                 c"../../test/unittests/objects/roots-unittest.cc".as_ptr(),
                 35,
             ),
-            UniquePtrRootsTestTestReadOnlyRootsTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RootsTestTestReadOnlyRootsTest>>(
-                    TestFactoryImplVtable::<RootsTestTestReadOnlyRootsTest>::new_roots_test_test_read_only_roots_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrRootsTestTestReadOnlyRootsTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<RootsTestTestReadOnlyRootsTest>,
+                    UniquePtrRootsTestTestReadOnlyRootsTest,
+                >(
+                    TestFactoryImpl::<RootsTestTestReadOnlyRootsTest>::new_roots_test_test_read_only_roots_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -6356,27 +6338,18 @@ pub unsafe fn start_test_info() {
 impl RootsTestTestReadOnlyRootsTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::construct_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
-        *(this as *mut *const rt::Table) =
-            &raw const ROOTS_TEST_TEST_READ_ONLY_ROOTS_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(ROOTS_TEST_TEST_READ_ONLY_ROOTS_TEST_VTABLE);
         // The following tests check that all the roots accessible via ReadOnlyRoots are
         // in RO_SPACE.
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::destroy_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
     }
 }
@@ -6490,30 +6463,16 @@ pub unsafe fn is_uninitialized_hole(object: DirectHandle<Object>) -> bool {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RootsTestTestHeapRootsNotReadOnlyTest {
-    pub base: WithInternalIsolateMixin<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: InternalTestWithIsolate,
 }
 
 impl RootsTestTestHeapRootsNotReadOnlyTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let factory = Isolate::factory(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::i_isolate(
-            this as *const WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        ));
-        let heap = Isolate::heap(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::i_isolate(
-            this as *const WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        ));
+        let factory = Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
+        let heap = Isolate::heap_mut(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         let arguments_iterator_accessor =
             Handle::<Object>::from_handle::<AccessorInfo>(Factory::arguments_iterator_accessor(factory));
-        let _cmp = cmp_eq_impl_object::<AccessorInfo>(
+        let _cmp = cmp_eq_impl_object_2::<AccessorInfo>(
             arguments_iterator_accessor.deref_object(),
             Heap::arguments_iterator_accessor(heap),
         );
@@ -6539,8 +6498,10 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
         }
         let array_length_accessor =
             Handle::<Object>::from_handle::<AccessorInfo>(Factory::array_length_accessor(factory));
-        let _cmp =
-            cmp_eq_impl_object::<AccessorInfo>(array_length_accessor.deref_object(), Heap::array_length_accessor(heap));
+        let _cmp = cmp_eq_impl_object_2::<AccessorInfo>(
+            array_length_accessor.deref_object(),
+            Heap::array_length_accessor(heap),
+        );
         rt::check!(_cmp, v8_fatal, c"*array_length_accessor == heap->array_length_accessor()");
         if is_heap_object(array_length_accessor.deref_object())
             && !can_be_in_read_only_space(factory, array_length_accessor)
@@ -6557,7 +6518,7 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
         }
         let bound_function_length_accessor =
             Handle::<Object>::from_handle::<AccessorInfo>(Factory::bound_function_length_accessor(factory));
-        let _cmp = cmp_eq_impl_object::<AccessorInfo>(
+        let _cmp = cmp_eq_impl_object_2::<AccessorInfo>(
             bound_function_length_accessor.deref_object(),
             Heap::bound_function_length_accessor(heap),
         );
@@ -6583,7 +6544,7 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
         }
         let bound_function_name_accessor =
             Handle::<Object>::from_handle::<AccessorInfo>(Factory::bound_function_name_accessor(factory));
-        let _cmp = cmp_eq_impl_object::<AccessorInfo>(
+        let _cmp = cmp_eq_impl_object_2::<AccessorInfo>(
             bound_function_name_accessor.deref_object(),
             Heap::bound_function_name_accessor(heap),
         );
@@ -6609,7 +6570,7 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
         }
         let function_name_accessor =
             Handle::<Object>::from_handle::<AccessorInfo>(Factory::function_name_accessor(factory));
-        let _cmp = cmp_eq_impl_object::<AccessorInfo>(
+        let _cmp = cmp_eq_impl_object_2::<AccessorInfo>(
             function_name_accessor.deref_object(),
             Heap::function_name_accessor(heap),
         );
@@ -6629,7 +6590,7 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
         }
         let function_length_accessor =
             Handle::<Object>::from_handle::<AccessorInfo>(Factory::function_length_accessor(factory));
-        let _cmp = cmp_eq_impl_object::<AccessorInfo>(
+        let _cmp = cmp_eq_impl_object_2::<AccessorInfo>(
             function_length_accessor.deref_object(),
             Heap::function_length_accessor(heap),
         );
@@ -6649,7 +6610,7 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
         }
         let function_prototype_accessor =
             Handle::<Object>::from_handle::<AccessorInfo>(Factory::function_prototype_accessor(factory));
-        let _cmp = cmp_eq_impl_object::<AccessorInfo>(
+        let _cmp = cmp_eq_impl_object_2::<AccessorInfo>(
             function_prototype_accessor.deref_object(),
             Heap::function_prototype_accessor(heap),
         );
@@ -6675,7 +6636,7 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
         }
         let module_namespace_property_accessor =
             Handle::<Object>::from_handle::<AccessorInfo>(Factory::module_namespace_property_accessor(factory));
-        let _cmp = cmp_eq_impl_object::<AccessorInfo>(
+        let _cmp = cmp_eq_impl_object_2::<AccessorInfo>(
             module_namespace_property_accessor.deref_object(),
             Heap::module_namespace_property_accessor(heap),
         );
@@ -6705,7 +6666,7 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
         }
         let string_length_accessor =
             Handle::<Object>::from_handle::<AccessorInfo>(Factory::string_length_accessor(factory));
-        let _cmp = cmp_eq_impl_object::<AccessorInfo>(
+        let _cmp = cmp_eq_impl_object_2::<AccessorInfo>(
             string_length_accessor.deref_object(),
             Heap::string_length_accessor(heap),
         );
@@ -6725,7 +6686,7 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
         }
         let value_unavailable_accessor =
             Handle::<Object>::from_handle::<AccessorInfo>(Factory::value_unavailable_accessor(factory));
-        let _cmp = cmp_eq_impl_object::<AccessorInfo>(
+        let _cmp = cmp_eq_impl_object_2::<AccessorInfo>(
             value_unavailable_accessor.deref_object(),
             Heap::value_unavailable_accessor(heap),
         );
@@ -6751,7 +6712,7 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
         }
         let wrapped_function_length_accessor =
             Handle::<Object>::from_handle::<AccessorInfo>(Factory::wrapped_function_length_accessor(factory));
-        let _cmp = cmp_eq_impl_object::<AccessorInfo>(
+        let _cmp = cmp_eq_impl_object_2::<AccessorInfo>(
             wrapped_function_length_accessor.deref_object(),
             Heap::wrapped_function_length_accessor(heap),
         );
@@ -6777,7 +6738,7 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
         }
         let wrapped_function_name_accessor =
             Handle::<Object>::from_handle::<AccessorInfo>(Factory::wrapped_function_name_accessor(factory));
-        let _cmp = cmp_eq_impl_object::<AccessorInfo>(
+        let _cmp = cmp_eq_impl_object_2::<AccessorInfo>(
             wrapped_function_name_accessor.deref_object(),
             Heap::wrapped_function_name_accessor(heap),
         );
@@ -6803,8 +6764,10 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
         }
         let lazy_closure_accessor =
             Handle::<Object>::from_handle::<AccessorInfo>(Factory::lazy_closure_accessor(factory));
-        let _cmp =
-            cmp_eq_impl_object::<AccessorInfo>(lazy_closure_accessor.deref_object(), Heap::lazy_closure_accessor(heap));
+        let _cmp = cmp_eq_impl_object_2::<AccessorInfo>(
+            lazy_closure_accessor.deref_object(),
+            Heap::lazy_closure_accessor(heap),
+        );
         rt::check!(_cmp, v8_fatal, c"*lazy_closure_accessor == heap->lazy_closure_accessor()");
         if is_heap_object(lazy_closure_accessor.deref_object())
             && !can_be_in_read_only_space(factory, lazy_closure_accessor)
@@ -6820,7 +6783,7 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
             rt::check!(_cmp, v8_fatal, c"RO_SPACE != GetSpaceFromObject(Cast<HeapObject>(*lazy_closure_accessor))");
         }
         let empty_script = Handle::<Object>::from_handle::<Script>(Factory::empty_script(factory));
-        let _cmp = cmp_eq_impl_object::<Script>(empty_script.deref_object(), Heap::empty_script(heap));
+        let _cmp = cmp_eq_impl_object_2::<Script>(empty_script.deref_object(), Heap::empty_script(heap));
         rt::check!(_cmp, v8_fatal, c"*empty_script == heap->empty_script()");
         if is_heap_object(empty_script.deref_object())
             && !can_be_in_read_only_space(factory, empty_script)
@@ -6836,8 +6799,10 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
         }
         let no_elements_protector =
             Handle::<Object>::from_handle::<PropertyCell>(Factory::no_elements_protector(factory));
-        let _cmp =
-            cmp_eq_impl_object::<PropertyCell>(no_elements_protector.deref_object(), Heap::no_elements_protector(heap));
+        let _cmp = cmp_eq_impl_object_2::<PropertyCell>(
+            no_elements_protector.deref_object(),
+            Heap::no_elements_protector(heap),
+        );
         rt::check!(_cmp, v8_fatal, c"*no_elements_protector == heap->no_elements_protector()");
         if is_heap_object(no_elements_protector.deref_object())
             && !can_be_in_read_only_space(factory, no_elements_protector)
@@ -6854,7 +6819,7 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
         }
         let mega_dom_protector = Handle::<Object>::from_handle::<PropertyCell>(Factory::mega_dom_protector(factory));
         let _cmp =
-            cmp_eq_impl_object::<PropertyCell>(mega_dom_protector.deref_object(), Heap::mega_dom_protector(heap));
+            cmp_eq_impl_object_2::<PropertyCell>(mega_dom_protector.deref_object(), Heap::mega_dom_protector(heap));
         rt::check!(_cmp, v8_fatal, c"*mega_dom_protector == heap->mega_dom_protector()");
         if is_heap_object(mega_dom_protector.deref_object())
             && !can_be_in_read_only_space(factory, mega_dom_protector)
@@ -6870,7 +6835,7 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
         }
         let no_profiling_protector =
             Handle::<Object>::from_handle::<PropertyCell>(Factory::no_profiling_protector(factory));
-        let _cmp = cmp_eq_impl_object::<PropertyCell>(
+        let _cmp = cmp_eq_impl_object_2::<PropertyCell>(
             no_profiling_protector.deref_object(),
             Heap::no_profiling_protector(heap),
         );
@@ -6890,7 +6855,7 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
         }
         let no_undetectable_objects_protector =
             Handle::<Object>::from_handle::<PropertyCell>(Factory::no_undetectable_objects_protector(factory));
-        let _cmp = cmp_eq_impl_object::<PropertyCell>(
+        let _cmp = cmp_eq_impl_object_2::<PropertyCell>(
             no_undetectable_objects_protector.deref_object(),
             Heap::no_undetectable_objects_protector(heap),
         );
@@ -6916,7 +6881,7 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
         }
         let is_concat_spreadable_protector =
             Handle::<Object>::from_handle::<PropertyCell>(Factory::is_concat_spreadable_protector(factory));
-        let _cmp = cmp_eq_impl_object::<PropertyCell>(
+        let _cmp = cmp_eq_impl_object_2::<PropertyCell>(
             is_concat_spreadable_protector.deref_object(),
             Heap::is_concat_spreadable_protector(heap),
         );
@@ -6942,7 +6907,7 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
         }
         let array_species_protector =
             Handle::<Object>::from_handle::<PropertyCell>(Factory::array_species_protector(factory));
-        let _cmp = cmp_eq_impl_object::<PropertyCell>(
+        let _cmp = cmp_eq_impl_object_2::<PropertyCell>(
             array_species_protector.deref_object(),
             Heap::array_species_protector(heap),
         );
@@ -6962,7 +6927,7 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
         }
         let typed_array_species_protector =
             Handle::<Object>::from_handle::<PropertyCell>(Factory::typed_array_species_protector(factory));
-        let _cmp = cmp_eq_impl_object::<PropertyCell>(
+        let _cmp = cmp_eq_impl_object_2::<PropertyCell>(
             typed_array_species_protector.deref_object(),
             Heap::typed_array_species_protector(heap),
         );
@@ -6989,7 +6954,7 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
         let no_date_time_configuration_change_protector = Handle::<Object>::from_handle::<PropertyCell>(
             Factory::no_date_time_configuration_change_protector(factory),
         );
-        let _cmp = cmp_eq_impl_object::<PropertyCell>(
+        let _cmp = cmp_eq_impl_object_2::<PropertyCell>(
             no_date_time_configuration_change_protector.deref_object(),
             Heap::no_date_time_configuration_change_protector(heap),
         );
@@ -7019,7 +6984,7 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
         }
         let promise_species_protector =
             Handle::<Object>::from_handle::<PropertyCell>(Factory::promise_species_protector(factory));
-        let _cmp = cmp_eq_impl_object::<PropertyCell>(
+        let _cmp = cmp_eq_impl_object_2::<PropertyCell>(
             promise_species_protector.deref_object(),
             Heap::promise_species_protector(heap),
         );
@@ -7041,7 +7006,7 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
         }
         let regexp_species_protector =
             Handle::<Object>::from_handle::<PropertyCell>(Factory::regexp_species_protector(factory));
-        let _cmp = cmp_eq_impl_object::<PropertyCell>(
+        let _cmp = cmp_eq_impl_object_2::<PropertyCell>(
             regexp_species_protector.deref_object(),
             Heap::regexp_species_protector(heap),
         );
@@ -7061,7 +7026,7 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
         }
         let string_length_protector =
             Handle::<Object>::from_handle::<PropertyCell>(Factory::string_length_protector(factory));
-        let _cmp = cmp_eq_impl_object::<PropertyCell>(
+        let _cmp = cmp_eq_impl_object_2::<PropertyCell>(
             string_length_protector.deref_object(),
             Heap::string_length_protector(heap),
         );
@@ -7081,7 +7046,7 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
         }
         let array_iterator_protector =
             Handle::<Object>::from_handle::<PropertyCell>(Factory::array_iterator_protector(factory));
-        let _cmp = cmp_eq_impl_object::<PropertyCell>(
+        let _cmp = cmp_eq_impl_object_2::<PropertyCell>(
             array_iterator_protector.deref_object(),
             Heap::array_iterator_protector(heap),
         );
@@ -7101,7 +7066,7 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
         }
         let array_buffer_detaching_protector =
             Handle::<Object>::from_handle::<PropertyCell>(Factory::array_buffer_detaching_protector(factory));
-        let _cmp = cmp_eq_impl_object::<PropertyCell>(
+        let _cmp = cmp_eq_impl_object_2::<PropertyCell>(
             array_buffer_detaching_protector.deref_object(),
             Heap::array_buffer_detaching_protector(heap),
         );
@@ -7127,7 +7092,7 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
         }
         let array_buffer_mutable_protector =
             Handle::<Object>::from_handle::<PropertyCell>(Factory::array_buffer_mutable_protector(factory));
-        let _cmp = cmp_eq_impl_object::<PropertyCell>(
+        let _cmp = cmp_eq_impl_object_2::<PropertyCell>(
             array_buffer_mutable_protector.deref_object(),
             Heap::array_buffer_mutable_protector(heap),
         );
@@ -7153,7 +7118,7 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
         }
         let promise_hook_protector =
             Handle::<Object>::from_handle::<PropertyCell>(Factory::promise_hook_protector(factory));
-        let _cmp = cmp_eq_impl_object::<PropertyCell>(
+        let _cmp = cmp_eq_impl_object_2::<PropertyCell>(
             promise_hook_protector.deref_object(),
             Heap::promise_hook_protector(heap),
         );
@@ -7173,7 +7138,7 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
         }
         let promise_resolve_protector =
             Handle::<Object>::from_handle::<PropertyCell>(Factory::promise_resolve_protector(factory));
-        let _cmp = cmp_eq_impl_object::<PropertyCell>(
+        let _cmp = cmp_eq_impl_object_2::<PropertyCell>(
             promise_resolve_protector.deref_object(),
             Heap::promise_resolve_protector(heap),
         );
@@ -7195,7 +7160,7 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
         }
         let map_iterator_protector =
             Handle::<Object>::from_handle::<PropertyCell>(Factory::map_iterator_protector(factory));
-        let _cmp = cmp_eq_impl_object::<PropertyCell>(
+        let _cmp = cmp_eq_impl_object_2::<PropertyCell>(
             map_iterator_protector.deref_object(),
             Heap::map_iterator_protector(heap),
         );
@@ -7215,7 +7180,7 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
         }
         let promise_then_protector =
             Handle::<Object>::from_handle::<PropertyCell>(Factory::promise_then_protector(factory));
-        let _cmp = cmp_eq_impl_object::<PropertyCell>(
+        let _cmp = cmp_eq_impl_object_2::<PropertyCell>(
             promise_then_protector.deref_object(),
             Heap::promise_then_protector(heap),
         );
@@ -7235,7 +7200,7 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
         }
         let set_iterator_protector =
             Handle::<Object>::from_handle::<PropertyCell>(Factory::set_iterator_protector(factory));
-        let _cmp = cmp_eq_impl_object::<PropertyCell>(
+        let _cmp = cmp_eq_impl_object_2::<PropertyCell>(
             set_iterator_protector.deref_object(),
             Heap::set_iterator_protector(heap),
         );
@@ -7255,7 +7220,7 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
         }
         let string_iterator_protector =
             Handle::<Object>::from_handle::<PropertyCell>(Factory::string_iterator_protector(factory));
-        let _cmp = cmp_eq_impl_object::<PropertyCell>(
+        let _cmp = cmp_eq_impl_object_2::<PropertyCell>(
             string_iterator_protector.deref_object(),
             Heap::string_iterator_protector(heap),
         );
@@ -7277,7 +7242,7 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
         }
         let string_wrapper_to_primitive_protector =
             Handle::<Object>::from_handle::<PropertyCell>(Factory::string_wrapper_to_primitive_protector(factory));
-        let _cmp = cmp_eq_impl_object::<PropertyCell>(
+        let _cmp = cmp_eq_impl_object_2::<PropertyCell>(
             string_wrapper_to_primitive_protector.deref_object(),
             Heap::string_wrapper_to_primitive_protector(heap),
         );
@@ -7307,7 +7272,7 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
         }
         let number_string_not_regexp_like_protector =
             Handle::<Object>::from_handle::<PropertyCell>(Factory::number_string_not_regexp_like_protector(factory));
-        let _cmp = cmp_eq_impl_object::<PropertyCell>(
+        let _cmp = cmp_eq_impl_object_2::<PropertyCell>(
             number_string_not_regexp_like_protector.deref_object(),
             Heap::number_string_not_regexp_like_protector(heap),
         );
@@ -7336,7 +7301,8 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
             );
         }
         let string_split_cache = Handle::<Object>::from_handle::<FixedArray>(Factory::string_split_cache(factory));
-        let _cmp = cmp_eq_impl_object::<FixedArray>(string_split_cache.deref_object(), Heap::string_split_cache(heap));
+        let _cmp =
+            cmp_eq_impl_object_2::<FixedArray>(string_split_cache.deref_object(), Heap::string_split_cache(heap));
         rt::check!(_cmp, v8_fatal, c"*string_split_cache == heap->string_split_cache()");
         if is_heap_object(string_split_cache.deref_object())
             && !can_be_in_read_only_space(factory, string_split_cache)
@@ -7353,7 +7319,7 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
         let regexp_multiple_cache =
             Handle::<Object>::from_handle::<FixedArray>(Factory::regexp_multiple_cache(factory));
         let _cmp =
-            cmp_eq_impl_object::<FixedArray>(regexp_multiple_cache.deref_object(), Heap::regexp_multiple_cache(heap));
+            cmp_eq_impl_object_2::<FixedArray>(regexp_multiple_cache.deref_object(), Heap::regexp_multiple_cache(heap));
         rt::check!(_cmp, v8_fatal, c"*regexp_multiple_cache == heap->regexp_multiple_cache()");
         if is_heap_object(regexp_multiple_cache.deref_object())
             && !can_be_in_read_only_space(factory, regexp_multiple_cache)
@@ -7370,7 +7336,7 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
         }
         let regexp_match_global_atom_cache =
             Handle::<Object>::from_handle::<FixedArray>(Factory::regexp_match_global_atom_cache(factory));
-        let _cmp = cmp_eq_impl_object::<FixedArray>(
+        let _cmp = cmp_eq_impl_object_2::<FixedArray>(
             regexp_match_global_atom_cache.deref_object(),
             Heap::regexp_match_global_atom_cache(heap),
         );
@@ -7396,7 +7362,7 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
         }
         let builtins_constants_table =
             Handle::<Object>::from_handle::<FixedArray>(Factory::builtins_constants_table(factory));
-        let _cmp = cmp_eq_impl_object::<FixedArray>(
+        let _cmp = cmp_eq_impl_object_2::<FixedArray>(
             builtins_constants_table.deref_object(),
             Heap::builtins_constants_table(heap),
         );
@@ -8341,7 +8307,7 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
         }
         let empty_trusted_byte_array =
             Handle::<Object>::from_handle::<TrustedByteArray>(Factory::empty_trusted_byte_array(factory));
-        let _cmp = cmp_eq_impl_object::<TrustedByteArray>(
+        let _cmp = cmp_eq_impl_object_2::<TrustedByteArray>(
             empty_trusted_byte_array.deref_object(),
             Heap::empty_trusted_byte_array(heap),
         );
@@ -8361,7 +8327,7 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
         }
         let empty_trusted_fixed_array =
             Handle::<Object>::from_handle::<TrustedFixedArray>(Factory::empty_trusted_fixed_array(factory));
-        let _cmp = cmp_eq_impl_object::<TrustedFixedArray>(
+        let _cmp = cmp_eq_impl_object_2::<TrustedFixedArray>(
             empty_trusted_fixed_array.deref_object(),
             Heap::empty_trusted_fixed_array(heap),
         );
@@ -8383,7 +8349,7 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
         }
         let empty_trusted_weak_fixed_array =
             Handle::<Object>::from_handle::<TrustedWeakFixedArray>(Factory::empty_trusted_weak_fixed_array(factory));
-        let _cmp = cmp_eq_impl_object::<TrustedWeakFixedArray>(
+        let _cmp = cmp_eq_impl_object_2::<TrustedWeakFixedArray>(
             empty_trusted_weak_fixed_array.deref_object(),
             Heap::empty_trusted_weak_fixed_array(heap),
         );
@@ -8409,7 +8375,7 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
         }
         let empty_protected_fixed_array =
             Handle::<Object>::from_handle::<ProtectedFixedArray>(Factory::empty_protected_fixed_array(factory));
-        let _cmp = cmp_eq_impl_object::<ProtectedFixedArray>(
+        let _cmp = cmp_eq_impl_object_2::<ProtectedFixedArray>(
             empty_protected_fixed_array.deref_object(),
             Heap::empty_protected_fixed_array(heap),
         );
@@ -8436,7 +8402,7 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
         let empty_protected_weak_fixed_array = Handle::<Object>::from_handle::<ProtectedWeakFixedArray>(
             Factory::empty_protected_weak_fixed_array(factory),
         );
-        let _cmp = cmp_eq_impl_object::<ProtectedWeakFixedArray>(
+        let _cmp = cmp_eq_impl_object_2::<ProtectedWeakFixedArray>(
             empty_protected_weak_fixed_array.deref_object(),
             Heap::empty_protected_weak_fixed_array(heap),
         );
@@ -8462,7 +8428,7 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
         }
         let empty_wasm_dispatch_table =
             Handle::<Object>::from_handle::<WasmDispatchTable>(Factory::empty_wasm_dispatch_table(factory));
-        let _cmp = cmp_eq_impl_object::<WasmDispatchTable>(
+        let _cmp = cmp_eq_impl_object_2::<WasmDispatchTable>(
             empty_wasm_dispatch_table.deref_object(),
             Heap::empty_wasm_dispatch_table(heap),
         );
@@ -8483,7 +8449,8 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
             rt::check!(_cmp, v8_fatal, c"RO_SPACE != GetSpaceFromObject(Cast<HeapObject>(*empty_wasm_dispatch_table))");
         }
         let smi_string_cache = Handle::<Object>::from_handle::<SmiStringCache>(Factory::smi_string_cache(factory));
-        let _cmp = cmp_eq_impl_object::<SmiStringCache>(smi_string_cache.deref_object(), Heap::smi_string_cache(heap));
+        let _cmp =
+            cmp_eq_impl_object_2::<SmiStringCache>(smi_string_cache.deref_object(), Heap::smi_string_cache(heap));
         rt::check!(_cmp, v8_fatal, c"*smi_string_cache == heap->smi_string_cache()");
         if is_heap_object(smi_string_cache.deref_object())
             && !can_be_in_read_only_space(factory, smi_string_cache)
@@ -8499,7 +8466,7 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
         }
         let double_string_cache =
             Handle::<Object>::from_handle::<DoubleStringCache>(Factory::double_string_cache(factory));
-        let _cmp = cmp_eq_impl_object::<DoubleStringCache>(
+        let _cmp = cmp_eq_impl_object_2::<DoubleStringCache>(
             double_string_cache.deref_object(),
             Heap::double_string_cache(heap),
         );
@@ -8517,7 +8484,8 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
             rt::check!(_cmp, v8_fatal, c"RO_SPACE != GetSpaceFromObject(Cast<HeapObject>(*double_string_cache))");
         }
         let regexp_split_cache = Handle::<Object>::from_handle::<FixedArray>(Factory::regexp_split_cache(factory));
-        let _cmp = cmp_eq_impl_object::<FixedArray>(regexp_split_cache.deref_object(), Heap::regexp_split_cache(heap));
+        let _cmp =
+            cmp_eq_impl_object_2::<FixedArray>(regexp_split_cache.deref_object(), Heap::regexp_split_cache(heap));
         rt::check!(_cmp, v8_fatal, c"*regexp_split_cache == heap->regexp_split_cache()");
         if is_heap_object(regexp_split_cache.deref_object())
             && !can_be_in_read_only_space(factory, regexp_split_cache)
@@ -8532,7 +8500,7 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
             rt::check!(_cmp, v8_fatal, c"RO_SPACE != GetSpaceFromObject(Cast<HeapObject>(*regexp_split_cache))");
         }
         let cached_bigint_divisor = Factory::cached_bigint_divisor(factory);
-        let _cmp = logging::cmp_eq_impl_object(cached_bigint_divisor.deref_object(), Heap::cached_bigint_divisor(heap));
+        let _cmp = cmp_eq_impl_object_object(cached_bigint_divisor.deref_object(), Heap::cached_bigint_divisor(heap));
         rt::check!(_cmp, v8_fatal, c"*cached_bigint_divisor == heap->cached_bigint_divisor()");
         if is_heap_object(cached_bigint_divisor.deref_object())
             && !can_be_in_read_only_space(factory, cached_bigint_divisor)
@@ -8548,7 +8516,7 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
             rt::check!(_cmp, v8_fatal, c"RO_SPACE != GetSpaceFromObject(Cast<HeapObject>(*cached_bigint_divisor))");
         }
         let next_cached_bigint_divisor = Factory::next_cached_bigint_divisor(factory);
-        let _cmp = logging::cmp_eq_impl_object(
+        let _cmp = cmp_eq_impl_object_object(
             next_cached_bigint_divisor.deref_object(),
             Heap::next_cached_bigint_divisor(heap),
         );
@@ -8574,7 +8542,7 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
         }
         let public_symbol_table =
             Handle::<Object>::from_handle::<RegisteredSymbolTable>(Factory::public_symbol_table(factory));
-        let _cmp = cmp_eq_impl_object::<RegisteredSymbolTable>(
+        let _cmp = cmp_eq_impl_object_2::<RegisteredSymbolTable>(
             public_symbol_table.deref_object(),
             Heap::public_symbol_table(heap),
         );
@@ -8593,8 +8561,10 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
         }
         let api_symbol_table =
             Handle::<Object>::from_handle::<RegisteredSymbolTable>(Factory::api_symbol_table(factory));
-        let _cmp =
-            cmp_eq_impl_object::<RegisteredSymbolTable>(api_symbol_table.deref_object(), Heap::api_symbol_table(heap));
+        let _cmp = cmp_eq_impl_object_2::<RegisteredSymbolTable>(
+            api_symbol_table.deref_object(),
+            Heap::api_symbol_table(heap),
+        );
         rt::check!(_cmp, v8_fatal, c"*api_symbol_table == heap->api_symbol_table()");
         if is_heap_object(api_symbol_table.deref_object())
             && !can_be_in_read_only_space(factory, api_symbol_table)
@@ -8610,7 +8580,7 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
         }
         let api_private_symbol_table =
             Handle::<Object>::from_handle::<RegisteredSymbolTable>(Factory::api_private_symbol_table(factory));
-        let _cmp = cmp_eq_impl_object::<RegisteredSymbolTable>(
+        let _cmp = cmp_eq_impl_object_2::<RegisteredSymbolTable>(
             api_private_symbol_table.deref_object(),
             Heap::api_private_symbol_table(heap),
         );
@@ -8629,7 +8599,7 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
             rt::check!(_cmp, v8_fatal, c"RO_SPACE != GetSpaceFromObject(Cast<HeapObject>(*api_private_symbol_table))");
         }
         let script_list = Handle::<Object>::from_handle::<WeakArrayList>(Factory::script_list(factory));
-        let _cmp = cmp_eq_impl_object::<WeakArrayList>(script_list.deref_object(), Heap::script_list(heap));
+        let _cmp = cmp_eq_impl_object_2::<WeakArrayList>(script_list.deref_object(), Heap::script_list(heap));
         rt::check!(_cmp, v8_fatal, c"*script_list == heap->script_list()");
         if is_heap_object(script_list.deref_object())
             && !can_be_in_read_only_space(factory, script_list)
@@ -8645,7 +8615,7 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
         }
         let materialized_objects = Handle::<Object>::from_handle::<FixedArray>(Factory::materialized_objects(factory));
         let _cmp =
-            cmp_eq_impl_object::<FixedArray>(materialized_objects.deref_object(), Heap::materialized_objects(heap));
+            cmp_eq_impl_object_2::<FixedArray>(materialized_objects.deref_object(), Heap::materialized_objects(heap));
         rt::check!(_cmp, v8_fatal, c"*materialized_objects == heap->materialized_objects()");
         if is_heap_object(materialized_objects.deref_object())
             && !can_be_in_read_only_space(factory, materialized_objects)
@@ -8661,7 +8631,8 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
             rt::check!(_cmp, v8_fatal, c"RO_SPACE != GetSpaceFromObject(Cast<HeapObject>(*materialized_objects))");
         }
         let detached_contexts = Handle::<Object>::from_handle::<WeakArrayList>(Factory::detached_contexts(factory));
-        let _cmp = cmp_eq_impl_object::<WeakArrayList>(detached_contexts.deref_object(), Heap::detached_contexts(heap));
+        let _cmp =
+            cmp_eq_impl_object_2::<WeakArrayList>(detached_contexts.deref_object(), Heap::detached_contexts(heap));
         rt::check!(_cmp, v8_fatal, c"*detached_contexts == heap->detached_contexts()");
         if is_heap_object(detached_contexts.deref_object())
             && !can_be_in_read_only_space(factory, detached_contexts)
@@ -8676,7 +8647,7 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
             rt::check!(_cmp, v8_fatal, c"RO_SPACE != GetSpaceFromObject(Cast<HeapObject>(*detached_contexts))");
         }
         let feedback_vectors_for_profiling_tools = Factory::feedback_vectors_for_profiling_tools(factory);
-        let _cmp = logging::cmp_eq_impl_object(
+        let _cmp = cmp_eq_impl_object_object(
             feedback_vectors_for_profiling_tools.deref_object(),
             Heap::feedback_vectors_for_profiling_tools(heap),
         );
@@ -8721,7 +8692,7 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
         }
         let serialized_global_proxy_sizes =
             Handle::<Object>::from_handle::<FixedArray>(Factory::serialized_global_proxy_sizes(factory));
-        let _cmp = cmp_eq_impl_object::<FixedArray>(
+        let _cmp = cmp_eq_impl_object_2::<FixedArray>(
             serialized_global_proxy_sizes.deref_object(),
             Heap::serialized_global_proxy_sizes(heap),
         );
@@ -8746,7 +8717,7 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
             );
         }
         let message_listeners = Handle::<Object>::from_handle::<ArrayList>(Factory::message_listeners(factory));
-        let _cmp = cmp_eq_impl_object::<ArrayList>(message_listeners.deref_object(), Heap::message_listeners(heap));
+        let _cmp = cmp_eq_impl_object_2::<ArrayList>(message_listeners.deref_object(), Heap::message_listeners(heap));
         rt::check!(_cmp, v8_fatal, c"*message_listeners == heap->message_listeners()");
         if is_heap_object(message_listeners.deref_object())
             && !can_be_in_read_only_space(factory, message_listeners)
@@ -8798,7 +8769,7 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
             rt::check!(_cmp, v8_fatal, c"RO_SPACE != GetSpaceFromObject(Cast<HeapObject>(*weak_refs_keep_during_job))");
         }
         let functions_marked_for_manual_optimization = Factory::functions_marked_for_manual_optimization(factory);
-        let _cmp = logging::cmp_eq_impl_object(
+        let _cmp = cmp_eq_impl_object_object(
             functions_marked_for_manual_optimization.deref_object(),
             Heap::functions_marked_for_manual_optimization(heap),
         );
@@ -8828,7 +8799,7 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
         }
         let functions_marked_for_disabled_eager_inlining =
             Factory::functions_marked_for_disabled_eager_inlining(factory);
-        let _cmp = logging::cmp_eq_impl_object(
+        let _cmp = cmp_eq_impl_object_object(
             functions_marked_for_disabled_eager_inlining.deref_object(),
             Heap::functions_marked_for_disabled_eager_inlining(heap),
         );
@@ -8858,7 +8829,7 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
         }
         let basic_block_profiling_data =
             Handle::<Object>::from_handle::<ArrayList>(Factory::basic_block_profiling_data(factory));
-        let _cmp = cmp_eq_impl_object::<ArrayList>(
+        let _cmp = cmp_eq_impl_object_2::<ArrayList>(
             basic_block_profiling_data.deref_object(),
             Heap::basic_block_profiling_data(heap),
         );
@@ -8884,8 +8855,10 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
         }
         let shared_wasm_memories =
             Handle::<Object>::from_handle::<WeakArrayList>(Factory::shared_wasm_memories(factory));
-        let _cmp =
-            cmp_eq_impl_object::<WeakArrayList>(shared_wasm_memories.deref_object(), Heap::shared_wasm_memories(heap));
+        let _cmp = cmp_eq_impl_object_2::<WeakArrayList>(
+            shared_wasm_memories.deref_object(),
+            Heap::shared_wasm_memories(heap),
+        );
         rt::check!(_cmp, v8_fatal, c"*shared_wasm_memories == heap->shared_wasm_memories()");
         if is_heap_object(shared_wasm_memories.deref_object())
             && !can_be_in_read_only_space(factory, shared_wasm_memories)
@@ -8920,7 +8893,7 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
         }
         let js_to_wasm_wrappers =
             Handle::<Object>::from_handle::<ProtectedWeakFixedArray>(Factory::js_to_wasm_wrappers(factory));
-        let _cmp = cmp_eq_impl_object::<ProtectedWeakFixedArray>(
+        let _cmp = cmp_eq_impl_object_2::<ProtectedWeakFixedArray>(
             js_to_wasm_wrappers.deref_object(),
             Heap::js_to_wasm_wrappers(heap),
         );
@@ -8940,7 +8913,7 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
         let wasm_canonical_rtts =
             Handle::<Object>::from_handle::<WeakFixedArray>(Factory::wasm_canonical_rtts(factory));
         let _cmp =
-            cmp_eq_impl_object::<WeakFixedArray>(wasm_canonical_rtts.deref_object(), Heap::wasm_canonical_rtts(heap));
+            cmp_eq_impl_object_2::<WeakFixedArray>(wasm_canonical_rtts.deref_object(), Heap::wasm_canonical_rtts(heap));
         rt::check!(_cmp, v8_fatal, c"*wasm_canonical_rtts == heap->wasm_canonical_rtts()");
         if is_heap_object(wasm_canonical_rtts.deref_object())
             && !can_be_in_read_only_space(factory, wasm_canonical_rtts)
@@ -8956,7 +8929,7 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
         }
         let wasm_shared_canonical_rtts =
             Handle::<Object>::from_handle::<WeakFixedArray>(Factory::wasm_shared_canonical_rtts(factory));
-        let _cmp = cmp_eq_impl_object::<WeakFixedArray>(
+        let _cmp = cmp_eq_impl_object_2::<WeakFixedArray>(
             wasm_shared_canonical_rtts.deref_object(),
             Heap::wasm_shared_canonical_rtts(heap),
         );
@@ -8982,7 +8955,7 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
         }
         let error_stack_getter_fun_template =
             Handle::<Object>::from_handle::<FunctionTemplateInfo>(Factory::error_stack_getter_fun_template(factory));
-        let _cmp = cmp_eq_impl_object::<FunctionTemplateInfo>(
+        let _cmp = cmp_eq_impl_object_2::<FunctionTemplateInfo>(
             error_stack_getter_fun_template.deref_object(),
             Heap::error_stack_getter_fun_template(heap),
         );
@@ -9008,7 +8981,7 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
         }
         let error_stack_setter_fun_template =
             Handle::<Object>::from_handle::<FunctionTemplateInfo>(Factory::error_stack_setter_fun_template(factory));
-        let _cmp = cmp_eq_impl_object::<FunctionTemplateInfo>(
+        let _cmp = cmp_eq_impl_object_2::<FunctionTemplateInfo>(
             error_stack_setter_fun_template.deref_object(),
             Heap::error_stack_setter_fun_template(heap),
         );
@@ -9033,7 +9006,7 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
             );
         }
         let last_script_id = Handle::<Object>::from_handle::<Smi>(Factory::last_script_id(factory));
-        let _cmp = cmp_eq_impl_smi(last_script_id.deref_object(), Heap::last_script_id(heap));
+        let _cmp = cmp_eq_impl_object_smi(last_script_id.deref_object(), Heap::last_script_id(heap));
         rt::check!(_cmp, v8_fatal, c"*last_script_id == heap->last_script_id()");
         if is_heap_object(last_script_id.deref_object())
             && !can_be_in_read_only_space(factory, last_script_id)
@@ -9048,7 +9021,7 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
             rt::check!(_cmp, v8_fatal, c"RO_SPACE != GetSpaceFromObject(Cast<HeapObject>(*last_script_id))");
         }
         let last_debugging_id = Handle::<Object>::from_handle::<Smi>(Factory::last_debugging_id(factory));
-        let _cmp = cmp_eq_impl_smi(last_debugging_id.deref_object(), Heap::last_debugging_id(heap));
+        let _cmp = cmp_eq_impl_object_smi(last_debugging_id.deref_object(), Heap::last_debugging_id(heap));
         rt::check!(_cmp, v8_fatal, c"*last_debugging_id == heap->last_debugging_id()");
         if is_heap_object(last_debugging_id.deref_object())
             && !can_be_in_read_only_space(factory, last_debugging_id)
@@ -9063,7 +9036,7 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
             rt::check!(_cmp, v8_fatal, c"RO_SPACE != GetSpaceFromObject(Cast<HeapObject>(*last_debugging_id))");
         }
         let last_stack_trace_id = Handle::<Object>::from_handle::<Smi>(Factory::last_stack_trace_id(factory));
-        let _cmp = cmp_eq_impl_smi(last_stack_trace_id.deref_object(), Heap::last_stack_trace_id(heap));
+        let _cmp = cmp_eq_impl_object_smi(last_stack_trace_id.deref_object(), Heap::last_stack_trace_id(heap));
         rt::check!(_cmp, v8_fatal, c"*last_stack_trace_id == heap->last_stack_trace_id()");
         if is_heap_object(last_stack_trace_id.deref_object())
             && !can_be_in_read_only_space(factory, last_stack_trace_id)
@@ -9079,7 +9052,8 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
         }
         let next_template_serial_number =
             Handle::<Object>::from_handle::<Smi>(Factory::next_template_serial_number(factory));
-        let _cmp = cmp_eq_impl_smi(next_template_serial_number.deref_object(), Heap::next_template_serial_number(heap));
+        let _cmp =
+            cmp_eq_impl_object_smi(next_template_serial_number.deref_object(), Heap::next_template_serial_number(heap));
         rt::check!(_cmp, v8_fatal, c"*next_template_serial_number == heap->next_template_serial_number()");
         if is_heap_object(next_template_serial_number.deref_object())
             && !can_be_in_read_only_space(factory, next_template_serial_number)
@@ -9102,7 +9076,7 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
         }
         let construct_stub_create_deopt_pc_offset =
             Handle::<Object>::from_handle::<Smi>(Factory::construct_stub_create_deopt_pc_offset(factory));
-        let _cmp = cmp_eq_impl_smi(
+        let _cmp = cmp_eq_impl_object_smi(
             construct_stub_create_deopt_pc_offset.deref_object(),
             Heap::construct_stub_create_deopt_pc_offset(heap),
         );
@@ -9132,7 +9106,7 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
         }
         let construct_stub_invoke_deopt_pc_offset =
             Handle::<Object>::from_handle::<Smi>(Factory::construct_stub_invoke_deopt_pc_offset(factory));
-        let _cmp = cmp_eq_impl_smi(
+        let _cmp = cmp_eq_impl_object_smi(
             construct_stub_invoke_deopt_pc_offset.deref_object(),
             Heap::construct_stub_invoke_deopt_pc_offset(heap),
         );
@@ -9162,7 +9136,7 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
         }
         let deopt_pc_offset_after_adapt_shadow_stack =
             Handle::<Object>::from_handle::<Smi>(Factory::deopt_pc_offset_after_adapt_shadow_stack(factory));
-        let _cmp = cmp_eq_impl_smi(
+        let _cmp = cmp_eq_impl_object_smi(
             deopt_pc_offset_after_adapt_shadow_stack.deref_object(),
             Heap::deopt_pc_offset_after_adapt_shadow_stack(heap),
         );
@@ -9192,7 +9166,7 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
         }
         let interpreter_entry_return_pc_offset =
             Handle::<Object>::from_handle::<Smi>(Factory::interpreter_entry_return_pc_offset(factory));
-        let _cmp = cmp_eq_impl_smi(
+        let _cmp = cmp_eq_impl_object_smi(
             interpreter_entry_return_pc_offset.deref_object(),
             Heap::interpreter_entry_return_pc_offset(heap),
         );
@@ -9227,60 +9201,17 @@ pub static ROOTS_TEST_TEST_HEAP_ROOTS_NOT_READ_ONLY_TEST_TEST_INFO: rt::Late<*mu
 
 pub unsafe fn start_roots_test_test_heap_roots_not_read_only_test_test_info() {
     *ROOTS_TEST_TEST_HEAP_ROOTS_NOT_READ_ONLY_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRootsTestTestHeapRootsNotReadOnlyTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RootsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"TestHeapRootsNotReadOnly".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/objects/roots-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    105,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_isolate_with_internal_isolate_mixin(),
-            SuiteApiResolverTestWithIsolate::get_set_up_case_or_suite(
-                c"../../test/unittests/objects/roots-unittest.cc".as_ptr(),
-                105,
-            ),
-            SuiteApiResolverTestWithIsolate::get_tear_down_case_or_suite(
-                c"../../test/unittests/objects/roots-unittest.cc".as_ptr(),
-                105,
-            ),
-            UniquePtrRootsTestTestHeapRootsNotReadOnlyTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RootsTestTestHeapRootsNotReadOnlyTest>>(TestFactoryImplVtable::<RootsTestTestHeapRootsNotReadOnlyTest>::new_roots_test_test_heap_roots_not_read_only_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RootsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TestHeapRootsNotReadOnly".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/objects/roots-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 105)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/objects/roots-unittest.cc".as_ptr(), 105), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/objects/roots-unittest.cc".as_ptr(), 105), UniquePtrRootsTestTestHeapRootsNotReadOnlyTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RootsTestTestHeapRootsNotReadOnlyTest>, UniquePtrRootsTestTestHeapRootsNotReadOnlyTest>(TestFactoryImpl::<RootsTestTestHeapRootsNotReadOnlyTest>::new_roots_test_test_heap_roots_not_read_only_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl RootsTestTestHeapRootsNotReadOnlyTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::construct_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
-        *(this as *mut *const rt::Table) =
-            &raw const ROOTS_TEST_TEST_HEAP_ROOTS_NOT_READ_ONLY_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(ROOTS_TEST_TEST_HEAP_ROOTS_NOT_READ_ONLY_TEST_VTABLE);
         // The following tests check that all the roots accessible via public Heap
         // accessors are not in RO_SPACE (with some exceptions, see
         // can_be_in_read_only_space).
@@ -9288,12 +9219,8 @@ impl RootsTestTestHeapRootsNotReadOnlyTest {
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::destroy_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
     }
 }
@@ -9330,29 +9257,22 @@ pub static ROOTS_TEST_TEST_HEAP_ROOTS_NOT_READ_ONLY_TEST_VTABLE: rt::Const<(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RootsTestTestHeapNumberListTest {
-    pub base: WithInternalIsolateMixin<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: InternalTestWithIsolate,
 }
 
 impl RootsTestTestHeapNumberListTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let roots = ReadOnlyRoots::from_isolate(WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::isolate(
-            this as *const WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        ));
-        let mut pos = RootIndex::FirstReadOnlyRoot;
-        while pos as u16 <= RootIndex::LastReadOnlyRoot as u16 {
+        let roots =
+            ReadOnlyRoots::from_isolate(InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate));
+        let mut pos = RootIndex::FIRST_READ_ONLY_ROOT;
+        while pos as u16 <= RootIndex::LAST_READ_ONLY_ROOT as u16 {
             'next: {
                 if matches!(pos, RootIndex::WasmNull) {
                     break 'next;
                 }
                 let obj = roots.object_at(pos);
-                let in_nr_range = pos as u16 >= RootIndex::FirstHeapNumberRoot as u16
-                    && pos as u16 <= RootIndex::LastHeapNumberRoot as u16;
+                let in_nr_range = pos as u16 >= RootIndex::FIRST_HEAP_NUMBER_ROOT as u16
+                    && pos as u16 <= RootIndex::LAST_HEAP_NUMBER_ROOT as u16;
                 check_eq_4!(is_heap_number(obj), in_nr_range, c"IsHeapNumber(obj) == in_nr_range");
             }
             inc(&raw mut pos);
@@ -9364,47 +9284,38 @@ pub static ROOTS_TEST_TEST_HEAP_NUMBER_LIST_TEST_TEST_INFO: rt::Late<*mut TestIn
 
 pub unsafe fn start_roots_test_test_heap_number_list_test_test_info() {
     *ROOTS_TEST_TEST_HEAP_NUMBER_LIST_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRootsTestTestHeapNumberListTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RootsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"RootsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"TestHeapNumberList".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/objects/roots-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    112,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/objects/roots-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                112,
+            ))
+            .0,
             get_type_id_test_with_isolate_with_internal_isolate_mixin(),
-            SuiteApiResolverTestWithIsolate::get_set_up_case_or_suite(
+            SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(
                 c"../../test/unittests/objects/roots-unittest.cc".as_ptr(),
                 112,
             ),
-            SuiteApiResolverTestWithIsolate::get_tear_down_case_or_suite(
+            SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(
                 c"../../test/unittests/objects/roots-unittest.cc".as_ptr(),
                 112,
             ),
-            UniquePtrRootsTestTestHeapNumberListTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RootsTestTestHeapNumberListTest>>(
-                    TestFactoryImplVtable::<RootsTestTestHeapNumberListTest>::new_roots_test_test_heap_number_list_test(
-                    ),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrRootsTestTestHeapNumberListTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<RootsTestTestHeapNumberListTest>,
+                    UniquePtrRootsTestTestHeapNumberListTest,
+                >(
+                    TestFactoryImpl::<RootsTestTestHeapNumberListTest>::new_roots_test_test_heap_number_list_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -9412,25 +9323,16 @@ pub unsafe fn start_roots_test_test_heap_number_list_test_test_info() {
 impl RootsTestTestHeapNumberListTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::construct_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
-        *(this as *mut *const rt::Table) =
-            &raw const ROOTS_TEST_TEST_HEAP_NUMBER_LIST_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(ROOTS_TEST_TEST_HEAP_NUMBER_LIST_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::destroy_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
     }
 }

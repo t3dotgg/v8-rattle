@@ -4,10 +4,11 @@
 //
 // From third_party/inspector_protocol/crdtp/error_support.cc, third_party/inspector_protocol/crdtp/error_support.h
 
-use crate::experimental::redline::fast::scope::New;
+use crate::include::v8_maybe::New;
+use crate::lib::memory::allocator;
 use crate::lib::span::span;
-use crate::lib::string::basic_string;
-use crate::lib::vector::VectorErrorSupportSegment;
+use crate::lib::string::string;
+use crate::lib::vector::vector;
 use crate::third_party::inspector_protocol::crdtp::span::span_from_string;
 use crate::third_party::libc__::src::src::string::to_string_usize;
 
@@ -26,23 +27,22 @@ use crate::third_party::libc__::src::src::string::to_string_usize;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ErrorSupport {
-    pub stack: VectorErrorSupportSegment,
-    pub errors: basic_string<i8>,
+    pub stack: vector<ErrorSupportSegment, allocator<ErrorSupportSegment>>,
+    pub errors: string,
 }
 
 impl ErrorSupport {
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        (*this).stack = VectorErrorSupportSegment::new();
-        <basic_string<i8>>::construct(&raw mut (*this).errors);
+    pub unsafe fn new() -> Self {
+        Self { stack: vector::<ErrorSupportSegment, allocator<ErrorSupportSegment>>::new(), errors: string::new() }
     }
 
     #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        <basic_string<i8>>::destroy(&raw mut (*this).errors);
-        VectorErrorSupportSegment::destroy(&raw mut (*this).stack);
+        string::destroy(&raw mut (*this).errors);
+        vector::<ErrorSupportSegment, allocator<ErrorSupportSegment>>::destroy(&raw mut (*this).stack);
     }
 }
 
@@ -77,58 +77,63 @@ impl rt::Destroy for ErrorSupport {
     unsafe fn destroy(this: *mut ErrorSupport) { ErrorSupport::destroy(this) }
 }
 
-impl New for ErrorSupportSegment {
-    #[inline(always)]
-    unsafe fn new() -> Self { ErrorSupportSegment::new() }
-}
+rt::forward!(ErrorSupportSegment as New: new() -> Self = Self::new);
 
 impl ErrorSupport {
     /// Push / Pop operations for the path segments; after Push, either set_name or
     /// set_index must be called exactly once.
-    pub unsafe fn push(this: *mut Self) { VectorErrorSupportSegment::emplace_back_3(&raw mut (*this).stack); }
+    pub unsafe fn push(this: *mut Self) {
+        vector::<ErrorSupportSegment, allocator<ErrorSupportSegment>>::emplace_back_2(&raw mut (*this).stack);
+    }
 
-    pub unsafe fn pop(this: *mut Self) { VectorErrorSupportSegment::pop_back(&raw mut (*this).stack); }
+    pub unsafe fn pop(this: *mut Self) {
+        vector::<ErrorSupportSegment, allocator<ErrorSupportSegment>>::pop_back(&raw mut (*this).stack);
+    }
 
     /// Sets the name of the current segment on the stack; e.g. a field name.
     /// |name| must be a C++ string literal in 7 bit US-ASCII.
     pub unsafe fn set_name(this: *mut Self, name: *const i8) {
-        (*VectorErrorSupportSegment::back(&raw mut (*this).stack)).type_ = SegmentType::NAME;
-        (*VectorErrorSupportSegment::back(&raw mut (*this).stack)).name = name;
+        (*vector::<ErrorSupportSegment, allocator<ErrorSupportSegment>>::back_mut(&raw mut (*this).stack)).type_ =
+            SegmentType::NAME;
+        (*vector::<ErrorSupportSegment, allocator<ErrorSupportSegment>>::back_mut(&raw mut (*this).stack)).name = name;
     }
 
     /// Sets the index of the current segment on the stack; e.g. an array index.
     pub unsafe fn set_index(this: *mut Self, index: usize) {
-        (*VectorErrorSupportSegment::back(&raw mut (*this).stack)).type_ = SegmentType::INDEX;
-        *(*VectorErrorSupportSegment::back(&raw mut (*this).stack)).index() = index;
+        (*vector::<ErrorSupportSegment, allocator<ErrorSupportSegment>>::back_mut(&raw mut (*this).stack)).type_ =
+            SegmentType::INDEX;
+        *(*vector::<ErrorSupportSegment, allocator<ErrorSupportSegment>>::back_mut(&raw mut (*this).stack)).index() =
+            index;
     }
 
     /// Materializes the error internally. |error| must be a C++ string literal
     /// in 7 bit US-ASCII.
     pub unsafe fn add_error(this: *mut Self, error: *const i8) {
-        if !<basic_string<i8>>::empty(&raw const (*this).errors) {
-            <basic_string<i8>>::add_assign_2(&raw mut (*this).errors, c"; ".as_ptr());
+        if !string::empty(&raw const (*this).errors) {
+            string::add_assign_2(&raw mut (*this).errors, c"; ".as_ptr());
         }
         let mut ii: usize = 0;
-        while ii < VectorErrorSupportSegment::size(&raw const (*this).stack) {
+        while ii < vector::<ErrorSupportSegment, allocator<ErrorSupportSegment>>::size(&raw const (*this).stack) {
             if ii != 0 {
-                <basic_string<i8>>::add_assign_i8(&raw mut (*this).errors, b'.' as i8);
+                string::add_assign_i8(&raw mut (*this).errors, b'.' as i8);
             }
-            let s = VectorErrorSupportSegment::index(&raw mut (*this).stack, ii) as *const ErrorSupportSegment;
+            let s = vector::<ErrorSupportSegment, allocator<ErrorSupportSegment>>::index_mut(&raw mut (*this).stack, ii)
+                as *const ErrorSupportSegment;
             match (*s).type_ {
                 SegmentType::NAME => {
-                    <basic_string<i8>>::add_assign_2(&raw mut (*this).errors, (*s).name);
+                    string::add_assign_2(&raw mut (*this).errors, (*s).name);
                 }
                 SegmentType::INDEX => {
-                    rt::temp!(t, basic_string<i8>);
+                    rt::temp!(t, string);
                     to_string_usize(t.p(), *(*s).index());
-                    <basic_string<i8>>::add_assign(&raw mut (*this).errors, t.live());
+                    string::add_assign(&raw mut (*this).errors, t.live());
                 }
                 _ => {}
             }
             ii += 1;
         }
-        <basic_string<i8>>::add_assign_2(&raw mut (*this).errors, c": ".as_ptr());
-        <basic_string<i8>>::add_assign_2(&raw mut (*this).errors, error);
+        string::add_assign_2(&raw mut (*this).errors, c": ".as_ptr());
+        string::add_assign_2(&raw mut (*this).errors, error);
     }
 
     /// Returns the semicolon-separated list of errors as in 7 bit ASCII.

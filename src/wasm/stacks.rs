@@ -6,26 +6,24 @@
 // From src/wasm/stacks.cc, src/wasm/stacks.h
 
 use crate::include::v8_internal::{HEAP_OBJECT_TAG, HEAP_OBJECT_TAG_MASK, KB, MB, NULL_ADDRESS};
-use crate::include::v8_platform::{PageAllocatorPermission, PageAllocatorVtable};
-use crate::lib::absl::functional::function_ref::{FunctionRef_19, New};
+use crate::include::v8_platform::PageAllocatorPermission;
+use crate::lib::absl::functional::function_ref;
+use crate::lib::absl::functional::function_ref::New;
 use crate::lib::algorithm::clamp;
 use crate::lib::atomic::{
-    AtomicBaseI32, AtomicBaseTrue, AtomicI32, CxxAtomicImplI32, MEMORY_ORDER_SEQ_CST, __cxx_atomic_base_impl,
+    AtomicBaseTrue, MEMORY_ORDER_SEQ_CST, __atomic_base, __cxx_atomic_base_impl, __cxx_atomic_impl, atomic,
 };
-use crate::lib::memory::UniquePtrStackMemory;
+use crate::lib::memory::{Destroy, default_delete, unique_ptr};
+use crate::lib::type_traits::CallWithIndex;
 use crate::lib::utility::pair;
 use crate::lib::vector::VectorStackMemory;
-use crate::src::api::api::Destroy;
-use crate::src::base::functional::function_ref::FunctionRef_10;
+use crate::src::base::functional::function_ref::FunctionRef;
 use crate::src::base::logging::unreachable;
 use crate::src::base::macros::{round_down_usize, round_up_usize};
 use crate::src::base::vector::ConstVector;
-use crate::src::common::globals::{GarbageCollector, SYSTEM_POINTER_SIZE};
-use crate::src::compiler::turboshaft::wasm_wrappers::Call;
+use crate::src::common::globals::SYSTEM_POINTER_SIZE;
 use crate::src::copies::base::macros::round_up_x_i32;
-use crate::src::execution::frames::{
-    FirstStackOnly, StackFrame, StackFrameIterator, StackFrameIteratorBase, StackFrameVtable,
-};
+use crate::src::execution::frames::{FirstStackOnly, StackFrame, StackFrameIterator, StackFrameIteratorBase};
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::simulator::SimulatorStack;
 use crate::src::execution::thread_local_top::ThreadLocalTop;
@@ -33,9 +31,9 @@ use crate::src::flags::flags::{FlagValues, V8_FLAGS};
 use crate::src::heap::heap::{Heap, HeapState};
 use crate::src::heap::heap_layout::HeapLayout;
 use crate::src::init::v8::{NO_OOM_DETAILS, V8};
-use crate::src::objects::slots::{FullObjectSlot, SlotBaseFullObjectSlot};
+use crate::src::objects::slots::{FullObjectSlot, SlotBase};
 use crate::src::objects::tagged::Tagged;
-use crate::src::objects::visitors::{Root, RootVisitor, RootVisitorVtable, SyncTag};
+use crate::src::objects::visitors::{Root, RootVisitor, SyncTag};
 use crate::src::sandbox::external_pointer_table::ManagedResource;
 use crate::src::utils::allocation::{Malloced, get_platform_page_allocator, set_permissions_void};
 use crate::src::utils::utils::print_f;
@@ -45,6 +43,8 @@ use crate::src::wasm::wasm_constants::INVALID_CANONICAL_INDEX;
 use crate::src::wasm::wasm_limits::V8_MAX_WASM_FUNCTION_PARAMS;
 use crate::src::wasm::wasm_objects::{WasmContinuationObject, WasmFuncRef, WasmStackObject};
 use rt::offset_of;
+#[cfg(not(feature = "libv8.so"))]
+use crate::include::v8_platform::PageAllocator;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -182,10 +182,10 @@ impl StackSwitchInfo {
 
 impl StackMemory {
     #[inline]
-    pub unsafe fn make() -> UniquePtrStackMemory {
+    pub unsafe fn make() -> unique_ptr<Self, default_delete<Self>> {
         let p = Malloced::operator_new(size_of::<Self>()) as *mut Self;
         Self::construct(p);
-        UniquePtrStackMemory::with_p(p)
+        unique_ptr::with_p(p)
     }
 
     #[inline]
@@ -293,7 +293,7 @@ impl StackMemory {
 
     #[inline]
     pub unsafe fn js_growable_stack_limit_margin_kb() -> i32 {
-        if !(*V8_FLAGS.p()).wasm_growable_stacks.to_bool() {
+        if !V8_FLAGS.wasm_growable_stacks.to_bool() {
             return 40;
         }
         // The limiting factor for this margin is the stack space used by outgoing
@@ -370,13 +370,14 @@ impl StackMemory {
     }
 }
 
-pub const STACK_SP_OFFSET: i32 = 40;
+pub const STACK_SP_OFFSET: i32 = (offset_of!(StackMemory, jmpbuf) as u32 as usize + offset_of!(JumpBuffer, sp)) as i32;
 
-pub const STACK_FP_OFFSET: i32 = 48;
+pub const STACK_FP_OFFSET: i32 = (offset_of!(StackMemory, jmpbuf) as u32 as usize + offset_of!(JumpBuffer, fp)) as i32;
 
-pub const STACK_PC_OFFSET: i32 = 56;
+pub const STACK_PC_OFFSET: i32 = (offset_of!(StackMemory, jmpbuf) as u32 as usize + offset_of!(JumpBuffer, pc)) as i32;
 
-pub const STACK_PARENT_OFFSET: i32 = 72;
+pub const STACK_PARENT_OFFSET: i32 =
+    (offset_of!(StackMemory, jmpbuf) as u32 as usize + offset_of!(JumpBuffer, parent)) as i32;
 
 /// A pool of "finished" stacks, i.e. stacks whose last frame have returned and
 /// whose memory can be reused for new suspendable computations.
@@ -392,16 +393,12 @@ impl StackPool {
     pub unsafe fn new() -> Self { Self { freelist: VectorStackMemory::new(), size: 0 } }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { VectorStackMemory::destroy_14(&raw mut (*this).freelist); }
-}
-
-pub trait IterateWasmFxArgBuffer: Sized {
-    unsafe fn iterate_wasm_fx_arg_buffer(types: Self, callback: FunctionRef_10) -> i32;
+    pub unsafe fn destroy(this: *mut Self) { VectorStackMemory::destroy_7(&raw mut (*this).freelist); }
 }
 
 pub unsafe fn iterate_wasm_fx_arg_buffer_canonical_value_type(
     types: ConstVector<CanonicalValueType>,
-    callback: FunctionRef_10,
+    callback: FunctionRef<unsafe fn(usize, usize, i32)>,
 ) -> i32 {
     let mut offset: i32 = 0;
     // There can be an unknown number of bound arguments for a given cont target.
@@ -418,7 +415,10 @@ pub unsafe fn iterate_wasm_fx_arg_buffer_canonical_value_type(
     offset
 }
 
-pub unsafe fn iterate_wasm_fx_arg_buffer_value_type(types: ConstVector<ValueType>, callback: FunctionRef_10) -> i32 {
+pub unsafe fn iterate_wasm_fx_arg_buffer_value_type(
+    types: ConstVector<ValueType>,
+    callback: FunctionRef<unsafe fn(usize, usize, i32)>,
+) -> i32 {
     let mut offset: i32 = 0;
     // There can be an unknown number of bound arguments for a given cont target.
     // So we place the arguments from right to left in the buffer so that their
@@ -434,32 +434,25 @@ pub unsafe fn iterate_wasm_fx_arg_buffer_value_type(types: ConstVector<ValueType
     offset
 }
 
-impl IterateWasmFxArgBuffer for ConstVector<CanonicalValueType> {
-    #[inline(always)]
-    unsafe fn iterate_wasm_fx_arg_buffer(types: Self, callback: FunctionRef_10) -> i32 {
-        iterate_wasm_fx_arg_buffer_canonical_value_type(types, callback)
-    }
-}
+rt::forward!(ConstVector<CanonicalValueType> as IterateWasmFxArgBuffer: iterate_wasm_fx_arg_buffer(types: Self, callback: FunctionRef<unsafe fn(usize, usize, i32)>) -> i32 = iterate_wasm_fx_arg_buffer_canonical_value_type);
+rt::forward!(ConstVector<ValueType> as IterateWasmFxArgBuffer: iterate_wasm_fx_arg_buffer(types: Self, callback: FunctionRef<unsafe fn(usize, usize, i32)>) -> i32 = iterate_wasm_fx_arg_buffer_value_type);
 
-impl IterateWasmFxArgBuffer for ConstVector<ValueType> {
-    #[inline(always)]
-    unsafe fn iterate_wasm_fx_arg_buffer(types: Self, callback: FunctionRef_10) -> i32 {
-        iterate_wasm_fx_arg_buffer_value_type(types, callback)
-    }
+pub trait IterateWasmFxArgBuffer: Sized {
+    unsafe fn iterate_wasm_fx_arg_buffer(types: Self, callback: FunctionRef<unsafe fn(usize, usize, i32)>) -> i32;
 }
 
 pub unsafe fn get_buffer_size_and_alignment_for<T: Copy>(mut types: ConstVector<T>) -> pair<i32, i32>
 where
     ConstVector<T>: IterateWasmFxArgBuffer,
-    FunctionRef_19: New<*const GetBufferSizeAndAlignmentForClosure<T>, *const GetBufferSizeAndAlignmentForClosure<T>>,
+    function_ref::FunctionRef<unsafe fn(usize, usize, i32)>:
+        New<*const GetBufferSizeAndAlignmentForClosure<T>, *const GetBufferSizeAndAlignmentForClosure<T>>,
 {
     let mut alignment = SYSTEM_POINTER_SIZE;
     let size = <ConstVector<T> as IterateWasmFxArgBuffer>::iterate_wasm_fx_arg_buffer(
         types,
-        FunctionRef_10::new::<GetBufferSizeAndAlignmentForClosure<T>>(&GetBufferSizeAndAlignmentForClosure::<T> {
-            alignment: &raw mut alignment,
-            types: &raw mut types,
-        }),
+        FunctionRef::<unsafe fn(usize, usize, i32)>::new::<GetBufferSizeAndAlignmentForClosure<T>>(
+            &GetBufferSizeAndAlignmentForClosure::<T> { alignment: &raw mut alignment, types: &raw mut types },
+        ),
     );
     pair::with_u1(size, alignment)
 }
@@ -485,19 +478,8 @@ impl GetBufferSizeAndAlignmentForClosure<ValueType> {
     }
 }
 
-impl Call<usize, i32> for GetBufferSizeAndAlignmentForClosure<CanonicalValueType> {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, index: usize, offset: i32) {
-        GetBufferSizeAndAlignmentForClosure::<CanonicalValueType>::call(this, index, offset)
-    }
-}
-
-impl Call<usize, i32> for GetBufferSizeAndAlignmentForClosure<ValueType> {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, index: usize, offset: i32) {
-        GetBufferSizeAndAlignmentForClosure::<ValueType>::call(this, index, offset)
-    }
-}
+rt::forward!(GetBufferSizeAndAlignmentForClosure<CanonicalValueType> as CallWithIndex<usize, i32>: call(this: *const Self, index: usize, offset: i32) = GetBufferSizeAndAlignmentForClosure::<CanonicalValueType>::call);
+rt::forward!(GetBufferSizeAndAlignmentForClosure<ValueType> as CallWithIndex<usize, i32>: call(this: *const Self, index: usize, offset: i32) = GetBufferSizeAndAlignmentForClosure::<ValueType>::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -510,7 +492,7 @@ impl YoungPointerTrackingVisitor {
     #[inline]
     pub unsafe fn new() -> Self {
         let mut this = Self { base: RootVisitor::new(), found_young: false };
-        this.base.vptr = &raw const YOUNG_POINTER_TRACKING_VISITOR_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(YOUNG_POINTER_TRACKING_VISITOR_VTABLE);
         this
     }
 
@@ -539,7 +521,7 @@ impl YoungPointerTrackingVisitor {
                 (*this).found_young = true;
                 return;
             }
-            SlotBaseFullObjectSlot::inc_2(&raw mut slot.base);
+            SlotBase::<FullObjectSlot, usize, 8>::inc(&raw mut slot.base);
         }
     }
 
@@ -573,19 +555,19 @@ pub static YOUNG_POINTER_TRACKING_VISITOR_VTABLE: rt::Const<(rt::VTable<YoungPoi
             visit_root_pointers: |p0, p1, p2, p3, p4| unsafe {
                 YoungPointerTrackingVisitor::visit_root_pointers(
                     p0,
-                    Root::root(p1),
+                    Root::from_raw(p1),
                     p2,
                     rt::same_bytes(p3),
                     rt::same_bytes(p4),
                 )
             },
             visit_root_pointer: |p0, p1, p2, p3| unsafe {
-                RootVisitor::visit_root_pointer(p0 as *mut RootVisitor, Root::root(p1), p2, rt::same_bytes(p3))
+                RootVisitor::visit_root_pointer(p0 as *mut RootVisitor, Root::from_raw(p1), p2, rt::same_bytes(p3))
             },
             visit_compressed_root_pointers: |p0, p1, p2, p3, p4| unsafe {
                 RootVisitor::visit_compressed_root_pointers(
                     p0 as *mut RootVisitor,
-                    Root::root(p1),
+                    Root::from_raw(p1),
                     p2,
                     rt::same_bytes(p3),
                     rt::same_bytes(p4),
@@ -594,7 +576,7 @@ pub static YOUNG_POINTER_TRACKING_VISITOR_VTABLE: rt::Const<(rt::VTable<YoungPoi
             visit_running_code: |p0, p1, p2| unsafe {
                 RootVisitor::visit_running_code(p0 as *mut RootVisitor, rt::same_bytes(p1), rt::same_bytes(p2))
             },
-            synchronize: |p0, p1| unsafe { RootVisitor::synchronize(p0 as *mut RootVisitor, SyncTag::sync_tag(p1)) },
+            synchronize: |p0, p1| unsafe { RootVisitor::synchronize(p0 as *mut RootVisitor, SyncTag::from_raw(p1)) },
             collector: |p0| unsafe { RootVisitor::collector(p0 as *const RootVisitor) as i32 },
         },
     },));
@@ -631,10 +613,7 @@ impl StackMemory {
     }
 }
 
-impl Destroy for StackMemory {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { StackMemory::destroy(this) }
-}
+rt::forward!(StackMemory as Destroy: destroy(this: *mut Self) = Self::destroy);
 
 impl StackMemory {
     pub unsafe fn limit(this: *const Self) -> usize {
@@ -647,6 +626,7 @@ impl StackMemory {
                 as isize) as *mut rt::c_void
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     /// This constructor allocates a new stack segment.
     pub unsafe fn construct(this: *mut Self) {
         *(this as *mut ManagedResource) = ManagedResource::new();
@@ -666,12 +646,12 @@ impl StackMemory {
         (*this).wasm_code = std::ptr::null_mut::<WasmCode>();
         (*this).contains_only_old_pointers = false;
         (*this).id = AtomicBaseTrue::<i32>::fetch_add(NEXT_ID.p() as *mut AtomicBaseTrue<i32>, 1, MEMORY_ORDER_SEQ_CST);
-        let js_stack_size_kb = (*V8_FLAGS.p()).wasm_stack_switching_stack_size.to_i32() as usize;
+        let js_stack_size_kb = V8_FLAGS.wasm_stack_switching_stack_size.to_i32() as usize;
         // v8_flags.stack_size is a size of the central stack and maximum
         // size of a secondary stack to grow.
-        let size_limit = (*V8_FLAGS.p()).stack_size.to_i32() as usize;
+        let size_limit = V8_FLAGS.stack_size.to_i32() as usize;
         let allocator = get_platform_page_allocator();
-        let page_size: usize = ((**(allocator as *const *const PageAllocatorVtable)).allocate_page_size)(allocator);
+        let page_size = PageAllocator::allocate_page_size(allocator);
         let initial_size = size_limit
             .min(js_stack_size_kb.wrapping_add(Self::js_growable_stack_limit_margin_kb() as usize))
             .wrapping_mul(KB as usize);
@@ -690,18 +670,19 @@ impl StackMemory {
     }
 }
 
-pub static NEXT_ID: rt::Global<AtomicI32> = rt::Global::new(AtomicI32 {
-    base: AtomicBaseTrue::<i32> {
-        base: AtomicBaseI32 {
-            __a: CxxAtomicImplI32 {
-                base: __cxx_atomic_base_impl::<i32> { __a_value: 1 },
+pub static NEXT_ID: rt::Global<atomic<i32, AtomicBaseTrue<i32>>> =
+    rt::Global::new(atomic::<i32, AtomicBaseTrue<i32>> {
+        base: AtomicBaseTrue::<i32> {
+            base: __atomic_base::<i32, __cxx_atomic_base_impl<i32>> {
+                __a: __cxx_atomic_impl::<i32, __cxx_atomic_base_impl<i32>> {
+                    base: __cxx_atomic_base_impl::<i32> { __a_value: 1 },
+                    _of: std::marker::PhantomData,
+                },
                 _of: std::marker::PhantomData,
             },
-            _of: std::marker::PhantomData,
         },
-    },
-    _of: std::marker::PhantomData,
-});
+        _of: std::marker::PhantomData,
+    });
 
 impl StackMemory {
     /// Overload to represent a view of the libc stack.
@@ -728,21 +709,22 @@ impl StackMemory {
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl StackMemoryStackSegment {
     pub unsafe fn construct(this: *mut Self, pages: usize) {
         (*this).next_segment = std::ptr::null_mut::<Self>();
         (*this).prev_segment = std::ptr::null_mut::<Self>();
         (*this).parent_frame_fp = 0;
         let allocator = get_platform_page_allocator();
-        let page_size: usize = ((**(allocator as *const *const PageAllocatorVtable)).allocate_page_size)(allocator);
+        let page_size = PageAllocator::allocate_page_size(allocator);
         (*this).size = pages.wrapping_mul(page_size);
         // Reserve one guard page before and after the stack memory.
-        (*this).limit = ((**(allocator as *const *const PageAllocatorVtable)).allocate_pages)(
+        (*this).limit = PageAllocator::allocate_pages(
             allocator,
             std::ptr::null_mut::<rt::c_void>(),
             (*this).size.wrapping_add(2usize.wrapping_mul(page_size)),
-            ((**(allocator as *const *const PageAllocatorVtable)).allocate_page_size)(allocator),
-            PageAllocatorPermission::NoAccess as u32,
+            PageAllocator::allocate_page_size(allocator),
+            PageAllocatorPermission::NoAccess,
         ) as *mut u8;
         if (*this).limit.is_null()
             || !set_permissions_void(
@@ -763,8 +745,8 @@ impl StackMemoryStackSegment {
 
     pub unsafe fn destroy(this: *mut Self) {
         let allocator = get_platform_page_allocator();
-        let page_size: usize = ((**(allocator as *const *const PageAllocatorVtable)).allocate_page_size)(allocator);
-        if !((**(allocator as *const *const PageAllocatorVtable)).decommit_pages)(
+        let page_size = PageAllocator::allocate_page_size(allocator);
+        if !PageAllocator::decommit_pages(
             allocator,
             (*this).limit.offset((page_size as isize).wrapping_neg()) as *mut rt::c_void,
             (*this).size.wrapping_add(2usize.wrapping_mul(page_size)),
@@ -780,30 +762,33 @@ impl StackMemoryStackSegment {
 
 impl StackMemory {
     pub unsafe fn iterate_wasm_fx_roots(this: *mut Self, v: *mut RootVisitor) {
-        if !(*V8_FLAGS.p()).wasm_wasmfx.to_bool() {
+        if !V8_FLAGS.wasm_wasmfx.to_bool() {
             return;
         }
-        ((**(v as *const *const RootVisitorVtable)).visit_root_pointer)(
+        RootVisitor::dyn_visit_root_pointer(
             v,
-            Root::StackRoots as i32,
+            Root::StackRoots,
             std::ptr::null::<i8>(),
-            rt::same_bytes(FullObjectSlot::with_ptr(&raw mut (*this).current_cont as usize)),
+            FullObjectSlot::with_ptr(&raw mut (*this).current_cont as usize),
         );
-        ((**(v as *const *const RootVisitorVtable)).visit_root_pointer)(
+        RootVisitor::dyn_visit_root_pointer(
             v,
-            Root::StackRoots as i32,
+            Root::StackRoots,
             std::ptr::null::<i8>(),
-            rt::same_bytes(FullObjectSlot::with_ptr(&raw mut (*this).func_ref as usize)),
+            FullObjectSlot::with_ptr(&raw mut (*this).func_ref as usize),
         );
-        ((**(v as *const *const RootVisitorVtable)).visit_root_pointer)(
+        RootVisitor::dyn_visit_root_pointer(
             v,
-            Root::StackRoots as i32,
+            Root::StackRoots,
             std::ptr::null::<i8>(),
-            rt::same_bytes(FullObjectSlot::with_ptr(&raw mut (*this).stack_obj as usize)),
+            FullObjectSlot::with_ptr(&raw mut (*this).stack_obj as usize),
         );
         iterate_wasm_fx_arg_buffer_canonical_value_type(
             (*this).param_types,
-            FunctionRef_10::new::<IterateWasmFXRootsClosure>(&IterateWasmFXRootsClosure { this_: this, v }),
+            FunctionRef::<unsafe fn(usize, usize, i32)>::new::<IterateWasmFXRootsClosure>(&IterateWasmFXRootsClosure {
+                this_: this,
+                v,
+            }),
         );
     }
 }
@@ -821,22 +806,17 @@ impl IterateWasmFXRootsClosure {
         if (index as i32) < (*(*this).this_).num_bound_args
             && (*(*(*this).this_).param_types.index(index)).base.is_ref()
         {
-            ((**((*this).v as *const *const RootVisitorVtable)).visit_root_pointer)(
+            RootVisitor::dyn_visit_root_pointer(
                 (*this).v,
-                Root::StackRoots as i32,
+                Root::StackRoots,
                 c"wasm cont ref bound argument".as_ptr(),
-                rt::same_bytes(FullObjectSlot::with_ptr((*(*this).this_).arg_buffer.wrapping_add(offset as usize))),
+                FullObjectSlot::with_ptr((*(*this).this_).arg_buffer.wrapping_add(offset as usize)),
             );
         }
     }
 }
 
-impl Call<usize, i32> for IterateWasmFXRootsClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, index: usize, offset: i32) {
-        IterateWasmFXRootsClosure::call(this, index, offset)
-    }
-}
+rt::forward!(IterateWasmFXRootsClosure as CallWithIndex<usize, i32>: call(this: *const Self, index: usize, offset: i32) = Self::call);
 
 impl StackMemory {
     pub unsafe fn iterate(this: *mut Self, v: *mut RootVisitor, isolate: *mut Isolate, thread: *mut ThreadLocalTop) {
@@ -849,28 +829,19 @@ impl StackMemory {
                 )
             );
             while !StackFrameIteratorBase::done(it as *const StackFrameIteratorBase) {
-                let object = StackFrameIterator::frame(it) as *const StackFrame;
-                ((**(object as *const *const StackFrameVtable)).iterate)(object, v);
+                StackFrame::iterate(StackFrameIterator::frame(it), v);
                 StackFrameIterator::advance(it);
             }
             Self::iterate_wasm_fx_roots(this, v);
-        } else if Heap::is_young_generation_collector(GarbageCollector::garbage_collector(((**(v
-            as *const *const RootVisitorVtable))
-            .collector)(v)))
-        {
+        } else if Heap::is_young_generation_collector(RootVisitor::dyn_collector(v)) {
             if (*this).contains_only_old_pointers {
                 return;
             }
             let mut tracking_visitor = YoungPointerTrackingVisitor::new();
             rt::local!(it = StackFrameIterator::construct_with_stack(isolate, this));
             while !StackFrameIteratorBase::done(it as *const StackFrameIteratorBase) {
-                let object = StackFrameIterator::frame(it) as *const StackFrame;
-                ((**(object as *const *const StackFrameVtable)).iterate)(object, v);
-                let object_2 = StackFrameIterator::frame(it) as *const StackFrame;
-                ((**(object_2 as *const *const StackFrameVtable)).iterate)(
-                    object_2,
-                    &raw mut tracking_visitor as *mut RootVisitor,
-                );
+                StackFrame::iterate(StackFrameIterator::frame(it), v);
+                StackFrame::iterate(StackFrameIterator::frame(it), &raw mut tracking_visitor as *mut RootVisitor);
                 StackFrameIterator::advance(it);
             }
             Self::iterate_wasm_fx_roots(this, v);
@@ -879,8 +850,7 @@ impl StackMemory {
         } else {
             rt::local!(it = StackFrameIterator::construct_with_stack(isolate, this));
             while !StackFrameIteratorBase::done(it as *const StackFrameIteratorBase) {
-                let object = StackFrameIterator::frame(it) as *const StackFrame;
-                ((**(object as *const *const StackFrameVtable)).iterate)(object, v);
+                StackFrame::iterate(StackFrameIterator::frame(it), v);
                 StackFrameIterator::advance(it);
             }
             Self::iterate_wasm_fx_roots(this, v);
@@ -888,12 +858,13 @@ impl StackMemory {
             // non-young-generation visitors. Only set contains_only_old_pointers to
             // true during an actual Major GC (Mark-Compact), after which the young
             // generation is guaranteed to be empty.
-            if matches!(Heap::gc_state(Isolate::heap(isolate)), HeapState::MARK_COMPACT) {
+            if matches!(Heap::gc_state(Isolate::heap_mut(isolate)), HeapState::MARK_COMPACT) {
                 (*this).contains_only_old_pointers = true;
             }
         }
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn grow(this: *mut Self, parent_frame_fp: usize, mut min_size: usize) -> bool {
         while !(*(*this).active_segment).next_segment.is_null()
             && (*(*(*this).active_segment).next_segment).size < min_size
@@ -913,9 +884,8 @@ impl StackMemory {
             (*this).active_segment = (*(*this).active_segment).next_segment;
         } else {
             let allocator = get_platform_page_allocator();
-            let page_size: usize = ((**(allocator as *const *const PageAllocatorVtable)).allocate_page_size)(allocator);
-            let size_limit =
-                round_up_x_i32((*V8_FLAGS.p()).stack_size.to_i32().wrapping_mul(KB), page_size as isize) as usize;
+            let page_size = PageAllocator::allocate_page_size(allocator);
+            let size_limit = round_up_x_i32(V8_FLAGS.stack_size.to_i32().wrapping_mul(KB), page_size as isize) as usize;
             let room_to_grow = round_down_usize(size_limit.wrapping_sub((*this).size), page_size as isize);
             min_size = round_up_usize(min_size, page_size as isize);
             if room_to_grow < min_size {
@@ -1003,26 +973,26 @@ impl StackMemory {
 
 impl StackPool {
     /// Gets a stack from the free list if one exists, else allocates it.
-    pub unsafe fn get_or_allocate(this: *mut Self) -> UniquePtrStackMemory {
-        while (*V8_FLAGS.p()).wasm_stack_pool_capacity_mb.to_i32() >= 0
-            && (*this).size > ((*V8_FLAGS.p()).wasm_stack_pool_capacity_mb.to_i32() as usize).wrapping_mul(MB as usize)
+    pub unsafe fn get_or_allocate(this: *mut Self) -> unique_ptr<StackMemory, default_delete<StackMemory>> {
+        while V8_FLAGS.wasm_stack_pool_capacity_mb.to_i32() >= 0
+            && (*this).size > (V8_FLAGS.wasm_stack_pool_capacity_mb.to_i32() as usize).wrapping_mul(MB as usize)
         {
             (*this).size = (*this).size.wrapping_sub(StackMemory::allocated_size(
-                (*VectorStackMemory::back(&raw mut (*this).freelist)).arrow(),
+                (*VectorStackMemory::back_mut(&raw mut (*this).freelist)).arrow(),
             ));
             VectorStackMemory::pop_back_stack_memory(&raw mut (*this).freelist);
         }
-        let mut stack = UniquePtrStackMemory::new();
+        let mut stack = unique_ptr::<StackMemory, default_delete<StackMemory>>::new();
         let _stack = rt::guard(&raw mut stack);
         if VectorStackMemory::empty(&raw const (*this).freelist) {
-            UniquePtrStackMemory::assign_move_unique_ptr_move_4::<Malloced>(
+            unique_ptr::<StackMemory, default_delete<StackMemory>>::assign_move_unique_ptr_4::<Malloced>(
                 &raw mut stack,
                 &mut rt::scoped(StackMemory::make()).0,
             );
         } else {
-            UniquePtrStackMemory::assign_move_unique_ptr_move_4::<Malloced>(
+            unique_ptr::<StackMemory, default_delete<StackMemory>>::assign_move_unique_ptr_4::<Malloced>(
                 &raw mut stack,
-                VectorStackMemory::back(&raw mut (*this).freelist),
+                VectorStackMemory::back_mut(&raw mut (*this).freelist),
             );
             VectorStackMemory::pop_back_stack_memory(&raw mut (*this).freelist);
             (*this).size = (*this).size.wrapping_sub(StackMemory::allocated_size(stack.arrow()));
@@ -1032,25 +1002,25 @@ impl StackPool {
     }
 
     /// Adds a finished stack to the free list.
-    pub unsafe fn add(this: *mut Self, mut stack: UniquePtrStackMemory) {
+    pub unsafe fn add(this: *mut Self, mut stack: unique_ptr<StackMemory, default_delete<StackMemory>>) {
         let _stack = rt::guard(&raw mut stack);
         // Add the stack to the pool regardless of MAX_SIZE, because the stack might
         // still be in use by the unwinder.
         // Shrink the freelist lazily when we get the next stack instead.
         (*this).size = (*this).size.wrapping_add(StackMemory::allocated_size(stack.arrow()));
         StackMemory::reset(stack.arrow());
-        VectorStackMemory::push_back_move(&raw mut (*this).freelist, &raw mut stack);
+        VectorStackMemory::push_back(&raw mut (*this).freelist, &raw mut stack);
     }
 
     /// Decommit the stack memories and empty the freelist.
     pub unsafe fn release_finished_stacks(this: *mut Self) {
         (*this).size = 0;
-        VectorStackMemory::clear_13(&raw mut (*this).freelist);
+        VectorStackMemory::clear_7(&raw mut (*this).freelist);
     }
 
     pub unsafe fn size(this: *const Self) -> usize {
         VectorStackMemory::size(&raw const (*this).freelist)
-            .wrapping_mul(size_of::<UniquePtrStackMemory>())
+            .wrapping_mul(size_of::<unique_ptr<StackMemory, default_delete<StackMemory>>>())
             .wrapping_add((*this).size)
     }
 }
@@ -1067,3 +1037,9 @@ impl StackMemory {
         0
     }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../embed/src/wasm/stacks.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

@@ -7,7 +7,7 @@
 // From src/heap/marking-inl.h, src/heap/marking.cc, src/heap/marking.h
 
 use crate::lib::optional::optional;
-use crate::src::base::atomic_utils::AsAtomicImpl;
+use crate::src::base::atomic_utils::AsAtomicWord;
 use crate::src::base::atomicops::{relaxed_store_isize, seq_cst_memory_fence};
 use crate::src::base::build_config::PAGE_SIZE_BITS;
 use crate::src::common::globals::{AccessMode, BITS_PER_BYTE, BITS_PER_BYTE_LOG2, TAGGED_SIZE_LOG2};
@@ -70,7 +70,7 @@ impl MarkBit {
 
     #[inline]
     pub unsafe fn get_atomic(this: *const Self) -> bool {
-        (AsAtomicImpl::<isize>::relaxed_load_usize((*this).cell) & (*this).mask) != 0
+        (AsAtomicWord::relaxed_load_usize((*this).cell) & (*this).mask) != 0
     }
 
     /// The function returns true if it succeeded to
@@ -133,15 +133,15 @@ impl MarkingBitmap {
     pub unsafe fn construct(this: *mut Self) { (*this).cells = [0; Self::CELLS_COUNT]; }
 
     #[inline(always)]
-    pub unsafe fn cells(this: *mut Self) -> *mut usize { &raw mut (*this).cells as *mut usize }
+    pub unsafe fn cells_mut(this: *mut Self) -> *mut usize { &raw mut (*this).cells as *mut usize }
 
     #[inline(always)]
-    pub unsafe fn cells_const(this: *const Self) -> *const usize { &raw const (*this).cells as *const usize }
+    pub unsafe fn cells(this: *const Self) -> *const usize { &raw const (*this).cells as *const usize }
 
     #[inline(always)]
     pub unsafe fn mark_bit_from_index_for_testing(this: *mut Self, index: u32) -> MarkBit {
         let mask = Self::index_in_cell_mask(index);
-        let cell = Self::cells(this).offset(Self::index_to_cell(index) as isize);
+        let cell = Self::cells_mut(this).offset(Self::index_to_cell(index) as isize);
         MarkBit::new(cell, mask)
     }
 }
@@ -167,94 +167,57 @@ pub enum LivenessMode {
     AlwaysLive,
 }
 
-pub trait SetBitsInCell<const MODE: i32>: Sized {
-    unsafe fn set_bits_in_cell(this: *mut MarkingBitmap, cell_index: u32, mask: usize);
-}
-
 impl MarkingBitmap {
     // Include the non-inl header before the rest of the headers.
 
     #[inline]
     pub unsafe fn set_bits_in_cell(this: *mut Self, cell_index: u32, mask: usize) {
-        *Self::cells(this).offset(cell_index as isize) |= mask;
+        *Self::cells_mut(this).offset(cell_index as isize) |= mask;
     }
 }
 
-impl SetBitsInCell<{ AccessMode::NON_ATOMIC as i32 }> for MarkingBitmap {
-    #[inline(always)]
-    unsafe fn set_bits_in_cell(this: *mut Self, cell_index: u32, mask: usize) {
-        MarkingBitmap::set_bits_in_cell(this, cell_index, mask)
-    }
-}
+rt::forward!(MarkingBitmap as SetBitsInCell<{ AccessMode::NON_ATOMIC as i32 }>: set_bits_in_cell(this: *mut Self, cell_index: u32, mask: usize) = Self::set_bits_in_cell);
 
 impl MarkingBitmap {
     #[inline]
     pub unsafe fn set_bits_in_cell_atomic(this: *mut Self, cell_index: u32, mask: usize) {
-        AsAtomicImpl::<isize>::relaxed_set_bits(Self::cells(this).offset(cell_index as isize), mask);
+        AsAtomicWord::relaxed_set_bits(Self::cells_mut(this).offset(cell_index as isize), mask);
     }
 }
 
-impl SetBitsInCell<{ AccessMode::ATOMIC as i32 }> for MarkingBitmap {
-    #[inline(always)]
-    unsafe fn set_bits_in_cell(this: *mut Self, cell_index: u32, mask: usize) {
-        MarkingBitmap::set_bits_in_cell_atomic(this, cell_index, mask)
-    }
-}
-
-pub trait ClearBitsInCell<const MODE: i32>: Sized {
-    unsafe fn clear_bits_in_cell(this: *mut MarkingBitmap, cell_index: u32, mask: usize);
-}
+rt::forward!(MarkingBitmap as SetBitsInCell<{ AccessMode::ATOMIC as i32 }>: set_bits_in_cell(this: *mut Self, cell_index: u32, mask: usize) = Self::set_bits_in_cell_atomic);
 
 impl MarkingBitmap {
     #[inline]
     pub unsafe fn clear_bits_in_cell(this: *mut Self, cell_index: u32, mask: usize) {
-        *Self::cells(this).offset(cell_index as isize) &= !mask;
+        *Self::cells_mut(this).offset(cell_index as isize) &= !mask;
     }
 }
 
-impl ClearBitsInCell<{ AccessMode::NON_ATOMIC as i32 }> for MarkingBitmap {
-    #[inline(always)]
-    unsafe fn clear_bits_in_cell(this: *mut Self, cell_index: u32, mask: usize) {
-        MarkingBitmap::clear_bits_in_cell(this, cell_index, mask)
-    }
-}
+rt::forward!(MarkingBitmap as ClearBitsInCell<{ AccessMode::NON_ATOMIC as i32 }>: clear_bits_in_cell(this: *mut Self, cell_index: u32, mask: usize) = Self::clear_bits_in_cell);
 
 impl MarkingBitmap {
     #[inline]
     pub unsafe fn clear_bits_in_cell_atomic(this: *mut Self, cell_index: u32, mask: usize) {
-        AsAtomicImpl::<isize>::relaxed_set_bits_with_mask(Self::cells(this).offset(cell_index as isize), 0, mask);
+        AsAtomicWord::relaxed_set_bits_with_mask(Self::cells_mut(this).offset(cell_index as isize), 0, mask);
     }
 }
 
-impl ClearBitsInCell<{ AccessMode::ATOMIC as i32 }> for MarkingBitmap {
-    #[inline(always)]
-    unsafe fn clear_bits_in_cell(this: *mut Self, cell_index: u32, mask: usize) {
-        MarkingBitmap::clear_bits_in_cell_atomic(this, cell_index, mask)
-    }
-}
-
-pub trait ClearCellRangeRelaxed<const MODE: i32>: Sized {
-    unsafe fn clear_cell_range_relaxed(this: *mut MarkingBitmap, start_cell_index: u32, end_cell_index: u32);
-}
+rt::forward!(MarkingBitmap as ClearBitsInCell<{ AccessMode::ATOMIC as i32 }>: clear_bits_in_cell(this: *mut Self, cell_index: u32, mask: usize) = Self::clear_bits_in_cell_atomic);
 
 impl MarkingBitmap {
     /// Clear all bits in the cell range [start_cell_index, end_cell_index). If the
     /// access is atomic then *still* use a relaxed memory ordering.
     #[inline]
     pub unsafe fn clear_cell_range_relaxed(this: *mut Self, start_cell_index: u32, end_cell_index: u32) {
-        let cell_base = Self::cells(this) as *mut isize;
+        let cell_base = Self::cells_mut(this) as *mut isize;
         for i in start_cell_index..end_cell_index {
             relaxed_store_isize(cell_base.offset(i as isize), 0);
         }
     }
 }
 
-impl ClearCellRangeRelaxed<{ AccessMode::ATOMIC as i32 }> for MarkingBitmap {
-    #[inline(always)]
-    unsafe fn clear_cell_range_relaxed(this: *mut Self, start_cell_index: u32, end_cell_index: u32) {
-        MarkingBitmap::clear_cell_range_relaxed(this, start_cell_index, end_cell_index)
-    }
-}
+rt::forward!(MarkingBitmap as ClearCellRangeRelaxed<{ AccessMode::ATOMIC as i32 }>: clear_cell_range_relaxed(this: *mut Self, start_cell_index: u32, end_cell_index: u32) = Self::clear_cell_range_relaxed);
 
 impl MarkingBitmap {
     /// Clear all bits in the cell range [start_cell_index, end_cell_index). If the
@@ -262,16 +225,45 @@ impl MarkingBitmap {
     #[inline]
     pub unsafe fn clear_cell_range_relaxed_non_atomic(this: *mut Self, start_cell_index: u32, end_cell_index: u32) {
         for i in start_cell_index..end_cell_index {
-            *Self::cells(this).offset(i as isize) = 0;
+            *Self::cells_mut(this).offset(i as isize) = 0;
         }
     }
 }
 
-impl ClearCellRangeRelaxed<{ AccessMode::NON_ATOMIC as i32 }> for MarkingBitmap {
-    #[inline(always)]
-    unsafe fn clear_cell_range_relaxed(this: *mut Self, start_cell_index: u32, end_cell_index: u32) {
-        MarkingBitmap::clear_cell_range_relaxed_non_atomic(this, start_cell_index, end_cell_index)
+rt::forward!(MarkingBitmap as ClearCellRangeRelaxed<{ AccessMode::NON_ATOMIC as i32 }>: clear_cell_range_relaxed(this: *mut Self, start_cell_index: u32, end_cell_index: u32) = Self::clear_cell_range_relaxed_non_atomic);
+
+impl MarkingBitmap {
+    #[inline]
+    pub unsafe fn set_cell_range_relaxed(this: *mut Self, start_cell_index: u32, end_cell_index: u32) {
+        let cell_base = Self::cells_mut(this) as *mut isize;
+        for i in start_cell_index..end_cell_index {
+            relaxed_store_isize(cell_base.offset(i as isize), usize::MAX as isize);
+        }
     }
+}
+
+rt::forward!(MarkingBitmap as SetCellRangeRelaxed<{ AccessMode::ATOMIC as i32 }>: set_cell_range_relaxed(this: *mut Self, start_cell_index: u32, end_cell_index: u32) = Self::set_cell_range_relaxed);
+
+impl MarkingBitmap {
+    #[inline]
+    pub unsafe fn set_cell_range_relaxed_non_atomic(this: *mut Self, start_cell_index: u32, end_cell_index: u32) {
+        for i in start_cell_index..end_cell_index {
+            *Self::cells_mut(this).offset(i as isize) = usize::MAX;
+        }
+    }
+}
+
+rt::forward!(MarkingBitmap as SetCellRangeRelaxed<{ AccessMode::NON_ATOMIC as i32 }>: set_cell_range_relaxed(this: *mut Self, start_cell_index: u32, end_cell_index: u32) = Self::set_cell_range_relaxed_non_atomic);
+
+impl MarkingBitmap {
+    #[inline]
+    pub unsafe fn clear_non_atomic(this: *mut Self) {
+        Self::clear_cell_range_relaxed_non_atomic(this, 0, Self::CELLS_COUNT as u32);
+    }
+}
+
+pub trait SetBitsInCell<const MODE: i32>: Sized {
+    unsafe fn set_bits_in_cell(this: *mut MarkingBitmap, cell_index: u32, mask: usize);
 }
 
 pub trait SetCellRangeRelaxed<const MODE: i32>: Sized {
@@ -279,44 +271,6 @@ pub trait SetCellRangeRelaxed<const MODE: i32>: Sized {
 }
 
 impl MarkingBitmap {
-    #[inline]
-    pub unsafe fn set_cell_range_relaxed(this: *mut Self, start_cell_index: u32, end_cell_index: u32) {
-        let cell_base = Self::cells(this) as *mut isize;
-        for i in start_cell_index..end_cell_index {
-            relaxed_store_isize(cell_base.offset(i as isize), usize::MAX as isize);
-        }
-    }
-}
-
-impl SetCellRangeRelaxed<{ AccessMode::ATOMIC as i32 }> for MarkingBitmap {
-    #[inline(always)]
-    unsafe fn set_cell_range_relaxed(this: *mut Self, start_cell_index: u32, end_cell_index: u32) {
-        MarkingBitmap::set_cell_range_relaxed(this, start_cell_index, end_cell_index)
-    }
-}
-
-impl MarkingBitmap {
-    #[inline]
-    pub unsafe fn set_cell_range_relaxed_non_atomic(this: *mut Self, start_cell_index: u32, end_cell_index: u32) {
-        for i in start_cell_index..end_cell_index {
-            *Self::cells(this).offset(i as isize) = usize::MAX;
-        }
-    }
-}
-
-impl SetCellRangeRelaxed<{ AccessMode::NON_ATOMIC as i32 }> for MarkingBitmap {
-    #[inline(always)]
-    unsafe fn set_cell_range_relaxed(this: *mut Self, start_cell_index: u32, end_cell_index: u32) {
-        MarkingBitmap::set_cell_range_relaxed_non_atomic(this, start_cell_index, end_cell_index)
-    }
-}
-
-impl MarkingBitmap {
-    #[inline]
-    pub unsafe fn clear_non_atomic(this: *mut Self) {
-        Self::clear_cell_range_relaxed_non_atomic(this, 0, Self::CELLS_COUNT as u32);
-    }
-
     /// Sets all bits in the range [start_index, end_index). If the access is
     /// atomic, the cells at the boundary of the range are updated with atomic
     /// compare and swap operation. The inner cells are updated with relaxed write.
@@ -412,7 +366,17 @@ impl MarkingBitmap {
             seq_cst_memory_fence();
         }
     }
+}
 
+pub trait ClearBitsInCell<const MODE: i32>: Sized {
+    unsafe fn clear_bits_in_cell(this: *mut MarkingBitmap, cell_index: u32, mask: usize);
+}
+
+pub trait ClearCellRangeRelaxed<const MODE: i32>: Sized {
+    unsafe fn clear_cell_range_relaxed(this: *mut MarkingBitmap, start_cell_index: u32, end_cell_index: u32);
+}
+
+impl MarkingBitmap {
     #[inline(always)]
     pub unsafe fn from_address(isolate: *const Isolate, address: usize) -> *mut Self {
         let metadata_address =
@@ -426,7 +390,7 @@ impl MarkingBitmap {
     pub unsafe fn mark_bit_from_address(bitmap: *mut Self, address: usize) -> MarkBit {
         let index = Self::address_to_index(address);
         let mask = Self::index_in_cell_mask(index);
-        let cell = Self::cells(bitmap).offset(Self::index_to_cell(index) as isize);
+        let cell = Self::cells_mut(bitmap).offset(Self::index_to_cell(index) as isize);
         MarkBit::new(cell, mask)
     }
 
@@ -443,7 +407,7 @@ impl MarkingBitmap {
     ) -> MarkBit {
         let index = Self::address_to_index(address);
         let mask = Self::index_in_cell_mask(index);
-        let cell = Self::cells(bitmap).offset(Self::index_to_cell(index) as isize);
+        let cell = Self::cells_mut(bitmap).offset(Self::index_to_cell(index) as isize);
         MarkBit::new(cell, mask)
     }
 
@@ -469,8 +433,8 @@ impl MarkingBitmap {
     /// of a valid object in the page.
     #[inline]
     pub unsafe fn find_previous_valid_object(page: *const NormalPage, maybe_inner_ptr: usize) -> usize {
-        let bitmap = MutablePage::marking_bitmap_const(page as *const MutablePage);
-        let cells = Self::cells_const(bitmap);
+        let bitmap = MutablePage::marking_bitmap(page as *const MutablePage);
+        let cells = Self::cells(bitmap);
         // The first actual bit of the bitmap, corresponding to page->area_start(),
         // is at start_index which is somewhere in (not necessarily at the start of)
         // start_cell_index.
@@ -502,7 +466,7 @@ impl MarkingBitmap {
         let leading_zeros = count_leading_zeros_usize(cell);
         let leftmost_ones = count_leading_zeros_usize(!cell.wrapping_shl(leading_zeros));
         let index_of_last_leftmost_one = Self::BITS_PER_CELL.wrapping_sub(leading_zeros).wrapping_sub(leftmost_ones);
-        let chunk = BasePage::chunk_const(page as *const BasePage);
+        let chunk = BasePage::chunk(page as *const BasePage);
         // If the leftmost sequence of set bits does not reach the start of the cell,
         // we found it.
         if index_of_last_leftmost_one > 0 {
@@ -661,19 +625,19 @@ impl MarkingBitmap {
         let mut matching_mask: usize;
         if start_cell_index != end_cell_index {
             matching_mask = !start_index_mask.wrapping_sub(1);
-            if (*Self::cells_const(this).offset(start_cell_index as isize) & matching_mask) != matching_mask {
+            if (*Self::cells(this).offset(start_cell_index as isize) & matching_mask) != matching_mask {
                 return false;
             }
             for i in start_cell_index.wrapping_add(1)..end_cell_index {
-                if *Self::cells_const(this).offset(i as isize) != ALL_BITS_SET_IN_CELL_VALUE {
+                if *Self::cells(this).offset(i as isize) != ALL_BITS_SET_IN_CELL_VALUE {
                     return false;
                 }
             }
             matching_mask = end_index_mask | end_index_mask.wrapping_sub(1);
-            (*Self::cells_const(this).offset(end_cell_index as isize) & matching_mask) == matching_mask
+            (*Self::cells(this).offset(end_cell_index as isize) & matching_mask) == matching_mask
         } else {
             matching_mask = end_index_mask | end_index_mask.wrapping_sub(start_index_mask);
-            (*Self::cells_const(this).offset(end_cell_index as isize) & matching_mask) == matching_mask
+            (*Self::cells(this).offset(end_cell_index as isize) & matching_mask) == matching_mask
         }
     }
 
@@ -690,19 +654,19 @@ impl MarkingBitmap {
         let mut matching_mask: usize;
         if start_cell_index != end_cell_index {
             matching_mask = !start_index_mask.wrapping_sub(1);
-            if (*Self::cells_const(this).offset(start_cell_index as isize) & matching_mask) != 0 {
+            if (*Self::cells(this).offset(start_cell_index as isize) & matching_mask) != 0 {
                 return false;
             }
             for i in start_cell_index.wrapping_add(1) as usize..end_cell_index as usize {
-                if *Self::cells_const(this).add(i) != 0 {
+                if *Self::cells(this).add(i) != 0 {
                     return false;
                 }
             }
             matching_mask = end_index_mask | end_index_mask.wrapping_sub(1);
-            (*Self::cells_const(this).offset(end_cell_index as isize) & matching_mask) == 0
+            (*Self::cells(this).offset(end_cell_index as isize) & matching_mask) == 0
         } else {
             matching_mask = end_index_mask | end_index_mask.wrapping_sub(start_index_mask);
-            (*Self::cells_const(this).offset(end_cell_index as isize) & matching_mask) == 0
+            (*Self::cells(this).offset(end_cell_index as isize) & matching_mask) == 0
         }
     }
 }
@@ -775,7 +739,7 @@ impl MarkingBitmap {
     pub unsafe fn print(this: *const Self) {
         let mut printer = CellPrinter::new();
         for i in 0..Self::CELLS_COUNT {
-            CellPrinter::print(&raw mut printer, i, *Self::cells_const(this).add(i));
+            CellPrinter::print(&raw mut printer, i, *Self::cells(this).add(i));
         }
         CellPrinter::flush(&raw mut printer);
         print_f(c"\n".as_ptr(), rt::va!());
@@ -784,7 +748,7 @@ impl MarkingBitmap {
     /// Returns true if all bits are cleared.
     pub unsafe fn is_clean(this: *const Self) -> bool {
         for i in 0..Self::CELLS_COUNT {
-            if *Self::cells_const(this).add(i) != 0 {
+            if *Self::cells(this).add(i) != 0 {
                 return false;
             }
         }

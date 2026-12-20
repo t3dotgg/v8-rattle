@@ -56,14 +56,14 @@ impl optional {
     pub unsafe fn new(p1: nullopt_t) -> Self { Self { storage: OptionalStorage::new() } }
 
     #[inline]
-    pub unsafe fn from_f64(t: f64) -> Self {
+    pub unsafe fn from_f64_copy(t: f64) -> Self {
         let mut this = Self { storage: OptionalStorage::with_in_place_t(IN_PLACE, t) };
         this.storage.in_use = true;
         this
     }
 
     #[inline]
-    pub unsafe fn from_f64_move(t: f64) -> Self {
+    pub unsafe fn from_f64(t: f64) -> Self {
         let mut this = Self { storage: OptionalStorage::with_in_place_t(IN_PLACE, t) };
         this.storage.in_use = true;
         this

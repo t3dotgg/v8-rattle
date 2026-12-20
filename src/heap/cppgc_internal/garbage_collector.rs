@@ -19,7 +19,50 @@ pub struct GarbageCollector {
 
 impl GarbageCollector {
     #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: &raw const GARBAGE_COLLECTOR_VTABLE.0.0.slots as *const rt::Table } }
+    pub unsafe fn new() -> Self { Self { vptr: rt::table!(GARBAGE_COLLECTOR_VTABLE) } }
+
+    /// Executes a garbage collection specified in config.
+    #[inline(always)]
+    pub unsafe fn collect_garbage(this: *mut Self, p1: GCConfig) {
+        ((**(this as *const *const GarbageCollectorVtable)).collect_garbage)(this, p1)
+    }
+
+    #[inline(always)]
+    pub unsafe fn start_incremental_garbage_collection(this: *mut Self, p1: GCConfig) {
+        ((**(this as *const *const GarbageCollectorVtable)).start_incremental_garbage_collection)(this, p1)
+    }
+
+    #[inline(always)]
+    pub unsafe fn retry_allocate(this: *mut Self, allocate: FunctionRef<unsafe fn(usize) -> bool>) -> bool {
+        ((**(this as *const *const GarbageCollectorVtable)).retry_allocate)(this, allocate)
+    }
+
+    /// The current epoch that the GC maintains. The epoch is increased on every
+    /// GC invocation.
+    #[inline(always)]
+    pub unsafe fn epoch(this: *const Self) -> usize { ((**(this as *const *const GarbageCollectorVtable)).epoch)(this) }
+
+    /// Returns if the stack state is overridden.
+    #[inline(always)]
+    pub unsafe fn overridden_stack_state(this: *const Self) -> optional<EmbedderStackState> {
+        ((**(this as *const *const GarbageCollectorVtable)).overridden_stack_state)(this)
+    }
+
+    /// These virtual methods are also present in class HeapBase.
+    #[inline(always)]
+    pub unsafe fn set_override_stack_state(this: *mut Self, state: EmbedderStackState) {
+        ((**(this as *const *const GarbageCollectorVtable)).set_override_stack_state)(this, state as i32)
+    }
+
+    #[inline(always)]
+    pub unsafe fn clear_overridden_stack_state(this: *mut Self) {
+        ((**(this as *const *const GarbageCollectorVtable)).clear_overridden_stack_state)(this)
+    }
+
+    #[inline(always)]
+    pub unsafe fn update_allocation_timeout(this: *mut Self) -> optional<i32> {
+        ((**(this as *const *const GarbageCollectorVtable)).update_allocation_timeout)(this)
+    }
 }
 
 #[repr(C)]

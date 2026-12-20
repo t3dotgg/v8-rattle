@@ -12,7 +12,6 @@ use crate::src::heap::cppgc_internal::object_allocator::{AllocationHandle, MayCo
 impl MakeGarbageCollectedTraitInternal {
     /// Using CPPGC_FORCE_ALWAYS_INLINE to guide LTO for inlining the allocation
     /// fast path.
-    /// static
     #[inline(always)]
     pub unsafe fn allocate(handle: *mut AllocationHandle, size: usize, index: u16) -> *mut rt::c_void {
         ObjectAllocator::allocate_object::<{ MayContainMixins::No as i32 }>(handle as *mut ObjectAllocator, size, index)
@@ -20,7 +19,6 @@ impl MakeGarbageCollectedTraitInternal {
 
     /// Using CPPGC_FORCE_ALWAYS_INLINE to guide LTO for inlining the allocation
     /// fast path.
-    /// static
     #[inline(always)]
     pub unsafe fn allocate_align_val_t(
         handle: *mut AllocationHandle,
@@ -38,7 +36,6 @@ impl MakeGarbageCollectedTraitInternal {
 
     /// Using CPPGC_FORCE_ALWAYS_INLINE to guide LTO for inlining the allocation
     /// fast path.
-    /// static
     #[inline(always)]
     pub unsafe fn allocate_with_space_index(
         handle: *mut AllocationHandle,
@@ -56,7 +53,6 @@ impl MakeGarbageCollectedTraitInternal {
 
     /// Using CPPGC_FORCE_ALWAYS_INLINE to guide LTO for inlining the allocation
     /// fast path.
-    /// static
     #[inline(always)]
     pub unsafe fn allocate_align_val_t_with_space_index(
         handle: *mut AllocationHandle,
@@ -90,7 +86,6 @@ impl MakeGarbageCollectedTraitInternal {
 
     /// Using CPPGC_FORCE_ALWAYS_INLINE to guide LTO for inlining the allocation
     /// fast path.
-    /// static
     #[inline(always)]
     pub unsafe fn allocate_align_val_t_with_mixin_tag(
         handle: *mut AllocationHandle,
@@ -109,7 +104,6 @@ impl MakeGarbageCollectedTraitInternal {
 
     /// Using CPPGC_FORCE_ALWAYS_INLINE to guide LTO for inlining the allocation
     /// fast path.
-    /// static
     #[inline(always)]
     pub unsafe fn allocate_with_space_index_and_mixin_tag(
         handle: *mut AllocationHandle,
@@ -128,7 +122,6 @@ impl MakeGarbageCollectedTraitInternal {
 
     /// Using CPPGC_FORCE_ALWAYS_INLINE to guide LTO for inlining the allocation
     /// fast path.
-    /// static
     #[inline(always)]
     pub unsafe fn allocate_align_val_t_with_space_index_and_mixin_tag(
         handle: *mut AllocationHandle,
@@ -147,3 +140,9 @@ impl MakeGarbageCollectedTraitInternal {
         )
     }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../../embed/src/heap/cppgc_internal/allocation.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

@@ -4,19 +4,20 @@
 //
 // From third_party/inspector_protocol/crdtp/find_by_first_test.cc
 
-use crate::experimental::fuzztests::modules_fuzztest::Destroy;
+use crate::include::v8_maybe::Destroy;
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::iterator::__wrap_iter;
 use crate::lib::memory::{
-    UniquePtrFindByFirstObjectBySpanTest, UniquePtrFindByFirstSpanBySpanTest, UniquePtrTestObject, allocator,
-    make_unique,
+    UniquePtrFindByFirstObjectBySpanTest, UniquePtrFindByFirstSpanBySpanTest, allocator, default_delete, make_unique,
+    unique_ptr,
 };
 use crate::lib::span::span;
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::basic_string_view;
-use crate::lib::utility::{PairU8SpanU8, make_pair_move};
-use crate::lib::vector::{VectorU8SpanPairAllocatorTestObject, VectorU8SpanPairAllocatorU8};
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
+use crate::lib::utility::{PairU8SpanTestObject, PairU8SpanU8, make_pair_move};
+use crate::lib::vector::vector;
 use crate::test_::unittests::copies::lib::memory::make_unique_test_object;
+use crate::test_::unittests::copies::third_party::inspector_protocol::crdtp::find_by_first::find_by_first;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
@@ -26,12 +27,12 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{
     get_bool_assertion_failure_message, get_test_type_id, make_and_register_test_info,
 };
-use crate::third_party::inspector_protocol::crdtp::find_by_first::{find_by_first, find_by_first_with_default_value};
+use crate::third_party::inspector_protocol::crdtp::find_by_first::find_by_first_with_default_value_u8;
 use crate::third_party::inspector_protocol::crdtp::span::span_from;
 
 /// =============================================================================
@@ -45,44 +46,26 @@ pub struct FindByFirstSpanBySpanTest {
 
 impl FindByFirstSpanBySpanTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::object!(
-            sorted_span_by_span =
-                VectorU8SpanPairAllocatorU8::construct_from_initializer_list_initializer_list_4(initializer_list::<
-                    PairU8SpanU8,
-                > {
-                    __begin: &[
-                        PairU8SpanU8::with_u1(span_from(c"foo1".as_ptr()), span_from(c"bar1".as_ptr())),
-                        PairU8SpanU8::with_u1(span_from(c"foo2".as_ptr()), span_from(c"bar2".as_ptr())),
-                        PairU8SpanU8::with_u1(span_from(c"foo3".as_ptr()), span_from(c"bar3".as_ptr()))
-                    ] as *const [PairU8SpanU8; 3] as *const PairU8SpanU8,
-                    __size: 3
-                })
-        );
-        let result = find_by_first_with_default_value::<span<u8, *const u8>>(
-            sorted_span_by_span,
+        rt::scoped!(vector<PairU8SpanU8, allocator<PairU8SpanU8>>, sorted_span_by_span = vector::<PairU8SpanU8, allocator<PairU8SpanU8>>::from_initializer_list_initializer_list_5(initializer_list::of(&[PairU8SpanU8::with_u1(span_from(c"foo1".as_ptr()), span_from(c"bar1".as_ptr())), PairU8SpanU8::with_u1(span_from(c"foo2".as_ptr()), span_from(c"bar2".as_ptr())), PairU8SpanU8::with_u1(span_from(c"foo3".as_ptr()), span_from(c"bar3".as_ptr()))])));
+        let result = find_by_first_with_default_value_u8(
+            &raw const sorted_span_by_span,
             span_from(c"foo1".as_ptr()),
             span_from(c"not_found".as_ptr()),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            {
-                rt::temp!(t, basic_string<i8>);
-                EqHelper::compare::<[i8; 5], basic_string<i8>>(
-                    &raw mut gtest_ar,
-                    c"\"bar1\"".as_ptr(),
-                    c"std::string(result.begin(), result.end())".as_ptr(),
-                    rt::literal(b"bar1\0"),
-                    {
-                        <basic_string<i8>>::construct_with_first::<__wrap_iter<*const u8>, ()>(
-                            t.p(),
-                            result.begin(),
-                            result.end(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t.live()
-                    },
-                );
-            }
+            EqHelper::compare::<[i8; 5], string>(
+                &raw mut gtest_ar,
+                c"\"bar1\"".as_ptr(),
+                c"std::string(result.begin(), result.end())".as_ptr(),
+                rt::literal(b"bar1\0"),
+                &rt::scoped(string::with_first::<__wrap_iter<*const u8>, ()>(
+                    result.begin(),
+                    result.end(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+            );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -101,31 +84,25 @@ impl FindByFirstSpanBySpanTest {
                 }
             }
         }
-        let result = find_by_first_with_default_value::<span<u8, *const u8>>(
-            sorted_span_by_span,
+        let result = find_by_first_with_default_value_u8(
+            &raw const sorted_span_by_span,
             span_from(c"foo3".as_ptr()),
             span_from(c"not_found".as_ptr()),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            {
-                rt::temp!(t, basic_string<i8>);
-                EqHelper::compare::<[i8; 5], basic_string<i8>>(
-                    &raw mut gtest_ar,
-                    c"\"bar3\"".as_ptr(),
-                    c"std::string(result.begin(), result.end())".as_ptr(),
-                    rt::literal(b"bar3\0"),
-                    {
-                        <basic_string<i8>>::construct_with_first::<__wrap_iter<*const u8>, ()>(
-                            t.p(),
-                            result.begin(),
-                            result.end(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t.live()
-                    },
-                );
-            }
+            EqHelper::compare::<[i8; 5], string>(
+                &raw mut gtest_ar,
+                c"\"bar3\"".as_ptr(),
+                c"std::string(result.begin(), result.end())".as_ptr(),
+                rt::literal(b"bar3\0"),
+                &rt::scoped(string::with_first::<__wrap_iter<*const u8>, ()>(
+                    result.begin(),
+                    result.end(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+            );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -144,31 +121,25 @@ impl FindByFirstSpanBySpanTest {
                 }
             }
         }
-        let result = find_by_first_with_default_value::<span<u8, *const u8>>(
-            sorted_span_by_span,
+        let result = find_by_first_with_default_value_u8(
+            &raw const sorted_span_by_span,
             span_from(c"baz".as_ptr()),
             span_from(c"not_found".as_ptr()),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            {
-                rt::temp!(t, basic_string<i8>);
-                EqHelper::compare::<[i8; 10], basic_string<i8>>(
-                    &raw mut gtest_ar,
-                    c"\"not_found\"".as_ptr(),
-                    c"std::string(result.begin(), result.end())".as_ptr(),
-                    rt::literal(b"not_found\0"),
-                    {
-                        <basic_string<i8>>::construct_with_first::<__wrap_iter<*const u8>, ()>(
-                            t.p(),
-                            result.begin(),
-                            result.end(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t.live()
-                    },
-                );
-            }
+            EqHelper::compare::<[i8; 10], string>(
+                &raw mut gtest_ar,
+                c"\"not_found\"".as_ptr(),
+                c"std::string(result.begin(), result.end())".as_ptr(),
+                rt::literal(b"not_found\0"),
+                &rt::scoped(string::with_first::<__wrap_iter<*const u8>, ()>(
+                    result.begin(),
+                    result.end(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+            );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -194,31 +165,20 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrFindByFirstSpanBySpanTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"FindByFirst".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"FindByFirst".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"SpanBySpan".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../third_party/inspector_protocol/crdtp/find_by_first_test.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    14,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../third_party/inspector_protocol/crdtp/find_by_first_test.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                14,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../third_party/inspector_protocol/crdtp/find_by_first_test.cc".as_ptr(),
@@ -228,12 +188,15 @@ pub unsafe fn start_test_info() {
                 c"../../third_party/inspector_protocol/crdtp/find_by_first_test.cc".as_ptr(),
                 14,
             ),
-            UniquePtrFindByFirstSpanBySpanTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<FindByFirstSpanBySpanTest>>(
-                    TestFactoryImplVtable::<FindByFirstSpanBySpanTest>::new_find_by_first_span_by_span_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrFindByFirstSpanBySpanTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<FindByFirstSpanBySpanTest>,
+                    UniquePtrFindByFirstSpanBySpanTest,
+                >(
+                    TestFactoryImpl::<FindByFirstSpanBySpanTest>::new_find_by_first_span_by_span_test()
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -242,7 +205,7 @@ impl FindByFirstSpanBySpanTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const FIND_BY_FIRST_SPAN_BY_SPAN_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(FIND_BY_FIRST_SPAN_BY_SPAN_TEST_VTABLE);
         // =============================================================================
         // find_by_first - Efficient retrieval from a sorted vector.
         // =============================================================================
@@ -283,27 +246,22 @@ pub static FIND_BY_FIRST_SPAN_BY_SPAN_TEST_VTABLE: rt::Const<(rt::VTable<FindByF
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TestObject {
-    pub message: basic_string<i8>,
+    pub message: string,
 }
 
 impl TestObject {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { <basic_string<i8>>::destroy(&raw mut (*this).message); }
+    pub unsafe fn destroy(this: *mut Self) { string::destroy(&raw mut (*this).message); }
 }
 
-impl Destroy<(), (), (), 0, 0, 0> for TestObject {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { TestObject::destroy(this) }
-}
+rt::forward!(TestObject as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 impl TestObject {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, message: *const basic_string<i8>) {
-        <basic_string<i8>>::construct_copy(&raw mut (*this).message, message);
-    }
+    pub unsafe fn new(message: *const string) -> Self { Self { message: string::new_copy(message) } }
 
     #[inline]
-    pub unsafe fn message(this: *const Self) -> *const basic_string<i8> { &raw const (*this).message }
+    pub unsafe fn message(this: *const Self) -> *const string { &raw const (*this).message }
 }
 
 #[repr(C)]
@@ -314,35 +272,32 @@ pub struct FindByFirstObjectBySpanTest {
 
 impl FindByFirstObjectBySpanTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::scoped!(
-            VectorU8SpanPairAllocatorTestObject,
-            sorted_object_by_span = VectorU8SpanPairAllocatorTestObject::new()
-        );
-        VectorU8SpanPairAllocatorTestObject::push_back_move(
+        rt::scoped!(vector<PairU8SpanTestObject, allocator<PairU8SpanTestObject>>, sorted_object_by_span = vector::<PairU8SpanTestObject, allocator<PairU8SpanTestObject>>::new());
+        vector::<PairU8SpanTestObject, allocator<PairU8SpanTestObject>>::push_back(
             &raw mut sorted_object_by_span,
-            &mut rt::scoped(make_pair_move::<span<u8, *const u8>, UniquePtrTestObject>(
+            &mut rt::scoped(make_pair_move::<span<u8, *const u8>, unique_ptr<TestObject, default_delete<TestObject>>>(
                 span_from(c"foo1".as_ptr()),
                 &mut rt::scoped(make_unique_test_object(rt::literal(b"bar1\0"))).0,
             ))
             .0,
         );
-        VectorU8SpanPairAllocatorTestObject::push_back_move(
+        vector::<PairU8SpanTestObject, allocator<PairU8SpanTestObject>>::push_back(
             &raw mut sorted_object_by_span,
-            &mut rt::scoped(make_pair_move::<span<u8, *const u8>, UniquePtrTestObject>(
+            &mut rt::scoped(make_pair_move::<span<u8, *const u8>, unique_ptr<TestObject, default_delete<TestObject>>>(
                 span_from(c"foo2".as_ptr()),
                 &mut rt::scoped(make_unique_test_object(rt::literal(b"bar2\0"))).0,
             ))
             .0,
         );
-        VectorU8SpanPairAllocatorTestObject::push_back_move(
+        vector::<PairU8SpanTestObject, allocator<PairU8SpanTestObject>>::push_back(
             &raw mut sorted_object_by_span,
-            &mut rt::scoped(make_pair_move::<span<u8, *const u8>, UniquePtrTestObject>(
+            &mut rt::scoped(make_pair_move::<span<u8, *const u8>, unique_ptr<TestObject, default_delete<TestObject>>>(
                 span_from(c"foo3".as_ptr()),
                 &mut rt::scoped(make_unique_test_object(rt::literal(b"bar3\0"))).0,
             ))
             .0,
         );
-        let result = find_by_first::<TestObject>(&raw const sorted_object_by_span, span_from(c"foo1".as_ptr()));
+        let result = find_by_first(&raw const sorted_object_by_span, span_from(c"foo1".as_ptr()));
         {
             rt::scoped!(
                 AssertionResultExpectation,
@@ -354,20 +309,16 @@ impl FindByFirstObjectBySpanTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../third_party/inspector_protocol/crdtp/find_by_first_test.cc".as_ptr(),
-                            __size: 64,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../third_party/inspector_protocol/crdtp/find_by_first_test.cc"),
                         61,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -385,7 +336,7 @@ impl FindByFirstObjectBySpanTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<[i8; 5], basic_string<i8>>(
+            EqHelper::compare::<[i8; 5], string>(
                 &raw mut gtest_ar,
                 c"\"bar1\"".as_ptr(),
                 c"result->message()".as_ptr(),
@@ -411,7 +362,7 @@ impl FindByFirstObjectBySpanTest {
                 return;
             }
         }
-        let result = find_by_first::<TestObject>(&raw const sorted_object_by_span, span_from(c"foo3".as_ptr()));
+        let result = find_by_first(&raw const sorted_object_by_span, span_from(c"foo3".as_ptr()));
         {
             rt::scoped!(
                 AssertionResultExpectation,
@@ -423,20 +374,16 @@ impl FindByFirstObjectBySpanTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../third_party/inspector_protocol/crdtp/find_by_first_test.cc".as_ptr(),
-                            __size: 64,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../third_party/inspector_protocol/crdtp/find_by_first_test.cc"),
                         67,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -454,7 +401,7 @@ impl FindByFirstObjectBySpanTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<[i8; 5], basic_string<i8>>(
+            EqHelper::compare::<[i8; 5], string>(
                 &raw mut gtest_ar,
                 c"\"bar3\"".as_ptr(),
                 c"result->message()".as_ptr(),
@@ -480,7 +427,7 @@ impl FindByFirstObjectBySpanTest {
                 return;
             }
         }
-        let result = find_by_first::<TestObject>(&raw const sorted_object_by_span, span_from(c"baz".as_ptr()));
+        let result = find_by_first(&raw const sorted_object_by_span, span_from(c"baz".as_ptr()));
         {
             rt::scoped!(
                 AssertionResultExpectation,
@@ -492,20 +439,16 @@ impl FindByFirstObjectBySpanTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../third_party/inspector_protocol/crdtp/find_by_first_test.cc".as_ptr(),
-                            __size: 64,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../third_party/inspector_protocol/crdtp/find_by_first_test.cc"),
                         73,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -528,31 +471,20 @@ pub static FIND_BY_FIRST_OBJECT_BY_SPAN_TEST_TEST_INFO: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_find_by_first_object_by_span_test_test_info() {
     *FIND_BY_FIRST_OBJECT_BY_SPAN_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrFindByFirstObjectBySpanTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"FindByFirst".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"FindByFirst".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"ObjectBySpan".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../third_party/inspector_protocol/crdtp/find_by_first_test.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    49,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../third_party/inspector_protocol/crdtp/find_by_first_test.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                49,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../third_party/inspector_protocol/crdtp/find_by_first_test.cc".as_ptr(),
@@ -562,12 +494,15 @@ pub unsafe fn start_find_by_first_object_by_span_test_test_info() {
                 c"../../third_party/inspector_protocol/crdtp/find_by_first_test.cc".as_ptr(),
                 49,
             ),
-            UniquePtrFindByFirstObjectBySpanTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<FindByFirstObjectBySpanTest>>(
-                    TestFactoryImplVtable::<FindByFirstObjectBySpanTest>::new_find_by_first_object_by_span_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrFindByFirstObjectBySpanTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<FindByFirstObjectBySpanTest>,
+                    UniquePtrFindByFirstObjectBySpanTest,
+                >(
+                    TestFactoryImpl::<FindByFirstObjectBySpanTest>::new_find_by_first_object_by_span_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -576,7 +511,7 @@ impl FindByFirstObjectBySpanTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const FIND_BY_FIRST_OBJECT_BY_SPAN_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(FIND_BY_FIRST_OBJECT_BY_SPAN_TEST_VTABLE);
     }
 
     #[inline]

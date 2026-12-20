@@ -14,14 +14,14 @@
 //
 // From third_party/abseil-cpp/absl/container/internal/common.h
 
-use crate::experimental::fuzztests::modules_fuzztest::Destroy;
-use crate::experimental::redline::base::json_parser::ConstructCopy;
+use crate::include::v8_maybe::Destroy;
 use crate::lib::memory::allocator;
 use crate::lib::optional::{NULLOPT, optional};
-use crate::lib::utility::{PairI32ConstGapMoveTargets, PairI32ConstGapMoveTargets_2, pair};
-use crate::third_party::abseil_cpp::absl::container::flat_hash_map::{
-    FlatHashMapPolicy, FlatHashMapPolicyGapMoveTargets, FlatHashMapPolicyGapMoveTargets_2,
-};
+use crate::lib::utility::pair;
+use crate::src::codegen::x64::register_x64::{Register, XMMRegister};
+use crate::src::heap::memory_pool::ConstructMove;
+use crate::src::maglev::maglev_code_generator::{GapMoveTargets, GapMoveTargetsRegister};
+use crate::third_party::abseil_cpp::absl::container::flat_hash_map::FlatHashMapPolicy;
 use crate::third_party::abseil_cpp::absl::container::internal::common_policy_traits::common_policy_traits;
 use crate::third_party::abseil_cpp::absl::container::internal::container_memory::map_slot_type;
 use crate::third_party::abseil_cpp::absl::container::internal::hash_policy_traits::hash_policy_traits;
@@ -38,7 +38,7 @@ pub struct node_handle_base<T> {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct node_handle_base_transfer_tag_t<PolicyTraits, Alloc> {
+pub struct transfer_tag_t<PolicyTraits, Alloc> {
     pub _empty: u8,
     pub _of: std::marker::PhantomData<(PolicyTraits, Alloc)>,
 }
@@ -54,26 +54,25 @@ impl<T: Copy> node_handle_base<T> {
     where
         T: Destroy<(), (), (), 0, 0, 0>,
     {
-        Self::destroy_2(this);
+        Self::dispose(this);
     }
 
     #[inline]
     pub unsafe fn empty(this: *const Self) -> bool { !(*this).alloc_.to_bool() }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn construct(
         this: *mut Self,
-        p1: node_handle_base_transfer_tag_t<hash_policy_traits<FlatHashMapPolicy<i32, T>>, allocator<pair<i32, T>>>,
+        p1: transfer_tag_t<hash_policy_traits<FlatHashMapPolicy<i32, T>>, allocator<pair<i32, T>>>,
         a: allocator<pair<i32, T>>,
         s: *mut map_slot_type<i32, T>,
     ) where
-        pair<i32, T>: ConstructCopy<*mut pair<i32, T>, 0, (), (), (), (), (), (), (), (), (), (), 0>
-            + ConstructCopy<*mut pair<i32, T>, 0, (), (), (), (), (), (), (), (), (), (), 0>,
-        T: Destroy<(), (), (), 0, 0, 0>,
+        T: ConstructMove<*mut T, 0, (), (), (), (), (), (), (), (), (), ()> + Destroy<(), (), (), 0, 0, 0>,
     {
         (*this).alloc_ = optional::<allocator<pair<i32, T>>>::from_v_2(a);
         *(&raw mut (*this).slot_space as *mut [u8; 48]) = [0; 48];
-        common_policy_traits::<FlatHashMapPolicy<i32, T>>::transfer_pair_allocator_ptr_2::<0, 0>(
+        common_policy_traits::<FlatHashMapPolicy<i32, T>>::transfer_allocator::<0>(
             Self::alloc(this),
             Self::slot(this),
             s,
@@ -81,7 +80,7 @@ impl<T: Copy> node_handle_base<T> {
     }
 
     #[inline]
-    pub unsafe fn destroy_2(this: *mut Self)
+    pub unsafe fn dispose(this: *mut Self)
     where
         T: Destroy<(), (), (), 0, 0, 0>,
     {
@@ -110,14 +109,19 @@ impl<T: Copy> node_handle_base<T> {
     }
 }
 
-pub type node_handle_base_transfer_tag_t_2 = node_handle_base_transfer_tag_t<
-    hash_policy_traits<FlatHashMapPolicyGapMoveTargets>,
-    allocator<PairI32ConstGapMoveTargets>,
+pub type transfer_tag_t_2 = transfer_tag_t<
+    hash_policy_traits<FlatHashMapPolicy<i32, GapMoveTargets<Register>>>,
+    allocator<pair<i32, GapMoveTargets<Register>>>,
 >;
 
-pub type node_handle_base_transfer_tag_t_3 = node_handle_base_transfer_tag_t<
-    hash_policy_traits<FlatHashMapPolicyGapMoveTargets_2>,
-    allocator<PairI32ConstGapMoveTargets_2>,
+pub type transfer_tag_t_3 = transfer_tag_t<
+    hash_policy_traits<FlatHashMapPolicy<i32, GapMoveTargetsRegister>>,
+    allocator<pair<i32, GapMoveTargetsRegister>>,
+>;
+
+pub type transfer_tag_t_4 = transfer_tag_t<
+    hash_policy_traits<FlatHashMapPolicy<i32, GapMoveTargets<XMMRegister>>>,
+    allocator<pair<i32, GapMoveTargets<XMMRegister>>>,
 >;
 
 /// For maps.
@@ -131,13 +135,11 @@ impl<T: Copy> node_handle<T> {
     #[inline]
     pub unsafe fn construct(
         this: *mut Self,
-        p1: node_handle_base_transfer_tag_t<hash_policy_traits<FlatHashMapPolicy<i32, T>>, allocator<pair<i32, T>>>,
+        p1: transfer_tag_t<hash_policy_traits<FlatHashMapPolicy<i32, T>>, allocator<pair<i32, T>>>,
         p2: allocator<pair<i32, T>>,
         p3: *mut map_slot_type<i32, T>,
     ) where
-        pair<i32, T>: ConstructCopy<*mut pair<i32, T>, 0, (), (), (), (), (), (), (), (), (), (), 0>
-            + ConstructCopy<*mut pair<i32, T>, 0, (), (), (), (), (), (), (), (), (), (), 0>,
-        T: Destroy<(), (), (), 0, 0, 0>,
+        T: ConstructMove<*mut T, 0, (), (), (), (), (), (), (), (), (), ()> + Destroy<(), (), (), 0, 0, 0>,
     {
         node_handle_base::<T>::construct(this as *mut node_handle_base<T>, p1, p2, p3);
     }
@@ -187,13 +189,11 @@ impl CommonAccess {
         args: allocator<pair<i32, T>>,
         args_2: *mut map_slot_type<i32, T>,
     ) where
-        pair<i32, T>: ConstructCopy<*mut pair<i32, T>, 0, (), (), (), (), (), (), (), (), (), (), 0>
-            + ConstructCopy<*mut pair<i32, T>, 0, (), (), (), (), (), (), (), (), (), (), 0>,
-        T: Destroy<(), (), (), 0, 0, 0>,
+        T: ConstructMove<*mut T, 0, (), (), (), (), (), (), (), (), (), ()> + Destroy<(), (), (), 0, 0, 0>,
     {
         node_handle::<T>::construct(
             ret,
-            node_handle_base_transfer_tag_t::<hash_policy_traits<FlatHashMapPolicy<i32, T>>, allocator<pair<i32, T>>> {
+            transfer_tag_t::<hash_policy_traits<FlatHashMapPolicy<i32, T>>, allocator<pair<i32, T>>> {
                 _empty: 0,
                 _of: std::marker::PhantomData,
             },
@@ -202,3 +202,9 @@ impl CommonAccess {
         );
     }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../../../../embed/third_party/abseil_cpp/absl/container/internal/common.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

@@ -1,4 +1,5 @@
 pub mod callbacks;
+pub mod copies;
 pub mod finalize;
 pub mod globals;
 pub mod hostref;

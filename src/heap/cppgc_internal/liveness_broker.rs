@@ -16,10 +16,16 @@ pub struct LivenessBrokerFactory {
 
 impl LivenessBroker {
     pub unsafe fn is_heap_object_alive_impl(this: *const Self, payload: *const rt::c_void) -> bool {
-        HeapObjectHeader::is_marked::<{ AccessMode::NonAtomic as u8 }>(HeapObjectHeader::from_object_2(payload))
+        HeapObjectHeader::is_marked::<{ AccessMode::NonAtomic as u8 }>(HeapObjectHeader::from_object(payload))
     }
 }
 
 impl LivenessBrokerFactory {
     pub unsafe fn create() -> LivenessBroker { rt::zeroed!(LivenessBroker) }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../../embed/src/heap/cppgc_internal/liveness_broker.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

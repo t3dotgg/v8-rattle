@@ -16,26 +16,26 @@ pub struct array<const N: usize> {
 
 impl array<2> {
     #[inline]
-    pub unsafe fn front(this: *mut Self) -> *mut usize { &raw mut (*this).data[0] }
+    pub unsafe fn front_mut(this: *mut Self) -> *mut usize { &raw mut (*this).data[0] }
 
     #[inline]
-    pub unsafe fn front_const(this: *const Self) -> *const usize { &raw const (*this).data[0] }
+    pub unsafe fn front(this: *const Self) -> *const usize { &raw const (*this).data[0] }
 
     #[inline]
-    pub unsafe fn back_const(this: *const Self) -> *const usize { &raw const (*this).data[1] }
+    pub unsafe fn back(this: *const Self) -> *const usize { &raw const (*this).data[2 - 1] }
 }
 
 impl<const N: usize> array<N> {
     #[inline]
-    pub unsafe fn back<const M: usize>(this: *mut Self) -> *mut usize { &raw mut (*this).data[M] }
+    pub unsafe fn back_mut(this: *mut Self) -> *mut usize { &raw mut (*this).data[N - 1] }
 
     #[inline]
-    pub unsafe fn index(this: *mut Self, index: usize) -> *mut usize {
+    pub unsafe fn index_mut(this: *mut Self, index: usize) -> *mut usize {
         (&raw mut (*this).data as *mut usize).add(index)
     }
 
     #[inline]
-    pub unsafe fn index_const(this: *const Self, index: usize) -> *const usize {
+    pub unsafe fn index(this: *const Self, index: usize) -> *const usize {
         (&raw const (*this).data as *const usize).add(index)
     }
 

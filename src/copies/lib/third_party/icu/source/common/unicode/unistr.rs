@@ -23,15 +23,14 @@
 // From third_party/icu/source/common/unicode/unistr.h
 
 use crate::imports::{do_append, do_equals, do_replace, to_utf8, un_bogus, unicode_string_vtable};
-use crate::lib::string::{CharTraitsU16, basic_string};
-use crate::lib::string_view::basic_string_view;
+use crate::lib::string::string;
+use crate::lib::string_view::u16string_view;
 use crate::lib::third_party::icu::source::common::unicode::bytestream::StringByteSink;
 use crate::lib::third_party::icu::source::common::unicode::char16ptr::{to_u16_string_view, to_u16_string_view_nullable};
 use crate::lib::third_party::icu::source::common::unicode::rep::Replaceable;
 use crate::lib::third_party::icu::source::common::unicode::unistr::UnicodeString;
 
 impl UnicodeString {
-    /// *
     /// Equality operator. Performs only bitwise comparison with `text`
     /// which is, or which is implicitly convertible to,
     /// a std::u16string_view or (if U_SIZEOF_WCHAR_T==2) std::wstring_view.
@@ -47,7 +46,7 @@ impl UnicodeString {
     /// @stable ICU 76
     #[inline]
     pub unsafe fn eq(this: *const Self, text: *const [u16; 4]) -> bool {
-        let sv = to_u16_string_view(basic_string_view::<u16, CharTraitsU16>::from_s(text as *const u16));
+        let sv = to_u16_string_view(u16string_view::from_s(text as *const u16));
         let mut len: u32 = 0; // unsigned to avoid a compiler warning
         Self::is_bogus(this) == 0
             && {
@@ -57,7 +56,6 @@ impl UnicodeString {
             && do_equals(this, sv.data(), len as i32) != 0
     }
 
-    /// *
     /// Convert the UnicodeString to UTF-8 and append the result
     /// to a standard string.
     /// Unpaired surrogates are replaced with U+FFFD.
@@ -70,13 +68,12 @@ impl UnicodeString {
     /// @stable ICU 4.2
     /// @see toUTF8
     #[inline]
-    pub unsafe fn to_utf8_string(this: *const Self, result: *mut basic_string<i8>) -> *mut basic_string<i8> {
+    pub unsafe fn to_utf8_string(this: *const Self, result: *mut string) -> *mut string {
         rt::scoped!(StringByteSink, sbs = StringByteSink::with_initial_append_capacity(result, Self::length(this)));
         to_utf8(this, &raw mut sbs.base);
         result
     }
 
-    /// *
     /// Assignment operator. Replaces the characters in this UnicodeString
     /// with a copy of the characters from the `src`
     /// which is, or which is implicitly convertible to,
@@ -88,15 +85,9 @@ impl UnicodeString {
     #[inline]
     pub unsafe fn assign(this: *mut Self, src: *const [u16; 7]) -> *mut Self {
         un_bogus(this);
-        do_replace(
-            this,
-            0,
-            Self::length(this),
-            to_u16_string_view(basic_string_view::<u16, CharTraitsU16>::from_s(src as *const u16)),
-        )
+        do_replace(this, 0, Self::length(this), to_u16_string_view(u16string_view::from_s(src as *const u16)))
     }
 
-    /// *
     /// Constructor from `text`
     /// which is, or which is implicitly convertible to,
     /// a std::u16string_view or (if U_SIZEOF_WCHAR_T==2) std::wstring_view.

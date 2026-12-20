@@ -12,187 +12,100 @@ pub const NUM_ISOLATE_FIELD_IDS: u8 = 87;
 #[repr(u8)]
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum IsolateFieldId {
-    ///
     CageBase,
-    ///
     StackGuard,
-    ///
     IsMarkingFlag,
-    ///
     IsMarkingFlagPadding,
-    ///
     IsSharedSpaceIsolateFlag,
-    ///
     UsesSharedHeapFlag,
-    ///
     ExecutionMode,
-    ///
     StackIsIterable,
-    ///
     ErrorMessageParam,
-    ///
     HasLazyClosures,
-    ///
     TablesAlignmentPadding,
-    ///
     RegExpStaticResultOffsetsVector,
-    ///
     BuiltinTier0EntryTable,
-    ///
     BuiltinsTier0Table,
-    ///
     NewAllocationInfo,
-    ///
     OldAllocationInfo,
-    ///
     LastYoungAllocation,
-    ///
-    kkFastCCallAlignmentPaddingOffset,
-    ///
+    KkFastCCallAlignmentPaddingOffset,
     FastCCallCallerPC,
-    ///
     FastCCallCallerFP,
-    ///
     FastApiCallTarget,
-    ///
     LongTaskStatsCounter,
-    ///
     ThreadLocalTop,
-    ///
     HandleScopeData,
-    ///
     HandleScopeImplementer,
-    ///
     EmbedderData,
-    ///
     ExternalPointerTable,
-    ///
     SharedExternalPointerTable,
-    ///
     CppHeapPointerTable,
-    ///
     TrustedCageBase,
-    ///
     TrustedPointerTable,
-    ///
     SharedTrustedPointerTable,
-    ///
     TrustedPointerPublishingScope,
-    ///
     JSDispatchTable,
-    ///
     ApiCallbackThunkArgument,
-    ///
     RegexpExecVectorArgument,
-    ///
     ContinuationPreservedEmbedderData,
-    ///
     CurrentMicrotaskQueue,
-    ///
     CurrentMicrotaskNativeContext,
-    ///
     AllocationSiteCache,
-    ///
     RootsTable,
-    ///
     ExternalReferenceTable,
-    ///
     BuiltinEntryTable,
-    ///
     BuiltinTable,
-    ///
     ActiveStack,
-    ///
     ActiveSuspender,
-    ///
     DateCacheStamp,
-    ///
     IsDateCacheUsed,
-    ///
     DefaultLocaleMayRequireSpecialCaseMapping,
-    ///
     RawArgumentsPadding,
-    ///
     RawArguments,
-    ///
     StressDeoptCount,
-    ///
     CpuFeatures,
-    ///
     IsolateAddress,
-    ///
     Context,
-    ///
     LastEnteredContext,
-    ///
     Exception,
-    ///
     PendingMessage,
-    ///
     TopmostScriptHavingContext,
-    ///
     CEntryFP,
-    ///
     Handler,
-    ///
     CFunction,
-    ///
     PendingHandlerContext,
-    ///
     PendingHandlerEntrypoint,
-    ///
     PendingHandlerConstantPool,
-    ///
     PendingHandlerFP,
-    ///
     PendingHandlerSP,
-    ///
     NumFramesAbovePendingHandler,
-    ///
     IsOnCentralStackFlag,
-    ///
     CentralStackSP,
-    ///
     CentralStackLimit,
-    ///
     JSEntrySP,
-    ///
     HandleScopeLevel,
-    ///
     HandleScopeNext,
-    ///
     HandleScopeLimit,
-    ///
     EnteredContextCount,
-    ///
     EnteredContextCapacity,
-    ///
     EnteredContextData,
-    ///
     NewAllocationInfoStart,
-    ///
     NewAllocationInfoTop,
-    ///
     NewAllocationInfoLimit,
-    ///
     OldAllocationInfoStart,
-    ///
     OldAllocationInfoTop,
-    ///
     OldAllocationInfoLimit,
-    ///
     JsLimit,
-    ///
     RealJsLimit,
-    ///
     NoHeapWriteInterruptRequest,
 }
 
 impl IsolateFieldId {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn isolate_field_id(number: u8) -> Self {
-        if !matches!(number, 0..=86) {
+    pub const fn from_raw(number: u8) -> Self {
+        if number > Self::NoHeapWriteInterruptRequest as u8 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }

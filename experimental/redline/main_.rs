@@ -19,9 +19,9 @@ use crate::experimental::redline::commands::selftest_command::SELFTEST_COMMAND;
 use crate::experimental::redline::commands::shell_command::SHELL_COMMAND;
 use crate::imports::{stderr, strcmp};
 use crate::lib::memory::allocator;
-use crate::lib::string::{CharTraitsI8, basic_string, eq_str};
-use crate::lib::string_view::basic_string_view;
-use crate::lib::vector::VectorStringAllocator;
+use crate::lib::string::{eq_str, string};
+use crate::lib::string_view::string_view;
+use crate::lib::vector::vector;
 
 // redline: a coverage-guided JavaScript fuzzer for d8.
 //
@@ -64,7 +64,7 @@ pub static COMMANDS: rt::Const<[*const Command; 13]> = rt::Const::new([
     HELP_COMMAND.p(),
 ]);
 
-pub unsafe fn find_command(name: *const basic_string<i8>) -> *const Command {
+pub unsafe fn find_command(name: *const string) -> *const Command {
     for command in rt::values_in(COMMANDS.p()) {
         if eq_str(name, (*command).name) {
             return command;
@@ -87,16 +87,16 @@ pub unsafe fn run_version(p1: *const Flags) -> i32 {
 }
 
 pub unsafe fn run_help(flags: *const Flags) -> i32 {
-    if VectorStringAllocator::empty(Flags::positional(flags)) {
+    if vector::<string, allocator<string>>::empty(Flags::positional(flags)) {
         print_command_list();
         return EXIT_OK;
     }
-    let command = find_command(VectorStringAllocator::index_const(Flags::positional(flags), 0));
+    let command = find_command(vector::<string, allocator<string>>::index(Flags::positional(flags), 0));
     if command.is_null() {
         rt::fprintf(
             *stderr.p(),
             c"Unknown command '%s'\n".as_ptr(),
-            rt::va!(<basic_string<i8>>::c_str(VectorStringAllocator::index_const(Flags::positional(flags), 0))),
+            rt::va!(string::c_str(vector::<string, allocator<string>>::index(Flags::positional(flags), 0))),
         );
         print_command_list();
         return EXIT_USAGE;
@@ -106,30 +106,16 @@ pub unsafe fn run_help(flags: *const Flags) -> i32 {
 }
 
 pub unsafe fn apply_global_flags(flags: *const Flags) -> bool {
-    rt::local!(level_, basic_string<i8>);
-    {
-        rt::temp!(t, basic_string<i8>);
-        Flags::get_string(
-            level_,
+    rt::object!(
+        string,
+        level_ = Flags::get_string(
             flags,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"log-level".as_ptr(),
-                __size: 9,
-                _of: std::marker::PhantomData,
-            },
-            {
-                <basic_string<i8>>::construct_with_s(t.p(), c"info".as_ptr(), rt::zeroed!(allocator<i8>));
-                t.live()
-            },
-        );
-    }
-    let _level = rt::guard(level_);
-    if Flags::get_bool(
-        flags,
-        basic_string_view::<i8, CharTraitsI8> { __data: c"verbose".as_ptr(), __size: 7, _of: std::marker::PhantomData },
-        false,
-    ) {
-        <basic_string<i8>>::assign_str_2(level_, c"verbose".as_ptr());
+            string_view::of(c"log-level"),
+            &mut rt::scoped(string::with_s(c"info".as_ptr(), rt::zeroed!(allocator<i8>))).0
+        )
+    );
+    if Flags::get_bool(flags, string_view::of(c"verbose"), false) {
+        string::assign_str_2(level_, c"verbose".as_ptr());
     }
     if eq_str(level_, c"verbose".as_ptr()) {
         set_log_level(LogLevel::Verbose);
@@ -140,7 +126,7 @@ pub unsafe fn apply_global_flags(flags: *const Flags) -> bool {
     } else if eq_str(level_, c"error".as_ptr()) {
         set_log_level(LogLevel::Error);
     } else {
-        rt::fprintf(*stderr.p(), c"Unknown --log-level=%s\n".as_ptr(), rt::va!(<basic_string<i8>>::c_str(level_)));
+        rt::fprintf(*stderr.p(), c"Unknown --log-level=%s\n".as_ptr(), rt::va!(string::c_str(level_)));
         return false;
     }
     true
@@ -151,22 +137,14 @@ pub unsafe fn main_(argc: i32, argv: *const *const i8) -> i32 {
         print_command_list();
         return if argc < 2 { EXIT_USAGE } else { EXIT_OK };
     }
-    let command: *const Command = {
-        rt::temp!(t, basic_string<i8>);
-        <basic_string<i8>>::construct_with_s(t.p(), *argv.add(1), rt::zeroed!(allocator<i8>));
-        find_command(t.live())
-    };
+    let command = find_command(&rt::scoped(string::with_s(*argv.add(1), rt::zeroed!(allocator<i8>))).0);
     if command.is_null() {
         rt::fprintf(*stderr.p(), c"Unknown command '%s'\n\n".as_ptr(), rt::va!(*argv.add(1)));
         print_command_list();
         return EXIT_USAGE;
     }
     rt::object!(flags = Flags::parse(argc, argv, 2));
-    if Flags::get_bool(
-        flags,
-        basic_string_view::<i8, CharTraitsI8> { __data: c"help".as_ptr(), __size: 4, _of: std::marker::PhantomData },
-        false,
-    ) {
+    if Flags::get_bool(flags, string_view::of(c"help"), false) {
         rt::printf(c"%s\n%s".as_ptr(), rt::va!((*command).usage, GLOBAL_FLAGS_HELP.p() as *const i8));
         return EXIT_OK;
     }
@@ -178,13 +156,16 @@ pub unsafe fn main_(argc: i32, argv: *const *const i8) -> i32 {
     // flags; reporting those as typos would only bury the real error.
     if result == EXIT_OK {
         {
-            rt::object!(VectorStringAllocator, range = Flags::unused_flags(flags));
-            for unused in rt::each(VectorStringAllocator::begin(range).__i, VectorStringAllocator::end(range).__i) {
+            rt::object!(vector<string, allocator<string>>, range = Flags::unused_flags(flags));
+            for unused in rt::each(
+                vector::<string, allocator<string>>::begin_mut(range).__i,
+                vector::<string, allocator<string>>::end_mut(range).__i,
+            ) {
                 log(
                     LogLevel::Warning,
                     *LOG.p(),
                     c"Flag --%s is not used by '%s' (typo?)".as_ptr(),
-                    rt::va!(<basic_string<i8>>::c_str(unused), (*command).name),
+                    rt::va!(string::c_str(unused), (*command).name),
                 );
             }
         }

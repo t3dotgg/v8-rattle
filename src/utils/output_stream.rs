@@ -5,40 +5,41 @@
 // From src/utils/output-stream.cc, src/utils/output-stream.h
 
 use crate::include::v8_profiler::{HeapStatsUpdate, OutputStream, WriteResult};
-use crate::lib::fstream::basic_ofstream;
+use crate::lib::fstream::ofstream;
 use crate::lib::ios::ios_base;
-use crate::lib::ostream::basic_ostream;
-use crate::lib::sstream::basic_stringstream;
-use crate::lib::string::basic_string;
+use crate::lib::ostream::ostream;
+use crate::lib::sstream::stringstream;
+use crate::lib::string::string;
 use rt::offset_of;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FileOutputStream {
     pub base: OutputStream,
-    pub os: basic_ofstream,
+    pub os: ofstream,
 }
 
 impl FileOutputStream {
     #[inline]
     pub unsafe fn construct(this: *mut Self, filename: *const i8) {
         *(this as *mut OutputStream) = OutputStream::new();
-        (*this).base.vptr = &raw const FILE_OUTPUT_STREAM_VTABLE.0.0.slots as *const rt::Table;
-        basic_ofstream::construct_with_s(&raw mut (*this).os, filename, ios_base::OUT);
+        (*this).base.vptr = rt::table!(FILE_OUTPUT_STREAM_VTABLE);
+        ofstream::construct_with_s(&raw mut (*this).os, filename, ios_base::OUT);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.vptr = &raw const FILE_OUTPUT_STREAM_VTABLE.0.0.slots as *const rt::Table;
-        basic_ofstream::close(&raw mut (*this).os);
-        basic_ofstream::destroy(&raw mut (*this).os);
+        (*this).base.vptr = rt::table!(FILE_OUTPUT_STREAM_VTABLE);
+        ofstream::close(&raw mut (*this).os);
+        ofstream::destroy(&raw mut (*this).os);
         OutputStream::destroy(this as *mut OutputStream);
     }
 
     #[inline]
-    pub unsafe fn is_open(this: *const Self) -> bool { basic_ofstream::is_open(&raw const (*this).os) }
+    pub unsafe fn is_open(this: *const Self) -> bool { ofstream::is_open(&raw const (*this).os) }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FileOutputStreamVtable {
@@ -55,6 +56,7 @@ impl rt::Destroy for FileOutputStream {
     unsafe fn destroy(this: *mut FileOutputStream) { FileOutputStream::destroy(this) }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub static FILE_OUTPUT_STREAM_VTABLE: rt::Const<(rt::VTable<FileOutputStreamVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
@@ -77,21 +79,21 @@ pub static FILE_OUTPUT_STREAM_VTABLE: rt::Const<(rt::VTable<FileOutputStreamVtab
 #[derive(Clone, Copy)]
 pub struct StringOutputStream {
     pub base: OutputStream,
-    pub os: basic_stringstream,
+    pub os: stringstream,
 }
 
 impl StringOutputStream {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         *(this as *mut OutputStream) = OutputStream::new();
-        (*this).base.vptr = &raw const STRING_OUTPUT_STREAM_VTABLE.0.0.slots as *const rt::Table;
-        basic_stringstream::construct(&raw mut (*this).os);
+        (*this).base.vptr = rt::table!(STRING_OUTPUT_STREAM_VTABLE);
+        stringstream::construct(&raw mut (*this).os);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.vptr = &raw const STRING_OUTPUT_STREAM_VTABLE.0.0.slots as *const rt::Table;
-        basic_stringstream::destroy(&raw mut (*this).os);
+        (*this).base.vptr = rt::table!(STRING_OUTPUT_STREAM_VTABLE);
+        stringstream::destroy(&raw mut (*this).os);
         OutputStream::destroy(this as *mut OutputStream);
     }
 
@@ -99,6 +101,7 @@ impl StringOutputStream {
     pub unsafe fn end_of_stream(this: *mut Self) {}
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringOutputStreamVtable {
@@ -115,6 +118,7 @@ impl rt::Destroy for StringOutputStream {
     unsafe fn destroy(this: *mut StringOutputStream) { StringOutputStream::destroy(this) }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub static STRING_OUTPUT_STREAM_VTABLE: rt::Const<(rt::VTable<StringOutputStreamVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
@@ -136,24 +140,28 @@ pub static STRING_OUTPUT_STREAM_VTABLE: rt::Const<(rt::VTable<StringOutputStream
 
 impl FileOutputStream {
     pub unsafe fn write_ascii_chunk(this: *mut Self, data: *mut i8, size: i32) -> WriteResult {
-        basic_ostream::write(&raw mut (*this).os as *mut basic_ostream, data, size as isize);
+        ostream::write(&raw mut (*this).os as *mut ostream, data, size as isize);
         WriteResult::Continue
     }
 
-    pub unsafe fn end_of_stream(this: *mut Self) { basic_ofstream::close(&raw mut (*this).os); }
+    pub unsafe fn end_of_stream(this: *mut Self) { ofstream::close(&raw mut (*this).os); }
 }
 
 impl StringOutputStream {
     pub unsafe fn write_ascii_chunk(this: *mut Self, data: *mut i8, size: i32) -> WriteResult {
-        basic_ostream::write(
-            (&raw mut (*this).os as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+        ostream::write(
+            (&raw mut (*this).os as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
             data,
             size as isize,
         );
         WriteResult::Continue
     }
 
-    pub unsafe fn str(ret: *mut basic_string<i8>, this: *mut Self) {
-        basic_stringstream::str(ret, &raw const (*this).os);
-    }
+    pub unsafe fn str(ret: *mut string, this: *mut Self) { stringstream::str(ret, &raw const (*this).os); }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../embed/src/utils/output_stream.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

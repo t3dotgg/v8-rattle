@@ -9,7 +9,6 @@ use crate::include::cppgc::visitor::Visitor;
 use crate::src::d8::d8_console::D8Console;
 
 impl TraceTraitBase<D8Console> {
-    /// *
     /// Function invoking the tracing for an object of type T.
     ///
     /// \param visitor The visitor to dispatch to.

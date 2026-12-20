@@ -15,6 +15,7 @@
 //
 // From third_party/abseil-cpp/absl/random/internal/distribution_caller.h
 
+use crate::lib::tuple;
 use crate::lib::absl::base::fast_type_id::{
     fast_type_id_fn, fast_type_id_fn_105, fast_type_id_fn_106, fast_type_id_fn_107, fast_type_id_fn_14,
     fast_type_id_fn_15, fast_type_id_fn_17, fast_type_id_fn_27, fast_type_id_fn_28, fast_type_id_fn_29,
@@ -26,7 +27,6 @@ use crate::lib::absl::random::bernoulli_distribution::bernoulli_distribution;
 use crate::lib::absl::random::bit_gen_ref::BitGenRef;
 use crate::lib::absl::random::internal::uniform_helper::{
     IntervalClosedClosedTag, IntervalClosedOpenTag, IntervalOpenClosedTag, UniformDistributionWrapper,
-    UniformDistributionWrapperF64, UniformDistributionWrapperI32, UniformDistributionWrapperI8,
 };
 use crate::lib::absl::random::mocking_access::RandomMockingAccess;
 use crate::lib::absl::random::poisson_distribution::poisson_distribution;
@@ -35,10 +35,13 @@ use crate::lib::absl::random::uniform_int_distribution::uniform_int_distribution
 use crate::lib::absl::random::uniform_real_distribution::uniform_real_distribution;
 use crate::lib::absl::random::zipf_distribution::zipf_distribution;
 use crate::lib::tuple::{
-    TupleF64I32, TupleF64Usize, make_from_tuple, make_from_tuple_f64, make_from_tuple_uniform_distribution_wrapper,
-    tuple, tuple_12, tuple_2,
+    TupleI32, TupleI8, TupleU16, TupleU32, TupleU8, TupleUsize, make_from_tuple, make_from_tuple_f64,
+    make_from_tuple_uniform_distribution_wrapper,
 };
-use crate::lib::type_traits::integral_constant;
+use crate::lib::type_traits::false_type;
+use crate::src::copies::lib::tuple::TupleI32I32;
+use crate::test_::unittests::copies::lib::absl::random::internal::fast_uniform_bits::GENERATE_MIN;
+use crate::test_::unittests::copies::lib::tuple::{TupleF64, TupleF64F64, TupleUsizeUsize};
 
 /// DistributionCaller provides an opportunity to overload the general
 /// mechanism for calling a distribution, allowing for mock-RNG classes
@@ -53,15 +56,15 @@ pub struct DistributionCaller<URBG> {
 impl DistributionCaller<BitGen> {
     /// Default implementation of distribution caller.
     #[inline]
-    pub unsafe fn impl_(p1: integral_constant<bool>, urbg: *mut BitGen) -> u32 {
+    pub unsafe fn impl_(p1: false_type, urbg: *mut BitGen) -> u32 {
         let mut dist = <UniformDistributionWrapper<u32>>::new();
-        <uniform_int_distribution<u32>>::call::<BitGen>(&raw mut dist as *mut uniform_int_distribution<u32>, urbg)
+        <uniform_int_distribution<u32>>::call::<BitGen, 0>(&raw mut dist as *mut uniform_int_distribution<u32>, urbg)
     }
 
     /// Default implementation of distribution caller.
     #[inline]
-    pub unsafe fn call_bit_gen(urbg: *mut BitGen) -> u32 {
-        Self::impl_(integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }, urbg)
+    pub unsafe fn call(urbg: *mut BitGen) -> u32 {
+        Self::impl_(false_type { _empty: 0, _of: std::marker::PhantomData }, urbg)
     }
 }
 
@@ -69,12 +72,8 @@ impl DistributionCaller<BitGenRef> {
     /// Mock implementation of distribution caller.
     /// The underlying KeyT must match the KeyT constructed by MockOverloadSet.
     #[inline]
-    pub unsafe fn impl_true_type_bernoulli_distribution(
-        p1: integral_constant<bool>,
-        urbg: *mut BitGenRef,
-        args: f64,
-    ) -> bool {
-        let mut arg_tuple = tuple::<f64>::from_u_2(args);
+    pub unsafe fn impl_true_type_bernoulli_distribution(p1: false_type, urbg: *mut BitGenRef, args: f64) -> bool {
+        let mut arg_tuple = TupleF64::from_u(args);
         let mut result = false;
         if !RandomMockingAccess::invoke_mock(
             urbg,
@@ -83,18 +82,14 @@ impl DistributionCaller<BitGenRef> {
             &raw mut result as *mut rt::c_void,
         ) {
             let mut dist = make_from_tuple_f64::<bernoulli_distribution>(&raw mut arg_tuple);
-            result = bernoulli_distribution::call::<BitGenRef>(&raw mut dist, urbg);
+            result = bernoulli_distribution::call::<BitGenRef, { GENERATE_MIN }>(&raw mut dist, urbg);
         }
         result
     }
 
     #[inline]
-    pub unsafe fn impl_true_type_i32_poisson_distribution(
-        p1: integral_constant<bool>,
-        urbg: *mut BitGenRef,
-        args: f64,
-    ) -> i32 {
-        let mut arg_tuple = tuple::<f64>::from_u_2(args);
+    pub unsafe fn impl_true_type_i32_poisson_distribution(p1: false_type, urbg: *mut BitGenRef, args: f64) -> i32 {
+        let mut arg_tuple = TupleF64::from_u(args);
         let mut result: i32 = 0;
         if !RandomMockingAccess::invoke_mock(
             urbg,
@@ -110,13 +105,13 @@ impl DistributionCaller<BitGenRef> {
 
     #[inline]
     pub unsafe fn impl_true_type_i8_interval_closed_closed_tag(
-        p1: integral_constant<bool>,
+        p1: false_type,
         urbg: *mut BitGenRef,
         args: IntervalClosedClosedTag,
-        args_4: i8,
-        args_5: i8,
+        args_2: i8,
+        args_3: i8,
     ) -> i8 {
-        let mut arg_tuple = tuple_12::<IntervalClosedClosedTag, i8>::new(args, args_4, args_5);
+        let mut arg_tuple = TupleI8::<IntervalClosedClosedTag>::new(args, args_2, args_3);
         let mut result: i8 = 0;
         if !RandomMockingAccess::invoke_mock(
             urbg,
@@ -125,25 +120,25 @@ impl DistributionCaller<BitGenRef> {
             &raw mut result as *mut rt::c_void,
         ) {
             let mut dist = make_from_tuple::<
-                tuple_12<IntervalClosedClosedTag, i8>,
-                UniformDistributionWrapperI8,
+                TupleI8<IntervalClosedClosedTag>,
+                UniformDistributionWrapper<i8, uniform_int_distribution<i8, u8>>,
                 IntervalClosedClosedTag,
                 i8,
             >(&raw mut arg_tuple);
-            result = uniform_int_distribution::<i8, u8>::call::<BitGenRef>(&raw mut dist.base, urbg);
+            result = uniform_int_distribution::<i8, u8>::call::<BitGenRef, 0>(&raw mut dist.base, urbg);
         }
         result
     }
 
     #[inline]
     pub unsafe fn impl_true_type_i8_interval_closed_open_tag(
-        p1: integral_constant<bool>,
+        p1: false_type,
         urbg: *mut BitGenRef,
         args: IntervalClosedOpenTag,
-        args_4: i8,
-        args_5: i8,
+        args_2: i8,
+        args_3: i8,
     ) -> i8 {
-        let mut arg_tuple = tuple_12::<IntervalClosedOpenTag, i8>::new(args, args_4, args_5);
+        let mut arg_tuple = TupleI8::<IntervalClosedOpenTag>::new(args, args_2, args_3);
         let mut result: i8 = 0;
         if !RandomMockingAccess::invoke_mock(
             urbg,
@@ -152,25 +147,25 @@ impl DistributionCaller<BitGenRef> {
             &raw mut result as *mut rt::c_void,
         ) {
             let mut dist = make_from_tuple::<
-                tuple_12<IntervalClosedOpenTag, i8>,
-                UniformDistributionWrapperI8,
+                TupleI8<IntervalClosedOpenTag>,
+                UniformDistributionWrapper<i8, uniform_int_distribution<i8, u8>>,
                 IntervalClosedOpenTag,
                 i8,
             >(&raw mut arg_tuple);
-            result = uniform_int_distribution::<i8, u8>::call::<BitGenRef>(&raw mut dist.base, urbg);
+            result = uniform_int_distribution::<i8, u8>::call::<BitGenRef, 0>(&raw mut dist.base, urbg);
         }
         result
     }
 
     #[inline]
     pub unsafe fn impl_true_type_i8_interval_open_closed_tag(
-        p1: integral_constant<bool>,
+        p1: false_type,
         urbg: *mut BitGenRef,
         args: IntervalOpenClosedTag,
-        args_4: i8,
-        args_5: i8,
+        args_2: i8,
+        args_3: i8,
     ) -> i8 {
-        let mut arg_tuple = tuple_12::<IntervalOpenClosedTag, i8>::new(args, args_4, args_5);
+        let mut arg_tuple = TupleI8::<IntervalOpenClosedTag>::new(args, args_2, args_3);
         let mut result: i8 = 0;
         if !RandomMockingAccess::invoke_mock(
             urbg,
@@ -179,25 +174,25 @@ impl DistributionCaller<BitGenRef> {
             &raw mut result as *mut rt::c_void,
         ) {
             let mut dist = make_from_tuple::<
-                tuple_12<IntervalOpenClosedTag, i8>,
-                UniformDistributionWrapperI8,
+                TupleI8<IntervalOpenClosedTag>,
+                UniformDistributionWrapper<i8, uniform_int_distribution<i8, u8>>,
                 IntervalOpenClosedTag,
                 i8,
             >(&raw mut arg_tuple);
-            result = uniform_int_distribution::<i8, u8>::call::<BitGenRef>(&raw mut dist.base, urbg);
+            result = uniform_int_distribution::<i8, u8>::call::<BitGenRef, 0>(&raw mut dist.base, urbg);
         }
         result
     }
 
     #[inline]
     pub unsafe fn impl_true_type_f64_interval_closed_open_tag(
-        p1: integral_constant<bool>,
+        p1: false_type,
         urbg: *mut BitGenRef,
         args: IntervalClosedOpenTag,
-        args_4: f64,
-        args_5: f64,
+        args_2: f64,
+        args_3: f64,
     ) -> f64 {
-        let mut arg_tuple = tuple_12::<IntervalClosedOpenTag, f64>::new(args, args_4, args_5);
+        let mut arg_tuple = tuple::TupleF64::<IntervalClosedOpenTag>::new(args, args_2, args_3);
         let mut result = 0.0f64;
         if !RandomMockingAccess::invoke_mock(
             urbg,
@@ -206,8 +201,8 @@ impl DistributionCaller<BitGenRef> {
             &raw mut result as *mut rt::c_void,
         ) {
             let mut dist = make_from_tuple::<
-                tuple_12<IntervalClosedOpenTag, f64>,
-                UniformDistributionWrapperF64,
+                tuple::TupleF64<IntervalClosedOpenTag>,
+                UniformDistributionWrapper<f64, uniform_real_distribution<f64>>,
                 IntervalClosedOpenTag,
                 f64,
             >(&raw mut arg_tuple);
@@ -218,13 +213,13 @@ impl DistributionCaller<BitGenRef> {
 
     #[inline]
     pub unsafe fn impl_true_type_f64_interval_open_closed_tag(
-        p1: integral_constant<bool>,
+        p1: false_type,
         urbg: *mut BitGenRef,
         args: IntervalOpenClosedTag,
-        args_4: f64,
-        args_5: f64,
+        args_2: f64,
+        args_3: f64,
     ) -> f64 {
-        let mut arg_tuple = tuple_12::<IntervalOpenClosedTag, f64>::new(args, args_4, args_5);
+        let mut arg_tuple = tuple::TupleF64::<IntervalOpenClosedTag>::new(args, args_2, args_3);
         let mut result = 0.0f64;
         if !RandomMockingAccess::invoke_mock(
             urbg,
@@ -233,8 +228,8 @@ impl DistributionCaller<BitGenRef> {
             &raw mut result as *mut rt::c_void,
         ) {
             let mut dist = make_from_tuple::<
-                tuple_12<IntervalOpenClosedTag, f64>,
-                UniformDistributionWrapperF64,
+                tuple::TupleF64<IntervalOpenClosedTag>,
+                UniformDistributionWrapper<f64, uniform_real_distribution<f64>>,
                 IntervalOpenClosedTag,
                 f64,
             >(&raw mut arg_tuple);
@@ -244,13 +239,8 @@ impl DistributionCaller<BitGenRef> {
     }
 
     #[inline]
-    pub unsafe fn impl_true_type_f64_f64(
-        p1: integral_constant<bool>,
-        urbg: *mut BitGenRef,
-        args: f64,
-        args_4: f64,
-    ) -> f64 {
-        let mut arg_tuple = tuple_2::<f64, f64>::with_u(args, args_4);
+    pub unsafe fn impl_true_type_f64_f64(p1: false_type, urbg: *mut BitGenRef, args: f64, args_2: f64) -> f64 {
+        let mut arg_tuple = TupleF64F64::new(args, args_2);
         let mut result = 0.0f64;
         if !RandomMockingAccess::invoke_mock(
             urbg,
@@ -259,7 +249,9 @@ impl DistributionCaller<BitGenRef> {
             &raw mut result as *mut rt::c_void,
         ) {
             let mut dist =
-                make_from_tuple_uniform_distribution_wrapper::<f64, uniform_real_distribution<f64>>(&raw mut arg_tuple);
+                make_from_tuple_uniform_distribution_wrapper::<TupleF64F64, f64, uniform_real_distribution<f64>>(
+                    &raw mut arg_tuple,
+                );
             result = uniform_real_distribution::<f64>::call::<BitGenRef>(&raw mut dist.base, urbg);
         }
         result
@@ -267,13 +259,13 @@ impl DistributionCaller<BitGenRef> {
 
     #[inline]
     pub unsafe fn impl_true_type_i32_uniform_distribution_wrapper_interval_closed_closed_tag(
-        p1: integral_constant<bool>,
+        p1: false_type,
         urbg: *mut BitGenRef,
         args: IntervalClosedClosedTag,
-        args_4: i32,
-        args_5: i32,
+        args_2: i32,
+        args_3: i32,
     ) -> i32 {
-        let mut arg_tuple = tuple_12::<IntervalClosedClosedTag, i32>::new(args, args_4, args_5);
+        let mut arg_tuple = TupleI32::<IntervalClosedClosedTag>::new(args, args_2, args_3);
         let mut result: i32 = 0;
         if !RandomMockingAccess::invoke_mock(
             urbg,
@@ -282,25 +274,26 @@ impl DistributionCaller<BitGenRef> {
             &raw mut result as *mut rt::c_void,
         ) {
             let mut dist = make_from_tuple::<
-                tuple_12<IntervalClosedClosedTag, i32>,
-                UniformDistributionWrapperI32,
+                TupleI32<IntervalClosedClosedTag>,
+                UniformDistributionWrapper<i32, uniform_int_distribution<i32, u32>>,
                 IntervalClosedClosedTag,
                 i32,
             >(&raw mut arg_tuple);
-            result = uniform_int_distribution::<i32, u32>::call::<BitGenRef>(&raw mut dist.base, urbg);
+            result =
+                uniform_int_distribution::<i32, u32>::call::<BitGenRef, { GENERATE_MIN }>(&raw mut dist.base, urbg);
         }
         result
     }
 
     #[inline]
     pub unsafe fn impl_true_type_i32_uniform_distribution_wrapper_interval_closed_open_tag(
-        p1: integral_constant<bool>,
+        p1: false_type,
         urbg: *mut BitGenRef,
         args: IntervalClosedOpenTag,
-        args_4: i32,
-        args_5: i32,
+        args_2: i32,
+        args_3: i32,
     ) -> i32 {
-        let mut arg_tuple = tuple_12::<IntervalClosedOpenTag, i32>::new(args, args_4, args_5);
+        let mut arg_tuple = TupleI32::<IntervalClosedOpenTag>::new(args, args_2, args_3);
         let mut result: i32 = 0;
         if !RandomMockingAccess::invoke_mock(
             urbg,
@@ -309,25 +302,26 @@ impl DistributionCaller<BitGenRef> {
             &raw mut result as *mut rt::c_void,
         ) {
             let mut dist = make_from_tuple::<
-                tuple_12<IntervalClosedOpenTag, i32>,
-                UniformDistributionWrapperI32,
+                TupleI32<IntervalClosedOpenTag>,
+                UniformDistributionWrapper<i32, uniform_int_distribution<i32, u32>>,
                 IntervalClosedOpenTag,
                 i32,
             >(&raw mut arg_tuple);
-            result = uniform_int_distribution::<i32, u32>::call::<BitGenRef>(&raw mut dist.base, urbg);
+            result =
+                uniform_int_distribution::<i32, u32>::call::<BitGenRef, { GENERATE_MIN }>(&raw mut dist.base, urbg);
         }
         result
     }
 
     #[inline]
     pub unsafe fn impl_true_type_i32_uniform_distribution_wrapper_interval_open_closed_tag(
-        p1: integral_constant<bool>,
+        p1: false_type,
         urbg: *mut BitGenRef,
         args: IntervalOpenClosedTag,
-        args_4: i32,
-        args_5: i32,
+        args_2: i32,
+        args_3: i32,
     ) -> i32 {
-        let mut arg_tuple = tuple_12::<IntervalOpenClosedTag, i32>::new(args, args_4, args_5);
+        let mut arg_tuple = TupleI32::<IntervalOpenClosedTag>::new(args, args_2, args_3);
         let mut result: i32 = 0;
         if !RandomMockingAccess::invoke_mock(
             urbg,
@@ -336,24 +330,25 @@ impl DistributionCaller<BitGenRef> {
             &raw mut result as *mut rt::c_void,
         ) {
             let mut dist = make_from_tuple::<
-                tuple_12<IntervalOpenClosedTag, i32>,
-                UniformDistributionWrapperI32,
+                TupleI32<IntervalOpenClosedTag>,
+                UniformDistributionWrapper<i32, uniform_int_distribution<i32, u32>>,
                 IntervalOpenClosedTag,
                 i32,
             >(&raw mut arg_tuple);
-            result = uniform_int_distribution::<i32, u32>::call::<BitGenRef>(&raw mut dist.base, urbg);
+            result =
+                uniform_int_distribution::<i32, u32>::call::<BitGenRef, { GENERATE_MIN }>(&raw mut dist.base, urbg);
         }
         result
     }
 
     #[inline]
     pub unsafe fn impl_true_type_i32_uniform_distribution_wrapper_i32(
-        p1: integral_constant<bool>,
+        p1: false_type,
         urbg: *mut BitGenRef,
         args: i32,
-        args_4: i32,
+        args_2: i32,
     ) -> i32 {
-        let mut arg_tuple = tuple_2::<i32, i32>::with_u(args, args_4);
+        let mut arg_tuple = TupleI32I32::with_u(args, args_2);
         let mut result: i32 = 0;
         if !RandomMockingAccess::invoke_mock(
             urbg,
@@ -361,23 +356,25 @@ impl DistributionCaller<BitGenRef> {
             &raw mut arg_tuple as *mut rt::c_void,
             &raw mut result as *mut rt::c_void,
         ) {
-            let mut dist = make_from_tuple_uniform_distribution_wrapper::<i32, uniform_int_distribution<i32, u32>>(
-                &raw mut arg_tuple,
-            );
-            result = uniform_int_distribution::<i32, u32>::call::<BitGenRef>(&raw mut dist.base, urbg);
+            let mut dist =
+                make_from_tuple_uniform_distribution_wrapper::<TupleI32I32, i32, uniform_int_distribution<i32, u32>>(
+                    &raw mut arg_tuple,
+                );
+            result =
+                uniform_int_distribution::<i32, u32>::call::<BitGenRef, { GENERATE_MIN }>(&raw mut dist.base, urbg);
         }
         result
     }
 
     #[inline]
     pub unsafe fn impl_true_type_u8_interval_closed_closed_tag(
-        p1: integral_constant<bool>,
+        p1: false_type,
         urbg: *mut BitGenRef,
         args: IntervalClosedClosedTag,
-        args_4: u8,
-        args_5: u8,
+        args_2: u8,
+        args_3: u8,
     ) -> u8 {
-        let mut arg_tuple = tuple_12::<IntervalClosedClosedTag, u8>::new(args, args_4, args_5);
+        let mut arg_tuple = TupleU8::<IntervalClosedClosedTag>::new(args, args_2, args_3);
         let mut result: u8 = 0;
         if !RandomMockingAccess::invoke_mock(
             urbg,
@@ -386,25 +383,25 @@ impl DistributionCaller<BitGenRef> {
             &raw mut result as *mut rt::c_void,
         ) {
             let mut dist = make_from_tuple::<
-                tuple_12<IntervalClosedClosedTag, u8>,
+                TupleU8<IntervalClosedClosedTag>,
                 UniformDistributionWrapper<u8>,
                 IntervalClosedClosedTag,
                 u8,
             >(&raw mut arg_tuple);
-            result = <uniform_int_distribution<u8>>::call::<BitGenRef>(&raw mut dist.base, urbg);
+            result = <uniform_int_distribution<u8>>::call::<BitGenRef, 0>(&raw mut dist.base, urbg);
         }
         result
     }
 
     #[inline]
     pub unsafe fn impl_true_type_u8_interval_closed_open_tag(
-        p1: integral_constant<bool>,
+        p1: false_type,
         urbg: *mut BitGenRef,
         args: IntervalClosedOpenTag,
-        args_4: u8,
-        args_5: u8,
+        args_2: u8,
+        args_3: u8,
     ) -> u8 {
-        let mut arg_tuple = tuple_12::<IntervalClosedOpenTag, u8>::new(args, args_4, args_5);
+        let mut arg_tuple = TupleU8::<IntervalClosedOpenTag>::new(args, args_2, args_3);
         let mut result: u8 = 0;
         if !RandomMockingAccess::invoke_mock(
             urbg,
@@ -413,25 +410,25 @@ impl DistributionCaller<BitGenRef> {
             &raw mut result as *mut rt::c_void,
         ) {
             let mut dist = make_from_tuple::<
-                tuple_12<IntervalClosedOpenTag, u8>,
+                TupleU8<IntervalClosedOpenTag>,
                 UniformDistributionWrapper<u8>,
                 IntervalClosedOpenTag,
                 u8,
             >(&raw mut arg_tuple);
-            result = <uniform_int_distribution<u8>>::call::<BitGenRef>(&raw mut dist.base, urbg);
+            result = <uniform_int_distribution<u8>>::call::<BitGenRef, 0>(&raw mut dist.base, urbg);
         }
         result
     }
 
     #[inline]
     pub unsafe fn impl_true_type_u8_interval_open_closed_tag(
-        p1: integral_constant<bool>,
+        p1: false_type,
         urbg: *mut BitGenRef,
         args: IntervalOpenClosedTag,
-        args_4: u8,
-        args_5: u8,
+        args_2: u8,
+        args_3: u8,
     ) -> u8 {
-        let mut arg_tuple = tuple_12::<IntervalOpenClosedTag, u8>::new(args, args_4, args_5);
+        let mut arg_tuple = TupleU8::<IntervalOpenClosedTag>::new(args, args_2, args_3);
         let mut result: u8 = 0;
         if !RandomMockingAccess::invoke_mock(
             urbg,
@@ -440,25 +437,25 @@ impl DistributionCaller<BitGenRef> {
             &raw mut result as *mut rt::c_void,
         ) {
             let mut dist = make_from_tuple::<
-                tuple_12<IntervalOpenClosedTag, u8>,
+                TupleU8<IntervalOpenClosedTag>,
                 UniformDistributionWrapper<u8>,
                 IntervalOpenClosedTag,
                 u8,
             >(&raw mut arg_tuple);
-            result = <uniform_int_distribution<u8>>::call::<BitGenRef>(&raw mut dist.base, urbg);
+            result = <uniform_int_distribution<u8>>::call::<BitGenRef, 0>(&raw mut dist.base, urbg);
         }
         result
     }
 
     #[inline]
     pub unsafe fn impl_true_type_u32_interval_closed_closed_tag(
-        p1: integral_constant<bool>,
+        p1: false_type,
         urbg: *mut BitGenRef,
         args: IntervalClosedClosedTag,
-        args_4: u32,
-        args_5: u32,
+        args_2: u32,
+        args_3: u32,
     ) -> u32 {
-        let mut arg_tuple = tuple_12::<IntervalClosedClosedTag, u32>::new(args, args_4, args_5);
+        let mut arg_tuple = TupleU32::<IntervalClosedClosedTag>::new(args, args_2, args_3);
         let mut result: u32 = 0;
         if !RandomMockingAccess::invoke_mock(
             urbg,
@@ -467,25 +464,25 @@ impl DistributionCaller<BitGenRef> {
             &raw mut result as *mut rt::c_void,
         ) {
             let mut dist = make_from_tuple::<
-                tuple_12<IntervalClosedClosedTag, u32>,
+                TupleU32<IntervalClosedClosedTag>,
                 UniformDistributionWrapper<u32>,
                 IntervalClosedClosedTag,
                 u32,
             >(&raw mut arg_tuple);
-            result = <uniform_int_distribution<u32>>::call::<BitGenRef>(&raw mut dist.base, urbg);
+            result = <uniform_int_distribution<u32>>::call::<BitGenRef, { GENERATE_MIN }>(&raw mut dist.base, urbg);
         }
         result
     }
 
     #[inline]
     pub unsafe fn impl_true_type_u32_interval_closed_open_tag(
-        p1: integral_constant<bool>,
+        p1: false_type,
         urbg: *mut BitGenRef,
         args: IntervalClosedOpenTag,
-        args_4: u32,
-        args_5: u32,
+        args_2: u32,
+        args_3: u32,
     ) -> u32 {
-        let mut arg_tuple = tuple_12::<IntervalClosedOpenTag, u32>::new(args, args_4, args_5);
+        let mut arg_tuple = TupleU32::<IntervalClosedOpenTag>::new(args, args_2, args_3);
         let mut result: u32 = 0;
         if !RandomMockingAccess::invoke_mock(
             urbg,
@@ -494,25 +491,25 @@ impl DistributionCaller<BitGenRef> {
             &raw mut result as *mut rt::c_void,
         ) {
             let mut dist = make_from_tuple::<
-                tuple_12<IntervalClosedOpenTag, u32>,
+                TupleU32<IntervalClosedOpenTag>,
                 UniformDistributionWrapper<u32>,
                 IntervalClosedOpenTag,
                 u32,
             >(&raw mut arg_tuple);
-            result = <uniform_int_distribution<u32>>::call::<BitGenRef>(&raw mut dist.base, urbg);
+            result = <uniform_int_distribution<u32>>::call::<BitGenRef, { GENERATE_MIN }>(&raw mut dist.base, urbg);
         }
         result
     }
 
     #[inline]
     pub unsafe fn impl_true_type_u32_interval_open_closed_tag(
-        p1: integral_constant<bool>,
+        p1: false_type,
         urbg: *mut BitGenRef,
         args: IntervalOpenClosedTag,
-        args_4: u32,
-        args_5: u32,
+        args_2: u32,
+        args_3: u32,
     ) -> u32 {
-        let mut arg_tuple = tuple_12::<IntervalOpenClosedTag, u32>::new(args, args_4, args_5);
+        let mut arg_tuple = TupleU32::<IntervalOpenClosedTag>::new(args, args_2, args_3);
         let mut result: u32 = 0;
         if !RandomMockingAccess::invoke_mock(
             urbg,
@@ -521,25 +518,25 @@ impl DistributionCaller<BitGenRef> {
             &raw mut result as *mut rt::c_void,
         ) {
             let mut dist = make_from_tuple::<
-                tuple_12<IntervalOpenClosedTag, u32>,
+                TupleU32<IntervalOpenClosedTag>,
                 UniformDistributionWrapper<u32>,
                 IntervalOpenClosedTag,
                 u32,
             >(&raw mut arg_tuple);
-            result = <uniform_int_distribution<u32>>::call::<BitGenRef>(&raw mut dist.base, urbg);
+            result = <uniform_int_distribution<u32>>::call::<BitGenRef, { GENERATE_MIN }>(&raw mut dist.base, urbg);
         }
         result
     }
 
     #[inline]
     pub unsafe fn impl_true_type_usize_uniform_distribution_wrapper(
-        p1: integral_constant<bool>,
+        p1: false_type,
         urbg: *mut BitGenRef,
         args: IntervalClosedClosedTag,
-        args_4: usize,
-        args_5: usize,
+        args_2: usize,
+        args_3: usize,
     ) -> usize {
-        let mut arg_tuple = tuple_12::<IntervalClosedClosedTag, usize>::new(args, args_4, args_5);
+        let mut arg_tuple = TupleUsize::<IntervalClosedClosedTag>::new(args, args_2, args_3);
         let mut result: usize = 0;
         if !RandomMockingAccess::invoke_mock(
             urbg,
@@ -548,25 +545,25 @@ impl DistributionCaller<BitGenRef> {
             &raw mut result as *mut rt::c_void,
         ) {
             let mut dist = make_from_tuple::<
-                tuple_12<IntervalClosedClosedTag, usize>,
+                TupleUsize<IntervalClosedClosedTag>,
                 UniformDistributionWrapper<usize>,
                 IntervalClosedClosedTag,
                 usize,
             >(&raw mut arg_tuple);
-            result = <uniform_int_distribution<usize>>::call::<BitGenRef>(&raw mut dist.base, urbg);
+            result = <uniform_int_distribution<usize>>::call::<BitGenRef, 0>(&raw mut dist.base, urbg);
         }
         result
     }
 
     #[inline]
     pub unsafe fn impl_true_type_u16_interval_closed_closed_tag(
-        p1: integral_constant<bool>,
+        p1: false_type,
         urbg: *mut BitGenRef,
         args: IntervalClosedClosedTag,
-        args_4: u16,
-        args_5: u16,
+        args_2: u16,
+        args_3: u16,
     ) -> u16 {
-        let mut arg_tuple = tuple_12::<IntervalClosedClosedTag, u16>::new(args, args_4, args_5);
+        let mut arg_tuple = TupleU16::<IntervalClosedClosedTag>::new(args, args_2, args_3);
         let mut result: u16 = 0;
         if !RandomMockingAccess::invoke_mock(
             urbg,
@@ -575,25 +572,25 @@ impl DistributionCaller<BitGenRef> {
             &raw mut result as *mut rt::c_void,
         ) {
             let mut dist = make_from_tuple::<
-                tuple_12<IntervalClosedClosedTag, u16>,
+                TupleU16<IntervalClosedClosedTag>,
                 UniformDistributionWrapper<u16>,
                 IntervalClosedClosedTag,
                 u16,
             >(&raw mut arg_tuple);
-            result = <uniform_int_distribution<u16>>::call::<BitGenRef>(&raw mut dist.base, urbg);
+            result = <uniform_int_distribution<u16>>::call::<BitGenRef, 0>(&raw mut dist.base, urbg);
         }
         result
     }
 
     #[inline]
     pub unsafe fn impl_true_type_u16_interval_closed_open_tag(
-        p1: integral_constant<bool>,
+        p1: false_type,
         urbg: *mut BitGenRef,
         args: IntervalClosedOpenTag,
-        args_4: u16,
-        args_5: u16,
+        args_2: u16,
+        args_3: u16,
     ) -> u16 {
-        let mut arg_tuple = tuple_12::<IntervalClosedOpenTag, u16>::new(args, args_4, args_5);
+        let mut arg_tuple = TupleU16::<IntervalClosedOpenTag>::new(args, args_2, args_3);
         let mut result: u16 = 0;
         if !RandomMockingAccess::invoke_mock(
             urbg,
@@ -602,25 +599,25 @@ impl DistributionCaller<BitGenRef> {
             &raw mut result as *mut rt::c_void,
         ) {
             let mut dist = make_from_tuple::<
-                tuple_12<IntervalClosedOpenTag, u16>,
+                TupleU16<IntervalClosedOpenTag>,
                 UniformDistributionWrapper<u16>,
                 IntervalClosedOpenTag,
                 u16,
             >(&raw mut arg_tuple);
-            result = <uniform_int_distribution<u16>>::call::<BitGenRef>(&raw mut dist.base, urbg);
+            result = <uniform_int_distribution<u16>>::call::<BitGenRef, 0>(&raw mut dist.base, urbg);
         }
         result
     }
 
     #[inline]
     pub unsafe fn impl_true_type_u16_interval_open_closed_tag(
-        p1: integral_constant<bool>,
+        p1: false_type,
         urbg: *mut BitGenRef,
         args: IntervalOpenClosedTag,
-        args_4: u16,
-        args_5: u16,
+        args_2: u16,
+        args_3: u16,
     ) -> u16 {
-        let mut arg_tuple = tuple_12::<IntervalOpenClosedTag, u16>::new(args, args_4, args_5);
+        let mut arg_tuple = TupleU16::<IntervalOpenClosedTag>::new(args, args_2, args_3);
         let mut result: u16 = 0;
         if !RandomMockingAccess::invoke_mock(
             urbg,
@@ -629,25 +626,25 @@ impl DistributionCaller<BitGenRef> {
             &raw mut result as *mut rt::c_void,
         ) {
             let mut dist = make_from_tuple::<
-                tuple_12<IntervalOpenClosedTag, u16>,
+                TupleU16<IntervalOpenClosedTag>,
                 UniformDistributionWrapper<u16>,
                 IntervalOpenClosedTag,
                 u16,
             >(&raw mut arg_tuple);
-            result = <uniform_int_distribution<u16>>::call::<BitGenRef>(&raw mut dist.base, urbg);
+            result = <uniform_int_distribution<u16>>::call::<BitGenRef, 0>(&raw mut dist.base, urbg);
         }
         result
     }
 
     #[inline]
     pub unsafe fn impl_true_type_i32_zipf_distribution(
-        p1: integral_constant<bool>,
+        p1: false_type,
         urbg: *mut BitGenRef,
         args: i32,
-        args_4: f64,
-        args_5: f64,
+        args_2: f64,
+        args_3: f64,
     ) -> i32 {
-        let mut arg_tuple = TupleF64I32::with_u(args, args_4, args_5);
+        let mut arg_tuple = tuple::tuple::<i32, f64, f64>::with_3_u(args, args_2, args_3);
         let mut result: i32 = 0;
         if !RandomMockingAccess::invoke_mock(
             urbg,
@@ -655,7 +652,8 @@ impl DistributionCaller<BitGenRef> {
             &raw mut arg_tuple as *mut rt::c_void,
             &raw mut result as *mut rt::c_void,
         ) {
-            let mut dist = make_from_tuple::<TupleF64I32, zipf_distribution<i32>, i32, f64>(&raw mut arg_tuple);
+            let mut dist =
+                make_from_tuple::<tuple::tuple<i32, f64, f64>, zipf_distribution<i32>, i32, f64>(&raw mut arg_tuple);
             result = zipf_distribution::<i32>::call::<BitGenRef>(&raw mut dist, urbg);
         }
         result
@@ -663,13 +661,13 @@ impl DistributionCaller<BitGenRef> {
 
     #[inline]
     pub unsafe fn impl_true_type_usize_zipf_distribution(
-        p1: integral_constant<bool>,
+        p1: false_type,
         urbg: *mut BitGenRef,
         args: usize,
-        args_4: f64,
-        args_5: f64,
+        args_2: f64,
+        args_3: f64,
     ) -> usize {
-        let mut arg_tuple = TupleF64Usize::with_u(args, args_4, args_5);
+        let mut arg_tuple = tuple::tuple::<usize, f64, f64>::with_3_u(args, args_2, args_3);
         let mut result: usize = 0;
         if !RandomMockingAccess::invoke_mock(
             urbg,
@@ -677,20 +675,17 @@ impl DistributionCaller<BitGenRef> {
             &raw mut arg_tuple as *mut rt::c_void,
             &raw mut result as *mut rt::c_void,
         ) {
-            let mut dist = make_from_tuple::<TupleF64Usize, zipf_distribution<usize>, usize, f64>(&raw mut arg_tuple);
+            let mut dist = make_from_tuple::<tuple::tuple<usize, f64, f64>, zipf_distribution<usize>, usize, f64>(
+                &raw mut arg_tuple,
+            );
             result = zipf_distribution::<usize>::call::<BitGenRef>(&raw mut dist, urbg);
         }
         result
     }
 
     #[inline]
-    pub unsafe fn impl_true_type(
-        p1: integral_constant<bool>,
-        urbg: *mut BitGenRef,
-        args: usize,
-        args_4: usize,
-    ) -> usize {
-        let mut arg_tuple = tuple_2::<usize, usize>::with_u(args, args_4);
+    pub unsafe fn impl_true_type(p1: false_type, urbg: *mut BitGenRef, args: usize, args_2: usize) -> usize {
+        let mut arg_tuple = TupleUsizeUsize::new(args, args_2);
         let mut result: usize = 0;
         if !RandomMockingAccess::invoke_mock(
             urbg,
@@ -698,10 +693,12 @@ impl DistributionCaller<BitGenRef> {
             &raw mut arg_tuple as *mut rt::c_void,
             &raw mut result as *mut rt::c_void,
         ) {
-            let mut dist = make_from_tuple_uniform_distribution_wrapper::<usize, uniform_int_distribution<usize>>(
-                &raw mut arg_tuple,
-            );
-            result = <uniform_int_distribution<usize>>::call::<BitGenRef>(&raw mut dist.base, urbg);
+            let mut dist = make_from_tuple_uniform_distribution_wrapper::<
+                TupleUsizeUsize,
+                usize,
+                uniform_int_distribution<usize>,
+            >(&raw mut arg_tuple);
+            result = <uniform_int_distribution<usize>>::call::<BitGenRef, 0>(&raw mut dist.base, urbg);
         }
         result
     }
@@ -709,390 +706,85 @@ impl DistributionCaller<BitGenRef> {
     #[inline]
     pub unsafe fn call_f64<T: Copy, DistrT: Copy>(urbg: *mut BitGenRef, args: f64) -> T
     where
-        Self: Impl_3<T, DistrT>,
+        Self: Impl<T, DistrT>,
     {
-        <Self as Impl_3<T, DistrT>>::impl_(
-            integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData },
-            urbg,
-            args,
-        )
+        <Self as Impl<T, DistrT>>::impl_(false_type { _empty: 0, _of: std::marker::PhantomData }, urbg, args)
     }
 
     #[inline]
     pub unsafe fn call<T: Copy, U: Copy, V: Copy, DistrT: Copy>(
         urbg: *mut BitGenRef,
         args: T,
+        args_2: U,
         args_3: U,
-        args_4: U,
     ) -> V
     where
-        Self: Impl<T, U, V, DistrT, *mut T, *mut U>,
+        Self: ImplIntervalClosedClosedTag<T, U, V, DistrT, *mut T, *mut U>,
     {
-        <Self as Impl<T, U, V, DistrT, *mut T, *mut U>>::impl_(
-            integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData },
+        <Self as ImplIntervalClosedClosedTag<T, U, V, DistrT, *mut T, *mut U>>::impl_(
+            false_type { _empty: 0, _of: std::marker::PhantomData },
             urbg,
             args,
+            args_2,
             args_3,
-            args_4,
         )
     }
 
     #[inline]
-    pub unsafe fn call_2<T: Copy, U: Copy, Args0: Copy>(urbg: *mut BitGenRef, args: T, args_3: T) -> T
+    pub unsafe fn call_2<T: Copy, U: Copy, Args0: Copy>(urbg: *mut BitGenRef, args: T, args_2: T) -> T
     where
-        Self: Impl_2<T, UniformDistributionWrapper<T, U>, Args0>,
+        Self: ImplUsize<T, UniformDistributionWrapper<T, U>, Args0>,
     {
-        <Self as Impl_2<T, UniformDistributionWrapper<T, U>, Args0>>::impl_(
-            integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData },
+        <Self as ImplUsize<T, UniformDistributionWrapper<T, U>, Args0>>::impl_(
+            false_type { _empty: 0, _of: std::marker::PhantomData },
             urbg,
             args,
-            args_3,
+            args_2,
         )
     }
 }
 
-pub trait Impl_3<T, DistrT>: Sized {
-    unsafe fn impl_(p1: integral_constant<bool>, urbg: *mut BitGenRef, args: f64) -> T;
-}
+rt::forward!(DistributionCaller<BitGenRef> as Impl<bool, bernoulli_distribution>: impl_(p1: false_type, urbg: *mut BitGenRef, args: f64) -> bool = DistributionCaller::<BitGenRef>::impl_true_type_bernoulli_distribution);
+rt::forward!(DistributionCaller<BitGenRef> as Impl<i32, poisson_distribution<i32>>: impl_(p1: false_type, urbg: *mut BitGenRef, args: f64) -> i32 = DistributionCaller::<BitGenRef>::impl_true_type_i32_poisson_distribution);
+rt::forward!(DistributionCaller<BitGenRef> as ImplIntervalClosedClosedTag<IntervalClosedClosedTag, i8, i8, UniformDistributionWrapper<i8, uniform_int_distribution<i8, u8>>, *mut IntervalClosedClosedTag, *mut i8>: impl_(p1: false_type, urbg: *mut BitGenRef, args: IntervalClosedClosedTag, args_2: i8, args_3: i8) -> i8 = DistributionCaller::<BitGenRef>::impl_true_type_i8_interval_closed_closed_tag);
+rt::forward!(DistributionCaller<BitGenRef> as ImplIntervalClosedClosedTag<IntervalClosedOpenTag, i8, i8, UniformDistributionWrapper<i8, uniform_int_distribution<i8, u8>>, *mut IntervalClosedOpenTag, *mut i8>: impl_(p1: false_type, urbg: *mut BitGenRef, args: IntervalClosedOpenTag, args_2: i8, args_3: i8) -> i8 = DistributionCaller::<BitGenRef>::impl_true_type_i8_interval_closed_open_tag);
+rt::forward!(DistributionCaller<BitGenRef> as ImplIntervalClosedClosedTag<IntervalOpenClosedTag, i8, i8, UniformDistributionWrapper<i8, uniform_int_distribution<i8, u8>>, *mut IntervalOpenClosedTag, *mut i8>: impl_(p1: false_type, urbg: *mut BitGenRef, args: IntervalOpenClosedTag, args_2: i8, args_3: i8) -> i8 = DistributionCaller::<BitGenRef>::impl_true_type_i8_interval_open_closed_tag);
+rt::forward!(DistributionCaller<BitGenRef> as ImplIntervalClosedClosedTag<IntervalClosedOpenTag, f64, f64, UniformDistributionWrapper<f64, uniform_real_distribution<f64>>, *mut IntervalClosedOpenTag, *mut f64>: impl_(p1: false_type, urbg: *mut BitGenRef, args: IntervalClosedOpenTag, args_2: f64, args_3: f64) -> f64 = DistributionCaller::<BitGenRef>::impl_true_type_f64_interval_closed_open_tag);
+rt::forward!(DistributionCaller<BitGenRef> as ImplIntervalClosedClosedTag<IntervalOpenClosedTag, f64, f64, UniformDistributionWrapper<f64, uniform_real_distribution<f64>>, *mut IntervalOpenClosedTag, *mut f64>: impl_(p1: false_type, urbg: *mut BitGenRef, args: IntervalOpenClosedTag, args_2: f64, args_3: f64) -> f64 = DistributionCaller::<BitGenRef>::impl_true_type_f64_interval_open_closed_tag);
+rt::forward!(DistributionCaller<BitGenRef> as ImplUsize<f64, UniformDistributionWrapper<f64, uniform_real_distribution<f64>>, *mut f64>: impl_(p1: false_type, urbg: *mut BitGenRef, args: f64, args_2: f64) -> f64 = DistributionCaller::<BitGenRef>::impl_true_type_f64_f64);
+rt::forward!(DistributionCaller<BitGenRef> as ImplIntervalClosedClosedTag<IntervalClosedClosedTag, i32, i32, UniformDistributionWrapper<i32, uniform_int_distribution<i32, u32>>, *mut IntervalClosedClosedTag, *mut i32>: impl_(p1: false_type, urbg: *mut BitGenRef, args: IntervalClosedClosedTag, args_2: i32, args_3: i32) -> i32 = DistributionCaller::<BitGenRef>::impl_true_type_i32_uniform_distribution_wrapper_interval_closed_closed_tag);
+rt::forward!(DistributionCaller<BitGenRef> as ImplIntervalClosedClosedTag<IntervalClosedOpenTag, i32, i32, UniformDistributionWrapper<i32, uniform_int_distribution<i32, u32>>, *mut IntervalClosedOpenTag, *mut i32>: impl_(p1: false_type, urbg: *mut BitGenRef, args: IntervalClosedOpenTag, args_2: i32, args_3: i32) -> i32 = DistributionCaller::<BitGenRef>::impl_true_type_i32_uniform_distribution_wrapper_interval_closed_open_tag);
+rt::forward!(DistributionCaller<BitGenRef> as ImplIntervalClosedClosedTag<IntervalOpenClosedTag, i32, i32, UniformDistributionWrapper<i32, uniform_int_distribution<i32, u32>>, *mut IntervalOpenClosedTag, *mut i32>: impl_(p1: false_type, urbg: *mut BitGenRef, args: IntervalOpenClosedTag, args_2: i32, args_3: i32) -> i32 = DistributionCaller::<BitGenRef>::impl_true_type_i32_uniform_distribution_wrapper_interval_open_closed_tag);
+rt::forward!(DistributionCaller<BitGenRef> as ImplUsize<i32, UniformDistributionWrapper<i32, uniform_int_distribution<i32, u32>>, *mut i32>: impl_(p1: false_type, urbg: *mut BitGenRef, args: i32, args_2: i32) -> i32 = DistributionCaller::<BitGenRef>::impl_true_type_i32_uniform_distribution_wrapper_i32);
+rt::forward!(DistributionCaller<BitGenRef> as ImplIntervalClosedClosedTag<IntervalClosedClosedTag, u8, u8, UniformDistributionWrapper<u8>, *mut IntervalClosedClosedTag, *mut u8>: impl_(p1: false_type, urbg: *mut BitGenRef, args: IntervalClosedClosedTag, args_2: u8, args_3: u8) -> u8 = DistributionCaller::<BitGenRef>::impl_true_type_u8_interval_closed_closed_tag);
+rt::forward!(DistributionCaller<BitGenRef> as ImplIntervalClosedClosedTag<IntervalClosedOpenTag, u8, u8, UniformDistributionWrapper<u8>, *mut IntervalClosedOpenTag, *mut u8>: impl_(p1: false_type, urbg: *mut BitGenRef, args: IntervalClosedOpenTag, args_2: u8, args_3: u8) -> u8 = DistributionCaller::<BitGenRef>::impl_true_type_u8_interval_closed_open_tag);
+rt::forward!(DistributionCaller<BitGenRef> as ImplIntervalClosedClosedTag<IntervalOpenClosedTag, u8, u8, UniformDistributionWrapper<u8>, *mut IntervalOpenClosedTag, *mut u8>: impl_(p1: false_type, urbg: *mut BitGenRef, args: IntervalOpenClosedTag, args_2: u8, args_3: u8) -> u8 = DistributionCaller::<BitGenRef>::impl_true_type_u8_interval_open_closed_tag);
+rt::forward!(DistributionCaller<BitGenRef> as ImplIntervalClosedClosedTag<IntervalClosedClosedTag, u32, u32, UniformDistributionWrapper<u32>, *mut IntervalClosedClosedTag, *mut u32>: impl_(p1: false_type, urbg: *mut BitGenRef, args: IntervalClosedClosedTag, args_2: u32, args_3: u32) -> u32 = DistributionCaller::<BitGenRef>::impl_true_type_u32_interval_closed_closed_tag);
+rt::forward!(DistributionCaller<BitGenRef> as ImplIntervalClosedClosedTag<IntervalClosedOpenTag, u32, u32, UniformDistributionWrapper<u32>, *mut IntervalClosedOpenTag, *mut u32>: impl_(p1: false_type, urbg: *mut BitGenRef, args: IntervalClosedOpenTag, args_2: u32, args_3: u32) -> u32 = DistributionCaller::<BitGenRef>::impl_true_type_u32_interval_closed_open_tag);
+rt::forward!(DistributionCaller<BitGenRef> as ImplIntervalClosedClosedTag<IntervalOpenClosedTag, u32, u32, UniformDistributionWrapper<u32>, *mut IntervalOpenClosedTag, *mut u32>: impl_(p1: false_type, urbg: *mut BitGenRef, args: IntervalOpenClosedTag, args_2: u32, args_3: u32) -> u32 = DistributionCaller::<BitGenRef>::impl_true_type_u32_interval_open_closed_tag);
+rt::forward!(DistributionCaller<BitGenRef> as ImplIntervalClosedClosedTag<IntervalClosedClosedTag, usize, usize, UniformDistributionWrapper<usize>, *mut IntervalClosedClosedTag, *mut usize>: impl_(p1: false_type, urbg: *mut BitGenRef, args: IntervalClosedClosedTag, args_2: usize, args_3: usize) -> usize = DistributionCaller::<BitGenRef>::impl_true_type_usize_uniform_distribution_wrapper);
 
-pub trait Impl<T, U, V, DistrT, Args0, Args1>: Sized {
-    unsafe fn impl_(p1: integral_constant<bool>, urbg: *mut BitGenRef, args: T, args_4: U, args_5: U) -> V;
-}
-
-pub trait Impl_2<T, DistrT, Args0>: Sized {
-    unsafe fn impl_(p1: integral_constant<bool>, urbg: *mut BitGenRef, args: T, args_4: T) -> T;
-}
-
-impl Impl_3<bool, bernoulli_distribution> for DistributionCaller<BitGenRef> {
+impl<T: Copy> ImplUsize<usize, UniformDistributionWrapper<usize>, T> for DistributionCaller<BitGenRef> {
     #[inline(always)]
-    unsafe fn impl_(p1: integral_constant<bool>, urbg: *mut BitGenRef, args: f64) -> bool {
-        DistributionCaller::<BitGenRef>::impl_true_type_bernoulli_distribution(p1, urbg, args)
+    unsafe fn impl_(p1: false_type, urbg: *mut BitGenRef, args: usize, args_2: usize) -> usize {
+        DistributionCaller::<BitGenRef>::impl_true_type(p1, urbg, args, args_2)
     }
 }
 
-impl Impl_3<i32, poisson_distribution<i32>> for DistributionCaller<BitGenRef> {
-    #[inline(always)]
-    unsafe fn impl_(p1: integral_constant<bool>, urbg: *mut BitGenRef, args: f64) -> i32 {
-        DistributionCaller::<BitGenRef>::impl_true_type_i32_poisson_distribution(p1, urbg, args)
-    }
+rt::forward!(DistributionCaller<BitGenRef> as ImplIntervalClosedClosedTag<IntervalClosedClosedTag, u16, u16, UniformDistributionWrapper<u16>, *mut IntervalClosedClosedTag, *mut u16>: impl_(p1: false_type, urbg: *mut BitGenRef, args: IntervalClosedClosedTag, args_2: u16, args_3: u16) -> u16 = DistributionCaller::<BitGenRef>::impl_true_type_u16_interval_closed_closed_tag);
+rt::forward!(DistributionCaller<BitGenRef> as ImplIntervalClosedClosedTag<IntervalClosedOpenTag, u16, u16, UniformDistributionWrapper<u16>, *mut IntervalClosedOpenTag, *mut u16>: impl_(p1: false_type, urbg: *mut BitGenRef, args: IntervalClosedOpenTag, args_2: u16, args_3: u16) -> u16 = DistributionCaller::<BitGenRef>::impl_true_type_u16_interval_closed_open_tag);
+rt::forward!(DistributionCaller<BitGenRef> as ImplIntervalClosedClosedTag<IntervalOpenClosedTag, u16, u16, UniformDistributionWrapper<u16>, *mut IntervalOpenClosedTag, *mut u16>: impl_(p1: false_type, urbg: *mut BitGenRef, args: IntervalOpenClosedTag, args_2: u16, args_3: u16) -> u16 = DistributionCaller::<BitGenRef>::impl_true_type_u16_interval_open_closed_tag);
+rt::forward!(DistributionCaller<BitGenRef> as ImplIntervalClosedClosedTag<i32, f64, i32, zipf_distribution<i32>, *mut i32, *mut f64>: impl_(p1: false_type, urbg: *mut BitGenRef, args: i32, args_2: f64, args_3: f64) -> i32 = DistributionCaller::<BitGenRef>::impl_true_type_i32_zipf_distribution);
+rt::forward!(DistributionCaller<BitGenRef> as ImplIntervalClosedClosedTag<usize, f64, usize, zipf_distribution<usize>, *mut usize, *mut f64>: impl_(p1: false_type, urbg: *mut BitGenRef, args: usize, args_2: f64, args_3: f64) -> usize = DistributionCaller::<BitGenRef>::impl_true_type_usize_zipf_distribution);
+
+pub trait Impl<T, DistrT>: Sized {
+    unsafe fn impl_(p1: false_type, urbg: *mut BitGenRef, args: f64) -> T;
 }
 
-impl Impl<IntervalClosedClosedTag, i8, i8, UniformDistributionWrapperI8, *mut IntervalClosedClosedTag, *mut i8>
-    for DistributionCaller<BitGenRef>
-{
-    #[inline(always)]
-    unsafe fn impl_(
-        p1: integral_constant<bool>,
-        urbg: *mut BitGenRef,
-        args: IntervalClosedClosedTag,
-        args_4: i8,
-        args_5: i8,
-    ) -> i8 {
-        DistributionCaller::<BitGenRef>::impl_true_type_i8_interval_closed_closed_tag(p1, urbg, args, args_4, args_5)
-    }
+pub trait ImplIntervalClosedClosedTag<T, U, V, DistrT, Args0, Args1>: Sized {
+    unsafe fn impl_(p1: false_type, urbg: *mut BitGenRef, args: T, args_2: U, args_3: U) -> V;
 }
 
-impl Impl<IntervalClosedOpenTag, i8, i8, UniformDistributionWrapperI8, *mut IntervalClosedOpenTag, *mut i8>
-    for DistributionCaller<BitGenRef>
-{
-    #[inline(always)]
-    unsafe fn impl_(
-        p1: integral_constant<bool>,
-        urbg: *mut BitGenRef,
-        args: IntervalClosedOpenTag,
-        args_4: i8,
-        args_5: i8,
-    ) -> i8 {
-        DistributionCaller::<BitGenRef>::impl_true_type_i8_interval_closed_open_tag(p1, urbg, args, args_4, args_5)
-    }
-}
-
-impl Impl<IntervalOpenClosedTag, i8, i8, UniformDistributionWrapperI8, *mut IntervalOpenClosedTag, *mut i8>
-    for DistributionCaller<BitGenRef>
-{
-    #[inline(always)]
-    unsafe fn impl_(
-        p1: integral_constant<bool>,
-        urbg: *mut BitGenRef,
-        args: IntervalOpenClosedTag,
-        args_4: i8,
-        args_5: i8,
-    ) -> i8 {
-        DistributionCaller::<BitGenRef>::impl_true_type_i8_interval_open_closed_tag(p1, urbg, args, args_4, args_5)
-    }
-}
-
-impl Impl<IntervalClosedOpenTag, f64, f64, UniformDistributionWrapperF64, *mut IntervalClosedOpenTag, *mut f64>
-    for DistributionCaller<BitGenRef>
-{
-    #[inline(always)]
-    unsafe fn impl_(
-        p1: integral_constant<bool>,
-        urbg: *mut BitGenRef,
-        args: IntervalClosedOpenTag,
-        args_4: f64,
-        args_5: f64,
-    ) -> f64 {
-        DistributionCaller::<BitGenRef>::impl_true_type_f64_interval_closed_open_tag(p1, urbg, args, args_4, args_5)
-    }
-}
-
-impl Impl<IntervalOpenClosedTag, f64, f64, UniformDistributionWrapperF64, *mut IntervalOpenClosedTag, *mut f64>
-    for DistributionCaller<BitGenRef>
-{
-    #[inline(always)]
-    unsafe fn impl_(
-        p1: integral_constant<bool>,
-        urbg: *mut BitGenRef,
-        args: IntervalOpenClosedTag,
-        args_4: f64,
-        args_5: f64,
-    ) -> f64 {
-        DistributionCaller::<BitGenRef>::impl_true_type_f64_interval_open_closed_tag(p1, urbg, args, args_4, args_5)
-    }
-}
-
-impl Impl_2<f64, UniformDistributionWrapperF64, *mut f64> for DistributionCaller<BitGenRef> {
-    #[inline(always)]
-    unsafe fn impl_(p1: integral_constant<bool>, urbg: *mut BitGenRef, args: f64, args_4: f64) -> f64 {
-        DistributionCaller::<BitGenRef>::impl_true_type_f64_f64(p1, urbg, args, args_4)
-    }
-}
-
-impl Impl<IntervalClosedClosedTag, i32, i32, UniformDistributionWrapperI32, *mut IntervalClosedClosedTag, *mut i32>
-    for DistributionCaller<BitGenRef>
-{
-    #[inline(always)]
-    unsafe fn impl_(
-        p1: integral_constant<bool>,
-        urbg: *mut BitGenRef,
-        args: IntervalClosedClosedTag,
-        args_4: i32,
-        args_5: i32,
-    ) -> i32 {
-        DistributionCaller::<BitGenRef>::impl_true_type_i32_uniform_distribution_wrapper_interval_closed_closed_tag(
-            p1, urbg, args, args_4, args_5,
-        )
-    }
-}
-
-impl Impl<IntervalClosedOpenTag, i32, i32, UniformDistributionWrapperI32, *mut IntervalClosedOpenTag, *mut i32>
-    for DistributionCaller<BitGenRef>
-{
-    #[inline(always)]
-    unsafe fn impl_(
-        p1: integral_constant<bool>,
-        urbg: *mut BitGenRef,
-        args: IntervalClosedOpenTag,
-        args_4: i32,
-        args_5: i32,
-    ) -> i32 {
-        DistributionCaller::<BitGenRef>::impl_true_type_i32_uniform_distribution_wrapper_interval_closed_open_tag(
-            p1, urbg, args, args_4, args_5,
-        )
-    }
-}
-
-impl Impl<IntervalOpenClosedTag, i32, i32, UniformDistributionWrapperI32, *mut IntervalOpenClosedTag, *mut i32>
-    for DistributionCaller<BitGenRef>
-{
-    #[inline(always)]
-    unsafe fn impl_(
-        p1: integral_constant<bool>,
-        urbg: *mut BitGenRef,
-        args: IntervalOpenClosedTag,
-        args_4: i32,
-        args_5: i32,
-    ) -> i32 {
-        DistributionCaller::<BitGenRef>::impl_true_type_i32_uniform_distribution_wrapper_interval_open_closed_tag(
-            p1, urbg, args, args_4, args_5,
-        )
-    }
-}
-
-impl Impl_2<i32, UniformDistributionWrapperI32, *mut i32> for DistributionCaller<BitGenRef> {
-    #[inline(always)]
-    unsafe fn impl_(p1: integral_constant<bool>, urbg: *mut BitGenRef, args: i32, args_4: i32) -> i32 {
-        DistributionCaller::<BitGenRef>::impl_true_type_i32_uniform_distribution_wrapper_i32(p1, urbg, args, args_4)
-    }
-}
-
-impl Impl<IntervalClosedClosedTag, u8, u8, UniformDistributionWrapper<u8>, *mut IntervalClosedClosedTag, *mut u8>
-    for DistributionCaller<BitGenRef>
-{
-    #[inline(always)]
-    unsafe fn impl_(
-        p1: integral_constant<bool>,
-        urbg: *mut BitGenRef,
-        args: IntervalClosedClosedTag,
-        args_4: u8,
-        args_5: u8,
-    ) -> u8 {
-        DistributionCaller::<BitGenRef>::impl_true_type_u8_interval_closed_closed_tag(p1, urbg, args, args_4, args_5)
-    }
-}
-
-impl Impl<IntervalClosedOpenTag, u8, u8, UniformDistributionWrapper<u8>, *mut IntervalClosedOpenTag, *mut u8>
-    for DistributionCaller<BitGenRef>
-{
-    #[inline(always)]
-    unsafe fn impl_(
-        p1: integral_constant<bool>,
-        urbg: *mut BitGenRef,
-        args: IntervalClosedOpenTag,
-        args_4: u8,
-        args_5: u8,
-    ) -> u8 {
-        DistributionCaller::<BitGenRef>::impl_true_type_u8_interval_closed_open_tag(p1, urbg, args, args_4, args_5)
-    }
-}
-
-impl Impl<IntervalOpenClosedTag, u8, u8, UniformDistributionWrapper<u8>, *mut IntervalOpenClosedTag, *mut u8>
-    for DistributionCaller<BitGenRef>
-{
-    #[inline(always)]
-    unsafe fn impl_(
-        p1: integral_constant<bool>,
-        urbg: *mut BitGenRef,
-        args: IntervalOpenClosedTag,
-        args_4: u8,
-        args_5: u8,
-    ) -> u8 {
-        DistributionCaller::<BitGenRef>::impl_true_type_u8_interval_open_closed_tag(p1, urbg, args, args_4, args_5)
-    }
-}
-
-impl Impl<IntervalClosedClosedTag, u32, u32, UniformDistributionWrapper<u32>, *mut IntervalClosedClosedTag, *mut u32>
-    for DistributionCaller<BitGenRef>
-{
-    #[inline(always)]
-    unsafe fn impl_(
-        p1: integral_constant<bool>,
-        urbg: *mut BitGenRef,
-        args: IntervalClosedClosedTag,
-        args_4: u32,
-        args_5: u32,
-    ) -> u32 {
-        DistributionCaller::<BitGenRef>::impl_true_type_u32_interval_closed_closed_tag(p1, urbg, args, args_4, args_5)
-    }
-}
-
-impl Impl<IntervalClosedOpenTag, u32, u32, UniformDistributionWrapper<u32>, *mut IntervalClosedOpenTag, *mut u32>
-    for DistributionCaller<BitGenRef>
-{
-    #[inline(always)]
-    unsafe fn impl_(
-        p1: integral_constant<bool>,
-        urbg: *mut BitGenRef,
-        args: IntervalClosedOpenTag,
-        args_4: u32,
-        args_5: u32,
-    ) -> u32 {
-        DistributionCaller::<BitGenRef>::impl_true_type_u32_interval_closed_open_tag(p1, urbg, args, args_4, args_5)
-    }
-}
-
-impl Impl<IntervalOpenClosedTag, u32, u32, UniformDistributionWrapper<u32>, *mut IntervalOpenClosedTag, *mut u32>
-    for DistributionCaller<BitGenRef>
-{
-    #[inline(always)]
-    unsafe fn impl_(
-        p1: integral_constant<bool>,
-        urbg: *mut BitGenRef,
-        args: IntervalOpenClosedTag,
-        args_4: u32,
-        args_5: u32,
-    ) -> u32 {
-        DistributionCaller::<BitGenRef>::impl_true_type_u32_interval_open_closed_tag(p1, urbg, args, args_4, args_5)
-    }
-}
-
-impl
-    Impl<
-        IntervalClosedClosedTag,
-        usize,
-        usize,
-        UniformDistributionWrapper<usize>,
-        *mut IntervalClosedClosedTag,
-        *mut usize,
-    > for DistributionCaller<BitGenRef>
-{
-    #[inline(always)]
-    unsafe fn impl_(
-        p1: integral_constant<bool>,
-        urbg: *mut BitGenRef,
-        args: IntervalClosedClosedTag,
-        args_4: usize,
-        args_5: usize,
-    ) -> usize {
-        DistributionCaller::<BitGenRef>::impl_true_type_usize_uniform_distribution_wrapper(
-            p1, urbg, args, args_4, args_5,
-        )
-    }
-}
-
-impl<T: Copy> Impl_2<usize, UniformDistributionWrapper<usize>, T> for DistributionCaller<BitGenRef> {
-    #[inline(always)]
-    unsafe fn impl_(p1: integral_constant<bool>, urbg: *mut BitGenRef, args: usize, args_4: usize) -> usize {
-        DistributionCaller::<BitGenRef>::impl_true_type(p1, urbg, args, args_4)
-    }
-}
-
-impl Impl<IntervalClosedClosedTag, u16, u16, UniformDistributionWrapper<u16>, *mut IntervalClosedClosedTag, *mut u16>
-    for DistributionCaller<BitGenRef>
-{
-    #[inline(always)]
-    unsafe fn impl_(
-        p1: integral_constant<bool>,
-        urbg: *mut BitGenRef,
-        args: IntervalClosedClosedTag,
-        args_4: u16,
-        args_5: u16,
-    ) -> u16 {
-        DistributionCaller::<BitGenRef>::impl_true_type_u16_interval_closed_closed_tag(p1, urbg, args, args_4, args_5)
-    }
-}
-
-impl Impl<IntervalClosedOpenTag, u16, u16, UniformDistributionWrapper<u16>, *mut IntervalClosedOpenTag, *mut u16>
-    for DistributionCaller<BitGenRef>
-{
-    #[inline(always)]
-    unsafe fn impl_(
-        p1: integral_constant<bool>,
-        urbg: *mut BitGenRef,
-        args: IntervalClosedOpenTag,
-        args_4: u16,
-        args_5: u16,
-    ) -> u16 {
-        DistributionCaller::<BitGenRef>::impl_true_type_u16_interval_closed_open_tag(p1, urbg, args, args_4, args_5)
-    }
-}
-
-impl Impl<IntervalOpenClosedTag, u16, u16, UniformDistributionWrapper<u16>, *mut IntervalOpenClosedTag, *mut u16>
-    for DistributionCaller<BitGenRef>
-{
-    #[inline(always)]
-    unsafe fn impl_(
-        p1: integral_constant<bool>,
-        urbg: *mut BitGenRef,
-        args: IntervalOpenClosedTag,
-        args_4: u16,
-        args_5: u16,
-    ) -> u16 {
-        DistributionCaller::<BitGenRef>::impl_true_type_u16_interval_open_closed_tag(p1, urbg, args, args_4, args_5)
-    }
-}
-
-impl Impl<i32, f64, i32, zipf_distribution<i32>, *mut i32, *mut f64> for DistributionCaller<BitGenRef> {
-    #[inline(always)]
-    unsafe fn impl_(p1: integral_constant<bool>, urbg: *mut BitGenRef, args: i32, args_4: f64, args_5: f64) -> i32 {
-        DistributionCaller::<BitGenRef>::impl_true_type_i32_zipf_distribution(p1, urbg, args, args_4, args_5)
-    }
-}
-
-impl Impl<usize, f64, usize, zipf_distribution<usize>, *mut usize, *mut f64> for DistributionCaller<BitGenRef> {
-    #[inline(always)]
-    unsafe fn impl_(p1: integral_constant<bool>, urbg: *mut BitGenRef, args: usize, args_4: f64, args_5: f64) -> usize {
-        DistributionCaller::<BitGenRef>::impl_true_type_usize_zipf_distribution(p1, urbg, args, args_4, args_5)
-    }
+pub trait ImplUsize<T, DistrT, Args0>: Sized {
+    unsafe fn impl_(p1: false_type, urbg: *mut BitGenRef, args: T, args_2: T) -> T;
 }

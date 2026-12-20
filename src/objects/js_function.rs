@@ -10,21 +10,19 @@ use crate::builtin_definitions::builtin;
 use crate::imports::stdout;
 use crate::include::v8_internal::HEAP_OBJECT_TAG;
 use crate::include::v8_isolate::UseCounterFeature;
-use crate::include::v8_maybe::{Maybe, NULL_MAYBE, just, just_move, nothing_6, nothing_bool};
+use crate::include::v8_maybe::{Maybe, NULL_MAYBE, just, just_copy, nothing_2};
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::functional::function_106;
-use crate::lib::memory::UniquePtrI8Array;
-use crate::lib::optional::{
-    NULLOPT, OptionalMoveBaseDisableTemporaryObjectTracking, OptionalMoveBaseFnFunction_20, optional, optional_2,
-};
+use crate::lib::memory::UniquePtrArray_2;
+use crate::lib::optional::{NULLOPT, OptionalDisableTemporaryObjectTracking, OptionalFnFunction_4, optional};
 use crate::lib::x86_64_linux_gnu::bits::types::struct_FILE::IOFILE;
-use crate::opaque::{AllowAllocationTag, HeapObjectSizeTag, JSDispatchHandleAliasTag};
-use crate::src::base::flags::{FlagsFooEnum, FlagsPropertyHandlerFlags, bitand_2, bitand_4};
+use crate::opaque::JSDispatchHandleAliasTag;
+use crate::src::base::flags::{Flags, bitand_2, bitand_4};
 use crate::src::base::logging::{
-    check, check_eq, check_eq_2, check_le_2, check_le_3, cmp_eq_impl_13, cmp_le_impl_i32, fatal, unreachable, v8_fatal,
+    check, check_eq, check_eq_2, check_le_2, check_le_3, cmp_eq_impl_i32_lhs, cmp_le_impl_i32, fatal, unreachable,
+    v8_fatal,
 };
 use crate::src::base::platform::platform::OS;
-use crate::src::base::strong_alias::{StrongAlias, eq_2};
+use crate::src::base::strong_alias::{AllowAllocation, JSDispatchHandle, SafeHeapObjectSize, eq_2};
 use crate::src::baseline::baseline::can_compile_with_baseline;
 use crate::src::baseline::baseline_batch_compiler::BaselineBatchCompiler;
 use crate::src::builtins::builtins::{Builtins, tiering_builtin};
@@ -38,15 +36,14 @@ use crate::src::common::globals::{
 };
 use crate::src::common::message_template::MessageTemplate;
 use crate::src::copies::base::bits::count_leading_zeros_u32;
+use crate::src::copies::include::v8_maybe::nothing_bool;
 use crate::src::copies::lib::optional::eq_v_code_kind;
-use crate::src::debug::debug::{Debug, DisableTemporaryObjectTracking};
+use crate::src::debug::debug::Debug;
 use crate::src::execution::isolate::{Isolate, assign_return_on_exception_2, assign_return_on_exception_3, stack_check};
 use crate::src::execution::messages::MessageLocation;
 use crate::src::execution::tiering_manager::TieringManager;
 use crate::src::flags::flags::V8_FLAGS;
-use crate::src::handles::handles::{
-    DirectHandle, DirectHandleNullJSPrototype, Handle, direct_handle_tagged, handle, indirect_handle_with_isolate,
-};
+use crate::src::handles::handles::{DirectHandle, Handle, direct_handle_tagged, handle, indirect_handle_with_isolate};
 use crate::src::handles::maybe_handles::{MaybeDirectHandle, MaybeHandle};
 use crate::src::heap::factory::Factory;
 use crate::src::heap::factory_base::FactoryBase;
@@ -83,6 +80,7 @@ use crate::src::objects::heap_object::{
     is_js_function_heap_object, is_js_receiver, is_js_receiver_heap_object, is_js_wrapped_function_heap_object,
     is_string, is_tuple2,
 };
+use crate::src::objects::hole::TheHole;
 use crate::src::objects::instance_type::{InstanceType, is_js_function, is_js_function_without_prototype_map};
 use crate::src::objects::internal_index::InternalIndex;
 use crate::src::objects::js_objects::{AccessorInfoHandling, JSGlobalProxy, JSObject, JSReceiver};
@@ -92,7 +90,7 @@ use crate::src::objects::map_updater::MapUpdater;
 use crate::src::objects::name::Name;
 use crate::src::objects::object_predicates::{is_js_object_that_can_be_tracked_as_prototype_heap_object, is_number};
 use crate::src::objects::objects::{EnforceDefineSemantics, Object, TransitionKindFlag, WriteBarrierMode, short_print};
-use crate::src::objects::oddball::{Null, Undefined};
+use crate::src::objects::oddball::Undefined;
 use crate::src::objects::oddball_predicates::{is_null, is_the_hole_tagged, is_undefined_object};
 use crate::src::objects::property_details::{ABSENT, DONT_ENUM, READ_ONLY};
 use crate::src::objects::prototype::{PrototypeIterator, WhereToEnd};
@@ -101,15 +99,10 @@ use crate::src::objects::shared_function_info::{IsCompiledScope, SharedFunctionI
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::{InternalizedString, String};
 use crate::src::objects::struct_::{ClassPositions, Tuple2};
-use crate::src::objects::tagged::{
-    Tagged, TaggedHeapObject, TaggedJSPrototype, TaggedObject, TaggedSmiUnionCode, TaggedStringUnion, TaggedUnion,
-};
-use crate::src::objects::tagged_field::{JSDispatchHandleMember, TaggedMember};
+use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedObject, TaggedUnion, TaggedUnionMapJSReceiver};
+use crate::src::objects::tagged_field::{JSDispatchHandleMember, TaggedMember, TaggedMemberMap};
 use crate::src::objects::tagged_impl::TaggedImpl;
-use crate::src::objects::union::{
-    Union, UnionFeedbackVectorUndefined, UnionHeapNumberBigInt, UnionHeapNumberSourceTextModule,
-    UnionJSFunctionJSBoundFunction, UnionMapTheHole,
-};
+use crate::src::objects::union::{JSAny, JSCallable, JSPrototype, Union, Union3, Union4, UnionStringSourceTextModule};
 use crate::src::roots::roots::ReadOnlyRoots;
 use crate::src::sandbox::isolate::IsolateForSandbox;
 use crate::src::sandbox::js_dispatch_table::JSDispatchTable;
@@ -134,8 +127,8 @@ impl JSFunctionOrBoundFunctionOrWrappedFunction {
 #[derive(Clone, Copy)]
 pub struct JSBoundFunction {
     pub base: JSFunctionOrBoundFunctionOrWrappedFunction,
-    pub bound_target_function: TaggedMember<UnionJSFunctionJSBoundFunction>,
-    pub bound_this: TaggedMember<UnionHeapNumberSourceTextModule>,
+    pub bound_target_function: TaggedMember<JSCallable>,
+    pub bound_this: TaggedMember<UnionStringSourceTextModule>,
     pub bound_arguments: TaggedMember<FixedArray>,
 }
 
@@ -147,7 +140,7 @@ impl JSBoundFunction {
 #[derive(Clone, Copy)]
 pub struct JSWrappedFunction {
     pub base: JSFunctionOrBoundFunctionOrWrappedFunction,
-    pub wrapped_target_function: TaggedMember<UnionJSFunctionJSBoundFunction>,
+    pub wrapped_target_function: TaggedMember<JSCallable>,
     pub context: TaggedMember<NativeContext>,
 }
 
@@ -196,7 +189,7 @@ impl JSFunctionWithoutPrototype {
 #[derive(Clone, Copy)]
 pub struct JSFunctionWithPrototype {
     pub base: JSFunction,
-    pub prototype_or_initial_map: TaggedMember<UnionMapTheHole>,
+    pub prototype_or_initial_map: TaggedMemberMap,
 }
 
 impl JSFunctionWithPrototype {
@@ -222,17 +215,13 @@ impl JSBoundFunction {
 
     /// JSBoundFunction accessors.
     #[inline]
-    pub unsafe fn bound_target_function(this: *const Self) -> TaggedUnion<UnionJSFunctionJSBoundFunction> {
+    pub unsafe fn bound_target_function(this: *const Self) -> TaggedUnion<JSCallable> {
         (*this).bound_target_function.load_2()
     }
 
     #[inline]
-    pub unsafe fn set_bound_target_function(
-        this: *mut Self,
-        value: TaggedUnion<UnionJSFunctionJSBoundFunction>,
-        mode: WriteBarrierMode,
-    ) {
-        <TaggedMember<UnionJSFunctionJSBoundFunction>>::store_heap_object_ptr(
+    pub unsafe fn set_bound_target_function(this: *mut Self, value: TaggedUnion<JSCallable>, mode: WriteBarrierMode) {
+        <TaggedMember<JSCallable>>::store_heap_object_ptr(
             &raw mut (*this).bound_target_function,
             &raw mut (*this).base.base.base.base,
             value,
@@ -241,17 +230,17 @@ impl JSBoundFunction {
     }
 
     #[inline]
-    pub unsafe fn bound_this(this: *const Self) -> TaggedUnion<UnionHeapNumberSourceTextModule, TaggedObject> {
+    pub unsafe fn bound_this(this: *const Self) -> TaggedUnion<UnionStringSourceTextModule, TaggedObject> {
         (*this).bound_this.load_3()
     }
 
     #[inline]
     pub unsafe fn set_bound_this(
         this: *mut Self,
-        value: TaggedUnion<UnionHeapNumberSourceTextModule, TaggedObject>,
+        value: TaggedUnion<UnionStringSourceTextModule, TaggedObject>,
         mode: WriteBarrierMode,
     ) {
-        <TaggedMember<UnionHeapNumberSourceTextModule>>::store_heap_object_ptr_2(
+        <TaggedMember<UnionStringSourceTextModule>>::store_heap_object_ptr_2(
             &raw mut (*this).bound_this,
             &raw mut (*this).base.base.base.base,
             value,
@@ -278,17 +267,13 @@ impl JSBoundFunction {
 impl JSWrappedFunction {
     /// JSWrappedFunction accessors.
     #[inline]
-    pub unsafe fn wrapped_target_function(this: *const Self) -> TaggedUnion<UnionJSFunctionJSBoundFunction> {
+    pub unsafe fn wrapped_target_function(this: *const Self) -> TaggedUnion<JSCallable> {
         (*this).wrapped_target_function.load_2()
     }
 
     #[inline]
-    pub unsafe fn set_wrapped_target_function(
-        this: *mut Self,
-        value: TaggedUnion<UnionJSFunctionJSBoundFunction>,
-        mode: WriteBarrierMode,
-    ) {
-        <TaggedMember<UnionJSFunctionJSBoundFunction>>::store_heap_object_ptr(
+    pub unsafe fn set_wrapped_target_function(this: *mut Self, value: TaggedUnion<JSCallable>, mode: WriteBarrierMode) {
+        <TaggedMember<JSCallable>>::store_heap_object_ptr(
             &raw mut (*this).wrapped_target_function,
             &raw mut (*this).base.base.base.base,
             value,
@@ -368,20 +353,20 @@ impl JSFunction {
     #[inline]
     pub unsafe fn feedback_vector(this: *const Self) -> Tagged<FeedbackVector> {
         cast::<
-            TaggedUnion<UnionFeedbackVectorUndefined>,
+            TaggedUnion<Union3<Undefined, FeedbackVector, ClosureFeedbackCellArray>>,
             Tagged<FeedbackVector>,
             FeedbackVector,
-            UnionFeedbackVectorUndefined,
+            Union3<Undefined, FeedbackVector, ClosureFeedbackCellArray>,
         >(FeedbackCell::value(Self::raw_feedback_cell(this).arrow()))
     }
 
     #[inline]
     pub unsafe fn closure_feedback_cell_array(this: *const Self) -> Tagged<ClosureFeedbackCellArray> {
         cast::<
-            TaggedUnion<UnionFeedbackVectorUndefined>,
+            TaggedUnion<Union3<Undefined, FeedbackVector, ClosureFeedbackCellArray>>,
             Tagged<ClosureFeedbackCellArray>,
             ClosureFeedbackCellArray,
-            UnionFeedbackVectorUndefined,
+            Union3<Undefined, FeedbackVector, ClosureFeedbackCellArray>,
         >(FeedbackCell::value(Self::raw_feedback_cell(this).arrow()))
     }
 
@@ -475,7 +460,7 @@ impl JSFunction {
                 mode,
             );
         }
-        if (*V8_FLAGS.p()).log_function_events.to_bool() {
+        if V8_FLAGS.log_function_events.to_bool() {
             JSDispatchTable::set_tiering_request(
                 Isolate::js_dispatch_table(isolate),
                 handle,
@@ -538,12 +523,15 @@ impl JSFunction {
     /// thread, the code field may still be uninitialized, in which case the field
     /// contains Smi::zero().
     #[inline]
-    pub unsafe fn raw_code(this: *const Self, isolate: IsolateForSandbox) -> TaggedSmiUnionCode {
+    pub unsafe fn raw_code(
+        this: *const Self,
+        isolate: IsolateForSandbox,
+    ) -> TaggedUnion<Union<Smi, Code>, TaggedObject> {
         let handle = Self::dispatch_handle(this);
         if eq_2::<JSDispatchHandleAliasTag>(handle, NULL_JS_DISPATCH_HANDLE) {
-            return TaggedSmiUnionCode::from_tagged_smi(Smi::zero());
+            return TaggedUnion::<Union<Smi, Code>, TaggedObject>::from_tagged_smi(Smi::zero());
         }
-        TaggedSmiUnionCode::from_tagged::<Code>(JSDispatchTable::get_code(
+        TaggedUnion::<Union<Smi, Code>, TaggedObject>::from_tagged::<Code>(JSDispatchTable::get_code(
             Isolate::js_dispatch_table(Isolate::Current()),
             handle,
         ))
@@ -554,12 +542,12 @@ impl JSFunction {
         this: *const Self,
         isolate: IsolateForSandbox,
         tag: AcquireLoadTag,
-    ) -> TaggedSmiUnionCode {
+    ) -> TaggedUnion<Union<Smi, Code>, TaggedObject> {
         let handle = Self::dispatch_handle_with_acquire_load_tag(this, tag);
         if eq_2::<JSDispatchHandleAliasTag>(handle, NULL_JS_DISPATCH_HANDLE) {
-            return TaggedSmiUnionCode::from_tagged_smi(Smi::zero());
+            return TaggedUnion::<Union<Smi, Code>, TaggedObject>::from_tagged_smi(Smi::zero());
         }
-        TaggedSmiUnionCode::from_tagged::<Code>(JSDispatchTable::get_code(
+        TaggedUnion::<Union<Smi, Code>, TaggedObject>::from_tagged::<Code>(JSDispatchTable::get_code(
             Isolate::js_dispatch_table(Isolate::Current()),
             handle,
         ))
@@ -572,7 +560,7 @@ impl JSFunction {
         parameter_count: u16,
         code: DirectHandle<Code>,
         mode: WriteBarrierMode,
-    ) -> StrongAlias<JSDispatchHandleAliasTag, u32> {
+    ) -> JSDispatchHandle {
         HeapObject::allocate_and_install_js_dispatch_handle::<Self>(
             function,
             offset_of!(Self, dispatch_handle),
@@ -589,11 +577,7 @@ impl JSFunction {
     }
 
     #[inline]
-    pub unsafe fn set_dispatch_handle(
-        this: *mut Self,
-        handle: StrongAlias<JSDispatchHandleAliasTag, u32>,
-        mode: WriteBarrierMode,
-    ) {
+    pub unsafe fn set_dispatch_handle(this: *mut Self, handle: JSDispatchHandle, mode: WriteBarrierMode) {
         JSDispatchHandleMember::release_store(
             &raw mut (*this).dispatch_handle,
             &raw mut (*this).base.base.base.base,
@@ -603,15 +587,12 @@ impl JSFunction {
     }
 
     #[inline]
-    pub unsafe fn dispatch_handle(this: *const Self) -> StrongAlias<JSDispatchHandleAliasTag, u32> {
+    pub unsafe fn dispatch_handle(this: *const Self) -> JSDispatchHandle {
         JSDispatchHandleMember::relaxed_load(&raw const (*this).dispatch_handle)
     }
 
     #[inline]
-    pub unsafe fn dispatch_handle_with_acquire_load_tag(
-        this: *const Self,
-        p1: AcquireLoadTag,
-    ) -> StrongAlias<JSDispatchHandleAliasTag, u32> {
+    pub unsafe fn dispatch_handle_with_acquire_load_tag(this: *const Self, p1: AcquireLoadTag) -> JSDispatchHandle {
         JSDispatchHandleMember::acquire_load(&raw const (*this).dispatch_handle)
     }
 
@@ -735,12 +716,47 @@ impl JSFunction {
         mode: ConcurrencyMode,
     ) -> optional<CodeKind> {
         let jdt = Isolate::js_dispatch_table(isolate);
-        let mut entrypoint = JSDispatchTable::get_entrypoint(jdt, Self::dispatch_handle(this));
+        let entrypoint = JSDispatchTable::get_entrypoint(jdt, Self::dispatch_handle(this));
         let embedded_data = EmbeddedData::from_blob_with_isolate(isolate);
-        let mut builtin = GetRequestedOptimizationIfAnyClosure::call(&GetRequestedOptimizationIfAnyClosure {
-            entrypoint: &raw mut entrypoint,
-            embedded_data: &raw const embedded_data,
-        });
+        let mut builtin: optional<i32> = 'at_once: {
+            if entrypoint
+                == EmbeddedData::instruction_start_of(&raw const embedded_data, builtin::StartMaglevOptimizeJob)
+            {
+                break 'at_once optional::<i32>::from_v(tiering_builtin::START_MAGLEV_OPTIMIZE_JOB);
+            }
+            if entrypoint == EmbeddedData::instruction_start_of(&raw const embedded_data, builtin::OptimizeMaglevEager)
+            {
+                break 'at_once optional::<i32>::from_v(tiering_builtin::OPTIMIZE_MAGLEV_EAGER);
+            }
+            if entrypoint
+                == EmbeddedData::instruction_start_of(&raw const embedded_data, builtin::StartTurbofanOptimizeJob)
+            {
+                break 'at_once optional::<i32>::from_v(tiering_builtin::START_TURBOFAN_OPTIMIZE_JOB);
+            }
+            if entrypoint
+                == EmbeddedData::instruction_start_of(&raw const embedded_data, builtin::OptimizeTurbofanEager)
+            {
+                break 'at_once optional::<i32>::from_v(tiering_builtin::OPTIMIZE_TURBOFAN_EAGER);
+            }
+            if entrypoint
+                == EmbeddedData::instruction_start_of(&raw const embedded_data, builtin::FunctionLogNextExecution)
+            {
+                break 'at_once optional::<i32>::from_v(tiering_builtin::FUNCTION_LOG_NEXT_EXECUTION);
+            }
+            if entrypoint
+                == EmbeddedData::instruction_start_of(&raw const embedded_data, builtin::MarkReoptimizeLazyDeoptimized)
+            {
+                break 'at_once optional::<i32>::from_v(tiering_builtin::MARK_REOPTIMIZE_LAZY_DEOPTIMIZED);
+            }
+            if entrypoint == EmbeddedData::instruction_start_of(&raw const embedded_data, builtin::MarkLazyDeoptimized)
+            {
+                break 'at_once optional::<i32>::from_v(tiering_builtin::MARK_LAZY_DEOPTIMIZED);
+            }
+            if entrypoint == EmbeddedData::instruction_start_of(&raw const embedded_data, builtin::MarkFlushed) {
+                break 'at_once optional::<i32>::from_v(tiering_builtin::MARK_FLUSHED);
+            }
+            optional::<i32>::new_2()
+        };
         if !builtin.to_bool() {
             return optional::<CodeKind>::new_code_kind();
         }
@@ -773,61 +789,7 @@ impl JSFunction {
         }
         optional::<CodeKind>::new_code_kind()
     }
-}
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct GetRequestedOptimizationIfAnyClosure {
-    pub entrypoint: *mut usize,
-    pub embedded_data: *const EmbeddedData,
-}
-
-impl GetRequestedOptimizationIfAnyClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self) -> optional<i32> {
-        if *(*this).entrypoint
-            == EmbeddedData::instruction_start_of((*this).embedded_data, builtin::StartMaglevOptimizeJob)
-        {
-            return optional::from_v(tiering_builtin::START_MAGLEV_OPTIMIZE_JOB);
-        }
-        if *(*this).entrypoint
-            == EmbeddedData::instruction_start_of((*this).embedded_data, builtin::OptimizeMaglevEager)
-        {
-            return optional::from_v(tiering_builtin::OPTIMIZE_MAGLEV_EAGER);
-        }
-        if *(*this).entrypoint
-            == EmbeddedData::instruction_start_of((*this).embedded_data, builtin::StartTurbofanOptimizeJob)
-        {
-            return optional::from_v(tiering_builtin::START_TURBOFAN_OPTIMIZE_JOB);
-        }
-        if *(*this).entrypoint
-            == EmbeddedData::instruction_start_of((*this).embedded_data, builtin::OptimizeTurbofanEager)
-        {
-            return optional::from_v(tiering_builtin::OPTIMIZE_TURBOFAN_EAGER);
-        }
-        if *(*this).entrypoint
-            == EmbeddedData::instruction_start_of((*this).embedded_data, builtin::FunctionLogNextExecution)
-        {
-            return optional::from_v(tiering_builtin::FUNCTION_LOG_NEXT_EXECUTION);
-        }
-        if *(*this).entrypoint
-            == EmbeddedData::instruction_start_of((*this).embedded_data, builtin::MarkReoptimizeLazyDeoptimized)
-        {
-            return optional::from_v(tiering_builtin::MARK_REOPTIMIZE_LAZY_DEOPTIMIZED);
-        }
-        if *(*this).entrypoint
-            == EmbeddedData::instruction_start_of((*this).embedded_data, builtin::MarkLazyDeoptimized)
-        {
-            return optional::from_v(tiering_builtin::MARK_LAZY_DEOPTIMIZED);
-        }
-        if *(*this).entrypoint == EmbeddedData::instruction_start_of((*this).embedded_data, builtin::MarkFlushed) {
-            return optional::from_v(tiering_builtin::MARK_FLUSHED);
-        }
-        optional::<i32>::new_2()
-    }
-}
-
-impl JSFunction {
     #[inline]
     pub unsafe fn reset_tiering_requests(this: *mut Self, isolate: *mut Isolate) {
         if Self::has_feedback_vector(this) {
@@ -907,12 +869,15 @@ impl JSFunctionWithPrototype {
     ///      non-instance prototype, value1 contains initial map or instance
     ///      prototype value, value2 contains the non-instance prototype value.
     #[inline]
-    pub unsafe fn prototype_or_initial_map(this: *const Self, p1: AcquireLoadTag) -> TaggedUnion<UnionMapTheHole> {
-        cast::<TaggedUnion<UnionMapTheHole>, TaggedUnion<UnionMapTheHole>, UnionMapTheHole, UnionMapTheHole>(
-            <TaggedMember<UnionMapTheHole>>::acquire_load::<TaggedUnion<UnionMapTheHole>>(
-                &raw const (*this).prototype_or_initial_map,
-            ),
-        )
+    pub unsafe fn prototype_or_initial_map(this: *const Self, p1: AcquireLoadTag) -> TaggedUnionMapJSReceiver {
+        cast::<
+            TaggedUnionMapJSReceiver,
+            TaggedUnionMapJSReceiver,
+            Union4<JSReceiver, Map, Tuple2, TheHole>,
+            Union4<JSReceiver, Map, Tuple2, TheHole>,
+        >(TaggedMemberMap::acquire_load::<TaggedUnionMapJSReceiver>(
+            &raw const (*this).prototype_or_initial_map,
+        ))
     }
 
     /// The field can be in the following states:
@@ -928,11 +893,11 @@ impl JSFunctionWithPrototype {
     #[inline]
     pub unsafe fn set_prototype_or_initial_map(
         this: *mut Self,
-        value: TaggedUnion<UnionMapTheHole>,
+        value: TaggedUnionMapJSReceiver,
         p2: ReleaseStoreTag,
         mode: WriteBarrierMode,
     ) {
-        <TaggedMember<UnionMapTheHole>>::release_store::<TaggedUnion<UnionMapTheHole>>(
+        TaggedMemberMap::release_store::<TaggedUnionMapJSReceiver>(
             &raw mut (*this).prototype_or_initial_map,
             &raw mut (*this).base.base.base.base.base,
             value,
@@ -943,7 +908,7 @@ impl JSFunctionWithPrototype {
 
 impl JSFunction {
     #[inline]
-    pub unsafe fn prototype_or_initial_map(this: *const Self, tag: AcquireLoadTag) -> TaggedUnion<UnionMapTheHole> {
+    pub unsafe fn prototype_or_initial_map(this: *const Self, tag: AcquireLoadTag) -> TaggedUnionMapJSReceiver {
         JSFunctionWithPrototype::prototype_or_initial_map(
             cast_ptr::<Self, JSFunctionWithPrototype, Tagged<Self>>(this, SourceLocation::current_if_debug()).arrow(),
             tag,
@@ -953,7 +918,7 @@ impl JSFunction {
     #[inline]
     pub unsafe fn set_prototype_or_initial_map(
         this: *mut Self,
-        value: TaggedUnion<UnionMapTheHole>,
+        value: TaggedUnionMapJSReceiver,
         tag: ReleaseStoreTag,
         mode: WriteBarrierMode,
     ) {
@@ -979,9 +944,9 @@ impl JSFunction {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PrototypeOrInitialMapData {
-    pub instance_prototype: TaggedJSPrototype,
+    pub instance_prototype: TaggedUnion<JSPrototype>,
     pub non_instance_prototype_tuple: Tagged<Tuple2>,
-    pub non_instance_prototype: TaggedUnion<UnionHeapNumberBigInt, TaggedObject>,
+    pub non_instance_prototype: TaggedUnion<JSAny, TaggedObject>,
     pub initial_map: Tagged<Map>,
     pub has_instance_prototype: bool,
     pub has_non_instance_prototype: bool,
@@ -992,9 +957,9 @@ impl PrototypeOrInitialMapData {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            instance_prototype: TaggedJSPrototype::new(),
+            instance_prototype: <TaggedUnion<JSPrototype>>::new(),
             non_instance_prototype_tuple: <Tagged<Tuple2>>::new(),
-            non_instance_prototype: TaggedUnion::<UnionHeapNumberBigInt, TaggedObject>::new(),
+            non_instance_prototype: TaggedUnion::<JSAny, TaggedObject>::new(),
             initial_map: <Tagged<Map>>::new(),
             has_instance_prototype: false,
             has_non_instance_prototype: false,
@@ -1021,9 +986,7 @@ impl JSFunction {
             (*out).non_instance_prototype_tuple = tuple;
             (*out).has_non_instance_prototype = true;
             (*out).non_instance_prototype =
-                cast::<TaggedObject, TaggedUnion<UnionHeapNumberBigInt, TaggedObject>, UnionHeapNumberBigInt, Object>(
-                    Tuple2::value2(tuple.arrow()),
-                );
+                cast::<TaggedObject, TaggedUnion<JSAny, TaggedObject>, JSAny, Object>(Tuple2::value2(tuple.arrow()));
             proto_or_map = cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(Tuple2::value1(tuple.arrow()));
         }
         let mut initial_map = <Tagged<Map>>::new();
@@ -1038,7 +1001,7 @@ impl JSFunction {
             return true;
         }
         (*out).has_instance_prototype = true;
-        TaggedJSPrototype::assign::<Tagged<JSReceiver>, JSReceiver>(
+        <TaggedUnion<JSPrototype>>::assign::<Tagged<JSReceiver>, JSReceiver>(
             &raw mut (*out).instance_prototype,
             cast::<TaggedHeapObject, Tagged<JSReceiver>, JSReceiver, HeapObject>(proto_or_map),
         );
@@ -1147,19 +1110,17 @@ impl JSFunction {
         // By the time of this query, the instance prototype must already be fully
         // set (initial map's prototype might be temporarily set to Null during
         // bootstrapping and creation of builtins prototypes).
-        cast::<TaggedJSPrototype, Tagged<JSReceiver>, JSReceiver, Union<JSReceiver, Null>>(pomd.instance_prototype)
+        cast::<TaggedUnion<JSPrototype>, Tagged<JSReceiver>, JSReceiver, JSPrototype>(pomd.instance_prototype)
     }
 
     #[inline]
-    pub unsafe fn prototype(this: *const Self) -> TaggedUnion<UnionHeapNumberBigInt, TaggedObject> {
+    pub unsafe fn prototype(this: *const Self) -> TaggedUnion<JSAny, TaggedObject> {
         let mut pomd = PrototypeOrInitialMapData::new();
         Self::try_get_prototype_or_initial_map(this, &raw mut pomd);
         if pomd.has_non_instance_prototype {
             return pomd.non_instance_prototype;
         }
-        TaggedUnion::<UnionHeapNumberBigInt, TaggedObject>::from_tagged_union::<Union<JSReceiver, Null>>(
-            pomd.instance_prototype,
-        )
+        TaggedUnion::<JSAny, TaggedObject>::from_tagged_union_2::<JSPrototype>(pomd.instance_prototype)
     }
 
     /// Returns if this function has been compiled to native code yet.
@@ -1180,10 +1141,9 @@ impl JSFunction {
         let sfi = cast::<Tagged<SharedFunctionInfo>, Tagged<SharedFunctionInfo>, SharedFunctionInfo, SharedFunctionInfo>(
             Self::shared(this),
         );
-        let code = trusted_cast::<TaggedSmiUnionCode, Tagged<Code>, Code, Union<Smi, Code>>(Self::raw_code(
-            this,
-            IsolateForSandbox::new::<Isolate>(isolate),
-        ));
+        let code = trusted_cast::<TaggedUnion<Union<Smi, Code>, TaggedObject>, Tagged<Code>, Code, Union<Smi, Code>>(
+            Self::raw_code(this, IsolateForSandbox::new::<Isolate>(isolate)),
+        );
         Self::needs_reset_due_to_flushed_bytecode_with_sfi(this, isolate, sfi, code)
     }
 
@@ -1213,11 +1173,10 @@ impl JSFunction {
     pub unsafe fn reset_if_code_flushed(
         this: *mut Self,
         isolate: *mut Isolate,
-        gc_notify_updated_slot: *mut optional_2<function_106, OptionalMoveBaseFnFunction_20>,
+        gc_notify_updated_slot: *mut OptionalFnFunction_4,
     ) {
-        let bytecode_can_flush = (*V8_FLAGS.p()).flush_bytecode.to_bool() || (*V8_FLAGS.p()).stress_snapshot.to_bool();
-        let baseline_code_can_flush =
-            (*V8_FLAGS.p()).flush_baseline_code.to_bool() || (*V8_FLAGS.p()).stress_snapshot.to_bool();
+        let bytecode_can_flush = V8_FLAGS.flush_bytecode.to_bool() || V8_FLAGS.stress_snapshot.to_bool();
+        let baseline_code_can_flush = V8_FLAGS.flush_baseline_code.to_bool() || V8_FLAGS.stress_snapshot.to_bool();
         if !bytecode_can_flush && !baseline_code_can_flush {
             return;
         }
@@ -1232,12 +1191,9 @@ impl JSFunction {
                 WriteBarrierMode::SKIP_WRITE_BARRIER,
             );
             {
-                rt::temp!(t, optional_2<function_106, OptionalMoveBaseFnFunction_20>);
+                rt::temp!(t, OptionalFnFunction_4);
                 FeedbackCell::reset_feedback_vector(Self::raw_feedback_cell(this).arrow(), {
-                    optional_2::<function_106, OptionalMoveBaseFnFunction_20>::construct_copy_optional(
-                        t.p(),
-                        gc_notify_updated_slot,
-                    );
+                    OptionalFnFunction_4::construct_copy_optional(t.p(), gc_notify_updated_slot);
                     t.live()
                 });
             }
@@ -1266,17 +1222,17 @@ impl JSFunction {
     /// TODO(jgruber): Currently at most one code kind can be attached. Consider
     /// adding a NOT_COMPILED kind and changing this function to simply return the
     /// kind if this becomes more convenient in the future.
-    pub unsafe fn get_attached_code_kinds(this: *const Self, isolate: IsolateForSandbox) -> FlagsPropertyHandlerFlags {
+    pub unsafe fn get_attached_code_kinds(this: *const Self, isolate: IsolateForSandbox) -> Flags<i32, i32, i32> {
         let kind = Code::kind(Self::code(this, isolate).arrow());
         if !code_kind_is_js_function(kind) {
-            return FlagsPropertyHandlerFlags::new_2();
+            return Flags::<i32, i32, i32>::new();
         }
         if code_kind_is_optimized_js_function(kind)
             && Code::marked_for_deoptimization(Self::code(this, isolate).arrow())
         {
-            return FlagsPropertyHandlerFlags::new_2();
+            return Flags::<i32, i32, i32>::new();
         }
-        FlagsPropertyHandlerFlags::from_flag(code_kind_to_code_kind_flag(kind))
+        Flags::from_flag(code_kind_to_code_kind_flag(kind))
     }
 
     /// Returns the set of code kinds of compilation artifacts (bytecode,
@@ -1286,25 +1242,26 @@ impl JSFunction {
     /// Also considers locations outside of this JSFunction. For example the
     /// optimized code cache slot in the feedback vector, and the shared function
     /// info.
-    pub unsafe fn get_available_code_kinds(this: *const Self, isolate: IsolateForSandbox) -> FlagsPropertyHandlerFlags {
+    pub unsafe fn get_available_code_kinds(this: *const Self, isolate: IsolateForSandbox) -> Flags<i32, i32, i32> {
         let mut result = Self::get_attached_code_kinds(this, isolate);
         if bitand_4::<CodeKindFlag, i32>(result, code_kind_flag::INTERPRETED_FUNCTION).to_i32() == 0 {
             // The SharedFunctionInfo could have attached bytecode.
             if SharedFunctionInfo::has_bytecode_array(Self::shared(this).arrow()) {
-                FlagsPropertyHandlerFlags::bitor_assign(&raw mut result, code_kind_flag::INTERPRETED_FUNCTION);
+                Flags::<i32, i32, i32>::bitor_assign(&raw mut result, code_kind_flag::INTERPRETED_FUNCTION);
             }
         }
         if bitand_4::<CodeKindFlag, i32>(result, code_kind_flag::BASELINE).to_i32() == 0 {
             // The SharedFunctionInfo could have attached baseline code.
             if SharedFunctionInfo::has_baseline_code(Self::shared(this).arrow()) {
-                FlagsPropertyHandlerFlags::bitor_assign(&raw mut result, code_kind_flag::BASELINE);
+                Flags::<i32, i32, i32>::bitor_assign(&raw mut result, code_kind_flag::BASELINE);
             }
         }
         result
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn trace_optimization_status(this: *mut Self, format: *const i8, va_: rt::Varargs) {
-        if !(*V8_FLAGS.p()).trace_opt_status.to_bool() {
+        if !V8_FLAGS.trace_opt_status.to_bool() {
             return;
         }
         let isolate = Isolate::Current();
@@ -1329,7 +1286,7 @@ impl JSFunction {
         }
         print_f(
             c" %s".as_ptr(),
-            rt::va!(code_kind_to_string(*optional::<CodeKind>::value_mut_3(&mut Self::get_active_tier(
+            rt::va!(code_kind_to_string(*optional::<CodeKind>::value_move(&mut Self::get_active_tier(
                 this,
                 IsolateForSandbox::new::<Isolate>(isolate)
             )))),
@@ -1346,12 +1303,12 @@ impl JSFunction {
             let slot = FeedbackSlot::with_id(i);
             if matches!(FeedbackMetadata::get_kind(metadata.arrow(), slot), FeedbackSlotKind::JumpLoop) {
                 let value = FeedbackVector::get(feedback.arrow(), slot);
-                if value.base.is_cleared() {
+                if value.base.is_cleared_weak() {
                     print_f(c" .".as_ptr(), rt::va!());
                 } else {
                     let code = CodeWrapper::code(
                         cast::<TaggedHeapObject, Tagged<CodeWrapper>, CodeWrapper, HeapObject>(
-                            value.base.get_heap_object_assume_weak(),
+                            value.base.get_heap_object_assume_weak_weak(),
                         )
                         .arrow(),
                         IsolateForSandbox::new::<Isolate>(isolate),
@@ -1404,14 +1361,14 @@ impl JSFunction {
         this: *const Self,
         isolate: IsolateForSandbox,
         kind: CodeKind,
-        filter_mask: FlagsPropertyHandlerFlags,
+        filter_mask: Flags<i32, i32, i32>,
     ) -> bool {
         let kind_as_int_flag = code_kind_to_code_kind_flag(kind);
         // Smear right - any higher present bit means we have a higher tier available.
         let mask = kind_as_int_flag | kind_as_int_flag.wrapping_sub(1);
         let masked_available_kinds =
             bitand_2::<CodeKindFlag>(Self::get_available_code_kinds(this, isolate), filter_mask);
-        bitand_2::<CodeKindFlag>(masked_available_kinds, FlagsPropertyHandlerFlags::with_mask(!mask)).to_i32() != 0
+        bitand_2::<CodeKindFlag>(masked_available_kinds, Flags::<i32, i32, i32>::with_mask(!mask)).to_i32() != 0
     }
 
     pub unsafe fn has_available_optimized_code(this: *const Self, isolate: IsolateForSandbox) -> bool {
@@ -1432,14 +1389,14 @@ impl JSFunction {
 
 /// Returns false if no highest tier exists (i.e. the function is not compiled),
 /// otherwise returns true and sets highest_tier.
-pub unsafe fn highest_tier_of(kinds: FlagsPropertyHandlerFlags, highest_tier: *mut CodeKind) -> bool {
+pub unsafe fn highest_tier_of(kinds: Flags<i32, i32, i32>, highest_tier: *mut CodeKind) -> bool {
     // Higher tiers > lower tiers.
     const { assert!(CodeKind::TURBOFAN_JS as u8 > CodeKind::INTERPRETED_FUNCTION as u8) };
     if kinds.to_i32() == 0 {
         return false;
     }
     let highest_tier_log2 = 31u32.wrapping_sub(count_leading_zeros_u32(kinds.to_i32() as u32)) as i32;
-    *highest_tier = CodeKind::code_kind(highest_tier_log2 as u8);
+    *highest_tier = CodeKind::from_raw(highest_tier_log2 as u8);
     true
 }
 
@@ -1493,14 +1450,18 @@ impl JSFunction {
             // Disable temporary object tracking when lazily allocating .prototype for
             // permanent functions. This prevents new permanent objects from being
             // confused with dead temporary objects that left behind stale ranges.
-            rt::scoped!(optional_2<DisableTemporaryObjectTracking, OptionalMoveBaseDisableTemporaryObjectTracking>, no_temp_tracking = optional_2::<DisableTemporaryObjectTracking, OptionalMoveBaseDisableTemporaryObjectTracking>::new());
+            rt::scoped!(
+                OptionalDisableTemporaryObjectTracking,
+                no_temp_tracking = OptionalDisableTemporaryObjectTracking::new()
+            );
             if !Debug::is_temporary_object(
                 Isolate::debug(isolate),
                 DirectHandle::<HeapObject>::from_direct_handle_js_function(function),
             ) {
-                optional_2::<DisableTemporaryObjectTracking, OptionalMoveBaseDisableTemporaryObjectTracking>::emplace::<
-                    Debug,
-                >(&raw mut no_temp_tracking, &mut Isolate::debug(isolate));
+                OptionalDisableTemporaryObjectTracking::emplace::<Debug>(
+                    &raw mut no_temp_tracking,
+                    &mut Isolate::debug(isolate),
+                );
             }
             let proto = Factory::new_function_prototype(Isolate::factory(isolate), function);
             Self::set_prototype(isolate, function, DirectHandle::<Object>::from_direct_handle_js_object(proto));
@@ -1537,14 +1498,14 @@ impl JSFunction {
         }
         if is_concurrent(mode) {
             if Self::tiering_in_progress(this) {
-                if (*V8_FLAGS.p()).trace_concurrent_recompilation.to_bool() {
+                if V8_FLAGS.trace_concurrent_recompilation.to_bool() {
                     print_f(c"  ** Not marking ".as_ptr(), rt::va!());
                     short_print(TaggedObject::from_heap_object(&raw const (*this).base.base.base.base), *stdout.p());
                     print_f(c" -- already in optimization queue.\n".as_ptr(), rt::va!());
                 }
                 return;
             }
-            if (*V8_FLAGS.p()).trace_concurrent_recompilation.to_bool() {
+            if V8_FLAGS.trace_concurrent_recompilation.to_bool() {
                 print_f(c"  ** Marking ".as_ptr(), rt::va!());
                 short_print(TaggedObject::from_heap_object(&raw const (*this).base.base.base.base), *stdout.p());
                 print_f(c" for concurrent %s recompilation.\n".as_ptr(), rt::va!(code_kind_to_string(target_kind)));
@@ -1637,11 +1598,11 @@ impl JSFunctionOrBoundFunctionOrWrappedFunction {
         rt::local!(
             length_lookup = LookupIterator::construct_with_lookup_start_object(
                 isolate,
-                DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_receiver(target),
+                DirectHandle::<JSAny>::from_direct_handle_js_receiver(target),
                 DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::length_string(
                     Isolate::factory(isolate) as *mut FactoryBase<Factory>
                 )),
-                DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_receiver(target),
+                DirectHandle::<JSAny>::from_direct_handle_js_receiver(target),
                 LookupIteratorConfiguration::OWN
             )
         );
@@ -1670,7 +1631,21 @@ impl JSFunctionOrBoundFunctionOrWrappedFunction {
                     ));
                 }
             }
-            rt::local!(it = LookupIterator::construct_with_lookup_start_object(isolate, DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_function_or_bound_function_or_wrapped_function(function), DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::length_string(Isolate::factory(isolate) as *mut FactoryBase<Factory>)), DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_function_or_bound_function_or_wrapped_function(function), LookupIteratorConfiguration::DEFAULT));
+            rt::local!(
+                it = LookupIterator::construct_with_lookup_start_object(
+                    isolate,
+                    DirectHandle::<JSAny>::from_direct_handle_js_function_or_bound_function_or_wrapped_function(
+                        function
+                    ),
+                    DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::length_string(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>
+                    )),
+                    DirectHandle::<JSAny>::from_direct_handle_js_function_or_bound_function_or_wrapped_function(
+                        function
+                    ),
+                    LookupIteratorConfiguration::DEFAULT
+                )
+            );
             if JSObject::define_own_property_ignore_attributes_object_direct_handle(
                 it,
                 length,
@@ -1693,11 +1668,11 @@ impl JSFunctionOrBoundFunctionOrWrappedFunction {
         rt::local!(
             name_lookup = LookupIterator::construct_with_lookup_start_object(
                 isolate,
-                DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_receiver(target),
+                DirectHandle::<JSAny>::from_direct_handle_js_receiver(target),
                 DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::name_string(
                     Isolate::factory(isolate) as *mut FactoryBase<Factory>
                 )),
-                DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_receiver(target),
+                DirectHandle::<JSAny>::from_direct_handle_js_receiver(target),
                 LookupIteratorConfiguration::DEFAULT
             )
         );
@@ -1741,7 +1716,18 @@ impl JSFunctionOrBoundFunctionOrWrappedFunction {
             } else {
                 name = prefix;
             }
-            rt::local!(it = LookupIterator::construct(isolate, DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_function_or_bound_function_or_wrapped_function(function), DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::name_string(Isolate::factory(isolate) as *mut FactoryBase<Factory>)), LookupIteratorConfiguration::DEFAULT));
+            rt::local!(
+                it = LookupIterator::construct(
+                    isolate,
+                    DirectHandle::<JSAny>::from_direct_handle_js_function_or_bound_function_or_wrapped_function(
+                        function
+                    ),
+                    DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::name_string(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>
+                    )),
+                    LookupIteratorConfiguration::DEFAULT
+                )
+            );
             if JSObject::define_own_property_ignore_attributes_string(
                 it,
                 name,
@@ -1754,7 +1740,7 @@ impl JSFunctionOrBoundFunctionOrWrappedFunction {
                 return nothing_bool();
             }
         }
-        just_move::<bool>(true)
+        just::<bool>(true)
     }
 }
 
@@ -1779,20 +1765,17 @@ impl JSBoundFunction {
                 return MaybeHandle::from_null_maybe_type(NULL_MAYBE);
             }
             function = direct_handle_tagged::<Tagged<Self>, Self>(
-                cast::<TaggedUnion<UnionJSFunctionJSBoundFunction>, Tagged<Self>, Self, UnionJSFunctionJSBoundFunction>(
-                    Self::bound_target_function(function.arrow().arrow().arrow()),
-                ),
+                cast::<TaggedUnion<JSCallable>, Tagged<Self>, Self, JSCallable>(Self::bound_target_function(
+                    function.arrow().arrow().arrow(),
+                )),
                 isolate,
             );
         }
         if is_js_wrapped_function_heap_object(Self::bound_target_function(function.arrow().arrow().arrow()).base) {
             let target = DirectHandle::<JSWrappedFunction>::with_object(
-                cast::<
-                    TaggedUnion<UnionJSFunctionJSBoundFunction>,
-                    Tagged<JSWrappedFunction>,
-                    JSWrappedFunction,
-                    UnionJSFunctionJSBoundFunction,
-                >(Self::bound_target_function(function.arrow().arrow().arrow())),
+                cast::<TaggedUnion<JSCallable>, Tagged<JSWrappedFunction>, JSWrappedFunction, JSCallable>(
+                    Self::bound_target_function(function.arrow().arrow().arrow()),
+                ),
                 isolate,
             );
             let mut name = Handle::<String>::new();
@@ -1808,12 +1791,9 @@ impl JSBoundFunction {
         }
         if is_js_function_heap_object(Self::bound_target_function(function.arrow().arrow().arrow()).base) {
             let target = DirectHandle::<JSFunction>::with_object(
-                cast::<
-                    TaggedUnion<UnionJSFunctionJSBoundFunction>,
-                    Tagged<JSFunction>,
-                    JSFunction,
-                    UnionJSFunctionJSBoundFunction,
-                >(Self::bound_target_function(function.arrow().arrow().arrow())),
+                cast::<TaggedUnion<JSCallable>, Tagged<JSFunction>, JSFunction, JSCallable>(
+                    Self::bound_target_function(function.arrow().arrow().arrow()),
+                ),
                 isolate,
             );
             let mut name = JSFunction::get_name(isolate, target);
@@ -1829,20 +1809,20 @@ impl JSBoundFunction {
     }
 
     pub unsafe fn get_length(isolate: *mut Isolate, mut function: DirectHandle<Self>) -> Maybe<u32> {
-        let mut nof_bound_arguments = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
+        let mut nof_bound_arguments = *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
             Self::bound_arguments(function.arrow().arrow().arrow()).arrow() as *const FixedArrayBase,
         ));
         while is_js_bound_function_heap_object(Self::bound_target_function(function.arrow().arrow().arrow()).base) {
             function = direct_handle_tagged::<Tagged<Self>, Self>(
-                cast::<TaggedUnion<UnionJSFunctionJSBoundFunction>, Tagged<Self>, Self, UnionJSFunctionJSBoundFunction>(
-                    Self::bound_target_function(function.arrow().arrow().arrow()),
-                ),
+                cast::<TaggedUnion<JSCallable>, Tagged<Self>, Self, JSCallable>(Self::bound_target_function(
+                    function.arrow().arrow().arrow(),
+                )),
                 isolate,
             );
             // Make sure we never overflow {nof_bound_arguments}, the number of
             // arguments of a function is strictly limited by the max length of an
             // JSAarray, Smi::MAX_VALUE is thus a reasonably good overestimate.
-            let mut length = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
+            let mut length = *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
                 Self::bound_arguments(function.arrow().arrow().arrow()).arrow() as *const FixedArrayBase,
             ));
             if (Smi::MAX_VALUE as u32).wrapping_sub(nof_bound_arguments) > length {
@@ -1853,33 +1833,27 @@ impl JSBoundFunction {
         }
         if is_js_wrapped_function_heap_object(Self::bound_target_function(function.arrow().arrow().arrow()).base) {
             let target = DirectHandle::<JSWrappedFunction>::with_object(
-                cast::<
-                    TaggedUnion<UnionJSFunctionJSBoundFunction>,
-                    Tagged<JSWrappedFunction>,
-                    JSWrappedFunction,
-                    UnionJSFunctionJSBoundFunction,
-                >(Self::bound_target_function(function.arrow().arrow().arrow())),
+                cast::<TaggedUnion<JSCallable>, Tagged<JSWrappedFunction>, JSWrappedFunction, JSCallable>(
+                    Self::bound_target_function(function.arrow().arrow().arrow()),
+                ),
                 isolate,
             );
             let mut target_length: u32 = 0;
             if !Maybe::<u32>::to(&JSWrappedFunction::get_length(isolate, target), &raw mut target_length) {
-                return Maybe::from_null_maybe_type_null_maybe_type_3(NULL_MAYBE);
+                return Maybe::<u32>::from_null_maybe_type_null_maybe_type_2(NULL_MAYBE);
             }
             let mut length: u32 = 0;
             if target_length > nof_bound_arguments {
                 length = target_length.wrapping_sub(nof_bound_arguments);
             }
-            return just::<u32>(length);
+            return just_copy::<u32>(length);
         }
         // All non JSFunction targets get a direct property and don't use this
         // accessor.
         let target = DirectHandle::<JSFunction>::with_object(
-            cast::<
-                TaggedUnion<UnionJSFunctionJSBoundFunction>,
-                Tagged<JSFunction>,
-                JSFunction,
-                UnionJSFunctionJSBoundFunction,
-            >(Self::bound_target_function(function.arrow().arrow().arrow())),
+            cast::<TaggedUnion<JSCallable>, Tagged<JSFunction>, JSFunction, JSCallable>(Self::bound_target_function(
+                function.arrow().arrow().arrow(),
+            )),
             isolate,
         );
         let mut target_length = JSFunction::length(target.arrow().arrow().arrow());
@@ -1887,7 +1861,7 @@ impl JSBoundFunction {
         if target_length > nof_bound_arguments {
             length = target_length.wrapping_sub(nof_bound_arguments);
         }
-        just::<u32>(length)
+        just_copy::<u32>(length)
     }
 
     /// The bound function's string representation implemented according
@@ -1907,7 +1881,7 @@ impl JSWrappedFunction {
             factory as *mut FactoryBase<Factory>,
         ));
         let target = DirectHandle::<JSReceiver>::with_object(
-            <Tagged<JSReceiver>>::from_tagged_union::<UnionJSFunctionJSBoundFunction>(Self::wrapped_target_function(
+            <Tagged<JSReceiver>>::from_tagged_union::<JSCallable>(Self::wrapped_target_function(
                 function.arrow().arrow().arrow(),
             )),
             isolate,
@@ -1916,12 +1890,9 @@ impl JSWrappedFunction {
             return JSBoundFunction::get_name(
                 isolate,
                 direct_handle_tagged::<Tagged<JSBoundFunction>, JSBoundFunction>(
-                    cast::<
-                        TaggedUnion<UnionJSFunctionJSBoundFunction>,
-                        Tagged<JSBoundFunction>,
-                        JSBoundFunction,
-                        UnionJSFunctionJSBoundFunction,
-                    >(Self::wrapped_target_function(function.arrow().arrow().arrow())),
+                    cast::<TaggedUnion<JSCallable>, Tagged<JSBoundFunction>, JSBoundFunction, JSCallable>(
+                        Self::wrapped_target_function(function.arrow().arrow().arrow()),
+                    ),
                     isolate,
                 ),
             );
@@ -1929,12 +1900,9 @@ impl JSWrappedFunction {
             return MaybeHandle::from_handle::<String>(JSFunction::get_name(
                 isolate,
                 direct_handle_tagged::<Tagged<JSFunction>, JSFunction>(
-                    cast::<
-                        TaggedUnion<UnionJSFunctionJSBoundFunction>,
-                        Tagged<JSFunction>,
-                        JSFunction,
-                        UnionJSFunctionJSBoundFunction,
-                    >(Self::wrapped_target_function(function.arrow().arrow().arrow())),
+                    cast::<TaggedUnion<JSCallable>, Tagged<JSFunction>, JSFunction, JSCallable>(
+                        Self::wrapped_target_function(function.arrow().arrow().arrow()),
+                    ),
                     isolate,
                 ),
             ));
@@ -1944,9 +1912,9 @@ impl JSWrappedFunction {
     }
 
     pub unsafe fn get_length(isolate: *mut Isolate, function: DirectHandle<Self>) -> Maybe<u32> {
-        stack_check!(isolate, nothing_6());
+        stack_check!(isolate, nothing_2());
         let target = DirectHandle::<JSReceiver>::with_object(
-            <Tagged<JSReceiver>>::from_tagged_union::<UnionJSFunctionJSBoundFunction>(Self::wrapped_target_function(
+            <Tagged<JSReceiver>>::from_tagged_union::<JSCallable>(Self::wrapped_target_function(
                 function.arrow().arrow().arrow(),
             )),
             isolate,
@@ -1955,19 +1923,16 @@ impl JSWrappedFunction {
             return JSBoundFunction::get_length(
                 isolate,
                 direct_handle_tagged::<Tagged<JSBoundFunction>, JSBoundFunction>(
-                    cast::<
-                        TaggedUnion<UnionJSFunctionJSBoundFunction>,
-                        Tagged<JSBoundFunction>,
-                        JSBoundFunction,
-                        UnionJSFunctionJSBoundFunction,
-                    >(Self::wrapped_target_function(function.arrow().arrow().arrow())),
+                    cast::<TaggedUnion<JSCallable>, Tagged<JSBoundFunction>, JSBoundFunction, JSCallable>(
+                        Self::wrapped_target_function(function.arrow().arrow().arrow()),
+                    ),
                     isolate,
                 ),
             );
         }
         // All non JSFunction targets get a direct property and don't use this
         // accessor.
-        just_move::<u32>(JSFunction::length(
+        just::<u32>(JSFunction::length(
             cast::<DirectHandle<JSReceiver>, DirectHandle<JSFunction>, JSFunction, JSReceiver>(target)
                 .arrow()
                 .arrow()
@@ -1996,8 +1961,8 @@ impl JSWrappedFunction {
         if is_js_wrapped_function_heap_object(value.deref().base) {
             let target_wrapped = cast::<DirectHandle<JSReceiver>, DirectHandle<Self>, Self, JSReceiver>(value);
             value = DirectHandle::<JSReceiver>::from_direct_handle_js_callable(direct_handle_tagged::<
-                TaggedUnion<UnionJSFunctionJSBoundFunction>,
-                UnionJSFunctionJSBoundFunction,
+                TaggedUnion<JSCallable>,
+                JSCallable,
             >(
                 Self::wrapped_target_function(target_wrapped.arrow().arrow().arrow()),
                 isolate,
@@ -2119,9 +2084,9 @@ impl JSFunction {
         } else {
             FeedbackCell::set_value_release_store_tag(
                 Self::raw_feedback_cell(function.arrow().arrow().arrow()).arrow(),
-                <TaggedUnion<UnionFeedbackVectorUndefined>>::from_tagged::<ClosureFeedbackCellArray>(
-                    feedback_cell_array.deref(),
-                ),
+                <TaggedUnion<Union3<Undefined, FeedbackVector, ClosureFeedbackCellArray>>>::from_tagged::<
+                    ClosureFeedbackCellArray,
+                >(feedback_cell_array.deref()),
                 RELEASE_STORE,
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
@@ -2181,9 +2146,9 @@ impl JSFunction {
             BudgetModification::Raise,
             optional::<CodeKind>::new_code_kind(),
         );
-        if (*V8_FLAGS.p()).profile_guided_optimization.to_bool()
-            && (*V8_FLAGS.p()).profile_guided_optimization_for_empty_feedback_vector.to_bool()
-            && *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FeedbackVector::length(
+        if V8_FLAGS.profile_guided_optimization.to_bool()
+            && V8_FLAGS.profile_guided_optimization_for_empty_feedback_vector.to_bool()
+            && *SafeHeapObjectSize::value_move(&mut FeedbackVector::length(
                 Self::feedback_vector(function.arrow().arrow().arrow()).arrow(),
             )) == 0
         {
@@ -2222,8 +2187,8 @@ impl JSFunction {
         reset_budget_for_feedback_allocation: bool,
     ) {
         if Self::has_feedback_vector(function.arrow().arrow().arrow()) {
-            let _cmp = cmp_eq_impl_13::<u32, i32>(
-                *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FeedbackVector::length(
+            let _cmp = cmp_eq_impl_i32_lhs::<u32>(
+                *SafeHeapObjectSize::value_move(&mut FeedbackVector::length(
                     Self::feedback_vector(function.arrow().arrow().arrow()).arrow(),
                 )),
                 FeedbackMetadata::slot_count(
@@ -2235,12 +2200,12 @@ impl JSFunction {
         }
         let has_closure_feedback_cell_array = Self::has_closure_feedback_cell_array(function.arrow().arrow().arrow());
         if has_closure_feedback_cell_array {
-            check_eq_2!(*StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(Self::closure_feedback_cell_array(function.arrow().arrow().arrow()).arrow() as *const FixedArrayBase)), FeedbackMetadata::create_closure_slot_count(SharedFunctionInfo::feedback_metadata(Self::shared(function.arrow().arrow().arrow()).arrow()).arrow()) as u32, c"function->closure_feedback_cell_array()->ulength().value() == static_cast<uint32_t>(function->shared() ->feedback_metadata() ->create_closure_slot_count())");
+            check_eq_2!(*SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(Self::closure_feedback_cell_array(function.arrow().arrow().arrow()).arrow() as *const FixedArrayBase)), FeedbackMetadata::create_closure_slot_count(SharedFunctionInfo::feedback_metadata(Self::shared(function.arrow().arrow().arrow()).arrow()).arrow()) as u32, c"function->closure_feedback_cell_array()->ulength().value() == static_cast<uint32_t>(function->shared() ->feedback_metadata() ->create_closure_slot_count())");
         }
         // We also need a feedback vector for certain log events, collecting type
         // profile and more precise code coverage.
-        let needs_feedback_vector = !(*V8_FLAGS.p()).lazy_feedback_allocation.to_bool()
-            || (*V8_FLAGS.p()).log_function_events.to_bool()
+        let needs_feedback_vector = !V8_FLAGS.lazy_feedback_allocation.to_bool()
+            || V8_FLAGS.log_function_events.to_bool()
             || !Isolate::is_best_effort_code_coverage(isolate)
             || !matches!(
                 SharedFunctionInfo::cached_tiering_decision(Self::shared(function.arrow().arrow().arrow()).arrow()),
@@ -2274,7 +2239,7 @@ impl JSFunction {
                 IsolateForSandbox::new::<Isolate>(isolate),
             )
         {
-            if (*V8_FLAGS.p()).baseline_batch_compilation.to_bool() {
+            if V8_FLAGS.baseline_batch_compilation.to_bool() {
                 BaselineBatchCompiler::enqueue_function(Isolate::baseline_batch_compiler(isolate), function);
             } else {
                 let mut is_compiled_inner_scope = SharedFunctionInfo::is_compiled_scope_isolate(
@@ -2323,14 +2288,14 @@ pub unsafe fn set_instance_prototype(
             isolate,
             function,
             new_map,
-            DirectHandleNullJSPrototype::from_direct_handle_js_receiver(prototype),
+            DirectHandle::<JSPrototype>::from_direct_handle_js_receiver(prototype),
         );
     }
     // Deoptimize all code that embeds the previous initial map.
     DependentCode::deoptimize_dependency_groups_tagged::<Map>(
         isolate,
         old_initial_map.deref(),
-        FlagsFooEnum::from_flag(DependentCode::INITIAL_MAP_CHANGED_GROUP),
+        Flags::<u32, u32, u32>::from_flag(DependentCode::INITIAL_MAP_CHANGED_GROUP),
     );
 }
 
@@ -2400,7 +2365,7 @@ impl JSFunction {
             );
             Self::set_prototype_or_initial_map(
                 function.arrow().arrow().arrow(),
-                <TaggedUnion<UnionMapTheHole>>::from_tagged::<Tuple2>(tuple.deref()),
+                TaggedUnionMapJSReceiver::from_tagged::<Tuple2>(tuple.deref()),
                 RELEASE_STORE,
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
@@ -2415,7 +2380,7 @@ impl JSFunction {
                     // change. Just switch the function to instance prototype mode.
                     Self::set_prototype_or_initial_map(
                         function.arrow().arrow().arrow(),
-                        <TaggedUnion<UnionMapTheHole>>::from_tagged::<Map>(raw_initial_map),
+                        TaggedUnionMapJSReceiver::from_tagged::<Map>(raw_initial_map),
                         RELEASE_STORE,
                         WriteBarrierMode::UPDATE_WRITE_BARRIER,
                     );
@@ -2429,7 +2394,7 @@ impl JSFunction {
             // be created lazily when needed.
             Self::set_prototype_or_initial_map(
                 function.arrow().arrow().arrow(),
-                <TaggedUnion<UnionMapTheHole>>::from_tagged::<JSReceiver>(new_instance_prototype.deref()),
+                TaggedUnionMapJSReceiver::from_tagged::<JSReceiver>(new_instance_prototype.deref()),
                 RELEASE_STORE,
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
@@ -2454,7 +2419,7 @@ impl JSFunction {
         isolate: *mut Isolate,
         function: DirectHandle<Self>,
         initial_map: DirectHandle<Map>,
-        prototype: DirectHandleNullJSPrototype,
+        prototype: DirectHandle<JSPrototype>,
     ) {
         Self::set_initial_map_with_constructor(isolate, function, initial_map, prototype, function);
     }
@@ -2463,10 +2428,10 @@ impl JSFunction {
         isolate: *mut Isolate,
         function: DirectHandle<Self>,
         initial_map: DirectHandle<Map>,
-        prototype: DirectHandleNullJSPrototype,
+        prototype: DirectHandle<JSPrototype>,
         constructor: DirectHandle<Self>,
     ) {
-        if Map::prototype(initial_map.arrow().arrow().arrow()).base.base.ne(prototype.deref_2().base.base) {
+        if Map::prototype(initial_map.arrow().arrow().arrow()).base.base.ne(prototype.deref_3().base.base) {
             Map::set_prototype_isolate(isolate, initial_map, prototype, true);
         }
         Map::set_constructor(
@@ -2489,13 +2454,13 @@ impl JSFunction {
         } else {
             Self::set_prototype_or_initial_map(
                 function.arrow().arrow().arrow(),
-                <TaggedUnion<UnionMapTheHole>>::from_tagged::<Map>(initial_map.deref()),
+                TaggedUnionMapJSReceiver::from_tagged::<Map>(initial_map.deref()),
                 RELEASE_STORE,
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
         }
-        if (*V8_FLAGS.p()).log_maps.to_bool() {
-            if (*V8_FLAGS.p()).log.to_bool() {
+        if V8_FLAGS.log_maps.to_bool() {
+            if V8_FLAGS.log.to_bool() {
                 V8FileLogger::map_event(
                     Isolate::v8_file_logger(isolate),
                     c"InitialMap".as_ptr(),
@@ -2508,7 +2473,7 @@ impl JSFunction {
                             Self::shared(function.arrow().arrow().arrow()),
                             isolate,
                         ),
-                        StrongAlias::<AllowAllocationTag, bool>::from_move(true),
+                        AllowAllocation::new(true),
                     )),
                 );
             }
@@ -2570,7 +2535,7 @@ impl JSFunction {
             );
             Map::set_prototype(
                 map.arrow().arrow().arrow(),
-                TaggedJSPrototype::from_tagged::<JSReceiver>(prototype.deref()),
+                <TaggedUnion<JSPrototype>>::from_tagged::<JSReceiver>(prototype.deref()),
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
         } else {
@@ -2581,7 +2546,7 @@ impl JSFunction {
             Map::set_prototype_isolate(
                 isolate,
                 map,
-                DirectHandleNullJSPrototype::from_direct_handle_js_receiver(prototype),
+                DirectHandle::<JSPrototype>::from_direct_handle_js_receiver(prototype),
                 true,
             );
         }
@@ -2596,7 +2561,7 @@ impl JSFunction {
             isolate,
             function,
             map,
-            DirectHandleNullJSPrototype::from_direct_handle_js_receiver(prototype),
+            DirectHandle::<JSPrototype>::from_direct_handle_js_receiver(prototype),
         );
     }
 }
@@ -2677,7 +2642,7 @@ pub unsafe fn fast_initialize_derived_map(
         isolate,
         new_target,
         map,
-        DirectHandleNullJSPrototype::from_direct_handle_js_receiver(prototype),
+        DirectHandle::<JSPrototype>::from_direct_handle_js_receiver(prototype),
         constructor,
     );
     true
@@ -2728,8 +2693,8 @@ impl JSFunction {
             // Make sure the new.target.prototype is cached.
             Self::ensure_has_initial_map(isolate, function);
             prototype = DirectHandle::<Object>::from_direct_handle_js_any(direct_handle_tagged::<
-                TaggedUnion<UnionHeapNumberBigInt, TaggedObject>,
-                UnionHeapNumberBigInt,
+                TaggedUnion<JSAny, TaggedObject>,
+                JSAny,
             >(
                 Self::prototype(function.arrow().arrow().arrow()),
                 isolate,
@@ -2774,9 +2739,9 @@ impl JSFunction {
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>
                     ),
                 ),
-                StrongAlias::<AllowAllocationTag, bool>::from_move(true),
+                AllowAllocation::new(true),
             ));
-            let index = ContextField::field(if HeapObject::is_smi_object(maybe_index.deref_object()) {
+            let index = ContextField::from_raw(if HeapObject::is_smi_object(maybe_index.deref_object()) {
                 Smi::to_int(maybe_index.deref_object())
             } else {
                 ContextField::OBJECT_FUNCTION_INDEX as i32
@@ -2802,8 +2767,8 @@ impl JSFunction {
                 fatal!(c"Context does not have a constructor at index %d".as_ptr(), index as i32);
             }
             prototype = DirectHandle::<Object>::from_direct_handle_js_any(direct_handle_tagged::<
-                TaggedUnion<UnionHeapNumberBigInt, TaggedObject>,
-                UnionHeapNumberBigInt,
+                TaggedUnion<JSAny, TaggedObject>,
+                JSAny,
             >(
                 Self::prototype(realm_constructor.arrow().arrow().arrow()),
                 isolate,
@@ -3065,7 +3030,7 @@ impl JSFunction {
         Map::instance_size(Self::initial_map(this).arrow())
     }
 
-    pub unsafe fn debug_name_c_str(this: *mut Self) -> UniquePtrI8Array {
+    pub unsafe fn debug_name_c_str(this: *mut Self) -> UniquePtrArray_2<[i8; 0], *mut i8> {
         SharedFunctionInfo::debug_name_c_str(Self::shared(this).arrow())
     }
 
@@ -3084,7 +3049,7 @@ pub unsafe fn use_fast_function_name_lookup(isolate: *mut Isolate, map: Tagged<M
     let name_index = InternalIndex::new(JSFunction::NAME_DESCRIPTOR_INDEX as usize);
     if DescriptorArray::get_key(descriptors.arrow(), name_index).base.base.ne(roots.name_string().base.base.base)
         || !DescriptorArray::get_value(descriptors.arrow(), name_index).base.get_heap_object_if_strong_isolate::<{
-            TaggedImpl::<{ HeapObjectReferenceType::WEAK as i32 }, usize>::CAN_BE_WEAK
+            TaggedImpl::<{ HeapObjectReferenceType::WEAK as i32 }, usize>::CAN_BE_WEAK_WEAK
         }>(isolate, &raw mut value)
     {
         return false;
@@ -3098,7 +3063,7 @@ impl JSFunction {
     pub unsafe fn get_debug_name(
         isolate: *mut Isolate,
         function: DirectHandle<Self>,
-        allow_allocation: StrongAlias<AllowAllocationTag, bool>,
+        allow_allocation: AllowAllocation,
     ) -> DirectHandle<String> {
         // Below we use the same fast-path that we already established for
         // Function.prototype.bind(), where we avoid a slow "name" property
@@ -3218,7 +3183,7 @@ impl JSFunction {
                 DirectHandle::<Name>::from_handle_symbol(FactoryBase::<Factory>::class_positions_symbol::<Isolate>(
                     Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                 )),
-                StrongAlias::<AllowAllocationTag, bool>::from_move(true),
+                AllowAllocation::new(true),
             ));
             if is_class_positions(maybe_class_positions.deref_object()) {
                 let class_positions = cast::<TaggedObject, Tagged<ClassPositions>, ClassPositions, Object>(
@@ -3227,12 +3192,14 @@ impl JSFunction {
                 let start_position = ClassPositions::start(class_positions.arrow());
                 let end_position = ClassPositions::end(class_positions.arrow());
                 let script_source = Handle::<String>::with_object(
-                    cast::<TaggedStringUnion, Tagged<String>, String, Union<String, Undefined>>(Script::source(
-                        cast::<TaggedHeapObject, Tagged<Script>, Script, HeapObject>(SharedFunctionInfo::script(
-                            shared_info.arrow().arrow().arrow(),
-                        ))
-                        .arrow(),
-                    )),
+                    cast::<TaggedUnion<Union<String, Undefined>>, Tagged<String>, String, Union<String, Undefined>>(
+                        Script::source(
+                            cast::<TaggedHeapObject, Tagged<Script>, Script, HeapObject>(SharedFunctionInfo::script(
+                                shared_info.arrow().arrow().arrow(),
+                            ))
+                            .arrow(),
+                        ),
+                    ),
                     isolate,
                 );
                 return MaybeDirectHandle::from_handle::<String>(Factory::new_sub_string_handle(
@@ -3355,11 +3322,7 @@ impl JSFunction {
     /// Unconditionally clear the type feedback vector, even those that we usually
     /// keep (e.g.: BinaryOp feedback).
     pub unsafe fn clear_all_type_feedback_info_for_testing(this: *mut Self, isolate: *mut Isolate) {
-        Self::reset_if_code_flushed(
-            this,
-            isolate,
-            &mut rt::scoped(optional_2::<function_106, OptionalMoveBaseFnFunction_20>::from_nullopt_t(NULLOPT)).0,
-        );
+        Self::reset_if_code_flushed(this, isolate, &mut rt::scoped(OptionalFnFunction_4::from_nullopt_t(NULLOPT)).0);
         if Self::has_feedback_vector(this) {
             let vector = Self::feedback_vector(this);
             if FeedbackVector::clear_all_slots_for_testing(vector.arrow(), isolate) {
@@ -3418,3 +3381,9 @@ impl JSFunction {
         }
     }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../embed/src/objects/js_function.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

@@ -10,71 +10,46 @@ use crate::include::v8_local_handle::HandleScope;
 use crate::lib::memory::{
     UniquePtrDateTestDateParseLegacyUseCounterTest, UniquePtrDateTestDaylightSavingsTimeTest, allocator, make_unique,
 };
-use crate::lib::string::basic_string;
+use crate::lib::string::string;
 use crate::src::base::logging::{check_eq, v8_fatal};
 use crate::src::base::macros::arraysize_2;
-use crate::src::copies::base::logging::cmp_eq_impl_isize_isize;
-use crate::src::date::date::{DateCache, DateCacheVtable};
+use crate::src::copies::base::logging::cmp_eq_impl_isize;
+use crate::src::date::date::DateCache;
 use crate::src::execution::isolate::Isolate;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_date_test;
-use crate::test_::unittests::test_utils::{
-    WithContextMixinVtable, WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-    WithIsolateScopeMixinVtable,
-};
+use crate::test_::unittests::test_utils::{TestWithContext, TestWithIsolate};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DateTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl DateTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        *(this as *mut *const rt::Table) = &raw const DATE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
+        *(this as *mut *const rt::Table) = rt::table!(DATE_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 
     #[inline]
     pub unsafe fn check_dst(this: *mut Self, time: isize) {
-        let date_cache = Isolate::date_cache(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::i_isolate(
-            this as *const WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        ));
+        let date_cache = Isolate::date_cache(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         let actual = DateCache::to_local(date_cache, time);
-        let expected = time.wrapping_add(((**(date_cache as *const *const DateCacheVtable)).get_local_offset_from_os)(
-            date_cache, time, true,
-        ) as isize);
-        let _cmp = cmp_eq_impl_isize_isize(actual, expected);
+        let expected = time.wrapping_add(DateCache::dyn_get_local_offset_from_os(date_cache, time, true) as isize);
+        let _cmp = cmp_eq_impl_isize(actual, expected);
         rt::check!(_cmp, v8_fatal, c"actual == expected");
     }
 }
@@ -135,7 +110,7 @@ impl DateCacheMock {
     #[inline]
     pub unsafe fn construct(this: *mut Self, local_offset: i32, rules: *mut DateCacheMockRule, rules_count: i32) {
         DateCache::construct(this as *mut DateCache);
-        (*this).base.vptr = &raw const DATE_CACHE_MOCK_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(DATE_CACHE_MOCK_VTABLE);
         (*this).local_offset = local_offset;
         (*this).rules = rules;
         (*this).rules_count = rules_count;
@@ -262,13 +237,7 @@ pub struct DateTestDaylightSavingsTimeTest {
 
 impl DateTestDaylightSavingsTimeTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::isolate(
-            this as *const WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         let mut rules: [DateCacheMockRule; 4] = [
             /* DST from March to November in any year. */
             DateCacheMockRule { year: 0, start_month: 2, start_day: 0, end_month: 10, end_day: 0, offset_sec: 3600 },
@@ -295,11 +264,7 @@ impl DateTestDaylightSavingsTimeTest {
             arraysize_2!(rules),
         );
         Isolate::set_date_cache(
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-            ) as *mut Isolate,
+            TestWithIsolate::isolate(this as *const TestWithIsolate) as *mut Isolate,
             date_cache as *mut DateCache,
         );
         let start_of_2010 = time_from_year_month_day(date_cache as *mut DateCache, 2010, 0, 1);
@@ -350,31 +315,20 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrDateTestDaylightSavingsTimeTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"DateTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"DateTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"DaylightSavingsTime".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/date/date-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    99,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/date/date-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                99,
+            ))
+            .0,
             get_type_id_date_test(),
             SuiteApiResolver::<DateTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/date/date-unittest.cc".as_ptr(),
@@ -384,13 +338,15 @@ pub unsafe fn start_test_info() {
                 c"../../test/unittests/date/date-unittest.cc".as_ptr(),
                 99,
             ),
-            UniquePtrDateTestDaylightSavingsTimeTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<DateTestDaylightSavingsTimeTest>>(
-                    TestFactoryImplVtable::<DateTestDaylightSavingsTimeTest>::new_date_test_daylight_savings_time_test(
-                    ),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrDateTestDaylightSavingsTimeTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<DateTestDaylightSavingsTimeTest>,
+                    UniquePtrDateTestDaylightSavingsTimeTest,
+                >(
+                    TestFactoryImpl::<DateTestDaylightSavingsTimeTest>::new_date_test_daylight_savings_time_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -399,8 +355,7 @@ impl DateTestDaylightSavingsTimeTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         DateTest::construct(this as *mut DateTest);
-        *(this as *mut *const rt::Table) =
-            &raw const DATE_TEST_DAYLIGHT_SAVINGS_TIME_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(DATE_TEST_DAYLIGHT_SAVINGS_TIME_TEST_VTABLE);
     }
 
     #[inline]
@@ -445,7 +400,7 @@ pub unsafe fn date_parse_legacy_counter_callback(isolate: *mut v8_isolate::Isola
 }
 
 pub unsafe fn date_parse_legacy_counter_callback_plain(p0: *mut v8_isolate::Isolate, p1: u32) {
-    date_parse_legacy_counter_callback(p0, UseCounterFeature::use_counter_feature(p1))
+    date_parse_legacy_counter_callback(p0, UseCounterFeature::from_raw(p1))
 }
 
 #[repr(C)]
@@ -456,56 +411,21 @@ pub struct DateTestDateParseLegacyUseCounterTest {
 
 impl DateTestDateParseLegacyUseCounterTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::isolate(
-            this as *const WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         v8_isolate::Isolate::set_use_counter_callback(
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             Some(date_parse_legacy_counter_callback_plain),
         );
         check_eq!(0, *LEGACY_PARSE_COUNT.p(), c"0 == legacy_parse_count");
-        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::run_js(
-            this as *mut WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-            c"Date.parse('2015-02-31')".as_ptr(),
-        );
+        TestWithIsolate::run_js(this as *mut TestWithIsolate, c"Date.parse('2015-02-31')".as_ptr());
         check_eq!(0, *LEGACY_PARSE_COUNT.p(), c"0 == legacy_parse_count");
-        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::run_js(
-            this as *mut WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-            c"Date.parse('2015-02-31T11:22:33.444Z01:23')".as_ptr(),
-        );
+        TestWithIsolate::run_js(this as *mut TestWithIsolate, c"Date.parse('2015-02-31T11:22:33.444Z01:23')".as_ptr());
         check_eq!(0, *LEGACY_PARSE_COUNT.p(), c"0 == legacy_parse_count");
-        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::run_js(
-            this as *mut WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-            c"Date.parse('2015-02-31T11:22:33.444')".as_ptr(),
-        );
+        TestWithIsolate::run_js(this as *mut TestWithIsolate, c"Date.parse('2015-02-31T11:22:33.444')".as_ptr());
         check_eq!(0, *LEGACY_PARSE_COUNT.p(), c"0 == legacy_parse_count");
-        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::run_js(
-            this as *mut WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-            c"Date.parse('2000 01 01')".as_ptr(),
-        );
+        TestWithIsolate::run_js(this as *mut TestWithIsolate, c"Date.parse('2000 01 01')".as_ptr());
         check_eq!(1, *LEGACY_PARSE_COUNT.p(), c"1 == legacy_parse_count");
-        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::run_js(
-            this as *mut WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-            c"Date.parse('2015-02-31T11:22:33.444     ')".as_ptr(),
-        );
+        TestWithIsolate::run_js(this as *mut TestWithIsolate, c"Date.parse('2015-02-31T11:22:33.444     ')".as_ptr());
         check_eq!(1, *LEGACY_PARSE_COUNT.p(), c"1 == legacy_parse_count");
     }
 }
@@ -514,45 +434,7 @@ pub static DATE_TEST_DATE_PARSE_LEGACY_USE_COUNTER_TEST_TEST_INFO: rt::Late<*mut
 
 pub unsafe fn start_date_test_date_parse_legacy_use_counter_test_test_info() {
     *DATE_TEST_DATE_PARSE_LEGACY_USE_COUNTER_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrDateTestDateParseLegacyUseCounterTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"DateTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"DateParseLegacyUseCounter".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/date/date-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    155,
-                );
-                t_2.live()
-            },
-            get_type_id_date_test(),
-            SuiteApiResolver::<DateTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/date/date-unittest.cc".as_ptr(),
-                155,
-            ),
-            SuiteApiResolver::<DateTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/date/date-unittest.cc".as_ptr(),
-                155,
-            ),
-            UniquePtrDateTestDateParseLegacyUseCounterTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<DateTestDateParseLegacyUseCounterTest>>(TestFactoryImplVtable::<DateTestDateParseLegacyUseCounterTest>::new_date_test_date_parse_legacy_use_counter_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DateTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DateParseLegacyUseCounter".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/date/date-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 155)).0, get_type_id_date_test(), SuiteApiResolver::<DateTest>::get_set_up_case_or_suite(c"../../test/unittests/date/date-unittest.cc".as_ptr(), 155), SuiteApiResolver::<DateTest>::get_tear_down_case_or_suite(c"../../test/unittests/date/date-unittest.cc".as_ptr(), 155), UniquePtrDateTestDateParseLegacyUseCounterTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DateTestDateParseLegacyUseCounterTest>, UniquePtrDateTestDateParseLegacyUseCounterTest>(TestFactoryImpl::<DateTestDateParseLegacyUseCounterTest>::new_date_test_date_parse_legacy_use_counter_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -560,8 +442,7 @@ impl DateTestDateParseLegacyUseCounterTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         DateTest::construct(this as *mut DateTest);
-        *(this as *mut *const rt::Table) =
-            &raw const DATE_TEST_DATE_PARSE_LEGACY_USE_COUNTER_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(DATE_TEST_DATE_PARSE_LEGACY_USE_COUNTER_TEST_VTABLE);
     }
 
     #[inline]

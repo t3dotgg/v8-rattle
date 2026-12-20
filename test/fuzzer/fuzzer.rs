@@ -69,7 +69,8 @@ use crate::test_::fuzzer::wasm::module::llvm_fuzzer_test_one_input;
 #[cfg(feature = "v8_simple_wasm_streaming_fuzzer")]
 use crate::test_::fuzzer::wasm::streaming::llvm_fuzzer_test_one_input;
 use crate::imports::{fclose, fopen, fseek, ftell, stderr};
-use crate::lib::vector::VectorWasmType;
+use crate::lib::memory::allocator;
+use crate::lib::vector::vector;
 use crate::lib::x86_64_linux_gnu::bits::stdio2::fread;
 
 pub unsafe fn main_(mut argc: i32, mut argv: *mut *mut i8) -> i32 {
@@ -77,7 +78,7 @@ pub unsafe fn main_(mut argc: i32, mut argv: *mut *mut i8) -> i32 {
         rt::fprintf(*stderr.p(), c"Failed to initialize fuzzer target\n".as_ptr(), rt::va!());
         return 1;
     }
-    rt::scoped!(VectorWasmType, input_data = VectorWasmType::new());
+    rt::scoped!(vector<u8, allocator<u8>>, input_data = vector::<u8, allocator<u8>>::new());
     let mut after_dash_dash = false;
     let mut arg_idx: i32 = 1;
     while arg_idx < argc {
@@ -96,10 +97,14 @@ pub unsafe fn main_(mut argc: i32, mut argv: *mut *mut i8) -> i32 {
             fseek(input, 0, 2);
             let size = ftell(input) as usize;
             fseek(input, 0, 0);
-            let old_size = VectorWasmType::size(&raw const input_data);
-            VectorWasmType::resize_usize_4(&raw mut input_data, old_size.wrapping_add(size));
-            let bytes_read =
-                fread(VectorWasmType::data(&raw mut input_data).add(old_size) as *mut rt::c_void, 1, size, input);
+            let old_size = vector::<u8, allocator<u8>>::size(&raw const input_data);
+            vector::<u8, allocator<u8>>::resize_usize(&raw mut input_data, old_size.wrapping_add(size));
+            let bytes_read = fread(
+                vector::<u8, allocator<u8>>::data_mut(&raw mut input_data).add(old_size) as *mut rt::c_void,
+                1,
+                size,
+                input,
+            );
             fclose(input);
             if bytes_read != size {
                 rt::fprintf(*stderr.p(), c"Failed to read %zu bytes from %s\n".as_ptr(), rt::va!(size, arg));
@@ -110,8 +115,11 @@ pub unsafe fn main_(mut argc: i32, mut argv: *mut *mut i8) -> i32 {
     }
     // Ensure that {input_data.data()} is not {nullptr} to avoid having to handle
     // this in specific fuzzers.
-    if VectorWasmType::empty(&raw const input_data) {
-        VectorWasmType::reserve_3(&raw mut input_data, 1);
+    if vector::<u8, allocator<u8>>::empty(&raw const input_data) {
+        vector::<u8, allocator<u8>>::reserve_4(&raw mut input_data, 1);
     }
-    llvm_fuzzer_test_one_input(VectorWasmType::data(&raw mut input_data), VectorWasmType::size(&raw const input_data))
+    llvm_fuzzer_test_one_input(
+        vector::<u8, allocator<u8>>::data_mut(&raw mut input_data),
+        vector::<u8, allocator<u8>>::size(&raw const input_data),
+    )
 }

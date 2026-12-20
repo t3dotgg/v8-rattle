@@ -10,8 +10,7 @@ use crate::include::v8_context::ContextScope;
 use crate::include::v8_exception::TryCatch;
 use crate::include::v8_isolate::IsolateScope;
 use crate::include::v8_local_handle::HandleScope;
-use crate::lib::string::CharTraitsI8;
-use crate::lib::string_view::basic_string_view;
+use crate::lib::string_view::string_view;
 use crate::src::base::macros::{Use, use_2};
 use crate::src::base::unique_array::{UniqueArray, unique_copy_of};
 use crate::src::base::vector::ConstVector;
@@ -71,7 +70,7 @@ pub unsafe fn llvm_fuzzer_test_one_input(data: *const u8, size: usize) -> i32 {
     rt::object!(try_catch = TryCatch::construct(isolate));
     let wire_bytes = ModuleWireBytes::with_start(data, data.add(size));
     let _scope = rt::scoped(handles::HandleScope::new(i_isolate));
-    rt::object!(thrower = ErrorThrower::construct(i_isolate, c"wasm fuzzer".as_ptr()));
+    rt::scoped!(ErrorThrower, thrower = ErrorThrower::new(i_isolate, c"wasm fuzzer".as_ptr()));
     let mut module_object = DirectHandle::<WasmModuleObject>::new();
     let enabled_features = WasmEnabledFeatures::from_isolate(i_isolate);
     let compiles: bool = {
@@ -86,7 +85,7 @@ pub unsafe fn llvm_fuzzer_test_one_input(data: *const u8, size: usize) -> i32 {
                 compile_time_imports_for_fuzzing(t.p());
                 t.live()
             },
-            thrower,
+            &raw mut thrower,
             {
                 UniqueArray::<u8, *const u8>::construct_2(t_2.p(), {
                     unique_copy_of::<u8, ConstVector<u8>, ConstVector<u8>>(t_3.p(), wire_bytes.module_bytes());
@@ -94,12 +93,12 @@ pub unsafe fn llvm_fuzzer_test_one_input(data: *const u8, size: usize) -> i32 {
                 });
                 t_2.live()
             },
-            basic_string_view::<i8, CharTraitsI8>::new(),
+            string_view::new(),
             MaybeDirectHandle::<Map>::new(),
         )
         .to_handle(&raw mut module_object)
     };
-    if (*V8_FLAGS.p()).wasm_fuzzer_gen_test.to_bool() {
+    if V8_FLAGS.wasm_fuzzer_gen_test.to_bool() {
         generate_test_case(i_isolate, wire_bytes, compiles);
     }
     if compiles {

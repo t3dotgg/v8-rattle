@@ -4,21 +4,22 @@
 //
 // From src/objects/tagged-impl-inl.h, src/objects/tagged-impl.cc, src/objects/tagged-impl.h
 
-use crate::experimental::redline::fast::scope;
 use crate::imports::stdout;
 use crate::include::v8_internal::{HEAP_OBJECT_TAG, HEAP_OBJECT_TAG_MASK, WEAK_HEAP_OBJECT_TAG};
-use crate::lib::ostream::basic_ostream;
-use crate::lib::sstream::basic_ostringstream;
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::basic_string_view;
+use crate::include::v8_maybe::New;
+use crate::lib::ostream::ostream;
+use crate::lib::sstream::ostringstream;
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
 use crate::lib::x86_64_linux_gnu::bits::types::struct_FILE::IOFILE;
 use crate::src::base::logging::{check, check_eq_4};
 use crate::src::common::globals::{
     CLEARED_WEAK_HEAP_OBJECT_LOWER32, HeapObjectReferenceType, SYSTEM_POINTER_SIZE, WEAK_HEAP_OBJECT_MASK, has_smi_tag,
 };
-use crate::src::common::ptr_compr::{MainCage, TrustedCage, V8HeapCompressionSchemeImpl};
+use crate::src::common::ptr_compr::{TrustedSpaceCompressionScheme, V8HeapCompressionScheme};
 use crate::src::execution::isolate::Isolate;
 use crate::src::heap::heap_layout::TrustedHeapLayout;
+use crate::src::objects::casting;
 use crate::src::objects::casting::{cast, unchecked_cast};
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::objects::{Brief, Object, print_brief};
@@ -45,7 +46,7 @@ pub struct TaggedImpl<const REF_TYPE: i32, StorageType> {
 pub const IS_FULL: bool = size_of::<usize>() == SYSTEM_POINTER_SIZE as usize;
 
 impl TaggedImpl<{ HeapObjectReferenceType::STRONG as i32 }, usize> {
-    pub const CAN_BE_WEAK: bool = HeapObjectReferenceType::STRONG as i32 == HeapObjectReferenceType::WEAK as i32;
+    pub const CAN_BE_WEAK_STRONG: bool = HeapObjectReferenceType::STRONG as i32 == HeapObjectReferenceType::WEAK as i32;
 
     /// A variant of operator== which allows comparing objects in different
     /// pointer compression cages. In particular, this should be used when
@@ -57,30 +58,32 @@ impl TaggedImpl<{ HeapObjectReferenceType::STRONG as i32 }, usize> {
     /// Returns true if this tagged value is a strong pointer to a HeapObject or
     /// Smi.
     #[inline]
-    pub unsafe fn is_object(self) -> bool { !self.is_weak_or_cleared() }
+    pub unsafe fn is_object_strong(self) -> bool { !self.is_weak_or_cleared_strong() }
 
     /// Returns true if this tagged value is a strong pointer to a HeapObject.
     #[inline]
-    pub unsafe fn is_heap_object(self) -> bool { self.is_strong::<{ Self::CAN_BE_WEAK }>() }
+    pub unsafe fn is_heap_object_strong(self) -> bool { self.is_strong::<{ Self::CAN_BE_WEAK_STRONG }>() }
 
     /// Returns true if this tagged value is a cleared weak reference.
     #[inline]
-    pub unsafe fn is_cleared(self) -> bool { Self::CAN_BE_WEAK && self.ptr as u32 == CLEARED_WEAK_HEAP_OBJECT_LOWER32 }
+    pub unsafe fn is_cleared_strong(self) -> bool {
+        Self::CAN_BE_WEAK_STRONG && self.ptr as u32 == CLEARED_WEAK_HEAP_OBJECT_LOWER32
+    }
 
     /// Returns true if this tagged value is a strong or weak pointer to a
     /// HeapObject.
     #[inline]
-    pub unsafe fn is_strong_or_weak(self) -> bool { !self.is_smi() && !self.is_cleared() }
+    pub unsafe fn is_strong_or_weak_strong(self) -> bool { !self.is_smi() && !self.is_cleared_strong() }
 
     /// Returns true if this tagged value is a weak pointer to a HeapObject.
     #[inline]
-    pub unsafe fn is_weak(self) -> bool { self.is_weak_or_cleared() && !self.is_cleared() }
+    pub unsafe fn is_weak_strong(self) -> bool { self.is_weak_or_cleared_strong() && !self.is_cleared_strong() }
 
     /// Returns true if this tagged value is a weak pointer to a HeapObject or
     /// cleared weak reference.
     #[inline]
-    pub unsafe fn is_weak_or_cleared(self) -> bool {
-        Self::CAN_BE_WEAK && (self.ptr as u32 as isize & HEAP_OBJECT_TAG_MASK) == WEAK_HEAP_OBJECT_TAG as isize
+    pub unsafe fn is_weak_or_cleared_strong(self) -> bool {
+        Self::CAN_BE_WEAK_STRONG && (self.ptr as u32 as isize & HEAP_OBJECT_TAG_MASK) == WEAK_HEAP_OBJECT_TAG as isize
     }
 
     /// Cast operation is available only for full non-weak tagged values.
@@ -92,34 +95,33 @@ impl TaggedImpl<{ HeapObjectReferenceType::STRONG as i32 }, usize> {
 
     //
     // TaggedImpl::get_heap_object(Tagged<HeapObject>* result) implementation.
-    //
 
     /// If this tagged value is a strong or weak pointer to a HeapObject, returns
     /// true and sets *result. Otherwise returns false.
     #[inline]
-    pub unsafe fn get_heap_object_with_result(self, result: *mut TaggedHeapObject) -> bool {
+    pub unsafe fn get_heap_object_with_result_strong(self, result: *mut TaggedHeapObject) -> bool {
         check!();
-        if !self.is_strong_or_weak() {
+        if !self.is_strong_or_weak_strong() {
             return false;
         }
-        *result = self.get_heap_object();
+        *result = self.get_heap_object_strong();
         true
     }
 
     #[inline]
-    pub unsafe fn get_heap_object_with_isolate_and_result(
+    pub unsafe fn get_heap_object_with_isolate_and_result_strong(
         self,
         isolate: *mut Isolate,
         result: *mut TaggedHeapObject,
     ) -> bool {
         if IS_FULL {
-            return self.get_heap_object_with_result(result);
+            return self.get_heap_object_with_result_strong(result);
         }
         // Implementation for compressed pointers.
-        if !self.is_strong_or_weak() {
+        if !self.is_strong_or_weak_strong() {
             return false;
         }
-        *result = self.get_heap_object_with_isolate(isolate);
+        *result = self.get_heap_object_with_isolate_strong(isolate);
         true
     }
 
@@ -127,56 +129,60 @@ impl TaggedImpl<{ HeapObjectReferenceType::STRONG as i32 }, usize> {
     // TaggedImpl::get_heap_object(Tagged<HeapObject>* result,
     //                           HeapObjectReferenceType* reference_type)
     // implementation.
-    //
 
     #[inline]
-    pub unsafe fn get_heap_object_with_result_and_reference_type(
+    pub unsafe fn get_heap_object_with_result_and_reference_type_strong(
         this: *const Self,
         result: *mut TaggedHeapObject,
         reference_type: *mut HeapObjectReferenceType,
     ) -> bool {
         check!();
-        if !(*this).is_strong_or_weak() {
+        if !(*this).is_strong_or_weak_strong() {
             return false;
         }
-        *reference_type =
-            if (*this).is_weak_or_cleared() { HeapObjectReferenceType::WEAK } else { HeapObjectReferenceType::STRONG };
-        *result = (*this).get_heap_object();
+        *reference_type = if (*this).is_weak_or_cleared_strong() {
+            HeapObjectReferenceType::WEAK
+        } else {
+            HeapObjectReferenceType::STRONG
+        };
+        *result = (*this).get_heap_object_strong();
         true
     }
 
     #[inline]
-    pub unsafe fn get_heap_object_with_isolate_and_result_and_reference_type(
+    pub unsafe fn get_heap_object_with_isolate_and_result_and_reference_type_strong(
         this: *const Self,
         isolate: *mut Isolate,
         result: *mut TaggedHeapObject,
         reference_type: *mut HeapObjectReferenceType,
     ) -> bool {
         if IS_FULL {
-            return Self::get_heap_object_with_result_and_reference_type(this, result, reference_type);
+            return Self::get_heap_object_with_result_and_reference_type_strong(this, result, reference_type);
         }
         // Implementation for compressed pointers.
-        if !(*this).is_strong_or_weak() {
+        if !(*this).is_strong_or_weak_strong() {
             return false;
         }
-        *reference_type =
-            if (*this).is_weak_or_cleared() { HeapObjectReferenceType::WEAK } else { HeapObjectReferenceType::STRONG };
-        *result = (*this).get_heap_object_with_isolate(isolate);
+        *reference_type = if (*this).is_weak_or_cleared_strong() {
+            HeapObjectReferenceType::WEAK
+        } else {
+            HeapObjectReferenceType::STRONG
+        };
+        *result = (*this).get_heap_object_with_isolate_strong(isolate);
         true
     }
 
     //
     // TaggedImpl::get_heap_object_if_weak(Tagged<HeapObject>* result) implementation
-    //
 
     /// If this tagged value is a weak pointer to a HeapObject, returns true and
     /// sets *result. Otherwise returns false.
     #[inline]
-    pub unsafe fn get_heap_object_if_weak(self, result: *mut TaggedHeapObject) -> bool {
+    pub unsafe fn get_heap_object_if_weak_strong(self, result: *mut TaggedHeapObject) -> bool {
         check!();
-        if Self::CAN_BE_WEAK {
-            if self.is_weak() {
-                *result = self.get_heap_object();
+        if Self::CAN_BE_WEAK_STRONG {
+            if self.is_weak_strong() {
+                *result = self.get_heap_object_strong();
                 return true;
             }
             false
@@ -186,14 +192,18 @@ impl TaggedImpl<{ HeapObjectReferenceType::STRONG as i32 }, usize> {
     }
 
     #[inline]
-    pub unsafe fn get_heap_object_if_weak_isolate(self, isolate: *mut Isolate, result: *mut TaggedHeapObject) -> bool {
+    pub unsafe fn get_heap_object_if_weak_isolate_strong(
+        self,
+        isolate: *mut Isolate,
+        result: *mut TaggedHeapObject,
+    ) -> bool {
         if IS_FULL {
-            return self.get_heap_object_if_weak(result);
+            return self.get_heap_object_if_weak_strong(result);
         }
         // Implementation for compressed pointers.
-        if Self::CAN_BE_WEAK {
-            if self.is_weak() {
-                *result = self.get_heap_object_with_isolate(isolate);
+        if Self::CAN_BE_WEAK_STRONG {
+            if self.is_weak_strong() {
+                *result = self.get_heap_object_with_isolate_strong(isolate);
                 return true;
             }
             false
@@ -204,35 +214,33 @@ impl TaggedImpl<{ HeapObjectReferenceType::STRONG as i32 }, usize> {
 
     //
     // TaggedImpl::get_heap_object_assume_weak() implementation.
-    //
 
     /// DCHECKs that this tagged value is a weak pointer to a HeapObject and
     /// returns the HeapObject.
     #[inline]
-    pub unsafe fn get_heap_object_assume_weak(self) -> TaggedHeapObject {
+    pub unsafe fn get_heap_object_assume_weak_strong(self) -> TaggedHeapObject {
         check!();
-        self.get_heap_object()
+        self.get_heap_object_strong()
     }
 
     #[inline]
-    pub unsafe fn get_heap_object_assume_weak_with_isolate(self, isolate: *mut Isolate) -> TaggedHeapObject {
+    pub unsafe fn get_heap_object_assume_weak_with_isolate_strong(self, isolate: *mut Isolate) -> TaggedHeapObject {
         if IS_FULL {
-            return self.get_heap_object_assume_weak();
+            return self.get_heap_object_assume_weak_strong();
         }
         // Implementation for compressed pointers.
-        self.get_heap_object_with_isolate(isolate)
+        self.get_heap_object_with_isolate_strong(isolate)
     }
 
     //
     // TaggedImpl::get_heap_object() implementation.
-    //
 
     /// DCHECKs that this tagged value is a strong or a weak pointer to a
     /// HeapObject and returns the HeapObject.
     #[inline]
-    pub unsafe fn get_heap_object(self) -> TaggedHeapObject {
+    pub unsafe fn get_heap_object_strong(self) -> TaggedHeapObject {
         check!();
-        if Self::CAN_BE_WEAK {
+        if Self::CAN_BE_WEAK_STRONG {
             cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(TaggedObject::with_o(
                 self.ptr & !WEAK_HEAP_OBJECT_MASK,
             ))
@@ -242,53 +250,50 @@ impl TaggedImpl<{ HeapObjectReferenceType::STRONG as i32 }, usize> {
     }
 
     #[inline]
-    pub unsafe fn get_heap_object_with_isolate(self, isolate: *mut Isolate) -> TaggedHeapObject {
+    pub unsafe fn get_heap_object_with_isolate_strong(self, isolate: *mut Isolate) -> TaggedHeapObject {
         if IS_FULL {
-            return self.get_heap_object();
+            return self.get_heap_object_strong();
         }
         // Implementation for compressed pointers.
-        if Self::CAN_BE_WEAK {
+        if Self::CAN_BE_WEAK_STRONG {
             cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(TaggedObject::with_o(
-                V8HeapCompressionSchemeImpl::<MainCage>::decompress_tagged(
-                    (self.ptr as u32 as usize & !WEAK_HEAP_OBJECT_MASK) as u32,
-                ),
+                V8HeapCompressionScheme::decompress_tagged((self.ptr as u32 as usize & !WEAK_HEAP_OBJECT_MASK) as u32),
             ))
         } else {
             cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(TaggedObject::with_o(
-                V8HeapCompressionSchemeImpl::<MainCage>::decompress_tagged(self.ptr as u32),
+                V8HeapCompressionScheme::decompress_tagged(self.ptr as u32),
             ))
         }
     }
 
     //
     // TaggedImpl::get_heap_object_or_smi() implementation.
-    //
 
     /// DCHECKs that this tagged value is a strong or a weak pointer to a
     /// HeapObject or a Smi and returns the HeapObject or Smi.
     #[inline]
-    pub unsafe fn get_heap_object_or_smi(self) -> TaggedObject {
+    pub unsafe fn get_heap_object_or_smi_strong(self) -> TaggedObject {
         check!();
         if self.is_smi() {
             return TaggedObject::with_o(self.ptr);
         }
-        TaggedObject::from_tagged_impl(self.get_heap_object().base)
+        TaggedObject::from_tagged_impl(self.get_heap_object_strong().base)
     }
 
     #[inline]
-    pub unsafe fn get_heap_object_or_smi_with_isolate(self, isolate: *mut Isolate) -> TaggedObject {
-        self.get_heap_object_or_smi()
+    pub unsafe fn get_heap_object_or_smi_with_isolate_strong(self, isolate: *mut Isolate) -> TaggedObject {
+        self.get_heap_object_or_smi_strong()
     }
 }
 
 impl TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize> {
-    pub const CAN_BE_WEAK: bool = HeapObjectReferenceType::WEAK as i32 == HeapObjectReferenceType::WEAK as i32;
+    pub const CAN_BE_WEAK_WEAK: bool = HeapObjectReferenceType::WEAK as i32 == HeapObjectReferenceType::WEAK as i32;
 
     /// Don't use this operator for comparing with stale or invalid pointers
     /// because check_object_comparison_allowed() might crash when trying to access
     /// the object's page header. Use safe_equals() instead.
     #[inline]
-    pub unsafe fn eq_weak(self, other: TaggedImpl<{ HeapObjectReferenceType::STRONG as i32 }, usize>) -> bool {
+    pub unsafe fn eq_strong(self, other: TaggedImpl<{ HeapObjectReferenceType::STRONG as i32 }, usize>) -> bool {
         // When comparing two full pointer values ensure that it's allowed.
         self.ptr as u32 == other.ptr() as u32
     }
@@ -303,94 +308,102 @@ impl TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize> {
     }
 
     #[inline]
-    pub unsafe fn is_object(self) -> bool { !self.is_weak_or_cleared() }
+    pub unsafe fn is_object_weak(self) -> bool { !self.is_weak_or_cleared_weak() }
 
     #[inline]
-    pub unsafe fn is_heap_object(self) -> bool { self.is_strong::<{ Self::CAN_BE_WEAK }>() }
+    pub unsafe fn is_heap_object_weak(self) -> bool { self.is_strong::<{ Self::CAN_BE_WEAK_WEAK }>() }
 
     #[inline]
-    pub unsafe fn is_cleared(self) -> bool { Self::CAN_BE_WEAK && self.ptr as u32 == CLEARED_WEAK_HEAP_OBJECT_LOWER32 }
-
-    #[inline]
-    pub unsafe fn is_strong_or_weak(self) -> bool { !self.is_smi() && !self.is_cleared() }
-
-    #[inline]
-    pub unsafe fn is_weak(self) -> bool { self.is_weak_or_cleared() && !self.is_cleared() }
-
-    #[inline]
-    pub unsafe fn is_weak_or_cleared(self) -> bool {
-        Self::CAN_BE_WEAK && (self.ptr as u32 as isize & HEAP_OBJECT_TAG_MASK) == WEAK_HEAP_OBJECT_TAG as isize
+    pub unsafe fn is_cleared_weak(self) -> bool {
+        Self::CAN_BE_WEAK_WEAK && self.ptr as u32 == CLEARED_WEAK_HEAP_OBJECT_LOWER32
     }
 
     #[inline]
-    pub unsafe fn get_heap_object_with_result(self, result: *mut TaggedHeapObject) -> bool {
+    pub unsafe fn is_strong_or_weak_weak(self) -> bool { !self.is_smi() && !self.is_cleared_weak() }
+
+    #[inline]
+    pub unsafe fn is_weak_weak(self) -> bool { self.is_weak_or_cleared_weak() && !self.is_cleared_weak() }
+
+    #[inline]
+    pub unsafe fn is_weak_or_cleared_weak(self) -> bool {
+        Self::CAN_BE_WEAK_WEAK && (self.ptr as u32 as isize & HEAP_OBJECT_TAG_MASK) == WEAK_HEAP_OBJECT_TAG as isize
+    }
+
+    #[inline]
+    pub unsafe fn get_heap_object_with_result_weak(self, result: *mut TaggedHeapObject) -> bool {
         check!();
-        if !self.is_strong_or_weak() {
+        if !self.is_strong_or_weak_weak() {
             return false;
         }
-        *result = self.get_heap_object();
+        *result = self.get_heap_object_weak();
         true
     }
 
     #[inline]
-    pub unsafe fn get_heap_object_with_isolate_and_result(
+    pub unsafe fn get_heap_object_with_isolate_and_result_weak(
         self,
         isolate: *mut Isolate,
         result: *mut TaggedHeapObject,
     ) -> bool {
         if IS_FULL {
-            return self.get_heap_object_with_result(result);
+            return self.get_heap_object_with_result_weak(result);
         }
         // Implementation for compressed pointers.
-        if !self.is_strong_or_weak() {
+        if !self.is_strong_or_weak_weak() {
             return false;
         }
-        *result = self.get_heap_object_with_isolate(isolate);
+        *result = self.get_heap_object_with_isolate_weak(isolate);
         true
     }
 
     #[inline]
-    pub unsafe fn get_heap_object_with_result_and_reference_type(
+    pub unsafe fn get_heap_object_with_result_and_reference_type_weak(
         this: *const Self,
         result: *mut TaggedHeapObject,
         reference_type: *mut HeapObjectReferenceType,
     ) -> bool {
         check!();
-        if !(*this).is_strong_or_weak() {
+        if !(*this).is_strong_or_weak_weak() {
             return false;
         }
-        *reference_type =
-            if (*this).is_weak_or_cleared() { HeapObjectReferenceType::WEAK } else { HeapObjectReferenceType::STRONG };
-        *result = (*this).get_heap_object();
+        *reference_type = if (*this).is_weak_or_cleared_weak() {
+            HeapObjectReferenceType::WEAK
+        } else {
+            HeapObjectReferenceType::STRONG
+        };
+        *result = (*this).get_heap_object_weak();
         true
     }
 
     #[inline]
-    pub unsafe fn get_heap_object_with_isolate_and_result_and_reference_type(
+    pub unsafe fn get_heap_object_with_isolate_and_result_and_reference_type_weak(
         this: *const Self,
         isolate: *mut Isolate,
         result: *mut TaggedHeapObject,
         reference_type: *mut HeapObjectReferenceType,
     ) -> bool {
         if IS_FULL {
-            return Self::get_heap_object_with_result_and_reference_type(this, result, reference_type);
+            return Self::get_heap_object_with_result_and_reference_type_weak(this, result, reference_type);
         }
         // Implementation for compressed pointers.
-        if !(*this).is_strong_or_weak() {
+        if !(*this).is_strong_or_weak_weak() {
             return false;
         }
-        *reference_type =
-            if (*this).is_weak_or_cleared() { HeapObjectReferenceType::WEAK } else { HeapObjectReferenceType::STRONG };
-        *result = (*this).get_heap_object_with_isolate(isolate);
+        *reference_type = if (*this).is_weak_or_cleared_weak() {
+            HeapObjectReferenceType::WEAK
+        } else {
+            HeapObjectReferenceType::STRONG
+        };
+        *result = (*this).get_heap_object_with_isolate_weak(isolate);
         true
     }
 
     #[inline]
-    pub unsafe fn get_heap_object_if_weak(self, result: *mut TaggedHeapObject) -> bool {
+    pub unsafe fn get_heap_object_if_weak_weak(self, result: *mut TaggedHeapObject) -> bool {
         check!();
-        if Self::CAN_BE_WEAK {
-            if self.is_weak() {
-                *result = self.get_heap_object();
+        if Self::CAN_BE_WEAK_WEAK {
+            if self.is_weak_weak() {
+                *result = self.get_heap_object_weak();
                 return true;
             }
             false
@@ -400,14 +413,18 @@ impl TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize> {
     }
 
     #[inline]
-    pub unsafe fn get_heap_object_if_weak_isolate(self, isolate: *mut Isolate, result: *mut TaggedHeapObject) -> bool {
+    pub unsafe fn get_heap_object_if_weak_isolate_weak(
+        self,
+        isolate: *mut Isolate,
+        result: *mut TaggedHeapObject,
+    ) -> bool {
         if IS_FULL {
-            return self.get_heap_object_if_weak(result);
+            return self.get_heap_object_if_weak_weak(result);
         }
         // Implementation for compressed pointers.
-        if Self::CAN_BE_WEAK {
-            if self.is_weak() {
-                *result = self.get_heap_object_with_isolate(isolate);
+        if Self::CAN_BE_WEAK_WEAK {
+            if self.is_weak_weak() {
+                *result = self.get_heap_object_with_isolate_weak(isolate);
                 return true;
             }
             false
@@ -417,24 +434,24 @@ impl TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize> {
     }
 
     #[inline]
-    pub unsafe fn get_heap_object_assume_weak(self) -> TaggedHeapObject {
+    pub unsafe fn get_heap_object_assume_weak_weak(self) -> TaggedHeapObject {
         check!();
-        self.get_heap_object()
+        self.get_heap_object_weak()
     }
 
     #[inline]
-    pub unsafe fn get_heap_object_assume_weak_with_isolate(self, isolate: *mut Isolate) -> TaggedHeapObject {
+    pub unsafe fn get_heap_object_assume_weak_with_isolate_weak(self, isolate: *mut Isolate) -> TaggedHeapObject {
         if IS_FULL {
-            return self.get_heap_object_assume_weak();
+            return self.get_heap_object_assume_weak_weak();
         }
         // Implementation for compressed pointers.
-        self.get_heap_object_with_isolate(isolate)
+        self.get_heap_object_with_isolate_weak(isolate)
     }
 
     #[inline]
-    pub unsafe fn get_heap_object(self) -> TaggedHeapObject {
+    pub unsafe fn get_heap_object_weak(self) -> TaggedHeapObject {
         check!();
-        if Self::CAN_BE_WEAK {
+        if Self::CAN_BE_WEAK_WEAK {
             cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(TaggedObject::with_o(
                 self.ptr & !WEAK_HEAP_OBJECT_MASK,
             ))
@@ -444,36 +461,34 @@ impl TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize> {
     }
 
     #[inline]
-    pub unsafe fn get_heap_object_with_isolate(self, isolate: *mut Isolate) -> TaggedHeapObject {
+    pub unsafe fn get_heap_object_with_isolate_weak(self, isolate: *mut Isolate) -> TaggedHeapObject {
         if IS_FULL {
-            return self.get_heap_object();
+            return self.get_heap_object_weak();
         }
         // Implementation for compressed pointers.
-        if Self::CAN_BE_WEAK {
+        if Self::CAN_BE_WEAK_WEAK {
             cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(TaggedObject::with_o(
-                V8HeapCompressionSchemeImpl::<MainCage>::decompress_tagged(
-                    (self.ptr as u32 as usize & !WEAK_HEAP_OBJECT_MASK) as u32,
-                ),
+                V8HeapCompressionScheme::decompress_tagged((self.ptr as u32 as usize & !WEAK_HEAP_OBJECT_MASK) as u32),
             ))
         } else {
             cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(TaggedObject::with_o(
-                V8HeapCompressionSchemeImpl::<MainCage>::decompress_tagged(self.ptr as u32),
+                V8HeapCompressionScheme::decompress_tagged(self.ptr as u32),
             ))
         }
     }
 
     #[inline]
-    pub unsafe fn get_heap_object_or_smi(self) -> TaggedObject {
+    pub unsafe fn get_heap_object_or_smi_weak(self) -> TaggedObject {
         check!();
         if self.is_smi() {
             return TaggedObject::with_o(self.ptr);
         }
-        TaggedObject::from_tagged_impl(self.get_heap_object().base)
+        TaggedObject::from_tagged_impl(self.get_heap_object_weak().base)
     }
 
     #[inline]
-    pub unsafe fn get_heap_object_or_smi_with_isolate(self, isolate: *mut Isolate) -> TaggedObject {
-        self.get_heap_object_or_smi()
+    pub unsafe fn get_heap_object_or_smi_with_isolate_weak(self, isolate: *mut Isolate) -> TaggedObject {
+        self.get_heap_object_or_smi_weak()
     }
 }
 
@@ -484,7 +499,7 @@ impl<const REF_TYPE: i32> TaggedImpl<REF_TYPE, u32> {
 
 impl<const REF_TYPE: i32> TaggedImpl<REF_TYPE, usize> {
     #[inline(always)]
-    pub unsafe fn new_2() -> Self { Self { ptr: 0 } }
+    pub unsafe fn new() -> Self { Self { ptr: 0 } }
 
     #[inline]
     pub unsafe fn eq(self, other: Self) -> bool {
@@ -528,14 +543,13 @@ impl<const REF_TYPE: i32> TaggedImpl<REF_TYPE, usize> {
     /// cage base.
     #[inline]
     pub unsafe fn is_in_main_cage_base(this: *mut Self) -> bool {
-        V8HeapCompressionSchemeImpl::<MainCage>::get_ptr_compr_cage_base_address((*this).ptr)
-            == V8HeapCompressionSchemeImpl::<MainCage>::base()
+        V8HeapCompressionScheme::get_ptr_compr_cage_base_address((*this).ptr) == V8HeapCompressionScheme::base()
     }
 
     #[inline]
     pub unsafe fn is_in_trusted_cage_base(this: *mut Self) -> bool {
-        V8HeapCompressionSchemeImpl::<TrustedCage>::get_ptr_compr_cage_base_address((*this).ptr)
-            == V8HeapCompressionSchemeImpl::<TrustedCage>::base()
+        TrustedSpaceCompressionScheme::get_ptr_compr_cage_base_address((*this).ptr)
+            == TrustedSpaceCompressionScheme::base()
     }
 
     #[inline]
@@ -556,11 +570,9 @@ impl<const REF_TYPE: i32> TaggedImpl<REF_TYPE, usize> {
     // If the pointer compression is not enabled then the variants with
     // isolate parameter will be exactly the same as the ones witout isolate
     // parameter.
-    //
 
     //
     // TaggedImpl::get_heap_object_if_strong(Tagged<HeapObject>* result) implementation.
-    //
 
     /// If this tagged value is a strong pointer to a HeapObject, returns true and
     /// sets *result. Otherwise returns false.
@@ -586,7 +598,7 @@ impl<const REF_TYPE: i32> TaggedImpl<REF_TYPE, usize> {
         // Implementation for compressed pointers.
         if self.is_strong::<N>() {
             *result = cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(TaggedObject::with_o(
-                V8HeapCompressionSchemeImpl::<MainCage>::decompress_tagged(self.ptr as u32),
+                V8HeapCompressionScheme::decompress_tagged(self.ptr as u32),
             ));
             return true;
         }
@@ -595,7 +607,6 @@ impl<const REF_TYPE: i32> TaggedImpl<REF_TYPE, usize> {
 
     //
     // TaggedImpl::get_heap_object_assume_strong() implementation.
-    //
 
     /// DCHECKs that this tagged value is a strong pointer to a HeapObject and
     /// returns the HeapObject.
@@ -611,11 +622,9 @@ impl<const REF_TYPE: i32> TaggedImpl<REF_TYPE, usize> {
             return self.get_heap_object_assume_strong();
         }
         // Implementation for compressed pointers.
-        cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(TaggedObject::with_o(V8HeapCompressionSchemeImpl::<
-            MainCage,
-        >::decompress_tagged(
-            self.ptr as u32
-        )))
+        cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(TaggedObject::with_o(
+            V8HeapCompressionScheme::decompress_tagged(self.ptr as u32),
+        ))
     }
 }
 
@@ -627,33 +636,29 @@ impl<const REF_TYPE: i32, StorageType: Copy> TaggedImpl<REF_TYPE, StorageType> {
     pub unsafe fn ptr(self) -> StorageType { self.ptr }
 
     #[inline]
-    pub unsafe fn ptr_location(this: *mut Self) -> *mut StorageType { &raw mut (*this).ptr }
+    pub unsafe fn ptr_location_mut(this: *mut Self) -> *mut StorageType { &raw mut (*this).ptr }
 
     #[inline]
-    pub unsafe fn ptr_location_const(this: *const Self) -> *const StorageType { &raw const (*this).ptr }
+    pub unsafe fn ptr_location(this: *const Self) -> *const StorageType { &raw const (*this).ptr }
 }
 
 impl TaggedImpl<{ HeapObjectReferenceType::STRONG as i32 }, u32> {
     #[inline]
-    pub unsafe fn eq_strong(self, other: TaggedImpl<{ HeapObjectReferenceType::STRONG as i32 }, usize>) -> bool {
+    pub unsafe fn eq(self, other: TaggedImpl<{ HeapObjectReferenceType::STRONG as i32 }, usize>) -> bool {
         // When comparing two full pointer values ensure that it's allowed.
         self.ptr == other.ptr() as u32
     }
 
     #[inline]
-    pub unsafe fn is_smi_strong(self) -> bool { has_smi_tag!(self.ptr) }
+    pub unsafe fn is_smi(self) -> bool { has_smi_tag!(self.ptr) }
 }
 
-impl<const REF_TYPE: i32> scope::New for TaggedImpl<REF_TYPE, usize> {
+impl<const REF_TYPE: i32> New for TaggedImpl<REF_TYPE, usize> {
     #[inline(always)]
-    unsafe fn new() -> Self { TaggedImpl::<REF_TYPE, usize>::new_2() }
+    unsafe fn new() -> Self { TaggedImpl::<REF_TYPE, usize>::new() }
 }
 
-pub trait New<T>: Sized {
-    unsafe fn new(ptr: T) -> Self;
-}
-
-impl<StorageType: Copy, const REF_TYPE: i32> New<StorageType> for TaggedImpl<REF_TYPE, StorageType> {
+impl<StorageType: Copy, const REF_TYPE: i32> casting::New<StorageType> for TaggedImpl<REF_TYPE, StorageType> {
     #[inline(always)]
     unsafe fn new(ptr: StorageType) -> Self { TaggedImpl::<REF_TYPE, StorageType>::with_ptr(ptr) }
 }
@@ -662,10 +667,7 @@ pub unsafe fn print(ptr: TaggedImpl<{ HeapObjectReferenceType::STRONG as i32 }, 
     short_print::<{ HeapObjectReferenceType::STRONG as i32 }>(ptr, *stdout.p());
 }
 
-pub unsafe fn print_with_os(
-    ptr: TaggedImpl<{ HeapObjectReferenceType::STRONG as i32 }, usize>,
-    os: *mut basic_ostream,
-) {
+pub unsafe fn print_with_os(ptr: TaggedImpl<{ HeapObjectReferenceType::STRONG as i32 }, usize>, os: *mut ostream) {
     short_print_ostream::<{ HeapObjectReferenceType::STRONG as i32 }>(ptr, os);
 }
 
@@ -708,7 +710,7 @@ pub unsafe fn check_object_comparison_allowed(a: usize, b: usize) -> bool {
 /// Prints this object without details.
 pub unsafe fn short_print<const REF_TYPE: i32>(ptr: TaggedImpl<REF_TYPE, usize>, out: *mut IOFILE) {
     rt::object!(os = OFStream::construct(out));
-    print_brief(os as *mut basic_ostream, &Brief::new::<REF_TYPE>(ptr));
+    print_brief(os as *mut ostream, &Brief::new::<REF_TYPE>(ptr));
 }
 
 /// Prints this object without details to a message accumulator.
@@ -716,18 +718,15 @@ pub unsafe fn short_print_string_stream<const REF_TYPE: i32>(
     ptr: TaggedImpl<REF_TYPE, usize>,
     accumulator: *mut StringStream,
 ) {
-    rt::object!(os = basic_ostringstream::construct());
-    print_brief(os as *mut basic_ostream, &Brief::new::<REF_TYPE>(ptr));
+    rt::object!(os = ostringstream::construct());
+    print_brief(os as *mut ostream, &Brief::new::<REF_TYPE>(ptr));
     {
-        rt::temp!(t, basic_string<i8>);
-        basic_ostringstream::str(t.p(), os);
-        StringStream::add(
-            accumulator,
-            basic_string_view::<i8, CharTraitsI8>::from_s(<basic_string<i8>>::c_str(t.live())),
-        );
+        rt::temp!(t, string);
+        ostringstream::str(t.p(), os);
+        StringStream::add(accumulator, string_view::from_s(string::c_str(t.live())));
     }
 }
 
-pub unsafe fn short_print_ostream<const REF_TYPE: i32>(ptr: TaggedImpl<REF_TYPE, usize>, os: *mut basic_ostream) {
+pub unsafe fn short_print_ostream<const REF_TYPE: i32>(ptr: TaggedImpl<REF_TYPE, usize>, os: *mut ostream) {
     print_brief(os, &Brief::new::<REF_TYPE>(ptr));
 }

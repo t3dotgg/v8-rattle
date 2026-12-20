@@ -4,7 +4,6 @@
 //
 // From include/cppgc/heap-state.h
 
-/// *
 /// Helpers to peek into heap-internal state.
 #[repr(C)]
 #[derive(Clone, Copy)]

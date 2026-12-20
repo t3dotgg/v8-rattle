@@ -5,7 +5,7 @@
 // From src/snapshot/references.h
 
 use crate::lib::unordered_map::{UnorderedMapSerializerReference, eq_hash_const_iterator};
-use crate::src::base::bit_field::{BIT_FIELD_MASK_2, BIT_FIELD_SHIFT_2, BitFieldSpecialValueType, BitFieldU32_2_30};
+use crate::src::base::bit_field::{BIT_FIELD_MASK_2, BIT_FIELD_SHIFT_2, BitField};
 use crate::src::base::hashmap::DefaultAllocationPolicy;
 use crate::src::execution::isolate::Isolate;
 use crate::src::handles::handles::DirectHandle;
@@ -28,8 +28,8 @@ pub enum SnapshotSpace {
 impl SnapshotSpace {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn snapshot_space(number: u8) -> Self {
-        if !matches!(number, 0..=3) {
+    pub const fn from_raw(number: u8) -> Self {
+        if number > Self::Trusted as u8 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -56,8 +56,8 @@ pub enum SpecialValueType {
 impl SpecialValueType {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn special_value_type(number: u32) -> Self {
-        if !matches!(number, 0..=3) {
+    pub const fn from_raw(number: u32) -> Self {
+        if number > Self::BuiltinReference as u32 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -68,8 +68,10 @@ impl SerializerReference {
     #[inline]
     pub unsafe fn new(type_: SpecialValueType, value: u32) -> Self {
         Self {
-            bit_field: BitFieldSpecialValueType::encode_special_value_type(type_)
-                | BitFieldU32_2_30::encode_u32::<{ BitFieldU32_2_30::MAX }, { BIT_FIELD_SHIFT_2 }>(value),
+            bit_field: <BitField<SpecialValueType, 0, 2>>::encode(type_)
+                | BitField::<u32, 2, 30, u32>::encode::<{ BitField::<u32, 2, 30, u32>::MAX }, { BIT_FIELD_SHIFT_2 }>(
+                    value,
+                ),
         }
     }
 
@@ -86,25 +88,22 @@ impl SerializerReference {
 
     #[inline]
     pub unsafe fn back_ref_index(self) -> u32 {
-        BitFieldU32_2_30::decode_u32_3::<{ BIT_FIELD_MASK_2 }, { BIT_FIELD_SHIFT_2 }>(self.bit_field)
+        BitField::<u32, 2, 30, u32>::decode::<{ BIT_FIELD_MASK_2 }, { BIT_FIELD_SHIFT_2 }>(self.bit_field)
     }
 
     #[inline]
     pub unsafe fn off_heap_backing_store_index(self) -> u32 {
-        BitFieldU32_2_30::decode_u32_3::<{ BIT_FIELD_MASK_2 }, { BIT_FIELD_SHIFT_2 }>(self.bit_field)
+        BitField::<u32, 2, 30, u32>::decode::<{ BIT_FIELD_MASK_2 }, { BIT_FIELD_SHIFT_2 }>(self.bit_field)
     }
 
     #[inline]
     pub unsafe fn is_attached_reference(self) -> bool {
-        matches!(
-            BitFieldSpecialValueType::decode_special_value_type(self.bit_field),
-            SpecialValueType::AttachedReference
-        )
+        matches!(<BitField<SpecialValueType, 0, 2>>::decode(self.bit_field), SpecialValueType::AttachedReference)
     }
 
     #[inline]
     pub unsafe fn attached_reference_index(self) -> u32 {
-        BitFieldU32_2_30::decode_u32_3::<{ BIT_FIELD_MASK_2 }, { BIT_FIELD_SHIFT_2 }>(self.bit_field)
+        BitField::<u32, 2, 30, u32>::decode::<{ BIT_FIELD_MASK_2 }, { BIT_FIELD_SHIFT_2 }>(self.bit_field)
     }
 }
 
@@ -130,7 +129,7 @@ impl SerializerReferenceMap {
     pub unsafe fn new(isolate: *mut Isolate) -> Self {
         Self {
             map: IdentityMap::<SerializerReference, DefaultAllocationPolicy>::new(
-                Isolate::heap(isolate),
+                Isolate::heap_mut(isolate),
                 rt::zeroed!(DefaultAllocationPolicy),
             ),
             backing_store_map: UnorderedMapSerializerReference::new(),
@@ -162,11 +161,10 @@ impl SerializerReferenceMap {
         this: *const Self,
         backing_store: *mut rt::c_void,
     ) -> *const SerializerReference {
-        let it =
-            UnorderedMapSerializerReference::find_const(&raw const (*this).backing_store_map, &raw const backing_store);
+        let it = UnorderedMapSerializerReference::find(&raw const (*this).backing_store_map, &raw const backing_store);
         if eq_hash_const_iterator::<*mut rt::c_void, SerializerReference>(
             it,
-            UnorderedMapSerializerReference::end_const(&raw const (*this).backing_store_map),
+            UnorderedMapSerializerReference::end(&raw const (*this).backing_store_map),
         ) {
             return std::ptr::null::<SerializerReference>();
         }
@@ -193,6 +191,8 @@ impl SerializerReferenceMap {
             *mut SerializerReference,
             *mut *mut rt::c_void,
             *mut SerializerReference,
+            *mut rt::c_void,
+            SerializerReference,
         >(&raw mut (*this).backing_store_map, &raw mut backing_store, &raw mut reference);
     }
 

@@ -19,7 +19,6 @@
 
 use crate::lib::third_party::icu::source::common::unicode::uobject::UObject;
 
-// *
 // \file
 // \brief C++ API: Canonical Iterator
 // /
@@ -44,13 +43,11 @@ use crate::lib::third_party::icu::source::common::unicode::uobject::UObject;
 #[derive(Clone, Copy)]
 pub struct ParsePosition {
     pub base: UObject,
-    /// *
     /// Input: the place you start parsing.
     /// <br>Output: position where the parse stopped.
     /// This is designed to be used serially,
     /// with each call setting index up for the next one.
     pub index: i32,
-    /// *
     /// The index at which a parse error occurred.
     pub error_index: i32,
 }

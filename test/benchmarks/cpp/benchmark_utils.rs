@@ -5,12 +5,12 @@
 // From test/benchmarks/cpp/benchmark-utils.cc, test/benchmarks/cpp/benchmark-utils.h
 
 use crate::include::libplatform::libplatform::{IdleTaskSupport, InProcessStackDumping, PriorityMode};
-use crate::include::v8_array_buffer::{ArrayBufferAllocator, ArrayBufferAllocatorVtable};
+use crate::include::v8_array_buffer::ArrayBufferAllocator;
 use crate::include::v8_cppgc::{CppHeap, CppHeapCreateParams};
 use crate::include::v8_initialization::V8;
 use crate::include::v8_isolate::{CreateParams, Isolate};
-use crate::include::v8_platform::Platform;
-use crate::lib::memory::{UniquePtrCppHeap, UniquePtrPlatform, UniquePtrTracingController};
+use crate::include::v8_platform::{Platform, TracingController};
+use crate::lib::memory::{default_delete, unique_ptr};
 use crate::lib::vector::VectorCustomSpaceBase;
 use crate::src::heap::cppgc_internal::object_allocator::AllocationHandle;
 use crate::src::heap::cppgc_internal::platform::shutdown_process;
@@ -36,7 +36,7 @@ impl BenchmarkWithIsolate {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Fixture::construct(this as *mut Fixture);
-        (*this).base.base.vptr = &raw const BENCHMARK_WITH_ISOLATE_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(BENCHMARK_WITH_ISOLATE_VTABLE);
     }
 
     #[inline]
@@ -77,8 +77,8 @@ pub static BENCHMARK_WITH_ISOLATE_VTABLE: rt::Const<(rt::VTable<BenchmarkWithIso
             run: |p0, p1| unsafe { Fixture::run(p0 as *mut Fixture, p1) },
             set_up: |p0, p1| unsafe { Fixture::set_up(p0 as *mut Fixture, p1) },
             tear_down: |p0, p1| unsafe { Fixture::tear_down(p0 as *mut Fixture, p1) },
-            set_up_2: |p0, p1| unsafe { Fixture::set_up_ref(p0 as *mut Fixture, p1) },
-            tear_down_2: |p0, p1| unsafe { Fixture::tear_down_ref(p0 as *mut Fixture, p1) },
+            set_up_2: |p0, p1| unsafe { Fixture::set_up_mut(p0 as *mut Fixture, p1) },
+            tear_down_2: |p0, p1| unsafe { Fixture::tear_down_mut(p0 as *mut Fixture, p1) },
             benchmark_case: |p0, p1| rt::pure_virtual(),
         },
     },));
@@ -92,12 +92,12 @@ pub static V8_AB_ALLOCATOR: rt::Global<*mut ArrayBufferAllocator> = rt::Global::
 impl BenchmarkWithIsolate {
     pub unsafe fn initialize_process() {
         V8::set_flags_from_string(c"--allow-natives-syntax".as_ptr());
-        *BENCHMARK_WITH_ISOLATE_PLATFORM.p() = UniquePtrPlatform::release(
+        *BENCHMARK_WITH_ISOLATE_PLATFORM.p() = unique_ptr::<Platform, default_delete<Platform>>::release(
             &mut rt::scoped(new_default_platform(
                 0,
                 IdleTaskSupport::Disabled,
                 InProcessStackDumping::Disabled,
-                UniquePtrTracingController::new(),
+                unique_ptr::<TracingController, default_delete<TracingController>>::new(),
                 PriorityMode::DontApply,
             ))
             .0,
@@ -105,16 +105,10 @@ impl BenchmarkWithIsolate {
         V8::initialize_platform(*BENCHMARK_WITH_ISOLATE_PLATFORM.p());
         V8::initialize();
         *V8_AB_ALLOCATOR.p() = ArrayBufferAllocator::new_default_allocator();
-        rt::scoped!(
-            UniquePtrCppHeap,
-            heap = CppHeap::create(
-                *BENCHMARK_WITH_ISOLATE_PLATFORM.p(),
-                &rt::scoped(CppHeapCreateParams::new(&mut rt::scoped(VectorCustomSpaceBase::new()).0)).0
-            )
-        );
+        rt::scoped!(unique_ptr<CppHeap, default_delete<CppHeap>>, heap = CppHeap::create(*BENCHMARK_WITH_ISOLATE_PLATFORM.p(), &rt::scoped(CppHeapCreateParams::new(&mut rt::scoped(VectorCustomSpaceBase::new()).0)).0));
         rt::object!(create_params = CreateParams::construct());
         (*create_params).array_buffer_allocator = *V8_AB_ALLOCATOR.p();
-        (*create_params).cpp_heap = UniquePtrCppHeap::release(&raw mut heap);
+        (*create_params).cpp_heap = unique_ptr::<CppHeap, default_delete<CppHeap>>::release(&raw mut heap);
         *V8_ISOLATE.p() = Isolate::make(create_params);
         Isolate::enter(*V8_ISOLATE.p());
     }
@@ -127,7 +121,7 @@ impl BenchmarkWithIsolate {
         V8::dispose_platform();
         let p = *V8_AB_ALLOCATOR.p();
         if !p.is_null() {
-            ((**(p as *const *const ArrayBufferAllocatorVtable)).delete)(p);
+            ArrayBufferAllocator::delete(p);
         }
     }
 }

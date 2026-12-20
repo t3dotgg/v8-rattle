@@ -6,10 +6,8 @@
 
 use crate::include::cppgc::heap_handle::HeapHandle;
 
-// *
 // Namespace contains testing helpers.
 
-/// *
 /// Overrides the state of the stack with the provided value. Parameters passed
 /// to explicit garbage collection calls still take precedence. Must not be
 /// nested.
@@ -28,7 +26,6 @@ impl rt::Destroy for OverrideEmbedderStackStateScope {
     unsafe fn destroy(this: *mut OverrideEmbedderStackStateScope) { OverrideEmbedderStackStateScope::destroy(this) }
 }
 
-/// *
 /// Testing interface for managed heaps that allows for controlling garbage
 /// collection timings. Embedders should use this class when testing the
 /// interaction of their code with incremental/concurrent garbage collection.

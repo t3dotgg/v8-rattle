@@ -4,7 +4,6 @@
 //
 // From include/v8-external-memory-accounter.h
 
-/// *
 /// This class is used to give V8 an indication of the amount of externally
 /// allocated memory that is kept alive by JavaScript objects. V8 uses this to
 /// decide when to perform garbage collections. Registering externally allocated

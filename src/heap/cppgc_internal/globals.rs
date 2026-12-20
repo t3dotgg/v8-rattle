@@ -11,8 +11,8 @@ pub const MB: usize = KB * 1024;
 impl AccessMode {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn access_mode(number: u8) -> Self {
-        if !matches!(number, 0..=1) {
+    pub const fn from_raw(number: u8) -> Self {
+        if number > Self::Atomic as u8 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }

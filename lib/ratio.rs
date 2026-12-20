@@ -14,3 +14,15 @@
 pub struct ratio<const NUM: isize, const DEN: isize = 1> {
     pub _empty: u8,
 }
+
+pub type nano = ratio<1, 1000000000>;
+
+pub type micro = ratio<1, 1000000>;
+
+pub type milli = ratio<1, 1000>;
+
+pub type kilo = ratio<1000>;
+
+pub type mega = ratio<1000000>;
+
+pub type giga = ratio<1000000000>;

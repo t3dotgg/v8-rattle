@@ -8,10 +8,10 @@
 //
 // From third_party/libc++/src/include/__random/mersenne_twister_engine.h, third_party/libc++/src/include/__random/uniform_int_distribution.h
 
-use crate::lib::random::{MersenneTwisterEngine32, __independent_bits_engine};
-use crate::lib::type_traits::integral_constant;
+use crate::lib::random::{Mt19937, __independent_bits_engine};
+use crate::lib::type_traits::false_type;
 
-impl MersenneTwisterEngine32 {
+impl Mt19937 {
     #[inline]
     pub unsafe fn min() -> usize { 0 }
 
@@ -47,21 +47,19 @@ impl MersenneTwisterEngine32 {
     }
 }
 
-impl __independent_bits_engine<MersenneTwisterEngine32, usize> {
+impl __independent_bits_engine<Mt19937, usize> {
     /// generating functions
     #[inline]
-    pub unsafe fn call_mt19937(this: *mut Self) -> usize {
-        Self::__eval_true_type(this, rt::zeroed!(integral_constant<bool>))
-    }
+    pub unsafe fn call_mt19937(this: *mut Self) -> usize { Self::__eval_true_type(this, rt::zeroed!(false_type)) }
 
-    pub unsafe fn __eval_true_type(this: *mut Self, p1: integral_constant<bool>) -> usize {
+    pub unsafe fn __eval_true_type(this: *mut Self, p1: false_type) -> usize {
         let w_rt: usize = 64;
         let mut sp: usize = 0;
         let mut k: usize = 0;
         while k < (*this).__n0 {
             let mut u: usize = 0;
             loop {
-                u = MersenneTwisterEngine32::call((*this).__e).wrapping_sub(MersenneTwisterEngine32::min());
+                u = Mt19937::call((*this).__e).wrapping_sub(Mt19937::min());
                 if u < (*this).__y0 {
                     break;
                 }
@@ -78,7 +76,7 @@ impl __independent_bits_engine<MersenneTwisterEngine32, usize> {
         while k_2 < (*this).__n {
             let mut u: usize = 0;
             loop {
-                u = MersenneTwisterEngine32::call((*this).__e).wrapping_sub(MersenneTwisterEngine32::min());
+                u = Mt19937::call((*this).__e).wrapping_sub(Mt19937::min());
                 if u < (*this).__y1 {
                     break;
                 }

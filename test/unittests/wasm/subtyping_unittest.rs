@@ -4,18 +4,17 @@
 //
 // From test/unittests/wasm/subtyping-unittest.cc
 
-use crate::lib::initializer_list::{InitializerListValueType, initializer_list};
+use crate::lib::initializer_list::initializer_list;
 use crate::lib::iterator::{__wrap_iter, begin_const, end_const};
 use crate::lib::memory::{UniquePtrWasmSubtypingTestSubtypingTest, allocator, make_unique};
-use crate::lib::string::{CharTraitsI8, add_str_move, basic_string};
-use crate::lib::string_view::basic_string_view;
+use crate::lib::string::{add_str, string};
+use crate::lib::string_view::string_view;
 use crate::lib::utility::pair;
-use crate::lib::vector::VectorValueTypeAllocator;
-use crate::opaque::SharedFlagTag;
-use crate::src::base::strong_alias::StrongAlias;
-use crate::src::codegen::signature::Signature;
+use crate::lib::vector::vector;
+use crate::src::base::strong_alias::SharedFlag;
+use crate::src::codegen::signature::FunctionSig;
 use crate::src::wasm::canonical_types::{TypeCanonicalizer, get_type_canonicalizer};
-use crate::src::wasm::struct_types::{ComputeOffsets, StructTypeBaseBuilderImplStructTypeWasmModuleSignatureStorage};
+use crate::src::wasm::struct_types::{BuilderImpl, ComputeOffsets, StructType};
 use crate::src::wasm::value_type::{
     Exactness, GenericKind, IndependentHeapType, ModuleTypeIndex, NO_SUPER_TYPE, Nullability, RefTypeKind, TypeIndex,
     ValueType, ValueTypeBase, WASM_ANY_REF, WASM_ANY_REF_STATIC, WASM_ARRAY_REF, WASM_ARRAY_REF_STATIC, WASM_BOTTOM,
@@ -36,7 +35,7 @@ use crate::src::wasm::wasm_subtyping::{
 };
 use crate::src::zone::accounting_allocator::AccountingAllocator;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_wasm_subtyping_test;
-use crate::test_::unittests::test_utils::WithDefaultPlatformMixinVtable;
+use crate::test_::unittests::test_utils::TestWithPlatform;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, ScopedTrace, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
@@ -46,7 +45,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{
     get_bool_assertion_failure_message, make_and_register_test_info,
@@ -55,20 +54,18 @@ use crate::third_party::googletest::src::googletest::src::gtest::{
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmSubtypingTest {
-    pub base: WithDefaultPlatformMixinVtable<Test>,
+    pub base: TestWithPlatform,
 }
 
 impl WasmSubtypingTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::construct(this as *mut WithDefaultPlatformMixinVtable<Test>);
-        (*this).base.base.vptr = &raw const WASM_SUBTYPING_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithPlatform::construct(this as *mut TestWithPlatform);
+        (*this).base.base.vptr = rt::table!(WASM_SUBTYPING_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::destroy(this as *mut WithDefaultPlatformMixinVtable<Test>);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithPlatform::destroy(this as *mut TestWithPlatform); }
 }
 
 #[repr(C)]
@@ -100,42 +97,42 @@ pub static WASM_SUBTYPING_TEST_VTABLE: rt::Const<(rt::VTable<WasmSubtypingTestVt
     },));
 
 #[inline]
-pub unsafe fn ref_s(index: u32, shared: StrongAlias<SharedFlagTag, bool>) -> ValueType {
+pub unsafe fn ref_s(index: u32, shared: SharedFlag) -> ValueType {
     ValueType::ref_module_type_index(ModuleTypeIndex { base: TypeIndex { index } }, shared, RefTypeKind::Struct)
 }
 
 #[inline]
-pub unsafe fn ref_a(index: u32, shared: StrongAlias<SharedFlagTag, bool>) -> ValueType {
+pub unsafe fn ref_a(index: u32, shared: SharedFlag) -> ValueType {
     ValueType::ref_module_type_index(ModuleTypeIndex { base: TypeIndex { index } }, shared, RefTypeKind::Array)
 }
 
 #[inline]
-pub unsafe fn ref_f(index: u32, shared: StrongAlias<SharedFlagTag, bool>) -> ValueType {
+pub unsafe fn ref_f(index: u32, shared: SharedFlag) -> ValueType {
     ValueType::ref_module_type_index(ModuleTypeIndex { base: TypeIndex { index } }, shared, RefTypeKind::Function)
 }
 
 #[inline]
-pub unsafe fn ref_c(index: u32, shared: StrongAlias<SharedFlagTag, bool>) -> ValueType {
+pub unsafe fn ref_c(index: u32, shared: SharedFlag) -> ValueType {
     ValueType::ref_module_type_index(ModuleTypeIndex { base: TypeIndex { index } }, shared, RefTypeKind::Cont)
 }
 
 #[inline]
-pub unsafe fn ref_null_s(index: u32, shared: StrongAlias<SharedFlagTag, bool>) -> ValueType {
+pub unsafe fn ref_null_s(index: u32, shared: SharedFlag) -> ValueType {
     ValueType::ref_null_module_type_index(ModuleTypeIndex { base: TypeIndex { index } }, shared, RefTypeKind::Struct)
 }
 
 #[inline]
-pub unsafe fn ref_null_a(index: u32, shared: StrongAlias<SharedFlagTag, bool>) -> ValueType {
+pub unsafe fn ref_null_a(index: u32, shared: SharedFlag) -> ValueType {
     ValueType::ref_null_module_type_index(ModuleTypeIndex { base: TypeIndex { index } }, shared, RefTypeKind::Array)
 }
 
 #[inline]
-pub unsafe fn ref_null_f(index: u32, shared: StrongAlias<SharedFlagTag, bool>) -> ValueType {
+pub unsafe fn ref_null_f(index: u32, shared: SharedFlag) -> ValueType {
     ValueType::ref_null_module_type_index(ModuleTypeIndex { base: TypeIndex { index } }, shared, RefTypeKind::Function)
 }
 
 #[inline]
-pub unsafe fn ref_null_c(index: u32, shared: StrongAlias<SharedFlagTag, bool>) -> ValueType {
+pub unsafe fn ref_null_c(index: u32, shared: SharedFlag) -> ValueType {
     ValueType::ref_null_module_type_index(ModuleTypeIndex { base: TypeIndex { index } }, shared, RefTypeKind::Cont)
 }
 
@@ -145,20 +142,20 @@ pub unsafe fn immut(type_: ValueType) -> pair<ValueType, bool> { pair::with_u1(t
 
 pub unsafe fn define_struct(
     module: *mut WasmModule,
-    fields: InitializerListValueType,
+    fields: initializer_list<pair<ValueType, bool>>,
     supertype: ModuleTypeIndex,
     is_final: bool,
-    is_shared: StrongAlias<SharedFlagTag, bool>,
+    is_shared: SharedFlag,
     in_singleton_rec_group: bool,
 ) {
-    let mut builder = StructTypeBaseBuilderImplStructTypeWasmModuleSignatureStorage::new_struct_type(
+    let mut builder = BuilderImpl::<StructType, ValueType, WasmModuleSignatureStorage>::new(
         &raw mut (*module).signature_storage,
         fields.size() as u32,
         false,
         is_shared,
     );
     for field in rt::values(fields.begin(), fields.end()) {
-        StructTypeBaseBuilderImplStructTypeWasmModuleSignatureStorage::add_field(
+        BuilderImpl::<StructType, ValueType, WasmModuleSignatureStorage>::add_field(
             &raw mut builder,
             field.first,
             field.second,
@@ -167,7 +164,7 @@ pub unsafe fn define_struct(
     }
     WasmModule::add_struct_type_for_testing(
         module,
-        StructTypeBaseBuilderImplStructTypeWasmModuleSignatureStorage::build_struct_type(
+        BuilderImpl::<StructType, ValueType, WasmModuleSignatureStorage>::build(
             &raw mut builder,
             ComputeOffsets::ComputeOffsets,
         ),
@@ -185,7 +182,7 @@ pub unsafe fn define_array(
     mut element_type: pair<ValueType, bool>,
     supertype: ModuleTypeIndex,
     is_final: bool,
-    mut is_shared: StrongAlias<SharedFlagTag, bool>,
+    mut is_shared: SharedFlag,
     in_singleton_rec_group: bool,
 ) {
     WasmModule::add_array_type_for_testing(
@@ -211,16 +208,12 @@ pub unsafe fn define_signature(
     returns: initializer_list<ValueType>,
     supertype: ModuleTypeIndex,
     is_final: bool,
-    is_shared: StrongAlias<SharedFlagTag, bool>,
+    is_shared: SharedFlag,
     in_singleton_rec_group: bool,
 ) {
     WasmModule::add_signature_for_testing(
         module,
-        Signature::<ValueType>::build::<WasmModuleSignatureStorage>(
-            &raw mut (*module).signature_storage,
-            returns,
-            params,
-        ),
+        FunctionSig::build::<WasmModuleSignatureStorage>(&raw mut (*module).signature_storage, returns, params),
         supertype,
         is_final,
         is_shared,
@@ -235,7 +228,7 @@ pub unsafe fn define_cont(
     mut cont: ModuleTypeIndex,
     supertype: ModuleTypeIndex,
     is_final: bool,
-    is_shared: StrongAlias<SharedFlagTag, bool>,
+    is_shared: SharedFlag,
 ) {
     WasmModule::add_cont_type_for_testing(
         module,
@@ -264,92 +257,75 @@ impl WasmSubtypingTestSubtypingTest {
             let mut t = rt::room!([*mut WasmModule; 2]);
             *(&raw mut t as *mut *mut WasmModule) = module1;
             *(&raw mut t as *mut *mut WasmModule).add(1) = module2;
-            let range =
-                initializer_list::<*mut WasmModule> { __begin: &raw mut t as *const *mut WasmModule, __size: 2 };
+            let range = initializer_list::<*mut WasmModule>::of(&raw mut t);
             for module in rt::values(range.begin(), range.end()) {
                 // Three mutually recursive types.
                 // 0
                 define_struct(
                     module,
-                    InitializerListValueType {
-                        __begin: &[
-                            mut_(ref_a(2, StrongAlias::<SharedFlagTag, bool>::from_move(false))),
-                            immut(ref_null_a(2, StrongAlias::<SharedFlagTag, bool>::from_move(false))),
-                        ] as *const [pair<ValueType, bool>; 2]
-                            as *const pair<ValueType, bool>,
-                        __size: 2,
-                    },
+                    initializer_list::of(&[
+                        mut_(ref_a(2, SharedFlag::new(false))),
+                        immut(ref_null_a(2, SharedFlag::new(false))),
+                    ]),
                     NO_SUPER_TYPE,
                     false,
-                    StrongAlias::<SharedFlagTag, bool>::from_move(false),
+                    SharedFlag::new(false),
                     false,
                 );
                 // 1
                 define_struct(
                     module,
-                    InitializerListValueType {
-                        __begin: &[
-                            mut_(ref_a(2, StrongAlias::<SharedFlagTag, bool>::from_move(false))),
-                            immut(ref_a(2, StrongAlias::<SharedFlagTag, bool>::from_move(false))),
-                        ] as *const [pair<ValueType, bool>; 2]
-                            as *const pair<ValueType, bool>,
-                        __size: 2,
-                    },
+                    initializer_list::of(&[
+                        mut_(ref_a(2, SharedFlag::new(false))),
+                        immut(ref_a(2, SharedFlag::new(false))),
+                    ]),
                     ModuleTypeIndex { base: TypeIndex { index: 0 } },
                     false,
-                    StrongAlias::<SharedFlagTag, bool>::from_move(false),
+                    SharedFlag::new(false),
                     false,
                 );
                 // 2
                 define_array(
                     module,
-                    immut(ref_s(0, StrongAlias::<SharedFlagTag, bool>::from_move(false))),
+                    immut(ref_s(0, SharedFlag::new(false))),
                     NO_SUPER_TYPE,
                     false,
-                    StrongAlias::<SharedFlagTag, bool>::from_move(false),
+                    SharedFlag::new(false),
                     false,
                 );
                 TypeCanonicalizer::add_recursive_group_wasm_module(get_type_canonicalizer(), module, 3);
                 // 3
                 define_array(
                     module,
-                    immut(ref_s(1, StrongAlias::<SharedFlagTag, bool>::from_move(false))),
+                    immut(ref_s(1, SharedFlag::new(false))),
                     ModuleTypeIndex { base: TypeIndex { index: 2 } },
                     false,
-                    StrongAlias::<SharedFlagTag, bool>::from_move(false),
+                    SharedFlag::new(false),
                     true,
                 );
                 // 4
                 define_struct(
                     module,
-                    InitializerListValueType {
-                        __begin: &[
-                            mut_(ref_a(2, StrongAlias::<SharedFlagTag, bool>::from_move(false))),
-                            immut(ref_a(3, StrongAlias::<SharedFlagTag, bool>::from_move(false))),
-                            immut(WASM_F64.to_value_type()),
-                        ] as *const [pair<ValueType, bool>; 3]
-                            as *const pair<ValueType, bool>,
-                        __size: 3,
-                    },
+                    initializer_list::of(&[
+                        mut_(ref_a(2, SharedFlag::new(false))),
+                        immut(ref_a(3, SharedFlag::new(false))),
+                        immut(WASM_F64.to_value_type()),
+                    ]),
                     ModuleTypeIndex { base: TypeIndex { index: 1 } },
                     false,
-                    StrongAlias::<SharedFlagTag, bool>::from_move(false),
+                    SharedFlag::new(false),
                     true,
                 );
                 // 5
                 define_struct(
                     module,
-                    InitializerListValueType {
-                        __begin: &[
-                            mut_(ref_null_a(2, StrongAlias::<SharedFlagTag, bool>::from_move(false))),
-                            immut(ref_a(2, StrongAlias::<SharedFlagTag, bool>::from_move(false))),
-                        ] as *const [pair<ValueType, bool>; 2]
-                            as *const pair<ValueType, bool>,
-                        __size: 2,
-                    },
+                    initializer_list::of(&[
+                        mut_(ref_null_a(2, SharedFlag::new(false))),
+                        immut(ref_a(2, SharedFlag::new(false))),
+                    ]),
                     NO_SUPER_TYPE,
                     false,
-                    StrongAlias::<SharedFlagTag, bool>::from_move(false),
+                    SharedFlag::new(false),
                     true,
                 );
                 // 6
@@ -358,7 +334,7 @@ impl WasmSubtypingTestSubtypingTest {
                     mut_(WASM_I32.to_value_type()),
                     NO_SUPER_TYPE,
                     false,
-                    StrongAlias::<SharedFlagTag, bool>::from_move(false),
+                    SharedFlag::new(false),
                     true,
                 );
                 // 7
@@ -367,39 +343,31 @@ impl WasmSubtypingTestSubtypingTest {
                     immut(WASM_I32.to_value_type()),
                     NO_SUPER_TYPE,
                     false,
-                    StrongAlias::<SharedFlagTag, bool>::from_move(false),
+                    SharedFlag::new(false),
                     true,
                 );
                 // 8
                 define_struct(
                     module,
-                    InitializerListValueType {
-                        __begin: &[
-                            mut_(WASM_I32.to_value_type()),
-                            immut(ref_null_s(8, StrongAlias::<SharedFlagTag, bool>::from_move(false))),
-                        ] as *const [pair<ValueType, bool>; 2]
-                            as *const pair<ValueType, bool>,
-                        __size: 2,
-                    },
+                    initializer_list::of(&[
+                        mut_(WASM_I32.to_value_type()),
+                        immut(ref_null_s(8, SharedFlag::new(false))),
+                    ]),
                     NO_SUPER_TYPE,
                     false,
-                    StrongAlias::<SharedFlagTag, bool>::from_move(false),
+                    SharedFlag::new(false),
                     true,
                 );
                 // 9
                 define_struct(
                     module,
-                    InitializerListValueType {
-                        __begin: &[
-                            mut_(WASM_I32.to_value_type()),
-                            immut(ref_null_s(8, StrongAlias::<SharedFlagTag, bool>::from_move(false))),
-                        ] as *const [pair<ValueType, bool>; 2]
-                            as *const pair<ValueType, bool>,
-                        __size: 2,
-                    },
+                    initializer_list::of(&[
+                        mut_(WASM_I32.to_value_type()),
+                        immut(ref_null_s(8, SharedFlag::new(false))),
+                    ]),
                     ModuleTypeIndex { base: TypeIndex { index: 8 } },
                     false,
-                    StrongAlias::<SharedFlagTag, bool>::from_move(false),
+                    SharedFlag::new(false),
                     true,
                 );
                 // 10
@@ -409,184 +377,121 @@ impl WasmSubtypingTestSubtypingTest {
                     initializer_list::<ValueType>::new(),
                     NO_SUPER_TYPE,
                     false,
-                    StrongAlias::<SharedFlagTag, bool>::from_move(false),
+                    SharedFlag::new(false),
                     true,
                 );
                 // 11
                 define_signature(
                     module,
-                    initializer_list::<ValueType> {
-                        __begin: &[WASM_I32.to_value_type()] as *const [ValueType; 1] as *const ValueType,
-                        __size: 1,
-                    },
-                    initializer_list::<ValueType> {
-                        __begin: &[WASM_I32.to_value_type()] as *const [ValueType; 1] as *const ValueType,
-                        __size: 1,
-                    },
+                    initializer_list::of(&[WASM_I32.to_value_type()]),
+                    initializer_list::of(&[WASM_I32.to_value_type()]),
                     NO_SUPER_TYPE,
                     false,
-                    StrongAlias::<SharedFlagTag, bool>::from_move(false),
+                    SharedFlag::new(false),
                     true,
                 );
                 // 12
                 define_signature(
                     module,
-                    initializer_list::<ValueType> {
-                        __begin: &[WASM_I32.to_value_type(), WASM_I32.to_value_type()] as *const [ValueType; 2]
-                            as *const ValueType,
-                        __size: 2,
-                    },
-                    initializer_list::<ValueType> {
-                        __begin: &[WASM_I32.to_value_type()] as *const [ValueType; 1] as *const ValueType,
-                        __size: 1,
-                    },
+                    initializer_list::of(&[WASM_I32.to_value_type(), WASM_I32.to_value_type()]),
+                    initializer_list::of(&[WASM_I32.to_value_type()]),
                     NO_SUPER_TYPE,
                     false,
-                    StrongAlias::<SharedFlagTag, bool>::from_move(false),
+                    SharedFlag::new(false),
                     true,
                 );
                 // 13
                 define_signature(
                     module,
-                    initializer_list::<ValueType> {
-                        __begin: &[ref_s(1, StrongAlias::<SharedFlagTag, bool>::from_move(false))]
-                            as *const [ValueType; 1] as *const ValueType,
-                        __size: 1,
-                    },
-                    initializer_list::<ValueType> {
-                        __begin: &[WASM_I32.to_value_type()] as *const [ValueType; 1] as *const ValueType,
-                        __size: 1,
-                    },
+                    initializer_list::of(&[ref_s(1, SharedFlag::new(false))]),
+                    initializer_list::of(&[WASM_I32.to_value_type()]),
                     NO_SUPER_TYPE,
                     false,
-                    StrongAlias::<SharedFlagTag, bool>::from_move(false),
+                    SharedFlag::new(false),
                     true,
                 );
                 // 14
                 define_signature(
                     module,
-                    initializer_list::<ValueType> {
-                        __begin: &[ref_s(0, StrongAlias::<SharedFlagTag, bool>::from_move(false))]
-                            as *const [ValueType; 1] as *const ValueType,
-                        __size: 1,
-                    },
-                    initializer_list::<ValueType> {
-                        __begin: &[WASM_I32.to_value_type()] as *const [ValueType; 1] as *const ValueType,
-                        __size: 1,
-                    },
+                    initializer_list::of(&[ref_s(0, SharedFlag::new(false))]),
+                    initializer_list::of(&[WASM_I32.to_value_type()]),
                     ModuleTypeIndex { base: TypeIndex { index: 13 } },
                     false,
-                    StrongAlias::<SharedFlagTag, bool>::from_move(false),
+                    SharedFlag::new(false),
                     true,
                 );
                 // 15
                 define_signature(
                     module,
-                    initializer_list::<ValueType> {
-                        __begin: &[ref_s(0, StrongAlias::<SharedFlagTag, bool>::from_move(false))]
-                            as *const [ValueType; 1] as *const ValueType,
-                        __size: 1,
-                    },
-                    initializer_list::<ValueType> {
-                        __begin: &[ref_s(0, StrongAlias::<SharedFlagTag, bool>::from_move(false))]
-                            as *const [ValueType; 1] as *const ValueType,
-                        __size: 1,
-                    },
+                    initializer_list::of(&[ref_s(0, SharedFlag::new(false))]),
+                    initializer_list::of(&[ref_s(0, SharedFlag::new(false))]),
                     NO_SUPER_TYPE,
                     false,
-                    StrongAlias::<SharedFlagTag, bool>::from_move(false),
+                    SharedFlag::new(false),
                     true,
                 );
                 // 16
                 define_signature(
                     module,
-                    initializer_list::<ValueType> {
-                        __begin: &[ref_s(0, StrongAlias::<SharedFlagTag, bool>::from_move(false))]
-                            as *const [ValueType; 1] as *const ValueType,
-                        __size: 1,
-                    },
-                    initializer_list::<ValueType> {
-                        __begin: &[ref_s(4, StrongAlias::<SharedFlagTag, bool>::from_move(false))]
-                            as *const [ValueType; 1] as *const ValueType,
-                        __size: 1,
-                    },
+                    initializer_list::of(&[ref_s(0, SharedFlag::new(false))]),
+                    initializer_list::of(&[ref_s(4, SharedFlag::new(false))]),
                     ModuleTypeIndex { base: TypeIndex { index: 15 } },
                     false,
-                    StrongAlias::<SharedFlagTag, bool>::from_move(false),
+                    SharedFlag::new(false),
                     true,
                 );
                 // 17
                 define_struct(
                     module,
-                    InitializerListValueType {
-                        __begin: &[
-                            mut_(WASM_I32.to_value_type()),
-                            immut(ref_null_s(17, StrongAlias::<SharedFlagTag, bool>::from_move(false))),
-                        ] as *const [pair<ValueType, bool>; 2]
-                            as *const pair<ValueType, bool>,
-                        __size: 2,
-                    },
+                    initializer_list::of(&[
+                        mut_(WASM_I32.to_value_type()),
+                        immut(ref_null_s(17, SharedFlag::new(false))),
+                    ]),
                     NO_SUPER_TYPE,
                     false,
-                    StrongAlias::<SharedFlagTag, bool>::from_move(false),
+                    SharedFlag::new(false),
                     true,
                 );
                 // Rec. group.
                 // 18
                 define_struct(
                     module,
-                    InitializerListValueType {
-                        __begin: &[
-                            mut_(WASM_I32.to_value_type()),
-                            immut(ref_null_s(17, StrongAlias::<SharedFlagTag, bool>::from_move(false))),
-                        ] as *const [pair<ValueType, bool>; 2]
-                            as *const pair<ValueType, bool>,
-                        __size: 2,
-                    },
+                    initializer_list::of(&[
+                        mut_(WASM_I32.to_value_type()),
+                        immut(ref_null_s(17, SharedFlag::new(false))),
+                    ]),
                     ModuleTypeIndex { base: TypeIndex { index: 17 } },
                     false,
-                    StrongAlias::<SharedFlagTag, bool>::from_move(false),
+                    SharedFlag::new(false),
                     false,
                 );
                 // 19
                 define_array(
                     module,
-                    mut_(ref_null_f(21, StrongAlias::<SharedFlagTag, bool>::from_move(false))),
+                    mut_(ref_null_f(21, SharedFlag::new(false))),
                     NO_SUPER_TYPE,
                     false,
-                    StrongAlias::<SharedFlagTag, bool>::from_move(false),
+                    SharedFlag::new(false),
                     false,
                 );
                 // 20
                 define_signature(
                     module,
-                    initializer_list::<ValueType> {
-                        __begin: &[WASM_I32.to_value_type()] as *const [ValueType; 1] as *const ValueType,
-                        __size: 1,
-                    },
-                    initializer_list::<ValueType> {
-                        __begin: &[WASM_I32.to_value_type()] as *const [ValueType; 1] as *const ValueType,
-                        __size: 1,
-                    },
+                    initializer_list::of(&[WASM_I32.to_value_type()]),
+                    initializer_list::of(&[WASM_I32.to_value_type()]),
                     NO_SUPER_TYPE,
                     false,
-                    StrongAlias::<SharedFlagTag, bool>::from_move(false),
+                    SharedFlag::new(false),
                     false,
                 );
                 // 21
                 define_signature(
                     module,
-                    initializer_list::<ValueType> {
-                        __begin: &[WASM_I32.to_value_type()] as *const [ValueType; 1] as *const ValueType,
-                        __size: 1,
-                    },
-                    initializer_list::<ValueType> {
-                        __begin: &[WASM_I32.to_value_type()] as *const [ValueType; 1] as *const ValueType,
-                        __size: 1,
-                    },
+                    initializer_list::of(&[WASM_I32.to_value_type()]),
+                    initializer_list::of(&[WASM_I32.to_value_type()]),
                     ModuleTypeIndex { base: TypeIndex { index: 20 } },
                     false,
-                    StrongAlias::<SharedFlagTag, bool>::from_move(false),
+                    SharedFlag::new(false),
                     false,
                 );
                 TypeCanonicalizer::add_recursive_group_wasm_module(get_type_canonicalizer(), module, 4);
@@ -594,58 +499,42 @@ impl WasmSubtypingTestSubtypingTest {
                 // 22
                 define_struct(
                     module,
-                    InitializerListValueType {
-                        __begin: &[
-                            mut_(WASM_I32.to_value_type()),
-                            immut(ref_null_s(17, StrongAlias::<SharedFlagTag, bool>::from_move(false))),
-                        ] as *const [pair<ValueType, bool>; 2]
-                            as *const pair<ValueType, bool>,
-                        __size: 2,
-                    },
+                    initializer_list::of(&[
+                        mut_(WASM_I32.to_value_type()),
+                        immut(ref_null_s(17, SharedFlag::new(false))),
+                    ]),
                     ModuleTypeIndex { base: TypeIndex { index: 17 } },
                     false,
-                    StrongAlias::<SharedFlagTag, bool>::from_move(false),
+                    SharedFlag::new(false),
                     false,
                 );
                 // 23
                 define_array(
                     module,
-                    mut_(ref_null_f(25, StrongAlias::<SharedFlagTag, bool>::from_move(false))),
+                    mut_(ref_null_f(25, SharedFlag::new(false))),
                     NO_SUPER_TYPE,
                     false,
-                    StrongAlias::<SharedFlagTag, bool>::from_move(false),
+                    SharedFlag::new(false),
                     false,
                 );
                 // 24
                 define_signature(
                     module,
-                    initializer_list::<ValueType> {
-                        __begin: &[WASM_I32.to_value_type()] as *const [ValueType; 1] as *const ValueType,
-                        __size: 1,
-                    },
-                    initializer_list::<ValueType> {
-                        __begin: &[WASM_I32.to_value_type()] as *const [ValueType; 1] as *const ValueType,
-                        __size: 1,
-                    },
+                    initializer_list::of(&[WASM_I32.to_value_type()]),
+                    initializer_list::of(&[WASM_I32.to_value_type()]),
                     NO_SUPER_TYPE,
                     false,
-                    StrongAlias::<SharedFlagTag, bool>::from_move(false),
+                    SharedFlag::new(false),
                     false,
                 );
                 // 25
                 define_signature(
                     module,
-                    initializer_list::<ValueType> {
-                        __begin: &[WASM_I32.to_value_type()] as *const [ValueType; 1] as *const ValueType,
-                        __size: 1,
-                    },
-                    initializer_list::<ValueType> {
-                        __begin: &[WASM_I32.to_value_type()] as *const [ValueType; 1] as *const ValueType,
-                        __size: 1,
-                    },
+                    initializer_list::of(&[WASM_I32.to_value_type()]),
+                    initializer_list::of(&[WASM_I32.to_value_type()]),
                     ModuleTypeIndex { base: TypeIndex { index: 24 } },
                     false,
-                    StrongAlias::<SharedFlagTag, bool>::from_move(false),
+                    SharedFlag::new(false),
                     false,
                 );
                 TypeCanonicalizer::add_recursive_group_wasm_module(get_type_canonicalizer(), module, 4);
@@ -654,265 +543,182 @@ impl WasmSubtypingTestSubtypingTest {
                 // 26
                 define_struct(
                     module,
-                    InitializerListValueType {
-                        __begin: &[
-                            mut_(WASM_I32.to_value_type()),
-                            immut(ref_null_s(17, StrongAlias::<SharedFlagTag, bool>::from_move(false))),
-                        ] as *const [pair<ValueType, bool>; 2]
-                            as *const pair<ValueType, bool>,
-                        __size: 2,
-                    },
+                    initializer_list::of(&[
+                        mut_(WASM_I32.to_value_type()),
+                        immut(ref_null_s(17, SharedFlag::new(false))),
+                    ]),
                     ModuleTypeIndex { base: TypeIndex { index: 17 } },
                     false,
-                    StrongAlias::<SharedFlagTag, bool>::from_move(false),
+                    SharedFlag::new(false),
                     false,
                 );
                 // 27
                 define_array(
                     module,
-                    mut_(ref_null_f(29, StrongAlias::<SharedFlagTag, bool>::from_move(false))),
+                    mut_(ref_null_f(29, SharedFlag::new(false))),
                     NO_SUPER_TYPE,
                     false,
-                    StrongAlias::<SharedFlagTag, bool>::from_move(false),
+                    SharedFlag::new(false),
                     false,
                 );
                 // 28
                 define_signature(
                     module,
-                    initializer_list::<ValueType> {
-                        __begin: &[WASM_I32.to_value_type()] as *const [ValueType; 1] as *const ValueType,
-                        __size: 1,
-                    },
-                    initializer_list::<ValueType> {
-                        __begin: &[WASM_I32.to_value_type()] as *const [ValueType; 1] as *const ValueType,
-                        __size: 1,
-                    },
+                    initializer_list::of(&[WASM_I32.to_value_type()]),
+                    initializer_list::of(&[WASM_I32.to_value_type()]),
                     NO_SUPER_TYPE,
                     false,
-                    StrongAlias::<SharedFlagTag, bool>::from_move(false),
+                    SharedFlag::new(false),
                     false,
                 );
                 // 29
                 define_signature(
                     module,
-                    initializer_list::<ValueType> {
-                        __begin: &[WASM_I32.to_value_type()] as *const [ValueType; 1] as *const ValueType,
-                        __size: 1,
-                    },
-                    initializer_list::<ValueType> {
-                        __begin: &[WASM_I32.to_value_type()] as *const [ValueType; 1] as *const ValueType,
-                        __size: 1,
-                    },
+                    initializer_list::of(&[WASM_I32.to_value_type()]),
+                    initializer_list::of(&[WASM_I32.to_value_type()]),
                     ModuleTypeIndex { base: TypeIndex { index: 20 } },
                     false,
-                    StrongAlias::<SharedFlagTag, bool>::from_move(false),
+                    SharedFlag::new(false),
                     false,
                 );
                 TypeCanonicalizer::add_recursive_group_wasm_module(get_type_canonicalizer(), module, 4);
                 // 30
                 define_struct(
                     module,
-                    InitializerListValueType {
-                        __begin: &[
-                            mut_(WASM_I32.to_value_type()),
-                            immut(ref_null_s(18, StrongAlias::<SharedFlagTag, bool>::from_move(false))),
-                        ] as *const [pair<ValueType, bool>; 2]
-                            as *const pair<ValueType, bool>,
-                        __size: 2,
-                    },
+                    initializer_list::of(&[
+                        mut_(WASM_I32.to_value_type()),
+                        immut(ref_null_s(18, SharedFlag::new(false))),
+                    ]),
                     ModuleTypeIndex { base: TypeIndex { index: 18 } },
                     false,
-                    StrongAlias::<SharedFlagTag, bool>::from_move(false),
+                    SharedFlag::new(false),
                     true,
                 );
                 // 31
                 define_struct(
                     module,
-                    InitializerListValueType {
-                        __begin: &[
-                            mut_(ref_a(2, StrongAlias::<SharedFlagTag, bool>::from_move(false))),
-                            immut(ref_null_a(2, StrongAlias::<SharedFlagTag, bool>::from_move(false))),
-                            immut(WASM_S128.to_value_type()),
-                        ] as *const [pair<ValueType, bool>; 3]
-                            as *const pair<ValueType, bool>,
-                        __size: 3,
-                    },
+                    initializer_list::of(&[
+                        mut_(ref_a(2, SharedFlag::new(false))),
+                        immut(ref_null_a(2, SharedFlag::new(false))),
+                        immut(WASM_S128.to_value_type()),
+                    ]),
                     ModuleTypeIndex { base: TypeIndex { index: 1 } },
                     false,
-                    StrongAlias::<SharedFlagTag, bool>::from_move(false),
+                    SharedFlag::new(false),
                     true,
                 );
                 // Final types
                 // 32
                 define_struct(
                     module,
-                    InitializerListValueType {
-                        __begin: &[mut_(WASM_I32.to_value_type())] as *const [pair<ValueType, bool>; 1]
-                            as *const pair<ValueType, bool>,
-                        __size: 1,
-                    },
+                    initializer_list::of(&[mut_(WASM_I32.to_value_type())]),
                     NO_SUPER_TYPE,
                     true,
-                    StrongAlias::<SharedFlagTag, bool>::from_move(false),
+                    SharedFlag::new(false),
                     true,
                 );
                 // 33
                 define_struct(
                     module,
-                    InitializerListValueType {
-                        __begin: &[mut_(WASM_I32.to_value_type()), mut_(WASM_I64.to_value_type())]
-                            as *const [pair<ValueType, bool>; 2]
-                            as *const pair<ValueType, bool>,
-                        __size: 2,
-                    },
+                    initializer_list::of(&[mut_(WASM_I32.to_value_type()), mut_(WASM_I64.to_value_type())]),
                     ModuleTypeIndex { base: TypeIndex { index: 32 } },
                     true,
-                    StrongAlias::<SharedFlagTag, bool>::from_move(false),
+                    SharedFlag::new(false),
                     true,
                 );
                 // 34
                 define_struct(
                     module,
-                    InitializerListValueType {
-                        __begin: &[mut_(WASM_I32.to_value_type())] as *const [pair<ValueType, bool>; 1]
-                            as *const pair<ValueType, bool>,
-                        __size: 1,
-                    },
+                    initializer_list::of(&[mut_(WASM_I32.to_value_type())]),
                     NO_SUPER_TYPE,
                     true,
-                    StrongAlias::<SharedFlagTag, bool>::from_move(false),
+                    SharedFlag::new(false),
                     true,
                 );
                 // 35
                 define_struct(
                     module,
-                    InitializerListValueType {
-                        __begin: &[mut_(WASM_I32.to_value_type())] as *const [pair<ValueType, bool>; 1]
-                            as *const pair<ValueType, bool>,
-                        __size: 1,
-                    },
+                    initializer_list::of(&[mut_(WASM_I32.to_value_type())]),
                     NO_SUPER_TYPE,
                     false,
-                    StrongAlias::<SharedFlagTag, bool>::from_move(false),
+                    SharedFlag::new(false),
                     true,
                 );
                 // Shared types.
                 // 36
                 define_struct(
                     module,
-                    InitializerListValueType {
-                        __begin: &[mut_(WASM_I32.to_value_type())] as *const [pair<ValueType, bool>; 1]
-                            as *const pair<ValueType, bool>,
-                        __size: 1,
-                    },
+                    initializer_list::of(&[mut_(WASM_I32.to_value_type())]),
                     NO_SUPER_TYPE,
                     false,
-                    StrongAlias::<SharedFlagTag, bool>::from_move(false),
+                    SharedFlag::new(false),
                     true,
                 );
                 // 37
                 define_struct(
                     module,
-                    InitializerListValueType {
-                        __begin: &[mut_(WASM_I32.to_value_type()), mut_(WASM_I64.to_value_type())]
-                            as *const [pair<ValueType, bool>; 2]
-                            as *const pair<ValueType, bool>,
-                        __size: 2,
-                    },
+                    initializer_list::of(&[mut_(WASM_I32.to_value_type()), mut_(WASM_I64.to_value_type())]),
                     ModuleTypeIndex { base: TypeIndex { index: 36 } },
                     false,
-                    StrongAlias::<SharedFlagTag, bool>::from_move(false),
+                    SharedFlag::new(false),
                     true,
                 );
                 // 38
                 define_struct(
                     module,
-                    InitializerListValueType {
-                        __begin: &[mut_(WASM_I32.to_value_type())] as *const [pair<ValueType, bool>; 1]
-                            as *const pair<ValueType, bool>,
-                        __size: 1,
-                    },
+                    initializer_list::of(&[mut_(WASM_I32.to_value_type())]),
                     NO_SUPER_TYPE,
                     false,
-                    StrongAlias::<SharedFlagTag, bool>::from_move(true),
+                    SharedFlag::new(true),
                     true,
                 );
                 // 39
                 define_struct(
                     module,
-                    InitializerListValueType {
-                        __begin: &[mut_(WASM_I32.to_value_type()), mut_(WASM_I64.to_value_type())]
-                            as *const [pair<ValueType, bool>; 2]
-                            as *const pair<ValueType, bool>,
-                        __size: 2,
-                    },
+                    initializer_list::of(&[mut_(WASM_I32.to_value_type()), mut_(WASM_I64.to_value_type())]),
                     ModuleTypeIndex { base: TypeIndex { index: 38 } },
                     false,
-                    StrongAlias::<SharedFlagTag, bool>::from_move(true),
+                    SharedFlag::new(true),
                     true,
                 );
                 // 40
                 define_struct(
                     module,
-                    InitializerListValueType {
-                        __begin: &[mut_(WASM_I32.to_value_type())] as *const [pair<ValueType, bool>; 1]
-                            as *const pair<ValueType, bool>,
-                        __size: 1,
-                    },
+                    initializer_list::of(&[mut_(WASM_I32.to_value_type())]),
                     NO_SUPER_TYPE,
                     false,
-                    StrongAlias::<SharedFlagTag, bool>::from_move(true),
+                    SharedFlag::new(true),
                     true,
                 );
                 // 41
                 define_signature(
                     module,
-                    initializer_list::<ValueType> {
-                        __begin: &[WASM_I32.to_value_type()] as *const [ValueType; 1] as *const ValueType,
-                        __size: 1,
-                    },
-                    initializer_list::<ValueType> {
-                        __begin: &[WASM_I32.to_value_type()] as *const [ValueType; 1] as *const ValueType,
-                        __size: 1,
-                    },
+                    initializer_list::of(&[WASM_I32.to_value_type()]),
+                    initializer_list::of(&[WASM_I32.to_value_type()]),
                     NO_SUPER_TYPE,
                     false,
-                    StrongAlias::<SharedFlagTag, bool>::from_move(true),
+                    SharedFlag::new(true),
                     true,
                 );
                 // Continuation types (switching group)
                 // 42
                 define_signature(
                     module,
-                    initializer_list::<ValueType> {
-                        __begin: &[WASM_I32.to_value_type()] as *const [ValueType; 1] as *const ValueType,
-                        __size: 1,
-                    },
-                    initializer_list::<ValueType> {
-                        __begin: &[ref_null_c(45, StrongAlias::<SharedFlagTag, bool>::from_move(false))]
-                            as *const [ValueType; 1] as *const ValueType,
-                        __size: 1,
-                    },
+                    initializer_list::of(&[WASM_I32.to_value_type()]),
+                    initializer_list::of(&[ref_null_c(45, SharedFlag::new(false))]),
                     NO_SUPER_TYPE,
                     false,
-                    StrongAlias::<SharedFlagTag, bool>::from_move(false),
+                    SharedFlag::new(false),
                     false,
                 );
                 // 43
                 define_signature(
                     module,
-                    initializer_list::<ValueType> {
-                        __begin: &[ref_null_c(44, StrongAlias::<SharedFlagTag, bool>::from_move(false))]
-                            as *const [ValueType; 1] as *const ValueType,
-                        __size: 1,
-                    },
-                    initializer_list::<ValueType> {
-                        __begin: &[WASM_I32.to_value_type()] as *const [ValueType; 1] as *const ValueType,
-                        __size: 1,
-                    },
+                    initializer_list::of(&[ref_null_c(44, SharedFlag::new(false))]),
+                    initializer_list::of(&[WASM_I32.to_value_type()]),
                     NO_SUPER_TYPE,
                     false,
-                    StrongAlias::<SharedFlagTag, bool>::from_move(false),
+                    SharedFlag::new(false),
                     false,
                 );
                 // 44
@@ -921,7 +727,7 @@ impl WasmSubtypingTestSubtypingTest {
                     ModuleTypeIndex { base: TypeIndex { index: 42 } },
                     NO_SUPER_TYPE,
                     false,
-                    StrongAlias::<SharedFlagTag, bool>::from_move(false),
+                    SharedFlag::new(false),
                 );
                 // 45
                 define_cont(
@@ -929,7 +735,7 @@ impl WasmSubtypingTestSubtypingTest {
                     ModuleTypeIndex { base: TypeIndex { index: 43 } },
                     NO_SUPER_TYPE,
                     false,
-                    StrongAlias::<SharedFlagTag, bool>::from_move(false),
+                    SharedFlag::new(false),
                 );
                 TypeCanonicalizer::add_recursive_group_wasm_module(get_type_canonicalizer(), module, 4);
                 // Continuation types, functions outside the group
@@ -939,7 +745,7 @@ impl WasmSubtypingTestSubtypingTest {
                     ModuleTypeIndex { base: TypeIndex { index: 42 } },
                     NO_SUPER_TYPE,
                     false,
-                    StrongAlias::<SharedFlagTag, bool>::from_move(false),
+                    SharedFlag::new(false),
                 );
                 // 47
                 define_cont(
@@ -947,7 +753,7 @@ impl WasmSubtypingTestSubtypingTest {
                     ModuleTypeIndex { base: TypeIndex { index: 43 } },
                     ModuleTypeIndex { base: TypeIndex { index: 45 } },
                     false,
-                    StrongAlias::<SharedFlagTag, bool>::from_move(false),
+                    SharedFlag::new(false),
                 );
                 TypeCanonicalizer::add_recursive_group_wasm_module(get_type_canonicalizer(), module, 2);
             }
@@ -1027,20 +833,16 @@ impl WasmSubtypingTestSubtypingTest {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t, Message);
-                            rt::temp!(t_2, basic_string<i8>);
+                            rt::temp!(t_2, string);
                             rt::temp!(t_3, AssertHelper);
                             Message::construct(t.p());
                             let a = t.live() as *const Message;
                             AssertHelper::construct_string_view(
                                 t_3.p(),
                                 TestPartResultType::NonFatalFailure,
-                                basic_string_view::<i8, CharTraitsI8> {
-                                    __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                                    __size: 47,
-                                    _of: std::marker::PhantomData,
-                                },
+                                string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                                 305,
-                                <basic_string<i8>>::to_string_view({
+                                string::to_string_view({
                                     get_bool_assertion_failure_message(
                                         t_2.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -1068,20 +870,16 @@ impl WasmSubtypingTestSubtypingTest {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t, Message);
-                            rt::temp!(t_2, basic_string<i8>);
+                            rt::temp!(t_2, string);
                             rt::temp!(t_3, AssertHelper);
                             Message::construct(t.p());
                             let a = t.live() as *const Message;
                             AssertHelper::construct_string_view(
                                 t_3.p(),
                                 TestPartResultType::NonFatalFailure,
-                                basic_string_view::<i8, CharTraitsI8> {
-                                    __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                                    __size: 47,
-                                    _of: std::marker::PhantomData,
-                                },
+                                string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                                 305,
-                                <basic_string<i8>>::to_string_view({
+                                string::to_string_view({
                                     get_bool_assertion_failure_message(
                                         t_2.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -1109,20 +907,16 @@ impl WasmSubtypingTestSubtypingTest {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t, Message);
-                            rt::temp!(t_2, basic_string<i8>);
+                            rt::temp!(t_2, string);
                             rt::temp!(t_3, AssertHelper);
                             Message::construct(t.p());
                             let a = t.live() as *const Message;
                             AssertHelper::construct_string_view(
                                 t_3.p(),
                                 TestPartResultType::NonFatalFailure,
-                                basic_string_view::<i8, CharTraitsI8> {
-                                    __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                                    __size: 47,
-                                    _of: std::marker::PhantomData,
-                                },
+                                string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                                 306,
-                                <basic_string<i8>>::to_string_view({
+                                string::to_string_view({
                                     get_bool_assertion_failure_message(
                                         t_2.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -1150,20 +944,16 @@ impl WasmSubtypingTestSubtypingTest {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t, Message);
-                            rt::temp!(t_2, basic_string<i8>);
+                            rt::temp!(t_2, string);
                             rt::temp!(t_3, AssertHelper);
                             Message::construct(t.p());
                             let a = t.live() as *const Message;
                             AssertHelper::construct_string_view(
                                 t_3.p(),
                                 TestPartResultType::NonFatalFailure,
-                                basic_string_view::<i8, CharTraitsI8> {
-                                    __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                                    __size: 47,
-                                    _of: std::marker::PhantomData,
-                                },
+                                string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                                 306,
-                                <basic_string<i8>>::to_string_view({
+                                string::to_string_view({
                                     get_bool_assertion_failure_message(
                                         t_2.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -1182,18 +972,14 @@ impl WasmSubtypingTestSubtypingTest {
         }
         for ref_type in rt::values_in(REF_TYPES.p()) {
             let inexact_ref_type = ref_type.as_exact(Exactness::AnySubtype);
-            let is_defined_func = inexact_ref_type
-                .eq(ref_null_f(11, StrongAlias::<SharedFlagTag, bool>::from_move(false)))
-                || inexact_ref_type.eq(ref_f(11, StrongAlias::<SharedFlagTag, bool>::from_move(false)));
-            let is_defined_struct = inexact_ref_type
-                .eq(ref_null_s(0, StrongAlias::<SharedFlagTag, bool>::from_move(false)))
-                || inexact_ref_type.eq(ref_s(0, StrongAlias::<SharedFlagTag, bool>::from_move(false)));
-            let is_defined_array = inexact_ref_type
-                .eq(ref_null_a(2, StrongAlias::<SharedFlagTag, bool>::from_move(false)))
-                || inexact_ref_type.eq(ref_a(2, StrongAlias::<SharedFlagTag, bool>::from_move(false)));
-            let is_defined_cont = inexact_ref_type
-                .eq(ref_null_c(44, StrongAlias::<SharedFlagTag, bool>::from_move(false)))
-                || inexact_ref_type.eq(ref_c(44, StrongAlias::<SharedFlagTag, bool>::from_move(false)));
+            let is_defined_func = inexact_ref_type.eq(ref_null_f(11, SharedFlag::new(false)))
+                || inexact_ref_type.eq(ref_f(11, SharedFlag::new(false)));
+            let is_defined_struct = inexact_ref_type.eq(ref_null_s(0, SharedFlag::new(false)))
+                || inexact_ref_type.eq(ref_s(0, SharedFlag::new(false)));
+            let is_defined_array = inexact_ref_type.eq(ref_null_a(2, SharedFlag::new(false)))
+                || inexact_ref_type.eq(ref_a(2, SharedFlag::new(false)));
+            let is_defined_cont = inexact_ref_type.eq(ref_null_c(44, SharedFlag::new(false)))
+                || inexact_ref_type.eq(ref_c(44, SharedFlag::new(false)));
             let is_extern = WASM_EXTERN_REF.base.eq(ref_type)
                 || WASM_NULL_EXTERN_REF.base.eq(ref_type)
                 || WASM_REF_NULL_EXTERN_STRING.base.eq(ref_type);
@@ -1208,14 +994,14 @@ impl WasmSubtypingTestSubtypingTest {
             let is_waitqueue = WASM_WAITQUEUE_REF.base.eq(ref_type) || WASM_NULL_WAITQUEUE_REF.base.eq(ref_type);
             rt::local!(gtest_trace, ScopedTrace);
             {
-                rt::temp!(t, basic_string<i8>);
-                rt::temp!(t_2, basic_string<i8>);
+                rt::temp!(t, string);
+                rt::temp!(t_2, string);
                 ScopedTrace::construct_string(
                     gtest_trace,
                     c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                     335,
                     {
-                        add_str_move(t_2.p(), c"ref_type: ".as_ptr(), {
+                        add_str(t_2.p(), c"ref_type: ".as_ptr(), {
                             ValueTypeBase::name(t.p(), &raw const ref_type.base);
                             t.live()
                         });
@@ -1462,20 +1248,16 @@ impl WasmSubtypingTestSubtypingTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                                __size: 47,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                             353,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1503,20 +1285,16 @@ impl WasmSubtypingTestSubtypingTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                                __size: 47,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                             353,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -2163,20 +1941,16 @@ impl WasmSubtypingTestSubtypingTest {
                         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                             {
                                 rt::temp!(t, Message);
-                                rt::temp!(t_2, basic_string<i8>);
+                                rt::temp!(t_2, string);
                                 rt::temp!(t_3, AssertHelper);
                                 Message::construct(t.p());
                                 let a = t.live() as *const Message;
                                 AssertHelper::construct_string_view(
                                     t_3.p(),
                                     TestPartResultType::NonFatalFailure,
-                                    basic_string_view::<i8, CharTraitsI8> {
-                                        __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                                        __size: 47,
-                                        _of: std::marker::PhantomData,
-                                    },
+                                    string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                                     386,
-                                    <basic_string<i8>>::to_string_view({
+                                    string::to_string_view({
                                         get_bool_assertion_failure_message(
                                             t_2.p(),
                                             &raw const gtest_are_.assertion_result,
@@ -2204,20 +1978,16 @@ impl WasmSubtypingTestSubtypingTest {
                         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                             {
                                 rt::temp!(t, Message);
-                                rt::temp!(t_2, basic_string<i8>);
+                                rt::temp!(t_2, string);
                                 rt::temp!(t_3, AssertHelper);
                                 Message::construct(t.p());
                                 let a = t.live() as *const Message;
                                 AssertHelper::construct_string_view(
                                     t_3.p(),
                                     TestPartResultType::NonFatalFailure,
-                                    basic_string_view::<i8, CharTraitsI8> {
-                                        __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                                        __size: 47,
-                                        _of: std::marker::PhantomData,
-                                    },
+                                    string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                                     387,
-                                    <basic_string<i8>>::to_string_view({
+                                    string::to_string_view({
                                         get_bool_assertion_failure_message(
                                             t_2.p(),
                                             &raw const gtest_are_.assertion_result,
@@ -2246,20 +2016,16 @@ impl WasmSubtypingTestSubtypingTest {
                         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                             {
                                 rt::temp!(t, Message);
-                                rt::temp!(t_2, basic_string<i8>);
+                                rt::temp!(t_2, string);
                                 rt::temp!(t_3, AssertHelper);
                                 Message::construct(t.p());
                                 let a = t.live() as *const Message;
                                 AssertHelper::construct_string_view(
                                     t_3.p(),
                                     TestPartResultType::NonFatalFailure,
-                                    basic_string_view::<i8, CharTraitsI8> {
-                                        __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                                        __size: 47,
-                                        _of: std::marker::PhantomData,
-                                    },
+                                    string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                                     389,
-                                    <basic_string<i8>>::to_string_view({
+                                    string::to_string_view({
                                         get_bool_assertion_failure_message(
                                             t_2.p(),
                                             &raw const gtest_are_.assertion_result,
@@ -2287,20 +2053,16 @@ impl WasmSubtypingTestSubtypingTest {
                         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                             {
                                 rt::temp!(t, Message);
-                                rt::temp!(t_2, basic_string<i8>);
+                                rt::temp!(t_2, string);
                                 rt::temp!(t_3, AssertHelper);
                                 Message::construct(t.p());
                                 let a = t.live() as *const Message;
                                 AssertHelper::construct_string_view(
                                     t_3.p(),
                                     TestPartResultType::NonFatalFailure,
-                                    basic_string_view::<i8, CharTraitsI8> {
-                                        __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                                        __size: 47,
-                                        _of: std::marker::PhantomData,
-                                    },
+                                    string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                                     390,
-                                    <basic_string<i8>>::to_string_view({
+                                    string::to_string_view({
                                         get_bool_assertion_failure_message(
                                             t_2.p(),
                                             &raw const gtest_are_.assertion_result,
@@ -2325,10 +2087,7 @@ impl WasmSubtypingTestSubtypingTest {
             *(&raw mut t as *mut IndependentHeapType).add(1) = WASM_I31_REF;
             *(&raw mut t as *mut IndependentHeapType).add(2) = WASM_ARRAY_REF;
             *(&raw mut t as *mut IndependentHeapType).add(3) = WASM_EXN_REF;
-            let range = initializer_list::<IndependentHeapType> {
-                __begin: &raw mut t as *const IndependentHeapType,
-                __size: 4,
-            };
+            let range = initializer_list::<IndependentHeapType>::of(&raw mut t);
             for at_8 in rt::each(range.begin(), range.end()) {
                 let type_1 = (*at_8).base.to_value_type();
                 {
@@ -2337,10 +2096,7 @@ impl WasmSubtypingTestSubtypingTest {
                     *(&raw mut t_2 as *mut IndependentHeapType).add(1) = WASM_I31_REF;
                     *(&raw mut t_2 as *mut IndependentHeapType).add(2) = WASM_ARRAY_REF;
                     *(&raw mut t_2 as *mut IndependentHeapType).add(3) = WASM_EXN_REF;
-                    let range_2 = initializer_list::<IndependentHeapType> {
-                        __begin: &raw mut t_2 as *const IndependentHeapType,
-                        __size: 4,
-                    };
+                    let range_2 = initializer_list::<IndependentHeapType>::of(&raw mut t_2);
                     for at_9 in rt::each(range_2.begin(), range_2.end()) {
                         let type_2 = (*at_9).base.to_value_type();
                         {
@@ -2407,8 +2163,8 @@ impl WasmSubtypingTestSubtypingTest {
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(valid_subtype_definition(
-                        ref_s(0, StrongAlias::<SharedFlagTag, bool>::from_move(false)).ref_index(),
-                        ref_a(2, StrongAlias::<SharedFlagTag, bool>::from_move(false)).ref_index(),
+                        ref_s(0, SharedFlag::new(false)).ref_index(),
+                        ref_a(2, SharedFlag::new(false)).ref_index(),
                         module1
                     )),
                     expected_result: false
@@ -2417,20 +2173,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         405,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2450,8 +2202,8 @@ impl WasmSubtypingTestSubtypingTest {
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(valid_subtype_definition(
-                        ref_null_a(3, StrongAlias::<SharedFlagTag, bool>::from_move(false)).ref_index(),
-                        ref_null_s(1, StrongAlias::<SharedFlagTag, bool>::from_move(false)).ref_index(),
+                        ref_null_a(3, SharedFlag::new(false)).ref_index(),
+                        ref_null_s(1, SharedFlag::new(false)).ref_index(),
                         module1
                     )),
                     expected_result: false
@@ -2460,20 +2212,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         406,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2495,8 +2243,8 @@ impl WasmSubtypingTestSubtypingTest {
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(valid_subtype_definition(
-                        ref_s(0, StrongAlias::<SharedFlagTag, bool>::from_move(false)).ref_index(),
-                        ref_null_s(0, StrongAlias::<SharedFlagTag, bool>::from_move(false)).ref_index(),
+                        ref_s(0, SharedFlag::new(false)).ref_index(),
+                        ref_null_s(0, SharedFlag::new(false)).ref_index(),
                         module1
                     )),
                     expected_result: true
@@ -2505,20 +2253,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         408,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2539,8 +2283,8 @@ impl WasmSubtypingTestSubtypingTest {
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(is_subtype_of_value_type(
-                        ref_s(0, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
-                        ref_null_s(0, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
+                        ref_s(0, SharedFlag::new(false)),
+                        ref_null_s(0, SharedFlag::new(false)),
                         module1
                     )),
                     expected_result: true
@@ -2549,20 +2293,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         408,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2582,8 +2322,8 @@ impl WasmSubtypingTestSubtypingTest {
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(is_subtype_of_value_type_with_super_module(
-                        ref_s(0, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
-                        ref_null_s(0, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
+                        ref_s(0, SharedFlag::new(false)),
+                        ref_null_s(0, SharedFlag::new(false)),
                         module1,
                         module2
                     )),
@@ -2593,20 +2333,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         408,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2626,8 +2362,8 @@ impl WasmSubtypingTestSubtypingTest {
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(valid_subtype_definition(
-                        ref_a(2, StrongAlias::<SharedFlagTag, bool>::from_move(false)).ref_index(),
-                        ref_null_a(2, StrongAlias::<SharedFlagTag, bool>::from_move(false)).ref_index(),
+                        ref_a(2, SharedFlag::new(false)).ref_index(),
+                        ref_null_a(2, SharedFlag::new(false)).ref_index(),
                         module1
                     )),
                     expected_result: true
@@ -2636,20 +2372,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         409,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2670,8 +2402,8 @@ impl WasmSubtypingTestSubtypingTest {
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(is_subtype_of_value_type(
-                        ref_a(2, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
-                        ref_null_a(2, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
+                        ref_a(2, SharedFlag::new(false)),
+                        ref_null_a(2, SharedFlag::new(false)),
                         module1
                     )),
                     expected_result: true
@@ -2680,20 +2412,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         409,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2713,8 +2441,8 @@ impl WasmSubtypingTestSubtypingTest {
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(is_subtype_of_value_type_with_super_module(
-                        ref_a(2, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
-                        ref_null_a(2, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
+                        ref_a(2, SharedFlag::new(false)),
+                        ref_null_a(2, SharedFlag::new(false)),
                         module1,
                         module2
                     )),
@@ -2724,20 +2452,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         409,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2758,8 +2482,8 @@ impl WasmSubtypingTestSubtypingTest {
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(is_subtype_of_value_type(
-                        ref_null_s(0, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
-                        ref_s(0, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
+                        ref_null_s(0, SharedFlag::new(false)),
+                        ref_s(0, SharedFlag::new(false)),
                         module1
                     )),
                     expected_result: false
@@ -2768,20 +2492,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         411,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2801,8 +2521,8 @@ impl WasmSubtypingTestSubtypingTest {
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(is_subtype_of_value_type_with_super_module(
-                        ref_null_s(0, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
-                        ref_s(0, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
+                        ref_null_s(0, SharedFlag::new(false)),
+                        ref_s(0, SharedFlag::new(false)),
                         module1,
                         module2
                     )),
@@ -2812,20 +2532,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         411,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2845,8 +2561,8 @@ impl WasmSubtypingTestSubtypingTest {
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(is_subtype_of_value_type(
-                        ref_null_a(2, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
-                        ref_a(2, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
+                        ref_null_a(2, SharedFlag::new(false)),
+                        ref_a(2, SharedFlag::new(false)),
                         module1
                     )),
                     expected_result: false
@@ -2855,20 +2571,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         412,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2888,8 +2600,8 @@ impl WasmSubtypingTestSubtypingTest {
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(is_subtype_of_value_type_with_super_module(
-                        ref_null_a(2, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
-                        ref_a(2, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
+                        ref_null_a(2, SharedFlag::new(false)),
+                        ref_a(2, SharedFlag::new(false)),
                         module1,
                         module2
                     )),
@@ -2899,20 +2611,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         412,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2934,8 +2642,8 @@ impl WasmSubtypingTestSubtypingTest {
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(valid_subtype_definition(
-                        ref_a(3, StrongAlias::<SharedFlagTag, bool>::from_move(false)).ref_index(),
-                        ref_null_a(2, StrongAlias::<SharedFlagTag, bool>::from_move(false)).ref_index(),
+                        ref_a(3, SharedFlag::new(false)).ref_index(),
+                        ref_null_a(2, SharedFlag::new(false)).ref_index(),
                         module1
                     )),
                     expected_result: true
@@ -2944,20 +2652,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         415,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2978,8 +2682,8 @@ impl WasmSubtypingTestSubtypingTest {
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(is_subtype_of_value_type(
-                        ref_a(3, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
-                        ref_null_a(2, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
+                        ref_a(3, SharedFlag::new(false)),
+                        ref_null_a(2, SharedFlag::new(false)),
                         module1
                     )),
                     expected_result: true
@@ -2988,20 +2692,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         415,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3021,8 +2721,8 @@ impl WasmSubtypingTestSubtypingTest {
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(is_subtype_of_value_type_with_super_module(
-                        ref_a(3, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
-                        ref_null_a(2, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
+                        ref_a(3, SharedFlag::new(false)),
+                        ref_null_a(2, SharedFlag::new(false)),
                         module1,
                         module2
                     )),
@@ -3032,20 +2732,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         415,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3066,8 +2762,8 @@ impl WasmSubtypingTestSubtypingTest {
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(valid_subtype_definition(
-                        ref_null_s(4, StrongAlias::<SharedFlagTag, bool>::from_move(false)).ref_index(),
-                        ref_null_s(0, StrongAlias::<SharedFlagTag, bool>::from_move(false)).ref_index(),
+                        ref_null_s(4, SharedFlag::new(false)).ref_index(),
+                        ref_null_s(0, SharedFlag::new(false)).ref_index(),
                         module1
                     )),
                     expected_result: true
@@ -3076,20 +2772,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         417,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3110,8 +2802,8 @@ impl WasmSubtypingTestSubtypingTest {
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(is_subtype_of_value_type(
-                        ref_null_s(4, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
-                        ref_null_s(0, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
+                        ref_null_s(4, SharedFlag::new(false)),
+                        ref_null_s(0, SharedFlag::new(false)),
                         module1
                     )),
                     expected_result: true
@@ -3120,20 +2812,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         417,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3153,8 +2841,8 @@ impl WasmSubtypingTestSubtypingTest {
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(is_subtype_of_value_type_with_super_module(
-                        ref_null_s(4, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
-                        ref_null_s(0, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
+                        ref_null_s(4, SharedFlag::new(false)),
+                        ref_null_s(0, SharedFlag::new(false)),
                         module1,
                         module2
                     )),
@@ -3164,20 +2852,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         417,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3198,8 +2882,8 @@ impl WasmSubtypingTestSubtypingTest {
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(valid_subtype_definition(
-                        ref_s(0, StrongAlias::<SharedFlagTag, bool>::from_move(false)).ref_index(),
-                        ref_s(5, StrongAlias::<SharedFlagTag, bool>::from_move(false)).ref_index(),
+                        ref_s(0, SharedFlag::new(false)).ref_index(),
+                        ref_s(5, SharedFlag::new(false)).ref_index(),
                         module1
                     )),
                     expected_result: false
@@ -3208,20 +2892,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         419,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3242,8 +2922,8 @@ impl WasmSubtypingTestSubtypingTest {
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(valid_subtype_definition(
-                        ref_s(1, StrongAlias::<SharedFlagTag, bool>::from_move(false)).ref_index(),
-                        ref_s(0, StrongAlias::<SharedFlagTag, bool>::from_move(false)).ref_index(),
+                        ref_s(1, SharedFlag::new(false)).ref_index(),
+                        ref_s(0, SharedFlag::new(false)).ref_index(),
                         module1
                     )),
                     expected_result: true
@@ -3252,20 +2932,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         421,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3285,8 +2961,8 @@ impl WasmSubtypingTestSubtypingTest {
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(is_subtype_of_value_type(
-                        ref_s(1, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
-                        ref_s(0, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
+                        ref_s(1, SharedFlag::new(false)),
+                        ref_s(0, SharedFlag::new(false)),
                         module1
                     )),
                     expected_result: true
@@ -3295,20 +2971,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         421,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3328,8 +3000,8 @@ impl WasmSubtypingTestSubtypingTest {
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(is_subtype_of_value_type_with_super_module(
-                        ref_s(1, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
-                        ref_s(0, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
+                        ref_s(1, SharedFlag::new(false)),
+                        ref_s(0, SharedFlag::new(false)),
                         module1,
                         module2
                     )),
@@ -3339,20 +3011,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         421,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3373,8 +3041,8 @@ impl WasmSubtypingTestSubtypingTest {
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(valid_subtype_definition(
-                        ref_null_s(4, StrongAlias::<SharedFlagTag, bool>::from_move(false)).ref_index(),
-                        ref_null_s(1, StrongAlias::<SharedFlagTag, bool>::from_move(false)).ref_index(),
+                        ref_null_s(4, SharedFlag::new(false)).ref_index(),
+                        ref_null_s(1, SharedFlag::new(false)).ref_index(),
                         module1
                     )),
                     expected_result: true
@@ -3383,20 +3051,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         423,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3417,8 +3081,8 @@ impl WasmSubtypingTestSubtypingTest {
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(is_subtype_of_value_type(
-                        ref_null_s(4, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
-                        ref_null_s(1, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
+                        ref_null_s(4, SharedFlag::new(false)),
+                        ref_null_s(1, SharedFlag::new(false)),
                         module1
                     )),
                     expected_result: true
@@ -3427,20 +3091,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         423,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3460,8 +3120,8 @@ impl WasmSubtypingTestSubtypingTest {
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(is_subtype_of_value_type_with_super_module(
-                        ref_null_s(4, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
-                        ref_null_s(1, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
+                        ref_null_s(4, SharedFlag::new(false)),
+                        ref_null_s(1, SharedFlag::new(false)),
                         module1,
                         module2
                     )),
@@ -3471,20 +3131,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         423,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3505,8 +3161,8 @@ impl WasmSubtypingTestSubtypingTest {
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(valid_subtype_definition(
-                        ref_a(7, StrongAlias::<SharedFlagTag, bool>::from_move(false)).ref_index(),
-                        ref_a(6, StrongAlias::<SharedFlagTag, bool>::from_move(false)).ref_index(),
+                        ref_a(7, SharedFlag::new(false)).ref_index(),
+                        ref_a(6, SharedFlag::new(false)).ref_index(),
                         module1
                     )),
                     expected_result: false
@@ -3515,20 +3171,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         425,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3548,8 +3200,8 @@ impl WasmSubtypingTestSubtypingTest {
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(valid_subtype_definition(
-                        ref_a(6, StrongAlias::<SharedFlagTag, bool>::from_move(false)).ref_index(),
-                        ref_a(7, StrongAlias::<SharedFlagTag, bool>::from_move(false)).ref_index(),
+                        ref_a(6, SharedFlag::new(false)).ref_index(),
+                        ref_a(7, SharedFlag::new(false)).ref_index(),
                         module1
                     )),
                     expected_result: false
@@ -3558,20 +3210,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         426,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3592,8 +3240,8 @@ impl WasmSubtypingTestSubtypingTest {
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(valid_subtype_definition(
-                        ref_s(9, StrongAlias::<SharedFlagTag, bool>::from_move(false)).ref_index(),
-                        ref_s(8, StrongAlias::<SharedFlagTag, bool>::from_move(false)).ref_index(),
+                        ref_s(9, SharedFlag::new(false)).ref_index(),
+                        ref_s(8, SharedFlag::new(false)).ref_index(),
                         module1
                     )),
                     expected_result: true
@@ -3602,20 +3250,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         428,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3635,8 +3279,8 @@ impl WasmSubtypingTestSubtypingTest {
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(is_subtype_of_value_type(
-                        ref_s(9, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
-                        ref_s(8, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
+                        ref_s(9, SharedFlag::new(false)),
+                        ref_s(8, SharedFlag::new(false)),
                         module1
                     )),
                     expected_result: true
@@ -3645,20 +3289,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         428,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3678,8 +3318,8 @@ impl WasmSubtypingTestSubtypingTest {
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(is_subtype_of_value_type_with_super_module(
-                        ref_s(9, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
-                        ref_s(8, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
+                        ref_s(9, SharedFlag::new(false)),
+                        ref_s(8, SharedFlag::new(false)),
                         module1,
                         module2
                     )),
@@ -3689,20 +3329,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         428,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3724,8 +3360,8 @@ impl WasmSubtypingTestSubtypingTest {
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(valid_subtype_definition(
-                        ref_f(10, StrongAlias::<SharedFlagTag, bool>::from_move(false)).ref_index(),
-                        ref_f(11, StrongAlias::<SharedFlagTag, bool>::from_move(false)).ref_index(),
+                        ref_f(10, SharedFlag::new(false)).ref_index(),
+                        ref_f(11, SharedFlag::new(false)).ref_index(),
                         module1
                     )),
                     expected_result: false
@@ -3734,20 +3370,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         432,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3768,8 +3400,8 @@ impl WasmSubtypingTestSubtypingTest {
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(valid_subtype_definition(
-                        ref_f(12, StrongAlias::<SharedFlagTag, bool>::from_move(false)).ref_index(),
-                        ref_f(11, StrongAlias::<SharedFlagTag, bool>::from_move(false)).ref_index(),
+                        ref_f(12, SharedFlag::new(false)).ref_index(),
+                        ref_f(11, SharedFlag::new(false)).ref_index(),
                         module1
                     )),
                     expected_result: false
@@ -3778,20 +3410,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         434,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3812,8 +3440,8 @@ impl WasmSubtypingTestSubtypingTest {
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(valid_subtype_definition(
-                        ref_f(14, StrongAlias::<SharedFlagTag, bool>::from_move(false)).ref_index(),
-                        ref_f(13, StrongAlias::<SharedFlagTag, bool>::from_move(false)).ref_index(),
+                        ref_f(14, SharedFlag::new(false)).ref_index(),
+                        ref_f(13, SharedFlag::new(false)).ref_index(),
                         module1
                     )),
                     expected_result: true
@@ -3822,20 +3450,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         436,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3855,8 +3479,8 @@ impl WasmSubtypingTestSubtypingTest {
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(is_subtype_of_value_type(
-                        ref_f(14, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
-                        ref_f(13, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
+                        ref_f(14, SharedFlag::new(false)),
+                        ref_f(13, SharedFlag::new(false)),
                         module1
                     )),
                     expected_result: true
@@ -3865,20 +3489,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         436,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3898,8 +3518,8 @@ impl WasmSubtypingTestSubtypingTest {
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(is_subtype_of_value_type_with_super_module(
-                        ref_f(14, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
-                        ref_f(13, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
+                        ref_f(14, SharedFlag::new(false)),
+                        ref_f(13, SharedFlag::new(false)),
                         module1,
                         module2
                     )),
@@ -3909,20 +3529,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         436,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3943,8 +3559,8 @@ impl WasmSubtypingTestSubtypingTest {
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(valid_subtype_definition(
-                        ref_f(16, StrongAlias::<SharedFlagTag, bool>::from_move(false)).ref_index(),
-                        ref_f(15, StrongAlias::<SharedFlagTag, bool>::from_move(false)).ref_index(),
+                        ref_f(16, SharedFlag::new(false)).ref_index(),
+                        ref_f(15, SharedFlag::new(false)).ref_index(),
                         module1
                     )),
                     expected_result: true
@@ -3953,20 +3569,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         438,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3986,8 +3598,8 @@ impl WasmSubtypingTestSubtypingTest {
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(is_subtype_of_value_type(
-                        ref_f(16, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
-                        ref_f(15, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
+                        ref_f(16, SharedFlag::new(false)),
+                        ref_f(15, SharedFlag::new(false)),
                         module1
                     )),
                     expected_result: true
@@ -3996,20 +3608,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         438,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4029,8 +3637,8 @@ impl WasmSubtypingTestSubtypingTest {
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(is_subtype_of_value_type_with_super_module(
-                        ref_f(16, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
-                        ref_f(15, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
+                        ref_f(16, SharedFlag::new(false)),
+                        ref_f(15, SharedFlag::new(false)),
                         module1,
                         module2
                     )),
@@ -4040,20 +3648,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         438,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4074,8 +3678,8 @@ impl WasmSubtypingTestSubtypingTest {
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(valid_subtype_definition(
-                        ref_f(10, StrongAlias::<SharedFlagTag, bool>::from_move(false)).ref_index(),
-                        ref_f(10, StrongAlias::<SharedFlagTag, bool>::from_move(false)).ref_index(),
+                        ref_f(10, SharedFlag::new(false)).ref_index(),
+                        ref_f(10, SharedFlag::new(false)).ref_index(),
                         module1
                     )),
                     expected_result: true
@@ -4084,20 +3688,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         440,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4117,8 +3717,8 @@ impl WasmSubtypingTestSubtypingTest {
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(is_subtype_of_value_type(
-                        ref_f(10, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
-                        ref_f(10, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
+                        ref_f(10, SharedFlag::new(false)),
+                        ref_f(10, SharedFlag::new(false)),
                         module1
                     )),
                     expected_result: true
@@ -4127,20 +3727,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         440,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4160,8 +3756,8 @@ impl WasmSubtypingTestSubtypingTest {
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(is_subtype_of_value_type_with_super_module(
-                        ref_f(10, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
-                        ref_f(10, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
+                        ref_f(10, SharedFlag::new(false)),
+                        ref_f(10, SharedFlag::new(false)),
                         module1,
                         module2
                     )),
@@ -4171,20 +3767,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         440,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4204,8 +3796,8 @@ impl WasmSubtypingTestSubtypingTest {
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(valid_subtype_definition(
-                        ref_f(11, StrongAlias::<SharedFlagTag, bool>::from_move(false)).ref_index(),
-                        ref_f(11, StrongAlias::<SharedFlagTag, bool>::from_move(false)).ref_index(),
+                        ref_f(11, SharedFlag::new(false)).ref_index(),
+                        ref_f(11, SharedFlag::new(false)).ref_index(),
                         module1
                     )),
                     expected_result: true
@@ -4214,20 +3806,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         441,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4247,8 +3835,8 @@ impl WasmSubtypingTestSubtypingTest {
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(is_subtype_of_value_type(
-                        ref_f(11, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
-                        ref_f(11, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
+                        ref_f(11, SharedFlag::new(false)),
+                        ref_f(11, SharedFlag::new(false)),
                         module1
                     )),
                     expected_result: true
@@ -4257,20 +3845,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         441,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4290,8 +3874,8 @@ impl WasmSubtypingTestSubtypingTest {
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(is_subtype_of_value_type_with_super_module(
-                        ref_f(11, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
-                        ref_f(11, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
+                        ref_f(11, SharedFlag::new(false)),
+                        ref_f(11, SharedFlag::new(false)),
                         module1,
                         module2
                     )),
@@ -4301,20 +3885,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         441,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4335,8 +3915,8 @@ impl WasmSubtypingTestSubtypingTest {
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(valid_subtype_definition(
-                        ref_c(44, StrongAlias::<SharedFlagTag, bool>::from_move(false)).ref_index(),
-                        ref_c(44, StrongAlias::<SharedFlagTag, bool>::from_move(false)).ref_index(),
+                        ref_c(44, SharedFlag::new(false)).ref_index(),
+                        ref_c(44, SharedFlag::new(false)).ref_index(),
                         module1
                     )),
                     expected_result: true
@@ -4345,20 +3925,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         444,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4378,8 +3954,8 @@ impl WasmSubtypingTestSubtypingTest {
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(is_subtype_of_value_type(
-                        ref_c(44, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
-                        ref_c(44, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
+                        ref_c(44, SharedFlag::new(false)),
+                        ref_c(44, SharedFlag::new(false)),
                         module1
                     )),
                     expected_result: true
@@ -4388,20 +3964,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         444,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4421,8 +3993,8 @@ impl WasmSubtypingTestSubtypingTest {
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(is_subtype_of_value_type_with_super_module(
-                        ref_c(44, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
-                        ref_c(44, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
+                        ref_c(44, SharedFlag::new(false)),
+                        ref_c(44, SharedFlag::new(false)),
                         module1,
                         module2
                     )),
@@ -4432,20 +4004,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         444,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4465,8 +4033,8 @@ impl WasmSubtypingTestSubtypingTest {
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(valid_subtype_definition(
-                        ref_c(44, StrongAlias::<SharedFlagTag, bool>::from_move(false)).ref_index(),
-                        ref_c(45, StrongAlias::<SharedFlagTag, bool>::from_move(false)).ref_index(),
+                        ref_c(44, SharedFlag::new(false)).ref_index(),
+                        ref_c(45, SharedFlag::new(false)).ref_index(),
                         module1
                     )),
                     expected_result: false
@@ -4475,20 +4043,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         445,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4508,8 +4072,8 @@ impl WasmSubtypingTestSubtypingTest {
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(valid_subtype_definition(
-                        ref_c(45, StrongAlias::<SharedFlagTag, bool>::from_move(false)).ref_index(),
-                        ref_c(45, StrongAlias::<SharedFlagTag, bool>::from_move(false)).ref_index(),
+                        ref_c(45, SharedFlag::new(false)).ref_index(),
+                        ref_c(45, SharedFlag::new(false)).ref_index(),
                         module1
                     )),
                     expected_result: true
@@ -4518,20 +4082,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         446,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4551,8 +4111,8 @@ impl WasmSubtypingTestSubtypingTest {
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(is_subtype_of_value_type(
-                        ref_c(45, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
-                        ref_c(45, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
+                        ref_c(45, SharedFlag::new(false)),
+                        ref_c(45, SharedFlag::new(false)),
                         module1
                     )),
                     expected_result: true
@@ -4561,20 +4121,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         446,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4594,8 +4150,8 @@ impl WasmSubtypingTestSubtypingTest {
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(is_subtype_of_value_type_with_super_module(
-                        ref_c(45, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
-                        ref_c(45, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
+                        ref_c(45, SharedFlag::new(false)),
+                        ref_c(45, SharedFlag::new(false)),
                         module1,
                         module2
                     )),
@@ -4605,20 +4161,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         446,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4638,8 +4190,8 @@ impl WasmSubtypingTestSubtypingTest {
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(valid_subtype_definition(
-                        ref_c(45, StrongAlias::<SharedFlagTag, bool>::from_move(false)).ref_index(),
-                        ref_c(44, StrongAlias::<SharedFlagTag, bool>::from_move(false)).ref_index(),
+                        ref_c(45, SharedFlag::new(false)).ref_index(),
+                        ref_c(44, SharedFlag::new(false)).ref_index(),
                         module1
                     )),
                     expected_result: false
@@ -4648,20 +4200,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         447,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4682,12 +4230,7 @@ impl WasmSubtypingTestSubtypingTest {
                 &raw mut gtest_ar,
                 c"Intersection(refF(11), refC(44), module1).type".as_ptr(),
                 c"kWasmBottom".as_ptr(),
-                &intersection(
-                    ref_f(11, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
-                    ref_c(44, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
-                    module1,
-                )
-                .type_,
+                &intersection(ref_f(11, SharedFlag::new(false)), ref_c(44, SharedFlag::new(false)), module1).type_,
                 WASM_BOTTOM_STATIC.p(),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -4714,12 +4257,8 @@ impl WasmSubtypingTestSubtypingTest {
                 &raw mut gtest_ar,
                 c"Intersection(refNullC(44), refNullC(45), module1).type".as_ptr(),
                 c"kWasmNullContRef".as_ptr(),
-                &intersection(
-                    ref_null_c(44, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
-                    ref_null_c(45, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
-                    module1,
-                )
-                .type_,
+                &intersection(ref_null_c(44, SharedFlag::new(false)), ref_null_c(45, SharedFlag::new(false)), module1)
+                    .type_,
                 WASM_NULL_CONT_REF_STATIC.p(),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -4746,13 +4285,9 @@ impl WasmSubtypingTestSubtypingTest {
                 &raw mut gtest_ar,
                 c"Intersection(refNullC(44), kWasmContRef, module1).type".as_ptr(),
                 c"refNullC(44)".as_ptr(),
-                &intersection(
-                    ref_null_c(44, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
-                    WASM_CONT_REF.base.to_value_type(),
-                    module1,
-                )
-                .type_,
-                &ref_null_c(44, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
+                &intersection(ref_null_c(44, SharedFlag::new(false)), WASM_CONT_REF.base.to_value_type(), module1)
+                    .type_,
+                &ref_null_c(44, SharedFlag::new(false)),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -4778,13 +4313,8 @@ impl WasmSubtypingTestSubtypingTest {
                 &raw mut gtest_ar,
                 c"Intersection(refC(44), kWasmContRef, module1).type".as_ptr(),
                 c"refC(44)".as_ptr(),
-                &intersection(
-                    ref_c(44, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
-                    WASM_CONT_REF.base.to_value_type(),
-                    module1,
-                )
-                .type_,
-                &ref_c(44, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
+                &intersection(ref_c(44, SharedFlag::new(false)), WASM_CONT_REF.base.to_value_type(), module1).type_,
+                &ref_c(44, SharedFlag::new(false)),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -4810,12 +4340,7 @@ impl WasmSubtypingTestSubtypingTest {
                 &raw mut gtest_ar,
                 c"Intersection(refC(44), refC(45), module1).type".as_ptr(),
                 c"kWasmBottom".as_ptr(),
-                &intersection(
-                    ref_c(44, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
-                    ref_c(45, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
-                    module1,
-                )
-                .type_,
+                &intersection(ref_c(44, SharedFlag::new(false)), ref_c(45, SharedFlag::new(false)), module1).type_,
                 WASM_BOTTOM_STATIC.p(),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -4842,12 +4367,8 @@ impl WasmSubtypingTestSubtypingTest {
                 &raw mut gtest_ar,
                 c"Intersection(refNullC(44), kWasmNullContRef, module1).type".as_ptr(),
                 c"kWasmNullContRef".as_ptr(),
-                &intersection(
-                    ref_null_c(44, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
-                    WASM_NULL_CONT_REF.base.to_value_type(),
-                    module1,
-                )
-                .type_,
+                &intersection(ref_null_c(44, SharedFlag::new(false)), WASM_NULL_CONT_REF.base.to_value_type(), module1)
+                    .type_,
                 WASM_NULL_CONT_REF_STATIC.p(),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -4929,12 +4450,7 @@ impl WasmSubtypingTestSubtypingTest {
                 &raw mut gtest_ar,
                 c"Union(refNullC(44), kWasmContRef, module1).type".as_ptr(),
                 c"kWasmContRef".as_ptr(),
-                &union_(
-                    ref_null_c(44, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
-                    WASM_CONT_REF.base.to_value_type(),
-                    module1,
-                )
-                .type_,
+                &union_(ref_null_c(44, SharedFlag::new(false)), WASM_CONT_REF.base.to_value_type(), module1).type_,
                 WASM_CONT_REF_STATIC.p(),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -4961,12 +4477,7 @@ impl WasmSubtypingTestSubtypingTest {
                 &raw mut gtest_ar,
                 c"Union(refC(44), kWasmContRef, module1).type".as_ptr(),
                 c"kWasmContRef".as_ptr(),
-                &union_(
-                    ref_c(44, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
-                    WASM_CONT_REF.base.to_value_type(),
-                    module1,
-                )
-                .type_,
+                &union_(ref_c(44, SharedFlag::new(false)), WASM_CONT_REF.base.to_value_type(), module1).type_,
                 WASM_CONT_REF_STATIC.p(),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -4993,12 +4504,7 @@ impl WasmSubtypingTestSubtypingTest {
                 &raw mut gtest_ar,
                 c"Union(refNullC(44), refNullC(45), module1).type".as_ptr(),
                 c"kWasmContRef".as_ptr(),
-                &union_(
-                    ref_null_c(44, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
-                    ref_null_c(45, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
-                    module1,
-                )
-                .type_,
+                &union_(ref_null_c(44, SharedFlag::new(false)), ref_null_c(45, SharedFlag::new(false)), module1).type_,
                 WASM_CONT_REF_STATIC.p(),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -5025,12 +4531,7 @@ impl WasmSubtypingTestSubtypingTest {
                 &raw mut gtest_ar,
                 c"Union(refC(44), refC(45), module1).type".as_ptr(),
                 c"kWasmContRef.AsNonNull()".as_ptr(),
-                &union_(
-                    ref_c(44, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
-                    ref_c(45, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
-                    module1,
-                )
-                .type_,
+                &union_(ref_c(44, SharedFlag::new(false)), ref_c(45, SharedFlag::new(false)), module1).type_,
                 &WASM_CONT_REF.as_non_null(),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -5057,13 +4558,8 @@ impl WasmSubtypingTestSubtypingTest {
                 &raw mut gtest_ar,
                 c"Union(refNullC(44), kWasmNullContRef, module1).type".as_ptr(),
                 c"refNullC(44)".as_ptr(),
-                &union_(
-                    ref_null_c(44, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
-                    WASM_NULL_CONT_REF.base.to_value_type(),
-                    module1,
-                )
-                .type_,
-                &ref_null_c(44, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
+                &union_(ref_null_c(44, SharedFlag::new(false)), WASM_NULL_CONT_REF.base.to_value_type(), module1).type_,
+                &ref_null_c(44, SharedFlag::new(false)),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -5118,8 +4614,8 @@ impl WasmSubtypingTestSubtypingTest {
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(equivalent_types(
-                        ref_null_s(18, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
-                        ref_null_s(22, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
+                        ref_null_s(18, SharedFlag::new(false)),
+                        ref_null_s(22, SharedFlag::new(false)),
                         module1
                     )),
                     expected_result: true
@@ -5128,20 +4624,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         469,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5161,8 +4653,8 @@ impl WasmSubtypingTestSubtypingTest {
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(equivalent_types_with_module2(
-                        ref_null_s(18, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
-                        ref_null_s(22, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
+                        ref_null_s(18, SharedFlag::new(false)),
+                        ref_null_s(22, SharedFlag::new(false)),
                         module1,
                         module2
                     )),
@@ -5172,20 +4664,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         469,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5205,8 +4693,8 @@ impl WasmSubtypingTestSubtypingTest {
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(equivalent_types(
-                        ref_null_a(19, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
-                        ref_null_a(23, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
+                        ref_null_a(19, SharedFlag::new(false)),
+                        ref_null_a(23, SharedFlag::new(false)),
                         module1
                     )),
                     expected_result: true
@@ -5215,20 +4703,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         470,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5248,8 +4732,8 @@ impl WasmSubtypingTestSubtypingTest {
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(equivalent_types_with_module2(
-                        ref_null_a(19, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
-                        ref_null_a(23, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
+                        ref_null_a(19, SharedFlag::new(false)),
+                        ref_null_a(23, SharedFlag::new(false)),
                         module1,
                         module2
                     )),
@@ -5259,20 +4743,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         470,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5292,8 +4772,8 @@ impl WasmSubtypingTestSubtypingTest {
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(equivalent_types(
-                        ref_null_f(20, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
-                        ref_null_f(24, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
+                        ref_null_f(20, SharedFlag::new(false)),
+                        ref_null_f(24, SharedFlag::new(false)),
                         module1
                     )),
                     expected_result: true
@@ -5302,20 +4782,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         471,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5335,8 +4811,8 @@ impl WasmSubtypingTestSubtypingTest {
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(equivalent_types_with_module2(
-                        ref_null_f(20, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
-                        ref_null_f(24, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
+                        ref_null_f(20, SharedFlag::new(false)),
+                        ref_null_f(24, SharedFlag::new(false)),
                         module1,
                         module2
                     )),
@@ -5346,20 +4822,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         471,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5379,8 +4851,8 @@ impl WasmSubtypingTestSubtypingTest {
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(equivalent_types(
-                        ref_null_f(21, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
-                        ref_null_f(25, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
+                        ref_null_f(21, SharedFlag::new(false)),
+                        ref_null_f(25, SharedFlag::new(false)),
                         module1
                     )),
                     expected_result: true
@@ -5389,20 +4861,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         472,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5422,8 +4890,8 @@ impl WasmSubtypingTestSubtypingTest {
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(equivalent_types_with_module2(
-                        ref_null_f(21, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
-                        ref_null_f(25, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
+                        ref_null_f(21, SharedFlag::new(false)),
+                        ref_null_f(25, SharedFlag::new(false)),
                         module1,
                         module2
                     )),
@@ -5433,20 +4901,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         472,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5466,8 +4930,8 @@ impl WasmSubtypingTestSubtypingTest {
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(equivalent_types(
-                        ref_null_s(18, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
-                        ref_null_s(26, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
+                        ref_null_s(18, SharedFlag::new(false)),
+                        ref_null_s(26, SharedFlag::new(false)),
                         module1
                     )),
                     expected_result: false
@@ -5476,20 +4940,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         474,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5509,8 +4969,8 @@ impl WasmSubtypingTestSubtypingTest {
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(equivalent_types_with_module2(
-                        ref_null_s(18, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
-                        ref_null_s(26, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
+                        ref_null_s(18, SharedFlag::new(false)),
+                        ref_null_s(26, SharedFlag::new(false)),
                         module1,
                         module2
                     )),
@@ -5520,20 +4980,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         474,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5553,8 +5009,8 @@ impl WasmSubtypingTestSubtypingTest {
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(equivalent_types(
-                        ref_null_a(19, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
-                        ref_null_a(27, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
+                        ref_null_a(19, SharedFlag::new(false)),
+                        ref_null_a(27, SharedFlag::new(false)),
                         module1
                     )),
                     expected_result: false
@@ -5563,20 +5019,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         475,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5596,8 +5048,8 @@ impl WasmSubtypingTestSubtypingTest {
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(equivalent_types_with_module2(
-                        ref_null_a(19, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
-                        ref_null_a(27, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
+                        ref_null_a(19, SharedFlag::new(false)),
+                        ref_null_a(27, SharedFlag::new(false)),
                         module1,
                         module2
                     )),
@@ -5607,20 +5059,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         475,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5640,8 +5088,8 @@ impl WasmSubtypingTestSubtypingTest {
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(equivalent_types(
-                        ref_null_f(20, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
-                        ref_null_f(28, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
+                        ref_null_f(20, SharedFlag::new(false)),
+                        ref_null_f(28, SharedFlag::new(false)),
                         module1
                     )),
                     expected_result: false
@@ -5650,20 +5098,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         476,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5683,8 +5127,8 @@ impl WasmSubtypingTestSubtypingTest {
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(equivalent_types_with_module2(
-                        ref_null_f(20, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
-                        ref_null_f(28, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
+                        ref_null_f(20, SharedFlag::new(false)),
+                        ref_null_f(28, SharedFlag::new(false)),
                         module1,
                         module2
                     )),
@@ -5694,20 +5138,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         476,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5727,8 +5167,8 @@ impl WasmSubtypingTestSubtypingTest {
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(equivalent_types(
-                        ref_null_f(21, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
-                        ref_null_f(29, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
+                        ref_null_f(21, SharedFlag::new(false)),
+                        ref_null_f(29, SharedFlag::new(false)),
                         module1
                     )),
                     expected_result: false
@@ -5737,20 +5177,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         477,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5770,8 +5206,8 @@ impl WasmSubtypingTestSubtypingTest {
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(equivalent_types_with_module2(
-                        ref_null_f(21, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
-                        ref_null_f(29, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
+                        ref_null_f(21, SharedFlag::new(false)),
+                        ref_null_f(29, SharedFlag::new(false)),
                         module1,
                         module2
                     )),
@@ -5781,20 +5217,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         477,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5816,8 +5248,8 @@ impl WasmSubtypingTestSubtypingTest {
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(equivalent_types(
-                        ref_null_s(18, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
-                        ref_null_s(17, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
+                        ref_null_s(18, SharedFlag::new(false)),
+                        ref_null_s(17, SharedFlag::new(false)),
                         module1
                     )),
                     expected_result: false
@@ -5826,20 +5258,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         481,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5859,8 +5287,8 @@ impl WasmSubtypingTestSubtypingTest {
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(equivalent_types_with_module2(
-                        ref_null_s(18, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
-                        ref_null_s(17, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
+                        ref_null_s(18, SharedFlag::new(false)),
+                        ref_null_s(17, SharedFlag::new(false)),
                         module1,
                         module2
                     )),
@@ -5870,20 +5298,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         481,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5904,8 +5328,8 @@ impl WasmSubtypingTestSubtypingTest {
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(valid_subtype_definition(
-                        ref_s(30, StrongAlias::<SharedFlagTag, bool>::from_move(false)).ref_index(),
-                        ref_s(18, StrongAlias::<SharedFlagTag, bool>::from_move(false)).ref_index(),
+                        ref_s(30, SharedFlag::new(false)).ref_index(),
+                        ref_s(18, SharedFlag::new(false)).ref_index(),
                         module1
                     )),
                     expected_result: true
@@ -5914,20 +5338,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         484,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5947,8 +5367,8 @@ impl WasmSubtypingTestSubtypingTest {
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(is_subtype_of_value_type(
-                        ref_s(30, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
-                        ref_s(18, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
+                        ref_s(30, SharedFlag::new(false)),
+                        ref_s(18, SharedFlag::new(false)),
                         module1
                     )),
                     expected_result: true
@@ -5957,20 +5377,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         484,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5990,8 +5406,8 @@ impl WasmSubtypingTestSubtypingTest {
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(is_subtype_of_value_type_with_super_module(
-                        ref_s(30, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
-                        ref_s(18, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
+                        ref_s(30, SharedFlag::new(false)),
+                        ref_s(18, SharedFlag::new(false)),
                         module1,
                         module2
                     )),
@@ -6001,20 +5417,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         484,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6034,8 +5446,8 @@ impl WasmSubtypingTestSubtypingTest {
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(valid_subtype_definition(
-                        ref_s(30, StrongAlias::<SharedFlagTag, bool>::from_move(false)).ref_index(),
-                        ref_s(22, StrongAlias::<SharedFlagTag, bool>::from_move(false)).ref_index(),
+                        ref_s(30, SharedFlag::new(false)).ref_index(),
+                        ref_s(22, SharedFlag::new(false)).ref_index(),
                         module1
                     )),
                     expected_result: true
@@ -6044,20 +5456,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         485,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6077,8 +5485,8 @@ impl WasmSubtypingTestSubtypingTest {
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(is_subtype_of_value_type(
-                        ref_s(30, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
-                        ref_s(22, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
+                        ref_s(30, SharedFlag::new(false)),
+                        ref_s(22, SharedFlag::new(false)),
                         module1
                     )),
                     expected_result: true
@@ -6087,20 +5495,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         485,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6120,8 +5524,8 @@ impl WasmSubtypingTestSubtypingTest {
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(is_subtype_of_value_type_with_super_module(
-                        ref_s(30, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
-                        ref_s(22, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
+                        ref_s(30, SharedFlag::new(false)),
+                        ref_s(22, SharedFlag::new(false)),
                         module1,
                         module2
                     )),
@@ -6131,20 +5535,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         485,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6164,8 +5564,8 @@ impl WasmSubtypingTestSubtypingTest {
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(is_subtype_of_value_type(
-                        ref_s(30, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
-                        ref_s(26, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
+                        ref_s(30, SharedFlag::new(false)),
+                        ref_s(26, SharedFlag::new(false)),
                         module1
                     )),
                     expected_result: false
@@ -6174,20 +5574,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         486,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6207,8 +5603,8 @@ impl WasmSubtypingTestSubtypingTest {
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(is_subtype_of_value_type_with_super_module(
-                        ref_s(30, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
-                        ref_s(26, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
+                        ref_s(30, SharedFlag::new(false)),
+                        ref_s(26, SharedFlag::new(false)),
                         module1,
                         module2
                     )),
@@ -6218,20 +5614,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         486,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6254,8 +5646,8 @@ impl WasmSubtypingTestSubtypingTest {
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(valid_subtype_definition(
-                        ref_s(33, StrongAlias::<SharedFlagTag, bool>::from_move(false)).ref_index(),
-                        ref_s(32, StrongAlias::<SharedFlagTag, bool>::from_move(false)).ref_index(),
+                        ref_s(33, SharedFlag::new(false)).ref_index(),
+                        ref_s(32, SharedFlag::new(false)).ref_index(),
                         module1
                     )),
                     expected_result: false
@@ -6264,20 +5656,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         491,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6297,8 +5685,8 @@ impl WasmSubtypingTestSubtypingTest {
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(equivalent_types(
-                        ref_null_s(32, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
-                        ref_null_s(34, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
+                        ref_null_s(32, SharedFlag::new(false)),
+                        ref_null_s(34, SharedFlag::new(false)),
                         module1
                     )),
                     expected_result: true
@@ -6307,20 +5695,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         492,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6340,8 +5724,8 @@ impl WasmSubtypingTestSubtypingTest {
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(equivalent_types_with_module2(
-                        ref_null_s(32, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
-                        ref_null_s(34, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
+                        ref_null_s(32, SharedFlag::new(false)),
+                        ref_null_s(34, SharedFlag::new(false)),
                         module1,
                         module2
                     )),
@@ -6351,20 +5735,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         492,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6385,8 +5765,8 @@ impl WasmSubtypingTestSubtypingTest {
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(equivalent_types(
-                        ref_null_s(32, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
-                        ref_null_s(35, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
+                        ref_null_s(32, SharedFlag::new(false)),
+                        ref_null_s(35, SharedFlag::new(false)),
                         module1
                     )),
                     expected_result: false
@@ -6395,20 +5775,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         494,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6428,8 +5804,8 @@ impl WasmSubtypingTestSubtypingTest {
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(equivalent_types_with_module2(
-                        ref_null_s(32, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
-                        ref_null_s(35, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
+                        ref_null_s(32, SharedFlag::new(false)),
+                        ref_null_s(35, SharedFlag::new(false)),
                         module1,
                         module2
                     )),
@@ -6439,20 +5815,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         494,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6474,8 +5846,8 @@ impl WasmSubtypingTestSubtypingTest {
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(valid_subtype_definition(
-                        ref_s(39, StrongAlias::<SharedFlagTag, bool>::from_move(true)).ref_index(),
-                        ref_s(38, StrongAlias::<SharedFlagTag, bool>::from_move(true)).ref_index(),
+                        ref_s(39, SharedFlag::new(true)).ref_index(),
+                        ref_s(38, SharedFlag::new(true)).ref_index(),
                         module1
                     )),
                     expected_result: true
@@ -6484,20 +5856,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         498,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"ValidSubtypeDefinition(refS(39, SharedFlag{true}).ref_index(), refS(38, SharedFlag{true}).ref_index(), module1)".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_2.live()
                         }),
@@ -6511,8 +5879,8 @@ impl WasmSubtypingTestSubtypingTest {
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(is_subtype_of_value_type(
-                        ref_s(39, StrongAlias::<SharedFlagTag, bool>::from_move(true)),
-                        ref_s(38, StrongAlias::<SharedFlagTag, bool>::from_move(true)),
+                        ref_s(39, SharedFlag::new(true)),
+                        ref_s(38, SharedFlag::new(true)),
                         module1
                     )),
                     expected_result: true
@@ -6521,20 +5889,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         498,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6555,8 +5919,8 @@ impl WasmSubtypingTestSubtypingTest {
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(is_subtype_of_value_type_with_super_module(
-                        ref_s(39, StrongAlias::<SharedFlagTag, bool>::from_move(true)),
-                        ref_s(38, StrongAlias::<SharedFlagTag, bool>::from_move(true)),
+                        ref_s(39, SharedFlag::new(true)),
+                        ref_s(38, SharedFlag::new(true)),
                         module1,
                         module2
                     )),
@@ -6566,20 +5930,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         498,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"IsSubtypeOf(refS(39, SharedFlag{true}), refS(38, SharedFlag{true}), module1, module2)".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_2.live()
                         }),
@@ -6594,8 +5954,8 @@ impl WasmSubtypingTestSubtypingTest {
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(valid_subtype_definition(
-                        ref_s(39, StrongAlias::<SharedFlagTag, bool>::from_move(true)).ref_index(),
-                        ref_s(36, StrongAlias::<SharedFlagTag, bool>::from_move(false)).ref_index(),
+                        ref_s(39, SharedFlag::new(true)).ref_index(),
+                        ref_s(36, SharedFlag::new(false)).ref_index(),
                         module1
                     )),
                     expected_result: false
@@ -6604,20 +5964,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         500,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"ValidSubtypeDefinition(refS(39, SharedFlag{true}).ref_index(), refS(36).ref_index(), module1)".as_ptr(), c"true".as_ptr(), c"false".as_ptr());
                             t_2.live()
                         }),
@@ -6631,8 +5987,8 @@ impl WasmSubtypingTestSubtypingTest {
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(valid_subtype_definition(
-                        ref_s(37, StrongAlias::<SharedFlagTag, bool>::from_move(false)).ref_index(),
-                        ref_s(38, StrongAlias::<SharedFlagTag, bool>::from_move(true)).ref_index(),
+                        ref_s(37, SharedFlag::new(false)).ref_index(),
+                        ref_s(38, SharedFlag::new(true)).ref_index(),
                         module1
                     )),
                     expected_result: false
@@ -6641,20 +5997,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         501,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"ValidSubtypeDefinition(refS(37).ref_index(), refS(38, SharedFlag{true}).ref_index(), module1)".as_ptr(), c"true".as_ptr(), c"false".as_ptr());
                             t_2.live()
                         }),
@@ -6670,8 +6022,8 @@ impl WasmSubtypingTestSubtypingTest {
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(equivalent_types(
-                        ref_null_s(38, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
-                        ref_null_s(40, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
+                        ref_null_s(38, SharedFlag::new(false)),
+                        ref_null_s(40, SharedFlag::new(false)),
                         module1
                     )),
                     expected_result: true
@@ -6680,20 +6032,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         504,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6713,8 +6061,8 @@ impl WasmSubtypingTestSubtypingTest {
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(equivalent_types_with_module2(
-                        ref_null_s(38, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
-                        ref_null_s(40, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
+                        ref_null_s(38, SharedFlag::new(false)),
+                        ref_null_s(40, SharedFlag::new(false)),
                         module1,
                         module2
                     )),
@@ -6724,20 +6072,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         504,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6757,8 +6101,8 @@ impl WasmSubtypingTestSubtypingTest {
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(equivalent_types(
-                        ref_null_s(36, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
-                        ref_null_s(38, StrongAlias::<SharedFlagTag, bool>::from_move(true)),
+                        ref_null_s(36, SharedFlag::new(false)),
+                        ref_null_s(38, SharedFlag::new(true)),
                         module1
                     )),
                     expected_result: false
@@ -6767,20 +6111,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         505,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"EquivalentTypes(refNullS(36, SharedFlag{false}), refNullS(38, SharedFlag{true}), module1)".as_ptr(), c"true".as_ptr(), c"false".as_ptr());
                             t_2.live()
                         }),
@@ -6794,8 +6134,8 @@ impl WasmSubtypingTestSubtypingTest {
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(equivalent_types_with_module2(
-                        ref_null_s(36, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
-                        ref_null_s(38, StrongAlias::<SharedFlagTag, bool>::from_move(true)),
+                        ref_null_s(36, SharedFlag::new(false)),
+                        ref_null_s(38, SharedFlag::new(true)),
                         module1,
                         module2
                     )),
@@ -6805,20 +6145,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         505,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"EquivalentTypes(refNullS(36, SharedFlag{false}), refNullS(38, SharedFlag{true}), module1, module2)".as_ptr(), c"true".as_ptr(), c"false".as_ptr());
                             t_2.live()
                         }),
@@ -6830,83 +6166,47 @@ impl WasmSubtypingTestSubtypingTest {
         // Abstract types.
         let gen_: Option<unsafe fn(GenericKind, u8, u8) -> ValueType> = Some(ValueType::generic_plain);
         let ref_any = WASM_ANY_REF.as_non_null().base.to_value_type();
-        let ref_any_shared: ValueType = rt::known(gen_)(
-            generic_kind::ANY,
-            Nullability::NonNullable as u8,
-            rt::same_bytes(StrongAlias::<SharedFlagTag, bool>::from_move(true)),
-        );
+        let ref_any_shared: ValueType =
+            rt::known(gen_)(generic_kind::ANY, Nullability::NonNullable as u8, rt::same_bytes(SharedFlag::new(true)));
         let ref_eq = WASM_EQ_REF.as_non_null().base.to_value_type();
-        let ref_eq_shared: ValueType = rt::known(gen_)(
-            generic_kind::EQ,
-            Nullability::NonNullable as u8,
-            rt::same_bytes(StrongAlias::<SharedFlagTag, bool>::from_move(true)),
-        );
-        let ref_i31_shared: ValueType = rt::known(gen_)(
-            generic_kind::I31,
-            Nullability::NonNullable as u8,
-            rt::same_bytes(StrongAlias::<SharedFlagTag, bool>::from_move(true)),
-        );
+        let ref_eq_shared: ValueType =
+            rt::known(gen_)(generic_kind::EQ, Nullability::NonNullable as u8, rt::same_bytes(SharedFlag::new(true)));
+        let ref_i31_shared: ValueType =
+            rt::known(gen_)(generic_kind::I31, Nullability::NonNullable as u8, rt::same_bytes(SharedFlag::new(true)));
         let ref_struct_shared: ValueType = rt::known(gen_)(
             generic_kind::STRUCT,
             Nullability::NonNullable as u8,
-            rt::same_bytes(StrongAlias::<SharedFlagTag, bool>::from_move(true)),
+            rt::same_bytes(SharedFlag::new(true)),
         );
-        let ref_array_shared: ValueType = rt::known(gen_)(
-            generic_kind::ARRAY,
-            Nullability::NonNullable as u8,
-            rt::same_bytes(StrongAlias::<SharedFlagTag, bool>::from_move(true)),
-        );
-        let ref_none_shared: ValueType = rt::known(gen_)(
-            generic_kind::NONE,
-            Nullability::NonNullable as u8,
-            rt::same_bytes(StrongAlias::<SharedFlagTag, bool>::from_move(true)),
-        );
+        let ref_array_shared: ValueType =
+            rt::known(gen_)(generic_kind::ARRAY, Nullability::NonNullable as u8, rt::same_bytes(SharedFlag::new(true)));
+        let ref_none_shared: ValueType =
+            rt::known(gen_)(generic_kind::NONE, Nullability::NonNullable as u8, rt::same_bytes(SharedFlag::new(true)));
         let ref_func = WASM_FUNC_REF.as_non_null().base.to_value_type();
-        let ref_func_shared: ValueType = rt::known(gen_)(
-            generic_kind::FUNC,
-            Nullability::NonNullable as u8,
-            rt::same_bytes(StrongAlias::<SharedFlagTag, bool>::from_move(true)),
-        );
+        let ref_func_shared: ValueType =
+            rt::known(gen_)(generic_kind::FUNC, Nullability::NonNullable as u8, rt::same_bytes(SharedFlag::new(true)));
         let ref_no_func_shared: ValueType = rt::known(gen_)(
             generic_kind::NO_FUNC,
             Nullability::NonNullable as u8,
-            rt::same_bytes(StrongAlias::<SharedFlagTag, bool>::from_move(true)),
+            rt::same_bytes(SharedFlag::new(true)),
         );
         let ref_no_extern_shared: ValueType = rt::known(gen_)(
             generic_kind::NO_EXTERN,
             Nullability::NonNullable as u8,
-            rt::same_bytes(StrongAlias::<SharedFlagTag, bool>::from_move(true)),
+            rt::same_bytes(SharedFlag::new(true)),
         );
-        let ref_null_func_shared: ValueType = rt::known(gen_)(
-            generic_kind::FUNC,
-            Nullability::Nullable as u8,
-            rt::same_bytes(StrongAlias::<SharedFlagTag, bool>::from_move(true)),
-        );
-        let ref_null_eq_shared: ValueType = rt::known(gen_)(
-            generic_kind::EQ,
-            Nullability::Nullable as u8,
-            rt::same_bytes(StrongAlias::<SharedFlagTag, bool>::from_move(true)),
-        );
-        let ref_null_extern_shared: ValueType = rt::known(gen_)(
-            generic_kind::EXTERN,
-            Nullability::Nullable as u8,
-            rt::same_bytes(StrongAlias::<SharedFlagTag, bool>::from_move(true)),
-        );
-        let ref_null_none_shared: ValueType = rt::known(gen_)(
-            generic_kind::NONE,
-            Nullability::Nullable as u8,
-            rt::same_bytes(StrongAlias::<SharedFlagTag, bool>::from_move(true)),
-        );
-        let ref_null_no_func_shared: ValueType = rt::known(gen_)(
-            generic_kind::NO_FUNC,
-            Nullability::Nullable as u8,
-            rt::same_bytes(StrongAlias::<SharedFlagTag, bool>::from_move(true)),
-        );
-        let ref_null_i31_shared: ValueType = rt::known(gen_)(
-            generic_kind::I31,
-            Nullability::Nullable as u8,
-            rt::same_bytes(StrongAlias::<SharedFlagTag, bool>::from_move(true)),
-        );
+        let ref_null_func_shared: ValueType =
+            rt::known(gen_)(generic_kind::FUNC, Nullability::Nullable as u8, rt::same_bytes(SharedFlag::new(true)));
+        let ref_null_eq_shared: ValueType =
+            rt::known(gen_)(generic_kind::EQ, Nullability::Nullable as u8, rt::same_bytes(SharedFlag::new(true)));
+        let ref_null_extern_shared: ValueType =
+            rt::known(gen_)(generic_kind::EXTERN, Nullability::Nullable as u8, rt::same_bytes(SharedFlag::new(true)));
+        let ref_null_none_shared: ValueType =
+            rt::known(gen_)(generic_kind::NONE, Nullability::Nullable as u8, rt::same_bytes(SharedFlag::new(true)));
+        let ref_null_no_func_shared: ValueType =
+            rt::known(gen_)(generic_kind::NO_FUNC, Nullability::Nullable as u8, rt::same_bytes(SharedFlag::new(true)));
+        let ref_null_i31_shared: ValueType =
+            rt::known(gen_)(generic_kind::I31, Nullability::Nullable as u8, rt::same_bytes(SharedFlag::new(true)));
         {
             rt::scoped!(
                 AssertionResultExpectation,
@@ -6922,20 +6222,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         530,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6966,20 +6262,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         530,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7009,20 +6301,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         531,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7053,20 +6341,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         531,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7096,20 +6380,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         532,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7140,20 +6420,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         532,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7183,20 +6459,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         533,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7227,20 +6499,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         533,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7270,20 +6538,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         534,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7314,20 +6578,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         534,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7357,20 +6617,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         535,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7401,20 +6657,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         535,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7434,7 +6686,7 @@ impl WasmSubtypingTestSubtypingTest {
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(is_subtype_of_value_type(
-                        ref_s(40, StrongAlias::<SharedFlagTag, bool>::from_move(true)),
+                        ref_s(40, SharedFlag::new(true)),
                         ref_null_eq_shared,
                         module1
                     )),
@@ -7444,20 +6696,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         536,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7477,7 +6725,7 @@ impl WasmSubtypingTestSubtypingTest {
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(is_subtype_of_value_type_with_super_module(
-                        ref_s(40, StrongAlias::<SharedFlagTag, bool>::from_move(true)),
+                        ref_s(40, SharedFlag::new(true)),
                         ref_null_eq_shared,
                         module1,
                         module2
@@ -7488,20 +6736,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         536,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7522,7 +6766,7 @@ impl WasmSubtypingTestSubtypingTest {
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(is_subtype_of_value_type(
                         ref_null_none_shared,
-                        ref_null_s(40, StrongAlias::<SharedFlagTag, bool>::from_move(true)),
+                        ref_null_s(40, SharedFlag::new(true)),
                         module1
                     )),
                     expected_result: true
@@ -7531,20 +6775,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         537,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7565,7 +6805,7 @@ impl WasmSubtypingTestSubtypingTest {
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(is_subtype_of_value_type_with_super_module(
                         ref_null_none_shared,
-                        ref_null_s(40, StrongAlias::<SharedFlagTag, bool>::from_move(true)),
+                        ref_null_s(40, SharedFlag::new(true)),
                         module1,
                         module2
                     )),
@@ -7575,20 +6815,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         537,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7609,7 +6845,7 @@ impl WasmSubtypingTestSubtypingTest {
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(is_subtype_of_value_type(
-                        ref_s(40, StrongAlias::<SharedFlagTag, bool>::from_move(true)),
+                        ref_s(40, SharedFlag::new(true)),
                         WASM_EQ_REF.base.to_value_type(),
                         module1
                     )),
@@ -7619,20 +6855,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         538,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7652,7 +6884,7 @@ impl WasmSubtypingTestSubtypingTest {
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(is_subtype_of_value_type_with_super_module(
-                        ref_s(40, StrongAlias::<SharedFlagTag, bool>::from_move(true)),
+                        ref_s(40, SharedFlag::new(true)),
                         WASM_EQ_REF.base.to_value_type(),
                         module1,
                         module2
@@ -7663,20 +6895,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         538,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7696,7 +6924,7 @@ impl WasmSubtypingTestSubtypingTest {
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(is_subtype_of_value_type(
-                        ref_s(40, StrongAlias::<SharedFlagTag, bool>::from_move(true)),
+                        ref_s(40, SharedFlag::new(true)),
                         ref_null_extern_shared,
                         module1
                     )),
@@ -7706,20 +6934,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         539,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7739,7 +6963,7 @@ impl WasmSubtypingTestSubtypingTest {
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(is_subtype_of_value_type_with_super_module(
-                        ref_s(40, StrongAlias::<SharedFlagTag, bool>::from_move(true)),
+                        ref_s(40, SharedFlag::new(true)),
                         ref_null_extern_shared,
                         module1,
                         module2
@@ -7750,20 +6974,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         539,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7784,7 +7004,7 @@ impl WasmSubtypingTestSubtypingTest {
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(is_subtype_of_value_type(
-                        ref_f(41, StrongAlias::<SharedFlagTag, bool>::from_move(true)),
+                        ref_f(41, SharedFlag::new(true)),
                         ref_null_func_shared,
                         module1
                     )),
@@ -7794,20 +7014,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         540,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7827,7 +7043,7 @@ impl WasmSubtypingTestSubtypingTest {
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(is_subtype_of_value_type_with_super_module(
-                        ref_f(41, StrongAlias::<SharedFlagTag, bool>::from_move(true)),
+                        ref_f(41, SharedFlag::new(true)),
                         ref_null_func_shared,
                         module1,
                         module2
@@ -7838,20 +7054,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         540,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7873,7 +7085,7 @@ impl WasmSubtypingTestSubtypingTest {
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(is_subtype_of_value_type(
                         ref_null_no_func_shared,
-                        ref_null_f(41, StrongAlias::<SharedFlagTag, bool>::from_move(true)),
+                        ref_null_f(41, SharedFlag::new(true)),
                         module1
                     )),
                     expected_result: true
@@ -7882,20 +7094,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         541,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7916,7 +7124,7 @@ impl WasmSubtypingTestSubtypingTest {
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(is_subtype_of_value_type_with_super_module(
                         ref_null_no_func_shared,
-                        ref_null_f(41, StrongAlias::<SharedFlagTag, bool>::from_move(true)),
+                        ref_null_f(41, SharedFlag::new(true)),
                         module1,
                         module2
                     )),
@@ -7926,20 +7134,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         541,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7961,7 +7165,7 @@ impl WasmSubtypingTestSubtypingTest {
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(is_subtype_of_value_type(
                         ref_null_no_func_shared,
-                        ref_f(41, StrongAlias::<SharedFlagTag, bool>::from_move(true)),
+                        ref_f(41, SharedFlag::new(true)),
                         module1
                     )),
                     expected_result: false
@@ -7970,20 +7174,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         542,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8004,7 +7204,7 @@ impl WasmSubtypingTestSubtypingTest {
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(is_subtype_of_value_type_with_super_module(
                         ref_null_no_func_shared,
-                        ref_f(41, StrongAlias::<SharedFlagTag, bool>::from_move(true)),
+                        ref_f(41, SharedFlag::new(true)),
                         module1,
                         module2
                     )),
@@ -8014,20 +7214,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         542,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8048,7 +7244,7 @@ impl WasmSubtypingTestSubtypingTest {
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(is_subtype_of_value_type(
-                        ref_f(41, StrongAlias::<SharedFlagTag, bool>::from_move(true)),
+                        ref_f(41, SharedFlag::new(true)),
                         WASM_SHARED_ANY_REF.base.to_value_type(),
                         module1
                     )),
@@ -8058,20 +7254,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         543,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8091,7 +7283,7 @@ impl WasmSubtypingTestSubtypingTest {
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(is_subtype_of_value_type_with_super_module(
-                        ref_f(41, StrongAlias::<SharedFlagTag, bool>::from_move(true)),
+                        ref_f(41, SharedFlag::new(true)),
                         WASM_SHARED_ANY_REF.base.to_value_type(),
                         module1,
                         module2
@@ -8102,20 +7294,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         543,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8136,7 +7324,7 @@ impl WasmSubtypingTestSubtypingTest {
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(is_subtype_of_value_type(
-                        ref_f(41, StrongAlias::<SharedFlagTag, bool>::from_move(true)),
+                        ref_f(41, SharedFlag::new(true)),
                         WASM_FUNC_REF.base.to_value_type(),
                         module1
                     )),
@@ -8146,20 +7334,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         544,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8179,7 +7363,7 @@ impl WasmSubtypingTestSubtypingTest {
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(is_subtype_of_value_type_with_super_module(
-                        ref_f(41, StrongAlias::<SharedFlagTag, bool>::from_move(true)),
+                        ref_f(41, SharedFlag::new(true)),
                         WASM_FUNC_REF.base.to_value_type(),
                         module1,
                         module2
@@ -8190,20 +7374,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         544,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8223,7 +7403,7 @@ impl WasmSubtypingTestSubtypingTest {
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(is_subtype_of_value_type(
-                        ref_s(0, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
+                        ref_s(0, SharedFlag::new(false)),
                         ref_struct_shared,
                         module1
                     )),
@@ -8233,20 +7413,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         545,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8266,7 +7442,7 @@ impl WasmSubtypingTestSubtypingTest {
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(is_subtype_of_value_type_with_super_module(
-                        ref_s(0, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
+                        ref_s(0, SharedFlag::new(false)),
                         ref_struct_shared,
                         module1,
                         module2
@@ -8277,20 +7453,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         545,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8310,7 +7482,7 @@ impl WasmSubtypingTestSubtypingTest {
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(is_subtype_of_value_type(
-                        ref_a(2, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
+                        ref_a(2, SharedFlag::new(false)),
                         ref_array_shared,
                         module1
                     )),
@@ -8320,20 +7492,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         546,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8353,7 +7521,7 @@ impl WasmSubtypingTestSubtypingTest {
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(is_subtype_of_value_type_with_super_module(
-                        ref_a(2, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
+                        ref_a(2, SharedFlag::new(false)),
                         ref_array_shared,
                         module1,
                         module2
@@ -8364,20 +7532,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         546,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8397,7 +7561,7 @@ impl WasmSubtypingTestSubtypingTest {
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(is_subtype_of_value_type(
-                        ref_f(10, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
+                        ref_f(10, SharedFlag::new(false)),
                         ref_func_shared,
                         module1
                     )),
@@ -8407,20 +7571,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         547,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8440,7 +7600,7 @@ impl WasmSubtypingTestSubtypingTest {
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(is_subtype_of_value_type_with_super_module(
-                        ref_f(10, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
+                        ref_f(10, SharedFlag::new(false)),
                         ref_func_shared,
                         module1,
                         module2
@@ -8451,20 +7611,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         547,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8603,7 +7759,7 @@ impl WasmSubtypingTestSubtypingTest {
         for type_ in rt::values_in(REF_TYPES.p()) {
             rt::local!(gtest_trace, ScopedTrace);
             {
-                rt::temp!(t, basic_string<i8>);
+                rt::temp!(t, string);
                 ScopedTrace::construct_string(
                     gtest_trace,
                     c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
@@ -8677,8 +7833,8 @@ impl WasmSubtypingTestSubtypingTest {
                 }
             } else if WASM_FUNC_REF.base.eq(type_)
                 || WASM_NULL_FUNC_REF.base.eq(type_)
-                || inexact_type.eq(ref_f(11, StrongAlias::<SharedFlagTag, bool>::from_move(false)))
-                || inexact_type.eq(ref_null_f(11, StrongAlias::<SharedFlagTag, bool>::from_move(false)))
+                || inexact_type.eq(ref_f(11, SharedFlag::new(false)))
+                || inexact_type.eq(ref_null_f(11, SharedFlag::new(false)))
                 || WASM_EXTERN_REF.base.eq(type_)
                 || WASM_NULL_EXTERN_REF.base.eq(type_)
                 || WASM_REF_NULL_EXTERN_STRING.base.eq(type_)
@@ -8688,8 +7844,8 @@ impl WasmSubtypingTestSubtypingTest {
                 || WASM_NULL_EXN_REF.base.eq(type_)
                 || WASM_WAITQUEUE_REF.base.eq(type_)
                 || WASM_NULL_WAITQUEUE_REF.base.eq(type_)
-                || inexact_type.eq(ref_null_c(44, StrongAlias::<SharedFlagTag, bool>::from_move(false)))
-                || inexact_type.eq(ref_c(44, StrongAlias::<SharedFlagTag, bool>::from_move(false)))
+                || inexact_type.eq(ref_null_c(44, SharedFlag::new(false)))
+                || inexact_type.eq(ref_c(44, SharedFlag::new(false)))
             {
                 // func, cont and extern types don't share the same type hierarchy as
                 // anyref.
@@ -8870,12 +8026,12 @@ impl WasmSubtypingTestSubtypingTest {
                 c"Union(refF(11), refF(11).AsExact(), module1).type".as_ptr(),
                 c"refF(11)".as_ptr(),
                 &union_(
-                    ref_f(11, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
-                    ref_f(11, StrongAlias::<SharedFlagTag, bool>::from_move(false)).as_exact(Exactness::Exact),
+                    ref_f(11, SharedFlag::new(false)),
+                    ref_f(11, SharedFlag::new(false)).as_exact(Exactness::Exact),
                     module1,
                 )
                 .type_,
-                &ref_f(11, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
+                &ref_f(11, SharedFlag::new(false)),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -8902,12 +8058,12 @@ impl WasmSubtypingTestSubtypingTest {
                 c"Intersection(refF(11), refF(11).AsExact(), module1).type".as_ptr(),
                 c"refF(11).AsExact()".as_ptr(),
                 &intersection(
-                    ref_f(11, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
-                    ref_f(11, StrongAlias::<SharedFlagTag, bool>::from_move(false)).as_exact(Exactness::Exact),
+                    ref_f(11, SharedFlag::new(false)),
+                    ref_f(11, SharedFlag::new(false)).as_exact(Exactness::Exact),
                     module1,
                 )
                 .type_,
-                &ref_f(11, StrongAlias::<SharedFlagTag, bool>::from_move(false)).as_exact(Exactness::Exact),
+                &ref_f(11, SharedFlag::new(false)).as_exact(Exactness::Exact),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -8934,12 +8090,12 @@ impl WasmSubtypingTestSubtypingTest {
                 c"Union(refNullS(0), refNullS(0).AsExact(), module1).type".as_ptr(),
                 c"refNullS(0)".as_ptr(),
                 &union_(
-                    ref_null_s(0, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
-                    ref_null_s(0, StrongAlias::<SharedFlagTag, bool>::from_move(false)).as_exact(Exactness::Exact),
+                    ref_null_s(0, SharedFlag::new(false)),
+                    ref_null_s(0, SharedFlag::new(false)).as_exact(Exactness::Exact),
                     module1,
                 )
                 .type_,
-                &ref_null_s(0, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
+                &ref_null_s(0, SharedFlag::new(false)),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -8966,12 +8122,12 @@ impl WasmSubtypingTestSubtypingTest {
                 c"Intersection(refNullS(0), refNullS(0).AsExact(), module1).type".as_ptr(),
                 c"refNullS(0).AsExact()".as_ptr(),
                 &intersection(
-                    ref_null_s(0, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
-                    ref_null_s(0, StrongAlias::<SharedFlagTag, bool>::from_move(false)).as_exact(Exactness::Exact),
+                    ref_null_s(0, SharedFlag::new(false)),
+                    ref_null_s(0, SharedFlag::new(false)).as_exact(Exactness::Exact),
                     module1,
                 )
                 .type_,
-                &ref_null_s(0, StrongAlias::<SharedFlagTag, bool>::from_move(false)).as_exact(Exactness::Exact),
+                &ref_null_s(0, SharedFlag::new(false)).as_exact(Exactness::Exact),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -8999,11 +8155,11 @@ impl WasmSubtypingTestSubtypingTest {
                 c"refNullF(11).AsExact()".as_ptr(),
                 &union_(
                     WASM_NULL_FUNC_REF.base.to_value_type(),
-                    ref_f(11, StrongAlias::<SharedFlagTag, bool>::from_move(false)).as_exact(Exactness::Exact),
+                    ref_f(11, SharedFlag::new(false)).as_exact(Exactness::Exact),
                     module1,
                 )
                 .type_,
-                &ref_null_f(11, StrongAlias::<SharedFlagTag, bool>::from_move(false)).as_exact(Exactness::Exact),
+                &ref_null_f(11, SharedFlag::new(false)).as_exact(Exactness::Exact),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -9031,7 +8187,7 @@ impl WasmSubtypingTestSubtypingTest {
                 c"kWasmBottom".as_ptr(),
                 &intersection(
                     WASM_NULL_FUNC_REF.base.to_value_type(),
-                    ref_f(11, StrongAlias::<SharedFlagTag, bool>::from_move(false)).as_exact(Exactness::Exact),
+                    ref_f(11, SharedFlag::new(false)).as_exact(Exactness::Exact),
                     module1,
                 )
                 .type_,
@@ -9062,12 +8218,12 @@ impl WasmSubtypingTestSubtypingTest {
                 c"Union(refF(11).AsExact(), refNullF(11).AsExact(), module1).type".as_ptr(),
                 c"refNullF(11).AsExact()".as_ptr(),
                 &union_(
-                    ref_f(11, StrongAlias::<SharedFlagTag, bool>::from_move(false)).as_exact(Exactness::Exact),
-                    ref_null_f(11, StrongAlias::<SharedFlagTag, bool>::from_move(false)).as_exact(Exactness::Exact),
+                    ref_f(11, SharedFlag::new(false)).as_exact(Exactness::Exact),
+                    ref_null_f(11, SharedFlag::new(false)).as_exact(Exactness::Exact),
                     module1,
                 )
                 .type_,
-                &ref_null_f(11, StrongAlias::<SharedFlagTag, bool>::from_move(false)).as_exact(Exactness::Exact),
+                &ref_null_f(11, SharedFlag::new(false)).as_exact(Exactness::Exact),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -9094,12 +8250,12 @@ impl WasmSubtypingTestSubtypingTest {
                 c"Intersection(refF(11).AsExact(), refNullF(11).AsExact(), module1).type".as_ptr(),
                 c"refF(11).AsExact()".as_ptr(),
                 &intersection(
-                    ref_f(11, StrongAlias::<SharedFlagTag, bool>::from_move(false)).as_exact(Exactness::Exact),
-                    ref_null_f(11, StrongAlias::<SharedFlagTag, bool>::from_move(false)).as_exact(Exactness::Exact),
+                    ref_f(11, SharedFlag::new(false)).as_exact(Exactness::Exact),
+                    ref_null_f(11, SharedFlag::new(false)).as_exact(Exactness::Exact),
                     module1,
                 )
                 .type_,
-                &ref_f(11, StrongAlias::<SharedFlagTag, bool>::from_move(false)).as_exact(Exactness::Exact),
+                &ref_f(11, SharedFlag::new(false)).as_exact(Exactness::Exact),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -11609,9 +10765,9 @@ impl WasmSubtypingTestSubtypingTest {
                 }
             }
         }
-        let struct_type = ref_s(0, StrongAlias::<SharedFlagTag, bool>::from_move(false));
-        let array_type = ref_a(2, StrongAlias::<SharedFlagTag, bool>::from_move(false));
-        let function_type = ref_f(11, StrongAlias::<SharedFlagTag, bool>::from_move(false));
+        let struct_type = ref_s(0, SharedFlag::new(false));
+        let array_type = ref_a(2, SharedFlag::new(false));
+        let function_type = ref_f(11, SharedFlag::new(false));
         // Abstract vs indexed types.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -13436,13 +12592,8 @@ impl WasmSubtypingTestSubtypingTest {
                 &raw mut gtest_ar,
                 c"Union(refNullS(4), refS(1), module1).type".as_ptr(),
                 c"refNullS(1)".as_ptr(),
-                &union_(
-                    ref_null_s(4, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
-                    ref_s(1, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
-                    module1,
-                )
-                .type_,
-                &ref_null_s(1, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
+                &union_(ref_null_s(4, SharedFlag::new(false)), ref_s(1, SharedFlag::new(false)), module1).type_,
+                &ref_null_s(1, SharedFlag::new(false)),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -13468,13 +12619,8 @@ impl WasmSubtypingTestSubtypingTest {
                 &raw mut gtest_ar,
                 c"Intersection(refNullS(4), refS(1), module1).type".as_ptr(),
                 c"refS(4)".as_ptr(),
-                &intersection(
-                    ref_null_s(4, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
-                    ref_s(1, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
-                    module1,
-                )
-                .type_,
-                &ref_s(4, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
+                &intersection(ref_null_s(4, SharedFlag::new(false)), ref_s(1, SharedFlag::new(false)), module1).type_,
+                &ref_s(4, SharedFlag::new(false)),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -13500,13 +12646,9 @@ impl WasmSubtypingTestSubtypingTest {
                 &raw mut gtest_ar,
                 c"Intersection(refNullS(1), refNullS(4), module1).type".as_ptr(),
                 c"refNullS(4)".as_ptr(),
-                &intersection(
-                    ref_null_s(1, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
-                    ref_null_s(4, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
-                    module1,
-                )
-                .type_,
-                &ref_null_s(4, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
+                &intersection(ref_null_s(1, SharedFlag::new(false)), ref_null_s(4, SharedFlag::new(false)), module1)
+                    .type_,
+                &ref_null_s(4, SharedFlag::new(false)),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -13532,13 +12674,8 @@ impl WasmSubtypingTestSubtypingTest {
                 &raw mut gtest_ar,
                 c"Intersection(refS(0), refS(1), module1).type".as_ptr(),
                 c"refS(1)".as_ptr(),
-                &intersection(
-                    ref_s(0, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
-                    ref_s(1, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
-                    module1,
-                )
-                .type_,
-                &ref_s(1, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
+                &intersection(ref_s(0, SharedFlag::new(false)), ref_s(1, SharedFlag::new(false)), module1).type_,
+                &ref_s(1, SharedFlag::new(false)),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -13565,8 +12702,8 @@ impl WasmSubtypingTestSubtypingTest {
                 c"Intersection(refS(0).AsExact(), refS(1), module1).type".as_ptr(),
                 c"kWasmBottom".as_ptr(),
                 &intersection(
-                    ref_s(0, StrongAlias::<SharedFlagTag, bool>::from_move(false)).as_exact(Exactness::Exact),
-                    ref_s(1, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
+                    ref_s(0, SharedFlag::new(false)).as_exact(Exactness::Exact),
+                    ref_s(1, SharedFlag::new(false)),
                     module1,
                 )
                 .type_,
@@ -13597,12 +12734,12 @@ impl WasmSubtypingTestSubtypingTest {
                 c"Intersection(refS(0), refS(1).AsExact(), module1).type".as_ptr(),
                 c"refS(1).AsExact()".as_ptr(),
                 &intersection(
-                    ref_s(0, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
-                    ref_s(1, StrongAlias::<SharedFlagTag, bool>::from_move(false)).as_exact(Exactness::Exact),
+                    ref_s(0, SharedFlag::new(false)),
+                    ref_s(1, SharedFlag::new(false)).as_exact(Exactness::Exact),
                     module1,
                 )
                 .type_,
-                &ref_s(1, StrongAlias::<SharedFlagTag, bool>::from_move(false)).as_exact(Exactness::Exact),
+                &ref_s(1, SharedFlag::new(false)).as_exact(Exactness::Exact),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -13629,8 +12766,8 @@ impl WasmSubtypingTestSubtypingTest {
                 c"Intersection(refS(0).AsExact(), refS(1).AsExact(), module1).type".as_ptr(),
                 c"kWasmBottom".as_ptr(),
                 &intersection(
-                    ref_s(0, StrongAlias::<SharedFlagTag, bool>::from_move(false)).as_exact(Exactness::Exact),
-                    ref_s(1, StrongAlias::<SharedFlagTag, bool>::from_move(false)).as_exact(Exactness::Exact),
+                    ref_s(0, SharedFlag::new(false)).as_exact(Exactness::Exact),
+                    ref_s(1, SharedFlag::new(false)).as_exact(Exactness::Exact),
                     module1,
                 )
                 .type_,
@@ -13661,13 +12798,8 @@ impl WasmSubtypingTestSubtypingTest {
                 &raw mut gtest_ar,
                 c"Union(refS(4), refS(31), module1).type".as_ptr(),
                 c"refS(1)".as_ptr(),
-                &union_(
-                    ref_s(4, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
-                    ref_s(31, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
-                    module1,
-                )
-                .type_,
-                &ref_s(1, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
+                &union_(ref_s(4, SharedFlag::new(false)), ref_s(31, SharedFlag::new(false)), module1).type_,
+                &ref_s(1, SharedFlag::new(false)),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -13693,12 +12825,7 @@ impl WasmSubtypingTestSubtypingTest {
                 &raw mut gtest_ar,
                 c"Intersection(refS(4), refS(31), module1).type".as_ptr(),
                 c"kWasmBottom".as_ptr(),
-                &intersection(
-                    ref_s(4, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
-                    ref_s(31, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
-                    module1,
-                )
-                .type_,
+                &intersection(ref_s(4, SharedFlag::new(false)), ref_s(31, SharedFlag::new(false)), module1).type_,
                 WASM_BOTTOM_STATIC.p(),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -13726,12 +12853,7 @@ impl WasmSubtypingTestSubtypingTest {
                 &raw mut gtest_ar,
                 c"Union(refA(6), refNullA(2), module1).type".as_ptr(),
                 c"kWasmArrayRef".as_ptr(),
-                &union_(
-                    ref_a(6, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
-                    ref_null_a(2, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
-                    module1,
-                )
-                .type_,
+                &union_(ref_a(6, SharedFlag::new(false)), ref_null_a(2, SharedFlag::new(false)), module1).type_,
                 WASM_ARRAY_REF_STATIC.p(),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -13758,12 +12880,7 @@ impl WasmSubtypingTestSubtypingTest {
                 &raw mut gtest_ar,
                 c"Intersection(refA(6), refNullA(2), module1).type".as_ptr(),
                 c"kWasmBottom".as_ptr(),
-                &intersection(
-                    ref_a(6, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
-                    ref_null_a(2, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
-                    module1,
-                )
-                .type_,
+                &intersection(ref_a(6, SharedFlag::new(false)), ref_null_a(2, SharedFlag::new(false)), module1).type_,
                 WASM_BOTTOM_STATIC.p(),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -13790,12 +12907,7 @@ impl WasmSubtypingTestSubtypingTest {
                 &raw mut gtest_ar,
                 c"Union(refS(0), refS(17), module1).type".as_ptr(),
                 c"kWasmStructRef.AsNonNull()".as_ptr(),
-                &union_(
-                    ref_s(0, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
-                    ref_s(17, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
-                    module1,
-                )
-                .type_,
+                &union_(ref_s(0, SharedFlag::new(false)), ref_s(17, SharedFlag::new(false)), module1).type_,
                 &WASM_STRUCT_REF.as_non_null(),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -13822,12 +12934,7 @@ impl WasmSubtypingTestSubtypingTest {
                 &raw mut gtest_ar,
                 c"Intersection(refS(0), refS(17), module1).type".as_ptr(),
                 c"kWasmBottom".as_ptr(),
-                &intersection(
-                    ref_s(0, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
-                    ref_s(17, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
-                    module1,
-                )
-                .type_,
+                &intersection(ref_s(0, SharedFlag::new(false)), ref_s(17, SharedFlag::new(false)), module1).type_,
                 WASM_BOTTOM_STATIC.p(),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -13854,12 +12961,7 @@ impl WasmSubtypingTestSubtypingTest {
                 &raw mut gtest_ar,
                 c"Union(refF(10), refNullF(11), module1).type".as_ptr(),
                 c"kWasmFuncRef".as_ptr(),
-                &union_(
-                    ref_f(10, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
-                    ref_null_f(11, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
-                    module1,
-                )
-                .type_,
+                &union_(ref_f(10, SharedFlag::new(false)), ref_null_f(11, SharedFlag::new(false)), module1).type_,
                 WASM_FUNC_REF_STATIC.p(),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -13886,12 +12988,7 @@ impl WasmSubtypingTestSubtypingTest {
                 &raw mut gtest_ar,
                 c"Intersection(refF(10), refNullF(11), module1).type".as_ptr(),
                 c"kWasmBottom".as_ptr(),
-                &intersection(
-                    ref_f(10, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
-                    ref_null_f(11, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
-                    module1,
-                )
-                .type_,
+                &intersection(ref_f(10, SharedFlag::new(false)), ref_null_f(11, SharedFlag::new(false)), module1).type_,
                 WASM_BOTTOM_STATIC.p(),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -13913,8 +13010,8 @@ impl WasmSubtypingTestSubtypingTest {
             }
         }
         // Shared types
-        let struct_shared = ref_s(40, StrongAlias::<SharedFlagTag, bool>::from_move(true));
-        let function_shared = ref_f(41, StrongAlias::<SharedFlagTag, bool>::from_move(true));
+        let struct_shared = ref_s(40, SharedFlag::new(true));
+        let function_shared = ref_f(41, SharedFlag::new(true));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::compare::<ValueType, ValueType>(
@@ -14576,20 +13673,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         851,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -14615,20 +13708,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         852,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -14673,8 +13762,8 @@ impl WasmSubtypingTestSubtypingTest {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t, basic_string<i8>);
-                EqHelper::compare::<basic_string<i8>, [i8; 7]>(
+                rt::temp!(t, string);
+                EqHelper::compare::<string, [i8; 7]>(
                     &raw mut gtest_ar,
                     c"kWasmI31Ref.name()".as_ptr(),
                     c"\"i31ref\"".as_ptr(),
@@ -14714,20 +13803,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         855,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -14753,20 +13838,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         857,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -14792,20 +13873,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         858,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -14850,8 +13927,8 @@ impl WasmSubtypingTestSubtypingTest {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t, basic_string<i8>);
-                EqHelper::compare::<basic_string<i8>, [i8; 10]>(
+                rt::temp!(t, string);
+                EqHelper::compare::<string, [i8; 10]>(
                     &raw mut gtest_ar,
                     c"kWasmRefI31.name()".as_ptr(),
                     c"\"(ref i31)\"".as_ptr(),
@@ -14891,20 +13968,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         861,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -14930,20 +14003,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         863,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -14969,20 +14038,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         864,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -15027,8 +14092,8 @@ impl WasmSubtypingTestSubtypingTest {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t, basic_string<i8>);
-                EqHelper::compare::<basic_string<i8>, [i8; 6]>(
+                rt::temp!(t, string);
+                EqHelper::compare::<string, [i8; 6]>(
                     &raw mut gtest_ar,
                     c"kWasmEqRef.name()".as_ptr(),
                     c"\"eqref\"".as_ptr(),
@@ -15068,20 +14133,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         868,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -15107,20 +14168,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         869,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -15165,8 +14222,8 @@ impl WasmSubtypingTestSubtypingTest {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t, basic_string<i8>);
-                EqHelper::compare::<basic_string<i8>, [i8; 7]>(
+                rt::temp!(t, string);
+                EqHelper::compare::<string, [i8; 7]>(
                     &raw mut gtest_ar,
                     c"kWasmAnyRef.name()".as_ptr(),
                     c"\"anyref\"".as_ptr(),
@@ -15206,20 +14263,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         873,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -15245,20 +14298,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         874,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -15303,8 +14352,8 @@ impl WasmSubtypingTestSubtypingTest {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t, basic_string<i8>);
-                EqHelper::compare::<basic_string<i8>, [i8; 8]>(
+                rt::temp!(t, string);
+                EqHelper::compare::<string, [i8; 8]>(
                     &raw mut gtest_ar,
                     c"kWasmNullRef.name()".as_ptr(),
                     c"\"nullref\"".as_ptr(),
@@ -15398,20 +14447,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         880,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -15437,20 +14482,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         881,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -15476,20 +14517,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         882,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -15559,13 +14596,13 @@ impl WasmSubtypingTestSubtypingTest {
             }
         }
         // Finer-grained union/intersection cases with can_be_i31:
-        let struct_or_i31 = ref_s(0, StrongAlias::<SharedFlagTag, bool>::from_move(false)).as_can_be_i31(true);
-        let array_or_i31 = ref_a(2, StrongAlias::<SharedFlagTag, bool>::from_move(false)).as_can_be_i31(true);
+        let struct_or_i31 = ref_s(0, SharedFlag::new(false)).as_can_be_i31(true);
+        let array_or_i31 = ref_a(2, SharedFlag::new(false)).as_can_be_i31(true);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t, basic_string<i8>);
-                EqHelper::compare::<basic_string<i8>, [i8; 12]>(
+                rt::temp!(t, string);
+                EqHelper::compare::<string, [i8; 12]>(
                     &raw mut gtest_ar,
                     c"struct_or_i31.name()".as_ptr(),
                     c"\"(ref 0)|i31\"".as_ptr(),
@@ -15600,12 +14637,7 @@ impl WasmSubtypingTestSubtypingTest {
                 &raw mut gtest_ar,
                 c"Union(refS(0), kWasmRefI31, module1).type".as_ptr(),
                 c"struct_or_i31".as_ptr(),
-                &union_(
-                    ref_s(0, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
-                    WASM_REF_I31.base.to_value_type(),
-                    module1,
-                )
-                .type_,
+                &union_(ref_s(0, SharedFlag::new(false)), WASM_REF_I31.base.to_value_type(), module1).type_,
                 &raw const struct_or_i31,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -15633,14 +14665,12 @@ impl WasmSubtypingTestSubtypingTest {
                 c"Union(refS(0).AsExact(), kWasmRefI31, module1).type".as_ptr(),
                 c"refS(0).AsExact().AsCanBeI31()".as_ptr(),
                 &union_(
-                    ref_s(0, StrongAlias::<SharedFlagTag, bool>::from_move(false)).as_exact(Exactness::Exact),
+                    ref_s(0, SharedFlag::new(false)).as_exact(Exactness::Exact),
                     WASM_REF_I31.base.to_value_type(),
                     module1,
                 )
                 .type_,
-                &ref_s(0, StrongAlias::<SharedFlagTag, bool>::from_move(false))
-                    .as_exact(Exactness::Exact)
-                    .as_can_be_i31(true),
+                &ref_s(0, SharedFlag::new(false)).as_exact(Exactness::Exact).as_can_be_i31(true),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -15665,8 +14695,8 @@ impl WasmSubtypingTestSubtypingTest {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t, basic_string<i8>);
-                EqHelper::compare::<basic_string<i8>, [i8; 15]>(
+                rt::temp!(t, string);
+                EqHelper::compare::<string, [i8; 15]>(
                     &raw mut gtest_ar,
                     c"eq_no_i31.name()".as_ptr(),
                     c"\"(ref eq)∖i31\"".as_ptr(),
@@ -15701,12 +14731,7 @@ impl WasmSubtypingTestSubtypingTest {
                 &raw mut gtest_ar,
                 c"Union(refS(0), refA(2), module1).type".as_ptr(),
                 c"eq_no_i31".as_ptr(),
-                &union_(
-                    ref_s(0, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
-                    ref_a(2, StrongAlias::<SharedFlagTag, bool>::from_move(false)),
-                    module1,
-                )
-                .type_,
+                &union_(ref_s(0, SharedFlag::new(false)), ref_a(2, SharedFlag::new(false)), module1).type_,
                 &raw const eq_no_i31,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -15738,20 +14763,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         897,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -15781,20 +14802,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         899,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -15906,20 +14923,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         906,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -15950,20 +14963,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         909,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"HeapTypesUnrelated(struct_or_i31.AsNonI31().heap_type(), array_or_i31.AsNonI31().heap_type(), module1)".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_2.live()
                         }),
@@ -15973,8 +14982,8 @@ impl WasmSubtypingTestSubtypingTest {
             }
         }
         // Subtyping and intersection with struct hierarchy ($1 <: $0):
-        let s0 = ref_s(0, StrongAlias::<SharedFlagTag, bool>::from_move(false));
-        let s1 = ref_s(1, StrongAlias::<SharedFlagTag, bool>::from_move(false));
+        let s0 = ref_s(0, SharedFlag::new(false));
+        let s1 = ref_s(1, SharedFlag::new(false));
         let s0_i31 = s0.as_can_be_i31(true);
         let s1_i31 = s1.as_can_be_i31(true);
         {
@@ -15988,20 +14997,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         916,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -16029,20 +15034,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         916,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -16072,20 +15073,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         917,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -16116,20 +15113,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         917,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -16155,20 +15148,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         918,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -16196,20 +15185,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         918,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -16235,20 +15220,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         919,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -16276,20 +15257,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         919,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -16315,20 +15292,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         920,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -16356,20 +15329,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         920,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -16399,20 +15368,16 @@ impl WasmSubtypingTestSubtypingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                         922,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -16483,48 +15448,54 @@ impl WasmSubtypingTestSubtypingTest {
         }
         // Generic test covering all kinds of always applicable rules (like
         // commutativity).
-        rt::scoped!(VectorValueTypeAllocator, test_types = VectorValueTypeAllocator::new());
-        VectorValueTypeAllocator::reserve(
+        rt::scoped!(vector<ValueType, allocator<ValueType>>, test_types = vector::<ValueType, allocator<ValueType>>::new());
+        vector::<ValueType, allocator<ValueType>>::reserve(
             &raw mut test_types,
             rt::len(NUMERIC_TYPES.p()) + rt::len(REF_TYPES.p()) + 20,
         );
-        VectorValueTypeAllocator::insert_with_last_ptr(
+        vector::<ValueType, allocator<ValueType>>::insert_copy_with_last_ptr(
             &raw mut test_types,
-            __wrap_iter::<*const ValueType>::from_ptr(VectorValueTypeAllocator::end(&raw mut test_types)),
+            __wrap_iter::<*const ValueType>::from_ptr(vector::<ValueType, allocator<ValueType>>::end_mut(
+                &raw mut test_types,
+            )),
             begin_const::<ValueType, 7>(NUMERIC_TYPES.p()),
             end_const::<ValueType, 7>(NUMERIC_TYPES.p()),
         );
-        VectorValueTypeAllocator::insert_with_last_ptr(
+        vector::<ValueType, allocator<ValueType>>::insert_copy_with_last_ptr(
             &raw mut test_types,
-            __wrap_iter::<*const ValueType>::from_ptr(VectorValueTypeAllocator::end(&raw mut test_types)),
+            __wrap_iter::<*const ValueType>::from_ptr(vector::<ValueType, allocator<ValueType>>::end_mut(
+                &raw mut test_types,
+            )),
             begin_const::<ValueType, 35>(REF_TYPES.p()),
             end_const::<ValueType, 35>(REF_TYPES.p()),
         );
-        VectorValueTypeAllocator::push_back_move_move(&raw mut test_types, WASM_BOTTOM.base.to_value_type());
-        VectorValueTypeAllocator::push_back_move_move(&raw mut test_types, WASM_TOP.base.to_value_type());
+        vector::<ValueType, allocator<ValueType>>::push_back_move(
+            &raw mut test_types,
+            WASM_BOTTOM.base.to_value_type(),
+        );
+        vector::<ValueType, allocator<ValueType>>::push_back_move(&raw mut test_types, WASM_TOP.base.to_value_type());
         {
             rt::local!(t, [ValueType; 14]);
-            *(t as *mut ValueType) = ref_null_s(0, StrongAlias::<SharedFlagTag, bool>::from_move(false));
-            *(t as *mut ValueType).add(1) = ref_s(0, StrongAlias::<SharedFlagTag, bool>::from_move(false));
-            *(t as *mut ValueType).add(2) =
-                ref_null_s(0, StrongAlias::<SharedFlagTag, bool>::from_move(false)).as_exact(Exactness::Exact);
-            *(t as *mut ValueType).add(3) =
-                ref_s(0, StrongAlias::<SharedFlagTag, bool>::from_move(false)).as_exact(Exactness::Exact);
-            *(t as *mut ValueType).add(4) = ref_null_a(2, StrongAlias::<SharedFlagTag, bool>::from_move(false));
-            *(t as *mut ValueType).add(5) = ref_a(2, StrongAlias::<SharedFlagTag, bool>::from_move(false));
-            *(t as *mut ValueType).add(6) =
-                ref_null_a(2, StrongAlias::<SharedFlagTag, bool>::from_move(false)).as_exact(Exactness::Exact);
-            *(t as *mut ValueType).add(7) =
-                ref_a(2, StrongAlias::<SharedFlagTag, bool>::from_move(false)).as_exact(Exactness::Exact);
+            *(t as *mut ValueType) = ref_null_s(0, SharedFlag::new(false));
+            *(t as *mut ValueType).add(1) = ref_s(0, SharedFlag::new(false));
+            *(t as *mut ValueType).add(2) = ref_null_s(0, SharedFlag::new(false)).as_exact(Exactness::Exact);
+            *(t as *mut ValueType).add(3) = ref_s(0, SharedFlag::new(false)).as_exact(Exactness::Exact);
+            *(t as *mut ValueType).add(4) = ref_null_a(2, SharedFlag::new(false));
+            *(t as *mut ValueType).add(5) = ref_a(2, SharedFlag::new(false));
+            *(t as *mut ValueType).add(6) = ref_null_a(2, SharedFlag::new(false)).as_exact(Exactness::Exact);
+            *(t as *mut ValueType).add(7) = ref_a(2, SharedFlag::new(false)).as_exact(Exactness::Exact);
             *(t as *mut ValueType).add(8) = WASM_STRUCT_REF.base.to_value_type();
             *(t as *mut ValueType).add(9) = WASM_STRUCT_REF.as_non_null().base.to_value_type();
             *(t as *mut ValueType).add(10) = WASM_ARRAY_REF.base.to_value_type();
             *(t as *mut ValueType).add(11) = WASM_ARRAY_REF.as_non_null().base.to_value_type();
             *(t as *mut ValueType).add(12) = WASM_STRING_REF.base.to_value_type();
             *(t as *mut ValueType).add(13) = WASM_REF_STRING.base.to_value_type();
-            let range = initializer_list::<ValueType> { __begin: t as *const ValueType, __size: 14 };
+            let range = initializer_list::<ValueType>::of(t);
             for base in rt::values(range.begin(), range.end()) {
-                VectorValueTypeAllocator::push_back_move_move(&raw mut test_types, base.as_can_be_i31(true));
+                vector::<ValueType, allocator<ValueType>>::push_back_move(
+                    &raw mut test_types,
+                    base.as_can_be_i31(true),
+                );
             }
         }
         {
@@ -16533,25 +15504,25 @@ impl WasmSubtypingTestSubtypingTest {
             *(&raw mut t as *mut ValueType).add(1) = WASM_EQ_REF.as_non_null().base.to_value_type();
             *(&raw mut t as *mut ValueType).add(2) = WASM_ANY_REF.base.to_value_type();
             *(&raw mut t as *mut ValueType).add(3) = WASM_ANY_REF.as_non_null().base.to_value_type();
-            let range = initializer_list::<ValueType> { __begin: &raw mut t as *const ValueType, __size: 4 };
+            let range = initializer_list::<ValueType>::of(&raw mut t);
             for base in rt::values(range.begin(), range.end()) {
-                VectorValueTypeAllocator::push_back_move_move(&raw mut test_types, base.as_non_i31());
+                vector::<ValueType, allocator<ValueType>>::push_back_move(&raw mut test_types, base.as_non_i31());
             }
         }
         for type_a in rt::values(
-            VectorValueTypeAllocator::begin(&raw mut test_types).__i,
-            VectorValueTypeAllocator::end(&raw mut test_types).__i,
+            vector::<ValueType, allocator<ValueType>>::begin_mut(&raw mut test_types).__i,
+            vector::<ValueType, allocator<ValueType>>::end_mut(&raw mut test_types).__i,
         ) {
             rt::local!(gtest_trace, ScopedTrace);
             {
-                rt::temp!(t, basic_string<i8>);
-                rt::temp!(t_2, basic_string<i8>);
+                rt::temp!(t, string);
+                rt::temp!(t_2, string);
                 ScopedTrace::construct_string(
                     gtest_trace,
                     c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                     951,
                     {
-                        add_str_move(t_2.p(), c"a = ".as_ptr(), {
+                        add_str(t_2.p(), c"a = ".as_ptr(), {
                             ValueTypeBase::name(t.p(), &raw const type_a.base);
                             t.live()
                         });
@@ -16725,19 +15696,19 @@ impl WasmSubtypingTestSubtypingTest {
                 }
             }
             for type_b in rt::values(
-                VectorValueTypeAllocator::begin(&raw mut test_types).__i,
-                VectorValueTypeAllocator::end(&raw mut test_types).__i,
+                vector::<ValueType, allocator<ValueType>>::begin_mut(&raw mut test_types).__i,
+                vector::<ValueType, allocator<ValueType>>::end_mut(&raw mut test_types).__i,
             ) {
                 rt::local!(gtest_trace_2, ScopedTrace);
                 {
-                    rt::temp!(t, basic_string<i8>);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t, string);
+                    rt::temp!(t_2, string);
                     ScopedTrace::construct_string(
                         gtest_trace_2,
                         c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                         963,
                         {
-                            add_str_move(t_2.p(), c"b = ".as_ptr(), {
+                            add_str(t_2.p(), c"b = ".as_ptr(), {
                                 ValueTypeBase::name(t.p(), &raw const type_b.base);
                                 t.live()
                             });
@@ -16761,20 +15732,16 @@ impl WasmSubtypingTestSubtypingTest {
                         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                             {
                                 rt::temp!(t, Message);
-                                rt::temp!(t_2, basic_string<i8>);
+                                rt::temp!(t_2, string);
                                 rt::temp!(t_3, AssertHelper);
                                 Message::construct(t.p());
                                 let a = t.live() as *const Message;
                                 AssertHelper::construct_string_view(
                                     t_3.p(),
                                     TestPartResultType::NonFatalFailure,
-                                    basic_string_view::<i8, CharTraitsI8> {
-                                        __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                                        __size: 47,
-                                        _of: std::marker::PhantomData,
-                                    },
+                                    string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                                     967,
-                                    <basic_string<i8>>::to_string_view({
+                                    string::to_string_view({
                                         get_bool_assertion_failure_message(
                                             t_2.p(),
                                             &raw const gtest_are_.assertion_result,
@@ -16805,20 +15772,16 @@ impl WasmSubtypingTestSubtypingTest {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t, Message);
-                            rt::temp!(t_2, basic_string<i8>);
+                            rt::temp!(t_2, string);
                             rt::temp!(t_3, AssertHelper);
                             Message::construct(t.p());
                             let a = t.live() as *const Message;
                             AssertHelper::construct_string_view(
                                 t_3.p(),
                                 TestPartResultType::NonFatalFailure,
-                                basic_string_view::<i8, CharTraitsI8> {
-                                    __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                                    __size: 47,
-                                    _of: std::marker::PhantomData,
-                                },
+                                string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                                 972,
-                                <basic_string<i8>>::to_string_view({
+                                string::to_string_view({
                                     get_bool_assertion_failure_message(
                                         t_2.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -16846,20 +15809,16 @@ impl WasmSubtypingTestSubtypingTest {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t, Message);
-                            rt::temp!(t_2, basic_string<i8>);
+                            rt::temp!(t_2, string);
                             rt::temp!(t_3, AssertHelper);
                             Message::construct(t.p());
                             let a = t.live() as *const Message;
                             AssertHelper::construct_string_view(
                                 t_3.p(),
                                 TestPartResultType::NonFatalFailure,
-                                basic_string_view::<i8, CharTraitsI8> {
-                                    __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                                    __size: 47,
-                                    _of: std::marker::PhantomData,
-                                },
+                                string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                                 973,
-                                <basic_string<i8>>::to_string_view({
+                                string::to_string_view({
                                     get_bool_assertion_failure_message(
                                         t_2.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -16891,20 +15850,16 @@ impl WasmSubtypingTestSubtypingTest {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t, Message);
-                            rt::temp!(t_2, basic_string<i8>);
+                            rt::temp!(t_2, string);
                             rt::temp!(t_3, AssertHelper);
                             Message::construct(t.p());
                             let a = t.live() as *const Message;
                             AssertHelper::construct_string_view(
                                 t_3.p(),
                                 TestPartResultType::NonFatalFailure,
-                                basic_string_view::<i8, CharTraitsI8> {
-                                    __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                                    __size: 47,
-                                    _of: std::marker::PhantomData,
-                                },
+                                string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                                 977,
-                                <basic_string<i8>>::to_string_view({
+                                string::to_string_view({
                                     get_bool_assertion_failure_message(
                                         t_2.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -16934,20 +15889,16 @@ impl WasmSubtypingTestSubtypingTest {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t, Message);
-                            rt::temp!(t_2, basic_string<i8>);
+                            rt::temp!(t_2, string);
                             rt::temp!(t_3, AssertHelper);
                             Message::construct(t.p());
                             let a = t.live() as *const Message;
                             AssertHelper::construct_string_view(
                                 t_3.p(),
                                 TestPartResultType::NonFatalFailure,
-                                basic_string_view::<i8, CharTraitsI8> {
-                                    __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                                    __size: 47,
-                                    _of: std::marker::PhantomData,
-                                },
+                                string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                                 978,
-                                <basic_string<i8>>::to_string_view({
+                                string::to_string_view({
                                     get_bool_assertion_failure_message(
                                         t_2.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -17107,19 +16058,19 @@ impl WasmSubtypingTestSubtypingTest {
                     }
                 }
                 for type_c in rt::values(
-                    VectorValueTypeAllocator::begin(&raw mut test_types).__i,
-                    VectorValueTypeAllocator::end(&raw mut test_types).__i,
+                    vector::<ValueType, allocator<ValueType>>::begin_mut(&raw mut test_types).__i,
+                    vector::<ValueType, allocator<ValueType>>::end_mut(&raw mut test_types).__i,
                 ) {
                     rt::local!(gtest_trace_3, ScopedTrace);
                     {
-                        rt::temp!(t, basic_string<i8>);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t, string);
+                        rt::temp!(t_2, string);
                         ScopedTrace::construct_string(
                             gtest_trace_3,
                             c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             997,
                             {
-                                add_str_move(t_2.p(), c"c = ".as_ptr(), {
+                                add_str(t_2.p(), c"c = ".as_ptr(), {
                                     ValueTypeBase::name(t.p(), &raw const type_c.base);
                                     t.live()
                                 });
@@ -17200,20 +16151,16 @@ impl WasmSubtypingTestSubtypingTest {
                             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                                 {
                                     rt::temp!(t, Message);
-                                    rt::temp!(t_2, basic_string<i8>);
+                                    rt::temp!(t_2, string);
                                     rt::temp!(t_3, AssertHelper);
                                     Message::construct(t.p());
                                     let a = t.live() as *const Message;
                                     AssertHelper::construct_string_view(
                                         t_3.p(),
                                         TestPartResultType::NonFatalFailure,
-                                        basic_string_view::<i8, CharTraitsI8> {
-                                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                                            __size: 47,
-                                            _of: std::marker::PhantomData,
-                                        },
+                                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                                         1011,
-                                        <basic_string<i8>>::to_string_view({
+                                        string::to_string_view({
                                             get_bool_assertion_failure_message(
                                                 t_2.p(),
                                                 &raw const gtest_are_.assertion_result,
@@ -17248,20 +16195,16 @@ impl WasmSubtypingTestSubtypingTest {
                             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                                 {
                                     rt::temp!(t, Message);
-                                    rt::temp!(t_2, basic_string<i8>);
+                                    rt::temp!(t_2, string);
                                     rt::temp!(t_3, AssertHelper);
                                     Message::construct(t.p());
                                     let a = t.live() as *const Message;
                                     AssertHelper::construct_string_view(
                                         t_3.p(),
                                         TestPartResultType::NonFatalFailure,
-                                        basic_string_view::<i8, CharTraitsI8> {
-                                            __data: c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                                            __size: 47,
-                                            _of: std::marker::PhantomData,
-                                        },
+                                        string_view::of(c"../../test/unittests/wasm/subtyping-unittest.cc"),
                                         1019,
-                                        <basic_string<i8>>::to_string_view({
+                                        string::to_string_view({
                                             get_bool_assertion_failure_message(
                                                 t_2.p(),
                                                 &raw const gtest_are_.assertion_result,
@@ -17287,31 +16230,20 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrWasmSubtypingTestSubtypingTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"WasmSubtypingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"WasmSubtypingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Subtyping".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    107,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                107,
+            ))
+            .0,
             get_type_id_wasm_subtyping_test(),
             SuiteApiResolver::<WasmSubtypingTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
@@ -17321,12 +16253,15 @@ pub unsafe fn start_test_info() {
                 c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                 107,
             ),
-            UniquePtrWasmSubtypingTestSubtypingTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<WasmSubtypingTestSubtypingTest>>(
-                    TestFactoryImplVtable::<WasmSubtypingTestSubtypingTest>::new_wasm_subtyping_test_subtyping_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrWasmSubtypingTestSubtypingTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<WasmSubtypingTestSubtypingTest>,
+                    UniquePtrWasmSubtypingTestSubtypingTest,
+                >(
+                    TestFactoryImpl::<WasmSubtypingTestSubtypingTest>::new_wasm_subtyping_test_subtyping_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -17383,8 +16318,7 @@ impl WasmSubtypingTestSubtypingTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         WasmSubtypingTest::construct(this as *mut WasmSubtypingTest);
-        *(this as *mut *const rt::Table) =
-            &raw const WASM_SUBTYPING_TEST_SUBTYPING_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(WASM_SUBTYPING_TEST_SUBTYPING_TEST_VTABLE);
     }
 
     #[inline]

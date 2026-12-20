@@ -1,7 +1,6 @@
 // From third_party/rust/chromium_crates_io/vendor/temporal_capi-v0_2/bindings/cpp/temporal_rs/PartialDateTime.d.hpp, third_party/rust/chromium_crates_io/vendor/temporal_capi-v0_2/bindings/cpp/temporal_rs/PartialDateTime.hpp
 
-use crate::experimental::fuzztests::modules_fuzztest::AssignMove;
-use crate::experimental::redline::fast::scope::New;
+use crate::include::v8_maybe::{AssignMove, New};
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::PartialDate::{CapiPartialDate,
 PartialDate};
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::PartialTime::{CapiPartialTime,
@@ -26,22 +25,15 @@ impl PartialDateTime {
     pub unsafe fn new() -> Self { Self { date: PartialDate::new(), time: PartialTime::new() } }
 
     #[inline]
-    pub unsafe fn assign(this: *mut Self, p1: *const Self) -> *mut Self {
-        (*this).date = (*p1).date;
-        (*this).time = (*p1).time;
+    pub unsafe fn assign(this: *mut Self, other: *const Self) -> *mut Self {
+        (*this).date = (*other).date;
+        (*this).time = (*other).time;
         this
     }
 }
 
-impl New for PartialDateTime {
-    #[inline(always)]
-    unsafe fn new() -> Self { PartialDateTime::new() }
-}
-
-impl AssignMove<*const PartialDateTime, (), ()> for PartialDateTime {
-    #[inline(always)]
-    unsafe fn assign_move(this: *mut Self, p1: *const Self) -> *mut Self { PartialDateTime::assign(this, p1) }
-}
+rt::forward!(PartialDateTime as New: new() -> Self = Self::new);
+rt::forward!(PartialDateTime as AssignMove<*const PartialDateTime, (), (), ()>: assign_move(this: *mut Self, other: *const Self) -> *mut Self = Self::assign);
 
 impl PartialDateTime {
     #[inline]

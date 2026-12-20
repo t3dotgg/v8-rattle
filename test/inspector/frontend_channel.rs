@@ -6,15 +6,14 @@
 
 use crate::include::v8_context::{Context, ContextScope};
 use crate::include::v8_function::Function;
-use crate::include::v8_inspector::{StringBuffer, StringBufferVtable, V8InspectorChannel};
+use crate::include::v8_inspector::{StringBuffer, V8InspectorChannel};
 use crate::include::v8_isolate::Isolate;
 use crate::include::v8_local_handle::{HandleScope, Local};
+use crate::include::v8_maybe::Destroy;
 use crate::include::v8_microtask_queue::{MicrotasksScope, MicrotasksScopeType};
 use crate::include::v8_persistent_handle::Eternal;
 use crate::include::v8_value::Value;
-use crate::lib::memory::{
-    UniquePtrSendMessageTask, UniquePtrStringBuffer, UniquePtrTaskRunnerTask, enable_shared_from_this, shared_ptr,
-};
+use crate::lib::memory::{Delete, default_delete, enable_shared_from_this, shared_ptr, unique_ptr};
 use crate::test_::common::copies::lib::memory::make_unique_send_message_task;
 use crate::test_::inspector::isolate_data::InspectorIsolateData;
 use crate::test_::inspector::task_runner::{TaskRunner, TaskRunnerTask};
@@ -37,27 +36,33 @@ pub struct FrontendChannelImpl {
 pub struct SendMessageTask {
     pub base: TaskRunnerTask,
     pub channel: shared_ptr<FrontendChannelImpl>,
-    pub message: UniquePtrStringBuffer,
+    pub message: unique_ptr<StringBuffer, default_delete<StringBuffer>>,
 }
 
 impl SendMessageTask {
     #[inline]
-    pub unsafe fn new(mut channel: shared_ptr<FrontendChannelImpl>, mut message: UniquePtrStringBuffer) -> Self {
+    pub unsafe fn new(
+        mut channel: shared_ptr<FrontendChannelImpl>,
+        mut message: unique_ptr<StringBuffer, default_delete<StringBuffer>>,
+    ) -> Self {
         let _channel = rt::guard(&raw mut channel);
         let _message = rt::guard(&raw mut message);
         let mut this = Self {
             base: TaskRunnerTask::new(),
             channel: <shared_ptr<FrontendChannelImpl>>::new_move(&raw mut channel),
-            message: UniquePtrStringBuffer::new_move(&raw mut message),
+            message: unique_ptr::<StringBuffer, default_delete<StringBuffer>>::new_move(&raw mut message),
         };
-        this.base.vptr = &raw const SEND_MESSAGE_TASK_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(SEND_MESSAGE_TASK_VTABLE);
         this
     }
 
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const SendMessageTaskVtable)).delete)(this) }
+
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.vptr = &raw const SEND_MESSAGE_TASK_VTABLE.0.0.slots as *const rt::Table;
-        UniquePtrStringBuffer::destroy::<(), (), ()>(&raw mut (*this).message);
+        (*this).base.vptr = rt::table!(SEND_MESSAGE_TASK_VTABLE);
+        unique_ptr::<StringBuffer, default_delete<StringBuffer>>::destroy::<(), (), ()>(&raw mut (*this).message);
         <shared_ptr<FrontendChannelImpl>>::destroy(&raw mut (*this).channel);
         TaskRunnerTask::destroy(this as *mut TaskRunnerTask);
     }
@@ -71,10 +76,10 @@ impl SendMessageTask {
         let context = InspectorIsolateData::get_default_context(data, (*(*this).channel.arrow()).context_group_id);
         rt::object!(microtasks_scope = MicrotasksScope::construct(context, MicrotasksScopeType::RunMicrotasks));
         rt::object!(context_scope = ContextScope::construct(context));
-        let mut message = Local::<Value>::from_local(to_v8_string_string_view(InspectorIsolateData::isolate(data), &{
-            let object = (*this).message.arrow() as *const StringBuffer;
-            ((**(object as *const *const StringBufferVtable)).string)(object)
-        }));
+        let mut message = Local::<Value>::from_local(to_v8_string_string_view(
+            InspectorIsolateData::isolate(data),
+            &StringBuffer::string((*this).message.arrow()),
+        ));
         let result = Function::call(
             Local::<Function>::arrow(&Eternal::<Function>::get(
                 &raw const (*(*this).channel.arrow()).function,
@@ -108,11 +113,14 @@ impl FrontendChannelImpl {
     ) {
         *(this as *mut V8InspectorChannel) = V8InspectorChannel::new();
         (*this).base_enable_shared_from_this = enable_shared_from_this::<Self>::new();
-        (*this).base_channel.vptr = &raw const FRONTEND_CHANNEL_IMPL_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base_channel.vptr = rt::table!(FRONTEND_CHANNEL_IMPL_VTABLE);
         (*this).task_runner = task_runner;
         (*this).context_group_id = context_group_id;
         Eternal::<Function>::construct(&raw mut (*this).function, isolate, function);
     }
+
+    #[inline(always)]
+    pub unsafe fn dyn_destroy(this: *mut Self) { ((**(this as *const *const FrontendChannelImplVtable)).destroy)(this) }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
@@ -121,11 +129,18 @@ impl FrontendChannelImpl {
     }
 
     #[inline]
-    pub unsafe fn send_response(this: *mut Self, call_id: i32, mut message: UniquePtrStringBuffer) {
+    pub unsafe fn send_response(
+        this: *mut Self,
+        call_id: i32,
+        mut message: unique_ptr<StringBuffer, default_delete<StringBuffer>>,
+    ) {
         let _message = rt::guard(&raw mut message);
         TaskRunner::append(
             (*this).task_runner,
-            UniquePtrTaskRunnerTask::from_unique_ptr::<UniquePtrSendMessageTask, SendMessageTask>(
+            unique_ptr::<TaskRunnerTask, default_delete<TaskRunnerTask>>::from_unique_ptr::<
+                unique_ptr<SendMessageTask, default_delete<SendMessageTask>>,
+                SendMessageTask,
+            >(
                 &mut rt::scoped(make_unique_send_message_task(
                     &mut rt::scoped(enable_shared_from_this::<Self>::shared_from_this(
                         &raw mut (*this).base_enable_shared_from_this,
@@ -139,11 +154,17 @@ impl FrontendChannelImpl {
     }
 
     #[inline]
-    pub unsafe fn send_notification(this: *mut Self, mut message: UniquePtrStringBuffer) {
+    pub unsafe fn send_notification(
+        this: *mut Self,
+        mut message: unique_ptr<StringBuffer, default_delete<StringBuffer>>,
+    ) {
         let _message = rt::guard(&raw mut message);
         TaskRunner::append(
             (*this).task_runner,
-            UniquePtrTaskRunnerTask::from_unique_ptr::<UniquePtrSendMessageTask, SendMessageTask>(
+            unique_ptr::<TaskRunnerTask, default_delete<TaskRunnerTask>>::from_unique_ptr::<
+                unique_ptr<SendMessageTask, default_delete<SendMessageTask>>,
+                SendMessageTask,
+            >(
                 &mut rt::scoped(make_unique_send_message_task(
                     &mut rt::scoped(enable_shared_from_this::<Self>::shared_from_this(
                         &raw mut (*this).base_enable_shared_from_this,
@@ -199,3 +220,6 @@ pub static FRONTEND_CHANNEL_IMPL_VTABLE: rt::Const<(rt::VTable<FrontendChannelIm
             flush_protocol_notifications: FrontendChannelImpl::flush_protocol_notifications,
         },
     },));
+
+rt::forward!(FrontendChannelImpl as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::dyn_destroy);
+rt::forward!(SendMessageTask as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);

@@ -5,24 +5,22 @@
 // From src/ic/call-optimization.cc, src/ic/call-optimization.h
 
 use crate::lib::optional::optional;
-use crate::src::base::address_region::New;
-use crate::src::execution::isolate::ForSandbox;
-use crate::src::handles::handles::{DirectHandle, DirectHandle_2, Handle, Handle_2};
+use crate::src::ast::{ast, modules};
+use crate::src::handles::handles::{DirectHandle, Handle, New};
 use crate::src::objects::casting::cast;
 use crate::src::objects::contexts::NativeContext;
 use crate::src::objects::heap_object::{HeapObject, is_function_template_info, is_js_function, is_js_object};
 use crate::src::objects::instance_type::{is_js_global_proxy_map, is_js_object_map};
 use crate::src::objects::js_function::JSFunction;
-use crate::src::objects::js_objects::{JSObject, JSReceiver};
+use crate::src::objects::js_objects::JSObject;
 use crate::src::objects::map::Map;
 use crate::src::objects::objects::Object;
-use crate::src::objects::oddball::Null;
 use crate::src::objects::oddball_predicates::{is_null, is_null_object, is_undefined};
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
-use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedJSPrototype, TaggedObject};
+use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedObject, TaggedUnion};
 use crate::src::objects::templates::FunctionTemplateInfo;
-use crate::src::objects::union::Union;
-use crate::src::sandbox::isolate::IsolateForSandbox;
+use crate::src::objects::union::JSPrototype;
+use crate::src::sandbox::isolate::{ForSandbox, IsolateForSandbox};
 
 /// Holds information about possible function call optimizations.
 #[repr(C)]
@@ -67,7 +65,7 @@ impl CallOptimization {
     where
         IsolateT: ForSandbox,
         Handle<FunctionTemplateInfo>: New<Tagged<FunctionTemplateInfo>, *mut IsolateT>,
-        Tagged<FunctionTemplateInfo>: Handle_2<IsolateT, FunctionTemplateInfo>,
+        Tagged<FunctionTemplateInfo>: modules::Handle<IsolateT, FunctionTemplateInfo>,
     {
         (*this).constant_function = Handle::<JSFunction>::new();
         (*this).expected_receiver_type = Handle::<FunctionTemplateInfo>::new();
@@ -97,7 +95,7 @@ impl CallOptimization {
     ) -> Handle<JSObject>
     where
         Handle<JSObject>: New<Tagged<JSObject>, *mut IsolateT>,
-        Tagged<Map>: DirectHandle_2<IsolateT, Map>,
+        Tagged<Map>: ast::DirectHandle<IsolateT, Map>,
     {
         if !is_js_object_map(object_map.deref()) {
             *holder_lookup = HolderLookup::HolderNotFound;
@@ -115,11 +113,11 @@ impl CallOptimization {
         if is_js_global_proxy_map(object_map.deref())
             && !is_null(Map::prototype(object_map.arrow().arrow().arrow()).base)
         {
-            let raw_prototype = cast::<TaggedJSPrototype, Tagged<JSObject>, JSObject, Union<JSReceiver, Null>>(
+            let raw_prototype = cast::<TaggedUnion<JSPrototype>, Tagged<JSObject>, JSObject, JSPrototype>(
                 Map::prototype(object_map.arrow().arrow().arrow()),
             );
             let prototype = <Handle<JSObject> as New<Tagged<JSObject>, *mut IsolateT>>::new(raw_prototype, isolate);
-            object_map = <Tagged<Map> as DirectHandle_2<IsolateT, Map>>::direct_handle(
+            object_map = <Tagged<Map> as ast::DirectHandle<IsolateT, Map>>::direct_handle(
                 HeapObject::map(prototype.arrow().arrow() as *const HeapObject),
                 isolate,
             );
@@ -140,7 +138,7 @@ impl CallOptimization {
         isolate: *mut IsolateT,
         function_template_info: Handle<FunctionTemplateInfo>,
     ) where
-        Tagged<FunctionTemplateInfo>: Handle_2<IsolateT, FunctionTemplateInfo>,
+        Tagged<FunctionTemplateInfo>: modules::Handle<IsolateT, FunctionTemplateInfo>,
     {
         if !FunctionTemplateInfo::has_callback::<IsolateT>(function_template_info.arrow().arrow(), isolate) {
             return;
@@ -149,7 +147,7 @@ impl CallOptimization {
         let signature = FunctionTemplateInfo::signature(function_template_info.arrow().arrow()).base;
         if !is_undefined(signature) {
             (*this).expected_receiver_type =
-                <Tagged<FunctionTemplateInfo> as Handle_2<IsolateT, FunctionTemplateInfo>>::handle(
+                <Tagged<FunctionTemplateInfo> as modules::Handle<IsolateT, FunctionTemplateInfo>>::handle(
                     cast::<TaggedHeapObject, Tagged<FunctionTemplateInfo>, FunctionTemplateInfo, HeapObject>(signature),
                     isolate,
                 );
@@ -165,7 +163,7 @@ impl CallOptimization {
     ) where
         IsolateT: ForSandbox,
         Handle<FunctionTemplateInfo>: New<Tagged<FunctionTemplateInfo>, *mut IsolateT>,
-        Tagged<FunctionTemplateInfo>: Handle_2<IsolateT, FunctionTemplateInfo>,
+        Tagged<FunctionTemplateInfo>: modules::Handle<IsolateT, FunctionTemplateInfo>,
     {
         if function.base.is_null()
             || !JSFunction::is_compiled(function.arrow().arrow(), IsolateForSandbox::new::<IsolateT>(isolate))
@@ -188,7 +186,7 @@ impl CallOptimization {
         function: DirectHandle<JSFunction>,
     ) where
         Handle<FunctionTemplateInfo>: New<Tagged<FunctionTemplateInfo>, *mut IsolateT>,
-        Tagged<FunctionTemplateInfo>: Handle_2<IsolateT, FunctionTemplateInfo>,
+        Tagged<FunctionTemplateInfo>: modules::Handle<IsolateT, FunctionTemplateInfo>,
     {
         if !SharedFunctionInfo::is_api_function(JSFunction::shared(function.arrow().arrow().arrow()).arrow()) {
             return;

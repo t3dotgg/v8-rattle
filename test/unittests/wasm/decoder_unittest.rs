@@ -4,9 +4,9 @@
 //
 // From test/unittests/wasm/decoder-unittest.cc
 
-use crate::lib::array::array;
+use crate::lib::array::array_17;
 use crate::lib::memory::{
-    UniquePtrDecoderTestFailOnNullDataTest, UniquePtrDecoderTestReadI32vExtraBitsNegativeTest,
+    UniquePtrArray_2, UniquePtrDecoderTestFailOnNullDataTest, UniquePtrDecoderTestReadI32vExtraBitsNegativeTest,
     UniquePtrDecoderTestReadI32vExtraBitsPositiveTest, UniquePtrDecoderTestReadI32vFiveByteTest,
     UniquePtrDecoderTestReadI32vFourByteTest, UniquePtrDecoderTestReadI32vOneByteTest,
     UniquePtrDecoderTestReadI32vThreeByteTest, UniquePtrDecoderTestReadI32vTwoByteTest,
@@ -21,21 +21,21 @@ use crate::lib::memory::{
     UniquePtrDecoderTestReadU32vThreeByteTest, UniquePtrDecoderTestReadU32vTwoByteTest,
     UniquePtrDecoderTestReadU32vVariousTest, UniquePtrDecoderTestReadU64vBitsTest,
     UniquePtrDecoderTestReadU64vExtraBitsTest, UniquePtrDecoderTestReadU64vOneByteTest,
-    UniquePtrDecoderTestReadU64vPowerOf2Test, UniquePtrU8ArrayU8, allocator, make_unique, make_unique_with_n,
+    UniquePtrDecoderTestReadU64vPowerOf2Test, allocator, make_unique, make_unique_with_n,
 };
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::basic_string_view;
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
 use crate::lib::utility::pair;
 use crate::src::base::macros::bit_cast;
-use crate::src::base::overflowing_math::{shl_with_wraparound_i32, sub_with_wraparound_i32};
 use crate::src::common::globals::{MAX_INT, MIN_INT};
+use crate::src::copies::base::overflowing_math::{shl_with_wraparound_i32, sub_with_wraparound_i32};
 use crate::src::wasm::decoder::{Decoder, DecoderNoName, FullValidationTag, NoValidationTag};
-use crate::src::wasm::wasm_result::{Result, WasmError};
+use crate::src::wasm::wasm_result::{VoidResult, WasmError};
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_decoder_test;
-use crate::test_::unittests::test_utils::{WithDefaultPlatformMixinVtable, WithZoneMixin};
+use crate::test_::unittests::test_utils::TestWithZone;
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::expect_that;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, CmpHelperEq, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, expect_false_4,
+    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, expect_false_4,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
     AssertionResult, AssertionResultExpectation,
@@ -43,7 +43,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{
     get_bool_assertion_failure_message, make_and_register_test_info,
@@ -52,27 +52,23 @@ use crate::third_party::googletest::src::googletest::src::gtest::{
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DecoderTest {
-    pub base: WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
+    pub base: TestWithZone,
     pub decoder: Decoder,
 }
 
 impl DecoderTest {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        *(this as *mut *const rt::Table) = &raw const DECODER_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(DECODER_TEST_VTABLE);
         Decoder::destroy(&raw mut (*this).decoder);
-        WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::destroy(
-            this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
-        );
+        TestWithZone::destroy(this as *mut TestWithZone);
     }
 
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::construct(
-            this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
-        );
-        *(this as *mut *const rt::Table) = &raw const DECODER_TEST_VTABLE.0.0.slots as *const rt::Table;
-        Decoder::construct_with_start(&raw mut (*this).decoder, std::ptr::null::<u8>(), std::ptr::null::<u8>(), 0);
+        TestWithZone::construct(this as *mut TestWithZone);
+        *(this as *mut *const rt::Table) = rt::table!(DECODER_TEST_VTABLE);
+        (*this).decoder = Decoder::with_start(std::ptr::null::<u8>(), std::ptr::null::<u8>(), 0);
     }
 }
 
@@ -114,7 +110,7 @@ impl DecoderTestReadU32vOneByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             TEST_BODY_DATA.p() as *const u8,
-            (TEST_BODY_DATA.p() as *const u8).add(size_of::<[u8; 1]>()),
+            (TEST_BODY_DATA.p() as *const u8).add(rt::len(TEST_BODY_DATA.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_u32v::<*const i8, FullValidationTag>(
@@ -214,20 +210,16 @@ impl DecoderTestReadU32vOneByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_2, Message);
-                    rt::temp!(t_3, basic_string<i8>);
+                    rt::temp!(t_3, string);
                     rt::temp!(t_4, AssertHelper);
                     Message::construct(t_2.p());
                     let a = t_2.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_4.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         74,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -299,7 +291,8 @@ impl DecoderTestReadU32vOneByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_U32V_ONE_BYTE_TEST_TEST_BODY_DATA.p() as *const u8,
-            (DECODER_TEST_READ_U32V_ONE_BYTE_TEST_TEST_BODY_DATA.p() as *const u8).add(size_of::<[u8; 1]>()),
+            (DECODER_TEST_READ_U32V_ONE_BYTE_TEST_TEST_BODY_DATA.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_U32V_ONE_BYTE_TEST_TEST_BODY_DATA.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_u32v::<*const i8, FullValidationTag>(
@@ -399,20 +392,16 @@ impl DecoderTestReadU32vOneByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_3, Message);
-                    rt::temp!(t_4, basic_string<i8>);
+                    rt::temp!(t_4, string);
                     rt::temp!(t_5, AssertHelper);
                     Message::construct(t_3.p());
                     let a = t_3.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_5.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         75,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -484,7 +473,8 @@ impl DecoderTestReadU32vOneByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_U32V_ONE_BYTE_TEST_TEST_BODY_DATA_2.p() as *const u8,
-            (DECODER_TEST_READ_U32V_ONE_BYTE_TEST_TEST_BODY_DATA_2.p() as *const u8).add(size_of::<[u8; 1]>()),
+            (DECODER_TEST_READ_U32V_ONE_BYTE_TEST_TEST_BODY_DATA_2.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_U32V_ONE_BYTE_TEST_TEST_BODY_DATA_2.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_u32v::<*const i8, FullValidationTag>(
@@ -584,20 +574,16 @@ impl DecoderTestReadU32vOneByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_4, Message);
-                    rt::temp!(t_5, basic_string<i8>);
+                    rt::temp!(t_5, string);
                     rt::temp!(t_6, AssertHelper);
                     Message::construct(t_4.p());
                     let a = t_4.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_6.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         76,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_5.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -669,7 +655,8 @@ impl DecoderTestReadU32vOneByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_U32V_ONE_BYTE_TEST_TEST_BODY_DATA_3.p() as *const u8,
-            (DECODER_TEST_READ_U32V_ONE_BYTE_TEST_TEST_BODY_DATA_3.p() as *const u8).add(size_of::<[u8; 1]>()),
+            (DECODER_TEST_READ_U32V_ONE_BYTE_TEST_TEST_BODY_DATA_3.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_U32V_ONE_BYTE_TEST_TEST_BODY_DATA_3.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_u32v::<*const i8, FullValidationTag>(
@@ -769,20 +756,16 @@ impl DecoderTestReadU32vOneByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_6, basic_string<i8>);
+                    rt::temp!(t_6, string);
                     rt::temp!(t_7, AssertHelper);
                     Message::construct(t_5.p());
                     let a = t_5.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_7.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         77,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_6.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -854,7 +837,8 @@ impl DecoderTestReadU32vOneByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_U32V_ONE_BYTE_TEST_TEST_BODY_DATA_4.p() as *const u8,
-            (DECODER_TEST_READ_U32V_ONE_BYTE_TEST_TEST_BODY_DATA_4.p() as *const u8).add(size_of::<[u8; 1]>()),
+            (DECODER_TEST_READ_U32V_ONE_BYTE_TEST_TEST_BODY_DATA_4.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_U32V_ONE_BYTE_TEST_TEST_BODY_DATA_4.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_u32v::<*const i8, FullValidationTag>(
@@ -954,20 +938,16 @@ impl DecoderTestReadU32vOneByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_6, Message);
-                    rt::temp!(t_7, basic_string<i8>);
+                    rt::temp!(t_7, string);
                     rt::temp!(t_8, AssertHelper);
                     Message::construct(t_6.p());
                     let a = t_6.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_8.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         78,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_7.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1039,7 +1019,8 @@ impl DecoderTestReadU32vOneByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_U32V_ONE_BYTE_TEST_TEST_BODY_DATA_5.p() as *const u8,
-            (DECODER_TEST_READ_U32V_ONE_BYTE_TEST_TEST_BODY_DATA_5.p() as *const u8).add(size_of::<[u8; 1]>()),
+            (DECODER_TEST_READ_U32V_ONE_BYTE_TEST_TEST_BODY_DATA_5.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_U32V_ONE_BYTE_TEST_TEST_BODY_DATA_5.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_u32v::<*const i8, FullValidationTag>(
@@ -1139,20 +1120,16 @@ impl DecoderTestReadU32vOneByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_7, Message);
-                    rt::temp!(t_8, basic_string<i8>);
+                    rt::temp!(t_8, string);
                     rt::temp!(t_9, AssertHelper);
                     Message::construct(t_7.p());
                     let a = t_7.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_9.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         79,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1224,7 +1201,8 @@ impl DecoderTestReadU32vOneByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_U32V_ONE_BYTE_TEST_TEST_BODY_DATA_6.p() as *const u8,
-            (DECODER_TEST_READ_U32V_ONE_BYTE_TEST_TEST_BODY_DATA_6.p() as *const u8).add(size_of::<[u8; 1]>()),
+            (DECODER_TEST_READ_U32V_ONE_BYTE_TEST_TEST_BODY_DATA_6.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_U32V_ONE_BYTE_TEST_TEST_BODY_DATA_6.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_u32v::<*const i8, FullValidationTag>(
@@ -1324,20 +1302,16 @@ impl DecoderTestReadU32vOneByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_8, Message);
-                    rt::temp!(t_9, basic_string<i8>);
+                    rt::temp!(t_9, string);
                     rt::temp!(t_10, AssertHelper);
                     Message::construct(t_8.p());
                     let a = t_8.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_10.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         80,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_9.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1409,7 +1383,8 @@ impl DecoderTestReadU32vOneByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_U32V_ONE_BYTE_TEST_TEST_BODY_DATA_7.p() as *const u8,
-            (DECODER_TEST_READ_U32V_ONE_BYTE_TEST_TEST_BODY_DATA_7.p() as *const u8).add(size_of::<[u8; 1]>()),
+            (DECODER_TEST_READ_U32V_ONE_BYTE_TEST_TEST_BODY_DATA_7.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_U32V_ONE_BYTE_TEST_TEST_BODY_DATA_7.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_u32v::<*const i8, FullValidationTag>(
@@ -1509,20 +1484,16 @@ impl DecoderTestReadU32vOneByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_10, basic_string<i8>);
+                    rt::temp!(t_10, string);
                     rt::temp!(t_11, AssertHelper);
                     Message::construct(t_9.p());
                     let a = t_9.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_11.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         81,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_10.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1594,7 +1565,8 @@ impl DecoderTestReadU32vOneByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_U32V_ONE_BYTE_TEST_TEST_BODY_DATA_8.p() as *const u8,
-            (DECODER_TEST_READ_U32V_ONE_BYTE_TEST_TEST_BODY_DATA_8.p() as *const u8).add(size_of::<[u8; 1]>()),
+            (DECODER_TEST_READ_U32V_ONE_BYTE_TEST_TEST_BODY_DATA_8.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_U32V_ONE_BYTE_TEST_TEST_BODY_DATA_8.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_u32v::<*const i8, FullValidationTag>(
@@ -1694,20 +1666,16 @@ impl DecoderTestReadU32vOneByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_10, Message);
-                    rt::temp!(t_11, basic_string<i8>);
+                    rt::temp!(t_11, string);
                     rt::temp!(t_12, AssertHelper);
                     Message::construct(t_10.p());
                     let a = t_10.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_12.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         82,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_11.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1779,7 +1747,8 @@ impl DecoderTestReadU32vOneByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_U32V_ONE_BYTE_TEST_TEST_BODY_DATA_9.p() as *const u8,
-            (DECODER_TEST_READ_U32V_ONE_BYTE_TEST_TEST_BODY_DATA_9.p() as *const u8).add(size_of::<[u8; 1]>()),
+            (DECODER_TEST_READ_U32V_ONE_BYTE_TEST_TEST_BODY_DATA_9.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_U32V_ONE_BYTE_TEST_TEST_BODY_DATA_9.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_u32v::<*const i8, FullValidationTag>(
@@ -1879,20 +1848,16 @@ impl DecoderTestReadU32vOneByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_11, Message);
-                    rt::temp!(t_12, basic_string<i8>);
+                    rt::temp!(t_12, string);
                     rt::temp!(t_13, AssertHelper);
                     Message::construct(t_11.p());
                     let a = t_11.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_13.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         83,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1968,31 +1933,20 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrDecoderTestReadU32vOneByteTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"ReadU32v_OneByte".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    73,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                73,
+            ))
+            .0,
             get_type_id_decoder_test(),
             SuiteApiResolver::<DecoderTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
@@ -2002,12 +1956,15 @@ pub unsafe fn start_test_info() {
                 c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                 73,
             ),
-            UniquePtrDecoderTestReadU32vOneByteTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<DecoderTestReadU32vOneByteTest>>(
-                    TestFactoryImplVtable::<DecoderTestReadU32vOneByteTest>::new_decoder_test_read_u32v_one_byte_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrDecoderTestReadU32vOneByteTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<DecoderTestReadU32vOneByteTest>,
+                    UniquePtrDecoderTestReadU32vOneByteTest,
+                >(
+                    TestFactoryImpl::<DecoderTestReadU32vOneByteTest>::new_decoder_test_read_u32v_one_byte_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -2036,8 +1993,7 @@ impl DecoderTestReadU32vOneByteTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         DecoderTest::construct(this as *mut DecoderTest);
-        *(this as *mut *const rt::Table) =
-            &raw const DECODER_TEST_READ_U32V_ONE_BYTE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(DECODER_TEST_READ_U32V_ONE_BYTE_TEST_VTABLE);
     }
 
     #[inline]
@@ -2083,7 +2039,8 @@ impl DecoderTestReadU32vTwoByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_U32V_TWO_BYTE_TEST_TEST_BODY_DATA.p() as *const u8,
-            (DECODER_TEST_READ_U32V_TWO_BYTE_TEST_TEST_BODY_DATA.p() as *const u8).add(size_of::<[u8; 2]>()),
+            (DECODER_TEST_READ_U32V_TWO_BYTE_TEST_TEST_BODY_DATA.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_U32V_TWO_BYTE_TEST_TEST_BODY_DATA.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_u32v::<*const i8, FullValidationTag>(
@@ -2183,20 +2140,16 @@ impl DecoderTestReadU32vTwoByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_2, Message);
-                    rt::temp!(t_3, basic_string<i8>);
+                    rt::temp!(t_3, string);
                     rt::temp!(t_4, AssertHelper);
                     Message::construct(t_2.p());
                     let a = t_2.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_4.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         87,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2268,7 +2221,8 @@ impl DecoderTestReadU32vTwoByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_U32V_TWO_BYTE_TEST_TEST_BODY_DATA_2.p() as *const u8,
-            (DECODER_TEST_READ_U32V_TWO_BYTE_TEST_TEST_BODY_DATA_2.p() as *const u8).add(size_of::<[u8; 2]>()),
+            (DECODER_TEST_READ_U32V_TWO_BYTE_TEST_TEST_BODY_DATA_2.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_U32V_TWO_BYTE_TEST_TEST_BODY_DATA_2.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_u32v::<*const i8, FullValidationTag>(
@@ -2368,20 +2322,16 @@ impl DecoderTestReadU32vTwoByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_3, Message);
-                    rt::temp!(t_4, basic_string<i8>);
+                    rt::temp!(t_4, string);
                     rt::temp!(t_5, AssertHelper);
                     Message::construct(t_3.p());
                     let a = t_3.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_5.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         88,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2453,7 +2403,8 @@ impl DecoderTestReadU32vTwoByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_U32V_TWO_BYTE_TEST_TEST_BODY_DATA_3.p() as *const u8,
-            (DECODER_TEST_READ_U32V_TWO_BYTE_TEST_TEST_BODY_DATA_3.p() as *const u8).add(size_of::<[u8; 2]>()),
+            (DECODER_TEST_READ_U32V_TWO_BYTE_TEST_TEST_BODY_DATA_3.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_U32V_TWO_BYTE_TEST_TEST_BODY_DATA_3.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_u32v::<*const i8, FullValidationTag>(
@@ -2553,20 +2504,16 @@ impl DecoderTestReadU32vTwoByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_4, Message);
-                    rt::temp!(t_5, basic_string<i8>);
+                    rt::temp!(t_5, string);
                     rt::temp!(t_6, AssertHelper);
                     Message::construct(t_4.p());
                     let a = t_4.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_6.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         89,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_5.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2638,7 +2585,8 @@ impl DecoderTestReadU32vTwoByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_U32V_TWO_BYTE_TEST_TEST_BODY_DATA_4.p() as *const u8,
-            (DECODER_TEST_READ_U32V_TWO_BYTE_TEST_TEST_BODY_DATA_4.p() as *const u8).add(size_of::<[u8; 2]>()),
+            (DECODER_TEST_READ_U32V_TWO_BYTE_TEST_TEST_BODY_DATA_4.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_U32V_TWO_BYTE_TEST_TEST_BODY_DATA_4.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_u32v::<*const i8, FullValidationTag>(
@@ -2738,20 +2686,16 @@ impl DecoderTestReadU32vTwoByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_6, basic_string<i8>);
+                    rt::temp!(t_6, string);
                     rt::temp!(t_7, AssertHelper);
                     Message::construct(t_5.p());
                     let a = t_5.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_7.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         90,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_6.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2823,7 +2767,8 @@ impl DecoderTestReadU32vTwoByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_U32V_TWO_BYTE_TEST_TEST_BODY_DATA_5.p() as *const u8,
-            (DECODER_TEST_READ_U32V_TWO_BYTE_TEST_TEST_BODY_DATA_5.p() as *const u8).add(size_of::<[u8; 2]>()),
+            (DECODER_TEST_READ_U32V_TWO_BYTE_TEST_TEST_BODY_DATA_5.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_U32V_TWO_BYTE_TEST_TEST_BODY_DATA_5.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_u32v::<*const i8, FullValidationTag>(
@@ -2923,20 +2868,16 @@ impl DecoderTestReadU32vTwoByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_6, Message);
-                    rt::temp!(t_7, basic_string<i8>);
+                    rt::temp!(t_7, string);
                     rt::temp!(t_8, AssertHelper);
                     Message::construct(t_6.p());
                     let a = t_6.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_8.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         92,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_7.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3008,7 +2949,8 @@ impl DecoderTestReadU32vTwoByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_U32V_TWO_BYTE_TEST_TEST_BODY_DATA_6.p() as *const u8,
-            (DECODER_TEST_READ_U32V_TWO_BYTE_TEST_TEST_BODY_DATA_6.p() as *const u8).add(size_of::<[u8; 2]>()),
+            (DECODER_TEST_READ_U32V_TWO_BYTE_TEST_TEST_BODY_DATA_6.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_U32V_TWO_BYTE_TEST_TEST_BODY_DATA_6.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_u32v::<*const i8, FullValidationTag>(
@@ -3108,20 +3050,16 @@ impl DecoderTestReadU32vTwoByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_7, Message);
-                    rt::temp!(t_8, basic_string<i8>);
+                    rt::temp!(t_8, string);
                     rt::temp!(t_9, AssertHelper);
                     Message::construct(t_7.p());
                     let a = t_7.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_9.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         93,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3193,7 +3131,8 @@ impl DecoderTestReadU32vTwoByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_U32V_TWO_BYTE_TEST_TEST_BODY_DATA_7.p() as *const u8,
-            (DECODER_TEST_READ_U32V_TWO_BYTE_TEST_TEST_BODY_DATA_7.p() as *const u8).add(size_of::<[u8; 2]>()),
+            (DECODER_TEST_READ_U32V_TWO_BYTE_TEST_TEST_BODY_DATA_7.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_U32V_TWO_BYTE_TEST_TEST_BODY_DATA_7.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_u32v::<*const i8, FullValidationTag>(
@@ -3293,20 +3232,16 @@ impl DecoderTestReadU32vTwoByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_8, Message);
-                    rt::temp!(t_9, basic_string<i8>);
+                    rt::temp!(t_9, string);
                     rt::temp!(t_10, AssertHelper);
                     Message::construct(t_8.p());
                     let a = t_8.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_10.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         94,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_9.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3378,7 +3313,8 @@ impl DecoderTestReadU32vTwoByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_U32V_TWO_BYTE_TEST_TEST_BODY_DATA_8.p() as *const u8,
-            (DECODER_TEST_READ_U32V_TWO_BYTE_TEST_TEST_BODY_DATA_8.p() as *const u8).add(size_of::<[u8; 2]>()),
+            (DECODER_TEST_READ_U32V_TWO_BYTE_TEST_TEST_BODY_DATA_8.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_U32V_TWO_BYTE_TEST_TEST_BODY_DATA_8.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_u32v::<*const i8, FullValidationTag>(
@@ -3478,20 +3414,16 @@ impl DecoderTestReadU32vTwoByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_10, basic_string<i8>);
+                    rt::temp!(t_10, string);
                     rt::temp!(t_11, AssertHelper);
                     Message::construct(t_9.p());
                     let a = t_9.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_11.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         95,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_10.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3568,7 +3500,7 @@ impl DecoderTestReadU32vTwoByteTest {
                 Decoder::reset_str(
                     &raw mut (*this).base.decoder,
                     &raw const data as *const u8,
-                    (&raw const data as *const u8).add(size_of::<[u8; 2]>()),
+                    (&raw const data as *const u8).add(rt::len(&raw const data)),
                     0,
                 );
                 let pair { first: value, second: length } = Decoder::read_u32v::<*const i8, FullValidationTag>(
@@ -3668,20 +3600,16 @@ impl DecoderTestReadU32vTwoByteTest {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_10, Message);
-                            rt::temp!(t_11, basic_string<i8>);
+                            rt::temp!(t_11, string);
                             rt::temp!(t_12, AssertHelper);
                             Message::construct(t_10.p());
                             let a = t_10.live() as *const Message;
                             AssertHelper::construct_string_view(
                                 t_12.p(),
                                 TestPartResultType::NonFatalFailure,
-                                basic_string_view::<i8, CharTraitsI8> {
-                                    __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                                    __size: 45,
-                                    _of: std::marker::PhantomData,
-                                },
+                                string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                                 98,
-                                <basic_string<i8>>::to_string_view({
+                                string::to_string_view({
                                     get_bool_assertion_failure_message(
                                         t_11.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -3757,7 +3685,8 @@ impl DecoderTestReadU32vTwoByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_U32V_TWO_BYTE_TEST_TEST_BODY_DATA_9.p() as *const u8,
-            (DECODER_TEST_READ_U32V_TWO_BYTE_TEST_TEST_BODY_DATA_9.p() as *const u8).add(size_of::<[u8; 2]>()),
+            (DECODER_TEST_READ_U32V_TWO_BYTE_TEST_TEST_BODY_DATA_9.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_U32V_TWO_BYTE_TEST_TEST_BODY_DATA_9.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_u32v::<*const i8, FullValidationTag>(
@@ -3857,20 +3786,16 @@ impl DecoderTestReadU32vTwoByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_10, Message);
-                    rt::temp!(t_11, basic_string<i8>);
+                    rt::temp!(t_11, string);
                     rt::temp!(t_12, AssertHelper);
                     Message::construct(t_10.p());
                     let a = t_10.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_12.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         102,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_11.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3946,31 +3871,20 @@ pub static DECODER_TEST_READ_U32V_TWO_BYTE_TEST_TEST_INFO: rt::Late<*mut TestInf
 
 pub unsafe fn start_decoder_test_read_u32v_two_byte_test_test_info() {
     *DECODER_TEST_READ_U32V_TWO_BYTE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrDecoderTestReadU32vTwoByteTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"ReadU32v_TwoByte".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    86,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                86,
+            ))
+            .0,
             get_type_id_decoder_test(),
             SuiteApiResolver::<DecoderTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
@@ -3980,12 +3894,15 @@ pub unsafe fn start_decoder_test_read_u32v_two_byte_test_test_info() {
                 c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                 86,
             ),
-            UniquePtrDecoderTestReadU32vTwoByteTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<DecoderTestReadU32vTwoByteTest>>(
-                    TestFactoryImplVtable::<DecoderTestReadU32vTwoByteTest>::new_decoder_test_read_u32v_two_byte_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrDecoderTestReadU32vTwoByteTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<DecoderTestReadU32vTwoByteTest>,
+                    UniquePtrDecoderTestReadU32vTwoByteTest,
+                >(
+                    TestFactoryImpl::<DecoderTestReadU32vTwoByteTest>::new_decoder_test_read_u32v_two_byte_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -4016,8 +3933,7 @@ impl DecoderTestReadU32vTwoByteTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         DecoderTest::construct(this as *mut DecoderTest);
-        *(this as *mut *const rt::Table) =
-            &raw const DECODER_TEST_READ_U32V_TWO_BYTE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(DECODER_TEST_READ_U32V_TWO_BYTE_TEST_VTABLE);
     }
 
     #[inline]
@@ -4063,7 +3979,8 @@ impl DecoderTestReadU32vThreeByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_U32V_THREE_BYTE_TEST_TEST_BODY_DATA.p() as *const u8,
-            (DECODER_TEST_READ_U32V_THREE_BYTE_TEST_TEST_BODY_DATA.p() as *const u8).add(size_of::<[u8; 4]>()),
+            (DECODER_TEST_READ_U32V_THREE_BYTE_TEST_TEST_BODY_DATA.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_U32V_THREE_BYTE_TEST_TEST_BODY_DATA.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_u32v::<*const i8, FullValidationTag>(
@@ -4163,20 +4080,16 @@ impl DecoderTestReadU32vThreeByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_2, Message);
-                    rt::temp!(t_3, basic_string<i8>);
+                    rt::temp!(t_3, string);
                     rt::temp!(t_4, AssertHelper);
                     Message::construct(t_2.p());
                     let a = t_2.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_4.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         106,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4248,7 +4161,8 @@ impl DecoderTestReadU32vThreeByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_U32V_THREE_BYTE_TEST_TEST_BODY_DATA_2.p() as *const u8,
-            (DECODER_TEST_READ_U32V_THREE_BYTE_TEST_TEST_BODY_DATA_2.p() as *const u8).add(size_of::<[u8; 4]>()),
+            (DECODER_TEST_READ_U32V_THREE_BYTE_TEST_TEST_BODY_DATA_2.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_U32V_THREE_BYTE_TEST_TEST_BODY_DATA_2.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_u32v::<*const i8, FullValidationTag>(
@@ -4348,20 +4262,16 @@ impl DecoderTestReadU32vThreeByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_3, Message);
-                    rt::temp!(t_4, basic_string<i8>);
+                    rt::temp!(t_4, string);
                     rt::temp!(t_5, AssertHelper);
                     Message::construct(t_3.p());
                     let a = t_3.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_5.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         107,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4433,7 +4343,8 @@ impl DecoderTestReadU32vThreeByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_U32V_THREE_BYTE_TEST_TEST_BODY_DATA_3.p() as *const u8,
-            (DECODER_TEST_READ_U32V_THREE_BYTE_TEST_TEST_BODY_DATA_3.p() as *const u8).add(size_of::<[u8; 4]>()),
+            (DECODER_TEST_READ_U32V_THREE_BYTE_TEST_TEST_BODY_DATA_3.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_U32V_THREE_BYTE_TEST_TEST_BODY_DATA_3.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_u32v::<*const i8, FullValidationTag>(
@@ -4533,20 +4444,16 @@ impl DecoderTestReadU32vThreeByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_4, Message);
-                    rt::temp!(t_5, basic_string<i8>);
+                    rt::temp!(t_5, string);
                     rt::temp!(t_6, AssertHelper);
                     Message::construct(t_4.p());
                     let a = t_4.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_6.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         108,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_5.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4618,7 +4525,8 @@ impl DecoderTestReadU32vThreeByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_U32V_THREE_BYTE_TEST_TEST_BODY_DATA_4.p() as *const u8,
-            (DECODER_TEST_READ_U32V_THREE_BYTE_TEST_TEST_BODY_DATA_4.p() as *const u8).add(size_of::<[u8; 4]>()),
+            (DECODER_TEST_READ_U32V_THREE_BYTE_TEST_TEST_BODY_DATA_4.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_U32V_THREE_BYTE_TEST_TEST_BODY_DATA_4.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_u32v::<*const i8, FullValidationTag>(
@@ -4718,20 +4626,16 @@ impl DecoderTestReadU32vThreeByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_6, basic_string<i8>);
+                    rt::temp!(t_6, string);
                     rt::temp!(t_7, AssertHelper);
                     Message::construct(t_5.p());
                     let a = t_5.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_7.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         109,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_6.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4803,7 +4707,8 @@ impl DecoderTestReadU32vThreeByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_U32V_THREE_BYTE_TEST_TEST_BODY_DATA_5.p() as *const u8,
-            (DECODER_TEST_READ_U32V_THREE_BYTE_TEST_TEST_BODY_DATA_5.p() as *const u8).add(size_of::<[u8; 3]>()),
+            (DECODER_TEST_READ_U32V_THREE_BYTE_TEST_TEST_BODY_DATA_5.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_U32V_THREE_BYTE_TEST_TEST_BODY_DATA_5.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_u32v::<*const i8, FullValidationTag>(
@@ -4903,20 +4808,16 @@ impl DecoderTestReadU32vThreeByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_6, Message);
-                    rt::temp!(t_7, basic_string<i8>);
+                    rt::temp!(t_7, string);
                     rt::temp!(t_8, AssertHelper);
                     Message::construct(t_6.p());
                     let a = t_6.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_8.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         111,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_7.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4988,7 +4889,8 @@ impl DecoderTestReadU32vThreeByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_U32V_THREE_BYTE_TEST_TEST_BODY_DATA_6.p() as *const u8,
-            (DECODER_TEST_READ_U32V_THREE_BYTE_TEST_TEST_BODY_DATA_6.p() as *const u8).add(size_of::<[u8; 3]>()),
+            (DECODER_TEST_READ_U32V_THREE_BYTE_TEST_TEST_BODY_DATA_6.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_U32V_THREE_BYTE_TEST_TEST_BODY_DATA_6.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_u32v::<*const i8, FullValidationTag>(
@@ -5088,20 +4990,16 @@ impl DecoderTestReadU32vThreeByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_7, Message);
-                    rt::temp!(t_8, basic_string<i8>);
+                    rt::temp!(t_8, string);
                     rt::temp!(t_9, AssertHelper);
                     Message::construct(t_7.p());
                     let a = t_7.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_9.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         112,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5173,7 +5071,8 @@ impl DecoderTestReadU32vThreeByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_U32V_THREE_BYTE_TEST_TEST_BODY_DATA_7.p() as *const u8,
-            (DECODER_TEST_READ_U32V_THREE_BYTE_TEST_TEST_BODY_DATA_7.p() as *const u8).add(size_of::<[u8; 3]>()),
+            (DECODER_TEST_READ_U32V_THREE_BYTE_TEST_TEST_BODY_DATA_7.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_U32V_THREE_BYTE_TEST_TEST_BODY_DATA_7.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_u32v::<*const i8, FullValidationTag>(
@@ -5273,20 +5172,16 @@ impl DecoderTestReadU32vThreeByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_8, Message);
-                    rt::temp!(t_9, basic_string<i8>);
+                    rt::temp!(t_9, string);
                     rt::temp!(t_10, AssertHelper);
                     Message::construct(t_8.p());
                     let a = t_8.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_10.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         113,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_9.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5358,7 +5253,8 @@ impl DecoderTestReadU32vThreeByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_U32V_THREE_BYTE_TEST_TEST_BODY_DATA_8.p() as *const u8,
-            (DECODER_TEST_READ_U32V_THREE_BYTE_TEST_TEST_BODY_DATA_8.p() as *const u8).add(size_of::<[u8; 3]>()),
+            (DECODER_TEST_READ_U32V_THREE_BYTE_TEST_TEST_BODY_DATA_8.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_U32V_THREE_BYTE_TEST_TEST_BODY_DATA_8.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_u32v::<*const i8, FullValidationTag>(
@@ -5458,20 +5354,16 @@ impl DecoderTestReadU32vThreeByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_10, basic_string<i8>);
+                    rt::temp!(t_10, string);
                     rt::temp!(t_11, AssertHelper);
                     Message::construct(t_9.p());
                     let a = t_9.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_11.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         114,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_10.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5543,7 +5435,8 @@ impl DecoderTestReadU32vThreeByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_U32V_THREE_BYTE_TEST_TEST_BODY_DATA_9.p() as *const u8,
-            (DECODER_TEST_READ_U32V_THREE_BYTE_TEST_TEST_BODY_DATA_9.p() as *const u8).add(size_of::<[u8; 3]>()),
+            (DECODER_TEST_READ_U32V_THREE_BYTE_TEST_TEST_BODY_DATA_9.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_U32V_THREE_BYTE_TEST_TEST_BODY_DATA_9.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_u32v::<*const i8, FullValidationTag>(
@@ -5643,20 +5536,16 @@ impl DecoderTestReadU32vThreeByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_10, Message);
-                    rt::temp!(t_11, basic_string<i8>);
+                    rt::temp!(t_11, string);
                     rt::temp!(t_12, AssertHelper);
                     Message::construct(t_10.p());
                     let a = t_10.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_12.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         115,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_11.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5728,7 +5617,8 @@ impl DecoderTestReadU32vThreeByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_U32V_THREE_BYTE_TEST_TEST_BODY_DATA_10.p() as *const u8,
-            (DECODER_TEST_READ_U32V_THREE_BYTE_TEST_TEST_BODY_DATA_10.p() as *const u8).add(size_of::<[u8; 3]>()),
+            (DECODER_TEST_READ_U32V_THREE_BYTE_TEST_TEST_BODY_DATA_10.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_U32V_THREE_BYTE_TEST_TEST_BODY_DATA_10.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_u32v::<*const i8, FullValidationTag>(
@@ -5828,20 +5718,16 @@ impl DecoderTestReadU32vThreeByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_11, Message);
-                    rt::temp!(t_12, basic_string<i8>);
+                    rt::temp!(t_12, string);
                     rt::temp!(t_13, AssertHelper);
                     Message::construct(t_11.p());
                     let a = t_11.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_13.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         116,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5913,7 +5799,8 @@ impl DecoderTestReadU32vThreeByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_U32V_THREE_BYTE_TEST_TEST_BODY_DATA_11.p() as *const u8,
-            (DECODER_TEST_READ_U32V_THREE_BYTE_TEST_TEST_BODY_DATA_11.p() as *const u8).add(size_of::<[u8; 3]>()),
+            (DECODER_TEST_READ_U32V_THREE_BYTE_TEST_TEST_BODY_DATA_11.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_U32V_THREE_BYTE_TEST_TEST_BODY_DATA_11.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_u32v::<*const i8, FullValidationTag>(
@@ -6013,20 +5900,16 @@ impl DecoderTestReadU32vThreeByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_12, Message);
-                    rt::temp!(t_13, basic_string<i8>);
+                    rt::temp!(t_13, string);
                     rt::temp!(t_14, AssertHelper);
                     Message::construct(t_12.p());
                     let a = t_12.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_14.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         117,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_13.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6098,7 +5981,8 @@ impl DecoderTestReadU32vThreeByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_U32V_THREE_BYTE_TEST_TEST_BODY_DATA_12.p() as *const u8,
-            (DECODER_TEST_READ_U32V_THREE_BYTE_TEST_TEST_BODY_DATA_12.p() as *const u8).add(size_of::<[u8; 3]>()),
+            (DECODER_TEST_READ_U32V_THREE_BYTE_TEST_TEST_BODY_DATA_12.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_U32V_THREE_BYTE_TEST_TEST_BODY_DATA_12.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_u32v::<*const i8, FullValidationTag>(
@@ -6198,20 +6082,16 @@ impl DecoderTestReadU32vThreeByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_13, Message);
-                    rt::temp!(t_14, basic_string<i8>);
+                    rt::temp!(t_14, string);
                     rt::temp!(t_15, AssertHelper);
                     Message::construct(t_13.p());
                     let a = t_13.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_15.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         118,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_14.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6283,7 +6163,8 @@ impl DecoderTestReadU32vThreeByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_U32V_THREE_BYTE_TEST_TEST_BODY_DATA_13.p() as *const u8,
-            (DECODER_TEST_READ_U32V_THREE_BYTE_TEST_TEST_BODY_DATA_13.p() as *const u8).add(size_of::<[u8; 3]>()),
+            (DECODER_TEST_READ_U32V_THREE_BYTE_TEST_TEST_BODY_DATA_13.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_U32V_THREE_BYTE_TEST_TEST_BODY_DATA_13.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_u32v::<*const i8, FullValidationTag>(
@@ -6383,20 +6264,16 @@ impl DecoderTestReadU32vThreeByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_14, Message);
-                    rt::temp!(t_15, basic_string<i8>);
+                    rt::temp!(t_15, string);
                     rt::temp!(t_16, AssertHelper);
                     Message::construct(t_14.p());
                     let a = t_14.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_16.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         119,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_15.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6468,7 +6345,8 @@ impl DecoderTestReadU32vThreeByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_U32V_THREE_BYTE_TEST_TEST_BODY_DATA_14.p() as *const u8,
-            (DECODER_TEST_READ_U32V_THREE_BYTE_TEST_TEST_BODY_DATA_14.p() as *const u8).add(size_of::<[u8; 3]>()),
+            (DECODER_TEST_READ_U32V_THREE_BYTE_TEST_TEST_BODY_DATA_14.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_U32V_THREE_BYTE_TEST_TEST_BODY_DATA_14.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_u32v::<*const i8, FullValidationTag>(
@@ -6568,20 +6446,16 @@ impl DecoderTestReadU32vThreeByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_15, Message);
-                    rt::temp!(t_16, basic_string<i8>);
+                    rt::temp!(t_16, string);
                     rt::temp!(t_17, AssertHelper);
                     Message::construct(t_15.p());
                     let a = t_15.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_17.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         120,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_16.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6653,7 +6527,8 @@ impl DecoderTestReadU32vThreeByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_U32V_THREE_BYTE_TEST_TEST_BODY_DATA_15.p() as *const u8,
-            (DECODER_TEST_READ_U32V_THREE_BYTE_TEST_TEST_BODY_DATA_15.p() as *const u8).add(size_of::<[u8; 3]>()),
+            (DECODER_TEST_READ_U32V_THREE_BYTE_TEST_TEST_BODY_DATA_15.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_U32V_THREE_BYTE_TEST_TEST_BODY_DATA_15.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_u32v::<*const i8, FullValidationTag>(
@@ -6753,20 +6628,16 @@ impl DecoderTestReadU32vThreeByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_16, Message);
-                    rt::temp!(t_17, basic_string<i8>);
+                    rt::temp!(t_17, string);
                     rt::temp!(t_18, AssertHelper);
                     Message::construct(t_16.p());
                     let a = t_16.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_18.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         121,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_17.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6848,7 +6719,7 @@ impl DecoderTestReadU32vThreeByteTest {
                 Decoder::reset_str(
                     &raw mut (*this).base.decoder,
                     &raw const data as *const u8,
-                    (&raw const data as *const u8).add(size_of::<[u8; 4]>()),
+                    (&raw const data as *const u8).add(rt::len(&raw const data)),
                     0,
                 );
                 let pair { first: value, second: length } = Decoder::read_u32v::<*const i8, FullValidationTag>(
@@ -6948,20 +6819,16 @@ impl DecoderTestReadU32vThreeByteTest {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_17, Message);
-                            rt::temp!(t_18, basic_string<i8>);
+                            rt::temp!(t_18, string);
                             rt::temp!(t_19, AssertHelper);
                             Message::construct(t_17.p());
                             let a = t_17.live() as *const Message;
                             AssertHelper::construct_string_view(
                                 t_19.p(),
                                 TestPartResultType::NonFatalFailure,
-                                basic_string_view::<i8, CharTraitsI8> {
-                                    __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                                    __size: 45,
-                                    _of: std::marker::PhantomData,
-                                },
+                                string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                                 126,
-                                <basic_string<i8>>::to_string_view({
+                                string::to_string_view({
                                     get_bool_assertion_failure_message(
                                         t_18.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -7036,7 +6903,8 @@ impl DecoderTestReadU32vThreeByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_U32V_THREE_BYTE_TEST_TEST_BODY_DATA_16.p() as *const u8,
-            (DECODER_TEST_READ_U32V_THREE_BYTE_TEST_TEST_BODY_DATA_16.p() as *const u8).add(size_of::<[u8; 3]>()),
+            (DECODER_TEST_READ_U32V_THREE_BYTE_TEST_TEST_BODY_DATA_16.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_U32V_THREE_BYTE_TEST_TEST_BODY_DATA_16.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_u32v::<*const i8, FullValidationTag>(
@@ -7136,20 +7004,16 @@ impl DecoderTestReadU32vThreeByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_17, Message);
-                    rt::temp!(t_18, basic_string<i8>);
+                    rt::temp!(t_18, string);
                     rt::temp!(t_19, AssertHelper);
                     Message::construct(t_17.p());
                     let a = t_17.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_19.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         129,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_18.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7225,31 +7089,20 @@ pub static DECODER_TEST_READ_U32V_THREE_BYTE_TEST_TEST_INFO: rt::Late<*mut TestI
 
 pub unsafe fn start_decoder_test_read_u32v_three_byte_test_test_info() {
     *DECODER_TEST_READ_U32V_THREE_BYTE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrDecoderTestReadU32vThreeByteTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"ReadU32v_ThreeByte".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    105,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                105,
+            ))
+            .0,
             get_type_id_decoder_test(),
             SuiteApiResolver::<DecoderTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
@@ -7259,10 +7112,15 @@ pub unsafe fn start_decoder_test_read_u32v_three_byte_test_test_info() {
                 c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                 105,
             ),
-            UniquePtrDecoderTestReadU32vThreeByteTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<DecoderTestReadU32vThreeByteTest>>(TestFactoryImplVtable::<DecoderTestReadU32vThreeByteTest>::new_decoder_test_read_u32v_three_byte_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrDecoderTestReadU32vThreeByteTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<DecoderTestReadU32vThreeByteTest>,
+                    UniquePtrDecoderTestReadU32vThreeByteTest,
+                >(
+                    TestFactoryImpl::<DecoderTestReadU32vThreeByteTest>::new_decoder_test_read_u32v_three_byte_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -7348,8 +7206,7 @@ impl DecoderTestReadU32vThreeByteTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         DecoderTest::construct(this as *mut DecoderTest);
-        *(this as *mut *const rt::Table) =
-            &raw const DECODER_TEST_READ_U32V_THREE_BYTE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(DECODER_TEST_READ_U32V_THREE_BYTE_TEST_VTABLE);
     }
 
     #[inline]
@@ -7396,7 +7253,8 @@ impl DecoderTestReadU32vFourByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_U32V_FOUR_BYTE_TEST_TEST_BODY_DATA.p() as *const u8,
-            (DECODER_TEST_READ_U32V_FOUR_BYTE_TEST_TEST_BODY_DATA.p() as *const u8).add(size_of::<[u8; 5]>()),
+            (DECODER_TEST_READ_U32V_FOUR_BYTE_TEST_TEST_BODY_DATA.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_U32V_FOUR_BYTE_TEST_TEST_BODY_DATA.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_u32v::<*const i8, FullValidationTag>(
@@ -7496,20 +7354,16 @@ impl DecoderTestReadU32vFourByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_2, Message);
-                    rt::temp!(t_3, basic_string<i8>);
+                    rt::temp!(t_3, string);
                     rt::temp!(t_4, AssertHelper);
                     Message::construct(t_2.p());
                     let a = t_2.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_4.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         133,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7581,7 +7435,8 @@ impl DecoderTestReadU32vFourByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_U32V_FOUR_BYTE_TEST_TEST_BODY_DATA_2.p() as *const u8,
-            (DECODER_TEST_READ_U32V_FOUR_BYTE_TEST_TEST_BODY_DATA_2.p() as *const u8).add(size_of::<[u8; 5]>()),
+            (DECODER_TEST_READ_U32V_FOUR_BYTE_TEST_TEST_BODY_DATA_2.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_U32V_FOUR_BYTE_TEST_TEST_BODY_DATA_2.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_u32v::<*const i8, FullValidationTag>(
@@ -7681,20 +7536,16 @@ impl DecoderTestReadU32vFourByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_3, Message);
-                    rt::temp!(t_4, basic_string<i8>);
+                    rt::temp!(t_4, string);
                     rt::temp!(t_5, AssertHelper);
                     Message::construct(t_3.p());
                     let a = t_3.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_5.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         134,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7766,7 +7617,8 @@ impl DecoderTestReadU32vFourByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_U32V_FOUR_BYTE_TEST_TEST_BODY_DATA_3.p() as *const u8,
-            (DECODER_TEST_READ_U32V_FOUR_BYTE_TEST_TEST_BODY_DATA_3.p() as *const u8).add(size_of::<[u8; 5]>()),
+            (DECODER_TEST_READ_U32V_FOUR_BYTE_TEST_TEST_BODY_DATA_3.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_U32V_FOUR_BYTE_TEST_TEST_BODY_DATA_3.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_u32v::<*const i8, FullValidationTag>(
@@ -7866,20 +7718,16 @@ impl DecoderTestReadU32vFourByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_4, Message);
-                    rt::temp!(t_5, basic_string<i8>);
+                    rt::temp!(t_5, string);
                     rt::temp!(t_6, AssertHelper);
                     Message::construct(t_4.p());
                     let a = t_4.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_6.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         135,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_5.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7951,7 +7799,8 @@ impl DecoderTestReadU32vFourByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_U32V_FOUR_BYTE_TEST_TEST_BODY_DATA_4.p() as *const u8,
-            (DECODER_TEST_READ_U32V_FOUR_BYTE_TEST_TEST_BODY_DATA_4.p() as *const u8).add(size_of::<[u8; 5]>()),
+            (DECODER_TEST_READ_U32V_FOUR_BYTE_TEST_TEST_BODY_DATA_4.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_U32V_FOUR_BYTE_TEST_TEST_BODY_DATA_4.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_u32v::<*const i8, FullValidationTag>(
@@ -8051,20 +7900,16 @@ impl DecoderTestReadU32vFourByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_6, basic_string<i8>);
+                    rt::temp!(t_6, string);
                     rt::temp!(t_7, AssertHelper);
                     Message::construct(t_5.p());
                     let a = t_5.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_7.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         136,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_6.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8136,7 +7981,8 @@ impl DecoderTestReadU32vFourByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_U32V_FOUR_BYTE_TEST_TEST_BODY_DATA_5.p() as *const u8,
-            (DECODER_TEST_READ_U32V_FOUR_BYTE_TEST_TEST_BODY_DATA_5.p() as *const u8).add(size_of::<[u8; 4]>()),
+            (DECODER_TEST_READ_U32V_FOUR_BYTE_TEST_TEST_BODY_DATA_5.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_U32V_FOUR_BYTE_TEST_TEST_BODY_DATA_5.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_u32v::<*const i8, FullValidationTag>(
@@ -8236,20 +8082,16 @@ impl DecoderTestReadU32vFourByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_6, Message);
-                    rt::temp!(t_7, basic_string<i8>);
+                    rt::temp!(t_7, string);
                     rt::temp!(t_8, AssertHelper);
                     Message::construct(t_6.p());
                     let a = t_6.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_8.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         138,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_7.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8321,7 +8163,8 @@ impl DecoderTestReadU32vFourByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_U32V_FOUR_BYTE_TEST_TEST_BODY_DATA_6.p() as *const u8,
-            (DECODER_TEST_READ_U32V_FOUR_BYTE_TEST_TEST_BODY_DATA_6.p() as *const u8).add(size_of::<[u8; 4]>()),
+            (DECODER_TEST_READ_U32V_FOUR_BYTE_TEST_TEST_BODY_DATA_6.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_U32V_FOUR_BYTE_TEST_TEST_BODY_DATA_6.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_u32v::<*const i8, FullValidationTag>(
@@ -8421,20 +8264,16 @@ impl DecoderTestReadU32vFourByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_7, Message);
-                    rt::temp!(t_8, basic_string<i8>);
+                    rt::temp!(t_8, string);
                     rt::temp!(t_9, AssertHelper);
                     Message::construct(t_7.p());
                     let a = t_7.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_9.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         139,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8506,7 +8345,8 @@ impl DecoderTestReadU32vFourByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_U32V_FOUR_BYTE_TEST_TEST_BODY_DATA_7.p() as *const u8,
-            (DECODER_TEST_READ_U32V_FOUR_BYTE_TEST_TEST_BODY_DATA_7.p() as *const u8).add(size_of::<[u8; 4]>()),
+            (DECODER_TEST_READ_U32V_FOUR_BYTE_TEST_TEST_BODY_DATA_7.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_U32V_FOUR_BYTE_TEST_TEST_BODY_DATA_7.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_u32v::<*const i8, FullValidationTag>(
@@ -8606,20 +8446,16 @@ impl DecoderTestReadU32vFourByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_8, Message);
-                    rt::temp!(t_9, basic_string<i8>);
+                    rt::temp!(t_9, string);
                     rt::temp!(t_10, AssertHelper);
                     Message::construct(t_8.p());
                     let a = t_8.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_10.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         140,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_9.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8691,7 +8527,8 @@ impl DecoderTestReadU32vFourByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_U32V_FOUR_BYTE_TEST_TEST_BODY_DATA_8.p() as *const u8,
-            (DECODER_TEST_READ_U32V_FOUR_BYTE_TEST_TEST_BODY_DATA_8.p() as *const u8).add(size_of::<[u8; 4]>()),
+            (DECODER_TEST_READ_U32V_FOUR_BYTE_TEST_TEST_BODY_DATA_8.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_U32V_FOUR_BYTE_TEST_TEST_BODY_DATA_8.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_u32v::<*const i8, FullValidationTag>(
@@ -8791,20 +8628,16 @@ impl DecoderTestReadU32vFourByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_10, basic_string<i8>);
+                    rt::temp!(t_10, string);
                     rt::temp!(t_11, AssertHelper);
                     Message::construct(t_9.p());
                     let a = t_9.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_11.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         141,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_10.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8876,7 +8709,8 @@ impl DecoderTestReadU32vFourByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_U32V_FOUR_BYTE_TEST_TEST_BODY_DATA_9.p() as *const u8,
-            (DECODER_TEST_READ_U32V_FOUR_BYTE_TEST_TEST_BODY_DATA_9.p() as *const u8).add(size_of::<[u8; 4]>()),
+            (DECODER_TEST_READ_U32V_FOUR_BYTE_TEST_TEST_BODY_DATA_9.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_U32V_FOUR_BYTE_TEST_TEST_BODY_DATA_9.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_u32v::<*const i8, FullValidationTag>(
@@ -8976,20 +8810,16 @@ impl DecoderTestReadU32vFourByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_10, Message);
-                    rt::temp!(t_11, basic_string<i8>);
+                    rt::temp!(t_11, string);
                     rt::temp!(t_12, AssertHelper);
                     Message::construct(t_10.p());
                     let a = t_10.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_12.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         142,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_11.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9061,7 +8891,8 @@ impl DecoderTestReadU32vFourByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_U32V_FOUR_BYTE_TEST_TEST_BODY_DATA_10.p() as *const u8,
-            (DECODER_TEST_READ_U32V_FOUR_BYTE_TEST_TEST_BODY_DATA_10.p() as *const u8).add(size_of::<[u8; 4]>()),
+            (DECODER_TEST_READ_U32V_FOUR_BYTE_TEST_TEST_BODY_DATA_10.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_U32V_FOUR_BYTE_TEST_TEST_BODY_DATA_10.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_u32v::<*const i8, FullValidationTag>(
@@ -9161,20 +8992,16 @@ impl DecoderTestReadU32vFourByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_11, Message);
-                    rt::temp!(t_12, basic_string<i8>);
+                    rt::temp!(t_12, string);
                     rt::temp!(t_13, AssertHelper);
                     Message::construct(t_11.p());
                     let a = t_11.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_13.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         143,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9246,7 +9073,8 @@ impl DecoderTestReadU32vFourByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_U32V_FOUR_BYTE_TEST_TEST_BODY_DATA_11.p() as *const u8,
-            (DECODER_TEST_READ_U32V_FOUR_BYTE_TEST_TEST_BODY_DATA_11.p() as *const u8).add(size_of::<[u8; 4]>()),
+            (DECODER_TEST_READ_U32V_FOUR_BYTE_TEST_TEST_BODY_DATA_11.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_U32V_FOUR_BYTE_TEST_TEST_BODY_DATA_11.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_u32v::<*const i8, FullValidationTag>(
@@ -9346,20 +9174,16 @@ impl DecoderTestReadU32vFourByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_12, Message);
-                    rt::temp!(t_13, basic_string<i8>);
+                    rt::temp!(t_13, string);
                     rt::temp!(t_14, AssertHelper);
                     Message::construct(t_12.p());
                     let a = t_12.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_14.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         144,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_13.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9431,7 +9255,8 @@ impl DecoderTestReadU32vFourByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_U32V_FOUR_BYTE_TEST_TEST_BODY_DATA_12.p() as *const u8,
-            (DECODER_TEST_READ_U32V_FOUR_BYTE_TEST_TEST_BODY_DATA_12.p() as *const u8).add(size_of::<[u8; 4]>()),
+            (DECODER_TEST_READ_U32V_FOUR_BYTE_TEST_TEST_BODY_DATA_12.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_U32V_FOUR_BYTE_TEST_TEST_BODY_DATA_12.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_u32v::<*const i8, FullValidationTag>(
@@ -9531,20 +9356,16 @@ impl DecoderTestReadU32vFourByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_13, Message);
-                    rt::temp!(t_14, basic_string<i8>);
+                    rt::temp!(t_14, string);
                     rt::temp!(t_15, AssertHelper);
                     Message::construct(t_13.p());
                     let a = t_13.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_15.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         145,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_14.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9616,7 +9437,8 @@ impl DecoderTestReadU32vFourByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_U32V_FOUR_BYTE_TEST_TEST_BODY_DATA_13.p() as *const u8,
-            (DECODER_TEST_READ_U32V_FOUR_BYTE_TEST_TEST_BODY_DATA_13.p() as *const u8).add(size_of::<[u8; 4]>()),
+            (DECODER_TEST_READ_U32V_FOUR_BYTE_TEST_TEST_BODY_DATA_13.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_U32V_FOUR_BYTE_TEST_TEST_BODY_DATA_13.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_u32v::<*const i8, FullValidationTag>(
@@ -9716,20 +9538,16 @@ impl DecoderTestReadU32vFourByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_14, Message);
-                    rt::temp!(t_15, basic_string<i8>);
+                    rt::temp!(t_15, string);
                     rt::temp!(t_16, AssertHelper);
                     Message::construct(t_14.p());
                     let a = t_14.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_16.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         146,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_15.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9801,7 +9619,8 @@ impl DecoderTestReadU32vFourByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_U32V_FOUR_BYTE_TEST_TEST_BODY_DATA_14.p() as *const u8,
-            (DECODER_TEST_READ_U32V_FOUR_BYTE_TEST_TEST_BODY_DATA_14.p() as *const u8).add(size_of::<[u8; 4]>()),
+            (DECODER_TEST_READ_U32V_FOUR_BYTE_TEST_TEST_BODY_DATA_14.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_U32V_FOUR_BYTE_TEST_TEST_BODY_DATA_14.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_u32v::<*const i8, FullValidationTag>(
@@ -9901,20 +9720,16 @@ impl DecoderTestReadU32vFourByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_15, Message);
-                    rt::temp!(t_16, basic_string<i8>);
+                    rt::temp!(t_16, string);
                     rt::temp!(t_17, AssertHelper);
                     Message::construct(t_15.p());
                     let a = t_15.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_17.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         147,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_16.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9986,7 +9801,8 @@ impl DecoderTestReadU32vFourByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_U32V_FOUR_BYTE_TEST_TEST_BODY_DATA_15.p() as *const u8,
-            (DECODER_TEST_READ_U32V_FOUR_BYTE_TEST_TEST_BODY_DATA_15.p() as *const u8).add(size_of::<[u8; 4]>()),
+            (DECODER_TEST_READ_U32V_FOUR_BYTE_TEST_TEST_BODY_DATA_15.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_U32V_FOUR_BYTE_TEST_TEST_BODY_DATA_15.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_u32v::<*const i8, FullValidationTag>(
@@ -10086,20 +9902,16 @@ impl DecoderTestReadU32vFourByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_16, Message);
-                    rt::temp!(t_17, basic_string<i8>);
+                    rt::temp!(t_17, string);
                     rt::temp!(t_18, AssertHelper);
                     Message::construct(t_16.p());
                     let a = t_16.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_18.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         148,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_17.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10171,7 +9983,8 @@ impl DecoderTestReadU32vFourByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_U32V_FOUR_BYTE_TEST_TEST_BODY_DATA_16.p() as *const u8,
-            (DECODER_TEST_READ_U32V_FOUR_BYTE_TEST_TEST_BODY_DATA_16.p() as *const u8).add(size_of::<[u8; 4]>()),
+            (DECODER_TEST_READ_U32V_FOUR_BYTE_TEST_TEST_BODY_DATA_16.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_U32V_FOUR_BYTE_TEST_TEST_BODY_DATA_16.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_u32v::<*const i8, FullValidationTag>(
@@ -10271,20 +10084,16 @@ impl DecoderTestReadU32vFourByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_17, Message);
-                    rt::temp!(t_18, basic_string<i8>);
+                    rt::temp!(t_18, string);
                     rt::temp!(t_19, AssertHelper);
                     Message::construct(t_17.p());
                     let a = t_17.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_19.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         149,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_18.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10356,7 +10165,8 @@ impl DecoderTestReadU32vFourByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_U32V_FOUR_BYTE_TEST_TEST_BODY_DATA_17.p() as *const u8,
-            (DECODER_TEST_READ_U32V_FOUR_BYTE_TEST_TEST_BODY_DATA_17.p() as *const u8).add(size_of::<[u8; 4]>()),
+            (DECODER_TEST_READ_U32V_FOUR_BYTE_TEST_TEST_BODY_DATA_17.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_U32V_FOUR_BYTE_TEST_TEST_BODY_DATA_17.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_u32v::<*const i8, FullValidationTag>(
@@ -10456,20 +10266,16 @@ impl DecoderTestReadU32vFourByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_18, Message);
-                    rt::temp!(t_19, basic_string<i8>);
+                    rt::temp!(t_19, string);
                     rt::temp!(t_20, AssertHelper);
                     Message::construct(t_18.p());
                     let a = t_18.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_20.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         150,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_19.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10541,7 +10347,8 @@ impl DecoderTestReadU32vFourByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_U32V_FOUR_BYTE_TEST_TEST_BODY_DATA_18.p() as *const u8,
-            (DECODER_TEST_READ_U32V_FOUR_BYTE_TEST_TEST_BODY_DATA_18.p() as *const u8).add(size_of::<[u8; 4]>()),
+            (DECODER_TEST_READ_U32V_FOUR_BYTE_TEST_TEST_BODY_DATA_18.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_U32V_FOUR_BYTE_TEST_TEST_BODY_DATA_18.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_u32v::<*const i8, FullValidationTag>(
@@ -10641,20 +10448,16 @@ impl DecoderTestReadU32vFourByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_19, Message);
-                    rt::temp!(t_20, basic_string<i8>);
+                    rt::temp!(t_20, string);
                     rt::temp!(t_21, AssertHelper);
                     Message::construct(t_19.p());
                     let a = t_19.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_21.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         151,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_20.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10737,7 +10540,7 @@ impl DecoderTestReadU32vFourByteTest {
                 Decoder::reset_str(
                     &raw mut (*this).base.decoder,
                     &raw const data as *const u8,
-                    (&raw const data as *const u8).add(size_of::<[u8; 5]>()),
+                    (&raw const data as *const u8).add(rt::len(&raw const data)),
                     0,
                 );
                 let pair { first: value, second: length } = Decoder::read_u32v::<*const i8, FullValidationTag>(
@@ -10837,20 +10640,16 @@ impl DecoderTestReadU32vFourByteTest {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_20, Message);
-                            rt::temp!(t_21, basic_string<i8>);
+                            rt::temp!(t_21, string);
                             rt::temp!(t_22, AssertHelper);
                             Message::construct(t_20.p());
                             let a = t_20.live() as *const Message;
                             AssertHelper::construct_string_view(
                                 t_22.p(),
                                 TestPartResultType::NonFatalFailure,
-                                basic_string_view::<i8, CharTraitsI8> {
-                                    __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                                    __size: 45,
-                                    _of: std::marker::PhantomData,
-                                },
+                                string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                                 156,
-                                <basic_string<i8>>::to_string_view({
+                                string::to_string_view({
                                     get_bool_assertion_failure_message(
                                         t_21.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -10925,7 +10724,8 @@ impl DecoderTestReadU32vFourByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_U32V_FOUR_BYTE_TEST_TEST_BODY_DATA_19.p() as *const u8,
-            (DECODER_TEST_READ_U32V_FOUR_BYTE_TEST_TEST_BODY_DATA_19.p() as *const u8).add(size_of::<[u8; 4]>()),
+            (DECODER_TEST_READ_U32V_FOUR_BYTE_TEST_TEST_BODY_DATA_19.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_U32V_FOUR_BYTE_TEST_TEST_BODY_DATA_19.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_u32v::<*const i8, FullValidationTag>(
@@ -11025,20 +10825,16 @@ impl DecoderTestReadU32vFourByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_20, Message);
-                    rt::temp!(t_21, basic_string<i8>);
+                    rt::temp!(t_21, string);
                     rt::temp!(t_22, AssertHelper);
                     Message::construct(t_20.p());
                     let a = t_20.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_22.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         159,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_21.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11114,31 +10910,20 @@ pub static DECODER_TEST_READ_U32V_FOUR_BYTE_TEST_TEST_INFO: rt::Late<*mut TestIn
 
 pub unsafe fn start_decoder_test_read_u32v_four_byte_test_test_info() {
     *DECODER_TEST_READ_U32V_FOUR_BYTE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrDecoderTestReadU32vFourByteTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"ReadU32v_FourByte".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    132,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                132,
+            ))
+            .0,
             get_type_id_decoder_test(),
             SuiteApiResolver::<DecoderTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
@@ -11148,13 +10933,15 @@ pub unsafe fn start_decoder_test_read_u32v_four_byte_test_test_info() {
                 c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                 132,
             ),
-            UniquePtrDecoderTestReadU32vFourByteTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<DecoderTestReadU32vFourByteTest>>(
-                    TestFactoryImplVtable::<DecoderTestReadU32vFourByteTest>::new_decoder_test_read_u32v_four_byte_test(
-                    ),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrDecoderTestReadU32vFourByteTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<DecoderTestReadU32vFourByteTest>,
+                    UniquePtrDecoderTestReadU32vFourByteTest,
+                >(
+                    TestFactoryImpl::<DecoderTestReadU32vFourByteTest>::new_decoder_test_read_u32v_four_byte_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -11275,8 +11062,7 @@ impl DecoderTestReadU32vFourByteTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         DecoderTest::construct(this as *mut DecoderTest);
-        *(this as *mut *const rt::Table) =
-            &raw const DECODER_TEST_READ_U32V_FOUR_BYTE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(DECODER_TEST_READ_U32V_FOUR_BYTE_TEST_VTABLE);
     }
 
     #[inline]
@@ -11323,7 +11109,8 @@ impl DecoderTestReadU32vFiveByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_U32V_FIVE_BYTE_TEST_TEST_BODY_DATA.p() as *const u8,
-            (DECODER_TEST_READ_U32V_FIVE_BYTE_TEST_TEST_BODY_DATA.p() as *const u8).add(size_of::<[u8; 5]>()),
+            (DECODER_TEST_READ_U32V_FIVE_BYTE_TEST_TEST_BODY_DATA.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_U32V_FIVE_BYTE_TEST_TEST_BODY_DATA.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_u32v::<*const i8, FullValidationTag>(
@@ -11423,20 +11210,16 @@ impl DecoderTestReadU32vFiveByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_2, Message);
-                    rt::temp!(t_3, basic_string<i8>);
+                    rt::temp!(t_3, string);
                     rt::temp!(t_4, AssertHelper);
                     Message::construct(t_2.p());
                     let a = t_2.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_4.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         163,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11508,7 +11291,8 @@ impl DecoderTestReadU32vFiveByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_U32V_FIVE_BYTE_TEST_TEST_BODY_DATA_2.p() as *const u8,
-            (DECODER_TEST_READ_U32V_FIVE_BYTE_TEST_TEST_BODY_DATA_2.p() as *const u8).add(size_of::<[u8; 5]>()),
+            (DECODER_TEST_READ_U32V_FIVE_BYTE_TEST_TEST_BODY_DATA_2.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_U32V_FIVE_BYTE_TEST_TEST_BODY_DATA_2.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_u32v::<*const i8, FullValidationTag>(
@@ -11608,20 +11392,16 @@ impl DecoderTestReadU32vFiveByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_3, Message);
-                    rt::temp!(t_4, basic_string<i8>);
+                    rt::temp!(t_4, string);
                     rt::temp!(t_5, AssertHelper);
                     Message::construct(t_3.p());
                     let a = t_3.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_5.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         164,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11693,7 +11473,8 @@ impl DecoderTestReadU32vFiveByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_U32V_FIVE_BYTE_TEST_TEST_BODY_DATA_3.p() as *const u8,
-            (DECODER_TEST_READ_U32V_FIVE_BYTE_TEST_TEST_BODY_DATA_3.p() as *const u8).add(size_of::<[u8; 5]>()),
+            (DECODER_TEST_READ_U32V_FIVE_BYTE_TEST_TEST_BODY_DATA_3.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_U32V_FIVE_BYTE_TEST_TEST_BODY_DATA_3.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_u32v::<*const i8, FullValidationTag>(
@@ -11793,20 +11574,16 @@ impl DecoderTestReadU32vFiveByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_4, Message);
-                    rt::temp!(t_5, basic_string<i8>);
+                    rt::temp!(t_5, string);
                     rt::temp!(t_6, AssertHelper);
                     Message::construct(t_4.p());
                     let a = t_4.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_6.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         165,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_5.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11878,7 +11655,8 @@ impl DecoderTestReadU32vFiveByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_U32V_FIVE_BYTE_TEST_TEST_BODY_DATA_4.p() as *const u8,
-            (DECODER_TEST_READ_U32V_FIVE_BYTE_TEST_TEST_BODY_DATA_4.p() as *const u8).add(size_of::<[u8; 5]>()),
+            (DECODER_TEST_READ_U32V_FIVE_BYTE_TEST_TEST_BODY_DATA_4.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_U32V_FIVE_BYTE_TEST_TEST_BODY_DATA_4.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_u32v::<*const i8, FullValidationTag>(
@@ -11978,20 +11756,16 @@ impl DecoderTestReadU32vFiveByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_6, basic_string<i8>);
+                    rt::temp!(t_6, string);
                     rt::temp!(t_7, AssertHelper);
                     Message::construct(t_5.p());
                     let a = t_5.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_7.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         166,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_6.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -12063,7 +11837,8 @@ impl DecoderTestReadU32vFiveByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_U32V_FIVE_BYTE_TEST_TEST_BODY_DATA_5.p() as *const u8,
-            (DECODER_TEST_READ_U32V_FIVE_BYTE_TEST_TEST_BODY_DATA_5.p() as *const u8).add(size_of::<[u8; 5]>()),
+            (DECODER_TEST_READ_U32V_FIVE_BYTE_TEST_TEST_BODY_DATA_5.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_U32V_FIVE_BYTE_TEST_TEST_BODY_DATA_5.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_u32v::<*const i8, FullValidationTag>(
@@ -12163,20 +11938,16 @@ impl DecoderTestReadU32vFiveByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_6, Message);
-                    rt::temp!(t_7, basic_string<i8>);
+                    rt::temp!(t_7, string);
                     rt::temp!(t_8, AssertHelper);
                     Message::construct(t_6.p());
                     let a = t_6.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_8.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         168,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_7.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -12248,7 +12019,8 @@ impl DecoderTestReadU32vFiveByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_U32V_FIVE_BYTE_TEST_TEST_BODY_DATA_6.p() as *const u8,
-            (DECODER_TEST_READ_U32V_FIVE_BYTE_TEST_TEST_BODY_DATA_6.p() as *const u8).add(size_of::<[u8; 5]>()),
+            (DECODER_TEST_READ_U32V_FIVE_BYTE_TEST_TEST_BODY_DATA_6.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_U32V_FIVE_BYTE_TEST_TEST_BODY_DATA_6.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_u32v::<*const i8, FullValidationTag>(
@@ -12348,20 +12120,16 @@ impl DecoderTestReadU32vFiveByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_7, Message);
-                    rt::temp!(t_8, basic_string<i8>);
+                    rt::temp!(t_8, string);
                     rt::temp!(t_9, AssertHelper);
                     Message::construct(t_7.p());
                     let a = t_7.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_9.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         169,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -12433,7 +12201,8 @@ impl DecoderTestReadU32vFiveByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_U32V_FIVE_BYTE_TEST_TEST_BODY_DATA_7.p() as *const u8,
-            (DECODER_TEST_READ_U32V_FIVE_BYTE_TEST_TEST_BODY_DATA_7.p() as *const u8).add(size_of::<[u8; 5]>()),
+            (DECODER_TEST_READ_U32V_FIVE_BYTE_TEST_TEST_BODY_DATA_7.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_U32V_FIVE_BYTE_TEST_TEST_BODY_DATA_7.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_u32v::<*const i8, FullValidationTag>(
@@ -12533,20 +12302,16 @@ impl DecoderTestReadU32vFiveByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_8, Message);
-                    rt::temp!(t_9, basic_string<i8>);
+                    rt::temp!(t_9, string);
                     rt::temp!(t_10, AssertHelper);
                     Message::construct(t_8.p());
                     let a = t_8.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_10.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         170,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_9.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -12618,7 +12383,8 @@ impl DecoderTestReadU32vFiveByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_U32V_FIVE_BYTE_TEST_TEST_BODY_DATA_8.p() as *const u8,
-            (DECODER_TEST_READ_U32V_FIVE_BYTE_TEST_TEST_BODY_DATA_8.p() as *const u8).add(size_of::<[u8; 5]>()),
+            (DECODER_TEST_READ_U32V_FIVE_BYTE_TEST_TEST_BODY_DATA_8.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_U32V_FIVE_BYTE_TEST_TEST_BODY_DATA_8.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_u32v::<*const i8, FullValidationTag>(
@@ -12718,20 +12484,16 @@ impl DecoderTestReadU32vFiveByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_10, basic_string<i8>);
+                    rt::temp!(t_10, string);
                     rt::temp!(t_11, AssertHelper);
                     Message::construct(t_9.p());
                     let a = t_9.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_11.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         171,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_10.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -12803,7 +12565,8 @@ impl DecoderTestReadU32vFiveByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_U32V_FIVE_BYTE_TEST_TEST_BODY_DATA_9.p() as *const u8,
-            (DECODER_TEST_READ_U32V_FIVE_BYTE_TEST_TEST_BODY_DATA_9.p() as *const u8).add(size_of::<[u8; 5]>()),
+            (DECODER_TEST_READ_U32V_FIVE_BYTE_TEST_TEST_BODY_DATA_9.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_U32V_FIVE_BYTE_TEST_TEST_BODY_DATA_9.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_u32v::<*const i8, FullValidationTag>(
@@ -12903,20 +12666,16 @@ impl DecoderTestReadU32vFiveByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_10, Message);
-                    rt::temp!(t_11, basic_string<i8>);
+                    rt::temp!(t_11, string);
                     rt::temp!(t_12, AssertHelper);
                     Message::construct(t_10.p());
                     let a = t_10.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_12.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         172,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_11.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -12988,7 +12747,8 @@ impl DecoderTestReadU32vFiveByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_U32V_FIVE_BYTE_TEST_TEST_BODY_DATA_10.p() as *const u8,
-            (DECODER_TEST_READ_U32V_FIVE_BYTE_TEST_TEST_BODY_DATA_10.p() as *const u8).add(size_of::<[u8; 5]>()),
+            (DECODER_TEST_READ_U32V_FIVE_BYTE_TEST_TEST_BODY_DATA_10.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_U32V_FIVE_BYTE_TEST_TEST_BODY_DATA_10.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_u32v::<*const i8, FullValidationTag>(
@@ -13088,20 +12848,16 @@ impl DecoderTestReadU32vFiveByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_11, Message);
-                    rt::temp!(t_12, basic_string<i8>);
+                    rt::temp!(t_12, string);
                     rt::temp!(t_13, AssertHelper);
                     Message::construct(t_11.p());
                     let a = t_11.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_13.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         173,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -13173,7 +12929,8 @@ impl DecoderTestReadU32vFiveByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_U32V_FIVE_BYTE_TEST_TEST_BODY_DATA_11.p() as *const u8,
-            (DECODER_TEST_READ_U32V_FIVE_BYTE_TEST_TEST_BODY_DATA_11.p() as *const u8).add(size_of::<[u8; 5]>()),
+            (DECODER_TEST_READ_U32V_FIVE_BYTE_TEST_TEST_BODY_DATA_11.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_U32V_FIVE_BYTE_TEST_TEST_BODY_DATA_11.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_u32v::<*const i8, FullValidationTag>(
@@ -13273,20 +13030,16 @@ impl DecoderTestReadU32vFiveByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_12, Message);
-                    rt::temp!(t_13, basic_string<i8>);
+                    rt::temp!(t_13, string);
                     rt::temp!(t_14, AssertHelper);
                     Message::construct(t_12.p());
                     let a = t_12.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_14.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         174,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_13.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -13358,7 +13111,8 @@ impl DecoderTestReadU32vFiveByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_U32V_FIVE_BYTE_TEST_TEST_BODY_DATA_12.p() as *const u8,
-            (DECODER_TEST_READ_U32V_FIVE_BYTE_TEST_TEST_BODY_DATA_12.p() as *const u8).add(size_of::<[u8; 5]>()),
+            (DECODER_TEST_READ_U32V_FIVE_BYTE_TEST_TEST_BODY_DATA_12.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_U32V_FIVE_BYTE_TEST_TEST_BODY_DATA_12.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_u32v::<*const i8, FullValidationTag>(
@@ -13458,20 +13212,16 @@ impl DecoderTestReadU32vFiveByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_13, Message);
-                    rt::temp!(t_14, basic_string<i8>);
+                    rt::temp!(t_14, string);
                     rt::temp!(t_15, AssertHelper);
                     Message::construct(t_13.p());
                     let a = t_13.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_15.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         175,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_14.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -13543,7 +13293,8 @@ impl DecoderTestReadU32vFiveByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_U32V_FIVE_BYTE_TEST_TEST_BODY_DATA_13.p() as *const u8,
-            (DECODER_TEST_READ_U32V_FIVE_BYTE_TEST_TEST_BODY_DATA_13.p() as *const u8).add(size_of::<[u8; 5]>()),
+            (DECODER_TEST_READ_U32V_FIVE_BYTE_TEST_TEST_BODY_DATA_13.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_U32V_FIVE_BYTE_TEST_TEST_BODY_DATA_13.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_u32v::<*const i8, FullValidationTag>(
@@ -13643,20 +13394,16 @@ impl DecoderTestReadU32vFiveByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_14, Message);
-                    rt::temp!(t_15, basic_string<i8>);
+                    rt::temp!(t_15, string);
                     rt::temp!(t_16, AssertHelper);
                     Message::construct(t_14.p());
                     let a = t_14.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_16.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         176,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_15.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -13728,7 +13475,8 @@ impl DecoderTestReadU32vFiveByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_U32V_FIVE_BYTE_TEST_TEST_BODY_DATA_14.p() as *const u8,
-            (DECODER_TEST_READ_U32V_FIVE_BYTE_TEST_TEST_BODY_DATA_14.p() as *const u8).add(size_of::<[u8; 5]>()),
+            (DECODER_TEST_READ_U32V_FIVE_BYTE_TEST_TEST_BODY_DATA_14.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_U32V_FIVE_BYTE_TEST_TEST_BODY_DATA_14.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_u32v::<*const i8, FullValidationTag>(
@@ -13828,20 +13576,16 @@ impl DecoderTestReadU32vFiveByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_15, Message);
-                    rt::temp!(t_16, basic_string<i8>);
+                    rt::temp!(t_16, string);
                     rt::temp!(t_17, AssertHelper);
                     Message::construct(t_15.p());
                     let a = t_15.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_17.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         177,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_16.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -13913,7 +13657,8 @@ impl DecoderTestReadU32vFiveByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_U32V_FIVE_BYTE_TEST_TEST_BODY_DATA_15.p() as *const u8,
-            (DECODER_TEST_READ_U32V_FIVE_BYTE_TEST_TEST_BODY_DATA_15.p() as *const u8).add(size_of::<[u8; 5]>()),
+            (DECODER_TEST_READ_U32V_FIVE_BYTE_TEST_TEST_BODY_DATA_15.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_U32V_FIVE_BYTE_TEST_TEST_BODY_DATA_15.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_u32v::<*const i8, FullValidationTag>(
@@ -14013,20 +13758,16 @@ impl DecoderTestReadU32vFiveByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_16, Message);
-                    rt::temp!(t_17, basic_string<i8>);
+                    rt::temp!(t_17, string);
                     rt::temp!(t_18, AssertHelper);
                     Message::construct(t_16.p());
                     let a = t_16.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_18.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         178,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_17.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -14098,7 +13839,8 @@ impl DecoderTestReadU32vFiveByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_U32V_FIVE_BYTE_TEST_TEST_BODY_DATA_16.p() as *const u8,
-            (DECODER_TEST_READ_U32V_FIVE_BYTE_TEST_TEST_BODY_DATA_16.p() as *const u8).add(size_of::<[u8; 5]>()),
+            (DECODER_TEST_READ_U32V_FIVE_BYTE_TEST_TEST_BODY_DATA_16.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_U32V_FIVE_BYTE_TEST_TEST_BODY_DATA_16.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_u32v::<*const i8, FullValidationTag>(
@@ -14198,20 +13940,16 @@ impl DecoderTestReadU32vFiveByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_17, Message);
-                    rt::temp!(t_18, basic_string<i8>);
+                    rt::temp!(t_18, string);
                     rt::temp!(t_19, AssertHelper);
                     Message::construct(t_17.p());
                     let a = t_17.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_19.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         179,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_18.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -14283,7 +14021,8 @@ impl DecoderTestReadU32vFiveByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_U32V_FIVE_BYTE_TEST_TEST_BODY_DATA_17.p() as *const u8,
-            (DECODER_TEST_READ_U32V_FIVE_BYTE_TEST_TEST_BODY_DATA_17.p() as *const u8).add(size_of::<[u8; 5]>()),
+            (DECODER_TEST_READ_U32V_FIVE_BYTE_TEST_TEST_BODY_DATA_17.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_U32V_FIVE_BYTE_TEST_TEST_BODY_DATA_17.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_u32v::<*const i8, FullValidationTag>(
@@ -14383,20 +14122,16 @@ impl DecoderTestReadU32vFiveByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_18, Message);
-                    rt::temp!(t_19, basic_string<i8>);
+                    rt::temp!(t_19, string);
                     rt::temp!(t_20, AssertHelper);
                     Message::construct(t_18.p());
                     let a = t_18.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_20.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         180,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_19.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -14468,7 +14203,8 @@ impl DecoderTestReadU32vFiveByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_U32V_FIVE_BYTE_TEST_TEST_BODY_DATA_18.p() as *const u8,
-            (DECODER_TEST_READ_U32V_FIVE_BYTE_TEST_TEST_BODY_DATA_18.p() as *const u8).add(size_of::<[u8; 5]>()),
+            (DECODER_TEST_READ_U32V_FIVE_BYTE_TEST_TEST_BODY_DATA_18.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_U32V_FIVE_BYTE_TEST_TEST_BODY_DATA_18.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_u32v::<*const i8, FullValidationTag>(
@@ -14568,20 +14304,16 @@ impl DecoderTestReadU32vFiveByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_19, Message);
-                    rt::temp!(t_20, basic_string<i8>);
+                    rt::temp!(t_20, string);
                     rt::temp!(t_21, AssertHelper);
                     Message::construct(t_19.p());
                     let a = t_19.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_21.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         181,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_20.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -14653,7 +14385,8 @@ impl DecoderTestReadU32vFiveByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_U32V_FIVE_BYTE_TEST_TEST_BODY_DATA_19.p() as *const u8,
-            (DECODER_TEST_READ_U32V_FIVE_BYTE_TEST_TEST_BODY_DATA_19.p() as *const u8).add(size_of::<[u8; 5]>()),
+            (DECODER_TEST_READ_U32V_FIVE_BYTE_TEST_TEST_BODY_DATA_19.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_U32V_FIVE_BYTE_TEST_TEST_BODY_DATA_19.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_u32v::<*const i8, FullValidationTag>(
@@ -14753,20 +14486,16 @@ impl DecoderTestReadU32vFiveByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_20, Message);
-                    rt::temp!(t_21, basic_string<i8>);
+                    rt::temp!(t_21, string);
                     rt::temp!(t_22, AssertHelper);
                     Message::construct(t_20.p());
                     let a = t_20.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_22.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         182,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_21.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -14838,7 +14567,8 @@ impl DecoderTestReadU32vFiveByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_U32V_FIVE_BYTE_TEST_TEST_BODY_DATA_20.p() as *const u8,
-            (DECODER_TEST_READ_U32V_FIVE_BYTE_TEST_TEST_BODY_DATA_20.p() as *const u8).add(size_of::<[u8; 5]>()),
+            (DECODER_TEST_READ_U32V_FIVE_BYTE_TEST_TEST_BODY_DATA_20.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_U32V_FIVE_BYTE_TEST_TEST_BODY_DATA_20.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_u32v::<*const i8, FullValidationTag>(
@@ -14938,20 +14668,16 @@ impl DecoderTestReadU32vFiveByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_21, Message);
-                    rt::temp!(t_22, basic_string<i8>);
+                    rt::temp!(t_22, string);
                     rt::temp!(t_23, AssertHelper);
                     Message::construct(t_21.p());
                     let a = t_21.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_23.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         183,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_22.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -15023,7 +14749,8 @@ impl DecoderTestReadU32vFiveByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_U32V_FIVE_BYTE_TEST_TEST_BODY_DATA_21.p() as *const u8,
-            (DECODER_TEST_READ_U32V_FIVE_BYTE_TEST_TEST_BODY_DATA_21.p() as *const u8).add(size_of::<[u8; 5]>()),
+            (DECODER_TEST_READ_U32V_FIVE_BYTE_TEST_TEST_BODY_DATA_21.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_U32V_FIVE_BYTE_TEST_TEST_BODY_DATA_21.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_u32v::<*const i8, FullValidationTag>(
@@ -15123,20 +14850,16 @@ impl DecoderTestReadU32vFiveByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_22, Message);
-                    rt::temp!(t_23, basic_string<i8>);
+                    rt::temp!(t_23, string);
                     rt::temp!(t_24, AssertHelper);
                     Message::construct(t_22.p());
                     let a = t_22.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_24.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         184,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_23.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -15219,7 +14942,7 @@ impl DecoderTestReadU32vFiveByteTest {
             Decoder::reset_str(
                 &raw mut (*this).base.decoder,
                 &raw const data as *const u8,
-                (&raw const data as *const u8).add(size_of::<[u8; 6]>()),
+                (&raw const data as *const u8).add(rt::len(&raw const data)),
                 0,
             );
             let pair { first: value, second: length } = Decoder::read_u32v::<*const i8, FullValidationTag>(
@@ -15319,20 +15042,16 @@ impl DecoderTestReadU32vFiveByteTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_23, Message);
-                        rt::temp!(t_24, basic_string<i8>);
+                        rt::temp!(t_24, string);
                         rt::temp!(t_25, AssertHelper);
                         Message::construct(t_23.p());
                         let a = t_23.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_25.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                                __size: 45,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                             190,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_24.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -15405,7 +15124,8 @@ impl DecoderTestReadU32vFiveByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_U32V_FIVE_BYTE_TEST_TEST_BODY_DATA_22.p() as *const u8,
-            (DECODER_TEST_READ_U32V_FIVE_BYTE_TEST_TEST_BODY_DATA_22.p() as *const u8).add(size_of::<[u8; 5]>()),
+            (DECODER_TEST_READ_U32V_FIVE_BYTE_TEST_TEST_BODY_DATA_22.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_U32V_FIVE_BYTE_TEST_TEST_BODY_DATA_22.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_u32v::<*const i8, FullValidationTag>(
@@ -15505,20 +15225,16 @@ impl DecoderTestReadU32vFiveByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_23, Message);
-                    rt::temp!(t_24, basic_string<i8>);
+                    rt::temp!(t_24, string);
                     rt::temp!(t_25, AssertHelper);
                     Message::construct(t_23.p());
                     let a = t_23.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_25.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         193,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_24.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -15594,31 +15310,20 @@ pub static DECODER_TEST_READ_U32V_FIVE_BYTE_TEST_TEST_INFO: rt::Late<*mut TestIn
 
 pub unsafe fn start_decoder_test_read_u32v_five_byte_test_test_info() {
     *DECODER_TEST_READ_U32V_FIVE_BYTE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrDecoderTestReadU32vFiveByteTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"ReadU32v_FiveByte".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    162,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                162,
+            ))
+            .0,
             get_type_id_decoder_test(),
             SuiteApiResolver::<DecoderTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
@@ -15628,13 +15333,15 @@ pub unsafe fn start_decoder_test_read_u32v_five_byte_test_test_info() {
                 c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                 162,
             ),
-            UniquePtrDecoderTestReadU32vFiveByteTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<DecoderTestReadU32vFiveByteTest>>(
-                    TestFactoryImplVtable::<DecoderTestReadU32vFiveByteTest>::new_decoder_test_read_u32v_five_byte_test(
-                    ),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrDecoderTestReadU32vFiveByteTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<DecoderTestReadU32vFiveByteTest>,
+                    UniquePtrDecoderTestReadU32vFiveByteTest,
+                >(
+                    TestFactoryImpl::<DecoderTestReadU32vFiveByteTest>::new_decoder_test_read_u32v_five_byte_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -15793,8 +15500,7 @@ impl DecoderTestReadU32vFiveByteTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         DecoderTest::construct(this as *mut DecoderTest);
-        *(this as *mut *const rt::Table) =
-            &raw const DECODER_TEST_READ_U32V_FIVE_BYTE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(DECODER_TEST_READ_U32V_FIVE_BYTE_TEST_VTABLE);
     }
 
     #[inline]
@@ -15847,7 +15553,7 @@ impl DecoderTestReadU32vVariousTest {
                     Decoder::reset_str(
                         &raw mut (*this).base.decoder,
                         &raw const data as *const u8,
-                        (&raw const data as *const u8).add(size_of::<[u8; 1]>()),
+                        (&raw const data as *const u8).add(rt::len(&raw const data)),
                         0,
                     );
                     let pair { first: value, second: length } = Decoder::read_u32v::<*const i8, FullValidationTag>(
@@ -15949,20 +15655,16 @@ impl DecoderTestReadU32vVariousTest {
                         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                             {
                                 rt::temp!(t_2, Message);
-                                rt::temp!(t_3, basic_string<i8>);
+                                rt::temp!(t_3, string);
                                 rt::temp!(t_4, AssertHelper);
                                 Message::construct(t_2.p());
                                 let a = t_2.live() as *const Message;
                                 AssertHelper::construct_string_view(
                                     t_4.p(),
                                     TestPartResultType::NonFatalFailure,
-                                    basic_string_view::<i8, CharTraitsI8> {
-                                        __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                                        __size: 45,
-                                        _of: std::marker::PhantomData,
-                                    },
+                                    string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                                     202,
-                                    <basic_string<i8>>::to_string_view({
+                                    string::to_string_view({
                                         get_bool_assertion_failure_message(
                                             t_3.p(),
                                             &raw const gtest_are_.assertion_result,
@@ -16040,7 +15742,7 @@ impl DecoderTestReadU32vVariousTest {
                     Decoder::reset_str(
                         &raw mut (*this).base.decoder,
                         &raw const data as *const u8,
-                        (&raw const data as *const u8).add(size_of::<[u8; 2]>()),
+                        (&raw const data as *const u8).add(rt::len(&raw const data)),
                         0,
                     );
                     let pair { first: value, second: length } = Decoder::read_u32v::<*const i8, FullValidationTag>(
@@ -16142,20 +15844,16 @@ impl DecoderTestReadU32vVariousTest {
                         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                             {
                                 rt::temp!(t_2, Message);
-                                rt::temp!(t_3, basic_string<i8>);
+                                rt::temp!(t_3, string);
                                 rt::temp!(t_4, AssertHelper);
                                 Message::construct(t_2.p());
                                 let a = t_2.live() as *const Message;
                                 AssertHelper::construct_string_view(
                                     t_4.p(),
                                     TestPartResultType::NonFatalFailure,
-                                    basic_string_view::<i8, CharTraitsI8> {
-                                        __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                                        __size: 45,
-                                        _of: std::marker::PhantomData,
-                                    },
+                                    string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                                     203,
-                                    <basic_string<i8>>::to_string_view({
+                                    string::to_string_view({
                                         get_bool_assertion_failure_message(
                                             t_3.p(),
                                             &raw const gtest_are_.assertion_result,
@@ -16234,7 +15932,7 @@ impl DecoderTestReadU32vVariousTest {
                     Decoder::reset_str(
                         &raw mut (*this).base.decoder,
                         &raw const data as *const u8,
-                        (&raw const data as *const u8).add(size_of::<[u8; 3]>()),
+                        (&raw const data as *const u8).add(rt::len(&raw const data)),
                         0,
                     );
                     let pair { first: value, second: length } = Decoder::read_u32v::<*const i8, FullValidationTag>(
@@ -16336,20 +16034,16 @@ impl DecoderTestReadU32vVariousTest {
                         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                             {
                                 rt::temp!(t_2, Message);
-                                rt::temp!(t_3, basic_string<i8>);
+                                rt::temp!(t_3, string);
                                 rt::temp!(t_4, AssertHelper);
                                 Message::construct(t_2.p());
                                 let a = t_2.live() as *const Message;
                                 AssertHelper::construct_string_view(
                                     t_4.p(),
                                     TestPartResultType::NonFatalFailure,
-                                    basic_string_view::<i8, CharTraitsI8> {
-                                        __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                                        __size: 45,
-                                        _of: std::marker::PhantomData,
-                                    },
+                                    string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                                     204,
-                                    <basic_string<i8>>::to_string_view({
+                                    string::to_string_view({
                                         get_bool_assertion_failure_message(
                                             t_3.p(),
                                             &raw const gtest_are_.assertion_result,
@@ -16429,7 +16123,7 @@ impl DecoderTestReadU32vVariousTest {
                     Decoder::reset_str(
                         &raw mut (*this).base.decoder,
                         &raw const data as *const u8,
-                        (&raw const data as *const u8).add(size_of::<[u8; 4]>()),
+                        (&raw const data as *const u8).add(rt::len(&raw const data)),
                         0,
                     );
                     let pair { first: value, second: length } = Decoder::read_u32v::<*const i8, FullValidationTag>(
@@ -16531,20 +16225,16 @@ impl DecoderTestReadU32vVariousTest {
                         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                             {
                                 rt::temp!(t_2, Message);
-                                rt::temp!(t_3, basic_string<i8>);
+                                rt::temp!(t_3, string);
                                 rt::temp!(t_4, AssertHelper);
                                 Message::construct(t_2.p());
                                 let a = t_2.live() as *const Message;
                                 AssertHelper::construct_string_view(
                                     t_4.p(),
                                     TestPartResultType::NonFatalFailure,
-                                    basic_string_view::<i8, CharTraitsI8> {
-                                        __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                                        __size: 45,
-                                        _of: std::marker::PhantomData,
-                                    },
+                                    string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                                     205,
-                                    <basic_string<i8>>::to_string_view({
+                                    string::to_string_view({
                                         get_bool_assertion_failure_message(
                                             t_3.p(),
                                             &raw const gtest_are_.assertion_result,
@@ -16624,7 +16314,7 @@ impl DecoderTestReadU32vVariousTest {
                 Decoder::reset_str(
                     &raw mut (*this).base.decoder,
                     &raw const data as *const u8,
-                    (&raw const data as *const u8).add(size_of::<[u8; 5]>()),
+                    (&raw const data as *const u8).add(rt::len(&raw const data)),
                     0,
                 );
                 let pair { first: value, second: length } = Decoder::read_u32v::<*const i8, FullValidationTag>(
@@ -16724,20 +16414,16 @@ impl DecoderTestReadU32vVariousTest {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_2, Message);
-                            rt::temp!(t_3, basic_string<i8>);
+                            rt::temp!(t_3, string);
                             rt::temp!(t_4, AssertHelper);
                             Message::construct(t_2.p());
                             let a = t_2.live() as *const Message;
                             AssertHelper::construct_string_view(
                                 t_4.p(),
                                 TestPartResultType::NonFatalFailure,
-                                basic_string_view::<i8, CharTraitsI8> {
-                                    __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                                    __size: 45,
-                                    _of: std::marker::PhantomData,
-                                },
+                                string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                                 206,
-                                <basic_string<i8>>::to_string_view({
+                                string::to_string_view({
                                     get_bool_assertion_failure_message(
                                         t_3.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -16815,31 +16501,20 @@ pub static DECODER_TEST_READ_U32V_VARIOUS_TEST_TEST_INFO: rt::Late<*mut TestInfo
 
 pub unsafe fn start_decoder_test_read_u32v_various_test_test_info() {
     *DECODER_TEST_READ_U32V_VARIOUS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrDecoderTestReadU32vVariousTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"ReadU32v_various".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    196,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                196,
+            ))
+            .0,
             get_type_id_decoder_test(),
             SuiteApiResolver::<DecoderTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
@@ -16849,12 +16524,15 @@ pub unsafe fn start_decoder_test_read_u32v_various_test_test_info() {
                 c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                 196,
             ),
-            UniquePtrDecoderTestReadU32vVariousTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<DecoderTestReadU32vVariousTest>>(
-                    TestFactoryImplVtable::<DecoderTestReadU32vVariousTest>::new_decoder_test_read_u32v_various_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrDecoderTestReadU32vVariousTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<DecoderTestReadU32vVariousTest>,
+                    UniquePtrDecoderTestReadU32vVariousTest,
+                >(
+                    TestFactoryImpl::<DecoderTestReadU32vVariousTest>::new_decoder_test_read_u32v_various_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -16863,8 +16541,7 @@ impl DecoderTestReadU32vVariousTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         DecoderTest::construct(this as *mut DecoderTest);
-        *(this as *mut *const rt::Table) =
-            &raw const DECODER_TEST_READ_U32V_VARIOUS_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(DECODER_TEST_READ_U32V_VARIOUS_TEST_VTABLE);
     }
 
     #[inline]
@@ -16910,7 +16587,8 @@ impl DecoderTestReadI32vOneByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_I32V_ONE_BYTE_TEST_TEST_BODY_DATA.p() as *const u8,
-            (DECODER_TEST_READ_I32V_ONE_BYTE_TEST_TEST_BODY_DATA.p() as *const u8).add(size_of::<[u8; 1]>()),
+            (DECODER_TEST_READ_I32V_ONE_BYTE_TEST_TEST_BODY_DATA.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_I32V_ONE_BYTE_TEST_TEST_BODY_DATA.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_i32v::<*const i8, FullValidationTag>(
@@ -17004,20 +16682,16 @@ impl DecoderTestReadI32vOneByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_2, Message);
-                    rt::temp!(t_3, basic_string<i8>);
+                    rt::temp!(t_3, string);
                     rt::temp!(t_4, AssertHelper);
                     Message::construct(t_2.p());
                     let a = t_2.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_4.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         212,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -17089,7 +16763,8 @@ impl DecoderTestReadI32vOneByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_I32V_ONE_BYTE_TEST_TEST_BODY_DATA_2.p() as *const u8,
-            (DECODER_TEST_READ_I32V_ONE_BYTE_TEST_TEST_BODY_DATA_2.p() as *const u8).add(size_of::<[u8; 1]>()),
+            (DECODER_TEST_READ_I32V_ONE_BYTE_TEST_TEST_BODY_DATA_2.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_I32V_ONE_BYTE_TEST_TEST_BODY_DATA_2.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_i32v::<*const i8, FullValidationTag>(
@@ -17183,20 +16858,16 @@ impl DecoderTestReadI32vOneByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_3, Message);
-                    rt::temp!(t_4, basic_string<i8>);
+                    rt::temp!(t_4, string);
                     rt::temp!(t_5, AssertHelper);
                     Message::construct(t_3.p());
                     let a = t_3.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_5.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         213,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -17268,7 +16939,8 @@ impl DecoderTestReadI32vOneByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_I32V_ONE_BYTE_TEST_TEST_BODY_DATA_3.p() as *const u8,
-            (DECODER_TEST_READ_I32V_ONE_BYTE_TEST_TEST_BODY_DATA_3.p() as *const u8).add(size_of::<[u8; 1]>()),
+            (DECODER_TEST_READ_I32V_ONE_BYTE_TEST_TEST_BODY_DATA_3.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_I32V_ONE_BYTE_TEST_TEST_BODY_DATA_3.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_i32v::<*const i8, FullValidationTag>(
@@ -17362,20 +17034,16 @@ impl DecoderTestReadI32vOneByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_4, Message);
-                    rt::temp!(t_5, basic_string<i8>);
+                    rt::temp!(t_5, string);
                     rt::temp!(t_6, AssertHelper);
                     Message::construct(t_4.p());
                     let a = t_4.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_6.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         214,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_5.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -17447,7 +17115,8 @@ impl DecoderTestReadI32vOneByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_I32V_ONE_BYTE_TEST_TEST_BODY_DATA_4.p() as *const u8,
-            (DECODER_TEST_READ_I32V_ONE_BYTE_TEST_TEST_BODY_DATA_4.p() as *const u8).add(size_of::<[u8; 1]>()),
+            (DECODER_TEST_READ_I32V_ONE_BYTE_TEST_TEST_BODY_DATA_4.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_I32V_ONE_BYTE_TEST_TEST_BODY_DATA_4.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_i32v::<*const i8, FullValidationTag>(
@@ -17541,20 +17210,16 @@ impl DecoderTestReadI32vOneByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_6, basic_string<i8>);
+                    rt::temp!(t_6, string);
                     rt::temp!(t_7, AssertHelper);
                     Message::construct(t_5.p());
                     let a = t_5.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_7.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         215,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_6.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -17626,7 +17291,8 @@ impl DecoderTestReadI32vOneByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_I32V_ONE_BYTE_TEST_TEST_BODY_DATA_5.p() as *const u8,
-            (DECODER_TEST_READ_I32V_ONE_BYTE_TEST_TEST_BODY_DATA_5.p() as *const u8).add(size_of::<[u8; 1]>()),
+            (DECODER_TEST_READ_I32V_ONE_BYTE_TEST_TEST_BODY_DATA_5.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_I32V_ONE_BYTE_TEST_TEST_BODY_DATA_5.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_i32v::<*const i8, FullValidationTag>(
@@ -17720,20 +17386,16 @@ impl DecoderTestReadI32vOneByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_6, Message);
-                    rt::temp!(t_7, basic_string<i8>);
+                    rt::temp!(t_7, string);
                     rt::temp!(t_8, AssertHelper);
                     Message::construct(t_6.p());
                     let a = t_6.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_8.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         216,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_7.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -17805,7 +17467,8 @@ impl DecoderTestReadI32vOneByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_I32V_ONE_BYTE_TEST_TEST_BODY_DATA_6.p() as *const u8,
-            (DECODER_TEST_READ_I32V_ONE_BYTE_TEST_TEST_BODY_DATA_6.p() as *const u8).add(size_of::<[u8; 1]>()),
+            (DECODER_TEST_READ_I32V_ONE_BYTE_TEST_TEST_BODY_DATA_6.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_I32V_ONE_BYTE_TEST_TEST_BODY_DATA_6.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_i32v::<*const i8, FullValidationTag>(
@@ -17899,20 +17562,16 @@ impl DecoderTestReadI32vOneByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_7, Message);
-                    rt::temp!(t_8, basic_string<i8>);
+                    rt::temp!(t_8, string);
                     rt::temp!(t_9, AssertHelper);
                     Message::construct(t_7.p());
                     let a = t_7.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_9.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         217,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -17984,7 +17643,8 @@ impl DecoderTestReadI32vOneByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_I32V_ONE_BYTE_TEST_TEST_BODY_DATA_7.p() as *const u8,
-            (DECODER_TEST_READ_I32V_ONE_BYTE_TEST_TEST_BODY_DATA_7.p() as *const u8).add(size_of::<[u8; 1]>()),
+            (DECODER_TEST_READ_I32V_ONE_BYTE_TEST_TEST_BODY_DATA_7.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_I32V_ONE_BYTE_TEST_TEST_BODY_DATA_7.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_i32v::<*const i8, FullValidationTag>(
@@ -18078,20 +17738,16 @@ impl DecoderTestReadI32vOneByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_8, Message);
-                    rt::temp!(t_9, basic_string<i8>);
+                    rt::temp!(t_9, string);
                     rt::temp!(t_10, AssertHelper);
                     Message::construct(t_8.p());
                     let a = t_8.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_10.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         218,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_9.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -18163,7 +17819,8 @@ impl DecoderTestReadI32vOneByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_I32V_ONE_BYTE_TEST_TEST_BODY_DATA_8.p() as *const u8,
-            (DECODER_TEST_READ_I32V_ONE_BYTE_TEST_TEST_BODY_DATA_8.p() as *const u8).add(size_of::<[u8; 1]>()),
+            (DECODER_TEST_READ_I32V_ONE_BYTE_TEST_TEST_BODY_DATA_8.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_I32V_ONE_BYTE_TEST_TEST_BODY_DATA_8.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_i32v::<*const i8, FullValidationTag>(
@@ -18257,20 +17914,16 @@ impl DecoderTestReadI32vOneByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_10, basic_string<i8>);
+                    rt::temp!(t_10, string);
                     rt::temp!(t_11, AssertHelper);
                     Message::construct(t_9.p());
                     let a = t_9.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_11.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         220,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_10.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -18342,7 +17995,8 @@ impl DecoderTestReadI32vOneByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_I32V_ONE_BYTE_TEST_TEST_BODY_DATA_9.p() as *const u8,
-            (DECODER_TEST_READ_I32V_ONE_BYTE_TEST_TEST_BODY_DATA_9.p() as *const u8).add(size_of::<[u8; 1]>()),
+            (DECODER_TEST_READ_I32V_ONE_BYTE_TEST_TEST_BODY_DATA_9.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_I32V_ONE_BYTE_TEST_TEST_BODY_DATA_9.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_i32v::<*const i8, FullValidationTag>(
@@ -18436,20 +18090,16 @@ impl DecoderTestReadI32vOneByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_10, Message);
-                    rt::temp!(t_11, basic_string<i8>);
+                    rt::temp!(t_11, string);
                     rt::temp!(t_12, AssertHelper);
                     Message::construct(t_10.p());
                     let a = t_10.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_12.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         221,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_11.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -18521,7 +18171,8 @@ impl DecoderTestReadI32vOneByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_I32V_ONE_BYTE_TEST_TEST_BODY_DATA_10.p() as *const u8,
-            (DECODER_TEST_READ_I32V_ONE_BYTE_TEST_TEST_BODY_DATA_10.p() as *const u8).add(size_of::<[u8; 1]>()),
+            (DECODER_TEST_READ_I32V_ONE_BYTE_TEST_TEST_BODY_DATA_10.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_I32V_ONE_BYTE_TEST_TEST_BODY_DATA_10.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_i32v::<*const i8, FullValidationTag>(
@@ -18621,20 +18272,16 @@ impl DecoderTestReadI32vOneByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_11, Message);
-                    rt::temp!(t_12, basic_string<i8>);
+                    rt::temp!(t_12, string);
                     rt::temp!(t_13, AssertHelper);
                     Message::construct(t_11.p());
                     let a = t_11.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_13.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         222,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -18706,7 +18353,8 @@ impl DecoderTestReadI32vOneByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_I32V_ONE_BYTE_TEST_TEST_BODY_DATA_11.p() as *const u8,
-            (DECODER_TEST_READ_I32V_ONE_BYTE_TEST_TEST_BODY_DATA_11.p() as *const u8).add(size_of::<[u8; 1]>()),
+            (DECODER_TEST_READ_I32V_ONE_BYTE_TEST_TEST_BODY_DATA_11.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_I32V_ONE_BYTE_TEST_TEST_BODY_DATA_11.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_i32v::<*const i8, FullValidationTag>(
@@ -18806,20 +18454,16 @@ impl DecoderTestReadI32vOneByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_12, Message);
-                    rt::temp!(t_13, basic_string<i8>);
+                    rt::temp!(t_13, string);
                     rt::temp!(t_14, AssertHelper);
                     Message::construct(t_12.p());
                     let a = t_12.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_14.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         223,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_13.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -18891,7 +18535,8 @@ impl DecoderTestReadI32vOneByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_I32V_ONE_BYTE_TEST_TEST_BODY_DATA_12.p() as *const u8,
-            (DECODER_TEST_READ_I32V_ONE_BYTE_TEST_TEST_BODY_DATA_12.p() as *const u8).add(size_of::<[u8; 1]>()),
+            (DECODER_TEST_READ_I32V_ONE_BYTE_TEST_TEST_BODY_DATA_12.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_I32V_ONE_BYTE_TEST_TEST_BODY_DATA_12.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_i32v::<*const i8, FullValidationTag>(
@@ -18991,20 +18636,16 @@ impl DecoderTestReadI32vOneByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_13, Message);
-                    rt::temp!(t_14, basic_string<i8>);
+                    rt::temp!(t_14, string);
                     rt::temp!(t_15, AssertHelper);
                     Message::construct(t_13.p());
                     let a = t_13.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_15.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         224,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_14.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -19076,7 +18717,8 @@ impl DecoderTestReadI32vOneByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_I32V_ONE_BYTE_TEST_TEST_BODY_DATA_13.p() as *const u8,
-            (DECODER_TEST_READ_I32V_ONE_BYTE_TEST_TEST_BODY_DATA_13.p() as *const u8).add(size_of::<[u8; 1]>()),
+            (DECODER_TEST_READ_I32V_ONE_BYTE_TEST_TEST_BODY_DATA_13.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_I32V_ONE_BYTE_TEST_TEST_BODY_DATA_13.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_i32v::<*const i8, FullValidationTag>(
@@ -19176,20 +18818,16 @@ impl DecoderTestReadI32vOneByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_14, Message);
-                    rt::temp!(t_15, basic_string<i8>);
+                    rt::temp!(t_15, string);
                     rt::temp!(t_16, AssertHelper);
                     Message::construct(t_14.p());
                     let a = t_14.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_16.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         225,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_15.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -19265,31 +18903,20 @@ pub static DECODER_TEST_READ_I32V_ONE_BYTE_TEST_TEST_INFO: rt::Late<*mut TestInf
 
 pub unsafe fn start_decoder_test_read_i32v_one_byte_test_test_info() {
     *DECODER_TEST_READ_I32V_ONE_BYTE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrDecoderTestReadI32vOneByteTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"ReadI32v_OneByte".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    211,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                211,
+            ))
+            .0,
             get_type_id_decoder_test(),
             SuiteApiResolver::<DecoderTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
@@ -19299,12 +18926,15 @@ pub unsafe fn start_decoder_test_read_i32v_one_byte_test_test_info() {
                 c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                 211,
             ),
-            UniquePtrDecoderTestReadI32vOneByteTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<DecoderTestReadI32vOneByteTest>>(
-                    TestFactoryImplVtable::<DecoderTestReadI32vOneByteTest>::new_decoder_test_read_i32v_one_byte_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrDecoderTestReadI32vOneByteTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<DecoderTestReadI32vOneByteTest>,
+                    UniquePtrDecoderTestReadI32vOneByteTest,
+                >(
+                    TestFactoryImpl::<DecoderTestReadI32vOneByteTest>::new_decoder_test_read_i32v_one_byte_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -19339,8 +18969,7 @@ impl DecoderTestReadI32vOneByteTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         DecoderTest::construct(this as *mut DecoderTest);
-        *(this as *mut *const rt::Table) =
-            &raw const DECODER_TEST_READ_I32V_ONE_BYTE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(DECODER_TEST_READ_I32V_ONE_BYTE_TEST_VTABLE);
     }
 
     #[inline]
@@ -19386,7 +19015,8 @@ impl DecoderTestReadI32vTwoByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_I32V_TWO_BYTE_TEST_TEST_BODY_DATA.p() as *const u8,
-            (DECODER_TEST_READ_I32V_TWO_BYTE_TEST_TEST_BODY_DATA.p() as *const u8).add(size_of::<[u8; 2]>()),
+            (DECODER_TEST_READ_I32V_TWO_BYTE_TEST_TEST_BODY_DATA.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_I32V_TWO_BYTE_TEST_TEST_BODY_DATA.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_i32v::<*const i8, FullValidationTag>(
@@ -19480,20 +19110,16 @@ impl DecoderTestReadI32vTwoByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_2, Message);
-                    rt::temp!(t_3, basic_string<i8>);
+                    rt::temp!(t_3, string);
                     rt::temp!(t_4, AssertHelper);
                     Message::construct(t_2.p());
                     let a = t_2.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_4.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         229,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -19565,7 +19191,8 @@ impl DecoderTestReadI32vTwoByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_I32V_TWO_BYTE_TEST_TEST_BODY_DATA_2.p() as *const u8,
-            (DECODER_TEST_READ_I32V_TWO_BYTE_TEST_TEST_BODY_DATA_2.p() as *const u8).add(size_of::<[u8; 2]>()),
+            (DECODER_TEST_READ_I32V_TWO_BYTE_TEST_TEST_BODY_DATA_2.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_I32V_TWO_BYTE_TEST_TEST_BODY_DATA_2.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_i32v::<*const i8, FullValidationTag>(
@@ -19659,20 +19286,16 @@ impl DecoderTestReadI32vTwoByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_3, Message);
-                    rt::temp!(t_4, basic_string<i8>);
+                    rt::temp!(t_4, string);
                     rt::temp!(t_5, AssertHelper);
                     Message::construct(t_3.p());
                     let a = t_3.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_5.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         230,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -19744,7 +19367,8 @@ impl DecoderTestReadI32vTwoByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_I32V_TWO_BYTE_TEST_TEST_BODY_DATA_3.p() as *const u8,
-            (DECODER_TEST_READ_I32V_TWO_BYTE_TEST_TEST_BODY_DATA_3.p() as *const u8).add(size_of::<[u8; 2]>()),
+            (DECODER_TEST_READ_I32V_TWO_BYTE_TEST_TEST_BODY_DATA_3.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_I32V_TWO_BYTE_TEST_TEST_BODY_DATA_3.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_i32v::<*const i8, FullValidationTag>(
@@ -19838,20 +19462,16 @@ impl DecoderTestReadI32vTwoByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_4, Message);
-                    rt::temp!(t_5, basic_string<i8>);
+                    rt::temp!(t_5, string);
                     rt::temp!(t_6, AssertHelper);
                     Message::construct(t_4.p());
                     let a = t_4.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_6.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         231,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_5.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -19923,7 +19543,8 @@ impl DecoderTestReadI32vTwoByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_I32V_TWO_BYTE_TEST_TEST_BODY_DATA_4.p() as *const u8,
-            (DECODER_TEST_READ_I32V_TWO_BYTE_TEST_TEST_BODY_DATA_4.p() as *const u8).add(size_of::<[u8; 2]>()),
+            (DECODER_TEST_READ_I32V_TWO_BYTE_TEST_TEST_BODY_DATA_4.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_I32V_TWO_BYTE_TEST_TEST_BODY_DATA_4.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_i32v::<*const i8, FullValidationTag>(
@@ -20017,20 +19638,16 @@ impl DecoderTestReadI32vTwoByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_6, basic_string<i8>);
+                    rt::temp!(t_6, string);
                     rt::temp!(t_7, AssertHelper);
                     Message::construct(t_5.p());
                     let a = t_5.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_7.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         232,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_6.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -20102,7 +19719,8 @@ impl DecoderTestReadI32vTwoByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_I32V_TWO_BYTE_TEST_TEST_BODY_DATA_5.p() as *const u8,
-            (DECODER_TEST_READ_I32V_TWO_BYTE_TEST_TEST_BODY_DATA_5.p() as *const u8).add(size_of::<[u8; 2]>()),
+            (DECODER_TEST_READ_I32V_TWO_BYTE_TEST_TEST_BODY_DATA_5.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_I32V_TWO_BYTE_TEST_TEST_BODY_DATA_5.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_i32v::<*const i8, FullValidationTag>(
@@ -20196,20 +19814,16 @@ impl DecoderTestReadI32vTwoByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_6, Message);
-                    rt::temp!(t_7, basic_string<i8>);
+                    rt::temp!(t_7, string);
                     rt::temp!(t_8, AssertHelper);
                     Message::construct(t_6.p());
                     let a = t_6.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_8.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         234,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_7.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -20281,7 +19895,8 @@ impl DecoderTestReadI32vTwoByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_I32V_TWO_BYTE_TEST_TEST_BODY_DATA_6.p() as *const u8,
-            (DECODER_TEST_READ_I32V_TWO_BYTE_TEST_TEST_BODY_DATA_6.p() as *const u8).add(size_of::<[u8; 2]>()),
+            (DECODER_TEST_READ_I32V_TWO_BYTE_TEST_TEST_BODY_DATA_6.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_I32V_TWO_BYTE_TEST_TEST_BODY_DATA_6.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_i32v::<*const i8, FullValidationTag>(
@@ -20375,20 +19990,16 @@ impl DecoderTestReadI32vTwoByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_7, Message);
-                    rt::temp!(t_8, basic_string<i8>);
+                    rt::temp!(t_8, string);
                     rt::temp!(t_9, AssertHelper);
                     Message::construct(t_7.p());
                     let a = t_7.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_9.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         235,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -20460,7 +20071,8 @@ impl DecoderTestReadI32vTwoByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_I32V_TWO_BYTE_TEST_TEST_BODY_DATA_7.p() as *const u8,
-            (DECODER_TEST_READ_I32V_TWO_BYTE_TEST_TEST_BODY_DATA_7.p() as *const u8).add(size_of::<[u8; 2]>()),
+            (DECODER_TEST_READ_I32V_TWO_BYTE_TEST_TEST_BODY_DATA_7.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_I32V_TWO_BYTE_TEST_TEST_BODY_DATA_7.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_i32v::<*const i8, FullValidationTag>(
@@ -20560,20 +20172,16 @@ impl DecoderTestReadI32vTwoByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_8, Message);
-                    rt::temp!(t_9, basic_string<i8>);
+                    rt::temp!(t_9, string);
                     rt::temp!(t_10, AssertHelper);
                     Message::construct(t_8.p());
                     let a = t_8.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_10.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         236,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_9.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -20645,7 +20253,8 @@ impl DecoderTestReadI32vTwoByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_I32V_TWO_BYTE_TEST_TEST_BODY_DATA_8.p() as *const u8,
-            (DECODER_TEST_READ_I32V_TWO_BYTE_TEST_TEST_BODY_DATA_8.p() as *const u8).add(size_of::<[u8; 2]>()),
+            (DECODER_TEST_READ_I32V_TWO_BYTE_TEST_TEST_BODY_DATA_8.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_I32V_TWO_BYTE_TEST_TEST_BODY_DATA_8.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_i32v::<*const i8, FullValidationTag>(
@@ -20745,20 +20354,16 @@ impl DecoderTestReadI32vTwoByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_10, basic_string<i8>);
+                    rt::temp!(t_10, string);
                     rt::temp!(t_11, AssertHelper);
                     Message::construct(t_9.p());
                     let a = t_9.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_11.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         237,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_10.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -20830,7 +20435,8 @@ impl DecoderTestReadI32vTwoByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_I32V_TWO_BYTE_TEST_TEST_BODY_DATA_9.p() as *const u8,
-            (DECODER_TEST_READ_I32V_TWO_BYTE_TEST_TEST_BODY_DATA_9.p() as *const u8).add(size_of::<[u8; 2]>()),
+            (DECODER_TEST_READ_I32V_TWO_BYTE_TEST_TEST_BODY_DATA_9.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_I32V_TWO_BYTE_TEST_TEST_BODY_DATA_9.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_i32v::<*const i8, FullValidationTag>(
@@ -20930,20 +20536,16 @@ impl DecoderTestReadI32vTwoByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_10, Message);
-                    rt::temp!(t_11, basic_string<i8>);
+                    rt::temp!(t_11, string);
                     rt::temp!(t_12, AssertHelper);
                     Message::construct(t_10.p());
                     let a = t_10.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_12.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         239,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_11.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -21015,7 +20617,8 @@ impl DecoderTestReadI32vTwoByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_I32V_TWO_BYTE_TEST_TEST_BODY_DATA_10.p() as *const u8,
-            (DECODER_TEST_READ_I32V_TWO_BYTE_TEST_TEST_BODY_DATA_10.p() as *const u8).add(size_of::<[u8; 2]>()),
+            (DECODER_TEST_READ_I32V_TWO_BYTE_TEST_TEST_BODY_DATA_10.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_I32V_TWO_BYTE_TEST_TEST_BODY_DATA_10.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_i32v::<*const i8, FullValidationTag>(
@@ -21115,20 +20718,16 @@ impl DecoderTestReadI32vTwoByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_11, Message);
-                    rt::temp!(t_12, basic_string<i8>);
+                    rt::temp!(t_12, string);
                     rt::temp!(t_13, AssertHelper);
                     Message::construct(t_11.p());
                     let a = t_11.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_13.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         240,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -21200,7 +20799,8 @@ impl DecoderTestReadI32vTwoByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_I32V_TWO_BYTE_TEST_TEST_BODY_DATA_11.p() as *const u8,
-            (DECODER_TEST_READ_I32V_TWO_BYTE_TEST_TEST_BODY_DATA_11.p() as *const u8).add(size_of::<[u8; 2]>()),
+            (DECODER_TEST_READ_I32V_TWO_BYTE_TEST_TEST_BODY_DATA_11.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_I32V_TWO_BYTE_TEST_TEST_BODY_DATA_11.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_i32v::<*const i8, FullValidationTag>(
@@ -21300,20 +20900,16 @@ impl DecoderTestReadI32vTwoByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_12, Message);
-                    rt::temp!(t_13, basic_string<i8>);
+                    rt::temp!(t_13, string);
                     rt::temp!(t_14, AssertHelper);
                     Message::construct(t_12.p());
                     let a = t_12.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_14.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         241,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_13.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -21385,7 +20981,8 @@ impl DecoderTestReadI32vTwoByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_I32V_TWO_BYTE_TEST_TEST_BODY_DATA_12.p() as *const u8,
-            (DECODER_TEST_READ_I32V_TWO_BYTE_TEST_TEST_BODY_DATA_12.p() as *const u8).add(size_of::<[u8; 2]>()),
+            (DECODER_TEST_READ_I32V_TWO_BYTE_TEST_TEST_BODY_DATA_12.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_I32V_TWO_BYTE_TEST_TEST_BODY_DATA_12.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_i32v::<*const i8, FullValidationTag>(
@@ -21485,20 +21082,16 @@ impl DecoderTestReadI32vTwoByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_13, Message);
-                    rt::temp!(t_14, basic_string<i8>);
+                    rt::temp!(t_14, string);
                     rt::temp!(t_15, AssertHelper);
                     Message::construct(t_13.p());
                     let a = t_13.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_15.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         242,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_14.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -21570,7 +21163,8 @@ impl DecoderTestReadI32vTwoByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_I32V_TWO_BYTE_TEST_TEST_BODY_DATA_13.p() as *const u8,
-            (DECODER_TEST_READ_I32V_TWO_BYTE_TEST_TEST_BODY_DATA_13.p() as *const u8).add(size_of::<[u8; 2]>()),
+            (DECODER_TEST_READ_I32V_TWO_BYTE_TEST_TEST_BODY_DATA_13.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_I32V_TWO_BYTE_TEST_TEST_BODY_DATA_13.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_i32v::<*const i8, FullValidationTag>(
@@ -21670,20 +21264,16 @@ impl DecoderTestReadI32vTwoByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_14, Message);
-                    rt::temp!(t_15, basic_string<i8>);
+                    rt::temp!(t_15, string);
                     rt::temp!(t_16, AssertHelper);
                     Message::construct(t_14.p());
                     let a = t_14.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_16.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         244,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_15.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -21755,7 +21345,8 @@ impl DecoderTestReadI32vTwoByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_I32V_TWO_BYTE_TEST_TEST_BODY_DATA_14.p() as *const u8,
-            (DECODER_TEST_READ_I32V_TWO_BYTE_TEST_TEST_BODY_DATA_14.p() as *const u8).add(size_of::<[u8; 2]>()),
+            (DECODER_TEST_READ_I32V_TWO_BYTE_TEST_TEST_BODY_DATA_14.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_I32V_TWO_BYTE_TEST_TEST_BODY_DATA_14.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_i32v::<*const i8, FullValidationTag>(
@@ -21855,20 +21446,16 @@ impl DecoderTestReadI32vTwoByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_15, Message);
-                    rt::temp!(t_16, basic_string<i8>);
+                    rt::temp!(t_16, string);
                     rt::temp!(t_17, AssertHelper);
                     Message::construct(t_15.p());
                     let a = t_15.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_17.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         245,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_16.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -21940,7 +21527,8 @@ impl DecoderTestReadI32vTwoByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_I32V_TWO_BYTE_TEST_TEST_BODY_DATA_15.p() as *const u8,
-            (DECODER_TEST_READ_I32V_TWO_BYTE_TEST_TEST_BODY_DATA_15.p() as *const u8).add(size_of::<[u8; 2]>()),
+            (DECODER_TEST_READ_I32V_TWO_BYTE_TEST_TEST_BODY_DATA_15.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_I32V_TWO_BYTE_TEST_TEST_BODY_DATA_15.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_i32v::<*const i8, FullValidationTag>(
@@ -22040,20 +21628,16 @@ impl DecoderTestReadI32vTwoByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_16, Message);
-                    rt::temp!(t_17, basic_string<i8>);
+                    rt::temp!(t_17, string);
                     rt::temp!(t_18, AssertHelper);
                     Message::construct(t_16.p());
                     let a = t_16.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_18.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         246,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_17.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -22125,7 +21709,8 @@ impl DecoderTestReadI32vTwoByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_I32V_TWO_BYTE_TEST_TEST_BODY_DATA_16.p() as *const u8,
-            (DECODER_TEST_READ_I32V_TWO_BYTE_TEST_TEST_BODY_DATA_16.p() as *const u8).add(size_of::<[u8; 2]>()),
+            (DECODER_TEST_READ_I32V_TWO_BYTE_TEST_TEST_BODY_DATA_16.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_I32V_TWO_BYTE_TEST_TEST_BODY_DATA_16.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_i32v::<*const i8, FullValidationTag>(
@@ -22225,20 +21810,16 @@ impl DecoderTestReadI32vTwoByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_17, Message);
-                    rt::temp!(t_18, basic_string<i8>);
+                    rt::temp!(t_18, string);
                     rt::temp!(t_19, AssertHelper);
                     Message::construct(t_17.p());
                     let a = t_17.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_19.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         247,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_18.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -22315,7 +21896,7 @@ impl DecoderTestReadI32vTwoByteTest {
                 Decoder::reset_str(
                     &raw mut (*this).base.decoder,
                     &raw const data as *const u8,
-                    (&raw const data as *const u8).add(size_of::<[u8; 2]>()),
+                    (&raw const data as *const u8).add(rt::len(&raw const data)),
                     0,
                 );
                 let pair { first: value, second: length } = Decoder::read_i32v::<*const i8, FullValidationTag>(
@@ -22415,20 +21996,16 @@ impl DecoderTestReadI32vTwoByteTest {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_18, Message);
-                            rt::temp!(t_19, basic_string<i8>);
+                            rt::temp!(t_19, string);
                             rt::temp!(t_20, AssertHelper);
                             Message::construct(t_18.p());
                             let a = t_18.live() as *const Message;
                             AssertHelper::construct_string_view(
                                 t_20.p(),
                                 TestPartResultType::NonFatalFailure,
-                                basic_string_view::<i8, CharTraitsI8> {
-                                    __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                                    __size: 45,
-                                    _of: std::marker::PhantomData,
-                                },
+                                string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                                 251,
-                                <basic_string<i8>>::to_string_view({
+                                string::to_string_view({
                                     get_bool_assertion_failure_message(
                                         t_19.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -22508,7 +22085,7 @@ impl DecoderTestReadI32vTwoByteTest {
                 Decoder::reset_str(
                     &raw mut (*this).base.decoder,
                     &raw const data as *const u8,
-                    (&raw const data as *const u8).add(size_of::<[u8; 2]>()),
+                    (&raw const data as *const u8).add(rt::len(&raw const data)),
                     0,
                 );
                 let pair { first: value, second: length } = Decoder::read_i32v::<*const i8, FullValidationTag>(
@@ -22608,20 +22185,16 @@ impl DecoderTestReadI32vTwoByteTest {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_18, Message);
-                            rt::temp!(t_19, basic_string<i8>);
+                            rt::temp!(t_19, string);
                             rt::temp!(t_20, AssertHelper);
                             Message::construct(t_18.p());
                             let a = t_18.live() as *const Message;
                             AssertHelper::construct_string_view(
                                 t_20.p(),
                                 TestPartResultType::NonFatalFailure,
-                                basic_string_view::<i8, CharTraitsI8> {
-                                    __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                                    __size: 45,
-                                    _of: std::marker::PhantomData,
-                                },
+                                string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                                 256,
-                                <basic_string<i8>>::to_string_view({
+                                string::to_string_view({
                                     get_bool_assertion_failure_message(
                                         t_19.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -22700,31 +22273,20 @@ pub static DECODER_TEST_READ_I32V_TWO_BYTE_TEST_TEST_INFO: rt::Late<*mut TestInf
 
 pub unsafe fn start_decoder_test_read_i32v_two_byte_test_test_info() {
     *DECODER_TEST_READ_I32V_TWO_BYTE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrDecoderTestReadI32vTwoByteTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"ReadI32v_TwoByte".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    228,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                228,
+            ))
+            .0,
             get_type_id_decoder_test(),
             SuiteApiResolver::<DecoderTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
@@ -22734,12 +22296,15 @@ pub unsafe fn start_decoder_test_read_i32v_two_byte_test_test_info() {
                 c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                 228,
             ),
-            UniquePtrDecoderTestReadI32vTwoByteTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<DecoderTestReadI32vTwoByteTest>>(
-                    TestFactoryImplVtable::<DecoderTestReadI32vTwoByteTest>::new_decoder_test_read_i32v_two_byte_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrDecoderTestReadI32vTwoByteTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<DecoderTestReadI32vTwoByteTest>,
+                    UniquePtrDecoderTestReadI32vTwoByteTest,
+                >(
+                    TestFactoryImpl::<DecoderTestReadI32vTwoByteTest>::new_decoder_test_read_i32v_two_byte_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -22796,8 +22361,7 @@ impl DecoderTestReadI32vTwoByteTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         DecoderTest::construct(this as *mut DecoderTest);
-        *(this as *mut *const rt::Table) =
-            &raw const DECODER_TEST_READ_I32V_TWO_BYTE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(DECODER_TEST_READ_I32V_TWO_BYTE_TEST_VTABLE);
     }
 
     #[inline]
@@ -22843,7 +22407,8 @@ impl DecoderTestReadI32vThreeByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_I32V_THREE_BYTE_TEST_TEST_BODY_DATA.p() as *const u8,
-            (DECODER_TEST_READ_I32V_THREE_BYTE_TEST_TEST_BODY_DATA.p() as *const u8).add(size_of::<[u8; 3]>()),
+            (DECODER_TEST_READ_I32V_THREE_BYTE_TEST_TEST_BODY_DATA.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_I32V_THREE_BYTE_TEST_TEST_BODY_DATA.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_i32v::<*const i8, FullValidationTag>(
@@ -22937,20 +22502,16 @@ impl DecoderTestReadI32vThreeByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_2, Message);
-                    rt::temp!(t_3, basic_string<i8>);
+                    rt::temp!(t_3, string);
                     rt::temp!(t_4, AssertHelper);
                     Message::construct(t_2.p());
                     let a = t_2.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_4.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         261,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -23022,7 +22583,8 @@ impl DecoderTestReadI32vThreeByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_I32V_THREE_BYTE_TEST_TEST_BODY_DATA_2.p() as *const u8,
-            (DECODER_TEST_READ_I32V_THREE_BYTE_TEST_TEST_BODY_DATA_2.p() as *const u8).add(size_of::<[u8; 3]>()),
+            (DECODER_TEST_READ_I32V_THREE_BYTE_TEST_TEST_BODY_DATA_2.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_I32V_THREE_BYTE_TEST_TEST_BODY_DATA_2.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_i32v::<*const i8, FullValidationTag>(
@@ -23116,20 +22678,16 @@ impl DecoderTestReadI32vThreeByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_3, Message);
-                    rt::temp!(t_4, basic_string<i8>);
+                    rt::temp!(t_4, string);
                     rt::temp!(t_5, AssertHelper);
                     Message::construct(t_3.p());
                     let a = t_3.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_5.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         262,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -23201,7 +22759,8 @@ impl DecoderTestReadI32vThreeByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_I32V_THREE_BYTE_TEST_TEST_BODY_DATA_3.p() as *const u8,
-            (DECODER_TEST_READ_I32V_THREE_BYTE_TEST_TEST_BODY_DATA_3.p() as *const u8).add(size_of::<[u8; 3]>()),
+            (DECODER_TEST_READ_I32V_THREE_BYTE_TEST_TEST_BODY_DATA_3.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_I32V_THREE_BYTE_TEST_TEST_BODY_DATA_3.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_i32v::<*const i8, FullValidationTag>(
@@ -23295,20 +22854,16 @@ impl DecoderTestReadI32vThreeByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_4, Message);
-                    rt::temp!(t_5, basic_string<i8>);
+                    rt::temp!(t_5, string);
                     rt::temp!(t_6, AssertHelper);
                     Message::construct(t_4.p());
                     let a = t_4.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_6.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         263,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_5.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -23380,7 +22935,8 @@ impl DecoderTestReadI32vThreeByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_I32V_THREE_BYTE_TEST_TEST_BODY_DATA_4.p() as *const u8,
-            (DECODER_TEST_READ_I32V_THREE_BYTE_TEST_TEST_BODY_DATA_4.p() as *const u8).add(size_of::<[u8; 3]>()),
+            (DECODER_TEST_READ_I32V_THREE_BYTE_TEST_TEST_BODY_DATA_4.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_I32V_THREE_BYTE_TEST_TEST_BODY_DATA_4.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_i32v::<*const i8, FullValidationTag>(
@@ -23474,20 +23030,16 @@ impl DecoderTestReadI32vThreeByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_6, basic_string<i8>);
+                    rt::temp!(t_6, string);
                     rt::temp!(t_7, AssertHelper);
                     Message::construct(t_5.p());
                     let a = t_5.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_7.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         264,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_6.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -23559,7 +23111,8 @@ impl DecoderTestReadI32vThreeByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_I32V_THREE_BYTE_TEST_TEST_BODY_DATA_5.p() as *const u8,
-            (DECODER_TEST_READ_I32V_THREE_BYTE_TEST_TEST_BODY_DATA_5.p() as *const u8).add(size_of::<[u8; 3]>()),
+            (DECODER_TEST_READ_I32V_THREE_BYTE_TEST_TEST_BODY_DATA_5.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_I32V_THREE_BYTE_TEST_TEST_BODY_DATA_5.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_i32v::<*const i8, FullValidationTag>(
@@ -23653,20 +23206,16 @@ impl DecoderTestReadI32vThreeByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_6, Message);
-                    rt::temp!(t_7, basic_string<i8>);
+                    rt::temp!(t_7, string);
                     rt::temp!(t_8, AssertHelper);
                     Message::construct(t_6.p());
                     let a = t_6.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_8.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         266,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_7.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -23738,7 +23287,8 @@ impl DecoderTestReadI32vThreeByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_I32V_THREE_BYTE_TEST_TEST_BODY_DATA_6.p() as *const u8,
-            (DECODER_TEST_READ_I32V_THREE_BYTE_TEST_TEST_BODY_DATA_6.p() as *const u8).add(size_of::<[u8; 3]>()),
+            (DECODER_TEST_READ_I32V_THREE_BYTE_TEST_TEST_BODY_DATA_6.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_I32V_THREE_BYTE_TEST_TEST_BODY_DATA_6.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_i32v::<*const i8, FullValidationTag>(
@@ -23832,20 +23382,16 @@ impl DecoderTestReadI32vThreeByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_7, Message);
-                    rt::temp!(t_8, basic_string<i8>);
+                    rt::temp!(t_8, string);
                     rt::temp!(t_9, AssertHelper);
                     Message::construct(t_7.p());
                     let a = t_7.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_9.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         267,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -23917,7 +23463,8 @@ impl DecoderTestReadI32vThreeByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_I32V_THREE_BYTE_TEST_TEST_BODY_DATA_7.p() as *const u8,
-            (DECODER_TEST_READ_I32V_THREE_BYTE_TEST_TEST_BODY_DATA_7.p() as *const u8).add(size_of::<[u8; 3]>()),
+            (DECODER_TEST_READ_I32V_THREE_BYTE_TEST_TEST_BODY_DATA_7.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_I32V_THREE_BYTE_TEST_TEST_BODY_DATA_7.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_i32v::<*const i8, FullValidationTag>(
@@ -24017,20 +23564,16 @@ impl DecoderTestReadI32vThreeByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_8, Message);
-                    rt::temp!(t_9, basic_string<i8>);
+                    rt::temp!(t_9, string);
                     rt::temp!(t_10, AssertHelper);
                     Message::construct(t_8.p());
                     let a = t_8.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_10.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         268,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_9.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -24102,7 +23645,8 @@ impl DecoderTestReadI32vThreeByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_I32V_THREE_BYTE_TEST_TEST_BODY_DATA_8.p() as *const u8,
-            (DECODER_TEST_READ_I32V_THREE_BYTE_TEST_TEST_BODY_DATA_8.p() as *const u8).add(size_of::<[u8; 3]>()),
+            (DECODER_TEST_READ_I32V_THREE_BYTE_TEST_TEST_BODY_DATA_8.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_I32V_THREE_BYTE_TEST_TEST_BODY_DATA_8.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_i32v::<*const i8, FullValidationTag>(
@@ -24202,20 +23746,16 @@ impl DecoderTestReadI32vThreeByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_10, basic_string<i8>);
+                    rt::temp!(t_10, string);
                     rt::temp!(t_11, AssertHelper);
                     Message::construct(t_9.p());
                     let a = t_9.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_11.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         269,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_10.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -24287,7 +23827,8 @@ impl DecoderTestReadI32vThreeByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_I32V_THREE_BYTE_TEST_TEST_BODY_DATA_9.p() as *const u8,
-            (DECODER_TEST_READ_I32V_THREE_BYTE_TEST_TEST_BODY_DATA_9.p() as *const u8).add(size_of::<[u8; 3]>()),
+            (DECODER_TEST_READ_I32V_THREE_BYTE_TEST_TEST_BODY_DATA_9.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_I32V_THREE_BYTE_TEST_TEST_BODY_DATA_9.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_i32v::<*const i8, FullValidationTag>(
@@ -24387,20 +23928,16 @@ impl DecoderTestReadI32vThreeByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_10, Message);
-                    rt::temp!(t_11, basic_string<i8>);
+                    rt::temp!(t_11, string);
                     rt::temp!(t_12, AssertHelper);
                     Message::construct(t_10.p());
                     let a = t_10.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_12.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         271,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_11.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -24472,7 +24009,8 @@ impl DecoderTestReadI32vThreeByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_I32V_THREE_BYTE_TEST_TEST_BODY_DATA_10.p() as *const u8,
-            (DECODER_TEST_READ_I32V_THREE_BYTE_TEST_TEST_BODY_DATA_10.p() as *const u8).add(size_of::<[u8; 3]>()),
+            (DECODER_TEST_READ_I32V_THREE_BYTE_TEST_TEST_BODY_DATA_10.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_I32V_THREE_BYTE_TEST_TEST_BODY_DATA_10.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_i32v::<*const i8, FullValidationTag>(
@@ -24572,20 +24110,16 @@ impl DecoderTestReadI32vThreeByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_11, Message);
-                    rt::temp!(t_12, basic_string<i8>);
+                    rt::temp!(t_12, string);
                     rt::temp!(t_13, AssertHelper);
                     Message::construct(t_11.p());
                     let a = t_11.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_13.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         272,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -24657,7 +24191,8 @@ impl DecoderTestReadI32vThreeByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_I32V_THREE_BYTE_TEST_TEST_BODY_DATA_11.p() as *const u8,
-            (DECODER_TEST_READ_I32V_THREE_BYTE_TEST_TEST_BODY_DATA_11.p() as *const u8).add(size_of::<[u8; 3]>()),
+            (DECODER_TEST_READ_I32V_THREE_BYTE_TEST_TEST_BODY_DATA_11.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_I32V_THREE_BYTE_TEST_TEST_BODY_DATA_11.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_i32v::<*const i8, FullValidationTag>(
@@ -24757,20 +24292,16 @@ impl DecoderTestReadI32vThreeByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_12, Message);
-                    rt::temp!(t_13, basic_string<i8>);
+                    rt::temp!(t_13, string);
                     rt::temp!(t_14, AssertHelper);
                     Message::construct(t_12.p());
                     let a = t_12.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_14.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         273,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_13.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -24842,7 +24373,8 @@ impl DecoderTestReadI32vThreeByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_I32V_THREE_BYTE_TEST_TEST_BODY_DATA_12.p() as *const u8,
-            (DECODER_TEST_READ_I32V_THREE_BYTE_TEST_TEST_BODY_DATA_12.p() as *const u8).add(size_of::<[u8; 3]>()),
+            (DECODER_TEST_READ_I32V_THREE_BYTE_TEST_TEST_BODY_DATA_12.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_I32V_THREE_BYTE_TEST_TEST_BODY_DATA_12.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_i32v::<*const i8, FullValidationTag>(
@@ -24942,20 +24474,16 @@ impl DecoderTestReadI32vThreeByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_13, Message);
-                    rt::temp!(t_14, basic_string<i8>);
+                    rt::temp!(t_14, string);
                     rt::temp!(t_15, AssertHelper);
                     Message::construct(t_13.p());
                     let a = t_13.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_15.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         274,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_14.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -25027,7 +24555,8 @@ impl DecoderTestReadI32vThreeByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_I32V_THREE_BYTE_TEST_TEST_BODY_DATA_13.p() as *const u8,
-            (DECODER_TEST_READ_I32V_THREE_BYTE_TEST_TEST_BODY_DATA_13.p() as *const u8).add(size_of::<[u8; 3]>()),
+            (DECODER_TEST_READ_I32V_THREE_BYTE_TEST_TEST_BODY_DATA_13.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_I32V_THREE_BYTE_TEST_TEST_BODY_DATA_13.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_i32v::<*const i8, FullValidationTag>(
@@ -25127,20 +24656,16 @@ impl DecoderTestReadI32vThreeByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_14, Message);
-                    rt::temp!(t_15, basic_string<i8>);
+                    rt::temp!(t_15, string);
                     rt::temp!(t_16, AssertHelper);
                     Message::construct(t_14.p());
                     let a = t_14.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_16.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         275,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_15.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -25212,7 +24737,8 @@ impl DecoderTestReadI32vThreeByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_I32V_THREE_BYTE_TEST_TEST_BODY_DATA_14.p() as *const u8,
-            (DECODER_TEST_READ_I32V_THREE_BYTE_TEST_TEST_BODY_DATA_14.p() as *const u8).add(size_of::<[u8; 3]>()),
+            (DECODER_TEST_READ_I32V_THREE_BYTE_TEST_TEST_BODY_DATA_14.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_I32V_THREE_BYTE_TEST_TEST_BODY_DATA_14.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_i32v::<*const i8, FullValidationTag>(
@@ -25312,20 +24838,16 @@ impl DecoderTestReadI32vThreeByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_15, Message);
-                    rt::temp!(t_16, basic_string<i8>);
+                    rt::temp!(t_16, string);
                     rt::temp!(t_17, AssertHelper);
                     Message::construct(t_15.p());
                     let a = t_15.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_17.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         277,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_16.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -25397,7 +24919,8 @@ impl DecoderTestReadI32vThreeByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_I32V_THREE_BYTE_TEST_TEST_BODY_DATA_15.p() as *const u8,
-            (DECODER_TEST_READ_I32V_THREE_BYTE_TEST_TEST_BODY_DATA_15.p() as *const u8).add(size_of::<[u8; 3]>()),
+            (DECODER_TEST_READ_I32V_THREE_BYTE_TEST_TEST_BODY_DATA_15.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_I32V_THREE_BYTE_TEST_TEST_BODY_DATA_15.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_i32v::<*const i8, FullValidationTag>(
@@ -25497,20 +25020,16 @@ impl DecoderTestReadI32vThreeByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_16, Message);
-                    rt::temp!(t_17, basic_string<i8>);
+                    rt::temp!(t_17, string);
                     rt::temp!(t_18, AssertHelper);
                     Message::construct(t_16.p());
                     let a = t_16.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_18.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         278,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_17.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -25582,7 +25101,8 @@ impl DecoderTestReadI32vThreeByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_I32V_THREE_BYTE_TEST_TEST_BODY_DATA_16.p() as *const u8,
-            (DECODER_TEST_READ_I32V_THREE_BYTE_TEST_TEST_BODY_DATA_16.p() as *const u8).add(size_of::<[u8; 3]>()),
+            (DECODER_TEST_READ_I32V_THREE_BYTE_TEST_TEST_BODY_DATA_16.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_I32V_THREE_BYTE_TEST_TEST_BODY_DATA_16.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_i32v::<*const i8, FullValidationTag>(
@@ -25682,20 +25202,16 @@ impl DecoderTestReadI32vThreeByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_17, Message);
-                    rt::temp!(t_18, basic_string<i8>);
+                    rt::temp!(t_18, string);
                     rt::temp!(t_19, AssertHelper);
                     Message::construct(t_17.p());
                     let a = t_17.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_19.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         279,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_18.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -25767,7 +25283,8 @@ impl DecoderTestReadI32vThreeByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_I32V_THREE_BYTE_TEST_TEST_BODY_DATA_17.p() as *const u8,
-            (DECODER_TEST_READ_I32V_THREE_BYTE_TEST_TEST_BODY_DATA_17.p() as *const u8).add(size_of::<[u8; 3]>()),
+            (DECODER_TEST_READ_I32V_THREE_BYTE_TEST_TEST_BODY_DATA_17.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_I32V_THREE_BYTE_TEST_TEST_BODY_DATA_17.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_i32v::<*const i8, FullValidationTag>(
@@ -25867,20 +25384,16 @@ impl DecoderTestReadI32vThreeByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_18, Message);
-                    rt::temp!(t_19, basic_string<i8>);
+                    rt::temp!(t_19, string);
                     rt::temp!(t_20, AssertHelper);
                     Message::construct(t_18.p());
                     let a = t_18.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_20.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         280,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_19.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -25952,7 +25465,8 @@ impl DecoderTestReadI32vThreeByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_I32V_THREE_BYTE_TEST_TEST_BODY_DATA_18.p() as *const u8,
-            (DECODER_TEST_READ_I32V_THREE_BYTE_TEST_TEST_BODY_DATA_18.p() as *const u8).add(size_of::<[u8; 3]>()),
+            (DECODER_TEST_READ_I32V_THREE_BYTE_TEST_TEST_BODY_DATA_18.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_I32V_THREE_BYTE_TEST_TEST_BODY_DATA_18.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_i32v::<*const i8, FullValidationTag>(
@@ -26052,20 +25566,16 @@ impl DecoderTestReadI32vThreeByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_19, Message);
-                    rt::temp!(t_20, basic_string<i8>);
+                    rt::temp!(t_20, string);
                     rt::temp!(t_21, AssertHelper);
                     Message::construct(t_19.p());
                     let a = t_19.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_21.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         281,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_20.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -26146,7 +25656,7 @@ impl DecoderTestReadI32vThreeByteTest {
                 Decoder::reset_str(
                     &raw mut (*this).base.decoder,
                     &raw const data as *const u8,
-                    (&raw const data as *const u8).add(size_of::<[u8; 3]>()),
+                    (&raw const data as *const u8).add(rt::len(&raw const data)),
                     0,
                 );
                 let pair { first: value, second: length } = Decoder::read_i32v::<*const i8, FullValidationTag>(
@@ -26246,20 +25756,16 @@ impl DecoderTestReadI32vThreeByteTest {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_20, Message);
-                            rt::temp!(t_21, basic_string<i8>);
+                            rt::temp!(t_21, string);
                             rt::temp!(t_22, AssertHelper);
                             Message::construct(t_20.p());
                             let a = t_20.live() as *const Message;
                             AssertHelper::construct_string_view(
                                 t_22.p(),
                                 TestPartResultType::NonFatalFailure,
-                                basic_string_view::<i8, CharTraitsI8> {
-                                    __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                                    __size: 45,
-                                    _of: std::marker::PhantomData,
-                                },
+                                string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                                 285,
-                                <basic_string<i8>>::to_string_view({
+                                string::to_string_view({
                                     get_bool_assertion_failure_message(
                                         t_21.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -26343,7 +25849,7 @@ impl DecoderTestReadI32vThreeByteTest {
                 Decoder::reset_str(
                     &raw mut (*this).base.decoder,
                     &raw const data as *const u8,
-                    (&raw const data as *const u8).add(size_of::<[u8; 3]>()),
+                    (&raw const data as *const u8).add(rt::len(&raw const data)),
                     0,
                 );
                 let pair { first: value, second: length } = Decoder::read_i32v::<*const i8, FullValidationTag>(
@@ -26443,20 +25949,16 @@ impl DecoderTestReadI32vThreeByteTest {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_20, Message);
-                            rt::temp!(t_21, basic_string<i8>);
+                            rt::temp!(t_21, string);
                             rt::temp!(t_22, AssertHelper);
                             Message::construct(t_20.p());
                             let a = t_20.live() as *const Message;
                             AssertHelper::construct_string_view(
                                 t_22.p(),
                                 TestPartResultType::NonFatalFailure,
-                                basic_string_view::<i8, CharTraitsI8> {
-                                    __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                                    __size: 45,
-                                    _of: std::marker::PhantomData,
-                                },
+                                string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                                 290,
-                                <basic_string<i8>>::to_string_view({
+                                string::to_string_view({
                                     get_bool_assertion_failure_message(
                                         t_21.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -26535,31 +26037,20 @@ pub static DECODER_TEST_READ_I32V_THREE_BYTE_TEST_TEST_INFO: rt::Late<*mut TestI
 
 pub unsafe fn start_decoder_test_read_i32v_three_byte_test_test_info() {
     *DECODER_TEST_READ_I32V_THREE_BYTE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrDecoderTestReadI32vThreeByteTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"ReadI32v_ThreeByte".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    260,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                260,
+            ))
+            .0,
             get_type_id_decoder_test(),
             SuiteApiResolver::<DecoderTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
@@ -26569,10 +26060,15 @@ pub unsafe fn start_decoder_test_read_i32v_three_byte_test_test_info() {
                 c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                 260,
             ),
-            UniquePtrDecoderTestReadI32vThreeByteTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<DecoderTestReadI32vThreeByteTest>>(TestFactoryImplVtable::<DecoderTestReadI32vThreeByteTest>::new_decoder_test_read_i32v_three_byte_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrDecoderTestReadI32vThreeByteTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<DecoderTestReadI32vThreeByteTest>,
+                    UniquePtrDecoderTestReadI32vThreeByteTest,
+                >(
+                    TestFactoryImpl::<DecoderTestReadI32vThreeByteTest>::new_decoder_test_read_i32v_three_byte_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -26689,8 +26185,7 @@ impl DecoderTestReadI32vThreeByteTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         DecoderTest::construct(this as *mut DecoderTest);
-        *(this as *mut *const rt::Table) =
-            &raw const DECODER_TEST_READ_I32V_THREE_BYTE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(DECODER_TEST_READ_I32V_THREE_BYTE_TEST_VTABLE);
     }
 
     #[inline]
@@ -26737,7 +26232,8 @@ impl DecoderTestReadI32vFourByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_I32V_FOUR_BYTE_TEST_TEST_BODY_DATA.p() as *const u8,
-            (DECODER_TEST_READ_I32V_FOUR_BYTE_TEST_TEST_BODY_DATA.p() as *const u8).add(size_of::<[u8; 4]>()),
+            (DECODER_TEST_READ_I32V_FOUR_BYTE_TEST_TEST_BODY_DATA.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_I32V_FOUR_BYTE_TEST_TEST_BODY_DATA.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_i32v::<*const i8, FullValidationTag>(
@@ -26831,20 +26327,16 @@ impl DecoderTestReadI32vFourByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_2, Message);
-                    rt::temp!(t_3, basic_string<i8>);
+                    rt::temp!(t_3, string);
                     rt::temp!(t_4, AssertHelper);
                     Message::construct(t_2.p());
                     let a = t_2.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_4.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         295,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -26916,7 +26408,8 @@ impl DecoderTestReadI32vFourByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_I32V_FOUR_BYTE_TEST_TEST_BODY_DATA_2.p() as *const u8,
-            (DECODER_TEST_READ_I32V_FOUR_BYTE_TEST_TEST_BODY_DATA_2.p() as *const u8).add(size_of::<[u8; 4]>()),
+            (DECODER_TEST_READ_I32V_FOUR_BYTE_TEST_TEST_BODY_DATA_2.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_I32V_FOUR_BYTE_TEST_TEST_BODY_DATA_2.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_i32v::<*const i8, FullValidationTag>(
@@ -27010,20 +26503,16 @@ impl DecoderTestReadI32vFourByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_3, Message);
-                    rt::temp!(t_4, basic_string<i8>);
+                    rt::temp!(t_4, string);
                     rt::temp!(t_5, AssertHelper);
                     Message::construct(t_3.p());
                     let a = t_3.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_5.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         296,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -27095,7 +26584,8 @@ impl DecoderTestReadI32vFourByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_I32V_FOUR_BYTE_TEST_TEST_BODY_DATA_3.p() as *const u8,
-            (DECODER_TEST_READ_I32V_FOUR_BYTE_TEST_TEST_BODY_DATA_3.p() as *const u8).add(size_of::<[u8; 4]>()),
+            (DECODER_TEST_READ_I32V_FOUR_BYTE_TEST_TEST_BODY_DATA_3.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_I32V_FOUR_BYTE_TEST_TEST_BODY_DATA_3.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_i32v::<*const i8, FullValidationTag>(
@@ -27189,20 +26679,16 @@ impl DecoderTestReadI32vFourByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_4, Message);
-                    rt::temp!(t_5, basic_string<i8>);
+                    rt::temp!(t_5, string);
                     rt::temp!(t_6, AssertHelper);
                     Message::construct(t_4.p());
                     let a = t_4.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_6.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         297,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_5.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -27274,7 +26760,8 @@ impl DecoderTestReadI32vFourByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_I32V_FOUR_BYTE_TEST_TEST_BODY_DATA_4.p() as *const u8,
-            (DECODER_TEST_READ_I32V_FOUR_BYTE_TEST_TEST_BODY_DATA_4.p() as *const u8).add(size_of::<[u8; 4]>()),
+            (DECODER_TEST_READ_I32V_FOUR_BYTE_TEST_TEST_BODY_DATA_4.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_I32V_FOUR_BYTE_TEST_TEST_BODY_DATA_4.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_i32v::<*const i8, FullValidationTag>(
@@ -27368,20 +26855,16 @@ impl DecoderTestReadI32vFourByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_6, basic_string<i8>);
+                    rt::temp!(t_6, string);
                     rt::temp!(t_7, AssertHelper);
                     Message::construct(t_5.p());
                     let a = t_5.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_7.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         298,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_6.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -27453,7 +26936,8 @@ impl DecoderTestReadI32vFourByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_I32V_FOUR_BYTE_TEST_TEST_BODY_DATA_5.p() as *const u8,
-            (DECODER_TEST_READ_I32V_FOUR_BYTE_TEST_TEST_BODY_DATA_5.p() as *const u8).add(size_of::<[u8; 4]>()),
+            (DECODER_TEST_READ_I32V_FOUR_BYTE_TEST_TEST_BODY_DATA_5.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_I32V_FOUR_BYTE_TEST_TEST_BODY_DATA_5.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_i32v::<*const i8, FullValidationTag>(
@@ -27547,20 +27031,16 @@ impl DecoderTestReadI32vFourByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_6, Message);
-                    rt::temp!(t_7, basic_string<i8>);
+                    rt::temp!(t_7, string);
                     rt::temp!(t_8, AssertHelper);
                     Message::construct(t_6.p());
                     let a = t_6.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_8.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         300,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_7.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -27632,7 +27112,8 @@ impl DecoderTestReadI32vFourByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_I32V_FOUR_BYTE_TEST_TEST_BODY_DATA_6.p() as *const u8,
-            (DECODER_TEST_READ_I32V_FOUR_BYTE_TEST_TEST_BODY_DATA_6.p() as *const u8).add(size_of::<[u8; 4]>()),
+            (DECODER_TEST_READ_I32V_FOUR_BYTE_TEST_TEST_BODY_DATA_6.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_I32V_FOUR_BYTE_TEST_TEST_BODY_DATA_6.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_i32v::<*const i8, FullValidationTag>(
@@ -27726,20 +27207,16 @@ impl DecoderTestReadI32vFourByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_7, Message);
-                    rt::temp!(t_8, basic_string<i8>);
+                    rt::temp!(t_8, string);
                     rt::temp!(t_9, AssertHelper);
                     Message::construct(t_7.p());
                     let a = t_7.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_9.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         301,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -27811,7 +27288,8 @@ impl DecoderTestReadI32vFourByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_I32V_FOUR_BYTE_TEST_TEST_BODY_DATA_7.p() as *const u8,
-            (DECODER_TEST_READ_I32V_FOUR_BYTE_TEST_TEST_BODY_DATA_7.p() as *const u8).add(size_of::<[u8; 4]>()),
+            (DECODER_TEST_READ_I32V_FOUR_BYTE_TEST_TEST_BODY_DATA_7.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_I32V_FOUR_BYTE_TEST_TEST_BODY_DATA_7.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_i32v::<*const i8, FullValidationTag>(
@@ -27911,20 +27389,16 @@ impl DecoderTestReadI32vFourByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_8, Message);
-                    rt::temp!(t_9, basic_string<i8>);
+                    rt::temp!(t_9, string);
                     rt::temp!(t_10, AssertHelper);
                     Message::construct(t_8.p());
                     let a = t_8.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_10.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         302,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_9.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -27996,7 +27470,8 @@ impl DecoderTestReadI32vFourByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_I32V_FOUR_BYTE_TEST_TEST_BODY_DATA_8.p() as *const u8,
-            (DECODER_TEST_READ_I32V_FOUR_BYTE_TEST_TEST_BODY_DATA_8.p() as *const u8).add(size_of::<[u8; 4]>()),
+            (DECODER_TEST_READ_I32V_FOUR_BYTE_TEST_TEST_BODY_DATA_8.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_I32V_FOUR_BYTE_TEST_TEST_BODY_DATA_8.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_i32v::<*const i8, FullValidationTag>(
@@ -28096,20 +27571,16 @@ impl DecoderTestReadI32vFourByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_10, basic_string<i8>);
+                    rt::temp!(t_10, string);
                     rt::temp!(t_11, AssertHelper);
                     Message::construct(t_9.p());
                     let a = t_9.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_11.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         303,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_10.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -28181,7 +27652,8 @@ impl DecoderTestReadI32vFourByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_I32V_FOUR_BYTE_TEST_TEST_BODY_DATA_9.p() as *const u8,
-            (DECODER_TEST_READ_I32V_FOUR_BYTE_TEST_TEST_BODY_DATA_9.p() as *const u8).add(size_of::<[u8; 4]>()),
+            (DECODER_TEST_READ_I32V_FOUR_BYTE_TEST_TEST_BODY_DATA_9.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_I32V_FOUR_BYTE_TEST_TEST_BODY_DATA_9.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_i32v::<*const i8, FullValidationTag>(
@@ -28281,20 +27753,16 @@ impl DecoderTestReadI32vFourByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_10, Message);
-                    rt::temp!(t_11, basic_string<i8>);
+                    rt::temp!(t_11, string);
                     rt::temp!(t_12, AssertHelper);
                     Message::construct(t_10.p());
                     let a = t_10.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_12.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         305,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_11.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -28366,7 +27834,8 @@ impl DecoderTestReadI32vFourByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_I32V_FOUR_BYTE_TEST_TEST_BODY_DATA_10.p() as *const u8,
-            (DECODER_TEST_READ_I32V_FOUR_BYTE_TEST_TEST_BODY_DATA_10.p() as *const u8).add(size_of::<[u8; 4]>()),
+            (DECODER_TEST_READ_I32V_FOUR_BYTE_TEST_TEST_BODY_DATA_10.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_I32V_FOUR_BYTE_TEST_TEST_BODY_DATA_10.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_i32v::<*const i8, FullValidationTag>(
@@ -28466,20 +27935,16 @@ impl DecoderTestReadI32vFourByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_11, Message);
-                    rt::temp!(t_12, basic_string<i8>);
+                    rt::temp!(t_12, string);
                     rt::temp!(t_13, AssertHelper);
                     Message::construct(t_11.p());
                     let a = t_11.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_13.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         306,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -28551,7 +28016,8 @@ impl DecoderTestReadI32vFourByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_I32V_FOUR_BYTE_TEST_TEST_BODY_DATA_11.p() as *const u8,
-            (DECODER_TEST_READ_I32V_FOUR_BYTE_TEST_TEST_BODY_DATA_11.p() as *const u8).add(size_of::<[u8; 4]>()),
+            (DECODER_TEST_READ_I32V_FOUR_BYTE_TEST_TEST_BODY_DATA_11.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_I32V_FOUR_BYTE_TEST_TEST_BODY_DATA_11.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_i32v::<*const i8, FullValidationTag>(
@@ -28651,20 +28117,16 @@ impl DecoderTestReadI32vFourByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_12, Message);
-                    rt::temp!(t_13, basic_string<i8>);
+                    rt::temp!(t_13, string);
                     rt::temp!(t_14, AssertHelper);
                     Message::construct(t_12.p());
                     let a = t_12.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_14.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         307,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_13.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -28736,7 +28198,8 @@ impl DecoderTestReadI32vFourByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_I32V_FOUR_BYTE_TEST_TEST_BODY_DATA_12.p() as *const u8,
-            (DECODER_TEST_READ_I32V_FOUR_BYTE_TEST_TEST_BODY_DATA_12.p() as *const u8).add(size_of::<[u8; 4]>()),
+            (DECODER_TEST_READ_I32V_FOUR_BYTE_TEST_TEST_BODY_DATA_12.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_I32V_FOUR_BYTE_TEST_TEST_BODY_DATA_12.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_i32v::<*const i8, FullValidationTag>(
@@ -28836,20 +28299,16 @@ impl DecoderTestReadI32vFourByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_13, Message);
-                    rt::temp!(t_14, basic_string<i8>);
+                    rt::temp!(t_14, string);
                     rt::temp!(t_15, AssertHelper);
                     Message::construct(t_13.p());
                     let a = t_13.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_15.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         308,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_14.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -28921,7 +28380,8 @@ impl DecoderTestReadI32vFourByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_I32V_FOUR_BYTE_TEST_TEST_BODY_DATA_13.p() as *const u8,
-            (DECODER_TEST_READ_I32V_FOUR_BYTE_TEST_TEST_BODY_DATA_13.p() as *const u8).add(size_of::<[u8; 4]>()),
+            (DECODER_TEST_READ_I32V_FOUR_BYTE_TEST_TEST_BODY_DATA_13.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_I32V_FOUR_BYTE_TEST_TEST_BODY_DATA_13.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_i32v::<*const i8, FullValidationTag>(
@@ -29021,20 +28481,16 @@ impl DecoderTestReadI32vFourByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_14, Message);
-                    rt::temp!(t_15, basic_string<i8>);
+                    rt::temp!(t_15, string);
                     rt::temp!(t_16, AssertHelper);
                     Message::construct(t_14.p());
                     let a = t_14.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_16.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         309,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_15.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -29106,7 +28562,8 @@ impl DecoderTestReadI32vFourByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_I32V_FOUR_BYTE_TEST_TEST_BODY_DATA_14.p() as *const u8,
-            (DECODER_TEST_READ_I32V_FOUR_BYTE_TEST_TEST_BODY_DATA_14.p() as *const u8).add(size_of::<[u8; 4]>()),
+            (DECODER_TEST_READ_I32V_FOUR_BYTE_TEST_TEST_BODY_DATA_14.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_I32V_FOUR_BYTE_TEST_TEST_BODY_DATA_14.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_i32v::<*const i8, FullValidationTag>(
@@ -29206,20 +28663,16 @@ impl DecoderTestReadI32vFourByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_15, Message);
-                    rt::temp!(t_16, basic_string<i8>);
+                    rt::temp!(t_16, string);
                     rt::temp!(t_17, AssertHelper);
                     Message::construct(t_15.p());
                     let a = t_15.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_17.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         310,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_16.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -29291,7 +28744,8 @@ impl DecoderTestReadI32vFourByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_I32V_FOUR_BYTE_TEST_TEST_BODY_DATA_15.p() as *const u8,
-            (DECODER_TEST_READ_I32V_FOUR_BYTE_TEST_TEST_BODY_DATA_15.p() as *const u8).add(size_of::<[u8; 4]>()),
+            (DECODER_TEST_READ_I32V_FOUR_BYTE_TEST_TEST_BODY_DATA_15.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_I32V_FOUR_BYTE_TEST_TEST_BODY_DATA_15.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_i32v::<*const i8, FullValidationTag>(
@@ -29391,20 +28845,16 @@ impl DecoderTestReadI32vFourByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_16, Message);
-                    rt::temp!(t_17, basic_string<i8>);
+                    rt::temp!(t_17, string);
                     rt::temp!(t_18, AssertHelper);
                     Message::construct(t_16.p());
                     let a = t_16.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_18.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         311,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_17.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -29476,7 +28926,8 @@ impl DecoderTestReadI32vFourByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_I32V_FOUR_BYTE_TEST_TEST_BODY_DATA_16.p() as *const u8,
-            (DECODER_TEST_READ_I32V_FOUR_BYTE_TEST_TEST_BODY_DATA_16.p() as *const u8).add(size_of::<[u8; 4]>()),
+            (DECODER_TEST_READ_I32V_FOUR_BYTE_TEST_TEST_BODY_DATA_16.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_I32V_FOUR_BYTE_TEST_TEST_BODY_DATA_16.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_i32v::<*const i8, FullValidationTag>(
@@ -29576,20 +29027,16 @@ impl DecoderTestReadI32vFourByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_17, Message);
-                    rt::temp!(t_18, basic_string<i8>);
+                    rt::temp!(t_18, string);
                     rt::temp!(t_19, AssertHelper);
                     Message::construct(t_17.p());
                     let a = t_17.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_19.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         312,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_18.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -29661,7 +29108,8 @@ impl DecoderTestReadI32vFourByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_I32V_FOUR_BYTE_TEST_TEST_BODY_DATA_17.p() as *const u8,
-            (DECODER_TEST_READ_I32V_FOUR_BYTE_TEST_TEST_BODY_DATA_17.p() as *const u8).add(size_of::<[u8; 4]>()),
+            (DECODER_TEST_READ_I32V_FOUR_BYTE_TEST_TEST_BODY_DATA_17.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_I32V_FOUR_BYTE_TEST_TEST_BODY_DATA_17.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_i32v::<*const i8, FullValidationTag>(
@@ -29761,20 +29209,16 @@ impl DecoderTestReadI32vFourByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_18, Message);
-                    rt::temp!(t_19, basic_string<i8>);
+                    rt::temp!(t_19, string);
                     rt::temp!(t_20, AssertHelper);
                     Message::construct(t_18.p());
                     let a = t_18.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_20.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         314,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_19.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -29846,7 +29290,8 @@ impl DecoderTestReadI32vFourByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_I32V_FOUR_BYTE_TEST_TEST_BODY_DATA_18.p() as *const u8,
-            (DECODER_TEST_READ_I32V_FOUR_BYTE_TEST_TEST_BODY_DATA_18.p() as *const u8).add(size_of::<[u8; 4]>()),
+            (DECODER_TEST_READ_I32V_FOUR_BYTE_TEST_TEST_BODY_DATA_18.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_I32V_FOUR_BYTE_TEST_TEST_BODY_DATA_18.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_i32v::<*const i8, FullValidationTag>(
@@ -29946,20 +29391,16 @@ impl DecoderTestReadI32vFourByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_19, Message);
-                    rt::temp!(t_20, basic_string<i8>);
+                    rt::temp!(t_20, string);
                     rt::temp!(t_21, AssertHelper);
                     Message::construct(t_19.p());
                     let a = t_19.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_21.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         315,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_20.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -30031,7 +29472,8 @@ impl DecoderTestReadI32vFourByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_I32V_FOUR_BYTE_TEST_TEST_BODY_DATA_19.p() as *const u8,
-            (DECODER_TEST_READ_I32V_FOUR_BYTE_TEST_TEST_BODY_DATA_19.p() as *const u8).add(size_of::<[u8; 4]>()),
+            (DECODER_TEST_READ_I32V_FOUR_BYTE_TEST_TEST_BODY_DATA_19.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_I32V_FOUR_BYTE_TEST_TEST_BODY_DATA_19.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_i32v::<*const i8, FullValidationTag>(
@@ -30131,20 +29573,16 @@ impl DecoderTestReadI32vFourByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_20, Message);
-                    rt::temp!(t_21, basic_string<i8>);
+                    rt::temp!(t_21, string);
                     rt::temp!(t_22, AssertHelper);
                     Message::construct(t_20.p());
                     let a = t_20.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_22.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         316,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_21.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -30216,7 +29654,8 @@ impl DecoderTestReadI32vFourByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_I32V_FOUR_BYTE_TEST_TEST_BODY_DATA_20.p() as *const u8,
-            (DECODER_TEST_READ_I32V_FOUR_BYTE_TEST_TEST_BODY_DATA_20.p() as *const u8).add(size_of::<[u8; 4]>()),
+            (DECODER_TEST_READ_I32V_FOUR_BYTE_TEST_TEST_BODY_DATA_20.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_I32V_FOUR_BYTE_TEST_TEST_BODY_DATA_20.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_i32v::<*const i8, FullValidationTag>(
@@ -30316,20 +29755,16 @@ impl DecoderTestReadI32vFourByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_21, Message);
-                    rt::temp!(t_22, basic_string<i8>);
+                    rt::temp!(t_22, string);
                     rt::temp!(t_23, AssertHelper);
                     Message::construct(t_21.p());
                     let a = t_21.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_23.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         317,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_22.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -30401,7 +29836,8 @@ impl DecoderTestReadI32vFourByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_I32V_FOUR_BYTE_TEST_TEST_BODY_DATA_21.p() as *const u8,
-            (DECODER_TEST_READ_I32V_FOUR_BYTE_TEST_TEST_BODY_DATA_21.p() as *const u8).add(size_of::<[u8; 4]>()),
+            (DECODER_TEST_READ_I32V_FOUR_BYTE_TEST_TEST_BODY_DATA_21.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_I32V_FOUR_BYTE_TEST_TEST_BODY_DATA_21.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_i32v::<*const i8, FullValidationTag>(
@@ -30501,20 +29937,16 @@ impl DecoderTestReadI32vFourByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_22, Message);
-                    rt::temp!(t_23, basic_string<i8>);
+                    rt::temp!(t_23, string);
                     rt::temp!(t_24, AssertHelper);
                     Message::construct(t_22.p());
                     let a = t_22.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_24.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         318,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_23.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -30586,7 +30018,8 @@ impl DecoderTestReadI32vFourByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_I32V_FOUR_BYTE_TEST_TEST_BODY_DATA_22.p() as *const u8,
-            (DECODER_TEST_READ_I32V_FOUR_BYTE_TEST_TEST_BODY_DATA_22.p() as *const u8).add(size_of::<[u8; 4]>()),
+            (DECODER_TEST_READ_I32V_FOUR_BYTE_TEST_TEST_BODY_DATA_22.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_I32V_FOUR_BYTE_TEST_TEST_BODY_DATA_22.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_i32v::<*const i8, FullValidationTag>(
@@ -30686,20 +30119,16 @@ impl DecoderTestReadI32vFourByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_23, Message);
-                    rt::temp!(t_24, basic_string<i8>);
+                    rt::temp!(t_24, string);
                     rt::temp!(t_25, AssertHelper);
                     Message::construct(t_23.p());
                     let a = t_23.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_25.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         319,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_24.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -30771,7 +30200,8 @@ impl DecoderTestReadI32vFourByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_I32V_FOUR_BYTE_TEST_TEST_BODY_DATA_23.p() as *const u8,
-            (DECODER_TEST_READ_I32V_FOUR_BYTE_TEST_TEST_BODY_DATA_23.p() as *const u8).add(size_of::<[u8; 4]>()),
+            (DECODER_TEST_READ_I32V_FOUR_BYTE_TEST_TEST_BODY_DATA_23.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_I32V_FOUR_BYTE_TEST_TEST_BODY_DATA_23.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_i32v::<*const i8, FullValidationTag>(
@@ -30871,20 +30301,16 @@ impl DecoderTestReadI32vFourByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_24, Message);
-                    rt::temp!(t_25, basic_string<i8>);
+                    rt::temp!(t_25, string);
                     rt::temp!(t_26, AssertHelper);
                     Message::construct(t_24.p());
                     let a = t_24.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_26.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         320,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_25.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -30956,7 +30382,8 @@ impl DecoderTestReadI32vFourByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_I32V_FOUR_BYTE_TEST_TEST_BODY_DATA_24.p() as *const u8,
-            (DECODER_TEST_READ_I32V_FOUR_BYTE_TEST_TEST_BODY_DATA_24.p() as *const u8).add(size_of::<[u8; 4]>()),
+            (DECODER_TEST_READ_I32V_FOUR_BYTE_TEST_TEST_BODY_DATA_24.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_I32V_FOUR_BYTE_TEST_TEST_BODY_DATA_24.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_i32v::<*const i8, FullValidationTag>(
@@ -31056,20 +30483,16 @@ impl DecoderTestReadI32vFourByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_25, Message);
-                    rt::temp!(t_26, basic_string<i8>);
+                    rt::temp!(t_26, string);
                     rt::temp!(t_27, AssertHelper);
                     Message::construct(t_25.p());
                     let a = t_25.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_27.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         321,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_26.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -31151,7 +30574,7 @@ impl DecoderTestReadI32vFourByteTest {
                 Decoder::reset_str(
                     &raw mut (*this).base.decoder,
                     &raw const data as *const u8,
-                    (&raw const data as *const u8).add(size_of::<[u8; 4]>()),
+                    (&raw const data as *const u8).add(rt::len(&raw const data)),
                     0,
                 );
                 let pair { first: value, second: length } = Decoder::read_i32v::<*const i8, FullValidationTag>(
@@ -31251,20 +30674,16 @@ impl DecoderTestReadI32vFourByteTest {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_26, Message);
-                            rt::temp!(t_27, basic_string<i8>);
+                            rt::temp!(t_27, string);
                             rt::temp!(t_28, AssertHelper);
                             Message::construct(t_26.p());
                             let a = t_26.live() as *const Message;
                             AssertHelper::construct_string_view(
                                 t_28.p(),
                                 TestPartResultType::NonFatalFailure,
-                                basic_string_view::<i8, CharTraitsI8> {
-                                    __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                                    __size: 45,
-                                    _of: std::marker::PhantomData,
-                                },
+                                string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                                 325,
-                                <basic_string<i8>>::to_string_view({
+                                string::to_string_view({
                                     get_bool_assertion_failure_message(
                                         t_27.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -31349,7 +30768,7 @@ impl DecoderTestReadI32vFourByteTest {
                 Decoder::reset_str(
                     &raw mut (*this).base.decoder,
                     &raw const data as *const u8,
-                    (&raw const data as *const u8).add(size_of::<[u8; 4]>()),
+                    (&raw const data as *const u8).add(rt::len(&raw const data)),
                     0,
                 );
                 let pair { first: value, second: length } = Decoder::read_i32v::<*const i8, FullValidationTag>(
@@ -31449,20 +30868,16 @@ impl DecoderTestReadI32vFourByteTest {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_26, Message);
-                            rt::temp!(t_27, basic_string<i8>);
+                            rt::temp!(t_27, string);
                             rt::temp!(t_28, AssertHelper);
                             Message::construct(t_26.p());
                             let a = t_26.live() as *const Message;
                             AssertHelper::construct_string_view(
                                 t_28.p(),
                                 TestPartResultType::NonFatalFailure,
-                                basic_string_view::<i8, CharTraitsI8> {
-                                    __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                                    __size: 45,
-                                    _of: std::marker::PhantomData,
-                                },
+                                string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                                 330,
-                                <basic_string<i8>>::to_string_view({
+                                string::to_string_view({
                                     get_bool_assertion_failure_message(
                                         t_27.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -31541,31 +30956,20 @@ pub static DECODER_TEST_READ_I32V_FOUR_BYTE_TEST_TEST_INFO: rt::Late<*mut TestIn
 
 pub unsafe fn start_decoder_test_read_i32v_four_byte_test_test_info() {
     *DECODER_TEST_READ_I32V_FOUR_BYTE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrDecoderTestReadI32vFourByteTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"ReadI32v_FourByte".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    294,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                294,
+            ))
+            .0,
             get_type_id_decoder_test(),
             SuiteApiResolver::<DecoderTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
@@ -31575,13 +30979,15 @@ pub unsafe fn start_decoder_test_read_i32v_four_byte_test_test_info() {
                 c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                 294,
             ),
-            UniquePtrDecoderTestReadI32vFourByteTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<DecoderTestReadI32vFourByteTest>>(
-                    TestFactoryImplVtable::<DecoderTestReadI32vFourByteTest>::new_decoder_test_read_i32v_four_byte_test(
-                    ),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrDecoderTestReadI32vFourByteTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<DecoderTestReadI32vFourByteTest>,
+                    UniquePtrDecoderTestReadI32vFourByteTest,
+                >(
+                    TestFactoryImpl::<DecoderTestReadI32vFourByteTest>::new_decoder_test_read_i32v_four_byte_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -31758,8 +31164,7 @@ impl DecoderTestReadI32vFourByteTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         DecoderTest::construct(this as *mut DecoderTest);
-        *(this as *mut *const rt::Table) =
-            &raw const DECODER_TEST_READ_I32V_FOUR_BYTE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(DECODER_TEST_READ_I32V_FOUR_BYTE_TEST_VTABLE);
     }
 
     #[inline]
@@ -31806,7 +31211,8 @@ impl DecoderTestReadI32vFiveByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_I32V_FIVE_BYTE_TEST_TEST_BODY_DATA.p() as *const u8,
-            (DECODER_TEST_READ_I32V_FIVE_BYTE_TEST_TEST_BODY_DATA.p() as *const u8).add(size_of::<[u8; 5]>()),
+            (DECODER_TEST_READ_I32V_FIVE_BYTE_TEST_TEST_BODY_DATA.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_I32V_FIVE_BYTE_TEST_TEST_BODY_DATA.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_i32v::<*const i8, FullValidationTag>(
@@ -31900,20 +31306,16 @@ impl DecoderTestReadI32vFiveByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_2, Message);
-                    rt::temp!(t_3, basic_string<i8>);
+                    rt::temp!(t_3, string);
                     rt::temp!(t_4, AssertHelper);
                     Message::construct(t_2.p());
                     let a = t_2.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_4.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         335,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -31985,7 +31387,8 @@ impl DecoderTestReadI32vFiveByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_I32V_FIVE_BYTE_TEST_TEST_BODY_DATA_2.p() as *const u8,
-            (DECODER_TEST_READ_I32V_FIVE_BYTE_TEST_TEST_BODY_DATA_2.p() as *const u8).add(size_of::<[u8; 5]>()),
+            (DECODER_TEST_READ_I32V_FIVE_BYTE_TEST_TEST_BODY_DATA_2.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_I32V_FIVE_BYTE_TEST_TEST_BODY_DATA_2.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_i32v::<*const i8, FullValidationTag>(
@@ -32079,20 +31482,16 @@ impl DecoderTestReadI32vFiveByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_3, Message);
-                    rt::temp!(t_4, basic_string<i8>);
+                    rt::temp!(t_4, string);
                     rt::temp!(t_5, AssertHelper);
                     Message::construct(t_3.p());
                     let a = t_3.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_5.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         336,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -32164,7 +31563,8 @@ impl DecoderTestReadI32vFiveByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_I32V_FIVE_BYTE_TEST_TEST_BODY_DATA_3.p() as *const u8,
-            (DECODER_TEST_READ_I32V_FIVE_BYTE_TEST_TEST_BODY_DATA_3.p() as *const u8).add(size_of::<[u8; 5]>()),
+            (DECODER_TEST_READ_I32V_FIVE_BYTE_TEST_TEST_BODY_DATA_3.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_I32V_FIVE_BYTE_TEST_TEST_BODY_DATA_3.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_i32v::<*const i8, FullValidationTag>(
@@ -32258,20 +31658,16 @@ impl DecoderTestReadI32vFiveByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_4, Message);
-                    rt::temp!(t_5, basic_string<i8>);
+                    rt::temp!(t_5, string);
                     rt::temp!(t_6, AssertHelper);
                     Message::construct(t_4.p());
                     let a = t_4.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_6.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         337,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_5.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -32343,7 +31739,8 @@ impl DecoderTestReadI32vFiveByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_I32V_FIVE_BYTE_TEST_TEST_BODY_DATA_4.p() as *const u8,
-            (DECODER_TEST_READ_I32V_FIVE_BYTE_TEST_TEST_BODY_DATA_4.p() as *const u8).add(size_of::<[u8; 5]>()),
+            (DECODER_TEST_READ_I32V_FIVE_BYTE_TEST_TEST_BODY_DATA_4.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_I32V_FIVE_BYTE_TEST_TEST_BODY_DATA_4.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_i32v::<*const i8, FullValidationTag>(
@@ -32443,20 +31840,16 @@ impl DecoderTestReadI32vFiveByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_6, basic_string<i8>);
+                    rt::temp!(t_6, string);
                     rt::temp!(t_7, AssertHelper);
                     Message::construct(t_5.p());
                     let a = t_5.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_7.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         338,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_6.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -32528,7 +31921,8 @@ impl DecoderTestReadI32vFiveByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_I32V_FIVE_BYTE_TEST_TEST_BODY_DATA_5.p() as *const u8,
-            (DECODER_TEST_READ_I32V_FIVE_BYTE_TEST_TEST_BODY_DATA_5.p() as *const u8).add(size_of::<[u8; 5]>()),
+            (DECODER_TEST_READ_I32V_FIVE_BYTE_TEST_TEST_BODY_DATA_5.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_I32V_FIVE_BYTE_TEST_TEST_BODY_DATA_5.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_i32v::<*const i8, FullValidationTag>(
@@ -32622,20 +32016,16 @@ impl DecoderTestReadI32vFiveByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_6, Message);
-                    rt::temp!(t_7, basic_string<i8>);
+                    rt::temp!(t_7, string);
                     rt::temp!(t_8, AssertHelper);
                     Message::construct(t_6.p());
                     let a = t_6.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_8.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         340,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_7.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -32707,7 +32097,8 @@ impl DecoderTestReadI32vFiveByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_I32V_FIVE_BYTE_TEST_TEST_BODY_DATA_6.p() as *const u8,
-            (DECODER_TEST_READ_I32V_FIVE_BYTE_TEST_TEST_BODY_DATA_6.p() as *const u8).add(size_of::<[u8; 5]>()),
+            (DECODER_TEST_READ_I32V_FIVE_BYTE_TEST_TEST_BODY_DATA_6.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_I32V_FIVE_BYTE_TEST_TEST_BODY_DATA_6.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_i32v::<*const i8, FullValidationTag>(
@@ -32801,20 +32192,16 @@ impl DecoderTestReadI32vFiveByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_7, Message);
-                    rt::temp!(t_8, basic_string<i8>);
+                    rt::temp!(t_8, string);
                     rt::temp!(t_9, AssertHelper);
                     Message::construct(t_7.p());
                     let a = t_7.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_9.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         341,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -32886,7 +32273,8 @@ impl DecoderTestReadI32vFiveByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_I32V_FIVE_BYTE_TEST_TEST_BODY_DATA_7.p() as *const u8,
-            (DECODER_TEST_READ_I32V_FIVE_BYTE_TEST_TEST_BODY_DATA_7.p() as *const u8).add(size_of::<[u8; 5]>()),
+            (DECODER_TEST_READ_I32V_FIVE_BYTE_TEST_TEST_BODY_DATA_7.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_I32V_FIVE_BYTE_TEST_TEST_BODY_DATA_7.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_i32v::<*const i8, FullValidationTag>(
@@ -32986,20 +32374,16 @@ impl DecoderTestReadI32vFiveByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_8, Message);
-                    rt::temp!(t_9, basic_string<i8>);
+                    rt::temp!(t_9, string);
                     rt::temp!(t_10, AssertHelper);
                     Message::construct(t_8.p());
                     let a = t_8.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_10.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         342,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_9.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -33071,7 +32455,8 @@ impl DecoderTestReadI32vFiveByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_I32V_FIVE_BYTE_TEST_TEST_BODY_DATA_8.p() as *const u8,
-            (DECODER_TEST_READ_I32V_FIVE_BYTE_TEST_TEST_BODY_DATA_8.p() as *const u8).add(size_of::<[u8; 5]>()),
+            (DECODER_TEST_READ_I32V_FIVE_BYTE_TEST_TEST_BODY_DATA_8.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_I32V_FIVE_BYTE_TEST_TEST_BODY_DATA_8.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_i32v::<*const i8, FullValidationTag>(
@@ -33171,20 +32556,16 @@ impl DecoderTestReadI32vFiveByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_10, basic_string<i8>);
+                    rt::temp!(t_10, string);
                     rt::temp!(t_11, AssertHelper);
                     Message::construct(t_9.p());
                     let a = t_9.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_11.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         343,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_10.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -33256,7 +32637,8 @@ impl DecoderTestReadI32vFiveByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_I32V_FIVE_BYTE_TEST_TEST_BODY_DATA_9.p() as *const u8,
-            (DECODER_TEST_READ_I32V_FIVE_BYTE_TEST_TEST_BODY_DATA_9.p() as *const u8).add(size_of::<[u8; 5]>()),
+            (DECODER_TEST_READ_I32V_FIVE_BYTE_TEST_TEST_BODY_DATA_9.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_I32V_FIVE_BYTE_TEST_TEST_BODY_DATA_9.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_i32v::<*const i8, FullValidationTag>(
@@ -33356,20 +32738,16 @@ impl DecoderTestReadI32vFiveByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_10, Message);
-                    rt::temp!(t_11, basic_string<i8>);
+                    rt::temp!(t_11, string);
                     rt::temp!(t_12, AssertHelper);
                     Message::construct(t_10.p());
                     let a = t_10.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_12.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         345,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_11.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -33441,7 +32819,8 @@ impl DecoderTestReadI32vFiveByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_I32V_FIVE_BYTE_TEST_TEST_BODY_DATA_10.p() as *const u8,
-            (DECODER_TEST_READ_I32V_FIVE_BYTE_TEST_TEST_BODY_DATA_10.p() as *const u8).add(size_of::<[u8; 5]>()),
+            (DECODER_TEST_READ_I32V_FIVE_BYTE_TEST_TEST_BODY_DATA_10.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_I32V_FIVE_BYTE_TEST_TEST_BODY_DATA_10.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_i32v::<*const i8, FullValidationTag>(
@@ -33541,20 +32920,16 @@ impl DecoderTestReadI32vFiveByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_11, Message);
-                    rt::temp!(t_12, basic_string<i8>);
+                    rt::temp!(t_12, string);
                     rt::temp!(t_13, AssertHelper);
                     Message::construct(t_11.p());
                     let a = t_11.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_13.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         346,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -33626,7 +33001,8 @@ impl DecoderTestReadI32vFiveByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_I32V_FIVE_BYTE_TEST_TEST_BODY_DATA_11.p() as *const u8,
-            (DECODER_TEST_READ_I32V_FIVE_BYTE_TEST_TEST_BODY_DATA_11.p() as *const u8).add(size_of::<[u8; 5]>()),
+            (DECODER_TEST_READ_I32V_FIVE_BYTE_TEST_TEST_BODY_DATA_11.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_I32V_FIVE_BYTE_TEST_TEST_BODY_DATA_11.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_i32v::<*const i8, FullValidationTag>(
@@ -33726,20 +33102,16 @@ impl DecoderTestReadI32vFiveByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_12, Message);
-                    rt::temp!(t_13, basic_string<i8>);
+                    rt::temp!(t_13, string);
                     rt::temp!(t_14, AssertHelper);
                     Message::construct(t_12.p());
                     let a = t_12.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_14.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         347,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_13.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -33811,7 +33183,8 @@ impl DecoderTestReadI32vFiveByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_I32V_FIVE_BYTE_TEST_TEST_BODY_DATA_12.p() as *const u8,
-            (DECODER_TEST_READ_I32V_FIVE_BYTE_TEST_TEST_BODY_DATA_12.p() as *const u8).add(size_of::<[u8; 5]>()),
+            (DECODER_TEST_READ_I32V_FIVE_BYTE_TEST_TEST_BODY_DATA_12.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_I32V_FIVE_BYTE_TEST_TEST_BODY_DATA_12.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_i32v::<*const i8, FullValidationTag>(
@@ -33911,20 +33284,16 @@ impl DecoderTestReadI32vFiveByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_13, Message);
-                    rt::temp!(t_14, basic_string<i8>);
+                    rt::temp!(t_14, string);
                     rt::temp!(t_15, AssertHelper);
                     Message::construct(t_13.p());
                     let a = t_13.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_15.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         348,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_14.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -33996,7 +33365,8 @@ impl DecoderTestReadI32vFiveByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_I32V_FIVE_BYTE_TEST_TEST_BODY_DATA_13.p() as *const u8,
-            (DECODER_TEST_READ_I32V_FIVE_BYTE_TEST_TEST_BODY_DATA_13.p() as *const u8).add(size_of::<[u8; 5]>()),
+            (DECODER_TEST_READ_I32V_FIVE_BYTE_TEST_TEST_BODY_DATA_13.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_I32V_FIVE_BYTE_TEST_TEST_BODY_DATA_13.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_i32v::<*const i8, FullValidationTag>(
@@ -34096,20 +33466,16 @@ impl DecoderTestReadI32vFiveByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_14, Message);
-                    rt::temp!(t_15, basic_string<i8>);
+                    rt::temp!(t_15, string);
                     rt::temp!(t_16, AssertHelper);
                     Message::construct(t_14.p());
                     let a = t_14.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_16.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         349,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_15.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -34181,7 +33547,8 @@ impl DecoderTestReadI32vFiveByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_I32V_FIVE_BYTE_TEST_TEST_BODY_DATA_14.p() as *const u8,
-            (DECODER_TEST_READ_I32V_FIVE_BYTE_TEST_TEST_BODY_DATA_14.p() as *const u8).add(size_of::<[u8; 5]>()),
+            (DECODER_TEST_READ_I32V_FIVE_BYTE_TEST_TEST_BODY_DATA_14.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_I32V_FIVE_BYTE_TEST_TEST_BODY_DATA_14.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_i32v::<*const i8, FullValidationTag>(
@@ -34281,20 +33648,16 @@ impl DecoderTestReadI32vFiveByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_15, Message);
-                    rt::temp!(t_16, basic_string<i8>);
+                    rt::temp!(t_16, string);
                     rt::temp!(t_17, AssertHelper);
                     Message::construct(t_15.p());
                     let a = t_15.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_17.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         350,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_16.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -34366,7 +33729,8 @@ impl DecoderTestReadI32vFiveByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_I32V_FIVE_BYTE_TEST_TEST_BODY_DATA_15.p() as *const u8,
-            (DECODER_TEST_READ_I32V_FIVE_BYTE_TEST_TEST_BODY_DATA_15.p() as *const u8).add(size_of::<[u8; 5]>()),
+            (DECODER_TEST_READ_I32V_FIVE_BYTE_TEST_TEST_BODY_DATA_15.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_I32V_FIVE_BYTE_TEST_TEST_BODY_DATA_15.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_i32v::<*const i8, FullValidationTag>(
@@ -34466,20 +33830,16 @@ impl DecoderTestReadI32vFiveByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_16, Message);
-                    rt::temp!(t_17, basic_string<i8>);
+                    rt::temp!(t_17, string);
                     rt::temp!(t_18, AssertHelper);
                     Message::construct(t_16.p());
                     let a = t_16.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_18.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         351,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_17.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -34551,7 +33911,8 @@ impl DecoderTestReadI32vFiveByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_I32V_FIVE_BYTE_TEST_TEST_BODY_DATA_16.p() as *const u8,
-            (DECODER_TEST_READ_I32V_FIVE_BYTE_TEST_TEST_BODY_DATA_16.p() as *const u8).add(size_of::<[u8; 5]>()),
+            (DECODER_TEST_READ_I32V_FIVE_BYTE_TEST_TEST_BODY_DATA_16.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_I32V_FIVE_BYTE_TEST_TEST_BODY_DATA_16.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_i32v::<*const i8, FullValidationTag>(
@@ -34651,20 +34012,16 @@ impl DecoderTestReadI32vFiveByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_17, Message);
-                    rt::temp!(t_18, basic_string<i8>);
+                    rt::temp!(t_18, string);
                     rt::temp!(t_19, AssertHelper);
                     Message::construct(t_17.p());
                     let a = t_17.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_19.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         352,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_18.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -34736,7 +34093,8 @@ impl DecoderTestReadI32vFiveByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_I32V_FIVE_BYTE_TEST_TEST_BODY_DATA_17.p() as *const u8,
-            (DECODER_TEST_READ_I32V_FIVE_BYTE_TEST_TEST_BODY_DATA_17.p() as *const u8).add(size_of::<[u8; 5]>()),
+            (DECODER_TEST_READ_I32V_FIVE_BYTE_TEST_TEST_BODY_DATA_17.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_I32V_FIVE_BYTE_TEST_TEST_BODY_DATA_17.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_i32v::<*const i8, FullValidationTag>(
@@ -34836,20 +34194,16 @@ impl DecoderTestReadI32vFiveByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_18, Message);
-                    rt::temp!(t_19, basic_string<i8>);
+                    rt::temp!(t_19, string);
                     rt::temp!(t_20, AssertHelper);
                     Message::construct(t_18.p());
                     let a = t_18.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_20.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         353,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_19.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -34921,7 +34275,8 @@ impl DecoderTestReadI32vFiveByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_I32V_FIVE_BYTE_TEST_TEST_BODY_DATA_18.p() as *const u8,
-            (DECODER_TEST_READ_I32V_FIVE_BYTE_TEST_TEST_BODY_DATA_18.p() as *const u8).add(size_of::<[u8; 5]>()),
+            (DECODER_TEST_READ_I32V_FIVE_BYTE_TEST_TEST_BODY_DATA_18.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_I32V_FIVE_BYTE_TEST_TEST_BODY_DATA_18.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_i32v::<*const i8, FullValidationTag>(
@@ -35021,20 +34376,16 @@ impl DecoderTestReadI32vFiveByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_19, Message);
-                    rt::temp!(t_20, basic_string<i8>);
+                    rt::temp!(t_20, string);
                     rt::temp!(t_21, AssertHelper);
                     Message::construct(t_19.p());
                     let a = t_19.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_21.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         354,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_20.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -35106,7 +34457,8 @@ impl DecoderTestReadI32vFiveByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_I32V_FIVE_BYTE_TEST_TEST_BODY_DATA_19.p() as *const u8,
-            (DECODER_TEST_READ_I32V_FIVE_BYTE_TEST_TEST_BODY_DATA_19.p() as *const u8).add(size_of::<[u8; 5]>()),
+            (DECODER_TEST_READ_I32V_FIVE_BYTE_TEST_TEST_BODY_DATA_19.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_I32V_FIVE_BYTE_TEST_TEST_BODY_DATA_19.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_i32v::<*const i8, FullValidationTag>(
@@ -35206,20 +34558,16 @@ impl DecoderTestReadI32vFiveByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_20, Message);
-                    rt::temp!(t_21, basic_string<i8>);
+                    rt::temp!(t_21, string);
                     rt::temp!(t_22, AssertHelper);
                     Message::construct(t_20.p());
                     let a = t_20.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_22.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         356,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_21.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -35291,7 +34639,8 @@ impl DecoderTestReadI32vFiveByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_I32V_FIVE_BYTE_TEST_TEST_BODY_DATA_20.p() as *const u8,
-            (DECODER_TEST_READ_I32V_FIVE_BYTE_TEST_TEST_BODY_DATA_20.p() as *const u8).add(size_of::<[u8; 5]>()),
+            (DECODER_TEST_READ_I32V_FIVE_BYTE_TEST_TEST_BODY_DATA_20.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_I32V_FIVE_BYTE_TEST_TEST_BODY_DATA_20.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_i32v::<*const i8, FullValidationTag>(
@@ -35391,20 +34740,16 @@ impl DecoderTestReadI32vFiveByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_21, Message);
-                    rt::temp!(t_22, basic_string<i8>);
+                    rt::temp!(t_22, string);
                     rt::temp!(t_23, AssertHelper);
                     Message::construct(t_21.p());
                     let a = t_21.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_23.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         357,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_22.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -35476,7 +34821,8 @@ impl DecoderTestReadI32vFiveByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_I32V_FIVE_BYTE_TEST_TEST_BODY_DATA_21.p() as *const u8,
-            (DECODER_TEST_READ_I32V_FIVE_BYTE_TEST_TEST_BODY_DATA_21.p() as *const u8).add(size_of::<[u8; 5]>()),
+            (DECODER_TEST_READ_I32V_FIVE_BYTE_TEST_TEST_BODY_DATA_21.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_I32V_FIVE_BYTE_TEST_TEST_BODY_DATA_21.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_i32v::<*const i8, FullValidationTag>(
@@ -35576,20 +34922,16 @@ impl DecoderTestReadI32vFiveByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_22, Message);
-                    rt::temp!(t_23, basic_string<i8>);
+                    rt::temp!(t_23, string);
                     rt::temp!(t_24, AssertHelper);
                     Message::construct(t_22.p());
                     let a = t_22.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_24.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         358,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_23.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -35661,7 +35003,8 @@ impl DecoderTestReadI32vFiveByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_I32V_FIVE_BYTE_TEST_TEST_BODY_DATA_22.p() as *const u8,
-            (DECODER_TEST_READ_I32V_FIVE_BYTE_TEST_TEST_BODY_DATA_22.p() as *const u8).add(size_of::<[u8; 5]>()),
+            (DECODER_TEST_READ_I32V_FIVE_BYTE_TEST_TEST_BODY_DATA_22.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_I32V_FIVE_BYTE_TEST_TEST_BODY_DATA_22.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_i32v::<*const i8, FullValidationTag>(
@@ -35761,20 +35104,16 @@ impl DecoderTestReadI32vFiveByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_23, Message);
-                    rt::temp!(t_24, basic_string<i8>);
+                    rt::temp!(t_24, string);
                     rt::temp!(t_25, AssertHelper);
                     Message::construct(t_23.p());
                     let a = t_23.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_25.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         359,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_24.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -35846,7 +35185,8 @@ impl DecoderTestReadI32vFiveByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_I32V_FIVE_BYTE_TEST_TEST_BODY_DATA_23.p() as *const u8,
-            (DECODER_TEST_READ_I32V_FIVE_BYTE_TEST_TEST_BODY_DATA_23.p() as *const u8).add(size_of::<[u8; 5]>()),
+            (DECODER_TEST_READ_I32V_FIVE_BYTE_TEST_TEST_BODY_DATA_23.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_I32V_FIVE_BYTE_TEST_TEST_BODY_DATA_23.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_i32v::<*const i8, FullValidationTag>(
@@ -35946,20 +35286,16 @@ impl DecoderTestReadI32vFiveByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_24, Message);
-                    rt::temp!(t_25, basic_string<i8>);
+                    rt::temp!(t_25, string);
                     rt::temp!(t_26, AssertHelper);
                     Message::construct(t_24.p());
                     let a = t_24.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_26.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         360,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_25.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -36031,7 +35367,8 @@ impl DecoderTestReadI32vFiveByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_I32V_FIVE_BYTE_TEST_TEST_BODY_DATA_24.p() as *const u8,
-            (DECODER_TEST_READ_I32V_FIVE_BYTE_TEST_TEST_BODY_DATA_24.p() as *const u8).add(size_of::<[u8; 5]>()),
+            (DECODER_TEST_READ_I32V_FIVE_BYTE_TEST_TEST_BODY_DATA_24.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_I32V_FIVE_BYTE_TEST_TEST_BODY_DATA_24.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_i32v::<*const i8, FullValidationTag>(
@@ -36131,20 +35468,16 @@ impl DecoderTestReadI32vFiveByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_25, Message);
-                    rt::temp!(t_26, basic_string<i8>);
+                    rt::temp!(t_26, string);
                     rt::temp!(t_27, AssertHelper);
                     Message::construct(t_25.p());
                     let a = t_25.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_27.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         361,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_26.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -36216,7 +35549,8 @@ impl DecoderTestReadI32vFiveByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_I32V_FIVE_BYTE_TEST_TEST_BODY_DATA_25.p() as *const u8,
-            (DECODER_TEST_READ_I32V_FIVE_BYTE_TEST_TEST_BODY_DATA_25.p() as *const u8).add(size_of::<[u8; 5]>()),
+            (DECODER_TEST_READ_I32V_FIVE_BYTE_TEST_TEST_BODY_DATA_25.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_I32V_FIVE_BYTE_TEST_TEST_BODY_DATA_25.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_i32v::<*const i8, FullValidationTag>(
@@ -36316,20 +35650,16 @@ impl DecoderTestReadI32vFiveByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_26, Message);
-                    rt::temp!(t_27, basic_string<i8>);
+                    rt::temp!(t_27, string);
                     rt::temp!(t_28, AssertHelper);
                     Message::construct(t_26.p());
                     let a = t_26.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_28.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         362,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_27.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -36401,7 +35731,8 @@ impl DecoderTestReadI32vFiveByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_I32V_FIVE_BYTE_TEST_TEST_BODY_DATA_26.p() as *const u8,
-            (DECODER_TEST_READ_I32V_FIVE_BYTE_TEST_TEST_BODY_DATA_26.p() as *const u8).add(size_of::<[u8; 5]>()),
+            (DECODER_TEST_READ_I32V_FIVE_BYTE_TEST_TEST_BODY_DATA_26.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_I32V_FIVE_BYTE_TEST_TEST_BODY_DATA_26.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_i32v::<*const i8, FullValidationTag>(
@@ -36501,20 +35832,16 @@ impl DecoderTestReadI32vFiveByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_27, Message);
-                    rt::temp!(t_28, basic_string<i8>);
+                    rt::temp!(t_28, string);
                     rt::temp!(t_29, AssertHelper);
                     Message::construct(t_27.p());
                     let a = t_27.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_29.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         363,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_28.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -36586,7 +35913,8 @@ impl DecoderTestReadI32vFiveByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_I32V_FIVE_BYTE_TEST_TEST_BODY_DATA_27.p() as *const u8,
-            (DECODER_TEST_READ_I32V_FIVE_BYTE_TEST_TEST_BODY_DATA_27.p() as *const u8).add(size_of::<[u8; 5]>()),
+            (DECODER_TEST_READ_I32V_FIVE_BYTE_TEST_TEST_BODY_DATA_27.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_I32V_FIVE_BYTE_TEST_TEST_BODY_DATA_27.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_i32v::<*const i8, FullValidationTag>(
@@ -36686,20 +36014,16 @@ impl DecoderTestReadI32vFiveByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_28, Message);
-                    rt::temp!(t_29, basic_string<i8>);
+                    rt::temp!(t_29, string);
                     rt::temp!(t_30, AssertHelper);
                     Message::construct(t_28.p());
                     let a = t_28.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_30.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         364,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_29.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -36771,7 +36095,8 @@ impl DecoderTestReadI32vFiveByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_I32V_FIVE_BYTE_TEST_TEST_BODY_DATA_28.p() as *const u8,
-            (DECODER_TEST_READ_I32V_FIVE_BYTE_TEST_TEST_BODY_DATA_28.p() as *const u8).add(size_of::<[u8; 5]>()),
+            (DECODER_TEST_READ_I32V_FIVE_BYTE_TEST_TEST_BODY_DATA_28.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_I32V_FIVE_BYTE_TEST_TEST_BODY_DATA_28.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_i32v::<*const i8, FullValidationTag>(
@@ -36871,20 +36196,16 @@ impl DecoderTestReadI32vFiveByteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_29, Message);
-                    rt::temp!(t_30, basic_string<i8>);
+                    rt::temp!(t_30, string);
                     rt::temp!(t_31, AssertHelper);
                     Message::construct(t_29.p());
                     let a = t_29.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_31.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         365,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_30.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -36967,7 +36288,7 @@ impl DecoderTestReadI32vFiveByteTest {
                 Decoder::reset_str(
                     &raw mut (*this).base.decoder,
                     &raw const data as *const u8,
-                    (&raw const data as *const u8).add(size_of::<[u8; 5]>()),
+                    (&raw const data as *const u8).add(rt::len(&raw const data)),
                     0,
                 );
                 let pair { first: value, second: length } = Decoder::read_i32v::<*const i8, FullValidationTag>(
@@ -37067,20 +36388,16 @@ impl DecoderTestReadI32vFiveByteTest {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_30, Message);
-                            rt::temp!(t_31, basic_string<i8>);
+                            rt::temp!(t_31, string);
                             rt::temp!(t_32, AssertHelper);
                             Message::construct(t_30.p());
                             let a = t_30.live() as *const Message;
                             AssertHelper::construct_string_view(
                                 t_32.p(),
                                 TestPartResultType::NonFatalFailure,
-                                basic_string_view::<i8, CharTraitsI8> {
-                                    __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                                    __size: 45,
-                                    _of: std::marker::PhantomData,
-                                },
+                                string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                                 369,
-                                <basic_string<i8>>::to_string_view({
+                                string::to_string_view({
                                     get_bool_assertion_failure_message(
                                         t_31.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -37166,7 +36483,7 @@ impl DecoderTestReadI32vFiveByteTest {
                 Decoder::reset_str(
                     &raw mut (*this).base.decoder,
                     &raw const data as *const u8,
-                    (&raw const data as *const u8).add(size_of::<[u8; 5]>()),
+                    (&raw const data as *const u8).add(rt::len(&raw const data)),
                     0,
                 );
                 let pair { first: value, second: length } = Decoder::read_i32v::<*const i8, FullValidationTag>(
@@ -37266,20 +36583,16 @@ impl DecoderTestReadI32vFiveByteTest {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_30, Message);
-                            rt::temp!(t_31, basic_string<i8>);
+                            rt::temp!(t_31, string);
                             rt::temp!(t_32, AssertHelper);
                             Message::construct(t_30.p());
                             let a = t_30.live() as *const Message;
                             AssertHelper::construct_string_view(
                                 t_32.p(),
                                 TestPartResultType::NonFatalFailure,
-                                basic_string_view::<i8, CharTraitsI8> {
-                                    __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                                    __size: 45,
-                                    _of: std::marker::PhantomData,
-                                },
+                                string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                                 374,
-                                <basic_string<i8>>::to_string_view({
+                                string::to_string_view({
                                     get_bool_assertion_failure_message(
                                         t_31.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -37358,31 +36671,20 @@ pub static DECODER_TEST_READ_I32V_FIVE_BYTE_TEST_TEST_INFO: rt::Late<*mut TestIn
 
 pub unsafe fn start_decoder_test_read_i32v_five_byte_test_test_info() {
     *DECODER_TEST_READ_I32V_FIVE_BYTE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrDecoderTestReadI32vFiveByteTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"ReadI32v_FiveByte".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    334,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                334,
+            ))
+            .0,
             get_type_id_decoder_test(),
             SuiteApiResolver::<DecoderTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
@@ -37392,13 +36694,15 @@ pub unsafe fn start_decoder_test_read_i32v_five_byte_test_test_info() {
                 c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                 334,
             ),
-            UniquePtrDecoderTestReadI32vFiveByteTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<DecoderTestReadI32vFiveByteTest>>(
-                    TestFactoryImplVtable::<DecoderTestReadI32vFiveByteTest>::new_decoder_test_read_i32v_five_byte_test(
-                    ),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrDecoderTestReadI32vFiveByteTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<DecoderTestReadI32vFiveByteTest>,
+                    UniquePtrDecoderTestReadI32vFiveByteTest,
+                >(
+                    TestFactoryImpl::<DecoderTestReadI32vFiveByteTest>::new_decoder_test_read_i32v_five_byte_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -37631,8 +36935,7 @@ impl DecoderTestReadI32vFiveByteTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         DecoderTest::construct(this as *mut DecoderTest);
-        *(this as *mut *const rt::Table) =
-            &raw const DECODER_TEST_READ_I32V_FIVE_BYTE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(DECODER_TEST_READ_I32V_FIVE_BYTE_TEST_VTABLE);
     }
 
     #[inline]
@@ -37698,20 +37001,16 @@ impl DecoderTestReadU32vOffEnd1Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         382,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -37733,31 +37032,20 @@ pub static DECODER_TEST_READ_U32V_OFF_END1_TEST_TEST_INFO: rt::Late<*mut TestInf
 
 pub unsafe fn start_decoder_test_read_u32v_off_end1_test_test_info() {
     *DECODER_TEST_READ_U32V_OFF_END1_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrDecoderTestReadU32vOffEnd1Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"ReadU32v_off_end1".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    378,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                378,
+            ))
+            .0,
             get_type_id_decoder_test(),
             SuiteApiResolver::<DecoderTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
@@ -37767,12 +37055,15 @@ pub unsafe fn start_decoder_test_read_u32v_off_end1_test_test_info() {
                 c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                 378,
             ),
-            UniquePtrDecoderTestReadU32vOffEnd1Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<DecoderTestReadU32vOffEnd1Test>>(
-                    TestFactoryImplVtable::<DecoderTestReadU32vOffEnd1Test>::new_decoder_test_read_u32v_off_end1_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrDecoderTestReadU32vOffEnd1Test::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<DecoderTestReadU32vOffEnd1Test>,
+                    UniquePtrDecoderTestReadU32vOffEnd1Test,
+                >(
+                    TestFactoryImpl::<DecoderTestReadU32vOffEnd1Test>::new_decoder_test_read_u32v_off_end1_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -37784,8 +37075,7 @@ impl DecoderTestReadU32vOffEnd1Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         DecoderTest::construct(this as *mut DecoderTest);
-        *(this as *mut *const rt::Table) =
-            &raw const DECODER_TEST_READ_U32V_OFF_END1_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(DECODER_TEST_READ_U32V_OFF_END1_TEST_VTABLE);
     }
 
     #[inline]
@@ -37828,7 +37118,7 @@ pub struct DecoderTestReadU32vOffEnd2Test {
 
 impl DecoderTestReadU32vOffEnd2Test {
     pub unsafe fn test_body(this: *mut Self) {
-        for i in 0..size_of::<[u8; 2]>() {
+        for i in 0..rt::len(DECODER_TEST_READ_U32V_OFF_END2_TEST_TEST_BODY_DATA.p()) {
             Decoder::reset_str(
                 &raw mut (*this).base.decoder,
                 DECODER_TEST_READ_U32V_OFF_END2_TEST_TEST_BODY_DATA.p() as *const u8,
@@ -37851,20 +37141,16 @@ impl DecoderTestReadU32vOffEnd2Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                                __size: 45,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                             390,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -37887,31 +37173,20 @@ pub static DECODER_TEST_READ_U32V_OFF_END2_TEST_TEST_INFO: rt::Late<*mut TestInf
 
 pub unsafe fn start_decoder_test_read_u32v_off_end2_test_test_info() {
     *DECODER_TEST_READ_U32V_OFF_END2_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrDecoderTestReadU32vOffEnd2Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"ReadU32v_off_end2".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    385,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                385,
+            ))
+            .0,
             get_type_id_decoder_test(),
             SuiteApiResolver::<DecoderTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
@@ -37921,12 +37196,15 @@ pub unsafe fn start_decoder_test_read_u32v_off_end2_test_test_info() {
                 c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                 385,
             ),
-            UniquePtrDecoderTestReadU32vOffEnd2Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<DecoderTestReadU32vOffEnd2Test>>(
-                    TestFactoryImplVtable::<DecoderTestReadU32vOffEnd2Test>::new_decoder_test_read_u32v_off_end2_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrDecoderTestReadU32vOffEnd2Test::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<DecoderTestReadU32vOffEnd2Test>,
+                    UniquePtrDecoderTestReadU32vOffEnd2Test,
+                >(
+                    TestFactoryImpl::<DecoderTestReadU32vOffEnd2Test>::new_decoder_test_read_u32v_off_end2_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -37938,8 +37216,7 @@ impl DecoderTestReadU32vOffEnd2Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         DecoderTest::construct(this as *mut DecoderTest);
-        *(this as *mut *const rt::Table) =
-            &raw const DECODER_TEST_READ_U32V_OFF_END2_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(DECODER_TEST_READ_U32V_OFF_END2_TEST_VTABLE);
     }
 
     #[inline]
@@ -37982,7 +37259,7 @@ pub struct DecoderTestReadU32vOffEnd3Test {
 
 impl DecoderTestReadU32vOffEnd3Test {
     pub unsafe fn test_body(this: *mut Self) {
-        for i in 0..size_of::<[u8; 3]>() {
+        for i in 0..rt::len(DECODER_TEST_READ_U32V_OFF_END3_TEST_TEST_BODY_DATA.p()) {
             Decoder::reset_str(
                 &raw mut (*this).base.decoder,
                 DECODER_TEST_READ_U32V_OFF_END3_TEST_TEST_BODY_DATA.p() as *const u8,
@@ -38005,20 +37282,16 @@ impl DecoderTestReadU32vOffEnd3Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                                __size: 45,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                             399,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -38041,31 +37314,20 @@ pub static DECODER_TEST_READ_U32V_OFF_END3_TEST_TEST_INFO: rt::Late<*mut TestInf
 
 pub unsafe fn start_decoder_test_read_u32v_off_end3_test_test_info() {
     *DECODER_TEST_READ_U32V_OFF_END3_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrDecoderTestReadU32vOffEnd3Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"ReadU32v_off_end3".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    394,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                394,
+            ))
+            .0,
             get_type_id_decoder_test(),
             SuiteApiResolver::<DecoderTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
@@ -38075,12 +37337,15 @@ pub unsafe fn start_decoder_test_read_u32v_off_end3_test_test_info() {
                 c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                 394,
             ),
-            UniquePtrDecoderTestReadU32vOffEnd3Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<DecoderTestReadU32vOffEnd3Test>>(
-                    TestFactoryImplVtable::<DecoderTestReadU32vOffEnd3Test>::new_decoder_test_read_u32v_off_end3_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrDecoderTestReadU32vOffEnd3Test::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<DecoderTestReadU32vOffEnd3Test>,
+                    UniquePtrDecoderTestReadU32vOffEnd3Test,
+                >(
+                    TestFactoryImpl::<DecoderTestReadU32vOffEnd3Test>::new_decoder_test_read_u32v_off_end3_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -38095,8 +37360,7 @@ impl DecoderTestReadU32vOffEnd3Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         DecoderTest::construct(this as *mut DecoderTest);
-        *(this as *mut *const rt::Table) =
-            &raw const DECODER_TEST_READ_U32V_OFF_END3_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(DECODER_TEST_READ_U32V_OFF_END3_TEST_VTABLE);
     }
 
     #[inline]
@@ -38139,7 +37403,7 @@ pub struct DecoderTestReadU32vOffEnd4Test {
 
 impl DecoderTestReadU32vOffEnd4Test {
     pub unsafe fn test_body(this: *mut Self) {
-        for i in 0..size_of::<[u8; 4]>() {
+        for i in 0..rt::len(DECODER_TEST_READ_U32V_OFF_END4_TEST_TEST_BODY_DATA.p()) {
             Decoder::reset_str(
                 &raw mut (*this).base.decoder,
                 DECODER_TEST_READ_U32V_OFF_END4_TEST_TEST_BODY_DATA.p() as *const u8,
@@ -38162,20 +37426,16 @@ impl DecoderTestReadU32vOffEnd4Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                                __size: 45,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                             408,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -38198,31 +37458,20 @@ pub static DECODER_TEST_READ_U32V_OFF_END4_TEST_TEST_INFO: rt::Late<*mut TestInf
 
 pub unsafe fn start_decoder_test_read_u32v_off_end4_test_test_info() {
     *DECODER_TEST_READ_U32V_OFF_END4_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrDecoderTestReadU32vOffEnd4Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"ReadU32v_off_end4".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    403,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                403,
+            ))
+            .0,
             get_type_id_decoder_test(),
             SuiteApiResolver::<DecoderTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
@@ -38232,12 +37481,15 @@ pub unsafe fn start_decoder_test_read_u32v_off_end4_test_test_info() {
                 c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                 403,
             ),
-            UniquePtrDecoderTestReadU32vOffEnd4Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<DecoderTestReadU32vOffEnd4Test>>(
-                    TestFactoryImplVtable::<DecoderTestReadU32vOffEnd4Test>::new_decoder_test_read_u32v_off_end4_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrDecoderTestReadU32vOffEnd4Test::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<DecoderTestReadU32vOffEnd4Test>,
+                    UniquePtrDecoderTestReadU32vOffEnd4Test,
+                >(
+                    TestFactoryImpl::<DecoderTestReadU32vOffEnd4Test>::new_decoder_test_read_u32v_off_end4_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -38253,8 +37505,7 @@ impl DecoderTestReadU32vOffEnd4Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         DecoderTest::construct(this as *mut DecoderTest);
-        *(this as *mut *const rt::Table) =
-            &raw const DECODER_TEST_READ_U32V_OFF_END4_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(DECODER_TEST_READ_U32V_OFF_END4_TEST_VTABLE);
     }
 
     #[inline]
@@ -38297,7 +37548,7 @@ pub struct DecoderTestReadU32vOffEnd5Test {
 
 impl DecoderTestReadU32vOffEnd5Test {
     pub unsafe fn test_body(this: *mut Self) {
-        for i in 0..size_of::<[u8; 5]>() {
+        for i in 0..rt::len(DECODER_TEST_READ_U32V_OFF_END5_TEST_TEST_BODY_DATA.p()) {
             Decoder::reset_str(
                 &raw mut (*this).base.decoder,
                 DECODER_TEST_READ_U32V_OFF_END5_TEST_TEST_BODY_DATA.p() as *const u8,
@@ -38320,20 +37571,16 @@ impl DecoderTestReadU32vOffEnd5Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                                __size: 45,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                             417,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -38356,31 +37603,20 @@ pub static DECODER_TEST_READ_U32V_OFF_END5_TEST_TEST_INFO: rt::Late<*mut TestInf
 
 pub unsafe fn start_decoder_test_read_u32v_off_end5_test_test_info() {
     *DECODER_TEST_READ_U32V_OFF_END5_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrDecoderTestReadU32vOffEnd5Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"ReadU32v_off_end5".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    412,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                412,
+            ))
+            .0,
             get_type_id_decoder_test(),
             SuiteApiResolver::<DecoderTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
@@ -38390,12 +37626,15 @@ pub unsafe fn start_decoder_test_read_u32v_off_end5_test_test_info() {
                 c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                 412,
             ),
-            UniquePtrDecoderTestReadU32vOffEnd5Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<DecoderTestReadU32vOffEnd5Test>>(
-                    TestFactoryImplVtable::<DecoderTestReadU32vOffEnd5Test>::new_decoder_test_read_u32v_off_end5_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrDecoderTestReadU32vOffEnd5Test::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<DecoderTestReadU32vOffEnd5Test>,
+                    UniquePtrDecoderTestReadU32vOffEnd5Test,
+                >(
+                    TestFactoryImpl::<DecoderTestReadU32vOffEnd5Test>::new_decoder_test_read_u32v_off_end5_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -38412,8 +37651,7 @@ impl DecoderTestReadU32vOffEnd5Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         DecoderTest::construct(this as *mut DecoderTest);
-        *(this as *mut *const rt::Table) =
-            &raw const DECODER_TEST_READ_U32V_OFF_END5_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(DECODER_TEST_READ_U32V_OFF_END5_TEST_VTABLE);
     }
 
     #[inline]
@@ -38462,7 +37700,7 @@ impl DecoderTestReadU32vExtraBitsTest {
             Decoder::reset_str(
                 &raw mut (*this).base.decoder,
                 &raw mut data as *const u8,
-                (&raw mut data as *mut u8).add(size_of::<[u8; 5]>()),
+                (&raw mut data as *mut u8).add(rt::len(&raw const data)),
                 0,
             );
             Decoder::read_u32v::<*const i8, FullValidationTag>(
@@ -38481,20 +37719,16 @@ impl DecoderTestReadU32vExtraBitsTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                                __size: 45,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                             427,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -38517,31 +37751,20 @@ pub static DECODER_TEST_READ_U32V_EXTRA_BITS_TEST_TEST_INFO: rt::Late<*mut TestI
 
 pub unsafe fn start_decoder_test_read_u32v_extra_bits_test_test_info() {
     *DECODER_TEST_READ_U32V_EXTRA_BITS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrDecoderTestReadU32vExtraBitsTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"ReadU32v_extra_bits".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    421,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                421,
+            ))
+            .0,
             get_type_id_decoder_test(),
             SuiteApiResolver::<DecoderTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
@@ -38551,10 +37774,15 @@ pub unsafe fn start_decoder_test_read_u32v_extra_bits_test_test_info() {
                 c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                 421,
             ),
-            UniquePtrDecoderTestReadU32vExtraBitsTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<DecoderTestReadU32vExtraBitsTest>>(TestFactoryImplVtable::<DecoderTestReadU32vExtraBitsTest>::new_decoder_test_read_u32v_extra_bits_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrDecoderTestReadU32vExtraBitsTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<DecoderTestReadU32vExtraBitsTest>,
+                    UniquePtrDecoderTestReadU32vExtraBitsTest,
+                >(
+                    TestFactoryImpl::<DecoderTestReadU32vExtraBitsTest>::new_decoder_test_read_u32v_extra_bits_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -38563,8 +37791,7 @@ impl DecoderTestReadU32vExtraBitsTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         DecoderTest::construct(this as *mut DecoderTest);
-        *(this as *mut *const rt::Table) =
-            &raw const DECODER_TEST_READ_U32V_EXTRA_BITS_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(DECODER_TEST_READ_U32V_EXTRA_BITS_TEST_VTABLE);
     }
 
     #[inline]
@@ -38613,7 +37840,7 @@ impl DecoderTestReadI32vExtraBitsNegativeTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             &raw mut data as *const u8,
-            (&raw mut data as *mut u8).add(size_of::<[u8; 5]>()),
+            (&raw mut data as *mut u8).add(rt::len(&raw const data)),
             0,
         );
         let length = Decoder::read_i32v::<*const i8, FullValidationTag>(
@@ -38654,20 +37881,16 @@ impl DecoderTestReadI32vExtraBitsNegativeTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         438,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -38689,45 +37912,7 @@ pub static DECODER_TEST_READ_I32V_EXTRA_BITS_NEGATIVE_TEST_TEST_INFO: rt::Late<*
 
 pub unsafe fn start_decoder_test_read_i32v_extra_bits_negative_test_test_info() {
     *DECODER_TEST_READ_I32V_EXTRA_BITS_NEGATIVE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrDecoderTestReadI32vExtraBitsNegativeTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"ReadI32v_extra_bits_negative".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    431,
-                );
-                t_2.live()
-            },
-            get_type_id_decoder_test(),
-            SuiteApiResolver::<DecoderTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                431,
-            ),
-            SuiteApiResolver::<DecoderTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                431,
-            ),
-            UniquePtrDecoderTestReadI32vExtraBitsNegativeTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<DecoderTestReadI32vExtraBitsNegativeTest>>(TestFactoryImplVtable::<DecoderTestReadI32vExtraBitsNegativeTest>::new_decoder_test_read_i32v_extra_bits_negative_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ReadI32v_extra_bits_negative".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 431)).0, get_type_id_decoder_test(), SuiteApiResolver::<DecoderTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), 431), SuiteApiResolver::<DecoderTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), 431), UniquePtrDecoderTestReadI32vExtraBitsNegativeTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DecoderTestReadI32vExtraBitsNegativeTest>, UniquePtrDecoderTestReadI32vExtraBitsNegativeTest>(TestFactoryImpl::<DecoderTestReadI32vExtraBitsNegativeTest>::new_decoder_test_read_i32v_extra_bits_negative_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -38735,8 +37920,7 @@ impl DecoderTestReadI32vExtraBitsNegativeTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         DecoderTest::construct(this as *mut DecoderTest);
-        *(this as *mut *const rt::Table) =
-            &raw const DECODER_TEST_READ_I32V_EXTRA_BITS_NEGATIVE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(DECODER_TEST_READ_I32V_EXTRA_BITS_NEGATIVE_TEST_VTABLE);
     }
 
     #[inline]
@@ -38785,7 +37969,7 @@ impl DecoderTestReadI32vExtraBitsPositiveTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             &raw mut data as *const u8,
-            (&raw mut data as *mut u8).add(size_of::<[u8; 5]>()),
+            (&raw mut data as *mut u8).add(rt::len(&raw const data)),
             0,
         );
         Decoder::read_i32v::<*const i8, FullValidationTag>(
@@ -38804,20 +37988,16 @@ impl DecoderTestReadI32vExtraBitsPositiveTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         446,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -38839,45 +38019,7 @@ pub static DECODER_TEST_READ_I32V_EXTRA_BITS_POSITIVE_TEST_TEST_INFO: rt::Late<*
 
 pub unsafe fn start_decoder_test_read_i32v_extra_bits_positive_test_test_info() {
     *DECODER_TEST_READ_I32V_EXTRA_BITS_POSITIVE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrDecoderTestReadI32vExtraBitsPositiveTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"ReadI32v_extra_bits_positive".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    441,
-                );
-                t_2.live()
-            },
-            get_type_id_decoder_test(),
-            SuiteApiResolver::<DecoderTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                441,
-            ),
-            SuiteApiResolver::<DecoderTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                441,
-            ),
-            UniquePtrDecoderTestReadI32vExtraBitsPositiveTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<DecoderTestReadI32vExtraBitsPositiveTest>>(TestFactoryImplVtable::<DecoderTestReadI32vExtraBitsPositiveTest>::new_decoder_test_read_i32v_extra_bits_positive_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ReadI32v_extra_bits_positive".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 441)).0, get_type_id_decoder_test(), SuiteApiResolver::<DecoderTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), 441), SuiteApiResolver::<DecoderTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), 441), UniquePtrDecoderTestReadI32vExtraBitsPositiveTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DecoderTestReadI32vExtraBitsPositiveTest>, UniquePtrDecoderTestReadI32vExtraBitsPositiveTest>(TestFactoryImpl::<DecoderTestReadI32vExtraBitsPositiveTest>::new_decoder_test_read_i32v_extra_bits_positive_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -38885,8 +38027,7 @@ impl DecoderTestReadI32vExtraBitsPositiveTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         DecoderTest::construct(this as *mut DecoderTest);
-        *(this as *mut *const rt::Table) =
-            &raw const DECODER_TEST_READ_I32V_EXTRA_BITS_POSITIVE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(DECODER_TEST_READ_I32V_EXTRA_BITS_POSITIVE_TEST_VTABLE);
     }
 
     #[inline]
@@ -38979,20 +38120,16 @@ impl DecoderTestReadU32vBitsTest {
                             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                                 {
                                     rt::temp!(t_2, Message);
-                                    rt::temp!(t_3, basic_string<i8>);
+                                    rt::temp!(t_3, string);
                                     rt::temp!(t_4, AssertHelper);
                                     Message::construct(t_2.p());
                                     let a = t_2.live() as *const Message;
                                     AssertHelper::construct_string_view(
                                         t_4.p(),
                                         TestPartResultType::NonFatalFailure,
-                                        basic_string_view::<i8, CharTraitsI8> {
-                                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                                            __size: 45,
-                                            _of: std::marker::PhantomData,
-                                        },
+                                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                                         483,
-                                        <basic_string<i8>>::to_string_view({
+                                        string::to_string_view({
                                             get_bool_assertion_failure_message(
                                                 t_3.p(),
                                                 &raw const gtest_are_.assertion_result,
@@ -39021,20 +38158,16 @@ impl DecoderTestReadU32vBitsTest {
                             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                                 {
                                     rt::temp!(t_2, Message);
-                                    rt::temp!(t_3, basic_string<i8>);
+                                    rt::temp!(t_3, string);
                                     rt::temp!(t_4, AssertHelper);
                                     Message::construct(t_2.p());
                                     let a = t_2.live() as *const Message;
                                     AssertHelper::construct_string_view(
                                         t_4.p(),
                                         TestPartResultType::NonFatalFailure,
-                                        basic_string_view::<i8, CharTraitsI8> {
-                                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                                            __size: 45,
-                                            _of: std::marker::PhantomData,
-                                        },
+                                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                                         485,
-                                        <basic_string<i8>>::to_string_view({
+                                        string::to_string_view({
                                             get_bool_assertion_failure_message(
                                                 t_3.p(),
                                                 &raw const gtest_are_.assertion_result,
@@ -39117,31 +38250,20 @@ pub static DECODER_TEST_READ_U32V_BITS_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_decoder_test_read_u32v_bits_test_test_info() {
     *DECODER_TEST_READ_U32V_BITS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrDecoderTestReadU32vBitsTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"ReadU32v_Bits".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    449,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                449,
+            ))
+            .0,
             get_type_id_decoder_test(),
             SuiteApiResolver::<DecoderTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
@@ -39151,12 +38273,15 @@ pub unsafe fn start_decoder_test_read_u32v_bits_test_test_info() {
                 c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                 449,
             ),
-            UniquePtrDecoderTestReadU32vBitsTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<DecoderTestReadU32vBitsTest>>(
-                    TestFactoryImplVtable::<DecoderTestReadU32vBitsTest>::new_decoder_test_read_u32v_bits_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrDecoderTestReadU32vBitsTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<DecoderTestReadU32vBitsTest>,
+                    UniquePtrDecoderTestReadU32vBitsTest,
+                >(
+                    TestFactoryImpl::<DecoderTestReadU32vBitsTest>::new_decoder_test_read_u32v_bits_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -39171,8 +38296,7 @@ impl DecoderTestReadU32vBitsTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         DecoderTest::construct(this as *mut DecoderTest);
-        *(this as *mut *const rt::Table) =
-            &raw const DECODER_TEST_READ_U32V_BITS_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(DECODER_TEST_READ_U32V_BITS_TEST_VTABLE);
     }
 
     #[inline]
@@ -39218,7 +38342,8 @@ impl DecoderTestReadU64vOneByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_U64V_ONE_BYTE_TEST_TEST_BODY_DATA.p() as *const u8,
-            (DECODER_TEST_READ_U64V_ONE_BYTE_TEST_TEST_BODY_DATA.p() as *const u8).add(size_of::<[u8; 1]>()),
+            (DECODER_TEST_READ_U64V_ONE_BYTE_TEST_TEST_BODY_DATA.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_U64V_ONE_BYTE_TEST_TEST_BODY_DATA.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_u64v::<*const i8, FullValidationTag>(
@@ -39283,7 +38408,8 @@ impl DecoderTestReadU64vOneByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_U64V_ONE_BYTE_TEST_TEST_BODY_DATA_2.p() as *const u8,
-            (DECODER_TEST_READ_U64V_ONE_BYTE_TEST_TEST_BODY_DATA_2.p() as *const u8).add(size_of::<[u8; 1]>()),
+            (DECODER_TEST_READ_U64V_ONE_BYTE_TEST_TEST_BODY_DATA_2.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_U64V_ONE_BYTE_TEST_TEST_BODY_DATA_2.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_u64v::<*const i8, FullValidationTag>(
@@ -39348,7 +38474,8 @@ impl DecoderTestReadU64vOneByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_U64V_ONE_BYTE_TEST_TEST_BODY_DATA_3.p() as *const u8,
-            (DECODER_TEST_READ_U64V_ONE_BYTE_TEST_TEST_BODY_DATA_3.p() as *const u8).add(size_of::<[u8; 1]>()),
+            (DECODER_TEST_READ_U64V_ONE_BYTE_TEST_TEST_BODY_DATA_3.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_U64V_ONE_BYTE_TEST_TEST_BODY_DATA_3.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_u64v::<*const i8, FullValidationTag>(
@@ -39413,7 +38540,8 @@ impl DecoderTestReadU64vOneByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_U64V_ONE_BYTE_TEST_TEST_BODY_DATA_4.p() as *const u8,
-            (DECODER_TEST_READ_U64V_ONE_BYTE_TEST_TEST_BODY_DATA_4.p() as *const u8).add(size_of::<[u8; 1]>()),
+            (DECODER_TEST_READ_U64V_ONE_BYTE_TEST_TEST_BODY_DATA_4.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_U64V_ONE_BYTE_TEST_TEST_BODY_DATA_4.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_u64v::<*const i8, FullValidationTag>(
@@ -39478,7 +38606,8 @@ impl DecoderTestReadU64vOneByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_U64V_ONE_BYTE_TEST_TEST_BODY_DATA_5.p() as *const u8,
-            (DECODER_TEST_READ_U64V_ONE_BYTE_TEST_TEST_BODY_DATA_5.p() as *const u8).add(size_of::<[u8; 1]>()),
+            (DECODER_TEST_READ_U64V_ONE_BYTE_TEST_TEST_BODY_DATA_5.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_U64V_ONE_BYTE_TEST_TEST_BODY_DATA_5.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_u64v::<*const i8, FullValidationTag>(
@@ -39543,7 +38672,8 @@ impl DecoderTestReadU64vOneByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_U64V_ONE_BYTE_TEST_TEST_BODY_DATA_6.p() as *const u8,
-            (DECODER_TEST_READ_U64V_ONE_BYTE_TEST_TEST_BODY_DATA_6.p() as *const u8).add(size_of::<[u8; 1]>()),
+            (DECODER_TEST_READ_U64V_ONE_BYTE_TEST_TEST_BODY_DATA_6.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_U64V_ONE_BYTE_TEST_TEST_BODY_DATA_6.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_u64v::<*const i8, FullValidationTag>(
@@ -39608,7 +38738,8 @@ impl DecoderTestReadU64vOneByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_U64V_ONE_BYTE_TEST_TEST_BODY_DATA_7.p() as *const u8,
-            (DECODER_TEST_READ_U64V_ONE_BYTE_TEST_TEST_BODY_DATA_7.p() as *const u8).add(size_of::<[u8; 1]>()),
+            (DECODER_TEST_READ_U64V_ONE_BYTE_TEST_TEST_BODY_DATA_7.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_U64V_ONE_BYTE_TEST_TEST_BODY_DATA_7.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_u64v::<*const i8, FullValidationTag>(
@@ -39673,7 +38804,8 @@ impl DecoderTestReadU64vOneByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_U64V_ONE_BYTE_TEST_TEST_BODY_DATA_8.p() as *const u8,
-            (DECODER_TEST_READ_U64V_ONE_BYTE_TEST_TEST_BODY_DATA_8.p() as *const u8).add(size_of::<[u8; 1]>()),
+            (DECODER_TEST_READ_U64V_ONE_BYTE_TEST_TEST_BODY_DATA_8.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_U64V_ONE_BYTE_TEST_TEST_BODY_DATA_8.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_u64v::<*const i8, FullValidationTag>(
@@ -39738,7 +38870,8 @@ impl DecoderTestReadU64vOneByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_U64V_ONE_BYTE_TEST_TEST_BODY_DATA_9.p() as *const u8,
-            (DECODER_TEST_READ_U64V_ONE_BYTE_TEST_TEST_BODY_DATA_9.p() as *const u8).add(size_of::<[u8; 1]>()),
+            (DECODER_TEST_READ_U64V_ONE_BYTE_TEST_TEST_BODY_DATA_9.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_U64V_ONE_BYTE_TEST_TEST_BODY_DATA_9.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_u64v::<*const i8, FullValidationTag>(
@@ -39803,7 +38936,8 @@ impl DecoderTestReadU64vOneByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_U64V_ONE_BYTE_TEST_TEST_BODY_DATA_10.p() as *const u8,
-            (DECODER_TEST_READ_U64V_ONE_BYTE_TEST_TEST_BODY_DATA_10.p() as *const u8).add(size_of::<[u8; 1]>()),
+            (DECODER_TEST_READ_U64V_ONE_BYTE_TEST_TEST_BODY_DATA_10.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_U64V_ONE_BYTE_TEST_TEST_BODY_DATA_10.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_u64v::<*const i8, FullValidationTag>(
@@ -39872,31 +39006,20 @@ pub static DECODER_TEST_READ_U64V_ONE_BYTE_TEST_TEST_INFO: rt::Late<*mut TestInf
 
 pub unsafe fn start_decoder_test_read_u64v_one_byte_test_test_info() {
     *DECODER_TEST_READ_U64V_ONE_BYTE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrDecoderTestReadU64vOneByteTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"ReadU64v_OneByte".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    494,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                494,
+            ))
+            .0,
             get_type_id_decoder_test(),
             SuiteApiResolver::<DecoderTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
@@ -39906,12 +39029,15 @@ pub unsafe fn start_decoder_test_read_u64v_one_byte_test_test_info() {
                 c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                 494,
             ),
-            UniquePtrDecoderTestReadU64vOneByteTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<DecoderTestReadU64vOneByteTest>>(
-                    TestFactoryImplVtable::<DecoderTestReadU64vOneByteTest>::new_decoder_test_read_u64v_one_byte_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrDecoderTestReadU64vOneByteTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<DecoderTestReadU64vOneByteTest>,
+                    UniquePtrDecoderTestReadU64vOneByteTest,
+                >(
+                    TestFactoryImpl::<DecoderTestReadU64vOneByteTest>::new_decoder_test_read_u64v_one_byte_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -39940,8 +39066,7 @@ impl DecoderTestReadU64vOneByteTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         DecoderTest::construct(this as *mut DecoderTest);
-        *(this as *mut *const rt::Table) =
-            &raw const DECODER_TEST_READ_U64V_ONE_BYTE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(DECODER_TEST_READ_U64V_ONE_BYTE_TEST_VTABLE);
     }
 
     #[inline]
@@ -39987,7 +39112,8 @@ impl DecoderTestReadI64vOneByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_I64V_ONE_BYTE_TEST_TEST_BODY_DATA.p() as *const u8,
-            (DECODER_TEST_READ_I64V_ONE_BYTE_TEST_TEST_BODY_DATA.p() as *const u8).add(size_of::<[u8; 1]>()),
+            (DECODER_TEST_READ_I64V_ONE_BYTE_TEST_TEST_BODY_DATA.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_I64V_ONE_BYTE_TEST_TEST_BODY_DATA.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_i64v::<*const i8, FullValidationTag>(
@@ -40046,7 +39172,8 @@ impl DecoderTestReadI64vOneByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_I64V_ONE_BYTE_TEST_TEST_BODY_DATA_2.p() as *const u8,
-            (DECODER_TEST_READ_I64V_ONE_BYTE_TEST_TEST_BODY_DATA_2.p() as *const u8).add(size_of::<[u8; 1]>()),
+            (DECODER_TEST_READ_I64V_ONE_BYTE_TEST_TEST_BODY_DATA_2.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_I64V_ONE_BYTE_TEST_TEST_BODY_DATA_2.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_i64v::<*const i8, FullValidationTag>(
@@ -40105,7 +39232,8 @@ impl DecoderTestReadI64vOneByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_I64V_ONE_BYTE_TEST_TEST_BODY_DATA_3.p() as *const u8,
-            (DECODER_TEST_READ_I64V_ONE_BYTE_TEST_TEST_BODY_DATA_3.p() as *const u8).add(size_of::<[u8; 1]>()),
+            (DECODER_TEST_READ_I64V_ONE_BYTE_TEST_TEST_BODY_DATA_3.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_I64V_ONE_BYTE_TEST_TEST_BODY_DATA_3.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_i64v::<*const i8, FullValidationTag>(
@@ -40164,7 +39292,8 @@ impl DecoderTestReadI64vOneByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_I64V_ONE_BYTE_TEST_TEST_BODY_DATA_4.p() as *const u8,
-            (DECODER_TEST_READ_I64V_ONE_BYTE_TEST_TEST_BODY_DATA_4.p() as *const u8).add(size_of::<[u8; 1]>()),
+            (DECODER_TEST_READ_I64V_ONE_BYTE_TEST_TEST_BODY_DATA_4.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_I64V_ONE_BYTE_TEST_TEST_BODY_DATA_4.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_i64v::<*const i8, FullValidationTag>(
@@ -40223,7 +39352,8 @@ impl DecoderTestReadI64vOneByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_I64V_ONE_BYTE_TEST_TEST_BODY_DATA_5.p() as *const u8,
-            (DECODER_TEST_READ_I64V_ONE_BYTE_TEST_TEST_BODY_DATA_5.p() as *const u8).add(size_of::<[u8; 1]>()),
+            (DECODER_TEST_READ_I64V_ONE_BYTE_TEST_TEST_BODY_DATA_5.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_I64V_ONE_BYTE_TEST_TEST_BODY_DATA_5.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_i64v::<*const i8, FullValidationTag>(
@@ -40288,7 +39418,8 @@ impl DecoderTestReadI64vOneByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_I64V_ONE_BYTE_TEST_TEST_BODY_DATA_6.p() as *const u8,
-            (DECODER_TEST_READ_I64V_ONE_BYTE_TEST_TEST_BODY_DATA_6.p() as *const u8).add(size_of::<[u8; 1]>()),
+            (DECODER_TEST_READ_I64V_ONE_BYTE_TEST_TEST_BODY_DATA_6.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_I64V_ONE_BYTE_TEST_TEST_BODY_DATA_6.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_i64v::<*const i8, FullValidationTag>(
@@ -40353,7 +39484,8 @@ impl DecoderTestReadI64vOneByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_I64V_ONE_BYTE_TEST_TEST_BODY_DATA_7.p() as *const u8,
-            (DECODER_TEST_READ_I64V_ONE_BYTE_TEST_TEST_BODY_DATA_7.p() as *const u8).add(size_of::<[u8; 1]>()),
+            (DECODER_TEST_READ_I64V_ONE_BYTE_TEST_TEST_BODY_DATA_7.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_I64V_ONE_BYTE_TEST_TEST_BODY_DATA_7.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_i64v::<*const i8, FullValidationTag>(
@@ -40418,7 +39550,8 @@ impl DecoderTestReadI64vOneByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_I64V_ONE_BYTE_TEST_TEST_BODY_DATA_8.p() as *const u8,
-            (DECODER_TEST_READ_I64V_ONE_BYTE_TEST_TEST_BODY_DATA_8.p() as *const u8).add(size_of::<[u8; 1]>()),
+            (DECODER_TEST_READ_I64V_ONE_BYTE_TEST_TEST_BODY_DATA_8.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_I64V_ONE_BYTE_TEST_TEST_BODY_DATA_8.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_i64v::<*const i8, FullValidationTag>(
@@ -40483,7 +39616,8 @@ impl DecoderTestReadI64vOneByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_I64V_ONE_BYTE_TEST_TEST_BODY_DATA_9.p() as *const u8,
-            (DECODER_TEST_READ_I64V_ONE_BYTE_TEST_TEST_BODY_DATA_9.p() as *const u8).add(size_of::<[u8; 1]>()),
+            (DECODER_TEST_READ_I64V_ONE_BYTE_TEST_TEST_BODY_DATA_9.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_I64V_ONE_BYTE_TEST_TEST_BODY_DATA_9.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_i64v::<*const i8, FullValidationTag>(
@@ -40548,7 +39682,8 @@ impl DecoderTestReadI64vOneByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_I64V_ONE_BYTE_TEST_TEST_BODY_DATA_10.p() as *const u8,
-            (DECODER_TEST_READ_I64V_ONE_BYTE_TEST_TEST_BODY_DATA_10.p() as *const u8).add(size_of::<[u8; 1]>()),
+            (DECODER_TEST_READ_I64V_ONE_BYTE_TEST_TEST_BODY_DATA_10.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_I64V_ONE_BYTE_TEST_TEST_BODY_DATA_10.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_i64v::<*const i8, FullValidationTag>(
@@ -40613,7 +39748,8 @@ impl DecoderTestReadI64vOneByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_I64V_ONE_BYTE_TEST_TEST_BODY_DATA_11.p() as *const u8,
-            (DECODER_TEST_READ_I64V_ONE_BYTE_TEST_TEST_BODY_DATA_11.p() as *const u8).add(size_of::<[u8; 1]>()),
+            (DECODER_TEST_READ_I64V_ONE_BYTE_TEST_TEST_BODY_DATA_11.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_I64V_ONE_BYTE_TEST_TEST_BODY_DATA_11.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_i64v::<*const i8, FullValidationTag>(
@@ -40678,7 +39814,8 @@ impl DecoderTestReadI64vOneByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_I64V_ONE_BYTE_TEST_TEST_BODY_DATA_12.p() as *const u8,
-            (DECODER_TEST_READ_I64V_ONE_BYTE_TEST_TEST_BODY_DATA_12.p() as *const u8).add(size_of::<[u8; 1]>()),
+            (DECODER_TEST_READ_I64V_ONE_BYTE_TEST_TEST_BODY_DATA_12.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_I64V_ONE_BYTE_TEST_TEST_BODY_DATA_12.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_i64v::<*const i8, FullValidationTag>(
@@ -40743,7 +39880,8 @@ impl DecoderTestReadI64vOneByteTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             DECODER_TEST_READ_I64V_ONE_BYTE_TEST_TEST_BODY_DATA_13.p() as *const u8,
-            (DECODER_TEST_READ_I64V_ONE_BYTE_TEST_TEST_BODY_DATA_13.p() as *const u8).add(size_of::<[u8; 1]>()),
+            (DECODER_TEST_READ_I64V_ONE_BYTE_TEST_TEST_BODY_DATA_13.p() as *const u8)
+                .add(rt::len(DECODER_TEST_READ_I64V_ONE_BYTE_TEST_TEST_BODY_DATA_13.p())),
             0,
         );
         let pair { first: value, second: length } = Decoder::read_i64v::<*const i8, FullValidationTag>(
@@ -40812,31 +39950,20 @@ pub static DECODER_TEST_READ_I64V_ONE_BYTE_TEST_TEST_INFO: rt::Late<*mut TestInf
 
 pub unsafe fn start_decoder_test_read_i64v_one_byte_test_test_info() {
     *DECODER_TEST_READ_I64V_ONE_BYTE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrDecoderTestReadI64vOneByteTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"ReadI64v_OneByte".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    507,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                507,
+            ))
+            .0,
             get_type_id_decoder_test(),
             SuiteApiResolver::<DecoderTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
@@ -40846,12 +39973,15 @@ pub unsafe fn start_decoder_test_read_i64v_one_byte_test_test_info() {
                 c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                 507,
             ),
-            UniquePtrDecoderTestReadI64vOneByteTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<DecoderTestReadI64vOneByteTest>>(
-                    TestFactoryImplVtable::<DecoderTestReadI64vOneByteTest>::new_decoder_test_read_i64v_one_byte_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrDecoderTestReadI64vOneByteTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<DecoderTestReadI64vOneByteTest>,
+                    UniquePtrDecoderTestReadI64vOneByteTest,
+                >(
+                    TestFactoryImpl::<DecoderTestReadI64vOneByteTest>::new_decoder_test_read_i64v_one_byte_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -40886,8 +40016,7 @@ impl DecoderTestReadI64vOneByteTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         DecoderTest::construct(this as *mut DecoderTest);
-        *(this as *mut *const rt::Table) =
-            &raw const DECODER_TEST_READ_I64V_ONE_BYTE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(DECODER_TEST_READ_I64V_ONE_BYTE_TEST_VTABLE);
     }
 
     #[inline]
@@ -40964,20 +40093,16 @@ impl DecoderTestReadU64vPowerOf2Test {
                         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                             {
                                 rt::temp!(t_2, Message);
-                                rt::temp!(t_3, basic_string<i8>);
+                                rt::temp!(t_3, string);
                                 rt::temp!(t_4, AssertHelper);
                                 Message::construct(t_2.p());
                                 let a = t_2.live() as *const Message;
                                 AssertHelper::construct_string_view(
                                     t_4.p(),
                                     TestPartResultType::NonFatalFailure,
-                                    basic_string_view::<i8, CharTraitsI8> {
-                                        __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                                        __size: 45,
-                                        _of: std::marker::PhantomData,
-                                    },
+                                    string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                                     539,
-                                    <basic_string<i8>>::to_string_view({
+                                    string::to_string_view({
                                         get_bool_assertion_failure_message(
                                             t_3.p(),
                                             &raw const gtest_are_.assertion_result,
@@ -41006,20 +40131,16 @@ impl DecoderTestReadU64vPowerOf2Test {
                         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                             {
                                 rt::temp!(t_2, Message);
-                                rt::temp!(t_3, basic_string<i8>);
+                                rt::temp!(t_3, string);
                                 rt::temp!(t_4, AssertHelper);
                                 Message::construct(t_2.p());
                                 let a = t_2.live() as *const Message;
                                 AssertHelper::construct_string_view(
                                     t_4.p(),
                                     TestPartResultType::NonFatalFailure,
-                                    basic_string_view::<i8, CharTraitsI8> {
-                                        __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                                        __size: 45,
-                                        _of: std::marker::PhantomData,
-                                    },
+                                    string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                                     541,
-                                    <basic_string<i8>>::to_string_view({
+                                    string::to_string_view({
                                         get_bool_assertion_failure_message(
                                             t_3.p(),
                                             &raw const gtest_are_.assertion_result,
@@ -41099,31 +40220,20 @@ pub static DECODER_TEST_READ_U64V_POWER_OF2_TEST_TEST_INFO: rt::Late<*mut TestIn
 
 pub unsafe fn start_decoder_test_read_u64v_power_of2_test_test_info() {
     *DECODER_TEST_READ_U64V_POWER_OF2_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrDecoderTestReadU64vPowerOf2Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"ReadU64v_PowerOf2".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    524,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                524,
+            ))
+            .0,
             get_type_id_decoder_test(),
             SuiteApiResolver::<DecoderTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
@@ -41133,13 +40243,15 @@ pub unsafe fn start_decoder_test_read_u64v_power_of2_test_test_info() {
                 c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                 524,
             ),
-            UniquePtrDecoderTestReadU64vPowerOf2Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<DecoderTestReadU64vPowerOf2Test>>(
-                    TestFactoryImplVtable::<DecoderTestReadU64vPowerOf2Test>::new_decoder_test_read_u64v_power_of2_test(
-                    ),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrDecoderTestReadU64vPowerOf2Test::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<DecoderTestReadU64vPowerOf2Test>,
+                    UniquePtrDecoderTestReadU64vPowerOf2Test,
+                >(
+                    TestFactoryImpl::<DecoderTestReadU64vPowerOf2Test>::new_decoder_test_read_u64v_power_of2_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -41148,8 +40260,7 @@ impl DecoderTestReadU64vPowerOf2Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         DecoderTest::construct(this as *mut DecoderTest);
-        *(this as *mut *const rt::Table) =
-            &raw const DECODER_TEST_READ_U64V_POWER_OF2_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(DECODER_TEST_READ_U64V_POWER_OF2_TEST_VTABLE);
     }
 
     #[inline]
@@ -41241,20 +40352,16 @@ impl DecoderTestReadU64vBitsTest {
                             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                                 {
                                     rt::temp!(t_2, Message);
-                                    rt::temp!(t_3, basic_string<i8>);
+                                    rt::temp!(t_3, string);
                                     rt::temp!(t_4, AssertHelper);
                                     Message::construct(t_2.p());
                                     let a = t_2.live() as *const Message;
                                     AssertHelper::construct_string_view(
                                         t_4.p(),
                                         TestPartResultType::NonFatalFailure,
-                                        basic_string_view::<i8, CharTraitsI8> {
-                                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                                            __size: 45,
-                                            _of: std::marker::PhantomData,
-                                        },
+                                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                                         580,
-                                        <basic_string<i8>>::to_string_view({
+                                        string::to_string_view({
                                             get_bool_assertion_failure_message(
                                                 t_3.p(),
                                                 &raw const gtest_are_.assertion_result,
@@ -41283,20 +40390,16 @@ impl DecoderTestReadU64vBitsTest {
                             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                                 {
                                     rt::temp!(t_2, Message);
-                                    rt::temp!(t_3, basic_string<i8>);
+                                    rt::temp!(t_3, string);
                                     rt::temp!(t_4, AssertHelper);
                                     Message::construct(t_2.p());
                                     let a = t_2.live() as *const Message;
                                     AssertHelper::construct_string_view(
                                         t_4.p(),
                                         TestPartResultType::NonFatalFailure,
-                                        basic_string_view::<i8, CharTraitsI8> {
-                                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                                            __size: 45,
-                                            _of: std::marker::PhantomData,
-                                        },
+                                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                                         582,
-                                        <basic_string<i8>>::to_string_view({
+                                        string::to_string_view({
                                             get_bool_assertion_failure_message(
                                                 t_3.p(),
                                                 &raw const gtest_are_.assertion_result,
@@ -41379,31 +40482,20 @@ pub static DECODER_TEST_READ_U64V_BITS_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_decoder_test_read_u64v_bits_test_test_info() {
     *DECODER_TEST_READ_U64V_BITS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrDecoderTestReadU64vBitsTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"ReadU64v_Bits".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    549,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                549,
+            ))
+            .0,
             get_type_id_decoder_test(),
             SuiteApiResolver::<DecoderTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
@@ -41413,12 +40505,15 @@ pub unsafe fn start_decoder_test_read_u64v_bits_test_test_info() {
                 c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                 549,
             ),
-            UniquePtrDecoderTestReadU64vBitsTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<DecoderTestReadU64vBitsTest>>(
-                    TestFactoryImplVtable::<DecoderTestReadU64vBitsTest>::new_decoder_test_read_u64v_bits_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrDecoderTestReadU64vBitsTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<DecoderTestReadU64vBitsTest>,
+                    UniquePtrDecoderTestReadU64vBitsTest,
+                >(
+                    TestFactoryImpl::<DecoderTestReadU64vBitsTest>::new_decoder_test_read_u64v_bits_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -41445,8 +40540,7 @@ impl DecoderTestReadU64vBitsTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         DecoderTest::construct(this as *mut DecoderTest);
-        *(this as *mut *const rt::Table) =
-            &raw const DECODER_TEST_READ_U64V_BITS_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(DECODER_TEST_READ_U64V_BITS_TEST_VTABLE);
     }
 
     #[inline]
@@ -41539,20 +40633,16 @@ impl DecoderTestReadI64vBitsTest {
                             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                                 {
                                     rt::temp!(t_2, Message);
-                                    rt::temp!(t_3, basic_string<i8>);
+                                    rt::temp!(t_3, string);
                                     rt::temp!(t_4, AssertHelper);
                                     Message::construct(t_2.p());
                                     let a = t_2.live() as *const Message;
                                     AssertHelper::construct_string_view(
                                         t_4.p(),
                                         TestPartResultType::NonFatalFailure,
-                                        basic_string_view::<i8, CharTraitsI8> {
-                                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                                            __size: 45,
-                                            _of: std::marker::PhantomData,
-                                        },
+                                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                                         623,
-                                        <basic_string<i8>>::to_string_view({
+                                        string::to_string_view({
                                             get_bool_assertion_failure_message(
                                                 t_3.p(),
                                                 &raw const gtest_are_.assertion_result,
@@ -41581,20 +40671,16 @@ impl DecoderTestReadI64vBitsTest {
                             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                                 {
                                     rt::temp!(t_2, Message);
-                                    rt::temp!(t_3, basic_string<i8>);
+                                    rt::temp!(t_3, string);
                                     rt::temp!(t_4, AssertHelper);
                                     Message::construct(t_2.p());
                                     let a = t_2.live() as *const Message;
                                     AssertHelper::construct_string_view(
                                         t_4.p(),
                                         TestPartResultType::NonFatalFailure,
-                                        basic_string_view::<i8, CharTraitsI8> {
-                                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                                            __size: 45,
-                                            _of: std::marker::PhantomData,
-                                        },
+                                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                                         625,
-                                        <basic_string<i8>>::to_string_view({
+                                        string::to_string_view({
                                             get_bool_assertion_failure_message(
                                                 t_3.p(),
                                                 &raw const gtest_are_.assertion_result,
@@ -41677,31 +40763,20 @@ pub static DECODER_TEST_READ_I64V_BITS_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_decoder_test_read_i64v_bits_test_test_info() {
     *DECODER_TEST_READ_I64V_BITS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrDecoderTestReadI64vBitsTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"ReadI64v_Bits".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    591,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                591,
+            ))
+            .0,
             get_type_id_decoder_test(),
             SuiteApiResolver::<DecoderTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
@@ -41711,12 +40786,15 @@ pub unsafe fn start_decoder_test_read_i64v_bits_test_test_info() {
                 c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                 591,
             ),
-            UniquePtrDecoderTestReadI64vBitsTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<DecoderTestReadI64vBitsTest>>(
-                    TestFactoryImplVtable::<DecoderTestReadI64vBitsTest>::new_decoder_test_read_i64v_bits_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrDecoderTestReadI64vBitsTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<DecoderTestReadI64vBitsTest>,
+                    UniquePtrDecoderTestReadI64vBitsTest,
+                >(
+                    TestFactoryImpl::<DecoderTestReadI64vBitsTest>::new_decoder_test_read_i64v_bits_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -41744,8 +40822,7 @@ impl DecoderTestReadI64vBitsTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         DecoderTest::construct(this as *mut DecoderTest);
-        *(this as *mut *const rt::Table) =
-            &raw const DECODER_TEST_READ_I64V_BITS_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(DECODER_TEST_READ_I64V_BITS_TEST_VTABLE);
     }
 
     #[inline]
@@ -41794,7 +40871,7 @@ impl DecoderTestReadU64vExtraBitsTest {
             Decoder::reset_str(
                 &raw mut (*this).base.decoder,
                 &raw mut data as *const u8,
-                (&raw mut data as *mut u8).add(size_of::<[u8; 10]>()),
+                (&raw mut data as *mut u8).add(rt::len(&raw const data)),
                 0,
             );
             Decoder::read_u64v::<*const i8, FullValidationTag>(
@@ -41813,20 +40890,16 @@ impl DecoderTestReadU64vExtraBitsTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                                __size: 45,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                             640,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -41849,31 +40922,20 @@ pub static DECODER_TEST_READ_U64V_EXTRA_BITS_TEST_TEST_INFO: rt::Late<*mut TestI
 
 pub unsafe fn start_decoder_test_read_u64v_extra_bits_test_test_info() {
     *DECODER_TEST_READ_U64V_EXTRA_BITS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrDecoderTestReadU64vExtraBitsTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"ReadU64v_extra_bits".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    634,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                634,
+            ))
+            .0,
             get_type_id_decoder_test(),
             SuiteApiResolver::<DecoderTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
@@ -41883,10 +40945,15 @@ pub unsafe fn start_decoder_test_read_u64v_extra_bits_test_test_info() {
                 c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                 634,
             ),
-            UniquePtrDecoderTestReadU64vExtraBitsTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<DecoderTestReadU64vExtraBitsTest>>(TestFactoryImplVtable::<DecoderTestReadU64vExtraBitsTest>::new_decoder_test_read_u64v_extra_bits_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrDecoderTestReadU64vExtraBitsTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<DecoderTestReadU64vExtraBitsTest>,
+                    UniquePtrDecoderTestReadU64vExtraBitsTest,
+                >(
+                    TestFactoryImpl::<DecoderTestReadU64vExtraBitsTest>::new_decoder_test_read_u64v_extra_bits_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -41895,8 +40962,7 @@ impl DecoderTestReadU64vExtraBitsTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         DecoderTest::construct(this as *mut DecoderTest);
-        *(this as *mut *const rt::Table) =
-            &raw const DECODER_TEST_READ_U64V_EXTRA_BITS_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(DECODER_TEST_READ_U64V_EXTRA_BITS_TEST_VTABLE);
     }
 
     #[inline]
@@ -41945,7 +41011,7 @@ impl DecoderTestReadI64vExtraBitsNegativeTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             &raw mut data as *const u8,
-            (&raw mut data as *mut u8).add(size_of::<[u8; 10]>()),
+            (&raw mut data as *mut u8).add(rt::len(&raw const data)),
             0,
         );
         let length = Decoder::read_i64v::<*const i8, FullValidationTag>(
@@ -41986,20 +41052,16 @@ impl DecoderTestReadI64vExtraBitsNegativeTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         651,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -42021,45 +41083,7 @@ pub static DECODER_TEST_READ_I64V_EXTRA_BITS_NEGATIVE_TEST_TEST_INFO: rt::Late<*
 
 pub unsafe fn start_decoder_test_read_i64v_extra_bits_negative_test_test_info() {
     *DECODER_TEST_READ_I64V_EXTRA_BITS_NEGATIVE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrDecoderTestReadI64vExtraBitsNegativeTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"ReadI64v_extra_bits_negative".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    644,
-                );
-                t_2.live()
-            },
-            get_type_id_decoder_test(),
-            SuiteApiResolver::<DecoderTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                644,
-            ),
-            SuiteApiResolver::<DecoderTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                644,
-            ),
-            UniquePtrDecoderTestReadI64vExtraBitsNegativeTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<DecoderTestReadI64vExtraBitsNegativeTest>>(TestFactoryImplVtable::<DecoderTestReadI64vExtraBitsNegativeTest>::new_decoder_test_read_i64v_extra_bits_negative_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ReadI64v_extra_bits_negative".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 644)).0, get_type_id_decoder_test(), SuiteApiResolver::<DecoderTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), 644), SuiteApiResolver::<DecoderTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), 644), UniquePtrDecoderTestReadI64vExtraBitsNegativeTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DecoderTestReadI64vExtraBitsNegativeTest>, UniquePtrDecoderTestReadI64vExtraBitsNegativeTest>(TestFactoryImpl::<DecoderTestReadI64vExtraBitsNegativeTest>::new_decoder_test_read_i64v_extra_bits_negative_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -42067,8 +41091,7 @@ impl DecoderTestReadI64vExtraBitsNegativeTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         DecoderTest::construct(this as *mut DecoderTest);
-        *(this as *mut *const rt::Table) =
-            &raw const DECODER_TEST_READ_I64V_EXTRA_BITS_NEGATIVE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(DECODER_TEST_READ_I64V_EXTRA_BITS_NEGATIVE_TEST_VTABLE);
     }
 
     #[inline]
@@ -42117,7 +41140,7 @@ impl DecoderTestReadI64vExtraBitsPositiveTest {
         Decoder::reset_str(
             &raw mut (*this).base.decoder,
             &raw mut data as *const u8,
-            (&raw mut data as *mut u8).add(size_of::<[u8; 10]>()),
+            (&raw mut data as *mut u8).add(rt::len(&raw const data)),
             0,
         );
         Decoder::read_i64v::<*const i8, FullValidationTag>(
@@ -42136,20 +41159,16 @@ impl DecoderTestReadI64vExtraBitsPositiveTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         659,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -42171,45 +41190,7 @@ pub static DECODER_TEST_READ_I64V_EXTRA_BITS_POSITIVE_TEST_TEST_INFO: rt::Late<*
 
 pub unsafe fn start_decoder_test_read_i64v_extra_bits_positive_test_test_info() {
     *DECODER_TEST_READ_I64V_EXTRA_BITS_POSITIVE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrDecoderTestReadI64vExtraBitsPositiveTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"ReadI64v_extra_bits_positive".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    654,
-                );
-                t_2.live()
-            },
-            get_type_id_decoder_test(),
-            SuiteApiResolver::<DecoderTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                654,
-            ),
-            SuiteApiResolver::<DecoderTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                654,
-            ),
-            UniquePtrDecoderTestReadI64vExtraBitsPositiveTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<DecoderTestReadI64vExtraBitsPositiveTest>>(TestFactoryImplVtable::<DecoderTestReadI64vExtraBitsPositiveTest>::new_decoder_test_read_i64v_extra_bits_positive_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ReadI64v_extra_bits_positive".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 654)).0, get_type_id_decoder_test(), SuiteApiResolver::<DecoderTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), 654), SuiteApiResolver::<DecoderTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), 654), UniquePtrDecoderTestReadI64vExtraBitsPositiveTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DecoderTestReadI64vExtraBitsPositiveTest>, UniquePtrDecoderTestReadI64vExtraBitsPositiveTest>(TestFactoryImpl::<DecoderTestReadI64vExtraBitsPositiveTest>::new_decoder_test_read_i64v_extra_bits_positive_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -42217,8 +41198,7 @@ impl DecoderTestReadI64vExtraBitsPositiveTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         DecoderTest::construct(this as *mut DecoderTest);
-        *(this as *mut *const rt::Table) =
-            &raw const DECODER_TEST_READ_I64V_EXTRA_BITS_POSITIVE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(DECODER_TEST_READ_I64V_EXTRA_BITS_POSITIVE_TEST_VTABLE);
     }
 
     #[inline]
@@ -42275,20 +41255,16 @@ impl DecoderTestFailOnNullDataTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         665,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -42308,10 +41284,10 @@ impl DecoderTestFailOnNullDataTest {
                 AssertionResultExpectation,
                 gtest_are_ = {
                     let mut t: *mut rt::c_void = std::ptr::null_mut::<rt::c_void>();
-                    rt::temp!(t_2, Result<*mut rt::c_void>);
+                    rt::temp!(t_2, VoidResult);
                     Decoder::to_result::<*mut rt::c_void>(t_2.p(), &raw mut (*this).base.decoder, &raw mut t);
                     AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(Result::<*mut rt::c_void>::ok(t_2.live())),
+                        assertion_result: AssertionResult::from_bool(VoidResult::ok(t_2.live())),
                         expected_result: false,
                     }
                 }
@@ -42319,20 +41295,16 @@ impl DecoderTestFailOnNullDataTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                         666,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -42354,31 +41326,20 @@ pub static DECODER_TEST_FAIL_ON_NULL_DATA_TEST_TEST_INFO: rt::Late<*mut TestInfo
 
 pub unsafe fn start_decoder_test_fail_on_null_data_test_test_info() {
     *DECODER_TEST_FAIL_ON_NULL_DATA_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrDecoderTestFailOnNullDataTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"FailOnNullData".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    662,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                662,
+            ))
+            .0,
             get_type_id_decoder_test(),
             SuiteApiResolver::<DecoderTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
@@ -42388,12 +41349,15 @@ pub unsafe fn start_decoder_test_fail_on_null_data_test_test_info() {
                 c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                 662,
             ),
-            UniquePtrDecoderTestFailOnNullDataTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<DecoderTestFailOnNullDataTest>>(
-                    TestFactoryImplVtable::<DecoderTestFailOnNullDataTest>::new_decoder_test_fail_on_null_data_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrDecoderTestFailOnNullDataTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<DecoderTestFailOnNullDataTest>,
+                    UniquePtrDecoderTestFailOnNullDataTest,
+                >(
+                    TestFactoryImpl::<DecoderTestFailOnNullDataTest>::new_decoder_test_fail_on_null_data_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -42402,8 +41366,7 @@ impl DecoderTestFailOnNullDataTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         DecoderTest::construct(this as *mut DecoderTest);
-        *(this as *mut *const rt::Table) =
-            &raw const DECODER_TEST_FAIL_ON_NULL_DATA_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(DECODER_TEST_FAIL_ON_NULL_DATA_TEST_VTABLE);
     }
 
     #[inline]
@@ -42459,24 +41422,76 @@ impl DecoderTestReadLEBSwarAndFallbackPathsTest {
         // (64 - bits).
         // Covers bit 1, bit 64, and every 7-bit LEB byte boundary (7*k and 7*k + 1,
         // including bit 56 at the top of the 8-byte SWAR load).
-        rt::object!(buffers = array::<UniquePtrU8ArrayU8, 17>::construct_u8());
+        rt::object!(buffers = array_17::construct_u8());
         for limit in rt::values_in(BUFFER_LIMITS64.p()) {
-            UniquePtrU8ArrayU8::assign_move(
-                array::<UniquePtrU8ArrayU8, 17>::index(buffers, limit as usize),
+            UniquePtrArray_2::<[u8; 0], *mut u8>::assign_move(
+                array_17::index_mut(buffers, limit as usize),
                 &mut rt::scoped(make_unique_with_n::<u8>(limit as usize)).0,
             );
         }
         let check_leb = DecoderTestReadLEBSwarAndFallbackPathsTestTestBodyClosure { buffers, this_: this };
-        let read_u32_val = DecoderTestReadLEBSwarAndFallbackPathsTestTestBodyClosure_6 { this_: this };
-        let read_u32_noval = DecoderTestReadLEBSwarAndFallbackPathsTestTestBodyClosure_7 { this_: this };
-        let read_i32_val = DecoderTestReadLEBSwarAndFallbackPathsTestTestBodyClosure_8 { this_: this };
-        let read_i32_noval = DecoderTestReadLEBSwarAndFallbackPathsTestTestBodyClosure_9 { this_: this };
-        let read_i33_val = DecoderTestReadLEBSwarAndFallbackPathsTestTestBodyClosure_2 { this_: this };
-        let read_i33_noval = DecoderTestReadLEBSwarAndFallbackPathsTestTestBodyClosure_3 { this_: this };
-        let read_u64_val = DecoderTestReadLEBSwarAndFallbackPathsTestTestBodyClosure_10 { this_: this };
-        let read_u64_noval = DecoderTestReadLEBSwarAndFallbackPathsTestTestBodyClosure_11 { this_: this };
-        let read_i64_val = DecoderTestReadLEBSwarAndFallbackPathsTestTestBodyClosure_4 { this_: this };
-        let read_i64_noval = DecoderTestReadLEBSwarAndFallbackPathsTestTestBodyClosure_5 { this_: this };
+        let read_u32_val = move |p: *const u8| {
+            Decoder::read_u32v::<*const i8, FullValidationTag>(&raw mut (*this).base.decoder, p, c"LEB32".as_ptr())
+        };
+        let read_u32_noval = move |p: *const u8| {
+            Decoder::read_u32v::<DecoderNoName, NoValidationTag>(
+                &raw mut (*this).base.decoder,
+                p,
+                DecoderNoName::new(c"LEB32".as_ptr()),
+            )
+        };
+        let read_i32_val = move |p: *const u8| {
+            Decoder::read_i32v::<*const i8, FullValidationTag>(
+                &raw mut (*this).base.decoder,
+                p,
+                c"signed LEB32".as_ptr(),
+            )
+        };
+        let read_i32_noval = move |p: *const u8| {
+            Decoder::read_i32v::<DecoderNoName, NoValidationTag>(
+                &raw mut (*this).base.decoder,
+                p,
+                DecoderNoName::new(c"signed LEB32".as_ptr()),
+            )
+        };
+        let read_i33_val = move |p: *const u8| {
+            Decoder::read_i33v::<*const i8, FullValidationTag>(
+                &raw mut (*this).base.decoder,
+                p,
+                c"signed LEB33".as_ptr(),
+            )
+        };
+        let read_i33_noval = move |p: *const u8| {
+            Decoder::read_i33v::<DecoderNoName, NoValidationTag>(
+                &raw mut (*this).base.decoder,
+                p,
+                DecoderNoName::new(c"signed LEB33".as_ptr()),
+            )
+        };
+        let read_u64_val = move |p: *const u8| {
+            Decoder::read_u64v::<*const i8, FullValidationTag>(&raw mut (*this).base.decoder, p, c"LEB64".as_ptr())
+        };
+        let read_u64_noval = move |p: *const u8| {
+            Decoder::read_u64v::<DecoderNoName, NoValidationTag>(
+                &raw mut (*this).base.decoder,
+                p,
+                DecoderNoName::new(c"LEB64".as_ptr()),
+            )
+        };
+        let read_i64_val = move |p: *const u8| {
+            Decoder::read_i64v::<*const i8, FullValidationTag>(
+                &raw mut (*this).base.decoder,
+                p,
+                c"signed LEB64".as_ptr(),
+            )
+        };
+        let read_i64_noval = move |p: *const u8| {
+            Decoder::read_i64v::<DecoderNoName, NoValidationTag>(
+                &raw mut (*this).base.decoder,
+                p,
+                DecoderNoName::new(c"signed LEB64".as_ptr()),
+            )
+        };
         for pad in rt::values_in(PAD_BYTES.p()) {
             for raw_val in rt::values_in(DECODER_TEST_READ_LEB_SWAR_AND_FALLBACK_PATHS_TEST_TEST_BODY_VALS.p()) {
                 // Test u32v and i32v across 1..5 byte encodings (including overlong) and
@@ -42526,11 +41541,14 @@ impl DecoderTestReadLEBSwarAndFallbackPathsTest {
                             if limit <= length && pad != (*PAD_BYTES.p())[0] {
                                 continue;
                             }
-                            DecoderTestReadLEBSwarAndFallbackPathsTestTestBodyClosure::call::<
-                                DecoderTestReadLEBSwarAndFallbackPathsTestTestBodyClosure_2,
-                                DecoderTestReadLEBSwarAndFallbackPathsTestTestBodyClosure_3,
-                            >(
-                                &raw const check_leb, ival33, length, limit, pad, read_i33_val, read_i33_noval
+                            DecoderTestReadLEBSwarAndFallbackPathsTestTestBodyClosure::call(
+                                &raw const check_leb,
+                                ival33,
+                                length,
+                                limit,
+                                pad,
+                                read_i33_val,
+                                read_i33_noval,
                             );
                         }
                         length += 1;
@@ -42558,11 +41576,14 @@ impl DecoderTestReadLEBSwarAndFallbackPathsTest {
                                 read_u64_val,
                                 read_u64_noval,
                             );
-                            DecoderTestReadLEBSwarAndFallbackPathsTestTestBodyClosure::call::<
-                                DecoderTestReadLEBSwarAndFallbackPathsTestTestBodyClosure_4,
-                                DecoderTestReadLEBSwarAndFallbackPathsTestTestBodyClosure_5,
-                            >(
-                                &raw const check_leb, ival64, length, limit, pad, read_i64_val, read_i64_noval
+                            DecoderTestReadLEBSwarAndFallbackPathsTestTestBodyClosure::call(
+                                &raw const check_leb,
+                                ival64,
+                                length,
+                                limit,
+                                pad,
+                                read_i64_val,
+                                read_i64_noval,
                             );
                         }
                         length += 1;
@@ -42577,45 +41598,7 @@ pub static DECODER_TEST_READ_LEB_SWAR_AND_FALLBACK_PATHS_TEST_TEST_INFO: rt::Lat
 
 pub unsafe fn start_decoder_test_read_leb_swar_and_fallback_paths_test_test_info() {
     *DECODER_TEST_READ_LEB_SWAR_AND_FALLBACK_PATHS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrDecoderTestReadLEBSwarAndFallbackPathsTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"ReadLEB_SwarAndFallbackPaths".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    677,
-                );
-                t_2.live()
-            },
-            get_type_id_decoder_test(),
-            SuiteApiResolver::<DecoderTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                677,
-            ),
-            SuiteApiResolver::<DecoderTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                677,
-            ),
-            UniquePtrDecoderTestReadLEBSwarAndFallbackPathsTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<DecoderTestReadLEBSwarAndFallbackPathsTest>>(TestFactoryImplVtable::<DecoderTestReadLEBSwarAndFallbackPathsTest>::new_decoder_test_read_leb_swar_and_fallback_paths_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ReadLEB_SwarAndFallbackPaths".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 677)).0, get_type_id_decoder_test(), SuiteApiResolver::<DecoderTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), 677), SuiteApiResolver::<DecoderTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), 677), UniquePtrDecoderTestReadLEBSwarAndFallbackPathsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DecoderTestReadLEBSwarAndFallbackPathsTest>, UniquePtrDecoderTestReadLEBSwarAndFallbackPathsTest>(TestFactoryImpl::<DecoderTestReadLEBSwarAndFallbackPathsTest>::new_decoder_test_read_leb_swar_and_fallback_paths_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -42645,7 +41628,7 @@ pub static BIT_WIDTHS64: rt::Const<[i32; 19]> =
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DecoderTestReadLEBSwarAndFallbackPathsTestTestBodyClosure {
-    pub buffers: *mut array<UniquePtrU8ArrayU8, 17>,
+    pub buffers: *mut array_17,
     pub this_: *mut DecoderTestReadLEBSwarAndFallbackPathsTest,
 }
 
@@ -42657,10 +41640,10 @@ impl DecoderTestReadLEBSwarAndFallbackPathsTestTestBodyClosure {
         length: u32,
         limit: u32,
         pad: u8,
-        read_validated: DecoderTestReadLEBSwarAndFallbackPathsTestTestBodyClosure_8,
-        read_unvalidated: DecoderTestReadLEBSwarAndFallbackPathsTestTestBodyClosure_9,
+        read_validated: impl Fn(*const u8) -> pair<i32, u32> + Copy,
+        read_unvalidated: impl Fn(*const u8) -> pair<i32, u32> + Copy,
     ) {
-        let data = (*array::<UniquePtrU8ArrayU8, 17>::index((*this).buffers, limit as usize)).get();
+        let data = (*array_17::index_mut((*this).buffers, limit as usize)).get();
         let write_len = limit.min(length);
         if limit > write_len {
             rt::memset(
@@ -42676,8 +41659,7 @@ impl DecoderTestReadLEBSwarAndFallbackPathsTestTestBodyClosure {
             }
         }
         Decoder::reset_str(&raw mut (*(*this).this_).base.decoder, data, data.offset(limit as isize), 0);
-        let pair { first: res, second: len } =
-            DecoderTestReadLEBSwarAndFallbackPathsTestTestBodyClosure_8::call(&raw const read_validated, data);
+        let pair { first: res, second: len } = read_validated(data);
         if limit < length {
             expect_false_4!(Decoder::ok(&raw const (*(*this).this_).base.decoder));
             {
@@ -42769,20 +41751,16 @@ impl DecoderTestReadLEBSwarAndFallbackPathsTestTestBodyClosure {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_2, Message);
-                        rt::temp!(t_3, basic_string<i8>);
+                        rt::temp!(t_3, string);
                         rt::temp!(t_4, AssertHelper);
                         Message::construct(t_2.p());
                         let a = t_2.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_4.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                                __size: 45,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                             717,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_3.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -42851,8 +41829,7 @@ impl DecoderTestReadLEBSwarAndFallbackPathsTestTestBodyClosure {
                     }
                 }
             }
-            let pair { first: res_noval, second: len_noval } =
-                DecoderTestReadLEBSwarAndFallbackPathsTestTestBodyClosure_9::call(&raw const read_unvalidated, data);
+            let pair { first: res_noval, second: len_noval } = read_unvalidated(data);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 EqHelper::compare::<i32, i32>(
@@ -42911,19 +41888,16 @@ impl DecoderTestReadLEBSwarAndFallbackPathsTestTestBodyClosure {
     }
 
     #[inline]
-    pub unsafe fn call<read_validated_auto: Copy, read_unvalidated_auto: Copy>(
+    pub unsafe fn call(
         this: *const Self,
         expected: isize,
         length: u32,
         limit: u32,
         pad: u8,
-        read_validated: read_validated_auto,
-        read_unvalidated: read_unvalidated_auto,
-    ) where
-        read_validated_auto: Call,
-        read_unvalidated_auto: Call_2,
-    {
-        let data = (*array::<UniquePtrU8ArrayU8, 17>::index((*this).buffers, limit as usize)).get();
+        read_validated: impl Fn(*const u8) -> pair<isize, u32> + Copy,
+        read_unvalidated: impl Fn(*const u8) -> pair<isize, u32> + Copy,
+    ) {
+        let data = (*array_17::index_mut((*this).buffers, limit as usize)).get();
         let write_len = limit.min(length);
         if limit > write_len {
             rt::memset(
@@ -42939,7 +41913,7 @@ impl DecoderTestReadLEBSwarAndFallbackPathsTestTestBodyClosure {
             }
         }
         Decoder::reset_str(&raw mut (*(*this).this_).base.decoder, data, data.offset(limit as isize), 0);
-        let pair { first: res, second: len } = <read_validated_auto as Call>::call(&raw const read_validated, data);
+        let pair { first: res, second: len } = read_validated(data);
         if limit < length {
             expect_false_4!(Decoder::ok(&raw const (*(*this).this_).base.decoder));
             {
@@ -43025,20 +41999,16 @@ impl DecoderTestReadLEBSwarAndFallbackPathsTestTestBodyClosure {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_2, Message);
-                        rt::temp!(t_3, basic_string<i8>);
+                        rt::temp!(t_3, string);
                         rt::temp!(t_4, AssertHelper);
                         Message::construct(t_2.p());
                         let a = t_2.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_4.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                                __size: 45,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                             717,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_3.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -43101,8 +42071,7 @@ impl DecoderTestReadLEBSwarAndFallbackPathsTestTestBodyClosure {
                     }
                 }
             }
-            let pair { first: res_noval, second: len_noval } =
-                <read_unvalidated_auto as Call_2>::call(&raw const read_unvalidated, data);
+            let pair { first: res_noval, second: len_noval } = read_unvalidated(data);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 EqHelper::compare_isize(
@@ -43167,10 +42136,10 @@ impl DecoderTestReadLEBSwarAndFallbackPathsTestTestBodyClosure {
         length: u32,
         limit: u32,
         pad: u8,
-        read_validated: DecoderTestReadLEBSwarAndFallbackPathsTestTestBodyClosure_6,
-        read_unvalidated: DecoderTestReadLEBSwarAndFallbackPathsTestTestBodyClosure_7,
+        read_validated: impl Fn(*const u8) -> pair<u32, u32> + Copy,
+        read_unvalidated: impl Fn(*const u8) -> pair<u32, u32> + Copy,
     ) {
-        let data = (*array::<UniquePtrU8ArrayU8, 17>::index((*this).buffers, limit as usize)).get();
+        let data = (*array_17::index_mut((*this).buffers, limit as usize)).get();
         let write_len = limit.min(length);
         if limit > write_len {
             rt::memset(
@@ -43187,8 +42156,7 @@ impl DecoderTestReadLEBSwarAndFallbackPathsTestTestBodyClosure {
             }
         }
         Decoder::reset_str(&raw mut (*(*this).this_).base.decoder, data, data.offset(limit as isize), 0);
-        let pair { first: res, second: len } =
-            DecoderTestReadLEBSwarAndFallbackPathsTestTestBodyClosure_6::call(&raw const read_validated, data);
+        let pair { first: res, second: len } = read_validated(data);
         if limit < length {
             expect_false_4!(Decoder::ok(&raw const (*(*this).this_).base.decoder));
             {
@@ -43280,20 +42248,16 @@ impl DecoderTestReadLEBSwarAndFallbackPathsTestTestBodyClosure {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_2, Message);
-                        rt::temp!(t_3, basic_string<i8>);
+                        rt::temp!(t_3, string);
                         rt::temp!(t_4, AssertHelper);
                         Message::construct(t_2.p());
                         let a = t_2.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_4.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                                __size: 45,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                             717,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_3.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -43362,8 +42326,7 @@ impl DecoderTestReadLEBSwarAndFallbackPathsTestTestBodyClosure {
                     }
                 }
             }
-            let pair { first: res_noval, second: len_noval } =
-                DecoderTestReadLEBSwarAndFallbackPathsTestTestBodyClosure_7::call(&raw const read_unvalidated, data);
+            let pair { first: res_noval, second: len_noval } = read_unvalidated(data);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 EqHelper::compare_u32(
@@ -43428,10 +42391,10 @@ impl DecoderTestReadLEBSwarAndFallbackPathsTestTestBodyClosure {
         length: u32,
         limit: u32,
         pad: u8,
-        read_validated: DecoderTestReadLEBSwarAndFallbackPathsTestTestBodyClosure_10,
-        read_unvalidated: DecoderTestReadLEBSwarAndFallbackPathsTestTestBodyClosure_11,
+        read_validated: impl Fn(*const u8) -> pair<usize, u32> + Copy,
+        read_unvalidated: impl Fn(*const u8) -> pair<usize, u32> + Copy,
     ) {
-        let data = (*array::<UniquePtrU8ArrayU8, 17>::index((*this).buffers, limit as usize)).get();
+        let data = (*array_17::index_mut((*this).buffers, limit as usize)).get();
         let write_len = limit.min(length);
         if limit > write_len {
             rt::memset(
@@ -43447,8 +42410,7 @@ impl DecoderTestReadLEBSwarAndFallbackPathsTestTestBodyClosure {
             }
         }
         Decoder::reset_str(&raw mut (*(*this).this_).base.decoder, data, data.offset(limit as isize), 0);
-        let pair { first: res, second: len } =
-            DecoderTestReadLEBSwarAndFallbackPathsTestTestBodyClosure_10::call(&raw const read_validated, data);
+        let pair { first: res, second: len } = read_validated(data);
         if limit < length {
             expect_false_4!(Decoder::ok(&raw const (*(*this).this_).base.decoder));
             {
@@ -43540,20 +42502,16 @@ impl DecoderTestReadLEBSwarAndFallbackPathsTestTestBodyClosure {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_2, Message);
-                        rt::temp!(t_3, basic_string<i8>);
+                        rt::temp!(t_3, string);
                         rt::temp!(t_4, AssertHelper);
                         Message::construct(t_2.p());
                         let a = t_2.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_4.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                                __size: 45,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                             717,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_3.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -43622,8 +42580,7 @@ impl DecoderTestReadLEBSwarAndFallbackPathsTestTestBodyClosure {
                     }
                 }
             }
-            let pair { first: res_noval, second: len_noval } =
-                DecoderTestReadLEBSwarAndFallbackPathsTestTestBodyClosure_11::call(&raw const read_unvalidated, data);
+            let pair { first: res_noval, second: len_noval } = read_unvalidated(data);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 EqHelper::compare::<usize, usize>(
@@ -43682,174 +42639,11 @@ impl DecoderTestReadLEBSwarAndFallbackPathsTestTestBodyClosure {
     }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DecoderTestReadLEBSwarAndFallbackPathsTestTestBodyClosure_6 {
-    pub this_: *mut DecoderTestReadLEBSwarAndFallbackPathsTest,
-}
-
-impl DecoderTestReadLEBSwarAndFallbackPathsTestTestBodyClosure_6 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, p: *const u8) -> pair<u32, u32> {
-        Decoder::read_u32v::<*const i8, FullValidationTag>(&raw mut (*(*this).this_).base.decoder, p, c"LEB32".as_ptr())
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DecoderTestReadLEBSwarAndFallbackPathsTestTestBodyClosure_7 {
-    pub this_: *mut DecoderTestReadLEBSwarAndFallbackPathsTest,
-}
-
-impl DecoderTestReadLEBSwarAndFallbackPathsTestTestBodyClosure_7 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, p: *const u8) -> pair<u32, u32> {
-        Decoder::read_u32v::<DecoderNoName, NoValidationTag>(
-            &raw mut (*(*this).this_).base.decoder,
-            p,
-            DecoderNoName::new(c"LEB32".as_ptr()),
-        )
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DecoderTestReadLEBSwarAndFallbackPathsTestTestBodyClosure_8 {
-    pub this_: *mut DecoderTestReadLEBSwarAndFallbackPathsTest,
-}
-
-impl DecoderTestReadLEBSwarAndFallbackPathsTestTestBodyClosure_8 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, p: *const u8) -> pair<i32, u32> {
-        Decoder::read_i32v::<*const i8, FullValidationTag>(
-            &raw mut (*(*this).this_).base.decoder,
-            p,
-            c"signed LEB32".as_ptr(),
-        )
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DecoderTestReadLEBSwarAndFallbackPathsTestTestBodyClosure_9 {
-    pub this_: *mut DecoderTestReadLEBSwarAndFallbackPathsTest,
-}
-
-impl DecoderTestReadLEBSwarAndFallbackPathsTestTestBodyClosure_9 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, p: *const u8) -> pair<i32, u32> {
-        Decoder::read_i32v::<DecoderNoName, NoValidationTag>(
-            &raw mut (*(*this).this_).base.decoder,
-            p,
-            DecoderNoName::new(c"signed LEB32".as_ptr()),
-        )
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DecoderTestReadLEBSwarAndFallbackPathsTestTestBodyClosure_2 {
-    pub this_: *mut DecoderTestReadLEBSwarAndFallbackPathsTest,
-}
-
-impl DecoderTestReadLEBSwarAndFallbackPathsTestTestBodyClosure_2 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, p: *const u8) -> pair<isize, u32> {
-        Decoder::read_i33v::<*const i8, FullValidationTag>(
-            &raw mut (*(*this).this_).base.decoder,
-            p,
-            c"signed LEB33".as_ptr(),
-        )
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DecoderTestReadLEBSwarAndFallbackPathsTestTestBodyClosure_3 {
-    pub this_: *mut DecoderTestReadLEBSwarAndFallbackPathsTest,
-}
-
-impl DecoderTestReadLEBSwarAndFallbackPathsTestTestBodyClosure_3 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, p: *const u8) -> pair<isize, u32> {
-        Decoder::read_i33v::<DecoderNoName, NoValidationTag>(
-            &raw mut (*(*this).this_).base.decoder,
-            p,
-            DecoderNoName::new(c"signed LEB33".as_ptr()),
-        )
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DecoderTestReadLEBSwarAndFallbackPathsTestTestBodyClosure_10 {
-    pub this_: *mut DecoderTestReadLEBSwarAndFallbackPathsTest,
-}
-
-impl DecoderTestReadLEBSwarAndFallbackPathsTestTestBodyClosure_10 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, p: *const u8) -> pair<usize, u32> {
-        Decoder::read_u64v::<*const i8, FullValidationTag>(&raw mut (*(*this).this_).base.decoder, p, c"LEB64".as_ptr())
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DecoderTestReadLEBSwarAndFallbackPathsTestTestBodyClosure_11 {
-    pub this_: *mut DecoderTestReadLEBSwarAndFallbackPathsTest,
-}
-
-impl DecoderTestReadLEBSwarAndFallbackPathsTestTestBodyClosure_11 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, p: *const u8) -> pair<usize, u32> {
-        Decoder::read_u64v::<DecoderNoName, NoValidationTag>(
-            &raw mut (*(*this).this_).base.decoder,
-            p,
-            DecoderNoName::new(c"LEB64".as_ptr()),
-        )
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DecoderTestReadLEBSwarAndFallbackPathsTestTestBodyClosure_4 {
-    pub this_: *mut DecoderTestReadLEBSwarAndFallbackPathsTest,
-}
-
-impl DecoderTestReadLEBSwarAndFallbackPathsTestTestBodyClosure_4 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, p: *const u8) -> pair<isize, u32> {
-        Decoder::read_i64v::<*const i8, FullValidationTag>(
-            &raw mut (*(*this).this_).base.decoder,
-            p,
-            c"signed LEB64".as_ptr(),
-        )
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DecoderTestReadLEBSwarAndFallbackPathsTestTestBodyClosure_5 {
-    pub this_: *mut DecoderTestReadLEBSwarAndFallbackPathsTest,
-}
-
-impl DecoderTestReadLEBSwarAndFallbackPathsTestTestBodyClosure_5 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, p: *const u8) -> pair<isize, u32> {
-        Decoder::read_i64v::<DecoderNoName, NoValidationTag>(
-            &raw mut (*(*this).this_).base.decoder,
-            p,
-            DecoderNoName::new(c"signed LEB64".as_ptr()),
-        )
-    }
-}
-
 impl DecoderTestReadLEBSwarAndFallbackPathsTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         DecoderTest::construct(this as *mut DecoderTest);
-        *(this as *mut *const rt::Table) =
-            &raw const DECODER_TEST_READ_LEB_SWAR_AND_FALLBACK_PATHS_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(DECODER_TEST_READ_LEB_SWAR_AND_FALLBACK_PATHS_TEST_VTABLE);
         // Exercises all LEB128 fast-path and fallback boundaries:
         // - exact-sized heap buffers crossing 2-byte, 4-byte, and 8-byte SWAR
         //   thresholds (so ASan catches any out-of-bounds read past {end});
@@ -43893,42 +42687,6 @@ pub static DECODER_TEST_READ_LEB_SWAR_AND_FALLBACK_PATHS_TEST_VTABLE: rt::Const<
     },
 },));
 
-pub trait Call: Sized {
-    unsafe fn call(this: *const Self, p: *const u8) -> pair<isize, u32>;
-}
-
-impl Call for DecoderTestReadLEBSwarAndFallbackPathsTestTestBodyClosure_2 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, p: *const u8) -> pair<isize, u32> {
-        DecoderTestReadLEBSwarAndFallbackPathsTestTestBodyClosure_2::call(this, p)
-    }
-}
-
-pub trait Call_2: Sized {
-    unsafe fn call(this: *const Self, p: *const u8) -> pair<isize, u32>;
-}
-
-impl Call_2 for DecoderTestReadLEBSwarAndFallbackPathsTestTestBodyClosure_3 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, p: *const u8) -> pair<isize, u32> {
-        DecoderTestReadLEBSwarAndFallbackPathsTestTestBodyClosure_3::call(this, p)
-    }
-}
-
-impl Call for DecoderTestReadLEBSwarAndFallbackPathsTestTestBodyClosure_4 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, p: *const u8) -> pair<isize, u32> {
-        DecoderTestReadLEBSwarAndFallbackPathsTestTestBodyClosure_4::call(this, p)
-    }
-}
-
-impl Call_2 for DecoderTestReadLEBSwarAndFallbackPathsTestTestBodyClosure_5 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, p: *const u8) -> pair<isize, u32> {
-        DecoderTestReadLEBSwarAndFallbackPathsTestTestBodyClosure_5::call(this, p)
-    }
-}
-
 /// Exhaustively checks all 256 possible final-byte values at maximum LEB length
 /// (5th byte for 32/33-bit, 10th byte for 64-bit) across both the < 8-byte
 /// fallback path (buf_size == 5) and the >= 8-byte SWAR path (buf_size >= 8),
@@ -43943,7 +42701,7 @@ impl DecoderTestReadLEBExhaustiveLastByteValidationTest {
     pub unsafe fn test_body(this: *mut Self) {
         let check_last_byte = DecoderTestReadLEBExhaustiveLastByteValidationTestTestBodyClosure { this_: this };
         for buf_size in rt::values_in(BUFFER_SIZES32.p()) {
-            rt::scoped!(UniquePtrU8ArrayU8, buf = make_unique_with_n::<u8>(buf_size));
+            rt::scoped!(UniquePtrArray_2<[u8; 0], *mut u8>, buf = make_unique_with_n::<u8>(buf_size));
             let data = buf.get();
             for pad in rt::values_in(TEST_BODY_PAD_BYTES.p()) {
                 if buf_size == 5 && pad != (*TEST_BODY_PAD_BYTES.p())[0] {
@@ -43961,17 +42719,25 @@ impl DecoderTestReadLEBExhaustiveLastByteValidationTest {
                         last,
                         last < 0x10,
                         (last as u32) << 28,
-                        DecoderTestReadLEBExhaustiveLastByteValidationTestTestBodyClosure_10 { this_: this },
-                        DecoderTestReadLEBExhaustiveLastByteValidationTestTestBodyClosure_11 { this_: this },
+                        move |p: *const u8| {
+                            Decoder::read_u32v::<*const i8, FullValidationTag>(
+                                &raw mut (*this).base.decoder,
+                                p,
+                                c"LEB32".as_ptr(),
+                            )
+                        },
+                        move |p: *const u8| {
+                            Decoder::read_u32v::<DecoderNoName, NoValidationTag>(
+                                &raw mut (*this).base.decoder,
+                                p,
+                                DecoderNoName::new(c"LEB32".as_ptr()),
+                            )
+                        },
                     );
                     // i32v 5th byte: valid iff last in [0x00..0x07] or [0x78..0x7f].
                     let valid_i32 = last <= 7 || (last >= 0x78 && last <= 0x7f);
                     let expected_i32 = bit_cast::<u32, i32>(&(((last & 0x0f) as u32) << 28));
-                    DecoderTestReadLEBExhaustiveLastByteValidationTestTestBodyClosure::call::<
-                        i32,
-                        DecoderTestReadLEBExhaustiveLastByteValidationTestTestBodyClosure_2,
-                        DecoderTestReadLEBExhaustiveLastByteValidationTestTestBodyClosure_3,
-                    >(
+                    DecoderTestReadLEBExhaustiveLastByteValidationTestTestBodyClosure::call_i32(
                         &raw const check_last_byte,
                         data,
                         buf_size,
@@ -43980,17 +42746,26 @@ impl DecoderTestReadLEBExhaustiveLastByteValidationTest {
                         last,
                         valid_i32,
                         expected_i32,
-                        DecoderTestReadLEBExhaustiveLastByteValidationTestTestBodyClosure_2 { this_: this },
-                        DecoderTestReadLEBExhaustiveLastByteValidationTestTestBodyClosure_3 { this_: this },
+                        move |p: *const u8| {
+                            Decoder::read_i32v::<*const i8, FullValidationTag>(
+                                &raw mut (*this).base.decoder,
+                                p,
+                                c"signed LEB32".as_ptr(),
+                            )
+                        },
+                        move |p: *const u8| {
+                            Decoder::read_i32v::<DecoderNoName, NoValidationTag>(
+                                &raw mut (*this).base.decoder,
+                                p,
+                                DecoderNoName::new(c"signed LEB32".as_ptr()),
+                            )
+                        },
                     );
                     // i33v 5th byte: valid iff last in [0x00..0x0f] or [0x70..0x7f].
                     let valid_i33 = last <= 0x0f || (last >= 0x70 && last <= 0x7f);
                     let sign_ext_last = ((last as i8) << 1) as isize >> 1;
                     let expected_i33 = sign_ext_last << 28;
-                    DecoderTestReadLEBExhaustiveLastByteValidationTestTestBodyClosure::call_isize::<
-                        DecoderTestReadLEBExhaustiveLastByteValidationTestTestBodyClosure_4,
-                        DecoderTestReadLEBExhaustiveLastByteValidationTestTestBodyClosure_5,
-                    >(
+                    DecoderTestReadLEBExhaustiveLastByteValidationTestTestBodyClosure::call(
                         &raw const check_last_byte,
                         data,
                         buf_size,
@@ -43999,14 +42774,26 @@ impl DecoderTestReadLEBExhaustiveLastByteValidationTest {
                         last,
                         valid_i33,
                         expected_i33,
-                        DecoderTestReadLEBExhaustiveLastByteValidationTestTestBodyClosure_4 { this_: this },
-                        DecoderTestReadLEBExhaustiveLastByteValidationTestTestBodyClosure_5 { this_: this },
+                        move |p: *const u8| {
+                            Decoder::read_i33v::<*const i8, FullValidationTag>(
+                                &raw mut (*this).base.decoder,
+                                p,
+                                c"signed LEB33".as_ptr(),
+                            )
+                        },
+                        move |p: *const u8| {
+                            Decoder::read_i33v::<DecoderNoName, NoValidationTag>(
+                                &raw mut (*this).base.decoder,
+                                p,
+                                DecoderNoName::new(c"signed LEB33".as_ptr()),
+                            )
+                        },
                     );
                 }
             }
         }
         for buf_size in rt::values_in(BUFFER_SIZES64.p()) {
-            rt::scoped!(UniquePtrU8ArrayU8, buf = make_unique_with_n::<u8>(buf_size));
+            rt::scoped!(UniquePtrArray_2<[u8; 0], *mut u8>, buf = make_unique_with_n::<u8>(buf_size));
             let data = buf.get();
             for pad in rt::values_in(TEST_BODY_PAD_BYTES.p()) {
                 if buf_size == 10 && pad != (*TEST_BODY_PAD_BYTES.p())[0] {
@@ -44015,11 +42802,7 @@ impl DecoderTestReadLEBExhaustiveLastByteValidationTest {
                 for byte_val in 0..256i32 {
                     let last = byte_val as u8;
                     // u64v 10th byte: valid iff last <= 0x01.
-                    DecoderTestReadLEBExhaustiveLastByteValidationTestTestBodyClosure::call::<
-                        usize,
-                        DecoderTestReadLEBExhaustiveLastByteValidationTestTestBodyClosure_6,
-                        DecoderTestReadLEBExhaustiveLastByteValidationTestTestBodyClosure_7,
-                    >(
+                    DecoderTestReadLEBExhaustiveLastByteValidationTestTestBodyClosure::call_usize(
                         &raw const check_last_byte,
                         data,
                         buf_size,
@@ -44028,16 +42811,25 @@ impl DecoderTestReadLEBExhaustiveLastByteValidationTest {
                         last,
                         last <= 1,
                         (last as usize) << 63,
-                        DecoderTestReadLEBExhaustiveLastByteValidationTestTestBodyClosure_6 { this_: this },
-                        DecoderTestReadLEBExhaustiveLastByteValidationTestTestBodyClosure_7 { this_: this },
+                        move |p: *const u8| {
+                            Decoder::read_u64v::<*const i8, FullValidationTag>(
+                                &raw mut (*this).base.decoder,
+                                p,
+                                c"LEB64".as_ptr(),
+                            )
+                        },
+                        move |p: *const u8| {
+                            Decoder::read_u64v::<DecoderNoName, NoValidationTag>(
+                                &raw mut (*this).base.decoder,
+                                p,
+                                DecoderNoName::new(c"LEB64".as_ptr()),
+                            )
+                        },
                     );
                     // i64v 10th byte: valid iff last == 0x00 or last == 0x7f.
                     let valid_i64 = last == 0 || last == 0x7f;
                     let expected_i64: isize = if last == 0 { 0 } else { isize::MIN };
-                    DecoderTestReadLEBExhaustiveLastByteValidationTestTestBodyClosure::call_isize::<
-                        DecoderTestReadLEBExhaustiveLastByteValidationTestTestBodyClosure_8,
-                        DecoderTestReadLEBExhaustiveLastByteValidationTestTestBodyClosure_9,
-                    >(
+                    DecoderTestReadLEBExhaustiveLastByteValidationTestTestBodyClosure::call(
                         &raw const check_last_byte,
                         data,
                         buf_size,
@@ -44046,8 +42838,20 @@ impl DecoderTestReadLEBExhaustiveLastByteValidationTest {
                         last,
                         valid_i64,
                         expected_i64,
-                        DecoderTestReadLEBExhaustiveLastByteValidationTestTestBodyClosure_8 { this_: this },
-                        DecoderTestReadLEBExhaustiveLastByteValidationTestTestBodyClosure_9 { this_: this },
+                        move |p: *const u8| {
+                            Decoder::read_i64v::<*const i8, FullValidationTag>(
+                                &raw mut (*this).base.decoder,
+                                p,
+                                c"signed LEB64".as_ptr(),
+                            )
+                        },
+                        move |p: *const u8| {
+                            Decoder::read_i64v::<DecoderNoName, NoValidationTag>(
+                                &raw mut (*this).base.decoder,
+                                p,
+                                DecoderNoName::new(c"signed LEB64".as_ptr()),
+                            )
+                        },
                     );
                 }
             }
@@ -44060,45 +42864,7 @@ pub static DECODER_TEST_READ_LEB_EXHAUSTIVE_LAST_BYTE_VALIDATION_TEST_TEST_INFO:
 
 pub unsafe fn start_decoder_test_read_leb_exhaustive_last_byte_validation_test_test_info() {
     *DECODER_TEST_READ_LEB_EXHAUSTIVE_LAST_BYTE_VALIDATION_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrDecoderTestReadLEBExhaustiveLastByteValidationTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"ReadLEB_ExhaustiveLastByteValidation".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    806,
-                );
-                t_2.live()
-            },
-            get_type_id_decoder_test(),
-            SuiteApiResolver::<DecoderTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                806,
-            ),
-            SuiteApiResolver::<DecoderTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                806,
-            ),
-            UniquePtrDecoderTestReadLEBExhaustiveLastByteValidationTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<DecoderTestReadLEBExhaustiveLastByteValidationTest>>(TestFactoryImplVtable::<DecoderTestReadLEBExhaustiveLastByteValidationTest>::new_decoder_test_read_leb_exhaustive_last_byte_validation_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ReadLEB_ExhaustiveLastByteValidation".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 806)).0, get_type_id_decoder_test(), SuiteApiResolver::<DecoderTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), 806), SuiteApiResolver::<DecoderTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), 806), UniquePtrDecoderTestReadLEBExhaustiveLastByteValidationTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DecoderTestReadLEBExhaustiveLastByteValidationTest>, UniquePtrDecoderTestReadLEBExhaustiveLastByteValidationTest>(TestFactoryImpl::<DecoderTestReadLEBExhaustiveLastByteValidationTest>::new_decoder_test_read_leb_exhaustive_last_byte_validation_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -44116,7 +42882,7 @@ pub struct DecoderTestReadLEBExhaustiveLastByteValidationTestTestBodyClosure {
 
 impl DecoderTestReadLEBExhaustiveLastByteValidationTestTestBodyClosure {
     #[inline]
-    pub unsafe fn call<expected_auto: Copy, read_validated_auto: Copy, read_unvalidated_auto: Copy>(
+    pub unsafe fn call_i32(
         this: *const Self,
         data: *mut u8,
         buf_size: usize,
@@ -44124,20 +42890,15 @@ impl DecoderTestReadLEBExhaustiveLastByteValidationTestTestBodyClosure {
         max_len: u32,
         last: u8,
         is_valid: bool,
-        expected: expected_auto,
-        read_validated: read_validated_auto,
-        read_unvalidated: read_unvalidated_auto,
-    ) where
-        read_validated_auto: Call_3<expected_auto>,
-        *mut AssertionResult: CmpHelperEq<expected_auto, expected_auto>,
-        read_unvalidated_auto: Call_4<expected_auto>,
-    {
+        expected: i32,
+        read_validated: impl Fn(*const u8) -> pair<i32, u32> + Copy,
+        read_unvalidated: impl Fn(*const u8) -> pair<i32, u32> + Copy,
+    ) {
         rt::memset(data as *mut rt::c_void, pad as i32, buf_size);
         rt::memset(data as *mut rt::c_void, 0x80i32, max_len.wrapping_sub(1) as usize);
         *data.offset(max_len.wrapping_sub(1) as isize) = last;
         Decoder::reset_str(&raw mut (*(*this).this_).base.decoder, data, data.add(buf_size), 0);
-        let pair { first: res, second: len } =
-            <read_validated_auto as Call_3<expected_auto>>::call(&raw const read_validated, data);
+        let pair { first: res, second: len } = read_validated(data);
         if is_valid {
             {
                 rt::scoped!(
@@ -44152,20 +42913,16 @@ impl DecoderTestReadLEBExhaustiveLastByteValidationTestTestBodyClosure {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_2, Message);
-                        rt::temp!(t_3, basic_string<i8>);
+                        rt::temp!(t_3, string);
                         rt::temp!(t_4, AssertHelper);
                         Message::construct(t_2.p());
                         let a = t_2.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_4.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                                __size: 45,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                             821,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_3.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -44182,7 +42939,7 @@ impl DecoderTestReadLEBExhaustiveLastByteValidationTestTestBodyClosure {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<expected_auto, expected_auto>(
+                EqHelper::compare::<i32, i32>(
                     &raw mut gtest_ar,
                     c"expected".as_ptr(),
                     c"res".as_ptr(),
@@ -44234,11 +42991,10 @@ impl DecoderTestReadLEBExhaustiveLastByteValidationTestTestBodyClosure {
                     }
                 }
             }
-            let pair { first: res_noval, second: len_noval } =
-                <read_unvalidated_auto as Call_4<expected_auto>>::call(&raw const read_unvalidated, data);
+            let pair { first: res_noval, second: len_noval } = read_unvalidated(data);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<expected_auto, expected_auto>(
+                EqHelper::compare::<i32, i32>(
                     &raw mut gtest_ar,
                     c"expected".as_ptr(),
                     c"res_noval".as_ptr(),
@@ -44304,20 +43060,16 @@ impl DecoderTestReadLEBExhaustiveLastByteValidationTestTestBodyClosure {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_2, Message);
-                        rt::temp!(t_3, basic_string<i8>);
+                        rt::temp!(t_3, string);
                         rt::temp!(t_4, AssertHelper);
                         Message::construct(t_2.p());
                         let a = t_2.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_4.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                                __size: 45,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                             828,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_3.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -44364,7 +43116,7 @@ impl DecoderTestReadLEBExhaustiveLastByteValidationTestTestBodyClosure {
             } else {
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare::<[i8; 21], basic_string<i8>>(
+                    EqHelper::compare::<[i8; 21], string>(
                         &raw mut gtest_ar,
                         c"\"extra bits in varint\"".as_ptr(),
                         c"decoder.error().message()".as_ptr(),
@@ -44394,7 +43146,7 @@ impl DecoderTestReadLEBExhaustiveLastByteValidationTestTestBodyClosure {
     }
 
     #[inline]
-    pub unsafe fn call_isize<read_validated_auto: Copy, read_unvalidated_auto: Copy>(
+    pub unsafe fn call(
         this: *const Self,
         data: *mut u8,
         buf_size: usize,
@@ -44403,17 +43155,14 @@ impl DecoderTestReadLEBExhaustiveLastByteValidationTestTestBodyClosure {
         last: u8,
         is_valid: bool,
         expected: isize,
-        read_validated: read_validated_auto,
-        read_unvalidated: read_unvalidated_auto,
-    ) where
-        read_validated_auto: Call_5,
-        read_unvalidated_auto: Call_6,
-    {
+        read_validated: impl Fn(*const u8) -> pair<isize, u32> + Copy,
+        read_unvalidated: impl Fn(*const u8) -> pair<isize, u32> + Copy,
+    ) {
         rt::memset(data as *mut rt::c_void, pad as i32, buf_size);
         rt::memset(data as *mut rt::c_void, 0x80i32, max_len.wrapping_sub(1) as usize);
         *data.offset(max_len.wrapping_sub(1) as isize) = last;
         Decoder::reset_str(&raw mut (*(*this).this_).base.decoder, data, data.add(buf_size), 0);
-        let pair { first: res, second: len } = <read_validated_auto as Call_5>::call(&raw const read_validated, data);
+        let pair { first: res, second: len } = read_validated(data);
         if is_valid {
             {
                 rt::scoped!(
@@ -44428,20 +43177,16 @@ impl DecoderTestReadLEBExhaustiveLastByteValidationTestTestBodyClosure {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_2, Message);
-                        rt::temp!(t_3, basic_string<i8>);
+                        rt::temp!(t_3, string);
                         rt::temp!(t_4, AssertHelper);
                         Message::construct(t_2.p());
                         let a = t_2.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_4.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                                __size: 45,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                             821,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_3.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -44504,8 +43249,7 @@ impl DecoderTestReadLEBExhaustiveLastByteValidationTestTestBodyClosure {
                     }
                 }
             }
-            let pair { first: res_noval, second: len_noval } =
-                <read_unvalidated_auto as Call_6>::call(&raw const read_unvalidated, data);
+            let pair { first: res_noval, second: len_noval } = read_unvalidated(data);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 EqHelper::compare_isize(
@@ -44574,20 +43318,16 @@ impl DecoderTestReadLEBExhaustiveLastByteValidationTestTestBodyClosure {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_2, Message);
-                        rt::temp!(t_3, basic_string<i8>);
+                        rt::temp!(t_3, string);
                         rt::temp!(t_4, AssertHelper);
                         Message::construct(t_2.p());
                         let a = t_2.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_4.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                                __size: 45,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                             828,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_3.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -44634,7 +43374,7 @@ impl DecoderTestReadLEBExhaustiveLastByteValidationTestTestBodyClosure {
             } else {
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare::<[i8; 21], basic_string<i8>>(
+                    EqHelper::compare::<[i8; 21], string>(
                         &raw mut gtest_ar,
                         c"\"extra bits in varint\"".as_ptr(),
                         c"decoder.error().message()".as_ptr(),
@@ -44673,15 +43413,14 @@ impl DecoderTestReadLEBExhaustiveLastByteValidationTestTestBodyClosure {
         last: u8,
         is_valid: bool,
         expected: u32,
-        read_validated: DecoderTestReadLEBExhaustiveLastByteValidationTestTestBodyClosure_10,
-        read_unvalidated: DecoderTestReadLEBExhaustiveLastByteValidationTestTestBodyClosure_11,
+        read_validated: impl Fn(*const u8) -> pair<u32, u32> + Copy,
+        read_unvalidated: impl Fn(*const u8) -> pair<u32, u32> + Copy,
     ) {
         rt::memset(data as *mut rt::c_void, pad as i32, buf_size);
         rt::memset(data as *mut rt::c_void, 0x80i32, max_len.wrapping_sub(1) as usize);
         *data.offset(max_len.wrapping_sub(1) as isize) = last;
         Decoder::reset_str(&raw mut (*(*this).this_).base.decoder, data, data.add(buf_size), 0);
-        let pair { first: res, second: len } =
-            DecoderTestReadLEBExhaustiveLastByteValidationTestTestBodyClosure_10::call(&raw const read_validated, data);
+        let pair { first: res, second: len } = read_validated(data);
         if is_valid {
             {
                 rt::scoped!(
@@ -44696,20 +43435,16 @@ impl DecoderTestReadLEBExhaustiveLastByteValidationTestTestBodyClosure {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_2, Message);
-                        rt::temp!(t_3, basic_string<i8>);
+                        rt::temp!(t_3, string);
                         rt::temp!(t_4, AssertHelper);
                         Message::construct(t_2.p());
                         let a = t_2.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_4.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                                __size: 45,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                             821,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_3.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -44778,11 +43513,7 @@ impl DecoderTestReadLEBExhaustiveLastByteValidationTestTestBodyClosure {
                     }
                 }
             }
-            let pair { first: res_noval, second: len_noval } =
-                DecoderTestReadLEBExhaustiveLastByteValidationTestTestBodyClosure_11::call(
-                    &raw const read_unvalidated,
-                    data,
-                );
+            let pair { first: res_noval, second: len_noval } = read_unvalidated(data);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 EqHelper::compare_u32(
@@ -44851,20 +43582,16 @@ impl DecoderTestReadLEBExhaustiveLastByteValidationTestTestBodyClosure {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_2, Message);
-                        rt::temp!(t_3, basic_string<i8>);
+                        rt::temp!(t_3, string);
                         rt::temp!(t_4, AssertHelper);
                         Message::construct(t_2.p());
                         let a = t_2.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_4.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                                __size: 45,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
                             828,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_3.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -44911,7 +43638,271 @@ impl DecoderTestReadLEBExhaustiveLastByteValidationTestTestBodyClosure {
             } else {
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare::<[i8; 21], basic_string<i8>>(
+                    EqHelper::compare::<[i8; 21], string>(
+                        &raw mut gtest_ar,
+                        c"\"extra bits in varint\"".as_ptr(),
+                        c"decoder.error().message()".as_ptr(),
+                        rt::literal(b"extra bits in varint\0"),
+                        WasmError::message(Decoder::error(&raw const (*(*this).this_).base.decoder)),
+                    );
+                    let _gtest_ar = rt::guard(&raw mut gtest_ar);
+                    if !AssertionResult::to_bool(&raw const gtest_ar) {
+                        {
+                            rt::temp!(t_2, Message);
+                            rt::temp!(t_3, AssertHelper);
+                            Message::construct(t_2.p());
+                            let a = t_2.live() as *const Message;
+                            AssertHelper::construct(
+                                t_3.p(),
+                                TestPartResultType::NonFatalFailure,
+                                c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                                834,
+                                AssertionResult::failure_message(&raw const gtest_ar),
+                            );
+                            AssertHelper::assign(t_3.live(), a);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    #[inline]
+    pub unsafe fn call_usize(
+        this: *const Self,
+        data: *mut u8,
+        buf_size: usize,
+        pad: u8,
+        max_len: u32,
+        last: u8,
+        is_valid: bool,
+        expected: usize,
+        read_validated: impl Fn(*const u8) -> pair<usize, u32> + Copy,
+        read_unvalidated: impl Fn(*const u8) -> pair<usize, u32> + Copy,
+    ) {
+        rt::memset(data as *mut rt::c_void, pad as i32, buf_size);
+        rt::memset(data as *mut rt::c_void, 0x80i32, max_len.wrapping_sub(1) as usize);
+        *data.offset(max_len.wrapping_sub(1) as isize) = last;
+        Decoder::reset_str(&raw mut (*(*this).this_).base.decoder, data, data.add(buf_size), 0);
+        let pair { first: res, second: len } = read_validated(data);
+        if is_valid {
+            {
+                rt::scoped!(
+                    AssertionResultExpectation,
+                    gtest_are_ = AssertionResultExpectation {
+                        assertion_result: AssertionResult::from_bool(Decoder::ok(
+                            &raw const (*(*this).this_).base.decoder
+                        )),
+                        expected_result: true
+                    }
+                );
+                if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
+                    {
+                        rt::temp!(t_2, Message);
+                        rt::temp!(t_3, string);
+                        rt::temp!(t_4, AssertHelper);
+                        Message::construct(t_2.p());
+                        let a = t_2.live() as *const Message;
+                        AssertHelper::construct_string_view(
+                            t_4.p(),
+                            TestPartResultType::NonFatalFailure,
+                            string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
+                            821,
+                            string::to_string_view({
+                                get_bool_assertion_failure_message(
+                                    t_3.p(),
+                                    &raw const gtest_are_.assertion_result,
+                                    c"decoder.ok()".as_ptr(),
+                                    c"false".as_ptr(),
+                                    c"true".as_ptr(),
+                                );
+                                t_3.live()
+                            }),
+                        );
+                        AssertHelper::assign(t_4.live(), a);
+                    }
+                }
+            }
+            {
+                let mut gtest_ar = rt::room!(AssertionResult);
+                EqHelper::compare::<usize, usize>(
+                    &raw mut gtest_ar,
+                    c"expected".as_ptr(),
+                    c"res".as_ptr(),
+                    &raw const expected,
+                    &raw const res,
+                );
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
+                if !AssertionResult::to_bool(&raw const gtest_ar) {
+                    {
+                        rt::temp!(t_2, Message);
+                        rt::temp!(t_3, AssertHelper);
+                        Message::construct(t_2.p());
+                        let a = t_2.live() as *const Message;
+                        AssertHelper::construct(
+                            t_3.p(),
+                            TestPartResultType::NonFatalFailure,
+                            c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            822,
+                            AssertionResult::failure_message(&raw const gtest_ar),
+                        );
+                        AssertHelper::assign(t_3.live(), a);
+                    }
+                }
+            }
+            {
+                let mut gtest_ar = rt::room!(AssertionResult);
+                EqHelper::compare_u32(
+                    &raw mut gtest_ar,
+                    c"max_len".as_ptr(),
+                    c"len".as_ptr(),
+                    &raw const max_len,
+                    &raw const len,
+                );
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
+                if !AssertionResult::to_bool(&raw const gtest_ar) {
+                    {
+                        rt::temp!(t_2, Message);
+                        rt::temp!(t_3, AssertHelper);
+                        Message::construct(t_2.p());
+                        let a = t_2.live() as *const Message;
+                        AssertHelper::construct(
+                            t_3.p(),
+                            TestPartResultType::NonFatalFailure,
+                            c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            823,
+                            AssertionResult::failure_message(&raw const gtest_ar),
+                        );
+                        AssertHelper::assign(t_3.live(), a);
+                    }
+                }
+            }
+            let pair { first: res_noval, second: len_noval } = read_unvalidated(data);
+            {
+                let mut gtest_ar = rt::room!(AssertionResult);
+                EqHelper::compare::<usize, usize>(
+                    &raw mut gtest_ar,
+                    c"expected".as_ptr(),
+                    c"res_noval".as_ptr(),
+                    &raw const expected,
+                    &raw const res_noval,
+                );
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
+                if !AssertionResult::to_bool(&raw const gtest_ar) {
+                    {
+                        rt::temp!(t_3, Message);
+                        rt::temp!(t_4, AssertHelper);
+                        Message::construct(t_3.p());
+                        let a = t_3.live() as *const Message;
+                        AssertHelper::construct(
+                            t_4.p(),
+                            TestPartResultType::NonFatalFailure,
+                            c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            825,
+                            AssertionResult::failure_message(&raw const gtest_ar),
+                        );
+                        AssertHelper::assign(t_4.live(), a);
+                    }
+                }
+            }
+            {
+                let mut gtest_ar = rt::room!(AssertionResult);
+                EqHelper::compare_u32(
+                    &raw mut gtest_ar,
+                    c"max_len".as_ptr(),
+                    c"len_noval".as_ptr(),
+                    &raw const max_len,
+                    &raw const len_noval,
+                );
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
+                if !AssertionResult::to_bool(&raw const gtest_ar) {
+                    {
+                        rt::temp!(t_3, Message);
+                        rt::temp!(t_4, AssertHelper);
+                        Message::construct(t_3.p());
+                        let a = t_3.live() as *const Message;
+                        AssertHelper::construct(
+                            t_4.p(),
+                            TestPartResultType::NonFatalFailure,
+                            c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            826,
+                            AssertionResult::failure_message(&raw const gtest_ar),
+                        );
+                        AssertHelper::assign(t_4.live(), a);
+                    }
+                }
+            }
+        } else {
+            {
+                rt::scoped!(
+                    AssertionResultExpectation,
+                    gtest_are_ = AssertionResultExpectation {
+                        assertion_result: AssertionResult::from_bool(Decoder::ok(
+                            &raw const (*(*this).this_).base.decoder
+                        )),
+                        expected_result: false
+                    }
+                );
+                if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
+                    {
+                        rt::temp!(t_2, Message);
+                        rt::temp!(t_3, string);
+                        rt::temp!(t_4, AssertHelper);
+                        Message::construct(t_2.p());
+                        let a = t_2.live() as *const Message;
+                        AssertHelper::construct_string_view(
+                            t_4.p(),
+                            TestPartResultType::NonFatalFailure,
+                            string_view::of(c"../../test/unittests/wasm/decoder-unittest.cc"),
+                            828,
+                            string::to_string_view({
+                                get_bool_assertion_failure_message(
+                                    t_3.p(),
+                                    &raw const gtest_are_.assertion_result,
+                                    c"decoder.ok()".as_ptr(),
+                                    c"true".as_ptr(),
+                                    c"false".as_ptr(),
+                                );
+                                t_3.live()
+                            }),
+                        );
+                        AssertHelper::assign(t_4.live(), a);
+                    }
+                }
+            }
+            {
+                let mut gtest_ar = rt::room!(AssertionResult);
+                EqHelper::compare_u32(
+                    &raw mut gtest_ar,
+                    c"max_len - 1".as_ptr(),
+                    c"decoder.error().offset()".as_ptr(),
+                    &max_len.wrapping_sub(1),
+                    &WasmError::offset(Decoder::error(&raw const (*(*this).this_).base.decoder)),
+                );
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
+                if !AssertionResult::to_bool(&raw const gtest_ar) {
+                    {
+                        rt::temp!(t_2, Message);
+                        rt::temp!(t_3, AssertHelper);
+                        Message::construct(t_2.p());
+                        let a = t_2.live() as *const Message;
+                        AssertHelper::construct(
+                            t_3.p(),
+                            TestPartResultType::NonFatalFailure,
+                            c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            829,
+                            AssertionResult::failure_message(&raw const gtest_ar),
+                        );
+                        AssertHelper::assign(t_3.live(), a);
+                    }
+                }
+            }
+            if (last & 0x80) != 0 {
+                expect_that!(WasmError::message(Decoder::error(&raw const (*(*this).this_).base.decoder)));
+            } else {
+                {
+                    let mut gtest_ar = rt::room!(AssertionResult);
+                    EqHelper::compare::<[i8; 21], string>(
                         &raw mut gtest_ar,
                         c"\"extra bits in varint\"".as_ptr(),
                         c"decoder.error().message()".as_ptr(),
@@ -44941,174 +43932,12 @@ impl DecoderTestReadLEBExhaustiveLastByteValidationTestTestBodyClosure {
     }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DecoderTestReadLEBExhaustiveLastByteValidationTestTestBodyClosure_10 {
-    pub this_: *mut DecoderTestReadLEBExhaustiveLastByteValidationTest,
-}
-
-impl DecoderTestReadLEBExhaustiveLastByteValidationTestTestBodyClosure_10 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, p: *const u8) -> pair<u32, u32> {
-        Decoder::read_u32v::<*const i8, FullValidationTag>(&raw mut (*(*this).this_).base.decoder, p, c"LEB32".as_ptr())
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DecoderTestReadLEBExhaustiveLastByteValidationTestTestBodyClosure_11 {
-    pub this_: *mut DecoderTestReadLEBExhaustiveLastByteValidationTest,
-}
-
-impl DecoderTestReadLEBExhaustiveLastByteValidationTestTestBodyClosure_11 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, p: *const u8) -> pair<u32, u32> {
-        Decoder::read_u32v::<DecoderNoName, NoValidationTag>(
-            &raw mut (*(*this).this_).base.decoder,
-            p,
-            DecoderNoName::new(c"LEB32".as_ptr()),
-        )
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DecoderTestReadLEBExhaustiveLastByteValidationTestTestBodyClosure_2 {
-    pub this_: *mut DecoderTestReadLEBExhaustiveLastByteValidationTest,
-}
-
-impl DecoderTestReadLEBExhaustiveLastByteValidationTestTestBodyClosure_2 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, p: *const u8) -> pair<i32, u32> {
-        Decoder::read_i32v::<*const i8, FullValidationTag>(
-            &raw mut (*(*this).this_).base.decoder,
-            p,
-            c"signed LEB32".as_ptr(),
-        )
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DecoderTestReadLEBExhaustiveLastByteValidationTestTestBodyClosure_3 {
-    pub this_: *mut DecoderTestReadLEBExhaustiveLastByteValidationTest,
-}
-
-impl DecoderTestReadLEBExhaustiveLastByteValidationTestTestBodyClosure_3 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, p: *const u8) -> pair<i32, u32> {
-        Decoder::read_i32v::<DecoderNoName, NoValidationTag>(
-            &raw mut (*(*this).this_).base.decoder,
-            p,
-            DecoderNoName::new(c"signed LEB32".as_ptr()),
-        )
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DecoderTestReadLEBExhaustiveLastByteValidationTestTestBodyClosure_4 {
-    pub this_: *mut DecoderTestReadLEBExhaustiveLastByteValidationTest,
-}
-
-impl DecoderTestReadLEBExhaustiveLastByteValidationTestTestBodyClosure_4 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, p: *const u8) -> pair<isize, u32> {
-        Decoder::read_i33v::<*const i8, FullValidationTag>(
-            &raw mut (*(*this).this_).base.decoder,
-            p,
-            c"signed LEB33".as_ptr(),
-        )
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DecoderTestReadLEBExhaustiveLastByteValidationTestTestBodyClosure_5 {
-    pub this_: *mut DecoderTestReadLEBExhaustiveLastByteValidationTest,
-}
-
-impl DecoderTestReadLEBExhaustiveLastByteValidationTestTestBodyClosure_5 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, p: *const u8) -> pair<isize, u32> {
-        Decoder::read_i33v::<DecoderNoName, NoValidationTag>(
-            &raw mut (*(*this).this_).base.decoder,
-            p,
-            DecoderNoName::new(c"signed LEB33".as_ptr()),
-        )
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DecoderTestReadLEBExhaustiveLastByteValidationTestTestBodyClosure_6 {
-    pub this_: *mut DecoderTestReadLEBExhaustiveLastByteValidationTest,
-}
-
-impl DecoderTestReadLEBExhaustiveLastByteValidationTestTestBodyClosure_6 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, p: *const u8) -> pair<usize, u32> {
-        Decoder::read_u64v::<*const i8, FullValidationTag>(&raw mut (*(*this).this_).base.decoder, p, c"LEB64".as_ptr())
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DecoderTestReadLEBExhaustiveLastByteValidationTestTestBodyClosure_7 {
-    pub this_: *mut DecoderTestReadLEBExhaustiveLastByteValidationTest,
-}
-
-impl DecoderTestReadLEBExhaustiveLastByteValidationTestTestBodyClosure_7 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, p: *const u8) -> pair<usize, u32> {
-        Decoder::read_u64v::<DecoderNoName, NoValidationTag>(
-            &raw mut (*(*this).this_).base.decoder,
-            p,
-            DecoderNoName::new(c"LEB64".as_ptr()),
-        )
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DecoderTestReadLEBExhaustiveLastByteValidationTestTestBodyClosure_8 {
-    pub this_: *mut DecoderTestReadLEBExhaustiveLastByteValidationTest,
-}
-
-impl DecoderTestReadLEBExhaustiveLastByteValidationTestTestBodyClosure_8 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, p: *const u8) -> pair<isize, u32> {
-        Decoder::read_i64v::<*const i8, FullValidationTag>(
-            &raw mut (*(*this).this_).base.decoder,
-            p,
-            c"signed LEB64".as_ptr(),
-        )
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DecoderTestReadLEBExhaustiveLastByteValidationTestTestBodyClosure_9 {
-    pub this_: *mut DecoderTestReadLEBExhaustiveLastByteValidationTest,
-}
-
-impl DecoderTestReadLEBExhaustiveLastByteValidationTestTestBodyClosure_9 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, p: *const u8) -> pair<isize, u32> {
-        Decoder::read_i64v::<DecoderNoName, NoValidationTag>(
-            &raw mut (*(*this).this_).base.decoder,
-            p,
-            DecoderNoName::new(c"signed LEB64".as_ptr()),
-        )
-    }
-}
-
 impl DecoderTestReadLEBExhaustiveLastByteValidationTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         DecoderTest::construct(this as *mut DecoderTest);
         *(this as *mut *const rt::Table) =
-            &raw const DECODER_TEST_READ_LEB_EXHAUSTIVE_LAST_BYTE_VALIDATION_TEST_VTABLE.0.0.slots as *const rt::Table;
+            rt::table!(DECODER_TEST_READ_LEB_EXHAUSTIVE_LAST_BYTE_VALIDATION_TEST_VTABLE);
         // Exhaustively checks all 256 possible final-byte values at maximum LEB length
         // (5th byte for 32/33-bit, 10th byte for 64-bit) across both the < 8-byte
         // fallback path (buf_size == 5) and the >= 8-byte SWAR path (buf_size >= 8),
@@ -45147,75 +43976,3 @@ pub static DECODER_TEST_READ_LEB_EXHAUSTIVE_LAST_BYTE_VALIDATION_TEST_VTABLE: rt
         setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
     },
 },));
-
-pub trait Call_3<T>: Sized {
-    unsafe fn call(this: *const Self, p: *const u8) -> pair<T, u32>;
-}
-
-impl Call_3<i32> for DecoderTestReadLEBExhaustiveLastByteValidationTestTestBodyClosure_2 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, p: *const u8) -> pair<i32, u32> {
-        DecoderTestReadLEBExhaustiveLastByteValidationTestTestBodyClosure_2::call(this, p)
-    }
-}
-
-pub trait Call_4<T>: Sized {
-    unsafe fn call(this: *const Self, p: *const u8) -> pair<T, u32>;
-}
-
-impl Call_4<i32> for DecoderTestReadLEBExhaustiveLastByteValidationTestTestBodyClosure_3 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, p: *const u8) -> pair<i32, u32> {
-        DecoderTestReadLEBExhaustiveLastByteValidationTestTestBodyClosure_3::call(this, p)
-    }
-}
-
-pub trait Call_5: Sized {
-    unsafe fn call(this: *const Self, p: *const u8) -> pair<isize, u32>;
-}
-
-impl Call_5 for DecoderTestReadLEBExhaustiveLastByteValidationTestTestBodyClosure_4 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, p: *const u8) -> pair<isize, u32> {
-        DecoderTestReadLEBExhaustiveLastByteValidationTestTestBodyClosure_4::call(this, p)
-    }
-}
-
-pub trait Call_6: Sized {
-    unsafe fn call(this: *const Self, p: *const u8) -> pair<isize, u32>;
-}
-
-impl Call_6 for DecoderTestReadLEBExhaustiveLastByteValidationTestTestBodyClosure_5 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, p: *const u8) -> pair<isize, u32> {
-        DecoderTestReadLEBExhaustiveLastByteValidationTestTestBodyClosure_5::call(this, p)
-    }
-}
-
-impl Call_3<usize> for DecoderTestReadLEBExhaustiveLastByteValidationTestTestBodyClosure_6 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, p: *const u8) -> pair<usize, u32> {
-        DecoderTestReadLEBExhaustiveLastByteValidationTestTestBodyClosure_6::call(this, p)
-    }
-}
-
-impl Call_4<usize> for DecoderTestReadLEBExhaustiveLastByteValidationTestTestBodyClosure_7 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, p: *const u8) -> pair<usize, u32> {
-        DecoderTestReadLEBExhaustiveLastByteValidationTestTestBodyClosure_7::call(this, p)
-    }
-}
-
-impl Call_5 for DecoderTestReadLEBExhaustiveLastByteValidationTestTestBodyClosure_8 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, p: *const u8) -> pair<isize, u32> {
-        DecoderTestReadLEBExhaustiveLastByteValidationTestTestBodyClosure_8::call(this, p)
-    }
-}
-
-impl Call_6 for DecoderTestReadLEBExhaustiveLastByteValidationTestTestBodyClosure_9 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, p: *const u8) -> pair<isize, u32> {
-        DecoderTestReadLEBExhaustiveLastByteValidationTestTestBodyClosure_9::call(this, p)
-    }
-}

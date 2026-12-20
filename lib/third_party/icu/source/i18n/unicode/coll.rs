@@ -23,7 +23,6 @@ use crate::lib::third_party::icu::source::i18n::unicode::ucol::{
 };
 use crate::opaque::CollationKey;
 
-// *
 // The <code>Collator</code> class performs locale-sensitive string
 // comparison.<br>
 // You use this class to build searching and sorting routines for natural
@@ -111,7 +110,6 @@ pub struct Collator {
 
 // Collator public enums -----------------------------------------------
 
-/// *
 /// Base letter represents a primary difference. Set comparison level to
 /// PRIMARY to ignore secondary and tertiary differences.<br>
 /// Use this to set the strength of a Collator object.<br>
@@ -152,7 +150,6 @@ impl Collator {
 // Cannot use #ifndef U_HIDE_DEPRECATED_API for the following, it is
 // used by virtual methods that cannot have that conditional.
 
-/// *
 /// LESS is returned if source string is compared to be less than target
 /// string in the compare() method.
 /// EQUAL is returned if source string is compared to be equal to target

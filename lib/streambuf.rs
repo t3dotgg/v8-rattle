@@ -9,8 +9,8 @@
 //
 // From third_party/libc++/src/include/streambuf
 
-use crate::imports::{__libcpp_verbose_abort, basic_streambuf_vtable, construct_12, construct_copy_locale, destroy_40};
-use crate::lib::ios::{fpos, ios_base_seekdir};
+use crate::imports::{__libcpp_verbose_abort, basic_streambuf_vtable, construct_12, construct_copy_locale, dispose_39};
+use crate::lib::ios::{ios_base_seekdir, streampos};
 use crate::lib::locale_dir::locale;
 use crate::lib::memory::__is_valid_range;
 use crate::lib::string::CharTraitsI8;
@@ -18,7 +18,7 @@ use crate::lib::utility::{__make_scope_guard, __scope_guard};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct basic_streambuf {
+pub struct streambuf {
     pub vptr: *const rt::Table,
     pub __loc: locale,
     pub __get_area: GetArea,
@@ -41,30 +41,30 @@ pub struct PutArea {
     pub __end: *mut i8,
 }
 
-impl basic_streambuf {
+impl streambuf {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         (*this).vptr = (basic_streambuf_vtable.p() as *const usize).add(2) as *const rt::Table;
-        destroy_40(&raw mut (*this).__loc);
+        dispose_39(&raw mut (*this).__loc);
     }
 
     #[inline]
     pub unsafe fn getloc(ret: *mut locale, this: *const Self) { construct_copy_locale(ret, &raw const (*this).__loc); }
 
     #[inline]
-    pub unsafe fn pubseekoff(this: *mut Self, __off: i64, __way: ios_base_seekdir, __which: u32) -> fpos {
-        ((**(this as *const *const BasicStreambufVtable)).seekoff)(this, __off, __way, __which)
+    pub unsafe fn pubseekoff(this: *mut Self, __off: i64, __way: ios_base_seekdir, __which: u32) -> streampos {
+        ((**(this as *const *const StreambufVtable)).seekoff)(this, __off, __way, __which)
     }
 
     #[inline]
-    pub unsafe fn pubsync(this: *mut Self) -> i32 { ((**(this as *const *const BasicStreambufVtable)).sync)(this) }
+    pub unsafe fn pubsync(this: *mut Self) -> i32 { ((**(this as *const *const StreambufVtable)).sync)(this) }
 
     #[inline]
     pub unsafe fn sbumpc(this: *mut Self) -> i32 {
         let mut guard = rt::room!(__scope_guard<SbumpcClosure>);
         __make_scope_guard::<SbumpcClosure>(&raw mut guard, SbumpcClosure { this_: this });
         if Self::gptr(this) == Self::egptr(this) {
-            return ((**(this as *const *const BasicStreambufVtable)).uflow)(this);
+            return ((**(this as *const *const StreambufVtable)).uflow)(this);
         }
         let c: i32 = CharTraitsI8::to_int_type(*Self::gptr(this));
         Self::gbump(this, 1);
@@ -76,14 +76,14 @@ impl basic_streambuf {
         let mut guard = rt::room!(__scope_guard<SgetcClosure>);
         __make_scope_guard::<SgetcClosure>(&raw mut guard, SgetcClosure { this_: this });
         if Self::gptr(this) == Self::egptr(this) {
-            return ((**(this as *const *const BasicStreambufVtable)).underflow)(this);
+            return ((**(this as *const *const StreambufVtable)).underflow)(this);
         }
         CharTraitsI8::to_int_type(*Self::gptr(this))
     }
 
     #[inline]
     pub unsafe fn sputn(this: *mut Self, __s: *const i8, __n: isize) -> isize {
-        ((**(this as *const *const BasicStreambufVtable)).xsputn)(this, __s, __n)
+        ((**(this as *const *const StreambufVtable)).xsputn)(this, __s, __n)
     }
 
     #[inline]
@@ -169,10 +169,10 @@ impl basic_streambuf {
     pub unsafe fn setbuf(this: *mut Self, p1: *mut i8, p2: isize) -> *mut Self { this }
 
     #[inline]
-    pub unsafe fn seekoff(this: *mut Self, p1: i64, p2: ios_base_seekdir, p3: u32) -> fpos { fpos::new(-1) }
+    pub unsafe fn seekoff(this: *mut Self, p1: i64, p2: ios_base_seekdir, p3: u32) -> streampos { streampos::new(-1) }
 
     #[inline]
-    pub unsafe fn seekpos(this: *mut Self, p1: fpos, p2: u32) -> fpos { fpos::new(-1) }
+    pub unsafe fn seekpos(this: *mut Self, p1: streampos, p2: u32) -> streampos { streampos::new(-1) }
 
     #[inline]
     pub unsafe fn sync(this: *mut Self) -> i32 { 0 }
@@ -196,7 +196,7 @@ impl basic_streambuf {
                 i = i.wrapping_add(len);
                 Self::gbump(this, len as i32);
             } else {
-                c = ((**(this as *const *const BasicStreambufVtable)).uflow)(this);
+                c = ((**(this as *const *const StreambufVtable)).uflow)(this);
                 if c != CharTraitsI8::eof() {
                     *__s = CharTraitsI8::to_char_type(c);
                     __s = __s.add(1);
@@ -216,7 +216,7 @@ impl basic_streambuf {
     pub unsafe fn uflow(this: *mut Self) -> i32 {
         let mut guard = rt::room!(__scope_guard<UflowClosure>);
         __make_scope_guard::<UflowClosure>(&raw mut guard, UflowClosure { this_: this });
-        if ((**(this as *const *const BasicStreambufVtable)).underflow)(this) == CharTraitsI8::eof() {
+        if ((**(this as *const *const StreambufVtable)).underflow)(this) == CharTraitsI8::eof() {
             return CharTraitsI8::eof();
         }
         let c: i32 = CharTraitsI8::to_int_type(*Self::gptr(this));
@@ -236,7 +236,7 @@ impl basic_streambuf {
         let mut i: isize = 0;
         while i < __n {
             if Self::pptr(this) >= Self::epptr(this) {
-                if ((**(this as *const *const BasicStreambufVtable)).overflow)(this, CharTraitsI8::to_int_type(*__s))
+                if ((**(this as *const *const StreambufVtable)).overflow)(this, CharTraitsI8::to_int_type(*__s))
                     == CharTraitsI8::eof()
                 {
                     break;
@@ -258,53 +258,53 @@ impl basic_streambuf {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SbumpcClosure {
-    pub this_: *mut basic_streambuf,
+    pub this_: *mut streambuf,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SgetcClosure {
-    pub this_: *mut basic_streambuf,
+    pub this_: *mut streambuf,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct XsgetnClosure {
-    pub this_: *mut basic_streambuf,
+    pub this_: *mut streambuf,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UflowClosure {
-    pub this_: *mut basic_streambuf,
+    pub this_: *mut streambuf,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct XsputnClosure {
-    pub this_: *mut basic_streambuf,
+    pub this_: *mut streambuf,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BasicStreambufVtable {
-    pub destroy: unsafe extern "C" fn(*mut basic_streambuf),
-    pub delete: unsafe extern "C" fn(*mut basic_streambuf),
-    pub imbue: unsafe extern "C" fn(*mut basic_streambuf, *const locale),
-    pub setbuf: unsafe extern "C" fn(*mut basic_streambuf, *mut i8, isize) -> *mut basic_streambuf,
-    pub seekoff: unsafe extern "C" fn(*mut basic_streambuf, i64, ios_base_seekdir, u32) -> fpos,
-    pub seekpos: unsafe extern "C" fn(*mut basic_streambuf, fpos, u32) -> fpos,
-    pub sync: unsafe extern "C" fn(*mut basic_streambuf) -> i32,
-    pub showmanyc: unsafe extern "C" fn(*mut basic_streambuf) -> isize,
-    pub xsgetn: unsafe extern "C" fn(*mut basic_streambuf, *mut i8, isize) -> isize,
-    pub underflow: unsafe extern "C" fn(*mut basic_streambuf) -> i32,
-    pub uflow: unsafe extern "C" fn(*mut basic_streambuf) -> i32,
-    pub pbackfail: unsafe extern "C" fn(*mut basic_streambuf, i32) -> i32,
-    pub xsputn: unsafe extern "C" fn(*mut basic_streambuf, *const i8, isize) -> isize,
-    pub overflow: unsafe extern "C" fn(*mut basic_streambuf, i32) -> i32,
+pub struct StreambufVtable {
+    pub destroy: unsafe extern "C" fn(*mut streambuf),
+    pub delete: unsafe extern "C" fn(*mut streambuf),
+    pub imbue: unsafe extern "C" fn(*mut streambuf, *const locale),
+    pub setbuf: unsafe extern "C" fn(*mut streambuf, *mut i8, isize) -> *mut streambuf,
+    pub seekoff: unsafe extern "C" fn(*mut streambuf, i64, ios_base_seekdir, u32) -> streampos,
+    pub seekpos: unsafe extern "C" fn(*mut streambuf, streampos, u32) -> streampos,
+    pub sync: unsafe extern "C" fn(*mut streambuf) -> i32,
+    pub showmanyc: unsafe extern "C" fn(*mut streambuf) -> isize,
+    pub xsgetn: unsafe extern "C" fn(*mut streambuf, *mut i8, isize) -> isize,
+    pub underflow: unsafe extern "C" fn(*mut streambuf) -> i32,
+    pub uflow: unsafe extern "C" fn(*mut streambuf) -> i32,
+    pub pbackfail: unsafe extern "C" fn(*mut streambuf, i32) -> i32,
+    pub xsputn: unsafe extern "C" fn(*mut streambuf, *const i8, isize) -> isize,
+    pub overflow: unsafe extern "C" fn(*mut streambuf, i32) -> i32,
 }
 
-impl rt::Destroy for basic_streambuf {
+impl rt::Destroy for streambuf {
     #[inline(always)]
-    unsafe fn destroy(this: *mut basic_streambuf) { basic_streambuf::destroy(this) }
+    unsafe fn destroy(this: *mut streambuf) { streambuf::destroy(this) }
 }

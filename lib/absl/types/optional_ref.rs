@@ -59,24 +59,22 @@
 // From third_party/abseil-cpp/absl/types/optional_ref.h
 
 use crate::lib::optional::nullopt_t;
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::basic_string_view;
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct optional_ref {
-    pub ptr: *mut basic_string_view<i8, CharTraitsI8>,
+    pub ptr: *mut string_view,
 }
 
 impl optional_ref {
     #[inline]
-    pub unsafe fn new(p1: nullopt_t) -> Self {
-        Self { ptr: std::ptr::null_mut::<basic_string_view<i8, CharTraitsI8>>() }
-    }
+    pub unsafe fn new(p1: nullopt_t) -> Self { Self { ptr: std::ptr::null_mut::<string_view>() } }
 
     /// Constructor given a concrete value.
     #[inline]
-    pub unsafe fn from_string_view(input: *mut basic_string_view<i8, CharTraitsI8>) -> Self { Self { ptr: input } }
+    pub unsafe fn from_string_view(input: *mut string_view) -> Self { Self { ptr: input } }
 
     /// Determines whether the `optional_ref` contains a value. Returns `false` if
     /// and only if `*this` is empty.
@@ -85,8 +83,8 @@ impl optional_ref {
 
     /// Returns the value iff *this has a value, otherwise returns `default_value`.
     #[inline]
-    pub unsafe fn value_or(self, default_value: *const basic_string<i8>) -> basic_string_view<i8, CharTraitsI8> {
+    pub unsafe fn value_or(self, default_value: *const string) -> string_view {
         // Instantiate std::optional<T>::value_or(U) to trigger its static_asserts.
-        if !self.ptr.is_null() { *self.ptr } else { <basic_string<i8>>::to_string_view(default_value) }
+        if !self.ptr.is_null() { *self.ptr } else { string::to_string_view(default_value) }
     }
 }

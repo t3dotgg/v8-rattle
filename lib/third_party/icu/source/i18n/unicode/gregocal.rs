@@ -27,7 +27,6 @@
 
 use crate::lib::third_party::icu::source::i18n::unicode::calendar::Calendar;
 
-/// *
 /// Concrete class which provides the standard calendar used by most of the world.
 /// <P>
 /// The standard (Gregorian) calendar has 2 eras, BC and AD.
@@ -139,26 +138,21 @@ use crate::lib::third_party::icu::source::i18n::unicode::calendar::Calendar;
 #[derive(Clone, Copy)]
 pub struct GregorianCalendar {
     pub base: Calendar,
-    /// *
     /// The point at which the Gregorian calendar rules are used, measured in
     /// milliseconds from the standard epoch.  Default is October 15, 1582
     /// (Gregorian) 00:00:00 UTC, that is, October 4, 1582 (Julian) is followed
     /// by October 15, 1582 (Gregorian).  This corresponds to Julian day number
     /// 2299161. This is measured from the standard epoch, not in Julian Days.
     pub f_gregorian_cutover: f64,
-    /// *
     /// Julian day number of the Gregorian cutover
     pub f_cutover_julian_day: i32,
-    /// *
     /// The year of the gregorianCutover, with 0 representing
     /// 1 BC, -1 representing 2 BC, etc.
     /// = 1582;
     pub f_gregorian_cutover_year: i32,
-    /// *
     /// Used by handleComputeJulianDay() and handleComputeMonthStart().
     /// Temporary field indicating whether the calendar is currently Gregorian as opposed to Julian.
     pub f_is_gregorian: i8,
-    /// *
     /// Used by handleComputeJulianDay() and handleComputeMonthStart().
     /// Temporary field indicating that the sense of the gregorian cutover should be inverted
     /// to handle certain calculations on and around the cutover date.

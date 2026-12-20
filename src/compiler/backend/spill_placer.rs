@@ -7,11 +7,11 @@
 use crate::src::base::bits_iterator::{BitsIterator, iterate_bits};
 use crate::src::compiler::backend::instruction::{GapPosition, InstructionBlock, InstructionSequence, RpoNumber};
 use crate::src::compiler::backend::register_allocator::{
-    DoubleEndedSplitVector, LifetimePosition, LiveRange, RegisterAllocationData, TopLevelLiveRange, UseInterval,
-    UsePosition, UsePositionType,
+    LifetimePosition, LiveRange, RegisterAllocationData, TopLevelLiveRange, UseIntervalVector, UsePosition,
+    UsePositionType,
 };
 use crate::src::zone::zone::Zone;
-use crate::src::zone::zone_containers::ZoneVector;
+use crate::src::zone::zone_containers::{InstructionBlocks, ZoneVector};
 
 /// SpillPlacer is an implementation of an algorithm to find optimal spill
 /// insertion positions, where optimal is defined as:
@@ -156,10 +156,7 @@ impl SpillPlacer {
             if LiveRange::spilled(child) {
                 // Add every block that contains part of this live range.
                 let range_2 = LiveRange::intervals(child);
-                for interval in rt::each(
-                    DoubleEndedSplitVector::<UseInterval>::begin_const(range_2),
-                    DoubleEndedSplitVector::<UseInterval>::end_const(range_2),
-                ) {
+                for interval in rt::each(UseIntervalVector::begin(range_2), UseIntervalVector::end(range_2)) {
                     let mut start_block = InstructionBlock::rpo_number(InstructionSequence::get_instruction_block(
                         code,
                         (*interval).start().to_instruction_index(),
@@ -183,7 +180,7 @@ impl SpillPlacer {
                     while start_block.le(end_block) {
                         Self::set_spill_required(
                             this,
-                            InstructionSequence::instruction_block_at(code, start_block),
+                            InstructionSequence::instruction_block_at_mut(code, start_block),
                             TopLevelLiveRange::vreg(range),
                             top_start_block_number,
                         );
@@ -339,19 +336,8 @@ pub trait UpdateBitDataWithMask<const SET_ONES: bool>: Sized {
     unsafe fn update_bit_data_with_mask(data: usize, mask: usize) -> usize;
 }
 
-impl UpdateBitDataWithMask<false> for SpillPlacerEntry {
-    #[inline(always)]
-    unsafe fn update_bit_data_with_mask(data: usize, mask: usize) -> usize {
-        SpillPlacerEntry::update_bit_data_with_mask_no_set_ones(data, mask)
-    }
-}
-
-impl UpdateBitDataWithMask<true> for SpillPlacerEntry {
-    #[inline(always)]
-    unsafe fn update_bit_data_with_mask(data: usize, mask: usize) -> usize {
-        SpillPlacerEntry::update_bit_data_with_mask_set_ones(data, mask)
-    }
-}
+rt::forward!(SpillPlacerEntry as UpdateBitDataWithMask<false>: update_bit_data_with_mask(data: usize, mask: usize) -> usize = Self::update_bit_data_with_mask_no_set_ones);
+rt::forward!(SpillPlacerEntry as UpdateBitDataWithMask<true>: update_bit_data_with_mask(data: usize, mask: usize) -> usize = Self::update_bit_data_with_mask_set_ones);
 
 impl SpillPlacer {
     /// While initializing data for a range, returns the index within each Entry
@@ -365,12 +351,12 @@ impl SpillPlacer {
                 // values that use SpillPlacer.
                 (*this).entries = Zone::allocate_array::<SpillPlacerEntry>(
                     (*this).zone,
-                    ZoneVector::<*mut InstructionBlock>::size(InstructionSequence::instruction_blocks(
-                        RegisterAllocationData::code(Self::data(this)),
-                    )),
+                    InstructionBlocks::size(InstructionSequence::instruction_blocks(RegisterAllocationData::code(
+                        Self::data(this),
+                    ))),
                 );
                 let mut i: usize = 0;
-                while i < ZoneVector::<*mut InstructionBlock>::size(InstructionSequence::instruction_blocks(
+                while i < InstructionBlocks::size(InstructionSequence::instruction_blocks(
                     RegisterAllocationData::code(Self::data(this)),
                 )) {
                     rt::new_at((*this).entries.add(i), SpillPlacerEntry::new());
@@ -438,7 +424,7 @@ impl SpillPlacer {
             while InstructionBlock::loop_header(block).is_valid()
                 && InstructionBlock::loop_header(block).gt(top_start_block)
             {
-                block = InstructionSequence::instruction_block_at(
+                block = InstructionSequence::instruction_block_at_mut(
                     RegisterAllocationData::code(Self::data(this)),
                     InstructionBlock::loop_header(block),
                 );
@@ -466,21 +452,20 @@ impl SpillPlacer {
         let mut i = (*this).last_block.to_int();
         while i >= (*this).first_block.to_int() {
             let block_id = RpoNumber::from_int(i);
-            let block = *ZoneVector::<*mut InstructionBlock>::index_const(
-                InstructionSequence::instruction_blocks(code),
-                i as usize,
-            );
+            let block = *InstructionBlocks::index(InstructionSequence::instruction_blocks(code), i as usize);
             let entry = (*this).entries.offset(i as isize);
             // State that will be accumulated from successors.
             let mut spill_required_in_non_deferred_successor: usize = 0;
             let mut spill_required_in_deferred_successor: usize = 0;
-            let range = InstructionBlock::successors(block);
-            for successor_id in rt::values(ZoneVector::<RpoNumber>::begin(range), ZoneVector::<RpoNumber>::end(range)) {
+            let range = InstructionBlock::successors_mut(block);
+            for successor_id in
+                rt::values(ZoneVector::<RpoNumber>::begin_mut(range), ZoneVector::<RpoNumber>::end_mut(range))
+            {
                 // Ignore loop back-edges.
                 if successor_id.le(block_id) {
                     continue;
                 }
-                let successor = InstructionSequence::instruction_block_at(code, successor_id);
+                let successor = InstructionSequence::instruction_block_at_mut(code, successor_id);
                 let successor_entry = (*this).entries.add(successor_id.to_size()) as *const SpillPlacerEntry;
                 if InstructionBlock::is_deferred(successor) {
                     spill_required_in_deferred_successor |= SpillPlacerEntry::spill_required(successor_entry);
@@ -516,10 +501,7 @@ impl SpillPlacer {
         while i <= (*this).last_block.to_int() {
             'next: {
                 let block_id = RpoNumber::from_int(i);
-                let block = *ZoneVector::<*mut InstructionBlock>::index_const(
-                    InstructionSequence::instruction_blocks(code),
-                    i as usize,
-                );
+                let block = *InstructionBlocks::index(InstructionSequence::instruction_blocks(code), i as usize);
                 // Deferred blocks don't need to participate in the forward pass, because
                 // their spills all get pulled forward to the earliest possible deferred
                 // block (where a non-deferred block jumps to a deferred block), and
@@ -532,15 +514,15 @@ impl SpillPlacer {
                 // State that will be accumulated from predecessors.
                 let mut spill_required_in_non_deferred_predecessor: usize = 0;
                 let mut spill_required_in_all_non_deferred_predecessors: usize = usize::MAX;
-                let range = InstructionBlock::predecessors(block);
+                let range = InstructionBlock::predecessors_mut(block);
                 for predecessor_id in
-                    rt::values(ZoneVector::<RpoNumber>::begin(range), ZoneVector::<RpoNumber>::end(range))
+                    rt::values(ZoneVector::<RpoNumber>::begin_mut(range), ZoneVector::<RpoNumber>::end_mut(range))
                 {
                     // Ignore loop back-edges.
                     if predecessor_id.ge(block_id) {
                         continue;
                     }
-                    let predecessor = InstructionSequence::instruction_block_at(code, predecessor_id);
+                    let predecessor = InstructionSequence::instruction_block_at_mut(code, predecessor_id);
                     if InstructionBlock::is_deferred(predecessor) {
                         continue;
                     }
@@ -585,22 +567,21 @@ impl SpillPlacer {
         let mut i = (*this).last_block.to_int();
         while i >= (*this).first_block.to_int() {
             let block_id = RpoNumber::from_int(i);
-            let block = *ZoneVector::<*mut InstructionBlock>::index_const(
-                InstructionSequence::instruction_blocks(code),
-                i as usize,
-            );
+            let block = *InstructionBlocks::index(InstructionSequence::instruction_blocks(code), i as usize);
             let entry = (*this).entries.offset(i as isize);
             // State that will be accumulated from successors.
             let mut spill_required_in_non_deferred_successor: usize = 0;
             let mut spill_required_in_deferred_successor: usize = 0;
             let mut spill_required_in_all_non_deferred_successors: usize = usize::MAX;
-            let range = InstructionBlock::successors(block);
-            for successor_id in rt::values(ZoneVector::<RpoNumber>::begin(range), ZoneVector::<RpoNumber>::end(range)) {
+            let range = InstructionBlock::successors_mut(block);
+            for successor_id in
+                rt::values(ZoneVector::<RpoNumber>::begin_mut(range), ZoneVector::<RpoNumber>::end_mut(range))
+            {
                 // Ignore loop back-edges.
                 if successor_id.le(block_id) {
                     continue;
                 }
-                let successor = InstructionSequence::instruction_block_at(code, successor_id);
+                let successor = InstructionSequence::instruction_block_at_mut(code, successor_id);
                 let successor_entry = (*this).entries.add(successor_id.to_size()) as *const SpillPlacerEntry;
                 if InstructionBlock::is_deferred(successor) {
                     spill_required_in_deferred_successor |= SpillPlacerEntry::spill_required(successor_entry);
@@ -621,7 +602,7 @@ impl SpillPlacer {
             while !BitsIterator::eq(&raw mut begin, end) {
                 let index_to_spill = begin.deref();
                 let vreg_to_spill = *(*this).vreg_numbers.offset(index_to_spill as isize);
-                let top = *ZoneVector::<*mut TopLevelLiveRange>::index(
+                let top = *ZoneVector::<*mut TopLevelLiveRange>::index_mut(
                     RegisterAllocationData::live_ranges_mut(Self::data(this)),
                     vreg_to_spill as usize,
                 );
@@ -642,15 +623,15 @@ impl SpillPlacer {
             );
             // Iterate the successors again to find out which ones require spills at
             // their beginnings, and insert those spills.
-            let range_3 = InstructionBlock::successors(block);
+            let range_3 = InstructionBlock::successors_mut(block);
             for successor_id in
-                rt::values(ZoneVector::<RpoNumber>::begin(range_3), ZoneVector::<RpoNumber>::end(range_3))
+                rt::values(ZoneVector::<RpoNumber>::begin_mut(range_3), ZoneVector::<RpoNumber>::end_mut(range_3))
             {
                 // Ignore loop back-edges.
                 if successor_id.le(block_id) {
                     continue;
                 }
-                let successor = InstructionSequence::instruction_block_at(code, successor_id);
+                let successor = InstructionSequence::instruction_block_at_mut(code, successor_id);
                 let successor_entry = (*this).entries.add(successor_id.to_size()) as *const SpillPlacerEntry;
                 let range_4 = iterate_bits(
                     SpillPlacerEntry::spill_required(successor_entry)
@@ -675,7 +656,7 @@ impl SpillPlacer {
         predecessor: *mut InstructionBlock,
         successor: *mut InstructionBlock,
     ) {
-        let live_range = *ZoneVector::<*mut TopLevelLiveRange>::index(
+        let live_range = *ZoneVector::<*mut TopLevelLiveRange>::index_mut(
             RegisterAllocationData::live_ranges_mut(Self::data(this)),
             vreg as usize,
         );

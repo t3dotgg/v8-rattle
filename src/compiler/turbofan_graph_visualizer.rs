@@ -5,26 +5,21 @@
 // From src/compiler/turbofan-graph-visualizer.cc, src/compiler/turbofan-graph-visualizer.h
 
 use crate::imports::strcmp;
-use crate::include::v8_platform::Platform;
 use crate::lib::algorithm::replace;
 use crate::lib::array::array;
-use crate::lib::fstream::{basic_filebuf, basic_ofstream};
-use crate::lib::ios::{BasicIosVtable, basic_ios, ios_base};
-use crate::lib::memory::UniquePtrI8Array;
+use crate::lib::fstream::{filebuf, ofstream};
+use crate::lib::ios::{IosVtable, ios, ios_base};
+use crate::lib::memory::{UniquePtrArray_2, allocator};
 use crate::lib::optional::{NULLOPT, optional};
-use crate::lib::ostream::{BasicOstreamVtable, basic_ostream, print_i8, print_str, print_string};
-use crate::lib::regex::{ECMA_SCRIPT, MATCH_DEFAULT, basic_regex, regex_replace};
+use crate::lib::ostream::{OstreamVtable, ostream, print_i8, print_str, print_string};
+use crate::lib::regex::{ECMA_SCRIPT, MATCH_DEFAULT, regex, regex_replace};
 use crate::lib::span::span;
-use crate::lib::sstream::{basic_ostringstream, basic_stringstream};
-use crate::lib::stack::StackNode;
-use crate::lib::string::basic_string;
+use crate::lib::sstream::{ostringstream, stringstream};
+use crate::lib::stack::stack;
+use crate::lib::string::string;
 use crate::lib::unordered_map::UnorderedMapUsizeI32;
-use crate::lib::vector::{
-    VectorI32Allocator, VectorInlinedFunctionHolder, VectorSharedFunctionInfoHandleAllocator, VectorU32Allocator,
-    VectorWasmFunction,
-};
-use crate::src::base::address_region::PrintOpcode;
-use crate::src::base::bit_field::{BitFieldAddressingMode, BitFieldArchOpcode, BitFieldFlagsCondition, BitFieldFlagsMode};
+use crate::lib::vector::{VectorSharedFunctionInfoHandle, vector};
+use crate::src::base::bit_field::{AddressingModeField, ArchOpcodeField, FlagsConditionField, FlagsModeField};
 use crate::src::base::logging::unreachable;
 use crate::src::base::platform::platform::OS;
 use crate::src::base::string_format::{JSONEscaped, print_json_escaped};
@@ -35,7 +30,7 @@ use crate::src::codegen::optimized_compilation_info::{InlinedFunctionHolder, Opt
 use crate::src::codegen::register_base::{NUM_REGISTERS, RegisterBase, print_register};
 use crate::src::codegen::source_position::{SourcePosition, WasmInliningPosition};
 use crate::src::codegen::x64::register_x64::{Register, XMMRegister, YMMRegister};
-use crate::src::common::assert_scope::PerThreadAssertScopeEmpty;
+use crate::src::common::assert_scope::DisallowGarbageCollection;
 use crate::src::common::globals::MAX_INT;
 use crate::src::compiler::all_nodes::AllNodes;
 use crate::src::compiler::backend::instruction::{
@@ -46,20 +41,20 @@ use crate::src::compiler::backend::instruction::{
 };
 use crate::src::compiler::backend::instruction_codes::{AddressingMode, FlagsMode};
 use crate::src::compiler::backend::register_allocator::{
-    DoubleEndedSplitVector, LifetimePosition, LiveRange, LiveRangeBundle, RegisterAllocationData, SpillRange,
-    TopLevelLiveRange, UseInterval, UsePosition,
+    LifetimePosition, LiveRange, LiveRangeBundle, RegisterAllocationData, SpillRange, TopLevelLiveRange,
+    UseIntervalVector, UsePosition,
 };
 use crate::src::compiler::compiler_source_position_table::SourcePositionTable;
 use crate::src::compiler::node::{InputsConstIterator, Node};
 use crate::src::compiler::node_origin_table::{NodeOrigin, NodeOriginTable};
 use crate::src::compiler::node_properties::NodeProperties;
 use crate::src::compiler::opcodes::{IrOpcode, IrOpcodeValue};
-use crate::src::compiler::operator::{Operator, PrintVerbosity, print_operator};
+use crate::src::compiler::operator::{Operator, PrintOpcode, PrintVerbosity, print_operator};
 use crate::src::compiler::operator_properties::OperatorProperties;
 use crate::src::compiler::schedule::{BasicBlock, BasicBlockControl, Schedule};
 use crate::src::compiler::turbofan_graph::TFGraph;
 use crate::src::compiler::turbofan_types::{Type, print_type};
-use crate::src::copies::lib::fstream::BasicOfstreamVtable;
+use crate::src::copies::lib::fstream::OfstreamVtable;
 use crate::src::copies::lib::ostream::endl;
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::{FlagValues, V8_FLAGS};
@@ -76,27 +71,29 @@ use crate::src::objects::oddball_predicates::is_undefined;
 use crate::src::objects::script::Script;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::string::{String, SubStringRange, SubStringRangeIterator};
-use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedObject, TaggedStringUnion};
+use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedObject, TaggedUnion};
 use crate::src::objects::tagged_impl::print_with_os;
 use crate::src::objects::union::Union;
 use crate::src::sandbox::isolate::IsolateForSandbox;
 use crate::src::utils::ostreams::{AsEscapedUC16ForJSON, print_as_escaped_uc16_for_json};
-use crate::src::wasm::compilation_environment::{WireBytesStorage, WireBytesStorageVtable};
+use crate::src::wasm::compilation_environment::WireBytesStorage;
 use crate::src::wasm::wasm_code_manager::NativeModule;
 use crate::src::wasm::wasm_disassembler::{disassemble_function, disassemble_function_u8};
-use crate::src::wasm::wasm_module::{ModuleWireBytes, WasmModule};
+use crate::src::wasm::wasm_module::{ModuleWireBytes, WasmFunction, WasmModule};
 use crate::src::wasm::wasm_objects::{WasmExportedFunctionData, WasmTrustedInstanceData};
 use crate::src::zone::accounting_allocator::AccountingAllocator;
 use crate::src::zone::zone::Zone;
-use crate::src::zone::zone_containers::{ZoneStack, ZoneVector};
+use crate::src::zone::zone_containers::{BasicBlockVector, IntVector, NodeDeque, NodeVector, ZoneStack, ZoneVector};
 use rt::offset_of;
+#[cfg(not(feature = "libv8.so"))]
+use crate::include::v8_platform::Platform;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TurboJsonFile {
     pub vptr: *const rt::Table,
-    pub __sb: basic_filebuf,
-    pub base: basic_ios,
+    pub __sb: filebuf,
+    pub base: ios,
 }
 
 #[repr(C)]
@@ -116,14 +113,14 @@ unsafe extern "C" fn turbo_json_file_vtable_delete(p0: *mut TurboJsonFile) {
     TurboJsonFile::destroy(p0);
     rt::operator_delete(p0 as *mut rt::c_void);
 }
-unsafe extern "C" fn turbo_json_file_vtable_destroy_2(p0: *mut basic_ios) {
+unsafe extern "C" fn turbo_json_file_vtable_destroy_2(p0: *mut ios) {
     TurboJsonFile::destroy((p0 as *mut u8).sub(offset_of!(TurboJsonFile, base)) as *mut TurboJsonFile)
 }
-unsafe extern "C" fn turbo_json_file_vtable_delete_2(p0: *mut basic_ios) {
+unsafe extern "C" fn turbo_json_file_vtable_delete_2(p0: *mut ios) {
     TurboJsonFile::destroy((p0 as *mut u8).sub(offset_of!(TurboJsonFile, base)) as *mut TurboJsonFile);
     rt::operator_delete((p0 as *mut u8).sub(offset_of!(TurboJsonFile, base)) as *mut rt::c_void);
 }
-pub static TURBO_JSON_FILE_VTABLE: rt::Const<(rt::VTableOf<TurboJsonFileVtable, 1>, rt::VTableOf<BasicIosVtable, 1>)> =
+pub static TURBO_JSON_FILE_VTABLE: rt::Const<(rt::VTableOf<TurboJsonFileVtable, 1>, rt::VTableOf<IosVtable, 1>)> =
     rt::Const::new((
         rt::VTableOf {
             offsets: [offset_of!(TurboJsonFile, base) as isize],
@@ -138,83 +135,80 @@ pub static TURBO_JSON_FILE_VTABLE: rt::Const<(rt::VTableOf<TurboJsonFileVtable, 
             offsets: [-(offset_of!(TurboJsonFile, base) as isize)],
             offset_to_top: -(offset_of!(TurboJsonFile, base) as isize),
             type_info: std::ptr::null(),
-            slots: BasicIosVtable {
-                destroy: turbo_json_file_vtable_destroy_2,
-                delete: turbo_json_file_vtable_delete_2,
-            },
+            slots: IosVtable { destroy: turbo_json_file_vtable_destroy_2, delete: turbo_json_file_vtable_delete_2 },
         },
     ));
 
-unsafe extern "C" fn turbo_json_file_vtt_destroy(p0: *mut basic_ofstream) { basic_ofstream::destroy(p0) }
-unsafe extern "C" fn turbo_json_file_vtt_delete(p0: *mut basic_ofstream) {
-    basic_ofstream::destroy(p0);
+unsafe extern "C" fn turbo_json_file_vtt_destroy(p0: *mut ofstream) { ofstream::destroy(p0) }
+unsafe extern "C" fn turbo_json_file_vtt_delete(p0: *mut ofstream) {
+    ofstream::destroy(p0);
     rt::operator_delete(p0 as *mut rt::c_void);
 }
-unsafe extern "C" fn turbo_json_file_vtt_destroy_2(p0: *mut basic_ios) {
-    basic_ofstream::destroy((p0 as *mut u8).sub(offset_of!(basic_ofstream, base)) as *mut basic_ofstream)
+unsafe extern "C" fn turbo_json_file_vtt_destroy_2(p0: *mut ios) {
+    ofstream::destroy((p0 as *mut u8).sub(offset_of!(ofstream, base)) as *mut ofstream)
 }
-unsafe extern "C" fn turbo_json_file_vtt_delete_2(p0: *mut basic_ios) {
-    basic_ofstream::destroy((p0 as *mut u8).sub(offset_of!(basic_ofstream, base)) as *mut basic_ofstream);
-    rt::operator_delete((p0 as *mut u8).sub(offset_of!(basic_ofstream, base)) as *mut rt::c_void);
+unsafe extern "C" fn turbo_json_file_vtt_delete_2(p0: *mut ios) {
+    ofstream::destroy((p0 as *mut u8).sub(offset_of!(ofstream, base)) as *mut ofstream);
+    rt::operator_delete((p0 as *mut u8).sub(offset_of!(ofstream, base)) as *mut rt::c_void);
 }
-unsafe extern "C" fn turbo_json_file_vtt_destroy_3(p0: *mut basic_ostream) { basic_ostream::destroy(p0) }
-unsafe extern "C" fn turbo_json_file_vtt_delete_3(p0: *mut basic_ostream) {
-    basic_ostream::destroy(p0);
+unsafe extern "C" fn turbo_json_file_vtt_destroy_3(p0: *mut ostream) { ostream::destroy(p0) }
+unsafe extern "C" fn turbo_json_file_vtt_delete_3(p0: *mut ostream) {
+    ostream::destroy(p0);
     rt::operator_delete(p0 as *mut rt::c_void);
 }
-unsafe extern "C" fn turbo_json_file_vtt_destroy_4(p0: *mut basic_ios) {
-    basic_ostream::destroy((p0 as *mut u8).sub(176) as *mut basic_ostream)
+unsafe extern "C" fn turbo_json_file_vtt_destroy_4(p0: *mut ios) {
+    ostream::destroy((p0 as *mut u8).sub(176) as *mut ostream)
 }
-unsafe extern "C" fn turbo_json_file_vtt_delete_4(p0: *mut basic_ios) {
-    basic_ostream::destroy((p0 as *mut u8).sub(176) as *mut basic_ostream);
+unsafe extern "C" fn turbo_json_file_vtt_delete_4(p0: *mut ios) {
+    ostream::destroy((p0 as *mut u8).sub(176) as *mut ostream);
     rt::operator_delete((p0 as *mut u8).sub(176) as *mut rt::c_void);
 }
 static TURBO_JSON_FILE_VTT_TABLES: rt::Const<(
-    rt::VTableOf<BasicOfstreamVtable, 1>,
-    rt::VTableOf<BasicIosVtable, 1>,
-    rt::VTableOf<BasicOstreamVtable, 1>,
-    rt::VTableOf<BasicIosVtable, 1>,
+    rt::VTableOf<OfstreamVtable, 1>,
+    rt::VTableOf<IosVtable, 1>,
+    rt::VTableOf<OstreamVtable, 1>,
+    rt::VTableOf<IosVtable, 1>,
 )> = rt::Const::new((
     rt::VTableOf {
         offsets: [176],
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: BasicOfstreamVtable { destroy: turbo_json_file_vtt_destroy, delete: turbo_json_file_vtt_delete },
+        slots: OfstreamVtable { destroy: turbo_json_file_vtt_destroy, delete: turbo_json_file_vtt_delete },
     },
     rt::VTableOf {
         offsets: [-176],
         offset_to_top: -176,
         type_info: std::ptr::null(),
-        slots: BasicIosVtable { destroy: turbo_json_file_vtt_destroy_2, delete: turbo_json_file_vtt_delete_2 },
+        slots: IosVtable { destroy: turbo_json_file_vtt_destroy_2, delete: turbo_json_file_vtt_delete_2 },
     },
     rt::VTableOf {
         offsets: [176],
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: BasicOstreamVtable { destroy: turbo_json_file_vtt_destroy_3, delete: turbo_json_file_vtt_delete_3 },
+        slots: OstreamVtable { destroy: turbo_json_file_vtt_destroy_3, delete: turbo_json_file_vtt_delete_3 },
     },
     rt::VTableOf {
         offsets: [-176],
         offset_to_top: -176,
         type_info: std::ptr::null(),
-        slots: BasicIosVtable { destroy: turbo_json_file_vtt_destroy_4, delete: turbo_json_file_vtt_delete_4 },
+        slots: IosVtable { destroy: turbo_json_file_vtt_destroy_4, delete: turbo_json_file_vtt_delete_4 },
     },
 ));
 pub static TURBO_JSON_FILE_VTT: rt::Const<[*const rt::Table; 6]> = rt::Const::new([
-    &raw const TURBO_JSON_FILE_VTABLE.0.0.slots as *const rt::Table,
-    &raw const TURBO_JSON_FILE_VTT_TABLES.0.0.slots as *const rt::Table,
-    &raw const TURBO_JSON_FILE_VTT_TABLES.0.2.slots as *const rt::Table,
-    &raw const TURBO_JSON_FILE_VTT_TABLES.0.3.slots as *const rt::Table,
-    &raw const TURBO_JSON_FILE_VTT_TABLES.0.1.slots as *const rt::Table,
-    &raw const TURBO_JSON_FILE_VTABLE.0.1.slots as *const rt::Table,
+    rt::table!(TURBO_JSON_FILE_VTABLE),
+    rt::table!(TURBO_JSON_FILE_VTT_TABLES),
+    rt::table!(TURBO_JSON_FILE_VTT_TABLES, 2),
+    rt::table!(TURBO_JSON_FILE_VTT_TABLES, 3),
+    rt::table!(TURBO_JSON_FILE_VTT_TABLES, 1),
+    rt::table!(TURBO_JSON_FILE_VTABLE, 1),
 ]);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TurboCfgFile {
     pub vptr: *const rt::Table,
-    pub __sb: basic_filebuf,
-    pub base: basic_ios,
+    pub __sb: filebuf,
+    pub base: ios,
 }
 
 #[repr(C)]
@@ -229,68 +223,68 @@ impl rt::Destroy for TurboCfgFile {
     unsafe fn destroy(this: *mut TurboCfgFile) { TurboCfgFile::destroy(this) }
 }
 
-unsafe extern "C" fn turbo_cfg_file_vtt_destroy(p0: *mut basic_ofstream) { basic_ofstream::destroy(p0) }
-unsafe extern "C" fn turbo_cfg_file_vtt_delete(p0: *mut basic_ofstream) {
-    basic_ofstream::destroy(p0);
+unsafe extern "C" fn turbo_cfg_file_vtt_destroy(p0: *mut ofstream) { ofstream::destroy(p0) }
+unsafe extern "C" fn turbo_cfg_file_vtt_delete(p0: *mut ofstream) {
+    ofstream::destroy(p0);
     rt::operator_delete(p0 as *mut rt::c_void);
 }
-unsafe extern "C" fn turbo_cfg_file_vtt_destroy_2(p0: *mut basic_ios) {
-    basic_ofstream::destroy((p0 as *mut u8).sub(offset_of!(basic_ofstream, base)) as *mut basic_ofstream)
+unsafe extern "C" fn turbo_cfg_file_vtt_destroy_2(p0: *mut ios) {
+    ofstream::destroy((p0 as *mut u8).sub(offset_of!(ofstream, base)) as *mut ofstream)
 }
-unsafe extern "C" fn turbo_cfg_file_vtt_delete_2(p0: *mut basic_ios) {
-    basic_ofstream::destroy((p0 as *mut u8).sub(offset_of!(basic_ofstream, base)) as *mut basic_ofstream);
-    rt::operator_delete((p0 as *mut u8).sub(offset_of!(basic_ofstream, base)) as *mut rt::c_void);
+unsafe extern "C" fn turbo_cfg_file_vtt_delete_2(p0: *mut ios) {
+    ofstream::destroy((p0 as *mut u8).sub(offset_of!(ofstream, base)) as *mut ofstream);
+    rt::operator_delete((p0 as *mut u8).sub(offset_of!(ofstream, base)) as *mut rt::c_void);
 }
-unsafe extern "C" fn turbo_cfg_file_vtt_destroy_3(p0: *mut basic_ostream) { basic_ostream::destroy(p0) }
-unsafe extern "C" fn turbo_cfg_file_vtt_delete_3(p0: *mut basic_ostream) {
-    basic_ostream::destroy(p0);
+unsafe extern "C" fn turbo_cfg_file_vtt_destroy_3(p0: *mut ostream) { ostream::destroy(p0) }
+unsafe extern "C" fn turbo_cfg_file_vtt_delete_3(p0: *mut ostream) {
+    ostream::destroy(p0);
     rt::operator_delete(p0 as *mut rt::c_void);
 }
-unsafe extern "C" fn turbo_cfg_file_vtt_destroy_4(p0: *mut basic_ios) {
-    basic_ostream::destroy((p0 as *mut u8).sub(176) as *mut basic_ostream)
+unsafe extern "C" fn turbo_cfg_file_vtt_destroy_4(p0: *mut ios) {
+    ostream::destroy((p0 as *mut u8).sub(176) as *mut ostream)
 }
-unsafe extern "C" fn turbo_cfg_file_vtt_delete_4(p0: *mut basic_ios) {
-    basic_ostream::destroy((p0 as *mut u8).sub(176) as *mut basic_ostream);
+unsafe extern "C" fn turbo_cfg_file_vtt_delete_4(p0: *mut ios) {
+    ostream::destroy((p0 as *mut u8).sub(176) as *mut ostream);
     rt::operator_delete((p0 as *mut u8).sub(176) as *mut rt::c_void);
 }
 static TURBO_CFG_FILE_VTT_TABLES: rt::Const<(
-    rt::VTableOf<BasicOfstreamVtable, 1>,
-    rt::VTableOf<BasicIosVtable, 1>,
-    rt::VTableOf<BasicOstreamVtable, 1>,
-    rt::VTableOf<BasicIosVtable, 1>,
+    rt::VTableOf<OfstreamVtable, 1>,
+    rt::VTableOf<IosVtable, 1>,
+    rt::VTableOf<OstreamVtable, 1>,
+    rt::VTableOf<IosVtable, 1>,
 )> = rt::Const::new((
     rt::VTableOf {
         offsets: [176],
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: BasicOfstreamVtable { destroy: turbo_cfg_file_vtt_destroy, delete: turbo_cfg_file_vtt_delete },
+        slots: OfstreamVtable { destroy: turbo_cfg_file_vtt_destroy, delete: turbo_cfg_file_vtt_delete },
     },
     rt::VTableOf {
         offsets: [-176],
         offset_to_top: -176,
         type_info: std::ptr::null(),
-        slots: BasicIosVtable { destroy: turbo_cfg_file_vtt_destroy_2, delete: turbo_cfg_file_vtt_delete_2 },
+        slots: IosVtable { destroy: turbo_cfg_file_vtt_destroy_2, delete: turbo_cfg_file_vtt_delete_2 },
     },
     rt::VTableOf {
         offsets: [176],
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: BasicOstreamVtable { destroy: turbo_cfg_file_vtt_destroy_3, delete: turbo_cfg_file_vtt_delete_3 },
+        slots: OstreamVtable { destroy: turbo_cfg_file_vtt_destroy_3, delete: turbo_cfg_file_vtt_delete_3 },
     },
     rt::VTableOf {
         offsets: [-176],
         offset_to_top: -176,
         type_info: std::ptr::null(),
-        slots: BasicIosVtable { destroy: turbo_cfg_file_vtt_destroy_4, delete: turbo_cfg_file_vtt_delete_4 },
+        slots: IosVtable { destroy: turbo_cfg_file_vtt_destroy_4, delete: turbo_cfg_file_vtt_delete_4 },
     },
 ));
 pub static TURBO_CFG_FILE_VTT: rt::Const<[*const rt::Table; 6]> = rt::Const::new([
-    &raw const TURBO_CFG_FILE_VTABLE.0.0.slots as *const rt::Table,
-    &raw const TURBO_CFG_FILE_VTT_TABLES.0.0.slots as *const rt::Table,
-    &raw const TURBO_CFG_FILE_VTT_TABLES.0.2.slots as *const rt::Table,
-    &raw const TURBO_CFG_FILE_VTT_TABLES.0.3.slots as *const rt::Table,
-    &raw const TURBO_CFG_FILE_VTT_TABLES.0.1.slots as *const rt::Table,
-    &raw const TURBO_CFG_FILE_VTABLE.0.1.slots as *const rt::Table,
+    rt::table!(TURBO_CFG_FILE_VTABLE),
+    rt::table!(TURBO_CFG_FILE_VTT_TABLES),
+    rt::table!(TURBO_CFG_FILE_VTT_TABLES, 2),
+    rt::table!(TURBO_CFG_FILE_VTT_TABLES, 3),
+    rt::table!(TURBO_CFG_FILE_VTT_TABLES, 1),
+    rt::table!(TURBO_CFG_FILE_VTABLE, 1),
 ]);
 
 unsafe extern "C" fn turbo_cfg_file_vtable_destroy(p0: *mut TurboCfgFile) { TurboCfgFile::destroy(p0) }
@@ -298,14 +292,14 @@ unsafe extern "C" fn turbo_cfg_file_vtable_delete(p0: *mut TurboCfgFile) {
     TurboCfgFile::destroy(p0);
     rt::operator_delete(p0 as *mut rt::c_void);
 }
-unsafe extern "C" fn turbo_cfg_file_vtable_destroy_2(p0: *mut basic_ios) {
+unsafe extern "C" fn turbo_cfg_file_vtable_destroy_2(p0: *mut ios) {
     TurboCfgFile::destroy((p0 as *mut u8).sub(offset_of!(TurboCfgFile, base)) as *mut TurboCfgFile)
 }
-unsafe extern "C" fn turbo_cfg_file_vtable_delete_2(p0: *mut basic_ios) {
+unsafe extern "C" fn turbo_cfg_file_vtable_delete_2(p0: *mut ios) {
     TurboCfgFile::destroy((p0 as *mut u8).sub(offset_of!(TurboCfgFile, base)) as *mut TurboCfgFile);
     rt::operator_delete((p0 as *mut u8).sub(offset_of!(TurboCfgFile, base)) as *mut rt::c_void);
 }
-pub static TURBO_CFG_FILE_VTABLE: rt::Const<(rt::VTableOf<TurboCfgFileVtable, 1>, rt::VTableOf<BasicIosVtable, 1>)> =
+pub static TURBO_CFG_FILE_VTABLE: rt::Const<(rt::VTableOf<TurboCfgFileVtable, 1>, rt::VTableOf<IosVtable, 1>)> =
     rt::Const::new((
         rt::VTableOf {
             offsets: [offset_of!(TurboCfgFile, base) as isize],
@@ -317,7 +311,7 @@ pub static TURBO_CFG_FILE_VTABLE: rt::Const<(rt::VTableOf<TurboCfgFileVtable, 1>
             offsets: [-(offset_of!(TurboCfgFile, base) as isize)],
             offset_to_top: -(offset_of!(TurboCfgFile, base) as isize),
             type_info: std::ptr::null(),
-            slots: BasicIosVtable { destroy: turbo_cfg_file_vtable_destroy_2, delete: turbo_cfg_file_vtable_delete_2 },
+            slots: IosVtable { destroy: turbo_cfg_file_vtable_destroy_2, delete: turbo_cfg_file_vtable_delete_2 },
         },
     ));
 
@@ -353,28 +347,29 @@ pub unsafe fn as_json_node_origin(no: *const NodeOrigin) -> NodeOriginAsJSON { N
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SourceIdAssigner {
-    pub printed: VectorSharedFunctionInfoHandleAllocator,
-    pub source_ids: VectorI32Allocator,
+    pub printed: VectorSharedFunctionInfoHandle,
+    pub source_ids: vector<i32, allocator<i32>>,
 }
 
 impl SourceIdAssigner {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        VectorI32Allocator::destroy(&raw mut (*this).source_ids);
-        VectorSharedFunctionInfoHandleAllocator::destroy(&raw mut (*this).printed);
+        vector::<i32, allocator<i32>>::destroy(&raw mut (*this).source_ids);
+        VectorSharedFunctionInfoHandle::destroy(&raw mut (*this).printed);
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, size: usize) {
-        (*this).printed = VectorSharedFunctionInfoHandleAllocator::new();
-        (*this).source_ids = VectorI32Allocator::new();
-        VectorSharedFunctionInfoHandleAllocator::reserve(&raw mut (*this).printed, size);
-        VectorI32Allocator::reserve(&raw mut (*this).source_ids, size);
+    pub unsafe fn new(size: usize) -> Self {
+        let mut this =
+            Self { printed: VectorSharedFunctionInfoHandle::new(), source_ids: vector::<i32, allocator<i32>>::new() };
+        VectorSharedFunctionInfoHandle::reserve(&raw mut this.printed, size);
+        vector::<i32, allocator<i32>>::reserve(&raw mut this.source_ids, size);
+        this
     }
 
     #[inline]
     pub unsafe fn get_id_at(this: *const Self, pos: usize) -> i32 {
-        *VectorI32Allocator::index_const(&raw const (*this).source_ids, pos)
+        *vector::<i32, allocator<i32>>::index(&raw const (*this).source_ids, pos)
     }
 }
 
@@ -387,13 +382,20 @@ impl rt::Destroy for SourceIdAssigner {
 #[derive(Clone, Copy)]
 pub struct JSONGraphWriter {
     pub vptr: *const rt::Table,
-    pub os: *mut basic_ostream,
+    pub os: *mut ostream,
     pub zone: *mut Zone,
     pub graph: *const TFGraph,
     pub positions: *const SourcePositionTable,
     pub origins: *const NodeOriginTable,
     pub first_node: bool,
     pub first_edge: bool,
+}
+
+impl JSONGraphWriter {
+    #[inline(always)]
+    pub unsafe fn dyn_get_type(this: *mut Self, node: *mut Node) -> optional<Type> {
+        ((**(this as *const *const JSONGraphWriterVtable)).get_type)(this, node)
+    }
 }
 
 #[repr(C)]
@@ -537,7 +539,7 @@ pub unsafe fn get_cached_trace_turbo_filename(info: *mut OptimizedCompilationInf
             info,
             get_visualizer_log_file_name(
                 info,
-                (*V8_FLAGS.p()).trace_turbo_path.to_str(),
+                V8_FLAGS.trace_turbo_path.to_str(),
                 std::ptr::null::<i8>(),
                 c"json".as_ptr(),
             ),
@@ -548,7 +550,7 @@ pub unsafe fn get_cached_trace_turbo_filename(info: *mut OptimizedCompilationInf
 
 impl TurboJsonFile {
     pub unsafe fn construct(this: *mut Self, info: *mut OptimizedCompilationInfo, mode: u32) {
-        basic_ios::construct((this as *mut u8).add(offset_of!(Self, base)) as *mut basic_ios);
+        ios::construct((this as *mut u8).add(offset_of!(Self, base)) as *mut ios);
         Self::construct_base(this, TURBO_JSON_FILE_VTT.p() as *const *const rt::Table, info, mode);
     }
 
@@ -558,42 +560,37 @@ impl TurboJsonFile {
         info: *mut OptimizedCompilationInfo,
         mode: u32,
     ) {
-        basic_ofstream::construct_base_with_s(
-            this as *mut basic_ofstream,
-            vtt.add(1),
-            get_cached_trace_turbo_filename(info),
-            mode,
-        );
+        ofstream::construct_base_with_s(this as *mut ofstream, vtt.add(1), get_cached_trace_turbo_filename(info), mode);
         (*this).vptr = *vtt;
         *(rt::virtual_base::<Self, u8>(this, -3) as *mut *const rt::Table) = *vtt.add(5);
     }
 
     pub unsafe fn destroy(this: *mut Self) {
         Self::destroy_base(this, TURBO_JSON_FILE_VTT.p() as *const *const rt::Table);
-        basic_ios::destroy((this as *mut u8).add(offset_of!(Self, base)) as *mut basic_ios);
+        ios::destroy((this as *mut u8).add(offset_of!(Self, base)) as *mut ios);
     }
 
     pub unsafe fn destroy_base(this: *mut Self, vtt: *const *const rt::Table) {
         (*this).vptr = *vtt;
         *(rt::virtual_base::<Self, u8>(this, -3) as *mut *const rt::Table) = *vtt.add(5);
-        basic_ostream::flush(this as *mut basic_ostream);
-        basic_ofstream::destroy_base(this as *mut basic_ofstream, vtt.add(1));
+        ostream::flush(this as *mut ostream);
+        ofstream::destroy_base(this as *mut ofstream, vtt.add(1));
     }
 }
 
 impl TurboCfgFile {
     pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate) {
-        basic_ios::construct((this as *mut u8).add(offset_of!(Self, base)) as *mut basic_ios);
+        ios::construct((this as *mut u8).add(offset_of!(Self, base)) as *mut ios);
         Self::construct_base(this, TURBO_CFG_FILE_VTT.p() as *const *const rt::Table, isolate);
     }
 
     pub unsafe fn construct_base(this: *mut Self, vtt: *const *const rt::Table, isolate: *mut Isolate) {
         {
-            rt::temp!(t, basic_string<i8>);
-            basic_ofstream::construct_base_with_s(
-                this as *mut basic_ofstream,
+            rt::temp!(t, string);
+            ofstream::construct_base_with_s(
+                this as *mut ofstream,
                 vtt.add(1),
-                <basic_string<i8>>::c_str({
+                string::c_str({
                     Isolate::get_turbo_cfg_file_name(t.p(), isolate);
                     t.live()
                 }),
@@ -606,61 +603,55 @@ impl TurboCfgFile {
 
     pub unsafe fn destroy(this: *mut Self) {
         Self::destroy_base(this, TURBO_CFG_FILE_VTT.p() as *const *const rt::Table);
-        basic_ios::destroy((this as *mut u8).add(offset_of!(Self, base)) as *mut basic_ios);
+        ios::destroy((this as *mut u8).add(offset_of!(Self, base)) as *mut ios);
     }
 
     pub unsafe fn destroy_base(this: *mut Self, vtt: *const *const rt::Table) {
         (*this).vptr = *vtt;
         *(rt::virtual_base::<Self, u8>(this, -3) as *mut *const rt::Table) = *vtt.add(5);
-        basic_ostream::flush(this as *mut basic_ostream);
-        basic_ofstream::destroy_base(this as *mut basic_ofstream, vtt.add(1));
+        ostream::flush(this as *mut ostream);
+        ofstream::destroy_base(this as *mut ofstream, vtt.add(1));
     }
 }
 
-pub unsafe fn print_source_position_as_json(
-    out: *mut basic_ostream,
-    as_json: *const SourcePositionAsJSON,
-) -> *mut basic_ostream {
+pub unsafe fn print_source_position_as_json(out: *mut ostream, as_json: *const SourcePositionAsJSON) -> *mut ostream {
     SourcePosition::print_json((*as_json).sp, out);
     out
 }
 
-pub unsafe fn print_node_origin_as_json(
-    out: *mut basic_ostream,
-    as_json: *const NodeOriginAsJSON,
-) -> *mut basic_ostream {
+pub unsafe fn print_node_origin_as_json(out: *mut ostream, as_json: *const NodeOriginAsJSON) -> *mut ostream {
     NodeOrigin::print_json((*as_json).no, out);
     out
 }
 
 pub unsafe fn json_print_bytecode_source(
-    os: *mut basic_ostream,
+    os: *mut ostream,
     source_id: i32,
-    mut function_name: UniquePtrI8Array,
+    mut function_name: UniquePtrArray_2<[i8; 0], *mut i8>,
     bytecode_array: DirectHandle<BytecodeArray>,
     feedback_vector: Tagged<FeedbackVector>,
 ) {
     let _function_name = rt::guard(&raw mut function_name);
-    print_str(basic_ostream::shl_i32(print_str(os, c"\"".as_ptr()), source_id), c"\" : {".as_ptr());
-    basic_ostream::shl_i32(print_str(os, c"\"sourceId\": ".as_ptr()), source_id);
+    print_str(ostream::shl_i32(print_str(os, c"\"".as_ptr()), source_id), c"\" : {".as_ptr());
+    ostream::shl_i32(print_str(os, c"\"sourceId\": ".as_ptr()), source_id);
     print_str(print_str(print_str(os, c", \"functionName\": \"".as_ptr()), function_name.get()), c"\"".as_ptr());
     print_str(os, c", \"bytecodeSource\": ".as_ptr());
     BytecodeArray::print_json(bytecode_array.arrow().arrow().arrow(), os);
     print_str(os, c", \"feedbackVector\": \"".as_ptr());
     if !feedback_vector.base.is_null() {
-        rt::object!(stream = basic_stringstream::construct());
+        rt::object!(stream = stringstream::construct());
         print_with_os(
             feedback_vector.base.base,
-            (stream as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+            (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
         );
-        rt::object!(newlines_re = basic_regex::construct_with_p(c"\n+".as_ptr(), ECMA_SCRIPT));
+        rt::object!(newlines_re = regex::construct_with_p(c"\n+".as_ptr(), ECMA_SCRIPT));
         {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t, string);
+            rt::temp!(t_2, string);
             regex_replace(
                 t_2.p(),
                 {
-                    basic_stringstream::str(t.p(), stream);
+                    stringstream::str(t.p(), stream);
                     t.live()
                 },
                 newlines_re,
@@ -674,9 +665,9 @@ pub unsafe fn json_print_bytecode_source(
 }
 
 pub unsafe fn json_print_function_source(
-    os: *mut basic_ostream,
+    os: *mut ostream,
     source_id: i32,
-    mut function_name: UniquePtrI8Array,
+    mut function_name: UniquePtrArray_2<[i8; 0], *mut i8>,
     script: DirectHandle<Script>,
     isolate: *mut Isolate,
     shared: DirectHandle<SharedFunctionInfo>,
@@ -684,10 +675,10 @@ pub unsafe fn json_print_function_source(
 ) {
     let _function_name = rt::guard(&raw mut function_name);
     if with_key {
-        print_str(basic_ostream::shl_i32(print_str(os, c"\"".as_ptr()), source_id), c"\" : ".as_ptr());
+        print_str(ostream::shl_i32(print_str(os, c"\"".as_ptr()), source_id), c"\" : ".as_ptr());
     }
     print_str(os, c"{ ".as_ptr());
-    basic_ostream::shl_i32(print_str(os, c"\"sourceId\": ".as_ptr()), source_id);
+    ostream::shl_i32(print_str(os, c"\"sourceId\": ".as_ptr()), source_id);
     print_str(print_str(print_str(os, c", \"functionName\": \"".as_ptr()), function_name.get()), c"\" ".as_ptr());
     let mut start: i32 = 0;
     let mut end: i32 = 0;
@@ -695,9 +686,9 @@ pub unsafe fn json_print_function_source(
         let source_name = Script::name(script.arrow().arrow().arrow());
         print_str(os, c", \"sourceName\": \"".as_ptr());
         if is_string(source_name) {
-            rt::object!(escaped_name = basic_ostringstream::construct());
+            rt::object!(escaped_name = ostringstream::construct());
             print_str(
-                escaped_name as *mut basic_ostream,
+                escaped_name as *mut ostream,
                 rt::scoped(String::to_c_string(
                     cast::<TaggedObject, Tagged<String>, String, Object>(source_name).arrow(),
                     std::ptr::null_mut::<usize>(),
@@ -705,23 +696,19 @@ pub unsafe fn json_print_function_source(
                 .0
                 .get(),
             );
-            {
-                rt::temp!(t, JSONEscaped);
-                JSONEscaped::construct_from_ostringstream(t.p(), escaped_name);
-                print_json_escaped(os, t.live());
-            }
+            print_json_escaped(os, &rt::scoped(JSONEscaped::from_ostringstream(escaped_name)).0);
         }
         print_str(os, c"\"".as_ptr());
         start = SharedFunctionInfo::start_position(shared.arrow().arrow().arrow());
         end = SharedFunctionInfo::end_position(shared.arrow().arrow().arrow());
         print_str(os, c", \"sourceText\": \"".as_ptr());
         if !is_undefined(Script::source(script.arrow().arrow().arrow()).base) {
-            let no_gc = PerThreadAssertScopeEmpty::<false>::new();
+            let no_gc = DisallowGarbageCollection::new();
             let len = SharedFunctionInfo::end_position(shared.arrow().arrow().arrow()).wrapping_sub(start);
             let mut source = SubStringRange::new(
-                cast::<TaggedStringUnion, Tagged<String>, String, Union<String, Undefined>>(Script::source(
-                    script.arrow().arrow().arrow(),
-                )),
+                cast::<TaggedUnion<Union<String, Undefined>>, Tagged<String>, String, Union<String, Undefined>>(
+                    Script::source(script.arrow().arrow().arrow()),
+                ),
                 &raw const no_gc,
                 start,
                 len,
@@ -746,59 +733,55 @@ pub unsafe fn json_print_function_source(
                 WasmExportedFunctionData::instance_data(function_data.arrow()).arrow(),
             );
             let module = NativeModule::module(native_module);
-            rt::object!(str_ = basic_ostringstream::construct());
+            rt::object!(str_ = ostringstream::construct());
             disassemble_function(
                 module,
                 WasmExportedFunctionData::function_index(function_data.arrow()),
                 NativeModule::wire_bytes(native_module),
                 NativeModule::get_names_provider(native_module),
-                str_ as *mut basic_ostream,
+                str_ as *mut ostream,
             );
-            {
-                rt::temp!(t, JSONEscaped);
-                JSONEscaped::construct_from_ostringstream(t.p(), str_);
-                print_json_escaped(os, t.live());
-            }
+            print_json_escaped(os, &rt::scoped(JSONEscaped::from_ostringstream(str_)).0);
         }
         print_str(os, c"\"".as_ptr());
     } else {
         print_str(os, c", \"sourceName\": \"\"".as_ptr());
         print_str(os, c", \"sourceText\": \"\"".as_ptr());
     }
-    basic_ostream::shl_i32(print_str(os, c", \"startPosition\": ".as_ptr()), start);
-    basic_ostream::shl_i32(print_str(os, c", \"endPosition\": ".as_ptr()), end);
+    ostream::shl_i32(print_str(os, c", \"startPosition\": ".as_ptr()), start);
+    ostream::shl_i32(print_str(os, c", \"endPosition\": ".as_ptr()), end);
     print_str(os, c"}".as_ptr());
 }
 
 impl SourceIdAssigner {
     pub unsafe fn get_id_for(this: *mut Self, shared: Handle<SharedFunctionInfo>) -> i32 {
         let mut i: u32 = 0;
-        while (i as usize) < VectorSharedFunctionInfoHandleAllocator::size(&raw const (*this).printed) {
-            if (*VectorSharedFunctionInfoHandleAllocator::at(&raw mut (*this).printed, i as usize))
+        while (i as usize) < VectorSharedFunctionInfoHandle::size(&raw const (*this).printed) {
+            if (*VectorSharedFunctionInfoHandle::at_mut(&raw mut (*this).printed, i as usize))
                 .base
                 .is_identical_to_handle_base(shared.base)
             {
-                VectorI32Allocator::push_back_move_move(&raw mut (*this).source_ids, i as i32);
+                vector::<i32, allocator<i32>>::push_back_move(&raw mut (*this).source_ids, i as i32);
                 return i as i32;
             }
             i = i.wrapping_add(1);
         }
-        let source_id = VectorSharedFunctionInfoHandleAllocator::size(&raw const (*this).printed) as i32;
-        VectorSharedFunctionInfoHandleAllocator::push_back(&raw mut (*this).printed, shared);
-        VectorI32Allocator::push_back(&raw mut (*this).source_ids, source_id);
+        let source_id = VectorSharedFunctionInfoHandle::size(&raw const (*this).printed) as i32;
+        VectorSharedFunctionInfoHandle::push_back_copy(&raw mut (*this).printed, shared);
+        vector::<i32, allocator<i32>>::push_back_copy(&raw mut (*this).source_ids, source_id);
         source_id
     }
 }
 
 pub unsafe fn json_print_inlined_function_info(
-    os: *mut basic_ostream,
+    os: *mut ostream,
     source_id: i32,
     inlining_id: i32,
     h: *const InlinedFunctionHolder,
 ) {
-    print_str(basic_ostream::shl_i32(print_str(os, c"\"".as_ptr()), inlining_id), c"\" : ".as_ptr());
-    basic_ostream::shl_i32(print_str(os, c"{ \"inliningId\" : ".as_ptr()), inlining_id);
-    basic_ostream::shl_i32(print_str(os, c", \"sourceId\" : ".as_ptr()), source_id);
+    print_str(ostream::shl_i32(print_str(os, c"\"".as_ptr()), inlining_id), c"\" : ".as_ptr());
+    ostream::shl_i32(print_str(os, c"{ \"inliningId\" : ".as_ptr()), inlining_id);
+    ostream::shl_i32(print_str(os, c", \"sourceId\" : ".as_ptr()), source_id);
     let position = (*h).position.position;
     if position.is_known() {
         print_source_position_as_json(
@@ -810,7 +793,7 @@ pub unsafe fn json_print_inlined_function_info(
 }
 
 pub unsafe fn json_print_all_bytecode_sources(
-    os: *mut basic_ostream,
+    os: *mut ostream,
     info: *mut OptimizedCompilationInfo,
     isolate: *mut Isolate,
 ) {
@@ -822,16 +805,20 @@ pub unsafe fn json_print_all_bytecode_sources(
         DirectHandle::<BytecodeArray>::from_handle(OptimizedCompilationInfo::bytecode_array(info)),
         JSFunction::feedback_vector(OptimizedCompilationInfo::closure(info).arrow().arrow()),
     );
-    let inlined = OptimizedCompilationInfo::inlined_functions(info) as *const VectorInlinedFunctionHolder;
-    rt::object!(
-        id_assigner = SourceIdAssigner::construct(VectorInlinedFunctionHolder::size(
+    let inlined = OptimizedCompilationInfo::inlined_functions(info)
+        as *const vector<InlinedFunctionHolder, allocator<InlinedFunctionHolder>>;
+    rt::scoped!(
+        SourceIdAssigner,
+        id_assigner = SourceIdAssigner::new(vector::<InlinedFunctionHolder, allocator<InlinedFunctionHolder>>::size(
             OptimizedCompilationInfo::inlined_functions(info)
         ))
     );
     let mut id: u32 = 0;
-    while (id as usize) < VectorInlinedFunctionHolder::size(inlined) {
+    while (id as usize) < vector::<InlinedFunctionHolder, allocator<InlinedFunctionHolder>>::size(inlined) {
         'next: {
-            let shared_info = (*VectorInlinedFunctionHolder::index_const(inlined, id as usize)).shared_info;
+            let shared_info =
+                (*vector::<InlinedFunctionHolder, allocator<InlinedFunctionHolder>>::index(inlined, id as usize))
+                    .shared_info;
             if SharedFunctionInfo::has_wasm_function_data(
                 shared_info.arrow().arrow(),
                 IsolateForSandbox::new::<Isolate>(isolate),
@@ -839,7 +826,7 @@ pub unsafe fn json_print_all_bytecode_sources(
                 break 'next;
             }
             print_str(os, c", ".as_ptr());
-            let source_id = SourceIdAssigner::get_id_for(id_assigner, shared_info);
+            let source_id = SourceIdAssigner::get_id_for(&raw mut id_assigner, shared_info);
             // TODO(nicohartmann): We could print some feedback for the inlined
             // functions, too.
             json_print_bytecode_source(
@@ -847,7 +834,8 @@ pub unsafe fn json_print_all_bytecode_sources(
                 source_id,
                 SharedFunctionInfo::debug_name_c_str(shared_info.arrow().arrow()),
                 DirectHandle::<BytecodeArray>::from_handle(
-                    (*VectorInlinedFunctionHolder::index_const(inlined, id as usize)).bytecode_array,
+                    (*vector::<InlinedFunctionHolder, allocator<InlinedFunctionHolder>>::index(inlined, id as usize))
+                        .bytecode_array,
                 ),
                 <Tagged<FeedbackVector>>::new(),
             );
@@ -858,7 +846,7 @@ pub unsafe fn json_print_all_bytecode_sources(
 }
 
 pub unsafe fn json_print_all_source_with_positions(
-    os: *mut basic_ostream,
+    os: *mut ostream,
     info: *mut OptimizedCompilationInfo,
     isolate: *mut Isolate,
 ) {
@@ -881,9 +869,9 @@ pub unsafe fn json_print_all_source_with_positions(
         os,
         -1,
         if OptimizedCompilationInfo::shared_info(info).base.is_null() {
-            let p = rt::operator_new(size_of::<[i8; 1]>()) as *mut i8;
+            let p = rt::operator_new_array(size_of::<[i8; 1]>()) as *mut i8;
             *p = 0;
-            UniquePtrI8Array::with_ptr(p)
+            UniquePtrArray_2::<[i8; 0], *mut i8>::with_ptr(p)
         } else {
             SharedFunctionInfo::debug_name_c_str(OptimizedCompilationInfo::shared_info(info).arrow().arrow())
         },
@@ -892,17 +880,20 @@ pub unsafe fn json_print_all_source_with_positions(
         DirectHandle::<SharedFunctionInfo>::from_handle(OptimizedCompilationInfo::shared_info(info)),
         true,
     );
-    let inlined = OptimizedCompilationInfo::inlined_functions(info) as *const VectorInlinedFunctionHolder;
-    rt::object!(
-        id_assigner = SourceIdAssigner::construct(VectorInlinedFunctionHolder::size(
+    let inlined = OptimizedCompilationInfo::inlined_functions(info)
+        as *const vector<InlinedFunctionHolder, allocator<InlinedFunctionHolder>>;
+    rt::scoped!(
+        SourceIdAssigner,
+        id_assigner = SourceIdAssigner::new(vector::<InlinedFunctionHolder, allocator<InlinedFunctionHolder>>::size(
             OptimizedCompilationInfo::inlined_functions(info)
         ))
     );
     let mut id: u32 = 0;
-    while (id as usize) < VectorInlinedFunctionHolder::size(inlined) {
+    while (id as usize) < vector::<InlinedFunctionHolder, allocator<InlinedFunctionHolder>>::size(inlined) {
         print_str(os, c", ".as_ptr());
-        let shared = (*VectorInlinedFunctionHolder::index_const(inlined, id as usize)).shared_info;
-        let source_id = SourceIdAssigner::get_id_for(id_assigner, shared);
+        let shared = (*vector::<InlinedFunctionHolder, allocator<InlinedFunctionHolder>>::index(inlined, id as usize))
+            .shared_info;
+        let source_id = SourceIdAssigner::get_id_for(&raw mut id_assigner, shared);
         json_print_function_source(
             os,
             source_id,
@@ -923,16 +914,16 @@ pub unsafe fn json_print_all_source_with_positions(
     print_str(os, c"\"inlinings\" : {".as_ptr());
     let mut need_comma = false;
     let mut id: u32 = 0;
-    while (id as usize) < VectorInlinedFunctionHolder::size(inlined) {
+    while (id as usize) < vector::<InlinedFunctionHolder, allocator<InlinedFunctionHolder>>::size(inlined) {
         if need_comma {
             print_str(os, c", ".as_ptr());
         }
-        let source_id = SourceIdAssigner::get_id_at(id_assigner, id as usize);
+        let source_id = SourceIdAssigner::get_id_at(&raw const id_assigner, id as usize);
         json_print_inlined_function_info(
             os,
             source_id,
             id as i32,
-            VectorInlinedFunctionHolder::index_const(inlined, id as usize),
+            vector::<InlinedFunctionHolder, allocator<InlinedFunctionHolder>>::index(inlined, id as usize),
         );
         need_comma = true;
         id = id.wrapping_add(1);
@@ -941,7 +932,7 @@ pub unsafe fn json_print_all_source_with_positions(
 }
 
 pub unsafe fn json_print_all_source_with_positions_wasm(
-    os: *mut basic_ostream,
+    os: *mut ostream,
     module: *const WasmModule,
     wire_bytes: *const WireBytesStorage,
     positions: Vector<WasmInliningPosition>,
@@ -949,42 +940,42 @@ pub unsafe fn json_print_all_source_with_positions_wasm(
     // Filter out duplicate sources. (A single wasm function might be inlined more
     // than once.)
     // function id
-    rt::scoped!(VectorI32Allocator, sources = VectorI32Allocator::new());
+    rt::scoped!(vector<i32, allocator<i32>>, sources = vector::<i32, allocator<i32>>::new());
     // function id
     // source index
     rt::scoped!(UnorderedMapUsizeI32, source_map = UnorderedMapUsizeI32::new());
     for mut pos in rt::values(positions.begin(), positions.end()) {
-        let inserted = UnorderedMapUsizeI32::emplace_i32(
+        let inserted = UnorderedMapUsizeI32::emplace_usize(
             &raw mut source_map,
             &raw mut pos.inlinee_func_index,
-            &mut VectorI32Allocator::size(&raw const sources),
+            &mut vector::<i32, allocator<i32>>::size(&raw const sources),
         )
         .second;
         if inserted {
             // The function wasn't inlined yet. Add a new entry to the sources.
             // The hashmap stores the index to the entry in the source map.
-            VectorI32Allocator::push_back(&raw mut sources, pos.inlinee_func_index);
+            vector::<i32, allocator<i32>>::push_back_copy(&raw mut sources, pos.inlinee_func_index);
         }
         // Don't do anything if it was already inserted.
     }
     // Print inlining sources.
     print_str(os, c"\"sources\": {".as_ptr());
     let mut i: usize = 0;
-    while i < VectorI32Allocator::size(&raw const sources) {
+    while i < vector::<i32, allocator<i32>>::size(&raw const sources) {
         {
             if i != 0 {
                 print_str(os, c", ".as_ptr());
             }
-            let function_id = *VectorI32Allocator::index(&raw mut sources, i);
-            let fct = VectorWasmFunction::index_const(&raw const (*module).functions, function_id as usize);
+            let function_id = *vector::<i32, allocator<i32>>::index_mut(&raw mut sources, i);
+            let fct = vector::<WasmFunction, allocator<WasmFunction>>::index(
+                &raw const (*module).functions,
+                function_id as usize,
+            );
             print_str(
-                basic_ostream::shl_u32(
+                ostream::shl_u32(
                     print_str(
-                        basic_ostream::shl_usize(
-                            print_str(
-                                basic_ostream::shl_usize(print_i8(os, b'"' as i8), i),
-                                c"\": {\"sourceId\": ".as_ptr(),
-                            ),
+                        ostream::shl_usize(
+                            print_str(ostream::shl_usize(print_i8(os, b'"' as i8), i), c"\": {\"sourceId\": ".as_ptr()),
                             i,
                         ),
                         c", \"functionName\": \"".as_ptr(),
@@ -994,29 +985,24 @@ pub unsafe fn json_print_all_source_with_positions_wasm(
                 c"\", \"sourceName\": \"\", \"sourceText\": \"".as_ptr(),
             );
             let mut module_bytes = ConstVector::<u8>::with_data(std::ptr::null::<u8>(), 0);
-            let mut maybe_wire_bytes: optional<ModuleWireBytes> =
-                ((**(wire_bytes as *const *const WireBytesStorageVtable)).get_module_bytes)(wire_bytes);
+            let mut maybe_wire_bytes = WireBytesStorage::get_module_bytes(wire_bytes);
             if optional::<ModuleWireBytes>::to_bool_2(&raw const maybe_wire_bytes) {
                 module_bytes = (*optional::<ModuleWireBytes>::arrow_mut(&raw mut maybe_wire_bytes)).module_bytes();
             }
-            rt::object!(wasm_str = basic_ostringstream::construct());
+            rt::object!(wasm_str = ostringstream::construct());
             disassemble_function_u8(
                 module,
                 function_id,
-                ((**(wire_bytes as *const *const WireBytesStorageVtable)).get_code)(
-                    wire_bytes,
-                    rt::same_bytes((*fct).code),
-                ),
+                WireBytesStorage::get_code(wire_bytes, (*fct).code),
                 module_bytes,
                 (*fct).code.offset(),
-                wasm_str as *mut basic_ostream,
-                std::ptr::null_mut::<VectorU32Allocator>(),
+                wasm_str as *mut ostream,
+                std::ptr::null_mut::<vector<u32, allocator<u32>>>(),
             );
-            {
-                rt::temp!(t, JSONEscaped);
-                JSONEscaped::construct_from_ostringstream(t.p(), wasm_str);
-                print_str(print_json_escaped(os, t.live()), c"\"}".as_ptr());
-            }
+            print_str(
+                print_json_escaped(os, &rt::scoped(JSONEscaped::from_ostringstream(wasm_str)).0),
+                c"\"}".as_ptr(),
+            );
         }
         i += 1;
     }
@@ -1030,19 +1016,21 @@ pub unsafe fn json_print_all_source_with_positions_wasm(
         if i != 0 {
             print_str(os, c", ".as_ptr());
         }
-        let source_id =
-            (*UnorderedMapUsizeI32::find_i32(&raw mut source_map, &raw const (*positions.index(i)).inlinee_func_index)
-                .arrow())
-            .second;
+        let source_id = (*UnorderedMapUsizeI32::find_mut_i32(
+            &raw mut source_map,
+            &raw const (*positions.index(i)).inlinee_func_index,
+        )
+        .arrow())
+        .second;
         let inlining_pos = (*positions.index(i)).caller_pos;
         print_str(
             print_source_position_as_json(
                 print_str(
-                    basic_ostream::shl_usize(
+                    ostream::shl_usize(
                         print_str(
-                            basic_ostream::shl_usize(
+                            ostream::shl_usize(
                                 print_str(
-                                    basic_ostream::shl_usize(print_i8(os, b'"' as i8), i),
+                                    ostream::shl_usize(print_i8(os, b'"' as i8), i),
                                     c"\": {\"inliningId\": ".as_ptr(),
                                 ),
                                 i,
@@ -1066,10 +1054,10 @@ pub unsafe fn get_visualizer_log_file_name(
     optional_base_dir: *const i8,
     phase: *const i8,
     suffix: *const i8,
-) -> UniquePtrI8Array {
+) -> UniquePtrArray_2<[i8; 0], *mut i8> {
     let mut filename = array::<i8, 256> { __elems: [0; 256] };
-    rt::scoped!(UniquePtrI8Array, debug_name = OptimizedCompilationInfo::get_debug_name(info));
-    let file_prefix = (*V8_FLAGS.p()).trace_turbo_file_prefix.value();
+    rt::scoped!(UniquePtrArray_2<[i8; 0], *mut i8>, debug_name = OptimizedCompilationInfo::get_debug_name(info));
+    let file_prefix = V8_FLAGS.trace_turbo_file_prefix.value();
     let mut optimization_id: i32 =
         if OptimizedCompilationInfo::is_optimizing(info) { OptimizedCompilationInfo::optimization_id(info) } else { 0 };
     if rt::strlen(debug_name.get()) > 0 {
@@ -1079,13 +1067,13 @@ pub unsafe fn get_visualizer_log_file_name(
             optimization_id = *FAST_CALL_WRAPPERS_COUNT.p();
         }
         sn_print_f(
-            <span<i8>>::from_array::<array<i8, 256>, 256>(&raw mut filename),
+            <span<i8>>::from_array_mut::<array<i8, 256>, 256>(&raw mut filename),
             c"%s-%s-%i".as_ptr(),
             rt::va!(file_prefix, debug_name.get(), optimization_id),
         );
     } else if OptimizedCompilationInfo::has_shared_info(info) {
         sn_print_f(
-            <span<i8>>::from_array::<array<i8, 256>, 256>(&raw mut filename),
+            <span<i8>>::from_array_mut::<array<i8, 256>, 256>(&raw mut filename),
             c"%s-%p-%i".as_ptr(),
             rt::va!(
                 file_prefix,
@@ -1096,14 +1084,14 @@ pub unsafe fn get_visualizer_log_file_name(
         );
     } else {
         sn_print_f(
-            <span<i8>>::from_array::<array<i8, 256>, 256>(&raw mut filename),
+            <span<i8>>::from_array_mut::<array<i8, 256>, 256>(&raw mut filename),
             c"%s-none-%i".as_ptr(),
             rt::va!(file_prefix, optimization_id),
         );
     }
     let mut source_file = array::<i8, 256> { __elems: [0; 256] };
     let mut source_available = false;
-    if (*V8_FLAGS.p()).trace_file_names.to_bool()
+    if V8_FLAGS.trace_file_names.to_bool()
         && OptimizedCompilationInfo::has_shared_info(info)
         && is_script_heap_object(SharedFunctionInfo::script(
             OptimizedCompilationInfo::shared_info(info).arrow().arrow(),
@@ -1119,13 +1107,13 @@ pub unsafe fn get_visualizer_log_file_name(
             let str_ = cast::<TaggedObject, Tagged<String>, String, Object>(source_name);
             if String::length(str_.arrow()) > 0 {
                 sn_print_f(
-                    <span<i8>>::from_array::<array<i8, 256>, 256>(&raw mut source_file),
+                    <span<i8>>::from_array_mut::<array<i8, 256>, 256>(&raw mut source_file),
                     c"%s".as_ptr(),
                     rt::va!(rt::scoped(String::to_c_string(str_.arrow(), std::ptr::null_mut::<usize>())).0.get()),
                 );
                 replace(
-                    array::<i8, 256>::begin(&raw mut source_file),
-                    array::<i8, 256>::begin(&raw mut source_file)
+                    array::<i8, 256>::begin_mut(&raw mut source_file),
+                    array::<i8, 256>::begin_mut(&raw mut source_file)
                         .add(array::<i8, 256>::size_2(&raw const source_file) as isize),
                     &(b'/' as i8),
                     &(b'_' as i8),
@@ -1135,78 +1123,79 @@ pub unsafe fn get_visualizer_log_file_name(
         }
     }
     replace(
-        array::<i8, 256>::begin(&raw mut filename),
-        array::<i8, 256>::begin(&raw mut filename).add(array::<i8, 256>::size_2(&raw const filename) as isize),
+        array::<i8, 256>::begin_mut(&raw mut filename),
+        array::<i8, 256>::begin_mut(&raw mut filename).add(array::<i8, 256>::size_2(&raw const filename) as isize),
         &(b'/' as i8),
         &(b'_' as i8),
     );
     replace(
-        array::<i8, 256>::begin(&raw mut filename),
-        array::<i8, 256>::begin(&raw mut filename).add(array::<i8, 256>::size_2(&raw const filename) as isize),
+        array::<i8, 256>::begin_mut(&raw mut filename),
+        array::<i8, 256>::begin_mut(&raw mut filename).add(array::<i8, 256>::size_2(&raw const filename) as isize),
         &(b' ' as i8),
         &(b'_' as i8),
     );
     replace(
-        array::<i8, 256>::begin(&raw mut filename),
-        array::<i8, 256>::begin(&raw mut filename).add(array::<i8, 256>::size_2(&raw const filename) as isize),
+        array::<i8, 256>::begin_mut(&raw mut filename),
+        array::<i8, 256>::begin_mut(&raw mut filename).add(array::<i8, 256>::size_2(&raw const filename) as isize),
         &(b':' as i8),
         &(b'-' as i8),
     );
     rt::local!(base_dir, array<i8, 256>);
     if !optional_base_dir.is_null() {
         sn_print_f(
-            <span<i8>>::from_array::<array<i8, 256>, 256>(base_dir),
+            <span<i8>>::from_array_mut::<array<i8, 256>, 256>(base_dir),
             c"%s%c".as_ptr(),
             rt::va!(optional_base_dir, OS::directory_separator() as i32),
         );
     } else {
-        *array::<i8, 256>::index(base_dir, 0) = 0;
+        *array::<i8, 256>::index_mut(base_dir, 0) = 0;
     }
     rt::local!(full_filename, array<i8, 256>);
     if phase.is_null() && !source_available {
         sn_print_f(
-            <span<i8>>::from_array::<array<i8, 256>, 256>(full_filename),
+            <span<i8>>::from_array_mut::<array<i8, 256>, 256>(full_filename),
             c"%s%s.%s".as_ptr(),
-            rt::va!(array::<i8, 256>::data(base_dir), array::<i8, 256>::data(&raw mut filename), suffix),
+            rt::va!(array::<i8, 256>::data_mut(base_dir), array::<i8, 256>::data_mut(&raw mut filename), suffix),
         );
     } else if !phase.is_null() && !source_available {
         sn_print_f(
-            <span<i8>>::from_array::<array<i8, 256>, 256>(full_filename),
+            <span<i8>>::from_array_mut::<array<i8, 256>, 256>(full_filename),
             c"%s%s-%s.%s".as_ptr(),
-            rt::va!(array::<i8, 256>::data(base_dir), array::<i8, 256>::data(&raw mut filename), phase, suffix),
+            rt::va!(array::<i8, 256>::data_mut(base_dir), array::<i8, 256>::data_mut(&raw mut filename), phase, suffix),
         );
     } else if phase.is_null() && source_available {
         sn_print_f(
-            <span<i8>>::from_array::<array<i8, 256>, 256>(full_filename),
+            <span<i8>>::from_array_mut::<array<i8, 256>, 256>(full_filename),
             c"%s%s_%s.%s".as_ptr(),
             rt::va!(
-                array::<i8, 256>::data(base_dir),
-                array::<i8, 256>::data(&raw mut filename),
-                array::<i8, 256>::data(&raw mut source_file),
+                array::<i8, 256>::data_mut(base_dir),
+                array::<i8, 256>::data_mut(&raw mut filename),
+                array::<i8, 256>::data_mut(&raw mut source_file),
                 suffix
             ),
         );
     } else {
         sn_print_f(
-            <span<i8>>::from_array::<array<i8, 256>, 256>(full_filename),
+            <span<i8>>::from_array_mut::<array<i8, 256>, 256>(full_filename),
             c"%s%s_%s-%s.%s".as_ptr(),
             rt::va!(
-                array::<i8, 256>::data(base_dir),
-                array::<i8, 256>::data(&raw mut filename),
-                array::<i8, 256>::data(&raw mut source_file),
+                array::<i8, 256>::data_mut(base_dir),
+                array::<i8, 256>::data_mut(&raw mut filename),
+                array::<i8, 256>::data_mut(&raw mut source_file),
                 phase,
                 suffix
             ),
         );
     }
-    let buffer = rt::operator_new(size_of::<[i8; 257]>()) as *mut i8;
+    let buffer =
+        rt::operator_new_array(array::<i8, 256>::size_2(full_filename).wrapping_add(1) * size_of::<i8>()) as *mut i8;
     rt::memcpy_inline(
         buffer as *mut rt::c_void,
-        array::<i8, 256>::data(full_filename) as *const rt::c_void,
+        array::<i8, 256>::data_mut(full_filename) as *const rt::c_void,
         array::<i8, 256>::size_2(full_filename),
     );
     *buffer.add(array::<i8, 256>::size_2(full_filename)) = 0;
-    UniquePtrI8Array::with_ptr(buffer)
+    UniquePtrArray_2::with_ptr(buffer)
 }
 
 /// Don't clobber one wrapper's output with another's.
@@ -1221,12 +1210,12 @@ pub unsafe fn safe_mnemonic(node: *mut Node) -> *const i8 {
 impl JSONGraphWriter {
     pub unsafe fn construct(
         this: *mut Self,
-        os: *mut basic_ostream,
+        os: *mut ostream,
         graph: *const TFGraph,
         positions: *const SourcePositionTable,
         origins: *const NodeOriginTable,
     ) {
-        (*this).vptr = &raw const JSON_GRAPH_WRITER_VTABLE.0.0.slots as *const rt::Table;
+        (*this).vptr = rt::table!(JSON_GRAPH_WRITER_VTABLE);
         (*this).os = os;
         (*this).zone = std::ptr::null_mut::<Zone>();
         (*this).graph = graph;
@@ -1252,18 +1241,16 @@ impl JSONGraphWriter {
         rt::local!(all = AllNodes::construct((*this).zone, (*this).graph, false));
         rt::local!(live = AllNodes::construct((*this).zone, (*this).graph, true));
         print_str((*this).os, c"{\n\"nodes\":[".as_ptr());
-        for node in rt::values(
-            ZoneVector::<*mut Node>::begin(&raw mut (*all).reachable),
-            ZoneVector::<*mut Node>::end(&raw mut (*all).reachable),
-        ) {
+        for node in
+            rt::values(NodeVector::begin_mut(&raw mut (*all).reachable), NodeVector::end_mut(&raw mut (*all).reachable))
+        {
             Self::print_node(this, node, AllNodes::is_live(live, node));
         }
         print_str((*this).os, c"\n".as_ptr());
         print_str((*this).os, c"],\n\"edges\":[".as_ptr());
-        for node in rt::values(
-            ZoneVector::<*mut Node>::begin(&raw mut (*all).reachable),
-            ZoneVector::<*mut Node>::end(&raw mut (*all).reachable),
-        ) {
+        for node in
+            rt::values(NodeVector::begin_mut(&raw mut (*all).reachable), NodeVector::end_mut(&raw mut (*all).reachable))
+        {
             Self::print_edges(this, node);
         }
         print_str((*this).os, c"\n".as_ptr());
@@ -1277,74 +1264,60 @@ impl JSONGraphWriter {
         } else {
             print_str((*this).os, c",\n".as_ptr());
         }
-        rt::object!(label = basic_ostringstream::construct());
-        rt::object!(title = basic_ostringstream::construct());
-        rt::object!(properties = basic_ostringstream::construct());
-        Operator::print_to(Node::op(node), label as *mut basic_ostream, PrintVerbosity::Silent);
-        Operator::print_to(Node::op(node), title as *mut basic_ostream, PrintVerbosity::Verbose);
-        Operator::print_props_to(Node::op(node), properties as *mut basic_ostream);
-        {
-            rt::temp!(t, JSONEscaped);
-            rt::temp!(t_2, JSONEscaped);
-            rt::temp!(t_3, JSONEscaped);
-            print_str(
-                print_json_escaped(
+        rt::object!(label = ostringstream::construct());
+        rt::object!(title = ostringstream::construct());
+        rt::object!(properties = ostringstream::construct());
+        Operator::print_to(Node::op(node), label as *mut ostream, PrintVerbosity::Silent);
+        Operator::print_to(Node::op(node), title as *mut ostream, PrintVerbosity::Verbose);
+        Operator::print_props_to(Node::op(node), properties as *mut ostream);
+        print_str(
+            print_json_escaped(
+                print_str(
                     print_str(
                         print_str(
                             print_str(
-                                print_str(
-                                    print_json_escaped(
+                                print_json_escaped(
+                                    print_str(
                                         print_str(
-                                            print_str(
-                                                print_json_escaped(
-                                                    print_str(
-                                                        basic_ostream::shl_i32(
-                                                            print_str((*this).os, c"{\"id\":".as_ptr()),
-                                                            safe_id(node),
-                                                        ),
-                                                        c",\"label\":\"".as_ptr(),
+                                            print_json_escaped(
+                                                print_str(
+                                                    ostream::shl_i32(
+                                                        print_str((*this).os, c"{\"id\":".as_ptr()),
+                                                        safe_id(node),
                                                     ),
-                                                    {
-                                                        JSONEscaped::construct_from_ostringstream(t.p(), label);
-                                                        t.live()
-                                                    },
+                                                    c",\"label\":\"".as_ptr(),
                                                 ),
-                                                c"\"".as_ptr(),
+                                                &rt::scoped(JSONEscaped::from_ostringstream(label)).0,
                                             ),
-                                            c",\"title\":\"".as_ptr(),
+                                            c"\"".as_ptr(),
                                         ),
-                                        {
-                                            JSONEscaped::construct_from_ostringstream(t_2.p(), title);
-                                            t_2.live()
-                                        },
+                                        c",\"title\":\"".as_ptr(),
                                     ),
-                                    c"\"".as_ptr(),
+                                    &rt::scoped(JSONEscaped::from_ostringstream(title)).0,
                                 ),
-                                c",\"live\": ".as_ptr(),
+                                c"\"".as_ptr(),
                             ),
-                            if is_live { c"true".as_ptr() } else { c"false".as_ptr() },
+                            c",\"live\": ".as_ptr(),
                         ),
-                        c",\"properties\":\"".as_ptr(),
+                        if is_live { c"true".as_ptr() } else { c"false".as_ptr() },
                     ),
-                    {
-                        JSONEscaped::construct_from_ostringstream(t_3.p(), properties);
-                        t_3.live()
-                    },
+                    c",\"properties\":\"".as_ptr(),
                 ),
-                c"\"".as_ptr(),
-            );
-        }
+                &rt::scoped(JSONEscaped::from_ostringstream(properties)).0,
+            ),
+            c"\"".as_ptr(),
+        );
         let opcode = Node::opcode(node);
         if IrOpcode::is_phi_opcode(opcode) {
             print_str(
-                basic_ostream::shl_i32(
+                ostream::shl_i32(
                     print_str((*this).os, c",\"rankInputs\":[0,".as_ptr()),
                     NodeProperties::first_control_index(node),
                 ),
                 c"]".as_ptr(),
             );
             print_str(
-                basic_ostream::shl_i32(
+                ostream::shl_i32(
                     print_str((*this).os, c",\"rankWithInput\":[".as_ptr()),
                     NodeProperties::first_control_index(node),
                 ),
@@ -1352,7 +1325,7 @@ impl JSONGraphWriter {
             );
         } else if matches!(opcode, IrOpcodeValue::IfTrue | IrOpcodeValue::IfFalse | IrOpcodeValue::Loop) {
             print_str(
-                basic_ostream::shl_i32(
+                ostream::shl_i32(
                     print_str((*this).os, c",\"rankInputs\":[".as_ptr()),
                     NodeProperties::first_control_index(node),
                 ),
@@ -1389,17 +1362,17 @@ impl JSONGraphWriter {
             if NodeProperties::is_control(node) { c"true".as_ptr() } else { c"false".as_ptr() },
         );
         print_str(
-            basic_ostream::shl_i32(
+            ostream::shl_i32(
                 print_str(
-                    basic_ostream::shl_i32(
+                    ostream::shl_i32(
                         print_str(
-                            basic_ostream::shl_i32(
+                            ostream::shl_i32(
                                 print_str(
-                                    basic_ostream::shl_i32(
+                                    ostream::shl_i32(
                                         print_str(
-                                            basic_ostream::shl_i32(
+                                            ostream::shl_i32(
                                                 print_str(
-                                                    basic_ostream::shl_i32(
+                                                    ostream::shl_i32(
                                                         print_str((*this).os, c",\"opinfo\":\"".as_ptr()),
                                                         Operator::value_input_count(Node::op(node)),
                                                     ),
@@ -1425,20 +1398,17 @@ impl JSONGraphWriter {
             ),
             c" ctrl out\"".as_ptr(),
         );
-        let mut type_opt: optional<Type> = ((**(this as *const *const JSONGraphWriterVtable)).get_type)(this, node);
+        let mut type_opt = Self::dyn_get_type(this, node);
         if type_opt.to_bool() {
-            rt::object!(type_out = basic_ostringstream::construct());
-            Type::print_to(optional::<Type>::arrow_mut_2(&raw mut type_opt), type_out as *mut basic_ostream);
-            {
-                rt::temp!(t, JSONEscaped);
-                print_str(
-                    print_json_escaped(print_str((*this).os, c",\"type\":\"".as_ptr()), {
-                        JSONEscaped::construct_from_ostringstream(t.p(), type_out);
-                        t.live()
-                    }),
-                    c"\"".as_ptr(),
-                );
-            }
+            rt::object!(type_out = ostringstream::construct());
+            Type::print_to(optional::<Type>::arrow_mut_2(&raw mut type_opt), type_out as *mut ostream);
+            print_str(
+                print_json_escaped(
+                    print_str((*this).os, c",\"type\":\"".as_ptr()),
+                    &rt::scoped(JSONEscaped::from_ostringstream(type_out)).0,
+                ),
+                c"\"".as_ptr(),
+            );
         }
         print_str((*this).os, c"}".as_ptr());
     }
@@ -1479,14 +1449,11 @@ impl JSONGraphWriter {
         print_str(
             print_str(
                 print_str(
-                    basic_ostream::shl_i32(
+                    ostream::shl_i32(
                         print_str(
-                            basic_ostream::shl_i32(
+                            ostream::shl_i32(
                                 print_str(
-                                    basic_ostream::shl_i32(
-                                        print_str((*this).os, c"{\"source\":".as_ptr()),
-                                        safe_id(to),
-                                    ),
+                                    ostream::shl_i32(print_str((*this).os, c"{\"source\":".as_ptr()), safe_id(to)),
                                     c",\"target\":".as_ptr(),
                                 ),
                                 safe_id(from),
@@ -1511,21 +1478,18 @@ impl JSONGraphWriter {
     }
 }
 
-pub unsafe fn print_graph_as_json(os: *mut basic_ostream, ad: *const GraphAsJSON) -> *mut basic_ostream {
+pub unsafe fn print_graph_as_json(os: *mut ostream, ad: *const GraphAsJSON) -> *mut ostream {
     rt::local!(writer = JSONGraphWriter::construct(os, (*ad).graph, (*ad).positions, (*ad).origins));
     JSONGraphWriter::print(writer);
     os
 }
 
-impl PrintOpcode<*const GraphAsJSON> for *mut basic_ostream {
-    #[inline(always)]
-    unsafe fn print_opcode(os: Self, ad: *const GraphAsJSON) -> Self { print_graph_as_json(os, ad) }
-}
+rt::forward!(*mut ostream as PrintOpcode<*const GraphAsJSON>: print_opcode(os: Self, ad: *const GraphAsJSON) -> Self = print_graph_as_json);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GraphC1Visualizer {
-    pub os: *mut basic_ostream,
+    pub os: *mut ostream,
     pub indent: i32,
     pub zone: *mut Zone,
 }
@@ -1569,7 +1533,7 @@ impl GraphC1Visualizer {
         }
     }
 
-    pub unsafe fn construct(this: *mut Self, os: *mut basic_ostream, zone: *mut Zone) {
+    pub unsafe fn construct(this: *mut Self, os: *mut ostream, zone: *mut Zone) {
         (*this).os = os;
         (*this).indent = 0;
         (*this).zone = zone;
@@ -1583,7 +1547,7 @@ impl GraphC1Visualizer {
     pub unsafe fn print_long_property(this: *mut Self, name: *const i8, value: isize) {
         Self::print_indent(this);
         print_str(
-            basic_ostream::shl_i32(print_str(print_str((*this).os, name), c" ".as_ptr()), (value / 1000) as i32),
+            ostream::shl_i32(print_str(print_str((*this).os, name), c" ".as_ptr()), (value / 1000) as i32),
             c"\n".as_ptr(),
         );
     }
@@ -1591,24 +1555,25 @@ impl GraphC1Visualizer {
     pub unsafe fn print_block_property(this: *mut Self, name: *const i8, rpo_number: i32) {
         Self::print_indent(this);
         print_str(
-            basic_ostream::shl_i32(print_str(print_str((*this).os, name), c" \"B".as_ptr()), rpo_number),
+            ostream::shl_i32(print_str(print_str((*this).os, name), c" \"B".as_ptr()), rpo_number),
             c"\"\n".as_ptr(),
         );
     }
 
     pub unsafe fn print_int_property(this: *mut Self, name: *const i8, value: i32) {
         Self::print_indent(this);
-        print_str(basic_ostream::shl_i32(print_str(print_str((*this).os, name), c" ".as_ptr()), value), c"\n".as_ptr());
+        print_str(ostream::shl_i32(print_str(print_str((*this).os, name), c" ".as_ptr()), value), c"\n".as_ptr());
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn print_compilation(this: *mut Self, info: *const OptimizedCompilationInfo) {
         let _tag = rt::scoped(GraphC1VisualizerTag::new(this, c"compilation".as_ptr()));
-        rt::scoped!(UniquePtrI8Array, name = OptimizedCompilationInfo::get_debug_name(info));
+        rt::scoped!(UniquePtrArray_2<[i8; 0], *mut i8>, name = OptimizedCompilationInfo::get_debug_name(info));
         if OptimizedCompilationInfo::is_optimizing(info) {
             Self::print_string_property(this, c"name".as_ptr(), name.get());
             Self::print_indent(this);
             print_str(
-                basic_ostream::shl_i32(
+                ostream::shl_i32(
                     print_str(print_str(print_str((*this).os, c"method \"".as_ptr()), name.get()), c":".as_ptr()),
                     OptimizedCompilationInfo::optimization_id(info),
                 ),
@@ -1618,14 +1583,15 @@ impl GraphC1Visualizer {
             Self::print_string_property(this, c"name".as_ptr(), name.get());
             Self::print_string_property(this, c"method".as_ptr(), c"stub".as_ptr());
         }
-        Self::print_long_property(this, c"date".as_ptr(), {
-            let object = V8::get_current_platform();
-            Platform::current_clock_time_milliseconds(object)
-        });
+        Self::print_long_property(
+            this,
+            c"date".as_ptr(),
+            Platform::current_clock_time_milliseconds(V8::get_current_platform()),
+        );
     }
 
     pub unsafe fn print_node_id(this: *mut Self, n: *mut Node) {
-        basic_ostream::shl_i32(print_str((*this).os, c"n".as_ptr()), safe_id(n));
+        ostream::shl_i32(print_str((*this).os, c"n".as_ptr()), safe_id(n));
     }
 
     pub unsafe fn print_node(this: *mut Self, n: *mut Node) {
@@ -1696,42 +1662,31 @@ impl GraphC1Visualizer {
     ) {
         let _tag = rt::scoped(GraphC1VisualizerTag::new(this, c"cfg".as_ptr()));
         Self::print_string_property(this, c"name".as_ptr(), phase);
-        let rpo = Schedule::rpo_order_const(schedule);
+        let rpo = Schedule::rpo_order(schedule);
         let mut i: usize = 0;
-        while i < ZoneVector::<*mut BasicBlock>::size(rpo) {
+        while i < BasicBlockVector::size(rpo) {
             {
-                let current = *ZoneVector::<*mut BasicBlock>::index_const(rpo, i);
+                let current = *BasicBlockVector::index(rpo, i);
                 let _block_tag = rt::scoped(GraphC1VisualizerTag::new(this, c"block".as_ptr()));
                 Self::print_block_property(this, c"name".as_ptr(), BasicBlock::rpo_number(current));
                 Self::print_int_property(this, c"from_bci".as_ptr(), -1);
                 Self::print_int_property(this, c"to_bci".as_ptr(), -1);
                 Self::print_indent(this);
                 print_str((*this).os, c"predecessors".as_ptr());
-                let range = BasicBlock::predecessors(current);
-                for predecessor in
-                    rt::values(ZoneVector::<*mut BasicBlock>::begin(range), ZoneVector::<*mut BasicBlock>::end(range))
-                {
+                let range = BasicBlock::predecessors_mut(current);
+                for predecessor in rt::values(BasicBlockVector::begin_mut(range), BasicBlockVector::end_mut(range)) {
                     print_str(
-                        basic_ostream::shl_i32(
-                            print_str((*this).os, c" \"B".as_ptr()),
-                            BasicBlock::rpo_number(predecessor),
-                        ),
+                        ostream::shl_i32(print_str((*this).os, c" \"B".as_ptr()), BasicBlock::rpo_number(predecessor)),
                         c"\"".as_ptr(),
                     );
                 }
                 print_str((*this).os, c"\n".as_ptr());
                 Self::print_indent(this);
                 print_str((*this).os, c"successors".as_ptr());
-                let range_2 = BasicBlock::successors(current);
-                for successor in rt::values(
-                    ZoneVector::<*mut BasicBlock>::begin(range_2),
-                    ZoneVector::<*mut BasicBlock>::end(range_2),
-                ) {
+                let range_2 = BasicBlock::successors_mut(current);
+                for successor in rt::values(BasicBlockVector::begin_mut(range_2), BasicBlockVector::end_mut(range_2)) {
                     print_str(
-                        basic_ostream::shl_i32(
-                            print_str((*this).os, c" \"B".as_ptr()),
-                            BasicBlock::rpo_number(successor),
-                        ),
+                        ostream::shl_i32(print_str((*this).os, c" \"B".as_ptr()), BasicBlock::rpo_number(successor)),
                         c"\"".as_ptr(),
                     );
                 }
@@ -1748,7 +1703,7 @@ impl GraphC1Visualizer {
                     );
                 }
                 Self::print_int_property(this, c"loop_depth".as_ptr(), BasicBlock::loop_depth(current));
-                let instruction_block = InstructionSequence::instruction_block_at_const(
+                let instruction_block = InstructionSequence::instruction_block_at(
                     instructions,
                     RpoNumber::from_int(BasicBlock::rpo_number(current)),
                 );
@@ -1770,8 +1725,8 @@ impl GraphC1Visualizer {
                     let _states_tag = rt::scoped(GraphC1VisualizerTag::new(this, c"states".as_ptr()));
                     let _locals_tag = rt::scoped(GraphC1VisualizerTag::new(this, c"locals".as_ptr()));
                     let mut total: i32 = 0;
-                    let mut it = BasicBlock::begin(current) as *const *mut Node;
-                    while it != BasicBlock::end(current) as *const *mut Node {
+                    let mut it = BasicBlock::begin_mut(current) as *const *mut Node;
+                    while it != BasicBlock::end_mut(current) as *const *mut Node {
                         if matches!(Node::opcode(*it), IrOpcodeValue::Phi) {
                             total = total.wrapping_add(1);
                         }
@@ -1780,14 +1735,14 @@ impl GraphC1Visualizer {
                     Self::print_int_property(this, c"size".as_ptr(), total);
                     Self::print_string_property(this, c"method".as_ptr(), c"None".as_ptr());
                     let mut index: i32 = 0;
-                    let mut it = BasicBlock::begin(current) as *const *mut Node;
-                    while it != BasicBlock::end(current) as *const *mut Node {
+                    let mut it = BasicBlock::begin_mut(current) as *const *mut Node;
+                    while it != BasicBlock::end_mut(current) as *const *mut Node {
                         'next: {
                             if !matches!(Node::opcode(*it), IrOpcodeValue::Phi) {
                                 break 'next;
                             }
                             Self::print_indent(this);
-                            print_str(basic_ostream::shl_i32((*this).os, index), c" ".as_ptr());
+                            print_str(ostream::shl_i32((*this).os, index), c" ".as_ptr());
                             Self::print_node_id(this, *it);
                             print_str((*this).os, c" [".as_ptr());
                             Self::print_inputs(this, *it);
@@ -1799,8 +1754,8 @@ impl GraphC1Visualizer {
                 }
                 {
                     let _hir_tag = rt::scoped(GraphC1VisualizerTag::new(this, c"HIR".as_ptr()));
-                    let mut it = BasicBlock::begin(current) as *const *mut Node;
-                    while it != BasicBlock::end(current) as *const *mut Node {
+                    let mut it = BasicBlock::begin_mut(current) as *const *mut Node;
+                    while it != BasicBlock::end_mut(current) as *const *mut Node {
                         'next: {
                             let node = *it;
                             if matches!(Node::opcode(node), IrOpcodeValue::Phi) {
@@ -1808,12 +1763,9 @@ impl GraphC1Visualizer {
                             }
                             let uses = Node::use_count(node);
                             Self::print_indent(this);
-                            print_str(
-                                basic_ostream::shl_i32(print_str((*this).os, c"0 ".as_ptr()), uses),
-                                c" ".as_ptr(),
-                            );
+                            print_str(ostream::shl_i32(print_str((*this).os, c"0 ".as_ptr()), uses), c" ".as_ptr());
                             Self::print_node(this, node);
-                            if (*V8_FLAGS.p()).trace_turbo_types.to_bool() {
+                            if V8_FLAGS.trace_turbo_types.to_bool() {
                                 print_str((*this).os, c" ".as_ptr());
                                 Self::print_type(this, node);
                             }
@@ -1823,14 +1775,14 @@ impl GraphC1Visualizer {
                                     print_str((*this).os, c" pos:".as_ptr());
                                     if position.is_inlined() {
                                         print_str(
-                                            basic_ostream::shl_i32(
+                                            ostream::shl_i32(
                                                 print_str((*this).os, c"inlining(".as_ptr()),
                                                 position.inlining_id(),
                                             ),
                                             c"),".as_ptr(),
                                         );
                                     }
-                                    basic_ostream::shl_i32((*this).os, position.script_offset());
+                                    ostream::shl_i32((*this).os, position.script_offset());
                                 }
                             }
                             print_str((*this).os, c" <|@\n".as_ptr());
@@ -1845,23 +1797,18 @@ impl GraphC1Visualizer {
                             Self::print_node(this, BasicBlock::control_input(current));
                         } else {
                             print_str(
-                                basic_ostream::shl_i32((*this).os, -1 - BasicBlock::rpo_number(current)),
+                                ostream::shl_i32((*this).os, -1 - BasicBlock::rpo_number(current)),
                                 c" Goto".as_ptr(),
                             );
                         }
                         print_str((*this).os, c" ->".as_ptr());
-                        let range_3 = BasicBlock::successors(current);
-                        for successor in rt::values(
-                            ZoneVector::<*mut BasicBlock>::begin(range_3),
-                            ZoneVector::<*mut BasicBlock>::end(range_3),
-                        ) {
-                            basic_ostream::shl_i32(
-                                print_str((*this).os, c" B".as_ptr()),
-                                BasicBlock::rpo_number(successor),
-                            );
-                        }
-                        if (*V8_FLAGS.p()).trace_turbo_types.to_bool() && !BasicBlock::control_input(current).is_null()
+                        let range_3 = BasicBlock::successors_mut(current);
+                        for successor in
+                            rt::values(BasicBlockVector::begin_mut(range_3), BasicBlockVector::end_mut(range_3))
                         {
+                            ostream::shl_i32(print_str((*this).os, c" B".as_ptr()), BasicBlock::rpo_number(successor));
+                        }
+                        if V8_FLAGS.trace_turbo_types.to_bool() && !BasicBlock::control_input(current).is_null() {
                             print_str((*this).os, c" ".as_ptr());
                             Self::print_type(this, BasicBlock::control_input(current));
                         }
@@ -1875,7 +1822,7 @@ impl GraphC1Visualizer {
                         Self::print_indent(this);
                         print_str(
                             print_instruction(
-                                print_str(basic_ostream::shl_i32((*this).os, j), c" ".as_ptr()),
+                                print_str(ostream::shl_i32((*this).os, j), c" ".as_ptr()),
                                 InstructionSequence::instruction_at(instructions, j),
                             ),
                             c" <|@\n".as_ptr(),
@@ -1891,26 +1838,26 @@ impl GraphC1Visualizer {
     pub unsafe fn print_live_ranges(this: *mut Self, phase: *const i8, data: *const RegisterAllocationData) {
         let _tag = rt::scoped(GraphC1VisualizerTag::new(this, c"intervals".as_ptr()));
         Self::print_string_property(this, c"name".as_ptr(), phase);
-        let range = RegisterAllocationData::fixed_double_live_ranges_const(data);
+        let range_2 = RegisterAllocationData::fixed_double_live_ranges(data);
         for at_1 in rt::each(
-            ZoneVector::<*mut TopLevelLiveRange>::begin_const(range),
-            ZoneVector::<*mut TopLevelLiveRange>::end_const(range),
+            ZoneVector::<*mut TopLevelLiveRange>::begin(range_2),
+            ZoneVector::<*mut TopLevelLiveRange>::end(range_2),
         ) {
             let range = *at_1 as *const TopLevelLiveRange;
             Self::print_live_range_chain(this, range, c"fixed".as_ptr());
         }
-        let range_2 = RegisterAllocationData::fixed_live_ranges(data);
+        let range_3 = RegisterAllocationData::fixed_live_ranges(data);
         for at_2 in rt::each(
-            ZoneVector::<*mut TopLevelLiveRange>::begin_const(range_2),
-            ZoneVector::<*mut TopLevelLiveRange>::end_const(range_2),
+            ZoneVector::<*mut TopLevelLiveRange>::begin(range_3),
+            ZoneVector::<*mut TopLevelLiveRange>::end(range_3),
         ) {
             let range = *at_2 as *const TopLevelLiveRange;
             Self::print_live_range_chain(this, range, c"fixed".as_ptr());
         }
-        let range_3 = RegisterAllocationData::live_ranges(data);
+        let range_4 = RegisterAllocationData::live_ranges(data);
         for at_3 in rt::each(
-            ZoneVector::<*mut TopLevelLiveRange>::begin_const(range_3),
-            ZoneVector::<*mut TopLevelLiveRange>::end_const(range_3),
+            ZoneVector::<*mut TopLevelLiveRange>::begin(range_4),
+            ZoneVector::<*mut TopLevelLiveRange>::end(range_4),
         ) {
             let range = *at_3 as *const TopLevelLiveRange;
             Self::print_live_range_chain(this, range, c"object".as_ptr());
@@ -1934,8 +1881,8 @@ impl GraphC1Visualizer {
             Self::print_indent(this);
             print_str(
                 print_str(
-                    basic_ostream::shl_i32(
-                        print_str(basic_ostream::shl_i32((*this).os, vreg), c":".as_ptr()),
+                    ostream::shl_i32(
+                        print_str(ostream::shl_i32((*this).os, vreg), c":".as_ptr()),
                         LiveRange::relative_id(range),
                     ),
                     c" ".as_ptr(),
@@ -1986,44 +1933,44 @@ impl GraphC1Visualizer {
                     );
                 }
             } else if LiveRange::spilled(range) {
-                let top = LiveRange::top_level_const(range);
+                let top = LiveRange::top_level(range);
                 let mut index: i32 = -1;
                 if TopLevelLiveRange::has_spill_range(top) {
                     index = MAX_INT; // This hasn't been set yet.
                 } else if (*TopLevelLiveRange::get_spill_operand(top)).is_constant() {
                     print_str(
-                        basic_ostream::shl_i32(
+                        ostream::shl_i32(
                             print_str((*this).os, c" \"const(nostack):".as_ptr()),
-                            (*ConstantOperand::cast(TopLevelLiveRange::get_spill_operand(top))).virtual_register(),
+                            (*ConstantOperand::cast_mut(TopLevelLiveRange::get_spill_operand(top))).virtual_register(),
                         ),
                         c"\"".as_ptr(),
                     );
                 } else {
-                    index = (*AllocatedOperand::cast(TopLevelLiveRange::get_spill_operand(top))).base.index();
+                    index = (*AllocatedOperand::cast_mut(TopLevelLiveRange::get_spill_operand(top))).base.index();
                     if is_floating_point(LiveRange::representation(top as *const LiveRange)) {
                         print_str(
-                            basic_ostream::shl_i32(print_str((*this).os, c" \"fp_stack:".as_ptr()), index),
+                            ostream::shl_i32(print_str((*this).os, c" \"fp_stack:".as_ptr()), index),
                             c"\"".as_ptr(),
                         );
                     } else {
                         print_str(
-                            basic_ostream::shl_i32(print_str((*this).os, c" \"stack:".as_ptr()), index),
+                            ostream::shl_i32(print_str((*this).os, c" \"stack:".as_ptr()), index),
                             c"\"".as_ptr(),
                         );
                     }
                 }
             }
-            let parent = LiveRange::top_level_const(range);
-            basic_ostream::shl_i32(
+            let parent = LiveRange::top_level(range);
+            ostream::shl_i32(
                 print_str(
-                    basic_ostream::shl_i32(print_str((*this).os, c" ".as_ptr()), TopLevelLiveRange::vreg(parent)),
+                    ostream::shl_i32(print_str((*this).os, c" ".as_ptr()), TopLevelLiveRange::vreg(parent)),
                     c":".as_ptr(),
                 ),
                 LiveRange::relative_id(parent as *const LiveRange),
             );
             // TODO(herhut) Find something useful to print for the hint field
             if !TopLevelLiveRange::get_bundle(parent).is_null() {
-                basic_ostream::shl_i32(
+                ostream::shl_i32(
                     print_str((*this).os, c" B".as_ptr()),
                     LiveRangeBundle::id(TopLevelLiveRange::get_bundle(parent)),
                 );
@@ -2031,14 +1978,11 @@ impl GraphC1Visualizer {
                 print_str((*this).os, c" unknown".as_ptr());
             }
             let range_2 = LiveRange::intervals(range);
-            for interval in rt::each(
-                DoubleEndedSplitVector::<UseInterval>::begin_const(range_2),
-                DoubleEndedSplitVector::<UseInterval>::end_const(range_2),
-            ) {
+            for interval in rt::each(UseIntervalVector::begin(range_2), UseIntervalVector::end(range_2)) {
                 print_str(
-                    basic_ostream::shl_i32(
+                    ostream::shl_i32(
                         print_str(
-                            basic_ostream::shl_i32(print_str((*this).os, c" [".as_ptr()), (*interval).start().value()),
+                            ostream::shl_i32(print_str((*this).os, c" [".as_ptr()), (*interval).start().value()),
                             c", ".as_ptr(),
                         ),
                         (*interval).end().value(),
@@ -2051,7 +1995,7 @@ impl GraphC1Visualizer {
                 let pos = *at_2 as *const UsePosition;
                 if UsePosition::register_is_beneficial(pos) || FlagValues::TRACE_ALL_USES.to_bool() {
                     print_str(
-                        basic_ostream::shl_i32(print_str((*this).os, c" ".as_ptr()), UsePosition::pos(pos).value()),
+                        ostream::shl_i32(print_str((*this).os, c" ".as_ptr()), UsePosition::pos(pos).value()),
                         c" M".as_ptr(),
                     );
                 }
@@ -2061,7 +2005,7 @@ impl GraphC1Visualizer {
     }
 }
 
-pub unsafe fn print_as_c1_v_compilation(os: *mut basic_ostream, ac: *const AsC1VCompilation) -> *mut basic_ostream {
+pub unsafe fn print_as_c1_v_compilation(os: *mut ostream, ac: *const AsC1VCompilation) -> *mut ostream {
     rt::object!(allocator = AccountingAllocator::construct());
     rt::object!(tmp_zone = Zone::construct(allocator, c"operator<<".as_ptr()));
     {
@@ -2071,7 +2015,7 @@ pub unsafe fn print_as_c1_v_compilation(os: *mut basic_ostream, ac: *const AsC1V
     os
 }
 
-pub unsafe fn print_as_c1_v(os: *mut basic_ostream, ac: *const AsC1V) -> *mut basic_ostream {
+pub unsafe fn print_as_c1_v(os: *mut ostream, ac: *const AsC1V) -> *mut ostream {
     rt::object!(allocator = AccountingAllocator::construct());
     rt::object!(tmp_zone = Zone::construct(allocator, c"operator<<".as_ptr()));
     {
@@ -2082,9 +2026,9 @@ pub unsafe fn print_as_c1_v(os: *mut basic_ostream, ac: *const AsC1V) -> *mut ba
 }
 
 pub unsafe fn print_as_c1_v_register_allocation_data(
-    os: *mut basic_ostream,
+    os: *mut ostream,
     ac: *const AsC1VRegisterAllocationData,
-) -> *mut basic_ostream {
+) -> *mut ostream {
     rt::object!(allocator = AccountingAllocator::construct());
     rt::object!(tmp_zone = Zone::construct(allocator, c"operator<<".as_ptr()));
     {
@@ -2100,7 +2044,7 @@ pub const ON_STACK: i32 = 1;
 
 pub const VISITED: i32 = 2;
 
-pub unsafe fn print_as_rpo(os: *mut basic_ostream, ar: *const AsRPO) -> *mut basic_ostream {
+pub unsafe fn print_as_rpo(os: *mut ostream, ar: *const AsRPO) -> *mut ostream {
     rt::object!(allocator = AccountingAllocator::construct());
     rt::object!(local_zone = Zone::construct(allocator, c"operator<<".as_ptr()));
     // Do a post-order depth-first search on the RPO graph. For every node,
@@ -2119,30 +2063,30 @@ pub unsafe fn print_as_rpo(os: *mut basic_ostream, ar: *const AsRPO) -> *mut bas
     let mut state =
         ZoneVector::<u8>::with_size_and_def_2(TFGraph::node_count((*ar).graph), UNVISITED as u8, local_zone);
     rt::scoped!(ZoneStack<*mut Node>, stack = ZoneStack::<*mut Node>::new(local_zone));
-    StackNode::push_move::<64>(&raw mut stack.base, &mut TFGraph::end((*ar).graph));
-    *ZoneVector::<u8>::index(&raw mut state, Node::id(TFGraph::end((*ar).graph)) as usize) = ON_STACK as u8;
-    while !StackNode::empty_2(&raw const stack.base) {
-        let n = *StackNode::top_2::<64>(&raw mut stack.base);
+    stack::<*mut Node, NodeDeque>::push::<64>(&raw mut stack.base, &mut TFGraph::end((*ar).graph));
+    *ZoneVector::<u8>::index_mut(&raw mut state, Node::id(TFGraph::end((*ar).graph)) as usize) = ON_STACK as u8;
+    while !stack::<*mut Node, NodeDeque>::empty(&raw const stack.base) {
+        let n = *stack::<*mut Node, NodeDeque>::top_mut_2::<64>(&raw mut stack.base);
         let mut pop = true;
         let range = Node::inputs(n);
         let mut begin = range.begin();
         let end = range.end();
         while begin.ne(end) {
             let i = begin.deref();
-            if *ZoneVector::<u8>::index(&raw mut state, Node::id(i) as usize) as i32 == UNVISITED {
-                *ZoneVector::<u8>::index(&raw mut state, Node::id(i) as usize) = ON_STACK as u8;
-                StackNode::push::<64>(&raw mut stack.base, &raw const i);
+            if *ZoneVector::<u8>::index_mut(&raw mut state, Node::id(i) as usize) as i32 == UNVISITED {
+                *ZoneVector::<u8>::index_mut(&raw mut state, Node::id(i) as usize) = ON_STACK as u8;
+                stack::<*mut Node, NodeDeque>::push_copy::<64>(&raw mut stack.base, &raw const i);
                 pop = false;
                 break;
             }
             InputsConstIterator::inc(&raw mut begin);
         }
         if pop {
-            *ZoneVector::<u8>::index(&raw mut state, Node::id(n) as usize) = VISITED as u8;
-            StackNode::pop::<64>(&raw mut stack.base);
+            *ZoneVector::<u8>::index_mut(&raw mut state, Node::id(n) as usize) = VISITED as u8;
+            stack::<*mut Node, NodeDeque>::pop::<64>(&raw mut stack.base);
             print_str(
                 print_operator(
-                    print_str(basic_ostream::shl_u32(print_str(os, c"#".as_ptr()), Node::id(n)), c":".as_ptr()),
+                    print_str(ostream::shl_u32(print_str(os, c"#".as_ptr()), Node::id(n)), c":".as_ptr()),
                     Node::op(n),
                 ),
                 c"(".as_ptr(),
@@ -2160,7 +2104,7 @@ pub unsafe fn print_as_rpo(os: *mut basic_ostream, ar: *const AsRPO) -> *mut bas
                     print_str(os, c", ".as_ptr());
                 }
                 print_str(
-                    print_str(basic_ostream::shl_i32(print_str(os, c"#".as_ptr()), safe_id(i)), c":".as_ptr()),
+                    print_str(ostream::shl_i32(print_str(os, c"#".as_ptr()), safe_id(i)), c":".as_ptr()),
                     safe_mnemonic(i),
                 );
                 InputsConstIterator::inc(&raw mut begin_2);
@@ -2170,29 +2114,26 @@ pub unsafe fn print_as_rpo(os: *mut basic_ostream, ar: *const AsRPO) -> *mut bas
             if NodeProperties::is_typed(n) {
                 print_str(print_type(print_str(os, c"  [Type: ".as_ptr()), NodeProperties::get_type(n)), c"]".as_ptr());
             }
-            basic_ostream::shl(os, Some(endl));
+            ostream::shl(os, Some(endl));
         }
     }
     os
 }
 
-impl PrintOpcode<*const AsRPO> for *mut basic_ostream {
-    #[inline(always)]
-    unsafe fn print_opcode(os: Self, ar: *const AsRPO) -> Self { print_as_rpo(os, ar) }
-}
+rt::forward!(*mut ostream as PrintOpcode<*const AsRPO>: print_opcode(os: Self, ar: *const AsRPO) -> Self = print_as_rpo);
 
-pub unsafe fn print_indent(os: *mut basic_ostream, indent: i32) {
+pub unsafe fn print_indent(os: *mut ostream, indent: i32) {
     print_str(os, c"     ".as_ptr());
     for _ in 0..indent {
         print_str(os, c". ".as_ptr());
     }
 }
 
-pub unsafe fn print_scheduled_node(os: *mut basic_ostream, indent: i32, n: *mut Node) {
+pub unsafe fn print_scheduled_node(os: *mut ostream, indent: i32, n: *mut Node) {
     print_indent(os, indent);
     print_str(
         print_operator(
-            print_str(basic_ostream::shl_u32(print_str(os, c"#".as_ptr()), Node::id(n)), c":".as_ptr()),
+            print_str(ostream::shl_u32(print_str(os, c"#".as_ptr()), Node::id(n)), c":".as_ptr()),
             Node::op(n),
         ),
         c"(".as_ptr(),
@@ -2210,7 +2151,7 @@ pub unsafe fn print_scheduled_node(os: *mut basic_ostream, indent: i32, n: *mut 
             print_str(os, c", ".as_ptr());
         }
         print_str(
-            print_str(basic_ostream::shl_i32(print_str(os, c"#".as_ptr()), safe_id(i)), c":".as_ptr()),
+            print_str(ostream::shl_i32(print_str(os, c"#".as_ptr()), safe_id(i)), c":".as_ptr()),
             safe_mnemonic(i),
         );
         InputsConstIterator::inc(&raw mut begin);
@@ -2222,39 +2163,37 @@ pub unsafe fn print_scheduled_node(os: *mut basic_ostream, indent: i32, n: *mut 
     }
 }
 
-pub unsafe fn print_scheduled_graph(os: *mut basic_ostream, schedule: *const Schedule) {
-    let rpo = Schedule::rpo_order_const(schedule);
+pub unsafe fn print_scheduled_graph(os: *mut ostream, schedule: *const Schedule) {
+    let rpo = Schedule::rpo_order(schedule);
     let mut i: usize = 0;
-    while i < ZoneVector::<*mut BasicBlock>::size(rpo) {
-        let current = *ZoneVector::<*mut BasicBlock>::index_const(rpo, i);
+    while i < BasicBlockVector::size(rpo) {
+        let current = *BasicBlockVector::index(rpo, i);
         let indent = BasicBlock::loop_depth(current);
         print_str(
-            basic_ostream::shl_i32(print_str(os, c"  + Block B".as_ptr()), BasicBlock::rpo_number(current)),
+            ostream::shl_i32(print_str(os, c"  + Block B".as_ptr()), BasicBlock::rpo_number(current)),
             c" (pred:".as_ptr(),
         );
-        let range = BasicBlock::predecessors(current);
-        for predecessor in
-            rt::values(ZoneVector::<*mut BasicBlock>::begin(range), ZoneVector::<*mut BasicBlock>::end(range))
-        {
-            basic_ostream::shl_i32(print_str(os, c" B".as_ptr()), BasicBlock::rpo_number(predecessor));
+        let range = BasicBlock::predecessors_mut(current);
+        for predecessor in rt::values(BasicBlockVector::begin_mut(range), BasicBlockVector::end_mut(range)) {
+            ostream::shl_i32(print_str(os, c" B".as_ptr()), BasicBlock::rpo_number(predecessor));
         }
         if BasicBlock::is_loop_header(current) {
-            basic_ostream::shl_i32(
+            ostream::shl_i32(
                 print_str(os, c", loop until B".as_ptr()),
                 BasicBlock::rpo_number(BasicBlock::loop_end(current)),
             );
         } else if !BasicBlock::loop_header(current).is_null() {
-            basic_ostream::shl_i32(
+            ostream::shl_i32(
                 print_str(os, c", in loop B".as_ptr()),
                 BasicBlock::rpo_number(BasicBlock::loop_header(current)),
             );
         }
-        basic_ostream::shl(print_str(os, c")".as_ptr()), Some(endl));
-        let mut it = BasicBlock::begin(current) as *const *mut Node;
-        while it != BasicBlock::end(current) as *const *mut Node {
+        ostream::shl(print_str(os, c")".as_ptr()), Some(endl));
+        let mut it = BasicBlock::begin_mut(current) as *const *mut Node;
+        while it != BasicBlock::end_mut(current) as *const *mut Node {
             let node = *it;
             print_scheduled_node(os, indent, node);
-            basic_ostream::shl(os, Some(endl));
+            ostream::shl(os, Some(endl));
             it = it.add(1);
         }
         if BasicBlock::successor_count(current) > 0 {
@@ -2266,30 +2205,25 @@ pub unsafe fn print_scheduled_graph(os: *mut basic_ostream, schedule: *const Sch
             }
             print_str(os, c" ->".as_ptr());
             let mut is_first = true;
-            let range_2 = BasicBlock::successors(current);
-            for successor in
-                rt::values(ZoneVector::<*mut BasicBlock>::begin(range_2), ZoneVector::<*mut BasicBlock>::end(range_2))
-            {
+            let range_2 = BasicBlock::successors_mut(current);
+            for successor in rt::values(BasicBlockVector::begin_mut(range_2), BasicBlockVector::end_mut(range_2)) {
                 if is_first {
                     is_first = false;
                 } else {
                     print_str(os, c",".as_ptr());
                 }
-                basic_ostream::shl_i32(print_str(os, c" B".as_ptr()), BasicBlock::rpo_number(successor));
+                ostream::shl_i32(print_str(os, c" B".as_ptr()), BasicBlock::rpo_number(successor));
             }
-            basic_ostream::shl(os, Some(endl));
+            ostream::shl(os, Some(endl));
         }
         i += 1;
     }
 }
 
-pub unsafe fn print_live_range_as_json(
-    os: *mut basic_ostream,
-    live_range_json: *const LiveRangeAsJSON,
-) -> *mut basic_ostream {
+pub unsafe fn print_live_range_as_json(os: *mut ostream, live_range_json: *const LiveRangeAsJSON) -> *mut ostream {
     let range = (*live_range_json).range;
     print_str(
-        basic_ostream::shl_i32(print_str(os, c"{\"id\":".as_ptr()), LiveRange::relative_id(range)),
+        ostream::shl_i32(print_str(os, c"{\"id\":".as_ptr()), LiveRange::relative_id(range)),
         c",\"type\":".as_ptr(),
     );
     if LiveRange::has_register_assigned(range) {
@@ -2298,8 +2232,8 @@ pub unsafe fn print_live_range_as_json(
             print_str(os, c"\"assigned\",\"op\":".as_ptr()),
             &InstructionOperandAsJSON { op: &raw const op, code: (*live_range_json).code },
         );
-    } else if LiveRange::spilled(range) && !TopLevelLiveRange::has_no_spill_type(LiveRange::top_level_const(range)) {
-        let top = LiveRange::top_level_const(range);
+    } else if LiveRange::spilled(range) && !TopLevelLiveRange::has_no_spill_type(LiveRange::top_level(range)) {
+        let top = LiveRange::top_level(range);
         if TopLevelLiveRange::has_spill_operand(top) {
             print_instruction_operand_as_json(
                 print_str(os, c"\"assigned\",\"op\":".as_ptr()),
@@ -2312,9 +2246,9 @@ pub unsafe fn print_live_range_as_json(
             let index = SpillRange::assigned_slot(TopLevelLiveRange::get_spill_range(top));
             print_str(os, c"\"spilled\",\"op\":".as_ptr());
             if is_floating_point(LiveRange::representation(top as *const LiveRange)) {
-                print_str(basic_ostream::shl_i32(print_str(os, c"\"fp_stack:".as_ptr()), index), c"\"".as_ptr());
+                print_str(ostream::shl_i32(print_str(os, c"\"fp_stack:".as_ptr()), index), c"\"".as_ptr());
             } else {
-                print_str(basic_ostream::shl_i32(print_str(os, c"\"stack:".as_ptr()), index), c"\"".as_ptr());
+                print_str(ostream::shl_i32(print_str(os, c"\"stack:".as_ptr()), index), c"\"".as_ptr());
             }
         }
     } else {
@@ -2323,21 +2257,15 @@ pub unsafe fn print_live_range_as_json(
     print_str(os, c",\"intervals\":[".as_ptr());
     let mut first = true;
     let range_2 = LiveRange::intervals(range);
-    for interval in rt::each(
-        DoubleEndedSplitVector::<UseInterval>::begin_const(range_2),
-        DoubleEndedSplitVector::<UseInterval>::end_const(range_2),
-    ) {
+    for interval in rt::each(UseIntervalVector::begin(range_2), UseIntervalVector::end(range_2)) {
         if first {
             first = false;
         } else {
             print_str(os, c",".as_ptr());
         }
         print_str(
-            basic_ostream::shl_i32(
-                print_str(
-                    basic_ostream::shl_i32(print_str(os, c"[".as_ptr()), (*interval).start().value()),
-                    c",".as_ptr(),
-                ),
+            ostream::shl_i32(
+                print_str(ostream::shl_i32(print_str(os, c"[".as_ptr()), (*interval).start().value()), c",".as_ptr()),
                 (*interval).end().value(),
             ),
             c"]".as_ptr(),
@@ -2353,21 +2281,21 @@ pub unsafe fn print_live_range_as_json(
         } else {
             print_str(os, c",".as_ptr());
         }
-        basic_ostream::shl_i32(os, UsePosition::pos(pos).value());
+        ostream::shl_i32(os, UsePosition::pos(pos).value());
     }
     print_str(os, c"]}".as_ptr());
     os
 }
 
 pub unsafe fn print_top_level_live_range_as_json(
-    os: *mut basic_ostream,
+    os: *mut ostream,
     top_level_live_range_json: *const TopLevelLiveRangeAsJSON,
-) -> *mut basic_ostream {
+) -> *mut ostream {
     let vreg = TopLevelLiveRange::vreg((*top_level_live_range_json).range);
     let mut first = true;
     let mut instruction_range: [i32; 2] = [i32::MAX, -1];
     print_str(
-        basic_ostream::shl_i32(print_str(os, c"\"".as_ptr()), if vreg > 0 { vreg } else { vreg.wrapping_neg() }),
+        ostream::shl_i32(print_str(os, c"\"".as_ptr()), if vreg > 0 { vreg } else { vreg.wrapping_neg() }),
         c"\":{ \"child_ranges\":[".as_ptr(),
     );
     let mut child = (*top_level_live_range_json).range as *const LiveRange;
@@ -2382,10 +2310,7 @@ pub unsafe fn print_top_level_live_range_as_json(
             // Record the minimum and maximum positions observed within this
             // TopLevelLiveRange
             let range = LiveRange::intervals(child);
-            for interval in rt::each(
-                DoubleEndedSplitVector::<UseInterval>::begin_const(range),
-                DoubleEndedSplitVector::<UseInterval>::end_const(range),
-            ) {
+            for interval in rt::each(UseIntervalVector::begin(range), UseIntervalVector::end(range)) {
                 if (*interval).start().value() < instruction_range[0] {
                     instruction_range[0] = (*interval).start().value();
                 }
@@ -2408,9 +2333,9 @@ pub unsafe fn print_top_level_live_range_as_json(
         );
     }
     print_str(
-        basic_ostream::shl_i32(
+        ostream::shl_i32(
             print_str(
-                basic_ostream::shl_i32(print_str(os, c", \"instruction_range\": [".as_ptr()), instruction_range[0]),
+                ostream::shl_i32(print_str(os, c", \"instruction_range\": [".as_ptr()), instruction_range[0]),
                 c",".as_ptr(),
             ),
             instruction_range[1],
@@ -2421,16 +2346,15 @@ pub unsafe fn print_top_level_live_range_as_json(
 }
 
 pub unsafe fn print_top_level_live_ranges(
-    os: *mut basic_ostream,
+    os: *mut ostream,
     ranges: *mut ZoneVector<*mut TopLevelLiveRange>,
     code: *const InstructionSequence,
 ) {
     let mut first = true;
     print_str(os, c"{".as_ptr());
-    for at_1 in rt::each(
-        ZoneVector::<*mut TopLevelLiveRange>::begin_const(ranges),
-        ZoneVector::<*mut TopLevelLiveRange>::end_const(ranges),
-    ) {
+    for at_1 in
+        rt::each(ZoneVector::<*mut TopLevelLiveRange>::begin(ranges), ZoneVector::<*mut TopLevelLiveRange>::end(ranges))
+    {
         let range = *at_1 as *const TopLevelLiveRange;
         if !range.is_null() && !LiveRange::is_empty(range as *const LiveRange) {
             if first {
@@ -2445,15 +2369,15 @@ pub unsafe fn print_top_level_live_ranges(
 }
 
 pub unsafe fn print_register_allocation_data_as_json(
-    os: *mut basic_ostream,
+    os: *mut ostream,
     ac: *const RegisterAllocationDataAsJSON,
-) -> *mut basic_ostream {
+) -> *mut ostream {
     print_str(os, c"\"fixed_double_live_ranges\": ".as_ptr());
     {
         rt::local!(
-            t = ZoneVector::<*mut TopLevelLiveRange>::construct_copy(
-                RegisterAllocationData::fixed_double_live_ranges_const((*ac).data)
-            )
+            t = ZoneVector::<*mut TopLevelLiveRange>::construct_copy(RegisterAllocationData::fixed_double_live_ranges(
+                (*ac).data
+            ))
         );
         print_top_level_live_ranges(os, t, (*ac).code);
     }
@@ -2476,32 +2400,26 @@ pub unsafe fn print_register_allocation_data_as_json(
     os
 }
 
-pub unsafe fn print_as_scheduled_graph(
-    os: *mut basic_ostream,
-    scheduled: *const AsScheduledGraph,
-) -> *mut basic_ostream {
+pub unsafe fn print_as_scheduled_graph(os: *mut ostream, scheduled: *const AsScheduledGraph) -> *mut ostream {
     print_scheduled_graph(os, (*scheduled).schedule);
     os
 }
 
-pub unsafe fn print_instruction_operand_as_json(
-    os: *mut basic_ostream,
-    o: *const InstructionOperandAsJSON,
-) -> *mut basic_ostream {
+pub unsafe fn print_instruction_operand_as_json(os: *mut ostream, o: *const InstructionOperandAsJSON) -> *mut ostream {
     let op = (*o).op;
     let code = (*o).code;
     print_str(os, c"{".as_ptr());
     match (*op).kind() {
         InstructionOperandKind::UNALLOCATED => 'switch: {
-            let unalloc = UnallocatedOperand::cast_2(op);
+            let unalloc = UnallocatedOperand::cast(op);
             print_str(os, c"\"type\": \"unallocated\", ".as_ptr());
             print_str(
-                basic_ostream::shl_i32(print_str(os, c"\"text\": \"v".as_ptr()), (*unalloc).virtual_register()),
+                ostream::shl_i32(print_str(os, c"\"text\": \"v".as_ptr()), (*unalloc).virtual_register()),
                 c"\"".as_ptr(),
             );
             if matches!((*unalloc).basic_policy(), BasicPolicy::FIXED_SLOT) {
                 print_str(
-                    basic_ostream::shl_i32(
+                    ostream::shl_i32(
                         print_str(os, c",\"tooltip\": \"FIXED_SLOT: ".as_ptr()),
                         (*unalloc).fixed_slot_index(),
                     ),
@@ -2537,7 +2455,7 @@ pub unsafe fn print_instruction_operand_as_json(
                 }
                 ExtendedPolicy::SAME_AS_INPUT => {
                     print_str(
-                        basic_ostream::shl_i32(
+                        ostream::shl_i32(
                             print_str(os, c",\"tooltip\": \"SAME_AS_INPUT: ".as_ptr()),
                             (*unalloc).input_index(),
                         ),
@@ -2553,22 +2471,20 @@ pub unsafe fn print_instruction_operand_as_json(
             }
         }
         InstructionOperandKind::CONSTANT => {
-            let vreg = (*ConstantOperand::cast_2(op)).virtual_register();
+            let vreg = (*ConstantOperand::cast(op)).virtual_register();
             print_str(os, c"\"type\": \"constant\", ".as_ptr());
-            print_str(basic_ostream::shl_i32(print_str(os, c"\"text\": \"v".as_ptr()), vreg), c"\",".as_ptr());
+            print_str(ostream::shl_i32(print_str(os, c"\"text\": \"v".as_ptr()), vreg), c"\",".as_ptr());
             print_str(os, c"\"tooltip\": \"".as_ptr());
-            rt::object!(tooltip = basic_stringstream::construct());
+            rt::object!(tooltip = stringstream::construct());
             print_constant(
-                (tooltip as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                (tooltip as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 &InstructionSequence::get_constant(code, vreg),
             );
             {
-                let mut range = rt::room!(basic_string<i8>);
-                basic_stringstream::str(&raw mut range, tooltip);
+                let mut range = rt::room!(string);
+                stringstream::str(&raw mut range, tooltip);
                 let _range = rt::guard(&raw mut range);
-                for c in
-                    rt::each(<basic_string<i8>>::begin(&raw mut range).__i, <basic_string<i8>>::end(&raw mut range).__i)
-                {
+                for c in rt::each(string::begin_mut(&raw mut range).__i, string::end_mut(&raw mut range).__i) {
                     print_as_escaped_uc16_for_json(os, &AsEscapedUC16ForJSON::new(*c as u16));
                 }
             }
@@ -2576,40 +2492,34 @@ pub unsafe fn print_instruction_operand_as_json(
         }
         InstructionOperandKind::IMMEDIATE => {
             print_str(os, c"\"type\": \"immediate\", ".as_ptr());
-            let imm = ImmediateOperand::cast_2(op);
+            let imm = ImmediateOperand::cast(op);
             match (*imm).type_() {
                 ImmediateType::INLINE_INT32 => {
                     print_str(
-                        basic_ostream::shl_i32(print_str(os, c"\"text\": \"#".as_ptr()), (*imm).inline_int32_value()),
+                        ostream::shl_i32(print_str(os, c"\"text\": \"#".as_ptr()), (*imm).inline_int32_value()),
                         c"\"".as_ptr(),
                     );
                 }
                 ImmediateType::INLINE_INT64 => {
                     print_str(
-                        basic_ostream::shl_isize(print_str(os, c"\"text\": \"#".as_ptr()), (*imm).inline_int64_value()),
+                        ostream::shl_isize(print_str(os, c"\"text\": \"#".as_ptr()), (*imm).inline_int64_value()),
                         c"\"".as_ptr(),
                     );
                 }
                 ImmediateType::INDEXED_RPO | ImmediateType::INDEXED_IMM => {
                     let index = (*imm).indexed_value();
-                    print_str(
-                        basic_ostream::shl_i32(print_str(os, c"\"text\": \"imm:".as_ptr()), index),
-                        c"\",".as_ptr(),
-                    );
+                    print_str(ostream::shl_i32(print_str(os, c"\"text\": \"imm:".as_ptr()), index), c"\",".as_ptr());
                     print_str(os, c"\"tooltip\": \"".as_ptr());
-                    rt::object!(tooltip = basic_stringstream::construct());
+                    rt::object!(tooltip = stringstream::construct());
                     print_constant(
-                        (tooltip as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                        (tooltip as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                         &InstructionSequence::get_immediate(code, imm),
                     );
                     {
-                        let mut range = rt::room!(basic_string<i8>);
-                        basic_stringstream::str(&raw mut range, tooltip);
+                        let mut range = rt::room!(string);
+                        stringstream::str(&raw mut range, tooltip);
                         let _range = rt::guard(&raw mut range);
-                        for c in rt::each(
-                            <basic_string<i8>>::begin(&raw mut range).__i,
-                            <basic_string<i8>>::end(&raw mut range).__i,
-                        ) {
+                        for c in rt::each(string::begin_mut(&raw mut range).__i, string::end_mut(&raw mut range).__i) {
                             print_as_escaped_uc16_for_json(os, &AsEscapedUC16ForJSON::new(*c as u16));
                         }
                     }
@@ -2618,13 +2528,13 @@ pub unsafe fn print_instruction_operand_as_json(
             }
         }
         InstructionOperandKind::ALLOCATED => {
-            let allocated = LocationOperand::cast_2(op);
+            let allocated = LocationOperand::cast(op);
             print_str(os, c"\"type\": \"allocated\", ".as_ptr());
             print_str(os, c"\"text\": \"".as_ptr());
             if InstructionOperand::is_stack_slot(op) {
-                basic_ostream::shl_i32(print_str(os, c"stack:".as_ptr()), (*allocated).index());
+                ostream::shl_i32(print_str(os, c"stack:".as_ptr()), (*allocated).index());
             } else if InstructionOperand::is_fp_stack_slot(op) {
-                basic_ostream::shl_i32(print_str(os, c"fp_stack:".as_ptr()), (*allocated).index());
+                ostream::shl_i32(print_str(os, c"fp_stack:".as_ptr()), (*allocated).index());
             } else if InstructionOperand::is_register(op) {
                 if (*allocated).register_code() < NUM_REGISTERS as i32 {
                     print_register::<Register>(
@@ -2669,33 +2579,27 @@ pub unsafe fn print_instruction_operand_as_json(
     os
 }
 
-pub unsafe fn print_instruction_as_json(
-    os: *mut basic_ostream,
-    i_json: *const InstructionAsJSON,
-) -> *mut basic_ostream {
+pub unsafe fn print_instruction_as_json(os: *mut ostream, i_json: *const InstructionAsJSON) -> *mut ostream {
     let instr = (*i_json).instr;
     print_str(os, c"{".as_ptr());
-    print_str(basic_ostream::shl_i32(print_str(os, c"\"id\": ".as_ptr()), (*i_json).index), c",".as_ptr());
+    print_str(ostream::shl_i32(print_str(os, c"\"id\": ".as_ptr()), (*i_json).index), c",".as_ptr());
     print_str(
         print_arch_opcode(
             print_str(os, c"\"opcode\": \"".as_ptr()),
-            &BitFieldArchOpcode::decode_arch_opcode(Instruction::opcode(instr)),
+            &ArchOpcodeField::decode(Instruction::opcode(instr)),
         ),
         c"\",".as_ptr(),
     );
     print_str(os, c"\"flags\": \"".as_ptr());
-    let fm = BitFieldFlagsMode::decode_flags_mode(Instruction::opcode(instr));
-    let am = BitFieldAddressingMode::decode_addressing_mode(Instruction::opcode(instr));
+    let fm = FlagsModeField::decode(Instruction::opcode(instr));
+    let am = AddressingModeField::decode(Instruction::opcode(instr));
     if !matches!(am, AddressingMode::Mode_None) {
-        print_addressing_mode(
-            print_str(os, c" : ".as_ptr()),
-            &BitFieldAddressingMode::decode_addressing_mode(Instruction::opcode(instr)),
-        );
+        print_addressing_mode(print_str(os, c" : ".as_ptr()), &AddressingModeField::decode(Instruction::opcode(instr)));
     }
     if !matches!(fm, FlagsMode::Flags_none) {
         print_flags_condition(
             print_str(print_flags_mode(print_str(os, c" && ".as_ptr()), &raw const fm), c" if ".as_ptr()),
-            &BitFieldFlagsCondition::decode_flags_condition(Instruction::opcode(instr)),
+            &FlagsConditionField::decode(Instruction::opcode(instr)),
         );
     }
     print_str(os, c"\",".as_ptr());
@@ -2714,8 +2618,8 @@ pub unsafe fn print_instruction_as_json(
             }
             let mut first = true;
             for move_ in rt::values(
-                ZoneVector::<*mut MoveOperands>::begin_const(pm as *const ZoneVector<*mut MoveOperands>),
-                ZoneVector::<*mut MoveOperands>::end_const(pm as *const ZoneVector<*mut MoveOperands>),
+                ZoneVector::<*mut MoveOperands>::begin(pm as *const ZoneVector<*mut MoveOperands>),
+                ZoneVector::<*mut MoveOperands>::end(pm as *const ZoneVector<*mut MoveOperands>),
             ) {
                 if MoveOperands::is_eliminated(move_) {
                     continue;
@@ -2796,10 +2700,7 @@ pub unsafe fn print_instruction_as_json(
     os
 }
 
-pub unsafe fn print_instruction_block_as_json(
-    os: *mut basic_ostream,
-    b: *const InstructionBlockAsJSON,
-) -> *mut basic_ostream {
+pub unsafe fn print_instruction_block_as_json(os: *mut ostream, b: *const InstructionBlockAsJSON) -> *mut ostream {
     let block = (*b).block;
     let code = (*b).code;
     print_str(os, c"{".as_ptr());
@@ -2813,7 +2714,7 @@ pub unsafe fn print_instruction_block_as_json(
     );
     print_str(os, c",".as_ptr());
     print_str(
-        basic_ostream::shl_bool(print_str(os, c"\"loop_header\": ".as_ptr()), InstructionBlock::is_loop_header(block)),
+        ostream::shl_bool(print_str(os, c"\"loop_header\": ".as_ptr()), InstructionBlock::is_loop_header(block)),
         c",".as_ptr(),
     );
     if InstructionBlock::is_loop_header(block) {
@@ -2824,34 +2725,33 @@ pub unsafe fn print_instruction_block_as_json(
     }
     print_str(os, c"\"predecessors\": [".as_ptr());
     let mut need_comma = false;
-    let range = InstructionBlock::predecessors_const(block);
-    for pred in rt::values(ZoneVector::<RpoNumber>::begin_const(range), ZoneVector::<RpoNumber>::end_const(range)) {
+    let range = InstructionBlock::predecessors(block);
+    for pred in rt::values(ZoneVector::<RpoNumber>::begin(range), ZoneVector::<RpoNumber>::end(range)) {
         if need_comma {
             print_str(os, c",".as_ptr());
         }
         need_comma = true;
-        basic_ostream::shl_i32(os, pred.to_int());
+        ostream::shl_i32(os, pred.to_int());
     }
     print_str(os, c"],".as_ptr());
     print_str(os, c"\"successors\": [".as_ptr());
     need_comma = false;
-    let range_2 = InstructionBlock::successors_const(block);
-    for succ in rt::values(ZoneVector::<RpoNumber>::begin_const(range_2), ZoneVector::<RpoNumber>::end_const(range_2)) {
+    let range_2 = InstructionBlock::successors(block);
+    for succ in rt::values(ZoneVector::<RpoNumber>::begin(range_2), ZoneVector::<RpoNumber>::end(range_2)) {
         if need_comma {
             print_str(os, c",".as_ptr());
         }
         need_comma = true;
-        basic_ostream::shl_i32(os, succ.to_int());
+        ostream::shl_i32(os, succ.to_int());
     }
     print_str(os, c"],".as_ptr());
     print_str(os, c"\"phis\": [".as_ptr());
     let mut needs_comma = false;
     let mut json_op = InstructionOperandAsJSON { op: std::ptr::null::<InstructionOperand>(), code };
     let range_3 = InstructionBlock::phis(block);
-    for at_3 in rt::each(
-        ZoneVector::<*mut PhiInstruction>::begin_const(range_3),
-        ZoneVector::<*mut PhiInstruction>::end_const(range_3),
-    ) {
+    for at_3 in
+        rt::each(ZoneVector::<*mut PhiInstruction>::begin(range_3), ZoneVector::<*mut PhiInstruction>::end(range_3))
+    {
         let phi = *at_3 as *const PhiInstruction;
         if needs_comma {
             print_str(os, c",".as_ptr());
@@ -2865,12 +2765,12 @@ pub unsafe fn print_instruction_block_as_json(
         print_str(os, c"\"operands\": [".as_ptr());
         let mut op_needs_comma = false;
         let range_4 = PhiInstruction::operands(phi);
-        for input in rt::values(ZoneVector::<i32>::begin_const(range_4), ZoneVector::<i32>::end_const(range_4)) {
+        for input in rt::values(IntVector::begin(range_4), IntVector::end(range_4)) {
             if op_needs_comma {
                 print_str(os, c",".as_ptr());
             }
             op_needs_comma = true;
-            print_str(basic_ostream::shl_i32(print_str(os, c"\"v".as_ptr()), input), c"\"".as_ptr());
+            print_str(ostream::shl_i32(print_str(os, c"\"v".as_ptr()), input), c"\"".as_ptr());
         }
         print_str(os, c"]}".as_ptr());
     }
@@ -2895,9 +2795,9 @@ pub unsafe fn print_instruction_block_as_json(
 }
 
 pub unsafe fn print_instruction_sequence_as_json(
-    os: *mut basic_ostream,
+    os: *mut ostream,
     s: *const InstructionSequenceAsJSON,
-) -> *mut basic_ostream {
+) -> *mut ostream {
     let code = (*s).sequence;
     print_str(os, c"[".as_ptr());
     let mut need_comma = false;
@@ -2910,7 +2810,7 @@ pub unsafe fn print_instruction_sequence_as_json(
         print_instruction_block_as_json(
             os,
             &InstructionBlockAsJSON {
-                block: InstructionSequence::instruction_block_at_const(code, RpoNumber::from_int(i)),
+                block: InstructionSequence::instruction_block_at(code, RpoNumber::from_int(i)),
                 code,
             },
         );
@@ -2919,3 +2819,9 @@ pub unsafe fn print_instruction_sequence_as_json(
     print_str(os, c"]".as_ptr());
     os
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../embed/src/compiler/turbofan_graph_visualizer.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

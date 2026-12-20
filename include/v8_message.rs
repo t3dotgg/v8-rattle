@@ -8,7 +8,6 @@ use crate::include::v8_data::Data;
 use crate::include::v8_local_handle::Local;
 use crate::include::v8_value::Value;
 
-/// *
 /// The optional attributes of ScriptOrigin.
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -65,7 +64,6 @@ impl ScriptOriginOptions {
     pub unsafe fn flags(self) -> i32 { self.flags }
 }
 
-/// *
 /// The origin, within a file, of a script.
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -113,7 +111,6 @@ impl ScriptOrigin {
     pub unsafe fn options(this: *const Self) -> ScriptOriginOptions { (*this).options }
 }
 
-/// *
 /// An error message.
 #[repr(C)]
 #[derive(Clone, Copy)]

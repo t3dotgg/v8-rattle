@@ -9,14 +9,14 @@
 //
 // From third_party/libc++/src/include/streambuf
 
-use crate::lib::streambuf::{BasicStreambufVtable, basic_streambuf};
+use crate::lib::streambuf::{StreambufVtable, streambuf};
 
-impl basic_streambuf {
+impl streambuf {
     #[inline]
     pub unsafe fn sgetn(this: *mut Self, __s: *mut i8, __n: isize) -> isize {
-        ((**(this as *const *const BasicStreambufVtable)).xsgetn)(this, __s, __n)
+        ((**(this as *const *const StreambufVtable)).xsgetn)(this, __s, __n)
     }
 }
 
-pub static BASIC_STREAMBUF_TYPE_INFO: rt::Const<rt::TypeInfo> =
+pub static STREAMBUF_TYPE_INFO: rt::Const<rt::TypeInfo> =
     rt::Const::new(rt::TypeInfo::new(c"NSt4__Cr15basic_streambufIcNS_11char_traitsIcEEEE"));

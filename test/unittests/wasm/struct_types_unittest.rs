@@ -9,15 +9,15 @@ use crate::lib::memory::{
     UniquePtrStructTypesTestOneFieldTest, UniquePtrStructTypesTestPackingTest,
     UniquePtrStructTypesTestSharedStructTest, allocator, make_unique,
 };
-use crate::lib::string::basic_string;
-use crate::opaque::SharedFlagTag;
-use crate::src::base::strong_alias::StrongAlias;
+use crate::lib::string::string;
+use crate::src::base::strong_alias::SharedFlag;
 use crate::src::common::globals::{TAGGED_SIZE, UINT32_SIZE};
 use crate::src::flags::flags::V8_FLAGS;
-use crate::src::wasm::struct_types::{ComputeOffsets, StructType, StructTypeBase, StructTypeBaseBuilderImplStructTypeZone};
-use crate::src::wasm::value_type::{WASM_F64, WASM_I16, WASM_I32, WASM_I64, WASM_I8};
+use crate::src::wasm::struct_types::{BuilderImpl, ComputeOffsets, StructType, StructTypeBase};
+use crate::src::wasm::value_type::{ValueType, WASM_F64, WASM_I16, WASM_I32, WASM_I64, WASM_I8};
+use crate::src::zone::zone::Zone;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_struct_types_test;
-use crate::test_::unittests::test_utils::{WithDefaultPlatformMixinVtable, WithZoneMixin};
+use crate::test_::unittests::test_utils::TestWithZone;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
@@ -25,31 +25,25 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StructTypesTest {
-    pub base: WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
+    pub base: TestWithZone,
 }
 
 impl StructTypesTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::construct(
-            this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
-        );
-        *(this as *mut *const rt::Table) = &raw const STRUCT_TYPES_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithZone::construct(this as *mut TestWithZone);
+        *(this as *mut *const rt::Table) = rt::table!(STRUCT_TYPES_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::destroy(
-            this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
-        );
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithZone::destroy(this as *mut TestWithZone); }
 }
 
 #[repr(C)]
@@ -87,15 +81,13 @@ pub struct StructTypesTestEmptyTest {
 
 impl StructTypesTestEmptyTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let mut builder = StructTypeBaseBuilderImplStructTypeZone::new(
-            WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
-            ),
+        let mut builder = BuilderImpl::<StructType, ValueType, Zone>::new(
+            TestWithZone::zone(this as *mut TestWithZone),
             0,
             false,
-            StrongAlias::<SharedFlagTag, bool>::from_move(false),
+            SharedFlag::new(false),
         );
-        let type_ = StructTypeBaseBuilderImplStructTypeZone::build(&raw mut builder, ComputeOffsets::ComputeOffsets);
+        let type_ = BuilderImpl::<StructType, ValueType, Zone>::build(&raw mut builder, ComputeOffsets::ComputeOffsets);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::compare_u32(
@@ -123,16 +115,14 @@ impl StructTypesTestEmptyTest {
                 }
             }
         }
-        StructTypeBaseBuilderImplStructTypeZone::new(
-            WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
-            ),
+        BuilderImpl::<StructType, ValueType, Zone>::new(
+            TestWithZone::zone(this as *mut TestWithZone),
             0,
             false,
-            StrongAlias::<SharedFlagTag, bool>::from_move(true),
+            SharedFlag::new(true),
         );
         let shared_type =
-            StructTypeBaseBuilderImplStructTypeZone::build(&raw mut builder, ComputeOffsets::ComputeOffsets);
+            BuilderImpl::<StructType, ValueType, Zone>::build(&raw mut builder, ComputeOffsets::ComputeOffsets);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::compare_u32(
@@ -160,17 +150,15 @@ impl StructTypesTestEmptyTest {
                 }
             }
         }
-        let mut desc_builder = StructTypeBaseBuilderImplStructTypeZone::new(
-            WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
-            ),
+        let mut desc_builder = BuilderImpl::<StructType, ValueType, Zone>::new(
+            TestWithZone::zone(this as *mut TestWithZone),
             0,
             true,
-            StrongAlias::<SharedFlagTag, bool>::from_move(false),
+            SharedFlag::new(false),
         );
         let desc_type =
-            StructTypeBaseBuilderImplStructTypeZone::build(&raw mut desc_builder, ComputeOffsets::ComputeOffsets);
-        if (*V8_FLAGS.p()).wasm_merged_descriptors.to_bool() {
+            BuilderImpl::<StructType, ValueType, Zone>::build(&raw mut desc_builder, ComputeOffsets::ComputeOffsets);
+        if V8_FLAGS.wasm_merged_descriptors.to_bool() {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 EqHelper::compare_u32(
@@ -233,57 +221,48 @@ impl StructTypesTestEmptyTest {
 pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
-    *TEST_INFO.start() =
-        {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, UniquePtrStructTypesTestEmptyTest);
-            <basic_string<i8>>::construct_with_s(t.p(), c"StructTypesTest".as_ptr(), rt::zeroed!(allocator<i8>));
-            make_and_register_test_info(
-                t.live(),
-                c"Empty".as_ptr(),
-                std::ptr::null::<i8>(),
-                std::ptr::null::<i8>(),
-                {
-                    CodeLocation::construct(
-                        t_2.p(),
-                        {
-                            <basic_string<i8>>::construct_with_s(
-                                t_3.p(),
-                                c"../../test/unittests/wasm/struct-types-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_3.live()
-                        },
-                        15,
-                    );
-                    t_2.live()
-                },
-                get_type_id_struct_types_test(),
-                SuiteApiResolver::<StructTypesTest>::get_set_up_case_or_suite(
+    *TEST_INFO.start() = {
+        make_and_register_test_info(
+            &mut rt::scoped(string::with_s(c"StructTypesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            c"Empty".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
                     c"../../test/unittests/wasm/struct-types-unittest.cc".as_ptr(),
-                    15,
-                ),
-                SuiteApiResolver::<StructTypesTest>::get_tear_down_case_or_suite(
-                    c"../../test/unittests/wasm/struct-types-unittest.cc".as_ptr(),
-                    15,
-                ),
-                UniquePtrStructTypesTestEmptyTest::release({
-                    *t_4.p() = make_unique::<TestFactoryImplVtable<StructTypesTestEmptyTest>>(
-                        TestFactoryImplVtable::<StructTypesTestEmptyTest>::new_struct_types_test_empty_test(),
-                    );
-                    t_4.live()
-                }) as *mut TestFactoryBase,
-            )
-        };
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                15,
+            ))
+            .0,
+            get_type_id_struct_types_test(),
+            SuiteApiResolver::<StructTypesTest>::get_set_up_case_or_suite(
+                c"../../test/unittests/wasm/struct-types-unittest.cc".as_ptr(),
+                15,
+            ),
+            SuiteApiResolver::<StructTypesTest>::get_tear_down_case_or_suite(
+                c"../../test/unittests/wasm/struct-types-unittest.cc".as_ptr(),
+                15,
+            ),
+            UniquePtrStructTypesTestEmptyTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<StructTypesTestEmptyTest>,
+                    UniquePtrStructTypesTestEmptyTest,
+                >(
+                    TestFactoryImpl::<StructTypesTestEmptyTest>::new_struct_types_test_empty_test()
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
+        )
+    };
 }
 
 impl StructTypesTestEmptyTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         StructTypesTest::construct(this as *mut StructTypesTest);
-        *(this as *mut *const rt::Table) = &raw const STRUCT_TYPES_TEST_EMPTY_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(STRUCT_TYPES_TEST_EMPTY_TEST_VTABLE);
     }
 
     #[inline]
@@ -326,16 +305,14 @@ pub struct StructTypesTestOneFieldTest {
 
 impl StructTypesTestOneFieldTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let mut builder = StructTypeBaseBuilderImplStructTypeZone::new(
-            WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
-            ),
+        let mut builder = BuilderImpl::<StructType, ValueType, Zone>::new(
+            TestWithZone::zone(this as *mut TestWithZone),
             1,
             false,
-            StrongAlias::<SharedFlagTag, bool>::from_move(false),
+            SharedFlag::new(false),
         );
-        StructTypeBaseBuilderImplStructTypeZone::add_field(&raw mut builder, WASM_I32.to_value_type(), true, 0);
-        let type_ = StructTypeBaseBuilderImplStructTypeZone::build(&raw mut builder, ComputeOffsets::ComputeOffsets);
+        BuilderImpl::<StructType, ValueType, Zone>::add_field(&raw mut builder, WASM_I32.to_value_type(), true, 0);
+        let type_ = BuilderImpl::<StructType, ValueType, Zone>::build(&raw mut builder, ComputeOffsets::ComputeOffsets);
         let expected = UINT32_SIZE.max(TAGGED_SIZE) as u32;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -391,18 +368,16 @@ impl StructTypesTestOneFieldTest {
                 }
             }
         }
-        let mut desc_builder = StructTypeBaseBuilderImplStructTypeZone::new(
-            WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
-            ),
+        let mut desc_builder = BuilderImpl::<StructType, ValueType, Zone>::new(
+            TestWithZone::zone(this as *mut TestWithZone),
             1,
             true,
-            StrongAlias::<SharedFlagTag, bool>::from_move(false),
+            SharedFlag::new(false),
         );
-        StructTypeBaseBuilderImplStructTypeZone::add_field(&raw mut desc_builder, WASM_I32.to_value_type(), true, 0);
+        BuilderImpl::<StructType, ValueType, Zone>::add_field(&raw mut desc_builder, WASM_I32.to_value_type(), true, 0);
         let desc_type =
-            StructTypeBaseBuilderImplStructTypeZone::build(&raw mut desc_builder, ComputeOffsets::ComputeOffsets);
-        if (*V8_FLAGS.p()).wasm_merged_descriptors.to_bool() {
+            BuilderImpl::<StructType, ValueType, Zone>::build(&raw mut desc_builder, ComputeOffsets::ComputeOffsets);
+        if V8_FLAGS.wasm_merged_descriptors.to_bool() {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 EqHelper::compare_u32(
@@ -520,31 +495,20 @@ pub static STRUCT_TYPES_TEST_ONE_FIELD_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_struct_types_test_one_field_test_test_info() {
     *STRUCT_TYPES_TEST_ONE_FIELD_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrStructTypesTestOneFieldTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"StructTypesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"StructTypesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"OneField".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/struct-types-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    35,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/wasm/struct-types-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                35,
+            ))
+            .0,
             get_type_id_struct_types_test(),
             SuiteApiResolver::<StructTypesTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/wasm/struct-types-unittest.cc".as_ptr(),
@@ -554,12 +518,15 @@ pub unsafe fn start_struct_types_test_one_field_test_test_info() {
                 c"../../test/unittests/wasm/struct-types-unittest.cc".as_ptr(),
                 35,
             ),
-            UniquePtrStructTypesTestOneFieldTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<StructTypesTestOneFieldTest>>(
-                    TestFactoryImplVtable::<StructTypesTestOneFieldTest>::new_struct_types_test_one_field_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrStructTypesTestOneFieldTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<StructTypesTestOneFieldTest>,
+                    UniquePtrStructTypesTestOneFieldTest,
+                >(
+                    TestFactoryImpl::<StructTypesTestOneFieldTest>::new_struct_types_test_one_field_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -568,8 +535,7 @@ impl StructTypesTestOneFieldTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         StructTypesTest::construct(this as *mut StructTypesTest);
-        *(this as *mut *const rt::Table) =
-            &raw const STRUCT_TYPES_TEST_ONE_FIELD_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(STRUCT_TYPES_TEST_ONE_FIELD_TEST_VTABLE);
     }
 
     #[inline]
@@ -612,20 +578,18 @@ pub struct StructTypesTestPackingTest {
 
 impl StructTypesTestPackingTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let mut builder = StructTypeBaseBuilderImplStructTypeZone::new(
-            WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
-            ),
+        let mut builder = BuilderImpl::<StructType, ValueType, Zone>::new(
+            TestWithZone::zone(this as *mut TestWithZone),
             5,
             false,
-            StrongAlias::<SharedFlagTag, bool>::from_move(false),
+            SharedFlag::new(false),
         );
-        StructTypeBaseBuilderImplStructTypeZone::add_field(&raw mut builder, WASM_I64.to_value_type(), true, 0);
-        StructTypeBaseBuilderImplStructTypeZone::add_field(&raw mut builder, WASM_I8.to_value_type(), true, 0);
-        StructTypeBaseBuilderImplStructTypeZone::add_field(&raw mut builder, WASM_I32.to_value_type(), true, 0);
-        StructTypeBaseBuilderImplStructTypeZone::add_field(&raw mut builder, WASM_I16.to_value_type(), true, 0);
-        StructTypeBaseBuilderImplStructTypeZone::add_field(&raw mut builder, WASM_I8.to_value_type(), true, 0);
-        let type_ = StructTypeBaseBuilderImplStructTypeZone::build(&raw mut builder, ComputeOffsets::ComputeOffsets);
+        BuilderImpl::<StructType, ValueType, Zone>::add_field(&raw mut builder, WASM_I64.to_value_type(), true, 0);
+        BuilderImpl::<StructType, ValueType, Zone>::add_field(&raw mut builder, WASM_I8.to_value_type(), true, 0);
+        BuilderImpl::<StructType, ValueType, Zone>::add_field(&raw mut builder, WASM_I32.to_value_type(), true, 0);
+        BuilderImpl::<StructType, ValueType, Zone>::add_field(&raw mut builder, WASM_I16.to_value_type(), true, 0);
+        BuilderImpl::<StructType, ValueType, Zone>::add_field(&raw mut builder, WASM_I8.to_value_type(), true, 0);
+        let type_ = BuilderImpl::<StructType, ValueType, Zone>::build(&raw mut builder, ComputeOffsets::ComputeOffsets);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::compare_u32(
@@ -795,31 +759,20 @@ pub static STRUCT_TYPES_TEST_PACKING_TEST_TEST_INFO: rt::Late<*mut TestInfo> = r
 
 pub unsafe fn start_struct_types_test_packing_test_test_info() {
     *STRUCT_TYPES_TEST_PACKING_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrStructTypesTestPackingTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"StructTypesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"StructTypesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Packing".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/struct-types-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    57,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/wasm/struct-types-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                57,
+            ))
+            .0,
             get_type_id_struct_types_test(),
             SuiteApiResolver::<StructTypesTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/wasm/struct-types-unittest.cc".as_ptr(),
@@ -829,12 +782,15 @@ pub unsafe fn start_struct_types_test_packing_test_test_info() {
                 c"../../test/unittests/wasm/struct-types-unittest.cc".as_ptr(),
                 57,
             ),
-            UniquePtrStructTypesTestPackingTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<StructTypesTestPackingTest>>(
-                    TestFactoryImplVtable::<StructTypesTestPackingTest>::new_struct_types_test_packing_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrStructTypesTestPackingTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<StructTypesTestPackingTest>,
+                    UniquePtrStructTypesTestPackingTest,
+                >(
+                    TestFactoryImpl::<StructTypesTestPackingTest>::new_struct_types_test_packing_test()
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -843,8 +799,7 @@ impl StructTypesTestPackingTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         StructTypesTest::construct(this as *mut StructTypesTest);
-        *(this as *mut *const rt::Table) =
-            &raw const STRUCT_TYPES_TEST_PACKING_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(STRUCT_TYPES_TEST_PACKING_TEST_VTABLE);
     }
 
     #[inline]
@@ -887,31 +842,27 @@ pub struct StructTypesTestCopyingOffsetsTest {
 
 impl StructTypesTestCopyingOffsetsTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let mut builder = StructTypeBaseBuilderImplStructTypeZone::new(
-            WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
-            ),
+        let mut builder = BuilderImpl::<StructType, ValueType, Zone>::new(
+            TestWithZone::zone(this as *mut TestWithZone),
             5,
             false,
-            StrongAlias::<SharedFlagTag, bool>::from_move(false),
+            SharedFlag::new(false),
         );
-        StructTypeBaseBuilderImplStructTypeZone::add_field(&raw mut builder, WASM_I64.to_value_type(), true, 0);
-        StructTypeBaseBuilderImplStructTypeZone::add_field(&raw mut builder, WASM_I8.to_value_type(), true, 0);
-        StructTypeBaseBuilderImplStructTypeZone::add_field(&raw mut builder, WASM_I32.to_value_type(), true, 0);
-        StructTypeBaseBuilderImplStructTypeZone::add_field(&raw mut builder, WASM_I16.to_value_type(), true, 0);
-        StructTypeBaseBuilderImplStructTypeZone::add_field(&raw mut builder, WASM_I8.to_value_type(), true, 0);
-        let type_ = StructTypeBaseBuilderImplStructTypeZone::build(&raw mut builder, ComputeOffsets::ComputeOffsets);
-        let mut copy_builder = StructTypeBaseBuilderImplStructTypeZone::new(
-            WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
-            ),
+        BuilderImpl::<StructType, ValueType, Zone>::add_field(&raw mut builder, WASM_I64.to_value_type(), true, 0);
+        BuilderImpl::<StructType, ValueType, Zone>::add_field(&raw mut builder, WASM_I8.to_value_type(), true, 0);
+        BuilderImpl::<StructType, ValueType, Zone>::add_field(&raw mut builder, WASM_I32.to_value_type(), true, 0);
+        BuilderImpl::<StructType, ValueType, Zone>::add_field(&raw mut builder, WASM_I16.to_value_type(), true, 0);
+        BuilderImpl::<StructType, ValueType, Zone>::add_field(&raw mut builder, WASM_I8.to_value_type(), true, 0);
+        let type_ = BuilderImpl::<StructType, ValueType, Zone>::build(&raw mut builder, ComputeOffsets::ComputeOffsets);
+        let mut copy_builder = BuilderImpl::<StructType, ValueType, Zone>::new(
+            TestWithZone::zone(this as *mut TestWithZone),
             StructTypeBase::field_count(type_ as *const StructTypeBase),
             false,
-            StrongAlias::<SharedFlagTag, bool>::from_move(false),
+            SharedFlag::new(false),
         );
         let mut i: u32 = 0;
         while i < StructTypeBase::field_count(type_ as *const StructTypeBase) {
-            StructTypeBaseBuilderImplStructTypeZone::add_field(
+            BuilderImpl::<StructType, ValueType, Zone>::add_field(
                 &raw mut copy_builder,
                 StructType::field(type_, i),
                 StructTypeBase::mutability(type_ as *const StructTypeBase, i),
@@ -919,12 +870,12 @@ impl StructTypesTestCopyingOffsetsTest {
             );
             i += 1;
         }
-        StructTypeBaseBuilderImplStructTypeZone::set_total_fields_size(
+        BuilderImpl::<StructType, ValueType, Zone>::set_total_fields_size(
             &raw mut copy_builder,
             StructTypeBase::total_fields_size(type_ as *const StructTypeBase),
         );
         let copy =
-            StructTypeBaseBuilderImplStructTypeZone::build(&raw mut copy_builder, ComputeOffsets::ComputeOffsets);
+            BuilderImpl::<StructType, ValueType, Zone>::build(&raw mut copy_builder, ComputeOffsets::ComputeOffsets);
         let mut i: u32 = 0;
         while i < StructTypeBase::field_count(type_ as *const StructTypeBase) {
             {
@@ -990,31 +941,20 @@ pub static STRUCT_TYPES_TEST_COPYING_OFFSETS_TEST_TEST_INFO: rt::Late<*mut TestI
 
 pub unsafe fn start_struct_types_test_copying_offsets_test_test_info() {
     *STRUCT_TYPES_TEST_COPYING_OFFSETS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrStructTypesTestCopyingOffsetsTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"StructTypesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"StructTypesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"CopyingOffsets".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/struct-types-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    73,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/wasm/struct-types-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                73,
+            ))
+            .0,
             get_type_id_struct_types_test(),
             SuiteApiResolver::<StructTypesTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/wasm/struct-types-unittest.cc".as_ptr(),
@@ -1024,10 +964,15 @@ pub unsafe fn start_struct_types_test_copying_offsets_test_test_info() {
                 c"../../test/unittests/wasm/struct-types-unittest.cc".as_ptr(),
                 73,
             ),
-            UniquePtrStructTypesTestCopyingOffsetsTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<StructTypesTestCopyingOffsetsTest>>(TestFactoryImplVtable::<StructTypesTestCopyingOffsetsTest>::new_struct_types_test_copying_offsets_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrStructTypesTestCopyingOffsetsTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<StructTypesTestCopyingOffsetsTest>,
+                    UniquePtrStructTypesTestCopyingOffsetsTest,
+                >(
+                    TestFactoryImpl::<StructTypesTestCopyingOffsetsTest>::new_struct_types_test_copying_offsets_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -1036,8 +981,7 @@ impl StructTypesTestCopyingOffsetsTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         StructTypesTest::construct(this as *mut StructTypesTest);
-        *(this as *mut *const rt::Table) =
-            &raw const STRUCT_TYPES_TEST_COPYING_OFFSETS_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(STRUCT_TYPES_TEST_COPYING_OFFSETS_TEST_VTABLE);
     }
 
     #[inline]
@@ -1081,19 +1025,17 @@ pub struct StructTypesTestSharedStructTest {
 
 impl StructTypesTestSharedStructTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let mut builder = StructTypeBaseBuilderImplStructTypeZone::new(
-            WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
-            ),
+        let mut builder = BuilderImpl::<StructType, ValueType, Zone>::new(
+            TestWithZone::zone(this as *mut TestWithZone),
             4,
             false,
-            StrongAlias::<SharedFlagTag, bool>::from_move(true),
+            SharedFlag::new(true),
         );
-        StructTypeBaseBuilderImplStructTypeZone::add_field(&raw mut builder, WASM_I8.to_value_type(), true, 0);
-        StructTypeBaseBuilderImplStructTypeZone::add_field(&raw mut builder, WASM_I64.to_value_type(), true, 0);
-        StructTypeBaseBuilderImplStructTypeZone::add_field(&raw mut builder, WASM_I16.to_value_type(), true, 0);
-        StructTypeBaseBuilderImplStructTypeZone::add_field(&raw mut builder, WASM_F64.to_value_type(), true, 0);
-        let type_ = StructTypeBaseBuilderImplStructTypeZone::build(&raw mut builder, ComputeOffsets::ComputeOffsets);
+        BuilderImpl::<StructType, ValueType, Zone>::add_field(&raw mut builder, WASM_I8.to_value_type(), true, 0);
+        BuilderImpl::<StructType, ValueType, Zone>::add_field(&raw mut builder, WASM_I64.to_value_type(), true, 0);
+        BuilderImpl::<StructType, ValueType, Zone>::add_field(&raw mut builder, WASM_I16.to_value_type(), true, 0);
+        BuilderImpl::<StructType, ValueType, Zone>::add_field(&raw mut builder, WASM_F64.to_value_type(), true, 0);
+        let type_ = BuilderImpl::<StructType, ValueType, Zone>::build(&raw mut builder, ComputeOffsets::ComputeOffsets);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::compare_u32(
@@ -1239,31 +1181,20 @@ pub static STRUCT_TYPES_TEST_SHARED_STRUCT_TEST_TEST_INFO: rt::Late<*mut TestInf
 
 pub unsafe fn start_struct_types_test_shared_struct_test_test_info() {
     *STRUCT_TYPES_TEST_SHARED_STRUCT_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrStructTypesTestSharedStructTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"StructTypesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"StructTypesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"SharedStruct".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/struct-types-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    97,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/wasm/struct-types-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                97,
+            ))
+            .0,
             get_type_id_struct_types_test(),
             SuiteApiResolver::<StructTypesTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/wasm/struct-types-unittest.cc".as_ptr(),
@@ -1273,13 +1204,15 @@ pub unsafe fn start_struct_types_test_shared_struct_test_test_info() {
                 c"../../test/unittests/wasm/struct-types-unittest.cc".as_ptr(),
                 97,
             ),
-            UniquePtrStructTypesTestSharedStructTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<StructTypesTestSharedStructTest>>(
-                    TestFactoryImplVtable::<StructTypesTestSharedStructTest>::new_struct_types_test_shared_struct_test(
-                    ),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrStructTypesTestSharedStructTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<StructTypesTestSharedStructTest>,
+                    UniquePtrStructTypesTestSharedStructTest,
+                >(
+                    TestFactoryImpl::<StructTypesTestSharedStructTest>::new_struct_types_test_shared_struct_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -1288,8 +1221,7 @@ impl StructTypesTestSharedStructTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         StructTypesTest::construct(this as *mut StructTypesTest);
-        *(this as *mut *const rt::Table) =
-            &raw const STRUCT_TYPES_TEST_SHARED_STRUCT_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(STRUCT_TYPES_TEST_SHARED_STRUCT_TEST_VTABLE);
     }
 
     #[inline]

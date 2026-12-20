@@ -24,7 +24,7 @@
 use crate::lib::absl::base::internal::endian::{gbswap_32, gbswap_64};
 use crate::lib::absl::base::internal::unaligned_access::{unaligned_load32, unaligned_load64};
 use crate::lib::bit::{rotr_u32, rotr_usize};
-use crate::lib::utility::{make_pair, pair, swap_ref};
+use crate::lib::utility::{make_pair, pair, swap_mut};
 
 pub unsafe fn fetch64(p: *const i8) -> usize { unaligned_load64(p as *const rt::c_void) }
 
@@ -152,8 +152,8 @@ pub unsafe fn city_hash32(mut s: *const i8, len: usize) -> u32 {
         h = h.wrapping_add(b4.wrapping_mul(5));
         h = gbswap_32(h);
         f = f.wrapping_add(b0);
-        swap_ref::<u32>(&raw mut f, &raw mut h);
-        swap_ref::<u32>(&raw mut f, &raw mut g);
+        swap_mut::<u32>(&raw mut f, &raw mut h);
+        swap_mut::<u32>(&raw mut f, &raw mut g);
         s = s.add(20);
         iters = iters.wrapping_sub(1);
         if iters == 0 {
@@ -311,7 +311,7 @@ pub unsafe fn city_hash64(mut s: *const i8, mut len: usize) -> usize {
             &raw mut w,
             &mut weak_hash_len32_with_seeds(s.add(32), z.wrapping_add(w.second), y.wrapping_add(fetch64(s.add(16)))),
         );
-        swap_ref::<usize>(&raw mut z, &raw mut x);
+        swap_mut::<usize>(&raw mut z, &raw mut x);
         s = s.add(64);
         len = len.wrapping_sub(64);
         if len == 0 {

@@ -9,7 +9,6 @@ pub struct CapiI128Nanoseconds {
     pub low: usize,
 }
 
-/// *
 /// For portability, we use two u64s instead of an i128.
 /// The high bit of the u64 is the sign.
 /// This cannot represent i128::MIN, and has a -0, but those are largely

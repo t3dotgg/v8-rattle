@@ -29,7 +29,6 @@
 use crate::lib::third_party::icu::source::i18n::unicode::numfmt::NumberFormat;
 use crate::opaque::DecimalFormatFields;
 
-/// *
 /// **IMPORTANT:** New users are strongly encouraged to see if
 /// numberformatter.h fits their use case.  Although not deprecated, this header
 /// is provided for backwards compatibility only.

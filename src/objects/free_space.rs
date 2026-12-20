@@ -4,7 +4,7 @@
 //
 // From src/objects/free-space-inl.h, src/objects/free-space.h
 
-use crate::src::base::logging::{cmp_eq_impl_ptr_ptr, v8_fatal};
+use crate::src::base::logging::{cmp_eq_impl_ptr_5, v8_fatal};
 use crate::src::common::code_memory_access::WritableFreeSpace;
 use crate::src::common::globals::{
     OBJECT_ALIGNMENT, RELAXED_LOAD, RELAXED_STORE, RelaxedLoadTag, RelaxedStoreTag, TAGGED_SIZE,
@@ -62,7 +62,7 @@ impl FreeSpace {
             .wrapping_add(diff_to_next.wrapping_mul(OBJECT_ALIGNMENT) as usize);
         let next = unchecked_cast::<Tagged<Self>>(TaggedObject::with_o(next_ptr));
         // A FreeSpace can only point to another FreeSpace object on the same page.
-        let _cmp = cmp_eq_impl_ptr_ptr::<MemoryChunk>(
+        let _cmp = cmp_eq_impl_ptr_5::<MemoryChunk>(
             MemoryChunk::from_address(HeapObject::ptr(this as *const HeapObject)),
             MemoryChunk::from_address(next.base.base.ptr()),
         );

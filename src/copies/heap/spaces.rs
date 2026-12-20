@@ -4,10 +4,9 @@
 //
 // From src/heap/spaces.h
 
-use crate::src::heap::normal_page::NormalPage;
-use crate::src::heap::spaces::PageIteratorImpl;
+use crate::src::heap::spaces::ConstPageIterator;
 
-impl PageIteratorImpl<NormalPage> {
+impl ConstPageIterator {
     #[inline]
     pub unsafe fn eq(self, rhs: Self) -> bool { rhs.p == self.p }
 }

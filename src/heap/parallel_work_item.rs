@@ -4,7 +4,7 @@
 //
 // From src/heap/parallel-work-item.h
 
-use crate::lib::atomic::{AtomicBaseBool, MEMORY_ORDER_RELAXED};
+use crate::lib::atomic::{MEMORY_ORDER_RELAXED, __atomic_base, __cxx_atomic_base_impl};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -21,6 +21,10 @@ impl ParallelWorkItem {
         // memory_order_relaxed is sufficient as the work item's state itself hasn't
         // been modified since the beginning of its associated job. This is only
         // atomically acquiring the right to work on it.
-        AtomicBaseBool::exchange(&raw mut (*this).acquire as *mut AtomicBaseBool, true, MEMORY_ORDER_RELAXED) == false
+        __atomic_base::<bool, __cxx_atomic_base_impl<bool>>::exchange(
+            &raw mut (*this).acquire as *mut __atomic_base<bool, __cxx_atomic_base_impl<bool>>,
+            true,
+            MEMORY_ORDER_RELAXED,
+        ) == false
     }
 }

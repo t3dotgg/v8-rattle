@@ -4,8 +4,8 @@
 //
 // From src/tracing/trace-event.cc, src/tracing/trace-event.h
 
-use crate::include::v8_platform::{ConvertableToTraceFormat, PlatformVtable, TracingController, TracingControllerVtable};
-use crate::lib::memory::{UniquePtrConvertableToTraceFormat, UniquePtrTracedValue, default_delete, unique_ptr};
+use crate::include::v8_platform::{ConvertableToTraceFormat, TracingController};
+use crate::lib::memory::{default_delete, unique_ptr};
 use crate::src::base::atomicops::relaxed_load_i8;
 use crate::src::init::v8::V8;
 use crate::src::tracing::traced_value::TracedValue;
@@ -16,6 +16,8 @@ use crate::test_::unittests::copies::src::tracing::trace_event::{
     set_trace_value_bool, set_trace_value_i16, set_trace_value_i8, set_trace_value_isize, set_trace_value_u16,
     set_trace_value_u32, set_trace_value_u8, set_trace_value_usize,
 };
+#[cfg(not(feature = "libv8.so"))]
+use crate::include::v8_platform::Platform;
 
 // Include first to ensure that V8_USE_PERFETTO can be defined before use.
 
@@ -89,6 +91,7 @@ impl TraceStringWithCopy {
     pub unsafe fn new(str_: *const i8) -> Self { Self { str_ } }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[inline(always)]
 pub unsafe fn add_trace_event_impl(
     phase: i8,
@@ -103,27 +106,29 @@ pub unsafe fn add_trace_event_impl(
     arg_values: *const usize,
     flags: u32,
 ) -> usize {
-    let mut arg_convertables = rt::room!([UniquePtrConvertableToTraceFormat; 2]);
+    let mut arg_convertables =
+        rt::room!([unique_ptr<ConvertableToTraceFormat, default_delete<ConvertableToTraceFormat>>; 2]);
     rt::construct_array(
-        &raw mut arg_convertables as *mut UniquePtrConvertableToTraceFormat,
+        &raw mut arg_convertables
+            as *mut unique_ptr<ConvertableToTraceFormat, default_delete<ConvertableToTraceFormat>>,
         rt::len(&raw const arg_convertables),
-        |e_1| *e_1 = UniquePtrConvertableToTraceFormat::new(),
+        |e_1| *e_1 = unique_ptr::<ConvertableToTraceFormat, default_delete<ConvertableToTraceFormat>>::new(),
     );
     let _arg_convertables = rt::guard(&raw mut arg_convertables);
     if num_args > 0 && *arg_types.add(0) == 8 {
-        UniquePtrConvertableToTraceFormat::reset_convertable_to_trace_format(
+        unique_ptr::<ConvertableToTraceFormat, default_delete<ConvertableToTraceFormat>>::reset_ptr::<(), (), ()>(
             &raw mut arg_convertables[0],
             *arg_values.add(0) as *mut ConvertableToTraceFormat,
         );
     }
     if num_args > 1 && *arg_types.add(1) == 8 {
-        UniquePtrConvertableToTraceFormat::reset_convertable_to_trace_format(
+        unique_ptr::<ConvertableToTraceFormat, default_delete<ConvertableToTraceFormat>>::reset_ptr::<(), (), ()>(
             &raw mut arg_convertables[1],
             *arg_values.add(1) as *mut ConvertableToTraceFormat,
         );
     }
     let controller = TraceEventHelper::get_tracing_controller();
-    ((**(controller as *const *const TracingControllerVtable)).add_trace_event)(
+    TracingController::dyn_add_trace_event(
         controller,
         phase,
         category_group_enabled,
@@ -135,11 +140,13 @@ pub unsafe fn add_trace_event_impl(
         arg_names,
         arg_types,
         arg_values,
-        &raw mut arg_convertables as *mut UniquePtrConvertableToTraceFormat,
+        &raw mut arg_convertables
+            as *mut unique_ptr<ConvertableToTraceFormat, default_delete<ConvertableToTraceFormat>>,
         flags,
     )
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[inline(always)]
 pub unsafe fn add_trace_event_with_timestamp_impl(
     phase: i8,
@@ -155,27 +162,29 @@ pub unsafe fn add_trace_event_with_timestamp_impl(
     flags: u32,
     timestamp: isize,
 ) -> usize {
-    let mut arg_convertables = rt::room!([UniquePtrConvertableToTraceFormat; 2]);
+    let mut arg_convertables =
+        rt::room!([unique_ptr<ConvertableToTraceFormat, default_delete<ConvertableToTraceFormat>>; 2]);
     rt::construct_array(
-        &raw mut arg_convertables as *mut UniquePtrConvertableToTraceFormat,
+        &raw mut arg_convertables
+            as *mut unique_ptr<ConvertableToTraceFormat, default_delete<ConvertableToTraceFormat>>,
         rt::len(&raw const arg_convertables),
-        |e_1| *e_1 = UniquePtrConvertableToTraceFormat::new(),
+        |e_1| *e_1 = unique_ptr::<ConvertableToTraceFormat, default_delete<ConvertableToTraceFormat>>::new(),
     );
     let _arg_convertables = rt::guard(&raw mut arg_convertables);
     if num_args > 0 && *arg_types.add(0) == 8 {
-        UniquePtrConvertableToTraceFormat::reset_convertable_to_trace_format(
+        unique_ptr::<ConvertableToTraceFormat, default_delete<ConvertableToTraceFormat>>::reset_ptr::<(), (), ()>(
             &raw mut arg_convertables[0],
             *arg_values.add(0) as *mut ConvertableToTraceFormat,
         );
     }
     if num_args > 1 && *arg_types.add(1) == 8 {
-        UniquePtrConvertableToTraceFormat::reset_convertable_to_trace_format(
+        unique_ptr::<ConvertableToTraceFormat, default_delete<ConvertableToTraceFormat>>::reset_ptr::<(), (), ()>(
             &raw mut arg_convertables[1],
             *arg_values.add(1) as *mut ConvertableToTraceFormat,
         );
     }
     let controller = TraceEventHelper::get_tracing_controller();
-    ((**(controller as *const *const TracingControllerVtable)).add_trace_event_with_timestamp)(
+    TracingController::dyn_add_trace_event_with_timestamp(
         controller,
         phase,
         category_group_enabled,
@@ -187,75 +196,31 @@ pub unsafe fn add_trace_event_with_timestamp_impl(
         arg_names,
         arg_types,
         arg_values,
-        &raw mut arg_convertables as *mut UniquePtrConvertableToTraceFormat,
+        &raw mut arg_convertables
+            as *mut unique_ptr<ConvertableToTraceFormat, default_delete<ConvertableToTraceFormat>>,
         flags,
         timestamp,
     )
 }
 
-pub trait SetTraceValue: Sized {
-    unsafe fn set_trace_value(arg: Self, type_: *mut u8, value: *mut usize);
-}
-
 #[cfg(feature = "unittests")]
-impl SetTraceValue for bool {
-    #[inline(always)]
-    unsafe fn set_trace_value(arg: Self, type_: *mut u8, value: *mut usize) { set_trace_value_bool(arg, type_, value) }
-}
-
+rt::forward!(bool as SetTraceValue: set_trace_value(arg: Self, type_: *mut u8, value: *mut usize) = set_trace_value_bool);
 #[cfg(feature = "tests")]
-impl SetTraceValue for i32 {
-    #[inline(always)]
-    unsafe fn set_trace_value(arg: Self, type_: *mut u8, value: *mut usize) {
-        trace_event::set_trace_value(arg, type_, value)
-    }
-}
-
+rt::forward!(i32 as SetTraceValue: set_trace_value(arg: Self, type_: *mut u8, value: *mut usize) = trace_event::set_trace_value);
 #[cfg(feature = "unittests")]
-impl SetTraceValue for isize {
-    #[inline(always)]
-    unsafe fn set_trace_value(arg: Self, type_: *mut u8, value: *mut usize) { set_trace_value_isize(arg, type_, value) }
-}
-
+rt::forward!(isize as SetTraceValue: set_trace_value(arg: Self, type_: *mut u8, value: *mut usize) = set_trace_value_isize);
 #[cfg(feature = "unittests")]
-impl SetTraceValue for i16 {
-    #[inline(always)]
-    unsafe fn set_trace_value(arg: Self, type_: *mut u8, value: *mut usize) { set_trace_value_i16(arg, type_, value) }
-}
-
+rt::forward!(i16 as SetTraceValue: set_trace_value(arg: Self, type_: *mut u8, value: *mut usize) = set_trace_value_i16);
 #[cfg(feature = "unittests")]
-impl SetTraceValue for i8 {
-    #[inline(always)]
-    unsafe fn set_trace_value(arg: Self, type_: *mut u8, value: *mut usize) { set_trace_value_i8(arg, type_, value) }
-}
-
+rt::forward!(i8 as SetTraceValue: set_trace_value(arg: Self, type_: *mut u8, value: *mut usize) = set_trace_value_i8);
 #[cfg(feature = "unittests")]
-impl SetTraceValue for u8 {
-    #[inline(always)]
-    unsafe fn set_trace_value(arg: Self, type_: *mut Self, value: *mut usize) { set_trace_value_u8(arg, type_, value) }
-}
-
+rt::forward!(u8 as SetTraceValue: set_trace_value(arg: Self, type_: *mut Self, value: *mut usize) = set_trace_value_u8);
 #[cfg(feature = "unittests")]
-impl SetTraceValue for u32 {
-    #[inline(always)]
-    unsafe fn set_trace_value(arg: Self, type_: *mut u8, value: *mut usize) { set_trace_value_u32(arg, type_, value) }
-}
-
+rt::forward!(u32 as SetTraceValue: set_trace_value(arg: Self, type_: *mut u8, value: *mut usize) = set_trace_value_u32);
 #[cfg(feature = "unittests")]
-impl SetTraceValue for usize {
-    #[inline(always)]
-    unsafe fn set_trace_value(arg: Self, type_: *mut u8, value: *mut Self) { set_trace_value_usize(arg, type_, value) }
-}
-
+rt::forward!(usize as SetTraceValue: set_trace_value(arg: Self, type_: *mut u8, value: *mut Self) = set_trace_value_usize);
 #[cfg(feature = "unittests")]
-impl SetTraceValue for u16 {
-    #[inline(always)]
-    unsafe fn set_trace_value(arg: Self, type_: *mut u8, value: *mut usize) { set_trace_value_u16(arg, type_, value) }
-}
-
-pub trait SetTraceValue_2: Sized {
-    unsafe fn set_trace_value(arg: Self, type_: *mut u8, value: *mut usize);
-}
+rt::forward!(u16 as SetTraceValue: set_trace_value(arg: Self, type_: *mut u8, value: *mut usize) = set_trace_value_u16);
 
 #[inline(always)]
 pub unsafe fn set_trace_value(arg: f64, type_: *mut u8, value: *mut usize) {
@@ -264,14 +229,7 @@ pub unsafe fn set_trace_value(arg: f64, type_: *mut u8, value: *mut usize) {
     (value as *mut f64).write_unaligned(arg);
 }
 
-impl SetTraceValue_2 for f64 {
-    #[inline(always)]
-    unsafe fn set_trace_value(arg: Self, type_: *mut u8, value: *mut usize) { set_trace_value(arg, type_, value) }
-}
-
-pub trait SetTraceValue_3: Sized {
-    unsafe fn set_trace_value(arg: Self, type_: *mut u8, value: *mut usize);
-}
+rt::forward!(f64 as SetTraceValueStr: set_trace_value(arg: Self, type_: *mut u8, value: *mut usize) = set_trace_value);
 
 #[inline(always)]
 pub unsafe fn set_trace_value_void(arg: *const rt::c_void, type_: *mut u8, value: *mut usize) {
@@ -280,10 +238,7 @@ pub unsafe fn set_trace_value_void(arg: *const rt::c_void, type_: *mut u8, value
     (value as *mut *const rt::c_void).write_unaligned(arg);
 }
 
-impl SetTraceValue_3 for *const rt::c_void {
-    #[inline(always)]
-    unsafe fn set_trace_value(arg: Self, type_: *mut u8, value: *mut usize) { set_trace_value_void(arg, type_, value) }
-}
+rt::forward!(*const rt::c_void as SetTraceValueTraceStringWithCopy: set_trace_value(arg: Self, type_: *mut u8, value: *mut usize) = set_trace_value_void);
 
 #[inline(always)]
 pub unsafe fn set_trace_value_str(arg: *const i8, type_: *mut u8, value: *mut usize) {
@@ -292,10 +247,7 @@ pub unsafe fn set_trace_value_str(arg: *const i8, type_: *mut u8, value: *mut us
     (value as *mut *const i8).write_unaligned(arg);
 }
 
-impl SetTraceValue_2 for *const i8 {
-    #[inline(always)]
-    unsafe fn set_trace_value(arg: Self, type_: *mut u8, value: *mut usize) { set_trace_value_str(arg, type_, value) }
-}
+rt::forward!(*const i8 as SetTraceValueStr: set_trace_value(arg: Self, type_: *mut u8, value: *mut usize) = set_trace_value_str);
 
 #[inline(always)]
 pub unsafe fn set_trace_value_trace_string_with_copy(
@@ -309,12 +261,7 @@ pub unsafe fn set_trace_value_trace_string_with_copy(
     rt::memcpy_inline(value as *mut rt::c_void, arg as *const rt::c_void, size_of::<TraceStringWithCopy>());
 }
 
-impl SetTraceValue_3 for *const TraceStringWithCopy {
-    #[inline(always)]
-    unsafe fn set_trace_value(arg: Self, type_: *mut u8, value: *mut usize) {
-        set_trace_value_trace_string_with_copy(arg, type_, value)
-    }
-}
+rt::forward!(*const TraceStringWithCopy as SetTraceValueTraceStringWithCopy: set_trace_value(arg: Self, type_: *mut u8, value: *mut usize) = set_trace_value_trace_string_with_copy);
 
 #[inline(always)]
 pub unsafe fn set_trace_value_convertable_to_trace_format(
@@ -373,6 +320,18 @@ pub unsafe fn add_trace_event(
     )
 }
 
+pub trait SetTraceValue: Sized {
+    unsafe fn set_trace_value(arg: Self, type_: *mut u8, value: *mut usize);
+}
+
+pub trait SetTraceValueStr: Sized {
+    unsafe fn set_trace_value(arg: Self, type_: *mut u8, value: *mut usize);
+}
+
+pub trait SetTraceValueTraceStringWithCopy: Sized {
+    unsafe fn set_trace_value(arg: Self, type_: *mut u8, value: *mut usize);
+}
+
 #[inline(always)]
 pub unsafe fn add_trace_event_with_arg1_name<T: Copy>(
     phase: i8,
@@ -420,12 +379,12 @@ pub unsafe fn add_trace_event_with_arg1_name_ref<T: Copy>(
     arg1_val: T,
 ) -> usize
 where
-    T: SetTraceValue_2,
+    T: SetTraceValueStr,
 {
     let num_args: i32 = 1;
     let mut arg_type: u8 = 0;
     let mut arg_value: usize = 0;
-    <T as SetTraceValue_2>::set_trace_value(arg1_val, &raw mut arg_type, &raw mut arg_value);
+    <T as SetTraceValueStr>::set_trace_value(arg1_val, &raw mut arg_type, &raw mut arg_value);
     add_trace_event_impl(
         phase,
         category_group_enabled,
@@ -451,13 +410,13 @@ pub unsafe fn add_trace_event_with_arg1_name_traced_value(
     bind_id: usize,
     flags: u32,
     mut arg1_name: *const i8,
-    arg1_val: *mut UniquePtrTracedValue,
+    arg1_val: *mut unique_ptr<TracedValue, default_delete<TracedValue>>,
 ) -> usize {
     let num_args: i32 = 1;
     let mut arg_type: u8 = 0;
     let mut arg_value: usize = 0;
     set_trace_value_unique_ptr::<TracedValue>(
-        UniquePtrTracedValue::new_move(arg1_val),
+        unique_ptr::<TracedValue, default_delete<TracedValue>>::new_move(arg1_val),
         &raw mut arg_type,
         &raw mut arg_value,
     );
@@ -489,12 +448,12 @@ pub unsafe fn add_trace_event_with_arg1_name_2<T: Copy>(
     arg1_val: *mut T,
 ) -> usize
 where
-    *const T: SetTraceValue_3,
+    *const T: SetTraceValueTraceStringWithCopy,
 {
     let num_args: i32 = 1;
     let mut arg_type: u8 = 0;
     let mut arg_value: usize = 0;
-    <*const T as SetTraceValue_3>::set_trace_value(arg1_val, &raw mut arg_type, &raw mut arg_value);
+    <*const T as SetTraceValueTraceStringWithCopy>::set_trace_value(arg1_val, &raw mut arg_type, &raw mut arg_value);
     add_trace_event_impl(
         phase,
         category_group_enabled,
@@ -565,12 +524,12 @@ impl ScopedTracer {
         Self { p_data: std::ptr::null_mut::<ScopedTracerData>(), data: rt::room!(ScopedTracerData) }
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         if !(*this).p_data.is_null() && relaxed_load_i8((*this).data.category_group_enabled as *const i8) != 0 {
-            let object = TraceEventHelper::get_tracing_controller();
-            ((**(object as *const *const TracingControllerVtable)).update_trace_event_duration)(
-                object,
+            TracingController::dyn_update_trace_event_duration(
+                TraceEventHelper::get_tracing_controller(),
                 (*this).data.category_group_enabled,
                 (*this).data.name,
                 (*this).data.event_handle,
@@ -592,9 +551,15 @@ impl rt::Destroy for ScopedTracer {
     unsafe fn destroy(this: *mut ScopedTracer) { ScopedTracer::destroy(this) }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl TraceEventHelper {
     pub unsafe fn get_tracing_controller() -> *mut TracingController {
-        let object = V8::get_current_platform();
-        ((**(object as *const *const PlatformVtable)).get_tracing_controller)(object)
+        Platform::get_tracing_controller(V8::get_current_platform())
     }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../embed/src/tracing/trace_event.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

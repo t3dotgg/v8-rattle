@@ -5,15 +5,13 @@
 // From src/base/logging.h
 
 use crate::opaque::GCEpochTag;
-use crate::src::base::strong_alias::{StrongAlias, eq_2};
+use crate::src::base::strong_alias::{GCEpoch, eq_2};
 use crate::src::codegen::tnode::{IntPtrT, TNode};
 use crate::src::codegen::x64::register_x64::Register;
 use crate::src::objects::fixed_array_base::FixedArrayBase;
 
 #[inline(always)]
-pub unsafe fn cmp_eq_impl(lhs: StrongAlias<GCEpochTag, u32>, rhs: StrongAlias<GCEpochTag, u32>) -> bool {
-    eq_2::<GCEpochTag>(lhs, rhs)
-}
+pub unsafe fn cmp_eq_impl(lhs: GCEpoch, rhs: GCEpoch) -> bool { eq_2::<GCEpochTag>(lhs, rhs) }
 
 #[inline(always)]
 pub unsafe fn cmp_eq_impl_register(lhs: Register, rhs: Register) -> bool { lhs.base.eq(rhs.base) }

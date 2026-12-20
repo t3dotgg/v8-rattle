@@ -5,10 +5,11 @@
 // From experimental/redline/core/component.cc, experimental/redline/core/component.h
 
 use crate::experimental::redline::base::log::string_printf;
-use crate::lib::atomic::{AtomicBaseUsize, AtomicUsize, MEMORY_ORDER_SEQ_CST};
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::basic_string_view;
-use crate::lib::vector::VectorComponent;
+use crate::lib::atomic::{AtomicBaseTrue, MEMORY_ORDER_SEQ_CST, __atomic_base, __cxx_atomic_base_impl, atomic};
+use crate::lib::memory::allocator;
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
+use crate::lib::vector::vector;
 
 /// Counters every pluggable component (mutator, generator, reducer,
 /// scheduler) keeps by default. They are the data behind the periodic stats
@@ -17,48 +18,48 @@ use crate::lib::vector::VectorComponent;
 #[derive(Clone, Copy)]
 pub struct ComponentStats {
     /// times the component was asked
-    pub invocations: AtomicUsize,
+    pub invocations: atomic<usize, AtomicBaseTrue<usize>>,
     /// ... and produced a result
-    pub produced: AtomicUsize,
+    pub produced: atomic<usize, AtomicBaseTrue<usize>>,
     /// result rejected by the V8 parser
-    pub invalid: AtomicUsize,
+    pub invalid: atomic<usize, AtomicBaseTrue<usize>>,
     /// results executed in the target
-    pub executed: AtomicUsize,
-    pub succeeded: AtomicUsize,
-    pub failed: AtomicUsize,
-    pub timed_out: AtomicUsize,
-    pub crashed: AtomicUsize,
+    pub executed: atomic<usize, AtomicBaseTrue<usize>>,
+    pub succeeded: atomic<usize, AtomicBaseTrue<usize>>,
+    pub failed: atomic<usize, AtomicBaseTrue<usize>>,
+    pub timed_out: atomic<usize, AtomicBaseTrue<usize>>,
+    pub crashed: atomic<usize, AtomicBaseTrue<usize>>,
     /// results with new deterministic edges
-    pub interesting: AtomicUsize,
+    pub interesting: atomic<usize, AtomicBaseTrue<usize>>,
     /// time spent inside the component
-    pub time_us: AtomicUsize,
+    pub time_us: atomic<usize, AtomicBaseTrue<usize>>,
     /// New deterministic edges of the corpus programs credited to the component.
-    pub new_edges: AtomicUsize,
+    pub new_edges: atomic<usize, AtomicBaseTrue<usize>>,
     /// Change-based fuzzing: the target features among those new edges.
-    pub new_targets: AtomicUsize,
+    pub new_targets: atomic<usize, AtomicBaseTrue<usize>>,
     /// All target executions the component caused: its results, the instrumented
     /// runs of a runtime-assisted mutator, and the determinism re-runs and
     /// minimizer probes of its candidates (the engine decides what it credits).
-    pub spent: AtomicUsize,
+    pub spent: atomic<usize, AtomicBaseTrue<usize>>,
 }
 
 impl ComponentStats {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            invocations: AtomicUsize::from_d(0),
-            produced: AtomicUsize::from_d(0),
-            invalid: AtomicUsize::from_d(0),
-            executed: AtomicUsize::from_d(0),
-            succeeded: AtomicUsize::from_d(0),
-            failed: AtomicUsize::from_d(0),
-            timed_out: AtomicUsize::from_d(0),
-            crashed: AtomicUsize::from_d(0),
-            interesting: AtomicUsize::from_d(0),
-            time_us: AtomicUsize::from_d(0),
-            new_edges: AtomicUsize::from_d(0),
-            new_targets: AtomicUsize::from_d(0),
-            spent: AtomicUsize::from_d(0),
+            invocations: atomic::<usize, AtomicBaseTrue<usize>>::from_d(0),
+            produced: atomic::<usize, AtomicBaseTrue<usize>>::from_d(0),
+            invalid: atomic::<usize, AtomicBaseTrue<usize>>::from_d(0),
+            executed: atomic::<usize, AtomicBaseTrue<usize>>::from_d(0),
+            succeeded: atomic::<usize, AtomicBaseTrue<usize>>::from_d(0),
+            failed: atomic::<usize, AtomicBaseTrue<usize>>::from_d(0),
+            timed_out: atomic::<usize, AtomicBaseTrue<usize>>::from_d(0),
+            crashed: atomic::<usize, AtomicBaseTrue<usize>>::from_d(0),
+            interesting: atomic::<usize, AtomicBaseTrue<usize>>::from_d(0),
+            time_us: atomic::<usize, AtomicBaseTrue<usize>>::from_d(0),
+            new_edges: atomic::<usize, AtomicBaseTrue<usize>>::from_d(0),
+            new_targets: atomic::<usize, AtomicBaseTrue<usize>>::from_d(0),
+            spent: atomic::<usize, AtomicBaseTrue<usize>>::from_d(0),
         }
     }
 }
@@ -91,18 +92,54 @@ impl ComponentStats {
     #[inline]
     pub unsafe fn snapshot(this: *const Self) -> ComponentStatsSnapshot {
         ComponentStatsSnapshot {
-            invocations: AtomicBaseUsize::load(&raw const (*this).invocations.base.base, MEMORY_ORDER_SEQ_CST),
-            produced: AtomicBaseUsize::load(&raw const (*this).produced.base.base, MEMORY_ORDER_SEQ_CST),
-            invalid: AtomicBaseUsize::load(&raw const (*this).invalid.base.base, MEMORY_ORDER_SEQ_CST),
-            executed: AtomicBaseUsize::load(&raw const (*this).executed.base.base, MEMORY_ORDER_SEQ_CST),
-            succeeded: AtomicBaseUsize::load(&raw const (*this).succeeded.base.base, MEMORY_ORDER_SEQ_CST),
-            failed: AtomicBaseUsize::load(&raw const (*this).failed.base.base, MEMORY_ORDER_SEQ_CST),
-            timed_out: AtomicBaseUsize::load(&raw const (*this).timed_out.base.base, MEMORY_ORDER_SEQ_CST),
-            crashed: AtomicBaseUsize::load(&raw const (*this).crashed.base.base, MEMORY_ORDER_SEQ_CST),
-            interesting: AtomicBaseUsize::load(&raw const (*this).interesting.base.base, MEMORY_ORDER_SEQ_CST),
-            time_us: AtomicBaseUsize::load(&raw const (*this).time_us.base.base, MEMORY_ORDER_SEQ_CST),
-            new_edges: AtomicBaseUsize::load(&raw const (*this).new_edges.base.base, MEMORY_ORDER_SEQ_CST),
-            spent: AtomicBaseUsize::load(&raw const (*this).spent.base.base, MEMORY_ORDER_SEQ_CST),
+            invocations: __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+                &raw const (*this).invocations.base.base,
+                MEMORY_ORDER_SEQ_CST,
+            ),
+            produced: __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+                &raw const (*this).produced.base.base,
+                MEMORY_ORDER_SEQ_CST,
+            ),
+            invalid: __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+                &raw const (*this).invalid.base.base,
+                MEMORY_ORDER_SEQ_CST,
+            ),
+            executed: __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+                &raw const (*this).executed.base.base,
+                MEMORY_ORDER_SEQ_CST,
+            ),
+            succeeded: __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+                &raw const (*this).succeeded.base.base,
+                MEMORY_ORDER_SEQ_CST,
+            ),
+            failed: __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+                &raw const (*this).failed.base.base,
+                MEMORY_ORDER_SEQ_CST,
+            ),
+            timed_out: __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+                &raw const (*this).timed_out.base.base,
+                MEMORY_ORDER_SEQ_CST,
+            ),
+            crashed: __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+                &raw const (*this).crashed.base.base,
+                MEMORY_ORDER_SEQ_CST,
+            ),
+            interesting: __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+                &raw const (*this).interesting.base.base,
+                MEMORY_ORDER_SEQ_CST,
+            ),
+            time_us: __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+                &raw const (*this).time_us.base.base,
+                MEMORY_ORDER_SEQ_CST,
+            ),
+            new_edges: __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+                &raw const (*this).new_edges.base.base,
+                MEMORY_ORDER_SEQ_CST,
+            ),
+            spent: __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+                &raw const (*this).spent.base.base,
+                MEMORY_ORDER_SEQ_CST,
+            ),
         }
     }
 }
@@ -111,37 +148,37 @@ impl ComponentStats {
 #[derive(Clone, Copy)]
 pub struct Component {
     pub vptr: *const rt::Table,
-    pub name: basic_string<i8>,
+    pub name: string,
     pub stats: ComponentStats,
 }
 
 impl Component {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, name: *mut basic_string<i8>) {
-        (*this).vptr = &raw const COMPONENT_VTABLE.0.0.slots as *const rt::Table;
-        <basic_string<i8>>::construct_move(&raw mut (*this).name, name);
+    pub unsafe fn construct(this: *mut Self, name: *mut string) {
+        (*this).vptr = rt::table!(COMPONENT_VTABLE);
+        (*this).name = string::new_move(name);
         (*this).stats = ComponentStats::new();
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).vptr = &raw const COMPONENT_VTABLE.0.0.slots as *const rt::Table;
-        <basic_string<i8>>::destroy(&raw mut (*this).name);
+        (*this).vptr = rt::table!(COMPONENT_VTABLE);
+        string::destroy(&raw mut (*this).name);
     }
 
     #[inline]
-    pub unsafe fn name(this: *const Self) -> *const basic_string<i8> { &raw const (*this).name }
+    pub unsafe fn name(this: *const Self) -> *const string { &raw const (*this).name }
 
     #[inline]
-    pub unsafe fn stats(this: *mut Self) -> *mut ComponentStats { &raw mut (*this).stats }
+    pub unsafe fn stats_mut(this: *mut Self) -> *mut ComponentStats { &raw mut (*this).stats }
 
     #[inline]
-    pub unsafe fn stats_const(this: *const Self) -> *const ComponentStats { &raw const (*this).stats }
+    pub unsafe fn stats(this: *const Self) -> *const ComponentStats { &raw const (*this).stats }
 
     /// One line of help for `redline help` / the shell.
     #[inline]
-    pub unsafe fn description(this: *const Self) -> basic_string_view<i8, CharTraitsI8> {
-        basic_string_view::<i8, CharTraitsI8> { __data: rt::EMPTY.as_ptr(), __size: 0, _of: std::marker::PhantomData }
+    pub unsafe fn description(this: *const Self) -> string_view {
+        string_view { __data: rt::EMPTY.as_ptr(), __size: 0, _of: std::marker::PhantomData }
     }
 }
 
@@ -150,7 +187,7 @@ impl Component {
 pub struct ComponentVtable {
     pub destroy: unsafe fn(*mut Component),
     pub delete: unsafe fn(*mut Component),
-    pub description: unsafe fn(*const Component) -> basic_string_view<i8, CharTraitsI8>,
+    pub description: unsafe fn(*const Component) -> string_view,
 }
 
 pub static COMPONENT_VTABLE: rt::Const<(rt::VTable<ComponentVtable>,)> = rt::Const::new((rt::VTable {
@@ -168,9 +205,9 @@ pub static COMPONENT_VTABLE: rt::Const<(rt::VTable<ComponentVtable>,)> = rt::Con
 
 /// Renders a stats table (one row per component) for logging.
 pub unsafe fn format_stats_table(
-    ret: *mut basic_string<i8>,
-    title: basic_string_view<i8, CharTraitsI8>,
-    components: *const VectorComponent,
+    ret: *mut string,
+    title: string_view,
+    components: *const vector<*const Component, allocator<*const Component>>,
 ) {
     string_printf(
         ret,
@@ -194,20 +231,21 @@ pub unsafe fn format_stats_table(
         ),
     );
     let _out = rt::guard(ret);
-    for component in
-        rt::values(VectorComponent::begin_const(components).__i, VectorComponent::end_const(components).__i)
-    {
-        let s = ComponentStats::snapshot(Component::stats_const(component));
+    for component in rt::values(
+        vector::<*const Component, allocator<*const Component>>::begin(components).__i,
+        vector::<*const Component, allocator<*const Component>>::end(components).__i,
+    ) {
+        let s = ComponentStats::snapshot(Component::stats(component));
         if s.invocations == 0 {
             continue;
         }
         {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             string_printf(
                 t.p(),
                 c"  %-26s %9llu %9llu %7llu %9llu %5.1f%% %6llu %6llu %6llu %6llu %7llu %9llu %8llu\n".as_ptr(),
                 rt::va!(
-                    <basic_string<i8>>::c_str(Component::name(component)),
+                    string::c_str(Component::name(component)),
                     s.invocations as u64,
                     s.produced as u64,
                     s.invalid as u64,
@@ -222,7 +260,7 @@ pub unsafe fn format_stats_table(
                     (s.time_us / 1000) as u64
                 ),
             );
-            <basic_string<i8>>::add_assign(ret, t.live());
+            string::add_assign(ret, t.live());
         }
     }
     core::mem::forget(_out);

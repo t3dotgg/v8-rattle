@@ -18,7 +18,7 @@
 // From third_party/abseil-cpp/absl/base/internal/low_level_scheduling.h
 
 use crate::imports::current_thread_identity_if_present;
-use crate::lib::atomic::{AtomicBaseI32, MEMORY_ORDER_RELAXED};
+use crate::lib::atomic::{MEMORY_ORDER_RELAXED, __atomic_base, __cxx_atomic_base_impl};
 
 /// SchedulingGuard
 /// Provides guard semantics that may be used to disable cooperative rescheduling
@@ -56,11 +56,11 @@ impl SchedulingGuard {
             // The depth is accessed concurrently from other threads, so it must be
             // atomic, but it's only mutated from this thread, so we don't need an
             // atomic increment.
-            let old_val = AtomicBaseI32::load(
+            let old_val = __atomic_base::<i32, __cxx_atomic_base_impl<i32>>::load(
                 &raw const (*identity).scheduler_state.scheduling_disabled_depth.base.base,
                 MEMORY_ORDER_RELAXED,
             );
-            AtomicBaseI32::store(
+            __atomic_base::<i32, __cxx_atomic_base_impl<i32>>::store(
                 &raw mut (*identity).scheduler_state.scheduling_disabled_depth.base.base,
                 old_val.wrapping_add(1),
                 MEMORY_ORDER_RELAXED,
@@ -88,11 +88,11 @@ impl SchedulingGuard {
         // The depth is accessed concurrently from other threads, so it must be
         // atomic, but it's only mutated from this thread, so we don't need an atomic
         // decrement.
-        let old_val = AtomicBaseI32::load(
+        let old_val = __atomic_base::<i32, __cxx_atomic_base_impl<i32>>::load(
             &raw const (*identity).scheduler_state.scheduling_disabled_depth.base.base,
             MEMORY_ORDER_RELAXED,
         );
-        AtomicBaseI32::store(
+        __atomic_base::<i32, __cxx_atomic_base_impl<i32>>::store(
             &raw mut (*identity).scheduler_state.scheduling_disabled_depth.base.base,
             old_val.wrapping_sub(1),
             MEMORY_ORDER_RELAXED,

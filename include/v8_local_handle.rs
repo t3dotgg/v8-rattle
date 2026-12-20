@@ -4,66 +4,53 @@
 //
 // From include/v8-local-handle.h
 
-use crate::experimental::fuzztests::modules_fuzztest::Destroy;
-use crate::experimental::redline::base::json_parser::ConstructCopy;
-use crate::experimental::redline::fast::scope;
-use crate::include::v8_internal::{HandleHelper, Internals, ValueHelper, WrappedIterator};
-use crate::lib::iterator::__wrap_iter;
-use crate::lib::memory::allocator;
-use crate::lib::split_buffer::__split_buffer;
-use crate::lib::utility::swap_ref;
-use crate::lib::vector::{VectorConstructTransaction, vector};
-#[cfg(feature = "v8")]
-use crate::include::v8_data;
-#[cfg(feature = "v8")]
-use crate::include::v8_array_buffer::{ArrayBuffer, ArrayBufferBase, DataView, SharedArrayBuffer};
-#[cfg(feature = "v8")]
+use crate::include::v8_maybe;
+use crate::include::v8_array_buffer::{ArrayBuffer, ArrayBufferView, DataView, SharedArrayBuffer};
 use crate::include::v8_container::{Array, Map, Set};
-#[cfg(feature = "v8")]
+use crate::include::v8_context::Context;
+use crate::include::v8_cpp_heap_external::CppHeapExternal;
+use crate::include::v8_data::{Data, FixedArray};
 use crate::include::v8_date::Date;
-#[cfg(feature = "v8")]
 use crate::include::v8_external::External;
-#[cfg(feature = "v8")]
 use crate::include::v8_function::Function;
-#[cfg(feature = "v8")]
 use crate::include::v8_handle_base::{IndirectHandleBase, StackAllocated, no_checking_tag};
-#[cfg(feature = "v8")]
+use crate::include::v8_internal::{HandleHelper, Internals, ValueHelper, WrappedIterator};
 use crate::include::v8_isolate::Isolate;
-#[cfg(feature = "v8")]
-use crate::include::v8_object::Object;
-#[cfg(feature = "v8")]
+use crate::include::v8_maybe::{Destroy, NewWithZone};
+use crate::include::v8_object::{Object, Private};
 use crate::include::v8_persistent_handle::PersistentBase;
-#[cfg(feature = "v8")]
-use crate::include::v8_primitive::{BigInt, Boolean, Int32, Integer, Name, Number, Primitive, String, Symbol, Uint32};
-#[cfg(feature = "v8")]
-use crate::include::v8_primitive_object::StringObject;
-#[cfg(feature = "v8")]
+use crate::include::v8_primitive::{
+    BigInt, Boolean, Int32, Integer, Name, Number, Primitive, PrimitiveArray, String, Symbol, Uint32,
+};
+use crate::include::v8_primitive_object::{BigIntObject, BooleanObject, NumberObject, StringObject, SymbolObject};
 use crate::include::v8_promise::{Promise, PromiseResolver};
-#[cfg(feature = "v8")]
 use crate::include::v8_proxy::Proxy;
-#[cfg(feature = "v8")]
 use crate::include::v8_regexp::RegExp;
-#[cfg(feature = "v8")]
-use crate::include::v8_template::ObjectTemplate;
-#[cfg(feature = "v8")]
+use crate::include::v8_script::ModuleRequest;
+use crate::include::v8_template::{FunctionTemplate, ObjectTemplate, Signature};
 use crate::include::v8_traced_handle::BasicTracedReference;
-#[cfg(feature = "v8")]
 use crate::include::v8_typed_array::{
     Float32Array, Float64Array, Int16Array, Int32Array, Int8Array, TypedArray, Uint16Array, Uint32Array, Uint8Array,
     Uint8ClampedArray,
 };
-#[cfg(feature = "v8")]
 use crate::include::v8_value::Value;
-#[cfg(feature = "v8")]
-use crate::include::v8_wasm::{WasmMemoryObject, WasmModuleObject};
-#[cfg(feature = "v8")]
+use crate::include::v8_wasm::{WasmMemoryMapDescriptor, WasmMemoryObject, WasmModuleObject};
+use crate::lib::absl::types::internal::span;
+use crate::lib::iterator::__wrap_iter;
+use crate::lib::memory::allocator;
+use crate::lib::split_buffer::__split_buffer;
+use crate::lib::utility::swap_mut;
+use crate::lib::vector::{VectorArray, VectorConstructTransaction, VectorValueLocalUnchecked, vector};
+use crate::src::api::api;
 use crate::src::api::api::to_local_empty;
-#[cfg(feature = "v8")]
-use crate::src::debug::debug_interface::WasmValueObject;
-#[cfg(feature = "v8")]
+use crate::src::debug::debug_interface::{AccessorPair, Script, WasmScript, WasmValueObject};
 use crate::src::execution::isolate;
+use crate::test_::cctest::test_api_array_buffer;
+use crate::test_::cctest::test_api_array_buffer::NewFloat64Array;
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::container_mutation_helpers::Size;
+#[cfg(not(feature = "libv8.so"))]
+use crate::include::v8_array_buffer::ArrayBufferBase;
 
-/// *
 /// A stack-allocated class that governs a number of local handles.
 /// After a handle scope has been created, all local handles will be
 /// allocated within that handle scope until either the handle scope is
@@ -76,7 +63,6 @@ use crate::src::execution::isolate;
 /// garbage collector will no longer track the object stored in the
 /// handle and may deallocate it.  The behavior of accessing a handle
 /// for which the handle scope has been deleted is undefined.
-#[cfg(feature = "v8")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct HandleScope {
@@ -85,13 +71,11 @@ pub struct HandleScope {
     pub prev_limit: *mut usize,
 }
 
-#[cfg(feature = "v8")]
 impl rt::Destroy for HandleScope {
     #[inline(always)]
     unsafe fn destroy(this: *mut HandleScope) { HandleScope::destroy(this) }
 }
 
-#[cfg(feature = "v8")]
 impl HandleScope {
     #[inline(always)]
     pub unsafe fn new(v8_isolate: *mut Isolate) -> Self {
@@ -119,7 +103,7 @@ impl HandleScope {
             return;
         }
         let current = Internals::get_handle_scope_data((*this).isolate);
-        swap_ref::<*mut usize>(&raw mut (*current).next, &raw mut (*this).prev_next);
+        swap_mut::<*mut usize>(&raw mut (*current).next, &raw mut (*this).prev_next);
         (*current).level_ = (*current).level_.wrapping_sub(1);
         let mut limit = (*this).prev_next;
         if (*current).limit != (*this).prev_limit {
@@ -144,7 +128,6 @@ impl HandleScope {
     }
 }
 
-#[cfg(feature = "v8")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LocalBase<T> {
@@ -152,7 +135,6 @@ pub struct LocalBase<T> {
     pub _of: std::marker::PhantomData<T>,
 }
 
-#[cfg(feature = "v8")]
 impl<T: Copy> LocalBase<T> {
     #[inline(always)]
     pub unsafe fn new() -> Self { Self { base: IndirectHandleBase::new(), _of: std::marker::PhantomData } }
@@ -183,12 +165,10 @@ impl<T: Copy> LocalBase<T> {
     #[inline(always)]
     pub unsafe fn from_slot(slot: *mut usize) -> Self { Self::with_location(slot) }
 
-    #[cfg(feature = "unittests")]
     #[inline(always)]
     pub unsafe fn from_repr(repr: *mut usize) -> Self { Self::with_location(repr) }
 }
 
-/// *
 /// An object reference managed by the v8 garbage collector.
 ///
 /// All objects returned from v8 have to be tracked by the garbage collector so
@@ -216,7 +196,6 @@ impl<T: Copy> LocalBase<T> {
 /// handle (for instance, to extract the Object* from a Local<Object>); the value
 /// will still be governed by a handle behind the scenes and the same rules apply
 /// to these values as to their handles.
-#[cfg(feature = "v8")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Local<T> {
@@ -224,14 +203,11 @@ pub struct Local<T> {
     pub _of: std::marker::PhantomData<T>,
 }
 
-#[cfg(feature = "v8")]
 impl<T: Copy> Local<T> {
-    /// *
     /// Default constructor: Returns an empty handle.
     #[inline(always)]
     pub unsafe fn new() -> Self { Self { base: LocalBase::<T>::new(), _of: std::marker::PhantomData } }
 
-    /// *
     /// Constructor for handling automatic up casting.
     /// Ex. Local<Object> can be passed when Local<Value> is expected but not
     /// the other way round.
@@ -250,43 +226,36 @@ impl<T: Copy> Local<T> {
         Self { base: LocalBase::<T>::from_local_base::<DataView>(that.base), _of: std::marker::PhantomData }
     }
 
-    #[cfg(feature = "cctest")]
     #[inline(always)]
     pub unsafe fn from_local_float32_array(that: Local<Float32Array>) -> Self {
         Self { base: LocalBase::<T>::from_local_base::<Float32Array>(that.base), _of: std::marker::PhantomData }
     }
 
-    #[cfg(feature = "cctest")]
     #[inline(always)]
     pub unsafe fn from_local_float64_array(that: Local<Float64Array>) -> Self {
         Self { base: LocalBase::<T>::from_local_base::<Float64Array>(that.base), _of: std::marker::PhantomData }
     }
 
-    #[cfg(feature = "cctest")]
     #[inline(always)]
     pub unsafe fn from_local_int16_array(that: Local<Int16Array>) -> Self {
         Self { base: LocalBase::<T>::from_local_base::<Int16Array>(that.base), _of: std::marker::PhantomData }
     }
 
-    #[cfg(feature = "cctest")]
     #[inline(always)]
     pub unsafe fn from_local_int32_array(that: Local<Int32Array>) -> Self {
         Self { base: LocalBase::<T>::from_local_base::<Int32Array>(that.base), _of: std::marker::PhantomData }
     }
 
-    #[cfg(feature = "cctest")]
     #[inline(always)]
     pub unsafe fn from_local_int8_array(that: Local<Int8Array>) -> Self {
         Self { base: LocalBase::<T>::from_local_base::<Int8Array>(that.base), _of: std::marker::PhantomData }
     }
 
-    #[cfg(feature = "cctest")]
     #[inline(always)]
     pub unsafe fn from_local_uint16_array(that: Local<Uint16Array>) -> Self {
         Self { base: LocalBase::<T>::from_local_base::<Uint16Array>(that.base), _of: std::marker::PhantomData }
     }
 
-    #[cfg(feature = "cctest")]
     #[inline(always)]
     pub unsafe fn from_local_uint32_array(that: Local<Uint32Array>) -> Self {
         Self { base: LocalBase::<T>::from_local_base::<Uint32Array>(that.base), _of: std::marker::PhantomData }
@@ -297,7 +266,6 @@ impl<T: Copy> Local<T> {
         Self { base: LocalBase::<T>::from_local_base::<Uint8Array>(that.base), _of: std::marker::PhantomData }
     }
 
-    #[cfg(feature = "cctest")]
     #[inline(always)]
     pub unsafe fn from_local_uint8_clamped_array(that: Local<Uint8ClampedArray>) -> Self {
         Self { base: LocalBase::<T>::from_local_base::<Uint8ClampedArray>(that.base), _of: std::marker::PhantomData }
@@ -414,7 +382,6 @@ impl<T: Copy> Local<T> {
     #[inline(always)]
     pub unsafe fn deref(this: *const Self) -> *mut T { Self::arrow(this) }
 
-    // *
     // Checks whether two handles are equal or different.
     // They are equal iff they are both empty or they are both non-empty and the
     // objects to which they refer are physically equal.
@@ -438,7 +405,6 @@ impl<T: Copy> Local<T> {
     #[inline(always)]
     pub unsafe fn ne(this: *const Self, that: *const Self) -> bool { !Self::eq::<T>(this, that) }
 
-    /// *
     /// Cast a handle to a subclass, e.g. Local<Value> to Local<Object>.
     /// This is only valid if the handle actually refers to a value of the
     /// target type or if the handle is empty.
@@ -456,8 +422,8 @@ impl<T: Copy> Local<T> {
     pub unsafe fn cast_2(that: Self) -> Self { Self::with_other(that.base) }
 
     #[inline(always)]
-    pub unsafe fn cast_data(that: Local<v8_data::Data>) -> Self {
-        Self::with_other(LocalBase::<T>::from_local_base::<v8_data::Data>(that.base))
+    pub unsafe fn cast_data(that: Local<Data>) -> Self {
+        Self::with_other(LocalBase::<T>::from_local_base::<Data>(that.base))
     }
 
     #[inline(always)]
@@ -470,7 +436,6 @@ impl<T: Copy> Local<T> {
         Self::with_other(LocalBase::<T>::from_local_base::<Name>(that.base))
     }
 
-    /// *
     /// Calling this is equivalent to Local<S>::Cast().
     /// In particular, this is only valid if the handle actually refers to a value
     /// of the target type or if the handle is empty.
@@ -669,11 +634,9 @@ impl<T: Copy> Local<T> {
         <Local<Number> as Cast<T>>::cast(self)
     }
 
-    /// *
     /// Create a local handle for the content of another handle.
     /// The referee is kept alive by the local handle even when
     /// the original handle is destroyed/disposed.
-    #[cfg(feature = "tests")]
     #[inline(always)]
     pub unsafe fn make(isolate: *mut Isolate, that: Self) -> Self {
         Self::make_ptr(isolate, IndirectHandleBase::value::<T>(&raw const that.base.base))
@@ -706,7 +669,6 @@ impl<T: Copy> Local<T> {
     #[inline(always)]
     pub unsafe fn with_other(other: LocalBase<T>) -> Self { Self { base: other, _of: std::marker::PhantomData } }
 
-    #[cfg(feature = "unittests")]
     #[inline(always)]
     pub unsafe fn from_repr(repr: *mut usize) -> Self { Self::with_other(LocalBase::<T>::from_repr(repr)) }
 
@@ -725,275 +687,327 @@ impl<T: Copy> Local<T> {
     }
 }
 
-#[cfg(feature = "v8")]
-impl<T: Copy> scope::New for Local<T> {
+impl Local<Data> {
+    #[inline(always)]
+    pub unsafe fn from_local_context(that: Local<Context>) -> Self {
+        Self { base: LocalBase::<Data>::from_local_base::<Context>(that.base), _of: std::marker::PhantomData }
+    }
+
+    #[inline(always)]
+    pub unsafe fn from_local_cpp_heap_external(that: Local<CppHeapExternal>) -> Self {
+        Self { base: LocalBase::<Data>::from_local_base::<CppHeapExternal>(that.base), _of: std::marker::PhantomData }
+    }
+
+    #[inline(always)]
+    pub unsafe fn from_local_fixed_array(that: Local<FixedArray>) -> Self {
+        Self { base: LocalBase::<Data>::from_local_base::<FixedArray>(that.base), _of: std::marker::PhantomData }
+    }
+
+    #[inline(always)]
+    pub unsafe fn from_local_function_template(that: Local<FunctionTemplate>) -> Self {
+        Self { base: LocalBase::<Data>::from_local_base::<FunctionTemplate>(that.base), _of: std::marker::PhantomData }
+    }
+
+    #[inline(always)]
+    pub unsafe fn from_local_primitive_array(that: Local<PrimitiveArray>) -> Self {
+        Self { base: LocalBase::<Data>::from_local_base::<PrimitiveArray>(that.base), _of: std::marker::PhantomData }
+    }
+
+    #[inline(always)]
+    pub unsafe fn from_local_value(that: Local<Value>) -> Self {
+        Self { base: LocalBase::<Data>::from_local_base::<Value>(that.base), _of: std::marker::PhantomData }
+    }
+
+    #[inline(always)]
+    pub unsafe fn as_context(self) -> Local<Context> { Local::<Context>::cast_data(self) }
+
+    #[inline(always)]
+    pub unsafe fn as_cpp_heap_external(self) -> Local<CppHeapExternal> { Local::<CppHeapExternal>::cast_data(self) }
+
+    #[inline(always)]
+    pub unsafe fn as_fixed_array(self) -> Local<FixedArray> { Local::<FixedArray>::cast_data(self) }
+
+    #[inline(always)]
+    pub unsafe fn as_module_request(self) -> Local<ModuleRequest> { Local::<ModuleRequest>::cast_data(self) }
+
+    #[inline(always)]
+    pub unsafe fn make_usize(isolate: *mut Isolate, value: usize) -> Self {
+        Self::with_other(LocalBase::<Data>::make(isolate, value))
+    }
+}
+
+impl Local<Object> {
+    #[inline(always)]
+    pub unsafe fn from_local_date(that: Local<Date>) -> Self {
+        Self { base: LocalBase::<Object>::from_local_base::<Date>(that.base), _of: std::marker::PhantomData }
+    }
+
+    #[inline(always)]
+    pub unsafe fn from_local_wasm_memory_object(that: Local<WasmMemoryObject>) -> Self {
+        Self {
+            base: LocalBase::<Object>::from_local_base::<WasmMemoryObject>(that.base),
+            _of: std::marker::PhantomData,
+        }
+    }
+
+    #[inline(always)]
+    pub unsafe fn from_local_wasm_value_object(that: Local<WasmValueObject>) -> Self {
+        Self { base: LocalBase::<Object>::from_local_base::<WasmValueObject>(that.base), _of: std::marker::PhantomData }
+    }
+
+    #[inline(always)]
+    pub unsafe fn as_set(self) -> Local<Set> { Local::<Set>::cast_object(self) }
+
+    #[inline(always)]
+    pub unsafe fn as_wasm_memory_map_descriptor(self) -> Local<WasmMemoryMapDescriptor> {
+        Local::<WasmMemoryMapDescriptor>::cast_object(self)
+    }
+
+    #[inline(always)]
+    pub unsafe fn as_wasm_value_object(self) -> Local<WasmValueObject> { Local::<WasmValueObject>::cast_object(self) }
+}
+
+impl Local<Name> {
+    #[inline(always)]
+    pub unsafe fn cast_private(that: Local<Private>) -> Self {
+        Self::with_other(LocalBase::<Name>::from_local_base::<Private>(that.base))
+    }
+}
+
+impl Local<Signature> {
+    #[inline(always)]
+    pub unsafe fn cast_function_template(that: Local<FunctionTemplate>) -> Self {
+        Self::with_other(LocalBase::<Signature>::from_local_base::<FunctionTemplate>(that.base))
+    }
+}
+
+impl Local<WasmScript> {
+    #[inline(always)]
+    pub unsafe fn cast_script(that: Local<Script>) -> Self {
+        Self::with_other(LocalBase::<WasmScript>::from_local_base::<Script>(that.base))
+    }
+}
+
+impl Local<Value> {
+    #[inline(always)]
+    pub unsafe fn as_array_buffer_view(self) -> Local<ArrayBufferView> { Local::<ArrayBufferView>::cast(self) }
+
+    #[inline(always)]
+    pub unsafe fn as_bigint(self) -> Local<BigInt> { Local::<BigInt>::cast(self) }
+
+    #[inline(always)]
+    pub unsafe fn as_bigint_object(self) -> Local<BigIntObject> { Local::<BigIntObject>::cast(self) }
+
+    #[inline(always)]
+    pub unsafe fn as_boolean(self) -> Local<Boolean> { Local::<Boolean>::cast(self) }
+
+    #[inline(always)]
+    pub unsafe fn as_boolean_object(self) -> Local<BooleanObject> { Local::<BooleanObject>::cast(self) }
+
+    #[inline(always)]
+    pub unsafe fn as_number_object(self) -> Local<NumberObject> { Local::<NumberObject>::cast(self) }
+
+    #[inline(always)]
+    pub unsafe fn as_primitive(self) -> Local<Primitive> { Local::<Primitive>::cast(self) }
+
+    #[inline(always)]
+    pub unsafe fn as_symbol_object(self) -> Local<SymbolObject> { Local::<SymbolObject>::cast(self) }
+
+    #[inline(always)]
+    pub unsafe fn as_uint32(self) -> Local<Uint32> { Local::<Uint32>::cast(self) }
+
+    #[inline(always)]
+    pub unsafe fn as_accessor_pair(self) -> Local<AccessorPair> { Local::<AccessorPair>::cast(self) }
+}
+
+impl<T: Copy> v8_maybe::New for Local<T> {
     #[inline(always)]
     unsafe fn new() -> Self { Local::<T>::new() }
 }
 
-#[cfg(feature = "v8")]
-pub trait New_2<S>: Sized {
-    unsafe fn new(that: Local<S>) -> Self;
-}
-
-#[cfg(feature = "cctest")]
-pub trait New_4<S>: Sized {
-    unsafe fn new(that: Local<S>) -> Self;
-}
-
-#[cfg(feature = "v8")]
-pub trait New_3<S>: Sized {
-    unsafe fn new(that: Local<S>) -> Self;
-}
-
-#[cfg(feature = "v8")]
-impl<T: Copy> New_2<ArrayBuffer> for Local<T> {
+impl<T: Copy> New<ArrayBuffer> for Local<T> {
     #[inline(always)]
     unsafe fn new(that: Local<ArrayBuffer>) -> Self { Local::<T>::from_local_array_buffer(that) }
 }
 
-#[cfg(feature = "v8")]
-impl<T: Copy> New_2<SharedArrayBuffer> for Local<T> {
+impl<T: Copy> New<SharedArrayBuffer> for Local<T> {
     #[inline(always)]
     unsafe fn new(that: Local<SharedArrayBuffer>) -> Self { Local::<T>::from_local_shared_array_buffer(that) }
 }
 
-#[cfg(feature = "v8")]
-impl<T: Copy> New_2<DataView> for Local<T> {
+impl<T: Copy> New<DataView> for Local<T> {
     #[inline(always)]
     unsafe fn new(that: Local<DataView>) -> Self { Local::<T>::from_local_data_view(that) }
 }
 
-#[cfg(feature = "cctest")]
-impl<T: Copy> New_4<Float32Array> for Local<T> {
+impl<T: Copy> NewFloat64Array<Float32Array> for Local<T> {
     #[inline(always)]
     unsafe fn new(that: Local<Float32Array>) -> Self { Local::<T>::from_local_float32_array(that) }
 }
 
-#[cfg(feature = "cctest")]
-impl<T: Copy> New_4<Float64Array> for Local<T> {
+impl<T: Copy> NewFloat64Array<Float64Array> for Local<T> {
     #[inline(always)]
     unsafe fn new(that: Local<Float64Array>) -> Self { Local::<T>::from_local_float64_array(that) }
 }
 
-#[cfg(feature = "cctest")]
-impl<T: Copy> New_4<Int16Array> for Local<T> {
+impl<T: Copy> NewFloat64Array<Int16Array> for Local<T> {
     #[inline(always)]
     unsafe fn new(that: Local<Int16Array>) -> Self { Local::<T>::from_local_int16_array(that) }
 }
 
-#[cfg(feature = "cctest")]
-impl<T: Copy> New_4<Int32Array> for Local<T> {
+impl<T: Copy> NewFloat64Array<Int32Array> for Local<T> {
     #[inline(always)]
     unsafe fn new(that: Local<Int32Array>) -> Self { Local::<T>::from_local_int32_array(that) }
 }
 
-#[cfg(feature = "cctest")]
-impl<T: Copy> New_3<Int8Array> for Local<T> {
+impl<T: Copy> test_api_array_buffer::New<Int8Array> for Local<T> {
     #[inline(always)]
     unsafe fn new(that: Local<Int8Array>) -> Self { Local::<T>::from_local_int8_array(that) }
 }
 
-#[cfg(feature = "cctest")]
-impl<T: Copy> New_4<Uint16Array> for Local<T> {
+impl<T: Copy> NewFloat64Array<Uint16Array> for Local<T> {
     #[inline(always)]
     unsafe fn new(that: Local<Uint16Array>) -> Self { Local::<T>::from_local_uint16_array(that) }
 }
 
-#[cfg(feature = "cctest")]
-impl<T: Copy> New_4<Uint32Array> for Local<T> {
+impl<T: Copy> NewFloat64Array<Uint32Array> for Local<T> {
     #[inline(always)]
     unsafe fn new(that: Local<Uint32Array>) -> Self { Local::<T>::from_local_uint32_array(that) }
 }
 
-#[cfg(feature = "v8")]
-impl<T: Copy> New_3<Uint8Array> for Local<T> {
+impl<T: Copy> test_api_array_buffer::New<Uint8Array> for Local<T> {
     #[inline(always)]
     unsafe fn new(that: Local<Uint8Array>) -> Self { Local::<T>::from_local_uint8_array(that) }
 }
 
-#[cfg(feature = "cctest")]
-impl<T: Copy> New_3<Uint8ClampedArray> for Local<T> {
+impl<T: Copy> test_api_array_buffer::New<Uint8ClampedArray> for Local<T> {
     #[inline(always)]
     unsafe fn new(that: Local<Uint8ClampedArray>) -> Self { Local::<T>::from_local_uint8_clamped_array(that) }
 }
 
-#[cfg(feature = "v8")]
-impl<T: Copy> New_2<Array> for Local<T> {
+impl<T: Copy> New<Array> for Local<T> {
     #[inline(always)]
     unsafe fn new(that: Local<Array>) -> Self { Local::<T>::from_local_array(that) }
 }
 
-#[cfg(feature = "v8")]
-impl<T: Copy> New_2<Integer> for Local<T> {
+impl<T: Copy> New<Integer> for Local<T> {
     #[inline(always)]
     unsafe fn new(that: Local<Integer>) -> Self { Local::<T>::from_local_integer(that) }
 }
 
-#[cfg(feature = "v8")]
-impl<T: Copy> New_2<Number> for Local<T> {
+impl<T: Copy> New<Number> for Local<T> {
     #[inline(always)]
     unsafe fn new(that: Local<Number>) -> Self { Local::<T>::from_local_number(that) }
 }
 
-#[cfg(feature = "v8")]
-impl<T: Copy> New_2<Object> for Local<T> {
+impl<T: Copy> New<Object> for Local<T> {
     #[inline(always)]
     unsafe fn new(that: Local<Object>) -> Self { Local::<T>::from_local_object(that) }
 }
 
-#[cfg(feature = "v8")]
-impl<T: Copy> New_2<Primitive> for Local<T> {
+impl<T: Copy> New<Primitive> for Local<T> {
     #[inline(always)]
     unsafe fn new(that: Local<Primitive>) -> Self { Local::<T>::from_local_primitive(that) }
 }
 
-#[cfg(feature = "v8")]
-impl<T: Copy> New_2<String> for Local<T> {
+impl<T: Copy> New<String> for Local<T> {
     #[inline(always)]
     unsafe fn new(that: Local<String>) -> Self { Local::<T>::from_local(that) }
 }
 
-#[cfg(feature = "v8")]
-impl New_2<Date> for Local<Object> {
-    #[inline(always)]
-    unsafe fn new(that: Local<Date>) -> Self { Local::<Object>::from_local_date(that) }
-}
+rt::forward!(Local<Object> as New<Date>: new(that: Local<Date>) -> Self = Local::<Object>::from_local_date);
 
-#[cfg(feature = "v8")]
-impl<T: Copy> New_2<Function> for Local<T> {
+impl<T: Copy> New<Function> for Local<T> {
     #[inline(always)]
     unsafe fn new(that: Local<Function>) -> Self { Local::<T>::from_local_function(that) }
 }
 
-#[cfg(feature = "v8")]
-impl<T: Copy> New_2<Map> for Local<T> {
+impl<T: Copy> New<Map> for Local<T> {
     #[inline(always)]
     unsafe fn new(that: Local<Map>) -> Self { Local::<T>::from_local_map(that) }
 }
 
-#[cfg(feature = "v8")]
-impl<T: Copy> New_2<Promise> for Local<T> {
+impl<T: Copy> New<Promise> for Local<T> {
     #[inline(always)]
     unsafe fn new(that: Local<Promise>) -> Self { Local::<T>::from_local_promise(that) }
 }
 
-#[cfg(feature = "v8")]
-impl<T: Copy> New_2<Proxy> for Local<T> {
+impl<T: Copy> New<Proxy> for Local<T> {
     #[inline(always)]
     unsafe fn new(that: Local<Proxy>) -> Self { Local::<T>::from_local_proxy(that) }
 }
 
-#[cfg(feature = "v8")]
-impl<T: Copy> New_2<RegExp> for Local<T> {
+impl<T: Copy> New<RegExp> for Local<T> {
     #[inline(always)]
     unsafe fn new(that: Local<RegExp>) -> Self { Local::<T>::from_local_regexp(that) }
 }
 
-#[cfg(feature = "v8")]
-impl<T: Copy> New_2<Set> for Local<T> {
+impl<T: Copy> New<Set> for Local<T> {
     #[inline(always)]
     unsafe fn new(that: Local<Set>) -> Self { Local::<T>::from_local_set(that) }
 }
 
-#[cfg(feature = "v8")]
-impl<T: Copy> New_2<TypedArray> for Local<T> {
+impl<T: Copy> New<TypedArray> for Local<T> {
     #[inline(always)]
     unsafe fn new(that: Local<TypedArray>) -> Self { Local::<T>::from_local_typed_array(that) }
 }
 
-#[cfg(feature = "v8")]
-impl New_2<WasmMemoryObject> for Local<Object> {
-    #[inline(always)]
-    unsafe fn new(that: Local<WasmMemoryObject>) -> Self { Local::<Object>::from_local_wasm_memory_object(that) }
-}
+rt::forward!(Local<Object> as New<WasmMemoryObject>: new(that: Local<WasmMemoryObject>) -> Self = Local::<Object>::from_local_wasm_memory_object);
 
-#[cfg(feature = "v8")]
-impl<T: Copy> New_2<WasmModuleObject> for Local<T> {
+impl<T: Copy> New<WasmModuleObject> for Local<T> {
     #[inline(always)]
     unsafe fn new(that: Local<WasmModuleObject>) -> Self { Local::<T>::from_local_wasm_module_object(that) }
 }
 
-#[cfg(feature = "v8")]
-impl New_2<WasmValueObject> for Local<Object> {
-    #[inline(always)]
-    unsafe fn new(that: Local<WasmValueObject>) -> Self { Local::<Object>::from_local_wasm_value_object(that) }
-}
+rt::forward!(Local<Object> as New<WasmValueObject>: new(that: Local<WasmValueObject>) -> Self = Local::<Object>::from_local_wasm_value_object);
 
-#[cfg(feature = "v8")]
-pub trait Cast<S>: Sized {
-    unsafe fn cast(that: Local<S>) -> Self;
-}
-
-#[cfg(feature = "v8")]
 impl<T: Copy> Cast<Object> for Local<T> {
     #[inline(always)]
     unsafe fn cast(that: Local<Object>) -> Self { Local::<T>::cast_object(that) }
 }
 
-#[cfg(feature = "v8")]
 impl<T: Copy> Cast<Value> for Local<T> {
     #[inline(always)]
     unsafe fn cast(that: Local<Value>) -> Self { Local::<T>::cast(that) }
 }
 
 #[cfg(feature = "cctest")]
-impl Cast<ArrayBufferBase> for Local<ArrayBuffer> {
-    #[inline(always)]
-    unsafe fn cast(that: Local<ArrayBufferBase>) -> Self { Local::<ArrayBuffer>::cast_array_buffer_base(that) }
-}
+rt::forward!(Local<ArrayBuffer> as Cast<ArrayBufferBase>: cast(that: Local<ArrayBufferBase>) -> Self = Local::<ArrayBuffer>::cast_array_buffer_base);
 
-#[cfg(feature = "v8")]
-impl<T: Copy> Cast<v8_data::Data> for Local<T> {
+impl<T: Copy> Cast<Data> for Local<T> {
     #[inline(always)]
-    unsafe fn cast(that: Local<v8_data::Data>) -> Self { Local::<T>::cast_data(that) }
+    unsafe fn cast(that: Local<Data>) -> Self { Local::<T>::cast_data(that) }
 }
 
 #[cfg(feature = "testing")]
-impl Cast<Integer> for Local<Int32> {
-    #[inline(always)]
-    unsafe fn cast(that: Local<Integer>) -> Self { Local::<Int32>::cast_integer(that) }
-}
-
+rt::forward!(Local<Int32> as Cast<Integer>: cast(that: Local<Integer>) -> Self = Local::<Int32>::cast_integer);
 #[cfg(feature = "cctest")]
-impl Cast<Number> for Local<Int32> {
-    #[inline(always)]
-    unsafe fn cast(that: Local<Number>) -> Self { Local::<Int32>::cast_number(that) }
-}
+rt::forward!(Local<Int32> as Cast<Number>: cast(that: Local<Number>) -> Self = Local::<Int32>::cast_number);
 
-#[cfg(feature = "v8")]
 impl<T: Copy> Cast<Primitive> for Local<T> {
     #[inline(always)]
     unsafe fn cast(that: Local<Primitive>) -> Self { Local::<T>::cast_primitive(that) }
 }
 
 #[cfg(feature = "unittests")]
-impl Cast<Uint32> for Local<Number> {
-    #[inline(always)]
-    unsafe fn cast(that: Local<Uint32>) -> Self { Local::<Number>::cast_uint32(that) }
-}
-
+rt::forward!(Local<Number> as Cast<Uint32>: cast(that: Local<Uint32>) -> Self = Local::<Number>::cast_uint32);
 #[cfg(feature = "unittests")]
-impl Cast<Map> for Local<Object> {
-    #[inline(always)]
-    unsafe fn cast(that: Local<Map>) -> Self { Local::<Object>::cast_map(that) }
-}
+rt::forward!(Local<Object> as Cast<Map>: cast(that: Local<Map>) -> Self = Local::<Object>::cast_map);
 
-#[cfg(feature = "v8")]
 impl<T: Copy> Cast<Name> for Local<T> {
     #[inline(always)]
     unsafe fn cast(that: Local<Name>) -> Self { Local::<T>::cast_name(that) }
 }
 
 #[cfg(feature = "cctest")]
-impl Cast<String> for Local<Value> {
-    #[inline(always)]
-    unsafe fn cast(that: Local<String>) -> Self { Local::<Value>::cast_string(that) }
+rt::forward!(Local<Value> as Cast<String>: cast(that: Local<String>) -> Self = Local::<Value>::cast_string);
+
+pub trait Cast<S>: Sized {
+    unsafe fn cast(that: Local<S>) -> Self;
 }
 
 /// A local variant that is suitable for off-stack allocation.
 /// Used internally by LocalVector<T>. Not to be used directly!
-#[cfg(feature = "v8")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LocalUnchecked<T> {
@@ -1001,7 +1015,6 @@ pub struct LocalUnchecked<T> {
     pub _of: std::marker::PhantomData<T>,
 }
 
-#[cfg(feature = "v8")]
 impl<T: Copy> LocalUnchecked<T> {
     #[inline]
     pub unsafe fn new() -> Self {
@@ -1015,13 +1028,11 @@ impl<T: Copy> LocalUnchecked<T> {
     }
 }
 
-#[cfg(feature = "v8")]
-impl<T: Copy> scope::New for LocalUnchecked<T> {
+impl<T: Copy> v8_maybe::New for LocalUnchecked<T> {
     #[inline(always)]
     unsafe fn new() -> Self { LocalUnchecked::<T>::new() }
 }
 
-#[cfg(feature = "v8")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LocalVector<T> {
@@ -1029,7 +1040,6 @@ pub struct LocalVector<T> {
     pub _of: std::marker::PhantomData<T>,
 }
 
-#[cfg(feature = "v8")]
 impl<T: Copy> LocalVector<T> {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
@@ -1037,7 +1047,7 @@ impl<T: Copy> LocalVector<T> {
     }
 
     #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, p1: *const Self)
+    pub unsafe fn new_copy(other: *const Self) -> Self
     where
         VectorConstructTransaction<
             LocalUnchecked<T>,
@@ -1045,10 +1055,10 @@ impl<T: Copy> LocalVector<T> {
             vector<LocalUnchecked<T>, allocator<LocalUnchecked<T>>>,
         >: rt::Destroy,
     {
-        vector::<LocalUnchecked<T>, allocator<LocalUnchecked<T>>>::construct_copy(
-            &raw mut (*this).backing,
-            &raw const (*p1).backing,
-        );
+        Self {
+            backing: vector::<LocalUnchecked<T>, allocator<LocalUnchecked<T>>>::new_copy(&raw const (*other).backing),
+            _of: std::marker::PhantomData,
+        }
     }
 
     #[inline]
@@ -1065,7 +1075,7 @@ impl<T: Copy> LocalVector<T> {
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate, n: usize)
+    pub unsafe fn with_n(isolate: *mut Isolate, n: usize) -> Self
     where
         VectorConstructTransaction<
             LocalUnchecked<T>,
@@ -1073,11 +1083,13 @@ impl<T: Copy> LocalVector<T> {
             vector<LocalUnchecked<T>, allocator<LocalUnchecked<T>>>,
         >: rt::Destroy,
     {
-        vector::<LocalUnchecked<T>, allocator<LocalUnchecked<T>>>::construct_with_a(
-            &raw mut (*this).backing,
-            n,
-            Self::make_allocator(isolate),
-        );
+        Self {
+            backing: vector::<LocalUnchecked<T>, allocator<LocalUnchecked<T>>>::with_n_and_a(
+                n,
+                Self::make_allocator(isolate),
+            ),
+            _of: std::marker::PhantomData,
+        }
     }
 
     #[inline]
@@ -1085,7 +1097,9 @@ impl<T: Copy> LocalVector<T> {
         WrappedIterator::<__wrap_iter<*mut LocalUnchecked<T>>, Local<T>>::new(vector::<
             LocalUnchecked<T>,
             allocator<LocalUnchecked<T>>,
-        >::begin(&raw mut (*this).backing))
+        >::begin_mut(
+            &raw mut (*this).backing
+        ))
     }
 
     #[inline]
@@ -1093,7 +1107,9 @@ impl<T: Copy> LocalVector<T> {
         WrappedIterator::<__wrap_iter<*mut LocalUnchecked<T>>, Local<T>>::new(vector::<
             LocalUnchecked<T>,
             allocator<LocalUnchecked<T>>,
-        >::end(&raw mut (*this).backing))
+        >::end_mut(
+            &raw mut (*this).backing
+        ))
     }
 
     #[inline]
@@ -1111,12 +1127,13 @@ impl<T: Copy> LocalVector<T> {
 
     #[inline]
     pub unsafe fn index(this: *mut Self, n: usize) -> *mut Local<T> {
-        vector::<LocalUnchecked<T>, allocator<LocalUnchecked<T>>>::index(&raw mut (*this).backing, n) as *mut Local<T>
+        vector::<LocalUnchecked<T>, allocator<LocalUnchecked<T>>>::index_mut(&raw mut (*this).backing, n)
+            as *mut Local<T>
     }
 
     #[inline]
     pub unsafe fn data(this: *mut Self) -> *mut Local<T> {
-        vector::<LocalUnchecked<T>, allocator<LocalUnchecked<T>>>::data(&raw mut (*this).backing) as *mut Local<T>
+        vector::<LocalUnchecked<T>, allocator<LocalUnchecked<T>>>::data_mut(&raw mut (*this).backing) as *mut Local<T>
     }
 
     #[inline]
@@ -1124,21 +1141,19 @@ impl<T: Copy> LocalVector<T> {
     where
         __split_buffer<LocalUnchecked<T>>: rt::Destroy,
     {
-        vector::<LocalUnchecked<T>, allocator<LocalUnchecked<T>>>::push_back_move_move(
+        vector::<LocalUnchecked<T>, allocator<LocalUnchecked<T>>>::push_back_move(
             &raw mut (*this).backing,
             LocalUnchecked::<T>::from_local(x),
         );
     }
 }
 
-#[cfg(feature = "v8")]
 impl<T: Copy> Destroy<(), (), (), 0, 0, 0> for LocalVector<T> {
     #[inline(always)]
     unsafe fn destroy(this: *mut Self) { LocalVector::<T>::destroy(this) }
 }
 
-#[cfg(feature = "v8")]
-impl<T: Copy> ConstructCopy<*const LocalVector<T>, 0, (), (), (), (), (), (), (), (), (), (), 0> for LocalVector<T>
+impl<T: Copy> NewWithZone<*const LocalVector<T>, (), false, (), (), false> for LocalVector<T>
 where
     VectorConstructTransaction<
         LocalUnchecked<T>,
@@ -1147,36 +1162,37 @@ where
     >: rt::Destroy,
 {
     #[inline(always)]
-    unsafe fn construct_copy(this: *mut Self, p1: *const Self) { LocalVector::<T>::construct_copy(this, p1) }
+    unsafe fn new(other: *const Self) -> Self { LocalVector::<T>::new_copy(other) }
 }
 
-#[cfg(feature = "v8")]
+impl LocalVector<Value> {
+    #[inline]
+    pub unsafe fn empty(this: *const Self) -> bool { VectorValueLocalUnchecked::empty(&raw const (*this).backing) }
+
+    #[inline]
+    pub unsafe fn resize(this: *mut Self, n: usize) { VectorValueLocalUnchecked::resize(&raw mut (*this).backing, n); }
+}
+
+impl LocalVector<Array> {
+    #[inline]
+    pub unsafe fn pop_back(this: *mut Self) { VectorArray::pop_back(&raw mut (*this).backing); }
+}
+
 impl<T: Copy> rt::Destroy for LocalVector<T> {
     #[inline(always)]
     unsafe fn destroy(this: *mut LocalVector<T>) { LocalVector::<T>::destroy(this) }
 }
 
-pub trait Size: Sized {
-    unsafe fn size(this: *const Self) -> usize;
-}
-
-#[cfg(feature = "v8")]
 impl<T: Copy> Size for LocalVector<T> {
     #[inline(always)]
     unsafe fn size(this: *const Self) -> usize { LocalVector::<T>::size(this) }
 }
 
-pub trait Data<T, U>: Sized {
-    unsafe fn data(this: T) -> U;
-}
-
-#[cfg(feature = "v8")]
-impl<T: Copy> Data<*mut LocalVector<T>, *mut Local<T>> for LocalVector<T> {
+impl<T: Copy> span::Data<*mut LocalVector<T>, *mut Local<T>> for LocalVector<T> {
     #[inline(always)]
     unsafe fn data(this: *mut Self) -> *mut Local<T> { LocalVector::<T>::data(this) }
 }
 
-/// *
 /// A MaybeLocal<> is a wrapper around Local<> that enforces a check whether
 /// the Local<> is empty before it can be used.
 ///
@@ -1185,7 +1201,6 @@ impl<T: Copy> Data<*mut LocalVector<T>, *mut Local<T>> for LocalVector<T> {
 /// e.g. because a previous API call threw an exception that hasn't been caught
 /// yet, or because a TerminateExecution exception was thrown. In that case, an
 /// empty MaybeLocal is returned.
-#[cfg(feature = "v8")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MaybeLocal<T> {
@@ -1193,14 +1208,11 @@ pub struct MaybeLocal<T> {
     pub _of: std::marker::PhantomData<T>,
 }
 
-#[cfg(feature = "v8")]
 impl<T: Copy> MaybeLocal<T> {
-    /// *
     /// Default constructor: Returns an empty handle.
     #[inline(always)]
     pub unsafe fn new() -> Self { Self { local: Local::<T>::new(), _of: std::marker::PhantomData } }
 
-    /// *
     /// Implicitly construct MaybeLocal from Local.
     #[inline(always)]
     pub unsafe fn from_local(that: Local<T>) -> Self { Self { local: that, _of: std::marker::PhantomData } }
@@ -1208,7 +1220,6 @@ impl<T: Copy> MaybeLocal<T> {
     #[inline(always)]
     pub unsafe fn is_empty(self) -> bool { self.local.base.base.is_empty() }
 
-    /// *
     /// Converts this MaybeLocal<> to a Local<>. If this MaybeLocal<> is empty,
     /// |false| is returned and |out| is assigned with nullptr.
     #[inline(always)]
@@ -1220,13 +1231,12 @@ impl<T: Copy> MaybeLocal<T> {
     #[inline(always)]
     pub unsafe fn to_local_2<S: Copy>(this: *const Self, out: *mut Local<S>) -> bool
     where
-        Local<S>: New_2<T>,
+        Local<S>: New<T>,
     {
-        *out = <Local<S> as New_2<T>>::new((*this).local);
+        *out = <Local<S> as New<T>>::new((*this).local);
         !(*this).is_empty()
     }
 
-    /// *
     /// Converts this MaybeLocal<> to a Local<>. If this MaybeLocal<> is empty,
     /// V8 will crash the process.
     #[inline(always)]
@@ -1237,7 +1247,6 @@ impl<T: Copy> MaybeLocal<T> {
         (*this).local
     }
 
-    /// *
     /// Converts this MaybeLocal<> to a Local<>, using a default value if this
     /// MaybeLocal<> is empty.
     #[inline(always)]
@@ -1245,7 +1254,6 @@ impl<T: Copy> MaybeLocal<T> {
         if self.is_empty() { default_value } else { self.local }
     }
 
-    /// *
     /// Cast a handle to a subclass, e.g. MaybeLocal<Value> to MaybeLocal<Object>.
     /// This is only valid if the handle actually refers to a value of the target
     /// type or if the handle is empty.
@@ -1253,27 +1261,24 @@ impl<T: Copy> MaybeLocal<T> {
     pub unsafe fn cast(that: MaybeLocal<Value>) -> Self { Self::from_local(Local::<T>::cast(that.local)) }
 }
 
-#[cfg(feature = "v8")]
 impl MaybeLocal<Value> {
     #[inline(always)]
     pub unsafe fn from_local_2<S: Copy>(that: Local<S>) -> Self
     where
-        Local<Value>: New_2<S>,
+        Local<Value>: New<S>,
     {
-        Self { local: <Local<Value> as New_2<S>>::new(that), _of: std::marker::PhantomData }
+        Self { local: <Local<Value> as New<S>>::new(that), _of: std::marker::PhantomData }
     }
 
-    /// *
     /// Implicitly up-cast MaybeLocal<S> to MaybeLocal<T> if T is a base of S.
     #[inline(always)]
     pub unsafe fn from_maybe_local<S: Copy>(that: MaybeLocal<S>) -> Self
     where
-        Local<Value>: New_2<S>,
+        Local<Value>: New<S>,
     {
-        Self { local: <Local<Value> as New_2<S>>::new(that.local), _of: std::marker::PhantomData }
+        Self { local: <Local<Value> as New<S>>::new(that.local), _of: std::marker::PhantomData }
     }
 
-    /// *
     /// Calling this is equivalent to MaybeLocal<S>::Cast().
     /// In particular, this is only valid if the handle actually refers to a value
     /// of the target type or if the handle is empty.
@@ -1281,20 +1286,17 @@ impl MaybeLocal<Value> {
     pub unsafe fn as_<S: Copy>(self) -> MaybeLocal<S> { MaybeLocal::<S>::cast(self) }
 }
 
-pub trait New<T, S>: Sized {
-    unsafe fn new(handle: T) -> Self;
+pub trait New<S>: Sized {
+    unsafe fn new(that: Local<S>) -> Self;
 }
 
-#[cfg(feature = "v8")]
-impl<T: Copy> New<Local<T>, T> for MaybeLocal<T> {
+impl<T: Copy> api::New<Local<T>, T> for MaybeLocal<T> {
     #[inline(always)]
     unsafe fn new(that: Local<T>) -> Self { MaybeLocal::<T>::from_local(that) }
 }
 
-/// *
 /// A HandleScope which first allocates a handle in the current scope
 /// which will be later filled with the escape value.
-#[cfg(feature = "v8")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct EscapableHandleScopeBase {
@@ -1302,20 +1304,17 @@ pub struct EscapableHandleScopeBase {
     pub escape_slot: *mut usize,
 }
 
-#[cfg(feature = "v8")]
 impl EscapableHandleScopeBase {
     #[inline(always)]
     pub unsafe fn destroy(this: *mut Self) { HandleScope::destroy(this as *mut HandleScope); }
 }
 
-#[cfg(feature = "v8")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct EscapableHandleScope {
     pub base: EscapableHandleScopeBase,
 }
 
-#[cfg(feature = "v8")]
 impl EscapableHandleScope {
     #[inline]
     pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate) {
@@ -1337,17 +1336,14 @@ impl EscapableHandleScope {
     }
 }
 
-#[cfg(feature = "v8")]
 impl rt::Destroy for EscapableHandleScope {
     #[inline(always)]
     unsafe fn destroy(this: *mut EscapableHandleScope) { EscapableHandleScope::destroy(this) }
 }
 
-/// *
 /// A SealHandleScope acts like a handle scope in which no handle allocations
 /// are allowed. It can be useful for debugging handle leaks.
 /// Handles can be allocated within inner normal HandleScopes.
-#[cfg(feature = "v8")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SealHandleScope {
@@ -1356,7 +1352,6 @@ pub struct SealHandleScope {
     pub prev_sealed_level: i32,
 }
 
-#[cfg(feature = "v8")]
 impl rt::Destroy for SealHandleScope {
     #[inline(always)]
     unsafe fn destroy(this: *mut SealHandleScope) { SealHandleScope::destroy(this) }

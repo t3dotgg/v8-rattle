@@ -4,13 +4,13 @@
 //
 // From src/zone/zone.h
 
-use crate::lib::functional::{__policy_storage, function, function_67};
-use crate::lib::string::CharTraitsI8;
-use crate::lib::string_view::basic_string_view;
+use crate::lib::functional::{__policy_storage, function, function_4};
+use crate::lib::string_view::string_view;
 use crate::src::base::flags::Flags;
 use crate::src::builtins::builtins::Builtin;
 use crate::src::codegen::optimized_compilation_info::OptimizedCompilationInfo;
 use crate::src::compiler::node::Node;
+use crate::src::compiler::node_observer::ObservableNodeState;
 use crate::src::compiler::operator::OperatorProperty;
 use crate::src::objects::code_kind::CodeKind;
 use crate::src::zone::zone::Zone;
@@ -29,7 +29,7 @@ impl Zone {
     #[inline]
     pub unsafe fn make_optimized_compilation_info(
         this: *mut Self,
-        debug_name: basic_string_view<i8, CharTraitsI8>,
+        debug_name: string_view,
         zone: *mut Self,
         code_kind: CodeKind,
         builtin: Builtin,
@@ -49,14 +49,16 @@ impl Zone {
         let memory = Self::allocate(this, size_of::<ModificationObserver>());
         {
             rt::temp!(t, function<*const __policy_storage, *const Node>);
-            rt::temp!(t_2, function_67);
+            rt::temp!(t_2, function_4<*const Node, *const ObservableNodeState, i32>);
             let p = memory as *mut ModificationObserver;
             function::<*const __policy_storage, *const Node>::construct::<TestSloppyEqualityFactoryOperatorChangeClosure>(
                 t.p(),
                 *args,
             );
             ModificationObserver::construct(p, t.live(), {
-                function_67::construct::<TestSloppyEqualityFactoryOperatorChangeClosure_2>(t_2.p(), *args_2);
+                function_4::<*const Node, *const ObservableNodeState, i32>::construct::<
+                    TestSloppyEqualityFactoryOperatorChangeClosure_2,
+                >(t_2.p(), *args_2);
                 t_2.live()
             });
             p

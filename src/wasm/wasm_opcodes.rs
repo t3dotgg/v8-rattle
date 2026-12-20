@@ -6,9 +6,9 @@
 // From src/wasm/wasm-opcodes-inl.h, src/wasm/wasm-opcodes.cc, src/wasm/wasm-opcodes.h
 
 use crate::lib::array::array;
-use crate::lib::ostream::{basic_ostream, print_i8, print_str};
+use crate::lib::ostream::{ostream, print_i8, print_str};
 use crate::src::base::logging::unreachable;
-use crate::src::codegen::signature::Signature;
+use crate::src::codegen::signature::{FunctionSig, Signature};
 use crate::src::wasm::value_type::{
     CanonicalSig, CanonicalValueType, RefTypeKind, ValueType, ValueTypeBase, WASM_S128, generic_kind,
 };
@@ -1593,338 +1593,191 @@ pub enum WasmOpcodeSig {
     SigEnum_v_v,
 }
 
-pub static SIG_D_D: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
-    return_count: 1,
-    parameter_count: 1,
-    reps: TYPES_D_D.p() as *const ValueType,
+pub static SIG_D_D: rt::Const<FunctionSig> =
+    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 1, reps: TYPES_D_D.p() as *const ValueType });
+
+pub static SIG_D_DD: rt::Const<FunctionSig> =
+    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 2, reps: TYPES_D_DD.p() as *const ValueType });
+
+pub static SIG_D_F: rt::Const<FunctionSig> =
+    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 1, reps: TYPES_D_F.p() as *const ValueType });
+
+pub static SIG_D_I: rt::Const<FunctionSig> =
+    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 1, reps: TYPES_D_I.p() as *const ValueType });
+
+pub static SIG_D_ID: rt::Const<FunctionSig> =
+    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 2, reps: TYPES_D_ID.p() as *const ValueType });
+
+pub static SIG_D_L: rt::Const<FunctionSig> =
+    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 1, reps: TYPES_D_L.p() as *const ValueType });
+
+pub static SIG_F_D: rt::Const<FunctionSig> =
+    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 1, reps: TYPES_F_D.p() as *const ValueType });
+
+pub static SIG_F_F: rt::Const<FunctionSig> =
+    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 1, reps: TYPES_F_F.p() as *const ValueType });
+
+pub static SIG_F_FF: rt::Const<FunctionSig> =
+    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 2, reps: TYPES_F_FF.p() as *const ValueType });
+
+pub static SIG_F_I: rt::Const<FunctionSig> =
+    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 1, reps: TYPES_F_I.p() as *const ValueType });
+
+pub static SIG_F_IF: rt::Const<FunctionSig> =
+    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 2, reps: TYPES_F_IF.p() as *const ValueType });
+
+pub static SIG_F_L: rt::Const<FunctionSig> =
+    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 1, reps: TYPES_F_L.p() as *const ValueType });
+
+pub static SIG_I_A: rt::Const<FunctionSig> =
+    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 1, reps: TYPES_I_A.p() as *const ValueType });
+
+pub static SIG_I_CI: rt::Const<FunctionSig> =
+    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 2, reps: TYPES_I_CI.p() as *const ValueType });
+
+pub static SIG_I_D: rt::Const<FunctionSig> =
+    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 1, reps: TYPES_I_D.p() as *const ValueType });
+
+pub static SIG_I_DD: rt::Const<FunctionSig> =
+    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 2, reps: TYPES_I_DD.p() as *const ValueType });
+
+pub static SIG_I_F: rt::Const<FunctionSig> =
+    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 1, reps: TYPES_I_F.p() as *const ValueType });
+
+pub static SIG_I_FF: rt::Const<FunctionSig> =
+    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 2, reps: TYPES_I_FF.p() as *const ValueType });
+
+pub static SIG_I_I: rt::Const<FunctionSig> =
+    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 1, reps: TYPES_I_I.p() as *const ValueType });
+
+pub static SIG_I_II: rt::Const<FunctionSig> =
+    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 2, reps: TYPES_I_II.p() as *const ValueType });
+
+pub static SIG_I_III: rt::Const<FunctionSig> =
+    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 3, reps: TYPES_I_III.p() as *const ValueType });
+
+pub static SIG_I_IIL: rt::Const<FunctionSig> =
+    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 3, reps: TYPES_I_IIL.p() as *const ValueType });
+
+pub static SIG_I_ILL: rt::Const<FunctionSig> =
+    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 3, reps: TYPES_I_ILL.p() as *const ValueType });
+
+pub static SIG_I_L: rt::Const<FunctionSig> =
+    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 1, reps: TYPES_I_L.p() as *const ValueType });
+
+pub static SIG_I_LI: rt::Const<FunctionSig> =
+    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 2, reps: TYPES_I_LI.p() as *const ValueType });
+
+pub static SIG_I_LII: rt::Const<FunctionSig> =
+    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 3, reps: TYPES_I_LII.p() as *const ValueType });
+
+pub static SIG_I_LIL: rt::Const<FunctionSig> =
+    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 3, reps: TYPES_I_LIL.p() as *const ValueType });
+
+pub static SIG_I_LL: rt::Const<FunctionSig> =
+    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 2, reps: TYPES_I_LL.p() as *const ValueType });
+
+pub static SIG_I_LLL: rt::Const<FunctionSig> =
+    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 3, reps: TYPES_I_LLL.p() as *const ValueType });
+
+pub static SIG_I_QQ: rt::Const<FunctionSig> =
+    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 2, reps: TYPES_I_QQ.p() as *const ValueType });
+
+pub static SIG_I_S: rt::Const<FunctionSig> =
+    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 1, reps: TYPES_I_S.p() as *const ValueType });
+
+pub static SIG_I_V: rt::Const<FunctionSig> =
+    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 0, reps: TYPES_I_V.p() as *const ValueType });
+
+pub static SIG_L_D: rt::Const<FunctionSig> =
+    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 1, reps: TYPES_L_D.p() as *const ValueType });
+
+pub static SIG_L_F: rt::Const<FunctionSig> =
+    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 1, reps: TYPES_L_F.p() as *const ValueType });
+
+pub static SIG_L_I: rt::Const<FunctionSig> =
+    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 1, reps: TYPES_L_I.p() as *const ValueType });
+
+pub static SIG_L_IL: rt::Const<FunctionSig> =
+    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 2, reps: TYPES_L_IL.p() as *const ValueType });
+
+pub static SIG_L_ILL: rt::Const<FunctionSig> =
+    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 3, reps: TYPES_L_ILL.p() as *const ValueType });
+
+pub static SIG_L_L: rt::Const<FunctionSig> =
+    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 1, reps: TYPES_L_L.p() as *const ValueType });
+
+pub static SIG_L_LL: rt::Const<FunctionSig> =
+    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 2, reps: TYPES_L_LL.p() as *const ValueType });
+
+pub static SIG_L_LLL: rt::Const<FunctionSig> =
+    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 3, reps: TYPES_L_LLL.p() as *const ValueType });
+
+pub static SIG_S_D: rt::Const<FunctionSig> =
+    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 1, reps: TYPES_S_D.p() as *const ValueType });
+
+pub static SIG_S_F: rt::Const<FunctionSig> =
+    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 1, reps: TYPES_S_F.p() as *const ValueType });
+
+pub static SIG_S_I: rt::Const<FunctionSig> =
+    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 1, reps: TYPES_S_I.p() as *const ValueType });
+
+pub static SIG_S_IS: rt::Const<FunctionSig> =
+    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 2, reps: TYPES_S_IS.p() as *const ValueType });
+
+pub static SIG_S_L: rt::Const<FunctionSig> =
+    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 1, reps: TYPES_S_L.p() as *const ValueType });
+
+pub static SIG_S_S: rt::Const<FunctionSig> =
+    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 1, reps: TYPES_S_S.p() as *const ValueType });
+
+pub static SIG_S_SI: rt::Const<FunctionSig> =
+    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 2, reps: TYPES_S_SI.p() as *const ValueType });
+
+pub static SIG_S_SS: rt::Const<FunctionSig> =
+    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 2, reps: TYPES_S_SS.p() as *const ValueType });
+
+pub static SIG_S_SSS: rt::Const<FunctionSig> =
+    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 3, reps: TYPES_S_SSS.p() as *const ValueType });
+
+pub static SIG_V_I: rt::Const<FunctionSig> = rt::Const::new(unsafe {
+    FunctionSig { return_count: 0, parameter_count: 1, reps: (TYPES_V_I.p() as *const ValueType).add(1) }
 });
 
-pub static SIG_D_DD: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
-    return_count: 1,
-    parameter_count: 2,
-    reps: TYPES_D_DD.p() as *const ValueType,
+pub static SIG_V_ID: rt::Const<FunctionSig> = rt::Const::new(unsafe {
+    FunctionSig { return_count: 0, parameter_count: 2, reps: (TYPES_V_ID.p() as *const ValueType).add(1) }
 });
 
-pub static SIG_D_F: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
-    return_count: 1,
-    parameter_count: 1,
-    reps: TYPES_D_F.p() as *const ValueType,
+pub static SIG_V_IF: rt::Const<FunctionSig> = rt::Const::new(unsafe {
+    FunctionSig { return_count: 0, parameter_count: 2, reps: (TYPES_V_IF.p() as *const ValueType).add(1) }
 });
 
-pub static SIG_D_I: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
-    return_count: 1,
-    parameter_count: 1,
-    reps: TYPES_D_I.p() as *const ValueType,
+pub static SIG_V_II: rt::Const<FunctionSig> = rt::Const::new(unsafe {
+    FunctionSig { return_count: 0, parameter_count: 2, reps: (TYPES_V_II.p() as *const ValueType).add(1) }
 });
 
-pub static SIG_D_ID: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
-    return_count: 1,
-    parameter_count: 2,
-    reps: TYPES_D_ID.p() as *const ValueType,
+pub static SIG_V_III: rt::Const<FunctionSig> = rt::Const::new(unsafe {
+    FunctionSig { return_count: 0, parameter_count: 3, reps: (TYPES_V_III.p() as *const ValueType).add(1) }
 });
 
-pub static SIG_D_L: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
-    return_count: 1,
-    parameter_count: 1,
-    reps: TYPES_D_L.p() as *const ValueType,
+pub static SIG_V_IL: rt::Const<FunctionSig> = rt::Const::new(unsafe {
+    FunctionSig { return_count: 0, parameter_count: 2, reps: (TYPES_V_IL.p() as *const ValueType).add(1) }
 });
 
-pub static SIG_F_D: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
-    return_count: 1,
-    parameter_count: 1,
-    reps: TYPES_F_D.p() as *const ValueType,
+pub static SIG_V_IS: rt::Const<FunctionSig> = rt::Const::new(unsafe {
+    FunctionSig { return_count: 0, parameter_count: 2, reps: (TYPES_V_IS.p() as *const ValueType).add(1) }
 });
 
-pub static SIG_F_F: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
-    return_count: 1,
-    parameter_count: 1,
-    reps: TYPES_F_F.p() as *const ValueType,
+pub static SIG_V_LI: rt::Const<FunctionSig> = rt::Const::new(unsafe {
+    FunctionSig { return_count: 0, parameter_count: 2, reps: (TYPES_V_LI.p() as *const ValueType).add(1) }
 });
 
-pub static SIG_F_FF: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
-    return_count: 1,
-    parameter_count: 2,
-    reps: TYPES_F_FF.p() as *const ValueType,
+pub static SIG_V_LL: rt::Const<FunctionSig> = rt::Const::new(unsafe {
+    FunctionSig { return_count: 0, parameter_count: 2, reps: (TYPES_V_LL.p() as *const ValueType).add(1) }
 });
 
-pub static SIG_F_I: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
-    return_count: 1,
-    parameter_count: 1,
-    reps: TYPES_F_I.p() as *const ValueType,
-});
-
-pub static SIG_F_IF: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
-    return_count: 1,
-    parameter_count: 2,
-    reps: TYPES_F_IF.p() as *const ValueType,
-});
-
-pub static SIG_F_L: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
-    return_count: 1,
-    parameter_count: 1,
-    reps: TYPES_F_L.p() as *const ValueType,
-});
-
-pub static SIG_I_A: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
-    return_count: 1,
-    parameter_count: 1,
-    reps: TYPES_I_A.p() as *const ValueType,
-});
-
-pub static SIG_I_CI: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
-    return_count: 1,
-    parameter_count: 2,
-    reps: TYPES_I_CI.p() as *const ValueType,
-});
-
-pub static SIG_I_D: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
-    return_count: 1,
-    parameter_count: 1,
-    reps: TYPES_I_D.p() as *const ValueType,
-});
-
-pub static SIG_I_DD: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
-    return_count: 1,
-    parameter_count: 2,
-    reps: TYPES_I_DD.p() as *const ValueType,
-});
-
-pub static SIG_I_F: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
-    return_count: 1,
-    parameter_count: 1,
-    reps: TYPES_I_F.p() as *const ValueType,
-});
-
-pub static SIG_I_FF: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
-    return_count: 1,
-    parameter_count: 2,
-    reps: TYPES_I_FF.p() as *const ValueType,
-});
-
-pub static SIG_I_I: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
-    return_count: 1,
-    parameter_count: 1,
-    reps: TYPES_I_I.p() as *const ValueType,
-});
-
-pub static SIG_I_II: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
-    return_count: 1,
-    parameter_count: 2,
-    reps: TYPES_I_II.p() as *const ValueType,
-});
-
-pub static SIG_I_III: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
-    return_count: 1,
-    parameter_count: 3,
-    reps: TYPES_I_III.p() as *const ValueType,
-});
-
-pub static SIG_I_IIL: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
-    return_count: 1,
-    parameter_count: 3,
-    reps: TYPES_I_IIL.p() as *const ValueType,
-});
-
-pub static SIG_I_ILL: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
-    return_count: 1,
-    parameter_count: 3,
-    reps: TYPES_I_ILL.p() as *const ValueType,
-});
-
-pub static SIG_I_L: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
-    return_count: 1,
-    parameter_count: 1,
-    reps: TYPES_I_L.p() as *const ValueType,
-});
-
-pub static SIG_I_LI: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
-    return_count: 1,
-    parameter_count: 2,
-    reps: TYPES_I_LI.p() as *const ValueType,
-});
-
-pub static SIG_I_LII: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
-    return_count: 1,
-    parameter_count: 3,
-    reps: TYPES_I_LII.p() as *const ValueType,
-});
-
-pub static SIG_I_LIL: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
-    return_count: 1,
-    parameter_count: 3,
-    reps: TYPES_I_LIL.p() as *const ValueType,
-});
-
-pub static SIG_I_LL: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
-    return_count: 1,
-    parameter_count: 2,
-    reps: TYPES_I_LL.p() as *const ValueType,
-});
-
-pub static SIG_I_LLL: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
-    return_count: 1,
-    parameter_count: 3,
-    reps: TYPES_I_LLL.p() as *const ValueType,
-});
-
-pub static SIG_I_QQ: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
-    return_count: 1,
-    parameter_count: 2,
-    reps: TYPES_I_QQ.p() as *const ValueType,
-});
-
-pub static SIG_I_S: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
-    return_count: 1,
-    parameter_count: 1,
-    reps: TYPES_I_S.p() as *const ValueType,
-});
-
-pub static SIG_I_V: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
-    return_count: 1,
-    parameter_count: 0,
-    reps: TYPES_I_V.p() as *const ValueType,
-});
-
-pub static SIG_L_D: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
-    return_count: 1,
-    parameter_count: 1,
-    reps: TYPES_L_D.p() as *const ValueType,
-});
-
-pub static SIG_L_F: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
-    return_count: 1,
-    parameter_count: 1,
-    reps: TYPES_L_F.p() as *const ValueType,
-});
-
-pub static SIG_L_I: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
-    return_count: 1,
-    parameter_count: 1,
-    reps: TYPES_L_I.p() as *const ValueType,
-});
-
-pub static SIG_L_IL: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
-    return_count: 1,
-    parameter_count: 2,
-    reps: TYPES_L_IL.p() as *const ValueType,
-});
-
-pub static SIG_L_ILL: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
-    return_count: 1,
-    parameter_count: 3,
-    reps: TYPES_L_ILL.p() as *const ValueType,
-});
-
-pub static SIG_L_L: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
-    return_count: 1,
-    parameter_count: 1,
-    reps: TYPES_L_L.p() as *const ValueType,
-});
-
-pub static SIG_L_LL: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
-    return_count: 1,
-    parameter_count: 2,
-    reps: TYPES_L_LL.p() as *const ValueType,
-});
-
-pub static SIG_L_LLL: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
-    return_count: 1,
-    parameter_count: 3,
-    reps: TYPES_L_LLL.p() as *const ValueType,
-});
-
-pub static SIG_S_D: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
-    return_count: 1,
-    parameter_count: 1,
-    reps: TYPES_S_D.p() as *const ValueType,
-});
-
-pub static SIG_S_F: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
-    return_count: 1,
-    parameter_count: 1,
-    reps: TYPES_S_F.p() as *const ValueType,
-});
-
-pub static SIG_S_I: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
-    return_count: 1,
-    parameter_count: 1,
-    reps: TYPES_S_I.p() as *const ValueType,
-});
-
-pub static SIG_S_IS: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
-    return_count: 1,
-    parameter_count: 2,
-    reps: TYPES_S_IS.p() as *const ValueType,
-});
-
-pub static SIG_S_L: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
-    return_count: 1,
-    parameter_count: 1,
-    reps: TYPES_S_L.p() as *const ValueType,
-});
-
-pub static SIG_S_S: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
-    return_count: 1,
-    parameter_count: 1,
-    reps: TYPES_S_S.p() as *const ValueType,
-});
-
-pub static SIG_S_SI: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
-    return_count: 1,
-    parameter_count: 2,
-    reps: TYPES_S_SI.p() as *const ValueType,
-});
-
-pub static SIG_S_SS: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
-    return_count: 1,
-    parameter_count: 2,
-    reps: TYPES_S_SS.p() as *const ValueType,
-});
-
-pub static SIG_S_SSS: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
-    return_count: 1,
-    parameter_count: 3,
-    reps: TYPES_S_SSS.p() as *const ValueType,
-});
-
-pub static SIG_V_I: rt::Const<Signature<ValueType>> = rt::Const::new(unsafe {
-    Signature::<ValueType> { return_count: 0, parameter_count: 1, reps: (TYPES_V_I.p() as *const ValueType).add(1) }
-});
-
-pub static SIG_V_ID: rt::Const<Signature<ValueType>> = rt::Const::new(unsafe {
-    Signature::<ValueType> { return_count: 0, parameter_count: 2, reps: (TYPES_V_ID.p() as *const ValueType).add(1) }
-});
-
-pub static SIG_V_IF: rt::Const<Signature<ValueType>> = rt::Const::new(unsafe {
-    Signature::<ValueType> { return_count: 0, parameter_count: 2, reps: (TYPES_V_IF.p() as *const ValueType).add(1) }
-});
-
-pub static SIG_V_II: rt::Const<Signature<ValueType>> = rt::Const::new(unsafe {
-    Signature::<ValueType> { return_count: 0, parameter_count: 2, reps: (TYPES_V_II.p() as *const ValueType).add(1) }
-});
-
-pub static SIG_V_III: rt::Const<Signature<ValueType>> = rt::Const::new(unsafe {
-    Signature::<ValueType> { return_count: 0, parameter_count: 3, reps: (TYPES_V_III.p() as *const ValueType).add(1) }
-});
-
-pub static SIG_V_IL: rt::Const<Signature<ValueType>> = rt::Const::new(unsafe {
-    Signature::<ValueType> { return_count: 0, parameter_count: 2, reps: (TYPES_V_IL.p() as *const ValueType).add(1) }
-});
-
-pub static SIG_V_IS: rt::Const<Signature<ValueType>> = rt::Const::new(unsafe {
-    Signature::<ValueType> { return_count: 0, parameter_count: 2, reps: (TYPES_V_IS.p() as *const ValueType).add(1) }
-});
-
-pub static SIG_V_LI: rt::Const<Signature<ValueType>> = rt::Const::new(unsafe {
-    Signature::<ValueType> { return_count: 0, parameter_count: 2, reps: (TYPES_V_LI.p() as *const ValueType).add(1) }
-});
-
-pub static SIG_V_LL: rt::Const<Signature<ValueType>> = rt::Const::new(unsafe {
-    Signature::<ValueType> { return_count: 0, parameter_count: 2, reps: (TYPES_V_LL.p() as *const ValueType).add(1) }
-});
-
-pub static SIG_V_V: rt::Const<Signature<ValueType>> = rt::Const::new(unsafe {
-    Signature::<ValueType> { return_count: 0, parameter_count: 0, reps: (TYPES_V_V.p() as *const ValueType).add(1) }
+pub static SIG_V_V: rt::Const<FunctionSig> = rt::Const::new(unsafe {
+    FunctionSig { return_count: 0, parameter_count: 0, reps: (TYPES_V_V.p() as *const ValueType).add(1) }
 });
 
 pub static TYPES_D_D: rt::Const<[ValueType; 2]> = rt::Const::new([
@@ -2260,8 +2113,8 @@ pub static TYPES_V_LL: rt::Const<[ValueType; 3]> = rt::Const::new([
 
 pub static TYPES_V_V: rt::Const<[ValueType; 1]> = rt::Const::new([ValueType { base: ValueTypeBase { bit_field: 2 } }]);
 
-pub static CACHED_SIGS: rt::Const<[*const Signature<ValueType>; 60]> = rt::Const::new([
-    std::ptr::null::<Signature<ValueType>>(),
+pub static CACHED_SIGS: rt::Const<[*const FunctionSig; 60]> = rt::Const::new([
+    std::ptr::null::<FunctionSig>(),
     SIG_S_S.p(),
     SIG_S_F.p(),
     SIG_S_D.p(),
@@ -3894,33 +3747,31 @@ pub static NUMERIC_EXPR_SIG_TABLE: rt::Const<array<WasmOpcodeSig, 256>> = rt::Co
 
 impl WasmOpcodes {
     #[inline]
-    pub unsafe fn signature(opcode: WasmOpcode) -> *const Signature<ValueType> {
+    pub unsafe fn signature(opcode: WasmOpcode) -> *const FunctionSig {
         match Self::extract_prefix(opcode) as WasmOpcode {
-            0 => *(CACHED_SIGS.p() as *const *const Signature<ValueType>)
-                .offset(*array::<WasmOpcodeSig, 256>::index_const(SHORT_SIG_TABLE.p(), opcode as usize) as isize),
+            0 => *(CACHED_SIGS.p() as *const *const FunctionSig)
+                .offset(*array::<WasmOpcodeSig, 256>::index(SHORT_SIG_TABLE.p(), opcode as usize) as isize),
             SIMD_PREFIX => {
                 // Handle SIMD MVP opcodes (in [0xfd00, 0xfdff]).
                 if opcode as i32 <= 0xfdff {
-                    return *(CACHED_SIGS.p() as *const *const Signature<ValueType>).offset(
-                        *array::<WasmOpcodeSig, 256>::index_const(
-                            SIMD_EXPR_SIG_TABLE.p(),
-                            (opcode & 0xff) as i32 as usize,
-                        ) as isize,
+                    return *(CACHED_SIGS.p() as *const *const FunctionSig).offset(
+                        *array::<WasmOpcodeSig, 256>::index(SIMD_EXPR_SIG_TABLE.p(), (opcode & 0xff) as i32 as usize)
+                            as isize,
                     );
                 }
                 // Handle relaxed SIMD opcodes (in [0xfd100, 0xfd1ff]).
                 if Self::is_relaxed_simd_opcode(opcode) {
-                    return *(CACHED_SIGS.p() as *const *const Signature<ValueType>).offset(
-                        *array::<WasmOpcodeSig, 256>::index_const(
+                    return *(CACHED_SIGS.p() as *const *const FunctionSig).offset(
+                        *array::<WasmOpcodeSig, 256>::index(
                             RELAXED_SIMD_EXPR_SIG_TABLE.p(),
                             (opcode & 0xff) as i32 as usize,
                         ) as isize,
                     );
                 }
-                std::ptr::null::<Signature<ValueType>>()
+                std::ptr::null::<FunctionSig>()
             }
-            NUMERIC_PREFIX => *(CACHED_SIGS.p() as *const *const Signature<ValueType>).offset(
-                *array::<WasmOpcodeSig, 256>::index_const(NUMERIC_EXPR_SIG_TABLE.p(), (opcode & 0xff) as i32 as usize)
+            NUMERIC_PREFIX => *(CACHED_SIGS.p() as *const *const FunctionSig).offset(
+                *array::<WasmOpcodeSig, 256>::index(NUMERIC_EXPR_SIG_TABLE.p(), (opcode & 0xff) as i32 as usize)
                     as isize,
             ),
             _ => {
@@ -3931,14 +3782,14 @@ impl WasmOpcodes {
     }
 
     #[inline]
-    pub unsafe fn signature_for_atomic_op(opcode: WasmOpcode, is_memory64: bool) -> *const Signature<ValueType> {
+    pub unsafe fn signature_for_atomic_op(opcode: WasmOpcode, is_memory64: bool) -> *const FunctionSig {
         if is_memory64 {
-            *(CACHED_SIGS.p() as *const *const Signature<ValueType>).offset(*array::<WasmOpcodeSig, 256>::index_const(
+            *(CACHED_SIGS.p() as *const *const FunctionSig).offset(*array::<WasmOpcodeSig, 256>::index(
                 ATOMIC_EXPR_SIG_TABLE_MEM64.p(),
                 (opcode & 0xff) as i32 as usize,
             ) as isize)
         } else {
-            *(CACHED_SIGS.p() as *const *const Signature<ValueType>).offset(*array::<WasmOpcodeSig, 256>::index_const(
+            *(CACHED_SIGS.p() as *const *const FunctionSig).offset(*array::<WasmOpcodeSig, 256>::index(
                 ATOMIC_EXPR_SIG_TABLE_MEM32.p(),
                 (opcode & 0xff) as i32 as usize,
             ) as isize)
@@ -3946,19 +3797,19 @@ impl WasmOpcodes {
     }
 }
 
-pub unsafe fn print_function_sig(os: *mut basic_ostream, sig: *const Signature<ValueType>) -> *mut basic_ostream {
-    if Signature::<ValueType>::return_count(sig) == 0 {
+pub unsafe fn print_function_sig(os: *mut ostream, sig: *const FunctionSig) -> *mut ostream {
+    if FunctionSig::return_count(sig) == 0 {
         print_str(os, c"v".as_ptr());
     }
-    let range = Signature::<ValueType>::returns(sig);
+    let range = FunctionSig::returns(sig);
     for ret_ in rt::values(range.begin(), range.end()) {
         print_i8(os, ret_.base.short_name());
     }
     print_str(os, c"_".as_ptr());
-    if Signature::<ValueType>::parameter_count(sig) == 0 {
+    if FunctionSig::parameter_count(sig) == 0 {
         print_str(os, c"v".as_ptr());
     }
-    let range_2 = Signature::<ValueType>::parameters(sig);
+    let range_2 = FunctionSig::parameters(sig);
     for param in rt::values(range_2.begin(), range_2.end()) {
         print_i8(os, param.base.short_name());
     }
